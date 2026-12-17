@@ -56,6 +56,8 @@ import {
   nodeVersionMatches,
   npmRunChain,
   npxInstalledEntry,
+  ownCriticalRemediations,
+  UPGRADE_BASE_NOT_REMEDIATED,
   parseVerifyArgs,
   pickCiWorkflow,
   planCandidates,
@@ -851,4 +853,53 @@ test("前進:重打的模擬版不得留在受測專案的 npm 快取(npm pack �
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test("升級回合的 base 先修產品自己的 critical(0.1.0-beta.168:上一版範本釘 vite 6.4.5,事後公布 GHSA-p4f5-76q4-ffq7):只修直接相依、不跨大版,其餘照舊交 CI 判", () => {
+  // vite 那一則照本機實跑的形狀(package.json 只有 devDependencies.vite = "6.4.5",npm audit --json --package-lock-only)
+  const vite = { name: "vite", severity: "critical", isDirect: true, via: [{ source: 1, url: "https://github.com/advisories/GHSA-p4f5-76q4-ffq7", severity: "critical", range: ">=4.0.0 <6.4.6" }], effects: [], range: "4.0.0 - 6.4.5", nodes: ["node_modules/vite"], fixAvailable: { name: "vite", version: "6.4.6", isSemVerMajor: false } }
+  const report = (vulnerabilities) => ({ auditReportVersion: 2, vulnerabilities, metadata: { vulnerabilities: {} } })
+  const manifest = { "": { dependencies: { "@qijenchen/design-system": "0.1.0-beta.167", react: "^19.0.0", left: "1.0.0" }, devDependencies: { vite: "6.4.5", npm: "11.21.3", tsx: "^4.0.0", "npm-runtime-tar-patch": "npm:tar@7.5.24", big: "1.0.0" } } }
+  assert.deepEqual(ownCriticalRemediations(report({ vite }), manifest), { fixes: [{ name: "vite", version: "6.4.6", targets: [{ location: "", dev: true }] }], left: [] })
+  // 上一版範本是 workspace(本機實跑 0.1.0-beta.167:根目錄與 apps/template 都釘 vite 6.4.5):每個宣告處都要升,只升根目錄會留下 apps/template/node_modules/vite 6.4.5
+  const workspace = { ...manifest, "apps/template": { devDependencies: { vite: "6.4.5" } } }
+  assert.deepEqual(ownCriticalRemediations(report({ vite: { ...vite, nodes: ["apps/template/node_modules/vite", "node_modules/vite"] } }), workspace).fixes,
+    [{ name: "vite", version: "6.4.6", targets: [{ location: "", dev: true }, { location: "apps/template", dev: true }] }])
+  // 節點落在沒宣告它的 workspace = 不是這幾個宣告處管得到的,不代修
+  assert.match(ownCriticalRemediations(report({ vite: { ...vite, nodes: ["apps/other/node_modules/vite", "node_modules/vite"] } }), workspace).left[0].reason, /節點不只宣告它的位置/)
+  // workspace 寫的不是一般版號範圍也不代修(點名是哪個位置)
+  assert.match(ownCriticalRemediations(report({ vite }), { ...manifest, "apps/template": { devDependencies: { vite: "workspace:*" } } }).left[0].reason, /apps\/template 的 package.json 寫的不是一般版號範圍/)
+  // 一般相依(不是 dev)也修,記 dev: false;修法在宣告範圍內(fixAvailable true)→ version null(用 npm update)
+  const reactFix = { ...vite, name: "react", nodes: ["node_modules/react"], fixAvailable: true }
+  assert.deepEqual(ownCriticalRemediations(report({ react: reactFix }), manifest).fixes, [{ name: "react", version: null, targets: [{ location: "", dev: false }] }])
+  // 不修、列原因:經由別的套件帶進來 / 設計系統的套件 / 治理認證的 npm / 別名 / 跨大版 / 沒修法 / 節點不只自己
+  const cases = {
+    transitive: [{ ...vite, name: "transitive", isDirect: false, nodes: ["node_modules/transitive"] }, /不是產品自己的直接相依/],
+    "@qijenchen/design-system": [{ ...vite, name: "@qijenchen/design-system", nodes: ["node_modules/@qijenchen/design-system"], fixAvailable: { name: "@qijenchen/design-system", version: "0.1.0-beta.168", isSemVerMajor: false } }, /只隨升級交易換/],
+    npm: [{ ...vite, name: "npm", nodes: ["node_modules/npm"], fixAvailable: { name: "npm", version: "11.21.4", isSemVerMajor: false } }, /只隨升級交易換/],
+    "npm-runtime-tar-patch": [{ ...vite, name: "npm-runtime-tar-patch", nodes: ["node_modules/npm-runtime-tar-patch"], fixAvailable: { name: "npm-runtime-tar-patch", version: "7.5.25", isSemVerMajor: false } }, /不是一般版號範圍/],
+    big: [{ ...vite, name: "big", nodes: ["node_modules/big"], fixAvailable: { name: "big", version: "2.0.0", isSemVerMajor: true } }, /要跨大版/],
+    tsx: [{ ...vite, name: "tsx", nodes: ["node_modules/tsx"], fixAvailable: false }, /npm 沒給這個套件自己的修法/],
+    left: [{ ...vite, name: "left", nodes: ["node_modules/left", "node_modules/x/node_modules/left"], fixAvailable: { name: "left", version: "1.0.1", isSemVerMajor: false } }, /節點不只宣告它的位置/],
+  }
+  for (const [name, [finding, reason]] of Object.entries(cases)) {
+    const result = ownCriticalRemediations(report({ [name]: finding }), manifest)
+    assert.deepEqual(result.fixes, [], name)
+    assert.equal(result.left.length, 1, name)
+    assert.match(result.left[0].reason, reason, name)
+  }
+  assert.ok(UPGRADE_BASE_NOT_REMEDIATED.includes("npm") && UPGRADE_BASE_NOT_REMEDIATED.includes("@qijenchen/storybook-config"))
+  // high / moderate 不在這裡處理(照舊交 setup 的政策判)
+  assert.deepEqual(ownCriticalRemediations(report({ vite: { ...vite, severity: "high" } }), manifest), { fixes: [], left: [] })
+  // 報告不是 v2(例:advisory 端點掛掉回錯誤物件)= 儀器失效,不當成「沒有要修的」
+  assert.throws(() => ownCriticalRemediations({ message: "503 Service Unavailable" }, manifest), InstrumentFailure)
+
+  // 呼叫端真的消費它,而且排在升級之前:base 建完、鎖檔檢查過 → 先修 → 才升級(設計系統的升級交易 / 產品的更新指令)
+  const runner = readFileSync(join(ROOT, "scripts/lib/registry-install-runner.mjs"), "utf8")
+  const round = runner.slice(runner.indexOf("async function upgradeRound("), runner.indexOf("/** 在消費端跑升級交易本身"))
+  const at = (needle) => { const index = round.indexOf(needle); assert.ok(index > 0, `upgradeRound 沒有 ${needle}`); return index }
+  assert.ok(at("if (!remediateBaseOwnCritical(cell, envs, state, base)) return") < at("if (!designSystem) {"))
+  assert.ok(at("const base = buildRepo(") < at("remediateBaseOwnCritical("))
+  const remediate = runner.slice(runner.indexOf("function remediateBaseOwnCritical("), runner.indexOf("async function upgradeRound("))
+  for (const call of ["ownCriticalRemediations(before, manifests)", "--workspace=${location}", "--include-workspace-root", "base.sha = sha", "還是 critical"]) assert.ok(remediate.includes(call), `remediateBaseOwnCritical 沒有 ${call}`)
 })
