@@ -15,6 +15,7 @@
 # @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Consumer 紀律 「❌ 禁:`sidebar={<div>...</div>}`(應傳 `<Sidebar>` primitive,確保視覺 SSOT」 sha:bba0b8aaa033
 # @implements-reviewed 2026-12-11: 同段 AppShellAside 標頭那條 ❌ 改成「分頁走 `tabsSlot`、右側操作走 `actions`」(BL-427,原本禁標頭放 actions);本檔宣告的是同段「slot 必餵 DS 元件」那條(sidebar / aside 不准餵 raw div),判定不用改
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「也不再用 `<Separator>` 畫 action region 群組線」 sha:3e3b9b6e0abe
+# @implements packages/design-system/src/components/Separator/separator.spec.md#Consumer 手動放 → Separator 元件 「旁邊是按鈕的 action region 群組線不在此列,用 `<ButtonDivider />`」 sha:e792911cd32f
 # @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#兩欄 dialog 組合 canonical 「**各欄自帶 `<ScrollArea>` 獨立捲動**——禁兩欄共用單一 ScrollArea / 共用一條捲軸」 sha:0caba9cfe7f6
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Consumer apps**(template / fork repos)`apps/**/*.stories.tsx` | `Apps/{app-kebab-name}/{Page Purpose}`」 sha:c12ec3c674a5
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Shared layers**(只在產品 repo 登記過的共用層,`governance/shared-workspaces.json`)`packages/**/*.stories.tsx` | `Packages/{name}/{Page Purpose}`」 sha:c12ec3c674a5
@@ -264,6 +265,8 @@ CODE_CONTENT=$(printf '%s' "$CONTENT" | governance_mask_comments) || {
   exit 70
 }
 CODE_CONTENT=$(printf '%s' "$CODE_CONTENT" | tr '\n' ' ')
+# 攤平前的原文留一份給要看「行」的判定(C17:豁免標記只管緊接的那一個標籤、違規指名第幾行;BL-628)。
+LINE_CONTENT="$CONTENT"
 CONTENT=$(echo "$CONTENT" | tr '\n' ' ')
 
 # Global escape — file-wide allowlist
@@ -571,13 +574,121 @@ if grep -qE '>[^<]*\{[a-zA-Z0-9_.]+\} *\(\{[a-zA-Z0-9_.]*(count|Count|length|tot
    ! grep -q '@count-in-label-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 計數括號串接 {label} ({count}) → row header 用「標題左、純數字右 space-between + tabular-nums」(item-anatomy.spec.md「Row header 計數 suffix」條);互動元素(tab/chip/button)用 badge slot。aria/純文字匯出層 → @count-in-label-ok: <rationale>\n"
 fi
-# C17 分隔線幾何:vertical Separator 無 mx- = 黏按鈕。2026-08-07 起 action region 群組線的
-# 唯一實作是 <ButtonDivider/>(長度由「該列最高元件 − inset」自動算,mx 內建);Separator 只剩
-# 版面切分用途,那類仍需自帶左右間距(action-bar.spec.md「分隔線幾何」)。
-SEP_TAGS=$(echo "$CONTENT" | grep -oE '<(DS\.)?Separator[^>]*orientation=["'"'"']vertical["'"'"'][^>]*' || true)
-if [ -n "$SEP_TAGS" ] && grep -qv 'mx-' <<<"$SEP_TAGS" && \
-   ! grep -q '@separator-geometry-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - vertical <Separator> 無 mx- = 分隔線黏按鈕 → action region 群組線改用 <ButtonDivider/>(長度自動、間距內建);純版面切分才用 Separator 並自帶 mx-(action-bar.spec.md「分隔線幾何」)。版面切分 divider → @separator-geometry-ok: <rationale>\n"
+# C17 分隔線用錯元件(BL-628,0.1.0-beta.168):vertical Separator 的前一個或後一個元素是按鈕 = action region 群組線
+# → 唯一實作是 <ButtonDivider/>(action-bar.spec.md「分隔線幾何」:也不再用 <Separator> 畫 action region 群組線;
+# 寫了 mx- 也一樣)。判的是性質本身(旁邊是不是按鈕),不是代理(有沒有 mx-):同一列的內容分組(例:文件頁首
+# 「作者與更新時間 | 頁數」,Separator 範例「垂直」間距由父層 gap 給)不擋 —— separator.spec.md「Consumer 手動放」。舊判準「沒寫 mx- 就擋」
+# 把 DS 自己的「垂直」範例也擋下、按鈕之間寫了 mx- 的 Separator 反而放行,豁免標記又是整檔一次放過(下游 2026-12-17 回報)。
+# 按鈕 = 標籤名以 Button 或 ButtonGroup 結尾(Button / IconButton / SidebarMenuButton …;ButtonDivider 不算)或原生 <button>(產品自己的 XxxButton 被中和成 LOCAL_ 也算);
+# 兄弟之間的空白、{/* 註解 */}、{' '} 跳過,{cond && <Button/>} 算按鈕;包在別的元件裡的按鈕(例 Tooltip 或 asChild 觸發器)不判。
+# 豁免只管緊接的那一個 Separator:@separator-geometry-ok: <理由> 與該標籤之間不得有別的 JSX 標籤,理由不得空白。
+if grep -qE '<(DS\.)?Separator[^>]*orientation=' <<<"$CONTENT"; then
+  SEP_CLASSIFICATION=$(python3 - 3<<<"$(neutralize_local_tags "$LINE_CONTENT")" <<'PY'
+import os
+import re
+
+src = os.fdopen(3, encoding="utf-8").read()
+TAG = re.compile(r"<(?:DS\.)?Separator\b[^>]*?orientation=(?:\"vertical\"|'vertical'|\{\s*[\"']vertical[\"']\s*\})[^>]*?(/?)>")
+BUTTON = re.compile(r"^(?:(?:DS\.|LOCAL_)?(?:[A-Z][A-Za-z0-9]*)?Button(?:Group)?|button)$")
+FILLER = re.compile(r"(?:\s+|\{/\*.*?\*/\}|\{\s*(?:'\s*'|\"\s*\")\s*\})", re.S)
+MARKER = re.compile(r"@separator-geometry-ok:([^\n]*)")
+
+
+def skip_forward(i):
+    while True:
+        m = FILLER.match(src, i)
+        if not m or m.end() == i:
+            return i
+        i = m.end()
+
+
+def strip_back(j):
+    while j > 0:
+        k = j
+        while k > 0 and src[k - 1].isspace():
+            k -= 1
+        if src.endswith("*/}", 0, k):
+            open_at = src.rfind("{/*", 0, k)
+            if open_at >= 0:
+                j = open_at
+                continue
+        for blank in ("{' '}", '{" "}'):
+            if src.endswith(blank, 0, k):
+                k -= len(blank)
+                break
+        if k == j:
+            return j
+        j = k
+    return j
+
+
+def next_name(i):
+    i = skip_forward(i)
+    m = re.compile(r"<((?:DS\.)?[A-Za-z][A-Za-z0-9.]*)").match(src, i)
+    if m:
+        return m.group(1)
+    m = re.compile(r"\{[^{}<]*?(?:&&|\?)\s*\(?\s*<((?:DS\.)?[A-Za-z][A-Za-z0-9.]*)").match(src, i)
+    return m.group(1) if m else None
+
+
+def prev_name(j):
+    j = strip_back(j)
+    k = j
+    while k > 0 and (src[k - 1].isspace() or src[k - 1] in ")}"):
+        k -= 1
+    if k < j and src[k:j].strip().endswith("}"):
+        j = k
+    m = re.search(r"</((?:DS\.)?[A-Za-z][A-Za-z0-9.]*)\s*>$", src[:j])
+    if m:
+        return m.group(1)
+    if src.endswith("/>", 0, j):
+        depth = 0
+        k = j - 2
+        while k >= 0:
+            c = src[k]
+            if c == "}":
+                depth += 1
+            elif c == "{":
+                depth -= 1
+            elif c == "<" and depth == 0:
+                m = re.compile(r"<((?:DS\.)?[A-Za-z][A-Za-z0-9.]*)").match(src, k)
+                return m.group(1) if m else None
+            k -= 1
+    return None
+
+
+def covered(start):
+    for m in MARKER.finditer(src, 0, start):
+        reason = m.group(1).replace("*/}", "").strip()
+        if reason and "<" not in src[m.end():start]:
+            return True
+    return False
+
+
+for m in TAG.finditer(src):
+    end = m.end()
+    if not m.group(1):
+        close = re.compile(r"</(?:DS\.)?Separator\s*>").search(src, end)
+        end = close.end() if close else end
+    names = [prev_name(m.start()), next_name(end)]
+    if any(name and BUTTON.match(name) for name in names) and not covered(m.start()):
+        print("violation:%d" % (src.count("\n", 0, m.start()) + 1))
+        break
+else:
+    print("clean")
+PY
+  ) || {
+    printf '🚨 GOVERNANCE_INTEGRITY: separator classifier failed for:%s\n' "$FILE" >&2
+    exit 70
+  }
+  case "$SEP_CLASSIFICATION" in
+    clean) ;;
+    violation:*)
+      VIOLATIONS="${VIOLATIONS}  - vertical <Separator> 旁邊是按鈕(這次寫入的第 ${SEP_CLASSIFICATION#violation:} 行)= action region 群組線 → 改用 <ButtonDivider/>(長度與間距內建;寫了 mx- 也不行,action-bar.spec.md「分隔線幾何」)。同一列的內容分組(例:作者 | 更新時間 | 頁數)才用 Separator(separator.spec.md「Consumer 手動放」),間距由父層 gap 給、Separator 不帶 mx(Separator 範例「垂直」);版面切分(欄界、pane 邊界)用 border,不用 Separator。特例 → 在那一個 Separator 前寫 {/* @separator-geometry-ok: <理由> */}(只管緊接的下一個 Separator)\n" ;;
+    *)
+      printf '🚨 GOVERNANCE_INTEGRITY: separator classifier returned invalid state:%s\n' "$SEP_CLASSIFICATION" >&2
+      exit 70 ;;
+  esac
 fi
 # C20 連結字手刻 underline:color.spec.md「Action — Primary」= hover 換色不用底線;
 # dropzone 連結走 FileUpload children slot。no-underline / hover:underline 皆不中此 regex 形。
