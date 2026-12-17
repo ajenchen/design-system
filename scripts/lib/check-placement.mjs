@@ -1,4 +1,4 @@
-// 本機 / GitHub 檢查分工的判準(work-process.md「本機檢查」;0.1.0-beta.167 placement,cisplit BL-NEW-1 部分搬)。
+// 本機 / GitHub 檢查分工的判準(work-process.md「本機檢查」;0.1.0-beta.167 placement,BL-575 部分搬)。
 // 判準、門檻怎麼算、理由只住這裡;讀者:
 //   scripts/gates/static/ci-steps-for-changes.mjs --run --package —— 照它分本機跑哪幾步、其餘交 PR CI(收據 stepSeconds 逐步記秒數 = 下一次的實測);
 //   scripts/tools/agent-token-readback.mjs --record --receipts —— 合回點帳本那一筆的 ciCost(cost 包 S5 的欄位)同時放兩半:

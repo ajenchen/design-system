@@ -1,7 +1,7 @@
 #!/bin/bash
 # shellcheck shell=bash
 # @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「被要求推播時只呼叫推播。」 sha:6840d2b7e54e
-# @implements-reviewed 2026-12-16: 第 4 點補「推播一律放在回覆最後…推播之後只留一句」(BL-NEW-3,0.1.0-beta.168),由 stop_self_audit.sh Mechanism 17 量;本檔只管擋下出口帶的處理補充,宣告的那一句沒變
+# @implements-reviewed 2026-12-16: 第 4 點補「推播一律放在回覆最後…推播之後只留一句」(BL-602,0.1.0-beta.168),由 stop_self_audit.sh Mechanism 17 量;本檔只管擋下出口帶的處理補充,宣告的那一句沒變
 # 結束前檢查(Stop)唯一的擋下出口(BL-330;governance/planning/2026-12-08-goal-coverage-plan.md 2.B 做法 1)。
 #
 # 用法:governance_stop_block <id> <reason>

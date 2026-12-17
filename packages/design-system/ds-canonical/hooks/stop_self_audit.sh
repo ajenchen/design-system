@@ -25,7 +25,7 @@
 # @implements-reviewed 2026-12-16: 「一題只答一次」加第 4 點(被擋下只送改過的那幾句、推播後不接重述;0.1.0-beta.168),機械面那一段補 Mechanism 16 與擋下出口的處理補充;本檔宣告實作的前三點字句沒變
 # @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」 sha:6840d2b7e54e
 # @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「推播一律放在回覆最後:先寫完回覆再推播,推播之後只留一句(不超過一行),不再接一段重述。」 sha:6840d2b7e54e
-# @implements-reviewed 2026-12-16: 第 4 點補「推播一律放在回覆最後…推播之後只留一句」、機械面那一段補 Mechanism 17(BL-NEW-3,0.1.0-beta.168);Mechanism 17 量推播 / 擋下之後續跑的長短
+# @implements-reviewed 2026-12-16: 第 4 點補「推播一律放在回覆最後…推播之後只留一句」、機械面那一段補 Mechanism 17(BL-602,0.1.0-beta.168);Mechanism 17 量推播 / 擋下之後續跑的長短
 # @implements packages/design-system/ds-canonical/rules/self-verify.md#Mechanical enforcement 「**觸發器 = 「宣告完成」本身,非等 user 問第二次**」 sha:f20e8f8df795
 # @implements packages/design-system/ds-canonical/rules/self-verify.md#Anti-pattern 「❌ 宣告「全做完 / 全部完成」前沒自己跑 M10「改一處看三處」全庫 stale-ref 掃描」 sha:0299224ed4c7
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「判的對象先是交付物(檔案差異、工具呼叫紀錄、待辦正本、頁面清單)」 sha:9b2e8a1a6b26
@@ -1357,10 +1357,10 @@ fi
 # 否定句、講過去的句子、引述、描述規則的句子不擋。判定與合法集合都不在本檔:lib/ask-route.mjs 每次執行時讀本 hook 所在
 # repo 的三處正本 —— AGENTS.md#canonical-decision-authority 區塊、lib/approval-evidence.mjs 的 humanOnlyAuthorityScopes()、
 # infra/governance/release-workflow.json 的發版同意 gate。讀不到 = 儀器失效(70),不得當成通過。
-# 否定 / 過去 / 描述過去被擋的排除要緊貼請求才算(fail-closed),判法與 Mechanism 12 共用 lib/request-exclusion.mjs(BL-NEW-2,0.1.0-beta.167)。
+# 否定 / 過去 / 描述過去被擋的排除要緊貼請求才算(fail-closed),判法與 Mechanism 12 共用 lib/request-exclusion.mjs(BL-570,0.1.0-beta.167)。
 # 只看最後一則回覆:說出口的話收不回來,被擋之後只看補正那一則。字串比對輔助,已知漏網句型記在交接 ASKFIX-MATCH-AID。
 # 產品取捨的 scope(product-ui-ux-decision)另要「DS 查過:<spec 檔>:<行>」,ask-route 實際打開那幾個檔、確認行在檔內(0.1.0-beta.168,
-# BL-NEW-6;M23 / propose-options 技能 Q0)。錨例與語料:governance/planning/2026-12-16-ask-route-ds-check-corpus.md;兩面對照 Tests 171a-171h。
+# BL-605;M23 / propose-options 技能 Q0)。錨例與語料:governance/planning/2026-12-16-ask-route-ds-check-corpus.md;兩面對照 Tests 171a-171h。
 ASK_ROUTE_REASON=""
 if [ -n "$LAST_ASSISTANT" ]; then
   ASK_ROUTE_ROOT="$(governance_corpus_root 2>/dev/null)" \
@@ -1592,7 +1592,7 @@ if [ -n "$RESEND_HIT" ]; then
   WARNINGS="${WARNINGS}\n  • 重送同一段內容(propose-options/SKILL.md「一題只答一次」第 4 點):${RESEND_REASON}"
 fi
 
-# ── Mechanism 17: 擋下或推播之後的續跑只留短話(2026-12-16,0.1.0-beta.168,BL-NEW-3)──
+# ── Mechanism 17: 擋下或推播之後的續跑只留短話(2026-12-16,0.1.0-beta.168,BL-602)──
 # 規則正本 = propose-options/SKILL.md「一題只答一次」第 4 點(推播放在回覆最後、推播之後只留一句;被擋下之後只送改過的那幾句)。
 # Mechanism 16 只比逐行相同,換一個說法重講就看不到(錨例:0.1.0-beta.168 協調者對話 52112fe1 第 2051 行推播、2059 行接一段 4 行 364 字的
 #   正文、2061 行 user「為何同樣的內容要重複傳給我那麼多次？」)。本段不判語意、不比字面,只量「分界之後、中間沒再做事」那段文字有多長:

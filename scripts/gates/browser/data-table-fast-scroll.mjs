@@ -115,7 +115,7 @@ import { startTrace, summarizeTrace, findMark, layerTreeSnapshot, traceTable, Tr
  *
  * 只認 packages 與 src 兩個資料夾底下的 `.ts/.tsx/.js/.jsx/.css` —— 那些才會被打包進 bundle(判斷式是下面那個正規式)。
  * 版號 bump(`.json`)、scripts、.github、治理文件都不進 bundle。
- *(這兩行的資料夾名刻意不加引號:依改動選 job 把原始碼裡加引號的路徑當成「這支閘讀的範圍」,註解不是讀檔 —— BL-NEW-1。)
+ *(這兩行的資料夾名刻意不加引號:依改動選 job 把原始碼裡加引號的路徑當成「這支閘讀的範圍」,註解不是讀檔 —— BL-340「閘的輸入縮到真的讀的」。)
  *
  * 讀不到 git 或 ref 不存在 → 回 true(**保守**:寧可照跑比值閘,也不要因為看不到而靜默跳過)。
  */

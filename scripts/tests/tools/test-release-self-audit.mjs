@@ -238,7 +238,7 @@ for (const [when, input] of BL539_REAL_ASKS) {
   // 對照組(M32:弄壞一次要紅)改傳 detectConsentRequest 的規則開關取得「拿掉那條規則」的行為,不再改壞原始碼複本再動態載入(harness 來源清單禁止)。
   // narrowing: false = 拿掉收窄那一行;directModifier: false = BL-539 必修「直接修飾」兩條一起拿掉(本檔的估計直接修飾請求 +
   // hooks/lib/request-exclusion.mjs 的排除詞緊貼請求),退回第一版「子句 / 整句任何位置有就放行」。
-  // 2026-12-15(BL-NEW-2,0.1.0-beta.167):「排除詞緊貼請求」那一行搬到 hooks/lib/request-exclusion.mjs(M13 共用);同一個開關兩份一起關。
+  // 2026-12-15(BL-570,0.1.0-beta.167):「排除詞緊貼請求」那一行搬到 hooks/lib/request-exclusion.mjs(M13 共用);同一個開關兩份一起關。
   const source = readFileSync(new URL('../../tools/release-self-audit.mjs', import.meta.url), 'utf8')
   const exclusionImport = "from '../../packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs'"
   check('BL-539 突變:release-self-audit.mjs 從 hooks/lib 匯入共用判法', () => assert.equal(source.split(exclusionImport).length, 2))

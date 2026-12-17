@@ -882,7 +882,7 @@ export function isDsScriptPointer(dir, file) {
 // - 套件指標可以不帶 `node_modules/`(`@qijenchen/design-system/ds-canonical/…`,BL-564);副檔名認 md / mjs / cjs / json / sh / ts / py。
 // - `npm run <名稱>` 與 `npm run-script <名稱>` 同一套判(BL-564)。
 // - 指標指到套件裡沒有的檔也紅(使用端讀不到)。
-// - 出貨技能本身的每一行也照同一套判(BL-NEW-5:使用端照技能本身做也不能壞),另排除兩種不是給使用端照做的行:
+// - 出貨技能本身的每一行也照同一套判(BL-563:使用端照技能本身做也不能壞),另排除兩種不是給使用端照做的行:
 //   產生器寫的出處檔頭註解(GENERATED_HEADER:`<!-- _generated: … -->` / `<!-- provider-binding: … -->` 整行),
 //   以及指到技能自己資料夾裡的相對路徑(例 product-story-film 的 `scripts/tests/`;surfaceHas 在該技能資料夾找得到 = 使用端也有)。
 // - 出貨面上以 `./`、`../` 開頭的 .md 相對指標必須在出貨面上真的存在(relativeHas;例:provider 的技能入口檔不叫 SKILL.md 時,
@@ -1019,7 +1019,7 @@ export function findConsumerUnrunnableLines({ surfaces, readTarget, dsRepoHas, c
         const key = `${target}\u0000${anchor}`
         if (!follow.has(key)) follow.set(key, { target, anchor, from: `${rel}:${index + 1}` })
       }
-      // 出貨技能本身這一行(BL-NEW-5):產生器寫的出處檔頭不算照做的指示
+      // 出貨技能本身這一行(BL-563):產生器寫的出處檔頭不算照做的指示
       if (GENERATED_HEADER.test(line)) return
       const own = missingIn(line, (path) => surfaceHas(surface, path))
       if (own.length) failures.push(`${rel}:${index + 1} 寫了使用端沒有的 ${own.join('、')},所在那一段沒標「${DS_REPO_ONLY_MARK}」(出貨技能本身這一行)`)
@@ -1961,7 +1961,7 @@ export function buildCorpus({
     const projectedSkillNames = new Set(projectedSkillTargets.map((target) => relative(projectedSkillRoot, target.path).split(sep)[0]))
     for (const target of projectedSkillTargets) {
       const relativeSkillPath = relative(projectedSkillRoot, target.path).split(sep).join('/')
-      // 入口檔不叫 SKILL.md 的 provider:技能互指跟著改成它的入口檔(BL-NEW-5 同族;使用端讀得到才算數)
+      // 入口檔不叫 SKILL.md 的 provider:技能互指跟著改成它的入口檔(BL-563 同族;使用端讀得到才算數)
       if (relativeSkillPath.endsWith('.md')) target.content = Buffer.from(retargetSkillEntryPointers(target.content.toString('utf8'), relativeSkillPath, skillMaterializer.entryFile, projectedSkillNames))
       const content = relativeSkillPath.endsWith(`/${skillMaterializer.entryFile}`)
         ? Buffer.from(rewriteForkInstalledPointers(target.content.toString('utf8'))
@@ -1969,7 +1969,7 @@ export function buildCorpus({
             // provenance. Product-role prose must not expose that DS-author-only executable as an
             // actionable pointer or a foreign-provider path.
             .replaceAll('scripts/tools/gen-codex-adapter.mjs', 'canonical provider skill projection')
-            // 相容紀錄的出處是 DS repo 的 providers.json,使用端沒有;同一行標明,使用端照上面列的 binding 值做(BL-NEW-5)
+            // 相容紀錄的出處是 DS repo 的 providers.json,使用端沒有;同一行標明,使用端照上面列的 binding 值做(BL-563)
             .replace(/^(- `compatibilityEvidence: packages\/governance\/[^`\n]+`)$/gm, `$1(${DS_REPO_ONLY_MARK}:這份相容紀錄只在設計系統 repo;使用端照上面列的 binding 值做)`))
         : target.content
       emitRaw(`${skillArtifactRoot}/${relativeSkillPath}`, content, target.source, { mode: target.mode })

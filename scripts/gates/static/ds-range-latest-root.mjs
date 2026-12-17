@@ -245,7 +245,7 @@ if (isMain) {
   const dependencies = { ...pkg.peerDependencies, ...pkg.dependencies, ...pins }
 
   // 輸出樹裡 DS 的資料夾直接建到 src 那一層(下面 cpSync 複製進既有資料夾,結果與先建上一層相同);路徑寫到 src 為止,
-  // 依改動選 job 才不會把整個 DS 套件(ds-canonical 文件、變更帳本)當成這支讀的範圍(BL-NEW-1)
+  // 依改動選 job 才不會把整個 DS 套件(ds-canonical 文件、變更帳本)當成這支讀的範圍(BL-340「閘的輸入縮到真的讀的」)
   mkdirSync(join(resolve(process.cwd(), outArg), 'packages/design-system/src'), { recursive: true })
   // 真實路徑:harness 的打包外掛拿 esbuild 給的真實路徑比對 DS 原始碼目錄(macOS 的 /tmp 是 /private/tmp 的連結)
   const OUT = realpathSync(resolve(process.cwd(), outArg))

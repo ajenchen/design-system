@@ -1,7 +1,7 @@
 # 被擋下 / 推播之後重送的語料實測(Mechanism 16、17;2026-12-16,0.1.0-beta.168 eng 包)
 
 > 狀態:reference(登記在 `governance/planning/registry.json`)。`stop_self_audit.sh` Mechanism 16(逐行重送)與 Mechanism 17(擋下 / 推播之後的續跑只留短話)的門檻出處、命中與誤擋、重算腳本。
-> 規則正本:`packages/design-system/ds-canonical/skills/propose-options/SKILL.md`「一題只答一次」第 4 點。待辦:BL-NEW-1(M16)、BL-NEW-3(M17)(合回時取號)。
+> 規則正本:`packages/design-system/ds-canonical/skills/propose-options/SKILL.md`「一題只答一次」第 4 點。待辦:BL-600(M16)、BL-602(M17)。
 > 錨例(逐字稿 52112fe1,0.1.0-beta.168 協調者對話):第 2051 行推播,2059 行沒再做事就接一段 4 行 364 字的正文(換了說法,M16 逐行比不到),
 > 2061 行 user 原話「為何同樣的內容要重複傳給我那麼多次？工作規範有允許這樣嗎？？？」;2068 行被 M10 擋下,2078 行整則改寫重送(5 行 431 字)。
 

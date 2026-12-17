@@ -32,7 +32,7 @@ import {
 
 const PROVIDER_HOOK_OUTPUT_TRANSPORT = 'scripts/lib/provider-hook-output-transport.mjs'
 
-// BL-NEW-4(0.1.0-beta.167):控制面寫入 hook(hook-api.mjs evaluateHook)要能驗「套用這次寫入之後」的合約。
+// BL-572(0.1.0-beta.167):控制面寫入 hook(hook-api.mjs evaluateHook)要能驗「套用這次寫入之後」的合約。
 // 呼叫端給 sourceOverlay(絕對路徑 → 寫入後的全文),本檔讀正本 JSON / 文字時先看覆蓋、沒有才讀磁碟;只覆蓋讀成資料的檔,
 // 會被 import 執行的模組(provider hook output transport、skill projection)與只算位元組雜湊的讀法照讀磁碟。不寫任何檔。
 const sourceOverlayStore = new AsyncLocalStorage()
@@ -492,7 +492,7 @@ function resolveSkillParityTargets(item, providerRegistry) {
 }
 
 /**
- * sourceOverlay(可省):Map 或 { 絕對路徑: 全文 } —— 只在這一次檢查裡把那幾個檔當成寫入後的內容讀(BL-NEW-4);
+ * sourceOverlay(可省):Map 或 { 絕對路徑: 全文 } —— 只在這一次檢查裡把那幾個檔當成寫入後的內容讀(BL-572);
  * 不給 = 照磁碟讀,與改前相同。
  */
 export async function inspectContract({ sourceOverlay = null, ...options } = {}) {

@@ -35,7 +35,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/ask-route.mjs",
-        "sha256": "5b06c50fb31e48b57fe8a93773bb583bdc2a6634d1862464e99ca3b3b1d82f21",
+        "sha256": "919874020a7cf3c5bb2ce28f4d7b4252a12d4e589b25cde69793e16fb172540f",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh"
@@ -66,7 +66,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs",
-        "sha256": "e8c38ff4ec72bb0085abdebf9d469d60274cbaabe10cd2bee74ce7b78190fcf0",
+        "sha256": "8f225fb4e99f04f83cf1b99625fb369fff796274683873416492cb76073018dc",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh"

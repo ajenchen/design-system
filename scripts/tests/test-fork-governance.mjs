@@ -17,7 +17,7 @@
 //   保證: 生成給 fork 的 hook 在合成 fork(沒有 packages/design-system、DS 從 node_modules 讀)裡真的有作用:該擋的對違規樣本有反應、
 //         對乾淨樣本放行,REPLACE 的 fork-quality hook 不 brick apps/**,全部不 crash;原本只在每週 packaging-canary 跑(BL-279 搬進 PR CI)
 //         出貨技能指到的 DS 文件(ds-canonical/…)裡，使用端沒有的 DS repo 路徑 / `npm run` 都在同一行標了「DS repo 專用」(0.1.0-beta.167 S1;
-//         判定在 build-fork-governance.mjs findConsumerUnrunnableLines,本檔跑它的兩面);出貨技能本身的行也照同一套判(BL-NEW-5;
+//         判定在 build-fork-governance.mjs findConsumerUnrunnableLines,本檔跑它的兩面);出貨技能本身的行也照同一套判(BL-563;
 //         產生器的出處檔頭、技能自己資料夾裡的相對路徑不算);出貨面上 ./ ../ 的 .md 指標要指得到檔;待別包修的名單照技能身分比對,
 //         不綁 provider 的入口檔名(入口檔叫 WORKFLOW.md 的 provider 也認得)
 //   紅: 任一 hook 對違規樣本靜默 exit 0 無輸出(false-green)、對乾淨樣本擋、或 exit 127 / 語法錯 → 指名該 hook 並非 0 結束
@@ -1154,7 +1154,7 @@ const consumerDocResults = []
   record('別包正在改的指標(pending)→ 先不跟', held.length === 0, held.join(' | '))
   const stale = run({ pointer: '`node_modules/@qijenchen/design-system/ds-canonical/rules/other.md`', pending: [{ surface: 'demo/SKILL.md', target: TARGET, owner: '測試' }] })
   record('pending 那一筆已不存在 → 紅(只准縮)', stale.some((item) => item.includes('待別包修的指標已不存在')), stale.join(' | '))
-  // 出貨技能本身的行(BL-NEW-5):同一套判定;產生器的出處檔頭與技能自己資料夾裡的相對路徑不算
+  // 出貨技能本身的行(BL-563):同一套判定;產生器的出處檔頭與技能自己資料夾裡的相對路徑不算
   const runSelf = (line, { own = false } = {}) => findConsumerUnrunnableLines({
     surfaces: [{ rel: '.claude/skills/demo/SKILL.md', body: `# demo\n${line}\n`, skillRoot: '/fixture/.claude/skills/demo' }],
     readTarget: () => null,
@@ -1300,7 +1300,7 @@ const consumerDocResults = []
     realRed.length > 0 && realRed.every((item) => /^packages\/design-system\/ds-canonical\/rules\/work-process\.md:\d+ /.test(item)), `${realRed.length} 行;${realRed[0] || ''}`)
   const realMarked = checkShippedDsDocuments([...surfaces, { ...seeded, body: seeded.body.replace('\n', `(${DS_REPO_ONLY_MARK};使用端本機跑 \`npm run governance:check\`)\n`) }])
   record('同一行標「DS repo 專用」→ 綠', realMarked.length === 0, realMarked.slice(0, 3).join(' | '))
-  // 出貨技能本身(BL-NEW-5)真實接線兩面:真的照做會壞的一行(visual-audit 寫證據檔前的 governance-runtime-evidence.mjs)拿掉標記 → 紅並指名那一行;
+  // 出貨技能本身(BL-563)真實接線兩面:真的照做會壞的一行(visual-audit 寫證據檔前的 governance-runtime-evidence.mjs)拿掉標記 → 紅並指名那一行;
   // 誤報(產生器出處檔頭)與技能自己資料夾的路徑(product-story-film 的 scripts/tests/)在上面的全綠裡;拿掉技能資料夾 → 那一行紅(排除規則是承重的)
   const visualRel = '.claude/skills/visual-audit/SKILL.md'
   const visual = surfaces.find((surface) => surface.rel === visualRel)
