@@ -2431,12 +2431,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a5ddda12a0cc4ead2d26605d3513e396a2ee7f32dfe14bb99c8e60440e36b8c8",
+      "hash": "sha256:757b6a2994d8452f7dc1a6c57361b4d51f10582616f35d776ad7d3a60343977d",
       "id": "product-template-audit-workflow",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/.github/workflows/audit.yml",
-      "size": 1903,
+      "size": 2733,
       "type": "file"
     },
     {

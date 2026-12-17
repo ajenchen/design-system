@@ -13,7 +13,15 @@ jobs:
   audit:
     name: Verify consumer
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Limit = stop a hung job without cutting a slow but healthy one. A product repo measured (2026-12-17) 11-13 minutes
+    # per run, with wide swings per step: governance:check 254-420 s, the app builds 204-292 s, audit:a11y 103-150 s; one
+    # run on main was cancelled at the old 15-minute limit inside audit:a11y. The three slowest steps at their maximum add
+    # up to 14.4 minutes; the other steps (checkout, installs, typecheck, lint:imports) took at most 3.6 minutes of a
+    # 13-minute run (13 minus the three steps' fastest times), so a slow but healthy run is at most about 18 minutes. The
+    # design system's own CI acts when a job uses more than 80% of its limit (18 / 0.8 = 22.5 minutes), and its heavy
+    # jobs use 25 minutes: the same 25 here.
+    # .gitlab-ci.yml sets its own limit for the same checks.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:

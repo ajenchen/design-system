@@ -1205,7 +1205,7 @@
     },
     {
       "path": ".github/workflows/audit.yml",
-      "sha256": "a5ddda12a0cc4ead2d26605d3513e396a2ee7f32dfe14bb99c8e60440e36b8c8",
+      "sha256": "757b6a2994d8452f7dc1a6c57361b4d51f10582616f35d776ad7d3a60343977d",
       "mode": "644"
     },
     {
@@ -1220,7 +1220,7 @@
     },
     {
       "path": ".gitlab-ci.yml",
-      "sha256": "c2e4008a7c8345f61756aeba22f1e015ac7e508c952d8e14984eca435e3e4c95",
+      "sha256": "c2891b7b5ecd2d8b7119abe0368bf92a2b1db3bda033f510d73d4852dea60001",
       "mode": "644"
     },
     {
@@ -1425,7 +1425,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "4646054b3070dac04de877fdb5e218e8ed1ae3f367a7f1c7d409748427a840d3",
+      "sha256": "13076cd86468d7e5c48e20cc0d1477c48f598151aae6c1b39ac5f890d5502a50",
       "mode": "644"
     },
     {
