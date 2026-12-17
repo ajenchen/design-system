@@ -19694,10 +19694,19 @@
         "2026-12-14 更正(B 實作者 09:50 抓到):協調者 probe-ring.mjs 沒有對照組 —— 框色 --ring 與勾選後勾選框底色 --primary 同色(淺 0065ea、深 1982ff),實心那幾列聚焦前後截圖無差,被誤判「被蓋」;上一條寫的「B fdbc7776 .dtScrollStopRing 同框位仍被蓋 3/9/3/9px」不實(那 3/9px 正是勾選框實心列,抗鋸齒列聚焦後有變 = 框畫在勾選框之上)。洋紅框加嚴版(probe-ring2.mjs:--ring 改 rgb(255,0,255)、內側兩格少一格即缺、排除圓角 8px)全掃:B 修前 fdbc7776 與 B 2e3c4f41 停點框淺深色 0 被蓋;main 90891756 inline-edit 停點框(中間捲動盒 outline)右緣 4 列各 16px 被 div[cell](relative)蓋 —— 真的;main spreadsheet-cursor-contract 根節點框右內側 233px、底邊 8px 被捲動盒蓋。B 的疊放:停點框 = bodyRef 內 absolute z3,勾選框所在列容器 isolation:isolate z auto 整個排在 z0 層,在框下;B-10 根節點框 B 修前頂邊被 columnheader 蓋 1232px、B 2e3c4f41 淺深色 0。B-12 撤回必修;統一框層照價值閘不修(洋紅全掃 0 被蓋);I32 擴洋紅沿四邊逐點當回歸防線。量具教訓:量顏色前先用與內容不同色的框做兩面對照(M32 對照組)",
         "2026-12-15 user 原話(協調者 session ad410fb7):「167的問題在167那邊研究查證並最佳化到極致再來問我」—— 本項排 0.1.0-beta.167,在 167 研究、查證、最佳化到極致之後才問 user。本項 kind 是 engineering,schema 不收 source 與 orderReason,排程與原話都只能寫在這一條 evidence",
         "2026-12-15 BL-540:標題補上目標版本那一段 —— 檢視頁 / 決策頁逐題的目標版本現在由 user-review-page.mjs plannedVersion 讀標題;user 原話在 evidence[8]。本項 kind 是 engineering,backlog.schema.json 不收 orderReason,收斂成 orderReason 單一正本(全盤稽核 P1)前這是現行讀法唯一讀得到的位置",
-        "2026-12-16 包 tblout:user 說表格下一版再做(原話在 BL-011 source[13]);表格 B 退出 0.1.0-beta.168(git revert 9b558fa4c、cc2a6314b),168 的 Netlify 預覽不是 B。evidence[3] 你要在實機跑 B 再選 A / B,這一步移到 0.1.0-beta.169;B 的最佳化在分支 pkg/b168-tbl 續做,1.5 倍上限照舊不動"
+        "2026-12-16 包 tblout:user 說表格下一版再做(原話在 BL-011 source[13]);表格 B 退出 0.1.0-beta.168(git revert 9b558fa4c、cc2a6314b),168 的 Netlify 預覽不是 B。evidence[3] 你要在實機跑 B 再選 A / B,這一步移到 0.1.0-beta.169;B 的最佳化在分支 pkg/b168-tbl 續做,1.5 倍上限照舊不動",
+        "2026-12-17 協調者回答 user 待決清單:168 只剩 BL-507(user「你先把b最佳化，我在實機上跑完之後再決定」,等表格 B 重新交件)與發版同意;BL-607 / BL-615 / BL-616 已結。待辦正本 askUser=true 且排 168 的只有 BL-507。"
       ],
       "verifiedAt": "2f991b841",
-      "orderReason": "排 0.1.0-beta.168(表格那一版;12-22 週額度重置後續做)。改回理由(user 原話):「那你把待辦整理乾淨準備交接，那些因額度不夠的也不需要再移去下一版，這一版一併處理」(出處:session 52112fe1 2026-12-16T13:21:38.012Z user 訊息,0.1.0-beta.168 協調者 session;原話登記在 BL-510 source);當初延到 169 是因額度:協調者 11:08 回報「非表格的工作做得完,表格 B 的最佳化很可能不夠」後,user 11:10 說「那不然就表格下一版再做？然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好」。待決題照舊由 user 拍板(A 或 B)。表格成果在分支 pkg/b168-tbl(bc1350d68,未推遠端;另存 tmp/wip-2026-11-25-backup/notes/b168/tbl-pkg-b168-tbl-bc1350d68.bundle,基底 2f991b841);整合分支的退出 commit = 71c55edb1、6d80d366c(611a628b4 合回)。先前:排 0.1.0-beta.169(上句延後);原排 0.1.0-beta.168,依你 2026-12-15 原話「然後再下個版本才是表格相關，工作流程改善了才能有效率的做表格等其他元件功能」(出處:session ad1ba21e 2026-12-15 user 訊息,0.1.0-beta.167 協調者 session)"
+      "orderReason": "排 0.1.0-beta.168(表格那一版;12-22 週額度重置後續做)。改回理由(user 原話):「那你把待辦整理乾淨準備交接，那些因額度不夠的也不需要再移去下一版，這一版一併處理」(出處:session 52112fe1 2026-12-16T13:21:38.012Z user 訊息,0.1.0-beta.168 協調者 session;原話登記在 BL-510 source);當初延到 169 是因額度:協調者 11:08 回報「非表格的工作做得完,表格 B 的最佳化很可能不夠」後,user 11:10 說「那不然就表格下一版再做？然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好」。待決題照舊由 user 拍板(A 或 B)。表格成果在分支 pkg/b168-tbl(bc1350d68,未推遠端;另存 tmp/wip-2026-11-25-backup/notes/b168/tbl-pkg-b168-tbl-bc1350d68.bundle,基底 2f991b841);整合分支的退出 commit = 71c55edb1、6d80d366c(611a628b4 合回)。先前:排 0.1.0-beta.169(上句延後);原排 0.1.0-beta.168,依你 2026-12-15 原話「然後再下個版本才是表格相關，工作流程改善了才能有效率的做表格等其他元件功能」(出處:session ad1ba21e 2026-12-15 user 訊息,0.1.0-beta.167 協調者 session)",
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "還有什麼需要我決策",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T05:07:14.694Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        }
+      ]
     },
     {
       "id": "BL-508",
@@ -24777,7 +24786,8 @@
         "0.1.0-beta.168 eng 包 92a92943f:hooks/lib/ask-route.mjs dsCheckProblem —— 請 user 的句子帶產品取捨 scope 時,同句或同段要有「DS 查過:」後接一筆以上 <spec 檔>:<行>(也收 L 寫法),每一筆都實際打開:要在 repo 找得到(repo 路徑、或 packages/design-system/src / ds-canonical 底下唯一同名)且行號在檔內,否則擋,原因指 M23 與 propose-options Q0;只驗列了、指得到,不驗那幾行是不是真的沒答案(AI 仍要做)。SKILL Q0 Pass criteria 加一條、textOnlyRules 記 Q0 其餘句;failure-class-registry stopChecks M13 的 what / whyNotDeliverable 補這一條",
         "0.1.0-beta.168 eng 包 測試 test_stop_self_audit.sh 114(改成附 DS 查過)、171a–171h:語料 6851、4108 → 擋;同段補兩支真的規格 → 放;規格檔不存在(假檔名)→ 擋;行號超出 → 擋;DS 查過寫在下一段 → 擋;突變(拿掉 DS 查過的判定)→ 171c 放行(紅)",
         "0.1.0-beta.168 eng 包 語料重算(18 份主對話逐字稿,直接 import 同一支 draftProblems):寫了產品取捨 scope 的回覆段 763、新擋 416(全因沒寫 DS 查過;語料早於這條規則,沒有一段寫過);抽 25 段全是真的請 user 決定 / 核准(含「還在等你回」提醒與「研究完再拿給你拍板」預告,這兩種之後也要附同一行)。重算腳本全文:governance/planning/2026-12-16-ask-route-ds-check-corpus.md",
-        "0.1.0-beta.168 eng 包 規格核對非必修(順手改):ask-route.mjs 那一行 @implements 結尾殘留的「sha:PENDING」刪掉(蓋章後的 sha 已在同一行)"
+        "0.1.0-beta.168 eng 包 規格核對非必修(順手改):ask-route.mjs 那一行 @implements 結尾殘留的「sha:PENDING」刪掉(蓋章後的 sha 已在同一行)",
+        "2026-12-17 整合分支 dec342f8d CI(run 49979309252)Verify static (a) 紅:check-dangling-infra-ref Bucket B 2 筆 —— BL-605 寫的 `hooks/lib/ask-route.mjs`(propose-options SKILL.md:63、failure-class-registry.json)不是從簽出根算、也不在掃描器候選目錄下。協調者合回點修正 925e8edd7:registry 改完整路徑;propose-options 會出貨到使用端、不能留 canonical hook 前綴(fork 產生器 consumer role projection 擋),改「同目錄 `lib/ask-route.mjs`」;掃描 --check 0 筆、governance:check 綠,舊寫法 CI 紅。"
       ]
     },
     {
@@ -25034,7 +25044,7 @@
       "id": "BL-612",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "row-slot-handcraft-hook-misses-line-slot",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(跟 BL-607 第 (1) 步同包:要先修 check_substantive_edit_approval_preflight 把 hook 測試夾具路徑當寫入目標的誤擋;user 原話「確保code乾淨簡潔好維護好管理避免漂移」= ③)",
@@ -25045,9 +25055,14 @@
         "component": "ssot-half"
       },
       "evidence": [
-        "2026-12-17 unify 包:改 C.4 與測試的同一則指令被 check_substantive_edit_approval_preflight 擋下(目標 = 測試夾具裡的假路徑 /r/packages/design-system/src/components/Bad/bad2.tsx,EXACT_UI_UX_TARGET_BINDING_MISSING),照派工守則停下沒換路;擋下後 git status 乾淨,沒有寫進任何檔。改法與兩格測試已寫在 suggestion。"
+        "2026-12-17 unify 包:改 C.4 與測試的同一則指令被 check_substantive_edit_approval_preflight 擋下(目標 = 測試夾具裡的假路徑 /r/packages/design-system/src/components/Bad/bad2.tsx,EXACT_UI_UX_TARGET_BINDING_MISSING),照派工守則停下沒換路;擋下後 git status 乾淨,沒有寫進任何檔。改法與兩格測試已寫在 suggestion。",
+        "2026-12-17 0.1.0-beta.168 包 bl612(83e5889de):packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh C.4 多一種偵測(獨立 line-slot + shrink-0;line-slot-[…] 與沒有 shrink-0 的不算),訊息寫兩種寫法並指向 element-anatomy.spec.md「第一行中線」;測試多 C.4.5 / C.4.6 / C.4.7;audit-prompts.md 第 39 維與 SKILL.md 第 39 列同步;C.4 宣告實作 item-anatomy「Prefix 垂直對齊」與 SKILL.md 第 39 列引文,登記檔那筆改 rest;fork/hooks 由 governance:generate 重生",
+        "2026-12-17 bl612 量:bash hooks/tests/test_check_pattern_invariants.sh 93 PASS / 0 FAIL(單支直接跑;npm run hooks:test 的 run-all.sh 前置 mktemp -d 在沙箱不能用);對照組:複本拿掉新偵測(C4_LINE_SLOT)只有 C.4.5 紅(exit 2),放回全過;implements-trace --check-files exit 0;gate-reachability --base=f9c61f3fc exit 0;governance:generate / governance:check exit 0;合入 793b4576f 後 governance:check exit 0;pre-commit 過",
+        "2026-12-17 這次用檔案編輯工具改測試檔,check_substantive_edit_approval_preflight 沒有擋(unify 包那次是 Bash 指令被擋),所以沒等 BL-607 第 (1) 步",
+        "2026-12-17 bl612 規格核對 r1(tmp/merge168/reports/bl612-review-r1.md):必修 0;suggestion 13 句都做到;全庫 rg line-slot + shrink-0 只有 switch.tsx:430 會被擋、它帶合格豁免(BL-599 前同一行同一個豁免);N2 登記檔理由元件名更正(9fca520ac)、N5 帳本 target 用字更正,N1 / N3 / N4 / N6 併 BL-625 記追蹤"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-613",
@@ -25168,7 +25183,8 @@
         "2026-12-17 協調者全掃(整合分支 793b4576f):會發給產品的檔(template/ds-product-template、ds-canonical 技能 / hook / fork)裡,「小寫 t 後面直接接大寫字母」的名字只有 TT 回報的三個(Film.tsx 的 tAt 3 處、capture.cjs 的 tBase 5 處、approval-evidence.mjs:2380 的 [tT] 1 處);產品 repo 各有 .claude 與 .agents 兩份鏡像,3×2 + 5×2 + 1 = 17,與 TT 的 17 處相符。其餘命中都是 package-lock.json 的完整性雜湊字串,不是名字。",
         "2026-12-17 協調者改判(依 TT 轉述的 repo 擁有者原話與重複成本):原本寫「DS 自己不加這條命名規則」撤回。理由:這三個名字分別在 0.1.0-beta.151 / 158 / 160 進來(git log -S),每出現一次就要每個產品升級後才發現、登記、等 DS 下一版;源頭擋一次掃描只要幾秒。協調者全掃(整合分支 c5d7ac693):套件 src 另有 tIdx(tree-view.tsx:1003–1004)、tRect(data-table.tsx:1660/1665/1672,表格 B 分支同段未改)、tPx(avatar.anatomy.stories.tsx);「getBoundingClientRect」這類字中間的 tRect 不在字首,規則用字首判就不會誤報。",
         "2026-12-17 撤掉(依 user 本項 source 最後一則原話):user 認定 tAt / tBase(t = time)與 approval-evidence.mjs 的 [tT](比對 cp -t / -T 目的地旗標的字元類別)都是可接受的理由、不算違規;所以 DS 不改名(含 tIdx / tRect / tPx)、也不加 DS 源頭的命名檢查,coord10 寫的「改判成 DS 源頭也擋」一併撤回。產品 repo 的 N1 檢查(apps/repo-health/scripts/lib/denylist.mjs:197–202,理由是 12-10 拿掉的舊產品名就是這個寫法)會對這幾個名字誤報,由協調者把 user 原話轉給產品 session,怎麼收窄是產品端的事。",
-        "2026-12-17 恢復成 open(依 user 本項 source 最後一則原話):user 澄清原名不算違規,但協調者認為改名更好的地方照建議改;範圍只剩為了好讀的改名,不加 DS 源頭命名檢查(coord10 的源頭檢查仍撤回)。data-table.tsx 的 tRect 那一段在表格 B 分支也有,合回表格 B 時由協調者解衝突。"
+        "2026-12-17 恢復成 open(依 user 本項 source 最後一則原話):user 澄清原名不算違規,但協調者認為改名更好的地方照建議改;範圍只剩為了好讀的改名,不加 DS 源頭命名檢查(coord10 的源頭檢查仍撤回)。data-table.tsx 的 tRect 那一段在表格 B 分支也有,合回表格 B 時由協調者解衝突。",
+        "2026-12-17 workspace apps/repo-health/denylist-upstream.json 5 筆 = BL-615 的 3 個檔(.agents / .claude 兩份鏡像的 product-story-film Film.tsx 與 capture.cjs、governance/bin/approval-evidence.mjs),產品待辦 dsBacklog 填 BL-615。協調者用產品 N1 規則(/(?<![A-Za-z0-9_$])t[A-Z][A-Za-z0-9]*/gu)掃影片包 head 2076fbe2e 的 ds-canonical 原檔與全部 fork 鏡像 11 個檔:0 筆。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -25284,7 +25300,8 @@
         }
       ],
       "evidence": [
-        "2026-12-17 協調者查證(整合分支 793b4576f):template/ds-product-template/.github/workflows/audit.yml:16 timeout-minutes: 15,:42 跑 npm run verify:consumer(governance:check、typecheck、lint:imports、build、audit:a11y)。"
+        "2026-12-17 協調者查證(整合分支 793b4576f):template/ds-product-template/.github/workflows/audit.yml:16 timeout-minutes: 15,:42 跑 npm run verify:consumer(governance:check、typecheck、lint:imports、build、audit:a11y)。",
+        "2026-12-17 workspace 協調 session(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)轉述:產品 main 最近兩次 Verify consumer 14 分 55 秒、14 分 56 秒(治理檢查 418 秒、建置 270 秒、a11y 127 秒),貼著 15 分鐘上限;audit.yml 被治理鎖住,產品端不能改。產品待辦 dsBacklog 填 BL-619。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -25400,6 +25417,25 @@
         "2026-12-17 ufix 包(b166a3a64):harness-source-inventory.test.mjs(node --test)exit 0;test-line-anchor-utilities.mjs exit 0(全部通過);link-input.tsx 回到 800 行(tsx 上限 800);hook-ci-replay-invariant --selftest exit 0(全樹重播交 PR CI);release-notes-coverage 在合併 fbd4245bc 後跑:漏登記 10 檔全在草稿兩筆 noVisibleChange 的 paths 裡,另兩筆 spec 錯(advisory 不是出貨檔、BL-610 那條段名找不到)由草稿同 id 取代修正;帳本由協調者套草稿後 CI 讀回;--selftest exit 0(對照組 (k) 26 / 120 處紅、其餘照綠;修前指名 FileItem 已上傳範例 data.csv / backup.json 標準與寬鬆 4 格不符);audit-spec-deadlinks exit 0(0 死連結、段落指標都找得到段)",
         "2026-12-17 ufix 包規格核對 r1(tmp/merge168/reports/ufix-review-r1.md):規格五項與兩筆 spec 取代都做到;必修 2(M1 消費端合約那句自己摘要哪些通報不擋 setup、漏了照樣會擋的幾種 → b1fad4b20 改成只指向範本文件;M2 草稿 basis 說出貨檔沒有提到這個行為不精確 → 改寫),非必修 4 條價值閘判不修"
       ]
+    },
+    {
+      "id": "BL-625",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "row-slot-handcraft-detection-literal-class-only",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:新舊偵測同等、沒有 user 看得到的錯、CI 不紅、user 沒要求;bl612 包規格核對 N1 / N3 / N4 / N6)",
+      "title": "擋手刻列槽的 C.4 與稽核第 39 維周邊三個缺口:(a) C.4 只讀字面 class(Name)=\"…\",cn(…) / template literal / 變體前綴(md:shrink-0、shrink-0!、!line-slot)寫的手刻列槽擋不到(新舊一樣),hook 卻宣告實作 SKILL.md 第 39 列整句(M34 規格寫得廣、hook 抓得窄);(b) ssot-index.md 把列槽的正本句寫成「`h-[1lh] shrink-0 flex items-center` 普世正確」,item-anatomy.spec.md 找不到這句;(c) SKILL.md 第 39 列沒寫排除條件、沒指向 element-anatomy.spec.md「第一行中線」(audit-prompts.md 第 39 維有)",
+      "suggestion": "(a) 先查 hook 既有能不能讀 cn() 參數(其他 C 段有沒有共用的 className 抽取),有就共用;沒有就在 C.4 的 @implements 理由寫明只讀字面 class,並把 cn() 的缺口記在 .claude/logs/hook-residue/dim-39.json 既有那筆;(b) ssot-index.md 那句改引 item-anatomy.spec.md 現行原句;(c) SKILL.md 第 39 列補排除條件與指向,與 audit-prompts.md 第 39 維一致",
+      "goalLink": {
+        "block": "ssot",
+        "component": "ssot-half"
+      },
+      "evidence": [
+        "2026-12-17 bl612 包規格核對 r1(tmp/merge168/reports/bl612-review-r1.md 非必修 N1 / N3 / N4 / N6):hook:481 只讀 class(Name)?=\"…\";ssot-index.md:17;SKILL.md:156 對 audit-prompts.md:1121"
+      ],
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [

@@ -367,6 +367,24 @@ function F() { return <span className="h-[1lh] shrink-0 flex items-center"><Icon
 '
 expect_exit "C.4.4 row slot allowlist → silent" 0 ""
 
+# 14-16(BL-612):0.1.0-beta.168 起一行高格子收成 line-slot —— 手刻 `line-slot shrink-0` 也擋;
+# 帶錨線的家族預設 `line-slot-[…] shrink-0` 與沒有 shrink-0 的撐寬格子不擋。
+# 對照組:check_pattern_invariants.sh 拿掉 C4_LINE_SLOT 那一行偵測,C.4.5 必紅(只認舊寫法擋不到)。
+run_hook "/r/packages/design-system/src/components/Bad/bad.tsx" '
+function F() { return <span className="line-slot shrink-0"><Icon/></span> }
+'
+expect_exit "C.4.5 line-slot shrink-0 row slot handcraft → BLOCK" 2 "row slot handcraft"
+
+run_hook "/r/packages/design-system/src/components/Good/good.tsx" '
+function F() { return <span className="line-slot-[var(--table-first-line)] shrink-0"><Icon/></span> }
+'
+expect_exit "C.4.6 line-slot-[anchor] family preset → silent" 0 ""
+
+run_hook "/r/packages/design-system/src/components/Good/good.tsx" '
+function F() { return <span className="line-slot flex-1">{label}</span> }
+'
+expect_exit "C.4.7 line-slot without shrink-0 (stretching cell) → silent" 0 ""
+
 echo ""
 echo ""
 echo "=== C.5 弱化 icon hover 階梯(2026-07-30 user 拍板)==="

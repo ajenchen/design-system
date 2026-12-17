@@ -42,6 +42,8 @@
 # @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Icon 色彩 「預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**」 sha:046cfe8c032a
 # @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「`bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**」 sha:f671eec6925f
 # @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own」 sha:13efe300b0ba
+# @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Prefix 垂直對齊 「或 `<ItemPrefix>`,不手刻 wrapper」 sha:a71968a48bbc
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group N — State precedence + chain invariants(2026-05-04 新增,M24/M25 codify) 「| 39 | **Row-layout slot primitive consumption**(M1+M17)| 禁自刻 `<span h-[1lh] shrink-0 flex items-center>` 或 `<span line-slot shrink-0>` slot wrapper(item-anatomy / field-wrapper 外),必消費 `<ItemPrefix>` / `<ItemSuffix>`」 sha:b9c872e593e8
 # @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在直接包住它的那個外層寫上下內距 / 外距 / 高度 / 置中」 sha:f6950f3a4156
 # @implements-reviewed 2026-12-12: 「root → SurfaceBody 之間**所有中間 wrapper 都 forward `flex flex-col h-full`**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
 # @implements-reviewed 2026-12-12: 「**間距**:`gap-2`(8px)——跟 fieldWrapperStyles 的元素間距一致」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
@@ -474,14 +476,19 @@ case "$FILE_PATH" in
       *)
         # 2026-05-30(dim 39 M7/M34 fix):order-INDEPENDENT — extract className attrs,require ALL 4 tokens
         # present(natural Tailwind 序 `flex items-center gap-2 shrink-0 h-[1lh]` 之前漏抓)。BSD/GNU grep 通用。
+        # 2026-12-17(BL-612):0.1.0-beta.168 起一行高格子收成 `line-slot`(element-anatomy.spec.md「第一行中線」),
+        # 手刻列槽多一種寫法 = 獨立的 `line-slot` 字 + `shrink-0`;`line-slot-[…]`(帶錨線的家族預設)與沒有 shrink-0 的撐寬格子不算。
+        C4_CLASSES=$(echo "$NEW_CONTENT" | grep -oE 'class(Name)?="[^"]*"' 2>/dev/null || true)
+        C4_OLD=$(printf '%s\n' "$C4_CLASSES" | grep -F 'h-[1lh]' | grep -F 'shrink-0' | grep -F 'flex' | grep -F 'items-center' 2>/dev/null || true)
+        C4_LINE_SLOT=$(printf '%s\n' "$C4_CLASSES" | grep -E '["[:space:]]line-slot["[:space:]]' | grep -E '["[:space:]]shrink-0["[:space:]]' 2>/dev/null || true)
         if ! grep -q '@row-slot-handcraft-allow:[[:space:]]*[^[:space:]*]' <<<"$NEW_CONTENT" \
-           && echo "$NEW_CONTENT" | grep -oE 'class(Name)?="[^"]*"' | grep -F 'h-[1lh]' | grep -F 'shrink-0' | grep -F 'flex' | grep -F 'items-center' >/dev/null 2>&1; then
+           && [ -n "$C4_OLD$C4_LINE_SLOT" ]; then
           cat >&2 <<EOF
 
 ┄┄┄ C.4 check_pattern_invariants — row slot handcraft BLOCKER ┄┄┄
 
 [P0] ${FILE_PATH}
-偵測自刻 row-layout slot:\`<span class="h-[1lh] shrink-0 flex items-center...">\`
+偵測自刻 row-layout slot:\`<span class="h-[1lh] shrink-0 flex items-center...">\` 或 \`<span class="line-slot shrink-0">\`
 M1+M17 違反 — 該消費 L1 primitive。
 
 ⚠️  M19 canonical(2026-05-05 v8):row prefix/suffix slot 必走 patterns/element-anatomy:
@@ -489,7 +496,8 @@ M1+M17 違反 — 該消費 L1 primitive。
   <ItemPrefix><StartIcon /></ItemPrefix>
   <ItemSuffix>{chevron}</ItemSuffix>
 
-\`<ItemPrefix>\` / \`<ItemSuffix>\` 永遠 \`h-[1lh] shrink-0 flex items-center\`(item-anatomy.spec.md「Prefix 垂直對齊:items-start + h-[1lh] wrapper」)。
+\`<ItemPrefix>\` / \`<ItemSuffix>\` 內部就是一行高格子(\`line-slot shrink-0\`;0.1.0-beta.168 前寫成 \`h-[1lh] shrink-0 flex items-center\`)。
+原則正本 = element-anatomy.spec.md「第一行中線」;清單列做法 = item-anatomy.spec.md「Prefix 垂直對齊:items-start + h-[1lh] wrapper」。
 例外:行尾 \`// @row-slot-handcraft-allow: <reason>\`
 
 EOF

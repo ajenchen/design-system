@@ -823,7 +823,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/propose-options/SKILL.md",
-      "sha256": "b11c63c59f7c0bab1687f196565bf1555359b60154c589fd6effa9a073daaa30",
+      "sha256": "561413dac8826c13967bf0fc17b0f1c7ea815e9993f098f13fce1c7d5e566553",
       "source": "providers/codex/skills/propose-options",
       "classification": null,
       "destination": null
@@ -1639,7 +1639,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_pattern_invariants.sh",
-      "sha256": "1eee008239248ae2d3a19879721e981f0d34e879098c20e1649bfe32831c8e04",
+      "sha256": "1cfe42faa12396c98fa6fc09b0510d81584284d981c7068f7505fbfa57456dd9",
       "source": "check_pattern_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -2663,7 +2663,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/propose-options/SKILL.md",
-      "sha256": "036dd03fd2a7e457675e90e462391c61f9db7e811d451c4778f13c0a09f1ca56",
+      "sha256": "a2b56e8cbb01fcf67abea46bcb5c9b93ef01fd45f6dabcc24bc2fb43344e77df",
       "source": "skills/propose-options/SKILL.md",
       "classification": null,
       "destination": null
@@ -3591,7 +3591,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/propose-options/SKILL.md",
-      "sha256": "b11c63c59f7c0bab1687f196565bf1555359b60154c589fd6effa9a073daaa30",
+      "sha256": "561413dac8826c13967bf0fc17b0f1c7ea815e9993f098f13fce1c7d5e566553",
       "source": "skills/propose-options/SKILL.md",
       "classification": null,
       "destination": null
@@ -4567,7 +4567,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/propose-options/SKILL.md",
-      "sha256": "ae5a98ada0118f70128398deda942875130162c53f98c43eb1d12113c4bd936e",
+      "sha256": "3ed7aed4aef088461d9ef8fec606c61f7e71eca6e9df8145edbebe1e73ec332f",
       "source": null,
       "classification": null,
       "destination": null
