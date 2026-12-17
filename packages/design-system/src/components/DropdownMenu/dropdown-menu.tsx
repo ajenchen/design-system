@@ -20,6 +20,7 @@ import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input-modality'
+import { FieldSurfaceSizeBoundary } from '@/design-system/components/Field/field-context'
 // 停用原因的接法(停得到、按了不做事、側邊 Tooltip、讀屏念原因)住在 dropdown-menu-disabled-reason.tsx(2026-12-08 拆檔,見該檔檔頭)
 import { disabledReasonItemProps, explainedDisabledClass, withDisabledReason } from './dropdown-menu-disabled-reason'
 // 鍵盤接線(開關狀態 / Tab 離開 / 子選單 Esc)住在 dropdown-menu-keyboard.ts —— 本檔只留視覺層(2026-09-26 拆檔,見該檔檔頭)
@@ -327,7 +328,8 @@ const DropdownMenuContent = React.forwardRef<
             RowAvatarScope:同一份選單只用一種頭像大小(item-anatomy.spec.md「Avatar 尺寸選擇」)。 */}
         <RowAvatarScope>
           <ScrollArea className="flex-1 min-h-0" viewportTabIndex={null}>
-            <div className="py-2">{children}</div>
+            {/* 外面區域(PopoverBody / PopoverFooter)給的預設尺寸不往選單裡傳(field-context.ts FieldSurfaceSizeBoundary) */}
+            <div className="py-2"><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></div>
           </ScrollArea>
         </RowAvatarScope>
       </RowSizeProvider>
@@ -389,7 +391,7 @@ const DropdownMenuSubContent = React.forwardRef<
       <RowSizeProvider value={size}>
         <RowAvatarScope>{/* 子選單是另一份清單,頭像大小自己算 */}
           <ScrollArea className="flex-1 min-h-0" viewportTabIndex={null}>
-            <div className="py-2">{children}</div>
+            <div className="py-2"><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></div>
           </ScrollArea>
         </RowAvatarScope>
       </RowSizeProvider>

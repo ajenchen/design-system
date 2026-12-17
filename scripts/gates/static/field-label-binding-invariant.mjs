@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Field/field.spec.md#FieldContext — 子元件如何讀 Field 狀態 「| `id` | FieldLabel 自動 `htmlFor`、Input 自動 `id` |」 sha:9cd84850a959
+ * @implements packages/design-system/src/components/Field/field.spec.md#FieldContext — 子元件如何讀 Field 狀態 「| `id` | FieldLabel 自動 `htmlFor`、Input 自動 `id` |」 sha:cb1716f4c263
  * @implements-reviewed 2026-12-10: 「FieldContext」表的 orientation 列照實作改寫成兩套(inline 與「block = padding-top 公式」,BL-381 M-26);本檔量的 id ↔ htmlFor 接線那一列沒變,判定不用改
+ * @implements-reviewed 2026-12-18: 底下「Control 偏好尺寸」小節的解析順序多「所在區域的預設尺寸」一層(PopoverBody / PopoverFooter 給 sm,由 check-field-cascade-resolve 的 REGION_SIZE_TABLE 守);本檔量的 id ↔ htmlFor 接線那一列沒變,判定不用改
  * @implements packages/design-system/src/components/Field/field.spec.md#Field 次要 action 的預留位置 「硬約束：**不得增加 label 行高度**（避免 field 被撐高）。」 sha:cf09963744cc
  * @implements-reviewed 2026-12-12: 段內「useField…」是把 DS 程式碼裡不存在的 hook 名 useField 改成現行寫法(BL-378 L-05),規則沒改,判定不用改
  * @gate-contract

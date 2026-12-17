@@ -58,6 +58,7 @@ import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
+import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
 
 /**
  * FileViewer — 可延伸的網頁檔案 preview shell(modal fullscreen)
@@ -1197,7 +1198,9 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
               (對齊 Apple Photos / Drive lightbox 派 — chrome opaque vs mask 半透明,
               清楚區分 backdrop click 區 vs 互動區)。
               **不**用 bg-surface — dark mode `--surface = white α8` 半透明,outer 透明時
-              無 dark backdrop 撐 → 視覺洗白。 */}
+              無 dark backdrop 撐 → 視覺洗白。
+              外面區域(PopoverBody / PopoverFooter)給的預設尺寸不往檢視器裡傳(field-context.ts FieldSurfaceSizeBoundary)。 */}
+          <FieldSurfaceSizeBoundary>
           <div
             data-theme="dark"
             className="w-full h-full flex flex-col text-foreground"
@@ -1327,6 +1330,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
               />
             )}
           </div>
+          </FieldSurfaceSizeBoundary>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

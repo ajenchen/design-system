@@ -17,6 +17,8 @@ import { OverlayAnchorScope, elementOfVirtual, regionSourceNode, useOverlayAncho
 import { isInChildLayer, useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { ANCHOR_VISIBILITY_CLASS, clipEdgesOf, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"
+import { FieldSurfaceSizeBoundary, FieldSurfaceSizeProvider } from "@/design-system/components/Field/field-context"
+import type { FieldSize } from "@/design-system/components/Field/field-context"
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
@@ -464,8 +466,9 @@ const PopoverContent = React.forwardRef<
           // 且在這一層裡面(面板裡改過的欄位 / 鍵盤拖曳中的條件)→ 留給控件、不關;控件在外面(可打字的 DatePicker 欄位 + 它自己的日曆)→ 照舊關這一層
           onEscapeKeyDown={withOverlayEscape(onEscapeKeyDown, () => contentRef.current)}
         >
-          {/* 欄位類選單的 align 規則只管這一層,不往浮層裡面的浮層傳(lib/overlay-placement.ts FieldMenuAlignScope) */}
-          <FieldMenuAlignContext.Provider value={false}>{children}</FieldMenuAlignContext.Provider>
+          {/* 欄位類選單的 align 規則只管這一層,不往浮層裡面的浮層傳(lib/overlay-placement.ts FieldMenuAlignScope);
+              外面 PopoverBody / PopoverFooter 給的預設尺寸也不往這一層傳(從 Popover 內文打開的另一個 Popover / 下拉用它自己的規格;field-context.ts FieldSurfaceSizeBoundary) */}
+          <FieldMenuAlignContext.Provider value={false}><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></FieldMenuAlignContext.Provider>
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
     </PopoverTitleContext.Provider>
@@ -500,7 +503,7 @@ interface PopoverSurfaceProps extends React.HTMLAttributes<HTMLDivElement> {
  * 必須放在 `<Popover>` 裡:Portal 與標題列的 ×(`PopoverPrimitive.Close` = `onOpenChange(false)`)讀 Radix 的 Popover 狀態。
  */
 const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
-  ({ open, availableHeight, maxHeight, className, style, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, ...props }, ref) => {
+  ({ open, availableHeight, maxHeight, className, style, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, children, ...props }, ref) => {
     const titleId = React.useId()
     const [hasTitle, setHasTitle] = React.useState(false)
     const titleContext = React.useMemo<PopoverTitleContextValue>(
@@ -524,7 +527,10 @@ const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
             className={cn(POPOVER_SURFACE_CLASS, className)}
             style={{ maxHeight: capHeight(availableHeight, maxHeight), ...style }}
             {...props}
-          />
+          >
+            {/* 同 PopoverContent:外面區域給的預設尺寸不往這一層傳(field-context.ts FieldSurfaceSizeBoundary) */}
+            <FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary>
+          </div>
         </PopoverPrimitive.Portal>
       </PopoverTitleContext.Provider>
     )
@@ -589,13 +595,28 @@ PopoverHeader.displayName = "PopoverHeader"
 // `<PopoverBody className="!px-0 !py-0"><div className="py-2">{items}</div></PopoverBody>`
 // 或乾脆不用 PopoverBody,直接 PopoverContent > 自管 list 結構(naked popover)。
 // 詳 DialogBody comment + `tokens/layoutSpace/layoutSpace.spec.md`「List-as-region in overlay body」
+//
+// ── 內文與底部的控件尺寸 = sm(2026-12-18)──
+// 不寫 size 的欄位、控件與按鈕 = sm;明寫的 size 永遠優先(escape hatch)。值 = overlay-chrome-sizing.spec.md「Size canonical」表 Popover 列
+// (body sm / footer sm),機制住同檔「沒寫 size 時由區域給」段;傳遞走 field-context.ts FieldSurfaceSizeContext 的 region(不另開 context)。
+// 標題列不在這裡(× 自己明寫 sm、標題列的動作鈕照 overlay-surface.spec.md「SurfaceHeader」)。
+const POPOVER_REGION_SIZE: FieldSize = "sm"
+
 const PopoverBody = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ ...props }, ref) => <SurfaceBody ref={ref} data-popover-body {...props} />,
+  ({ children, ...props }, ref) => (
+    <SurfaceBody ref={ref} data-popover-body {...props}>
+      <FieldSurfaceSizeProvider size={POPOVER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>
+    </SurfaceBody>
+  ),
 )
 PopoverBody.displayName = "PopoverBody"
 
 const PopoverFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ ...props }, ref) => <SurfaceFooter ref={ref} data-popover-footer {...props} />
+  ({ children, ...props }, ref) => (
+    <SurfaceFooter ref={ref} data-popover-footer {...props}>
+      <FieldSurfaceSizeProvider size={POPOVER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>
+    </SurfaceFooter>
+  ),
 )
 PopoverFooter.displayName = "PopoverFooter"
 
