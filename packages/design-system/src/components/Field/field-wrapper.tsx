@@ -488,17 +488,18 @@ export const nakedCellRowModeAlign = 'group-data-[row-mode=auto]/cell:items-star
  * - 檢視(`View`):第一行 = 格子的第一行盒 `--table-first-line`(一行字 + 2 × 框寬;DataTable 在每一格算好的長度)。
  * - 編輯(`Edit`):第一行 = 編輯框框內那一行字 = 盒高 − 2 × 框寬 → 編輯框跟其他欄型一樣高,進編輯不位移、列不長高。
  * 只在自動行高的格裡生效(`group-data-[row-mode=auto]/cell:`);固定行高與表格外的欄位不受影響。Tag 高讀 `--tag-height-*`(Tag/tag.css)。
+ * 寫法 = styles/base.css `line-bleed-[子層高]/[錨線]`(element-anatomy.spec.md「第一行中線」):Tag 列會換成多排,沒有格子可包,才用溢出這一份。
  * 消費者:Select 標籤顯示(檢視 / 編輯)、Combobox 的 Tag 列(檢視 / 編輯;PeoplePicker 多人經 Combobox)。
  */
 export const nakedCellTagAreaInsetView: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_var(--tag-height-sm))_/_2)]',
-  md: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_var(--tag-height-md))_/_2)]',
-  lg: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_var(--tag-height-lg))_/_2)]',
+  sm: 'group-data-[row-mode=auto]/cell:line-bleed-[var(--tag-height-sm)]/[var(--table-first-line)]',
+  md: 'group-data-[row-mode=auto]/cell:line-bleed-[var(--tag-height-md)]/[var(--table-first-line)]',
+  lg: 'group-data-[row-mode=auto]/cell:line-bleed-[var(--tag-height-lg)]/[var(--table-first-line)]',
 }
 export const nakedCellTagAreaInsetEdit: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_2_*_var(--field-border-width)_-_var(--tag-height-sm))_/_2)]',
-  md: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_2_*_var(--field-border-width)_-_var(--tag-height-md))_/_2)]',
-  lg: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_2_*_var(--field-border-width)_-_var(--tag-height-lg))_/_2)]',
+  sm: 'group-data-[row-mode=auto]/cell:line-bleed-[var(--tag-height-sm)]/[calc(var(--table-first-line)_-_2_*_var(--field-border-width))]',
+  md: 'group-data-[row-mode=auto]/cell:line-bleed-[var(--tag-height-md)]/[calc(var(--table-first-line)_-_2_*_var(--field-border-width))]',
+  lg: 'group-data-[row-mode=auto]/cell:line-bleed-[var(--tag-height-lg)]/[calc(var(--table-first-line)_-_2_*_var(--field-border-width))]',
 }
 
 // ── Cell-as-input View Hover Ring(2026-05-05 v9 — sole remaining ring const)─

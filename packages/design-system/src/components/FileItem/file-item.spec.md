@@ -359,7 +359,7 @@ Consumer 自行組合。按 `patterns/element-anatomy/inline-action.spec.md`「P
 | Mode | 實作 | 尺寸 |
 |------|------|------|
 | `rich` | **Button iconOnly `size="xs"`**(24 固定,不隨 row 放大) | 24 |
-| `compact` | **Button iconOnly `size="xs"`**(同 rich;靠 suffix wrapper `[&>[data-unbounded]]:my-[calc((1lh-var(--field-height-xs))/2)]` trick 把 24 footprint 收斂到 1lh,不撐高 row,視覺與命中區仍 24) | 24 |
+| `compact` | **Button iconOnly `size="xs"`**(同 rich;放在列尾一行高格子(ItemSuffix 的 `line-slot`)裡置中溢出,不撐高 row,視覺與命中區仍 24) | 24 |
 
 ```tsx
 // Rich + Compact 統一 → Button xs iconOnly 固定 24(≤ 24 cap)
@@ -390,7 +390,7 @@ Consumer 自行組合。按 `patterns/element-anatomy/inline-action.spec.md`「P
 
 **幾何一致性(2026-04-23 統一 canonical · row action ≤ 24 cap)**:status slot 容器大小 **= consumer 的 delete action 尺寸**,兩 mode 統一:
 - `mode="rich"` → `var(--field-height-xs)`(24 固定,與 Button xs iconOnly 同)
-- `mode="compact"` → `var(--field-height-xs)`(24,同 rich;compact 靠 status slot wrapper 的 `[&>[data-unbounded]]:my-[calc((1lh-var(--field-height-xs))/2)]` 把 24 footprint 收斂到 1lh,不撐高 row,視覺與命中區仍 24 —— 命中 ≡ 可視,owner = `ds-canonical/references/hit-area-canonical.md`;尺寸不以觸控門檻推導,見同檔「本 DS 不採納觸控尺寸建議」)
+- `mode="compact"` → `var(--field-height-xs)`(24,同 rich;compact 的鈕放在列尾一行高格子(ItemSuffix 的 `line-slot`)裡置中溢出,不撐高 row,視覺與命中區仍 24 —— 命中 ≡ 可視,owner = `ds-canonical/references/hit-area-canonical.md`;尺寸不以觸控門檻推導,見同檔「本 DS 不採納觸控尺寸建議」)
 
 Passive status icon 置中於 action-sized 容器,hover 時 active action 填滿同一容器。這讓 flex gap token 測量的是**兩個同尺寸 action slot 之間的真實 gap**,不被 hover bg overflow 吃掉——status slot 尺寸 = 同 size delete slot,gap token 才能如實呈現;歷史 bug 細節(失敗案例)與放 slot 前的三步檢查見 `ds-canonical/references/ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」。
 

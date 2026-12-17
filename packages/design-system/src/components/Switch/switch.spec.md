@@ -257,5 +257,6 @@ Switch 在 horizontal layout 有**兩種**對齊慣例,由 **context 決定**:
 - `calendar.spec.md`
 - `checkbox.spec.md`
 - `combobox.spec.md`
+- `element-anatomy.spec.md`
 - `radio-group.spec.md`
 - `select.spec.md`

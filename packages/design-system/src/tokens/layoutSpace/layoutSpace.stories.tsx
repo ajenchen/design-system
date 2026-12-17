@@ -105,7 +105,7 @@ function TitleBlockBlocks() {
       <div role="group" className="flex flex-col gap-2" data-tb-block="statuses" aria-labelledby="tb-statuses">
         <div className="flex items-start justify-between">
           <h3 id="tb-statuses" className="text-body font-medium" data-tb-gap="statuses:text">Statuses</h3>
-          <span className="flex h-[1lh] items-center">
+          <span className="line-slot">
             <Button size="xs" iconOnly variant="text" startIcon={Plus} aria-label="新增狀態" />
           </span>
         </div>

@@ -1313,7 +1313,7 @@ export const IconColorsAndPresets = {
                 startIcon={Globe}
                 endContent={
                   // @layout-space-magic-ok: 選單列 suffix:文字 ↔ ChevronRight 4px = chip.spec.md「Suffix wrapper `<span className="inline-flex items-center gap-1">`，與 Button 一致」
-                  <div className="h-[1lh] flex items-center gap-1 ml-auto">
+                  <div className="line-slot gap-1 ml-auto">
                     <span className="text-body text-fg-muted">English</span>
                     <ChevronRight size={16} className="text-fg-muted" />
                   </div>
@@ -1325,7 +1325,7 @@ export const IconColorsAndPresets = {
                 size="md"
                 startIcon={Lock}
                 endContent={
-                  <div className="h-[1lh] flex items-center ml-auto">
+                  <div className="line-slot ml-auto">
                     <ChevronRight size={16} className="text-fg-muted" />
                   </div>
                 }

@@ -3692,6 +3692,90 @@
       "replacement": "inline-flex items-start min-w-0",
       "change": "0.1.0-beta.168 BL-598 頭像疊放進文字行時靠行頂",
       "reason": "MultiPersonDisplay 根元素加 align-top(person-display.tsx):放進一段文字的行框裡時不再以盒底坐在字的基線上、多出字母下伸那一截(DescriptionList 工單詳情「關注者」列原本比純文字列高 6.5px)。表格儲存格裡它的父層是 flex,vertical-align 不起作用,靜止畫面不變;比 class 前把候選的新寫法換回基準的寫法(正規式頭尾錨定,只換這個元件根元素的整串 class)。"
+    },
+    {
+      "attr": "class",
+      "pattern": "^line-slot shrink-0 ml-auto gap-2 ((?:\\[--item-prefix-block-[^ ]+ ){4})(\\[\\[data-prefix-align=block\\][^ ]+(?: \\[\\[data-prefix-align=block\\][^ ]+){3})",
+      "replacement": "$1h-[1lh] $2 shrink-0 ml-auto flex items-center gap-2",
+      "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
+      "reason": "ItemSuffix(item-anatomy.tsx)的列尾格子由 h-[1lh] flex items-center 改用 styles/base.css 的 line-slot,前綴對齊 cva 的變數與 class 順序跟著換位;展開後的 CSS 與換寫法前逐處相等(scripts/tests/test-line-anchor-utilities.mjs 第 (1) 題:10 處展開值 = 換寫法前的式子,少除 2 的對照組必紅),所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法(起點 a7e2d2b10 對修後 60267d1ad 逐元素配對 33 組新舊 class,套完逐字相同 33 組)"
+    },
+    {
+      "attr": "class",
+      "pattern": "( hover-reveal-collapsed hover-reveal-overlay relative)$",
+      "replacement": "$1 [&>[data-unbounded]]:my-[calc((1lh-var(--field-height-xs))/2)]",
+      "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
+      "reason": "LinkInput 鉛筆鈕外層拿掉多餘的負外距 [&>[data-unbounded]]:my-[…](link-input.tsx;它已在列尾一行高格子裡置中溢出);展開後的 CSS 與換寫法前逐處相等(scripts/tests/test-line-anchor-utilities.mjs 第 (1) 題:10 處展開值 = 換寫法前的式子,少除 2 的對照組必紅),所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法(起點 a7e2d2b10 對修後 60267d1ad 逐元素配對 33 組新舊 class,套完逐字相同 33 組)"
+    },
+    {
+      "attr": "class",
+      "pattern": "^line-slot shrink-0 ((?:\\[--item-prefix-block-[^ ]+ ){4})(\\[&:has\\(~\\[data-item-desc=[^ ]+(?: \\[&:has\\(~\\[data-item-desc=[^ ]+){3})",
+      "replacement": "$1h-[1lh] $2 shrink-0 flex items-center",
+      "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
+      "reason": "前綴對齊 cva 的 block 模式(align=\"block\",item-anatomy.tsx PREFIX_BLOCK_AUTO)前綴格子改用 line-slot,class 順序跟著換位;展開後的 CSS 與換寫法前逐處相等(scripts/tests/test-line-anchor-utilities.mjs 第 (1) 題:10 處展開值 = 換寫法前的式子,少除 2 的對照組必紅),所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法(起點 a7e2d2b10 對修後 60267d1ad 逐元素配對 33 組新舊 class,套完逐字相同 33 組)"
+    },
+    {
+      "attr": "class",
+      "pattern": "^line-slot shrink-0 ",
+      "replacement": "h-[1lh] shrink-0 flex items-center ",
+      "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
+      "reason": "ItemPrefix 的一行高格子與列內一行高格子 LINE_SLOT_BOX(item-anatomy.tsx;Switch 開關格同一種寫法)由 h-[1lh] shrink-0 flex items-center 改用 line-slot shrink-0;展開後的 CSS 與換寫法前逐處相等(scripts/tests/test-line-anchor-utilities.mjs 第 (1) 題:10 處展開值 = 換寫法前的式子,少除 2 的對照組必紅),所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法(起點 a7e2d2b10 對修後 60267d1ad 逐元素配對 33 組新舊 class,套完逐字相同 33 組)"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^| )line-slot-\\[var\\(--table-first-line\\)\\]( |$)",
+      "replacement": "$1flex items-center h-[var(--table-first-line)]$2",
+      "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
+      "reason": "DataTable 儲存格第一行格子 FIRST_LINE_SLOT(data-table.tsx)由 flex items-center h-[var(--table-first-line)] 改用 line-slot-[var(--table-first-line)];展開後的 CSS 與換寫法前逐處相等(scripts/tests/test-line-anchor-utilities.mjs 第 (1) 題:10 處展開值 = 換寫法前的式子,少除 2 的對照組必紅),所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法(起點 a7e2d2b10 對修後 60267d1ad 逐元素配對 33 組新舊 class,套完逐字相同 33 組)"
+    },
+    {
+      "attr": "class",
+      "pattern": "group-data-\\[row-mode=auto\\]/cell:line-bleed-\\[var\\(--tag-height-(sm|md|lg)\\)\\]/\\[var\\(--table-first-line\\)\\]",
+      "replacement": "group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_var(--tag-height-$1))_/_2)]",
+      "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
+      "reason": "表格格子裡會換行的 Tag 區溢出 nakedCellTagAreaInsetView(field-wrapper.tsx)由 my-[calc((錨線 − Tag 高) / 2)] 改用 line-bleed-[Tag 高]/[錨線];展開後的 CSS 與換寫法前逐處相等(scripts/tests/test-line-anchor-utilities.mjs 第 (1) 題:10 處展開值 = 換寫法前的式子,少除 2 的對照組必紅),所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法(起點 a7e2d2b10 對修後 60267d1ad 逐元素配對 33 組新舊 class,套完逐字相同 33 組)"
+    },
+    {
+      "attr": "class",
+      "pattern": "group-data-\\[row-mode=auto\\]/cell:line-bleed-\\[var\\(--tag-height-(sm|md|lg)\\)\\]/\\[calc\\(var\\(--table-first-line\\)_-_2_\\*_var\\(--field-border-width\\)\\)\\]",
+      "replacement": "group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_2_*_var(--field-border-width)_-_var(--tag-height-$1))_/_2)]",
+      "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
+      "reason": "表格格子裡編輯中、有框的 Tag 區溢出 nakedCellTagAreaInsetEdit(field-wrapper.tsx)由 my-[calc((錨線 − 兩倍框線 − Tag 高) / 2)] 改用 line-bleed-[Tag 高]/[錨線 − 兩倍框線];展開後的 CSS 與換寫法前逐處相等(scripts/tests/test-line-anchor-utilities.mjs 第 (1) 題:10 處展開值 = 換寫法前的式子,少除 2 的對照組必紅),所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法(起點 a7e2d2b10 對修後 60267d1ad 逐元素配對 33 組新舊 class,套完逐字相同 33 組)"
+    },
+    {
+      "attr": "class",
+      "pattern": "\\[&>:is\\(\\[data-tag-root\\],:has\\(>\\[data-tag-root\\]\\)\\)\\]:line-bleed-\\[var\\(--tag-height-md\\)\\]",
+      "replacement": "[&>:is([data-tag-root],:has(>[data-tag-root]))]:my-[calc((1lh-var(--tag-height-md))/2)]",
+      "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
+      "reason": "DescriptionList 值裡 Tag 的溢出 VALUE_TAG_LINE(description-list.tsx)由 my-[calc((1lh − Tag 高) / 2)] 改用 line-bleed-[Tag 高];展開後的 CSS 與換寫法前逐處相等(scripts/tests/test-line-anchor-utilities.mjs 第 (1) 題:10 處展開值 = 換寫法前的式子,少除 2 的對照組必紅),所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法(起點 a7e2d2b10 對修後 60267d1ad 逐元素配對 33 組新舊 class,套完逐字相同 33 組)"
+    },
+    {
+      "attr": "class",
+      "pattern": "(\\[&_\\[data-unbounded\\]:not\\(\\[data-slot=surface-header-actions\\]_\\*\\)\\]|\\[&:not\\(:has\\(button:not\\(\\[data-unbounded\\]\\)\\)\\)\\]):line-bleed-\\[var\\(--field-height-sm\\)\\]/\\[var\\(--surface-chrome-slot-h,calc\\(var\\(--font-body-lg-size\\)\\*1\\.5\\)\\)\\]",
+      "replacement": "$1:my-[calc((var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))-var(--field-height-sm))/2)]",
+      "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
+      "reason": "SurfaceHeader 標題列無框鈕與操作區的溢出 CHROME_UNBOUNDED_SLOT / ACTIONS_GROUP_SLOT(overlay-surface.tsx)由 my-[calc((標題列高 − 鈕高) / 2)] 改用 line-bleed-[鈕高]/[標題列高];展開後的 CSS 與換寫法前逐處相等(scripts/tests/test-line-anchor-utilities.mjs 第 (1) 題:10 處展開值 = 換寫法前的式子,少除 2 的對照組必紅),所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法(起點 a7e2d2b10 對修後 60267d1ad 逐元素配對 33 組新舊 class,套完逐字相同 33 組)"
+    },
+    {
+      "attr": "class",
+      "pattern": "^line-slot gap-2 shrink-0 (\\[--item-prefix-block-)",
+      "replacement": "flex items-center gap-2 shrink-0 $1",
+      "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
+      "reason": "前綴對齊 cva itemPrefixAlignVariants 的 block-sm / block-md / block-lg / block-reading 變體(item-anatomy.tsx,MenuItem / SelectionItem 大頭像加說明時用)由 flex items-center gap-2 shrink-0 改用 line-slot gap-2 shrink-0,後面寫的對齊盒高 h-[var(--item-prefix-block-…)] 照舊蓋過一行高;展開後的 CSS 與換寫法前逐處相等(scripts/tests/test-line-anchor-utilities.mjs 第 (1) 題:10 處展開值 = 換寫法前的式子,少除 2 的對照組必紅),所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法(起點 a7e2d2b10 對修後 60267d1ad 的 33 組逐元素配對沒有這種,由本閘「編輯中人員 / 多人」12 格補驗:幾何 / style / 像素 0、套完 class 逐字相同;要排在 inline 那條前面,否則那條會先多塞 h-[1lh])"
+    },
+    {
+      "attr": "class",
+      "pattern": "^line-slot gap-2 shrink-0( |$)",
+      "replacement": "flex items-center gap-2 shrink-0 h-[1lh]$1",
+      "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
+      "reason": "前綴對齊 cva itemPrefixAlignVariants 的 inline(item-anatomy.tsx,MenuItem / SelectionItem 用)由 flex items-center gap-2 shrink-0 + h-[1lh] 改用 line-slot gap-2 shrink-0;展開後的 CSS 與換寫法前逐處相等(scripts/tests/test-line-anchor-utilities.mjs 第 (1) 題:10 處展開值 = 換寫法前的式子,少除 2 的對照組必紅),所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法(起點 a7e2d2b10 對修後 60267d1ad 逐元素配對 33 組新舊 class,套完逐字相同 33 組)"
+    },
+    {
+      "attr": "class",
+      "pattern": "^line-slot$",
+      "replacement": "flex h-[1lh] items-center",
+      "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
+      "reason": "layoutSpace 範例的標題區探針(layoutSpace.stories.tsx)手刻一行高格子改用 line-slot;展開後的 CSS 與換寫法前逐處相等(scripts/tests/test-line-anchor-utilities.mjs 第 (1) 題:10 處展開值 = 換寫法前的式子,少除 2 的對照組必紅),所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法(起點 a7e2d2b10 對修後 60267d1ad 逐元素配對 33 組新舊 class,套完逐字相同 33 組)"
     }
   ]
 }

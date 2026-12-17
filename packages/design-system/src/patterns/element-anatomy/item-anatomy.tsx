@@ -192,12 +192,12 @@ const PREFIX_BLOCK_FORMULA = {
 } as const
 
 // 以 slot 零件組的列自動選:同一列裡排在後面的兄弟 `<ItemContent>` 有說明時,在自己身上標 `data-item-desc="<mode>[-lg]"`
-//(見 ItemContent);對齊容器用 `:has(~ …)` 看到哪一種就用哪一條。沒看到(沒有說明、或後面不是 ItemContent)= `h-[1lh]`。
+//(見 ItemContent);對齊容器用 `:has(~ …)` 看到哪一種就用哪一條(把格子的錨線從一行換成文字塊高)。沒看到(沒有說明、或後面不是 ItemContent)
+// = 格子本身的一行(套用處另掛 `line-slot`,styles/base.css;這份只寫條件,不另寫一行高)。
 // 用 `:has()` 不用 JS:prefix 與內容是兄弟、列由 consumer 自己組,沒有共同的元件可以傳 context;改成掛上後量 DOM,
 // 首繪會先錯一次、說明動態出現 / 消失還要另外盯 —— CSS 每一幀照當下的 DOM 算(DS 已用 `:has()`:Sidebar uniformPrefix)。
 const PREFIX_BLOCK_AUTO = [
   ...Object.values(PREFIX_BLOCK_FORMULA),
-  "h-[1lh]",
   "[&:has(~[data-item-desc=scanning])]:h-[var(--item-prefix-block-scanning)]",
   "[&:has(~[data-item-desc=scanning-lg])]:h-[var(--item-prefix-block-scanning-lg)]",
   "[&:has(~[data-item-desc=reading])]:h-[var(--item-prefix-block-reading)]",
@@ -212,7 +212,6 @@ const PREFIX_BLOCK_AUTO = [
 // 三者是兄弟(前綴 → 內容 → 列尾),用兄弟選擇器判;不用 JS 的理由同 PREFIX_BLOCK_AUTO。
 const ROW_END_FOLLOW_PREFIX = [
   ...Object.values(PREFIX_BLOCK_FORMULA),
-  "h-[1lh]",
   "[[data-prefix-align=block]~[data-item-desc=scanning]~&]:h-[var(--item-prefix-block-scanning)]",
   "[[data-prefix-align=block]~[data-item-desc=scanning-lg]~&]:h-[var(--item-prefix-block-scanning-lg)]",
   "[[data-prefix-align=block]~[data-item-desc=reading]~&]:h-[var(--item-prefix-block-reading)]",
@@ -327,8 +326,9 @@ export const ItemPrefix = React.forwardRef<
     // 同一列的列尾(`<ItemSuffix>`)靠它知道前綴是大的,跟著對同一條線(ROW_END_FOLLOW_PREFIX)
     data-prefix-align={align === "block" ? "block" : undefined}
     className={cn(
-      align === "block" ? PREFIX_BLOCK_AUTO : "h-[1lh]",
-      "shrink-0 flex items-center",
+      // 一行高格子(styles/base.css `line-slot`,element-anatomy.spec.md「第一行中線」);block = 有說明時錨線換成文字塊高
+      "line-slot shrink-0",
+      align === "block" && PREFIX_BLOCK_AUTO,
       // Uniform prefix slot:讀取 `--item-prefix-slot` CSS variable,
       // fallback `auto`(= 預設行為,不佔額外寬度、不 center)。
       // Row-primitive 頂層容器(例如 `<SidebarProvider uniformPrefix>` 的 wrapper)
@@ -372,11 +372,12 @@ ItemPrefix.displayName = "ItemPrefix"
  */
 // code-quality-allow: long-function — cva variant/styles table — 拆 fn 會失去 type inference + 跨 fn 傳 config 反而難讀
 export const itemPrefixAlignVariants = cva(
-  "flex items-center gap-2 shrink-0",
+  // 一行高格子(styles/base.css `line-slot`);block 變體把錨線換成文字塊高(後寫的單一屬性 h-* 蓋過格子的一行高)
+  "line-slot gap-2 shrink-0",
   {
     variants: {
       align: {
-        inline: "h-[1lh]",
+        inline: "",
         // block-sm / block-md:scanning mode(body + caption 組合,desc 12px × 1.3 = 15.6px)
         "block-sm": [PREFIX_BLOCK_FORMULA.scanning, "h-[var(--item-prefix-block-scanning)]"],
         "block-md": [PREFIX_BLOCK_FORMULA.scanning, "h-[var(--item-prefix-block-scanning)]"],
@@ -584,8 +585,8 @@ export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivEleme
   rowPaddingEnd?: string
 }
 
-// 名字後面 / 行尾的小盒:一行高、不縮、裡面的東西對那一行的中線;比一行高的東西(24 的鈕)溢出、不撐高那一行
-const LINE_SLOT_BOX = "h-[1lh] shrink-0 flex items-center gap-2"
+// 名字後面 / 行尾的小盒:一行高格子(styles/base.css `line-slot`)+ 不縮 + 槽距;比一行高的東西(24 的鈕)溢出、不撐高那一行
+const LINE_SLOT_BOX = "line-slot shrink-0 gap-2"
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
@@ -1059,7 +1060,7 @@ export const ItemInlineActionButton = React.forwardRef<
         // 不應 leak 視覺 lock。詳 inline-action.spec.md「Overlay trigger canonical」)
         overlayTrigger && "data-[state=open]:text-fg-secondary",
         // 2026-09-07:刪掉本地 focus-visible:outline-2 + outline-ring —— 與全域
-      // styles/base.css:62-65 逐字等價(同 2px、同 --ring、offset 也吃全域的 2px),
+      // styles/base.css 全域 `:focus-visible` 逐字等價(同 2px、同 --ring、offset 也吃全域的 2px),
       // 且本區塊無 outline-none,全域本來就生效。刪除為零視覺變化。
         className
       )}
@@ -1315,9 +1316,10 @@ export const ItemSuffix = React.forwardRef<HTMLSpanElement, ItemSuffixProps>(
         // 位置記號(量測閘認位置用,不帶樣式):列尾;名字後面 / 行尾的記號在 ItemContent
         data-item-slot="row-end"
         className={cn(
+          // 一行高格子(styles/base.css `line-slot`);跟著前綴 / 有說明時錨線換成文字塊高
+          "line-slot shrink-0 ml-auto gap-2",
           ROW_END_FOLLOW_PREFIX,
           tall && ROW_END_BLOCK_WHEN_DESCRIBED,
-          "shrink-0 ml-auto flex items-center gap-2",
           hoverReveal && (hoverGroup === "cell" ? SUFFIX_HOVER_REVEAL_OVERLAY : [SUFFIX_HOVER_REVEAL_BASE, SUFFIX_HOVER_REVEAL_BY_GROUP[hoverGroup]]),
           className
         )}

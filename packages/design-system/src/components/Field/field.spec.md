@@ -138,7 +138,7 @@ Label 在上、control 在下、description 和 error 往下堆疊。垂直節�
 
 ### horizontal
 
-Label 在左、control + description + error 在右欄垂直堆疊。Label 與 control **垂直對齊於第一行中線**（見下一段）。
+Label 在左、control + description + error 在右欄垂直堆疊。Label 與 control **垂直對齊於第一行中線**（見下一段）。原則正本(含兩個例外、程式兩層寫法)= `../../patterns/element-anatomy/element-anatomy.spec.md`「第一行中線」;本元件的錨線 = 控件高 `--field-height-*`。
 
 ```
 [Label]   [Control       ]

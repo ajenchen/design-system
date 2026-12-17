@@ -734,8 +734,9 @@ const FIRST_LINE_BOX = 'self-start min-h-[var(--table-first-line)] items-center'
 // 整列置中(`verticalAlign` 不寫或寫 "middle" 而且沒有擋因,BL-159)用同一個盒,只把盒對到列中線:列高 = 取大者(x, 內容 + 內距)跟對齊無關,
 // 盒高不變 → 同一張表寫不寫 middle 每一列一樣高、全部單行的表兩者逐像素相同(閘 I51「置中對靠上逐列等高」)。
 const FIRST_LINE_BOX_MIDDLE = 'self-center min-h-[var(--table-first-line)] items-center'
-// 第一行槽:高 = 盒高,比盒高的控件(列操作的 24px 鈕)上下等量溢出、不把列撐高(item-anatomy `ItemPrefix` 的 h-[1lh] 同一招,高換成盒高)。
-const FIRST_LINE_SLOT = 'flex items-center h-[var(--table-first-line)]'
+// 第一行槽 = 表格家族的一行高格子(styles/base.css `line-slot`,錨線 = 盒高 --table-first-line;element-anatomy.spec.md「第一行中線」):
+// 比盒高的控件(列操作的 24px 鈕)上下等量溢出、不把列撐高。
+const FIRST_LINE_SLOT = 'line-slot-[var(--table-first-line)]'
 
 // ── 標準列高 x(2026-12-01 BL-159;data-table.spec.md「四、行高模式」標準列高)──
 // 一行內容的列有多高(含列的下分隔線);內距、第一行中線(列頂 +(x − 分隔線)÷ 2)、固定列高、虛擬捲動估計值都由它推。表頭不跟(2026-12-10,下方 headerRowHeight)。

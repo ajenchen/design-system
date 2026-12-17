@@ -166,7 +166,7 @@ const Notice = React.forwardRef<HTMLDivElement, NoticeProps>(
         {(endContent || showDismiss) && (
           // 2026-06-15 user 拍板:消費 ItemSuffix primitive(原手刻 div + @row-slot-handcraft-allow
           // 已移除)。item-anatomy.spec.md 把 Notice 的 action/dismiss 對應到 suffix slot;ItemSuffix
-          // base geometry(h-[1lh] shrink-0 ml-auto flex items-center gap-2)正是此處所需,hoverReveal
+          // base geometry(一行高格子 line-slot + shrink-0 ml-auto gap-2)正是此處所需,hoverReveal
           // 預設 false 故無 row inline-action 機制干擾。內裝 dismiss = Button iconOnly dismiss xs(banner
           // family canonical,patterns/overlay-surface/overlay-chrome-sizing.spec.md「Chrome dismiss size canonical」)。
           <ItemSuffix rowPaddingEnd="var(--notice-px)">

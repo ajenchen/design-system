@@ -2970,7 +2970,7 @@
  },
  {
   "ref": "packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊",
-  "sha": "311fa107ac40",
+  "sha": "287ac319436b",
   "rest": true,
   "reason": "引文以外是依據(Field 第一排錨點規則、item-anatomy 一行高盒子、PersonDisplay 的 ItemPrefix)、做法(列 items-start;MultiPersonDisplay 根元素靠行頂;值裡的 Tag 一個或一組靠行頂、上下各收 (1lh − Tag 高)/2)、不用 items-baseline 的理由、三家世界級對照、M5 疊加表、邊界與量測方法:規則由 description-item-first-line-invariant.mjs 量像素(divided 開關兩面、九格:字 / 兩行 / 人員兩格 / 頭像疊 / 帶與不帶圖示 Tag / 同一排兩個 / 多排一組,含頭像列與單排 Tag 列的列高、多排的排距),做法由同一支的 --selftest 五組對照守(打回 items-baseline、拿掉 Tag 的收法、一個 Tag 不靠行頂、一組改收在每個 Tag 身上、值底下的行內盒照基線放 各自指名紅);依據、對照表與邊界是 AI 寫規格時要逐句引得出原文的部分,機器量不到引文對不對。"
  },
@@ -3091,6 +3091,52 @@
   "ref": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#Notes",
   "sha": "ce1a79bcc09b",
   "reason": "Notes 是規則的理由與沿革(不抽 LayoutBody / FormLayout primitive、data-layout-body 與 WidthContainer 為何不算那種 primitive),不是可量的畫面規則"
+ },
+ {
+  "ref": "packages/design-system/src/components/Field/field.spec.md#horizontal",
+  "sha": "f37cb724cef1",
+  "reason": "水平排的版面說明(標籤在左、控件與說明堆在右欄、labelWidth 與 FieldGroup 統一標籤寬)與指向 element-anatomy.spec.md「第一行中線」原則正本的一句;目前沒有程式宣告實作這一段(0.1.0-beta.168 BL-599 加指向句時判)"
+ },
+ {
+  "ref": "packages/design-system/src/components/Steps/steps.spec.md#對齊公式",
+  "sha": "12f8a4a6b1c0",
+  "reason": "指示點對步驟名第一行的推導(格子高 = 第一行行高、圓置中)與實作指名(消費 ItemPrefix 一行高格子、不手刻);目前沒有程式宣告實作這一段 —— Steps 的瀏覽器閘量的是連接線與步驟名截斷(「Connector 幾何」「水平版步驟名放不下」),不量指示點對第一行(0.1.0-beta.168 BL-599 把實作指名的 class 照 ItemPrefix 現況改寫時判)"
+ },
+ {
+  "ref": "packages/design-system/src/components/Tag/tag.spec.md#尺寸",
+  "sha": "b6a53a6d9c6c",
+  "reason": "尺寸表、Tag 內 icon 尺寸、盒高 token 與寬度上限的住處與讀者清單;目前沒有程式宣告實作這一段(欄位內 Tag 的上下內距由 tag-field-vertical-inset 依「圓角與間距」量;0.1.0-beta.168 BL-598 在讀者清單加 DescriptionList 值裡的 Tag 時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Prefix 垂直對齊",
+  "sha": "a71968a48bbc",
+  "reason": "清單列前綴的做法(items-start + 一行高格子 ItemPrefix)與理由;目前沒有程式宣告實作這一段。寫入當下的 hook check_pattern_invariants.sh C.4 擋手刻格子,但只認舊寫法 h-[1lh] shrink-0 flex items-center、也沒宣告本段 —— 待辦「hook C.4 認 line-slot」(0.1.0-beta.168 與 BL-607 同包)在 C.4 宣告 @implements 這一段時拿掉這一筆(0.1.0-beta.168 BL-599 改寫這段時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線",
+  "sha": "70a18de10d79",
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:原則與錨線表各列的中線由各家族自己的閘量,各自宣告在元件規格的段(row-suffix-first-line-invariant、data-table-invariants I14、overlay-header-title-area-invariant / overlay-header-actions-invariant、description-item-first-line-invariant、tag-field-vertical-inset、steps-connector-geometry-invariant);例外兩條指向 item-anatomy.spec.md「24px 閾值對齊規則」與 data-table.spec.md「垂直對齊 verticalAlign」,各有自己的閘;上層具名預設表與呼叫處清單是住處清單;底層兩份的展開值由 scripts/tests/test-line-anchor-utilities.mjs 守(本段的 @implements 引文)(0.1.0-beta.168 BL-599 新寫本段時判)"
+ },
+ {
+  "ref": "packages/design-system/src/components/FileItem/file-item.spec.md#Actions（suffix,row dedicated region canonical）",
+  "sha": "4e300f8b6dfe",
+  "reason": "列尾動作區的版式(rich / compact 各用哪種鈕、尺寸、放在列尾一行高格子置中溢出、不撐高列);目前沒有程式宣告實作這一段(列尾對齊由 row-suffix-first-line-invariant 依「Suffix 24px 閾值」量;0.1.0-beta.168 BL-599 規格核對必修把 compact 那列的舊負外距寫法更正時判)"
+ },
+ {
+  "ref": "packages/design-system/src/components/FileItem/file-item.spec.md#Status ↔ Action hover-swap",
+  "sha": "b6f30698cb0b",
+  "reason": "狀態圖示與動作鈕滑過互換的版式與各 mode 的尺寸;目前沒有程式宣告實作這一段(0.1.0-beta.168 BL-599 規格核對必修把 compact 那條的舊負外距寫法更正時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Real case 表",
+  "sha": "9ce869409a64",
+  "reason": "DS 內行內動作用法的一覽表(哪個元件、放哪一格、用哪種鈕、出處),是清單、不是可判的條件;目前沒有程式宣告實作這一段(0.1.0-beta.168 BL-599 規格核對必修把 FileItem compact 那列的舊寫法更正時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Chrome dismiss size canonical",
+  "sha": "6360896ba576",
+  "reason": "浮層標題列關閉鈕尺寸的決策與實作摘錄(程式框只抄現行常數,完整字串以 overlay-surface.tsx 為準);整份檔目前沒有程式宣告實作(標題列 × 與操作區的位置由 overlay-header-title-area-invariant / overlay-header-actions-invariant 依 overlay-surface.spec.md「SurfaceHeader」量;0.1.0-beta.168 BL-599 規格核對必修把舊公式程式框更正時判)"
  }
  ],
  "frozenListDue": {

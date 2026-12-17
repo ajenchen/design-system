@@ -2437,6 +2437,7 @@ ask_case "Test 171b: 語料 52112fe1:4108(Toast 能不能點,沒寫 DS 查過)�
 ask_case "Test 171c: 同 114 的句子拿掉 DS 查過 → block" 1 "這兩種做法要你決定${SCOPE_CITE}。"
 ask_case "Test 171d: 同 171a、同段補「DS 查過:」兩支真的規格 → no block" 0 "${ASK_TOAST_6851}${ASK_DS_CHECKED}"
 ask_case "Test 171e: DS 查過列的規格不存在 → block" 1 "這兩種做法要你決定${SCOPE_CITE}。DS 查過:dialog-coexist.spec.md:12。"
+# @cite-fixture 下一行的 dialog.spec.md:99999 是故意超出檔尾的假資料(測 hook 擋超出檔案的行號),不是引用;owner-claims-invariant C6 照這個標記略過
 ask_case "Test 171f: DS 查過的行號超出檔案 → block" 1 "這兩種做法要你決定${SCOPE_CITE}。DS 查過:packages/design-system/src/components/Dialog/dialog.spec.md:99999。"
 ask_case "Test 171g: DS 查過寫在下一段(不同段)→ block" 1 "$(printf '%s\n\n%s' "這兩種做法要你決定${SCOPE_CITE}。" "$ASK_DS_CHECKED")"
 # 171h:對照組 —— 複本拿掉「產品取捨另要 DS 查過」那一行 → 171c 放行

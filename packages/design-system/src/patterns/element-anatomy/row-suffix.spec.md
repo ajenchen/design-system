@@ -11,6 +11,7 @@
 ## 列後面的東西:三個位置
 
 > 「一列的字後面放什麼、放哪、怎麼對齊」的唯一住處(2026-12-09 user 定)。各元件規格只寫自己的參數對到哪個位置,不重寫規則。
+> 「對第一行中線、比那一行高的溢出不撐高」這條本身的原則正本(含兩個例外、程式兩層寫法)= `element-anatomy.spec.md`「第一行中線」;本節寫三個位置各對哪一條線。
 
 **一句話**:放在某一行的東西對那一行;放在列尾的東西對前綴那條線(列尾自己比 24px 高、又有說明時,這條線就是兩行字中間,同大前綴)。**對齊由 DS 固定,產品只選位置與內容**(下面的「建議放」是建議,產品可依情境調整;對齊不能改)。
 
@@ -192,6 +193,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `data-table.spec.md`
+- `element-anatomy.spec.md`
 - `item-anatomy.spec.md`
 - `link-input.spec.md`
 - `notice.spec.md`

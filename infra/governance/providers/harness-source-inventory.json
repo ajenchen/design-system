@@ -428,6 +428,7 @@
         "scripts/tests/test-neutral-audit-evidence.mjs",
         "scripts/tests/test-open-story.mjs",
         "scripts/tests/test-overlay-mask-geometry.mjs",
+        "scripts/tests/test-line-anchor-utilities.mjs",
         "scripts/tests/test-privileged-change-authorization.mjs",
         "scripts/tests/test-product-template-init.mjs",
         "scripts/tests/test-provider-review-binding.mjs",
