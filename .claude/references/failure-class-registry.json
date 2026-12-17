@@ -3152,6 +3152,18 @@
   "ref": "packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Chrome dismiss size canonical",
   "sha": "6360896ba576",
   "reason": "浮層標題列關閉鈕尺寸的決策與實作摘錄(程式框只抄現行常數,完整字串以 overlay-surface.tsx 為準);整份檔目前沒有程式宣告實作(標題列 × 與操作區的位置由 overlay-header-title-area-invariant / overlay-header-actions-invariant 依 overlay-surface.spec.md「SurfaceHeader」量;0.1.0-beta.168 BL-599 規格核對必修把舊公式程式框更正時判)"
+ },
+ {
+  "ref": "packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation",
+  "sha": "574984be92f5",
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:可量的兩句(2px 量到值第一行畫出來的東西的頂、頭像頂到標籤行框仍是 2px 而且不撐高)由 description-item-first-line-invariant 直式那一面守(本段的 @implements 引文,Tag 頂在 2px 也在同一面量);其餘是為什麼要補(頭像在一行高格子裡上下溢出)、寫法住處(VALUE_PREFIX_TOP)、只認哪一種值的範圍與量測出處,AI 改 DescriptionList / PersonDisplay 時照著做(0.1.0-beta.168 直式頭像間距新寫本段時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#三個位置",
+  "sha": "75f49ea3eebd",
+  "quote": "**直式 DescriptionList 的值沒有列的上內距**:值上方只有標籤 → 值的 2px,24px 頭像的上溢出(1.5px)落不進去、會吃掉這段間距,所以那裡改由值往下推上溢出量、下溢出落在 item 之間的間距 —— `../../components/DescriptionList/description-list.spec.md`「間距 › Vertical orientation」。",
+  "reason": "AI 仍要做:這句只是指向 —— 直式 DescriptionList 的值上方沒有列的上內距,收法與量測住 description-list.spec.md「間距 › Vertical orientation」(由 description-item-first-line-invariant 直式那一面守);清單列本身的位置判定不變,row-suffix-first-line-invariant 照舊量"
  }
  ],
  "frozenListDue": {

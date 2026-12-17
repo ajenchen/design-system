@@ -163,6 +163,37 @@ export const TicketDetail: Story = {
   ),
 }
 
+/* ── 費用申請單(vertical 兩欄:值以頭像 / Tag 開頭,標籤到值仍是 2px)──────── */
+// 值是人員(申請人)、多人頭像(簽核人)、帶圖示與不帶圖示的 Tag、金額、兩行的事由 —— 標籤 → 值的 2px 量到值第一行畫出來的東西的頂,
+// 頭像比一行高時值往下推它的上溢出、那一行不撐高(description-list.spec.md「間距 › Vertical orientation」)。
+// `data-alignment-cell` 只給瀏覽器閘 scripts/gates/browser/description-item-first-line-invariant.mjs 找格子用,畫面上看不到。
+export const ExpenseApproval: Story = {
+  name: '費用申請單',
+  render: () => (
+    <div className="max-w-xl">
+      <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">EXP-2612-0318 客戶拜訪差旅費</h3>
+      <DescriptionList cols={2}>
+        <DescriptionItem label="申請人" data-alignment-cell="person">
+          <PersonDisplay value={samplePersonData(SAMPLE_PEOPLE.alice)} />
+        </DescriptionItem>
+        <DescriptionItem label="狀態" data-alignment-cell="tag-icon">
+          <Tag color="blue" icon={CircleFadingCheck}>簽核中</Tag>
+        </DescriptionItem>
+        <DescriptionItem label="簽核人" data-alignment-cell="avatar-stack">
+          <MultiPersonDisplay value={[samplePersonData(SAMPLE_PEOPLE.bob), samplePersonData(SAMPLE_PEOPLE.carol), samplePersonData(SAMPLE_PEOPLE.dave)]} />
+        </DescriptionItem>
+        <DescriptionItem label="費用類別" data-alignment-cell="tag-plain">
+          <Tag>差旅</Tag>
+        </DescriptionItem>
+        <DescriptionItem label="申請金額" data-alignment-cell="text">NT$ 18,450</DescriptionItem>
+        <DescriptionItem label="事由" data-alignment-cell="two-line">
+          12/9–12/11 到台中拜訪三家經銷商談明年度合約，含高鐵來回、兩晚住宿與客戶餐敘。
+        </DescriptionItem>
+      </DescriptionList>
+    </div>
+  ),
+}
+
 // @story-history: HorizontalDivided retired 2026-05-17 per audit Dim 24/25 strict re-run —
 //   違 story-rules.md L42「同 affordance 內 prop variations 用 Controls 不另開」。Horizontal orientation
 //   已展示;divided 是單一 prop toggle,anatomy Inspector 已 expose Controls (L85-86)。
