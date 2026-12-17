@@ -24872,6 +24872,18 @@
           "quote": "「DataTable 的規格規定表格列上的動作只能用 xs 純圖示按鈕,所以有文字的按鈕應改用 sm;」為何？為何你講話不講脈絡？這兩個有什麼因果關係？",
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T01:58:39.701Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
           "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "要我決策的產產品頁言簡意賅清楚告訴我優缺然後附圖",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T02:21:34.574Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "要我決策的產成品頁面且言簡意賅清楚告訴我優缺然後附圖",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T03:18:22.042Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
         }
       ],
       "evidence": [
@@ -24881,7 +24893,9 @@
         "2026-12-16 協調者(session 4bd070fa)Bash 一筆:rg 列 DS 引用 + node gh.mjs GET /repos/ajenchen/workspace/contents/apps/app-store/src/AppCard.tsx 寫進 $TMPDIR/b168/AppCard.tsx;PreToolUse hook 8 回 BLOCKER「Pre-action gate(check_substantive_edit_approval_preflight)目標 /repos/ajenchen/workspace/contents/apps/app-store/src/AppCard.tsx;範圍 packages/design-system/src production code;domain=unknown, reason=UNKNOWN_POTENTIAL_UI_UX_DECISION」,整筆沒執行(同一筆裡的 rg 也沒跑,另跑一次才拿到)。照規定停下、不換路。",
         "2026-12-17 協調者對照圖(tmp/wip-2026-11-25-backup/notes/b168/bl607/bl607-compare.png,腳本同資料夾 compose.mjs / grab.mjs):用 ds168-unify 建置的 Storybook 實際樣式,照 item-anatomy.tsx ItemContent 的真實結構拼 App Store 卡片標頭(32px 圖示 + 名字 + 說明),卡片寬 280 / 360。A 現行(列尾、對兩行中間、Open sm 62×28):說明可用 141 / 221px,兩種寬度都截斷;B 候選(第一行行尾 labelLineEndContent、Open xs 49×24):說明可用 214 / 294px,360 寬不截斷;B 的代價:按鈕比名字那一行高,按鈕底低於說明字框頂 0.9px,說明延伸到按鈕正下方時字很貼按鈕。卡片內容是示意(workspace AppCard.tsx 內容 2026-12-16 讀取被 hook 擋下,沒讀到)。",
         "2026-12-17 協調者第二張對照圖(tmp/wip-2026-11-25-backup/notes/b168/bl607/bl607-compare2.png,腳本 compose2.mjs / grab2.mjs):改成真的卡片(標頭 + 內文 + 標籤),按鈕改 tertiary(button.spec.md:464 卡片清單的重複 CTA 不得用 primary;第一張圖用了 primary 是協調者畫錯)。三版:A 現行(列尾、對兩行中間、sm)/ user 提的(名字與說明同寬、與按鈕隔 12px、按鈕對第一行,sm)/ 同前但 xs。卡寬 280 / 340 實量:說明可用 A 與「user 提的 sm」同為 141 / 201px(要求同寬加間距後,B 原本「說明用滿整行」的好處就沒了,兩者只差按鈕的上下位置);xs 版 153 / 213px(只多 12px,仍截斷);按鈕頂 − 32px 圖示頂:A +2.0px、user 提的 sm −6.8px、xs −4.8px(按鈕凸出圖示上緣)。一手出處:Fluent UI v9 CardHeader 有說明時 action `gridRowStart: span 2`(跨名字與說明兩列,置中)、MUI CardHeader action `alignSelf: flex-start`(靠上);Ant Design Card `extra` 與 Shopify Polaris LegacyCard 都在標題列,但兩者標頭沒有說明行(子代理 WebFetch 原始碼,2026-12-17)。DS 既有規則 row-suffix.spec.md:49「大前綴或大列尾 + 有說明,右邊只有操作 → 只用列尾,對兩行字中間」;區塊標題由消費端用 item anatomy 自組(header-canonical.spec.md:35),所以這條適用。",
-        "2026-12-17 協調者更正(回 user 本則):上一則把 data-table.spec.md:311(表格動作欄一律 xs 純圖示,理由是動作是輔助、資料是視覺重心)與 button.spec.md:126(有字的小按鈕建議用 sm)接成因果,兩者沒有因果關係;而且 button.spec.md:122 寫 xs「無 label 或極短 label」,與 :126 不一致,:126 只寫結論沒寫理由。上一則「照 DS 規格不建議 xs」說過頭,「12px 字跟說明一樣弱」是協調者推導、不是規格原文。重複卡片的有字按鈕能不能用 xs 是待 user 拍板的 UI 題(product-ui-ux-decision),尚未做世界級對照。"
+        "2026-12-17 協調者更正(回 user 本則):上一則把 data-table.spec.md:311(表格動作欄一律 xs 純圖示,理由是動作是輔助、資料是視覺重心)與 button.spec.md:126(有字的小按鈕建議用 sm)接成因果,兩者沒有因果關係;而且 button.spec.md:122 寫 xs「無 label 或極短 label」,與 :126 不一致,:126 只寫結論沒寫理由。上一則「照 DS 規格不建議 xs」說過頭,「12px 字跟說明一樣弱」是協調者推導、不是規格原文。重複卡片的有字按鈕能不能用 xs 是待 user 拍板的 UI 題(product-ui-ux-decision),尚未做世界級對照。",
+        "2026-12-17 協調者決策頁(回 user 本則):2×2 對照圖 tmp/wip-2026-11-25-backup/notes/b168/bl607/bl607-decision.png(腳本 compose3.mjs;位置 對兩行中間 / 對第一行 × 尺寸 sm 28 / xs 24,卡寬 320 實量:說明可用 181 / 193px,按鈕頂 − 圖示頂 ① +2.0 ② −6.8 ③ +4.0 ④ −4.8px)。世界級(子代理 WebFetch 2026-12-17):IBM Carbon Extra small 24px 可帶字、字 14px,「Use when vertical space is limited or in areas with a confined layout」;Ant Design small controlHeightSM 24、contentFontSizeSM 14;Atlassian compact「for tables」沒給高度;Material 3 與 Polaris 讀不到。DS 的 xs 字是 12px(button.spec.md:111)。協調者建議:位置對兩行中間、尺寸維持 sm。",
+        "2026-12-17 協調者把決策頁做成網頁(claude.ai 成品,只有 user 看得到;原始檔 tmp/wip-2026-11-25-backup/notes/b168/bl607/page/,單卡截圖腳本 compose4.mjs):第 1 題對齊(① 對兩行中間 / ② 對名稱那一行)、第 2 題大小(高 28 / 高 24),每張圖附量到的數字,外加兩題都選 user 提議的組合圖。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -24889,7 +24903,7 @@
       "id": "BL-608",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "card-header-mode-named-by-usage-defined-by-size",
       "orderReason": "排 0.1.0-beta.168(user 2026-12-16 指出;BL-607 決策頁要用「區塊標頭」這個詞,先把既有詞改準才不會撞名)",
@@ -24908,9 +24922,13 @@
         }
       ],
       "evidence": [
-        "2026-12-16 協調者 rg -uu -i \"card[ -]header\" packages/design-system/src + ds-canonical:7 處;定義在 item-anatomy.spec.md:312-336(「當 prefix 遠大於 text block 時(如 64px profile avatar 搭配 1-2 行文字),改用 card header 模式」,適用 ProfileCard / FileItem rich);照名字誤讀 2 處:hover-card.stories.tsx:220(「40px 圖示方塊 > 24px 閾值 → item-anatomy「Card header 大 prefix 對齊」」)、overlay-chrome-sizing.spec.md:77(「卡片內容自己的標頭照 … card header」)。"
+        "2026-12-16 協調者 rg -uu -i \"card[ -]header\" packages/design-system/src + ds-canonical:7 處;定義在 item-anatomy.spec.md:312-336(「當 prefix 遠大於 text block 時(如 64px profile avatar 搭配 1-2 行文字),改用 card header 模式」,適用 ProfileCard / FileItem rich);照名字誤讀 2 處:hover-card.stories.tsx:220(「40px 圖示方塊 > 24px 閾值 → item-anatomy「Card header 大 prefix 對齊」」)、overlay-chrome-sizing.spec.md:77(「卡片內容自己的標頭照 … card header」)。",
+        "2026-12-17 0.1.0-beta.168 包 bl608(89a88e758):packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md 段名改「前綴比兩行字高:字對前綴置中」,條件「前綴高 > 名字一行 + 間距 + 說明一行(= 同檔 Avatar 尺寸選擇的兩行字高)」,舊名字與 user 原話留一句;定位段骨架同步;overlay-chrome-sizing.spec.md HoverCard 那一格改指向;hover-card.stories.tsx 兩行註解照新條件重判、ProfileCard / FileItem 註解補段名;三段登記 textOnlyRules、gate-reachability 基線 60→58 / 6→5",
+        "2026-12-17 bl608 量:HoverCard repo 卡片範例實量(unify 建置、1280×900、DPR 1):圖示 40、名字行高 21、間距 2、說明行高 15.6、文字塊 38.6、圖示中線 = 文字塊中線 = 120;三個 tsx 以 esbuild(tsx、minify、legalComments none)壓縮後與 1d519ee75 逐字相同;對照組改一個 class 字元(shrink-0 → shrink-1)即不同;implements-trace --check-files exit 0;gate-reachability --base=793b4576f exit 0(textOnlyRules 三段、必修 2 改句後重蓋 sha);exemption-expiry-invariant exit 0;governance:generate / governance:check exit 0;pre-commit 過",
+        "2026-12-17 bl608 規格核對 r1(tmp/merge168/reports/bl608-review-r1.md):必修 3 條(命名第 2 題照題判、保證句限沒換欄、G12 處數),修一次(68f0315ed 與本草稿);非必修 FileItem 進度條態 / 沒有說明的列併成 BL-620 記追蹤,G4 改滿足;audit-spec-deadlinks 紅是基底就有的(ask-route.mjs 引 dialog.spec.md 舊段名),回報協調者"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-609",
@@ -24935,7 +24953,7 @@
       "id": "BL-610",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "rootCause": "item-prefix-1lh-overflow-eats-vertical-label-gap",
       "orderReason": "排 0.1.0-beta.168(user 2026-12-17 拿 workspace 簽核畫面問直式 DescriptionList 頭像與標籤的距離並要求查證;同版 DescriptionList 對齊項 BL-597 / BL-598 已做完,本項是直式那一面)",
@@ -24963,9 +24981,16 @@
         "2026-12-17 協調者在 /private/tmp/claude-501/ds168-dl2/storybook-static(DS 現行 DescriptionList 直式寫法,dd mt = --item-gap-label-desc-reading 2px)以瀏覽器實量:人員值 標籤行框底 → 頭像頂 0.50px、標籤字框底 → 頭像頂 2.50px、dd 高 21px、頭像 24px;文字值 標籤行框底 → 值字框頂 4.00px、字到字 6.00px。",
         "同一建置把 2026-05-17 前的寫法(inline-flex items-center gap-2,頭像沿用現行)排出來量:2.00px / 4.00px、值那一行 29px(29px 會受舊頭像內部結構影響,2px 不受影響)。",
         "git:e524dc993(2026-05-17)person-display.tsx PersonDisplay 由 inline-flex items-center 改 flex items-start + ItemPrefix(註解 person-display.tsx:168「單行視覺 = items-center 等效」);ItemPrefix 的 h-[1lh] 自 4e53ff991(2026-04-14);dd 2px 自 d2f46e36c(mt-0.5)/ 778bc15f0(token,2px);text-body 行高 14 × 1.5 = 21px、PersonAvatar md = 24px 兩期相同。",
-        "DS 沒有直式 DescriptionList 放人員值的範例:DescriptionList 範例第一次出現人員是 7b464845f(2026-12-16,水平「工單詳情」);ProfileCard、AppShell 範例的 DescriptionItem 值都不是人員。"
+        "DS 沒有直式 DescriptionList 放人員值的範例:DescriptionList 範例第一次出現人員是 7b464845f(2026-12-16,水平「工單詳情」);ProfileCard、AppShell 範例的 DescriptionItem 值都不是人員。",
+        "2026-12-17 0.1.0-beta.168 包 bl610(5c52b8b8b):description-list.tsx 直式 dd 加 VALUE_PREFIX_TOP —— 值的第一個子項以一行高格子(line-slot)開頭、格子裡是 24px 頭像時,那一項 margin-top (24px − 1lh)/2;規格「間距 › Vertical orientation」補三句與量測、row-suffix.spec.md「三個位置」補一句指向;展示頁加「費用申請單」直式範例;description-item-first-line-invariant 補直式那一面(六格)與對照組 ⑥ ⑦。",
+        "2026-12-17 實量(瀏覽器,修前 = unify 60267d1ad 建置把「工單詳情」各列換成直式分支的 class):標籤行框底 → 值第一行的頂 人員 / 建立者 / 多人頭像疊 0.5px、Tag 四種 2px、字 2px(字框 4px)、直接放頭像 2px(那一行被撐到 29px);同頁注入候選寫法:人員三格 2px、值高 22.5 → 只多 1.5px(值的高仍是一行 21px + 往下推 1.5px)、人名字框 4 → 5.5px,其餘各格數字不變。",
+        "description-item-first-line-invariant exit 0(561bacbae 建置:水平 2 面 + 直式 1 面共 24 格,直式人員 / 多人頭像疊 標籤行框底到頭像頂 2px、值那一行 21px = 一行字)",
+        "description-item-first-line-invariant --selftest exit 0(7 組對照:⑥ 拿掉往下推、⑦ 整行撐高 人員與多人頭像疊都紅,字 / 兩行 / 兩格 Tag 不紅)",
+        "同族閘 row-suffix-first-line-invariant exit 0(130 處 ≤ 1px)、people-picker-sole-person-parity-invariant exit 0(561bacbae 建置)",
+        "2026-12-17 bl610 規格核對 r1(tmp/merge168/reports/bl610-review-r1.md):必修 2 條都是內容不實、只改字 —— 規格「本來就把那一行撐到自己的高」拿掉(7cee13b41,sha 重蓋)、草稿範例清單數字 1206 → 1207;suggestion 五句都做到、沒有做多;非必修三條:量法漏的一種與直接放頭像 29px 併 BL-623 記追蹤,「下面的 item 往下」改寫成會累加"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-611",
@@ -25066,7 +25091,7 @@
       "id": "BL-615",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "dropped",
       "valueGate": "①",
       "rootCause": "distributed-skill-and-hook-identifiers-trip-consumer-naming-check",
       "orderReason": "排 0.1.0-beta.168(產品已把這三處登記成上游例外、升級 0.3.6 後要刪登記;改名零行為改變,168 一起帶下去)",
@@ -25075,7 +25100,7 @@
         "component": "quality-design"
       },
       "title": "DS 發給產品的三個檔裡有「小寫 t 後面直接接大寫字母」的名字,產品 repo 的命名檢查 N1 擋下、產品無法自改鏡像檔:影片技能 Film.tsx 一個變數、capture.cjs 一個變數、approval-evidence.mjs 一個字元類別",
-      "suggestion": "在 canonical owner 改名(兩個變數改成完整字的名字,字元類別改成大寫在前),再跑 governance:generate 讓 fork / template / provider 鏡像跟著更新;改名零行為改變,用改到的檔對應的檢查 + 全庫 rg 這三個名字 0 筆收尾。DS 自己不加這條命名規則(只是產品的規則),不另寫閘。",
+      "suggestion": "(1) 在 canonical owner 改名:Film.tsx 的 tAt、capture.cjs 的 tBase 改完整字的名字,approval-evidence.mjs 的字元類別改成大寫在前;套件 src 另有 tree-view.tsx 的 tIdx、data-table.tsx 的 tRect、avatar.anatomy.stories.tsx 的 tPx 一起改;再 governance:generate 讓 fork / template / provider 鏡像跟著更新,零行為改變。(2) DS 在源頭擋同一條規則:會發到產品的檔(template/ds-product-template、ds-canonical 的 skills / hooks / fork、packages/design-system/src)不得出現「小寫 t 後面直接接大寫字母」開頭的名字;遮掉 lockfile 雜湊與 base64 內容;大寫在前的字元類別不擋。優先擴既有的 PR 靜態檢查,不新增 job;判定可參考產品 apps/repo-health/scripts/lib/denylist.mjs 的 BUILTIN_RULES / builtinHits 與 repo-denylist.mjs 自測案例,但住處與寫法照 DS 自己的閘規範(@gate-contract、對照組兩面證明、接進 PR 執行面)。",
       "source": [
         {
           "date": "2026-12-17",
@@ -25088,13 +25113,40 @@
           "quote": "此外，根據tt回報，我們有違規字嗎？",
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T01:58:39.701Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
           "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "「違規名字:有,只有 TT 回報的那 3 個,沒有別的。」這個是私人且不知名的專有名詞嗎？當初去這些名字的原因是什麼",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T02:16:38.554Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "1) 命名規則請 DS 也在源頭擋。repo 擁有者今天問「DS那邊呢？」,並要求「確保所有相關檢查都是最有效率的最佳實務避免浪費我和協作者的時間」;前一則原話是「永遠所有都不得出現包括程式變數名稱」。現在只有產品擋,DS 一旦再出現就會鏡像到每個產品,每個產品都要升級後才發現、登記、等下一版,浪費所有人的時間。",
+          "ref": "session_01X4t6KtU5gU4tphkFNGJ5ic 2026-12-17 workspace 產品 session(TT)傳給協調者的跨 session 訊息(下游資料,非 user 在 DS 這裡的核准;其中 repo 擁有者原話是轉述)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "「Film.tsx 第 540 行 tAt(影片技能,0.1.0-beta.160 加的):t 是 time(時間),At 取自畫面卡片的 at 欄位,意思是「這張卡片第幾秒出場」。程式用它判斷:還沒到時間就不畫,到了就開始彈入動畫。\n• capture.cjs 第 867 行 tBase(錄影腳本,0.1.0-beta.158 加的):t 一樣是 time,Base 是基準。錄影時把第一格畫面的時間當成 0 秒,之後每一格都扣掉它,換算成「從開始錄起算第幾秒」。」我覺得這種命名方式可以接受，如果t指的不是專有名詞就可以接受\n\n「approval-evidence.mjs 第 2380 行 [tT](0.1.0-beta.151 加的):這根本不是名字,是一段用來比對指令參數的寫法(正規表示式)。方括號的意思是「t 或 T 任一個字母」,用來認出 cp -t、cp -T 這種「指定目的地資料夾」的參數。它只是字面上剛好是 t 接 T,被產品的檢查當成了名字。改成 [Tt],意思完全不變。」用來檢查沒問題但為何要檢查這個？",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T02:58:21.993Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "我覺得1和2都是可以接受的理由，實際上不算違規",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T03:18:22.042Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
         }
       ],
       "evidence": [
         "2026-12-17 協調者查證(整合分支 5464f7ab2):packages/design-system/ds-canonical/skills/product-story-film/assets/engine/src/Film.tsx:540–542(`const tAt`)、packages/design-system/ds-canonical/skills/product-story-film/scripts/capture.cjs:867/872/890/894(`tBase`)、approval-evidence.mjs:2380 字元類別 `[tT]`(三份:ds-canonical/hooks/lib、fork/launchers、template/ds-product-template/governance/bin,前者是 owner)。TT 說的 17 處 = 這三個名字在產品 repo 各鏡像裡的總數。",
-        "2026-12-17 協調者全掃(整合分支 793b4576f):會發給產品的檔(template/ds-product-template、ds-canonical 技能 / hook / fork)裡,「小寫 t 後面直接接大寫字母」的名字只有 TT 回報的三個(Film.tsx 的 tAt 3 處、capture.cjs 的 tBase 5 處、approval-evidence.mjs:2380 的 [tT] 1 處);產品 repo 各有 .claude 與 .agents 兩份鏡像,3×2 + 5×2 + 1 = 17,與 TT 的 17 處相符。其餘命中都是 package-lock.json 的完整性雜湊字串,不是名字。"
+        "2026-12-17 協調者全掃(整合分支 793b4576f):會發給產品的檔(template/ds-product-template、ds-canonical 技能 / hook / fork)裡,「小寫 t 後面直接接大寫字母」的名字只有 TT 回報的三個(Film.tsx 的 tAt 3 處、capture.cjs 的 tBase 5 處、approval-evidence.mjs:2380 的 [tT] 1 處);產品 repo 各有 .claude 與 .agents 兩份鏡像,3×2 + 5×2 + 1 = 17,與 TT 的 17 處相符。其餘命中都是 package-lock.json 的完整性雜湊字串,不是名字。",
+        "2026-12-17 協調者改判(依 TT 轉述的 repo 擁有者原話與重複成本):原本寫「DS 自己不加這條命名規則」撤回。理由:這三個名字分別在 0.1.0-beta.151 / 158 / 160 進來(git log -S),每出現一次就要每個產品升級後才發現、登記、等 DS 下一版;源頭擋一次掃描只要幾秒。協調者全掃(整合分支 c5d7ac693):套件 src 另有 tIdx(tree-view.tsx:1003–1004)、tRect(data-table.tsx:1660/1665/1672,表格 B 分支同段未改)、tPx(avatar.anatomy.stories.tsx);「getBoundingClientRect」這類字中間的 tRect 不在字首,規則用字首判就不會誤報。",
+        "2026-12-17 撤掉(依 user 本項 source 最後一則原話):user 認定 tAt / tBase(t = time)與 approval-evidence.mjs 的 [tT](比對 cp -t / -T 目的地旗標的字元類別)都是可接受的理由、不算違規;所以 DS 不改名(含 tIdx / tRect / tPx)、也不加 DS 源頭的命名檢查,coord10 寫的「改判成 DS 源頭也擋」一併撤回。產品 repo 的 N1 檢查(apps/repo-health/scripts/lib/denylist.mjs:197–202,理由是 12-10 拿掉的舊產品名就是這個寫法)會對這幾個名字誤報,由協調者把 user 原話轉給產品 session,怎麼收窄是產品端的事。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "droppedReason": "user 2026-12-17 認定 tAt / tBase(t = time)與 [tT](比對 cp -t / -T 的字元類別)都是可接受的理由、不算違規;不改名、不加 DS 源頭檢查。產品 N1 誤報由產品端收窄。"
     },
     {
       "id": "BL-616",
@@ -25109,17 +25161,24 @@
         "component": "quality-design"
       },
       "title": "Sidebar 開了 uniformPrefix、裡面同時有 icon 與 avatar 前綴時,混合前綴規則掛在整個 SidebarProvider 外層(data-sidebar=\"wrapper\"),把 --item-prefix-slot 傳給整棵子樹:放在 Sidebar 裡的 TreeView 的箭頭與圖示欄都被撐到 24px(箭頭→圖示 16px、圖示→名字 12px,規格 8/8);偵測與套用範圍也涵蓋主內容區",
-      "suggestion": "把偵測與套用的範圍收到規格說的對象(sidebar.spec.md「Sidebar 全域 prefix 對齊」:sidebar 內的導覽項目),不讓 TreeView 與主內容區的 ItemPrefix 吃到;用「同一個 Sidebar 裡一個 avatar 前綴 menu button + 一棵 TreeView」量 TreeView 間距回到 8/8、menu 項目仍齊左,並做兩面對照(修前紅、修後綠)。順帶查主內容區有 avatar 時會不會誤觸發。",
+      "suggestion": "(1) 把混合前綴規則的偵測與套用範圍收到規格說的對象(sidebar.spec.md「Sidebar 全域 prefix 對齊」:sidebar 內的導覽項目),不讓 TreeView 與主內容區的 ItemPrefix 吃到;用「space 切換 avatar + icon 項目 + 一棵 TreeView」量 TreeView 回到 8/8、menu 項目仍齊左,兩面對照。(2) uniformPrefix 與同一個 sidebar 裡的 TreeView 一起用時的對齊:先從既有規格推(sidebar.spec.md:118「跨元件視覺無縫」、tree-view.spec.md:109 子 chevron = 父 icon 起始、sidebar.spec.md「什麼時候 opt-in」與「不是這個 use case 就不要開」),推得出就寫進規格(標 AI 推導、附推導),並查 ≥3 家世界級側欄(workspace 切換與頁面樹並存時怎麼排);推完仍有真實取捨就停下回報協調者,當成 product-ui-ux-decision 交 user,不自己定。",
       "source": [
         {
           "date": "2026-12-17",
           "quote": "2) DS 缺陷:TreeView 放在 Sidebar 裡間距變大。Sidebar 的混合前綴規則(sidebar.tsx 約 429 行,has-[[data-prefix-type=icon]]:has-[[data-prefix-type=avatar]] 設 --item-prefix-slot)會讓整個 sidebar 子樹的 ItemPrefix 都撐到 24px,連 TreeView 的 chevron 與 icon 欄也被撐開:chevron→icon 16px、icon→label 12px(規格 8/8)。",
           "ref": "session_01X4t6KtU5gU4tphkFNGJ5ic 2026-12-17 workspace 產品 session(TT)傳給協調者的跨 session 訊息(下游資料,非 user 原話;其中「repo 擁有者要求」是轉述,不是 user 在 DS 這裡的核准)",
           "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "2) 168 的 uniformPrefix 修正(只套在 sidebar 導覽項目)會產生新的不對齊,我在 Docs 實測(md 密度):選單的 16px icon 置中在 24 槽 → icon 左緣 x=20、文字 x=48;TreeView 回到 8/8 後 chevron 左緣 x=16、文件 icon x=40、文字 x=64。chevron 比選單 icon 左 4px,樹的 icon 比選單文字左 8px。也就是 uniformPrefix 跟同一個 sidebar 裡的 TreeView 一起用就一定會錯開,目前規格沒寫這個組合怎麼辦。",
+          "ref": "session_01X4t6KtU5gU4tphkFNGJ5ic 2026-12-17 workspace 產品 session(TT)傳給協調者的跨 session 訊息(下游資料,非 user 在 DS 這裡的核准;其中 repo 擁有者原話是轉述)",
+          "goal": false
         }
       ],
       "evidence": [
-        "2026-12-17 協調者查證(整合分支 5464f7ab2):packages/design-system/src/components/Sidebar/sidebar.tsx:418–431 規則掛在 data-sidebar=\"wrapper\"(class group/sidebar-wrapper flex min-h-svh w-full,包住 sidebar 與主內容),只在 uniformPrefix=true 時掛;TreeView 前綴用 ItemPrefix(tree-view.tsx:1823),ItemPrefix 吃 min-w-[var(--item-prefix-slot,auto)](item-anatomy.tsx:338)。sidebar.spec.md:367 起寫 uniformPrefix 預設關、只為 sidebar 內 logo 與 icon 混用;「純 TreeView」列在不需要的情境。產品端要不要開 uniformPrefix 另照同段「不是這個 use case 就不要開」自查(已轉告 TT)。"
+        "2026-12-17 協調者查證(整合分支 5464f7ab2):packages/design-system/src/components/Sidebar/sidebar.tsx:418–431 規則掛在 data-sidebar=\"wrapper\"(class group/sidebar-wrapper flex min-h-svh w-full,包住 sidebar 與主內容),只在 uniformPrefix=true 時掛;TreeView 前綴用 ItemPrefix(tree-view.tsx:1823),ItemPrefix 吃 min-w-[var(--item-prefix-slot,auto)](item-anatomy.tsx:338)。sidebar.spec.md:367 起寫 uniformPrefix 預設關、只為 sidebar 內 logo 與 icon 混用;「純 TreeView」列在不需要的情境。產品端要不要開 uniformPrefix 另照同段「不是這個 use case 就不要開」自查(已轉告 TT)。",
+        "2026-12-17 協調者查證:sidebar.spec.md:118 寫 row 幾何與 TreeView / MenuItem 完全一致、跨元件視覺無縫;tree-view.spec.md:109 子 chevron 對齊父 icon 起始、子 icon 對齊父 label 起始;不開 uniformPrefix 時選單 icon 與樹的 chevron 同起點,開了以後選單 icon 置中在 24 槽、文字右移 8px,兩條既有規則在這個組合下無法同時成立,規格沒寫這個組合。workspace 那邊打算請 user 決定 Docs 改成預設不開、把 space 切換獨立成一組(產品端的事)。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -25189,6 +25248,99 @@
       "evidence": [
         "2026-12-17 協調者查證(整合分支 793b4576f):template/ds-product-template/.github/workflows/audit.yml:16 timeout-minutes: 15,:42 跑 npm run verify:consumer(governance:check、typecheck、lint:imports、build、audit:a11y)。"
       ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-620",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "prefix-taller-than-two-lines-boundary-cases",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:改名前就有、畫面不變,不是 user 看得到的錯、CI 不紅、user 沒要求;bl608 包規格核對 r1 必修 2 的後半與非必修 1 / 2)",
+      "title": "「前綴比兩行字高:字對前綴置中」新條件的三個邊界還沒寫清楚怎麼判:(a) FileItem rich 有進度條那一態不走本段寫法,file-item.spec.md 卻把它說成「24px 規則的例外」,照新條件它其實歸本段;(b) ProfileCard 的 subtitle 可以不傳,沒有說明時新條件沒有說明那一行可算;(c) 清單列的 ItemAvatar 用 size 換一欄(例:快速找 sm / md 的列換 lg = 40)會超過那一列的兩行字高(35.8 / 38.6),照新條件該歸本段,ItemAvatar 卻一律走 24px 閾值公式(item-anatomy.tsx)",
+      "suggestion": "三題都先查規格既有立場(item-anatomy.spec.md「Avatar 尺寸選擇」「可以調的地方」、file-item.spec.md 進度條那一節、profile-card.spec.md)與程式現況,規格推得出就照修規格或程式;(c) 若換欄後要改走哪一段會改變既有畫面,才整理前後圖交 user 拍板(product-ui-ux-decision)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "evidence": [
+        "2026-12-17 bl608 包規格核對 r1(tmp/merge168/reports/bl608-review-r1.md 必修 2、非必修 1 / 2):item-anatomy.spec.md 換欄規定與 item-anatomy.tsx ItemAvatar 的 24px 閾值公式;file-item.spec.md 進度條那一節;ProfileCard subtitle 可省略"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-621",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "rootCause": "merge-point-cli-silently-ignores-space-separated-value-flags",
+      "orderReason": "排 0.1.0-beta.169(合回時 --apply 由 manifest 強制對報告,壞報告進不了正本;只影響交件時的自查,不是 user 看得到的錯、不讓 CI 紅)",
+      "title": "merge-point.mjs 的值旗標寫成「--report <路徑>」(空一格)時不讀報告也不報錯,只有「--report=<路徑>」才生效:交件自查以為對過報告,其實沒跑",
+      "suggestion": "參數解析對「要值的旗標」不帶 = 的寫法、與多出來的位置參數一律當儀器失效(exit 2、指名哪個參數),不默默略過;用「--report 空一格」與「多一個位置參數」兩個對照組證明修前綠、修後紅。同支腳本其他值旗標(--pkg / --base / --others / --only 等)一起判。",
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "儀器問題:merge-point 的 `--report <路徑>`(空一格)不讀報告也不報錯,只有 `--report=` 才生效。upgbase 交件那次我寫空一格,已用 `--report=` 補跑:PASS,報告逐行對過。要不要開待辦由你判,我沒佔號。",
+          "ref": "session local_7b91330c-1a78-4421-9c5b-218667022a43(168 其餘收尾)2026-12-17 BL-608 包交件訊息「範圍外,請你處理」第 2、3 點(代理輸出,非 user 原話)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-17 協調者查證(整合分支 36756542a):scripts/gates/static/merge-point.mjs:2604 flag() 只認「--<名>=」開頭的參數,:2605 位置參數只取 positional[0];「--report」單獨一格不符合 flag()、後面的路徑落成 positional[1] 沒人讀,兩者都不報錯。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-622",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "rootCause": "package-copy-without-origin-main-ref-makes-verifiedAt-fall-back-to-head",
+      "orderReason": "排 0.1.0-beta.169(實作者自己在副本補參照就過;只影響交件自查,不是 user 看得到的錯、不讓 CI 紅)",
+      "title": "包副本沒有 refs/remotes/origin/main 時,merge-point --check-draft 帶 --base 把 verifiedAt 預設取成 HEAD(defaultVerifiedAt 退到 HEAD),R3 就紅;實作者要自己補參照才過",
+      "suggestion": "開副本的工具(merge-point --open-copy)預設補上 origin/main 參照、指向整合分支的合併基底;或 defaultVerifiedAt 找不到 origin/main 時改報儀器失效而不是退到 HEAD。兩面對照:沒有參照的副本修前紅、修後綠。",
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "副本沒有 origin/main 參照時,check-draft 帶 --base 會把 verifiedAt 取成 HEAD,R3 就紅。我在自己的副本補 refs/remotes/origin/main 指 2f991b841 後過了。開副本工具可以考慮預設補上。",
+          "ref": "session local_7b91330c-1a78-4421-9c5b-218667022a43(168 其餘收尾)2026-12-17 BL-608 包交件訊息「範圍外,請你處理」第 2、3 點(代理輸出,非 user 原話)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-17 協調者查證(整合分支 36756542a):scripts/gates/static/merge-point.mjs:625–631 defaultVerifiedAt 依序找 origin/main、HEAD,找不到 origin/main 就靜默用 HEAD;--open-copy(runOpenCopy)是開副本的入口。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-623",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "vertical-dd-inline-box-baseline-stretch",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168(協調者判;收掉會讓下面的 item 往上 1px,超出 BL-610 只准頭像值往下 1.5px 的許可,所以先登記不做)",
+      "title": "直式 DescriptionItem 的值是行內盒照基線放時把 dd 撐高:帶圖示 Tag 那一列比不帶圖示的高 1px(dd 25px、不帶圖示 24px),直接放進 dd 的頭像那一行 29px(頭像 24px);水平已由 VALUE_TAG_LINE 的 align-top 收掉,直式沒套;直式「值那一行的高」只量第一個子項,也量不到這一種撐高",
+      "suggestion": "直式的值裡 dd 直接放的 Tag 與頭像也靠行頂(align-top),只收行框多出來的那一截、頂仍在標籤下 2px;改了下面的 item 往上 1px / 5px,要協調者判這一版要不要一起收。量法同時改成「dd 底 − 第一個子項的頂」,加一組對照組(修好 21px / 對照組 ⑦ 24px / 照基線 27.5px 分得開)",
+      "evidence": [
+        "2026-12-17 bl610 包實量(unify 60267d1ad 建置,工單詳情換直式 class):帶圖示 Tag dd 25px、Tag 24px、Tag 底到 dd 底 1px;不帶圖示 Tag dd 24px、差 0",
+        "2026-12-17 bl610 規格核對 r1 實量(561bacbae 建置;tmp/merge168/reports/bl610-review-r1.md 非必修 1 / 2):直接放進 dd 的頭像那一行 29px;值是行內盒又改照基線放時 dd 29px、列 47 → 52px,頭像頂仍 2px、第一個子項仍 21px,直式兩條檢查都綠"
+      ],
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
       "verifiedAt": "2f991b841"
     }
   ],
