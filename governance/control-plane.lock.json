@@ -10,7 +10,7 @@
   "contractDigest": "sha256:cfd7177287aca3c76ab897f0f0221fea1a21541d0599e4a1ec1a9141729cd15f",
   "files": [
     {
-      "hash": "sha256:3a17b401e4f695195283530df3c83fa5bac285f350604b5a5200edfae8411c87",
+      "hash": "sha256:07de5677e22beaf3df4ca7e6ab0113bca27a3679f5bc13f15b167d065fc359b7",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:bd7c0117a54dc003cdb491f8563c7f63d56cfc2907a0c668b54282c8f1d8c2a5",
+      "hash": "sha256:e7252b0224d665a465498c22cbcf99754c5fea0f65117c6f22045d3a386b9ad1",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 143844,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:f6fabfe9476cc9bdde02fa98a30ec8fe511efc4750c67b9f311aaded165c42a6",
+  "inputDigest": "sha256:b546470860b93af0510691406b912b06ff23f4cce428f01b268d58b7bd6abbdc",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -566,7 +566,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:4ab75bc93f60562eb951f24c6aae97f12df510fd9c7109903437ed2971db832e",
+  "snapshotDigest": "sha256:f6529fc2d2c8931f052de056ce54f8f5b13f59979c178c38d5b13125a92bca95",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -645,12 +645,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:997268c32bd65189b2cc59004566131aec7bc7933967702986fd711e017de2d7",
+      "hash": "sha256:5c91247bd0ba7ff6e16bb16990499bc60a79a96d4a53f15eddbb64f67c15311d",
       "id": "canonical-hook-approval-evidence-helper",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-      "size": 214110,
+      "size": 214767,
       "type": "file"
     },
     {
@@ -702,7 +702,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 228,
-      "hash": "sha256:0d75646a2160410acc683d0370b1e2e63468cef4613923f133375c05625321b9",
+      "hash": "sha256:44dfd3389244cef32c36221a594d18ac296b33a8153a25d4281e9393da1bd29e",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2385,7 +2385,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:535455c4d3a546e9801d69c7e2e975fa2d9f51ce9f85aaba265d3cda18fc3589",
+      "hash": "sha256:1a4dd5100ff8a019fd60cc2828c060f68cf4b855035e0cbb04641c61cc527184",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2448,7 +2448,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:250ba344206345e9f2e846df24057658f0751be44672876fc028cca51e851cd9",
+      "hash": "sha256:9d2fd31d4574db5301957d1d1d28b650483e43162db03affef21eeff63b01cef",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3137,7 +3137,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:fc3c4d65ed86084dfba99cae7fc83ada652fbc1e4fbaedc4c2c9b72d4b6fb464",
+      "hash": "sha256:53f7c12d8c3df85eb542340a2b662c7fd03fb01295dc90231912abd9e78915eb",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3667,7 +3667,7 @@
         "scripts/generated/"
       ],
       "files": 1003,
-      "hash": "sha256:31e0d8a2e1152c7bc5fef6fc800716938c71cf52b21f89673a84138fcc68de37",
+      "hash": "sha256:d3b2cc076592ceb805442af285f3ebe913c6ee482ba31e75543429f3c9cfd36d",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3748,12 +3748,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2c1b980526121c635bfddd96a452dcae285b6f9c50caf04c5b52ac8263ef4ad3",
+      "hash": "sha256:e511b28b0913bc080d62280b7aab8ad96d6aec34b7f1f84cc7ce2db56831ad18",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-orchestrator.mjs",
-      "size": 418016,
+      "size": 421675,
       "type": "file"
     },
     {

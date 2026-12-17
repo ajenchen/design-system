@@ -42,6 +42,11 @@ export const quoteKey = (text) => String(text ?? '').replace(/⏎/g, '').replace
 export const QUOTE_MIN_CHARS = 8
 const keyMatches = (promptKey, key) => (key.length >= QUOTE_MIN_CHARS ? promptKey.includes(key) : promptKey === key)
 
+const hasToolResult = (content) => Array.isArray(content) && content.some((block) => block?.type === 'tool_result')
+/** 訊息內容的文字(字串 = 一則文字;陣列只取文字塊)。 */
+const plainText = (content) => (typeof content === 'string' ? content
+  : Array.isArray(content) ? content.filter((block) => block?.type === 'text' && typeof block.text === 'string').map((block) => block.text).join('\n') : '')
+
 /** ref 裡的 session 編號(8 碼十六進位起頭,後面可接完整 UUID)。commit 短碼也長這樣 —— 只有本機真的找得到那份紀錄才算數。 */
 export function sessionIdsOfRef(ref) {
   return [...new Set([...String(ref ?? '').matchAll(/(?<![0-9a-f])([0-9a-f]{8})(?:-[0-9a-f]{4}){0,3}(?:-[0-9a-f]{12})?(?![0-9a-f])/giu)].map((m) => m[1].toLowerCase()))]
@@ -84,9 +89,6 @@ export function humanPromptsOfTranscript(text, policy = loadConsentPolicy()) {
   const prompts = []
   // 含 tool_result 的整則不收(工具結果不是 user 打的字);其餘只取文字塊 —— 圖片 + 文字的訊息照收文字(0.1.0-beta.167 第二輪核對:
   // 原本要求每一塊都是文字,user 貼圖附一段話的訊息整則讀不到,本機 30 則)。字串 = 一則文字
-  const hasToolResult = (content) => Array.isArray(content) && content.some((block) => block?.type === 'tool_result')
-  const plainText = (content) => (typeof content === 'string' ? content
-    : Array.isArray(content) ? content.filter((block) => block?.type === 'text' && typeof block.text === 'string').map((block) => block.text).join('\n') : '')
   for (const line of String(text).split('\n')) {
     if (!line.startsWith('{')) continue
     let entry
@@ -272,41 +274,208 @@ export function promptRecordOfTranscript(text, promptId) {
 /** 不會再變的判定(那一筆就是不是 user 打的 / 沒有來源欄位 / 字對不上):讀同意的一方可以把這份收據丟掉。 */
 export const SETTLED_NOT_USER = Object.freeze(['not-user', 'unlabeled', 'mismatch'])
 
+// ── AI 忙時 user 送來的訊息(2026-12-18 規格核對 r1 必修 1)──────────────────────────────────────────────────────────
+// AI 跑工具時 user 送出的訊息先排隊,下一個工具結果時被吸收進**正在跑的那一回合**:紀錄裡只有一筆 attachment / queued_command
+// (origin.kind human、humanTurn,沒有 promptId),不會有 type:user 那一筆;UserPromptSubmit 照樣觸發。
+// 實測(2026-12-18,本機 claude -p --input-format stream-json + 本機假 API,第一則讓 AI 跑 8 秒的 sleep,期間送第二則「第二則 發版」):
+//   - hook stdin 的 prompt = 那則排隊訊息的字、prompt_id = **正在跑的那一回合**的 promptId(兩次 hook 收到同一個 prompt_id);
+//   - hook 跑的當下,紀錄裡只有排隊那一筆 queue-operation enqueue,queued_command 那一筆與工具結果都還沒寫;
+//   - 寫進去以後,queued_command 那一筆排在同一回合(同一個 promptId)的工具結果之後;timestamp = 排入時間(不是被吸收的時間)。
+// 真實桌面紀錄同一個形狀:ad1ba21e 第 28136 行工具結果(promptId 93d2ad6f…)→ 第 28138 行 queued_command「發版後通知ＴＴ版更並發版」
+// → 第 28140 行 hook 輸出;03705210 第 12102 行同型。所以:hook 給的 prompt_id 那一筆(回合開頭)字對不上時,改找同一回合裡
+// 字相同的 queued_command(編號對得上);紀錄裡根本沒有那個編號(其他版本 / 入口給的編號不是回合的)才退到「字相同 + 排入時間
+// 在收據記下前 CONSENT_QUEUED_WINDOW_MS 內」。判來源照舊交給 promptRecordOrigin 的 attachment 分支(origin.kind human 才是 user)。
+// 窗:排隊訊息要等手上的工具跑完才被吸收;Claude Code 的 Bash 工具前景指令 timeout 上限 600000 ms(10 分鐘,工具說明),
+// 背景指令當下就回;再留 5 分鐘餘裕。
+export const CONSENT_QUEUED_WINDOW_MS = 15 * 60 * 1000
+// 紀錄時間與收據時間的時鐘 / 寫入順序誤差(紀錄那一筆可能比 hook 記下收據晚寫幾毫秒到幾秒)
+export const CONSENT_RECORD_SKEW_MS = 60 * 1000
+
+const TOP_LEVEL_PROMPT_ID = /"promptId":"([^"\\]+)"/
+
+/**
+ * 紀錄裡每一筆排隊訊息(attachment / queued_command),附它被吸收進的那一回合(檔案順序上它之前最近一筆帶 promptId 的紀錄)。純函式。
+ * 回傳 [{ entry, turn, at, text }]。
+ */
+export function queuedPromptsOfTranscript(text) {
+  const out = []
+  let turn = null
+  for (const line of String(text).split('\n')) {
+    if (!line.startsWith('{')) continue
+    const hasPromptId = TOP_LEVEL_PROMPT_ID.test(line)
+    if (!hasPromptId && !line.includes('"queued_command"')) continue
+    let entry
+    try { entry = JSON.parse(line) } catch { continue }
+    if (typeof entry?.promptId === 'string') turn = entry.promptId
+    const queued = entry?.type === 'attachment' && entry.attachment?.type === 'queued_command' ? entry.attachment : null
+    if (queued) out.push({ entry, turn, at: queued.timestamp ?? entry.timestamp ?? '', text: plainText(queued.prompt) })
+  }
+  return out
+}
+
+/** promptId 那一回合之後,紀錄裡已經有下一回合(別的 promptId)了嗎 —— 有 = 那一回合吸收的排隊訊息都已寫進紀錄。純函式。 */
+export function turnHasEnded(text, promptId) {
+  let seen = false
+  for (const line of String(text).split('\n')) {
+    const match = line.startsWith('{') ? line.match(TOP_LEVEL_PROMPT_ID) : null
+    if (!match) continue
+    let entry
+    try { entry = JSON.parse(line) } catch { continue }
+    if (typeof entry?.promptId !== 'string') continue
+    if (entry.promptId === promptId) seen = true
+    else if (seen) return true
+  }
+  return false
+}
+
+const withinWindow = (at, recorded, window) => {
+  const time = Date.parse(String(at ?? ''))
+  return Number.isFinite(time) && Number.isFinite(recorded) && time <= recorded + CONSENT_RECORD_SKEW_MS && recorded - time <= window
+}
+
+/**
+ * 同一份紀錄裡,字與原話相同的排隊訊息的來源判定;沒有 → null。先比編號(被 prompt_id 那一回合吸收);
+ * 紀錄裡根本沒有 prompt_id 那一回合時(allowWindow)才退到時間窗 —— 那一回合在紀錄裡,user 的話就只會在那一回合裡,
+ * 不拿別的回合裡字相同的排隊訊息頂替。
+ */
+function queuedConsentProvenance(text, { promptId, key, recorded, allowWindow }) {
+  const same = queuedPromptsOfTranscript(text).filter((item) => key && quoteKey(item.text) === key)
+  const byNumber = same.filter((item) => item.turn === promptId)
+  const pool = byNumber.length || !allowWindow ? byNumber : same.filter((item) => withinWindow(item.at, recorded, CONSENT_QUEUED_WINDOW_MS))
+  if (!pool.length) return null
+  const how = byNumber.length ? `被 prompt_id ${promptId} 那一回合吸收` : `原話相同、排入時間在收據記下前 ${CONSENT_QUEUED_WINDOW_MS / 60000} 分鐘內`
+  const judged = pool.map((item) => ({ item, ...promptRecordOrigin(item.entry) }))
+  const other = judged.find((one) => one.origin !== 'user')
+  if (!other) return { status: 'user', reason: `AI 忙時你送來的訊息(${how};${judged[0].reason})`, at: judged[0].item.at }
+  return { status: other.origin === 'unlabeled' ? 'unlabeled' : 'not-user', reason: `AI 忙時送來、${how}的那一則來源是「${other.reason}」`, at: other.item.at }
+}
+
 /**
  * 這則發版同意的原話是不是 user 本人打的字。回傳 { status, reason, file?, at? }:
- *   user         = 對話紀錄裡 prompt_id 那一筆的來源欄位寫明是 user 打的,而且字含這段原話;
- *   not-user     = 那一筆是排程 / 代理 / 背景通知 / 系統送的(promptRecordOrigin);
- *   unlabeled    = 那一筆沒有來源欄位 —— 確認不了,不算;
- *   mismatch     = 那一筆的字不含這段原話;
- *   not-found    = 讀得到這個 session 的紀錄,但還沒有那一筆(hook 當下就是這樣,見上方);
+ *   user         = 對話紀錄裡 prompt_id 那一筆的來源欄位寫明是 user 打的,而且字含這段原話;或那一回合吸收的排隊訊息
+ *                  (AI 忙時 user 送來的,見上方)字與原話相同、來源欄位寫明是 user 打的;
+ *   not-user     = 那一筆(或那則排隊訊息)是排程 / 代理 / 背景通知 / 系統送的(promptRecordOrigin);
+ *   unlabeled    = 那一筆沒有來源欄位或分不出是誰 —— 確認不了,不算;
+ *   mismatch     = 那一回合已經結束,回合開頭與它吸收的排隊訊息都沒有這段原話;
+ *   not-found    = 讀得到這個 session 的紀錄,但還沒有那一筆 / 那則排隊訊息(hook 當下就是這樣,見上方);
  *   unmeasured   = 找不到這個 session 的紀錄(雲端 session、別台電腦)—— 量不到,不是通過;
  *   no-reference = 沒有 prompt_id / session_id(舊版 hook、沒轉交這兩個欄位的入口)。
  * 只有 user 算數;其餘一律不算(fail closed),呼叫端照 reason 說出來。
- * transcripts = 呼叫端另外給的紀錄檔(hook 當下的快照);roots = 找 session 紀錄的資料夾(transcriptRoots)。
+ * 回合開頭那一筆字對不上時不拒(那一筆是回合的開頭,可能是排程 / 別的 session 開的回合;user 的話在排隊訊息裡),改找排隊訊息。
+ * recordedAt = 收據記下的時間(排隊訊息對不上編號時的時間窗);transcripts = 呼叫端另外給的紀錄檔(hook 當下的快照);
+ * roots = 找 session 紀錄的資料夾(transcriptRoots)。
  */
-export function consentPromptProvenance({ promptId, sessionId, quote, transcripts = [], roots = transcriptRoots() } = {}) {
+export function consentPromptProvenance({ promptId, sessionId, quote, recordedAt = null, transcripts = [], roots = transcriptRoots() } = {}) {
   if (!REFERENCE_ID.test(String(promptId ?? '')) || !REFERENCE_ID.test(String(sessionId ?? ''))) {
     return { status: 'no-reference', reason: '收據沒有記下是哪一則訊息(prompt_id / session_id),確認不了是不是 user 本人打的字' }
   }
   const files = [...new Set([...transcripts.filter(Boolean), ...findSessionTranscripts([String(sessionId).toLowerCase()], roots)])]
     .filter((file) => existsSync(file))
+  const key = quoteKey(quote)
+  const recorded = Date.parse(String(recordedAt ?? ''))
   let read = 0
+  let openTurn = null
+  let endedTurn = null
   for (const file of files) {
     let text
     try { text = readFileSync(file, 'utf8'); read += 1 } catch { continue }
     const record = promptRecordOfTranscript(text, promptId)
-    if (!record) continue
-    const at = record.timestamp ?? ''
-    const { origin, reason } = promptRecordOrigin(record)
-    if (origin === 'unlabeled') return { status: 'unlabeled', reason: `對話紀錄裡 prompt_id ${promptId} 那一則沒有來源欄位,確認不了是 user 打的字`, file, at }
-    if (origin !== 'user') return { status: 'not-user', reason: `對話紀錄裡 prompt_id ${promptId} 那一則的來源是「${reason}」`, file, at }
-    const said = userVoiceText(record)
-    if (!said) return { status: 'not-user', reason: `對話紀錄裡 prompt_id ${promptId} 那一則的內文是通知 / 摘要`, file, at }
-    const key = quoteKey(quote)
-    if (!key || !quoteKey(said).includes(key)) return { status: 'mismatch', reason: `對話紀錄裡 prompt_id ${promptId} 那一則的字不含收據的原話`, file, at }
-    return { status: 'user', reason: `對話紀錄裡 prompt_id ${promptId} 那一則是 user 打的字(${reason})`, file, at }
+    if (record && key && quoteKey(plainText(record.message?.content)).includes(key)) {
+      const at = record.timestamp ?? ''
+      const { origin, reason } = promptRecordOrigin(record)
+      if (origin === 'unlabeled') return { status: 'unlabeled', reason: `對話紀錄裡 prompt_id ${promptId} 那一則確認不了是 user 打的字(${reason})`, file, at }
+      if (origin !== 'user') return { status: 'not-user', reason: `對話紀錄裡 prompt_id ${promptId} 那一則的來源是「${reason}」`, file, at }
+      const said = userVoiceText(record)
+      if (!said) return { status: 'not-user', reason: `對話紀錄裡 prompt_id ${promptId} 那一則的內文是通知 / 摘要`, file, at }
+      if (!quoteKey(said).includes(key)) return { status: 'mismatch', reason: `對話紀錄裡 prompt_id ${promptId} 那一則 user 說的話不含收據的原話(原話在轉述 / 通知框裡)`, file, at }
+      return { status: 'user', reason: `對話紀錄裡 prompt_id ${promptId} 那一則是 user 打的字(${reason})`, file, at }
+    }
+    const queued = queuedConsentProvenance(text, { promptId, key, recorded, allowWindow: !record })
+    if (queued) return { ...queued, file }
+    if (record) {
+      if (turnHasEnded(text, promptId)) endedTurn ??= file
+      else openTurn ??= file
+    }
   }
+  if (openTurn) return { status: 'not-found', reason: `prompt_id ${promptId} 那一回合的開頭不是這段原話;AI 忙時送來的訊息要等被回合吸收後才寫進紀錄,還沒有字相同的那一則`, file: openTurn }
+  if (endedTurn) return { status: 'mismatch', reason: `prompt_id ${promptId} 那一回合已經結束,回合開頭與它吸收的排隊訊息都沒有這段原話`, file: endedTurn }
   return read
     ? { status: 'not-found', reason: `session ${sessionId} 的對話紀錄裡還沒有 prompt_id ${promptId} 那一則` }
     : { status: 'unmeasured', reason: `本機找不到 session ${sessionId} 的對話紀錄(量不到,不算通過)` }
+}
+
+// ── 舊版 hook 記的收據(2026-12-18 規格核對 r1 必修 4)──────────────────────────────────────────────────────────────
+// 0.1.0-beta.167 以前的 record_release_consent.sh 不轉交 prompt_id / session_id,收據只有原話(quote)與記下時間(recordedAt)。
+// user 說「發版」時跑的是 session 所在 repo 的 hook,主 repo 停在已發布的上一版 → 這一版的同意仍由舊 hook 記成舊格式,
+// 由這一版的 release:auto 讀(GOVERNANCE_RELEASE_CONSENT_DIR 指回主 repo 的同意資料夾)。不得要 user 重講:拿原話 + 記下時間
+// 對本機紀錄核一次 —— 字與原話相同(拿掉空白後整則相等)、時間在記下前 CONSENT_QUEUED_WINDOW_MS 內(到記下後 CONSENT_RECORD_SKEW_MS)
+// 的每一則(prompt 本身,或 AI 忙時送來的排隊訊息),照 promptRecordOrigin 判:
+//   全部是 user 打的 → user(取時間最近那一則);全部不是 → 照最近那一則判(not-user / unlabeled,讀同意的一方可丟掉);
+//   兩種都有 → ambiguous(分不出收據是哪一則:不算、不丟,改走手動落地帶編號)。
+// 只看那段時間內有寫入的紀錄檔(檔案修改時間不早於窗的起點)。
+
+/** 每個專案資料夾最上層、修改時間不早於 sinceMs 的紀錄檔(子代理紀錄不收)。 */
+export function recentSessionTranscripts(roots = transcriptRoots(), sinceMs = 0) {
+  const found = []
+  for (const root of roots) {
+    let projects = []
+    try { projects = readdirSync(root) } catch { continue }
+    for (const project of projects) {
+      const dir = join(root, project)
+      let names = []
+      try { if (!statSync(dir).isDirectory()) continue; names = readdirSync(dir) } catch { continue }
+      for (const name of names) {
+        if (!name.endsWith('.jsonl')) continue
+        const file = join(dir, name)
+        try { if (statSync(file).mtimeMs >= sinceMs) found.push(file) } catch { /* 讀不到就略過 */ }
+      }
+    }
+  }
+  return found
+}
+
+export function legacyConsentProvenance({ quote, recordedAt, roots = transcriptRoots() } = {}) {
+  const key = quoteKey(quote)
+  const recorded = Date.parse(String(recordedAt ?? ''))
+  if (!key || !Number.isFinite(recorded)) return { status: 'no-reference', reason: '舊版 hook 的收據沒有原話或記下時間,對不了對話紀錄' }
+  // 先用原話裡最長、JSON 不會跳脫的一段篩行(紀錄一行一筆 JSON;中文與空白以外的字照原樣寫),再解析比對
+  const segment = String(quote).trim().split(/[\s"\\\u0000-\u001f]+/u).sort((a, b) => b.length - a.length)[0] || ''
+  const matches = []
+  let read = 0
+  for (const file of recentSessionTranscripts(roots, recorded - CONSENT_QUEUED_WINDOW_MS)) {
+    let text
+    try { text = readFileSync(file, 'utf8'); read += 1 } catch { continue }
+    for (const line of text.split('\n')) {
+      if (!line.startsWith('{') || (segment && !line.includes(segment))) continue
+      let entry
+      try { entry = JSON.parse(line) } catch { continue }
+      const queued = entry?.type === 'attachment' && entry.attachment?.type === 'queued_command' ? entry.attachment : null
+      let said
+      let at
+      if (queued) { said = plainText(queued.prompt); at = queued.timestamp ?? entry.timestamp }
+      else if (entry?.type === 'user' && entry.message?.role === 'user' && !hasToolResult(entry.message.content)) { said = plainText(entry.message.content); at = entry.timestamp }
+      else continue
+      if (quoteKey(said) !== key || !withinWindow(at, recorded, CONSENT_QUEUED_WINDOW_MS)) continue
+      matches.push({ entry, file, at, ...promptRecordOrigin(entry) })
+    }
+  }
+  if (!read) return { status: 'unmeasured', reason: '本機找不到那段時間有寫入的對話紀錄(量不到,不算通過)' }
+  if (!matches.length) {
+    return { status: 'not-found', reason: `對話紀錄裡找不到字與原話相同、時間在收據記下(${recordedAt})前 ${CONSENT_QUEUED_WINDOW_MS / 60000} 分鐘內的那一則` }
+  }
+  const distance = (item) => Math.abs(Date.parse(String(item.at)) - recorded)
+  matches.sort((a, b) => distance(a) - distance(b))
+  const where = (item) => `session ${String(item.entry.sessionId ?? item.file).slice(0, 8)} ${item.at}`
+  const users = matches.filter((item) => item.origin === 'user')
+  const others = matches.filter((item) => item.origin !== 'user')
+  if (!others.length) {
+    const [best] = users
+    return { status: 'user', reason: `舊版 hook 記的;對到 ${where(best)} 那一則是你打的字(${best.reason})`, file: best.file, at: best.at,
+      sessionId: best.entry.sessionId ?? null, promptId: best.entry.promptId ?? null }
+  }
+  if (!users.length) {
+    const [best] = others
+    return { status: best.origin === 'unlabeled' ? 'unlabeled' : 'not-user', reason: `舊版 hook 記的;對到 ${where(best)} 那一則,來源是「${best.reason}」`, file: best.file, at: best.at }
+  }
+  return { status: 'ambiguous', reason: `舊版 hook 記的;那段時間字相同的有 ${users.length} 則是你打的、${others.length} 則不是(${others[0].reason}),分不出收據是哪一則` }
 }

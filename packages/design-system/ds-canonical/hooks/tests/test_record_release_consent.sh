@@ -342,6 +342,44 @@ run_as later "發版" >/dev/null
 run "先不要發版" >/dev/null
 [ ! -f "$FILE" ] && [ ! -d "$CANDIDATES" ]; assert "18f. 撤回連暫存一起撤" $?
 
+# 18g(規格核對 r1 必修 1):AI 忙時 user 送來的「發版」被正在跑的回合吸收 —— 紀錄裡只有 attachment / queued_command、沒有 promptId,
+#     hook 的 prompt_id 是那一回合的、當下紀錄只有回合開頭(2026-12-18 實測)。改前:回合開頭字對不上 → 當場拒(18g 紅);
+#     回合是別的 session 開的 → 「這則不是你打的字」(18g'' 紅)。18g' 排隊訊息是別的 session 送的 → 丟掉(改前改後都不記)。
+SESSION_FILE="$GOVERNANCE_TRANSCRIPT_ROOTS/proj/$SESSION.jsonl"
+busy_turn() { # busy_turn <回合編號> <回合來源 human|peer>:回合開頭寫進快照與紀錄,hook 收到「發版」與那一回合的 prompt_id
+  case "$2" in
+    peer) ORIGIN_JSON='{"turnOrigin":"peer","origin":{"kind":"peer"}}' ;;
+    *) ORIGIN_JSON='{"promptSource":"sdk","turnOrigin":"human","origin":{"kind":"human"}}' ;;
+  esac
+  jq -cn --arg id "$1" --argjson o "$ORIGIN_JSON" '{type:"user",promptId:$id,turnPromptId:$id,message:{role:"user",content:"跑全套測試"}} + $o' > "$TMP/snap-$1.jsonl"
+  cat "$TMP/snap-$1.jsonl" >> "$SESSION_FILE"
+  jq -cn --arg id "$1" --arg s "$SESSION" --arg tx "$TMP/snap-$1.jsonl" '{prompt:"發版",prompt_id:$id,session_id:$s,transcript_path:$tx}' | bash "$HOOK"
+}
+absorbed() { # absorbed <回合編號> <排隊訊息來源 human|peer>:那一回合的工具結果 + 被吸收的排隊訊息寫進紀錄(形狀取自 ad1ba21e 第 28136 / 28138 行)
+  jq -cn --arg id "$1" '{type:"user",promptId:$id,message:{role:"user",content:[{type:"tool_result",tool_use_id:"toolu_x",content:"ok"}]}}' >> "$SESSION_FILE"
+  jq -cn --arg k "$2" '{type:"attachment",timestamp:(now|todate),attachment:{type:"queued_command",prompt:[{text:"發版",type:"text"}],source_uuid:"984abd3f-a87d-8f08-b16a-5a5755b29924",commandMode:"prompt",origin:{kind:$k},timestamp:(now|todate),humanTurn:($k=="human")}}' >> "$SESSION_FILE"
+}
+rm -rf "$FILE" "$PENDING" "$CANDIDATES"
+SAID=$(busy_turn prompt-busy-turn-0001 human 2>/dev/null)
+[ ! -f "$FILE" ] && [ -f "$CANDIDATES/prompt-busy-turn-0001.json" ]
+assert "18g. AI 忙時 user 送來「發版」(prompt_id 是回合的、回合開頭是別的字)→ 暫存,不當場拒" $?
+printf '%s' "$SAID" | envelope_ok "先暫存"; assert "18g. 而且出聲:先暫存、對過才算" $?
+absorbed prompt-busy-turn-0001 human
+settle | grep -q "正式記下.*AI 忙時你送來的訊息"; assert "18g. 排隊訊息寫進紀錄、是 user 送的 → 轉正並說出來" $?
+check "18g. 轉正後 current.json 在" yes "$FILE"
+rm -rf "$FILE" "$PENDING" "$CANDIDATES"
+busy_turn prompt-busy-turn-0002 human >/dev/null 2>&1
+absorbed prompt-busy-turn-0002 peer
+settle | grep -q "已丟掉、不算同意.*origin.kind=peer"; assert "18g'. 排隊訊息是別的 session 送的 → 丟掉並說原因" $?
+check "18g'. 沒有寫成同意" no "$FILE"
+rm -rf "$FILE" "$PENDING" "$CANDIDATES"
+SAID=$(busy_turn prompt-busy-turn-0003 peer 2>/dev/null)
+[ ! -f "$FILE" ] && [ -f "$CANDIDATES/prompt-busy-turn-0003.json" ]
+assert "18g''. 回合是別的 session 開的、user 的「發版」在排隊訊息裡 → 暫存,不當場說「不是你打的」" $?
+absorbed prompt-busy-turn-0003 human
+settle | grep -q "正式記下"; assert "18g''. 寫進紀錄後轉正" $?
+rm -rf "$FILE" "$PENDING" "$CANDIDATES"
+
 # 12. **隔離對照**:整支測試跑完,真 repo 的同意收據必須完全沒被動過
 REAL_AFTER=$(real_fingerprint)
 [ "$REAL_BEFORE" = "$REAL_AFTER" ]; assert "12. 測試全程沒有動到真 repo 的同意收據" $?
