@@ -93,6 +93,7 @@ function radixAnchorSize(wrapper: HTMLElement | null): { width: number; height: 
  * Radix 定位用的錨點量不到、DS 判的參考卻量得到 = 兩者不是同一個(檔頭「蓋回可見的前提」)。
  * 量不到 = 寬高**都是** 0:已脫離文件的元素 getBoundingClientRect 全是 0;游標類的虛擬錨點(文字裡 @ 提及的位置)寬 0、高一行字,照判、不誤藏。
  * DS 的參考自己也是 0×0(右鍵選單指標打開時定位用的那一點,`components/ContextMenu/context-menu.tsx` `ContextMenuAnchor`)= 兩邊一致,不算。
+ * 比的是 DS 認定的 Radix 參考(`positionRectOf`),不是第 2 關判的登記處錨點(右鍵選單那是整個觸發區,本來就跟定位點不同)。
  */
 function radixAnchorLost(radix: { width: number; height: number } | null, reference: DOMRect): boolean {
   return radix !== null && radix.width === 0 && radix.height === 0 && (reference.width > 0 || reference.height > 0)
@@ -163,11 +164,13 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
     if (!anchor) return
     const root = node.ownerDocument.documentElement
     const viewport = { width: root.clientWidth, height: root.clientHeight }
-    const position = positionRectOf(registry, family) ?? anchor.rect
+    // DS 認定的「Radix 定位用的那一個」(第 1 關判它;也拿來跟 Radix 自己量到的錨點比,見下方)
+    const reference = positionRectOf(registry, family)
+    const position = reference ?? anchor.rect
     const hidden = outsidePaddedViewport(position, viewport, collisionPadding)
       || coverAnchorHidden(anchor.rect, viewport, anchor.element ? clipEdgesOf(anchor.element) : [])
     // 蓋回可見只限 DS 判的就是 Radix 定位用的那一個(檔頭「蓋回可見的前提」);Radix 的錨點量不到時讓它藏著,不畫在 (0, sideOffset)
-    const lost = radixAnchorLost(radixAnchorSize(wrapper), position)
+    const lost = reference !== null && radixAnchorLost(radixAnchorSize(wrapper), reference)
     node.toggleAttribute(HIDDEN, hidden)
     node.toggleAttribute(SHOWN, !hidden && !lost && wrapper?.style.visibility === "hidden")
   }

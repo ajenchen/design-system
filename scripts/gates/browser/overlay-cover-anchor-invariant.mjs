@@ -142,7 +142,8 @@ const MUTANTS = [
     what: '視窗那一關判 DS 的錨點、不判定位用的那一個 —— 右鍵選單判成整個觸發區,點在離視窗底 4px 時照畫(升版前藏)',
     file: 'lib/overlay-anchor-visibility.ts',
     expectRed: ['P-context-viewport-edge'],
-    apply: (src) => replaceOnce(src, /const position = positionRectOf\(registry, family\) \?\? anchor\.rect/, 'const position = anchor.rect'),
+    // 2026-12-18 BL-NEW-1:Radix 參考另存成 reference(可見判定的守門拿它跟 Radix 自己量到的錨點比);突變只換第 1 關判的那一個,守門照舊比 Radix 參考
+    apply: (src) => replaceOnce(src, /const position = reference \?\? anchor\.rect/, 'const position = anchor.rect'),
   },
   {
     id: 'plain-judges-position-point',
