@@ -4,9 +4,11 @@
  * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「值以頭像 / Tag 開頭時,頭像 / Tag 置中在值的第一行,不把標籤往下拉,也不撐高那一行」 sha:287ac319436b
  * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「第一排中線落在那一行的中線上、其後往下長;只有一排時結果就是置中、列高等於純文字列」 sha:287ac319436b
  * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「換行的一組 Tag 排距與 4px 差 ≤ 0.5px,最後一排下緣不超過自己這一列的下緣」 sha:287ac319436b
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「2px 量到值第一行畫出來的東西的頂:字是行框的頂,頭像 / Tag 是它自己的盒頂」 sha:574984be92f5
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「頭像頂到標籤行框仍是 2px,值那一行仍是一行字高、不撐高」 sha:574984be92f5
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「標籤行框底到值第一行的頂與 2px 差 ≤ 0.5px;值以頭像開頭的格,值那一行(值的第一個子項,不含往下推的那一截)的高與一行字差 ≤ 0.5px」 sha:574984be92f5
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「2px 量到值第一行畫出來的東西的頂:字是行框的頂,頭像 / Tag 是它自己的盒頂」 sha:140886674f4a
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「頭像頂到標籤行框仍是 2px,值那一行仍是一行字高、不撐高」 sha:140886674f4a
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「頂在 2px,值那一格的高 = 它本身的高(Tag、頭像都是 24px),底下不多出照基線放時字母下伸那一截」 sha:140886674f4a
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「值是 Tag 或頭像的格,dd 底比值裡頭像 / Tag 的底多出的那一截 ≤ 0.5px」 sha:140886674f4a
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「標籤行框底到值第一行的頂與 2px 差 ≤ 0.5px;值以頭像開頭的格,值那一行(值的第一個子項,不含往下推的那一截)的高與一行字差 ≤ 0.5px」 sha:140886674f4a
  * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 把「第一行中線」原則收成 element-anatomy.spec.md「第一行中線」一份正本,本段只多一句指向正本與本元件的錨線值;本檔宣告實作的句子一字未改,判定不用改;另把做法第 2 點「以盒底坐在字的基線上」改成「頭像的底坐在字的基線上」並寫出 6.5 = 字母下伸 5 + 頭像溢出格子 1.5(dl2 規格核對非必修①),量的性質與門檻不變
  * @gate-contract
  *   保證: DescriptionList horizontal 的每一列,標籤第一行的字與值第一行的字在同一條基線上(差 ≤ 0.5px);值以頭像開頭時,
@@ -15,7 +17,8 @@
  *         換成多排的一組 Tag 排距 = 4px(差 ≤ 0.5px)、最後一排下緣不超過這一列的底線(divided 開)或下一列的頂(divided 關)。
  *         量展示頁「工單詳情」九格,divided 開與關各一次。
  *         直式(0.1.0-beta.168 起):展示頁「費用申請單」六格(人員、多人頭像疊、帶圖示 / 不帶圖示 Tag、純文字、兩行描述),標籤行框底到值第一行的頂
- *         (字 = 行框頂、頭像 / Tag = 盒頂)與 2px 差 ≤ 0.5px;值以頭像開頭的兩格,值那一行(dd 的第一個子項)的高與一行字差 ≤ 0.5px(不撐高;往下推的 1.5px 是 dd 的一部分、不是那一行的高)。
+ *         (字 = 行框頂、頭像 / Tag = 盒頂)與 2px 差 ≤ 0.5px;值以頭像開頭的兩格,值那一行(dd 的第一個子項)的高與一行字差 ≤ 0.5px(不撐高;往下推的 1.5px 是 dd 的一部分、不是那一行的高);
+ *         另插一格直接放進 dd 的頭像(量具自己插,BL-623),值是 Tag 或頭像的格 dd 底比值裡頭像 / Tag 的底多出的那一截 ≤ 0.5px(值那一格的高 = 它本身的高)。
  *   紅: 任一格超過上面的差 → 指名哪一面(divided 開 / 關)、哪一格、量了什麼、差幾 px,exit 1。--selftest 跑五組對照:
  *       ① 列打回修前 `items-baseline` → 人員兩格必紅(修前實測約 6.5px,下游回報「約 6px」),字的兩格必不紅
  *          (多人頭像疊靠行頂之後,值那一行的基線跟純文字行一樣,列打回基線對齊也不歪,改由 ⑤ 量);
@@ -26,10 +29,12 @@
  *          字、人員兩格、不帶圖示 Tag、同一排兩個必不紅;
  *       ⑥ 直式拿掉頭像值的往下推(修前寫法)→ 人員、多人頭像疊必紅(頭像頂離標籤行框只剩 0.5px),字、兩行、兩格 Tag 必不紅;
  *       ⑦ 直式整行撐高(格子不限一行高、頭像與名字置中,2026-05-17 前的排法)→ 人員、多人頭像疊必紅(值那一行 24px,比一行字多 3px),
- *          字、兩行、兩格 Tag 必不紅 —— 七組都成立才 exit 0。
+ *          字、兩行、兩格 Tag 必不紅;
+ *       ⑧ 直式值底下直接放的 Tag / 頭像照基線放(拿掉靠行頂,修前寫法)→ 帶圖示 Tag、直接放的頭像必紅(下面多出字母下伸那一截,
+ *          修前實測 1px / 5px),字、兩行、不帶圖示 Tag(24px 剛好放得下)、人員必不紅 —— 八組都成立才 exit 0。
  *   綠: 每一格都在差之內。只量像素(插一個 0×0 的行內探針取基線、取盒子的中線與上下緣),不看 class;等那一列本身出現、版面靜止才量,
  *       跟機器快慢無關;同一份建置重複跑結果相同。
- *   儀器失效(exit 1,不是產品裁決): story 開不起來、九格(直式六格)少了任一格、直式那一頁的列不是上下排、兩行描述沒有真的換成兩行、多排那一格沒有真的換成 ≥ 2 排、
+ *   儀器失效(exit 1,不是產品裁決): story 開不起來、九格(直式六格)少了任一格、直式插不進「直接放的頭像」那一格(或它的圖解碼失敗)、直式那一頁的列不是上下排、兩行描述沒有真的換成兩行、多排那一格沒有真的換成 ≥ 2 排、
  *         同一排那一格不是一排、找不到值的字或頭像、頭像沒載到圖片、中文字型前提不成立。
  *
  * 由來(2026-12-16,0.1.0-beta.168 dl 包;多人頭像疊的列高同日 dl2 包補,BL-598):下游 workspace 回報值以非文字元素開頭的 DescriptionItem(水平)基線歪約 6px。
@@ -91,6 +96,8 @@ const V_CELLS = {
   'avatar-stack': { label: '多人頭像疊', lead: 'avatar' },
   'tag-icon': { label: '帶圖示 Tag', lead: 'tag' },
   'tag-plain': { label: '不帶圖示 Tag', lead: 'tag' },
+  // 範例頁沒有這一格:量具在「不帶圖示 Tag」那一列後面插一列,值換成「人員」那格頭像的外層(Avatar 根元素)複本,直接放進 dd(BL-623;不改範例)
+  'avatar-direct': { label: '直接放的頭像', lead: 'avatar', injected: true },
 }
 const PAGES = {
   // divided 開(story 預設)與關(Storybook 網址帶 args)各量一次 —— 規格 M5:divided 只加上下內距與底線,不改對齊
@@ -110,6 +117,7 @@ const SABOTAGES = [
   { page: 'horizontal', name: '⑤ 值底下直接放的行內盒照基線放', css: '[data-alignment-cell]>dd>*{vertical-align:baseline!important}', mustRed: ['avatar-stack'], mustStay: ['text', 'person', 'creator', 'tag-plain', 'tag-row'] },
   { page: 'vertical', name: '⑥ 直式拿掉頭像值的往下推(修前寫法)', css: '[data-alignment-cell]>dd>*{margin-top:0!important}', mustRed: ['person', 'avatar-stack'], mustStay: ['text', 'two-line', 'tag-icon', 'tag-plain'] },
   { page: 'vertical', name: '⑦ 直式整行撐高(格子不限一行高、頭像與名字置中,5/17 前的排法)', css: '[data-alignment-cell]>dd>*{margin-top:0!important;align-items:center!important}[data-alignment-cell]>dd .line-slot{height:auto!important}', mustRed: ['person', 'avatar-stack'], mustStay: ['text', 'two-line', 'tag-icon', 'tag-plain'] },
+  { page: 'vertical', name: '⑧ 直式值底下直接放的 Tag / 頭像照基線放(拿掉靠行頂,修前寫法)', css: '[data-alignment-cell]>dd>*{vertical-align:baseline!important}', mustRed: ['tag-icon', 'avatar-direct'], mustStay: ['text', 'two-line', 'tag-plain', 'person'] },
 ]
 
 const PROBE = (cellKeys) => {
@@ -170,12 +178,16 @@ const PROBE = (cellKeys) => {
     const next = row.nextElementSibling
     const borderBottom = parseFloat(getComputedStyle(row).borderBottomWidth) || 0
     const ddRect = dd.getBoundingClientRect()
+    // 值裡畫出來的頭像 / Tag 最低的底(直式「值那一格底下多出的一截」= dd 底 − 它;字的格不量,字的盒子比行框矮)
+    const drawnBottoms = [...dd.querySelectorAll('[data-avatar-size],[data-tag-root]')].map((el) => el.getBoundingClientRect().bottom)
     out[key] = {
       align: getComputedStyle(row).alignItems,
       direction: getComputedStyle(row).flexDirection,
       dtBottom: +dtRect.bottom.toFixed(2),
       ddTop: +ddRect.top.toFixed(2),
       ddHeight: +ddRect.height.toFixed(2),
+      ddBottom: +ddRect.bottom.toFixed(2),
+      drawnBottom: drawnBottoms.length ? +Math.max(...drawnBottoms).toFixed(2) : null,
       valueLineHeight: dd.firstElementChild ? +dd.firstElementChild.getBoundingClientRect().height.toFixed(2) : +ddRect.height.toFixed(2),
       ddLineHeight: parseFloat(getComputedStyle(dd).lineHeight),
       avatarTop: avatarRect ? +avatarRect.top.toFixed(2) : null,
@@ -192,6 +204,27 @@ const PROBE = (cellKeys) => {
     }
   }
   return out
+}
+
+// 直式插一列「直接放的頭像」:複製「不帶圖示 Tag」那一列(dt / dd 的 class 就是 DescriptionItem 直式的真 class),值換成「人員」那格頭像的外層
+// (data-avatar-size 的父層 = Avatar 根元素)複本,直接當 dd 的子項 —— consumer 寫 <DescriptionItem><Avatar /></DescriptionItem> 的 DOM。
+// 圖片沿用同一個網址(已載入);等複本的圖解碼完才回 true,否則回儀器失效的理由。
+const INJECT_DIRECT_AVATAR = async () => {
+  if (document.querySelector('[data-alignment-cell="avatar-direct"]')) return true
+  const base = document.querySelector('[data-alignment-cell="tag-plain"]')
+  const avatarRoot = document.querySelector('[data-alignment-cell="person"] [data-avatar-size]')?.parentElement
+  if (!base || !avatarRoot) return '找不到「不帶圖示 Tag」那一列或「人員」那格的頭像,插不了這一列'
+  const row = base.cloneNode(true)
+  row.setAttribute('data-alignment-cell', 'avatar-direct')
+  row.querySelector('dt').textContent = '經辦人'
+  const dd = row.querySelector('dd')
+  dd.replaceChildren(avatarRoot.cloneNode(true))
+  base.after(row)
+  const img = dd.querySelector('img')
+  if (!img) return '頭像複本沒有圖片'
+  try { await img.decode() } catch { return '頭像複本的圖片解碼失敗' }
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  return true
 }
 
 const server = await startA11yStaticServer({ rootDirectory: root, defaultFile: 'iframe.html' })
@@ -216,6 +249,10 @@ async function measureFaces(pageKey, sabotageCss) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrument.push(`${face}:${error.message}`)
       continue
+    }
+    if (pageKey === 'vertical') {
+      const injected = await page.evaluate(INJECT_DIRECT_AVATAR)
+      if (injected !== true) { instrument.push(`${face} 直接放的頭像:${injected}`); continue }
     }
     const font = await probeCjkFont(page, { within: 'dl' })
     if (!font.ok) { instrument.push(`${face}:${describeCjkFont(font)}`); continue }
@@ -266,7 +303,9 @@ function judge(results, quiet = false) {
         const top = spec.lead === 'avatar' ? m.avatarTop : spec.lead === 'tag' ? m.firstTagTop : m.ddTop
         check(key, `標籤行框底到值第一行的頂(${spec.lead === 'text' ? '字的行框' : spec.lead === 'avatar' ? '頭像' : 'Tag'})與 ${LABEL_VALUE_GAP_PX}px `, +(top - m.dtBottom - LABEL_VALUE_GAP_PX).toFixed(2), FIRST_LINE_TOLERANCE_PX)
         // 頭像開頭:值那一行仍是一行字高(不撐高;下溢出落在 item 之間的間距)
-        if (spec.lead === 'avatar') check(key, '值那一行的高與一行字', +(m.valueLineHeight - m.ddLineHeight).toFixed(2), FIRST_LINE_TOLERANCE_PX)
+        if (spec.lead === 'avatar' && !spec.injected) check(key, '值那一行的高與一行字', +(m.valueLineHeight - m.ddLineHeight).toFixed(2), FIRST_LINE_TOLERANCE_PX)
+        // Tag / 頭像開頭:值那一格的高 = 裡面那個東西本身的高,底下不多出照基線放時的下伸那一截(單向:頭像格子的下溢出落在 item 間距裡,本來就比 dd 底低)
+        if (spec.lead !== 'text') check(key, '值那一格底下多出的一截(dd 底 − 值裡頭像 / Tag 的底)', +Math.max(0, m.ddBottom - m.drawnBottom).toFixed(2), FIRST_LINE_TOLERANCE_PX)
       }
       continue
     }
