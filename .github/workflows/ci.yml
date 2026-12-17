@@ -4441,7 +4441,7 @@ jobs:
           node scripts/lib/registry-install-runner.mjs --candidate="$candidates" --mode="$MODE" --round="$ROUND"
 
   hooks-linux:
-    # 2026-12-18 拆三片 matrix(BL-639;同 hooks-ci-replay 的輪流分 --shard,不調高上限、job id 與顯示名不變 —— GitHub 在名字後面自己接「 (0/3)」;
+    # 2026-12-18 拆三片 matrix(BL-639;切法同 DataTable 像素基線的輪流分(scripts/tools/data-table-baseline-invariant.mjs),旗標與 SHARD env 同其他 matrix job,不調高上限、job id 與顯示名不變 —— GitHub 在名字後面自己接「 (0/3)」;
     # 做法照 release-orchestrator.mjs「CI 時間餘裕」:只拆平行、不調高 timeout-minutes)。依據:
     #   CI 讀回 60 輪(jobs API,唯讀):job 成功的輪次測試步驟 8.37–13.12 分、中位約 9.6 分;三輪撞 15 分上限被取消 ——
     #   兩輪步驟跑到 14.17 / 14.23 分被截斷(run 49837526090 / 50074915326;真實時長的下限),一輪步驟 13.92 分跑完、job 合計 15.02 分仍撞上限

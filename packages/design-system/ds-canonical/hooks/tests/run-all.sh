@@ -11,8 +11,9 @@
 #
 # Shards(BL-639): CI's hooks-linux job is a matrix that runs every part(ci.yml, one part per cell), so its cells
 # together are the full run; one part alone is not —— its summary says SHARD i/n and how many suites the other
-# parts hold. --shard takes no suite names(a part is always a part of the full suite). Same round-robin cut and
-# flag as the other matrix jobs(SHARD from ${{ matrix.shard }}); ci-steps-for-changes.mjs localCommand drops the
+# parts hold. --shard takes no suite names(a part is always a part of the full suite). Same round-robin cut as the
+# DataTable pixel baseline(scripts/tools/data-table-baseline-invariant.mjs: item i goes to part i % n), same flag and
+# SHARD env as the other matrix jobs(SHARD from ${{ matrix.shard }}); ci-steps-for-changes.mjs localCommand drops the
 # --shard part, so a local replay runs the whole suite once.
 #
 # Timing(BL-639): every suite's wall time is printed after it(full output:「⏱ test_x.sh 12.3 秒」; summary mode: on

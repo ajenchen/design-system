@@ -1470,7 +1470,7 @@ export const envFactLabel = (value) => (value === undefined ? '沒量到(照跑)
 export const HOOK_TREE = 'packages/design-system/ds-canonical/hooks'
 export const HOOK_SUITE_DIR = `${HOOK_TREE}/tests`
 export const HOOK_RUNNER = `${HOOK_SUITE_DIR}/run-all.sh`
-/** ci.yml 跑 hook 測試全套的那一行(npm 別名 hooks:test = bash run-all.sh,不帶參數 = 全套) */
+/** 本機跑 hook 測試全套的那一行(npm 別名 hooks:test = bash run-all.sh,不帶參數 = 全套;ci.yml 原文經 localCommand 拿掉分片段後等於它,判定用 isHookSuiteLine) */
 export const HOOK_SUITE_LINE = 'npm run hooks:test'
 /**
  * 純函式:這一行是不是 hook 測試那一行。ci.yml 分片後原文是 `npm run hooks:test -- --shard="$SHARD"`(BL-639,hooks-linux matrix 每格跑一片),

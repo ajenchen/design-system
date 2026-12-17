@@ -460,7 +460,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 先前這段寫「stays out of verify」與同檔斷言矛盾。hook 失敗仍以自己的 job 名稱呈現,可讀性不變。)
   assert.equal(workflow.jobs['hooks-linux'].name, 'Governance hooks(Linux portability)')
   assert.equal(workflow.jobs['hooks-linux'].timeoutMinutes, 15)
-  // 2026-12-18(BL-639):拆三片 matrix(同 hooks-ci-replay 的輪流分 --shard;不調高上限、名字不變 —— GitHub 在名字後面自己接「 (0/3)」)。
+  // 2026-12-18(BL-639):拆三片 matrix(切法同 DataTable 像素基線的輪流分,旗標與 SHARD env 同其他 matrix job;不調高上限、名字不變 —— GitHub 在名字後面自己接「 (0/3)」)。
   // 三片合起來 = 全套:run-all.sh --shard=i/n 把排序後第 k 支給第 k mod n 片(切法只住 run-all.sh)。
   {
     const raw = loadYaml(source).jobs['hooks-linux']
