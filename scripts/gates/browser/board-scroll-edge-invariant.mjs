@@ -26,7 +26,7 @@
 //   D. 捲動區到邊(通用,BL-632,2026-12-17;規則 = scroll-area.spec.md「捲動區撐到邊界(留白放進捲動內容)」):每個目標的捲動元素沿捲動軸兩端各量一次
 //      「捲動區的邊 → 第一個邊界」的空白。邊界 = 往外一像素一像素探到的第一個**不是祖先**的元素(兄弟、分隔線、固定的標頭 / 頁尾、箭頭),
 //      或第一個**畫得出邊**的祖先(背景 / 陰影 / 那一側的框線;邊界在框線內緣),取近的那個;沒有背景、沒有框線的祖先(含跟捲動區同一條邊的
-//      裁切層,例:ScrollArea 根層的 overflow-hidden)不算邊界,它的內距算空白。空白 ≥ 2px 紅。目標:FileViewer 縮圖列(左右,修前 = 紅)、Chip 排版對照表與超出處理原則的 scroll 框(左右,BL-NEW-2 修前 = 紅)、
+//      裁切層,例:ScrollArea 根層的 overflow-hidden)不算邊界,它的內距算空白。空白 ≥ 2px 紅。目標:FileViewer 縮圖列(左右,修前 = 紅)、Chip 排版對照表、超出處理原則與元件檢閱器(args layout:scroll)的 scroll 框(左右,BL-NEW-2 修前 = 紅)、
 //      選單本體與對話框內容(上下,綠燈對照)。
 // 判定是純函式 judge / judgeEdge;`--selftest` 跑判定表(修前實量的形狀、欄最大高沒扣 loose、泳道底少了 loose、空狀態多出捲動區、
 //   縮圖列修前左右各空一份 loose 必紅;量不到 = 儀器失效)。
@@ -38,7 +38,7 @@
 //   保證: 看板範例不分泳道 / 分泳道兩種,捲動區底與橫向捲軸底都貼主區底,欄(泳道)最低到離主區底 loose;不分泳道時看板整塊不上下捲;
 //         空狀態沒有捲動區、整頁那一層的底內距照舊 loose。量的是元素位置本身(getBoundingClientRect)與捲動距離,不讀 class。
 //   紅: 對照組 = 修前建置(83582e3e):不分泳道兩種密度的捲動區底與橫向捲軸底離主區底 loose,紅並指名「橫向捲軸懸空」;
-//       D 段 Chip 範例對照組 = BL-NEW-2 修前建置(28ebe970c):兩則 scroll 框的左右內距在捲動區外面,紅並指名「捲動區沒撐到邊界」;
+//       D 段 Chip 範例對照組 = BL-NEW-2 修前建置(28ebe970c):三則 scroll 框的左右內距在捲動區外面,紅並指名「捲動區沒撐到邊界」;
 //       D 段對照組 = BL-632 修前建置(b8788594e):縮圖列兩種密度左右各空一份 loose(md 16 / lg 24),紅並指名「捲動區沒撐到邊界」;
 //       --selftest 判定表(修前實量形狀 / 欄最大高沒扣 loose / 泳道底少了 loose / 空狀態多出捲動區 必紅),
 //       meta-test scripts/tests/gates/browser/test-board-scroll-edge-invariant.mjs 兩面都跑。
@@ -173,10 +173,11 @@ const RUNS = [
 ]
 const DENSITIES = ['md', 'lg']
 /**
- * D 段的目標(BL-632):find = 捲動元素的 CSS 選擇器,或 'filmstrip'(包著縮圖群組、沿 x 捲的那一層);axis = 捲動軸。
+ * D 段的目標(BL-632):find = 捲動元素的 CSS 選擇器,或 'filmstrip'(包著縮圖群組、沿 x 捲的那一層);axis = 捲動軸;args(選填)= 帶進網址的 Storybook args。
  * 縮圖列 = 修前會紅的那一個;選單本體(Content 的捲動區內層帶 py-2)、對話框內容(Body 的內距在捲動內容裡)= 做對的,當綠燈對照。
- * Chip 兩則範例的 scroll 框(BL-NEW-2):框只留上下內距,左右那一份由 ChipGroup 的 className 帶進被捲的內容;修前框的左右內距在捲動區外面 = 紅。
- * 量的是頁面上第一個 [data-overflow-scroller](兩則都是 scroll 那個框;menu 那個框的右端接 ⌄,由 E 段量)。
+ * Chip 三則範例的 scroll 框(BL-NEW-2):排版對照表、超出處理原則、元件檢閱器(Controls 切到 scroll);框只留上下內距,左右那一份由 ChipGroup 的 className
+ * 帶進被捲的內容;修前框的左右內距在捲動區外面 = 紅。量的是頁面上第一個 [data-overflow-scroller](三則都是 scroll 那個框;
+ * menu 那個框的右端接 ⌄,由 arrowmask 包加的 E 段量)。
  */
 const EDGE_TARGETS = [
   // 縮圖列只在 showFilmstrip 的範例出現,而那幾則都要按鈕才開:先等按鈕、按下去、再等縮圖本身
@@ -185,6 +186,7 @@ const EDGE_TARGETS = [
   { name: '對話框內容', story: 'design-system-components-dialog-展示--long-content-open', waitFor: '[role="dialog"] [data-radix-scroll-area-viewport]', find: '[role="dialog"] [data-radix-scroll-area-viewport]', axis: 'y' },
   { name: 'Chip 超出處理原則 scroll 框', story: 'design-system-components-chip-設計原則--layout-rule', waitFor: '[data-overflow-scroller]', find: '[data-overflow-scroller]', axis: 'x' },
   { name: 'Chip 排版對照表 scroll 框', story: 'design-system-components-chip-設計規格--layout-matrix', waitFor: '[data-overflow-scroller]', find: '[data-overflow-scroller]', axis: 'x' },
+  { name: 'Chip 元件檢閱器 scroll 框', story: 'design-system-components-chip-設計規格--inspector', args: 'layout:scroll', waitFor: '[data-overflow-scroller]', find: '[data-overflow-scroller]', axis: 'x' },
 ]
 
 /** 頁面函式(D 段):捲動元素沿捲動軸兩端,各量「捲動區的邊 → 第一個邊界」的空白(判法見檔頭 D) */
@@ -346,7 +348,7 @@ try {
     // D 段:捲動區到邊(等捲動元素本身出現,再等版面靜止;不靠固定睡眠)
     for (const t of EDGE_TARGETS) {
       await pg.mouse.move(0, 0)
-      const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(t.story)}&viewMode=story&globals=${encodeURIComponent(`theme:light;density:${density}`)}`
+      const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(t.story)}&viewMode=story&globals=${encodeURIComponent(`theme:light;density:${density}`)}${t.args ? `&args=${encodeURIComponent(t.args)}` : ''}`
       await openStory(pg, url, { waitFor: t.waitFor, settleFrames: 10, notFound: sv.notFound, label: `${t.story} @${density}` })
       if (t.openWith) {
         await pg.getByRole('button', { name: t.openWith }).click()

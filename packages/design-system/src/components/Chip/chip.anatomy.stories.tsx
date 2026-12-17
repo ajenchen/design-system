@@ -122,9 +122,13 @@ const InspectorControlled = (args: InspectorArgs) => {
     args.type === 'multiple'
       ? ({ type: 'multiple' as const, value: multiValue, onValueChange: setMultiValue })
       : ({ type: 'single' as const, value: singleValue, onValueChange: setSingleValue })
+  // 捲動區撐到框線(scroll / menu;組法同下方排版對照表,scroll-area.spec.md「捲動區撐到邊界」):框只留上下(menu 加右邊 ⌄ 外側)內距,
+  // 左右那一份由 ChipGroup 的 className 帶(加在被捲的內容上);wrap 沒有捲動區,框照舊四邊內距
+  const frameInset = args.layout === 'wrap' ? 'p-3' : args.layout === 'menu' ? 'py-3 pr-3' : 'py-3'
+  const groupInset = args.layout === 'scroll' ? 'px-3' : args.layout === 'menu' ? 'pl-3' : undefined
   return (
-    <div className="max-w-md border border-border rounded-md p-3">
-      <ChipGroup layout={args.layout} {...groupProps}>
+    <div className={`max-w-md border border-border rounded-md ${frameInset}`}>
+      <ChipGroup layout={args.layout} className={groupInset} {...groupProps}>
         <Chip value="featured" startIcon={args.withStartIcon ? Star : undefined}>精選</Chip>
         <Chip value="new" startIcon={args.withStartIcon ? TagIcon : undefined}>新品</Chip>
         <Chip value="sale">特價</Chip>
