@@ -3281,6 +3281,12 @@
   "sha": "596042bc148c",
   "rest": true,
   "reason": "引文以外的句子判過、不必另加檢查:Aside body padding 段尾加的一句(內容自帶的留白放在捲動內容裡、不放在 aside 捲動區外面,指向 scroll-area.spec.md 通用規則)是 consumer 在 aside 裡放內容時照做的寫法,app-shell-aside-footer-invariant 管的 footer 那一句一字未改(同檔 @implements-reviewed 2026-12-17)(0.1.0-beta.168 BL-632 加句時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/action-bar/action-bar.spec.md#五、分隔線規則",
+  "sha": "470c266d6d62",
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:改寫的孤立檢查(一顆按鈕兩側都有線時逐條檢查兩條線各自的理由,只有圖示的按鈕幾乎一定有一條沒有理由)與新加的「例外」(沒有外框、字寬固定的下拉按鈕兩側的線都屬理由 2、可以都留,縮成圖示照圖示按鈕判)是 AI 排工具列分隔線時照著判的寫法;機械面只有 action-bar-toolbar-invariant C6 在收合範例裡量「沒有一顆按鈕兩側都是分隔線」,那個範例三群的觸發鈕都只有圖示、沒有這種下拉按鈕,所以判定式不需豁免(該閘檔頭 C6 註解寫明日後範例加入要同時加豁免);test-action-divider-placement 引的「落點歸屬」一字未改(同檔 @implements-reviewed 2026-12-18)(0.1.0-beta.168 isolate 包,user 2026-12-17 定案改這段時判)"
  }
  ],
  "frozenListDue": {
