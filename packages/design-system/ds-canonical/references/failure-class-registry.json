@@ -3113,6 +3113,21 @@
   "reason": "清單列前綴的做法(items-start + 一行高格子 ItemPrefix)與理由;目前沒有程式宣告實作這一段。寫入當下的 hook check_pattern_invariants.sh C.4 擋手刻格子,但只認舊寫法 h-[1lh] shrink-0 flex items-center、也沒宣告本段 —— 待辦「hook C.4 認 line-slot」(0.1.0-beta.168 與 BL-607 同包)在 C.4 宣告 @implements 這一段時拿掉這一筆(0.1.0-beta.168 BL-599 改寫這段時判)"
  },
  {
+  "ref": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#定位",
+  "sha": "7a89c01ed409",
+  "reason": "本規格的範圍總覽(收哪些 Family、哪些 runtime primitive、共用骨架,不收什麼、去哪一份規格):是導航文字,沒有可量的規則,所以沒有機械面(0.1.0-beta.168 BL-608 把骨架那一行的舊名字「card header 規則」改掉時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#前綴比兩行字高:字對前綴置中",
+  "sha": "8225f8ee6d82",
+  "reason": "前綴比兩行字高時文字欄對前綴置中(justify-center + minHeight = 前綴高)的條件與寫法;用到它的三處(ProfileCard 頭像那一列、FileItem rich、HoverCard repo 卡片範例)各自照寫法寫,畫面由像素基線守;「前綴高 > 名字一行 + 間距 + 說明一行」這個條件目前沒有程式量,也沒有程式宣告實作這一段(0.1.0-beta.168 BL-608 改名時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical(per-overlay default size SSOT,2026-05-04)",
+  "sha": "9e41c58a601c",
+  "reason": "各浮層標頭、內容控件、行內動作、底部按鈕的預設尺寸表;整份檔目前沒有程式宣告實作(implements-trace 這份檔 0 處宣告);0.1.0-beta.168 BL-608 把 HoverCard 那一格的指向從舊名字「card header」改成 item-anatomy 的 24px 閾值與「前綴比兩行字高」時判"
+ },
+ {
   "ref": "packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線",
   "sha": "70a18de10d79",
   "rest": true,
