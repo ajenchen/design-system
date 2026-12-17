@@ -2976,8 +2976,8 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#定位",
-  "sha": "8cbb4bf69f23",
-  "reason": "AI 仍要做:定位、Layout Family 與出處(user 原話、決策頁、AI 推導標記)是說明與來源,不是可量的畫面規則;AI 改這個元件時照寫"
+  "sha": "d38f149c6c79",
+  "reason": "AI 仍要做:定位(不分內容種類,BL-629)、Layout Family 與出處(user 原話、決策頁、AI 推導標記)是說明與來源,不是可量的畫面規則;AI 改這個元件時照寫"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則",
@@ -3005,18 +3005,18 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#何時用",
-  "sha": "d4029a3591fd",
-  "reason": "AI 仍要做:一塊內容該不該限寬是內容語意(表單、設定頁、長段說明),機器分不出;寫範例與產品頁的 AI 照這段選用"
+  "sha": "f1658dad9738",
+  "reason": "AI 仍要做:一塊內容該不該限寬是內容語意(不分種類:表單、設定頁、文件文章、總覽卡片清單、長段說明;BL-629),機器分不出;寫範例與產品頁的 AI 照這段選用"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#何時不用",
-  "sha": "690c1cf209cc",
-  "reason": "AI 仍要做:浮層 / 單一欄位 / 卡片 / 整頁表格不用的判斷是內容語意,機器分不出;浮層那列的外部出處已附在表內"
+  "sha": "64daee733072",
+  "reason": "AI 仍要做:浮層 / 單一欄位 / 卡片 / 整頁表格與要用滿寬的資料清單不用的判斷是內容語意,機器分不出;浮層那列的外部出處已附在表內"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#近親元件分界",
-  "sha": "976ef3176958",
-  "reason": "對照說明(差異軸與何時用),AI 選元件時照讀;沒有可量的條件"
+  "sha": "3d026a7db982",
+  "reason": "對照說明(差異軸與何時用;AppShell header slot 不包,BL-629),AI 選元件時照讀;沒有可量的條件"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#API",
@@ -3042,13 +3042,13 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#邊界案例",
-  "sha": "67c4e960b452",
-  "reason": "邊界行為說明(內容比 maxWidth 窄、捲軸、面板捲動區包層、空狀態、局部密度、0 或負數);捲軸與面板兩條的幾何由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段量(區塊寬扣捲軸、面板實例),其餘不做或照寫"
+  "sha": "506528e76f45",
+  "reason": "邊界行為說明(內容比 maxWidth 窄、伴隨欄與主內容一起包(BL-629,AI 照寫)、捲軸、面板捲動區包層、空狀態、局部密度、0 或負數);捲軸與面板兩條的幾何由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段量(區塊寬扣捲軸、面板實例),其餘不做或照寫"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#常見誤解",
-  "sha": "ae5e352f9674",
-  "reason": "說明(maxWidth 是內容寬、置中外距不是內距、不包不限寬),與「版面規則」同一件事的反面寫法"
+  "sha": "71629f4682c5",
+  "reason": "說明(maxWidth 是內容寬、置中外距不是內距、不包不限寬、元件內部文字限寬不歸這一層(BL-629)),與「版面規則」同一件事的反面寫法"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#為何無 ColorMatrix",
