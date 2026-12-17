@@ -97,6 +97,9 @@ function anchorOf(registry: Registry): { rect: DOMRect; element: Element | null 
 /**
  * 第 1 關判的參考 = Radix 定位用的那一個:Popover 有 PopoverAnchor 就是它(元素或 virtualRef),否則 Trigger;
  * DropdownMenu / HoverCard / Tooltip 是 Trigger(右鍵選單的 Trigger = 按下那一點,見 `anchorOf`)。
+ * 這裡讀的是登記處,**不是** Radix 的 context(它不外露)—— 「登記處的錨點 = Radix 的錨點」要靠各浮層自己保證;Popover 同時有 Anchor 與 Trigger 時
+ * 靠 `components/Popover/popover.tsx`「重新接上 = 也換一個包裝」。兩者不一致時,Radix 對它自己那個 0×0 的錨點藏起外殼,這裡卻判看得到、
+ * 寫 data-anchor-shown 把浮層蓋回可見 → 畫在視窗左上角(BL-NEW-1 修前的症狀,2026-12-18)。
  */
 export function positionRectOf(registry: Registry, family: OverlayFamily): DOMRect | null {
   if (family === "popover") {
