@@ -22011,7 +22011,7 @@
       "oldIds": [],
       "kind": "engineering",
       "rootCause": "landed-anchor-not-unique-legacy-rows",
-      "status": "in-progress",
+      "status": "done",
       "valueGate": "recordOnly",
       "suggestion": "跑 node scripts/generators/backlog.mjs --check 讀「舊列同句多處」那一行,或 node scripts/lib/anchored-ref.mjs --check governance/backlog/items.json 列出每一處;每一處挑落地檔裡更長、唯一的那一段逐字句,交草稿改 landed.anchor(行號提示一起更新);讀數 0 時刪掉 quoteCoverageProblems 的 legacyAnchors 參數、readLegacyLandedAnchors 與 LANDED_UNIQUE_BASE,全部照唯一判。",
       "goalLink": {
@@ -22023,9 +22023,14 @@
         "2026-12-15 quotes 包量測(commit c7aebac9,cites scripts/lib/anchored-ref.mjs verifyAnchoredRef unique:true):items.json 覆蓋表 508 處落地,同句多處 27 處(BL-011、BL-279、BL-313、BL-357、BL-388、BL-420、BL-447、BL-451 ×12、BL-456),句子不在 0 處,行號提示位移 182 處(不紅,合回點 anchored-ref.mjs --fix 更新);原話登記在 2026-12-15 之後的列 0 處同句多處。",
         "2026-12-16 第二輪核對修正後重量(過渡鑰匙改成「基準 d944c7ad 那一版的檔裡就 ≥ 2 處」):同句多處走過渡 25 處(BL-011、BL-279、BL-313、BL-357、BL-388 ×3、BL-420、BL-447 ×3、BL-451 ×13、BL-456;過渡鑰匙 11 把);原本被放過的 BL-279「reviewerModel」(goal-coverage.json G11 那一句是本包加的)與 BL-420「檢查重疊候選」(defense-health.mjs 檔頭註解後來加的)改掉後加的那一處,恢復唯一。",
         "0.1.0-beta.168 eng 包 草稿 tmp/merge168/eng.json 整張取代 BL-011 / BL-279 / BL-313 / BL-357 / BL-388 / BL-447 / BL-451 / BL-456 的 quoteCoverage:24 處同句多處的舊錨點逐處換成落地檔裡更長、唯一的逐字句(行號提示一起更新);只改 landed,句子與判定不動",
-        "0.1.0-beta.168 eng 包 刪除那一步的 patch 放在 /private/tmp/claude-501/ds168-eng/tmp/merge168/eng-bl546-after-apply.patch(拿掉 quoteCoverageProblems 的 legacyAnchors 參數、readLegacyLandedAnchors、legacyDuplicateAnchors、LANDED_UNIQUE_BASE 與 merge-point.mjs 的對應呼叫;selftest 舊格換成三格新判定)。只能在表套上之後套:本包分支上表還沒套,先刪會讓 backlog --check 紅。本機實測(暫時把 8 張表套進 items.json):表套上、還沒刪 → backlog --check exit 0、「舊錨點同句多處 0 處走過渡」;再套 patch → backlog --check exit 0「全部照唯一判」、backlog --selftest 208/208 PASS;實測完已還原"
+        "0.1.0-beta.168 eng 包 刪除那一步的 patch 放在 /private/tmp/claude-501/ds168-eng/tmp/merge168/eng-bl546-after-apply.patch(拿掉 quoteCoverageProblems 的 legacyAnchors 參數、readLegacyLandedAnchors、legacyDuplicateAnchors、LANDED_UNIQUE_BASE 與 merge-point.mjs 的對應呼叫;selftest 舊格換成三格新判定)。只能在表套上之後套:本包分支上表還沒套,先刪會讓 backlog --check 紅。本機實測(暫時把 8 張表套進 items.json):表套上、還沒刪 → backlog --check exit 0、「舊錨點同句多處 0 處走過渡」;再套 patch → backlog --check exit 0「全部照唯一判」、backlog --selftest 208/208 PASS;實測完已還原",
+        "2026-12-17 0.1.0-beta.168 包 bl546 核對(整合 28ebe970c):刪除那一步已在合回點 mp4(2b55fa96b,2026-12-16,eng 包草稿與 8 張表一起套)落地 —— git log -S readLegacyLandedAnchors 指到該 commit;scripts/generators/backlog.mjs 與 scripts/gates/static/merge-point.mjs 已沒有 LANDED_UNIQUE_BASE、readLegacyLandedAnchors、legacyDuplicateAnchors、legacyAnchors(rg 只剩 backlog.mjs 一行註解說明過渡已收);eng 包的刪除 patch(ds168-eng/tmp/merge168/eng-bl546-after-apply.patch)用 git apply --3way 套在 28ebe970c 上沒有任何差異(每一塊的改後內容都已在檔裡;直接 git apply 套不上是因為檔在 mp4 之後又有別的改動、行號位移)。",
+        "2026-12-17 0.1.0-beta.168 包 bl546(bebb9166d):governance/backlog/README.md 第 11 條「哪些是機器驗」還在描述已拿掉的過渡(LANDED_UNIQUE_BASE、「0 處時拿掉過渡」),改成「錨點句子在檔裡恰好一次(不分新舊列、不看原話哪天登記)」並註明過渡在 0.1.0-beta.168 讀數 0 後已拿掉;rg LANDED_UNIQUE_BASE / legacyAnchors / readLegacyLandedAnchors 在 scripts、packages、governance、infra、.github、.claude、template 只剩 backlog.mjs 一行註解(說明過渡已收)與待辦正本裡的歷史證據。",
+        "2026-12-17 讀數(28ebe970c):node scripts/generators/backlog.mjs --check exit 0,落地錨點「全部照唯一判」(舊列同句多處 0);backlog --selftest exit 0;merge-point --selftest exit 0(PASS)。沒有剩下要做的程式改動,本項結案。backlog.mjs 自測「錨點是句子」那一段註解「句子多處 → 新列紅、舊列過渡」同族改成「紅(不分新舊列;舊列過渡 BL-546 已收)」(核對 r1 非必修,同族一起改)。改完後 backlog --check、backlog --selftest、implements-trace --check-files、gate-reachability、eslint、implements-trace --check-files=governance/backlog/README.md、gate-reachability、governance:check exit 0。",
+        "2026-12-17 規格核對 r1(reports/bl546-review-r1.md):必修 1(草稿把規則說明那一點寫成第 10 條,實為第 11 條,已改);非必修 1(backlog.mjs 自測註解「舊列過渡」,同族一起改)。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-547",
