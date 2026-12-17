@@ -10,7 +10,7 @@
   "contractDigest": "sha256:cfd7177287aca3c76ab897f0f0221fea1a21541d0599e4a1ec1a9141729cd15f",
   "files": [
     {
-      "hash": "sha256:07de5677e22beaf3df4ca7e6ab0113bca27a3679f5bc13f15b167d065fc359b7",
+      "hash": "sha256:bd3a9600c884bde07916baa3b3f453b93c0a5d1e98c461e3396749d5e2141752",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e7252b0224d665a465498c22cbcf99754c5fea0f65117c6f22045d3a386b9ad1",
+      "hash": "sha256:17953bcf235bf3ddc0ea761b103ad7d13766b60d723c42e05a0b8fc6514c399e",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 143844,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:b546470860b93af0510691406b912b06ff23f4cce428f01b268d58b7bd6abbdc",
+  "inputDigest": "sha256:c9066a023cccb42ed044cad0d6d8825c7933e47df1cc00b8ca8f3976d1a6b9a4",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -566,7 +566,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:f6529fc2d2c8931f052de056ce54f8f5b13f59979c178c38d5b13125a92bca95",
+  "snapshotDigest": "sha256:c18013a9fcbb443ab1fd5e6df9bd34b3aaffd82867685b0a555afec922d9a7ed",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -702,7 +702,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 228,
-      "hash": "sha256:44dfd3389244cef32c36221a594d18ac296b33a8153a25d4281e9393da1bd29e",
+      "hash": "sha256:49a959f654ec1a1bfcb9b4c62609d180510b0559febf227897ce1fed617fc9c3",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3667,7 +3667,7 @@
         "scripts/generated/"
       ],
       "files": 1003,
-      "hash": "sha256:d3b2cc076592ceb805442af285f3ebe913c6ee482ba31e75543429f3c9cfd36d",
+      "hash": "sha256:13c65dd91c387e27975409cd1e116d9907dee8a19e30e8c6b4fa0c0d48884620",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3748,12 +3748,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e511b28b0913bc080d62280b7aab8ad96d6aec34b7f1f84cc7ce2db56831ad18",
+      "hash": "sha256:63bad0358cdd47b8ef5e5674f513f7b35eb90af32bf8846955a9d1d3517c3f31",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-orchestrator.mjs",
-      "size": 421675,
+      "size": 421812,
       "type": "file"
     },
     {

@@ -591,7 +591,7 @@ export function isLegacyHookReceipt(receipt) {
 export function manualConsentLandingHint(receipt) {
   const quote = String(receipt?.quote ?? '').trim().replace(/"/g, '\\"')
   return `不用請 user 再說一次:協調者在這一版的簽出代跑 npm run release:consent -- --quote "${quote}" --prompt-id <那一則的 promptId> --session-id <session 編號>`
-    + '(同一個來源核對,對到 user 打的那一則才記;編號從本機對話紀錄讀)'
+    + '(同一個來源核對,對到 user 打的那一則才記;編號從本機對話紀錄讀;AI 忙時送來的那一則沒有自己的 promptId,帶吸收它的那一回合的 —— 紀錄裡它前面最近一筆帶 promptId 的)'
 }
 
 /** 純函式(只看收據欄位):hook 記的收據要有「對過紀錄、是 user 打的」才算;agent 手動落地不要求。 */

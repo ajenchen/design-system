@@ -1373,6 +1373,36 @@ export const PaidStampProbe: Story = {
       assert.equal(lookupAt('p-elsewhere-01', '可以發版了', nowIso).status, 'user', "13h'':編號對不上、字相同的排隊訊息在時間窗內 → user")
       assert.equal(lookupAt('p-turn-0002', '先發版再說', nowIso).status, 'not-found', "13h'':同一回合裡沒有字相同的排隊訊息 → not-found")
       rmSync(CURRENT, { force: true }); rmSync(PENDING, { force: true }); rmSync(CANDIDATES, { recursive: true, force: true })
+      // 13h''' 吸收它的回合開頭也「提到」發版(規格核對 r2 必修 1):別的 session / 背景通知 / 排程開的回合,開頭含「發版」但不是整則等於原話。
+      //     改前:照開頭那筆的來源當場判 not-user(hook 說「這則不是你打的字…請你本人直接說「發版」」、沒有暫存);
+      //     改後:先找排隊訊息 —— 當下暫存,user 送來的「發版」寫進紀錄後轉正。整則等於原話的照舊當場拒(13b 事故原文、hook 18a)。
+      const OPENINGS = [
+        ['別的 session', { turnOrigin: 'peer', origin: { kind: 'peer' } }, '進度回報:等擁有者說「發版」後合回'],
+        ['背景通知', { turnOrigin: 'task_notification', origin: { kind: 'task-notification' } }, '背景工作完成,可以準備發版'],
+        ['排程', SCHEDULED, '定時巡檢:需要擁有者決定的事(BL-507、發版)只記進清單'],
+      ]
+      for (const [index, [label, origin, opening]] of OPENINGS.entries()) {
+        const session = `test-session-busy-${index}`
+        const file = resolve(SANDBOX, 'transcripts', 'proj', `${session}.jsonl`)
+        const turn = `p-opening-${index}000`
+        writeFileSync(file, `${record(turn, origin, opening)}\n`)
+        const lookupHere = () => consentPromptProvenance({ promptId: turn, sessionId: session, quote: '發版', recordedAt: nowIso })
+        assert.equal(lookupHere().status, 'not-found', `13h''':${label}開的回合開頭提到發版、排隊訊息還沒寫 → not-found(改前 not-user 當場拒)`)
+        const pendingHere = writePendingReleaseConsent({ quote: '發版', source: 'hook-user-prompt', mainHeadSha: head, prompt: { promptId: turn, sessionId: session } })
+        assert.equal(pendingHere.candidate, true, `13h''':${label}開的回合 → hook 當下暫存,不叫 user 再說一次`)
+        writeFileSync(file, `${readFileSync(file, 'utf8')}${[toolResult(turn), queued('發版', 'human')].join('\n')}\n`)
+        assert.equal(lookupHere().status, 'user', `13h''':${label}開的回合吸收了 user 送來的「發版」→ user`)
+        const settled = settleConsentCandidates()
+        assert.equal(settled.promoted.length, 1, `13h''':${label}開的回合 → 轉正`)
+        assert.equal(JSON.parse(readFileSync(PENDING, 'utf8')).authorizationId, pendingHere.authorizationId, `13h''':${label}轉正的是那一份`)
+        rmSync(PENDING, { force: true }); rmSync(CANDIDATES, { recursive: true, force: true }); rmSync(file, { force: true })
+      }
+      //     另一面:開頭整則就是原話、來源不是 user → 照舊當場判 not-user(沒有排隊訊息可以頂替)
+      const wholeFile = resolve(SANDBOX, 'transcripts', 'proj', 'test-session-busy-9.jsonl')
+      writeFileSync(wholeFile, `${record('p-opening-9000', SCHEDULED, '發版')}\n`)
+      assert.equal(consentPromptProvenance({ promptId: 'p-opening-9000', sessionId: 'test-session-busy-9', quote: '發版', recordedAt: nowIso }).status, 'not-user',
+        "13h''':排程開的回合開頭整則就是「發版」→ 照舊 not-user")
+      rmSync(wholeFile, { force: true })
     }
 
     // 13i turnOrigin sdk(代理跑的 claude -p)含「發版」:改前寫成 current.json(規格核對 r1 對照組「測試一下 發版」);改後確認不了、不記
