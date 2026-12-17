@@ -9,6 +9,7 @@ import { captureClosedGitHubToken, runClosedGh, runClosedGit } from '../lib/clos
 import { LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, releaseNotesMissingFromText, renderReleaseNotes } from '../../packages/design-system/tools/changes/ledger.mjs'
 import { inspectReleaseSet } from './release-set.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { GIT_OUTPUT_MAX_BYTES } from '../lib/git-path-at-rev.mjs'
 
 const sleep = milliseconds => new Promise(done => setTimeout(done, milliseconds))
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
@@ -128,8 +129,10 @@ export function compareReleaseAssets(state, expectedFiles) {
   return expectedFiles.filter(item => !actual.has(item.name))
 }
 
+// 發版當天讀變更帳本(2026-12-17 已 1,052,810 bytes、還在長):緩衝上限走共用的 GIT_OUTPUT_MAX_BYTES(= 封閉 git 容許的最大值),
+// 不另寫一個會被撐破的數字(0.1.0-beta.168 enobufs 包)
 function gitRead(args) {
-  const result = runClosedGit(args, { cwd: ROOT, maxOutputBytes: 16 * 1024 * 1024, timeoutMs: 15_000 })
+  const result = runClosedGit(args, { cwd: ROOT, maxOutputBytes: GIT_OUTPUT_MAX_BYTES, timeoutMs: 15_000 })
   if (result.error || result.signal !== null) {
     throw new Error(`release closed Git read failed:${args[0]}:${String(result.error?.message || result.signal)}`)
   }

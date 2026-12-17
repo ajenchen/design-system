@@ -24,6 +24,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { GIT_OUTPUT_MAX_BYTES } from '../../../lib/git-path-at-rev.mjs'
 import { renderGeneratedOutputIgnore } from '../../../lib/governance-protected-roots.mjs'
 import { developerHomePathViolations, generatedOutputIgnoreViolations, MAX_DIRECT_FILES, POSIX_USER_HOME, topLevelPurposesFromAreas, validateFutureReservedEntries, WINDOWS_USER_HOME } from '../../../gates/static/repository-hygiene-invariant.mjs'
 
@@ -97,7 +98,10 @@ const authorityProfile = {
   ...policy.profiles.authority,
   topLevelPurposes: topLevelPurposesFromAreas(JSON.parse(readFileSync('infra/governance/protected-root-classification.json', 'utf8')).repositoryAreas),
 }
-const authorityInventory = spawnSync('git', ['ls-files'], { encoding: 'utf8' }).stdout.split('\n').filter(Boolean)
+// 整個 repo 的檔案清單(約 345 KB、隨檔數長):共用緩衝上限 —— 預設 1 MiB 一超過,spawnSync 的 stdout 只剩前 1 MiB、清單靜默變短
+const authorityList = spawnSync('git', ['ls-files'], { encoding: 'utf8', maxBuffer: GIT_OUTPUT_MAX_BYTES })
+if (authorityList.error || authorityList.status !== 0) throw new Error(`git ls-files 失敗:${authorityList.error?.message ?? authorityList.stderr}`)
+const authorityInventory = authorityList.stdout.split('\n').filter(Boolean)
 const validationInput = {
   profileName: 'authority',
   inventoryPaths: authorityInventory,

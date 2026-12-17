@@ -13,6 +13,8 @@
  *       讀回的說明拿掉那一段或其中一個檔名 → releaseNotesMissing 必須指名
  *   綠: 合成 git 讀回的各格照上面判;真 tag(v0.1.0-beta.157 / 158 / 159,永久不變)相對各自的前一版都沒改到受管 workflow 檔 → 不出段;
  *       純本機、只讀 git 物件,本機約 1 秒
+ *   另驗(0.1.0-beta.168 enobufs 包):預設的封閉 git 讀取(gitRead,緩衝上限 = 共用的 GIT_OUTPUT_MAX_BYTES)讀得完真 HEAD 的帳本
+ *       (2026-12-17 已 1,052,810 bytes,超過 Node 預設 1 MiB);超過 1 MiB 的兩面對照組在 scripts/tests/lib/test-git-path-at-rev.mjs
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -26,6 +28,7 @@ import {
   ARGV_SINGLE_ARG_LIMIT_BYTES, ghFailureMessage, releaseCreateArgs, releaseLedgerNotes, releaseNotesInputArgs,
 } from '../../tools/release-github-release.mjs'
 import { formatCoverageVerdict, missingWorkflowFiles, parseWorkflowTree } from '../../tools/release-source-coverage.mjs'
+import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-path-at-rev.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 let passed = 0
@@ -124,7 +127,7 @@ check('main 把受管 workflow 檔段接進建 Release 與讀回驗收', () => {
 
 // (四) 真資料:已發布的 tag 上的 commit 永久不變。157 / 158 / 159 各自相對宣告的前一版都沒改到受管 workflow 檔(160 才改)
 const git = (args) => {
-  const result = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  const result = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: GIT_OUTPUT_MAX_BYTES })
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
 }
 for (const version of ['0.1.0-beta.157', '0.1.0-beta.158', '0.1.0-beta.159']) {
@@ -280,4 +283,18 @@ check('接線:Recover 的 bind job 在建 Release 的 job 之前跑這支;Releas
   assert.match(pin, /test "\$\(gh api "repos\/\$GITHUB_REPOSITORY\/git\/ref\/\$ref" --jq \.object\.sha\)" = "\$RELEASE_COMMIT"/, '建完讀回')
 })
 
-console.log(`✓ release-github-release 受管 workflow 檔段:${passed} 格全過(偵測 5、讀不到丟錯 6、說明與讀回 5、接線 1、真 tag 3、BL-474 argv 5、BL-486 release-source 5;Recover 那格另驗刪掉之後不引用)`)
+// (七) 0.1.0-beta.168 enobufs 包:發版當天預設走封閉 git(gitRead)讀帳本 —— 緩衝上限是共用的 GIT_OUTPUT_MAX_BYTES,不是會被撐破的固定數字。
+// 讀不完(ENOBUFS)會丟「cannot read」、讀一半 JSON 會壞,所以讀得出這一節就是整份讀完了。
+check('預設的封閉 git(gitRead)讀得完真 HEAD 的帳本(已超過 Node 預設 1 MiB)', () => {
+  const head = git(['rev-parse', 'HEAD^{commit}'])
+  assert.equal(head.status, 0, `讀不到 HEAD:${head.stderr}`)
+  const shown = git(['show', 'HEAD:packages/design-system/ds-changes.json'])
+  assert.equal(shown.status, 0, `讀不到 HEAD 的帳本:${shown.stderr}`)
+  const newest = Object.keys(JSON.parse(shown.stdout).releases ?? {}).pop()
+  assert.ok(newest, 'HEAD 的帳本沒有任何一節')
+  const notes = releaseLedgerNotes(head.stdout.trim(), `v${newest}`)
+  assert.equal(notes.version, newest)
+  assert.equal(JSON.stringify(notes.ledger), JSON.stringify(JSON.parse(shown.stdout)), 'gitRead 讀到的帳本與整份帳本相同')
+})
+
+console.log(`✓ release-github-release 受管 workflow 檔段:${passed} 格全過(偵測 5、讀不到丟錯 6、說明與讀回 5、接線 1、真 tag 3、BL-474 argv 5、BL-486 release-source 5、共用緩衝上限 1;Recover 那格另驗刪掉之後不引用)`)

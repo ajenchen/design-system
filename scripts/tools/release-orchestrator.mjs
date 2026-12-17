@@ -25,6 +25,7 @@ import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { GIT_OUTPUT_MAX_BYTES, spawnGitRunner } from '../lib/git-path-at-rev.mjs'
 import { describeReleaseChannelLag, readReleaseChannelLag, releaseFollowTags, releaseNpmDistTag } from './release-npm-lib.mjs'
 import { scheduleDeferralStatus } from '../gates/static/schedule-deferral-gate.mjs'
 import { MODE_IDS, RETIRED_MODE_IDS } from '../lib/registry-install-verification.mjs'
@@ -297,7 +298,7 @@ function readGitBlobs(shas) {
   const blobs = new Map()
   if (shas.length === 0) return blobs
   const result = spawnSync('git', ['cat-file', '--batch'], {
-    cwd: ROOT, input: `${shas.join('\n')}\n`, maxBuffer: 256 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'],
+    cwd: ROOT, input: `${shas.join('\n')}\n`, maxBuffer: GIT_OUTPUT_MAX_BYTES, stdio: ['pipe', 'pipe', 'pipe'],
   })
   if (result.error || result.status !== 0 || !Buffer.isBuffer(result.stdout)) return null
   const out = result.stdout
@@ -1260,7 +1261,9 @@ function run(command, args, { allowFailure = false, input, env } = {}) {
     encoding: 'utf8',
     input,
     env: env || process.env,
-    maxBuffer: 16 * 1024 * 1024,
+    // git 經這裡讀帳本 / 待辦正本(gitShowJson)、ls-tree -r(約 600 KB)、ci.yml:上限走共用的 GIT_OUTPUT_MAX_BYTES ——
+    // 待辦正本 2026-12-02 → 12-17 從 0.58 MB 長到 3.47 MB,固定 16 MiB 撐不了幾個月(0.1.0-beta.168 enobufs 包);其餘指令(gh / npm / curl)維持 16 MiB
+    maxBuffer: command === 'git' ? GIT_OUTPUT_MAX_BYTES : 16 * 1024 * 1024,
     shell: false,
     stdio: ['pipe', 'pipe', 'pipe'],
   })
@@ -1697,7 +1700,7 @@ export function localCommitMessages({ baseSha, headSha, repository = null, cwd =
   if (repository && localRepository && repository.toLowerCase() !== localRepository.toLowerCase()) {
     return { ok: false, reason: `這個 PR 在 ${repository},本機這份 git 是 ${localRepository} 的 clone,讀不到別的 repo 的 commit(git fetch 也補不到);要在 ${repository} 的 clone 裡串說明,或把 PR 拆到 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個 commit 以下` }
   }
-  const result = spawnSync('git', ['log', '--reverse', '--format=%B%x00', `${baseSha}..${headSha}`], { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
+  const result = spawnSync('git', ['log', '--reverse', '--format=%B%x00', `${baseSha}..${headSha}`], { cwd, encoding: 'utf8', maxBuffer: GIT_OUTPUT_MAX_BYTES })
   if (result.status !== 0) return { ok: false, reason: `${(result.stderr || `git log 結束碼 ${result.status}`).trim().split('\n')[0]}(本機缺這段 commit:先 git fetch 再重跑)` }
   return { ok: true, messages: result.stdout.split('\0').map((message) => message.trim()).filter(Boolean) }
 }
@@ -4854,7 +4857,8 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
       ciWorkflowFile: loadReleaseWorkflow().automation.ciWorkflow.file,
       workflowRunFiles: listWorkflowRunWorkflows(),
       githubBatch: paths => curlGitHubParallel(paths),
-      git: args => { const result = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' }); return { ok: result.status === 0, stdout: result.stdout } },
+      // 防線健康用它讀 ci.yml(約 435 KB)、凍結名單(createGitPathReader)、分支的 log --name-status:共用執行器(緩衝上限 GIT_OUTPUT_MAX_BYTES;預設 1 MiB 會 ENOBUFS)
+      git: spawnGitRunner(ROOT),
       readBacklog: () => readBacklogItems(ROOT),
       deepAuditLastAt: () => (absoluteGitDir ? newestDeepAuditEvidenceAcross(skillDirectories) : null),
       governanceHealthLastRun: () => (absoluteGitDir ? lastSkillRunAcross(skillDirectories, 'governance-health') : { state: 'unreadable', reason: 'git rev-parse --absolute-git-dir 失敗' }),
