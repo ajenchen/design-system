@@ -24889,7 +24889,7 @@
       "id": "BL-608",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "card-header-mode-named-by-usage-defined-by-size",
       "orderReason": "排 0.1.0-beta.168(user 2026-12-16 指出;BL-607 決策頁要用「區塊標頭」這個詞,先把既有詞改準才不會撞名)",
@@ -24908,9 +24908,13 @@
         }
       ],
       "evidence": [
-        "2026-12-16 協調者 rg -uu -i \"card[ -]header\" packages/design-system/src + ds-canonical:7 處;定義在 item-anatomy.spec.md:312-336(「當 prefix 遠大於 text block 時(如 64px profile avatar 搭配 1-2 行文字),改用 card header 模式」,適用 ProfileCard / FileItem rich);照名字誤讀 2 處:hover-card.stories.tsx:220(「40px 圖示方塊 > 24px 閾值 → item-anatomy「Card header 大 prefix 對齊」」)、overlay-chrome-sizing.spec.md:77(「卡片內容自己的標頭照 … card header」)。"
+        "2026-12-16 協調者 rg -uu -i \"card[ -]header\" packages/design-system/src + ds-canonical:7 處;定義在 item-anatomy.spec.md:312-336(「當 prefix 遠大於 text block 時(如 64px profile avatar 搭配 1-2 行文字),改用 card header 模式」,適用 ProfileCard / FileItem rich);照名字誤讀 2 處:hover-card.stories.tsx:220(「40px 圖示方塊 > 24px 閾值 → item-anatomy「Card header 大 prefix 對齊」」)、overlay-chrome-sizing.spec.md:77(「卡片內容自己的標頭照 … card header」)。",
+        "2026-12-17 0.1.0-beta.168 包 bl608(89a88e758):packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md 段名改「前綴比兩行字高:字對前綴置中」,條件「前綴高 > 名字一行 + 間距 + 說明一行(= 同檔 Avatar 尺寸選擇的兩行字高)」,舊名字與 user 原話留一句;定位段骨架同步;overlay-chrome-sizing.spec.md HoverCard 那一格改指向;hover-card.stories.tsx 兩行註解照新條件重判、ProfileCard / FileItem 註解補段名;三段登記 textOnlyRules、gate-reachability 基線 60→58 / 6→5",
+        "2026-12-17 bl608 量:HoverCard repo 卡片範例實量(unify 建置、1280×900、DPR 1):圖示 40、名字行高 21、間距 2、說明行高 15.6、文字塊 38.6、圖示中線 = 文字塊中線 = 120;三個 tsx 以 esbuild(tsx、minify、legalComments none)壓縮後與 1d519ee75 逐字相同;對照組改一個 class 字元(shrink-0 → shrink-1)即不同;implements-trace --check-files exit 0;gate-reachability --base=793b4576f exit 0(textOnlyRules 三段、必修 2 改句後重蓋 sha);exemption-expiry-invariant exit 0;governance:generate / governance:check exit 0;pre-commit 過",
+        "2026-12-17 bl608 規格核對 r1(tmp/merge168/reports/bl608-review-r1.md):必修 3 條(命名第 2 題照題判、保證句限沒換欄、G12 處數),修一次(68f0315ed 與本草稿);非必修 FileItem 進度條態 / 沒有說明的列併成 BL-620 記追蹤,G4 改滿足;audit-spec-deadlinks 紅是基底就有的(ask-route.mjs 引 dialog.spec.md 舊段名),回報協調者"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-609",
@@ -25188,6 +25192,79 @@
       ],
       "evidence": [
         "2026-12-17 協調者查證(整合分支 793b4576f):template/ds-product-template/.github/workflows/audit.yml:16 timeout-minutes: 15,:42 跑 npm run verify:consumer(governance:check、typecheck、lint:imports、build、audit:a11y)。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-620",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "prefix-taller-than-two-lines-boundary-cases",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:改名前就有、畫面不變,不是 user 看得到的錯、CI 不紅、user 沒要求;bl608 包規格核對 r1 必修 2 的後半與非必修 1 / 2)",
+      "title": "「前綴比兩行字高:字對前綴置中」新條件的三個邊界還沒寫清楚怎麼判:(a) FileItem rich 有進度條那一態不走本段寫法,file-item.spec.md 卻把它說成「24px 規則的例外」,照新條件它其實歸本段;(b) ProfileCard 的 subtitle 可以不傳,沒有說明時新條件沒有說明那一行可算;(c) 清單列的 ItemAvatar 用 size 換一欄(例:快速找 sm / md 的列換 lg = 40)會超過那一列的兩行字高(35.8 / 38.6),照新條件該歸本段,ItemAvatar 卻一律走 24px 閾值公式(item-anatomy.tsx)",
+      "suggestion": "三題都先查規格既有立場(item-anatomy.spec.md「Avatar 尺寸選擇」「可以調的地方」、file-item.spec.md 進度條那一節、profile-card.spec.md)與程式現況,規格推得出就照修規格或程式;(c) 若換欄後要改走哪一段會改變既有畫面,才整理前後圖交 user 拍板(product-ui-ux-decision)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "evidence": [
+        "2026-12-17 bl608 包規格核對 r1(tmp/merge168/reports/bl608-review-r1.md 必修 2、非必修 1 / 2):item-anatomy.spec.md 換欄規定與 item-anatomy.tsx ItemAvatar 的 24px 閾值公式;file-item.spec.md 進度條那一節;ProfileCard subtitle 可省略"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-621",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "rootCause": "merge-point-cli-silently-ignores-space-separated-value-flags",
+      "orderReason": "排 0.1.0-beta.169(合回時 --apply 由 manifest 強制對報告,壞報告進不了正本;只影響交件時的自查,不是 user 看得到的錯、不讓 CI 紅)",
+      "title": "merge-point.mjs 的值旗標寫成「--report <路徑>」(空一格)時不讀報告也不報錯,只有「--report=<路徑>」才生效:交件自查以為對過報告,其實沒跑",
+      "suggestion": "參數解析對「要值的旗標」不帶 = 的寫法、與多出來的位置參數一律當儀器失效(exit 2、指名哪個參數),不默默略過;用「--report 空一格」與「多一個位置參數」兩個對照組證明修前綠、修後紅。同支腳本其他值旗標(--pkg / --base / --others / --only 等)一起判。",
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "儀器問題:merge-point 的 `--report <路徑>`(空一格)不讀報告也不報錯,只有 `--report=` 才生效。upgbase 交件那次我寫空一格,已用 `--report=` 補跑:PASS,報告逐行對過。要不要開待辦由你判,我沒佔號。",
+          "ref": "session local_7b91330c-1a78-4421-9c5b-218667022a43(168 其餘收尾)2026-12-17 BL-608 包交件訊息「範圍外,請你處理」第 2、3 點(代理輸出,非 user 原話)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-17 協調者查證(整合分支 36756542a):scripts/gates/static/merge-point.mjs:2604 flag() 只認「--<名>=」開頭的參數,:2605 位置參數只取 positional[0];「--report」單獨一格不符合 flag()、後面的路徑落成 positional[1] 沒人讀,兩者都不報錯。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-622",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "rootCause": "package-copy-without-origin-main-ref-makes-verifiedAt-fall-back-to-head",
+      "orderReason": "排 0.1.0-beta.169(實作者自己在副本補參照就過;只影響交件自查,不是 user 看得到的錯、不讓 CI 紅)",
+      "title": "包副本沒有 refs/remotes/origin/main 時,merge-point --check-draft 帶 --base 把 verifiedAt 預設取成 HEAD(defaultVerifiedAt 退到 HEAD),R3 就紅;實作者要自己補參照才過",
+      "suggestion": "開副本的工具(merge-point --open-copy)預設補上 origin/main 參照、指向整合分支的合併基底;或 defaultVerifiedAt 找不到 origin/main 時改報儀器失效而不是退到 HEAD。兩面對照:沒有參照的副本修前紅、修後綠。",
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "副本沒有 origin/main 參照時,check-draft 帶 --base 會把 verifiedAt 取成 HEAD,R3 就紅。我在自己的副本補 refs/remotes/origin/main 指 2f991b841 後過了。開副本工具可以考慮預設補上。",
+          "ref": "session local_7b91330c-1a78-4421-9c5b-218667022a43(168 其餘收尾)2026-12-17 BL-608 包交件訊息「範圍外,請你處理」第 2、3 點(代理輸出,非 user 原話)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-17 協調者查證(整合分支 36756542a):scripts/gates/static/merge-point.mjs:625–631 defaultVerifiedAt 依序找 origin/main、HEAD,找不到 origin/main 就靜默用 HEAD;--open-copy(runOpenCopy)是開副本的入口。"
       ],
       "verifiedAt": "2f991b841"
     }
