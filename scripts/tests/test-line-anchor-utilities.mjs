@@ -13,6 +13,13 @@
  *   (b) 把 base.css 的 line-bleed 改成少除 2 的式子再展開,(1) 必紅 —— 證明 (1) 真的在比式子,不是比空字串。
  * 純運算(esbuild + Tailwind 編譯器),不開瀏覽器。
  *
+ * @gate-contract
+ *   保證: 「第一行中線」的兩份底層寫法(line-slot / line-bleed-*)展開後的 CSS 與換寫法前各處手寫的式子逐處相等、
+ *        呼叫處寫在後面的單一屬性 class 蓋得過格子、tailwind-merge 把它們與舊寫法 / 同族互蓋登記好 —— 換寫法不換畫面的靜態證據。
+ *   紅: (1)(2)(3) 任一格不符即 exit 1(期望值是換寫法前各處的原式,不是抄展開結果);對照組 (a) 用套件預設的 tailwind-merge、
+ *        (b) 把 line-bleed 改成少除 2 的式子,兩組都必須讓對應那一格紅,沒紅 = 量具沒在比 → exit 1。
+ *   綠: 全部相符時綠;純運算(固定輸入的 esbuild + Tailwind 編譯),無網路、無時鐘、無亂數、無瀏覽器,重複跑結果恆等。
+ *
  * @implements packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線 「`line-slot` —— 一行高格子:高 = 錨線,裡面的東西置中,比錨線高的溢出」 sha:70a18de10d79
  * @implements packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線 「`line-bleed-[<子層高>]` —— 往外溢出一半:上下外距各 (錨線 − 子層高) ÷ 2」 sha:70a18de10d79
  */
