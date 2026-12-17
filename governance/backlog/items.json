@@ -10622,9 +10622,10 @@
         "defense-health/skill-due/governance-health",
         "2026-12-16 0.1.0-beta.167 合回點回寫:這個 PR 只在合回 main 的 commit(7b16181e)訊息提到本項,那次補的證據與防線鍵是 0.1.0-beta.166 hotfix(PR #200)在 main 上做的;167 合回 commit 另寫 Similar-Bugs-Scan 行。其餘三個技能的執行證據狀態不變",
         "defense-health/skill-due/canonical-reviewer",
-        "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:/canonical-reviewer 該跑(這條分支改了 AGENTS.md 等治理正本);本版沒跑,同本項其他技能沒有執行證據一起追"
+        "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:/canonical-reviewer 該跑(這條分支改了 AGENTS.md 等治理正本);本版沒跑,同本項其他技能沒有執行證據一起追",
+        "2026-12-18 0.1.0-beta.168 批次相似 bug 掃描(/scan-similar-bugs,協調者交辦):範圍 = main 2f991b841..整合 66ac27b97 的 58 個修正 commit(其中 18 個是合回點紀錄、併入對應的包)+ 8 個已交件未合回的包(bl639、bl634、rail、BL-623、BL-546、BL-636、isolate、vanchor)。依根因形狀分族、rg -uu 全庫掃描、不截斷,逐處判同族;報告 tmp/merge168/reports/simbug-168.md(每個修正一列：根因形狀 / 掃描指令 / 命中數 / 判定)。結果寫進合回 commit 的 Similar-Bugs-Scan 行。本項 /scan-similar-bugs 那一鍵就 168 而言已有紀錄;另三個技能不在本次範圍"
       ],
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-328",
@@ -25024,7 +25025,8 @@
         "component": "quality-design"
       },
       "evidence": [
-        "2026-12-16 dl2 包 M10 掃描(1278 則 story,41635a43a 建置,逐元素改 align-top 消融):avatar 設計規格 size-matrix 5px、state-behavior 3.59px、HoverCard 展示 trigger-showcase 5px;rating 設計規格 color-matrix 3.59px ×5、size-matrix 1.5 / 2 / 3.59px。父層都是表格格子或一般 div"
+        "2026-12-16 dl2 包 M10 掃描(1278 則 story,41635a43a 建置,逐元素改 align-top 消融):avatar 設計規格 size-matrix 5px、state-behavior 3.59px、HoverCard 展示 trigger-showcase 5px;rating 設計規格 color-matrix 3.59px ×5、size-matrix 1.5 / 2 / 3.59px。父層都是表格格子或一般 div",
+        "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168.md 版面族 C;子報告 tmp/merge168/reports/simbug-168-layout.md):同族但偏移不到 1px 的 5 處(由程式推導、沒開瀏覽器)—— tag.anatomy.stories.tsx:411、:452 帶圖示 Tag 放在 td align-middle 約 0.85px;calendar.stories.tsx:1282 flex items-center 磚裡 span shrink-0 包 Tag sm 約 0.6px;progress-bar.anatomy.stories.tsx:385-386 p.text-footnote 裡 inline 16px 圖示約 1px;agent-panel.stories.tsx:1318 a 裡 ExternalLink 14 inline-block align-[-2px](有 magic-ok 註解)0.2–0.5px;tooltip.stories.tsx:62 TooltipTrigger 裡單獨一顆 Tag(沒有並排的字)。真命中都已被 BL-623(包 bl623)與本項涵蓋"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -26108,6 +26110,254 @@
       "evidence": [
         "2026-12-17 0.1.0-beta.168 包 bl623 量(臨時量具 /private/tmp/claude-501/s/554901159354/scratchpad/dl-h-avatar-probe.mjs,不在 repo、不是閘;量法同 description-item-first-line 直式那一面的插列 ——展示頁「工單詳情」在「純文字」那一列後插一列,值換成「人員」那格頭像的外層複本):divided 開列高 54 / 純文字列 46、divided 關 29 / 21,頭像中線比標籤那一行低 1.5px,dd 29px;BL-623 修正(6bb18f90b)前後相同。BL-623 的修正只改直式。"
       ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-643",
+      "oldIds": [],
+      "title": "FileItem 兩處 data-unbounded=\"true\" 已是殘留標記(file-item.tsx:246 狀態格、:317 動作層):9c3c735ad 改成一行高格子 line-slot 以後 FileItem 這邊沒有樣式在讀它(全 repo 讀它的樣式只剩 SurfaceHeader 的 overlay-surface.tsx:70、:279)",
+      "kind": "engineering",
+      "rootCause": "leftover-data-unbounded-marker-file-item",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:沒有畫面或行為差,註解已寫明是殘留;不是看得到的錯、CI 不紅、user 沒要求)",
+      "suggestion": "先確認沒有 FileItem 放進 SurfaceHeader 的用法(有的話那兩條樣式仍會作用),再拿掉兩處標記;拿掉前後量 compact / rich / upload-manager 三則的列高、suffix 高、鈕的座標與尺寸",
+      "evidence": [
+        "2026-12-18 包 simbugfix 規格核對(tmp/merge168/reports/simbugfix-review.md 非必修發現)與相似 bug 掃描文字族 F-1(ds168-simbug 的 tmp/merge168/reports/simbug-168-text.md)"
+      ],
+      "goalLink": {
+        "block": "sustainable",
+        "component": "sus-prune"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-644",
+      "oldIds": [],
+      "title": "規格 / 註解 / 範例頁還在描述 9c3c735ad 已拿掉的負外距寫法(FileItem 規格與兩段註解、FileItem 與 item-anatomy 範例頁、uiSize 規格檢查清單叫人手寫 my-[calc(...)]),date-grid 規格抄 EMPHASIS_FOCUS_RING_CLASSNAME 只抄一半 —— 0.1.0-beta.168 相似 bug 掃描文字族 7 條 8 處",
+      "kind": "engineering",
+      "rootCause": "stale-text-after-line-slot-unification",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168(①:出貨的規格與範例頁寫錯,讀的人含使用端 AI 會照舊寫法做;本包修完)",
+      "suggestion": "已做:8 處照現行正本改字(包 simbugfix cd9965a18)",
+      "evidence": [
+        "2026-12-18 包 simbugfix cd9965a18:8 處改字;規格核對 7 條全判做到、必修 0 條(tmp/merge168/reports/simbugfix-review.md);governance:check PASS"
+      ],
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      }
+    },
+    {
+      "id": "BL-645",
+      "oldIds": [],
+      "title": "只報告的弱點稽核把錯誤理由截在 600 字(scripts/lib/governance-dependency-bootstrap.mjs:117):理由是逐則 not-in-allowlist 清單,超過就只看得到前幾則 —— 跟 41635a43a 修掉的使用端收據截 400 字同一種寫法,那次只修了收據那一處",
+      "kind": "engineering",
+      "rootCause": "advisory-reason-truncated-report-only-policy",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:兩個只報告政策 report-render-only-reference / report-protected-base-verifier 只在 DS 自己的 CI 用 —— ci.yml:1029 / 1237 / 1370 / 4866、visual-regression.yml:319 —— 只報告不擋、使用端看不到;不是看得到的錯、CI 不紅、user 沒要求)",
+      "suggestion": "照 41635a43a 的改法：拿掉 :117 的 .slice(0, 600),理由照原樣;收據的 reason 同一個值。對照組照 test-setup-governance.mjs 那兩面(選現在放行的列、拿掉後逐列要指名;把截斷放回去要紅)",
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168.md 族 8):rg -uu 找給人看的理由 / 訊息被 .slice(0, N≥10) 截字,scripts/lib、scripts/*.mjs、fork/consumer/lib、hooks/lib 共 15 處;同族只有 :117(同一支稽核的錯誤訊息 = :600 組出的逐則 not-in-allowlist:<網址> 清單);:1580 / :1611 是單一錯誤、run-provider-hook 與 provider-hook-output-transport 是單筆 stderr / 遙測長度上限、其餘是 sha 短碼,不同族"
+      ],
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-similar"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-646",
+      "oldIds": [],
+      "title": "npm 修補層版本(brace-expansion 5.0.12 / tar 7.5.24)直接寫死在 9 支測試與夾具裡：換修補層版本時這些會在同一輪一起紅,要逐支改 —— af4161f01 把「npm 內建原裝版本」改成由 npmRuntimeBundledPreimage 取,修補層版本沒有同樣收成一份",
+      "kind": "engineering",
+      "rootCause": "npm-overlay-version-hardcoded-in-fixtures",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:現在不紅、沒有判錯 —— 換版時是大聲的紅,不會靜默放行;不是看得到的錯、user 沒要求)",
+      "suggestion": "先確認修補層版本的唯一住處(範本 manifest 的 npm-runtime-*-patch / verified-exact-npm-runtime.mjs),夾具改由那裡取;刻意釘舊版的情境(例:模擬上一版範本、歷史收據)保留並註明是刻意的。改完拿一次「修補層版本 +1」的突變確認只要改正本一處",
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168.md 族 6(b)):rg -uu 找 brace-expansion / tar 版本寫死,扣掉兩支版本正本(verified-exact-npm-runtime.mjs、governance-dependency-bootstrap.mjs)後散在 test-setup-governance.mjs、test-install-candidate-dependencies.mjs、test-verify-upgrade-evidence.mjs、test-product-template-scaffold-lock.mjs、test-sync-all-transaction.mjs、test-registry-install-verification.mjs、test-check-tar-upstream.mjs、infra/governance/test/authority-setup.test.mjs、scripts/test-fixtures/verified-npm-runtime-archive.mjs"
+      ],
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-similar"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-647",
+      "oldIds": [],
+      "title": "FileViewer 縮圖列也是「固定高 + 單邊 1px 框線 + 置中」:file-viewer.tsx:620 h-24 + border-t + items-center,64px 縮圖上緣落在 16.5px(半像素)—— 跟 BL-634 頁首同一個根因;影像縮圖實量畫面沒差,非影像縮圖沒量",
+      "kind": "engineering",
+      "rootCause": "fixed-height-single-border-centered-half-pixel",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:影像縮圖實量原位與補 1px 兩次截圖,縮圖上緣那幾列像素完全相同 —— Chrome 把縮圖框對齊整數像素;沒有回報、user 沒要求)",
+      "suggestion": "先量非影像縮圖(副檔名字 + 圖示)在原位與補 1px 兩種情況的墨水位置(照 BL-634 header-tabs-slot-invariants H2 的差分量法);有差才照 BL-634 在縮圖列補 pt-px(置中格 = 96 − 2),連同 file-viewer.anatomy.stories.tsx:136 / :500 兩張示意圖",
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168.md 族 11):把同一個 className / cn() / cva() 的字串合起來判「h-N 或 h-[…] + items-center + 只有 border-b 或 border-t」,601 支 ts/tsx 命中 7 處;對照組 = bl634 還沒合的 chrome-header.tsx:177 / :205 被點名。實量(ds168-rail 的 Storybook 建置,FileViewer 展示--event-photos-collection 開啟):縮圖列框高 96、上框線 1px,縮圖上緣離列頂 16.5px(絕對 820.5);注入縮圖列 padding-top:1px 後上緣 821,兩次截圖縮圖上緣那幾列像素相同(819–820 外框、821 起影像)"
+      ],
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-similar"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-648",
+      "oldIds": [],
+      "title": "elevation.spec.md:202 的排除句只點名 DropdownMenu / ContextMenu 的使用端自選 modal,沒點名 Popover:popover.tsx:74 把 props 原樣交給 Radix Root,modal 時一樣是 body 不收指標、沒有遮罩(37180ed14 修的是「畫在遮罩上面的點不到」,這一格不在它的範圍)",
+      "kind": "engineering",
+      "rootCause": "modal-exclusion-sentence-missing-popover",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:DS 與 apps 內 0 處用 Popover modal;不是看得到的錯、CI 不紅、user 沒要求)",
+      "suggestion": "在 elevation.spec.md:202 同一句補上 Popover,或在 popover.spec.md 寫明 modal 不在支援範圍(二選一照 propose 流程;句子屬規格措辭,先 grep 既有立場)",
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168-overlay.md 族 A 的 A-9):元件面 21 處、閘與程式面 25 行逐處判;已修 9 處、規格登記例外 2 處(DropdownMenu / ContextMenu 自選 modal),只有 Popover 自選 modal 這一格規格沒寫到;從 modal 裡開的 Tooltip / HoverCard / Popover / DropdownMenu 讀 Radix 原始碼確認是 Radix 自己把那一層寫回 pointer-events:auto,不同族"
+      ],
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-similar"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-649",
+      "oldIds": [],
+      "title": "BL-481 把 modal 擋指標改由遮罩本身擋以後,兩處量具的前提沒跟上:hover-color-pair-invariant.mjs:123「pointer-events 是 none 就跳過」對遮罩底下的元件不再成立(現在範圍內沒有開著 modal 的 story,所以不會誤紅、但沒量到);dialog-focus-trap-poc.mjs:15 的說明「body 是 pointer-events:none」已不是事實(POC、不在 CI)",
+      "kind": "engineering",
+      "rootCause": "instrument-premise-stale-after-modal-pointer-change",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:現在不紅、沒有誤判證據;POC 不在 CI;不是看得到的錯、user 沒要求)",
+      "suggestion": "hover-color-pair:下次有瀏覽器時在範圍內放一則開著的 Dialog 跑一次,看會不會誤紅;會紅就改成判「這個點最上面是不是遮罩」(照 a0083f176 layer-order 的改法)。POC 的說明改成現況或標明是 37180ed14 之前的量法",
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168-overlay.md A5-4、A5-5;主報告族 5):全庫找 body pointerEvents 與 aria-modal 共 28 行、12 個檔;三支閘(layer-order、layout-body-edges、header-content-sides)已改成量性質本身;escape-and-focus-contract 讀行內樣式判 Radix 收完了沒,仍成立、不同族"
+      ],
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-650",
+      "oldIds": [],
+      "title": "浮層錨點 / 位置閘有三處判的是代理或只判一半(都有別列兜底):overlay-placement-invariant.mjs:617 右鍵選單那一列找不到 [data-anchor] 就退回 DS 自己算的 span、overlay-cover-anchor-invariant.mjs:374-375 P-plain-sliver 只判看得到點得到不判位置、overlay-detached-anchor-invariant.mjs:62 拿左上角 40×40 代替「不得畫出來」;另 Tooltip 轉接的 harness(overlay-placement-invariant.mjs:667)跑的是 DS 樹的 React 18.3.1,React 19 重掛時的行為只讀了原始碼沒量",
+      "kind": "engineering",
+      "rootCause": "overlay-position-gate-proxy-or-half-check",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:三處都有其他列兜底 —— context-menu-invariant.mjs:564-576 量真的右鍵座標、vanchor 的 A-anchor-mismatch-hidden 兜錨點不一致、錨點脫離時量成 0×0 位置必在左上;React 19 沒有回報;不是看得到的錯、CI 不紅、user 沒要求)",
+      "suggestion": "第一處改比真的指標座標(同 context-menu-invariant);第二處加位置判定;第三處改判「沒有任何浮層被畫出來」;Tooltip 轉接 harness 加 resolveFrom 讓它在產品範本的 React 19 下也跑一次(照 overlay-placement 其他 harness 的寫法)",
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168-overlay.md 族 B 的 G-2、G-4、G-5、B-9):命中 94 行 / 23 檔、判錨點或位置的閘 35 支;vanchor 只修 Popover 是對的(Radix 只有 Popover 會在兩個錨點之間切換,Tooltip / HoverCard / DropdownMenu / ContextMenu 一個範圍只有一個錨點)"
+      ],
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-651",
+      "oldIds": [],
+      "title": "DS 範例把 Tabs overflow=\"menu\" 放進有框線、有內距的框：捲動區左緣停在框線內 12px(md)/ 20px(lg),捲到一半時分頁字在離框線 16 / 24px 處就淡掉 —— 跟 BL-638(Chip 範例)同一個病;tabs.spec.md 也沒有「放進有內距的容器」的組法,而使用端能照做的寫法要擁有者定",
+      "kind": "engineering",
+      "rootCause": "scroll-region-not-reaching-frame-edge-tabs-menu",
+      "status": "open",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168(①:DS 範例裡捲動中的分頁在離框線一份內距處就被切,跟 scroll-area.spec.md「捲動區撐到邊界」與 tabs.spec.md:293 相反;判法照 BL-638 協調者的判定。動手前要擁有者定使用端的組法(product-ui-ux-decision,見 suggestion),定了才改範例與規格;協調者判要不要併進這一版)",
+      "suggestion": "待擁有者決定(product-ui-ux-decision,出處 AGENTS.md#canonical-decision-authority):Chip 的組法是容器內距改由 ChipGroup className 帶(chip.spec.md:166),Tabs 沒有同等的合法路 —— 甲 DS 範例的框宣告 --tab-inset(= 框的左內距):靜止畫面 0 像素差,但 --tab-inset 在 token 分類表是 product: no、產品不寫任何 token(token-creation-invariant C7),使用端照抄會被擋;乙 框的左內距搬給 TabsList className:灰線左端伸到框線、右端不會,畫面會變;丙 Tabs 開一個公開的容器內距參數(新 API)。定案後：四個框照定案改(tabs.stories.tsx:146、:464,tabs.anatomy.stories.tsx:150、:409),tabs.spec.md 在 :293 旁補一句組法(同 chip.spec.md:166 只指向 scroll-area.spec.md);board-scroll-edge-invariant.mjs D 段加 Tabs 選單模式目標,E 段「Tabs menu(單獨使用)」的起始邊界改成框線(否則修後誤紅),兩面對照：修前 md 12 / lg 20 紅並指名、修後 0",
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168-layout.md 族 D):捲動元素 366 個 + 帶框祖先內距 4 筆逐筆判,只有 Tabs menu 這 4 處範例框同族;tabs overflow=\"scroll\" 放在同樣的框裡不是錯(tabs.spec.md:293 箭頭就是邊界)",
+        "2026-12-18 實量(ds168-rail 的 Storybook 建置,拿鎖,Chromium --single-process --no-sandbox):design-system-components-tabs-展示--overflow-menu,框內緣 x=17、捲動容器左緣 x=29(差 12px);捲到一半(scrollLeft 65 / 130)時遮罩 = 0–4px 全透明、4–20px 淡入(相對捲動容器),即離框線 16px 才開始露字;靜止時第一個字離框線 16px(遮罩起始端不透明)"
+      ],
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-similar"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-652",
+      "oldIds": [],
+      "title": "兩句規格的範圍跟實際不符:element-anatomy.spec.md:138「第一行中線」只列兩條例外,沒列 circular-progress.spec.md:200 已宣告的 x-height 中線(circular-progress.tsx:136 inline-flex align-middle);scroll-area.spec.md:82 做法 3 寫「捲動元素尾端的內距各瀏覽器歷來不一致」,但現行三家不一致的是 inline-end(水平)與 flex 容器,block 容器垂直尾端內距都算進捲動範圍(SurfaceBody 的 block-end 內距字面上不符那句)",
+      "kind": "engineering",
+      "rootCause": "spec-scope-sentence-mismatch",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:畫面都對、規格自己有宣告,只是另一份規格的範圍句沒跟上;不是看得到的錯、CI 不紅、user 沒要求)",
+      "suggestion": "element-anatomy.spec.md 那段補一條指向 circular-progress.spec.md:200;scroll-area.spec.md:82 那句的範圍寫成 inline-end / flex 容器(改前先讀那句所在的段落與出處)",
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168-layout.md 族 C「規格一致性」與族 D SurfaceBody 那一列)"
+      ],
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-653",
+      "oldIds": [],
+      "title": "header-tabs-slot-invariants.mjs 用 .border-r 認頁首左格(畫法當身分,M37),H4-左格自己沒有「該有左格卻找不到」的在場檢查：現在 CI 那一則(appshell 展示--primary-header,railLine: true)找不到時會以儀器失效紅、H1 也會紅(只是訊息指錯原因),但以後新增帶 leadingRail、沒標 railLine 的範例,H4 會整段默默跳過",
+      "kind": "engineering",
+      "rootCause": "gate-identity-by-class-header-rail",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:現在不會默默綠;不是看得到的錯、CI 不紅、user 沒要求)",
+      "suggestion": "左格掛穩定標記(例 data-header-rail,前例 button-group.tsx:119-121 data-action-divider),閘只認這個標記;H4-左格對有 leadingRail 的頁首先斷言找得到左格,找不到記儀器失效;對照組：拿掉標記要紅並指名",
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168-layout.md 族 E):rg 60 行 / 29 檔、JSX 34 個元素;唯一真命中 chrome-header.tsx:189 已由包 rail 29488b7d 修;另外 36 行用 class 當身分的閘逐一看過,找不到時都會紅"
+      ],
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-654",
+      "oldIds": [],
+      "title": "兩支 hook 的判準比規格窄(現在 0 處):C17(check_consumer_app_invariants.sh:577-722)只認名字以 Button / ButtonGroup 結尾或 <button> 的鄰居、只認字面 orientation=\"vertical\"、只認 Separator / DS.Separator;C.4(check_pattern_invariants.sh:471-511)只抽雙引號字面 className,不認 cn()、單引號、模板字串、常數與 cva 基底字串",
+      "kind": "engineering",
+      "rootCause": "hook-predicate-narrower-than-spec",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:規格寫的每種寫法在 repo 裡都是 0 處,沒有漏抓的實例;不是看得到的錯、CI 不紅、user 沒要求)",
+      "suggestion": "照 meta-patterns M7 Sub-rule M34 的三欄表擴 regex(C17:Tooltip / *Trigger asChild 包的按鈕、非 Button 名的操作控件、Separator 改名匯入、orientation 變數;C.4:cn() / 單引號 / 常數);每擴一種寫法在 hook 測試加一題兩面對照",
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168-text.md G 族):C17 命中 7、C.4 命中 14 逐處判;9 種規格涵蓋而 hook 不認的寫法,每種在 repo 0 處;isolate 包的 action-bar 第五節孤立例外已在閘檔頭寫明「日後範例加入要同時加豁免」"
+      ],
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-similar"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-655",
+      "oldIds": [],
+      "title": "影片拍攝 capture.cjs 其餘以「被呼叫那一刻的虛擬時間」定起點的地方 —— 產品呼叫 Animation 的 play / pause / reverse / finish / currentTime / playbackRate / updatePlaybackRate(hookAnimations)、平滑捲動 scrollTo / scrollBy / scrollIntoView(animateScroll)、產品程式 focus() 觸發的游標重新開始 —— 產品若在瀏覽器照真實時間派發的回呼裡做這些事(網路回應、animationend / transitionend、ResizeObserver / IntersectionObserver、scroll、版面變動後的 hover 更新、selectionchange),起點跟著 Chromium 派發的時機走:落在下一次 page.clock.runFor 之前或之中,差 1 ms 到一格,同一個 take 拍兩次可能不同。跟 8123d6f89 修掉的游標(selectionchange)同一個形狀,差在觸發的是產品程式;推論,目前沒有 take 觀察到",
+      "kind": "engineering",
+      "rootCause": "virtual-time-anchor-read-in-real-time-callback",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:CI 唯讀比對 15 次只在第 76 格重現不了,那一格是游標、8123d6f89 已修,沒有觀察到這一類;不是看得到的錯、CI 不紅、user 沒要求)",
+      "suggestion": "先造對照組再決定修不修:self_clocked 測試頁加一個在 animationend(或 ResizeObserver)回呼裡 play() 的動畫、一個在 scroll 回呼裡 scrollIntoView smooth 的捲動,take 各拍四次逐格比位置;重現得出來,把這幾支 hook 的起點改成可重現的虛擬時間(例:最近一次動作或下一格的時間)並照 8123d6f89 的寫法加兩面對照;重現不出來,在 capture.md「鎖不住、也偵測不到的」補一句",
+      "evidence": [
+        "2026-12-18 filmro 相似 bug 掃描(ds168-simbug 的 tmp/merge168/reports/simbug-168-filmro.md 第二節):capture.cjs(filmro 4b235e1f9 行號)hookAnimations 第 87-116 行每支包住的方法以 now() 定錨、animateScroll 第 427 行 const t = now()、focusin / focusout / input 第 382-383 行以 0 ms 計時器重新開始;8123d6f89 的 commit 寫明 Chromium 另外排進工作佇列的事件會落在 runFor 之前或每個計時器之後讓出事件迴圈的空檔,那裡新建的 0 ms 計時器再加 1 ms"
+      ],
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-similar"
+      },
       "verifiedAt": "2f991b841"
     }
   ],
