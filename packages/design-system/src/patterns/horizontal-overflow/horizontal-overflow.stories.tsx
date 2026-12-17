@@ -10,7 +10,7 @@ import {
   useScrollEdges,
   useScrollByPage,
   buildFadeMask,
-  ARROW_BUTTON_WIDTH,
+  ARROW_BUTTON_WIDTH_CSS,
   OverflowScrollArrow,
   OverflowMenuTriggerButton,
 } from './horizontal-overflow'
@@ -58,7 +58,7 @@ function FilmstripScrollDemo() {
     canScroll,
     atStart,
     atEnd,
-    reserveArrowWidth: ARROW_BUTTON_WIDTH,
+    reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS,
   })
 
   return (

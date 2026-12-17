@@ -36,7 +36,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { ARROW_BUTTON_WIDTH,
+import { ARROW_BUTTON_WIDTH_CSS,
   useScrollEdges,
   useScrollByPage,
   useRevealSelected,
@@ -605,14 +605,14 @@ const THUMB_SIZE = 64 // px, 固定
 const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, labels }: FilmstripProps) {
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
-  const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: ARROW_BUTTON_WIDTH })  // 2026-07-04:消 SSOT 硬寫(spec 禁止重新定義 ARROW_BUTTON_WIDTH)
+  const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS })  // 箭頭實際寬(跟著密度;horizontal-overflow 單一來源,2026-12-17 起不再寫死 32)
 
   // 目前那張(aria-current)置中:切換檔案(點縮圖 / ← → / 程式改 index)、Tab 鍵焦點、縮放視窗 —— 同一個 primitive
   //(horizontal-overflow.spec.md「選到就露出來」,對齊 B;2026-11-11 前這裡自己寫一份 scrollIntoView,只看 activeIndex)
   useRevealSelected(scrollRef, {
     itemSelector: '[data-thumb-index]',
     selectedAttribute: { name: 'aria-current', value: 'true' },
-    reserveArrowWidth: ARROW_BUTTON_WIDTH,
+    reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS,
   })
 
   return (
