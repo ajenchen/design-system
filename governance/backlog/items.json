@@ -25742,7 +25742,7 @@
       "id": "BL-632",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "scroll-viewport-stops-short-of-edge",
       "valueGate": "①",
       "orderReason": "排 0.1.0-beta.168(①③:user 在 workspace Docs 實機看到、要求查清;全 DS 掃描:真的壞 1 處、規則缺 1 條、選單缺組法、header 分頁列規格寫反待對照,範圍見 suggestion)",
@@ -25764,9 +25764,18 @@
         "2026-12-17 協調者核對 workspace 回報(存檔 tmp/wip-2026-11-25-backup/notes/b168/triage/2026-12-17-workspace-scroll-edge.txt):dropdown-menu.tsx:329-330 DropdownMenuContent 的 py-2 在 ScrollArea 內層(做對);:697 DropdownMenuSeparator `my-2 h-px bg-divider`;scroll-area.spec.md 沒有「捲動區貼齊邊界、留白放進內容」的規則;看板前例 BL-354 的做法 BOARD_SCROLL_BLEED(_board-layout.ts)只在看板裡。全 DS 掃描進行中。",
         "2026-12-17 全 DS 掃描(協調者派唯讀子代理掃 packages/design-system/src、apps/template 每個捲動容器外 5 層祖先的內距,另手追跨元件傳入的內距;協調者逐行核對):(1) 真的壞 1 處:FileViewer 底部縮圖列 file-viewer.tsx:624 外層 px-[var(--layout-space-loose)]、捲動區在 :630-635,縮圖捲到一半時在離邊一份 loose 處被切(file-viewer.spec.md「Filmstrip 規則」沒寫內距放哪,不是 user 定的);(2) 規則寫成相反 1 類:header-canonical.spec.md:177 與 tabs.spec.md:291 規定 header 裡溢出模式(scroll / menu)的分頁列「捲動區停在內容邊」、內距在捲動區外,兩處都標【AI 推導】(user 原話是問句),影響所有帶溢出分頁的 header,閘 header-tabs-slot-invariants.mjs W2-溢出 守著這條;(3) 陷阱 1 處:選單沒有「中間一段捲動」的正式做法(DS 自己的選單做對:dropdown-menu.tsx:329-330),dropdown-menu.spec.md:89、92 還寫「Content 的 py-2」(過時);(4) 範例 1 處:scroll-area.principles.stories.tsx:130 錯誤示範把內距放在捲動區外層。做對的有十幾處(Dialog / Sheet 主體 dialog.tsx:490-491、側欄 sidebar.tsx:979、選單本身、看板 BOARD_SCROLL_BLEED、AgentPanel、ProfileCard、TimePicker、Coachmark…)。根因:這條原則沒有通用規則 —— 只散在 overlay-surface.spec.md:82(只管 Dialog / Sheet 主體)、calendar.spec.md:348、app-shell.spec.md:77 與看板程式註解 _board-layout.ts:35-41,scroll-area.spec.md 沒有;也沒有通用幾何檢查。",
         "2026-12-17 user 在協調者問「照這個範圍排進 168 修嗎?」之後回「排進168」(原話在 BL-631 source 同一則訊息末行)。",
-        "2026-12-17 workspace 產品端掃描(7 個 app 頁 + 117 支 story,打開所有 aria-haspopup,截圖逐一判):Docs 選單已在產品修(PR #156,分隔線靠捲動區那側 8px 移進捲動內容);同一個病在 DS horizontal-overflow 家族:平台 Approvals 的 Tabs menu 模式(單獨使用,AI agent 開著寬度不夠時)左邊離分隔線 13px、右邊離展開鈕 8px 就切;Tasks 到期日 ChipGroup scroll 模式(有左右箭頭)左邊離箭頭 12px、右邊 16px 就切;產品沒加內距,空白來自 TABS_SCROLLER_FOCUS_ROOM_CLASS(tabs.tsx:90)與箭頭外間距 → 第 (6) 點範圍 = 整個 horizontal-overflow 家族(Tabs scroll / menu 不論在不在 header、ChipGroup scroll、FileViewer 縮圖列)。看板欄、app rail、詳情更多動作選單經截圖判定不是這個病。"
+        "2026-12-17 workspace 產品端掃描(7 個 app 頁 + 117 支 story,打開所有 aria-haspopup,截圖逐一判):Docs 選單已在產品修(PR #156,分隔線靠捲動區那側 8px 移進捲動內容);同一個病在 DS horizontal-overflow 家族:平台 Approvals 的 Tabs menu 模式(單獨使用,AI agent 開著寬度不夠時)左邊離分隔線 13px、右邊離展開鈕 8px 就切;Tasks 到期日 ChipGroup scroll 模式(有左右箭頭)左邊離箭頭 12px、右邊 16px 就切;產品沒加內距,空白來自 TABS_SCROLLER_FOCUS_ROOM_CLASS(tabs.tsx:90)與箭頭外間距 → 第 (6) 點範圍 = 整個 horizontal-overflow 家族(Tabs scroll / menu 不論在不在 header、ChipGroup scroll、FileViewer 縮圖列)。看板欄、app rail、詳情更多動作選單經截圖判定不是這個病。",
+        "2026-12-17 0.1.0-beta.168 包 bl632(b31aa9de3、5ce991039):(1) packages/design-system/src/components/ScrollArea/scroll-area.spec.md 新增「捲動區撐到邊界(留白放進捲動內容)」:規則、DS 四種做法表(內層 div 帶內距 / 群組自帶 / 捲動元素自己帶 / 負外距把內距搬進內容,各附實例)、怎麼判、由來;禁止事項加一條;overlay-surface.spec.md Body overflow、calendar.spec.md「+N」清單浮層、app-shell.spec.md 右側面板三處改指向它。(4) scroll-area.principles.stories.tsx 巢狀反例的內距搬進內層。",
+        "2026-12-17 (2) packages/design-system/src/components/FileViewer/file-viewer.tsx 縮圖列:外層的 px loose 搬到內層群組,捲動區、箭頭、淡出遮罩貼縮圖列左右邊(file-viewer.spec.md「Filmstrip 規則」加一條)。像素:1024 / 560 寬(縮圖放得下)修前修後 0 像素差;400 寬(放不下)差 2258 像素,全部在兩處 —— 選中框左緣修前被捲動區切掉 2px、修後完整;右側淡出遮罩起點隨捲動區右移 16px(淡出一路到縮圖列右邊)。",
+        "2026-12-17 (3) dropdown-menu.spec.md 新增「上下固定、中間一段捲動」組法(ScrollArea + DropdownMenuSeparator,捲動區直接貼分隔線、上下 8px 放進捲動內容;要搜尋改用 SelectMenu 型清單),:89 / :92 的「Content 的 py-2」改成現況(py-2 在 ScrollArea 內層)。",
+        "2026-12-17 (6) 世界級對照(讀主分支原始碼,出處逐字寫進 tabs.spec.md):有兩端內距的 5 個實作(Compose TabRow、Flutter TabBar、Android TabLayout、Polaris 手機版、Primer UnderlinePanels)全放在捲動區裡;另 8 家(MUI、material-web、Angular、Ant、Carbon、Radix、EUI、Spectrum)沒有內距、捲動區到邊,有箭頭或「更多」的停在按鈕邊;沒有一家放在捲動區外 → 一致,照規定改。menu 模式:捲動區左撐到頁首邊、右撐到 ⌄ / 尾端插槽(packages/design-system/src/components/Tabs/tabs.tsx TABS_MENU_SCROLLER_ROOM_CLASS / TABS_LIST_END_BEFORE_TRAILING、packages/design-system/src/components/Tabs/tabs-trailing.tsx TABS_TRAILING_AFTER_SCROLLER_CLASS、packages/design-system/src/patterns/header-canonical/chrome-header.tsx 多給 --tabs-inset);靜止時第一個字離頁首邊、最後一個字到 ⌄ 都仍是一份 loose;scroll 模式箭頭就是邊界、不推;⌄、尾端插槽、箭頭位置不動。尾端插槽寫成函式、這一輪回 null 時,⌄ 照「前面是捲動區」排(resolveTabsEndContent,TabsEndSlot 共用)。header-canonical.spec.md Rule W2 那句跟著改。",
+        "2026-12-17 (5) 擴既有閘 scripts/gates/browser/board-scroll-edge-invariant.mjs(不新開閘、不新開 CI job):加 D 段「捲動區到邊」,沿捲動軸往外逐像素探,遇到第一個畫得出邊的祖先或兄弟算邊界、空白 ≥ 2px 紅,同邊裁切祖先不算;目標 = FileViewer 縮圖列、選單本體、對話框內容,各兩種密度。兩面對照:修前建置縮圖列 md 左右各空 16、lg 各空 24 紅並指名(exit 1),修後 0 / 0 綠;選單本體與對話框內容修前修後都綠(綠燈對照)。scripts/gates/browser/header-tabs-slot-invariants.mjs W2-a / W2-溢出 / W4 改量 menu 捲動區撐到邊:修後 exit 0、修前 exit 1(W2-溢出撐到頁首邊 / 撐到 ⌄ 兩密度、W4 menu 格、W2-a 共 19 項紅)、--selftest exit 0(新對照組 G 捲動區退回修前必紅)。M32 五題:弄壞會紅(修前建置與對照組 G);CI 呼叫 = test:board-scroll-edge 與 header-tabs-slot 原有 job;等元素本身出現再等版面靜止;靠 openStory / waitForSelector 不靠固定睡眠;只多 3 則故事 × 2 密度,抓的是 user 回報的那一類錯。",
+        "2026-12-17 規格核對 r1(tmp/merge168/reports/bl632-review-r1.md)必修 2 條,都是規格字句不實、程式沒錯,5ce991039 修:(a) scroll-area.spec.md 規則句、tabs.spec.md 溢出模式那段、dropdown-menu.spec.md 組法那句原寫「靜止時看起來一樣 / 不變」,改成「放得下時一樣;放不下時被切的那一端改切在邊界上」,分頁列那句寫明停在開頭時右端淡出移 12px(md)、字的位置不變;(b) header-canonical.spec.md Row 2 的 HEADER_TABS_SLOT_WRAPPER_CLASS 等號後補上 --tabs-inset 第二段。非必修 9 條依價值閘不修(不是 user 看得到的錯、CI 不紅、user 沒要求),其中 N6(workspace 那份選單要照新組法改才會好)交件時轉協調者。",
+        "2026-12-17 本機檢查 exit 0:governance:check、gate-reachability(著落段數基線跟著降:calendar 22→21、dropdown-menu 15→14、file-viewer 25→24、scroll-area 11→10、tabs 26→25、overlay-surface 12→11)、owner-claims --base=b8788594e(scroll-area.spec.md:103 → 121 兩處行號引用已改)、code-pointer-liveness、audit-spec-deadlinks、add-reciprocal-pointers --check(重產補 19 行回指後)、gen-llms-txt --check、backlog --check、implements-trace --check-files;hook 測試 test_check_tabs_content_chrome_body_double_gap 17/17、test_chrome_header_dispatcher 17/17、test_hook_integrity_classification 32/32;build:lib + storybook build 成功;release-notes-coverage 本機紅是帳本只交草稿(草稿 dsChanges 涵蓋這 4 檔)。",
+        "2026-12-17 協調者合回核對(合 8b8235003):① 產品端量到的 Tasks 到期日 ChipGroup scroll 模式「離箭頭 12px / 16px 就切」不是本項的病 —— 捲動容器本身就撐到 ChipGroup 兩端(packages/design-system/src/components/Chip/chip.tsx 的 ScrollChipGroup:外層 relative、捲動 div 無內距,箭頭以 absolute left-0 / right-0 疊在捲動區上),那段是規格定的溢出淡出(patterns/horizontal-overflow/horizontal-overflow.tsx FADE_WIDTH = 16,buildFadeMask 在箭頭底下全透明、箭頭邊起 16px 漸顯;horizontal-overflow.spec.md「fade 會延伸到 arrow button 底下」),與 Tabs scroll 模式同一個結構,落在本包「scroll 模式不動(箭頭就是邊界)」的判定(bl632-review-r1.md T3 做到);平台 Approvals 的 Tabs menu 模式由本包修好(捲動區撐到容器邊與 ⌄)。② 交件非必修 N6(workspace 切換 space 選單要照新組法改):產品已在 workspace PR #156 修過(分隔線靠捲動區那側的 8px 移進捲動內容,本項 2026-12-17 產品端掃描證據),DS 端組法已寫進 dropdown-menu.spec.md;不在待辦開列,0.1.0-beta.168 發版通知產品時附上這段組法讓它對照。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     }
   ],
   "nonTaskPrompts": [
@@ -26473,6 +26482,24 @@
       "reason": "詢問已完成的 npm 鏡像支援(BL-217 / BL-511 / BL-516)在做什麼、要求白話說明,協調者口頭解釋,不新增任務",
       "goal": {
         "notTaken": "解釋既有做法,不另收"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T09:24:08.710Z",
+      "quote": "你趕快告訴tt,叫他看我的回應",
+      "reason": "要協調者轉告產品 session(TT)去讀擁有者留的回應與佇列中的訊息,協調者已轉達;不新增 DS 任務",
+      "goal": {
+        "notTaken": "跨 session 轉達,不另收"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T09:27:12.285Z",
+      "quote": "我指的是要他趕快看還在佇列中的訊息",
+      "reason": "要協調者轉告產品 session(TT)去讀擁有者留的回應與佇列中的訊息,協調者已轉達;不新增 DS 任務",
+      "goal": {
+        "notTaken": "跨 session 轉達,不另收"
       }
     }
   ]
