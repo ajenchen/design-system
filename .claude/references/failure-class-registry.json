@@ -2067,6 +2067,11 @@
   }
  },
  "textOnlyRules": [
+ {
+  "ref": "packages/design-system/src/components/Chip/chip.spec.md#Layout",
+  "sha": "a73d5ffd2a6c",
+  "reason": "整段只有文字,沒有檢查宣告引用這一段:表格是 wrap / scroll / menu 三種排版的行為與用途說明,行為的實作與量測住 horizontal-overflow.spec.md 與它的閘(遮罩、箭頭、選到就露出來);「scroll / menu 放進有內距的容器」那句是給使用端的組法,AI 仍要做 —— 在產品的容器裡放 ChipGroup scroll / menu 時把容器左右那一份內距改由 className 帶(menu 只搬左邊),機器讀不到產品容器的組法。DS 自己的兩則範例(排版對照表、超出處理原則)的 scroll 框由 scripts/gates/browser/board-scroll-edge-invariant.mjs D 段照通用規則 scroll-area.spec.md「捲動區撐到邊界」量(BL-NEW-2 修前建置兩面對照)。"
+ },
   {
    "ref": "AGENTS.md#專案 Stack",
    "sha": "b3a1b02efa47",
