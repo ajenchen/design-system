@@ -143,7 +143,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-story-film/assets/engine/src/Film.tsx",
-      "sha256": "795575f403e169acf1e2258145b169dd476f14a32a57b68453ab8d8ce6d5ab80",
+      "sha256": "6b14dfacedf00a3079510d87507b0b4d0b837087748a51f9c08f00a9a21cf65a",
       "source": "providers/codex/skills/product-story-film",
       "classification": null,
       "destination": null
@@ -415,7 +415,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-story-film/scripts/capture.cjs",
-      "sha256": "6d660726062bf542d635a4408c5c0b6ab745dec78a909c8fb9af07789f607197",
+      "sha256": "6c08197555626857cdcdf8dc2828612c1651b41364ef3fa2a33c4b74edb5d379",
       "source": "providers/codex/skills/product-story-film",
       "classification": null,
       "destination": null
@@ -1743,7 +1743,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/approval-evidence.mjs",
-      "sha256": "a7a85f63d09a34c0363b249496dc39872117838d73ce76e3306c09c19dd12350",
+      "sha256": "8fe4c3c81b4c8ce6dcdf41d3007f8914ed648c4c085aaa2140a047a19ce80b13",
       "source": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
       "classification": null,
       "destination": null
@@ -1983,7 +1983,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-story-film/assets/engine/src/Film.tsx",
-      "sha256": "795575f403e169acf1e2258145b169dd476f14a32a57b68453ab8d8ce6d5ab80",
+      "sha256": "6b14dfacedf00a3079510d87507b0b4d0b837087748a51f9c08f00a9a21cf65a",
       "source": "skills/product-story-film/assets/engine/src/Film.tsx",
       "classification": null,
       "destination": null
@@ -2255,7 +2255,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-story-film/scripts/capture.cjs",
-      "sha256": "6d660726062bf542d635a4408c5c0b6ab745dec78a909c8fb9af07789f607197",
+      "sha256": "6c08197555626857cdcdf8dc2828612c1651b41364ef3fa2a33c4b74edb5d379",
       "source": "skills/product-story-film/scripts/capture.cjs",
       "classification": null,
       "destination": null
@@ -2911,7 +2911,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-story-film/assets/engine/src/Film.tsx",
-      "sha256": "795575f403e169acf1e2258145b169dd476f14a32a57b68453ab8d8ce6d5ab80",
+      "sha256": "6b14dfacedf00a3079510d87507b0b4d0b837087748a51f9c08f00a9a21cf65a",
       "source": "skills/product-story-film/assets/engine/src/Film.tsx",
       "classification": null,
       "destination": null
@@ -3183,7 +3183,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-story-film/scripts/capture.cjs",
-      "sha256": "6d660726062bf542d635a4408c5c0b6ab745dec78a909c8fb9af07789f607197",
+      "sha256": "6c08197555626857cdcdf8dc2828612c1651b41364ef3fa2a33c4b74edb5d379",
       "source": "skills/product-story-film/scripts/capture.cjs",
       "classification": null,
       "destination": null
@@ -3887,7 +3887,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-story-film/assets/engine/src/Film.tsx",
-      "sha256": "795575f403e169acf1e2258145b169dd476f14a32a57b68453ab8d8ce6d5ab80",
+      "sha256": "6b14dfacedf00a3079510d87507b0b4d0b837087748a51f9c08f00a9a21cf65a",
       "source": null,
       "classification": null,
       "destination": null
@@ -4159,7 +4159,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-story-film/scripts/capture.cjs",
-      "sha256": "6d660726062bf542d635a4408c5c0b6ab745dec78a909c8fb9af07789f607197",
+      "sha256": "6c08197555626857cdcdf8dc2828612c1651b41364ef3fa2a33c4b74edb5d379",
       "source": null,
       "classification": null,
       "destination": null

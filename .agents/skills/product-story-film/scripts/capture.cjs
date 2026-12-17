@@ -864,12 +864,12 @@ async function main() {
     return out;
   }
 
-  let tBase = null;
+  let clockBase = null;
   const liveOpen = new Map();
   function trackLive(items) {
     const here = new Set();
     for (const it of items) {
-      const t0 = it.t0 === undefined ? undefined : Math.round((it.t0 - tBase) * 100) / 100;
+      const t0 = it.t0 === undefined ? undefined : Math.round((it.t0 - clockBase) * 100) / 100;
       const key = `${it.k}|${it.r.join(',')}|${t0 === undefined ? '' : t0}`;
       if (here.has(key)) continue;
       here.add(key);
@@ -887,11 +887,11 @@ async function main() {
     carry -= step;
     await page.clock.runFor(step);
     const s = await syncAll();
-    if (tBase === null) tBase = s.t ?? 0;
+    if (clockBase === null) clockBase = s.t ?? 0;
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 90, clip: { x: 0, y: 0, width: VIEW.width, height: VIEW.height, scale: DPR } });
     fs.writeFileSync(path.join(dir, `f${String(frame).padStart(5, '0')}.jpg`), Buffer.from(data, 'base64'));
     meta.frames.push([Math.round(mouse.x * 10) / 10, Math.round(mouse.y * 10) / 10, mouse.down ? 1 : 0, mouse.visible ? 1 : 0]);
-    meta.t.push(s.t === null ? null : Math.round((s.t - tBase) * 100) / 100);
+    meta.t.push(s.t === null ? null : Math.round((s.t - clockBase) * 100) / 100);
     trackLive(s.live);
     frame++;
   }
