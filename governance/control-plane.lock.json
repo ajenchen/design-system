@@ -10,7 +10,7 @@
   "contractDigest": "sha256:cfd7177287aca3c76ab897f0f0221fea1a21541d0599e4a1ec1a9141729cd15f",
   "files": [
     {
-      "hash": "sha256:c00f9a66cfe34b4217d2d8c2402e4d1f526e003d087fd65560a6487610a085c7",
+      "hash": "sha256:919e955857728fdb8b0adae0b901b57fba5ebc134c831fede805b995f05c5233",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:6441f08a8e6262107fc7b0d43f81d3dd74b7c17902fe46ca2347115410048235",
+      "hash": "sha256:aabb74b5c46cb6bb6417008462e7532b181582f1cbc16fe1b98f88e3f546c644",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 143844,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:9b8cb2429d943316a029ef2197d6a1eba50a1a04107b249789d1552cff2f827a",
+  "inputDigest": "sha256:7a85d7610f0272c5bccc596c18e8bd399facfe390d23cc938230395c53817d47",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -566,7 +566,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:e2d05a31856506252e4fb8c745dc4bee646826220375bbaec23927973741adc9",
+  "snapshotDigest": "sha256:2933e21b641f473e2f8ed404200be6d561d979d0d02223bb7c53efb8263e2463",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -2991,12 +2991,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a5ddda12a0cc4ead2d26605d3513e396a2ee7f32dfe14bb99c8e60440e36b8c8",
+      "hash": "sha256:10abae84db1009fcb2d4036b465dac94270d28971b7a284bca73ba2057142bc4",
       "id": "product-template-audit-workflow",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/.github/workflows/audit.yml",
-      "size": 1903,
+      "size": 2876,
       "type": "file"
     },
     {
