@@ -16,7 +16,7 @@ import { spawnSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
-import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-path-at-rev.mjs'
+import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
 import { HUMAN_ONLY_SCOPES, corpusTextsFrom, deferralProblems, deferralStatusLines, deferrals, scheduledVersion, scheduledVersionLabel, withScheduledVersion } from '../../lib/schedule-deferral.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')

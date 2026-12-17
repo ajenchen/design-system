@@ -9,7 +9,7 @@ import { captureClosedGitHubToken, runClosedGh, runClosedGit } from '../lib/clos
 import { LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, releaseNotesMissingFromText, renderReleaseNotes } from '../../packages/design-system/tools/changes/ledger.mjs'
 import { inspectReleaseSet } from './release-set.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
-import { GIT_OUTPUT_MAX_BYTES } from '../lib/git-path-at-rev.mjs'
+import { GIT_OUTPUT_MAX_BYTES } from '../lib/git-output-cap.mjs'
 
 const sleep = milliseconds => new Promise(done => setTimeout(done, milliseconds))
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))

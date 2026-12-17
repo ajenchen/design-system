@@ -8,7 +8,7 @@
 //         另重現 0.1.0-beta.162 DataTable 逐像素閘的症狀:宣告清單搬過檔,基準用新路徑讀不到 → 兩筆舊宣告同時生效、丟例外;
 //         跟著改名讀 → 只有這一次新加的那一筆生效;搬檔那一步沒改、之後才大改(兩端相似度 < 50%)→ 逐個 commit 追得到舊路徑
 //         (只比兩端的對照組認不出);淺 clone / 逐個追失敗 → 丟錯
-//         共用緩衝上限 GIT_OUTPUT_MAX_BYTES(0.1.0-beta.168):超過 1 MiB 的 git show,修前寫法(不帶 maxBuffer)ENOBUFS、
+//         共用緩衝上限 GIT_OUTPUT_MAX_BYTES(0.1.0-beta.168;住 scripts/lib/git-output-cap.mjs):超過 1 MiB 的 git show,修前寫法(不帶 maxBuffer)ENOBUFS、
 //         帶共用上限(execFileSync / spawnGitRunner / readFileAtRev / 封閉 git)讀得完整;真 repo 最大的追蹤檔到上限的 1/4 就紅
 //   紅: 任一面錯(搬過的讀成 null、新加的讀到東西、讀不到被當成 null、對照組的天真讀法沒有失敗、
 //       修前寫法讀超過 1 MiB 的檔沒有 ENOBUFS、共用上限讀不完整、最大的追蹤檔到上限的 1/4)→ 斷言失敗、exit 1
@@ -20,7 +20,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { GIT_OUTPUT_MAX_BYTES, GitPathAtRevError, createGitPathReader, parseRenameLog, parseRenameStatus, pathAtRev, readFileAtRev, spawnGitRunner } from '../../lib/git-path-at-rev.mjs'
+import { GitPathAtRevError, createGitPathReader, parseRenameLog, parseRenameStatus, pathAtRev, readFileAtRev, spawnGitRunner } from '../../lib/git-path-at-rev.mjs'
+import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
 import { runClosedGit } from '../../lib/closed-tool-execution.mjs'
 import { activeDeclarations, parseDeclarations } from '../../lib/data-table-baseline-judge.mjs'
 
@@ -282,5 +283,5 @@ test('共用上限的餘裕:真 repo HEAD 最大的追蹤檔不到 GIT_OUTPUT_MA
   const largest = blobs.reduce((top, blob) => (blob.size > top.size ? blob : top))
   assert.ok(largest.size * 4 <= GIT_OUTPUT_MAX_BYTES,
     `${largest.path} 有 ${largest.size} bytes,已到 git 共用緩衝上限 GIT_OUTPUT_MAX_BYTES(${GIT_OUTPUT_MAX_BYTES})的 1/4 —— `
-    + '拆檔(待辦正本 / 帳本),或改 scripts/lib/git-path-at-rev.mjs 那一個值(封閉 git 的上限要一起看),別等到某個 git show 丟 ENOBUFS')
+    + '拆檔(待辦正本 / 帳本),或改 scripts/lib/git-output-cap.mjs 那一個值(封閉 git 的上限要一起看),別等到某個 git show 丟 ENOBUFS')
 })
