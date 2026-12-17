@@ -537,9 +537,9 @@ function RecapView({ s, local, metas }: { s: RecapShot; local: number; metas: Re
   const nodes = tiles.map((tl, i) => {
     const R = rects[i]
     const isLanding = !!landShot && i === s.landing!.tile
-    const enterAt = tl.at ?? 0
-    const sp = isLanding ? 1 : spring(local - enterAt, 0, { stiffness: 170, damping: 22 })
-    if (!isLanding && local < enterAt) return null
+    const tAt = tl.at ?? 0
+    const sp = isLanding ? 1 : spring(local - tAt, 0, { stiffness: 170, damping: 22 })
+    if (!isLanding && local < tAt) return null
     const cxy: [number, number] = [lerp(R[0] + R[2] / 2, W / 2, conv), lerp(R[1] + R[3] / 2, H / 2, conv)]
     const shrink = 1 - 0.9 * conv
     let clip: Rect, cam: Cam, radius: number, shadowA: number

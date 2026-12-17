@@ -80,7 +80,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/assets/engine/src/Film.tsx",
-      "sha256": "6b14dfacedf00a3079510d87507b0b4d0b837087748a51f9c08f00a9a21cf65a",
+      "sha256": "795575f403e169acf1e2258145b169dd476f14a32a57b68453ab8d8ce6d5ab80",
       "mode": "644"
     },
     {
@@ -250,7 +250,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/capture.cjs",
-      "sha256": "915256f5c99246d220426897bff25b004d8d64eb8815b0ae8fe2237c2d3c0bb8",
+      "sha256": "14599a12267f8b054609083bcd3ec9f382b5b7f2c9d4cf260528aade4f57dec5",
       "mode": "644"
     },
     {
@@ -670,7 +670,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/assets/engine/src/Film.tsx",
-      "sha256": "6b14dfacedf00a3079510d87507b0b4d0b837087748a51f9c08f00a9a21cf65a",
+      "sha256": "795575f403e169acf1e2258145b169dd476f14a32a57b68453ab8d8ce6d5ab80",
       "mode": "644"
     },
     {
@@ -840,7 +840,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/capture.cjs",
-      "sha256": "915256f5c99246d220426897bff25b004d8d64eb8815b0ae8fe2237c2d3c0bb8",
+      "sha256": "14599a12267f8b054609083bcd3ec9f382b5b7f2c9d4cf260528aade4f57dec5",
       "mode": "644"
     },
     {
@@ -1385,7 +1385,7 @@
     },
     {
       "path": "governance/bin/approval-evidence.mjs",
-      "sha256": "8fe4c3c81b4c8ce6dcdf41d3007f8914ed648c4c085aaa2140a047a19ce80b13",
+      "sha256": "a7a85f63d09a34c0363b249496dc39872117838d73ce76e3306c09c19dd12350",
       "mode": "644"
     },
     {
@@ -1445,7 +1445,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "c4eb67b3e1afb422679ae1f1d0f08d7082cc643cb597c1eebd418dd4a28f8ef2",
+      "sha256": "fb644fd272619f14416da1484b71c09c453f8cd409818e3ba5dcaf0bdfe6d15a",
       "mode": "644"
     },
     {
