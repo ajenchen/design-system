@@ -507,11 +507,11 @@ export const SizeMatrix = {
           <tr>
             <Td>Text 字體</Td>
             {PRESET_SIZES.map((s) => {
-              const textSizePx = getTextSize(s)
+              const tPx = getTextSize(s)
               return (
                 <Td key={s} mono>
-                  <div className="text-fg-secondary">{textSizePx}px</div>
-                  <div className="text-fg-muted text-[10px]">{Math.round(textSizePx / s * 100)}%</div>
+                  <div className="text-fg-secondary">{tPx}px</div>
+                  <div className="text-fg-muted text-[10px]">{Math.round(tPx / s * 100)}%</div>
                 </Td>
               )
             })}

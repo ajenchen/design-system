@@ -1000,8 +1000,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         // 同層移動後的 1-based 新序數(播報用):移除 source 再插入的模擬;同層總數不變。
         const movedIndex = (targetId: string, position: 'before' | 'after'): number => {
           const order = siblings.map((el) => el.dataset.treeId).filter((id) => id !== sourceId)
-          const indexOfTarget = order.indexOf(targetId)
-          return (position === 'before' ? indexOfTarget : indexOfTarget + 1) + 1
+          const tIdx = order.indexOf(targetId)
+          return (position === 'before' ? tIdx : tIdx + 1) + 1
         }
 
         switch (key) {
