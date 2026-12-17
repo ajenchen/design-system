@@ -127,7 +127,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-story-film/assets/engine/package-lock.json",
-      "sha256": "090c042a52f65f944604a187fbf016374d02a83500a6954ddb4ce09067b9c4e6",
+      "sha256": "f0cb45e7385b249deef6fceeb45fa79f4b0ddf88a10ee2bb0069644a81b6f0cb",
       "source": "providers/codex/skills/product-story-film",
       "classification": null,
       "destination": null
@@ -135,7 +135,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-story-film/assets/engine/package.json",
-      "sha256": "9c4e610fe4d50d021520801f8829c49e6747747b9be0ed5b486592b1a15a1c35",
+      "sha256": "c2756424828e7658f31585b8e1f440380c5c6abb3582df72e3039fa58d1a1b66",
       "source": "providers/codex/skills/product-story-film",
       "classification": null,
       "destination": null
@@ -1367,7 +1367,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/ad079d8ec3ae0e9397fdd58ee4bb4520f88816bd9b3079a6bd26e4eb01e9ab0f.blob",
-      "sha256": "a265b5b4956a9ea0c37490bb9ccdccb2e42e9d50d717d8d674a35e1816439297",
+      "sha256": "1f29859ad5ca5fd91199f1cb6981eec03c243afb45b9ddbccaa4c3f26a78bdfd",
       "source": "scripts/lib/registry-install-verification.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-verification.mjs"
@@ -1527,7 +1527,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/fd421afcc55cead7ffd70bd214db278a2c6cbd2609f67887925e656be09d31af.blob",
-      "sha256": "3629650f5c440fb9c5fce1e47257019112568f3c664bad56d665a1556206c80a",
+      "sha256": "764141940816050519e6df1f3c70310b68b4c03fd8ec9d6ad5201c9fb3ee2da7",
       "source": "scripts/lib/registry-install-runner.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-runner.mjs"
@@ -1967,7 +1967,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-story-film/assets/engine/package-lock.json",
-      "sha256": "090c042a52f65f944604a187fbf016374d02a83500a6954ddb4ce09067b9c4e6",
+      "sha256": "f0cb45e7385b249deef6fceeb45fa79f4b0ddf88a10ee2bb0069644a81b6f0cb",
       "source": "skills/product-story-film/assets/engine/package-lock.json",
       "classification": null,
       "destination": null
@@ -1975,7 +1975,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-story-film/assets/engine/package.json",
-      "sha256": "9c4e610fe4d50d021520801f8829c49e6747747b9be0ed5b486592b1a15a1c35",
+      "sha256": "c2756424828e7658f31585b8e1f440380c5c6abb3582df72e3039fa58d1a1b66",
       "source": "skills/product-story-film/assets/engine/package.json",
       "classification": null,
       "destination": null
@@ -2895,7 +2895,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-story-film/assets/engine/package-lock.json",
-      "sha256": "090c042a52f65f944604a187fbf016374d02a83500a6954ddb4ce09067b9c4e6",
+      "sha256": "f0cb45e7385b249deef6fceeb45fa79f4b0ddf88a10ee2bb0069644a81b6f0cb",
       "source": "skills/product-story-film/assets/engine/package-lock.json",
       "classification": null,
       "destination": null
@@ -2903,7 +2903,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-story-film/assets/engine/package.json",
-      "sha256": "9c4e610fe4d50d021520801f8829c49e6747747b9be0ed5b486592b1a15a1c35",
+      "sha256": "c2756424828e7658f31585b8e1f440380c5c6abb3582df72e3039fa58d1a1b66",
       "source": "skills/product-story-film/assets/engine/package.json",
       "classification": null,
       "destination": null
@@ -3871,7 +3871,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-story-film/assets/engine/package-lock.json",
-      "sha256": "090c042a52f65f944604a187fbf016374d02a83500a6954ddb4ce09067b9c4e6",
+      "sha256": "f0cb45e7385b249deef6fceeb45fa79f4b0ddf88a10ee2bb0069644a81b6f0cb",
       "source": null,
       "classification": null,
       "destination": null
@@ -3879,7 +3879,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-story-film/assets/engine/package.json",
-      "sha256": "9c4e610fe4d50d021520801f8829c49e6747747b9be0ed5b486592b1a15a1c35",
+      "sha256": "c2756424828e7658f31585b8e1f440380c5c6abb3582df72e3039fa58d1a1b66",
       "source": null,
       "classification": null,
       "destination": null

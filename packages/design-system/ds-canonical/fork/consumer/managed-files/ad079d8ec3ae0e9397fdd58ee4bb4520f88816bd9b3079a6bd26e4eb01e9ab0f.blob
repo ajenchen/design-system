@@ -958,6 +958,50 @@ export function upgradeDryRunProblems(result, { candidate, packed }) {
   return problems
 }
 
+/** 升級回合的 base 不代修的直接相依:設計系統兩個套件跟著升級交易走;npm 是治理認證的執行版本,也只隨設計系統升級換。 */
+export const UPGRADE_BASE_NOT_REMEDIATED = Object.freeze([...REQUIRED_DESIGN_SYSTEM_PACKAGES, 'npm'])
+
+/**
+ * 升級回合的 base 先做產品自己該做的相依修補(0.1.0-beta.168):上一版範本釘的相依事後公布 critical
+ *(例:範本釘 vite 6.4.5,之後公布 https://github.com/advisories/GHSA-p4f5-76q4-ffq7),真的產品不升級設計系統也得自己升 ——
+ * setup 的弱點稽核對產品自己的樹遇到 critical 照擋(governance-dependency-bootstrap.mjs「專案自己的樹(根節點)、critical」照舊紅),
+ * 那一版的升級說明(ds-changes.json)也寫明要產品自己升。不先修,升級後的 CI 紅的是 base 的舊相依、不是候選。
+ * report = base 的 `npm audit --json`(auditReportVersion 2);manifests = { <位置>: package.json },位置 '' = 根目錄、其餘 = workspace 路徑
+ *(上一版範本是 workspace:根目錄與 apps/template 都直接釘 vite,只升一處會留下另一處的舊版,稽核照紅)。
+ * 只修同時符合的:critical、產品自己的直接相依(isDirect、有宣告它的位置、節點只在 node_modules/<名字> 或 <宣告它的 workspace>/node_modules/<名字>、
+ * 每個宣告處寫的都是一般版號範圍)、不在 UPGRADE_BASE_NOT_REMEDIATED、npm 給得出不跨大版的修法。其餘列進 left 附原因,交升級後的 CI 照舊判(不放寬)。
+ * 回 { fixes: [{ name, version(null = 修法在宣告範圍內,用 npm update), targets: [{ location, dev }] }], left: [{ name, reason }] }。
+ */
+export function ownCriticalRemediations(report, manifests) {
+  if (report?.auditReportVersion !== 2 || !report.vulnerabilities || typeof report.vulnerabilities !== 'object') {
+    instrument('升級回合的 base:npm audit 報告不是 auditReportVersion 2,判不了產品自己要先修的 critical')
+  }
+  const fixes = []
+  const left = []
+  for (const [name, finding] of Object.entries(report.vulnerabilities)) {
+    if (finding?.severity !== 'critical') continue
+    const targets = Object.entries(manifests || {}).flatMap(([location, manifest]) => {
+      if (Object.hasOwn(manifest?.devDependencies || {}, name)) return [{ location, dev: true, spec: manifest.devDependencies[name] }]
+      if (Object.hasOwn(manifest?.dependencies || {}, name)) return [{ location, dev: false, spec: manifest.dependencies[name] }]
+      return []
+    })
+    const nodes = new Set([`node_modules/${name}`, ...targets.filter((target) => target.location).map((target) => `${target.location}/node_modules/${name}`)])
+    const odd = targets.find((target) => typeof target.spec !== 'string' || !/^[\^~]?\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(target.spec))
+    const fix = finding.fixAvailable
+    let reason = null
+    if (finding.isDirect !== true || !targets.length) reason = '不是產品自己的直接相依(經由別的套件帶進來,升級後的版本要自己帶修好的)'
+    else if (UPGRADE_BASE_NOT_REMEDIATED.includes(name)) reason = '設計系統的套件 / 治理認證的 npm 只隨升級交易換'
+    else if (!Array.isArray(finding.nodes) || !finding.nodes.length || finding.nodes.some((node) => !nodes.has(node))) reason = `節點不只宣告它的位置(${JSON.stringify(finding.nodes)})`
+    else if (odd) reason = `${odd.location || '根目錄'} 的 package.json 寫的不是一般版號範圍(${JSON.stringify(odd.spec)})`
+    else if (fix === true) { fixes.push({ name, version: null, targets: targets.map(({ location, dev }) => ({ location, dev })) }); continue }
+    else if (!fix || typeof fix !== 'object' || fix.name !== name || typeof fix.version !== 'string') reason = `npm 沒給這個套件自己的修法(fixAvailable ${JSON.stringify(fix)})`
+    else if (fix.isSemVerMajor !== false) reason = `修法要跨大版(${targets[0].spec} → ${fix.version}),產品得自己改程式`
+    else { fixes.push({ name, version: fix.version, targets: targets.map(({ location, dev }) => ({ location, dev })) }); continue }
+    left.push({ name, reason })
+  }
+  return { fixes, left }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 前進:新版自帶的升級程式能把專案升到下一版(BL-525 suggestion 1 括號「用候選版升到模擬的下一版驗」)
 // ─────────────────────────────────────────────────────────────────────────────

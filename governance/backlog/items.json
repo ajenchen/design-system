@@ -666,6 +666,12 @@
           "quote": "那不然就表格下一版再做？然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好",
           "ref": "52112fe1 DS 0.1.0-beta.168 協調者 session 對話(2026-12-16)",
           "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "a和b比較的如何？b已經是全面最佳化？不要畫地自限覺得不比現在差就好應該要精益求精最佳化，但也不是永無止盡地最佳化而是拿世界級的相關產品作為標竿？我們原本的表格應該不是標竿吧？",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T01:00:26.453Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": "G9"
         }
       ],
       "rootCause": "datatable-upgrade-all-at-once",
@@ -701,7 +707,8 @@
         "每一格都紅在第一趟:第 0 格紅在基準(訊息沒有突變 id);MUTANTS 只有第 46、56 個帶依賴環境,46 % 6 = 4、56 % 6 = 2,所以第 2 / 4 格先跑「乾淨基準」(不突變,訊息也沒有突變 id);第 1 / 3 / 5 格點名的 link-input-consumer-first-raw / inline-edit-custom-no-escape-layer / calendar-detail-time-no-open 是第 1 / 3 / 5 個突變 = 各格的第一個,都不是 DataTable 突變(每一趟照樣量全部列)",
         "自動重跑沒有接手,也不該接手:這個 job 在 ci.yml,六格失敗步驟自己的輸出都有不是 ✓ 開頭的 INSTRUMENT-FAIL 行,單看這個 job 合格;但 ci-instrument-rerun.yml 判的是整輪 —— 每一個失敗 job 都要帶標記才重跑,同一輪還有 Verify static (a)(改到的 data-table.spec.md 句子沒著落)/ (b)(data-table.tsx:6674 沒有 @focus-suppress)、DataTable pixel baseline(rowgroup 高 48 → 192 等沒宣告的變化)、DataTable perception(AssertionError)、overlay + theme (b)(S3 量不到佔位捲軸)等產品裁決,照原文 decide 判 rerun=false(沒讀回 decide 實際輸出)。同一輪其餘紅燈也都落在表格 B,所以併進 BL-011",
         "2026-12-16 包 tblout(source[13] 的前半句):整合分支 pkg/b168 以 git revert -m 1 退掉 9b558fa4c(合回 tbl 第二段 p1,內容 = 3eb89cc70)與 cc2a6314b(合回 tbl 第一段:表格 B 單一捲動盒,內容 = 0a3d41cbf),歷史保留、不改寫;生成檔衝突逐塊取現行一側後 governance:generate 重生。git diff 51e274003 HEAD 逐檔對表格 B 兩段改過的 38 個檔加 ds-changes.json(合入整合分支 a18cfe63c 之後):32 個與 mp0 相同;failure-class-registry.json 兩份與 gate-reachability-baseline.json 逐檔驗過「mp0 + comp 合回 + form 合回的改動 = HEAD」;生成檔 3 個(control-plane.lock、PROVENANCE、control-plane.json)由 governance:generate 重生;ds-changes.json 剩 apt 的 noVisibleChange 一條 + 表格 B 的 --table-row-height 一條。git diff a18cfe63c HEAD 只碰這 38 個檔。發給使用端、這一包改到的 12 個檔:11 個與 0.1.0-beta.167(2f991b841)逐檔相同,failure-class-registry.json 只差 comp / form 兩包加的條目。帳本 0.1.0-beta.168 changes 的 --table-row-height 一條(196f17996 由 tbl 部分草稿登記)合回工具的草稿拿不掉(dsChanges 只加 / 取代),交協調者合回時拿掉(BL-590 記工具缺口)",
-        "2026-12-16 包 tblout:整合分支 cc2a6314b 那一輪 CI 屬表格 B 的紅(escape-focus 對照組六格與 range-latest 的「版面 10000ms 內等不到靜止」、DataTable 像素基準 rowgroup 高度、perception、overlay (b) S3、control-groups 待歸因;協調者交接 tbl-handover.md)隨表格 B 一起離開 0.1.0-beta.168,歸因與修正留在 0.1.0-beta.169 的表格包;分支 pkg/b168-tbl 157cbe05e 起已含 B 最佳化中途成果、@tanstack/react-virtual 3.15.1(ac31c504e)、基準宣告版號 168(681a0d6f8,到 169 要再改)"
+        "2026-12-16 包 tblout:整合分支 cc2a6314b 那一輪 CI 屬表格 B 的紅(escape-focus 對照組六格與 range-latest 的「版面 10000ms 內等不到靜止」、DataTable 像素基準 rowgroup 高度、perception、overlay (b) S3、control-groups 待歸因;協調者交接 tbl-handover.md)隨表格 B 一起離開 0.1.0-beta.168,歸因與修正留在 0.1.0-beta.169 的表格包;分支 pkg/b168-tbl 157cbe05e 起已含 B 最佳化中途成果、@tanstack/react-virtual 3.15.1(ac31c504e)、基準宣告版號 168(681a0d6f8,到 169 要再改)",
+        "2026-12-17 協調者依上則原話改 B 的最佳化目標【AI 推導 2026-12-17,依本項 2026-12-13「標竿訂好之後就是直接照著跑」、2026-12-17 這一則與 goal-coverage G14「同時不改壞任何既有好的東西」】:原本只有 data-table-scroll-performance.spec.md 的比值閘「不超過 main 1.5 倍」,那是不退步的地板、不是標竿 —— main 照的是舊版 AG Grid(釘選欄水平捲軸拆開),不是標竿;標竿 = AG Grid Community 37.0.0。新目標逐項定:同機交錯 n=3、CI 參數量 main / A(7dd88502)/ B 現行 / AG Grid 37 示範頁四份,每一項的目標 = AG 37 與 main 兩者較好的那個值(AG 較好的項追 AG、main 較好的項守 main);全部到達即停,某一項到不了要附根因與兩面實驗,寫進 A / B 決策材料當已知取捨,不無限續做。量的項目:表身露白面積×時間、有缺圖的合成幀數、中央區最長連續空白、輸入延遲(EventLatency;上次 2026-12-14 量:AG 29 / A 94 / main 136 / B 170 ms,B 最差、與 AG 差 6 倍,本輪沒重量)、釘選欄每一刻閃白。2026-12-17 同機 n=3 已知:露白面積×時間 main 27–32、B 現行 22–69、A 142–154、AG 395–410;有缺圖的合成幀 main 21/23/19、B 31/27/29、A 22/30/31、AG 40/40/40;AG 中央區最長連續空白約 1100ms。"
       ],
       "parts": [
         {
@@ -1074,6 +1081,30 @@
           "sentence": "然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好",
           "state": "open",
           "reason": "「然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好」:協調者 2026-12-16 SendMessage session_01SyfCTGNkfnADJuAKH9LC1s 已逐字轉給 workspace / TT;落地處在 repo 外(跨 session 訊息),覆蓋表的落地處只收 repo 檔,所以記在這裡、狀態維持 open"
+        },
+        {
+          "source": 14,
+          "sentence": "a和b比較的如何？",
+          "state": "open",
+          "reason": "「a和b比較的如何」:協調者 2026-12-17 在對話裡答:靜止畫面 A、B 逐像素相同、都比 main 好(捲軸跨過釘選欄);釘選欄快捲的露白 B 現行已降到 main 一級、A 與 AG 37 都明顯較多;輸入延遲 AG 37 最好、B 最差(2026-12-14 舊數字)。正式四組對照表在 B 這一輪對標完成後隨 A / B 決策材料給 user,還沒對到落地處"
+        },
+        {
+          "source": 14,
+          "sentence": "b已經是全面最佳化？",
+          "state": "open",
+          "reason": "「b已經是全面最佳化」:還不是:輸入延遲與 AG 37 差約 6 倍(2026-12-14,本輪沒重量)、釘選欄每一刻仍閃白 17–33ms、拖曳中往上捲 I53 與整合分支 22 項 CI 紅未修;表格 B 這一輪照 evidence 2026-12-17 的逐項目標續做,還沒對到落地處"
+        },
+        {
+          "source": 14,
+          "sentence": "不要畫地自限覺得不比現在差就好應該要精益求精最佳化，但也不是永無止盡地最佳化而是拿世界級的相關產品作為標竿？",
+          "state": "open",
+          "reason": "「不要畫地自限覺得不比現在差就好應該要精益求精最佳化，但也不是永無止盡地最佳化而是拿世界級的相關產品作為標竿」:目標已改(evidence 2026-12-17、判定 D2 補註):逐項對標 AG Grid 37 與 main 較好者,到達即停、到不了附根因;落地處 = 表格 B 交件時 data-table-scroll-performance.spec.md 的判準與閘,還沒合回"
+        },
+        {
+          "source": 14,
+          "sentence": "我們原本的表格應該不是標竿吧？",
+          "state": "open",
+          "reason": "「我們原本的表格應該不是標竿吧」:是:原本的表格照舊版 AG Grid 結構(釘選欄水平捲軸拆開),不是標竿;標竿 = AG Grid Community 37.0.0(data-table.spec.md 單一標竿那一段、governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md)。main 的數字只當不退步的地板;隨本項其他句一起在表格 B 合回時結案"
         }
       ],
       "decisions": [
@@ -1163,6 +1194,11 @@
               "source": 13,
               "verdict": "無關",
               "reason": "這一則改的是表格那一版的排程(表格 B 退出 0.1.0-beta.168)與通知 TT;勾選表 Tab 順序是 main 已出貨的行為,表格 B 退出不動它"
+            },
+            {
+              "source": 14,
+              "verdict": "無關",
+              "reason": "講 B 的最佳化目標與標竿;不碰 Tab 順序"
             }
           ]
         },
@@ -1171,7 +1207,7 @@
           "date": "2026-12-14",
           "by": "協調者(0.1.0-beta.163 session);逐則點名由 BL-502 實作者補登",
           "topic": "表格結構:候選 A(F2 7dd88502:面板結構、表頭在盒外、橫向 JS 位移)或 B(照 AG Grid 37:每列一 row、表頭在盒內 sticky、釘選 sticky)",
-          "decision": "走 B 並盡可能最佳化效能(user 回 source[10] 後由 AI 依 user 原則推導;user 沒有逐字說「選 B」,問句 ≠ 同意)。快速捲動照舊守 data-table-scroll-performance.spec.md:336 的 1.5 倍;最佳化後仍超過,帶 A / B / main / AG 37 四組同機數字回報 user,不由協調者放行;候選 A 保留不刪。沿革(同一個結構選擇,協調者自己選了兩次):① 2026-12-13 第 2 步實驗後「決定(協調者,工程判斷,依 source[7]…):採 F2」(BL-011 evidence 2026-12-13 第 2 步實驗;只依 source[7],沒對到 source[6]);② 2026-12-14 F2 規格核對時協調者自己選甲(= 保留 F2 結構,同樣沒對到 source[6]);2026-12-14 撤回、交 user(原 BL-504,已併回本項)",
+          "decision": "走 B 並盡可能最佳化效能(user 回 source[10] 後由 AI 依 user 原則推導;user 沒有逐字說「選 B」,問句 ≠ 同意)。快速捲動照舊守 data-table-scroll-performance.spec.md:336 的 1.5 倍;最佳化後仍超過,帶 A / B / main / AG 37 四組同機數字回報 user,不由協調者放行;候選 A 保留不刪。沿革(同一個結構選擇,協調者自己選了兩次):① 2026-12-13 第 2 步實驗後「決定(協調者,工程判斷,依 source[7]…):採 F2」(BL-011 evidence 2026-12-13 第 2 步實驗;只依 source[7],沒對到 source[6]);② 2026-12-14 F2 規格核對時協調者自己選甲(= 保留 F2 結構,同樣沒對到 source[6]);2026-12-14 撤回、交 user(原 BL-504,已併回本項) 2026-12-17 依 source[14] 改最佳化目標:1.5 倍只當不退步地板,目標改成逐項對標 AG Grid 37 與 main 較好者(到達即停、到不了附根因;evidence 2026-12-17)【AI 推導】",
           "refs": [
             "BL-481"
           ],
@@ -1265,6 +1301,12 @@
               "verdict": "相關",
               "quote": "那不然就表格下一版再做",
               "how": "表格 B(本筆判走的 B)整包退出 0.1.0-beta.168(tblout 包 git revert);判定本身不變,B 的最佳化與 A / B 交 user 決定(BL-507)一起移到 0.1.0-beta.169,168 的表格維持 main 結構"
+            },
+            {
+              "source": 14,
+              "verdict": "相關",
+              "quote": "不要畫地自限覺得不比現在差就好",
+              "how": "B 的最佳化目標從只守 1.5 倍(對 main 的不退步地板)改成逐項對標:同機量 main / A / B / AG Grid 37,每一項追 AG 37 與 main 較好的那個值;到達即停,到不了的項附根因與兩面實驗寫進 A / B 決策材料(evidence 2026-12-17),A / B 仍由 user 實機後決定"
             }
           ]
         },
@@ -1363,6 +1405,11 @@
               "source": 13,
               "verdict": "無關",
               "reason": "這一則只改表格 B 的排程;列勾選框放開才切換已在 main(BL-483 / BL-503,0.1.0-beta.167 已出貨),表格 B 退出不動它"
+            },
+            {
+              "source": 14,
+              "verdict": "無關",
+              "reason": "講 B 的最佳化目標與標竿;不碰 Space 時機"
             }
           ]
         }
@@ -24475,7 +24522,7 @@
       "id": "BL-599",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "line-slot-handcraft-copies-without-anchor-height-param",
       "orderReason": "排 0.1.0-beta.168。user 2026-12-16T13:21:38.012Z「那你把待辦整理乾淨準備交接，那些因額度不夠的也不需要再移去下一版，這一版一併處理」(原先協調者依額度收到 169);user 13:12:13.144Z「那你把待辦整理乾淨，確保他們現在只是程式髒但UI/UX合規即可」→ 現在畫面逐處合規(evidence 逐處表),dl 包不做實作,168 在 12-22 額度重置後由下一個 session 續做",
@@ -24564,9 +24611,14 @@
         "同一條規則的內距版:field-wrapper.tsx fieldTagInsetY(錨高比 Tag 高,結果為正,寫 padding),不併進外距那一份,但規格引用時說明是同一條。",
         "共用寫法若用 Tailwind @utility:要在 lib/utils.ts 的 tailwind-merge 登記進 my 群組(試做實測:不登記時 cn('my-2', 新 class) 兩個都留),並加 cn 那一格的測試與對照組。",
         "2026-12-16 收尾:steps.tsx:691(連接線 y 對 label 第一行中線)與 link-input.tsx:516(鉛筆中線對值第一行中線)兩處仍「沒量到」—— 既有閘不量這兩個值;user 13:12 要的「確保他們現在只是程式髒但UI/UX合規」這兩處還沒閉合,下一個 session 先各量一次(門檻 0.5px,量具先證明平移 2px 會紅),不合規先停下回報。",
-        "2026-12-16 協調者(0.1.0-beta.168,session 4bd070fa)派工補充(包 unify):Switch(switch.tsx:429)/ Steps(steps.tsx:691)/ DataTable FIRST_LINE_SLOT(data-table.tsx:738)與 LINE_SLOT_BOX(item-anatomy.tsx:588)共用最底層一行高格子(唯一設定:錨線高),不共用 ItemPrefix(帶清單專用 --item-prefix-slot);fieldTagInsetY 是反向情況(內距)跟 fieldTagInsetX 成對、不併;寫法兩層(底層一份 + 各家族具名預設,呼叫處加版面小事,底層不准有只一處用的開關);「第一行中線」規格句目前散在 9 份 spec,收成一份正本並寫兩個例外。"
+        "2026-12-16 協調者(0.1.0-beta.168,session 4bd070fa)派工補充(包 unify):Switch(switch.tsx:429)/ Steps(steps.tsx:691)/ DataTable FIRST_LINE_SLOT(data-table.tsx:738)與 LINE_SLOT_BOX(item-anatomy.tsx:588)共用最底層一行高格子(唯一設定:錨線高),不共用 ItemPrefix(帶清單專用 --item-prefix-slot);fieldTagInsetY 是反向情況(內距)跟 fieldTagInsetX 成對、不併;寫法兩層(底層一份 + 各家族具名預設,呼叫處加版面小事,底層不准有只一處用的開關);「第一行中線」規格句目前散在 9 份 spec,收成一份正本並寫兩個例外。",
+        "2026-12-17 0.1.0-beta.168 包 3 unify(9c3c735ad / e024884c9 / 40aa8ebaf + 範例 commit):底層兩份收進 styles/base.css —— line-slot(一行高格子,唯一設定 = 錨線高,預設 1lh)、line-bleed-[子層高](/[錨線])(往外溢出一半);lib/utils.ts tailwind-merge 登記(line-bleed 進 my 群組、line-slot 與 display / align-items / h 互斥)。各家族具名預設:ItemPrefix / ItemSuffix / 前綴對齊 cva / LINE_SLOT_BOX(item-anatomy.tsx)、FIRST_LINE_SLOT(data-table.tsx)、CHROME_UNBOUNDED_SLOT / ACTIONS_GROUP_SLOT(overlay-surface.tsx)、nakedCellTagAreaInsetView / Edit(field-wrapper.tsx 六處)、VALUE_TAG_LINE(description-list.tsx);Switch、Steps 連接線直接用底層加版面小事;link-input.tsx:516 與 file-item.tsx 兩處多餘負外距拿掉;SelectionItem 兩處重複的 flex items-center shrink-0 拿掉;範例 8 處手刻格子換用。",
+        "2026-12-17 unify 規格:element-anatomy.spec.md 新增「第一行中線」為唯一正本(原則、錨線表、兩個例外 item-anatomy.spec.md 24px 閾值 / data-table.spec.md verticalAlign、兩層寫法住處、內距版 fieldTagInsetY);item-anatomy / row-suffix / overlay-surface / description-list / data-table / field / field-controls / steps / calendar-parts 九份只留指向與錨線值;十一支宣告這些段落的閘 / hook 補 @implements-reviewed 並重蓋雜湊;dl2 核對非必修 ① 措辭一併改。",
+        "2026-12-17 unify 修整合分支 CI 紅與規格核對必修(9f1dbaf80 / 60267d1ad / d67392d96 / 1d519ee75):引用行號漂移 21 處改指段名或加夾具標記(owner-claims-invariant exit 0);改到的規格句改成「原句不動、另加一句指向正本」,宣告者補 reviewed、textOnlyRules 補段(gate-reachability exit 0、implements-trace --check-files exit 0);必修 ① 舊機制字樣 7 處、② 正本例外寫全、③ 表格基準宣告檔 scripts/data/data-table-baseline-declared.json 加 12 條寫法替換(d67392d96;起點對修後逐元素配對 33 組套完逐字相同 + 全量基準閘補驗 block 變體 12 則),順帶更正兩條理由寫錯的出處;本機收據的 gate-control-group-invariant 抓到新測試 test-line-anchor-utilities.mjs 沒寫 @gate-contract,補保證 / 紅 / 綠(紅那一欄照檔內既有對照組 (a)(b))。",
+        "2026-12-17 unify 量測:Steps 連接線 3 story 14 處最大差 0.01px、LinkInput 鉛筆 9 story 91 處 0px(平移 2px 對照組全紅,evidence[15] 閉合);表格基準閘全量(0.1.0-beta.167 建置對本分支 60267d1ad 建置,890 則表格頁 / 夾具):寫法替換套完後幾何、style、像素 0 差的才算同;初跑沒宣告的 12 則全是前綴對齊 cva 的 block 變體(編輯中人員 / 多人 × 三尺寸 × 固定 / 自動),補一條替換後重跑那 12 則全同,27 條替換每條都有套到,其餘有變的只剩已宣告的別包項目;逐狀態對照:起點 a7e2d2b10 / 修後 60267d1ad 兩份乾淨建置,10 個觸發資料夾 25 則範例 × 淺深色 672 格(靜止 / 滑過 / 點擊 / Tab),像素、讀屏樹、焦點落點全部相同(收據 tmp/merge168/unify-states.json;這條分支的草稿格式還沒有 stateCompare 欄位,寫在這裡);受影響的瀏覽器閘(row-suffix、people-picker-sole-person-parity、tag-field-vertical-inset、overlay-header 兩支、description-item-first-line、data-table-invariants、data-table-link-cell、steps-connector)照 packages/design-system/ds-canonical/rules/work-process.md「慢的、跨包的、要瀏覽器的交唯一 PR 的 GitHub CI 依改動選 job 跑」由收據交 CI;本機收據 1d519ee75 fails=0、ok=8、沒量到 2(hook 測試:沙箱 mktemp 不能用;control-plane 套件:沙箱子行程讀系統憑證印 stderr);test-line-anchor-utilities exit 0。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-600",
@@ -24802,13 +24854,27 @@
           "quote": "然後我們目前討論的區塊標頭的發生地在 tt session 處理的 workspace 的 App Store 裡面的卡片",
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-16T16:13:23.071Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session「ds-168 協調者」;出處說明)",
           "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "「區塊標頭的動作怎麼放;」圖？",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T01:00:26.453Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "你的範例不是標頭啊\n此外，b要好看的話，其實label與下方說明文字的寬度應該一樣與按鈕至少要有一個gap?\n\n所以到底哪個好？\n\n再者一個題外話，像這種一次會在畫面上重複出現超多個的小卡片，其實按鈕用xs反而在視覺上比較舒適吧？就像一次會在畫面出現很多個的table row一樣",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T01:12:55.287Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session;附上一張對照圖截圖)",
+          "goal": false
         }
       ],
       "evidence": [
         "2026-12-16 協調者一手原始碼比對(子代理 WebFetch raw.githubusercontent.com):MUI CardHeader action alignSelf flex-start + marginTop -4(CardHeader.js L56–57,列表 ListItemSecondaryAction 置中 L32–33)= 卡片標頭貼頂;Fluent UI v9 CardHeader action gridRowStart span 2 + alignItems center(useCardHeaderStyles.styles.ts L28 / L63 / L78)= 整塊置中;Ant Design Card 標頭只一行標題,Card.Meta 的操作放底部 actions;Material 3 ListItem 一到兩行置中、三行以上貼頂(ListItem.kt L1220–1224)。結論:垂直對齊無多數,DS 現行(列尾對前綴線,row-suffix.spec.md「列尾對哪裡」)同 Fluent 與 M3,不改;截圖可見的問題是說明行被列尾擠到只剩一個字母。",
         "2026-12-16 協調者:出處 = 下游 workspace(TT session 負責)的 App Store 卡片;GitHub code search repo:ajenchen/workspace \"Includes a bot\" 命中 4 檔,含 apps/app-store/src/AppCard.tsx。協調者讀檔內容時被 check_substantive_edit_approval_preflight 擋下(唯讀 GET 被當成改 DS 產品碼),照規定停下不換路,寫法尚未讀到。",
         "2026-12-16 協調者收斂問法(依 user 16:08 問句):要問的是判斷表的「建議」不是「允許」(12-09 已答合法,row-suffix.spec.md:106);量的是畫出來的高度 ≤ 24px 不看元件(row-suffix.spec.md:37);有字的 Open / Pin 是 28px,行尾放不進(button.spec.md:126 有字的小按鈕建議 sm)。結構對照:MUI CardHeader 的 action 是與文字欄並排的一格(alignSelf flex-start,CardHeader.js L56–57),第二行不會伸到按鈕下方;本 DS 第一行行尾在名字那一行裡,第二行可用滿寬度。",
-        "2026-12-16 協調者(session 4bd070fa)Bash 一筆:rg 列 DS 引用 + node gh.mjs GET /repos/ajenchen/workspace/contents/apps/app-store/src/AppCard.tsx 寫進 $TMPDIR/b168/AppCard.tsx;PreToolUse hook 8 回 BLOCKER「Pre-action gate(check_substantive_edit_approval_preflight)目標 /repos/ajenchen/workspace/contents/apps/app-store/src/AppCard.tsx;範圍 packages/design-system/src production code;domain=unknown, reason=UNKNOWN_POTENTIAL_UI_UX_DECISION」,整筆沒執行(同一筆裡的 rg 也沒跑,另跑一次才拿到)。照規定停下、不換路。"
+        "2026-12-16 協調者(session 4bd070fa)Bash 一筆:rg 列 DS 引用 + node gh.mjs GET /repos/ajenchen/workspace/contents/apps/app-store/src/AppCard.tsx 寫進 $TMPDIR/b168/AppCard.tsx;PreToolUse hook 8 回 BLOCKER「Pre-action gate(check_substantive_edit_approval_preflight)目標 /repos/ajenchen/workspace/contents/apps/app-store/src/AppCard.tsx;範圍 packages/design-system/src production code;domain=unknown, reason=UNKNOWN_POTENTIAL_UI_UX_DECISION」,整筆沒執行(同一筆裡的 rg 也沒跑,另跑一次才拿到)。照規定停下、不換路。",
+        "2026-12-17 協調者對照圖(tmp/wip-2026-11-25-backup/notes/b168/bl607/bl607-compare.png,腳本同資料夾 compose.mjs / grab.mjs):用 ds168-unify 建置的 Storybook 實際樣式,照 item-anatomy.tsx ItemContent 的真實結構拼 App Store 卡片標頭(32px 圖示 + 名字 + 說明),卡片寬 280 / 360。A 現行(列尾、對兩行中間、Open sm 62×28):說明可用 141 / 221px,兩種寬度都截斷;B 候選(第一行行尾 labelLineEndContent、Open xs 49×24):說明可用 214 / 294px,360 寬不截斷;B 的代價:按鈕比名字那一行高,按鈕底低於說明字框頂 0.9px,說明延伸到按鈕正下方時字很貼按鈕。卡片內容是示意(workspace AppCard.tsx 內容 2026-12-16 讀取被 hook 擋下,沒讀到)。",
+        "2026-12-17 協調者第二張對照圖(tmp/wip-2026-11-25-backup/notes/b168/bl607/bl607-compare2.png,腳本 compose2.mjs / grab2.mjs):改成真的卡片(標頭 + 內文 + 標籤),按鈕改 tertiary(button.spec.md:464 卡片清單的重複 CTA 不得用 primary;第一張圖用了 primary 是協調者畫錯)。三版:A 現行(列尾、對兩行中間、sm)/ user 提的(名字與說明同寬、與按鈕隔 12px、按鈕對第一行,sm)/ 同前但 xs。卡寬 280 / 340 實量:說明可用 A 與「user 提的 sm」同為 141 / 201px(要求同寬加間距後,B 原本「說明用滿整行」的好處就沒了,兩者只差按鈕的上下位置);xs 版 153 / 213px(只多 12px,仍截斷);按鈕頂 − 32px 圖示頂:A +2.0px、user 提的 sm −6.8px、xs −4.8px(按鈕凸出圖示上緣)。一手出處:Fluent UI v9 CardHeader 有說明時 action `gridRowStart: span 2`(跨名字與說明兩列,置中)、MUI CardHeader action `alignSelf: flex-start`(靠上);Ant Design Card `extra` 與 Shopify Polaris LegacyCard 都在標題列,但兩者標頭沒有說明行(子代理 WebFetch 原始碼,2026-12-17)。DS 既有規則 row-suffix.spec.md:49「大前綴或大列尾 + 有說明,右邊只有操作 → 只用列尾,對兩行字中間」;區塊標題由消費端用 item anatomy 自組(header-canonical.spec.md:35),所以這條適用。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -24855,6 +24921,232 @@
       },
       "evidence": [
         "2026-12-16 dl2 包 M10 掃描(1278 則 story,41635a43a 建置,逐元素改 align-top 消融):avatar 設計規格 size-matrix 5px、state-behavior 3.59px、HoverCard 展示 trigger-showcase 5px;rating 設計規格 color-matrix 3.59px ×5、size-matrix 1.5 / 2 / 3.59px。父層都是表格格子或一般 div"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-610",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "①",
+      "rootCause": "item-prefix-1lh-overflow-eats-vertical-label-gap",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-17 拿 workspace 簽核畫面問直式 DescriptionList 頭像與標籤的距離並要求查證;同版 DescriptionList 對齊項 BL-597 / BL-598 已做完,本項是直式那一面)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "直式 DescriptionItem 的值以頭像開頭(PersonDisplay md 24px)時,頭像比一行字(21px)高 3px、在一行高的前綴框裡上下各溢出 1.5px,溢出吃掉標籤 → 值的 2px 間距:頭像頂離標籤行框只剩 0.5px(字到頭像 2.5px;文字值是 4px / 6px)。自 2026-05-17 e524dc993 PersonDisplay 改成 items-start + ItemPrefix(h-[1lh])起如此,之前頭像頂離標籤行框 2px(那時值那一行被撐到約 29px)",
+      "suggestion": "讓 description-list.spec.md「間距 › Vertical orientation」的 label → value 2px 在畫面上成立:直式時值以比一行高的前綴開頭,前綴頂到標籤行框仍是 2px(值那一行只多出溢出量,不回到 5/17 前整行撐高)。同族一起判:MultiPersonDisplay 頭像疊、帶圖示 Tag、直接放 Avatar 的直式值。閘 description-item-first-line-invariant 補直式量測與兩面對照組(現行寫法要紅、修後要綠)。row-suffix.spec.md「溢出落在列的上內距」這個前提在直式不成立,規格補一句直式怎麼收。畫面變化只限直式值以前綴開頭時往下 1.5px;若量出要選別的幾何才停下回報(product-ui-ux-decision)。",
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "我們直式的description list,value是人的，avatar與label距離多少？",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-16T17:15:11.517Z user 訊息逐字(附 workspace 簽核 App 申請單截圖;協調者實量答:標籤行框到頭像頂 0.5px、字到頭像 2.5px)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "ds的description list有頭像的item一直以來都是長這樣嗎？查證",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-16T19:11:43.930Z user 訊息逐字(協調者查 git 歷史並重建舊寫法實量答:5/17 前 2px,5/17 起 0.5px)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-17 協調者在 /private/tmp/claude-501/ds168-dl2/storybook-static(DS 現行 DescriptionList 直式寫法,dd mt = --item-gap-label-desc-reading 2px)以瀏覽器實量:人員值 標籤行框底 → 頭像頂 0.50px、標籤字框底 → 頭像頂 2.50px、dd 高 21px、頭像 24px;文字值 標籤行框底 → 值字框頂 4.00px、字到字 6.00px。",
+        "同一建置把 2026-05-17 前的寫法(inline-flex items-center gap-2,頭像沿用現行)排出來量:2.00px / 4.00px、值那一行 29px(29px 會受舊頭像內部結構影響,2px 不受影響)。",
+        "git:e524dc993(2026-05-17)person-display.tsx PersonDisplay 由 inline-flex items-center 改 flex items-start + ItemPrefix(註解 person-display.tsx:168「單行視覺 = items-center 等效」);ItemPrefix 的 h-[1lh] 自 4e53ff991(2026-04-14);dd 2px 自 d2f46e36c(mt-0.5)/ 778bc15f0(token,2px);text-body 行高 14 × 1.5 = 21px、PersonAvatar md = 24px 兩期相同。",
+        "DS 沒有直式 DescriptionList 放人員值的範例:DescriptionList 範例第一次出現人員是 7b464845f(2026-12-16,水平「工單詳情」);ProfileCard、AppShell 範例的 DescriptionItem 值都不是人員。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-611",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "vite-645-critical-advisory-blocks-governance-setup",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168。協調者理由:9c0f193de 這一輪 CI 21 個紅,根因是每個 job 開頭的 DS-author governance setup 被這一則 critical 擋下(價值閘 ② CI 紅);main 的 vite 同為 6.4.5,main 跑 CI 一樣紅;協調者交本包單獨先合先推",
+      "title": "vite 6.4.5 有新公布的 critical 通報 GHSA-p4f5-76q4-ffq7(開發伺服器暴露在網路上時可遠端執行程式碼,影響 >=4.0.0 <6.4.6):每個 CI job 開頭的 DS-author governance setup 以 GOV-DEPENDENCY-BOOTSTRAP-001「npm audit contains an unremediated critical finding:vite」擋下,9c0f193de 一輪 21 個紅",
+      "suggestion": "vite 6.4.5 → 6.4.6:改正本 package.json(根目錄、template/ds-product-template、apps/template、ds-canonical/skills/product-story-film/assets/engine)與兩份 lock(npm install --package-lock-only,只換 vite 那一筆),其餘副本 governance:generate 重生;驗 npm audit 沒有 critical、build:lib、build-storybook、governance:check",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-install"
+      },
+      "evidence": [
+        "2026-12-17 協調者:check run https://github.com/ajenchen/design-system/runs/153759701100 的 annotation「npm audit contains an unremediated critical finding:vite」;通報 https://github.com/advisories/GHSA-p4f5-76q4-ffq7;main、a7e2d2b10、9c0f193de 的 vite 都是 6.4.5;6.4.6 於 2026-11-09 發布(協調者查 registry)",
+        "2026-12-17 vite 包:本機 npm audit(a7e2d2b10 那棵樹)vite 一筆 critical「>=4.0.0 <6.4.6」,metadata critical 1;npm view vite@6.4.6 的 integrity 與新 lock 逐字相同;npm ci exit 0 後 npm audit:起點 a7e2d2b10 那棵樹 critical 1 / high 2 / moderate 18 → 修後 critical 0 / high 2 / moderate 18,逐筆比只少 vite 那一筆 GHSA-p4f5-76q4-ffq7、沒有多出任何一筆(剩下的 high 是 npm 內建的 tar,起點本來就有、由 CI 的修補層認列);npm audit signatures exit 0(616 個套件 registry 簽章驗過);npm run build:lib exit 0(vite v6.4.6 building for production);npm run build-storybook 本機還沒量到(同機基準閘佔著機器,排在它後面補跑、補回報;慢檢查照工作規範「本機檢查」那段交 PR 的 CI 量);npm run governance:generate exit 0、governance:check exit 0;重生後 rg 不到 \"vite\": \"6.4.5\" 或 vite-6.4.5.tgz;setup-authority-governance.mjs --dependencies-only 本機沒量到:它照設計剝掉帶帳密的沙箱代理(GOV-PROXY-FORWARD),連不到 registry(getaddrinfo ENOTFOUND registry.npmjs.org),交 CI 量;本機以它的三步等價對照代替(npm ci、audit signatures、audit 差集,結果見上)"
+      ]
+    },
+    {
+      "id": "BL-612",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "row-slot-handcraft-hook-misses-line-slot",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(跟 BL-607 第 (1) 步同包:要先修 check_substantive_edit_approval_preflight 把 hook 測試夾具路徑當寫入目標的誤擋;user 原話「確保code乾淨簡潔好維護好管理避免漂移」= ③)",
+      "title": "擋手刻列槽的 hook(check_pattern_invariants.sh C.4)只認舊寫法 `h-[1lh] shrink-0 flex items-center`,0.1.0-beta.168 把一行高格子收成 `line-slot` 後,寫成 `line-slot shrink-0` 的手刻列槽擋不到;稽核第 39 維(audit-prompts.md / design-system-audit SKILL.md)的禁止寫法也只寫舊寫法",
+      "suggestion": "(1) C.4 偵測加一種:className 含獨立的 `line-slot` 字與 `shrink-0`(`line-slot-[…]` 帶錨線的家族預設、沒有 shrink-0 的撐寬格子不算);訊息文字改成兩種寫法並指向 element-anatomy.spec.md「第一行中線」;fork/hooks 副本逐字同改;(2) hooks/tests/test_check_pattern_invariants.sh 加兩格:`<span className=\"line-slot shrink-0\">` → BLOCK、`line-slot-[var(--table-first-line)] shrink-0` 與 `line-slot flex-1` → 不擋,並證明拿掉新偵測那一格就紅;(3) audit-prompts.md 第 39 維與 SKILL.md 表格列同步寫兩種寫法;(4) 跑 npm run hooks:test -- test_check_pattern_invariants.sh、governance:generate / check。",
+      "goalLink": {
+        "block": "ssot",
+        "component": "ssot-half"
+      },
+      "evidence": [
+        "2026-12-17 unify 包:改 C.4 與測試的同一則指令被 check_substantive_edit_approval_preflight 擋下(目標 = 測試夾具裡的假路徑 /r/packages/design-system/src/components/Bad/bad2.tsx,EXACT_UI_UX_TARGET_BINDING_MISSING),照派工守則停下沒換路;擋下後 git status 乾淨,沒有寫進任何檔。改法與兩格測試已寫在 suggestion。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-613",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "①",
+      "rootCause": "film-skill-tools-resolve-playwright-from-skill-folder-not-workdir",
+      "orderReason": "排 0.1.0-beta.168(workspace 影片技能實跑時回報、有繞道;168 帶給產品的影片技能就修好,ENG-21 後面要跑的 render / cues 同一個問題)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "影片技能的 lint / stills / cues / render 在產品 repo 裡直接從技能資料夾執行,`require('playwright')` 解析到產品 repo 自己的 Playwright(版本較新),找不到環境預裝的瀏覽器而失敗;只有 capture.cjs 被 init_project.sh 複製進工作夾,所以只有它正常",
+      "suggestion": "讓每支要開瀏覽器的工具都從工作夾解析 Playwright(init_project.sh 一併複製,或工具啟動時改從工作夾 / 指定路徑解析),與 capture.cjs 同一個做法、只住一處;用「產品 repo 的 Playwright 版本 ≠ 環境預裝瀏覽器」的夾具做兩面對照(修前從技能資料夾跑要紅、修後要綠)。",
+      "source": [
+        {
+          "date": "2026-12-16",
+          "quote": "skill 的 `scripts/*.cjs` 在產品 repo 裡用 `require('playwright')`,會解析到 repo 的 node_modules(較新版),找不到 /opt/pw-browsers 的 headless shell;只有複製到 scratch 才找得到預裝版。capture.cjs 因為 init_project 複製進 cap/ 所以正常,lint/stills 直接從 skill 資料夾跑會失敗。建議工具也由 init_project 複製進工作夾,或 launch 時讀 executablePath。",
+          "ref": "session_01X4t6KtU5gU4tphkFNGJ5ic 2026-12-16 21:25 UTC workspace 產品 session(TT)交接檔「給 DS(上游,BL-216 相關)」,協調者以 list_events 讀其對話紀錄(下游資料,非 user 原話)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "查證(基底 a7e2d2b10 / 整合分支 da47966e0):packages/design-system/ds-canonical/skills/product-story-film/scripts/init_project.sh:23 只 `cp \"$SKILL/scripts/capture.cjs\" \"$WD/cap/capture.cjs\"`;同資料夾 capture.cjs、cues.cjs、lint.cjs、render.cjs、stills.cjs 都 `require('playwright')`(Node 從檔案所在位置往上找 node_modules)。",
+        "workspace 實跑錯誤(TT 對話紀錄 2026-12-16 21:17 UTC):lint.cjs:9 `browserType.launch: Executable doesn't exist at /opt/pw-browsers/chromium_headless_shell-1255/...`;複製到工作夾後 require.resolve 解析到 /opt/node-tools/node_modules/playwright,lint PASS。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-614",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "①",
+      "rootCause": "film-layout-check-overlap-ignores-ancestor-clip-and-scroll",
+      "orderReason": "排 0.1.0-beta.168(workspace 影片技能實跑時回報;誤報讓拍攝者花時間逐條排除,和 BL-613 同一包做)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "影片技能拍攝時的版面體檢,「文字疊在一起」那一步沒有扣掉祖先容器的裁切與捲動:被表格格子裁切的省略號文字以原始寬度算,和隔壁欄重疊就報錯;捲動區裡被分頁列蓋住的列也算疊字(第 2 步「被裁切」有處理捲動與裁切祖先,第 3 步沒有)",
+      "suggestion": "第 3 步算重疊前,先把每行文字框和它的裁切祖先(overflow 會裁的)取交集,捲動祖先之外看不到的部分不算;同一份判斷與第 2 步共用,不各寫一份。夾具:DataTable 省略號格子、捲動表格加分頁列(修前要報重疊、修後不報),再加一個真的疊字的反例(修後仍要報)。拍攝結果不可改變(BL-216 驗收「拍攝時的版面檢查不改畫面」)。",
+      "source": [
+        {
+          "date": "2026-12-16",
+          "quote": "版面體檢誤報:被儲存格裁切的省略號文字(span.min-w-0)用原始寬度算重疊;捲動區裡被分頁列蓋住的列也算疊字。",
+          "ref": "session_01X4t6KtU5gU4tphkFNGJ5ic 2026-12-16 21:25 UTC workspace 產品 session(TT)交接檔「給 DS(上游,BL-216 相關)」,協調者以 list_events 讀其對話紀錄(下游資料,非 user 原話)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "查證:capture.cjs 第 2 步(約 :700-720)逐層找祖先,遇捲動祖先停、遇裁切祖先判「clipped」;第 3 步(:726-741)直接拿每行文字框兩兩算交集(ix > 4、iy > 半行、面積 > 30%),只分圖層、不看裁切或捲動祖先。",
+        "workspace 實跑:Message Center 列表第二行內文(span.min-w-0)被格子裁切後仍以原始寬度和其他欄算重疊;「重寄」對話框表格捲到底下的列被分頁列蓋住也報疊字(TT notes/product.md「版面體檢的誤報」,實際畫面正常)。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-615",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "①",
+      "rootCause": "distributed-skill-and-hook-identifiers-trip-consumer-naming-check",
+      "orderReason": "排 0.1.0-beta.168(產品已把這三處登記成上游例外、升級 0.3.6 後要刪登記;改名零行為改變,168 一起帶下去)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "DS 發給產品的三個檔裡有「小寫 t 後面直接接大寫字母」的名字,產品 repo 的命名檢查 N1 擋下、產品無法自改鏡像檔:影片技能 Film.tsx 一個變數、capture.cjs 一個變數、approval-evidence.mjs 一個字元類別",
+      "suggestion": "在 canonical owner 改名(兩個變數改成完整字的名字,字元類別改成大寫在前),再跑 governance:generate 讓 fork / template / provider 鏡像跟著更新;改名零行為改變,用改到的檔對應的檢查 + 全庫 rg 這三個名字 0 筆收尾。DS 自己不加這條命名規則(只是產品的規則),不另寫閘。",
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "1) 命名規則:repo 擁有者 2026-12-17 要求整個 repo 永遠不得出現「小寫 t 後面直接接大寫字母」開頭的名字(含程式變數)。產品 repo 已加內建檢查 N1(repo-health build 的 check:naming)。DS 鏡像檔有 17 處命中,產品先登記在 apps/repo-health/denylist-upstream.json:",
+          "ref": "session_01X4t6KtU5gU4tphkFNGJ5ic 2026-12-17 workspace 產品 session(TT)傳給協調者的跨 session 訊息(下游資料,非 user 原話;其中「repo 擁有者要求」是轉述,不是 user 在 DS 這裡的核准)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-17 協調者查證(整合分支 5464f7ab2):packages/design-system/ds-canonical/skills/product-story-film/assets/engine/src/Film.tsx:540–542(`const tAt`)、packages/design-system/ds-canonical/skills/product-story-film/scripts/capture.cjs:867/872/890/894(`tBase`)、approval-evidence.mjs:2380 字元類別 `[tT]`(三份:ds-canonical/hooks/lib、fork/launchers、template/ds-product-template/governance/bin,前者是 owner)。TT 說的 17 處 = 這三個名字在產品 repo 各鏡像裡的總數。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-616",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "①",
+      "rootCause": "sidebar-uniform-prefix-rule-scoped-to-provider-wrapper-leaks-to-whole-subtree",
+      "orderReason": "排 0.1.0-beta.168(產品看得到的間距錯、產品不能自修;修完 TreeView 回到規格 8/8)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "Sidebar 開了 uniformPrefix、裡面同時有 icon 與 avatar 前綴時,混合前綴規則掛在整個 SidebarProvider 外層(data-sidebar=\"wrapper\"),把 --item-prefix-slot 傳給整棵子樹:放在 Sidebar 裡的 TreeView 的箭頭與圖示欄都被撐到 24px(箭頭→圖示 16px、圖示→名字 12px,規格 8/8);偵測與套用範圍也涵蓋主內容區",
+      "suggestion": "把偵測與套用的範圍收到規格說的對象(sidebar.spec.md「Sidebar 全域 prefix 對齊」:sidebar 內的導覽項目),不讓 TreeView 與主內容區的 ItemPrefix 吃到;用「同一個 Sidebar 裡一個 avatar 前綴 menu button + 一棵 TreeView」量 TreeView 間距回到 8/8、menu 項目仍齊左,並做兩面對照(修前紅、修後綠)。順帶查主內容區有 avatar 時會不會誤觸發。",
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "2) DS 缺陷:TreeView 放在 Sidebar 裡間距變大。Sidebar 的混合前綴規則(sidebar.tsx 約 429 行,has-[[data-prefix-type=icon]]:has-[[data-prefix-type=avatar]] 設 --item-prefix-slot)會讓整個 sidebar 子樹的 ItemPrefix 都撐到 24px,連 TreeView 的 chevron 與 icon 欄也被撐開:chevron→icon 16px、icon→label 12px(規格 8/8)。",
+          "ref": "session_01X4t6KtU5gU4tphkFNGJ5ic 2026-12-17 workspace 產品 session(TT)傳給協調者的跨 session 訊息(下游資料,非 user 原話;其中「repo 擁有者要求」是轉述,不是 user 在 DS 這裡的核准)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-17 協調者查證(整合分支 5464f7ab2):packages/design-system/src/components/Sidebar/sidebar.tsx:418–431 規則掛在 data-sidebar=\"wrapper\"(class group/sidebar-wrapper flex min-h-svh w-full,包住 sidebar 與主內容),只在 uniformPrefix=true 時掛;TreeView 前綴用 ItemPrefix(tree-view.tsx:1823),ItemPrefix 吃 min-w-[var(--item-prefix-slot,auto)](item-anatomy.tsx:338)。sidebar.spec.md:367 起寫 uniformPrefix 預設關、只為 sidebar 內 logo 與 icon 混用;「純 TreeView」列在不需要的情境。產品端要不要開 uniformPrefix 另照同段「不是這個 use case 就不要開」自查(已轉告 TT)。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-617",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "upgrade-base-inherits-advisory-published-after-previous-release",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168。協調者理由:Verify fresh consumer(http-closed, upgrade)這格不修,合併前全套(Full suite)會一直紅(價值閘 ② CI 紅)",
+      "title": "共用安裝驗證的升級回合用上一版(0.1.0-beta.167)範本建 base,範本釘 vite 6.4.5;https://github.com/advisories/GHSA-p4f5-76q4-ffq7 事後公布(critical)後,升上候選版再跑那個專案自己的 CI,setup 以 GOV-DEPENDENCY-BOOTSTRAP-001「npm audit contains an unremediated critical finding:vite」擋下,http-closed 升級格 items 1/2/3/5 紅 —— 紅的是 base 沿用的舊相依,不是候選",
+      "suggestion": "升級回合建完 base、升級之前,先像產品一樣修它自己的直接相依 critical:npm audit 判出 critical、產品自己直接相依、npm 給得出不跨大版的修法時,npm install --save-exact(--save-dev、每個宣告它的 workspace 同一條指令)升到修法版號並 commit;修後再稽核,還是 critical 就紅;其餘(經由別的套件、設計系統的套件、npm、跨大版、high / moderate)不代修,照舊交升級後的 CI 判。產品文件 04-ds-upgrade.md 同步寫明",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-install"
+      },
+      "evidence": [
+        "2026-12-17 協調者:CI 49907116669 @ da47966e0 的 Verify fresh consumer(http-closed, upgrade):base/scripts/setup-governance.mjs(= 已發布 0.1.0-beta.167)GOV-DEPENDENCY-BOOTSTRAP-001「npm audit contains an unremediated critical finding:vite」→ GOV-WORKSPACE-SETUP-002,REGISTRY-INSTALL-RESULT http-closed/upgrade red,items 1/2/3/5 fail、4 pass;合表格 B 之前(df2a4fa71)這格是綠的",
+        "2026-12-17 upgbase 包(11cac6f82):本機兩面對照(scratchpad upgbase-twoside2.mjs,真的 0.1.0-beta.167 範本、npm 11.9.0 = CI 的 Node 24.14.0 自帶版、呼叫真的 remediateBaseOwnCritical):修前 npm audit critical = vite(node_modules/vite),修後 critical 0、commit 只動根目錄與 apps/template 的 package.json 加鎖檔、base.sha 換成修補那一筆;對照組只升根目錄 → 修後檢查仍抓到 vite critical(規格核對者重跑一次相同,exit 0);完整那一格要 Linux + 命名空間,交 CI",
+        "2026-12-17 upgbase 包:node --test scripts/tests/lib/test-registry-install-verification.mjs 27/27(判定表:實跑形狀的 vite、workspace 雙位置、未宣告的 ws 節點、workspace:* 寫法、範圍內修法、七種不代修、high 不處理、稽核報告不是 v2 = 儀器失效);implements-trace --check-files exit 0;gate-reachability --base=2f991b841(main,PR CI 的基底)exit 0;audit-content-quality --check exit 0;governance:generate / check exit 0;pre-commit 過",
+        "2026-12-17 upgbase 包規格核對 r1(tmp/merge168/reports/upgbase-review-r1.md):必修 3 條 —— 帳本 vite 那條教產品的指令只升根目錄(本草稿以同 id 更正)、04-ds-upgrade.md 漏寫 npm update 分支(11cac6f82 補,另補修完仍是 critical 就紅)、dispatcher 雜湊理由只引半句(撤回本包那一筆 9eb6bcd30,改用 unify 已合回的整句版本,以 main 為基底 gate-reachability exit 0)"
+      ]
+    },
+    {
+      "id": "BL-618",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "upgrade-base-remediation-scope-gaps",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:現在這一格只會被產品自己的直接相依 critical 卡住,BL-617 已修;下面三種都還沒發生,不是 user 看得到的錯、CI 不紅、user 沒要求;upgbase 包規格核對 N1 / N2 / N3)",
+      "title": "共用安裝驗證升級回合的代修補只處理「產品自己的直接相依、不跨大版」:(a) 經產品自己的相依帶進來的間接套件(例:vite 底下的 esbuild)出 critical,或修法要跨大版時,上一版已發布改不了,這一格會以同樣的形狀卡住;(b) 產品角色時,產品自己的候選套件不在不代修名單(registry-install-verification.mjs UPGRADE_BASE_NOT_REMEDIATED 只列設計系統兩個套件與 npm),npm 給的修法若就是候選版本身,升級回合會空轉;(c) 代修照 npm audit 的正確做法修,這一格驗不到帳本教產品的指令對不對(vite 那條只升根目錄就是例子)",
+      "suggestion": "(a) 間接 / 跨大版:先查產品升級說明對這兩種的既有立場,再決定這一格是照說明代修、還是以「上一版的已知通報」名義改判(不得放寬 setup 的 critical 政策);不修理由字串「不是產品自己的直接相依」對經產品自己相依帶進來的那種改寫;(b) UPGRADE_BASE_NOT_REMEDIATED 加上這次驗的候選套件名(cell 的 packages),判定表補一格;(c) 帳本條目若有機器讀得懂的修補指令欄位,這一格照它做,就能順便驗帳本",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-install"
+      },
+      "evidence": [
+        "2026-12-17 upgbase 包規格核對 r1(tmp/merge168/reports/upgbase-review-r1.md 第三節 N1 / N2 / N3,與第一節 (6)「最大的沒被處理的塊」)"
       ],
       "verifiedAt": "2f991b841"
     }
@@ -25483,6 +25775,41 @@
       "at": "2026-12-16T16:21:02.105Z",
       "quote": "所以有什麼要我決策的？",
       "reason": "問句(現況);協調者查待辦正本後答:目前沒有,之後 BL-507、BL-607 與發版同意三件",
+      "goal": false
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-16T16:27:40.895Z",
+      "quote": "到時候也順便確認tt session有繼續處理該處理的任務",
+      "reason": "對 workspace 產品 session(TT)的協調,不是 DS 待辦;協調者在 03:55 例行檢查讀 TT 對話紀錄並送訊息請它續做",
+      "goal": false
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-16T16:30:41.532Z",
+      "quote": "按照這樣的用量，做完所有任務應該綽綽有餘？",
+      "reason": "問句(額度);協調者依用量截圖答週額度足夠、五小時窗會造成暫停",
+      "goal": false
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-16T16:34:16.126Z",
+      "quote": "你預計何時可以給我看？",
+      "reason": "問句(時程);協調者答各項預計給看的時間",
+      "goal": false
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-16T17:01:44.108Z",
+      "quote": "我有傳很多訊息給tt session,確保他有看",
+      "reason": "對 workspace 產品 session(TT)的協調,不是 DS 待辦;協調者讀 TT 對話紀錄並送訊息請它逐則補處理",
+      "goal": false
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T00:44:47.750Z",
+      "quote": "繼續",
+      "reason": "背景 CI 等待結束的通知後,要協調者照原計畫續做(讀 CI、分派紅燈、記合回點),不是新待辦",
       "goal": false
     }
   ]

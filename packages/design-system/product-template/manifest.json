@@ -70,12 +70,12 @@
     },
     {
       "path": ".agents/skills/product-story-film/assets/engine/package-lock.json",
-      "sha256": "090c042a52f65f944604a187fbf016374d02a83500a6954ddb4ce09067b9c4e6",
+      "sha256": "f0cb45e7385b249deef6fceeb45fa79f4b0ddf88a10ee2bb0069644a81b6f0cb",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-story-film/assets/engine/package.json",
-      "sha256": "9c4e610fe4d50d021520801f8829c49e6747747b9be0ed5b486592b1a15a1c35",
+      "sha256": "c2756424828e7658f31585b8e1f440380c5c6abb3582df72e3039fa58d1a1b66",
       "mode": "644"
     },
     {
@@ -650,12 +650,12 @@
     },
     {
       "path": ".claude/skills/product-story-film/assets/engine/package-lock.json",
-      "sha256": "090c042a52f65f944604a187fbf016374d02a83500a6954ddb4ce09067b9c4e6",
+      "sha256": "f0cb45e7385b249deef6fceeb45fa79f4b0ddf88a10ee2bb0069644a81b6f0cb",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-story-film/assets/engine/package.json",
-      "sha256": "9c4e610fe4d50d021520801f8829c49e6747747b9be0ed5b486592b1a15a1c35",
+      "sha256": "c2756424828e7658f31585b8e1f440380c5c6abb3582df72e3039fa58d1a1b66",
       "mode": "644"
     },
     {
@@ -1275,7 +1275,7 @@
     },
     {
       "path": "apps/template/package.json",
-      "sha256": "c09aea945f1e22e95989a5b2a3b9da39133ab3889534387b671f0c805a65d4e9",
+      "sha256": "798ea7c3043d598d1233f6c9d0139a69badfed679ea0145110c5574d5fa30040",
       "mode": "644"
     },
     {
@@ -1345,7 +1345,7 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "5755aab2a01a011b1703400e93b163a30907f41f4f372c5458125127962e2b3c",
+      "sha256": "e401cfb06858184c4757c1758fbfd632eaf2075e4f08d0b03c2a76115f11502d",
       "mode": "644"
     },
     {
@@ -1425,7 +1425,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "f2599ad3c1031be42ea6cb73b555da7856207335a1cf2e11792e69aef1c6c83b",
+      "sha256": "4646054b3070dac04de877fdb5e218e8ed1ae3f367a7f1c7d409748427a840d3",
       "mode": "644"
     },
     {
@@ -1480,7 +1480,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "eed7b70548096e95687991464866b8b000a626dca408d56ad735720bc0c7905e",
+      "sha256": "aedbf3149d129f7d4c9b6f6f0826ceb54d371e12b5c1ce83871fc8b80bab3e0b",
       "mode": "644"
     },
     {
@@ -1605,12 +1605,12 @@
     },
     {
       "path": "scripts/lib/registry-install-runner.mjs",
-      "sha256": "3629650f5c440fb9c5fce1e47257019112568f3c664bad56d665a1556206c80a",
+      "sha256": "764141940816050519e6df1f3c70310b68b4c03fd8ec9d6ad5201c9fb3ee2da7",
       "mode": "644"
     },
     {
       "path": "scripts/lib/registry-install-verification.mjs",
-      "sha256": "a265b5b4956a9ea0c37490bb9ccdccb2e42e9d50d717d8d674a35e1816439297",
+      "sha256": "1f29859ad5ca5fd91199f1cb6981eec03c243afb45b9ddbccaa4c3f26a78bdfd",
       "mode": "644"
     },
     {
