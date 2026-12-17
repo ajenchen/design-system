@@ -24030,6 +24030,12 @@
           "goal": {
             "notTaken": "所說的「一致的設計語言且不違背世界級」即既有 G9,不另收"
           }
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "tt 正在處理整塊內容設最大寬度時的排版規則，其實跟你之前處理的表單內容排版有異曲同工，你跟他要完整的脈絡以及我跟他說的原話，看是否要增刪改原則，來確保原則合理通用",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T07:05:40.291Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
         }
       ],
       "quoteCoverage": [
@@ -24136,6 +24142,12 @@
             }
           ],
           "reason": "「表單內容確保符合我們一致的設計語言且不違背世界級的設計就照你建議」:照建議做甲 + A + 一 —— 形狀沿用 DS 的 Dialog 先例,Primer / Polaris / GOV.UK / MUI 都把最大寬放在內容區那一層且置中;浮層裡的表單照舊填滿"
+        },
+        {
+          "source": 3,
+          "sentence": "tt 正在處理整塊內容設最大寬度時的排版規則，其實跟你之前處理的表單內容排版有異曲同工，你跟他要完整的脈絡以及我跟他說的原話，看是否要增刪改原則，來確保原則合理通用",
+          "state": "open",
+          "reason": "「看是否要增刪改原則，來確保原則合理通用」:協調者已要到 workspace 完整脈絡與擁有者原話並查證(分流紀錄 2026-12-17-workspace-maxwidth.triage.json),核心不改,通用化補寫開新項排 168、浮層部分開新項排 169"
         }
       ],
       "evidence": [
@@ -24145,7 +24157,8 @@
         "2026-12-16 form 包規格核對 3 條必修修正(commit 6c9c234b5,合入整合分支 196f17996 後):Field 5 則、Textarea、TimePicker、Accordion 的表單範例改 layout fullscreen + data-layout-body(畫布外層 1rem 不再疊上 loose;TimePicker 會議時段的內容寬回到 320),Steps 預設 / 非線性的多步表單改包 WidthContainer 480;llms.txt / llms-full.txt / ds-story-manifest.json / a11y 基線重生;sizing-props-invariant 加 R7(表單寬度不寫在 FieldGroup / 外層,既有 16 處逐行寫例外理由),注入一處違規實跑紅、還原綠;header-content-sides 實跑 19 個實例 md / lg 全綠",
         "2026-12-16 form 包修正輪本機檢查(6c9c234b5 同一份工作樹):check:llms-txt 0、test:a11y-corpus 0、test:sizing-props(含 --selftest 與注入違規紅 / 還原綠)0、gate-reachability 0、governance:check 0、implements-trace --check-files 0、header-content-sides 實跑與 --selftest 0、layout-body-edges --only 改到的 10 則 0、typecheck:stories 0、react-hooks / storybook-third-party-notices 0;benchmark-citation 與 owner-claims 只剩整合分支帶進來的 ScrollArea / DataTable 項;視覺基線與 axe 全掃判定交 PR CI",
         "2026-12-16 form 包(commit c69c47b8b):app-shell.spec.md 手寫量回到 500(過渡上限 500)—— 本包加的「內容最大寬」整段拿掉,規則本來就住 width-container.spec.md,原處改成「相關 spec」layoutSpace 那一列的一句指向;textOnlyRules 與 width-container.spec.md 的反向指向同一個 commit 更新",
-        "2026-12-16 0.1.0-beta.168 form 包規格核對的非必修(tmp/merge168/reports/form-review-r1.md 第 52、54、55 行、form-review-r2.md 第 28 行;協調者合回時判):第 1 輪 52(命名三重 test 沒留紀錄)與 54(Steps「註冊精靈」w-[480px])已在第 2 輪修掉(steps.stories.tsx:152、:331 改包 WidthContainer;width-container.spec.md 引 naming-conventions);55 與第 2 輪 28 同一件 —— width-container.spec.md「不在 FieldGroup / 外層 div 寫 max-w-*」只有 sizing-props R7 守 className 字面,看不到「外層 max-w 包著表單子元件」(<div className=\"max-w-md\"><SettingsForm/></div>)這種產品最常見的寫法,下游照舊各寫各的 max-w 靠左也沒有檢查看得到;價值閘不屬 ①②③,本項仍未結,留在本項追蹤"
+        "2026-12-16 0.1.0-beta.168 form 包規格核對的非必修(tmp/merge168/reports/form-review-r1.md 第 52、54、55 行、form-review-r2.md 第 28 行;協調者合回時判):第 1 輪 52(命名三重 test 沒留紀錄)與 54(Steps「註冊精靈」w-[480px])已在第 2 輪修掉(steps.stories.tsx:152、:331 改包 WidthContainer;width-container.spec.md 引 naming-conventions);55 與第 2 輪 28 同一件 —— width-container.spec.md「不在 FieldGroup / 外層 div 寫 max-w-*」只有 sizing-props R7 守 className 字面,看不到「外層 max-w 包著表單子元件」(<div className=\"max-w-md\"><SettingsForm/></div>)這種產品最常見的寫法,下游照舊各寫各的 max-w 靠左也沒有檢查看得到;價值閘不屬 ①②③,本項仍未結,留在本項追蹤",
+        "2026-12-17 協調者對照 workspace Docs 三頁(文章 720 靠左、Space settings 800 靠左、overview 800 置中)與擁有者兩則轉述:擁有者「如果內容有設定最大寬度，那內容預設水平置中於 body,且確保內容與左右邊距最小要保持 loose」= width-container.spec.md 現行規則,不改核心;草案 5 條裡 (2)(3)(4)(5) 推得出、規格補寫(新項),(1) 的對話框 body 部分改成「預設填滿、使用端給最大寬時同一條規則」(新項,要動程式);閱讀型字級與寬度 token 不訂(決策 A + user 2026-11-15 撤回行寬規則)。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -25570,6 +25583,60 @@
       ],
       "evidence": [
         "2026-12-17 協調者查證(分流紀錄 tmp/wip-2026-11-25-backup/notes/b168/triage/2026-12-17-workspace-separator.txt):check_consumer_app_invariants.sh:574–580(SEP_TAGS 無 mx- 且整份 CONTENT 沒有 @separator-geometry-ok 就擋);separator.stories.tsx:50–61「垂直」父層 h-4 gap-2、Separator 不帶 mx;separator.principles.stories.tsx:72–84 同;action-bar.spec.md:286–288;separator.spec.md:29–34 清單沒有 meta 列。通用性:每個使用端都會碰到(DS 自己的範例寫法),既有接口組不出來(hook 判準在 DS)→ bug,不是功能缺口。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-629",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "width-container-spec-reads-form-only",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168(①:WidthContainer 在 168 第一次出貨,workspace 0.3.7 走 168、會照它改 Docs 三頁;規格讀起來像只管表單,而且伴隨欄 / 元件內部文字限寬 / 標頭三種情況沒寫,下游只能自己擬;只改規格文字)",
+      "title": "WidthContainer 規格寫得不夠通用:定位句與「何時用」以表單、設定頁為主,讀起來像只管表單(user 要的是「整塊內容設了最大寬度」都照同一條);伴隨欄(文章旁的目錄)算不算同一塊、收合時主欄動不動,元件內部的文字限寬算不算,AppShell 標頭(標題、分頁)跟著置中與否,三件規格都沒寫",
+      "suggestion": "width-container.spec.md:(1) 定位與「何時用」改成不分內容種類 —— 表單、設定頁、文件文章、總覽卡片清單,只要是內容區裡要最大寬的那一整塊;(2) 邊界案例補:伴隨欄跟主內容是同一塊,一起包在同一個 WidthContainer、maxWidth 算整組;伴隨欄收合時內容框不變、主欄不跳(由「置中的是內容框,不是每一行字」推得);(3) 常見誤解補:元件自己內部的文字限寬(說明文字、提示框)不是這一層的事;(4) 近親元件分界補:AppShell 的 header slot(PageHeader、分頁)不包,照 app-shell.spec.md / header-canonical 自己的版面。只改規格,不改程式與畫面",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "如果內容有設定最大寬度，那內容預設水平置中於 body,且確保內容與左右邊距最小要保持 loose?這樣才是一致的設計語言？",
+          "ref": "workspace 協調 session(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)2026-12-17 傳給 ds-168 協調者的跨 session 訊息(下游轉述擁有者原話,不是 user 在本 session 親口),逐字收在協調者 session 4bd070fa-d29a-4655-b827-81d1c968022e 的對話紀錄;DS 存檔 tmp/wip-2026-11-25-backup/notes/b168/triage/2026-12-17-workspace-maxwidth.txt",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-17 協調者查證(分流紀錄 M1 / M3 / M4 / M5):width-container.spec.md:16-18 定位句、:80-85 何時用、邊界案例「內容比 maxWidth 窄」、常見誤解;app-shell.spec.md:150 header slot 與 children 分開。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-630",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "width-container-overlay-ban-overgeneralized",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:浮層預設填滿不變,使用端在寬浮層自己給最大寬時現在手寫 max-w + mx-auto 也能做出同樣畫面;要動程式處理浮層 body 已自帶的左右 loose,不塞進 168)",
+      "title": "WidthContainer「禁止用在 Dialog / Sheet / Popover body」一刀切:理由「浮層的寬就是表單寬」只對照內容選了寬度檔位的浮層成立;Dialog 收自訂寬數字,user 2026-11-15 說超大 modal 裡怎麼排由消費者依 layout space 原則處理,workspace Tasks 兩個寬設定對話框擁有者已定內容置中(轉述)—— 使用端在寬浮層裡給內容最大寬時沒有正確寫法(M8 跨類別外推:定位判準是「區塊比內容寬很多」,禁止事項卻用「是不是浮層」判)",
+      "suggestion": "禁止事項改成:浮層預設填滿、不包(BL-586 決策一不變);使用端要在浮層 body 裡給內容最大寬時照同一條規則(置中、兩側至少 loose),WidthContainer 處理與 DialogBody / SurfaceBody 已自帶左右 loose 的關係(窄時兩側仍只有一個 loose);閘加兩面對照組",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "general 原本整個 body 的內容水平置中比較合理吧?",
+          "ref": "workspace 協調 session(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)2026-12-17 傳給 ds-168 協調者的跨 session 訊息(下游轉述:workspace apps/tasks project-settings 主檔第 300–303 行程式註解記的擁有者 2026-11-27 原話,不是 user 在本 session 親口),逐字收在協調者 session 4bd070fa-d29a-4655-b827-81d1c968022e 的對話紀錄;DS 存檔 tmp/wip-2026-11-25-backup/notes/b168/triage/2026-12-17-workspace-maxwidth.txt",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-17 協調者查證(分流紀錄 M2):width-container.spec.md「禁止事項」第 3 條 vs :18 定位判準;dialog.spec.md「寬度檔位」收數字、「不加文字行寬上限」user 2026-11-15 原話;workspace apps/tasks project-settings 與 TypeSettingsDialog.tsx:13、298 程式註解記的擁有者決定(轉述)。"
       ],
       "verifiedAt": "2f991b841"
     }
