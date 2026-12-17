@@ -54,7 +54,7 @@ const isZeroReserve = (v: OverflowReserve) => v === 0 || v === '0' || v === '0px
  * 預留寬換成 px(「選到就露出來」要數字):數字原樣回;字串在捲動容器裡放一個看不見的探針量它的寬,
  * 變數與密度照捲動容器所在的位置解析 —— 跟遮罩(同一個元素上的 inline style)讀到同一個值。
  */
-export function resolveOverflowReservePx(host: HTMLElement, reserve: OverflowReserve): number {
+function resolveOverflowReservePx(host: HTMLElement, reserve: OverflowReserve): number {
   if (typeof reserve === 'number') return reserve
   const probe = host.ownerDocument.createElement('div')
   probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;height:0;padding:0;border:0;width:${reserve}`

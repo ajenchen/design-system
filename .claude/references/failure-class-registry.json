@@ -3221,6 +3221,11 @@
   "reason": "禁止清單(不 copy ScrollArrow、trigger 不用 item 視覺、常數不重定義、不另寫 buildFadeMask、不自寫揭露),AI 改橫向溢出時照著做;其中「不寫死箭頭寬」的後果(某個密度下箭頭內緣外多一段全透明)由 board-scroll-edge-invariant E 段 md / lg 兩格量,其餘沒有可判的條件(0.1.0-beta.168 箭頭寬同一來源改這一條時判)"
  },
  {
+  "ref": "packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Helpers",
+  "sha": "4089c85294ca",
+  "reason": "helper 簽名與用途說明(buildFadeMask 預留寬收 px 數字或 CSS 長度、reserveEndWidth 尾端預留、useScrollByPage 每次捲一頁),沒有可判的條件;它的效果由消費者的閘量:遮罩看得見的邊 = board-scroll-edge-invariant E 段 md / lg、選到就露出來 = overflow-reveal-selected-invariant(0.1.0-beta.168 箭頭寬同一來源補 reserveEndWidth 與 CSS 長度時判)"
+ },
+ {
   "ref": "packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽",
   "sha": "a4c914f4d7d1",
   "rest": true,
