@@ -25098,7 +25098,7 @@
       "id": "BL-613",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "rootCause": "film-skill-tools-resolve-playwright-from-skill-folder-not-workdir",
       "orderReason": "排 0.1.0-beta.168(workspace 影片技能實跑時回報、有繞道;168 帶給產品的影片技能就修好,ENG-21 後面要跑的 render / cues 同一個問題)",
@@ -25125,15 +25125,19 @@
       "evidence": [
         "查證(基底 a7e2d2b10 / 整合分支 da47966e0):packages/design-system/ds-canonical/skills/product-story-film/scripts/init_project.sh:23 只 `cp \"$SKILL/scripts/capture.cjs\" \"$WD/cap/capture.cjs\"`;同資料夾 capture.cjs、cues.cjs、lint.cjs、render.cjs、stills.cjs 都 `require('playwright')`(Node 從檔案所在位置往上找 node_modules)。",
         "workspace 實跑錯誤(TT 對話紀錄 2026-12-16 21:17 UTC):lint.cjs:9 `browserType.launch: Executable doesn't exist at /opt/pw-browsers/chromium_headless_shell-1255/...`;複製到工作夾後 require.resolve 解析到 /opt/node-tools/node_modules/playwright,lint PASS。",
-        "2026-12-17 協調者照待辦正本回答 user:影片包 = product-story-film 技能三件產品端回報 —— BL-613 在產品 repo 裡開瀏覽器的工具解析到產品自己的 Playwright 而失敗、BL-614 拍攝體檢的疊字檢查沒扣裁切 / 捲動祖先而誤報、BL-615 為了好讀而改名;三件都不改 DS 元件長相。"
+        "2026-12-17 協調者照待辦正本回答 user:影片包 = product-story-film 技能三件產品端回報 —— BL-613 在產品 repo 裡開瀏覽器的工具解析到產品自己的 Playwright 而失敗、BL-614 拍攝體檢的疊字檢查沒扣裁切 / 捲動祖先而誤報、BL-615 為了好讀而改名;三件都不改 DS 元件長相。",
+        "2026-12-17 0.1.0-beta.168 包 film(074bcbb30):packages/design-system/ds-canonical/skills/product-story-film/scripts/playwright_launch.cjs 依序試工作夾、全域模組資料夾(NODE_PATH)、技能資料夾的 Playwright,瀏覽器缺就跳過、其他錯照丟、都缺時列出試過的;五支工具都改用它,init_project.sh 一起複製進 cap/;packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_playwright_launch.cjs 以「repo 的 Playwright 沒瀏覽器、全域的有」的夾具驗五支真工具都開到全域那份,啟動那行換回 require('playwright') 的突變版重現 Executable doesn't exist",
+        "2026-12-17 film 量:test_playwright_launch.cjs 19 格 ok、exit 0(五支真工具從技能資料夾跑都開到全域那份;同一支工具啟動那行換回 require('playwright') 的突變版五支都重現 Executable doesn't exist;一般主機開 repo 那份、其他錯照丟、全缺列出 workdir / global / skill、工作夾 cap/ 的 capture 複本開到全域);test_init_project.sh exit 0;self_clocked.sh(要真 Chromium)本機沒量到、交 PR CI 的 verify-browser-film",
+        "2026-12-17 film 包規格核對 r1(tmp/merge168/reports/film-review-r1.md):必修 0;非必修 2 條(N1 工作夾沒有 Playwright 時全域那份在全缺錯誤訊息裡被標成 workdir、N2 真瀏覽器夾具只驗修後一面)價值閘判不修、不記追蹤"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-614",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "rootCause": "film-layout-check-overlap-ignores-ancestor-clip-and-scroll",
       "orderReason": "排 0.1.0-beta.168(workspace 影片技能實跑時回報;誤報讓拍攝者花時間逐條排除,和 BL-613 同一包做)",
@@ -25153,15 +25157,18 @@
       ],
       "evidence": [
         "查證:capture.cjs 第 2 步(約 :700-720)逐層找祖先,遇捲動祖先停、遇裁切祖先判「clipped」;第 3 步(:726-741)直接拿每行文字框兩兩算交集(ix > 4、iy > 半行、面積 > 30%),只分圖層、不看裁切或捲動祖先。",
-        "workspace 實跑:Message Center 列表第二行內文(span.min-w-0)被格子裁切後仍以原始寬度和其他欄算重疊;「重寄」對話框表格捲到底下的列被分頁列蓋住也報疊字(TT notes/product.md「版面體檢的誤報」,實際畫面正常)。"
+        "workspace 實跑:Message Center 列表第二行內文(span.min-w-0)被格子裁切後仍以原始寬度和其他欄算重疊;「重寄」對話框表格捲到底下的列被分頁列蓋住也報疊字(TT notes/product.md「版面體檢的誤報」,實際畫面正常)。",
+        "2026-12-17 0.1.0-beta.168 包 film(f6788c502):packages/design-system/ds-canonical/skills/product-story-film/scripts/capture.cjs judgeLayout 第 2 步的祖先走訪抽成 clipAncestors,第 3 步先用 seenLines 把每行和自己的框、會裁切 / 捲動的祖先逐軸取交集再算重疊;頁面端 layoutFacts 不動(影格不變);判定表多六格、self_clocked 的 layout.html 多三種情境",
+        "2026-12-17 film 量:test_layout_check.cjs exit 0(原有格子全過 + BL-614 六格);同一份判定表換修前的 capture.cjs 跑,省略號格子與捲動表格加分頁列兩格紅(報 overlap)= 兩面;拿掉裁切的兩個對照組修後照紅;test_capture_selfclock.cjs exit 0;self_clocked 的 layout.html 三種情境(要真 Chromium)本機沒量到、交 PR CI"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-615",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "rootCause": "distributed-skill-and-hook-identifiers-trip-consumer-naming-check",
       "orderReason": "排 0.1.0-beta.168(產品已把這三處登記成上游例外、升級 0.3.6 後要刪登記;改名零行為改變,168 一起帶下去)",
@@ -25221,9 +25228,13 @@
         "2026-12-17 協調者改判(依 TT 轉述的 repo 擁有者原話與重複成本):原本寫「DS 自己不加這條命名規則」撤回。理由:這三個名字分別在 0.1.0-beta.151 / 158 / 160 進來(git log -S),每出現一次就要每個產品升級後才發現、登記、等 DS 下一版;源頭擋一次掃描只要幾秒。協調者全掃(整合分支 c5d7ac693):套件 src 另有 tIdx(tree-view.tsx:1003–1004)、tRect(data-table.tsx:1660/1665/1672,表格 B 分支同段未改)、tPx(avatar.anatomy.stories.tsx);「getBoundingClientRect」這類字中間的 tRect 不在字首,規則用字首判就不會誤報。",
         "2026-12-17 撤掉(依 user 本項 source 最後一則原話):user 認定 tAt / tBase(t = time)與 approval-evidence.mjs 的 [tT](比對 cp -t / -T 目的地旗標的字元類別)都是可接受的理由、不算違規;所以 DS 不改名(含 tIdx / tRect / tPx)、也不加 DS 源頭的命名檢查,coord10 寫的「改判成 DS 源頭也擋」一併撤回。產品 repo 的 N1 檢查(apps/repo-health/scripts/lib/denylist.mjs:197–202,理由是 12-10 拿掉的舊產品名就是這個寫法)會對這幾個名字誤報,由協調者把 user 原話轉給產品 session,怎麼收窄是產品端的事。",
         "2026-12-17 恢復成 open(依 user 本項 source 最後一則原話):user 澄清原名不算違規,但協調者認為改名更好的地方照建議改;範圍只剩為了好讀的改名,不加 DS 源頭命名檢查(coord10 的源頭檢查仍撤回)。data-table.tsx 的 tRect 那一段在表格 B 分支也有,合回表格 B 時由協調者解衝突。",
-        "2026-12-17 workspace apps/repo-health/denylist-upstream.json 5 筆 = BL-615 的 3 個檔(.agents / .claude 兩份鏡像的 product-story-film Film.tsx 與 capture.cjs、governance/bin/approval-evidence.mjs),產品待辦 dsBacklog 填 BL-615。協調者用產品 N1 規則(/(?<![A-Za-z0-9_$])t[A-Z][A-Za-z0-9]*/gu)掃影片包 head 2076fbe2e 的 ds-canonical 原檔與全部 fork 鏡像 11 個檔:0 筆。"
+        "2026-12-17 workspace apps/repo-health/denylist-upstream.json 5 筆 = BL-615 的 3 個檔(.agents / .claude 兩份鏡像的 product-story-film Film.tsx 與 capture.cjs、governance/bin/approval-evidence.mjs),產品待辦 dsBacklog 填 BL-615。協調者用產品 N1 規則(/(?<![A-Za-z0-9_$])t[A-Z][A-Za-z0-9]*/gu)掃影片包 head 2076fbe2e 的 ds-canonical 原檔與全部 fork 鏡像 11 個檔:0 筆。",
+        "2026-12-17 0.1.0-beta.168 包 film(c51f18f68):照 user 12-17 澄清(協調者轉述),為了好讀把五個縮寫名改完整字 —— Film.tsx tAt → timeAt、capture.cjs tBase → timeBase、tree-view.tsx tIdx → targetIndex、data-table.tsx tRect → tableRect、avatar.anatomy.stories.tsx tPx → textPx;approval-evidence.mjs [tT] → [Tt]。只改正本,鏡像與內容雜湊由 governance:generate 重寫;不加源頭命名檢查。先前照撤銷還原的改名(2058f0175 → 26c4e6fc0)與源頭檢查(5e8c376c8 → 39e70f72b)不回復:名字換成協調者這次列的、檢查不加",
+        "2026-12-17 film 量:governance:generate / governance:check exit 0;npm run build:lib exit 0(拿鎖);新舊字元類別 [tT] / [Tt] 對 35747 個旗標字串判定逐格相同;test_capture_selfclock.cjs、test_layout_check.cjs exit 0;implements-trace --check-files(改到的 4 檔)exit 0;引用 approval-evidence 的兩支 hook 測試(test_stop_self_audit.sh、test_check_substantive_edit_approval_preflight.sh)本機沒量到:本機 mktemp -d 不理 TMPDIR、落到被沙箱擋的 /var/folders,run-all.sh 整輪拒跑 → 交 PR CI",
+        "2026-12-17 film 包 BL-615 規格核對(tmp/merge168/reports/film-review-r2.md):五處改名與 [Tt] 都做到、沒有漏改的引用、不撞名不遮蔽、18 份鏡像與正本一致、沒加檢查;必修 0,非必修 2 條價值閘判不修"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-616",
@@ -25351,7 +25362,8 @@
         "2026-12-17 原因實量(範本鏡像 = test-consumer-governance 建出來的那一份,本機;governance:check 的重播並行度 2 與 4,把範本 app 複製 10 / 30 份撐大規模):原樣 原始檔 90、hook 執行 245 次 → 17.6 秒 / 12.7 秒;+10 份 170 檔、1435 次 → 93.7 秒 / 64.1 秒;+30 份 330 檔、3815 次 → 245.4 秒 / 161.6 秒。時間跟 hook 執行次數成正比(並行度 2 時每次約 64 毫秒),執行次數跟原始檔數成正比(每多一個 app 原始檔約多 15 次執行、約 1 秒),其餘約 2 秒;CPU 剖析(只在原樣規模):主執行緒 17.2 秒裡 13.1 秒在等子行程,寫入驗證語料的 fsync 2.6–2.7 秒(三份剖析)。推論(產品原始檔數沒拿到):以本機每次約 64 毫秒粗估,產品 254–420 秒約等於 4,000–6,500 次執行,照量到的直線(90 檔 245 次、每多一檔約 15 次)約 340–510 個原始檔,產品原始檔在這個量級就解釋得了;產品 CI 的機器與並行度不同,各次起伏是機器快慢,不是某一支 hook 卡住。",
         "2026-12-17 規格核對 r1(tmp/merge168/reports/bl619-review-r1.md)必修 5 條,1864457e8 修:① .gitlab-ci.yml 加了 timeout: 讓 readGitlabCiJob 丟錯(test-registry-install-verification 紅、斷網那一格與發版會被擋)→ 拿掉、改寫註解;② GitLab 上限依據漏算 setup:all 也跑一次治理檢查、「專案上限較低時優先」與 GitLab 文件相反 → 照文件重寫(docs.gitlab.com/ci/pipelines/settings/ 「Default is 60 minutes.」「the lower value takes precedence.」);③ 草稿 consumerImpact 兩個 blob 對調、lock.json 沒有 .gitlab-ci.yml、.gitlab-ci.yml 那列環境寫錯、G6 / G12 → 改;④ 帳本 note「GitLab 原本沒有上限」「照常升級就拿到」對 .gitlab-ci.yml 不成立 → 改;⑤ 原因結論把推論寫成事實、fsync 數字 → 改。另依非必修把新項的「跨次快取」候選拿掉(貼近 BL-152 定過不做的「只查改到的檔」)。修後 test-registry-install-verification 27 / 27、node-version-ssot、build-fork-governance --check、owner-claims、gate-reachability、governance:check 全 exit 0。",
         "2026-12-17 依據只用 workspace 回報的步驟耗時;產品端的原始檔數沒拿到 —— 從 GitHub 讀 workspace 的 Actions 步驟耗時被這台機器的指令分類器擋下,照規則停在那裡、沒換做法。要再收斂,請產品回報 governance:check --json 的 evidence.staticReplay.hookExecutions / sourceFiles。成長問題另開新項(本草稿 BL-626)。",
-        "2026-12-17 更正(workspace 同日回報):coord17 記的「產品端畫面量測並行、預計 CI 省約 40 秒」在 CI 2 核上不成立 —— 實測建頁 65 → 59 秒、同時量也是 39 秒,產品已改回逐一量;PR #152 job 13:54 的差異來自治理檢查自己的起伏(377 / 418 秒)。BL-619 的依據仍是 main 的 14:55 / 14:56,產品端沒有能補到位的做法。分流紀錄 tmp/wip-2026-11-25-backup/notes/b168/triage/2026-12-17-workspace-3items.triage.json W1。"
+        "2026-12-17 更正(workspace 同日回報):coord17 記的「產品端畫面量測並行、預計 CI 省約 40 秒」在 CI 2 核上不成立 —— 實測建頁 65 → 59 秒、同時量也是 39 秒,產品已改回逐一量;PR #152 job 13:54 的差異來自治理檢查自己的起伏(377 / 418 秒)。BL-619 的依據仍是 main 的 14:55 / 14:56,產品端沒有能補到位的做法。分流紀錄 tmp/wip-2026-11-25-backup/notes/b168/triage/2026-12-17-workspace-3items.triage.json W1。",
+        "2026-12-17 workspace 協調 session(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)轉述:產品 PR #152 的 Verify consumer 撞上 15 分上限被取消一次(治理檢查 422 秒、建置 277 秒、a11y 跑到第 151 秒時到時間),已重跑 —— BL-619 把範本上限改成 25 分要防的正是這一種;實際撞上不再只是貼近。"
       ],
       "verifiedAt": "2f991b841",
       "doneRef": "0.1.0-beta.168"
