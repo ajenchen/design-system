@@ -435,7 +435,9 @@ CSS `:has()` 不混用時零成本,理論上 always-on 也沒事。我們刻意�
 
 `SidebarMenu` 不接 `uniformPrefix`。曾經設計過(三層級組合),但零真實 caller。如果未來需要「全域對齊但這個 menu 不對齊」這種精細控制,那時候會有具體 use case 推導出正確 API,而不是現在猜想。
 
-詳細實作機制(啟用後 `SidebarProvider` wrapper 的 CSS `:has()` 偵測子樹同時有 icon 與 avatar 前綴才套固定槽、沒混用完全 no-op;`<ItemIcon>` / `<ItemAvatar>` 自動標記 `data-prefix-type`、`getUniformPrefixSlotStyle()` 算槽寬、CSS variable cascade)見 `item-anatomy.spec.md` 的「Uniform prefix slot」節(含「機制細節」)。
+**範圍 = sidebar 自己的導覽列(`SidebarMenuButton`)**:偵測只看選單列裡的前綴,固定槽也只套在選單列上;放在同一個 sidebar 裡的 `TreeView` 照自己的列幾何(`../TreeView/tree-view.spec.md`「Indent」:箭頭→圖示、圖示→名字都是 gap-2),主內容區(`SidebarInset`)也不受影響(BL-616)。
+
+詳細實作機制(啟用後 `SidebarProvider` wrapper 的 CSS `:has()` 偵測選單列同時有 icon 與 avatar 前綴才套固定槽、沒混用完全 no-op;`<ItemIcon>` / `<ItemAvatar>` 自動標記 `data-prefix-type`、`getUniformPrefixSlotStyle()` 算槽寬、CSS variable cascade)見 `item-anatomy.spec.md` 的「Uniform prefix slot」節(含「機制細節」)。
 
 ---
 
