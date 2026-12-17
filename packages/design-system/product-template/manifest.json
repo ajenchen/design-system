@@ -1385,7 +1385,7 @@
     },
     {
       "path": "governance/bin/approval-evidence.mjs",
-      "sha256": "5c91247bd0ba7ff6e16bb16990499bc60a79a96d4a53f15eddbb64f67c15311d",
+      "sha256": "6a89fb8b927246bbf1ac582be19e8e471de4cf8dbccff0120599da00821183a9",
       "mode": "644"
     },
     {
@@ -1445,7 +1445,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "c149ae0eecccd21f61ac4f815b951dacb5f59e1b93ccd1f710fa4f8ec2fd8d1e",
+      "sha256": "bcb98f7f1e5a9dde297ed8f8b6385629e9636d5d3651ede923c6e923a0bc7b81",
       "mode": "644"
     },
     {

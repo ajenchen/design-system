@@ -2224,6 +2224,29 @@ for case_line in \
   fi
 done
 
+# 18z. 2026-12-18(包 consentappr;cronconsent / consentlist 補掃):列舉 / 待決清單 / 發問被當成核准。
+#   改前紅面:把 lib 換回改前版本重跑本節,「→ 擋」各格全紅;對照組(真的直答、真的多目標指示)改前改後都放行。
+Z_OP='className="bg-red-500"'
+z_case() { # <name> <exit> <decision> <reasonCode|''> <user message>...
+  local name="$1" ex="$2" decision="$3" reason="$4"; shift 4
+  local tx="$TMP_DIR/z-$PASS-$FAIL.jsonl"
+  build_transcript "$tx" "$@"
+  run_evidence "Edit" "$T_BTN" "$tx" "$Z_OP"
+  expect_evidence_decision "$name" "$ex" "$decision" "$reason"
+}
+# ② 頓號「、」是並列、不是說完一句:開頭的「好的、」「沒問題、」不是整包授權;直答字後面接「、」也只是被列舉的一項。
+z_case "18z1. 「好的、壞的範例各一個」→ 不是整包授權 → 擋" 2 blocked "" "好的、壞的範例各一個"
+z_case "18z2. 「沒問題、有問題兩種回饋訊息的文案先列出來」→ 不是整包授權 → 擋" 2 blocked "" "沒問題、有問題兩種回饋訊息的文案先列出來"
+z_case "18z3. 點名 + 「好、壞的範例」(直答字後接頓號)→ 擋" 2 blocked "" "Button 好、壞的範例各一個"
+z_case "18z4. 點名 + 「沒問題、有問題兩種」→ 擋" 2 blocked "" "Button 沒問題、有問題兩種回饋文案"
+z_case "18z5. 點名 + 「行、列兩種排法」→ 擋" 2 blocked "" "button 行、列兩種排法"
+z_case "18z6. 對照:「可以」→ 整包授權照舊" 0 approved USER_BLANKET_DELEGATION "可以"
+z_case "18z7. 對照:「好的」→ 整包授權照舊" 0 approved USER_BLANKET_DELEGATION "好的"
+z_case "18z8. 對照:「可以，照你建議開工」→ 整包授權照舊" 0 approved USER_BLANKET_DELEGATION "可以，照你建議開工"
+z_case "18z9. 對照:「好的，照做」→ 整包授權照舊" 0 approved USER_BLANKET_DELEGATION "好的，照做"
+z_case "18z10. 對照:點名 + 句尾「可以」→ 直答照舊" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 照乙,可以"
+z_case "18z11. 對照:列舉的最後一項才是直答(「和 Tabs、Card 都照乙」)→ 直答照舊" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 和 Tabs、Card 都照乙"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"
