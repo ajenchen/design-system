@@ -23,6 +23,15 @@
     },
     {
       "kind": "export",
+      "name": "ARROW_BUTTON_WIDTH",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/ARROW_BUTTON_WIDTH",
+      "to": null,
+      "do": "從 ./patterns/horizontal-overflow 拿掉寫死 32 的 ARROW_BUTTON_WIDTH:箭頭寬跟著密度(md 28 / lg 32)。遮罩與「選到就露出來」的預留寬改傳 ARROW_BUTTON_WIDTH_CSS(CSS 長度,buildFadeMask / useRevealSelected 直接收);型別從數字變字串,不是單純改名,沒有自動改寫。",
+      "spec": "src/patterns/horizontal-overflow/horizontal-overflow.spec.md「常數」"
+    },
+    {
+      "kind": "export",
       "name": "BETA_84_MIGRATION_ID",
       "since": "0.1.0-beta.149",
       "id": "0.1.0-beta.149/BETA_84_MIGRATION_ID",

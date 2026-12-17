@@ -25787,7 +25787,8 @@
         "2026-12-17 0.1.0-beta.168 包 tabsinset(a8cd5a419):BL-632 合回後 CI run 50025969255 Verify static (b) 紅 —— token-creation-invariant C1「--tabs-inset 沒有登記(在宣告它的資料夾以外被讀)」、C2「新名字要有完整名字的一列」(--selftest 連帶紅;BL-632 的本機檢查清單沒跑到這支)。照 packages/design-system/src/tokens/token-system.spec.md 判斷流程第 0 題判:頁首共用的 HEADER_TABS_SLOT_WRAPPER_CLASS(chrome-header.tsx)寫、Tabs menu 模式捲動容器讀 = (c) 設計系統裡別的元件要寫它 → 開 token;主人 Tabs(拿掉 Tabs 就沒意義),開頭照分類表同主人的 --tab- 改名 --tab-inset,token-registry.json 加一列(home = 寫入端 chrome-header.tsx、target null,先例 --tag-max-inline-size);tabs.tsx / chrome-header.tsx / tabs.spec.md / header-canonical.spec.md 一起改名,值與幾何不變。token-creation-invariant 本體與 --selftest exit 0(修前在 d676e6ea0 exit 1)。",
         "2026-12-17 0.1.0-beta.168 包 bl632px(1765e1631):CI 在 d676e6ea0 與 28ebe970c 跑的「Verify browser(DataTable pixel baseline gate)」第 2–5 片報 4 則沒宣告卻有變(layoutspace--container-edge-through-tabs-probe、agentpanel-展示--url-registry-demo / -fab-probe / --unsaved-changes-guard);成因 = BL-632 在 chrome-header.tsx HEADER_TABS_SLOT_WRAPPER_CLASS 加的 [&_[data-tabs-inset]]:[--tab-inset:var(--layout-space-loose)]:這 4 則的 tabsSlot 都是預設 overflow=\"none\" 的 TabsList,沒有元素讀 --tab-inset(只有 menu 模式的捲動容器讀),只有插槽外層一個元素的 class 多一條。scripts/data/data-table-baseline-declared.json 補 4 則(change「0.1.0-beta.168 BL-632 頁首分頁插槽外層注入 --tab-inset」)。不是 bug,程式不改。",
         "2026-12-17 實量(data-table-baseline-invariant.mjs --set=stories --only=<各則>,參考 = main 2f991b841 乾淨建置 → 候選 = 整合 28ebe970c 乾淨建置,閘樣本上限暫時拿掉列出全部差異、量完還原):4 則都是 幾何 0、class 1、style 0、像素 0(元素 274 / 363 / 364 / 470),class 那一筆逐字 = 上面那一條;補宣告前同一指令 4 則 exit 1(沒宣告卻有變)。歸因:整合 0093df42a(BL-632 合回前)→ 28ebe970c 改到元件程式的只有 BL-632 的檔與 cc2dc6958 改名。",
-        "2026-12-17 本機閘測試(補宣告後,同一份候選建置,tmp/ref-storybook = main 2f991b841 乾淨建置):node scripts/tests/tools/test-data-table-baseline-invariant.mjs --shard=2/6、3/6、4/6、5/6 各 exit 0(每片「baseline PASS(現況乾淨)」+「對照組被抓到」;4 則依計畫順序各在第 2、3、4、5 片,第 5 片 148 項裡有變 4 則、全部有生效的宣告);第 0、1 片沒跑,交 CI"
+        "2026-12-17 本機閘測試(補宣告後,同一份候選建置,tmp/ref-storybook = main 2f991b841 乾淨建置):node scripts/tests/tools/test-data-table-baseline-invariant.mjs --shard=2/6、3/6、4/6、5/6 各 exit 0(每片「baseline PASS(現況乾淨)」+「對照組被抓到」;4 則依計畫順序各在第 2、3、4、5 片,第 5 片 148 項裡有變 4 則、全部有生效的宣告);第 0、1 片沒跑,交 CI",
+        "2026-12-17 更正 coord27(整句撤回,協調者 2026-12-17 指正):coord27 說產品量到的 Tasks 到期日 ChipGroup scroll「離箭頭 12 / 16px 就切」是規格定的溢出淡出,不成立 —— 產品的量法(notes/b168/triage/2026-12-17-workspace-scroll-edge-probe.md)用 elementFromPoint 從捲動區框外第一格往外量,畫在捲動區自己框裡的淡出遮罩不算進去,那 12 / 16px 是捲動區框外祖先的空白。DS 端用同一個量法(核心函式原樣,另記每一格打到的祖先在 ChipGroup 外層以內或以外)重量包 arrowmask(7ef864c0c)建置裡全部 ChipGroup 溢出實例(Chip 排版對照表、超出處理原則、Carousel 使用指引;md / lg 共 10 個):ScrollChipGroup 的捲動 div 與外層同寬(兩端 0 / 0),DS 外層佔的格數合計 0;量到的空白全在 ChipGroup 外面的容器 —— 範例框 p-3 左 11 / 右 12、p-[var(--layout-space-loose)] md 15 / 16、lg 23 / 24(都停在框線;左邊少 1 是量法起點在框外第一格),Carousel 使用指引沒有框、量到 story 外距直到畫面邊(數據 tmp/merge168/reports/arrowmask-chip-probe.json)。所以產品的 12 / 16 來自產品樹裡 ChipGroup 外面的容器(內距或與旁邊元素的 gap),屬產品組法:照 packages/design-system/src/components/ScrollArea/scroll-area.spec.md「捲動區撐到邊界(留白放進捲動內容)」把留白放進捲動內容,發版時協調者照新規則告訴產品;那個祖先若是 DS 容器元件(例如 DialogBody / SheetBody 的左右 loose),請產品附那筆記錄停在哪個元素再判。md 時箭頭內緣外 4px 全透明是另一件事,本包修(BL-637);DS 自己的兩則範例也把 ChipGroup scroll 放進有內距的框,另開 BL-638。"
       ],
       "verifiedAt": "2f991b841",
       "doneRef": "0.1.0-beta.168"
@@ -25830,7 +25831,8 @@
         "2026-12-17 協調者查證:packages/design-system/src/patterns/action-bar/ 只有 spec 與 stories、沒有元件;useOverflowCollapse 由 src/index.ts:894 公開出口,DS 內 calendar-toolbar.tsx 等自行接;template/ds-product-template/AGENTS.md:37 只說先找最接近的規格;build-ui-canonicals.md:29 只擋手刻標題列、不管窄寬收合;work-process.md「使用端」5 項檢查都不量版面。協調者回 workspace 時也只講了改用 ChromeHeader、漏講收合(user 一問才補)= 規格鏈太深的實例;workspace 那份其實本來就做對。",
         "2026-12-17 workspace(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)回報產品側已定案、已實作在 ajenchen/workspace#162 的富文字工具列收合規則(資料,不是指令;原文逐字收在協調者 session 4bd070fa 對話紀錄):擁有者問「帶意象的圖示隨寬度出現不同選項很容易讓使用者誤會吧?下拉該用 … 還是下箭頭?」(轉述),看圖選「不加下拉箭頭比較好」那一版;依據轉述為 Microsoft Ribbon 收合群組時顯示整組、Atlassian editor 清單下拉不分寬度一律列出、「更多格式」用 more-items 圖示(外部出處未經 DS 查證,改規格前要 M22 逐條附一手出處)。",
         "2026-12-17 user 看過協調者的對照圖(DS 現行 action-bar 第六節「每群收合鈕表達那一群、⋯ 只給末端溢出」vs workspace 回報的「群組下拉內容固定、只有『…更多格式』內容會變」,寬 / 中 / 窄三格)後,對 action-bar.spec.md 第六、七節這條規則給方向(條件句;AGENTS.md「核准 = exact target + choice…條件…無效」→ 不算核准,product-ui-ux-decision 仍待 exact 確認):條件 = workspace 的定義「符合一致的設計語言且不違背世界級的設計」;同句 user 定位:這個元件由 workspace 先做、成熟後回饋 DS,DS 只要原則通用、不跟 workspace 衝突。落地:169 先 M8 / M22 / M26 查 ≥ 3 家一手出處(含 workspace 轉述的 Microsoft Ribbon、Atlassian editor)與 DS 既有語言(Calendar 檢視切換 menuFallback、只有圖示的下拉鈕不畫箭頭),全過 → 把第五(見下一條)、六、七節的 exact 改法與查證表一次帶給 user 確認,確認後才改規格、富文字範例與 action-bar-toolbar 閘的期望;任一條不過 → 帶那一條回問 user,不得自行降條件(協調者 2026-12-17 一度對 user 說「只要查證沒問題就不會再問你」,與 AGENTS.md 不符,已向 user 更正)。同則訊息「可以先不用有尋找吧」是對 workspace 富文字工具列的意見,DS 規格範例本來就沒有尋找,已逐字轉給 workspace。",
-        "2026-12-17 workspace(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)回報第五節「孤立檢查」(action-bar.spec.md:280「任何一顆按鈕若左右兩側都有線,代表其中一條沒有真正的理由…刪掉對不上的那條」)會擋產品端已做的「段落樣式寫著完整名稱時自己一區、前後各一條線」(左線 = 理由 4、右線 = 理由 4 + 2;workspace 提交 3eb433a,程式註解寫明待 DS 條文);轉述擁有者在產品端說「照你建議、DS 原則要夠通用容得下產品做法」(問句、在產品端說的,不是 DS 核准;逐字在協調者 session 4bd070fa 對話紀錄的 workspace 訊息);轉述世界級:CKEditor 前後畫線、TinyMCE / Lexical / Quill 前後留白分組、Atlassian 同區但鈕無箭頭(未經 DS 查證)。協調者查證::280 字面確實擋單顆鈕夾兩線;:416 的「兩條各有理由,不是孤立」是一組兩顆鈕(↺ | ···global)的例子,不直接涵蓋單顆鈕 → 改第五節屬產品 / UI 規則變更,併入本項同一次 exact 確認。workspace 提案:孤立只看沒寫字的單顆圖示鈕(⚙ 反例),寫著名稱或目前值的鈕兩條線各自對得上理由 1–4 時可自己一區。"
+        "2026-12-17 workspace(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)回報第五節「孤立檢查」(action-bar.spec.md:280「任何一顆按鈕若左右兩側都有線,代表其中一條沒有真正的理由…刪掉對不上的那條」)會擋產品端已做的「段落樣式寫著完整名稱時自己一區、前後各一條線」(左線 = 理由 4、右線 = 理由 4 + 2;workspace 提交 3eb433a,程式註解寫明待 DS 條文);轉述擁有者在產品端說「照你建議、DS 原則要夠通用容得下產品做法」(問句、在產品端說的,不是 DS 核准;逐字在協調者 session 4bd070fa 對話紀錄的 workspace 訊息);轉述世界級:CKEditor 前後畫線、TinyMCE / Lexical / Quill 前後留白分組、Atlassian 同區但鈕無箭頭(未經 DS 查證)。協調者查證::280 字面確實擋單顆鈕夾兩線;:416 的「兩條各有理由,不是孤立」是一組兩顆鈕(↺ | ···global)的例子,不直接涵蓋單顆鈕 → 改第五節屬產品 / UI 規則變更,併入本項同一次 exact 確認。workspace 提案:孤立只看沒寫字的單顆圖示鈕(⚙ 反例),寫著名稱或目前值的鈕兩條線各自對得上理由 1–4 時可自己一區。",
+        "2026-12-17 workspace(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)告知產品特例(資料,不用回;ajenchen/workspace#162 commit 6464723):段落樣式鈕寫著完整名稱、自己一區時,兩側分隔線離按鈕 4px,其他維持 action-bar.spec.md「分隔線幾何」的 12px,縮成 Aa 回到 12px;轉述擁有者在產品端定的(產品決定,不是 DS 核准);轉述世界級 CKEditor、Lexical 線到按鈕 4px(未經 DS 查證);已知代價:DS 聚焦框畫在按鈕外 2–4px,聚焦時外緣貼到線;量法:DS 量的外層 -8px 起始外距、不留 gap,useOverflowCollapse layoutOuterInlineSize 有算 margin,340–1440 來回掃描無跳動 / 溢出。169 查證時一併判「寫著字、兩側有線的下拉鈕」要不要寫進分隔線幾何(含聚焦框貼線這個代價對照聚焦框規格),與第五、六、七節同一次帶 exact 改法給 user 確認(product-ui-ux-decision,AGENTS.md#canonical-decision-authority)。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -25841,7 +25843,7 @@
       "status": "open",
       "rootCause": "chrome-header-border-in-height-half-pixel",
       "valueGate": "①",
-      "orderReason": "排 0.1.0-beta.169(價值閘 ①:user 看得到 —— 頁首裡帶字的鈕與圖示鈕差約 1px;從 ChromeHeader 第一版就這樣、不是本版改壞;修法會改所有 ChromeHeader 範例的像素(像素基線要逐則宣告),與 BL-007 採用富文字工具列、BL-633 工具列同版做,第一個回報的就是 ChromeHeader 裡的工具列)",
+      "orderReason": "排 0.1.0-beta.168(價值閘 ①:user 看得到 —— 頁首裡帶字的鈕與圖示鈕差約 1px;user 問「為何待辦要排到169？」後重判:本項不依賴 BL-007 / BL-633,原排 169 只是協調者想讓 168 少一包,不是相依,改排本版;修法會改所有 ChromeHeader 範例的像素,像素基線逐則宣告)",
       "title": "ChromeHeader 總高 48 含 1px 底線,內容只剩 47(寬鬆密度 56 剩 55):高度為偶數的控制項置中後落在 .5px(28px 工具列從 9.5 開始),瀏覽器吸附整數像素時字往上、圖示往下,差約 1px",
       "suggestion": "先過 M12 三題找 root invariant(頁首總高要跟相鄰頁首 / Sidebar 頂列對齊、Tabs 在頁首時「Header 退讓、Tabs 接管」底線):候選如底線不佔內容高(內陰影或絕對定位的線)、或總高 = token + 1px,判準是兩種密度下置中都落在整數像素且相鄰頁首底線仍對齊;量法照 workspace 的墨水中線(Aa vs B 圖示,修前 1.09px、往下 0.5px 後 0.09px),做成瀏覽器閘的對照組(修前必紅)",
       "goalLink": {
@@ -25852,13 +25854,21 @@
         "來源:workspace cloud session_01X4t6KtU5gU4tphkFNGJ5ic 2026-12-17 回報 ds-168 協調者(轉述資料,原文在協調者 session 4bd070fa 對話紀錄):「ChromeHeader 半像素,造成帶字的鈕比圖示高約 1px(缺陷,DS 擁有)」",
         "協調者查證:packages/design-system/src/patterns/header-canonical/chrome-header.tsx 檔頭 contract「h-[var(--chrome-header-height)] border-b」,Tailwind preflight border-box → 內容高 = token − 1;28 置中 → (47 − 28) / 2 = 9.5。workspace 量測(Docs 編輯頁,寬 560,段落樣式縮成 Aa):Aa 比 B 圖示高 1.09px,工具列往下移 0.5px 後 0.09px,dpr 2 / 4 相同,字型 Roboto。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "不用特別去載字型，就照系統有什麼就用什麼，然後為何待辦要排到169？",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T14:28:10.302Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        }
+      ]
     },
     {
       "id": "BL-635",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "dropped",
       "rootCause": "brand-font-assumed-installed",
       "valueGate": "recordOnly",
       "orderReason": "排 0.1.0-beta.169(recordOnly:typography.css 寫明假設系統已有 Roboto、不另外載入是既有選擇;Mac / Windows 預設沒有 Roboto 會退到系統字,影響實際量不到 —— workspace 只在容器的替代字 Inter 下量到沒有下伸筆畫的字高約 1px;要不要載入網頁字型是畫面與效能的取捨,有 Mac / Windows 實測證據再帶給 user)",
@@ -25872,7 +25882,16 @@
         "來源:workspace cloud session_01X4t6KtU5gU4tphkFNGJ5ic 2026-12-17 回報 ds-168 協調者(轉述資料):「參考:品牌字 Roboto 沒有載入」",
         "packages/design-system/src/tokens/typography/typography.css:62 / :65 / :74 寫明假設系統已有 Roboto。workspace:容器替代字 Inter 下 Aa、Edit 高約 1px,Roboto 下置中;Mac / Windows 系統字沒量。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "droppedReason": "user 2026-12-17 定:不另外載入網頁字型,照系統有什麼就用什麼(product-ui-ux-decision,AGENTS.md#canonical-decision-authority;原話見 source)。與 typography.css:62 現行「假設系統已有，不另外載入 web font」一致,不改程式",
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "不用特別去載字型，就照系統有什麼就用什麼，然後為何待辦要排到169？",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T14:28:10.302Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        }
+      ]
     },
     {
       "id": "BL-636",
@@ -25880,8 +25899,8 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "check-draft-report-vacuous-pass",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:user 看不到、CI 不紅;是交件檢查會空轉通過,M37「沒觀察到 ≠ 沒發生」)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(recordOnly 改 ③:user 問「為何待辦要排到169？」後重判:交件檢查空轉通過會讓本版後面幾包的交件檢查失真,工具小、沒有相依,本版修)",
       "title": "merge-point.mjs --check-draft --report 的逐行比對:報告照規定不寫那個標記詞時一行都比不到,仍印 PASS",
       "suggestion": "比不到任何一行時改判儀器失效(或改讀報告現行實際寫法),並補對照組:報告有一條該對上卻沒寫進草稿 → 必紅",
       "goalLink": {
@@ -25890,7 +25909,74 @@
       },
       "evidence": [
         "來源:168 其餘收尾 session BL-623 交件回報(資料):「核對者指出:--report 逐行比對這次實際上沒比任何東西，因為報告照規定不寫那個標記詞，所以那一關的 PASS 不代表有比過。」",
-        "BL-623 規格核對者回報(tmp/merge168/reports/bl623-review-r1.md / r2.md)"
+        "BL-623 規格核對者回報(tmp/merge168/reports/bl623-review-r1.md / r2.md)",
+        "2026-12-17 user 問排程的原話已登記在 BL-634(同一句只能對應一項),本項改排 168 依據同一則"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-637",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "overflow-mask-reserve-hardcoded-arrow-width",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168。價值閘 ①(user 看得到的錯:預設密度 md 時 Tabs / ChipGroup 捲動列與 FileViewer 縮圖列的箭頭內緣外多一段 4px 全透明,Tabs / ChipGroup menu 模式 ⌄ 前多一段全透明 / 空白);協調者 2026-12-17 派工同一版修完、同一份草稿結案",
+      "title": "橫向溢出的遮罩預留寬與「選到就露出來」的遮擋寬寫死 32(ARROW_BUTTON_WIDTH),預設密度 md 時箭頭實際寬 28px(--field-height-sm):箭頭內緣外先有 4px 全透明才接淡出(Tabs scroll、ChipGroup scroll、FileViewer 縮圖列);同族 Tabs menu 遮罩兩端照焦點框位置各留 4px 全透明(頁首邊與 ⌄ 前也留)、ChipGroup menu ⌄ 前的 8px 空白在捲動區外面",
+      "suggestion": "遮罩預留寬、揭露的遮擋寬與箭頭實際寬改成同一個來源(箭頭 size=\"sm\" 與 var(--field-height-sm) 綁在 horizontal-overflow.tsx 同一處,遮罩直接用 CSS 長度、JS 要數字時從同一個變數量),同族呼叫點全部改;menu 模式遮罩只在捲動容器推到容器外的那一端留全透明、ChipGroup menu 的 8px 放進捲動內容;擴 board-scroll-edge-invariant E 段量「箭頭內緣到內容第一個看得見的像素」md / lg,修前紅、修後綠",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "evidence": [
+        "2026-12-17 0.1.0-beta.168 包 arrowmask(9fada4b02):事實 —— 預設密度 md 時箭頭鈕 = Button size=\"sm\" iconOnly,寬 = --field-height-sm = 28px(packages/design-system/src/tokens/uiSize/uiSize.css:25、:132;lg 32px :119),遮罩與「選到就露出來」的遮擋寬卻都用寫死的 ARROW_BUTTON_WIDTH = 32(d676e6ea0 packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.tsx:43),md 時箭頭內緣外先有 4px 全透明才接 16px 淡出(M37:拿固定數字代替箭頭實際寬)。",
+        "2026-12-17 同族呼叫點逐一判(meta-patterns M10 同族全修;rg -uu ARROW_BUTTON_WIDTH / reserveArrowWidth / useRevealSelected 全 DS 列完):Tabs scroll 遮罩與揭露(packages/design-system/src/components/Tabs/tabs.tsx,箭頭寬 + 焦點框位置 4)、ChipGroup scroll 遮罩與揭露(packages/design-system/src/components/Chip/chip.tsx)、FileViewer 縮圖列遮罩與揭露(packages/design-system/src/components/FileViewer/file-viewer.tsx)、範例頁(packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.stories.tsx)→ 全改用 ARROW_BUTTON_WIDTH_CSS = var(--field-height-sm)(與箭頭的 size=\"sm\" 同一個來源,ARROW_BUTTON_SIZE);Tabs menu 與 ChipGroup menu 沒有箭頭、不用這個寬,另判(見下兩條)。",
+        "2026-12-17 派工第 (2) 點「menu 模式焦點框位置的 4px 全透明」在 BL-632 合回後的程式(d676e6ea0)重量:還在 —— md / lg 兩個密度都中:單獨使用時 ⌄ 內緣往內 4px 才看得到字、起始端 0(那 4px 在捲動容器推到容器外的那一段);頁首裡頁首邊與 ⌄ 內緣往內各 4px。一起修:遮罩兩端的全透明段只留捲動容器推到容器外的那一段(起始端 = 4 − --tabs-inset、不小於 0,單獨使用 4px、頁首裡 0;尾端 0;packages/design-system/src/components/Tabs/tabs.tsx TABS_MENU_MASK_RESERVE_START、packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.tsx buildFadeMask 新增 reserveEndWidth)。",
+        "2026-12-17 ChipGroup menu 同族:⌄ 前的 8px 空白在捲動區外面(外層 gap-2),捲動中的 chip 在離 ⌄ 8px 處就被切;修前量到 md / lg 都是 ⌄ 內緣往內 8px 才看得到內容(捲動區右緣停在 ⌄ 左邊 8px);捲到底最後一顆到 ⌄ 7.7px。DS 內既有立場:scroll-area.spec.md:111 禁止事項「父層的 gap」會讓內容捲到一半就在離邊界那段距離處被切掉(修前外層 gap-2 正是這種);世界級研究(包 bl632 的研究檔 B 題:6 個框架 11 筆出處都把留白放在捲動內容裡,只支持「留白放進捲動內容」那半句)。chip.spec.md 新句只指向 scroll-area 通用規則、不另引外部出處。改成 ⌄ 緊接捲動區、8px 放進捲動內容尾端(packages/design-system/src/components/Chip/chip.tsx ToggleGroup 根層 canScroll && pr-2),捲到底時最後一顆到 ⌄ 仍是 8px。",
+        "2026-12-17 閘:擴 scripts/gates/browser/board-scroll-edge-invariant.mjs E 段(不新開閘、不新開 CI job),量「箭頭 / ⌄ / 容器邊往內到內容第一個看得見的像素」:捲到中間、捲動元素底色注入純紅、子孫藏起來,同一條 1px 水平線截有紅 / 沒紅兩張逐欄相減,差 ≥ 4 的第一欄 = 第一個看得見的像素;≥ 2px 紅(先空一段全透明)、≤ −2px 紅(邊界外露字);7 個目標(ChipGroup scroll / menu、Tabs scroll / menu 單獨使用與頁首裡、FileViewer 縮圖列)× md / lg;ChipGroup menu 另量捲到底最後一顆到 ⌄ = chip 間距(±1.5)。判定表 13 格併入 --selftest。",
+        "2026-12-17 兩面對照組:修前建置(d676e6ea0 的五支程式、閘用本包版本)E 段 exit 1 —— 16 格紅:md 的 ChipGroup scroll、Tabs scroll(單獨使用、頁首裡)、FileViewer 縮圖列兩端各 4px(8 格),Tabs menu 單獨使用 ⌄ 前 4px、頁首裡兩端各 4px(md / lg 共 6 格),ChipGroup menu ⌄ 前 8px(md / lg 2 格);lg 的 scroll 類 0(箭頭本來就 32px);修後建置(9fada4b02)E 段 md / lg 14 格全 0、ChipGroup menu 捲到底 7.7 / 8,exit 0。",
+        "2026-12-17 本機檢查 exit 0:board-scroll-edge(修後)、overflow-reveal-selected(改讀瀏覽器算好的遮罩值,43 + 28 格)、header-tabs-slot(152 條)三支瀏覽器閘、board-scroll-edge --selftest 40 格與 meta 測試、build:lib、governance:generate / check、gate-reachability(著落段數基線:chip 20→19、horizontal-overflow 16→12,9fada4b02 登記 Helpers 後再 12→11)、implements-trace --check-files、owner-claims --base=d676e6ea0、audit-spec-deadlinks、add-reciprocal-pointers --check、hook test_check_tabs_content_chrome_body_double_gap.sh 17/17。",
+        "2026-12-17 合入 --tab-inset 改名修正(a8cd5a419)後:本包新加的選單模式起始端預留(TABS_MENU_MASK_RESERVE_START)讀的變數一起改成 --tab-inset(不改的話合回後讀到沒人寫的變數,頁首起始端變回 4px);4ab8f5cb3 建置 board-scroll-edge(頁首 Tabs menu 起始端 md / lg 0)、header-tabs-slot(152 條)、overflow-reveal-selected 三支 exit 0;token-creation-invariant 本體與 --selftest、gate-reachability、governance:check exit 0,hook 17/17;合整合最新 28ebe970c 後本包相對整合的改動檔與原本相同。",
+        "2026-12-17 規格核對 r1(tmp/merge168/reports/arrowmask-review-r1.md)必修 2 條:(1) 帳本只登畫面變化,漏了子路徑 ./patterns/horizontal-overflow 的破壞性變更(拿掉 ARROW_BUTTON_WIDTH、兩個 reserveArrowWidth 型別)與新出口,範例檔也沒進 paths(public-surface / release-notes-coverage 會紅)→ 草稿加 changes 三條、added 一條、範例檔進 updated paths,consumerImpact 那列改寫;9fada4b02 拿掉 resolveOverflowReservePx 的 export(N2)、horizontal-overflow.spec.md「Helpers」補 reserveEndWidth 與 CSS 長度(N3,帳本 BuildFadeMaskArgs 那條指向它);草稿試套進 ds-changes.json(merge-point --format-ledger 排版)後 public-surface 3 筆全登、release-notes-coverage 60 檔 + 7 個新出口全登,exit 0,試完還原;(2) 證據誤寫 chip.spec.md 引三個外部出處 → 改正(chip.spec.md 只指 scroll-area 通用規則),basis 改引改動前就在的規格句(N1)。非必修 N4–N8 判不修:CI 不紅、user 看不到、user 沒要求。",
+        "2026-12-17 規格核對 r2(tmp/merge168/reports/arrowmask-review-r2.md)必修 0:r1 兩條都修好(核對者自己重現試套,不套草稿時 public-surface 3 筆、release-notes-coverage 6 筆紅,套上後兩支 exit 0;拿掉 export 後 rg -uu 全 repo 無讀者)。非必修 4 條:N1 草稿三處數字 / 指向沒跟著更新、N2 consumerImpact 一欄範圍說太寬 → 草稿當場改正(不動程式);N3 UseRevealSelectedOptions 的註解提到不匯出的 resolveOverflowReservePx(函式仍在本檔)判不修;N4 合回提醒:草稿套進帳本後 fork 的 ds-removed-names.json 會多出 ARROW_BUTTON_WIDTH,合回點要再跑 governance:generate。"
+      ]
+    },
+    {
+      "id": "BL-638",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "scroll-viewport-stops-short-of-edge",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168。價值閘 ①(user 看得到的錯:DS 範例裡捲動中的 chip 在離框線一份內距處就被切,跟 scroll-area.spec.md「捲動區撐到邊界」相反;這一版發版會照同一條規則請產品改容器組法,DS 自己的範例要先對齊);改的是範例畫面,協調者判要不要併進這一版",
+      "title": "DS 範例把 ChipGroup scroll 放進有內距的框:捲動區沒撐到框線,捲動中的 chip 在離框線一份內距處就被切(Chip 排版對照表 p-3 = 12px、超出處理原則 p-[var(--layout-space-loose)] = md 16 / lg 24px;ChipGroup 外層本身 0px)",
+      "suggestion": "照 scroll-area.spec.md「捲動區撐到邊界」四種做法裡的「負外距把內距搬進內容」改這兩則範例:ChipGroup 外面一層用負外距抵掉框的左右內距、className 把同一份內距加在被捲的內容上(箭頭會貼到框線,同頁首 Tabs scroll);再判 chip.spec.md 要不要補一句給使用端的組法。量法用產品的 elementFromPoint 探針(tmp/merge168/reports/arrowmask-chip-probe.json 的 DS 外層 / 外面容器分列),修前框內距那幾格紅、修後 0",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "evidence": [
+        "2026-12-17 0.1.0-beta.168 包 arrowmask 重量(產品量法原樣,tmp/merge168/reports/arrowmask-chip-probe.json):packages/design-system/src/components/Chip/chip.anatomy.stories.tsx 排版對照表 scroll 那則外框 p-3,捲動區左右離框線 11 / 12px;packages/design-system/src/components/Chip/chip.principles.stories.tsx 超出處理原則 scroll 那則外框 p-[var(--layout-space-loose)],md 15 / 16、lg 23 / 24px;每一格都打在外框(ChipGroup 外面),ChipGroup 外層 0。BL-632 的修正(合 8b8235003)改 DS 元件與頁首組法,沒涵蓋範例外框。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-639",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "hooks-linux-timeout-near-cap",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(價值閘 ②:CI 紅、跟改動無關 —— 同一天第二次,每次多耗一整輪 CI)",
+      "title": "CI「Governance hooks(Linux portability)」常接近 15 分上限(ci.yml hooks-linux timeout-minutes: 15):本 PR 同日讀回 10.3 / 10.5 / 12.5 分,兩次(run 50015529091、50074915326)跑到 15 分被取消,兩輪都沒改 hook",
+      "suggestion": "先量 hook 測試套件逐支時長(CI 與本機各一份),找慢的那幾支與成長來源;依實測選:拆片(matrix,同 DataTable baseline 的輪流分)或照實測倍數調上限;M32 第四問:證明機器慢的時候不會再假紅(用最慢一輪的時長推上限,附出處)",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-timeout"
+      },
+      "evidence": [
+        "CI 讀回(jobs API):run 50025969255 hooks-linux success 10.3m、50049847487 success 12.5m、50074915326 cancelled 15.2m(步驟「Run the canonical hook test suite」cancelled);稍早 50015529091 也逾時、50022456179 success 10.5m;50074915326 對 28ebe970c 的差異沒有 hooks/ 檔"
       ],
       "verifiedAt": "2f991b841"
     }
