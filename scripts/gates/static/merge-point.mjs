@@ -1024,7 +1024,6 @@ export function runOpenCopy({ dir, from, branch, base, nodeModulesFrom = null, s
 export const TRACKING_MARK = '記追蹤'
 /** 報告宣告自己記了幾條的那一行(BL-636):「記追蹤 N 條」,N = 其餘標了「記追蹤」的行數,沒有要記的寫「記追蹤 0 條」。 */
 export const TRACKING_COUNT_RE = /記追蹤\s*[:：]?\s*(\d+)\s*條/
-export const TRACKING_COUNT_HINT = `報告另寫一行「${TRACKING_MARK} N 條」(N = 標了「${TRACKING_MARK}」的行數,一條要進待辦的發現寫一行;沒有要記的寫「${TRACKING_MARK} 0 條」)`
 
 /**
  * 報告對草稿(BL-537 + BL-636)。性質(逐字):核對報告裡每一條要進待辦的非必修發現,都在這份草稿裡有編號。
@@ -1051,7 +1050,7 @@ export function reportTrackingCheck(reportText, raw, label = 'report') {
   })
   const declared = declarations.length === 1 ? declarations[0].n : null
   if (declarations.length > 1) problems.push(`${label}:「${TRACKING_MARK} N 條」寫了 ${declarations.length} 次(第 ${declarations.map((d) => d.line).join('、')} 行)—— 一份報告只寫一行`)
-  else if (!declarations.length) instrument.push(`${label}:沒寫「${TRACKING_MARK} N 條」,量不到這份報告該記幾條(標了「${TRACKING_MARK}」的行 ${marked} 行${marked ? '' : ',逐行比對一行都沒比到'})—— 沒比到不是通過;${TRACKING_COUNT_HINT}`)
+  else if (!declarations.length) instrument.push(`${label}:沒寫「${TRACKING_MARK} N 條」,量不到這份報告該記幾條(標了「${TRACKING_MARK}」的行 ${marked} 行${marked ? '' : ',逐行比對一行都沒比到'})—— 沒比到不是通過。補法:在報告「非必修」那一段的第一行加一行「${TRACKING_MARK} ${marked} 條」(${marked} = 這份報告現在標了「${TRACKING_MARK}」的行數${marked ? ',那幾行每行要寫草稿裡的編號' : ',沒有要記的發現就是 0'}),報告其他內容不用改;核對者判定還有要進待辦、卻沒標的發現,先在那一行標上「${TRACKING_MARK}」與編號,N 跟著加。`)
   else if (declared !== marked) problems.push(`${label}:${declarations[0].line} 宣告「${TRACKING_MARK} ${declared} 條」,標了「${TRACKING_MARK}」的行有 ${marked} 行 —— ${declared > marked ? `有 ${declared - marked} 條要進待辦的發現沒標「${TRACKING_MARK}」(該進草稿的發現每條一行標上、寫草稿裡的編號)` : `多標了 ${marked - declared} 行(說明文字不要寫這三個字,或改宣告的條數)`}`)
   return { problems, instrument, marked, declared }
 }
