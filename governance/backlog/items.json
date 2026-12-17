@@ -24814,7 +24814,7 @@
       "id": "BL-607",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "dropped",
       "valueGate": "①",
       "rootCause": "card-header-row-suffix-truncates-secondary-line",
       "orderReason": "排 0.1.0-beta.168(user 2026-12-16 問到、截圖看得到的錯;G5 不往後排)",
@@ -24884,6 +24884,12 @@
           "quote": "要我決策的產成品頁面且言簡意賅清楚告訴我優缺然後附圖",
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T03:18:22.042Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
           "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "都先維持，還有其他事情是要我決定的嗎",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T03:35:31.848Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
         }
       ],
       "evidence": [
@@ -24895,9 +24901,11 @@
         "2026-12-17 協調者第二張對照圖(tmp/wip-2026-11-25-backup/notes/b168/bl607/bl607-compare2.png,腳本 compose2.mjs / grab2.mjs):改成真的卡片(標頭 + 內文 + 標籤),按鈕改 tertiary(button.spec.md:464 卡片清單的重複 CTA 不得用 primary;第一張圖用了 primary 是協調者畫錯)。三版:A 現行(列尾、對兩行中間、sm)/ user 提的(名字與說明同寬、與按鈕隔 12px、按鈕對第一行,sm)/ 同前但 xs。卡寬 280 / 340 實量:說明可用 A 與「user 提的 sm」同為 141 / 201px(要求同寬加間距後,B 原本「說明用滿整行」的好處就沒了,兩者只差按鈕的上下位置);xs 版 153 / 213px(只多 12px,仍截斷);按鈕頂 − 32px 圖示頂:A +2.0px、user 提的 sm −6.8px、xs −4.8px(按鈕凸出圖示上緣)。一手出處:Fluent UI v9 CardHeader 有說明時 action `gridRowStart: span 2`(跨名字與說明兩列,置中)、MUI CardHeader action `alignSelf: flex-start`(靠上);Ant Design Card `extra` 與 Shopify Polaris LegacyCard 都在標題列,但兩者標頭沒有說明行(子代理 WebFetch 原始碼,2026-12-17)。DS 既有規則 row-suffix.spec.md:49「大前綴或大列尾 + 有說明,右邊只有操作 → 只用列尾,對兩行字中間」;區塊標題由消費端用 item anatomy 自組(header-canonical.spec.md:35),所以這條適用。",
         "2026-12-17 協調者更正(回 user 本則):上一則把 data-table.spec.md:311(表格動作欄一律 xs 純圖示,理由是動作是輔助、資料是視覺重心)與 button.spec.md:126(有字的小按鈕建議用 sm)接成因果,兩者沒有因果關係;而且 button.spec.md:122 寫 xs「無 label 或極短 label」,與 :126 不一致,:126 只寫結論沒寫理由。上一則「照 DS 規格不建議 xs」說過頭,「12px 字跟說明一樣弱」是協調者推導、不是規格原文。重複卡片的有字按鈕能不能用 xs 是待 user 拍板的 UI 題(product-ui-ux-decision),尚未做世界級對照。",
         "2026-12-17 協調者決策頁(回 user 本則):2×2 對照圖 tmp/wip-2026-11-25-backup/notes/b168/bl607/bl607-decision.png(腳本 compose3.mjs;位置 對兩行中間 / 對第一行 × 尺寸 sm 28 / xs 24,卡寬 320 實量:說明可用 181 / 193px,按鈕頂 − 圖示頂 ① +2.0 ② −6.8 ③ +4.0 ④ −4.8px)。世界級(子代理 WebFetch 2026-12-17):IBM Carbon Extra small 24px 可帶字、字 14px,「Use when vertical space is limited or in areas with a confined layout」;Ant Design small controlHeightSM 24、contentFontSizeSM 14;Atlassian compact「for tables」沒給高度;Material 3 與 Polaris 讀不到。DS 的 xs 字是 12px(button.spec.md:111)。協調者建議:位置對兩行中間、尺寸維持 sm。",
-        "2026-12-17 協調者把決策頁做成網頁(claude.ai 成品,只有 user 看得到;原始檔 tmp/wip-2026-11-25-backup/notes/b168/bl607/page/,單卡截圖腳本 compose4.mjs):第 1 題對齊(① 對兩行中間 / ② 對名稱那一行)、第 2 題大小(高 28 / 高 24),每張圖附量到的數字,外加兩題都選 user 提議的組合圖。"
+        "2026-12-17 協調者把決策頁做成網頁(claude.ai 成品,只有 user 看得到;原始檔 tmp/wip-2026-11-25-backup/notes/b168/bl607/page/,單卡截圖腳本 compose4.mjs):第 1 題對齊(① 對兩行中間 / ② 對名稱那一行)、第 2 題大小(高 28 / 高 24),每張圖附量到的數字,外加兩題都選 user 提議的組合圖。",
+        "2026-12-17 user 看完決策網頁後決定兩題都先維持現行:按鈕對兩行字中間(row-suffix.spec.md 「大前綴或大列尾 + 有說明,右邊只有操作」那一列)、按鈕大小維持高 28(button.spec.md 「有 label 的 compact button 建議直接用 sm」);規格、元件、範例都不用改。產品 AppCard 現行做法(tertiary、對兩行中間)不受影響。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "droppedReason": "user 2026-12-17 看完決策網頁決定兩題都先維持現行(對兩行字中間、高 28),規格與元件不改,所以沒有要出貨的改動。"
     },
     {
       "id": "BL-608",
@@ -25091,7 +25099,7 @@
       "id": "BL-615",
       "oldIds": [],
       "kind": "engineering",
-      "status": "dropped",
+      "status": "open",
       "valueGate": "①",
       "rootCause": "distributed-skill-and-hook-identifiers-trip-consumer-naming-check",
       "orderReason": "排 0.1.0-beta.168(產品已把這三處登記成上游例外、升級 0.3.6 後要刪登記;改名零行為改變,168 一起帶下去)",
@@ -25100,7 +25108,7 @@
         "component": "quality-design"
       },
       "title": "DS 發給產品的三個檔裡有「小寫 t 後面直接接大寫字母」的名字,產品 repo 的命名檢查 N1 擋下、產品無法自改鏡像檔:影片技能 Film.tsx 一個變數、capture.cjs 一個變數、approval-evidence.mjs 一個字元類別",
-      "suggestion": "(1) 在 canonical owner 改名:Film.tsx 的 tAt、capture.cjs 的 tBase 改完整字的名字,approval-evidence.mjs 的字元類別改成大寫在前;套件 src 另有 tree-view.tsx 的 tIdx、data-table.tsx 的 tRect、avatar.anatomy.stories.tsx 的 tPx 一起改;再 governance:generate 讓 fork / template / provider 鏡像跟著更新,零行為改變。(2) DS 在源頭擋同一條規則:會發到產品的檔(template/ds-product-template、ds-canonical 的 skills / hooks / fork、packages/design-system/src)不得出現「小寫 t 後面直接接大寫字母」開頭的名字;遮掉 lockfile 雜湊與 base64 內容;大寫在前的字元類別不擋。優先擴既有的 PR 靜態檢查,不新增 job;判定可參考產品 apps/repo-health/scripts/lib/denylist.mjs 的 BUILTIN_RULES / builtinHits 與 repo-denylist.mjs 自測案例,但住處與寫法照 DS 自己的閘規範(@gate-contract、對照組兩面證明、接進 PR 執行面)。",
+      "suggestion": "為了好讀而改名(user 認定原名不算違規,不是修違規):Film.tsx 的 tAt 改完整字(例 timeAt)、capture.cjs 的 tBase(例 timeBase)、tree-view.tsx 的 tIdx(例 targetIndex)、data-table.tsx 的 tRect(例 tableRect)、avatar.anatomy.stories.tsx 的 tPx(例 textPx);approval-evidence.mjs 的字元類別 [tT] 改成 [Tt](意思不變,順便不再讓產品的命名檢查誤報)。改 canonical owner 後 governance:generate 讓 fork / template / provider 鏡像跟著更新;零行為改變。DS 不加源頭的命名檢查。",
       "source": [
         {
           "date": "2026-12-17",
@@ -25137,16 +25145,22 @@
           "quote": "我覺得1和2都是可以接受的理由，實際上不算違規",
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T03:18:22.042Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
           "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "你認為改名會更好的地方那當然可以改名，照你建議，我的意思只是聽你講了這些原委和脈絡我認為不算違規",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T03:38:05.800Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
         }
       ],
       "evidence": [
         "2026-12-17 協調者查證(整合分支 5464f7ab2):packages/design-system/ds-canonical/skills/product-story-film/assets/engine/src/Film.tsx:540–542(`const tAt`)、packages/design-system/ds-canonical/skills/product-story-film/scripts/capture.cjs:867/872/890/894(`tBase`)、approval-evidence.mjs:2380 字元類別 `[tT]`(三份:ds-canonical/hooks/lib、fork/launchers、template/ds-product-template/governance/bin,前者是 owner)。TT 說的 17 處 = 這三個名字在產品 repo 各鏡像裡的總數。",
         "2026-12-17 協調者全掃(整合分支 793b4576f):會發給產品的檔(template/ds-product-template、ds-canonical 技能 / hook / fork)裡,「小寫 t 後面直接接大寫字母」的名字只有 TT 回報的三個(Film.tsx 的 tAt 3 處、capture.cjs 的 tBase 5 處、approval-evidence.mjs:2380 的 [tT] 1 處);產品 repo 各有 .claude 與 .agents 兩份鏡像,3×2 + 5×2 + 1 = 17,與 TT 的 17 處相符。其餘命中都是 package-lock.json 的完整性雜湊字串,不是名字。",
         "2026-12-17 協調者改判(依 TT 轉述的 repo 擁有者原話與重複成本):原本寫「DS 自己不加這條命名規則」撤回。理由:這三個名字分別在 0.1.0-beta.151 / 158 / 160 進來(git log -S),每出現一次就要每個產品升級後才發現、登記、等 DS 下一版;源頭擋一次掃描只要幾秒。協調者全掃(整合分支 c5d7ac693):套件 src 另有 tIdx(tree-view.tsx:1003–1004)、tRect(data-table.tsx:1660/1665/1672,表格 B 分支同段未改)、tPx(avatar.anatomy.stories.tsx);「getBoundingClientRect」這類字中間的 tRect 不在字首,規則用字首判就不會誤報。",
-        "2026-12-17 撤掉(依 user 本項 source 最後一則原話):user 認定 tAt / tBase(t = time)與 approval-evidence.mjs 的 [tT](比對 cp -t / -T 目的地旗標的字元類別)都是可接受的理由、不算違規;所以 DS 不改名(含 tIdx / tRect / tPx)、也不加 DS 源頭的命名檢查,coord10 寫的「改判成 DS 源頭也擋」一併撤回。產品 repo 的 N1 檢查(apps/repo-health/scripts/lib/denylist.mjs:197–202,理由是 12-10 拿掉的舊產品名就是這個寫法)會對這幾個名字誤報,由協調者把 user 原話轉給產品 session,怎麼收窄是產品端的事。"
+        "2026-12-17 撤掉(依 user 本項 source 最後一則原話):user 認定 tAt / tBase(t = time)與 approval-evidence.mjs 的 [tT](比對 cp -t / -T 目的地旗標的字元類別)都是可接受的理由、不算違規;所以 DS 不改名(含 tIdx / tRect / tPx)、也不加 DS 源頭的命名檢查,coord10 寫的「改判成 DS 源頭也擋」一併撤回。產品 repo 的 N1 檢查(apps/repo-health/scripts/lib/denylist.mjs:197–202,理由是 12-10 拿掉的舊產品名就是這個寫法)會對這幾個名字誤報,由協調者把 user 原話轉給產品 session,怎麼收窄是產品端的事。",
+        "2026-12-17 恢復成 open(依 user 本項 source 最後一則原話):user 澄清原名不算違規,但協調者認為改名更好的地方照建議改;範圍只剩為了好讀的改名,不加 DS 源頭命名檢查(coord10 的源頭檢查仍撤回)。data-table.tsx 的 tRect 那一段在表格 B 分支也有,合回表格 B 時由協調者解衝突。"
       ],
-      "verifiedAt": "2f991b841",
-      "droppedReason": "user 2026-12-17 認定 tAt / tBase(t = time)與 [tT](比對 cp -t / -T 的字元類別)都是可接受的理由、不算違規;不改名、不加 DS 源頭檢查。產品 N1 誤報由產品端收窄。"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-616",
