@@ -285,6 +285,37 @@ else
 fi
 rm -rf "$TMP_PROJECT"
 
+# 14c(2026-12-18,包 consentappr):AI 忙時 user 送來的糾正(queued_command 附件,沒有 role)也是 user 本人說的話 → 收。
+#     lib/_turn_boundary.sh governance_human_texts 先前預篩只抓 "role":"user",這則整則看不到(改前這格紅:沒有 user-corrections.jsonl)。
+#     另一面:排隊訊息 origin.kind 是 peer(別的代理轉進來)→ 不收。
+passive_fixture
+{
+  printf '%s\n' '{"type":"user","turnOrigin":"human","origin":{"kind":"human"},"message":{"role":"user","content":"幫我修 Button 的間距"}}'
+  printf '%s\n' '{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"處理中"}]}}'
+  printf '%s\n' '{"type":"attachment","attachment":{"type":"queued_command","commandMode":"prompt","origin":{"kind":"peer"},"prompt":"代理轉來:這樣不對,應該重跑"}}'
+} > "$TRANSCRIPT_FIXTURE"
+GOVERNANCE_PROJECT_DIR="$TMP_PROJECT" GOVERNANCE_PROVIDER=codex GOVERNANCE_RUNTIME_ROOT="$RUNTIME_ROOT" \
+  GOVERNANCE_TELEMETRY_OPT_IN=0 \
+  run_hook "{\"transcript_path\":\"$TRANSCRIPT_FIXTURE\",\"session_id\":\"queued-r2\"}"
+if [ "$EXIT" = "0" ] && [ ! -e "$RUNTIME_ROOT/user-corrections.jsonl" ]; then
+  echo "  PASS  14c. R2 ignores a queued message relayed by another agent (origin.kind peer)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  14c. R2 harvested a peer queued message ($(cat "$RUNTIME_ROOT/user-corrections.jsonl" 2>/dev/null | head -c 300))"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 14c. R2 peer queued"
+fi
+printf '%s\n' '{"type":"attachment","attachment":{"type":"queued_command","commandMode":"prompt","origin":{"kind":"human"},"prompt":"這樣不對,應該先跑測試"}}' >> "$TRANSCRIPT_FIXTURE"
+GOVERNANCE_PROJECT_DIR="$TMP_PROJECT" GOVERNANCE_PROVIDER=codex GOVERNANCE_RUNTIME_ROOT="$RUNTIME_ROOT" \
+  GOVERNANCE_TELEMETRY_OPT_IN=0 \
+  run_hook "{\"transcript_path\":\"$TRANSCRIPT_FIXTURE\",\"session_id\":\"queued-r2\"}"
+if [ "$EXIT" = "0" ] && [ "$(jq -r '.count' "$RUNTIME_ROOT/user-corrections.jsonl" 2>/dev/null)" = "1" ] \
+  && [ "$(jq -r '.sample' "$RUNTIME_ROOT/user-corrections.jsonl" 2>/dev/null)" = "這樣不對,應該先跑測試" ]; then
+  echo "  PASS  14c. R2 harvests the correction the user sent while the AI was busy (queued_command)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  14c. R2 queued user correction ($(cat "$RUNTIME_ROOT/user-corrections.jsonl" 2>/dev/null | head -c 300))"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 14c. R2 queued user correction"
+fi
+rm -rf "$TMP_PROJECT"
+
 # 15–16:2026-12-05 隨 R4 退役移除(見檔頭);編號保留空缺,17 起不改號。
 
 # 17–18(WP-06 審查必修 3):R5 去重。R5 改成功能狀態後,長期低分的維度(例:D8a Hook count)每次 Stop 都寫一筆,
