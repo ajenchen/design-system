@@ -104,6 +104,7 @@ import { fileURLToPath } from 'node:url'
 import { baseEvidenceVerdict, expectedCiJobNames, readBaseCiEvidence, skippableJobs } from '../../lib/ci-full-suite.mjs'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib/ci-job-names.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-path-at-rev.mjs'
 import { classifyStep, GITHUB, LOCAL, measurementsOf, PLACEMENT_BLIND, PLACEMENT_LEDGER, stepKey } from '../../lib/check-placement.mjs'
 import { formatSummary, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
 
@@ -282,7 +283,9 @@ export const scansWholeRepo = (text) => wholeRepoScan(text).all
 /** git pathspec(不帶 :(glob) 魔法)的 `*` 會跨資料夾:'*.css' = 任何深度的 .css */
 export const pathspecRegExp = (spec) => new RegExp(`^${spec.replace(/[.+^$|()\\{}[\]]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`)
 
-const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+// readAt 用它讀 ci.yml(約 435 KB)/ package.json 的舊版、topLevelEntries 用它列整個 repo:緩衝上限走共用的 GIT_OUTPUT_MAX_BYTES ——
+// 預設 1 MiB 一超過就 ENOBUFS,readAt 的 catch 會把它當成「那一版沒有這個檔」(M37:讀不到 ≠ 沒有)
+const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: GIT_OUTPUT_MAX_BYTES })
 
 export function changedFiles({ base = null, head = null, files = null } = {}) {
   if (files) return [...new Set(files.split(',').map((f) => f.trim()).filter(Boolean))].sort()
