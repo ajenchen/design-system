@@ -92,12 +92,12 @@ const TABS_FOCUS_ROOM_STYLE = { '--tab-focus-room': `${TABS_FOCUS_ROOM_PX}px` } 
 // 溢出模式的捲動容器:裁切邊往外推一個焦點框的位置,內容(tablist)用等量內距推回原位
 const TABS_SCROLLER_FOCUS_ROOM_CLASS = '-mx-[var(--tab-focus-room,0px)] px-[var(--tab-focus-room,0px)]'
 // 選單模式(menu)的捲動容器(BL-632;scroll-area.spec.md「捲動區撐到邊界」做法 4「負外距把內距搬進內容」):
-//   左邊往外推「焦點框位置」與「容器注入的內距 --tabs-inset(頁首的 loose,HEADER_TABS_SLOT_WRAPPER_CLASS)」較大的那個、等量內距推回 ——
-//   頁首裡捲動區撐到頁首邊,捲動中的分頁一路捲到頁首邊才被切;捲回開頭第一個字照舊離邊一份 loose。單獨使用時沒有 --tabs-inset = 只推焦點框位置(同上一個常數)。
+//   左邊往外推「焦點框位置」與「容器注入的內距 --tab-inset(頁首的 loose,HEADER_TABS_SLOT_WRAPPER_CLASS)」較大的那個、等量內距推回 ——
+//   頁首裡捲動區撐到頁首邊,捲動中的分頁一路捲到頁首邊才被切;捲回開頭第一個字照舊離邊一份 loose。單獨使用時沒有 --tab-inset = 只推焦點框位置(同上一個常數)。
 //   右邊照舊只推焦點框位置:接著的是 ⌄ / 尾端插槽(TABS_TRAILING_AFTER_SCROLLER_CLASS 留同一個焦點框位置 → 捲動區的裁切邊 = 鈕的左緣)。
 // 捲動模式(scroll)不用這個:左右箭頭蓋在捲動區兩端,箭頭就是邊界(捲動內容在箭頭底下淡出),箭頭照頁首內容列對齊、離邊一份 loose。
 const TABS_MENU_SCROLLER_ROOM_CLASS =
-  'ml-[calc(-1_*_max(var(--tab-focus-room,0px),var(--tabs-inset,0px)))] pl-[max(var(--tab-focus-room,0px),var(--tabs-inset,0px))] -mr-[var(--tab-focus-room,0px)] pr-[var(--tab-focus-room,0px)]'
+  'ml-[calc(-1_*_max(var(--tab-focus-room,0px),var(--tab-inset,0px)))] pl-[max(var(--tab-focus-room,0px),var(--tab-inset,0px))] -mr-[var(--tab-focus-room,0px)] pr-[var(--tab-focus-room,0px)]'
 // 選單模式後面接著 ⌄ / 尾端插槽時,最後一個字到它的那一份 loose 放進捲動內容(tablist 尾端):扣掉鈕左邊留的焦點框位置,合起來 = 一份 loose
 const TABS_LIST_END_BEFORE_TRAILING = 'pr-[calc(var(--layout-space-loose)_-_var(--tab-focus-room,0px))]'
 
@@ -287,7 +287,7 @@ function TabsOverflowBaseline() {
  *(HEADER_TABS_SLOT_WRAPPER_CLASS):
  *   - none 模式、沒有尾端插槽 → tablist 自己(灰線是它的 border,要跨滿;內距只把分頁推進來,不會捲)。
  *   - scroll / menu 模式、或 none + 尾端插槽 → 分頁列最外層(灰線 TabsOverflowBaseline 那一層):內距落在捲動區、⌄、尾端插槽**外面**,
- *     灰線 absolute 貼 padding box 照樣跨滿到邊。同一層另外拿到 `--tabs-inset`(= 注入的內距):menu 模式的捲動區用它把左邊推回頁首邊
+ *     灰線 absolute 貼 padding box 照樣跨滿到邊。同一層另外拿到 `--tab-inset`(= 注入的內距):menu 模式的捲動區用它把左邊推回頁首邊
  *     (TABS_MENU_SCROLLER_ROOM_CLASS,BL-632「捲動區撐到邊界」),內距改放在捲動內容裡;scroll 模式的左右箭頭就是邊界,不推。2026-11-29 前一律注入在 tablist(捲動區**裡面**):內距跟著內容捲走(捲到底分頁字被切在
  *     頁首邊上)、套不到 ⌄ / 尾端插槽(⌄ 右緣貼頁首邊、最後一個字到 ⌄ 32 = 兩份 loose)—— user 2026-11-29 原話(問句):「為何 tabs內的元素看起來幾乎貼邊？」。
  * 閘:scripts/gates/browser/header-tabs-slot-invariants.mjs W2-溢出(頁首裡 ⌄ / 箭頭 / 捲動區的內距、最後一個字到 ⌄,標準與寬鬆密度)。

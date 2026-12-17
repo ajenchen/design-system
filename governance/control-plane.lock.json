@@ -10,7 +10,7 @@
   "contractDigest": "sha256:cfd7177287aca3c76ab897f0f0221fea1a21541d0599e4a1ec1a9141729cd15f",
   "files": [
     {
-      "hash": "sha256:697c3221696b89165410ad050e2d7decb519a572d9cac72ee49c061ffcdc2f8b",
+      "hash": "sha256:e7fa4ea93320fa918085fce408420932ba1f2b841e7338678ad1e98faeeca95e",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:42814a079610f80d82091c863bfebfd041bb19160f4de8e14faadcd3d9a7e0fd",
+      "hash": "sha256:a582bf89c98be61d3f2aa318a7481d4d4c2a008f8d24b81d3093a2e1c3cddb5e",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 143844,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:24cc0e759cb8793fd0e790a4690ef3caf223dabd1e5d3b6b148cc1c9f58179b1",
+  "inputDigest": "sha256:5dd6262b21183562985e8adbed7b20bbca6bcca516bdfea844cb23e26b74ea5b",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -566,7 +566,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:3a5f3159dee2bb409ee5bbe46f2301cff47e0633172f98ed4901d07b42689fc7",
+  "snapshotDigest": "sha256:3decc382a688ca44821b7339d7def01fbd114a6879f0d2ced351f53b179e3e33",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -702,7 +702,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 228,
-      "hash": "sha256:837c11410523976d911f9ca79ff0fc4d63420a2805b6398c6cb5208045a02c20",
+      "hash": "sha256:1ffabdd4a2194099eb2d93441274c9558925e7a33f51c408ea483681ade6e260",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -724,7 +724,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:ca3dada800c7c33c79b9f4563dfa154434870a342df641c83c2412a4be24ac35",
+      "hash": "sha256:1014142448957e979b37c9d01da9a00e2a46f2adc36ce3bbf5253ac9e2fdd88a",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3667,7 +3667,7 @@
         "scripts/generated/"
       ],
       "files": 1002,
-      "hash": "sha256:e6383b8ccadc0cd60b738001715447bb30f5a7ddb126a63becf4caa6e31a96ad",
+      "hash": "sha256:07e6e3de024a31b2dcd355387e9905e54bc9aa9236a6e830e5014f1ba230acf0",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
