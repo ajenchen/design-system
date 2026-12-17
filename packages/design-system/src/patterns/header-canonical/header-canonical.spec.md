@@ -364,3 +364,4 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 - `sidebar.spec.md`
 - `tabs.spec.md`
 - `uiSize.spec.md`
+- `width-container.spec.md`
