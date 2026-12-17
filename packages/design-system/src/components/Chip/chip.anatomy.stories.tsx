@@ -122,9 +122,13 @@ const InspectorControlled = (args: InspectorArgs) => {
     args.type === 'multiple'
       ? ({ type: 'multiple' as const, value: multiValue, onValueChange: setMultiValue })
       : ({ type: 'single' as const, value: singleValue, onValueChange: setSingleValue })
+  // 捲動區撐到框線(scroll / menu;組法同下方排版對照表,scroll-area.spec.md「捲動區撐到邊界」):框只留上下(menu 加右邊 ⌄ 外側)內距,
+  // 左右那一份由 ChipGroup 的 className 帶(加在被捲的內容上);wrap 沒有捲動區,框照舊四邊內距
+  const frameInset = args.layout === 'wrap' ? 'p-3' : args.layout === 'menu' ? 'py-3 pr-3' : 'py-3'
+  const groupInset = args.layout === 'scroll' ? 'px-3' : args.layout === 'menu' ? 'pl-3' : undefined
   return (
-    <div className="max-w-md border border-border rounded-md p-3">
-      <ChipGroup layout={args.layout} {...groupProps}>
+    <div className={`max-w-md border border-border rounded-md ${frameInset}`}>
+      <ChipGroup layout={args.layout} className={groupInset} {...groupProps}>
         <Chip value="featured" startIcon={args.withStartIcon ? Star : undefined}>精選</Chip>
         <Chip value="new" startIcon={args.withStartIcon ? TagIcon : undefined}>新品</Chip>
         <Chip value="sale">特價</Chip>
@@ -376,10 +380,10 @@ export const StateBehavior: Story = {
 
 // menu layout 必為 controlled(spec 禁止事項:uncontrolled menu 無法同步狀態);故獨立成元件用 useState
 const MENU_LAYOUT_OPTIONS = ['電子產品', '家具', '食品', '服飾', '書籍', '運動', '玩具', '美妝', '家電']
-function MenuLayoutExample() {
+function MenuLayoutExample({ className }: { className?: string }) {
   const [value, setValue] = useState<string[]>(['電子產品'])
   return (
-    <ChipGroup type="multiple" layout="menu" value={value} onValueChange={(v) => setValue(v as string[])}>
+    <ChipGroup type="multiple" layout="menu" value={value} onValueChange={(v) => setValue(v as string[])} className={className}>
       {MENU_LAYOUT_OPTIONS.map((label) => (
         <Chip key={label} value={label}>{label}</Chip>
       ))}
@@ -407,9 +411,10 @@ export const LayoutMatrix: Story = {
       <div>
         <H3>scroll</H3>
         <Desc>水平捲動 + fade mask(共用 <code>horizontal-overflow</code> pattern,跟 Tabs 一致)。適合空間受限但希望保留 chip 視覺的場景。</Desc>
-        <div className="max-w-md border border-border rounded-md p-3">
+        {/* 捲動區撐到框線:框只留上下內距,左右那一份放進捲動內容(className 加在被捲的內容上;scroll-area.spec.md「捲動區撐到邊界」) */}
+        <div className="max-w-md border border-border rounded-md py-3">
           {/* defaultValue 必對應真實 chip value(chip value=中文 label);原 'a' 無對應 → 初始 0 選取的死示範 */}
-          <ChipGroup type="multiple" layout="scroll" defaultValue={['電子產品']}>
+          <ChipGroup type="multiple" layout="scroll" defaultValue={['電子產品']} className="px-3">
             {['電子產品', '家具', '食品', '服飾', '書籍', '運動', '玩具', '美妝', '家電'].map(label => (
               <Chip key={label} value={label}>{label}</Chip>
             ))}
@@ -420,8 +425,9 @@ export const LayoutMatrix: Story = {
       <div>
         <H3>menu(show-all navigator dropdown)</H3>
         <Desc>所有 chip 留在單行水平捲動容器,全部可見可點(不隱藏);dropdown 永遠列出全部 chip 供快速勾選(show-all navigator:不做動態 overflow 計算)。適合 chip 很多但使用者不常切後面的場景。</Desc>
-        <div className="max-w-md border border-border rounded-md p-3">
-          <MenuLayoutExample />
+        {/* 捲動區撐到框線:框只留上下與右邊(⌄ 外側)內距,左邊那一份放進捲動內容(className 加在被捲的內容上;scroll-area.spec.md「捲動區撐到邊界」) */}
+        <div className="max-w-md border border-border rounded-md py-3 pr-3">
+          <MenuLayoutExample className="pl-3" />
         </div>
       </div>
     </div>

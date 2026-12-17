@@ -163,6 +163,8 @@ Chip 的 overflow 處理有三種模式：
 
 **詳見 overflow 段落。**
 
+**`scroll` / `menu` 放進有內距的容器**:容器左右那一份內距改由 ChipGroup 的 `className` 帶 —— `className` 加在被捲的內容上(`chip.tsx` ScrollChipGroup / MenuChipGroup);`menu` 右邊接 ⌄,只搬左邊。容器怎麼讓出那一份、為什麼 → `../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界(留白放進捲動內容)」。
+
 ---
 
 ## Overflow 三種模式

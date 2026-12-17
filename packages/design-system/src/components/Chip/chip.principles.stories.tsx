@@ -149,8 +149,9 @@ export const LayoutRule: Story = {
           title="scroll — 單行 toolbar / header 必須固定高度"
           note="垂直空間受限(toolbar / card header),橫向捲動 + fade mask 指示溢出。搭配左右 scroll arrow 給鍵盤和滑鼠使用者"
         >
-          <div className="max-w-md border border-border rounded-md p-[var(--layout-space-loose)]">
-            <ChipGroup type="multiple" layout="scroll" value={tagsS} onValueChange={(v) => setTagsS(v as string[])}>
+          {/* 捲動區撐到框線:框只留上下內距,左右那一份放進捲動內容(className 加在被捲的內容上;scroll-area.spec.md「捲動區撐到邊界」) */}
+          <div className="max-w-md border border-border rounded-md py-[var(--layout-space-loose)]">
+            <ChipGroup type="multiple" layout="scroll" value={tagsS} onValueChange={(v) => setTagsS(v as string[])} className="px-[var(--layout-space-loose)]">
               {options.map(o => <Chip key={o} value={o}>{labels[o]}</Chip>)}
             </ChipGroup>
           </div>
@@ -161,8 +162,9 @@ export const LayoutRule: Story = {
           title="menu — 單行但要完整選項可見"
           note="單行水平捲動,chip 全可見不隱藏;dropdown(ChevronDown)永遠列出全部 chip。對齊 Chrome tab dropdown / VS Code editor tabs 的「show all」pattern。menu 模式必須 controlled(value + onValueChange)"
         >
-          <div className="max-w-md border border-border rounded-md p-[var(--layout-space-loose)]">
-            <ChipGroup type="multiple" layout="menu" value={tagsM} onValueChange={(v) => setTagsM(v as string[])}>
+          {/* 捲動區撐到框線:框只留上下與右邊(⌄ 外側)內距,左邊那一份放進捲動內容(className 加在被捲的內容上;scroll-area.spec.md「捲動區撐到邊界」) */}
+          <div className="max-w-md border border-border rounded-md py-[var(--layout-space-loose)] pr-[var(--layout-space-loose)]">
+            <ChipGroup type="multiple" layout="menu" value={tagsM} onValueChange={(v) => setTagsM(v as string[])} className="pl-[var(--layout-space-loose)]">
               {options.map(o => <Chip key={o} value={o}>{labels[o]}</Chip>)}
             </ChipGroup>
           </div>
