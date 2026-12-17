@@ -3,8 +3,7 @@
  * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「待辦正本 `done` 且 `doneRef` 是版號的項,帳本那一版要有條目」 sha:e9379175a524
  * @implements-reviewed 2026-12-15: 相容政策段這版(0.1.0-beta.166,BL-525)加了「**`fix` 的修法**」一行(7 種,與 LEDGER_FIX_OPS 相同,閘 NC3 比對)、規則 3 改成「外部套件(Radix / TanStack)自己改的名字不是 DS 的舊名」、新增「4. **升級路徑**」(其中「**這一版自帶的升級程式之後能把它建的專案升到下一版**」由共用安裝驗證全新回合的前進實作);「done 的待辦要有帳本條目」那條沒變,本程式判定不用改
  * @implements-reviewed 2026-12-15: 相容政策段這版加的是規則 1 的「外部套件換大版的宣告」一條(「`externalMajors`」「有沒有 `fix` 都要寫」),是條目上給升版指令讀的欄位;本程式守「done 的待辦要有帳本條目」,判定不用改
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「協調者寫回 `review`(`governance/backlog/README.md` 第 11 條)」 sha:4bf51300b546
- * @implements-reviewed 2026-12-16: 「每一包」v21(BL-509 (2))第 1 點加「交件另附逐狀態對照收據」、第 2 點加「有逐狀態對照收據的,逐處差異判原因跟規格對不對得上,對不上 = 做錯」、第 7 點例外加「`scripts/tools/state-compare.mjs` 除外」;本檔引的那句一字未改,判定不用改
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「協調者寫回 `review`(`governance/backlog/README.md` 第 11 條)」 sha:4d65f8e43b2e
  * @implements-reviewed 2026-12-16: 合回 quotes(v19)後 gate-reachability「改到的句子要有著落」逐句交代:第 2 點那一句因句尾加「同時逐列判草稿的」三欄而整句算改到;本檔 quoteCoverageProblems 對已結的 user 類項(coverageRequirement 為 closed)逐列要 review.verdict 為做到,沒寫回 → --check 紅,這是寫回 review 的下限。未結項的判定、核對報告第一張表的樣子、逐列判草稿三欄本檔量不到,登 textOnlyRules
  * @gate-contract
  *   保證: 待辦正本 governance/backlog/items.json 欄位合 schema、同一根因 / 同一句原話只有一項、user 的時機保留寫成 userHold、

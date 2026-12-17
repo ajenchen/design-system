@@ -12,8 +12,7 @@
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「Sub-agent prompt **禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」**等任何縮 scope keyword」 sha:7c53d307c3b7
-# @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)」 sha:4bf51300b546
-# @implements-reviewed 2026-12-16: 「每一包」v21(BL-509 (2))第 1 點加「交件另附逐狀態對照收據」、第 2 點加「有逐狀態對照收據的,逐處差異判原因跟規格對不對得上,對不上 = 做錯」、第 7 點例外加「`scripts/tools/state-compare.mjs` 除外」;本檔引的那句一字未改,判定不用改
+# @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)」 sha:4d65f8e43b2e
 # @implements-reviewed 2026-12-15: 「每一包」v16 只改第 6 點(非必修發現以合回草稿交件、報告標「記追蹤」的每條寫草稿裡的編號;BL-537);本檔宣告的第 1 點那一句沒變,判定不用改
 # @implements-reviewed 2026-12-15: 全盤稽核後第 6 點再加「DS repo 專用;使用端記進待辦一列」(本檔隨套件出貨,使用端沒有合回草稿工具);本檔宣告的第 1 點那一句沒變,判定不用改
 # @implements-reviewed 2026-12-15: 「每一包」v19 第 1 點加「交件草稿另填三欄」(goalAlignment / consumerImpact / basis)、第 2 點逐列判三欄、第 6 點「新項要寫排程」與同族;本 hook 負責的「實作者照該包規格(--brief 輸出)、派工單不另寫摘要」那一句沒變,判定不用改

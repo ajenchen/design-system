@@ -91,7 +91,7 @@ try {
       navigationTimeoutMs: 90000, timeoutMs: 60000,
     })
     const point = await page.evaluate(() => {
-      const cc = document.querySelector('[data-datatable-hscroll]') // 2026-12-13 BL-011 第 2 步:中間面板是整段虛擬高,取捲動盒的可視框中心
+      const cc = document.querySelector('[data-datatable-panel="center"]') || document.querySelector('[data-datatable-hscroll]')
       const b = cc.getBoundingClientRect()
       return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }
     })

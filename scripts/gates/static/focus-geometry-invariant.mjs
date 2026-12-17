@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/focus-canonical.md#框怎麼畫 「| 線 | `outline: 2px solid var(--ring)`;填色元素上 `outline: 1px solid var(--on-emphasis)` |」 sha:38f3f63fbe52
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#框怎麼畫 「| 線 | `outline: 2px solid var(--ring)`;填色元素上 `outline: 1px solid var(--on-emphasis)` |」 sha:bd5f67a262e9
 // @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題二 「**≥ 4px → 往外**(`outline-offset: var(--stack-gap)` = 2px)/ **< 4px → 往裡**(`outline-offset: -2px`)。」 sha:6f89cfc998c1
 // @implements-reviewed 2026-12-12: focus-canonical.md「框怎麼畫」第三個差異那列補「DropdownMenu 觸發鈕也掛」(BL-444)與 PR 閘量的範圍「DropdownMenu 觸發鈕的兩條收起路徑」;本檔靜態掃三種框的幾何,這次只加誰掛守衛、沒動線寬 / 顏色 / 往外往裡,判定不用改
-// @implements-reviewed 2026-12-16: focus-canonical.md「框怎麼畫」加一列捲動區被有定位的內容蓋住的情況(BL-510):「另在捲動區外層畫一層與捲動區同形同大、疊在捲動內容上面的框圖層」:幾何不變,仍是 focus-ring-inset,只是另掛在捲動區外層同形同大的框圖層(ScrollArea Root、AppShell 主欄的 ::after);本檔靜態掃三種框的幾何與禁止寫法,框圖層用的就是 focus-ring-inset,判定不用改
 // ═══════════════════════════════════════════════════════════════════════════
 // 焦點框「只有三種幾何」不變條件(靜態掃描)
 // ═══════════════════════════════════════════════════════════════════════════

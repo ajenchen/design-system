@@ -687,28 +687,16 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
 
     // Main 欄:最小寬 = mainMinWidth(U:5「始終保留最小寬度」;2026-10-14 前是 min-w-0,會被壓到 0)
     const mainColumn = (
-      // 版面:兩列格線(Header auto + Main 填滿)。2026-12-16(BL-510)前是 flex 直欄,改格線只為了讓下面的焦點框圖層(::after)
-      // 與 Main 疊在同一格 —— Header 有無、多高都不必量;Main 仍是這一欄的直接子代(`[data-app-shell-main-column] > main` 的規則照舊生效)。
-      // 焦點框圖層(focus-canonical.md「框怎麼畫」捲動區列):Main 被程式聚焦(跳到主內容、面板收起後的後備)而且 :focus-visible 時,
-      // 在 Main 那一格疊一層 `focus-ring-inset`,z 1 在 Main(`isolate`)的捲動內容上面 —— 框只畫在 Main 自己身上時,貼邊的內容會蓋掉一段。
-      <div
-        className={cn(
-          'grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] overflow-hidden',
-          'after:pointer-events-none after:col-start-1 after:row-start-2 after:z-[1]',
-          'has-[>main:focus-visible]:after:focus-ring-inset',
-        )}
-        style={{ minWidth: mainMinWidth }}
-        data-app-shell-main-column=""
-      >
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden" style={{ minWidth: mainMinWidth }} data-app-shell-main-column="">
         {header && (
           // Header 在 main column 內(非 main descendant;`<div>` 不 scope out banner)。整頁只有一個 banner = 頁頂那一條(app-shell.spec.md「A11y landmark」):
           // primary-sidebar 這條就是頁頂 → 原生 banner;primary-header 頁頂是 globalHeader → 這條裡的 ChromeHeader role="none"(2026-12-12 前兩條都是 banner,稽核 M-01)
-          <div className="col-start-1 row-start-1">{layout === 'primary-header' ? <ChromeHeaderDefaultRoleContext.Provider value="none">{header}</ChromeHeaderDefaultRoleContext.Provider> : header}</div>
+          <div className="flex-shrink-0">{layout === 'primary-header' ? <ChromeHeaderDefaultRoleContext.Provider value="none">{header}</ChromeHeaderDefaultRoleContext.Provider> : header}</div>
         )}
         <main
           id="app-shell-main"
           tabIndex={-1}
-          className="col-start-1 row-start-2 min-h-0 overflow-y-auto isolate focus-visible:focus-ring-inset"
+          className="min-h-0 flex-1 overflow-y-auto focus-visible:focus-ring-inset"
         >
           {children}
         </main>

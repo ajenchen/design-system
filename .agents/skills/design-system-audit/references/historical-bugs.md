@@ -1347,7 +1347,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 - 「何時用」寬內容橫向捲動條:「**~~例外二:Pagination 最後一階~~**(2026-09-10 撤銷):分頁列**不再有任何捲動** —— 最後一階改成砍頭尾頁碼(156px,低於 DS 最窄容器),`overflow-x-auto` 整條拿掉。查證支持:16 家世界級掃過約 20 個分頁原始檔,沒有一家讓數字頁碼列橫向捲(唯一命中的 `TablePagination.js:29` 是表格頁尾工具列)。理由與數字見 `pagination.spec.md`「為什麼不捲」」
 - 「視覺 token」Thumb bg 列:「(DataTable 沒有自繪 / fake scrollbar —— 原句「fake scrollbar」2026-09-05 更正)」
 - 「DataTable 不在這個 10px 之內」:「(2026-09-05 更正,原寫「DataTable 都消費同一個 10px」;2026-09-11 再更正 Chromium 的值)」
-- 「A11y 預設」Focus 可見條:「(2026-09-24 訂正,原 `focus-visible:outline-ring` 是已退役的手寫 outline 寫法,`scroll-area.tsx` Viewport 的 class 實為 `focus-ring-inset`)」(原文以當時行號 81 指 Viewport;2026-12-16 BL-510 改 class 後行號偏掉,改寫成宣告指法)
+- 「A11y 預設」Focus 可見條:「(2026-09-24 訂正,原 `focus-visible:outline-ring` 是已退役的手寫 outline 寫法,`scroll-area.tsx:81` 實為 `focus-ring-inset`)」
 - 「A11y 預設」末段:「(2026-05-31 #31:修正原「consumer 無需額外處理 a11y」過度宣稱)」
 
 ### SegmentedControl「寬度模式(width)」:`fullWidth` → `width` 的改名紀錄(2026-11-15)

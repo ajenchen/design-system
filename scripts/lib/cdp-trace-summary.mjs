@@ -50,60 +50,9 @@ export function unionLength(intervals) {
 /** 頁內 `console.timeStamp(message)` 在 trace 裡的時間(µs);找不到 → null。 */
 export const findMark = (events, message) => events.find((e) => e.name === 'TimeStamp' && e.args?.data?.message === message)?.ts ?? null
 
-/** 同一張合成幀裡的 checkerboard 事件彼此相隔遠小於 1ms(26 份追蹤裡一次 CalculateRenderPasses 最長 0.1ms),兩張合成幀至少隔一個 vsync(60Hz 16.7ms、120Hz 8.3ms) */
-export const CHECKERBOARD_CLUSTER_GAP_US = 4000
-const RENDER_PASS_SLICE = 'LayerTreeHostImpl::CalculateRenderPasses'
-
-/**
- * 有缺圖的合成幀(2026-12-16,BL-011;【AI 推導 2026-12-16】)。
- *
- * `TileBasedLayerImpl::AppendQuads checkerboard` 是「每張合成幀、每個缺圖塊的層」各記一筆:同一張幀裡有 14 個層缺圖就是 14 筆。
- * 使用者看到的是「這一張畫面有沒有還沒畫好的地方、持續幾張」,層數是結構常數(單一捲動盒每列左右各一個黏住層,兩容器結構只有一個大層),
- * 不是白了多久 —— 拿事件數比兩種結構,量到的是層數(meta-patterns M37:量性質本身,不量跟它一起變的量)。
- * 所以把事件歸回它所在的那一張合成幀再數張數:
- *   · 主算法:事件落在同一條執行緒的哪一個 `LayerTreeHostImpl::CalculateRenderPasses` 區間(合成器每畫一張幀跑一次,事件在它裡面發出);
- *   · 沒有被任何區間包住的事件(追蹤裡沒有這種區間、或 Chromium 改名):照時間分群,相隔超過 `CHECKERBOARD_CLUSTER_GAP_US` 算下一張。
- * 兩種算法加上區間自己的 `missing tiles` 參數,在 26 份既有追蹤(main / 單一面板 / 單一捲動盒 / AG Grid 37,20–688 筆事件)上張數完全相同
- * (data-table-scroll-performance.spec.md「持續空白」節的對照表)。
- *
- * @param {{name?:string, ph?:string, ts?:number, dur?:number, pid?:number, tid?:number}[]} events 整份追蹤
- * @returns {{ events:number, frames:number, layersMax:number, basis:'render-pass'|'time-cluster'|'none', orphans:number }}
- *   events = 舊單位(每層每幀一筆);frames = 有缺圖的合成幀數;layersMax = 單一張幀裡最多幾個層同時缺;
- *   basis = 張數是怎麼算出來的(全部事件都被區間包住 → render-pass;有任何一筆靠時間分群 → time-cluster;沒有事件 → none)
- */
-export function checkerboardFrames(events, t0us, t1us) {
-  const cb = events.filter((e) => /checkerboard/i.test(e.name ?? '') && e.ts > t0us && e.ts < t1us).sort((a, b) => a.ts - b.ts)
-  if (!cb.length) return { events: 0, frames: 0, layersMax: 0, basis: 'none', orphans: 0 }
-  const passes = new Map()
-  for (const e of events) {
-    if (e.name !== RENDER_PASS_SLICE || e.ph !== 'X' || e.ts == null || e.dur == null) continue
-    const key = `${e.pid}:${e.tid}`
-    if (!passes.has(key)) passes.set(key, [])
-    passes.get(key).push(e)
-  }
-  for (const list of passes.values()) list.sort((a, b) => a.ts - b.ts)
-  const perFrame = new Map()
-  const orphans = []
-  for (const e of cb) {
-    const list = passes.get(`${e.pid}:${e.tid}`) ?? []
-    // 最後一個開始時間 ≤ 事件時間的區間(二分)
-    let lo = 0, hi = list.length - 1, hit = null
-    while (lo <= hi) { const mid = (lo + hi) >> 1; if (list[mid].ts <= e.ts) { hit = list[mid]; lo = mid + 1 } else hi = mid - 1 }
-    if (hit && hit.ts + hit.dur >= e.ts) perFrame.set(hit, (perFrame.get(hit) ?? 0) + 1)
-    else orphans.push(e)
-  }
-  let frames = perFrame.size, layersMax = Math.max(0, ...perFrame.values())
-  let last = -Infinity, run = 0
-  for (const e of orphans) {
-    if (e.ts - last > CHECKERBOARD_CLUSTER_GAP_US) { frames++; run = 0 }
-    run++; layersMax = Math.max(layersMax, run); last = e.ts
-  }
-  return { events: cb.length, frames, layersMax, basis: orphans.length ? 'time-cluster' : 'render-pass', orphans: orphans.length }
-}
-
 /**
  * 時間窗 [t0us, t1us] 內的摘要。
- * @returns {{ windowMs:number, busy:Record<string,number>, counts:{beginMainFrame:number, drawFrame:number, commit:number, rasterTasks:number, drawQuads:number, renderPasses:number, checkerboard:number, checkerboardFrames:number, checkerboardLayersMax:number, eventLatency:number}, checkerboardBasis:'render-pass'|'time-cluster'|'none',
+ * @returns {{ windowMs:number, busy:Record<string,number>, counts:{beginMainFrame:number, drawFrame:number, commit:number, rasterTasks:number, drawQuads:number, renderPasses:number, eventLatency:number},
  *   perFrame:{ quads:number, renderPasses:number }, drawFrameTs:number[], mainTasks:{ts:number, dur:number}[], eventLatencyMs:number[], byName:Record<string,number> }}
  */
 export function summarizeTrace(events, t0us, t1us) {
@@ -137,7 +86,6 @@ export function summarizeTrace(events, t0us, t1us) {
   // 有 instant 就只數它,沒有才退回區間 —— 兩種一起收會把同一幀算兩次
   const dfInstant = inst('DrawFrame')
   const drawFrameTs = (dfInstant.length ? dfInstant : inst('DirectRenderer::DrawFrame')).map((e) => e.ts).sort((a, b) => a - b)
-  const cbf = checkerboardFrames(events, t0us, t1us)
   const counts = {
     beginMainFrame: count(/^(ProxyMain::BeginMainFrame|BeginMainThreadFrame)$/),
     drawFrame: drawFrameTs.length,
@@ -147,11 +95,7 @@ export function summarizeTrace(events, t0us, t1us) {
     renderPasses: count(/^(DirectRenderer::DrawRenderPass|SkiaRenderer::DrawRenderPass)$/),
     // 合成器畫到「還沒光柵好的圖塊」(白 / 底色):cc 每遇到一次記一個 `TileBasedLayerImpl::AppendQuads checkerboard`(Chromium 147 實測)。
     // 這是使用者看得到的(快速捲動時的空白區),而且不靠幀節奏 —— 2026-11-16 本機:單一捲動盒 mouse 14 → 42、釘選欄 12 → 37
-    // 這個數是「每張合成幀、每個缺圖的層」各一筆(舊單位,照舊留著並排印);判定用的是下面的 checkerboardFrames
-    checkerboard: cbf.events,
-    // 有缺圖的合成幀數(判定單位,2026-12-16;算法與理由見上方 checkerboardFrames)與單一張幀裡最多幾個層同時缺
-    checkerboardFrames: cbf.frames,
-    checkerboardLayersMax: cbf.layersMax,
+    checkerboard: events.filter((e) => /checkerboard/i.test(e.name ?? '') && e.ts > t0us && e.ts < t1us).length,
   }
   // EventLatency(輸入事件 → 畫面送出):非同步事件,ph b / e 以 id 配對(Chromium 147 實測;也收 X 形)
   const eventLatencyMs = []
@@ -168,7 +112,7 @@ export function summarizeTrace(events, t0us, t1us) {
   const mainTasks = inWin.filter((s) => mainKeys.has(s.key) && /^(ThreadControllerImpl::RunTask|RunTask)$/.test(s.name)).map((s) => ({ ts: s.ts, dur: s.dur }))
   const df = counts.drawFrame || NaN
   return {
-    windowMs: (t1us - t0us) / 1000, busy, counts, checkerboardBasis: cbf.basis,
+    windowMs: (t1us - t0us) / 1000, busy, counts,
     perFrame: { quads: counts.drawQuads / df, renderPasses: counts.renderPasses / df },
     drawFrameTs, mainTasks, eventLatencyMs, byName,
   }
@@ -245,7 +189,7 @@ export function traceTable(groups) {
     rows.push(`   ${name.padEnd(28)} ${labels.map((l, i) => `${l} ${Number.isFinite(v[i]) ? v[i].toFixed(digits) : '-'}`).join('  ')}${ratio}`)
   }
   for (const g of THREAD_GROUPS) line(`忙碌 ${g}(ms)`, (s) => s.busy[g])
-  for (const k of ['beginMainFrame', 'drawFrame', 'commit', 'rasterTasks', 'drawQuads', 'renderPasses', 'checkerboardFrames', 'checkerboard', 'checkerboardLayersMax', 'eventLatency']) line(`次數 ${k}`, (s) => s.counts[k])
+  for (const k of ['beginMainFrame', 'drawFrame', 'commit', 'rasterTasks', 'drawQuads', 'renderPasses', 'checkerboard', 'eventLatency']) line(`次數 ${k}`, (s) => s.counts[k])
   line('每幀 quad', (s) => s.perFrame.quads, 1)
   line('每幀 render pass', (s) => s.perFrame.renderPasses, 2)
   line('EventLatency 中位(ms)', (s) => med(s.eventLatencyMs), 1)

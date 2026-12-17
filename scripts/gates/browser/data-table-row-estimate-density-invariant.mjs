@@ -77,10 +77,7 @@ const STATIC = path.resolve(staticArg ? staticArg.slice('--static='.length) : pa
 const STORY = 'design-system-components-datatable-展示--virtual-scroll'
 const STORY_SOURCE = 'packages/design-system/src/components/DataTable/data-table.stories.tsx'
 const STORY_EXPORT = 'VirtualScroll'
-// 虛擬列 = 最外層帶 data-index 的元素(同一群的父元素就是虛擬高度那一層)。2026-12-14(BL-011 照 AG 37):每列一個列元素
-// (role=presentation、帶 data-index)裝左 / 中 / 右三條 lane,中間 lane 裡的列也帶 data-index —— 只取最外層,
-// 否則每列各在自己的 lane 裡、父元素各不相同(規格核對 B-2 的第二個同族點);兩容器 / 三容器只有中間面板的列帶 data-index,取到的是同一批。
-const ROW = '#storybook-root [data-index]:not([data-index] [data-index])'
+const ROW = '#storybook-root [role="row"][data-index]'
 const REGION = '#storybook-root'
 const SOURCES = [
   'packages/design-system/src/components/DataTable/data-table.tsx',
@@ -533,9 +530,7 @@ const probeInPage = ({ rowSel, regionSel }) => {
     // 視窗頂端那一列 = 底邊超過捲動容器上緣的第一列(S 那一格比動手前後是不是同一列)
     topIndex: (() => {
       if (!scroller) return null
-      // 表頭在捲動盒裡黏頂(2026-12-14 起,BL-011 照 AG 37)時,看得到的表身從表頭下緣起算 —— 盒子上緣到表頭下緣那一段的列被表頭蓋住
-      const hdr = scroller.querySelector('[role="rowgroup"].dtHeaderRowGroup')
-      const top = (hdr ? hdr.getBoundingClientRect().bottom : scroller.getBoundingClientRect().top) + 0.5
+      const top = scroller.getBoundingClientRect().top + 0.5
       const hit = rows.map((r) => ({ i: Number(r.dataset.index), b: r.getBoundingClientRect() })).sort((a, b) => a.i - b.i).find((x) => x.b.bottom > top)
       return hit ? hit.i : null
     })(),
@@ -622,7 +617,7 @@ const blockSyntheticScrollInPage = () => {
   const state = { mode: 'z', blocked: 0 }
   window.__rowEstimateScrollBlock = state
   window.addEventListener('scroll', (event) => {
-    if (!event.isTrusted && event.target instanceof Element && event.target.matches('[data-datatable-hscroll], [data-datatable-panel="center"]')) { event.stopImmediatePropagation(); state.blocked += 1 }
+    if (!event.isTrusted && event.target instanceof Element && event.target.matches('[data-datatable-panel="center"]')) { event.stopImmediatePropagation(); state.blocked += 1 }
   }, true)
 }
 
@@ -638,15 +633,8 @@ const hugProbeInPage = () => {
   const t = outers[k]
   const c = t.querySelector('[data-datatable-panel="center"]')
   if (!c) return { htmlDensity, err: '找不到表身中央區([data-datatable-panel="center"])' }
-  // 2026-12-13 BL-011 第 2 步:捲動的是表身唯一捲動盒([data-datatable-hscroll]),中間面板在它裡面、自己不捲;列照舊從中間面板取
-  const sc = c.closest('[data-datatable-hscroll]') ?? c
-  // 表頭在捲動盒裡黏頂(2026-12-14 起,BL-011 照 AG 37)時,看得到的表身上緣 = 表頭下緣(同 data-table-invariants 讀 G 組的寫法);其餘結構 = 盒子上緣
-  const sb = sc.getBoundingClientRect()
-  const hdr = sc.querySelector('[role="rowgroup"].dtHeaderRowGroup')
-  const cb = hdr ? { top: hdr.getBoundingClientRect().bottom } : sb
-  // 2026-12-14(BL-011 照 AG 37):中央區是每列一條 lane(`[data-datatable-panel="center"]` 每列一個,第一個還可能是骨架帶),
-  // 列要從整張表的每一條中央 lane 收;兩容器 / 三容器時只有一個中央面板,這條選擇器收到的是同一批列
-  const rows = [...t.querySelectorAll('[data-datatable-panel="center"] [role="row"][data-row-index], [data-datatable-panel="center"][role="row"][data-row-index]')]
+  const cb = c.getBoundingClientRect()
+  const rows = [...c.querySelectorAll('[role="row"][data-row-index]')]
     .map((r) => { const b = r.getBoundingClientRect(); return { i: Number(r.getAttribute('data-row-index')), top: b.top, bottom: b.bottom, h: b.height } })
     .filter((x) => x.h > 0).sort((a, b) => a.top - b.top)
   const pairs = []
@@ -659,7 +647,7 @@ const hugProbeInPage = () => {
   if (host) { const p = document.createElement('div'); p.style.cssText = `position:absolute;visibility:hidden;height:var(--table-standard-row, var(--table-row-${host.getAttribute('data-table-size')}))`; host.appendChild(p); x = p.getBoundingClientRect().height; p.remove() }
   const hs = rows.map((r) => r.h)
   return {
-    htmlDensity, regionDensity, ordinal: k + 1, scrollTop: Math.round(sc.scrollTop), total: rcEl ? Number(rcEl.getAttribute('aria-rowcount')) - 1 : -1, mounted: rows.length,
+    htmlDensity, regionDensity, ordinal: k + 1, scrollTop: Math.round(c.scrollTop), total: rcEl ? Number(rcEl.getAttribute('aria-rowcount')) - 1 : -1, mounted: rows.length,
     x: r2(x), tall: hs.length && x > 0 ? r2(Math.max(...hs) - x) : 0, pairs,
     top: topRow ? { i: topRow.i, hidden: r2(cb.top - topRow.top), h: r2(topRow.h) } : null,
     heights: Object.fromEntries(rows.map((r) => [r.i, r2(r.h)])),
@@ -669,8 +657,7 @@ const hugProbeInPage = () => {
 /** 把頁上第一張虛擬捲動的表的表身捲到 y;回捲完的 scrollTop(找不到回 null) */
 const scrollHugInPage = (y) => {
   const t = [...document.querySelectorAll('[data-data-table-outer]')].find((o) => !o.parentElement?.closest('[data-data-table-outer]') && o.querySelector('[role="row"][data-index]'))
-  const c0 = t?.querySelector('[data-datatable-panel="center"]')
-  const c = c0?.closest('[data-datatable-hscroll]') ?? c0 // 2026-12-13 BL-011 第 2 步:捲動盒
+  const c = t?.querySelector('[data-datatable-panel="center"]')
   if (!c) return null
   c.scrollTop = y
   return c.scrollTop
@@ -692,8 +679,7 @@ const progScrollThenSwitchInPage = ({ by, to }) => {
   const probe = window.__hugProbe
   if (typeof probe !== 'function') return { err: '頁上沒有讀數函式(window.__hugProbe 沒裝上)' }
   const t = [...document.querySelectorAll('[data-data-table-outer]')].find((o) => !o.parentElement?.closest('[data-data-table-outer]') && o.querySelector('[role="row"][data-index]'))
-  const c0 = t?.querySelector('[data-datatable-panel="center"]')
-  const c = c0?.closest('[data-datatable-hscroll]') ?? c0 // 2026-12-13 BL-011 第 2 步:捲動盒
+  const c = t?.querySelector('[data-datatable-panel="center"]')
   if (!c) return { err: '找不到表身中央區([data-datatable-panel="center"])' }
   const event = probe()
   c.scrollTop = c.scrollTop + by

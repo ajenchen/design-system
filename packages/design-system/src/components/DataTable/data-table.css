@@ -115,10 +115,7 @@
   --table-row-divider-width: 1px;
 }
 
-/* 2026-12-14 單盒結構(照 AG Grid 37.0.0):表頭列群組住在捲動盒裡,不再是根元素的子代 —— 改成直接認 .dtHeaderRowGroup。
-   格子裡的表格仍各算各的:它自己的表頭列群組在這裡取 var(--table-header-row),解析到的是它自己根元素宣告的那一檔。 */
-.dtHeaderRowGroup,
-[data-table-size] > [role="columnheader"] {
+[data-table-size] > :is(.dtHeaderRowGroup, [role="columnheader"]) {
   --table-row-height: var(--table-header-row);
 }
 
@@ -198,105 +195,17 @@
    裝飾槽(分支新增,main 沒有)共用同一組規則。**Windows 上「各半」的繪製/裁切機制與變慢的原因仍待 exact-version
    實機驗證**(Codex R5 2026-09-08 以 Blink/cc 原始碼反證了我原本寫的「NativeThemeWin 內距 / 主執行緒重繪」推論,
    已撤回;AD27 有兩組最小實機實驗清單)。上面 2026-09-04 那段「現在的選擇:只留 W3C 標準屬性」自此為歷史,不再是有效 CSS 的說明。 */
-/* 單盒結構(照 AG Grid 37.0.0):表身捲動盒([data-datatable-hscroll])直 / 橫都原生捲,但它自己的捲軸藏起來
-   (AG `.ag-grid-viewport` 同一招:https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/theming/core/css/_general.css#L93-L117);
-   使用者看得到的兩條捲軸是原生代理([data-datatable-hscroll-proxy] 橫、[data-datatable-vscroll-proxy] 直)。
-   量厚度的探針(.dtScrollbarProbe)吃同一組規則,量到的就是代理會長出來的厚度。 */
-[data-datatable-hscroll] {
-  scrollbar-width: none;
-}
-[data-datatable-hscroll]::-webkit-scrollbar {
-  display: none;
-}
-[data-datatable-hscroll-proxy],
-[data-datatable-vscroll-proxy],
-.dtScrollbarProbe {
+[data-datatable-hscroll],
+.dtScrollbarTrough {
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 @supports selector(::-webkit-scrollbar) {
-  [data-datatable-hscroll-proxy],
-  [data-datatable-vscroll-proxy],
-  .dtScrollbarProbe {
+  [data-datatable-hscroll],
+  .dtScrollbarTrough {
     scrollbar-width: auto;
     scrollbar-color: auto;
   }
-}
-/* 捲軸厚度探針:隱形、不佔版面、不接指標(data-table.tsx measureScrollbarGutters 讀 offsetHeight − clientHeight)。 */
-.dtScrollbarProbe {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 40px;
-  height: 40px;
-  overflow: scroll;
-  visibility: hidden;
-  pointer-events: none;
-}
-/* overlay 捲軸(厚度 0)時兩條代理疊在表身底部 / 最右:平常不接指標(不擋最後一列底部、最右一欄的點擊),
-   那一軸正在捲或正被拖(data-active,data-table.tsx markOverlayProxyScrolling / onOverlayProxyPointerDown)才接 ——
-   照 AG Grid 37.0.0 `.ag-apple-scrollbar` 平常不接、`ag-scrollbar-scrolling` 時才接。 */
-[data-datatable-hscroll-proxy][data-overlay]:not([data-active]),
-[data-datatable-vscroll-proxy][data-overlay]:not([data-active]) {
-  pointer-events: none;
-}
-/* 釘選 lane 與黏頂表頭的底色必須不透明:中間 lane 與列從它們底下捲過去(AG 同樣給釘選 lane / 表頭不透明底,
-   https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/theming/core/css/_general.css#L345-L364)。
-   顏色 = 表格根節點在它底下那一層不透明底上看起來的顏色:不透明底(`--dt-underlay`)上疊一層 `--surface`(dark 是半透明白,見 color/semantic.css);
-   表頭的釘選 lane 再疊一層 `--muted`(同 HEADER_PANEL)。
-   `--dt-underlay` = 最近一層不透明底:預設頁面底色 `--canvas`;遮蓋型浮層(`bg-surface-raised`:Dialog / Sheet / Popover …,
-   color/semantic.css「--surface-raised 遮蓋型浮層」)裡改成浮層底色 —— 由那一層宣告、往下繼承,所以最近的一層勝。
-   2026-12-14 規格核對 B-8(b):修前固定墊 `--canvas`,dark 的 Dialog 裡表頭比修前(三容器、表頭半透明疊在浮層上)暗(灰階 47 對 65)。
-   `--dt-underlay-tint` = 不透明底與表格之間那一層 `bg-surface`(卡片、ScrollArea 外框;dark 的 `--surface` 是半透明白)畫成的一層底圖 ——
-   實底上要補疊這一層,否則表頭與列幾乎分不出來(2026-12-14 再驗 M-3:ScrollArea「尺寸對照表」dark 表頭修前灰階 64、補疊前 48、列 47)。
-   同樣由那一層宣告、往下繼承,最近的一層勝(不透明底那兩條把它歸零成 `none`);表格根節點自己的 `bg-surface` 不算(那一層由下面的 `--surface` 疊)。
-   沒有中間那一層時是 `none`(不多畫一層透明底圖),實底上仍只有一層 `--surface`。
-   不在保證內:兩層以上的半透明底疊在一起(卡片裡再包卡片)只補最近一層,data-table.spec.md「Header」底色那段的「已知限制」登記。 */
-.bg-canvas {
-  --dt-underlay: var(--canvas);
-  --dt-underlay-tint: none;
-}
-.bg-surface-raised {
-  --dt-underlay: var(--surface-raised);
-  --dt-underlay-tint: none;
-}
-.bg-surface:not([data-data-table-outer]) {
-  --dt-underlay-tint: linear-gradient(var(--surface), var(--surface));
-}
-.dtHeaderBand,
-.dtStickyLane {
-  background-color: var(--dt-underlay, var(--canvas));
-  background-image: linear-gradient(var(--surface), var(--surface)), var(--dt-underlay-tint, none);
-}
-[data-datatable-header-panel].dtStickyLane,
-[data-datatable-vscroll-start] {
-  /* 表頭面板的 `bg-muted` 那一層(color.spec.md「Static Subtle Background」登記的就是這個自訂屬性;值與原本直接寫在 background-image 裡的同一條漸層,畫面不變) */
-  --dt-header-panel-tint: linear-gradient(var(--muted), var(--muted));
-  background-color: var(--dt-underlay, var(--canvas));
-  background-image: var(--dt-header-panel-tint), linear-gradient(var(--surface), var(--surface)), var(--dt-underlay-tint, none);
-}
-/* 表格根節點的焦點框(試算表模式沒有格游標時由根節點畫 `focus-ring-inset`,data-table.spec.md「試算表模式」)要四邊完整 2px。
-   單盒結構(2026-12-14,BL-011)下黏頂表頭(z 2)與釘選 lane(z 3)是有層級的定位元素,畫在根節點的 outline 上面,
-   蓋掉內側那 1px(規格核對 B-10:頂邊、左釘選、左下只剩 1px)。這一層照抄根節點此刻的 outline(inherit:根節點沒畫框時也是 none,
-   何時出框仍只由根節點的 class 決定),疊在 z 4 再畫一次;盒子 = 根節點的 border box(往外推一個外框寬 `--dt-outer-bw`),
-   落在外框上那一段被根節點的 overflow:hidden 裁掉、由根節點自己的 outline 畫,兩者疊出與起點同一個 2px 框。不接指標、沒有內容。 */
-[data-data-table-outer]::after {
-  content: '';
-  position: absolute;
-  inset: calc(-1 * var(--dt-outer-bw, 0px));
-  z-index: 4;
-  pointer-events: none;
-  border-radius: inherit;
-  outline: inherit;
-  outline-offset: inherit;
-}
-/* 捲動區的焦點框(data-table.tsx `.dtScrollStopRing`):捲動區的 Tab 停點在捲動盒裡、0 大小,框畫在盒外同 main 中間捲動區的位置,
-   只在停點 :focus-visible 時出現(停點的 focus / blur / keydown 標 data-visible;不用 :has(),見 data-table.tsx scrollStopRingRef)。 */
-.dtScrollStopRing {
-  visibility: hidden;
-}
-.dtScrollStopRing[data-visible] {
-  visibility: visible;
 }
 /* V/H 交會方塊:**刻意不宣告**(2026-09-14 移除)。
    這條規則當初(軌道也吃 `scrollbar-color: var(--scrollbar-track)` 的年代)是對的:兩邊同一個 token。
@@ -514,26 +423,8 @@
   height: var(--table-row-divider-width);
   background: var(--divider);
   pointer-events: none;
-  /* 疊在凍結邊界線之上:兩條線在轉角交會時,水平線壓過去比較像一個完整的「田」字。
-     2026-12-14 單盒結構:左右表頭區是 sticky、z 3(照 AG 的釘選 lane),線要在它們之上才橫貫整表 → 4。 */
-  z-index: 4;
-}
-
-/* 直捲軸上面那一格(單盒結構:直向代理從表頭下緣開始,這一格疊在捲動盒右上角、蓋住表頭列群組最右那一段):
-   自己補上同一條表頭下分隔線,線才橫貫到整表最右(同上一條:1px 偽元素,不佔盒模型、不用陰影)。 */
-[data-datatable-vscroll-start] {
-  position: relative;
-}
-
-[data-datatable-vscroll-start]::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--table-row-divider-width);
-  background: var(--divider);
-  pointer-events: none;
+  /* 疊在凍結邊界線之上:兩條線在轉角交會時,水平線壓過去比較像一個完整的「田」字。 */
+  z-index: 1;
 }
 
 /* ── 凍結邊界線 ──
@@ -586,9 +477,8 @@
   content: '';
   position: absolute;
   top: 0;
-  /* 佔左側面板的最後一個像素(等同原本掛在面板上的 `right: 0`)。
-     2026-12-13 BL-011 第 2 步:線停在代理捲軸上緣(--table-hscroll-h;捲軸不分段,線不穿過它)。 */
-  bottom: var(--table-hscroll-h, 0px);
+  bottom: 0;
+  /* 佔左側面板的最後一個像素(等同原本掛在面板上的 `right: 0`)。 */
   left: calc(var(--table-pinned-left-w, 0px) - 1px);
   width: 1px;
   background: var(--divider);
@@ -600,10 +490,9 @@
   content: '';
   position: absolute;
   top: 0;
-  /* 佔右側面板的第一個像素(等同原本掛在面板上的 `left: 0`)。
-     2026-12-13 BL-011 第 2 步:直捲軸改在整表最右(捲動盒包著三區),右面板左緣 = 右邊界 − 直捲軸寬 − 右面板寬;線停在代理捲軸上緣。 */
-  bottom: var(--table-hscroll-h, 0px);
-  right: calc(var(--table-pinned-right-w, 0px) + var(--table-vscroll-w, 0px) - 1px);
+  bottom: 0;
+  /* 佔右側面板的第一個像素(等同原本掛在面板上的 `left: 0`)。 */
+  right: calc(var(--table-pinned-right-w, 0px) - 1px);
   width: 1px;
   background: var(--divider);
   pointer-events: none;

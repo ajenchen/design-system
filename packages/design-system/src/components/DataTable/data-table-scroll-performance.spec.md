@@ -6,7 +6,7 @@
 
 ### 預掛緩衝(overscan)— 隨機器能力自適應(2026-09-12)
 
-**現況(2026-12-14 起,BL-011;結構照 AG Grid 37.0.0,見 `data-table.spec.md`「三、三區域架構」)**:緩衝改成固定 AG `rowBuffer` 10(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/entities/gridOptions.ts#L1047-L1049),不低於 consumer 的 overscan;停住時上下對稱(同 AG);**捲動中,捲動方向那一側掛到 20 列**(2026-12-17;反向仍 10 列,停下後多掛的列留到下一次可視範圍變動才收回。數字見 `data-table.spec.md`「與標竿的差異」捲動機制 (3);連反面一起縮成 4 列的版本沒有效果)。本段以下的自適應公式與「兩個被推翻的版本」是兩容器結構時代的紀錄。新結構上的兩面量測見 `data-table.spec.md`「與標竿的差異」捲動機制;4× 節流沒有在新結構上重量(固定 10 在兩容器結構 4× 下較差,見下方被推翻的版本 1),列為未驗。以下為當時原文 —— TanStack Virtual 的 `defaultRangeExtractor` 只渲染 `[startIndex − overscan, endIndex + overscan]`
+TanStack Virtual 的 `defaultRangeExtractor` 只渲染 `[startIndex − overscan, endIndex + overscan]`
 (`@tanstack/virtual-core/dist/esm/index.js:7-14`),範圍外的列一 commit 就卸載,
 **沒有任何「保留舊列直到新列就緒」的機制**。緩衝原本固定 5 列 × 40px = 200px,
 而**一次普通滾輪就是 1000px** —— 結構上差 5 倍,所以快速捲動必然露出背景。
@@ -55,7 +55,7 @@ overscan = clamp(⌊(50 − fixedCost − 視窗列數 × costPerRow) ÷ (2 × c
 
 **機械閘** `scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs`(刻意做成**機器無關** —— 絕對門檻只是在量跑閘的那台機器):
 A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffer` 預設,https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/entities/gridOptions.ts#L836-L841) / A3 能力越強緩衝不得更小(抓公式方向反了)/
-A4 有餘裕時機制必須真的動(沒餘裕的機器明白標為不適用,不假裝驗過)。2026-12-14 起(上方「現況」)A4 與重算公式的 A5 退場,改成 A5「緩衝 = max(consumer overscan, 10)」,快慢兩台都驗。
+A4 有餘裕時機制必須真的動(沒餘裕的機器明白標為不適用,不假裝驗過)。
 對照組把回報值改成 0 與 99 → A1/A2 必紅。
 
 ### 六之三、Runtime perf budget canonical(2026-05-14 codex+Layer A)
@@ -314,16 +314,14 @@ costPerRow=2.1–4.6ms   fixed=10.0ms   budgetRows=4   slow=1   ahead=1
 
 | 層 | AG Grid 37 | 我們(2026-12-13) |
 |---|---|---|
-| 結構 | 單一捲動盒;每列一個 row 元素、三條 lane,釘選 lane 每列各自 sticky;列絕對定位 + transform | 2026-12-14 起(BL-011)相同:表頭與表身同一個原生捲動盒、表頭黏頂、每列一個列元素三條 lane、釘選 lane 每列 sticky。列位置寫 `top`(37.0.0 的 `suppressRowTransform` 那條路,不是預設的 transform;理由與兩面量測見 `data-table.spec.md`「與標竿的差異」「捲動機制」)。**已對齊** |
-| 排程 | 捲動事件只記位置 → rAF 合併 → rAF 內算範圍、`flushSync` 提交列清單 → 新列的次要工作進 60ms 預算、依捲動方向排序的佇列(`misc/animationFrameService.ts#L45-L57`) | 2026-12-14 起捲動事件不提交(`useFlushSync: false`,重畫交給 React 排程);沒有 60ms 預算與方向排序的佇列。修前 react-virtual 在捲動事件裡 `flushSync`,一幀可能好幾次 |
+| 結構 | 單一捲動盒;每列一個 row 元素、三條 lane,釘選 lane 每列各自 sticky;列絕對定位 + transform | 三容器 + JS 同步捲動 |
+| 排程 | 捲動事件只記位置 → rAF 合併 → rAF 內算範圍、`flushSync` 提交列清單 → 新列的次要工作進 60ms 預算、依捲動方向排序的佇列(`misc/animationFrameService.ts#L45-L57`) | react-virtual 在捲動事件裡 `flushSync`,一幀可能好幾次 |
 | 每格成本 | 慢格可宣告 `deferRender`:先放骨架,再用 `startTransition` 換上(`ag-grid-react/src/reactUi/cells/cellComp.tsx#L338-L353`) | 每列 6.4–7.8ms(本檔「實測」) |
 
 - **現在就能搬**:一般版面最多渲染 500 列(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/rowRenderer.ts#L1754-L1766;只套有高度約束的模式)、代理捲軸 `aria-hidden`。
 - **結構對齊後**:欄虛擬化,兩側各 200px(`columns/columnViewportService.ts#L150-L152`);`VIRTUAL_THRESHOLD` 要不要拿掉,先查它存在的理由。
 - **排程對齊後**:60ms 預算 + 方向排序、捲動事件不提交。
-- **每格成本對齊後**:固定 `rowBuffer` 10、`deferRender`、停止捲動判定 150ms(`gridBodyComp/gridBodyScrollFeature.ts#L34`)。每一項都要用本檔同一套閘重量才能定案 —— 固定 10 列被本檔「預掛緩衝」實測推翻過一次,原因正是前兩層沒對齊。2026-12-14 結構對齊後,固定 10 與 150ms 先上(重算公式在新結構上兩面量測反而較差,見上方「預掛緩衝」現況)。排程與 `deferRender` 同日各量一次加 / 不加(規格核對 B-9;CI 參數 `data-table-fast-scroll.mjs --mode=pinned --runs=3 --tick-ms=64 --trace`,同機交錯,每輪 n=3 中位數,負載 4–12;數字原文登記在待辦 BL-011 evidence):
-  - **排程**(捲動事件不提交 = `useFlushSync: false`)**採用**,兩輪都改善:中央最長連續空白 117 / 111 → 30 / 24ms(main 24 / 19)、checkerboard 250 / 122 → 64 / 94 次(main 18 / 18)、長工合計 1683 / 1448 → 1275 / 1064ms(main 1561 / 950)、推進幀距 40 / 37 → 32 / 34ms。checkerboard 仍是 main 的 3.6–5.2 倍(閘照舊紅)。60ms 預算與方向排序的佇列沒做(React 排程沒有這兩個接口)。
-  - **`deferRender`**(DS 的對應物 = 列殼:先畫輕量殼、停捲後補內容;`data-table.tsx` `SHELL_ENGAGE_DISABLED`)**不採用**:同一輪 中央最長連續空白 151ms(不加 117)、checkerboard 171 次(不加 250)、長工合計 1556ms(不加 1683)、殼幀 5 幀(最多 30 列灰殼、停捲後最慢 117ms 補齊)—— 空白更長、還多出灰殼,checkerboard 的減少抵不過。
+- **每格成本對齊後**:固定 `rowBuffer` 10、`deferRender`、停止捲動判定 150ms(`gridBodyComp/gridBodyScrollFeature.ts#L34`)。每一項都要用本檔同一套閘重量才能定案 —— 固定 10 列被本檔「預掛緩衝」實測推翻過一次,原因正是前兩層沒對齊。
 - **不搬**:Enterprise 的程式碼、主題參數、AG Grid 自己的 row model 參數(資料邏輯在 TanStack)、動畫時間(吃 motion token)。
 
 ### 比值閘的 A/A 修正子與雜訊底(2026-11-16,A28)【AI 推導 2026-11-16】
@@ -367,7 +365,7 @@ costPerRow=2.1–4.6ms   fixed=10.0ms   budgetRows=4   slow=1   ahead=1
 
 ### 規則 G-P:釘選欄步驟只比同一種捲動機制(2026-11-16,A25)【AI 推導 2026-11-16】
 
-pinned 跑法(指標停在左釘選欄上捲)在兩種結構裡走的是兩種機制:兩容器結構是**元件轉發**(`makeBindPinnedPanel` 在主執行緒寫 scrollTop),單一捲動盒結構是**瀏覽器原生捲動**(2026-12-13 BL-011 第 2 步起分支就是這一種;main 90891756 仍是轉發)。2026-11-06 擋下 Q2b 的「有釘選欄的表捲動幀距 1.26×」比的就是「原生 vs 轉發」—— 閘自己對空白那項已印「機制不同不比」,卻照比幀距與長工。本機 Tracing(下節)量到這兩種機制的成本形狀完全不同(原生捲動讓合成器多畫幀、主執行緒反而沒變),直接拿幀距比沒有意義。
+pinned 跑法(指標停在左釘選欄上捲)在兩種結構裡走的是兩種機制:兩容器結構是**元件轉發**(`makeBindPinnedPanel` 在主執行緒寫 scrollTop),單一捲動盒結構是**瀏覽器原生捲動**。2026-11-06 擋下 Q2b 的「有釘選欄的表捲動幀距 1.26×」比的就是「原生 vs 轉發」—— 閘自己對空白那項已印「機制不同不比」,卻照比幀距與長工。本機 Tracing(下節)量到這兩種機制的成本形狀完全不同(原生捲動讓合成器多畫幀、主執行緒反而沒變),直接拿幀距比沒有意義。
 
 | 參考 | 受測 | pinned 怎麼比 |
 |---|---|---|
@@ -417,13 +415,13 @@ pinned 跑法(指標停在左釘選欄上捲)在兩種結構裡走的是兩種�
 
 呼叫端行為以 `--inject-runs` 驗(12 格:參考 0 / 分支 3 張 → 紅、0 / 0 → 綠、0 / 2 張 → 綠、SF-R2 那三趟 → 綠、沒有白幀序列 → 儀器失效紅、1 張停 4000–6000ms → 地板過但絕對門檻紅、A/A 那份 1 張時分支 3 張 → 綠、參考 1 張 / 分支 4 張 → 紅、參考 1 張 / 分支 3 張 → 綠,與沒有 `--ref` 的兩格)。
 
-### 持續空白:追蹤裡有缺圖的合成幀數(2026-11-16,A25 覆核二修補;單位 2026-12-17 改)【AI 推導 2026-11-16】
+### 持續空白:追蹤 checkerboard 次數(2026-11-16,A25 覆核二修補)【AI 推導 2026-11-16】
 
-**為什麼**:上一節的白幀張數只數「連續幾張」,整片白而且不變時截圖串流不重送,持續的白只算 1 張(上一節「已知盲點」)。這一項改數 CDP 追蹤裡 cc 的 `TileBasedLayerImpl::AppendQuads checkerboard`:合成器畫到還沒光柵好的圖塊時,每張合成幀、每個缺圖塊的層記一次(`scripts/lib/cdp-trace-summary.mjs` 的 `counts.checkerboard`)。它記的是合成器實際畫出的每一幀,**與截圖串流的節奏無關**:白得越久、白的層越多,次數越多。**判定用的是「有缺圖的合成幀數」(張),不是事件筆數**(2026-12-17,見下方「單位」)。
+**為什麼**:上一節的白幀張數只數「連續幾張」,整片白而且不變時截圖串流不重送,持續的白只算 1 張(上一節「已知盲點」)。這一項改數 CDP 追蹤裡 cc 的 `TileBasedLayerImpl::AppendQuads checkerboard`:合成器畫到還沒光柵好的圖塊時,每張合成幀、每個缺圖塊的層記一次(`scripts/lib/cdp-trace-summary.mjs` 的 `counts.checkerboard`)。它記的是合成器實際畫出的每一幀,**與截圖串流的節奏無關**:白得越久、白的層越多,次數越多。
 
 **量具**:只在 pinned 步驟、帶 `--ref` 與 `--trace` 時判(CI 的 pinned 步驟本來就帶 `--trace`;拿掉 `--trace` = 這一項整個不判,判定政策測試檢查 ci.yml 那一行)。三份建置(分支、`<ref>`、`<ref>~aa`)各量 `--runs` 趟**另跑的**追蹤趟,與量測趟同一套輪轉 —— Tracing 本身有開銷,追蹤趟不與量空白 / 長工 / 幀距的量測趟混在一起。原始 trace(gzip,一份約 5 MB)與 LayerTree 只留第一輪(診斷),每趟摘要都存;`--json` 多一欄 `traceTrips`(每趟次數、合成幀、機制),`--inject-runs` 吃得回去。
 
-**判準**(lib `checkerboardDecision` = 上一節 `blankDecision` 原樣重用,每趟的比值值與地板單位都是那一趟有缺圖的合成幀數,下表與以下各段寫「次」的地方都是這個數;兩容器與單一直向捲動盒只有一個層會缺圖,張數 = 筆數,校準資料不必重算):
+**判準**(lib `checkerboardDecision` = 上一節 `blankDecision` 原樣重用,每趟的比值值與地板單位都是那一趟的次數):
 
 | 條件 | 判定 |
 |---|---|
@@ -434,25 +432,6 @@ pinned 跑法(指標停在左釘選欄上捲)在兩種結構裡走的是兩種�
 | 追蹤趟的實際捲動機制與規則 G-P 不符 / 讀不到 | **紅,儀器失效**(與空白同一套 G-P);參考原生、受測轉發 → 不比 |
 
 A/A 那份量不到或兩份參考機制不同 → 地板只看 ref。
-
-**單位:有缺圖的合成幀數(2026-12-17,BL-011)**【AI 推導 2026-12-17】
-
-- **改法**:`scripts/lib/cdp-trace-summary.mjs` 的 `checkerboardFrames` 把 checkerboard 事件照「包住它的 `LayerTreeHostImpl::CalculateRenderPasses` 區間」歸回合成幀(同一條合成執行緒;沒有被任何區間包住的事件照 4ms 分群),判定讀 `counts.checkerboardFrames`;原本的事件筆數(`counts.checkerboard`)照印在同一行,不進判定。摘要只有舊單位(沒有張數)= 沒量到,以儀器失效的名義紅,不拿舊單位頂替。
-- **理由**:閘要保證的是「使用者看得到的白持續多久」。事件是每張幀、每個缺圖的層各一筆;單一捲動盒每列左右各一個黏住圖層,同一張幀常十幾層一起缺,筆數被層數灌大 —— 同一輪 B 258 / 383 / 277 筆,其實是 27 / 32 / 25 張(main 21 / 23 / 19 筆 = 張)。層數是結構的副作用,不是白了多久。
-- **兩面對照組**(同機交錯 n=3、CI 同參數、負載 2.5–3.6;「多」= 中位 − max(main, main~aa 中位 23)):
-
-  | 建置 | 有缺圖的合成幀(張) | 舊單位(筆) | 判定 | 表身露白面積×時間(像素,並排) |
-  |---|---|---|---|---|
-  | main(參考)/ main~aa | 21 / 23 / 19;24 / 23 / 22 | 同左 | — | 30;27 |
-  | 單一直向捲動盒(7dd88502) | 22 / 30 / 31 | 同左 | 過(1.43×,灰區分不開) | 154 |
-  | 每列黏住 lane、緩衝 10 列 | 27 / 32 / 25 | 258 / 383 / 277 | 過(多 4 張) | 125 |
-  | 同上 + 捲動方向 20 列(現行) | 31 / 27 / 29 | 340 / 337 / 324 | 過(多 6 張) | 44 |
-  | **故意弄壞:緩衝 0 列** | 32 / 40 / 40 | 62 / 68 / 67 | **紅**(1.90×,多 17 張) | 151 |
-  | **AG Grid 37 示範頁** | 40 / 40 / 40 | 502 / 482 / 482 | **紅**(1.90×,多 17 張) | 395 |
-
-  **這一項的鑑別力有上限,照實記**:一個滾輪刻白一張的型態,張數頂多等於刻數(這個手勢 40 刻 → 40 張),比 main(19–34 張)最多只多 17 張左右,貼著地板 15。另外兩輪同機跑:AG 示範頁 40 / 40 / 40 張對 main 25 / 34 / 23 張,多 15 張,**剛好沒過地板、這一項不紅**(它在「中央區最長連續空白」1100ms 那一項紅,三輪都紅);緩衝 1 列 36 / 39 / 38 張、多 15 張,不紅。所以這一項擋的是「每一幀都缺圖」的持續空白(上限 = 全部合成幀,這個手勢約 120 張),一刻白一張的閃白它只在最壞的情況勉強紅。捲動方向那一側的緩衝有沒有掛,另由 `scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs` A6 直接驗。
-- **並排回報、不進判定**:閘的像素分析多量整個表身(左釘選 + 中央 + 右釘選)的露白幀數、最長連續、面積×時間與釘選區露白幀(`bodyBlankFrames` / `bodyBlankLongestMs` / `bodyBlankAreaMs` / `pinnedBlankFrames`)。釘選區一帶算露白 = 整帶 40px 逐點看,拿掉直的分隔線後沒有任何一列有 3 個以上的墨跡點(骨架只剩列分隔線也算有畫)。
-- **已知限制**:張數不看面積。捲動方向 20 列那一份看得見的露白面積只有緩衝 10 列的三分之一(44 對 125),張數卻沒有少(29 對 27);單一直向捲動盒面積 154、張數過。面積×時間各輪的中位數:main 27–32、捲動方向 20 列 22–69、緩衝 10 列 101–125、單一直向捲動盒 142–154、緩衝 0–1 列 151–170、AG 示範頁 395–410 —— 拿它當判定,「弄壞」與 AG 都會穩定地紅,但單一直向捲動盒也會紅、現行那份跑間散布跨過 1.5 倍,要先用同碼資料定地板;目前只並排印出來給人對照截圖。
 
 **數次數、不數「次數 ÷ 合成幀」**:持續 T 毫秒的白在 60 幀/秒下就是 T / 16.7 次,次數直接對應「白了多久、幾層」;除以合成幀會把「這一份少畫了幾幀」混進來(Q2b 本機 66–68 幀對參考 76–88 幀),那是幀距那一項的事。同碼資料上兩者分離度相近(Q2b 超出量 ÷ 同碼最大超出量:次數 25 / 10 = 2.5、比例 0.439 / 0.160 = 2.7),比值規則在同碼上誤判紅的分法次數合計 29 種、比例 51 種(下表 5 跑)。
 
