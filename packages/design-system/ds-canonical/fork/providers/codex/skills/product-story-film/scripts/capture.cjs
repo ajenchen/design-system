@@ -757,7 +757,7 @@ function judgeLayout(facts, { pageErrors = [], consoleErrors = [] } = {}) {
 }
 
 async function main() {
-  const { chromium } = require('playwright');
+  const { launchChromium } = require('./playwright_launch.cjs'); // the one place that picks the Playwright; init_project.sh copies it next to this file (BL-613)
   const [takeArg, outRoot] = process.argv.slice(2);
   const takePath = fs.existsSync(takeArg) ? path.resolve(takeArg) : path.resolve(__dirname, 'takes', takeArg + '.cjs');
   const name = path.basename(takePath, '.cjs');
@@ -773,7 +773,7 @@ async function main() {
   const dir = path.join(outRoot, name);
   fs.rmSync(dir, { recursive: true, force: true }); // never mix frames from an earlier run
   fs.mkdirSync(dir, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await launchChromium();
   const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 1, timezoneId: cfg.timezone, locale: cfg.locale });
   const t0 = new Date(take.time || cfg.time);
   // freeze: from the first document on, time only moves when we advance it (no wall-clock leakage). Paused before any

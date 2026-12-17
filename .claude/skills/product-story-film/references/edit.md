@@ -15,6 +15,7 @@
 <workdir>/
   repo-copy/          產品 repo 的 scratch 副本（產品 dev server，例：:5181）
   cap/capture.cjs     擷取工具
+  cap/playwright_launch.cjs  擷取工具開 Chromium 用的（選瀏覽器裝好的那份 Playwright；SKILL.md「工具」）
   cap/takes/*.cjs     take 腳本
   cap/out/<take>/     f00000.jpg…（3 倍解析度的影格）和 meta.json（游標、marks、rects、config）
   cap/out/cutouts/    裁好的元件 PNG

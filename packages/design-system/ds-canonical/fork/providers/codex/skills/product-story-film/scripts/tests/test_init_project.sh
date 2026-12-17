@@ -4,7 +4,7 @@
 # __WORKDIR__ placeholder with that exact path and exit 0.
 #
 # 保證: init_project.sh 在跑它的這台機器(CI 的 verify-static 是 Linux;本機 macOS)把每個 __WORKDIR__ 換成工作資料夾的完整路徑並 exit 0
-# 紅: 沒換乾淨、Film.tsx 的 ROOT 不是該路徑、安裝那一步沒跑到、cap/capture.cjs 沒複製、或 init 非 0 結束 → 逐項印 FAIL、exit 1
+# 紅: 沒換乾淨、Film.tsx 的 ROOT 不是該路徑、安裝那一步沒跑到、cap/capture.cjs 或它要的 cap/playwright_launch.cjs 沒複製、或 init 非 0 結束 → 逐項印 FAIL、exit 1
 # 綠: 以上全部成立 → PASS、exit 0
 # usage: bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_init_project.sh [scratch dir]
 # Control (run once by hand, 2026-12-01 on macOS): the previous line 19 (`xargs -r sed -i "s#…#…#g"`) fails this test,
@@ -31,5 +31,6 @@ if ! grep -qF "'/@fs$WDABS/cap/out'" "$WD/video/src/Film.tsx" 2>/dev/null; then
 fi
 if ! grep -q '^npm ' "$T/npm.log" 2>/dev/null; then echo "FAIL: the install step never ran (npm stub not called)"; ok=0; fi
 [ -f "$WD/cap/capture.cjs" ] || { echo "FAIL: cap/capture.cjs not copied"; ok=0; }
+[ -f "$WD/cap/playwright_launch.cjs" ] || { echo "FAIL: cap/playwright_launch.cjs not copied (capture.cjs requires it)"; ok=0; }
 
 if [ "$ok" = 1 ]; then echo "PASS: init_project.sh filled every placeholder with \"$WDABS\""; else echo "kept for inspection: $T"; exit 1; fi
