@@ -123,8 +123,10 @@ function CloseToolbar({ children }: { children: (close: () => void) => ReactNode
 /**
  * 段落樣式(富文字編輯器工具列):無框(text)、寫著目前的樣式 + 向下箭頭的下拉鈕,選單單選(RadioItem,選了之後選單保持開啟 =
  * dropdown-menu.spec.md「Item 類型」RadioItem 列)。寬 = 最長那一項的字寬:各項的字疊在同一格(看不見、讀屏略過),只顯示目前那一項,
- * 換樣式時按鈕不變寬窄 —— 同 Calendar 工具列窄寬時的檢視下拉鈕(calendar-toolbar.tsx CalendarViewSwitch)。讀屏名稱照「目前值,控件名」
- *(同 Calendar labels.viewSwitchMenu)。兩側的分隔線屬 action-bar.spec.md 第五節孤立檢查的「例外」(常見錯誤頁那一則)。
+ * 換樣式時按鈕不變寬窄 —— 這個寬度做法(疊放全部選項名)同 Calendar 工具列窄寬時的檢視下拉鈕(calendar-toolbar.tsx CalendarViewSwitch)。
+ * 字靠左、箭頭靠右(text-start):照 action-bar.spec.md 第五節例外寫的「字和箭頭中間會空一段」,同 Select 的值靠左(select.tsx 值那一格
+ * flex-1、field-text-left-edge-invariant 守左緣)。讀屏名稱照「目前值,控件名」(同 Calendar labels.viewSwitchMenu)。
+ * 兩側的分隔線屬 action-bar.spec.md 第五節孤立檢查的「例外」(常見錯誤頁那一則)。
  */
 const PARAGRAPH_STYLES = ['內文', '標題 1', '標題 2', '標題 3', '引言', '程式碼區塊']
 // @overlay-open-skip: 這一則教的是工具列上段落樣式兩側的分隔線(收起時的樣子);選單預設打開會 portal 蓋住被教的工具列。
@@ -135,7 +137,7 @@ function ParagraphStyleMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="text" size="sm" endIcon={ChevronDown} aria-label={`${style},段落樣式`}>
-          <span className="inline-grid">
+          <span className="inline-grid text-start">
             {PARAGRAPH_STYLES.map((name) => (
               <span key={name} aria-hidden className={name === style ? 'col-start-1 row-start-1' : 'invisible col-start-1 row-start-1'}>{name}</span>
             ))}
