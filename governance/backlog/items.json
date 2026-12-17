@@ -6670,7 +6670,7 @@
       ],
       "kind": "user-directed",
       "status": "in-progress",
-      "verifiedAt": "eae977678",
+      "verifiedAt": "2f991b841",
       "order": 28,
       "orderReason": "user 2026-12-03 在本 chat 交代:影片技能改通用時,主動找出產品的錯並在副本修好的品質保障要維持甚至精益求精,而且仍要先自己讀懂產品;owner 經 workspace 轉達的通用化是同一項。160 與 BL-114 同批(同一個技能、同一套 golden test)",
       "title": "影片技能改成通用的七項都做完了;驗收第一件(自動檢查跑完:拍攝時的版面檢查不改畫面、新舊剪輯引擎畫出來一模一樣)0.1.0-beta.161 讀回五輪 CI 全綠;只剩驗收兩件:已認可的成片用新工具重拍比對(workspace);拿 workspace 的 MNP 片實際走到風格定格與素材審查表",
@@ -6695,6 +6695,12 @@
           "date": "2026-12-03",
           "quote": "我覺得要確保種品質保障要維持甚至精益求精？\n然後依然要可以自己先讀懂產品到底在幹嘛？",
           "ref": "DS session 對話 2026-12-03(159 收尾 session,本 chat)"
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "要嘛風格檔要能控制字體與版面、字卡形式、轉場與動態,要嘛技能別再要求「差異大的方向」,並寫明風格＝配色。這一項由 DS 決定改法;改好之前,本 repo 的 ② 先停在這裡。",
+          "ref": "workspace 協調 session(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)2026-12-17 傳給 ds-168 協調者的跨 session 訊息(下游轉述,不是 user 親口),逐字收在協調者 session 4bd070fa-d29a-4655-b827-81d1c968022e 的對話紀錄;DS 存檔 tmp/wip-2026-11-25-backup/notes/b168/triage/2026-12-17-workspace-3items.txt",
+          "goal": false
         }
       ],
       "suggestion": "品質底線不動:quality-bar.md 條文、camlint / filmcheck / motioncheck 門檻、regress 鎖定一律不改(BL-124:user 2026-12-01「反正底線相關的改動都先不動」)。要做的五件:\n(1) 引擎和故事分開 —— 照 edit.md「目標介面」與「遷移步驟」2–4 做完(現在只做完第 1 步):故事、鏡頭清單、矩形、TAKES、CUTOUTS、RECAP_FRAMES 搬進 story 檔;title / montage / recap / logo 寫死的內容改參數;只屬於某支片的畫面(例:Bury)放 story/custom;cutCues 改通用輸出。不另發明鏡頭種類,MNP 實跑發現缺什麼再補。\n(2) 配樂與音效 —— score.py / audio_cut2.py 改讀故事的 sound.music(段落、氛圍、調性)與 sound.sfx(mark → 音效),缺 cue 不中斷(sound.md 已寫目標)。範例故事兩個版本重算:cue 清單相同、聲音逐取樣相同。\n(3) 畫面尺寸 —— output { w, h, fps } 由故事決定(現在 render.cjs:15 寫死 1920×1080、Film.tsx 用 1080p 座標);至少驗一種 16:9 以外的畫幅(例 9:16)做到定格。\n(4) 補畫素材評估關卡 —— 第 2 關(創意簡報、段落表)每段寫「觀眾要懂什麼 → 什麼畫面最能表達」,真實介面優先但不是唯一;列出哪幾段補畫、哪些考慮過不補、理由;補畫的界線:同一套視覺語言、不冒充真實品牌 / 裝置 / 人、不放與故事無關的氣氛圖。寫之前查 ≥3 家一手(M26),「收尾要在畫面上看到開頭痛點被解決」這類新主張同樣要有出處。\n(5) 故事指引改寫成「目的 + 標明出處的例子,例子來自不同類型的產品」:story.md:41 / :43 / :75 / :85、SKILL.md 原則 2。\n(6) 先讀懂產品(user 2026-12-03,保住):SKILL.md 第 1 步的產品研究與 story.md 第 0 節的產品檔案,仍是選故事之前的必做第一步;改寫成跟產品無關的寫法,但不刪、不縮。MNP 實跑時先交產品檔案再選故事。\n(7) 主動找出產品的錯並在副本修好(user 2026-12-03,維持並精益求精):(a) 流程寫明 —— 產品研究時與每個 take 拍完後,列出畫面上看得到的錯(功能錯、跑版、爆版:文字溢出或被截、元件重疊、被容器或取景裁切、空白或破圖、主控台錯誤);(b) 違反產品自己或 DS 規格的,在副本照規格修到畫面正常(判準同 capture.md「本來就要做,只是還沒接上」:照規格修是還原設計;規格沒寫的外觀 / 行為仍不得改,capture.md:41 不變);刻意的設計不改;每一處修正列進提案與交付(notes/repo.patch),並回報該 app 負責人,DS 的錯走 /consumer-feedback-triage,已回報過的不重報(SKILL.md:25);(c) 精益求精(AI 推導):capture.cjs 在每個 mark 與每段結尾用 DOM 做一次唯讀版面體檢,寫進 take 的 meta.json,filmcheck 加一個子命令列出來,跟 events / cadence 一樣「能從源頭修的就修好重拍」;寫之前先 grep DS 既有的版面量具能重用就重用(M23),並造一個故意溢出的對照組證明會紅(M32);體檢只讀不寫,已認可成片重算仍要逐格相同。品質底線(quality-bar.md)照 BL-124 不動:quality-bar.md:72「避開已知的設計系統 bug」在副本修好也算做到。\n驗收:golden test 逐像素相同、已認可成片重算逐格相同、camlint / filmcheck / motioncheck / regress 照舊過;用第二種類型的產品(workspace 的 MNP 片)實際走到風格定格與素材審查表,證明換故事只動 story 檔、風格檔、take 腳本、旁白稿(edit.md 遷移第 4 步)。與 BL-114 同批(同一個技能、同一套 golden test)。\nquality-bar.md:13 / :79 / :86 三條的字面用第一支片的產品名,但規則本身對單一產品的片自然不適用或仍成立,不擋通用;要不要改寫屬於底線,照 BL-124 先不動,user 自己提起才談(README 第 8 條)。",
@@ -6718,7 +6724,11 @@
         "ade64bcf3 golden 不跨監督邊界接進 CI:golden_check.sh 讓基準 f7f55380a 與這個 checkout 的引擎都用 repo 根的 node_modules(golden_prepare.sh GOLDEN_DEPS;@fontsource 的 @import 兩邊一樣拿掉),golden_engine.sh 改成逐像素比,再跑對照組(畫面移 1px 必須被判成不同)。本機證明根相依撐得起兩邊:原樣 build 因 @fontsource 解析不到而 rc 1;拿掉後 vite build 兩邊 rc 0(React 18.3.1、CSS 相同);vite dev 兩邊 20 / 25 個模組全 200;React 18 SSR 每 10 格 368 格 0 個 console 錯誤、新舊標記相同(對照組 1px → 21 格不同)。真定格要 Chromium,在 CI",
         "2026-12-04 PR #187 verify-browser-film 首跑在實拍那步 5.3 分 exit 143,之後 golden 等步驟全 skipped(runner 端異常終止，同 BL-114 這一筆);驗收「第一次自動檢查跑完」未達成。ci3 a3529bbbf 只加資源量具，判讀法見 ci3-impl.md 1-5。",
         "2026-12-06 0.1.0-beta.161 協調者讀回:驗收第一件達成 —— verify-browser-film 五輪 CI(同 BL-114 這一版的那一筆:PR #187 run 47598076819 / 47604498908 / 47609331194 / 47613937827、main run 47612195089)全綠,「Product film skill real capture (browser)」(含版面體檢只讀:同一個 take 體檢開兩次、關一次,影格逐位元組相同)與「Product film engine golden (pixel for pixel …)」每輪 success。剩驗收兩件都要 workspace(已認可成片重拍比對、MNP 片走到風格定格與素材審查表)",
-        "2026-12-07 0.1.0-beta.161 ci 包(wp/ci3 1b4c2f5f):驗收第一件「拍攝時的版面檢查不改畫面」的 CI 偶發紅 —— film 15 次紅 2 次,都在 take_layout_readonly 第 76 格(平滑捲動段):47570298403(舊鎖檔)開 / 開2 與開 / 關都差在 [76],47679942201 開 = 開2、開 / 關差在 [76];拍攝自己重現不了那一格,體檢開、關都發生過,不是體檢改了畫面。判定改為體檢開、關各拍兩次(self_clocked.sh 加 readonly-off2;check_self_clocked.py readonly()):每一格都要有一份開著拍的與一份關著拍的逐位元組相同(體檢寫畫面時兩份開著拍的都寫,只寫一格也紅);四份不全相同的格最多 1 格(超過 = 量具失效,紅);寫畫面的突變從第一次體檢起與兩份關著拍的都不同、之前都相同。兩面對照(test_self_clocked_judge.py,合成影格、只看檔案內容,與機器速度無關,26 格判定表):單獨一份在一格不同(開 / 開2 / 關 / 關2 各一格,含體檢前那一段)、兩份同樣不同而仍有一對開關相同 → exit 0;體檢只寫一格、從第一次體檢起寫、一格沒重現又寫在別格 / 同一格、拍攝連 5 格不重現、同一份兩格、兩份各一格 → exit 1;判定本身的四個突變(拿掉 1 格上限 / 不判改畫面 / 退回四份逐位元組全等 / 寫畫面突變只比一份關著拍的)各被抓到。看不出的一型:只在一份開著拍的單獨一格寫畫面、其餘三份相同(與拍攝自己重現不了一格同形)。真拍只在 CI(本機沙箱起不了 capture.cjs 的 Chromium、沒有 ffmpeg),PR CI 讀回 verify-browser-film 綠才算"
+        "2026-12-07 0.1.0-beta.161 ci 包(wp/ci3 1b4c2f5f):驗收第一件「拍攝時的版面檢查不改畫面」的 CI 偶發紅 —— film 15 次紅 2 次,都在 take_layout_readonly 第 76 格(平滑捲動段):47570298403(舊鎖檔)開 / 開2 與開 / 關都差在 [76],47679942201 開 = 開2、開 / 關差在 [76];拍攝自己重現不了那一格,體檢開、關都發生過,不是體檢改了畫面。判定改為體檢開、關各拍兩次(self_clocked.sh 加 readonly-off2;check_self_clocked.py readonly()):每一格都要有一份開著拍的與一份關著拍的逐位元組相同(體檢寫畫面時兩份開著拍的都寫,只寫一格也紅);四份不全相同的格最多 1 格(超過 = 量具失效,紅);寫畫面的突變從第一次體檢起與兩份關著拍的都不同、之前都相同。兩面對照(test_self_clocked_judge.py,合成影格、只看檔案內容,與機器速度無關,26 格判定表):單獨一份在一格不同(開 / 開2 / 關 / 關2 各一格,含體檢前那一段)、兩份同樣不同而仍有一對開關相同 → exit 0;體檢只寫一格、從第一次體檢起寫、一格沒重現又寫在別格 / 同一格、拍攝連 5 格不重現、同一份兩格、兩份各一格 → exit 1;判定本身的四個突變(拿掉 1 格上限 / 不判改畫面 / 退回四份逐位元組全等 / 寫畫面突變只比一份關著拍的)各被抓到。看不出的一型:只在一份開著拍的單獨一格寫畫面、其餘三份相同(與拍攝自己重現不了一格同形)。真拍只在 CI(本機沙箱起不了 capture.cjs 的 Chromium、沒有 ffmpeg),PR CI 讀回 verify-browser-film 綠才算",
+        "2026-12-17 workspace 回報驗收 ② 不通過:Message Center 三個風格方向只差配色,repo owner(經 workspace 轉述)「大同小異只有背景色不同」;根因與修法另開新項(本草稿 BL-216)。分流紀錄 W2。",
+        "同族併入(coord18 原佔號 BL-NEW-1):影片技能的風格檔只能換顏色(core/style.ts 只有配色欄位加片頭中文字型,轉場只有 zoom / bloom,字級字重、版面、章節字卡樣子、動態節奏寫死在引擎),技能卻要求定格時給 2–3 個在字型氣質、留白、字卡、轉場上都不同的方向,而且新片只動故事 / 風格檔(story.md 第 6 節、edit.md:238);edit.md:52「改風格只會換顏色和調子」與 story.md 第 6 節互相矛盾 → 下游三個方向只差配色",
+        "同族建議(coord18):風格契約擴到 story.md 第 6 節列的每一項可決定的樣子:字型(顯示字型、字級階、字重)、章節字卡(有無 / 版型)、轉場手法(在一氣呵成與 quality-bar 規則內)、動態節奏;引擎讀新欄位、缺欄位開機即停的檢查一併涵蓋;範例故事的風格檔照現值補齊,golden test 逐格相同(BL-216 驗收 ①);edit.md「風格」段與 story.md 第 6 節對齊。不採「技能改寫成風格=配色」:違反 user BL-216 原話與 story.md:72 把「幾個方向大同小異」列為不合格。",
+        "2026-12-17 協調者查證(分流紀錄 W2):story.md:56、72、206–224;edit.md:52、238;engine core/style.ts:13–29 欄位全是配色加 cjkDisplay;core/story.ts:20 transIn 只有 zoom / bloom;engine tsx 寫死 fontSize / fontWeight 9 處。"
       ],
       "quoteCoverage": [
         {
@@ -6768,6 +6778,18 @@
           "sentence": "然後依然要可以自己先讀懂產品到底在幹嘛？",
           "state": "open",
           "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        },
+        {
+          "source": 4,
+          "sentence": "要嘛風格檔要能控制字體與版面、字卡形式、轉場與動態,要嘛技能別再要求「差異大的方向」,並寫明風格＝配色。",
+          "state": "open",
+          "reason": "「要嘛風格檔要能控制字體與版面、字卡形式、轉場與動態」:採這一邊(story.md 第 6 節與 user 12-03 原話都要差異大的方向),風格契約擴充還沒做,排 0.1.0-beta.169"
+        },
+        {
+          "source": 4,
+          "sentence": "這一項由 DS 決定改法;改好之前,本 repo 的 ② 先停在這裡。",
+          "state": "open",
+          "reason": "「這一項由 DS 決定改法」:DS 已定改法(擴風格契約、不降成風格=配色),驗收 ② 等契約擴充後由 workspace 重跑"
         }
       ]
     },
@@ -25295,7 +25317,7 @@
       "id": "BL-619",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "②",
       "rootCause": "consumer-verify-timeout-too-tight-for-step-variance",
       "orderReason": "排 0.1.0-beta.168(產品 main 已被砍過一次、協作者 PR 隨機撞到;168 範本一起帶下去)",
@@ -25316,9 +25338,16 @@
       "evidence": [
         "2026-12-17 協調者查證(整合分支 793b4576f):template/ds-product-template/.github/workflows/audit.yml:16 timeout-minutes: 15,:42 跑 npm run verify:consumer(governance:check、typecheck、lint:imports、build、audit:a11y)。",
         "2026-12-17 workspace 協調 session(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)轉述:產品 main 最近兩次 Verify consumer 14 分 55 秒、14 分 56 秒(治理檢查 418 秒、建置 270 秒、a11y 127 秒),貼著 15 分鐘上限;audit.yml 被治理鎖住,產品端不能改。產品待辦 dsBacklog 填 BL-619。",
-        "2026-12-17 workspace 回覆(cloud session_01X4t6KtU5gU4tphkFNGJ5ic):產品待辦 UP-60 → BL-619(workspace PR #152);產品端先把 repo-health 建置的畫面量測改成並行(依核心數最多 3,CI 2 核 → 2),本機限 2 核 87 → 60 秒、預計 CI 省約 40 秒,只是加餘裕,上限仍要靠 168。"
+        "2026-12-17 workspace 回覆(cloud session_01X4t6KtU5gU4tphkFNGJ5ic):產品待辦 UP-60 → BL-619(workspace PR #152);產品端先把 repo-health 建置的畫面量測改成並行(依核心數最多 3,CI 2 核 → 2),本機限 2 核 87 → 60 秒、預計 CI 省約 40 秒,只是加餘裕,上限仍要靠 168。",
+        "2026-12-17 0.1.0-beta.168 包 bl619(4cfb4b781):範本 template/ds-product-template/.github/workflows/audit.yml 的 Verify consumer timeout-minutes 15 → 25,註解寫依據(三個最慢的步驟各取最大值相加 14.4 分、其餘步驟最多 3.6 分 → 健康但慢的一次最多約 18 分;DS 自己 CI 的 job 用時 ≤ 上限 80%,18 ÷ 0.8 = 22.5,取 DS 重 job 同樣的 25)。新建 repo 附的 .gitlab-ci.yml(範本專屬、0.1.0-beta.168 第一次出貨、升級不帶)不設 job 上限:GitLab 用專案的 job 上限(預設 60 分,runner 上限較低時以較低者為準),健康但慢的一次約 25 分(18 分 + setup:all 多跑一次同一支治理檢查最多 7 分),註解寫明專案或 runner 上限低於約 32 分(25 ÷ 0.8)要調高;不放 timeout: 鍵是因為共用安裝驗證(readGitlabCiJob)重跑這個 job 時只讀 image 與 script。範本裡跑這組檢查的入口只有這兩個,沒有測試或閘釘死 15。範本清單、受管檔、鎖檔、內容定址 blob 由 governance:generate 重生。",
+        "2026-12-17 產品端最新實測(協調者轉述 workspace 協調 session 2026-12-17):workspace main 最近兩次 14 分 55 秒、14 分 56 秒,治理檢查 418 秒、建置 270 秒、a11y 127 秒,貼著舊上限;產品端改不了(audit.yml 是受管檔)。仍在註解推的健康但慢約 18 分之內;已寫進 audit.yml 註解。",
+        "2026-12-17 原因實量(範本鏡像 = test-consumer-governance 建出來的那一份,本機;governance:check 的重播並行度 2 與 4,把範本 app 複製 10 / 30 份撐大規模):原樣 原始檔 90、hook 執行 245 次 → 17.6 秒 / 12.7 秒;+10 份 170 檔、1435 次 → 93.7 秒 / 64.1 秒;+30 份 330 檔、3815 次 → 245.4 秒 / 161.6 秒。時間跟 hook 執行次數成正比(並行度 2 時每次約 64 毫秒),執行次數跟原始檔數成正比(每多一個 app 原始檔約多 15 次執行、約 1 秒),其餘約 2 秒;CPU 剖析(只在原樣規模):主執行緒 17.2 秒裡 13.1 秒在等子行程,寫入驗證語料的 fsync 2.6–2.7 秒(三份剖析)。推論(產品原始檔數沒拿到):以本機每次約 64 毫秒粗估,產品 254–420 秒約等於 4,000–6,500 次執行,照量到的直線(90 檔 245 次、每多一檔約 15 次)約 340–510 個原始檔,產品原始檔在這個量級就解釋得了;產品 CI 的機器與並行度不同,各次起伏是機器快慢,不是某一支 hook 卡住。",
+        "2026-12-17 規格核對 r1(tmp/merge168/reports/bl619-review-r1.md)必修 5 條,1864457e8 修:① .gitlab-ci.yml 加了 timeout: 讓 readGitlabCiJob 丟錯(test-registry-install-verification 紅、斷網那一格與發版會被擋)→ 拿掉、改寫註解;② GitLab 上限依據漏算 setup:all 也跑一次治理檢查、「專案上限較低時優先」與 GitLab 文件相反 → 照文件重寫(docs.gitlab.com/ci/pipelines/settings/ 「Default is 60 minutes.」「the lower value takes precedence.」);③ 草稿 consumerImpact 兩個 blob 對調、lock.json 沒有 .gitlab-ci.yml、.gitlab-ci.yml 那列環境寫錯、G6 / G12 → 改;④ 帳本 note「GitLab 原本沒有上限」「照常升級就拿到」對 .gitlab-ci.yml 不成立 → 改;⑤ 原因結論把推論寫成事實、fsync 數字 → 改。另依非必修把新項的「跨次快取」候選拿掉(貼近 BL-152 定過不做的「只查改到的檔」)。修後 test-registry-install-verification 27 / 27、node-version-ssot、build-fork-governance --check、owner-claims、gate-reachability、governance:check 全 exit 0。",
+        "2026-12-17 依據只用 workspace 回報的步驟耗時;產品端的原始檔數沒拿到 —— 從 GitHub 讀 workspace 的 Actions 步驟耗時被這台機器的指令分類器擋下,照規則停在那裡、沒換做法。要再收斂,請產品回報 governance:check --json 的 evidence.staticReplay.hookExecutions / sourceFiles。成長問題另開新項(本草稿 BL-626)。",
+        "2026-12-17 更正(workspace 同日回報):coord17 記的「產品端畫面量測並行、預計 CI 省約 40 秒」在 CI 2 核上不成立 —— 實測建頁 65 → 59 秒、同時量也是 39 秒,產品已改回逐一量;PR #152 job 13:54 的差異來自治理檢查自己的起伏(377 / 418 秒)。BL-619 的依據仍是 main 的 14:55 / 14:56,產品端沒有能補到位的做法。分流紀錄 tmp/wip-2026-11-25-backup/notes/b168/triage/2026-12-17-workspace-3items.triage.json W1。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-620",
@@ -25449,6 +25478,52 @@
       },
       "evidence": [
         "2026-12-17 bl612 包規格核對 r1(tmp/merge168/reports/bl612-review-r1.md 非必修 N1 / N3 / N4 / N6):hook:481 只讀 class(Name)?=\"…\";ssot-index.md:17;SKILL.md:156 對 audit-prompts.md:1121"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-626",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "governance-check-replay-per-file-spawn",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:範本上限調成 25 分後,健康但慢的一次約 18 分,還在 80% 線 20 分內;產品回報原始檔數後可改判)",
+      "title": "產品端 governance:check 的重播每個(檔, hook)開一支子行程,時間跟產品原始檔數成正比(範本鏡像實測:原始檔 90 → 330,並行度 2 從 17.6 秒到 245.4 秒;產品端 254–420 秒)",
+      "suggestion": "先量每支重播 hook 的單次成本,找出最貴的幾支;候選做法:同一支 hook 一個子行程吃多個檔(診斷照 (檔, hook) 固定順序彙整,與逐檔重播逐位元相同),或降低每支子行程的啟動成本。「只查改到的檔」與用別次結果代替這次重查,BL-152 已定不做(CI 要證明整個 repo 合規)。照現在的速度,只算 governance:check 隨檔數變長,產品約再長 30%,健康但慢的一次就會到範本上限 25 分的 80%(20 分)。",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-timeout"
+      },
+      "evidence": [
+        "2026-12-17 原因實量(範本鏡像 = test-consumer-governance 建出來的那一份,本機;governance:check 的重播並行度 2 與 4,把範本 app 複製 10 / 30 份撐大規模):原樣 原始檔 90、hook 執行 245 次 → 17.6 秒 / 12.7 秒;+10 份 170 檔、1435 次 → 93.7 秒 / 64.1 秒;+30 份 330 檔、3815 次 → 245.4 秒 / 161.6 秒。時間跟 hook 執行次數成正比(並行度 2 時每次約 64 毫秒),執行次數跟原始檔數成正比(每多一個 app 原始檔約多 15 次執行、約 1 秒),其餘約 2 秒;CPU 剖析(只在原樣規模):主執行緒 17.2 秒裡 13.1 秒在等子行程,寫入驗證語料的 fsync 2.6–2.7 秒(三份剖析)。推論(產品原始檔數沒拿到):以本機每次約 64 毫秒粗估,產品 254–420 秒約等於 4,000–6,500 次執行,照量到的直線(90 檔 245 次、每多一檔約 15 次)約 340–510 個原始檔,產品原始檔在這個量級就解釋得了;產品 CI 的機器與並行度不同,各次起伏是機器快慢,不是某一支 hook 卡住。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-627",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "required-check-no-private-secret-hook",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:下游有替代 —— Denylist 流程加發版前機器擋;沒有 user 看得到的錯、CI 不紅、user 沒要求;通用性:開通用接口,不加第二個必過)",
+      "title": "範本唯一的必過檢查 Verify consumer(audit.yml,DS 管)不讀任何 secret,產品放在 repo secret 的私密禁用字清單(例:公司名)只有產品自己的 Denylist 流程讀得到,而合約規定受保護 main 只要求這一個 context(consumer-governance.md:210)→ 合併前擋私密字只能靠人看 Denylist 綠燈",
+      "suggestion": "範本 audit.yml 提供選用的 secret 傳入點(固定名稱的 repo secret 傳給產品自訂的私密檢查 npm script,--if-present;沒設 / fork PR 拿不到就略過並印出略過),維持單一必過 context;consumer-governance.md 補一段寫法與安全面(同 repo PR 作者本來就能改 Denylist 流程,傳入不擴大暴露;fork PR 拿不到 secret)。不採「允許第二個必過」:會改動發版鏡像 PR 的合併前提。",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "DS 範本能不能讓必過檢查也讀到那份清單,例如 audit.yml 的建置步驟傳入一個選用的 secret,沒設就略過?或是允許第二個必過檢查?",
+          "ref": "workspace 協調 session(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)2026-12-17 傳給 ds-168 協調者的跨 session 訊息(下游轉述,不是 user 親口),逐字收在協調者 session 4bd070fa-d29a-4655-b827-81d1c968022e 的對話紀錄;DS 存檔 tmp/wip-2026-11-25-backup/notes/b168/triage/2026-12-17-workspace-3items.txt",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-17 協調者查證(分流紀錄 W3):consumer-governance.md:210 單一 context;template audit.yml 無 secrets / env 引用;通用性:目前已知 1 個產品要,既有接口組不出來 → open-extension-point。"
       ],
       "verifiedAt": "2f991b841"
     }
