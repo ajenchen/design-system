@@ -51,8 +51,8 @@ export interface FieldContextValue {
   required: boolean
   invalid: boolean
   size: FieldSize
-  /** `size` 是被決定過的(consumer 顯式傳 / control 宣告偏好)還是 Field 的預設 md。
-   *  預設 md 不得壓過 control 自己宣告的 fallback —— 詳 useResolvedFieldSize 與 field.spec.md。 */
+  /** `size` 是被決定過的(consumer 顯式傳 / 範圍同組偏好 / control 宣告偏好 / 所在區域的預設尺寸,如 PopoverBody / PopoverFooter 的 sm)
+   *  還是 Field 的預設 md。預設 md 不得壓過 control 自己宣告的 fallback —— 詳 useResolvedFieldSize 與 field.spec.md「Control 偏好尺寸」。 */
   sizeExplicit: boolean
   /** Control 於掛載時宣告偏好尺寸(wrapper/HOC 遮蔽靜態 `fieldPreferredSize` 時的補位通道)。 */
   registerPreferredSize?: (preferred: FieldSize) => void

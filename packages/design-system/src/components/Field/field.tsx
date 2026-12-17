@@ -267,8 +267,8 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     const controlLayout: FieldControlLayout =
       controlLayoutProp ?? detectControlLayout(controlNodes)
 
-    // 解析 size：consumer 顯式 > control primitive 偏好(如 InlineEdit='sm')> 預設 md
-    //   (對齊 controlLayout 三層優先序;InlineEdit 進 Field 不指定 size 時自動收 sm)
+    // 解析 size：consumer 顯式 > 範圍同組偏好 > control primitive 偏好(如 InlineEdit='sm')> 所在區域的預設尺寸 > 預設 md
+    //   (順序住 field.spec.md「Control 偏好尺寸」;實際組合在下方 resolvedPreferredSize。InlineEdit 進 Field 不指定 size 時自動收 sm)
     // 靜態偵測只看得到直接子元件;包 wrapper / memo / HOC 時由 control 於掛載時註冊補位,
     // 讓 Field 的控件槽高度也跟上(control 自身尺寸走 useResolvedFieldSize 同步解析)。
     const [registeredSize, setRegisteredSize] = React.useState<FieldSize | null>(null)

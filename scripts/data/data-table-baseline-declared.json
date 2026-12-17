@@ -3615,6 +3615,11 @@
       "key": "stories|design-system-components-agentpanel-展示--unsaved-changes-guard",
       "change": "0.1.0-beta.168 BL-632 頁首分頁插槽外層注入 --tab-inset",
       "reason": "【BL-632】BL-632 包 8b8235003(合回 da6e3580b;變數名由 tabsinset 包 a8cd5a419(合回 cc2dc6958)從 --tabs-inset 改成 --tab-inset):chrome-header.tsx 第 26–27 行的 HEADER_TABS_SLOT_WRAPPER_CLASS 在頁首第二列分頁插槽外層多一條 [&_[data-tabs-inset]]:[--tab-inset:var(--layout-space-loose)],把同一份 loose 也以 CSS 變數注入給吃容器內距的那一層;讀它的只有 overflow=\"menu\" 的捲動容器(tabs.tsx TABS_MENU_SCROLLER_ROOM_CLASS:捲動區左邊推回頁首邊、等量內距推回,scroll-area.spec.md「捲動區撐到邊界」)。這一則(同一個 UrlRegistryScene 帶未存檔的初始狀態;agent-panel.stories.tsx 第 1223 行的 UrlRegistryScene(頁首 PageHeader 第 1379 行))的 tabsSlot 是預設 overflow=\"none\" 的 TabsList,吃內距的那一層是 tablist 本身(tabs.tsx 第 390 行),沒有元素讀 --tab-inset:只有插槽外層那一個元素的 class 多這一條,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 = 整合 28ebe970c 乾淨建置,同一台機器,套本檔的寫法替換;閘樣本上限暫時拿掉、列出全部差異):元素 470、幾何 0、class 1、style 0、像素 0,class 那一筆 = #119 插槽外層。歸因:整合 0093df42a(BL-632 合回前)→ 28ebe970c 之間改到 packages/design-system/src 元件程式的只有 BL-632 的 tabs.tsx / tabs-trailing.tsx / chrome-header.tsx / file-viewer.tsx / sidebar.tsx(只改註解)與 cc2dc6958 的改名;CI 在 d676e6ea0 與 28ebe970c 跑的「Verify browser(DataTable pixel baseline gate)」這一則沒宣告卻有變"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--column-visibility-panel-states",
+      "change": "0.1.0-beta.168 ovsize 欄位顯示面板搜尋框 sm",
+      "reason": "欄位顯示面板頂端的搜尋框由明寫 size=\"md\" 改成明寫 size=\"sm\"(data-table-column-visibility-panel.tsx):照 overlay-chrome-sizing.spec.md「Size canonical」表 Popover 列,與同面板底部按鈕同一檔;那個 md 沒有 user 原話出處(data-table.spec.md「欄位顯示面板的固定零件」標【AI 推導】),協調者 2026-12-18 依規格核對 ovsize r1 判本版修(價值閘 ①)。實量(基底 e8562c157 建置 → ovsize 包建置,同一台機器;本閘 --set=stories,stories-lg):元素 593 → 593、幾何 459、class 3(搜尋框 h-field-md → h-field-sm 等)、style 0、像素 -1(整頁高 1339.13 → 1327.13,三個面板各矮 4px,截圖尺寸不同無法逐像素比);另用臨時量具量:搜尋框外框 32 → 28、面板 351 → 347。寬鬆密度那一組(stories-lg)這則沒有表格、不在比對範圍"
     }
   ],
   "rewrites": [

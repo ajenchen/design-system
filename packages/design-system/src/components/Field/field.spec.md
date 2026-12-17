@@ -256,7 +256,7 @@ Field 透過 Context 暴露以下狀態給子元件（Primitive 可以透過 `us
 
 ### Control 偏好尺寸（`fieldPreferredSize`）SSOT
 
-Field 未收到顯式 `size` 時，依序取 **顯式 prop → control 宣告的 `fieldPreferredSize` → `md`**（`field.tsx` `detectPreferredSize`）。Control 以自身檔案的 static 宣告偏好（唯一現行宣告者 = InlineEdit `'sm'`，owner 句 `InlineEdit/inline-edit.spec.md`）。
+Field 的 `size` 依序取 **顯式 prop → 範圍的同組偏好 → control 宣告的 `fieldPreferredSize` → 所在區域的預設尺寸 → `md`**(`field.tsx`;control 偏好由 `detectPreferredSize` 讀,範圍與所在區域見本段末;Field 裡外的控件自己怎麼解析 → `field-controls.spec.md`「Field context cascade」表 size 列)。Control 以自身檔案的 static 宣告偏好（唯一現行宣告者 = InlineEdit `'sm'`，owner 句 `InlineEdit/inline-edit.spec.md`）。
 
 **解析時序**：control 是 Field 的直接子元件時，Field 可同步讀取 static 偏好。wrapper 元件、`React.memo` 或 HOC 會遮蔽 static，但 control 會在掛載時透過 `useRegisterFieldPreferredSize` 補註冊：control 自身以 fallback 同步解析為偏好尺寸，Field 的控件槽高度則在註冊後跟上。Consumer 在 Field 或 control 顯式傳入的 `size` 永遠優先，不會被註冊覆寫。**繪製前登記與同組同高(2026-11-25)**:註冊用 layout effect,Field 的重繪在瀏覽器第一次畫之前完成(2026-11-25 前是 useEffect,先畫一格 md 32 再跳 sm 28)。在 FieldGroup 裡、自己沒寫 `size` 的 Field 再把控件偏好登記給範圍(最外層 FieldGroup),整組沒寫 `size` 的列共用範圍的偏好 —— 解析順序是 **Field 自己寫的 → 範圍的同組偏好 → 自己控件的偏好 → 所在區域的預設尺寸 → md**。規則與理由住下方「閱讀情境」效果第 3 條;所在區域(2026-12-18:`PopoverBody` / `PopoverFooter` 給 sm,收了也算明確指定、控件跟著)住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」,不登記給範圍(它是容器給的預設,不是哪一列控件的偏好)。
 

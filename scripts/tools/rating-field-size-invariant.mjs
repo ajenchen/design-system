@@ -5,7 +5,8 @@
  * @gate-contract
  *   保證: Rating 的尺寸模型逐字符合 rating.spec.md「Size」——(1) 元件只有內容高:根節點**沒有** `h-field-*` / `min-h-field-*` 容器 class,
  *         列高交給所在的列(Field 槽 / 表格 / 列);(2) 尺寸解析序:consumer 明傳 size 最優先 → Field 明確指定的 size → 表格 surface size →
- *         預設 md(Field 內外同一個預設,同 Switch / Checkbox);(3) 沒有 xs:型別不收(2026-09-27 退役;執行期轉 sm 的相容映射
+ *         預設 md(Field 內外同一個預設,同 Switch / Checkbox;全序住 field-controls.spec.md「Field context cascade」表 size 列,
+ *         其中 PopoverBody / PopoverFooter 給的「所在區域」那一層由 check-field-cascade-resolve 的 REGION_SIZE_TABLE 量,本閘不量);(3) 沒有 xs:型別不收(2026-09-27 退役;執行期轉 sm 的相容映射
  *         2026-11-15 拿掉,0.x 相容政策 —— 這一格隨之移除)。
  *   紅: 任一格的 `data-size` 與判定表不符、根節點帶容器高度 class、或缺 data-size → exit 1,指名那一格。
  *       歷史紅燈:2026-07-29 `b644488f` 改 useResolvedFieldSize 優先序後,Rating 無條件 fallback 'xs' → Field 內沒指定 size 的評分
