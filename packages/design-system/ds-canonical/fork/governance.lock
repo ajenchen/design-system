@@ -1687,7 +1687,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_tabs_content_chrome_body_double_gap.sh",
-      "sha256": "9e68a557cef6311455f2cec6dcf485c569a305341395ad5d9427ef6d73c2c8a5",
+      "sha256": "708fa28a1f1e27474c8f8c2f462fb743722a414851bf28a021eb73e334db1281",
       "source": "check_tabs_content_chrome_body_double_gap.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
