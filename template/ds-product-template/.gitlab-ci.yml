@@ -19,12 +19,12 @@
 # - Upgrades: GitLab has no automatic upgrade merge request; run `npm run sync-all` on a branch (docs/04-ds-upgrade.md).
 verify-consumer:
   image: node:${NODE_VERSION}
-  # Limit = stop a hung job without cutting a slow but healthy one. The checks are the same as audit.yml's Verify
-  # consumer (25 minutes there; the reason is written next to its timeout-minutes). This job runs setup:all instead
-  # of plain npm ci, which also installs the Git hooks and the provider CLI, so it gets 5 more minutes. There is no
-  # GitLab measurement yet: if a healthy run gets close to this limit, raise it here (a project-level limit lower than
-  # this one still applies first).
-  timeout: 30 minutes
+  # Time limit: this job sets no timeout of its own, so GitLab uses the project's job timeout (60 minutes unless the
+  # project changed it; a runner's lower maximum takes precedence). A slow but healthy run is about 25 minutes: the 18
+  # minutes worked out next to audit.yml's timeout-minutes (same checks), plus up to 7 more because setup:all runs the
+  # same governance check once more. If the project or runner limit is below about 32 minutes (25 / 0.8), raise it.
+  # There is no timeout: key here because the shared install verification re-runs this job's steps and reads only
+  # image and script.
   script:
     - npm run setup:all
     - npm run verify:consumer

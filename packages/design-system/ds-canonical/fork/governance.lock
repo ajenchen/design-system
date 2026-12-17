@@ -1311,7 +1311,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/93a89f16f6717d1e4e4e27ec20ef916e3355c7aa890ca74cd9b12db30d8a899f.blob",
-      "sha256": "757b6a2994d8452f7dc1a6c57361b4d51f10582616f35d776ad7d3a60343977d",
+      "sha256": "10abae84db1009fcb2d4036b465dac94270d28971b7a284bca73ba2057142bc4",
       "source": "template/ds-product-template/.github/workflows/audit.yml",
       "classification": null,
       "destination": ".github/workflows/audit.yml"
