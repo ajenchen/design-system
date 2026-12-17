@@ -12,9 +12,11 @@
  * @implements-reviewed 2026-12-17: 0.1.0-beta.168 在「三個位置」多一段指向直式 DescriptionList:「直式 DescriptionList 的值沒有列的上內距」——
  *   講的是直式 DescriptionList 的值(收法住 description-list.spec.md、由 description-item-first-line-invariant 量),不是清單列;本檔宣告實作的三句一字未改,判定不用改。
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:34786e65ba38
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:06015c1019ea
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「沒有說明的那幾列一樣跟著頭像長高、名字對頭像中間」 sha:06015c1019ea
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「混著用,每一列文字的起點會左右錯開」 sha:06015c1019ea
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:619fac444edd
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「沒有說明的那幾列一樣跟著頭像長高、名字對頭像中間」 sha:619fac444edd
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「混著用,每一列文字的起點會左右錯開」 sha:619fac444edd
+ * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-616 只改本段的「Uniform prefix slot」「機制細節」:uniformPrefix 的固定槽改成偵測**自己的列**、只套 Sidebar 選單列(「偵測**自己的列**」「條件化把候選值賦給**每一顆選單列**的」),
+ *   放在 Sidebar 裡的 TreeView 與主內容區不繼承;本檔量的是第一行中線、列尾位置與文字起點,宣告的三句一字未改,判定不用改。
  * @implements-reviewed 2026-12-12: 「同一份選單 / 名單只用一種頭像」補上 CheckboxGroup / RadioGroup 裡帶頭像的勾選 / 單選列也自動做到(BL-441),「消費元件預設」SelectionItem 頭像那一列跟著改。
  *   判定跟著改:前綴段加 uniform(同一個名單容器頭像一樣大、文字起點同一個 x)、test-only「勾選挑人:有的列沒有說明」一則、對照組 (q),(p) 加勾選列群組閱讀那一份;對齊的兩句一字未改
  * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 只在本段「asChild pattern 的責任」禁止事項把手刻格子的兩種寫法並列:「asChild consumer 裡手刻 `h-[1lh] shrink-0 flex items-center` 或 `line-slot shrink-0` wrapper(helper 內部已包)」;本檔宣告的三句一字未改,判定不用改

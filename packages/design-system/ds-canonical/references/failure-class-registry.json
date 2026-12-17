@@ -3165,6 +3165,34 @@
   "sha": "75f49ea3eebd",
   "quote": "**直式 DescriptionList 的值沒有列的上內距**:值上方只有標籤 → 值的 2px,24px 頭像的上溢出(1.5px)落不進去、會吃掉這段間距,所以那裡改由值往下推上溢出量、下溢出落在 item 之間的間距 —— `../../components/DescriptionList/description-list.spec.md`「間距 › Vertical orientation」。",
   "reason": "AI 仍要做:這句只是指向 —— 直式 DescriptionList 的值上方沒有列的上內距,收法與量測住 description-list.spec.md「間距 › Vertical orientation」(由 description-item-first-line-invariant 直式那一面守);清單列本身的位置判定不變,row-suffix-first-line-invariant 照舊量"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Uniform prefix slot",
+  "sha": "2a4668dccecb",
+  "quote": "機制:CSS `:has()` selector 在 row-primitive **頂層容器**(`<SidebarProvider uniformPrefix>` / 未來其他 row primitive 的 root)偵測**自己的列**(Sidebar = `SidebarMenuButton`,`data-sidebar=\"menu-button\"`)裡同時存在 `data-prefix-type=\"icon\"` 和 `\"avatar\"` 後代(由 `<ItemIcon>` / `<ItemAvatar>` 自動標記)時,對自己的每一列套用固定 prefix 槽——跨 menu / 跨 group 所有 label x 統一對齊。",
+  "reason": "AI 仍要做:uniformPrefix 的固定槽只偵測、只套在 row primitive 自己的列(Sidebar = SidebarMenuButton);AI 改 Sidebar 或替其他 row primitive 接全域對齊時照這句寫 :has() 的範圍。沒有常駐閘:0.1.0-beta.168 BL-616 收範圍時用一次性兩面探針量過(修後 sidebar 裡與主內容區的樹 8 / 8、選單列名字齊左;注入舊規則、選單列不套槽兩組對照組都紅),照 AGENTS.md「小修不新寫閘」不另寫閘"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Uniform prefix slot",
+  "sha": "2a4668dccecb",
+  "quote": "同一個容器裡別的 row primitive(例:放在 Sidebar 裡的 `TreeView`,列幾何照 `../../components/TreeView/tree-view.spec.md`「Indent」)與主內容區**不偵測、也不繼承**這個槽(BL-616)。",
+  "reason": "AI 仍要做:同一個容器裡別的 row primitive(TreeView)與主內容區照自己的列幾何,不讀這個槽;AI 在 Sidebar 裡放 TreeView 時不為了齊左改樹的幾何。沒有常駐閘:0.1.0-beta.168 BL-616 收範圍時用一次性兩面探針量過(修後 sidebar 裡與主內容區的樹 8 / 8、選單列名字齊左;注入舊規則、選單列不套槽兩組對照組都紅),照 AGENTS.md「小修不新寫閘」不另寫閘"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#機制細節",
+  "sha": "7e88c0da2fcd",
+  "quote": "- 同一個 wrapper 用 Tailwind variant `has-[[data-sidebar=menu-button]_[data-prefix-type=icon]]:has-[[data-sidebar=menu-button]_[data-prefix-type=avatar]]:[&_[data-sidebar=menu-button]]:[--item-prefix-slot:var(--item-mixed-prefix-slot)]` 條件化把候選值賦給**每一顆選單列**的 `--item-prefix-slot`(寫在選單列上、不寫在 wrapper 上,所以 wrapper 底下的 TreeView 與主內容區繼承不到)",
+  "reason": "AI 仍要做:CSS 自訂屬性寫在選單列上、不寫在 wrapper 上(寫在 wrapper 整棵子樹都繼承到);AI 改 sidebar.tsx 這條 class 時照著寫。沒有常駐閘:0.1.0-beta.168 BL-616 收範圍時用一次性兩面探針量過(修後 sidebar 裡與主內容區的樹 8 / 8、選單列名字齊左;注入舊規則、選單列不套槽兩組對照組都紅),照 AGENTS.md「小修不新寫閘」不另寫閘"
+ },
+ {
+  "ref": "packages/design-system/src/components/TreeView/tree-view.spec.md#為什麼 sidebar 用 layout-space-loose",
+  "sha": "654e883f0ba0",
+  "reason": "只有文字:sidebar 裡的樹水平 padding 用 --layout-space-loose(跟頁面其他區塊一致、隨密度切換),放在開了 uniformPrefix 的 Sidebar 裡照本元件的幾何、不跟選單列的固定前綴槽對齊(規則與理由住 sidebar.spec.md「範圍與同一個 sidebar 裡的 TreeView」);AI 用 TreeView 時照著選 context、不為了齊左改樹的幾何。目前沒有程式宣告實作這一段(0.1.0-beta.168 BL-616 在本段加指向句時判)"
+ },
+ {
+  "ref": "packages/design-system/src/components/Sidebar/sidebar.spec.md#範圍與同一個 sidebar 裡的 TreeView",
+  "sha": "53a3657f7c77",
+  "reason": "只有文字、AI 仍要做:uniformPrefix 的固定槽只套 SidebarMenuButton,同一個 sidebar 裡的 TreeView 與主內容區照自己的幾何;另一組放 TreeView 時選單列與樹不保證左右對齊(理由由本規格「什麼時候 opt-in」「規則 3」「混用」「不是這個 use case 就不要開」推得)。AI 在 Sidebar 裡放 TreeView、或改 uniformPrefix 時照著做,不為了齊左改任何一邊的幾何。沒有常駐閘:0.1.0-beta.168 BL-616 收範圍時用一次性兩面探針量過(修後 sidebar 裡與主內容區的樹 8 / 8、選單列名字齊左;注入舊規則、選單列不套槽兩組對照組都紅),照 AGENTS.md「小修不新寫閘」不另寫閘"
  }
  ],
  "frozenListDue": {

@@ -391,7 +391,7 @@ TreeItem 填滿容器寬度(hover / selected bg 全幅)。水平 padding 由 `co
 
 ### 為什麼 sidebar 用 layout-space-loose
 
-Sidebar 是頁面級容器,padding 應該跟其他頁面區塊的間距一致(都用 `--layout-space-loose`)。用硬寫的 px 值會在 density 切換時跟其他區塊脫節。
+Sidebar 是頁面級容器,padding 應該跟其他頁面區塊的間距一致(都用 `--layout-space-loose`)。用硬寫的 px 值會在 density 切換時跟其他區塊脫節。放在開了 `uniformPrefix` 的 Sidebar 裡時,樹照本元件的幾何(本節與「Indent」),不跟著選單列的固定前綴槽對齊(`../Sidebar/sidebar.spec.md`「Sidebar 全域 prefix 對齊」,BL-616)。
 
 ### Sidebar icon 模式下 TreeView 的行為
 

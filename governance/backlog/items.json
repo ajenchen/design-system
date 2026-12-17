@@ -24787,7 +24787,8 @@
         "0.1.0-beta.168 eng 包 測試 test_stop_self_audit.sh 114(改成附 DS 查過)、171a–171h:語料 6851、4108 → 擋;同段補兩支真的規格 → 放;規格檔不存在(假檔名)→ 擋;行號超出 → 擋;DS 查過寫在下一段 → 擋;突變(拿掉 DS 查過的判定)→ 171c 放行(紅)",
         "0.1.0-beta.168 eng 包 語料重算(18 份主對話逐字稿,直接 import 同一支 draftProblems):寫了產品取捨 scope 的回覆段 763、新擋 416(全因沒寫 DS 查過;語料早於這條規則,沒有一段寫過);抽 25 段全是真的請 user 決定 / 核准(含「還在等你回」提醒與「研究完再拿給你拍板」預告,這兩種之後也要附同一行)。重算腳本全文:governance/planning/2026-12-16-ask-route-ds-check-corpus.md",
         "0.1.0-beta.168 eng 包 規格核對非必修(順手改):ask-route.mjs 那一行 @implements 結尾殘留的「sha:PENDING」刪掉(蓋章後的 sha 已在同一行)",
-        "2026-12-17 整合分支 dec342f8d CI(run 49979309252)Verify static (a) 紅:check-dangling-infra-ref Bucket B 2 筆 —— BL-605 寫的 `hooks/lib/ask-route.mjs`(propose-options SKILL.md:63、failure-class-registry.json)不是從簽出根算、也不在掃描器候選目錄下。協調者合回點修正 925e8edd7:registry 改完整路徑;propose-options 會出貨到使用端、不能留 canonical hook 前綴(fork 產生器 consumer role projection 擋),改「同目錄 `lib/ask-route.mjs`」;掃描 --check 0 筆、governance:check 綠,舊寫法 CI 紅。"
+        "2026-12-17 整合分支 dec342f8d CI(run 49979309252)Verify static (a) 紅:check-dangling-infra-ref Bucket B 2 筆 —— BL-605 寫的 `hooks/lib/ask-route.mjs`(propose-options SKILL.md:63、failure-class-registry.json)不是從簽出根算、也不在掃描器候選目錄下。協調者合回點修正 925e8edd7:registry 改完整路徑;propose-options 會出貨到使用端、不能留 canonical hook 前綴(fork 產生器 consumer role projection 擋),改「同目錄 `lib/ask-route.mjs`」;掃描 --check 0 筆、governance:check 綠,舊寫法 CI 紅。",
+        "2026-12-17 925e8edd7 改到 propose-options SKILL.md#Q0 文字(段落雜湊 46f8e34062c7 → a0e3b522f6a1),漏重蓋兩處綁這一段的登記(168 其餘收尾在 9a711e999 量到 gate-reachability 紅 2 條)。協調者 c655a3f9b:ask-route.mjs 的 @implements 以 implements-trace --stamp-files 重蓋、同處新寫 @implements-reviewed 2026-12-17;failure-class-registry.json textOnlyRules 那一列 sha 改同一雜湊;implements-trace --check-files 三檔、gate-reachability-invariant、governance:check exit 0。"
       ]
     },
     {
@@ -25084,11 +25085,18 @@
           "quote": "skill 的 `scripts/*.cjs` 在產品 repo 裡用 `require('playwright')`,會解析到 repo 的 node_modules(較新版),找不到 /opt/pw-browsers 的 headless shell;只有複製到 scratch 才找得到預裝版。capture.cjs 因為 init_project 複製進 cap/ 所以正常,lint/stills 直接從 skill 資料夾跑會失敗。建議工具也由 init_project 複製進工作夾,或 launch 時讀 executablePath。",
           "ref": "session_01X4t6KtU5gU4tphkFNGJ5ic 2026-12-16 21:25 UTC workspace 產品 session(TT)交接檔「給 DS(上游,BL-216 相關)」,協調者以 list_events 讀其對話紀錄(下游資料,非 user 原話)",
           "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "影片包到底是要幹嘛？具體簡單講？",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T05:31:50.516Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
         }
       ],
       "evidence": [
         "查證(基底 a7e2d2b10 / 整合分支 da47966e0):packages/design-system/ds-canonical/skills/product-story-film/scripts/init_project.sh:23 只 `cp \"$SKILL/scripts/capture.cjs\" \"$WD/cap/capture.cjs\"`;同資料夾 capture.cjs、cues.cjs、lint.cjs、render.cjs、stills.cjs 都 `require('playwright')`(Node 從檔案所在位置往上找 node_modules)。",
-        "workspace 實跑錯誤(TT 對話紀錄 2026-12-16 21:17 UTC):lint.cjs:9 `browserType.launch: Executable doesn't exist at /opt/pw-browsers/chromium_headless_shell-1255/...`;複製到工作夾後 require.resolve 解析到 /opt/node-tools/node_modules/playwright,lint PASS。"
+        "workspace 實跑錯誤(TT 對話紀錄 2026-12-16 21:17 UTC):lint.cjs:9 `browserType.launch: Executable doesn't exist at /opt/pw-browsers/chromium_headless_shell-1255/...`;複製到工作夾後 require.resolve 解析到 /opt/node-tools/node_modules/playwright,lint PASS。",
+        "2026-12-17 協調者照待辦正本回答 user:影片包 = product-story-film 技能三件產品端回報 —— BL-613 在產品 repo 裡開瀏覽器的工具解析到產品自己的 Playwright 而失敗、BL-614 拍攝體檢的疊字檢查沒扣裁切 / 捲動祖先而誤報、BL-615 為了好讀而改名;三件都不改 DS 元件長相。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -25192,7 +25200,7 @@
       "id": "BL-616",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "rootCause": "sidebar-uniform-prefix-rule-scoped-to-provider-wrapper-leaks-to-whole-subtree",
       "orderReason": "排 0.1.0-beta.168(產品看得到的間距錯、產品不能自修;修完 TreeView 回到規格 8/8)",
@@ -25232,9 +25240,15 @@
         "2026-12-17 協調者查證(整合分支 5464f7ab2):packages/design-system/src/components/Sidebar/sidebar.tsx:418–431 規則掛在 data-sidebar=\"wrapper\"(class group/sidebar-wrapper flex min-h-svh w-full,包住 sidebar 與主內容),只在 uniformPrefix=true 時掛;TreeView 前綴用 ItemPrefix(tree-view.tsx:1823),ItemPrefix 吃 min-w-[var(--item-prefix-slot,auto)](item-anatomy.tsx:338)。sidebar.spec.md:367 起寫 uniformPrefix 預設關、只為 sidebar 內 logo 與 icon 混用;「純 TreeView」列在不需要的情境。產品端要不要開 uniformPrefix 另照同段「不是這個 use case 就不要開」自查(已轉告 TT)。",
         "2026-12-17 協調者查證:sidebar.spec.md:118 寫 row 幾何與 TreeView / MenuItem 完全一致、跨元件視覺無縫;tree-view.spec.md:109 子 chevron 對齊父 icon 起始、子 icon 對齊父 label 起始;不開 uniformPrefix 時選單 icon 與樹的 chevron 同起點,開了以後選單 icon 置中在 24 槽、文字右移 8px,兩條既有規則在這個組合下無法同時成立,規格沒寫這個組合。workspace 那邊打算請 user 決定 Docs 改成預設不開、把 space 切換獨立成一組(產品端的事)。",
         "2026-12-17 協調者查證 TT 情境(workspace apps/docs/src/App.tsx:224–480):SidebarProvider 開 uniformPrefix,同一個 SidebarMenu 裡只有一列「知識庫切換」用 ItemAvatar,其餘兩列是 icon,下方另一組放 TreeView。照 sidebar.spec.md「什麼時候 opt-in」:「偶爾一兩個 avatar 混在 icon 群裡 → 通常代表設計分組沒做好,先檢查語意,別用 `uniformPrefix` 補」(字面最窄讀法:opt-in 的 workspace switcher 指「每個 workspace 有自己的 brand logo」的多列清單,這裡只有一列);同檔「頂部 workspace switcher + 下方常用功能」。所以照現行規格這個情境不開 uniformPrefix、切換自成一組,選單圖示與樹箭頭同一條左緣、樹圖示對選單名字;第 2 項(真的該開 uniformPrefix 的側欄又放 TreeView)仍是規格沒寫的組合,實作 session 推不出、列甲乙丙待 user 決定。",
-        "2026-12-17 協調者查證(回覆在同一留言串):uniformPrefix 的理由是展開時「使用者期待 label 齊左掃視」(sidebar.spec.md:373、377),不是收合;收合時 TreeView 整段隱藏(:300),樹與選單的對齊只在展開時存在;收合相關的是同一列展開 / 收合圖示中心不跳(:678),不管跨元件;且「語意不同層級,應該分 SidebarGroup,不該強迫對齊」(:383)+ 樹是 user data、放自己那一組(:193)。所以第 2 項甲(選單與樹各自維持自己的幾何、規格補一句不保證左右對齊、元件不改)是現有規格推得出的結果,不是新取捨;user 原話是問句「選甲吧？」,不記成核准。交 168 其餘收尾與第 1 項同包落地。實量(md、側欄左緣起算):選單圖示 20 / 字 48;樹箭頭 16 / 圖示 40 / 字 64;乙 樹 20 / 48 / 72、子層圖示 80;丙 樹 20 / 48、子層圖示 52。"
+        "2026-12-17 協調者查證(回覆在同一留言串):uniformPrefix 的理由是展開時「使用者期待 label 齊左掃視」(sidebar.spec.md:373、377),不是收合;收合時 TreeView 整段隱藏(:300),樹與選單的對齊只在展開時存在;收合相關的是同一列展開 / 收合圖示中心不跳(:678),不管跨元件;且「語意不同層級,應該分 SidebarGroup,不該強迫對齊」(:383)+ 樹是 user data、放自己那一組(:193)。所以第 2 項甲(選單與樹各自維持自己的幾何、規格補一句不保證左右對齊、元件不改)是現有規格推得出的結果,不是新取捨;user 原話是問句「選甲吧？」,不記成核准。交 168 其餘收尾與第 1 項同包落地。實量(md、側欄左緣起算):選單圖示 20 / 字 48;樹箭頭 16 / 圖示 40 / 字 64;乙 樹 20 / 48 / 72、子層圖示 80;丙 樹 20 / 48、子層圖示 52。",
+        "2026-12-17 0.1.0-beta.168 包 bl616(8ee7eff8d):第 1 項(99a93d2d5)sidebar.tsx wrapper 的混合前綴規則改成偵測 data-sidebar=\"menu-button\" 裡的前綴、把 --item-prefix-slot / --item-icon-size 寫在每一顆選單列上(不寫在 wrapper),拿掉 !important;sidebar.spec.md「Sidebar 全域 prefix 對齊」加範圍一段、item-anatomy.spec.md「Uniform prefix slot」與「機制細節」改成偵測自己的列;uniformPrefix JSDoc 與 item-anatomy.tsx helper 註解同步。",
+        "2026-12-17 實量(瀏覽器,99a93d2d5 建置;Sidebar「展示 › 混合前綴」開 uniformPrefix、選單列混用圖示與頭像,把 TreeView「檔案瀏覽」那棵樹複製進第一個群組與主內容區,md 密度):修後 側欄裡的樹 箭頭 x=16、圖示 x=40、名字 x=64(箭頭→圖示 8、圖示→名字 8),主內容區的樹同樣 8 / 8;選單列圖示 x=20、槽寬 24、四列名字都在 x=48(齊左)。對照組 C1 注入舊規則(外層寫 --item-prefix-slot)→ 兩棵樹都變 16 / 12,紅;C2 選單列不套槽 → 選單列名字 40 / 48 沒齊左,紅。數字與 workspace 回報的 md 實測(選單 icon x=20、文字 x=48;樹 chevron x=16、icon x=40、文字 x=64)一致。",
+        "2026-12-17 第 2 項(37e537f3e):AI 先從既有規格推不出、世界級沒有共識(Atlassian Nav4 共用 24 格、箭頭滑過才取代圖示;Primer / Carbon 文件寫樹不當主導覽;Fluent 的 Tree 不放進 Nav;VS Code 分欄;Notion / Linear / Slack 查不到),回報甲乙丙三個選項;協調者做成決策頁,user 在頁上留言「選甲吧？」(協調者轉述;問句)並要求查證,協調者查證後定甲:由既有規格推得,不是新取捨。sidebar.spec.md 新小節「範圍與同一個 sidebar 裡的 TreeView」寫明另一組放 TreeView 時選單列與樹各自的幾何、不保證左右對齊,理由三點各指到本規格原句(「什麼時候 opt-in」展開時選單 label 齊左掃視、樹名字跟著層級縮排;「規則 3」收合時樹整段隱藏、圖示中心不動只管同一列;「混用」與「不是這個 use case 就不要開」第一條:不同層級分組、不強迫對齊);tree-view.spec.md「為什麼 sidebar 用 layout-space-loose」行尾加一句指向。元件不改。",
+        "2026-12-17 規格核對 r2(tmp/merge168/reports/bl616-review-r2.md)必修 3 條,a088ccefe 修:① 推導那段照規格第 (2) 點標【AI 推導 2026-12-17】(同檔慣例);② 範圍段寫了 DS 沒有的 `SidebarInset`(code-pointer-liveness 紅)→ 改寫成側欄以外、同在 SidebarProvider 底下的區域;③ tree-view.spec.md 指向句新增兩行、item-anatomy.tsx 註解多一行,讓別處四個「檔名:行號」引用位移(owner-claims C6 紅)→ 不改那四處(其中一處是舊 commit 的歷史行號),改讓來源行數不變:指向句併到「為什麼 sidebar 用 layout-space-loose」行尾、註解壓回原行數;登記改指那一小節。修後 owner-claims / code-pointer-liveness / gate-reachability / audit-spec-deadlinks / check:llms-txt / test:reciprocal-pointers / governance:check / build:lib 全 exit 0。",
+        "2026-12-17 閘可達性(改到就要判 / 改到的句子要有著落)在本包上先紅、整合 HEAD 上綠,84607f012 修:item-anatomy.spec.md「24px 閾值對齊規則」是二級標題、涵蓋改到的兩節 → row-suffix-first-line-invariant 宣告的三句一字未改,寫 @implements-reviewed 引到改動後重蓋雜湊;改到的句子與兩段新文字登記進 failure-class-registry.json textOnlyRules(5 筆:AI 仍要做、沒有常駐閘的理由);tree-view.spec.md 還沒著落的段 35 → 34 更新基準。修後 gate-reachability-invariant exit 0、audit-spec-deadlinks 0 死連結、check:llms-txt 與 test:reciprocal-pointers exit 0、governance:check exit 0。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-617",
@@ -25301,7 +25315,8 @@
       ],
       "evidence": [
         "2026-12-17 協調者查證(整合分支 793b4576f):template/ds-product-template/.github/workflows/audit.yml:16 timeout-minutes: 15,:42 跑 npm run verify:consumer(governance:check、typecheck、lint:imports、build、audit:a11y)。",
-        "2026-12-17 workspace 協調 session(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)轉述:產品 main 最近兩次 Verify consumer 14 分 55 秒、14 分 56 秒(治理檢查 418 秒、建置 270 秒、a11y 127 秒),貼著 15 分鐘上限;audit.yml 被治理鎖住,產品端不能改。產品待辦 dsBacklog 填 BL-619。"
+        "2026-12-17 workspace 協調 session(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)轉述:產品 main 最近兩次 Verify consumer 14 分 55 秒、14 分 56 秒(治理檢查 418 秒、建置 270 秒、a11y 127 秒),貼著 15 分鐘上限;audit.yml 被治理鎖住,產品端不能改。產品待辦 dsBacklog 填 BL-619。",
+        "2026-12-17 workspace 回覆(cloud session_01X4t6KtU5gU4tphkFNGJ5ic):產品待辦 UP-60 → BL-619(workspace PR #152);產品端先把 repo-health 建置的畫面量測改成並行(依核心數最多 3,CI 2 核 → 2),本機限 2 核 87 → 60 秒、預計 CI 省約 40 秒,只是加餘裕,上限仍要靠 168。"
       ],
       "verifiedAt": "2f991b841"
     },

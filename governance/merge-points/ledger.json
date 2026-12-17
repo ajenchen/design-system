@@ -16265,6 +16265,330 @@
         "firstReadback": "failure",
         "rounds": null
       }
+    },
+    {
+      "id": "168-mp16",
+      "at": "2026-12-17T05:46:59.592Z",
+      "version": "0.1.0-beta.168",
+      "head": "9a711e999292010d1edf0863dd9302b80cd98f54",
+      "covers": [
+        "8e9f96ac2aee22b48e401c53a49132b45fe67b92",
+        "1653e554eeca776c2d992755e7286c5e504906eb",
+        "74a1079f718e7f671d5e433fed05f7961b6ce2b9",
+        "8ae6e0dd08397871bbb730b86c2ec3307327fb18",
+        "83e5889dedb5f2f9d7156d4c3d877b397a8bae70",
+        "966e049966a23a98d8a9847bdcee026fbe3477a0"
+      ],
+      "packages": [
+        {
+          "name": "bl612",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "coord16",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 1536,
+          "output": 666730,
+          "cacheRead": 189450364,
+          "cacheWrite": 2216206,
+          "total": 192334836,
+          "fresh": 2884472
+        },
+        "since": null,
+        "until": null,
+        "models": [
+          "<synthetic>",
+          "claude-opus-5-5"
+        ],
+        "stops": {
+          "M13": {
+            "blocks": 18,
+            "amended": 7,
+            "acted": 4,
+            "rewordOnly": 7,
+            "noReply": 0,
+            "fresh": 184387
+          },
+          "M6": {
+            "blocks": 8,
+            "amended": 0,
+            "acted": 8,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 122508
+          },
+          "r2": {
+            "blocks": 2,
+            "amended": 0,
+            "acted": 1,
+            "rewordOnly": 1,
+            "noReply": 0,
+            "fresh": 3763
+          },
+          "untagged": {
+            "blocks": 3,
+            "amended": 0,
+            "acted": 1,
+            "rewordOnly": 1,
+            "noReply": 1,
+            "fresh": 37735
+          }
+        }
+      },
+      "coordinatorAgents": [
+        "a1458f2f57df90107",
+        "a290850177b240072",
+        "ad7bb126248063e67"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 765,
+        "toolCalls": 800,
+        "contextTokens": 194782884,
+        "over300kTokens": 5886085,
+        "subagentContextTokens": 3114778,
+        "fixedLoad": {
+          "at": "2026-12-17T04:41:23.522Z",
+          "files": [
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/CLAUDE.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/AGENTS.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/.claude/rules/work-process.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/.claude/rules/meta-patterns.md",
+            "~/.claude/projects/-Users-chenqiren-Library-CloudStorage-GoogleDrive-qijenchen-gmail-com--------my-project/memory/MEMORY.md"
+          ],
+          "instructionsChars": 61907,
+          "instructionsCjk": 14196,
+          "skillListingChars": 29693,
+          "skillListingCjk": 484,
+          "estTokens": 56908
+        },
+        "hookContext": {
+          "count": 92,
+          "chars": 45840
+        },
+        "hookLatency": {
+          "calls": 15,
+          "p50Ms": 431,
+          "p90Ms": 4499,
+          "byEvent": {
+            "PostToolUse": {
+              "calls": 1,
+              "p50Ms": 32,
+              "p90Ms": 32
+            },
+            "PreToolUse": {
+              "calls": 11,
+              "p50Ms": 401,
+              "p90Ms": 541
+            },
+            "SessionStart": {
+              "calls": 1,
+              "p50Ms": 2487,
+              "p90Ms": 2487
+            },
+            "Stop": {
+              "calls": 2,
+              "p50Ms": 4499,
+              "p90Ms": 6042
+            }
+          }
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": [
+            "49984041308"
+          ],
+          "wallMinutes": 15,
+          "machineMinutes": 126.75,
+          "jobs": {
+            "build-browser-artifact": 2.12,
+            "container-closed-git": 1.83,
+            "governance-control-plane": 4.67,
+            "hooks-ci-replay": 15.8,
+            "hooks-linux": 10.4,
+            "pack-release-candidate": 3.35,
+            "verify-authority-candidate": 1.05,
+            "verify-browser-control-groups": 19.5,
+            "verify-browser-field-dialog-steps": 19.05,
+            "verify-browser-range-latest": 11.15,
+            "verify-fresh-consumer": 14.73,
+            "verify-nightly-harness-for-changes": 11.15,
+            "verify-static": 10.57
+          },
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "runIds": [
+            "49979309252"
+          ],
+          "wallMinutes": 15.82,
+          "machineMinutes": 204.98,
+          "jobs": {
+            "build-browser-artifact": 1.95,
+            "container-closed-git": 1.97,
+            "governance-control-plane": 4.72,
+            "hooks-ci-replay": 16.3,
+            "hooks-linux": 10.65,
+            "pack-release-candidate": 4.52,
+            "verify-authority-candidate": 1.43,
+            "verify-browser-a11y": 25.52,
+            "verify-browser-control-groups": 20.17,
+            "verify-browser-datatable-baseline": 46.02,
+            "verify-browser-field-dialog-steps": 18.5,
+            "verify-browser-range-latest": 10.88,
+            "verify-fresh-consumer": 12.93,
+            "verify-nightly-harness-for-changes": 13.87,
+            "verify-static": 14.1
+          },
+          "from": "168-mp15"
+        },
+        "delta": {
+          "sameJobs": 13,
+          "sameJobsBefore": 131.99,
+          "sameJobsAfter": 125.37,
+          "sameJobsDelta": -6.62,
+          "onlyBefore": [
+            "verify-browser-a11y",
+            "verify-browser-datatable-baseline"
+          ],
+          "onlyAfter": [],
+          "wallMinutes": -0.82,
+          "jobs": [
+            {
+              "key": "verify-static",
+              "before": 14.1,
+              "after": 10.57,
+              "delta": -3.53
+            },
+            {
+              "key": "verify-nightly-harness-for-changes",
+              "before": 13.87,
+              "after": 11.15,
+              "delta": -2.72
+            },
+            {
+              "key": "verify-fresh-consumer",
+              "before": 12.93,
+              "after": 14.73,
+              "delta": 1.8
+            },
+            {
+              "key": "pack-release-candidate",
+              "before": 4.52,
+              "after": 3.35,
+              "delta": -1.17
+            },
+            {
+              "key": "verify-browser-control-groups",
+              "before": 20.17,
+              "after": 19.5,
+              "delta": -0.67
+            },
+            {
+              "key": "verify-browser-field-dialog-steps",
+              "before": 18.5,
+              "after": 19.05,
+              "delta": 0.55
+            },
+            {
+              "key": "hooks-ci-replay",
+              "before": 16.3,
+              "after": 15.8,
+              "delta": -0.5
+            },
+            {
+              "key": "verify-authority-candidate",
+              "before": 1.43,
+              "after": 1.05,
+              "delta": -0.38
+            },
+            {
+              "key": "verify-browser-range-latest",
+              "before": 10.88,
+              "after": 11.15,
+              "delta": 0.27
+            },
+            {
+              "key": "hooks-linux",
+              "before": 10.65,
+              "after": 10.4,
+              "delta": -0.25
+            },
+            {
+              "key": "build-browser-artifact",
+              "before": 1.95,
+              "after": 2.12,
+              "delta": 0.17
+            },
+            {
+              "key": "container-closed-git",
+              "before": 1.97,
+              "after": 1.83,
+              "delta": -0.14
+            },
+            {
+              "key": "governance-control-plane",
+              "before": 4.72,
+              "after": 4.67,
+              "delta": -0.05
+            },
+            {
+              "key": "verify-browser-a11y",
+              "before": 25.52,
+              "after": null,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-datatable-baseline",
+              "before": 46.02,
+              "after": null,
+              "delta": null
+            }
+          ]
+        },
+        "local": null,
+        "unmeasured": []
+      },
+      "ci": {
+        "runId": "49984041308",
+        "firstReadback": "failure",
+        "rounds": null
+      }
     }
   ],
   "alignments": [
@@ -16330,7 +16654,7 @@
     },
     {
       "version": "0.1.0-beta.168",
-      "at": "2026-12-17T05:24:47.665Z",
+      "at": "2026-12-17T05:43:04.685Z",
       "goals": [
         "G1",
         "G2",
@@ -16353,33 +16677,31 @@
       ],
       "packages": [
         {
-          "pkg": "bl612",
+          "pkg": "bl616",
           "goals": {
             "G1": "滿足",
             "G2": "滿足",
-            "G3": "不適用",
+            "G3": "滿足",
             "G4": "滿足",
             "G5": "滿足",
             "G6": "不適用",
-            "G7": "部分",
+            "G7": "滿足",
             "G8": "不適用",
             "G9": "滿足",
-            "G10": "不適用",
+            "G10": "滿足",
             "G11": "不適用",
             "G12": "滿足",
             "G13": "不適用",
             "G14": "滿足",
             "G15": "不適用",
-            "G16": "不適用",
+            "G16": "滿足",
             "G17": "不適用",
             "G18": "不適用"
           },
-          "items": {
-            "G7": "BL-NEW-1"
-          },
+          "items": {},
           "basis": {
             "a": 0,
-            "b": 2,
+            "b": 4,
             "c": 1
           },
           "consumerImpact": {
@@ -16388,7 +16710,7 @@
           }
         },
         {
-          "pkg": "coord16",
+          "pkg": "coord17",
           "goals": {
             "G1": "不適用",
             "G2": "不適用",
@@ -16416,7 +16738,7 @@
             "c": 0
           },
           "consumerImpact": {
-            "files": 12,
+            "files": 2,
             "unmeasured": false
           }
         }

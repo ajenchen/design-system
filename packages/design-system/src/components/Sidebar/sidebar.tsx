@@ -207,9 +207,9 @@ const SidebarProvider = React.forwardRef<
      * - 全 icon 主導覽 + 全 avatar user footer(語意不同層級,該分 group 不該強迫對齊)
      * - 沒有真實混用情境只想要「視覺整齊」(預設行為已經對)
      *
-     * 開啟後機制:CSS `:has()` 偵測 sidebar 子樹同時存在 `data-prefix-type="icon"` 和
-     * `"avatar"`(由 `<ItemIcon>` / `<ItemAvatar>` 自動標記)時,套用固定 24px 槽,
-     * 跨 menu / 跨 group 全域 label 對齊。不混用時零成本。
+     * 開啟後機制:CSS `:has()` 偵測 sidebar 的選單列(`SidebarMenuButton`)同時存在 `data-prefix-type="icon"` 和
+     * `"avatar"`(由 `<ItemIcon>` / `<ItemAvatar>` 自動標記)時,對選單列套用固定槽(sm 20 / md·lg 24px),
+     * 跨 menu / 跨 group 全域 label 對齊;同一個 sidebar 裡的 TreeView 與主內容區不受影響。不混用時零成本。
      *
      * 為什麼預設關閉而非 always-on auto:explicit-over-implicit——sidebar 排版行為
      * 應該從寫的 prop 一眼看出,不藏 CSS 魔法。詳見 `sidebar.spec.md`。
@@ -421,12 +421,15 @@ const SidebarProvider = React.forwardRef<
             style={wrapperStyle}
             className={cn(
               "group/sidebar-wrapper flex min-h-svh w-full",
-              // CSS :has() 偵測 — 只在 uniformPrefix=true(opt-in,預設 false;見 sidebar.spec.md「Sidebar 全域 prefix 對齊」)時掛
-              // mixing detected → 同時把 --item-icon-size cascade 到 slot 寬(`!` important 蓋
-              // 過 wrapperStyle inline,讓 collapsed pl 公式知道「ItemPrefix wrapper 被撐到
-              // 24,effective prefix width = 24 非 16」)。
+              // CSS :has() 偵測 — 只在 uniformPrefix=true(opt-in,預設 false;見 sidebar.spec.md「Sidebar 全域 prefix 對齊」)時掛。
+              // 偵測與套用都只看 sidebar 自己的導覽列(data-sidebar="menu-button"):選單列裡同時有圖示與頭像前綴,
+              // 才把固定槽寫到每一顆選單列上;同一個外層裡的 TreeView(自己的列幾何,tree-view.spec.md「Indent」)與主內容區
+              // 不偵測也不繼承(BL-616:舊寫法把 --item-prefix-slot 寫在這個外層,整棵子樹的 ItemPrefix 都被撐到槽寬,
+              // 樹的箭頭→圖示 16、圖示→名字 12,規格 8 / 8)。
+              // 同時把 --item-icon-size 改成槽寬,寫在選單列自己身上(蓋得過外層 inline 繼承下來的值,不需要 important),
+              // 讓 collapsed pl 公式知道「ItemPrefix wrapper 被撐到 24,effective prefix width = 24 非 16」。
               uniformPrefix &&
-                "has-[[data-prefix-type=icon]]:has-[[data-prefix-type=avatar]]:[--item-prefix-slot:var(--item-mixed-prefix-slot)] has-[[data-prefix-type=icon]]:has-[[data-prefix-type=avatar]]:![--item-icon-size:var(--item-mixed-prefix-slot)]",
+                "has-[[data-sidebar=menu-button]_[data-prefix-type=icon]]:has-[[data-sidebar=menu-button]_[data-prefix-type=avatar]]:[&_[data-sidebar=menu-button]]:[--item-prefix-slot:var(--item-mixed-prefix-slot)] has-[[data-sidebar=menu-button]_[data-prefix-type=icon]]:has-[[data-sidebar=menu-button]_[data-prefix-type=avatar]]:[&_[data-sidebar=menu-button]]:[--item-icon-size:var(--item-mixed-prefix-slot)]",
               className
             )}
             ref={setWrapperRef}
@@ -1345,8 +1348,8 @@ SidebarGroupAction.displayName = "SidebarGroupAction"
 // SidebarMenu — items 容器
 //
 // Prefix 對齊由 `SidebarProvider` 的 `uniformPrefix`(opt-in,預設 false)全域處理(school B,
-// Notion/Linear 慣例):開啟後,整個 sidebar 子樹同時存在 icon 和 avatar prefix 時,自動套用
-// 固定槽,跨 menu 跨 group 對齊。要啟用,在 `<SidebarProvider uniformPrefix>` 全域 opt-in
+// Notion/Linear 慣例):開啟後,sidebar 的選單列同時存在 icon 和 avatar prefix 時,自動對選單列套用
+// 固定槽,跨 menu 跨 group 對齊(TreeView 與主內容區不吃,BL-616)。要啟用,在 `<SidebarProvider uniformPrefix>` 全域 opt-in
 // (explicit > implicit,見 sidebar.spec.md「Sidebar 全域 prefix 對齊」段)。SidebarMenu 沒有
 // per-menu 覆寫——沒有真實 use case,YAGNI。
 //

@@ -770,7 +770,7 @@ Label x 位置受 prefix 尺寸影響(icon 16 vs avatar 24,差 8px)。**對齊�
 
 ### Uniform prefix slot
 
-**Row-primitive 全域對齊(opt-in)**。機制:CSS `:has()` selector 在 row-primitive **頂層容器**(`<SidebarProvider uniformPrefix>` / 未來其他 row primitive 的 root)偵測整個子樹同時存在 `data-prefix-type="icon"` 和 `"avatar"` 後代(由 `<ItemIcon>` / `<ItemAvatar>` 自動標記)時,**全域**套用固定 prefix 槽——跨 menu / 跨 group 所有 label x 統一對齊。
+**Row-primitive 全域對齊(opt-in)**。機制:CSS `:has()` selector 在 row-primitive **頂層容器**(`<SidebarProvider uniformPrefix>` / 未來其他 row primitive 的 root)偵測**自己的列**(Sidebar = `SidebarMenuButton`,`data-sidebar="menu-button"`)裡同時存在 `data-prefix-type="icon"` 和 `"avatar"` 後代(由 `<ItemIcon>` / `<ItemAvatar>` 自動標記)時,對自己的每一列套用固定 prefix 槽——跨 menu / 跨 group 所有 label x 統一對齊。同一個容器裡別的 row primitive(例:放在 Sidebar 裡的 `TreeView`,列幾何照 `../../components/TreeView/tree-view.spec.md`「Indent」)與主內容區**不偵測、也不繼承**這個槽(BL-616)。
 
 **世界級兩派,我們把 A 設為預設、B 提供 opt-in**:
 
@@ -792,7 +792,7 @@ Label x 位置受 prefix 尺寸影響(icon 16 vs avatar 24,差 8px)。**對齊�
 - `<ItemIcon>` 渲染的 `<ItemPrefix>` 自動帶 `data-prefix-type="icon"`
 - `<ItemAvatar>` 渲染的 `<ItemPrefix>` 自動帶 `data-prefix-type="avatar"`
 - Row-primitive 頂層容器(`SidebarProvider` 的 wrapper div)**只在 `uniformPrefix={true}`(opt-in,預設 `false`)時**於 inline style 注入 `--item-mixed-prefix-slot` 候選值(= `AVATAR_SIZE.inline[size]`,20/24/24 @ sm/md/lg;`sidebar.tsx` wrapperStyle 三元式,不 opt-in 完全不注入)
-- 同一個 wrapper 用 Tailwind variant `has-[[data-prefix-type=icon]]:has-[[data-prefix-type=avatar]]:[--item-prefix-slot:var(--item-mixed-prefix-slot)]` 條件化把候選值賦給 `--item-prefix-slot`
+- 同一個 wrapper 用 Tailwind variant `has-[[data-sidebar=menu-button]_[data-prefix-type=icon]]:has-[[data-sidebar=menu-button]_[data-prefix-type=avatar]]:[&_[data-sidebar=menu-button]]:[--item-prefix-slot:var(--item-mixed-prefix-slot)]` 條件化把候選值賦給**每一顆選單列**的 `--item-prefix-slot`(寫在選單列上、不寫在 wrapper 上,所以 wrapper 底下的 TreeView 與主內容區繼承不到)
 - `<ItemPrefix>` 讀取 `--item-prefix-slot`(預設 `auto`,有值則套槽 + center),自動套用
 - **`--item-prefix-slot` 是跨元件的設定點**,登記在分類表 `../../tokens/token-registry.json`(本 pattern 的值,產品不直接寫名字,要設定就呼叫公開 helper `getUniformPrefixSlotStyle`)。寫它的有兩處:公開 helper(頭像槽 20 / 24 / 24)、SidebarProvider 混排時的 `:has()`(`../../components/DataTable/data-table-column-visibility-panel.tsx` 原本固定寫 16px = 拖曳把手 / 鎖頭的寬;0.1.0-beta.160 起它的列改用 `SortableListItem`,把手與鎖頭都是 16px,前綴槽 `auto` 就是 16,不再寫)。候選值變數 `--item-mixed-prefix-slot` 是本規格的合約變數、只有注入它的那一層讀,不登記;用本 pattern 的開頭(`../../tokens/token-system.spec.md`「命名」)。(2026-11-15 前未登記與改名的經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 
