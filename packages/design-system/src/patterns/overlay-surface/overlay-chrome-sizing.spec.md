@@ -115,8 +115,8 @@ Overlay family 的 header title typography 依「modal vs non-modal」分級,**�
 const unboundedAttr = resolvedVariant === 'text' || dismiss ? { 'data-unbounded': 'true' } : {}
 
 // overlay-surface.tsx ── slot 透過 CSS var 參數化(2026-05-04 v3;2026-06-16 default 改衍生)
-const CHROME_UNBOUNDED_SLOT =
-  '[&_[data-unbounded]]:my-[calc((var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))-var(--field-height-sm))/2)]'
+//   寫法 = styles/base.css `line-bleed`(0.1.0-beta.168 起):上下外距各 (slot − 鈕高 --field-height-sm) ÷ 2;右側操作區裡的改由整區縮位(ACTIONS_GROUP_SLOT)
+const CHROME_UNBOUNDED_SLOT = '[&_[data-unbounded]:not([data-slot=surface-header-actions]_*)]:line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))]'
 
 // SurfaceHeader default → slot 衍生自 title typography = calc(--font-body-lg-size × 1.5) = 24
 //   (2026-06-16:從寫死 field-height-xs 改衍生 → title 字級改了 slot 自動跟、不靠巧合;M17 SSOT;

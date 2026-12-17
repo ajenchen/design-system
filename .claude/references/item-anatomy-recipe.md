@@ -97,7 +97,7 @@ interface MyItemProps {
 // 在 render 內:
 {inlineActions && inlineActions.length > 0 && (
   <span className={cn(
-    "h-[1lh] shrink-0 ml-auto flex items-center gap-2",
+    "line-slot shrink-0 ml-auto gap-2", // 一行高格子(styles/base.css;element-anatomy.spec.md「第一行中線」)
     actionsReveal === "hover" &&
       "opacity-0 group-hover/my-item:opacity-100 group-has-[:focus-visible]/my-item:opacity-100"
   )}>

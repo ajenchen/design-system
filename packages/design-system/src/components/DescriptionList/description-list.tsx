@@ -108,9 +108,10 @@ const isEmptyValue = (value: React.ReactNode): boolean =>
   value == null || value === false || (typeof value === 'string' && value.trim() === '')
 
 // 值裡的 Tag(一個或一組)照 Field 的第一排錨點規則、錨高換成文字一行(description-list.spec.md「標籤與值的對齊」做法第 3 點,式子的意義只寫在那裡):
-// 靠行頂、上下各收 (1lh − Tag 高)/2。一個 = dd 底下直接放的 Tag(行內盒,align-top);一組 = 直接裝 Tag 的容器(consumer 的 `flex flex-wrap gap-1`)。
+// 靠行頂、上下各收 (1lh − Tag 高)/2(寫法 = styles/base.css `line-bleed`,錨線一行字;Tag 列會換成多排、沒有格子可包)。
+// 一個 = dd 底下直接放的 Tag(行內盒,align-top);一組 = 直接裝 Tag 的容器(consumer 的 `flex flex-wrap gap-1`)。
 // Tag 高取 md(tag.spec「Tag md pair Field md(text-body 14px)」);只認 DS 自己的標記 data-tag-root;只在 horizontal 的值裡生效。
-const VALUE_TAG_LINE = '[&>[data-tag-root]]:align-top [&>:is([data-tag-root],:has(>[data-tag-root]))]:my-[calc((1lh-var(--tag-height-md))/2)]'
+const VALUE_TAG_LINE = '[&>[data-tag-root]]:align-top [&>:is([data-tag-root],:has(>[data-tag-root]))]:line-bleed-[var(--tag-height-md)]'
 
 const DescriptionItem = React.forwardRef<HTMLDivElement, DescriptionItemProps>(
   ({ label, children: childrenProp, className, ...props }, ref) => {

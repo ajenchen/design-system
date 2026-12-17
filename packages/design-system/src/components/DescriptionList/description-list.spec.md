@@ -95,12 +95,13 @@ benchmark:
 - `../Field/field.spec.md`「Control area:Inline vs Block」:「**核心原則:無論哪一種,「control 第一行內容的中線」都錨在 `field-height/2`**」—— Field 有欄位框,錨線是欄位高的一半;DescriptionList 沒有欄位框,錨線就是文字行本身(1lh 的一半)。
 - `../../patterns/element-anatomy/item-anatomy.spec.md`「名字後面與行尾限 24px 高;列尾可以比 24 高」:「它們是一行高的盒子(24 的鈕溢出、不撐高那一行)」;實作是 `item-anatomy.tsx` 的 `LINE_SLOT_BOX`(`h-[1lh]` + `items-center`)。
 - PersonDisplay 的頭像:`../PeoplePicker/person-display.tsx` 把頭像包在 `ItemPrefix`(item-anatomy 的一行高盒子,同檔「Prefix 垂直對齊」:「所有 row primitives 的 outer flex 用 **`items-start`**」),頭像置中在第一行、上下外凸。
+- 原則正本(含兩個例外、程式兩層寫法)= `../../patterns/element-anatomy/element-anatomy.spec.md`「第一行中線」;本節的錨線 = 值的第一行(`1lh`)。
 - Field 的第一排錨點規則:`../Field/field.spec.md`「**B. Block control**」「多行群組無整體中線,錨點 = 第一個 item 第一行中線在 `field-height/2`」;Tag 那一條在 `../Field/field-wrapper.tsx` `fieldTagInsetY`:「第一行 tag 的 y 因此恆等於單行時的 y,切換 wrap 不位移」—— 單排、換行是同一條規則,不分兩種寫法(DataTable 格內的 Tag 列 `nakedCellTagAreaInsetView` 也是這條,錨高是格子的第一行)。
 
 **做法(住 `description-list.tsx`)**:
 
 1. 列用 `items-start`:dt 與 dd 同字級同行高(上一段「兩者行高均為 1.5」),兩邊第一行從同一個頂開始,值是字就同一條基線。
-2. 值以頭像開頭:值自己的元件已經把頭像包成一行高的盒子(上面第三條),本元件不另外處理。`MultiPersonDisplay`(頭像疊)的根是行內盒:沒有字的行內盒照基線放,會以盒底坐在字的基線上、多出字母下伸那一截(修前實測比純文字列高 6.5px),所以它自己靠行頂(`../PeoplePicker/person-display.tsx` 根元素 `align-top`,同 LinkInput 連結的寫法;父層是 flex / grid 時不起作用),一行高的頭像疊剛好佔滿第一行、不撐高。
+2. 值以頭像開頭:值自己的元件已經把頭像包成一行高的盒子(上面第三條),本元件不另外處理。`MultiPersonDisplay`(頭像疊)的根是行內盒:沒有字的行內盒照基線放,頭像的底會坐在字的基線上、那一行多出字母下伸那一截(修前實測比純文字列高 6.5px = 下伸 5 + 頭像溢出格子 1.5),所以它自己靠行頂(`../PeoplePicker/person-display.tsx` 根元素 `align-top`,同 LinkInput 連結的寫法;父層是 flex / grid 時不起作用),一行高的頭像疊剛好佔滿第一行、不撐高。
 3. 值是 Tag(一個,或一組):照上面第四條的第一排錨點規則,錨高換成文字一行(本元件沒有欄位框,不減框)—— Tag 靠行頂、上下各收 (1lh − Tag 高)/2:第一排中線落在那一行的中線上、其後往下長;只有一排時結果就是置中、列高等於純文字列,換行時群組上緣外凸、下緣同樣收回。Tag 比一行高,結果為負,所以收的是外距(`description-list.tsx` `VALUE_TAG_LINE`)。字的值套同一條式子得 0(錨高 = 一行字高),就是第 1 點。
    - 一個 Tag = dd 底下直接放的 Tag(行內盒,靠行頂 = Field 的 `items-start`);一組 = dd 底下直接裝 Tag 的容器(consumer 寫的 `flex flex-wrap gap-1`;DS 沒有 TagGroup 元件),收在容器上,排與排之間照 `../Tag/tag.spec.md`「圓角與間距」:「Tag 與 Tag 之間：`gap-1`（4px）」,換行後仍是 4px。不收在每個 Tag 身上 —— 那樣換行後上下排只剩 1px,違反 Tag 的 4px。
    - Tag 高取 md:值是 text-body,`../Tag/tag.spec.md`「Tag md pair Field md(text-body 14px)」。Tag 元件本身與 consumer API 不變;只認 Tag 自己的標記 `data-tag-root`;只在 horizontal 的值裡生效,vertical、DataTable、item 列裡的 Tag 不受影響。
