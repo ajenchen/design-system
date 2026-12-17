@@ -1224,6 +1224,7 @@ export const PaidStampProbe: Story = {
     assert.equal(origin({ promptSource: 'typed', turnOrigin: 'human', origin: { kind: 'human' } }), 'user', '13a:CLI user 打的')
     assert.equal(origin({ promptSource: 'sdk', turnOrigin: 'sdk' }), 'user', '13a:claude -p 的 prompt(呼叫的人就是使用者)')
     assert.equal(origin({}), 'unlabeled', '13a:沒有來源欄位 = 確認不了')
+    assert.equal(origin({ type: 'api-request-blob', hash: 'h1' }), 'not-user', '13a:API 請求的重放副本(api-request-blob)不是 user 打的那一則')
     assert.equal(userVoiceText({ type: 'user', promptSource: 'system', turnOrigin: 'scheduled', message: { role: 'user', content: CRON } }), '',
       '13a:userVoiceText(核准閘、原話核對、transcript 錨點共用)也不把排程提示當 user 的話')
 
@@ -1237,6 +1238,8 @@ export const PaidStampProbe: Story = {
         compact: { turnOrigin: 'human', isCompactSummary: true }, visibleOnly: { turnOrigin: 'human', isVisibleInTranscriptOnly: true },
         unknownOrigin: { turnOrigin: 'some-new-origin' }, human: HUMAN, typed: { promptSource: 'typed', turnOrigin: 'human', origin: { kind: 'human' } },
         sdk: { promptSource: 'sdk', turnOrigin: 'sdk' }, unlabeled: {},
+        // 紀錄型別不是 user:API 請求的重放副本(真實形狀只有 hash / message / sessionId / type 四個鍵,message.role = user)
+        requestBlob: { type: 'api-request-blob', hash: 'h-parity' },
       }
       const lines = Object.entries(shapes).map(([name, extra]) => ({ name, json: JSON.stringify({ type: 'user', ...extra, message: { role: 'user', content: `發版 parity-${name}` } }) }))
       const parityFile = resolve(SANDBOX, 'turn-boundary-parity.jsonl')

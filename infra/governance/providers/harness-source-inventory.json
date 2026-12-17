@@ -25,7 +25,7 @@
     "entries": [
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-        "sha256": "29e25e0109430cf92d728d154fb0950a6b70554a52e45278e4ba3346acd38fb6",
+        "sha256": "997268c32bd65189b2cc59004566131aec7bc7933967702986fd711e017de2d7",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",

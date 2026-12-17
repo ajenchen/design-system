@@ -96,6 +96,9 @@ export function promptRecordOrigin(record) {
     if (attachment.origin?.kind !== 'human') return { origin: 'not-user', reason: `排隊訊息 origin.kind=${attachment.origin?.kind ?? '無'}` }
     return { origin: 'user', reason: 'AI 忙時 user 送來的訊息(queued_command,origin.kind=human)' }
   }
+  // 紀錄型別不是 user 的(例:api-request-blob = API 請求的重放副本,message.role 也是 user,內容夾帶更早的訊息、注入與壓縮摘要)
+  // 不是 user 打的那一則(_turn_boundary.sh 同一條;2026-12-18 本機 27 份紀錄實測 1032 筆 / 份)。沒有 type 的是呼叫端只傳 message。
+  if (typeof record.type === 'string' && record.type !== 'user') return { origin: 'not-user', reason: `紀錄型別 ${record.type}` }
   const message = record.message || record
   if (message?.role !== 'user') return { origin: 'not-user', reason: '不是 user 角色的紀錄' }
   // 順序只影響 reason 寫哪一條(結果都是 not-user):先寫最能說明來源的那一條
