@@ -51,7 +51,7 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 | 常數 | 值 | 用途 |
 |---|---|---|
 | `FADE_WIDTH` | 16px | Fade mask 的漸變寬度 |
-| `ARROW_BUTTON_WIDTH` | 32px | Scroll arrow 預留的按鈕區寬度(對齊 `field-height-sm` lg density) |
+| `ARROW_BUTTON_SIZE` / `ARROW_BUTTON_WIDTH_CSS` | `'sm'` / `var(--field-height-sm)`(md 28px / lg 32px) | 箭頭的按鈕尺寸與它的寬同一個來源;遮罩與「選到就露出來」的預留寬都傳 `ARROW_BUTTON_WIDTH_CSS`,箭頭底下全透明、淡出從箭頭內緣開始,跟著密度走 |
 | `SCROLL_PAGE_RATIO` | 0.8 | 點 scroll arrow 一次滑動 80% 容器寬度 |
 
 ### Helpers
@@ -95,7 +95,7 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 | **容器尺寸改變**(含掛載後第一次排版) | 揭露上一次揭露的項目;還沒有就揭露唯一的選中項;多選且沒動過 → 不捲;**上一次揭露之後使用者自己捲過 → 不捲**(2026-11-12 補:不搶回使用者的捲動位置;「自己捲過」= 上一次揭露之後有使用者的捲動輸入:滾輪、觸控、在捲軸 / 容器空白處按下、箭頭翻頁;不看 scroll 事件,因為容器變窄時瀏覽器把位置夾回範圍內也會發 scroll 事件) | 無 |
 
 - **置中與夾住**:目標捲動量 = 項目中心 − 可視寬 / 2,夾在 `[0, scrollWidth − clientWidth]`。夾住時項目落在靠那一端的半邊,該端沒有箭頭與淡出,因此仍完整可讀。
-- **遮擋**:置中時項目兩側各留出 `reserveArrowWidth + FADE_WIDTH`(scroll 模式 48px、menu 模式 16px)以外的空間就完整可讀;項目比「可視寬 − 兩側遮擋」還寬時改把開頭對齊左側可讀邊(【AI 推導】邊界保護:置中會兩頭都被切,對齊開頭至少讀得到標籤開頭;DS 內目前沒有這麼寬的項目)。
+- **遮擋**:置中時項目兩側各留出 `reserveArrowWidth + FADE_WIDTH`(scroll 模式 = 箭頭實際寬 + 16,md 44px、lg 48px;menu 模式 16px)以外的空間就完整可讀;項目比「可視寬 − 兩側遮擋」還寬時改把開頭對齊左側可讀邊(【AI 推導】邊界保護:置中會兩頭都被切,對齊開頭至少讀得到標籤開頭;DS 內目前沒有這麼寬的項目)。
 - **`prefers-reduced-motion: reduce`**:smooth 一律改瞬間。
 - **只捲這個容器**(`scrollTo`),不用 `scrollIntoView`(後者會連帶捲動頁面與其他可捲動的祖先)。祖先在做縮放動畫(Dialog / FileViewer 進場)時,量到的寬度先換回版面像素再算。
 - **消費者宣告**:Chip `[data-slot="chip"]` + `data-state=on`;Tabs `[role="tab"]` + `aria-selected=true`;FileViewer 縮圖列 `[data-thumb-index]` + `aria-current=true`。`reserveArrowWidth` 與同一排 `buildFadeMask` 傳的值相同。
@@ -131,7 +131,7 @@ import {
   useScrollEdges,
   useScrollByPage,
   buildFadeMask,
-  ARROW_BUTTON_WIDTH,
+  ARROW_BUTTON_WIDTH_CSS,
   OverflowScrollArrow,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
 
@@ -139,7 +139,7 @@ const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>(
 const scrollByPage = useScrollByPage(scrollRef)
 const maskImage = buildFadeMask({
   canScroll, atStart, atEnd,
-  reserveArrowWidth: ARROW_BUTTON_WIDTH,
+  reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS,   // 箭頭實際寬(跟著密度),不寫數字
 })
 
 return (
@@ -184,10 +184,10 @@ return (
     {/* 分隔線一條畫到底(橫跨捲動區與 ⌄ 底下),在遮罩外、排在捲動容器前面;⌄ 容器不再自帶 border-b */}
     <div aria-hidden data-tabs-baseline className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-divider" />
     <div ref={scrollRef} className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden ..." style={{ maskImage, WebkitMaskImage: maskImage }}>
-      <TabsPrimitive.List className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS)}>...</TabsPrimitive.List>
+      <TabsPrimitive.List className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, canScroll && 'pr-[var(--layout-space-loose)]')}>...</TabsPrimitive.List>
     </div>
     {canScroll && (
-      <div className="flex-shrink-0 pl-[var(--layout-space-loose)] pb-px flex items-center">   {/* pb-px:讓出分隔線那一列,⌄ 與分頁文字同一條中線 */}
+      <div className="flex-shrink-0 pb-px flex items-center">   {/* 緊接捲動區:最後一個字到 ⌄ 的 loose 放進捲動內容(上面 list 的 pr),捲動中的分頁一路捲到 ⌄ 左緣才被切(scroll-area.spec.md「捲動區撐到邊界」);pb-px:讓出分隔線那一列,⌄ 與分頁文字同一條中線 */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <OverflowMenuTriggerButton aria-label={`頁籤選單(共 ${items.length} 個)`} />
@@ -213,7 +213,7 @@ return (
 
 ❌ **禁止** copy `ScrollArrow` 到其他元件。要在新元件加 overflow → import 本 module 的 `<OverflowScrollArrow>`。
 ❌ **禁止** 用 item 自身的視覺語言(chip shape、tab underline、segmented border 等)渲染 overflow trigger。trigger 永遠是 text button。
-❌ **禁止** 重新定義 `FADE_WIDTH` / `ARROW_BUTTON_WIDTH` / `SCROLL_PAGE_RATIO`。有調整需求來改這裡一處,全系統同步。
+❌ **禁止** 重新定義 `FADE_WIDTH` / `ARROW_BUTTON_SIZE` / `ARROW_BUTTON_WIDTH_CSS` / `SCROLL_PAGE_RATIO`,也禁止在消費者裡寫死箭頭寬的數字(箭頭跟著密度變寬窄,寫死 = 某個密度下箭頭內緣外多一段全透明或箭頭底下露字)。有調整需求來改這裡一處,全系統同步。
 ❌ **禁止** 在元件內部另寫 `buildFadeMask`——用本 module 的版本。
 ❌ **禁止** 在消費者裡自己寫 `scrollIntoView` / `scrollLeft` 去揭露選中項,或只在某一個輸入路徑(例如選單處理程式)裡捲 —— 用 `useRevealSelected`,它看選中狀態,所有輸入同一條(2026-11-11 根因正是「只寫在選單處理程式裡」)。
 

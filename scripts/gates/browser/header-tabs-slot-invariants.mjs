@@ -2,8 +2,9 @@
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「TabsList **不設自己的左右 padding**,**繼承** parent header 的 `var(--layout-space-loose)` padding。」 sha:181da824b4dd
 // @implements-reviewed 2026-12-17: Rule W2「溢出模式的幾何 = 獨立使用的幾何」加了 v6「捲動區撐到邊、兩端內距放進捲動內容」(BL-632):本檔同一個 PR 改判定 —— W2-溢出 menu 那一則加「捲動區外框左緣 = header 左緣」「⌄ 左緣 = 捲動區外框右緣」、拿掉「⌄ 左緣 − 捲動區內容框右緣 = loose」,W4 menu 格改量「鈕左緣 = 捲動區外框右緣、外框左內距 = 焦點框位置」,對照組 G(捲動區退回修前)必紅;本檔引用的那一句一字未改
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「**捲動區撐到邊、兩端內距放進捲動內容**」 sha:181da824b4dd
-// @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「menu 模式的捲動區左邊撐到容器邊」 sha:459858524981
-// @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「右邊撐到 ⌄ / 尾端插槽的左緣」 sha:459858524981
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「menu 模式的捲動區左邊撐到容器邊」 sha:3450148aabd0
+// @implements-reviewed 2026-12-17: 「焦點框不壓字」補兩句(BL-632 同族):表格「溢出模式的捲動容器」列改寫 scroll 模式預留寬 = 箭頭實際寬 + 4、淡出從箭頭內緣開始;「溢出模式的捲動區撐到邊」段尾加 menu 模式遮罩兩端全透明段只留推到容器外的那一段。本檔判的是捲動區外框到頁首邊 / ⌄ 的幾何與底線像素,不看遮罩看得見的邊,判定不用改(那兩句由 board-scroll-edge-invariant E 段判)
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「右邊撐到 ⌄ / 尾端插槽的左緣」 sha:3450148aabd0
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「與最後一個分頁的字相距 `--layout-space-loose`(md 16 / lg 24,同分頁之間的字距)」 sha:a4c914f4d7d1
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「menu 模式那一份 loose 放在捲動內容尾端、捲動區撐到鈕的左緣」 sha:a4c914f4d7d1
 // @implements-reviewed 2026-12-12: 「tabsSlot 連動」Rule W2 的範例(DialogBody 裡的 TabsContent)補 `className="mt-0"` 與一行註解(分頁列抬進標頭後 TabsContent 預設上外距會跟 DialogBody 上內距疊兩層;BL-382 稽核 M-16),範例改成照規則寫;本檔引用的那一句一字未改,判定不用改
@@ -30,7 +31,7 @@
 //                    紅的時候印出斷開的 x 範圍(頁面座標 + 相對 header 左緣)。
 //          W1-選中底線 —— 選中 tab 正中那一行,分隔線那一列與它上面一列必須同色且都是強對比:選中的 2px 主色底線
 //                    沒有被灰線蓋掉下半(灰線疊在主色上 = 下半變暗 9%,這一條會紅)。前提:選中 tab 不在遮罩範圍內
-//                    (有遮罩的那一側,離捲動容器邊緣 ≥ 箭頭 32 + 淡出 16 = 48px),否則記儀器失效,不判產品。
+//                    (有遮罩的那一側,離捲動容器邊緣 ≥ 箭頭最寬 32(lg;md 28)+ 淡出 16 = 48px),否則記儀器失效,不判產品。
 //          W1-寬(輔助,保留原本的寬度量測):none 量 tablist、scroll / menu 量灰線那一列與灰線本身 = header 寬
 //          (2026-11-29 前 scroll 量捲動容器 —— 內距搬到捲動區外面後捲動容器本來就比 header 窄兩份 loose)。
 //          **這一條是代理量**:2026-11-17 前 W1 只有它,溢出模式的灰線被淡出遮罩吃掉(scroll 右箭頭底下沒有線、
@@ -528,7 +529,8 @@ async function measureOverflowInset(story, tag = '', { expectLoose = 16 } = {}) 
 // 連線一起淡掉(scroll 右箭頭底下沒有線;menu 捲動區右端淡掉、⌄ 容器自己的 border 才接上 → 中間斷一格)。
 // W1-寬 量容器寬,線被吃掉時寬度全對,所以一直綠。這一段直接看畫面。
 /**
- * 一側遮罩最多吃進來的寬(px)= ARROW_BUTTON_WIDTH 32 + FADE_WIDTH 16(horizontal-overflow.tsx)。
+ * 一側遮罩最多吃進來的寬(px)= 箭頭實際寬(ARROW_BUTTON_WIDTH_CSS = --field-height-sm,lg 最寬 32;md 28)+ FADE_WIDTH 16(horizontal-overflow.tsx)。
+ * 這裡只當「選中 tab 離有遮罩那一側夠遠」的前提量程,取最寬的密度(md 實際 44,用 48 較保守,不會把被淡出的 tab 當成可比)。
  * 那一側**有遮罩**(還沒捲到底,判法同 use-overflow-items.ts 的 atStart / atEnd)時,選中 tab 中心要離該側至少這麼遠,上下兩列才可比
  */
 const MASK_REACH = 48
@@ -594,7 +596,7 @@ async function measureBaselinePixels(story, tag = '') {
     const ox = parent ? getComputedStyle(parent).overflowX : null
     const scr = ox === 'auto' || ox === 'scroll' ? parent.getBoundingClientRect() : null
     // 遮罩量程 MASK_REACH 從捲動容器的**內容框**邊算(2026-11-27 起容器外推一個焦點框的位置、遮罩預留寬跟著加同一個數,
-    // 從內容框邊算起仍是箭頭 32 + 淡出 16;tabs.tsx TABS_SCROLLER_FOCUS_ROOM_CLASS)
+    // 從內容框邊算起仍是箭頭實際寬 + 淡出 16;tabs.tsx TABS_SCROLLER_FOCUS_ROOM_CLASS / TABS_SCROLL_MASK_RESERVE)
     const pcs = scr ? getComputedStyle(parent) : null
     return {
       dpr: devicePixelRatio, left: hr.left, right: hr.right, bottom: tr.bottom,

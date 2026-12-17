@@ -23,7 +23,7 @@ import {
   useRevealSelected,
   buildFadeMask,
   useHorizontalOverflowLabels,
-  ARROW_BUTTON_WIDTH,
+  ARROW_BUTTON_WIDTH_CSS,
   OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
   OverflowScrollArrow,
   OverflowMenuTriggerButton,
@@ -304,12 +304,12 @@ const ScrollChipGroup = React.forwardRef<
 >(({ className, children, labels, ...props }, ref) => {
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
-  useRevealSelected(scrollRef, { ...CHIP_REVEAL, reserveArrowWidth: ARROW_BUTTON_WIDTH })
+  useRevealSelected(scrollRef, { ...CHIP_REVEAL, reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS })
   const maskImage = buildFadeMask({
     canScroll,
     atStart,
     atEnd,
-    reserveArrowWidth: ARROW_BUTTON_WIDTH,
+    reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS,
   })
 
   return (
@@ -354,6 +354,10 @@ ScrollChipGroup.displayName = 'ScrollChipGroup'
 // 已按 `horizontal-overflow.spec.md` 的 canonical 規則改回 text button。
 //
 // Fade mask 仍保留(reserveArrowWidth: 0),軟化內容硬邊。
+//
+// 捲動區撐到 ⌄(2026-12-17,BL-632 同族;scroll-area.spec.md「捲動區撐到邊界」):⌄ 緊接捲動區(外層不留 gap),
+// 最後一顆 chip 到 ⌄ 的 8px(= chip 之間的 gap-2)放進捲動內容(ToggleGroup 尾端內距,只在 ⌄ 出現時)。
+// 修前外層 gap-2 在捲動區外面 → 捲動中的 chip 在 ⌄ 左邊 8px 就被切掉;捲到底時最後一顆離 ⌄ 照舊 8px。
 //
 // 2026-11-11:原本的 local ref map + cloneElement 合併 ref(+ getElementRef)只為了選單選取後找 chip 去 scrollIntoView;
 // 揭露搬進 horizontal-overflow 的 useRevealSelected(看項目上的選中屬性)之後不需要找元素,children 原樣渲染,consumer 的 ref 也不再被包一層。
@@ -418,7 +422,7 @@ const MenuChipGroup = React.forwardRef<
   )
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center">
       <div
         ref={scrollRef}
         className="flex-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -426,7 +430,7 @@ const MenuChipGroup = React.forwardRef<
       >
         <ToggleGroupPrimitive.Root
           ref={ref}
-          className={cn('flex flex-nowrap gap-2 w-fit', className)}
+          className={cn('flex flex-nowrap gap-2 w-fit', canScroll && 'pr-2', className)}
           {...props}
         >
           {children}
