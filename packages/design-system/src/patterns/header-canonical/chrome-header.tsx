@@ -20,9 +20,11 @@ import { cn } from '@/lib/utils'
  * v4 注入在 tablist,溢出模式的 tablist 在捲動區**裡面**:內距跟著內容捲走、套不到 ⌄ / 尾端插槽(⌄ 右緣貼頁首邊、最後一個字到 ⌄ 兩份 loose),
  * 與不放在頁首時的幾何對不上(user 2026-11-29:「為何 tabs內的元素看起來幾乎貼邊？其下分隔線可以貼邊，但是內容不行吧？」)。
  * `data-slot="tabs-list"` 契約照舊(閘與量測讀它),只是不再當注入對象。
+ * v6(2026-12-17,BL-632):同一層另外注入 `--tabs-inset`(= 同一份 loose)。menu 模式的捲動區用它把左邊推回頁首邊、內距改放進捲動內容
+ * (捲動中的分頁一路捲到頁首邊才被切,捲回開頭第一個字照舊離邊一份 loose;scroll-area.spec.md「捲動區撐到邊界」);⌄ / 尾端插槽 / 箭頭照舊離邊一份 loose。
  */
 export const HEADER_TABS_SLOT_WRAPPER_CLASS =
-  '[&_[data-tabs-inset]]:px-[var(--layout-space-loose)]'
+  '[&_[data-tabs-inset]]:px-[var(--layout-space-loose)] [&_[data-tabs-inset]]:[--tabs-inset:var(--layout-space-loose)]'
 
 /**
  * Public chrome-header composition primitive(header-canonical Pattern 的 runtime 件,對標 item-anatomy 的 MenuItem/slots:屬公開 Pattern 的可 import primitive)。

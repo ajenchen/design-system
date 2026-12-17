@@ -3198,6 +3198,69 @@
   "sha": "e792911cd32f",
   "quote": "同一列內容資訊之間的 vertical `<Separator>`(例:文件頁首「作者與更新時間 | 頁數 | 檔案大小」,範例「垂直」),維持預設 decorative;旁邊是按鈕的 action region 群組線不在此列,用 `<ButtonDivider />`(見「邊界案例」)(BL-628)",
   "reason": "AI 仍要做:在產品頁同一列的資訊之間(作者 | 更新時間 | 頁數)選用 vertical Separator、不改預設 decorative,這兩件 hook 不判。後半「旁邊是按鈕的 action region 群組線不在此列」由使用端 hook check_consumer_app_invariants.sh 的 C17 擋(同檔 @implements 引文;兩面對照組在 hooks/tests/test_check_consumer_ds_primitive_misuse.sh 35–36d)。"
+ },
+ {
+  "ref": "packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字",
+  "sha": "459858524981",
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:新加的「溢出模式的捲動區撐到邊、兩端內距放進捲動內容」那一段,可量的兩句(menu 模式捲動區左撐到容器邊、右撐到 ⌄ / 尾端插槽)由 header-tabs-slot-invariants W2-溢出 與 W4 menu 格守(本段的 @implements 引文,對照組 G 捲動區退回修前必紅);其餘是常數住處、字的位置不變與被切那一端改切在邊界上的說明、scroll 模式不推的理由、⌄ / 箭頭不動與世界級出處,AI 改 Tabs 溢出模式時照著做(0.1.0-beta.168 BL-632 新寫時判)"
+ },
+ {
+  "ref": "packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽",
+  "sha": "a4c914f4d7d1",
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:「與捲動區的距離」那一列改寫後,字到鈕一份 loose 與 menu 模式捲動區撐到鈕的左緣由 header-tabs-slot-invariants W4 守(本段 @implements 引文);scroll / none 模式鈕離捲動區一份 loose 是 W4 原本就量的那一格;其餘是指向段落的出處(0.1.0-beta.168 BL-632 改寫時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2",
+  "sha": "181da824b4dd",
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:「溢出模式的幾何」那一條加的 v6 捲動區撐到邊由 header-tabs-slot-invariants W2-溢出 守(本段 @implements 引文;menu 那一則量捲動區外框貼 header 左緣、⌄ 左緣貼捲動區外框右緣);其餘是指向 tabs.spec.md 的出處與閘的對照組說明(0.1.0-beta.168 BL-632 改寫時判)"
+ },
+ {
+  "ref": "packages/design-system/src/components/FileViewer/file-viewer.spec.md#Filmstrip 規則",
+  "sha": "29d72e768a78",
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:新加的「捲動區到邊」那一條,loose 放在捲動內容裡由 board-scroll-edge-invariant D 段量縮圖列左右兩端守(本段 @implements 引文;BL-632 修前建置兩種密度左右各空一份 loose、必紅);箭頭與淡出遮罩貼邊是 horizontal-overflow 原本的組法,其餘是靜止 / 捲動中的樣子與修前怎麼錯(0.1.0-beta.168 BL-632 新寫時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Body overflow canonical",
+  "sha": "6bf823d5f626",
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:「Padding 搬進 ScrollArea viewport 內的 inner div」那一條只在括號尾加了指向 scroll-area.spec.md 通用規則的出處;內距在捲動內容上由 board-scroll-edge-invariant D 段量對話框內容上下兩端守(本段 @implements 引文)(0.1.0-beta.168 BL-632 加出處時判)"
+ },
+ {
+  "ref": "packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲動區撐到邊界",
+  "sha": "26667fe70767",
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:怎麼判(第一個邊界要貼著捲動區、≥ 2px 紅、同邊裁切層不算)由 board-scroll-edge-invariant D 段守(本段 @implements 引文;目標 = FileViewer 縮圖列、選單本體、對話框內容,修前縮圖列必紅);規則的說明、四種做法與 DS 實例、由來是 AI 寫任何捲動區時照著做的寫法(新寫捲動區時選四種之一),D 段只量三個實例、不量全 DS(0.1.0-beta.168 BL-632 新寫時判)"
+ },
+ {
+  "ref": "packages/design-system/src/components/ScrollArea/scroll-area.spec.md#禁止事項",
+  "sha": "ef64107e90d4",
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:新加的「不把捲動那一段的留白放在捲動區外面」由 board-scroll-edge-invariant D 段量三個實例守(本段 @implements 引文),其餘 DS 裡的捲動區靠 AI 寫時照做;句尾指向「捲動區撐到邊界」的出處不另判(0.1.0-beta.168 BL-632 新寫時判)"
+ },
+ {
+  "ref": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#上下固定、中間一段捲動",
+  "sha": "02d51e7e3339",
+  "reason": "只有文字、AI 仍要做:選單上下幾項固定、中間一段捲動時,用既有 ScrollArea + DropdownMenuSeparator 組、捲動區直接貼分隔線、上下 8px 放進捲動內容、只讓中間那段捲;清單長到要打字找改用 SelectMenu 型清單。DS 沒有這種組法的成品元件與範例(組法在產品端,例:workspace Docs 切換 space 選單),AI 在產品頁組這種選單時照著做;捲動區到邊的通用量法由 board-scroll-edge-invariant D 段守在 DS 自己的三個實例(0.1.0-beta.168 BL-632 新寫時判,照 AGENTS.md「小修不新寫閘」不另寫閘)"
+ },
+ {
+  "ref": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#DropdownMenuGroup 的自動分隔",
+  "sha": "e4a44b5f6be4",
+  "reason": "只有文字、AI 仍要做:Group 自動分隔與手動 Separator 的取捨表與 padding 出處,AI 用 DropdownMenu 分群時照著選。0.1.0-beta.168 BL-632 只把兩處過時的「Content 的 py-2」更正成 Content 捲動區內層的 py-2(dropdown-menu.tsx 的實際寫法),取捨本身一字未改"
+ },
+ {
+  "ref": "packages/design-system/src/components/Calendar/calendar.spec.md#「+N」清單浮層",
+  "sha": "325cfdcdc952",
+  "reason": "只有文字、AI 仍要做:+N 清單浮層的上限取法(半列原則、N = 9)、捲動與鍵盤行為,AI 改 Calendar +N 浮層時照著做;數值住 calendar-more-list.tsx 常數與 overlay-geometry.ts。0.1.0-beta.168 BL-632 只在「底部內距在捲動區裡」那句後加指向 scroll-area.spec.md 通用規則的出處,規則本身一字未改"
+ },
+ {
+  "ref": "packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton",
+  "sha": "596042bc148c",
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:Aside body padding 段尾加的一句(內容自帶的留白放在捲動內容裡、不放在 aside 捲動區外面,指向 scroll-area.spec.md 通用規則)是 consumer 在 aside 裡放內容時照做的寫法,app-shell-aside-footer-invariant 管的 footer 那一句一字未改(同檔 @implements-reviewed 2026-12-17)(0.1.0-beta.168 BL-632 加句時判)"
  }
  ],
  "frozenListDue": {

@@ -69,6 +69,23 @@ ScrollArea 用 Radix 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、
 - **`horizontal`**——水平捲動(寬表格、Tag 溢出列)
 - **同時垂直 + 水平**——大型寬內容雙向(例:寬表格類 demo;DataTable 中央捲動區不用本元件,見「何時用」例外)(wrapper `<ScrollArea>` 已內建一個 vertical `<ScrollBar>`,consumer 只需再渲染一個 `<ScrollBar orientation="horizontal">`)
 
+## 捲動區撐到邊界(留白放進捲動內容)
+
+**規則(BL-632)**:可以捲動的那一段要撐到它的邊界 —— 面板邊、分隔線、固定的標頭 / 頁尾。這一段需要的內距、外距、gap 一律放在**捲動內容裡**,不放在捲動區外面(祖先的內距、兄弟的外距、父層的 gap)。內容放得下時兩種寫法看起來一樣;放不下時才分得出來 —— 放在裡面,被切的那一端切在邊界上(停在開頭時是遠端,捲到一半時是兩端),留白只在捲到最頂 / 最底(最左 / 最右)時露出;放在外面,被切的那一端停在離邊界那段距離處、露出一條空白,內容捲不進那段留白(停著不動就看得到)。
+
+本 DS 的四種正確做法(看哪一層擁有那段留白,擇一):
+
+| 做法 | 寫法 | DS 實例 |
+|---|---|---|
+| 內層 div 帶內距 | `<ScrollArea><div className="py-2">…</div></ScrollArea>` | 選單本體(`../DropdownMenu/dropdown-menu.tsx` DropdownMenuContent 的 `py-2` 在 ScrollArea 內層);DialogBody / SheetBody 的左右 loose(`../../patterns/overlay-surface/overlay-surface.spec.md`「Body overflow canonical」);TimePicker 欄(`../TimePicker/time-columns.tsx` listbox 的 `py-2`);FileViewer 縮圖列的左右 loose(`../FileViewer/file-viewer.spec.md`「Filmstrip 規則」)|
+| 群組自帶 | 捲動區本身不帶,每一群自己帶上下內距,跟著內容一起捲 | MenuGroup(`../Menu/menu-item.tsx` MenuGroup 的 `py-2`,捲動清單本身不帶內距)|
+| 捲動元素自己帶 | 內距掛在原生捲動元素(`overflow-auto`)本身,內距屬於捲動範圍、跟著內容一起捲 | 分頁列溢出模式的捲動容器(`../Tabs/tabs.tsx` 起始側內距,與負外距一起用,見下一列);ScrollArea 的捲動元素是 Radix Viewport,不開放樣式,用前兩種。尾端那一份放在被捲的內容上(Tabs 放在 tablist 尾端):捲動元素尾端的內距算不算進可捲範圍,各瀏覽器歷來不一致 |
+| 負外距把內距搬進內容 | 捲動容器用負外距抵掉外面那一層的內距、貼到邊,捲動內容自己帶回同一份 | 看板(`../AppShell/_board-layout.ts` `BOARD_SCROLL_BLEED`,BL-354);頁首裡 menu 模式的分頁列(`../Tabs/tabs.spec.md`「溢出模式的捲動區撐到邊、兩端內距放進捲動內容」,捲動容器推回頁首邊、內距放在捲動容器的起始內距與 tablist 尾端)|
+
+**怎麼判**:沿捲動軸,從捲動區的邊往外看,碰到的第一個邊界(畫得出來的邊:面板邊、分隔線、固定的標頭 / 頁尾)要直接貼著捲動區;中間隔著 ≥ 2px 的空白 = 留白放錯層。跟捲動區同一條邊的裁切層(例:ScrollArea 根層的 `overflow-hidden`)不算邊界。閘 `scripts/gates/browser/board-scroll-edge-invariant.mjs` 的「捲動區到邊」那一段照這條量。
+
+**由來**:workspace Docs 切換 space 選單中間那段捲動清單,被兩條自帶 `my-2` 的 DropdownMenuSeparator 夾住,8px 落在捲動區外(組法見 `../DropdownMenu/dropdown-menu.spec.md`「上下固定、中間一段捲動」);同一個病還有 FileViewer 縮圖列、頁首裡 menu 模式的分頁列(BL-632 修)與看板(BL-354 修)。
+
 ## 視覺 token
 
 | 元素 | Token | 值 |
@@ -91,6 +108,7 @@ ScrollArea 用 Radix 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、
 - ❌ **不用於全頁捲動**——document scroll 保持 native,ScrollArea 是 sub-region 工具。強行包整頁會遮掉瀏覽器 reader mode 等 OS 能力
 - ❌ **不用於單行 truncate**——`text-overflow: ellipsis` 就夠,用 ScrollArea 等於讓使用者水平捲動看一行字,UX 扭曲
 - ❌ **不巢狀 ScrollArea**——使用者捲動時分不清是哪個 scope 捲動(外層還是內層?),焦點管理混亂。需要巢狀結構時重新設計 layout(如拆成 Tabs / Accordion)
+- ❌ **不把捲動那一段的留白放在捲動區外面**——祖先的內距、兄弟的外距、父層的 gap 都會讓內容捲到一半就在離邊界那段距離處被切掉;留白放進捲動內容(見「捲動區撐到邊界」)
 - ❌ **不在 Viewport 直接設 overflow**——Radix 已在 Viewport 內部處理 overflow 機制,手動設會破壞 primitive(scrollbar 偵測失效 / thumb 位置錯亂)
 - ❌ **不用於極短內容**——內容不會溢出就不需要 wrapper,多包一層是視覺噪音 + DOM 浪費
 
@@ -153,6 +171,7 @@ Radix Viewport 內建 wrapper `min-width:100%; display:table`——這是**水�
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
+- `app-shell.spec.md`
 - `coachmark.spec.md`
 - `data-table-known-defects.spec.md`
 - `dialog.spec.md`
