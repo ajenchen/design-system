@@ -3585,6 +3585,11 @@
       "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-overlay",
       "change": "0.1.0-beta.168 BL-597 / BL-598 DescriptionList 水平列對第一行",
       "reason": "【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 712、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)"
+    },
+    {
+      "key": "stories|design-system-components-descriptionlist-設計原則--usage-guidance",
+      "change": "0.1.0-beta.168 BL-610 直式值以頭像開頭時頭像頂到標籤回到 2px",
+      "reason": "【BL-610】BL-610 包 f2c9702dd(合回 b7f570b5c):直式 DescriptionItem 的值(description-list.tsx 第 153 行的 dd)加一條條件 class VALUE_PREFIX_TOP(同檔第 122 行),只在值的第一個子項以 24px 頭像格子開頭時往下推 (24px − 1lh) ÷ 2。這一則(使用指引頁)直式 DescriptionList 的 9 個值都是純文字,條件不成立:只有那 9 個 dd 的 class 多了這一條,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 561bacbae 建置,同一台機器,套本檔的寫法替換):元素 276、幾何 0、class 9、style 0、像素 0;不含 BL-610 的候選 bd2bdae2b 同一則 0 差異(CI 在 fbd4245bc 跑的「Verify browser(DataTable pixel baseline gate) (3/6)」該則沒宣告卻有變)"
     }
   ],
   "rewrites": [
