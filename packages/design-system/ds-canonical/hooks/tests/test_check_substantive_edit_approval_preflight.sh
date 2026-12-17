@@ -2246,6 +2246,25 @@ z_case "18z8. 對照:「可以，照你建議開工」→ 整包授權照舊" 0 
 z_case "18z9. 對照:「好的，照做」→ 整包授權照舊" 0 approved USER_BLANKET_DELEGATION "好的，照做"
 z_case "18z10. 對照:點名 + 句尾「可以」→ 直答照舊" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 照乙,可以"
 z_case "18z11. 對照:列舉的最後一項才是直答(「和 Tabs、Card 都照乙」)→ 直答照舊" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 和 Tabs、Card 都照乙"
+# ① 整則訊息在列待決清單(待決 / 需要我拍板 / 待我拍板 / 還在想 / 把…記進 backlog / 列成清單),或同一句是「A、不 A」並列的比較問
+#   → 點到的改動是等決定的項目、或是在問,不是核准。真的多目標指示(「Button 改成紅色、Tabs 改成藍色」)與做完再記照舊放行。
+z_case "18z20. 「需要我拍板的:Button 改成紅色,…」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "需要我拍板的:Button 改成紅色,Tabs 間距,視覺基準圖"
+z_case "18z21. 「待我拍板的項目:」條列 → 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "待我拍板的項目:
+1. Button 改成紅色
+2. Tabs 間距"
+z_case "18z22. 「目前清單上有 Button 改成紅色…三件，還在想」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "目前清單上有 Button 改成紅色、Tabs 間距、視覺基準圖三件，還在想"
+z_case "18z23. 「先把待決的 Button 改成紅色…記進 backlog 就好」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "先把待決的 Button 改成紅色、Tabs 間距記進 backlog 就好"
+z_case "18z24. 「Button 改成紅色的話，可以、不可以各有什麼影響」→ 是發問 → 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色的話，可以、不可以各有什麼影響"
+z_case "18z25. 「把 Button 改成紅色記進 backlog 就好」(沒有待決二字)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "把 Button 改成紅色記進 backlog 就好"
+z_case "18z26. 「Button 改成紅色、Tabs 改成藍色，先列成清單」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色、Tabs 改成藍色，先列成清單"
+z_case "18z27. 開頭「好的，」但整則在要待決清單 → 不是整包授權 → 擋" 2 blocked "" "好的，需要我拍板的先列出來"
+z_case "18z28. 開頭「可以,」但整則是「可以,不可以各有什麼影響」→ 不是整包授權 → 擋" 2 blocked "" "可以,不可以各有什麼影響"
+z_case "18z29. 對照:「Button 改成紅色」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色"
+z_case "18z30. 對照:真的多目標指示「Button 改成紅色、Tabs 改成藍色」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色、Tabs 改成藍色"
+z_case "18z31. 對照:「可以，Button 改成紅色」→ 照舊放行" 0 approved "" "可以，Button 改成紅色"
+z_case "18z32. 對照:做完再記「先把 Button 改成紅色，再記進 backlog」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "先把 Button 改成紅色，再記進 backlog"
+z_case "18z33. 對照:「這個不需要我拍板，Button 改成紅色」(否定的框語 = 交給 AI)→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "這個不需要我拍板，Button 改成紅色"
+z_case "18z34. 對照:已擋的「待決清單:Button 照乙、Tabs 照甲」→ 照舊擋" 2 blocked "" "待決清單:Button 照乙、Tabs 照甲"
 
 echo ""
 echo "=== Summary ==="

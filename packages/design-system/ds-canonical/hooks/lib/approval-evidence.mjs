@@ -1163,13 +1163,25 @@ function messageSentences(value) {
     .filter(Boolean)
 }
 
-// 句子層級的問句(問號、句尾嗎 / 呢、是否 / 要不要 這類選擇問)
+// 「A、不 A」並列再問影響 / 差別 / 哪個 = 在問、不是在答(2026-12-18,包 consentappr):
+// 「Button 改成紅色的話，可以、不可以各有什麼影響」同一句的「改成紅色」先前被判成點名 + 決定動詞而核准;
+// 開頭的「可以,不可以各有什麼影響」也被當成整包授權。只收**有分隔**(、 , / 或 還是)的並列,而且同一句還要有比較 / 影響類發問字;
+// 連寫的「好不好」「要不要」屬 QUESTION_A_NOT_A / TARGET_BINARY_QUESTION_PATTERNS 那一族,不在這裡改判。
+const A_OR_NOT_A_JUXTAPOSITION_PATTERN = /(可以|好|行|要|對|是|能|會|該|用|改|做|有)\s*(?:[、,/]|或是|或|還是)\s*(?:不|沒|没|別)\s*\1/u
+const COMPARISON_ASK_PATTERN = /(?:影響|差別|差異|區別|不同|優缺點|利弊|好處|壞處|哪(?:個|一個|種|樣|邊)|比較|分別|各有|各自)/u
+function sentenceAsksAOrNotA(sentence) {
+  const text = normalizedUnicodeText(sentence)
+  return A_OR_NOT_A_JUXTAPOSITION_PATTERN.test(text) && COMPARISON_ASK_PATTERN.test(text)
+}
+
+// 句子層級的問句(問號、句尾嗎 / 呢、是否 / 要不要 這類選擇問、「A、不 A」並列的比較問)
 function isQuestionSentence(sentence) {
   return /[?？]\s*$/u.test(sentence)
     || /(?:嗎|吗|呢)\s*[~～!.。]*\s*$/u.test(sentence)
     || /(?:為什麼|为什么|為何|为何|怎麼|怎么|如何|哪(?:個|个|一個|一个|種|种|裡|里|邊|边)|何必|何不|幹嘛|干嘛|對吧|对吧|是吧|好嗎|好吗)/u.test(sentence)
     || matchesAny(TARGET_BINARY_QUESTION_PATTERNS, sentence)
     || matchesAny(TARGET_DISCUSSION_PATTERNS, sentence)
+    || sentenceAsksAOrNotA(sentence)
 }
 
 // 明確表示還沒決定的字眼:另一句出現也使整則不算同意(「好的。我再考慮一下。」)。
@@ -1178,6 +1190,30 @@ const MESSAGE_HESITATION_PATTERNS = [
   /(?:考慮|猶豫|思考|未決定|尚未決定|還沒決定|還未決定|暫定|再想想|想一下|不確定|先別|先等等)/u,
   /\b(?:still\s+considering|considering|thinking\s+about|not\s+sure|undecided|tentative|hold\s+on)\b/iu,
 ]
+
+// 在列待決、還沒決定的框語(2026-12-18,包 consentappr;cronconsent / consentlist 補掃):整則訊息出現這類字,
+// 裡面點到的改動是「被列出來等決定的項目」,不是 user 的決定 ——「需要我拍板的:Button 改成紅色,Tabs 間距,視覺基準圖」
+// 「待我拍板的項目:1. Button 改成紅色」「目前清單上有 Button 改成紅色、Tabs 間距三件，還在想」
+// 「先把待決的 Button 改成紅色、Tabs 間距記進 backlog 就好」先前 target 一對上就判核准。
+// 不照搬發版那支「清單中間的項不算」:那會把「Button 改成紅色、Tabs 改成藍色」這種真的多目標指示擋掉;這裡認的是框語,不是列舉形狀。
+// 只收最明確的說法,各條分界:
+//   - 前面是否定的不算(「不需要我拍板」「不必待我決定」= 把決定交給 AI;「沒有待決的了」);
+//   - 「還在想」主詞是你 / 妳 / 您(「你還在想什麼」= 在催 AI)不算,「還在想辦法」不算;
+//   - 「記進清單 / backlog」只收「把 <那件改動> 記進 …」同一句、中間沒有標點,而且「把」與「記進」前面都不是
+//     再 / 然後 / 之後 / 接著 / 後 / 完 / 好 / 並 / 且 / 同時 / 順便 / 也 —— 「先把 Button 改成紅色，再記進 backlog」
+//     「Button 改成紅色，然後把這件事記進 backlog」「把 Button 改成紅色並記進清單」是做完(或邊做)再記,不算;
+//   - 「列成清單」同上,前面緊接 再 / 然後 / 後 / 完 / 好 的(「改完列成清單給我」)不算;
+//   - 「先列出來」「等我決定」不收(字面分不開「先列出來再改」「Button 照乙,Tabs 等我決定」這類真的有決定的說法)。
+const PENDING_DECISION_FRAME_PATTERNS = [
+  /(?<!(?:沒有|沒|没|無|无|不再)\s*)(?:待決|待决|未決|未决)/u,
+  /(?<!(?:不|無|无|毋|免|別|别|勿|不用|不必|無需|无需|無須|无须|毋須|毋须|不要)\s*)(?:需要|待)\s*(?:我|使用者|user)\s*(?:來|来|去)?\s*(?:拍板|決定|决定|定奪|定夺|裁示)/iu,
+  /(?<!(?:你|妳|您)\s*)還在\s*(?:想(?!辦法|办法)|考慮|考虑|思考|猶豫|犹豫|評估|评估)/u,
+  /(?<!(?:再|然後|然后|之後|之后|接著|接着|後|后|完)\s*)把[^,，。.;；!！?？\n]{0,48}?(?<!(?:再|然後|然后|之後|之后|接著|接着|後|后|完|好|並|并|且|同時|同时|順便|顺便|也)\s*)(?:記進|记进|記到|记到|記入|记入|記在|记在|列進|列进|列入|放進|放进|加進|加进|加到|丟進|丢进)\s*(?:待辦)?\s*(?:清單|清单|backlog|待辦|待办|追蹤|追踪)/iu,
+  /(?<!(?:再|然後|然后|之後|之后|接著|接着|後|后|完|好)\s*)列成\s*(?:一張|一份)?\s*(?:清單|清单)/u,
+]
+function messageFramesPendingDecision(text) {
+  return matchesAny(PENDING_DECISION_FRAME_PATTERNS, normalizedUnicodeText(text))
+}
 
 // BL-274 規格核對 M2(2026-12-06):直答這一路的整則訊息檢查(見上方說明)。先拿掉不是否定的固定詞(沒問題 / 不錯 / 非常 /
 // 未來 / 「不要改壞」這類叮嚀 / 「不用等我同意」),問句裡再拿掉「A 不 A」問法本身,剩下的字只要有任一條就整則不算。
@@ -1257,10 +1293,11 @@ function sentenceCannotAuthorize(sentence) {
     || sentenceHasSeveralOptions(sentence)
 }
 
-// 整則訊息層級:轉述別人 / 明確猶豫 → 整則都不是 user 的決定
+// 整則訊息層級:轉述別人 / 明確猶豫 / 在列待決清單 → 整則都不是 user 的決定
 function messageCannotAuthorize(normalized) {
   return matchesAny(NON_AUTHORITATIVE_UI_STATEMENT_PATTERNS, normalized)
     || matchesAny(MESSAGE_HESITATION_PATTERNS, normalized)
+    || messageFramesPendingDecision(normalized)
 }
 
 // 另一句是介面相關的問句 → 還有子題沒定(只用於「同意句本身沒有介面內容」的直答)
@@ -1388,9 +1425,11 @@ function targetDecision(message, target, operationEvidenceSha256 = '') {
   // BL-274(3):原本那一路(介面字 + 決定動詞)照改前對整則訊息判轉述與猶豫 / 條件;唯一放寬:**另一句**的「建議 / 提議」
   // 不再使同意句失效(BL-274 證據原例「…改成乙。這是你上一輪建議的版本」)。規格核對 M2 之後不再放寬別的字眼。
   const sentenceOf = (clause) => sentences.find((sentence) => sentence.includes(clause)) ?? clause
+  // 同一句是「A、不 A」並列的比較問(sentenceAsksAOrNotA)→ 這個子句是在問,不是決定(2026-12-18)。
   const clauseCannotAuthorizeProduct = (clause) => {
     const own = sentenceOf(clause)
     return messageCannotAuthorize(normalized)
+      || sentenceAsksAOrNotA(own)
       || matchesAny(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS, withoutAcceptancePhrases(own))
       || sentences.some((sentence) => sentence !== own
         && matchesAny(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS, withoutAcceptancePhrases(sentence).replaceAll(/建議|建议|提議|提议/gu, ' ')))
@@ -2094,9 +2133,13 @@ export function authorizationEvidence(transcriptPath, {
       }
     }
   }
+  // 整包授權同樣不收「在列待決清單」與「A、不 A」並列的比較問(2026-12-18;PENDING_DECISION_FRAME_PATTERNS / sentenceAsksAOrNotA):
+  // 「好的，需要我拍板的先列出來」「可以,不可以各有什麼影響」不是對 pending 提案說可以。
   if ((matchesAny(BLANKET_DELEGATION_PATTERNS, latestNormalized)
     || isLeadingBareApprovalDelegation(latestNormalized))
-    && !matchesAny(TARGET_DENIAL_PATTERNS, withoutNoWaitClauses(latestNormalized))) {
+    && !matchesAny(TARGET_DENIAL_PATTERNS, withoutNoWaitClauses(latestNormalized))
+    && !messageFramesPendingDecision(latestNormalized)
+    && !messageSentences(latestNormalized).some((sentence) => sentenceAsksAOrNotA(sentence))) {
     return {
       schemaVersion: 1,
       kind: 'latest-user-design-authorization',
