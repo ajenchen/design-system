@@ -616,6 +616,9 @@ jobs:
           # 元件入口與 app 入口全部量得到;指令與排程逐字相同、同一份設定。本機約 5 秒(build 之後)。
           npx --no-install size-limit
           npm run --silent check:naming-structure
+          # 同一支的對照組(2026-12-17,BL-615 加 R4「會發到產品的檔不得有小寫 t 開頭、緊接大寫字母的名字」時接上;原本紅面只在夜間):
+          # R1–R3 合成違規與 R4 三種壞寫法都要紅、合規寫法不報、雜湊行不遮會紅。純 Node,不到 1 秒。
+          node scripts/gates/static/naming-structure-invariant.mjs --selftest
           # Field 內的控件自帶 id → FieldLabel 的 htmlFor 指向不存在的元素,標籤關聯沉默斷掉。
           # 2026-09-21 全庫抓到 4 處,其中 2 處被 a11y 閘報成 critical 的 label violation。
           node scripts/gates/static/field-label-binding-invariant.mjs

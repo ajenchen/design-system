@@ -87,8 +87,8 @@ export function skeletonOf(diff, version) {
   }
 }
 
-/** npm `files` 的最小比對(** / * / {a,b} / 開頭 ! 排除;目錄名涵蓋整個目錄) */
-function filesMatcher(patterns) {
+/** npm `files` 的最小比對(** / * / {a,b} / 開頭 ! 排除;目錄名涵蓋整個目錄)。naming-structure-invariant.mjs R4 也用它判「會發到產品的檔」 */
+export function filesMatcher(patterns) {
   const esc = (s) => s.replace(/[.+^$()|[\]\\]/g, '\\$&')
   const toRe = (g) => {
     let re = ''

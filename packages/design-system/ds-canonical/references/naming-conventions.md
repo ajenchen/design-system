@@ -58,4 +58,5 @@
 - ❌ 檔案內註解中英夾雜
 - ❌ 複合詞用底線 / PascalCase 命檔(`ItemAnatomy.spec.md` 錯,`item-anatomy.spec.md` 對)
 - ❌ 自創 spec 章節標題格式(既有用「何時用」就不要另寫「When to use」)
+- ❌ 會發到產品的檔(npm 套件出貨的檔與 `template/ds-product-template`)裡,名字以小寫 t 開頭、緊接大寫字母(含程式變數與正規式字元類別)—— 產品 repo 的命名檢查擋這種名字,DS 發過去的檔產品改不了;寫完整的字,字元類別大寫在前
 - ❌ 對新元件用新的 suffix(既有都是 `.tsx` / `.spec.md` / `.stories.tsx` / `.anatomy.stories.tsx` / `.principles.stories.tsx`,不自創如 `.design.md` / `.tokens.tsx`)
