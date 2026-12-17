@@ -44,7 +44,8 @@
  *       CI 步驟與對照組都過之後,候選位元組只改版號(最後一段數字 +1)重新打包、同一個鏡像送出,用候選建出的這個專案、候選自帶的升級程式升上去 ——
  *       設計系統 = 專案自己的 scripts/verify-upgrade-evidence.mjs(sync-all --apply 的同一支,停在弱點差集;裝進去的兩個套件要是模擬版的位元組),
  *       產品 = 唯一一個 -update bin(npm exec 模擬版那一份);結束碼 0 + 鏡像真的送出模擬版(advanceProblems)。
- *   回合 upgrade:上一版建出 base(同上一路)→ 升到候選 → commit → 升級後那個 repo 自己的 CI 步驟(該格的 ciScope)。
+ *   回合 upgrade:上一版建出 base(同上一路)→ base 先做產品自己該做的相依修補(上一版範本釘的相依事後公布 critical 時,像產品一樣升到修法版號再 commit;
+ *     判法 registry-install-verification.mjs ownCriticalRemediations,0.1.0-beta.168)→ 升到候選 → commit → 升級後那個 repo 自己的 CI 步驟(該格的 ciScope)。
  *     設計系統的升級 = 本 commit 的升級交易(scripts/verify-upgrade-evidence.mjs reconstructExpectedUpgrade,sync-all --apply 呼叫的同一支):
  *       http-closed(宣告 closedNetwork)整段跑完(出處 lane = npm-registry-signature,鏡像公鑰當內附清單傳入)→ git apply 重建的 patch → commit → CI 步驟;
  *       https-open(一般網路、沒宣告)跑到弱點差集為止(dry-run)+ 對照組 (g)。
@@ -193,6 +194,7 @@ import {
   installedCandidateProblems,
   npxInstalledEntry,
   OFFLINE_FAILURE,
+  ownCriticalRemediations,
   parseVerifyArgs,
   pickCiWorkflow,
   planCandidates,
@@ -1122,6 +1124,65 @@ function packSimulatedNext(cell, ctx, envs) {
   })
 }
 
+/** base 的 `npm audit --json`(經受測的 registry;只讀鎖檔)。回不出合格報告 = 儀器失效(判不了,不是被測物的錯)。 */
+function auditBase(cell, envs, state, base, label) {
+  const step = cell.consumer(label, ['npm', 'audit', '--json', '--package-lock-only', `--registry=${state.registry}`], { cwd: base.dir, env: envs.user })
+  let report = null
+  try { report = JSON.parse(step.stdout) } catch { report = null }
+  if (![0, 1].includes(step.status) || report?.auditReportVersion !== 2) {
+    instrument(`[${cell.label}] (${label})npm audit 沒回合格的報告(結束碼 ${step.status}):\n${tail(step.output, 5)}`)
+  }
+  return report
+}
+
+/**
+ * 升級回合的 base = 上一版 + 產品自己該做的相依修補(判法與理由見 registry-install-verification.mjs ownCriticalRemediations):
+ * 像真的產品一樣 `npm install --save-exact [--save-dev] [--workspace=<w>… --include-workspace-root] <名字>@<修法版號>`(修法在宣告範圍內的用 `npm update`),
+ * commit 後 base.sha 換成這一筆。位置 = 根目錄 + 鎖檔裡的 workspace(packages 的鍵不含 node_modules/ 的那幾個)。
+ * 同一個套件的所有宣告處放在同一條指令(本機實跑 npm 11.9.0、上一版範本:先升根目錄、再另下 --workspace=apps/template 那一條,
+ * npm 回「up to date」不改 apps/template/package.json,鎖檔留著 apps/template/node_modules/vite 6.4.5;同一條就兩處都改、鎖檔收成一份 6.4.6)。
+ * 宣告處不同的套件分開下(合在一起會把套件加進沒宣告它的位置)。
+ * 修完再稽核一次,修過的還是 critical = 紅(修補沒生效,不往下升)。沒有要修的只記一行。回 false = 已記紅,不往下跑。
+ * 匯出只給本機兩面對照用(假的 cell 直接跑,真 npm、真的上一版範本);正式只由 upgradeRound 呼叫。
+ */
+export function remediateBaseOwnCritical(cell, envs, state, base) {
+  const before = auditBase(cell, envs, state, base, 'upgrade base npm audit')
+  const lock = JSON.parse(readFileSync(join(base.dir, 'package-lock.json'), 'utf8'))
+  const locations = ['', ...Object.keys(lock.packages || {}).filter((key) => key && !key.split('/').includes('node_modules'))]
+  const manifests = Object.fromEntries(locations.map((location) => [location, JSON.parse(readFileSync(join(base.dir, location, 'package.json'), 'utf8'))]))
+  const { fixes, left } = ownCriticalRemediations(before, manifests)
+  for (const item of left) cell.note(`upgrade base 不代修 critical ${item.name}:${item.reason}(交升級後的 CI 照舊判)`)
+  if (!fixes.length) { cell.note('upgrade base 沒有產品自己要先修的 critical'); return true }
+  const common = ['--package-lock-only', '--no-audit', '--no-fund', '--ignore-scripts', `--registry=${state.registry}`]
+  const groups = new Map()
+  for (const fix of fixes) {
+    for (const dev of [true, false]) {
+      const locations = fix.targets.filter((target) => target.dev === dev).map((target) => target.location).sort()
+      if (!locations.length) continue
+      const key = JSON.stringify([locations, fix.version ? (dev ? 'dev' : 'prod') : 'update'])
+      groups.set(key, [...(groups.get(key) || []), fix.version ? `${fix.name}@${fix.version}` : fix.name])
+    }
+  }
+  for (const [key, specs] of groups) {
+    const [locations, kind] = JSON.parse(key)
+    const workspaces = locations.filter(Boolean)
+    const where = workspaces.length ? [...workspaces.map((location) => `--workspace=${location}`), ...(locations.includes('') ? ['--include-workspace-root'] : [])] : []
+    const argv = kind === 'update'
+      ? ['npm', 'update', ...where, ...common, ...specs]
+      : ['npm', 'install', '--save-exact', ...(kind === 'dev' ? ['--save-dev'] : []), ...where, ...common, ...specs]
+    if (!cell.requireSuccess(cell.consumer(`upgrade base npm ${kind === 'update' ? 'update' : 'install'}`, argv, { cwd: base.dir, env: envs.user }), `(upgrade base)產品自己先修 critical:${argv.join(' ')}`)) return false
+  }
+  const after = auditBase(cell, envs, state, base, 'upgrade base npm audit(修後)')
+  const still = fixes.filter((fix) => after.vulnerabilities?.[fix.name]?.severity === 'critical').map((fix) => fix.name)
+  if (still.length) { cell.fail(`upgrade base 照修法升了,${still.join(', ')} 還是 critical`); return false }
+  const described = fixes.map((fix) => `${fix.name}${fix.version ? ` → ${fix.version}` : '(範圍內更新)'}(${fix.targets.map((target) => target.location || '根目錄').join('、')})`).join(';')
+  const sha = gitCommit(cell, base.dir, envs.base, `product: fix own critical dependencies before upgrading (${described})`)
+  if (!sha) return false
+  base.sha = sha
+  cell.note(`upgrade base 先做產品自己該做的相依修補:${described}(上一版範本釘的相依事後公布 critical;修後稽核不再是 critical),protected base 換成 ${sha.slice(0, 12)}`)
+  return true
+}
+
 async function upgradeRound(cell, ctx, state) {
   const envs = consumerEnvironments(cell, ctx)
   authLine(cell, envs, state.registry)
@@ -1136,6 +1197,7 @@ async function upgradeRound(cell, ctx, state) {
   const baseLock = JSON.parse(readFileSync(join(base.dir, 'package-lock.json'), 'utf8'))
   if (baseLock.packages?.[`node_modules/${ctx.plan.init.package}`]?.version !== ctx.previousVersion && designSystem) cell.fail(`base 鎖檔的 ${ctx.plan.init.package} 不是上一版 ${ctx.previousVersion}`)
   if (cell.failures.length) return
+  if (!remediateBaseOwnCritical(cell, envs, state, base)) return
   console.log(`· [${cell.label}] base:${ctx.plan.init.package}@${ctx.previousVersion},protected base ${base.sha.slice(0, 12)}`)
   if (!designSystem) {
     const update = cell.consumer(`upgrade ${ctx.plan.update.bin}`, ['npm', 'exec', '--yes', `--registry=${state.registry}`, `--package=${ctx.plan.update.package}@${ctx.plan.update.version}`, '--', ctx.plan.update.bin], { cwd: base.dir, env: envs.user })
