@@ -668,6 +668,39 @@ function judgeLayout(facts, { pageErrors = [], consoleErrors = [] } = {}) {
   // ascent + descent is ~1.45 em) leaves ~69 % of the glyph box inside and is not a cut
   const LINE_IN = 0.6;
   const what = (t, i) => `${els[i].n} "${t.s}"`;
+  // the ancestors whose overflow can hide a container's content, nearest first (steps 2 and 3 share it). An absolutely
+  // positioned box escapes the overflow of the static ancestors below its containing block; a fixed one escapes them
+  // all (unless an ancestor is transformed: then that ancestor is its containing block)
+  const clipAncestors = (c) => {
+    const out = [];
+    if (els[c].pos === 'fixed') return out;
+    let needCB = els[c].pos === 'absolute';
+    for (let a = els[c].p; a >= 0; a = els[a].p) {
+      const e = els[a];
+      const positioned = e.pos !== 'static' || e.tf;
+      if (needCB && !positioned) continue;
+      if (clips(e.ox) || clips(e.oy)) out.push(a);
+      if (e.pos === 'fixed' && !e.tf) break;
+      needCB = e.pos === 'absolute' ? true : positioned ? false : needCB;
+    }
+    return out;
+  };
+  // what of a text's lines the viewer can see: each line cut to its own box and to every ancestor that clips it
+  // (hidden, clip, or a scrolling one: rows scrolled out of a list are not on screen), per clipping axis
+  const seenLines = (t, c) => {
+    const boxes = [c, ...clipAncestors(c)].filter((i) => clips(els[i].ox) || clips(els[i].oy));
+    const out = [];
+    for (const l of t.lines) {
+      let x0 = l[0], y0 = l[1], x1 = right(l), y1 = bottom(l);
+      for (const i of boxes) {
+        const b = els[i].b;
+        if (clips(els[i].ox)) { x0 = Math.max(x0, b[0]); x1 = Math.min(x1, right(b)); }
+        if (clips(els[i].oy)) { y0 = Math.max(y0, b[1]); y1 = Math.min(y1, bottom(b)); }
+      }
+      if (x1 > x0 && y1 > y0) out.push([x0, y0, x1 - x0, y1 - y0]);
+    }
+    return out;
+  };
   const add = (level, kind, w, r, detail) => out.push({ level, kind, what: w, r, ...(detail ? { detail } : {}) });
 
   const shown = [];
@@ -696,43 +729,37 @@ function judgeLayout(facts, { pageErrors = [], consoleErrors = [] } = {}) {
       break;
     }
     if (reported || own.some(([, o]) => scrolls(o))) continue;
-    // 2. the ancestors that clip it. An absolutely positioned box escapes the overflow of the static ancestors below
-    //    its containing block; a fixed one escapes them all (unless an ancestor is transformed); content of a
-    //    scrolling ancestor is meant to be scrolled to.
-    if (els[c].pos === 'fixed') continue;
-    let needCB = els[c].pos === 'absolute';
-    for (let a = els[c].p; a >= 0; a = els[a].p) {
+    // 2. the ancestors that clip it (clipAncestors); content of a scrolling ancestor is meant to be scrolled to.
+    for (const a of clipAncestors(c)) {
       const e = els[a];
-      const positioned = e.pos !== 'static' || e.tf;
-      if (needCB && !positioned) continue;
       if (scrolls(e.ox) || scrolls(e.oy)) break;
-      if (clips(e.ox) || clips(e.oy)) {
-        const vis = t.lines.reduce((s, l) => s + lineIn(l, e.b), 0);
-        const inX = insideX(t.b, e.b);
-        if (vis > 0 && inX > 0) { // partly inside: cut. Wholly outside: hidden on purpose (an off-screen slide)
-          const cutX = clips(e.ox) && pastX(t.b, e.b) > TOL;
-          const cutY = clips(e.oy) && t.lines.some((l) => lineIn(l, e.b) < LINE_IN);
-          if (cutX || cutY) {
-            add('error', 'clipped', what(t, c), t.b, `cut off by ${e.n}${cutX ? `: ${pastX(t.b, e.b).toFixed(1)} px past it` : ': a line outside it'}`);
-            break;
-          }
-        } else break;
+      const vis = t.lines.reduce((s, l) => s + lineIn(l, e.b), 0);
+      const inX = insideX(t.b, e.b);
+      if (!(vis > 0 && inX > 0)) break; // wholly outside: hidden on purpose (an off-screen slide)
+      const cutX = clips(e.ox) && pastX(t.b, e.b) > TOL; // partly inside: cut
+      const cutY = clips(e.oy) && t.lines.some((l) => lineIn(l, e.b) < LINE_IN);
+      if (cutX || cutY) {
+        add('error', 'clipped', what(t, c), t.b, `cut off by ${e.n}${cutX ? `: ${pastX(t.b, e.b).toFixed(1)} px past it` : ': a line outside it'}`);
+        break;
       }
-      if (e.pos === 'fixed' && !e.tf) break;
-      needCB = e.pos === 'absolute' ? true : positioned ? false : needCB;
     }
   }
 
   // 3. texts on top of each other, within the same layer (a popover, a menu, a sticky header or a badge is its own
-  //    layer: lying over the page is what it is for)
+  //    layer: lying over the page is what it is for), counting only what the viewer sees of each line (seenLines: an
+  //    ellipsis cut by its cell, or a row scrolled under a list's edge, is not on top of the text next to it)
   const layerOf = (i) => { for (let a = i; a >= 0; a = els[a].p) if (['absolute', 'fixed', 'sticky'].includes(els[a].pos)) return a; return -1; };
-  const items = shown.map(({ t, c }) => ({ t, c, layer: layerOf(c) })).sort((x, y) => x.t.b[1] - y.t.b[1]);
+  const items = shown.map(({ t, c }) => {
+    const lines = seenLines(t, c);
+    const top = lines.length ? Math.min(...lines.map((l) => l[1])) : 0, end = lines.length ? Math.max(...lines.map(bottom)) : 0;
+    return { t, c, lines, top, end, layer: layerOf(c) };
+  }).filter((x) => x.lines.length).sort((x, y) => x.top - y.top);
   for (let i = 0; i < items.length; i++) {
     const A = items[i];
-    for (let j = i + 1; j < items.length && items[j].t.b[1] < bottom(A.t.b); j++) {
+    for (let j = i + 1; j < items.length && items[j].top < A.end; j++) {
       const B = items[j];
       if (A.layer !== B.layer) continue;
-      const hit = A.t.lines.some((la) => B.t.lines.some((lb) => {
+      const hit = A.lines.some((la) => B.lines.some((lb) => {
         const ix = Math.min(right(la), right(lb)) - Math.max(la[0], lb[0]);
         const iy = Math.min(bottom(la), bottom(lb)) - Math.max(la[1], lb[1]);
         return ix > 4 && iy > 0.5 * Math.min(la[3], lb[3]) && ix * iy > 0.3 * Math.min(la[2] * la[3], lb[2] * lb[3]);
