@@ -120,10 +120,10 @@
   },
   {
    "id": "separator-geometry",
-   "name": "分隔線幾何(黏按鈕無 mx)",
+   "name": "分隔線用錯元件(按鈕旁的 vertical Separator,該用 ButtonDivider)",
    "status": "protected",
    "landedAt": "2026-07-10",
-   "note": "r3 C17 簽名 + magic-hook divider 行豁免(治理自我打架修正)"
+   "note": "r3 C17 簽名(2026-12-17 BL-628:改判旁邊是不是按鈕、不再看有沒有 mx-;豁免標記只管緊接的那一個 Separator)+ magic-hook divider 行豁免(治理自我打架修正)"
   },
   {
    "id": "count-label-concat",
