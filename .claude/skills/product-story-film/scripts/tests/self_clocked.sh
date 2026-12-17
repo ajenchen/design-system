@@ -7,6 +7,8 @@
 #                                                 selectionchange arriving 5 ms after that key (virtual time only),
 #                                                 and after ArrowLeft in the field and in an email input (no
 #                                                 readable caret position there)
+#                                                 and no caret reported while a range is selected in
+#                                                 the email input (caret back on ArrowRight, off 30 after)
 #   control  SELF_CLOCK_FIX=0 (the old capture) -> caret, video, rAF, iframe and smooth scroll visibly off
 # plus self_clocked/limits.html (animated GIF, indeterminate <progress>) -> reported as SELF-CLOCKED, seen by
 # filmcheck cadence; plus self_clocked/layout.html, the layout check every mark runs (filmcheck layout): designed
@@ -32,7 +34,7 @@
 # self_clocked/check_self_clocked.py measures all of it from the frames.
 #
 # 保證: capture.cjs 把產品自己會動的東西(游標、轉圈、rAF、平滑捲動、影片、iframe、shadow root)鎖在虛擬時間上,鎖不住的報 SELF-CLOCKED;
-#       游標重新閃爍只看動作的虛擬時間:點下 / 最後一個鍵 / 文字框與 email 框裡的 ArrowLeft 之後剛好 30 格(500 ms)熄,按鍵後 5 ms 才到的 selectionchange 不改它;
+#       游標重新閃爍只看動作的虛擬時間:點下 / 最後一個鍵 / 文字框與 email 框裡的 ArrowLeft / email 框選取後收合的 ArrowRight 之後剛好 30 格(500 ms)熄,按鍵後 5 ms 才到的 selectionchange 不改它;email 框選取一段字時不回報游標;
 #       每個 mark 的版面體檢在真瀏覽器裡把故意做壞的溢出 / 截斷 / 裁切 / 重疊 / 破圖 / 未攔截錯誤判成 error,刻意的設計不判 error;
 #       版面體檢只讀不寫:同一個 take 體檢開、關各拍兩次,每一格都有一份開著拍的與一份關著拍的 f*.jpg 逐位元組相同;四份最多一格
 #       不全相同(拍攝自己偶爾重現不了一格:CI 15 次有 2 次在第 76 格,體檢開關都發生過;各拍兩次,單獨一份那一格不同時仍有一對開關相同;

@@ -13,6 +13,10 @@
      press and the key that moves it (take_self_clocked.cjs ArrowLeft) */
   #email { position: absolute; left: 860px; top: 100px; width: 400px; height: 60px; box-sizing: border-box; padding: 0 12px;
            font-size: 36px; color: #000; caret-color: #000; border: 2px solid #999; outline: none; background: #fff; }
+  /* the take selects all in it (no caret while a range is selected, capture.cjs caretHost): the highlight is not drawn,
+     so the frames there change only with the caret and filmcheck cadence keeps judging the caret alone (a highlight
+     going on and off in the caret's cells would add a flip pair of another size to its blink) */
+  #email::selection { background-color: transparent; color: #000; }
   #css-spin { position: absolute; left: 600px; top: 100px; width: 44px; height: 44px; border: 8px solid #ddd; border-top-color: #111;
               border-radius: 50%; animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }

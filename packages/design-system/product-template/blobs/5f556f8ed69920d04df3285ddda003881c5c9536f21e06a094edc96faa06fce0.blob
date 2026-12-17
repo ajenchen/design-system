@@ -306,6 +306,15 @@ function pageSide({ fix, blinkMs }, lib) {
     if (!a) return null;
     if (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && TEXT_TYPES.has((a.getAttribute('type') || '').toLowerCase()))) {
       if (a.readOnly || a.disabled) return null;
+      // email and number inputs read null for both (HTML: selectionStart does not apply): whether a range is selected
+      // there is read from the document selection, 'Range' while it is and 'Caret' once collapsed (HeadlessChrome,
+      // 2026-12-18, for select(), Shift+Arrow and select-all; isCollapsed reads true either way). null === null took
+      // every selection there for none and reported a blinking caret over the selected text
+      if (a.selectionStart === null) {
+        const root = a.getRootNode();
+        const sel = (root.getSelection && root.getSelection()) || document.getSelection();
+        return sel && sel.type === 'Range' ? null : a;
+      }
       return a.selectionStart === a.selectionEnd ? a : null;
     }
     if (a.isContentEditable) {
