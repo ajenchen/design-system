@@ -73,6 +73,27 @@ const VALUES = [
   { lh: 21, '--surface-chrome-slot-h': 24, '--font-body-lg-size': 16, '--field-height-sm': 28, '--tag-height-sm': 20, '--tag-height-md': 24, '--tag-height-lg': 24, '--table-first-line': 23, '--field-border-width': 1 },
   { lh: 18.2, '--surface-chrome-slot-h': 31, '--font-body-lg-size': 17, '--field-height-sm': 32, '--tag-height-sm': 19, '--tag-height-md': 26, '--tag-height-lg': 29, '--table-first-line': 25.5, '--field-border-width': 2 },
 ]
+// 只算數字、+ − × ÷ 與括號(不執行動態程式碼:harness 清單禁 Function / eval,harness-source-inventory.mjs「dynamic-code:Function」)
+const arithmetic = (src) => {
+  const tokens = src.match(/\d*\.?\d+|[-+*/()]/g) ?? []
+  let i = 0
+  const peek = () => tokens[i]
+  const take = () => tokens[i++]
+  const primary = () => {
+    const t = take()
+    if (t === '(') { const v = sum(); if (take() !== ')') throw new Error(`括號沒對上:${src}`); return v }
+    if (t === '-') return -primary()
+    if (t === '+') return primary()
+    const n = Number(t)
+    if (t === undefined || !Number.isFinite(n)) throw new Error(`算不了:${src}`)
+    return n
+  }
+  const product = () => { let v = primary(); while (peek() === '*' || peek() === '/') v = take() === '*' ? v * primary() : v / primary(); return v }
+  const sum = () => { let v = product(); while (peek() === '+' || peek() === '-') v = take() === '+' ? v + product() : v - product(); return v }
+  const v = sum()
+  if (i !== tokens.length) throw new Error(`算不了:${src}`)
+  return v
+}
 const evaluate = (expr, v) => {
   let e = expr
   for (let k = 0; k < 10 && e.includes('var('); k++) {
@@ -83,7 +104,7 @@ const evaluate = (expr, v) => {
   }
   e = e.replace(/(\d*\.?\d+)lh/g, (m, n) => `(${n}*${v.lh})`).replace(/calc\(/g, '(')
   if (!/^[\d\s+\-*/().]+$/.test(e)) throw new Error(`算不了:${expr} → ${e}`)
-  return Function(`return (${e})`)()
+  return arithmetic(e)
 }
 const same = (a, b) => VALUES.every((v) => Math.abs(evaluate(a, v) - evaluate(b, v)) < 1e-9)
 
