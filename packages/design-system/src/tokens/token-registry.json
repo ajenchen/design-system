@@ -942,6 +942,17 @@
       "why": "分頁高,隨密度切換:拿掉分頁就沒有意義 → 分頁的值。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名。user 2026-11-10 拍板 token 第 2 題甲:第二階段搬到主人資料夾(分五批,每批畫面零差異),第一批(試搬)2026-11-11 已搬到 components/Tabs/tabs.css,名字與值不變。2026-11-15:lg 改寫成同檔衍生值段的 var(--chrome-header-height)(依定義等於外框標頭高,兩份字面值改一份;值逐格不變,稽核 P04);h-tab-* 轉接名刪除:分頁高產品不讀,轉接名卻會隨對外彙總檔發給產品(收回不該開的口,稽核 P05)"
     },
     {
+      "match": "--tab-inset",
+      "class": "component",
+      "owner": "Tabs",
+      "home": "patterns/header-canonical/chrome-header.tsx",
+      "target": null,
+      "spec": "components/Tabs/tabs.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "why": "分頁列吃容器內距那一層的內距值:ChromeHeader / SurfaceHeader 的 tabsSlot(HEADER_TABS_SLOT_WRAPPER_CLASS)在 [data-tabs-inset] 那一層寫(= --layout-space-loose),Tabs menu 模式的捲動容器讀它把左邊推回頁首邊、內距放進捲動內容(沒設 = 0:單獨使用時沒有容器內距)—— home 是寫入端(執行期才有值,沒有預設宣告)。設計系統裡別的元件要寫它(token-system.spec.md 判斷流程第 0 題 (c));拿掉 Tabs 就沒有意義 → Tabs 的值,開頭照同主人的 --tab-。0.1.0-beta.168 BL-632 新增時叫 --tabs-inset、沒登記(合回後 CI token-creation-invariant C1 / C2 紅),同一版改名登記,值與行為不變。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
+    },
+    {
       "match": "--tag-height-",
       "class": "component",
       "owner": "Tag",
