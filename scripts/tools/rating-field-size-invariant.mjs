@@ -146,5 +146,5 @@ if (isMain) {
   const failures = judge(out)
   for (const [k, v] of Object.entries(out)) console.log(`  ${k.padEnd(18)} data-size=${v?.size ?? '(無)'}${v?.cls && CONTAINER_CLASS.test(v.cls) ? '  ⚠ 容器 class' : ''}`)
   if (failures.length) { console.error('❌ rating-field-size FAIL:\n  ' + failures.join('\n  ')); process.exit(1) }
-  console.log('✅ rating-field-size PASS(元件只有內容高;prop > Field 明確 size > surface > md)')
+  console.log('✅ rating-field-size PASS(元件只有內容高;本閘量的幾格:prop > Field 明確 size > surface > md,所在區域那一層由 check-field-cascade-resolve 量)')
 }

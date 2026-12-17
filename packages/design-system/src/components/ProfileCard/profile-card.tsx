@@ -31,7 +31,8 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
  *   <ProfileCard name="..." actions={<ProfileCardDefaultActions />} onViewMore={...} />
  *
  * ── 何時要換成自訂 action ──
- * - Single-action 情境(只要「傳訊息」)→ consumer 傳 `<Button>傳訊息</Button>`
+ * - Single-action 情境(只要「傳訊息」)→ consumer 傳 `<Button size="sm">傳訊息</Button>`(與預設動作同為 sm:卡片在 HoverCard 裡,
+ *   overlay-chrome-sizing.spec.md「Size canonical」HoverCard 列 = sm,這一格由使用端照表寫)
  * - 特定情境的 action(管理員「撤銷邀請」/ HR「離職管理」)→ consumer 自訂
  * - 非人員關係動作(「訂購此商品」)→ 根本不應該用 ProfileCard
  *

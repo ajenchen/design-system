@@ -242,7 +242,8 @@ export const RepoCard: Story = {
                 <span>· 8 contributors</span>
               </div>
               <div>
-                <Button variant="tertiary" onClick={() => toast({ title: '已複製 clone 網址' })}>
+                {/* 卡片裡的按鈕 sm(overlay-chrome-sizing.spec.md「Size canonical」HoverCard 列;HoverCard 不自動給,照表寫) */}
+                <Button variant="tertiary" size="sm" onClick={() => toast({ title: '已複製 clone 網址' })}>
                   複製 clone 網址
                 </Button>
               </div>
