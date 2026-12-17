@@ -28,7 +28,7 @@ import {
   ARGV_SINGLE_ARG_LIMIT_BYTES, ghFailureMessage, releaseCreateArgs, releaseLedgerNotes, releaseNotesInputArgs,
 } from '../../tools/release-github-release.mjs'
 import { formatCoverageVerdict, missingWorkflowFiles, parseWorkflowTree } from '../../tools/release-source-coverage.mjs'
-import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-path-at-rev.mjs'
+import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 let passed = 0

@@ -24,7 +24,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { GIT_OUTPUT_MAX_BYTES } from '../../../lib/git-path-at-rev.mjs'
+import { GIT_OUTPUT_MAX_BYTES } from '../../../lib/git-output-cap.mjs'
 import { renderGeneratedOutputIgnore } from '../../../lib/governance-protected-roots.mjs'
 import { developerHomePathViolations, generatedOutputIgnoreViolations, MAX_DIRECT_FILES, POSIX_USER_HOME, topLevelPurposesFromAreas, validateFutureReservedEntries, WINDOWS_USER_HOME } from '../../../gates/static/repository-hygiene-invariant.mjs'
 

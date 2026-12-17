@@ -104,7 +104,7 @@ import { fileURLToPath } from 'node:url'
 import { baseEvidenceVerdict, expectedCiJobNames, readBaseCiEvidence, skippableJobs } from '../../lib/ci-full-suite.mjs'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib/ci-job-names.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
-import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-path-at-rev.mjs'
+import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
 import { classifyStep, GITHUB, LOCAL, measurementsOf, PLACEMENT_BLIND, PLACEMENT_LEDGER, stepKey } from '../../lib/check-placement.mjs'
 import { formatSummary, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
 

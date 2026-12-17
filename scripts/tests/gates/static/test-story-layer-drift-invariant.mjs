@@ -299,6 +299,8 @@ const FIXTURE_FILES = [
   SELF,
   // 閘 import 的共用庫(讀基準時跟著改名找舊路徑);0.1.0-beta.162 BL-315 起閘住 scripts/gates/static/,相對路徑 ../../lib/
   'scripts/lib/git-path-at-rev.mjs',
+  // git-path-at-rev.mjs 的緩衝上限常數住這支(0.1.0-beta.168 enobufs2 包),import 鏈少了它閘在夾具裡載入就失敗
+  'scripts/lib/git-output-cap.mjs',
   'packages/design-system/ds-canonical/hooks/lib/_provider_paths.sh',
   'packages/design-system/ds-canonical/hooks/lib/_micro_geometry.sh',
   // 分類器建 JSX 樹前用它遮註解(_micro_geometry.sh 找不到就失敗);2026-12-01 前夾具漏了這一支
