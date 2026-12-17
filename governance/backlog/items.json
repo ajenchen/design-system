@@ -24158,7 +24158,8 @@
         "2026-12-16 form 包修正輪本機檢查(6c9c234b5 同一份工作樹):check:llms-txt 0、test:a11y-corpus 0、test:sizing-props(含 --selftest 與注入違規紅 / 還原綠)0、gate-reachability 0、governance:check 0、implements-trace --check-files 0、header-content-sides 實跑與 --selftest 0、layout-body-edges --only 改到的 10 則 0、typecheck:stories 0、react-hooks / storybook-third-party-notices 0;benchmark-citation 與 owner-claims 只剩整合分支帶進來的 ScrollArea / DataTable 項;視覺基線與 axe 全掃判定交 PR CI",
         "2026-12-16 form 包(commit c69c47b8b):app-shell.spec.md 手寫量回到 500(過渡上限 500)—— 本包加的「內容最大寬」整段拿掉,規則本來就住 width-container.spec.md,原處改成「相關 spec」layoutSpace 那一列的一句指向;textOnlyRules 與 width-container.spec.md 的反向指向同一個 commit 更新",
         "2026-12-16 0.1.0-beta.168 form 包規格核對的非必修(tmp/merge168/reports/form-review-r1.md 第 52、54、55 行、form-review-r2.md 第 28 行;協調者合回時判):第 1 輪 52(命名三重 test 沒留紀錄)與 54(Steps「註冊精靈」w-[480px])已在第 2 輪修掉(steps.stories.tsx:152、:331 改包 WidthContainer;width-container.spec.md 引 naming-conventions);55 與第 2 輪 28 同一件 —— width-container.spec.md「不在 FieldGroup / 外層 div 寫 max-w-*」只有 sizing-props R7 守 className 字面,看不到「外層 max-w 包著表單子元件」(<div className=\"max-w-md\"><SettingsForm/></div>)這種產品最常見的寫法,下游照舊各寫各的 max-w 靠左也沒有檢查看得到;價值閘不屬 ①②③,本項仍未結,留在本項追蹤",
-        "2026-12-17 協調者對照 workspace Docs 三頁(文章 720 靠左、Space settings 800 靠左、overview 800 置中)與擁有者兩則轉述:擁有者「如果內容有設定最大寬度，那內容預設水平置中於 body,且確保內容與左右邊距最小要保持 loose」= width-container.spec.md 現行規則,不改核心;草案 5 條裡 (2)(3)(4)(5) 推得出、規格補寫(新項),(1) 的對話框 body 部分改成「預設填滿、使用端給最大寬時同一條規則」(新項,要動程式);閱讀型字級與寬度 token 不訂(決策 A + user 2026-11-15 撤回行寬規則)。"
+        "2026-12-17 協調者對照 workspace Docs 三頁(文章 720 靠左、Space settings 800 靠左、overview 800 置中)與擁有者兩則轉述:擁有者「如果內容有設定最大寬度，那內容預設水平置中於 body,且確保內容與左右邊距最小要保持 loose」= width-container.spec.md 現行規則,不改核心;草案 5 條裡 (2)(3)(4)(5) 推得出、規格補寫(新項),(1) 的對話框 body 部分改成「預設填滿、使用端給最大寬時同一條規則」(新項,要動程式);閱讀型字級與寬度 token 不訂(決策 A + user 2026-11-15 撤回行寬規則)。",
+        "2026-12-17 更正:同日 evidence 把擁有者那句寫成「= width-container.spec.md 現行規則」,讀起來像 user 定案;user 在本 session 說明原句是問 TT 的問句(見 BL-629 source[1])。DS 現行規則是答案,不是那句話的決定。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -25563,7 +25564,7 @@
       "id": "BL-628",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "consumer-hook-c17-separator-mx-proxy",
       "valueGate": "①",
       "orderReason": "排 0.1.0-beta.168(①:下游看得到的誤擋 —— DS 自己的「垂直」範例寫法在產品端被 C17 擋,產品只能整檔豁免、理由還得照錯的分類寫;168 的長桿是表格 B(BL-507 等 user 實機),這一包並行不延後發版;workspace 升 168 會動同一個 App.tsx,可同時拿掉標記)",
@@ -25582,9 +25583,17 @@
         }
       ],
       "evidence": [
-        "2026-12-17 協調者查證(分流紀錄 tmp/wip-2026-11-25-backup/notes/b168/triage/2026-12-17-workspace-separator.txt):check_consumer_app_invariants.sh:574–580(SEP_TAGS 無 mx- 且整份 CONTENT 沒有 @separator-geometry-ok 就擋);separator.stories.tsx:50–61「垂直」父層 h-4 gap-2、Separator 不帶 mx;separator.principles.stories.tsx:72–84 同;action-bar.spec.md:286–288;separator.spec.md:29–34 清單沒有 meta 列。通用性:每個使用端都會碰到(DS 自己的範例寫法),既有接口組不出來(hook 判準在 DS)→ bug,不是功能缺口。"
+        "2026-12-17 協調者查證(分流紀錄 tmp/wip-2026-11-25-backup/notes/b168/triage/2026-12-17-workspace-separator.txt):check_consumer_app_invariants.sh:574–580(SEP_TAGS 無 mx- 且整份 CONTENT 沒有 @separator-geometry-ok 就擋);separator.stories.tsx:50–61「垂直」父層 h-4 gap-2、Separator 不帶 mx;separator.principles.stories.tsx:72–84 同;action-bar.spec.md:286–288;separator.spec.md:29–34 清單沒有 meta 列。通用性:每個使用端都會碰到(DS 自己的範例寫法),既有接口組不出來(hook 判準在 DS)→ bug,不是功能缺口。",
+        "2026-12-17 0.1.0-beta.168 包 bl628(753d2d7b7、cdd2eae3a):packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh 的 C17 從「vertical Separator 沒寫 mx- 就擋」改成「前一個或後一個元素是按鈕才擋」(Button / IconButton / ButtonGroup / 原生 button,含從別處 import 的 XxxButton 與 {cond && <Button/>};Separator 自己寫在條件式裡時看條件式外面的鄰居;兄弟之間的空白、JSX 註解、{' '} 跳過;寫了 mx- 也擋;包在 Tooltip / asChild 觸發器裡的按鈕不判)。豁免標記 @separator-geometry-ok 從整份內容 grep 改成只管緊接的那一個 Separator(標記與標籤之間不得有別的標籤、理由不得空白),違規指名這次寫入的第幾行。判定讀攤平前的原文:hook 前段把內容攤平成一行,照攤平後的內容判,「下一條」與行號都會失準(實作時第一版就因此讓兩格對照組誤綠)。訊息分三類:按鈕群組線 → ButtonDivider;同列內容分組 → Separator(間距由父層 gap,照範例「垂直」);版面切分 → border。",
+        "2026-12-17 separator.spec.md「Consumer 手動放 → Separator 元件」補一行同列內容資訊分組(情境、decorative、旁邊是按鈕的不在此列),不寫間距值(範例註解標了 F-S7)。hook 宣告 @implements 後半句;整句登記 failure-class-registry textOnlyRules(前半 AI 在產品頁做)。跟著改:fork 副本與鎖檔重產、閘可達性基線 separator.spec.md 13 → 12、button-group.tsx 註解「separator.spec.md:102」→ 103(owner-claims --fix-moved-cites)、失效類別 separator-geometry 改名(原名「黏按鈕無 mx」是舊代理)。",
+        "2026-12-17 兩面對照:packages/design-system/ds-canonical/hooks/tests/test_check_consumer_ds_primitive_misuse.sh 35–36d 共 16 格,每組同一個寫法只差判準要看的那件事(按鈕之間 / 寫了 mx- / meta 分組 / 右鄰條件按鈕 / 左鄰條件 IconButton 隔註解 / import 的 IconButton 與 import 的非按鈕 / 條件式裡的 Separator 外鄰按鈕與外鄰文字 / 函式裡文字以半形 ? 或 : 結尾後的 Separator / 水平;標記管下一條 / 同檔第二條 / 理由空白 / 標記與線隔了標籤)。新 hook 112 / 112;同一份測試對基底 9b0f35a20 的舊 hook 98 / 112(判定相反的有 35b、35c、35h、35j、35l、36、36c、36d;35 / 35d / 35e / 35g / 35i / 35k 舊 hook 也擋但訊息不同),對第一版 cdd2eae3a 110 / 112(35g、35i 紅),對第二版 11fd2eb57 111 / 112(35k 紅,核對 r2 抓到的退步)。",
+        "2026-12-17 本機檢查 exit 0:build-fork-governance --check、governance:check、gate-reachability、owner-claims --base=9b0f35a20、code-pointer-liveness、audit-spec-deadlinks、implements-trace --check-files(hook、separator.spec.md、button-group.tsx)、check:llms-txt、build:lib(帶鎖 10.6 秒)。hook 測試在本機 mktemp -d 不帶樣板會寫到被沙箱擋的 /var/folders,用 export 的 mktemp 函式讓暫存資料夾落在 TMPDIR 後跑(測試檔不改);run-all.sh 全套與 test-fork-governance、test-consumer-governance 交 CI。",
+        "2026-12-17 使用端 CI(Verify consumer 的 governance:check)用 fork/manifest.json ciReplay 重播這支 hook:升級後按鈕旁的 vertical Separator(含寫了 mx- 的、靠整檔標記放行的)會紅,破壞性規則變更記進 ds-changes changes 並寫三種出路;同列 meta 分組不再被擋。workspace 有沒有按鈕旁的 Separator 這邊讀不到(沒有唯讀它 repo 的途徑),由協調者轉問。",
+        "2026-12-17 過程中被擋:為了單看判定在 Bash 裡直接送一段假寫入給 hook,指令文字含 apps/ 路徑,被 PreToolUse 的 check_substantive_edit_approval_preflight 當成改產品檔擋下;照規則停下,改用既有的 hook 測試檔(本來就要寫的對照組)驗,沒換指令重送。",
+        "2026-12-17 規格核對兩輪:r1 必修 4 條(帳本漏登記 button-group.tsx、import 的按鈕名字被截斷沒判到、條件式裡的 Separator 沒判、草稿與登記五處說法不實)修於 11fd2eb57;r2 必修 0 條,非必修的半形 ? / : 退步依「改壞既有東西」修於 068400cd2(35k 對 11fd2eb57 紅、新 hook 綠)。報告 tmp/merge168/reports/bl628-review-r1.md、bl628-review-r2.md。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-629",
@@ -25606,10 +25615,17 @@
           "quote": "如果內容有設定最大寬度，那內容預設水平置中於 body,且確保內容與左右邊距最小要保持 loose?這樣才是一致的設計語言？",
           "ref": "workspace 協調 session(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)2026-12-17 傳給 ds-168 協調者的跨 session 訊息(下游轉述擁有者原話,不是 user 在本 session 親口),逐字收在協調者 session 4bd070fa-d29a-4655-b827-81d1c968022e 的對話紀錄;DS 存檔 tmp/wip-2026-11-25-backup/notes/b168/triage/2026-12-17-workspace-maxwidth.txt",
           "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "我問tt:「如果內容有設定最大寬度，那內容是否預設水平置中於 body，且確保內容與左右邊距最小要保持 loose?」",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T07:13:52.495Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session;user 說明這是問 TT 的問句,不是定案)",
+          "goal": false
         }
       ],
       "evidence": [
-        "2026-12-17 協調者查證(分流紀錄 M1 / M3 / M4 / M5):width-container.spec.md:16-18 定位句、:80-85 何時用、邊界案例「內容比 maxWidth 窄」、常見誤解;app-shell.spec.md:150 header slot 與 children 分開。"
+        "2026-12-17 協調者查證(分流紀錄 M1 / M3 / M4 / M5):width-container.spec.md:16-18 定位句、:80-85 何時用、邊界案例「內容比 maxWidth 窄」、常見誤解;app-shell.spec.md:150 header slot 與 children 分開。",
+        "2026-12-17 更正(M36 (a)):source[0] 是 workspace 轉述版,與 user 在本 session 給的原句不同(轉述少了「是否」、多了「這樣才是一致的設計語言？」);user 原句是問 TT 的問句,不是定案。width-container.spec.md「版面規則」是這題的答案(BL-586,user 2026-12-16 對決策頁「照你建議」),不是這句話的決定;本項只補規格文字,不因這句改規則。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -25637,6 +25653,69 @@
       ],
       "evidence": [
         "2026-12-17 協調者查證(分流紀錄 M2):width-container.spec.md「禁止事項」第 3 條 vs :18 定位判準;dialog.spec.md「寬度檔位」收數字、「不加文字行寬上限」user 2026-11-15 原話;workspace apps/tasks project-settings 與 TypeSettingsDialog.tsx:13、298 程式註解記的擁有者決定(轉述)。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-631",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "npm-published-versions-violation-inventory",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:擁有者經 workspace 轉述要在「所有任務做完、該發的版本都發完」之後刪 npm 上含違規字的版本;DS 這邊要交的是清點清單與影響分析,不是現在做;刪除本身是擁有者帳號的動作)",
+      "title": "npm 上 @qijenchen/design-system 與 @qijenchen/storybook-config 已發布版本的違規字清點(內建命名規則 N1「小寫 t 接大寫字母」= BL-615 那類,以及 workspace 的禁用字清單),供擁有者發版全部完成後刪除;刪除會讓 package-lock 鎖在那些版本的產品 repo 裝不到(workspace 0.3.5 / 0.3.6 建的 repo 都鎖 167),而且 npm 版號刪了永遠不能再用",
+      "suggestion": "(1) 從 git 的發布標籤(v0.1.0-beta.*)逐版取出 package.json files 會出貨的檔,掃 N1;禁用字清單在 workspace 的 repo secret,DS 拿不到 → 由 workspace 用它的清單掃 DS 各版內容,或 DS 交逐版檔案清單請它掃,不搬 secret;(2) 交清單時附影響:鎖在被刪版本的 repo 要先升到乾淨版本才不壞;npm 官方政策:超過 72 小時的版本只有「沒有其他套件依賴、上週下載少於 300、單一維護者」才能刪,刪了不能復原、同版號永遠不能再用;官方建議改用 npm deprecate(仍可下載、裝時顯示警告,依賴它的建置不會壞);(3) 刪或 deprecate 由擁有者決定與執行(帳號動作),DS 不代執行",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "擁有者剛說，等所有任務做完、該發的版本都發完，要把 npm 上「所有含違規字的 package 版本」刪掉，到時候由我給指令。",
+          "ref": "workspace 協調 session(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)2026-12-17 傳給 ds-168 協調者的跨 session 訊息(下游轉述擁有者的意思,不是擁有者逐字,也不是 user 在本 session 親口),逐字收在協調者 session 4bd070fa-d29a-4655-b827-81d1c968022e 的對話紀錄",
+          "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "tt確認要刪的是哪幾個 package?給我指令",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T07:30:59.701Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-17 npm 官方 https://docs.npmjs.com/policies/unpublish(協調者經讀網頁子代理讀):超過 72 小時要三條件全符合才能刪;「Once `package@version` has been used, you can never use it again.」;建議 deprecate「their builds will not break」。官方頁沒寫 package-lock / npm ci;鎖定版本被刪後 npm ci 裝不到是工程推論(該版 tarball 已不在 registry),待實測。DS 有 162 個發布標籤可逐版掃。",
+        "2026-12-17 協調者逐版掃(git 發布標籤對 npm 已發布版本;npm 上兩個 package 各 149 版,0.1.0-beta.3–167,curl 讀 registry):以「小寫 t 開頭接大寫字母」近似 N1(workspace 的正式 N1 規則式與禁用字清單 DS 沒有),@qijenchen/design-system 149 版全部命中(最早 beta.3 就有 avatar.anatomy.stories.tsx 的 tPx、data-table.tsx 的 tRect;dist 不壓縮 vite.config.ts:61 minify:false,名字原樣進 dist);@qijenchen/storybook-config 130 版命中(ds-devmode overlay.ts 的 tCapVertical / tCapHorizontal),beta.3–25 之間 19 版乾淨。整合分支 HEAD:design-system 0 筆;storybook-config 那兩個名字在 e7fdf325b 改名 teeCapVertical / teeCapHorizontal 後 0 筆(tsc -p 綠,overlay.ts 在檢查範圍內)。「刪掉所有含違規字的版本」照這個近似 = design-system 全部 149 版、storybook-config 130 版,也就是 168 之前幾乎全部。",
+        "2026-12-17 協調者讀 https://api.npmjs.org/downloads/point/last-week(2026-12-09–15):@qijenchen/design-system 1948 次、@qijenchen/storybook-config 2328 次,都超過 npm 自助刪除門檻 300(https://docs.npmjs.com/policies/unpublish:發布超過 72 小時要「上週下載少於 300」等三條件全符合)→ 168 之前的版本用 npm unpublish 會被拒;可行的是 npm deprecate(或向 npm 客服申請,DS 未查證其流程)。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-632",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "scroll-viewport-stops-short-of-edge",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168(①③:user 在 workspace Docs 實機看到、要求查清;全 DS 掃描:真的壞 1 處、規則缺 1 條、選單缺組法、header 分頁列規格寫反待對照,範圍見 suggestion)",
+      "title": "捲動區沒有撐到邊界:可捲動那一段的上下(或左右)留白放在捲動區外面(祖先的內距、兄弟的外距或 gap),內容捲到一半時在離邊界那段距離就被切掉、捲不進留白;workspace Docs 切換 space 選單中間的捲動清單被兩條 DropdownMenuSeparator 夾住,分隔線自帶 my-2,8px 落在捲動區外;與看板 BL-354 同一個病",
+      "suggestion": "(1) scroll-area.spec.md 寫通用規則:捲動區撐到邊界(面板邊、分隔線、固定的標頭 / 頁尾);內距、外距、gap 放進捲動內容,只在捲到最頂 / 最底時露出;列出 DS 既有四種正確做法(內層 div 帶內距 / 群組自帶 / 捲動元素自己帶 / 負外距把內距搬進內容),overlay-surface.spec.md:82、calendar.spec.md:348、app-shell.spec.md:77 改成指向它;(2) 修 FileViewer 縮圖列:file-viewer.tsx:624 的左右 loose 搬進捲動內容(靜止畫面不變),箭頭與淡出遮罩照 horizontal-overflow 對齊捲動區新邊;(3) dropdown-menu.spec.md 補「上下固定、中間一段捲動」組法(用既有 ScrollArea + DropdownMenuSeparator 組,捲動區直接貼分隔線、上下 8px 放進捲動內容;可搜尋時改用 SelectMenu),改掉 :89、:92 過時的「Content 的 py-2」;(4) scroll-area.principles.stories.tsx:130 錯誤示範的內距改到捲動內容裡,不混第二個錯;(5) 幾何檢查:擴既有瀏覽器閘優先,沿捲動軸往外探,遇到祖先算空白、≥ 2px 紅,同邊裁切祖先不算邊界,兩面對照組(修前縮圖列必紅);(6) header 溢出分頁列(header-canonical.spec.md:177、tabs.spec.md:291,兩處【AI 推導】):先對照至少 3 家世界級(附原文出處)捲動分頁列兩端內距在捲動區內或外 —— 一致指向「捲動區到邊」就改規格、程式與 W2-溢出閘;不一致或指向相反就停下回報(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),不自己改",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "此外我看到workspace docs的切換space的那個選單，裡面可以捲動的那塊內容，上下有8px的邊距，但內容無法溢出那8px,你應該懂我的意思吧？跟之前處理 task board 很類似的狀況，整個ds到底有多少這樣的情況？root cause是什麼？先確保你懂我的意思",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T07:26:48.317Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-17 協調者核對 workspace 回報(存檔 tmp/wip-2026-11-25-backup/notes/b168/triage/2026-12-17-workspace-scroll-edge.txt):dropdown-menu.tsx:329-330 DropdownMenuContent 的 py-2 在 ScrollArea 內層(做對);:697 DropdownMenuSeparator `my-2 h-px bg-divider`;scroll-area.spec.md 沒有「捲動區貼齊邊界、留白放進內容」的規則;看板前例 BL-354 的做法 BOARD_SCROLL_BLEED(_board-layout.ts)只在看板裡。全 DS 掃描進行中。",
+        "2026-12-17 全 DS 掃描(協調者派唯讀子代理掃 packages/design-system/src、apps/template 每個捲動容器外 5 層祖先的內距,另手追跨元件傳入的內距;協調者逐行核對):(1) 真的壞 1 處:FileViewer 底部縮圖列 file-viewer.tsx:624 外層 px-[var(--layout-space-loose)]、捲動區在 :630-635,縮圖捲到一半時在離邊一份 loose 處被切(file-viewer.spec.md「Filmstrip 規則」沒寫內距放哪,不是 user 定的);(2) 規則寫成相反 1 類:header-canonical.spec.md:177 與 tabs.spec.md:291 規定 header 裡溢出模式(scroll / menu)的分頁列「捲動區停在內容邊」、內距在捲動區外,兩處都標【AI 推導】(user 原話是問句),影響所有帶溢出分頁的 header,閘 header-tabs-slot-invariants.mjs W2-溢出 守著這條;(3) 陷阱 1 處:選單沒有「中間一段捲動」的正式做法(DS 自己的選單做對:dropdown-menu.tsx:329-330),dropdown-menu.spec.md:89、92 還寫「Content 的 py-2」(過時);(4) 範例 1 處:scroll-area.principles.stories.tsx:130 錯誤示範把內距放在捲動區外層。做對的有十幾處(Dialog / Sheet 主體 dialog.tsx:490-491、側欄 sidebar.tsx:979、選單本身、看板 BOARD_SCROLL_BLEED、AgentPanel、ProfileCard、TimePicker、Coachmark…)。根因:這條原則沒有通用規則 —— 只散在 overlay-surface.spec.md:82(只管 Dialog / Sheet 主體)、calendar.spec.md:348、app-shell.spec.md:77 與看板程式註解 _board-layout.ts:35-41,scroll-area.spec.md 沒有;也沒有通用幾何檢查。"
       ],
       "verifiedAt": "2f991b841"
     }

@@ -126,14 +126,14 @@ const redLine = (cssText: string) =>
  */
 const T_CAP = 8
 
-const tCapVertical = (centerX: number, centerY: number) =>
+const teeCapVertical = (centerX: number, centerY: number) =>
   makeDiv(
     `position:absolute;left:${centerX - 1}px;top:${centerY - T_CAP / 2}px;
      width:2px;height:${T_CAP}px;background:#EC4436;
      box-shadow:0 0 0 1px rgba(255,255,255,0.85);pointer-events:none;`,
   )
 
-const tCapHorizontal = (centerX: number, centerY: number) =>
+const teeCapHorizontal = (centerX: number, centerY: number) =>
   makeDiv(
     `position:absolute;left:${centerX - T_CAP / 2}px;top:${centerY - 1}px;
      width:${T_CAP}px;height:2px;background:#EC4436;
@@ -201,8 +201,8 @@ function drawSiblingDistance(root: HTMLElement, a: DOMRect, b: DOMRect) {
       // Main horizontal line
       root.appendChild(redLine(`left:${a.right}px;top:${y}px;width:${gap}px;height:2px;`))
       // T-caps at both endpoints
-      root.appendChild(tCapVertical(a.right, y))
-      root.appendChild(tCapVertical(b.left, y))
+      root.appendChild(teeCapVertical(a.right, y))
+      root.appendChild(teeCapVertical(b.left, y))
       // Extension lines from element edges(若 measurement y 不在 element vertical 範圍內才畫)
       if (y < a.top || y > a.bottom) {
         const eyTop = Math.min(a.bottom, y)
@@ -226,8 +226,8 @@ function drawSiblingDistance(root: HTMLElement, a: DOMRect, b: DOMRect) {
       const yBot = Math.min(a.bottom, b.bottom)
       const y = yTop <= yBot ? (yTop + yBot) / 2 : (a.top + a.bottom + b.top + b.bottom) / 4
       root.appendChild(redLine(`left:${b.right}px;top:${y}px;width:${gap}px;height:2px;`))
-      root.appendChild(tCapVertical(b.right, y))
-      root.appendChild(tCapVertical(a.left, y))
+      root.appendChild(teeCapVertical(b.right, y))
+      root.appendChild(teeCapVertical(a.left, y))
       if (y < a.top || y > a.bottom) {
         const eyTop = Math.min(a.top, y)
         const eyBot = Math.max(a.top, y)
@@ -258,8 +258,8 @@ function drawSiblingDistance(root: HTMLElement, a: DOMRect, b: DOMRect) {
            background:#EC4436;box-shadow:0 0 0 1px rgba(255,255,255,0.85);pointer-events:none;`,
         ),
       )
-      root.appendChild(tCapHorizontal(x, a.bottom))
-      root.appendChild(tCapHorizontal(x, b.top))
+      root.appendChild(teeCapHorizontal(x, a.bottom))
+      root.appendChild(teeCapHorizontal(x, b.top))
       if (x < a.left || x > a.right) {
         const exLeft = Math.min(a.right, x)
         const exRight = Math.max(a.right, x)
@@ -287,8 +287,8 @@ function drawSiblingDistance(root: HTMLElement, a: DOMRect, b: DOMRect) {
            background:#EC4436;box-shadow:0 0 0 1px rgba(255,255,255,0.85);pointer-events:none;`,
         ),
       )
-      root.appendChild(tCapHorizontal(x, b.bottom))
-      root.appendChild(tCapHorizontal(x, a.top))
+      root.appendChild(teeCapHorizontal(x, b.bottom))
+      root.appendChild(teeCapHorizontal(x, a.top))
       if (x < a.left || x > a.right) {
         const exLeft = Math.min(a.left, x)
         const exRight = Math.max(a.left, x)
@@ -380,8 +380,8 @@ export function drawOverlay({ element, mode, label, sibling }: DrawOptions) {
       const dist = rect.top - parent.top
       if (dist <= MAX_LINE) {
         root.appendChild(redLine(`left:${cx}px;top:${parent.top}px;width:2px;height:${dist}px;`))
-        root.appendChild(tCapHorizontal(cx, parent.top))
-        root.appendChild(tCapHorizontal(cx, rect.top))
+        root.appendChild(teeCapHorizontal(cx, parent.top))
+        root.appendChild(teeCapHorizontal(cx, rect.top))
         anyRedlineDrawn = true
         if (dist >= LABEL_MIN_LINE) {
           root.appendChild(
@@ -395,8 +395,8 @@ export function drawOverlay({ element, mode, label, sibling }: DrawOptions) {
       const dist = parent.bottom - rect.bottom
       if (dist <= MAX_LINE) {
         root.appendChild(redLine(`left:${cx}px;top:${rect.bottom}px;width:2px;height:${dist}px;`))
-        root.appendChild(tCapHorizontal(cx, rect.bottom))
-        root.appendChild(tCapHorizontal(cx, parent.bottom))
+        root.appendChild(teeCapHorizontal(cx, rect.bottom))
+        root.appendChild(teeCapHorizontal(cx, parent.bottom))
         anyRedlineDrawn = true
         if (dist >= LABEL_MIN_LINE) {
           root.appendChild(
@@ -411,8 +411,8 @@ export function drawOverlay({ element, mode, label, sibling }: DrawOptions) {
       const dist = rect.left - parent.left
       if (dist <= MAX_LINE) {
         root.appendChild(redLine(`left:${parent.left}px;top:${cy}px;width:${dist}px;height:2px;`))
-        root.appendChild(tCapVertical(parent.left, cy))
-        root.appendChild(tCapVertical(rect.left, cy))
+        root.appendChild(teeCapVertical(parent.left, cy))
+        root.appendChild(teeCapVertical(rect.left, cy))
         anyRedlineDrawn = true
         if (dist >= LABEL_MIN_LINE) {
           root.appendChild(
@@ -426,8 +426,8 @@ export function drawOverlay({ element, mode, label, sibling }: DrawOptions) {
       const dist = parent.right - rect.right
       if (dist <= MAX_LINE) {
         root.appendChild(redLine(`left:${rect.right}px;top:${cy}px;width:${dist}px;height:2px;`))
-        root.appendChild(tCapVertical(rect.right, cy))
-        root.appendChild(tCapVertical(parent.right, cy))
+        root.appendChild(teeCapVertical(rect.right, cy))
+        root.appendChild(teeCapVertical(parent.right, cy))
         anyRedlineDrawn = true
         if (dist >= LABEL_MIN_LINE) {
           root.appendChild(

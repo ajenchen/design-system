@@ -32,6 +32,7 @@ Consumer 在 JSX 裡明確放置分隔線的場景：
 - `<SidebarSeparator />` 在 sidebar 群組間（消費 DS Separator）
 - `<DropdownMenuSeparator />` 在操作選單項目間（Radix Menu 自有 separator primitive，非 DS Separator）
 - `<ButtonDivider />` 在按鈕群組內（raw div + `role="separator"`，非 DS Separator）
+- 同一列內容資訊之間的 vertical `<Separator>`(例:文件頁首「作者與更新時間 | 頁數 | 檔案大小」,範例「垂直」),維持預設 decorative;旁邊是按鈕的 action region 群組線不在此列,用 `<ButtonDivider />`(見「邊界案例」)(BL-628)
 
 為什麼：Consumer 控制的分隔點由放置者宣告語意——DS Separator 預設 decorative（`role="none"`，SR 靜默），真實切分內容區段時 `decorative={false}` 才輸出 `role="separator"`（詳「A11y 預設」段）。
 

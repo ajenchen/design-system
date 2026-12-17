@@ -273,13 +273,152 @@ expect_block "33. C18 {label} ({count}) 串接 → BLOCK"
 run_hook "$PROD_TSX" 'export const H = () => <span aria-label={`${label} (${count})`}>{label}</span>'
 expect_silent "34. C18 aria-label 括號形 → silent"
 
-# 35. C17 POSITIVE:vertical Separator 無 mx → BLOCK
+# 35–36. C17(BL-628):判的是「旁邊是不是按鈕」,不是「有沒有 mx-」。每一組都是兩面對照:
+#   同一個寫法只差在判準要看的那一件事,一面必擋、一面必放行(舊判準在 35b / 35c / 36 會判反)。
+# 35. 按鈕之間的 vertical Separator → BLOCK(action region 群組線唯一實作是 ButtonDivider)
 run_hook "$PROD_TSX" 'export const B = () => <><Button>A</Button><Separator orientation="vertical" className="h-6" /><Button>B</Button></>'
-expect_block "35. C17 vertical Separator 無 mx → BLOCK"
+expect_block "35. C17 按鈕之間的 vertical Separator → BLOCK" "旁邊是按鈕"
 
-# 36. C17 NEGATIVE:版面切分 Separator 自帶 mx- → silent(action region 群組線改用 ButtonDivider)
+# 35b. 同上但寫了 mx- → 仍 BLOCK(舊判準放行;action-bar.spec.md「分隔線幾何」不准用 Separator 畫群組線)
 run_hook "$PROD_TSX" 'export const B = () => <><Button>A</Button><Separator orientation="vertical" className="h-6 mx-1" /><Button>B</Button></>'
-expect_silent "36. C17 h-6 mx-1 canonical → silent"
+expect_block "35b. C17 按鈕之間寫了 mx- 也 BLOCK" "旁邊是按鈕"
+
+# 35c. 同一列的內容分組(DS「垂直」範例原樣:父層 gap、Separator 不帶 mx)→ silent(舊判準擋)
+run_hook "$PROD_TSX" 'export const M = () => (
+  <div className="flex h-4 items-center gap-2 text-caption text-fg-secondary">
+    <span>陳雅婷 更新於 2026/04/18</span>
+    <Separator orientation="vertical" />
+    <span>12 頁</span>
+  </div>
+)'
+expect_silent "35c. C17 同列 meta 分組不帶 mx → silent"
+
+# 35d. 同一個 meta 列,後面接條件渲染的按鈕 → BLOCK(與 35c 只差右鄰是不是按鈕)
+run_hook "$PROD_TSX" 'export const M = () => (
+  <div className="flex h-4 items-center gap-2">
+    <span>陳雅婷 更新於 2026/04/18</span>
+    <Separator orientation="vertical" />
+    {canEdit && <Button size="xs">編輯</Button>}
+  </div>
+)'
+expect_block "35d. C17 meta 列右鄰是條件按鈕 → BLOCK" "旁邊是按鈕"
+
+# 35e. 左鄰是條件渲染的 IconButton,中間隔一行 JSX 註解 → BLOCK
+run_hook "$PROD_TSX" 'export const M = () => (
+  <div className="flex items-center gap-2">
+    {canEdit && <IconButton icon={Pencil} aria-label="編輯" />}
+    {/* 作者資訊 */}
+    <Separator orientation="vertical" />
+    <span>陳雅婷</span>
+  </div>
+)'
+expect_block "35e. C17 左鄰是條件 IconButton(隔註解)→ BLOCK" "旁邊是按鈕"
+
+# 35g. 從別處 import 的 IconButton(被中和成 LOCAL_IconButton)緊鄰 → BLOCK(核對 r1 必修 2:名字曾被截成 LOCAL)
+run_hook "$PROD_TSX" "import { IconButton } from './icon-button'
+import { Separator } from '@qijenchen/design-system'
+export const M = () => (
+  <div className=\"flex items-center gap-2\">
+    <IconButton icon={Pencil} aria-label=\"編輯\" />
+    <Separator orientation=\"vertical\" />
+    <span>陳雅婷</span>
+  </div>
+)"
+expect_block "35g. C17 import 的 IconButton 緊鄰 → BLOCK" "旁邊是按鈕"
+
+# 35h. 同上但鄰居是 import 的作者標籤(LOCAL_AuthorChip)→ silent(與 35g 只差鄰居是不是按鈕)
+run_hook "$PROD_TSX" "import { AuthorChip } from './author-chip'
+import { Separator } from '@qijenchen/design-system'
+export const M = () => (
+  <div className=\"flex items-center gap-2\">
+    <AuthorChip name=\"陳雅婷\" />
+    <Separator orientation=\"vertical\" />
+    <span>更新於 2026/04/18</span>
+  </div>
+)"
+expect_silent "35h. C17 import 的非按鈕鄰居 → silent"
+
+# 35i. Separator 自己寫在條件式裡、外面是按鈕 → BLOCK(核對 r1 必修 3)
+run_hook "$PROD_TSX" 'export const B = () => <><Button>A</Button>{canEdit && <Separator orientation="vertical" />}{canEdit && <Button>B</Button>}</>'
+expect_block "35i. C17 條件式裡的 Separator 外鄰是按鈕 → BLOCK" "旁邊是按鈕"
+
+# 35j. 同上但外面是 meta 文字 → silent(與 35i 只差鄰居)
+run_hook "$PROD_TSX" 'export const M = () => <div className="flex h-4 items-center gap-2"><span>12 頁</span>{showSize && <Separator orientation="vertical" />}{showSize && <span>2.4 MB</span>}</div>'
+expect_silent "35j. C17 條件式裡的 Separator 外鄰是文字 → silent"
+
+# 35k. 文字以半形 ? 結尾、緊接 Separator、右鄰是按鈕 → BLOCK(核對 r2:? / : 是文字,不是條件式)
+run_hook "$PROD_TSX" 'export function HelpBar() {
+  return (
+    <div className="flex items-center gap-2">
+      Need help?
+      <Separator orientation="vertical" />
+      <Button variant="tertiary">聯絡客服</Button>
+    </div>
+  )
+}'
+expect_block "35k. C17 文字結尾 ? 後的 Separator 右鄰按鈕 → BLOCK" "旁邊是按鈕"
+
+# 35l. 同上但右鄰是文字 → silent(與 35k 只差鄰居)
+run_hook "$PROD_TSX" 'export function ShareMeta() {
+  return (
+    <div className="flex items-center gap-2">
+      Share:
+      <Separator orientation="vertical" />
+      <span>陳雅婷</span>
+    </div>
+  )
+}'
+expect_silent "35l. C17 文字結尾 : 後的 Separator 右鄰文字 → silent"
+
+# 35f. 水平 Separator 夾在按鈕之間 → silent(C17 只管 vertical)
+run_hook "$PROD_TSX" 'export const B = () => <><Button>A</Button><Separator orientation="horizontal" /><Button>B</Button></>'
+expect_silent "35f. C17 horizontal → silent"
+
+# 36. 豁免標記只管緊接的下一個 Separator:同檔第二條黏按鈕的線仍 BLOCK,而且指名第 7 行(舊判準整檔放行)
+run_hook "$PROD_TSX" 'export const T = () => (
+  <>
+    <Button>A</Button>
+    {/* @separator-geometry-ok: 舊工具列,下一版改 ButtonDivider */}
+    <Separator orientation="vertical" />
+    <Button>B</Button>
+    <Separator orientation="vertical" />
+    <Button>C</Button>
+  </>
+)'
+expect_block "36. C17 標記不放行同檔第二條 → BLOCK 指名第 7 行" "這次寫入的第 7 行"
+
+# 36b. 同上只留標記下面那一條 → silent(與 36 只差有沒有第二條)
+run_hook "$PROD_TSX" 'export const T = () => (
+  <>
+    <Button>A</Button>
+    {/* @separator-geometry-ok: 舊工具列,下一版改 ButtonDivider */}
+    <Separator orientation="vertical" />
+    <Button>B</Button>
+  </>
+)'
+expect_silent "36b. C17 標記管住緊接的那一條 → silent"
+
+# 36c. 標記理由空白 → 不算豁免,BLOCK(與 36b 只差理由)
+run_hook "$PROD_TSX" 'export const T = () => (
+  <>
+    <Button>A</Button>
+    {/* @separator-geometry-ok: */}
+    <Separator orientation="vertical" />
+    <Button>B</Button>
+  </>
+)'
+expect_block "36c. C17 標記沒寫理由 → BLOCK" "旁邊是按鈕"
+
+# 36d. 標記與 Separator 中間隔了別的標籤 → 不算豁免,BLOCK(與 36b 只差中間多一個 <Button>)
+run_hook "$PROD_TSX" 'export const T = () => (
+  <>
+    {/* @separator-geometry-ok: 舊工具列,下一版改 ButtonDivider */}
+    <Button>A</Button>
+    <Separator orientation="vertical" />
+    <Button>B</Button>
+  </>
+)'
+expect_block "36d. C17 標記與線之間隔了標籤 → BLOCK" "旁邊是按鈕"
 
 # 37. C20 POSITIVE:手刻 underline 連結字 → BLOCK
 run_hook "$PROD_TSX" 'export const D = () => <span className="text-primary underline">upload</span>'
