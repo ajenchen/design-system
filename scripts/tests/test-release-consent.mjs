@@ -31,6 +31,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { decisionCandidates } from '../generators/backlog.mjs'
 import { scheduledVersionLabel, versionNumber } from '../lib/schedule-deferral.mjs'
+import { GIT_OUTPUT_MAX_BYTES } from '../lib/git-path-at-rev.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const REAL_DIR = resolve(ROOT, '.git/governance-runtime/release-consent')
@@ -559,7 +560,7 @@ try {
   }
 
   // 9. 「預覽看得見」的判定用真實 git 歷史兩面對照 —— 找不到對照組就 fail,不得空跑當綠
-  const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim()
+  const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: GIT_OUTPUT_MAX_BYTES }).trim()
   assert.match(productContentDigest('HEAD') || '', /^[0-9a-f]{64}$/, '產品內容指紋必須算得出來')
   let withProduct = null
   let withoutProduct = null
@@ -713,7 +714,7 @@ ${extraProbe}`
     process.env.GIT_ALTERNATE_OBJECT_DIRECTORIES = join(commonDir, 'objects')
     process.env.GIT_INDEX_FILE = join(scratch, 'index')
     mkdirSync(process.env.GIT_OBJECT_DIRECTORY, { recursive: true })
-    const git = (args, input) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', input }).trim()
+    const git = (args, input) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', input, maxBuffer: GIT_OUTPUT_MAX_BYTES }).trim()
     try {
       const treeWith = (files) => {
         git(['read-tree', 'HEAD'])
@@ -804,7 +805,7 @@ export const PaidStampProbe: Story = {
     process.env.GIT_ALTERNATE_OBJECT_DIRECTORIES = join(commonDir, 'objects')
     process.env.GIT_INDEX_FILE = join(scratch, 'index')
     mkdirSync(process.env.GIT_OBJECT_DIRECTORY, { recursive: true })
-    const git = (args, input) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', input }).trim()
+    const git = (args, input) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', input, maxBuffer: GIT_OUTPUT_MAX_BYTES }).trim()
     try {
       const treeWith = (files) => {
         git(['read-tree', 'HEAD'])
@@ -1028,7 +1029,7 @@ export const PaidStampProbe: Story = {
     // 量測缺那一格要真的缺:指向不存在的目錄(不讀這台機器上可能有的同機量測)
     process.env.GOVERNANCE_REVIEW_SAME_MACHINE_DIR = join(scratch, 'no-same-machine')
     mkdirSync(process.env.GIT_OBJECT_DIRECTORY, { recursive: true })
-    const git = (args, input) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', input, maxBuffer: 256 * 1024 * 1024 }).trim()
+    const git = (args, input) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', input, maxBuffer: GIT_OUTPUT_MAX_BYTES }).trim()
     try {
       const consentAt = git(['rev-parse', 'HEAD^{commit}'])
       const FIX = 'packages/design-system/src/components/Button/__bl458-fixture__.tsx'

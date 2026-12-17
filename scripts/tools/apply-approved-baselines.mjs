@@ -93,6 +93,7 @@ import { join, posix, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
 import { runClosedGit } from '../../packages/governance/src/closed-tool-execution.mjs'
+import { GIT_OUTPUT_MAX_BYTES } from '../lib/git-path-at-rev.mjs'
 import { prepareVisualBaselineFile, resolveVisualBaselinePath } from '../lib/governance-visual-baselines.mjs'
 import { prepareRuntimeEvidenceFile } from '../lib/governance-runtime-evidence.mjs'
 import { PRODUCT_VISIBLE } from './release-orchestrator.mjs'
@@ -295,8 +296,9 @@ export function lockDependencyEntries(text) {
   return entries
 }
 
+// 會讀 HEAD 的待辦正本(長得快,2026-12-17 已 3.47 MB)、鎖檔與舊版檔案:緩衝上限走共用的 GIT_OUTPUT_MAX_BYTES(= 封閉 git 容許的最大值)
 function git(repoRoot, args, { allowFailure = false, output = 'capture' } = {}) {
-  const result = runClosedGit(args, { cwd: repoRoot, output, maxOutputBytes: 64 * 1024 * 1024, timeoutMs: 30_000 })
+  const result = runClosedGit(args, { cwd: repoRoot, output, maxOutputBytes: GIT_OUTPUT_MAX_BYTES, timeoutMs: 30_000 })
   if (result.error) throw result.error
   if (result.status !== 0 && !allowFailure) throw new Error(`git ${args.join(' ')} 失敗(exit ${String(result.status)}):${String(result.stderr || '').trim().split('\n')[0]}`)
   return result

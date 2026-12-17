@@ -16,13 +16,15 @@ import { spawnSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-path-at-rev.mjs'
 import { HUMAN_ONLY_SCOPES, corpusTextsFrom, deferralProblems, deferralStatusLines, deferrals, scheduledVersion, scheduledVersionLabel, withScheduledVersion } from '../../lib/schedule-deferral.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const ITEMS = 'governance/backlog/items.json'
 
 export function readPair({ root = ROOT, base = 'origin/main' } = {}) {
-  const r = spawnSync('git', ['show', `${base}:${ITEMS}`], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  // 待辦正本長得快(2026-12-02 → 12-17:0.58 → 3.47 MB):緩衝上限走共用的 GIT_OUTPUT_MAX_BYTES,不另寫固定數字
+  const r = spawnSync('git', ['show', `${base}:${ITEMS}`], { cwd: root, encoding: 'utf8', maxBuffer: GIT_OUTPUT_MAX_BYTES })
   if (r.status !== 0) return { ok: false, reason: `讀不到 ${base}:${ITEMS}` }
   try {
     return { ok: true, before: JSON.parse(r.stdout), after: JSON.parse(readFileSync(join(root, ITEMS), 'utf8')) }
