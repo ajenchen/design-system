@@ -437,9 +437,9 @@ CSS `:has()` 不混用時零成本,理論上 always-on 也沒事。我們刻意�
 
 ### 範圍與同一個 sidebar 裡的 TreeView
 
-**範圍 = sidebar 自己的導覽列(`SidebarMenuButton`)**:偵測只看選單列裡的前綴,固定槽也只套在選單列上;放在同一個 sidebar 裡的 `TreeView` 照自己的列幾何(`../TreeView/tree-view.spec.md`「Indent」:箭頭→圖示、圖示→名字都是 gap-2),主內容區(`SidebarInset`)也不受影響(BL-616)。
+**範圍 = sidebar 自己的導覽列(`SidebarMenuButton`)**:偵測只看選單列裡的前綴,固定槽也只套在選單列上;放在同一個 sidebar 裡的 `TreeView` 照自己的列幾何(`../TreeView/tree-view.spec.md`「Indent」:箭頭→圖示、圖示→名字都是 gap-2),主內容區(側欄以外、同在 `SidebarProvider` 底下的區域)也不受影響(BL-616)。
 
-**另一組放 `TreeView` 時,選單列與樹各自維持自己的幾何,不保證左右對齊**:開了 `uniformPrefix` 的側欄若另一個 `SidebarGroup` 放 `TreeView`,選單列照固定槽(md 實量:圖示 x=20、名字 x=48),樹照自己的縮排(箭頭 x=16、圖示 x=40、名字 x=64),兩者不對齊、也不為此改任何一邊(BL-616;以下由本規格推得,不是另訂):① `uniformPrefix` 要解的是展開時 logo 與圖示大量混用、使用者期待**選單** label 齊左掃視(上方「什麼時候 opt-in」);樹的名字本來就跟著層級往右縮(`../TreeView/tree-view.spec.md`「Indent」`paddingLeft = depth × indentStep`),不在同一條線上。② 收合成 icon 模式時 `TreeView` 整段隱藏(「規則 3：TreeView 在 icon 模式整個隱藏」),細列上沒有樹與選單對齊的問題;收合前後圖示中心不動只管同一列在展開與收合之間(「尺寸規範」`--sidebar-width-icon` 那一列),不管跨元件。③ 樹是使用者資料、放在自己那一組(「混用」),語意不同層級應該分 `SidebarGroup`、不強迫對齊(「不是這個 use case 就不要開」第一條)。
+**另一組放 `TreeView` 時,選單列與樹各自維持自己的幾何,不保證左右對齊**:開了 `uniformPrefix` 的側欄若另一個 `SidebarGroup` 放 `TreeView`,選單列照固定槽(md 實量:圖示 x=20、名字 x=48),樹照自己的縮排(箭頭 x=16、圖示 x=40、名字 x=64),兩者不對齊、也不為此改任何一邊(BL-616;【AI 推導 2026-12-17】以下由本規格推得,不是另訂):① `uniformPrefix` 要解的是展開時 logo 與圖示大量混用、使用者期待**選單** label 齊左掃視(上方「什麼時候 opt-in」);樹的名字本來就跟著層級往右縮(`../TreeView/tree-view.spec.md`「Indent」`paddingLeft = depth × indentStep`),不在同一條線上。② 收合成 icon 模式時 `TreeView` 整段隱藏(「規則 3：TreeView 在 icon 模式整個隱藏」),細列上沒有樹與選單對齊的問題;收合前後圖示中心不動只管同一列在展開與收合之間(「尺寸規範」`--sidebar-width-icon` 那一列),不管跨元件。③ 樹是使用者資料、放在自己那一組(「混用」),語意不同層級應該分 `SidebarGroup`、不強迫對齊(「不是這個 use case 就不要開」第一條)。
 
 詳細實作機制(啟用後 `SidebarProvider` wrapper 的 CSS `:has()` 偵測選單列同時有 icon 與 avatar 前綴才套固定槽、沒混用完全 no-op;`<ItemIcon>` / `<ItemAvatar>` 自動標記 `data-prefix-type`、`getUniformPrefixSlotStyle()` 算槽寬、CSS variable cascade)見 `item-anatomy.spec.md` 的「Uniform prefix slot」節(含「機制細節」)。
 

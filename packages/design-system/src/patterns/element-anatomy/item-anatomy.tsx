@@ -104,8 +104,7 @@ export function blockAvatarSize(text: RowTextKind, size: RowSize): number {
  *
  * 用法:Row-primitive 頂層容器(例如 `<SidebarProvider uniformPrefix>` 的 wrapper)
  * 把這個 style 套在 `style` prop 上(預先放在 `--item-mixed-prefix-slot` 候選位置,
- * 由外層 CSS `:has()` 條件化套到自己每一列的 `--item-prefix-slot`;Sidebar 只套選單列,
- * 同一個外層裡的 TreeView 與主內容區不吃),那些列裡的 `<ItemPrefix>` /
+ * 由外層 CSS `:has()` 條件化套到自己每一列的 `--item-prefix-slot`,Sidebar 只套選單列),那些列裡的 `<ItemPrefix>` /
  * `<ItemIcon>` / `<ItemAvatar>` 會自動用固定寬槽對齊。
  *
  * 槽寬 = `AVATAR_SIZE.inline[size]`(20/24/24 @ sm/md/lg)——以最大的 inline
