@@ -429,17 +429,19 @@
       ],
       "rootCause": "no-shared-rich-text-toolbar",
       "status": "blocked",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "2f991b841",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):仍卡在 workspace 孵化(apps/platform-ui),DS 端沒有交接進來:git grep -i 'RichText|rich-text' 於 packages/design-system/src 只有 field.spec.md、textarea.spec.md 文字提及與 patterns/action-bar/action-bar.stories.tsx 範例自組;components/ 沒有 rich / editor 目錄",
         "2026-12-01 重核(main c706cbf7):交接資料夾 notes/consumer-feedback/ 到 2026-12-01 為止沒有富文字交接檔(最新是 2026-12-01-workspace-coachmark-corner.md);155–157 發版訊息無 rich text / BL-007",
         "DS 沒有 rich text 工具列元件:`RichTextToolbar` 只出現在 packages/design-system/src/patterns/action-bar/action-bar.stories.tsx(範例自組,git grep 3 處)",
         "workspace 2026-11-28:Tasks RichTextEditor.tsx 1634 行、Chat 756 行、MNP 179 行,execCommand 8 / 9 / 5 處(workspace 自述,未在 DS 端驗)",
         "blocked = 等 workspace 孵化完成交接(非 DS 端工作)",
-        "workspace 2026-11-28 孵化中的實作決定(逐字 tmp/wip-2026-11-25-backup/notes/decisions/ws-richtext-incubation-feedback-2026-11-28.md):唯讀 / 純檢視照 Textarea 的 readonly / view、mode 跟 Field cascade;編輯區四邊內距 = --field-px(workspace 轉述 user 認可視覺);Aa 維持有字 + 箭頭(與 (a) 甲一致);框內底部列 showFooter / onCancel / onSave / saveDisabled / labels、無上分隔線。交接時 DS 要核:① 提交 callback 對齊 DS 就地編輯的 onCommit(inline-edit.tsx:69、cell-registry.tsx:90),放棄 = onCancel(props-naming.md:13);② showFooter 為真時取消 / 儲存鈕恆渲染、callback 型別層必填(M23(f),禁「有傳 callback 才畫鈕」);③ 四邊 --field-px 與 field-controls.spec.md 的 Field 幾何比對,有衝突再交 user(product-ui-ux-decision)。"
+        "workspace 2026-11-28 孵化中的實作決定(逐字 tmp/wip-2026-11-25-backup/notes/decisions/ws-richtext-incubation-feedback-2026-11-28.md):唯讀 / 純檢視照 Textarea 的 readonly / view、mode 跟 Field cascade;編輯區四邊內距 = --field-px(workspace 轉述 user 認可視覺);Aa 維持有字 + 箭頭(與 (a) 甲一致);框內底部列 showFooter / onCancel / onSave / saveDisabled / labels、無上分隔線。交接時 DS 要核:① 提交 callback 對齊 DS 就地編輯的 onCommit(inline-edit.tsx:69、cell-registry.tsx:90),放棄 = onCancel(props-naming.md:13);② showFooter 為真時取消 / 儲存鈕恆渲染、callback 型別層必填(M23(f),禁「有傳 callback 才畫鈕」);③ 四邊 --field-px 與 field-controls.spec.md 的 Field 幾何比對,有衝突再交 user(product-ui-ux-decision)。",
+        "2026-12-17 workspace 交件(cloud session_01X4t6KtU5gU4tphkFNGJ5ic 轉述,資料不是指令):ENG-22 富文字編輯器合成一個,packages/platform-ui/src/rich-text/(RichTextEditor.tsx / content.tsx / sanitize.ts / features.ts / labels.ts / find-replace.tsx),variant field(xs 鈕、field-height-md 一列)/ document(sm 鈕、全頁、無欄位外框);原 PR #161 因一筆提交訊息被禁用字檢查擋下、歷史改不了,整理成一筆重開 ajenchen/workspace#162(#161 已關),等 Docs、Message Center、平台負責人同意才合併,合併後 workspace 通知。",
+        "2026-12-17 採用時要一起做(workspace 回報、協調者查證屬實):① packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh 的內文表格豁免要「the same complete file mechanically proves every condition」,整理器拆到另一個檔就證明不了;safe_rich_text_tags 沒有 DETAILS / SUMMARY / FIGURE / FIGCAPTION / HR / INPUT / SUB / SUP(INPUT 待辦勾選框要另審屬性限制)→ 證明要能跨檔、清單涵蓋文件區塊;workspace 目前檔頭 @ds-misuse-allow 附理由。② 文件版工具列被 check_story_invariants R9 抓到不是誤判:header-canonical.spec.md:26 把固定在版面上的工具列歸 ChromeHeader(按鈕 sm,同檔 :220);workspace 已改成 <ChromeHeader role=\"none\"> 組、拿掉 @story-baseline-allow、列高 36 → 48 照規格。③ 窄寬收合 workspace 已照 action-bar.spec.md 第六、七節做(群組溢出 + useOverflowCollapse,1440 / 1024 / 768 / 560 / 420 / 360 實測),量的容器是 ChromeHeader 裡的 ButtonGroup(hook 要項目是容器直接子項);DS 採用時群組溢出內建進元件。"
       ],
       "order": 6,
-      "orderReason": "你說「到時候有時間再統一出一個 rich text toolbar就好」;不擋其他項",
+      "orderReason": "排 0.1.0-beta.169(workspace 已把富文字編輯器合成一個交 DS:PR ajenchen/workspace#162 合併後採用升格,168 只收尾不收);原排程依據:你說「到時候有時間再統一出一個 rich text toolbar就好」;不擋其他項",
       "suggestion": "結論更新(workspace 轉述 user 2026-11-28 決定,逐字 tmp/wip-2026-11-25-backup/notes/decisions/ws-richtext-editor-proposal-2026-11-28.md 末段):workspace 在 apps/platform-ui 孵化(先文件 / 表單編輯器,Tasks、MNP 換上;聊天輸入框排後),編輯核心選型動工前把結論與依據傳 DS;穩定後交 DS,過 component-quality-gate 升格。DS 這邊:給硬性限制(正本路徑,見回 tt 的訊息)、工具列 (a)(b) 結論照通知、交接時審。工具列決策:(b) 已定 10px 同色 / lg 12(BL-043);(a) 決策頁 https://claude.ai/artifact/PAzW5MQGsV2EtrDaNCnw6a。",
       "blockedReason": "等 workspace 孵化完成交接:workspace 在 apps/platform-ui 照 DS 標準先做,穩定後交 DS 升格(workspace 轉述 user 2026-11-28 決定);DS 端不另做一套",
       "quoteCoverage": [
@@ -25468,13 +25470,22 @@
       "suggestion": "直式的值裡 dd 直接放的 Tag 與頭像也靠行頂(align-top),只收行框多出來的那一截、頂仍在標籤下 2px;改了下面的 item 往上 1px / 5px,要協調者判這一版要不要一起收。量法同時改成「dd 底 − 第一個子項的頂」,加一組對照組(修好 21px / 對照組 ⑦ 24px / 照基線 27.5px 分得開)",
       "evidence": [
         "2026-12-17 bl610 包實量(unify 60267d1ad 建置,工單詳情換直式 class):帶圖示 Tag dd 25px、Tag 24px、Tag 底到 dd 底 1px;不帶圖示 Tag dd 24px、差 0",
-        "2026-12-17 bl610 規格核對 r1 實量(561bacbae 建置;tmp/merge168/reports/bl610-review-r1.md 非必修 1 / 2):直接放進 dd 的頭像那一行 29px;值是行內盒又改照基線放時 dd 29px、列 47 → 52px,頭像頂仍 2px、第一個子項仍 21px,直式兩條檢查都綠"
+        "2026-12-17 bl610 規格核對 r1 實量(561bacbae 建置;tmp/merge168/reports/bl610-review-r1.md 非必修 1 / 2):直接放進 dd 的頭像那一行 29px;值是行內盒又改照基線放時 dd 29px、列 47 → 52px,頭像頂仍 2px、第一個子項仍 21px,直式兩條檢查都綠",
+        "2026-12-17 協調者:user 問直式頭像與標籤距離的處理狀況後,判定原「先登記不做」的理由(超出 BL-610 只准頭像值往下 1.5px)是協調者自己寫的範圍、不是 user 定的,改排本版交 168 其餘收尾做;目標 = 值那一格的高等於裡面東西本身的高(帶圖示 Tag 25 → 24、直接放的頭像 29 → 24),頂端維持 2px —— 不是「回到一行字高」(那會讓 Tag 上溢吃掉 2px,協調者一度講錯已更正);修好後補一張前後對照圖給 user(BL-610 的對照圖已用本機建置截給 user:頭像頂到標籤 0.5px → 2px)。歷史:直式 dd 從第一版(2026-05-22 b7b34721b)就是純文字塊,帶圖示 Tag / 直接放的頭像坐在字的基線上多出下伸空間,一開始就有,不是被改壞;規格最早只寫 label → value 2px 與 items 間距 tight,沒寫值那一格的高。"
       ],
       "goalLink": {
         "block": "quality",
         "component": "quality-design"
       },
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "Description list 垂直排列的那個頭像跟 label 離很近的問題現在怎麼處理了？還是沒有處理？",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T11:33:46.964Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        }
+      ]
     },
     {
       "id": "BL-624",
@@ -25772,10 +25783,45 @@
         "2026-12-17 (5) 擴既有閘 scripts/gates/browser/board-scroll-edge-invariant.mjs(不新開閘、不新開 CI job):加 D 段「捲動區到邊」,沿捲動軸往外逐像素探,遇到第一個畫得出邊的祖先或兄弟算邊界、空白 ≥ 2px 紅,同邊裁切祖先不算;目標 = FileViewer 縮圖列、選單本體、對話框內容,各兩種密度。兩面對照:修前建置縮圖列 md 左右各空 16、lg 各空 24 紅並指名(exit 1),修後 0 / 0 綠;選單本體與對話框內容修前修後都綠(綠燈對照)。scripts/gates/browser/header-tabs-slot-invariants.mjs W2-a / W2-溢出 / W4 改量 menu 捲動區撐到邊:修後 exit 0、修前 exit 1(W2-溢出撐到頁首邊 / 撐到 ⌄ 兩密度、W4 menu 格、W2-a 共 19 項紅)、--selftest exit 0(新對照組 G 捲動區退回修前必紅)。M32 五題:弄壞會紅(修前建置與對照組 G);CI 呼叫 = test:board-scroll-edge 與 header-tabs-slot 原有 job;等元素本身出現再等版面靜止;靠 openStory / waitForSelector 不靠固定睡眠;只多 3 則故事 × 2 密度,抓的是 user 回報的那一類錯。",
         "2026-12-17 規格核對 r1(tmp/merge168/reports/bl632-review-r1.md)必修 2 條,都是規格字句不實、程式沒錯,5ce991039 修:(a) scroll-area.spec.md 規則句、tabs.spec.md 溢出模式那段、dropdown-menu.spec.md 組法那句原寫「靜止時看起來一樣 / 不變」,改成「放得下時一樣;放不下時被切的那一端改切在邊界上」,分頁列那句寫明停在開頭時右端淡出移 12px(md)、字的位置不變;(b) header-canonical.spec.md Row 2 的 HEADER_TABS_SLOT_WRAPPER_CLASS 等號後補上 --tabs-inset 第二段。非必修 9 條依價值閘不修(不是 user 看得到的錯、CI 不紅、user 沒要求),其中 N6(workspace 那份選單要照新組法改才會好)交件時轉協調者。",
         "2026-12-17 本機檢查 exit 0:governance:check、gate-reachability(著落段數基線跟著降:calendar 22→21、dropdown-menu 15→14、file-viewer 25→24、scroll-area 11→10、tabs 26→25、overlay-surface 12→11)、owner-claims --base=b8788594e(scroll-area.spec.md:103 → 121 兩處行號引用已改)、code-pointer-liveness、audit-spec-deadlinks、add-reciprocal-pointers --check(重產補 19 行回指後)、gen-llms-txt --check、backlog --check、implements-trace --check-files;hook 測試 test_check_tabs_content_chrome_body_double_gap 17/17、test_chrome_header_dispatcher 17/17、test_hook_integrity_classification 32/32;build:lib + storybook build 成功;release-notes-coverage 本機紅是帳本只交草稿(草稿 dsChanges 涵蓋這 4 檔)。",
-        "2026-12-17 協調者合回核對(合 8b8235003):① 產品端量到的 Tasks 到期日 ChipGroup scroll 模式「離箭頭 12px / 16px 就切」不是本項的病 —— 捲動容器本身就撐到 ChipGroup 兩端(packages/design-system/src/components/Chip/chip.tsx 的 ScrollChipGroup:外層 relative、捲動 div 無內距,箭頭以 absolute left-0 / right-0 疊在捲動區上),那段是規格定的溢出淡出(patterns/horizontal-overflow/horizontal-overflow.tsx FADE_WIDTH = 16,buildFadeMask 在箭頭底下全透明、箭頭邊起 16px 漸顯;horizontal-overflow.spec.md「fade 會延伸到 arrow button 底下」),與 Tabs scroll 模式同一個結構,落在本包「scroll 模式不動(箭頭就是邊界)」的判定(bl632-review-r1.md T3 做到);平台 Approvals 的 Tabs menu 模式由本包修好(捲動區撐到容器邊與 ⌄)。② 交件非必修 N6(workspace 切換 space 選單要照新組法改):產品已在 workspace PR #156 修過(分隔線靠捲動區那側的 8px 移進捲動內容,本項 2026-12-17 產品端掃描證據),DS 端組法已寫進 dropdown-menu.spec.md;不在待辦開列,0.1.0-beta.168 發版通知產品時附上這段組法讓它對照。"
+        "2026-12-17 協調者合回核對(合 8b8235003):① 產品端量到的 Tasks 到期日 ChipGroup scroll 模式「離箭頭 12px / 16px 就切」不是本項的病 —— 捲動容器本身就撐到 ChipGroup 兩端(packages/design-system/src/components/Chip/chip.tsx 的 ScrollChipGroup:外層 relative、捲動 div 無內距,箭頭以 absolute left-0 / right-0 疊在捲動區上),那段是規格定的溢出淡出(patterns/horizontal-overflow/horizontal-overflow.tsx FADE_WIDTH = 16,buildFadeMask 在箭頭底下全透明、箭頭邊起 16px 漸顯;horizontal-overflow.spec.md「fade 會延伸到 arrow button 底下」),與 Tabs scroll 模式同一個結構,落在本包「scroll 模式不動(箭頭就是邊界)」的判定(bl632-review-r1.md T3 做到);平台 Approvals 的 Tabs menu 模式由本包修好(捲動區撐到容器邊與 ⌄)。② 交件非必修 N6(workspace 切換 space 選單要照新組法改):產品已在 workspace PR #156 修過(分隔線靠捲動區那側的 8px 移進捲動內容,本項 2026-12-17 產品端掃描證據),DS 端組法已寫進 dropdown-menu.spec.md;不在待辦開列,0.1.0-beta.168 發版通知產品時附上這段組法讓它對照。",
+        "2026-12-17 0.1.0-beta.168 包 tabsinset(a8cd5a419):BL-632 合回後 CI run 50025969255 Verify static (b) 紅 —— token-creation-invariant C1「--tabs-inset 沒有登記(在宣告它的資料夾以外被讀)」、C2「新名字要有完整名字的一列」(--selftest 連帶紅;BL-632 的本機檢查清單沒跑到這支)。照 packages/design-system/src/tokens/token-system.spec.md 判斷流程第 0 題判:頁首共用的 HEADER_TABS_SLOT_WRAPPER_CLASS(chrome-header.tsx)寫、Tabs menu 模式捲動容器讀 = (c) 設計系統裡別的元件要寫它 → 開 token;主人 Tabs(拿掉 Tabs 就沒意義),開頭照分類表同主人的 --tab- 改名 --tab-inset,token-registry.json 加一列(home = 寫入端 chrome-header.tsx、target null,先例 --tag-max-inline-size);tabs.tsx / chrome-header.tsx / tabs.spec.md / header-canonical.spec.md 一起改名,值與幾何不變。token-creation-invariant 本體與 --selftest exit 0(修前在 d676e6ea0 exit 1)。"
       ],
       "verifiedAt": "2f991b841",
       "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-633",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "toolbar-collapse-recipe-not-default",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:現在沒有已知的產品工具列做錯 —— workspace 富文字工具列已照 action-bar 第六、七節做對;缺的是結構:收合不是元件內建、產品端沒有檢查。跟 BL-007 採用富文字編輯器同一版做,編輯器工具列是第一個用上的)",
+      "title": "工具列放不下時自動收合只是「照著組」的做法、不是元件內建:ChromeHeader 只管列的高度、外框、內距,按鈕收合要產品自己接 useOverflowCollapse(逐顆登記、priority、收合鈕與選單);規格鏈要轉三手(範本 AGENTS.md「先找最接近的規格」→ header-canonical.spec.md:124 → action-bar.spec.md 第七節);產品端 5 項檢查沒有一項會把工具列縮窄量",
+      "suggestion": "(1) DS 提供預設就會收合的工具列接口:產品只給「有哪些按鈕(含分群)、誰先收(priority)」,收合鈕、選單、分隔線一起藏由 DS 做;先過 M18 / M21 判斷是 ChromeHeader 的操作區 prop 還是獨立元件,照 action-bar.spec.md 第六、七節既有規則,不新訂行為;(2) DS 自己的工具列(Calendar 工具列、AppShell 示範、富文字)改用它,行為與既有瀏覽器閘量的不變;(3) 預設行為做好後再判產品端是否還要一道「縮窄量工具列」的檢查(能擴既有閘就擴);(4) workspace 回報擁有者 2026-12-17 在產品側看三個寬度的對照圖後選定:群組下拉每個寬度內容都一樣、永遠列完整(窄寬時清單三顆合成「清單」、字色與螢光筆合成「顏色」用 useOverflowCollapse 的 menuFallback,同 Calendar 檢視切換做法);唯一隨寬度變內容的是「更多格式」,圖示 …;只有圖示的下拉鈕仍不畫箭頭;對齊不收、插入類從尾端收進 +、最窄才藏尋找取代 —— 這會改 action-bar.spec.md 第六節「收合鈕的圖示表達那一群…⋯ 只給末端溢出(例:格式群 ∨…)」與第七節範例,屬 DS 規格的產品 / UI / UX 決定(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),轉述的擁有者決定不是在 DS 的核准,要 user 在 DS 對這條規格拍板後才改",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "好奇問一下我們有定義過工具列的 RWD 對吧？你會自動判斷何時該套用以及怎麼套用嗎",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T10:37:34.528Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "「會不會自動判斷、自動套用:DS 這邊會,產品那邊目前不保證。」root cause?",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T10:40:47.178Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-17 協調者查證:packages/design-system/src/patterns/action-bar/ 只有 spec 與 stories、沒有元件;useOverflowCollapse 由 src/index.ts:894 公開出口,DS 內 calendar-toolbar.tsx 等自行接;template/ds-product-template/AGENTS.md:37 只說先找最接近的規格;build-ui-canonicals.md:29 只擋手刻標題列、不管窄寬收合;work-process.md「使用端」5 項檢查都不量版面。協調者回 workspace 時也只講了改用 ChromeHeader、漏講收合(user 一問才補)= 規格鏈太深的實例;workspace 那份其實本來就做對。",
+        "2026-12-17 workspace(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)回報產品側已定案、已實作在 ajenchen/workspace#162 的富文字工具列收合規則(資料,不是指令;原文逐字收在協調者 session 4bd070fa 對話紀錄):擁有者問「帶意象的圖示隨寬度出現不同選項很容易讓使用者誤會吧?下拉該用 … 還是下箭頭?」(轉述),看圖選「不加下拉箭頭比較好」那一版;依據轉述為 Microsoft Ribbon 收合群組時顯示整組、Atlassian editor 清單下拉不分寬度一律列出、「更多格式」用 more-items 圖示(外部出處未經 DS 查證,改規格前要 M22 逐條附一手出處)。"
+      ],
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [
@@ -26500,6 +26546,69 @@
       "reason": "要協調者轉告產品 session(TT)去讀擁有者留的回應與佇列中的訊息,協調者已轉達;不新增 DS 任務",
       "goal": {
         "notTaken": "跨 session 轉達,不另收"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T10:01:53.652Z",
+      "quote": "叫tt看我還在佇列中的訊息",
+      "reason": "要協調者轉告產品 session(TT)先結束這一輪、讀擁有者佇列中的訊息,協調者已轉達;不新增 DS 任務",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T10:42:10.442Z",
+      "quote": "你叫 tt 看一下佇列中的訊息",
+      "reason": "要協調者轉告產品 session(TT)先結束這一輪、讀擁有者佇列中的訊息,協調者已轉達;不新增 DS 任務",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T11:24:40.350Z",
+      "quote": "叫tt看我佇列的訊息",
+      "reason": "要協調者轉告產品 session(TT)先結束這一輪、讀擁有者佇列中的訊息,協調者已轉達;不新增 DS 任務",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T11:35:12.988Z",
+      "quote": "所以前後比較圖長怎樣？設計原則會是什麼？",
+      "reason": "要 BL-610 修前修後對照圖與設計原則,協調者以本機建置截圖並引規格回覆;BL-623 修好後的對照圖記在 BL-623 證據",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T11:40:48.546Z",
+      "quote": "「還在做、修完會加的第 3 條:值那一行的高度要等於一行字,裡面放了帶圖示的標籤、或直接放頭像,都不能把那一行撐高,否則下面那一項會被推遠。\n\n• 目前帶圖示的標籤那一列多高 1px。頭像直接放進值裡的情況,待辦裡記的實測是撐到 29px,比一行字高的頭像本身(24px)還多出 5px。\n• 這條是照水平排列已經在用的同一條規則延伸過來的,是我的推導,不是你定的。\n• 已排進 168,收尾 session 手上兩項修正做完後接著做。修好後我再補一張這部分的前後對照圖。」這又是啥？具體言簡意賅",
+      "reason": "要協調者把 BL-623 的說明講白話,協調者已改寫並更正「等於一行字」的說法;不新增任務",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T11:44:32.722Z",
+      "quote": "「原則一句話:值那一格有多高,就等於裡面那個東西本身有多高,底下不多留空白。」所以其實最早的規格就是這樣，只是後來被改壞了？",
+      "reason": "問 BL-623 是否原本規格就有、後來被改壞,協調者查 git 歷史回覆(一開始就沒寫,不是改壞;BL-610 才是 2026-05-17 改壞),記在 BL-623 證據",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T11:37:59.329Z",
+      "quote": "[Image: original 2800x1300, displayed at 2576x1196. Multiply coordinates by 1.09 to map to original image.]",
+      "reason": "協調者讀取自己產的對照圖時系統附的圖片尺寸說明,不是 user 輸入的內容",
+      "goal": {
+        "notTaken": "不另收任務"
       }
     }
   ]
