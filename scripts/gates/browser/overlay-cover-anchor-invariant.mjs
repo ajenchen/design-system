@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「浮層**蓋在錨點上、中心 = 錨點中心**(水平 + 垂直),碰到視窗邊推回、離邊 `collisionPadding` 8」 sha:61f16269ca1a
- * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「兩關任一關看不到就藏(看不到、點不到)」 sha:fcee999fff1d
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「兩關任一關看不到就藏(看不到、點不到)」 sha:46d346040afe
  * @implements-reviewed 2026-12-08: BL-352 把「定位」段的「左右兩側都放不下」與「Align 對齊 canonical」兩塊搬到 elevation.spec.md「擺放」、留一句指標;「不套的兩條」與「Viewport 邊緣」改指那裡;蓋在錨點上與錨點看不看得到的規則一字未改,本閘判定不用改
  * @implements-reviewed 2026-12-08: 兩段多了「左右兩側都放不下」(BL-351,左右側浮層兩側都放不下改到上下 / 推回)與「Viewport 邊緣」那條的指標;同日那一條的「來源」改成只引 BL-351 正本有的原話(加「兩邊都放不下為何不是放在事件下？ssot?」);蓋在錨點上(coverAnchor 不介入那條)與錨點看不看得到的規則一字未改,本閘判定不用改
  * @implements-reviewed 2026-12-11: BL-380 M-11 / L-20 ——「定位」段的「Content size canonical」改成指向 overlay-chrome-sizing.spec.md、「觸發距離 canonical」改成指向 elevation.spec.md「浮層間距」(不再重述 8px 與理由);coverAnchor 例外那一句保留,蓋在錨點上的規則一字未改,本閘判定不用改
- * @implements-reviewed 2026-12-18: BL-NEW-1 ——「定位」段「實作」那一條只把 Radix 出處從 react-popper 1.2.8 的行號換成鎖檔 1.4.3 的實際行號、加一句指向「PopoverAnchor 與 PopoverTrigger 並存」;「邊界案例」段多了那一條(Anchor 與 Trigger 並存時浮層貼 Anchor,由 overlay-placement-invariant.mjs A 列量);蓋在錨點上與錨點看不看得到(兩關)的規則一字未改,本閘判定不用改
+ * @implements-reviewed 2026-12-18: BL-NEW-1 ——「定位」段「實作」那一條只把 Radix 出處從 react-popper 1.2.8 的行號換成鎖檔 1.4.3 的實際行號、加一句指向「PopoverAnchor 與 PopoverTrigger 並存」;「邊界案例」段多了那一條(Anchor 與 Trigger 並存時浮層貼 Anchor,由 overlay-placement-invariant.mjs A 列量),「錨點只露一小條」多了 ③(Radix 外殼上的錨點寬高都是 0、DS 判的有大小 → 不蓋回可見,同由 A 列量;① 視窗與 ② 裁切祖先兩關一字未改,本閘 P 列照舊量);蓋在錨點上與錨點看不看得到(兩關)的規則一字未改,本閘判定不用改
  * @implements-reviewed 2026-12-11: overlay 包規格核對必修 1 ——「不套的兩條」裡懸空的舊段名改指 elevation.spec.md「浮層間距（sideOffset）」(段名照該檔標題的全形括號);蓋在錨點上的規則一字未改,本閘判定不用改
  * @implements-reviewed 2026-12-08: BL-352 規格核對 N3:「定位」段的指標刪掉括號裡重述的第 3 條順序「先對側、再下方、再上方,四側都放不下取空間最大再推回」,只留指向 elevation.spec.md「擺放」;蓋在錨點上的規則一字未改,本閘判定不用改
  * @gate-contract

@@ -4,7 +4,8 @@
  * @implements-reviewed 2026-12-08: BL-353 合回後的語意衝突(規格核對 R2):第 4 條「寫死的值」表刪掉 `_calendar-demo.tsx` `PopoverContent` `side="right"` `align="start"` 那一列 —— BL-353 照 DT-EXAMPLE 刪了那個手刻 Popover(點任務改開 DS Dialog);第 1–3 條與表的格式一字未改,本閘量的是 align 跟著觸發點位置,判定不用改
  * @implements-reviewed 2026-12-08: BL-352 規格核對必修:第 2 條「容器」拆成兩件 ——「容器(第 2 條)」= 觸發點所在那一區,「DS 自動判欄位類選單時量的範圍」= 最近一層對話框 / 側板 / 浮層面板【AI 推導】;欄位類選單補出處、標「比欄位窄」也 start 為 AI 推導;本閘量的正是後者(F-md 列、container-is-viewport 突變)與 W 列,判定不用改
  * @implements-reviewed 2026-12-08: 規格只改第 4 條「寫死的值」表裡 DropdownMenu 停用原因那一列的檔名(dropdown-menu.tsx →「components/DropdownMenu/dropdown-menu-disabled-reason.tsx」:停用原因整段 2026-12-08 原樣搬出,主檔超過 800 行上限);元素、值、理由與第 1–3 條一字未改,本閘判定不用改
- * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「同一組有 `PopoverAnchor`(含 `virtualRef`)時,浮層一律貼它定位、Trigger 只管開關」 sha:fcee999fff1d
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「同一組有 `PopoverAnchor`(含 `virtualRef`)時,浮層一律貼它定位、Trigger 只管開關」 sha:46d346040afe
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「蓋回可見只限 DS 判的就是 Radix 定位用的那一個」 sha:46d346040afe
  * @gate-contract
  *   保證: 錨定浮層的擺放照 `packages/design-system/src/tokens/elevation/elevation.spec.md`「擺放」(BL-352;user 2026-12-08「確保浮層彈出的位置有ssot,不要漂移」),
  *         在 DS 原始碼打包進空白頁的夾具上量畫面:
@@ -36,6 +37,11 @@
  *            DS 鎖檔 React 18 時改用 apps/template 照範本裝的 React 19,REACT19_FROM),A-virtual-anchor-trigger = StrictMode 掛載、Activity 藏了再顯之後
  *            點觸發鈕 → 浮層左緣 = 虛擬錨點左緣、上緣 = 錨點下緣 + 8、看得到(修前 translate(0px, 8px),Radix 藏了外殼、DS 的 data-anchor-shown 又蓋回可見)。
  *            對照列 C-anchor-trigger-normal(一般模式 = 正式建置的路徑,修前修後都綠)、C-anchor-react19-replay(React ≥ 19、StrictMode 與 Activity 真的重掛 ref)。
+ *            A-anchor-mismatch-hidden = Radix 定位用的錨點量不到(外殼上 --radix-popper-anchor-width / height 都是 0px)、DS 判的錨點看得到時,浮層藏著、
+ *            不畫在別處(lib/overlay-anchor-visibility.ts「蓋回可見的前提」;popover.spec.md「錨點只露一小條」③):元素 PopoverAnchor 寫在 PopoverTrigger 前面
+ *            (現行原始碼就不一致,BL-NEW-3)+ StrictMode / Activity 兩格(交錨修正拿掉時不一致)看得到就要貼在錨點;對照列 C-anchor-mismatch-exists 證明
+ *            那一格真的不一致(Radix 0px × 0px、外殼被藏、DS 錨點有大小)。A-caret-anchor-shown = 游標錨點(寬 0、高 20)在裁切容器裡靠邊 4px、Radix 藏了外殼,
+ *            DS 照「只露一小條」蓋回可見、貼在游標下方 —— 寬 0 不是「量不到」;對照列 C-caret-radix-hides 證明 Radix 真的藏了、量到 0 × 20。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;對照列(C:撐滿右欄的 Select —— 選單與欄位等寬,start / end 都對齊;首選側放得下的 Popover 照 Radix
  *       開在右側隔 8)在現行原始碼與每個突變上都綠。
@@ -46,6 +52,9 @@
  *       T-focus-on-mount 兩面對照(2026-12-15):`--root=` 指到 pkg/b163 83af2bcb 的樹(修這一格之前)→ 紅;main 17543fe9 的樹與現行原始碼綠。
  *       A 列兩面對照(2026-12-18,BL-NEW-1):`--root=` 指到 1b557ff3 的樹(git archive,修前)→ A-virtual-anchor-trigger 紅(StrictMode 與 Activity 兩掛都在 (0, 8)、
  *       看得到),兩條對照綠;現行原始碼綠;突變 popover-anchor-no-reconnect-wrap 只紅 A-virtual-anchor-trigger。
+ *       可見判定的守門(同日):修前樹 A-anchor-mismatch-hidden 也紅(三格都看得到、在 (0, 8),Radix 外殼上錨點 0px × 0px、data-anchor-shown);
+ *       突變 anchor-visibility-no-radix-size-guard(拿掉守門)只紅 A-anchor-mismatch-hidden;popover-anchor-no-reconnect-wrap(拿掉交錨修正、守門還在)
+ *       A-anchor-mismatch-hidden 照綠 = 浮層藏著、不在 (0, 8);anchor-visibility-lost-either-axis(寬或高一邊 0 就判量不到)只紅 A-caret-anchor-shown。
  *   綠: 現行原始碼每列都量到且符合。harness 載不起來 / 浮層打不開 / 位置等不到靜止 / 前提不成立(例:該寬的選單不比欄位寬)= 儀器失效
  *       (INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *   註: 不需要 storybook(DS 原始碼打包進空白頁,`scripts/lib/ds-source-harness.mjs`;樣式用同一棵樹編出來的 DS CSS)。認 `--root=`,
@@ -206,6 +215,20 @@ const MUTANTS = [
     file: 'components/Popover/popover.tsx',
     expectRed: ['A-virtual-anchor-trigger'],
     apply: (src) => replaceOnce(src, /if \(next !== source \|\| wrappedAt !== connection\.current\) \{/, 'if (next !== source) {'),
+  },
+  {
+    id: 'anchor-visibility-no-radix-size-guard',
+    what: '錨點可見判定拿掉「Radix 的錨點量不到就不蓋回」(BL-NEW-1 修前的判定):DS 判登記處的錨點看得到,就把 Radix 對 0×0 錨點藏起的浮層蓋回可見 → 畫在 (0, 8)',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['A-anchor-mismatch-hidden'],
+    apply: (src) => replaceOnce(src, /node\.toggleAttribute\(SHOWN, !hidden && !lost && /, 'node.toggleAttribute(SHOWN, !hidden && '),
+  },
+  {
+    id: 'anchor-visibility-lost-either-axis',
+    what: '「Radix 的錨點量不到」改成寬或高任一邊是 0:游標類的虛擬錨點(寬 0)被誤判成量不到,只露一小條時不再蓋回可見',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['A-caret-anchor-shown'],
+    apply: (src) => replaceOnce(src, /radix\.width === 0 && radix\.height === 0/, '(radix.width === 0 || radix.height === 0)'),
   },
   {
     id: 'hovercard-padding-12',
@@ -434,6 +457,44 @@ function LinkForm({ id }) {
     </div>
   )
 }
+// 元素錨點寫在 Trigger 前面(BL-NEW-3 的寫法,任何 React 版本、正式建置也一樣):子樹的 ref 依序接上,Trigger 外層最後接上、把 Radix 的錨點換成觸發鈕,
+// 接著 Trigger 拿掉外層、按鈕重掛 → Radix 的錨點停在已脫離的舊按鈕(0×0),DS 登記處的錨點是選取範圍 —— 兩者不一致(lib/overlay-anchor-visibility.ts「蓋回可見的前提」)
+function OrderForm({ id }) {
+  const probe = React.useCallback((el) => { if (el) window.__aRefAttach[id] = (window.__aRefAttach[id] ?? 0) + 1 }, [id])
+  return (
+    <div ref={probe}>
+      <Popover>
+        <PopoverAnchor asChild><span data-a-selection="" style={{ position: 'fixed', left: 480, top: 260, width: 160, height: 20 }}>第三季營收報告</span></PopoverAnchor>
+        <PopoverTrigger asChild><button data-a-trigger="" style={{ position: 'fixed', left: 120, top: 80 }}>連結</button></PopoverTrigger>
+        <PopoverContent side="bottom" align="start" data-a-content="" onOpenAutoFocus={(e) => e.preventDefault()}>
+          <PopoverBody>貼上網址,連到選取的文字</PopoverBody>
+        </PopoverContent>
+      </Popover>
+    </div>
+  )
+}
+// 游標錨點(寬 0、高一行字):留言輸入框裡打「@」,提及名單貼在游標下方;游標在輸入框右緣往內 4px —— Radix(1.4 起對裁切祖先扣 collisionPadding 8)
+// 判錨點被裁、藏起外殼,DS 判只露一小條照畫(popover.spec.md「錨點只露一小條」②)而蓋回可見;寬 0 不是「量不到」,不得因此被藏
+function MentionForm({ id }) {
+  const caret = React.useRef(null)
+  const anchor = React.useMemo(() => ({ current: { getBoundingClientRect: () => caret.current.getBoundingClientRect(), get contextElement() { return caret.current } } }), [])
+  const probe = React.useCallback((el) => { if (el) window.__aRefAttach[id] = (window.__aRefAttach[id] ?? 0) + 1 }, [id])
+  return (
+    <div ref={probe}>
+      <div data-a-field="" style={{ position: 'fixed', left: 400, top: 200, width: 300, height: 120, overflow: 'hidden' }}>
+        <span>請 @</span>
+        <span ref={caret} data-a-selection="" style={{ position: 'absolute', left: 296, top: 40, width: 0, height: 20, display: 'block' }} />
+      </div>
+      <Popover>
+        <PopoverAnchor virtualRef={anchor} />
+        <PopoverTrigger asChild><button data-a-trigger="" style={{ position: 'fixed', left: 120, top: 80 }}>提及</button></PopoverTrigger>
+        <PopoverContent side="bottom" align="start" data-a-content="" onOpenAutoFocus={(e) => e.preventDefault()}>
+          <PopoverBody>林怡君、陳建宏、王雅婷</PopoverBody>
+        </PopoverContent>
+      </Popover>
+    </div>
+  )
+}
 function ActivityCase({ id }) {
   const [mode, setMode] = React.useState('visible')
   window.__aActivity[id] = setMode
@@ -445,7 +506,7 @@ window.__aMount = (mode) => {
   host.setAttribute('data-a-host', id)
   document.body.appendChild(host)
   const root = createRoot(host)
-  const el = mode === 'activity' ? <ActivityCase id={id} /> : <LinkForm id={id} />
+  const el = mode === 'activity' ? <ActivityCase id={id} /> : mode === 'order' ? <OrderForm id={id} /> : mode === 'caret' ? <MentionForm id={id} /> : <LinkForm id={id} />
   root.render(mode === 'strict' ? <React.StrictMode>{el}</React.StrictMode> : el)
   window.__aRoots[id] = { root, host }
   return id
@@ -504,7 +565,9 @@ async function runAnchorChecks(page, code) {
         const wrapper = c.parentElement
         const r = c.getBoundingClientRect(), a = s.getBoundingClientRect()
         return {
-          content: { l: +r.left.toFixed(2), t: +r.top.toFixed(2) }, anchor: { l: +a.left.toFixed(2), b: +a.bottom.toFixed(2) },
+          content: { l: +r.left.toFixed(2), t: +r.top.toFixed(2) }, anchor: { l: +a.left.toFixed(2), b: +a.bottom.toFixed(2), w: +a.width.toFixed(2), h: +a.height.toFixed(2) },
+          // Radix 量到的錨點大小(react-popper size 中介層寫在外殼上的值)= 它定位用的那一個;已脫離的元素是 0px × 0px
+          radixAnchor: { w: wrapper?.style.getPropertyValue('--radix-popper-anchor-width') || null, h: wrapper?.style.getPropertyValue('--radix-popper-anchor-height') || null },
           visible: getComputedStyle(c).visibility !== 'hidden', transform: wrapper?.style.transform ?? null,
           // 診斷:Radix 藏了外殼(hideWhenDetached)、DS 判錨點看得到而蓋回可見(lib/overlay-anchor-visibility.ts data-anchor-shown)
           wrapperVisibility: wrapper?.style.visibility || null, anchorShown: c.hasAttribute('data-anchor-shown'),
@@ -515,15 +578,29 @@ async function runAnchorChecks(page, code) {
       if (await page.$('[data-a-content]')) throw new InstrumentError(`${id}:卸掉這一掛之後浮層還在,下一掛會讀到舊的`)
       // 規格值:貼在錨點下方、隔 GAP;align="start" → 左緣 = 錨點左緣
       const atAnchor = Math.abs(m.content.l - m.anchor.l) <= TOL && Math.abs(m.content.t - (m.anchor.b + GAP)) <= TOL
-      return { id, mode, ...m, ok: atAnchor && m.visible && m.errors.length === 0 }
+      return { id, mode, ...m, atAnchor, ok: atAnchor && m.visible && m.errors.length === 0 }
     }
     const normal = await runCase('normal')
     const strict = await runCase('strict')
     const activity = await runCase('activity')
-    const brief = ({ id, content, anchor, visible, transform, wrapperVisibility, anchorShown, errors }) => ({ id, content, anchor, visible, transform, wrapperVisibility, anchorShown, errors })
+    const order = await runCase('order')
+    const caret = await runCase('caret')
+    const brief = ({ id, content, anchor, radixAnchor, visible, transform, wrapperVisibility, anchorShown, errors }) => ({ id, content, anchor, radixAnchor, visible, transform, wrapperVisibility, anchorShown, errors })
+    const px = (v) => (v == null ? NaN : Number.parseFloat(v))
     check('A-virtual-anchor-trigger', 'contract', `PopoverAnchor virtualRef + PopoverTrigger(React 19 開發版 StrictMode 掛載 / Activity 由藏到顯):浮層貼在虛擬錨點下方隔 ${GAP}、左緣對齊、看得到(BL-NEW-1;修前 translate(0px, 8px))`,
       strict.ok && activity.ok, [strict, activity].map(brief))
     check('C-anchor-trigger-normal', 'control', `同一組在一般模式(= 正式建置的路徑,沒有重放):浮層貼在虛擬錨點下方隔 ${GAP}、左緣對齊 —— 修法不改這條路`, normal.ok, brief(normal))
+    // 錨點不一致時不畫在別處(lib/overlay-anchor-visibility.ts「蓋回可見的前提」):看得到就要貼在錨點,不然就藏著 —— 不得看得到又不在錨點(畫在 (0, 8))。
+    // 三格:元素錨點寫在 Trigger 前面(現行原始碼就不一致)、StrictMode / Activity 的 virtualRef(交錨修正拿掉時不一致;突變 popover-anchor-no-reconnect-wrap 下這條要照綠)
+    const mismatchCells = [order, strict, activity]
+    check('A-anchor-mismatch-hidden', 'contract', 'Radix 定位用的錨點量不到(0×0)、DS 判的錨點看得到時,浮層藏著、不畫在別處:三格(元素 PopoverAnchor 寫在 PopoverTrigger 前面 / StrictMode / Activity)看得到就貼在錨點(2026-12-18;修前 translate(0px, 8px)、看得到)',
+      mismatchCells.every((c) => (!c.visible || c.atAnchor) && c.errors.length === 0), mismatchCells.map(brief))
+    check('C-anchor-mismatch-exists', 'control', '元素 PopoverAnchor 寫在 PopoverTrigger 前面那一格真的不一致:Radix 外殼上的錨點 0px × 0px、Radix 藏了外殼,DS 的錨點(選取範圍)有大小 —— 上一條不是空轉(BL-NEW-3 修好後這條會紅,要換一格不一致的寫法)',
+      px(order.radixAnchor.w) === 0 && px(order.radixAnchor.h) === 0 && order.wrapperVisibility === 'hidden' && order.anchor.w > 0 && order.anchor.h > 0, brief(order))
+    check('A-caret-anchor-shown', 'contract', `游標錨點(寬 0、高一行字)在裁切容器裡靠邊 4px、Radix 藏了外殼:DS 照判只露一小條 → 照畫,浮層貼在游標下方隔 ${GAP}、看得到 —— 寬 0 不是「量不到」(popover.spec.md「錨點只露一小條」②)`,
+      caret.ok, brief(caret))
+    check('C-caret-radix-hides', 'control', '游標那一格 Radix 真的藏了外殼、量到的錨點寬 0 高 20:上一條量的是 DS 蓋回可見的那條路,不是 Radix 本來就沒藏',
+      caret.wrapperVisibility === 'hidden' && px(caret.radixAnchor.w) === 0 && px(caret.radixAnchor.h) === 20, brief(caret))
     const attach = { normal: normal.refAttach, strict: strict.refAttach, activity: activity.refAttach }
     check('C-anchor-react19-replay', 'control', 'harness 是 React 19 開發版、真的會重掛 ref:一般模式 ref 掛 1 次、StrictMode 2 次、Activity 藏了再顯 2 次(React 18 只重跑 effect,A 列量不到)',
       Number.parseInt(react, 10) >= 19 && attach.normal === 1 && attach.strict === 2 && attach.activity === 2, { react, attach })
