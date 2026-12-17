@@ -10,7 +10,8 @@
 //     呼叫端(merge-point --apply)要協調者寫理由才放行,照印出來(M37 第八種形狀:沒看到 ≠ 沒發生)。
 //   - 對話紀錄裡有這段字、但出現在 AI 的回覆、工具輸出、子代理派工單、hook 回饋或背景通知 → 不算(那些不是 user 打的字);
 //     出現在別的 session / 代理轉進來的訊息 → 「轉述」(relayed):跟轉述一字不差,但不證明 user 這樣說過,登記時 ref 要寫明是轉述。
-//     user 訊息只認 approval-evidence.mjs 的 userVoiceText(發版同意與核准閘同一支,M17):role=user 的文字訊息(不是 isMeta、不是工具結果),
+//     user 訊息只認 approval-evidence.mjs 的 userVoiceText(發版同意與核准閘同一支,M17):role=user 的文字訊息(不是 isMeta、不是工具結果、
+//     來源欄位不是排程 / 代理 / 背景通知 / 宿主合成 —— 判定在同一檔的 promptRecordOrigin,2026-12-18 排程提示含「發版」事故後補),
 //     加上 AI 忙時 user 送來、記成 type attachment / queued_command(commandMode prompt、origin.kind human)的那一則(BL-274(4);
 //     0.1.0-beta.167 ad1ba21e 有 5 則,原本整則讀不到);另外不是 isSidechain(子代理紀錄裡的「user」是協調者的派工單)、不是 isCompactSummary(壓縮摘要)、
 //     整則是文字(不是 tool_result)、有 origin 時 origin.kind = human;再經 release-consent-language.mjs 的 userVoiceOfPrompt 剝掉通知 / 跨 session 訊息框
@@ -28,7 +29,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { loadConsentPolicy, userVoiceOfPrompt } from './release-consent-language.mjs'
-import { userVoiceText } from '../../packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs'
+import { promptRecordOrigin, userVoiceText } from '../../packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs'
 
 /** 比對用:⏎ 與所有空白拿掉。 */
 export const quoteKey = (text) => String(text ?? '').replace(/⏎/g, '').replace(/\s+/gu, '')
@@ -236,4 +237,76 @@ export function goalUnjudgedPrompts(prompts, doc, policy = loadConsentPolicy()) 
     out.push({ at: prompt.at, text: prompt.text, matches: [...new Set(matches.map((entry) => entry.where))] })
   }
   return out
+}
+
+// ── 發版同意的來源核對(2026-12-18 排程提示含「發版」被記成發版同意;M37:UserPromptSubmit 的 prompt ≠ user 打的字)──────────
+// UserPromptSubmit 不只在 user 打字時觸發:排程(CronCreate / /loop)、背景代理回報、別的 session 傳來的訊息都會觸發,
+// 而 hook 的 stdin 沒有任何來源欄位(code.claude.com/docs/en/hooks.md「UserPromptSubmit」;2.1.347 實測 stdin 只有
+// session_id / transcript_path / cwd / prompt_id / permission_mode / hook_event_name / prompt)。來源只寫在對話紀錄那一筆上,
+// 而那一筆在 hook 跑的當下**還沒寫進檔**(同一份實測:第一則時檔案不存在,第二則時只有排隊紀錄、沒有那一筆;hook 擋得下
+// prompt,所以 harness 等 hook 跑完才寫)。所以判定分兩段:hook 當下記下 prompt_id 與 session_id,讀同意的時候(release:auto /
+// status)再用這一支找那一筆、照 promptRecordOrigin 判。找不到 / 讀不到 → 不算 user(fail closed),由呼叫端說出原因。
+
+const REFERENCE_ID = /^[A-Za-z0-9_-]{8,128}$/
+
+/**
+ * 一則 prompt 在對話紀錄裡的那一筆(Claude Code 紀錄的 promptId;hook stdin 叫 prompt_id)。同一個 promptId 也掛在那一回合的
+ * 工具結果與注入上 —— 取 turnPromptId 也等於它的那一筆(prompt 本身),沒有就取檔案順序第一筆不是工具結果的 role=user 紀錄。純函式。
+ */
+export function promptRecordOfTranscript(text, promptId) {
+  if (!REFERENCE_ID.test(String(promptId ?? ''))) return null
+  let first = null
+  for (const line of String(text).split('\n')) {
+    if (!line.startsWith('{') || !line.includes(promptId)) continue
+    let entry
+    try { entry = JSON.parse(line) } catch { continue }
+    if (entry?.promptId !== promptId || entry.type !== 'user' || entry.message?.role !== 'user') continue
+    const content = entry.message.content
+    if (Array.isArray(content) && content.some((block) => block?.type === 'tool_result')) continue
+    if (entry.turnPromptId === promptId) return entry
+    first ??= entry
+  }
+  return first
+}
+
+/** 不會再變的判定(那一筆就是不是 user 打的 / 沒有來源欄位 / 字對不上):讀同意的一方可以把這份收據丟掉。 */
+export const SETTLED_NOT_USER = Object.freeze(['not-user', 'unlabeled', 'mismatch'])
+
+/**
+ * 這則發版同意的原話是不是 user 本人打的字。回傳 { status, reason, file?, at? }:
+ *   user         = 對話紀錄裡 prompt_id 那一筆的來源欄位寫明是 user 打的,而且字含這段原話;
+ *   not-user     = 那一筆是排程 / 代理 / 背景通知 / 系統送的(promptRecordOrigin);
+ *   unlabeled    = 那一筆沒有來源欄位 —— 確認不了,不算;
+ *   mismatch     = 那一筆的字不含這段原話;
+ *   not-found    = 讀得到這個 session 的紀錄,但還沒有那一筆(hook 當下就是這樣,見上方);
+ *   unmeasured   = 找不到這個 session 的紀錄(雲端 session、別台電腦)—— 量不到,不是通過;
+ *   no-reference = 沒有 prompt_id / session_id(舊版 hook、沒轉交這兩個欄位的入口)。
+ * 只有 user 算數;其餘一律不算(fail closed),呼叫端照 reason 說出來。
+ * transcripts = 呼叫端另外給的紀錄檔(hook 當下的快照);roots = 找 session 紀錄的資料夾(transcriptRoots)。
+ */
+export function consentPromptProvenance({ promptId, sessionId, quote, transcripts = [], roots = transcriptRoots() } = {}) {
+  if (!REFERENCE_ID.test(String(promptId ?? '')) || !REFERENCE_ID.test(String(sessionId ?? ''))) {
+    return { status: 'no-reference', reason: '收據沒有記下是哪一則訊息(prompt_id / session_id),確認不了是不是 user 本人打的字' }
+  }
+  const files = [...new Set([...transcripts.filter(Boolean), ...findSessionTranscripts([String(sessionId).toLowerCase()], roots)])]
+    .filter((file) => existsSync(file))
+  let read = 0
+  for (const file of files) {
+    let text
+    try { text = readFileSync(file, 'utf8'); read += 1 } catch { continue }
+    const record = promptRecordOfTranscript(text, promptId)
+    if (!record) continue
+    const at = record.timestamp ?? ''
+    const { origin, reason } = promptRecordOrigin(record)
+    if (origin === 'unlabeled') return { status: 'unlabeled', reason: `對話紀錄裡 prompt_id ${promptId} 那一則沒有來源欄位,確認不了是 user 打的字`, file, at }
+    if (origin !== 'user') return { status: 'not-user', reason: `對話紀錄裡 prompt_id ${promptId} 那一則的來源是「${reason}」`, file, at }
+    const said = userVoiceText(record)
+    if (!said) return { status: 'not-user', reason: `對話紀錄裡 prompt_id ${promptId} 那一則的內文是通知 / 摘要`, file, at }
+    const key = quoteKey(quote)
+    if (!key || !quoteKey(said).includes(key)) return { status: 'mismatch', reason: `對話紀錄裡 prompt_id ${promptId} 那一則的字不含收據的原話`, file, at }
+    return { status: 'user', reason: `對話紀錄裡 prompt_id ${promptId} 那一則是 user 打的字(${reason})`, file, at }
+  }
+  return read
+    ? { status: 'not-found', reason: `session ${sessionId} 的對話紀錄裡還沒有 prompt_id ${promptId} 那一則` }
+    : { status: 'unmeasured', reason: `本機找不到 session ${sessionId} 的對話紀錄(量不到,不算通過)` }
 }

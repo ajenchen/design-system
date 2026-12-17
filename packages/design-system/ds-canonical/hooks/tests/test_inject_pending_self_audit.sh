@@ -256,6 +256,31 @@ else
 fi
 teardown_proj
 
+# ── Test 10(2026-12-18):「收到」只有 user 本人說才算確認 —— 背景通知、排程提示、宿主合成裡的「收到」不關掉提醒 ──
+#   判斷住 lib/_turn_boundary.sh(governance_human_texts);改前 role=user 全收,這一格紅(提醒被吞掉)。另一面:user 本人說「收到」→ 安靜。
+echo "Test 10: acknowledge words only count when the user typed them"
+for CASE in notification scheduled synthetic human; do
+  setup_proj
+  NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  printf '{"ts":"%s","warnings":"\\n  • Provenance warning"}\n' "$NOW" > "$STATE_DIR/self-audit-warnings.jsonl"
+  case "$CASE" in
+    notification) EXTRA='{"turnOrigin":"task_notification","promptSource":"system","origin":{"kind":"task-notification"}}' ;;
+    scheduled)    EXTRA='{"isMeta":true,"turnOrigin":"scheduled","promptSource":"system","wakeupSource":"schedule_wakeup"}' ;;
+    synthetic)    EXTRA='{"turnOrigin":"host_synthetic","promptSource":"sdk"}' ;;
+    human)        EXTRA='{"turnOrigin":"human","promptSource":"sdk","origin":{"kind":"human"}}' ;;
+  esac
+  jq -cn --argjson extra "$EXTRA" '{type:"user",message:{role:"user",content:"收到,背景工作已完成"}} + $extra' > "$TMP_PROJ/ack-transcript.jsonl"
+  STDOUT=$(jq -cn --arg tp "$TMP_PROJ/ack-transcript.jsonl" '{hook_event_name:"UserPromptSubmit",transcript_path:$tp}' | bash "$HOOK" 2>&1)
+  if [ "$CASE" = human ]; then
+    if [ -z "$STDOUT" ]; then echo "  PASS  Test 10 ($CASE:user 本人說收到 → 安靜)"; PASS=$((PASS+1))
+    else echo "  FAIL  Test 10 ($CASE) output=${STDOUT:0:200}"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 10 $CASE"; fi
+  else
+    if printf '%s' "$STDOUT" | grep -q "Provenance warning"; then echo "  PASS  Test 10 ($CASE 裡的收到不算 user 確認 → 照常注入)"; PASS=$((PASS+1))
+    else echo "  FAIL  Test 10 ($CASE) output=${STDOUT:0:200}"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 10 $CASE"; fi
+  fi
+  teardown_proj
+done
+
 # ── Summary ──
 echo ""
 echo "── Summary ──"

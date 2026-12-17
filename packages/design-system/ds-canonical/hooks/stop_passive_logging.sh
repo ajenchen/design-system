@@ -40,6 +40,8 @@ source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY:PASSIVE_LOGGING_PROVIDER_RESOLVER_UNAVAILABLE\n' >&2
   exit 70
 }
+# R2 只收 user 本人說的話:判斷住 lib/_turn_boundary.sh(載不到 → R2 不收,寧缺勿把子代理報告記成 user 糾正)
+source "$(dirname "$0")/lib/_turn_boundary.sh" 2>/dev/null || governance_human_texts() { return 0; }
 set -uo pipefail
 
 INPUT=$(cat 2>/dev/null || echo "{}")
@@ -116,8 +118,9 @@ rule_harvest_corrections() {
 
   local timestamp corrections count escaped
   timestamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-  corrections=$(tail -500 "$TRANSCRIPT_PATH" 2>/dev/null \
-    | jq -r 'select(.type=="user") | .message.content? // empty | if type=="string" then . else (.[]? | select(.type=="text") | .text) end' 2>/dev/null \
+  # 2026-12-18:只看 user 本人說的話(lib/_turn_boundary.sh governance_human_texts)。先前 `select(.type=="user")` 把子代理交件報告、
+  # 排程提示、背景通知都當成 user 的糾正收進來(session 4bd070fa 的 user-corrections.jsonl 那筆 sample 就是子代理報告)。
+  corrections=$(governance_human_texts "$TRANSCRIPT_PATH" 500 2>/dev/null \
     | grep -E '不是|不對|錯了|應該|糾正|為什麼沒|先不管|之後再|別再|不要' \
     | awk 'NR <= 5' || true)
 

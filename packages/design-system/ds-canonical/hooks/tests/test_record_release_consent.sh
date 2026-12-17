@@ -8,6 +8,8 @@
 #   · 否定詞要帶發版受詞:「不要發生問題」不得被當成撤回
 #   · A-不-A 問句「要不要發版」字面內嵌「不要發版」,不得被當成撤回
 #   · 只是提到發版(上次發版後的異動 / 已發布的元件)不落地也不撤回、要出聲;「先不發版」「延後發版」這類是撤回
+#   · 不是 user 打的 prompt(排程、代理、別的 session)也會觸發本 hook:對話紀錄那一筆寫明不是 user 打的 → 不落地、要出聲;
+#     那一筆還沒寫進紀錄(實測平常就是這樣)→ 只暫存,release:auto 對過才算;沒有 prompt_id → 不落地、要出聲(第 18 格,2026-12-18)
 #
 # **隔離**:先前版本 `TMP=$(mktemp -d)` 沒有守衛,沙箱裡 mktemp 失敗回空 → `cd ""` 留在真 repo
 # → 測試把 user 真正的同意收據覆寫/刪除(2026-09-20 實際發生三次)。現在兩道:
@@ -31,6 +33,10 @@ if [ -z "$TMP" ] || [ ! -d "$TMP" ]; then
 fi
 export GOVERNANCE_RELEASE_CONSENT_DIR="$TMP/consent"
 FILE="$GOVERNANCE_RELEASE_CONSENT_DIR/current.json"
+# 對話紀錄的資料夾也導進沙箱(來源核對用;不得讀到本機真的對話紀錄)
+export GOVERNANCE_TRANSCRIPT_ROOTS="$TMP/transcripts"
+mkdir -p "$GOVERNANCE_TRANSCRIPT_ROOTS/proj"
+SESSION="consent-hook-test-session"
 
 # 真 repo 收據的事前指紋(最後要驗它沒被動過)
 real_fingerprint() { ls -1 "$REAL_CONSENT" 2>/dev/null | sort | shasum -a 256 | cut -d' ' -f1; }
@@ -39,7 +45,28 @@ REAL_BEFORE=$(real_fingerprint)
 cd "$TMP" && git init -q . && git config user.email t@t && git config user.name t \
   && git commit -q --allow-empty -m init && git switch -q -c claude/feature
 
-run() { printf '{"prompt":%s}' "$(printf '%s' "$1" | jq -Rs .)" | bash "$HOOK"; }
+# run_as <來源> <prompt>:照 Claude Code 的形狀送 stdin(prompt + prompt_id + session_id + transcript_path)。
+#   human     = user 本人打的,而且快照裡已經有那一筆(來源欄位 turnOrigin human)—— 第 1–17 格都用這個,只驗語言判準與收據;
+#   scheduled = 排程觸發(事故那一型:isMeta、promptSource system、turnOrigin scheduled、wakeupSource),快照裡有那一筆;
+#   later     = 快照裡還沒有那一筆(2.1.347 實測:hook 跑完 harness 才寫那一筆;平常就是這樣);
+#   noref     = stdin 沒有 prompt_id / session_id(舊版入口)。
+N=0
+run_as() {
+  N=$((N+1)); PID="prompt-$N-fixture"; SNAP="$TMP/snap-$N.jsonl"
+  case "$1" in
+    human) jq -cn --arg id "$PID" --arg t "$2" \
+      '{type:"user",promptId:$id,turnPromptId:$id,promptSource:"sdk",turnOrigin:"human",origin:{kind:"human"},message:{role:"user",content:$t}}' > "$SNAP" ;;
+    scheduled) jq -cn --arg id "$PID" --arg t "$2" \
+      '{type:"user",isMeta:true,promptId:$id,turnPromptId:$id,promptSource:"system",turnOrigin:"scheduled",wakeupSource:"schedule_wakeup",message:{role:"user",content:$t}}' > "$SNAP" ;;
+    *) : > "$SNAP" ;;
+  esac
+  if [ "$1" = noref ]; then
+    printf '{"prompt":%s}' "$(printf '%s' "$2" | jq -Rs .)" | bash "$HOOK"
+  else
+    jq -cn --arg p "$2" --arg id "$PID" --arg s "$SESSION" --arg tx "$SNAP" '{prompt:$p,prompt_id:$id,session_id:$s,transcript_path:$tx}' | bash "$HOOK"
+  fi
+}
+run() { run_as human "$1"; }
 check() { if [ "$2" = "yes" ] && [ -f "$3" ]; then echo "  PASS  $1"; PASS=$((PASS+1));
           elif [ "$2" = "no" ] && [ ! -f "$3" ]; then echo "  PASS  $1"; PASS=$((PASS+1));
           else echo "  FAIL  $1"; FAIL=$((FAIL+1)); fi; }
@@ -209,6 +236,20 @@ if [ -n "$U_GROUP" ]; then
         node scripts/run-provider-hook.mjs --provider claude --event UserPromptSubmit --group "$U_GROUP") 2>&1)
   printf '%s' "$U_OUT" | grep -q "未記錄為同意" && ! printf '%s' "$U_OUT" | grep -q "record_release_consent.sh:PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE"
   assert "15. 經正式入口:問句提示送到、沒有 INTEGRITY_FAILURE 降級" $?
+  # 15b(2026-12-18):正式入口要把 prompt_id 轉交給本 hook(scripts/run-provider-hook.mjs),來源核對才拿得到這一則的編號。
+  #     用排程提示(改後一律拒收,不寫任何收據 —— 入口不轉交 GOVERNANCE_RELEASE_CONSENT_DIR,寫了就會寫進真 repo,第 12 格會抓到)。
+  #     入口沒轉交 prompt_id → 印「收不到這一則在對話紀錄裡的編號」;轉交了、快照裡那一筆是排程 → 印「這則不是你打的字」。
+  U_TX2="$(cd "$TMP" && pwd -P)/u-transcript-cron.jsonl"
+  U_CRON="排程巡檢:需要擁有者決定的事(BL-507 A/B、發版、4 張視覺基準圖)只記進清單"
+  jq -cn --arg t "$U_CRON" '{type:"user",isMeta:true,promptId:"prompt-runner-cron",turnPromptId:"prompt-runner-cron",promptSource:"system",turnOrigin:"scheduled",wakeupSource:"schedule_wakeup",message:{role:"user",content:$t}}' > "$U_TX2"
+  U_OUT2=$(jq -cn --arg tx "$U_TX2" --arg cwd "$U_REPO" --arg p "$U_CRON" \
+      '{hook_event_name:"UserPromptSubmit",prompt:$p,prompt_id:"prompt-runner-cron",transcript_path:$tx,session_id:"consent-runner-test",cwd:$cwd}' \
+    | (cd "$U_REPO" && env -i HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" GOVERNANCE_READ_ONLY=1 \
+        node scripts/run-provider-hook.mjs --provider claude --event UserPromptSubmit --group "$U_GROUP") 2>&1)
+  # 結束碼先存下來:寫成 assert "…$(…)…" $? 的話,$? 拿到的是訊息裡那段指令替換的結束碼(恆 0),這格會永遠綠(改前實測抓到)
+  printf '%s' "$U_OUT2" | grep -q "這則不是你打的字"; U_REFUSED=$?
+  U_HINT=$(printf '%s' "$U_OUT2" | grep -o '收不到這一則在對話紀錄裡的編號\|已記錄發版同意' | head -1)
+  assert "15b. 經正式入口:prompt_id 與快照轉交到 hook,排程提示被認出來、不落地(${U_HINT:-沒有落地字樣})" $U_REFUSED
 else
   assert "15. 經正式入口:registrations.json 找不到本 hook 的 UserPromptSubmit 群組" 1
 fi
@@ -240,6 +281,66 @@ C_GROUPS="$(jq -c '[.hooks.UserPromptSubmit[] | select(any(.hooks[]; .hook == "r
 C_ASYNC="$(jq -r '[.hooks.UserPromptSubmit[]?.hooks[]? | select(.async == true or .asyncRewake == true)] | length' "$C_SETTINGS" 2>/dev/null)"
 [ "$C_GROUPS" = '[{"hooks":["record_release_consent.sh"],"async":false}]' ] && [ "$C_ASYNC" = "0" ]
 assert "17. 本支在 UserPromptSubmit 自成一組、同步(groups=${C_GROUPS:-<unreadable>} asyncPromptHandlers=${C_ASYNC:-<unreadable>})" $?
+
+
+# 18(2026-12-18 事故;M37:「UserPromptSubmit 的 prompt」≠「user 打的字」):協調者的排程提示含「發版」→ 記成待綁定。
+#     三面對照(改前:18a / 18c / 18e 紅 —— 改前 hook 不看來源,三格都寫出收據;18b / 18d / 18f 改前改後都綠)。
+#     排程提示取自事故那一則(session 4bd070fa 第 15654 行)的第 4 點,前置格證明它照語言判準是「同意」,所以只能靠來源擋。
+CRON='ds-168 協調者定時巡檢(擁有者睡覺中)。4. 需要擁有者決定的事(BL-507 A/B、發版、BL-634 的 4 張視覺基準圖)只記進「待擁有者」清單,不要停工'
+CANDIDATES="$GOVERNANCE_RELEASE_CONSENT_DIR/candidates"
+SETTLE="$TMP/settle.mjs"
+cat > "$SETTLE" <<'MJS'
+const m = await import(process.argv[2])
+for (const line of m.describeSettledConsent(m.settleConsentCandidates())) console.log(line)
+MJS
+settle() { node "$SETTLE" "$REPO_ROOT/scripts/tools/release-orchestrator.mjs" 2>/dev/null; }
+printf '%s' "$CRON" | node "$REPO_ROOT/scripts/lib/release-consent-language.mjs" 2>/dev/null | grep -q '^consent'
+assert "18. 前置:事故那則排程提示照語言判準是「同意」(下面幾格才不是空跑)" $?
+for WHERE in claude/another-branch main; do
+  git switch -q -C "$WHERE"
+  rm -rf "$FILE" "$PENDING" "$CANDIDATES"
+  # 18a. 排程提示含「發版」、對話紀錄那一筆寫明是排程 → 不落地(current.json / pending.json / 暫存都沒有),而且出聲
+  SAID=$(run_as scheduled "$CRON" 2>/dev/null)
+  [ ! -f "$FILE" ] && [ ! -f "$PENDING" ] && [ ! -d "$CANDIDATES" ]
+  assert "18a(${WHERE}). 排程提示含「發版」→ 不落地" $?
+  printf '%s' "$SAID" | envelope_ok "這則不是你打的字"; assert "18a(${WHERE}). 而且出聲:這則不是你打的字(合格外殼)" $?
+  # 18b. 另一面:user 本人打「發版」→ 照常落地
+  run_as human "發版" >/dev/null
+  if [ "$WHERE" = main ]; then check "18b(main). user 打「發版」→ 待綁定" yes "$PENDING"; else check "18b. user 打「發版」→ 落地" yes "$FILE"; fi
+  # 18c. 沒有 prompt_id(找不到這一則在紀錄裡的編號)→ 不落地(fail closed),而且出聲
+  rm -rf "$FILE" "$PENDING" "$CANDIDATES"
+  SAID=$(run_as noref "發版" 2>/dev/null)
+  [ ! -f "$FILE" ] && [ ! -f "$PENDING" ] && [ ! -d "$CANDIDATES" ]
+  assert "18c(${WHERE}). 沒有 prompt_id → 不落地" $?
+  printf '%s' "$SAID" | envelope_ok "未記錄為同意"; assert "18c(${WHERE}). 而且出聲:確認不了是你打的、未記錄為同意" $?
+done
+git switch -q claude/another-branch
+# 18d–18f. 實際時序:hook 當下那一筆還沒寫進紀錄 → 只暫存、不算同意;release:auto 每一輪開頭對紀錄(settleConsentCandidates)
+rm -rf "$FILE" "$PENDING" "$CANDIDATES"
+# 不用 $(…):子 shell 裡的 N / PID 帶不回來,下一格要用這一則的編號
+run_as later "發版" > "$TMP/said.out" 2>/dev/null; SAID=$(cat "$TMP/said.out"); USER_PID="$PID"
+[ ! -f "$FILE" ] && [ -f "$CANDIDATES/$USER_PID.json" ]
+assert "18d. user 打「發版」、紀錄還沒寫 → 只暫存(不寫 current.json)" $?
+printf '%s' "$SAID" | envelope_ok "先暫存"; assert "18d. 而且出聲:先暫存、對過才算" $?
+settle >/dev/null; check "18d. 紀錄還沒有那一筆 → 對了也不轉正" no "$FILE"
+jq -cn --arg id "$USER_PID" '{type:"user",promptId:$id,turnPromptId:$id,promptSource:"sdk",turnOrigin:"human",origin:{kind:"human"},message:{role:"user",content:"發版"}}' \
+  >> "$GOVERNANCE_TRANSCRIPT_ROOTS/proj/$SESSION.jsonl"
+settle | grep -q "正式記下"; assert "18d. 那一筆寫進紀錄、是 user 打的 → 轉正並說出來" $?
+check "18d. 轉正後 current.json 在" yes "$FILE"
+AUTH=$(jq -r .authorizationId "$FILE")
+# 18e. 同一個時序的排程:暫存 → 那一筆寫進紀錄是排程 → 丟掉並說原因;user 的同意不被蓋掉(改前排程直接寫成新的一份)
+run_as later "$CRON" >/dev/null; CRON_PID="$PID"
+[ -f "$CANDIDATES/$CRON_PID.json" ] && [ "$(jq -r .authorizationId "$FILE")" = "$AUTH" ]
+assert "18e. 排程提示、紀錄還沒寫 → 只暫存,不蓋 user 的同意" $?
+jq -cn --arg id "$CRON_PID" --arg t "$CRON" '{type:"user",isMeta:true,promptId:$id,turnPromptId:$id,promptSource:"system",turnOrigin:"scheduled",wakeupSource:"schedule_wakeup",message:{role:"user",content:$t}}' \
+  >> "$GOVERNANCE_TRANSCRIPT_ROOTS/proj/$SESSION.jsonl"
+settle | grep -q "已丟掉、不算同意.*排程觸發"; assert "18e. 那一筆是排程 → 丟掉並說原因" $?
+[ ! -f "$CANDIDATES/$CRON_PID.json" ] && [ "$(jq -r .authorizationId "$FILE")" = "$AUTH" ]
+assert "18e. 丟掉之後 user 的同意原封不動" $?
+# 18f. 「先不要發版」連暫存一起撤(不然撤回之前的暫存對過紀錄後照樣轉正)
+run_as later "發版" >/dev/null
+run "先不要發版" >/dev/null
+[ ! -f "$FILE" ] && [ ! -d "$CANDIDATES" ]; assert "18f. 撤回連暫存一起撤" $?
 
 # 12. **隔離對照**:整支測試跑完,真 repo 的同意收據必須完全沒被動過
 REAL_AFTER=$(real_fingerprint)

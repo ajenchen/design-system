@@ -49,11 +49,26 @@
 # 所以各自一組並行。harness 等所有組跑完才把訊息交給模型,收據照樣在回合開始前落地;**不得改 async**(訊息先送出、
 # 收據晚到)。守門:tests/test_record_release_consent.sh 第 17 格;量測與依賴證明:
 # governance/planning/2026-12-15-bl520-bl521-hook-latency.md。
+#
+# ── 不是 user 打的 prompt 也會觸發本 hook(2026-12-18 事故;M37:「UserPromptSubmit 的 prompt」≠「user 打的字」)──────────
+# 協調者用排程(CronCreate)設巡檢,提示文字的清單裡有「發版」兩字;排程觸發時本 hook 照跑,記下一份待綁定同意。
+# UserPromptSubmit 也在排程 / /loop、背景代理回報、別的 session 傳訊時觸發(code.claude.com/docs/en/hooks.md),stdin 沒有來源欄位
+#(2.1.347 實測只有 session_id / transcript_path / cwd / prompt_id / permission_mode / hook_event_name / prompt);來源只寫在對話紀錄
+# prompt_id 那一筆(turnOrigin / promptSource / origin / isMeta),而那一筆在本 hook 跑的當下**還沒寫進檔**(同一份實測)。
+# 所以本檔只轉交 prompt_id / session_id / 快照路徑給 release-orchestrator.mjs consent;判定只有一份:
+# scripts/lib/user-prompt-quotes.mjs consentPromptProvenance(找那一筆)+ hooks/lib/approval-evidence.mjs promptRecordOrigin(判來源),
+# hook 與 agent 手動落地共用。當下對得到 → 照判定記或拒;對不到(平常)→ 只寫暫存、不碰 current.json / pending.json,
+# release:auto 每一輪開頭才對紀錄:是 user 打的才轉正,不是就丟掉並說原因,對不到就不算數(release:status 唯讀,只判不寫、照樣說出來)。
+# 沒有 prompt_id / session_id → 不記錄並出聲(量不到就不算 user)。撤回照舊當下生效(保守方向)。
 set -u
 emit() { jq -cn --arg msg "$1" '{governanceContext:{hookEventName:"UserPromptSubmit",message:$msg}}'; }
 INPUT=$(cat 2>/dev/null || echo '{}')
 PROMPT=$(printf '%s' "$INPUT" | jq -r '.prompt // ""' 2>/dev/null || echo "")
 [ -z "$PROMPT" ] && exit 0
+# 這一則在對話紀錄裡的編號與當下可讀的紀錄快照(來源核對用;見檔頭「不是 user 打的 prompt 也會觸發本 hook」)
+PROMPT_ID=$(printf '%s' "$INPUT" | jq -r '.prompt_id // ""' 2>/dev/null || echo "")
+SESSION_ID=$(printf '%s' "$INPUT" | jq -r '.session_id // ""' 2>/dev/null || echo "")
+TRANSCRIPT=$(printf '%s' "$INPUT" | jq -r '.transcript_path // ""' 2>/dev/null || echo "")
 # 腳本位置由**本檔自己的位置**推出(hooks 在 packages/design-system/ds-canonical/hooks/),
 # 不從 cwd 的 git toplevel 推 —— 測試會在 fixture repo 裡跑,那裡沒有這些腳本。
 # 收據要寫去哪則由 GOVERNANCE_RELEASE_CONSENT_DIR 決定(測試導向自己的沙箱)。
@@ -72,6 +87,19 @@ REASON=${VERDICT#*	}
 [ "$KIND" = "none" ] && exit 0
 
 BRANCH=$(git -C "$ROOT" branch --show-current 2>/dev/null || echo "")
+
+# 來源核對拒收(判定在 release-orchestrator.mjs provenanceDecision → user-prompt-quotes.mjs consentPromptProvenance):照原因出聲,回 0 = 已處理
+provenance_refused() {
+  if printf '%s' "$1" | grep -q RELEASE_CONSENT_NOT_USER; then
+    emit "🚫 這則不是你打的字($(printf '%s' "$1" | grep -o 'RELEASE_CONSENT_NOT_USER:.*' | head -1 | sed 's/^RELEASE_CONSENT_NOT_USER://; s/ —— 其中的發版字眼不記錄為同意$//')),其中的發版字眼**不記錄為同意**(排程、代理、別的 session 的訊息也會觸發這道檢查)。若要發版,請你本人直接說「發版」。"
+    return 0
+  fi
+  if printf '%s' "$1" | grep -q RELEASE_CONSENT_NO_REFERENCE; then
+    emit "⚠️ 偵測到發版同意,但收不到這一則在對話紀錄裡的編號(prompt_id / session_id),確認不了是你本人打的字(排程、代理、別的 session 的訊息也會走到這裡)—— **未記錄為同意**。要發版請在支援的對話裡直接說「發版」,或由 agent 照 standard-release 1.5 以 release:consent 手動落地(出處記成 manual-agent)。"
+    return 0
+  fi
+  return 1
+}
 
 case "$KIND" in
   not-user)
@@ -103,8 +131,18 @@ case "$KIND" in
     emit "ℹ️ 偵測到發版字眼,但判為只是提到(${REASON}),**未記錄為同意**。若這是要我發版,直接說「發版」即可。"
     ;;
   consent)
+    # 這一則的編號(來源核對用):prompt_id / session_id 由入口轉交(scripts/run-provider-hook.mjs);快照只在當下讀得到時給
+    set --
+    [ -n "$PROMPT_ID" ] && set -- "$@" --prompt-id "$PROMPT_ID"
+    [ -n "$SESSION_ID" ] && set -- "$@" --session-id "$SESSION_ID"
+    [ -n "$TRANSCRIPT" ] && [ -f "$TRANSCRIPT" ] && set -- "$@" --transcript "$TRANSCRIPT"
     if [ "$BRANCH" = "main" ]; then
-      OUT=$(cd "$REPO_ROOT" && node "$ORCH" consent --quote "$PROMPT" --branch main --source hook-user-prompt 2>&1 || echo "")
+      OUT=$(cd "$REPO_ROOT" && node "$ORCH" consent --quote "$PROMPT" --branch main --source hook-user-prompt "$@" 2>&1 || echo "")
+      if provenance_refused "$OUT"; then exit 0; fi
+      if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_CANDIDATE; then
+        emit "📝 收到「發版」,先暫存(目前在 main):這一則還沒寫進對話紀錄,現在確認不了是你本人打的字。release:auto 下一次跑時會先對對話紀錄 —— 是你打的就記成待綁定(release:auto 讀到這份工作唯一的 PR 時綁到你說「發版」當下那條預覽顯示的那一版;那時還沒有預覽 → 綁你說話當下 main 的內容),排程、代理、系統送的就丟掉並說原因,對不到就不算數。"
+        exit 0
+      fi
       if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_PENDING; then
         DIR="${GOVERNANCE_RELEASE_CONSENT_DIR:-$REPO_ROOT/.git/governance-runtime/release-consent}"
         emit "✅ 已記下發版同意(待綁定):目前在 main,還不知道你看的是哪一條預覽。release:auto 讀到這份工作唯一的 PR 時,綁到你說「發版」當下那條預覽顯示的那一版;那時還沒有預覽 → 綁你說話當下 main 的內容(綁內容指紋;之後的改動,成品頁要你看、要你決定的都是 0 項就不用再說一次,還有就停下列給你)。收據在 $DIR/pending.json;在別的資料夾跑 release:auto 時以 GOVERNANCE_RELEASE_CONSENT_DIR 指向這個目錄。"
@@ -115,7 +153,12 @@ case "$KIND" in
     fi
     # --source hook-user-prompt:這一句是 user 當場打進對話的,不是 agent 事後宣稱的。
     # 兩條路的判準相同,但可信度不同,收據要記得下這個差別(2026-09-21)。
-    OUT=$(cd "$REPO_ROOT" && node "$ORCH" consent --quote "$PROMPT" --branch "$BRANCH" --source hook-user-prompt 2>&1 || echo "")
+    OUT=$(cd "$REPO_ROOT" && node "$ORCH" consent --quote "$PROMPT" --branch "$BRANCH" --source hook-user-prompt "$@" 2>&1 || echo "")
+    if provenance_refused "$OUT"; then exit 0; fi
+    if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_CANDIDATE; then
+      emit "📝 收到「發版」,先暫存:這一則還沒寫進對話紀錄,現在確認不了是你本人打的字。release:auto 下一次跑時會先對對話紀錄 —— 是你打的就正式記下(綁「你看過的預覽內容」,不綁 commit 也不綁分支;之後的改動,成品頁要你看、要你決定的都是 0 項就不用再說一次,還有就停下列給你),排程、代理、系統送的就丟掉並說原因,對不到就不算數。"
+      exit 0
+    fi
     if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_RECORDED; then
       emit "✅ 已記錄發版同意(綁「你看過的預覽內容」,不綁 commit 也不綁分支)。版號 bump、CI 修正、換分支都不需要再講一次;之後的改動,成品頁要你看、要你決定的都是 0 項就不用再說一次,還有就停下列給你。"
     else

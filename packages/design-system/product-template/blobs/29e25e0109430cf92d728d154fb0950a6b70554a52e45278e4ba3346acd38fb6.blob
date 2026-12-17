@@ -69,17 +69,65 @@ function toolResultText(content) {
 // 放大視窗不放寬任何判準,只是把判準本來就該讀到的輸入還原;檔案本來就整份讀進記憶體,額外成本只有解析。
 const TRANSCRIPT_PARSE_WINDOWS = [4, 16, 64, 256].map((mib) => mib * 1024 * 1024)
 
+// 送進模型的那則 prompt 由誰送(BL-NEW cronconsent,2026-12-18):Claude Code 在每一筆 prompt 紀錄上寫來源欄位。
+// 對照(本機紀錄實測,2.1.33x–2.1.347):user 打的 = turnOrigin "human"(桌面 promptSource "sdk"、CLI "typed" / "queued",
+// origin.kind "human");`claude -p` 的 prompt = turnOrigin "sdk"(呼叫的人就是使用者)。不是 user 打的:排程觸發
+// (turnOrigin "scheduled"、promptSource "system"、wakeupSource、isMeta)、別的 session / 代理(turnOrigin "peer"、origin.kind "peer")、
+// 背景工作通知(turnOrigin "task_notification"、origin.kind "task-notification")、宿主合成的提醒(turnOrigin "host_synthetic")、
+// 壓縮摘要(isCompactSummary / isVisibleInTranscriptOnly;摘要的 turnOrigin 沿用被摘要那一回合,可能是 "human")。
+// turnOrigin 是白名單:新出現的來源值一律不算 user(寧可少認,不可把機器送的字認成 user 說的)。
+const HUMAN_TURN_ORIGINS = new Set(['human', 'sdk'])
+
+/**
+ * 這筆紀錄的來源判定(唯一住所;userVoiceText、發版同意的來源核對、merge-point 的原話核對都經這一支)。
+ * 回傳 { origin: 'user' | 'not-user' | 'unlabeled', reason }:
+ *   user      = 來源欄位寫明是 user 打的(turnOrigin human / sdk,或 origin.kind human);
+ *   not-user  = 來源欄位寫明不是(見上方對照),或根本不是 user 角色的紀錄;
+ *   unlabeled = 沒有任何來源欄位(舊版紀錄、子代理派工單):呼叫端自己決定要不要收 ——
+ *               userVoiceText 照舊收(再過內文判斷);發版同意的來源核對不收(量不到就不算 user)。
+ */
+export function promptRecordOrigin(record) {
+  if (!record || typeof record !== 'object') return { origin: 'not-user', reason: '不是一筆紀錄' }
+  const attachment = record.type === 'attachment' ? record.attachment : null
+  if (attachment) {
+    if (attachment.type !== 'queued_command') return { origin: 'not-user', reason: `附件 ${attachment.type}` }
+    if (attachment.commandMode !== 'prompt') return { origin: 'not-user', reason: `排隊的 ${attachment.commandMode}` }
+    if (attachment.isMeta === true) return { origin: 'not-user', reason: '排隊的系統注入(isMeta)' }
+    if (attachment.origin?.kind !== 'human') return { origin: 'not-user', reason: `排隊訊息 origin.kind=${attachment.origin?.kind ?? '無'}` }
+    return { origin: 'user', reason: 'AI 忙時 user 送來的訊息(queued_command,origin.kind=human)' }
+  }
+  const message = record.message || record
+  if (message?.role !== 'user') return { origin: 'not-user', reason: '不是 user 角色的紀錄' }
+  // 順序只影響 reason 寫哪一條(結果都是 not-user):先寫最能說明來源的那一條
+  if (record.isCompactSummary === true || record.isVisibleInTranscriptOnly === true) return { origin: 'not-user', reason: '對話壓縮摘要' }
+  if (typeof record.wakeupSource === 'string') return { origin: 'not-user', reason: `排程觸發(wakeupSource=${record.wakeupSource})` }
+  if (typeof record.turnOrigin === 'string' && !HUMAN_TURN_ORIGINS.has(record.turnOrigin)) {
+    return { origin: 'not-user', reason: `turnOrigin=${record.turnOrigin}` }
+  }
+  if (record.origin && typeof record.origin === 'object' && record.origin.kind !== 'human') {
+    return { origin: 'not-user', reason: `origin.kind=${record.origin.kind ?? '無'}` }
+  }
+  if (record.promptSource === 'system') return { origin: 'not-user', reason: '系統送出的 prompt(promptSource=system)' }
+  if (record.isMeta === true) return { origin: 'not-user', reason: '系統注入(isMeta)' }
+  if (typeof record.sourceToolUseID === 'string') return { origin: 'not-user', reason: '掛在工具呼叫上的注入' }
+  if (typeof record.turnOrigin === 'string') return { origin: 'user', reason: `turnOrigin=${record.turnOrigin}` }
+  if (record.origin?.kind === 'human') return { origin: 'user', reason: 'origin.kind=human' }
+  return { origin: 'unlabeled', reason: '紀錄沒有來源欄位(舊版紀錄或子代理派工單)' }
+}
+
 /**
  * 這筆 transcript record 是不是**使用者本人說的話**;是就回傳那段文字,不是就回空字串。
  * 唯一住所(M17):本檔的解析視窗、主迴圈,以及 scripts/run-provider-hook.mjs 的 transcript 錨點
  * (N47 ⑤,2026-10-07)都呼叫這一支。role=user 不等於使用者:工具結果、harness 背景通知、
- * skill / reference 注入的 meta 紀錄、壓縮摘要都是 role=user 卻不是使用者說的話
- * (2026-09-02 / 09-12 錨例見下方主迴圈;M36(a):AI 轉述永遠不是 user 權威)。
+ * skill / reference 注入的 meta 紀錄、壓縮摘要、排程觸發的 prompt 都是 role=user 卻不是使用者說的話
+ * (2026-09-02 / 09-12 錨例見下方主迴圈;2026-12-18 排程提示含「發版」被記成發版同意;M36(a):AI 轉述永遠不是 user 權威)。
+ * 來源欄位的判定在 promptRecordOrigin(上方);沒有來源欄位的舊紀錄照內文判。
  */
 export function userVoiceText(record) {
+  if (promptRecordOrigin(record).origin === 'not-user') return ''
   const message = record?.message || record
   const text = message?.role === 'user'
-    ? (record?.isMeta === true || typeof record?.sourceToolUseID === 'string' ? '' : textContent(message.content).trim())
+    ? textContent(message.content).trim()
     : queuedHumanPromptText(record)
   if (!text) return ''
   if (/^\[SYSTEM NOTIFICATION\b/u.test(text) || text.includes('<task-notification>')) return ''

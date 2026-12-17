@@ -253,6 +253,38 @@ else
 fi
 rm -rf "$TMP_PROJECT"
 
+# 14b(2026-12-18):R2 只收 user 本人說的話(lib/_turn_boundary.sh governance_human_texts)。子代理交件報告、排程提示、
+#     背景通知、宿主合成的提醒裡有「不對 / 應該」也不是 user 的糾正(改前 select(.type=="user") 全收 → 這格紅;
+#     session 4bd070fa 真實的 user-corrections.jsonl 那筆 sample 就是子代理報告)。另一面:同一份紀錄再加一則 user 打的 → 照收、只收那一則。
+passive_fixture
+{
+  printf '%s\n' '{"type":"user","isMeta":true,"origin":{"kind":"task-notification"},"turnOrigin":"task_notification","message":{"role":"user","content":"<task-notification>子代理報告:這樣不對,應該先跑測試</task-notification>"}}'
+  printf '%s\n' '{"type":"user","isMeta":true,"promptSource":"system","turnOrigin":"scheduled","wakeupSource":"schedule_wakeup","message":{"role":"user","content":"排程巡檢:不要停工,應該先讀筆記"}}'
+  printf '%s\n' '{"type":"user","promptSource":"sdk","turnOrigin":"host_synthetic","message":{"role":"user","content":"宿主提醒:不要忘了推播,應該要說明"}}'
+  printf '%s\n' '{"type":"user","turnOrigin":"task_notification","promptSource":"system","message":{"role":"user","content":"背景工作做完:結果不對,應該重跑"}}'
+} > "$TRANSCRIPT_FIXTURE"
+GOVERNANCE_PROJECT_DIR="$TMP_PROJECT" GOVERNANCE_PROVIDER=codex GOVERNANCE_RUNTIME_ROOT="$RUNTIME_ROOT" \
+  GOVERNANCE_TELEMETRY_OPT_IN=0 \
+  run_hook "{\"transcript_path\":\"$TRANSCRIPT_FIXTURE\",\"session_id\":\"prov-r2\"}"
+if [ "$EXIT" = "0" ] && [ ! -e "$RUNTIME_ROOT/user-corrections.jsonl" ]; then
+  echo "  PASS  14b. R2 ignores correction words in subagent reports / scheduled prompts / notifications / host reminders"; PASS=$((PASS+1))
+else
+  echo "  FAIL  14b. R2 harvested non-user text ($(cat "$RUNTIME_ROOT/user-corrections.jsonl" 2>/dev/null | head -c 300))"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 14b. R2 non-user text"
+fi
+printf '%s\n' '{"type":"user","promptSource":"sdk","turnOrigin":"human","origin":{"kind":"human"},"message":{"role":"user","content":"這樣不對,應該先跑測試"}}' >> "$TRANSCRIPT_FIXTURE"
+GOVERNANCE_PROJECT_DIR="$TMP_PROJECT" GOVERNANCE_PROVIDER=codex GOVERNANCE_RUNTIME_ROOT="$RUNTIME_ROOT" \
+  GOVERNANCE_TELEMETRY_OPT_IN=0 \
+  run_hook "{\"transcript_path\":\"$TRANSCRIPT_FIXTURE\",\"session_id\":\"prov-r2\"}"
+if [ "$EXIT" = "0" ] && [ "$(jq -r '.count' "$RUNTIME_ROOT/user-corrections.jsonl" 2>/dev/null)" = "1" ] \
+  && [ "$(jq -r '.sample' "$RUNTIME_ROOT/user-corrections.jsonl" 2>/dev/null)" = "這樣不對,應該先跑測試" ]; then
+  echo "  PASS  14b. R2 still harvests the user's own correction (only that one)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  14b. R2 user correction ($(cat "$RUNTIME_ROOT/user-corrections.jsonl" 2>/dev/null | head -c 300))"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 14b. R2 user correction"
+fi
+rm -rf "$TMP_PROJECT"
+
 # 15–16:2026-12-05 隨 R4 退役移除(見檔頭);編號保留空缺,17 起不改號。
 
 # 17–18(WP-06 審查必修 3):R5 去重。R5 改成功能狀態後,長期低分的維度(例:D8a Hook count)每次 Stop 都寫一筆,

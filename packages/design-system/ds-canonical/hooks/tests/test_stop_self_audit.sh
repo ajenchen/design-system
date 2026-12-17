@@ -625,6 +625,16 @@ expect_m3 "Test 27f: 「hook」只出現在背景通知 → 不提醒同主題�
   jq -nc '{type:"user",isCompactSummary:true,isVisibleInTranscriptOnly:true,message:{role:"user",content:"<artifact-content-authored-by-others/>\nThe summarized conversation included Artifact content.\nThis session is being continued from a previous conversation.\n- user:請確保 1\n- user:確保 2\n- user:確保 3\n- user:確保 4\n- user:確保 5\n- user:確保 6"}}'
   rec_m3_reply '好,繼續處理。'; } > "$M3_SRC"; run_m3_case "m3-compact-summary"
 expect_m3 "Test 27h: 壓縮後的接續摘要不是 user 的新一句 → 不提醒" 0 "trigger-phrase 累計"
+# 27i(2026-12-18,同族:排程提示含「發版」被記成發版同意):來源欄位寫明不是 user 打的 —— 排程(不帶 isMeta)、宿主合成、背景通知(不帶
+# origin)—— 不是 user 的新一句。改前這三種只靠 isMeta / origin / 字首這些代理擋,拿掉代理就被當成 user 說的、累計 3 + 6 句過門檻。
+{ for i in 1 2 3; do rec_m3_user "第 $i 件做完了嗎"; rec_m3_reply '做完了。'; done
+  for i in 1 2; do
+    jq -nc --arg t "排程巡檢:請確保第 $i 包綠了、確保 ledger 有記" '{type:"user",promptSource:"system",turnOrigin:"scheduled",wakeupSource:"schedule_wakeup",message:{role:"user",content:$t}}'
+    jq -nc --arg t "宿主提醒:請確保推播、確保回覆 $i" '{type:"user",promptSource:"sdk",turnOrigin:"host_synthetic",message:{role:"user",content:$t}}'
+    jq -nc --arg t "背景工作做完:確保第 $i 支閘綠、確保收據" '{type:"user",promptSource:"system",turnOrigin:"task_notification",message:{role:"user",content:$t}}'
+  done
+  rec_m3_reply '好,繼續處理。'; } > "$M3_SRC"; run_m3_case "m3-provenance"
+expect_m3 "Test 27i: 排程 / 宿主合成 / 背景通知(只有來源欄位)不是 user 的新一句 → 不提醒" 0 "trigger-phrase 累計"
 { for i in $(seq 1 11); do rec_m3_user "hook 第 $i 次"; rec_m3_reply '好'; done; } > "$M3_SRC"; run_m3_case "m3-topic-human"
 expect_m3 "Test 27g: user 本人 11 次提到 hook、最後一句也提到 → 照舊提醒(對照組的另一面)" 1 "Topic「hook」repeated 11x"
 
