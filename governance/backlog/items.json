@@ -25698,9 +25698,9 @@
       "status": "open",
       "rootCause": "scroll-viewport-stops-short-of-edge",
       "valueGate": "①",
-      "orderReason": "排 0.1.0-beta.168(①③:user 在 workspace Docs 實機看到、要求查清全 DS 有幾處與根因;全 DS 掃描結果出來後,依處數與價值閘決定每處修在 168 或 169,屆時改這一行)",
+      "orderReason": "排 0.1.0-beta.168(①③:user 在 workspace Docs 實機看到、要求查清;全 DS 掃描:真的壞 1 處、規則缺 1 條、選單缺組法、header 分頁列規格寫反待對照,範圍見 suggestion)",
       "title": "捲動區沒有撐到邊界:可捲動那一段的上下(或左右)留白放在捲動區外面(祖先的內距、兄弟的外距或 gap),內容捲到一半時在離邊界那段距離就被切掉、捲不進留白;workspace Docs 切換 space 選單中間的捲動清單被兩條 DropdownMenuSeparator 夾住,分隔線自帶 my-2,8px 落在捲動區外;與看板 BL-354 同一個病",
-      "suggestion": "先全 DS 掃(元件與範例,含打開的浮層)列出每處;根因與通用規則寫進 owner 規格(捲動區撐到邊界:面板邊、分隔線、固定的標頭 / 頁尾;內距、外距、gap 放進捲動內容,只在捲到最頂 / 最底時露出);選單「固定上下 + 中間一段捲動」給正式做法;加幾何檢查(沿捲動軸往外探,遇到祖先算空白,≥ 2px 紅),兩面對照組",
+      "suggestion": "(1) scroll-area.spec.md 寫通用規則:捲動區撐到邊界(面板邊、分隔線、固定的標頭 / 頁尾);內距、外距、gap 放進捲動內容,只在捲到最頂 / 最底時露出;列出 DS 既有四種正確做法(內層 div 帶內距 / 群組自帶 / 捲動元素自己帶 / 負外距把內距搬進內容),overlay-surface.spec.md:82、calendar.spec.md:348、app-shell.spec.md:77 改成指向它;(2) 修 FileViewer 縮圖列:file-viewer.tsx:624 的左右 loose 搬進捲動內容(靜止畫面不變),箭頭與淡出遮罩照 horizontal-overflow 對齊捲動區新邊;(3) dropdown-menu.spec.md 補「上下固定、中間一段捲動」組法(用既有 ScrollArea + DropdownMenuSeparator 組,捲動區直接貼分隔線、上下 8px 放進捲動內容;可搜尋時改用 SelectMenu),改掉 :89、:92 過時的「Content 的 py-2」;(4) scroll-area.principles.stories.tsx:130 錯誤示範的內距改到捲動內容裡,不混第二個錯;(5) 幾何檢查:擴既有瀏覽器閘優先,沿捲動軸往外探,遇到祖先算空白、≥ 2px 紅,同邊裁切祖先不算邊界,兩面對照組(修前縮圖列必紅);(6) header 溢出分頁列(header-canonical.spec.md:177、tabs.spec.md:291,兩處【AI 推導】):先對照至少 3 家世界級(附原文出處)捲動分頁列兩端內距在捲動區內或外 —— 一致指向「捲動區到邊」就改規格、程式與 W2-溢出閘;不一致或指向相反就停下回報(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),不自己改",
       "goalLink": {
         "block": "quality",
         "component": "quality-design"
