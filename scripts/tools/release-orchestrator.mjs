@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { classifyConsentPrompt, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
-import { SETTLED_NOT_USER, consentPromptProvenance } from '../lib/user-prompt-quotes.mjs'
+import { SETTLED_NOT_USER, consentPromptProvenance, legacyConsentProvenance } from '../lib/user-prompt-quotes.mjs'
 import { nextConsumerVersion, withdrawnRelease, withdrawnReleaseMessage } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
@@ -570,7 +570,10 @@ export function consentSource(source) {
  *     暫存蓋不掉 user 已經記下的同意(排程整晚每小時觸發也一樣)。
  *   - release:auto 每一輪開頭跑 settleConsentCandidates:那一筆寫進紀錄了 → 是 user 打的才轉正,不是(排程 / 代理 / 系統)→ 丟掉並說原因;
  *     還對不到 / 讀不到紀錄 → 留著、不算數、說原因。release:status(唯讀)只判不寫(dryRun),一樣說出來。
- *   - hook 記的收據沒有對過(舊版 hook 寫的、或 promptProvenance 不是 user)→ consentCoversHead / bindPendingReleaseConsent 不認(fail closed)。
+ *   - hook 記的收據沒有對過(promptProvenance 不是 user)→ consentCoversHead / bindPendingReleaseConsent 不認(fail closed)。
+ *   - 舊版 hook(0.1.0-beta.167 以前)寫的收據沒有 prompt_id(規格核對 r1 必修 4:這一版的同意仍由主 repo 的舊 hook 記):
+ *     settleConsentCandidates 拿原話 + 記下時間對一次本機紀錄(legacyConsentProvenance)—— 對到 user 打的 → 在收據補上「對過」;
+ *     對到排程 / 代理 → 丟掉並說原因;對不到 → 不算,拒收訊息指向協調者可代跑的手動落地(帶編號),**不叫 user 再說一次**。
  *   - agent 手動落地(manual-agent)照舊只記出處、不要求對紀錄;有帶 prompt_id 就一樣對(同一支)。
  * 撤回(不要發版)照舊當下生效、不等核對:撤回是保守方向;等核對才生效 = 讀不到紀錄時「不要發版」沒生效。
  */
@@ -579,18 +582,38 @@ export const CONSENT_CANDIDATE_DIR = 'candidates'
 export const CONSENT_CANDIDATE_MAX_WAIT_MS = 24 * 60 * 60 * 1000
 const candidateDir = () => resolve(consentDir(), CONSENT_CANDIDATE_DIR)
 
+/** 舊版 hook(0.1.0-beta.167 以前)寫的收據:hook 記的、沒有 prompt_id、還沒補上「對過」。 */
+export function isLegacyHookReceipt(receipt) {
+  return consentSource(receipt?.source) === 'hook-user-prompt' && !receipt?.prompt && receipt?.promptProvenance?.status !== 'user'
+}
+
+/** 收據對不上紀錄時給協調者的下一步:代跑手動落地(同一個來源核對,帶那一則的編號),不叫 user 再說一次。 */
+export function manualConsentLandingHint(receipt) {
+  const quote = String(receipt?.quote ?? '').trim().replace(/"/g, '\\"')
+  return `不用請 user 再說一次:協調者在這一版的簽出代跑 npm run release:consent -- --quote "${quote}" --prompt-id <那一則的 promptId> --session-id <session 編號>`
+    + '(同一個來源核對,對到 user 打的那一則才記;編號從本機對話紀錄讀)'
+}
+
 /** 純函式(只看收據欄位):hook 記的收據要有「對過紀錄、是 user 打的」才算;agent 手動落地不要求。 */
 export function consentProvenanceGate(receipt) {
   if (consentSource(receipt?.source) !== 'hook-user-prompt' && !receipt?.prompt) {
     return { ok: true, reason: 'agent 手動落地(manual-agent),不對對話紀錄' }
   }
   if (receipt?.promptProvenance?.status === 'user') return { ok: true, reason: receipt.promptProvenance.reason || '對過對話紀錄:是 user 打的字' }
-  return { ok: false, reason: `這份收據是 hook 記的,但沒有對過對話紀錄確認是你本人打的字(${receipt?.promptProvenance?.reason || '舊版 hook 寫的,沒記下是哪一則訊息'})—— 不覆蓋;要發版請直接說「發版」` }
+  if (isLegacyHookReceipt(receipt)) {
+    return { ok: false, reason: `這份收據是舊版 hook(0.1.0-beta.167 以前)記的,沒記下是哪一則訊息;release:auto 每一輪開頭拿原話與記下時間對一次本機對話紀錄,還沒對到是你打的那一則 —— 不覆蓋。${manualConsentLandingHint(receipt)}` }
+  }
+  return { ok: false, reason: `這份收據是 hook 記的,但沒有對過對話紀錄確認是你本人打的字(${receipt?.promptProvenance?.reason || '沒有核對結果'})—— 不覆蓋。${manualConsentLandingHint(receipt)}` }
 }
 
 /** 拿收據記下的 prompt_id / session_id 對對話紀錄(預設找本機紀錄;測試注入 lookup)。回 consentPromptProvenance 的結果。 */
 export function receiptPromptProvenance(receipt, { transcripts = [], lookup = consentPromptProvenance } = {}) {
-  return lookup({ promptId: receipt?.prompt?.promptId, sessionId: receipt?.prompt?.sessionId, quote: receipt?.quote, transcripts })
+  return lookup({ promptId: receipt?.prompt?.promptId, sessionId: receipt?.prompt?.sessionId, quote: receipt?.quote, recordedAt: receipt?.recordedAt, transcripts })
+}
+
+/** 舊版 hook 收據對本機紀錄(預設;測試注入)。 */
+export function legacyReceiptProvenance(receipt) {
+  return legacyConsentProvenance({ quote: receipt?.quote, recordedAt: receipt?.recordedAt })
 }
 
 const promptReference = (prompt) => (prompt ? { promptId: String(prompt.promptId ?? ''), sessionId: String(prompt.sessionId ?? '') } : null)
@@ -636,9 +659,31 @@ function newerConsentOnDisk(recordedAt) {
  * 回傳 { promoted, dropped, waiting }(各為 [{ target, receipt, reason }]),呼叫端照實說出來。provenanceFor 測試注入。
  * dryRun = 只判不寫(release:status 唯讀,standard-release SKILL「公開入口」):轉正與丟掉都只回報,由 release:auto 真的做。
  */
-export function settleConsentCandidates({ provenanceFor = receiptPromptProvenance, dryRun = false, now = Date.now() } = {}) {
+export function settleConsentCandidates({ provenanceFor = receiptPromptProvenance, legacyFor = legacyReceiptProvenance, dryRun = false, now = Date.now() } = {}) {
   const outcome = { promoted: [], dropped: [], waiting: [], dryRun }
   const remove = (file) => { if (!dryRun) rmSync(file, { force: true }) }
+  // 舊版 hook 寫的 current.json / pending.json(規格核對 r1 必修 4):先對一次紀錄,再處理暫存(暫存轉正要比較磁碟上較新的那份)
+  for (const [target, name] of [['current', CURRENT_CONSENT_FILE], ['pending', PENDING_CONSENT_FILE]]) {
+    const file = resolve(consentDir(), name)
+    if (!existsSync(file)) continue
+    let receipt
+    try { receipt = JSON.parse(readFileSync(file, 'utf8')) } catch { continue }
+    if (!isLegacyHookReceipt(receipt)) continue
+    if (classifyConsentPrompt(userVoiceOfPrompt(String(receipt.quote || ''))).verdict !== 'consent') continue
+    const provenance = legacyFor(receipt)
+    if (provenance.status === 'user') {
+      const promptProvenance = { status: 'user', reason: provenance.reason, verifiedAt: new Date(now).toISOString(), matchedBy: 'quote-and-time',
+        ...(provenance.sessionId ? { sessionId: provenance.sessionId } : {}), ...(provenance.promptId ? { promptId: provenance.promptId } : {}), ...(provenance.at ? { at: provenance.at } : {}) }
+      const upgraded = { ...receipt, promptProvenance }
+      if (!dryRun) writeFileSync(file, `${JSON.stringify(upgraded, null, 2)}\n`)
+      outcome.promoted.push({ target, receipt: upgraded, reason: provenance.reason, legacy: true })
+    } else if (SETTLED_NOT_USER.includes(provenance.status)) {
+      remove(file)
+      outcome.dropped.push({ target, receipt, reason: provenance.reason, legacy: true })
+    } else {
+      outcome.waiting.push({ target, receipt, reason: `${provenance.reason};${manualConsentLandingHint(receipt)}`, legacy: true })
+    }
+  }
   const dir = candidateDir()
   if (!existsSync(dir)) return outcome
   const entries = []
@@ -698,12 +743,13 @@ export function settleConsentCandidates({ provenanceFor = receiptPromptProvenanc
 /** settleConsentCandidates 的結果寫成給人看的行(release:status / release:auto 的 stderr 與 gaps)。純函式。 */
 export function describeSettledConsent(outcome) {
   const quote = (receipt) => `「${String(receipt?.quote ?? '').trim().slice(0, 40)}」`
+  const kind = (legacy) => (legacy ? '舊版 hook 記的' : '暫存的')
   return [
-    ...outcome.promoted.map(({ receipt, reason }) => (outcome.dryRun
-      ? `暫存的發版同意 ${quote(receipt)} 已對過對話紀錄、是你打的(${reason});release:auto 下一次跑時正式記下,在那之前不算同意`
-      : `發版同意 ${quote(receipt)} 已對過對話紀錄、正式記下(${reason})`)),
-    ...outcome.dropped.map(({ receipt, reason }) => `暫存的發版字眼 ${quote(receipt)} ${outcome.dryRun ? '不算同意(release:auto 會丟掉)' : '已丟掉、不算同意'}:${reason}`),
-    ...outcome.waiting.map(({ receipt, reason }) => `暫存的發版字眼 ${quote(receipt)} 還沒對過對話紀錄、不算同意:${reason}`),
+    ...outcome.promoted.map(({ receipt, reason, legacy }) => (outcome.dryRun
+      ? `${kind(legacy)}發版同意 ${quote(receipt)} 已對過對話紀錄、是你打的(${reason});release:auto 下一次跑時正式記下,在那之前不算同意`
+      : `${legacy ? '舊版 hook 記的' : ''}發版同意 ${quote(receipt)} 已對過對話紀錄、正式記下(${reason})`)),
+    ...outcome.dropped.map(({ receipt, reason, legacy }) => `${kind(legacy)}發版字眼 ${quote(receipt)} ${outcome.dryRun ? '不算同意(release:auto 會丟掉)' : '已丟掉、不算同意'}:${reason}`),
+    ...outcome.waiting.map(({ receipt, reason, legacy }) => `${kind(legacy)}發版字眼 ${quote(receipt)} 還沒對過對話紀錄、不算同意:${reason}`),
   ]
 }
 

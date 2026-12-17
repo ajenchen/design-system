@@ -71,19 +71,22 @@ const TRANSCRIPT_PARSE_WINDOWS = [4, 16, 64, 256].map((mib) => mib * 1024 * 1024
 
 // 送進模型的那則 prompt 由誰送(BL-NEW cronconsent,2026-12-18):Claude Code 在每一筆 prompt 紀錄上寫來源欄位。
 // 對照(本機紀錄實測,2.1.33x–2.1.347):user 打的 = turnOrigin "human"(桌面 promptSource "sdk"、CLI "typed" / "queued",
-// origin.kind "human");`claude -p` 的 prompt = turnOrigin "sdk"(呼叫的人就是使用者)。不是 user 打的:排程觸發
+// origin.kind "human")。確認不了(unlabeled):`claude -p` / Agent SDK 送的 prompt = turnOrigin "sdk" —— 呼叫的可能是 user,也可能是
+// 代理(2026-12-18 規格核對 r1 必修 2:本機兩批 turnOrigin "sdk" 都是代理跑的 `claude -p`,session 205ad1f5 與量具 3256d4c3),
+// 欄位分不出是誰 → userVoiceText 與 _turn_boundary.sh 照舊收(核准閘不變),發版同意的來源核對不收。不是 user 打的:排程觸發
 // (turnOrigin "scheduled"、promptSource "system"、wakeupSource、isMeta)、別的 session / 代理(turnOrigin "peer"、origin.kind "peer")、
 // 背景工作通知(turnOrigin "task_notification"、origin.kind "task-notification")、宿主合成的提醒(turnOrigin "host_synthetic")、
 // 壓縮摘要(isCompactSummary / isVisibleInTranscriptOnly;摘要的 turnOrigin 沿用被摘要那一回合,可能是 "human")。
 // turnOrigin 是白名單:新出現的來源值一律不算 user(寧可少認,不可把機器送的字認成 user 說的)。
-const HUMAN_TURN_ORIGINS = new Set(['human', 'sdk'])
+const HUMAN_TURN_ORIGINS = new Set(['human'])
+const UNCONFIRMED_TURN_ORIGINS = new Set(['sdk'])
 
 /**
  * 這筆紀錄的來源判定(唯一住所;userVoiceText、發版同意的來源核對、merge-point 的原話核對都經這一支)。
  * 回傳 { origin: 'user' | 'not-user' | 'unlabeled', reason }:
- *   user      = 來源欄位寫明是 user 打的(turnOrigin human / sdk,或 origin.kind human);
+ *   user      = 來源欄位寫明是 user 打的(turnOrigin human,或 origin.kind human);
  *   not-user  = 來源欄位寫明不是(見上方對照),或根本不是 user 角色的紀錄;
- *   unlabeled = 沒有任何來源欄位(舊版紀錄、子代理派工單):呼叫端自己決定要不要收 ——
+ *   unlabeled = 沒有任何來源欄位(舊版紀錄、子代理派工單),或來源欄位分不出是誰(turnOrigin sdk):呼叫端自己決定要不要收 ——
  *               userVoiceText 照舊收(再過內文判斷);發版同意的來源核對不收(量不到就不算 user)。
  */
 export function promptRecordOrigin(record) {
@@ -104,7 +107,7 @@ export function promptRecordOrigin(record) {
   // 順序只影響 reason 寫哪一條(結果都是 not-user):先寫最能說明來源的那一條
   if (record.isCompactSummary === true || record.isVisibleInTranscriptOnly === true) return { origin: 'not-user', reason: '對話壓縮摘要' }
   if (typeof record.wakeupSource === 'string') return { origin: 'not-user', reason: `排程觸發(wakeupSource=${record.wakeupSource})` }
-  if (typeof record.turnOrigin === 'string' && !HUMAN_TURN_ORIGINS.has(record.turnOrigin)) {
+  if (typeof record.turnOrigin === 'string' && !HUMAN_TURN_ORIGINS.has(record.turnOrigin) && !UNCONFIRMED_TURN_ORIGINS.has(record.turnOrigin)) {
     return { origin: 'not-user', reason: `turnOrigin=${record.turnOrigin}` }
   }
   if (record.origin && typeof record.origin === 'object' && record.origin.kind !== 'human') {
@@ -113,6 +116,9 @@ export function promptRecordOrigin(record) {
   if (record.promptSource === 'system') return { origin: 'not-user', reason: '系統送出的 prompt(promptSource=system)' }
   if (record.isMeta === true) return { origin: 'not-user', reason: '系統注入(isMeta)' }
   if (typeof record.sourceToolUseID === 'string') return { origin: 'not-user', reason: '掛在工具呼叫上的注入' }
+  if (UNCONFIRMED_TURN_ORIGINS.has(record.turnOrigin)) {
+    return { origin: 'unlabeled', reason: `turnOrigin=${record.turnOrigin}(claude -p / SDK 送的,分不出是 user 還是代理)` }
+  }
   if (typeof record.turnOrigin === 'string') return { origin: 'user', reason: `turnOrigin=${record.turnOrigin}` }
   if (record.origin?.kind === 'human') return { origin: 'user', reason: 'origin.kind=human' }
   return { origin: 'unlabeled', reason: '紀錄沒有來源欄位(舊版紀錄或子代理派工單)' }

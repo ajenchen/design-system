@@ -1261,7 +1261,10 @@ export const PaidStampProbe: Story = {
     assert.equal(origin({ turnOrigin: 'some-new-origin' }), 'not-user', '13a:沒見過的 turnOrigin 不算 user(白名單)')
     assert.equal(origin(HUMAN), 'user', '13a:桌面 user 打的')
     assert.equal(origin({ promptSource: 'typed', turnOrigin: 'human', origin: { kind: 'human' } }), 'user', '13a:CLI user 打的')
-    assert.equal(origin({ promptSource: 'sdk', turnOrigin: 'sdk' }), 'user', '13a:claude -p 的 prompt(呼叫的人就是使用者)')
+    // 規格核對 r1 必修 2:turnOrigin sdk 分不出是 user 還是代理(本機兩批都是代理跑的 claude -p)→ 確認不了
+    assert.equal(origin({ promptSource: 'sdk', turnOrigin: 'sdk' }), 'unlabeled', '13a:claude -p / SDK 的 prompt 確認不了是 user 打的')
+    //     量具 ups-probe(session 3256d4c3)第 5 行的真實形狀:turnOrigin sdk、promptSource sdk、entrypoint 繼承自桌面
+    assert.equal(origin({ promptSource: 'sdk', turnOrigin: 'sdk', entrypoint: 'claude-desktop', userType: 'external' }), 'unlabeled', '13a:代理跑的 claude -p(真實形狀)確認不了')
     assert.equal(origin({}), 'unlabeled', '13a:沒有來源欄位 = 確認不了')
     assert.equal(origin({ type: 'api-request-blob', hash: 'h1' }), 'not-user', '13a:API 請求的重放副本(api-request-blob)不是 user 打的那一則')
     assert.equal(userVoiceText({ type: 'user', promptSource: 'system', turnOrigin: 'scheduled', message: { role: 'user', content: CRON } }), '',
@@ -1288,7 +1291,7 @@ export const PaidStampProbe: Story = {
         .split('\n').map((text) => text.match(/parity-(\w+)/)?.[1]).filter(Boolean).sort()
       const nodeSaid = lines.filter((line) => userVoiceText(JSON.parse(line.json)) !== '').map((line) => line.name).sort()
       assert.deepEqual(bashSaid, nodeSaid, "13a':bash 端(_turn_boundary.sh)與 node 端(userVoiceText)認成 user 說的是同一批")
-      assert.deepEqual(nodeSaid, ['human', 'sdk', 'typed', 'unlabeled'], "13a':量具拿得到資料 —— 兩邊都認得 user 打的四種,不是兩邊一起空")
+      assert.deepEqual(nodeSaid, ['human', 'sdk', 'typed', 'unlabeled'], "13a':量具拿得到資料 —— 兩邊都收這四種(sdk / 沒有來源欄位 = 確認不了,核准閘照舊收;發版同意不收),不是兩邊一起空")
     }
 
     // 13b 找那一筆:同一個 promptId 也掛在那一回合的工具結果上,取 prompt 本身那一筆
@@ -1302,7 +1305,9 @@ export const PaidStampProbe: Story = {
     const lookup = (promptId, quote, sessionId = PROMPT_REF.sessionId) => consentPromptProvenance({ promptId, sessionId, quote })
     assert.equal(lookup('p-cron-0001', CRON).status, 'not-user', '13b:排程那一則 → not-user')
     assert.equal(lookup('p-user-0001', '發版').status, 'user', '13b:user 打的那一則 → user')
-    assert.equal(lookup('p-user-0001', '先不要發版').status, 'mismatch', '13b:字對不上 → mismatch(不算)')
+    // 回合開頭字對不上:那一回合還沒結束 → 可能是 AI 忙時送來、還沒寫進紀錄的排隊訊息 → not-found(等);已經結束 → mismatch(不算)
+    assert.equal(lookup('p-user-0001', '先不要發版').status, 'not-found', '13b:字對不上、那一回合還沒結束 → not-found(排隊訊息可能還沒寫)')
+    assert.equal(lookup('p-cron-0001', '先不要發版').status, 'mismatch', '13b:字對不上、下一回合已經開始 → mismatch(不算)')
     assert.equal(lookup('p-late-0001', '發版').status, 'not-found', '13b:紀錄讀得到、還沒有那一筆(hook 當下就是這樣)→ not-found')
     assert.equal(lookup('p-late-0001', '發版', 'other-session-0001').status, 'unmeasured', '13b:找不到這個 session 的紀錄 → unmeasured(量不到不是通過)')
     assert.equal(consentPromptProvenance({ promptId: '', sessionId: PROMPT_REF.sessionId, quote: '發版' }).status, 'no-reference', '13b:沒有 prompt_id → no-reference')
@@ -1363,6 +1368,118 @@ export const PaidStampProbe: Story = {
     delete unverifiedPending.promptProvenance
     assert.equal(bindPendingReleaseConsent({ pending: unverifiedPending, pullRequest: { number: 999, state: 'OPEN', headRefOid: head }, statuses: [], preview: workflow.automation.preview, digestFor: () => '1'.repeat(64) }).bound, false,
       '13f:事故那一型的待綁定(hook 記、沒對過)→ 不綁')
+
+    // 13h AI 忙時 user 送來的「發版」(規格核對 r1 必修 1):被正在跑的回合吸收,紀錄裡只有 attachment / queued_command、沒有 promptId;
+    //     hook 的 prompt_id = 那一回合的(2026-12-18 實測)。形狀取自真實紀錄 ad1ba21e 第 28136 / 28138 行。改前:回合開頭字對不上 → mismatch 當場拒,
+    //     回合是別的 session 開的 → 「這則不是你打的字」;改後:當下暫存,寫進紀錄後對到同一回合字相同的排隊訊息 → 轉正。
+    {
+      const nowIso = new Date().toISOString()
+      const toolResult = (promptId) => JSON.stringify({ type: 'user', promptId, timestamp: nowIso, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_x', content: '工具結果' }] } })
+      const queued = (text, originKind, at = nowIso) => JSON.stringify({ type: 'attachment', timestamp: at,
+        attachment: { type: 'queued_command', prompt: [{ text, type: 'text' }], source_uuid: '984abd3f-a87d-8f08-b16a-5a5755b29924', commandMode: 'prompt', origin: { kind: originKind }, timestamp: at, humanTurn: originKind === 'human' } })
+      const PEER = { turnOrigin: 'peer', origin: { kind: 'peer' } }
+      // 兩個情境各在自己的 session(同一個 session 不會有兩個同時在跑的回合)
+      const PEER_SESSION = 'test-session-0002'
+      const PEER_FILE = resolve(SANDBOX, 'transcripts', 'proj', `${PEER_SESSION}.jsonl`)
+      rmSync(CURRENT, { force: true }); rmSync(PENDING, { force: true }); rmSync(CANDIDATES, { recursive: true, force: true })
+      writeFileSync(SESSION_FILE, `${record('p-busy-0001', HUMAN, '跑全套測試')}\n`)
+      writeFileSync(PEER_FILE, `${record('p-peer-0001', PEER, '別的 session 傳來的進度')}\n`)
+      const busy = writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'hook-user-prompt', prompt: { ...PROMPT_REF, promptId: 'p-busy-0001' } })
+      assert.equal(busy.candidate, true, '13h:回合開頭是別的字、排隊訊息還沒寫 → 暫存(改前 mismatch 當場拒)')
+      const peerTurn = writePendingReleaseConsent({ quote: '發版', source: 'hook-user-prompt', mainHeadSha: head, prompt: { promptId: 'p-peer-0001', sessionId: PEER_SESSION } })
+      assert.equal(peerTurn.candidate, true, '13h:回合是別的 session 開的、user 的話在排隊訊息裡 → 暫存,不得當場說「不是你打的」(改前 not-user)')
+      assert.equal(settleConsentCandidates().waiting.length, 2, '13h:排隊訊息還沒寫進紀錄 → 兩份都留著、不算')
+      writeFileSync(PEER_FILE, `${readFileSync(PEER_FILE, 'utf8')}${[toolResult('p-peer-0001'), queued('發版', 'human')].join('\n')}\n`)
+      const absorbedPeer = settleConsentCandidates()
+      assert.equal(absorbedPeer.promoted.length, 1, '13h:別的 session 開的回合吸收了 user 送來的「發版」→ 轉正')
+      assert.equal(absorbedPeer.waiting.length, 1, '13h:另一個 session 的那一份還在等(不拿別的 session 的排隊訊息頂替)')
+      assert.match(describeSettledConsent(absorbedPeer).join('\n'), /AI 忙時你送來的訊息.*p-peer-0001/, '13h:轉正說出是哪一回合吸收的排隊訊息')
+      assert.equal(JSON.parse(readFileSync(PENDING, 'utf8')).authorizationId, peerTurn.authorizationId, '13h:轉正的是那一份待綁定')
+      // 13h' 另一面:排隊訊息是別的 session 送來的(origin.kind peer)→ 丟掉並說原因
+      writeFileSync(SESSION_FILE, `${readFileSync(SESSION_FILE, 'utf8')}${[toolResult('p-busy-0001'), queued('發版', 'peer')].join('\n')}\n`)
+      const fromPeer = settleConsentCandidates()
+      assert.equal(fromPeer.dropped.length, 1, "13h':排隊訊息是別的 session 送來的 → 丟掉")
+      assert.match(describeSettledConsent(fromPeer).join('\n'), /已丟掉、不算同意.*origin\.kind=peer/, "13h':丟掉要說原因")
+      assert.equal(existsSync(CURRENT), false, "13h':沒有寫成同意")
+      rmSync(PEER_FILE, { force: true })
+      // 13h'' 對不上編號(別的入口給的編號不是回合的)→ 字相同 + 排入時間在收據記下前 15 分鐘內才算;2 小時前的不算
+      rmSync(PENDING, { force: true })
+      const oldAt = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
+      writeFileSync(SESSION_FILE, `${[record('p-turn-0002', HUMAN, '整理待辦'), toolResult('p-turn-0002'), queued('可以發版了', 'human', oldAt)].join('\n')}\n`)
+      const lookupAt = (promptId, quote, recordedAt) => consentPromptProvenance({ promptId, sessionId: PROMPT_REF.sessionId, quote, recordedAt })
+      assert.equal(lookupAt('p-elsewhere-01', '可以發版了', nowIso).status, 'not-found', "13h'':編號對不上、字相同的排隊訊息在 2 小時前 → 不算(還沒有那一則)")
+      writeFileSync(SESSION_FILE, `${readFileSync(SESSION_FILE, 'utf8')}${queued('可以發版了', 'human')}\n`)
+      assert.equal(lookupAt('p-elsewhere-01', '可以發版了', nowIso).status, 'user', "13h'':編號對不上、字相同的排隊訊息在時間窗內 → user")
+      assert.equal(lookupAt('p-turn-0002', '先發版再說', nowIso).status, 'not-found', "13h'':同一回合裡沒有字相同的排隊訊息 → not-found")
+      rmSync(CURRENT, { force: true }); rmSync(PENDING, { force: true }); rmSync(CANDIDATES, { recursive: true, force: true })
+    }
+
+    // 13i turnOrigin sdk(代理跑的 claude -p)含「發版」:改前寫成 current.json(規格核對 r1 對照組「測試一下 發版」);改後確認不了、不記
+    {
+      writeFileSync(SESSION_FILE, `${record('p-sdk-0001', { promptSource: 'sdk', turnOrigin: 'sdk', entrypoint: 'claude-desktop' }, '測試一下 發版')}\n`)
+      assert.throws(() => writeReleaseConsent({ headSha: head, branch, quote: '測試一下 發版', source: 'hook-user-prompt', prompt: { ...PROMPT_REF, promptId: 'p-sdk-0001' } }), /RELEASE_CONSENT_NOT_USER.*turnOrigin=sdk/,
+        '13i:claude -p 的 prompt 含「發版」→ 不記成同意(確認不了是 user 打的)')
+      assert.equal(existsSync(CURRENT), false, '13i:沒有寫出 current.json')
+    }
+
+    // 13j 舊版 hook(0.1.0-beta.167 以前)記的收據(規格核對 r1 必修 4):沒有 prompt_id → release:auto 拿原話 + 記下時間對一次紀錄。
+    //     改前 consentProvenanceGate 一律拒、還叫 user「直接說「發版」」(再說一次照樣是舊格式,繞不出去);
+    //     改後對到 user 打的 → 補上「對過」;對到排程 → 丟掉並說原因;對不到 → 不算,訊息指向協調者代跑手動落地。
+    {
+      const legacyOf = (receipt) => { const legacy = { ...receipt, source: 'hook-user-prompt' }; delete legacy.prompt; delete legacy.promptProvenance; return legacy }
+      const stamp = (offsetMs) => new Date(Date.now() + offsetMs).toISOString()
+      rmSync(CURRENT, { force: true }); rmSync(PENDING, { force: true }); rmSync(CANDIDATES, { recursive: true, force: true })
+      // (1) 待綁定 + 紀錄裡同一段時間 user 打的「發版」→ 補上「對過」→ 綁得上
+      const legacyPending = legacyOf(writePendingReleaseConsent({ quote: '發版', source: 'manual-agent', mainHeadSha: head }))
+      writeFileSync(PENDING, `${JSON.stringify(legacyPending, null, 2)}\n`)
+      assert.equal(consentProvenanceGate(legacyPending).ok, false, '13j:舊版 hook 收據沒對過 → 先不算')
+      assert.match(consentProvenanceGate(legacyPending).reason, /release:consent -- --quote "發版" --prompt-id/, '13j:不算的訊息指向協調者代跑手動落地(帶編號)')
+      assert.doesNotMatch(consentProvenanceGate(legacyPending).reason, /直接說「發版」|再說一次」?$/, '13j:不叫 user 再說一次')
+      writeFileSync(SESSION_FILE, `${JSON.stringify({ type: 'user', promptId: 'p-legacy-01', sessionId: PROMPT_REF.sessionId, timestamp: stamp(-1500), ...HUMAN, message: { role: 'user', content: '發版' } })}\n`)
+      const dryLegacy = settleConsentCandidates({ dryRun: true })
+      assert.equal(dryLegacy.promoted.length, 1, '13j:release:status 唯讀也判出「對過、是 user 打的」')
+      assert.equal(JSON.parse(readFileSync(PENDING, 'utf8')).promptProvenance, undefined, '13j:dryRun 不寫檔')
+      const upgraded = settleConsentCandidates()
+      assert.match(describeSettledConsent(upgraded).join('\n'), /舊版 hook 記的發版同意「發版」 已對過對話紀錄、正式記下|舊版 hook 記的發版同意 「發版」 已對過對話紀錄、正式記下/, '13j:正式記下並說出來')
+      const pendingAfter = JSON.parse(readFileSync(PENDING, 'utf8'))
+      assert.equal(pendingAfter.promptProvenance.status, 'user', '13j:收據補上「對過」')
+      assert.equal(pendingAfter.authorizationId, legacyPending.authorizationId, '13j:沿用原本的授權 id(同一份同意)')
+      assert.equal(bindPendingReleaseConsent({ pending: pendingAfter, pullRequest: { number: 999, state: 'OPEN', headRefOid: head }, statuses: [], preview: workflow.automation.preview, digestFor: () => '1'.repeat(64) }).bound, true,
+        '13j:對過之後綁得上(改前 bound:false)')
+      // (2) 同形狀但紀錄裡那一則是排程 → 丟掉並說原因
+      rmSync(PENDING, { force: true })
+      const legacyCron = legacyOf(writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'manual-agent' }))
+      writeFileSync(CURRENT, `${JSON.stringify(legacyCron, null, 2)}\n`)
+      writeFileSync(SESSION_FILE, `${JSON.stringify({ type: 'user', promptId: 'p-legacy-02', sessionId: PROMPT_REF.sessionId, timestamp: stamp(-1500), ...SCHEDULED, message: { role: 'user', content: '發版' } })}\n`)
+      const droppedLegacy = settleConsentCandidates()
+      assert.match(describeSettledConsent(droppedLegacy).join('\n'), /舊版 hook 記的發版字眼 「發版」 已丟掉、不算同意.*排程觸發/, '13j:排程那一則 → 丟掉並說原因')
+      assert.equal(existsSync(CURRENT), false, '13j:丟掉 = 收據不在了')
+      // (3) 紀錄裡對不到(時間差超過 15 分鐘)→ 留著、不算,說出下一步
+      writeFileSync(CURRENT, `${JSON.stringify(legacyCron, null, 2)}\n`)
+      writeFileSync(SESSION_FILE, `${JSON.stringify({ type: 'user', promptId: 'p-legacy-03', sessionId: PROMPT_REF.sessionId, timestamp: stamp(-60 * 60 * 1000), ...HUMAN, message: { role: 'user', content: '發版' } })}\n`)
+      const waitingLegacy = settleConsentCandidates()
+      assert.equal(waitingLegacy.waiting.length, 1, '13j:對不到 → 留著')
+      assert.match(describeSettledConsent(waitingLegacy).join('\n'), /還沒對過對話紀錄、不算同意.*release:consent/, '13j:對不到要說出協調者的下一步')
+      assert.equal(readReleaseConsent({ branch, headSha: head }), null, '13j:對不到的舊版收據不算同意')
+      // (4) 那段時間字相同的有 user 也有排程 → 分不出是哪一則:不算、不丟
+      writeFileSync(SESSION_FILE, `${[
+        JSON.stringify({ type: 'user', promptId: 'p-legacy-04', sessionId: PROMPT_REF.sessionId, timestamp: stamp(-1500), ...HUMAN, message: { role: 'user', content: '發版' } }),
+        JSON.stringify({ type: 'user', promptId: 'p-legacy-05', sessionId: PROMPT_REF.sessionId, timestamp: stamp(-3000), ...SCHEDULED, message: { role: 'user', content: '發版' } }),
+      ].join('\n')}\n`)
+      const ambiguous = settleConsentCandidates()
+      assert.equal(ambiguous.waiting.length, 1, '13j:分不出是哪一則 → 留著、不算')
+      assert.ok(existsSync(CURRENT), '13j:分不出不等於不是 user 打的 → 不丟')
+      // (5) 合回 consentlist 後的交界:舊版 hook 的判準還把「、」當句尾,user 自己打的列舉也會寫成舊格式收據;
+      //     這一版 release:auto 先照現行判準重判原話 —— 只是提到 → 不轉正、不算同意(不因為「是 user 打的」就收)
+      const LIST = '需要我決定的事(BL-507 A/B、發版、4 張視覺基準圖)先列成清單'
+      writeFileSync(CURRENT, `${JSON.stringify({ ...legacyCron, quote: LIST }, null, 2)}\n`)
+      writeFileSync(SESSION_FILE, `${JSON.stringify({ type: 'user', promptId: 'p-legacy-06', sessionId: PROMPT_REF.sessionId, timestamp: stamp(-1500), ...HUMAN, message: { role: 'user', content: LIST } })}\n`)
+      const listLegacy = settleConsentCandidates()
+      assert.equal(listLegacy.promoted.length, 0, '13j:舊版 hook 記的列舉句,就算是 user 打的也不轉正')
+      assert.equal(readReleaseConsent({ branch, headSha: head }), null, '13j:列舉句的舊版收據不算同意')
+      assert.match(consentCoversHead({ receipt: { ...legacyCron, quote: LIST }, branch, headSha: head }).reason, /判為 mention/, '13j:拒收理由是現行判準判「只是提到」')
+      rmSync(CURRENT, { force: true })
+    }
 
     // 13g 較新的同意在 → 舊暫存不轉正;撤回連暫存一起撤
     rmSync(PENDING, { force: true })
