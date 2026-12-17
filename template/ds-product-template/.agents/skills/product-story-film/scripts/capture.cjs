@@ -315,10 +315,20 @@ function pageSide({ fix, blinkMs }, lib) {
     }
     return null;
   };
-  let caretAnim = null, caretEl = null, caretT0 = 0;
+  // where the caret stands: its element and the collapsed selection in it (Chromium restarts the blink on every change)
+  const caretPlace = (el) => {
+    if (!el) return null;
+    if (!el.isContentEditable) return [el, null, el.selectionStart];
+    const root = el.getRootNode();
+    const sel = (root.getSelection && root.getSelection()) || document.getSelection();
+    return sel && sel.rangeCount ? [el, sel.focusNode, sel.focusOffset] : [el, null, -1];
+  };
+  const samePlace = (a, b) => a === b || (!!a && !!b && a[0] === b[0] && a[1] === b[1] && a[2] === b[2]);
+  let caretAnim = null, caretEl = null, caretT0 = 0, caretAt = null;
   const caretRestart = () => {
     if (!caretSheet) return;
     const el = caretHost();
+    caretAt = caretPlace(el);
     if (caretAnim) { try { caretAnim.cancel(); } catch (e) {} caretAnim = null; }
     caretEl = el;
     if (!el) return;
@@ -342,10 +352,24 @@ function pageSide({ fix, blinkMs }, lib) {
     }
     return visibleRect(el);
   };
+  // The moment the blink restarts is the virtual time of what moved the caret, never the moment Chromium happens to
+  // dispatch an event about it. focusin / focusout / input are dispatched inside the action itself (a key, a click, the
+  // product's focus()): restarted after the event, on its virtual time (a 0 ms page.clock timer runs before the next
+  // frame). selectionchange and select are not listened to: Chromium queues them as tasks of their own, run on real time
+  // either before the next page.clock.runFor or inside it, where the clock yields to the event loop after each timer and
+  // gives a 0 ms timer made there +1 ms. take_layout_readonly.cjs types its last key exactly 500 ms (30 frames) before
+  // frame 76, so that 1 ms decided, run by run, whether the caret was on there (CI run 50126798998: on in two captures,
+  // off in two; locally a 5 ms real-time wait between the key and the next frame flips it the same way). A change no
+  // such event reports (an arrow key, a click inside the focused field, the product moving the selection) is found by
+  // caretPoll: capture.cjs calls it right after each of its input actions, on that action's virtual time, and every
+  // frame runs it (the product's own moves restart at the next frame: on virtual time, at most one frame after Chromium).
+  // scripts/tests/self_clocked.sh holds it to that: the caret goes off exactly 30 frames after the action, also with a
+  // selectionchange sent 5 ms after the last key.
+  const caretPoll = () => { if (caretSheet && (!samePlace(caretPlace(caretHost()), caretAt) || (caretEl && !caretAnim))) caretRestart(); };
+  window.__caretPoll = caretPoll;
   if (caretSheet) {
-    // after the event, on the event's virtual time (a 0 ms page.clock timer runs before the next frame)
     const later = () => setTimeout(caretRestart, 0);
-    for (const type of ['focusin', 'focusout', 'input', 'select', 'selectionchange']) document.addEventListener(type, later, true);
+    for (const type of ['focusin', 'focusout', 'input']) document.addEventListener(type, later, true);
   }
 
   // ── smooth scrolling on virtual time: the scroll is done instantly to learn where it ends, put back, then
@@ -547,7 +571,7 @@ function pageSide({ fix, blinkMs }, lib) {
       if (rafQ.size && t - rafLast >= P / 2) rafFlush(t);
       rafArm();
       if (scrolls.size) stepScrolls(t);
-      if (caretSheet && (caretHost() !== caretEl || (caretEl && !caretAnim))) caretRestart(); // a change the events missed
+      caretPoll(); // a change no event reported (above)
       roots = roots.filter((r) => r.host && r.host.isConnected);
     }
     const scopes = [document, ...roots];
@@ -923,6 +947,9 @@ async function main() {
     frame++;
   }
 
+  // right after each input action, on its virtual time: where the caret went (pageSide caretPoll; not from the
+  // selectionchange event, which Chromium dispatches on real time)
+  const caretPoll = () => (FIX ? Promise.all(page.frames().map((f) => f.evaluate(() => window.__caretPoll && window.__caretPoll()).catch(() => {}))) : null);
   const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
   const ctx = {
     page, VIEW,
@@ -938,7 +965,7 @@ async function main() {
     mark(k) { meta.marks[k] = frame; return checkLayout(k); },
     async hold(n) { for (let i = 0; i < n; i++) await shoot(); },
     showCursor(v = true) { mouse.visible = v; },
-    async place(x, y) { mouse.x = x; mouse.y = y; await page.mouse.move(x, y); },
+    async place(x, y) { mouse.x = x; mouse.y = y; await page.mouse.move(x, y); await caretPoll(); },
     // The drawn cursor travels smoothly; the real pointer stays put and lands on the target only at the end, so
     // nothing it passes over gets hovered (no reaction toolbars, no row highlights). Use this by default.
     // At the start the real pointer is parked outside the page, so the element it rested on loses its hover as
@@ -949,7 +976,7 @@ async function main() {
       for (let i = 1; i <= n; i++) {
         const u = e(i / n);
         mouse.x = x0 + (x - x0) * u; mouse.y = y0 + (y - y0) * u;
-        if (i === n) await page.mouse.move(x, y);
+        if (i === n) { await page.mouse.move(x, y); await caretPoll(); }
         await shoot();
       }
     },
@@ -961,16 +988,17 @@ async function main() {
         const u = e(i / n);
         mouse.x = x0 + (x - x0) * u; mouse.y = y0 + (y - y0) * u;
         await page.mouse.move(mouse.x, mouse.y);
+        await caretPoll();
         await shoot();
       }
     },
-    async down() { mouse.down = true; await page.mouse.down(); },
-    async up() { mouse.down = false; await page.mouse.up(); },
+    async down() { mouse.down = true; await page.mouse.down(); await caretPoll(); },
+    async up() { mouse.down = false; await page.mouse.up(); await caretPoll(); },
     async click(holdFrames = 6) { await ctx.down(); await ctx.hold(3); await ctx.up(); await ctx.hold(holdFrames); },
     async type(text, framesPerChar = 3) {
-      for (const ch of text) { await page.keyboard.type(ch); await ctx.hold(framesPerChar); }
+      for (const ch of text) { await page.keyboard.type(ch); await caretPoll(); await ctx.hold(framesPerChar); }
     },
-    async press(key) { await page.keyboard.press(key); },
+    async press(key) { await page.keyboard.press(key); await caretPoll(); },
     // element cut-out at capture scale (PNG), for collage / graphic use in the edit
     async cutout(cname, box, radius = 0) {
       await syncAll();

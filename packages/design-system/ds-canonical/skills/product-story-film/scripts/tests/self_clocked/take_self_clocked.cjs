@@ -19,7 +19,13 @@ module.exports = {
     await c.click(3);
     await c.hold(150);
     c.mark('blinkA_end');
-    await c.type('hello', 3);
+    await c.type('hell', 3);
+    // the last key, right after frame lastKey - 1: the caret must go off exactly 30 frames (500 ms) after it, also with a
+    // selectionchange arriving 5 ms of virtual time after the key, as Chromium's own does when it runs late (Chromium
+    // queues it as a task on real time; check_self_clocked.py judge, capture.cjs caretPoll)
+    c.mark('lastKey');
+    await p.evaluate(() => setTimeout(() => document.dispatchEvent(new Event('selectionchange')), 5));
+    await c.type('o', 3);
     c.mark('typed');
     await c.hold(150);
     c.mark('blinkB_end');
