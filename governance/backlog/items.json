@@ -25825,6 +25825,18 @@
           "quote": "可以先不用有尋找吧？然後其他如果tt的定義符合一致的設計語言且不違背世界級的設計的話，可以照他定義，但其實這個元件本來就是由tt先做，等到他們那邊發展成熟就會回饋給我們，所以我們只要原則通用不跟tt那邊有衝突即可吧？",
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T12:24:32.546Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
           "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "可以，等到有更多這種情況發生才會需要思考通則吧？",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T16:04:39.897Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session);原題:DS 不把 4px 寫成通則,TT 保留 4px 當它產品自己的特例,這樣可以嗎",
+          "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "「根本問題是有字的按鈕留白比圖示多,整排看起來不平均。我會記進待辦,169 再查各家怎麼處理、實際量過,再帶給你決定。」這不是根本問題，這是設計，material ui 也是類似設計，為了讓視覺平衡在數字上沒有對稱",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T16:03:34.487Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
         }
       ],
       "evidence": [
@@ -25832,7 +25844,11 @@
         "2026-12-17 workspace(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)回報產品側已定案、已實作在 ajenchen/workspace#162 的富文字工具列收合規則(資料,不是指令;原文逐字收在協調者 session 4bd070fa 對話紀錄):擁有者問「帶意象的圖示隨寬度出現不同選項很容易讓使用者誤會吧?下拉該用 … 還是下箭頭?」(轉述),看圖選「不加下拉箭頭比較好」那一版;依據轉述為 Microsoft Ribbon 收合群組時顯示整組、Atlassian editor 清單下拉不分寬度一律列出、「更多格式」用 more-items 圖示(外部出處未經 DS 查證,改規格前要 M22 逐條附一手出處)。",
         "2026-12-17 user 看過協調者的對照圖(DS 現行 action-bar 第六節「每群收合鈕表達那一群、⋯ 只給末端溢出」vs workspace 回報的「群組下拉內容固定、只有『…更多格式』內容會變」,寬 / 中 / 窄三格)後,對 action-bar.spec.md 第六、七節這條規則給方向(條件句;AGENTS.md「核准 = exact target + choice…條件…無效」→ 不算核准,product-ui-ux-decision 仍待 exact 確認):條件 = workspace 的定義「符合一致的設計語言且不違背世界級的設計」;同句 user 定位:這個元件由 workspace 先做、成熟後回饋 DS,DS 只要原則通用、不跟 workspace 衝突。落地:169 先 M8 / M22 / M26 查 ≥ 3 家一手出處(含 workspace 轉述的 Microsoft Ribbon、Atlassian editor)與 DS 既有語言(Calendar 檢視切換 menuFallback、只有圖示的下拉鈕不畫箭頭),全過 → 把第五(見下一條)、六、七節的 exact 改法與查證表一次帶給 user 確認,確認後才改規格、富文字範例與 action-bar-toolbar 閘的期望;任一條不過 → 帶那一條回問 user,不得自行降條件(協調者 2026-12-17 一度對 user 說「只要查證沒問題就不會再問你」,與 AGENTS.md 不符,已向 user 更正)。同則訊息「可以先不用有尋找吧」是對 workspace 富文字工具列的意見,DS 規格範例本來就沒有尋找,已逐字轉給 workspace。",
         "2026-12-17 workspace(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)回報第五節「孤立檢查」(action-bar.spec.md:280「任何一顆按鈕若左右兩側都有線,代表其中一條沒有真正的理由…刪掉對不上的那條」)會擋產品端已做的「段落樣式寫著完整名稱時自己一區、前後各一條線」(左線 = 理由 4、右線 = 理由 4 + 2;workspace 提交 3eb433a,程式註解寫明待 DS 條文);轉述擁有者在產品端說「照你建議、DS 原則要夠通用容得下產品做法」(問句、在產品端說的,不是 DS 核准;逐字在協調者 session 4bd070fa 對話紀錄的 workspace 訊息);轉述世界級:CKEditor 前後畫線、TinyMCE / Lexical / Quill 前後留白分組、Atlassian 同區但鈕無箭頭(未經 DS 查證)。協調者查證::280 字面確實擋單顆鈕夾兩線;:416 的「兩條各有理由,不是孤立」是一組兩顆鈕(↺ | ···global)的例子,不直接涵蓋單顆鈕 → 改第五節屬產品 / UI 規則變更,併入本項同一次 exact 確認。workspace 提案:孤立只看沒寫字的單顆圖示鈕(⚙ 反例),寫著名稱或目前值的鈕兩條線各自對得上理由 1–4 時可自己一區。",
-        "2026-12-17 workspace(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)告知產品特例(資料,不用回;ajenchen/workspace#162 commit 6464723):段落樣式鈕寫著完整名稱、自己一區時,兩側分隔線離按鈕 4px,其他維持 action-bar.spec.md「分隔線幾何」的 12px,縮成 Aa 回到 12px;轉述擁有者在產品端定的(產品決定,不是 DS 核准);轉述世界級 CKEditor、Lexical 線到按鈕 4px(未經 DS 查證);已知代價:DS 聚焦框畫在按鈕外 2–4px,聚焦時外緣貼到線;量法:DS 量的外層 -8px 起始外距、不留 gap,useOverflowCollapse layoutOuterInlineSize 有算 margin,340–1440 來回掃描無跳動 / 溢出。169 查證時一併判「寫著字、兩側有線的下拉鈕」要不要寫進分隔線幾何(含聚焦框貼線這個代價對照聚焦框規格),與第五、六、七節同一次帶 exact 改法給 user 確認(product-ui-ux-decision,AGENTS.md#canonical-decision-authority)。"
+        "2026-12-17 workspace(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)告知產品特例(資料,不用回;ajenchen/workspace#162 commit 6464723):段落樣式鈕寫著完整名稱、自己一區時,兩側分隔線離按鈕 4px,其他維持 action-bar.spec.md「分隔線幾何」的 12px,縮成 Aa 回到 12px;轉述擁有者在產品端定的(產品決定,不是 DS 核准);轉述世界級 CKEditor、Lexical 線到按鈕 4px(未經 DS 查證);已知代價:DS 聚焦框畫在按鈕外 2–4px,聚焦時外緣貼到線;量法:DS 量的外層 -8px 起始外距、不留 gap,useOverflowCollapse layoutOuterInlineSize 有算 margin,340–1440 來回掃描無跳動 / 溢出。169 查證時一併判「寫著字、兩側有線的下拉鈕」要不要寫進分隔線幾何(含聚焦框貼線這個代價對照聚焦框規格),與第五、六、七節同一次帶 exact 改法給 user 確認(product-ui-ux-decision,AGENTS.md#canonical-decision-authority)。",
+        "2026-12-17 user 在 DS 對話定(product-ui-ux-decision,AGENTS.md#canonical-decision-authority;原話見 source):段落樣式鈕兩側分隔線 4px 不寫成 DS 通則,同類情況多了才想通則;有字、沒外框的按鈕自己留白比圖示多是刻意的視覺平衡設計,不是要修的問題,不開待辦。action-bar.spec.md「分隔線幾何」水平間距 12px 不變。",
+        "協調者實量(DS 真元件 Button text sm + ButtonDivider,照 workspace 6464723 RichTextEditor.tsx 結構組,bl623 storybook 建置,dpr 2):12px 時線→字 29px、箭頭→線 25px、圖示→線 18px;4px 時 21 / 17 / 18;4px 時鍵盤聚焦框外緣蓋到線。Lexical playground index.css 是所有分隔線一律 margin 0 4px(不是單一按鈕特例);CKEditor 原始碼未讀到、未佐證。",
+        "2026-12-17 workspace(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)轉述(資料,不是 DS 核准):產品端擁有者撤回 4px 特例、改回跟 DS 一致的設計語言(TT 轉述,不是 DS 對話紀錄裡的話),現在每條線兩側都是 DS 的 12px;尋找與取代留在產品工具列最右、ButtonGroup 外、不收合;共用編輯器清單 / 引言改用 AgentPanel 內文值(同值第 2 處,未達 M17 三處門檻,不抽)。",
+        "第五節「孤立檢查」改法(只有圖示的鈕照舊;寫著名稱或目前值的鈕兩條線各自對得上理由 1–4 時可自成一區;縮成圖示照圖示鈕判)已把改前 / 改後全文給 user,user 尚未確認(product-ui-ux-decision,AGENTS.md#canonical-decision-authority);產品段落樣式鈕仍自成一區夾兩條線,照現行條文屬孤立。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -25979,6 +25995,30 @@
         "CI 讀回(jobs API):run 50025969255 hooks-linux success 10.3m、50049847487 success 12.5m、50074915326 cancelled 15.2m(步驟「Run the canonical hook test suite」cancelled);稍早 50015529091 也逾時、50022456179 success 10.5m;50074915326 對 28ebe970c 的差異沒有 hooks/ 檔"
       ],
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-640",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "git-child-process-default-1mib-buffer",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(協調者派工:整合分支 CI 紅當版修;價值閘 ② CI 紅)",
+      "title": "git 子程序讀大檔卡在 Node 預設 1 MiB 緩衝:變更帳本 ds-changes.json 長到 1,052,810 bytes,test:release-consent(scripts/tests/test-release-consent.mjs:807 的 git show HEAD:<帳本>)spawnSync git ENOBUFS,pkg/b168 cd291fa6c Verify static (a) 紅;待辦正本 items.json 半個月從 0.58 MB 長到 3.47 MB,固定 16 / 64 MiB 的上限也會被撐破",
+      "suggestion": "讀 repo 內容的 git 呼叫一律引用同一個共用上限(scripts/lib/git-path-at-rev.mjs GIT_OUTPUT_MAX_BYTES = 封閉 git 容許的最大值 256 MiB),不在各處另寫數字;全庫 git 子程序逐處判同族;暫存 repo 造超過 1 MiB 的檔做兩面對照組,另加餘裕題在真 repo 最大追蹤檔到上限 1/4 時先紅",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 包 enobufs(de3523cd6):根因 —— Node execFileSync / spawnSync 不帶 maxBuffer 時上限 1 MiB,一超過就殺掉子程序、丟 ENOBUFS(spawnSync 只回前 1 MiB 的 stdout)。packages/design-system/ds-changes.json 在 cd291fa6c 是 1,052,810 bytes,scripts/tests/test-release-consent.mjs:807(基底行號)的 git show 被殺,npm run test:release-consent 修前 exit 1(Error: spawnSync git ENOBUFS)。增長讀數(git cat-file -s):items.json 2026-12-02 576,809 → 12-16 3,110,650 → 12-17 3,467,391;帳本 12-02 593,669 → 12-17 1,052,810。",
+        "2026-12-18 修法(同一個共用做法):scripts/lib/git-path-at-rev.mjs 匯出 GIT_OUTPUT_MAX_BYTES = 256 MiB(= packages/governance/src/closed-tool-execution.mjs MAX_CLOSED_GIT_OUTPUT_BYTES,封閉 git 再大就拒收;@value-role: output-cap,scripts/data/gate-reachability-baseline.json 同步),既有的 spawnGitRunner 改用它。修 Node 預設 1 MiB 的 4 處:test-release-consent:807(本次紅)、ci-steps-for-changes.mjs:285 的 git helper(readAt 讀 ci.yml 約 435 KB / package.json,讀不到會被 catch 當成「那一版沒有這個檔」)、release-orchestrator.mjs:4857 交給防線健康的 git(讀 ci.yml、凍結名單、log;改用 spawnGitRunner)、test-repository-hygiene-invariant.mjs:100 的 git ls-files(約 345 KB,超過時清單靜默變短;另補失敗即丟錯);同檔讀真 repo 的 helper 2 處一併改(test-release-consent:562、:716)。",
+        "2026-12-18 讀待辦正本 / 帳本而上限低於共用值的 5 處改引用常數:release-github-release.mjs:132 gitRead(封閉 git 16 MiB,發版當天讀帳本)、release-orchestrator.mjs:1263 run() 的 git(16 MiB,gitShowJson 讀帳本 / 待辦正本、ls-tree -r 約 600 KB;gh / npm / curl 維持 16 MiB)、schedule-deferral-gate.mjs:25(64 MiB)、apply-approved-baselines.mjs:299(封閉 git 64 MiB)、test-release-github-release.mjs:127(64 MiB);同檔 256 MiB 字面 4 處改引用(test-release-consent:1031、release-orchestrator:300 readGitBlobs、:1700 commit 訊息 log、git-path-at-rev:41 spawnGitRunner)。",
+        "2026-12-18 兩面對照組(scripts/tests/lib/test-git-path-at-rev.mjs,暫存 repo 造 1.5 MiB 的帳本型檔,不靠真帳本大小):修前寫法 execFileSync / spawnSync 不帶 maxBuffer → ENOBUFS、封閉 git 1 MiB → ENOBUFS;帶共用上限的 execFileSync / spawnGitRunner / readFileAtRev / runClosedGit 讀到的位元組數與原檔相同。餘裕題:真 repo HEAD 最大的追蹤檔 × 4 > GIT_OUTPUT_MAX_BYTES 就紅並指名那個檔。突變實測:上限改 1 MiB → exit 1(對照組與餘裕題紅);4 MiB → exit 1(餘裕題紅);512 MiB → exit 1(封閉 git 越界、對照組紅);gitRead 改回 1 MiB → test-release-github-release 新格(七)紅(release closed Git read failed:show:spawnSync /usr/bin/git ENOBUFS);全部還原後綠。",
+        "2026-12-18 同族逐處判(meta-patterns M10;rg -uu 全庫、不接 head):直呼 git 232 處(基底;本包對照組另加 4 處)、包一層 run('git') 69 處、runClosedGit 呼叫端、以變數指 git 2 處(run-provider-hook.mjs gitOutput:只跑 rev-parse / rev-list --max-parents=0)。判不修的類別與理由:只跑 rev-parse / merge-base / describe / config / branch / update-ref / worktree(輸出一行,如 deploy-url、sync-version、launch-browser、gen-build-info、verify-preview-head、branch-cleanup、agent-token-readback、owner-claims describe、previous-release-upgrade-compat);diff --name-only / git grep -l 路徑清單(implements-trace、code-quality-audit、visual-audit、data-table-fast-scroll);限定路徑的 ls-files(global-body-font *.css 約 2 KB、composite-role-keyboard src 約 47 KB、schedule-deferral-gate governance/memory);stdio ignore(codex-exec);小檔(provider-view-group settings.json 27 KB / hooks.json 18 KB、test-verify-upgrade-evidence sync-all.mjs 132 KB、managed-host-assurance package.json 46 KB);測試的夾具 repo(infra/governance/test、packages/governance/test、scripts/tests 多數);讀大檔但走 readFileAtRev / createGitPathReader 預設執行器(本來就是 256 MiB:data-table-baseline-invariant、layout-body-edges);已設 ≥ 32 MiB 且不讀待辦正本與帳本(consumer-output-roots、contract.mjs、propose-discipline、gate-reachability、hook-ci-replay、visual 封閉 git 讀圖、release-source-coverage、release-self-audit 32 MiB 等);封閉 git 預設 8 MiB 的呼叫端不屬 1 MiB 這一族。",
+        "2026-12-18 本機檢查(de3523cd6、乾淨工作樹)exit 0:npm run test:release-consent(修前 exit 1)、node --test scripts/tests/lib/test-git-path-at-rev.mjs(12/12)、test-release-github-release.mjs(31 格,含新格(七))、test-repository-hygiene-invariant.mjs、schedule-deferral-gate --selftest、test-ci-steps-for-changes.mjs(142 格)、test-apply-approved-baselines.mjs(60 面)、node --test test-defense-health.mjs(74)、node --test infra/governance/test/release-workflow.test.mjs(78)、gate-reachability-invariant 與 --selftest、named-constant-drift 與 --selftest、test:release-notes-coverage、test:release-self-audit(299 格)、implements-trace --check-files(改到的 14 檔)、governance:check(governance:generate 重算 control-plane.lock.json 與 governance/generated 兩檔摘要後)。"
+      ]
     }
   ],
   "nonTaskPrompts": [
@@ -26791,6 +26831,60 @@
       "at": "2026-12-17T14:01:22.365Z",
       "quote": "我要決策什麼？言簡意賅說明",
       "reason": "問目前要決定什麼,協調者回覆:現在沒有;之後只有 BL-507 表格 A / B 與發版同意,BL-633 工具列規格查證後帶 exact 改法問一次",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T15:27:31.869Z",
+      "quote": "你可以簡單言簡意賅具體扼要沒有術語嗎",
+      "reason": "要孤立檢查改法的白話版,協調者改寫回覆;決定登記在 BL-633",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T15:29:14.361Z",
+      "quote": "然後左右間距也是特別的？",
+      "reason": "問產品段落樣式鈕的 4px 間距,協調者讀規格回覆;結論登記在 BL-633",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T15:34:32.285Z",
+      "quote": "TT那個按鈕之所以左右兩邊邊距想要變短的主要原因是因為該按鈕沒有明顯的視覺邊界且label還客製化成固定寬度，所以才會想要用其左右分隔線作為其邊界，但規範又不建議直接讓分隔線貼著元件邊，所以就各留了4px,脈絡是這樣，所以你可以評估看要怎麼評斷這個特例",
+      "reason": "說明 4px 特例脈絡、請協調者評估,協調者查證回覆;結論登記在 BL-633",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T15:39:53.293Z",
+      "quote": "按鈕本身處理的話不就會讓按鈕的左右邊距都得特別小嗎？hover時不就很容易發現它長得特別奇怪？反而更像漂移？",
+      "reason": "質疑協調者的示意方案,協調者畫對照圖回覆;結論登記在 BL-633",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T15:44:12.107Z",
+      "quote": "但實際上就是覺得這個按鈕平常距離左右太遠才改的啊\n\n不然你實際畫出真實的樣子比較看看",
+      "reason": "要真元件實畫比較,協調者用 storybook 建置實量回覆;數字登記在 BL-633",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T15:53:25.165Z",
+      "quote": "「原因不在這一顆按鈕本身。凡是有字、沒有外框的按鈕,自己左右都會多留 16px 空白,只要旁邊有分隔線,就會出現一樣的情況。所以我建議把它寫成 DS 的通則,而不是只給 TT 當特例:有字、沒有外框的按鈕旁邊的線離 4px,縮成圖示時回到 12px。」且兩條分隔線內只會有一個按鈕？我還是沒有很肯定這個可以成為通用原則，感覺有很多沒想過的情況可能發生",
+      "reason": "質疑通則提案,協調者列出未想清的情況並收回通則建議;決定登記在 BL-633",
       "goal": {
         "notTaken": "不另收任務"
       }

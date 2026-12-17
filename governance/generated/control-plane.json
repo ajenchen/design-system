@@ -2721,7 +2721,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 1,
-      "hash": "sha256:0ad1ee7482d287c1ad9ff6f0632306d9803b662116bb79ff0e75637064a93b91",
+      "hash": "sha256:f93b193111b577fc874e501b931ed723a3065b4ae0c5882139fd22079ed535dd",
       "id": "provider-neutral-merge-point-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2939,12 +2939,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:38b322a78080b592fff7d697eb595067ea8703b8c3cfde3f57a7fe86e3695e79",
+      "hash": "sha256:bf68ffcbbacbbb4e98e1a82f90b8acb8d3879b1a7101de3f7b6fa102a44d2066",
       "id": "release-github-release-writer",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-github-release.mjs",
-      "size": 22412,
+      "size": 22705,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1002,
-      "hash": "sha256:e7562d54a24830f93ebdc9f42dd9b16d9637753ed76d8312a460aa718bd8f010",
+      "hash": "sha256:4aaa12e97c552de68e1d3b4903ab8dbadb4fb08181c701df43c007b33c67f298",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3188,12 +3188,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:9641b22169b8fc6dcb0838b0a1f018f5796b7f578f571cedaf04682b44ab3e4f",
+      "hash": "sha256:5cc0d0c14cbc2c33b863d8fad98db2b0f0711892d9dc7cf3c8e91a39fde84677",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-orchestrator.mjs",
-      "size": 402822,
+      "size": 403335,
       "type": "file"
     },
     {
