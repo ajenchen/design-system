@@ -676,7 +676,8 @@ def outer_bounds(start, end):
                 open_at = idx
                 break
             depth -= 1
-    if open_at < 0:
+    if open_at < 0 or "<" in src[open_at + 1:k]:
+        # 條件那一段不會有 JSX 標籤;有的話前面的 ? / : 只是文字(例:Need help?),不是條件式
         return start, end
     depth = 0
     for idx in range(end, len(src)):

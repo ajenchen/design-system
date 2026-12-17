@@ -346,6 +346,30 @@ expect_block "35i. C17 條件式裡的 Separator 外鄰是按鈕 → BLOCK" "旁
 run_hook "$PROD_TSX" 'export const M = () => <div className="flex h-4 items-center gap-2"><span>12 頁</span>{showSize && <Separator orientation="vertical" />}{showSize && <span>2.4 MB</span>}</div>'
 expect_silent "35j. C17 條件式裡的 Separator 外鄰是文字 → silent"
 
+# 35k. 文字以半形 ? 結尾、緊接 Separator、右鄰是按鈕 → BLOCK(核對 r2:? / : 是文字,不是條件式)
+run_hook "$PROD_TSX" 'export function HelpBar() {
+  return (
+    <div className="flex items-center gap-2">
+      Need help?
+      <Separator orientation="vertical" />
+      <Button variant="tertiary">聯絡客服</Button>
+    </div>
+  )
+}'
+expect_block "35k. C17 文字結尾 ? 後的 Separator 右鄰按鈕 → BLOCK" "旁邊是按鈕"
+
+# 35l. 同上但右鄰是文字 → silent(與 35k 只差鄰居)
+run_hook "$PROD_TSX" 'export function ShareMeta() {
+  return (
+    <div className="flex items-center gap-2">
+      Share:
+      <Separator orientation="vertical" />
+      <span>陳雅婷</span>
+    </div>
+  )
+}'
+expect_silent "35l. C17 文字結尾 : 後的 Separator 右鄰文字 → silent"
+
 # 35f. 水平 Separator 夾在按鈕之間 → silent(C17 只管 vertical)
 run_hook "$PROD_TSX" 'export const B = () => <><Button>A</Button><Separator orientation="horizontal" /><Button>B</Button></>'
 expect_silent "35f. C17 horizontal → silent"

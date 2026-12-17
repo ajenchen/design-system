@@ -1559,7 +1559,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "aa7350f33fffca863cb4d14b9cae25b7b229cffd09e486971ee61dfd95a2eb5f",
+      "sha256": "396272c5c8a35ce7f4a2f5a45ee8cc0e08d37f60d099332a5fc2f2bd9662c1dd",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
