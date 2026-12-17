@@ -1687,7 +1687,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_tabs_content_chrome_body_double_gap.sh",
-      "sha256": "ce9fd8e7e91fb34ea3ab5ef7de1fa39aa903e5b38dc32081c5cbb18dee016f8a",
+      "sha256": "708fa28a1f1e27474c8f8c2f462fb743722a414851bf28a021eb73e334db1281",
       "source": "check_tabs_content_chrome_body_double_gap.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -3759,7 +3759,7 @@
     {
       "schemaVersion": 1,
       "file": "references/ds-removed-names.json",
-      "sha256": "7659c5d07979fb08175902f399b3123351996c2be994937a4352e6914455efeb",
+      "sha256": "4f801725bcb58c25b112fad58ed47634aebe738e1739932538cd9794793940e3",
       "source": "packages/design-system/ds-changes.json",
       "classification": null,
       "destination": null

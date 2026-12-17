@@ -3206,9 +3206,29 @@
  },
  {
   "ref": "packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字",
-  "sha": "425b4870bfae",
+  "sha": "79238b967167",
   "rest": true,
-  "reason": "引文以外的句子判過、不必另加檢查:新加的「溢出模式的捲動區撐到邊、兩端內距放進捲動內容」那一段,可量的兩句(menu 模式捲動區左撐到容器邊、右撐到 ⌄ / 尾端插槽)由 header-tabs-slot-invariants W2-溢出 與 W4 menu 格守(本段的 @implements 引文,對照組 G 捲動區退回修前必紅);其餘是常數住處、字的位置不變與被切那一端改切在邊界上的說明、scroll 模式不推的理由、⌄ / 箭頭不動與世界級出處,AI 改 Tabs 溢出模式時照著做(0.1.0-beta.168 BL-632 新寫時判);0.1.0-beta.168 --tabs-inset 改名 --tab-inset(token 分類表登記)時重判:只換變數名,仍只有文字"
+  "reason": "引文以外的句子判過、不必另加檢查:新加的「溢出模式的捲動區撐到邊、兩端內距放進捲動內容」那一段,可量的兩句(menu 模式捲動區左撐到容器邊、右撐到 ⌄ / 尾端插槽)由 header-tabs-slot-invariants W2-溢出 與 W4 menu 格守(本段的 @implements 引文,對照組 G 捲動區退回修前必紅);其餘是常數住處、字的位置不變與被切那一端改切在邊界上的說明、scroll 模式不推的理由、⌄ / 箭頭不動與世界級出處,AI 改 Tabs 溢出模式時照著做(0.1.0-beta.168 BL-632 新寫時判);0.1.0-beta.168 箭頭寬同一來源(BL-632 同族)補兩句時重判:表格「溢出模式的捲動容器」列改寫 scroll 模式預留寬 = 箭頭實際寬 + 4(說明;淡出從箭頭內緣開始由 board-scroll-edge-invariant E 段量)、「溢出模式的捲動區撐到邊」段尾加 menu 模式遮罩兩端全透明段只留推到容器外的那一段(本段的 @implements 引文,board-scroll-edge-invariant E 段守);其餘仍只有文字;0.1.0-beta.168 --tabs-inset 改名 --tab-inset(token 分類表登記)時重判:只換變數名,仍只有文字"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#典型 scroll 模式組裝",
+  "sha": "ddaca14eeeea",
+  "reason": "組裝示意程式碼(import 與 JSX 範例),沒有可判的條件;它示範的行為由消費者的閘量:遮罩看得見的邊 = board-scroll-edge-invariant E 段、選到就露出來 = overflow-reveal-selected-invariant、分頁列底線 = header-tabs-slot-invariants W1(0.1.0-beta.168 箭頭寬同一來源改 ARROW_BUTTON_WIDTH_CSS 時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#典型 menu 模式組裝",
+  "sha": "8f2e22595eab",
+  "reason": "組裝示意程式碼(import 與 JSX 範例),沒有可判的條件;它示範的「⌄ 緊接捲動區、最後一個字到 ⌄ 的 loose 放進捲動內容」由消費者的閘量:Tabs = header-tabs-slot-invariants W2-溢出 / W4 menu 格、遮罩看得見的邊 = board-scroll-edge-invariant E 段(0.1.0-beta.168 改 ⌄ 容器不再帶 pl-loose 時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#禁止事項",
+  "sha": "678ee427a586",
+  "reason": "禁止清單(不 copy ScrollArrow、trigger 不用 item 視覺、常數不重定義、不另寫 buildFadeMask、不自寫揭露),AI 改橫向溢出時照著做;其中「不寫死箭頭寬」的後果(某個密度下箭頭內緣外多一段全透明)由 board-scroll-edge-invariant E 段 md / lg 兩格量,其餘沒有可判的條件(0.1.0-beta.168 箭頭寬同一來源改這一條時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Helpers",
+  "sha": "4089c85294ca",
+  "reason": "helper 簽名與用途說明(buildFadeMask 預留寬收 px 數字或 CSS 長度、reserveEndWidth 尾端預留、useScrollByPage 每次捲一頁),沒有可判的條件;它的效果由消費者的閘量:遮罩看得見的邊 = board-scroll-edge-invariant E 段 md / lg、選到就露出來 = overflow-reveal-selected-invariant(0.1.0-beta.168 箭頭寬同一來源補 reserveEndWidth 與 CSS 長度時判)"
  },
  {
   "ref": "packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽",

@@ -12,7 +12,7 @@ import {
   useRevealSelected,
   useHorizontalOverflowLabels,
   buildFadeMask,
-  ARROW_BUTTON_WIDTH,
+  ARROW_BUTTON_WIDTH_CSS,
   OverflowScrollArrow,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
 import {
@@ -100,6 +100,13 @@ const TABS_MENU_SCROLLER_ROOM_CLASS =
   'ml-[calc(-1_*_max(var(--tab-focus-room,0px),var(--tab-inset,0px)))] pl-[max(var(--tab-focus-room,0px),var(--tab-inset,0px))] -mr-[var(--tab-focus-room,0px)] pr-[var(--tab-focus-room,0px)]'
 // 選單模式後面接著 ⌄ / 尾端插槽時,最後一個字到它的那一份 loose 放進捲動內容(tablist 尾端):扣掉鈕左邊留的焦點框位置,合起來 = 一份 loose
 const TABS_LIST_END_BEFORE_TRAILING = 'pr-[calc(var(--layout-space-loose)_-_var(--tab-focus-room,0px))]'
+// 遮罩兩端整段全透明的寬(= 捲動區的裁切邊到「該露字的邊界」的距離;horizontal-overflow buildFadeMask,2026-12-17 BL-632 同族):
+//   捲動模式:捲動容器外推一個焦點框位置 + 箭頭實際寬(跟著密度,ARROW_BUTTON_WIDTH_CSS)→ 淡出從箭頭內緣開始。
+//   選單模式起始端:捲動容器外推的「焦點框位置與 --tab-inset 較大者」裡,超出容器邊的那一段 = max(0, 焦點框位置 − --tab-inset)
+//     → 單獨使用 = 焦點框位置(淡出從 Tabs 邊開始)、頁首裡 = 0(淡出從頁首邊開始);尾端捲動區貼 ⌄ / 尾端插槽 = 0。
+//   「選到就露出來」的遮擋寬傳同一個值。
+const TABS_SCROLL_MASK_RESERVE = `calc(${ARROW_BUTTON_WIDTH_CSS} + ${TABS_FOCUS_ROOM_PX}px)`
+const TABS_MENU_MASK_RESERVE_START = `max(0px, ${TABS_FOCUS_ROOM_PX}px - var(--tab-inset, 0px))`
 
 // ── Size context ──
 type TabsSize = 'sm' | 'md' | 'lg'
@@ -455,13 +462,13 @@ const ScrollTabsList = React.forwardRef<
 >(({ className, children, endContent, hasEnd = false, labels = TABS_LIST_DEFAULT_LABELS, ...props }, ref) => {
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
-  // 捲動容器兩側各外推一個焦點框的位置(TABS_SCROLLER_FOCUS_ROOM_CLASS)→ 預留寬加同一個數字,箭頭與淡出落在原本的位置
-  useRevealSelected(scrollRef, { ...TABS_REVEAL, reserveArrowWidth: ARROW_BUTTON_WIDTH + TABS_FOCUS_ROOM_PX })
+  // 捲動容器兩側各外推一個焦點框的位置(TABS_SCROLLER_FOCUS_ROOM_CLASS)→ 預留寬 = 箭頭實際寬 + 同一個數字,淡出從箭頭內緣開始
+  useRevealSelected(scrollRef, { ...TABS_REVEAL, reserveArrowWidth: TABS_SCROLL_MASK_RESERVE })
   const maskImage = buildFadeMask({
     canScroll,
     atStart,
     atEnd,
-    reserveArrowWidth: ARROW_BUTTON_WIDTH + TABS_FOCUS_ROOM_PX,
+    reserveArrowWidth: TABS_SCROLL_MASK_RESERVE,
   })
 
   const scrollArea = (
@@ -560,8 +567,8 @@ const MenuTabsList = React.forwardRef<
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const { onValueChange, value: activeValue } = React.useContext(TabsValueContext)
   // 不用 useOverflowIndices:menu 永遠顯示全部,不需要動態 overflow 計算。
-  // 預留寬 = 捲動容器外推的那一個焦點框位置(TABS_SCROLLER_FOCUS_ROOM_CLASS);menu 模式沒有箭頭
-  useRevealSelected(scrollRef, { ...TABS_REVEAL, reserveArrowWidth: TABS_FOCUS_ROOM_PX })
+  // 預留寬 = 捲動容器起始端外推、超出容器邊的那一段(TABS_MENU_MASK_RESERVE_START);menu 模式沒有箭頭
+  useRevealSelected(scrollRef, { ...TABS_REVEAL, reserveArrowWidth: TABS_MENU_MASK_RESERVE_START })
 
   // Fragment-safe:攤平 <>…</> 讓條件渲染的溢出 tabs 也進 dropdown(見 flattenTabTriggers)
   const items = React.useMemo(
@@ -572,8 +579,8 @@ const MenuTabsList = React.forwardRef<
   // 尾端插槽這一輪真的畫出東西嗎(endContent 寫成函式可回 null:放不下就不畫「+」)—— 決定 ⌄ 前面是插槽還是捲動區、tablist 尾端要不要留字到鈕的 loose
   const endShown = hasEnd && resolveTabsEndContent(endContent, canScroll) !== null
 
-  // Menu 模式沒有 arrows,但仍套 fade mask 軟化內容硬邊;預留寬 = 外推的焦點框位置(外推那一條透明,淡出從原本的邊開始)
-  const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: TABS_FOCUS_ROOM_PX })
+  // Menu 模式沒有 arrows,但仍套 fade mask 軟化內容硬邊:起始端只透明超出容器邊的那一段、尾端貼 ⌄ 不留(TABS_MENU_MASK_RESERVE_START 註解)
+  const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: TABS_MENU_MASK_RESERVE_START, reserveEndWidth: 0 })
 
   return (
     // 2026-05-19 fix(scroll-overflow underline clip + y auto-promote,parallel to ScrollTabsList):
