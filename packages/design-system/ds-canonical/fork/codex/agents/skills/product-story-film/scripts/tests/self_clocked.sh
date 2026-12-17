@@ -80,6 +80,7 @@ PW_MODULES="$(cd "$SCRIPTS" && node -p "require('path').dirname(require('path').
 echo "== capture: mutant (a copy of capture.cjs without the rAF lock)"
 mkdir -p "$OUT/mutant"
 node "$HERE/self_clocked/make_mutant.cjs" "$SCRIPTS/capture.cjs" "$OUT/mutant/capture.cjs" raf || exit 2
+cp "$SCRIPTS/playwright_launch.cjs" "$OUT/mutant/" # capture.cjs launches through it (BL-613)
 NODE_PATH="$PW_MODULES" node "$OUT/mutant/capture.cjs" "$HERE/self_clocked/take_mutant.cjs" "$OUT/mutant" 2>&1 | tee "$OUT/mutant.log"
 echo "== capture: the layout check is read only (the same take with it on twice, off twice, and a copy whose check writes)"
 # at 1x (PROBE=1): what the check reads and writes does not depend on the scale, and four 3x takes would add minutes
@@ -90,6 +91,7 @@ PROBE=1 CAPTURE_LAYOUT=0 node "$SCRIPTS/capture.cjs" "$RO" "$OUT/readonly-off" 2
 PROBE=1 CAPTURE_LAYOUT=0 node "$SCRIPTS/capture.cjs" "$RO" "$OUT/readonly-off2" 2>&1 | tee "$OUT/readonly-off2.log"
 mkdir -p "$OUT/readonly-write"
 node "$HERE/self_clocked/make_mutant.cjs" "$SCRIPTS/capture.cjs" "$OUT/readonly-write/capture.cjs" layout-write || exit 2
+cp "$SCRIPTS/playwright_launch.cjs" "$OUT/readonly-write/"
 PROBE=1 NODE_PATH="$PW_MODULES" node "$OUT/readonly-write/capture.cjs" "$RO" "$OUT/readonly-write" 2>&1 | tee "$OUT/readonly-write.log"
 
 echo "== check"

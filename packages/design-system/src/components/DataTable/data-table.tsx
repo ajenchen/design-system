@@ -1657,19 +1657,19 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
       }
       setPortalTarget(overlayHost ?? tableEl.parentElement)
       const rRect = rowEl.getBoundingClientRect()
-      const tRect = tableEl.getBoundingClientRect()
+      const tableRect = tableEl.getBoundingClientRect()
       // v15.1:drag 期間 source button hide(visible 邏輯已 guard isDragging),
       // 此處只報「真實 hover」狀態,不疊 isDragging mask。
       const rowHovered = rowEl.hasAttribute('data-hovered')
       const top = rRect.top + rRect.height / 2
-      const left = tRect.left // table outer 左 border line position(viewport coords)
+      const left = tableRect.left // table outer 左 border line position(viewport coords)
       // 所屬 body 面板的可視帶 = 列真正被裁切的邊界(表頭是 body 上方的獨立面板、不是 sticky,列滑到它底下就是被裁掉);
       // 用 **client box**(padding box 減掉水平捲軸;2026-09-09 用 border-box 讓把手在傳統 17px 捲軸下坐到捲軌上)。
       // 把手 24px 置中於列中心,**整顆放得進可視帶才顯示**(2026-09-10):2026-09-09 的做法是列被裁多少把手就 clip-path 裁多少,
       // 一顆有邊框、圓角、不透明底色的 24px chip 被切成 9–12px 殘片看起來是壞掉(user:「這樣的效果看起來好醜,drag button 會直接被裁掉」);
       // 部分露出的列不出把手(捲進一點就有),把手也永遠不會出現在 body 可視帶之外(user 2026-09-09 的規則不變)。
       const panelEl = rowEl.closest<HTMLElement>('[data-datatable-panel]')
-      const pRect = panelEl ? panelEl.getBoundingClientRect() : tRect
+      const pRect = panelEl ? panelEl.getBoundingClientRect() : tableRect
       const bandTop = panelEl ? pRect.top + panelEl.clientTop : pRect.top
       const bandBottom = panelEl ? bandTop + panelEl.clientHeight : pRect.bottom
       const half = (handleRef.current?.offsetHeight || 24) / 2
