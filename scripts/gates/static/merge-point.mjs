@@ -34,6 +34,7 @@
  *         (b) 這個 PR 的 merge commit 裡有衝突的檔,若整份等於某一邊(git show :2 / :3 整份取用)而把另一邊沒衝突、git 自動併進來的改動
  *         一起蓋掉 → 紅;只有 build graph 宣告的生成檔(governance:generate 會重生)可以整份取一邊;
  *         (a') 交件帶 --report 時,報告裡每一行標了「記追蹤」的都要寫一個這份草稿裡有的待辦編號(BL-537),沒有 → 紅並指名行號;
+ *         報告另要一行「記追蹤 N 條」(BL-636):沒寫 = 量不到該記幾條 → 儀器失效(exit 2,--apply 一個檔都不寫);N 跟標記行數不同、寫兩次 → 紅;
  *         合回(--apply)強制:manifest 每份要套的草稿要嘛寫 report(規格核對報告,可多份,逐份跑同一條)、要嘛寫 noReport 理由,都沒有 → 紅並指名那份;
  *         (c) 本機檢查收據(BL-385(2)):草稿的 localChecks fails / exitCode 不是 0、dirty、base 不是 head 的祖先 → 紅;缺:交件(--check-draft)
  *         不紅、印 NO_RECEIPT_NOTICE(work-process.md「本機檢查」一次合一包時不另交收據;0.1.0-beta.167 BL-NEW-3),合回(--apply)
@@ -64,11 +65,12 @@
  *       (g) goalAlignment 缺列 / 多列 / 被取代的句 / 重複 / verdict 不在四種 / 部分沒 item / 錨點函式不在或驗不過;basis 沒寫 / a 不到 3 個網址 /
  *       b 只有 檔:行 / c 沒寫 AI 推導或沒指到項;consumerImpact 碰到會發布的檔沒寫 / 少一種環境 / 列了沒改到的檔;新項跟未結項或別包新項碰到同一支檔
  *       沒寫 familyOf / notFamily;正本直接改了落地處以外、或舊落地處的檔沒動;判部分 / 違反的列指到套上草稿後已 done / dropped 的項(佔號取號後也算);全大寫 _PLACEHOLDER → 紅並指名;
- *       合回 manifest 一份草稿 report / noReport 都沒寫、report 裡「記追蹤」那行沒寫這份草稿的編號 → 紅並指名那份(行號)
+ *       合回 manifest 一份草稿 report / noReport 都沒寫、report 裡「記追蹤」那行沒寫這份草稿的編號 → 紅並指名那份(行號);
+ *       報告宣告的「記追蹤 N 條」跟標記行數不同或寫兩次 → 紅;報告沒寫宣告行(現行寫法不標、一行都比不到)→ 儀器失效 exit 2(交件與合回都是)
  *   綠: 合格草稿套用後各檢查與套用前相同、重跑不再改動;目標缺口表的佔號跟著換;逐塊解衝突、生成檔整份取一邊、另一邊只改在衝突塊裡
  *       都必須綠;原話逐字在 user 親口那一則(換行寫成 ⏎ 也算)、轉述有寫明、量不到有理由 → 綠;familyOf 併進那一項不另開、
  *       別包佔號取號後併進去、doneRef「這一版」換成版號、搬段落一起改的落地處不算違規、同一個目標兩包指到不同的未結項(表上標 ⚠)、
- *       合回 report 的「記追蹤」行寫了這份草稿的編號、noReport 寫了理由(照印)→ 綠。判定只讀 repo 檔案、git 物件與
+ *       合回 report 寫了「記追蹤 N 條」、N = 標記行數、每個「記追蹤」行寫了這份草稿的編號(沒有要記的寫 0 條)、noReport 寫了理由(照印)→ 綠。判定只讀 repo 檔案、git 物件與
  *       (d) 指名的本機對話紀錄,不看時間與網路,重跑結果相同
  */
 // merge-point.mjs —— 多包工作「合回點」的工具(packages/design-system/ds-canonical/rules/work-process.md「合回點」;BL-321)。
@@ -1021,8 +1023,8 @@ export function runOpenCopy({ dir, from, branch, base, nodeModulesFrom = null, s
 
 export const TRACKING_MARK = '記追蹤'
 /** 報告宣告自己記了幾條的那一行(BL-636):「記追蹤 N 條」,N = 其餘標了「記追蹤」的行數,沒有要記的寫「記追蹤 0 條」。 */
-export const TRACKING_COUNT_RE = /記追蹤\s*[::]?\s*(\d+)\s*條/
-export const TRACKING_COUNT_HINT = `報告另寫一行「${TRACKING_MARK} N 條」(N = 標了「${TRACKING_MARK}」的發現有幾條,沒有要記的寫「${TRACKING_MARK} 0 條」)`
+export const TRACKING_COUNT_RE = /記追蹤\s*[:：]?\s*(\d+)\s*條/
+export const TRACKING_COUNT_HINT = `報告另寫一行「${TRACKING_MARK} N 條」(N = 標了「${TRACKING_MARK}」的行數,一條要進待辦的發現寫一行;沒有要記的寫「${TRACKING_MARK} 0 條」)`
 
 /**
  * 報告對草稿(BL-537 + BL-636)。性質(逐字):核對報告裡每一條要進待辦的非必修發現,都在這份草稿裡有編號。
@@ -1063,7 +1065,8 @@ export function reportTrackingProblems(reportText, raw, label = 'report') {
 /**
  * 合回點(--apply)的報告關:--check-draft --report 只在有人記得帶時才跑,這裡是強制點(交件時規格核對報告還不存在,所以只在合回強制)。
  * manifest 每份要套的草稿二擇一:report(該包規格核對報告的路徑,可多份)或 noReport(理由)。都沒寫 → 紅並指名那份草稿;
- * 有報告 → 逐份對這份草稿跑同一支 reportTrackingProblems(紅照舊指名行號)。純函式:報告內容由呼叫端讀好傳進來。回 { problems, logs }。
+ * 有報告 → 逐份對這份草稿跑同一支 reportTrackingCheck(紅照舊指名行號;沒寫「記追蹤 N 條」= 儀器失效)。純函式:報告內容由呼叫端讀好傳進來。
+ * 回 { problems, logs, instrument }(instrument = 有一份報告儀器失效,呼叫端回 exit 2;沒有報告的兩種情況不帶這欄)。
  */
 export function manifestReportProblems({ pkg, raw, noReport = null, reports = [] }) {
   if (reports.length) {
@@ -1935,7 +1938,7 @@ async function selftest() {
   tc = reportTrackingCheck(`記追蹤 1 條\n${currentStyle}`, trackDraft, 'r.md')
   expect(tc.instrument.length === 0 && tc.problems.length === 1 && tc.problems[0].startsWith('r.md:1 ') && tc.problems[0].includes('有 1 條要進待辦的發現沒標'),
     `BL-636 對照組:宣告記 1 條、那一條卻沒標(該進草稿的發現沒對上)→ 紅並指名宣告行(實得 ${JSON.stringify(tc)})`)
-  tc = reportTrackingCheck(`**記追蹤:0 條**\n${currentStyle.replace('價值閘 ①:新項 BL-NEW-3', '不修')}`, trackDraft, 'r.md')
+  tc = reportTrackingCheck(`**記追蹤：0 條**\n${currentStyle.replace('價值閘 ①:新項 BL-NEW-3', '不修')}`, trackDraft, 'r.md')
   expect(tc.declared === 0 && tc.marked === 0 && tc.problems.length === 0 && tc.instrument.length === 0, `沒有要記的發現、寫「記追蹤 0 條」(粗體、全形冒號也認)→ 綠(實得 ${JSON.stringify(tc)})`)
   tc = reportTrackingCheck('記追蹤 0 條\n| N1 | 新的問題 | 記追蹤 → BL-NEW-2 |', trackDraft, 'r.md')
   expect(tc.problems.length === 1 && tc.problems[0].includes('多標了 1 行'), `宣告 0 條卻有標記行 → 紅(實得 ${JSON.stringify(tc)})`)
