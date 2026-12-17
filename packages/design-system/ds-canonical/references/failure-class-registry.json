@@ -3140,7 +3140,7 @@
  },
  {
   "ref": "packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation",
-  "sha": "9529d6d14a8f",
+  "sha": "574984be92f5",
   "rest": true,
   "reason": "引文以外的句子判過、不必另加檢查:可量的兩句(2px 量到值第一行畫出來的東西的頂、頭像頂到標籤行框仍是 2px 而且不撐高)由 description-item-first-line-invariant 直式那一面守(本段的 @implements 引文,Tag 頂在 2px 也在同一面量);其餘是為什麼要補(頭像在一行高格子裡上下溢出)、寫法住處(VALUE_PREFIX_TOP)、只認哪一種值的範圍與量測出處,AI 改 DescriptionList / PersonDisplay 時照著做(0.1.0-beta.168 直式頭像間距新寫本段時判)"
  },
