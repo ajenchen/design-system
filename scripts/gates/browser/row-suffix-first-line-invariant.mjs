@@ -959,7 +959,8 @@ async function runPrefix(page, sv, sabotage) {
 // 紅:中線差 > 1px;名字後面與名字的間距不是 8(± 0.5);行尾右緣不在那一行最右邊(± 0.5)或同清單右緣不同 x;(4)。
 // 對照組(--selftest):(i) 判定表;(j) 列尾打回一行高(修前)→ 大前綴 + 說明的列尾每一處都紅、往上 ≥ 5px,其他照綠;
 //   (k) 列尾改成整列置中 → 說明兩行的那幾列、與小前綴 + 有說明的列紅、往下 ≥ 5px(大前綴 + 說明一行的列整列中間 = 前綴那條線,照綠 ——
-//       所以範例必須有說明兩行的列,少了 = 儀器失效);
+//       所以範例必須有說明兩行的列,少了 = 儀器失效);單行、沒有說明的列,列尾比那一行高時整列置中會把列撐到列尾的高,
+//       列尾往下剛好 (列尾高 − 行高) ÷ 2 —— 這種列要紅、而且位移就是這個數(FileItem compact:24px 刪除鈕、行高 18.2 → 2.9);
 //   (l) 每一樣東西下移 3px → 每一處都紅、位移都是 3(每條量測路徑都活著);(m) 名字後面推到那一行最右邊 → 每一個名字後面都紅;
 //   (n) 在有行尾的大頭像列塞一顆列尾 → 那幾列都紅在 (4)。
 const S_TOL = 1
@@ -1108,7 +1109,7 @@ function measureSlots({ sabotage, scope, threshold, outerPrefix }) {
       const clash = block && [...host.querySelectorAll('[data-item-slot$="line-end"]')].some(seen)
       for (const p of pieces(slot)) {
         const r = p.rect()
-        out.push({ kind, text: rt.label, piece: p.name, base: block ? 'prefix-block' : 'first-line', bigBy, avatarPx, rowEndPx, hasDesc: !!rt.b2, twoLine, clash, c: r2(r.top + r.height / 2), target: r2(target), delta: r2(r.top + r.height / 2 - target) })
+        out.push({ kind, text: rt.label, piece: p.name, base: block ? 'prefix-block' : 'first-line', bigBy, avatarPx, rowEndPx, lh1: r2(lh1), hasDesc: !!rt.b2, twoLine, clash, c: r2(r.top + r.height / 2), target: r2(target), delta: r2(r.top + r.height / 2 - target) })
       }
       continue
     }
@@ -1432,8 +1433,14 @@ if (SELFTEST) {
   await slotControl('j', '列尾打回一行高(修前的 h-[1lh])', 'row-end-one-line',
     (b) => (b.kind === 'row-end' && b.base === 'prefix-block' ? (r) => r.delta <= -5 : false), 2)
   // 整列中間 ≠ 該對的那條線的列:說明兩行以上的(大前綴:前綴只對前兩行),與小前綴 + 有說明的(列尾在第一行);大前綴 + 說明一行的列兩者重合,照綠
+  // 單行、沒有說明的列:列尾比那一行高(rowEndPx > 行高)→ 整列置中把列撐到列尾的高,列尾往下 (列尾高 − 行高) ÷ 2;不到容差的照綠
   await slotControl('k', '列尾改成整列置中', 'row-end-row-center',
-    (b) => (b.kind === 'row-end' && (b.twoLine || (b.base === 'first-line' && b.hasDesc)) ? (r) => r.delta >= 5 : false), 2)
+    (b) => {
+      if (b.kind !== 'row-end') return false
+      if (b.twoLine || (b.base === 'first-line' && b.hasDesc)) return (r) => r.delta >= 5
+      const grow = b.base === 'first-line' && !b.hasDesc ? (b.rowEndPx - b.lh1) / 2 : 0
+      return grow > S_TOL ? (r) => Math.abs(r.delta - grow) <= 0.5 : false
+    }, 2)
   await slotControl('l', '每一樣東西下移 3px', 'shift-3',
     (b) => (r) => Math.abs(r.delta - b.delta - 3) <= 0.25, sBase.rows.length)
   await slotControl('m', '名字後面推到那一行最右邊', 'label-end-far',

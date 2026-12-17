@@ -35,7 +35,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/ask-route.mjs",
-        "sha256": "901a7caf6a267f6b9c2ffc3454ffa59db4c78f431bcf4d5d19d4ed6f5ff5409a",
+        "sha256": "7b65c09cac0e4487964b8ad740329a78b42af6a7397714a334452f60d04b0e93",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh"
@@ -424,11 +424,11 @@
         "scripts/tests/test-governance-build-graph-transaction.mjs",
         "scripts/tests/test-hover-revealed-affordances.mjs",
         "scripts/tests/test-instruction-mirror-safety.mjs",
+        "scripts/tests/test-line-anchor-utilities.mjs",
         "scripts/tests/test-native-custom-renderer-parity.mjs",
         "scripts/tests/test-neutral-audit-evidence.mjs",
         "scripts/tests/test-open-story.mjs",
         "scripts/tests/test-overlay-mask-geometry.mjs",
-        "scripts/tests/test-line-anchor-utilities.mjs",
         "scripts/tests/test-privileged-change-authorization.mjs",
         "scripts/tests/test-product-template-init.mjs",
         "scripts/tests/test-provider-review-binding.mjs",
