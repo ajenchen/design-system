@@ -804,7 +804,7 @@ export function plan(files, steps, self = { changedLines: new Set(), changedJobs
     if (global.length) whole.add(`共用設定改了(${global.join(', ')})`)
     if ((s.browser ?? s.buildsStorybook) && productInputs.length) whole.add(`瀏覽器 job 的閘掃建置出來的 story / 原始碼;改到 ${productInputs.length} 個產品原始碼 / 建置設定檔(例 ${productInputs[0]})`)
     // BL-527:--run 照 selectHookSuites 只跑改到的檔引用的 hook 測試;挑的程式本身改了 → 這一步照跑全套(同 selectJobs「選 job 的程式本身改了」)
-    const hookSelector = s.commands.includes(HOOK_SUITE_LINE) ? files.filter((f) => importClosure(SELF_PATH).has(f)) : []
+    const hookSelector = s.commands.some(isHookSuiteLine) ? files.filter((f) => importClosure(SELF_PATH).has(f)) : []
     if (hookSelector.length) whole.add(`${HOOK_SELF_REASON}(${hookSelector.join(', ')})—— 本機照跑 hook 測試全套`)
     // 逐行對:每一行指令自己的腳本 / 別名 / 範圍;只列對得上的那幾行(shell 迴圈那幾步對上任一行就整步列)。
     // shell 結構行(if / for / export / VAR=…)也判(BL-340:以前整行跳過,`export X=$(node scripts/y.mjs)` 的腳本就漏了);只是搬資料的行不產生理由
@@ -824,7 +824,7 @@ export function plan(files, steps, self = { changedLines: new Set(), changedJobs
       if (files.length && r.changeDriven) why.add('這一行自己依改到的檔挑要跑哪幾支(BL-291)—— 改到任何檔都列,挑選在執行時做')
       // cisteps 草稿 BL-NEW-1(0.1.0-beta.167 placement):run-all.sh 的範圍只到 hook 樹;hook 呼叫的 repo 腳本(run-provider-hook.mjs、
       // provider-hook-output-transport.mjs …)單獨改了也要列 —— 執行時 selectHookSuites 照樣只挑引用到它的那幾支
-      if (line === HOOK_SUITE_LINE && inHookClosure) for (const f of files) if (inHookClosure(f)) why.add(`${HOOK_CLOSURE_REASON}${f}`)
+      if (isHookSuiteLine(line) && inHookClosure) for (const f of files) if (inHookClosure(f)) why.add(`${HOOK_CLOSURE_REASON}${f}`)
       if (why.size) lines.push({ line, why: [...why] })
     }
     if (!whole.size && !lines.length) continue
@@ -1323,7 +1323,9 @@ function readPremergeBase(needs) {
 
 /** CI 原文指令 → 本機跑法:matrix 變數那一段拿掉(本機不分片,一次跑完同一份判定) */
 export function localCommand(line) {
-  return line.replace(/\s+--shard="?\$\{?SHARD\}?"?/g, '').replace(/\s+--shard=\$\{\{[^}]*\}\}/g, '')
+  const local = line.replace(/\s+--shard="?\$\{?SHARD\}?"?/g, '').replace(/\s+--shard=\$\{\{[^}]*\}\}/g, '')
+  // npm 別名把參數接在 `--` 後面:分片那一段是唯一的參數時,拿掉後剩下的 `--` 一起拿(`npm run hooks:test -- --shard="$SHARD"` → `npm run hooks:test`)
+  return local === line ? line : local.replace(/\s+--$/, '')
 }
 
 // ── --run:照清單在本機實跑(BL-283,2026-12-06)────────────────────────────
@@ -1468,8 +1470,13 @@ export const envFactLabel = (value) => (value === undefined ? '沒量到(照跑)
 export const HOOK_TREE = 'packages/design-system/ds-canonical/hooks'
 export const HOOK_SUITE_DIR = `${HOOK_TREE}/tests`
 export const HOOK_RUNNER = `${HOOK_SUITE_DIR}/run-all.sh`
-/** ci.yml 跑 hook 測試全套的那一行(npm 別名 hooks:test = bash run-all.sh,不帶參數 = 全套) */
+/** 本機跑 hook 測試全套的那一行(npm 別名 hooks:test = bash run-all.sh,不帶參數 = 全套;ci.yml 原文經 localCommand 拿掉分片段後等於它,判定用 isHookSuiteLine) */
 export const HOOK_SUITE_LINE = 'npm run hooks:test'
+/**
+ * 純函式:這一行是不是 hook 測試那一行。ci.yml 分片後原文是 `npm run hooks:test -- --shard="$SHARD"`(BL-639,hooks-linux matrix 每格跑一片),
+ * 照本機跑法(localCommand 拿掉分片那一段)比 —— 本機不分片,一次跑完同一份判定;選「只跑改到的那幾支」也照這一行。
+ */
+export const isHookSuiteLine = (line) => localCommand(line) === HOOK_SUITE_LINE
 export const HOOK_SELF_REASON = '選 hook 測試的程式本身改了'
 /** 全套交 PR CI(work-process.md「本機檢查」:hook 測試「全套只在 CI」;本機 3332.3 秒 vs CI hooks-linux 508 秒,v18 證據檔 §2) */
 export const HOOK_FULL_TO_CI = 'hook 測試全套只在 CI(work-process.md「本機檢查」),交 PR CI 判:hooks-linux 每輪照跑全套'
@@ -1689,7 +1696,7 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
       if (verdict.place === GITHUB) return [{ ...unit, skip: toCi(verdict.why) }]
     }
     // BL-527:hook 測試那一行只跑改到的檔引用的那幾支;其餘記成同一步的另一筆 SKIP(沒驗 ≠ 過)
-    if (hookSelection && s.commands.includes(HOOK_SUITE_LINE)) return hookUnits(s, unit, { hookSelection, packageOnly, place, toCi })
+    if (hookSelection && s.commands.some(isHookSuiteLine)) return hookUnits(s, unit, { hookSelection, packageOnly, place, toCi })
     // 一行一行判跨包(lineCross);行彼此獨立(沒有 shell 結構行、沒有行間 tmp/ 交接)才拆成「本包的」與「跨包的」兩筆,否則整步一起判。
     // 兩種模式都拆,收據的逐步秒數才對得上同一個鍵(本包的那筆 = 這一步的鍵;跨包的那筆記 part「cross」= 另一個鍵,--package 不看它的秒數)
     const cross = new Map(s.commands.map((line) => [line, lineCross(line, s, { closureOf, readText })]))
@@ -1717,7 +1724,7 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
 function hookUnits(s, unit, { hookSelection, packageOnly, place, toCi }) {
   const sel = hookSelection(s.reasons ?? [])
   const hookSuites = { mode: sel.mode, reason: sel.reason, ran: sel.ran, notRun: sel.notRun, total: sel.total }
-  const withSuites = (list) => `${s.commands.map((c) => (c === HOOK_SUITE_LINE ? `${HOOK_SUITE_LINE} -- ${list.join(' ')}` : c)).map(localCommand).join('\n')}\n`
+  const withSuites = (list) => `${s.commands.map((c) => (isHookSuiteLine(c) ? `${HOOK_SUITE_LINE} -- ${list.join(' ')}` : c)).map(localCommand).join('\n')}\n`
   const rest = `本機沒跑:改到的檔沒有引用這 ${sel.notRun.length} 支 hook 測試;照 work-process.md「本機檢查」本機只跑改到的那幾支、全套只在 CI(名單在收據 hookSuites.notRun)`
   if (sel.mode === 'full') {
     const full = { ...unit, step: `${s.step}(全套 ${sel.total} 支)`, part: 'full', hookSuites }

@@ -75,7 +75,7 @@ import Ajv2020 from 'ajv/dist/2020.js'
 import { classifyStep, GITHUB, LEDGER_FIELD, ledgerCiRound, LOCAL, localSamples, localSecondsProblems, measurementsOf, PLACEMENT_BLIND, PLACEMENT_LEDGER, PLACEMENT_UNMEASURED_KEY, placementCoverageProblems, placementFindings, receiptSeconds, stepKey } from '../../../lib/check-placement.mjs'
 import { draftShapeProblems, SHARED_DRAFT_FILES } from '../../../gates/static/merge-point.mjs'
 import { ciCostSnapshot, ciJobCost, MERGE_POINT_LEDGER } from '../../../lib/defense-health.mjs'
-import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, isHookSuiteLine, localCommand, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
@@ -421,6 +421,18 @@ check('runnerUnits:讀 uses: 簽出資料夾的步驟 SKIP,不讀的照跑;env �
 check('runnerUnits:matrix 那一段照 localCommand 拿掉', () => {
   const u = runnerUnits([step('分片', ['node scripts/gates/browser/layout-body-edges-invariant.mjs --shard="$SHARD"'])])[0]
   assert.equal(u.script, 'node scripts/gates/browser/layout-body-edges-invariant.mjs\n')
+})
+// BL-639:hooks-linux 拆片後 ci.yml 原文是 `npm run hooks:test -- --shard="$SHARD"`;本機跑法 = 全套那一行,選「只跑改到的那幾支」也要認得它
+check('hook 測試那一行:分片寫法照本機跑法認得(拿掉分片與它留下的 --);帶 suite 名的子集、別的指令、分片外還有參數的不算;對照組:舊比法(原文全等)認不得分片寫法', () => {
+  const sharded = 'npm run hooks:test -- --shard="$SHARD"'
+  assert.equal(localCommand(sharded), HOOK_SUITE_LINE)
+  assert.equal(localCommand('npm run hooks:test -- --shard=${{ matrix.shard }}'), HOOK_SUITE_LINE)
+  assert.ok(isHookSuiteLine(sharded) && isHookSuiteLine(HOOK_SUITE_LINE))
+  for (const other of ['npm run hooks:test -- test_x.sh', 'npm run hooks:testx', 'node x.mjs --shard="$SHARD"', 'npm run hooks:test -- --shard="$SHARD" test_x.sh']) assert.equal(isHookSuiteLine(other), false, other)
+  assert.equal(localCommand('node y.mjs --'), 'node y.mjs --', '沒有分片那一段的行原樣不動(行尾的 -- 不拿)')
+  assert.equal([sharded].includes(HOOK_SUITE_LINE), false, '對照組:舊比法認不得分片寫法 —— 不改比法,hook 那一步本機會照原文跑全套、選測試失效')
+  const u = runnerUnits([step('hook', [sharded])])[0]
+  assert.equal(u.script, `${HOOK_SUITE_LINE}\n`, '不選測試時本機照全套跑(不分片)')
 })
 const logDir = mkdtempSync(join(tmpdir(), 'ci-steps-run-test-'))
 try {
@@ -1586,13 +1598,13 @@ for (const [list, bad] of [
     assert.equal(real([HOOK_RUNNER]).mode, 'full')
   })
   // 真 ci.yml:plan → runnerUnits 換指令;挑的程式本身改了 → 全套;修前(不給 hookSelection)= 照 CI 原文跑全套
-  const hookStep = (picked) => picked.find((s) => s.commands.includes(HOOK_SUITE_LINE))
+  const hookStep = (picked) => picked.find((s) => s.commands.some(isHookSuiteLine))
   const unitsFor = (files, withSelection = true, extra = {}) => runnerUnits([hookStep(plan(files, steps).picked)].filter(Boolean), withSelection ? {
     hookSelection: (reasons) => selectHookSuites({ files, ...hookSuiteInputs(files, readText), fullReasons: reasons.filter((r) => !FOOTPRINT_REASON.test(r)) }), ...extra,
   } : {})
   check('真 ci.yml:改一支 hook → hook 那一步拆成「只跑引用它的」+「其餘 SKIP」,指令帶 suite 名;對照組:不給 hookSelection(修前)= npm run hooks:test 全套', () => {
     const f = `${H}/check_bash_command_shape.sh`
-    assert.ok(steps.some((s) => s.commands.includes(HOOK_SUITE_LINE)), '量具拿得到資料:真 ci.yml 有 npm run hooks:test 那一行')
+    assert.ok(steps.some((s) => s.commands.some(isHookSuiteLine)), '量具拿得到資料:真 ci.yml 有 npm run hooks:test 那一行')
     const u = unitsFor([f])
     assert.equal(u.length, 2)
     assert.match(u[0].script, /^npm run hooks:test -- test_check_bash_command_shape\.sh/)
@@ -1615,7 +1627,7 @@ for (const [list, bad] of [
     assert.equal(unitsFor([self], true, { packageOnly: true, measurements: measurementsOf([]) })[0].skip, null, '對照:沒有可讀回的 CI → 本機照跑全套')
     assert.equal(hookStep(plan(['packages/design-system/src/components/Button/button.tsx'], steps).picked), undefined)
     // 對照組:同一個檔,plan 不加那條理由時 hook 那一步不會被列(證明列入是這條理由造成的,不是 footprint 本來就含它)
-    assert.ok(!plan([self], steps).picked.find((x) => x.commands.includes(HOOK_SUITE_LINE)).reasons.some((r) => FOOTPRINT_REASON.test(r)))
+    assert.ok(!plan([self], steps).picked.find((x) => x.commands.some(isHookSuiteLine)).reasons.some((r) => FOOTPRINT_REASON.test(r)))
   })
   // cisteps 草稿 BL-NEW-1(0.1.0-beta.167 placement):hook 呼叫的 repo 腳本單獨改了也列 hook 那一步,執行時只挑引用它的那幾支
   check('真 ci.yml:只改 hook 叫的 repo 腳本(provider-hook-output-transport.mjs)→ 列 hook 那一步、理由「hook 測試的引用閉包含 <檔>」、只跑引用它的那幾支;無關的 scripts 檔 → 不列;對照組:不給 inHookClosure(修前)→ 不列', () => {

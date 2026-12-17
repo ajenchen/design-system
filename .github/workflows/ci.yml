@@ -4441,9 +4441,22 @@ jobs:
           node scripts/lib/registry-install-runner.mjs --candidate="$candidates" --mode="$MODE" --round="$ROUND"
 
   hooks-linux:
+    # 2026-12-18 拆三片 matrix(BL-639;切法同 DataTable 像素基線的輪流分(scripts/tools/data-table-baseline-invariant.mjs),旗標與 SHARD env 同其他 matrix job,不調高上限、job id 與顯示名不變 —— GitHub 在名字後面自己接「 (0/3)」;
+    # 做法照 release-orchestrator.mjs「CI 時間餘裕」:只拆平行、不調高 timeout-minutes)。依據:
+    #   CI 讀回 60 輪(jobs API,唯讀):job 成功的輪次測試步驟 8.37–13.12 分、中位約 9.6 分;三輪撞 15 分上限被取消 ——
+    #   兩輪步驟跑到 14.17 / 14.23 分被截斷(run 49837526090 / 50074915326;真實時長的下限),一輪步驟 13.92 分跑完、job 合計 15.02 分仍撞上限
+    #   (run 50015529091);job 準備(簽出 + setup-node + 安裝)約 1 分。
+    #   本機逐支(2026-12-18,83 支逐支加總 1222 秒、連每支之後的寫入偵測 1233.8 秒;run-all.sh 結尾的逐支清單):test_stop_self_audit.sh 一支 414.7 秒佔 34%,
+    #   依名字輪流分三片 = 247 / 326 / 649 秒,最大片佔 0.531。M32 第四問(機器慢):最慢一輪 14.23 分 × 0.531 + 準備 1 分 ≈ 8.6 分
+    #   = 上限的 0.57;整套要慢到 (15 × 0.8 − 1) ÷ 0.531 ≈ 20.7 分(最慢一輪的 1.45 倍、中位的 2.2 倍)才碰「CI 時間餘裕」門檻 0.8。
+    #   CI 上的逐支時長由每片結尾的 ::notice(run-all.sh「Timing」)讀回,第一次讀回再驗最大片比例。
     name: Governance hooks(Linux portability)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['0/3', '1/3', '2/3']
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -4470,7 +4483,9 @@ jobs:
           done
 
       - name: Run the canonical hook test suite
-        run: npm run hooks:test
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: npm run hooks:test -- --shard="$SHARD"
 
   hooks-ci-replay:
     # 2026-12-07(BL-279;rule-placement.md「觸發層級」補充 2:hook 不是信任邊界):會擋的 hook 只在 AI 寫入當下跑,
