@@ -361,6 +361,7 @@
         "conditionalMarkers",
         "mentionPrefixes",
         "directiveEndings",
+        "enumerationSeparators",
         "courtesyTails",
         "nonUserFrames",
         "nonUserPreambles"
@@ -450,6 +451,15 @@
           "uniqueItems": true
         },
         "directiveEndings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "enumerationSeparators": {
           "type": "array",
           "items": {
             "type": "string",

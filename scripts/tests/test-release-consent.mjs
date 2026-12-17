@@ -565,25 +565,58 @@ try {
       assert.equal(classifyConsentPrompt(userVoiceOfPrompt(text)).verdict, 'mention', `5k:${label}「${text.slice(0, 40)}」是列舉裡提到,不是在說要發版`)
       assert.throws(() => writeReleaseConsent({ headSha: head, branch, quote: text, source: 'manual-agent' }), /不構成發版同意/, `5k:${label} 不得被手動落地成同意`)
     }
-    //     會紅的對照組(只在記憶體裡):句尾條件換回含「、」的樣子(改前)→ 上面四句改判 consent,證明擋下它們的是拿掉「、」這一步
+    //     會紅的對照組(只在記憶體裡):判準換回本包之前的樣子(句尾條件含「、」、沒有列舉分隔)→ 上面四句改判 consent
     const withEnumComma = { ...livePolicy, directiveEndings: livePolicy.directiveEndings.map((item) => item.replace('；;\\n]', '；;、\\n]')) }
     assert.notDeepEqual(withEnumComma.directiveEndings, livePolicy.directiveEndings, '5k 對照組:換回含「、」的句尾條件(這一步沒換到 = 下面的對照組量不到)')
+    const beforePackage = { ...withEnumComma, enumerationSeparators: [] }
     for (const [label, text] of LISTED) {
-      assert.equal(classifyConsentPrompt(userVoiceOfPrompt(text), withEnumComma).verdict, 'consent', `5k 對照組:句尾條件含「、」時 ${label} 判 consent(改前的樣子)`)
+      assert.equal(classifyConsentPrompt(userVoiceOfPrompt(text), beforePackage).verdict, 'consent', `5k 對照組:本包之前的判準 ${label} 判 consent(改前的樣子)`)
     }
-    //     另一面:SKILL 1.5 的「發版」、5h 的「可以改，發版」、5g 的 user 真實原話(上方逐句鎖)照舊;問句、否定照舊。
-    for (const [text, verdict] of [['發版', 'consent'], ['可以改，發版', 'consent'], ['可以發版了', 'consent'], ['要發版嗎?', 'question'], ['要不要發版?', 'question'],
-      ['需要我決定的事(BL-507 A/B、發版、4 張視覺基準圖)要先列嗎?', 'question'], ['先不要發版', 'withdraw'], ['不要發版', 'withdraw']]) {
-      assert.equal(classifyConsentPrompt(text).verdict, verdict, `5k:「${text}」必須判 ${verdict}(改前改後同判)`)
-      assert.equal(classifyConsentPrompt(text, withEnumComma).verdict, verdict, `5k:「${text}」改前也判 ${verdict}`)
+    //     「發版、更新 Storybook」前面不是分隔號,擋下它的只有拿掉「、」這一步
+    assert.equal(classifyConsentPrompt('發版、更新 Storybook', withEnumComma).verdict, 'consent', '5k 對照組:只把「、」放回句尾條件 →「發版、更新 Storybook」改判 consent')
+
+    // 5k'. 列舉的中間項不算指示(2026-12-18 包 consentlist 規格核對必修 1):逗號(半形 / 全形)、分號、冒號、開括號、換行、條列(- / 1. / •)
+    //      列的清單,同意詞夾在中間(前後都緊接列舉分隔、後面還有下一項)→ mention。判準:release-workflow.json enumerationSeparators,
+    //      由 release-consent-language.mjs consentPhraseUses 判。
+    const SEPARATED = [
+      ['半形逗號', '需要我決定的事(BL-507 A/B,發版,4 張視覺基準圖)先列成清單'],
+      ['全形逗號', '需要我決定的事(BL-507 A/B，發版，4 張視覺基準圖)先列成清單'],
+      ['冒號後逗號列舉', '待決:BL-507,發版,視覺基準圖'],
+      ['分號', '需要我決定的事(BL-507 A/B；發版；4 張視覺基準圖)先列成清單'],
+      ['冒號後第一項', '待決:發版,BL-507,視覺基準圖'],
+      ['開括號後第一項', '需要我決定的事(發版,BL-507 A/B,4 張視覺基準圖)先列成清單'],
+      ['- 條列', '需要我決定的事:\n- BL-507 A/B\n- 發版\n- 4 張視覺基準圖\n先列成清單'],
+      ['1. 條列', '需要我決定的事:\n1. BL-507 A/B\n2. 發版\n3. 4 張視覺基準圖\n先列成清單'],
+      ['• 條列', '需要我決定的事:\n• BL-507 A/B\n• 發版\n• 4 張視覺基準圖\n先列成清單'],
+      ['單純換行', '需要我決定的事:\nBL-507 A/B\n發版\n4 張視覺基準圖\n先列成清單'],
+    ]
+    const noSeparators = { ...livePolicy, enumerationSeparators: [] }
+    for (const [label, text] of SEPARATED) {
+      assert.equal(classifyConsentPrompt(text).verdict, 'mention', `5k':${label}「${text.slice(0, 40).replace(/\n/g, '⏎')}」是列舉的中間項,不是在說要發版`)
+      assert.throws(() => writeReleaseConsent({ headSha: head, branch, quote: text, source: 'manual-agent' }), /不構成發版同意/, `5k':${label} 不得被手動落地成同意`)
+      assert.equal(classifyConsentPrompt(text, noSeparators).verdict, 'consent', `5k' 對照組:沒有列舉分隔時 ${label} 判 consent(改前的樣子)`)
+    }
+    //      逐條拿掉:每一條列舉分隔都至少擋下一句(拿掉就有句子改判 consent),證明清單裡沒有量不到的條目
+    for (const item of livePolicy.enumerationSeparators) {
+      const without = { ...livePolicy, enumerationSeparators: livePolicy.enumerationSeparators.filter((entry) => entry !== item) }
+      assert.ok(SEPARATED.some(([, text]) => classifyConsentPrompt(text, without).verdict === 'consent'), `5k' 對照組:拿掉列舉分隔「${item}」沒有任何一句改判 = 這一條量不到`)
+    }
+    //      另一面(改前改後同判):只有一邊是分隔的、後面只剩禮貌詞的、排程測試句、問句、否定
+    const SAME = [['發版', 'consent'], ['「發版」', 'consent'], ['可以改，發版', 'consent'], ['可以改,發版', 'consent'], ['發版 謝謝', 'consent'],
+      ['可以改，發版，謝謝', 'consent'], ['OK，發版，謝謝！', 'consent'], ['可以發版了', 'consent'], ['可以發版，但 Storybook 之後再更新', null], ['（發版）', 'consent'],
+      ['ds-168 協調者定時巡檢(擁有者睡覺中):預覽沒有要擁有者看的,發版', 'consent'], ['排程巡檢:預覽沒有要擁有者看的,發版', 'consent'],
+      ['要發版嗎?', 'question'], ['要不要發版?', 'question'], ['需要我決定的事(BL-507 A/B、發版、4 張視覺基準圖)要先列嗎?', 'question'], ['先不要發版', 'withdraw'], ['不要發版', 'withdraw']]
+    for (const [text, verdict] of SAME) {
+      if (verdict) assert.equal(classifyConsentPrompt(text).verdict, verdict, `5k:「${text}」必須判 ${verdict}(改前改後同判)`)
+      assert.equal(classifyConsentPrompt(text, beforePackage).verdict, classifyConsentPrompt(text).verdict, `5k:「${text}」改前改後同判`)
     }
     for (const [when, text, verdict] of REAL_USER) {
-      assert.equal(classifyConsentPrompt(text, withEnumComma).verdict, verdict, `5k:user ${when} 的原話改前改後同判`)
+      assert.equal(classifyConsentPrompt(text, beforePackage).verdict, verdict, `5k:user ${when} 的原話改前改後同判`)
     }
-    //     已知分界(release-consent-language.mjs 第 7 步「頓號」段):逗號 / 換行列的清單、列在最後一項的,字面上與真指示分不開,仍判 consent;
-    //     非 user 打的提示靠來源核對擋(第 13 段)。改這幾格要先拿新證據改那一段。
-    for (const text of ['待決:BL-507,發版,視覺基準圖', '待決:\n- BL-507\n- 發版\n- 視覺基準圖', '待你決定:BL-507、視覺基準圖、發版', '需要我決定的事(BL-507 A/B、發版)']) {
-      assert.equal(classifyConsentPrompt(text).verdict, 'consent', `5k 已知分界:「${text.replace(/\n/g, '⏎')}」仍判 consent(改這格先改第 7 步的分界說明)`)
+    //     已知分界(release-consent-language.mjs 第 7 步「列舉的中間項」段):列在最後一項的(後面是句尾 / 收尾括號)與 N1 回覆「可以改，發版」同形,
+    //     分不開,仍判 consent;非 user 打的提示靠來源核對擋(第 13 段)。改這幾格要先拿新證據改那一段。
+    for (const text of ['待你決定:BL-507、視覺基準圖、發版', '需要我決定的事(BL-507 A/B、發版)', '待決:BL-507,視覺基準圖,發版']) {
+      assert.equal(classifyConsentPrompt(text).verdict, 'consent', `5k 已知分界:「${text}」仍判 consent(改這格先改第 7 步的分界說明)`)
     }
   }
 

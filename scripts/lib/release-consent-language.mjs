@@ -38,6 +38,8 @@
 //    收尾的引號 / 括號、刪節號、emoji;同意詞後面到訊息結尾只剩這些加 courtesyTails 的禮貌 / 附和詞 —— 謝謝 / OK / 好的 … —— 也算)。
 //    例:「自上次發版後的異動」「還原已發布的 Button」。不記錄也不撤回,hook 要出聲。理由與邊界寫在函式內第 7 步。
 //    頓號「、」不算句尾(2026-12-18):同意詞後面接「、」= 列舉還沒列完,例「需要我決定的事(BL-507、發版、視覺基準圖)」→ mention。
+//    列舉的中間項不算指示(2026-12-18,包 consentlist 規格核對必修 1):同意詞前後都緊接 enumerationSeparators(、,，;；/／・ 冒號 開括號
+//    換行 行首條列記號),而且後面還接著不只是禮貌詞的下一項 → 那一處不算,例「待決:BL-507,發版,視覺基準圖」→ mention。
 // 8. 其餘 → consent。
 //
 // AI 那一側(release-self-audit Mechanism 12:AI 是不是在請 user 說同意)用 `isReleaseRequestPhrase`,
@@ -58,7 +60,7 @@ const WORKFLOW_PATH = resolve(ROOT, 'infra/governance/release-workflow.json')
 export function loadConsentPolicy(path = WORKFLOW_PATH) {
   const policy = JSON.parse(readFileSync(path, 'utf8')).releaseConsent
   if (!policy) throw new Error('release-workflow.json 缺 releaseConsent 判準')
-  for (const key of ['consentPhrases', 'questionMarkers', 'denialMarkers', 'priorConsentAssertions', 'aNotAQuestions', 'conditionalMarkers', 'mentionPrefixes', 'directiveEndings', 'courtesyTails', 'nonUserFrames', 'nonUserPreambles']) {
+  for (const key of ['consentPhrases', 'questionMarkers', 'denialMarkers', 'priorConsentAssertions', 'aNotAQuestions', 'conditionalMarkers', 'mentionPrefixes', 'directiveEndings', 'enumerationSeparators', 'courtesyTails', 'nonUserFrames', 'nonUserPreambles']) {
     if (!Array.isArray(policy[key]) || policy[key].length === 0) {
       throw new Error(`releaseConsent.${key} 必須是非空陣列 —— 判準缺一項就等於那一面沒有防線`)
     }
@@ -130,7 +132,11 @@ export function isQuestionText(text, policy = loadConsentPolicy()) {
  * 其餘一律照原文比對,與沒有詞表時同判:禮貌詞後面還接著別的字的 ——「發版 謝謝，但先不要」「發版 OK，開玩笑的」
  *(禮貌詞後面隔標點再接字)、「發版 謝謝你們之前的幫忙」「發版 好像有問題」「發布好的版本」(禮貌詞直接接字)——
  * 都照 RC-LANG-FP 判 mention。
- * 四份清單都住在 release-workflow.json;本函式只負責逐處套用。
+ * enumerationSeparators(列舉分隔,2026-12-18 包 consentlist 規格核對必修 1):同意詞**前面**緊接一個分隔(、,，;；/／・ 冒號 開括號
+ * 換行 行首條列記號,中間可夾空白)、**後面**也緊接一個分隔,而且那個分隔之後拿掉禮貌詞還剩不只句尾的字(= 列舉還有下一項)→ 這一處
+ * 是列舉的中間項、不算指示(照樣算 unprefixed,AI 那一側照舊判在要)。只有一邊是分隔的不動:「可以改，發版」(前面不是分隔)、
+ * 「可以改，發版，謝謝」(後面只剩禮貌詞)、「(BL-507、發版)」(列在最後一項,後面是收尾括號)都照舊判。
+ * 五份清單都住在 release-workflow.json;本函式只負責逐處套用。
  */
 function consentPhraseUses(text, policy) {
   const prefixes = policy.mentionPrefixes.map((item) => new RegExp(`(?:${item})$`, 'u'))
@@ -149,6 +155,17 @@ function consentPhraseUses(text, policy) {
     }
     return true
   }
+  // 列舉的中間項:前後都緊接分隔、而且後面還有下一項(拿掉禮貌詞之後不只剩句尾)
+  const separators = policy.enumerationSeparators.map((item) => `(?:${item})`).join('|')
+  const separatorBefore = new RegExp(`(?:${separators})\\s*$`, 'u')
+  const separatorAfter = new RegExp(`^\\s*(?:${separators})`, 'u')
+  const listMiddle = (before, after) => {
+    if (!separators || !separatorBefore.test(before)) return false
+    const separator = separatorAfter.exec(after)
+    if (!separator) return false
+    const next = after.slice(separator[0].length)
+    return !onlyEndingsToEnd(courtesyPattern ? next.replace(courtesyPattern, '') : next)
+  }
   let unprefixed = false
   for (const phrase of policy.consentPhrases) {
     for (let at = text.indexOf(phrase); at >= 0; at = text.indexOf(phrase, at + 1)) {
@@ -156,6 +173,7 @@ function consentPhraseUses(text, policy) {
       const after = text.slice(at + phrase.length)
       if (prefixes.some((pattern) => pattern.test(before))) continue
       unprefixed = true
+      if (listMiddle(before, after)) continue
       // 禮貌詞只在「同意詞後面整段到訊息結尾,拿掉禮貌詞之後只剩句尾」時才拿掉;
       // 後面還接著別的字(「發版 謝謝，但先不要」)就照原文比對,跟沒有詞表時同判(RC-LANG-FP 的判定)。
       const stripped = courtesyPattern ? after.replace(courtesyPattern, '') : after
@@ -286,12 +304,18 @@ export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
   //    同意詞後面接「、」被當成「指示說完了」—— 但頓號只連接並列的項目,後面一定還接著同一串的下一項,句子沒有結束(M37:有標點 ≠ 說完一句)。
   //    拿掉「、」只是讓它跟「後面還接著字」同判:「發版、更新 Storybook」與既有的「立刻發版並更新 Storybook」「發版到 npm」一樣判 mention、
   //    hook 出聲請 user 直接說「發版」(skills/standard-release/SKILL.md 1.5「user 看過預覽後在對話說「發版」」)。
-  //    逗號 / 分號 / 換行仍是句尾:它們真的會結束一句指示(本機紀錄裡 user 本人打的「同意詞+逗號+後文」有 2 則是同意,臨時拿掉逗號重掃即改判 mention),
-  //    所以用逗號、換行列的清單(「待決:BL-507,發版,視覺基準圖」「- 發版」單獨一行)仍判 consent;
-  //    列在最後一項的(「…、視覺基準圖、發版」「(BL-507、發版)」)後面是句尾 / 收尾括號,也仍判 consent ——
-  //    字面上與「修 A、修 B、發版」這種真指示分不開,不另猜語意。這幾類是已知分界,5k 逐句鎖住;
-  //    非 user 打的提示靠來源核對擋(scripts/lib/user-prompt-quotes.mjs consentPromptProvenance)。
-  //    本機 27 份紀錄裡 user 本人打、含同意詞的 128 則判定改前改後全部不變(沒有一則在同意詞旁用「、」)。
+  //    逗號 / 分號 / 換行仍是句尾:它們真的會結束一句指示(本機紀錄裡 user 本人打的「同意詞+逗號+後文」有 2 則是同意,臨時拿掉逗號重掃即改判 mention;
+  //    那 2 則的同意詞前面不是分隔號)。
+  //    **列舉的中間項不算指示(2026-12-18 包 consentlist 規格核對必修 1)**:用逗號 / 分號 / 換行 / 條列(- / 1. / •)列的清單,同意詞夾在中間
+  //    (「需要我決定的事(BL-507 A/B,發版,4 張視覺基準圖)先列成清單」「待決:BL-507,發版,視覺基準圖」「- 發版」後面還有下一行)先前判 consent ——
+  //    同意詞前後都緊接列舉分隔(release-workflow.json enumerationSeparators),而且後面那個分隔之後拿掉禮貌詞還有字(= 還有下一項)→ 那一處不算指示
+  //    (consentPhraseUses 的 listMiddle)。只有一邊是分隔的照舊:「可以改，發版」「可以發版，但…」(前面不是分隔)、「可以改，發版，謝謝」
+  //    (後面只剩禮貌詞)、排程測試句「…預覽沒有要擁有者看的,發版」(後面沒有下一項)。會一起改判的真指示:「改好了，發版，然後通知 TT」這種
+  //    同意詞夾在兩個逗號中間、後面另接動作的 → mention,與「發版、更新 Storybook」「發版到 npm」同一側(hook 出聲請 user 直接說「發版」)。
+  //    仍是已知分界:列在最後一項的(「…、視覺基準圖、發版」「(BL-507、發版)」)後面是句尾 / 收尾括號,仍判 consent ——
+  //    字面上與 N1 回覆「可以改，發版」同形,分不開,不另猜語意。5k 逐句鎖住;非 user 打的提示靠來源核對擋
+  //    (scripts/lib/user-prompt-quotes.mjs consentPromptProvenance)。
+  //    本機 27 份紀錄裡 user 本人打、含同意詞的 128 則判定改前改後全部不變(拿掉「、」與加列舉中間項兩步各自重掃)。
   //    否定 / 條件 / 問句在前面幾步就判定,不受詞表影響。`scripts/tests/test-release-consent.mjs` 5i 兩面鎖住:逐條拿掉詞證明量得到,
   //    並把每一句只接禮貌詞的同意句後面接上「，但先不要」這類尾巴,逐句核對判定與沒有詞表時相同。
   if (!consentPhraseUses(value, policy).directive) {

@@ -298,6 +298,13 @@
     "directiveEndings": [
       "(\\s|[吧啦了囉嘍喔哦唷呀啊咯～~]|[」』”\"’'）)\\]】〕〉》…⋯]|\\p{Extended_Pictographic}|\\p{Emoji_Modifier}|\\u{FE0F}|\\u200D)*($|[，,。．.！!；;\\n]|[:：]\\s*$)"
     ],
+    "enumerationSeparators": [
+      "[、,，;；/／・]",
+      "[:：]",
+      "[（(【〔\\[]",
+      "\\n",
+      "(?:^|\\n)[ \\t]*(?:[-*•‧·]|\\d{1,2}[.)．、])"
+    ],
     "courtesyTails": [
       "謝謝",
       "謝謝你",

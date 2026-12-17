@@ -385,12 +385,17 @@ rm -rf "$FILE" "$PENDING" "$CANDIDATES"
 # 19(2026-12-18 包 consentlist;M37:有標點 ≠ 說完一句):user 自己打列舉裡提到「發版」→ 先前判同意、記成收據。
 #     頓號「、」只連接並列的項目,不算句尾(infra/governance/release-workflow.json directiveEndings)。
 #     兩面:19a / 19b 改前落地(紅)、改後不落地且出聲;19c「發版」、19d 問句、19e 否定改前改後同判。
+#     逗號 / 分號 / 換行 / 條列列的清單,「發版」在中間項也不算(release-workflow.json enumerationSeparators;19f 改前落地、改後不落地且出聲)。
 rm -f "$FILE" "$GOVERNANCE_RELEASE_CONSENT_DIR/pending.json"
 git switch -q claude/another-branch
 LIST='需要我決定的事(BL-507 A/B、發版、4 張視覺基準圖)先列成清單'
 run "$LIST" >/dev/null; check "19a. user 打列舉「…(BL-507 A/B、發版、4 張視覺基準圖)…」→ 不落地" no "$FILE"
 run "$LIST" 2>/dev/null | envelope_ok "只是提到"; assert "19a. 而且出聲:只是提到、未記錄為同意(合格外殼)" $?
 run "$INCIDENT" >/dev/null; check "19b. 事故原文就算是 user 打的,照語言判準也不落地" no "$FILE"
+# 19f(規格核對必修 1):逗號列的清單,「發版」在中間項(前後都緊接列舉分隔、後面還有下一項)→ 不落地且出聲
+LIST_COMMA='需要我決定的事(BL-507 A/B,發版,4 張視覺基準圖)先列成清單'
+run "$LIST_COMMA" >/dev/null; check "19f. user 打逗號列舉「…(BL-507 A/B,發版,4 張視覺基準圖)…」→ 不落地" no "$FILE"
+run "$LIST_COMMA" 2>/dev/null | envelope_ok "只是提到"; assert "19f. 而且出聲:只是提到、未記錄為同意(合格外殼)" $?
 run "發版" >/dev/null; check "19c. user 打「發版」→ 落地(改前改後同判)" yes "$FILE"
 run "要發版嗎?" >/dev/null; check "19d. 問句「要發版嗎?」→ 不撤回剛才的同意" yes "$FILE"
 run "要發版嗎?" 2>/dev/null | grep -q "未記錄為同意"; assert "19d. 而且出聲:問句未記錄為同意" $?
