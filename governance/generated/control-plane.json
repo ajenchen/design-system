@@ -2721,7 +2721,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 1,
-      "hash": "sha256:838a85a6cc79d66a9152e77afa0895c3cd58d9c709cf8e637331240020a55b0f",
+      "hash": "sha256:f93b193111b577fc874e501b931ed723a3065b4ae0c5882139fd22079ed535dd",
       "id": "provider-neutral-merge-point-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",

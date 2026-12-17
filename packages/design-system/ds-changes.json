@@ -1735,7 +1735,8 @@
         {"paths":["packages/design-system/src/components/Button/button-group.tsx"],"reason":"button-group.tsx 只改註解裡指向 separator.spec.md 的行號(102 → 103,BL-628 在 Separator 規格多了一行);程式與畫面不變。","backlog":["BL-628"]},
         {"paths":["packages/storybook-config/addons/ds-devmode/utils/overlay.ts"],"reason":"量測疊層兩個內部函式改名(tCapVertical → teeCapVertical、tCapHorizontal → teeCapHorizontal),不是對外出口;疊層畫面與行為不變(BL-631 清點時順手改成完整字,同 BL-615 的改名)","backlog":["BL-631"]},
         {"backlog":["BL-629"],"reason":"WidthContainer 是這一版新出貨的元件(見 added 條目);BL-629 只把它的規格、元件說明與 ssot-index 改成不分內容種類(表單、設定頁、文件文章、總覽卡片清單),並補伴隨欄一起包、元件內部文字與 AppShell 標頭不包三件,元件行為與畫面不變。"},
-        {"paths":["packages/design-system/src/components/ScrollArea/scroll-area.stories.tsx","packages/design-system/src/components/Sidebar/sidebar.tsx"],"reason":"scroll-area.stories.tsx 與 sidebar.tsx 只改註解裡指向 scroll-area.spec.md 的行號(103 → 121,BL-632 在 ScrollArea 規格前面加了「捲動區撐到邊界」一段);程式與畫面不變。","backlog":["BL-632"]}
+        {"paths":["packages/design-system/src/components/ScrollArea/scroll-area.stories.tsx","packages/design-system/src/components/Sidebar/sidebar.tsx"],"reason":"scroll-area.stories.tsx 與 sidebar.tsx 只改註解裡指向 scroll-area.spec.md 的行號(103 → 121,BL-632 在 ScrollArea 規格前面加了「捲動區撐到邊界」一段);程式與畫面不變。","backlog":["BL-632"]},
+        {"backlog":["BL-640"],"reason":"BL-640 只改 repo 內部的腳本與測試(scripts/lib/git-path-at-rev.mjs 共用 git 緩衝上限、發版工具與閘讀待辦正本 / 帳本的 git 呼叫、對照組測試),沒有出貨檔,元件、畫面、API 與消費端行為不變。"}
       ]
     }
   }
