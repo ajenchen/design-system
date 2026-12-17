@@ -512,8 +512,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
               {...{ [LINK_INPUT_EDIT_ENTRY_ATTR]: '' }}
               hoverReveal={viewEditAction.revealGroup != null}
               hoverGroup={viewEditAction.revealGroup}
-              // `relative`:Pencil 畫在連結延伸區上面(照樹的順序),點得到 = 滑鼠唯一的編輯入口。
-              // 24 的鈕不另加負外距:ItemSuffix 已是一行高格子,鈕本來就溢出、不撐高(element-anatomy.spec.md「第一行中線」)
+              // `relative`:Pencil 畫在連結延伸區上面(照樹的順序),點得到 = 滑鼠唯一的編輯入口;24 的鈕不另加負外距:ItemSuffix 已是一行高格子,鈕本來就溢出、不撐高(element-anatomy.spec.md「第一行中線」)
               className="relative"
             >
               <Button
