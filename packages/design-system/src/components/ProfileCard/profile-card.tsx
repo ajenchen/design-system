@@ -107,7 +107,7 @@ export const ProfileCardDefaultActions = ({
  * (獨立於 success/error/warning,避免語義衝突)。
  *
  * ── Avatar 對齊 ──
- * 跟 FileItem rich 統一:右側 text column 用 justify-center + minHeight=avatar。
+ * 跟 FileItem rich 統一:右側 text column 用 justify-center + minHeight=avatar(item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」:64 頭像比兩行字高)。
  * 短文字置中於 avatar,長文字(多行名字)自然撐高。
  *
  * ── Info fields ──
