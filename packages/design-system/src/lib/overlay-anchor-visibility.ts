@@ -8,7 +8,7 @@
  *    Floating UI `hide` referenceHidden 任一邊 overflow ≥ 0 即藏,<https://floating-ui.com/docs/hide>)。
  * 2. **裁切祖先與版面**:DS 的錨點(`anchorOf`)沒有版面(0×0),或整個在某一層裁切祖先(那一軸 overflow 不是 visible)的可見範圍外
  *    = 看不到,**不扣邊距**(`tokens/elevation/overlay-geometry.ts` `coverAnchorHidden`)—— 錨點在捲動區裡只露一小條照畫,= 升版前
- *    (1.2.8 不看裁切祖先);整個被捲動區裁掉才藏,= 現行鎖檔 1.4.1 的行為(1.2.8 照畫),依 `components/ContextMenu/context-menu.spec.md`
+ *    (1.2.8 不看裁切祖先);整個被捲動區裁掉才藏,= 現行鎖檔 1.4.3 的行為(1.2.8 照畫),依 `components/ContextMenu/context-menu.spec.md`
  *    「DS 的錨定浮層在錨點不在畫面上時藏起來、不指著別處」。
  *
  * ── 為什麼不全交給 Radix 的 `hideWhenDetached` ──────────────────────────────────────────
