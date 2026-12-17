@@ -1,6 +1,11 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」 sha:a781ad4c8500
 // @implements-reviewed 2026-12-09: 「總原則」只在第 6 條(不歸這段、照各自規則的清單)把「整頁狀態」補成「整頁狀態與靠上的空狀態」,第 2 條一字未改,判定不用改
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲動區撐到邊界 「沿捲動軸,從捲動區的邊往外看,碰到的第一個邊界(畫得出來的邊:面板邊、分隔線、固定的標頭 / 頁尾)要直接貼著捲動區;中間隔著 ≥ 2px 的空白 = 留白放錯層」 sha:5a2e6e27aad4
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲動區撐到邊界 「跟捲動區同一條邊的裁切層(例:ScrollArea 根層的 `overflow-hidden`)不算邊界」 sha:5a2e6e27aad4
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#禁止事項 「**不把捲動那一段的留白放在捲動區外面**——祖先的內距、兄弟的外距、父層的 gap 都會讓內容捲到一半就在離邊界那段距離處被切掉;留白放進捲動內容」 sha:ef64107e90d4
+// @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Filmstrip 規則 「縮圖列左右的 loose 放在捲動內容裡(內層群組)」 sha:29d72e768a78
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Body overflow canonical 「Padding 搬進 ScrollArea viewport 內的 inner div(因 ScrollArea Root 自己是 `overflow-hidden`,padding 應在捲動內容上」 sha:6bf823d5f626
 // ═══════════════════════════════════════════════════════════════════════════
 // 看板範例的捲動區到主區底、橫向捲軸貼主區底、欄底離主區底 loose(BL-354,2026-12-08)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -18,7 +23,13 @@
 //   B. 分泳道:捲動區底 = 主區底;橫向捲軸底 = 主區底;捲到最底時最後一個泳道底 = 主區底 − loose;主區本身不捲。
 //   C. 空狀態(搜尋打一串對不到的字):沒有看板捲動區、沒有橫向捲軸;整頁那一層的底內距 = loose(照舊);主區本身不捲。
 //   loose 用探針元素量 `var(--layout-space-loose)` 的實際像素(在看板那一層裡,跟著密度)。
-// 判定是純函式 judge;`--selftest` 跑判定表(修前實量的形狀、欄最大高沒扣 loose、泳道底少了 loose、空狀態多出捲動區 必紅;量不到 = 儀器失效)。
+//   D. 捲動區到邊(通用,BL-632,2026-12-17;規則 = scroll-area.spec.md「捲動區撐到邊界(留白放進捲動內容)」):每個目標的捲動元素沿捲動軸兩端各量一次
+//      「捲動區的邊 → 第一個邊界」的空白。邊界 = 往外一像素一像素探到的第一個**不是祖先**的元素(兄弟、分隔線、固定的標頭 / 頁尾、箭頭),
+//      或第一個**畫得出邊**的祖先(背景 / 陰影 / 那一側的框線;邊界在框線內緣),取近的那個;沒有背景、沒有框線的祖先(含跟捲動區同一條邊的
+//      裁切層,例:ScrollArea 根層的 overflow-hidden)不算邊界,它的內距算空白。空白 ≥ 2px 紅。目標:FileViewer 縮圖列(左右,修前 = 紅)、
+//      選單本體與對話框內容(上下,綠燈對照)。
+// 判定是純函式 judge / judgeEdge;`--selftest` 跑判定表(修前實量的形狀、欄最大高沒扣 loose、泳道底少了 loose、空狀態多出捲動區、
+//   縮圖列修前左右各空一份 loose 必紅;量不到 = 儀器失效)。
 //
 // Run: `node scripts/gates/browser/board-scroll-edge-invariant.mjs [--selftest] [--static=<storybook 建置>] [--shots=<資料夾> --shot-prefix=<字首>]`
 //   --static 指定別的建置(修前 / 修後對照);--shots 把 md 密度三種畫面各存一張(捲軸浮出時)。
@@ -27,9 +38,11 @@
 //   保證: 看板範例不分泳道 / 分泳道兩種,捲動區底與橫向捲軸底都貼主區底,欄(泳道)最低到離主區底 loose;不分泳道時看板整塊不上下捲;
 //         空狀態沒有捲動區、整頁那一層的底內距照舊 loose。量的是元素位置本身(getBoundingClientRect)與捲動距離,不讀 class。
 //   紅: 對照組 = 修前建置(83582e3e):不分泳道兩種密度的捲動區底與橫向捲軸底離主區底 loose,紅並指名「橫向捲軸懸空」;
+//       D 段對照組 = BL-632 修前建置(b8788594e):縮圖列兩種密度左右各空一份 loose(md 16 / lg 24),紅並指名「捲動區沒撐到邊界」;
 //       --selftest 判定表(修前實量形狀 / 欄最大高沒扣 loose / 泳道底少了 loose / 空狀態多出捲動區 必紅),
 //       meta-test scripts/tests/gates/browser/test-board-scroll-edge-invariant.mjs 兩面都跑。
 //   綠: 修後建置必綠;看板沒有橫向放不下、捲軸沒浮出、沒有一欄撐到上限、泳道捲不動、空狀態沒出現 = 儀器失效(exit 2,不讀成綠);
+//       D 段找不到捲動元素、它沿那一軸不捲、探不到任何邊界 = 儀器失效;
 //       位置是開頁 / 捲動 / 指標移入之後版面靜止的穩態值,重跑結果相同。
 
 import { join, resolve } from 'node:path'
@@ -74,6 +87,35 @@ export function judge(m) {
   return { bad, instrument }
 }
 
+/** 捲動區到邊:空白到這個值(含)以上就紅(scroll-area.spec.md「捲動區撐到邊界」「怎麼判」) */
+export const EDGE_GAP_RED = 2
+/**
+ * D 段:一個目標 × 一種密度。m.sides = { left|right|top|bottom: { gap, boundary } }
+ * @returns {{ bad: string[], instrument: string[] }}
+ */
+export function judgeEdge(m) {
+  const bad = [], instrument = []
+  const at = `捲動區到邊「${m?.name}」@${m?.density}`
+  if (!m || m.missing) return { bad, instrument: [`${at}:${m?.missing ?? '量不到'}`] }
+  const entries = Object.entries(m.sides ?? {})
+  if (entries.length !== 2) return { bad, instrument: [`${at}:應量兩端,量到 ${entries.length} 端`] }
+  for (const [side, v] of entries) {
+    if (!Number.isFinite(v?.gap)) { instrument.push(`${at} ${side}:探不到邊界(${v?.gap})`); continue }
+    if (v.gap >= EDGE_GAP_RED) bad.push(`${at} ${side}:捲動區沒撐到邊界 —— 捲動區的邊到「${v.boundary}」空 ${r1(v.gap)}px(留白放在捲動區外面,捲動中的內容在那裡就被切)`)
+  }
+  return { bad, instrument }
+}
+const EDGE_OK = { name: 'FileViewer 縮圖列', density: 'md', sides: { left: { gap: 0, boundary: 'div.bg-surface-raised' }, right: { gap: 0, boundary: 'div.bg-surface-raised' } } }
+const EDGE_TABLE = [
+  ['捲動區到邊:修後形狀(兩端 0)', EDGE_OK, 'green'],
+  ['捲動區到邊:修前縮圖列(左右各空一份 loose 16)', { ...EDGE_OK, sides: { left: { gap: 16, boundary: 'div.bg-surface-raised' }, right: { gap: 16, boundary: 'div.bg-surface-raised' } } }, 'red'],
+  ['捲動區到邊:只有一端空 2(門檻)', { ...EDGE_OK, sides: { left: { gap: 0, boundary: 'x' }, right: { gap: 2, boundary: 'x' } } }, 'red'],
+  ['捲動區到邊:空 1.5(小於門檻,次像素對齊)', { ...EDGE_OK, sides: { left: { gap: 1.5, boundary: 'x' }, right: { gap: 0, boundary: 'x' } } }, 'green'],
+  ['捲動區到邊:探不到邊界 = 量不到', { ...EDGE_OK, sides: { left: { gap: NaN, boundary: '' }, right: { gap: 0, boundary: 'x' } } }, 'instrument'],
+  ['捲動區到邊:找不到捲動元素 = 量不到', { ...EDGE_OK, missing: '找不到捲動元素' }, 'instrument'],
+  ['捲動區到邊:只量到一端 = 量不到', { ...EDGE_OK, sides: { left: { gap: 0, boundary: 'x' } } }, 'instrument'],
+]
+
 // 判定表:修前實量(0.1.0-beta.162 83582e3e 建置、md、視窗 1024×640)與它的變形
 const STATUS_OK = { mode: 'status', density: 'md', loose: 16, mainBottom: 640, mainOverflow: 0, hOverflow: 300, bar: { top: 630, bottom: 640 }, scrollerBottom: 640, capped: 2, colMaxBottom: 624, vOverflow: 0 }
 const LANES_OK = { mode: 'lanes', density: 'md', loose: 16, mainBottom: 640, mainOverflow: 0, hOverflow: 300, bar: { top: 630, bottom: 640 }, scrollerBottom: 640, vScrollable: 500, lastLaneBottom: 624, headerTop: 133, viewportTop: 133, headerPoints: 600, headerCovered: 0 }
@@ -102,8 +144,8 @@ const TABLE = [
 ]
 function selftest() {
   let f = 0
-  for (const [name, m, want] of TABLE) {
-    const { bad, instrument } = judge(m)
+  for (const [name, m, want, fn = judge] of [...TABLE, ...EDGE_TABLE.map((row) => [...row, judgeEdge])]) {
+    const { bad, instrument } = fn(m)
     const got = instrument.length ? 'instrument' : bad.length ? 'red' : 'green'
     if (got !== want) f++
     console.log(`${got === want ? '✓' : '✗'} selftest「${name}」→ ${got}(應 ${want})`)
@@ -129,6 +171,69 @@ const RUNS = [
   { mode: 'empty', story: `${C}board-view-by-status` },
 ]
 const DENSITIES = ['md', 'lg']
+/**
+ * D 段的目標(BL-632):find = 捲動元素的 CSS 選擇器,或 'filmstrip'(包著縮圖群組、沿 x 捲的那一層);axis = 捲動軸。
+ * 縮圖列 = 修前會紅的那一個;選單本體(Content 的捲動區內層帶 py-2)、對話框內容(Body 的內距在捲動內容裡)= 做對的,當綠燈對照。
+ */
+const EDGE_TARGETS = [
+  // 縮圖列只在 showFilmstrip 的範例出現,而那幾則都要按鈕才開:先等按鈕、按下去、再等縮圖本身
+  { name: 'FileViewer 縮圖列', story: 'design-system-components-fileviewer-展示--event-photos-collection', waitFor: 'button', openWith: '檢視活動相集', ready: '[role="dialog"] [role="group"] button', find: 'filmstrip', axis: 'x' },
+  { name: '選單本體', story: 'design-system-components-dropdownmenu-展示--open-snapshot', waitFor: '[role="menu"] [data-radix-scroll-area-viewport]', find: '[role="menu"] [data-radix-scroll-area-viewport]', axis: 'y' },
+  { name: '對話框內容', story: 'design-system-components-dialog-展示--long-content-open', waitFor: '[role="dialog"] [data-radix-scroll-area-viewport]', find: '[role="dialog"] [data-radix-scroll-area-viewport]', axis: 'y' },
+]
+
+/** 頁面函式(D 段):捲動元素沿捲動軸兩端,各量「捲動區的邊 → 第一個邊界」的空白(判法見檔頭 D) */
+const measureEdgePage = ({ find, axis }) => {
+  const scrolls = (el, ax) => /auto|scroll/.test(getComputedStyle(el)[ax === 'x' ? 'overflowX' : 'overflowY'])
+  const el = find === 'filmstrip'
+    ? [...document.querySelectorAll('[role="dialog"] [role="group"]')].map((g) => g.parentElement).find((p) => p && scrolls(p, 'x'))
+    : document.querySelector(find)
+  if (!el) return { missing: `找不到捲動元素(${find})` }
+  if (!scrolls(el, axis)) return { missing: `捲動元素沿 ${axis} 軸不捲` }
+  const r = el.getBoundingClientRect()
+  if (r.width < 4 || r.height < 4) return { missing: `捲動元素沒有大小(${r.width}×${r.height})` }
+  const describe = (n) => {
+    const cls = typeof n.className === 'string' ? n.className.trim().split(/\s+/).slice(0, 2).join('.') : ''
+    return `${n.tagName.toLowerCase()}${n.getAttribute('role') ? `[role=${n.getAttribute('role')}]` : ''}${n.dataset?.slot ? `[data-slot=${n.dataset.slot}]` : ''}${cls ? `.${cls}` : ''}`
+  }
+  const transparent = (c) => !c || c === 'transparent' || /rgba?\([^)]*,\s*0\)$/.test(c.replace(/\s+/g, ' '))
+  const sides = axis === 'x' ? ['left', 'right'] : ['top', 'bottom']
+  const out = {}
+  for (const side of sides) {
+    const sign = side === 'left' || side === 'top' ? -1 : 1
+    const edge = r[side]
+    const outward = (v) => sign * (v - edge)
+    const Side = side[0].toUpperCase() + side.slice(1)
+    // 1. 第一個畫得出邊的祖先:背景 / 背景圖 / 陰影 / 那一側的框線;邊界在那一側框線的內緣
+    let ancGap = Infinity, ancName = ''
+    for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+      const cs = getComputedStyle(a)
+      const bw = parseFloat(cs[`border${Side}Width`]) || 0
+      if (bw > 0 || !transparent(cs.backgroundColor) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none') {
+        ancGap = outward(a.getBoundingClientRect()[side]) - bw
+        ancName = describe(a)
+        break
+      }
+    }
+    // 2. 沿軸往外一像素一像素探(三條取樣線):第一個不是祖先的元素
+    let sibGap = Infinity, sibName = ''
+    const cross = axis === 'x' ? [0.25, 0.5, 0.75].map((t) => r.top + r.height * t) : [0.25, 0.5, 0.75].map((t) => r.left + r.width * t)
+    const limit = Math.min(Number.isFinite(ancGap) ? Math.ceil(ancGap) : 400, 400)
+    for (let k = 1; k <= limit + 1 && !Number.isFinite(sibGap); k++) {
+      for (const c of cross) {
+        const x = axis === 'x' ? edge + sign * (k - 0.5) : c
+        const y = axis === 'x' ? c : edge + sign * (k - 0.5)
+        if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue
+        const hit = document.elementFromPoint(x, y)
+        // 祖先 = 還在空白裡;捲動元素自己的子孫 = 取樣點因次像素落回捲動區裡(子孫被它裁切,出不了它的框),兩者都繼續往外
+        if (hit && !hit.contains(el) && !el.contains(hit)) { sibGap = k - 1; sibName = describe(hit); break }
+      }
+    }
+    const gap = Math.min(ancGap, sibGap)
+    out[side] = { gap: Number.isFinite(gap) ? gap : NaN, boundary: sibGap <= ancGap ? sibName : ancName }
+  }
+  return { sides: out }
+}
 const REGION = '[role="region"][aria-label$=" board"]'
 
 /** 頁面函式:量一種畫面。看板的捲動區 = 看板那一層裡第一個 Radix viewport 的根(欄裡的捲動區在它裡面、DOM 順序在後) */
@@ -233,6 +338,19 @@ try {
       results.push(m)
       if (SHOTS && density === 'md') await pg.screenshot({ path: join(SHOTS, `${SHOT_PREFIX}-${run.mode}.png`) })
     }
+    // D 段:捲動區到邊(等捲動元素本身出現,再等版面靜止;不靠固定睡眠)
+    for (const t of EDGE_TARGETS) {
+      await pg.mouse.move(0, 0)
+      const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(t.story)}&viewMode=story&globals=${encodeURIComponent(`theme:light;density:${density}`)}`
+      await openStory(pg, url, { waitFor: t.waitFor, settleFrames: 10, notFound: sv.notFound, label: `${t.story} @${density}` })
+      if (t.openWith) {
+        await pg.getByRole('button', { name: t.openWith }).click()
+        try { await pg.waitForSelector(t.ready, { timeout: 10000 }) } catch { /* 沒開 → 量到「找不到捲動元素」= 儀器失效 */ }
+        await settleAfterInteraction(pg, { frames: 10 })
+      }
+      results.push({ mode: 'edge', name: t.name, density, ...(await pg.evaluate(measureEdgePage, { find: t.find, axis: t.axis })) })
+      if (SHOTS && density === 'md') await pg.screenshot({ path: join(SHOTS, `${SHOT_PREFIX}-edge-${EDGE_TARGETS.indexOf(t)}.png`) })
+    }
   }
 } catch (e) {
   await br.close(); await sv.stop()
@@ -243,12 +361,14 @@ await br.close(); await sv.stop()
 
 let red = 0, inst = 0
 for (const m of results) {
-  const { bad, instrument } = judge(m)
-  const nums = Object.fromEntries(Object.entries(m).map(([k, v]) => [k, typeof v === 'number' ? r1(v) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, r1(b)])) : v]))
+  const { bad, instrument } = m.mode === 'edge' ? judgeEdge(m) : judge(m)
+  // 數字照實印(D 段的 sides 是兩層:端 → { gap, boundary })
+  const round = (v) => typeof v === 'number' ? r1(v) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, round(x)])) : v
+  const nums = round(m)
   console.log(JSON.stringify(nums))
   for (const b of instrument) { inst++; console.log(`✗ ${INSTRUMENT_FAIL_MARKER} ${b}`) }
   for (const b of bad) { red++; console.log(`✗ ${b}`) }
 }
 if (inst) { console.log(`\n✗ ${INSTRUMENT_FAIL_MARKER} ${inst} 項量不到(不是產品裁決,也不算通過)`); process.exit(2) }
-console.log(red ? `\n✗ ${red} 項未通過` : '\n✓ 全部通過(捲動區與橫向捲軸貼主區底、欄底離主區底 loose、空狀態照舊)')
+console.log(red ? `\n✗ ${red} 項未通過` : '\n✓ 全部通過(捲動區與橫向捲軸貼主區底、欄底離主區底 loose、空狀態照舊;縮圖列 / 選單本體 / 對話框內容的捲動區撐到邊界)')
 process.exit(red ? 1 : 0)

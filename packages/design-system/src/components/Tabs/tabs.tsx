@@ -17,8 +17,11 @@ import {
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
 import {
   TABS_TRAILING_CONTROL_CLASS,
+  TABS_TRAILING_GAP_CLASS,
+  TABS_TRAILING_AFTER_SCROLLER_CLASS,
   TABS_LIST_DEFAULT_LABELS,
   TabsEndSlot,
+  resolveTabsEndContent,
   TabsOverflowMenu,
   toTabsOverflowMenuItems,
   useRowOverflowing,
@@ -88,6 +91,15 @@ const TABS_FOCUS_ROOM_PX = TABS_FOCUS_RING_WIDTH_PX + STACK_GAP_PX
 const TABS_FOCUS_ROOM_STYLE = { '--tab-focus-room': `${TABS_FOCUS_ROOM_PX}px` } as React.CSSProperties
 // 溢出模式的捲動容器:裁切邊往外推一個焦點框的位置,內容(tablist)用等量內距推回原位
 const TABS_SCROLLER_FOCUS_ROOM_CLASS = '-mx-[var(--tab-focus-room,0px)] px-[var(--tab-focus-room,0px)]'
+// 選單模式(menu)的捲動容器(BL-632;scroll-area.spec.md「捲動區撐到邊界」做法 4「負外距把內距搬進內容」):
+//   左邊往外推「焦點框位置」與「容器注入的內距 --tabs-inset(頁首的 loose,HEADER_TABS_SLOT_WRAPPER_CLASS)」較大的那個、等量內距推回 ——
+//   頁首裡捲動區撐到頁首邊,捲動中的分頁一路捲到頁首邊才被切;捲回開頭第一個字照舊離邊一份 loose。單獨使用時沒有 --tabs-inset = 只推焦點框位置(同上一個常數)。
+//   右邊照舊只推焦點框位置:接著的是 ⌄ / 尾端插槽(TABS_TRAILING_AFTER_SCROLLER_CLASS 留同一個焦點框位置 → 捲動區的裁切邊 = 鈕的左緣)。
+// 捲動模式(scroll)不用這個:左右箭頭蓋在捲動區兩端,箭頭就是邊界(捲動內容在箭頭底下淡出),箭頭照頁首內容列對齊、離邊一份 loose。
+const TABS_MENU_SCROLLER_ROOM_CLASS =
+  'ml-[calc(-1_*_max(var(--tab-focus-room,0px),var(--tabs-inset,0px)))] pl-[max(var(--tab-focus-room,0px),var(--tabs-inset,0px))] -mr-[var(--tab-focus-room,0px)] pr-[var(--tab-focus-room,0px)]'
+// 選單模式後面接著 ⌄ / 尾端插槽時,最後一個字到它的那一份 loose 放進捲動內容(tablist 尾端):扣掉鈕左邊留的焦點框位置,合起來 = 一份 loose
+const TABS_LIST_END_BEFORE_TRAILING = 'pr-[calc(var(--layout-space-loose)_-_var(--tab-focus-room,0px))]'
 
 // ── Size context ──
 type TabsSize = 'sm' | 'md' | 'lg'
@@ -275,7 +287,8 @@ function TabsOverflowBaseline() {
  *(HEADER_TABS_SLOT_WRAPPER_CLASS):
  *   - none 模式、沒有尾端插槽 → tablist 自己(灰線是它的 border,要跨滿;內距只把分頁推進來,不會捲)。
  *   - scroll / menu 模式、或 none + 尾端插槽 → 分頁列最外層(灰線 TabsOverflowBaseline 那一層):內距落在捲動區、⌄、尾端插槽**外面**,
- *     灰線 absolute 貼 padding box 照樣跨滿到邊。2026-11-29 前一律注入在 tablist(捲動區**裡面**):內距跟著內容捲走(捲到底分頁字被切在
+ *     灰線 absolute 貼 padding box 照樣跨滿到邊。同一層另外拿到 `--tabs-inset`(= 注入的內距):menu 模式的捲動區用它把左邊推回頁首邊
+ *     (TABS_MENU_SCROLLER_ROOM_CLASS,BL-632「捲動區撐到邊界」),內距改放在捲動內容裡;scroll 模式的左右箭頭就是邊界,不推。2026-11-29 前一律注入在 tablist(捲動區**裡面**):內距跟著內容捲走(捲到底分頁字被切在
  *     頁首邊上)、套不到 ⌄ / 尾端插槽(⌄ 右緣貼頁首邊、最後一個字到 ⌄ 32 = 兩份 loose)—— user 2026-11-29 原話(問句):「為何 tabs內的元素看起來幾乎貼邊？」。
  * 閘:scripts/gates/browser/header-tabs-slot-invariants.mjs W2-溢出(頁首裡 ⌄ / 箭頭 / 捲動區的內距、最後一個字到 ⌄,標準與寬鬆密度)。
  */
@@ -556,6 +569,8 @@ const MenuTabsList = React.forwardRef<
     [children]
   )
   const menuItems = React.useMemo(() => toTabsOverflowMenuItems(items), [items])
+  // 尾端插槽這一輪真的畫出東西嗎(endContent 寫成函式可回 null:放不下就不畫「+」)—— 決定 ⌄ 前面是插槽還是捲動區、tablist 尾端要不要留字到鈕的 loose
+  const endShown = hasEnd && resolveTabsEndContent(endContent, canScroll) !== null
 
   // Menu 模式沒有 arrows,但仍套 fade mask 軟化內容硬邊;預留寬 = 外推的焦點框位置(外推那一條透明,淡出從原本的邊開始)
   const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: TABS_FOCUS_ROOM_PX })
@@ -568,29 +583,31 @@ const MenuTabsList = React.forwardRef<
     //   原本是 TabsList border(在帶 mask 的捲動容器裡,右端 16px 跟著淡掉)+ ⌄ 容器自帶 border-b 兩段接起來,
     //   淡出那段斷一格。⌄ 容器不再畫線,改 pb-px 讓出最底那 1px 列(同 TabsList 的透明 border 列)——
     //   ⌄ 照舊在「扣掉線那一列」的高度裡置中,與分頁文字同一條中線(拿掉後不補,⌄ 會往下偏 0.5px)。
-    // 2026-11-29 這一列也是吃容器內距的那一層(TABS_INSET_ATTR):內距在捲動區與 ⌄ 外面,⌄ 右緣離頁首邊一份 loose、捲動區停在內容邊。
+    // 2026-11-29 這一列也是吃容器內距的那一層(TABS_INSET_ATTR):⌄ 右緣離頁首邊一份 loose。
+    // 2026-12-17(BL-632)捲動區撐到邊:左邊推回頁首邊(TABS_MENU_SCROLLER_ROOM_CLASS)、右邊貼 ⌄ / 尾端插槽,兩份 loose 都放進捲動內容
+    //   (左 = 捲動容器的等量內距,右 = tablist 尾端 TABS_LIST_END_BEFORE_TRAILING)—— 修前捲動中的分頁在頁首邊內 16px、⌄ 左邊 12px 就被切掉。
     <div {...TABS_INSET_ATTR} className="relative flex items-stretch">
       {/* 排在捲動容器前面 = 先畫;捲動容器(mask 自成疊放層)蓋在它上面,選中底線不被灰線蓋 */}
       <TabsOverflowBaseline />
       {/* 有尾端插槽時捲動區跟著內容寬、放不下才縮(flex 0 1 auto),插槽才緊接最後一個分頁;沒有時照舊撐滿(flex-1) */}
       <div
         ref={scrollRef}
-        className={cn(hasEnd ? 'flex-[0_1_auto]' : 'flex-1', 'min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_SCROLLER_FOCUS_ROOM_CLASS)}
+        className={cn(hasEnd ? 'flex-[0_1_auto]' : 'flex-1', 'min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_MENU_SCROLLER_ROOM_CLASS)}
         style={{ maskImage, WebkitMaskImage: maskImage }}
       >
         <TabsPrimitive.List
           ref={ref}
           data-slot="tabs-list"
-          className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, className)}
+          className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, (endShown || canScroll) && TABS_LIST_END_BEFORE_TRAILING, className)}
           {...props}
         >
           {children}
         </TabsPrimitive.List>
       </div>
       {/* 兩顆同時出現時 [尾端插槽][⌄](user 2026-11-29「按照規則擺在下拉箭頭左側」);外框同一個常數 = 同幾何 */}
-      {hasEnd && <TabsEndSlot endContent={endContent} overflowing={canScroll} />}
+      {hasEnd && <TabsEndSlot endContent={endContent} overflowing={canScroll} afterScroller />}
       {canScroll && (
-        <div className={TABS_TRAILING_CONTROL_CLASS}>
+        <div className={cn(TABS_TRAILING_CONTROL_CLASS, endShown ? TABS_TRAILING_GAP_CLASS : TABS_TRAILING_AFTER_SCROLLER_CLASS)}>
           {/* 預設清單(DropdownMenu + selected)或產品的面板(renderOverflowMenu → Popover),見 tabs-trailing.tsx */}
           <TabsOverflowMenu
             items={menuItems}

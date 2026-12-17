@@ -86,14 +86,35 @@ DropdownMenu                    ← Radix Root，管理開關狀態
 | | MenuGroup | DropdownMenuGroup |
 |---|---|---|
 | CSS | `py-2 [&+&]:border-t [&+&]:border-divider` | `[&+&]:mt-2 [&+&]:pt-2 [&+&]:border-t [&+&]:border-divider` |
-| 邊界 padding 來源 | 每個 Group 自己的 py-2（Command.List 無 py） | Content 的 py-2（Group 不套 py-2 避免 double） |
+| 邊界 padding 來源 | 每個 Group 自己的 py-2（Command.List 無 py） | Content 捲動區內層的 py-2(`dropdown-menu.tsx` ScrollArea 裡那層 div,跟著內容捲;Group 不套 py-2 避免 double） |
 | Group 間 gap | 8 + 8 = 16 + border | 0 + 8 + 8 = 16 + border |
 
-**為什麼不直接套 `py-2`**：`DropdownMenuContent` 已有 `py-2` 提供 Content 邊界 padding（純視覺呼吸空間；Radix roving focus 依 collection refs + `element.focus()`，不讀 CSS padding，移除 py-2 不影響鍵盤導覽 / focus offset）。若 Group 再套 `py-2` 會 double padding。改用 `mt-2 pt-2` 只加在第二個 Group 起，視覺等價但不 double。
+**為什麼不直接套 `py-2`**：`DropdownMenuContent` 的捲動區內層已有 `py-2` 提供 Content 邊界 padding(放在 ScrollArea 裡、跟著內容捲,`../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界」)（純視覺呼吸空間；Radix roving focus 依 collection refs + `element.focus()`，不讀 CSS padding，移除 py-2 不影響鍵盤導覽 / focus offset）。若 Group 再套 `py-2` 會 double padding。改用 `mt-2 pt-2` 只加在第二個 Group 起，視覺等價但不 double。
 
 兩種分隔機制的選擇：
 - **用 `DropdownMenuGroup` 包裝同類 items** → 自動分隔（零手動，跟 MenuGroup 理念一致）
 - **用 `DropdownMenuSeparator` 明確插入** → 明確控制分隔位置（如群組內部的子分組、破壞性動作前的強調分隔）
+
+### 上下固定、中間一段捲動(BL-632)
+
+情境:選單上面幾項(例:目前所在的 space)與下面幾項(例:「＋ 新增 space」「管理 space」)固定不動,中間那串清單(全部 space)很長、要自己捲。用既有的 `ScrollArea` + `DropdownMenuSeparator` 組,不另做元件:
+
+```tsx
+<DropdownMenuContent>
+  <DropdownMenuItem>…固定在上面的項目</DropdownMenuItem>
+  <DropdownMenuSeparator className="mb-0" />
+  <ScrollArea className="max-h-[…]" viewportTabIndex={null}>
+    <div className="py-2">{spaces.map((space) => <DropdownMenuItem key={space.id}>{space.name}</DropdownMenuItem>)}</div>
+  </ScrollArea>
+  <DropdownMenuSeparator className="mt-0" />
+  <DropdownMenuItem>＋ 新增 space</DropdownMenuItem>
+</DropdownMenuContent>
+```
+
+- **捲動區直接貼兩條分隔線**:分隔線自帶上下 `my-2`,朝捲動區那一側的外距拿掉(上面那條 `mb-0`、下面那條 `mt-0`),那 8px 改由捲動內容的 `py-2` 給 —— 靜止時跟一般分隔一樣上下各 8px,捲動時清單一路捲到分隔線才被切(`../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界」)。直接把 ScrollArea 夾在兩條預設分隔線中間 = 8px 落在捲動區外,清單捲到一半時在離分隔線 8px 處被切(workspace Docs 切換 space 選單的回報)。
+- **`viewportTabIndex={null}`**:選單是 `role="menu"`,鍵盤與焦點歸選單項,捲動區不當停點(同選單本體;`../ScrollArea/scroll-area.spec.md`「A11y 預設」)。
+- **只讓中間那段捲**:`max-h` 由產品給,要讓整份選單放得進選單本身的高度上限(「浮層規格」);放不進時選單本體也會捲,變成兩層捲動(`../ScrollArea/scroll-area.spec.md`「禁止事項」不巢狀)。
+- **清單長到要打字找**:改用由按鈕觸發的 SelectMenu 型清單(內建搜尋與捲動清單),不在 DropdownMenu 裡自己加搜尋框(判準 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」)。
 
 ---
 

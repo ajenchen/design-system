@@ -127,7 +127,9 @@ export const UsageGuidance: Story = {
           note="當外層與內層都是 ScrollArea 時,滑鼠滾輪捲動的目標不明確(外層?內層?),焦點管理也會崩壞——使用者體驗破碎,a11y 使用者尤其混亂。"
         >
           <ExampleGroup className="w-[320px]">
-            <ScrollArea className="h-[220px] border border-error/40 rounded-md bg-surface p-[var(--layout-space-loose)]">
+            <ScrollArea className="h-[220px] border border-error/40 rounded-md bg-surface">
+              {/* 內距放在捲動內容裡(scroll-area.spec.md「捲動區撐到邊界」,BL-632):這個反例只示範巢狀,不混第二個錯 */}
+              <div className="p-[var(--layout-space-loose)]">
               {/* 標題 → 它底下的內容(內層捲動區、外層後續內容)= loose(layoutSpace.spec.md 規則 3「標題區 → 內容」第 3 題:底下有好幾個 → 標題到第一個 = 東西之間、至少 loose) */}
               <h4 className="text-h6 font-semibold mb-[var(--layout-space-loose)]">外層 ScrollArea</h4>
               <ScrollArea className="h-[120px] border border-error/40 rounded-md bg-canvas">
@@ -142,6 +144,7 @@ export const UsageGuidance: Story = {
               <div className="mt-[var(--layout-space-tight)] text-caption">外層繼續內容...</div>
               {/* @layout-space-magic-ok: 外層頁名列上下 4px —— 反例本身的寫法;規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
               {NOTION_PAGES.map((p) => <div key={p} className="text-caption py-1">{p}</div>)}
+              </div>
             </ScrollArea>
             <ExampleCaption warn>滾輪捲動哪一層? 焦點跳到哪? 混亂</ExampleCaption>
           </ExampleGroup>

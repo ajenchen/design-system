@@ -620,8 +620,9 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
       className={cn(
         // Chrome — bg-surface-raised 同 Toolbar / InfoPanel(token semantic「遮蓋型浮層」)
         'relative shrink-0 h-24 bg-surface-raised border-t border-divider',
+        // 左右 loose 不放這一層:捲動區、箭頭(left-0 / right-0)與淡出遮罩都要貼縮圖列左右邊,loose 放進捲動內容(下面的內層群組),
+        // 縮圖捲到一半時一路到邊才被切,捲到最左 / 最右才露出 loose(scroll-area.spec.md「捲動區撐到邊界」,BL-632)
         'flex items-center',
-        'px-[var(--layout-space-loose)]',
       )}
     >
       {canScroll && !atStart && (
@@ -650,7 +651,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
         <div
           role="group"
           aria-label={labels.filmstripLabel}
-          className="flex items-center gap-[var(--layout-space-tight)] mx-auto shrink-0"
+          className="flex items-center gap-[var(--layout-space-tight)] mx-auto shrink-0 px-[var(--layout-space-loose)]"
         >
         {files.map((file, i) => {
           const active = i === activeIndex
@@ -677,6 +678,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
                 //   縱向**不是**理由 —— 縮圖列 `h-full py-2 items-center`,縮圖上下各有 15.5px,往外的 4px 放得下。
                 //   真正的理由是**橫向捲到邊**:視窗窄到膠卷溢出時(實測 420px 寬:scrollWidth 444 > clientWidth 388),
                 //   貼在左緣(或右緣)那張的淨空是 **0.00px**,往外的 4px 會被 `overflow-x-auto`(:605)切掉;
+                //   (BL-632 起左右 loose 在捲動內容裡:捲到最左 / 最右時邊上那張離邊一份 loose,捲到一半時貼邊那張照樣被切;往內畫維持不變,本項不改焦點外觀)
                 //   邊緣另有 48px 漸層遮罩會再淡掉一截。依 focus-canonical「問題二」規格允許的位置裡有貼邊的 → 整個元件往內。
                 // 不可寫 `outline-none`(它把 --tw-outline-style 設成 none,會讓下面三條靜默失效,
                 // 見 steps.tsx 同款事故)。

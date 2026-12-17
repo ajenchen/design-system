@@ -842,7 +842,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 22
+      "units": 21
     },
     "coverage:packages/design-system/src/components/Carousel/carousel.spec.md": {
       "expires": "2027-03-01",
@@ -950,7 +950,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 15
+      "units": 14
     },
     "coverage:packages/design-system/src/components/Empty/empty.spec.md": {
       "expires": "2027-03-01",
@@ -1004,7 +1004,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 25
+      "units": 24
     },
     "coverage:packages/design-system/src/components/HoverCard/hover-card.spec.md": {
       "expires": "2027-03-01",
@@ -1106,7 +1106,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 11
+      "units": 10
     },
     "coverage:packages/design-system/src/components/SegmentedControl/segmented-control.spec.md": {
       "expires": "2027-03-01",
@@ -1196,7 +1196,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 26
+      "units": 25
     },
     "coverage:packages/design-system/src/components/Tag/tag.spec.md": {
       "expires": "2027-03-01",
@@ -1286,7 +1286,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 12
+      "units": 11
     },
     "coverage:packages/design-system/src/patterns/resize-handle/resize-handle.spec.md": {
       "expires": "2027-03-01",

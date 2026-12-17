@@ -289,6 +289,7 @@ Shell 看到 `pageNumber` capability 時自動在 toolbar 顯示 page navigator(
 - **thumb gap `gap-[var(--layout-space-tight)]`**(density-aware token,非寫死 gap-1)——縮圖列是一整條導覽,緊密 gap 讓它讀成一組
 - **當前 thumb**:`ring-2 ring-primary`(明顯 outline);其他 `ring-1 ring-border` + `hover:ring-border-hover`
 - **選到就露出來**:目前那張(`aria-current`)置中 —— 切換檔案(點縮圖、← →、程式改 index)、Tab 鍵焦點移到縮圖、視窗縮放都觸發,兩端到底時夾住;用 `horizontal-overflow` 的 `useRevealSelected`(契約與 user 選 B 的原話見 `horizontal-overflow.spec.md`「選到就露出來」)
+- **捲動區到邊**:縮圖列左右的 loose 放在捲動內容裡(內層群組),捲動區、箭頭與淡出遮罩都貼縮圖列左右邊 —— 靜止時第一張照樣離左邊 loose,縮圖捲到一半時一路到邊才被切,捲到最左 / 最右才露出 loose(`../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界」;BL-632 前 loose 在外層、捲動區內縮一份 loose,縮圖在離邊 loose 處被切、箭頭貼外緣而遮罩從內縮的邊算)
 - **消費 `horizontal-overflow` pattern**:隱藏 native scrollbar + fade-mask + scroll arrows(canScroll 時);箭頭的讀屏名稱走 `labels.scrollLeft` / `labels.scrollRight`(2026-11-29;預設「向左捲動」/「向右捲動」= Tabs / ChipGroup 同一句,住 `horizontal-overflow.tsx` `OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS`;FileViewer 的 `labels` 2026-12-01 起逐鍵 → I18nProvider `file-viewer.<鍵>` → DS 預設,BL-087)
 - **Thumb 內容**:image 用 `<img object-cover>`;非 image 用 FileText icon + ext label
 - **A11y**:整個 strip `role="group"` + `aria-label`,每個 thumb `<button>` + `aria-current`(當前)。**非 `tablist`**——filmstrip 是「選圖導航」非「切換 N 個 tabpanel」,lightbox 單一 viewport 不符 W3C tabs pattern(tab MUST 對應自己的 tabpanel + roving)。對齊 APG grouped-carousel(https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/carousel/carousel-pattern.html#L182)

@@ -1,11 +1,19 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「TabsList **不設自己的左右 padding**,**繼承** parent header 的 `var(--layout-space-loose)` padding。」 sha:b1ec9f58d806
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「TabsList **不設自己的左右 padding**,**繼承** parent header 的 `var(--layout-space-loose)` padding。」 sha:7c8799dc2570
+// @implements-reviewed 2026-12-17: Rule W2「溢出模式的幾何 = 獨立使用的幾何」加了 v6「捲動區撐到邊、兩端內距放進捲動內容」(BL-632):本檔同一個 PR 改判定 —— W2-溢出 menu 那一則加「捲動區外框左緣 = header 左緣」「⌄ 左緣 = 捲動區外框右緣」、拿掉「⌄ 左緣 − 捲動區內容框右緣 = loose」,W4 menu 格改量「鈕左緣 = 捲動區外框右緣、外框左內距 = 焦點框位置」,對照組 G(捲動區退回修前)必紅;本檔引用的那一句一字未改
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「**捲動區撐到邊、兩端內距放進捲動內容**」 sha:7c8799dc2570
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「menu 模式的捲動區左邊撐到容器邊」 sha:740e3e605879
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「右邊撐到 ⌄ / 尾端插槽的左緣」 sha:740e3e605879
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「與最後一個分頁的字相距 `--layout-space-loose`(md 16 / lg 24,同分頁之間的字距)」 sha:a4c914f4d7d1
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「menu 模式那一份 loose 放在捲動內容尾端、捲動區撐到鈕的左緣」 sha:a4c914f4d7d1
 // @implements-reviewed 2026-12-12: 「tabsSlot 連動」Rule W2 的範例(DialogBody 裡的 TabsContent)補 `className="mt-0"` 與一行註解(分頁列抬進標頭後 TabsContent 預設上外距會跟 DialogBody 上內距疊兩層;BL-382 稽核 M-16),範例改成照規則寫;本檔引用的那一句一字未改,判定不用改
 // Header tabsSlot W2 invariants test — 守 header-canonical.spec.md Rule W1/W2 的 render-level 契約
 // (契約實體 = chrome-header.tsx HEADER_TABS_SLOT_WRAPPER_CLASS `[&_[data-tabs-inset]]:px-[...]`
 //  + tabs.tsx 在要吃內距的那一層標 data-tabs-inset(TABS_INSET_ATTR;2026-11-29 v5,之前注入在 data-slot="tabs-list")):
 //   (W2-a) 注入對象 computed paddingLeft/paddingRight === 解析後 var(--layout-space-loose);
-//          注入對象在對的那一層:none = tablist 本身;scroll / menu = 捲動區外面那一列(tablist 本身 0 內距)
+//          注入對象在對的那一層:none = tablist 本身;scroll / menu = 捲動區外面那一列(tablist 本身左 0 內距;
+//          menu 有 ⌄ 時 tablist 尾端 = loose − 焦點框位置,那是字到 ⌄ 的 loose 搬進捲動內容,不是 header 的內距 —— 2026-12-17 v6 BL-632)
+//   (W2-溢出 v6) menu 模式捲動區撐到邊:捲動區外框左緣 = header 左緣、⌄ 左緣 = 捲動區外框右緣(對照組 G 捲動區退回修前必紅)
 //   (W2-溢出)(2026-11-29)溢出模式在頁首裡的幾何 = 獨立使用的幾何(tabs.spec.md「TabsList 容器寬度」「尾端插槽」):
 //          捲動區內容框左右緣 = header 邊往內 loose(menu 的右緣看 ⌄:⌄ 右緣 = header 右緣 − loose、⌄ 左緣 − 捲動區 = loose);
 //          捲到底:最後一個分頁的字右緣 → menu 到 ⌄ 左緣 = loose、scroll 到 header 右緣 = loose;捲回開頭:第一個字左緣 = header 左緣 + loose;
@@ -343,6 +351,8 @@ async function measureLayout(story) {
       paddingLeft: ics ? ics.paddingLeft : '',
       paddingRight: ics ? ics.paddingRight : '',
       tablistPaddingLeft: cs.paddingLeft, tablistPaddingRight: cs.paddingRight,
+      tablistLoose: parseFloat(cs.getPropertyValue('--layout-space-loose')), tablistFocusRoom: parseFloat(cs.getPropertyValue('--tab-focus-room')),
+      menuShown: !!header.querySelector('button[aria-haspopup]'),
       insetIsTablist: inset === tl,
       insetOutsideScroller: !!(sc && inset && inset !== sc && inset.contains(sc)),
       resolvedLoose: cs.getPropertyValue('--layout-space-loose').trim(),
@@ -370,8 +380,10 @@ async function measureLayout(story) {
   if (story.mode === 'none') {
     record('W2-a', `${story.label} 注入對象 = tablist 本身`, d.insetIsTablist, '[data-tabs-inset] 不是 tablist')
   } else {
-    record('W2-a', `${story.label} 注入對象在捲動區外面、tablist 自己 0 內距`,
-      d.insetOutsideScroller && d.tablistPaddingLeft === '0px' && d.tablistPaddingRight === '0px',
+    // menu 模式後面接著 ⌄ 時,tablist 尾端那一份 = 字到 ⌄ 的 loose 扣掉 ⌄ 左邊的焦點框位置(BL-632 捲動區撐到 ⌄,不是 header 的內距)
+    const wantRight = story.mode === 'menu' && d.menuShown ? d.tablistLoose - d.tablistFocusRoom : 0
+    record('W2-a', `${story.label} 注入對象在捲動區外面、tablist 自己左 0 內距、右 = ${story.mode === 'menu' ? '(有 ⌄)loose − 焦點框位置' : '0'}`,
+      d.insetOutsideScroller && d.tablistPaddingLeft === '0px' && Math.abs(parseFloat(d.tablistPaddingRight) - wantRight) <= 0.5,
       `在捲動區外=${d.insetOutsideScroller} tablist padding ${fmt(d.tablistPaddingLeft)} / ${fmt(d.tablistPaddingRight)}`)
   }
 
@@ -452,6 +464,7 @@ function readOverflowGeometry() {
       loose: parseFloat(getComputedStyle(tl).getPropertyValue('--layout-space-loose')),
       headerLeft: hr.left, headerRight: hr.right,
       scLeft: scr.left + parseFloat(scs.paddingLeft), scRight: scr.right - parseFloat(scs.paddingRight),
+      scBoxLeft: scr.left, scBoxRight: scr.right,
       atStart: sc.scrollLeft <= 0, atEnd: sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 1,
       firstTextLeft: tabs[0]?.firstElementChild?.getBoundingClientRect().left ?? null,
       lastTextRight: textOf(tabs.at(-1))?.right ?? null,
@@ -475,7 +488,7 @@ async function measureOverflowInset(story, tag = '', { expectLoose = 16 } = {}) 
   // 密度沒套上(例:lg 那一趟的 globals 沒生效)量的就不是要量的那一格 → 儀器失效,不判產品
   if (loose !== expectLoose) { instrumentFailures.push(`✗ ${L} | W2-溢出 量測前提:--layout-space-loose 解析到 ${loose},這一趟應為 ${expectLoose}`); return }
   // 數字給回報頁(修前 / 修後對照)
-  const numbers = `loose=${fmt(loose)} 捲動區內容框 ${fmt(s.scLeft - s.headerLeft)}–${fmt(s.headerRight - s.scRight)}(離 header 左 / 右)`
+  const numbers = `loose=${fmt(loose)} 捲動區外框 ${fmt(s.scBoxLeft - s.headerLeft)}–${fmt(s.headerRight - s.scBoxRight)}、內容框 ${fmt(s.scLeft - s.headerLeft)}–${fmt(s.headerRight - s.scRight)}(離 header 左 / 右)`
     + (e.menuBtn ? `、⌄ 離 header 右 ${fmt(s.headerRight - e.menuBtn.right)}、捲到底最後一個字到 ⌄ ${fmt(e.menuBtn.left - e.lastTextRight)}` : '')
     + (story.mode === 'scroll' ? `、捲到底最後一個字離 header 右 ${fmt(e.headerRight - e.lastTextRight)}${s.rightArrow ? `、右箭頭離 header 右 ${fmt(s.headerRight - s.rightArrow.right)}` : ''}` : '')
     + `、第一個字離 header 左 ${fmt(s.firstTextLeft - s.headerLeft)}`
@@ -488,8 +501,12 @@ async function measureOverflowInset(story, tag = '', { expectLoose = 16 } = {}) 
     if (!s.menuBtn || !e.menuBtn) { record('W2-溢出', `${L} ⌄ 有畫出來`, false, '溢出了卻沒有 ⌄'); return }
     record('W2-溢出', `${L} ⌄ 右緣 = header 右緣 − loose`, near(s.headerRight - s.menuBtn.right, loose),
       `⌄ 離 header 右 ${fmt(s.headerRight - s.menuBtn.right)}(0 = 貼邊,修前)`)
-    record('W2-溢出', `${L} ⌄ 左緣 − 捲動區內容框右緣 = loose`, near(s.menuBtn.left - s.scRight, loose),
-      `差 ${fmt(s.menuBtn.left - s.scRight)}`)
+    // 捲動區撐到邊(2026-12-17 BL-632;scroll-area.spec.md「捲動區撐到邊界」):左撐到頁首邊、右撐到 ⌄,兩份 loose 都在捲動內容裡。
+    // 修前左邊停在頁首邊內 loose − 焦點框位置(md 12)、右邊停在 ⌄ 左邊同樣距離 —— 捲動中的分頁在那裡就被切掉。
+    record('W2-溢出', `${L} 捲動區外框左緣 = header 左緣(撐到頁首邊)`, near(s.scBoxLeft, s.headerLeft),
+      `差 ${fmt(s.scBoxLeft - s.headerLeft)}(正值 = 捲動區停在頁首邊內,捲動中的分頁在那裡被切,修前)`)
+    record('W2-溢出', `${L} ⌄ 左緣 = 捲動區外框右緣(撐到 ⌄)`, near(s.menuBtn.left, s.scBoxRight),
+      `差 ${fmt(s.menuBtn.left - s.scBoxRight)}(正值 = 捲動區停在 ⌄ 左邊,修前)`)
     record('W2-溢出', `${L} 捲到底:最後一個分頁的字到 ⌄ = loose`, near(e.menuBtn.left - e.lastTextRight, loose),
       `差 ${fmt(e.lastTextRight == null ? null : e.menuBtn.left - e.lastTextRight)}(兩份 loose = 內距夾在捲動區裡,修前)`)
   } else {
@@ -680,6 +697,20 @@ const INSET_CONTROL = {
     + '[data-slot="tabs-list"]{padding-left:var(--layout-space-loose)!important;padding-right:var(--layout-space-loose)!important}',
 }
 
+/**
+ * `--selftest` 的對照組 G(2026-12-17 BL-632):menu 模式的捲動區退回修前(左邊只推焦點框位置、⌄ / 尾端插槽左邊一份 loose、tablist 尾端不留)
+ * → menu 那一則的 W2-溢出「撐到頁首邊 / 撐到 ⌄」與 W4 menu 格的 W4-距離 都必須紅。選擇器:menu 模式的捲動容器是分頁列那一層的直接子層、直接包著 tablist
+ * (scroll 模式中間多一層箭頭定位框,選不到)。
+ */
+const MENU_EDGE_SCROLLER = '[data-tabs-inset]>div:has(>[data-slot="tabs-list"])'
+const menuEdgeControlMisses = []
+const MENU_EDGE_CONTROL = {
+  tag: '〔對照 G:捲動區退回修前〕',
+  css: `${MENU_EDGE_SCROLLER}{margin-left:calc(-1*var(--tab-focus-room))!important;padding-left:var(--tab-focus-room)!important}`
+    + `${MENU_EDGE_SCROLLER}>[data-slot="tabs-list"]{padding-right:0!important}`
+    + `${MENU_EDGE_SCROLLER}~div{padding-left:var(--layout-space-loose)!important}`,
+}
+
 await cjkFontPrecondition()
 if (!SELFTEST) {
   for (const story of STORIES) {
@@ -697,6 +728,15 @@ if (!SELFTEST) {
   for (const story of OVERFLOW_STORIES) {
     if (!(await loadStory(story.id, `${story.label}${INSET_CONTROL.tag}`, { beforeSettle: (p) => p.addStyleTag({ content: INSET_CONTROL.css }) }))) continue
     await measureOverflowInset(story, INSET_CONTROL.tag)
+  }
+  {
+    const story = OVERFLOW_STORIES.find((x) => x.mode === 'menu')
+    const before = failures.length
+    if (story && (await loadStory(story.id, `${story.label}${MENU_EDGE_CONTROL.tag}`, { beforeSettle: (p) => p.addStyleTag({ content: MENU_EDGE_CONTROL.css }) }))) {
+      await measureOverflowInset(story, MENU_EDGE_CONTROL.tag)
+    }
+    const reds = failures.slice(before).filter((x) => x.startsWith('✗ W2-溢出 |') && x.includes(MENU_EDGE_CONTROL.tag) && (x.includes('撐到頁首邊') || x.includes('撐到 ⌄')))
+    if (reds.length < 2) menuEdgeControlMisses.push(`W2-溢出 | ${MENU_EDGE_CONTROL.tag}(紅 ${reds.length} 條,應 2 條)`)
   }
   for (const control of BASELINE_CONTROLS) {
     for (const story of OVERFLOW_STORIES) {
@@ -759,6 +799,7 @@ if (!SELFTEST) {
 // 量 Tabs 展示「尾端插槽幾何(量測用)」:每一格 [data-geometry-case=<case>-<md|lg>] 一組分頁,「+」把 DS 給的 overflowing 寫在
 // data-reported-overflowing;「workspace 互斥」那一格放不下就不畫「+」。逐格(標準 / 寬鬆密度各一份):
 //   W4-距離     插槽外框左內距 = 解析後 --layout-space-loose;插槽鈕左緣 − 捲動區(none = tablist)右緣 = loose(= ⌄ 與捲動區的距離);
+//               menu 格(2026-12-17 BL-632「捲動區撐到邊界」)改量:外框左內距 = 焦點框位置、鈕左緣 = 捲動區外框右緣(字到鈕的 loose 在捲動內容裡);
 //               放得下的格另量「插槽鈕左緣 − 最後一個分頁的字右緣 = loose」;⌄ 同樣量(⌄ 左緣 − 前一個東西右緣 = loose)
 //   W4-尺寸     插槽鈕寬高 = 同密度 ⌄ 寬高(menu-both 那一格量到的 ⌄)
 //   W4-右留白   釘在右端的那一顆(有 ⌄ = ⌄;scroll 放不下 = 插槽)右緣 = 外框右緣(= ⌄ 的最少右留白)
@@ -767,6 +808,7 @@ if (!SELFTEST) {
 //               互斥那一格:放不下 → 沒有插槽、有 ⌄;且每格的放不下與設計的那一格相符(不符 = 儀器失效,例:外框太寬沒溢出)
 //   W1-連續 / W1-選中底線(scope = 該格)灰線延伸到插槽底下、右端達外框
 // 對照組(--selftest):E1 插槽外框左內距歸 0 → W4-距離 紅;E2 插槽排到 ⌄ 後面(order)→ W4-順序 紅;E3 拿掉灰線 → W1-連續 紅;
+//   G menu 捲動區退回修前 → W4-距離 紅(同一組也讓 W2-溢出 menu 那一則紅);
 //   E4 頁面在 React 之前把 scrollWidth 換成 clientWidth(DS 量到的「放不下」恆假;幾何照常)→ W4-溢出回報 紅。
 const GEOMETRY_STORY_ID = 'design-system-components-tabs-展示--trailing-slot-geometry'
 const GEOMETRY_CASES = [
@@ -796,11 +838,12 @@ async function measureEndSlotGeometry(tag = '') {
         const p = tl.parentElement
         const ox = getComputedStyle(p).overflowX
         const scroller = ox === 'auto' || ox === 'scroll' ? p : null
-        let areaRight, overflowGeom
+        let areaRight, overflowGeom, scrollerRight = null
         if (scroller) {
           const pcs = getComputedStyle(scroller)
           const sr = r(scroller)
           areaRight = sr.right - parseFloat(pcs.paddingRight)
+          scrollerRight = sr.right
           const contentWidth = sr.width - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight)
           overflowGeom = r(tl).width > contentWidth + 1
         } else {
@@ -814,7 +857,8 @@ async function measureEndSlotGeometry(tag = '') {
         const menuWrap = menuBtn?.parentElement ?? null
         out[key] = {
           loose: parseFloat(getComputedStyle(row).getPropertyValue('--layout-space-loose')),
-          row: r(row), areaRight, lastText, overflowGeom,
+          row: r(row), areaRight, scrollerRight, lastText, overflowGeom,
+          focusRoom: parseFloat(getComputedStyle(row).getPropertyValue('--tab-focus-room')),
           endPadL: end ? parseFloat(getComputedStyle(end).paddingLeft) : null,
           endBtn: endBtn ? r(endBtn) : null,
           reported: endBtn?.getAttribute('data-reported-overflowing') ?? null,
@@ -846,9 +890,20 @@ async function measureEndSlotGeometry(tag = '') {
       }
       if (c.hasMenu && !d.menuBtn) { record('W4-距離', `${L} ⌄ 有畫出來`, false, '放不下卻沒有 ⌄'); continue }
       // 距離
-      if (d.endBtn) {
+      // menu 模式(2026-12-17 BL-632「捲動區撐到邊界」):捲動區撐到後面那一顆鈕的左緣,字到鈕那一份 loose 在捲動內容裡 ——
+      //   鈕的外框左內距 = 焦點框位置(接捲動容器外推的那一截)、鈕左緣 = 捲動區外框右緣;字到鈕 = loose 照舊(放得下的格量)。
+      //   scroll / none 照舊:scroll 的箭頭就是邊界、none 不捲動,鈕離捲動區(none = tablist)一份 loose。
+      const menuEdge = c.id.startsWith('menu-')
+      if (menuEdge && !Number.isFinite(d.focusRoom)) { instrumentFailures.push(`✗ ${L} | W4 量測前提:--tab-focus-room 解析不到(${d.focusRoom})`); continue }
+      if (menuEdge && d.scrollerRight == null) { instrumentFailures.push(`✗ ${L} | W4 量測前提:menu 格找不到捲動容器`); continue }
+      if (d.endBtn && menuEdge) {
+        record('W4-距離', `${L} 插槽外框左內距 = 焦點框位置(${d.focusRoom})`, near(d.endPadL, d.focusRoom), `paddingLeft ${fmt(d.endPadL)}`)
+        record('W4-距離', `${L} 插槽鈕左緣 = 捲動區外框右緣(捲動區撐到插槽)`, near(d.endBtn.left, d.scrollerRight), `差 ${fmt(d.endBtn.left - d.scrollerRight)}`)
+      } else if (d.endBtn) {
         record('W4-距離', `${L} 插槽外框左內距 = loose(${d.loose})`, near(d.endPadL, d.loose), `paddingLeft ${fmt(d.endPadL)}`)
         record('W4-距離', `${L} 插槽鈕左緣 − 捲動區右緣 = loose(${d.loose})`, near(d.endBtn.left - d.areaRight, d.loose), `差 ${fmt(d.endBtn.left - d.areaRight)}`)
+      }
+      if (d.endBtn) {
         if (!c.overflowing) {
           record('W4-距離', `${L} 放得下:插槽鈕左緣 − 最後一個分頁的字右緣 = loose(${d.loose})`, near(d.endBtn.left - d.lastText, d.loose), `差 ${fmt(d.lastText == null ? null : d.endBtn.left - d.lastText)}`)
           record('W4-右留白', `${L} 放得下:插槽在外框內`, d.endBtn.right <= d.row.right + W4_TOL, `插槽右 ${fmt(d.endBtn.right)} / 外框右 ${fmt(d.row.right)}`)
@@ -856,10 +911,15 @@ async function measureEndSlotGeometry(tag = '') {
         record('W4-尺寸', `${L} 插槽鈕寬高 = ${density} 的 ⌄(${fmt(ref?.width)}×${fmt(ref?.height)})`, !!ref && near(d.endBtn.width, ref.width) && near(d.endBtn.height, ref.height),
           `插槽 ${fmt(d.endBtn.width)}×${fmt(d.endBtn.height)}`)
       }
+      if (d.menuBtn && !d.endBtn) {
+        record('W4-距離', `${L} ⌄ 外框左內距 = 焦點框位置(${d.focusRoom})、⌄ 左緣 = 捲動區外框右緣(捲動區撐到 ⌄)`, near(d.menuPadL, d.focusRoom) && near(d.menuBtn.left, d.scrollerRight),
+          `paddingLeft ${fmt(d.menuPadL)} / 差 ${fmt(d.menuBtn.left - d.scrollerRight)}`)
+      }
       if (d.menuBtn) {
-        const prevRight = d.endBtn ? d.endBtn.right : d.areaRight
-        record('W4-距離', `${L} ⌄ 外框左內距 = loose、⌄ 左緣 − 前一個東西右緣 = loose`, near(d.menuPadL, d.loose) && near(d.menuBtn.left - prevRight, d.loose),
-          `paddingLeft ${fmt(d.menuPadL)} / 差 ${fmt(d.menuBtn.left - prevRight)}`)
+        if (d.endBtn) {
+          record('W4-距離', `${L} ⌄ 外框左內距 = loose、⌄ 左緣 − 插槽鈕右緣 = loose`, near(d.menuPadL, d.loose) && near(d.menuBtn.left - d.endBtn.right, d.loose),
+            `paddingLeft ${fmt(d.menuPadL)} / 差 ${fmt(d.menuBtn.left - d.endBtn.right)}`)
+        }
         record('W4-右留白', `${L} ⌄ 右緣 = 外框右緣`, near(d.menuBtn.right, d.row.right), `⌄ 右 ${fmt(d.menuBtn.right)} / 外框右 ${fmt(d.row.right)}`)
       } else if (d.endBtn && c.overflowing) {
         record('W4-右留白', `${L} 放不下(沒有 ⌄):插槽右緣 = 外框右緣(= ⌄ 的最少右留白)`, near(d.endBtn.right, d.row.right), `插槽右 ${fmt(d.endBtn.right)} / 外框右 ${fmt(d.row.right)}`)
@@ -899,6 +959,7 @@ const W4_CONTROLS = [
   { tag: '〔對照 E1:插槽外框左內距歸 0〕', css: '[data-tabs-end]{padding-left:0!important}', expectRed: 'W4-距離' },
   { tag: '〔對照 E2:插槽排到 ⌄ 後面〕', css: '[data-tabs-end]{order:9!important}', expectRed: 'W4-順序' },
   { tag: '〔對照 E3:拿掉灰線〕', css: '[data-tabs-baseline]{display:none!important}', expectRed: 'W1-連續' },
+  { tag: MENU_EDGE_CONTROL.tag, css: MENU_EDGE_CONTROL.css, expectRed: 'W4-距離' },
 ]
 const w4ControlMisses = []
 /** 印給 review 頁的數字(一般量測那一趟):每格 插槽 / ⌄ 與最後分頁、捲動區的距離與尺寸 */
@@ -987,9 +1048,10 @@ if (SELFTEST) {
   const w3 = failures.filter((f) => f.includes('W3-'))
   if (w3.length < 2) missing.push(`W3-a / W3-b | 清空 overlay(只紅了 ${w3.length} 條)`)
   missing.push(...w4ControlMisses)
+  missing.push(...menuEdgeControlMisses)
   if (!PARITY_OK) missing.push('能力等價 | 對照組(見上方 ✗ selftest 能力等價)')
   if (missing.length === 0) {
-    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;清空 overlay → W3 兩條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅 —— 儀器有效`)
+    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;menu 捲動區退回修前 → W2-溢出 撐到邊兩條與 W4 menu 格都紅;清空 overlay → W3 兩條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅 —— 儀器有效`)
     process.exit(0)
   }
   console.log(`\n✗ selftest:下列對照組該紅卻沒紅 —— 那一段的綠燈不算證據:\n  ${missing.join('\n  ')}`)
