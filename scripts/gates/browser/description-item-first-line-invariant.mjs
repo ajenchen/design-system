@@ -4,9 +4,9 @@
  * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「值以頭像 / Tag 開頭時,頭像 / Tag 置中在值的第一行,不把標籤往下拉,也不撐高那一行」 sha:287ac319436b
  * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「第一排中線落在那一行的中線上、其後往下長;只有一排時結果就是置中、列高等於純文字列」 sha:287ac319436b
  * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「換行的一組 Tag 排距與 4px 差 ≤ 0.5px,最後一排下緣不超過自己這一列的下緣」 sha:287ac319436b
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「2px 量到值第一行畫出來的東西的頂:字是行框的頂,頭像 / Tag 是它自己的盒頂」 sha:b4c3998b6852
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「頭像頂到標籤行框仍是 2px,值那一行仍是一行字高、不撐高」 sha:b4c3998b6852
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「標籤行框底到值第一行的頂與 2px 差 ≤ 0.5px;值以頭像開頭的格,值的高與一行字差 ≤ 0.5px」 sha:b4c3998b6852
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「2px 量到值第一行畫出來的東西的頂:字是行框的頂,頭像 / Tag 是它自己的盒頂」 sha:9529d6d14a8f
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「頭像頂到標籤行框仍是 2px,值那一行仍是一行字高、不撐高」 sha:9529d6d14a8f
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「標籤行框底到值第一行的頂與 2px 差 ≤ 0.5px;值以頭像開頭的格,值那一行(值的第一個子項,不含往下推的那一截)的高與一行字差 ≤ 0.5px」 sha:9529d6d14a8f
  * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 把「第一行中線」原則收成 element-anatomy.spec.md「第一行中線」一份正本,本段只多一句指向正本與本元件的錨線值;本檔宣告實作的句子一字未改,判定不用改;另把做法第 2 點「以盒底坐在字的基線上」改成「頭像的底坐在字的基線上」並寫出 6.5 = 字母下伸 5 + 頭像溢出格子 1.5(dl2 規格核對非必修①),量的性質與門檻不變
  * @gate-contract
  *   保證: DescriptionList horizontal 的每一列,標籤第一行的字與值第一行的字在同一條基線上(差 ≤ 0.5px);值以頭像開頭時,
@@ -15,7 +15,7 @@
  *         換成多排的一組 Tag 排距 = 4px(差 ≤ 0.5px)、最後一排下緣不超過這一列的底線(divided 開)或下一列的頂(divided 關)。
  *         量展示頁「工單詳情」九格,divided 開與關各一次。
  *         直式(0.1.0-beta.168 起):展示頁「費用申請單」六格(人員、多人頭像疊、帶圖示 / 不帶圖示 Tag、純文字、兩行描述),標籤行框底到值第一行的頂
- *         (字 = 行框頂、頭像 / Tag = 盒頂)與 2px 差 ≤ 0.5px;值以頭像開頭的兩格,值的高與一行字差 ≤ 0.5px(不撐高)。
+ *         (字 = 行框頂、頭像 / Tag = 盒頂)與 2px 差 ≤ 0.5px;值以頭像開頭的兩格,值那一行(dd 的第一個子項)的高與一行字差 ≤ 0.5px(不撐高;往下推的 1.5px 是 dd 的一部分、不是那一行的高)。
  *   紅: 任一格超過上面的差 → 指名哪一面(divided 開 / 關)、哪一格、量了什麼、差幾 px,exit 1。--selftest 跑五組對照:
  *       ① 列打回修前 `items-baseline` → 人員兩格必紅(修前實測約 6.5px,下游回報「約 6px」),字的兩格必不紅
  *          (多人頭像疊靠行頂之後,值那一行的基線跟純文字行一樣,列打回基線對齊也不歪,改由 ⑤ 量);
@@ -25,7 +25,7 @@
  *       ⑤ 值底下直接放的行內盒照基線放(拿掉頭像疊的 `align-top`)→ 多人頭像疊必紅(沒有字的行內盒以盒底坐在字的基線上,列被撐高 6.5px),
  *          字、人員兩格、不帶圖示 Tag、同一排兩個必不紅;
  *       ⑥ 直式拿掉頭像值的往下推(修前寫法)→ 人員、多人頭像疊必紅(頭像頂離標籤行框只剩 0.5px),字、兩行、兩格 Tag 必不紅;
- *       ⑦ 直式整行撐高(格子不限一行高、頭像與名字置中,2026-05-17 前的排法)→ 人員、多人頭像疊必紅(值的高 24px,比一行字多 3px),
+ *       ⑦ 直式整行撐高(格子不限一行高、頭像與名字置中,2026-05-17 前的排法)→ 人員、多人頭像疊必紅(值那一行 24px,比一行字多 3px),
  *          字、兩行、兩格 Tag 必不紅 —— 七組都成立才 exit 0。
  *   綠: 每一格都在差之內。只量像素(插一個 0×0 的行內探針取基線、取盒子的中線與上下緣),不看 class;等那一列本身出現、版面靜止才量,
  *       跟機器快慢無關;同一份建置重複跑結果相同。
@@ -83,7 +83,7 @@ const H_CELLS = {
   'tag-row': { label: '同一排兩個 Tag', text: true, oneRow: true },
   'tag-wrap': { label: '多排的一組 Tag', text: true, rows: true },
 }
-// 直式:lead = 值第一行畫出來的是什麼(字 = 行框頂、頭像 / Tag = 它自己的盒頂),量標籤行框底到它的頂;頭像開頭的另量值的高 = 一行字(不撐高)
+// 直式:lead = 值第一行畫出來的是什麼(字 = 行框頂、頭像 / Tag = 它自己的盒頂),量標籤行框底到它的頂;頭像開頭的另量值那一行(dd 的第一個子項)的高 = 一行字(不撐高)
 const V_CELLS = {
   text: { label: '純文字', lead: 'text' },
   'two-line': { label: '兩行描述', lead: 'text', lines: 2 },
@@ -176,6 +176,7 @@ const PROBE = (cellKeys) => {
       dtBottom: +dtRect.bottom.toFixed(2),
       ddTop: +ddRect.top.toFixed(2),
       ddHeight: +ddRect.height.toFixed(2),
+      valueLineHeight: dd.firstElementChild ? +dd.firstElementChild.getBoundingClientRect().height.toFixed(2) : +ddRect.height.toFixed(2),
       ddLineHeight: parseFloat(getComputedStyle(dd).lineHeight),
       avatarTop: avatarRect ? +avatarRect.top.toFixed(2) : null,
       firstTagTop: tagRects.length ? +Math.min(...tagRects.map((r) => r.top)).toFixed(2) : null,
@@ -265,7 +266,7 @@ function judge(results, quiet = false) {
         const top = spec.lead === 'avatar' ? m.avatarTop : spec.lead === 'tag' ? m.firstTagTop : m.ddTop
         check(key, `標籤行框底到值第一行的頂(${spec.lead === 'text' ? '字的行框' : spec.lead === 'avatar' ? '頭像' : 'Tag'})與 ${LABEL_VALUE_GAP_PX}px `, +(top - m.dtBottom - LABEL_VALUE_GAP_PX).toFixed(2), FIRST_LINE_TOLERANCE_PX)
         // 頭像開頭:值那一行仍是一行字高(不撐高;下溢出落在 item 之間的間距)
-        if (spec.lead === 'avatar') check(key, '值的高與一行字', +(m.ddHeight - m.ddLineHeight).toFixed(2), FIRST_LINE_TOLERANCE_PX)
+        if (spec.lead === 'avatar') check(key, '值那一行的高與一行字', +(m.valueLineHeight - m.ddLineHeight).toFixed(2), FIRST_LINE_TOLERANCE_PX)
       }
       continue
     }

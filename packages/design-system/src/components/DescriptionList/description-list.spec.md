@@ -140,7 +140,7 @@ benchmark:
 - **值以比一行高的頭像開頭**:`PersonDisplay` / `MultiPersonDisplay` 把頭像包在一行高的格子裡(`ItemPrefix`),md / lg 頭像 24px 比一行字(21px)高,在格子裡上下各溢出 1.5px(`../../patterns/element-anatomy/element-anatomy.spec.md`「第一行中線」)。上面那一截不得吃掉標籤 → 值的 2px:值的第一個子項以這種格子開頭時,那一項往下推上溢出量 (24px − 1lh)/2(`description-list.tsx` `VALUE_PREFIX_TOP`)—— 頭像頂到標籤行框仍是 2px,值那一行仍是一行字高、不撐高,下面那一截落在 item 之間的間距裡。
   - Tag(一個或一組)、直接放進 dd 的頭像是行框裡的行內盒,本來就把那一行撐到自己的高、頂在 2px,不另外處理(vertical 不套 `VALUE_TAG_LINE`)。
   - 只認值的第一個子項,而且它的第一個子項就是一行高格子、格子裡是 24px 頭像;sm 頭像 20px 比一行矮、不溢出。外面再包一層的照一般排法(頭像頂離標籤行框只剩 0.5px)。
-  - 量測:瀏覽器閘 `scripts/gates/browser/description-item-first-line-invariant.mjs` 量展示頁「費用申請單」每一格(人員 / 多人頭像疊 / 帶圖示 Tag / 不帶圖示 Tag / 純文字 / 兩行描述):標籤行框底到值第一行的頂與 2px 差 ≤ 0.5px;值以頭像開頭的格,值的高與一行字差 ≤ 0.5px。
+  - 量測:瀏覽器閘 `scripts/gates/browser/description-item-first-line-invariant.mjs` 量展示頁「費用申請單」每一格(人員 / 多人頭像疊 / 帶圖示 Tag / 不帶圖示 Tag / 純文字 / 兩行描述):標籤行框底到值第一行的頂與 2px 差 ≤ 0.5px;值以頭像開頭的格,值那一行(值的第一個子項,不含往下推的那一截)的高與一行字差 ≤ 0.5px。
 - **items 之間垂直 gap**:`gap-y-[var(--layout-space-tight)]`——density-aware,跟隨系統密度設定
 - **columns 之間水平 gap**:`gap-x-4`(16px)
 
