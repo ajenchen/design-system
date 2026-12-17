@@ -123,7 +123,7 @@ fi
 
 # 2026-07-10 批次 A:divider 幾何是**正解**,不該被 magic-number 攔(原本懲罰 canonical 修法、
 # 放行違規 = 治理自我打架)。2026-08-07 更新:action region 群組線的長度已由 ButtonDivider 讀
-# 公式自動算(2026-11-11 起內縮值住 ButtonDivider 自己的元件內變數),不再出現硬值;此處放行的只剩版面切分 Separator 的間距寫法。
+# 公式自動算(2026-11-11 起內縮值住 ButtonDivider 自己的元件內變數),不再出現硬值;此處放行的是寫著 Separator / ButtonDivider 那一行的間距(只豁免、不擋);按鈕旁該用 ButtonDivider 的 Separator 由 check_consumer_app_invariants.sh C17 擋(BL-628)。
 governance_hook_grep_capture MAGIC_LINES_FILTERED 'layout-space canonical-divider filter failed' \
   "$MAGIC_LINES" -vE '(Separator|ButtonDivider)'
 MAGIC_LINES="$MAGIC_LINES_FILTERED"

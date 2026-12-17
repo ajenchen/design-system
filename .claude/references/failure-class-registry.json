@@ -120,10 +120,10 @@
   },
   {
    "id": "separator-geometry",
-   "name": "分隔線幾何(黏按鈕無 mx)",
+   "name": "分隔線用錯元件(按鈕旁的 vertical Separator,該用 ButtonDivider)",
    "status": "protected",
    "landedAt": "2026-07-10",
-   "note": "r3 C17 簽名 + magic-hook divider 行豁免(治理自我打架修正)"
+   "note": "r3 C17 簽名(2026-12-17 BL-628:改判旁邊是不是按鈕、不再看有沒有 mx-;豁免標記只管緊接的那一個 Separator)+ magic-hook divider 行豁免(治理自我打架修正)"
   },
   {
    "id": "count-label-concat",
@@ -1128,8 +1128,7 @@
    "catches": [
     "phantom-layout-token",
     "handcraft-mini-table",
-    "spacing-tier-semantic",
-    "separator-geometry"
+    "spacing-tier-semantic"
    ]
   },
   {
@@ -3193,6 +3192,12 @@
   "ref": "packages/design-system/src/components/Sidebar/sidebar.spec.md#範圍與同一個 sidebar 裡的 TreeView",
   "sha": "53a3657f7c77",
   "reason": "只有文字、AI 仍要做:uniformPrefix 的固定槽只套 SidebarMenuButton,同一個 sidebar 裡的 TreeView 與主內容區照自己的幾何;另一組放 TreeView 時選單列與樹不保證左右對齊(理由由本規格「什麼時候 opt-in」「規則 3」「混用」「不是這個 use case 就不要開」推得)。AI 在 Sidebar 裡放 TreeView、或改 uniformPrefix 時照著做,不為了齊左改任何一邊的幾何。沒有常駐閘:0.1.0-beta.168 BL-616 收範圍時用一次性兩面探針量過(修後 sidebar 裡與主內容區的樹 8 / 8、選單列名字齊左;注入舊規則、選單列不套槽兩組對照組都紅),照 AGENTS.md「小修不新寫閘」不另寫閘"
+ },
+ {
+  "ref": "packages/design-system/src/components/Separator/separator.spec.md#Consumer 手動放 → Separator 元件",
+  "sha": "e792911cd32f",
+  "quote": "同一列內容資訊之間的 vertical `<Separator>`(例:文件頁首「作者與更新時間 | 頁數 | 檔案大小」,範例「垂直」),維持預設 decorative;旁邊是按鈕的 action region 群組線不在此列,用 `<ButtonDivider />`(見「邊界案例」)(BL-628)",
+  "reason": "AI 仍要做:在產品頁同一列的資訊之間(作者 | 更新時間 | 頁數)選用 vertical Separator、不改預設 decorative,這兩件 hook 不判。後半「旁邊是按鈕的 action region 群組線不在此列」由使用端 hook check_consumer_app_invariants.sh 的 C17 擋(同檔 @implements 引文;兩面對照組在 hooks/tests/test_check_consumer_ds_primitive_misuse.sh 35–36d)。"
  }
  ],
  "frozenListDue": {
