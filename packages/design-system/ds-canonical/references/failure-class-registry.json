@@ -3160,9 +3160,9 @@
  },
  {
   "ref": "packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation",
-  "sha": "574984be92f5",
+  "sha": "e597f676c78e",
   "rest": true,
-  "reason": "引文以外的句子判過、不必另加檢查:可量的兩句(2px 量到值第一行畫出來的東西的頂、頭像頂到標籤行框仍是 2px 而且不撐高)由 description-item-first-line-invariant 直式那一面守(本段的 @implements 引文,Tag 頂在 2px 也在同一面量);其餘是為什麼要補(頭像在一行高格子裡上下溢出)、寫法住處(VALUE_PREFIX_TOP)、只認哪一種值的範圍與量測出處,AI 改 DescriptionList / PersonDisplay 時照著做(0.1.0-beta.168 直式頭像間距新寫本段時判)"
+  "reason": "引文以外的句子判過、不必另加檢查:可量的兩句(2px 量到值第一行畫出來的東西的頂、頭像頂到標籤行框仍是 2px 而且不撐高)由 description-item-first-line-invariant 直式那一面守(本段的 @implements 引文,Tag 頂在 2px 也在同一面量);其餘是為什麼要補(頭像在一行高格子裡上下溢出)、寫法住處(VALUE_PREFIX_TOP)、只認哪一種值的範圍與量測出處,AI 改 DescriptionList / PersonDisplay 時照著做(0.1.0-beta.168 直式頭像間距新寫本段時判);0.1.0-beta.168 BL-623 直式值裡直接放的 Tag / 頭像改靠行頂時重判:可量的兩句(值那一格的高 = 它本身的高、dd 底比值裡頭像 / Tag 的底多出的那一截 ≤ 0.5px)由同一支閘的直式那一面守(本段新的 @implements 引文;直接放的頭像那一格由量具自己插),其餘是為什麼不像水平那樣上下收、寫法住處(VALUE_INLINE_TOP)與一組 Tag 的容器不在行框裡,仍只有文字 2026-12-17 BL-623 核對後重判:量測句「值以頭像開頭的格」寫明是人員、多人頭像疊兩格(直接放的頭像量的是值那一格的高,不量那一行),判法不變。"
  },
  {
   "ref": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#三個位置",
