@@ -47,7 +47,7 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 - **產品專屬的事只住在產品 repo 的 `docs/film/`**，鏡像不會碰：
   - `docs/film/product-facts.md`：名稱、logo、tagline 的預設，觀眾、旁白、已經認可的成片等已定案的事。還沒有這份檔案，就照 `references/product-facts-template.md` 建一份，交給 repo 擁有者確認。
   - `docs/film/<片名>/`：每支片的文字原始碼（旁白稿、回饋紀錄、take 腳本、故事檔）。
-- **工具**：Node（跟產品 repo 同一版）、Playwright 的 Chromium、ffmpeg 和 ffprobe、python3 加上 numpy 和 Pillow；旁白要 `edge-tts==7.4.1`。剪輯引擎的套件依 `assets/engine/package-lock.json` 鎖定的版本，**只在工作資料夾裡安裝**，而且只在第 0 步明確執行 `scripts/init_project.sh` 時才裝；`setup:all`、`sync-all` 都不會替這個 skill 裝任何東西。
+- **工具**：Node（跟產品 repo 同一版）、Playwright 的 Chromium、ffmpeg 和 ffprobe、python3 加上 numpy 和 Pillow；旁白要 `edge-tts==7.4.1`。會開瀏覽器的工具（capture、lint、stills、cues、render）都經 `scripts/playwright_launch.cjs` 開 Chromium：依序找工作資料夾（從目前目錄往上）、全域模組資料夾（`NODE_PATH`）、skill 所在的 repo，用第一份瀏覽器真的裝好的 Playwright；都沒裝時，錯誤訊息列出每一份試過的。剪輯引擎的套件依 `assets/engine/package-lock.json` 鎖定的版本，**只在工作資料夾裡安裝**，而且只在第 0 步明確執行 `scripts/init_project.sh` 時才裝；`setup:all`、`sync-all` 都不會替這個 skill 裝任何東西。
 - 下文的 `scripts/…`、`assets/…`、`references/…` 都是這個 skill 資料夾裡的路徑。
 
 ## 原則（以及為什麼）

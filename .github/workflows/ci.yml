@@ -3,6 +3,7 @@
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)」 sha:202847d1006e
 # @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
 # @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);PR 判定就在本檔已跑的 test:gate-reachability,本檔宣告的 PR CI 必過那一層沒變,判定不用改
+# @implements packages/design-system/ds-canonical/skills/product-story-film/SKILL.md#Preconditions 「會開瀏覽器的工具（capture、lint、stills、cues、render）都經 `scripts/playwright_launch.cjs` 開 Chromium：依序找工作資料夾（從目前目錄往上）、全域模組資料夾（`NODE_PATH`）、skill 所在的 repo，用第一份瀏覽器真的裝好的 Playwright；都沒裝時，錯誤訊息列出每一份試過的」 sha:e211b3bd0cb9
 name: CI
 
 on:
@@ -651,7 +652,9 @@ jobs:
       #   init_project.sh 在 Linux 能跑(npm 換成 stub,路徑含空白、#、中文);macOS 那一面的舊寫法會紅(sed -i 無備份副檔名)。
       #   capture.cjs 的版面體檢判定(2026-12-04,BL-216 (7c)):文字溢出 / 被截 / 被裁切、重疊、破圖、空白、未攔截錯誤判 error,
       #     刻意的設計(刪節號、捲動區、輪播下一張、逃出的絕對定位徽章、浮層、緊密行距…)不判 error;真瀏覽器那一面在 self_clocked.sh。
-      # 需要 Chromium 的實拍對照在 scripts/tests/self_clocked.sh,不在這裡。四支合計約 2 秒。
+      #   五支會開瀏覽器的工具開 Chromium 時選瀏覽器真的裝好的那一份 Playwright(2026-12-17,BL-613):repo 的 Playwright 沒裝瀏覽器、
+      #     全域的有裝時,從 skill 資料夾跑要開到全域那份;對照組 = 同一支工具啟動那行換回 require('playwright') 必須重現「Executable doesn't exist」。
+      # 需要 Chromium 的實拍對照在 scripts/tests/self_clocked.sh,不在這裡。五支合計約 4 秒。
       - name: Product film skill self-tests (no browser)
         if: matrix.part == 'a'
         run: |
@@ -659,6 +662,7 @@ jobs:
           node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_capture_selfclock.cjs
           node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_layout_check.cjs
           bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_init_project.sh "$RUNNER_TEMP"
+          node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_playwright_launch.cjs
 
       # 消費端 CSS 入口必備三片段(tailwind / tokens / @source 掃 DS 原始碼);只用 tokens 的入口(影片引擎)登記在閘裡,閘直接量它沒有 import DS 元件。
       # 2026-12-11(BL-377)以前沒有任何 workflow 呼叫這支,它在 HEAD 上結束碼 1 也沒人知道。純 Node,不到 1 秒。

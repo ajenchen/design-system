@@ -291,8 +291,10 @@ def mutant(take):
 
 
 LAYOUT_DEFECTS = [('spill', ['#spill']), ('cut', ['#cut']), ('clipped', ['#clipped']), ('overlap', ['#ov-a', '#ov-b']),
+                  ('overlap', ['#ovc-a', '#ovc-b']),
                   ('image', ['#broken-img']), ('exception', ['layout fixture: an uncaught error'])]
-LAYOUT_DESIGNED = ['#sr', '#ell', '#list', 'Slide two', '#badge', '#ghost', '#menu', '#tight', '#toast', 'Card body']
+LAYOUT_DESIGNED = ['#sr', '#ell', '#list', 'Slide two', '#badge', '#ghost', '#menu', '#tight', '#toast', 'Card body',
+                   '#cellell', 'Owner Mira Chen', 'Invoice INV-20', 'Page 1 of 5']
 
 
 def layout(out):
