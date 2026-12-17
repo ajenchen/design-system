@@ -24,8 +24,8 @@ const meta: Meta<typeof FileItem> = {
 export default meta
 
 // 每一則的刪除 / 下載 / 重試 / 點列 / 查看紀錄 都接上真的反應(./_demo-files.tsx;之前全是空函式,點了沒反應)。
-// 列內操作一律 Button xs iconOnly variant="text"(24 固定):compact 列靠 FileItem suffix wrapper 的負 margin 把 layout
-// footprint 收到 1lh、不撐高列,命中區仍 24(命中 ≡ 可視,ds-canonical/references/hit-area-canonical.md);
+// 列內操作一律 Button xs iconOnly variant="text"(24 固定):compact 列靠 FileItem 列尾的一行高格子(styles/base.css `line-slot`)
+// 讓鈕置中溢出、不撐高列,命中區仍 24(命中 ≡ 可視,ds-canonical/references/hit-area-canonical.md);
 // 判準住 item-anatomy.spec.md「結構:四個獨立 slot」的 suffix 表(Inline Action 列:點擊靶子 ≤ 24px)。
 
 // 同一張人像照(圖片檔,縮圖就是照片本身)的三種狀態;上傳中 40% = 3.0 / 7.5 MB,完成後 7.5 MB,前後對得上(之前上傳中寫 5.7 MB of 7.5MB、完成後寫 5.7 MB)
