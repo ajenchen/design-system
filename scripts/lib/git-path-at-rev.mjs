@@ -26,18 +26,10 @@
 // git 執行器可注入(呼叫端的測試用假 git):`(args) => ({ ok, stdout, stderr? })`。不給就在 root 用 spawnSync 跑真的 git。
 // 只用 node 內建模組(defense-health.mjs 會 import 這支;hook 測試照抄靜態 import 鏈到沒有 node_modules 的暫存夾跑)。
 //
-// GIT_OUTPUT_MAX_BYTES(2026-12-18,0.1.0-beta.168 enobufs 包):讀 repo 內容的 git 子程序(show / cat-file / diff / log / ls-tree -r)
-// 一律用這一個緩衝上限,不各寫各的數字。Node 的 execFileSync / spawnSync 不帶 maxBuffer 時只收 1 MiB,超過就殺掉子程序、丟 ENOBUFS:
-// 變更帳本 packages/design-system/ds-changes.json 長到 1,052,810 bytes 那天,test-release-consent 的 `git show HEAD:<帳本>` 就紅在這裡;
-// 待辦正本 governance/backlog/items.json 2026-12-02 → 12-17 從 576,809 長到 3,467,391 bytes,固定 16 / 64 MiB 的上限幾個月內也會被撐破。
-// 值 = 封閉 git(packages/governance/src/closed-tool-execution.mjs 的 MAX_CLOSED_GIT_OUTPUT_BYTES)容許的最大值,封閉 git 的呼叫端
-// 直接傳這個常數也不會越界。餘裕由 scripts/tests/lib/test-git-path-at-rev.mjs 守:真 repo 最大的追蹤檔到上限的 1/4 就紅,
-// 在任何呼叫端 ENOBUFS 之前先點名(拆檔或調這一個值)。
+// 讀 repo 內容的 git 緩衝上限 GIT_OUTPUT_MAX_BYTES 住 scripts/lib/git-output-cap.mjs(只放常數,淺簽出的 job 也能 import;理由見該檔檔頭)。
 
 import { spawnSync } from 'node:child_process'
-
-// @value-role: output-cap — git 子程序的輸出緩衝上限,只決定讀不讀得完,不是任何閘通過與否的判準
-export const GIT_OUTPUT_MAX_BYTES = 256 * 1024 * 1024
+import { GIT_OUTPUT_MAX_BYTES } from './git-output-cap.mjs'
 
 export class GitPathAtRevError extends Error {
   constructor(message) {

@@ -31,7 +31,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { decisionCandidates } from '../generators/backlog.mjs'
 import { scheduledVersionLabel, versionNumber } from '../lib/schedule-deferral.mjs'
-import { GIT_OUTPUT_MAX_BYTES } from '../lib/git-path-at-rev.mjs'
+import { GIT_OUTPUT_MAX_BYTES } from '../lib/git-output-cap.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const REAL_DIR = resolve(ROOT, '.git/governance-runtime/release-consent')

@@ -25837,6 +25837,24 @@
           "quote": "「根本問題是有字的按鈕留白比圖示多,整排看起來不平均。我會記進待辦,169 再查各家怎麼處理、實際量過,再帶給你決定。」這不是根本問題，這是設計，material ui 也是類似設計，為了讓視覺平衡在數字上沒有對稱",
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T16:03:34.487Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
           "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "Tt把按鈕兩邊邊距改得合ds規定ㄌ",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T17:41:43.246Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "Tt 那邊因為客製了label為固定寬度，且又是無明顯視覺邊界的按鈕，所以其兩旁必須要有分隔線來與其他按鈕區別，否則其後綴下拉箭頭可能會反而離其他按鈕更近",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T17:45:02.694Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "這條是合理，但這條規則感覺就是在寫不常見偏極端的狀況，不確定這樣寫到底好不好",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T17:47:58.443Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session);原題:第五節孤立檢查加一句「兩條線各自對得上理由就可自成一區」",
+          "goal": false
         }
       ],
       "evidence": [
@@ -25848,7 +25866,9 @@
         "2026-12-17 user 在 DS 對話定(product-ui-ux-decision,AGENTS.md#canonical-decision-authority;原話見 source):段落樣式鈕兩側分隔線 4px 不寫成 DS 通則,同類情況多了才想通則;有字、沒外框的按鈕自己留白比圖示多是刻意的視覺平衡設計,不是要修的問題,不開待辦。action-bar.spec.md「分隔線幾何」水平間距 12px 不變。",
         "協調者實量(DS 真元件 Button text sm + ButtonDivider,照 workspace 6464723 RichTextEditor.tsx 結構組,bl623 storybook 建置,dpr 2):12px 時線→字 29px、箭頭→線 25px、圖示→線 18px;4px 時 21 / 17 / 18;4px 時鍵盤聚焦框外緣蓋到線。Lexical playground index.css 是所有分隔線一律 margin 0 4px(不是單一按鈕特例);CKEditor 原始碼未讀到、未佐證。",
         "2026-12-17 workspace(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)轉述(資料,不是 DS 核准):產品端擁有者撤回 4px 特例、改回跟 DS 一致的設計語言(TT 轉述,不是 DS 對話紀錄裡的話),現在每條線兩側都是 DS 的 12px;尋找與取代留在產品工具列最右、ButtonGroup 外、不收合;共用編輯器清單 / 引言改用 AgentPanel 內文值(同值第 2 處,未達 M17 三處門檻,不抽)。",
-        "第五節「孤立檢查」改法(只有圖示的鈕照舊;寫著名稱或目前值的鈕兩條線各自對得上理由 1–4 時可自成一區;縮成圖示照圖示鈕判)已把改前 / 改後全文給 user,user 尚未確認(product-ui-ux-decision,AGENTS.md#canonical-decision-authority);產品段落樣式鈕仍自成一區夾兩條線,照現行條文屬孤立。"
+        "第五節「孤立檢查」改法(只有圖示的鈕照舊;寫著名稱或目前值的鈕兩條線各自對得上理由 1–4 時可自成一區;縮成圖示照圖示鈕判)已把改前 / 改後全文給 user,user 尚未確認(product-ui-ux-decision,AGENTS.md#canonical-decision-authority);產品段落樣式鈕仍自成一區夾兩條線,照現行條文屬孤立。",
+        "2026-12-17 user 在 DS 對話確認 TT 已把段落樣式鈕兩側間距改回 DS 的 12px(原話見 source),並說明這顆鈕兩側必須有線的理由:字寬固定、沒有外框,箭頭可能比自己的字更靠近旁邊的按鈕;同時覺得一般化的寫法是在寫不常見的極端情況。",
+        "協調者全庫掃描「孤立」引用後收回一句改法(兩條線各自對得上理由就可自成一區):它會讓 BL-040 修掉的收合狀態「∨格式 │ +插入 │ ∨段落」重新算合格,scripts/gates/browser/action-bar-toolbar-invariant.mjs C6(:64、:295)失去依據;改提窄例外(沒有外框、字寬固定的下拉按鈕兩側的線都屬理由 2,縮成圖示照圖示鈕判)。user 2026-12-17T18:03:40.014Z 核准窄例外(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),由 isolate 包落地並另開新項登記;本項上一則「user 尚未確認」由此結案。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -26017,7 +26037,9 @@
         "2026-12-18 讀待辦正本 / 帳本而上限低於共用值的 5 處改引用常數:release-github-release.mjs:132 gitRead(封閉 git 16 MiB,發版當天讀帳本)、release-orchestrator.mjs:1263 run() 的 git(16 MiB,gitShowJson 讀帳本 / 待辦正本、ls-tree -r 約 600 KB;gh / npm / curl 維持 16 MiB)、schedule-deferral-gate.mjs:25(64 MiB)、apply-approved-baselines.mjs:299(封閉 git 64 MiB)、test-release-github-release.mjs:127(64 MiB);同檔 256 MiB 字面 4 處改引用(test-release-consent:1031、release-orchestrator:300 readGitBlobs、:1700 commit 訊息 log、git-path-at-rev:41 spawnGitRunner)。",
         "2026-12-18 兩面對照組(scripts/tests/lib/test-git-path-at-rev.mjs,暫存 repo 造 1.5 MiB 的帳本型檔,不靠真帳本大小):修前寫法 execFileSync / spawnSync 不帶 maxBuffer → ENOBUFS、封閉 git 1 MiB → ENOBUFS;帶共用上限的 execFileSync / spawnGitRunner / readFileAtRev / runClosedGit 讀到的位元組數與原檔相同。餘裕題:真 repo HEAD 最大的追蹤檔 × 4 > GIT_OUTPUT_MAX_BYTES 就紅並指名那個檔。突變實測:上限改 1 MiB → exit 1(對照組與餘裕題紅);4 MiB → exit 1(餘裕題紅);512 MiB → exit 1(封閉 git 越界、對照組紅);gitRead 改回 1 MiB → test-release-github-release 新格(七)紅(release closed Git read failed:show:spawnSync /usr/bin/git ENOBUFS);全部還原後綠。",
         "2026-12-18 同族逐處判(meta-patterns M10;rg -uu 全庫、不接 head):直呼 git 232 處(基底;本包對照組另加 4 處)、包一層 run('git') 69 處、runClosedGit 呼叫端、以變數指 git 2 處(run-provider-hook.mjs gitOutput:只跑 rev-parse / rev-list --max-parents=0)。判不修的類別與理由:只跑 rev-parse / merge-base / describe / config / branch / update-ref / worktree(輸出一行,如 deploy-url、sync-version、launch-browser、gen-build-info、verify-preview-head、branch-cleanup、agent-token-readback、owner-claims describe、previous-release-upgrade-compat);diff --name-only / git grep -l 路徑清單(implements-trace、code-quality-audit、visual-audit、data-table-fast-scroll);限定路徑的 ls-files(global-body-font *.css 約 2 KB、composite-role-keyboard src 約 47 KB、schedule-deferral-gate governance/memory);stdio ignore(codex-exec);小檔(provider-view-group settings.json 27 KB / hooks.json 18 KB、test-verify-upgrade-evidence sync-all.mjs 132 KB、managed-host-assurance package.json 46 KB);測試的夾具 repo(infra/governance/test、packages/governance/test、scripts/tests 多數);讀大檔但走 readFileAtRev / createGitPathReader 預設執行器(本來就是 256 MiB:data-table-baseline-invariant、layout-body-edges);已設 ≥ 32 MiB 且不讀待辦正本與帳本(consumer-output-roots、contract.mjs、propose-discipline、gate-reachability、hook-ci-replay、visual 封閉 git 讀圖、release-source-coverage、release-self-audit 32 MiB 等);封閉 git 預設 8 MiB 的呼叫端不屬 1 MiB 這一族。",
-        "2026-12-18 本機檢查(de3523cd6、乾淨工作樹)exit 0:npm run test:release-consent(修前 exit 1)、node --test scripts/tests/lib/test-git-path-at-rev.mjs(12/12)、test-release-github-release.mjs(31 格,含新格(七))、test-repository-hygiene-invariant.mjs、schedule-deferral-gate --selftest、test-ci-steps-for-changes.mjs(142 格)、test-apply-approved-baselines.mjs(60 面)、node --test test-defense-health.mjs(74)、node --test infra/governance/test/release-workflow.test.mjs(78)、gate-reachability-invariant 與 --selftest、named-constant-drift 與 --selftest、test:release-notes-coverage、test:release-self-audit(299 格)、implements-trace --check-files(改到的 14 檔)、governance:check(governance:generate 重算 control-plane.lock.json 與 governance/generated 兩檔摘要後)。"
+        "2026-12-18 本機檢查(de3523cd6、乾淨工作樹)exit 0:npm run test:release-consent(修前 exit 1)、node --test scripts/tests/lib/test-git-path-at-rev.mjs(12/12)、test-release-github-release.mjs(31 格,含新格(七))、test-repository-hygiene-invariant.mjs、schedule-deferral-gate --selftest、test-ci-steps-for-changes.mjs(142 格)、test-apply-approved-baselines.mjs(60 面)、node --test test-defense-health.mjs(74)、node --test infra/governance/test/release-workflow.test.mjs(78)、gate-reachability-invariant 與 --selftest、named-constant-drift 與 --selftest、test:release-notes-coverage、test:release-self-audit(299 格)、implements-trace --check-files(改到的 14 檔)、governance:check(governance:generate 重算 control-plane.lock.json 與 governance/generated 兩檔摘要後)。",
+        "2026-12-18 0.1.0-beta.168 包 enobufs2(328401447,合回點 168-mp31 CI 紅修正):根因 —— enobufs 包讓 scripts/gates/static/ci-steps-for-changes.mjs:107 從 ../../lib/git-path-at-rev.mjs import GIT_OUTPUT_MAX_BYTES,淺簽出的 verify(ci-steps-for-changes --fan-in)與 full-suite(--full-suite)因此把 git-path-at-rev.mjs 帶進 import 鏈;infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」順著 import 走到那支的 git log(:78 / :113 / :114)就紅(SHALLOW_UNREACHED 只放行 ci-steps-for-changes.mjs 本身;照偵測器同一套走訪印出的鏈 = verify / full-suite → ci-steps-for-changes.mjs → git-path-at-rev.mjs)。修法(根本層,不改 fetch-depth、不在測試加豁免):新增 scripts/lib/git-output-cap.mjs 只放 GIT_OUTPUT_MAX_BYTES(不 import、不跑 git;@value-role: output-cap 跟著搬,gate-reachability baseline 改記 lib/git-output-cap.mjs);git-path-at-rev.mjs 改從它 import、不再匯出;只用常數的 8 支改從它 import,release-orchestrator 常數從它拿、spawnGitRunner 照舊從 git-path-at-rev;test-story-layer-drift-invariant 的 CLI 夾具照抄清單補 git-output-cap.mjs(拿掉這行實測 ERR_MODULE_NOT_FOUND)。同族:import git-path-at-rev.mjs 的 15 支逐支判,其餘 6 支用 createGitPathReader / readFileAtRev 真的要追改名、不動。",
+        "2026-12-18 enobufs2 對照組與本機檢查:node --test --test-name-pattern=簽出深度 infra/governance/test/ci-workflow-scope.test.mjs 修前(1b557ff39)exit 1(verify / full-suite 兩筆)、修後(328401447)exit 0;ci-workflow-scope.test.mjs 全檔 exit 0;上一包的 ENOBUFS 對照組 test-git-path-at-rev 12/12 exit 0;npm run test:release-consent、test-release-github-release.mjs(31 格)、test-repository-hygiene-invariant、schedule-deferral-gate --selftest、test-ci-steps-for-changes(142 格)、test-apply-approved-baselines、test-defense-health、release-workflow.test.mjs、npm run test:story-layer-drift、npm run test:gate-reachability、named-constant-drift 與 --selftest、script-placement-invariant 與其測試、repository-hygiene --profile=authority --check、check-dangling-infra-ref --check、harness-registry.test.mjs、npm run test:release-self-audit、implements-trace --check-files、governance:check(generate 重算三檔摘要後)全部 exit 0。沒量到:hooks:test -- test_stop_self_audit.sh(本機 macOS mktemp -d 不看 TMPDIR、沙箱擋 /var/folders,run-all.sh 起不來;改跑它的 import 鏈照抄程式,照抄清單含 git-output-cap.mjs、照抄後 release-orchestrator.mjs 單獨載入成功;全套交 CI hooks-linux);test-story-layer-drift-invariant.mjs 最後一格(子程序只帶 PATH / HOME,tmpdir() 落到 /tmp 被沙箱擋,1b557ff39 同樣 EPERM;此檔沒有 CI 呼叫,見 BL-468)。"
       ]
     }
   ],
@@ -26885,6 +26907,33 @@
       "at": "2026-12-17T15:53:25.165Z",
       "quote": "「原因不在這一顆按鈕本身。凡是有字、沒有外框的按鈕,自己左右都會多留 16px 空白,只要旁邊有分隔線,就會出現一樣的情況。所以我建議把它寫成 DS 的通則,而不是只給 TT 當特例:有字、沒有外框的按鈕旁邊的線離 4px,縮成圖示時回到 12px。」且兩條分隔線內只會有一個按鈕？我還是沒有很肯定這個可以成為通用原則，感覺有很多沒想過的情況可能發生",
       "reason": "質疑通則提案,協調者列出未想清的情況並收回通則建議;決定登記在 BL-633",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T17:50:52.013Z",
+      "quote": "你確定這符合我們ds一致的設計語言且沒有衝突且沒有漂移且通盤且一氣呵成就照你建議",
+      "reason": "問句;句尾「就照你建議」是有條件的、指的是後來收回的一句改法,不是核准。協調者先答不確定並收回,改問窄例外;核准是 18:03:40 那一則,登記在 isolate 包的新項",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T18:02:38.071Z",
+      "quote": "「TT 回報了一個 DS 的 bug:Popover 同時用虛擬錨點和觸發鈕時,開發模式下會開在畫面左上角。我先查 DS 這邊的實作和套件版本,確認回報的事實。」這個問題感覺之前好像也發生過的樣子？確保知道root cause",
+      "reason": "問句;協調者查出同症狀前例 68d9dfdc0(#130,錨點 0×0 時 Radix 算出 (0, sideOffset)),交給 vanchor 包一併查根因並擴既有閘 overlay-detached-anchor-invariant;根因結論隨 vanchor 包的新項登記",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T18:08:32.418Z",
+      "quote": "接下來的八個小時我要去睡覺了，你確保你的子民和tt 都有把能做的任務做一做",
+      "reason": "作業指示;協調者傳訊兩個子 session 與 TT 續做、設定每半小時巡檢合回,要擁有者決定的事集中等他醒來",
       "goal": {
         "notTaken": "不另收任務"
       }
