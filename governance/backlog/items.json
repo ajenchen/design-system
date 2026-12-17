@@ -24866,6 +24866,12 @@
           "quote": "你的範例不是標頭啊\n此外，b要好看的話，其實label與下方說明文字的寬度應該一樣與按鈕至少要有一個gap?\n\n所以到底哪個好？\n\n再者一個題外話，像這種一次會在畫面上重複出現超多個的小卡片，其實按鈕用xs反而在視覺上比較舒適吧？就像一次會在畫面出現很多個的table row一樣",
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T01:12:55.287Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session;附上一張對照圖截圖)",
           "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "「DataTable 的規格規定表格列上的動作只能用 xs 純圖示按鈕,所以有文字的按鈕應改用 sm;」為何？為何你講話不講脈絡？這兩個有什麼因果關係？",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T01:58:39.701Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
         }
       ],
       "evidence": [
@@ -24874,7 +24880,8 @@
         "2026-12-16 協調者收斂問法(依 user 16:08 問句):要問的是判斷表的「建議」不是「允許」(12-09 已答合法,row-suffix.spec.md:106);量的是畫出來的高度 ≤ 24px 不看元件(row-suffix.spec.md:37);有字的 Open / Pin 是 28px,行尾放不進(button.spec.md:126 有字的小按鈕建議 sm)。結構對照:MUI CardHeader 的 action 是與文字欄並排的一格(alignSelf flex-start,CardHeader.js L56–57),第二行不會伸到按鈕下方;本 DS 第一行行尾在名字那一行裡,第二行可用滿寬度。",
         "2026-12-16 協調者(session 4bd070fa)Bash 一筆:rg 列 DS 引用 + node gh.mjs GET /repos/ajenchen/workspace/contents/apps/app-store/src/AppCard.tsx 寫進 $TMPDIR/b168/AppCard.tsx;PreToolUse hook 8 回 BLOCKER「Pre-action gate(check_substantive_edit_approval_preflight)目標 /repos/ajenchen/workspace/contents/apps/app-store/src/AppCard.tsx;範圍 packages/design-system/src production code;domain=unknown, reason=UNKNOWN_POTENTIAL_UI_UX_DECISION」,整筆沒執行(同一筆裡的 rg 也沒跑,另跑一次才拿到)。照規定停下、不換路。",
         "2026-12-17 協調者對照圖(tmp/wip-2026-11-25-backup/notes/b168/bl607/bl607-compare.png,腳本同資料夾 compose.mjs / grab.mjs):用 ds168-unify 建置的 Storybook 實際樣式,照 item-anatomy.tsx ItemContent 的真實結構拼 App Store 卡片標頭(32px 圖示 + 名字 + 說明),卡片寬 280 / 360。A 現行(列尾、對兩行中間、Open sm 62×28):說明可用 141 / 221px,兩種寬度都截斷;B 候選(第一行行尾 labelLineEndContent、Open xs 49×24):說明可用 214 / 294px,360 寬不截斷;B 的代價:按鈕比名字那一行高,按鈕底低於說明字框頂 0.9px,說明延伸到按鈕正下方時字很貼按鈕。卡片內容是示意(workspace AppCard.tsx 內容 2026-12-16 讀取被 hook 擋下,沒讀到)。",
-        "2026-12-17 協調者第二張對照圖(tmp/wip-2026-11-25-backup/notes/b168/bl607/bl607-compare2.png,腳本 compose2.mjs / grab2.mjs):改成真的卡片(標頭 + 內文 + 標籤),按鈕改 tertiary(button.spec.md:464 卡片清單的重複 CTA 不得用 primary;第一張圖用了 primary 是協調者畫錯)。三版:A 現行(列尾、對兩行中間、sm)/ user 提的(名字與說明同寬、與按鈕隔 12px、按鈕對第一行,sm)/ 同前但 xs。卡寬 280 / 340 實量:說明可用 A 與「user 提的 sm」同為 141 / 201px(要求同寬加間距後,B 原本「說明用滿整行」的好處就沒了,兩者只差按鈕的上下位置);xs 版 153 / 213px(只多 12px,仍截斷);按鈕頂 − 32px 圖示頂:A +2.0px、user 提的 sm −6.8px、xs −4.8px(按鈕凸出圖示上緣)。一手出處:Fluent UI v9 CardHeader 有說明時 action `gridRowStart: span 2`(跨名字與說明兩列,置中)、MUI CardHeader action `alignSelf: flex-start`(靠上);Ant Design Card `extra` 與 Shopify Polaris LegacyCard 都在標題列,但兩者標頭沒有說明行(子代理 WebFetch 原始碼,2026-12-17)。DS 既有規則 row-suffix.spec.md:49「大前綴或大列尾 + 有說明,右邊只有操作 → 只用列尾,對兩行字中間」;區塊標題由消費端用 item anatomy 自組(header-canonical.spec.md:35),所以這條適用。"
+        "2026-12-17 協調者第二張對照圖(tmp/wip-2026-11-25-backup/notes/b168/bl607/bl607-compare2.png,腳本 compose2.mjs / grab2.mjs):改成真的卡片(標頭 + 內文 + 標籤),按鈕改 tertiary(button.spec.md:464 卡片清單的重複 CTA 不得用 primary;第一張圖用了 primary 是協調者畫錯)。三版:A 現行(列尾、對兩行中間、sm)/ user 提的(名字與說明同寬、與按鈕隔 12px、按鈕對第一行,sm)/ 同前但 xs。卡寬 280 / 340 實量:說明可用 A 與「user 提的 sm」同為 141 / 201px(要求同寬加間距後,B 原本「說明用滿整行」的好處就沒了,兩者只差按鈕的上下位置);xs 版 153 / 213px(只多 12px,仍截斷);按鈕頂 − 32px 圖示頂:A +2.0px、user 提的 sm −6.8px、xs −4.8px(按鈕凸出圖示上緣)。一手出處:Fluent UI v9 CardHeader 有說明時 action `gridRowStart: span 2`(跨名字與說明兩列,置中)、MUI CardHeader action `alignSelf: flex-start`(靠上);Ant Design Card `extra` 與 Shopify Polaris LegacyCard 都在標題列,但兩者標頭沒有說明行(子代理 WebFetch 原始碼,2026-12-17)。DS 既有規則 row-suffix.spec.md:49「大前綴或大列尾 + 有說明,右邊只有操作 → 只用列尾,對兩行字中間」;區塊標題由消費端用 item anatomy 自組(header-canonical.spec.md:35),所以這條適用。",
+        "2026-12-17 協調者更正(回 user 本則):上一則把 data-table.spec.md:311(表格動作欄一律 xs 純圖示,理由是動作是輔助、資料是視覺重心)與 button.spec.md:126(有字的小按鈕建議用 sm)接成因果,兩者沒有因果關係;而且 button.spec.md:122 寫 xs「無 label 或極短 label」,與 :126 不一致,:126 只寫結論沒寫理由。上一則「照 DS 規格不建議 xs」說過頭,「12px 字跟說明一樣弱」是協調者推導、不是規格原文。重複卡片的有字按鈕能不能用 xs 是待 user 拍板的 UI 題(product-ui-ux-decision),尚未做世界級對照。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -25075,10 +25082,17 @@
           "quote": "1) 命名規則:repo 擁有者 2026-12-17 要求整個 repo 永遠不得出現「小寫 t 後面直接接大寫字母」開頭的名字(含程式變數)。產品 repo 已加內建檢查 N1(repo-health build 的 check:naming)。DS 鏡像檔有 17 處命中,產品先登記在 apps/repo-health/denylist-upstream.json:",
           "ref": "session_01X4t6KtU5gU4tphkFNGJ5ic 2026-12-17 workspace 產品 session(TT)傳給協調者的跨 session 訊息(下游資料,非 user 原話;其中「repo 擁有者要求」是轉述,不是 user 在 DS 這裡的核准)",
           "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "此外，根據tt回報，我們有違規字嗎？",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T01:58:39.701Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
         }
       ],
       "evidence": [
-        "2026-12-17 協調者查證(整合分支 5464f7ab2):packages/design-system/ds-canonical/skills/product-story-film/assets/engine/src/Film.tsx:540–542(`const tAt`)、packages/design-system/ds-canonical/skills/product-story-film/scripts/capture.cjs:867/872/890/894(`tBase`)、approval-evidence.mjs:2380 字元類別 `[tT]`(三份:ds-canonical/hooks/lib、fork/launchers、template/ds-product-template/governance/bin,前者是 owner)。TT 說的 17 處 = 這三個名字在產品 repo 各鏡像裡的總數。"
+        "2026-12-17 協調者查證(整合分支 5464f7ab2):packages/design-system/ds-canonical/skills/product-story-film/assets/engine/src/Film.tsx:540–542(`const tAt`)、packages/design-system/ds-canonical/skills/product-story-film/scripts/capture.cjs:867/872/890/894(`tBase`)、approval-evidence.mjs:2380 字元類別 `[tT]`(三份:ds-canonical/hooks/lib、fork/launchers、template/ds-product-template/governance/bin,前者是 owner)。TT 說的 17 處 = 這三個名字在產品 repo 各鏡像裡的總數。",
+        "2026-12-17 協調者全掃(整合分支 793b4576f):會發給產品的檔(template/ds-product-template、ds-canonical 技能 / hook / fork)裡,「小寫 t 後面直接接大寫字母」的名字只有 TT 回報的三個(Film.tsx 的 tAt 3 處、capture.cjs 的 tBase 5 處、approval-evidence.mjs:2380 的 [tT] 1 處);產品 repo 各有 .claude 與 .agents 兩份鏡像,3×2 + 5×2 + 1 = 17,與 TT 的 17 處相符。其餘命中都是 package-lock.json 的完整性雜湊字串,不是名字。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -25147,6 +25161,33 @@
       },
       "evidence": [
         "2026-12-17 upgbase 包規格核對 r1(tmp/merge168/reports/upgbase-review-r1.md 第三節 N1 / N2 / N3,與第一節 (6)「最大的沒被處理的塊」)"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-619",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "②",
+      "rootCause": "consumer-verify-timeout-too-tight-for-step-variance",
+      "orderReason": "排 0.1.0-beta.168(產品 main 已被砍過一次、協作者 PR 隨機撞到;168 範本一起帶下去)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "範本 audit.yml 的 Verify consumer 上限 15 分鐘,產品實跑 11–13 分鐘、各步起伏大,main 一次跑到 15 分鐘在 a11y 那步被砍(cancelled);governance:check 在產品端要 254–420 秒",
+      "suggestion": "先把上限照實測起伏調到能擋卡死、又不會誤砍的值(依據寫進檔內註解,同步 .gitlab-ci.yml 等同組入口);再查 governance:check 在產品端為什麼要 4–7 分鐘(要不要拆出另一項、排哪一版由實測決定)。用 workspace 最近幾次的步驟耗時當依據。",
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "audit.yml(上游管理)的 Verify consumer 餘裕太小,回報一筆。最近 4 次在本 repo 跑 11–13 分鐘,上限 timeout-minutes: 15。main 1418ef2 的第一次跑到 15 分鐘在 a11y 那步被砍(cancelled,不是失敗);各步耗時起伏大:governance:check 254–420 秒、Build all apps 204–292 秒、a11y 103–150 秒。",
+          "ref": "session_01X4t6KtU5gU4tphkFNGJ5ic 2026-12-17 workspace 產品 session(TT)傳給協調者的跨 session 訊息(下游資料,非 user 原話)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-17 協調者查證(整合分支 793b4576f):template/ds-product-template/.github/workflows/audit.yml:16 timeout-minutes: 15,:42 跑 npm run verify:consumer(governance:check、typecheck、lint:imports、build、audit:a11y)。"
       ],
       "verifiedAt": "2f991b841"
     }
