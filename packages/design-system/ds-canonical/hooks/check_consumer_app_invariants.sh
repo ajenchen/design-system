@@ -580,7 +580,7 @@ fi
 # 「作者與更新時間 | 頁數」,Separator 範例「垂直」間距由父層 gap 給)不擋 —— separator.spec.md「Consumer 手動放」。舊判準「沒寫 mx- 就擋」
 # 把 DS 自己的「垂直」範例也擋下、按鈕之間寫了 mx- 的 Separator 反而放行,豁免標記又是整檔一次放過(下游 2026-12-17 回報)。
 # 按鈕 = 標籤名以 Button 或 ButtonGroup 結尾(Button / IconButton / SidebarMenuButton …;ButtonDivider 不算)或原生 <button>(產品自己的 XxxButton 被中和成 LOCAL_ 也算);
-# 兄弟之間的空白、{/* 註解 */}、{' '} 跳過,{cond && <Button/>} 算按鈕;包在別的元件裡的按鈕(例 Tooltip 或 asChild 觸發器)不判。
+# 兄弟之間的空白、{/* 註解 */}、{' '} 跳過,{cond && <Button/>} 算按鈕,Separator 自己寫在條件式裡時看條件式外面的鄰居;包在別的元件裡的按鈕(例 Tooltip 或 asChild 觸發器)不判。
 # 豁免只管緊接的那一個 Separator:@separator-geometry-ok: <理由> 與該標籤之間不得有別的 JSX 標籤,理由不得空白。
 if grep -qE '<(DS\.)?Separator[^>]*orientation=' <<<"$CONTENT"; then
   SEP_CLASSIFICATION=$(python3 - 3<<<"$(neutralize_local_tags "$LINE_CONTENT")" <<'PY'
@@ -592,6 +592,7 @@ TAG = re.compile(r"<(?:DS\.)?Separator\b[^>]*?orientation=(?:\"vertical\"|'verti
 BUTTON = re.compile(r"^(?:(?:DS\.|LOCAL_)?(?:[A-Z][A-Za-z0-9]*)?Button(?:Group)?|button)$")
 FILLER = re.compile(r"(?:\s+|\{/\*.*?\*/\}|\{\s*(?:'\s*'|\"\s*\")\s*\})", re.S)
 MARKER = re.compile(r"@separator-geometry-ok:([^\n]*)")
+NAME = r"((?:DS\.)?[A-Za-z_][A-Za-z0-9_.]*)"
 
 
 def skip_forward(i):
@@ -624,10 +625,10 @@ def strip_back(j):
 
 def next_name(i):
     i = skip_forward(i)
-    m = re.compile(r"<((?:DS\.)?[A-Za-z][A-Za-z0-9.]*)").match(src, i)
+    m = re.compile(r"<" + NAME).match(src, i)
     if m:
         return m.group(1)
-    m = re.compile(r"\{[^{}<]*?(?:&&|\?)\s*\(?\s*<((?:DS\.)?[A-Za-z][A-Za-z0-9.]*)").match(src, i)
+    m = re.compile(r"\{[^{}<]*?(?:&&|\?)\s*\(?\s*<" + NAME).match(src, i)
     return m.group(1) if m else None
 
 
@@ -638,7 +639,7 @@ def prev_name(j):
         k -= 1
     if k < j and src[k:j].strip().endswith("}"):
         j = k
-    m = re.search(r"</((?:DS\.)?[A-Za-z][A-Za-z0-9.]*)\s*>$", src[:j])
+    m = re.search(r"</" + NAME + r"\s*>$", src[:j])
     if m:
         return m.group(1)
     if src.endswith("/>", 0, j):
@@ -651,10 +652,42 @@ def prev_name(j):
             elif c == "{":
                 depth -= 1
             elif c == "<" and depth == 0:
-                m = re.compile(r"<((?:DS\.)?[A-Za-z][A-Za-z0-9.]*)").match(src, k)
+                m = re.compile(r"<" + NAME).match(src, k)
                 return m.group(1) if m else None
             k -= 1
     return None
+
+
+def outer_bounds(start, end):
+    """Separator 自己寫在 {cond && …} / {c ? … : …} 裡時,鄰居要看整個條件式外面。"""
+    k = start
+    while k > 0 and (src[k - 1].isspace() or src[k - 1] == "("):
+        k -= 1
+    if not (src.endswith("&&", 0, k) or src.endswith("?", 0, k) or src.endswith(":", 0, k)):
+        return start, end
+    depth = 0
+    open_at = -1
+    for idx in range(k - 1, -1, -1):
+        c = src[idx]
+        if c == "}":
+            depth += 1
+        elif c == "{":
+            if depth == 0:
+                open_at = idx
+                break
+            depth -= 1
+    if open_at < 0:
+        return start, end
+    depth = 0
+    for idx in range(end, len(src)):
+        c = src[idx]
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            if depth == 0:
+                return open_at, idx + 1
+            depth -= 1
+    return start, end
 
 
 def covered(start):
@@ -670,7 +703,8 @@ for m in TAG.finditer(src):
     if not m.group(1):
         close = re.compile(r"</(?:DS\.)?Separator\s*>").search(src, end)
         end = close.end() if close else end
-    names = [prev_name(m.start()), next_name(end)]
+    left, right = outer_bounds(m.start(), end)
+    names = [prev_name(left), next_name(right)]
     if any(name and BUTTON.match(name) for name in names) and not covered(m.start()):
         print("violation:%d" % (src.count("\n", 0, m.start()) + 1))
         break

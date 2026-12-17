@@ -1559,7 +1559,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "11adcb9c6c2c5947f92d4764bb988972013ba7c7a5560895d1af867fa561bb0b",
+      "sha256": "aa7350f33fffca863cb4d14b9cae25b7b229cffd09e486971ee61dfd95a2eb5f",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1623,7 +1623,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_layout_space_magic_numbers.sh",
-      "sha256": "56f231cb8df4fe82d93d4a4eee2038b72dafe0ce231e93d0c0e0f15557b9b966",
+      "sha256": "25e177868856c734e6461823cc7ab606dbb01f5724b2e9786eac36550310c54f",
       "source": "check_layout_space_magic_numbers.sh",
       "classification": "SHIP_AS_IS",
       "destination": null

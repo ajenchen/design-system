@@ -1128,8 +1128,7 @@
    "catches": [
     "phantom-layout-token",
     "handcraft-mini-table",
-    "spacing-tier-semantic",
-    "separator-geometry"
+    "spacing-tier-semantic"
    ]
   },
   {

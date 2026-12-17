@@ -314,6 +314,38 @@ run_hook "$PROD_TSX" 'export const M = () => (
 )'
 expect_block "35e. C17 左鄰是條件 IconButton(隔註解)→ BLOCK" "旁邊是按鈕"
 
+# 35g. 從別處 import 的 IconButton(被中和成 LOCAL_IconButton)緊鄰 → BLOCK(核對 r1 必修 2:名字曾被截成 LOCAL)
+run_hook "$PROD_TSX" "import { IconButton } from './icon-button'
+import { Separator } from '@qijenchen/design-system'
+export const M = () => (
+  <div className=\"flex items-center gap-2\">
+    <IconButton icon={Pencil} aria-label=\"編輯\" />
+    <Separator orientation=\"vertical\" />
+    <span>陳雅婷</span>
+  </div>
+)"
+expect_block "35g. C17 import 的 IconButton 緊鄰 → BLOCK" "旁邊是按鈕"
+
+# 35h. 同上但鄰居是 import 的作者標籤(LOCAL_AuthorChip)→ silent(與 35g 只差鄰居是不是按鈕)
+run_hook "$PROD_TSX" "import { AuthorChip } from './author-chip'
+import { Separator } from '@qijenchen/design-system'
+export const M = () => (
+  <div className=\"flex items-center gap-2\">
+    <AuthorChip name=\"陳雅婷\" />
+    <Separator orientation=\"vertical\" />
+    <span>更新於 2026/04/18</span>
+  </div>
+)"
+expect_silent "35h. C17 import 的非按鈕鄰居 → silent"
+
+# 35i. Separator 自己寫在條件式裡、外面是按鈕 → BLOCK(核對 r1 必修 3)
+run_hook "$PROD_TSX" 'export const B = () => <><Button>A</Button>{canEdit && <Separator orientation="vertical" />}{canEdit && <Button>B</Button>}</>'
+expect_block "35i. C17 條件式裡的 Separator 外鄰是按鈕 → BLOCK" "旁邊是按鈕"
+
+# 35j. 同上但外面是 meta 文字 → silent(與 35i 只差鄰居)
+run_hook "$PROD_TSX" 'export const M = () => <div className="flex h-4 items-center gap-2"><span>12 頁</span>{showSize && <Separator orientation="vertical" />}{showSize && <span>2.4 MB</span>}</div>'
+expect_silent "35j. C17 條件式裡的 Separator 外鄰是文字 → silent"
+
 # 35f. 水平 Separator 夾在按鈕之間 → silent(C17 只管 vertical)
 run_hook "$PROD_TSX" 'export const B = () => <><Button>A</Button><Separator orientation="horizontal" /><Button>B</Button></>'
 expect_silent "35f. C17 horizontal → silent"
