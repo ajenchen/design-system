@@ -19717,7 +19717,8 @@
         "2026-12-15 user 原話(協調者 session ad410fb7):「167的問題在167那邊研究查證並最佳化到極致再來問我」—— 本項排 0.1.0-beta.167,在 167 研究、查證、最佳化到極致之後才問 user。本項 kind 是 engineering,schema 不收 source 與 orderReason,排程與原話都只能寫在這一條 evidence",
         "2026-12-15 BL-540:標題補上目標版本那一段 —— 檢視頁 / 決策頁逐題的目標版本現在由 user-review-page.mjs plannedVersion 讀標題;user 原話在 evidence[8]。本項 kind 是 engineering,backlog.schema.json 不收 orderReason,收斂成 orderReason 單一正本(全盤稽核 P1)前這是現行讀法唯一讀得到的位置",
         "2026-12-16 包 tblout:user 說表格下一版再做(原話在 BL-011 source[13]);表格 B 退出 0.1.0-beta.168(git revert 9b558fa4c、cc2a6314b),168 的 Netlify 預覽不是 B。evidence[3] 你要在實機跑 B 再選 A / B,這一步移到 0.1.0-beta.169;B 的最佳化在分支 pkg/b168-tbl 續做,1.5 倍上限照舊不動",
-        "2026-12-17 協調者回答 user 待決清單:168 只剩 BL-507(user「你先把b最佳化，我在實機上跑完之後再決定」,等表格 B 重新交件)與發版同意;BL-607 / BL-615 / BL-616 已結。待辦正本 askUser=true 且排 168 的只有 BL-507。"
+        "2026-12-17 協調者回答 user 待決清單:168 只剩 BL-507(user「你先把b最佳化，我在實機上跑完之後再決定」,等表格 B 重新交件)與發版同意;BL-607 / BL-615 / BL-616 已結。待辦正本 askUser=true 且排 168 的只有 BL-507。",
+        "2026-12-17 協調者再答 user 待決清單:只有 BL-507(product-ui-ux-decision,等表格 B 交件與 user 實機)與發版同意(user-release-consent);同日 workspace 三件(BL-619 依據更正、影片風格契約併入 BL-216、BL-627)與垂直分隔線回報都由既有規格推得出,不問 user。"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "排 0.1.0-beta.168(表格那一版;12-22 週額度重置後續做)。改回理由(user 原話):「那你把待辦整理乾淨準備交接，那些因額度不夠的也不需要再移去下一版，這一版一併處理」(出處:session 52112fe1 2026-12-16T13:21:38.012Z user 訊息,0.1.0-beta.168 協調者 session;原話登記在 BL-510 source);當初延到 169 是因額度:協調者 11:08 回報「非表格的工作做得完,表格 B 的最佳化很可能不夠」後,user 11:10 說「那不然就表格下一版再做？然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好」。待決題照舊由 user 拍板(A 或 B)。表格成果在分支 pkg/b168-tbl(bc1350d68,未推遠端;另存 tmp/wip-2026-11-25-backup/notes/b168/tbl-pkg-b168-tbl-bc1350d68.bundle,基底 2f991b841);整合分支的退出 commit = 71c55edb1、6d80d366c(611a628b4 合回)。先前:排 0.1.0-beta.169(上句延後);原排 0.1.0-beta.168,依你 2026-12-15 原話「然後再下個版本才是表格相關，工作流程改善了才能有效率的做表格等其他元件功能」(出處:session ad1ba21e 2026-12-15 user 訊息,0.1.0-beta.167 協調者 session)",
@@ -19726,6 +19727,12 @@
           "date": "2026-12-17",
           "quote": "還有什麼需要我決策",
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T05:07:14.694Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "有什麼要我決策？",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T06:37:52.199Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
           "goal": false
         }
       ]
@@ -25524,6 +25531,33 @@
       ],
       "evidence": [
         "2026-12-17 協調者查證(分流紀錄 W3):consumer-governance.md:210 單一 context;template audit.yml 無 secrets / env 引用;通用性:目前已知 1 個產品要,既有接口組不出來 → open-extension-point。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-628",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "consumer-hook-c17-separator-mx-proxy",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168(①:下游看得到的誤擋 —— DS 自己的「垂直」範例寫法在產品端被 C17 擋,產品只能整檔豁免、理由還得照錯的分類寫;168 的長桿是表格 B(BL-507 等 user 實機),這一包並行不延後發版;workspace 升 168 會動同一個 App.tsx,可同時拿掉標記)",
+      "title": "使用端 hook C17(check_consumer_app_invariants.sh 第 574–580 行)把「vertical Separator 沒寫 mx-」當成「分隔線黏按鈕」:(a) 判的是代理(有沒有 mx- class),不是要保證的性質(action region 群組線不貼按鈕、改用 ButtonDivider),所以 DS 自己的 separator.stories.tsx「垂直」與 principles DecorativeSemanticRule 的同列 meta 分組線(間距來自父層 gap、Separator 不帶 mx)照寫也會被擋;(b) 豁免標記 @separator-geometry-ok 是 grep 整份檔案,同檔之後真的黏按鈕的線也放過;(c) 訊息寫「純版面切分才用 Separator 並自帶 mx-」,跟 action-bar.spec.md 第 288 行「版面切分的 divider 是 border,兩側零 gap、貼齊版面」相反;(d) separator.spec.md「何時用」的 Consumer 手動放清單沒有同列 meta 分組這個情境(只在 story 註解與 principles note)",
+      "suggestion": "(a) C17 改判真的性質:vertical Separator 的前一個或後一個元素是 Button / IconButton(action region)才擋,間距來自父層 gap 的 meta 分組不擋;(b) 豁免標記改成只管緊接的那一個 Separator 標籤(per-line escape,同 memory feedback_ssot_mechanical_p0_not_p1_warn 的寫法),不再整檔;(c) 訊息分三類寫對:action region 群組線 → ButtonDivider;同列內容分組 → Separator(間距由父層 gap);版面切分 → border(action-bar.spec.md「分隔線幾何」);(d) separator.spec.md「Consumer 手動放」補同列 meta 資訊分組一行(只寫情境與 decorative,不寫間距值:story 註解標了 F-S7「規格沒寫這個值、不由 AI 補進規格」);hook 測試加兩面對照組(meta 分組不擋、緊鄰按鈕的擋;標記只管下一個標籤)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "建議:(1) separator.spec.md 把 meta 列這個情境寫成正文(目前只在 story 註解);(2) C17 改成只在旁邊是按鈕時才擋,或至少讓標記只管它下面那一個標籤,不要整檔豁免;(3) hook 訊息別把 meta 列叫成「版面切分」。",
+          "ref": "workspace 協調 session(cloud session_01X4t6KtU5gU4tphkFNGJ5ic)2026-12-17 傳給 ds-168 協調者的跨 session 訊息(下游轉述,不是 user 親口),逐字收在協調者 session 4bd070fa-d29a-4655-b827-81d1c968022e 的對話紀錄;DS 存檔 tmp/wip-2026-11-25-backup/notes/b168/triage/2026-12-17-workspace-separator.txt",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-17 協調者查證(分流紀錄 tmp/wip-2026-11-25-backup/notes/b168/triage/2026-12-17-workspace-separator.txt):check_consumer_app_invariants.sh:574–580(SEP_TAGS 無 mx- 且整份 CONTENT 沒有 @separator-geometry-ok 就擋);separator.stories.tsx:50–61「垂直」父層 h-4 gap-2、Separator 不帶 mx;separator.principles.stories.tsx:72–84 同;action-bar.spec.md:286–288;separator.spec.md:29–34 清單沒有 meta 列。通用性:每個使用端都會碰到(DS 自己的範例寫法),既有接口組不出來(hook 判準在 DS)→ bug,不是功能缺口。"
       ],
       "verifiedAt": "2f991b841"
     }
