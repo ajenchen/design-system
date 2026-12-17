@@ -24814,7 +24814,7 @@
       "id": "BL-607",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "dropped",
       "valueGate": "①",
       "rootCause": "card-header-row-suffix-truncates-secondary-line",
       "orderReason": "排 0.1.0-beta.168(user 2026-12-16 問到、截圖看得到的錯;G5 不往後排)",
@@ -24884,6 +24884,12 @@
           "quote": "要我決策的產成品頁面且言簡意賅清楚告訴我優缺然後附圖",
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T03:18:22.042Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
           "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "都先維持，還有其他事情是要我決定的嗎",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T03:35:31.848Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
         }
       ],
       "evidence": [
@@ -24895,9 +24901,11 @@
         "2026-12-17 協調者第二張對照圖(tmp/wip-2026-11-25-backup/notes/b168/bl607/bl607-compare2.png,腳本 compose2.mjs / grab2.mjs):改成真的卡片(標頭 + 內文 + 標籤),按鈕改 tertiary(button.spec.md:464 卡片清單的重複 CTA 不得用 primary;第一張圖用了 primary 是協調者畫錯)。三版:A 現行(列尾、對兩行中間、sm)/ user 提的(名字與說明同寬、與按鈕隔 12px、按鈕對第一行,sm)/ 同前但 xs。卡寬 280 / 340 實量:說明可用 A 與「user 提的 sm」同為 141 / 201px(要求同寬加間距後,B 原本「說明用滿整行」的好處就沒了,兩者只差按鈕的上下位置);xs 版 153 / 213px(只多 12px,仍截斷);按鈕頂 − 32px 圖示頂:A +2.0px、user 提的 sm −6.8px、xs −4.8px(按鈕凸出圖示上緣)。一手出處:Fluent UI v9 CardHeader 有說明時 action `gridRowStart: span 2`(跨名字與說明兩列,置中)、MUI CardHeader action `alignSelf: flex-start`(靠上);Ant Design Card `extra` 與 Shopify Polaris LegacyCard 都在標題列,但兩者標頭沒有說明行(子代理 WebFetch 原始碼,2026-12-17)。DS 既有規則 row-suffix.spec.md:49「大前綴或大列尾 + 有說明,右邊只有操作 → 只用列尾,對兩行字中間」;區塊標題由消費端用 item anatomy 自組(header-canonical.spec.md:35),所以這條適用。",
         "2026-12-17 協調者更正(回 user 本則):上一則把 data-table.spec.md:311(表格動作欄一律 xs 純圖示,理由是動作是輔助、資料是視覺重心)與 button.spec.md:126(有字的小按鈕建議用 sm)接成因果,兩者沒有因果關係;而且 button.spec.md:122 寫 xs「無 label 或極短 label」,與 :126 不一致,:126 只寫結論沒寫理由。上一則「照 DS 規格不建議 xs」說過頭,「12px 字跟說明一樣弱」是協調者推導、不是規格原文。重複卡片的有字按鈕能不能用 xs 是待 user 拍板的 UI 題(product-ui-ux-decision),尚未做世界級對照。",
         "2026-12-17 協調者決策頁(回 user 本則):2×2 對照圖 tmp/wip-2026-11-25-backup/notes/b168/bl607/bl607-decision.png(腳本 compose3.mjs;位置 對兩行中間 / 對第一行 × 尺寸 sm 28 / xs 24,卡寬 320 實量:說明可用 181 / 193px,按鈕頂 − 圖示頂 ① +2.0 ② −6.8 ③ +4.0 ④ −4.8px)。世界級(子代理 WebFetch 2026-12-17):IBM Carbon Extra small 24px 可帶字、字 14px,「Use when vertical space is limited or in areas with a confined layout」;Ant Design small controlHeightSM 24、contentFontSizeSM 14;Atlassian compact「for tables」沒給高度;Material 3 與 Polaris 讀不到。DS 的 xs 字是 12px(button.spec.md:111)。協調者建議:位置對兩行中間、尺寸維持 sm。",
-        "2026-12-17 協調者把決策頁做成網頁(claude.ai 成品,只有 user 看得到;原始檔 tmp/wip-2026-11-25-backup/notes/b168/bl607/page/,單卡截圖腳本 compose4.mjs):第 1 題對齊(① 對兩行中間 / ② 對名稱那一行)、第 2 題大小(高 28 / 高 24),每張圖附量到的數字,外加兩題都選 user 提議的組合圖。"
+        "2026-12-17 協調者把決策頁做成網頁(claude.ai 成品,只有 user 看得到;原始檔 tmp/wip-2026-11-25-backup/notes/b168/bl607/page/,單卡截圖腳本 compose4.mjs):第 1 題對齊(① 對兩行中間 / ② 對名稱那一行)、第 2 題大小(高 28 / 高 24),每張圖附量到的數字,外加兩題都選 user 提議的組合圖。",
+        "2026-12-17 user 看完決策網頁後決定兩題都先維持現行:按鈕對兩行字中間(row-suffix.spec.md 「大前綴或大列尾 + 有說明,右邊只有操作」那一列)、按鈕大小維持高 28(button.spec.md 「有 label 的 compact button 建議直接用 sm」);規格、元件、範例都不用改。產品 AppCard 現行做法(tertiary、對兩行中間)不受影響。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "droppedReason": "user 2026-12-17 看完決策網頁決定兩題都先維持現行(對兩行字中間、高 28),規格與元件不改,所以沒有要出貨的改動。"
     },
     {
       "id": "BL-608",
