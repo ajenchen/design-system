@@ -12,7 +12,7 @@
 - **Family 1: Menu item anatomy**(scanning mode,menu 容器內緊湊單列)深度規格
 - **Family 2: List item anatomy**(頁面、對話框裡的單列;字是快速找或閱讀看說明那一行)深度規格
 - **runtime primitive**:`<MenuItem>`(canonical F1 wrapper in `components/Menu/`)+ slot components `<ItemPrefix>` / `<ItemIcon>` / `<ItemAvatar>` / `<ItemLabel>` / `<ItemInlineAction>` / `<ItemSuffix>` + `RowSizeProvider` / `useRowSize` context(實作於 `item-anatomy.tsx`)
-- F1 + F2 共用結構骨架:`[prefix] [content] [suffix]` + `items-start` + `h-[1lh]` wrapper + 24px 閾值 / card header 規則
+- F1 + F2 共用結構骨架:`[prefix] [content] [suffix]` + `items-start` + `h-[1lh]` wrapper + 24px 閾值 / 前綴比兩行字高規則
 
 **不包含**(去其他 SSOT):
 - **4-Family Model taxonomy** → 同 folder `element-anatomy.spec.md`(cross-pattern/cross-component governance doc)
@@ -311,11 +311,13 @@ Row label / description 的**單行截斷**(`truncate`,或 `line-clamp-1` 單行
 - **Hover-only**:trigger = label/description span 本身,不可聚焦、**不加 `tabIndex`**——Family 1 menu row 的 roving focus 在宿主 row 上,label 加 tab stop 會破壞 APG menu 鍵盤導航。先例:Tag 帶內建截斷 tooltip 渲染於 SelectMenu option 內(`select.tsx` renderLabel → `tag.tsx` open-controlled),menu 內無任何抑制(Tag 的 tooltip 抑制只存在於 closed-trigger 顯示 `pointer-events-none`,非 menu context)。鍵盤/SR 無損失:row 的 accessible name 本就含完整文字([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/menubar/menu-and-menubar-pattern.html#L60-L65))。
 - **多行 clamp(≥2 行)排除**:`truncated-text.spec.md`「何時不用」(a) 明文排除多行;`descriptionClamp >= 2` / `descMaxLines >= 2` 不顯 tooltip(DS 尚無多行截斷↔補全 canonical,owner 決策前維持排除)——由「可視高度 ≈ 1 行」量測 gate 機械保證,非 prop 判斷(MenuItem clamp 走 className escape,量 DOM 才能全蓋)。
 
-### Card header 大 prefix 對齊（avatar > text block）
+### 前綴比兩行字高:字對前綴置中
 
-Row primitive 的 24px 閾值規則適用於**列表行**（prefix 跟 text block 接近等高）。當 prefix 遠大於 text block 時（如 64px profile avatar 搭配 1-2 行文字），改用 **card header 模式**。
+下方「24px 閾值對齊規則」管前綴不比兩行字高的列 —— 清單列的頭像照「Avatar 尺寸選擇」表選，表的第 ① 條保證頭像不超過兩行字高。**前綴比兩行字高**時改用本節：前綴高 > 名字一行 + 間距 + 說明一行(= 同檔「Avatar 尺寸選擇」的「兩行字高」,照這一列名字與說明實際的字級行高算)。例:ProfileCard 64px 頭像、FileItem rich 48px 縮圖、HoverCard repo 卡片範例 40px 圖示方塊(名字 body 一行 21 + 間距 2 + 說明 caption 一行 15.6 = 38.6)。
 
-**為什麼置中**：text block 遠矮於 prefix 時，若沿用列表行的 top-align（`h-[1lh]` 對第一行），文字會頂在 avatar 上緣、下方大片留白，視覺重心偏上失衡；垂直置中讓 text 與大 avatar 形成均衡的 identity pair。實作：
+(2026-12-17 前本節叫「Card header 大 prefix 對齊」:名字照用途取、條件寫「prefix 遠大於 text block」量不到,「大 prefix」在本檔別處又是「> 24px」的意思,已有兩處照名字誤讀成「卡片的標頭」(HoverCard 範例註解、`overlay-chrome-sizing.spec.md` HoverCard 那一格)。BL-608 改成條件 + 行為,新名字是 AI 照待辦建議取的;出處:user 2026-12-16(逐字)「「card header 模式」反而是這個詞用得感覺不夠精確吧」。)
+
+**為什麼置中**：text block 比 prefix 矮時，若沿用列表行的 top-align（`h-[1lh]` 對第一行），文字會頂在 avatar 上緣、下方大片留白，視覺重心偏上失衡；垂直置中讓 text 與大 avatar 形成均衡的 identity pair。實作：
 
 ```tsx
 <div className="flex items-start gap-3">
@@ -334,8 +336,8 @@ Row primitive 的 24px 閾值規則適用於**列表行**（prefix 跟 text bloc
 | 短文字（< prefix 高度） | 文字垂直置中於 prefix 高度 |
 | 長文字（> prefix 高度） | 文字自然撐高，`items-start` 讓 prefix 頂部對齊 |
 
-適用場景：ProfileCard profile header、FileItem rich、未來的 profile page header。
-不適用：row primitives（MenuItem / TreeItem / Sidebar）——那些走 24px 閾值。
+適用場景：ProfileCard 頭像那一列、FileItem rich、HoverCard repo 卡片範例、未來的個人頁頭像那一列 —— 判準只有上面那個高度條件，不看它在不在卡片裡、是不是標頭。
+不適用：清單列（MenuItem / TreeItem / Sidebar）——頭像照「Avatar 尺寸選擇」表選、不超過兩行字高，走 24px 閾值。
 
 ---
 
