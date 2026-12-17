@@ -3590,6 +3590,11 @@
       "key": "stories|design-system-components-descriptionlist-設計原則--usage-guidance",
       "change": "0.1.0-beta.168 BL-610 直式值以頭像開頭時頭像頂到標籤回到 2px",
       "reason": "【BL-610】BL-610 包 f2c9702dd(合回 b7f570b5c):直式 DescriptionItem 的值(description-list.tsx 第 153 行的 dd)加一條條件 class VALUE_PREFIX_TOP(同檔第 122 行),只在值的第一個子項以 24px 頭像格子開頭時往下推 (24px − 1lh) ÷ 2。這一則(使用指引頁)直式 DescriptionList 的 9 個值都是純文字,條件不成立:只有那 9 個 dd 的 class 多了這一條,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 561bacbae 建置,同一台機器,套本檔的寫法替換):元素 276、幾何 0、class 9、style 0、像素 0;不含 BL-610 的候選 bd2bdae2b 同一則 0 差異(CI 在 fbd4245bc 跑的「Verify browser(DataTable pixel baseline gate) (3/6)」該則沒宣告卻有變)"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--integration-sidebar",
+      "change": "0.1.0-beta.168 BL-616 uniformPrefix 固定前綴槽只套選單列",
+      "reason": "【BL-616】BL-616 包 8ee7eff8d(合回 68a027cfe):sidebar.tsx 的 SidebarProvider 在 uniformPrefix 下的 :has() 規則,原本掛在整個 provider 子樹(只要子樹裡同時有 data-prefix-type=icon 與 avatar,就把 --item-prefix-slot 與 !--item-icon-size 改成混合前綴槽,連主內容區也套到),現在偵測與套用都限在 [data-sidebar=menu-button] 裡(sidebar.spec.md「範圍與同一個 sidebar 裡的 TreeView」)。這一則(混合前綴)開了 uniformPrefix,主內容區是「今日待處理議題」DataTable,負責人欄 type=person 的格子有頭像前綴:改動前它們吃到選單列的混合前綴槽,改動後回到表格自己的前綴幾何;選單列畫面不變(BL-616 包規格核對 r1 已跑同一則收合與四格寬度全綠)。歸因:整合分支 9a711e999 → 27ad90be0 之間改到 packages/design-system/src 的只有 BL-616 這幾個檔(另外四個是 spec 與註解),CI「Verify browser(DataTable pixel baseline gate) (3/6)」(check-run 154080746703)沒宣告卻有變的只有這一則。annotation 只給出這則有變,沒給元素 / 幾何 / 像素數字,本筆沒另量"
     }
   ],
   "rewrites": [
