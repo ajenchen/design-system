@@ -25982,20 +25982,30 @@
       "id": "BL-638",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "scroll-viewport-stops-short-of-edge",
       "valueGate": "①",
       "orderReason": "排 0.1.0-beta.168。價值閘 ①(user 看得到的錯:DS 範例裡捲動中的 chip 在離框線一份內距處就被切,跟 scroll-area.spec.md「捲動區撐到邊界」相反;這一版發版會照同一條規則請產品改容器組法,DS 自己的範例要先對齊);改的是範例畫面,協調者判要不要併進這一版",
       "title": "DS 範例把 ChipGroup scroll 放進有內距的框:捲動區沒撐到框線,捲動中的 chip 在離框線一份內距處就被切(Chip 排版對照表 p-3 = 12px、超出處理原則 p-[var(--layout-space-loose)] = md 16 / lg 24px;ChipGroup 外層本身 0px)",
-      "suggestion": "照 scroll-area.spec.md「捲動區撐到邊界」四種做法裡的「負外距把內距搬進內容」改這兩則範例:ChipGroup 外面一層用負外距抵掉框的左右內距、className 把同一份內距加在被捲的內容上(箭頭會貼到框線,同頁首 Tabs scroll);再判 chip.spec.md 要不要補一句給使用端的組法。量法用產品的 elementFromPoint 探針(tmp/merge168/reports/arrowmask-chip-probe.json 的 DS 外層 / 外面容器分列),修前框內距那幾格紅、修後 0",
+      "suggestion": "照 scroll-area.spec.md「捲動區撐到邊界」改 Chip 的三則範例(排版對照表、超出處理原則、元件檢閱器):框的左右內距改由 ChipGroup 的 className 帶(加在被捲的內容上),scroll 那個框只留上下內距、menu 那個框留上下與右邊(⌄ 外側);箭頭與淡出遮罩跟著貼框線,同 FileViewer 縮圖列(file-viewer.spec.md「Filmstrip 規則」)—— 原建議寫「同頁首 Tabs scroll」比錯了對象:頁首 scroll 模式的箭頭照頁首內容列離邊一份 loose(tabs.tsx 捲動模式那一行註解),框裡只有這一排 chip 時沒有內容列可對齊;chip.spec.md 只補 Chip 特有的組法並指向通用規則",
       "goalLink": {
         "block": "quality",
         "component": "quality-design"
       },
       "evidence": [
-        "2026-12-17 0.1.0-beta.168 包 arrowmask 重量(產品量法原樣,tmp/merge168/reports/arrowmask-chip-probe.json):packages/design-system/src/components/Chip/chip.anatomy.stories.tsx 排版對照表 scroll 那則外框 p-3,捲動區左右離框線 11 / 12px;packages/design-system/src/components/Chip/chip.principles.stories.tsx 超出處理原則 scroll 那則外框 p-[var(--layout-space-loose)],md 15 / 16、lg 23 / 24px;每一格都打在外框(ChipGroup 外面),ChipGroup 外層 0。BL-632 的修正(合 8b8235003)改 DS 元件與頁首組法,沒涵蓋範例外框。"
+        "2026-12-17 0.1.0-beta.168 包 arrowmask 重量(產品量法原樣,tmp/merge168/reports/arrowmask-chip-probe.json):packages/design-system/src/components/Chip/chip.anatomy.stories.tsx 排版對照表 scroll 那則外框 p-3,捲動區左右離框線 11 / 12px;packages/design-system/src/components/Chip/chip.principles.stories.tsx 超出處理原則 scroll 那則外框 p-[var(--layout-space-loose)],md 15 / 16、lg 23 / 24px;每一格都打在外框(ChipGroup 外面),ChipGroup 外層 0。BL-632 的修正(合 8b8235003)改 DS 元件與頁首組法,沒涵蓋範例外框。",
+        "2026-12-17 協調者判併進 0.1.0-beta.168:「這是照本版已定的 scroll-area.spec.md「捲動區撐到邊界」修 DS 自己的範例,屬既有規格的機械落地,不是新的畫面決定;放得下的時候畫面不變,只有捲動時被切的位置從框內移到框線上。這兩則範例也沒有 user 定過的原話。」",
+        "2026-12-17 0.1.0-beta.168 包 chipedge(85d38161b):packages/design-system/src/components/Chip/chip.anatomy.stories.tsx 排版對照表 scroll 那個框 p-3 → py-3、ChipGroup className=\"px-3\";menu 那個框 p-3 → py-3 pr-3、MenuLayoutExample 收 className 傳 \"pl-3\"。packages/design-system/src/components/Chip/chip.principles.stories.tsx 超出處理原則同一個做法,值是 var(--layout-space-loose)。框只裝這一排 chip,直接把框的左右內距搬給被捲的內容(packages/design-system/src/components/ScrollArea/scroll-area.spec.md「捲動區撐到邊界」做法 1「內層 div 帶內距」),不另包一層負外距。",
+        "2026-12-17 packages/design-system/src/components/Chip/chip.spec.md「Layout」補一句:容器左右那一份內距改由 ChipGroup 的 className 帶、className 加在被捲的內容上、menu 只搬左邊;容器怎麼讓出那一份與為什麼只指向 packages/design-system/src/components/ScrollArea/scroll-area.spec.md,不重述(協調者:「那段已經寫清楚就只放指向,不要重述」)。",
+        "2026-12-17 量法(產品的 elementFromPoint 探針原樣,臨時量具 /private/tmp/claude-501/s/554901159354/scratchpad/chip-edge-probe.mjs,不在 repo、不是閘;md / lg 兩種密度,視窗 1280×900):修前 = 整合 28ebe970c 乾淨建置,修後 = 本包 85d38161b 乾淨建置。捲動區的邊到框線內緣(左 / 右):排版對照表 scroll 框 md、lg 修前 11 / 12 → 修後 0 / 0;超出處理原則 scroll 框 md 15 / 16、lg 23 / 24 → 0 / 0;兩則 menu 框左邊 修前 11(對照表)、15 / 23(原則 md / lg)→ 0,右邊照舊停在 ⌄ 前 8px(chip 之間的 gap 落在捲動區外,arrowmask 包修)。Carousel 使用指引那一處修前修後相同(左 16 / 右 80,一路到視窗邊)。靜止時(另一支臨時量具 chip-rest-probe.mjs,同兩份建置):每個框第一顆 chip 離框線 12 / 16 / 24 不變、框高不變、wrap 框不變;scroll 框捲動區寬 422 / 414 / 398 → 446(撐滿框線內),右箭頭離框線 12 / 16 / 12 / 24 → 0(跟著捲動區貼框線);menu 框 ⌄ 離框線 12 / 16 / 12 / 24 不變,捲動區寬多出左邊那一份(386 → 398、378 → 394、382 → 394、358 → 382)。 元件檢閱器(核對 r1 必修 1 補改;chipedge-inspector-probe.txt,視窗 400、開圖示):scroll 框左右 12 / 12 → 0 / 0(閘量);menu 框捲動區左邊 12 → 0,第一顆 chip 離框線 12、⌄ 離框線 12、框高 54 / 58 不變;wrap 框四邊 12 不變。",
+        "2026-12-17 閘:擴 scripts/gates/browser/board-scroll-edge-invariant.mjs D 段(捲動區到邊)三個目標 —— 超出處理原則、排版對照表、元件檢閱器(目標新增選填欄 args,帶進網址 layout:scroll)頁面上第一個 [data-overflow-scroller](= scroll 那個框);檔頭目標清單與 @gate-contract 的紅補一行(只改 arrowmask 包沒動的行,兩包可乾淨合併)。修前建置(整合 28ebe970c)exit 1:三個 Chip 目標兩種密度左右共 12 處紅(排版對照表 12 / 12、超出處理原則 md 16 / 16、lg 24 / 24、元件檢閱器 12 / 12,指名「捲動區沒撐到邊界」),原有的看板 / 縮圖列 / 選單本體 / 對話框內容照舊綠;本分支建置(2f1debcdc)exit 0,三個目標兩種密度左右都 0;--selftest exit 0(reports/chipedge-gate-*-fix1.txt)。",
+        "2026-12-17 同族逐一判(M10):DS 裡 ChipGroup layout=\"scroll\" / \"menu\" 一共 7 處 —— 本包改的 5 處(排版對照表、超出處理原則各 scroll / menu,元件檢閱器 chip.anatomy.stories.tsx 的 InspectorControlled:Controls 切 scroll / menu 時框只留上下(menu 加右邊)、ChipGroup 帶 px-3 / pl-3,wrap 照舊 p-3;第一版漏判這一處,規格核對 r1 必修 1 抓到後補);chip.stories.tsx「單選:放不下時的選單」外層 max-w-80、carousel.principles.stories.tsx 使用指引外層 w-[480px],都沒有內距、框線或底色,捲動區四周沒有畫得出來的邊(探針在 Carousel 那一處一路量到視窗邊:左 16 = 範例畫布內距、右 80 = 範例寬度以外的空白,boundary = viewport),沒有「留白放錯層」(packages/design-system/src/components/ScrollArea/scroll-area.spec.md「怎麼判」只判捲動區到第一個畫得出來的邊),不改。",
+        "2026-12-17 登記(2bece26be):packages/design-system/ds-canonical/references/failure-class-registry.json textOnlyRules 加 chip.spec.md#Layout 整段(這一段沒有檢查宣告引用;表格是三種排版的用途,新句是給使用端的組法,AI 仍要做;DS 三則範例由 scripts/gates/browser/board-scroll-edge-invariant.mjs D 段量),gate-reachability 基準 chip.spec.md 還沒著落的段:本包 20 → 19;合整合最新(cd291fa6c,含 arrowmask 判的 #menu — 水平捲動那一段)後兩包合計 18,合併提交 e08014281 跑 --update-baseline 記成 18。",
+        "2026-12-17 本機檢查:build:lib、build-storybook(實作 85d38161b 一次;必修修正提交前的工作樹一次,內容 = 2f1debcdc)、typecheck:stories、eslint(三則範例所在檔與閘)、node --check(閘)、implements-trace --check-files、audit-spec-deadlinks、gate-reachability、governance:check(registry 改後 governance:generate)exit 0;check_layout_space_magic_numbers.sh 第 59 行排除 packages/design-system/src/,對範例不適用(不是通過);寫入前 check_ds_anchor_preflight.sh 因副本沒帶對話紀錄沒跑完(沒量到)",
+        "規格核對 r1:必修 1 條(漏判元件檢閱器、G12 / 同族那條寫 6 處不實)—— 2f1debcdc 補改並擴閘一個目標,修前建置紅、本分支建置綠;r2:必修 0 條,兩條非必修(consumerImpact 檢閱器那列字面、建置次數用字)草稿已照實改"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-639",
