@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
  * WidthContainer — 內容區裡「有最大寬的內容」那一層:最大寬 + 水平置中 + 左右至少 loose
  *
  * ── 定位 ──
- * 頁面主區、右側面板 body、寬側板這類內容區裡,表單(或設定頁、說明文字)要有最大寬時包這一層。
+ * 頁面主區、右側面板 body、寬側板這類內容區裡,要最大寬的那一整塊內容(不分種類:表單、設定頁、文件文章、總覽卡片清單)包這一層。
  * 內容寬 = min(maxWidth, 所在區塊寬 − 2 × `--layout-space-loose`):區塊寬於「maxWidth + 2 × loose」時內容停在 maxWidth、
  * 在區塊裡水平置中;窄了跟著縮,兩側固定 loose。不包 = 現況(填滿),DS 不給預設值、不給檔位。
  * 規格與狀態疊加表:`width-container.spec.md`(BL-586,user 2026-12-16 定案甲 + A + 一)。

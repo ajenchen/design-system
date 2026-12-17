@@ -19,7 +19,7 @@ const meta: Meta<typeof WidthContainer> = {
   component: WidthContainer,
   parameters: {
     layout: 'fullscreen',
-    docs: { description: { component: '內容區裡「有最大寬的內容」那一層:最大寬由使用端給數字,區塊夠寬時水平置中,窄了跟著縮、兩側固定 loose。用在頁面主區、右側面板這類比內容寬很多的區塊,最常見的是表單與設定頁;浮層裡的表單跟著浮層寬,不用它。' } },
+    docs: { description: { component: '內容區裡「有最大寬的內容」那一層:最大寬由使用端給數字,區塊夠寬時水平置中,窄了跟著縮、兩側固定 loose。用在頁面主區、右側面板這類比內容寬很多的區塊,不分內容種類(表單、設定頁、文件文章、總覽卡片清單);浮層裡的表單跟著浮層寬,不用它。' } },
   },
 }
 export default meta

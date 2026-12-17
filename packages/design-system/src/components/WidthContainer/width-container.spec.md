@@ -15,7 +15,7 @@ benchmark:
 
 ## 定位
 
-WidthContainer 是**內容區裡「有最大寬的內容」那一層**:只管三件事 —— 最大寬、在所在內容區水平置中、左右至少 `--layout-space-loose`。用在頁面主區、右側面板 body、寬側板這類「區塊比內容寬很多」的地方,最常見的是表單與設定頁。
+WidthContainer 是**內容區裡「有最大寬的內容」那一層**:只管三件事 —— 最大寬、在所在內容區水平置中、左右至少 `--layout-space-loose`。**不分內容種類**:表單、設定頁、文件文章、總覽卡片清單,只要是內容區裡要最大寬的那一整塊都照這一條(BL-629);用在頁面主區、右側面板 body、寬側板這類「區塊比內容寬很多」的地方。
 
 **Layout Family**:非上述 family —— self-contained(版面容器,沒有 slot 結構,只收 `maxWidth` 數字 + children)。
 
@@ -79,9 +79,9 @@ M21 新元件三題:
 
 ## 何時用
 
-- **頁面主區的表單 / 設定頁**:欄位撐到主區全寬會太長(1000px 以上的輸入框很難掃讀)—— 包 `WidthContainer`,寬螢幕上置中、窄了貼 loose。
-- **右側面板 / 寬側板裡的表單**:面板可以被拖寬時,同一個 `maxWidth` 讓表單在寬面板裡不無限拉長,在窄面板裡照常貼 loose。
-- **主區裡的長段說明文字**:要限一行字數時同樣包這一層(不只表單)。
+- **內容區裡要最大寬的那一整塊,不分內容種類**(表單、設定頁、文件文章、總覽卡片清單)—— 包 `WidthContainer`,寬螢幕上置中、窄了貼 loose。例:頁面主區的表單 / 設定頁,欄位撐到主區全寬會太長(1000px 以上的輸入框很難掃讀)。
+- **右側面板 / 寬側板裡的內容**:面板可以被拖寬時,同一個 `maxWidth` 讓內容在寬面板裡不無限拉長,在窄面板裡照常貼 loose。
+- **文件 / 文章頁與主區裡的長段說明文字**:要限一行字數時同樣包這一層;文章旁有伴隨欄(目錄)時一起包,見「邊界案例」。
 - **Storybook 範例**:讀者會照抄的範例裡,多欄位表單要限寬一律用它(見「範例怎麼寫」)。
 
 ## 何時不用
@@ -91,7 +91,7 @@ M21 新元件三題:
 | 浮層(Dialog / Sheet / Popover)裡的表單 | 不包;表單填滿浮層 body,寬由浮層的 `width` 給(`../Dialog/dialog.spec.md`「寬度檔位」、`../Sheet/sheet.spec.md`) | 浮層的寬就是表單寬。Atlassian:「The width of a form typically follows the width of where it lives, for example in a modal or page.」([Form usage](https://atlassian.design/components/form/usage));Carbon:「Dialogs and side panel forms will revert to a box model」([Forms pattern](https://carbondesignsystem.com/patterns/forms-pattern/)) |
 | 只想讓**單一欄位**短一點(郵遞區號、數量) | 欄位自己的寬度軸 `width`(`../Field/field-controls.spec.md` 寬度那一段) | 欄位長短表達內容長度,不是版面最大寬 |
 | 有框的卡片 / 面板裡的表單 | 卡片自己的寬與內距(規則 1 的 A「元件自帶」) | 卡片是一個有邊界的表面,寬由卡片決定;卡片裡再包一層會變成兩層左右留邊 |
-| 整頁表格、看板、清單 | 不包,照現況填滿 | 資料密集的區塊需要寬;同一頁可以「表格不包、表單包」並存 |
+| 整頁表格、看板、要用滿寬的資料清單 | 不包,照現況填滿 | 資料密集的區塊需要寬;同一頁可以「表格不包、表單包」並存。總覽卡片清單要不要最大寬由產品決定,給了就包(見「何時用」) |
 | 想在 `FieldGroup` / 外層 div 寫 `max-w-*` | 改包 `WidthContainer` | 各寫各的 `max-w-*` 沒有置中、窄了也不保證 loose,是本元件要收掉的寫法 |
 
 ## 近親元件分界
@@ -99,7 +99,7 @@ M21 新元件三題:
 | vs | 差異軸 | 何時用 WidthContainer |
 |---|---|---|
 | **Dialog / Sheet `width`** | 浮層的寬 = 外框寬,浮層自己有四邊留白(Dialog 48) | 內容放在**不會跟著內容變寬**的內容區(主區 / 面板)時 |
-| **AppShell Main / AppShellAside** | 區塊本身:決定區塊多寬、捲動誰管;不給內距 | 區塊裡某一塊內容要最大寬時,放在區塊裡 |
+| **AppShell Main / AppShellAside / `header`** | 區塊本身:決定區塊多寬、捲動誰管;不給內距。`header` slot(PageHeader、分頁)跟 `children` 分開(`../AppShell/app-shell.spec.md`「API skeleton」),版面照它自己與 `../../patterns/header-canonical/header-canonical.spec.md`(BL-629) | 區塊裡某一塊內容要最大寬時,放在 `children` 的區塊裡;**不包** `header` slot 的標頭,標頭不跟著內容置中 |
 | **FieldGroup** | 欄位之間的間距與 label 欄寬 | FieldGroup 放進 WidthContainer;寬度不寫在 FieldGroup 上 |
 | **SurfaceBody / DialogBody** | 浮層 body:自帶左右 loose,寬 = 浮層寬 | 不用在浮層裡(浮層已經有寬) |
 
@@ -164,6 +164,7 @@ import { WidthContainer } from '@qijenchen/design-system'
 ## 邊界案例
 
 - **內容比 maxWidth 窄**(短表單、一行字):內容在 WidthContainer 的內容框裡照自己的寬排(欄位預設 `width="fill"` 會撐到內容框寬);置中的是內容框,不是每一行字。
+- **內容旁有伴隨欄**(文章旁的目錄、說明欄):伴隨欄跟主內容是同一塊,一起包在同一個 WidthContainer 裡,`maxWidth` 算整組(主欄 + 伴隨欄 + 兩者間距);伴隨欄收合時內容框不變、主欄不跳(BL-629;【AI 推導 2026-12-17】由上一條「置中的是內容框,不是每一行字」推得)。
 - **區塊有捲軸**:捲軸佔的寬照瀏覽器算進區塊寬,置中以捲軸以外的可用寬為準。
 - **右側面板 body(ScrollArea)**:捲動區的包層是 `display: table; min-width: 100%`,WidthContainer 在裡面照樣是「區塊寬 − 2 × loose」與 maxWidth 取小;面板拖寬時跟著重算,不需要 JS。
 - **空狀態**:Empty 由主區 / 面板 body 自動擺位的選擇器只認直接子元素(`../../tokens/layoutSpace/layoutSpace.css` 的 Empty 段);整頁或面板只放空狀態時**不要**包 WidthContainer。
@@ -175,6 +176,7 @@ import { WidthContainer } from '@qijenchen/design-system'
 - **「maxWidth 是整個框的寬」** —— 不是,是**內容**的寬;框寬上限 = maxWidth + 2 × loose(寫成 border-box 的 `max-width`)。
 - **「寬螢幕上兩側的大片留白是內距」** —— 不是,是置中的外距;規則 1 的內距只有 loose 那一段(量測閘也是這樣量:`margin: auto` 不算內距)。
 - **「沒包 WidthContainer 的表單會被 DS 限寬」** —— 不會;不包 = 現況填滿,DS 沒有預設值。
+- **「元件裡的說明文字、提示框要限寬也包 WidthContainer」** —— 不是;元件自己內部的文字限寬是那個元件的事,WidthContainer 只管內容區裡有最大寬的那一整塊(見「定位」)(BL-629)。
 
 ## 為何無 ColorMatrix / SizeMatrix / StateBehavior
 
