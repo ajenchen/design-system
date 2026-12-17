@@ -25891,7 +25891,7 @@
       "id": "BL-634",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "chrome-header-border-in-height-half-pixel",
       "valueGate": "①",
       "orderReason": "排 0.1.0-beta.168(價值閘 ①:user 看得到 —— 頁首裡帶字的鈕與圖示鈕差約 1px;user 問「為何待辦要排到169？」後重判:本項不依賴 BL-007 / BL-633,原排 169 只是協調者想讓 168 少一包,不是相依,改排本版;修法會改所有 ChromeHeader 範例的像素,像素基線逐則宣告)",
@@ -25903,7 +25903,17 @@
       },
       "evidence": [
         "來源:workspace cloud session_01X4t6KtU5gU4tphkFNGJ5ic 2026-12-17 回報 ds-168 協調者(轉述資料,原文在協調者 session 4bd070fa 對話紀錄):「ChromeHeader 半像素,造成帶字的鈕比圖示高約 1px(缺陷,DS 擁有)」",
-        "協調者查證:packages/design-system/src/patterns/header-canonical/chrome-header.tsx 檔頭 contract「h-[var(--chrome-header-height)] border-b」,Tailwind preflight border-box → 內容高 = token − 1;28 置中 → (47 − 28) / 2 = 9.5。workspace 量測(Docs 編輯頁,寬 560,段落樣式縮成 Aa):Aa 比 B 圖示高 1.09px,工具列往下移 0.5px 後 0.09px,dpr 2 / 4 相同,字型 Roboto。"
+        "協調者查證:packages/design-system/src/patterns/header-canonical/chrome-header.tsx 檔頭 contract「h-[var(--chrome-header-height)] border-b」,Tailwind preflight border-box → 內容高 = token − 1;28 置中 → (47 − 28) / 2 = 9.5。workspace 量測(Docs 編輯頁,寬 560,段落樣式縮成 Aa):Aa 比 B 圖示高 1.09px,工具列往下移 0.5px 後 0.09px,dpr 2 / 4 相同,字型 Roboto。",
+        "2026-12-17 0.1.0-beta.168 包 bl634(5a8f8b330):M12 三題 —— (1) 要守的性質:頁首總高 = --chrome-header-height 含 1px 底線,控制項中線離頁首頂 = 總高 ÷ 2(md 24 / lg 28),偶數高的控制項上緣落在整數像素;(2) 症狀在 packages/design-system/src/patterns/header-canonical/chrome-header.tsx 單列與 leadingRail 兩種模式(border-box,底線吃掉內容框 1px → 47 / 55);tabsSlot 模式第一列本來就 48、不畫線(線歸 TabsList),鈕上緣本來就是 10;(3) 修在根層:ChromeHeader 自己加 pt-px 抵回底線那 1px,置中格 = 總高 − 2(46 / 54)、對稱於中線。總高不變 → 相鄰頁首 / Sidebar 頂列的底線同一條線、Sidebar sticky 偏移(sidebar.tsx 讀 var(--chrome-header-height))不動;tabsSlot「Header 退讓、Tabs 接管底線」不動。",
+        "2026-12-17 沒選的兩個候選(原建議列的):底線改內陰影或絕對定位的線 —— DS 一律用 border 畫分隔線(packages/design-system/src/patterns/header-canonical/header-canonical.spec.md「1. Border-bottom」「Token:border-b border-divider」),改成陰影要連 hook 簽名與規格一起換,撐滿高度的子元素還會蓋到線;總高 = token + 1px —— Sidebar 頂列本身也是 ChromeHeader 會一起變,但 Sidebar 的 sticky 偏移是消費端傳 token(sidebar.tsx 讀 var(--chrome-header-height))、規格寫的總高 48 / 56 也會變,所以不選。跟 DataTable 不同:DataTable 的列與表頭是「第一行在看得到的區域置中」(packages/design-system/src/components/DataTable/data-table.spec.md;2026-12-12 BL-447【AI 建議、user 採納】),看得到的區域 = 列高扣掉下分隔線,奇數時刻意落在 .5;本包照協調者要求「修好後兩種密度置中都要落在整數像素」改成以含線的整框置中(中線 = 總高 ÷ 2)。兩套基準的分界規格沒寫,記 BL-657。",
+        "2026-12-17 同族逐一判(M10):固定高、1px 底線含在高度裡、內容置中的有兩族 —— ① ChromeHeader 單列 / leadingRail(DS 內 h-[var(--chrome-header-height)] 帶 border-b 的只有它本身與 packages/design-system/src/components/FileViewer/file-viewer.anatomy.stories.tsx 兩張照抄它的示意圖,一起補 pt-px);消費它的 Sidebar 頂列、AppShell 主頁首、AppShellAside 標頭、AgentPanel 面板標頭(AgentPanelHeader,公開匯出,本體是單列 ChromeHeader)、FileViewer 工具列 / 資訊面板跟著修好;② DataTable 的列與表頭(成因相同,規格實列表頭 8.5、lg 32 高的列上下各 2.5)—— 不在本包改:user 已定「第一行在看得到的區域置中」(packages/design-system/src/components/DataTable/data-table.spec.md),規則落地會改到 user 定過的畫面就停下回報(work-process.md「每一包」第 1 點),記 BL-657。A 家族 SurfaceHeader(浮層)是上下對稱內距、底線另外加,內容上緣本來就在整數,不同族;tabsSlot 模式第一列不受影響。",
+        "2026-12-17 量法與閘:擴 scripts/gates/browser/header-tabs-slot-invariants.mjs 加 H 段 —— H3 頁首框高 = token(單列 / leadingRail 底線 1px、tabsSlot 第一列不畫線);H1 框裡每個看得到的控制項中線 = 總高 ÷ 2(±0.01);H2 墨水中線差分量法:同一個頁首裡字鈕的字與圖示鈕的圖示各截圖取墨水列中點,A = 原位(只消掉範例在頁面上的位置)、B = 再移到下一個整數像素,兩次「字 − 圖示」相差 > 0.25 紅(用系統現有字型,差分不受字型影響;user 原話「不用特別去載字型，就照系統有什麼就用什麼」)。量五則範例 × md / lg:header-anatomy 單列、action-bar 結構(三個頁首,字鈕 + 圖示鈕)、AppShell 主頁首(leadingRail)、AppShell 側欄頂列 + 頁首相鄰、header-anatomy 含分頁第一列。修前 = 修前副本 e08014281(整合 cd291fa6c + chipedge)與它自己的乾淨建置跑本包的閘(暫放在那份副本被忽略的 tmp/,用它自己的原始碼,建置新鮮度守衛照常):H 段 26 條紅 —— H1 每個有底線的頁首框 × 兩種密度(中線 23.50 / 27.50,鈕上緣 9.50 / 11.50),H2 六對(字鈕 vs 圖示鈕,A(原位)字 − 圖示 = −1.00、B(移到整數像素)= 0.00,差 1.00),W1–W4 段全綠,exit 1;修後 = 本包 5a8f8b330 乾淨建置:全部 202 條通過(H 段 50 條;中線 24 / 28、鈕上緣 10 / 12、H2 A = B = 0.00),exit 0;--selftest:對照組 H(注入 header{padding-top:0})讓 H 段 26 條紅、判定「H1 每個有底線的頁首框、H2 兩種密度都紅」成立,exit 0。日誌:tmp/merge168/reports/bl634-gate-{pre,post,selftest}.txt。",
+        "2026-12-17 dpr:閘量 dpr 1(CI 預設)。H1 量的是 CSS 像素幾何,跟 dpr 無關;H2 的截圖量法照 dpr 1 寫(scripts/gates/browser/header-tabs-slot-invariants.mjs grab 註解);沙箱瀏覽器又是單一程序,開第二個分頁會整個崩掉(同檔 W4 段 2026-11-29 實測)—— 所以 dpr 2 不另量。workspace 已實量 dpr 2 / 4:工具列往下 0.5px 後 Aa vs B 圖示差 1.09 → 0.09px(本項 evidence[1]),本包的修法就是把控制項往下 0.5px 到整數像素。",
+        "2026-12-17 像素基線:DataTable 像素基準閘(scripts/tools/data-table-baseline-invariant.mjs,參考 = main 2f991b841 乾淨建置 → 候選 = 本包建置,同一台機器,--set=stories,stories-lg;matrix / edit 兩組是 DataTable 第一行夾具、沒有頁首,交 CI):計畫 785 則、相同 180、有變 30、沒有表格 575、量不到 0;有變的 30 則裡 28 則的 class 差異有 ChromeHeader 多一條 pt-px(另 2 則 descriptionlist 設計原則、layoutSpace 分頁探針是別包已宣告的)。scripts/data/data-table-baseline-declared.json:13 則新增宣告(change「0.1.0-beta.168 BL-634 ChromeHeader 上方 1px 抵回底線」,理由逐則附元素 / 幾何 / class / style / 像素與樣本歸因);15 則同一版已被別包宣告(BL-632 ×3、BL-597 / BL-598 ×10、BL-616、BL-584),判定函式規定同一則同一版只能生效一筆(scripts/lib/data-table-baseline-judge.mjs activeDeclarations「併成一筆」)→ 在原條目理由後補本包說明;用同一支判定函式拿這次結果離線重判:生效 30 = 有變 30,code 0。視覺基線圖組(infra/governance/baseline/visual/curated,排程監看、不是 PR 必過)145 則逐一開本包建置找頁首:含頁首的 4 張會變 —— fileviewer-open-snapshot、appshell-overview、sidebar-icon-collapse、sidebar-icon-collapse--dark;照 AGENTS.md「Visual baseline」由 user 對這 4 張說「可以改」才重拍換圖,本包不動圖。",
+        "2026-12-17 登記:packages/design-system/src/patterns/header-canonical/header-canonical.spec.md「3. Vertical rhythm」B 家族那句由閘 @implements 整句引用;下一句(不抵回時的修前現象)是理由,列 packages/design-system/ds-canonical/references/failure-class-registry.json textOnlyRules(H 段對照組重現它);gate-reachability 基準 header-canonical.spec.md 還沒著落的段 15 → 14。",
+        "2026-12-17 本機檢查:build:lib、build-storybook(帶鎖)、eslint(chrome-header.tsx、file-viewer.tsx、file-viewer.anatomy.stories.tsx、閘)、node --check、implements-trace --check-files(改到的檔)、gate-reachability(--update-baseline 後)、governance:generate / check 都 exit 0;瀏覽器閘修前 / 修後 / --selftest 見上。沒量到:dpr 2(理由見上一條)、DataTable 像素基準的 matrix / edit 兩組(交 CI)。",
+        "2026-12-17 規格核對 r1(tmp/merge168/reports/bl634-review-r1.md):程式、規格、閘做對;必修 4 條都是草稿文字(DataTable 不是同一條置中規則、同族漏列 DataTable、消費者漏列 AgentPanel 面板標頭、新項的斷開數字差 1px),已改;非必修 8 條照報告判定,其中 dpr 理由、總高 +1px 的理由、className 會蓋掉 pt-px 三條順手改了說法。r2(bl634-review-r2.md):4 條修正做到、BL-657 屬實;必修 1 條(G7 那句的斷開數字漏改)已改。",
+        "2026-12-18 協調者回報頁首縮放欄位字低 1px 後的判斷(AI 判斷,協調者決定是否接受):不修欄位幾何、BL-634 照現狀 —— (1) 根因在欄位:sm 高 28、行高 21,框頂到輸入框 (28 − 21) ÷ 2 = 3.5,框與字一定有一個落 .5;值的中線 = 欄頂 + 欄高 ÷ 2 是已寫定的契約(packages/design-system/src/components/Field/_field-contract-probes.tsx:155,G1-V 量;packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md:138「第一行中線」),改成整數就得改這條原則,屬產品／UI 取捨(記成新項 BL-658,排 169);(2) BL-634 之後頁首的欄位框落整數,跟 DS 其他地方的欄位同一種(Input 範例 size-alignment 框 16、輸入框 19.5),修前頁首是少數框落 .5 的例外;(3) 對照實驗:同一個欄位整頁挪 0.5px 就差 1 列(數字在 BL-658);(4) H2 只比同一個頁首裡帶字的鈕與圖示鈕(scripts/gates/browser/header-tabs-slot-invariants.mjs:1010),欄位不在裡面;H1 量欄位框的中線 = 總高 ÷ 2,框確實落整數所以綠 —— 頁首該保證的(控制項的框落整數)有做到,框裡的字怎麼放是欄位自己的幾何,不該由頁首的閘判"
       ],
       "verifiedAt": "2f991b841",
       "source": [
@@ -25913,7 +25923,8 @@
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T14:28:10.302Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
           "goal": false
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-635",
@@ -26376,6 +26387,47 @@
       "goalLink": {
         "block": "no-miss",
         "component": "miss-similar"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-657",
+      "oldIds": [],
+      "title": "固定高、1px 下分隔線含在高度裡的容器有兩套置中基準:DataTable 列與表頭在看得到的區域置中(奇數時落在 .5px),ChromeHeader 以含線的整框置中(整數像素),規格沒寫兩者的分界",
+      "kind": "engineering",
+      "rootCause": "divider-in-height-two-centering-bases",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:沒有量到 user 看得到的錯 —— DataTable 落在 .5 是 user 採納的畫面;CI 不紅;user 沒要求。BL-634 規格核對發現兩套基準並存,先記下分界要寫清楚)",
+      "suggestion": "先量 DataTable 一行內容的列裡「帶字的鈕 / 文字」跟「圖示鈕」有沒有 BL-634 那種約 1px 的落差(同一支墨水中線差分量法,scripts/gates/browser/header-tabs-slot-invariants.mjs H2);沒有落差就在兩份規格各寫一句分界(DataTable:內容是一行字為主、看得到的區域置中;ChromeHeader:放控制項、整框置中落整數像素);有落差才是畫面的取捨,把量到的數字與兩案的截圖給 user 決定",
+      "evidence": [
+        "packages/design-system/src/components/DataTable/data-table.spec.md「**第一行在看得到的區域置中**(2026-12-12,BL-447【AI 建議、user 採納】)」:看得到的區域 = 列高扣掉下分隔線,表頭實列 8.5、lg 32 高的列上下各 2.5",
+        "BL-634(0.1.0-beta.168 包 bl634)把 ChromeHeader 改成含線的整框置中(上方 pt-px,中線 = 總高 ÷ 2),依據是協調者要求「修好後兩種密度置中都要落在整數像素」;規格核對 r1 必修 1、2 指出兩者基準不同、同族清單漏了 DataTable(tmp/merge168/reports/bl634-review-r1.md)"
+      ],
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-658",
+      "oldIds": [],
+      "title": "sm / md 欄位(高 28 / 32、行高 21)框頂到輸入框是 3.5 / 5.5px:框落整數像素時輸入框落 .5,瀏覽器把字捨入到整數 → 比框落 .5 時,字在框裡低 1px(dpr 1;dpr 2 低 1 個裝置像素),DS 裡大多數欄位都是框落整數這一種",
+      "kind": "engineering",
+      "rootCause": "field-text-half-pixel-odd-inner-gap",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:不是新出的錯 —— 欄位自己的幾何,DS 裡框落整數的欄位一直是這樣;CI 不紅;user 沒提。要改就得動「第一行中線」原則或欄位高 / 行高 token,是產品／UI 的取捨,不在 BL-634 範圍)",
+      "suggestion": "兩條路都會動到已定的規則,先量再決定要不要問 user:(甲)維持現狀 —— 值的中線 = 欄頂 + 欄高 ÷ 2(packages/design-system/src/components/Field/_field-contract-probes.tsx:155,CI 由 scripts/gates/browser/reading-context-invariant.mjs G1-V 量),捨入交給瀏覽器,框落整數時字低 0.5px;(乙)sm / md 上下內距改成不對稱(上少 0.5、下多 0.5),框落整數時字畫在整數像素、比現在高 1px,但值的中線離欄高一半差 0.5px,G1-V 與 packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md「第一行中線」(:138)那條跨家族對齊原則都要跟著改,影響每一個 sm / md 欄位(Input、Select、Combobox、DatePicker…)與像素基線。要做先量 DS 全部欄位框頂落整數 / .5 的比例與兩案的 dpr 1 / 2 截圖,再以 product-ui-ux-decision 給 user(AGENTS.md#canonical-decision-authority)",
+      "evidence": [
+        "2026-12-18 BL-634 交件後協調者實量(本機 dpr 1、1440×900):FileViewer open-snapshot 右上角縮放欄位「94%」修前框 9.5–37.5、輸入框 13–34(整數)、框內上空 8 列下空 7 列;修後框 10–38(整數)、輸入框 13.5–34.5、上空 9 下空 6;整張圖只有這一塊 198 像素不同",
+        "2026-12-18 0.1.0-beta.168 包 bl634 對照實驗(同一張 Input 範例「展示 / size-alignment」整頁往下挪 0 / 0.5px,差分取字的墨水):dpr 1 —— sm 框落整數 上空 8 下空 4、落 .5 上空 7 下空 5;md 10 / 6 ↔ 9 / 7;lg(輸入框偏移 6,整數)兩種都是 10 / 8。dpr 2(裝置像素)—— sm 17 / 9 ↔ 16 / 10;md 21 / 13 ↔ 20 / 14。同一個欄位只要框從 .5 挪到整數,字在框裡就低 1 列,跟放在哪裡無關",
+        "2026-12-18 同族掃描(M10):storybook 裡名稱帶 appshell / sidebar / fileviewer / agentpanel / header / action-bar / layout / toolbar 的範例共 137 張(含 test-only),74 張有頁首框(高 = --chrome-header-height、有下框線),頁首裡放輸入欄位的只有 FileViewer 的 open-snapshot 與 coexistence-contract 兩張、都是同一個縮放欄位;沒有放在頁首的搜尋框"
+      ],
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
       },
       "verifiedAt": "2f991b841"
     }
