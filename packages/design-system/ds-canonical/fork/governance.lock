@@ -1639,7 +1639,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_pattern_invariants.sh",
-      "sha256": "1eee008239248ae2d3a19879721e981f0d34e879098c20e1649bfe32831c8e04",
+      "sha256": "1cfe42faa12396c98fa6fc09b0510d81584284d981c7068f7505fbfa57456dd9",
       "source": "check_pattern_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
