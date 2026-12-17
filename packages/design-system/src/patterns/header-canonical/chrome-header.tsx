@@ -34,7 +34,9 @@ export const HEADER_TABS_SLOT_WRAPPER_CLASS =
  *
  * ── 定位 ──
  * Page chrome 級 header 共用 primitive。封裝重複 contract:
- *   flex items-center gap-2 shrink-0 h-[var(--chrome-header-height)] border-b border-divider px-[var(--layout-space-loose)]
+ *   flex items-center gap-2 shrink-0 h-[var(--chrome-header-height)] border-b border-divider pt-px px-[var(--layout-space-loose)]
+ * 總高 = token、含底線(相鄰頁首 / Sidebar 頂列的底線在同一條線上);底線佔掉的 1px 由 pt-px 抵回 → 置中的那一格 = token − 2
+ *(md 46 / lg 54,偶數)、對稱於頁首中線,偶數高的控制項落在整數像素(header-canonical.spec.md「3. Vertical rhythm」;BL-634)
  *
  * Consumers:Sidebar / FileViewer Toolbar / FileViewer InfoPanel / 未來 page top bar / Drawer
  * 跟 SurfaceHeader(overlay padding-based)是兩個並存家族(per header-canonical.spec.md「選哪個 header」)。
@@ -178,6 +180,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
             'flex items-center shrink-0',
             'h-[var(--chrome-header-height)]',
             'border-b border-divider',
+            'pt-px', // 抵回底線那 1px:置中格偶數高、對稱於中線(同 single-row,見檔頭契約)
             className,
           )}
           {...props}
@@ -207,6 +210,9 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
           'h-[var(--chrome-header-height)]',
           'px-[var(--layout-space-loose)]',
           'border-b border-divider',
+          // 總高含底線;上方 1px 內距抵回底線那 1px → 置中格 = token − 2(偶數)、對稱於中線,28px 的鈕上緣落在 10(同 tabsSlot 模式第一列)。
+          // 沒有這 1px 時置中格 47 / 55 是奇數,鈕落在 9.5,字與圖示往不同方向吸附、差約 1px(BL-634)
+          'pt-px',
           className,
         )}
         {...props}
