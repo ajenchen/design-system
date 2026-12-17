@@ -23445,7 +23445,7 @@
     },
     {
       "version": "0.1.0-beta.168",
-      "at": "2026-12-17T19:14:25.043Z",
+      "at": "2026-12-17T20:02:53.942Z",
       "goals": [
         "G1",
         "G2",
@@ -23468,7 +23468,7 @@
       ],
       "packages": [
         {
-          "pkg": "chipedge",
+          "pkg": "bl639",
           "goals": {
             "G1": "滿足",
             "G2": "滿足",
@@ -23492,11 +23492,11 @@
           "items": {},
           "basis": {
             "a": 0,
-            "b": 2,
+            "b": 3,
             "c": 0
           },
           "consumerImpact": {
-            "files": 4,
+            "files": 1,
             "unmeasured": false
           }
         }

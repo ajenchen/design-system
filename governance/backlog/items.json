@@ -24778,7 +24778,8 @@
         "component": "speed-local"
       },
       "evidence": [
-        "0.1.0-beta.168 eng 包 查證(BL-583 另查):裸 mktemp -d / -t 在沙箱都失敗,帶 template 或 -p \"$TMPDIR\" 才成功;本包 hook 測試靠 PATH 前面墊一支補 template 的 mktemp 才跑得起來(墊片不在 repo)"
+        "0.1.0-beta.168 eng 包 查證(BL-583 另查):裸 mktemp -d / -t 在沙箱都失敗,帶 template 或 -p \"$TMPDIR\" 才成功;本包 hook 測試靠 PATH 前面墊一支補 template 的 mktemp 才跑得起來(墊片不在 repo)",
+        "2026-12-18 BL-639 本機量逐支時長時(0.1.0-beta.168 包 bl639):PATH 前面放一支量測用 mktemp 墊片(沒給樣板時改成 $TMPDIR 底下的樣板、給了樣板照舊;/private/tmp/claude-501/s/554901159354/scratchpad/mktemp-shim/mktemp,不在 repo),run-all.sh 的 TMPDIR 探針通過、83 支全過(1233.8 秒)—— 不改任何 suite 就能在沙箱裡跑全套的一種做法,修這項時可對照"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -26011,7 +26012,7 @@
       "id": "BL-639",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "hooks-linux-timeout-near-cap",
       "valueGate": "②",
       "orderReason": "排 0.1.0-beta.168(價值閘 ②:CI 紅、跟改動無關 —— 同一天第二次,每次多耗一整輪 CI)",
@@ -26022,9 +26023,14 @@
         "component": "speed-timeout"
       },
       "evidence": [
-        "CI 讀回(jobs API):run 50025969255 hooks-linux success 10.3m、50049847487 success 12.5m、50074915326 cancelled 15.2m(步驟「Run the canonical hook test suite」cancelled);稍早 50015529091 也逾時、50022456179 success 10.5m;50074915326 對 28ebe970c 的差異沒有 hooks/ 檔"
+        "CI 讀回(jobs API):run 50025969255 hooks-linux success 10.3m、50049847487 success 12.5m、50074915326 cancelled 15.2m(步驟「Run the canonical hook test suite」cancelled);稍早 50015529091 也逾時、50022456179 success 10.5m;50074915326 對 28ebe970c 的差異沒有 hooks/ 檔",
+        "2026-12-18 0.1.0-beta.168 包 bl639(38c6e99db):照 release-orchestrator.mjs「CI 時間餘裕」的既有做法拆平行、不調高上限 —— ci.yml hooks-linux 改成 matrix shard 0/3、1/3、2/3(fail-fast false,SHARD env + npm run hooks:test -- --shard=\"$SHARD\",名字與 timeout-minutes 15 不變);run-all.sh 加 --shard=i/n(依名字排序後第 k 支進第 k mod n 片,格式錯 / 0 <= i < n 不成立 / 帶 suite 名字 / 片裡沒有 suite 都在開跑前擋下),每支印秒數、結尾列總秒數與逐支由慢到快,在 GitHub Actions 上另印一則 ::notice(check-run annotation,唯讀 API 讀得到逐支時長);ci-steps-for-changes.mjs 新增 isHookSuiteLine(照 localCommand 拿掉分片段再比),四處判定改用它,本機重播照舊一次跑全套、選「只跑改到的那幾支」照常",
+        "2026-12-18 量測 —— CI(jobs API 唯讀讀回 ci.yml 60 輪 hooks-linux):job 成功的輪次測試步驟 8.37–13.12 分、中位約 9.6 分;撞 15 分上限三輪:49837526090 步驟 14.17 分被截斷、50074915326 步驟 14.23 分被截斷(真實時長的下限)、50015529091 步驟 13.92 分跑完但 job 合計 15.02 分;job 準備(簽出 18–24 秒 + setup-node 5 秒 + 安裝 26–31 秒)約 1 分。本機(全套 83 支全過,逐支加總 1222 秒、含寫入偵測 1233.8 秒;本機 mktemp 用量測墊片繞 BL-603,不在 repo):最慢 test_stop_self_audit.sh 414.7 秒(34%),其次 88.1 / 64.4 / 63.3 秒;依名字輪流分三片 = 247 / 326 / 649 秒,最大片 0.531(2 / 4 / 5 / 6 片 = 0.668 / 0.445 / 0.559 / 0.471)",
+        "2026-12-18 M32 第四問(機器慢):最慢一輪 14.23 分(下限)× 0.531 + 準備 1 分 ≈ 8.6 分 = 上限的 0.57;整套要慢到 (15 × 0.8 − 1) ÷ 0.531 ≈ 20.7 分(最慢一輪的 1.45 倍、中位的 2.2 倍)才碰「CI 時間餘裕」門檻 0.8。成長來源:CI 中位 270 秒(2026-11-26 work-process v4 證據)→ 508 秒(12-15 v18)→ 約 570 秒;test_stop_self_audit.sh 11-23 起 13 個 commit、1337 → 2451 行。沒量到:CI 上的逐支時長(job 日誌下載這次被擋,沒有改用別的方法拿);合回後由每片結尾的 ::notice 讀回,第一次讀回再驗最大片比例。代價:三格各做一次準備(job 減測試步驟的中位約 0.9 分),每輪 CI 機器時間多約 1.8 分;合回點帳本 ciCost 的 hooks-linux 是各格相加(scripts/lib/defense-health.mjs),數字會跟著上升,不是退步。job 名後面 GitHub 自動加的「 (0/3)」由 release-orchestrator.mjs ciJobNameMatcher 與 defense-overlap.mjs ciJobKeys 的 matrix 後綴認回 hooks-linux,「CI 時間餘裕」照每一格各自比上限",
+        "2026-12-18 驗證:test-ci-steps-for-changes.mjs 143 格全過(含新兩面題);突變兩次 —— isHookSuiteLine 改回原文全等 → 新題紅、呼叫端 hookUnits 分派改回 includes(HOOK_SUITE_LINE) → 「真 ci.yml:改一支 hook → 只跑引用它的」紅,各自還原後與 commit 一致;ci-workflow-scope.test.mjs 21 條全過(釘住 strategy、run 行、SHARD env);run-all.sh --shard 八種錯誤寫法與帶名字都在開跑前 exit 1;--shard=2/40 端到端 3 支全過並印出 notice;governance:generate / check、implements-trace、eslint exit 0"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-640",
@@ -26051,6 +26057,26 @@
         "2026-12-18 0.1.0-beta.168 包 enobufs2(328401447,合回點 168-mp31 CI 紅修正):根因 —— enobufs 包讓 scripts/gates/static/ci-steps-for-changes.mjs:107 從 ../../lib/git-path-at-rev.mjs import GIT_OUTPUT_MAX_BYTES,淺簽出的 verify(ci-steps-for-changes --fan-in)與 full-suite(--full-suite)因此把 git-path-at-rev.mjs 帶進 import 鏈;infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」順著 import 走到那支的 git log(:78 / :113 / :114)就紅(SHALLOW_UNREACHED 只放行 ci-steps-for-changes.mjs 本身;照偵測器同一套走訪印出的鏈 = verify / full-suite → ci-steps-for-changes.mjs → git-path-at-rev.mjs)。修法(根本層,不改 fetch-depth、不在測試加豁免):新增 scripts/lib/git-output-cap.mjs 只放 GIT_OUTPUT_MAX_BYTES(不 import、不跑 git;@value-role: output-cap 跟著搬,gate-reachability baseline 改記 lib/git-output-cap.mjs);git-path-at-rev.mjs 改從它 import、不再匯出;只用常數的 8 支改從它 import,release-orchestrator 常數從它拿、spawnGitRunner 照舊從 git-path-at-rev;test-story-layer-drift-invariant 的 CLI 夾具照抄清單補 git-output-cap.mjs(拿掉這行實測 ERR_MODULE_NOT_FOUND)。同族:import git-path-at-rev.mjs 的 15 支逐支判,其餘 6 支用 createGitPathReader / readFileAtRev 真的要追改名、不動。",
         "2026-12-18 enobufs2 對照組與本機檢查:node --test --test-name-pattern=簽出深度 infra/governance/test/ci-workflow-scope.test.mjs 修前(1b557ff39)exit 1(verify / full-suite 兩筆)、修後(328401447)exit 0;ci-workflow-scope.test.mjs 全檔 exit 0;上一包的 ENOBUFS 對照組 test-git-path-at-rev 12/12 exit 0;npm run test:release-consent、test-release-github-release.mjs(31 格)、test-repository-hygiene-invariant、schedule-deferral-gate --selftest、test-ci-steps-for-changes(142 格)、test-apply-approved-baselines、test-defense-health、release-workflow.test.mjs、npm run test:story-layer-drift、npm run test:gate-reachability、named-constant-drift 與 --selftest、script-placement-invariant 與其測試、repository-hygiene --profile=authority --check、check-dangling-infra-ref --check、harness-registry.test.mjs、npm run test:release-self-audit、implements-trace --check-files、governance:check(generate 重算三檔摘要後)全部 exit 0。沒量到:hooks:test -- test_stop_self_audit.sh(本機 macOS mktemp -d 不看 TMPDIR、沙箱擋 /var/folders,run-all.sh 起不來;改跑它的 import 鏈照抄程式,照抄清單含 git-output-cap.mjs、照抄後 release-orchestrator.mjs 單獨載入成功;全套交 CI hooks-linux);test-story-layer-drift-invariant.mjs 最後一格(子程序只帶 PATH / HOME,tmpdir() 落到 /tmp 被沙箱擋,1b557ff39 同樣 EPERM;此檔沒有 CI 呼叫,見 BL-468)。"
       ]
+    },
+    {
+      "id": "BL-641",
+      "oldIds": [],
+      "title": "hook 測試 test_stop_self_audit.sh 一支就佔全套 34%(本機 414.7 / 1222 秒):CI 拆片以整支為單位,三片輪流分時這一支所在的那片佔 0.531,最大片比例的下限就是它;11-23 起 13 個 commit、1337 → 2451 行,還在長",
+      "kind": "engineering",
+      "rootCause": "hook-suite-stop-self-audit-dominates-shard",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:BL-639 拆三片後最慢一輪推算 8.6 分 = 上限的 0.57,現在不紅;這一支再長下去,它那一片會先碰「CI 時間餘裕」門檻 0.8)",
+      "suggestion": "先看 packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh 為什麼慢(每一題各起一次 hook 與 node?共用的前置能不能只做一次),再決定:縮短單題時間,或照 Mechanism 拆成幾支 suite(共用的輔助函式放 hooks/tests/lib,每支都要過 run-all.sh 的 mktemp 防護與寫入偵測)讓輪流分攤得開。合回後先從 hooks-linux 每片結尾的 ::notice 讀 CI 上這一支的實際時長與占比(run-all.sh「Timing」)",
+      "evidence": [
+        "2026-12-18 BL-639 本機全套逐支(83 支全過,逐支加總 1222 秒):test_stop_self_audit.sh 414.7 秒,其次 test_check_substantive_edit_approval_preflight.sh 88.1、test_check_consumer_app_invariants.sh 64.4、test_check_story_invariants.sh 63.3 秒;三片輪流分 247 / 326 / 649 秒,它所在的那片 649 秒(0.531);理想三等分的下限 = 它自己 414.7 / 1222 = 0.339",
+        "git log:test_stop_self_audit.sh 2e5c1b0cb(2026-11-23)1337 行 → a40acfca0(11-29)1570 行 → 2026-12-18 2451 行,11-23 起 13 個 commit"
+      ],
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-timeout"
+      },
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [

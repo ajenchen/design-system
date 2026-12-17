@@ -1738,7 +1738,8 @@
         {"paths":["packages/design-system/src/components/ScrollArea/scroll-area.stories.tsx","packages/design-system/src/components/Sidebar/sidebar.tsx"],"reason":"scroll-area.stories.tsx 與 sidebar.tsx 只改註解裡指向 scroll-area.spec.md 的行號(103 → 121,BL-632 在 ScrollArea 規格前面加了「捲動區撐到邊界」一段);程式與畫面不變。","backlog":["BL-632"]},
         {"backlog":["BL-640"],"reason":"BL-640 只改 repo 內部的腳本與測試(scripts/lib/git-path-at-rev.mjs 共用 git 緩衝上限、發版工具與閘讀待辦正本 / 帳本的 git 呼叫、對照組測試),沒有出貨檔,元件、畫面、API 與消費端行為不變。"},
         {"paths":["scripts/lib/git-output-cap.mjs"],"backlog":["BL-640"],"reason":"BL-640 的共用 git 緩衝上限 GIT_OUTPUT_MAX_BYTES 從 scripts/lib/git-path-at-rev.mjs 搬到只放常數的 scripts/lib/git-output-cap.mjs:淺簽出的 CI job 引用這個常數時,不再連帶引到讀 git 歷史的模組(合回點 1b557ff39 的「簽出深度」紅燈);沒有出貨檔,元件、畫面、API 與消費端行為不變。"},
-        {"paths":["packages/design-system/src/components/Chip/chip.anatomy.stories.tsx","packages/design-system/src/components/Chip/chip.principles.stories.tsx","packages/design-system/src/components/Chip/chip.spec.md"],"spec":"src/components/Chip/chip.spec.md「Layout」","backlog":["BL-638"],"reason":"只改 Chip 三則範例(排版對照表、超出處理原則、元件檢閱器)的外框組法(框的左右內距搬進被捲的內容)與規格裡給使用端的一句組法指向;ChipGroup 元件本身的畫面、行為與 API 不變,用 DS 做產品的人照舊寫法看不到差異。"}
+        {"paths":["packages/design-system/src/components/Chip/chip.anatomy.stories.tsx","packages/design-system/src/components/Chip/chip.principles.stories.tsx","packages/design-system/src/components/Chip/chip.spec.md"],"spec":"src/components/Chip/chip.spec.md「Layout」","backlog":["BL-638"],"reason":"只改 Chip 三則範例(排版對照表、超出處理原則、元件檢閱器)的外框組法(框的左右內距搬進被捲的內容)與規格裡給使用端的一句組法指向;ChipGroup 元件本身的畫面、行為與 API 不變,用 DS 做產品的人照舊寫法看不到差異。"},
+        {"backlog":["BL-639"],"reason":"DS repo 自己的 CI(ci.yml hooks-linux 拆三片)與本機重播工具 ci-steps-for-changes.mjs 不出貨給產品;hook 測試執行器 run-all.sh 隨套件的 ds-canonical 打包,但使用端治理不呼叫它(build-fork-governance.mjs 把 npm run hooks:test 換成 npm run governance:check),不帶 --shard 行為不變、只多印每支秒數。元件畫面與 API 不變。"}
       ]
     }
   }
