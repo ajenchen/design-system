@@ -1,7 +1,7 @@
 // Take for scripts/tests/self_clocked.sh on index.html: focus the field and let the caret blink, type, let it blink
-// again, then two smooth scrolls (CSS scroll-behavior, then scrollIntoView({ behavior: 'smooth' })). The spinners,
+// again, move the caret with ArrowLeft in the field and in an email input, then two smooth scrolls (CSS scroll-behavior, then scrollIntoView({ behavior: 'smooth' })). The spinners,
 // the rAF marker, the video and the iframe / shadow-root animations run the whole time.
-const RECTS = [['FIELD', '#field'], ['CSS_SPIN', '#css-spin'], ['SMIL_SPIN', '#smil-spin'], ['RAF_TRACK', '#raf-track'],
+const RECTS = [['FIELD', '#field'], ['EMAIL', '#email'], ['CSS_SPIN', '#css-spin'], ['SMIL_SPIN', '#smil-spin'], ['RAF_TRACK', '#raf-track'],
   ['LIST', '#list'], ['VIDEO', '#video'], ['IFRAME', '#frame'], ['SHADOW', '#shadow-host'],
   ['WAAPI_TRACK', '#waapi-track'], ['CSS_TRACK', '#css-track']];
 
@@ -29,6 +29,21 @@ module.exports = {
     c.mark('typed');
     await c.hold(150);
     c.mark('blinkB_end');
+    // a key that moves the caret and changes neither focus nor text: the blink restarts on the key (off exactly 30
+    // frames after it) — in the text field, where capture.cjs reads where the caret stands, and in an email input,
+    // where it cannot (selectionStart is null; check_self_clocked.py judge, capture.cjs caretPoll)
+    c.mark('arrowText');
+    await c.press('ArrowLeft');
+    await c.hold(40);
+    c.mark('arrowText_end');
+    const e = await p.locator('#email').boundingBox();
+    await c.place(e.x + 60, e.y + e.height / 2);
+    await c.click(3);
+    await c.hold(9);
+    c.mark('arrowEmail');
+    await c.press('ArrowLeft');
+    await c.hold(40);
+    c.mark('arrowEmail_end');
     await p.evaluate(() => document.querySelector('#list').scrollTo({ top: 600 }));
     c.mark('scroll1');
     await c.hold(60);

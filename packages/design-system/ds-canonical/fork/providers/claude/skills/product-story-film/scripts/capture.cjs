@@ -315,10 +315,13 @@ function pageSide({ fix, blinkMs }, lib) {
     }
     return null;
   };
-  // where the caret stands: its element and the collapsed selection in it (Chromium restarts the blink on every change)
+  // where the caret stands: its element and the collapsed selection in it (Chromium restarts the blink on every change).
+  // email and number inputs do not expose it (HTML: selectionStart does not apply to them and reads null): their value
+  // stands in (a value set from script moves the caret), and an action that can move the caret there restarts it
+  // (caretPoll(true): a press, a key that moves the caret)
   const caretPlace = (el) => {
     if (!el) return null;
-    if (!el.isContentEditable) return [el, null, el.selectionStart];
+    if (!el.isContentEditable) return el.selectionStart === null ? [el, 'value', el.value] : [el, null, el.selectionStart];
     const root = el.getRootNode();
     const sel = (root.getSelection && root.getSelection()) || document.getSelection();
     return sel && sel.rangeCount ? [el, sel.focusNode, sel.focusOffset] : [el, null, -1];
@@ -359,13 +362,21 @@ function pageSide({ fix, blinkMs }, lib) {
   // either before the next page.clock.runFor or inside it, where the clock yields to the event loop after each timer and
   // gives a 0 ms timer made there +1 ms. take_layout_readonly.cjs types its last key exactly 500 ms (30 frames) before
   // frame 76, so that 1 ms decided, run by run, whether the caret was on there (CI run 50126798998: on in two captures,
-  // off in two; locally a 5 ms real-time wait between the key and the next frame flips it the same way). A change no
-  // such event reports (an arrow key, a click inside the focused field, the product moving the selection) is found by
-  // caretPoll: capture.cjs calls it right after each of its input actions, on that action's virtual time, and every
-  // frame runs it (the product's own moves restart at the next frame: on virtual time, at most one frame after Chromium).
-  // scripts/tests/self_clocked.sh holds it to that: the caret goes off exactly 30 frames after the action, also with a
-  // selectionchange sent 5 ms after the last key.
-  const caretPoll = () => { if (caretSheet && (!samePlace(caretPlace(caretHost()), caretAt) || (caretEl && !caretAnim))) caretRestart(); };
+  // off in two; locally a few ms of real-time wait between the key and the next frame flips it the same way). A change
+  // no such event reports (an arrow key, a click inside the focused field, the product moving the selection) is found
+  // by caretPoll comparing where the caret stands: capture.cjs calls it right after each of its input actions, on that
+  // action's virtual time, and every frame runs it (the product's own moves restart at the next frame: on virtual time,
+  // at most one frame after Chromium). In an email or number input, where the caret position cannot be read, the
+  // capture's press (down) and keys that move the caret (arrows, Home, End, PageUp, PageDown) restart it on their
+  // virtual time (moved), and a value the product sets restarts it at the next frame; the product moving the caret
+  // there without changing the value is not seen. scripts/tests/self_clocked.sh holds it to that: the caret goes off
+  // exactly 30 frames after the action, also with a selectionchange sent 5 ms after the last key, and after ArrowLeft
+  // in a text and in an email input.
+  const caretPoll = (moved) => {
+    if (!caretSheet) return;
+    const place = caretPlace(caretHost());
+    if (!samePlace(place, caretAt) || (caretEl && !caretAnim) || (moved && place && place[1] === 'value')) caretRestart();
+  };
   window.__caretPoll = caretPoll;
   if (caretSheet) {
     const later = () => setTimeout(caretRestart, 0);
@@ -948,8 +959,10 @@ async function main() {
   }
 
   // right after each input action, on its virtual time: where the caret went (pageSide caretPoll; not from the
-  // selectionchange event, which Chromium dispatches on real time)
-  const caretPoll = () => (FIX ? Promise.all(page.frames().map((f) => f.evaluate(() => window.__caretPoll && window.__caretPoll()).catch(() => {}))) : null);
+  // selectionchange event, which Chromium dispatches on real time). moved: the action can move the caret (a press, a key
+  // in CARET_KEYS), which counts where its position cannot be read (email and number inputs)
+  const CARET_KEYS = /(^|\+)(ArrowLeft|ArrowRight|ArrowUp|ArrowDown|Home|End|PageUp|PageDown)$/;
+  const caretPoll = (moved = false) => (FIX ? Promise.all(page.frames().map((f) => f.evaluate((m) => window.__caretPoll && window.__caretPoll(m), moved).catch(() => {}))) : null);
   const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
   const ctx = {
     page, VIEW,
@@ -992,13 +1005,13 @@ async function main() {
         await shoot();
       }
     },
-    async down() { mouse.down = true; await page.mouse.down(); await caretPoll(); },
+    async down() { mouse.down = true; await page.mouse.down(); await caretPoll(true); },
     async up() { mouse.down = false; await page.mouse.up(); await caretPoll(); },
     async click(holdFrames = 6) { await ctx.down(); await ctx.hold(3); await ctx.up(); await ctx.hold(holdFrames); },
     async type(text, framesPerChar = 3) {
       for (const ch of text) { await page.keyboard.type(ch); await caretPoll(); await ctx.hold(framesPerChar); }
     },
-    async press(key) { await page.keyboard.press(key); await caretPoll(); },
+    async press(key) { await page.keyboard.press(key); await caretPoll(CARET_KEYS.test(key)); },
     // element cut-out at capture scale (PNG), for collage / graphic use in the edit
     async cutout(cname, box, radius = 0) {
       await syncAll();

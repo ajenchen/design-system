@@ -21,7 +21,8 @@
 Direct measurements (CSS px, frames):
   caret     dark pixels in the field flip on/off: every phase 30 +/- 1 frames (Chromium 500 ms), after the click and
             after typing; and (fixed) off first exactly 30 frames after the click's press / the last key, with a
-            selectionchange the take sends 5 ms after that key (the restart is on the action's virtual time, not on
+            selectionchange the take sends 5 ms after that key, and after ArrowLeft in the field and in an email
+            input (its caret position cannot be read) (the restart is on the action's virtual time, not on
             when Chromium dispatches an event: CI run 50126798998 frame 76)
   video     the video's brightness flips every 30 +/- 1 frames (the file flips every 0.5 s)
   rAF       the marker moves 0.6 px per ms of rAF timestamp: 10 +/- 1.5 px per frame (page.clock alone gives 9.6 and a
@@ -54,7 +55,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FC = os.path.join(HERE, '..', '..', 'filmcheck.py')
-NAMES = ['FIELD', 'CSS_SPIN', 'SMIL_SPIN', 'RAF_TRACK', 'LIST', 'VIDEO', 'IFRAME', 'SHADOW']
+NAMES = ['FIELD', 'EMAIL', 'CSS_SPIN', 'SMIL_SPIN', 'RAF_TRACK', 'LIST', 'VIDEO', 'IFRAME', 'SHADOW']
 
 results = []
 
@@ -69,7 +70,7 @@ def report(status, msg):
 #   mean  mean grey (the video's brightness)
 #   dark  pixels darker than 100 grey, 6 px in from every side (the caret)
 #   step  mean |grey change| from this frame to the next (one fewer than the frames)
-READS = {'FIELD': 'dark', 'VIDEO': 'mean', 'LIST': 'step', 'CSS_SPIN': 'step', 'SMIL_SPIN': 'step',
+READS = {'FIELD': 'dark', 'EMAIL': 'dark', 'VIDEO': 'mean', 'LIST': 'step', 'CSS_SPIN': 'step', 'SMIL_SPIN': 'step',
          'RAF_TRACK': 'x', 'IFRAME': 'x', 'SHADOW': 'x', 'WAAPI_TRACK': 'x', 'CSS_TRACK': 'x'}
 TOP_ROWS = {'IFRAME': 50, 'SHADOW': 60}
 
@@ -192,6 +193,18 @@ def judge(label, take, fixed):
             off = at[0] if at else None
             report('ok' if act is not None and off == act + 30 else 'FAIL',
                    f'caret {name}: off first at frame {off}, want {None if act is None else act + 30} (30 frames after the action at frame {act})')
+    if fixed:
+        # ArrowLeft right after the mark (on the virtual time of frame mark - 1) moves the caret without a focus or input
+        # event: the restart comes from capture.cjs looking right after the key. In the text field it reads where the
+        # caret stands; in the email input it cannot (selectionStart is null) and restarts on the key itself
+        for name, rect, k in (('after ArrowLeft in the text field', 'FIELD', 'arrowText'), ('after ArrowLeft in the email input', 'EMAIL', 'arrowEmail')):
+            if k not in m or rect not in ft:
+                report('FAIL', f'caret {name}: the take has no mark {k} or rect {rect}')
+                continue
+            at, _ = flips(ft[rect], m[k], m[k + '_end'])
+            off = at[0] if at else None
+            report('ok' if off == m[k] - 1 + 30 else 'FAIL',
+                   f'caret {name}: off first at frame {off}, want {m[k] - 1 + 30} (30 frames after the key at frame {m[k] - 1})')
 
     vid = ft['VIDEO']
     if max(vid) - min(vid) < 40:
