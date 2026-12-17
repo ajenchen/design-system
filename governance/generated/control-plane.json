@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1003,
-      "hash": "sha256:9595f7d2e2fef2bab844dc82b60a0d95e0456d9dd6745cbf25f998172803074d",
+      "hash": "sha256:884cc3ff1b1ae2467711319a4d5470813e28aa038cb6e6fceb5485168783fb98",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3197,12 +3197,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:79bf07917c77a140f1fc734bd18caa06d14e8c42eb75d6e44c063bfd27318dfd",
+      "hash": "sha256:163e19fea4da94af23e4f9be0b026bc9a8486de5a83e8e9e6ae784b1e94322a5",
       "id": "standard-release-workflow",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/release-workflow.json",
-      "size": 16910,
+      "size": 17899,
       "type": "file"
     },
     {

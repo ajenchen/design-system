@@ -10,7 +10,7 @@
   "contractDigest": "sha256:cfd7177287aca3c76ab897f0f0221fea1a21541d0599e4a1ec1a9141729cd15f",
   "files": [
     {
-      "hash": "sha256:b7b668bb282d88f29360b17853cd7371b52cccb0d8ec78d4a2b7919d99973538",
+      "hash": "sha256:a8c775b2b31d57ef94d70420c7ff3e41789425916306c304c854b4422cddf002",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1c1415bb76abf704a9572d371f17cd6a759ea0e6bf9224da42c1b83e35bf594c",
+      "hash": "sha256:277ac70bd44f8ff54465dc92049bbeb2d69759e2944b57229702b67857a638d8",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 143844,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:057eb2f8445ce02e65eb09375033a75452e3ee92c6d2ca1a58348fd96059e34c",
+  "inputDigest": "sha256:026789401e721d574ca45cf678375a39a852ee5f72fa48cf28ab3bfdc6573f76",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -566,7 +566,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:350ff513213929a9472312b713605d75b7162aa0e67e046d29c1c71e86edfa06",
+  "snapshotDigest": "sha256:832f91ea31f4fa005aef4f11e7df5df6fd1c1492288efdadff629f6f85df69d2",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -3667,7 +3667,7 @@
         "scripts/generated/"
       ],
       "files": 1003,
-      "hash": "sha256:9595f7d2e2fef2bab844dc82b60a0d95e0456d9dd6745cbf25f998172803074d",
+      "hash": "sha256:884cc3ff1b1ae2467711319a4d5470813e28aa038cb6e6fceb5485168783fb98",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3757,12 +3757,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:79bf07917c77a140f1fc734bd18caa06d14e8c42eb75d6e44c063bfd27318dfd",
+      "hash": "sha256:163e19fea4da94af23e4f9be0b026bc9a8486de5a83e8e9e6ae784b1e94322a5",
       "id": "standard-release-workflow",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/release-workflow.json",
-      "size": 16910,
+      "size": 17899,
       "type": "file"
     },
     {

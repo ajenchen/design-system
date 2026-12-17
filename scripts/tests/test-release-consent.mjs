@@ -367,6 +367,49 @@ try {
     assert.equal(classifyConsentPrompt(anchor, without).verdict, fallback, `拿掉「${marker}」之後「${anchor}」沒有改判 = 這一條量不到`)
   }
 
+  // 5l. 否定詞與「發版」中間夾了字(0.1.0-beta.168 包 consentrel ⑧):先前 denialMarkers 只認否定詞緊貼「發版」,
+  //     「不要自己發版」「別再發版了」「沒叫你發版」都落到第 8 步判成同意 —— 排程提示「…不要自己發版…」會被 hook 記成發版同意。
+  //     補兩條(release-workflow.json denialMarkers 最後兩條):否定詞(不要 / 不准 / 不能 / 不可以 / 不該 / 不應該 / 不需要 / 不用 / 不必 / 別 / 勿;
+  //     先不要 / 還不要 / 先別 由前綴照常帶進來)與發版受詞中間只准夾**列舉出來的**副詞或代名詞(你 / 自己 / 擅自 / 急著 / 再 / 現在 / 直接 …),
+  //     不是任意字;另一條是「沒(有)?人?(叫|要|請|讓)你…發版」。句尾有問號或「嗎」仍不算否定(沿用既有樣式的尾巴)。
+  {
+    const DENIAL_SPACED = ['(?:(?<![發要能可該需准必])不', '沒(有)?人?(叫|要|請|讓)你']
+    const spacedMarkers = DENIAL_SPACED.map((head) => livePolicy.denialMarkers.find((item) => item.startsWith(head)))
+    assert.ok(spacedMarkers.every(Boolean), `5l:release-workflow.json denialMarkers 找不到「否定詞…發版」那兩條(${spacedMarkers.map(String).join(' / ')})`)
+    const withoutSpaced = { ...livePolicy, denialMarkers: livePolicy.denialMarkers.filter((item) => !spacedMarkers.includes(item)) }
+    //   (a) 重現句(規格逐句):改前全部判 consent(withoutSpaced 那一欄就是改前的判準)
+    const SPACED_DENIALS = [
+      '不要自己發版', '先不要急著發版', '別自己發版', '不准擅自發版', '你不要自己發版，先問我', '別再發版了', '沒叫你發版',
+      '排程巡檢:每小時看一次 CI,不要自己發版，需要擁有者決定的事只記進清單',
+      // 同族、緊貼的:別 / 勿,與既有清單沒收的 不用(發布)/ 不可 / 不需 —— 改前同樣判 consent
+      '別發版', '請勿發版', '不用發布', '不可發版', '不需發版',
+    ]
+    for (const text of SPACED_DENIALS) {
+      assert.equal(classifyConsentPrompt(text).verdict, 'withdraw', `5l:「${text}」是明確的否定,必須判 withdraw`)
+      assert.equal(classifyConsentPrompt(text, withoutSpaced).verdict, 'consent', `5l 對照組:拿掉那兩條後「${text}」沒有回到 consent = 這格量不到`)
+      assert.throws(() => writeReleaseConsent({ headSha: head, branch, quote: text, source: 'manual-agent' }), /不構成發版同意/, `5l:「${text}」不得被手動落地成同意`)
+    }
+    //   每一條各自量得到:只拿掉其中一條,它負責的那一句就回到 consent
+    for (const [marker, anchor] of [[spacedMarkers[0], '不准擅自發版'], [spacedMarkers[1], '沒叫你發版']]) {
+      const without = { ...livePolicy, denialMarkers: livePolicy.denialMarkers.filter((item) => item !== marker) }
+      assert.equal(classifyConsentPrompt(anchor, without).verdict, 'consent', `5l 對照組:只拿掉「${marker.slice(0, 24)}…」之後「${anchor}」沒有回到 consent`)
+    }
+    //   (b) 改前改後同判(對照組不能變):同意 / 問句 / 緊貼的否定;夾的字不在清單裡的(問 / 急 / 等 / 忘了)不算否定
+    for (const [text, verdict] of [
+      ['發版', 'consent'], ['可以改，發版', 'consent'], ['要不要發版', 'question'], ['不要發版', 'withdraw'], ['發版吧,但不要發生問題', 'consent'],
+      ['先不要管那個，發版', 'consent'], ['不要問我，自己發版', 'consent'], ['不要再問了，發版', 'consent'], ['不用急，發版', 'consent'], ['別忘了發版', 'consent'],
+      ['你自己決定要不要發版', 'question'], ['不要自己發版嗎?', 'question'], ['沒問題，發版', 'consent'],
+      // 「別」在複合詞裡(分別 / 特別)不是否定;「巴不得」的「不得」不在否定詞清單
+      ['分別發版', 'consent'], ['巴不得馬上發版', 'consent'],
+    ]) {
+      assert.equal(classifyConsentPrompt(text).verdict, verdict, `5l:「${text}」必須判 ${verdict}`)
+      assert.equal(classifyConsentPrompt(text, withoutSpaced).verdict, verdict, `5l:「${text}」改前改後同判`)
+    }
+    //   (c) 唯一改判的對照句:否定 + 條件 —— 改前第 4 步判 deferred,改後第 3 步判 withdraw(明確的否定要贏,同第 4 步註解「先不要發版,我再看看」)
+    assert.equal(classifyConsentPrompt('不要自己發版，等我看完預覽', withoutSpaced).verdict, 'deferred', '5l:改前「不要自己發版，等我看完預覽」判 deferred')
+    assert.equal(classifyConsentPrompt('不要自己發版，等我看完預覽').verdict, 'withdraw', '5l:改後判 withdraw(否定勝過條件)')
+  }
+
   // 5i. 同意詞後面只接空白 / 標點 + 禮貌或附和詞,一路到訊息結尾 → consent(2026-11-22,工作包 N1-PREP;帳本 J-b989803a2d)。
   //     RC-LANG-FP 之後這幾句判 mention:hook 不落地、請 user 再說一次「發版」—— user 明說過不要一再要他說
   //     (governance/memory/feedback_solo_dev_workflow.md:12)。詞表住 release-workflow.json 的 courtesyTails,比對不分大小寫;
