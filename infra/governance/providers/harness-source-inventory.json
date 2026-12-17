@@ -585,7 +585,7 @@
             "timeoutMs": 1620000
           }
         ],
-        "totalTimeoutMs": 9480000,
+        "totalTimeoutMs": 9780000,
         "members": [
           "scripts/tests/gates/browser/test-agent-fab-hit-area-invariant.mjs",
           "scripts/tests/gates/browser/test-agent-message-overflow-invariant.mjs",

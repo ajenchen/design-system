@@ -71,7 +71,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 - ✅ 列 spec.md 段落 cite 證明「現況違反 spec」
 - ✅ counter-example scan 跑過:DS 其他元件用一樣 pattern → 反證「這不是 problem」
 - ✅ 給 user 的 option list 含「C. 不動(理由)」且 C 經 grep verify 不是 cheap escape
-- ✅ 問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec(查到答案就照它做,不問)。機械面:`stop_self_audit.sh` Mechanism 13(`hooks/lib/ask-route.mjs` 的 `dsCheckProblem`,只驗列了、檔與行指得到;那幾行是不是真的沒答案仍要自己讀)。(2026-12-16,0.1.0-beta.168;錨例:Toast 與使用端疊在遮罩上的元素能不能點,答案早在 `dialog.spec.md`「並存」與 `toast.spec.md`,卻兩次丟給 user)
+- ✅ 問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec(查到答案就照它做,不問)。機械面:`stop_self_audit.sh` Mechanism 13(同目錄 `lib/ask-route.mjs` 的 `dsCheckProblem`,只驗列了、檔與行指得到;那幾行是不是真的沒答案仍要自己讀)。(2026-12-16,0.1.0-beta.168;錨例:Toast 與使用端疊在遮罩上的元素能不能點,答案早在 `dialog.spec.md`「並存」與 `toast.spec.md`,卻兩次丟給 user)
 
 **例**:
 - ✅ "grep 結果 Input/NumberInput/LinkInput 3 file 都未消費 ItemInlineAction(file:line)+ spec.md L60 表格列為 expected consumer → 真 gap"

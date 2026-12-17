@@ -2446,7 +2446,7 @@
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0",
    "sha": "46f8e34062c7",
    "rest": true,
-   "reason": "Q0 其餘句是 propose 前的自查步驟與判準(grep、讀 spec、讀消費端、反問),AI 照做;2026-12-16(0.1.0-beta.168,BL-NEW-6)加的 Pass criteria 最後一條:「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」由 hooks/lib/ask-route.mjs 的 dsCheckProblem 擋(stop_self_audit.sh Mechanism 13;只驗列了、檔與行指得到),「查到答案就照它做,不問」與那幾行是不是真的沒答案要讀懂規格,AI 仍要做;機械面與錨例那兩句是說明"
+   "reason": "Q0 其餘句是 propose 前的自查步驟與判準(grep、讀 spec、讀消費端、反問),AI 照做;2026-12-16(0.1.0-beta.168,BL-NEW-6)加的 Pass criteria 最後一條:「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」由 packages/design-system/ds-canonical/hooks/lib/ask-route.mjs 的 dsCheckProblem 擋(stop_self_audit.sh Mechanism 13;只驗列了、檔與行指得到),「查到答案就照它做,不問」與那幾行是不是真的沒答案要讀懂規格,AI 仍要做;機械面與錨例那兩句是說明"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次",
@@ -3110,7 +3110,8 @@
  {
   "ref": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Prefix 垂直對齊",
   "sha": "a71968a48bbc",
-  "reason": "清單列前綴的做法(items-start + 一行高格子 ItemPrefix)與理由;目前沒有程式宣告實作這一段。寫入當下的 hook check_pattern_invariants.sh C.4 擋手刻格子,但只認舊寫法 h-[1lh] shrink-0 flex items-center、也沒宣告本段 —— 待辦「hook C.4 認 line-slot」(0.1.0-beta.168 與 BL-607 同包)在 C.4 宣告 @implements 這一段時拿掉這一筆(0.1.0-beta.168 BL-599 改寫這段時判)"
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:一行高格子是 ItemPrefix / ItemSuffix 自己的寫法、items-start 寫在 row primitive 的外層 flex(item-anatomy.tsx),消費端照用就做到;「為什麼」與「禁止」是理由與反例;asChild 那一句的「用 ItemAvatar / ItemIcon / ItemPrefix、不手刻」由 check_pattern_invariants.sh C.4 擋兩種手刻寫法(本段 @implements 引文)(0.1.0-beta.168 BL-612 讓 C.4 認 line-slot 並宣告本段時判)"
  },
  {
   "ref": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#定位",
