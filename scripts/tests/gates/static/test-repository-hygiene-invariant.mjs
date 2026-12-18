@@ -147,6 +147,11 @@ for (const [label, text, red] of [
   // 對照:前面接路徑字元 = 別的路徑的一段;按鍵寫法「↑↓/Home/End」不是家目錄(POSIX 段大小寫照實)
   ['前面接路徑字元(別的路徑的一段)', `vendor${home(someone)}`, false],
   ['按鍵寫法 ↑↓/Home/End', '單 tab stop + ↑↓/Home/End = spec', false],
+  // 家目錄換成 ~ 之後仍帶身分的兩種寫法(0.1.0-beta.168;ledger 留了 189 處信箱)
+  ['雲端硬碟資料夾名帶信箱', `"~/Library/${['CloudStorage', 'GoogleDrive-'].join('/')}${someone}@example.com/proj/CLAUDE.md"`, true],
+  ['雲端硬碟資料夾名用佔位 <信箱>', `"~/Library/${['CloudStorage', 'GoogleDrive-'].join('/')}<信箱>/proj/CLAUDE.md"`, false],
+  ['Claude 專案資料夾名帶帳號', `"~/.claude/projects/${['', 'Users', someone, 'Library'].join('-')}-proj/memory/MEMORY.md"`, true],
+  ['Claude 專案資料夾名用佔位', '"~/.claude/projects/<專案>/memory/MEMORY.md"', false],
 ]) {
   const got = homeCase(text)
   if ((got.violations.length > 0) !== red) throw new Error(`R10 判定表「${label}」應${red ? '紅' : '綠'},實得 ${JSON.stringify(got.violations)}(${text})`)

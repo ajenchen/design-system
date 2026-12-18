@@ -703,6 +703,12 @@ test('homeAgnosticPath:寫進 ledger 的固定載入檔案路徑不帶家目錄(
   assert.equal(homeAgnosticPath('C:\\Users\\alice\\proj\\CLAUDE.md'), '~\\proj\\CLAUDE.md')
   assert.equal(homeAgnosticPath('AGENTS.md'), 'AGENTS.md')
   assert.equal(homeAgnosticPath('~/x/CLAUDE.md'), '~/x/CLAUDE.md')
+  // 0.1.0-beta.168:家目錄換成 ~ 之後,雲端硬碟資料夾名(信箱)與 Claude 專案資料夾名(帳號)也要換成佔位
+  const drive = ['', 'Users', 'alice', 'Library', 'CloudStorage', 'GoogleDrive-alice@example.com', 'proj', 'CLAUDE.md'].join('/')
+  assert.equal(homeAgnosticPath(drive), '~/Library/CloudStorage/GoogleDrive-<信箱>/proj/CLAUDE.md')
+  const slug = ['', 'Users', 'alice', '.claude', 'projects', '-Users-alice-Library-CloudStorage-GoogleDrive-alice-example-com--proj', 'memory', 'MEMORY.md'].join('/')
+  assert.equal(homeAgnosticPath(slug), '~/.claude/projects/<專案>/memory/MEMORY.md')
+  assert.equal(homeAgnosticPath('~/Library/CloudStorage/GoogleDrive-<信箱>/proj/CLAUDE.md'), '~/Library/CloudStorage/GoogleDrive-<信箱>/proj/CLAUDE.md')
   const main = createUsageAccumulator()
   for (const line of [
     att({ type: 'instructions', files: [{ path: '/Users/alice/p/CLAUDE.md', content: 'x'.repeat(10) }] }, '2026-12-15T00:00:00.000Z', 'i1'),
