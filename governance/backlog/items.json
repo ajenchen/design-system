@@ -26440,6 +26440,26 @@
         "component": "quality-design"
       },
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-659",
+      "oldIds": [],
+      "title": "repo 檔殘留待辦佔號:合回點只換三份共用檔(待辦正本、變更帳本、目標缺口表)裡的佔號,實作者寫進規格、程式註解、閘檔頭、registry reason、證據文件與測試名的佔號沒人換(0.1.0-beta.167 / 168 兩版同一族,整合 head 1f6845f02 上 232 行);nonTaskPrompts 的 reason 合回時也沒換(正本兩筆 reason 還寫著佔號,應為 BL-585)",
+      "kind": "engineering",
+      "rootCause": "placeholder-residue-outside-shared-files",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 原話「待辦是乾淨且最新且沒有遺漏的」(G7);repo 檔指向不存在的編號,照編號查不到那一項;協調者派工、本包做完)",
+      "suggestion": "已做:(1) 全庫 git grep 逐處判,佔號殘留照合回紀錄換正式號(查法:草稿 newItems 的 rootCause / 標題對正本、commit 屬於哪一次「合回 <包>」、正本 evidence 的同族併入),併進別項的寫那一項、查不到單一項的改成不含編號的描述;生成輸出(.claude 鏡像、fork 受管檔與產品範本 blob)由 governance:generate 重產。(2) merge-point --apply 套完逐包印「包內 repo 檔殘留佔號」(changedRange 新增的行,共用檔 / tmp/ / 生成檔除外),每處印合回後的行號與要換成的號,不是這份草稿的佔號印「查不到對照」;只印、不擋,因為各閘的 selftest 與測試本來就寫合成佔號,擋了會誤擋。(3) applyDrafts 的 nonTaskPrompts 只換 reason、原話 quote 逐字不動。",
+      "evidence": [
+        "2026-12-18 包 placeholder c2224d494:merge-point --selftest PASS(247 格,含殘留列表四格、臨時 git repo、--apply 接上執行面、nonTaskPrompts 換號兩面:拿掉修正 → 紅);implements-trace --check-files 改到的 59 檔(內容定址 blob 除外)exit 0;governance:generate 後 governance:check PASS、governance-build-graph --check PASS;test-ci-steps-for-changes、release-workflow.test、ci-workflow-scope.test、test-fork-governance、test-release-self-audit、test-registry-install-verification、test-agent-token-readback、hook-after-write-contract.test、test-product-template-init 全過;token-creation-invariant / work-process-ssot-invariant / ds-range-latest-root / schedule-deferral-gate 的 --selftest 與本體全過;hook 測試 test_stop_self_audit.sh、test_check_audit_sample_escape.sh 2 / 2 通過",
+        "2026-12-18 回放:新的 --apply 列表拿真實包重跑 —— eng 列出 23 處(要換成 BL-605 / BL-602 / BL-600)、167 hooks 25 處(BL-570 / BL-571)、chipedge 4 處(那個佔號不在 chipedge 草稿裡,印「查不到對照」,實為 BL-638)—— 跟人工判出的殘留逐處相符"
+      ],
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-handoff"
+      }
     }
   ],
   "nonTaskPrompts": [
@@ -26823,14 +26843,14 @@
       "session": "ad1ba21e",
       "at": "2026-12-16T03:31:31.102Z",
       "quote": "手把手給我連結教我",
-      "reason": "請協調者給改 token 權限的步驟,當場給;之後查明不需要改,未另開工作(缺口記在 BL-NEW-1)",
+      "reason": "請協調者給改 token 權限的步驟,當場給;之後查明不需要改,未另開工作(缺口記在 BL-585)",
       "goal": false
     },
     {
       "session": "ad1ba21e",
       "at": "2026-12-16T03:33:31.634Z",
       "quote": "ds-actions-rerun, claude-agent, claude-code-push, ds-mirror-bot, token studio",
-      "reason": "回報既有 token 名稱,據此查明 ds-actions-rerun 早就在、不需改設定;未另開工作(缺口記在 BL-NEW-1)",
+      "reason": "回報既有 token 名稱,據此查明 ds-actions-rerun 早就在、不需改設定;未另開工作(缺口記在 BL-585)",
       "goal": false
     },
     {
