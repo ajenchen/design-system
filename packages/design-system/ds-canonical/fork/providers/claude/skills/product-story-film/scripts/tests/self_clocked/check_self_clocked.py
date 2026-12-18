@@ -35,7 +35,9 @@ Direct measurements (CSS px, frames):
   product-steered   a WAAPI marker the page reverses, then sets to 2x: -2.48 then +4.97 px a frame, no jump at either
             change; a CSS marker the page pauses (animation-play-state) and releases: 0, then 2.48 px a frame
 Then filmcheck cadence: nothing over any of those elements in the fixed take; the caret, the video and the iframe's
-spinner reported in the control take.
+spinner reported in the control take. The fixed take's judgement (judge) also runs without a browser:
+scripts/tests/test_self_clocked_judge.py imports this file and feeds judge synthetic per-frame numbers (load and cadence
+replaced), good and bad, at 1x and 3x.
 
 usage: python3 -I check_self_clocked.py <out dir of self_clocked.sh>     exit 0 all ok, 1 a check failed, 3 something NOT RUN
        python3 -I check_self_clocked.py --mutant <take dir>               only the mutant judgement (exit 0 = caught, 1 = not);
@@ -196,10 +198,12 @@ def caret_range_email(meta):
 
 def judge(label, take, fixed):
     meta, ft = load(take)
-    k, m = meta['dpr'], meta['marks']
-    strict = fixed or k >= 3
+    # dpr, not k: the tolerances below divide by it (1.01 / dpr), and a loop here once took k for its mark names, so the
+    # iframe check divided by 'collapseEmail' (TypeError: float / str; test_self_clocked_judge.py judge cases)
+    dpr, m = meta['dpr'], meta['marks']
+    strict = fixed or dpr >= 3
     must = (lambda cond, msg: report('ok' if cond else 'FAIL', msg)) if strict else (lambda cond, msg: report('info', msg + (' (yes)' if cond else ' (no)')))
-    print(f'{label}: {len(ft["FIELD"])} frames at {k}x')
+    print(f'{label}: {len(ft["FIELD"])} frames at {dpr}x')
 
     dark = ft['FIELD']
     # act: the frame right after which the action that restarts the blink happens (the click's press right after mark
@@ -221,15 +225,15 @@ def judge(label, take, fixed):
         # ArrowLeft right after the mark (on the virtual time of frame mark - 1) moves the caret without a focus or input
         # event: the restart comes from capture.cjs looking right after the key. In the text field it reads where the
         # caret stands; in the email input it cannot (selectionStart is null) and restarts on the key itself
-        for name, rect, k in (('after ArrowLeft in the text field', 'FIELD', 'arrowText'), ('after ArrowLeft in the email input', 'EMAIL', 'arrowEmail'),
-                              ('after ArrowRight collapses the selection in the email input', 'EMAIL', 'collapseEmail')):
-            if k not in m or rect not in ft:
-                report('FAIL', f'caret {name}: the take has no mark {k} or rect {rect}')
+        for name, rect, key in (('after ArrowLeft in the text field', 'FIELD', 'arrowText'), ('after ArrowLeft in the email input', 'EMAIL', 'arrowEmail'),
+                                ('after ArrowRight collapses the selection in the email input', 'EMAIL', 'collapseEmail')):
+            if key not in m or rect not in ft:
+                report('FAIL', f'caret {name}: the take has no mark {key} or rect {rect}')
                 continue
-            at, _ = flips(ft[rect], m[k], m[k + '_end'])
+            at, _ = flips(ft[rect], m[key], m[key + '_end'])
             off = at[0] if at else None
-            report('ok' if off == m[k] - 1 + 30 else 'FAIL',
-                   f'caret {name}: off first at frame {off}, want {m[k] - 1 + 30} (30 frames after the key at frame {m[k] - 1})')
+            report('ok' if off == m[key] - 1 + 30 else 'FAIL',
+                   f'caret {name}: off first at frame {off}, want {m[key] - 1 + 30} (30 frames after the key at frame {m[key] - 1})')
         caret_range_email(meta)
 
     vid = ft['VIDEO']
@@ -256,7 +260,7 @@ def judge(label, take, fixed):
 
     for name in ('IFRAME', 'SHADOW'):
         st = steps_of(ft[name], 296)  # the marker in its TOP_ROWS (load)
-        even = len(st) > 10 and np.all(np.abs(st - np.median(st)) <= max(0.15 * np.median(st), 1.01 / k))  # 1 device px rounding
+        even = len(st) > 10 and np.all(np.abs(st - np.median(st)) <= max(0.15 * np.median(st), 1.01 / dpr))  # 1 device px rounding
         if fixed:
             report('ok' if even else 'FAIL', f'{name.lower()} marker: steps {np.round(st[:8], 2).tolist()}... even within 15 %')
         else:
@@ -266,7 +270,7 @@ def judge(label, take, fixed):
     # animation-play-state pause and release. Each stretch must move at its own speed, without a jump at the change.
     wa = ft['WAAPI_TRACK']
     cs = ft['CSS_TRACK']
-    tol = lambda want: max(0.15 * abs(want), 1.01 / k)  # noqa: E731
+    tol = lambda want: max(0.15 * abs(want), 1.01 / dpr)  # noqa: E731
     # (name, positions, first frame, end frame, step wanted, the product changed something here). The step into the
     # first frame after a JS call is included (it must not jump); a CSS play-state change shows one frame later.
     stretches = (('WAAPI marker before reverse()', wa, m['wa_start'], m['wa_reverse'], 2.48, False),
