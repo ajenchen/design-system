@@ -1057,6 +1057,9 @@ export const TRACKING_COUNT_RE = /記追蹤\s*[:：]?\s*(\d+)\s*條/
  * 回 { problems, instrument, marked, declared }(marked = 標記行數,declared = 宣告的 N,沒有宣告 = null)。
  * 程式碼框(``` 圍起來的行)不比:那是貼上的工具輸出或指令原文,不是核對者標的發現
  *(錨:0.1.0-beta.168 ovsize r1 報告貼了 --check-draft 的輸出,其中「報告的「記追蹤」逐行對草稿」被當成一條沒寫編號的標記、條數也多算一行)。
+ * 同族(M10):框外的行,引號「…」與行內程式碼 `…` 裡的「記追蹤」也只是提到這幾個字,不算標記、也不算宣告
+ *(錨:filmro r1 :180「寫成「不記追蹤」被工具當成追蹤行」、r2 :119 / :129「只有「記追蹤 0 條」這行被當成追蹤行」→ 多算一行、宣告算成三次)。
+ * 待辦編號照整行找(標記行常把編號寫在引號或程式碼裡)。
  */
 export function reportTrackingCheck(reportText, raw, label = 'report') {
   const ids = new Set([...(raw?.backlog ?? []).map((u) => u.id), ...(raw?.newItems ?? []).map((n) => n.id)])
@@ -1067,8 +1070,10 @@ export function reportTrackingCheck(reportText, raw, label = 'report') {
   let fenced = false
   String(reportText).split('\n').forEach((line, i) => {
     if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; return }
-    if (fenced || !line.includes(TRACKING_MARK)) return
-    const count = line.match(TRACKING_COUNT_RE)
+    if (fenced) return
+    const bare = line.replace(/「[^」]*」/g, '').replace(/`[^`]*`/g, '')
+    if (!bare.includes(TRACKING_MARK)) return
+    const count = bare.match(TRACKING_COUNT_RE)
     if (count) { declarations.push({ line: i + 1, n: Number(count[1]) }); return }
     marked++
     const refs = [...new Set(line.match(/\bBL-(?:\d{3}|NEW-\d+)\b/g) ?? [])]
@@ -2183,6 +2188,8 @@ async function selftest() {
   expect(tc.problems.length === 1 && tc.problems[0].includes('多標了 1 行'), `宣告 0 條卻有標記行 → 紅(實得 ${JSON.stringify(tc)})`)
   tc = reportTrackingCheck(['記追蹤 1 條', '| N1 | 新的問題 | 記追蹤 → BL-NEW-2 |', '```', '=== 共用檔草稿交件檢查(報告的「記追蹤」逐行對草稿)===', '記追蹤 3 條', '```'].join('\n'), trackDraft, 'r.md')
   expect(tc.problems.length === 0 && tc.instrument.length === 0 && tc.marked === 1 && tc.declared === 1, `程式碼框裡貼的工具輸出不算標記行、也不算宣告(實得 ${JSON.stringify(tc)})`)
+  tc = reportTrackingCheck(['記追蹤 1 條', '| N1 | 新的問題 | 記追蹤 → `BL-NEW-2` |', '第一次寫成「不記追蹤」被工具當成追蹤行', '只有「記追蹤 0 條」這行被當成追蹤行', '說明:`記追蹤` 是保留字'].join('\n'), trackDraft, 'r.md')
+  expect(tc.problems.length === 0 && tc.instrument.length === 0 && tc.marked === 1 && tc.declared === 1, `引號與行內程式碼裡提到「記追蹤」不算標記、也不算宣告;標記行的編號寫在程式碼裡照認(實得 ${JSON.stringify(tc)})`)
   tc = reportTrackingCheck(['記追蹤 1 條', '```', '貼上的輸出', '```', '| N1 | 新的問題 | 記追蹤 |'].join('\n'), trackDraft, 'r.md')
   expect(tc.problems.length === 1 && tc.problems[0].startsWith('r.md:5 ') && tc.problems[0].includes('沒寫待辦編號'), `對照組:程式碼框結束後的標記行照比、沒寫編號照紅(實得 ${JSON.stringify(tc)})`)
   tc = reportTrackingCheck('記追蹤 1 條\n| N1 | 新的問題 | 記追蹤 → BL-NEW-2 |\n記追蹤 1 條', trackDraft, 'r.md')
