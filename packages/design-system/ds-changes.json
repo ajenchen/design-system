@@ -1755,7 +1755,8 @@
         {"paths":["packages/design-system/ds-canonical/hooks/","packages/design-system/ds-canonical/references/failure-class-registry.json","packages/design-system/product-template/","packages/design-system/ds-canonical/fork/"],"spec":"scripts/schemas/shared-drafts.schema.json「合回點依序取正式號」","reason":"只把註解、說明文字、測試名與 registry reason 裡殘留的待辦佔號換成正式號;產品範本與 fork 受管檔的 blob 是同一批註解重產,出貨的元件、hook 行為與畫面都不變","backlog":["BL-659"]},
         {"paths":["packages/design-system/src/components/Calendar/calendar-toolbar-overflow.tsx","packages/design-system/src/components/Calendar/calendar-toolbar.tsx","packages/design-system/src/components/SegmentedControl/segmented-control.principles.stories.tsx","packages/design-system/src/patterns/overlay-surface/overlay-surface.tsx","packages/design-system/ds-canonical/references/failure-class-registry.json"],"reason":"四個檔只改註解裡指向 action-bar.spec.md 的行號(BL-660 在第五節加一段例外,之後的行下移 2 行:368 → 370、290-294 → 292-296、294 → 296);failure-class-registry.json 只加一筆 textOnlyRules(第五節改到的句子判過、由 AI 照做)。程式、畫面與消費端行為不變。","backlog":["BL-660"]},
         {"backlog":["BL-577"],"reason":"BL-577 維持現狀:只在 Tooltip 與 Toast 規格補「提示框兩種主題都固定深色、通知反色」的理由與世界級對照(同一節涵蓋 tooltip.spec.md / toast.spec.md 那一條);元件程式、token 與畫面都不變。"},
-        {"paths":["scripts/gates/static/merge-point.mjs"],"reason":"只改合回工具(認目標缺口表兩種排版、交件驗草稿帳本條目的 paths)與它的對照組;merge-point.mjs 不隨套件發布,元件、畫面、出口都不變。","backlog":["BL-661","BL-662"]}
+        {"paths":["scripts/gates/static/merge-point.mjs"],"reason":"只改合回工具(認目標缺口表兩種排版、交件驗草稿帳本條目的 paths)與它的對照組;merge-point.mjs 不隨套件發布,元件、畫面、出口都不變。","backlog":["BL-661","BL-662"]},
+        {"paths":["packages/design-system/src/components/Pagination/pagination.tsx"],"reason":"只把 pagination.tsx 註解裡對 breadcrumb.tsx 的行號引用改成宣告名 #renderItem(bcrumb 改了 breadcrumb.tsx、原行號位移);程式、畫面、出口都不變。"}
       ]
     }
   }
