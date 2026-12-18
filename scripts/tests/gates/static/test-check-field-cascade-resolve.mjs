@@ -16,9 +16,11 @@
 //         (3) 2026-12-10 BL-381 L-30:Badge 末尾注入一個讀 Field context、有 `=== 'view'` 分支卻不呼叫 useResolvedFieldMode 的函式,
 //         閘必須 exit 1 且 Check 1b 指名 Badge(舊正規式只認 'display' / 'readonly',這一格修前是綠的);
 //         (4) 2026-12-10 BL-381 M-02:slider.tsx 改回只看自己的 size prop,閘必須 exit 1 且指名 Slider:fieldSm
+//         (5) 2026-12-18:field-context.ts 的 FieldSurfaceSizeBoundary 不再跳過區域(從 PopoverBody 打開的浮層會吃到 sm),閘必須 exit 1 且指名
+//         region:boundaryProbe;(6) dialog.tsx 拿掉內容根的 <FieldSurfaceSizeBoundary>,閘必須 exit 1 且指名 Dialog/dialog.tsx
 //   紅: 現況就紅(repo 已有真違規)、任一注入後閘仍 exit 0 或沒指名該指名的格(偵測失效)、突變錨點沒命中剛好一次、或還原後不綠
 //       → 印出是哪一步並 exit 1
-//   綠: 每一步都照預期時 exit 0;注入的檔在 finally 寫回原文,跑完 git status 不變;只讀寫那三個檔,不讀時間,重複跑結果相同
+//   綠: 每一步都照預期時 exit 0;注入的檔在 finally 寫回原文,跑完 git status 不變;只讀寫上面那幾個檔,不讀時間,重複跑結果相同
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 
@@ -95,5 +97,26 @@ try {
   writeFileSync(sliderTarget, sliderOrig)
 }
 if (run() !== 0) { console.error('✗ Slider 突變還原後應 PASS'); process.exit(1) }
+
+// 6) 區域的邊界失效(2026-12-18)/ 某個浮層沒掛邊界 → Check 3 必 exit 1 並指名那一格 / 那個檔 → 還原
+const sizeMutants = [
+  { file: 'packages/design-system/src/components/Field/field-context.ts', find: "while (value && value.kind === 'region') value = value.outer", replace: '', named: 'region:boundaryProbe', what: 'FieldSurfaceSizeBoundary 不跳過區域' },
+  { file: 'packages/design-system/src/components/Dialog/dialog.tsx', find: '<FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary>', replace: '{children}', named: 'Dialog/dialog.tsx', what: 'DialogContent 沒掛邊界' },
+]
+for (const m of sizeMutants) {
+  const original = readFileSync(m.file, 'utf8')
+  const hits = original.split(m.find).length - 1
+  if (hits !== 1) { console.error(`✗ 突變錨點在 ${m.file} 命中 ${hits} 次(應為 1)—— 原始碼改了,這個突變要跟著改`); process.exit(1) }
+  try {
+    writeFileSync(m.file, original.replace(m.find, m.replace))
+    const r = runFull()
+    if (r.status !== 1) { console.error(`✗ ${m.what}後 gate 應 exit 1,實際 ${r.status}(detection 失效)`); ok = false }
+    else if (!r.output.includes(m.named)) { console.error(`✗ ${m.what}後 gate 紅了,但沒指名 ${m.named}:\n` + r.output); ok = false }
+    else console.log(`✓ ${m.what}被抓,指名 ${m.named}`)
+  } finally {
+    writeFileSync(m.file, original)
+  }
+  if (run() !== 0) { console.error(`✗ ${m.what}突變還原後應 PASS`); process.exit(1) }
+}
 console.log(ok ? '✅ meta-test PASS' : '❌ meta-test FAIL')
 process.exit(ok ? 0 : 1)

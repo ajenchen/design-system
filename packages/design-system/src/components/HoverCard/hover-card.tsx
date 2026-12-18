@@ -14,6 +14,7 @@ import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
+import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
 
 /**
  * HoverCard — hover 顯示可互動內容的浮層（行為 primitive）
@@ -84,7 +85,7 @@ interface HoverCardContentProps extends React.ComponentPropsWithoutRef<typeof Ho
 const HoverCardContent = React.forwardRef<
   React.ElementRef<typeof HoverCardPrimitive.Content>,
   HoverCardContentProps
->(({ className, style, maxHeight, side = OVERLAY_PREFERRED_PLACEMENT.hoverCard.side, align = OVERLAY_PREFERRED_PLACEMENT.hoverCard.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onPointerEnter, onPointerLeave, ...props }, ref) => {
+>(({ className, style, maxHeight, side = OVERLAY_PREFERRED_PLACEMENT.hoverCard.side, align = OVERLAY_PREFERRED_PLACEMENT.hoverCard.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onPointerEnter, onPointerLeave, children, ...props }, ref) => {
   // 登記進浮層疊(lib/overlay-nesting.ts):卡片是從觸發點開出來的一層 —— 觸發點住在另一層浮層裡時(清單旁的詳情裡的頭像),點卡片不關那一層
   const anchorRegistry = useOverlayAnchorRegistry("hover-card")
   const layerRef = useOverlayLayer<React.ElementRef<typeof HoverCardPrimitive.Content>>(() => regionSourceNode(anchorRegistry), ref)
@@ -152,7 +153,10 @@ const HoverCardContent = React.forwardRef<
       // 觸控也走滑過(BL-006,同 HoverCardTrigger):手指移進 / 移出卡片照滑鼠那條路取消 / 排關閉
       onPointerEnter={(event) => { onPointerEnter?.(event); treatTouchAsHover(event) }}
       onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}
-    />
+    >
+      {/* 外面區域(PopoverBody / PopoverFooter)給的預設尺寸不往卡片裡傳(field-context.ts FieldSurfaceSizeBoundary) */}
+      <FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary>
+    </HoverCardPrimitive.Content>
   </HoverCardPrimitive.Portal>
   )
 })

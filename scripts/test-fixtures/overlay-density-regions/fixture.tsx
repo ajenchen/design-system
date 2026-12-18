@@ -15,14 +15,22 @@
 //   data-odt-kind="tooltip"       「匯出報表」按鈕 → Tooltip(內容 data-odt-content="tooltip")
 //   data-odt-kind="date-range"    衝刺期間(DatePicker.Range:只有定位錨點、沒有觸發點那一種)
 //   data-odt-kind="date-single"   到期日(DatePicker 單日:Popover 裡包 Tooltip 再包觸發點那一種)
+//   data-odt-kind="popover-form"  「插入連結」按鈕 → Popover 表單(內容 data-odt-content="popover-form";2026-12-18 加,workspace 回報
+//                                 「PopoverBody 裡沒寫 size 的輸入框是 32」):內文與底部各放一個**沒寫 size** 的(網址欄位 / 「插入」)與一個
+//                                 **明寫 md** 的(顯示文字欄位 / 「取消」)—— 前者量「不寫 size = 規格的 sm」(overlay-chrome-sizing.spec.md
+//                                 「Size canonical」Popover 列),後者量「明寫的 size 優先」。明寫 md 那兩個只為了量 escape hatch,不是範例寫法。
+//                                 `data-odt-part` 標要量的那一個(輸入框量外框 [data-field-mode],按鈕量按鈕本身)。
 // `data-odt-*` 只用來**找元素**;判定一律看量到的像素 / token 計算值(閘的檔頭)。
-// 按鈕與下拉選單的 size 明寫 md:閘的期望值綁 --field-height-md,不靠元件的預設值。
+// 按鈕與下拉選單的 size 明寫 md:閘的期望值綁 --field-height-md,不靠元件的預設值(Popover 表單裡「沒寫 size」的那兩個例外,它們量的就是預設值)。
 // 夾具自己的版面用行內樣式:這個檔不在 Tailwind 的 @source 範圍裡,寫 class 不會產生樣式;DS 元件的樣式來自元件本身。
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Button } from '@/design-system/components/Button/button'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { Field, FieldLabel } from '@/design-system/components/Field/field'
+import { Input } from '@/design-system/components/Input/input'
+import { Popover, PopoverBody, PopoverContent, PopoverFooter, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -88,6 +96,28 @@ function Region({ tier }: { tier: Tier }) {
       </div>
       <div data-odt-kind="date-single" style={{ width: 240 }}>
         <DatePicker value={due} onChange={setDue} aria-label="到期日" />
+      </div>
+      <div data-odt-kind="popover-form">
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="tertiary" size="md">插入連結</Button>
+          </PopoverTrigger>
+          <PopoverContent data-odt-content="popover-form">
+            <PopoverHeader><PopoverTitle>插入連結</PopoverTitle></PopoverHeader>
+            <PopoverBody>
+              <div data-odt-part="body-auto">
+                <Field><FieldLabel>網址</FieldLabel><Input placeholder="https://" /></Field>
+              </div>
+              <div data-odt-part="body-md">
+                <Field size="md"><FieldLabel>顯示文字</FieldLabel><Input placeholder="設計規格文件" /></Field>
+              </div>
+            </PopoverBody>
+            <PopoverFooter>
+              <Button variant="secondary" size="md" data-odt-part="footer-md">取消</Button>
+              <Button variant="primary" data-odt-part="footer-auto">插入</Button>
+            </PopoverFooter>
+          </PopoverContent>
+        </Popover>
       </div>
     </section>
   )

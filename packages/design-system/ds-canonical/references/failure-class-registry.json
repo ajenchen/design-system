@@ -3365,9 +3365,15 @@
   "reason": "前綴比兩行字高時文字欄對前綴置中(justify-center + minHeight = 前綴高)的條件與寫法;用到它的三處(ProfileCard 頭像那一列、FileItem rich、HoverCard repo 卡片範例)各自照寫法寫,畫面由像素基線守;「前綴高 > 名字一行 + 間距 + 說明一行」這個條件目前沒有程式量,也沒有程式宣告實作這一段(0.1.0-beta.168 BL-608 改名時判)"
  },
  {
+  "ref": "packages/design-system/src/components/Rating/rating.spec.md#Props",
+  "sha": "f2b8b47455c5",
+  "reason": "Rating 公開參數的一覽表(型別、預設、說明),是給使用端查的文件、不是可判的條件;尺寸模型與解析序的可量部分住同檔「Size」由 scripts/tools/rating-field-size-invariant.mjs 量、所在區域那一層由 check-field-cascade-resolve 的 REGION_SIZE_TABLE 量,這一段只指向 field-controls.spec.md「Field context cascade」表 size 列;目前沒有程式宣告實作這一段(0.1.0-beta.168 ovsize 規格核對必修 4 把 size 列的解析序改成指向時判)"
+ },
+ {
   "ref": "packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical(per-overlay default size SSOT,2026-05-04)",
-  "sha": "9e41c58a601c",
-  "reason": "各浮層標頭、內容控件、行內動作、底部按鈕的預設尺寸表;整份檔目前沒有程式宣告實作(implements-trace 這份檔 0 處宣告);0.1.0-beta.168 BL-608 把 HoverCard 那一格的指向從舊名字「card header」改成 item-anatomy 的 24px 閾值與「前綴比兩行字高」時判"
+  "sha": "cd77d4b033be",
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:PopoverBody / PopoverFooter 沒寫 size = sm、明寫優先、各浮層內容根掛邊界三件由 overlay-density-follows-trigger-invariant(Popover 表單四種 × 標準 / 寬鬆密度)與 check-field-cascade-resolve(REGION_SIZE_TABLE / BOUNDARY_SITES)守(本段的 @implements 引文);其餘是各浮層標頭、內容控件、行內動作、底部按鈕的預設尺寸表與為什麼(表上其他格由各元件的 cva 預設與使用端照表寫,沒有程式量)、機制住處、產品回報經過、世界級出處與閘的指向(0.1.0-beta.168 BL-608 把 HoverCard 那一格的指向改成 item-anatomy 的 24px 閾值與「前綴比兩行字高」;同版 Popover 內文 / 底部沒寫 size 由區域給 sm 新寫「沒寫 size 時由區域給」時判)"
  },
  {
   "ref": "packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線",

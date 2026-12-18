@@ -20,6 +20,7 @@ import {
 import { Button } from "@/design-system/components/Button/button"
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
+import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
 
 /**
  * Sheet — **右側 Dialog primitive**(給消費者的 canonical)。
@@ -206,7 +207,8 @@ const SheetContent = React.forwardRef<
       >
         {/* consumer 自己指定 aria-describedby 時 Radix 誤報「Missing `Description`」的處理,同 DialogContent(理由與出處住 dialog.tsx 同一段註解) */}
         {props['aria-describedby'] != null && <SheetPrimitive.Description hidden />}
-        <DescriptionPresenceContext.Provider value={descriptionPresence.register}>{children}</DescriptionPresenceContext.Provider>
+        {/* 外面區域給的預設尺寸不往側板裡傳(同 DialogContent;field-context.ts FieldSurfaceSizeBoundary) */}
+        <DescriptionPresenceContext.Provider value={descriptionPresence.register}><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></DescriptionPresenceContext.Provider>
       </SheetPrimitive.Content>
     </SheetPortal>
   )

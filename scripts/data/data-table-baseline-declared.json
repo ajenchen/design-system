@@ -5060,6 +5060,11 @@
       "key": "stories-lg|design-system-components-datatable-展示--in-field-width-contract",
       "change": "0.1.0-beta.168 BL-011 B 單盒結構",
       "reason": "【B 單盒結構,依內容寬的表】表格寬 = 宣告欄寬總和(data-table.spec.md「三、三區域架構」寬度是算出來的、不是量出來的);基準是量出來的寬(例 1445px → 1440px),右側內容跟著橫移幾個像素(色差大是字移位,不是顏色變)。實量(對 a7e2d2b10):元素 620 → 657、幾何 516、class 477、style 257、像素 7565、最大差 217;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--column-visibility-panel-states",
+      "change": "0.1.0-beta.168 ovsize 欄位顯示面板搜尋框 sm",
+      "reason": "欄位顯示面板頂端的搜尋框由明寫 size=\"md\" 改成明寫 size=\"sm\"(data-table-column-visibility-panel.tsx):照 overlay-chrome-sizing.spec.md「Size canonical」表 Popover 列,與同面板底部按鈕同一檔;那個 md 沒有 user 原話出處(data-table.spec.md「欄位顯示面板的固定零件」標【AI 推導】),協調者 2026-12-18 依規格核對 ovsize r1 判本版修(價值閘 ①)。實量(基底 e8562c157 建置 → ovsize 包建置,同一台機器;本閘 --set=stories,stories-lg):元素 593 → 593、幾何 459、class 3(搜尋框 h-field-md → h-field-sm 等)、style 0、像素 -1(整頁高 1339.13 → 1327.13,三個面板各矮 4px,截圖尺寸不同無法逐像素比);另用臨時量具量:搜尋框外框 32 → 28、面板 351 → 347。寬鬆密度那一組(stories-lg)這則沒有表格、不在比對範圍"
     }
   ],
   "rewrites": [

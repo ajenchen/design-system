@@ -55,7 +55,7 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 // field.tsx 只 import 不 re-export——consumer 直接從 field-context.ts import useFieldContext。(這裡的 consumer 指 DS 內部控件;產品的自訂控件請用公開 hook `useFieldState`,本檔檔尾轉出。)
 
 import type { FieldMode, FieldVariant, FieldOrientation, FieldSize, FieldControlLayout, FieldContextValue } from './field-context'
-import { FieldContext, useFieldContext, resolveGroupPreferredSize, FIELD_TEXT_CLASS } from './field-context'
+import { FieldContext, useFieldContext, useFieldRegionSize, resolveGroupPreferredSize, FIELD_TEXT_CLASS } from './field-context'
 import { FieldDescriptionRow, useFieldCountRegistry } from './field-count'
 
 // ── Internal helpers ────────────────────────────────────────────────────────
@@ -267,8 +267,8 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     const controlLayout: FieldControlLayout =
       controlLayoutProp ?? detectControlLayout(controlNodes)
 
-    // 解析 size：consumer 顯式 > control primitive 偏好(如 InlineEdit='sm')> 預設 md
-    //   (對齊 controlLayout 三層優先序;InlineEdit 進 Field 不指定 size 時自動收 sm)
+    // 解析 size：consumer 顯式 > 範圍同組偏好 > control primitive 偏好(如 InlineEdit='sm')> 所在區域的預設尺寸 > 預設 md
+    //   (順序住 field.spec.md「Control 偏好尺寸」;實際組合在下方 resolvedPreferredSize。InlineEdit 進 Field 不指定 size 時自動收 sm)
     // 靜態偵測只看得到直接子元件;包 wrapper / memo / HOC 時由 control 於掛載時註冊補位,
     // 讓 Field 的控件槽高度也跟上(control 自身尺寸走 useResolvedFieldSize 同步解析)。
     const [registeredSize, setRegisteredSize] = React.useState<FieldSize | null>(null)
@@ -312,8 +312,12 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
       registerToScope(id, ownPreferenceForScope)
       return () => registerToScope(id, null)
     }, [registerToScope, id, ownPreferenceForScope])
-    // 解析順序:Field 自己寫的 → 範圍的同組偏好(各列控件偏好,不同時取最小)→ 自己控件的偏好 → md
-    const resolvedPreferredSize = sizeProp ?? scope?.preferredSize ?? controlPreferredSize
+    // 解析順序:Field 自己寫的 → 範圍的同組偏好(各列控件偏好,不同時取最小)→ 自己控件的偏好 → 所在區域的預設尺寸 → md
+    //   所在區域(2026-12-18):PopoverBody / PopoverFooter 給 sm(overlay-chrome-sizing.spec.md「Size canonical」Popover 列;
+    //   field-context.ts FieldSurfaceSizeContext 的 region)。收了它也算明確(sizeExplicit)→ 欄位裡的控件、按鈕整欄跟著。
+    //   不登記給範圍(上方 ownPreferenceForScope 只看控件偏好):區域值是容器給的預設,不是哪一列控件的偏好。
+    const regionSize = useFieldRegionSize()
+    const resolvedPreferredSize = sizeProp ?? scope?.preferredSize ?? controlPreferredSize ?? regionSize
     const size: FieldSize = resolvedPreferredSize ?? 'md'
     const sizeExplicit = resolvedPreferredSize != null
 

@@ -58,7 +58,7 @@ export interface RatingProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
   onChange?: (value: number) => void
   /** 滿分(預設 5) */
   max?: number
-  /** 尺寸。預設 md、元件只有內容高(同 Switch / Checkbox);解析序同 Input 類:明傳 > Field 明確指定 > Field 預設 md > 表格 surface size > md。沒有 xs(2026-09-27 退役) */
+  /** 尺寸。預設 md、元件只有內容高(同 Switch / Checkbox);解析序同 Input 類,住 field-controls.spec.md「Field context cascade」表 size 列(不傳 fallback:接表格 surface size,也接 PopoverBody / PopoverFooter 給的 sm)。沒有 xs(2026-09-27 退役) */
   size?: RatingSize
   /** 唯讀:顯示精簡版「★ 數值 (評論數)」,不響應 hover / click / 鍵盤 */
   readOnly?: boolean
@@ -116,7 +116,8 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     // (2026-09-26 起;role=img)——不包灰框,只鎖互動。
     const resolvedMode = useResolvedFieldMode({ mode: undefined, disabled, readOnly: readOnlyProp })
     const readOnly = readOnlyProp || resolvedMode === 'readonly'
-    // 尺寸解析(field-context useResolvedFieldSize):prop > Field 明確指定的 size > Field 預設 md > 表格 surface size > md。
+    // 尺寸解析(field-context useResolvedFieldSize;順序住 field-controls.spec.md「Field context cascade」表 size 列):
+    // prop > Field 明確指定的 size > 所在區域的預設尺寸(PopoverBody / PopoverFooter 給 sm)> Field 預設 md > 表格 surface size > md。
     // 不傳 fallback:傳了會排在 Field 預設與 surface size 前面(那是 Switch / Checkbox 的 'md' 寫法,表格格子就接不到 surface size);
     // Rating 在表格格子裡要跟表格(rating.spec.md「Size」:使用時機 = 跟所在容器)。閘 scripts/tools/rating-field-size-invariant.mjs(meta test scripts/tests/tools/test-rating-field-size-invariant.mjs)。
     // size="xs" 2026-09-27 退役,型別不收;執行期轉 sm 的相容映射 2026-11-15 拿掉(0.x 相容政策,props-naming.md「相容政策」)。

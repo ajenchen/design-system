@@ -1,6 +1,14 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade — SSOT（2026-06-08） 「控件**不可各自手刻解析邏輯**，一律消費 `field-context.ts` 的 resolver hook」 sha:3f5e069fd253
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade — SSOT（2026-06-08） 「控件**不可各自手刻解析邏輯**，一律消費 `field-context.ts` 的 resolver hook」 sha:f60cfad01acb
 // @implements-reviewed 2026-12-10: 表 size 列照 useResolvedFieldSize 更正成「控件傳的 fallback > Field 預設 md」(BL-381 M-23);本檔的 size 判定只查「有沒有呼叫 resolver / 有沒有直讀 fieldCtx.size」,不判優先序,不用改;mode 列的改動由 Check 3 判定表量(BL-364)
+// @implements-reviewed 2026-12-18: 表 size 列加「所在區域的預設尺寸」一層(PopoverBody / PopoverFooter 給 sm,排在控件的 fallback 之前);本檔 Check 3 加 REGION_SIZE_TABLE 量這一層的順序與邊界、BOUNDARY_SITES 量各浮層真的掛了邊界,判定跟著改了
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「區域排在 fallback 之前,所以 Button 這類傳 `'md'` 的在 Popover 內文 / 底部也是 sm」 sha:f60cfad01acb
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「Field 收了所在區域的預設尺寸)> 所在區域的預設尺寸(PopoverBody / PopoverFooter 給 sm;控件在那一區的 Field 裡時,Field 已先收了它,`../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」)> 控件傳的 fallback」 sha:f60cfad01acb
+// @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「`PopoverBody` / `PopoverFooter` 給 sm,收了也算明確指定、控件跟著」 sha:3ab9073df6ef
+// @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「所在區域的預設尺寸 → md」 sha:3ab9073df6ef
+// @implements-reviewed 2026-12-18: 兩份 Field 規格的這次改動只有「所在區域」那一層由上面的引文守(REGION_SIZE_TABLE);同句其餘沒變的部分看過、判定不用改 ——「prop > Field 明確指定的 size(寫了 `size`、Field 解析出控件偏好尺寸,或」「> Field 預設 md > 表格 surface size(沒有 Field 時)> `'md'`(傳了 fallback 就不接表格尺寸:Switch / Checkbox / SegmentedControl / Slider 傳 `'md'`;」「在 FieldGroup 裡、自己沒寫 `size` 的 Field 再把控件偏好登記給範圍(最外層 FieldGroup),整組沒寫 `size` 的列共用範圍的偏好 —— 解析順序是 **Field 自己寫的 → 範圍的同組偏好 → 自己控件的偏好 →」「規則與理由住下方」「閱讀情境」「效果第 3 條;所在區域(2026-12-18:」「)住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`」「沒寫 size 時由區域給」「,不登記給範圍(它是容器給的預設,不是哪一列控件的偏好)。」
+// @implements-reviewed 2026-12-18: 規格核對必修 4 —— field.spec.md「Control 偏好尺寸」同段第一句改成與段末一致(多範圍同組偏好與所在區域兩層、改指向 field-controls.spec.md size 列);所在區域那一層由上面的引文與 REGION_SIZE_TABLE 守,範圍同組偏好與 control 偏好的順序照舊,本檔判定不用改 ——「Field 的 `size` 依序取 **顯式 prop → 範圍的同組偏好 → control 宣告的 `fieldPreferredSize` → 所在區域的預設尺寸 → `md`**(`field.tsx`;control 偏好由 `detectPreferredSize` 讀,範圍與所在區域見本段末;Field 裡外的控件自己怎麼解析 → `field-controls.spec.md`」「Field context cascade」「表 size 列)。」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「各浮層內容的根掛 `FieldSurfaceSizeBoundary`,用各自在本表的規格」 sha:cd77d4b033be
 // check-field-cascade-resolve.mjs — 機械防複發:Field 控件必經 resolver hook 解析 cascade(size / mode / disabled)
 //
 // 2026-06-08(取代舊 check-field-size-resolve.mjs,擴 size → size+mode+disabled cascade SSOT):
@@ -30,11 +38,16 @@
 //         程式碼裡沒有任何一行直接讀 fieldCtx.size / fieldCtx.mode / fieldCtx.disabled(Check 2a / 2b,行註解與單行區塊註解先剝掉);
 //         mode 的解析照 field-controls.spec.md 表 mode 列與「原生屬性與 mode」(Check 3 判定表 MODE_TABLE:真的 <Field> 裡掛 useResolvedFieldMode
 //         的探針 12 格 + Input / Textarea / NumberInput / LinkInput 各 3 格,控件外框的 data-field-mode,Input / Textarea 唯讀時原生 readonly 也要在);
-//         size 列裡 Check 1 看不到的 Slider 外高跟著 Field 的 size(SIZE_TABLE 5 格,根節點的 h-field-*;BL-381 M-02)
+//         size 列裡 Check 1 看不到的 Slider 外高跟著 Field 的 size(SIZE_TABLE 5 格,根節點的 h-field-*;BL-381 M-02);
+//         size 列的「所在區域的預設尺寸」一層(REGION_SIZE_TABLE 12 格,2026-12-18:真的 PopoverBody / PopoverFooter 與
+//         kind="region" 的 FieldSurfaceSizeProvider 裡掛 useResolvedFieldSize 的探針 —— 沒寫 = sm、排在控件 fallback 之前、prop / Field 明寫優先、
+//         表格格子最近一層勝、FieldSurfaceSizeBoundary 擋得住 region 但放行 cell);各浮層內容根真的掛了邊界(BOUNDARY_SITES:
+//         Popover 2 / Dialog 1 / Sheet 1 / DropdownMenu 2 / HoverCard 1 / FileViewer 1,註解剝掉後數 <FieldSurfaceSizeBoundary>)
 //   紅: Check 1 / 1b / 2 任一有命中 → 印出「檔案: 該行 / 缺哪個 hook」並 exit 1;Check 3 任一格不符 → 指名那一格(期望 / 實際)並 exit 1;
 //       打包不起來、探針沒輸出、某格沒量到 = 儀器失效,印 INSTRUMENT-FAIL 並 exit 2(不讀成通過)。
 //       配對測試兩個突變:Badge 末尾注入一行 `fieldCtx.size` 直讀 → 必須非 0;field-context.ts 第 3 步改回收 Field 的 'edit'(BL-364 前)→
-//       必須 exit 1 且指名 fieldDefaultReadOnly 那幾格;Badge 注入 'view' 分支 → Check 1b 指名 Badge;Slider 改回只看 prop → 指名 Slider:fieldSm
+//       必須 exit 1 且指名 fieldDefaultReadOnly 那幾格;Badge 注入 'view' 分支 → Check 1b 指名 Badge;Slider 改回只看 prop → 指名 Slider:fieldSm;
+//       邊界的 while 迴圈拿掉 → 指名 region:boundaryProbe;Dialog 的邊界拿掉 → 指名 Dialog/dialog.tsx
 //   綠: 現行原始碼 0 筆、判定表全符合時 exit 0,印出檢查了幾個 fieldWrapperStyles 控件與幾格;只讀檔、正規表示式與靜態渲染,
 //       不讀時間、不開瀏覽器,重複跑結果相同
 
@@ -145,13 +158,63 @@ export const SIZE_TABLE = {
   'Slider:fieldSmExplicitLg': 'lg',  // 明寫 size 以 prop 為準
 }
 
-/** 純函式:Slider 各格量到的外高檔位 → 不符的格 */
+/**
+ * size 列的「所在區域」(2026-12-18):PopoverBody / PopoverFooter 給沒寫 size 的欄位與控件 sm(overlay-chrome-sizing.spec.md「Size canonical」
+ * 「沒寫 size 時由區域給」),明寫的優先;表格格子(cell)與浮層邊界(FieldSurfaceSizeBoundary)的邊。探針 = 只呼叫 useResolvedFieldSize(size, fallback)
+ * 的元件(Button 傳 fallback 'md' = probeFallbackMd 那幾格),外面包真的 PopoverBody / PopoverFooter / Field / FieldSurfaceSizeProvider(量規則本身,M37);
+ * 真的 Input / Button 在 PopoverBody / PopoverFooter 裡量到的像素由瀏覽器閘 overlay-density-follows-trigger-invariant.mjs 的 Popover 表單四種量。
+ */
+export const REGION_SIZE_TABLE = {
+  'region:probe': 'sm',                       // <PopoverBody> 裡沒寫 size、不在 Field 裡
+  'region:probeFallbackMd': 'sm',             // 控件傳的 fallback 'md'(Button / Switch / Checkbox …)排在區域之後
+  'region:probeExplicitMd': 'md',             // 明寫的 size 優先(escape hatch)
+  'region:fieldProbe': 'sm',                  // 沒寫 size 的 <Field> 收區域的值(修前 = Field 預設 md,workspace 回報的 32)
+  'region:fieldExplicitMdProbe': 'md',        // <Field size="md"> 明寫優先
+  'footer:probeFallbackMd': 'sm',             // <PopoverFooter> 裡的按鈕
+  'region:cellLgProbe': 'lg',                 // 區域裡的表格格子:最近一層勝,照格子
+  'region:cellLgFieldProbe': 'md',            // 格子裡真的 <Field>:照舊勝過格子(rating-field-size-invariant fieldInSurfaceLg 同一條),也看不到外面的區域
+  'region:boundaryProbe': 'md',               // 從區域裡打開的另一層浮層(內容根掛 FieldSurfaceSizeBoundary):不繼承
+  'region:boundaryProbeFallbackMd': 'md',
+  'region:boundaryFieldProbe': 'md',
+  'region:cellLgBoundaryProbe': 'lg',         // 邊界只跳過區域,格子照舊穿過(格子裡打開的浮層原本就接格子的尺寸)
+}
+
+/**
+ * 浮層內容根要掛 FieldSurfaceSizeBoundary 的檔與處數(上表 boundary 那幾格量規則,這裡量每個浮層真的掛了):
+ * 少一處 = 從 PopoverBody 打開的那種浮層會吃到 sm(Dialog / Sheet 規格是 md)。Tooltip 不掛:內容只有文字,沒有欄位或按鈕(tooltip.spec.md)。
+ */
+export const BOUNDARY_SITES = {
+  'Popover/popover.tsx': 2,            // PopoverContent + PopoverSurface(Coachmark)
+  'Dialog/dialog.tsx': 1,
+  'Sheet/sheet.tsx': 1,
+  'DropdownMenu/dropdown-menu.tsx': 2, // Content + SubContent
+  'HoverCard/hover-card.tsx': 1,
+  'FileViewer/file-viewer.tsx': 1,
+}
+
+/** 純函式:各檔(註解已剝)裡 `<FieldSurfaceSizeBoundary>` 的處數 → 不符的檔 */
+export function judgeBoundarySites(counts) {
+  const failures = []
+  for (const [file, want] of Object.entries(BOUNDARY_SITES)) {
+    const got = counts?.[file]
+    if (typeof got !== 'number') { failures.push(`${file}: 沒讀到(儀器)`); continue }
+    if (got !== want) failures.push(`${file}: 浮層內容根的 <FieldSurfaceSizeBoundary> 應 ${want} 處,實際 ${got} 處(少了 = 從 PopoverBody 打開的這種浮層會繼承 sm)`)
+  }
+  return failures
+}
+
+/** 純函式:Slider 各格量到的外高檔位 + 區域各格解析出的檔位 → 不符的格 */
 export function judgeSizeTable(results) {
   const failures = []
   for (const [key, want] of Object.entries(SIZE_TABLE)) {
     const r = results?.[key]
     if (!r || typeof r.size !== 'string') { failures.push(`${key}: 沒量到外高 class(儀器)`); continue }
     if (r.size !== want) failures.push(`${key}: 外高期望 h-field-${want},實際 h-field-${r.size}`)
+  }
+  for (const [key, want] of Object.entries(REGION_SIZE_TABLE)) {
+    const r = results?.[key]
+    if (!r || typeof r.size !== 'string') { failures.push(`${key}: 沒量到解析出的 size(儀器)`); continue }
+    if (r.size !== want) failures.push(`${key}: 期望 ${want},實際 ${r.size}`)
   }
   return failures
 }
@@ -173,7 +236,8 @@ const MODE_PROBE = `
 import * as React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
-import { useResolvedFieldMode } from '@/design-system/components/Field/field-context'
+import { useResolvedFieldMode, useResolvedFieldSize, FieldSurfaceSizeProvider, FieldSurfaceSizeBoundary } from '@/design-system/components/Field/field-context'
+import { PopoverBody, PopoverFooter } from '@/design-system/components/Popover/popover'
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'
@@ -220,6 +284,27 @@ const sliderSize = (html: string) => {
   const cls = html.slice(html.lastIndexOf('class="', i) + 7, html.indexOf('"', i)).split(' ')
   return ['sm', 'md', 'lg'].find((s) => cls.includes('h-field-' + s)) ?? null
 }
+// 所在區域(REGION_SIZE_TABLE):探針只呼叫 useResolvedFieldSize;情境 = Popover 裡「插入連結」的網址欄位與「插入」按鈕
+function SizeProbe(props: { size?: 'sm' | 'md' | 'lg'; fallback?: 'sm' | 'md' | 'lg' }) {
+  return <span data-size-probe={useResolvedFieldSize(props.size, props.fallback)} />
+}
+const url = (fieldProps: Record<string, unknown>, child: React.ReactNode) => <Field {...fieldProps}><FieldLabel>網址</FieldLabel>{child}</Field>
+const body = (child: React.ReactNode) => <PopoverBody>{child}</PopoverBody>
+const cell = (child: React.ReactNode) => <FieldSurfaceSizeProvider size="lg">{child}</FieldSurfaceSizeProvider>
+const sizeCases: Record<string, React.ReactNode> = {
+  'region:probe': body(<SizeProbe />),
+  'region:probeFallbackMd': body(<SizeProbe fallback="md" />),
+  'region:probeExplicitMd': body(<SizeProbe size="md" />),
+  'region:fieldProbe': body(url({}, <SizeProbe />)),
+  'region:fieldExplicitMdProbe': body(url({ size: 'md' }, <SizeProbe />)),
+  'footer:probeFallbackMd': <PopoverFooter><SizeProbe fallback="md" /></PopoverFooter>,
+  'region:cellLgProbe': body(cell(<SizeProbe />)),
+  'region:cellLgFieldProbe': body(cell(url({}, <SizeProbe />))),
+  'region:boundaryProbe': body(<FieldSurfaceSizeBoundary><SizeProbe /></FieldSurfaceSizeBoundary>),
+  'region:boundaryProbeFallbackMd': body(<FieldSurfaceSizeBoundary><SizeProbe fallback="md" /></FieldSurfaceSizeBoundary>),
+  'region:boundaryFieldProbe': body(<FieldSurfaceSizeBoundary>{url({}, <SizeProbe />)}</FieldSurfaceSizeBoundary>),
+  'region:cellLgBoundaryProbe': body(cell(<FieldSurfaceSizeBoundary><SizeProbe /></FieldSurfaceSizeBoundary>)),
+}
 for (const [name, C] of Object.entries(controls)) {
   cases[name + ':fieldDefault'] = field({}, C({}))
   cases[name + ':fieldDefaultReadOnly'] = field({}, C({ readOnly: true }))
@@ -232,8 +317,25 @@ for (const [key, el] of Object.entries(cases)) {
   const mode = slot < 0 ? null : (html.slice(slot).match(/data-field-mode="([^"]*)"/)?.[1] ?? null)
   out[key] = { mode, nativeReadonly: /<(input|textarea)[^>]*\\sreadonly=""/.test(html), ...(key.startsWith('Slider:') ? { size: sliderSize(html) } : {}) }
 }
+for (const [key, el] of Object.entries(sizeCases)) {
+  const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
+  const sizes = [...html.matchAll(/data-size-probe="([^"]*)"/g)].map((m) => m[1])
+  out[key] = { mode: null, nativeReadonly: false, size: sizes.length === 1 ? sizes[0] : null }
+}
 process.stdout.write(JSON.stringify(out))
 `
+
+/** 各浮層檔(行註解與 JSX / 區塊註解剝掉)裡 `<FieldSurfaceSizeBoundary>` 開頭標籤的處數;讀不到的檔不放(判定記成儀器) */
+function countBoundarySites() {
+  const counts = {}
+  for (const file of Object.keys(BOUNDARY_SITES)) {
+    const fp = join(COMPONENTS, file)
+    if (!existsSync(fp)) continue
+    const code = codeOnly(readFileSync(fp, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''))
+    counts[file] = code.split('<FieldSurfaceSizeBoundary>').length - 1
+  }
+  return counts
+}
 
 /** 打包 → node 執行 → { 格: { mode, nativeReadonly } };任何一步失敗 = 儀器失效 */
 async function measureModeTable() {
@@ -253,7 +355,7 @@ let modeFailures = []
 let modeInstrument = null
 try {
   const measured = await measureModeTable()
-  const judged = [...judgeModeTable(measured), ...judgeSizeTable(measured)]
+  const judged = [...judgeModeTable(measured), ...judgeSizeTable(measured), ...judgeBoundarySites(countBoundarySites())]
   const gaps = judged.filter((f) => f.endsWith('(儀器)'))
   if (gaps.length) modeInstrument = `有格沒量到:${gaps.join(';')}`
   else modeFailures = judged
@@ -276,4 +378,4 @@ if (fail) {
   console.error('   SSOT:components/Field/field-context.ts + field-controls.spec.md「Field context cascade — SSOT」。')
   process.exit(1)
 }
-console.log(`✓ Field cascade-resolve gate:${checked} 個 fieldWrapperStyles 控件全呼叫 size+mode resolver;view/readonly-branch 控件全走 useResolvedFieldMode;0 散落 fieldCtx.size/mode/disabled(cascade SSOT 統一);mode 判定表 ${Object.keys(MODE_TABLE).length} 格 + Slider size ${Object.keys(SIZE_TABLE).length} 格全符合`)
+console.log(`✓ Field cascade-resolve gate:${checked} 個 fieldWrapperStyles 控件全呼叫 size+mode resolver;view/readonly-branch 控件全走 useResolvedFieldMode;0 散落 fieldCtx.size/mode/disabled(cascade SSOT 統一);mode 判定表 ${Object.keys(MODE_TABLE).length} 格 + Slider size ${Object.keys(SIZE_TABLE).length} 格 + 所在區域 size ${Object.keys(REGION_SIZE_TABLE).length} 格 + 浮層邊界 ${Object.keys(BOUNDARY_SITES).length} 檔全符合`)
