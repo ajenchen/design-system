@@ -310,9 +310,16 @@ const latencyOf = (values) => { const sorted = [...values].sort((a, b) => a - b)
  * 寫進追蹤檔(ledger.json)的路徑不帶本機家目錄:家目錄那一段換成 ~(公開 repo 的追蹤檔不准寫家目錄絕對路徑 ——
  * packages/design-system/ds-canonical/references/repository-hygiene-policy.json developerHomePaths,R10)。
  * 錨:0.1.0-beta.165 合回點 165-mp1 的 contextCost.fixedLoad.files 照對話紀錄原樣寫了 5 條 /Users/<帳號>/… → R10 紅。
+ * 錨:0.1.0-beta.168 家目錄換成 ~ 之後,雲端硬碟資料夾名(GoogleDrive-<信箱>)與 Claude 專案資料夾名(-Users-<帳號>-…)仍帶身分,
+ *     ledger 留了 189 處信箱 → 一起換成佔位;R10 同時擴到這兩種寫法。
  */
 export function homeAgnosticPath(file) {
-  return String(file).replace(/^(?:\/(?:Users|home)\/[^/]+|[A-Za-z]:[\\/]+Users[\\/]+[^\\/]+)(?=[\\/]|$)/, '~')
+  return String(file)
+    .replace(/^(?:\/(?:Users|home)\/[^/]+|[A-Za-z]:[\\/]+Users[\\/]+[^\\/]+)(?=[\\/]|$)/, '~')
+    // 雲端硬碟資料夾名帶帳號 / 信箱(CloudStorage/GoogleDrive-<信箱>)、Claude 專案資料夾名是整條家目錄路徑換成連字號
+    // (.claude/projects/-Users-<帳號>-…)—— 同屬 R10 要擋的本機身分,一起換成佔位(0.1.0-beta.168:ledger 留了 189 處信箱)
+    .replace(/(CloudStorage[\\/]+[A-Za-z]+)-(?![<$%{])[^\\/]+/g, '$1-<信箱>')
+    .replace(/(\.claude[\\/]+projects[\\/]+)-[^\\/]+/g, '$1<專案>')
 }
 
 export function summarizeContextCost(parts) {
