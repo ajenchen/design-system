@@ -24,6 +24,11 @@
 //   A. 不分泳道:捲動區(看板 ScrollArea 根)底 = 主區(#app-shell-main)底;指標移進看板後出現的橫向捲軸底 = 主區底;
 //      最高的欄底 = 主區底 − loose(至少一欄撐到上限、欄裡自己在捲);看板那一塊不能上下捲(欄的最大高有扣掉底部 loose);主區本身不捲。
 //   B. 分泳道:捲動區底 = 主區底;橫向捲軸底 = 主區底;捲到最底時最後一個泳道底 = 主區底 − loose;主區本身不捲。
+//      黏頂的欄頭列每 8px 取一點,點到的要是欄頭列自己;點到**這個捲動區自己的捲軸**不算被卡片蓋到(另計 headerUnderBar,只印):
+//      捲軸浮出時畫在所有捲動內容上面,黏頂的列也在它底下(scroll-area.spec.md「A11y 預設」Pointer 支援;2026-12-17 —— 這一句之前
+//      欄頭列 z-[1] 蓋掉直捲軸最上面那一段,ScrollArea 的捲動內容收成一層(BL-510)之後捲軸在上,舊算法把那 7 點算成「被卡片蓋到」)。
+//      對照組(每次都跑):把欄頭列的 z 值拿掉再量一次,卡片上的頭像(z-index 1)必須真的蓋到它(headerControlCovered > 0);
+//      量不到 = 這個算法已經看不到它要防的事(儀器失效)。
 //   C. 空狀態(搜尋打一串對不到的字):沒有看板捲動區、沒有橫向捲軸;整頁那一層的底內距 = loose(照舊);主區本身不捲。
 //   loose 用探針元素量 `var(--layout-space-loose)` 的實際像素(在看板那一層裡,跟著密度)。
 //   D. 捲動區到邊(通用,BL-632,2026-12-17;規則 = scroll-area.spec.md「捲動區撐到邊界(留白放進捲動內容)」):每個目標的捲動元素沿捲動軸兩端各量一次
@@ -98,6 +103,7 @@ export function judge(m) {
     if (!(m.headerPoints > 0)) instrument.push(`${at}:欄頭列一個取樣點都沒有(找不到固定在上面的欄頭列?)`)
     if (off(m.headerTop, m.viewportTop)) bad.push(`${at}:捲到底時欄頭列頂 ${r1(m.headerTop)} ≠ 捲動區頂 ${r1(m.viewportTop)}(欄頭列沒有固定在上面)`)
     if (m.headerCovered > 0) bad.push(`${at}:捲到底時欄頭列有 ${m.headerCovered} / ${m.headerPoints} 個取樣點被捲過去的卡片蓋到`)
+    if (!(m.headerControlCovered > 0)) instrument.push(`${at}:對照組(拿掉欄頭列的 z 值)量不到被卡片蓋到的取樣點(${m.headerControlCovered})—— 這個算法看不到它要防的事`)
   }
   return { bad, instrument }
 }
@@ -173,7 +179,7 @@ const EDGE_TABLE = [
 
 // 判定表:修前實量(0.1.0-beta.162 83582e3e 建置、md、視窗 1024×640)與它的變形
 const STATUS_OK = { mode: 'status', density: 'md', loose: 16, mainBottom: 640, mainOverflow: 0, hOverflow: 300, bar: { top: 630, bottom: 640 }, scrollerBottom: 640, capped: 2, colMaxBottom: 624, vOverflow: 0 }
-const LANES_OK = { mode: 'lanes', density: 'md', loose: 16, mainBottom: 640, mainOverflow: 0, hOverflow: 300, bar: { top: 630, bottom: 640 }, scrollerBottom: 640, vScrollable: 500, lastLaneBottom: 624, headerTop: 133, viewportTop: 133, headerPoints: 600, headerCovered: 0 }
+const LANES_OK = { mode: 'lanes', density: 'md', loose: 16, mainBottom: 640, mainOverflow: 0, hOverflow: 300, bar: { top: 630, bottom: 640 }, scrollerBottom: 640, vScrollable: 500, lastLaneBottom: 624, headerTop: 133, viewportTop: 133, headerPoints: 600, headerCovered: 0, headerUnderBar: 7, headerControlCovered: 27 }
 const EMPTY_OK = { mode: 'empty', density: 'md', loose: 16, mainOverflow: 0, emptyVisible: true, scroller: false, bar: false, framePadBottom: 16 }
 const TABLE = [
   ['不分泳道:修後形狀', STATUS_OK, 'green'],
@@ -191,6 +197,8 @@ const TABLE = [
   ['分泳道:卡片上的頭像(z-index 1)畫在欄頭列上面(修前實量 md 27 / 672 點)', { ...LANES_OK, headerCovered: 2 }, 'red'],
   ['分泳道:欄頭列跟著捲走(主區自己捲、看板沒在捲的形狀)', { ...LANES_OK, headerTop: -266 }, 'red'],
   ['分泳道:欄頭列沒取樣點 = 量不到', { ...LANES_OK, headerPoints: 0 }, 'instrument'],
+  ['分泳道:捲軸浮在欄頭列上那幾點不算被卡片蓋到(2026-12-17 實量 7 / 672 點)', { ...LANES_OK, headerUnderBar: 7 }, 'green'],
+  ['分泳道:對照組量不到被卡片蓋到 = 量不到', { ...LANES_OK, headerControlCovered: 0 }, 'instrument'],
   ['空狀態:修後(= 修前)形狀', EMPTY_OK, 'green'],
   ['空狀態:多出看板捲動區與捲軸', { ...EMPTY_OK, scroller: true, bar: true }, 'red'],
   ['空狀態:整頁那一層的底內距被拿掉', { ...EMPTY_OK, framePadBottom: 0 }, 'red'],
@@ -441,19 +449,34 @@ const measurePage = (mode) => {
   const content = vp.firstElementChild?.firstElementChild
   const header = content ? [...content.children].find((c) => getComputedStyle(c).position === 'sticky') : null
   const rr = root.getBoundingClientRect()
-  let headerPoints = 0, headerCovered = 0
-  if (header) {
+  // 這個捲動區自己的捲軸(認法同上面的 barEl,兩個方向都算):浮出時畫在所有捲動內容上面,不是「卡片蓋到欄頭列」
+  const ownBars = [...root.querySelectorAll('[data-orientation][data-state]')].filter((c) => c.parentElement === root || c.closest('[data-radix-scroll-area-viewport]') === vp)
+  const sampleHeader = () => {
+    let points = 0, covered = 0, underBar = 0
     const hr = header.getBoundingClientRect()
     for (let y = Math.max(hr.top, rr.top) + 1; y <= Math.min(hr.bottom, rr.bottom) - 1; y += 8) {
       for (let x = Math.max(hr.left, rr.left) + 1; x <= Math.min(hr.right, rr.right) - 2; x += 8) {
-        headerPoints++
-        if (!header.contains(document.elementFromPoint(x, y))) headerCovered++
+        points++
+        const hit = document.elementFromPoint(x, y)
+        if (header.contains(hit)) continue
+        if (ownBars.some((b) => b.contains(hit))) underBar++
+        else covered++
       }
     }
+    return { points, covered, underBar }
+  }
+  let headerPoints = 0, headerCovered = 0, headerUnderBar = 0, headerControlCovered = NaN
+  if (header) {
+    ({ points: headerPoints, covered: headerCovered, underBar: headerUnderBar } = sampleHeader())
+    // 對照組:拿掉欄頭列的 z 值(= 卡片上的頭像 z-index 1 畫到它上面的那個形狀),同一個算法必須量得到;量完還原
+    const zBefore = header.style.zIndex
+    header.style.zIndex = 'auto'
+    headerControlCovered = sampleHeader().covered
+    header.style.zIndex = zBefore
   }
   return {
     ...out, vScrollable: vp.scrollHeight - vp.clientHeight, lastLaneBottom: lanes.length ? lanes.at(-1).getBoundingClientRect().bottom : NaN,
-    headerTop: header ? header.getBoundingClientRect().top : NaN, viewportTop: vp.getBoundingClientRect().top, headerPoints, headerCovered,
+    headerTop: header ? header.getBoundingClientRect().top : NaN, viewportTop: vp.getBoundingClientRect().top, headerPoints, headerCovered, headerUnderBar, headerControlCovered,
   }
 }
 

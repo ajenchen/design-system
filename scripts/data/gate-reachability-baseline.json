@@ -902,19 +902,19 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 4
+      "units": 3
     },
     "coverage:packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md": {
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 4
+      "units": 3
     },
     "coverage:packages/design-system/src/components/DataTable/data-table.spec.md": {
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 37
+      "units": 36
     },
     "coverage:packages/design-system/src/components/DataTable/filter-operators.spec.md": {
       "expires": "2027-03-01",
@@ -1106,7 +1106,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 10
+      "units": 9
     },
     "coverage:packages/design-system/src/components/SegmentedControl/segmented-control.spec.md": {
       "expires": "2027-03-01",
@@ -1298,7 +1298,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 52
+      "units": 50
     },
     "coverage:packages/design-system/src/tokens/density/density.spec.md": {
       "expires": "2027-03-01",

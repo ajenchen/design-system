@@ -8,9 +8,11 @@
  *
  *   node scripts/tests/lib/test-fast-scroll-gate-policy.mjs
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#比值閘的 A/A 修正子與雜訊底 「分支對 `ref~aa` 也跑同一個 `refRatioDecision`:**兩份參考都判 fail → fail**」 sha:30293ad48954
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白 「摘要只有舊單位(沒有張數)= 沒量到,以儀器失效的名義紅,不拿舊單位頂替」 sha:c7e07b04135d
  * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「(2) 長幀裡的 script 來源是我們建置裡的檔嗎?」 sha:22d15cc2b50a
  * @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
  * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
+ * @implements-reviewed 2026-12-17: 「持續空白」對照組表 AG Grid 那一列補一手出處(「本機用 `ag-grid-react` 37.0.0 建的對照頁」與原始碼網址);本檔引的那一句(只有舊單位 = 儀器失效)沒動,判定不用改
  */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -471,7 +473,7 @@ const presentedMean = (seq) => (seq[seq.length - 1][0] - seq[0][0]) / (seq.lengt
   // 把 `if (loaf)` 改成 `if (false)` 原本整套照樣全綠 —— 頁內程式只在瀏覽器裡跑,這裡只能驗它接在哪條線上)
   const observes = /observe\(\{ type: 'long-animation-frame', buffered: true \}\)/.test(gateSrc0) &&
     /\n {2}if \(loaf\) \{\n {4}try \{\n {6}new PerformanceObserver\(/.test(gateSrc0) &&
-    /const ATTRIBUTION = ATTRIBUTION_MODE !== 'off'\n/.test(gateSrc0) && /addInitScript\(INIT, \{ loaf: ATTRIBUTION \}\)/.test(gateSrc0)
+    /const ATTRIBUTION = ATTRIBUTION_MODE !== 'off'\n/.test(gateSrc0) && /addInitScript\(INIT, \{ loaf: ATTRIBUTION(?:, [^}]*)? \}\)/.test(gateSrc0)  // 2026-12-16:INIT 另帶 ag(AG Grid 37 示範頁的量法),loaf 仍要由 ATTRIBUTION 傳
   const defaultOn = /const ATTRIBUTION_MODE = arg\('attribution', 'on'\)/.test(gateSrc0)
   const returns = /loafs: S\.loafs\.filter\(\(l\) => l\.s \+ l\.d >= S\.t0\)/.test(gateSrc0)
   const sites = ['attributeLongFrames', 'compareAttribution', 'cpuInLongFrames', 'licenseHint', 'longTaskCoverage'].map((n) => [n, countCallSites(gateSrc0, n)])
@@ -779,11 +781,11 @@ const CB = {
       else { console.log(`✗ 行為:空白地板|${name}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-8).map((l) => '   ' + l).join('\n')}`); fail++ }
     }
   }
-  // ── 持續空白(追蹤 checkerboard 次數;2026-11-16 A25 覆核二修補;lib checkerboardDecision)── 呼叫端行為。
+  // ── 持續空白(追蹤裡有缺圖的合成幀數;2026-11-16 A25 覆核二修補、2026-12-16 BL-011 單位由「每層每幀一筆」改成「張」;lib checkerboardDecision)── 呼叫端行為。
   // 注入物件 { results, traceTrips }(與 --json 同形)。量測趟的空白取「已知盲點」那一列的形狀(白幀張數地板判過),追蹤趟次數取本機實測(出處見 CB)。
   {
     const pinBlank = (build, ms, run, native, pointer = 'pinned') => ({ build, mode: 'pinned', g: { ...usableG, blankLongestMs: ms, blankFrames: run, blankMaxBands: 8, blankSeries: seriesOf(run) }, frames: usableFrames, scrolled: GESTURE_PX, errors: [], setup: { pinnedInScroller: native }, pinnedPointer: pointer })
-    const tr = (build, counts, native, pointer = 'pinned', extra = {}) => counts.map((c, k) => ({ build, mode: 'pinned', i: k + 1, checkerboard: c, drawFrame: 80, scrolled: 18000, pinnedPointer: pointer, setup: { pinnedInScroller: native }, error: null, ...extra }))
+    const tr = (build, counts, native, pointer = 'pinned', extra = {}, oldPerFrame = 1) => counts.map((c, k) => ({ build, mode: 'pinned', i: k + 1, checkerboard: c * oldPerFrame, checkerboardFrames: c, checkerboardLayersMax: oldPerFrame, drawFrame: 80, scrolled: 18000, pinnedPointer: pointer, setup: { pinnedInScroller: native }, error: null, ...extra }))
     // Q2b 形狀:分支原生(釘選面板在共用捲動盒裡),參考與 A/A 那份由 G-P 移到中央欄(原生)
     const q2bResults = [
       ...[[127, 2], [205, 2], [267, 3]].map(([ms, run]) => pinBlank('branch', ms, run, true)),
@@ -802,24 +804,32 @@ const CB = {
     const sameTrace = [...tr('branch', sameMine, false), ...tr('main', sameRef, false), ...tr('main~aa', sameAA, false)]
     // --trace 的值在注入模式只當「這一步判持續空白」的開關(不建目錄;不含斜線,因為 runGate 拿參數拼檔名)
     const TR_ARGS = ['--ref=main', '--assert-max-blank-ms=600', '--mode=pinned', '--trace=unused-in-inject-mode']
-    const cbLine = /branch\/pinned:持續空白\(追蹤 checkerboard 次數\)/
+    const cbLine = /branch\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)/
     const cbCases = [
       [`同碼(${CB.behaviorSame[0]})→ 綠`, { results: sameResults, traceTrips: sameTrace }, TR_ARGS,
         (r) => r.status === 0 && new RegExp(`✓ ${cbLine.source}`).test(r.out)],
       [`Q2b 量級(${CB.q2b[0][0]})→ 紅;同一跑的白幀張數地板判過(它的已知盲點),紅的是這一項`, { results: q2bResults, traceTrips: q2bTrace }, TR_ARGS,
-        (r) => r.status === 1 && new RegExp(`✗ ${cbLine.source}`).test(r.out) && /checkerboard 次數地板/.test(r.out) && /✓ branch\/pinned:中央區最長連續空白中位數 205ms,比值規則對參考「main\/pinned」的 22ms 判 fail-cap/.test(r.out)],
+        (r) => r.status === 1 && new RegExp(`✗ ${cbLine.source}`).test(r.out) && /缺圖幀數地板/.test(r.out) && /✓ branch\/pinned:中央區最長連續空白中位數 205ms,比值規則對參考「main\/pinned」的 22ms 判 fail-cap/.test(r.out)],
       // 對照組(這一項拿掉 = 不帶 --trace):同一組資料只剩白幀張數地板,判綠 —— 證明擋住 Q2b 量級的是這一項,不是別的
       ['對照組|同一組 Q2b 資料不帶 --trace(這一項不判)→ 綠:只靠白幀張數擋不住', { results: q2bResults, traceTrips: q2bTrace }, TR_ARGS.filter((a) => !a.startsWith('--trace=')),
         (r) => r.status === 0 && !cbLine.test(r.out)],
+      // 2026-12-16(BL-011):判的是「有缺圖的合成幀數」,不是「每層每幀一筆」的事件數。單一捲動盒每列兩個黏住層,同一張幀常十幾層一起缺 ——
+      // 同碼那組張數原封不動、受測那份的舊單位灌成 17 倍(實測單幀最多 15–25 層):張數沒變 → 綠;判定退回舊單位這一格就紅(對照組)。
+      ['每幀多層同時缺(舊單位 17 倍、有缺圖的合成幀數與同碼相同)→ 綠,舊單位並排印', { results: sameResults, traceTrips: [...tr('branch', sameMine, false, 'pinned', {}, 17), ...tr('main', sameRef, false), ...tr('main~aa', sameAA, false)] }, TR_ARGS,
+        (r) => r.status === 0 && new RegExp(`✓ ${cbLine.source}`).test(r.out) && /舊單位\(每層每幀一筆,不進判定\)/.test(r.out)],
+      ['每幀多層同時缺、而且張數也到 Q2b 量級 → 紅(紅的是張數,不是層數)', { results: q2bResults, traceTrips: [...tr('branch', q2bMine, true, 'pinned', {}, 17), ...tr('main', q2bRef, false, 'center'), ...tr('main~aa', q2bAA, false, 'center')] }, TR_ARGS,
+        (r) => r.status === 1 && new RegExp(`✗ ${cbLine.source}`).test(r.out) && /缺圖幀數地板/.test(r.out)],
+      ['追蹤摘要只有舊單位(沒有「有缺圖的合成幀數」)→ 儀器失效,紅(不拿舊單位頂替)', { results: sameResults, traceTrips: [...tr('branch', sameMine, false).map(({ checkerboardFrames: _drop, ...t }) => t), ...tr('main', sameRef, false), ...tr('main~aa', sameAA, false)] }, TR_ARGS,
+        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)——\*\*儀器失效\*\*:受測「branch」3 趟追蹤一趟可用的都沒有/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
       ['帶 --trace 但沒有任何追蹤資料 → 儀器失效,紅(沒量到不當 0)', { results: q2bResults }, TR_ARGS,
-        (r) => r.status === 1 && /✗ main\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:參考「main」0 趟追蹤一趟可用的都沒有\(這一跑沒有任何追蹤資料/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
+        (r) => r.status === 1 && /✗ main\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)——\*\*儀器失效\*\*:參考「main」0 趟追蹤一趟可用的都沒有\(這一跑沒有任何追蹤資料/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
       ['受測那份的追蹤全部沒量到(追蹤摘要拿不到)→ 儀器失效,紅', { results: q2bResults, traceTrips: [...tr('branch', [NaN, NaN, NaN], true, 'pinned', { error: '儀器拿不到:trace 是空的' }), ...tr('main', q2bRef, false, 'center'), ...tr('main~aa', q2bAA, false, 'center')] }, TR_ARGS,
-        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:受測「branch」3 趟追蹤一趟可用的都沒有/.test(r.out) && /追蹤 #1 沒量到\(儀器拿不到:trace 是空的\)/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
+        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)——\*\*儀器失效\*\*:受測「branch」3 趟追蹤一趟可用的都沒有/.test(r.out) && /追蹤 #1 沒量到\(儀器拿不到:trace 是空的\)/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
       // 2026-12-13 PR 192 規格核對非必修 ②:「沒有受測建置」那一行原本沒有任何一格走到,拿掉標記測試仍綠
       ['只有參考與 A/A 的量測與追蹤、沒有受測建置 → 儀器失效,紅(帶 INSTRUMENT-FAIL)', { results: q2bResults.filter((r) => r.build !== 'branch'), traceTrips: [...tr('main', q2bRef, false, 'center'), ...tr('main~aa', q2bAA, false, 'center')] }, TR_ARGS,
-        (r) => r.status === 1 && /✗ \*\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:沒有受測建置的量測或追蹤,判不了\(INSTRUMENT-FAIL\)/.test(r.out)],
+        (r) => r.status === 1 && /✗ \*\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)——\*\*儀器失效\*\*:沒有受測建置的量測或追蹤,判不了\(INSTRUMENT-FAIL\)/.test(r.out)],
       ['追蹤趟的機制與 G-P 不符(參考那份還在釘選欄轉發、受測原生)→ 儀器失效,紅', { results: q2bResults, traceTrips: [...tr('branch', q2bMine, true), ...tr('main', q2bRef, false, 'pinned'), ...tr('main~aa', q2bAA, false, 'center')] }, TR_ARGS,
-        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:追蹤趟的釘選欄滾輪/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
+        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)——\*\*儀器失效\*\*:追蹤趟的釘選欄滾輪/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
     ]
     for (const [name, payload, args, want] of cbCases) {
       const r = runGate(payload, args)

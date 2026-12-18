@@ -17,7 +17,16 @@
  * 不可以注入 `::-webkit-scrollbar` 去逼出捲軸 —— 那會建立自繪捲軸,把要觀測的原生配色換掉
  * (repo 既有的 data-table-scrollbar-visibility.mjs 就是這樣,所以它答不了顏色問題)。
  *
- * 對照組 `--selftest`:強制 `color-scheme: light` 於暗色主題,S1 必須紅。
+ * **量哪裡(2026-12-17 起,單盒結構 BL-011)**:捲動盒 `[data-datatable-hscroll]` 自己的捲軸藏起來了,看得到的是兩條原生代理
+ * (`[data-datatable-vscroll-proxy]` 直、`[data-datatable-hscroll-proxy]` 橫)與右下角的交會方塊(`[data-datatable-scroll-corner]`,
+ * 空的原生捲動元素,瀏覽器畫)。厚度量代理、軌道取代理上的點、交會方塊取右下角那一塊的正中央(直軌道的 x、橫軌道的 y)——
+ * 交會方塊元素不在時取到的是露出來的表格底色,S2 照樣紅。2026-12-17 前這支閘量的是捲動盒自己的捲軸,在單盒結構上恆為 0px,
+ * S3 紅、S1 / S2 完全沒量(整合分支 cc2a6314b、9c0f193de 兩輪都紅在這裡);同時右下角真的露出表格底色(淺色 255 對軌道 250、深色 29 對 43)。
+ *
+ * 對照組 `--selftest`(兩組,各自只准紅在它該紅的那一條):
+ *   (甲) 強制 `color-scheme: light` 於暗色主題 → S1 必須紅(捲軸沒跟著主題翻);
+ *   (乙) 把交會方塊藏起來(= 2026-12-17 修前的形狀)→ 暗色的 S2 必須紅(29 對 43)、S1 / S3 不紅;亮色那一條差 5 階(255 對 250),
+ *       在 S2 的容許差 6 以內,紅不紅都不算答錯(容許差是為了原生捲軸的邊緣取樣,沒有為這個對照組改)。
  *
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
  * Storybook 回報渲染完成(含 play)+ render-health + 捲動區 `[data-datatable-hscroll]` 本身出現 → 切 theme(beforeSettle)
@@ -47,12 +56,24 @@ const show = (c) => `rgb(${c.join(',')})`
 const server = await startA11yStaticServer({ rootDirectory: BUILD, defaultFile: 'iframe.html' })
 process.once('exit', (code) => { if (code && server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', ')) })
 const base = server.origin
-let fail = 0
-const ck = (n, ok, d = '') => { console.log(`${ok ? '✓' : '✗'} ${n}${d ? ' | ' + d : ''}`); if (!ok) fail++ }
-const seen = {}
 /** story 開不起來(StoryRenderInstrumentError):儀器失效,結尾 exit 2 */
 let instrumentFailure = null
-try {
+
+/** 對照組的注入:甲 = 捲軸不跟主題翻;乙 = 交會方塊不見(修前的形狀) */
+const SABOTAGE_CSS = {
+  scheme: ':root,[data-theme]{color-scheme:light !important}',
+  corner: '[data-datatable-scroll-corner]{display:none !important}',
+}
+
+/**
+ * 兩個主題各量一次。
+ * @param {null | 'scheme' | 'corner'} sabotage
+ * @returns {Promise<string[]>} 紅掉的條目代號(S1 / S2-light / S2-dark / S3-light / S3-dark)
+ */
+async function measure(sabotage) {
+  const red = []
+  const ck = (id, n, ok, d = '') => { console.log(`${ok ? '✓' : '✗'} ${n}${d ? ' | ' + d : ''}`); if (!ok) red.push(id) }
+  const seen = {}
   for (const theme of ['light', 'dark']) {
     // `--single-process` 下一個 browser 只能一個 context,所以每個主題重開一次(沙箱參數由 launchBrowser 統一給)。
     const browser = await launchBrowser({
@@ -65,7 +86,7 @@ try {
         // 切 theme(與對照組的強制樣式)放在靜止判定之前:它引起的顏色過渡與重排也要等到靜止才量
         beforeSettle: async (p) => {
           await p.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme)
-          if (SELFTEST) await p.addStyleTag({ content: ':root,[data-theme]{color-scheme:light !important}' })
+          if (sabotage) await p.addStyleTag({ content: SABOTAGE_CSS[sabotage] })
         },
         settleFrames: 10,
         notFound: server.notFound,
@@ -78,47 +99,72 @@ try {
     }
 
     const info = await page.evaluate(() => {
-      const el = document.querySelector('[data-datatable-hscroll]')
-      const r = el.getBoundingClientRect()
+      const rect = (el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) } }
+      const vp = document.querySelector('[data-datatable-vscroll-proxy]')
+      const hp = document.querySelector('[data-datatable-hscroll-proxy]')
       return {
-        x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height),
-        v: el.offsetWidth - el.clientWidth, hb: el.offsetHeight - el.clientHeight,
+        vp: vp ? rect(vp) : null, hp: hp ? rect(hp) : null,
+        v: vp ? vp.offsetWidth - vp.clientWidth : 0, hb: hp ? hp.offsetHeight - hp.clientHeight : 0,
+        corner: !!document.querySelector('[data-datatable-scroll-corner]')?.getClientRects().length,
         cs: getComputedStyle(document.documentElement).colorScheme,
       }
     })
-    ck(`S3 ${theme}:真的量到佔位捲軸(否則下面全是空轉)`, info.v > 0 && info.hb > 0, `垂直 ${info.v}px / 水平 ${info.hb}px、color-scheme=${info.cs}`)
+    ck(`S3-${theme}`, `S3 ${theme}:真的量到佔位捲軸(否則下面全是空轉)`, info.v > 0 && info.hb > 0, `垂直 ${info.v}px / 水平 ${info.hb}px、color-scheme=${info.cs}`)
     if (!(info.v > 0 && info.hb > 0)) { await browser.close(); continue }
 
-    const shot = join(REPO, `.git/governance-runtime/scrollbar-${theme}.png`)
-    const buf = await page.screenshot()
-    const png = PNG.sync.read(buf)
-    const right = info.x + info.w, bottom = info.y + info.h
-    const vTrack = px(png, right - Math.ceil(info.v / 2), info.y + Math.round(info.h * 0.8))
-    const hTrack = px(png, info.x + Math.round(info.w * 0.9), bottom - Math.ceil(info.hb / 2))
-    const corner = px(png, right - Math.ceil(info.v / 2), bottom - Math.ceil(info.hb / 2))
+    const png = PNG.sync.read(await page.screenshot())
+    const vx = info.vp.x + info.vp.w - Math.ceil(info.v / 2)
+    const hy = info.hp.y + info.hp.h - Math.ceil(info.hb / 2)
+    const vTrack = px(png, vx, info.vp.y + Math.round(info.vp.h * 0.8))
+    const hTrack = px(png, info.hp.x + Math.round(info.hp.w * 0.9), hy)
+    const corner = px(png, vx, hy)
     seen[theme] = { vTrack, hTrack, corner }
-    ck(`S2 ${theme}:右下交會方塊與垂直軌道同色`, same(corner, vTrack), `交會 ${show(corner)} / 垂直軌道 ${show(vTrack)} / 水平軌道 ${show(hTrack)}`)
-    void shot
+    ck(`S2-${theme}`, `S2 ${theme}:右下交會方塊與垂直軌道同色`, same(corner, vTrack), `交會 ${show(corner)} / 垂直軌道 ${show(vTrack)} / 水平軌道 ${show(hTrack)}${info.corner ? '' : ' / 交會方塊元素不在'}`)
     await browser.close()
   }
   // 儀器失效時不判 S1:少一個主題的量測不能當成「顏色沒翻」(沒量到 ≠ 沒問題,結尾另以 exit 2 紅)
   if (!instrumentFailure) {
     if (seen.light && seen.dark) {
-      ck('S1 暗色的軌道顏色 ≠ 亮色的軌道顏色(color-scheme 真的生效)',
+      ck('S1', 'S1 暗色的軌道顏色 ≠ 亮色的軌道顏色(color-scheme 真的生效)',
         !same(seen.light.vTrack, seen.dark.vTrack, 10), `亮 ${show(seen.light.vTrack)} / 暗 ${show(seen.dark.vTrack)}`)
-    } else { ck('S1 兩個主題都有量到', false, '缺其中一個') }
+    } else { ck('S1', 'S1 兩個主題都有量到', false, '缺其中一個') }
   }
-} finally { await server.stop() }
+  return red
+}
 
-if (instrumentFailure) {
+const instrumentExit = () => {
   // story 開不起來是儀器失效(exit 2):不是產品裁決,也絕不算通過(selftest 亦同 —— 不得算成「對照組如預期紅」)
   console.error(`✗ ${instrumentFailure.message}`)
   console.error('✗ data-table-scrollbar-color:儀器失效 —— 這次沒有量完兩個主題')
   process.exit(2)
 }
-if (SELFTEST) {
-  if (fail === 0) { console.log('\n✗ 對照組:強制 color-scheme:light 之後斷言全過 —— 量具該紅沒紅'); process.exit(1) }
-  console.log(`\n✓ 對照組:${fail} 條如預期紅(量具有效)`); process.exit(0)
-}
-console.log(fail ? `\n✗ ${fail} 項未通過` : '\n✓ 捲軸跟著主題翻,交會方塊與軌道同色')
-process.exit(fail ? 1 : 0)
+const sameSet = (a, b) => a.length === b.length && [...a].sort().join('|') === [...b].sort().join('|')
+
+let exitCode = 0
+try {
+  if (SELFTEST) {
+    // 每一組只准紅在它該紅的那一條:多紅、少紅都算量具答錯
+    const CONTROLS = [
+      { sabotage: 'scheme', name: '甲 強制 color-scheme:light', want: ['S1'], may: [] },
+      { sabotage: 'corner', name: '乙 交會方塊藏起來(修前的形狀)', want: ['S2-dark'], may: ['S2-light'] },
+    ]
+    for (const c of CONTROLS) {
+      console.log(`\n── 對照組 ${c.name} ──`)
+      const red = await measure(c.sabotage)
+      if (instrumentFailure) break
+      const ok = sameSet(red.filter((id) => !c.may.includes(id)), c.want)
+      console.log(`${ok ? '✓' : '✗'} 對照組 ${c.name}:應紅 ${c.want.join('、')}${c.may.length ? `(${c.may.join('、')} 紅不紅都可)` : ''} / 實際紅 ${red.join('、') || '(沒有)'}`)
+      if (!ok) exitCode = 1
+    }
+    if (!instrumentFailure) console.log(exitCode ? '\n✗ 對照組:量具該紅的沒紅,或紅錯了條' : '\n✓ 對照組:兩組都只紅在該紅的那一條(量具有效)')
+  } else {
+    const red = await measure(null)
+    if (!instrumentFailure) {
+      console.log(red.length ? `\n✗ ${red.length} 項未通過` : '\n✓ 捲軸跟著主題翻,交會方塊與軌道同色')
+      exitCode = red.length ? 1 : 0
+    }
+  }
+} finally { await server.stop() }
+
+if (instrumentFailure) instrumentExit()
+process.exit(exitCode)

@@ -5,7 +5,7 @@
   },
   "totalKB": 2243.9,
   "entriesKB": {
-    "components/DataTable/data-table.js": 230.1,
+    "components/DataTable/data-table.js": 254.3,
     "components/AgentPanel/agent-panel.js": 76.5,
     "components/TreeView/tree-view.js": 72,
     "components/Sidebar/sidebar.js": 69.3,

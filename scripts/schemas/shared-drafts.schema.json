@@ -30,6 +30,20 @@
         "head": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
       }
     },
+    "stateCompare": {
+      "description": "逐狀態對照收據(BL-509 (2);work-process「每一包」第 1 點):改到預覽看得見的元件原始碼(scripts/tools/release-orchestrator.mjs PRODUCT_VISIBLE,範例檔與只改註解的不算)的包必填。receipt = node scripts/tools/state-compare.mjs --diff 寫的收據檔(絕對路徑,或相對草稿所在資料夾);起點建置要拍 changedRange.base、修後建置要拍 changedRange.head 的那幾支檔,收據的範例要涵蓋每一個改到的元件資料夾,每處差異寫原因。merge-point --check-draft 驗(stateCompareProblems)",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["receipt"],
+        "properties": {
+          "receipt": { "type": "string", "minLength": 1 },
+          "note": { "type": "string", "minLength": 1, "description": "這份收據拍了哪些範例、為什麼挑這些(給核對者看)" }
+        }
+      }
+    },
     "dsChanges": {
       "description": "變更帳本這一版那一節要加的條目。entry 的欄位照 packages/design-system/tools/changes/ledger.mjs(條目形狀)與 props-naming.md「相容政策」;backlog 只寫套用後是 done 的編號。",
       "type": "array",

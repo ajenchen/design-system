@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**送出的任何一幀,中央捲動區都不得有任何一帶是空的** —— 而且**不得為了達成它而讓幀距或長工變差**。」 sha:be199dfb6b3d
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**送出的任何一幀,中央捲動區都不得有任何一帶是空的** —— 而且**不得為了達成它而讓幀距或長工變差**。」 sha:2733ecaf5c1e
  * @implements-reviewed 2026-12-13: 六之三這版(BL-011 第 1 步)只把「元素快取」那一條的 v8 寫法改成 v9(新字「`table.store.state`(v8 `table.getState()`)」);門檻、量法與零空白目的地都沒變,本檔判定不用改
+ * @implements-reviewed 2026-12-17: 六之三這版只把三段歷史紀錄逐字搬到 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md,原處各留一段索引(新字「同一輪量到、但沒有採用的三條(2026-09-10,三容器結構)與當時的根因」「出殼的判準(2026-09-11;列殼已停用,判準不再作用)」);本檔引的句子、門檻與量法一字未改,判定不用改
+ * @implements-reviewed 2026-12-17: 六之三同一天再加一段「單列操作只重畫那一列(2026-12-17,BL-011)」與機械閘的 R6(勾一列 / 編一格只重算那一列,由列快取閘與捲動成本閘守);本檔引的句子、門檻與量法都沒動,判定不用改
+ * @implements-reviewed 2026-12-17: 六之三同一天第三次改:加一段「鍵盤捲一列只動換進來的那一列(2026-12-17,BL-011)」與機械閘的 S1(由捲動成本閘守),「單列操作只重畫那一列」的毫秒數改成指到證據檔;本檔引的句子、門檻與量法都沒動,判定不用改
+ * @implements-reviewed 2026-12-17: 六之三同一天第四、五、六次改:第四次加「只有開始捲動那一刻名片開著的那一列照舊換成輕量版」與機械閘的 S2,第五次再補一句「捲動途中才打開的名片(開啟延遲在捲動中才到)打開的那一刻同樣只換那一列 —— 捲動期間沒有名片開著」、472 / 1682 兩個數字標明起點是哪一個提交,機械閘加 S3(名片正要開時慢慢捲,由捲動成本閘守),第六次把 S3 的儀器條件改成「名片打開的那一趟,打開之前相鄰兩次捲動隔了 140ms 以上 = 中途停過」(名片沒打開的那一趟不看間隔);本檔引的句子、門檻與量法都沒動,判定不用改
  * @gate-contract
  *   保證: 快速捲動時使用者看得到的畫面不會塌(中央區不出現空白帶、列殼會補齊),
  *         以及相對 main 沒有真實的效能回歸
@@ -17,7 +21,10 @@
  *            否則走灰區同一條路;中央區最長連續空白照舊超過 1.5 倍直接紅(放寬的證據不適用於它,見 `RATIO_CHECKS`),但另有白幀張數地板:
  *            分支要比參考(A/A 那份有量到時取兩份較多的)多出 2 張以上的連續白幀才紅,參考是不是 0 同一條式子(lib `blankDecision`,
  *            2026-11-16 覆核二 MF-R1)。白幀張數數不到「整片白而且不變」(截圖串流不重送,持續的白只算 1 張),所以持續空白另由 pinned 步驟
- *            (帶 --trace)的 CDP 追蹤 checkerboard 次數判:同一條式子、地板 15 次(lib `checkerboardDecision`,A25 覆核二修補);
+ *            (帶 --trace)的 CDP 追蹤「有缺圖的合成幀數」判:同一條式子、地板 15 張(lib `checkerboardDecision`,A25 覆核二修補;
+ *            2026-12-17 單位由事件筆數改成張數:事件是每張幀、每個缺圖的層各一筆,單一捲動盒每列兩個黏住圖層把筆數灌大(同一輪 258–383 筆 = 25–32 張),
+ *            層數不是「白了多久」。對照組(同機 n=3):AG Grid 37 示範頁與緩衝 0 列的建置紅,main、單一直向捲動盒、現行結構過;
+ *            數字、像素並排欄位與已知限制住 spec「持續空白」的「單位」);
  *            追蹤資料缺 = 儀器失效紅。1.25–1.5 的灰區先算單側精確
  *            Mann–Whitney,分得開才紅,分不開才交錯加量再判(lib `refRatioDecision`;1ef86547 零個執行期檔案改動
  *            卻量到 1.38×)。≤ 1.25 與舊判準逐位元相同。要不要加量只問 lib `nextExtraRound`:每一輪(含第一輪)
@@ -79,6 +86,8 @@
  * 用法:
  *   node scripts/gates/browser/data-table-fast-scroll.mjs [--static=<dir>] [--label=<名>] [--runs=3] [--mode=wheel,mouse]
  *     [--builds=main=<dir>,branch=<dir>](多個 build 對照,取代 --static/--label)
+ *     (某一份寫成 `<名>=<dir>#<頁面網址>` = 不是 Storybook 的頁面,例:標竿 AG Grid 37 示範頁 `AG=<dist>#/index.html?q=pin500`,
+ *      量測屬性在頁內補上,只供本機四組同機對照,CI 不帶)
  *     [--story=<id>] [--viewport=1400x800] [--dpr=1](deviceScaleFactor,Retina 用 2)[--smooth=on|off](off = --disable-smooth-scrolling)
  *     [--cpu-throttle=1](CDP Emulation.setCPUThrottlingRate;4–6 約等於 GitHub ubuntu runner,重現慢機器的白區)
  *     [--ticks=40] [--tick-ms=16] [--settle-ms=1000] [--start=<px>](起始 scrollTop,預設 0)
@@ -166,7 +175,7 @@ const JSON_OUT = arg('json', '')
 // + gzip 原始 trace + 靜止時的 LayerTree 摘要,並排表印進 log —— 比值紅的當下不用下載就看得到成本在哪條執行緒(lib/cdp-trace-summary.mjs;
 // headless 下每幀時間無效,CPU 工作量有效,M32(g))。Tracing 本身有開銷,所以追蹤趟一律與量空白 / 長工 / 幀距的量測趟分開跑。
 //   · pinned + `--ref`(`traceJudged`):**計分**(2026-11-16 A25 覆核二修補)—— 三份建置(含 A/A 那份)× `--runs` 輪、同一套輪轉,
-//     每趟的 checkerboard 次數進 RATIO_CHECKS.checkerboard(持續空白;lib `checkerboardDecision`)。追蹤資料缺 → 儀器失效紅。
+//     每趟有缺圖的合成幀數(`checkerboardFrames`;事件筆數並排印、不進判定)進 RATIO_CHECKS.checkerboard(持續空白;lib `checkerboardDecision`)。追蹤資料缺 → 儀器失效紅。
 //   · 其餘模式:參考與受測各 1 趟,不計分(checkerboard 的地板只用 pinned 的同碼資料定過)。
 const TRACE_DIR = arg('trace', '')
 const ASSERT_PAINT = arg('assert-max-paint-blank', '')
@@ -250,7 +259,9 @@ if (!['on', 'off', 'cpu'].includes(ATTRIBUTION_MODE)) { console.error(`✗ --att
 const ATTRIBUTION = ATTRIBUTION_MODE !== 'off'
 const CSS_INJECT = arg('css', '') // 消融實驗用:載入後注入一段 CSS(例:關掉某個動畫),同一個 build 比較有無
 const BUILDS = arg('builds', '')
-  ? arg('builds', '').split(',').map((s) => { const i = s.indexOf('='); return { label: s.slice(0, i), dir: resolve(s.slice(i + 1)) } })
+  // `<名>=<dir>#<頁面網址>`(2026-12-16 BL-011 四組同機):標竿 AG Grid 37 本身的示範頁(不是 Storybook)—— 量測前在頁內只加 DS 量測屬性(INIT 的 ag 段),
+  // 不改版面;只供本機對照量測用,CI 不帶。
+  ? arg('builds', '').split(',').map((s) => { const i = s.indexOf('='); const [d, u] = s.slice(i + 1).split('#'); return { label: s.slice(0, i), dir: resolve(d), ...(u ? { url: u, ag: true } : {}) } })
   : [{ label: arg('label', 'build'), dir: resolve(arg('static', process.env.DT_STATIC || join(REPO, 'storybook-static'))) }]
 {
   // A/A 那一份:參考建置的同一個目錄(selftest 與注入模式不加;參考不在 --builds 裡也不加 —— 那時比值本來就是 no-ref)
@@ -262,7 +273,7 @@ if (!SELFTEST && !(RUNS >= 1)) { console.error('✗ --runs 必須 ≥ 1(0 次會
 // 注入模式(`--inject-runs`,見下方)完全不開瀏覽器、不讀任何 build,所以不檢查 build 在不在。
 // 2026-09-20 起夜間 harness(沒有先建 Storybook)每晚都紅在這一行:meta-test 的四題行為對照組
 // 全部因為「沒有 iframe.html」在判定段之前就退出 —— 量的是環境,不是判定段的行為(M37)。
-if (!arg('inject-runs', '')) for (const b of BUILDS) if (!existsSync(join(b.dir, 'iframe.html'))) { console.error(`✗ ${b.label}:${b.dir} 沒有 iframe.html(build 不完整或路徑錯)`); process.exit(1) }
+if (!arg('inject-runs', '')) for (const b of BUILDS) if (!existsSync(join(b.dir, b.ag ? 'index.html' : 'iframe.html'))) { console.error(`✗ ${b.label}:${b.dir} 沒有 iframe.html(build 不完整或路徑錯)`); process.exit(1) }
 
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
 // (--builds 的每一份建置各自凍結;負對照頁的暫存目錄沒有 build-info.json,照舊直接服務。)
@@ -286,7 +297,23 @@ const runnerFingerprint = () => {
 }
 
 // ── 頁內:最早期樁(commit 計數 / long task / scroll 與 wheel 事件計數)──
-const INIT = ({ loaf }) => {
+const INIT = ({ loaf, ag }) => {
+  if (ag) {
+    // AG Grid 37 示範頁 → DS 量測屬性(只加屬性 / class,不改版面):捲動盒 .ag-grid-viewport、黏頂表頭 .ag-header、每列三條 lane(左 / 中 / 右段)
+    const tag = () => {
+      const vp = document.querySelector('.ag-grid-viewport'); if (vp && !vp.hasAttribute('data-datatable-hscroll')) vp.setAttribute('data-datatable-hscroll', '')
+      const hd = document.querySelector('.ag-header'); if (hd && !hd.classList.contains('dtHeaderRowGroup')) hd.classList.add('dtHeaderRowGroup')
+      for (const [cls, side] of [['ag-grid-pinned-left-cells', 'left'], ['ag-grid-scrolling-cells', 'center'], ['ag-grid-pinned-right-cells', 'right']]) {
+        for (const el of document.querySelectorAll('.ag-row[row-index] > .' + cls)) {
+          const ri = el.parentElement.getAttribute('row-index')
+          if (el.getAttribute('data-row-index') !== ri) { el.setAttribute('data-row-index', ri); el.setAttribute('data-datatable-panel', side) }
+        }
+      }
+    }
+    const mo = new MutationObserver(tag)
+    const start = () => { mo.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['row-index'] }); tag() }
+    if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start)
+  }
   const S = (window.__fs = { commits: 0, scrollEvents: 0, wheelTs: [], longs: [], loafs: [], frames: [], on: false })
   const renderers = new Map()
   window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
@@ -321,20 +348,27 @@ const START_SAMPLER = ({ sabotage, startPx, band }) => {
   // 列只取中央面板裡的(修前捲動盒就是中央面板,兩代結構同一個答案)。
   if (!cb) return { crashed: true }
   const centerRows = cb.matches('[data-datatable-panel="center"]') ? cb : (cb.querySelector('[data-datatable-panel="center"]') ?? cb)
+  // 列查詢涵蓋三代結構(2026-12-14 BL-011 單盒結構):中央 / 左區可能是一個面板(main、F2),也可能是每列一條 lane(單盒結構,照 AG 37)——
+  // 一律查「所有該區 lane / 面板底下的列」。修前只查第一個面板,在 lane 結構下只會看到一列。
+  const centerQ = (sel) => (cb.matches('[data-datatable-panel="center"]') ? cb.querySelectorAll(sel) : cb.querySelectorAll(`[data-datatable-panel="center"] ${sel}, [data-datatable-panel="center"]${sel}`))
+  const centerRowList = (suffix = '') => centerQ(`[data-row-index]${suffix}`)
+  const leftRowList = () => (left ? document.querySelectorAll('[data-datatable-panel="left"] [data-row-index], [data-datatable-panel="left"][data-row-index]') : cb.querySelectorAll('[data-row-index]'))
   if (cb.scrollHeight <= cb.clientHeight + 1) return { noOverflow: true }
   cb.scrollTop = startPx
   const cbRect0 = cb.getBoundingClientRect()
   if (sabotage) {
     // 對照組 (a):假列用 position:fixed 釘在面板的螢幕座標上,不論怎麼捲都「在視窗內」;React 只動自己的節點,多一個外來子節點不會壞。
     const leftRect = (left ?? cb).getBoundingClientRect()
+    // 釘在看得見的列帶裡(band);lane 結構下第一個左 lane 可能是可視範圍外的骨架帶,不能拿它的 top
+    const fakeLeft = band ? band.left : leftRect.left, fakeTop = band ? band.top : leftRect.top
     const mk = (idx, k, withCell) => {
       const d = document.createElement('div'); d.setAttribute('data-row-index', String(idx)); d.setAttribute('data-fs-fake', '')
-      d.style.cssText = `position:fixed;left:${leftRect.left}px;top:${leftRect.top + 60 + k * 40}px;width:40px;height:40px;pointer-events:none`
+      d.style.cssText = `position:fixed;left:${fakeLeft}px;top:${fakeTop + 60 + k * 40}px;width:40px;height:40px;pointer-events:none`
       if (withCell) { const c = document.createElement('div'); c.setAttribute('role', 'cell'); d.appendChild(c) }
       return d
     }
     for (let k = 0; k < 5; k++) (left ?? cb).appendChild(mk(9990 + k, k, true))   // 左有、中間沒有 → 列缺
-    ;(left ?? cb).appendChild(mk(9995, 5, true)); cb.appendChild(mk(9995, 5, true)) // 兩邊都有、中間格子空 → 格空
+    ;(left ?? cb).appendChild(mk(9995, 5, true)); centerRows.appendChild(mk(9995, 5, true)) // 兩邊都有、中間格子空 → 格空
   }
   S.frames = []; S.on = true; S.t0 = performance.now()
   let lastCommits = S.commits, lastScroll = S.scrollEvents, lastT = performance.now()
@@ -344,12 +378,12 @@ const START_SAMPLER = ({ sabotage, startPx, band }) => {
     const bandTop = band ? band.top : cbRect.top, bandBottom = band ? band.bottom : cbRect.bottom
     const H = bandBottom - bandTop
     const map = new Map()
-    for (const r of centerRows.querySelectorAll('[data-row-index]')) map.set(r.getAttribute('data-row-index'), r)
-    const real = centerRows.querySelectorAll('[data-row-index]:not([data-fs-fake])')
+    for (const r of centerRowList()) map.set(r.getAttribute('data-row-index'), r)
+    const real = centerRowList(':not([data-fs-fake])')
     let rTop = 0, rBot = 0
     if (real.length) { const a = real[0].getBoundingClientRect(), b = real[real.length - 1].getBoundingClientRect(); rTop = Math.min(a.top, b.top) - bandTop; rBot = Math.max(a.bottom, b.bottom) - bandTop }
     let visible = 0, missing = 0, empty = 0
-    for (const r of (left ?? cb).querySelectorAll('[data-row-index]')) {
+    for (const r of leftRowList()) {
       const rr = r.getBoundingClientRect()
       if (rr.bottom <= bandTop || rr.top >= bandBottom) continue
       visible++
@@ -359,8 +393,9 @@ const START_SAMPLER = ({ sabotage, startPx, band }) => {
       for (const cell of c.querySelectorAll('[role="cell"],[role="gridcell"]')) { if (cell.firstElementChild || cell.textContent.trim() !== '') { has = true; break } }
       if (!has) empty++
     }
-    // 左面板落後量:修前它是自己的捲動盒(JS 同步 scrollTop);修後它在捲動盒裡,結構上不可能落後(記成同一個值)
-    S.frames.push({ t, dt: t - lastT, shells: centerRows.querySelectorAll('[data-row-shell]').length, st: cb.scrollTop, lst: left ? (cb.contains(left) ? cb.scrollTop : left.scrollTop) : null, H, visible, missing, empty, rTop, rBot, rows: real.length, commits: S.commits - lastCommits, scrolls: S.scrollEvents - lastScroll })
+    // 左面板落後量:修前它是自己的捲動盒(JS 同步 scrollTop);修後它在捲動盒裡(F2 的左面板、單盒結構 每列的左 lane 都是),結構上不可能落後(記成同一個值)。
+    // 殼列數同樣查所有中央 lane / 面板(centerQ),不是只查第一個
+    S.frames.push({ t, dt: t - lastT, shells: centerQ('[data-row-shell]').length, st: cb.scrollTop, lst: left ? (cb.contains(left) ? cb.scrollTop : left.scrollTop) : null, H, visible, missing, empty, rTop, rBot, rows: real.length, commits: S.commits - lastCommits, scrolls: S.scrollEvents - lastScroll })
     lastT = t; lastCommits = S.commits; lastScroll = S.scrollEvents
   }
   const loop = () => { if (!S.on) return; sample(); requestAnimationFrame(loop) }
@@ -368,7 +403,7 @@ const START_SAMPLER = ({ sabotage, startPx, band }) => {
   const leftR = left ? left.getBoundingClientRect() : null
   const leftPt = leftR && band ? { x: Math.max(leftR.left, band.left) + Math.min(40, (Math.min(leftR.right, band.right) - Math.max(leftR.left, band.left)) / 2), y: band.cy } : null
   // 釘選面板在不在共用捲動盒裡 = 釘選欄上的滾輪是原生捲動(2026-11-05 Q2b 起)還是元件轉發(修前)
-  return { ok: true, hasLeft: !!left, pinnedInScroller: !!left && cb.contains(left), px: leftPt?.x ?? null, py: leftPt?.y ?? null, rows: centerRows.querySelectorAll('[data-row-index]:not([data-fs-fake])').length, H: band ? band.bottom - band.top : cb.clientHeight, scrollHeight: cb.scrollHeight, cx: band ? band.cx : cbRect0.left + cbRect0.width / 2, cy: band ? band.cy : cbRect0.top + cbRect0.height / 2, hookOk: window.__REACT_DEVTOOLS_GLOBAL_HOOK__.renderers.size > 0, longtaskErr: S.longtaskErr || null }
+  return { ok: true, hasLeft: !!left, pinnedInScroller: !!left && cb.contains(left), px: leftPt?.x ?? null, py: leftPt?.y ?? null, rows: centerRowList(':not([data-fs-fake])').length, H: band ? band.bottom - band.top : cb.clientHeight, scrollHeight: cb.scrollHeight, cx: band ? band.cx : cbRect0.left + cbRect0.width / 2, cy: band ? band.cy : cbRect0.top + cbRect0.height / 2, hookOk: window.__REACT_DEVTOOLS_GLOBAL_HOOK__.renderers.size > 0, longtaskErr: S.longtaskErr || null }
 }
 
 // ── 頁內:合成滾輪事件(wheel / pinned 模式)。逾時的刻度一次補齊,模擬主執行緒卡住時輸入事件排隊再一起送到。──
@@ -431,6 +466,18 @@ const ANALYZE_FRAMES = async ({ list, band }) => {
   const cb0 = cb.getBoundingClientRect(), lr0 = left ? left.getBoundingClientRect() : null
   const r = band ? { left: band.centerLeft, top: band.top, width: band.centerRight - band.centerLeft, height: band.bottom - band.top, bottom: band.bottom } : cb0
   const lr = lr0 && band ? { left: Math.max(lr0.left, band.left), top: band.top, width: Math.min(lr0.right, band.right) - Math.max(lr0.left, band.left), height: band.bottom - band.top } : lr0
+  // 釘選區看得見的那一塊(2026-12-16,BL-011):單一捲動盒的釘選欄是每列一個黏住層,缺圖時白的是釘選區 —— 只看中央區看不到它。
+  // 面板在捲動盒裡(單一捲動盒 / 單一面板)→ 列帶扣掉中央區剩下的兩側;面板在盒外(兩容器)→ 面板自己的盒。寬不到 16px 當作沒有這一區。
+  const table = cb.closest('[role="table"], [role="grid"]') ?? cb.parentElement
+  const pinX = (side) => {
+    const el = (table ?? document).querySelector('[data-datatable-panel="' + side + '"]')
+    if (!el) return null
+    let x0, x1
+    if (band && cb.contains(el)) { x0 = side === 'left' ? band.left : band.centerRight; x1 = side === 'left' ? band.centerLeft : band.right }
+    else { const q = el.getBoundingClientRect(); x0 = q.left; x1 = q.right }
+    return x1 - x0 >= 16 ? { left: x0, width: x1 - x0 } : null
+  }
+  const pinL = pinX('left'), pinR = pinX('right')
   const out = []
   for (const f of list) {
     const img = new Image(); img.src = 'data:image/png;base64,' + f.data
@@ -447,12 +494,12 @@ const ANALYZE_FRAMES = async ({ list, band }) => {
     // 帶內「有內容」= 至少 1 個「內容像素列」:該列(每 2px 取一列、每 8px 取一點)有 ≥ 3 個墨跡點、且墨跡點不到 90% 寬 ——
     // 滿寬的那種列是列分隔線(1px,neutral-4),不算內容(Codex R9 指出固定帶會被捲進來的分隔線騙過);
     // 墨跡門檻 < 250(PNG 幀白底 = 255),讓 DS 骨架色(≈ 240)與文字、頭像都算墨跡。假設淺色主題(story 是淺色)。
-    const contentRows = (bx, by, bw, bh) => {
+    const contentRows = (bx, by, bw, bh, step = 8) => {
       const x0 = Math.round(bx * k), y0 = Math.round(by * k), w = Math.max(1, Math.round(bw * k)), h = Math.max(1, Math.round(bh * k))
       const d = ctx.getImageData(x0, y0, w, h).data; let rows = 0
       for (let yy = 0; yy < h; yy += 2) {
         let pts = 0, tot = 0
-        for (let xx = 0; xx < w; xx += 8) { tot++; const i = (yy * w + xx) * 4; if (d[i] < 250 || d[i + 1] < 250 || d[i + 2] < 250) pts++ }
+        for (let xx = 0; xx < w; xx += step) { tot++; const i = (yy * w + xx) * 4; if (d[i] < 250 || d[i + 1] < 250 || d[i + 2] < 250) pts++ }
         if (pts >= 3 && pts < tot * 0.9) rows++
       }
       return rows
@@ -472,7 +519,28 @@ const ANALYZE_FRAMES = async ({ list, band }) => {
     }
     const bands = []
     for (let y = r.top; y + 40 <= r.bottom; y += 40) bands.push(contentRows(r.left, y + 4, r.width, 32))
-    out.push({ ts: f.ts, bands: bands.length, blank: bands.filter((v) => v < 1).length, centerInk: +ink(r.left, r.top, r.width, r.height).toFixed(4), leftInk: lr ? +ink(lr.left, lr.top, lr.width, lr.height).toFixed(4) : null, scrollSig: sig(r.left + 8, r.top, Math.max(1, Math.min(120, r.width - 8)), r.height) })
+    // 釘選區一帶是不是露白(2026-12-16,BL-011):整帶 40px、逐點取(1px 的列分隔線、3px 的圖示點每 2px 取一點會漏)。判準與中央區不同,理由是釘選區的骨架可能沒有色條
+    // (只有操作鈕的欄,骨架只剩列分隔線)—— 照中央區「滿寬的列不算內容」會把「骨架」算成「沒畫」(實測:同一份建置右釘選區 63 幀、左釘選區 40 幀,
+    // 差的 23 幀全是骨架)。所以這裡:
+    //   · 整帶過半是墨跡(滑過 / 選取的列底色)→ 有畫;
+    //   · 否則先拿掉「直線」(同一個 x 在這一帶九成以上的取樣列都是墨跡 = 欄間線 / 面板邊線;缺圖時它們由別的層畫、照樣在),
+    //     剩下只要有一列 ≥ 3 個墨跡點(字、勾選框、骨架色條、**列分隔線**)→ 有畫;一列都沒有 → 露白。
+    // 代價照實:上一列的分隔線落進下一帶時,那一帶就算整片白也不計(每一段連續露白最多少算 1 帶)。
+    const pinBandBlank = (bx, by, bw, bh) => {
+      const x0 = Math.round(bx * k), y0 = Math.round(by * k), w = Math.max(1, Math.round(bw * k)), h = Math.max(1, Math.round(bh * k))
+      const d = ctx.getImageData(x0, y0, w, h).data
+      const inkAt = (xx, yy) => { const i = (yy * w + xx) * 4; return d[i] < 250 || d[i + 1] < 250 || d[i + 2] < 250 }
+      const xs = []; for (let xx = 0; xx < w; xx++) xs.push(xx)
+      const ys = []; for (let yy = 0; yy < h; yy++) ys.push(yy)
+      const col = xs.map((xx) => { let n = 0; for (const yy of ys) if (inkAt(xx, yy)) n++; return n })
+      if (col.reduce((a, n) => a + n, 0) >= xs.length * ys.length * 0.5) return false
+      const rule = col.map((n) => n >= ys.length * 0.9)
+      for (const yy of ys) { let pts = 0; for (let j = 0; j < xs.length; j++) if (!rule[j] && inkAt(xs[j], yy)) pts++; if (pts >= 3) return false }
+      return true
+    }
+    // null = 這一份建置沒有這一區
+    const pinBlank = (pin) => { if (!pin) return null; let n = 0; for (let y = r.top; y + 40 <= r.bottom; y += 40) if (pinBandBlank(pin.left, y, pin.width, 40)) n++; return n }
+    out.push({ ts: f.ts, bands: bands.length, blank: bands.filter((v) => v < 1).length, leftBlank: pinBlank(pinL), rightBlank: pinBlank(pinR), widths: [pinL ? Math.round(pinL.width) : 0, Math.round(r.width), pinR ? Math.round(pinR.width) : 0], centerInk: +ink(r.left, r.top, r.width, r.height).toFixed(4), leftInk: lr ? +ink(lr.left, lr.top, lr.width, lr.height).toFixed(4) : null, scrollSig: sig(r.left + 8, r.top, Math.max(1, Math.min(120, r.width - 8)), r.height) })
   }
   return out
 }
@@ -487,6 +555,20 @@ const analyzeGesture = (shots, frames, gestureEndFallback, windowEndTs = null) =
   for (let i = 0; i < shots.length; i++) {
     if (shots[i].blank > 0) { cur += hold[i]; longestMs = Math.max(longestMs, cur); areaMs += blankArr[i] * hold[i] }
     else cur = 0
+  }
+  // 整個表身看得見的露白(2026-12-16,BL-011):中央區 + 兩側釘選區,照各區的寬度加權成「表身面積的幾成是白的」,再乘上這一張停留的時間。
+  // 釘選區在第一張幀(還沒開始捲)就有空白帶 = 那一區本來就不是每一列都有內容(例:右釘選欄只在滑過時才有按鈕)→ 這一區量不到,不算進來
+  // (bodyUsable 照實記;不當成 0 白,也不當成全白)。舊資料沒有 leftBlank / rightBlank 欄 → 兩側都量不到,數字退回只有中央區。
+  const side = (key) => shots.length > 0 && shots[0][key] === 0 && shots.every((s) => Number.isFinite(s[key]))
+  const useL = side('leftBlank'), useR = side('rightBlank')
+  const W = shots[0]?.widths ?? [0, 1, 0]
+  const bodyW = (useL ? W[0] : 0) + W[1] + (useR ? W[2] : 0)
+  const bodyArr = shots.map((s) => (s.bands && bodyW > 0 ? ((useL ? s.leftBlank * W[0] : 0) + s.blank * W[1] + (useR ? s.rightBlank * W[2] : 0)) / (s.bands * bodyW) : 0))
+  const pinnedArr = shots.map((s) => (useL ? s.leftBlank : 0) + (useR ? s.rightBlank : 0))
+  let bodyLongestMs = 0, bodyCur = 0, bodyAreaMs = 0, pinnedAreaMs = 0
+  for (let i = 0; i < shots.length; i++) {
+    if (bodyArr[i] > 0) { bodyCur += hold[i]; bodyLongestMs = Math.max(bodyLongestMs, bodyCur); bodyAreaMs += bodyArr[i] * hold[i] } else bodyCur = 0
+    if (pinnedArr[i] > 0 && shots[i].bands) pinnedAreaMs += (pinnedArr[i] / (shots[i].bands * ((useL ? 1 : 0) + (useR ? 1 : 0)))) * hold[i]
   }
   const dts = shots.slice(1).map((s, i) => (s.ts - shots[i].ts) * 1000)
   // 手勢結束 = DOM 取樣裡最後一次 scrollTop 變動的那一幀(不用 evaluate 回來的時間:主執行緒忙時它會往後飄)
@@ -503,9 +585,13 @@ const analyzeGesture = (shots, frames, gestureEndFallback, windowEndTs = null) =
     presented: shots.length, presentedGapMax: dts.length ? Math.max(...dts) : 0, presentedGapMean: dts.length ? dts.reduce((a, b) => a + b, 0) / dts.length : 0,
     blankFrames: shots.filter((s) => s.blank > 0).length, blankMaxBands: shots.reduce((m, s) => Math.max(m, s.blank), 0), bandsPerFrame: shots[0]?.bands ?? 0,
     blankLongestMs: longestMs, blankAreaMs: areaMs, blankSeries: blankArr,
+    // 整個表身(含釘選區)看得見的露白;bodyUsable = 哪幾區有量到
+    bodyBlankFrames: bodyArr.filter((v) => v > 0).length, bodyBlankLongestMs: bodyLongestMs, bodyBlankAreaMs: bodyAreaMs,
+    pinnedBlankFrames: pinnedArr.filter((v) => v > 0).length, pinnedBlankAreaMs: pinnedAreaMs,
+    bodyUsable: { left: useL, right: useR, widths: W },
     shellFrames: shellFrames.length, shellMax, fillMs, gestureEnd,
     centerInkMin: shots.reduce((m, s) => Math.min(m, s.centerInk), Infinity),
-    shots: shots.map((s) => ({ ts: s.ts, blank: s.blank, bands: s.bands, centerInk: s.centerInk, leftInk: s.leftInk, scrollSig: s.scrollSig })),
+    shots: shots.map((s) => ({ ts: s.ts, blank: s.blank, bands: s.bands, leftBlank: s.leftBlank ?? null, rightBlank: s.rightBlank ?? null, centerInk: s.centerInk, leftInk: s.leftInk, scrollSig: s.scrollSig })),
     windowEndTs,
     // 畫面推進的幀(捲動欄像素有變):advanced 張、平均 / 最大間隔 —— 幀距判準(理由見 lib `advanceGapStats`)
     ...advanceGapStats(shots, windowEndTs),
@@ -597,7 +683,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
   try {
     const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: DPR })
     const errors = []; page.on('pageerror', (e) => errors.push(e.message))
-    await page.addInitScript(INIT, { loaf: ATTRIBUTION })
+    await page.addInitScript(INIT, { loaf: ATTRIBUTION, ag: !!build.ag })
     // 開 story 一律走共用的 openStory(lib/launch-browser.mjs,2026-09-25):Storybook 回報渲染完成、畫面健康、
     // **被量的東西**(捲動區裡的列)出現、畫面裡每張圖載完並解碼、版面連續靜止 30 個影格才開始取樣。
     // 頭像(2026-10-14,待辦總帳 R1e):原本用 requestsSettled 等「渲染期間的請求全部結束」—— roadmap story 唯一的外部請求是
@@ -793,6 +879,7 @@ const line = (r, i) => {
   if (r.g) return `${tag} 呈現 ${r.g.presented} 幀(幀距 max ${r.g.presentedGapMax.toFixed(0)}ms 平均 ${r.g.presentedGapMean.toFixed(1)}ms);` +
     (Number.isFinite(r.g.advanceGapMean) ? `畫面推進 ${r.g.advanced} 幀(幀距 max ${r.g.advanceGapMax.toFixed(0)}ms 平均 ${r.g.advanceGapMean.toFixed(1)}ms);` : '') +
     `中央空白:${r.g.blankFrames} 幀、最多 ${r.g.blankMaxBands}/${r.g.bandsPerFrame} 帶、最長連續 ${r.g.blankLongestMs.toFixed(0)}ms、面積×時間 ${r.g.blankAreaMs.toFixed(0)}ms;` +
+    (r.g.bodyUsable ? `整個表身(${[r.g.bodyUsable.left ? '左釘選' : null, '中央', r.g.bodyUsable.right ? '右釘選' : null].filter(Boolean).join('+')})露白:${r.g.bodyBlankFrames} 幀、最長連續 ${r.g.bodyBlankLongestMs.toFixed(0)}ms、面積×時間 ${r.g.bodyBlankAreaMs.toFixed(0)}ms;釘選區露白 ${r.g.pinnedBlankFrames} 幀;` : '') +
     `列殼:${r.g.shellFrames} 幀(最多 ${r.g.shellMax} 列)、停捲後 ${Number.isFinite(r.g.fillMs) ? r.g.fillMs.toFixed(0) + 'ms 補齊' : '沒補完(窗尾仍有殼)'};手勢 ${r.g.gestureWallMs}ms 捲 ${r.scrolled}px;` +
     `long task ${r.longCount}(最長 ${r.longMax.toFixed(0)}ms 合計 ${r.longSum.toFixed(0)}ms);script ${(r.perf.ScriptDuration * 1000).toFixed(0)}ms layout ${(r.perf.LayoutDuration * 1000).toFixed(0)}ms(${r.perf.LayoutCount} 次);` +
     `靜止後 DOM 列缺 ${r.frames[r.frames.length - 1]?.missing ?? '-'} 格空 ${r.frames[r.frames.length - 1]?.empty ?? '-'}` +
@@ -834,7 +921,7 @@ if (INJECT_RUNS) {
   }
   // 計分的追蹤趟(`--json` 寫出的 traceTrips 原樣吃回;沒有這個欄位 = 沒有追蹤資料,判定段依 `traceJudged` 以儀器失效紅,不當 0)
   for (const t of Array.isArray(injected) ? [] : (injected.traceTrips ?? [])) {
-    traceTrips.push({ build: t.build ?? 'inject', mode: t.mode ?? 'pinned', i: t.i ?? null, checkerboard: t.checkerboard ?? NaN, drawFrame: t.drawFrame ?? NaN, scrolled: t.scrolled ?? 0, pinnedPointer: t.pinnedPointer ?? null, setup: t.setup ?? null, error: t.error ?? null })
+    traceTrips.push({ build: t.build ?? 'inject', mode: t.mode ?? 'pinned', i: t.i ?? null, checkerboard: t.checkerboard ?? NaN, checkerboardFrames: t.checkerboardFrames ?? NaN, checkerboardLayersMax: t.checkerboardLayersMax ?? NaN, drawFrame: t.drawFrame ?? NaN, scrolled: t.scrolled ?? 0, pinnedPointer: t.pinnedPointer ?? null, setup: t.setup ?? null, error: t.error ?? null })
   }
   console.log(`⚑ 注入模式:${results.length} 趟合成資料${traceTrips.length ? `、${traceTrips.length} 趟追蹤` : ''},不開瀏覽器(僅供 meta-test 驗判定段的行為)`)
 }
@@ -865,17 +952,20 @@ const RATIO_CHECKS = {
     pick: (r) => r.g?.advanceGapMean ?? NaN,
   },
   // 持續空白(2026-11-16 A25 覆核二修補;lib `checkerboardDecision`):白幀張數(上面 blank 的地板)只數連續幾張,整片白而且不變時截圖串流不重送,
-  // 持續的白只算 1 張。這一項改用 CDP 追蹤的 checkerboard 次數(合成器每畫一幀、每個缺圖塊的層記一次,不靠截圖節奏)。
+  // 持續的白只算 1 張。這一項改用 CDP 追蹤裡有缺圖的合成幀數(合成器每畫一幀、每個缺圖塊的層記一次,歸回張數;不靠截圖節奏)。
   // `source: 'trace'` = 值取自另跑的追蹤趟(traceTrips),不取自量測趟;只在 pinned + --ref + --trace 時判(`traceJudged`),不進灰區加量。
   // 不放寬(capNeedsNoiseSupport: false):與空白同理 —— 使用者看得到的白,R1d 放寬的證據不適用。needsRuntimeDiff: false 同空白。
-  checkerboard: { key: 'checkerboard', source: 'trace', name: () => '持續空白(追蹤 checkerboard 次數)', rawLimit: '', needsRuntimeDiff: false, capNeedsNoiseSupport: false, pick: (t) => t.checkerboard },
+  // **單位 = 有缺圖的合成幀數**(2026-12-16,BL-011;lib/cdp-trace-summary.mjs `checkerboardFrames`):cc 的 checkerboard 事件是每張合成幀、每個缺圖的層各一筆,
+  // 單一捲動盒每列左右各一個黏住層,同一張幀十幾層一起缺就是十幾筆 —— 事件數量到的是層數,不是白了多久。事件數(舊單位)照舊記在 traceTrips.checkerboard、並排印。
+  checkerboard: { key: 'checkerboard', source: 'trace', name: () => '持續空白(追蹤裡有缺圖的合成幀數)', rawLimit: '', needsRuntimeDiff: false, capNeedsNoiseSupport: false, pick: (t) => t.checkerboardFrames },
 }
 // 一趟 pinned 的實際捲動機制:釘選面板在共用捲動盒裡,或 G-P 把指標移到中央欄 → 原生;讀不到 → null(不當成任何一邊)
 const effectiveNative = (r) => (r.pinnedPointer === 'center' ? true : typeof r.setup?.pinnedInScroller === 'boolean' ? r.setup.pinnedInScroller : null)
 // 灰區加量的初判只看量測趟的那幾項(追蹤趟那一項在量測趟之後才量、不加量)
 const activeRatioChecks = () => (REF_LABEL ? Object.values(RATIO_CHECKS).filter((c) => c.source !== 'trace' && (!c.needsRuntimeDiff || runtimeDiffers())) : [])
-// 計分追蹤趟的可用與否:有 checkerboard 次數(追蹤摘要拿到了)而且這一趟真的捲了;其餘照實記為沒量到(不當 0)
-const traceUsable = (t) => Number.isFinite(t.checkerboard) && t.scrolled > 0
+// 計分追蹤趟的可用與否:有「有缺圖的合成幀數」(追蹤摘要拿到了;只有舊單位的事件筆數不算)而且這一趟真的捲了;其餘照實記為沒量到(不當 0)
+// (只有舊單位 checkerboard、沒有 checkerboardFrames 的舊資料 = 沒量到:事件數換算不回張數)
+const traceUsable = (t) => Number.isFinite(t.checkerboardFrames) && t.scrolled > 0
 // pick 可能取不到(例:wheel 沒有截圖幾何 `r.g`),取值本身也可能丟例外 —— 一律當 NaN
 const valsOf = (rs, pick) => rs.map((r) => { try { return pick(r) } catch { return NaN } })
 /**
@@ -1048,7 +1138,7 @@ const probePinnedMechanism = async ({ build, base, server }) => {
 }
 if (MODES.includes('pinned') && REF_LABEL && !SELFTEST && !INJECT_RUNS) {
   const native = new Map()
-  for (const s of served) native.set(s.build.label, await probePinnedMechanism(s))
+  for (const s of served) native.set(s.build.label, s.build.ag ? true : await probePinnedMechanism(s)) // AG 37 示範頁:釘選段就在 .ag-grid-viewport 裡,原生捲動
   const tested = [...native.entries()].filter(([l]) => isTested(l)).map(([, v]) => v)
   const mineNative = tested.length && tested.every((v) => v === true) ? true : tested.length && tested.every((v) => v === false) ? false : null
   const plan = pinnedMechanismPlan(native.get(REF_LABEL), mineNative)
@@ -1170,7 +1260,7 @@ try {
           const sum = r.trace?.summary ? { ...r.trace.summary, byName: Object.fromEntries(Object.entries(r.trace.summary.byName).sort((x, y) => y[1] - x[1]).slice(0, 40)), mainTasks: undefined } : null
           const why = r.trace ? r.trace.error ?? null : (r.instrumentFail?.message ?? (r.crashed ? '開始取樣時找不到捲動區' : r.noOverflow ? '沒有垂直溢出' : r.noTarget ? '找不到 dispatch 目標' : '沒有 trace'))
           if (scored) {
-            traceTrips.push({ build: build.label, mode, i, checkerboard: sum ? sum.counts.checkerboard : NaN, drawFrame: sum ? sum.counts.drawFrame : NaN, scrolled: r.scrolled ?? 0,
+            traceTrips.push({ build: build.label, mode, i, checkerboard: sum ? sum.counts.checkerboard : NaN, checkerboardFrames: sum ? sum.counts.checkerboardFrames : NaN, checkerboardLayersMax: sum ? sum.counts.checkerboardLayersMax : NaN, checkerboardBasis: sum?.checkerboardBasis ?? null, drawFrame: sum ? sum.counts.drawFrame : NaN, scrolled: r.scrolled ?? 0,
               pinnedPointer: r.pinnedPointer ?? null, setup: { pinnedInScroller: r.setup?.pinnedInScroller ?? null }, error: sum ? null : why })
           }
           if (!r.trace) { console.log(`   [追蹤 ${build.label}/${mode}${scored ? ` #${i}` : ''}] 這一趟沒跑起來(${why})${scored ? ' —— 記為沒量到(不當 0)' : ' —— 只是診斷,不影響判定'}`); continue }
@@ -1179,7 +1269,7 @@ try {
           if (sum) (groups[build.label] ??= []).push(r.trace.summary)
           else console.log(`   [追蹤 ${build.label}/${mode}] ${r.trace.error}(0 筆不當成「沒有成本」)`)
           const L = r.trace.layers
-          console.log(`   [追蹤 ${build.label}/${mode}${scored ? ` #${i}` : ''}] 捲 ${r.scrolled}px;checkerboard ${sum ? sum.counts.checkerboard : '-'} 次、合成幀 ${sum ? sum.counts.drawFrame : '-'}${L ? `;合成層 ${L.layers ?? '-'}(有內容 ${L.drawsContent ?? '-'}、黏住 ${L.sticky ?? '-'})${L.error ? `;LayerTree ${L.error}` : ''}` : ''} → ${stem}${i === 1 ? '' : `-${i}`}.summary.json`)
+          console.log(`   [追蹤 ${build.label}/${mode}${scored ? ` #${i}` : ''}] 捲 ${r.scrolled}px;有缺圖的合成幀 ${sum ? sum.counts.checkerboardFrames : '-'} 張(舊單位:每層每幀一筆 ${sum ? sum.counts.checkerboard : '-'} 筆、單一張幀最多 ${sum ? sum.counts.checkerboardLayersMax : '-'} 層同時缺;算法 ${sum?.checkerboardBasis ?? '-'})、合成幀 ${sum ? sum.counts.drawFrame : '-'}${L ? `;合成層 ${L.layers ?? '-'}(有內容 ${L.drawsContent ?? '-'}、黏住 ${L.sticky ?? '-'})${L.error ? `;LayerTree ${L.error}` : ''}` : ''} → ${stem}${i === 1 ? '' : `-${i}`}.summary.json`)
         }
         if (Object.keys(groups).length) console.log(`\n   追蹤並排表(${mode};${scored ? '各趟中位數,checkerboard 計分(判定在下方)' : '不計分,單趟'};每條執行緒忙碌 = 區間聯集)\n${traceTable(groups)}`)
       }
@@ -1266,7 +1356,7 @@ if (!SELFTEST) {
     console.log(`   ${build.label}/${mode} 預估paint ${spark(w.paint)}\n   ${build.label}/${mode} DOM     ${spark(w.dom)}\n   ${build.label}/${mode} 幀間隔ms ${w.frames.slice(1).map((f) => Math.round(f.dt)).join(' ')}`)
   }
   console.log('\n對照表(每格 = 中位數 / 最大值,跨 runs)')
-  const gcols = [['空白幀', (r) => r.g?.blankFrames ?? 0, String], ['最長連續空白ms', (r) => r.g?.blankLongestMs ?? 0, (v) => v.toFixed(0)], ['空白面積×ms', (r) => r.g?.blankAreaMs ?? 0, (v) => v.toFixed(0)], ['殼幀', (r) => r.g?.shellFrames ?? 0, String], ['停捲後補齊ms', (r) => r.g?.fillMs ?? 0, (v) => (Number.isFinite(v) ? v.toFixed(0) : '沒補完')], ['呈現幀距max', (r) => r.g?.presentedGapMax ?? NaN, (v) => v.toFixed(0)], ['呈現幀距平均', (r) => r.g?.presentedGapMean ?? NaN, (v) => v.toFixed(1)], ['推進幀距平均', (r) => r.g?.advanceGapMean ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(1) : '-')], ['long task max', (r) => r.longMax, (v) => v.toFixed(0)], ['long task 合計ms', (r) => r.longSum, (v) => v.toFixed(0)], ['script ms', (r) => r.perf.ScriptDuration * 1000, (v) => v.toFixed(0)]]
+  const gcols = [['空白幀', (r) => r.g?.blankFrames ?? 0, String], ['最長連續空白ms', (r) => r.g?.blankLongestMs ?? 0, (v) => v.toFixed(0)], ['空白面積×ms', (r) => r.g?.blankAreaMs ?? 0, (v) => v.toFixed(0)], ['表身露白幀', (r) => r.g?.bodyBlankFrames ?? NaN, (v) => (Number.isFinite(v) ? String(v) : '-')], ['表身露白面積×ms', (r) => r.g?.bodyBlankAreaMs ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(0) : '-')], ['釘選區露白幀', (r) => r.g?.pinnedBlankFrames ?? NaN, (v) => (Number.isFinite(v) ? String(v) : '-')], ['殼幀', (r) => r.g?.shellFrames ?? 0, String], ['停捲後補齊ms', (r) => r.g?.fillMs ?? 0, (v) => (Number.isFinite(v) ? v.toFixed(0) : '沒補完')], ['呈現幀距max', (r) => r.g?.presentedGapMax ?? NaN, (v) => v.toFixed(0)], ['呈現幀距平均', (r) => r.g?.presentedGapMean ?? NaN, (v) => v.toFixed(1)], ['推進幀距平均', (r) => r.g?.advanceGapMean ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(1) : '-')], ['long task max', (r) => r.longMax, (v) => v.toFixed(0)], ['long task 合計ms', (r) => r.longSum, (v) => v.toFixed(0)], ['script ms', (r) => r.perf.ScriptDuration * 1000, (v) => v.toFixed(0)]]
   const cols = [['預估paint空白 max', (r) => r.paintMax, pct], ['paint 連續幀', (r) => r.paintStreak.frames, String], ['paint 連續 ms', (r) => r.paintStreak.ms, (v) => v.toFixed(0)], ['DOM空白 max', (r) => r.domMax, pct], ['主幀間隔 max ms', (r) => r.dtMax, (v) => v.toFixed(0)], ['long task 數', (r) => r.longCount, String], ['long task 最長 ms', (r) => r.longMax, (v) => v.toFixed(0)], ['long task 合計 ms', (r) => r.longSum, (v) => v.toFixed(0)], ['script ms', (r) => r.perf.ScriptDuration * 1000, (v) => v.toFixed(0)], ['commits', (r) => r.commits, String]]
   for (const build of BUILDS) for (const mode of MODES) {
     const rs = results.filter((r) => r.build === build.label && r.mode === mode); if (!rs.length) continue
@@ -1547,7 +1637,7 @@ if (ASSERTING) {
     }
   }
   // 持續空白(RATIO_CHECKS.checkerboard)的判定與訊息。判定式走 `ratioDecision`(→ lib checkerboardDecision,與空白同一條式子);
-  // 這裡只管「追蹤資料夠不夠」與印法(單位是次,不是 ms)。
+  // 這裡只管「追蹤資料夠不夠」與印法(單位是有缺圖的合成幀張數,不是 ms;舊單位「每層每幀一筆」並排印,不進判定)。
   const traceGate = () => {
     const check = RATIO_CHECKS.checkerboard
     const fr = (v) => (Number.isFinite(v) ? (Number.isInteger(v) ? String(v) : v.toFixed(1)) : v === Infinity ? '∞' : '-')
@@ -1570,18 +1660,19 @@ if (ASSERTING) {
         if (d.verdict === 'mechanism-differs') { console.log(`↷ ${k}:${name}——參考「${REF_LABEL}」的釘選欄滾輪是${mt(d.ref)}、受測是${mt(d.mine)},機制不同不比(規則 G-P;不當通過也不當失敗)`); continue }
         if (d.verdict === 'mechanism-unmeasured' || !d.floor) { console.log(`✗ ${k}:${name}——**儀器失效**:${d.verdict === 'mechanism-unmeasured' ? `追蹤趟的釘選欄滾輪參考是${mt(d.ref)}、受測是${mt(d.mine)},同機制那條路沒量到` : `判不了(${d.verdict})`} —— 不是這個 build 變慢,也不當通過(${INSTRUMENT_FAIL_MARKER})`); failed++; continue }
         const fl = d.floor
-        const runs = `${label} ${d.mineVals.map(fr).join(' / ')};${REF_LABEL} ${d.refVals.map(fr).join(' / ')}${fl.aaRuns.length ? `;${AA_LABEL} ${fl.aaRuns.map(fr).join(' / ')}` : ''}`
-        const floorText = `中位 分支 ${fr(fl.mineRun)} 次、參考 ${fr(fl.refRun)} 次${Number.isFinite(fl.aaRun) ? `、${AA_LABEL} ${fr(fl.aaRun)} 次(取兩份較多的 ${fr(fl.baseRun)})` : ''},多 ${fr(fl.excess)} 次`
+        const oldOf = (b) => usableT.filter((t) => t.build === b && t.mode === mode).map((t) => fr(t.checkerboard)).join(' / ')
+        const runs = `${label} ${d.mineVals.map(fr).join(' / ')};${REF_LABEL} ${d.refVals.map(fr).join(' / ')}${fl.aaRuns.length ? `;${AA_LABEL} ${fl.aaRuns.map(fr).join(' / ')}` : ''};舊單位(每層每幀一筆,不進判定)${label} ${oldOf(label)}、${REF_LABEL} ${oldOf(REF_LABEL)}`
+        const floorText = `中位 分支 ${fr(fl.mineRun)} 張、參考 ${fr(fl.refRun)} 張${Number.isFinite(fl.aaRun) ? `、${AA_LABEL} ${fr(fl.aaRun)} 張(取兩份較多的 ${fr(fl.baseRun)})` : ''},多 ${fr(fl.excess)} 張`
         const aaText = d.aa ? (d.aa.available ? `;A/A(${AA_LABEL} ÷ ${REF_LABEL})${d.aa.ratio.toFixed(2)}×、${d.aa.clean ? '乾淨' : `不乾淨(${d.aa.why})`}` : `;A/A 量不到(${d.aa.why})—— 地板只看 ${REF_LABEL}`) : ''
-        const ratioText = d.refMedian > 0 ? `${d.ratio.toFixed(2)}×` : '參考 0 次,比值無限大'
-        const head = `${k}:${name}中位數 ${fr(d.mineMedian)} 次,參考「${REF_LABEL}/${mode}」${fr(d.refMedian)} 次`
+        const ratioText = d.refMedian > 0 ? `${d.ratio.toFixed(2)}×` : '參考 0 張,比值無限大'
+        const head = `${k}:${name}中位數 ${fr(d.mineMedian)} 張,參考「${REF_LABEL}/${mode}」${fr(d.refMedian)} 張`
         if (d.verdict === 'pass') console.log(`✓ ${head} —— 比值 ${Number.isFinite(d.ratio) ? `${d.ratio.toFixed(2)}×` : '-'} ≤ ${BLANK_RATIO_LIMIT}×(${runs}${aaText})`)
-        else if (d.verdict === 'within-floor') console.log(`✓ ${head} —— 比值規則判 ${d.ratioVerdict}(${ratioText}),但${floorText},沒超過 ${CHECKERBOARD_FLOOR} 次 —— 在同碼的跑間散布內,不指控(checkerboard 次數地板,lib checkerboardDecision;${runs}${aaText})`)
+        else if (d.verdict === 'within-floor') console.log(`✓ ${head} —— 比值規則判 ${d.ratioVerdict}(${ratioText}),但${floorText},沒超過 ${CHECKERBOARD_FLOOR} 張 —— 在同碼的跑間散布內,不指控(缺圖幀數地板,lib checkerboardDecision;${runs}${aaText})`)
         else if (d.verdict === 'aa-noisy') console.log(`✓ ${head} —— 對 ${REF_LABEL} 判 ${d.r1dVerdict}(${ratioText}),但這一跑 A/A 不乾淨而且分支對 ${AA_LABEL} 判 ${d.vsAA?.verdict},**不指控**(${runs}${aaText})`)
         else if (d.verdict === 'within-noise' || d.verdict === 'needs-more') console.log(`✓ ${head} —— 比值 ${ratioText} 落在灰區但分不開(單側 Mann–Whitney p = ${Number.isFinite(d.p) ? d.p.toFixed(3) : '-'}),不指控(${runs}${aaText})`)
         else if (d.verdict.startsWith('fail')) {
-          const basis = d.verdict === 'fail-zero-ref' ? '參考這一跑沒有 checkerboard' : d.verdict === 'fail-cap' ? `超過硬上限 ${RATIO_HARD_CAP}×(使用者看得到的白,不看分布)` : `落在灰區而且分得開(單側 Mann–Whitney p = ${d.p.toFixed(3)} ≤ ${RATIO_ALPHA})`
-          console.log(`✗ ${head} —— ${ratioText},${basis};${floorText} > ${CHECKERBOARD_FLOOR} 次(checkerboard 次數地板)—— 合成器畫到還沒光柵好的圖塊(白)比同一份參考程式碼的兩次量測都多,超出同碼散布(${runs}${aaText})`)
+          const basis = d.verdict === 'fail-zero-ref' ? '參考這一跑沒有缺圖的合成幀' : d.verdict === 'fail-cap' ? `超過硬上限 ${RATIO_HARD_CAP}×(使用者看得到的白,不看分布)` : `落在灰區而且分得開(單側 Mann–Whitney p = ${d.p.toFixed(3)} ≤ ${RATIO_ALPHA})`
+          console.log(`✗ ${head} —— ${ratioText},${basis};${floorText} > ${CHECKERBOARD_FLOOR} 張(缺圖幀數地板)—— 畫面上有還沒畫好的圖塊(白)的合成幀,比同一份參考程式碼的兩次量測都多,超出同碼散布(${runs}${aaText})`)
           failed++
         } else { console.log(`✗ ${k}:${name}——**儀器失效**:判定結果不明(${d.verdict}),不當通過`); failed++ }
       }
@@ -1617,7 +1708,7 @@ if (ASSERTING) {
   // 修前沒有參考的那條路一行都沒有(`--assert-max-blank-ms` 只出現在 ASSERTING 與最後那句「全過」裡,覆核 MF3)。
   if (REF_LABEL) relGate(RATIO_CHECKS.blank)
   else gate(ASSERT_BLANK_MS, '中央區最長連續空白', CEILING_FACTOR.blank, (r) => r.g.blankLongestMs)
-  // 持續空白:追蹤 checkerboard 次數(2026-11-16 A25 覆核二修補;lib checkerboardDecision;【AI 推導 2026-11-16】)。上面那一項的白幀張數
+  // 持續空白:追蹤裡有缺圖的合成幀數(2026-11-16 A25 覆核二修補、2026-12-17 單位改張數;lib checkerboardDecision;【AI 推導 2026-11-16】)。上面那一項的白幀張數
   // 數不到「整片白而且不變」(截圖串流不重送 → 1 張停很久),這一項補它。只在 pinned + --ref + --trace(`traceJudged`)判;
   // 某一份建置一趟可用的追蹤都沒有 → **儀器失效**紅(沒量到不當 0、不放行,M37 第八種形狀);機制不同 / 沒量到同機制路徑 → 與空白同一套 G-P。
   if (REF_LABEL) traceGate()

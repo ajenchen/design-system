@@ -62,7 +62,19 @@ const ScrollArea = React.forwardRef<
   return (
   <ScrollAreaPrimitive.Root
     ref={ref}
-    className={cn('relative flex flex-col overflow-hidden', className)}
+    className={cn(
+      'relative flex flex-col overflow-hidden',
+      // 焦點框圖層(2026-12-16,BL-510;focus-canonical.md「框怎麼畫」捲動區列):Viewport 聚焦時,在 Root 上與 Viewport 同形同大、
+      // 疊在捲動內容上面的 ::after 再畫一次 `focus-ring-inset`。框只畫在 Viewport 自己身上時,貼邊的內容(有定位的格、溢出的字、
+      // 被瀏覽器提成獨立圖層的捲動內容)都畫在它上面,框缺一段;Viewport `isolate` 把內容收成一層,這一層 z 1 恆在它上面。
+      // 幾何不變(線寬 / 顏色 / 往內 2px / 圓角跟 Root),不接指標;Viewport 自己的框照舊留著(兩者同位置)。
+      // Root 自己不加 `isolate`(2026-12-17):捲軸是 Root 的子代,consumer 給它的 z 值要能跟 Root 外面的鄰居比 —— 側欄直捲軸 `z-[2]`
+      // 疊在右緣調寬把手 `z-[1]` 上面、重疊那段由捲軸收(elevation.spec.md「疊放順序」第 1 列;閘 sidebar-handle-scrollbar-hit-invariant.mjs H1)。
+      // Root 一圈住,捲軸的 z 值出不去,那一段就變成把手收(加了 isolate 的那一版 H1 實測 x235–239 打到把手)。
+      'after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-[inherit]',
+      'has-[>[data-radix-scroll-area-viewport]:focus-visible]:after:focus-ring-inset',
+      className,
+    )}
     {...props}
   >
     {/* Viewport canonical(2026-04-23):Root 用 `flex flex-col`,Viewport 用 `flex-1 min-h-0`。
@@ -78,7 +90,7 @@ const ScrollArea = React.forwardRef<
       ref={setViewport}
       tabIndex={tabIndex}
       className={cn(
-        'flex-1 min-h-0 w-full rounded-[inherit] focus-visible:focus-ring-inset',
+        'flex-1 min-h-0 w-full rounded-[inherit] isolate focus-visible:focus-ring-inset',
         fillX && '[&>div]:!block [&>div]:!w-full [&>div]:!min-w-0',
         // fillY:包層改單格 grid + 至少撐滿可視高 —— grid 在只有 min-height 時仍把 auto 列撐到那個高(CSS Grid「Stretch auto Tracks」:
         // 「If the free space is indefinite, but the grid container has a definite min-width/height, use that size」,

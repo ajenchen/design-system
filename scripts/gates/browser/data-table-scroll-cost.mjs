@@ -1,12 +1,33 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「虛擬捲動每一步**只准新掛載的列與它自己的副作用執行**,步前就存在的列與表頭不得有任何元件 render。」 sha:be199dfb6b3d
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「虛擬捲動每一步**只准新掛載的列與它自己的副作用執行**,步前就存在的列與表頭不得有任何元件 render。」 sha:2733ecaf5c1e
 // @implements-reviewed 2026-12-13: 六之三這版(BL-011 第 1 步)只把「元素快取」那一條的 v8 寫法改成 v9(新字「`table.store.state`(v8 `table.getState()`)」);門檻、量法與零空白目的地都沒變,本檔判定不用改
+// @implements-reviewed 2026-12-17: 六之三這版只把三段歷史紀錄逐字搬到 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md,原處各留一段索引(新字「同一輪量到、但沒有採用的三條(2026-09-10,三容器結構)與當時的根因」「出殼的判準(2026-09-11;列殼已停用,判準不再作用)」);本檔引的句子、門檻與量法一字未改,判定不用改
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**R6 單列操作只重畫那一列:真的用滑鼠勾一列、點一格進編輯,真的重算的列元素各 ≤ 3(一列的左 / 中 / 右三段;量到 0 或沒進編輯 = 儀器失效)**」 sha:2733ecaf5c1e
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S1 鍵盤捲一列只動換進來的那一列:試算表範例用方向鍵把格游標移出可視範圍按 4 下,按下之前就掛著的列節點增刪 0 筆、單次樣式重算 ≤ 300 個元素(同一趟跑兩個對照組:表格根節點加回 `:has()` 規則必須超標、捲動時在舊列裡加減一個節點必須數得到;捲動盒沒動或沒看到新節點 = 儀器失效)**」 value:KEY_SCROLL_STYLE_BUDGET sha:2733ecaf5c1e
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「按下之前就掛著的列不增刪節點、單次樣式重算不涵蓋整張表」 sha:2733ecaf5c1e
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S2 名片開著時開始捲動只換那一列:滑到頭像等名片打開後用滾輪捲,名片 1000ms 內收起而且那一列換成輕量版、收起後滾輪照常捲動表格、別列的頭像節點不換(名片沒打開或捲動盒沒動 = 儀器失效)**」 value:OPEN_CARD_CLOSE_MS sha:2733ecaf5c1e
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「只有開始捲動那一刻名片開著的那一列照舊換成輕量版」 sha:2733ecaf5c1e
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S3 名片正要開時慢慢捲,捲動期間名片不打開:滑到頭像後立刻用滾輪連續慢捲 1500ms(每 25ms 一小步、來回 1px,淨往下慢慢移,指標一直在同一個頭像上),捲動期間名片不打開、緊接著再滾兩格表格多捲 150px 以上(名片打開的那一趟,打開之前相鄰兩次捲動隔了 140ms 以上 = 中途停過,那一趟不算、重量;連 3 趟都這樣、滑到時指標底下不是有名片的頭像、慢捲結束時指標已經不在頭像上或慢捲的捲動不到 10 次 = 儀器失效)**」 value:CRAWL_MS sha:2733ecaf5c1e
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「捲動途中才打開的名片(開啟延遲在捲動中才到)打開的那一刻同樣只換那一列 —— 捲動期間沒有名片開著」 sha:2733ecaf5c1e
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「在有外框(預設)的表格上開始捲動時,合成執行緒自己判得出要捲哪一個盒,不把命中測試丟回主執行緒 —— 追蹤裡 Chromium 的 PostingHitTestToMainThread 事件是 0 筆。」 sha:7ed0fb48a711
 /**
  * @gate-contract
  *   保證: DataTable 捲動時只建拆換進換出的列;舊列與表頭零重繪;1px 步進不做強制版面讀取
- *         (捲動引發的 getBoundingClientRect 每步 ≤ 12,已扣掉與捲動無關的背景速率)。
- *   紅: 任一結構斷言 R0–R5 超預算、1px 段超 12、或 1px 段開始前等不到穩態(儀器失效,不指控產品)
+ *         (捲動引發的 getBoundingClientRect 每步 ≤ 12,已扣掉與捲動無關的背景速率);
+ *         在表格上開始捲動時合成執行緒自己判得出捲哪個盒(S0:追蹤裡 PostingHitTestToMainThread 0 筆)。
+ *         試算表模式用方向鍵把格游標移出可視範圍(每按一下捲一列)時只動換進來的那一列(S1:原本掛著的列節點增刪 0 筆、單次樣式重算 ≤ 300 個元素)。
+ *   紅: 任一結構斷言 R0–R6 超預算(R6 = 勾一列 / 點一格進編輯只重算那一列的元素)、1px 段超 12、或 1px 段開始前等不到穩態(儀器失效,不指控產品)
  *        → 印出該項與最兇呼叫點並 exit 1;--selftest 把預算全設 0 必紅。
+ *        S0:6 格滾輪後追蹤裡有任何一筆回主執行緒的命中測試 → 紅,並指名祖先鏈上「圓角 + 裁切」或 clip-path 的那一層;
+ *        滾輪沒讓表格捲動、或追蹤裡不到 6 次捲動開始 = 儀器失效(紅,不當成通過);
+ *        S0 對照組(注入「圓角 + overflow:hidden」)量不到回主執行緒 = 這支閘看不見它要防的事(紅,--selftest 車道也紅)。
+ *        S1:原本掛著的列裡有節點被增刪、或單次樣式重算超過 300 個元素 → 紅;捲動盒沒動 / 沒看到新節點 / 追蹤裡沒有樣式重算 = 儀器失效(紅);
+ *        S1 兩個對照組(根節點加回 :has() 規則必須量到超標;捲動時在舊列裡加減一個節點必須數得到)任一量不到 = 紅,--selftest 車道也紅。
+ *        S2:名片開著時用滾輪開始捲動,名片 1 秒內沒收起 / 那一列沒換成輕量版 / 收起後滾輪捲不動表格 / 別列的頭像節點被換掉 → 紅;
+ *        名片沒打開、捲動盒沒動、找不到兩列有名片的頭像 = 儀器失效(紅)。
+ *        S3:滑到頭像後立刻連續慢捲 1.5 秒,捲動期間名片打開了 / 之後再滾兩格沒有多捲到 150px(滾輪被名片接走)→ 紅;
+ *        名片打開的那一趟,打開之前慢捲中途停過(相鄰兩次捲動隔 ≥ 140ms)就不算、重量,連 3 趟都這樣、滑到時指標底下不是有名片的頭像、慢捲結束時指標已經不在頭像上、
+ *        慢捲的捲動不到 10 次 = 儀器失效(紅);名片沒打開的那一趟不看間隔,次數與間隔都只算慢捲那一段。
  *   綠: 上述全在預算內。**每一趟**另跑 1px 儀器三面對照組(掛載暫態:舊法假紅、新法 0 /
  *        捲動引發的真回歸:仍紅且呼叫點指名 / 與捲動無關的背景噪音:不誤報);三面任一不成立即紅,
  *        且 --selftest 車道也會紅(對照組失敗不得被「預算 0 必紅」的判定吸收)。
@@ -49,16 +70,20 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { startTrace } from '../../lib/cdp-trace-summary.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const STATIC = process.env.DT_STATIC || join(REPO, 'storybook-static')
 const SELFTEST = process.argv.includes('--selftest')
+const KEY_SCROLL_STYLE_BUDGET = 300
 const BUDGET = SELFTEST
-  ? { attrPerRow: 0, nodesPerRow: 0, nodesBase: 0, commits: 0, gbcrFine: 0, touchedOld: 0, renderedHeader: 0 }
+  ? { attrPerRow: 0, nodesPerRow: 0, nodesBase: 0, commits: 0, gbcrFine: 0, touchedOld: 0, renderedHeader: 0, rowOpFresh: 0, keyScrollStyle: 0 }
   // 修後實測值 × 餘裕,見檔尾記錄。commits 是「固定版本的回歸預算」(Codex R6):實測 6.0–6.15/步 = 1 次虛擬捲動
   // + 5 次新列掛載副作用鏈(Radix Tooltip 觸發器 ref-state / Radix Checkbox button ref + useSize / RowDragHandle
   // portal / dnd droppable 註冊 + Popper anchor + Tag 摺疊量測 / Avatar 圖片載入),全部只碰新列,不是整表。
-  : { attrPerRow: 2, nodesPerRow: 400, nodesBase: 8, commits: 8, gbcrFine: 12, touchedOld: 12, renderedHeader: 4 }
+  // rowOpFresh(R6)= 一列的段數(左釘選 / 中間 / 右釘選):單列操作只准那一列的元素重算
+  // keyScrollStyle(S1)= 鍵盤捲一列時單次樣式重算的元素數上限:修後實測最多 55(換進來的那一列),修前每次 1532 以上(整張表)
+  : { attrPerRow: 2, nodesPerRow: 400, nodesBase: 8, commits: 8, gbcrFine: 12, touchedOld: 12, renderedHeader: 4, rowOpFresh: 3, keyScrollStyle: KEY_SCROLL_STYLE_BUDGET }
 const STORIES = ['design-system-components-datatable-展示--roadmap-all-in-one', 'design-system-components-datatable-展示--virtual-scroll']
 // 開 story 後要求版面連續靜止幾個影格才開始量(新列的掛載副作用鏈 —— Radix ref-state → 格內量測 → 標籤摺疊 —— 是一格一格推進的)
 const SETTLE_FRAMES = 10
@@ -67,6 +92,207 @@ const SETTLE_FRAMES = 10
 // 才能走跟正式量測一樣的 goto 路徑(setContent 在這個瀏覽器包裝上不支援)。
 // 合成頁不屬於建置、不能寫進快照,所以放在自己的暫存目錄、由第二個同款伺服器供檔(addInitScript 對任何來源都生效)。
 const PROBE_HTML = '<!doctype html><meta charset="utf-8"><div id="t" style="height:200px;overflow:auto"><div style="height:4000px"></div></div>'
+// ── S0 捲動開始不回主執行緒(2026-12-17,BL-011;data-table-scroll-performance.spec.md「捲動開始不回主執行緒」)──
+// 量的是那個性質本身:捲動開始時 Chromium 有沒有把「指標底下捲哪一個盒」丟回主執行緒問(追蹤事件 `PostingHitTestToMainThread`),
+// 不是「祖先鏈上有沒有圓角裁切」那個代理(M37)。經 CDP 送的每一格滾輪都是一次完整的捲動(開始 → 更新 → 結束),N 格 = N 次捲動開始。
+// 每一格等的是捲動盒真的動了(scrollTop 換值),不是固定睡眠;追蹤裡的「捲動開始」少於 N = 儀器沒看到,不判產品。
+const WHEEL_TICKS = 6
+// 對照組:把修掉的東西加回去(根節點圓角 + 裁切)。這一版瀏覽器若不再用這個事件名,對照組會量到 0 → 紅(儀器失效),不會默默放行
+const ROUNDED_CLIP_CSS = '[data-data-table-outer]{border-radius:4px !important;overflow:hidden !important}'
+const scrollStartProbe = async (page, browser, { css = null } = {}) => {
+  const style = css ? await page.addStyleTag({ content: css }) : null
+  let tracer = null; let events = []; let moved = 0
+  try {
+    const at = await page.evaluate(async () => {
+      const el = document.querySelector('[data-datatable-hscroll]'); if (!el) return null
+      el.scrollTop = 0
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }
+    })
+    if (!at) return { error: '找不到捲動盒 [data-datatable-hscroll]' }
+    const cdp = await page.context().newCDPSession(page)
+    await page.mouse.move(at.x, at.y)
+    tracer = await startTrace(browser, { categories: ['input', 'cc', 'latencyInfo'] })
+    for (let i = 0; i < WHEEL_TICKS; i++) {
+      const before = await page.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollTop)
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.x, y: at.y, deltaX: 0, deltaY: 120, modifiers: 0 })
+      if (await page.waitForFunction((prev) => document.querySelector('[data-datatable-hscroll]').scrollTop !== prev, before, { timeout: 5000, polling: 'raf' }).then(() => true).catch(() => false)) moved++
+    }
+    await cdp.detach().catch(() => {})
+  } finally {
+    if (tracer) events = await tracer.stop()
+    if (style) await style.evaluate((n) => n.remove()).catch(() => {})
+  }
+  const count = (name) => events.filter((e) => e.name === name).length
+  // 祖先鏈上帶「圓角 + 裁切」或 clip-path 的元素:只用來在紅的時候指名,不參與判定
+  const culprits = await page.evaluate(() => {
+    const out = []
+    for (let n = document.querySelector('[data-datatable-hscroll]'); n && n !== document.documentElement; n = n.parentElement) {
+      const cs = getComputedStyle(n)
+      const rounded = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius'].some((k) => parseFloat(cs[k]) > 0)
+      const clips = [cs.overflowX, cs.overflowY].some((v) => v !== 'visible')
+      if ((rounded && clips) || cs.clipPath !== 'none') out.push(`${n.tagName.toLowerCase()}${n.hasAttribute('data-data-table-outer') ? '[data-data-table-outer]' : n.className ? '.' + String(n.className).split(/\s+/).slice(0, 3).join('.') : ''}`)
+    }
+    return out
+  })
+  return { moved, begins: count('InputHandler::ScrollBegin'), mainHitTests: count('PostingHitTestToMainThread'), culprits }
+}
+
+// ── S1 鍵盤捲一列只動換進來的那一列(2026-12-17,BL-011;data-table-scroll-performance.spec.md 六之三「鍵盤捲一列只動換進來的那一列」)──
+// 試算表模式按方向鍵把格游標移出可視範圍,每按一下 = 一次「開始捲 + 停下」。量兩件事,都是那個性質本身:
+//   (1) 按下之前就掛著的列裡有沒有節點被增刪(MutationObserver;修前整張表的頭像 / 人員格在開始捲時卸載重掛、停下再換回來,每按一下 114 筆);
+//   (2) 單次樣式重算涵蓋幾個元素(追蹤事件 UpdateLayoutTree 的 elementCount;修前格游標框的收起規則用 :has() 掛在表格根節點,
+//       每插 / 拔一個節點整張表重算,每按一下兩次、各 1532 個以上)。
+// 每一下等的是捲動盒真的動了;沒動、沒看到任何新節點、追蹤裡沒有樣式重算 = 儀器沒看到,不判產品。
+const KEY_SCROLL_STORY = 'design-system-components-datatable-展示--spreadsheet-cursor-contract'
+const KEY_SCROLL_PRESSES = 4
+// 對照組一:把修掉的那一種規則加回去(掛在表格根節點的 :has();宣告只設一個沒人讀的自訂屬性,畫面不變)→ 樣式重算必須超過預算
+const ROOT_HAS_CSS = "[data-data-table-outer]:has([role='gridcell'] :focus-visible) [data-selected-cell-id]{--dt-s1-control:1}"
+const keyScrollProbe = async (page, browser, { css = null, churn = false } = {}) => {
+  const style = css ? await page.addStyleTag({ content: css }) : null
+  let tracer = null; let events = []; const presses = []
+  try {
+    await page.waitForTimeout(400)
+    tracer = await startTrace(browser, { categories: ['devtools.timeline', 'blink.user_timing'] })
+    for (let i = 0; i < KEY_SCROLL_PRESSES; i++) {
+      await page.evaluate((withChurn) => {
+        const box = document.querySelector('[data-datatable-hscroll]')
+        const kept = new Set(box.querySelectorAll('[data-index]'))
+        window.__s1 = { kept: 0, fresh: 0, top: box.scrollTop }
+        window.__s1obs = new MutationObserver((records) => {
+          for (const rec of records) {
+            const row = rec.target instanceof Element ? rec.target.closest('[data-index]') : null
+            if (row && kept.has(row)) window.__s1.kept += rec.addedNodes.length + rec.removedNodes.length
+            else window.__s1.fresh += rec.addedNodes.length
+          }
+        })
+        window.__s1obs.observe(box, { childList: true, subtree: true })
+        // 對照組二:捲動那一刻在一個原本就掛著的列裡加一個節點再拿掉(不動 React 管的節點)→ (1) 必須數得到
+        if (withChurn) box.addEventListener('scroll', () => { [...kept][0]?.appendChild(document.createElement('i')).remove() }, { once: true })
+        performance.mark('s1-press')
+      }, churn)
+      await page.keyboard.press('ArrowDown')
+      const moved = await page.waitForFunction(() => document.querySelector('[data-datatable-hscroll]').scrollTop !== window.__s1.top, null, { timeout: 5000, polling: 'raf' }).then(() => true).catch(() => false)
+      // 停捲判定(虛擬化器 150ms)之後才補完整版:等過那一段再收
+      await page.waitForTimeout(450)
+      presses.push({ moved, ...(await page.evaluate(() => { window.__s1obs.takeRecords(); window.__s1obs.disconnect(); return { kept: window.__s1.kept, fresh: window.__s1.fresh } })) })
+    }
+  } finally {
+    if (tracer) events = await tracer.stop()
+    if (style) await style.evaluate((n) => n.remove()).catch(() => {})
+  }
+  const marks = events.filter((e) => e.name === 's1-press').map((e) => e.ts)
+  const t0 = marks.length ? Math.min(...marks) : Infinity
+  const recalcs = events.filter((e) => e.name === 'UpdateLayoutTree' && e.ph === 'X' && e.ts >= t0 && Number.isFinite(e.args?.elementCount)).map((e) => e.args.elementCount)
+  return { moved: presses.filter((x) => x.moved).length, kept: presses.reduce((a, x) => a + x.kept, 0), fresh: presses.reduce((a, x) => a + x.fresh, 0), recalcs: recalcs.length, maxStyle: recalcs.length ? Math.max(...recalcs) : 0 }
+}
+
+// ── S2 名片開著時開始捲動只換那一列(2026-12-17,BL-011;data-table-scroll-performance.spec.md 六之三「鍵盤捲一列只動換進來的那一列」的例外)──
+// 畫過完整版的列開始捲動時不降回輕量版(S1),只有名片開著的那一列照舊換(名片外層跟著卸載、名片立刻收起)。
+// 不換的話名片留在原地:表格捲動後名片跟著頭像移到指標底下,之後的滾輪都被名片接走、表格捲不動(S1 那一版量到:滾輪三格只捲了一格)。
+// 量的是使用者看得到的三件事:(1) 名片收起,而且是因為那一列換了(那一列做了記號的頭像節點不在了);(2) 收起後滾輪照常捲動表格;
+// (3) 別列做了記號的頭像節點還在(整張表跟著換 = 回到 S1 修掉的問題)。(1) 的記號會消失、(3) 的記號留著,同一趟互為對照。
+// 每一步等的是那件事本身(名片出現 / 捲動盒動了 / 名片不見),不是固定睡眠;名片沒打開、捲動盒沒動、找不到兩列有名片的頭像 = 儀器沒看到。
+const OPEN_CARD_STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'
+const OPEN_CARD_CLOSE_MS = 1000
+const NAME_CARD = '[data-radix-popper-content-wrapper]'
+const openCardScrollProbe = async (page) => {
+  const scrollTop = () => page.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollTop)
+  const moved = (prev, timeout) => page.waitForFunction((p) => document.querySelector('[data-datatable-hscroll]').scrollTop !== p, prev, { timeout, polling: 'raf' }).then(() => true).catch(() => false)
+  // 表身中段找兩列有名片的頭像(上一層有 `data-state` = 名片外層掛著):上面那個拿來開名片,最下面那個當「別列」(往下捲兩格後還在掛載範圍內)
+  const target = await page.evaluate(() => {
+    const box = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect()
+    const rowOf = (e) => e.closest('[data-datatable-rows] > [role="presentation"]')
+    const els = [...document.querySelectorAll('[data-datatable-rows] [data-cell-id] [data-state] > [data-avatar-size]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top > box.top + 120 && r.bottom < box.bottom - 40 })
+    const hover = els[0]
+    const other = hover ? els.filter((e) => rowOf(e) !== rowOf(hover)).pop() : null
+    if (!hover || !other) return null
+    hover.setAttribute('data-s2-hover', ''); other.setAttribute('data-s2-other', '')
+    const r = hover.getBoundingClientRect()
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+  })
+  if (!target) return { found: false }
+  await page.mouse.move(target.x - 40, target.y - 40); await page.mouse.move(target.x, target.y, { steps: 6 })
+  const cardOpened = await page.waitForSelector(NAME_CARD, { timeout: 4000 }).then(() => true).catch(() => false)
+  if (!cardOpened) return { found: true, cardOpened }
+  await page.waitForTimeout(250) // 名片的開啟動畫做完(收不收起不看這段時間)
+  const top0 = await scrollTop()
+  const t0 = Date.now()
+  await page.mouse.wheel(0, 100)
+  const started = await moved(top0, 1000)
+  const cardGone = await page.waitForFunction((sel) => !document.querySelector(sel), NAME_CARD, { timeout: OPEN_CARD_CLOSE_MS, polling: 'raf' }).then(() => true).catch(() => false)
+  const goneMs = Date.now() - t0
+  const top1 = await scrollTop()
+  await page.mouse.wheel(0, 100)
+  const scrolledAfter = await moved(top1, 600)
+  const marks = await page.evaluate(() => ({ hover: !!document.querySelector('[data-s2-hover]'), other: !!document.querySelector('[data-s2-other]') }))
+  await page.mouse.move(2, 2)
+  return { found: true, cardOpened, started, cardGone, goneMs, scrolledAfter, hoverKept: marks.hover, otherKept: marks.other, top: [top0, top1, await scrollTop()] }
+}
+
+// ── S3 名片正要開時慢慢捲:捲動期間名片不打開(2026-12-17,BL-011)──
+// S2 量「開始捲動那一刻名片已經開著」;S3 量另一條路:滑到頭像後,名片的開啟延遲(700ms)還沒到就開始慢慢捲。
+// 留著完整版的列,名片外層與它的計時都還在 —— 延遲一到名片照樣打開,表格再捲,名片就移到指標底下把滾輪接走(S2 那一版量到:再滾兩格只捲了 0–1 格)。
+// 量法:指標停在頭像上緣往下 4px,立刻開始慢捲 —— 每 CRAWL_STEP_MS 一小步、連續 CRAWL_MS(比名片的開啟延遲長一倍),步子照 CRAWL_DELTAS 來回(淨往下每 5 步 1px,
+// 整段不到半個頭像高:表格一直在捲動中,指標一直留在同一個頭像上),緊接著再滾兩格 100px,等捲動位置比慢捲結束時多 CRAWL_AFTER_PX 以上
+// (等的是「捲到了」本身,不是滾輪一動就讀:滾輪有平滑動畫的平台讀到的會是動畫中途的位置)。頁面裡每一幀看一次名片在不在、記每一次 scroll 事件的時間。
+// 儀器(次數與間隔都只算慢捲那一段,之後兩格滾輪不算):名片打開的那一趟,打開之前相鄰兩次 scroll 事件隔了 ≥ CRAWL_MAX_GAP_MS(表格的停捲判定是 150ms)= 中途停過 —— 停下來之後名片打開是正常行為,這一趟不算、重開一次再量,
+// 連續 CRAWL_ATTEMPTS 趟都這樣才報儀器失效(機器慢時不會把「停過」誤判成產品的錯);名片沒打開的那一趟不看間隔(間隔再長,名片沒打開就是沒打開 —— CPU 降速 4 / 6 / 10 倍的兩面對照在證據檔 3-8);滑到之後指標底下不是「有名片外層的頭像」、慢捲結束時指標已經不在頭像上
+// (名片沒有機會開,綠燈不構成證據)、慢捲的捲動不到 10 次 = 儀器沒看到。受測一定會紅的對照:同一支腳本對沒有這個修正的建置(證據檔 3-8)。
+const CRAWL_STEP_MS = 25
+const CRAWL_MS = 1500
+const CRAWL_MAX_GAP_MS = 140
+const CRAWL_ATTEMPTS = 3
+const CRAWL_AFTER_PX = 150
+const CRAWL_DELTAS = [1, 1, -1, -1, 1]
+const pendingCardCrawlProbe = async (page) => {
+  const reach = (min, timeout) => page.waitForFunction((m) => document.querySelector('[data-datatable-hscroll]').scrollTop >= m, min, { timeout, polling: 'raf' }).then(() => true).catch(() => false)
+  const target = await page.evaluate((cardSel) => {
+    const box = document.querySelector('[data-datatable-hscroll]')
+    const b = box.getBoundingClientRect()
+    const el = [...document.querySelectorAll('[data-datatable-rows] [data-cell-id] [data-state] > [data-avatar-size]')].find((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top > b.top + 120 && r.bottom < b.bottom - 40 })
+    if (!el) return null
+    const st = (window.__s3 = { scrolls: [], cardAt: null, stop: false })
+    box.addEventListener('scroll', () => st.scrolls.push(performance.now()), { passive: true })
+    const tick = () => { if (st.stop) return; if (st.cardAt == null && document.querySelector(cardSel)) st.cardAt = performance.now(); requestAnimationFrame(tick) }
+    requestAnimationFrame(tick)
+    const r = el.getBoundingClientRect()
+    return { x: r.left + r.width / 2, y: r.top + 4 }
+  }, NAME_CARD)
+  if (!target) return { found: false }
+  await page.mouse.move(target.x - 40, target.y - 40); await page.mouse.move(target.x, target.y, { steps: 6 })
+  const at = () => page.evaluate(({ x, y }) => ({
+    now: performance.now(),
+    top: document.querySelector('[data-datatable-hscroll]').scrollTop,
+    onTrigger: !!document.querySelector('[data-datatable-rows] [data-state]:hover > [data-avatar-size]'),
+    onAvatar: document.elementsFromPoint(x, y).some((e) => e.closest('[data-avatar-size]')),
+  }), target)
+  const start = await at()
+  if (!start.onTrigger) return { found: true, onTrigger: false }
+  const tEnd = Date.now() + CRAWL_MS
+  for (let k = 0; Date.now() < tEnd; k++) { await page.mouse.wheel(0, CRAWL_DELTAS[k % CRAWL_DELTAS.length]); await page.waitForTimeout(CRAWL_STEP_MS) }
+  const end = await at()
+  await page.mouse.wheel(0, 100); await reach(end.top + 90, 1000)
+  await page.mouse.wheel(0, 100); const reached = await reach(end.top + CRAWL_AFTER_PX, 1500)
+  const st = await page.evaluate(({ crawlEnd }) => {
+    const s = window.__s3; s.stop = true
+    // 次數與相鄰間隔只算慢捲那一段:之後兩格滾輪之間的等待(等捲到位、整窗重畫)不是「慢捲中途停過」,算進來會讓慢機器三趟都被判成停過。
+    const crawl = s.scrolls.filter((t) => t <= crawlEnd)
+    const first = crawl[0] ?? null, last = crawl[crawl.length - 1] ?? null
+    // 名片在慢捲期間出現過:第一次看到的時間落在慢捲最後一次 scroll 事件後 100ms 以內(之後表格已停捲,名片打開是正常行為)
+    const cardDuringScroll = s.cardAt != null && last != null && s.cardAt <= last + 100
+    // 名片出現過:間隔只看到名片出現那一刻為止(含「出現前最後一次捲動 → 出現」那一段 —— 表格先停了名片才開,是正常行為,那一趟不算);
+    // 出現之後的間隔是打開名片那一下的工作造成的,不是慢捲停過。
+    const until = cardDuringScroll ? s.cardAt : crawlEnd
+    let maxGap = 0, prev = null
+    for (const t of crawl) { if (t > until) break; if (prev != null) maxGap = Math.max(maxGap, t - prev); prev = t }
+    if (cardDuringScroll && prev != null) maxGap = Math.max(maxGap, s.cardAt - prev)
+    return { n: crawl.length, maxGap: Math.round(maxGap), cardDuringScroll, cardMs: s.cardAt != null && first != null ? Math.round(s.cardAt - first) : null, topEnd: document.querySelector('[data-datatable-hscroll]').scrollTop }
+  }, { crawlEnd: end.now })
+  await page.mouse.move(2, 2)
+  return { found: true, onTrigger: true, onAvatarEnd: end.onAvatar, crawled: end.top - start.top, reached, ...st, top: [start.top, end.top, st.topEnd] }
+}
+
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
 const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
 const BASE = server.origin
@@ -226,6 +452,24 @@ try {
       mo.disconnect()
       return { gbcrFine, gbcrCallers, settled, settleFrames, idlePerStep, scrollPerStep, attrsPerStep: attrs / steps, nodesPerStep: nodes / steps, changedPerStep: changed / steps, commitsPerStep: window.__commits / steps, renderedOldPerStep: (window.__rendered.rowOld || 0) / steps, renderedHeaderPerStep: (window.__rendered.header || 0) / steps, touchedOldPerStep: (window.__touched.rowOld || 0) / steps, renderedOldMax: Math.max(0, ...perStep.renderedOld), touchedOldMax: Math.max(0, ...perStep.touchedOld), headerMax: Math.max(0, ...perStep.header), renderedNewPerStep: (window.__rendered.rowNew || 0) / steps, renderedOtherPerStep: (window.__rendered.other || 0) / steps, renderedErr: window.__renderedErr || null, visible: visibleRows(), freshPerStep: window.__dtRowRenderStats.fresh / steps, missIdx: window.__dtRowRenderStats.missIdx, epochIdx: window.__dtRowRenderStats.epochIdx ?? {}, attrNames }
     }, BUDGET.gbcrFine)
+    // R6 單列操作只重畫那一列(2026-12-17,BL-011;效能規格六之三「單列操作只重畫那一列」):在可視範圍中段真的用滑鼠勾一列、點一格進編輯,
+    // 各數「列元素快取沒命中、真的重算」的次數(data-table.tsx `__dtRowRenderStats.fresh`,每一段算一次)。先量這個再跑下面的全選對照組(那個會改選取)。
+    // 那一則沒有逐列選取框 / 沒有標題可編輯格 = 不適用(印出來);按下去卻 0 = 沒按到(儀器失效,不當成通過)。
+    let rowOp = null
+    if (r && !r.crashed) {
+      const point = (sel, nth) => page.evaluate(([q, n]) => {
+        const el = [...document.querySelectorAll(q)].filter((e) => { const b = e.getBoundingClientRect(); return b.height > 0 && b.top > 200 && b.bottom < innerHeight - 140 })[n]
+        if (!el) return null
+        const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }
+      }, [sel, nth])
+      const freshAfter = async (act) => { await page.waitForTimeout(200); await page.evaluate(() => { window.__dtRowRenderStats.fresh = 0 }); await act(); await page.waitForTimeout(300); return page.evaluate(() => window.__dtRowRenderStats.fresh) }
+      rowOp = { toggle: null, edit: null }
+      const box = await point('[data-datatable-hscroll] [data-row-index] [role="checkbox"]', 1)
+      if (box) { rowOp.toggle = await freshAfter(() => page.mouse.click(box.x, box.y)); await page.mouse.click(box.x, box.y); await page.waitForTimeout(200) }
+      const cell = await point('[data-datatable-hscroll] [data-cell-id$=":title"]', 2)
+      if (cell) { rowOp.edit = await freshAfter(() => page.mouse.click(cell.x, cell.y)); rowOp.editing = await page.evaluate(() => !!document.activeElement?.closest('input, textarea, [contenteditable="true"]')); await page.keyboard.press('Escape'); await page.waitForTimeout(200) }
+      await page.mouse.move(2, 2)
+    }
     if (SELFTEST && r && !r.crashed) {
       // 對照組(Codex R7 Q6):預算 0 對「本來就是 0」的 R5 永遠不會紅,所以另外證明計數器活著——點表頭全選
       //(selection 進 epoch → 全部列重算、headerCheckedState 進 headerEpoch → 表頭重算),表頭與步前既有列都必須量到 render。
@@ -265,6 +509,11 @@ try {
         + (r.gbcrCallers?.length ? `;最兇呼叫點 ${JSON.stringify(r.gbcrCallers)}`
           : (r.gbcrFine > 0 ? ';⚠️ 有呼叫卻抓不到呼叫點 —— 追蹤本身壞了' : ''))],
     ]
+    for (const [label, v, did] of [['勾一列', rowOp?.toggle, true], ['點一格進編輯', rowOp?.edit, rowOp?.editing]]) {
+      if (v == null) { console.log(`⏭  ${short} R6 ${label}:這一則沒有可操作的對象,不適用`); continue }
+      if (v === 0 || !did) { console.log(`✗ ${short} R6 ${label}:按了卻沒有任何列重算${did ? '' : '(也沒有進到編輯器)'}—— 沒按到(儀器失效),不當成通過`); failed++; continue }
+      checks.push([`R6 單列操作只重畫那一列:${label},真的重算的列元素`, v, BUDGET.rowOpFresh, `${v} ≤ ${BUDGET.rowOpFresh}(一列的左 / 中 / 右三段)`])
+    }
     if (r.changedPerStep === 0 && !SELFTEST) { console.log(`✗ ${short}:60px 步進沒有換列,量到的不是換列路徑(儀器對照失敗)`); failed++ }
     // 等不到穩態 = **儀器失效**,不是產品壞了。不得默默放行(那就是「沒量到當成沒發生」),
     // 也不得把它算成 1px 超標去指控產品 —— 指控一個不存在的問題比沉默更貴。
@@ -276,6 +525,115 @@ try {
       console.log(`${ok ? '✓' : '✗'} ${short} ${name}:${detail}`)
     }
     console.log(`   ${short} 資訊:${info};每步換列 ${r.changedPerStep.toFixed(1)} 列、可見 ${r.visible} 列;屬性變動名稱 ${JSON.stringify(r.attrNames)};快取 miss 的依賴索引 ${JSON.stringify(r.missIdx)}(0 row 1 idx 2 start 3 isLast 4 virtual 5 cols 6 regionWidth 7 sharedH 8 drop 9 dragging 10 anyDrag 11 epoch);epoch 被換掉的依賴索引 ${JSON.stringify(r.epochIdx)}`)
+    // S0 捲動開始不回主執行緒:受測一次 + 對照組一次(把圓角裁切加回去必須量得到),兩面都在同一則 story、同一個 page
+    {
+      const real = await scrollStartProbe(page, browser)
+      const ctrl = real.error ? null : await scrollStartProbe(page, browser, { css: ROUNDED_CLIP_CSS })
+      if (real.error) instrument(id, `:S0 ${real.error}`)
+      else if (real.moved < WHEEL_TICKS || real.begins < WHEEL_TICKS) instrument(id, `:S0 送了 ${WHEEL_TICKS} 格滾輪,捲動盒只動了 ${real.moved} 次、追蹤裡的捲動開始 ${real.begins} 次 —— 沒量到捲動開始`)
+      else {
+        const ok = real.mainHitTests === 0
+        if (!ok) failed++
+        console.log(`${ok ? '✓' : '✗'} ${short} S0 捲動開始不回主執行緒:${WHEEL_TICKS} 次捲動開始,回主執行緒問捲動目標 ${real.mainHitTests} 次(要 0)${ok ? '' : `;祖先鏈上帶圓角裁切或 clip-path 的元素:${real.culprits.join('、') || '找不到(換別的原因,看追蹤)'}`}`)
+        const ctrlOk = !ctrl.error && ctrl.moved === WHEEL_TICKS && ctrl.mainHitTests > 0
+        console.log(`${ctrlOk ? '✓' : '✗'} ${short} S0 對照組(根節點加回圓角裁切):回主執行緒 ${ctrl.error ?? ctrl.mainHitTests} 次(要 > 0;量不到 = 這條的綠燈不構成證據)`)
+        if (!ctrlOk) { failed++; controlBad++ }
+      }
+    }
+  }
+  // ── S1 鍵盤捲一列只動換進來的那一列:受測一次 + 兩個對照組(同一則 story、同一個 page,接著往下按)──
+  {
+    const short = 'spreadsheet-cursor-contract'
+    let opened = true
+    try {
+      await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(KEY_SCROLL_STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-cell-id]', settleFrames: SETTLE_FRAMES, notFound: server.notFound })
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrumentFailures.push(KEY_SCROLL_STORY); console.log(`✗ ${error.message}`); opened = false
+    }
+    if (opened) {
+      // 點第三列的一格放格游標,往下按到捲動盒第一次動(= 格游標到了可視範圍的邊緣),之後每按一下捲一列
+      const start = await page.evaluate(() => { const el = document.querySelectorAll('[data-datatable-hscroll] [data-cell-id$=":name"]')[2]; if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 } })
+      let atEdge = false
+      if (start) {
+        await page.mouse.click(start.x, start.y); await page.waitForTimeout(300)
+        for (let i = 0; i < 30 && !atEdge; i++) {
+          const top = await page.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollTop)
+          await page.keyboard.press('ArrowDown')
+          atEdge = await page.waitForFunction((prev) => document.querySelector('[data-datatable-hscroll]').scrollTop !== prev, top, { timeout: 400, polling: 'raf' }).then(() => true).catch(() => false)
+        }
+      }
+      if (!atEdge) instrument(KEY_SCROLL_STORY, ':S1 點格之後按了 30 下方向鍵,捲動盒都沒動 —— 沒走到「格游標移出可視範圍」那條路')
+      else {
+        const real = await keyScrollProbe(page, browser)
+        const ctrlStyle = await keyScrollProbe(page, browser, { css: ROOT_HAS_CSS })
+        const ctrlChurn = await keyScrollProbe(page, browser, { churn: true })
+        if (real.moved < KEY_SCROLL_PRESSES || real.fresh === 0 || real.recalcs === 0) instrument(KEY_SCROLL_STORY, `:S1 按了 ${KEY_SCROLL_PRESSES} 下,捲動盒動了 ${real.moved} 次、看到新節點 ${real.fresh} 個、追蹤裡的樣式重算 ${real.recalcs} 筆 —— 沒量到換列`)
+        else {
+          const keptOk = real.kept === 0
+          const styleOk = real.maxStyle <= BUDGET.keyScrollStyle
+          if (!keptOk) failed++
+          if (!styleOk) failed++
+          console.log(`${keptOk ? '✓' : '✗'} ${short} S1 鍵盤捲一列:按下之前就掛著的列裡節點增刪 ${real.kept} 筆(要 0;${KEY_SCROLL_PRESSES} 下,換進來的新節點 ${real.fresh} 個)`)
+          console.log(`${styleOk ? '✓' : '✗'} ${short} S1 鍵盤捲一列:單次樣式重算最多 ${real.maxStyle} 個元素 ≤ ${BUDGET.keyScrollStyle}(${real.recalcs} 筆)`)
+          const ctrlStyleOk = ctrlStyle.moved === KEY_SCROLL_PRESSES && ctrlStyle.maxStyle > KEY_SCROLL_STYLE_BUDGET
+          console.log(`${ctrlStyleOk ? '✓' : '✗'} ${short} S1 對照組一(表格根節點加回 :has() 規則):單次樣式重算最多 ${ctrlStyle.maxStyle} 個元素(要 > ${KEY_SCROLL_STYLE_BUDGET};量不到 = 這條的綠燈不構成證據)`)
+          const ctrlChurnOk = ctrlChurn.moved === KEY_SCROLL_PRESSES && ctrlChurn.kept > 0
+          console.log(`${ctrlChurnOk ? '✓' : '✗'} ${short} S1 對照組二(捲動時在原本掛著的列裡加一個節點再拿掉):數到 ${ctrlChurn.kept} 筆(要 > 0)`)
+          if (!ctrlStyleOk || !ctrlChurnOk) { failed++; controlBad++ }
+        }
+      }
+    }
+  }
+  // ── S2 名片開著時開始捲動只換那一列 ──
+  {
+    const short = 'roadmap-all-in-one'
+    let opened = true
+    try {
+      await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(OPEN_CARD_STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-cell-id] [data-state] > [data-avatar-size]', settleFrames: SETTLE_FRAMES, notFound: server.notFound })
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrumentFailures.push(OPEN_CARD_STORY); console.log(`✗ ${error.message}`); opened = false
+    }
+    if (opened) {
+      const r = await openCardScrollProbe(page)
+      if (!r.found) instrument(OPEN_CARD_STORY, ':S2 表身中段找不到兩列有名片的頭像')
+      else if (!r.cardOpened) instrument(OPEN_CARD_STORY, ':S2 滑到頭像 4 秒內名片沒打開 —— 沒走到「名片開著時開始捲動」那條路')
+      else if (!r.started) instrument(OPEN_CARD_STORY, ':S2 名片開著時滾了一格,捲動盒 1 秒內沒動')
+      else {
+        const swapOk = r.cardGone && !r.hoverKept
+        if (!swapOk) failed++
+        if (!r.scrolledAfter) failed++
+        if (!r.otherKept) failed++
+        console.log(`${swapOk ? '✓' : '✗'} ${short} S2 名片開著時開始捲動:名片${r.cardGone ? ` ${r.goneMs}ms 內收起` : ` ${OPEN_CARD_CLOSE_MS}ms 內沒有收起`}、那一列的頭像節點${r.hoverKept ? '沒換(名片外層還掛著)' : '換成輕量版'}(要收起而且換)`)
+        console.log(`${r.scrolledAfter ? '✓' : '✗'} ${short} S2 名片收起後再滾一格:捲動盒${r.scrolledAfter ? '照常捲動' : '沒動(滾輪被名片接走)'}(捲動位置 ${r.top.join(' → ')})`)
+        console.log(`${r.otherKept ? '✓' : '✗'} ${short} S2 別列的頭像節點${r.otherKept ? '還在(沒有跟著換)' : '被換掉了(整張表跟著換成輕量版)'}`)
+      }
+    }
+    // ── S3 名片正要開時慢慢捲:捲動期間名片不打開 ──
+    for (let attempt = 1; opened && attempt <= CRAWL_ATTEMPTS; attempt++) {
+      try {
+        await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(OPEN_CARD_STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-cell-id] [data-state] > [data-avatar-size]', settleFrames: SETTLE_FRAMES, notFound: server.notFound })
+      } catch (error) {
+        if (!(error instanceof StoryRenderInstrumentError)) throw error
+        instrumentFailures.push(OPEN_CARD_STORY); console.log(`✗ ${error.message}`); break
+      }
+      const r = await pendingCardCrawlProbe(page)
+      if (!r.found) { instrument(OPEN_CARD_STORY, ':S3 表身中段找不到有名片的頭像'); break }
+      if (!r.onTrigger) { instrument(OPEN_CARD_STORY, ':S3 滑到頭像之後,指標底下不是有名片外層的頭像 —— 沒走到「名片正要開」那條路'); break }
+      // 「中途停過」只拿來判名片打開的那一趟:停下來之後名片打開是正常行為,那一趟分不出是產品的錯還是停過。名片沒打開的那一趟不需要這個前提(機器慢、兩次捲動隔得久,名片還是沒打開 = 照樣成立)。
+      if (r.cardDuringScroll && r.maxGap >= CRAWL_MAX_GAP_MS) {
+        if (attempt < CRAWL_ATTEMPTS) { console.log(`  ${short} S3 第 ${attempt} 趟名片打開之前慢捲中途停過(相鄰兩次捲動隔了 ${r.maxGap}ms ≥ ${CRAWL_MAX_GAP_MS}ms),這一趟不算、重量`); continue }
+        instrument(OPEN_CARD_STORY, `:S3 連續 ${CRAWL_ATTEMPTS} 趟名片都在慢捲中途停過之後打開(最後一趟相鄰兩次捲動隔了 ${r.maxGap}ms)—— 分不出是停下來之後正常打開還是捲動期間打開`); break
+      }
+      if (r.n < 10) { instrument(OPEN_CARD_STORY, `:S3 慢捲只產生 ${r.n} 次捲動(不到 10 次)—— 沒量到「連續慢捲」`); break }
+      if (!r.onAvatarEnd) { instrument(OPEN_CARD_STORY, ':S3 慢捲結束時指標已經不在頭像上 —— 名片沒有機會開,這一趟的綠燈不構成證據'); break }
+      if (r.cardDuringScroll) failed++
+      if (!r.reached) failed++
+      console.log(`${r.cardDuringScroll ? '✗' : '✓'} ${short} S3 名片正要開時慢慢捲:捲動期間名片${r.cardDuringScroll ? `打開了(開始捲動後 ${r.cardMs}ms)` : '沒有打開'}(慢捲淨移 ${r.crawled}px、${r.n} 次捲動、相鄰最長隔 ${r.maxGap}ms、結束時指標仍在頭像上;要不打開)`)
+      console.log(`${r.reached ? '✓' : '✗'} ${short} S3 慢捲之後再滾兩格:捲動盒${r.reached ? `照常捲動(多捲 ≥ ${CRAWL_AFTER_PX}px)` : `少捲了(沒有多捲到 ${CRAWL_AFTER_PX}px,滾輪被名片接走)`}(捲動位置 ${r.top.join(' → ')})`)
+      break
+    }
   }
   // ── 1px 段儀器的三面對照組(2026-09-21,同一趟、同一個 page 跑完)──
   // 修的是兩件事,兩件都要證明:

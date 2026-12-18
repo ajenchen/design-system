@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式 「區間格(`--primary-subtle`)在它那一列被滑過時**維持原色,淺深一致**;同一列的非區間格照常變 `--neutral-hover`,顏色與沒有區間的列相同」 sha:763b1e28903e
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式 「區間格(`--primary-subtle`)在它那一列被滑過時**維持原色,淺深一致**;同一列的非區間格照常變 `--neutral-hover`,顏色與沒有區間的列相同」 sha:838dc3892bdb
+ * @implements-reviewed 2026-12-17: 這版只改「格裡的控件自己畫焦點框時」那一列最後說明實作位置的一句(新字「實作:圖層根節點上的標記(`data-table-interaction-layer.tsx` `useCellControlFocusMark`,焦點 / 按鍵 / 指標按下後、下一次繪製前重讀)+ `data-table.css` 據此收起 + `data-table.tsx` 根節點 `onFocus`;2026-12-17 起不寫成掛在表格根節點的 `:has()`(格游標在時每插 / 拔一個節點整張表重算樣式,`data-table-scroll-performance.spec.md` 六之三)」):收起規則從掛在表格根節點的 `:has()` 改成圖層根節點上的標記,什麼時候收起、什麼時候回來都沒變(BL-011);本檔引的句子與判定都沒動
  * @implements-reviewed 2026-12-12: 段內「判斷流程」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
  * @gate-contract
  *   保證: DataTable I31(區間格 × 列滑過兩主題釘住)的判定分得出三種情形 —— 產品沒釘住(fail)、儀器看不到滑過(instrument)、真的釘住(pass)

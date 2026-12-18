@@ -120,7 +120,7 @@
  *         ω 撐滿容器裡的一串條目(BL-082 ③):Dialog「主體放清單」的「通知設定」(三列設定開關、筆距 loose)→ 不認成條目串、照一般元素 48、綠;
  *           同一份量測改用修前判法(開關算動作鈕、列本身的 <label> 不算)→ 認成條目串、紅「應 loose」;撐滿的對話框主體換成三筆「檔名 + 移除鈕」→ 紅「一串同樣的條目…應 tight」,
  *           修前判法(撐滿的不管條目串)→ 綠;底改成筆距 → 綠;
- *         標記造假兩種(Sidebar 群組改標 bounded、表格外框改標 unbounded)→ 標記檢查紅。
+ *         標記造假兩種(Sidebar 群組改標 bounded、表格外框改標 unbounded)→ 標記檢查紅;表格的外框線畫在自己最上層(::after),另量那一圈,線寬設 0 → 量不到、不紅。
  *   分片(--shard=i/n,i 從 0 起;CI 兩格 0/2、1/2):story id 依字碼穩定排序後取模。每片照常判(量測、標記、0 個容器 / 0 則 story = 儀器失效);
  *         例外帳「只准變少」與 --selftest 只在第 0 片做(--selftest 帶非 0 片直接略過、印出來);過期:整筆對到的 story 都在這一片的由這一片判,
  *         跨片的由第 0 片到別片的 story 逐則補量(md、lg,對到就停)判,stories 是 * 的跨片登記分片時不判過期(不分片的完整跑才判,印出來)。
@@ -374,6 +374,22 @@ export const auditRegions = (exSel = []) => {
   const out = []
   // 清單在捲(CommandList / SelectMenu 有上限)時,第一列量「捲到頂」、最後一列量「捲到底」—— 看的是清單自己的上下留白,不是此刻看得到的範圍
   const scrollers = (el) => [el, ...el.querySelectorAll('*')].filter((n) => n.scrollHeight - n.clientHeight > 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY))
+  // 外框線畫在自己最上層的區塊(2026-12-18):表格的外框線由 data-table.css `[data-data-table-outer]::after` 畫(蓋滿整個外框、往內一圈 inset box-shadow),
+  // 元素自己的 border 是透明的、只佔位 —— pageKit feat 只看元素自己的邊框 / 底色 / 陰影,量不到這一圈,「標 unbounded 但它有框」就看不見它。
+  // 這裡另量:::before / ::after 絕對定位、四邊 inset ≤ 0(蓋滿外框),而且四邊都有看得見的線(邊框 ≥ 3 邊,或往內、不位移、spread > 0、顏色看得見的 box-shadow)。
+  const clear = (c) => !c || c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c) || /\/\s*0(\.0+)?%?\s*\)$/.test(c)
+  const ringOf = (el) => ['::before', '::after'].some((pseudo) => {
+    const ps = getComputedStyle(el, pseudo)
+    if (!ps.content || ps.content === 'none' || ps.position !== 'absolute') return false
+    if (!['top', 'right', 'bottom', 'left'].every((side) => parseFloat(ps[side]) <= 0.5)) return false
+    const sides = ['Top', 'Right', 'Bottom', 'Left'].filter((side) => parseFloat(ps[`border${side}Width`]) > 0 && ps[`border${side}Style`] !== 'none' && !clear(ps[`border${side}Color`])).length
+    if (sides >= 3) return true
+    return ps.boxShadow.split(/,(?![^(]*\))/).some((layer) => {
+      const px = (layer.match(/-?[\d.]+px/g) ?? []).map(parseFloat)
+      const color = layer.replace(/-?[\d.]+px/g, '').replace(/\binset\b/, '').trim()
+      return /\binset\b/.test(layer) && px.length === 4 && px[0] === 0 && px[1] === 0 && px[3] > 0 && !clear(color)
+    })
+  })
   for (const el of document.querySelectorAll('[data-layout-region]')) {
     if (!K.vis(el)) continue
     const items = [...el.querySelectorAll(ITEMS)].filter((x) => K.vis(x) || x.getBoundingClientRect().height > 1)
@@ -387,7 +403,7 @@ export const auditRegions = (exSel = []) => {
     sc.forEach((n, i) => n.scrollTo({ top: saved[i], behavior: 'instant' }))
     const cls = (el.getAttribute('class') ?? '').split(/\s+/).slice(0, 3).join(' ')
     out.push({
-      mark: el.getAttribute('data-layout-region'), f: K.feat(el),
+      mark: el.getAttribute('data-layout-region'), f: K.feat(el), ring: ringOf(el),
       desc: `<${el.tagName.toLowerCase()}${el.getAttribute('data-sidebar') ? ` data-sidebar=${el.getAttribute('data-sidebar')}` : ''}${el.hasAttribute('data-data-table-outer') ? ' data-data-table-outer' : ''}${cls ? ` class="${cls}…"` : ''}>`,
       hits: (exSel ?? []).filter((e) => { try { return el.matches(e.sel) } catch { return false } }).map((e) => e.key),
       items: items.length,
@@ -967,9 +983,10 @@ export function judgeRegions(rows, ex = null, matched = null) {
       if (!(r.items > 0)) failures.push(`${where} 標 control-row,但裡面找不到可操作的控件(按鈕 / 連結)—— 無從證明它是控件列`)
     }
     // bounded = 一整塊(layoutSpace.spec.md 總原則 ③ 第 2 條):(b) 自己有完整外框,或 (a) 格子 —— 裡面同一種有框的格子橫著並排兩格以上(pageKit gridOf)
-    if (r.mark === 'bounded' && dom !== 'bounded' && !(r.grid >= 2)) failures.push(`${where} 標 bounded,但量不到完整外框(邊框 ${r.f?.border ?? '?'} 邊、自己的底色 ${r.f?.ownBg}、陰影 ${r.f?.shadow}),裡面也沒有兩格以上橫著並排的同一種有框格子(量到 ${r.grid ?? 0} 格)—— 標記不實,容器會照一整塊給 loose`)
+    if (r.mark === 'bounded' && dom !== 'bounded' && !r.ring && !(r.grid >= 2)) failures.push(`${where} 標 bounded,但量不到完整外框(邊框 ${r.f?.border ?? '?'} 邊、自己的底色 ${r.f?.ownBg}、陰影 ${r.f?.shadow}),裡面也沒有兩格以上橫著並排的同一種有框格子(量到 ${r.grid ?? 0} 格)—— 標記不實,容器會照一整塊給 loose`)
     if (r.mark === 'unbounded') {
-      if (r.f?.framed) failures.push(`${where} 標 unbounded,但它有框(邊框 / 底色 / 陰影)—— 有框照 bounded(規則 4 第 2 列 loose),不是 0`)
+      // ring = 外框線畫在自己最上層(auditRegions ringOf):元素自己量不到框,那一圈線仍是看得見的框
+      if (r.f?.framed || r.ring) failures.push(`${where} 標 unbounded,但它有框(邊框 / 底色 / 陰影${r.ring && !r.f?.framed ? ' / 畫在自己最上層的一整圈外框線' : ''})—— 有框照 bounded(規則 4 第 2 列 loose),不是 0`)
       if (!(r.items > 0)) failures.push(`${where} 標 unbounded,但裡面找不到清單項目 —— 無從證明「清單自帶上下內距」`)
       else if (!(r.firstOffset > TOL) || !(r.lastOffset > TOL)) failures.push(`${where} 標 unbounded,但第一列離上緣 ${r.firstOffset}px、最後一列離下緣 ${r.lastOffset}px —— 清單沒有自帶上下內距,容器給 0 會讓列貼邊(規格「常見誤解」第 3 條)`)
     }
@@ -1660,6 +1677,10 @@ function selftestTable() {
   expect(judgeRegions([reg({ mark: 'bounded', f: { tag: 'div' }, grid: 3 })]).length === 0, '自己沒外框、裡面 3 格並排的有框格子(看板)標 bounded → 綠(總原則 ③ 第 2 條 (a) 格子)')
   expect(judgeRegions([reg({ mark: 'bounded', f: { tag: 'div' }, grid: 1 })]).some((s) => s.includes('量不到完整外框') && s.includes('量到 1 格')), '自己沒外框、裡面只有 1 格(沒有並排)卻標 bounded → 紅')
   expect(judgeRegions([reg({ mark: 'unbounded', f: { ...F.bounded } })]).some((s) => s.includes('它有框')), '有框卻標 unbounded 應紅')
+  // 外框線畫在自己最上層(元素自己的 border 透明;auditRegions 的 ring):兩個方向都認,沒有那一圈照舊
+  expect(judgeRegions([reg({ mark: 'unbounded', f: { tag: 'div' }, ring: true })]).some((s) => s.includes('它有框') && s.includes('畫在自己最上層')), '元素自己量不到框、外框線畫在最上層卻標 unbounded 應紅')
+  expect(judgeRegions([reg({ mark: 'bounded', f: { tag: 'div' }, ring: true })]).length === 0, '元素自己量不到框、外框線畫在最上層標 bounded → 綠')
+  expect(judgeRegions([reg({ mark: 'unbounded', f: { tag: 'div' }, ring: false })]).length === 0, '沒有那一圈(ring false)照舊綠')
   expect(judgeRegions([reg({ mark: 'unbounded', f: { tag: 'div' }, firstOffset: 0 })]).some((s) => s.includes('沒有自帶上下內距')), '標 unbounded 但列貼邊應紅')
   expect(judgeRegions([reg({ mark: 'unbounded', f: { tag: 'div' }, items: 0, firstOffset: null, lastOffset: null })]).some((s) => s.includes('找不到清單項目')), '標 unbounded 但沒有列應紅')
   expect(judgeRegions([reg({ mark: 'element', f: { tag: 'div' } })]).some((s) => s.includes('只能是 bounded / unbounded')), '標記值不合法應紅')
@@ -2263,6 +2284,19 @@ async function selftestBrowser(browser, server, ex) {
     const fRed = judgeRegions(fake.regions)
     if (!(fRed.some((s) => s.includes('標 bounded') && s.includes('量不到完整外框')) && fRed.some((s) => s.includes('標 unbounded') && s.includes('它有框')))) problems.push(`標記造假應各紅一種;實得 ${JSON.stringify(fRed)}`)
     else out('  ✓ 標記造假:Sidebar 群組改標 bounded → 紅「量不到完整外框」;表格外框改標 unbounded → 紅「它有框」')
+    // 對照組(2026-12-18):表格的外框線畫在自己最上層(::after),元素自己的 border 透明。同一張表改標 unbounded 之外再把那一圈線的寬設 0(= 沒有外框線)
+    // → 不再紅「它有框」:量到的是那一圈線本身,不是「它是表格」
+    const fakeOff = await measureStory(page, server.origin, server.notFound, SIDEBAR_STORY, 'md', {
+      exSel, triggers: false, beforeMeasure: (p) => p.evaluate(() => {
+        const t = document.querySelector('[data-data-table-outer][data-layout-region]')
+        t?.setAttribute('data-layout-region', 'unbounded')
+        t?.style.setProperty('--dt-outer-bw', '0px')
+      }),
+    })
+    const offRed = judgeRegions(fakeOff.regions).filter((s) => s.includes('data-data-table-outer'))
+    const onRing = fake.regions.filter((g) => g.desc.includes('data-data-table-outer')).map((g) => g.ring), offRing = fakeOff.regions.filter((g) => g.desc.includes('data-data-table-outer')).map((g) => g.ring)
+    if (!(onRing.length === 1 && onRing[0] === true && offRing.length === 1 && offRing[0] === false && !offRed.some((s) => s.includes('它有框')))) problems.push(`表格外框線(畫在最上層)應量得到、線寬設 0 應量不到且不紅「它有框」;實得 有線 ${JSON.stringify(onRing)} 沒線 ${JSON.stringify(offRing)} 紅 ${JSON.stringify(offRed)}`)
+    else out('  ✓ 外框線畫在最上層:表格那一圈量得到(改標 unbounded 才紅得出來);同一張表把線寬設 0 → 量不到、不紅「它有框」')
     const real = await measureStory(page, server.origin, server.notFound, SIDEBAR_STORY, 'md', { exSel, triggers: false })
     const rRed = judgeRegions(real.regions)
     if (rRed.length || !real.regions.some((r) => r.mark === 'unbounded') || !real.regions.some((r) => r.mark === 'bounded')) problems.push(`Sidebar 混合內容的標記現況應綠且兩種都有;實得 ${JSON.stringify(rRed)} / ${real.regions.length} 處`)
