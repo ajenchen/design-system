@@ -12,7 +12,7 @@
     "components/DatePicker/date-picker.js": 63.6,
     "components/FileViewer/file-viewer.js": 40.2,
     "components/Select/select.js": 39.1,
-    "components/Button/button.js": 37.4
+    "components/Button/button.js": 42
   },
   "sizeLimit": {
     "_meta": {

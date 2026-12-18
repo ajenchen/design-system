@@ -1254,6 +1254,10 @@ export const clickAndSee = async ({ sel, menuItem }) => {
   if (!window.__lbeGuard) {
     window.__lbeGuard = true
     window.addEventListener('submit', (e) => e.preventDefault(), true) // 表單送出不換頁(React 的 onSubmit 照跑)
+    // 點連結不換頁(2026-12-18):選單裡的連結項(<a href> 本身是 menuitem)點了會導航、整頁不見,本閘就量不到同一則其餘的入口。
+    // 掛在 window 的冒泡階段:React 掛在根節點的處理(Radix 選單項的 onSelect、router Link 自己的 onClick)先照跑,只擋瀏覽器預設的導航;
+    // 連結打開的浮層本來就在檔頭「量不到」那一列,不因此少量任何東西。
+    window.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('a[href]')) e.preventDefault() })
     window.open = () => null
   }
   const NEW = '[role=dialog]:not([data-lbe-seen]), [role=alertdialog]:not([data-lbe-seen]), [data-layout-body]:not([data-lbe-c]), [data-slot="surface-body"]:not([data-lbe-c]), [data-dialog-body]:not([data-lbe-c]), [data-sheet-body]:not([data-lbe-c])'
@@ -1296,6 +1300,10 @@ export const clickRun = async ({ initial, tried, budgetMs, sigs = [] }) => {
   if (!window.__lbeGuard) {
     window.__lbeGuard = true
     window.addEventListener('submit', (e) => e.preventDefault(), true) // 表單送出不換頁(React 的 onSubmit 照跑)
+    // 點連結不換頁(2026-12-18):選單裡的連結項(<a href> 本身是 menuitem)點了會導航、整頁不見,本閘就量不到同一則其餘的入口。
+    // 掛在 window 的冒泡階段:React 掛在根節點的處理(Radix 選單項的 onSelect、router Link 自己的 onClick)先照跑,只擋瀏覽器預設的導航;
+    // 連結打開的浮層本來就在檔頭「量不到」那一列,不因此少量任何東西。
+    window.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('a[href]')) e.preventDefault() })
     window.open = () => null
   }
   const NEW = '[role=dialog]:not([data-lbe-seen]), [role=alertdialog]:not([data-lbe-seen]), [data-layout-body]:not([data-lbe-c]), [data-slot="surface-body"]:not([data-lbe-c]), [data-dialog-body]:not([data-lbe-c]), [data-sheet-body]:not([data-lbe-c])'
