@@ -169,7 +169,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
 
     // Leading rail mode(2026-05-21 ship per AppShell primary-header globalHeader):
     // [leadingRail (width=sidebar-width-icon, justify-center)] [children (flex-1 px-loose)]
-    // 整 header 仍 fixed-height chrome-header-height + border-b。Rail 容器無 padding(內元素
+    // 整 header 仍 fixed-height chrome-header-height + border-b。Rail 容器左右無 padding(內元素
     // 透過 sidebar-width-icon 幾何自然居中,跟 sidebar 收合 icon center x 對齊)。
     if (leadingRail != null) {
       return (
@@ -187,9 +187,12 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
         >
           {/* Rail:固定寬度 = sidebar-width-icon,內容 justify-center 居中(toggle center x
               = rail 寬度的中點 = sidebar 收合 icon center x = 完美 vertical 對齊)
-              2026-05-21 v2 user 抓:rail 右側加 `border-r border-divider`,sidebar 收合到
-              icon mode 時 rail 右 border = sidebar 右 border 連成一線(visual continuity)。 */}
-          <div className="flex w-[var(--sidebar-width-icon)] shrink-0 items-center justify-center border-r border-divider">
+              右邊線(user 2026-05-21,8329015a1 commit 訊息逐字):
+              「toggle button的容器右側應該要有分隔線吧該分隔線在sidebar收合時，會跟sidebar右側的分隔線連成一線」
+              → 線要從頁首頂一路畫到底線,底線下面就是側欄的右邊線。只畫控制項那一段(items-center 下左格高 = 鈕高 28)上下會各斷約 10px。
+              畫法:self-stretch 撐滿內容框;-mt-px 往上抵掉頁首的 pt-px(否則頁首頂那 1 列沒有線);
+              自己再補 pt-px,置中格才跟右邊那一格同一個(總高 − 2,鈕中線 = 總高 ÷ 2,同檔頭契約)。 */}
+          <div className="-mt-px flex w-[var(--sidebar-width-icon)] shrink-0 items-center justify-center self-stretch border-r border-divider pt-px">
             {leadingRail}
           </div>
           {/* Main:flex-1 + px-loose(沿用 header 既有左右 padding canonical)+ gap-2 */}

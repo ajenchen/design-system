@@ -2175,6 +2175,36 @@
   "reason": "整段只有文字,沒有檢查宣告引用這一段:表格是 wrap / scroll / menu 三種排版的行為與用途說明,行為的實作與量測住 horizontal-overflow.spec.md 與它的閘(遮罩、箭頭、選到就露出來);「scroll / menu 放進有內距的容器」那句是給使用端的組法,AI 仍要做 —— 在產品的容器裡放 ChipGroup scroll / menu 時把容器左右那一份內距改由 className 帶(menu 只搬左邊),機器讀不到產品容器的組法。DS 自己的三則範例(排版對照表、超出處理原則、元件檢閱器)的 scroll 框由 scripts/gates/browser/board-scroll-edge-invariant.mjs D 段照通用規則 scroll-area.spec.md「捲動區撐到邊界」量(BL-638 修前建置兩面對照)。"
  },
  {
+  "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末)",
+  "sha": "f6d962b5e4b8",
+  "quote": "左格寬 = `--sidebar-width-icon`、內容水平置中(跟側欄收合後的圖示同一條垂直線)",
+  "reason": "AI 仍要做:左格寬讀 token、內容水平置中是 chrome-header.tsx 左格 class 的字面(w-[var(--sidebar-width-icon)] justify-center);header-tabs-slot-invariants.mjs H4 只量左格的上下緣、右邊線與連成一線,不量寬與水平位置"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末)",
+  "sha": "f6d962b5e4b8",
+  "quote": "右邊線來自 user 2026-05-21「toggle button的容器右側應該要有分隔線吧該分隔線在sidebar收合時，會跟sidebar右側的分隔線連成一線」(8329015a1 commit 訊息逐字)",
+  "reason": "來源紀錄(user 原話與出處 commit),不是要求;要求本身(線從頁首頂畫到底線、收合後接上側欄右邊線)由 header-tabs-slot-invariants.mjs H4 守"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末)",
+  "sha": "f6d962b5e4b8",
+  "quote": "(「3. Vertical rhythm」B 家族)",
+  "reason": "指標:置中契約住同檔「3. Vertical rhythm」,由 header-tabs-slot-invariants.mjs 的 H1 / H3 守;這裡不另立要求"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末)",
+  "sha": "f6d962b5e4b8",
+  "quote": "(頁首不知道側欄的狀態,也不該隨它變)",
+  "reason": "這句是理由(展開時也整條的原因),不是要求;展開時整條由 header-tabs-slot-invariants.mjs H4 展開那一趟量"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末)",
+  "sha": "f6d962b5e4b8",
+  "quote": "閘:`scripts/gates/browser/header-tabs-slot-invariants.mjs` H4(左格上下緣 + 收合後那一欄逐像素連續)",
+  "reason": "指標:指向守這一段的閘,不是要求"
+ },
+ {
   "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm",
   "sha": "3d46765c6f94",
   "quote": "不抵回時置中格是奇數(47 / 55),28px 的鈕落在 9.5,瀏覽器把字與圖示往不同方向吸附,帶字的鈕跟圖示鈕差約 1px。",
