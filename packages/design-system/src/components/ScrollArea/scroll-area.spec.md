@@ -82,7 +82,7 @@ ScrollArea 用 Radix 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、
 | 捲動元素自己帶 | 內距掛在原生捲動元素(`overflow-auto`)本身,內距屬於捲動範圍、跟著內容一起捲 | 分頁列溢出模式的捲動容器(`../Tabs/tabs.tsx` 起始側內距,與負外距一起用,見下一列);ScrollArea 的捲動元素是 Radix Viewport,不開放樣式,用前兩種。尾端那一份放在被捲的內容上(Tabs 放在 tablist 尾端):捲動元素尾端的內距算不算進可捲範圍,各瀏覽器歷來不一致 |
 | 負外距把內距搬進內容 | 捲動容器用負外距抵掉外面那一層的內距、貼到邊,捲動內容自己帶回同一份 | 看板(`../AppShell/_board-layout.ts` `BOARD_SCROLL_BLEED`,BL-354);頁首裡 menu 模式的分頁列(`../Tabs/tabs.spec.md`「溢出模式的捲動區撐到邊、兩端內距放進捲動內容」,捲動容器推回頁首邊、內距放在捲動容器的起始內距與 tablist 尾端)|
 
-**怎麼判**:沿捲動軸,從捲動區的邊往外看,碰到的第一個邊界(畫得出來的邊:面板邊、分隔線、固定的標頭 / 頁尾)要直接貼著捲動區;中間隔著 ≥ 2px 的空白 = 留白放錯層。跟捲動區同一條邊的裁切層(例:ScrollArea 根層的 `overflow-hidden`)不算邊界。閘 `scripts/gates/browser/board-scroll-edge-invariant.mjs` 的「捲動區到邊」那一段照這條量。
+**怎麼判**:沿捲動軸,從捲動區的邊往外看,碰到的第一個邊界(畫得出來的邊:面板邊、分隔線、固定的標頭 / 頁尾)要直接貼著捲動區;中間隔著 ≥ 2px 的空白 = 留白放錯層。跟捲動區同一條邊的裁切層(例:ScrollArea 根層的 `overflow-hidden`)不算邊界。畫得出來的線若停在容器內距(不貼邊的放法,例:分頁列單獨放在有內距的容器裡,灰線停在內距那一條),邊界是那條線的端點,不是容器框線 —— 線外的容器內距不算放錯層的留白(2026-12-18 BL-651;`../Tabs/tabs.spec.md`「溢出模式的捲動區撐到邊、兩端內距放進捲動內容」)。閘 `scripts/gates/browser/board-scroll-edge-invariant.mjs` 的「捲動區到邊」那一段照這條量。
 
 **由來**:workspace Docs 切換 space 選單中間那段捲動清單,被兩條自帶 `my-2` 的 DropdownMenuSeparator 夾住,8px 落在捲動區外(組法見 `../DropdownMenu/dropdown-menu.spec.md`「上下固定、中間一段捲動」);同一個病還有 FileViewer 縮圖列、頁首裡 menu 模式的分頁列(BL-632 修)與看板(BL-354 修)。
 

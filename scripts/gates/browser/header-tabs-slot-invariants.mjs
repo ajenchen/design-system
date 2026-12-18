@@ -3,9 +3,10 @@
 // @implements-reviewed 2026-12-17: 只把頁首注入給 menu 模式捲動容器的 CSS 變數名 `--tabs-inset` 改成 `--tab-inset`(token 分類表登記、開頭照主人 Tabs 的 --tab-;BL-632 合回後 token-creation-invariant C1 / C2 紅),注入對象、值與幾何都不變,本檔判定不用改
 // @implements-reviewed 2026-12-17: Rule W2「溢出模式的幾何 = 獨立使用的幾何」加了 v6「捲動區撐到邊、兩端內距放進捲動內容」(BL-632):本檔同一個 PR 改判定 —— W2-溢出 menu 那一則加「捲動區外框左緣 = header 左緣」「⌄ 左緣 = 捲動區外框右緣」、拿掉「⌄ 左緣 − 捲動區內容框右緣 = loose」,W4 menu 格改量「鈕左緣 = 捲動區外框右緣、外框左內距 = 焦點框位置」,對照組 G(捲動區退回修前)必紅;本檔引用的那一句一字未改
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「**捲動區撐到邊、兩端內距放進捲動內容**」 sha:c4fe6841a6df
-// @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「menu 模式的捲動區左邊撐到容器邊」 sha:79238b967167
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「menu 模式的捲動區左邊撐到容器邊」 sha:d5fcbc3d5b11
 // @implements-reviewed 2026-12-17: 「焦點框不壓字」補兩句(BL-632 同族):表格「溢出模式的捲動容器」列改寫 scroll 模式預留寬 = 箭頭實際寬 + 4、淡出從箭頭內緣開始;「溢出模式的捲動區撐到邊」段尾加 menu 模式遮罩兩端全透明段只留推到容器外的那一段。本檔判的是捲動區外框到頁首邊 / ⌄ 的幾何與底線像素,不看遮罩看得見的邊,判定不用改(那兩句由 board-scroll-edge-invariant E 段判)
-// @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「右邊撐到 ⌄ / 尾端插槽的左緣」 sha:79238b967167
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「右邊撐到 ⌄ / 尾端插槽的左緣」 sha:d5fcbc3d5b11
+// @implements-reviewed 2026-12-18: 「溢出模式的捲動區撐到邊」補一句管不貼邊的放法(分頁列單獨放在有內距的容器裡,BL-651)「不貼邊的放法(分頁列單獨放在有內距的容器裡;TabsList 不自加水平內距、灰線停在容器內距那一條,見上方」…「)邊界是灰線兩端,不是容器框線:捲動區撐到灰線端點、字在灰線端點淡出,容器內距在灰線外面不算放錯層(2026-12-18 BL-651,user 選維持原狀,原話在 `governance/backlog/items.json` BL-651 的 evidence)。」:本閘量的是頁首裡(貼邊)的分頁列,宣告的「撐到容器邊 / ⌄ 左緣」兩句一字未改,判定不用改
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「與最後一個分頁的字相距 `--layout-space-loose`(md 16 / lg 24,同分頁之間的字距)」 sha:a4c914f4d7d1
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「menu 模式那一份 loose 放在捲動內容尾端、捲動區撐到鈕的左緣」 sha:a4c914f4d7d1
 // @implements-reviewed 2026-12-12: 「tabsSlot 連動」Rule W2 的範例(DialogBody 裡的 TabsContent)補 `className="mt-0"` 與一行註解(分頁列抬進標頭後 TabsContent 預設上外距會跟 DialogBody 上內距疊兩層;BL-382 稽核 M-16),範例改成照規則寫;本檔引用的那一句一字未改,判定不用改
