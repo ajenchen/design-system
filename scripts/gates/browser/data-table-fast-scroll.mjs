@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**送出的任何一幀,中央捲動區都不得有任何一帶是空的** —— 而且**不得為了達成它而讓幀距或長工變差**。」 sha:2733ecaf5c1e
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**送出的任何一幀,中央捲動區都不得有任何一帶是空的** —— 而且**不得為了達成它而讓幀距或長工變差**。」 sha:337e47536639
+ * @implements-reviewed 2026-12-18: 六之三這版(BL-677 / BL-678 / BL-679)在元素快取那一條加一段「列元素快取的鍵不是列物件(2026-12-18,BL-677)」、把資料一換掛著的列全部重算的舊句改成「送出一格編輯只重算那一列(2026-12-18,BL-677)」與產品端條件、加「一次重畫只換進一兩列的慢速捲動(鍵盤捲一列、慢慢滾)新列直接畫完整版、不先畫輕量版停捲再補」,機械閘 R6 加「試算表範例另量三步(2026-12-18,BL-678)」與送出一格編輯;這幾句由列快取閘與捲動成本閘守,本檔引的句子、門檻與量法都沒動,判定不用改
  * @implements-reviewed 2026-12-13: 六之三這版(BL-011 第 1 步)只把「元素快取」那一條的 v8 寫法改成 v9(新字「`table.store.state`(v8 `table.getState()`)」);門檻、量法與零空白目的地都沒變,本檔判定不用改
  * @implements-reviewed 2026-12-17: 六之三這版只把三段歷史紀錄逐字搬到 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md,原處各留一段索引(新字「同一輪量到、但沒有採用的三條(2026-09-10,三容器結構)與當時的根因」「出殼的判準(2026-09-11;列殼已停用,判準不再作用)」);本檔引的句子、門檻與量法一字未改,判定不用改
  * @implements-reviewed 2026-12-17: 六之三同一天再加一段「單列操作只重畫那一列(2026-12-17,BL-011)」與機械閘的 R6(勾一列 / 編一格只重算那一列,由列快取閘與捲動成本閘守);本檔引的句子、門檻與量法都沒動,判定不用改
@@ -143,7 +144,7 @@ function runtimeSourceDiffers(ref) {
 }
 import { attributeLongFrames, compareAttribution, cpuInLongFrames, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
 import { pinnedMechanismPlan, pinnedComparable, gpPointerLabels, aaMechanismCheck, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, checkerboardDecision, CHECKERBOARD_FLOOR } from '../../lib/fast-scroll-gate-policy.mjs'
-import { classifyRun, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, advanceGapStats, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS } from '../../lib/fast-scroll-gate-policy.mjs'
+import { classifyRun, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (name, def) => { const hit = process.argv.find((a) => a.startsWith(`--${name}=`)); return hit ? hit.slice(name.length + 3) : def }
@@ -1012,9 +1013,15 @@ const ratioDecision = (check, label, mode, usable, canAddMore) => {
   const mineVals = valsOf(usable.filter((r) => r.build === label && r.mode === mode), check.pick)
   if (!(refMedian > 0)) return { verdict: 'no-ref', refMedian, refVals, mineVals }
   if (!mineVals.length || !mineVals.every(Number.isFinite)) return { verdict: 'na' }
-  // branch 對 ref:R1d 原封不動;A/A 只當修正子(lib combineWithAA:A/A 不乾淨時分支對 ref~aa 也判一次,兩份都紅才紅;不放寬的那一項照紅)
-  const d = refRatioDecision(mineVals, refVals, { canAddMore, capNeedsNoiseSupport: check.capNeedsNoiseSupport })
-  return { ...combineWithAA(d, aaOf(check, mode, usable), { mineVals, capNeedsNoiseSupport: check.capNeedsNoiseSupport }), mineVals, refVals }
+  // 這一項用哪兩條線(lib `ratioLimitsFor`;BL-709 ①):預設 1.25 / 1.5;只有「參考是三容器舊結構、受測是單一捲動盒」的滑鼠滾輪快捲
+  // 長工合計與推進幀距改以 user 選單一捲動盒時看過的最大讀數為上限。結構 = 每一趟開 story 時量到的 `setup.pinnedInScroller`
+  // (不看 G-P 移過的指標:這裡問的是建置的結構,不是這一趟滾輪落在哪一種捲動機制上);讀不到 / 各趟不一致 → 照 1.25 / 1.5。
+  const structureOf = (b) => [...new Set(usable.filter((r) => r.build === b && r.mode === mode).map((r) => (typeof r.setup?.pinnedInScroller === 'boolean' ? r.setup.pinnedInScroller : null)))]
+  const limits = ratioLimitsFor({ checkKey: check.key, mode, refStructure: structureOf(REF_LABEL), mineStructure: structureOf(label) })
+  // branch 對 ref:R1d 原封不動;A/A 只當修正子(lib combineWithAA:A/A 不乾淨時分支對 ref~aa 也判一次,兩份都紅才紅;不放寬的那一項照紅)。
+  // A/A 自己乾不乾淨(aaOf → aaNoise)照 1.25:同一份參考建置自己比,永遠是同結構。
+  const d = refRatioDecision(mineVals, refVals, { canAddMore, capNeedsNoiseSupport: check.capNeedsNoiseSupport, limit: limits.limit, cap: limits.cap })
+  return { ...combineWithAA(d, aaOf(check, mode, usable), { mineVals, capNeedsNoiseSupport: check.capNeedsNoiseSupport, limit: limits.limit, cap: limits.cap }), mineVals, refVals, limits }
 }
 /**
  * 這一跑、這種跑法、這一項指標的 A/A(`<ref>~aa` 對 `<ref>`);沒有 A/A 那份建置的趟 → null(呼叫端照原判定)。
@@ -1609,17 +1616,20 @@ if (ASSERTING) {
       const floorBeyond = check.key === 'blank' && fl ? `;${floorText} > ${ZERO_REF_BLANK_FRAMES} 張(白幀張數地板)` : ''
       const head = `${k}:${name}中位數 ${d.mineMedian.toFixed(0)}ms`
       const ref = `參考「${REF_LABEL}/${mode}」的 ${d.refMedian.toFixed(0)}ms`
-      const within = `${ref} × ${BLANK_RATIO_LIMIT}(= ${(d.refMedian * BLANK_RATIO_LIMIT).toFixed(0)}ms)`
+      // 印的是這一項實際用的兩條線(lib ratioLimitsFor;空白 / 持續空白不經那一支,照 1.25 / 1.5)
+      const lim = d.limits ?? { limit: BLANK_RATIO_LIMIT, cap: RATIO_HARD_CAP, structureChange: false }
+      const structureNote = lim.structureChange ? `;參考「${REF_LABEL}」是三容器舊結構、${label} 是單一捲動盒 —— 這一項的上限是 user 選單一捲動盒時看過的最大讀數 ${lim.cap}×(BL-709;兩邊同結構時照 ${BLANK_RATIO_LIMIT} / ${RATIO_HARD_CAP})` : ''
+      const within = `${ref} × ${lim.limit}(= ${(d.refMedian * lim.limit).toFixed(0)}ms)`
       const runs = `${d.n.mine} 對 ${d.n.ref} 趟:${label} ${fmtVals(d.mineVals)};${REF_LABEL} ${fmtVals(d.refVals)}`
       const pText = Number.isFinite(d.p) ? `單側 Mann–Whitney p = ${d.p.toFixed(3)}` : ''
       const tText = d.logT ? (d.logT.df >= 1 ? `對數 Welch t = ${d.logT.t.toFixed(2)}(自由度 ${d.logT.df.toFixed(1)})、p = ${d.logT.p.toFixed(3)}` : '兩邊都只有 1 趟,沒有跑間差異可估') : ''
-      const capped = `${ref} × ${RATIO_HARD_CAP}(= ${(d.refMedian * RATIO_HARD_CAP).toFixed(0)}ms,比值 ${d.ratio.toFixed(2)}×)`
+      const capped = `${ref} × ${lim.cap}(= ${(d.refMedian * lim.cap).toFixed(0)}ms,比值 ${d.ratio.toFixed(2)}×)`
       // A/A 欄(lib combineWithAA):每一項都附上這一跑同一份參考建置自己比的比值,紅或不紅都印
       const aaText = d.aa ? (d.aa.available ? `;A/A(${AA_LABEL} ÷ ${REF_LABEL})${d.aa.ratio.toFixed(2)}×、${d.aa.clean ? '乾淨' : `不乾淨(${d.aa.why})`}` : `;A/A 量不到(${d.aa.why})—— 照原判定,不當乾淨也不當放行理由`) : ''
       const vsAAText = d.vsAA ? `對 ${AA_LABEL} 判 ${d.vsAA.verdict}(${Number.isFinite(d.vsAA.ratio) ? `${d.vsAA.ratio.toFixed(2)}×` : '-'}${Number.isFinite(d.vsAA.p) ? `、p = ${d.vsAA.p.toFixed(3)}` : ''})` : ''
       const beyond = d.beyondAA ? `;A/A 不乾淨(${d.aa.ratio.toFixed(2)}×),但分支對兩份參考都判紅(對 ${REF_LABEL} 判 ${d.r1dVerdict}、${vsAAText})→ 分支比同一份參考程式碼的兩次量測都確實慢,照紅` : ''
       if (d.verdict === 'aa-noisy') { console.log(`✓ ${head}:對 ${REF_LABEL} 判 ${d.r1dVerdict}(比值 ${d.ratio.toFixed(2)}×${Number.isFinite(d.p) ? `、${pText}` : ''}),但這一跑 A/A 不乾淨(${AA_LABEL} ÷ ${REF_LABEL} = ${d.aa.ratio.toFixed(2)}×,${d.aa.why}),而且分支${vsAAText} —— 同一份參考程式碼的兩次量測裡有一次分支沒有確實比它慢,分不出是分支還是這一跑量不準,**不指控**(${runs};A/A 各趟 ${REF_LABEL} ${fmtVals(d.aa.refVals)} / ${AA_LABEL} ${fmtVals(d.aa.aaVals)})`); continue }
-      if (d.verdict === 'pass') console.log(`✓ ${head} ≤ ${within}${aaText}`)
+      if (d.verdict === 'pass') console.log(`✓ ${head} ≤ ${within}${aaText}${structureNote}`)
       else if (d.verdict === 'fail-cap') {
         // 紅的理由只看 lib 給的 `capBasis`(2026-10-14 R1d):長工合計 / 幀距要秩檢定分得開、或差距大於兩邊各自的跑間差異、或沒有雜訊可估;
         // 空白這項不放寬(RATIO_CHECKS 的 capNeedsNoiseSupport)。秩檢定 p ≤ 0.05 在 5 對 5 時不代表完全分開,所以不寫「完全分開」。
@@ -1629,10 +1639,10 @@ if (ASSERTING) {
           'noise-unknown': '兩邊都只有 1 趟、沒有跑間差異可估,照倍數判',
           'no-noise-allowance': '這一項是使用者看得到的空白,超過上限不看分布(放寬只給長工合計與幀距,證據見 RATIO_CHECKS)',
         }[d.capBasis] ?? `判定依據不明(${d.capBasis})`
-        console.log(`✗ ${head} > ${capped}—— 超過硬上限,而且${why}(${runs};${pText}${aaText}${beyond}${floorBeyond})`); failed++
+        console.log(`✗ ${head} > ${capped}—— 超過硬上限,而且${why}(${runs};${pText}${aaText}${beyond}${floorBeyond}${structureNote})`); failed++
       }
       else if (d.verdict === 'fail-separated') { console.log(`✗ ${head} > ${within},比值 ${d.ratio.toFixed(2)}× 落在灰區而且分得開 —— 分支確實比較慢(${pText} ≤ ${RATIO_ALPHA};${runs}${aaText}${beyond}${floorBeyond})`); failed++ }
-      else if (d.overCapButNoisy) console.log(`✓ ${head} > ${capped},但兩邊分布重疊,而且這個倍數在這個 job 裡同一份程式碼自己的跑間差異內(${pText};${tText} > ${RATIO_ALPHA};${runs}${aaText})—— ${d.n.mine} 對 ${d.n.ref} 趟分不出來,不指控;多出來的時間落在哪,看上方「長工歸因」`)
+      else if (d.overCapButNoisy) console.log(`✓ ${head} > ${capped},但兩邊分布重疊,而且這個倍數在這個 job 裡同一份程式碼自己的跑間差異內(${pText};${tText} > ${RATIO_ALPHA};${runs}${aaText})—— ${d.n.mine} 對 ${d.n.ref} 趟分不出來,不指控;多出來的時間落在哪,看上方「長工歸因」${structureNote}`)
       else console.log(`✓ ${head} > ${within},比值 ${d.ratio.toFixed(2)}× 落在灰區但分不開(${pText} > ${RATIO_ALPHA};${runs}${aaText})—— 差距在這台機器的跑間雜訊內,不指控`)
     }
   }

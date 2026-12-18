@@ -8,6 +8,7 @@ import {
   analyzeContent,
   assessContentCoverage,
   captureGapLimitMs,
+  captureMotionGaps,
   slowMachineVerdict,
 } from "../../../lib/data-table-content-metrics.mjs";
 
@@ -278,6 +279,49 @@ assert.equal(
   assert.ok(analyzeContent([{ ts: 0, rows: [] }], setup, 1000).captureCoverage.reasons.includes("active PNG gap exceeds 100 ms"));
   const ci = readFileSync(new URL("../../../../.github/workflows/ci.yml", import.meta.url), "utf8");
   assert.ok(!/^\s*DT_PERCEPTION_GAP_MS:/m.test(ci), "ci.yml 不得再設 DT_PERCEPTION_GAP_MS:dpr2 的 130 只住 lib captureGapLimitMs,兩處各寫一份會漂移(對照組就是這樣拿到 100 的)");
+}
+// (1b) 送幀缺口 = 畫面在捲動、卻沒被擷取到的時間(lib captureMotionGaps;2026-12-18 BL-709 ②),不是兩張擷取幀之間的牆鐘時間。
+// 兩面對照:同一條捲動軌跡(4500px/s、60Hz 擷取,一格 75px),(甲)兩段手勢之間量具在等主執行緒清完、沒有輸入、畫面不動 120ms →
+// 擷取有效;(乙)連續捲動中掉了 120ms 的幀 → 照舊無效;(丙)停頓 60ms 緊接著掉幀 110ms → 無效(掉幀那一段沒有被停頓洗掉)。
+// 門檻一格不動(dpr1 100 / dpr2 130)。
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「連續捲動中真的掉幀(位置在缺口兩端跳一大段)等效時間 = 掉幀時間,照舊作廢。」 sha:2e59f7f351ca
+{
+  const STEP_MS = 1000 / 60, STEP_PX = 75
+  // 連續 n 格:時間每格 +STEP_MS、位置每格 +STEP_PX
+  const run = (t0, y0, n) => Array.from({ length: n }, (_, i) => ({ timestampMs: t0 + i * STEP_MS, scrollY: y0 + i * STEP_PX }))
+  const cover = (samples) => { const last = samples.at(-1); return assessContentCoverage(samples, { inputStart: 0, inputEnd: last.timestampMs, inputDistance: last.scrollY, finalY: last.scrollY, dpr: 1 }) }
+  // (甲)第一段 12 格 → 停 120ms(畫面停在第一段最後的位置)→ 第二段從下一格接著捲
+  const seg1 = run(0, 0, 12)
+  const pauseEnd = seg1.at(-1).timestampMs + 120
+  const paused = [...seg1, ...run(pauseEnd, seg1.at(-1).scrollY + STEP_PX, 12)]
+  const a = cover(paused)
+  assert.equal(a.valid, true, `(甲)兩段手勢之間輸入停 120ms、畫面沒在捲 → 擷取有效(得 ${JSON.stringify(a.reasons)})`)
+  assert.ok(a.maxActiveWallGapMs >= 120 && a.maxActiveGapMs < 2.5 * STEP_MS, `(甲)牆鐘最長 ${a.maxActiveWallGapMs}ms 照實記下,進判定的是等效缺幀時間 ${a.maxActiveGapMs}ms(約一個幀距)`)
+  // (甲2)停頓結束後第一張幀還沒有位移(先到的是內容補畫的那一幀)→ 位移 0 → 等效 0
+  const pausedNoJump = [...seg1, { timestampMs: pauseEnd, scrollY: seg1.at(-1).scrollY }, ...run(pauseEnd + STEP_MS, seg1.at(-1).scrollY + STEP_PX, 12)]
+  assert.equal(cover(pausedNoJump).valid, true, "(甲2)缺口兩端位置相同 → 沒有東西可擷取 → 有效")
+  // (乙)同一條連續軌跡 24 格,中間掉 7 格(= 8 個幀距 133ms 沒有幀、位置跳 600px)
+  const continuous = run(0, 0, 24)
+  const starved = continuous.filter((_, i) => i < 8 || i > 14)
+  const b = cover(starved)
+  assert.equal(b.valid, false, "(乙)連續捲動中掉幀 133ms → 無效")
+  assert.ok(b.reasons.includes("active PNG gap exceeds 100 ms") && Math.abs(b.maxActiveGapMs - 8 * STEP_MS) < 1, `(乙)等效缺幀時間 = 掉幀的牆鐘時間(得 ${b.maxActiveGapMs})`)
+  // (丙)停 60ms 之後恢復輸入,但恢復後又掉了 110ms 的幀(位置一次跳 7 格 525px)
+  const mixed = [...seg1, ...run(seg1.at(-1).timestampMs + 60 + 110, seg1.at(-1).scrollY + 7 * STEP_PX, 12)]
+  const c = cover(mixed)
+  assert.equal(c.valid, false, `(丙)停頓 + 掉幀:掉幀那一段照算(等效 ${Math.round(c.maxActiveGapMs)}ms)→ 無效`)
+  // 兩面的另一面:把算法換回牆鐘(舊定義),(甲)就會被判無效 —— 這條對照組擋的就是它
+  assert.ok(a.maxActiveWallGapMs > captureGapLimitMs(1, {}), "舊定義(牆鐘)下(甲)超過門檻 = 這次要修的誤判")
+  // 真實數字(本機 CPU 降速 2 倍、--peak=4500 --profile=bursts,單一捲動盒結構三次作廢的嘗試):牆鐘最長 107 / 118 / 105ms,
+  // 那個缺口兩端解碼出來的位置差都是 0px → 等效 0;整次嘗試等效最長 36 / 18 / 34ms(每列:缺口牆鐘 ms、兩端位移 px、前後速率 px/s)
+  for (const [wallMs, jumpPx, rate] of [[107, 0, 932], [118, 0, 2603], [105, 0, 1682]]) {
+    const g = captureMotionGaps([{ timestampMs: 0, scrollY: 0 }, { timestampMs: 16, scrollY: (rate / 1000) * 16 }, { timestampMs: 16 + wallMs, scrollY: (rate / 1000) * 16 + jumpPx }, { timestampMs: 32 + wallMs, scrollY: (rate / 1000) * 32 + jumpPx }], { inputStart: 0, inputEnd: 32 + wallMs, finalY: (rate / 1000) * 32 + jumpPx })
+    assert.ok(g.maxWallGapMs === wallMs && g.maxMotionGapMs <= 17, `牆鐘 ${wallMs}ms、位移 ${jumpPx}px → 等效 ${g.maxMotionGapMs}ms`)
+  }
+  // 保守面:位移 > 0 而前後都量不到速率(孤立的一跳)→ 用牆鐘;終點位置讀不到 → 用牆鐘
+  assert.equal(captureMotionGaps([{ timestampMs: 0, scrollY: 0 }, { timestampMs: 150, scrollY: 300 }], { inputStart: 0, inputEnd: 150, finalY: 300 }).maxMotionGapMs, 150)
+  assert.equal(captureMotionGaps([{ timestampMs: 0, scrollY: 0 }, { timestampMs: 20, scrollY: 0 }], { inputStart: 0, inputEnd: 200, finalY: NaN }).maxMotionGapMs, 180)
+  assert.equal(captureMotionGaps([], { inputStart: 0, inputEnd: 100, finalY: 0 }).maxMotionGapMs, null, "輸入期間一張幀都沒有 → null(呼叫端照舊判無效)")
 }
 // (2) 捲動速度:停頓容忍度 = 視窗高 × STALL_FRACTION / 速度(lib stallToleranceMs)。視窗高 467px 取自 CI 那幾輪 summary 的 setup.rect.height。
 // 對照組的速度下,CI 量到的最大停頓(八次整窗跳轉換算)要留 1.5 倍餘裕;3000px/s 時連最大停頓本身都容不下(兩面:把 CONTROL_PEAK_PX_S 改回 3000 這格紅)。

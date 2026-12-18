@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「這一次重畫捲動方向那一側只掛基本緩衝、反向那一側不掛」 sha:dbca3c1d9d94
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「位移降到一個可視高度以內、或停止捲動就恢復」 sha:dbca3c1d9d94
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「位置沒變的重畫不算一次位移」 sha:dbca3c1d9d94
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「這一次重畫捲動方向那一側只掛基本緩衝、反向那一側不掛」 sha:651d8d0256e5
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「位移降到一個可視高度以內、或停止捲動就恢復」 sha:651d8d0256e5
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「位置沒變的重畫不算一次位移」 sha:651d8d0256e5
+ * @implements-reviewed 2026-12-18: 這一段只在已知限制第一條補現況(新字「雲端 CI 讀回這一格是紅的(合回第 45 輪)」與結構換代時上限 1.6 倍的指向);進入 / 退出的判準與掛的列數沒動,本檔判定不用改
  * @gate-contract
  *   保證: DataTable「捲得比重畫快」的判定(components/DataTable/lib/scroll-outrun.ts `nextScrollOutrun`)照序列走:
  *        上一次重畫到這一次,視窗移動 ≥ 可視高度 + 捲動方向多掛的高度就進入;進入後位移降到一個可視高度以內、或停捲才退出

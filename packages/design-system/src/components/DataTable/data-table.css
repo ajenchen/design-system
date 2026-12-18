@@ -243,10 +243,10 @@
 [data-datatable-vscroll-proxy][data-overlay]:not([data-active]) {
   pointer-events: none;
 }
-/* 釘選 lane 與黏頂表頭的底色必須不透明:中間 lane 與列從它們底下捲過去(AG 同樣給釘選 lane / 表頭不透明底,
+/* 釘選面板(左 / 右各一整塊,2026-12-18 BL-673)與黏頂表頭的底色必須不透明:中面板的列從它們底下捲過去(AG 同樣給釘選 lane / 表頭不透明底,
    https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/theming/core/css/_general.css#L345-L364)。
    顏色 = 表格根節點在它底下那一層不透明底上看起來的顏色:不透明底(`--dt-underlay`)上疊一層 `--surface`(dark 是半透明白,見 color/semantic.css);
-   表頭的釘選 lane 再疊一層 `--muted`(同 HEADER_PANEL)。
+   表頭的釘選區再疊一層 `--muted`(同 HEADER_PANEL)。
    `--dt-underlay` = 最近一層不透明底:預設頁面底色 `--canvas`;遮蓋型浮層(`bg-surface-raised`:Dialog / Sheet / Popover …,
    color/semantic.css「--surface-raised 遮蓋型浮層」)裡改成浮層底色 —— 由那一層宣告、往下繼承,所以最近的一層勝。
    2026-12-14 規格核對 B-8(b):修前固定墊 `--canvas`,dark 的 Dialog 裡表頭比修前(三容器、表頭半透明疊在浮層上)暗(灰階 47 對 65)。
@@ -283,7 +283,7 @@
   background-image: var(--dt-header-panel-tint), linear-gradient(var(--surface), var(--surface)), var(--dt-underlay-tint, none);
 }
 /* 表格根節點的焦點框(試算表模式沒有格游標時由根節點畫 `focus-ring-inset`,data-table.spec.md「試算表模式」)要四邊完整 2px。
-   單盒結構(2026-12-14,BL-011)下黏頂表頭(z 2)與釘選 lane(z 3)是有層級的定位元素,畫在根節點的 outline 上面,
+   單盒結構(2026-12-14,BL-011)下黏頂表頭(z 2)與釘選面板(z 3)是有層級的定位元素,畫在根節點的 outline 上面,
    蓋掉內側那 1px(規格核對 B-10:頂邊、左釘選、左下只剩 1px)。這一層照抄根節點此刻的 outline(inherit:根節點沒畫框時也是 none,
    何時出框仍只由根節點的 class 決定),疊在 z 4 再畫一次;盒子 = 根節點的 border box(往外推一個外框寬 `--dt-outer-bw`),
    與根節點自己的 outline 同位置、同形狀(`--ring` 是不透明色,疊兩次顏色不變),四邊都是完整的 2px。不接指標、沒有內容。

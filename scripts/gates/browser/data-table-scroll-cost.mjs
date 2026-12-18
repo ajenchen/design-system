@@ -1,14 +1,17 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「虛擬捲動每一步**只准新掛載的列與它自己的副作用執行**,步前就存在的列與表頭不得有任何元件 render。」 sha:2733ecaf5c1e
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「虛擬捲動每一步**只准新掛載的列與它自己的副作用執行**,步前就存在的列與表頭不得有任何元件 render。」 sha:337e47536639
 // @implements-reviewed 2026-12-13: 六之三這版(BL-011 第 1 步)只把「元素快取」那一條的 v8 寫法改成 v9(新字「`table.store.state`(v8 `table.getState()`)」);門檻、量法與零空白目的地都沒變,本檔判定不用改
 // @implements-reviewed 2026-12-17: 六之三這版只把三段歷史紀錄逐字搬到 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md,原處各留一段索引(新字「同一輪量到、但沒有採用的三條(2026-09-10,三容器結構)與當時的根因」「出殼的判準(2026-09-11;列殼已停用,判準不再作用)」);本檔引的句子、門檻與量法一字未改,判定不用改
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**R6 單列操作只重畫那一列:真的用滑鼠勾一列、點一格進編輯,真的重算的列元素各 ≤ 3(一列的左 / 中 / 右三段;量到 0 或沒進編輯 = 儀器失效)**」 sha:2733ecaf5c1e
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S1 鍵盤捲一列只動換進來的那一列:試算表範例用方向鍵把格游標移出可視範圍按 4 下,按下之前就掛著的列節點增刪 0 筆、單次樣式重算 ≤ 300 個元素(同一趟跑兩個對照組:表格根節點加回 `:has()` 規則必須超標、捲動時在舊列裡加減一個節點必須數得到;捲動盒沒動或沒看到新節點 = 儀器失效)**」 value:KEY_SCROLL_STYLE_BUDGET sha:2733ecaf5c1e
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「按下之前就掛著的列不增刪節點、單次樣式重算不涵蓋整張表」 sha:2733ecaf5c1e
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S2 名片開著時開始捲動只換那一列:滑到頭像等名片打開後用滾輪捲,名片 1000ms 內收起而且那一列換成輕量版、收起後滾輪照常捲動表格、別列的頭像節點不換(名片沒打開或捲動盒沒動 = 儀器失效)**」 value:OPEN_CARD_CLOSE_MS sha:2733ecaf5c1e
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「只有開始捲動那一刻名片開著的那一列照舊換成輕量版」 sha:2733ecaf5c1e
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S3 名片正要開時慢慢捲,捲動期間名片不打開:滑到頭像後立刻用滾輪連續慢捲 1500ms(每 25ms 一小步、來回 1px,淨往下慢慢移,指標一直在同一個頭像上),捲動期間名片不打開、緊接著再滾兩格表格多捲 150px 以上(名片打開的那一趟,打開之前相鄰兩次捲動隔了 140ms 以上 = 中途停過,那一趟不算、重量;連 3 趟都這樣、滑到時指標底下不是有名片的頭像、慢捲結束時指標已經不在頭像上或慢捲的捲動不到 10 次 = 儀器失效)**」 value:CRAWL_MS sha:2733ecaf5c1e
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「捲動途中才打開的名片(開啟延遲在捲動中才到)打開的那一刻同樣只換那一列 —— 捲動期間沒有名片開著」 sha:2733ecaf5c1e
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「真的用滑鼠勾一列、點一格進編輯、送出一格編輯(最上層、沒有子列的列;2026-12-18,BL-677),真的重算的列元素各 ≤ 3(一列的左 / 中 / 右三段;量到 0、沒進編輯或格裡的字沒變 = 儀器失效)」 sha:337e47536639
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「試算表範例另量三步(2026-12-18,BL-678)—— 方向鍵在畫面內移格游標、Shift+方向鍵拉範圍、Shift+點格,每一步真的重算的列元素 ≤ 答案變了的列數 × 段數」 sha:337e47536639
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「畫面要到那一步該有的樣子(游標到下一列 / 範圍蓋到該蓋的格)而且不得帶出捲動」 sha:337e47536639
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「資料陣列換了、列物件全部重建,資料沒換身分而且位置沒變的列照樣沿用」 sha:337e47536639
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S1 鍵盤捲一列只動換進來的那一列:試算表範例用方向鍵把格游標移出可視範圍按 4 下,按下之前就掛著的列節點增刪 0 筆、單次樣式重算 ≤ 300 個元素(同一趟跑兩個對照組:表格根節點加回 `:has()` 規則必須超標、捲動時在舊列裡加減一個節點必須數得到;捲動盒沒動或沒看到新節點 = 儀器失效)**」 value:KEY_SCROLL_STYLE_BUDGET sha:337e47536639
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「按下之前就掛著的列不增刪節點、單次樣式重算不涵蓋整張表」 sha:337e47536639
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S2 名片開著時開始捲動只換那一列:滑到頭像等名片打開後用滾輪捲,名片 1000ms 內收起而且那一列換成輕量版、收起後滾輪照常捲動表格、別列的頭像節點不換(名片沒打開或捲動盒沒動 = 儀器失效)**」 value:OPEN_CARD_CLOSE_MS sha:337e47536639
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「只有開始捲動那一刻名片開著的那一列照舊換成輕量版」 sha:337e47536639
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S3 名片正要開時慢慢捲,捲動期間名片不打開:滑到頭像後立刻用滾輪連續慢捲 1500ms(每 25ms 一小步、來回 1px,淨往下慢慢移,指標一直在同一個頭像上),捲動期間名片不打開、緊接著再滾兩格表格多捲 150px 以上(名片打開的那一趟,打開之前相鄰兩次捲動隔了 140ms 以上 = 中途停過,那一趟不算、重量;連 3 趟都這樣、滑到時指標底下不是有名片的頭像、慢捲結束時指標已經不在頭像上或慢捲的捲動不到 10 次 = 儀器失效)**」 value:CRAWL_MS sha:337e47536639
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「捲動途中才打開的名片(開啟延遲在捲動中才到)打開的那一刻同樣只換那一列 —— 捲動期間沒有名片開著」 sha:337e47536639
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「在有外框(預設)的表格上開始捲動時,合成執行緒自己判得出要捲哪一個盒,不把命中測試丟回主執行緒 —— 追蹤裡 Chromium 的 PostingHitTestToMainThread 事件是 0 筆。」 sha:7ed0fb48a711
 /**
  * @gate-contract
@@ -16,7 +19,8 @@
  *         (捲動引發的 getBoundingClientRect 每步 ≤ 12,已扣掉與捲動無關的背景速率);
  *         在表格上開始捲動時合成執行緒自己判得出捲哪個盒(S0:追蹤裡 PostingHitTestToMainThread 0 筆)。
  *         試算表模式用方向鍵把格游標移出可視範圍(每按一下捲一列)時只動換進來的那一列(S1:原本掛著的列節點增刪 0 筆、單次樣式重算 ≤ 300 個元素)。
- *   紅: 任一結構斷言 R0–R6 超預算(R6 = 勾一列 / 點一格進編輯只重算那一列的元素)、1px 段超 12、或 1px 段開始前等不到穩態(儀器失效,不指控產品)
+ *   紅: 任一結構斷言 R0–R6 超預算(R6 = 勾一列 / 點一格進編輯 / 送出一格編輯只重算那一列的元素;試算表範例的方向鍵移格游標、Shift+方向鍵拉範圍、Shift+點格
+ *        只重算答案變了的那幾列,同一趟的對照組(拿掉「格層級狀態」那一項每列依賴)必須紅)、1px 段超 12、或 1px 段開始前等不到穩態(儀器失效,不指控產品)
  *        → 印出該項與最兇呼叫點並 exit 1;--selftest 把預算全設 0 必紅。
  *        S0:6 格滾輪後追蹤裡有任何一筆回主執行緒的命中測試 → 紅,並指名祖先鏈上「圓角 + 裁切」或 clip-path 的那一層;
  *        滾輪沒讓表格捲動、或追蹤裡不到 6 次捲動開始 = 儀器失效(紅,不當成通過);
@@ -202,7 +206,7 @@ const openCardScrollProbe = async (page) => {
   // 表身中段找兩列有名片的頭像(上一層有 `data-state` = 名片外層掛著):上面那個拿來開名片,最下面那個當「別列」(往下捲兩格後還在掛載範圍內)
   const target = await page.evaluate(() => {
     const box = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect()
-    const rowOf = (e) => e.closest('[data-datatable-rows] > [role="presentation"]')
+    const rowOf = (e) => e.closest('[data-datatable-rows] > [data-datatable-panel] > [role="presentation"]')
     const els = [...document.querySelectorAll('[data-datatable-rows] [data-cell-id] [data-state] > [data-avatar-size]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top > box.top + 120 && r.bottom < box.bottom - 40 })
     const hover = els[0]
     const other = hover ? els.filter((e) => rowOf(e) !== rowOf(hover)).pop() : null
@@ -463,11 +467,30 @@ try {
         const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }
       }, [sel, nth])
       const freshAfter = async (act) => { await page.waitForTimeout(200); await page.evaluate(() => { window.__dtRowRenderStats.fresh = 0 }); await act(); await page.waitForTimeout(300); return page.evaluate(() => window.__dtRowRenderStats.fresh) }
-      rowOp = { toggle: null, edit: null }
+      rowOp = { toggle: null, edit: null, commit: null }
       const box = await point('[data-datatable-hscroll] [data-row-index] [role="checkbox"]', 1)
       if (box) { rowOp.toggle = await freshAfter(() => page.mouse.click(box.x, box.y)); await page.mouse.click(box.x, box.y); await page.waitForTimeout(200) }
       const cell = await point('[data-datatable-hscroll] [data-cell-id$=":title"]', 2)
       if (cell) { rowOp.edit = await freshAfter(() => page.mouse.click(cell.x, cell.y)); rowOp.editing = await page.evaluate(() => !!document.activeElement?.closest('input, textarea, [contenteditable="true"]')); await page.keyboard.press('Escape'); await page.waitForTimeout(200) }
+      // 送出一格編輯只重算那一列(2026-12-18,BL-677):點標題格進編輯 → 打一個字 → Enter,數真的重算的列元素。
+      // 挑最上層、沒有子列的一列:子列送出時,它每一層上層列的資料也跟著換(產品給新物件),那幾列照規則也要重畫,預算就不是「一列」了。
+      const flat = await page.evaluate(() => {
+        const cells = [...document.querySelectorAll('[data-datatable-hscroll] [data-cell-id$=":title"]')].filter((e) => { const b = e.getBoundingClientRect(); return b.height > 0 && b.top > 200 && b.bottom < innerHeight - 140 })
+        for (const el of cells) {
+          const idx = el.closest('[data-row-index]')?.getAttribute('data-row-index')
+          const segments = [...document.querySelectorAll(`[data-datatable-hscroll] [data-row-index="${idx}"]`)]
+          // 可展開的列 = 列裡有展開鈕(data-dt-expander);子列 = 第一個內容格有樹狀縮排(行內樣式讀 --tree-indent-*)。兩種都不是才是「最上層、沒有子列」
+          if (segments.some((r) => r.querySelector('[data-dt-expander]') || r.querySelector('[style*="tree-indent"]'))) continue
+          const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, id: el.getAttribute('data-cell-id'), text: el.textContent }
+        }
+        return null
+      })
+      if (flat) {
+        // 不按 End:macOS 的 Chromium 在文字欄位按 End 是把最近的捲動盒捲到底(編輯中的列被卸載),Linux 才是游標到行尾 —— 字打在哪裡不影響判定(只看格裡的字有沒有變)
+        await page.mouse.click(flat.x, flat.y); await page.waitForTimeout(300); await page.keyboard.type('x'); await page.waitForTimeout(200)
+        rowOp.commit = await freshAfter(() => page.keyboard.press('Enter'))
+        rowOp.committed = await page.evaluate((c) => { const el = document.querySelector(`[data-cell-id="${CSS.escape(c.id)}"]`); return !!el && el.textContent !== c.text && !document.activeElement?.closest('input, textarea, [contenteditable="true"]') }, flat)
+      }
       await page.mouse.move(2, 2)
     }
     if (SELFTEST && r && !r.crashed) {
@@ -509,9 +532,9 @@ try {
         + (r.gbcrCallers?.length ? `;最兇呼叫點 ${JSON.stringify(r.gbcrCallers)}`
           : (r.gbcrFine > 0 ? ';⚠️ 有呼叫卻抓不到呼叫點 —— 追蹤本身壞了' : ''))],
     ]
-    for (const [label, v, did] of [['勾一列', rowOp?.toggle, true], ['點一格進編輯', rowOp?.edit, rowOp?.editing]]) {
+    for (const [label, v, did] of [['勾一列', rowOp?.toggle, true], ['點一格進編輯', rowOp?.edit, rowOp?.editing], ['送出一格編輯(最上層、沒有子列的列)', rowOp?.commit, rowOp?.committed]]) {
       if (v == null) { console.log(`⏭  ${short} R6 ${label}:這一則沒有可操作的對象,不適用`); continue }
-      if (v === 0 || !did) { console.log(`✗ ${short} R6 ${label}:按了卻沒有任何列重算${did ? '' : '(也沒有進到編輯器)'}—— 沒按到(儀器失效),不當成通過`); failed++; continue }
+      if (v === 0 || !did) { console.log(`✗ ${short} R6 ${label}:按了卻沒有任何列重算${did ? '' : '(畫面也沒有到預期的狀態:沒進編輯器 / 格裡的字沒變)'}—— 沒按到(儀器失效),不當成通過`); failed++; continue }
       checks.push([`R6 單列操作只重畫那一列:${label},真的重算的列元素`, v, BUDGET.rowOpFresh, `${v} ≤ ${BUDGET.rowOpFresh}(一列的左 / 中 / 右三段)`])
     }
     if (r.changedPerStep === 0 && !SELFTEST) { console.log(`✗ ${short}:60px 步進沒有換列,量到的不是換列路徑(儀器對照失敗)`); failed++ }
@@ -537,6 +560,74 @@ try {
         console.log(`${ok ? '✓' : '✗'} ${short} S0 捲動開始不回主執行緒:${WHEEL_TICKS} 次捲動開始,回主執行緒問捲動目標 ${real.mainHitTests} 次(要 0)${ok ? '' : `;祖先鏈上帶圓角裁切或 clip-path 的元素:${real.culprits.join('、') || '找不到(換別的原因,看追蹤)'}`}`)
         const ctrlOk = !ctrl.error && ctrl.moved === WHEEL_TICKS && ctrl.mainHitTests > 0
         console.log(`${ctrlOk ? '✓' : '✗'} ${short} S0 對照組(根節點加回圓角裁切):回主執行緒 ${ctrl.error ?? ctrl.mainHitTests} 次(要 > 0;量不到 = 這條的綠燈不構成證據)`)
+        if (!ctrlOk) { failed++; controlBad++ }
+      }
+    }
+  }
+  // ── R6 試算表三步(2026-12-18,BL-678 (1)):方向鍵在畫面內移格游標、Shift+方向鍵拉範圍、Shift+點格 ──
+  // 每一步量「真的重算的列元素」:上限 = 答案變了的那幾列 × 段數(答案 = 這一列哪幾格在範圍裡、格游標在不在這一列,前後各從畫面讀一次);
+  // 下限 = 畫面真的到了這一步該有的樣子(游標到下一列 / 範圍蓋到該蓋的格)。最後跑對照組:把「格層級狀態」那一項每列依賴拿掉
+  // (data-table.tsx rowCellStateKey 的量測開關),同一步必須被判紅 —— 拿掉之後列不重畫,範圍底色停在舊的樣子。
+  {
+    const short = 'spreadsheet-cursor-contract'
+    let opened = true
+    try {
+      await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(KEY_SCROLL_STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-cell-id]', settleFrames: SETTLE_FRAMES, notFound: server.notFound })
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrumentFailures.push(KEY_SCROLL_STORY); console.log(`✗ ${error.message}`); opened = false
+    }
+    if (opened) {
+      const sheetFacts = () => page.evaluate(() => {
+        const box = document.querySelector('[data-datatable-hscroll]')
+        const cursor = document.querySelector('[data-selected-cell-id]')?.getAttribute('data-selected-cell-id') ?? null
+        const range = [...box.querySelectorAll('[data-range-cell]')].map((e) => e.getAttribute('data-cell-id'))
+        const rowOf = (cellId) => (cellId == null ? null : cellId.slice(0, cellId.lastIndexOf(':')))
+        const answers = {}
+        for (const id of range) (answers[rowOf(id)] ??= []).push(id)
+        if (cursor) (answers[rowOf(cursor)] ??= []).push('cursor:' + cursor)
+        const first = box.querySelector('[data-row-index]')?.getAttribute('data-row-index')
+        return { cursor, range, answers: Object.fromEntries(Object.entries(answers).map(([k, v]) => [k, v.sort().join('|')])), segments: box.querySelectorAll(`[data-row-index="${first}"]`).length, top: box.scrollTop }
+      })
+      // 完整落在捲動盒裡的 name 格(由上到下):三步都在這幾格之間做,不讓任何一步帶出捲動(捲動會換列,量到的就不是這條路)
+      const visibleCells = await page.evaluate(() => {
+        const box = document.querySelector('[data-datatable-hscroll]'); const bb = box.getBoundingClientRect(); const head = box.querySelector('[role="columnheader"]')?.getBoundingClientRect().bottom ?? bb.top
+        return [...box.querySelectorAll('[data-cell-id$=":name"]')].map((el) => { const b = el.getBoundingClientRect(); return { id: el.getAttribute('data-cell-id'), x: b.left + b.width / 2, y: b.top + b.height / 2, top: b.top, bottom: b.bottom } }).filter((c) => c.top >= head && c.bottom <= Math.min(bb.bottom, innerHeight) - 20)
+      })
+      if (visibleCells.length < 5) instrument(KEY_SCROLL_STORY, `:R6 試算表三步要 5 格完整可見的 name 格,只找到 ${visibleCells.length} 格`)
+      else {
+        const [c0, c1, c2, , c4] = visibleCells
+        await page.evaluate(() => { window.__dtRowRenderStats = { fresh: 0, missIdx: {} } })
+        await page.mouse.click(c0.x, c0.y); await page.waitForTimeout(300)
+        const sheetStep = async (act) => { await page.waitForTimeout(200); const before = await sheetFacts(); await page.evaluate(() => { window.__dtRowRenderStats.fresh = 0 }); await act(); await page.waitForTimeout(300); const after = await sheetFacts(); return { before, after, fresh: await page.evaluate(() => window.__dtRowRenderStats.fresh) } }
+        const changedRows = (s) => [...new Set([...Object.keys(s.before.answers), ...Object.keys(s.after.answers)])].filter((k) => s.before.answers[k] !== s.after.answers[k]).length
+        // 判定(受測與對照組共用):沒捲動、畫面到了該有的樣子、至少一列重算、重算的列元素 ≤ 答案變了的列 × 段數(預算 0 的 --selftest 車道一律超標)
+        const judgeSheet = (s, reached) => {
+          const changed = changedRows(s); const limit = SELFTEST ? 0 : changed * s.after.segments
+          const why = s.after.top !== s.before.top ? '這一步帶出了捲動' : !reached ? '畫面沒有到這一步該有的樣子(該重畫的列沒重畫)' : s.fresh === 0 ? '沒有任何列重算' : s.fresh > limit ? '重算的列比答案變了的列多' : ''
+          return { ok: why === '', why, changed, limit }
+        }
+        const sameCells = (got, want) => got.length === want.length && want.every((id) => got.includes(id))
+        const steps = [
+          ['方向鍵在畫面內移格游標', () => page.keyboard.press('ArrowDown'), (s) => s.after.cursor === c1.id && s.after.range.length === 0],
+          ['Shift+方向鍵拉範圍', () => page.keyboard.press('Shift+ArrowDown'), (s) => sameCells(s.after.range, [c1.id, c2.id])],
+          ['Shift+點格', async () => { await page.keyboard.down('Shift'); await page.mouse.click(c4.x, c4.y); await page.keyboard.up('Shift') }, (s) => sameCells(s.after.range, visibleCells.slice(1, 5).map((c) => c.id))],
+        ]
+        for (const [label, act, reached] of steps) {
+          const s = await sheetStep(act); const j = judgeSheet(s, reached(s))
+          if (!j.ok) failed++
+          console.log(`${j.ok ? '✓' : '✗'} ${short} R6 ${label}:真的重算的列元素 ${s.fresh} ≤ ${j.limit}(答案變了 ${j.changed} 列 × ${s.after.segments} 段)${j.ok ? '' : ' —— ' + j.why}`)
+        }
+        // 對照組:拿掉「格層級狀態」那一項每列依賴,再拉範圍 → 同一套判定必須紅。
+        // 開關翻面的那一下,原本帶著狀態的列(範圍裡的 4 列)那一項由有值變成空字串,會各重畫一次 —— 所以先縮一格當暖身(這一步不判),
+        // 再縮一格才是對照組:這時每一列那一項前後都是空字串,沒有任何列重畫,範圍底色停在暖身後的 3 格(該是 2 格)。
+        await page.evaluate(() => { window.__dtRowRenderStats.dropCellStateDep = true })
+        await sheetStep(() => page.keyboard.press('Shift+ArrowUp'))
+        const ctrl = await sheetStep(() => page.keyboard.press('Shift+ArrowUp'))
+        await page.evaluate(() => { window.__dtRowRenderStats.dropCellStateDep = false })
+        const ctrlJudge = judgeSheet(ctrl, sameCells(ctrl.after.range, visibleCells.slice(1, 3).map((c) => c.id)))
+        const ctrlOk = !ctrlJudge.ok && ctrl.fresh === 0
+        console.log(`${ctrlOk ? '✓' : '✗'} ${short} R6 對照組(拿掉「格層級狀態」那一項每列依賴後再 Shift+往上一格):真的重算的列元素 ${ctrl.fresh}、範圍底色 ${ctrl.after.range.length} 格(該是 2 格)—— ${ctrlOk ? '判定紅:' + ctrlJudge.why : '判定沒有紅(這條的綠燈不構成證據)'}`)
         if (!ctrlOk) { failed++; controlBad++ }
       }
     }

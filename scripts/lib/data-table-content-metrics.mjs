@@ -24,6 +24,58 @@ export function captureGapLimitMs(dpr, env = process.env) {
   return Number(dpr) >= 2 ? CAPTURE_GAP_LIMIT_MS[2] : CAPTURE_GAP_LIMIT_MS[1]
 }
 
+/**
+ * 送幀缺口怎麼算(2026-12-18,BL-709 ②):缺口 = **畫面在捲動、卻沒被擷取到的時間**,不是兩張擷取幀之間的牆鐘時間。
+ *
+ * 為什麼改:screencast 只在畫面有變化時送幀;而手勢輸入(CDP `Input.synthesizeScrollGesture`)每一段結束時,Chrome 要等
+ * renderer 主執行緒把輸入處理完、出過一幀才回報完成(`SyntheticGestureController` 的 `WaitForInputProcessed`),量具才送下一段。
+ * 這段等待沒有任何輸入、畫面不捲,自然沒有新幀 —— 舊算法把它整段算成「擷取缺口」。等待多長看主執行緒清得多快:
+ * 單一捲動盒結構(捲動事件只記位置、重畫排在事件之後,要兩輪主執行緒幀才清完)比三容器結構(捲動事件裡同步重畫)長一倍,
+ * 於是只有它踩到門檻(CI run 50282532561 五次 109–123ms;本機 CPU 降速 2 倍 bursts:三容器 53ms、單盒 95–118ms)。
+ * 追蹤證據:最長缺口那段時間合成器的 `ScrollTree::ScrollBy` 是 0 筆、前一段的 GestureScrollEnd 之後 126ms 才有下一筆 MouseWheel;
+ * 22 次嘗試(三份建置 × 五種跑法)牆鐘最長的那個缺口,兩端解碼出來的捲動位移是 0–8px(governance/planning/
+ * 2026-12-17-bl011-scroll-performance-evidence.md 第五輪)。
+ *
+ * 算法:相鄰兩個點(輸入起點、輸入期間每一張擷取幀、輸入終點)之間 ——
+ *   位移 = 兩端捲動位置的差(幀的位置由畫面解碼;起點取輸入前最後一張幀的位置、沒有就 0;終點取 DOM 最後的位置);
+ *   速率 = 缺口前、後各最多兩個幀距的捲動速率(只用真的擷取幀),兩側都在動取平均、只有一側在動取那一側;
+ *   等效缺幀時間 = 位移 0 → 0(畫面沒動,沒有東西可擷取);速率 > 0 → min(牆鐘, 位移 ÷ 速率);位移 > 0 而前後都量不到速率 → 牆鐘(保守)。
+ * 連續捲動中掉幀:位移 = 速率 × 掉幀時間 → 等效 = 掉幀時間,照舊紅。輸入停頓:恢復後第一張幀的位移只有一格輸入 → 等效 ≈ 一個幀距。
+ * 門檻(captureGapLimitMs)一格不動。判定表與兩面對照:scripts/tests/gates/browser/test-data-table-scroll-perception.mjs (1b)。 * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「**缺口怎麼算(2026-12-18,BL-709)**【AI 推導 2026-12-18,依同機追蹤】:送幀缺口 = **畫面在捲動、卻沒被擷取到的時間**,不是兩張擷取幀之間的牆鐘時間。」 sha:2e59f7f351ca
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「相鄰兩張擷取幀(含輸入起點與終點)之間,等效缺幀時間 = 兩端捲動位置的差 ÷ 缺口前後的捲動速率(各取最多兩個幀距,兩側都在動取平均);位置沒變 = 0;有位移而前後都量不到速率 = 牆鐘時間;不超過牆鐘時間。」 sha:2e59f7f351ca
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「判定用各段等效缺幀時間的最大值,門檻照下一句不動;牆鐘最長的那一段照舊記在每次嘗試的紀錄裡(`maxActiveWallGapMs`)。」 sha:2e59f7f351ca
+ */
+export function captureMotionGaps(samples, { inputStart, inputEnd, finalY }) {
+  const sorted = [...samples].sort((a, b) => a.timestampMs - b.timestampMs)
+  const active = sorted.filter((s) => s.timestampMs >= inputStart && s.timestampMs <= inputEnd)
+  if (!active.length) return { gaps: [], maxMotionGapMs: null, maxWallGapMs: null, longest: null }
+  const before = sorted.filter((s) => s.timestampMs < inputStart).at(-1)
+  const pts = [
+    { timestampMs: inputStart, scrollY: before?.scrollY ?? 0, virtual: true },
+    ...active,
+    { timestampMs: inputEnd, scrollY: finalY, virtual: true },
+  ]
+  // 速率只用真的擷取幀:從 i 往 dir 方向最多兩個幀距(單一幀距的時間戳抖動會把速率灌大)
+  const rateFrom = (i, dir) => {
+    let a = pts[i], b = a
+    for (let k = 1; k <= 2; k++) { const n = pts[i + dir * k]; if (!n || n.virtual || a.virtual) break; b = n }
+    const dt = Math.abs(b.timestampMs - a.timestampMs)
+    return dt > 0 ? Math.abs(b.scrollY - a.scrollY) / dt : 0
+  }
+  const gaps = []
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i]
+    const wallMs = b.timestampMs - a.timestampMs
+    const jumpPx = Math.abs(b.scrollY - a.scrollY)
+    const sides = [rateFrom(i - 1, -1), rateFrom(i, 1)].filter((r) => r > 0)
+    const rate = sides.length ? sides.reduce((x, y) => x + y, 0) / sides.length : 0
+    const motionMs = !Number.isFinite(jumpPx) ? wallMs : jumpPx === 0 ? 0 : rate > 0 ? Math.min(wallMs, jumpPx / rate) : wallMs
+    gaps.push({ startMs: a.timestampMs, endMs: b.timestampMs, wallMs, jumpPx, ratePxPerMs: rate, motionMs })
+  }
+  const longest = gaps.reduce((m, g) => (!m || g.motionMs > m.motionMs || (g.motionMs === m.motionMs && g.wallMs > m.wallMs) ? g : m), null)
+  return { gaps, maxMotionGapMs: Math.max(0, ...gaps.map((g) => g.motionMs)), maxWallGapMs: Math.max(0, ...gaps.map((g) => g.wallMs)), longest }
+}
+
 // A correct final DOM offset cannot prove the PNG stream covered the input.
 // The capture-gap bound (captureGapLimitMs) is an instrumentation completeness check, not a
 // claim that unobserved content latencies below that bound were measured.
@@ -61,9 +113,12 @@ export function assessContentCoverage(
     ? activeFirst.timestampMs - inputStart
     : null;
   const lastActiveLagMs = activeLast ? inputEnd - activeLast.timestampMs : null;
-  const maxActiveGapMs = active.length
+  // 判定用的缺口 = 等效缺幀時間(captureMotionGaps;2026-12-18 BL-709 ②);牆鐘最長的那個另記在 maxActiveWallGapMs(只給人看、不進判定)
+  const maxActiveWallGapMs = active.length
     ? Math.max(0, ...gaps, firstActiveDelayMs, lastActiveLagMs)
     : null;
+  const motion = captureMotionGaps(samples, { inputStart, inputEnd, finalY });
+  const maxActiveGapMs = motion.maxMotionGapMs;
   const spanRatio = durationMs > 0 ? activeSpanMs / durationMs : 0;
   const travelRatio = inputDistance > 0 ? activeTravelPx / inputDistance : 0;
   const reasons = [];
@@ -114,6 +169,9 @@ export function assessContentCoverage(
     firstActiveDelayMs,
     lastActiveLagMs,
     maxActiveGapMs,
+    maxActiveWallGapMs,
+    // 判定用缺口最長的那一段(牆鐘起訖、位移、等效缺幀時間):追蹤診斷看的就是這一段(閘不另算一份)
+    longestActiveGap: motion.longest ? { startMs: motion.longest.startMs, endMs: motion.longest.endMs, gapMs: motion.longest.wallMs, motionGapMs: motion.longest.motionMs, jumpPx: motion.longest.jumpPx } : null,
     firstDecodedScrollY: first?.scrollY ?? null,
     finalDecodedScrollY: last?.scrollY ?? null,
   };

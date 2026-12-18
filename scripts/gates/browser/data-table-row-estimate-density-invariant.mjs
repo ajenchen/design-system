@@ -80,7 +80,9 @@ const STORY_EXPORT = 'VirtualScroll'
 // 虛擬列 = 最外層帶 data-index 的元素(同一群的父元素就是虛擬高度那一層)。2026-12-14(BL-011 照 AG 37):每列一個列元素
 // (role=presentation、帶 data-index)裝左 / 中 / 右三條 lane,中間 lane 裡的列也帶 data-index —— 只取最外層,
 // 否則每列各在自己的 lane 裡、父元素各不相同(規格核對 B-2 的第二個同族點);兩容器 / 三容器只有中間面板的列帶 data-index,取到的是同一批。
-const ROW = '#storybook-root [data-index]:not([data-index] [data-index])'
+// 2026-12-18(BL-673)每一側一整塊面板:左 / 中 / 右面板裡每列各有一個帶 data-index 的定位外層,父元素是各自的面板 ——
+// 只取不在左右面板裡的(中面板那一份;量高也只掛在它身上),同一個索引只算一次、父元素是同一個。
+const ROW = '#storybook-root [data-index]:not([data-index] [data-index]):not([data-datatable-panel="left"] *):not([data-datatable-panel="right"] *)'
 const REGION = '#storybook-root'
 const SOURCES = [
   'packages/design-system/src/components/DataTable/data-table.tsx',

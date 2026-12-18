@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「捲動區完整在裁切框內、捲軸外側一半的像素真的是捲軸、slot 縮 1–3px 後不溢出」 sha:3b54fcc5e346
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「捲動區完整在裁切框內、捲軸外側一半的像素真的是捲軸、slot 縮 1–3px 後不溢出」 sha:61001532d1ae
+ * @implements-reviewed 2026-12-18: 捲軸段第一句的每列三條 lane 改成面板(新字「表頭與表身的三個面板(left-pinned / center / right-pinned)」;BL-673 釘選改成每側一整塊黏住的面板);同一個捲動盒、scrollLeft 只有一個沒變,本檔在面板建置上實跑全綠,判定不用改
  * @implements-reviewed 2026-12-13: 捲軸段第一段改寫成 BL-011 第 2 步的單一直向捲動盒 + 原生代理水平捲軸;本檔引的「捲動區完整在裁切框內…」一句沒動,判定仍適用於表身捲動盒與代理捲軸
  * @implements-reviewed 2026-12-14: 捲軸段改成照 AG Grid 37.0.0 的單盒結構(盒子自己的捲軸藏起來、直 / 橫兩條原生代理);引的一句沒動、三項斷言不變,
  *   量法跟著改:直向代理也量,盒子那一軸在同一張表裡有代理時不量那一軸的厚度 / 遮蓋 / 像素(不歸它畫),裁切照量(AXES)

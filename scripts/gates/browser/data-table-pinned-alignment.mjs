@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0(單一標竿,2026-12-13;https://github.com/ag-grid/ag-grid/tree/release-37.0.0) 「37.0.0 的結構是單一捲動盒」 sha:69f0e3fbf67c
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0(單一標竿,2026-12-13;https://github.com/ag-grid/ag-grid/tree/release-37.0.0) 「37.0.0 的結構是單一捲動盒」 sha:632bf97515f8
+ * @implements-reviewed 2026-12-18: 現況段與差異表「捲動機制」列改成 BL-673 之後的樣子(新字「釘選 2026-12-18 起(BL-673)是每一側一整塊黏住的面板,不照 37.0.0 的每列各自黏」,差異表加第 (5) 點與面板後的四組同機數字);「37.0.0 的結構是單一捲動盒」沒動,本檔判定(錯位幀數)不用改
+ * @implements-reviewed 2026-12-18: 同日差異表「捲動機制」第 (5) 點再補一句(新字「列在讀屏樹裡的先後由逐列變成每一側一整塊」);「37.0.0 的結構是單一捲動盒」沒動,本檔判定(錯位幀數)不用改
  * @implements-reviewed 2026-12-13: 標竿段只改了第 4 條一句(畫面怎麼產生、怎麼排程照 AG Grid,看得見的互動時機照 DS 規格)與差異表出處句;「37.0.0 的結構是單一捲動盒」與錯位判定沒變,判定不用改
  * @implements-reviewed 2026-12-13: BL-011 第 2 步改了現況段(表身已是單一直向捲動盒)並在差異表加「捲動機制」列;「37.0.0 的結構是單一捲動盒」沒動,本檔判定(錯位幀數)不用改,CI 改成對分支斷言 0
  * @implements-reviewed 2026-12-17: 差異表「捲動機制」列加第 (3) 點(捲動中捲動方向那一側的緩衝 20 列)並把最後一格的量測換成新單位;「37.0.0 的結構是單一捲動盒」沒動,本檔判定(錯位幀數)不用改
