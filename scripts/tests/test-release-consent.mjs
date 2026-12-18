@@ -1796,6 +1796,19 @@ export const PaidStampProbe: Story = {
     assert.throws(() => manual(CRON15, { promptId: 'p-cron-0015h', sessionId: S15 }), /RELEASE_CONSENT_NOT_USER/, '15h:帶 prompt_id 指到排程那一則 → 不記')
     assert.equal(manual('發版', { promptId: 'p-user-0015h', sessionId: S15 }).promptProvenance?.status, 'user', '15h:帶 prompt_id 指到 user 那一則 → 記')
 
+    // 15i(協調者追加 2)舊位置的收據(branch__<分支>.json / <headSha>.json)沒對過 → 訊息照實說「不會再被核對、不算數」,不說 release:auto 會去對
+    clean()
+    const legacyHook = { ...typed15, source: 'hook-user-prompt' }
+    delete legacyHook.prompt; delete legacyHook.promptProvenance
+    for (const name of [`branch__${branch.replace(/[^A-Za-z0-9._-]/g, '_')}.json`, `${head}.json`]) {
+      writeFileSync(resolve(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, name), `${JSON.stringify(legacyHook, null, 2)}\n`)
+      const gaps15 = []
+      assert.equal(readReleaseConsent({ branch, headSha: head, gaps: gaps15 }), null, `15i:${name} 沒對過 → 不算(行為不變)`)
+      const line15 = gaps15.find((one) => one.includes(name)) ?? ''
+      assert.match(line15, /舊位置的收據.*不會再被核對來源.*不算數.*release:consent/, `15i:${name} 的訊息照實說;實得 ${gaps15.join(';')}`)
+      assert.doesNotMatch(gaps15.join('\n'), /release:auto 每一輪開頭拿原話/, `15i:${name} 不再宣稱 release:auto 會去對`)
+      rmSync(resolve(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, name), { force: true })
+    }
     clean(); rmSync(FILE15, { force: true })
   }
 

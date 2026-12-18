@@ -23,7 +23,7 @@ import { fullOutputRequested, summarizeReleaseReport, writeFullOutput } from '..
 import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, mainFolderGitDir, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readLocalHookLatency, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readJobPages } from '../lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
-import { dirname, resolve, join } from 'node:path'
+import { basename, dirname, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../lib/direct-run.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../lib/git-output-cap.mjs'
@@ -514,7 +514,7 @@ export function readReleaseConsent({ branch, headSha, releaseLookup = null, revi
         const changed = productVisibleFilesChanged(receipt?.consentedHeadSha, headSha)
         const verdict = consentCoversHead({ receipt, branch, headSha, productFilesChanged: changed })
         if (verdict.ok) return { ...receipt, coverage: verdict.reason }
-        verdicts.push(verdict.reason)
+        verdicts.push(oldLocationReason(file, receipt) ?? verdict.reason)
       } catch { /* 壞檔視同沒有 */ }
     }
   }
@@ -525,6 +525,8 @@ export function readReleaseConsent({ branch, headSha, releaseLookup = null, revi
       try {
         const receipt = JSON.parse(readFileSync(legacy, 'utf8'))
         if (consentCoversHead({ receipt, branch, headSha }).ok) return { ...receipt, coverage: '舊格式 receipt' }
+        const reason = oldLocationReason(legacy, receipt)
+        if (reason) verdicts.push(reason)
       } catch { /* 同上 */ }
     }
   }
@@ -539,6 +541,16 @@ export function readReleaseConsent({ branch, headSha, releaseLookup = null, revi
   if (verdicts.length) console.error(`   (發版同意不適用:${verdicts.join(';')})`)
   if (Array.isArray(gaps)) gaps.push(...verdicts, ...settledLines)
   return null
+}
+
+/**
+ * 舊位置的收據(branch__<分支>.json、<headSha>.json)沒對過來源時的訊息(0.1.0-beta.168 包 consentrel,協調者追加 2):照實說。
+ * consentProvenanceGate 對舊版 hook 收據說「release:auto 每一輪開頭拿原話…對一次」,但 settleConsentCandidates 只核對 current.json /
+ * pending.json,舊位置的收據永遠不會被對 —— 那句話用在這裡不實。判定不變(照舊不算),只改說法;來源對過的收據回 null(照原本的理由)。
+ */
+function oldLocationReason(file, receipt) {
+  if (consentProvenanceGate(receipt).ok) return null
+  return `舊位置的收據(${basename(file)})不會再被核對來源(release:auto 只核對 current.json / pending.json),不算數。${manualConsentLandingHint(receipt)}`
 }
 
 /**
