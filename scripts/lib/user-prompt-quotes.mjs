@@ -414,7 +414,7 @@ export function consentPromptProvenance({ promptId, sessionId, quote, recordedAt
     : { status: 'unmeasured', reason: `本機找不到 session ${sessionId} 的對話紀錄(量不到,不算通過)` }
 }
 
-// ── agent 手動落地只帶 session 編號(0.1.0-beta.168 包 consentrel ⑤;BL-NEW-4)──────────────────────────────────────────
+// ── agent 手動落地只帶 session 編號(0.1.0-beta.168 包 consentrel ⑤;BL-466)──────────────────────────────────────────
 // 改前 release:consent 不帶編號就不對紀錄、照記:agent 拿排程提示裡的「發版」跑一次,收據跟 user 說的一樣算數。改後手動落地一律要
 // session 編號;不知道那一則的 prompt_id 時,在那個 session 的紀錄裡依原話找 user 打的那一則(AI 忙時送來的排隊訊息也算)。
 // 比 legacyConsentProvenance(整份紀錄依原話 + 記下時間前 15 分鐘)窄:只看那一個 session,而且不靠時間窗 —— agent 落地常在 user 說完

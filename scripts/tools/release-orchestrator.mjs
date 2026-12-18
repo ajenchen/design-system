@@ -587,7 +587,7 @@ export function consentSource(source) {
  *   - 舊版 hook(0.1.0-beta.167 以前)寫的收據沒有 prompt_id(規格核對 r1 必修 4:這一版的同意仍由主 repo 的舊 hook 記):
  *     settleConsentCandidates 拿原話 + 記下時間對一次本機紀錄(legacyConsentProvenance)—— 對到 user 打的 → 在收據補上「對過」;
  *     對到排程 / 代理 → 丟掉並說原因;對不到 → 不算,拒收訊息指向協調者可代跑的手動落地(帶編號),**不叫 user 再說一次**。
- *   - agent 手動落地(manual-agent;沒寫 / 寫錯出處也降級成這一種)也要對過紀錄(0.1.0-beta.168 包 consentrel ⑤,BL-NEW-4;改前不帶編號就照記,
+ *   - agent 手動落地(manual-agent;沒寫 / 寫錯出處也降級成這一種)也要對過紀錄(0.1.0-beta.168 包 consentrel ⑤,BL-466;改前不帶編號就照記,
  *     agent 拿排程提示裡的「發版」跑一次,收據跟 user 說的一樣算數):一律要 --session-id(沒有 → 不記,RELEASE_CONSENT_NO_SESSION 說要加哪個參數、
  *     去哪讀,不叫 user 再說一次);帶 --prompt-id → 同一支 consentPromptProvenance 精確比對(照舊;對到的那一則整則也要是發版同意,
  *     numberedConsentChecks ①;之後 user 沒有再說撤回,同一支 ②);只帶 session → consentSessionProvenance

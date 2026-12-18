@@ -1445,7 +1445,7 @@ export const PaidStampProbe: Story = {
     assert.equal(consentCoversHead({ receipt: unverified, branch, headSha: head, currentProductDigest: verified.productDigest }).ok, false, '13f:hook 收據沒對過紀錄 → 不覆蓋')
     assert.match(consentCoversHead({ receipt: unverified, branch, headSha: head, currentProductDigest: verified.productDigest }).reason, /沒有對過對話紀錄/, '13f:不覆蓋的理由說出來')
     // 0.1.0-beta.168 包 consentrel ⑤ 改判(改前這一格鎖住「agent 手動落地不要求對紀錄,照舊」= ok true):手動落地沒有核對結果的收據不再放行 ——
-    // agent 可以拿排程提示裡的「發版」跑 release:consent,收據看起來跟 user 說的一樣(BL-NEW-4)。沒有來源欄位的(降級成 manual-agent)同樣不放行。
+    // agent 可以拿排程提示裡的「發版」跑 release:consent,收據看起來跟 user 說的一樣(BL-466)。沒有來源欄位的(降級成 manual-agent)同樣不放行。
     for (const source of ['manual-agent', undefined]) {
       const gate = consentCoversHead({ receipt: { ...unverified, source, prompt: undefined }, branch, headSha: head, currentProductDigest: verified.productDigest })
       assert.equal(gate.ok, false, `13f:手動落地(source ${JSON.stringify(source)})沒有對過紀錄 → 不覆蓋`)
@@ -1721,7 +1721,7 @@ export const PaidStampProbe: Story = {
     clean(); rmSync(SESSION14, { force: true })
   }
 
-  // 15. 手動落地要核對來源(0.1.0-beta.168 包 consentrel ⑤;BL-NEW-4):改前 release:consent 不帶編號 = 不對紀錄就記,
+  // 15. 手動落地要核對來源(0.1.0-beta.168 包 consentrel ⑤;BL-466):改前 release:consent 不帶編號 = 不對紀錄就記,
   //     agent 拿排程提示裡的「發版」跑一次,收據跟 user 說的一樣算數。改後:一律要 --session-id;只帶 session 時在那個 session 的紀錄裡
   //     依原話找 user 打的那一則(AI 忙時送來的也算);沒有 session → 不記、說出要加哪個參數、去哪讀,不叫 user 再說一次。
   {
