@@ -6751,7 +6751,8 @@
         "2026-12-17 workspace 回報驗收 ② 不通過:Message Center 三個風格方向只差配色,repo owner(經 workspace 轉述)「大同小異只有背景色不同」;根因與修法另開新項(本草稿 BL-216)。分流紀錄 W2。",
         "同族併入(coord18 原佔號 BL-NEW-1):影片技能的風格檔只能換顏色(core/style.ts 只有配色欄位加片頭中文字型,轉場只有 zoom / bloom,字級字重、版面、章節字卡樣子、動態節奏寫死在引擎),技能卻要求定格時給 2–3 個在字型氣質、留白、字卡、轉場上都不同的方向,而且新片只動故事 / 風格檔(story.md 第 6 節、edit.md:238);edit.md:52「改風格只會換顏色和調子」與 story.md 第 6 節互相矛盾 → 下游三個方向只差配色",
         "同族建議(coord18):風格契約擴到 story.md 第 6 節列的每一項可決定的樣子:字型(顯示字型、字級階、字重)、章節字卡(有無 / 版型)、轉場手法(在一氣呵成與 quality-bar 規則內)、動態節奏;引擎讀新欄位、缺欄位開機即停的檢查一併涵蓋;範例故事的風格檔照現值補齊,golden test 逐格相同(BL-216 驗收 ①);edit.md「風格」段與 story.md 第 6 節對齊。不採「技能改寫成風格=配色」:違反 user BL-216 原話與 story.md:72 把「幾個方向大同小異」列為不合格。",
-        "2026-12-17 協調者查證(分流紀錄 W2):story.md:56、72、206–224;edit.md:52、238;engine core/style.ts:13–29 欄位全是配色加 cjkDisplay;core/story.ts:20 transIn 只有 zoom / bloom;engine tsx 寫死 fontSize / fontWeight 9 處。"
+        "2026-12-17 協調者查證(分流紀錄 W2):story.md:56、72、206–224;edit.md:52、238;engine core/style.ts:13–29 欄位全是配色加 cjkDisplay;core/story.ts:20 transIn 只有 zoom / bloom;engine tsx 寫死 fontSize / fontWeight 9 處。",
+        "2026-12-18 0.1.0-beta.168 包 filmro(8123d6f89):(7c) 唯讀證明在整合分支 CI run 50126798998 紅(film 判定 read only:第 76 格 on+on2 | off+off2,沒有一對開關相同),根因不是體檢寫畫面,是游標鎖跟著 selectionchange 的真實時間競態 —— take_layout_readonly.cjs 最後一個鍵剛好在第 76 格前 500 ms,重新開始晚 1 ms 與否決定那一格游標亮暗(本機差異只在游標那一條 1×41 px);已修(本包 BL-686)。check_self_clocked.py 的「一格不重現」容許(NOT_REPEATED_MAX = 1)是修前依 CI 兩輪(47570298403、47679942201)第 76 格訂的,CI 看過的不重現格全是這一格;本包不收緊(非必修發現,價值閘:不是 ① ② ③,AGENTS.md「其餘記一行進追蹤」),該處註解已更正為游標並指向本項。"
       ],
       "quoteCoverage": [
         {
@@ -27269,7 +27270,33 @@
         "component": "self-defense"
       },
       "evidence": [
-        "2026-12-18 協調者合回 mp46:merge-point.mjs --apply 對 reports/ovsize-review-r1.md 報 :243「沒寫待辦編號」與 :107「宣告 1 條、標了 2 行」;:243 在程式碼框裡,是核對者貼的 --check-draft 輸出原文。修正 6dda9ffe1:reportTrackingCheck 以 ``` / ~~~ 切換框內狀態、框內行不比;自測加兩格。兩面對照:拿掉框內判斷,新格「程式碼框裡貼的工具輸出不算標記行」紅(exit 1),還原後 --selftest exit 0"
+        "2026-12-18 協調者合回 mp46:merge-point.mjs --apply 對 reports/ovsize-review-r1.md 報 :243「沒寫待辦編號」與 :107「宣告 1 條、標了 2 行」;:243 在程式碼框裡,是核對者貼的 --check-draft 輸出原文。修正 6dda9ffe1:reportTrackingCheck 以 ``` / ~~~ 切換框內狀態、框內行不比;自測加兩格。兩面對照:拿掉框內判斷,新格「程式碼框裡貼的工具輸出不算標記行」紅(exit 1),還原後 --selftest exit 0",
+        "2026-12-18 同族修(meta-patterns M10 同族全修,協調者合回 mp47):filmro r1 :180「寫成「不記追蹤」被工具當成追蹤行」與 r2 :119 / :129「只有「記追蹤 0 條」這行被當成追蹤行」在程式碼框外、但都是用引號提到這幾個字,被算成標記與宣告(上一任協調者曾標「已知衝突」未修)。修正 6eda13902:框外的行先拿掉「…」與行內程式碼再比,待辦編號照整行找;自測加一格(引號 / 行內程式碼提及不算、標記行編號寫在程式碼裡照認)。兩面對照:拿掉這一步新格紅(exit 1),還原後 exit 0;三份真實報告實跑 filmro r1 標 1 宣告 1、r2 0 / 0、ovsize r1 1 / 1,問題 0。真標記若誤寫在引號裡,宣告條數對不上照紅(不放行)"
+      ]
+    },
+    {
+      "id": "BL-686",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "film-caret-restart-timed-by-async-selectionchange",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(協調者派工:整合分支 pkg/b168 e8562c157 的 CI 紅當版修;價值閘 ② CI 紅)",
+      "title": "影片技能拍攝的游標鎖跟著 Chromium 照真實時間派發的 selectionchange 重新開始閃爍:同一個 take 拍兩次,按鍵後剛好 500 ms 的那一格游標可能一亮一暗;self_clocked.sh 的唯讀證明因此偶發誤紅、指控體檢寫畫面(CI run 50126798998 第 76 格;近 16 輪紅 1 輪,更早兩輪同一格被一格容許吞掉)",
+      "suggestion": "游標重新開始的時刻只取造成它的動作的虛擬時間:不聽 selectionchange / select(Chromium 另外排進工作佇列、照真實時間派發),聚焦 / 打字事件(動作當下同步派發)照舊;沒有事件回報的移動(方向鍵、在已聚焦的框裡點、產品自己移游標)由 caretPoll 比對游標所在找出,capture.cjs 每個輸入動作送出後立刻查一次、每一格也查一次;email / number 框讀不到游標位置(selectionStart 是 null),以值代替位置,take 的按下與移動游標的鍵在那一刻直接重新開始。加與機器快慢無關的守門:fixed take 在最後一個鍵後 5 ms(虛擬時間)送一個 selectionchange、在文字框與 email 框各按一次 ArrowLeft,判定要求游標在點擊 / 最後一個鍵 / ArrowLeft 之後剛好 30 格熄。不放寬判定、不重試、不排除第 76 格。",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "evidence": [
+        "2026-12-18 包 filmro 根因(4b235e1f9):Playwright 1.59.1 page.clock 的 runFor 每跑完一個計時器就讓出事件迴圈(clockSource.js _callFirstTimer 後 await embedder.setTimeout),期間 _duringTick 仍為真,這時新建的 0 ms 計時器 callAt = now + 1。Chromium 把 selectionchange / select 另外排進工作佇列、照真實時間派發:落在下一次 runFor 之前 → 游標鎖(BL-114 的 caret-animation: manual + Web Animation,亮 500 ms 暗 500 ms)在按鍵那一刻重新開始;落在 runFor 讓出的空檔 → 晚 1 ms。take_layout_readonly.cjs 在虛擬時間第 46 格打最後一個鍵 'k',幀距 16/17/17 ms,連續 30 格剛好 500 ms,第 76 格的 ct 恰為 500.000(暗)或 499(亮)。本機加 selectionchange 記錄:按鍵後不等,重新開始在 1584(= input 1583 + 1);等 5 ms 以上在 1583。修前 on / off 第 76 格差異 41 px,全在 #field 的游標那一條(x=152,y=109–149),不是平滑捲動也不是影片。體檢對畫面只有經真實時間排程的間接影響;CI 上是哪一個真實時間因素讓開 / 關分兩組,不讀日誌與影格無法確認。",
+        "2026-12-18 filmro 兩面重現(腳本在 $TMPDIR/filmro,不進 repo;每次寫新資料夾、不刪檔):sh repro.sh cap before(修前 66ac27b97 capture.cjs + 沙箱啟動參數;體檢開兩份按鍵後不等、體檢關兩份按鍵後等 5 ms 真實時間)→ 「76 on+on2 | off+off2」、88 格 1 格不同、exit 1(= CI 形狀);sh repro.sh capfix after(修後,與 8123d6f89 的 capture.cjs 逐位元組相同、只差沙箱參數)→ 88 格全同、exit 0。sh matrix.sh(按鍵後等 0/1/2/3/5/20/200 ms × 體檢開關,14 份):修前 exit 1(第 76 格以 2–3 ms 為界分兩組),修後 exit 0。sh perturb.sh(體檢內忙迴圈 4e7、CPU 降速 4x 體檢開 / 8x 體檢關,對體檢關):修前修後皆 exit 0 —— 這兩種擾動不觸發,只有「按鍵到下一格之間的真實時間」會。",
+        "2026-12-18 filmro 修法(8123d6f89,packages/design-system/ds-canonical/skills/product-story-film/scripts/capture.cjs):事件清單拿掉 selectionchange / select,只留 focusin / focusout / input(動作當下同步派發,setTimeout 0 建在時鐘暫停時,等於動作的虛擬時間);新增 caretPlace / samePlace 記下游標所在(元素 + selectionStart,contenteditable 用 focusNode / focusOffset),caretPoll 所在改變或動畫掉了才重新開始;node 端在 place / glide 最後一步 / moveTo 每一步 / down / up / type 每個字 / press 之後立刻在每個 frame 叫 window.__caretPoll,__syncAnims 每格也叫。為什麼是根因層:重新開始的時刻改由動作本身決定,不再取自真實時間派發的事件;判定(唯讀證明、一格容許)一字未放寬、沒有重試、沒有排除第 76 格。make_mutant.cjs 的兩個錨點未動(raf / layout-write 各 exit 0)。capture.md「4. 動畫要鎖在虛擬時間上」游標那一列補重新開始的時刻;check_self_clocked.py 一格容許的註解更正(第 76 格是游標,不是平滑捲動);self_clocked.sh 檔頭補保證與紅燈條件。",
+        "2026-12-18 filmro 守門(與機器快慢無關,M32 第四題):take_self_clocked.cjs 把 'hello' 拆成 'hell' + mark lastKey + 'o',在最後一個鍵後 5 ms(虛擬時間)送一個 selectionchange;check_self_clocked.py judge() 對 fixed take 加判「游標在點擊的按下 / 最後一個鍵之後剛好 30 格才第一次熄」。兩面(Node 照抄判定的游標量法,PROBE=1):修前 capture.cjs 點擊 49 = 49 綠、打字 218 ≠ 217 紅(exit 1);修後 49 / 217 全綠(exit 0);按鍵後另等 50 ms 真實時間,修前一樣 218 紅、修後一樣 217 綠 —— 修前的紅由 take 自己送的晚到事件決定,不靠機器慢。原有 30 ± 1 格相位判定修前修後都過(相位只看相對間隔,量不到這個絕對時刻)。",
+        "2026-12-18 filmro 規格核對 r1(tmp/merge168/reports/filmro-review-r1.md)必修 2:8123d6f89 讓 email、number 框裡用方向鍵、Home、在框內點移動游標不再重新開始閃爍 —— 這兩種框的 selectionStart 是 null(HTML:不適用時 getter 第 1 步回 null),caretPlace 拿它當位置永遠相同,原本替它們重新開始的 selectionchange 監聽又拿掉了。修法(4b235e1f9,capture.cjs caretPlace / caretPoll / CARET_KEYS / down / press):讀不到位置的框以值代替位置(程式改了值,下一格重新開始);node 端 caretPoll 帶「這個動作可能移動游標」旗標,down 與移動游標的鍵(方向鍵、Home、End、PageUp、PageDown)傳 true,頁面端在旗標為真、位置讀不到時直接在動作的虛擬時間重新開始,不回到 selectionchange。產品自己在這兩種框裡移游標而值沒變的看不到(HTML 的 setSelectionRange 與 selectionStart setter 在這兩種框第 1 步就丟 InvalidStateError,程式本來就設不了游標位置),寫進 capture.md。守門:self_clocked/index.html 加 email 框(team@acme.io),fixed take 在文字框與 email 框各按一次 ArrowLeft,check_self_clocked.py 要求兩次都剛好 30 格後熄(EMAIL 也列入 fixed take 的 cadence 檢查)。兩面(Node 照抄判定的游標量法,PROBE=1,$TMPDIR/filmro/caretphases.cjs):8123d6f89 → 文字框 370 = 370 綠、email 框 410 ≠ 425 紅,exit 1;4b235e1f9 → 370 / 425 全綠,exit 0(按鍵後另等 50 ms 一樣 exit 0);4b235e1f9 拿掉「press 後立刻查」的突變 → 371 / 410 兩個都紅,exit 1(文字框那條守的是「按鍵後立刻查」這條路);參考:66ac27b97 在 email 框是 426(跟著 selectionchange,比 425 晚一格;規格核對 r2 N3 實量 t0 6600、動作在 6584)。",
+        "2026-12-18 filmro 同族逐一判定(M10):(甲)拍攝期間跑的其他檢查 —— mark 的版面體檢(不 await、與 runFor 並行):只讀(唯讀證明),對畫面只有真實時間排程的影響,修後沒有任何虛擬時間判斷取自它,忙迴圈 / 降速擾動修前修後都不改影格;rect / box / syncAll 的 boundingBox 讀取與 frameElement 讀取:在兩格之間、時鐘暫停時 await 完,不推進虛擬時間;每 30 格一次的 scanInlineImages(非同步讀 data: / blob:):只決定 SELF-CLOCKED 報告,不寫頁面;回應本文讀取:只在網路端。皆不改。(乙)同根因 = 照真實時間派發、處理函式讀虛擬時間的事件 —— selectionchange / select(本項修掉);媒體事件(onMedia 記的是媒體位置,不是虛擬時間,seek 鎖照舊);capture 自己的 rAF / 平滑捲動 / WAAPI 包裝都在自己的虛擬計時器上。產品自己對非同步瀏覽器事件(scroll、transitionend、observer、網路)的處理落在哪個虛擬時刻仍看真實時間,屬產品程式、不是拍攝的鎖,CI 也沒看過這類不重現(take_layout_readonly 的平滑捲動在本機 23 份全同),不改、不開項。",
+        "2026-12-18 filmro 本機檢查:8123d6f89 —— test_capture_selfclock.cjs、test_layout_check.cjs、test_playwright_launch.cjs、test_init_project.sh 各 exit 0;make_mutant.cjs raf / layout-write 各 exit 0,layout-write 突變拍 take_layout_readonly 與體檢關那份 78 格不同(cmp exit 1 = 唯讀證明會紅);implements-trace --check-files(5 支正本)exit 0;governance:generate / governance:check exit 0。4b235e1f9(只跑修正改到的)—— test_capture_selfclock.cjs exit 0、test_layout_check.cjs exit 0、make_mutant.cjs raf / layout-write 各 exit 0、layout-write 突變照樣 78 格不同(cmp exit 1)、take_layout_readonly 四份(按鍵後不等 / 等 5 ms × 體檢開關)88 格全同 exit 0、implements-trace --check-files(6 支正本,含 self_clocked/index.html)exit 0、governance:generate / governance:check exit 0;兩個 commit 的 pre-commit governance 圖 generate + check 都 PASS。沒量到:self_clocked.sh 全套與 check_self_clocked.py 真判定、test_self_clocked_judge.py(本機沒有 numpy / Pillow / 系統 ffmpeg,Chromium 只能 --single-process 起),交 PR CI 的 verify-browser-film;CI 日誌與 artifact 照派工單不讀不下載。"
       ]
     }
   ],
