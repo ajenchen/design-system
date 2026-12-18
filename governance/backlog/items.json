@@ -23057,7 +23057,7 @@
       "id": "BL-576",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
       "rootCause": "consumer-checks-enforced-only-by-github-ci",
       "goalLink": {
         "block": "quality",
@@ -23387,9 +23387,11 @@
         "2026-12-16 cons 包(96a5b3fae):第 4 點與協調者要的「宣告受限 + typecheck 錯 → 紅」:安裝驗證 http-closed 格(宣告 closedNetwork)在 CI 步驟全綠之後放一個只有型別錯的產品檔(apps/<名稱>/src/verify-consumer-control.ts),跑 npm run verify:consumer 必須非 0、指名該檔而且紅在 typecheck(TS2322),跑完拿掉、工作樹回到乾淨;controlVerifyConsumerViolation 的判定有本機單元題(真的 git;紅在 governance:check / 結束碼 0 / 沒指名各紅),突變拿掉「紅在 typecheck」→ 該題紅。真的斷網格本機沒量到,交 CI 的共用安裝驗證。",
         "2026-12-16 cons 包沒量到:第 2 點「先量一次在一般產品 repo 要跑多久」—— 本機建不出產品 repo(沙箱連不到 registry);推送前關卡跑完整 verify:consumer(推到 GitHub 不跑),時間由 CI 共用安裝驗證 http-closed 格逐步印的秒數讀回,太慢再改只跑改到的檔。",
         "2026-12-16 cons 包照本項 evidence「排入本項時先跑」對 TT 的建議(npm 入口附發版時的 package-lock.json)跑 /consumer-feedback-triage:事實屬實(packages/design-system/cli-init.mjs 的 --setup 跑 npm install --package-lock-only、範本 repo 的鎖由發版產生 scripts/product-template-scaffold-lock.mjs),判功能缺口、工程類,不在本項第 1–9 點,另開 BL-592 記追蹤。",
-        "2026-12-16 cons 包(cd5155dfc):整合分支 d9a553ead 的 Verify fresh consumer 四格(https-open / http-closed × fresh / upgrade)全紅「Cannot find package 'playwright' imported from …/scripts/audit-consumer-a11y.mjs」。根因:本項 cb43598c0 讓 scripts/lib/registry-install-runner.mjs 從 audit-consumer-a11y.mjs 取 DECLARED_UNMEASURED_MARKER,連帶靜態載入 playwright;CI 的 Isolation self-check 排在 npm run setup:dependencies 之前,載入就失敗(不是範本依賴少了、也不是工作目錄錯)。修法:常數改住不依賴任何套件的 scripts/lib/npm-registry-mirror.mjs(與 A11Y_NOT_MEASURED_RULE 同一處),audit-consumer-a11y.mjs 由那裡取並照舊匯出。防線:test-registry-install-verification 加一題,走完共用驗證的靜態 import 鏈、列出要安裝的套件要是空的(對照組:audit-consumer-a11y.mjs 要看得到 playwright)。兩面:換回原檔 → 紅、指名 playwright(scripts/audit-consumer-a11y.mjs);改後 26/0。本機沒量到真的 CI 格(要 Linux 網路命名空間;另外 /private/tmp/claude-501 上層有別人的 node_modules,沒有 node_modules 的副本也解析得到 playwright,所以改用靜態 import 鏈量),交 CI。"
+        "2026-12-16 cons 包(cd5155dfc):整合分支 d9a553ead 的 Verify fresh consumer 四格(https-open / http-closed × fresh / upgrade)全紅「Cannot find package 'playwright' imported from …/scripts/audit-consumer-a11y.mjs」。根因:本項 cb43598c0 讓 scripts/lib/registry-install-runner.mjs 從 audit-consumer-a11y.mjs 取 DECLARED_UNMEASURED_MARKER,連帶靜態載入 playwright;CI 的 Isolation self-check 排在 npm run setup:dependencies 之前,載入就失敗(不是範本依賴少了、也不是工作目錄錯)。修法:常數改住不依賴任何套件的 scripts/lib/npm-registry-mirror.mjs(與 A11Y_NOT_MEASURED_RULE 同一處),audit-consumer-a11y.mjs 由那裡取並照舊匯出。防線:test-registry-install-verification 加一題,走完共用驗證的靜態 import 鏈、列出要安裝的套件要是空的(對照組:audit-consumer-a11y.mjs 要看得到 playwright)。兩面:換回原檔 → 紅、指名 playwright(scripts/audit-consumer-a11y.mjs);改後 26/0。本機沒量到真的 CI 格(要 Linux 網路命名空間;另外 /private/tmp/claude-501 上層有別人的 node_modules,沒有 node_modules 的副本也解析得到 playwright,所以改用靜態 import 鏈量),交 CI。",
+        "2026-12-18 包 gapfmt 802f12695:合回工具 gapBacklogReplace 改成帶空格與緊湊兩種排版都認;協調者的 BL-576 結案草稿(coord41 full.json,含 gapBacklogReplace G-34 → BL-593)不動目標缺口表排版,在 802f12695 上 --check-draft PASS(只把複本的 changedRange 改成 802f12695..802f12695、--base 同);同一份複本配回改前的 merge-point.mjs → 紅「這個缺口在 governance/backlog/goal-coverage.json 不是一行一列、backlog 一行的排版,不就地換」"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-577",
@@ -24120,7 +24122,7 @@
       "id": "BL-586",
       "oldIds": [],
       "kind": "user-decision",
-      "status": "in-progress",
+      "status": "done",
       "scope": "product-ui-ux-decision",
       "rootCause": "form-content-max-width-alignment-unspecified",
       "order": 97,
@@ -24297,7 +24299,11 @@
           "sentence": "tt 正在處理整塊內容設最大寬度時的排版規則，其實跟你之前處理的表單內容排版有異曲同工，你跟他要完整的脈絡以及我跟他說的原話，看是否要增刪改原則，來確保原則合理通用",
           "state": "out-of-scope",
           "reason": "「看是否要增刪改原則，來確保原則合理通用」:協調者要到 workspace 完整脈絡與擁有者原話查證(2026-12-17 分流紀錄),核心規則不改;通用化(不分內容種類、伴隨欄、元件內文字限寬、AppShell 標頭)由 BL-629 承接並已在 0.1.0-beta.168 結案,浮層裡的最大寬由 BL-630 承接(排 0.1.0-beta.169)",
-          "to": "BL-629"
+          "to": "BL-629",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-586 / BL-629 實作與分流;模型報告未記,2026-12-18):tmp/merge168/reports/gapfmt-review-r1.md「BL-586 第 8 列」判做到 —— 要脈絡與原話:分流紀錄 M1–M6;增刪改:分流逐條判過;合理通用:BL-629(done)落在 width-container.spec.md:18、82、84、94、102、167、179,逐項對得上它的 suggestion 四點;浮層轉 BL-630(排 0.1.0-beta.169)合理"
+          }
         }
       ],
       "evidence": [
@@ -24312,7 +24318,8 @@
         "2026-12-17 更正:同日 evidence 把擁有者那句寫成「= width-container.spec.md 現行規則」,讀起來像 user 定案;user 在本 session 說明原句是問 TT 的問句(見 BL-629 source[1])。DS 現行規則是答案,不是那句話的決定。",
         "2026-12-17 BL-629 同族盤點(ec8c32996):layoutSpace.spec.md 規則 1 與 app-shell.spec.md「相關 spec」寫「表單、設定頁」的兩句是本項覆蓋表第 1 列(user 問「body 的內容是表單內容」)的兩個落地處,回答的是表單情境,判不改;不分內容種類的規則改住 width-container.spec.md「定位」,兩句都指向它。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-587",
@@ -24466,7 +24473,8 @@
       "title": "@qijenchen/eslint-plugin-design-system(packages/eslint-plugin)沒有發布到 npm:只用元件、沒有走 qijenchen-ds-init 的既有專案拿不到打字當下就紅的 DS 規則,README Quick start 只能寫「目前裝不到」",
       "suggestion": "評估把 packages/eslint-plugin 納入發版(跟 design-system / governance / storybook-config 同一條發布與讀回),或在 README 寫明不打算發布的理由;發布前先接上 BL-433(單元測試進 CI),免得發出去的規則沒被量過。",
       "evidence": [
-        "2026-12-16 cons 包做 BL-576 第 3 點時查證:packages/design-system/README.md Quick start 已改成寫明 plugin「目前還沒發布到 npm,npm install 裝不到」;BL-406 的標題也記了 eslint-plugin 沒發布。"
+        "2026-12-16 cons 包做 BL-576 第 3 點時查證:packages/design-system/README.md Quick start 已改成寫明 plugin「目前還沒發布到 npm,npm install 裝不到」;BL-406 的標題也記了 eslint-plugin 沒發布。",
+        "2026-12-18 包 gapfmt 802f12695:目標缺口表 G-34(下游的 AI 用元件時照不照原則)的接手待辦由 BL-576 換成本項(BL-576 結案草稿的 gapBacklogReplace);G-34 那一列是緊湊排版,合回工具原本換不了,本包修好後照草稿正常路徑換。本項內容與排程不變"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -25828,7 +25836,8 @@
         }
       ],
       "evidence": [
-        "2026-12-17 協調者查證(分流紀錄 M2):width-container.spec.md「禁止事項」第 3 條 vs :18 定位判準;dialog.spec.md「寬度檔位」收數字、「不加文字行寬上限」user 2026-11-15 原話;workspace apps/tasks project-settings 與 TypeSettingsDialog.tsx:13、298 程式註解記的擁有者決定(轉述)。"
+        "2026-12-17 協調者查證(分流紀錄 M2):width-container.spec.md「禁止事項」第 3 條 vs :18 定位判準;dialog.spec.md「寬度檔位」收數字、「不加文字行寬上限」user 2026-11-15 原話;workspace apps/tasks project-settings 與 TypeSettingsDialog.tsx:13、298 程式註解記的擁有者決定(轉述)。",
+        "2026-12-18 規格核對觀察(tmp/merge168/reports/gapfmt-review-r1.md「BL-586 第 8 列」附帶觀察):本項來自 user 2026-12-17 原話「tt 正在處理整塊內容設最大寬度時的排版規則，其實跟你之前處理的表單內容排版有異曲同工，你跟他要完整的脈絡以及我跟他說的原話，看是否要增刪改原則，來確保原則合理通用」(原話住 BL-586 source[3],出處 session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T07:05:40.291Z);0.1.0-beta.169 派工時 --brief 印不出這句,派工單要另引 BL-586 source[3]"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -26661,6 +26670,88 @@
         "2026-12-18 本機檢查(pkg/b168-isolate 07eadf759 乾淨工作樹,除註明外 exit 0):npm run build:lib、npm run typecheck:stories、audit-content-quality --check、implements-trace --check-files、npm run build-storybook、action-bar-toolbar-invariant(18 格 + 收合 641 格等全綠)與 test:action-bar-toolbar-selftest-1 / -2(對照組各自紅、量具會紅)、test-action-divider-placement 與 --selftest、test:tutorial-page、test:action-row-order、test:story-determinism、test:story-helper-duplication、test:story-layer-drift、story-quality:check、test:reciprocal-pointers、owner-claims-invariant(--base=1b557ff39)與 test:owner-claims、audit-spec-deadlinks --check、i18n-hardcoded-cjk-invariant、test:content-quality、check:llms-txt、gate-reachability-invariant、code-pointer-liveness-invariant、governance:check(generate 後)。test:release-notes-coverage exit 1 = 帳本條目只在本草稿(合回套用後才涵蓋)。其餘瀏覽器閘交整合分支 CI。",
         "2026-12-18 規格核對 r1 必修修正後(fe24572e8 乾淨工作樹)只跑修正改到的檢查,全部 exit 0:npm run build:lib、npm run typecheck:stories、npm run build-storybook、story-quality:check、action-bar-toolbar-invariant、implements-trace --check-files(改到的兩檔)、gate-reachability-invariant、governance:check。"
       ]
+    },
+    {
+      "id": "BL-661",
+      "oldIds": [],
+      "title": "合回工具換目標缺口表某缺口的接手待辦(草稿 gapBacklogReplace)只認帶空格的排版:governance/backlog/goal-coverage.json 的 G-33 / G-34 兩列寫成緊湊的 {\"id\":\"G-34\",…,\"backlog\":[\"BL-576\"]}(解析結果一樣、也是一行一列),scripts/gates/static/merge-point.mjs 卻報「不是一行一列、backlog 一行的排版,不就地換」,BL-576 結案的草稿(G-34 換成 BL-593)過不了",
+      "kind": "engineering",
+      "rootCause": "merge-point-gap-backlog-replace-misses-compact-json-layout",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:擋住 BL-576 結案 —— BL-576 屬 user 2026-12-15 原話範圍,見 BL-576 orderReason「除了「表格與元件功能、沒接 GitHub 的使用端相關」之外的項目，我覺得可以收在167就收」;協調者交辦本版本包做)",
+      "suggestion": "已做:scripts/gates/static/merge-point.mjs gapBacklogReplace 那段比對,缺口 id 認 \"id\": \"G-xx\" 與 \"id\":\"G-xx\" 兩種,backlog 認帶空格(\"backlog\": [\"BL-1\", \"BL-2\"])與緊湊(\"backlog\":[\"BL-1\",\"BL-2\"])兩種,換掉時照那一處原本的寫法;同一行找不到、或兩種寫法合計多於一處 → 照舊紅「不就地換」,換完 JSON.parse 要等於預期照舊。--selftest 加三格:把 G-19 那一列改寫成緊湊排版(前提:解析結果不變)→ 就地換成緊湊的、其他行逐字不變;同一行 backlog 出現兩次(緊湊 ×2、緊湊 + 帶空格,用重複鍵造、JSON 合法)→ 仍紅。",
+      "evidence": [
+        "2026-12-18 包 gapfmt 802f12695:改前(新格在、比對還原成舊的一行)merge-point --selftest FAIL 1 組 —— 緊湊格 ✗,實得正是「這個缺口在 governance/backlog/goal-coverage.json 不是一行一列、backlog 一行的排版,不就地換」;改後 PASS 258 格(基準 255 + 新 3);再把「多於一處就紅」暫時放寬成「找不到才紅」→ 同一行兩次那格 ✗,還原後 PASS",
+        "2026-12-18 協調者兩面實測(派工單):另一位代理在共用副本把 G-34 那一行改成帶空格的寫法(JSON 解析結果相同)後,同一份 BL-576 結案草稿就 PASS。本包改後不動排版重跑:協調者的 full.json(含 gapBacklogReplace G-34 → BL-593)在 802f12695 上 --check-draft PASS(複本只改 changedRange 為 802f12695..802f12695);配回改前的 merge-point.mjs → 紅同一句「不是一行一列、backlog 一行的排版」",
+        "同族來源:gapBacklogReplace 由 BL-604(done,0.1.0-beta.168)新增,當時的比對只照帶空格的排版寫;G-33 / G-34 是 0.1.0-beta.167 以緊湊寫法加進 governance/backlog/goal-coverage.json,BL-604 的 selftest 只用帶空格的 G-19,沒量到"
+      ],
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-handoff"
+      }
+    },
+    {
+      "id": "BL-662",
+      "oldIds": [],
+      "title": "合回工具交件檢查(--check-draft)沒驗草稿變更帳本條目的 paths:placeholder 草稿三個資料夾路徑沒加結尾斜線(packages/design-system/tools/changes/ledger.mjs 的 pathCovers 規定資料夾要以 / 結尾才算前綴,否則當檔名全等比),交件 PASS,合回點 168-mp40 推上去 CI release-notes-coverage 才紅 3 筆「寫了卻沒改」",
+      "kind": "engineering",
+      "rootCause": "merge-point-check-draft-skips-ledger-paths-coverage",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(②:已造成一次 CI 紅 —— 合回點 168-mp40 推上去 release-notes-coverage 紅 3 筆「寫了卻沒改」,協調者 4450eba5c 補斜線修掉;協調者交辦併進本包)",
+      "suggestion": "已做:scripts/gates/static/merge-point.mjs 加 draftLedgerPathProblems(純函式,import packages/design-system/tools/changes/ledger.mjs 同一支 pathCovers),接在交件與合回共用的 draftAlignmentProblems:草稿 dsChanges 每一條新寫的 path 先比這一包 changedRange 的 base..head,涵蓋不到再比上一個發布 tag → 這一包 head(scripts/gates/static/release-notes-coverage-invariant.mjs「寫了卻沒改」的同一個基準;補登別包漏登記的檔放行、記一行;合回時別包才帶進來的檔不算),兩段都涵蓋不到 → 紅,path 是 head 上的資料夾卻沒以 / 結尾時訊息指明「資料夾要以 / 結尾」並給補好的寫法,其餘說路徑寫錯;帳本這一節同一條(內容相同或同 id)原本就有的 path 是照抄,不判(協調者整條取代的草稿 range 常是空的)。兩段的改動清單用 changedFilesBetween(scripts/gates/static/merge-point.mjs 新增,只給帳本 paths 用),跟 scripts/gates/static/release-notes-coverage-invariant.mjs changedSince 同一套 git 參數:--no-renames(改名拆成刪 + 增,舊路徑也算改過)、-z(非 ASCII 檔名原樣);consumerImpact / 計畫檔待填字樣 / 正本直改判定吃的 changedPathsOfDraft 照舊。--selftest 加 11 格。",
+      "evidence": [
+        "2026-12-18 包 gapfmt eee76500c(檔頭註解誤刪的一個空格另補於 db7e80a94):--selftest 拿掉接上那一行(結果不推進 problems)→ FAIL 5 組,沒斜線的資料夾、指到沒改的檔、合回時別包的檔、tag 之後沒人改的檔、有 tag 時沒斜線的資料夾都「綠,漏掉」;接上 → PASS 266 格",
+        "2026-12-18 真實重放(54cecabfb 的判法與改動清單):這一版 tmp/merge168 下 50 份有 changedRange 與 dsChanges 的草稿(28 份有 paths;另 5 份的 commit 不在這份 repo 讀不到,其中一份是本草稿自己),兩段判只有 placeholder 紅 3 筆,正是出事那三個沒斜線的資料夾;只比本包 range 的版本另把 mp37fix(1 筆)、ufix(13 筆)判紅 —— 兩份都是補登別包漏登記的檔(那些檔在 v0.1.0-beta.167 之後已改過),所以加第二段",
+        "2026-12-18 包 gapfmt 54cecabfb(規格核對 r1 必修 1):改動清單原本是 git diff --name-only(預設改名偵測、core.quotePath 跳脫),搬檔後登記舊路徑、非 ASCII 檔名會被誤擋,訊息說 CI 會紅卻不實。改用 changedFilesBetween 後 --selftest PASS 269 格,新 3 格:臨時 repo git mv 後登記舊路徑 → 綠、中文檔名與它的資料夾 → 綠、本支清單與 CI changedSince 在同一個臨時 repo 逐字相同(core.quotePath / diff.renames 釘成 git 預設);突變拿掉 --no-renames → FAIL 2(改名格、相同格),拿掉 -z → FAIL 2(中文檔名格、相同格)。歷史帳本:0.1.0-beta.151 apps/template/src/AllDsComponents.stories.tsx 與 0.1.0-beta.162 四條改名登記(共 6 條、5 個路徑)用新清單比前一版 tag 都涵蓋得到、舊清單都涵蓋不到",
+        "2026-12-18 包 gapfmt 54cecabfb 呼叫端判定:changedPathsOfDraft 的讀者是 consumerImpactProblems、正本直改判定(itemsDirectEditProblems → landingMoveProblems)、計畫檔待填字樣與 selftest;若一起換成 --no-renames,這一版 tmp/merge168 重放 15 份已交件草稿的 consumerImpact 會新紅(product-template/blobs 內容定址檔換新時被刪的舊 blob 也被要求寫一列),所以只給帳本 paths 另取清單,changedPathsOfDraft 照舊;換清單後重放帳本 paths 仍只有 placeholder 那 3 筆紅、mp37fix / ufix 補登照過",
+        "出事經過(派工單):placeholder 草稿 dsChanges noVisibleChange 的 packages/design-system/ds-canonical/hooks、packages/design-system/product-template、packages/design-system/ds-canonical/fork 沒加結尾斜線;合回點 168-mp40 CI release-notes-coverage 紅 3 筆,協調者 4450eba5c 補斜線"
+      ],
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-rounds"
+      }
+    },
+    {
+      "id": "BL-663",
+      "oldIds": [],
+      "title": "合回工具其餘三處改動檔清單跟 CI 不同一套:--apply-landing 的 applyLandingChangedPaths(merge-point.mjs:1524)沒有 --no-renames / -z,用改名搬段落時會誤紅;--overlap(:1820)沒有 --no-renames,改名的舊路徑不算這一包碰到的檔,可能漏抓兩包交集;包內新增行(:1292)沒有 core.quotePath=false,中文檔名在殘留佔號清單印成跳脫形式(只印不擋)",
+      "kind": "engineering",
+      "rootCause": "merge-point-changed-list-not-ci-equivalent",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:gapfmt 包把帳本 paths 那兩段改成跟 CI 同一套時盤出的同族;這三處目前沒有任何誤擋或漏抓紀錄,CI 不紅,user 沒要求)",
+      "suggestion": "三處都改用 gapfmt 包新增的 changedFilesBetween(或同一套參數),各加兩面 selftest(拿掉 --no-renames / -z 會紅);consumerImpact 不算改名舊路徑是原本行為,改了會讓已交件草稿新紅,另判",
+      "evidence": [
+        "2026-12-18 gapfmt 包實作者盤點(merge-point.mjs:1524、:1820、:1292),判不修、交協調者決定是否追蹤;規格核對 r2(tmp/merge168/reports/gapfmt-review-r2.md)確認帳本 paths 那兩段已跟 CI changedSince 同一套"
+      ],
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-handoff"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-664",
+      "oldIds": [],
+      "title": "協調者把額度當成砍範圍的理由:週額度剩 15% 時,回覆提「不再開新包、新發現先記追蹤」與「讓你決定表格 B 要不要留到這版」—— 前者跳過價值閘(①②③ 照規則要做),後者翻 user 已定的事(BL-510 source:「那你把待辦整理乾淨準備交接，那些因額度不夠的也不需要再移去下一版，這一版一併處理」);正確做法是額度用到約剩 1–3% 再完整交接(feedback_orchestration_verify_before_scale.md「交接常備與額度」),hook 當輪已注入這條仍沒照做。stop_self_audit Mechanism 11 只在前一則 user 說「全部做完」時才查「省工 / 下個 session」字樣,額度觸發的砍範圍沒有任何檢查",
+      "kind": "engineering",
+      "rootCause": "quota-used-as-scope-cut-reason",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:這次在回覆裡、當輪就被 user 追問並撤回,沒有改到任何交付物;CI 不紅;user 問的是根因,沒要求加檢查)",
+      "suggestion": "先判能不能擴既有閘(stop_self_audit Mechanism 11 或額度注入那支 hook):回覆同段同時出現額度字樣與砍範圍字樣(不開 / 先記追蹤 / 留到下版 / 要不要留這版)時,注入「額度只決定何時交接,不決定做不做;已定的範圍先查原話」;判讀對象是回覆文字,照 failure-class-registry stopChecks reply-text 記誤擋",
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 協調者 session 4bd070fa:user 問「還有15%額度綽綽有餘吧」,協調者答「不再開新包…讓你決定表格 B 要不要留到這版」;user 下一則追問「你確定有按照工作規範確保產出品質完整完美為前提去省？沒有的話的root cause?」,協調者撤回兩處並說明根因"
+      ],
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-defer"
+      },
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [
@@ -27581,6 +27672,33 @@
       "at": "2026-12-18T00:57:15.885Z",
       "quote": "這兩件是啥？叫tt處理佇列中的訊息",
       "reason": "問句 + 協調指令:協調者答 BL-507 / BL-481 是什麼,並傳訊叫產品 canary 那個雲端 session 讀完佇列訊息(SendMessage 給 TT);不是 DS 的待辦項",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-18T02:54:31.705Z",
+      "quote": "還要多久",
+      "reason": "問句:協調者照帳本實測間隔估剩餘時間,不另收任務",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-18T02:56:57.006Z",
+      "quote": "還有15%額度綽綽有餘吧",
+      "reason": "問句:協調者讀額度並估算;回覆裡提的砍範圍做法下一則即撤回,根因記在本草稿 BL-664",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-18T02:59:36.294Z",
+      "quote": "你確定有按照工作規範確保產出品質完整完美為前提去省？沒有的話的root cause?\n\n此外我有另一個100%額度的帳號，我可以直接換去做，等你要換的時候就是完整收尾並確保待辦整理乾淨讓我直接交接",
+      "reason": "問句 + 交接安排:根因記在本草稿 BL-664;交接安排(額度用到約剩 1–3% 或本 session context 將滿時完整收尾、待辦整理乾淨、寫交接檔)照既有規則 feedback_orchestration_verify_before_scale.md「交接常備與額度」執行,不另收任務",
       "goal": {
         "notTaken": "不另收任務"
       }
