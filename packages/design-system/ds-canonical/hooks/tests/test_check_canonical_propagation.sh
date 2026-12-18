@@ -117,23 +117,56 @@ expect_exit "E.1.5 allowlist → silent" 0 ""
 echo ""
 echo "=== E.2 L3 primitive import ==="
 
-# 6. App code import L3 → BLOCK
+# 2026-12-18:E.2 只擋 item-anatomy 標 @internal 的接線零件(名單 = 生成的 root barrel 排除列,
+# packages/design-system/src/index.ts「//   - patterns/element-anatomy:<名>」);公開的 ItemInlineAction / ItemInlineActionButton 放行。
+# 6. App code import 接線零件 → BLOCK(改寫前這格用 ItemInlineAction,它 0.1.0-beta.168 起公開)
 run_hook "/r/src/app/page.tsx" "
-import { ItemInlineAction } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 " Write
-expect_exit "E.2.1 app code L3 import → BLOCK" 2 "L3 primitive import"
+expect_exit "E.2.1 app code internal L3 import → BLOCK" 2 "RowSizeProvider\` 是接線零件"
 
 # 7. DS internal can import L3 → silent
 run_hook "/r/packages/design-system/src/components/MyHost/my-host.tsx" "
-import { ItemInlineAction } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { RowSizeProvider, ItemInlineAction } from '@/design-system/patterns/element-anatomy/item-anatomy'
 " Write
 expect_exit "E.2.2 DS internal L3 → silent" 0 ""
 
 # 8. App code with allowlist comment → silent
 run_hook "/r/src/app/special.tsx" '// @l3-import-allow: spec.md L42 documented exception
-import { ItemInlineAction } from "@/design-system/patterns/element-anatomy/item-anatomy"
+import { RowSizeProvider } from "@/design-system/patterns/element-anatomy/item-anatomy"
 ' Write
 expect_exit "E.2.3 app code allowlist → silent" 0 ""
+
+# 8b. 公開的框內小鈕零件 → silent(改寫前會擋:這就是 workspace 回報「產品端拿不到同一顆 ×」的那條)
+run_hook "/r/src/app/find-bar.tsx" "
+import { ItemInlineAction, ItemInlineActionButton, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
+" Write
+expect_exit "E.2.5 public ItemInlineAction(Button) → silent" 0 ""
+
+# 8c. 子路徑 + 多行 + type / as 別名裡藏一個接線零件 → BLOCK,而且指名它
+run_hook "/r/src/app/zoom.tsx" "
+import {
+  ItemInlineActionButton,
+  type InlineActionConfig,
+  RowSizeProvider as SizeScope,
+} from '@qijenchen/design-system/patterns/element-anatomy'
+" Write
+expect_exit "E.2.6 subpath multi-line internal → BLOCK" 2 "RowSizeProvider\` 是接線零件"
+
+# 8d. 整包匯入看不出用到哪幾個 → BLOCK
+run_hook "/r/src/app/all.tsx" "
+import * as Anatomy from '@/design-system/patterns/element-anatomy/item-anatomy'
+" Write
+expect_exit "E.2.7 namespace import → BLOCK" 2 "整包匯入"
+
+# 8e. 名單讀不到 = 量具失效(exit 70),不讀成「沒有違規」
+E2_EMPTY=$(mktemp -d)
+[ -n "${E2_EMPTY:-}" ] && [ -d "$E2_EMPTY" ] || { echo "❌ mktemp -d failed;E.2 fixture unavailable" >&2; exit 1; }
+GOVERNANCE_PROJECT_DIR="$E2_EMPTY" run_hook "/r/src/app/page.tsx" "
+import { ItemInlineAction } from '@/design-system/patterns/element-anatomy/item-anatomy'
+" Write
+rmdir "$E2_EMPTY" 2>/dev/null || true
+expect_exit "E.2.8 internal-symbol list missing → integrity 70" 70 "internal-symbol list unavailable"
 
 # 9. App code without L3 import → silent
 run_hook "/r/src/app/page.tsx" "

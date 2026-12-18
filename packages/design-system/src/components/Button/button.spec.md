@@ -510,6 +510,7 @@ N/A(action trigger,無資料層)。
 - `element-anatomy.spec.md`
 - `file-upload.spec.md`
 - `header-canonical.spec.md`
+- `inline-action.spec.md`
 - `item-anatomy.spec.md`
 - `overlay-chrome-sizing.spec.md`
 - `pagination.spec.md`

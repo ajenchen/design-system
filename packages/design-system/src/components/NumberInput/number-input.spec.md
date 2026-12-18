@@ -99,7 +99,7 @@ col.accessor('price', {
 - ❌ 不要在 DataTable cell 用左對齊 NumberInput(縱向比較位數需右對齊)— 走 DataTable column type `number` / `currency` 預設右對齊
 - ❌ 不要把 `prefix='$'` 跟 `suffix='元'` 同時用 — 貨幣語意衝突,擇一即可
 - ❌ 不要拿 NumberInput 做百分比但 value 存 0–1(`0.85` × 100 = 85%)— DS canonical 是 value 直接存百分比數值(85),`suffix='%'` 純顯示
-- ❌ 不要自加 step ↑↓ button — NumberInput 是純值輸入(`type="text" inputMode="decimal"`),不提供 step；需要加減互動請走 `endSlot` 放自訂 stepper button group
+- ❌ 不要自加 step ↑↓ button — NumberInput 是純值輸入(`type="text" inputMode="decimal"`),不提供 step；需要加減互動請走 `endSlot` 放自訂 stepper button group(slot 裡的框內小鈕用公開的 `ItemInlineAction` / `ItemInlineActionButton`、不傳 `size`,NumberInput 把 slot 包在 `RowSizeProvider` 裡;規則 `../../patterns/element-anatomy/inline-action.spec.md`「Escape hatch」)。一般框內小鈕(一顆或多顆並排)用 `endAction`,收一顆或陣列,單顆可 `disabled`,與 Input 同一套
 
 ---
 

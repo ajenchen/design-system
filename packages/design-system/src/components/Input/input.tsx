@@ -9,7 +9,7 @@ import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useRes
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '@/design-system/components/Field/field-count'
 import { FieldError } from '@/design-system/components/Field/field'
-import { ItemInlineAction, ItemPrefix, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemInlineAction, ItemPrefix, RowSizeProvider, inlineActionList, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
@@ -46,14 +46,21 @@ export interface InputProps
    * 與 `startIcon` 二選一:兩個都傳時畫 `startIcon`。規則 → `./input.spec.md`「startIcon 的使用場景」末段。
    */
   startContent?: React.ReactNode
-  /** 右側 inline action — 宣告式 API，Field 根據 size 自動渲染。 */
-  endAction?: InlineActionConfig
   /**
-   * 右側 slot(ReactNode)— escape hatch 供 consumer 放自訂元素(如 DropdownMenuTrigger asChild + ItemInlineActionButton)。
-   * 跟 `endAction` 互斥(同時傳 endSlot 會優先,endAction 被忽略)。
+   * 右側框內小鈕(inline action)— 宣告式 API,一顆或多顆(陣列,順序 = 畫面左到右),Field 根據 size 自動渲染:
+   * 每一顆的尺寸、右緣距離、色、滑過、焦點框、提示、aria-label 與清除 × 同一套(inline-action.spec.md);顆與顆之間 gap-2(「多個 Inline Action 並排」)。
+   * 單顆可 `disabled`(自身停用);整組只在編輯狀態渲染(唯讀 / 停用 / 檢視不畫)。
+   * 例(尋找列):`endAction={[{ icon: X, label: '清除', onClick }, { icon: ChevronUp, label: '上一筆', onClick, disabled }, { icon: ChevronDown, label: '下一筆', onClick, disabled }]}`。
+   */
+  endAction?: InlineActionConfig | InlineActionConfig[]
+  /**
+   * 右側 slot(ReactNode)— escape hatch:宣告式 `endAction` 表達不出時用(例:框內小鈕要當選單 / 浮層觸發,要接 Radix asChild)。
+   * 跟 `endAction` 互斥(同時傳 endSlot 會優先,endAction 被忽略);跟 `endAction` 一樣只在編輯狀態渲染。
+   * 裡面的框內小鈕用公開的 `ItemInlineActionButton`(asChild 觸發)/ `ItemInlineAction`(一般一顆):Input 把 slot 包在
+   * `RowSizeProvider value={size}` 裡,尺寸自動跟欄位,不傳 `size`(規則 inline-action.spec.md「Escape hatch」)。
    *
-   * **使用情境**:ZoomInput 需要 chevron 作 DropdownMenuTrigger anchor,config-only API 無法做到。
-   * **禁止情境**:表單欄位 / 一般 inline action → 用 `endAction` 宣告式 API。
+   * **使用情境**:FileViewer 縮放比例框的 ⌄ 是 DropdownMenuTrigger,config-only API 無法做到。
+   * **禁止情境**:一般框內小鈕(一顆或多顆)→ 用 `endAction` 宣告式 API;`Button` 不放進框裡(長相不同一套,inline-action.spec.md「Same-row consistency rule」)。
    */
   endSlot?: React.ReactNode
   /**
@@ -319,10 +326,14 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {loading ? (
           <CircularProgress size={iconSize} className="shrink-0" />
         ) : endSlot && isEditable ? (
-          // endSlot escape hatch:consumer 自控右側 slot(如 DropdownMenuTrigger asChild wrap)
-          endSlot
-        ) : endAction && isEditable ? (
-          <ItemInlineAction action={endAction} size={size ?? 'md'} />
+          // endSlot escape hatch:consumer 自控右側 slot(如 DropdownMenuTrigger asChild wrap)。
+          // 包 RowSizeProvider:slot 裡的 ItemInlineActionButton / ItemInlineAction 尺寸跟欄位(不讓使用端傳 size;Provider 不畫 DOM,gap-2 照舊作用在 slot 的子元素)
+          <RowSizeProvider value={size ?? 'md'}>{endSlot}</RowSizeProvider>
+        ) : isEditable ? (
+          // 一顆或多顆,同一支 ItemInlineAction;多顆的間距 = 外框的 gap-2(inline-action.spec.md「多個 Inline Action 並排」)
+          inlineActionList(endAction).map((action, i) => (
+            <ItemInlineAction key={action.label + i} action={action} size={size ?? 'md'} />
+          ))
         ) : null}
       </div>
     )

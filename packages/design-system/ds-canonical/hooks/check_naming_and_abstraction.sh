@@ -25,7 +25,8 @@
 # @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
 # @implements-reviewed 2026-12-07: M18 的 M21 子規則後綴清單補上「Rich / Variant)」,對齊 check_naming_and_abstraction.sh D.1 早就有的 Variant(規格核對必修 4:程式與規則不一致);這次是規則追上 hook,D.1 的 SFX 清單(10 個)現在與規則逐字同一組,判定不用改
 # @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 primitive 色名作 utility**(`bg-neutral-3` / `text-blue-6`)— 依用途選語意色;也不要換成 `bg-[var(--color-blue-6)]` 讀原料」 sha:7e3afe9d5fa3
-# @implements packages/design-system/ds-canonical/rules/ui-development.md#Public component vs Internal primitive 「storybook title `Design System/Internal/<Name>/...` OR `Design System/Internal Patterns/<Name>`」 sha:c16524203a98
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Public component vs Internal primitive 「storybook title `Design System/Internal/<Name>/...` OR `Design System/Internal Patterns/<Name>`」 sha:db4d493550dd
+# @implements-reviewed 2026-12-18: 段內 public 組合 primitive 例子加了「`<ItemInlineAction>` `<ItemInlineActionButton>`(宿主 slot 內 consumer 放的框內小鈕」、符號級 @internal 例子由「`RowSizeProvider` / `ItemInlineAction(Button)` 等私有」改成只剩 RowSizeProvider(item-anatomy.tsx 拿掉 @internal),本支判的 internal 的 story title 沒變,判定不用改
 # @implements-reviewed 2026-12-15: 段內 Root barrel 那一條只加了重產時機一句(「先重產元件 index 再重產 root barrel」,由 auto_regen_ds_barrel.sh 宣告實作,BL-311),本支判的 internal 的 story title 沒變,判定不用改
 # @implements-reviewed 2026-12-12: 段內「asChild pattern 的責任」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
 

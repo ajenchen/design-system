@@ -20,6 +20,8 @@ import { ICON_SIZE, type RowSize } from "@/design-system/tokens/uiSize/icon-size
 // 對齊 inline-action.spec.md「API 設計」節。
 //
 // Canonical 實作:`ItemInlineAction`(本檔內)。
+// 宿主收一顆或多顆:Row 家族 `inlineActions?: InlineActionConfig[]`、Field 家族 `endAction?: InlineActionConfig | InlineActionConfig[]`
+//(inline-action.spec.md「Escape hatch」host 表;多顆照「多個 Inline Action 並排」gap-2,陣列順序 = 畫面左到右)。
 export interface InlineActionConfig {
   icon: LucideIcon
   /** aria-label,同時作為 tooltip 來源 */
@@ -29,6 +31,24 @@ export interface InlineActionConfig {
    * 「點外面關閉」會失效);父層不想接到這一下,由父層自己略過(`lib/pointer-press.ts` `pressLandedOnInner`,例:`FIELD_TRIGGER_OWN_CLICK`)。
    */
   onClick: (e?: React.MouseEvent<HTMLButtonElement>) => void
+  /**
+   * 這一顆暫時不能按(宿主仍可用;例:尋找列沒有相符結果時的「上一筆 / 下一筆」)。
+   * 長相照 inline-action.spec.md「互動狀態」表「自身停用」列(圖示 `text-fg-disabled`、游標 not-allowed、滑過 / 按住不變色不出底色,M24 停用 > 弱化);
+   * 走原生 `disabled`(Tab 跳過;滑過仍出提示,同 Button 沒給停用原因的原生停用)。
+   * 宿主停用 / 唯讀時整組本來就不渲染,與這個欄位無關。
+   */
+  disabled?: boolean
+}
+
+/**
+ * @internal 宿主把 `endAction` / `inlineActions` 收成一份清單(一顆或多顆同一套畫法;沒傳 = 空)。
+ * Field 家族的 Input / NumberInput 共用(inline-action.spec.md「Escape hatch」host 表)。
+ */
+export function inlineActionList(
+  action: InlineActionConfig | readonly InlineActionConfig[] | null | undefined,
+): readonly InlineActionConfig[] {
+  if (action == null) return []
+  return Array.isArray(action) ? action : [action as InlineActionConfig]
 }
 
 /**
@@ -976,7 +996,7 @@ ItemAvatar.displayName = "ItemAvatar"
 //
 // 接受任何 button props 並 spread(讓 Radix Slot 可以 merge onClick / data-state 等)
 
-/** @internal — ItemInlineActionButton 的 props;隨其元件走子路徑 @qijenchen/design-system/patterns/element-anatomy、不進 root barrel(包裝後可用,見 ItemInlineActionButton)。 */
+/** `ItemInlineActionButton` 的 props(公開,隨元件一起;見 ItemInlineActionButton)。 */
 export interface ItemInlineActionButtonProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
   /** Lucide icon 元件 */
@@ -989,7 +1009,8 @@ export interface ItemInlineActionButtonProps
    *
    * 使用時機:
    * - Row primitive 子樹(Sidebar / TreeView / SelectMenu / DropdownMenu)→ **不傳**,吃 context
-   * - Field / Tag(自有 size 系統,沒包 RowSizeProvider)→ **必傳** `size={hostSize}`
+   * - 放進 Input / NumberInput 的 `endSlot` → **不傳**:宿主把 slot 包在 `RowSizeProvider value={欄位尺寸}` 裡(0.1.0-beta.168)
+   * - 宿主自己畫的 Field / Tag inline action(自有 size 系統,那一處沒包 RowSizeProvider)→ **必傳** `size={hostSize}`
    */
   size?: RowSize
   /**
@@ -1021,7 +1042,14 @@ export interface ItemInlineActionButtonProps
   overlayTrigger?: boolean
 }
 
-/** @internal — L3 inline-action primitive;不進 root barrel,DS 內經 MenuItem/Row endActions 消費;產品經子路徑 @qijenchen/design-system/patterns/element-anatomy 包裝成自己的元件後可用(ds-canonical/rules/ui-development.md「Root barrel front-door 排除」;inline-action.spec.md「Escape hatch — config 表達不出時的 10% case」)。 */
+/**
+ * 框內小鈕(Inline Action)的底層按鈕 —— 公開(0.1.0-beta.168):宿主 slot 裡要接 Radix `asChild` 的那一顆用它
+ *(選單 / 浮層觸發:`<DropdownMenuTrigger asChild><ItemInlineActionButton icon={ChevronDown} aria-label="…" overlayTrigger /></DropdownMenuTrigger>`)。
+ * 放在宿主 slot 裡(Input / NumberInput `endSlot`、TreeItem / SidebarMenuButton `inlineActionsSlot`)尺寸自動跟宿主(宿主給 RowSizeProvider),不傳 `size`;
+ * 根是 `<button>`、沒有提示 —— 提示由使用端包,TooltipTrigger 放最內側(inline-action.spec.md「Escape hatch」規則;同 TreeView 補的 ⋯)。
+ * 不接 asChild 的一般框內小鈕用宿主的宣告式 API(`endAction` / `inlineActions`)或 `ItemInlineAction`。
+ * 不要拿它當宿主外的獨立按鈕(那是 Button iconOnly,inline-action.spec.md「Predicate:Inline Action vs Button iconOnly」)。
+ */
 export const ItemInlineActionButton = React.forwardRef<
   HTMLButtonElement,
   ItemInlineActionButtonProps
@@ -1110,14 +1138,18 @@ ItemInlineActionButton.displayName = "ItemInlineActionButton"
 // 需要接 Radix asChild(例如 collapsible trigger)時改用 `ItemInlineActionButton`,
 // 那層沒有 Tooltip 包裝,Root 就是 button,可直接塞進 Radix Slot。
 
-/** @internal — ItemInlineAction 的 props;隨其元件走子路徑 @qijenchen/design-system/patterns/element-anatomy、不進 root barrel(包裝後可用,見 ItemInlineAction)。 */
+/** `ItemInlineAction` 的 props(公開,隨元件一起;見 ItemInlineAction)。 */
 export interface ItemInlineActionProps {
   action: InlineActionConfig
   /** Size 覆寫(見 `ItemInlineActionButtonProps.size`)——Field Controls / Tag 必傳 */
   size?: RowSize
 }
 
-/** @internal — L3 inline-action primitive;不進 root barrel,DS 內經 row 元件消費;產品經子路徑 @qijenchen/design-system/patterns/element-anatomy 包裝成自己的元件後可用(ds-canonical/rules/ui-development.md「Root barrel front-door 排除」;inline-action.spec.md「Escape hatch — config 表達不出時的 10% case」)。 */
+/**
+ * 框內小鈕(Inline Action)宣告式的一顆 —— 公開(0.1.0-beta.168):`{ icon, label, onClick, disabled? }` → 按鈕 + 提示 + aria-label 全內建。
+ * 宿主自己用它畫 `endAction` / `inlineActions`;使用端只在宿主 slot 裡混放其他東西時直接用(slot 與宣告式 API 互斥,
+ * 例:框裡同時要一顆清除和一顆選單觸發 → 兩顆都放進 `endSlot`,清除用它、選單觸發用 ItemInlineActionButton)。尺寸自動跟宿主,不傳 `size`。
+ */
 export const ItemInlineAction = React.forwardRef<
   HTMLButtonElement,
   ItemInlineActionProps
@@ -1129,6 +1161,7 @@ export const ItemInlineAction = React.forwardRef<
         icon={action.icon}
         aria-label={action.label}
         onClick={action.onClick}
+        disabled={action.disabled}
         size={size}
       />
     </TooltipTrigger>

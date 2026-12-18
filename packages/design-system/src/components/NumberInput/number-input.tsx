@@ -6,7 +6,7 @@ import type { InlineActionConfig } from '@/design-system/patterns/element-anatom
 import { readonlyTabStopProps, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
 import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
-import { ItemInlineAction } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemInlineAction, RowSizeProvider, inlineActionList } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
@@ -82,12 +82,16 @@ export interface NumberInputProps
   value?: number | null
   /** 數值變更 */
   onChange?: (value: number | null) => void
-  /** 右側 inline action — 宣告式 API，Field 根據 size 自動渲染。 */
-  endAction?: InlineActionConfig
   /**
-   * 右側 slot(ReactNode)— escape hatch 供 consumer 放自訂元素(如 stepper button group / 自訂 popover trigger)。
-   * 跟 `endAction` 互斥(同時傳 endSlot 會優先,endAction 被忽略)。
-   * 規則對齊 Input.endSlot:90% case 用 endAction 宣告式 API,10% config 表達不出時走 endSlot。
+   * 右側框內小鈕(inline action)— 宣告式 API,一顆或多顆(陣列,順序 = 畫面左到右),Field 根據 size 自動渲染;
+   * 與 Input.endAction 同一套(尺寸、右緣距離、色、滑過、焦點框、提示、單顆 `disabled`;顆與顆之間 gap-2)。只在編輯狀態渲染。
+   * 寫法見 Input.endAction(陣列順序 = 畫面左到右);加減步進不走這裡,照 number-input.spec.md「禁止事項」走 endSlot。
+   */
+  endAction?: InlineActionConfig | InlineActionConfig[]
+  /**
+   * 右側 slot(ReactNode)— escape hatch:宣告式 `endAction` 表達不出時用(例:框內小鈕要當選單 / 浮層觸發)。
+   * 跟 `endAction` 互斥(同時傳 endSlot 會優先,endAction 被忽略)。規則與 Input.endSlot 相同:
+   * 裡面的框內小鈕用公開的 `ItemInlineActionButton` / `ItemInlineAction`,NumberInput 把 slot 包在 `RowSizeProvider value={size}` 裡,尺寸自動跟欄位。
    */
   endSlot?: React.ReactNode
 }
@@ -226,11 +230,14 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           {...props}
         />
         {endSlot ? (
-          // endSlot escape hatch:consumer 自控右側 slot(對齊 Input.endSlot canonical)
-          endSlot
-        ) : endAction ? (
-          <ItemInlineAction action={endAction} size={size ?? 'md'} />
-        ) : null}
+          // endSlot escape hatch:consumer 自控右側 slot(對齊 Input.endSlot canonical;RowSizeProvider 讓 slot 裡的框內小鈕跟欄位尺寸)
+          <RowSizeProvider value={size ?? 'md'}>{endSlot}</RowSizeProvider>
+        ) : (
+          // 一顆或多顆,同一支 ItemInlineAction;多顆的間距 = 外框的 gap-2(inline-action.spec.md「多個 Inline Action 並排」)
+          inlineActionList(endAction).map((action, i) => (
+            <ItemInlineAction key={action.label + i} action={action} size={size ?? 'md'} />
+          ))
+        )}
       </div>
     )
   }

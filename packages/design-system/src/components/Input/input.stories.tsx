@@ -2,11 +2,12 @@
 // 提示打開的樣子 = Tooltip 本身,由 tooltip.stories.tsx「基本用法」與 tooltip.anatomy.stories.tsx(defaultOpen)拍。預設打開會蓋住上一格「readonly」的欄位。
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Search, Eye, EyeOff, X } from 'lucide-react'
+import { Search, Eye, EyeOff, X, ChevronUp, ChevronDown } from 'lucide-react'
 import { Input } from './input'
 import { Field, FieldLabel, FieldError } from '@/design-system/components/Field/field'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { cn } from '@/lib/utils'
 
 const meta: Meta<typeof Input> = {
   title: 'Design System/Components/Input/展示',
@@ -71,6 +72,45 @@ export const SizeAlignment: Story = {
 
 /* @story-history: WithIcon retired per F migration 2026-05-15 — anatomy.stories.tsx auto-compile owns icon slot showcase。 */
 /* ── endAction（Inline Action 宣告式 API） ── */
+// 尋找列:endAction 收陣列 → 清除 × 與上一筆 / 下一筆同一套框內小鈕(inline-action.spec.md「API 設計」一顆或多顆、單顆停用;
+// 0.1.0-beta.168,workspace 尋找與取代回報)。三顆都真的會動(F-S2):清除清空、上下切換目前這一筆、沒有相符結果時上下兩顆停用。
+const MEETING_NOTES = '週會紀錄:Q3 預算審查延到週四;行銷預算再砍一成,廣告投放改季度結算;研發預算維持不變,招募計畫下季再議。'
+function FindInNotes() {
+  const [query, setQuery] = React.useState('預算')
+  const [current, setCurrent] = React.useState(0)
+  const pieces = query ? MEETING_NOTES.split(query) : [MEETING_NOTES]
+  const total = pieces.length - 1
+  const index = total > 0 ? Math.min(current, total - 1) : 0
+  const step = (delta: number) => setCurrent((index + delta + total) % total)
+  return (
+    <div className="flex flex-col gap-[var(--layout-space-tight)]">
+      <Input
+        startIcon={Search}
+        value={query}
+        onChange={(e) => { setQuery(e.target.value); setCurrent(0) }}
+        placeholder="在紀錄中尋找"
+        aria-label="在週會紀錄中尋找"
+        endAction={[
+          ...(query ? [{ icon: X, label: '清除', onClick: () => { setQuery(''); setCurrent(0) } }] : []),
+          { icon: ChevronUp, label: '上一筆', onClick: () => step(-1), disabled: total === 0 },
+          { icon: ChevronDown, label: '下一筆', onClick: () => step(1), disabled: total === 0 },
+        ]}
+      />
+      <p className="text-caption text-fg-muted" aria-live="polite">
+        {!query ? '輸入要找的字' : total > 0 ? `第 ${index + 1} 筆,共 ${total} 筆` : '沒有相符的結果'}
+      </p>
+      <p className="rounded-md border border-border bg-surface p-[var(--layout-space-loose)] text-body">
+        {pieces.map((piece, i) => (
+          <React.Fragment key={i}>
+            {piece}
+            {i < total && <mark className={cn('rounded-md text-inherit', i === index ? 'bg-search-match-current' : 'bg-search-match')}>{query}</mark>}
+          </React.Fragment>
+        ))}
+      </p>
+    </div>
+  )
+}
+
 export const EndAction: Story = {
   name: '尾端操作',
   render: () => {
@@ -113,6 +153,10 @@ export const EndAction: Story = {
             aria-label="搜尋商品（大尺寸）"
             endAction={queryLg ? { icon: X, label: '清除搜尋', onClick: () => setQueryLg('') } : undefined}
           />
+        </div>
+        <div>
+          <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">尋找列 — 多顆用陣列：清除與上一筆 / 下一筆同一套尺寸、色與滑過；沒有相符結果時上下兩顆停用</p>
+          <FindInNotes />
         </div>
       </div>
     )

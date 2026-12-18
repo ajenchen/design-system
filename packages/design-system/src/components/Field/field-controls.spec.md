@@ -334,19 +334,20 @@ tagPadding 只在有 Tag 時才套用。Placeholder/空值狀態使用 fieldWrap
 
 右側可互動元素，用於操作動作（清除內容、顯示密碼等）。
 
-使用宣告式 API：
+使用宣告式 API(一顆或陣列;陣列順序 = 畫面左到右,單顆可 `disabled`,規則 `patterns/element-anatomy/inline-action.spec.md`「API 設計」):
 
 ```tsx
 <Input endAction={{ icon: X, label: '清除', onClick: handleClear }} />
+<Input endAction={[{ icon: ChevronUp, label: '上一筆', onClick: prev }, { icon: ChevronDown, label: '下一筆', onClick: next }]} />
 ```
 
 Field 內部用 `<ItemInlineAction>`(`patterns/element-anatomy/item-anatomy.tsx` 共用元件)渲染 — 跟 Sidebar / TreeView / DropdownMenu 的 inline action **完全同一套** canonical 實作,不再有「每個 host 自己複製 18 行 button JSX」的漂移。
 
 - 共用規則見 `patterns/element-anatomy/inline-action.spec.md`(canonical SSOT,2026-04-24 自 item-anatomy 抽出;Field endAction 屬 neutral host 支)
 - Helper 規格與 API 見 `item-anatomy.spec.md` 的「Inline action 共用元件」節
-- Field host 必須傳 `size={size}` 給 `<ItemInlineAction>`(field 不在 `RowSizeContext` 內,需明確覆寫)
+- Field host 自己畫 `endAction` 時必須傳 `size={size}` 給 `<ItemInlineAction>`(field 不在 `RowSizeContext` 內,需明確覆寫);`endSlot` 則由 host 包 `RowSizeProvider value={size}`,slot 裡使用端放的 `ItemInlineAction` / `ItemInlineActionButton` 不傳 `size` 也同一檔(0.1.0-beta.168)
 
-Icon 色彩遵循 Inline Action 統一規則:預設 `fg-muted`,hover 時 `foreground`。
+Icon 色彩遵循 Inline Action 統一規則:預設 `fg-muted`,hover 時 `fg-secondary`(往前一階,`patterns/element-anatomy/inline-action.spec.md`「Icon 色彩」;2026-12-18 更正,原寫 `foreground` 與該段及實作不符)。
 
 - disabled / readonly 模式不渲染 endAction
 - 條件渲染即可——消失後不佔位,input 自然擴展
