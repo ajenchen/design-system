@@ -27167,6 +27167,110 @@
         "scripts/gates/browser/header-first-gap-invariant.mjs gridOf 的篩選式是 c.f.framed && !c.f.control && !c.f.fieldControl,scripts/gates/browser/layout-body-edges-invariant.mjs 的 framedAll 同一式;同一份 pageKit 其他用到 framed 的地方(classifyFirst、isThing、boxedOf、最後一個東西的角色)都先認 data-data-table-outer,不受影響"
       ],
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-682",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "①",
+      "rootCause": "popover-region-size-relied-on-every-call-site",
+      "orderReason": "排 0.1.0-beta.168(價值閘 ①:產品看得到的錯 —— workspace Tasks 的連結 / 圖片 / 影片表單與 Docs 的尋找取代,沒寫 size 的欄位與按鈕是 32 而不是規格的 sm 28,擁有者合併時才看出來;協調者 2026-12-18 派工當版修)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "title": "PopoverBody / PopoverFooter 裡沒寫 size 的欄位、控件與按鈕是 md(標準密度 32),不是 overlay-chrome-sizing.spec.md「Size canonical」表 Popover 列的 sm(28):只有每一處手寫 size=\"sm\" 才對,沒有檢查抓得到(workspace 回報)",
+      "suggestion": "擴既有 FieldSurfaceSizeContext(field-context.ts),表格格子(cell)之外多一種「區域給的預設尺寸」(region):PopoverBody / PopoverFooter 各給 sm,沒寫 size 的 <Field> 收它當自己的尺寸(整欄跟著)、Field 外的控件與 Button 在控件 fallback 之前收它,明寫的 size 永遠優先;各浮層內容根掛 FieldSurfaceSizeBoundary,從 Popover 內文打開的另一層浮層不繼承、表格格子照格子。規格寫進 overlay-chrome-sizing.spec.md「Size canonical」的「沒寫 size 時由區域給」,popover.spec.md 只放指向;擴 overlay-density-follows-trigger-invariant(不寫 size = sm、明寫 md = md,原始碼突變只紅該紅的列)與 check-field-cascade-resolve(解析順序與邊界判定表)",
+      "source": [
+        {
+          "date": "2026-12-18",
+          "quote": "實際:<PopoverContent><PopoverBody><Field><FieldLabel>網址</FieldLabel><Input /></Field></PopoverBody></PopoverContent> 不寫 size → 輸入框 32(md)。只有每一處手寫 size=\"sm\" 才對。",
+          "ref": "workspace cloud session_01X4t6KtU5gU4tphkFNGJ5ic 2026-12-18 回報(轉述,資料)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-18",
+          "quote": "影響:workspace Tasks 原本的連結 / 圖片 / 影片表單、Docs 原本的尋找與取代都沒寫 size,一直是 md,沒有任何檢查抓到(合併時才被擁有者看出來)。",
+          "ref": "workspace cloud session_01X4t6KtU5gU4tphkFNGJ5ic 2026-12-18 回報(轉述,資料)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-18",
+          "quote": "建議(擇一,DS 決定):PopoverBody / PopoverFooter 提供預設尺寸 sm(明寫的 size 優先),或開發期提醒「浮層裡的欄位 / 按鈕不是規格的 sm」。前者等於從元件層把這類漂移整個消掉。",
+          "ref": "workspace cloud session_01X4t6KtU5gU4tphkFNGJ5ic 2026-12-18 回報(轉述,資料)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-18 回報要點(workspace,下游資料、不是 DS 核准):規格 overlay-chrome-sizing.spec.md「Size canonical」Popover 列 body 欄位 sm、footer 按鈕 sm;最小重現 = <PopoverBody><Field><FieldLabel>網址</FieldLabel><Input /></Field></PopoverBody> 不寫 size 量到輸入框 32(md);workspace 已把受影響處全部手寫 sm、正式建置實量欄位與按鈕 28。建議二擇一:PopoverBody / PopoverFooter 給預設 sm(明寫優先)或開發期提醒;本包採前者(從元件層消掉這一類漂移,提醒只會在開發者看 console 時有效)。",
+        "2026-12-18 ovsize 包查證(基底 e8562c157):field-context.ts useResolvedFieldSize 的順序 prop > Field 明確 size > 控件 fallback > Field 預設 md > 表格 surface > md,Popover 內文沒有任何一層給 sm —— 回報屬實。M29 三欄:overlay-chrome-sizing.spec.md「Size canonical」表 Popover 列 = body sm / footer sm(owner);popover.spec.md「定位」的 Content size canonical 只指向該表(2026-12-11 BL-380 M-11 前寫「預設 size=\"md\"」);程式 popover.tsx PopoverBody / PopoverFooter 只是 SurfaceBody / SurfaceFooter 加 data 標記、不給尺寸 —— 規格與程式不符,沒有規格寫 Popover 內文是 md、也沒有 user 定過的畫面相反(STOP 條件不成立)。",
+        "2026-12-18 機制(6629e3884):擴既有 FieldSurfaceSizeContext,值改成 { size, kind: 'cell' | 'region', outer }(provider 以 useMemo 持有);kind 預設 cell,DataTable 格子行為不變(rating-field-size-invariant fieldInSurfaceLg 格照舊 md、surfaceLg 照舊 lg)。field.tsx:Field 解析順序 = 自己寫的 → 範圍同組偏好 → 自己控件的偏好 → 所在區域 → md,收了區域也算明確(sizeExplicit),整欄跟著;區域值不登記給範圍。useResolvedFieldSize:prop > Field 明確 > 區域 > 控件 fallback > Field 預設 md > 表格 surface > md —— Button / Switch / Checkbox 傳的 'md' 是「不接表格尺寸」的預設,排在區域之後,所以 footer 按鈕也是 sm,Button 呼叫端零改動。FieldSurfaceSizeBoundary(只跳過 region、cell 照舊穿過)掛在 Popover(Content、Surface)、Dialog、Sheet、DropdownMenu(Content、SubContent)、HoverCard、FileViewer 的內容根,從 Popover 內文打開的另一層浮層不繼承(React context 會穿過 Portal,所以要擋)。InlineEdit 的 'sm' 是偏好而放在 fallback 位置,今天唯一的區域值同為 sm,所以不分開;註解寫明新增非 sm 區域值前要先拆。",
+        "2026-12-18 規格:overlay-chrome-sizing.spec.md「Size canonical」加「沒寫 size 時由區域給(2026-12-18)」(機制只有一份、只到這一層、其他列不用、為什麼要機制、世界級同一種做法、閘);popover.spec.md「定位」一句指向;field-controls.spec.md「Field context cascade」表 size 列與 field.spec.md「Control 偏好尺寸」解析順序多「所在區域」一層。世界級(本機 clone 讀一手原始碼,固定 commit):Ant Design https://github.com/ant-design/ant-design/blob/2c7d957cb14d15576c2dd4b773aaa46bb431e122/components/config-provider/hooks/useSize.ts#L7-L24 、https://github.com/ant-design/ant-design/blob/2c7d957cb14d15576c2dd4b773aaa46bb431e122/components/form/Form.tsx#L262 、https://github.com/ant-design/ant-design/blob/2c7d957cb14d15576c2dd4b773aaa46bb431e122/components/button/Button.tsx#L341 ;MUI https://github.com/mui/material-ui/blob/99f0a76f57ae68976d0aa974ce74278b8ef157d4/packages/mui-material/src/FormControl/useFormControl.ts#L25-L31 、https://github.com/mui/material-ui/blob/99f0a76f57ae68976d0aa974ce74278b8ef157d4/packages/mui-material/src/InputBase/InputBase.js#L322-L325 、https://github.com/mui/material-ui/blob/99f0a76f57ae68976d0aa974ce74278b8ef157d4/packages/mui-material/src/Button/Button.js#L502-L505 ;Chakra UI v3 https://github.com/chakra-ui/chakra-ui/blob/293136e2a890547e88bb65cf7b3edac71842dd07/packages/react/src/components/button/button-group.tsx#L19 、https://github.com/chakra-ui/chakra-ui/blob/293136e2a890547e88bb65cf7b3edac71842dd07/packages/react/src/components/button/button.tsx#L51-L54 —— 三家都是容器經 context 給 size、元件自己的 prop 沒寫才用。",
+        "2026-12-18 閘(擴既有、不另開):scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs 加 Popover 表單四種(fixture 插入連結:內文不寫 size 的「網址」欄位、明寫 md 的「顯示文字」欄位,底部不寫 size 的「插入」、明寫 md 的「取消」)× 整頁 md / lg × 標準 / 寬鬆密度 = 16 格;基底原始碼(e8562c157 + 本包的閘與 fixture,scratch clone)exit 1、只紅 8 條:內文控件列高 32 ≠ 28、36 ≠ 32,「插入」32 ≠ 28、36 ≠ 32,明寫 md 的 32 / 36 綠;本分支 exit 0「44 格、76 條全部符合」;--selftest exit 0(判定表 429 列,7 種破法):新原始碼突變 region-size-gone(拿掉 popover.tsx 兩處 region provider)只紅 Popover 內文與底部不寫 size 兩種的 4 格、field-region-gone(field.tsx 解析順序拿掉 regionSize)只紅內文不寫 size 一種的 4 格,其餘種類全綠。共用 scripts/lib/storybook-css-fixture.mjs 多一個只在傳 mutate 時走的 esbuild JS API 路徑(onLoad 只改 packages/design-system/src、沒套上 = 儀器失效),其他呼叫端走原本的 CLI 路徑(overlay-height-cap、dialog-width 兩支實跑 exit 0)。scripts/gates/static/check-field-cascade-resolve.mjs 加 REGION_SIZE_TABLE 12 格(真的 PopoverBody / PopoverFooter 與 kind=\"region\" provider 裡掛 useResolvedFieldSize 的探針:沒寫 = sm、排在 fallback 之前、prop / Field 明寫優先、表格格子最近一層勝、邊界擋 region 放行 cell)與 BOUNDARY_SITES(6 檔 8 處),配對測試新增兩個突變:拿掉邊界的 while 迴圈 → 指名 region:boundaryProbe;拿掉 Dialog 的邊界 → 指名 Dialog/dialog.tsx,兩者 exit 0。",
+        "2026-12-18 規格核對 r1(ovsize-review-r1.md)必修 4 條,同日修一次(26ae87ece):① 帳本說明「DS 自己的元件與範例都已明寫 size 或沒有控件」不實(calendar-event-detail 的 InlineEdit / Switch、inline-edit 範例、layoutSpace 的表格都沒明寫),改寫成真正原因(控件偏好 / 同組偏好 / 表格格子 / 沒有控件);② G12 隨 BL-683 本版修維持滿足;③ BL-683 引用不存在的 curated 基線,改成 data-table-baseline-invariant;④ 尺寸解析序的其他複述補「所在區域」或改成指向 field-controls.spec.md size 列:field.spec.md「Control 偏好尺寸」段首、rating.spec.md「Props」size 列、rating.tsx size JSDoc 與解析註解、slider.tsx / checkbox.tsx / switch.tsx 的 fallback 註解、field.tsx 解析 size 註解、field-context.ts sizeExplicit 說明,同族另改 rating-field-size-invariant 檔頭(2) 的指向;check-field-cascade-resolve 的 field.spec.md 宣告重蓋雜湊、補 @implements-reviewed,rating.spec.md「Props」登記 textOnlyRules,gate-reachability 基準 rating.spec.md 還沒著落的段 15 → 14。",
+        "2026-12-18 同族逐處判(M10;rg PopoverBody / PopoverFooter 全 DS 22 檔):元件 —— calendar-event-detail(FieldGroup + InlineEdit,控件偏好 sm 先於區域,不變)、calendar-more-list(沒有控件)、coachmark(底部明寫 sm)、data-table-filter-panel / sort-manager(全部明寫 sm)、data-table-column-visibility-panel(底部明寫 sm;搜尋框在 PopoverBody 外、明寫 md,本版不碰,另記 BL-683)、sortable-list(只有註解)、status-filter-popover(底部明寫 sm);DatePicker / SelectMenu 不用 PopoverBody。範例 —— layoutSpace 的表格放在 Popover 內文(格子照格子)、InlineEdit 的浮層卸載測試(Field 收 InlineEdit 偏好 sm)、action-bar 說明浮層(只有文字)與其他明寫 size 的範例。量測(臨時量具,不在 repo):基底與本分支兩份 storybook 建置,274 支相關 story(42 支有 Popover 內文 / 底部、1106 個量測值,含浮層外高與每個控件高)修前修後 0 差異;InlineEdit 浮層卸載測試另擋掉遠端同步事件後量,修前修後同為浮層 129、欄位 53、輸入框 21。curated 基線(infra/governance/baseline/visual/curated 的 popover-filter-panel、popover-open-snapshot、coachmark-*、sortablelist-*、inlineedit-states、datepicker-*-popover-open)都沒有受影響,不更新。"
+      ]
+    },
+    {
+      "id": "BL-683",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "①",
+      "rootCause": "column-visibility-search-explicit-md-in-popover-body-region",
+      "orderReason": "排 0.1.0-beta.168(價值閘 ①:看得到的錯,違反 overlay-chrome-sizing.spec.md「Size canonical」表 Popover 列與同面板底部已是 sm 的「body field controls + footer Buttons 同一 size」;那個 md 沒有 user 原話出處、data-table.spec.md「欄位顯示面板的固定零件」標【AI 推導】—— 協調者 2026-12-18 依規格核對 r1 第五節判本版修,照既有 SSOT 機械落地)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "DataTable 欄位顯示面板的搜尋框明寫 size=\"md\"(32),在浮層內文那一區(data-popover-body)卻不是 overlay-chrome-sizing.spec.md「Size canonical」表 Popover 列的 sm(28)【AI 推導:疑為 2026-12-11 前 popover.spec.md 舊寫「預設 size=\"md\"」時留下的呼叫點】",
+      "suggestion": "照 Size canonical 表 Popover 列改成明寫 size=\"sm\":這一區釘在清單上方、不在 PopoverBody 裡,PopoverBody 給的區域預設碰不到它,拿掉 size 會退回 md,所以明寫(同面板底部與篩選 / 排序面板都是明寫 sm);改了 data-table-baseline-invariant 會比到 column-visibility-panel-states 有變,在 scripts/data/data-table-baseline-declared.json 加宣告",
+      "evidence": [
+        "2026-12-18 ovsize 包同族逐處判時發現:packages/design-system/src/components/DataTable/data-table-column-visibility-panel.tsx 搜尋框那一段(註解「搜尋框:固定零件、恆顯示」之後)的 <Input size=\"md\"> 包在 data-popover-body 的 div 裡(BL-386 為了開啟焦點落在它而標上),同檔底部與 data-table-filter-panel.tsx / data-table-sort-manager.tsx 都明寫 sm;git log -S'size=\"md\"' 在這個路徑上最早見於 b7b34721b(2026-05-22 DS 搬進 workspace;更早在搬家前的路徑)。程式註解與 data-table.spec.md「欄位顯示面板的固定零件」(標【AI 推導】)都沒寫這個 md 的理由。",
+        "2026-12-18 規格核對 r1(ovsize-review-r1.md 第五節)不同意 recordOnly、建議本版修;協調者同日裁決本版修(價值閘 ①)。修法(26ae87ece):搜尋框改明寫 size=\"sm\",註解寫明為什麼明寫(這一區不在 PopoverBody 裡)。實量(臨時量具,基底 e8562c157 與本分支兩份 storybook 建置,範例 column-visibility-panel-states 三個面板):搜尋框外框 標準密度 32 → 28、寬鬆 36 → 32;搜尋那一區 44 → 40 / 52 → 48;面板高 351 → 347 / 403 → 399;底部按鈕 28 / 32 不變(現在與搜尋框同一檔)。",
+        "data-table-baseline-invariant(--a = 基底 e8562c157 建置、--b = 本分支建置,--set=stories,stories-lg,--declared-base=e8562c157):修後沒宣告時 exit 1,787 項中有變 1 則 = stories|design-system-components-datatable-展示--column-visibility-panel-states(元素 593、幾何 459、class 3 含 h-field-md → h-field-sm、style 0、像素 -1 = 整頁高 1339.13 → 1327.13 截圖尺寸不同;寬鬆那一組這則沒有表格、不在範圍),其餘 210 則相同;在 scripts/data/data-table-baseline-declared.json 加一筆宣告(change「0.1.0-beta.168 ovsize 欄位顯示面板搜尋框 sm」)後重跑 exit 0(有變的 1 則與宣告相符,比到 211 則)"
+      ]
+    },
+    {
+      "id": "BL-684",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "horizontal-field-label-row-follows-region-while-control-explicit-md",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:DS 內 0 處這種寫法、沒有人回報、CI 不紅、user 沒要求;規格核對 r1 非必修 N1)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "PopoverBody 裡水平排的 Field 沒寫 size、只在控件寫 size=\"md\":Field 收區域的 sm,標籤列 min-h-field-sm(28)對 md 輸入框(32),中線差 2px(改版前兩者都是 md、對齊);DS 內 0 處",
+      "suggestion": "overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」補一句「整欄要 md 就寫在 Field 上」(控件上的 size 只管控件);若要讓水平 Field 在控件明寫 size 時標籤列跟控件,屬新的畫面主張,先查 ≥ 3 家再定",
+      "evidence": [
+        "2026-12-18 規格核對 r1 非必修 N1(ovsize-review-r1.md 第四節):核對者以靜態渲染探針(scripts/lib/ds-source-harness.mjs,臨時量具)量 <PopoverBody><Field orientation=\"horizontal\"><FieldLabel/><Input size=\"md\"/></Field></PopoverBody>:區域內標籤列與控件槽是 min-h-field-sm、Input 是 h-field-md;同一段放在區域外兩者都是 md。overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」寫「明寫的 size(寫在 Field 或控件上)永遠優先」,對控件本身成立,沒說標籤列不跟;overlay-density-follows-trigger-invariant 只測 Field 層明寫 md。DS 內 PopoverBody 裡沒有水平 Field(水平 Field 只在 InlineEdit 範例、不在 PopoverBody 裡)。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-685",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "merge-point-report-tracking-reads-fenced-code",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(價值閘 ②:合回工具誤擋已做完的 ovsize 合回;協調者合回 mp46 時當場修)",
+      "title": "合回工具比對核對報告的「記追蹤」時,把程式碼框裡貼的工具輸出也當成標記:ovsize r1 報告第 243 行貼了 --check-draft 的輸出(其中有「報告的「記追蹤」逐行對草稿」),被判成一條沒寫編號的追蹤項、條數也多算一行,合回被擋",
+      "suggestion": "比對時跳過 ``` / ~~~ 圍起來的行(那是貼上的輸出或指令原文,不是核對者標的發現);框外照比。自測兩面:框內的不算標記也不算宣告、框結束後的標記行沒寫編號照紅",
+      "goalLink": {
+        "block": "self-improve",
+        "component": "self-defense"
+      },
+      "evidence": [
+        "2026-12-18 協調者合回 mp46:merge-point.mjs --apply 對 reports/ovsize-review-r1.md 報 :243「沒寫待辦編號」與 :107「宣告 1 條、標了 2 行」;:243 在程式碼框裡,是核對者貼的 --check-draft 輸出原文。修正 6dda9ffe1:reportTrackingCheck 以 ``` / ~~~ 切換框內狀態、框內行不比;自測加兩格。兩面對照:拿掉框內判斷,新格「程式碼框裡貼的工具輸出不算標記行」紅(exit 1),還原後 --selftest exit 0"
+      ]
     }
   ],
   "nonTaskPrompts": [
