@@ -8,7 +8,7 @@
  *    Floating UI `hide` referenceHidden 任一邊 overflow ≥ 0 即藏,<https://floating-ui.com/docs/hide>)。
  * 2. **裁切祖先與版面**:DS 的錨點(`anchorOf`)沒有版面(0×0),或整個在某一層裁切祖先(那一軸 overflow 不是 visible)的可見範圍外
  *    = 看不到,**不扣邊距**(`tokens/elevation/overlay-geometry.ts` `coverAnchorHidden`)—— 錨點在捲動區裡只露一小條照畫,= 升版前
- *    (1.2.8 不看裁切祖先);整個被捲動區裁掉才藏,= 現行鎖檔 1.4.1 的行為(1.2.8 照畫),依 `components/ContextMenu/context-menu.spec.md`
+ *    (1.2.8 不看裁切祖先);整個被捲動區裁掉才藏,= 現行鎖檔 1.4.3 的行為(1.2.8 照畫),依 `components/ContextMenu/context-menu.spec.md`
  *    「DS 的錨定浮層在錨點不在畫面上時藏起來、不指著別處」。
  *
  * ── 為什麼不全交給 Radix 的 `hideWhenDetached` ──────────────────────────────────────────
@@ -21,6 +21,10 @@
  * DS 在 Radix 每次寫 popper 外殼樣式(定位 / 藏)之後、捲動與縮放視窗時再判一次,結果寫在**內容根元素**:
  * `data-anchor-hidden`(DS 判看不到 → 藏)、`data-anchor-shown`(DS 判看得到但 Radix 藏了外殼 → 內容自己蓋回可見;
  * visibility / pointer-events 是繼承的,子元素寫回 visible / auto 就蓋得掉)。樣式 = `ANCHOR_VISIBILITY_CLASS`。
+ * **蓋回可見的前提 = DS 判的就是 Radix 定位用的那一個**(2026-12-18,BL-NEW-1;`radixAnchorLost`):Radix 的錨點(context)不外露,DS 讀的是登記處。
+ * 兩者分開時(BL-NEW-1 修前:React 19 重掛 ref 後 Radix 的錨點停在已脫離的舊觸發鈕;元素 PopoverAnchor 寫在 PopoverTrigger 前面),
+ * Radix 量自己的錨點是 0×0、定位算成 `(0, sideOffset)` 並藏起外殼,DS 量登記處的卻看得到 —— 蓋回可見就畫在視窗左上角。
+ * 所以 Radix 寫在外殼上的錨點大小寬高都是 0、DS 判的那一個卻有大小時,不蓋回(讓 Radix 藏著)。
  * 外殼樣式由 React 在 commit 寫入,MutationObserver 的回呼在同一輪 microtask、畫面畫出來之前跑 —— 不會先閃一下 Radix 的結果。
  *
  * 不經這支的:蓋在錨點上的浮層(PopoverContent `coverAnchor`)—— 交給 Radix 的是虛擬矩形,DS 另在定位計算的那一刻判(`popover.tsx` `coverAwareAnchorOf`)。
@@ -73,6 +77,28 @@ export function clipEdgesOf(anchor: Element): OverlayClipEdges[] {
 
 type Registry = NonNullable<ReturnType<typeof useOverlayAnchorRegistry>>
 
+/**
+ * Radix 量到的錨點大小 = popper 外殼上的 `--radix-popper-anchor-width` / `--radix-popper-anchor-height`:react-popper 的 `size` 中介層每次定位
+ * 把 floating-ui 的 `rects.reference` 寫進去(<https://unpkg.com/@radix-ui/react-popper@1.4.3/dist/index.mjs> 159–167 行),
+ * 跟同一次定位算出的 `transform` 與 `hide` 的 `visibility` 是同一個錨點。還沒定位過(外殼上沒有這兩個值)→ null。
+ */
+function radixAnchorSize(wrapper: HTMLElement | null): { width: number; height: number } | null {
+  if (!wrapper) return null
+  const width = Number.parseFloat(wrapper.style.getPropertyValue("--radix-popper-anchor-width"))
+  const height = Number.parseFloat(wrapper.style.getPropertyValue("--radix-popper-anchor-height"))
+  return Number.isFinite(width) && Number.isFinite(height) ? { width, height } : null
+}
+
+/**
+ * Radix 定位用的錨點量不到、DS 判的參考卻量得到 = 兩者不是同一個(檔頭「蓋回可見的前提」)。
+ * 量不到 = 寬高**都是** 0:已脫離文件的元素 getBoundingClientRect 全是 0;游標類的虛擬錨點(文字裡 @ 提及的位置)寬 0、高一行字,照判、不誤藏。
+ * DS 的參考自己也是 0×0(右鍵選單指標打開時定位用的那一點,`components/ContextMenu/context-menu.tsx` `ContextMenuAnchor`)= 兩邊一致,不算。
+ * 比的是 DS 認定的 Radix 參考(`positionRectOf`),不是第 2 關判的登記處錨點(右鍵選單那是整個觸發區,本來就跟定位點不同)。
+ */
+function radixAnchorLost(radix: { width: number; height: number } | null, reference: DOMRect): boolean {
+  return radix !== null && radix.width === 0 && radix.height === 0 && (reference.width > 0 || reference.height > 0)
+}
+
 /** virtualRef 的 current 量得到就回它(Floating UI 虛擬元素只要有 getBoundingClientRect) */
 function measurableVirtual(registry: Registry): { getBoundingClientRect: () => DOMRect } | null {
   const virtual = registry.virtualAnchor.current?.current as { getBoundingClientRect?: () => DOMRect } | null | undefined
@@ -97,6 +123,8 @@ function anchorOf(registry: Registry): { rect: DOMRect; element: Element | null 
 /**
  * 第 1 關判的參考 = Radix 定位用的那一個:Popover 有 PopoverAnchor 就是它(元素或 virtualRef),否則 Trigger;
  * DropdownMenu / HoverCard / Tooltip 是 Trigger(右鍵選單的 Trigger = 按下那一點,見 `anchorOf`)。
+ * 這裡讀的是登記處,**不是** Radix 的 context(它不外露)—— 平常兩者一致由各浮層保證(Popover 同時有 Anchor 與 Trigger 時靠
+ * `components/Popover/popover.tsx`「重新接上 = 也換一個包裝」);不一致時不蓋回可見由 `watchAnchorVisibility` 直接量(`radixAnchorLost`)。
  */
 export function positionRectOf(registry: Registry, family: OverlayFamily): DOMRect | null {
   if (family === "popover") {
@@ -136,11 +164,15 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
     if (!anchor) return
     const root = node.ownerDocument.documentElement
     const viewport = { width: root.clientWidth, height: root.clientHeight }
-    const position = positionRectOf(registry, family) ?? anchor.rect
+    // DS 認定的「Radix 定位用的那一個」(第 1 關判它;也拿來跟 Radix 自己量到的錨點比,見下方)
+    const reference = positionRectOf(registry, family)
+    const position = reference ?? anchor.rect
     const hidden = outsidePaddedViewport(position, viewport, collisionPadding)
       || coverAnchorHidden(anchor.rect, viewport, anchor.element ? clipEdgesOf(anchor.element) : [])
+    // 蓋回可見只限 DS 判的就是 Radix 定位用的那一個(檔頭「蓋回可見的前提」);Radix 的錨點量不到時讓它藏著,不畫在 (0, sideOffset)
+    const lost = reference !== null && radixAnchorLost(radixAnchorSize(wrapper), reference)
     node.toggleAttribute(HIDDEN, hidden)
-    node.toggleAttribute(SHOWN, !hidden && wrapper?.style.visibility === "hidden")
+    node.toggleAttribute(SHOWN, !hidden && !lost && wrapper?.style.visibility === "hidden")
   }
   judge()
   const observer = wrapper && typeof MutationObserver !== "undefined" ? new MutationObserver(judge) : null

@@ -154,20 +154,28 @@ export const FOCUS_SCOPE_BRANCH_FLOOR_ENV = Object.freeze({
 })
 
 /**
- * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string, depEnv?: typeof POINTERDOWN_OUTSIDE_ENV }} options
+ * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string, depEnv?: typeof POINTERDOWN_OUTSIDE_ENV, resolveFrom?: { dir: string, packages: string[] } }} options
  *   harness 的 import 以 DS 原始碼目錄為 resolveDir:寫 `@/design-system/components/...` 或 `./components/...` 都可以。
+ *   `resolveFrom`(2026-12-18,BL-NEW-1):`packages` 列的套件(含子路徑,例 `react-dom/client`)不論誰 import,一律從 `dir` 往上解析 ——
+ *   整份打包只有一份 React(DS 原始碼、Radix、harness 都拿到同一份)。用途:DS 鎖檔是 React 18,要量「只在 React 19 發生」的行為時,
+ *   改用 `apps/template` 照範本裝的 React 19(overlay-placement-invariant.mjs A 列)。一個都沒解析到 = 儀器失效(沒套上)。
  * @returns {Promise<string>} 打包好的 IIFE 原始碼
  * @throws {InstrumentError} 打包不起來 = 儀器失效(不是產品裁決):突變函式丟的錯(例:`replaceOnce` 錨點命中 0 次)原樣丟回 ——
  *   InstrumentError 仍是 InstrumentError,各閘接住後印 INSTRUMENT-FAIL、照該閘檔頭寫的結束碼結束;其他打包錯誤(語法錯、解析不到模組)
  *   包成 InstrumentError,訊息取第一行。2026-11-15 前突變錯在 esbuild 外掛裡被包成一般的 `Build failed`,呼叫端認不出來 →
  *   未捕捉例外、exit 1、沒有標記(審查 A 第 1、2 輪)。
  */
-export async function bundleDsHarness({ root, harness, harnessName, mutate, depEnv, platform = 'browser', format = 'iife' }) {
+export async function bundleDsHarness({ root, harness, harnessName, mutate, depEnv, resolveFrom, platform = 'browser', format = 'iife' }) {
   const srcDir = dsSourceDir(root)
   /** 外掛裡突變函式丟的第一個錯(esbuild 只會給我們包過的 Build failed,這裡留原本那一個) */
   let mutateError = null
   /** depEnv 改到的發行檔(打包完驗:一個都沒碰到 = 環境沒套上) */
   const envLoaded = []
+  /** resolveFrom 改解析到的檔(打包完驗:一個都沒有 = 沒套上) */
+  const redirected = []
+  const redirectFilter = resolveFrom
+    ? new RegExp(`^(${resolveFrom.packages.map((name) => name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|')})(/.*)?$`)
+    : null
   let result
   try {
     result = await build({
@@ -189,6 +197,15 @@ export async function bundleDsHarness({ root, harness, harnessName, mutate, depE
       plugins: [{
         name: 'ds-source-under-test',
         setup(b) {
+          if (redirectFilter) {
+            b.onResolve({ filter: redirectFilter }, async (args) => {
+              if (args.pluginData?.resolveFrom) return null
+              const hit = await b.resolve(args.path, { kind: args.kind, resolveDir: resolveFrom.dir, pluginData: { resolveFrom: true } })
+              if (hit.errors.length) return { errors: hit.errors }
+              redirected.push(hit.path)
+              return { path: hit.path }
+            })
+          }
           if (depEnv) {
             b.onLoad({ filter: depEnv.filter }, (args) => {
               const src = readFileSync(args.path, 'utf8')
@@ -220,6 +237,7 @@ export async function bundleDsHarness({ root, harness, harnessName, mutate, depE
   const foreign = foreignModulesInMeta(result.metafile, { cwd: root, root: REPO_ROOT, allow: [root] })
   if (foreign.length) throw new InstrumentError(`${harnessName}:前提不成立:打包進這棵樹與本 repo 以外的 node_modules 檔 ${foreign.length} 個(例 ${foreign.slice(0, 3).join('、')})—— 不是同一份依賴`)
   if (depEnv && !envLoaded.length) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${harnessName}:依賴環境「${depEnv.title}」沒有碰到任何發行檔(harness 沒打包 popover / dialog?)—— 環境沒套上`)
+  if (resolveFrom && !redirected.length) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${harnessName}:resolveFrom(${resolveFrom.packages.join(' / ')} 從 ${resolveFrom.dir})一個都沒解析到 —— 沒套上`)
   return result.outputFiles[0].text
 }
 

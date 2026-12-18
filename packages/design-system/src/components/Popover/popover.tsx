@@ -171,11 +171,26 @@ PopoverTrigger.displayName = PopoverPrimitive.Trigger.displayName
 // contextElement = 錨點真正的元素:floating-ui 用它找捲動祖先、裁切範圍(Floating UI「virtual elements」https://floating-ui.com/docs/virtual-elements )。
 //
 // **換錨點 = 換一個包裝物件**(2026-11-24 審查必修):Radix 只在 virtualRef.current 換了物件時才通知「錨點變了」、floating-ui 才換參考元素
-// 並重算位置(@radix-ui/react-popper 1.2.8 dist/index.mjs:43-48 PopperAnchor 的 useEffect:`anchorRef.current = virtualRef?.current || ref.current`,
-// 與上一次不同才 `context.onAnchorChange`)。所以交給 Radix 的 ref 的 current 是 getter:consumer 的 current 是同一個東西 → 回同一個包裝;
-// 換成另一個 → 回一個綁定新錨點的新包裝;null → null —— 與直接把 consumer 的 virtualRef 交給 Radix 時,Radix 看到的「換了沒」逐次相同。
+// 並重算位置(@radix-ui/react-popper 1.4.3 dist/index.mjs:73-82 PopperAnchor 的 useEffect(沒有依賴陣列、沒有清理):
+// `anchorRef.current = virtualRef.current`,與上一次不同才 `onAnchorChange`)。所以交給 Radix 的 ref 的 current 是 getter:consumer 的 current
+// 是同一個東西 → 回同一個包裝;換成另一個 → 回一個綁定新錨點的新包裝;null → null。
 // 只交一個永遠不變的包裝時:浮層還掛著(收起動畫中又被打開、或一直開著)consumer 改指另一個元素,Radix 不重算 → 浮層停在舊錨點、內容卻是新的
 // (Calendar 示範殼開著時點另一個事件;閘 scripts/gates/browser/overlay-cover-anchor-invariant.mjs M 列,對照突變 = 那個寫法)。
+//
+// **重新接上 = 也換一個包裝**(2026-12-18,BL-NEW-1,workspace 回報:React 19 開發模式下,同一組有 PopoverAnchor virtualRef 又有 PopoverTrigger
+// 的 Popover 開在視窗左上角 translate(0px, 8px))。同一組有 Trigger 時,Radix 的錨點會被 Trigger 外層蓋掉:
+//   ① 第一次畫時 hasCustomAnchor 還是 false(@radix-ui/react-popover 1.3.4 dist/index.mjs:47),Trigger 外面包一層 PopperAnchor asChild(:113),
+//     它的 callback ref 掛上就 `onAnchorChange(按鈕)`(react-popper 1.4.3 dist/index.mjs:62-70);
+//   ② 同一次提交的 effect 階段,虛擬錨點的 effect 把錨點換回虛擬的(:73-82),Radix PopoverAnchor 的 effect 把 hasCustomAnchor 翻成 true(popover :86-89);
+//   ③ effect 被「拔掉再接上」時 —— React 19 StrictMode 掛載重放(拔掉再掛回 ref、再跑一次 effect)、React 19 `<Activity>` 由藏到顯 ——
+//     Trigger 外層的 ref 再掛一次、錨點又變回按鈕;虛擬錨點的 effect 重跑時看到 current 與上次同一個物件 → 不通知;
+//   ④ 下一次畫 hasCustomAnchor = true,Trigger 不再包 PopperAnchor、元素型別變了、按鈕重掛 —— Radix 的錨點停在已經脫離文件的第一顆按鈕,
+//     量出來全是 0 → 浮層定位在 (0, sideOffset)。(React 18 的 StrictMode 重放只重跑 effect、不重掛 ref,第 ③ 步不發生,所以 DS 鎖檔的 React 18 量不到。)
+// 修法:這一層的 layout effect 每次接上(第一次掛上、StrictMode 重放、Activity 由藏到顯)把「接上次數」加一,getter 看到次數變了就回一個新包裝
+// (同一個錨點)。layout effect 一律在同一輪的 effect 之前跑(重放與由藏到顯也是:先全部 layout、再全部 effect),所以 Radix 那支 effect 重跑時
+// 拿到的是新物件 → 照它自己的規則 `onAnchorChange(虛擬錨點)`,蓋回 ③ 被 Trigger 外層改掉的錨點。第一次掛上時 Radix 還沒讀過,次數加一不多通知一次;
+// 一般重畫次數不變、回同一個包裝 —— 正式建置(沒有重放、沒有 Activity)Radix 看到的「換了沒」與改前逐次相同。
+// 閘:scripts/gates/browser/overlay-placement-invariant.mjs A 列(React 19 開發版 StrictMode / Activity,量浮層貼在虛擬錨點旁),對照突變 = 拿掉次數。
 type CoverAwareAnchor = { getBoundingClientRect: () => DOMRect; readonly contextElement: Element | undefined }
 type MeasurableSource = { getBoundingClientRect?: () => DOMRect }
 
@@ -204,15 +219,22 @@ function useCoverAwareAnchor(virtualRef: React.RefObject<unknown> | undefined, r
   latest.current = virtualRef
   const latestRegistry = React.useRef(registry)
   latestRegistry.current = registry
+  // 接上次數(見上方「重新接上 = 也換一個包裝」):每次接上加一,Radix 的 effect 重跑時拿到新包裝、重新交一次錨點
+  const connection = React.useRef(0)
+  React.useLayoutEffect(() => {
+    connection.current += 1
+  }, [])
   const handle = React.useRef<{ readonly current: CoverAwareAnchor | null } | null>(null)
   if (!handle.current) {
     let source: MeasurableSource | null = null
+    let wrappedAt = 0
     let wrapped: CoverAwareAnchor | null = null
     handle.current = {
       get current() {
         const next = (latest.current?.current ?? null) as MeasurableSource | null
-        if (next !== source) {
+        if (next !== source || wrappedAt !== connection.current) {
           source = next
+          wrappedAt = connection.current
           wrapped = next ? coverAwareAnchorOf(next, () => latestRegistry.current?.coverContent.current) : null
         }
         return wrapped
