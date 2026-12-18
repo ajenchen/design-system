@@ -18,6 +18,45 @@ import {
 // `patterns/element-anatomy/truncated-text`(`<TruncatedText>` 消費 `useTruncated` hook)。本檔改為
 // 消費 `<TruncatedText display="block" tooltip={fullText}>`,原 file-local shared RO + TruncatedLabel 已移除。
 
+// ── 標籤截斷層(BreadcrumbLink / BreadcrumbPage 共用,breadcrumb.spec.md「都縮到 min-w-0 後 CSS truncate 開啟 + Tooltip 補完整文字」)──
+// 只有「純文字」內容才自動包 `<TruncatedText>`:字串 / 數字,或只由它們、片段、原生標籤(span / strong …)組成;tooltip = 取出的全文。
+// 取不到全文的內容(含 icon、svg、i18n 元件等自訂元件)不包:包了會把 icon 一起塞進截斷層(連結 gap-2 對齊跑掉),
+// tooltip 也拿不到正確全文 → 照原規則由 consumer 自管截斷(在連結元素裡自己放 `<TruncatedText>`;items 寫法的 asChild 項例外,見下方 itemsLinkLabel)。
+// 2026-12-18:原本只認 `typeof children === 'string'`,JSX `{count} 個專案` 這種陣列子節點因此完全不截斷、溢出壓到下一項。
+function plainTextOf(node: React.ReactNode): string | undefined {
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (node == null || typeof node === 'boolean') return ''
+  if (Array.isArray(node)) {
+    let text = ''
+    for (const part of node) {
+      const partText = plainTextOf(part)
+      if (partText === undefined) return undefined
+      text += partText
+    }
+    return text
+  }
+  if (React.isValidElement<{ children?: React.ReactNode }>(node) && (node.type === React.Fragment || typeof node.type === 'string')) {
+    // 沒有子節點的原生標籤(svg / img / br)不是文字
+    return node.props.children == null ? undefined : plainTextOf(node.props.children)
+  }
+  return undefined
+}
+
+function truncateLabel(content: React.ReactNode): React.ReactNode {
+  const fullText = plainTextOf(content)
+  if (!fullText) return content
+  return <TruncatedText display="block" tooltip={fullText}>{content}</TruncatedText>
+}
+
+// items 寫法的 asChild 項(BreadcrumbItemSpec.asChild):連結裡是純文字 → 原樣交出,由 BreadcrumbLink 補截斷層與全文提示;
+// 取不到純文字(i18n 元件、圖示 + 字)→ 仍在自己那一格裡截斷、提示退回子節點本身(修前 items 寫法一直有這一層),只是截斷層放進連結元素裡。
+// 組合寫法 `<BreadcrumbLink asChild>` 不走這裡:非純文字照上段規則由 consumer 自管。
+function itemsLinkLabel(link: React.ReactElement<{ children?: React.ReactNode }>): React.ReactElement {
+  const content = link.props.children
+  if (content == null || plainTextOf(content)) return link
+  return React.cloneElement(link, undefined, <TruncatedText display="block">{content}</TruncatedText>)
+}
+
 /**
  * Breadcrumb — 顯示當前頁面在階層中的位置
  *
@@ -104,6 +143,12 @@ Breadcrumb.displayName = 'Breadcrumb'
 export interface BreadcrumbItemSpec {
   label: React.ReactNode
   href?: string
+  /**
+   * `label` 本身就是連結元素(router Link / `<a>`)時設 true:樣式合併到這個元素上,截斷層放在它裡面,
+   * 與字串 label 同樣截斷出「…」並有全文 tooltip(全文取自它的文字子節點;子節點不是純文字時(i18n 元件、圖示 + 字)
+   * 一樣在連結元素裡截斷,tooltip 改顯示子節點本身)。收進 ⋯ 下拉時整個連結元素(含 href / to / onClick)接進選單項,與組合寫法同一做法。
+   * `label` 不是元素時忽略本旗標,照一般連結渲染。
+   */
   asChild?: boolean
   /**
    * 起始 icon(per `ui-development.md`「元件 Props 命名」:slot 只接 icon → `startIcon`)。
@@ -153,18 +198,26 @@ const BreadcrumbList = React.forwardRef<HTMLOListElement, BreadcrumbListProps>(
       if (!items) return null
       // 2026-07-04 修:非字串 label 的 key 原用 Math.random() → 每次 render 新 key 造成
       // BreadcrumbItem unmount/remount(重置 TruncatedText ResizeObserver 與 state)→ 改 stable idx key
-      const renderItem = (spec: BreadcrumbItemSpec, role: 'root' | 'middle' | 'current', idx: number) => (
-        <BreadcrumbItem key={`${role}-${typeof spec.label === 'string' ? spec.label : idx}`} role={role}>
-          {role === 'current'
-            ? <BreadcrumbPage startIcon={spec.startIcon}>
-                <TruncatedText display="block" tooltip={typeof spec.label === 'string' ? spec.label : undefined}>{spec.label}</TruncatedText>
-              </BreadcrumbPage>
-            : <BreadcrumbLink href={spec.href} asChild={spec.asChild} startIcon={spec.startIcon}>
-                <TruncatedText display="block" tooltip={typeof spec.label === 'string' ? spec.label : undefined}>{spec.label}</TruncatedText>
-              </BreadcrumbLink>
-          }
-        </BreadcrumbItem>
-      )
+      // 2026-12-18 修(workspace 回報):asChild 項的 label 就是消費者的連結元素,原本先包進截斷層再交給
+      // `<BreadcrumbLink asChild>` → Slot 把連結 class(inline-flex)併到截斷層的 span、截斷失效硬切,<a> 反被包在 span 裡。
+      // 改為把連結元素直接交給 BreadcrumbLink,由它把截斷層放進連結元素裡面(DOM 與字串 label 相同)。
+      const renderItem = (spec: BreadcrumbItemSpec, role: 'root' | 'middle' | 'current', idx: number) => {
+        const linkElement = spec.asChild && React.isValidElement<{ children?: React.ReactNode }>(spec.label) ? spec.label : null
+        return (
+          <BreadcrumbItem key={`${role}-${typeof spec.label === 'string' ? spec.label : idx}`} role={role}>
+            {role === 'current'
+              ? <BreadcrumbPage startIcon={spec.startIcon}>
+                  <TruncatedText display="block" tooltip={typeof spec.label === 'string' ? spec.label : undefined}>{spec.label}</TruncatedText>
+                </BreadcrumbPage>
+              : <BreadcrumbLink href={spec.href} asChild={linkElement != null} startIcon={spec.startIcon}>
+                  {linkElement
+                    ? itemsLinkLabel(linkElement)
+                    : <TruncatedText display="block" tooltip={typeof spec.label === 'string' ? spec.label : undefined}>{spec.label}</TruncatedText>}
+                </BreadcrumbLink>
+            }
+          </BreadcrumbItem>
+        )
+      }
 
       const shouldCollapse = items.length > maxItems
       const beforeN = Math.max(0, itemsBeforeCollapse)
@@ -203,9 +256,14 @@ const BreadcrumbList = React.forwardRef<HTMLOListElement, BreadcrumbListProps>(
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
                   {entry.ellipsisOf.map((s, j) => (
-                    <DropdownMenuItem key={j} asChild={!!s.href}>
-                      {s.href ? <a href={s.href}>{s.label}</a> : <span>{s.label}</span>}
-                    </DropdownMenuItem>
+                    // asChild 項:label 就是消費者的連結元素(router Link / <a>),整個接進選單項(href / to / onClick 原樣保留),
+                    // 與下方組合寫法的收合路徑同一做法;2026-12-18 前一律外包 <a href> → <a> 套 <a>(有 href)
+                    // 或 <span>(選單項裡夾連結)
+                    s.asChild && React.isValidElement(s.label)
+                      ? <DropdownMenuItem key={j} asChild>{s.label}</DropdownMenuItem>
+                      : <DropdownMenuItem key={j} asChild={!!s.href}>
+                          {s.href ? <a href={s.href}>{s.label}</a> : <span>{s.label}</span>}
+                        </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -388,7 +446,10 @@ BreadcrumbItem.displayName = 'BreadcrumbItem'
 // ── BreadcrumbLink (a) ───────────────────────────────────────────────────────
 
 interface BreadcrumbLinkProps extends React.ComponentPropsWithoutRef<'a'> {
-  /** 將樣式套用至子元件(e.g. React Router Link) */
+  /**
+   * 將樣式套用至唯一的子元素(e.g. React Router Link);截斷層放在該元素裡面,
+   * 子元素的文字是純文字時與一般連結同樣截斷出「…」並有全文 tooltip。子節點不是元素時忽略本旗標。
+   */
   asChild?: boolean
   /**
    * 起始 icon(per `ui-development.md`「元件 Props 命名」:slot 只接 icon → `startIcon`)。
@@ -403,11 +464,8 @@ const BreadcrumbLink = React.forwardRef<HTMLAnchorElement, BreadcrumbLinkProps>(
     const { size } = React.useContext(BreadcrumbContext)
     // 2026-05-12 fix(user 抓 image 2 Deep story 麵包屑沒符合 single-line + truncate canonical):
     // 純文字 children → auto-wrap TruncatedText(canonical「single-line + ellipsis + tooltip
-    // on truncate」per spec.md / Polaris breadcrumb)。Non-string children(consumer 自訂 icon+text
-    // 結構)→ pass-through 不 force-wrap(consumer own truncate)。
-    const wrappedChildren = typeof children === 'string'
-      ? <TruncatedText display="block" tooltip={children}>{children}</TruncatedText>
-      : children
+    // on truncate」per spec.md / Polaris breadcrumb)。非純文字 children(consumer 自訂 icon+text
+    // 結構)→ pass-through 不 force-wrap(consumer own truncate)。判定見檔頭 truncateLabel。
     const sharedClassName = cn(
       'inline-flex items-center gap-2',
       'min-w-0 max-w-full',
@@ -424,17 +482,23 @@ const BreadcrumbLink = React.forwardRef<HTMLAnchorElement, BreadcrumbLinkProps>(
     // 分支 render 解 — asChild path 只傳 consumer-supplied child(icon 由 consumer 自管,
     // 對齊 Radix Slot canonical「single child contract」);非 asChild path 維持原 native
     // <a> + DS-controlled icon + wrapped label。
-    if (asChild) {
+    // 2026-12-18 fix(workspace 回報):asChild 原本把截斷層包在 child 外面再交給 Slot → Slot 把 class 併到截斷層的 span
+    //(inline-flex 蓋掉 block、截斷失效硬切),消費者的 <a> 變成 span 的子元素;元素 child 則完全不截斷、溢出壓到下一項。
+    // 改為 Slot 合併到消費者的連結元素,截斷層放進它的子節點 → DOM 與非 asChild 相同:
+    // <a class="inline-flex …"><span class="truncate block">…</span></a>。只在真的包了截斷層時才 clone,其餘原樣交出。
+    if (asChild && React.isValidElement<{ children?: React.ReactNode }>(children)) {
+      const label = children.props.children
+      const wrappedLabel = truncateLabel(label)
       return (
         <Slot ref={ref} className={sharedClassName} {...props}>
-          {wrappedChildren}
+          {wrappedLabel === label ? children : React.cloneElement(children, undefined, wrappedLabel)}
         </Slot>
       )
     }
     return (
       <a ref={ref} className={sharedClassName} {...props}>
         {StartIcon && <StartIcon size={BREADCRUMB_ICON_SIZE[size]} aria-hidden className="shrink-0" />}
-        {wrappedChildren}
+        {truncateLabel(children)}
       </a>
     )
   }
@@ -451,10 +515,8 @@ interface BreadcrumbPageProps extends React.ComponentPropsWithoutRef<'span'> {
 const BreadcrumbPage = React.forwardRef<HTMLSpanElement, BreadcrumbPageProps>(
   ({ className, children, startIcon: StartIcon, ...props }, ref) => {
     const { size } = React.useContext(BreadcrumbContext)
-    // 2026-05-12 fix(同 BreadcrumbLink):純文字 children → auto-wrap TruncatedText。
-    const wrappedChildren = typeof children === 'string'
-      ? <TruncatedText display="block" tooltip={children}>{children}</TruncatedText>
-      : children
+    // 2026-05-12 fix(同 BreadcrumbLink):純文字 children → auto-wrap TruncatedText(判定見檔頭 truncateLabel)。
+    const wrappedChildren = truncateLabel(children)
     return (
       <span
         ref={ref}
