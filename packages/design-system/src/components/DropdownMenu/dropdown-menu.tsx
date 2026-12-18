@@ -25,10 +25,8 @@ import { FieldSurfaceSizeBoundary } from '@/design-system/components/Field/field
 import { disabledReasonItemProps, explainedDisabledClass, withDisabledReason } from './dropdown-menu-disabled-reason'
 // 鍵盤接線(開關狀態 / Tab 離開 / 子選單 Esc)住在 dropdown-menu-keyboard.ts —— 本檔只留視覺層(2026-09-26 拆檔,見該檔檔頭)
 import {
-  DropdownMenuKeyboardProvider,
-  DropdownMenuLevelProvider,
-  useDropdownMenuRootKeyboard,
-  useDropdownMenuSubKeyboard,
+  DropdownMenuKeyboardProvider, DropdownMenuLevelProvider,
+  useDropdownMenuRootKeyboard, useDropdownMenuSubKeyboard,
   useDropdownMenuOpenState,
   useMenuContentKeyboard,
   useMenuTriggerRef,
@@ -325,10 +323,10 @@ const DropdownMenuContent = React.forwardRef<
       <RowSizeProvider value={size}>
         {/* body 恆在 flex-1 ScrollArea 內:超過 clamped 高度即跨-OS 一致捲動(不吃寬度);
             短選單 flex-1 貼內容不塌(同 HoverCard/Popover/DataTable panel 已驗)。py-2 在內層,整 padded 區可捲。
-            RowAvatarScope:同一份選單只用一種頭像大小(item-anatomy.spec.md「Avatar 尺寸選擇」)。 */}
+            RowAvatarScope:同一份選單只用一種頭像大小(item-anatomy.spec.md「Avatar 尺寸選擇」)。
+            FieldSurfaceSizeBoundary:外面區域(PopoverBody / PopoverFooter)給的預設尺寸不往選單裡傳(field-context.ts)。 */}
         <RowAvatarScope>
           <ScrollArea className="flex-1 min-h-0" viewportTabIndex={null}>
-            {/* 外面區域(PopoverBody / PopoverFooter)給的預設尺寸不往選單裡傳(field-context.ts FieldSurfaceSizeBoundary) */}
             <div className="py-2"><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></div>
           </ScrollArea>
         </RowAvatarScope>
