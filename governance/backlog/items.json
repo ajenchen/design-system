@@ -26503,7 +26503,7 @@
       "title": "DS 範例把 Tabs overflow=\"menu\" 放進有框線、有內距的框：捲動區左緣停在框線內 12px(md)/ 20px(lg),捲到一半時分頁字在離框線 16 / 24px 處就淡掉 —— 跟 BL-638(Chip 範例)同一個病;tabs.spec.md 也沒有「放進有內距的容器」的組法,而使用端能照做的寫法要擁有者定",
       "kind": "engineering",
       "rootCause": "scroll-region-not-reaching-frame-edge-tabs-menu",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "orderReason": "排 0.1.0-beta.168(user 2026-12-18 定維持原狀;剩規格兩句落地,協調者小修)",
       "suggestion": "待擁有者決定(product-ui-ux-decision,出處 AGENTS.md#canonical-decision-authority):Chip 的組法是容器內距改由 ChipGroup className 帶(chip.spec.md:166),Tabs 沒有同等的合法路 —— 甲 DS 範例的框宣告 --tab-inset(= 框的左內距):靜止畫面 0 像素差,但 --tab-inset 在 token 分類表是 product: no、產品不寫任何 token(token-creation-invariant C7),使用端照抄會被擋;乙 框的左內距搬給 TabsList className:灰線左端伸到框線、右端不會,畫面會變;丙 Tabs 開一個公開的容器內距參數(新 API)。定案後：四個框照定案改(tabs.stories.tsx:146、:464,tabs.anatomy.stories.tsx:150、:409),tabs.spec.md 在 :293 旁補一句組法(同 chip.spec.md:166 只指向 scroll-area.spec.md);board-scroll-edge-invariant.mjs D 段加 Tabs 選單模式目標,E 段「Tabs menu(單獨使用)」的起始邊界改成框線(否則修後誤紅),兩面對照：修前 md 12 / lg 20 紅並指名、修後 0",
@@ -26511,7 +26511,8 @@
         "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168-layout.md 族 D):捲動元素 366 個 + 帶框祖先內距 4 筆逐筆判,只有 Tabs menu 這 4 處範例框同族;tabs overflow=\"scroll\" 放在同樣的框裡不是錯(tabs.spec.md:293 箭頭就是邊界)",
         "2026-12-18 實量(ds168-rail 的 Storybook 建置,拿鎖,Chromium --single-process --no-sandbox):design-system-components-tabs-展示--overflow-menu,框內緣 x=17、捲動容器左緣 x=29(差 12px);捲到一半(scrollLeft 65 / 130)時遮罩 = 0–4px 全透明、4–20px 淡入(相對捲動容器),即離框線 16px 才開始露字;靜止時第一個字離框線 16px(遮罩起始端不透明)",
         "2026-12-18 協調者回覆(問句,不是拍板):照「溢出切在底線端點」這條,現況(灰線與字都從離框線 16px 開始)成立、範例不用改,甲 / 丙不成立(捲到一半字跑到底線外 16px)、乙只有左邊成立、丁也成立(灰線拉到框線);但與 scroll-area.spec.md「捲動區撐到邊界」的「怎麼判」(只算橫切捲動方向的邊,灰線端點不算)不同,選維持原狀要補 scroll-area.spec.md 該段與 tabs.spec.md「溢出模式的捲動區撐到邊」各一句並改 board-scroll-edge 閘的判法。協調者先前「建議丙」撤回(只照 scroll-area 那條判)。仍待 user 定:維持原狀或丁(product-ui-ux-decision)。",
-        "2026-12-18 user 回協調者「BL-651 要定成「維持原狀」嗎?」:選維持原狀,理由是 Tabs 有貼邊與不貼邊兩種放法 —— 貼邊 = 放進頁首(tabsSlot,灰線跨到頁首邊,tabs.spec.md「header 注入的內距加在哪一層」),不貼邊 = 放在有內距的容器裡(TabsList 不自加水平 padding、邊距由容器內距提供,灰線停在內距那一條,tabs.spec.md「TabsList 容器寬度」);BL-651 的四個範例框是不貼邊那種,改成撐到框線(丁)就沒有不貼邊的型態了。協調者查證規格兩段屬實。落地:四個範例框不動;tabs.spec.md「溢出模式的捲動區撐到邊」與 scroll-area.spec.md「捲動區撐到邊界」的「怎麼判」各補一句「不貼邊的放法,邊界是灰線端點(容器內距那一條),不是容器框線」;閘不改(現況已照灰線端點量)。"
+        "2026-12-18 user 回協調者「BL-651 要定成「維持原狀」嗎?」:選維持原狀,理由是 Tabs 有貼邊與不貼邊兩種放法 —— 貼邊 = 放進頁首(tabsSlot,灰線跨到頁首邊,tabs.spec.md「header 注入的內距加在哪一層」),不貼邊 = 放在有內距的容器裡(TabsList 不自加水平 padding、邊距由容器內距提供,灰線停在內距那一條,tabs.spec.md「TabsList 容器寬度」);BL-651 的四個範例框是不貼邊那種,改成撐到框線(丁)就沒有不貼邊的型態了。協調者查證規格兩段屬實。落地:四個範例框不動;tabs.spec.md「溢出模式的捲動區撐到邊」與 scroll-area.spec.md「捲動區撐到邊界」的「怎麼判」各補一句「不貼邊的放法,邊界是灰線端點(容器內距那一條),不是容器框線」;閘不改(現況已照灰線端點量)。",
+        "2026-12-18 協調者落地(9ec4528b0):tabs.spec.md「溢出模式的捲動區撐到邊、兩端內距放進捲動內容」與 scroll-area.spec.md「捲動區撐到邊界」的「怎麼判」各補一句「不貼邊的放法(分頁列單獨放在有內距的容器裡),邊界是灰線端點、不是容器框線」;四個範例框不動;閘不改(board-scroll-edge E 段 Tabs 單獨使用本來就量到 Tabs 外框 = 灰線端點,D 段不含該放法),宣告兩段的三支閘與一支 hook 補 @implements-reviewed 並蓋新雜湊;gate-reachability、implements-trace、audit-content-quality、governance:check 全 0"
       ],
       "goalLink": {
         "block": "no-miss",
@@ -26531,7 +26532,8 @@
           "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-18T07:57:07.865Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
           "goal": false
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-652",
