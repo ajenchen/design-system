@@ -117,15 +117,15 @@ Radix idiom passthrough:`open`(受控)/ `defaultOpen`(非受控初始開啟)/ `o
 
 ## 觸發點是停用的控件(2026-11-26,只放指向)
 
-Tooltip 靠觸發點收到指標事件才出現;原生 `disabled` 的元素靠不住 —— Button 的 `aria-disabled` 與原生 `disabled`「差別只在保留指標事件讓 Tooltip 能出現」(`../Button/button.spec.md`「狀態疊加」表;`../Button/button.tsx` `buttonVariants` 基底 class 旁的註解「aria-disabled buttons 必保 pointer events」)。要說明「為什麼停用」時,做法住在各元件自己的規格:
+Tooltip 靠觸發點收到指標事件才出現;原生 `disabled` 的元素靠不住 —— Tab 停不到、聚焦不了,鍵盤與讀屏使用者拿不到說明;Button 的 `aria-disabled` 與原生 `disabled` 的差別在「Tab 停得到、聚焦也出 Tooltip、讀屏念原因」(`../Button/button.spec.md`「狀態疊加」表)。要說明「為什麼停用」時,做法住在各元件自己的規格:
 
-- **按鈕**:改用 `aria-disabled`,保留指標事件讓 Tooltip 能出現 → `../Button/button.spec.md`「狀態疊加」表的 `aria-disabled` 列
+- **按鈕**:改用 `aria-disabled`(Button 的 `disabledReason`),Tab 停得到、滑過或聚焦都出 Tooltip → `../Button/button.spec.md`「狀態疊加」表的 `aria-disabled` 列
 - **欄位**:Tooltip 包住整個 Field(外層 `<div>` 不是停用元素)→ `../Field/field-controls.spec.md`「disabled 的停用原因」
 - **選單項等其他元件**:停用時同樣要說明原因(與按鈕、欄位同一套設計語言;user 2026-11-28 原話「若是變成 disable 狀態按照我們ds的一致設計語言本來就建議要有說明吧？」,問句、協調者確認合理後定案);選單項用 Tooltip 說明、不把原因寫在項目裡(user 2026-11-28 原話「「有些設計是把原因直接寫在選項裡，不用 tooltip。」盡量不要這樣做？如果原因很長沒辦法完整顯示或是得壓縮其他選項的空間？」,問句、協調者同意);Tooltip 出在選項側邊、不蓋住其他選項(user 2026-11-28 原話「盡量不要蓋住其他選項」);配套(鍵盤停得到、讀屏固定念原因、時機、長原因)住 `../DropdownMenu/dropdown-menu.spec.md`「停用項的原因」(`disabledReason`,0.1.0-beta.154,BL-003);Command / SelectMenu 的選項同一套(`../Command/command.spec.md`「邊界案例」Disabled item);分段控制的項目同一套、Tooltip 出在上方(橫排,上下不蓋相鄰選項)→ `../SegmentedControl/segmented-control.spec.md`「狀態 › disabled」(0.1.0-beta.158,BL-096);觸控併 BL-006。滑鼠移過帶來的聚焦(Radix 選單把焦點搬到項目上)當成滑過,照初始延遲走(`tooltip.tsx` `markFocusAsHover`)。產品還沒做的動作(產品 canary 回報 C18 / C20)不改成停用,沒反應就先沒反應(user 2026-11-26 原話「我們應該不用特別處理吧？」)
 
 ## 禁止事項
 
-- ❌ 不要把 Tooltip 直接掛在原生 `disabled` 的元素上——說明出不來;照上一段「觸發點是停用的控件」的做法
+- ❌ 不要把 Tooltip 直接掛在原生 `disabled` 的元素上——鍵盤與讀屏使用者拿不到說明;照上一段「觸發點是停用的控件」的做法
 - ❌ 不要在已有完整 label 的按鈕上加 tooltip 重複同樣的文字
 - ❌ 不要在 tooltip 裡放互動元素——改用 HoverCard
 - ❌ 不要把 tooltip 當作必要資訊的唯一載體——tooltip 要滑過停 0.5 秒才出現、滑開就收,使用者不知道那裡藏著東西〔UD-U1021-27〕
