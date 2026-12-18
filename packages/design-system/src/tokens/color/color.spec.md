@@ -1013,6 +1013,7 @@ SSOT → `../orphan-tokens.spec.md`(保留 / 退場分類的唯一住處,2026-11
 - `notice.spec.md`
 - `opacity.spec.md`
 - `orphan-tokens.spec.md`
+- `popover.spec.md`
 - `progress-bar.spec.md`
 - `separator.spec.md`
 - `skeleton.spec.md`
