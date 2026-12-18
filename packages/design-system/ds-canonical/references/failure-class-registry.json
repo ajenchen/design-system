@@ -3472,8 +3472,8 @@
  },
  {
   "ref": "packages/design-system/src/components/Input/input.spec.md#endAction 的常見模式",
-  "sha": "8ac96e7fcd6b",
-  "reason": "Input 右側 inline action 的常見寫法(清除、顯示密碼、尋找列上一筆 / 下一筆)與範例表,沒有另外可判的條件:陣列與 disabled 由型別層擋;「不要 endSlot + Button」目前沒有閘(同 inline-action.spec.md「Escape hatch」,記追蹤),AI 在使用端照寫(0.1.0-beta.168 fieldacts 改寫時判)"
+  "sha": "e20828fa2184",
+  "reason": "Input 右側 inline action 的常見寫法(清除、顯示密碼、尋找列上一筆 / 下一筆)與範例表,沒有另外可判的條件:陣列與 disabled 由型別層擋;「不要 endSlot + Button」目前沒有閘(同 inline-action.spec.md「Escape hatch」,記追蹤),AI 在使用端照寫(0.1.0-beta.168 fieldacts 改寫時判;同版收尾尋找列那一列拿掉沒出處的 VS Code 對照、改指 inline-action.spec.md「一顆或多顆、單顆停用」,仍只有文字、判定不變)"
  },
  {
   "ref": "packages/design-system/src/components/NumberInput/number-input.spec.md#禁止事項",
