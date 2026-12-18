@@ -34,6 +34,7 @@
  *         (b) 這個 PR 的 merge commit 裡有衝突的檔,若整份等於某一邊(git show :2 / :3 整份取用)而把另一邊沒衝突、git 自動併進來的改動
  *         一起蓋掉 → 紅;只有 build graph 宣告的生成檔(governance:generate 會重生)可以整份取一邊;
  *         (a') 交件帶 --report 時,報告裡每一行標了「記追蹤」的都要寫一個這份草稿裡有的待辦編號(BL-537),沒有 → 紅並指名行號;
+ *         報告另要一行「記追蹤 N 條」(BL-636):沒寫 = 量不到該記幾條 → 儀器失效(exit 2,--apply 一個檔都不寫);N 跟標記行數不同、寫兩次 → 紅;
  *         合回(--apply)強制:manifest 每份要套的草稿要嘛寫 report(規格核對報告,可多份,逐份跑同一條)、要嘛寫 noReport 理由,都沒有 → 紅並指名那份;
  *         (c) 本機檢查收據(BL-385(2)):草稿的 localChecks fails / exitCode 不是 0、dirty、base 不是 head 的祖先 → 紅;缺:交件(--check-draft)
  *         不紅、印 NO_RECEIPT_NOTICE(work-process.md「本機檢查」一次合一包時不另交收據;0.1.0-beta.167 BL-NEW-3),合回(--apply)
@@ -64,11 +65,12 @@
  *       (g) goalAlignment 缺列 / 多列 / 被取代的句 / 重複 / verdict 不在四種 / 部分沒 item / 錨點函式不在或驗不過;basis 沒寫 / a 不到 3 個網址 /
  *       b 只有 檔:行 / c 沒寫 AI 推導或沒指到項;consumerImpact 碰到會發布的檔沒寫 / 少一種環境 / 列了沒改到的檔;新項跟未結項或別包新項碰到同一支檔
  *       沒寫 familyOf / notFamily;正本直接改了落地處以外、或舊落地處的檔沒動;判部分 / 違反的列指到套上草稿後已 done / dropped 的項(佔號取號後也算);全大寫 _PLACEHOLDER → 紅並指名;
- *       合回 manifest 一份草稿 report / noReport 都沒寫、report 裡「記追蹤」那行沒寫這份草稿的編號 → 紅並指名那份(行號)
+ *       合回 manifest 一份草稿 report / noReport 都沒寫、report 裡「記追蹤」那行沒寫這份草稿的編號 → 紅並指名那份(行號);
+ *       報告宣告的「記追蹤 N 條」跟標記行數不同或寫兩次 → 紅;報告沒寫宣告行(現行寫法不標、一行都比不到)→ 儀器失效 exit 2(交件與合回都是)
  *   綠: 合格草稿套用後各檢查與套用前相同、重跑不再改動;目標缺口表的佔號跟著換;逐塊解衝突、生成檔整份取一邊、另一邊只改在衝突塊裡
  *       都必須綠;原話逐字在 user 親口那一則(換行寫成 ⏎ 也算)、轉述有寫明、量不到有理由 → 綠;familyOf 併進那一項不另開、
  *       別包佔號取號後併進去、doneRef「這一版」換成版號、搬段落一起改的落地處不算違規、同一個目標兩包指到不同的未結項(表上標 ⚠)、
- *       合回 report 的「記追蹤」行寫了這份草稿的編號、noReport 寫了理由(照印)→ 綠。判定只讀 repo 檔案、git 物件與
+ *       合回 report 寫了「記追蹤 N 條」、N = 標記行數、每個「記追蹤」行寫了這份草稿的編號(沒有要記的寫 0 條)、noReport 寫了理由(照印)→ 綠。判定只讀 repo 檔案、git 物件與
  *       (d) 指名的本機對話紀錄,不看時間與網路,重跑結果相同
  */
 // merge-point.mjs —— 多包工作「合回點」的工具(packages/design-system/ds-canonical/rules/work-process.md「合回點」;BL-321)。
@@ -87,6 +89,9 @@
 //       都要寫一個這份草稿裡有的待辦編號(backlog[].id 或 newItems[].id,佔號 BL-NEW-<n> 也算);沒寫或寫的不在草稿 → 紅並指名行號
 //       (reportTrackingProblems)。錨:0.1.0-beta.165 審查與核對報告寫「記追蹤」的 7 件只在散文,沒進待辦正本。
 //       「記追蹤」是保留字:報告裡只在那一條發現的那一行寫;說明文字不要寫這三個字。核對者的報告對協調者的草稿跑同一條。
+//       報告另寫一行「記追蹤 N 條」(BL-636;reportTrackingCheck):N = 標了「記追蹤」的行數,沒有要記的寫「記追蹤 0 條」。
+//       沒寫那一行 = 量不到這份報告該記幾條(報告不標、改用別的寫法時逐行比對一行都比不到,舊版照印 PASS)→ 儀器失效、exit 2;
+//       N 跟標記行數不同 = 有發現該進草稿卻沒標(或多標)→ 紅。錨:0.1.0-beta.168 BL-623 規格核對者指出那一關的 PASS 沒比過任何一行。
 //   node scripts/gates/static/merge-point.mjs --apply <manifest.json> [--only=<包>] [--dry-run] [--no-generate] [--verified-at=<sha>] [--message=<commit 說明檔>] [--transcript=<對話紀錄.jsonl> …]
 //       --only:只套 manifest 裡這一包(各包合進整合分支時,在那一包的合併 commit 裡套它自己的草稿;CI 的 R1 讀得到回寫)。
 //       合回點:manifest = { version, sessions, drafts: [{ pkg, path, pending?, localChecksWaiver?, report? | noReport? }] }(path 相對 manifest 所在資料夾;pending = "<理由>" 只印待補;
@@ -97,7 +102,7 @@
 //         { "reviewedHead": "<sha>", "receipt": "<核對者自己跑的收據檔,相對 manifest>" } —— 收據同一套驗法、head = reviewedHead,且等於實作者收據的 head 或在它之後。
 //       localChecksWaiver 同時略過兩半。
 //       report / noReport(每份要套的草稿二擇一,都沒寫 → 紅並指名那份;manifestReportProblems):report = 該包規格核對報告的路徑
-//       (字串或陣列,可多份,相對 manifest 所在資料夾)—— 逐份對這份草稿跑 reportTrackingProblems,同 --check-draft --report;
+//       (字串或陣列,可多份,相對 manifest 所在資料夾)—— 逐份對這份草稿跑 reportTrackingCheck(含「記追蹤 N 條」宣告;沒宣告 = 儀器失效、exit 2),同 --check-draft --report;
 //       noReport = "<理由>"(至少 6 個字,照印;例:沒有規格核對、核對報告掛在記它發現的那份草稿)。兩個都寫、報告讀不到 → exit 2。
 //       --report 只在有人記得帶時才跑,這裡是強制點;只在合回強制(實作者交件時核對報告還不存在)。
 //       新登記的 user 原話(sourceAdd、newItems 的 source / userHold)逐則對本機對話紀錄(BL-314 (1)):ref 寫了 session 編號(8 碼起頭)就到
@@ -1017,27 +1022,60 @@ export function runOpenCopy({ dir, from, branch, base, nodeModulesFrom = null, s
 
 
 export const TRACKING_MARK = '記追蹤'
+/** 報告宣告自己記了幾條的那一行(BL-636):「記追蹤 N 條」,N = 其餘標了「記追蹤」的行數,沒有要記的寫「記追蹤 0 條」。 */
+export const TRACKING_COUNT_RE = /記追蹤\s*[:：]?\s*(\d+)\s*條/
 
-/** 報告裡標了「記追蹤」的行,每一行要寫一個草稿裡有的待辦編號(BL-537)。回傳問題清單(空 = 都對到)。純函式。 */
-export function reportTrackingProblems(reportText, raw, label = 'report') {
+/**
+ * 報告對草稿(BL-537 + BL-636)。性質(逐字):核對報告裡每一條要進待辦的非必修發現,都在這份草稿裡有編號。
+ * 逐行比對只看得到標了「記追蹤」的行;報告不標、改用別的寫法(「記進待辦」「新項 BL-NEW-1」)時一行都比不到,
+ * 舊版照印 PASS(BL-623 規格核對者指出)—— 「沒比到」被當成「沒有要記的」(M37 第八個形狀)。
+ * 所以報告自己宣告記了幾條:沒有宣告 = 量不到該記幾條 → instrument(儀器失效,不是通過);宣告的條數跟標記行數不同
+ * = 有發現該進草稿卻沒標(或多標)→ 紅;標記行沒寫草稿裡的編號 → 紅並指名行號。純函式。
+ * 回 { problems, instrument, marked, declared }(marked = 標記行數,declared = 宣告的 N,沒有宣告 = null)。
+ */
+export function reportTrackingCheck(reportText, raw, label = 'report') {
   const ids = new Set([...(raw?.backlog ?? []).map((u) => u.id), ...(raw?.newItems ?? []).map((n) => n.id)])
   const problems = []
+  const instrument = []
+  const declarations = []
+  let marked = 0
   String(reportText).split('\n').forEach((line, i) => {
     if (!line.includes(TRACKING_MARK)) return
+    const count = line.match(TRACKING_COUNT_RE)
+    if (count) { declarations.push({ line: i + 1, n: Number(count[1]) }); return }
+    marked++
     const refs = [...new Set(line.match(/\bBL-(?:\d{3}|NEW-\d+)\b/g) ?? [])]
     if (refs.some((r) => ids.has(r))) return
     problems.push(`${label}:${i + 1} 標了「${TRACKING_MARK}」,${refs.length ? `提到的 ${refs.join('、')} 都不在草稿裡` : '沒寫待辦編號'} —— 非必修發現以草稿交件(併進既有未結項寫 evidenceAdd,否則 newItems 佔號 BL-NEW-<n>),這一行寫上那個編號(work-process.md「每一包」第 6 點)`)
   })
-  return problems
+  const declared = declarations.length === 1 ? declarations[0].n : null
+  if (declarations.length > 1) problems.push(`${label}:「${TRACKING_MARK} N 條」寫了 ${declarations.length} 次(第 ${declarations.map((d) => d.line).join('、')} 行)—— 一份報告只寫一行`)
+  else if (!declarations.length) instrument.push(`${label}:沒寫「${TRACKING_MARK} N 條」,量不到這份報告該記幾條(標了「${TRACKING_MARK}」的行 ${marked} 行${marked ? '' : ',逐行比對一行都沒比到'})—— 沒比到不是通過。補法:在報告「非必修」那一段的第一行加一行「${TRACKING_MARK} ${marked} 條」(${marked} = 這份報告現在標了「${TRACKING_MARK}」的行數${marked ? ',那幾行每行要寫草稿裡的編號' : ',沒有要記的發現就是 0'}),報告其他內容不用改;核對者判定還有要進待辦、卻沒標的發現,先在那一行標上「${TRACKING_MARK}」與編號,N 跟著加。`)
+  else if (declared !== marked) problems.push(`${label}:${declarations[0].line} 宣告「${TRACKING_MARK} ${declared} 條」,標了「${TRACKING_MARK}」的行有 ${marked} 行 —— ${declared > marked ? `有 ${declared - marked} 條要進待辦的發現沒標「${TRACKING_MARK}」(該進草稿的發現每條一行標上、寫草稿裡的編號)` : `多標了 ${marked - declared} 行(說明文字不要寫這三個字,或改宣告的條數)`}`)
+  return { problems, instrument, marked, declared }
+}
+
+/** 同 reportTrackingCheck,儀器失效也併成問題(前綴「儀器失效」)—— 給只要一份清單的呼叫端。 */
+export function reportTrackingProblems(reportText, raw, label = 'report') {
+  const r = reportTrackingCheck(reportText, raw, label)
+  return [...r.instrument.map((m) => `儀器失效 ${m}`), ...r.problems]
 }
 
 /**
  * 合回點(--apply)的報告關:--check-draft --report 只在有人記得帶時才跑,這裡是強制點(交件時規格核對報告還不存在,所以只在合回強制)。
  * manifest 每份要套的草稿二擇一:report(該包規格核對報告的路徑,可多份)或 noReport(理由)。都沒寫 → 紅並指名那份草稿;
- * 有報告 → 逐份對這份草稿跑同一支 reportTrackingProblems(紅照舊指名行號)。純函式:報告內容由呼叫端讀好傳進來。回 { problems, logs }。
+ * 有報告 → 逐份對這份草稿跑同一支 reportTrackingCheck(紅照舊指名行號;沒寫「記追蹤 N 條」= 儀器失效)。純函式:報告內容由呼叫端讀好傳進來。
+ * 回 { problems, logs, instrument }(instrument = 有一份報告儀器失效,呼叫端回 exit 2;沒有報告的兩種情況不帶這欄)。
  */
 export function manifestReportProblems({ pkg, raw, noReport = null, reports = [] }) {
-  if (reports.length) return { problems: reports.flatMap(({ label, text }) => reportTrackingProblems(text, raw, label).map((p) => `${pkg} 報告 ${p}`)), logs: [] }
+  if (reports.length) {
+    const checks = reports.map(({ label, text }) => reportTrackingCheck(text, raw, label))
+    return {
+      problems: checks.flatMap((c) => [...c.instrument.map((m) => `${pkg} 報告 儀器失效 ${m}`), ...c.problems.map((p) => `${pkg} 報告 ${p}`)]),
+      instrument: checks.some((c) => c.instrument.length),
+      logs: checks.map((c, i) => `報告 ${pkg} ${reports[i].label}:宣告 ${c.declared ?? '(沒寫)'} 條、標記行 ${c.marked} 行`),
+    }
+  }
   if (typeof noReport === 'string' && noReport.trim()) return { problems: [], logs: [`不對報告 ${pkg}:${noReport}`] }
   return { problems: [`${pkg}:manifest 這一份沒寫 report(規格核對報告的路徑,可多份)也沒寫 noReport(理由)—— 報告標「${TRACKING_MARK}」的每條要寫草稿裡的編號,合回點逐行對(work-process.md「每一包」第 6 點)`], logs: [] }
 }
@@ -1447,7 +1485,12 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = nu
   res.logs.push(...aligned.logs)
   if (!others.length) res.logs.push('沒帶 --others:新項同族只比了正本的未結項,沒比別包草稿的新項(合回時 --apply 會比全部草稿)')
   for (const p of hookProblems(repo)) res.problems.push(`${pkg ?? file} 工作樹:${p}`)
-  if (reportText !== null) for (const p of reportTrackingProblems(reportText, raw, report)) res.problems.push(`${pkg ?? file} ${p}`)
+  const tracked = reportText !== null ? reportTrackingCheck(reportText, raw, report) : null
+  if (tracked) {
+    for (const m of tracked.instrument) res.problems.push(`${pkg ?? file} 儀器失效 ${m}`)
+    for (const p of tracked.problems) res.problems.push(`${pkg ?? file} ${p}`)
+    res.logs.push(`報告 ${report}:宣告 ${tracked.declared ?? '(沒寫)'} 條、標了「${TRACKING_MARK}」的行 ${tracked.marked} 行`)
+  }
   out(`=== 共用檔草稿交件檢查(${file};對 ${version} 試套,不寫檔${reportText !== null ? `;報告 ${report} 的「${TRACKING_MARK}」逐行對草稿` : ''})===`)
   printResult(res, { out, err })
   // 新登記的原話:實作者手上通常沒有 user 的對話紀錄,這裡只印對照結果、不擋;合回(--apply)時協調者那一關才擋(BL-314 (1))
@@ -1456,7 +1499,7 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = nu
     const q = quoteProvenanceProblems(res.newQuotes, v)
     for (const line of [...q.logs, ...q.problems]) out(`  ℹ 原話(合回時擋):${line}`)
   }
-  if (res.problems.length) { err(`草稿 FAIL:${res.problems.length} 項(形狀:${DRAFT_SCHEMA_PATH})`); return 1 }
+  if (res.problems.length) { err(`草稿 FAIL:${res.problems.length} 項(形狀:${DRAFT_SCHEMA_PATH})${tracked?.instrument.length ? ';報告比對儀器失效(沒比到不是通過)' : ''}`); return tracked?.instrument.length ? 2 : 1 }
   out('草稿 PASS')
   return 0
 }
@@ -1503,12 +1546,14 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   if (only) out(`--only=${only}:只套這一包(其餘 ${manifest.drafts.length - 1} 列不動)`)
   for (const d of manifest.drafts.filter((x) => x.pending && (!only || x.pkg === only))) out(`待補 ${d.pkg}:${d.pending}(這一列沒有套)`)
   const appliedCoverage = res.coverageText ? JSON.parse(res.coverageText) : null
+  let reportInstrument = false
   for (const d of drafts) {
     const aligned = await draftAlignmentProblems({ repo, pkg: d.pkg, raw: d.raw, coverage: appliedCoverage, itemsDoc: inputs.itemsDoc, others: drafts.filter((x) => x !== d), waived: Boolean(d.waiver), apply: true })
     res.problems.push(...aligned.problems)
     res.logs.push(...aligned.logs)
     // 報告「記追蹤」逐行對草稿的強制點(work-process.md「每一包」第 6 點;交件時核對報告還不存在)
     const reported = manifestReportProblems(d)
+    if (reported.instrument) reportInstrument = true
     res.problems.push(...reported.problems)
     res.logs.push(...reported.logs)
     if (d.waiver) { out(`不驗本機檢查收據 ${d.pkg}:${d.waiver}`); continue }
@@ -1552,7 +1597,7 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
     if (errors.length) for (const e of errors) err(`  ✗ 合回 commit 說明:${e}`)
     else out(`合回 commit 說明:接在 ${label} 之後、對套用後的正本,backlog-reconcile 整套判定綠`)
   }
-  if (res.problems.length) { err(`套用 FAIL:${res.problems.length} 項 —— 一個檔都沒寫`); return 1 }
+  if (res.problems.length) { err(`套用 FAIL:${res.problems.length} 項 —— 一個檔都沒寫${reportInstrument ? ';報告比對儀器失效(沒比到不是通過)' : ''}`); return reportInstrument ? 2 : 1 }
   if (dryRun) { out('--dry-run:沒有寫檔'); return 0 }
   writeFileSync(join(repo, ITEMS_PATH), JSON.stringify(res.doc, null, 2) + '\n')
   writeFileSync(join(repo, LEDGER_PATH), res.ledgerText)
@@ -1869,43 +1914,65 @@ async function selftest() {
   expect(res.problems.length === 0 && isDeepStrictEqual(res.doc.items.find((it) => it.id === noneItem.id).goalLink, withMeans), `goalLink 由 none 改對到 ${withMeans.block}/${withMeans.component} → 套上去、正本判定綠(實得 ${res.problems.slice(0, 2).join(' | ')})`)
   res = run({ backlog: [{ id: noneItem.id, goalLink: { block: withMeans.block, component: 'selftest-no-such-component' } }] }, 'govdocs')
   expect(res.problems.some((p) => p.includes(noneItem.id) && p.includes('selftest-no-such-component')), `goalLink 對到不存在的組成 → 紅並指名 ${noneItem.id}(實得 ${res.problems.slice(0, 2).join(' | ')})`)
-  // BL-537:報告裡標「記追蹤」的每一行都要寫一個草稿裡有的編號
+  // BL-537:報告裡標「記追蹤」的每一行都要寫一個草稿裡有的編號;BL-636:報告另寫一行「記追蹤 N 條」,N = 標記行數
   const trackDraft = { backlog: [{ id: engOpen.id, evidenceAdd: ['x'] }], newItems: [{ id: 'BL-NEW-2' }] }
   const trackReport = [
     '# 報告',
+    '記追蹤 4 條',
     `| N1 | 閘頭少一句 | 記追蹤 → ${engOpen.id} evidenceAdd |`,
     '| N2 | 新的問題 | 記追蹤 → BL-NEW-2 |',
     '| N3 | 只寫在散文 | 記追蹤 |',
     `| N4 | 寫了別的編號 | 記追蹤 → BL-${'888'} |`,
     '| N5 | 必修 | 已修 |',
   ].join('\n')
-  const trackProblems = reportTrackingProblems(trackReport, trackDraft, 'r.md')
-  expect(trackProblems.length === 2 && trackProblems[0].startsWith('r.md:4 ') && trackProblems[0].includes('沒寫待辦編號') && trackProblems[1].startsWith('r.md:5 ') && trackProblems[1].includes(`BL-${'888'} 都不在草稿裡`),
-    `報告「記追蹤」逐行對草稿:對到既有項 / 佔號的兩行綠,沒寫編號與編號不在草稿的兩行紅並指名行號(實得 ${trackProblems.join(' | ')})`)
-  expect(reportTrackingProblems(trackReport.replace(/記追蹤/g, '已修'), {}, 'r.md').length === 0, '沒有標「記追蹤」的報告 → 不要求草稿')
-  // 合回點的報告關(manifestReportProblems;--apply 與這裡同一支):report / noReport 二擇一,有報告逐份跑 reportTrackingProblems(兩面)
+  let tc = reportTrackingCheck(trackReport, trackDraft, 'r.md')
+  expect(tc.instrument.length === 0 && tc.declared === 4 && tc.marked === 4 && tc.problems.length === 2 && tc.problems[0].startsWith('r.md:5 ') && tc.problems[0].includes('沒寫待辦編號') && tc.problems[1].startsWith('r.md:6 ') && tc.problems[1].includes(`BL-${'888'} 都不在草稿裡`),
+    `報告「記追蹤」逐行對草稿:對到既有項 / 佔號的兩行綠,沒寫編號與編號不在草稿的兩行紅並指名行號;宣告行不算標記行(實得 ${JSON.stringify(tc)})`)
+  // BL-636 對照組:報告照現行寫法不標「記追蹤」、該進草稿的發現寫成「新項 BL-NEW-3」,草稿裡沒有 BL-NEW-3 —— 舊版逐行比對一行都比不到、印 PASS
+  const currentStyle = ['## 五、非必修(附價值閘判定)', '| N1 | 左格右邊線斷開 | 價值閘 ①:新項 BL-NEW-3 |', '| N2 | 措辭可以更準 | 不修 |'].join('\n')
+  tc = reportTrackingCheck(currentStyle, trackDraft, 'r.md')
+  expect(tc.marked === 0 && tc.declared === null && tc.problems.length === 0 && tc.instrument.length === 1 && tc.instrument[0].includes('沒寫「記追蹤 N 條」') && tc.instrument[0].includes('一行都沒比到'),
+    `BL-636 對照組:報告不標也不宣告 → 儀器失效(一行都沒比到不是通過),不是綠(實得 ${JSON.stringify(tc)})`)
+  expect(reportTrackingProblems(currentStyle, trackDraft, 'r.md').some((p) => p.startsWith('儀器失效 r.md:')), '只要清單的呼叫端:儀器失效也併成一條問題')
+  tc = reportTrackingCheck(`記追蹤 1 條\n${currentStyle}`, trackDraft, 'r.md')
+  expect(tc.instrument.length === 0 && tc.problems.length === 1 && tc.problems[0].startsWith('r.md:1 ') && tc.problems[0].includes('有 1 條要進待辦的發現沒標'),
+    `BL-636 對照組:宣告記 1 條、那一條卻沒標(該進草稿的發現沒對上)→ 紅並指名宣告行(實得 ${JSON.stringify(tc)})`)
+  tc = reportTrackingCheck(`**記追蹤：0 條**\n${currentStyle.replace('價值閘 ①:新項 BL-NEW-3', '不修')}`, trackDraft, 'r.md')
+  expect(tc.declared === 0 && tc.marked === 0 && tc.problems.length === 0 && tc.instrument.length === 0, `沒有要記的發現、寫「記追蹤 0 條」(粗體、全形冒號也認)→ 綠(實得 ${JSON.stringify(tc)})`)
+  tc = reportTrackingCheck('記追蹤 0 條\n| N1 | 新的問題 | 記追蹤 → BL-NEW-2 |', trackDraft, 'r.md')
+  expect(tc.problems.length === 1 && tc.problems[0].includes('多標了 1 行'), `宣告 0 條卻有標記行 → 紅(實得 ${JSON.stringify(tc)})`)
+  tc = reportTrackingCheck('記追蹤 1 條\n| N1 | 新的問題 | 記追蹤 → BL-NEW-2 |\n記追蹤 1 條', trackDraft, 'r.md')
+  expect(tc.problems.length === 1 && tc.problems[0].includes('寫了 2 次(第 1、3 行)'), `「記追蹤 N 條」寫兩次 → 紅(實得 ${JSON.stringify(tc)})`)
+  // 合回點的報告關(manifestReportProblems;--apply 與這裡同一支):report / noReport 二擇一,有報告逐份跑 reportTrackingCheck(兩面)
   {
+    const okReport = trackReport.split('\n').slice(0, 4).join('\n').replace('記追蹤 4 條', '記追蹤 2 條')
     const mrp = (entry) => manifestReportProblems({ pkg: 'p', raw: trackDraft, ...entry })
     let m = mrp({})
     expect(m.problems.length === 1 && m.problems[0].startsWith('p:manifest 這一份沒寫 report'), `合回報告關:report / noReport 都沒寫 → 紅並指名那份草稿(實得 ${m.problems.join(' | ')})`)
     m = mrp({ noReport: '這一包沒有規格核對' })
     expect(m.problems.length === 0 && m.logs.some((l) => l === '不對報告 p:這一包沒有規格核對'), '合回報告關:noReport 寫了理由 → 綠、照印理由')
     m = mrp({ reports: [{ label: 'r.md', text: trackReport }] })
-    expect(m.problems.length === 2 && m.problems[0].startsWith('p 報告 r.md:4 ') && m.problems[1].startsWith('p 報告 r.md:5 '), `合回報告關:報告的「記追蹤」行沒寫草稿編號 → 紅並指名行號,與 --check-draft --report 同一支(實得 ${m.problems.join(' | ')})`)
-    m = mrp({ reports: [{ label: 'ok.md', text: trackReport.split('\n').slice(0, 3).join('\n') }] })
-    expect(m.problems.length === 0, `合回報告關:「記追蹤」行都寫了草稿裡的編號 → 綠(實得 ${m.problems.join(' | ')})`)
-    m = mrp({ reports: [{ label: 'ok.md', text: trackReport.split('\n').slice(0, 3).join('\n') }, { label: 'b.md', text: '| N3 | 只寫在散文 | 記追蹤 |' }] })
-    expect(m.problems.length === 1 && m.problems[0].startsWith('p 報告 b.md:1 '), `合回報告關:多份報告逐份對,只指名有問題的那份(實得 ${m.problems.join(' | ')})`)
-    m = mrp({ noReport: '有理由也不放過報告', reports: [{ label: 'b.md', text: '| N3 | 只寫在散文 | 記追蹤 |' }] })
+    expect(!m.instrument && m.problems.length === 2 && m.problems[0].startsWith('p 報告 r.md:5 ') && m.problems[1].startsWith('p 報告 r.md:6 '), `合回報告關:報告的「記追蹤」行沒寫草稿編號 → 紅並指名行號,與 --check-draft --report 同一支(實得 ${m.problems.join(' | ')})`)
+    m = mrp({ reports: [{ label: 'ok.md', text: okReport }] })
+    expect(!m.instrument && m.problems.length === 0 && m.logs.some((l) => l.includes('ok.md:宣告 2 條、標記行 2 行')), `合回報告關:宣告條數 = 標記行數、都寫了草稿裡的編號 → 綠並印比了幾行(實得 ${m.problems.join(' | ')})`)
+    m = mrp({ reports: [{ label: 'ok.md', text: okReport }, { label: 'b.md', text: '記追蹤 1 條\n| N3 | 只寫在散文 | 記追蹤 |' }] })
+    expect(m.problems.length === 1 && m.problems[0].startsWith('p 報告 b.md:2 '), `合回報告關:多份報告逐份對,只指名有問題的那份(實得 ${m.problems.join(' | ')})`)
+    m = mrp({ noReport: '有理由也不放過報告', reports: [{ label: 'b.md', text: '記追蹤 1 條\n| N3 | 只寫在散文 | 記追蹤 |' }] })
     expect(m.problems.length === 1, '合回報告關:有報告就照對,noReport 不會把報告的紅吃掉')
+    m = mrp({ reports: [{ label: 'old.md', text: currentStyle }] })
+    expect(m.instrument === true && m.problems.length === 1 && m.problems[0].startsWith('p 報告 儀器失效 old.md:'), `合回報告關(BL-636 對照組):報告沒宣告也沒標記 → 儀器失效、--apply 一個檔都不寫(實得 ${m.problems.join(' | ')})`)
   }
   {
     const tdir = mkdtempSync(join(tmpdir(), 'merge-point-report-'))
     writeFileSync(join(tdir, 'd.json'), JSON.stringify(trackDraft))
     writeFileSync(join(tdir, 'r.md'), trackReport)
-    const said = []
-    await runCheckDraft({ repo: ROOT, file: join(tdir, 'd.json'), report: join(tdir, 'r.md'), out: () => {}, err: (m) => said.push(m) })
-    expect(said.some((m) => m.includes('r.md:4 標了「記追蹤」')), '接線:--check-draft --report 把報告的「記追蹤」問題印出來(r.md:4)')
+    writeFileSync(join(tdir, 'old.md'), currentStyle)
+    let said = []
+    let code = await runCheckDraft({ repo: ROOT, file: join(tdir, 'd.json'), report: join(tdir, 'r.md'), out: () => {}, err: (m) => said.push(m) })
+    expect(code === 1 && said.some((m) => m.includes('r.md:5 標了「記追蹤」')), `接線:--check-draft --report 把報告的「記追蹤」問題印出來(r.md:5),exit 1(實得 exit ${code})`)
+    said = []
+    code = await runCheckDraft({ repo: ROOT, file: join(tdir, 'd.json'), report: join(tdir, 'old.md'), out: () => {}, err: (m) => said.push(m) })
+    expect(code === 2 && said.some((m) => m.includes('儀器失效') && m.includes('old.md')), `接線(BL-636):--check-draft --report 報告一行都比不到 → exit 2、印儀器失效,不是 PASS(實得 exit ${code})`)
   }
   // 形狀 3:整份 JSON.stringify 重寫帳本 → 排版紅;--format-ledger 的修法取回前段原文。
   // 最後一節先種一條(0.1.0-beta.168):剛升版號時最後一節是空的,空陣列兩種排版長得一樣 → 重寫後照樣綠,這一格在每個剛升版的 head 都假紅
@@ -2028,12 +2095,15 @@ async function selftest() {
   // 合回點的報告關端到端(真正本、--dry-run;work-process.md「每一包」第 6 點的強制點):沒寫 → 紅、報告漏編號 → 紅、寫了 → 綠、noReport 有理由 → 綠
   {
     const waived = { localChecksWaiver: 'selftest:只驗報告關', noReport: undefined }
-    writeFileSync(join(mdir, 'rep-bad.md'), ['# 規格核對', '| N1 | 閘頭少一句 | 記追蹤 |'].join('\n'))
-    writeFileSync(join(mdir, 'rep-ok.md'), ['# 規格核對', `| N1 | 閘頭少一句 | 記追蹤 → ${engOpen.id} evidenceAdd |`].join('\n'))
+    writeFileSync(join(mdir, 'rep-bad.md'), ['# 規格核對', '記追蹤 1 條', '| N1 | 閘頭少一句 | 記追蹤 |'].join('\n'))
+    writeFileSync(join(mdir, 'rep-ok.md'), ['# 規格核對', '記追蹤 1 條', `| N1 | 閘頭少一句 | 記追蹤 → ${engOpen.id} evidenceAdd |`].join('\n'))
+    writeFileSync(join(mdir, 'rep-old.md'), ['# 規格核對', '## 非必修', '| N1 | 閘頭少一句 | 價值閘 ①:新項 BL-NEW-9 |'].join('\n'))
     ar = await applyWith(waived)
     expect(ar.code === 1 && ar.said.includes('syn:manifest 這一份沒寫 report'), `合回:manifest 沒寫 report 也沒寫 noReport → 紅並指名那份(localChecksWaiver 不略過這一關;實得 exit ${ar.code})`)
     ar = await applyWith({ ...waived, report: 'rep-bad.md' })
-    expect(ar.code === 1 && ar.said.includes('syn 報告 rep-bad.md:2 標了「記追蹤」'), `合回:report 的「記追蹤」行沒寫草稿編號 → 紅並指名行號(實得 exit ${ar.code})`)
+    expect(ar.code === 1 && ar.said.includes('syn 報告 rep-bad.md:3 標了「記追蹤」'), `合回:report 的「記追蹤」行沒寫草稿編號 → 紅並指名行號(實得 exit ${ar.code})`)
+    ar = await applyWith({ ...waived, report: 'rep-old.md' })
+    expect(ar.code === 2 && ar.said.includes('syn 報告 儀器失效 rep-old.md:沒寫「記追蹤 N 條」') && ar.said.includes('一個檔都沒寫'), `合回(BL-636 對照組):報告沒宣告也沒標記、該進草稿的 BL-NEW-9 一行都比不到 → 儀器失效 exit 2、不寫檔(實得 exit ${ar.code})`)
     ar = await applyWith({ ...waived, report: ['rep-ok.md'] })
     expect(ar.code === 0, `合回:report 的「記追蹤」行寫了草稿裡的 ${engOpen.id} → 綠(實得 exit ${ar.code}:${ar.said.split('\n').filter((l) => l.includes('✗')).join(' | ')})`)
     ar = await applyWith({ ...waived, noReport: 'selftest:這一包沒有規格核對' })
