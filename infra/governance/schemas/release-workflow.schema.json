@@ -414,6 +414,10 @@
           "type": "string",
           "minLength": 1
         },
+        "provenanceRationale": {
+          "type": "string",
+          "minLength": 1
+        },
         "priorConsentAssertions": {
           "type": "array",
           "items": {

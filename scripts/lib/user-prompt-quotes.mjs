@@ -289,8 +289,10 @@ export const SETTLED_NOT_USER = Object.freeze(['not-user', 'unlabeled', 'mismatc
 // 在收據記下前 CONSENT_QUEUED_WINDOW_MS 內」。判來源照舊交給 promptRecordOrigin 的 attachment 分支(origin.kind human 才是 user)。
 // 窗:排隊訊息要等手上的工具跑完才被吸收;Claude Code 的 Bash 工具前景指令 timeout 上限 600000 ms(10 分鐘,工具說明),
 // 背景指令當下就回;再留 5 分鐘餘裕。
+// @value-source: infra/governance/release-workflow.json 「排隊訊息對不上回合編號時,依原話找的窗是收據記下前 15 分鐘」
 export const CONSENT_QUEUED_WINDOW_MS = 15 * 60 * 1000
 // 紀錄時間與收據時間的時鐘 / 寫入順序誤差(紀錄那一筆可能比 hook 記下收據晚寫幾毫秒到幾秒)
+// @value-source: infra/governance/release-workflow.json 「紀錄時間最多可以晚於收據記下時間 60 秒」
 export const CONSENT_RECORD_SKEW_MS = 60 * 1000
 
 const TOP_LEVEL_PROMPT_ID = /"promptId":"([^"\\]+)"/
