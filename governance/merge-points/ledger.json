@@ -28344,7 +28344,7 @@
     },
     {
       "version": "0.1.0-beta.168",
-      "at": "2026-12-18T07:55:17.828Z",
+      "at": "2026-12-18T07:59:34.329Z",
       "goals": [
         "G1",
         "G2",
@@ -28367,7 +28367,7 @@
       ],
       "packages": [
         {
-          "pkg": "bcrumb",
+          "pkg": "btnaschild",
           "goals": {
             "G1": "滿足",
             "G2": "不適用",
@@ -28391,16 +28391,16 @@
           "items": {},
           "basis": {
             "a": 0,
-            "b": 5,
+            "b": 6,
             "c": 0
           },
           "consumerImpact": {
-            "files": 3,
+            "files": 1,
             "unmeasured": false
           }
         },
         {
-          "pkg": "coord44",
+          "pkg": "coord44b",
           "goals": {
             "G1": "不適用",
             "G2": "不適用",

@@ -26069,7 +26069,8 @@
         "2026-12-17 登記:packages/design-system/src/patterns/header-canonical/header-canonical.spec.md「3. Vertical rhythm」B 家族那句由閘 @implements 整句引用;下一句(不抵回時的修前現象)是理由,列 packages/design-system/ds-canonical/references/failure-class-registry.json textOnlyRules(H 段對照組重現它);gate-reachability 基準 header-canonical.spec.md 還沒著落的段 15 → 14。",
         "2026-12-17 本機檢查:build:lib、build-storybook(帶鎖)、eslint(chrome-header.tsx、file-viewer.tsx、file-viewer.anatomy.stories.tsx、閘)、node --check、implements-trace --check-files(改到的檔)、gate-reachability(--update-baseline 後)、governance:generate / check 都 exit 0;瀏覽器閘修前 / 修後 / --selftest 見上。沒量到:dpr 2(理由見上一條)、DataTable 像素基準的 matrix / edit 兩組(交 CI)。",
         "2026-12-17 規格核對 r1(tmp/merge168/reports/bl634-review-r1.md):程式、規格、閘做對;必修 4 條都是草稿文字(DataTable 不是同一條置中規則、同族漏列 DataTable、消費者漏列 AgentPanel 面板標頭、新項的斷開數字差 1px),已改;非必修 8 條照報告判定,其中 dpr 理由、總高 +1px 的理由、className 會蓋掉 pt-px 三條順手改了說法。r2(bl634-review-r2.md):4 條修正做到、BL-657 屬實;必修 1 條(G7 那句的斷開數字漏改)已改。",
-        "2026-12-18 協調者回報頁首縮放欄位字低 1px 後的判斷(AI 判斷,協調者決定是否接受):不修欄位幾何、BL-634 照現狀 —— (1) 根因在欄位:sm 高 28、行高 21,框頂到輸入框 (28 − 21) ÷ 2 = 3.5,框與字一定有一個落 .5;值的中線 = 欄頂 + 欄高 ÷ 2 是已寫定的契約(packages/design-system/src/components/Field/_field-contract-probes.tsx:155,G1-V 量;packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md:138「第一行中線」),改成整數就得改這條原則,屬產品／UI 取捨(記成新項 BL-658,排 169);(2) BL-634 之後頁首的欄位框落整數,跟 DS 其他地方的欄位同一種(Input 範例 size-alignment 框 16、輸入框 19.5),修前頁首是少數框落 .5 的例外;(3) 對照實驗:同一個欄位整頁挪 0.5px 就差 1 列(數字在 BL-658);(4) H2 只比同一個頁首裡帶字的鈕與圖示鈕(scripts/gates/browser/header-tabs-slot-invariants.mjs:1010),欄位不在裡面;H1 量欄位框的中線 = 總高 ÷ 2,框確實落整數所以綠 —— 頁首該保證的(控制項的框落整數)有做到,框裡的字怎麼放是欄位自己的幾何,不該由頁首的閘判"
+        "2026-12-18 協調者回報頁首縮放欄位字低 1px 後的判斷(AI 判斷,協調者決定是否接受):不修欄位幾何、BL-634 照現狀 —— (1) 根因在欄位:sm 高 28、行高 21,框頂到輸入框 (28 − 21) ÷ 2 = 3.5,框與字一定有一個落 .5;值的中線 = 欄頂 + 欄高 ÷ 2 是已寫定的契約(packages/design-system/src/components/Field/_field-contract-probes.tsx:155,G1-V 量;packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md:138「第一行中線」),改成整數就得改這條原則,屬產品／UI 取捨(記成新項 BL-658,排 169);(2) BL-634 之後頁首的欄位框落整數,跟 DS 其他地方的欄位同一種(Input 範例 size-alignment 框 16、輸入框 19.5),修前頁首是少數框落 .5 的例外;(3) 對照實驗:同一個欄位整頁挪 0.5px 就差 1 列(數字在 BL-658);(4) H2 只比同一個頁首裡帶字的鈕與圖示鈕(scripts/gates/browser/header-tabs-slot-invariants.mjs:1010),欄位不在裡面;H1 量欄位框的中線 = 總高 ÷ 2,框確實落整數所以綠 —— 頁首該保證的(控制項的框落整數)有做到,框裡的字怎麼放是欄位自己的幾何,不該由頁首的閘判",
+        "2026-12-18 協調者查證 user 的條件「肉眼都看不出來」:成立 —— 四張裡 AppShell 總覽、Sidebar 收合亮 / 暗三張本機改前改後 0 個像素不同;FileViewer 開啟狀態只有右上角工具列約 30×12px 範圍 198 個像素不同(按鈕往下半個像素、邊緣從跨兩排像素變成落在整數像素),原尺寸並排看不出,放大 6 倍才看得出。依 user 這句,四張基準圖換新(AGENTS.md「Visual baseline」);收尾時照 visual-approved-baselines.mjs 流程提交重拍請求、讀 CI 變動表抄 sha256 寫核准清單;CI(Linux)重拍若出現超出這四張或比本機更大的差異,另拿那幾張給 user 看。"
       ],
       "verifiedAt": "2f991b841",
       "source": [
@@ -26077,6 +26078,12 @@
           "date": "2026-12-17",
           "quote": "不用特別去載字型，就照系統有什麼就用什麼，然後為何待辦要排到169？",
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T14:28:10.302Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-18",
+          "quote": "你那幾張圖要我說可以改的圖肉眼都看不出來對吧？對的話就可以改",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-18T07:57:07.865Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
           "goal": false
         }
       ],
@@ -26448,12 +26455,13 @@
       "rootCause": "scroll-region-not-reaching-frame-edge-tabs-menu",
       "status": "open",
       "valueGate": "①",
-      "orderReason": "排 0.1.0-beta.168(①:DS 範例裡捲動中的分頁在離框線一份內距處就被切,跟 scroll-area.spec.md「捲動區撐到邊界」與 tabs.spec.md:293 相反;判法照 BL-638 協調者的判定。動手前要擁有者定使用端的組法(product-ui-ux-decision,見 suggestion),定了才改範例與規格;協調者判要不要併進這一版)",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-18 定維持原狀;剩規格兩句落地,協調者小修)",
       "suggestion": "待擁有者決定(product-ui-ux-decision,出處 AGENTS.md#canonical-decision-authority):Chip 的組法是容器內距改由 ChipGroup className 帶(chip.spec.md:166),Tabs 沒有同等的合法路 —— 甲 DS 範例的框宣告 --tab-inset(= 框的左內距):靜止畫面 0 像素差,但 --tab-inset 在 token 分類表是 product: no、產品不寫任何 token(token-creation-invariant C7),使用端照抄會被擋;乙 框的左內距搬給 TabsList className:灰線左端伸到框線、右端不會,畫面會變;丙 Tabs 開一個公開的容器內距參數(新 API)。定案後：四個框照定案改(tabs.stories.tsx:146、:464,tabs.anatomy.stories.tsx:150、:409),tabs.spec.md 在 :293 旁補一句組法(同 chip.spec.md:166 只指向 scroll-area.spec.md);board-scroll-edge-invariant.mjs D 段加 Tabs 選單模式目標,E 段「Tabs menu(單獨使用)」的起始邊界改成框線(否則修後誤紅),兩面對照：修前 md 12 / lg 20 紅並指名、修後 0",
       "evidence": [
         "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168-layout.md 族 D):捲動元素 366 個 + 帶框祖先內距 4 筆逐筆判,只有 Tabs menu 這 4 處範例框同族;tabs overflow=\"scroll\" 放在同樣的框裡不是錯(tabs.spec.md:293 箭頭就是邊界)",
         "2026-12-18 實量(ds168-rail 的 Storybook 建置,拿鎖,Chromium --single-process --no-sandbox):design-system-components-tabs-展示--overflow-menu,框內緣 x=17、捲動容器左緣 x=29(差 12px);捲到一半(scrollLeft 65 / 130)時遮罩 = 0–4px 全透明、4–20px 淡入(相對捲動容器),即離框線 16px 才開始露字;靜止時第一個字離框線 16px(遮罩起始端不透明)",
-        "2026-12-18 協調者回覆(問句,不是拍板):照「溢出切在底線端點」這條,現況(灰線與字都從離框線 16px 開始)成立、範例不用改,甲 / 丙不成立(捲到一半字跑到底線外 16px)、乙只有左邊成立、丁也成立(灰線拉到框線);但與 scroll-area.spec.md「捲動區撐到邊界」的「怎麼判」(只算橫切捲動方向的邊,灰線端點不算)不同,選維持原狀要補 scroll-area.spec.md 該段與 tabs.spec.md「溢出模式的捲動區撐到邊」各一句並改 board-scroll-edge 閘的判法。協調者先前「建議丙」撤回(只照 scroll-area 那條判)。仍待 user 定:維持原狀或丁(product-ui-ux-decision)。"
+        "2026-12-18 協調者回覆(問句,不是拍板):照「溢出切在底線端點」這條,現況(灰線與字都從離框線 16px 開始)成立、範例不用改,甲 / 丙不成立(捲到一半字跑到底線外 16px)、乙只有左邊成立、丁也成立(灰線拉到框線);但與 scroll-area.spec.md「捲動區撐到邊界」的「怎麼判」(只算橫切捲動方向的邊,灰線端點不算)不同,選維持原狀要補 scroll-area.spec.md 該段與 tabs.spec.md「溢出模式的捲動區撐到邊」各一句並改 board-scroll-edge 閘的判法。協調者先前「建議丙」撤回(只照 scroll-area 那條判)。仍待 user 定:維持原狀或丁(product-ui-ux-decision)。",
+        "2026-12-18 user 回協調者「BL-651 要定成「維持原狀」嗎?」:選維持原狀,理由是 Tabs 有貼邊與不貼邊兩種放法 —— 貼邊 = 放進頁首(tabsSlot,灰線跨到頁首邊,tabs.spec.md「header 注入的內距加在哪一層」),不貼邊 = 放在有內距的容器裡(TabsList 不自加水平 padding、邊距由容器內距提供,灰線停在內距那一條,tabs.spec.md「TabsList 容器寬度」);BL-651 的四個範例框是不貼邊那種,改成撐到框線(丁)就沒有不貼邊的型態了。協調者查證規格兩段屬實。落地:四個範例框不動;tabs.spec.md「溢出模式的捲動區撐到邊」與 scroll-area.spec.md「捲動區撐到邊界」的「怎麼判」各補一句「不貼邊的放法,邊界是灰線端點(容器內距那一條),不是容器框線」;閘不改(現況已照灰線端點量)。"
       ],
       "goalLink": {
         "block": "no-miss",
@@ -26465,6 +26473,12 @@
           "date": "2026-12-18",
           "quote": "圖一，下底線在哪裡溢出就在哪裡，所以應該是維持原狀？",
           "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-18T07:50:39.789Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-18",
+          "quote": "Bl651 維持原狀吧？tab本來就有分貼邊與不貼邊的吧？你現在在討論的是不貼邊的啊？如果都改成貼邊那不就都沒有不貼邊的型態？",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-18T07:57:07.865Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
           "goal": false
         }
       ]
@@ -26885,7 +26899,7 @@
       "id": "BL-670",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "rootCause": "button-aschild-skips-label-padding",
       "orderReason": "排 0.1.0-beta.168(價值閘 ①;另包修)",
@@ -26896,9 +26910,11 @@
       "title": "Button asChild(包 <a href> 換頁)時字左緣比原生 button 少 4px(13 對 17、整顆窄 8px,secondary 與 link 都一樣):label 兩側的 px-1 只在原生分支,asChild 分支原樣交出使用端元素",
       "suggestion": "asChild 分支把 label 包層(px-1)放進使用端元素裡(同 BreadcrumbLink / DropdownMenuItem asChild 本版的做法),或另給等值內距,讓外觀與原生三種一致;改完所有 <Button asChild> 會變寬 8px,要量全部呼叫點(DS 3 處)與 workspace。同族盤查:rg -l 'asChild \\? Slot' 列出 6 個檔(Button、Chip、ContextMenu、Sidebar、Switch、Tooltip),逐一判 asChild 分支有沒有漏掉 DS 的內層。",
       "evidence": [
-        "2026-12-18 bcrumb 包實量(本機 Chromium,同一頁四顆):原生 secondary / link 字左緣 17、寬 90;asChild <a> 字左緣 13、寬 82;規格核對 r1 用同一份建置獨立重量,結果相同。規格 packages/design-system/src/components/Button/button.spec.md 「label 兩側隱性 `px-1`」與 「外觀與三種一致、底層是真連結」;程式 button.tsx 的 px-1 包層只在原生分支(nativeChildren),asChild 分支只渲染使用端的元素。"
+        "2026-12-18 bcrumb 包實量(本機 Chromium,同一頁四顆):原生 secondary / link 字左緣 17、寬 90;asChild <a> 字左緣 13、寬 82;規格核對 r1 用同一份建置獨立重量,結果相同。規格 packages/design-system/src/components/Button/button.spec.md 「label 兩側隱性 `px-1`」與 「外觀與三種一致、底層是真連結」;程式 button.tsx 的 px-1 包層只在原生分支(nativeChildren),asChild 分支只渲染使用端的元素。",
+        "2026-12-18 0.1.0-beta.168 包 btnaschild(57a0b397c)結案:asChild 時把原生那一層 label(<span class=\"px-1\" data-button-label>)放進使用端元素裡(cloneElement 換子節點,Slot 仍只收一個子元素),只包連續的字;閘 button-variant-invariant R7 加一格按鈕型連結 asChild 與原生逐字相同、修前形狀的對照組。規格核對 r1 必修 2 條(圖示大小條件寫進 JSDoc 與 dsChanges)、r2 修正正確、必修 0;同族 asChild ? Slot 六個檔逐一讀碼判定(r1 第一張表第 3 列)。協調者合回 mp44 時把 bcrumb 草稿開的那一項(合回後正式號 BL-670)寫進本草稿。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-671",
