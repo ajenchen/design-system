@@ -185,7 +185,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/references/capture.md",
-      "sha256": "693e27a4c24fad91f9cd67abd15c56c1420f95638b52c83d3751e1dc3d223bf7",
+      "sha256": "3d6c0ceae4f2662a68a5c1bc6674f990b6492e0bfabd50913f17ffc05bf58f61",
       "mode": "644"
     },
     {
@@ -250,7 +250,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/capture.cjs",
-      "sha256": "42a9647f2f82067ba1d00404386b0414aa125050886f93c97740c3a97950e19b",
+      "sha256": "4359723ab07869cb3ccbe523eaed742c55a9e035b87e6d089a4852e8d92c0be5",
       "mode": "644"
     },
     {
@@ -355,12 +355,12 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/self_clocked.sh",
-      "sha256": "2df6cdead3a92213b9bcbccadb7cc3103db0f99db144c90070966bcdfbd4168b",
+      "sha256": "21488573472b406f9fae18f2ceb84e219a2e55035a3d3e96e57945b8ee802375",
       "mode": "755"
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py",
-      "sha256": "464e94ff8e28b4e14f69ca2aaf57df285ddf45960172b48693dcd166a33f6373",
+      "sha256": "40a07f54210585808bc69b3848c9a30b9d78c2014f6a0472c27223da2f2d5e0c",
       "mode": "644"
     },
     {
@@ -370,7 +370,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/self_clocked/index.html",
-      "sha256": "f254f723f772aaea0f22f155c7a195505ad24d2aa97d9b51c70407706439f728",
+      "sha256": "12b68fc054c23e18a9d6b959f26697ac2c8dd51a40006a0ddf48388b5283f2b8",
       "mode": "644"
     },
     {
@@ -420,7 +420,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/self_clocked/take_self_clocked.cjs",
-      "sha256": "57d6a7b994674547c604af8fd59a0215d7687ee3d25572c112e7ddcae392de48",
+      "sha256": "a54b58d658c1c18b692803a57b19088c7dc597542db37af13ff7346e751fec5a",
       "mode": "644"
     },
     {
@@ -775,7 +775,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/references/capture.md",
-      "sha256": "693e27a4c24fad91f9cd67abd15c56c1420f95638b52c83d3751e1dc3d223bf7",
+      "sha256": "3d6c0ceae4f2662a68a5c1bc6674f990b6492e0bfabd50913f17ffc05bf58f61",
       "mode": "644"
     },
     {
@@ -840,7 +840,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/capture.cjs",
-      "sha256": "42a9647f2f82067ba1d00404386b0414aa125050886f93c97740c3a97950e19b",
+      "sha256": "4359723ab07869cb3ccbe523eaed742c55a9e035b87e6d089a4852e8d92c0be5",
       "mode": "644"
     },
     {
@@ -945,12 +945,12 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/self_clocked.sh",
-      "sha256": "2df6cdead3a92213b9bcbccadb7cc3103db0f99db144c90070966bcdfbd4168b",
+      "sha256": "21488573472b406f9fae18f2ceb84e219a2e55035a3d3e96e57945b8ee802375",
       "mode": "755"
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py",
-      "sha256": "464e94ff8e28b4e14f69ca2aaf57df285ddf45960172b48693dcd166a33f6373",
+      "sha256": "40a07f54210585808bc69b3848c9a30b9d78c2014f6a0472c27223da2f2d5e0c",
       "mode": "644"
     },
     {
@@ -960,7 +960,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/self_clocked/index.html",
-      "sha256": "f254f723f772aaea0f22f155c7a195505ad24d2aa97d9b51c70407706439f728",
+      "sha256": "12b68fc054c23e18a9d6b959f26697ac2c8dd51a40006a0ddf48388b5283f2b8",
       "mode": "644"
     },
     {
@@ -1010,7 +1010,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/self_clocked/take_self_clocked.cjs",
-      "sha256": "57d6a7b994674547c604af8fd59a0215d7687ee3d25572c112e7ddcae392de48",
+      "sha256": "a54b58d658c1c18b692803a57b19088c7dc597542db37af13ff7346e751fec5a",
       "mode": "644"
     },
     {
@@ -1445,7 +1445,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "e9f29e0a29897f396908642a49afc18c4f23761c68044ea496a9f8cff9758d29",
+      "sha256": "bd7e42f7cdb5e5724fdd7cef8441929ba2eead299fbf9a65a19d7f1200d5e597",
       "mode": "644"
     },
     {
