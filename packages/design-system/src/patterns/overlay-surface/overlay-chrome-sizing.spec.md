@@ -206,6 +206,8 @@ const CHROME_UNBOUNDED_SLOT = '[&_[data-unbounded]:not([data-slot=surface-header
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `density.spec.md`
+- `field-controls.spec.md`
+- `field.spec.md`
 - `overlay-surface.spec.md`
 - `popover.spec.md`
 - `sheet.spec.md`

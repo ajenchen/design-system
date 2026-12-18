@@ -515,6 +515,7 @@ Field 內的資料輸入控件（Input / NumberInput / DatePicker / Select / Com
 - `inline-edit.spec.md`
 - `input.spec.md`
 - `link-input.spec.md`
+- `overlay-chrome-sizing.spec.md`
 - `people-picker.spec.md`
 - `radio-group.spec.md`
 - `select-menu.spec.md`
