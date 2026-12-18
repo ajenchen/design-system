@@ -373,8 +373,11 @@ export interface ButtonProps
     Omit<VariantProps<typeof buttonVariants>, 'variant' | 'danger'> {
   /**
    * 將樣式套用至子元件（e.g. React Router Link）。
-   * 子元件裡的字照原生包進同一層 label(兩側隱性 4px),字的位置與整顆寬與原生 `<button>` 相同;子元件裡自帶的圖示 / 自訂元件原樣排(同 startIcon / endIcon 的位置),
-   * 包在自訂元件裡的字(例:i18n 元件)認不出是字、不包 —— 要對齊原生就把字直接寫成子元件的子節點(`t('…')` 回傳的字串可以)。
+   * 子元件裡的字照原生包進同一層 label(兩側隱性 4px),字的位置與整顆寬與原生 `<button>` 相同;子元件裡自帶的圖示 / 自訂元件原樣排、吃外層 gap,
+   * 圖示大小要自己設成跟原生相同才等於 startIcon / endIcon 的位置:前面的圖示 xs / sm / md 16、lg 20(`<Download size={16} />`);
+   * 尾端箭頭 xs / sm / md 10、lg 12,線粗 1.17 / lg 1.46 並加 `absoluteStrokeWidth`(lucide 預設 24 會讓字右移、整顆變寬)。
+   * 包在自訂元件裡的字(例:i18n 元件)認不出是字、不包 —— 要對齊原生就把字直接寫成子元件的子節點(`t('…')` 回傳的字串可以);
+   * 字裡夾原生標籤(例 `<strong>`)時只包字串那一段。
    *
    * ⚠️ **icon-only + asChild 警告**:當 `iconOnly={true}` 且 `asChild={true}` 時,內建
    * Tooltip wrapper 不啟動(Radix Slot 不接受多 child)。consumer 必須**自管 child 的 `aria-label`**
@@ -507,8 +510,10 @@ const withoutAriaDisabledLook = (classes: string) => classes.split(/\s+/).filter
 // ── asChild 的 label 層(button.spec.md「間距機制」label 兩側隱性 `px-1`;「選元素」asChild 包 `<a href>`「外觀與三種一致」)──
 // 原生的字包在 `<span className="px-1" data-button-label>`(label 兩側隱性 4px);asChild 時使用端元素的子節點就是原生的 children,
 // 同一層 label 放進**使用端元素裡面**(Slot 仍只收那一個子元素,React.Children.only 不會壞;同 Breadcrumb 把截斷層放進連結元素的作法)。
-// 只包連續的字(字串 / 數字,例 `{count} 個專案` 併成一層):使用端自帶的圖示、自訂元件照原樣當 flex 項目、吃外層 gap,
-// 等於原生的 startIcon / endIcon(`<a><Download />下載報表</a>` 與 `startIcon={Download}` 同一個 DOM 形狀)。
+// 只包連續的字(字串 / 數字,例 `{count} 個專案` 併成一層):使用端自帶的圖示、自訂元件照原樣當 flex 項目、吃外層 gap。
+// 圖示大小跟原生相同時才等於原生的 startIcon / endIcon(`<a><Download size={16} />下載報表</a>` 與 `startIcon={Download}` 同一個 DOM 形狀、同幾何;
+// 前面的圖示 = 下方 iconSize:xs / sm / md 16、lg 20;尾端箭頭 = DISCLOSURE_INDICATOR_SIZE 10 / 12 + DISCLOSURE_INDICATOR_STROKE_PX + absoluteStrokeWidth)。
+// 大小不同(例 lucide 預設 24)時圖示照它自己的大小排,字跟著右移 —— 本函式不改使用端圖示的大小。
 // 只有空白的那段不包(flex 容器本來就不畫它)。沒有字可包 → 原樣交回同一個值,呼叫端不 clone。
 // 子節點不是 ReactNode 陣列 / 字(例:render-prop 函式)也原樣交回。
 const LABEL_SPAN_CLASS = 'px-1'
