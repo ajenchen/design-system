@@ -28872,6 +28872,24 @@
       "quote": "A,b各自什麼",
       "reason": "問 BL-507 兩個選項的內容:協調者照 tmp/wip-2026-11-25-backup/notes/b168/tbl-bl507-material.md 答並附現行版 / B 靜止截圖,不另收任務",
       "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "好了嗎",
+      "goal": false,
+      "reason": "問進度:協調者答還沒好、列剩下的步驟,不另收任務"
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "「Fable 5.2 超高算力核對：還沒開。要等您下一則訊息，那一輪才能開工作階段。」我要怎麼做",
+      "goal": false,
+      "reason": "問怎麼讓核對工作階段開得了:這則訊息本身就讓那一輪能開,協調者當輪開了 Fable 5.2 超高算力的 tblb 規格核對,不另收任務"
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "所以還要多久？",
+      "goal": false,
+      "reason": "問剩餘時間:協調者照實估計並列變數,不另收任務"
     }
   ]
 }
