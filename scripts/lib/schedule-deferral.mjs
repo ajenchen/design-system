@@ -1,4 +1,4 @@
-// schedule-deferral.mjs —— 「不把該做的往後排」的判定(純函式;BL-NEW-1,目標缺口 G5)。
+// schedule-deferral.mjs —— 「不把該做的往後排」的判定(純函式;BL-555,目標缺口 G5)。
 //
 // @implements AGENTS.md#自主執行 canonical 「**反 pattern**(禁):「省工」「下次再做」「下個 session」」 sha:ca7e5f2b251f
 //
@@ -22,7 +22,7 @@
 // 設計依據:AI 推導(kind c),不是業界一手來源的轉述:把「範圍往後移要有權者核可、有理由」套到本 repo 的待辦正本,
 //   三種理由對應 AGENTS.md#canonical-decision-authority(user 拍板 / human-only)與依賴順序。2026-12-15 實讀的 Wikipedia Change control、
 //   Scope creep、Scrum.org Product Backlog 都不是一手規範來源,且 Scrum.org 那句談的是估大小的取捨、不是排順序,不作依據;PMI 403、Atlassian 404 沒讀到。
-//   待辦:BL-NEW-1 evidence 另記「找一手來源(PMBOK / Scrum Guide 原文)再比對」的追蹤。
+//   待辦:BL-556 追蹤「找一手來源(PMBOK / Scrum Guide 原文)再比對」。
 
 // human-only scope id 不在這裡另列:唯一正本 = AGENTS.md#canonical-decision-authority 落成的 approval-evidence.mjs humanOnlyAuthorityScopes()
 // (2026-12-16 合回點:原本這裡自編 5 個 id,其中 4 個不在正本裡,check-agents-bootstrap A8b 抓出,改成直接讀正本)。

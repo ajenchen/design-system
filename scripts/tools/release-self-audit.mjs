@@ -176,7 +176,7 @@ const AFTER_EXCLUDE = /^\s*(?:之後|以後|之前|以前|後|前|才)/u
 //      估計所在子句另有述語(「最快今天 15 點可合併，請你說」)= 估計修飾的是合併、不是請求 → 不排除。
 //   「祈使不算估計」是 AI 推導(規格核對建議 + 協調者例句「最快明天上午可以請你說」= 未來許可),寧可多擋一次也不放過真請求。
 // NARROW_HEAD_EXCLUDE / NARROW_GAP_FILLERS / headExcludes / narrowHeadExcludes 住 packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs
-// (2026-12-15 BL-NEW-2 → 0.1.0-beta.167:lib/ask-route.mjs 的 M13 消費同一支,M37 一份判準兩處消費)。
+// (2026-12-15 BL-570 → 0.1.0-beta.167:lib/ask-route.mjs 的 M13 消費同一支,M37 一份判準兩處消費)。
 const NARROW_AFTER_EXCLUDE = /^\s*(?:那句|那段)?\s*(?:先|也)?(?:不算|作廢)/u
 const ESTIMATE_FRAME_EXCLUDE = /(?:最快|最早|最慢|最晚)\s*(?:今天|明天|後天|今晚|明早|明晚|下週|下周|週[一二三四五六日]|[0-9０-９]+\s*(?:點|號|日|\/))/u
 const MODAL_REQUEST_TAIL = /(?:可以|能夠|能)\s*(?:請|麻煩|煩請)(?:你|您)?(?:直接|就)?\s*$/u

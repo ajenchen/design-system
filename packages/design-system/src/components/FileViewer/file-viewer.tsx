@@ -387,7 +387,7 @@ const Toolbar: React.FC<ToolbarProps> = ({
         // FileViewer 整體是 overlay,chrome 屬其 raised surface(同 DropdownMenuContent line 244)。
         // 不用 bg-surface(dark = white α8 半透明,outer 透明時失去 backdrop 洗白)。
         // 不用 bg-canvas(那是「頁面最底層」semantic,chrome 不是 page)。
-        // ChromeHeader 自帶 flex/items-center/gap-2/shrink-0/h-chrome-header-height/border-b/px-loose
+        // ChromeHeader 自帶 flex/items-center/gap-2/shrink-0/h-chrome-header-height/border-b/pt-px/px-loose
         'bg-surface-raised',
       )}
     >

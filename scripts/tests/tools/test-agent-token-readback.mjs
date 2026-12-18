@@ -308,7 +308,7 @@ test('--record 讀收據:--receipts 一張或幾張、--receipt 是單張的寫�
   assert.match(receiptFilesOf({ receipts: true }).problem, /要用 = 接檔名/)
 })
 
-test('BL-NEW-4 --ci-head:CI 那一輪跑在 PR head、tree 與合回點 head 逐字相同 → 記那一輪(不必為記帳再推一輪);tree 差一個字元 / 讀不到 → 不寫', () => {
+test('BL-578 --ci-head:CI 那一輪跑在 PR head、tree 與合回點 head 逐字相同 → 記那一輪(不必為記帳再推一輪);tree 差一個字元 / 讀不到 → 不寫', () => {
   const head = 'e'.repeat(40)
   const pr = 'a'.repeat(40)
   const tree = 'f'.repeat(40)

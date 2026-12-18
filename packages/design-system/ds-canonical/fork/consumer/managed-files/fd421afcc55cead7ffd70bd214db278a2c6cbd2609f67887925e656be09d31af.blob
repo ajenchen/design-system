@@ -80,9 +80,9 @@
  *                 setup 給錯 → HTTP 401、鏡像紀錄真的有 401。全程輸出不得出現 token 值。
  *   c             設定檔網址帶帳密 → GOV-NPM-REGISTRY-001,輸出不得出現那串密碼。
  *   a             拿掉消費端副本裡現在放行的弱點豁免列 → 依賴檢查擋下、指名每一列 not-in-allowlist:<網址>(0.1.0-beta.166 以前發布後讀回另跑的 (f) 是同一支選法,
- *                 0.1.0-beta.167 起只留這一支,BL-NEW-1)。
+ *                 0.1.0-beta.167 起只留這一支,BL-559)。
  *   e             https-open 發布後(--published):設定檔網址改 ftp://(每一版都擋的非 http(s) scheme)→ GOV-NPM-REGISTRY-001。0.1.0-beta.167 起由發布後讀回
- *                 的 verify-fresh-consumer-from-packed-release.mjs 搬進這裡(BL-NEW-1;那支只留等傳播);0.1.0-beta.163 起 http:// 照收,所以不用 http。
+ *                 的 verify-fresh-consumer-from-packed-release.mjs 搬進這裡(BL-559;那支只留等傳播);0.1.0-beta.163 起 http:// 照收,所以不用 http。
  *   d             同網址改送竄改過的 npm tarball → 鎖檔 SHA-512 擋下;鏡像紀錄必須真的送出竄改版。
  *   i             http-closed(鏡像只有套件那一輪)拿掉 closedNetwork 宣告 → GOV-NPM-REGISTRY-002(沒宣告不會因為連不到就自動降級)。
  *   g             設計系統 https-open 升級:候選的 package.json 多一個有弱點的相依 → GOV-UPGRADE-DEPENDENCY-001 指名它。

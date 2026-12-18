@@ -106,7 +106,7 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 function loadCompatPolicy() {
   try { return { compatPolicy: readCompatPolicy(REPO), compatPolicyError: null } } catch (e) { return { compatPolicy: null, compatPolicyError: String(e.message) } }
 }
-// 分類表的位置與查法住 scripts/lib/token-registry-lookup.mjs(只查名字的腳本不必 import 整支閘;BL-NEW-1),這裡照舊匯出
+// 分類表的位置與查法住 scripts/lib/token-registry-lookup.mjs(只查名字的腳本不必 import 整支閘;BL-340「閘的輸入縮到真的讀的」),這裡照舊匯出
 export { DS_ROOT, REGISTRY_PATH, isPrefixRow, lookup }
 const AGGREGATOR = 'styles/tokens.css'
 /** 主人規格的點名句開頭(C7 丙;寫法定義住 token-system.spec.md「誰可以讀」) */

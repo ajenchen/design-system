@@ -1995,7 +1995,7 @@ export function guardingCiRuns(runs, ciWorkflowFile) {
  * 讀不到任何一樣 = unreadable(不當成綠、也不當成沒有)。transport / readCiWorkflow 只給測試注入。
  */
 export function readFullSuiteState(repository, headSha, ciWorkflowFile, {
-  // BL-NEW-4 附加(0.1.0-beta.167):給了 mainSha 才照「相對 main 的改動」判(合併前那一輪);沒給 = 照舊要全套(最嚴)
+  // BL-578 附加(0.1.0-beta.167):給了 mainSha 才照「相對 main 的改動」判(合併前那一輪);沒給 = 照舊要全套(最嚴)
   mainSha = null,
   selectPreMerge = (head, main) => readPreMergeSelection(head, main),
   readBase = (sha) => readBaseCiEvidence(repository, sha, ciWorkflowFile, { transport }),
@@ -2052,7 +2052,7 @@ export function readFullSuiteState(repository, headSha, ciWorkflowFile, {
 }
 
 /**
- * BL-NEW-4 附加:這個 head 相對 main 的改動,合併前那一輪要跑哪些 job(選法只有一份:ci-steps-for-changes.mjs --scope --pre-merge;
+ * BL-578 附加:這個 head 相對 main 的改動,合併前那一輪要跑哪些 job(選法只有一份:ci-steps-for-changes.mjs --scope --pre-merge;
  * 不 import —— 那支載入時讀 package.json,發版自我稽核的假專案沒有,見 scripts/lib/ci-job-names.mjs 檔頭)。
  * 比較基準 = git merge-base <main> <head>(本機;這個 PR 在 main 上的全部改動,同 CI 正式 PR 那一輪的 diff(main, 合併 commit))。
  * 選法讀工作樹的 ci.yml 與腳本:本機 HEAD 不是這個 head、或追蹤中的檔有未提交改動 → 讀不出(不拿別份內容判)。
@@ -2073,7 +2073,7 @@ export function readPreMergeSelection(headSha, mainSha, { git = (args) => run('g
 }
 
 /**
- * BL-NEW-4 附加:比較基準那個 main commit 上守護 main 的那一輪 CI —— 讀法只有一份(scripts/lib/ci-full-suite.mjs readBaseCiEvidence,
+ * BL-578 附加:比較基準那個 main commit 上守護 main 的那一輪 CI —— 讀法只有一份(scripts/lib/ci-full-suite.mjs readBaseCiEvidence,
  * CI 的 full-suite job 也呼叫它;規格核對必修 1),這裡只補 release:auto 的傳輸(curlGitHub)。
  */
 export function readBaseCiEvidence(repository, sha, ciWorkflowFile, { transport = curlGitHub } = {}) {
@@ -3493,7 +3493,7 @@ export function rollupRowIsRed(item = {}) {
 }
 
 /**
- * 發布後讀回 main 那一輪是紅的、而且不重跑也不等(planProtectedMainCiRerun 兩者皆否)時怎麼辦(純函式;BL-NEW-4 規格核對必修 3)。
+ * 發布後讀回 main 那一輪是紅的、而且不重跑也不等(planProtectedMainCiRerun 兩者皆否)時怎麼辦(純函式;BL-578 規格核對必修 3)。
  * rows = protectedMainCiRows 的結果(null = 讀不到)。分法與發布前那一段相同(rollupRowIsRed / rollupRowIsAborted):
  *   讀不到 → unreadable(停,沒有通過的證據不等於通過);紅的每一列都是被取消 / 逾時 → no-verdict(那一輪沒有裁決,main 沒有壞,
  *   不開 incident:印原因、重讀 —— ci.yml 的 cancel-in-progress 讓 main 前進一個 commit 就會取消發布那一輪);
@@ -3545,7 +3545,7 @@ export function selectPublishRun(rows, protectedMainSha) {
 // readback 的完成條件 npm-exact-version-fresh-consumer:npm 上這一版在空資料夾 init → npm 安裝 → setup:all → build 通過。
 // 執行面 = release-workflow.json automation.publishedConsumerWorkflow(.github/workflows/verify-published-consumer.yml 的 verify job:
 // 先 scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs --published 等傳播,再 scripts/lib/registry-install-runner.mjs
-// --published 建全新專案;0.1.0-beta.167 起只建這一支,BL-NEW-1);這裡只派工與讀回結論(整個 run 的結論),不在本機重做。
+// --published 建全新專案;0.1.0-beta.167 起只建這一支,BL-559);這裡只派工與讀回結論(整個 run 的結論),不在本機重做。
 
 const PUBLISHED_CONSUMER_EVENTS = Object.freeze(['repository_dispatch', 'workflow_dispatch'])
 export const PUBLISHED_CONSUMER_DISPATCH_EVENT = 'verify-published-consumer'
@@ -4651,7 +4651,7 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
   const release = releaseRead.state === 'found' ? releaseRead.release : null
   const publishRunRead = readLatestRun(repository, publishWorkflow.file, releaseCommitSha)
   const publishedConsumerRead = release ? readPublishedConsumerRun(workflow, version) : null
-  // BL-NEW-4:發布不再一律等 main 那一輪 CI(見 publish 那一段 mainCiWaitVerdict),那一輪改在發布之後讀回 —— 已發布就讀發布那個 commit 的(complete / pending / failed / unreadable)
+  // BL-578:發布不再一律等 main 那一輪 CI(見 publish 那一段 mainCiWaitVerdict),那一輪改在發布之後讀回 —— 已發布就讀發布那個 commit 的(complete / pending / failed / unreadable)
   const releaseMainCiRows = release && releaseCommitSha ? protectedMainCiRows(workflow, repository, releaseCommitSha) : undefined
   const releaseMainCi = releaseMainCiRows === undefined ? null : releaseMainCiRows === null ? 'unreadable' : checkRollupStatus(releaseMainCiRows)
   // 只讀回這一輪要升級的 consumer:`upgrade: on-request` 的沒被要求就不讀、不派工、不算完成條件
@@ -4695,7 +4695,7 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
     branch,
     headSha,
     protectedMainSha: main?.sha || null,
-    // BL-NEW-4:main 的 tree 與第一個 parent(合併前的 main)—— 判「main 的內容 = 某個 PR head 已驗過的內容」用
+    // BL-578:main 的 tree 與第一個 parent(合併前的 main)—— 判「main 的內容 = 某個 PR head 已驗過的內容」用
     protectedMainTree: typeof mainTree === 'string' && /^[a-f0-9]{40}$/.test(mainTree) ? mainTree : null,
     protectedMainParentSha: typeof main?.parents?.[0]?.sha === 'string' ? main.parents[0].sha : null,
     releaseMainCi,
@@ -4944,7 +4944,7 @@ function printReport(workflow, observation, json, { summarize = false } = {}) {
         ? `session 專案資料夾 ${folderState.folder || ''} 停在 ${String(folderState.head || '').slice(0, 12)},還沒同步到發布的 ${String(folderState.publishedSha || '').slice(0, 12)} —— npm run release:auto 會用兩樹更新同步(BL-542)`
         : sessionFolderSyncMessage({ ...folderState, reason: folderState.plan?.reason, locked: folderState.plan?.locked })}`)
     }
-    // BL-NEW-4:已發布那個 commit 上 main 那一輪 CI 的發布後讀回(綠不印)
+    // BL-578:已發布那個 commit 上 main 那一輪 CI 的發布後讀回(綠不印)
     if (observation.releaseMainCi && observation.releaseMainCi !== 'complete') {
       print(`   ${observation.releaseMainCi === 'pending' ? '⏳' : '🔴'} 已發布的 ${observation.tag} 那個 commit 上 protected main 那一輪 CI:${observation.releaseMainCi}(發布後讀回;release:auto 等到綠才算這次發版完成,紅照 incident 處理)`)
     }
@@ -5162,9 +5162,9 @@ function advanceConsumerOwnedUpgrades(observation, { dispatchedConsumers, opened
 }
 
 /**
- * BL-NEW-4(0.1.0-beta.167;2026-12-15 hotfix 166 實測:main d944c7ad 的 tree ae046c0a = PR #200 head a56957c1 的 tree,
+ * BL-578(0.1.0-beta.167;2026-12-15 hotfix 166 實測:main d944c7ad 的 tree ae046c0a = PR #200 head a56957c1 的 tree,
  * 那個 head 的全套 run 49494370757 已綠,release:auto 仍等 main run 49500806794 約 35–40 分 —— 同一棵樹再驗一次,沒有新資訊):
- * 合併後要不要等 protected main 那一輪 CI 跑完才發布(純函式;判定表在 release-workflow.test.mjs「BL-NEW-4」)。
+ * 合併後要不要等 protected main 那一輪 CI 跑完才發布(純函式;判定表在 release-workflow.test.mjs「BL-578」)。
  *
  * 不等只有一種情形,四項全成立(M37:比的是「main 這棵樹已被驗過」這個性質本身,不是名字、MERGED 或時間):
  *   1. main 的 tree 與 PR head 的 tree 都是 40 碼,而且逐字相等(同一棵樹 = 逐位元同一份內容);
@@ -5225,7 +5225,7 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
     const report = printReport(workflow, observation, json)
     const incomplete = report.steps.find(step => step.status !== 'complete')
     if (!incomplete) {
-      // BL-NEW-4:發布那個 commit 上 main 那一輪 CI 在發布之後讀回(發布前若因「同一棵樹已在 PR head 驗過」沒等它)。
+      // BL-578:發布那個 commit 上 main 那一輪 CI 在發布之後讀回(發布前若因「同一棵樹已在 PR head 驗過」沒等它)。
       // 綠 → 往下;還在跑 → 等(與發布、讀回、consumer 並行,不再排在發布前面);紅 → 沒有裁決的重跑一次(BL-121 / BL-528 同一套),其餘停下當 incident;讀不到 → 停。
       const releaseMainCi = observation.releaseMainCi
       if (releaseMainCi && releaseMainCi !== 'complete') {
@@ -5456,7 +5456,7 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
       invariant(mainRollup !== 'failed',
         `protected main(${String(observation.protectedMainSha).slice(0, 12)})的 CI 是紅的,不得發布 —— ` +
         `合併之後那一輪才是真正要出貨的那份程式碼。先修 main 再發。(紅的項目:${names})`)
-      // BL-NEW-4:main 的樹 = 某個 PR head 已驗過的樹 → 不等(main 那一輪照跑,發布後讀回);其餘照舊等
+      // BL-578:main 的樹 = 某個 PR head 已驗過的樹 → 不等(main 那一輪照跑,發布後讀回);其餘照舊等
       const mainCiWait = mainRollup === 'pending' ? readMainCiWait(workflow, observation) : null
       if (mainCiWait && !mainCiWait.wait) {
         console.log(`   不等 protected main 的 CI(${String(observation.protectedMainSha).slice(0, 12)}):${mainCiWait.reason};main 那一輪照跑,發布後讀回`)

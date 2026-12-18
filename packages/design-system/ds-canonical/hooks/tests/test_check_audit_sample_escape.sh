@@ -259,7 +259,7 @@ expect_pass_silent "BR12. 同一串「、」相連、r6 改成「全文」→ �
 br_cwd_hook "讀 tmp/notes/s1.md,tmp/notes/r6.md 照做"
 expect_pass_silent "BR13. 同一串「,」相連、r6 改成「全文」→ 放行(BR10 的另一面)"
 
-# ── 派工 effort 要等於 user 說的算力檔(BL-NEW-3)──
+# ── 派工 effort 要等於 user 說的算力檔(BL-571)──
 # 對照表只住 packages/governance/canonical/providers.json <provider>.runtime.effortLabels;下面的複本(EF6–EF9)證明 hook 讀的是正本、不是自己帶的清單。
 # 錨:2026-12-01 派工原句含「fable 5.2 超高算力」配 effort max;2026-12-04 派工「由 user 指名用 Fable 5.2、超高算力」配 xhigh。
 run_effort() { # run_effort <prompt> <effort(空 = 沒寫)> [corpus root]

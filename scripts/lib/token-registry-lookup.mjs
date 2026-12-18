@@ -2,7 +2,7 @@
  * token 分類表的位置與查法(純常數 + 純函式,不讀檔):token-creation-invariant(閘本體)與只要「查一個名字落在哪一列」的
  * 腳本(token-twin-invariant、test-density-subtree-token-parity)共用這一份。
  *
- * 為什麼從閘本體搬出來(BL-NEW-1,0.1.0-beta.167):依改動選 job 把「腳本 import 到的每個檔」寫出的路徑都當成那支腳本讀的範圍。
+ * 為什麼從閘本體搬出來(BL-340「閘的輸入縮到真的讀的」,0.1.0-beta.167):依改動選 job 把「腳本 import 到的每個檔」寫出的路徑都當成那支腳本讀的範圍。
  * 瀏覽器那兩支原本為了這三個常數 / 一個函式 import 整支 token-creation-invariant,連帶把它 C11 掃的
  * ds-canonical 整個資料夾算進 verify-browser-field-dialog-steps / verify-browser-layout 的範圍 —— 改任何治理文件都選到這兩個 job,
  * 但兩支腳本實際只讀 DS 原始碼與分類表。查法本身沒變,只換住處;閘本體照舊 re-export,既有 import 不必改。

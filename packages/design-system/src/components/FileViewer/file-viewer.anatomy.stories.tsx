@@ -116,8 +116,8 @@ export const Overview: Story = {
           <div className="bg-canvas text-foreground" style={{ height: 420 }}>
             <div className="h-full w-full flex flex-col">
               {/* Toolbar:實際是 ChromeHeader(file-viewer.tsx),高 --chrome-header-height 隨密度 md 48 / lg 56、左右 px-loose 16;
-                  示意圖讀同兩個 token,不寫死(2026-12-12 前寫死 h-14 px-6 = 56 / 24,稽核 L-36) */}
-              <div className="h-[var(--chrome-header-height)] shrink-0 flex items-center justify-between bg-surface-raised border-b border-divider px-[var(--layout-space-loose)]">
+                  示意圖讀同兩個 token,不寫死(2026-12-12 前寫死 h-14 px-6 = 56 / 24,稽核 L-36);pt-px 同 ChromeHeader 抵回底線那 1px(BL-634) */}
+              <div className="h-[var(--chrome-header-height)] shrink-0 flex items-center justify-between bg-surface-raised border-b border-divider pt-px px-[var(--layout-space-loose)]">
                 <span className="text-body-lg text-foreground">工具列 — 檔名 + 縮放 / 資訊 / 下載 / 關閉</span>
                 <span className="text-caption text-fg-muted">--chrome-header-height(md 48 / lg 56,隨密度）</span>
               </div>
@@ -482,8 +482,8 @@ export const ColorMatrix: Story = {
           style={{ width: 720 }}
         >
           <div className="bg-canvas">
-            {/* 高與左右內距同上方「元件總覽」示意圖:讀 ChromeHeader 的兩個 token(稽核 L-36) */}
-            <div className="h-[var(--chrome-header-height)] flex items-center px-[var(--layout-space-loose)] bg-surface-raised border-b border-divider">
+            {/* 高與左右內距同上方「元件總覽」示意圖:讀 ChromeHeader 的兩個 token(稽核 L-36);pt-px 同 ChromeHeader 抵回底線(BL-634) */}
+            <div className="h-[var(--chrome-header-height)] flex items-center pt-px px-[var(--layout-space-loose)] bg-surface-raised border-b border-divider">
               <span className="text-body-lg text-foreground">Toolbar — bg-surface-raised</span>
             </div>
             <div className="flex">

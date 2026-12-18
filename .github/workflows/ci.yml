@@ -39,7 +39,7 @@ jobs:
   # 算出這次要跑哪些瀏覽器 job(needs: ci-scope + if: contains(...run, '<自己>'));治理類 job 照舊每次都跑。
   # 全套:push 到 main、手動,以及改到分類不到的路徑 / 共用設定 / 選 job 的程式本身 / ci.yml 的 jobs 以外(正式 PR 另加:CI 設定 .github/workflows/** 改了)。
   # 草稿 PR 的每個瀏覽器 job 跟「它自己上一次 success 的狀態」比(cache,verify job 每次都存);沒有可比的就跟 main 最新比。
-  # 正式(非草稿)PR、草稿轉正式 = 合併前那一輪(mode pre-merge,BL-NEW-4 附加 0.1.0-beta.167):跟 main 最新比這個 PR 的全部改動,
+  # 正式(非草稿)PR、草稿轉正式 = 合併前那一輪(mode pre-merge,BL-578 附加 0.1.0-beta.167):跟 main 最新比這個 PR 的全部改動,
   # 選到的照跑、其餘略過;release:auto 合併前用同一份選法重算,並要略過的 job 在 main 那一輪綠(scripts/lib/ci-full-suite.mjs)。
   # 必過的 Verify 逐個判:略過的必須正好是這裡點名的、結果是 skipped(印「依改動略過:理由」),其餘必須 success。
   ci-scope:
@@ -537,7 +537,7 @@ jobs:
           # 測試用靜態伺服器收尾不等連線排空(0.1.0-beta.167 BL-519):scripts/lib/a11y-static-server.mjs 的 stop() 在還有 preconnect /
           # 送到一半的連線時時限內回來,只呼叫 server.close() 的對照組逾時。本機 127.0.0.1、不連網,約 4 秒。
           node scripts/tests/test-server-close-drain.mjs
-          # 瀏覽器閘收尾不等關不掉的瀏覽器(0.1.0-beta.167;prune 草稿 BL-NEW-1 第 1 點「收尾空等」):lib/launch-browser.mjs closeBrowsersAtExit
+          # 瀏覽器閘收尾不等關不掉的瀏覽器(0.1.0-beta.167;BL-046:prune 草稿併進的 CI 加速那一項第 1 點「收尾空等」):lib/launch-browser.mjs closeBrowsersAtExit
           # 同時關、最多等 5 秒就結束行程(以前依序關,--single-process 的 Chromium 不理 Browser.close 時每個多等 30 秒)。假瀏覽器子行程,約 10 秒。
           node scripts/tests/test-close-browsers-at-exit.mjs
           # 參考樹安裝(2026-12-04,PR #187):兩支 DataTable job 的參考建置與 visual-regression.yml 重拍都用 HEAD 的程式

@@ -10,7 +10,7 @@ name: Verify published consumer
 run-name: Verify published consumer ${{ inputs.version || github.event.client_payload.version || 'newest (scheduled)' }}
 
 # BL-220(2026-12-04,user:「此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋」)。
-# 一個 job 兩步(0.1.0-beta.167 BL-NEW-1):① scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs 的 --published 模式等那一版在
+# 一個 job 兩步(0.1.0-beta.167 BL-559):① scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs 的 --published 模式等那一版在
 # npm 讀得到(三個套件、tarball 位元組 = registry 公布的 integrity);② 共用安裝驗證 --published:README 那一行 npm exec init → 那個 repo 自己的
 # CI 步驟(安裝 = setup:all〔鎖定安裝 + 簽章 + 弱點 + 治理檢查〕+ governance:check + audit:a11y 與它要的 build)+ 必紅的對照組。
 # (合併前的 ci.yml verify-fresh-consumer job 跑的是打包模式:本 commit 打包的套件。)
@@ -47,7 +47,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # 0.1.0-beta.167(BL-NEW-1)起一個 job:先等那一版在 npm 讀得到(等傳播、exit 3 分類、寫出 version output),再用共用安裝驗證建全新專案。
+  # 0.1.0-beta.167(BL-559)起一個 job:先等那一版在 npm 讀得到(等傳播、exit 3 分類、寫出 version output),再用共用安裝驗證建全新專案。
   # 0.1.0-beta.166 以前是兩個 job,第一個自己也建一次全新專案 → setup:all → build + 對照組 (e)(f),與共用驗證重複(實測 2.5 機器分,
   # run 49459926552);兩支都不是對方的子集 —— 只在 verify 的等傳播與 exit 3 分類、version output、排程最新版留在第一步,(e) 搬進共用驗證的
   # 發布後對照組,其餘(全新專案、setup:all、build、(f) = 共用的 (a)、integrity 比對)只留共用那一支。
