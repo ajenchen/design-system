@@ -305,7 +305,8 @@ export const IntegrateRouterLink: Story = {
 //   邏輯 gap 回歸鎖。play() 開摺疊選單並斷言摺疊項目為可點 <a href>(role=menuitem 落在 anchor 上,
 //   非外層 div = 無 nested-interactive)。此處以 `<a onClick prevent>` 模擬 React Router / Next Link。
 //   2026-12-18 加:沒摺疊的 asChild 項(首頁)截斷層必須在消費者的 <a> 裡面、連結樣式合併到 <a> 上
-//   (breadcrumb.spec.md「都縮到 min-w-0 後 CSS truncate 開啟 + Tooltip 補完整文字」;修前截斷層不存在,元素 child 不截斷)。
+//   (breadcrumb.spec.md「都縮到 min-w-0 後 CSS truncate 開啟 + Tooltip 補完整文字」;修前截斷層不存在,元素 child 不截斷);
+//   摺疊進選單的 <a> 本身是 menuitem、點得到(修前點了不導航)。
 export const IntegrateRouterLinkAutoCollapse: Story = {
   name: '整合 Router Link — 自動摺疊保留導航',
   // 回歸鎖的夾具(play 斷言),不是給讀者看的範例:讀者版只留「整合 React Router / Next.js Link」一則(稽核 M052;story-rules「Technical probe visibility」)
@@ -366,13 +367,15 @@ export const IntegrateRouterLinkAutoCollapse: Story = {
     // 開摺疊選單(BreadcrumbEllipsis 預設 aria-label = 顯示折疊路徑)
     const ellipsis = await canvas.findByLabelText('顯示折疊路徑')
     await userEvent.click(ellipsis)
-    // 核心回歸斷言:摺疊進 dropdown 的 router-link 必保留為可點 <a href="/org/team">(修前會被丟掉 → anchor 不存在)。
-    // 註:DS DropdownMenuItem 內部把 children 包進 role="presentation" 的 MenuItem(role=menuitem 在 Radix Item 層),
-    //   故不斷言 anchor 自身 role;直接驗「導航目標的 anchor 存在且文字對」= 連結保留的真義。dropdown portal 到 body。
+    // 核心回歸斷言:摺疊進 dropdown 的 router-link 必保留為可點 <a href="/org/team">(修前會被丟掉 → anchor 不存在)。dropdown portal 到 body。
+    // 2026-12-18 起 DropdownMenuItem asChild 把選單項合併到 <a> 本身:<a> 就是 menuitem、點得到(修前 <a> 被包在
+    //   role="presentation" 的列視覺裡、pointer-events none,滑鼠點不到、Enter 點的是外層 div → 不導航)。
     await waitFor(async () => {
       const link = document.querySelector('a[href="/org/team"]')
       await expect(link, '摺疊的 router-link「產品團隊」應保留為可點 <a href="/org/team">(修前退化成純文字)').not.toBeNull()
       await expect(link?.textContent).toContain('產品團隊')
+      await expect(link?.getAttribute('role'), '選單項應合併到消費者的 <a> 上(<a> 本身是 menuitem)').toBe('menuitem')
+      await expect(link && getComputedStyle(link).pointerEvents, '<a> 要點得到(不可繼承列視覺的 pointer-events: none)').not.toBe('none')
     })
     // 收尾關摺疊選單:Radix DropdownMenu(modal)開著時對背景 nav 上 aria-hidden,背景麵包屑連結
     // 仍 focusable → axe aria-hidden-focus。斷言已驗完,按 Escape 還原(選單開只為跑斷言,關掉無損展示)。

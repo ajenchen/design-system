@@ -469,23 +469,38 @@ interface DropdownMenuItemProps
 const DropdownMenuItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Item>,
   DropdownMenuItemProps
->(({ className, children, startIcon, startIconClassName, startContent, avatar, description, readingMode, tag, badge, endIcon, shortcut, selected, disabled, disabledReason, ...props }, ref) => {
+>(({ className, children, startIcon, startIconClassName, startContent, avatar, description, readingMode, tag, badge, endIcon, shortcut, selected, disabled, disabledReason, asChild, ...props }, ref) => {
   // 虛擬游標的框只在鍵盤模態下畫(對齊 :focus-visible 啟發式;SSOT = hooks/use-input-modality.ts)
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const size = useRowSize()
   const endContent = buildEndContent(size, badge, endIcon, shortcut)
   const reasonId = React.useId()
   const explained = Boolean(disabled && disabledReason)
+  // asChild(2026-12-18 修):選單項本身 = 消費者的元素(<a href> / router Link),Radix 的 role / 反白 / 鍵盤合併到它上面、列的視覺放進它裡面(同 BreadcrumbLink asChild);原本 Slot 合併到 MenuItem
+  //(role 被 presentation 蓋掉、整列 pointer-events-none),<a> 成了標籤裡的子元素,麵包屑收合選單的連結滑鼠點不到、Enter 不導航。child 不是元素時照一般選單項。
+  const ownElement = asChild && React.isValidElement<{ children?: React.ReactNode }>(children) ? children : null
+  const row = <MenuItem
+      size={size} startIcon={startIcon} startIconClassName={startIconClassName}
+      startContent={startContent} avatar={avatar}
+      description={description} readingMode={readingMode}
+      tag={tag} endContent={endContent} disabled={disabled}
+      // Pure visual — Radix parent handles role/aria/interaction
+      role="presentation"
+      className="!bg-transparent hover:!bg-transparent pointer-events-none"
+    >
+      {ownElement ? ownElement.props.children : children}
+    </MenuItem>
 
   return withDisabledReason(
     <DropdownMenuPrimitive.Item
       ref={ref}
+      asChild={ownElement != null}
       // 2026-07-05:typeahead 只比對 label——children 為字串時 auto-forward textValue,避免 Radix
       // fallback 拿整段 textContent(label+description+badge+shortcut 串接)比對。consumer 顯式
       // textValue 在 {...props} 較後 spread,仍優先。
       textValue={typeof children === 'string' ? children : undefined}
       className={cn(
-        radixItemClass,
+        radixItemClass, ownElement && 'block', // 消費者的 <a> 是 inline:要跟 Radix 預設的 div 一樣 block,反白底色才是整列
         radixCursorClass(cursorByKeyboard),
         // 2026-07-04 Q2 拍板:selected bg 勝 hover/highlighted(bg 是唯一選中指示器,被 hover 洗掉
         // = 選中資訊消失)。對齊 MenuItem(menu-item.tsx selected 時關 hover bg)+ Ant Menu(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/menu/style/theme.ts#L100-L104)
@@ -501,22 +516,7 @@ const DropdownMenuItem = React.forwardRef<
       {...disabledReasonItemProps(disabled, explained, reasonId, props)}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
     >
-      <MenuItem
-        size={size}
-        startIcon={startIcon}
-        startIconClassName={startIconClassName}
-        startContent={startContent}
-        avatar={avatar}
-        description={description} readingMode={readingMode}
-        tag={tag}
-        endContent={endContent}
-        disabled={disabled}
-        // Pure visual — Radix parent handles role/aria/interaction
-        role="presentation"
-        className="!bg-transparent hover:!bg-transparent pointer-events-none"
-      >
-        {children}
-      </MenuItem>
+      {ownElement ? React.cloneElement(ownElement, undefined, row) : row}
     </DropdownMenuPrimitive.Item>,
     explained, reasonId, disabledReason,
   )
