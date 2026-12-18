@@ -26810,11 +26810,12 @@
         "block": "quality",
         "component": "quality-classes"
       },
-      "title": "元素 <PopoverAnchor asChild> 寫在 <PopoverTrigger> 前面時,浮層位置不對:React 18 / 19 正式建置 Radix 的錨點都停在已脫離的舊觸發鈕(0×0);可見判定守門(BL-665)之後這種寫法是藏起來,要改成貼在 PopoverAnchor",
-      "suggestion": "讓 Popover 不論 Anchor 與 Trigger 誰先寫,Radix 的錨點都是 PopoverAnchor(例:DS 的 PopoverTrigger 在同一組登記了 PopoverAnchor 時不讓 Radix 的 Trigger 外層交錨點,或 PopoverAnchor 在 Trigger 拿掉外層之後重交一次);overlay-placement-invariant 的 A-anchor-mismatch-hidden 元素錨點順序那一格改成要求貼在錨點、看得到,C-anchor-mismatch-exists 那一格改用另一種不一致的寫法(不然守門的突變紅不了任何列)",
+      "title": "元素 <PopoverAnchor asChild> 寫在 <PopoverTrigger> 前面時,在 @radix-ui/react-popper 1.4.3 / 1.5.0(DS 鎖檔的 popover 1.3.4、範圍內的 popover 1.4.0)上浮層位置不對:Radix 的錨點停在已脫離的舊觸發鈕(0×0),可見判定守門(BL-665)之後是藏起來;popper 1.5.1 起(popover 1.4.1)已貼元素錨點。要讓舊版 popper 上也貼在 PopoverAnchor",
+      "suggestion": "二擇一:(a) 讓 DS 的 Popover 在 popper 1.4.3 / 1.5.0 上不論 Anchor 與 Trigger 誰先寫,Radix 的錨點都是 PopoverAnchor(例:元素 PopoverAnchor 在 Trigger 拿掉外層之後重交一次);(b) 把 DS 依賴下限升到 @radix-ui/react-popover ^1.4.1(popper 1.5.1 起 PopperAnchor 每次重畫都交回自己),鎖檔一起升,升版要另跑全部浮層閘。修好後 overlay-placement-invariant 的 C-anchor-order-by-radix「不交回」那一面會紅 —— 改成兩面都要求貼錨點、刪掉 popover.spec.md「並存」的例外;對照列 C-anchor-mismatch-exists 已改量浮層開著時只改 virtualRef.current 那一格,不用再換",
       "evidence": [
         "2026-12-18 0.1.0-beta.168 包 vanchor POC(DS 原始碼打包、真瀏覽器):<Popover><PopoverAnchor asChild><span 錨點/></PopoverAnchor><PopoverTrigger asChild><button/></PopoverTrigger>…</Popover> 在 React 18.3.1 與 React 19.3.1 的正式建置都是 translate(0px, 8px);Anchor 寫在 Trigger 後面則正常。原因:React 子樹 ref 依序接上,Trigger 外層(react-popover 1.3.4 dist/index.mjs:113 hasCustomAnchor 初值 false 時的 <PopperAnchor asChild>)的 callback ref 最後接上、蓋掉元素錨點(react-popper 1.4.3 dist/index.mjs:62-70);接著 PopoverAnchor 的 effect onCustomAnchorAdd(react-popover :86-89),Trigger 拿掉外層、按鈕重掛,錨點停在脫離文件的舊按鈕。元素錨點沒有 virtualRef effect 會重交,BL-665 的交錨修法(換包裝)碰不到這條。DS 自己的元件沒有這種寫法(DatePicker 區間有元素 PopoverAnchor 但沒有 Trigger;同族掃描見 BL-665 證據)。",
-        "2026-12-18 BL-665 防線層(e5883b2f4)之後:overlay-placement-invariant 元素錨點順序那一格量到 Radix 外殼上錨點 0px × 0px、外殼被藏、DS 錨點 160 × 20,浮層看不到(A-anchor-mismatch-hidden 綠、C-anchor-mismatch-exists 綠)—— 不再畫在 (0, 8),但也不在錨點下方;本項剩「位置要對」。"
+        "2026-12-18 BL-665 防線層(e5883b2f4)之後:overlay-placement-invariant 元素錨點順序那一格量到 Radix 外殼上錨點 0px × 0px、外殼被藏、DS 錨點 160 × 20,浮層看不到(A-anchor-mismatch-hidden 綠、C-anchor-mismatch-exists 綠)—— 不再畫在 (0, 8),但也不在錨點下方;本項剩「位置要對」。",
+        "2026-12-18 0.1.0-beta.168 合回點 mp43(CI run 50217739714 Verify browser range-latest 紅 C-anchor-mismatch-exists;修正 commit 299cabf46):範圍內最新依賴解析到 popover 1.4.1 / popper 1.5.1(2026-12-17 發行),PopperAnchor 的 effect 每次重畫都交回 `virtualRef?.current || ref.current`(react-popper 1.5.1 dist/index.mjs 96–101 行;1.4.3 / 1.5.0 只在有 virtualRef 時交回),元素錨點寫在前面那一格量到 Radix 錨點 160 × 20、看得到、貼元素錨點;鎖檔(popover 1.3.4 / popper 1.4.3)與釘 popover 1.4.0(popper 1.5.0)的樹仍是 0 × 0、藏起。popover 的 Trigger / Anchor 程式 1.3.4 到 1.4.1 沒變,差在 popper。閘改成依 popper 發行檔有沒有那一行判這一格(C-anchor-order-by-radix,期望反過來時兩棵樹都紅),對照列改量每版都不一致的換節點那一格;只套守門突變時範圍內最新依賴的樹靠換節點那一格紅 A-anchor-mismatch-hidden"
       ],
       "verifiedAt": "2f991b841"
     },
