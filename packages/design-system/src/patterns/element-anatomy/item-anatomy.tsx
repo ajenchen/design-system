@@ -34,7 +34,7 @@ export interface InlineActionConfig {
   /**
    * 這一顆暫時不能按(宿主仍可用;例:尋找列沒有相符結果時的「上一筆 / 下一筆」)。
    * 長相照 inline-action.spec.md「互動狀態」表「自身停用」列(圖示 `text-fg-disabled`、游標 not-allowed、滑過 / 按住不變色不出底色,M24 停用 > 弱化);
-   * 走原生 `disabled`(同 Button 沒給停用原因時:Tab 跳過、提示不出,button.spec.md「disabled」段)。
+   * 走原生 `disabled`(Tab 跳過;滑過仍出提示,同 Button 沒給停用原因的原生停用)。
    * 宿主停用 / 唯讀時整組本來就不渲染,與這個欄位無關。
    */
   disabled?: boolean

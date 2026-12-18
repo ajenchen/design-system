@@ -108,7 +108,7 @@ Inline action 由宿主元件渲染，消費者只需宣告 intent：
 
 Field 內部根據自己的 size 決定 icon 尺寸、hover 背景大小、視覺層級。消費者不需要知道這些。
 
-**一顆或多顆、單顆停用**(0.1.0-beta.168):Field 的 `endAction` 收一顆或一個陣列(`InlineActionConfig | InlineActionConfig[]`;Row 家族的 `inlineActions` 本來就是陣列,下方「Escape hatch」host 表)。陣列每一顆都是同一支 `ItemInlineAction`,所以尺寸、右緣距離、色、滑過、焦點框、提示、aria-label 與清除 × 完全同一套;顆與顆之間 = 上方「多個 Inline Action 並排」的 `gap-2`(就是外框的元素間距),陣列順序 = 畫面左到右。單顆暫時不能按 → 那一顆傳 `disabled: true`:長相照「互動狀態」表「自身停用」列,走原生 `disabled`(同 `../../components/Button/button.spec.md` 沒給停用原因的停用:Tab 跳過、提示不出);宿主停用 / 唯讀時整組照舊不渲染。
+**一顆或多顆、單顆停用**(0.1.0-beta.168):Field 的 `endAction` 收一顆或一個陣列(`InlineActionConfig | InlineActionConfig[]`;Row 家族的 `inlineActions` 本來就是陣列,下方「Escape hatch」host 表)。陣列每一顆都是同一支 `ItemInlineAction`,所以尺寸、右緣距離、色、滑過、焦點框、提示、aria-label 與清除 × 完全同一套;顆與顆之間 = 上方「多個 Inline Action 並排」的 `gap-2`(就是外框的元素間距),陣列順序 = 畫面左到右。單顆暫時不能按 → 那一顆傳 `disabled: true`:長相照「互動狀態」表「自身停用」列,走原生 `disabled`(Tab 跳過;滑過仍出提示,同 `../../components/Button/button.spec.md` 沒給停用原因的原生停用);宿主停用 / 唯讀時整組照舊不渲染。
 
 ```tsx
 // 尋找列:清除 + 上一筆 / 下一筆,沒有相符結果時上下兩顆停用

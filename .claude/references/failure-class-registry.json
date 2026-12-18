@@ -3161,8 +3161,8 @@
  },
  {
   "ref": "packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#API 設計",
-  "sha": "70c5b9890451",
-  "reason": "宣告式寫法的說明與範例(宿主渲染、使用端只宣告 intent;Field 的 endAction 收一顆或陣列、陣列順序 = 畫面左到右、單顆 disabled),沒有另外可判的條件:陣列與 disabled 由型別層擋(InlineActionConfig | InlineActionConfig[]、disabled?: boolean;npm run build:lib),停用的樣子是 ItemInlineActionButton 既有的停用樣式(本段不另定);AI 在使用端寫多顆框內小鈕時照這段用陣列、不改走 endSlot + Button(0.1.0-beta.168 fieldacts 新寫時判)"
+  "sha": "9c39f6ee25eb",
+  "reason": "宣告式寫法的說明與範例(宿主渲染、使用端只宣告 intent;Field 的 endAction 收一顆或陣列、陣列順序 = 畫面左到右、單顆 disabled),沒有另外可判的條件:陣列與 disabled 由型別層擋(InlineActionConfig | InlineActionConfig[]、disabled?: boolean;npm run build:lib),停用的樣子是 ItemInlineActionButton 既有的停用樣式(本段不另定);AI 在使用端寫多顆框內小鈕時照這段用陣列、不改走 endSlot + Button(0.1.0-beta.168 fieldacts 新寫時判;規格核對 r1 更正停用那句為「Tab 跳過;滑過仍出提示」後重判,仍只有文字)"
  },
  {
   "ref": "packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Inline action 共用元件",
