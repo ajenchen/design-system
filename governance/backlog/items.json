@@ -27374,6 +27374,31 @@
         "block": "no-miss",
         "component": "miss-similar"
       }
+    },
+    {
+      "id": "BL-691",
+      "oldIds": [],
+      "title": "ChromeHeader leadingRail 左格的右邊線只畫在中間 28px(控制項高),跟收合側欄的右邊線斷開(md 上面斷 10px、下面斷 9px),沒有「連成一線」",
+      "kind": "engineering",
+      "rootCause": "chrome-header-leading-rail-border-follows-control-height",
+      "status": "done",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168(價值閘 ①:user 看得到 —— AppShell 主頁首左上那條短線浮在切換鈕旁邊、接不上側欄邊線;BL-634 量測時發現,修前就這樣;同一個檔 chrome-header.tsx,接在 bl634 包之後串行做)",
+      "suggestion": "packages/design-system/src/patterns/header-canonical/chrome-header.tsx leadingRail 模式的左格(w-[var(--sidebar-width-icon)] … border-r border-divider)在 header 的 items-center 底下高度 = 裡面的控制項(28),右邊線跟著只有 28px;要讓右邊線從頁首頂一路接到底線、再接側欄的右邊線。注意 BL-634 之後頁首有 pt-px:左格只做 self-stretch 只撐得到內容框(y 1–46),最上面 y 0 還是斷 1px —— 要用不受上內距影響的畫法(例:左格自己往上抵 1px,或線改由頁首這一層畫)。先查 2026-05-21 那次 user 要的「連成一線」原話(chrome-header.tsx 該段註解只有轉述),改之前量收合 / 展開兩種狀態與兩種密度",
+      "evidence": [
+        "2026-12-17 BL-634 量測(本包建置,AppShell「primary-header」範例,md、視窗 1280×800,臨時量具 /private/tmp/claude-501/s/554901159354/scratchpad/rail-probe.mjs,不在 repo):左格上緣 10、高 28、border-right 1px;側欄展開右緣 240、收合後右邊線在 x = 47 那一欄(外框右緣 48);收合時截圖逐欄看 x = 47:左格的線只在 y 10–37,頁首底線在 y 47,側欄右邊線從 y 48 往下 —— 中間 y 38–46(下面斷 9px)與頁首頂 y 0–9(上面斷 10px)沒有線;lg 照閘日誌(32px 鈕上緣 12)推算上 12 / 下 11。修前(上緣 9.5、高 28)同樣只有 28px,不是 BL-634 造成",
+        "packages/design-system/src/patterns/header-canonical/chrome-header.tsx leadingRail 段註解:「2026-05-21 v2 user 抓:rail 右側加 `border-r border-divider`,sidebar 收合到 icon mode 時 rail 右 border = sidebar 右 border 連成一線(visual continuity)」(轉述,不是 user 原話)",
+        "2026-12-18 修法(0.1.0-beta.168 包 rail,29488b7d4):先查 2026-05-21 那次 user 原話(8329015a1 commit 訊息「User verbatim 2026-05-21」):「toggle button的容器右側應該要有分隔線吧該分隔線在sidebar收合時，會跟sidebar右側的分隔線連成一線」;chrome-header.tsx 左格改成 -mt-px … self-stretch … pt-px —— 撐滿內容框、往上抵掉頁首的 pt-px、自己再補 pt-px,置中格跟右邊那一格同一個(總高 − 2),鈕的位置不變;程式註解改引原話逐字(原本是轉述);header-canonical.spec.md 補「`leadingRail` 左格 —— 右邊線從頁首頂畫到底線」一段",
+        "2026-12-18 修後實量(同一台機器,臨時量具 /private/tmp/claude-501/s/554901159354/scratchpad/rail-probe2.mjs,不在 repo;bl634 建置 → rail 建置):左格 md [10,38] → [0,47]、lg [12,44] → [0,55],鈕 md 上緣 10 / lg 12 不變;側欄收合外框右緣 md 48、lg 64(右邊線那一欄 x 47 / 63)",
+        "2026-12-18 閘(scripts/gates/browser/header-tabs-slot-invariants.mjs 新 H4,rail 建置):正常量測 exit 0、PASS 208 / FAIL 0 / 儀器失效 0 —— H4-左格 md 0–47 中線 24、lg 中線 28;H4-連成一線 md x 47 展開 48 列 / 收合 88 列都是線,lg x 63 展開 56 列 / 收合 96 列都是線;--selftest exit 0 —— 對照組「左格只有鈕高」md 左格 9.5–38.5、斷在 y 0–9 與 39–46,lg 11.5–44.5、斷在 y 0–11 與 45–54,兩種密度 H4-左格、H4-連成一線(收合)都紅;H1 不再把左格當控制項量。修前建置跑閘被「建置比原始碼舊」守衛擋(守衛正確),修前數字用上面的量具;閘的紀錄跑在 commit 之前、內容相同的工作樹上,commit 上的閘交 PR CI",
+        "2026-12-18 規格核對 r1 必修 1(abee6143d):新規格段沒有閘宣告,test:gate-reachability「改到就要判」紅 → header-tabs-slot-invariants.mjs 檔頭三行 @implements(H4 量的句子),H4 不量的五句(左格寬與水平置中、原話出處、指向 3. Vertical rhythm、展開時整條的理由、指向閘)登記 failure-class-registry.json textOnlyRules;gate-reachability 基準 header-canonical.spec.md 還沒著落的段 14 → 13;test:gate-reachability、implements-trace --check-files、governance:generate / check exit 0",
+        "2026-12-18 像素基線(scripts/gates/browser/data-table-baseline.mjs,bl634 建置 → rail 建置,--set=stories):--only=primary-header 兩則有變 —— AppShell「primary-header」範例(元素 534、幾何 1、class 1、style 0、像素 19,只有左格那個 div 0,10,48,28 → 0,0,48,47,像素全在 x 47 那一欄 y 0–9 與 38–46)併進該鍵本版已生效的那一筆宣告;樣板 apps-template-appshell-primary-header--default 同樣變動,但它是 2026-12-16 BL-584 才加、main 還沒有,CI 的比對範圍只含兩份建置都有的範例,本版不在比對範圍、不宣告(宣告了反而紅「宣告的鍵不在比對範圍」);--only=full-page 兩則沒有表格 = 儀器失效(不是通過,本來就不宣告)"
+      ],
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "doneRef": "0.1.0-beta.168"
     }
   ],
   "nonTaskPrompts": [
