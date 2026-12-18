@@ -512,7 +512,7 @@ function ReadonlyDisplay({
           </span>
         )
       }
-      // 截斷必附 tooltip(tooltip.spec.md:30)— 改消費 truncated-text primitive(同 input.tsx:257 同型修;
+      // 截斷必附 tooltip(tooltip.spec.md:30)— 改消費 truncated-text primitive(同 input.tsx:264 同型修;
       // display='tag' 路徑由 Tag 內建 useTruncated 自管,text 路徑原本裸 truncate = gap)
       if (isTextDisplay) {
         // 有值前綴:包一層行內列放前綴 + 文字;字級留在外層(contract (e)),前綴 ↔ 文字 gap-2 = 編輯態欄位的 gap-2(contract (d) 編輯幾何減外框);
@@ -983,7 +983,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
         aria-controls={listboxId}
         aria-label={ariaLabel}
         // a11y(2026-07-04):div-based role=combobox 的 <label for> 無效,接 FieldLabel labelId
-        // (field-context.ts labelId jsDoc 明文);consumer aria-label 優先(對齊 slider.tsx:170 guard canonical)。
+        // (field-context.ts labelId jsDoc 明文);consumer aria-label 優先(對齊 slider.tsx:171 guard canonical)。
         aria-labelledby={ariaLabel ? undefined : fieldCtx?.labelId}
         aria-invalid={error || undefined}
         // 值處理中(Field 家族 loading):跟 Input wrapper 同樣標 aria-busy(field-controls.spec.md「Loading state」)
