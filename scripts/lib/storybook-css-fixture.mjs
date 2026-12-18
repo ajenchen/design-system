@@ -112,7 +112,7 @@ export async function startStorybookCssFixture(staticRoot, { source, label, titl
 
 /** 有突變的打包:設定逐項對應 startStorybookCssFixture 裡的 CLI 旗標(檔頭「原始碼突變」),外加只對 DS 原始碼套用突變的外掛 */
 async function bundleMutated({ source, label, mutate, outfile }) {
-  const dsSrc = path.join(ROOT, 'packages', 'design-system', 'src') + path.sep
+  const dsSrc = path.join(ROOT, 'packages/design-system/src') + path.sep
   let mutateError = null
   try {
     await build({

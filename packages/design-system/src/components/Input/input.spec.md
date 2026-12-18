@@ -95,7 +95,7 @@ startIcon 不隨 value 變化——它描述的是 input 的用途，不是 valu
 |------|------|------|
 | 顯示/隱藏密碼 | `Eye` / `EyeOff` | toggle `type="password"` ↔ `type="text"` |
 | 清除內容 | `X` | 清空 value，有值時出現、清空後消失 |
-| 尋找列的上一筆 / 下一筆 | `ChevronUp` / `ChevronDown` | 跳到上 / 下一個相符結果；沒有相符結果時 `disabled`（同 VS Code 尋找框，`../../patterns/element-anatomy/inline-action.spec.md`「Escape hatch」世界級對照） |
+| 尋找列的上一筆 / 下一筆 | `ChevronUp` / `ChevronDown` | 跳到上 / 下一個相符結果；沒有相符結果時 `disabled`（沒有下一筆可跳；單顆停用的寫法見 `../../patterns/element-anatomy/inline-action.spec.md`「一顆或多顆、單顆停用」） |
 
 清除按鈕消失後不佔位——input 自然擴展。多顆時每一顆與清除 × 同一套（尺寸、右緣距離、色、滑過、焦點框、提示），顆與顆之間 `gap-2`；**不要改用 `endSlot` + `Button`**（長相不同一套，`../../patterns/element-anatomy/inline-action.spec.md`「Same-row consistency rule」）。`endSlot` 只留給宣告式表達不出的（例：框內小鈕當選單觸發），裡面用公開的 `ItemInlineActionButton` / `ItemInlineAction`、不傳 `size`（同檔「Escape hatch」規則）。
 
