@@ -27655,6 +27655,56 @@
         "block": "no-miss",
         "component": "miss-sentences"
       }
+    },
+    {
+      "id": "BL-703",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "①",
+      "rootCause": "field-end-action-single-config-no-public-slot-primitive",
+      "orderReason": "排 0.1.0-beta.168(元件功能那一版;①:擁有者在產品端看到框內鈕不齊)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "title": "Input 的尋找列(上一筆 / 下一筆)放不進框裡跟清除 × 同一套:endAction 只收一顆、endSlot 裡又沒有公開的框內小鈕零件可用(ItemInlineActionButton 是 @internal、E.2 擋 import),產品只能拿 Button iconOnly text xs —— 滑過底色 24 對 18、右緣 17 對 13、圖示 foreground 對 fg-muted(workspace 回報)",
+      "suggestion": "照既有 inline action 規格擴宣告式 API:InlineActionConfig 加 disabled(原生停用,樣式照 ItemInlineActionButton 既有的自身停用);Input / NumberInput 的 endAction 收一顆或陣列(陣列順序 = 畫面左到右,跟清除 × 同一套尺寸 / 右緣 / 色 / 滑過 / 焦點 / 提示);endSlot 由欄位包 RowSizeProvider,slot 裡沒寫 size 的零件跟欄位同一檔;ItemInlineAction / ItemInlineActionButton 由 @internal 改公開、只給宿主 slot 用(要接 Radix asChild 的選單觸發鈕這種 endAction 表達不出的情形),RowSizeProvider 等接線零件照舊內部;E.2 改照生成的排除清單擋接線零件(原本擋到公開零件、漏掉 subpath);FileViewer 縮放框 ⌄ 改公開寫法(不傳 size、外包 Tooltip、TooltipTrigger 放最內側);Input 展示 EndAction 加尋找列範例。workspace 把 endSlot + Button xs 換成 endAction={[清除?, 上一筆, 下一筆]}。",
+      "source": [
+        {
+          "date": "2026-12-18",
+          "quote": "可以把上下按鈕變成inline action放在輸入框裡面嗎？目前這樣的做法很醜且不整齊",
+          "ref": "workspace 2026-12-18 回報:擁有者向產品提出的要求(問句)、TT 轉述(轉述,資料;不是擁有者對 DS API 的拍板,原話沒對過對話紀錄 —— manifest 這一份寫 quotesUnverified)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-18 回報要點(workspace 162 → 尋找與取代,下游資料、不是 DS 核准;triage = 協調者交接夾 2026-12-18-workspace-162-find-inline-action.triage.json,workspace commit 80c3984):產品用 Input endSlot + Button iconOnly variant=\"text\" size=\"xs\" 放上一筆 / 下一筆,回報(沒實量)滑過底色 24 對 18、右緣 17 對 13、圖示 foreground 對 fg-muted → fg-secondary;app-code 不能 import ItemInlineActionButton,規格那句「(b) 用 Button iconOnly 達成視覺一致」不成立。DS 開這個 API 的依據 = 下游回報 + 既有 inline action 規格推得出(inline-action.spec.md「多個 Inline Action 並排」間距 gap-2、「互動狀態」自身停用、「實作要求」必須有 Tooltip、「尺寸對照」),不是 user 定的。",
+        "2026-12-18 fieldacts 包 M29 三欄(基底 4450eba5c):多顆框內小鈕的寫法 owner = inline-action.spec.md「API 設計」與「Escape hatch」(基底只寫 Field endAction?: InlineActionConfig 一顆、多 tier 走 slot,slot 裡「(b) 用 Button iconOnly 達成視覺一致」與 Same-row consistency rule 互相矛盾);公開 / 內部判準 owner = ui-development.md「Public component vs Internal primitive canonical」(b) 組合 primitive —— consumer 把自己內容塞進去才完整的算公開(ItemIcon / ItemAvatar 先例),基底卻把 ItemInlineAction(Button) 列在符號級 @internal 例子(出處:2026-07-17 da3 T2 AI 判 internal;「app-code 不可直接 import L3 primitive」那句源自 AI commit 387ce460e,沒有 user 原話);程式 item-anatomy.tsx 標 @internal;check_canonical_propagation.sh E.2 照匯入路徑判,凡從 item-anatomy 匯入一律擋(基底 E.2 hook 的 L3_IMPORT_PATTERN 只比路徑,三個名字只寫在提示訊息裡),所以連公開的 ItemIcon 也擋,從 patterns/element-anatomy 子路徑匯入接線零件反而不擋。規格與程式在 slot 那句互相矛盾、沒有 user 定過的畫面相反。",
+        "2026-12-18 量測(storybook-static,Input 展示 EndAction 的尋找列,md;臨時量具不進 repo):清除 × / 上一筆 / 下一筆三顆在靜止、滑過、鍵盤焦點三狀態逐項 0 差異 —— 圖示 16、可點範圍 16×16、滑過底色 18×18 oklch(0 0 0 / 0.02)、圖示色 oklch(0 0 0 / 0.45) = fg-muted → 滑過 0.65 = fg-secondary、焦點框 solid 2px offset 2px;最右顆圖示右緣到外框 13(--field-px 12 + 邊框 1)、顆與顆間距 8 / 8。停用(打入沒有相符的字):上一筆 / 下一筆圖示 0.25 = fg-disabled、游標 not-allowed、滑過不出底色、Tab 從輸入框跳過它們落在清除;清空後清除消失、兩顆仍停用。對照組(M32 先證明會紅):同一外框塞回改版前寫法(取自 Button 展示 icon-only 的「設定 xs」真 DOM),同一比較器三狀態都判不一致 —— 滑過底色 24×24、右緣 17(兩顆間距 16)、圖示 color(srgb 0.15 0.15 0.15) = foreground、可點範圍 24×24,與回報的 24 / 17 / foreground 吻合。",
+        "2026-12-18 尺寸跟欄位的兩面對照(esbuild 靜態渲染,臨時量具):endSlot 裡不傳 size 的 ItemInlineActionButton / ItemInlineAction 在 Input / NumberInput sm / md / lg 量到圖示 16 / 16 / 20;同一段渲染接基底的 input.tsx / number-input.tsx 量到 16 / 16 / 16(lg 欄位裡錯成 md)。FileViewer 縮放框 ⌄(open-snapshot):圖示 16、滑過底色 18×18、右緣 13、滑過出現提示「開啟縮放選單」、點開選單後指標移開仍 data-state=open 維持滑過底色、Esc 關選單焦點回到 ⌄;四支 FileViewer 範例靜止時都沒有提示浮出(curated 基線不受影響)。",
+        "2026-12-18 檢查:hooks:test test_check_canonical_propagation.sh 通過(E.2.1 RowSizeProvider 擋、E.2.5 公開零件放行、E.2.6 subpath 多行 as 別名擋、E.2.7 namespace import 擋、E.2.8 排除清單讀不到 exit 70);E.2 修前修後兩面:基底 hook 擋公開 import(rc 2)、漏 subpath 接線零件(rc 0),新 hook 反過來(rc 0 / rc 2);inline-action-hand-craft-invariant 與 --selftest、gen-design-system-barrel --check 與 test-gen-design-system-barrel、implements-trace --check-files(改到的檔 + 宣告改到的規格段的 21 支)、gate-reachability、add-reciprocal-pointers --check、build:lib、typecheck:stories、governance:check 都 exit 0。"
+      ]
+    },
+    {
+      "id": "BL-704",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "inline-action-slot-content-unguarded",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:沒有 user 看得到的錯 —— DS 內宿主 slot 已沒有 Button(FileViewer 本版改公開零件),CI 不紅,user 沒要求;fieldacts 包把「slot 裡用公開 ItemInlineAction / ItemInlineActionButton、Button 不放進 endSlot / inlineActionsSlot」寫成規則、目前只登 textOnlyRules,記下缺的機械面)",
+      "goalLink": {
+        "block": "ssot",
+        "component": "ssot-half"
+      },
+      "title": "宿主 slot(Input / NumberInput 的 endSlot、TreeView / Sidebar 的 inlineActionsSlot)裡放 Button iconOnly 沒有檢查抓得到:inline-action-hand-craft-invariant 只判手刻圖示鈕、不分析 slot 內容,它的 --selftest 還把「inlineActionsSlot 裡放 Button iconOnly」列成合法寫法",
+      "suggestion": "先量 DS 與 workspace 現有幾處(M32 第五問划算)再決定:擴既有 inline-action-hand-craft-invariant(CI)或使用端 fork 也有的 check_pattern_invariants(寫入期),在 endSlot / inlineActionsSlot 的 JSX 值裡找 <Button iconOnly>,提示改 ItemInlineAction / ItemInlineActionButton;同步改 selftest 的 src/good/slot.tsx 夾具,並把 inline-action.spec.md「Escape hatch」那句從 textOnlyRules 換成 @implements 引文",
+      "evidence": [
+        "2026-12-18 fieldacts 包:scripts/gates/static/inline-action-hand-craft-invariant.mjs 檔頭 gate-contract 只判宿主子樹裡手刻的 <button>/<Button> 圖示鈕,selftest 夾具 src/good/slot.tsx 是 inlineActionsSlot 裡放 Button iconOnly 而判合法;failure-class-registry.json textOnlyRules 的 inline-action.spec.md#Escape hatch 與 input.spec.md#endAction 的常見模式 兩列理由寫明這兩句目前沒有閘、由 AI 寫使用端 slot 時照做。"
+      ],
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [
