@@ -27614,6 +27614,47 @@
         "component": "quality-classes"
       },
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-701",
+      "oldIds": [],
+      "title": "核准閘把沒有核准的訊息判成核准:在列待決清單(「需要我拍板的:Button 改成紅色,Tabs 間距」「先把待決的 Button 改成紅色記進 backlog 就好」「…三件,還在想」)、「A、不 A」或連寫「A 不 A」的發問(「Button 改成紅色的話,可以、不可以各有什麼影響」「Button 改成紅色好不好」「Button 改成紅色可以嗎」「…如何」「…有沒有問題」「Button 是不是改成紅色比較好」)、開頭「好的、」「沒問題、」與直答字後面接頓號(「好的、壞的範例各一個」)都判成 user 核准或整包授權",
+      "kind": "engineering",
+      "rootCause": "approval-language-list-frame-and-enumeration-comma",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168。價值閘 ②(弄壞已做好的:核准閘是 user 對 UI / UX 改動的授權閘,待決清單與發問被判成核准 = AI 可以不經 user 決定就改畫面;與同版 consentlist 修掉的發版同意「列舉裡提到的字被當成指示」同一形狀,協調者派工的 consent 補掃要修項)",
+      "suggestion": "已做(783bc6cc8):(1) LEADING_BARE_APPROVAL_PATTERN 與直答樣式的結尾字元拿掉頓號(頓號是並列,後面一定接同一串的下一項);(2) 新增「在列待決」框語清單 PENDING_DECISION_FRAME_PATTERNS(待決 / 需要我拍板 / 待我決定 / 還在想 / 把那件改動記進清單或 backlog / 列成清單),整則訊息出現就不構成核准,接在 messageCannotAuthorize 一處管點名、直答與待辦沿用三條路;(3)「A、不 A」並列加發問字、連寫「A 不 A」都算問句;(4) 發問句本身沒點名目標時整則不構成核准(在問前面那件事);(5) 點名子句那一路改照 isQuestionSentence 判(原本只認是否 / 要不要 / 能不能 / 可不可以與問號,句尾嗎 / 呢與如何這類疑問詞都漏),句中的 V 不 V(是不是 / 有沒有 / 會不會 / 需不需要…)算問句,子句只剩追問字(「可以嗎」「如何」「你覺得呢」)整則不構成核准;被「問我 / 不要問 / 不管 / 無論」帶著的說法不算問句(「Button 改成紅色,不要問我要不要」照舊放行)。分界:前面是否定的框語(「不需要我拍板」)、主詞是你的「還在想」、做完再記(「先改,再記進 backlog」)照舊不擋;真的多目標指示(「Button 改成紅色、Tabs 改成藍色」)照舊放行",
+      "evidence": [
+        "2026-12-18 包 consentappr 783bc6cc8:本機(無 node_modules 副本):hook 測試 test_check_substantive_edit_approval_preflight.sh 528/528、test_inject_pending_self_audit.sh / test_stop_passive_logging.sh / test_stop_self_audit.sh / test_check_propose_discipline.sh / test_record_release_consent.sh 皆過;test-authority-decision-evidence、test-release-consent、test-check-agents-bootstrap 皆 0;provider-adapter-generator.test 30/30;implements-trace --check-files 0;governance:check 0;每處修正拿掉後對應測試格紅、還原綠(18z1–18z5、18z20–18z28、18z40–18z48、18z60–18z70、Test 11 / 11b / 14c);本機約 1448 則真實 user 訊息逐則比改前改後核准判定,改變 0 則;沒量到(缺依賴,交 CI):test-product-template-init(找不到 repo 內 npm)、test-fork-governance 1 格(TSX parser 不在)",
+        "2026-12-18 回放:本機 1446 則真實 user 訊息逐則比改前改後判定(視覺與非視覺兩種目標各一次),改變 0 則;三則對照句都量得到改變(量具有效)",
+        "2026-12-18 已知分界(刻意保守):框語整則生效,「Button 改成紅色。需要我拍板的還有 Tabs 間距」連 Button 也擋;整包授權也套框語,「可以,只有 UI/UX 需要我拍板,其餘自主」在 UI 目標上擋下(正符合那句話自己的保留);方向都是少認核准"
+      ],
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      }
+    },
+    {
+      "id": "BL-702",
+      "oldIds": [],
+      "title": "lib/_turn_boundary.sh 的 governance_human_texts 漏掉 AI 忙時 user 送來的訊息(紀錄裡是 attachment / queued_command,沒有 role 欄):AI 工作中 user 說的糾正不進糾正收集(stop_passive_logging.sh)、說「收到」也停不了自我稽核提醒(inject_pending_self_audit.sh);node 端 humanPromptsOfTranscript 早就收這種訊息,兩邊不一致",
+      "kind": "engineering",
+      "rootCause": "turn-boundary-human-texts-misses-queued-prompts",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168。價值閘 ①(user 看得到的錯:AI 工作中 user 送來的糾正沒被收進糾正紀錄,/codify-corrections 漏掉,user 得再講一次);協調者派工的 consent 補掃要修項",
+      "suggestion": "已做(783bc6cc8):只改 human-text 模式 —— 預篩另收含 queued_command 的行,attachment.type queued_command + commandMode prompt + origin.kind human + 不是 isMeta 判成 user,文字取 attachment.prompt(字串或文字塊陣列),判準與 approval-evidence.mjs promptRecordOrigin 的 attachment 分支一致;回合切片的 marks 模式不動(動了會移動每支 Stop hook 的 LAST_USER_LINE)",
+      "evidence": [
+        "2026-12-18 包 consentappr 783bc6cc8:本機(無 node_modules 副本):hook 測試 test_check_substantive_edit_approval_preflight.sh 528/528、test_inject_pending_self_audit.sh / test_stop_passive_logging.sh / test_stop_self_audit.sh / test_check_propose_discipline.sh / test_record_release_consent.sh 皆過;test-authority-decision-evidence、test-release-consent、test-check-agents-bootstrap 皆 0;provider-adapter-generator.test 30/30;implements-trace --check-files 0;governance:check 0;每處修正拿掉後對應測試格紅、還原綠(18z1–18z5、18z20–18z28、18z40–18z48、18z60–18z70、Test 11 / 11b / 14c);本機約 1448 則真實 user 訊息逐則比改前改後核准判定,改變 0 則;沒量到(缺依賴,交 CI):test-product-template-init(找不到 repo 內 npm)、test-fork-governance 1 格(TSX parser 不在)",
+        "2026-12-18 回放:本機 21 份對話紀錄,marks 輸出改前改後逐份相同 21/21;human-text 多出的正好是 node 端認成 user 的 39 則排隊訊息,0 份不一致"
+      ],
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-sentences"
+      }
     }
   ],
   "nonTaskPrompts": [
