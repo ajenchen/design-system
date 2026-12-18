@@ -1055,6 +1055,8 @@ export const TRACKING_COUNT_RE = /記追蹤\s*[:：]?\s*(\d+)\s*條/
  * 所以報告自己宣告記了幾條:沒有宣告 = 量不到該記幾條 → instrument(儀器失效,不是通過);宣告的條數跟標記行數不同
  * = 有發現該進草稿卻沒標(或多標)→ 紅;標記行沒寫草稿裡的編號 → 紅並指名行號。純函式。
  * 回 { problems, instrument, marked, declared }(marked = 標記行數,declared = 宣告的 N,沒有宣告 = null)。
+ * 程式碼框(``` 圍起來的行)不比:那是貼上的工具輸出或指令原文,不是核對者標的發現
+ *(錨:0.1.0-beta.168 ovsize r1 報告貼了 --check-draft 的輸出,其中「報告的「記追蹤」逐行對草稿」被當成一條沒寫編號的標記、條數也多算一行)。
  */
 export function reportTrackingCheck(reportText, raw, label = 'report') {
   const ids = new Set([...(raw?.backlog ?? []).map((u) => u.id), ...(raw?.newItems ?? []).map((n) => n.id)])
@@ -1062,8 +1064,10 @@ export function reportTrackingCheck(reportText, raw, label = 'report') {
   const instrument = []
   const declarations = []
   let marked = 0
+  let fenced = false
   String(reportText).split('\n').forEach((line, i) => {
-    if (!line.includes(TRACKING_MARK)) return
+    if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; return }
+    if (fenced || !line.includes(TRACKING_MARK)) return
     const count = line.match(TRACKING_COUNT_RE)
     if (count) { declarations.push({ line: i + 1, n: Number(count[1]) }); return }
     marked++
@@ -2177,6 +2181,10 @@ async function selftest() {
   expect(tc.declared === 0 && tc.marked === 0 && tc.problems.length === 0 && tc.instrument.length === 0, `沒有要記的發現、寫「記追蹤 0 條」(粗體、全形冒號也認)→ 綠(實得 ${JSON.stringify(tc)})`)
   tc = reportTrackingCheck('記追蹤 0 條\n| N1 | 新的問題 | 記追蹤 → BL-NEW-2 |', trackDraft, 'r.md')
   expect(tc.problems.length === 1 && tc.problems[0].includes('多標了 1 行'), `宣告 0 條卻有標記行 → 紅(實得 ${JSON.stringify(tc)})`)
+  tc = reportTrackingCheck(['記追蹤 1 條', '| N1 | 新的問題 | 記追蹤 → BL-NEW-2 |', '```', '=== 共用檔草稿交件檢查(報告的「記追蹤」逐行對草稿)===', '記追蹤 3 條', '```'].join('\n'), trackDraft, 'r.md')
+  expect(tc.problems.length === 0 && tc.instrument.length === 0 && tc.marked === 1 && tc.declared === 1, `程式碼框裡貼的工具輸出不算標記行、也不算宣告(實得 ${JSON.stringify(tc)})`)
+  tc = reportTrackingCheck(['記追蹤 1 條', '```', '貼上的輸出', '```', '| N1 | 新的問題 | 記追蹤 |'].join('\n'), trackDraft, 'r.md')
+  expect(tc.problems.length === 1 && tc.problems[0].startsWith('r.md:5 ') && tc.problems[0].includes('沒寫待辦編號'), `對照組:程式碼框結束後的標記行照比、沒寫編號照紅(實得 ${JSON.stringify(tc)})`)
   tc = reportTrackingCheck('記追蹤 1 條\n| N1 | 新的問題 | 記追蹤 → BL-NEW-2 |\n記追蹤 1 條', trackDraft, 'r.md')
   expect(tc.problems.length === 1 && tc.problems[0].includes('寫了 2 次(第 1、3 行)'), `「記追蹤 N 條」寫兩次 → 紅(實得 ${JSON.stringify(tc)})`)
   // 合回點的報告關(manifestReportProblems;--apply 與這裡同一支):report / noReport 二擇一,有報告逐份跑 reportTrackingCheck(兩面)
