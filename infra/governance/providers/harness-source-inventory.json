@@ -28,6 +28,8 @@
         "sha256": "5c03cd52ba533ef29bd396ab318127e5e7ce66955ffd51272b7177d7e5fb8d9f",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
+          "packages/design-system/ds-canonical/hooks/lib/_turn_boundary.sh",
+          "packages/design-system/ds-canonical/hooks/record_release_consent.sh",
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh"
