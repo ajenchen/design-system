@@ -638,7 +638,7 @@ export function manualConsentLandingHint(receipt) {
     + `;${SESSION_ID_WHERE}不知道 promptId 可只帶 --session-id,會在那個 session 的紀錄裡依原話找 user 打的那一則`
 }
 /** session 編號去哪讀(手動落地的拒收訊息與下一步共用)。 */
-const SESSION_ID_WHERE = 'session 編號 = user 說這句話的那個 session 的對話紀錄檔名(Claude Code:~/.claude/projects/<專案資料夾>/<session 編號>.jsonl;hook 收到的 session_id 也是它);'
+const SESSION_ID_WHERE = 'session 編號 = user 說這句話的那個 session 的對話紀錄檔名(Claude Code:~/.claude/projects/<專案資料夾>/<session 編號>.jsonl;hook 收到的 session_id 也是它;Claude Code 的 Bash 指令可直接讀環境變數 CLAUDE_CODE_SESSION_ID,值就是這個編號,子代理讀到的是母 session 的、也就是 user 說話的那一份);'
 
 /** 純函式(只看收據欄位):收據要有「對過紀錄、是 user 打的」才算 —— hook 記的與 agent 手動落地都一樣(⑤ 起手動落地不再豁免)。 */
 export function consentProvenanceGate(receipt) {
