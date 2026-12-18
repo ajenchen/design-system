@@ -179,9 +179,9 @@ PopoverTrigger.displayName = PopoverPrimitive.Trigger.displayName
 //
 // **重新接上 = 也換一個包裝**(2026-12-18,BL-665,workspace 回報:React 19 開發模式下,同一組有 PopoverAnchor virtualRef 又有 PopoverTrigger
 // 的 Popover 開在視窗左上角 translate(0px, 8px))。同一組有 Trigger 時,Radix 的錨點會被 Trigger 外層蓋掉:
-//   ① 第一次畫時 hasCustomAnchor 還是 false(@radix-ui/react-popover 1.3.4 dist/index.mjs:47),Trigger 外面包一層 PopperAnchor asChild(:113),
+//   ① 第一次畫時 hasCustomAnchor 還是 false(@radix-ui/react-popover 1.3.4 dist/index.mjs:47),Trigger 外面包一層 PopperAnchor asChild(popover 1.3.4 dist/index.mjs:113),
 //     它的 callback ref 掛上就 `onAnchorChange(按鈕)`(react-popper 1.4.3 dist/index.mjs:62-70);
-//   ② 同一次提交的 effect 階段,虛擬錨點的 effect 把錨點換回虛擬的(:73-82),Radix PopoverAnchor 的 effect 把 hasCustomAnchor 翻成 true(popover :86-89);
+//   ② 同一次提交的 effect 階段,虛擬錨點的 effect 把錨點換回虛擬的(react-popper 1.4.3 dist/index.mjs:73-82),Radix PopoverAnchor 的 effect 把 hasCustomAnchor 翻成 true(popover :86-89);
 //   ③ effect 被「拔掉再接上」時 —— React 19 StrictMode 掛載重放(拔掉再掛回 ref、再跑一次 effect)、React 19 `<Activity>` 由藏到顯 ——
 //     Trigger 外層的 ref 再掛一次、錨點又變回按鈕;虛擬錨點的 effect 重跑時看到 current 與上次同一個物件 → 不通知;
 //   ④ 下一次畫 hasCustomAnchor = true,Trigger 不再包 PopperAnchor、元素型別變了、按鈕重掛 —— Radix 的錨點停在已經脫離文件的第一顆按鈕,

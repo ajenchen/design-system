@@ -83,7 +83,11 @@ export const dsSourceDir = (root) => resolve(root, 'packages/design-system/src')
  * dismissable-layer 從 popover 自己的位置解析(巢狀安裝時不一定是頂層那一份)。`deferOutside` 量的是性質本身(popover 的發行檔有沒有
  * 傳 `deferPointerDownOutside: true`),不是拿版號推(M37)。解析不到 = null,呼叫端當儀器失效。
  * `react` = 這棵樹從 DS 原始碼位置解析到的 react 版號(2026-12-07:inner-click-outside 的 popover-dropped-press-unguarded 只在 React 19 的樹上有洞,見該閘)。
- * @returns {{ popover: string|null, layer: string|null, deferOutside: boolean|null, react: string|null }}
+ * `popper` / `anchorReasserts`(2026-12-18):popper 從 popover 自己的位置解析(同 dismissable-layer);`anchorReasserts` 量的是性質本身 ——
+ * popper 發行檔的 PopperAnchor effect 每次重畫都把錨點交回自己(`virtualRef?.current || ref.current`,1.5.1 起)或只在 virtualRef 換了物件才交
+ * (1.4.3 / 1.5.0 只看 virtualRef)。前者在元素 PopoverAnchor 寫在 PopoverTrigger 前面時會把錨點交回元素錨點(overlay-placement-invariant.mjs
+ * C-anchor-order-by-radix);不拿版號推(M37)。
+ * @returns {{ popover: string|null, layer: string|null, deferOutside: boolean|null, react: string|null, popper: string|null, anchorReasserts: boolean|null }}
  */
 export function radixOverlayVersions(root) {
   const find = (from, name) => {
@@ -100,7 +104,10 @@ export function radixOverlayVersions(root) {
   const version = (p) => (p ? JSON.parse(readFileSync(p, 'utf8')).version : null)
   const popoverDist = popoverPkg ? join(dirname(popoverPkg), 'dist/index.mjs') : null
   const deferOutside = popoverDist && existsSync(popoverDist) ? /deferPointerDownOutside:\s*true/.test(readFileSync(popoverDist, 'utf8')) : null
-  return { popover: version(popoverPkg), layer: version(layerPkg), deferOutside, react: version(find(dsSourceDir(root), 'react')) }
+  const popperPkg = popoverPkg ? find(dirname(popoverPkg), '@radix-ui/react-popper') : null
+  const popperDist = popperPkg ? join(dirname(popperPkg), 'dist/index.mjs') : null
+  const anchorReasserts = popperDist && existsSync(popperDist) ? /virtualRef\?\.current\s*\|\|\s*ref\.current/.test(readFileSync(popperDist, 'utf8')) : null
+  return { popover: version(popoverPkg), layer: version(layerPkg), deferOutside, react: version(find(dsSourceDir(root), 'react')), popper: version(popperPkg), anchorReasserts }
 }
 
 /**

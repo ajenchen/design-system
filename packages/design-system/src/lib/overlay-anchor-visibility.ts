@@ -22,7 +22,8 @@
  * `data-anchor-hidden`(DS 判看不到 → 藏)、`data-anchor-shown`(DS 判看得到但 Radix 藏了外殼 → 內容自己蓋回可見;
  * visibility / pointer-events 是繼承的,子元素寫回 visible / auto 就蓋得掉)。樣式 = `ANCHOR_VISIBILITY_CLASS`。
  * **蓋回可見的前提 = DS 判的就是 Radix 定位用的那一個**(2026-12-18,BL-665;`radixAnchorLost`):Radix 的錨點(context)不外露,DS 讀的是登記處。
- * 兩者分開時(BL-665 修前:React 19 重掛 ref 後 Radix 的錨點停在已脫離的舊觸發鈕;元素 PopoverAnchor 寫在 PopoverTrigger 前面),
+ * 兩者分開時(BL-665 修前:React 19 重掛 ref 後 Radix 的錨點停在已脫離的舊觸發鈕;元素 PopoverAnchor 寫在 PopoverTrigger 前面,popper 1.4.3 / 1.5.0;
+ * 浮層開著時 consumer 只改 virtualRef.current、沒有重畫 —— Radix 只在 PopoverAnchor 重畫時讀它),
  * Radix 量自己的錨點是 0×0、定位算成 `(0, sideOffset)` 並藏起外殼,DS 量登記處的卻看得到 —— 蓋回可見就畫在視窗左上角。
  * 所以 Radix 寫在外殼上的錨點大小寬高都是 0、DS 判的那一個卻有大小時,不蓋回(讓 Radix 藏著)。
  * 外殼樣式由 React 在 commit 寫入,MutationObserver 的回呼在同一輪 microtask、畫面畫出來之前跑 —— 不會先閃一下 Radix 的結果。

@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「浮層**蓋在錨點上、中心 = 錨點中心**(水平 + 垂直),碰到視窗邊推回、離邊 `collisionPadding` 8」 sha:61f16269ca1a
- * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「兩關任一關看不到就藏(看不到、點不到)」 sha:e23fba3d6e27
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「兩關任一關看不到就藏(看不到、點不到)」 sha:ac14b5eecc75
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「右鍵選單判**整個觸發區**(ContextMenuTrigger 為了密度登記的),不是定位用的那一點(`../ContextMenu/context-menu.tsx` `ContextMenuAnchor`)—— 指標打開時那一點寬高都是 0,判它會被「沒有版面」判成看不到,滑鼠打開的選單就一律隱形」 sha:ac14b5eecc75
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「所以 consumer 把 `virtualRef` 改指另一個元素時,交給 Radix 的包裝也跟著換一個 —— 浮層開著(含收起動畫中又被打開)時換錨點,浮層跟到新錨點,開不開 `coverAnchor` 都一樣」 sha:61f16269ca1a
+ * @implements-reviewed 2026-12-18: 合回點 mp43 修正 —— 本閘早就量的兩句補宣告(P-context 量右鍵選單判整個觸發區、M 列量換錨點浮層跟過去,判定不用改);「邊界案例」段另外改的是 ③ 的例子多「浮層開著時 consumer 只改 `virtualRef.current`、沒有重畫」與「並存」例外照 popper 分版(「popper 1.5.1 起(popover 1.4.1)」),都由 overlay-placement-invariant.mjs A 列量,本閘的 P / V / D / M 列判定不用改
  * @implements-reviewed 2026-12-18: 「邊界案例」段在合回時只把佔號 BL-NEW-1 / BL-NEW-3 換成正式號 BL-665 / BL-667,其餘一字未改,判定不受影響
  * @implements-reviewed 2026-12-08: BL-352 把「定位」段的「左右兩側都放不下」與「Align 對齊 canonical」兩塊搬到 elevation.spec.md「擺放」、留一句指標;「不套的兩條」與「Viewport 邊緣」改指那裡;蓋在錨點上與錨點看不看得到的規則一字未改,本閘判定不用改
  * @implements-reviewed 2026-12-08: 兩段多了「左右兩側都放不下」(BL-351,左右側浮層兩側都放不下改到上下 / 推回)與「Viewport 邊緣」那條的指標;同日那一條的「來源」改成只引 BL-351 正本有的原話(加「兩邊都放不下為何不是放在事件下？ssot?」);蓋在錨點上(coverAnchor 不介入那條)與錨點看不看得到的規則一字未改,本閘判定不用改

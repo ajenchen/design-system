@@ -2068,6 +2068,108 @@
  },
  "textOnlyRules": [
  {
+  "ref": "packages/design-system/src/components/Popover/popover.spec.md#定位",
+  "sha": "61f16269ca1a",
+  "quote": "Radix 只會把浮層貼在錨點某一側(`side` + `align`,`@radix-ui/react-popper` 1.4.3 `dist/index.mjs:148-157` 的 floating-ui `offset` / `shift` / `flip` 中介層),沒有置中蓋上的擺法 —— `PopoverAnchor` 交給 Radix 一個虛擬錨點,floating-ui 每次定位都問它的矩形,它回「浮層中心 = 錨點中心、碰邊推回」算好的左上角(`../../tokens/elevation/overlay-geometry.ts` `coverAnchorPosition`,純函式),`PopoverContent` 同時改成 bottom / start / 間距 0 / 不由 Radix 推回(`popover.tsx` `useCoverAwareAnchor`)。",
+  "reason": "「實作」那一條是怎麼做到的說明與 Radix 出處(版號、行號),沒有另外可判的條件;蓋上的位置由同段已宣告的「浮層蓋在錨點上、中心 = 錨點中心」那一句的閘量(scripts/gates/browser/overlay-cover-anchor-invariant.mjs V / D 列)。2026-12-18 改到的只有出處的版號與行號(1.2.8 → 1.4.3 dist/index.mjs:148-157)"
+ },
+ {
+  "ref": "packages/design-system/src/components/Popover/popover.spec.md#定位",
+  "sha": "61f16269ca1a",
+  "quote": "開啟、捲動、縮放視窗、浮層自己長高時 floating-ui 都會重算位置(`autoUpdate` 有觀察浮層尺寸);只有**換參考元素**要等 `virtualRef.current` 換了物件 —— Radix 才通知「錨點變了」、floating-ui 才換參考元素並重算(`@radix-ui/react-popper` 1.4.3 `dist/index.mjs:73-82`;同一組另有 `PopoverTrigger` 時另見「邊界案例」的「PopoverAnchor 與 PopoverTrigger 並存」),",
+  "reason": "Radix / floating-ui 什麼時候重算的機制說明、出處行號與一句指向,不是 DS 的要求;同一句後半「換錨點時浮層跟到新錨點」由 overlay-cover-anchor-invariant.mjs M 列量(該閘已宣告那半句)"
+ },
+ {
+  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
+  "sha": "ac14b5eecc75",
+  "quote": "【AI 推導:「整個被捲動區裁掉才藏」= 現行鎖檔 1.4.3 的行為,升版前 1.2.8 照畫;依 `../ContextMenu/context-menu.spec.md`「怎麼收起」既有一句「DS 的錨定浮層在錨點不在畫面上時藏起來、不指著別處」,沒有 user 原話】",
+  "reason": "出處註記(AI 推導、依據哪一句、當時鎖檔版號),不是要求;2026-12-18 只把鎖檔版號 1.4.1 改成實際的 1.4.3"
+ },
+ {
+  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
+  "sha": "ac14b5eecc75",
+  "quote": "② 判的錨點 = 登記處的 anchor → virtualRef → Trigger:",
+  "reason": "第 2 關判哪一個錨點的先後是實作說明(lib/overlay-anchor-visibility.ts anchorOf),沒有閘單獨量先後;同一句後半「右鍵選單判整個觸發區」由 overlay-cover-anchor-invariant.mjs P-context 量(該閘已宣告)"
+ },
+ {
+  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
+  "sha": "ac14b5eecc75",
+  "quote": "③ 蓋回可見只限 DS 判的就是 Radix 定位用的那一個**(2026-12-18,BL-665)",
+  "reason": "條目編號、日期與待辦編號(出處標記);規則本身由 overlay-placement-invariant.mjs 宣告、A 列量"
+ },
+ {
+  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
+  "sha": "ac14b5eecc75",
+  "quote": "右鍵選單定位用的那一點(兩邊都 0×0)也照判",
+  "reason": "沒有檢查量:右鍵選單指標打開時 Radix 量到的錨點與 DS 的參考都是那一點(都 0×0),判定式「DS 的參考自己也是 0×0 就不算」那一子句沒有突變;Radix 一般不藏視窗內 0×0 的那一點,拿掉這一子句畫面也看不出差別,寫在這裡是說明判定式不會誤藏右鍵選單"
+ },
+ {
+  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
+  "sha": "ac14b5eecc75",
+  "quote": "機械閘 `scripts/gates/browser/overlay-placement-invariant.mjs` A 列。",
+  "reason": "指向守 ③ 的閘,不是要求"
+ },
+ {
+  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
+  "sha": "ac14b5eecc75",
+  "quote": "【AI 推導:依同段「不指著別處」與 `../ContextMenu/context-menu.spec.md`「怎麼收起」既有一句,沒有 user 原話】",
+  "reason": "出處註記(AI 推導、依據哪一句),不是要求"
+ },
+ {
+  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
+  "sha": "ac14b5eecc75",
+  "quote": "**PopoverAnchor 與 PopoverTrigger 並存**(2026-12-18,BL-665,workspace 回報)",
+  "reason": "條目名、日期、待辦編號與回報來源(出處標記),不是要求"
+ },
+ {
+  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
+  "sha": "ac14b5eecc75",
+  "quote": "Radix 有自訂錨點時 Trigger 不再當錨點(<https://unpkg.com/@radix-ui/react-popover@1.3.4/dist/index.mjs> 113 行 `context.hasCustomAnchor ? trigger : <PopperAnchor asChild>`)",
+  "reason": "Radix 行為的說明與出處(為什麼 Trigger 只管開關);貼 PopoverAnchor 的規則由同句前半的閘量(overlay-placement-invariant.mjs 已宣告)"
+ },
+ {
+  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
+  "sha": "ac14b5eecc75",
+  "quote": "例外(BL-667,未修)",
+  "reason": "條目標記與待辦編號,不是要求"
+ },
+ {
+  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
+  "sha": "ac14b5eecc75",
+  "quote": "在 `@radix-ui/react-popper` 1.4.3 與 1.5.0 上(= DS 鎖檔的 `@radix-ui/react-popover` 1.3.4、範圍內的 1.4.0),任何 React 版本(含正式建置)",
+  "reason": "版號是哪幾版有這個行為的事實(2026-12-18 本機實測:鎖檔 popper 1.4.3 與釘 popover 1.4.0 / popper 1.5.0 的樹,元素錨點寫在前面那一格不一致;範圍內最新 popover 1.4.1 / popper 1.5.1 一致),閘依 popper 發行檔的性質判、不依版號(radixOverlayVersions anchorReasserts);「任何 React 版本(含正式建置)」沒有閘量 —— A 列 harness 一律打包 React 19 開發版,這半句依 Radix 原始碼推導(ref 依序接上與 StrictMode 無關)"
+ },
+ {
+  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
+  "sha": "ac14b5eecc75",
+  "quote": "(子樹的 ref 依序接上,Trigger 外層最後接上、蓋掉元素錨點;PopperAnchor 的 effect 只在有 virtualRef 時才交回錨點,<https://unpkg.com/@radix-ui/react-popper@1.5.0/dist/index.mjs> 97–106 行)",
+  "reason": "根因說明與出處,不是要求;結果(錨點停在已脫離的舊觸發鈕、浮層藏起來)由 overlay-placement-invariant.mjs C-anchor-order-by-radix 與 A-anchor-mismatch-hidden 量"
+ },
+ {
+  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
+  "sha": "ac14b5eecc75",
+  "quote": "popper 1.5.1 起(popover 1.4.1)PopperAnchor 的 effect 每次重畫都把錨點交回自己(`virtualRef?.current || ref.current`,<https://unpkg.com/@radix-ui/react-popper@1.5.1/dist/index.mjs> 96–101 行)",
+  "reason": "版本事實與出處;閘依發行檔有沒有這一行判(radixOverlayVersions anchorReasserts),結果由同句「這個寫法也貼元素錨點」的閘量(C-anchor-order-by-radix 交回自己那一面,在範圍內最新依賴的樹上跑)"
+ },
+ {
+  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
+  "sha": "ac14b5eecc75",
+  "quote": "消費端照範圍裝到哪一版就是哪一種,所以元素錨點仍要寫在 Trigger 後面。",
+  "reason": "給使用端的寫法建議,DS 沒有檢查使用端怎麼寫"
+ },
+ {
+  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
+  "sha": "ac14b5eecc75",
+  "quote": "根因與修法:`popover.tsx`「重新接上 = 也換一個包裝」;機械閘 `scripts/gates/browser/overlay-placement-invariant.mjs` A 列(React 19 開發版;元素錨點寫在前面那一格依這棵樹的 popper 判,鎖檔與範圍內最新依賴各跑一次)。",
+  "reason": "指向修法所在與守它的閘,不是要求"
+ },
+ {
+  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
+  "sha": "ac14b5eecc75",
+  "quote": "【AI 推導:沒有 user 原話,依 Radix 上面那一行與本段「錨點只露一小條」① 已寫的「定位用的那一個(PopoverAnchor 或 Trigger)」】",
+  "reason": "出處註記(AI 推導、依據哪幾句),不是要求"
+ },
+ {
   "ref": "packages/design-system/src/components/Chip/chip.spec.md#Layout",
   "sha": "a73d5ffd2a6c",
   "reason": "整段只有文字,沒有檢查宣告引用這一段:表格是 wrap / scroll / menu 三種排版的行為與用途說明,行為的實作與量測住 horizontal-overflow.spec.md 與它的閘(遮罩、箭頭、選到就露出來);「scroll / menu 放進有內距的容器」那句是給使用端的組法,AI 仍要做 —— 在產品的容器裡放 ChipGroup scroll / menu 時把容器左右那一份內距改由 className 帶(menu 只搬左邊),機器讀不到產品容器的組法。DS 自己的三則範例(排版對照表、超出處理原則、元件檢閱器)的 scroll 框由 scripts/gates/browser/board-scroll-edge-invariant.mjs D 段照通用規則 scroll-area.spec.md「捲動區撐到邊界」量(BL-638 修前建置兩面對照)。"
