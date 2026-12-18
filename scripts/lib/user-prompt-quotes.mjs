@@ -348,13 +348,13 @@ function queuedConsentProvenance(text, { promptId, key, recorded, allowWindow })
   const how = byNumber.length ? `被 prompt_id ${promptId} 那一回合吸收` : `原話相同、排入時間在收據記下前 ${CONSENT_QUEUED_WINDOW_MS / 60000} 分鐘內`
   const judged = pool.map((item) => ({ item, ...promptRecordOrigin(item.entry) }))
   const other = judged.find((one) => one.origin !== 'user')
-  if (!other) return { status: 'user', reason: `AI 忙時你送來的訊息(${how};${judged[0].reason})`, at: judged[0].item.at }
+  if (!other) return { status: 'user', reason: `AI 忙時你送來的訊息(${how};${judged[0].reason})`, at: judged[0].item.at, voice: judged[0].item.text }
   return { status: other.origin === 'unlabeled' ? 'unlabeled' : 'not-user', reason: `AI 忙時送來、${how}的那一則來源是「${other.reason}」`, at: other.item.at }
 }
 
 /**
  * 這則發版同意的原話是不是 user 本人打的字。回傳 { status, reason, file?, at? }:
- *   user         = 對話紀錄裡 prompt_id 那一筆的來源欄位寫明是 user 打的,而且字含這段原話;或那一回合吸收的排隊訊息
+ *   user         = 對話紀錄裡 prompt_id 那一筆的來源欄位寫明是 user 打的,而且字含這段原話(voice = 那一則 user 說的整則話,手動落地拿它判整則);或那一回合吸收的排隊訊息
  *                  (AI 忙時 user 送來的,見上方)字與原話相同、來源欄位寫明是 user 打的;
  *   not-user     = 那一筆(或那則排隊訊息)是排程 / 代理 / 背景通知 / 系統送的(promptRecordOrigin);
  *   unlabeled    = 那一筆沒有來源欄位或分不出是誰 —— 確認不了,不算;
@@ -396,7 +396,7 @@ export function consentPromptProvenance({ promptId, sessionId, quote, recordedAt
       const said = userVoiceText(record)
       if (!said) return { status: 'not-user', reason: `對話紀錄裡 prompt_id ${promptId} 那一則的內文是通知 / 摘要`, file, at }
       if (!quoteKey(said).includes(key)) return { status: 'mismatch', reason: `對話紀錄裡 prompt_id ${promptId} 那一則 user 說的話不含收據的原話(原話在轉述 / 通知框裡)`, file, at }
-      return { status: 'user', reason: `對話紀錄裡 prompt_id ${promptId} 那一則是 user 打的字(${reason})`, file, at }
+      return { status: 'user', reason: `對話紀錄裡 prompt_id ${promptId} 那一則是 user 打的字(${reason})`, file, at, voice: said }
     }
     const queued = queuedConsentProvenance(text, { promptId, key, recorded, allowWindow: !record })
     if (queued) return { ...queued, file }

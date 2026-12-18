@@ -1796,6 +1796,22 @@ export const PaidStampProbe: Story = {
     assert.throws(() => manual(CRON15, { promptId: 'p-cron-0015h', sessionId: S15 }), /RELEASE_CONSENT_NOT_USER/, '15h:帶 prompt_id 指到排程那一則 → 不記')
     assert.equal(manual('發版', { promptId: 'p-user-0015h', sessionId: S15 }).promptProvenance?.status, 'user', '15h:帶 prompt_id 指到 user 那一則 → 記')
 
+    // 15j(⑤ 同族)帶 --prompt-id 也不准只取一段:user 打「不要發版」、帶那一則的 prompt_id 落地「發版」→ 改前照記(2026-12-18 實測)
+    clean()
+    transcript(said('p-user-0015j1', '不要發版', 5 * 60 * 1000), tool('p-user-0015j1', 4 * 60 * 1000), said('p-user-0015j2', '看過了，可以改，發版', 60 * 1000))
+    assert.throws(() => manual('發版', { promptId: 'p-user-0015j1', sessionId: S15 }), /RELEASE_CONSENT_NOT_USER.*整則不是發版同意/, '15j:帶 prompt_id、從「不要發版」取「發版」→ 不記')
+    assert.equal(existsSync(CURRENT) || existsSync(resolve(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, CONSENT_CANDIDATE_DIR)), false, '15j:不寫收據也不寫暫存')
+    assert.equal(manual('可以改，發版', { promptId: 'p-user-0015j2', sessionId: S15 }).promptProvenance?.status, 'user', '15j 對照:從整則是同意的那一則取一段 → 照記')
+    // 暫存那條路也一樣:落地當下那一則還沒寫進紀錄 → 暫存;寫進去後整則不是同意 → 丟掉,不轉正
+    clean()
+    transcript(said('p-user-0015j1', '先幫我看一下 CI', 5 * 60 * 1000))
+    assert.equal(manual('發版', { promptId: 'p-user-0015j3', sessionId: S15 }).candidate, true, '15j:那一則還沒寫進紀錄 → 暫存')
+    transcript(said('p-user-0015j1', '先幫我看一下 CI', 5 * 60 * 1000), tool('p-user-0015j1', 4 * 60 * 1000), said('p-user-0015j3', '先不要發版', 60 * 1000))
+    const settled15j = settleConsentCandidates()
+    assert.deepEqual([settled15j.promoted.length, settled15j.dropped.length], [0, 1], '15j:寫進去後整則不是同意 → 暫存丟掉、不轉正')
+    assert.match(describeSettledConsent(settled15j).join('\n'), /整則不是發版同意/, '15j:丟掉要說原因')
+    assert.equal(existsSync(CURRENT), false, '15j:沒有轉正成收據')
+
     // 15i(協調者追加 2)舊位置的收據(branch__<分支>.json / <headSha>.json)沒對過 → 訊息照實說「不會再被核對、不算數」,不說 release:auto 會去對
     clean()
     const legacyHook = { ...typed15, source: 'hook-user-prompt' }

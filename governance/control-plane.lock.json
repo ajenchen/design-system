@@ -10,7 +10,7 @@
   "contractDigest": "sha256:cfd7177287aca3c76ab897f0f0221fea1a21541d0599e4a1ec1a9141729cd15f",
   "files": [
     {
-      "hash": "sha256:b637f5b70316a0b5f70d8c43e2bac42ed6fdc9011b033727522fe68104679642",
+      "hash": "sha256:f8d470b60c1b67b2cd8007d037794a7b998279af195d6ec4db8bd18f1dccd57a",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a7a1304b28f411588dadc2cbb55e452409e9d803be7c3e51c7f2207a636fb18f",
+      "hash": "sha256:52095d2e86000c68f8bc4bcc55840060da414f85457439960cfd9630d62950a5",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 143844,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:416fdb3bf6fa7644a6ddf54d392726960c4a5050f56c71807615c443cd708583",
+  "inputDigest": "sha256:3bf511cdec6127863115a97d942c71f513f0080fa69a2bb562cf5e58f1d844a1",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -566,7 +566,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:238f5ded88ffcae2c7ce2392b33269fcce253377db2fcbe1dbed1798d4fc5f18",
+  "snapshotDigest": "sha256:cd8998f87dcbfa898fd6e38f0dc7061f5e13411463e5fafdbf9f204daa355a08",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -3667,7 +3667,7 @@
         "scripts/generated/"
       ],
       "files": 1003,
-      "hash": "sha256:fc8120f96c46aabffc4fe5e3ef93489b0131ff197d0c89adb078a66e9d257a6d",
+      "hash": "sha256:9f19aa1f683e9fc4a46449327ce5813edffe19ec79b1d5cf61c8e9bfd2ca001f",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3748,12 +3748,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:7b4f6ffcc4ab5ba94202879c5e674846f4cca5f809c8270b2a23ce8b93c97084",
+      "hash": "sha256:9daf02c6ae992d9a27067ddcdddcae97fe45f39308a952ba57752c0f03669542",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-orchestrator.mjs",
-      "size": 435470,
+      "size": 436797,
       "type": "file"
     },
     {
