@@ -3302,6 +3302,12 @@
   "ref": "packages/design-system/src/tokens/uiSize/uiSize.spec.md#新元件 chrome 建立 checklist",
   "sha": "2de08b52d791",
   "reason": "只有文字、AI 仍要做:新建帶標頭的 surface 前逐條過的檢查清單(標頭會不會長高 → 固定高或靠內距、浮層用 SurfaceHeader / SurfaceFooter、非浮層操作鈕用 line-bleed / line-slot、關閉鈕尺寸),AI 在新元件的 tsx 標頭那一區與規格的 rationale 段照著做;清單本身沒有程式宣告實作(第 3 條「不自訂高度」與 header-canonical.spec.md「禁止事項」同一件事,由 chrome_header_dispatcher 守那邊的段;line-bleed / line-slot 展開值由 test-line-anchor-utilities 守 element-anatomy.spec.md「第一行中線」)。0.1.0-beta.168 BL-644 相似 bug 掃描文字族把第 5 條手寫 my-[calc(...)] 改指底層寫法時判"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/action-bar/action-bar.spec.md#五、分隔線規則",
+  "sha": "470c266d6d62",
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:改寫的孤立檢查(一顆按鈕兩側都有線時逐條檢查兩條線各自的理由,只有圖示的按鈕幾乎一定有一條沒有理由)與新加的「例外」(沒有外框、字寬固定的下拉按鈕兩側的線都屬理由 2、可以都留,縮成圖示照圖示按鈕判)是 AI 排工具列分隔線時照著判的寫法;機械面只有 action-bar-toolbar-invariant C6 在收合範例裡量「沒有一顆按鈕兩側都是分隔線」,那個範例三群的觸發鈕都只有圖示、沒有這種下拉按鈕,所以判定式不需豁免(該閘檔頭 C6 註解寫明日後範例加入要同時加豁免);test-action-divider-placement 引的「落點歸屬」一字未改(同檔 @implements-reviewed 2026-12-18)(0.1.0-beta.168 isolate 包,user 2026-12-17 定案改這段時判)"
  }
  ],
  "frozenListDue": {
