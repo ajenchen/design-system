@@ -5,7 +5,8 @@
  * @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M3 「機械 = `scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs`」 sha:6c55b6325003
  * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「`PopoverBody` / `PopoverFooter` 裡**沒寫 `size`** 的欄位(`<Field>`)、欄位控件與按鈕自動是上表 Popover 列的 **sm**」 sha:cd77d4b033be
- * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「`PopoverBody` / `PopoverFooter` 裡沒寫 size 的會自動拿到那一檔、明寫的優先」 sha:d86654df1558
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「`PopoverBody` / `PopoverFooter` 裡沒寫 size 的會自動拿到那一檔、明寫的優先」 sha:29e666c91394
+ * @implements-reviewed 2026-12-18: 合回時「定位」段另有 vanchor 包加的句子(例「所以 consumer 把 `virtualRef` 改指另一個元素時,交給 Radix 的包裝也跟著換一個」,講換錨點時浮層跟過去,由 overlay-cover-anchor-invariant.mjs 量);本閘宣告的「沒寫 size 的會自動拿到那一檔、明寫的優先」一字未改,判定不用改
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「**明寫的 `size`(寫在 Field 或控件上)永遠優先**」 sha:cd77d4b033be
  * @gate-contract
  *   保證: 從「密度和整頁不同的區塊」打開的小浮層,用觸發點那一區的密度。
