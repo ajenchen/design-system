@@ -158,8 +158,9 @@
 //       寫了 changedRange 照樣驗 consumerImpact。
 //     帳本條目的 paths(0.1.0-beta.168 包 gapfmt;draftLedgerPathProblems,交件與合回同一套):dsChanges 每一條新寫的 path 要涵蓋改過的檔至少一個
 //       (同一支 ledger.mjs pathCovers,CI release-notes-coverage「寫了卻沒改」也用它):先比這一包 base..head,涵蓋不到再比上一個發布 tag → 這一包 head
-//       (補登別包漏登記的檔,只記一行);合回時別包才帶進來的檔不算。帳本這一節同一條原本就有的 path 是照抄、不判;兩段都涵蓋不到 → 停,
-//       path 是資料夾卻沒以 / 結尾時指明要補斜線。
+//       (補登別包漏登記的檔,只記一行);合回時別包才帶進來的檔不算。兩段的改動清單 = changedFilesBetween,跟 CI changedSince 同一套 git 參數
+//       (--no-renames -z:改名的舊路徑算改過、非 ASCII 檔名原樣);consumerImpact 那份清單不換(理由見 changedFilesBetween)。帳本這一節
+//       同一條原本就有的 path 是照抄、不判;兩段都涵蓋不到 → 停,path 是資料夾卻沒以 / 結尾時指明要補斜線。
 //     basis = 主要設計決策 { decision, kind: a|b|c, ref }:a ≥ 3 個一手來源網址 / b DS 既有正本錨點 / c「AI 推導」+ 指到補來源的項。
 //   - 新項同族(holistic S3:比碰到的檔的交集,不比 rootCause 字串):跟未結項或別份草稿的新項碰到同一批檔 → familyOf(正本未結項 BL-###,
 //     或同族還沒有號碼時別包草稿的 <包名>:BL-NEW-<n>;合回時不另開,併成那一項的證據與原話)或 notFamily: "<理由>"(只留合回紀錄);沒寫 → 停。
@@ -1198,6 +1199,17 @@ export function itemsDirectEditProblems(baseDoc, headDoc, changed, { oldStillThe
 }
 const readDocAt = (repo, rev, path) => { const r = git(repo, ['show', `${rev}:${path}`]); if (!r.ok) return null; try { return JSON.parse(r.out) } catch { return null } }
 
+/**
+ * 帳本 paths 判定用的改動清單:from → to 改到的檔,跟 CI release-notes-coverage 同一套 git 參數(release-notes-coverage-invariant.mjs 的 changedSince /
+ * changedBetween):--no-renames 改名拆成刪 + 增、新舊兩個路徑都列;-z 檔名原樣(非 ASCII 不被 core.quotePath 跳脫)。不直接 import 那支:changedBetween
+ * 沒有匯出、changedSince 比的是工作樹,而且那支的匯入鏈帶進整個 release-orchestrator;兩邊一致由 --selftest 在同一個臨時 repo 比 changedSince 的輸出守。
+ * 只給帳本 paths 用:changedPathsOfDraft(consumerImpact 等)照舊用預設的改名偵測 —— 換成這一套,內容定址檔(product-template/blobs)換新時被刪的舊檔
+ * 也會被要求寫 consumerImpact,這一版 15 份已交件的草稿會新紅(0.1.0-beta.168 包 gapfmt 規格核對 r1 必修 1 的呼叫端判定)。回 { paths } 或 { error }。
+ */
+export function changedFilesBetween(repo, from, to = null) {
+  const r = git(repo, ['diff', '--name-only', '--no-renames', '-z', from, ...(to ? [to] : []), '--'])
+  return r.ok ? { paths: r.out.split('\0').filter(Boolean) } : { error: r.err.trim().slice(0, 120) }
+}
 /** 這一包改到的 repo 路徑:收據 localChecks 的 base..head(base 是 head 的祖先由 localChecksProblems 驗)。量不到回 { error }。 */
 /**
  * 這一包改到哪些檔(consumerImpact、計畫檔待填字樣、正本直接改的判定都吃這一份)。來源:草稿 changedRange { base, head }
@@ -1225,6 +1237,7 @@ export function changedPathsOfDraft(repo, raw, { apply = false } = {}) {
  * 錨:0.1.0-beta.168 placeholder 草稿三個資料夾路徑沒加結尾斜線,交件沒抓到,合回點 168-mp40 推上去 CI 才紅 3 筆。
  * dsChanges 每一條新寫的 path 兩段判:(1) changed = 這一包 base..head 改到的檔;(2) 涵蓋不到再比 releaseChanged() = { tag, files }:
  * 上一個發布 tag → 這一包 head 改過的檔(CI 的同一個基準;補登別包漏登記的檔屬這一段,只記一行)。合回時別包才帶進來的檔不在這兩段裡、不算。
+ * 兩段清單都由呼叫端用 changedFilesBetween 取(跟 CI changedSince 同一套 --no-renames -z:改名的舊路徑算改過、非 ASCII 檔名原樣)。
  * releaseChanged() 回 null(讀不到 tag)= 只比 (1),紅的訊息寫明。帳本 section(這一版那一節)已有同一條(內容相同或同 id)而且那個 path
  * 原本就在 → 照抄既有登記,不判。isDir(path) = path 在 head 是資料夾 → 訊息指明要以 / 結尾;其餘 → 路徑寫錯。
  */
@@ -1363,13 +1376,17 @@ async function draftAlignmentProblems({ repo, pkg, raw, coverage, itemsDoc, othe
   const releaseChanged = () => { // 上一個發布 tag 的找法同 public-surface-invariant.mjs lastReleaseTag(那支綁死本 repo 根目錄,這裡要對包副本 / 臨時 repo)
     if (release !== undefined) return release
     const tag = git(repo, ['describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', changed.head])
-    const diff = tag.ok && tag.out.trim() ? git(repo, ['diff', '--name-only', tag.out.trim(), changed.head]) : null
-    release = diff?.ok ? { tag: tag.out.trim(), files: diff.out.split('\n').filter(Boolean) } : null
+    const diff = tag.ok && tag.out.trim() ? changedFilesBetween(repo, tag.out.trim(), changed.head) : null
+    release = diff?.paths ? { tag: tag.out.trim(), files: diff.paths } : null
     return release
   }
-  const ledgerPaths = draftLedgerPathProblems(raw.dsChanges, changed.paths, { section: ledgerSection, isDir, releaseChanged })
-  problems.push(...ledgerPaths.problems.map((p) => `${pkg} ${p}`))
-  logs.push(...ledgerPaths.logs.map((l) => `${pkg} ${l}`))
+  const ledgerChanged = changedFilesBetween(repo, changed.base, changed.head)
+  if (ledgerChanged.error !== undefined) problems.push(`${pkg} dsChanges paths:量不到 ${changed.base.slice(0, 8)}..${changed.head.slice(0, 8)} 改到的檔(${ledgerChanged.error})—— 量不到不是涵蓋得到`)
+  else {
+    const ledgerPaths = draftLedgerPathProblems(raw.dsChanges, ledgerChanged.paths, { section: ledgerSection, isDir, releaseChanged })
+    problems.push(...ledgerPaths.problems.map((p) => `${pkg} ${p}`))
+    logs.push(...ledgerPaths.logs.map((l) => `${pkg} ${l}`))
+  }
   if (changed.paths.includes(ITEMS_PATH)) {
     const baseDoc = readDocAt(repo, changed.base, ITEMS_PATH)
     const headDoc = readDocAt(repo, changed.head, ITEMS_PATH)
@@ -2499,6 +2516,30 @@ async function selftest() {
     expect(never.length === 1 && never[0].includes('v0.0.1') && never[0].includes('路徑寫錯'), `帳本 paths:tag 之後誰都沒改的檔 → 照紅(實得 ${never.join(' | ') || '綠'})`)
     const earlyDir = only(await backfill(['scripts/early']))
     expect(earlyDir.length === 1 && earlyDir[0].includes('資料夾要以 / 結尾'), `帳本 paths:有 tag 也一樣,資料夾沒斜線 → 紅(實得 ${earlyDir.join(' | ') || '綠'})`)
+  }
+  // 帳本 paths 的改動清單跟 CI release-notes-coverage 同一套(0.1.0-beta.168 包 gapfmt 規格核對 r1 必修 1):改名拆成刪 + 增,新舊路徑都算改過;
+  // 非 ASCII 檔名原樣比。臨時 repo:release(打 tag)→ 這一包 git mv old → new、加一個中文檔名;再拿 CI 的 changedSince 在同一個 repo 比清單逐字相同。
+  // core.quotePath / diff.renames 釘成 git 預設值,免得主機設定讓「拿掉 --no-renames / -z」的那一面也剛好綠
+  {
+    const rdir = mkdtempSync(join(tmpdir(), 'merge-point-rename-'))
+    if (!rdir || !existsSync(rdir)) throw new Error('mktemp 失敗')
+    const rg = (...a) => { const r = git(rdir, ['-c', 'user.name=selftest', '-c', 'user.email=selftest@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...a]); if (!r.ok) throw new Error(`git ${a.join(' ')}:${r.err}`); return r.out.trim() }
+    const rw = (files) => { for (const [path, text] of Object.entries(files)) { mkdirSync(dirname(join(rdir, path)), { recursive: true }); writeFileSync(join(rdir, path), text) } }
+    rg('init', '-q', '-b', 'main'); rg('config', 'core.quotePath', 'true'); rg('config', 'diff.renames', 'true')
+    rw({ [`${PUBLISHED_PACKAGE_DIR}/package.json`]: JSON.stringify({ files: ['ds-canonical'] }), 'scripts/old.mjs': 'export const kept = 1\n'.repeat(5) }); rg('add', '-A'); rg('commit', '-q', '-m', 'release'); rg('tag', 'v0.0.1')
+    const rBase = rg('rev-parse', 'HEAD')
+    rg('mv', 'scripts/old.mjs', 'scripts/new.mjs'); rw({ 'docs/說明.md': '中文檔名\n' }); rg('add', '-A'); rg('commit', '-q', '-m', 'pkg')
+    const rHead = rg('rev-parse', 'HEAD')
+    const ledger = (paths) => draftAlignmentProblems({ repo: rdir, pkg: 'syn', raw: { changedRange: { base: rBase, head: rHead }, dsChanges: [{ section: 'noVisibleChange', entry: { paths, reason: 'selftest 改名與中文檔名。' } }] }, coverage: coverageNow, itemsDoc: inputs.itemsDoc })
+    const only = (res) => res.problems.filter((p) => p.includes(' paths「'))
+    const renamed = only(await ledger(['scripts/old.mjs', 'scripts/new.mjs']))
+    expect(!renamed.length, `帳本 paths:改名後登記舊路徑(與新路徑)→ 綠(CI 用 --no-renames,舊路徑算刪除;實得 ${renamed.join(' | ') || '綠'})`)
+    const cjk = only(await ledger(['docs/說明.md', 'docs/']))
+    expect(!cjk.length, `帳本 paths:非 ASCII 檔名與它的資料夾 → 綠(-z 原樣比,不被 core.quotePath 跳脫;實得 ${cjk.join(' | ') || '綠'})`)
+    const { changedSince } = await import('./release-notes-coverage-invariant.mjs')
+    const ours = [...(changedFilesBetween(rdir, 'v0.0.1', rHead).paths ?? [])].sort()
+    const ci = changedSince('v0.0.1', rdir)
+    expect(JSON.stringify(ours) === JSON.stringify(ci) && ['scripts/old.mjs', 'scripts/new.mjs', 'docs/說明.md'].every((f) => ci.includes(f)), `帳本 paths 的改動清單 = CI release-notes-coverage changedSince 在同一個臨時 repo 的清單,改名新舊與中文檔名都在(實得本支 ${JSON.stringify(ours)} / CI ${JSON.stringify(ci)})`)
   }
   // 包內 repo 檔殘留佔號(0.1.0-beta.168 包 placeholder):--apply 套完逐包列出 changedRange 新增的行裡還寫著的佔號與要換成的號(只印、不擋)
   {
