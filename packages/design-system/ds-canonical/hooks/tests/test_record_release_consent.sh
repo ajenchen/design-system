@@ -50,14 +50,16 @@ cd "$TMP" && git init -q . && git config user.email t@t && git config user.name 
 #   scheduled = 排程觸發(事故那一型:isMeta、promptSource system、turnOrigin scheduled、wakeupSource),快照裡有那一筆;
 #   later     = 快照裡還沒有那一筆(2.1.347 實測:hook 跑完 harness 才寫那一筆;平常就是這樣);
 #   noref     = stdin 沒有 prompt_id / session_id(舊版入口)。
+#   紀錄的每一筆都帶 timestamp(Claude Code 紀錄的實際形狀):帶編號的落地對到那一則後,要靠它排出「之後 user 有沒有再撤回」
+#   (release-orchestrator.mjs numberedConsentChecks;沒有時間 = 量不到、不放行)。
 N=0
 run_as() {
   N=$((N+1)); PID="prompt-$N-fixture"; SNAP="$TMP/snap-$N.jsonl"
   case "$1" in
     human) jq -cn --arg id "$PID" --arg t "$2" \
-      '{type:"user",promptId:$id,turnPromptId:$id,promptSource:"sdk",turnOrigin:"human",origin:{kind:"human"},message:{role:"user",content:$t}}' > "$SNAP" ;;
+      '{type:"user",timestamp:(now|todate),promptId:$id,turnPromptId:$id,promptSource:"sdk",turnOrigin:"human",origin:{kind:"human"},message:{role:"user",content:$t}}' > "$SNAP" ;;
     scheduled) jq -cn --arg id "$PID" --arg t "$2" \
-      '{type:"user",isMeta:true,promptId:$id,turnPromptId:$id,promptSource:"system",turnOrigin:"scheduled",wakeupSource:"schedule_wakeup",message:{role:"user",content:$t}}' > "$SNAP" ;;
+      '{type:"user",timestamp:(now|todate),isMeta:true,promptId:$id,turnPromptId:$id,promptSource:"system",turnOrigin:"scheduled",wakeupSource:"schedule_wakeup",message:{role:"user",content:$t}}' > "$SNAP" ;;
     *) : > "$SNAP" ;;
   esac
   if [ "$1" = noref ]; then
@@ -242,7 +244,7 @@ if [ -n "$U_GROUP" ]; then
   U_TX2="$(cd "$TMP" && pwd -P)/u-transcript-cron.jsonl"
   # 照語言判準是同意的排程提示(事故原文的列舉 2026-12-18 起照語言也只是提到,見第 19 格),這格才量得到來源核對
   U_CRON="排程巡檢:預覽沒有要擁有者看的,發版"
-  jq -cn --arg t "$U_CRON" '{type:"user",isMeta:true,promptId:"prompt-runner-cron",turnPromptId:"prompt-runner-cron",promptSource:"system",turnOrigin:"scheduled",wakeupSource:"schedule_wakeup",message:{role:"user",content:$t}}' > "$U_TX2"
+  jq -cn --arg t "$U_CRON" '{type:"user",timestamp:(now|todate),isMeta:true,promptId:"prompt-runner-cron",turnPromptId:"prompt-runner-cron",promptSource:"system",turnOrigin:"scheduled",wakeupSource:"schedule_wakeup",message:{role:"user",content:$t}}' > "$U_TX2"
   U_OUT2=$(jq -cn --arg tx "$U_TX2" --arg cwd "$U_REPO" --arg p "$U_CRON" \
       '{hook_event_name:"UserPromptSubmit",prompt:$p,prompt_id:"prompt-runner-cron",transcript_path:$tx,session_id:"consent-runner-test",cwd:$cwd}' \
     | (cd "$U_REPO" && env -i HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" GOVERNANCE_READ_ONLY=1 \
@@ -326,7 +328,7 @@ run_as later "發版" > "$TMP/said.out" 2>/dev/null; SAID=$(cat "$TMP/said.out")
 assert "18d. user 打「發版」、紀錄還沒寫 → 只暫存(不寫 current.json)" $?
 printf '%s' "$SAID" | envelope_ok "先暫存"; assert "18d. 而且出聲:先暫存、對過才算" $?
 settle >/dev/null; check "18d. 紀錄還沒有那一筆 → 對了也不轉正" no "$FILE"
-jq -cn --arg id "$USER_PID" '{type:"user",promptId:$id,turnPromptId:$id,promptSource:"sdk",turnOrigin:"human",origin:{kind:"human"},message:{role:"user",content:"發版"}}' \
+jq -cn --arg id "$USER_PID" '{type:"user",timestamp:(now|todate),promptId:$id,turnPromptId:$id,promptSource:"sdk",turnOrigin:"human",origin:{kind:"human"},message:{role:"user",content:"發版"}}' \
   >> "$GOVERNANCE_TRANSCRIPT_ROOTS/proj/$SESSION.jsonl"
 settle | grep -q "正式記下"; assert "18d. 那一筆寫進紀錄、是 user 打的 → 轉正並說出來" $?
 check "18d. 轉正後 current.json 在" yes "$FILE"
@@ -335,7 +337,7 @@ AUTH=$(jq -r .authorizationId "$FILE")
 run_as later "$CRON" >/dev/null; CRON_PID="$PID"
 [ -f "$CANDIDATES/$CRON_PID.json" ] && [ "$(jq -r .authorizationId "$FILE")" = "$AUTH" ]
 assert "18e. 排程提示、紀錄還沒寫 → 只暫存,不蓋 user 的同意" $?
-jq -cn --arg id "$CRON_PID" --arg t "$CRON" '{type:"user",isMeta:true,promptId:$id,turnPromptId:$id,promptSource:"system",turnOrigin:"scheduled",wakeupSource:"schedule_wakeup",message:{role:"user",content:$t}}' \
+jq -cn --arg id "$CRON_PID" --arg t "$CRON" '{type:"user",timestamp:(now|todate),isMeta:true,promptId:$id,turnPromptId:$id,promptSource:"system",turnOrigin:"scheduled",wakeupSource:"schedule_wakeup",message:{role:"user",content:$t}}' \
   >> "$GOVERNANCE_TRANSCRIPT_ROOTS/proj/$SESSION.jsonl"
 settle | grep -q "已丟掉、不算同意.*排程觸發"; assert "18e. 那一筆是排程 → 丟掉並說原因" $?
 [ ! -f "$CANDIDATES/$CRON_PID.json" ] && [ "$(jq -r .authorizationId "$FILE")" = "$AUTH" ]
@@ -354,12 +356,12 @@ busy_turn() { # busy_turn <回合編號> <回合來源 human|peer> [回合開頭
     peer) ORIGIN_JSON='{"turnOrigin":"peer","origin":{"kind":"peer"}}' ;;
     *) ORIGIN_JSON='{"promptSource":"sdk","turnOrigin":"human","origin":{"kind":"human"}}' ;;
   esac
-  jq -cn --arg id "$1" --arg t "${3:-跑全套測試}" --argjson o "$ORIGIN_JSON" '{type:"user",promptId:$id,turnPromptId:$id,message:{role:"user",content:$t}} + $o' > "$TMP/snap-$1.jsonl"
+  jq -cn --arg id "$1" --arg t "${3:-跑全套測試}" --argjson o "$ORIGIN_JSON" '{type:"user",timestamp:(now|todate),promptId:$id,turnPromptId:$id,message:{role:"user",content:$t}} + $o' > "$TMP/snap-$1.jsonl"
   cat "$TMP/snap-$1.jsonl" >> "$SESSION_FILE"
   jq -cn --arg id "$1" --arg s "$SESSION" --arg tx "$TMP/snap-$1.jsonl" '{prompt:"發版",prompt_id:$id,session_id:$s,transcript_path:$tx}' | bash "$HOOK"
 }
 absorbed() { # absorbed <回合編號> <排隊訊息來源 human|peer>:那一回合的工具結果 + 被吸收的排隊訊息寫進紀錄(形狀取自 ad1ba21e 第 28136 / 28138 行)
-  jq -cn --arg id "$1" '{type:"user",promptId:$id,message:{role:"user",content:[{type:"tool_result",tool_use_id:"toolu_x",content:"ok"}]}}' >> "$SESSION_FILE"
+  jq -cn --arg id "$1" '{type:"user",timestamp:(now|todate),promptId:$id,message:{role:"user",content:[{type:"tool_result",tool_use_id:"toolu_x",content:"ok"}]}}' >> "$SESSION_FILE"
   jq -cn --arg k "$2" '{type:"attachment",timestamp:(now|todate),attachment:{type:"queued_command",prompt:[{text:"發版",type:"text"}],source_uuid:"984abd3f-a87d-8f08-b16a-5a5755b29924",commandMode:"prompt",origin:{kind:$k},timestamp:(now|todate),humanTurn:($k=="human")}}' >> "$SESSION_FILE"
 }
 rm -rf "$FILE" "$PENDING" "$CANDIDATES"
@@ -423,13 +425,13 @@ check "20a. 排程提示「…不要自己發版…」→ 撤回當場生效" no
 [ "$(jq -r '.prompt.promptId + "|" + .prompt.sessionId + "|" + .quote + "|" + .files.current.authorizationId' "$WITHDRAWN/$CRON20_PID.json" 2>/dev/null)" = "$CRON20_PID|$SESSION|$CRON_NO|$AUTH20" ]
 assert "20a. hook 把這一則的 prompt_id / session_id / 原話交給 withdraw(撤回紀錄記下編號與原本的同意)" $?
 envelope_ok "已撤回發版同意" < "$TMP/said20.out"; assert "20a. 而且出聲:已撤回(合格外殼)" $?
-jq -cn --arg id "$CRON20_PID" --arg t "$CRON_NO" '{type:"user",isMeta:true,promptId:$id,turnPromptId:$id,promptSource:"system",turnOrigin:"scheduled",wakeupSource:"schedule_wakeup",message:{role:"user",content:$t}}' \
+jq -cn --arg id "$CRON20_PID" --arg t "$CRON_NO" '{type:"user",timestamp:(now|todate),isMeta:true,promptId:$id,turnPromptId:$id,promptSource:"system",turnOrigin:"scheduled",wakeupSource:"schedule_wakeup",message:{role:"user",content:$t}}' \
   >> "$SESSION_FILE"
 settle | grep -q "不算你撤回,已還原你之前的同意"; assert "20b. 那一則寫進紀錄是排程 → 還原並說出來" $?
 [ -f "$FILE" ] && [ "$(jq -r .authorizationId "$FILE")" = "$AUTH20" ]; assert "20b. 還原的是原本那一份同意(user 不必再說一次)" $?
 run_as later "先不要發版" >/dev/null; USER20_PID="$PID"
 check "20c. user 打「先不要發版」→ 撤回當場生效" no "$FILE"
-jq -cn --arg id "$USER20_PID" '{type:"user",promptId:$id,turnPromptId:$id,promptSource:"sdk",turnOrigin:"human",origin:{kind:"human"},message:{role:"user",content:"先不要發版"}}' >> "$SESSION_FILE"
+jq -cn --arg id "$USER20_PID" '{type:"user",timestamp:(now|todate),promptId:$id,turnPromptId:$id,promptSource:"sdk",turnOrigin:"human",origin:{kind:"human"},message:{role:"user",content:"先不要發版"}}' >> "$SESSION_FILE"
 settle | grep -q "撤回成立"; assert "20c. 那一則寫進紀錄是 user 打的 → 撤回成立並說出來" $?
 check "20c. 同意沒有回來" no "$FILE"
 

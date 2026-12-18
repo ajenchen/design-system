@@ -593,6 +593,8 @@ export function consentSource(source) {
  *     在那個 session 的紀錄裡依原話找 user 打的那一則(AI 忙時送來的也算;user 那一則整則要是發版同意、之後沒再撤回)。
  *     對到 user → 記並寫明對過;不是 user / 撤回在後 → 不記(NOT_USER);找不到 / 量不到 → 不記(NOT_FOUND,手動落地不寫暫存)。
  *     讀的那一側(consentProvenanceGate)同樣要「對過、是 user」,手動落地沒有核對結果的舊收據不再放行。
+ *   - 帶 prompt_id 對到 user 那一則之後的兩道(整則要是同意、之後沒有再撤回;numberedConsentChecks)不看出處標籤(BL-466):
+ *     --source 是 CLI 參數、誰都能寫 hook-user-prompt,hook 記的一樣套;source 只留作記錄。
  * 撤回(不要發版)當下生效、不等核對(撤回是保守方向;等核對才生效 = 讀不到紀錄時「不要發版」沒生效),但**確定不是 user 打的就還原**
  * (0.1.0-beta.168 包 consentrel ③):hook 一樣當下讀不到那一則的來源,排程 / 代理 / 別的 session 的提示含「不要自己發版」時,
  * 改前當場刪掉 user 已記下的同意,user 得再說一次「發版」。現在 hook 把 prompt_id / session_id / 原話交給 withdraw:
@@ -695,17 +697,21 @@ function provenanceDecision(receipt, { transcripts, provenanceLookup, sessionLoo
 const SETTLED_REFUSED = Object.freeze([...SETTLED_NOT_USER, 'withdrawn'])
 
 /**
- * 帶 prompt_id 的落地對到 user 打的那一則之後的兩道檢查(只帶 session 那條路在 consentSessionProvenance 裡做同樣兩道):
+ * 帶 prompt_id 的落地對到 user 打的那一則之後的兩道檢查(只帶 session 那條路在 consentSessionProvenance 裡做同樣兩道)。
+ * **不看出處標籤**(BL-466):收據的 source 是 release:consent 的 --source 參數,hook 自己也是用 CLI 帶 --source hook-user-prompt 呼叫,
+ * 標籤分不出真假 —— 改前 hook 出處不套這兩道,agent 帶 --source hook-user-prompt 加 user 說「不要發版」那一則的 prompt_id 落地「發版」就照記。
+ * 現在所有帶編號的落地都套;source 只留作記錄。hook 的原話就是整則、記下當下還沒有下一則,兩道對 hook 的結果相同
+ *(0.1.0-beta.168 包 consentrel 實測:本機 27 份對話紀錄裡 hook 會判成同意的 user 訊息 13 則(不重複),整則重判 0 則改判;
+ * 以「記下時間 = 那一則的時間」查之後撤回 25 次 0 次擋下)。
  *   ① 那一則整則要判得出是發版同意(⑤ 同族):consentPromptProvenance 認「user 打的那一則含這段字」—— hook 的原話就是整則,這樣夠;
  *      手動落地的原話是 agent 取的,可能只取到一段:user 打「不要發版」、agent 帶那一則的 prompt_id 落地「發版」,改前照記(2026-12-18 實測)。
  *      與 hook 同一支 classifyConsentPrompt;判不出 → mismatch(不記、暫存丟掉)。沒有 voice(測試注入、舊版回傳)不套。
  *   ② 那之後 user 沒有再說撤回(取捨 4 同族;與只帶 session 那條路同一支 laterUserWithdrawal,經 consentWithdrawnAfter):
  *      改前帶 --prompt-id 指向 user 早先那一則「發版」,之後 user 說過「不要發版」也照記。撤回在後 → withdrawn(不記、暫存丟掉);
  *      量不到(那一則沒有時間、讀不到紀錄)→ unmeasured(不記;落地當下寫暫存,release:auto 再對)。排程 / 代理送的撤回不算。
- * hook 記的不套(原話 = 整則)。
  */
 function numberedConsentChecks(receipt, provenance, { transcripts = [], withdrawalLookup = consentWithdrawnAfter } = {}) {
-  if (provenance?.status !== 'user' || consentSource(receipt?.source) === 'hook-user-prompt') return provenance
+  if (provenance?.status !== 'user') return provenance
   if (typeof provenance.voice === 'string') {
     const whole = classifyConsentPrompt(userVoiceOfPrompt(provenance.voice)).verdict
     if (whole !== 'consent') return { ...provenance, status: 'mismatch', reason: `${provenance.reason};但那一則整則不是發版同意(判為 ${whole}),原話只取到其中一段` }

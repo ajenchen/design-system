@@ -1840,6 +1840,20 @@ export const PaidStampProbe: Story = {
     assert.equal(consentWithdrawnAfter({ sessionId: S15, at: ago(30 * 60 * 1000) }).status, 'withdrawn', '15k:直接呼叫:之後 user 撤回過 → withdrawn')
     assert.equal(consentWithdrawnAfter({ sessionId: S15, at: ago(60 * 1000) }), null, '15k:直接呼叫:那之後沒有撤回 → null')
 
+    // 15l(BL-466)判定不看出處標籤:release:consent 收 --source hook-user-prompt,hook 自己也是用 CLI 帶它呼叫,標籤分不出真假。
+    //     改前 hook 出處不套「整則要是同意」與「之後沒有再撤回」—— agent 冒稱 hook 出處、帶 user 說「不要發版」那一則的 prompt_id 落地「發版」就照記
+    const asHook = (quote, prompt) => writeReleaseConsent({ headSha: head, branch, quote, source: 'hook-user-prompt', prompt })
+    clean()
+    transcript(said('p-user-0015l1', '不要發版', 5 * 60 * 1000), tool('p-user-0015l1', 4 * 60 * 1000))
+    assert.throws(() => asHook('發版', { promptId: 'p-user-0015l1', sessionId: S15 }), /RELEASE_CONSENT_NOT_USER.*整則不是發版同意/, '15l:冒稱 hook 出處、指向「不要發版」那一則 → 不記')
+    transcript(said('p-user-0015l2', '發版', 10 * 60 * 1000), tool('p-user-0015l2', 9 * 60 * 1000), said('p-user-0015l3', '先不要發版', 60 * 1000))
+    assert.throws(() => asHook('發版', { promptId: 'p-user-0015l2', sessionId: S15 }), /RELEASE_CONSENT_NOT_USER.*撤回在後/, '15l:冒稱 hook 出處、指向早先的「發版」而之後 user 撤回過 → 不記')
+    assert.equal(existsSync(CURRENT) || existsSync(CANDIDATES15), false, '15l:不寫收據也不寫暫存')
+    // 對照(hook 正常路徑):原話就是 user 那一則整則、之後沒有撤回 → 照記,出處照記成 hook
+    transcript(said('p-user-0015l4', '看過預覽了，可以改，發版', 60 * 1000))
+    const realHook = asHook('看過預覽了，可以改，發版', { promptId: 'p-user-0015l4', sessionId: S15 })
+    assert.deepEqual([realHook.source, realHook.promptProvenance?.status], ['hook-user-prompt', 'user'], '15l 對照:hook 正常路徑照記')
+
     // 15i(協調者追加 2)舊位置的收據(branch__<分支>.json / <headSha>.json)沒對過 → 訊息照實說「不會再被核對、不算數」,不說 release:auto 會去對
     clean()
     const legacyHook = { ...typed15, source: 'hook-user-prompt' }

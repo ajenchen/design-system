@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 228,
-      "hash": "sha256:bc90295f00486d86badc6e2f8f4705a52fe4be9eb8e35de493fb4f32610c4484",
+      "hash": "sha256:f64511f30b8c95e1b9a21758547487e1b99a0f0e5304d339ac5c647e2d52a328",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1003,
-      "hash": "sha256:aeb1f78ffb74ca6527725fe5570e5af61a8d929c113f2e1af4bdb2f50b8726f1",
+      "hash": "sha256:fc2c94f771a3175e5246ff6d11dc2fa3817b83ebeb7b63e8373ccffbbc320637",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3188,12 +3188,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1d0552128b3e35a33d6d5afe9c991745e4e72e2f11014ddcc3e36763442a4420",
+      "hash": "sha256:97eaa80551e4ffb0437d6b81af364b4b757ae2a2fe0a2958f584bf2776c65237",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-orchestrator.mjs",
-      "size": 438152,
+      "size": 439046,
       "type": "file"
     },
     {
