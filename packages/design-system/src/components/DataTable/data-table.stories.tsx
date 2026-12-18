@@ -998,7 +998,7 @@ export const PinnedColumns: Story = {
 
 /* ── 凍結欄自動解凍(2026-12-08,BL-363;規則 data-table.spec.md 三區域架構「Left / Right 區」的「凍結欄 RWD」句,BL-005)──
    表格外框寬由範例自己的拉桿控制(不是 DataTable 的參數)。讀數只為了讓讀者看見門檻:表格框寬 = 根節點內容寬(不含外框線),
-   可捲動區 = 表頭中間區的寬(= 表格框寬 − 左凍結區 − 右區,含垂直捲軸,跟規格的量法同一個;2026-12-08 實測兩者逐值相等),
+   可捲動區 = 表格框寬 − 表頭左區 − 表頭右區(含垂直捲軸,跟規格的量法同一個;2026-12-14 起不讀表頭中間區的寬 —— 單盒結構下它跟著捲動、等於中間各欄寬總和),
    門檻讀 lib/pinned-fit.ts 的常數,不另寫數字。產品用不到這段量測 —— 凍結 / 解凍是 DataTable 自己做的。 */
 const UNFREEZE_DEMO_MIN = 240
 const UNFREEZE_DEMO_MAX = 880
@@ -1013,9 +1013,11 @@ function PinnedAutoUnfreezeDemo() {
     const center = root?.querySelector<HTMLElement>('[data-datatable-header-panel="center"]')
     if (!root || !center) return
     const read = () => {
-      const left = root.querySelector('[data-datatable-header-panel="left"]')
+      const left = root.querySelector<HTMLElement>('[data-datatable-header-panel="left"]')
+      const right = root.querySelector<HTMLElement>('[data-datatable-header-panel="right"]')
       const frozen = left ? [...left.querySelectorAll<HTMLElement>('[role="columnheader"]')].map((h) => h.textContent?.trim() ?? '').filter(Boolean) : []
-      setReading({ frame: root.clientWidth, scroll: center.offsetWidth, frozen })
+      // 單盒結構(2026-12-14,BL-011)下表頭中間區跟著捲動、寬 = 中間各欄寬總和,不再等於可捲動區 → 照規格的量法用框寬扣掉兩側凍結區
+      setReading({ frame: root.clientWidth, scroll: root.clientWidth - (left?.offsetWidth ?? 0) - (right?.offsetWidth ?? 0), frozen })
     }
     read()
     // 解凍 / 恢復只改左區與中間區的分界(表格框寬不變)→ 看表頭中間區的寬;框寬由拉桿改 → 看根節點
@@ -3894,6 +3896,22 @@ export const RoadmapAllInOne: Story = {
       })
     }
 
+    // 2026-05-10(per user:操作列只要 ⋯ 一個 action(轉述)):3 buttons → 1 MoreVertical;⋯ 真的打開選單(複製連結 / 刪除)
+    // useCallback:身分不跟著這個元件每次重畫而變 → 勾一列時表格只重畫那一列(傳行內函式也能用,代價是每列的操作格多重畫一次)
+    // @overlay-open-skip: 既有的列操作選單原樣搬位置(2026-12-17 從 JSX 屬性抽成 useCallback),沒有新增浮層;這一則的 play 驗的是虛擬捲動
+    const renderRowActions = React.useCallback((row: RoadmapItem) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label="更多操作" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem startIcon={Copy} onClick={() => { void navigator.clipboard?.writeText(row.spec).catch(() => {}); toast({ title: `已複製 ${row.id} 的規格連結` }) }}>複製規格連結</DropdownMenuItem>
+            {/* 拖曳的單指標替代路徑(BL-029):開了列拖曳又有自己的 ⋯ → 搬移項放進來(破壞性的刪除留在最後);子項目不能搬時它什麼都不畫 */}
+            <DataTableRowMoveItems />
+            <DropdownMenuItem startIcon={Trash2} onClick={() => setDeleting({ ids: [row.id], verb: '刪除' })}>刪除</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+    ), [])
     return (
       <div className="flex flex-col w-full h-screen bg-canvas">
         {/* 效能診斷面板:只有網址帶 `?perfdebug` 才出現(見 perf-debug-overlay.tsx 檔頭的來由)。 */}
@@ -3987,20 +4005,7 @@ export const RoadmapAllInOne: Story = {
             onRowReorder={handleRowReorder}
             enableColumnReorder
             onColumnReorder={handleColumnReorder}
-            // 2026-05-10(per user:操作列只要 ⋯ 一個 action(轉述)):3 buttons → 1 MoreVertical;⋯ 真的打開選單(複製連結 / 刪除)
-            rowActions={(row) => (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label="更多操作" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem startIcon={Copy} onClick={() => { void navigator.clipboard?.writeText(row.spec).catch(() => {}); toast({ title: `已複製 ${row.id} 的規格連結` }) }}>複製規格連結</DropdownMenuItem>
-                  {/* 拖曳的單指標替代路徑(BL-029):開了列拖曳又有自己的 ⋯ → 搬移項放進來(破壞性的刪除留在最後);子項目不能搬時它什麼都不畫 */}
-                  <DataTableRowMoveItems />
-                  <DropdownMenuItem startIcon={Trash2} onClick={() => setDeleting({ ids: [row.id], verb: '刪除' })}>刪除</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
+            rowActions={renderRowActions}
             getRowId={(row) => row.id}
             onCellCommit={handleCommit}
             tableOptions={{

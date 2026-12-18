@@ -1,6 +1,10 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「零骨架;內容延遲 p95 ≤ 兩幀(門檻 = max(34ms, 2 × 該機器截圖幀距的中位數))且單列最長 ≤ 3 倍門檻」 sha:be199dfb6b3d
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「零骨架;內容延遲 p95 ≤ 兩幀(門檻 = max(34ms, 2 × 該機器截圖幀距的中位數))且單列最長 ≤ 3 倍門檻」 sha:2733ecaf5c1e
 // @implements-reviewed 2026-12-13: 六之三這版(BL-011 第 1 步)只把「元素快取」那一條的 v8 寫法改成 v9(新字「`table.store.state`(v8 `table.getState()`)」);門檻、量法與零空白目的地都沒變,本檔判定不用改
+// @implements-reviewed 2026-12-17: 六之三這版只把三段歷史紀錄逐字搬到 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md,原處各留一段索引(新字「同一輪量到、但沒有採用的三條(2026-09-10,三容器結構)與當時的根因」「出殼的判準(2026-09-11;列殼已停用,判準不再作用)」);本檔引的句子、門檻與量法一字未改,判定不用改
+// @implements-reviewed 2026-12-17: 六之三同一天再加一段「單列操作只重畫那一列(2026-12-17,BL-011)」與機械閘的 R6(勾一列 / 編一格只重算那一列,由列快取閘與捲動成本閘守);本檔引的句子、門檻與量法都沒動,判定不用改
+// @implements-reviewed 2026-12-17: 六之三同一天第三次改:加一段「鍵盤捲一列只動換進來的那一列(2026-12-17,BL-011)」與機械閘的 S1(由捲動成本閘守),「單列操作只重畫那一列」的毫秒數改成指到證據檔;本檔引的句子、門檻與量法都沒動,判定不用改
+// @implements-reviewed 2026-12-17: 六之三同一天第四、五、六次改:第四次加「只有開始捲動那一刻名片開著的那一列照舊換成輕量版」與機械閘的 S2,第五次再補一句「捲動途中才打開的名片(開啟延遲在捲動中才到)打開的那一刻同樣只換那一列 —— 捲動期間沒有名片開著」、472 / 1682 兩個數字標明起點是哪一個提交,機械閘加 S3(名片正要開時慢慢捲,由捲動成本閘守),第六次把 S3 的儀器條件改成「名片打開的那一趟,打開之前相鄰兩次捲動隔了 140ms 以上 = 中途停過」(名片沒打開的那一趟不看間隔);本檔引的句子、門檻與量法都沒動,判定不用改
 // Sample actual PNG content availability during native inertial scroll inputs.
 //
 // 開 story 的等待(2026-09-25,M37):原本是 goto(load) + 等 [data-datatable-hscroll] 出現 + **固定睡 1800ms** 當
@@ -250,18 +254,24 @@ try {
     }
   );
   const setup = await page.evaluate(
-    ({ markers, sabotage, band }) => {
+    ({ markers, sabotage, sabotageSince, band }) => {
       const S = window.__r17,
         cb = document.querySelector("[data-datatable-hscroll]");
       cb.scrollTop = 0;
       // 2026-11-05(待辦總帳 Q2b):捲動盒同時裝著黏頂表頭與兩側釘選面板 —— 列只取中央面板裡的(修前捲動盒就是中央面板),
       // 量測框 = 看得見的列帶 ∩ 中央區(band,lib/data-table-visible-band.mjs;兩代結構同一個答案)。
-      const rowsHost = cb.matches('[data-datatable-panel="center"]') ? cb : (cb.querySelector('[data-datatable-panel="center"]') ?? cb);
+      // 2026-12-14(BL-011 照 AG 37):中央區不再是**一個**面板 —— 每列一個列元素、各自一條中央 lane(`[data-datatable-panel="center"]`
+      // 每列一個,第一個還可能是沒有列的骨架帶)。列一律逐列判「所屬面板是中央」:最近的 [data-datatable-panel] 是 center,
+      // 或沒有任何面板(修前捲動盒自己就是中央面板)。三代結構同一個答案。
+      const centerRows = () => [...cb.querySelectorAll("[data-row-index]")].filter((r) => {
+        const p = r.closest("[data-datatable-panel]");
+        return !p || p.getAttribute("data-datatable-panel") === "center";
+      });
       const cbRect = cb.getBoundingClientRect();
       const rect = band
         ? { x: band.centerLeft, y: band.top, width: band.centerRight - band.centerLeft, height: band.bottom - band.top }
         : { x: cbRect.x, y: cbRect.y, width: cb.clientWidth, height: cb.clientHeight },
-        rw = rowsHost.querySelector("[data-row-index]").getBoundingClientRect();
+        rw = centerRows()[0].getBoundingClientRect();
       S.cb = cb;
       S.on = true;
       S.started = performance.now();
@@ -276,7 +286,7 @@ try {
       const markerX = rect.x + rect.width - 48 - rw.left;
       const mark = () => {
         if (!markers) return;
-        for (const row of rowsHost.querySelectorAll("[data-row-index]")) {
+        for (const row of centerRows()) {
           const code =
             (+row.dataset.rowIndex + 1) * 2 +
             (row.hasAttribute("data-row-shell") ? 1 : 0);
@@ -324,26 +334,47 @@ try {
       });
       mark();
       if (sabotage !== "off") {
+        // 對照組:新掛上的中央列,內容延遲 160ms 才出現。
+        // 延遲從「這一列進到看得見的列帶」起算(sabotageSince = "visible",預設),不從掛上那一刻起算:
+        // 表格在捲動方向那一側預掛 10–20 列(data-table-scroll-performance.spec.md「預掛緩衝」),新列掛上時還在畫面外數百 px,
+        // 從掛上起算的 160ms 在它進畫面前就過完了 —— 像素上什麼都沒延遲,對照組量不到自己造的故障
+        //(0.1.0-beta.168 整合分支 CI 49907116669:meta-test「Actual delayed PNG content must be detected」紅;預掛 20 列 × 列高 40px
+        //  = 800px,對照組速度 1500px/s 要 533ms 才到)。"mount" 保留舊起算點,只給兩面對照用。
+        const hideRow = (row) => {
+          if (sabotage === "on") row.dataset.rowShell = "";
+          for (const c of row.querySelectorAll('[role="cell"],[role="gridcell"]'))
+            c.style.visibility = "hidden";
+          if (sabotage === "on")
+            row.querySelector("[data-r17-code]")?.remove();
+        };
+        const showRowLater = (row) =>
+          setTimeout(() => {
+            if (sabotage === "on") row.removeAttribute("data-row-shell");
+            for (const c of row.querySelectorAll('[role="cell"],[role="gridcell"]'))
+              c.style.visibility = "";
+            if (sabotage === "on")
+              row.querySelector("[data-r17-code]")?.remove();
+          }, 160);
+        const inBand = (row) => {
+          const r = row.getBoundingClientRect();
+          return r.bottom > rect.y && r.top < rect.y + rect.height;
+        };
+        const waiting = new Set();
+        const watch = () => {
+          for (const row of waiting) {
+            if (!row.isConnected) waiting.delete(row);
+            else if (inBand(row)) { waiting.delete(row); showRowLater(row); }
+          }
+          requestAnimationFrame(watch);
+        };
+        if (sabotageSince !== "mount") requestAnimationFrame(watch);
         new MutationObserver(() => {
-          for (const row of rowsHost.querySelectorAll("[data-row-index]"))
+          for (const row of centerRows())
             if (!row.hasAttribute("data-r17-sab")) {
               row.dataset.r17Sab = "";
-              if (sabotage === "on") row.dataset.rowShell = "";
-              for (const c of row.querySelectorAll(
-                '[role="cell"],[role="gridcell"]'
-              ))
-                c.style.visibility = "hidden";
-              if (sabotage === "on")
-                row.querySelector("[data-r17-code]")?.remove();
-              setTimeout(() => {
-                if (sabotage === "on") row.removeAttribute("data-row-shell");
-                for (const c of row.querySelectorAll(
-                  '[role="cell"],[role="gridcell"]'
-                ))
-                  c.style.visibility = "";
-                if (sabotage === "on")
-                  row.querySelector("[data-r17-code]")?.remove();
-              }, 160);
+              hideRow(row);
+              if (sabotageSince === "mount" || inBand(row)) showRowLater(row);
+              else waiting.add(row);
             }
         }).observe(cb, { childList: true, subtree: true });
       }
@@ -359,7 +390,7 @@ try {
           epoch: performance.timeOrigin + t,
           y: cb.scrollTop,
           commits: S.commits,
-          rows: [...rowsHost.querySelectorAll("[data-row-index]")].map((e) => {
+          rows: centerRows().map((e) => {
             const b = e.getBoundingClientRect();
             return {
               index: +e.dataset.rowIndex,
@@ -391,7 +422,7 @@ try {
         scrollHeight: cb.scrollHeight,
       };
     },
-    { markers, sabotage: arg("sabotage", "off"), band: await page.evaluate(dtVisibleBand, 0) }
+    { markers, sabotage: arg("sabotage", "off"), sabotageSince: arg("sabotage-since", "visible"), band: await page.evaluate(dtVisibleBand, 0) }
   );
   await page.mouse.move(setup.x, setup.y);
   // 游標移進表格後等 300ms:讓 hover 高亮與它引發的重畫在開始錄影之前走完(不算進捲動量測)

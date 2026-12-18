@@ -4,7 +4,8 @@
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#Link 狀態 「**點擊範圍 = 框裡 Pencil 以外全部**」 sha:9ccf38c58b40
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#Link 狀態 「**能編輯的地方,Pencil = 滑鼠唯一的編輯入口**」 sha:9ccf38c58b40
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Navigate-valued cell 通用類別 「試算表模式格游標停在這格時 Enter / F2 = 焦點進到格裡的連結(不是進編輯),Tab 到 Pencil,F2 / Esc 回格導覽」 sha:5ca4fb27391b
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式 「**格裡的控件自己畫焦點框時,格游標框不畫;格游標跟著鍵盤焦點走**」 sha:763b1e28903e
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式 「**格裡的控件自己畫焦點框時,格游標框不畫;格游標跟著鍵盤焦點走**」 sha:838dc3892bdb
+ * @implements-reviewed 2026-12-17: 這版只改「格裡的控件自己畫焦點框時」那一列最後說明實作位置的一句(新字「實作:圖層根節點上的標記(`data-table-interaction-layer.tsx` `useCellControlFocusMark`,焦點 / 按鍵 / 指標按下後、下一次繪製前重讀)+ `data-table.css` 據此收起 + `data-table.tsx` 根節點 `onFocus`;2026-12-17 起不寫成掛在表格根節點的 `:has()`(格游標在時每插 / 拔一個節點整張表重算樣式,`data-table-scroll-performance.spec.md` 六之三)」):收起規則從掛在表格根節點的 `:has()` 改成圖層根節點上的標記,什麼時候收起、什麼時候回來都沒變(BL-011);本檔引的句子與判定都沒動
  * @implements-reviewed 2026-12-12: 段內「控件的懸停回饋形狀 ≡ 命中區」「判斷流程」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
  * @implements-reviewed 2026-12-12: 「**連結盒子 = 網址文字本身**：連結只有文字那麼寬，太長時縮到欄寬並截斷；不撐滿整行」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-12: 「試算表模式格游標停在這格時 Enter / F2 = 焦點進到格裡的連結(不是進編輯),Tab 到 Pencil,F2 / Esc 回格導覽」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改

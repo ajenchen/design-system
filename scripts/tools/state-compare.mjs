@@ -1,0 +1,304 @@
+#!/usr/bin/env node
+/**
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因」 sha:4bf51300b546
+ * @gate-contract
+ *   保證: 同一套動作在「起點」與「修後」兩份 Storybook 建置上各做一次(靜止 / 逐格滑過 / 逐格點擊或進編輯後 Esc / 從頁首按 Tab 的焦點落點;
+ *         淺色與深色),每一格記整頁截圖、讀屏樹(Playwright ariaSnapshot)與焦點落點;--diff 逐格比三種(逐像素 / 讀屏樹文字 / 焦點落點),
+ *         每一處差異要嘛在 --explain 寫了原因、要嘛算「沒寫原因」;收據寫兩份建置的 commit(build-info.json)、格數與每一處差異。
+ *         收據只描述量到的事:拍不到的格(元素不見、開不了範例)記在 missing,不算相同。
+ *   紅: --selftest 兩面對照 —— (1) 純函式:兩份輸出完全相同 → 0 差異;改一張圖的一個像素 / 讀屏樹一個字 / 焦點落點一個欄位 → 各報一處、
+ *       沒寫原因;寫了原因 → 0 處沒寫原因;一邊少一格 → missing;(2) 有 --storybook 時:同一份建置拍兩次 → 0 差異(儀器穩定);
+ *       第二次注入「滑過時底色變」的 CSS → 只有滑過那幾格紅、靜止格不紅;注入改 aria-label → 讀屏樹紅;拿掉第一個停點 → 焦點落點紅。
+ *   綠: 同一份建置拍兩次、或兩份建置真的看不出差,0 差異;每一處差異都寫了原因 → unexplained 0。
+ */
+// 逐狀態對照(BL-509 (2);0.1.0-beta.168):「改壞沒有」不只看靜止圖 —— 滑過、點進編輯、鍵盤焦點才出現的改動,靜止圖拍不到
+// (同族:BL-329 檢視頁只拍靜止圖;BL-481 提示層減重宣稱看得見不變,鍵盤焦點那一格 Tooltip 不開)。
+// 工具由協調者 2026-12-14 的暫存工具(fieldcheck/shoot.mjs、diff.mjs、probe-focus.mjs)收進 repo,範圍從 10 則格內欄位範例擴到任意範例。
+//
+// 用法:
+//   node scripts/tools/state-compare.mjs --shoot --storybook=<storybook-static> --out=<輸出資料夾> [--filter=<story id 子字串,逗號分隔>]
+//        [--themes=light,dark] [--cells=6] [--tabs=5] [--inject-css=<css>] [--inject-js=<js>](後兩個只給 --selftest 造對照組)
+//   node scripts/tools/state-compare.mjs --diff --base=<起點的 --shoot 輸出> --head=<修後的 --shoot 輸出> --receipt=<收據.json>
+//        [--explain=<說明.json>](`{ "<格的 key 或結尾 * 的前綴>": "原因" }`;key 形如 `<story>|<theme>|<state>|<kind>`)
+//   node scripts/tools/state-compare.mjs --selftest [--storybook=<storybook-static>](沒給建置只跑純函式那一半,並印「瀏覽器那一半沒量到」)
+//
+// 格的命名:static / hover-c<欄> / click-c<欄> / tab-<第幾下>;有 `[role=row][data-row-index=0]` 的範例滑過 / 點擊第 0 列的格,
+// 其他範例滑過 / 點擊根節點內前幾個看得見的可互動元素。截圖前把文字游標設成透明、指標停到左上角、等版面靜止(settleAfterInteraction)。
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve, dirname } from 'node:path'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+import { tmpdir } from 'node:os'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+const req = createRequire(join(ROOT, 'package.json'))
+export const RECEIPT_TOOL = 'state-compare'
+export const RECEIPT_VERSION = 1
+export const STATE_KINDS = ['static', 'hover', 'click', 'tab']
+
+const args = process.argv.slice(2)
+const flag = (n) => args.includes(`--${n}`)
+const arg = (n, d = '') => { const hit = args.find((a) => a.startsWith(`--${n}=`)); return hit ? hit.slice(n.length + 3) : d }
+
+/** 格的 key → 狀態種類(static / hover / click / tab)。 */
+export const stateKindOf = (state) => (state === 'static' ? 'static' : state.split('-')[0])
+
+/** 兩份 --shoot 輸出的 states.json(加上圖的像素差函式)比成收據內容。純函式:pixelDiff(base 檔, head 檔) → 不同的像素數。 */
+export function compareShoots(baseStates, headStates, { pixelDiff, explain = {} }) {
+  const reasonOf = (key) => {
+    if (explain[key]) return explain[key]
+    const hit = Object.keys(explain).filter((k) => k.endsWith('*') && key.startsWith(k.slice(0, -1))).sort((a, b) => b.length - a.length)[0]
+    return hit ? explain[hit] : null
+  }
+  const diffs = []
+  const missing = []
+  const counts = { shots: 0, same: 0, differ: 0, aria: { same: 0, differ: 0 }, focus: { same: 0, differ: 0 }, byKind: Object.fromEntries(STATE_KINDS.map((k) => [k, 0])) }
+  const keys = new Set([...Object.keys(baseStates), ...Object.keys(headStates)])
+  for (const key of [...keys].sort()) {
+    const a = baseStates[key]
+    const b = headStates[key]
+    if (!a || !b || a.error || b.error) { missing.push({ key, why: !a ? '起點沒有這一格' : !b ? '修後沒有這一格' : `拍不到:${a.error ?? b.error}` }); continue }
+    counts.shots++
+    counts.byKind[stateKindOf(key.split('|')[2])] = (counts.byKind[stateKindOf(key.split('|')[2])] ?? 0) + 1
+    const px = pixelDiff(a.shot, b.shot)
+    if (px === 0) counts.same++
+    else { counts.differ++; diffs.push({ key: `${key}|pixel`, detail: px < 0 ? '尺寸不同' : `${px} 像素不同`, reason: reasonOf(`${key}|pixel`) }) }
+    if (a.aria === b.aria) counts.aria.same++
+    else { counts.aria.differ++; diffs.push({ key: `${key}|aria`, detail: firstLineDiff(a.aria, b.aria), reason: reasonOf(`${key}|aria`) }) }
+    if (a.focus === b.focus) counts.focus.same++
+    else { counts.focus.differ++; diffs.push({ key: `${key}|focus`, detail: `${a.focus} → ${b.focus}`, reason: reasonOf(`${key}|focus`) }) }
+  }
+  return { counts, diffs, missing, unexplained: diffs.filter((d) => !d.reason).length }
+}
+
+function firstLineDiff(a = '', b = '') {
+  const la = a.split('\n')
+  const lb = b.split('\n')
+  for (let i = 0; i < Math.max(la.length, lb.length); i++) if (la[i] !== lb[i]) return `第 ${i + 1} 行:${(la[i] ?? '(無)').trim().slice(0, 80)} → ${(lb[i] ?? '(無)').trim().slice(0, 80)}`
+  return '相同'
+}
+
+/** 收據的形狀與內容判定(merge-point.mjs --check-draft 也呼叫這一支;純函式)。 */
+export function receiptProblems(receipt) {
+  const problems = []
+  if (!receipt || receipt.tool !== RECEIPT_TOOL || receipt.version !== RECEIPT_VERSION) return [`不是 ${RECEIPT_TOOL} v${RECEIPT_VERSION} 的收據`]
+  for (const side of ['base', 'head']) {
+    if (!/^[0-9a-f]{40}$/.test(receipt[side]?.commit ?? '')) problems.push(`${side === 'base' ? '起點' : '修後'}建置沒有 commit(build-info.json 讀不到)`)
+    if (receipt[side]?.dirty?.length) problems.push(`${side === 'base' ? '起點' : '修後'}建置時工作樹有未提交的改動(${receipt[side].dirty.slice(0, 3).join('、')})—— 拍的不是任何一個 commit`)
+  }
+  for (const t of ['light', 'dark']) if (!(receipt.themes ?? []).includes(t)) problems.push(`沒拍${t === 'light' ? '淺色' : '深色'}`)
+  const stories = receipt.stories ?? []
+  if (!stories.length) problems.push('收據沒有任何範例')
+  else if (stories.some((id) => !receipt.storyFiles?.[id])) problems.push('收據沒記每則範例出自哪一支 story 檔(storyFiles;舊版工具拍的 —— 重拍)')
+  for (const k of STATE_KINDS) if (!(receipt.counts?.byKind?.[k] > 0)) problems.push(`沒有任何「${k}」格(靜止 / 滑過 / 點擊 / 鍵盤焦點四種都要)`)
+  if (receipt.unexplained) problems.push(`${receipt.unexplained} 處差異沒寫原因(--explain;例:${receipt.diffs.filter((d) => !d.reason).slice(0, 3).map((d) => `${d.key} ${d.detail}`).join(';')})`)
+  if (receipt.missing?.length) problems.push(`${receipt.missing.length} 格兩邊沒有都拍到(例:${receipt.missing.slice(0, 3).map((m) => `${m.key} ${m.why}`).join(';')})—— 拍不到不是相同`)
+  return problems
+}
+
+// ── 拍 ─────────────────────────────────────────────────────────────────────
+const SHOT_CSS = '*,*::before,*::after{caret-color:transparent!important}'
+
+export async function shoot({ storybook, out, filter = [], themes = ['light', 'dark'], cells = 6, tabs = 5, injectCss = '', injectJs = '', log = console.log }) {
+  const { launchBrowser, openStory, settleAfterInteraction, parkPointer } = await import('../lib/launch-browser.mjs')
+  const { startA11yStaticServer } = await import('../lib/a11y-static-server.mjs')
+  mkdirSync(out, { recursive: true })
+  const idx = JSON.parse(readFileSync(join(storybook, 'index.json'), 'utf8')).entries
+  const picked = Object.values(idx).filter((e) => e.type === 'story' && (!filter.length || filter.some((f) => e.id.includes(f))))
+  const stories = picked.map((e) => e.id).sort()
+  // 每則範例出自哪一支 story 檔(merge-point --check-draft 用它判收據有沒有涵蓋改到的元件資料夾)
+  const storyFiles = Object.fromEntries(picked.map((e) => [e.id, String(e.importPath ?? '').replace(/^\.\//, '')]))
+  let info = {}
+  try { info = JSON.parse(readFileSync(join(storybook, 'build-info.json'), 'utf8')) } catch {}
+  const server = await startA11yStaticServer({ rootDirectory: storybook, defaultFile: 'iframe.html' })
+  const browser = await launchBrowser({})
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, reducedMotion: 'reduce' })
+  const page = await ctx.newPage()
+  const states = {}
+  const settle = (frames = 6) => settleAfterInteraction(page, { frames })
+  const record = async (key, file) => {
+    await page.screenshot({ path: join(out, file) })
+    const aria = await page.locator('body').ariaSnapshot({ timeout: 5000 }).catch((e) => `(讀不到:${String(e.message).slice(0, 60)})`)
+    const focus = await page.evaluate(() => {
+      const a = document.activeElement
+      if (!a || a === document.body) return 'body'
+      const r = a.getBoundingClientRect()
+      const name = a.getAttribute('aria-label') ?? a.getAttribute('data-cell-id') ?? a.id ?? ''
+      return `${a.tagName.toLowerCase()}[${a.getAttribute('role') ?? ''}]${name ? `"${name.slice(0, 40)}"` : ''}@${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)}`
+    })
+    states[key] = { shot: file, aria, focus }
+  }
+  const open = async (id, theme) => {
+    await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:${theme}`, { timeout: 20000, notFound: server.notFound })
+    await page.evaluate((t) => { document.documentElement.dataset.theme = t }, theme)
+    await page.addStyleTag({ content: SHOT_CSS + injectCss })
+    if (injectJs) await page.evaluate(injectJs)
+    await settle(10)
+    await parkPointer(page)
+  }
+  const targets = () => page.evaluate((cells) => {
+    const row = document.querySelector('[role="row"][data-row-index="0"]')
+    const els = row
+      ? [...row.querySelectorAll(':is([role="cell"], [role="gridcell"])')]
+      : [...document.querySelectorAll('#storybook-root :is(button, a[href], input, textarea, select, [role="button"], [role="checkbox"], [role="switch"], [role="tab"], [role="combobox"], [tabindex="0"])')]
+    return els.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0 && r.top >= 0 && r.top < innerHeight - 4 && r.left < innerWidth - 4)
+      .slice(0, cells).map((r) => ({ x: Math.min(r.left + r.width / 2, innerWidth - 2), y: r.top + Math.min(20, r.height / 2) }))
+  }, cells)
+  let n = 0
+  for (const id of stories) {
+    for (const theme of themes) {
+      const k = (s) => `${id}|${theme}|${s}`
+      const f = (s) => `${id}__${theme}__${s}.png`
+      try { await open(id, theme) } catch (e) { states[k('static')] = { error: `開不了:${String(e.message).slice(0, 80)}` }; continue }
+      await record(k('static'), f('static'))
+      const pts = await targets()
+      for (let c = 0; c < pts.length; c++) {
+        try {
+          await page.mouse.move(pts[c].x, pts[c].y); await settle()
+          await record(k(`hover-c${c}`), f(`hover-c${c}`))
+          await page.mouse.click(pts[c].x, pts[c].y); await settle(10)
+          await record(k(`click-c${c}`), f(`click-c${c}`))
+        } catch (e) { states[k(`click-c${c}`)] = { error: String(e.message).slice(0, 80) } }
+        await page.keyboard.press('Escape'); await settle(); await page.keyboard.press('Escape'); await settle()
+        await parkPointer(page)
+        // 點擊可能換頁或改了狀態:每格點完重開,下一格從同一個起點量
+        if (c < pts.length - 1) { try { await open(id, theme) } catch {} }
+      }
+      try { await open(id, theme) } catch {}
+      await page.evaluate(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0) })
+      for (let t = 1; t <= tabs; t++) {
+        await page.keyboard.press('Tab'); await settle()
+        await record(k(`tab-${t}`), f(`tab-${t}`))
+      }
+      n++
+    }
+    log(`  ${id}(${themes.join('/')})`)
+  }
+  writeFileSync(join(out, 'states.json'), JSON.stringify({ storybook: resolve(storybook), commit: info.commit ?? null, dirty: info.dirty ?? [], themes, stories, storyFiles, states }, null, 1))
+  await browser.close()
+  await server.stop?.()
+  return { stories: stories.length, shots: Object.keys(states).length }
+}
+
+function pngPixelDiff(dirA, dirB) {
+  const { PNG } = req('pngjs')
+  const pm = req('pixelmatch')
+  const pixelmatch = pm.default || pm
+  return (fa, fb) => {
+    const A = PNG.sync.read(readFileSync(join(dirA, fa)))
+    const B = PNG.sync.read(readFileSync(join(dirB, fb)))
+    if (A.width !== B.width || A.height !== B.height) return -1
+    return pixelmatch(A.data, B.data, null, A.width, A.height, { threshold: 0.1 })
+  }
+}
+
+export function diffDirs({ base, head, explain = {} }) {
+  const a = JSON.parse(readFileSync(join(base, 'states.json'), 'utf8'))
+  const b = JSON.parse(readFileSync(join(head, 'states.json'), 'utf8'))
+  const res = compareShoots(a.states, b.states, { pixelDiff: pngPixelDiff(base, head), explain })
+  const themes = a.themes.filter((t) => b.themes.includes(t))
+  const stories = a.stories.filter((s) => b.stories.includes(s))
+  return {
+    tool: RECEIPT_TOOL, version: RECEIPT_VERSION,
+    base: { shoot: resolve(base), storybook: a.storybook, commit: a.commit, dirty: a.dirty },
+    head: { shoot: resolve(head), storybook: b.storybook, commit: b.commit, dirty: b.dirty },
+    themes, stories, storyFiles: Object.fromEntries(stories.map((s) => [s, b.storyFiles?.[s] ?? a.storyFiles?.[s] ?? ''])), ...res,
+  }
+}
+
+// ── selftest ──────────────────────────────────────────────────────────────
+/** 對照組用:把瀏覽器 Tab 順序裡的第一個停點改成 tabindex=-1(只在頁面裡跑;回被拿掉的那一個的描述,找不到回 null)。 */
+export const FIRST_TAB_STOP_REMOVER = `(() => {
+  const sel = 'a[href], area[href], button, input, select, textarea, summary, iframe, [contenteditable=""], [contenteditable="true"], [tabindex]'
+  const visible = (el) => { if (!el.getClientRects().length) return false; for (let n = el; n; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.visibility === 'hidden' || cs.display === 'none') return false; if (n.inert) return false } return true }
+  const stops = [...document.querySelectorAll(sel)].filter((el) => el.tabIndex >= 0 && !el.disabled && !(el.tagName === 'INPUT' && el.type === 'hidden') && visible(el))
+  const positive = stops.filter((el) => el.tabIndex > 0).sort((a, b) => a.tabIndex - b.tabIndex)
+  const first = positive[0] ?? stops.find((el) => el.tabIndex === 0)
+  if (!first) return null
+  first.setAttribute('tabindex', '-1')
+  return first.tagName + (first.getAttribute('aria-label') ? ' ' + first.getAttribute('aria-label') : '')
+})()`
+async function selftest() {
+  let fails = 0
+  const expect = (ok, what) => { console.log(`  ${ok ? '✓' : '✗'} ${what}`); if (!ok) fails++ }
+  // (1) 純函式
+  const st = (over = {}) => ({ 's|light|static': { shot: 'a', aria: '- button "存檔"', focus: 'body' }, 's|light|hover-c0': { shot: 'b', aria: 'x', focus: 'body' }, 's|light|click-c0': { shot: 'c', aria: 'x', focus: 'button[]@1,1,2x2' }, 's|light|tab-1': { shot: 'd', aria: 'x', focus: 'a[link]@0,0,1x1' }, ...over })
+  const same = () => 0
+  let r = compareShoots(st(), st(), { pixelDiff: same })
+  expect(r.diffs.length === 0 && r.counts.shots === 4 && r.unexplained === 0, '兩份相同 → 0 差異、4 格都算到')
+  r = compareShoots(st(), st(), { pixelDiff: (a) => (a === 'b' ? 1 : 0) })
+  expect(r.diffs.length === 1 && r.diffs[0].key === 's|light|hover-c0|pixel' && r.unexplained === 1, '滑過那張差 1 像素 → 報那一格、沒寫原因')
+  r = compareShoots(st(), st({ 's|light|static': { shot: 'a', aria: '- button "儲存"', focus: 'body' } }), { pixelDiff: same })
+  expect(r.diffs.length === 1 && /aria$/.test(r.diffs[0].key) && /存檔.*儲存/.test(r.diffs[0].detail), '讀屏樹改一個字 → 報讀屏樹、指出那一行')
+  r = compareShoots(st(), st({ 's|light|tab-1': { shot: 'd', aria: 'x', focus: 'body' } }), { pixelDiff: same })
+  expect(r.diffs.length === 1 && /focus$/.test(r.diffs[0].key), '焦點落點不同 → 報焦點')
+  r = compareShoots(st(), st({ 's|light|tab-1': { shot: 'd', aria: 'x', focus: 'body' } }), { pixelDiff: same, explain: { 's|light|tab*': '預期:停點順序改了(合成說明)' } })
+  expect(r.unexplained === 0 && r.diffs[0].reason, '前綴說明涵蓋 → 0 處沒寫原因')
+  const lack = st(); delete lack['s|light|tab-1']
+  r = compareShoots(st(), lack, { pixelDiff: same })
+  expect(r.missing.length === 1 && r.counts.shots === 3, '修後少一格 → missing,不算相同')
+  const rc = (over = {}) => ({ tool: RECEIPT_TOOL, version: RECEIPT_VERSION, base: { commit: 'a'.repeat(40), dirty: [] }, head: { commit: 'b'.repeat(40), dirty: [] }, themes: ['light', 'dark'], stories: ['s'], storyFiles: { s: 'packages/design-system/src/components/S/s.stories.tsx' }, counts: { byKind: { static: 1, hover: 1, click: 1, tab: 1 } }, diffs: [], missing: [], unexplained: 0, ...over })
+  expect(receiptProblems(rc()).length === 0, '合格收據 → 0 問題')
+  expect(receiptProblems(rc({ themes: ['light'] })).some((p) => p.includes('深色')), '只拍淺色 → 紅')
+  expect(receiptProblems(rc({ counts: { byKind: { static: 1, hover: 0, click: 1, tab: 1 } } })).some((p) => p.includes('hover')), '沒有滑過格 → 紅')
+  expect(receiptProblems(rc({ unexplained: 1, diffs: [{ key: 'k', detail: 'd', reason: null }] })).some((p) => p.includes('沒寫原因')), '有沒寫原因的差異 → 紅')
+  expect(receiptProblems(rc({ head: { commit: 'b'.repeat(40), dirty: ['x.tsx'] } })).some((p) => p.includes('未提交')), '修後建置 dirty → 紅')
+  expect(receiptProblems(rc({ storyFiles: {} })).some((p) => p.includes('storyFiles')), '沒記範例出自哪一支 story 檔 → 紅')
+  // (2) 瀏覽器:同一份建置拍兩次 + 注入三種改動
+  const sb = arg('storybook', '')
+  if (!sb) { console.log('  ⚠ 沒給 --storybook:瀏覽器那一半沒量到(不是通過)') }
+  else {
+    const filter = (arg('filter', 'design-system-components-datatable-展示--inline-edit')).split(',')
+    const tmp = mkdtempSync(join(tmpdir(), 'state-compare-'))
+    if (!existsSync(tmp)) throw new Error('mktemp 失敗')
+    const opt = { storybook: sb, filter, themes: ['light'], cells: 2, tabs: 2, log: () => {} }
+    await shoot({ ...opt, out: join(tmp, 'a') })
+    await shoot({ ...opt, out: join(tmp, 'b') })
+    let d = diffDirs({ base: join(tmp, 'a'), head: join(tmp, 'b') })
+    expect(d.counts.shots > 0 && d.diffs.length === 0 && d.missing.length === 0, `同一份建置拍兩次 → 0 差異(${d.counts.shots} 格;儀器穩定)`)
+    await shoot({ ...opt, out: join(tmp, 'c'), injectCss: ':is([role="cell"],[role="gridcell"],button):hover{background:rgb(255,0,255)!important}' })
+    d = diffDirs({ base: join(tmp, 'a'), head: join(tmp, 'c') })
+    const px = d.diffs.filter((x) => x.key.endsWith('|pixel'))
+    expect(px.length > 0 && px.every((x) => /\|(hover|click)-c\d\|pixel$/.test(x.key)), `滑過時底色變 → 只有滑過 / 點擊格紅(${px.map((x) => x.key.split('|')[2]).join(',')}),靜止格不紅`)
+    await shoot({ ...opt, out: join(tmp, 'e'), injectJs: 'document.querySelector("#storybook-root button, #storybook-root [role=checkbox]")?.setAttribute("aria-label", "selftest-改名")' })
+    d = diffDirs({ base: join(tmp, 'a'), head: join(tmp, 'e') })
+    expect(d.diffs.some((x) => x.key.endsWith('|static|aria')), '改一個 aria-label → 靜止格讀屏樹紅')
+    // 拿掉「真正的」第一個停點:照瀏覽器的 Tab 順序算(看得見、沒停用、tabindex ≥ 0;正數 tabindex 先、其餘照文件順序)——
+    // 只取選擇器的第一個命中會取到看不見的元素(Storybook 的錯誤畫面按鈕),第 1 下 Tab 照舊落在同一處,對照組就假綠
+    await shoot({ ...opt, out: join(tmp, 'f'), injectJs: FIRST_TAB_STOP_REMOVER })
+    d = diffDirs({ base: join(tmp, 'a'), head: join(tmp, 'f') })
+    expect(d.diffs.some((x) => /\|tab-1\|focus$/.test(x.key)), '拿掉第一個停點 → 第 1 下 Tab 的焦點落點紅')
+  }
+  console.log(fails ? `✗ selftest FAIL ${fails}` : '✓ selftest PASS')
+  return fails ? 1 : 0
+}
+
+async function main() {
+  if (flag('selftest')) return selftest()
+  if (flag('shoot')) {
+    const sb = arg('storybook'); const out = arg('out')
+    if (!sb || !out || !existsSync(join(sb, 'index.json'))) { console.error('用法:--shoot --storybook=<storybook-static> --out=<資料夾>'); return 2 }
+    const r = await shoot({ storybook: sb, out, filter: arg('filter', '').split(',').filter(Boolean), themes: arg('themes', 'light,dark').split(','), cells: Number(arg('cells', '6')), tabs: Number(arg('tabs', '5')), injectCss: arg('inject-css', ''), injectJs: arg('inject-js', '') })
+    console.log(`✓ 拍完 ${r.stories} 則範例、${r.shots} 格 → ${out}/states.json`)
+    return 0
+  }
+  if (flag('diff')) {
+    const base = arg('base'); const head = arg('head'); const receipt = arg('receipt')
+    if (!base || !head || !receipt) { console.error('用法:--diff --base=<起點輸出> --head=<修後輸出> --receipt=<收據.json> [--explain=<說明.json>]'); return 2 }
+    const explain = arg('explain') ? JSON.parse(readFileSync(arg('explain'), 'utf8')) : {}
+    const r = diffDirs({ base, head, explain })
+    writeFileSync(receipt, JSON.stringify(r, null, 1))
+    const c = r.counts
+    console.log(`逐狀態對照:${r.stories.length} 則 × ${r.themes.join('/')},${c.shots} 格(靜止 ${c.byKind.static}、滑過 ${c.byKind.hover}、點擊 ${c.byKind.click}、Tab ${c.byKind.tab})`)
+    console.log(`  像素相同 ${c.same}、不同 ${c.differ};讀屏樹相同 ${c.aria.same}、不同 ${c.aria.differ};焦點落點相同 ${c.focus.same}、不同 ${c.focus.differ};兩邊沒都拍到 ${r.missing.length}`)
+    for (const d of r.diffs) console.log(`  ${d.reason ? '·' : '✗'} ${d.key} ${d.detail}${d.reason ? ` —— ${d.reason}` : ''}`)
+    const problems = receiptProblems(r)
+    for (const p of problems) console.log(`  ✗ ${p}`)
+    console.log(problems.length ? `收據 ${receipt}(${problems.length} 項要處理)` : `✓ 收據 ${receipt}`)
+    return problems.length ? 1 : 0
+  }
+  console.error('用法見檔頭(--shoot / --diff / --selftest)')
+  return 2
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main()

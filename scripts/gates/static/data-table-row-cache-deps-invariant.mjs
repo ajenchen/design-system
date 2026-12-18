@@ -1,7 +1,14 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「快取的正確性完全取決於 `epochDeps` / `headerEpochDeps` 有沒有列全:漏一個 = 舊列拿到過期資料」 sha:be199dfb6b3d
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「快取的正確性完全取決於 `epochDeps` / `headerEpochDeps` 有沒有列全:漏一個 = 舊列拿到過期資料」 sha:2733ecaf5c1e
  * @implements-reviewed 2026-12-13: 六之三這版(BL-011 第 1 步)只把「元素快取」那一條的 v8 寫法改成 v9(新字「`table.store.state`(v8 `table.getState()`)」);門檻、量法與零空白目的地都沒變,本檔判定不用改
+ * @implements-reviewed 2026-12-17: 六之三這版只把三段歷史紀錄逐字搬到 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md,原處各留一段索引(新字「同一輪量到、但沒有採用的三條(2026-09-10,三容器結構)與當時的根因」「出殼的判準(2026-09-11;列殼已停用,判準不再作用)」);本檔引的句子、門檻與量法一字未改,判定不用改
+ * @implements-reviewed 2026-12-17: 六之三同一天第三次改:加一段「鍵盤捲一列只動換進來的那一列(2026-12-17,BL-011)」與機械閘的 S1(由捲動成本閘守),「單列操作只重畫那一列」的毫秒數改成指到證據檔;本檔引的句子、門檻與量法都沒動,判定不用改
+ * @implements-reviewed 2026-12-17: 六之三同一天第四、五、六次改:第四次加「只有開始捲動那一刻名片開著的那一列照舊換成輕量版」與機械閘的 S2,第五次再補一句「捲動途中才打開的名片(開啟延遲在捲動中才到)打開的那一刻同樣只換那一列 —— 捲動期間沒有名片開著」、472 / 1682 兩個數字標明起點是哪一個提交,機械閘加 S3(名片正要開時慢慢捲,由捲動成本閘守),第六次把 S3 的儀器條件改成「名片打開的那一趟,打開之前相鄰兩次捲動隔了 140ms 以上 = 中途停過」(名片沒打開的那一趟不看間隔);本檔引的句子、門檻與量法都沒動,判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「這一列有沒有被選、哪一格在編輯 / 是格游標 / 在範圍內,是 `rowEl` 的每列依賴(`rowCellStateKey`),不在全表依賴」 sha:2733ecaf5c1e
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「`tableOptions` 比內容(`lib/render-input-deps.ts`:逐鍵、`state` 往下一層,`on*` 與只在算列模型時才讀的函式不比)」 sha:2733ecaf5c1e
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「勾一列、點一格進編輯、試算表移格游標 / 拉範圍,只有答案變了的那幾列重算」 sha:2733ecaf5c1e
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九、Row Actions 「函式換身分時每列的操作格各重跑一次、列的其他格不動(2026-12-17)」 sha:e6c955019757
  * DataTable 列 / 表頭元素快取的依賴完整性閘(2026-09-08;Codex R7 校正後 v2)。
  *
  * 列元素快取(`data-table.tsx` 的 `rowElCacheRef` + `rowRenderEpoch`)與表頭快取(`headerElCacheRef` + `headerRenderEpoch`)
@@ -27,6 +34,7 @@ import { fileURLToPath } from 'node:url'
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const FILE = join(REPO, 'packages/design-system/src/components/DataTable/data-table.tsx')
 const SELFTEST = process.argv.includes('--selftest')
+const renderInput = await import(join(REPO, 'packages/design-system/src/components/DataTable/lib/render-input-deps.ts'))
 
 /** 不需要進 epochDeps 的外層變數 + 理由(每一條都是可驗證的事實) */
 const ALLOW_ROW = {
@@ -50,15 +58,63 @@ const ALLOW_ROW = {
   table: 'TanStack v9 useTable 第一次回傳的包裝物件(data-table.tsx 以 useRef 固定)身分恆定,但它的 state / options 會變:state 經 tableStateForEpoch.* 個別列入、options 經 tableOptions 與各 enable* prop 列入;自訂 header / cell renderer 若讀 table 其他狀態不在本閘保證內',
   cols: 'renderBodyRows 的 per-region 參數,已在 rowEl 的 per-row deps',
   radioTabStopId: '每列只讀「自己是不是單選的 Tab 停點」(`rowId === radioTabStopId`),已在 rowEl 的 per-row deps(`row.id === radioTabStopId`;BL-366,虛擬捲動換範圍時只重畫變的兩列)',
-  tableRef: 'useRef;只在列節點的 ref callback 解開當下讀 .current(BL-062 列被移除後的焦點接力,data-table-removal-focus.ts),不是 render 輸入',
+  tableRef: 'useRef;只在列節點的 ref callback 解開當下讀 .current(BL-062 列被移除後的焦點接力,data-table-removal-focus.ts),不是 render 輸入',  isSelectedId: '每列只讀「自己有沒有被選」(選取格的 `isSelectedId(rowId)`),已在 rowEl 的 per-row deps(`enabled && isSelectedId(row.id)`;2026-12-17 BL-011:勾一列只重畫那一列,不放全表 epoch)',
+  editingCellId: '每格只讀「正在編輯的是不是自己」(`isEditingThisCell`),已在 rowEl 的 per-row deps(`rowCellStateKey(row.id)` 逐欄用同一個算式比;2026-12-17 BL-011)',
+  selectedCellId: '每格只讀「格游標是不是在自己」(`isSelectedCell`),已在 rowEl 的 per-row deps(`rowCellStateKey(row.id)`;2026-12-17 BL-011)',
+  rangeCellIdSet: '每格只讀「選取範圍有沒有蓋到自己」(`data-range-cell`),已在 rowEl 的 per-row deps(`rowCellStateKey(row.id)`;2026-12-17 BL-011)',
+  rangeAnchorRef: 'useRef;只在格的點擊事件當下讀 .current(Shift+點格時有沒有範圍起點),不是 render 輸入(2026-12-17 BL-011:rangeAnchor 不再是全表依賴,沒重畫的列經 ref 讀最新值)',
 }
+/**
+ * 逐列依賴(2026-12-17 BL-011):白名單理由寫「已在 rowEl 的 per-row deps」的名字,這裡逐一驗 rowEl 的 deps 陣列真的有那個算式 ——
+ * 名字放進白名單、算式卻沒進每列依賴 = 狀態變了舊列不重畫(勾了不打勾、游標框不動),而上面的自由變數檢查看不出來。
+ */
+const PER_ROW_DEPS = {
+  cols: 'cols',
+  sharedRowHeights: 'sharedRowHeights.get(idx)',
+  radioTabStopId: 'row.id === radioTabStopId',
+  isSelectedId: 'enabled && isSelectedId(row.id)',
+  editingCellId: 'rowCellStateKey(row.id)',
+  selectedCellId: 'rowCellStateKey(row.id)',
+  rangeCellIdSet: 'rowCellStateKey(row.id)',
+}
+/**
+ * tableOptions 用內容判斷有沒有變(`lib/render-input-deps.ts`)。那份清單(`LAZY_FUNCTION_KEYS`)上的函式不比身分,所以每個鍵都要在這裡寫明
+ * 「它的結果由誰守」:`rowDep` = rowEl 的每列依賴直接比結果(少了那一項 = 函式換了舊列不重畫);`modelOnly` = TanStack 只在算列模型時讀,
+ * 身分本來就不觸發重算(出處見該檔檔頭)。清單與這裡對不上(多一個沒著落的鍵、少一個)→ 紅。
+ */
+const LAZY_KEY_COVERAGE = {
+  getRowCanExpand: { rowDep: 'row.getCanExpand()' },
+  getIsRowExpanded: { rowDep: 'row.getIsExpanded()' },
+  getRowId: { modelOnly: '列 id 在建列物件時算一次(coreRowsFeature.utils.js:200),之後讀 row.id' },
+  getSubRows: { modelOnly: '核心列模型的依賴只有資料(createCoreRowModel.js:17)' },
+  globalFilterFn: { modelOnly: '篩選後列模型的依賴是上游列模型與篩選狀態(createFilteredRowModel.js:27)' },
+}
+/** `tableOptionsRenderDeps` 判定表:[說明, 前一次的 options, 這一次的 options, 期望「算有變」嗎](期望值是規則,不是抄輸出) */
+const fnA = () => 1; const fnB = () => 2; const sortingA = [{ id: 'a', desc: false }]; const metaA = { k: 1 }
+const RENDER_INPUT_TABLE = [
+  ['行內物件、內容每一項都同一個 → 沒變', { enableSorting: true, state: { sorting: sortingA } }, { enableSorting: true, state: { sorting: sortingA } }, false],
+  ['布林選項變了 → 有變', { enableSorting: true }, { enableSorting: false }, true],
+  ['state 裡的值換了 → 有變', { state: { sorting: sortingA } }, { state: { sorting: [] } }, true],
+  ['state 多一個鍵 → 有變', { state: { sorting: sortingA } }, { state: { sorting: sortingA, expanded: {} } }, true],
+  ['on* 事件回呼換了身分 → 沒變', { onSortingChange: fnA, state: {} }, { onSortingChange: fnB, state: {} }, false],
+  ['getRowId / getSubRows / globalFilterFn 換了身分 → 沒變(TanStack 只在算列模型時讀)', { getRowId: fnA, getSubRows: fnA, globalFilterFn: fnA }, { getRowId: fnB, getSubRows: fnB, globalFilterFn: fnB }, false],
+  ['getRowCanExpand / getIsRowExpanded 換了身分 → 沒變(結果由每列依賴守)', { getRowCanExpand: fnA, getIsRowExpanded: fnA }, { getRowCanExpand: fnB, getIsRowExpanded: fnB }, false],
+  ['不在清單上的函式換了身分 → 有變', { getRowCanSelect: fnA }, { getRowCanSelect: fnB }, true],
+  ['meta 物件換了身分 → 有變', { meta: metaA }, { meta: { k: 1 } }, true],
+  ['清單上的鍵給的不是函式(布林)→ 照值比', { getRowCanExpand: true }, { getRowCanExpand: false }, true],
+  ['undefined 與空物件 → 沒變', undefined, {}, false],
+  ['少一個鍵 → 有變', { enableSorting: true, enableHiding: true }, { enableSorting: true }, true],
+]
+/** `rowCellStateKey`(格層級狀態的每列代表)本體必須讀到的狀態:少讀一個 = 那個狀態變了沒有任何一列重畫 */
+const CELL_STATE_KEY = { fn: 'rowCellStateKey', reads: ['editingCellId', 'selectedCellId', 'rangeCellIdSet'] }
+
 /** 表頭快取(headerEpochDeps 含 rowRenderEpoch,所以 epochDeps 裡的名字也算已涵蓋) */
 const ALLOW_HEADER = {
   colsToIds: 'render-time helper,本閘已展開其自由變數',
   getRegionHeaders: 'render-time helper,本閘已展開其自由變數',
   headerCellEl: 'render-time helper,本閘已展開其自由變數',
   isLastInRegion: 'render-time helper,本閘已展開其自由變數',
-  centerBodyRef: 'useRef;只在事件當下讀 .current(auto-fit),不是 render 輸入',
+  centerBodyWidthRef: 'useRef;只在事件當下讀 .current(auto-fit 的上限;量測時與 centerBodyWidth state 一起寫),不是 render 輸入(2026-12-14 B-5:改讀 state 會被表頭快取關成舊寬)',
   liveColumnResizeRef: 'useRef;只在事件當下讀寫',
   prevColumnSizingRef: 'useRef;只在事件當下讀寫',
   tableRef: 'useRef;只在事件當下讀 .current',
@@ -154,7 +210,47 @@ export function analyze(src, targetName, fileName = 'x.tsx') {
   return { used, ancestors: ancestors.length }
 }
 
+/** rowEl 的每列依賴陣列(`const deps: unknown[] = [row, idx, …]`)→ 逐項算式(頂層逗號切開;括號裡的逗號不切) */
+const readRowDeps = (src) => {
+  const m = src.match(/const deps: unknown\[\] = \[(row, idx,[^\n]*)\]\n/); if (!m) return null
+  const out = []; let depth = 0; let cur = ''
+  for (const ch of m[1]) { if (ch === '(' || ch === '[') depth++; if (ch === ')' || ch === ']') depth--; if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = '' } else cur += ch }
+  if (cur.trim()) out.push(cur.trim())
+  return new Set(out)
+}
+/** 逐列依賴檢查:回傳缺的項(`名字 → 算式`) */
+function checkPerRow(src) {
+  const rowDeps = readRowDeps(src); if (!rowDeps) return ['找不到 rowEl 的 deps 陣列']
+  const bad = []
+  for (const [name, expr] of Object.entries(PER_ROW_DEPS)) {
+    if (!(name in ALLOW_ROW)) bad.push(`${name}:PER_ROW_DEPS 有、白名單沒有(兩邊要一起改)`)
+    if (!rowDeps.has(expr)) bad.push(`${name} → rowEl 的 deps 少了「${expr}」`)
+  }
+  for (const [key, cover] of Object.entries(LAZY_KEY_COVERAGE)) if (cover.rowDep && !rowDeps.has(cover.rowDep)) bad.push(`${key}(tableOptions 不比它的身分)→ rowEl 的 deps 少了「${cover.rowDep}」`)
+  const r = analyze(src, CELL_STATE_KEY.fn, FILE)
+  if (!r) bad.push(`找不到 ${CELL_STATE_KEY.fn}`)
+  else for (const k of CELL_STATE_KEY.reads) if (!r.used.has(k)) bad.push(`${CELL_STATE_KEY.fn} 沒有讀 ${k}`)
+  // 列操作的 render prop(rowActions,data-table.spec.md「九、Row Actions」):函式換身分只讓每列的操作格重跑。
+  // 列的渲染函式直接呼叫它 = 它得進全表依賴 = 函式一換整張表掛著的列全部重畫 → 兩處都不准;操作格經 context 訂閱(RowActionsSlot)
+  if (analyze(src, 'renderRowFresh', FILE)?.used.has('rowActions')) bad.push('rowActions:renderRowFresh 直接讀了它(列操作要由 RowActionsSlot 經 context 訂閱)')
+  if (readDeps(src, 'epochDeps')?.has('rowActions')) bad.push('rowActions:列在 epochDeps(函式換身分會讓整張表掛著的列重畫)')
+  if ('rowActions' in ALLOW_ROW) bad.push('rowActions:列在白名單(列的渲染函式不該讀它)')
+  if (!/<DataTableRowActionsRenderContext\.Provider value=\{rowActions\b/.test(src)) bad.push('rowActions:找不到把它交給 DataTableRowActionsRenderContext 的 Provider')
+  if (!/<RowActionsSlot original=\{row\.original\} \/>/.test(src)) bad.push('rowActions:列的操作格沒有用 RowActionsSlot')
+  return bad
+}
+
 const readDeps = (src, varName) => { const m = src.match(new RegExp(`const ${varName}: unknown\\[\\] = \\[([\\s\\S]*?)\\]\\n`)); if (!m) return null; return new Set(m[1].split('\n').filter((l) => !l.trim().startsWith('//')).join(',').split(',').map((s) => s.trim()).filter(Boolean)) }
+
+/** tableOptions 內容比對:判定表逐格 + 清單與 LAZY_KEY_COVERAGE 一一對應。`impl` 可換成對照組(selftest)。 */
+const sameDeps = (a, b) => a.length === b.length && a.every((v, i) => Object.is(v, b[i]))
+function checkRenderInput(impl, lazyKeys) {
+  const bad = []
+  for (const [label, prev, next, expectChanged] of RENDER_INPUT_TABLE) { const changed = !sameDeps(impl(prev), impl(next)); if (changed !== expectChanged) bad.push(`判定表「${label}」:期望${expectChanged ? '有變' : '沒變'},得到${changed ? '有變' : '沒變'}`) }
+  const want = Object.keys(LAZY_KEY_COVERAGE).sort().join(','); const got = [...lazyKeys].sort().join(',')
+  if (want !== got) bad.push(`LAZY_FUNCTION_KEYS(${got})與 LAZY_KEY_COVERAGE(${want})對不上 —— 清單上每個鍵都要寫明結果由誰守`)
+  return bad
+}
 
 function run(src) {
   let failed = 0; const missingAll = []
@@ -173,7 +269,9 @@ function run(src) {
     if (staleAllow.length) { failed++; console.log(`✗ ${T.name}:白名單裡已沒人用的名字(清掉):${staleAllow.join(', ')}`) }
     if (both.length) { failed++; console.log(`✗ ${T.name}:同時在 deps 與白名單(擇一):${both.join(', ')}`) }
   }
-  return { failed, missing: missingAll }
+  const perRow = checkPerRow(src)
+  if (perRow.length) { failed++; console.log(`✗ 逐列依賴:${perRow.join(';')}`) }
+  return { failed, missing: missingAll, perRow }
 }
 
 if (SELFTEST) {
@@ -183,6 +281,40 @@ if (SELFTEST) {
   const stripped = src.replace(/(const epochDeps: unknown\[\] = \[[\s\S]*?)\bresolvedWidths, /, '$1')
   if (stripped === src) { console.log('✗ selftest:找不到 resolvedWidths 可拿掉'); bad++ }
   else { const r = run(stripped); if (r.failed && r.missing.includes('resolvedWidths')) console.log('✓ selftest 1:拿掉 resolvedWidths 後閘會紅'); else { console.log('✗ selftest 1:拿掉 resolvedWidths 後閘沒紅'); bad++ } }
+  // (1b) 逐列依賴(2026-12-17 BL-011):從 rowEl 的 deps 拿掉「這一列有沒有被選」/「這一列的格層級狀態」、或 rowCellStateKey 不讀格游標 → 必紅
+  const perRowMutants = [
+    ['rowEl deps 拿掉 enabled && isSelectedId(row.id)', (t) => t.replace(', enabled && isSelectedId(row.id)', ''), 'isSelectedId'],
+    ['rowEl deps 拿掉 rowCellStateKey(row.id)', (t) => t.replace(', rowCellStateKey(row.id),', ','), 'editingCellId'],
+    ['rowCellStateKey 不讀 selectedCellId', (t) => t.replace('const hasCursor = spreadsheetMode && selectedCellId != null', 'const hasCursor = false').replace('if (hasCursor && selectedCellId === sheetId)', 'if (hasCursor)'), 'selectedCellId'],
+  ]
+  for (const [label, mutate, expectName] of perRowMutants) {
+    const mutated = mutate(src)
+    if (mutated === src) { console.log(`✗ selftest:突變「${label}」沒有套上(原始碼形狀變了,更新突變)`); bad++; continue }
+    const r = run(mutated)
+    if (r.failed && r.perRow.some((l) => l.includes(expectName))) console.log(`✓ selftest:${label} → 紅`); else { console.log(`✗ selftest:${label} 沒紅`); bad++ }
+  }
+  // (1c) tableOptions 內容比對的對照組:拿身分當依賴(改前)、函式一律不比、清單多一個沒著落的鍵 → 都必紅;現行實作 → 綠
+  const renderInputControls = [
+    ['拿整個物件的身分當依賴(改前)', (o) => [o], renderInput.LAZY_FUNCTION_KEYS],
+    ['函式一律不比(連不在清單上的)', (o) => renderInput.tableOptionsRenderDeps(o).filter((v) => typeof v !== 'function'), renderInput.LAZY_FUNCTION_KEYS],
+    ['清單多一個沒寫著落的鍵', renderInput.tableOptionsRenderDeps, new Set([...renderInput.LAZY_FUNCTION_KEYS, 'getRowCanSelect'])],
+  ]
+  for (const [label, impl, keys] of renderInputControls) { if (checkRenderInput(impl, keys).length) console.log(`✓ selftest:tableOptions 對照組「${label}」→ 紅`); else { console.log(`✗ selftest:tableOptions 對照組「${label}」沒紅`); bad++ } }
+  if (checkRenderInput(renderInput.tableOptionsRenderDeps, renderInput.LAZY_FUNCTION_KEYS).length === 0) console.log('✓ selftest:tableOptions 現行實作 → 綠'); else { console.log('✗ selftest:tableOptions 現行實作紅了'); bad++ }
+  const lazyMutant = src.replace(', row.getCanExpand(), row.getIsExpanded()]', ']')
+  if (lazyMutant === src) { console.log('✗ selftest:突變「rowEl deps 拿掉 row.getCanExpand()」沒有套上'); bad++ }
+  else { const r = run(lazyMutant); if (r.failed && r.perRow.some((l) => l.includes('getRowCanExpand'))) console.log('✓ selftest:rowEl deps 拿掉 row.getCanExpand() / row.getIsExpanded() → 紅'); else { console.log('✗ selftest:rowEl deps 拿掉 row.getCanExpand() 沒紅'); bad++ } }
+  // (1d) 列操作的 render prop:列的渲染函式直接呼叫它、或把它列進全表依賴 → 必紅
+  const rowActionsMutants = [
+    ['列的操作格直接呼叫 rowActions(row.original)、並把它列進全表依賴(改前)', (t) => t.replace('<RowActionsSlot original={row.original} />', '{rowActions!(row.original)}').replace('rows, cellErrors, onCellCommit, ', 'rows, cellErrors, onCellCommit, rowActions, ')],
+    ['拿掉交給 context 的 Provider', (t) => t.replace('<DataTableRowActionsRenderContext.Provider value={rowActions as', '<DataTableRowActionsRenderContext.Provider value={undefined as')],
+  ]
+  for (const [label, mutate] of rowActionsMutants) {
+    const mutated = mutate(src)
+    if (mutated === src) { console.log(`✗ selftest:突變「${label}」沒有套上(原始碼形狀變了,更新突變)`); bad++; continue }
+    const r = run(mutated)
+    if (r.failed && r.perRow.some((l) => l.startsWith('rowActions:'))) console.log(`✓ selftest:${label} → 紅`); else { console.log(`✗ selftest:${label} 沒紅`); bad++ }
+  }
   // (2) 合成 fixture:Codex R7 抓到的四種假陰性
   const fixtures = [
     ['巢狀作用域同名遮蔽不得蓋掉外層讀取', `function Outer(){ const x = 1; const y = 2; const target = () => { const inner = () => { const x = 9; return x }; inner(); return x + y } ; return target }`, ['x', 'y']],
@@ -199,5 +331,7 @@ if (SELFTEST) {
 }
 
 const { failed } = run(readFileSync(FILE, 'utf8'))
-if (failed) process.exit(1)
+const renderInputBad = checkRenderInput(renderInput.tableOptionsRenderDeps, renderInput.LAZY_FUNCTION_KEYS)
+if (renderInputBad.length) console.log(`✗ tableOptions 內容比對:${renderInputBad.join(';')}`)
+if (failed || renderInputBad.length) process.exit(1)
 console.log('✓ 列 / 表頭快取依賴完整(lexical free variables;ref.current / table getter 的可變值另靠 deps 明列 state 與 props)')
