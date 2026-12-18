@@ -71,7 +71,7 @@
 //   任一個合回點帶一張有 stepSeconds 的收據就補上(本機樣本每一步各取最近幾個有它的合回點,只記 CI 的合回點不擠掉它);
 //   補上的那一點是初次量測(判不了 → 判得了),讀數照印、不列 defense-health/check-placement/<合回點代號>。
 //     [--ci-head=<--ci-run 那一輪跑的 commit;省略 = head>]
-//   --ci-head(BL-NEW-4,0.1.0-beta.167):CI 讀回的那一輪跑在 PR head、而合回點的 head(合回 merge commit 之後)的 tree 與它**逐字相同**
+//   --ci-head(BL-578,0.1.0-beta.167):CI 讀回的那一輪跑在 PR head、而合回點的 head(合回 merge commit 之後)的 tree 與它**逐字相同**
 //   (兩個 40 碼 tree 相等 = 逐位元同一份內容)時,記 PR head 那一輪即可,不必為了記帳把 merge commit 再推一次、再等一輪 CI
 //   (0.1.0-beta.166 hotfix 單包實測:多推一輪只為了拿一個輪號)。tree 不同 / 讀不到 → 不寫(ciHeadVerdict)。
 //   一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次,記一筆(可合回好幾包;CI 紅修正再推仍是同一筆,輪數用 --ci-rounds)。
@@ -932,7 +932,7 @@ export function capsProblems(caps) {
 }
 
 /**
- * BL-NEW-4:CI 讀回那一輪跑的 commit(ciHead)跟合回點的 head 不是同一個時,只有兩者的 tree 逐字相同才准記(純函式)。
+ * BL-578:CI 讀回那一輪跑的 commit(ciHead)跟合回點的 head 不是同一個時,只有兩者的 tree 逐字相同才准記(純函式)。
  * 回 { ok, ciHead, detail };ciHead 沒給 / 等於 head → { ok: true, ciHead: null }(照舊:那一輪就是跑在 head)。
  */
 export function ciHeadVerdict({ head, ciHead = null, headTree = null, ciHeadTree = null }) {

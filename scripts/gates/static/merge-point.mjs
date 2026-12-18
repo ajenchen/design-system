@@ -7,7 +7,7 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI 交 CI 量,無 CI 明列給人看」 sha:70144a2a75b0
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「合回點一次合一包、那一輪 CI 讀完才推下一包時,紅的就是那一包,不另交收據」 sha:70144a2a75b0
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「幾包同一輪 CI 時各包交收據」 sha:70144a2a75b0
- * @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔同一個 PR 改判定:交件沒有收據不紅、印 NO_RECEIPT_NOTICE,合回照舊驗 localChecksWaiver(placement BL-NEW-3,selftest 兩面),新宣告「不另交收據」「幾包同一輪 CI 時各包交收據」兩句
+ * @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔同一個 PR 改判定:交件沒有收據不紅、印 NO_RECEIPT_NOTICE,合回照舊驗 localChecksWaiver(placement BL-568,selftest 兩面),新宣告「不另交收據」「幾包同一輪 CI 時各包交收據」兩句
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「報告標「記追蹤」的每條寫草稿裡的編號(`merge-point.mjs --check-draft --report` 逐行對)」 sha:4d65f8e43b2e
  * @implements-reviewed 2026-12-15: 全盤稽核後第 6 點在本檔引的那句後面加「DS repo 專用;使用端記進待辦一列」(使用端沒有本工具);引的那句與 --report 的判定沒變,判定不用改
  * @implements-reviewed 2026-12-15: 「每一包」v19 第 1 點加「交件草稿另填三欄」、第 6 點加「新項要寫排程,並先查同族」(orderReason / familyOf / notFamily,判法指向本檔頭;排程判定接 schedule-deferral.mjs 的 deferralProblems,規格核對 M7);本檔同一個 PR 改了判定(draftAlignmentProblems、新項同族)與配對測試,引的「記追蹤」那句與 --report 的判定沒變
@@ -37,7 +37,7 @@
  *         報告另要一行「記追蹤 N 條」(BL-636):沒寫 = 量不到該記幾條 → 儀器失效(exit 2,--apply 一個檔都不寫);N 跟標記行數不同、寫兩次 → 紅;
  *         合回(--apply)強制:manifest 每份要套的草稿要嘛寫 report(規格核對報告,可多份,逐份跑同一條)、要嘛寫 noReport 理由,都沒有 → 紅並指名那份;
  *         (c) 本機檢查收據(BL-385(2)):草稿的 localChecks fails / exitCode 不是 0、dirty、base 不是 head 的祖先 → 紅;缺:交件(--check-draft)
- *         不紅、印 NO_RECEIPT_NOTICE(work-process.md「本機檢查」一次合一包時不另交收據;0.1.0-beta.167 BL-NEW-3),合回(--apply)
+ *         不紅、印 NO_RECEIPT_NOTICE(work-process.md「本機檢查」一次合一包時不另交收據;0.1.0-beta.167 BL-568),合回(--apply)
  *         沒寫 localChecksWaiver 才紅(幾包同一輪 CI 時照舊要收據);沒量到的步驟(儀器失效,
  *         0.1.0-beta.167 C2)只在收據記著有可讀回的 CI(placement.ciReadable)時收(交 PR CI 量、照印),否則紅(沒有人會量它);
  *         交件時 head 不是工作樹的 HEAD、合回時 head 還沒合進來 → 紅(manifest 的 localChecksWaiver 寫理由才略過,照印);
@@ -49,12 +49,12 @@
  *         (e) user 說過的話都判過(BL-314 第 3 列;sessionPromptProblems):manifest.sessions(必填)指名的 session,user 本人的每一則訊息
  *         (不到 8 字與純確認詞除外)沒登記進正本任何 source / userHold、也沒標 nonTaskPrompts → 紅並列全句;紀錄不在本機寫 quotesUnverified 才收;
  *         草稿動到的覆蓋表列(整張取代時內容有變或新加的)reason(split 每一段)要有一段「…」逐字在對應的 source[n](coverageReasonProblems);
- *         (f) --apply-landing(BL-NEW-1):實作者只把草稿裡已落地列 / 段的 landed(at / anchor)套進工作樹的 items.json,其餘欄位不動;
+ *         (f) --apply-landing(BL-547):實作者只把草稿裡已落地列 / 段的 landed(at / anchor)套進工作樹的 items.json,其餘欄位不動;
  *         套完新的落地處要驗得過(同 backlog.mjs quoteCoverageProblems)才寫,驗不過一個字都不寫 —— 檢查本身不放寬;
  *         只限本包搬動了被引用的段落(逐處判,與正本直接改的分辨同一支 landingMoveProblems;work-process.md「合回點」共用檔例外),
  *         有一處不是搬(舊句還在原檔、舊檔沒動、新增多於拿掉、沒動的檔只改行號)→ 那一列(段)不套、只交草稿
  *         (g) 草稿三欄 goalAlignment / consumerImpact / basis、新項同族、正本直接改只認搬段落那一種、包 × 目標表(見下方「草稿規則」)
- *         (h) 交件時(--check-draft)工作樹沒接上 commit 前檢查(core.hooksPath 不是 .husky,BL-NEW-3)→ 紅,給 setup-governance-hooks 指令;
+ *         (h) 交件時(--check-draft)工作樹沒接上 commit 前檢查(core.hooksPath 不是 .husky,BL-552)→ 紅,給 setup-governance-hooks 指令;
  *         開副本(--open-copy)在副本跑完 setup 後讀回同一個判定,沒接上 → 紅
  *   紅: --selftest 對真實正本與合成草稿、臨時 git repo 逐一造出 b162 合回點實際踩到的形狀(askUser: false、帳本寫未結的編號、
  *       noVisibleChange 只剩 reason、不認得的欄位、整份 JSON.stringify 重寫帳本)與 b161 的整份取 :2(5555f083 那一型),每一種都必須紅並指名;
@@ -111,10 +111,12 @@
 //       逐則取 user 本人的訊息,沒登記進正本任何 source / userHold、也沒標非任務的 → 紅並列全句(BL-314 第 3 列,不判不收);
 //       跟任務有關 → 草稿 sourceAdd / newItems 登記;無關 → 草稿 nonTaskPrompts: [{ session, quote(逐字,至少 8 字或整則), reason }]。
 //       套進 governance/backlog/items.json、packages/design-system/ds-changes.json(releases["<version>"],只動最後一節)、
-//       governance/backlog/goal-coverage.json(佔號換正式號),再跑 scripts/generators/backlog.mjs --generate。
+//       governance/backlog/goal-coverage.json(佔號換正式號;草稿每個寫進共用檔的欄位都換,nonTaskPrompts 只換 reason、原話不動),再跑 scripts/generators/backlog.mjs --generate。
+//       套完逐包印「包內 repo 檔殘留佔號」:changedRange 新增的行(共用檔、tmp/、生成檔除外)還寫著 BL-NEW-<n> 的位置與要換成的號(只印、不擋;
+//       合回只換共用檔,實作者寫進規格 / 註解 / 閘檔頭 / registry reason 的要照表手換;0.1.0-beta.168 包 placeholder)。
 //       --message:合回 commit 的說明先對套用後的正本跑 backlog-reconcile 的 R1 / R2(BL-321(c)),紅了不寫檔。
 //   node scripts/gates/static/merge-point.mjs --apply-landing <草稿.json> [--no-generate]
-//       實作者搬動 user 項已落地的錨點(BL-NEW-1):pre-commit 讀工作樹的 items.json,錨點對不到就擋,只交草稿過不了 commit。
+//       實作者搬動 user 項已落地的錨點(BL-547):pre-commit 讀工作樹的 items.json,錨點對不到就擋,只交草稿過不了 commit。
 //       把草稿 quoteCoverage 裡「正本與草稿同一列(同一段)都是 landed」的 landed(只有 at / anchor)套進工作樹的 items.json,
 //       其餘欄位一律不動、仍只交草稿;套完新的落地處驗不過(錨點真的被刪、新檔沒 git add、行號錯)→ 不寫。寫完連同搬到的檔一起 commit。
 //   node scripts/gates/static/merge-point.mjs --format-ledger [--base=<rev>]
@@ -127,7 +129,7 @@
 //       或已經改到(--base:每條分支 <ref>...<分支> 的檔)的手寫檔兩兩取交集。不算:build graph 宣告的生成檔(governance:generate 重生)、
 //       共用檔(待辦正本、變更帳本、目標缺口表:只交草稿)。有交集 → 逐對印檔名、exit 1(串行派或併成一包);沒有 → exit 0。
 //   node scripts/gates/static/merge-point.mjs --open-copy <副本資料夾> --from=<來源 repo> --branch=<新分支> --base=<基底 ref> [--node-modules-from=<既有副本>]
-//       派工開副本(BL-NEW-3):clone → 開分支 → 照搬 node_modules → 在副本跑 setup-governance-hooks → 讀回 core.hooksPath = .husky,沒接上 = 紅。
+//       派工開副本(BL-552):clone → 開分支 → 照搬 node_modules → 在副本跑 setup-governance-hooks → 讀回 core.hooksPath = .husky,沒接上 = 紅。
 //       多包派工的副本一律由這裡開;交件檢查的 hookBindingProblems 是不是由這裡開的副本的兜底。
 //   node scripts/gates/static/merge-point.mjs --selftest
 // 結束碼:0 綠 / 1 紅(訊息指名哪一包、哪一項、哪個 commit 的哪個檔)/ 2 用法錯或儀器失效(沒比到不是通過)。
@@ -426,8 +428,10 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
       scanStrings(x, `${d.pkg} dsChanges[${i}]`, problems)
       ledgerAdds.push({ pkg: d.pkg, index: i, section: x.section, entry: x.entry })
     })
-    // 協調者判定不是任務的 user 訊息(BL-314 第 3 列;runApply 的未登記清單用);同 session 同原句不重加
-    for (const [i, mark] of (d.raw.nonTaskPrompts ?? []).entries()) {
+    // 協調者判定不是任務的 user 訊息(BL-314 第 3 列;runApply 的未登記清單用);同 session 同原句不重加。
+    // reason 跟其他欄位一樣換佔號(原話 quote 逐字不動);沒換的話正本留下「缺口記在 BL-NEW-1」(0.1.0-beta.168 包 placeholder 查出 BL-585 那兩筆)
+    for (const [i, raw] of (d.raw.nonTaskPrompts ?? []).entries()) {
+      const mark = typeof raw?.reason === 'string' ? { ...raw, reason: replaceIds(raw.reason, d.idMap) } : raw
       const judge = goalJudgementProblem(mark)
       if (judge) problems.push(`${d.pkg} nonTaskPrompts[${i}]「${String(mark.quote).slice(0, 30)}…」:${judge}`)
       doc.nonTaskPrompts ??= []
@@ -954,7 +958,7 @@ export async function draftWriteBackProblems({ repo, base, doc }) {
 }
 
 
-// 工作樹的 commit 前檢查(2026-12-15,BL-NEW-3):派工開的副本是 git clone 出來的,不帶 core.hooksPath —— 包內每個 commit 都沒跑
+// 工作樹的 commit 前檢查(2026-12-15,BL-552):派工開的副本是 git clone 出來的,不帶 core.hooksPath —— 包內每個 commit 都沒跑
 // .husky/pre-commit(治理重產),漏重產的生成檔要到收據或合回點的 governance:check 才露出來,多一輪重產與 commit。開副本的程式該在
 // checkout 後跑 setup-governance-hooks(governance/memory/reference_auto_mode_sandbox_boundaries.md 第五節早就寫了,副本照樣漏設);
 // 交件檢查是每一包都會跑的程式,在沒接上的工作樹直接紅並給指令,不靠開副本的人記得。
@@ -1208,6 +1212,78 @@ export function changedPathsOfDraft(repo, raw, { apply = false } = {}) {
   if (!r.ok) return { error: `git diff ${range.base.slice(0, 8)} ${range.head.slice(0, 8)} 失敗:${r.err.trim().slice(0, 120)}` }
   return { paths: r.out.split('\n').filter(Boolean), base: range.base, head: range.head }
 }
+// ── 包內 repo 檔殘留佔號(0.1.0-beta.168 包 placeholder)────────────────────────────────────────
+// 合回只換三份共用檔(待辦正本、變更帳本、目標缺口表)與同一份草稿裡的佔號;實作者寫進規格、程式註解、閘檔頭、registry reason 的
+// BL-NEW-<n> 沒人換,0.1.0-beta.167 與 168 兩版都留在整合分支上(167 留在 ci.yml / verify-published-consumer.yml,168 留在
+// failure-class-registry.json 的 reason)——同一族第二次出現。--apply 套完後逐包列出 changedRange 新增的行裡還寫著的佔號與要換成的號。
+// 只列、不擋:草稿工具自己的 selftest 與測試本來就寫合成佔號(例本檔 selftest 的 'BL-NEW-1'),擋了會誤擋;合回的人照表手換,
+// 查不到對照的(別份草稿的佔號、草稿撤掉的項)改成正式號或不含編號的描述。
+/** 行內的佔號(格式字 BL-NEW-<n> / BL-NEW-<數字> 不算)。 */
+export const PLACEHOLDER_IN_TEXT_RE = /BL-NEW-\d+/g
+/**
+ * 純函式:一包 changedRange 新增的行 → 還寫著佔號的地方與要換成的號(idMap 沒有 = to null,查不到對照)。
+ * @param {{ added: { path: string, line: number, text: string }[], idMap: Map<string, string>, skip?: (path: string) => boolean }} input
+ * @returns {{ path: string, line: number, placeholder: string, to: string | null }[]}
+ */
+export function placeholderResidue({ added, idMap, skip = () => false }) {
+  const rows = []
+  for (const { path, line, text } of added) {
+    if (skip(path)) continue
+    for (const placeholder of new Set(text.match(PLACEHOLDER_IN_TEXT_RE) ?? [])) rows.push({ path, line, placeholder, to: idMap.get(placeholder) ?? null })
+  }
+  return rows
+}
+/**
+ * 一包 base..head 新增的行(git diff -U0;行號是 head 那一邊)。讀不到回 null(量不到不是沒有)。
+ * @returns {{ path: string, line: number, text: string }[] | null}
+ */
+export function packageAddedLines(repo, { base, head }) {
+  const r = git(repo, ['diff', '-U0', '--no-renames', '--no-color', '--no-ext-diff', base, head])
+  if (!r.ok) return null
+  const added = []
+  let path = null, next = 0
+  for (const raw of r.out.split('\n')) {
+    if (raw.startsWith('+++ ')) { path = raw === '+++ /dev/null' ? null : raw.slice(6); continue }
+    if (raw.startsWith('--- ') || raw.startsWith('diff --git ')) continue
+    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(raw)
+    if (hunk) { next = Number(hunk[1]); continue }
+    if (path && raw.startsWith('+')) added.push({ path, line: next++, text: raw.slice(1) })
+  }
+  return added
+}
+/** 合回後工作樹裡同一行在第幾行(找不到回 null:合回時被別包改過)。 */
+function lineInWorktree(repo, path, text) {
+  let body
+  try { body = readText(repo, path) } catch { return null }
+  const index = body.split('\n').indexOf(text)
+  return index < 0 ? null : index + 1
+}
+/** 印給合回的人看的幾行(0 處也印,證明量過)。 */
+export function formatPlaceholderResidue(pkg, rows, locate = () => null) {
+  if (!rows.length) return [`包內 repo 檔殘留佔號 ${pkg}:0 處(changedRange 新增的行)`]
+  return [
+    `包內 repo 檔殘留佔號 ${pkg}:${rows.length} 處(changedRange 新增的行;合回只換共用檔,這幾處照表手換,查不到對照的改成正式號或不含編號的描述):`,
+    ...rows.map((row) => {
+      const at = locate(row)
+      const where = at ? `${row.path}:${at}` : `${row.path}(包 head 第 ${row.line} 行,合回後找不到同一行)`
+      return `  ⚠ ${where} ${row.placeholder} → ${row.to ?? '不是這份草稿的佔號,查不到對照'}`
+    }),
+  ]
+}
+/** --apply 的逐包列出(只印、不擋);共用檔、tmp/、build graph 宣告的生成檔(改它的來源再重生)不列。 */
+async function printPlaceholderResidue({ repo, drafts, idMaps, out }) {
+  const isGenerated = await generatedPredicate(repo)
+  const skip = (path) => path.startsWith('tmp/') || SHARED_DRAFT_FILES.includes(path) || isGenerated(path)
+  for (const d of drafts) {
+    const range = d.raw.changedRange
+    if (!range?.base || !range?.head) { out(`包內 repo 檔殘留佔號 ${d.pkg}:草稿沒有 changedRange,量不到(不是沒有)`); continue }
+    const added = packageAddedLines(repo, range)
+    if (!added) { out(`包內 repo 檔殘留佔號 ${d.pkg}:讀不到 ${range.base.slice(0, 9)}..${range.head.slice(0, 9)} 的差異,量不到(不是沒有)`); continue }
+    const rows = placeholderResidue({ added, idMap: idMaps.get(d.pkg) ?? new Map(), skip })
+    for (const line of formatPlaceholderResidue(d.pkg, rows, (row) => lineInWorktree(repo, row.path, added.find((a) => a.path === row.path && a.line === row.line)?.text ?? ''))) out(line)
+  }
+}
+
 /** 這一包改到的 governance/planning/*.md 裡的待填字樣(holistic S7)。 */
 function planningPlaceholderProblems(repo, changed, head) {
   const out = []
@@ -1325,7 +1401,7 @@ export const formatAlignmentTable = (table, goalIds) => [
   ...table.conflicts.map((conflict) => `  ⚠ ${conflict.goal}:${conflict.packages.map((x) => `${x.pkg}→${x.item}`).join('、')} —— 同一個目標指到不同項(只標出、不擋;同一個缺口開兩項由新項同族判定擋)`),
 ]
 
-// ── (f) 實作者搬動已落地的錨點(BL-NEW-1)────────────────────────────────────────────────────────────────
+// ── (f) 實作者搬動已落地的錨點(BL-547)────────────────────────────────────────────────────────────────
 // pre-commit 跑治理全圖(governance-build-graph.mjs precommit → checkAll),backlog 那一段讀工作樹的 items.json:
 // 實作者把 user 項已落地的錨點搬到別的檔(0.1.0-beta.166 BL-496:AGENTS.md 1.5 → standard-release/SKILL.md),只交草稿過不了 commit。
 // 兩條路擇判定不變弱的那條:不放寬檢查(錨點對不到照擋),而是讓實作者把自己草稿裡的落地處(landed:只有 at / anchor 兩欄)
@@ -1444,7 +1520,7 @@ export function scheduleProblems({ before, after, version, files, transcripts = 
 }
 
 /**
- * 交件沒有收據時印的那一句(0.1.0-beta.167 BL-NEW-3;work-process.md「本機檢查」「合回點一次合一包、那一輪 CI 讀完才推下一包時,紅的就是那一包,不另交收據」)。
+ * 交件沒有收據時印的那一句(0.1.0-beta.167 BL-568;work-process.md「本機檢查」「合回點一次合一包、那一輪 CI 讀完才推下一包時,紅的就是那一包,不另交收據」)。
  * 交件不因缺收據紅;合回點(runApply)照舊:沒有 localChecks 又沒寫 localChecksWaiver → 紅(幾包同一輪 CI 時各包仍交收據)。
  */
 export const NO_RECEIPT_NOTICE = '本機收據不交,合回點由 PR CI 取代(manifest 的 localChecksWaiver 記 run id)'
@@ -1463,7 +1539,7 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = nu
   const version = dsVersion(repo)
   const { sha } = defaultVerifiedAt(repo)
   const res = applyDrafts({ version, drafts: [{ pkg: pkg ?? file, raw }], ...inputs, verifiedAt: sha })
-  // 收據:有就照驗;沒有 = 一次合一包、收據由那一輪 PR CI 取代(BL-NEW-3)—— 交件不紅,印清楚;合回點(--apply)驗 manifest 的 localChecksWaiver
+  // 收據:有就照驗;沒有 = 一次合一包、收據由那一輪 PR CI 取代(BL-568)—— 交件不紅,印清楚;合回點(--apply)驗 manifest 的 localChecksWaiver
   if (raw.localChecks == null) out(`  ⓘ ${pkg ?? file}:${NO_RECEIPT_NOTICE}。幾包同一輪 CI 時合回點照舊要收據(${RECEIPT_COMMAND})`)
   else for (const p of localChecksProblems(raw.localChecks, { repo, mode: 'check-draft' })) res.problems.push(`${pkg ?? file} localChecks:${p}`)
   // 回寫(item 3):這一包自己的 commit(收據 base..HEAD)提到的未結項,套上草稿之後要有回寫 —— 同 backlog-reconcile R1,整合分支的 CI 也這樣判
@@ -1587,6 +1663,8 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   for (const line of formatAlignmentTable(table, goalIds)) out(line)
   // 同一個目標指到不同項只在表上標 ⚠、不擋(work-process.md v20);判部分 / 違反的列要指到未結項(套上草稿之後的正本、佔號取號後)
   if (res.doc) res.problems.push(...alignmentOpenItemProblems(drafts.map((d) => ({ pkg: d.pkg, raw: d.raw })), res.doc, res.idMaps))
+  // 包內 repo 檔殘留佔號:合回只換共用檔,實作者寫進其他檔的佔號逐包列出要換成的號(只印、不擋;0.1.0-beta.168 包 placeholder)
+  if (res.idMaps) await printPlaceholderResidue({ repo, drafts, idMaps: res.idMaps, out })
   printResult(res, { out, err })
   if (!res.problems.length && messageFile) {
     const { checkPendingMessage } = await import('./backlog-reconcile.mjs')
@@ -1881,6 +1959,16 @@ async function selftest() {
   expect(res.problems.length === 0 && assigned && res.coverageText.includes(`"${assigned}"`) && !res.coverageText.includes('BL-NEW-1'), `目標缺口表的 BL-NEW-1 → ${assigned}(跟著取號換;實得 ${res.problems.slice(0, 2).join(' | ')})`)
   res = applyDrafts({ ...base, coverageText: covText, drafts: [{ pkg: 'a', raw: { newItems: [newItem] } }, { pkg: 'b', raw: { newItems: [{ ...newItem, rootCause: 'selftest-merge-point-new-item-2', title: 'selftest 新項二' }] } }] })
   expect(has(res, '佔號 BL-NEW-1 在 a、b 都有'), '兩份草稿都定義目標缺口表用到的佔號 → 紅(分不出是哪一項)')
+  // 非任務標記的 reason 寫到自己草稿的佔號 → 跟著換;原話 quote 逐字不動(0.1.0-beta.168 包 placeholder:正本 nonTaskPrompts 留過「缺口記在 BL-NEW-1」)
+  {
+    const ntQuote = 'selftest:請給改權限的步驟 BL-NEW-1'
+    const nt = applyDrafts({ ...base, coverageText: covText, drafts: [{ pkg: 'coord', raw: { newItems: [newItem], nonTaskPrompts: [{ session: 'fedcba98', quote: ntQuote, reason: '查明不需要改,缺口記在 BL-NEW-1', goal: false }] } }] })
+    const ntId = nt.idLog?.[0]?.split(' → ')[1]
+    const ntRow = nt.doc?.nonTaskPrompts?.find((x) => x.session === 'fedcba98')
+    expect(ntId && ntRow?.reason === `查明不需要改,缺口記在 ${ntId}` && ntRow.quote === ntQuote, `非任務標記:reason 的佔號跟著取號換、原話不動(實得 ${JSON.stringify(ntRow)})`)
+    const ntForeign = applyDrafts({ ...base, drafts: [{ pkg: 'coord', raw: { nonTaskPrompts: [{ session: 'fedcba98', quote: ntQuote, reason: '缺口記在 BL-NEW-1', goal: false }] } }] })
+    expect(ntForeign.doc?.nonTaskPrompts?.find((x) => x.session === 'fedcba98')?.reason === '缺口記在 BL-NEW-1', '對照組:草稿沒有那個佔號 → reason 原樣留著(不憑空給號)')
+  }
   // 排程(work-process 第 6 點「新項要寫排程」;0.1.0-beta.167 規格核對 M7):--check-draft / --apply 共用 scheduleProblems → schedule-deferral.mjs
   // 的 deferralProblems(與 CI 的 schedule-deferral-gate.mjs 同一支)。兩面:新項沒排 → 紅、排了 → 綠;往後移沒理由 → 紅、原話理由只在對話紀錄 → 給紀錄才綠
   {
@@ -2090,6 +2178,7 @@ async function selftest() {
   expect(ar.code === 1 && ar.said.includes('syn localChecks:沒有 localChecks'), `合回:草稿沒有收據、manifest 沒寫略過 → 拒收(實得 exit ${ar.code})`)
   ar = await applyWith({ localChecksWaiver: '協調者自己的草稿,沒有分包實作' })
   expect(ar.code === 0 && ar.said.includes('不驗本機檢查收據 syn:協調者自己的草稿'), `合回:manifest 寫 localChecksWaiver(有理由)→ 收並照印(實得 exit ${ar.code})`)
+  expect(/包內 repo 檔殘留佔號 syn:/.test(ar.said), `合回:--apply 真的逐包印殘留佔號那一行(有沒有接上執行面;實得 ${ar.said.split('\n').filter((l) => l.includes('殘留')).join(' / ') || '沒印'})`)
   ar = await applyWith({ localChecksWaiver: '略' })
   expect(ar.code === 2 && ar.said.includes('localChecksWaiver 要寫理由'), 'localChecksWaiver 沒寫理由 → 用法錯(exit 2)')
   // 合回點的報告關端到端(真正本、--dry-run;work-process.md「每一包」第 6 點的強制點):沒寫 → 紅、報告漏編號 → 紅、寫了 → 綠、noReport 有理由 → 綠
@@ -2129,7 +2218,7 @@ async function selftest() {
   let cr = await checkWith(good)
   expect(cr.code === 1 && cr.said.includes('量不到這一包改到哪些檔') && cr.said.includes(NO_RECEIPT_NOTICE), `交件:沒有收據、也沒有 changedRange → 紅(改到哪些檔量不到,不因不交收據就放過;實得 exit ${cr.code})`)
   cr = await checkWith(noReceipt)
-  // BL-NEW-3(0.1.0-beta.167):一次合一包時不另交收據 —— 交件沒有收據不紅、印清楚;合回點沒寫 localChecksWaiver 照紅(上面 applyWith({}) 那一格)
+  // BL-568(0.1.0-beta.167):一次合一包時不另交收據 —— 交件沒有收據不紅、印清楚;合回點沒寫 localChecksWaiver 照紅(上面 applyWith({}) 那一格)
   expect(cr.code === 0 && cr.said.includes(`syn:${NO_RECEIPT_NOTICE}`) && !cr.said.includes('syn localChecks:沒有 localChecks'), `交件:草稿沒有收據 → 不紅、印「${NO_RECEIPT_NOTICE}」(實得 exit ${cr.code}:${cr.said.split('\n').filter((l) => l.includes('✗')).join(' | ')})`)
   {
     const badReceipt = await checkWith({ ...good, localChecks: buildReceipt({ base: rootHead, head: rootHead, dirty: true, files: 1, results: okRun, exitCode: 0 }) })
@@ -2297,7 +2386,7 @@ async function selftest() {
     expect(reasonProblems(withRow(splitAt, { ...sp, parts: quotedParts.map((part, i) => (i === 1 ? { ...part, reason: '這一段另案處理' } : part)) })).some((p) => p.includes(`第 ${splitAt + 1} 列第 2 段`)), `覆蓋表理由:${covItem.id} split 第 2 段理由沒引原話 → 紅並指名那一段`)
   }
 
-  // (f) 搬動已落地的錨點(BL-NEW-1):臨時 git repo 重現 0.1.0-beta.166 BL-496 那一型 —— 落地列指 docs/rule.md:2,把那段字搬到 docs/moved.md
+  // (f) 搬動已落地的錨點(BL-547):臨時 git repo 重現 0.1.0-beta.166 BL-496 那一型 —— 落地列指 docs/rule.md:2,把那段字搬到 docs/moved.md
   // 改到的檔不靠收據也量得到(changedRange;收據由 PR CI 取代,2026-12-15):臨時 git repo,base → head 改了一支會發布的檔與一支不會的
   {
     const cdir = mkdtempSync(join(tmpdir(), 'merge-point-range-'))
@@ -2318,6 +2407,39 @@ async function selftest() {
     expect(/不是 head .* 的祖先/.test(changedPathsOfDraft(cdir, { changedRange: { base: rHead, head: rBase } }, { apply: true }).error ?? ''), '合回:base 不是 head 的祖先 → 紅')
     expect(/量不到/.test(changedPathsOfDraft(cdir, {}).error ?? '') && /40 碼/.test(changedPathsOfDraft(cdir, { changedRange: { base: 'abc', head: rHead } }).error ?? ''), '沒寫範圍 / 範圍不是 40 碼 → 量不到(紅),不是沒碰到')
     expect(changedPathsOfDraft(cdir, { localChecks: { base: rBase, head: rHead } }).paths?.length === 2, '沒寫 changedRange → 照舊用 localChecks 的 base / head')
+  }
+  // 包內 repo 檔殘留佔號(0.1.0-beta.168 包 placeholder):--apply 套完逐包列出 changedRange 新增的行裡還寫著的佔號與要換成的號(只印、不擋)
+  {
+    const skip = (p) => p.startsWith('tmp/') || SHARED_DRAFT_FILES.includes(p)
+    const toA = ['BL', '700'].join('-'), toB = ['BL', '701'].join('-') // 合成編號(拆開寫,免得待辦檢查當成指向不存在的項)
+    const comment = { path: 'scripts/a.mjs', line: 3, text: '// 收尾不等關不掉的瀏覽器(BL-NEW-2)' }
+    const added = [
+      comment,
+      { path: 'scripts/b.mjs', line: 9, text: '// 別份草稿的 BL-NEW-9' },
+      { path: 'scripts/c.mjs', line: 1, text: '// 新項 id 寫佔號 BL-NEW-<數字>(格式字)' },
+      { path: ITEMS_PATH, line: 5, text: '"id": "BL-NEW-2"' },
+      { path: 'tmp/merge/x.json', line: 1, text: 'BL-NEW-2' },
+    ]
+    const rows = placeholderResidue({ added, idMap: new Map([['BL-NEW-2', toA]]), skip })
+    expect(rows.length === 2 && rows[0].path === 'scripts/a.mjs' && rows[0].to === toA && rows[1].placeholder === 'BL-NEW-9' && rows[1].to === null,
+      `殘留佔號:註解裡本包的佔號列出要換成的號、別份草稿的佔號列「查不到對照」;格式字、共用檔、tmp/ 不列(實得 ${JSON.stringify(rows)})`)
+    expect(placeholderResidue({ added: [comment], idMap: new Map(), skip })[0]?.to === null, '對照組:同一行、草稿沒有那個佔號 → 查不到對照(不是憑空給號)')
+    const text = formatPlaceholderResidue('syn', rows, (row) => (row.path === 'scripts/a.mjs' ? 4 : null)).join('\n')
+    expect(text.includes(`scripts/a.mjs:4 BL-NEW-2 → ${toA}`) && text.includes('scripts/b.mjs(包 head 第 9 行,合回後找不到同一行) BL-NEW-9 → 不是這份草稿的佔號') && formatPlaceholderResidue('syn', [])[0].includes('0 處'),
+      `殘留佔號:印合回後的行號、找不到同一行時印包 head 的行號;0 處也印(證明量過)(實得 ${text})`)
+    const pdir = mkdtempSync(join(tmpdir(), 'merge-point-residue-'))
+    if (!pdir || !existsSync(pdir)) throw new Error('mktemp 失敗')
+    const pg = (...a) => { const r = git(pdir, ['-c', 'user.name=selftest', '-c', 'user.email=selftest@example.invalid', '-c', 'commit.gpgsign=false', ...a]); if (!r.ok) throw new Error(`git ${a.join(' ')}:${r.err}`); return r.out.trim() }
+    const pw = (files) => { for (const [path, body] of Object.entries(files)) { mkdirSync(dirname(join(pdir, path)), { recursive: true }); writeFileSync(join(pdir, path), body) } }
+    pg('init', '-q', '-b', 'main')
+    pw({ 'scripts/y.mjs': 'a\n// 舊的 BL-NEW-5\nb\n' }); pg('add', '-A'); pg('commit', '-q', '-m', 'base')
+    const pBase = pg('rev-parse', 'HEAD')
+    pw({ 'scripts/y.mjs': 'a\nb\n// 收尾(BL-NEW-1)\n', 'docs/n.md': 'x BL-NEW-3\n' }); pg('add', '-A'); pg('commit', '-q', '-m', 'pkg')
+    const pHead = pg('rev-parse', 'HEAD')
+    const lines = packageAddedLines(pdir, { base: pBase, head: pHead })
+    const got = placeholderResidue({ added: lines ?? [], idMap: new Map([['BL-NEW-1', toB]]) }).map((r) => `${r.path}:${r.line} ${r.placeholder} ${r.to}`).join('|')
+    expect(got === `docs/n.md:1 BL-NEW-3 null|scripts/y.mjs:3 BL-NEW-1 ${toB}`, `殘留佔號(臨時 git repo):只算包新增的行、行號是 head 那一邊;包刪掉的舊佔號不列(實得 ${got})`)
+    expect(packageAddedLines(pdir, { base: '0'.repeat(40), head: pHead }) === null, '殘留佔號:讀不到差異 → null(量不到,不是 0 處)')
   }
   {
     const ldir = mkdtempSync(join(tmpdir(), 'merge-point-landing-'))
@@ -2590,7 +2712,7 @@ async function selftest() {
   }
   cr = await checkWith({ ...good, localChecks: buildReceipt({ base: rootHead, head: rootHead, dirty: false, files: 1, results: okRun, exitCode: 0 }) }, hookBindingProblems.bind(null, dir))
   expect(cr.code === 1 && cr.said.includes(`syn 工作樹:`) && cr.said.includes(HOOK_SETUP_COMMAND), `交件:同一份合格草稿,工作樹沒接上 commit 前檢查 → 拒收並給指令(實得 exit ${cr.code})`)
-  // 工作樹的 commit 前檢查(BL-NEW-3):臨時 repo 是 git init 出來的,跟 git clone 開的副本一樣沒有 core.hooksPath
+  // 工作樹的 commit 前檢查(BL-552):臨時 repo 是 git init 出來的,跟 git clone 開的副本一樣沒有 core.hooksPath
   const hooked = () => hookBindingProblems(dir)
   expect(hooked().length === 1 && hooked()[0].includes('沒設') && hooked()[0].includes(HOOK_SETUP_COMMAND), `沒設 core.hooksPath(git clone 開的副本)→ 紅,給 setup 指令(實得 ${hooked().join(' | ')})`)
   write({ '.husky/pre-commit': '#!/usr/bin/env sh\nexit 0\n' })

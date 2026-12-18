@@ -1445,7 +1445,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "14a15652baef08bd7a55db7ddb1123c34d9472cc00873c114c7643c3b6c97599",
+      "sha256": "b24c71033307cf974c5374b905ffe6cde6da713f087440e8fc92ad112fcc29b7",
       "mode": "644"
     },
     {
@@ -1625,12 +1625,12 @@
     },
     {
       "path": "scripts/lib/registry-install-runner.mjs",
-      "sha256": "764141940816050519e6df1f3c70310b68b4c03fd8ec9d6ad5201c9fb3ee2da7",
+      "sha256": "50daabcc07d03986de40c8e34e014493b2a1e518035fb125df4ded75f3009514",
       "mode": "644"
     },
     {
       "path": "scripts/lib/registry-install-verification.mjs",
-      "sha256": "1f29859ad5ca5fd91199f1cb6981eec03c243afb45b9ddbccaa4c3f26a78bdfd",
+      "sha256": "59d4d3b6f4246048aa0ad9b7b972c1db42166ca5fa71ffd29a99514f2e79241b",
       "mode": "644"
     },
     {

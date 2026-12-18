@@ -499,7 +499,7 @@ test('BL-220:readback 缺「npm 上這一版的全新專案檢查」證據 = 未
   assert.equal(verifier.newestFromDistTags('{"latest":"1.0.0","beta":"1.0.0-beta.3"}'), '1.0.0')
   assert.equal(verifier.newestFromDistTags('{"latest":"^1"}'), null)
   assert.equal(verifier.newestFromDistTags('not json'), null)
-  // 對照組 (a)(0.1.0-beta.166 以前發布後讀回另跑的 (f);0.1.0-beta.167 起只留共用驗證那一支,BL-NEW-1):拿現在放行的豁免列(exposure-0、有原話且還沒到期的 accepted-risk);到期 / 沒原話的本來就擋,不算;
+  // 對照組 (a)(0.1.0-beta.166 以前發布後讀回另跑的 (f);0.1.0-beta.167 起只留共用驗證那一支,BL-559):拿現在放行的豁免列(exposure-0、有原話且還沒到期的 accepted-risk);到期 / 沒原話的本來就擋,不算;
   // 拿掉之後原始碼少的正好是那幾列。日期相對「現在」推導(M37 第九形:寫死的 2026-12-04 / 2026-12-16 會讓下面「本 commit 的副本」
   // 那格量的是過去某天、不是發布後對照組 (f) 真正會用的今天);下一行守住夾具時間窗與時鐘的關係。
   const dayOffset = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
@@ -4141,9 +4141,9 @@ test('shimCheckRows:check-runs 403 時由 runs → jobs 推導;jobs 超過 100 �
   assert.equal(shimCheckRows('o/r', sha, transport(true)), null, '第 2 頁讀不到 → 整份讀不到(fail closed)')
 })
 
-// ── BL-NEW-4(0.1.0-beta.167):合併前那一輪相對 main 依改動 + 合併後「同一棵樹已驗過」就不等 main CI ──────────────
-// user 2026-12-15:「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」(協調者草稿 BL-NEW-6 source[1]);hotfix 166 實測見 mainCiWaitVerdict 檔頭。
-test('BL-NEW-4 合併前那一輪:略過的只准是選法點名的、而且在 main 上那一輪綠(等價證據要量)', () => {
+// ── BL-578(0.1.0-beta.167):合併前那一輪相對 main 依改動 + 合併後「同一棵樹已驗過」就不等 main CI ──────────────
+// user 2026-12-15:「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」(BL-574 source[1]);hotfix 166 實測見 mainCiWaitVerdict 檔頭。
+test('BL-578 合併前那一輪:略過的只准是選法點名的、而且在 main 上那一輪綠(等價證據要量)', () => {
   const head = 'c'.repeat(40)
   const baseSha = 'b'.repeat(40)
   const doc = { jobs: {
@@ -4223,7 +4223,7 @@ test('BL-NEW-4 合併前那一輪:略過的只准是選法點名的、而且在 
   assert.equal(readBaseCiEvidence('o/r', 'short', 'ci.yml', { transport: baseTransport([]) }).status, 'unreadable')
 })
 
-test('BL-NEW-4 合併後不等 main CI:只有「main 的樹 = PR head 的樹、head 含合併前的 main、合併前那一輪綠」才不等;發布後讀回 main 那一輪', () => {
+test('BL-578 合併後不等 main CI:只有「main 的樹 = PR head 的樹、head 含合併前的 main、合併前那一輪綠」才不等;發布後讀回 main 那一輪', () => {
   const tree = 'a'.repeat(40)
   const base = { mainSha: 'd'.repeat(40), mainTree: tree, mainParentSha: '3'.repeat(40), headSha: 'c'.repeat(40), headTree: tree, headContainsMainParent: true, preMerge: { status: 'green', detail: 'run 7:全套' } }
   assert.equal(mainCiWaitVerdict(base).wait, false, mainCiWaitVerdict(base).reason)

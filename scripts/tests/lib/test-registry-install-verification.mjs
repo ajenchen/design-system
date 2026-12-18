@@ -465,7 +465,7 @@ test('各形狀裝出的套件內容一致(BL-525 第 3 點):npm ci 實際裝的
   assert.throws(() => installedCandidateProblems({ ...product, manifest: null }), InstrumentFailure, '讀不到 package.json 判不了它有沒有宣告 → 儀器失效')
 })
 
-test('發布後讀回只留一支(BL-NEW-1):等傳播與 exit 3 分類留在第一步、(e) 搬進共用驗證的發布後對照組、同一個 job 先等再建', () => {
+test('發布後讀回只留一支(BL-559):等傳播與 exit 3 分類留在第一步、(e) 搬進共用驗證的發布後對照組、同一個 job 先等再建', () => {
   // (e):共用驗證 https-open 發布後必跑;網址是每一版都擋的非 http(s) scheme(0.1.0-beta.163 起 http:// 照收,不能用 http)
   assert.ok(modeById('https-open').controls.published.includes('e'), '(e) 在 https-open 發布後的對照組')
   assert.match(CONTROL_E_REGISTRY, /^ftp:\/\//)

@@ -143,7 +143,7 @@ export const CHANGE_DRIVEN = [/^node scripts\/gates\/static\/run-nightly-harness
  *   apps 整個(Storybook 收 `../apps/**\/*.stories.*`,.storybook/main.ts);根目錄的 Storybook / vite 設定(builder-vite 讀根目錄 vite.config)、tsconfig、index.html、src。
  * 不在這份清單、也沒有任何步驟寫到的檔 = 分類不到 → 全套(selectJobs)。
  * 產品範本快照(packages/design-system/product-template/)仍在這份清單裡:只有「照這一版的來源重生、產生器 --check 一致」那一種改動
- * 由 selectForGroups 先拿掉(PRODUCT_TEMPLATE_SNAPSHOT / snapshotRegeneratedInWorktree,BL-NEW-3);手改或量不到照舊算產品建置輸入。
+ * 由 selectForGroups 先拿掉(PRODUCT_TEMPLATE_SNAPSHOT / snapshotRegeneratedInWorktree,BL-340「產品範本快照不算 job 輸入」);手改或量不到照舊算產品建置輸入。
  */
 export const PRODUCT_INPUTS = [
   /^packages\/design-system\/(?!ds-canonical\/|ds-changes\.json$|llms(?:-full)?\.txt$|[^/]+\.md$)/,
@@ -163,7 +163,7 @@ const PATH_LITERAL = /['"`]((?:packages|scripts|infra|governance|apps|template|\
  * 註解裡為了避開區塊註解結尾而寫成 `**\/` 的,反斜線拿掉再判。`${…}` 組出來的樣式不收(跟路徑字面一樣)。
  */
 /**
- * `document.createElement('template')` 這類:參數是 HTML 標籤名,不是 repo 路徑 —— 收字面之前先拿掉(BL-NEW-1;
+ * `document.createElement('template')` 這類:參數是 HTML 標籤名,不是 repo 路徑 —— 收字面之前先拿掉(BL-340「閘的輸入縮到真的讀的」;
  * agent-panel-reopen-state.mjs 在頁面裡建 <template> 暫放 HTML,被讀成「template/ 整個資料夾」,改範本的任何檔都選到 verify-browser-interaction)
  */
 const TAG_NAME_ARG = /\bcreateElement\(\s*(['"`])[A-Za-z][\w-]*\1/g
@@ -506,7 +506,7 @@ export function lineFacts(line, { functions = new Set(), scripts = pkgScripts, d
   const definesFunction = /(?:^|[\s;{(])[A-Za-z_][\w-]*\s*\(\)\s*\{/.test(line)
   for (const sub of subs) merge(lineFacts(sub, { functions, scripts, depth, outside }))
   let away = outside
-  // 子殼層 `( … )` 裡的 cd 只到右括號為止(BL-NEW-1):`(cd tmp/ref-src && npm run build:lib) && npm run build:lib` 後一個是 repo 裡跑的。
+  // 子殼層 `( … )` 裡的 cd 只到右括號為止(BL-340「閘的輸入縮到真的讀的」):`(cd tmp/ref-src && npm run build:lib) && npm run build:lib` 後一個是 repo 裡跑的。
   // 修前 away 一設就到行尾,後面在 repo 裡跑的別名 / 腳本被當成另一棵樹的 —— readsOfLine 拿 awayAliases / awayScripts 去掉 legacy 的同名展開,
   // 範圍必須準。`{ … }` 也當一層:函式本體(`f() { cd /tmp; }`)定義時不執行;群組指令的 cd 其實會留下來,當成回到 repo 是多算、不是漏算。
   // 右括號多於左括號(case 的樣式)時照舊;cd 回 $GITHUB_WORKSPACE = 回到 repo;cd - 回上一個位置。
@@ -717,7 +717,7 @@ export const footprintHit = (file, fp) => {
  * whole = 掃整個 repo 的腳本;unknown = 對不出它讀什麼的指令;changeDriven = 自己依改動挑要跑什麼(BL-291)。
  */
 /**
- * 用候選(HEAD)的程式裝「別棵樹」的那一行(BL-NEW-1,0.1.0-beta.167):DataTable 三個 job 的參考建置在候選改了 lock 時跑
+ * 用候選(HEAD)的程式裝「別棵樹」的那一行(BL-340「閘的輸入縮到真的讀的」,0.1.0-beta.167):DataTable 三個 job 的參考建置在候選改了 lock 時跑
  * `node "$GITHUB_WORKSPACE/scripts/gates/static/setup-authority-governance.mjs" --dependencies-only --root=tmp/ref-src …`。
  * 程式本身(import 閉包)是候選的 → 照算;它讀的資料在 --root 那棵樹(main)→ 閉包裡寫的路徑字面(fork 鎖檔、範本鎖檔、整個 scripts/ …)
  * 指的不是候選的檔,不算。實測(fs 追蹤,證據檔 governance/planning/2026-12-15-work-process-evidence-v17.md「閘的輸入縮到它真的讀的」):
@@ -733,7 +733,7 @@ export function readsOfLine(line, functions = new Set()) {
   const facts = lineFacts(line, { functions })
   // legacy(scriptsOfCommand)只看正規式、不懂 `cd`:cd 到 repo 外之後跑的 npm 別名 / node 腳本是另一棵樹的程式(lineFacts 記在
   // awayAliases / awayScripts),不從 legacy 收回來 —— 本檔「一行指令逐個判讀」那段寫的「不算候選的檔」原本只在 lineFacts 成立
-  //(BL-NEW-1;例 DataTable 參考建置 `(cd tmp/ref-src && npm run build:lib && … npm run build-storybook)` 跑的是 main 的建置腳本,
+  //(BL-340「閘的輸入縮到真的讀的」;例 DataTable 參考建置 `(cd tmp/ref-src && npm run build:lib && … npm run build-storybook)` 跑的是 main 的建置腳本,
   // legacy 卻把候選的 gen-llms-txt.mjs 等收進來,它寫的 DS 套件根目錄字面讓改任何 DS 文件都選到那三個 job)。同一行在 repo 裡也跑同名的照收。
   const awayOnly = (alias) => facts.awayAliases.has(alias) && !facts.aliases.has(alias)
   const legacy = scriptsOfCommand(String(line).replace(NPM_RUN, (all, alias) => (awayOnly(alias) ? '' : all)))
@@ -822,7 +822,7 @@ export function plan(files, steps, self = { changedLines: new Set(), changedJobs
       if (r.whole.length && files.length) why.add(`掃整個 repo(${r.whole.join(', ')} 呼叫 git ls-files 不帶路徑):任何新增 / 改名 / 刪除 / 內容改動都可能影響`)
       if (r.unknown.length) why.add(`這一行有對不出它讀什麼的指令(${r.unknown.slice(0, 2).join(' / ')}),無法精確對應 —— 保守列出`)
       if (files.length && r.changeDriven) why.add('這一行自己依改到的檔挑要跑哪幾支(BL-291)—— 改到任何檔都列,挑選在執行時做')
-      // cisteps 草稿 BL-NEW-1(0.1.0-beta.167 placement):run-all.sh 的範圍只到 hook 樹;hook 呼叫的 repo 腳本(run-provider-hook.mjs、
+      // BL-557(cisteps 草稿;0.1.0-beta.167 placement):run-all.sh 的範圍只到 hook 樹;hook 呼叫的 repo 腳本(run-provider-hook.mjs、
       // provider-hook-output-transport.mjs …)單獨改了也要列 —— 執行時 selectHookSuites 照樣只挑引用到它的那幾支
       if (isHookSuiteLine(line) && inHookClosure) for (const f of files) if (inHookClosure(f)) why.add(`${HOOK_CLOSURE_REASON}${f}`)
       if (why.size) lines.push({ line, why: [...why] })
@@ -986,7 +986,7 @@ export function nextScopeMarker({ prior = {}, needs = {}, verified, runId = null
 /**
  * CI(ci-scope job)這次要拿哪些改動去選:回 { full: [理由], verified: { head, base } | null, prior: 標記, groups: [{ jobs, files, oldRefs, basis }] }。
  *   不是 pull_request(push 到 main、手動)→ 全套。
- *   PR 不是草稿(BL-NEW-4 附加,0.1.0-beta.167)→ 合併前那一輪:跟 main 最新(HEAD^1)比,改到的檔 = 這個 PR 在 main 上的全部改動(premerge: true;
+ *   PR 不是草稿(BL-578 附加,0.1.0-beta.167)→ 合併前那一輪:跟 main 最新(HEAD^1)比,改到的檔 = 這個 PR 在 main 上的全部改動(premerge: true;
  *   selectForGroups 再把 CI 設定改了的升成全套)。release:auto 判綠時用同一份選法重算、並要略過的 job 在 main 那一輪綠(scripts/lib/ci-full-suite.mjs)。
  *   合併 commit 的 parent 不是兩個 → 全套(不猜)。
  *   草稿 PR:簽出的是合併 commit(HEAD^1 = main 端、HEAD^2 = PR head)。每個可略過的 job 跟**它自己上一次 success 的狀態**比(標記;同一個狀態的併成一組):
@@ -1005,7 +1005,7 @@ export function ciScopeInputs({ event, draft, markerText = null, gitRun = git })
   const prior = parseScopeMarker(markerText)
   const lines = (...a) => gitRun(...a).split('\n').map((x) => x.trim()).filter(Boolean)
   const diff = (a, b) => lines('diff', '--name-only', '--no-renames', a, b)
-  // 正式 PR = 合併前 exact head 那一輪(BL-NEW-4 附加,0.1.0-beta.167):只跟 main 比(這個 PR 在 main 上的全部改動),不跟上次驗過的狀態比 ——
+  // 正式 PR = 合併前 exact head 那一輪(BL-578 附加,0.1.0-beta.167):只跟 main 比(這個 PR 在 main 上的全部改動),不跟上次驗過的狀態比 ——
   // 依改動略過的 job 的等價證據是「main 上那一輪綠」,release:auto 合併前逐個讀回(scripts/lib/ci-full-suite.mjs baseEvidenceVerdict)。
   // CI 設定改了 / 分類不到 / 共用設定 / 選 job 的程式改了 → 全套(selectForGroups premerge)
   if (draft !== 'true') return { full: [], premerge: true, verified, prior, groups: [{ jobs: null, files: diff(base, 'HEAD').sort(), oldRefs: [base], basis: `main 最新 ${base.slice(0, 8)}(合併前:這個 PR 在 main 上的全部改動)` }] }
@@ -1047,7 +1047,7 @@ export function selectForGroups({ groups, doc, selfOf = () => ({}), full = [], p
     // 只有版號同步改到的檔(versionOnlyChange)不算任何 job 的輸入:每個發版 PR 都升版號,不拿掉的話鎖檔一變就全套(規格核對必修 2)
     const versionOnly = g.files.filter((f) => versionOnlyAgainst(f, g.oldRefs ?? [], readFile))
     versionOnly.forEach((f) => out.versionOnly.add(f))
-    // 產品範本快照只是照來源重生(snapshotRegenerated;BL-NEW-3)→ 不算任何 job 的輸入,它的來源各自在改動清單裡照自己的規則選
+    // 產品範本快照只是照來源重生(snapshotRegenerated;BL-340「產品範本快照不算 job 輸入」)→ 不算任何 job 的輸入,它的來源各自在改動清單裡照自己的規則選
     const snapshotFiles = g.files.filter((f) => PRODUCT_TEMPLATE_SNAPSHOT.test(f) && !versionOnly.includes(f))
     if (snapshotFiles.length) snapshot ??= snapshotRegenerated() ?? { ok: false, why: '量不到' }
     const regenerated = snapshot?.ok ? snapshotFiles : []
@@ -1108,7 +1108,7 @@ export function versionOnlyChange(path, oldText, newText) {
 }
 
 /**
- * 產品範本快照(BL-NEW-3,0.1.0-beta.167;協調者升 ③,依 user 2026-12-15「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」):
+ * 產品範本快照(BL-340「產品範本快照不算 job 輸入」,0.1.0-beta.167;協調者升 ③,依 user 2026-12-15「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」):
  * packages/design-system/product-template/ 是 scripts/generators/build-product-template-payload.mjs 從 mirror 來源(apps/template、scripts、
  * template/ds-product-template,與 packages/design-system/package.json 的版號)機械產生的 payload,隨 npm 出貨給 qijenchen-ds-init;
  * 每次發版範本 package.json 的 exact 版號一變,它就重生。沒有瀏覽器 job 讀它(逐 job 的程式閉包與建置設定,證據檔
@@ -1187,7 +1187,7 @@ export function fanInVerdict(needs) {
  * 回 { mode, ok, problems, lines }。這個 job 的名字由 ci-scope 的 mode 決定(scripts/lib/ci-full-suite.mjs fullSuiteNameExpression):
  *   mode = selective(草稿 PR 依改動那一輪)→ 名字是「依改動那一輪,不是全套」,不是必過的 context;這裡 ok = true(exit 0)只印說明 ——
  *     不能紅:紅了 run 結論變 failure、每個草稿都留紅 X,release:auto 的 rollup 也會看到紅而停。
- *   mode = pre-merge(正式 PR 相對 main 依改動那一輪,BL-NEW-4 附加;規格核對必修 1)→ 綠 ⇔ 點名略過的正好 skipped、其餘(含 verify)success,
+ *   mode = pre-merge(正式 PR 相對 main 依改動那一輪,BL-578 附加;規格核對必修 1)→ 綠 ⇔ 點名略過的正好 skipped、其餘(含 verify)success,
  *     **而且**略過的每個 job 在比較基準那個 main commit(ci-scope 輸出的 verified-base = 合併 commit 的 HEAD^1,選法真的拿來比的那一個)上
  *     push 那一輪都 completed / success(baseEvidenceVerdict;與 release:auto 同一支)。略過的 job 在 GitHub 上叫什麼由 ci-scope 輸出
  *    (skip-names,expectedCiJobNames + skippableJobs 從同一份 ci.yml 展開;這個 job 不裝依賴、不 parse yaml)。
@@ -1583,7 +1583,7 @@ export function hookSuiteInputs(files, readText, root = ROOT) {
 }
 
 /**
- * plan 的 inHookClosure(cisteps 草稿 BL-NEW-1,0.1.0-beta.167 placement):改到的檔在任一支 hook 測試的引用閉包裡(selectHookSuites 用的同一份
+ * plan 的 inHookClosure(BL-557,cisteps 草稿,0.1.0-beta.167 placement):改到的檔在任一支 hook 測試的引用閉包裡(selectHookSuites 用的同一份
  * hookSuiteInputs / referenceClosure —— 列入與執行時挑哪幾支是同一個判法,不會列了卻一支都不挑)。
  */
 export function hookClosureOf(files, readText, root = ROOT) {
@@ -1739,7 +1739,7 @@ function hookUnits(s, unit, { hookSelection, packageOnly, place, toCi }) {
   ]
 }
 
-// ── 本機重檢查排隊與高負載判讀(BL-NEW-7,0.1.0-beta.167 placement)────────────────────────
+// ── 本機重檢查排隊與高負載判讀(BL-580,0.1.0-beta.167 placement)────────────────────────
 // 錨:0.1.0-beta.166 一台 8 核心機器同時壓 7 個代理加收據(負載 40–150),有時間上限的檢查逾時誤紅、cisteps 第五趟收據跑了約 5 小時;
 // 協調者當天改成兩把鎖(收據一把、其他超過 1 分鐘的檢查一把)排隊。規則與數值只住 work-process.md「本機檢查」,這裡的常數對回那一句。
 // @value-source: packages/design-system/ds-canonical/rules/work-process.md 「負載超過核心數 2 倍時的逾時記成沒量到」
@@ -1806,7 +1806,7 @@ export function acquireLock(dir, name, { mkdir = (d) => mkdirSync(d), rmdir = (d
 
 /**
  * 逐一實跑執行單位;回每一步的結果(status = OK / FAIL / SKIP)。log 與腳本都寫在 logDir(每步 <序號>.sh / <序號>.log)。
- * fingerprint(BL-NEW-1,0.1.0-beta.167):回「這次驗的是哪一份內容」的字串(HEAD + 追蹤檔未提交改動;main 用 treeFingerprint)。
+ * fingerprint(BL-575,0.1.0-beta.167):回「這次驗的是哪一份內容」的字串(HEAD + 追蹤檔未提交改動;main 用 treeFingerprint)。
  * 每步跑完比一次,跟開跑時不同 = 跑的期間有人改了檔或換了 commit,後面的結果驗的不是同一份內容 —— 剩下的步驟不跑、記 SKIP,
  * 回傳的 changedMidRun 讓收據記成 dirty(merge-point 拒收)。錨:0.1.0-beta.166 install 包第五趟收據跑在實作者同時在改檔的工作樹上,
  * 後段結果作廢、約 80 分鐘白跑(協調者 2026-12-15 通知)—— 提早停,省下的是後面那段白跑。
@@ -1924,7 +1924,7 @@ export function buildReceipt({ base, head, dirty, files, results, exitCode, mode
     ...(results.prepRuns?.length ? { prepRuns: results.prepRuns.map(({ command, status, seconds }) => ({ command, status, seconds })) } : {}),
     // BL-527:hook 測試那一步跑了哪幾支、各因哪個檔(沒有那一步 = 空陣列);沒跑的那幾支是 skippedSteps 裡同一步的另一筆
     hookSuites: results.filter((r) => r.hookSuites).map((r) => ({ step: label(r), ...r.hookSuites })),
-    // BL-NEW-7:負載超過核心數 HIGH_LOAD_FACTOR 倍的那幾步(開始→結束的 1 分鐘平均負載);沒有就不寫這一欄
+    // BL-580:負載超過核心數 HIGH_LOAD_FACTOR 倍的那幾步(開始→結束的 1 分鐘平均負載);沒有就不寫這一欄
     ...(high.length ? { highLoad: high.map((r) => ({ step: label(r), load: r.load, cores: r.cores })) } : {}),
     // 唯一的逐步秒數欄(0.1.0-beta.167;只記真的跑了的 OK / FAIL):job = ci.yml 的 job 鍵、step = ci.yml 原步驟名(拆成幾筆時同一個名字),
     // 跨包那幾行 part「cross」、hook 測試全套 part「full」。合回點由 agent-token-readback --record --receipts 記進那一筆的 ciCost.local:
@@ -2124,7 +2124,7 @@ cli: if (isDirectRun(import.meta.url)) {
     if (PACKAGE_ONLY) console.log(`本機 / GitHub 分工(--package,scripts/lib/check-placement.mjs;帳本 ${relative(ROOT, resolve(ledgerPath))}):${measurements.ciReadable ? `門檻 ${measurements.threshold ? `${measurements.threshold.seconds} 秒(依合回點 ${measurements.threshold.runs.map((r) => r.id).join('、')})` : '量不到'}${measurements.blind.length ? `;秒數判不了(${measurements.blind.map((code) => PLACEMENT_BLIND[code]?.label ?? code).join('、')})→ 只看秒數的步驟留本機` : ''};交 PR CI ${units.filter((u) => u.skip?.startsWith('交 PR CI(--package)')).length} 筆` : '沒有可讀回的 CI → 全部本機(完整檢查)'}`)
     if (prep.length) console.log(`前置:${prep.join(' / ')}(${AUTO_PREP.join('、')} 由執行器在第一個要它的步驟前自己跑;其餘 —— 裝依賴、裝 Chromium —— 要先做過,缺了記「沒量到」)`)
     if (!units.length) console.log('  (0 步 —— 沒有東西可跑;確認 --files / --base / --job。0 步不代表 CI 不會跑任何東西)')
-    // BL-NEW-7:重檢查排隊(work-process.md「本機檢查」)。帶 --lock-dir(或環境變數 CI_STEPS_LOCK_DIR)= 自己拿同一台機器共用的 receipt 鎖,
+    // BL-580:重檢查排隊(work-process.md「本機檢查」)。帶 --lock-dir(或環境變數 CI_STEPS_LOCK_DIR)= 自己拿同一台機器共用的 receipt 鎖,
     // 跑完、失敗、Ctrl-C / SIGTERM 都還(SIGKILL 收不到 → 鎖留著,照規則超過 120 分回報、不拆);沒帶就不排隊 ——
     // 先手動 mkdir 拿了鎖再帶 --lock-dir 會自己等自己,兩種做法擇一
     const lockDir = argValue('--lock-dir') ?? process.env.CI_STEPS_LOCK_DIR ?? null

@@ -912,7 +912,7 @@ export function installedCandidateProblems({ installed, expected, kind = null, i
  * 那一版消費端副本裡**現在放行**的豁免列 = exposure-0,以及有 user 原話、還沒到期的 accepted-risk(與 governance-dependency-bootstrap.mjs
  * judgeTarAdvisory 放行的兩種相同)。拿掉之後依賴檢查必須擋,而且指名的 not-in-allowlist 都在這些列裡。一列都沒有 = 做不出對照組(儀器失效)。
  * 沿革:0.1.0-beta.160 規格核對 N13(accepted-risk 全部到期那天副本一列都沒有 → 對照組做不出來、readback 永遠紅,所以 exposure-0 也算放行列)、
- * BL-194 第二步採「升版時把不再被報出的列移出清單」。原為發布後讀回自己跑的對照組 (f);0.1.0-beta.167 起只剩共用驗證的 (a)(BL-NEW-1)。
+ * BL-194 第二步採「升版時把不再被報出的列移出清單」。原為發布後讀回自己跑的對照組 (f);0.1.0-beta.167 起只剩共用驗證的 (a)(BL-559)。
  */
 export function selectAdvisoryControlRows(rows, today) {
   return (Array.isArray(rows) ? rows : [])

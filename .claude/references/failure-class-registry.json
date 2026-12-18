@@ -2012,7 +2012,7 @@
   },
   "M13": {
    "hook": "stop_self_audit.sh",
-   "what": "回覆請 user 決定 / 看,同句同段卻沒有合法 scope id 與出處;scope 是產品取捨(product-ui-ux-decision)時,同句同段另要「DS 查過:<spec 檔>:<行>」而且每一筆都打得開、行號在檔內(0.1.0-beta.168,BL-NEW-6)",
+   "what": "回覆請 user 決定 / 看,同句同段卻沒有合法 scope id 與出處;scope 是產品取捨(product-ui-ux-decision)時,同句同段另要「DS 查過:<spec 檔>:<行>」而且每一筆都打得開、行號在檔內(0.1.0-beta.168,BL-605)",
    "judges": "reply-text",
    "reads": "最後一則回覆的句子(lib/ask-route.mjs);小標題是否在複述 user 的問題另讀本回合 user 的原話;「DS 查過」所列的規格檔(repo 裡實際打開、數行數)",
    "whyNotDeliverable": "要判的是「有沒有把不該交給 user 的事丟給 user」,這件事只發生在回覆文字;交付物裡沒有「請 user 決定」的紀錄可查(哪些事該由 user 決定的正本:AGENTS.md#canonical-decision-authority)。「查過 DS」的產出物是所列的規格檔與行,hook 會打開確認存在;那幾行是不是真的沒答案要讀懂規格,機器判不了"
@@ -2070,7 +2070,7 @@
  {
   "ref": "packages/design-system/src/components/Chip/chip.spec.md#Layout",
   "sha": "a73d5ffd2a6c",
-  "reason": "整段只有文字,沒有檢查宣告引用這一段:表格是 wrap / scroll / menu 三種排版的行為與用途說明,行為的實作與量測住 horizontal-overflow.spec.md 與它的閘(遮罩、箭頭、選到就露出來);「scroll / menu 放進有內距的容器」那句是給使用端的組法,AI 仍要做 —— 在產品的容器裡放 ChipGroup scroll / menu 時把容器左右那一份內距改由 className 帶(menu 只搬左邊),機器讀不到產品容器的組法。DS 自己的三則範例(排版對照表、超出處理原則、元件檢閱器)的 scroll 框由 scripts/gates/browser/board-scroll-edge-invariant.mjs D 段照通用規則 scroll-area.spec.md「捲動區撐到邊界」量(BL-NEW-2 修前建置兩面對照)。"
+  "reason": "整段只有文字,沒有檢查宣告引用這一段:表格是 wrap / scroll / menu 三種排版的行為與用途說明,行為的實作與量測住 horizontal-overflow.spec.md 與它的閘(遮罩、箭頭、選到就露出來);「scroll / menu 放進有內距的容器」那句是給使用端的組法,AI 仍要做 —— 在產品的容器裡放 ChipGroup scroll / menu 時把容器左右那一份內距改由 className 帶(menu 只搬左邊),機器讀不到產品容器的組法。DS 自己的三則範例(排版對照表、超出處理原則、元件檢閱器)的 scroll 框由 scripts/gates/browser/board-scroll-edge-invariant.mjs D 段照通用規則 scroll-area.spec.md「捲動區撐到邊界」量(BL-638 修前建置兩面對照)。"
  },
  {
   "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm",
@@ -2456,13 +2456,13 @@
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0",
    "sha": "a0e3b522f6a1",
    "rest": true,
-   "reason": "Q0 其餘句是 propose 前的自查步驟與判準(grep、讀 spec、讀消費端、反問),AI 照做;2026-12-16(0.1.0-beta.168,BL-NEW-6)加的 Pass criteria 最後一條:「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」由 packages/design-system/ds-canonical/hooks/lib/ask-route.mjs 的 dsCheckProblem 擋(stop_self_audit.sh Mechanism 13;只驗列了、檔與行指得到),「查到答案就照它做,不問」與那幾行是不是真的沒答案要讀懂規格,AI 仍要做;機械面與錨例那兩句是說明"
+   "reason": "Q0 其餘句是 propose 前的自查步驟與判準(grep、讀 spec、讀消費端、反問),AI 照做;2026-12-16(0.1.0-beta.168,BL-605)加的 Pass criteria 最後一條:「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」由 packages/design-system/ds-canonical/hooks/lib/ask-route.mjs 的 dsCheckProblem 擋(stop_self_audit.sh Mechanism 13;只驗列了、檔與行指得到),「查到答案就照它做,不問」與那幾行是不是真的沒答案要讀懂規格,AI 仍要做;機械面與錨例那兩句是說明"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次",
    "sha": "6840d2b7e54e",
    "rest": true,
-   "reason": "第 4 點(0.1.0-beta.168):開頭「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」由 stop_self_audit.sh Mechanism 16 守(整行重複 ≥ 3 行或過半才擋;換句話說的重述機器看不到,AI 寫的當下自查),「被要求推播時只呼叫推播。」由 hooks/lib/_stop_block.sh 的處理補充帶到每一則擋下;「推播一律放在回覆最後…推播之後只留一句(不超過一行)」與被擋下之後整則換句話重講,由 Mechanism 17 量長短(BL-NEW-3:推播之後沒做事就接超過一行或 40 字、擋下之後 3 行以上且超過 600 字或長到被擋那一則七成就擋;門檻出處 governance/planning/2026-12-16-stop-resend-corpus.md);推播之後做了事再重講、被擋那一則很短時的重講機器看不到,AI 寫的當下自查;其餘(「沒有要更正的,只寫「同上一則。」」、日期標記、機械面那一段)是說明,AI 照做"
+   "reason": "第 4 點(0.1.0-beta.168):開頭「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」由 stop_self_audit.sh Mechanism 16 守(整行重複 ≥ 3 行或過半才擋;換句話說的重述機器看不到,AI 寫的當下自查),「被要求推播時只呼叫推播。」由 hooks/lib/_stop_block.sh 的處理補充帶到每一則擋下;「推播一律放在回覆最後…推播之後只留一句(不超過一行)」與被擋下之後整則換句話重講,由 Mechanism 17 量長短(BL-602:推播之後沒做事就接超過一行或 40 字、擋下之後 3 行以上且超過 600 字或長到被擋那一則七成就擋;門檻出處 governance/planning/2026-12-16-stop-resend-corpus.md);推播之後做了事再重講、被擋那一則很短時的重講機器看不到,AI 寫的當下自查;其餘(「沒有要更正的,只寫「同上一則。」」、日期標記、機械面那一段)是說明,AI 照做"
   },
   {
    "ref": "packages/design-system/src/tokens/motion/motion.spec.md#開合動畫",

@@ -2849,7 +2849,7 @@ test('BL-340 選項 B:Full suite 必過檢查 —— 名字依 mode 分流、alw
   assert.deepEqual(notExpanded, [], '展不開的 job 名(名字有 matrix 以外的運算式)要另想辦法量長度')
 })
 
-// ── 簽出深度(0.1.0-beta.167 ciaccel,BL-NEW-1 的 (b)「每格重複準備」:只准加速、不准降級)──
+// ── 簽出深度(0.1.0-beta.167 ciaccel,BL-046(prune 草稿併進的加速那一項)的 (b)「每格重複準備」:只准加速、不准降級)──
 // 完整歷史的簽出每格 p50 17 秒、淺簽出 5 秒(main run 49452203349 / PR 全套 run 49481062699 的 jobs API)。
 // 判準是「這個 job 跑的程式讀不讀 git 歷史」,不是 job 名字:job 的每一行指令(含準備步驟)→ 執行到的腳本 → 相對 import 與
 // spawn / exec 寫出的 scripts/ 路徑(靜態走訪)→ 原始碼裡呼叫 git 且帶歷史子指令 / 歷史 ref 的行;加上這個 job 自己的指令行與

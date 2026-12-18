@@ -388,7 +388,7 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
     assert.equal(bad.length, 3, bad.join('\n'))
   })
 }
-// BL-NEW-1(0.1.0-beta.167):前置照步驟算 —— 只有讀得到 Storybook 建置產出的行才把 build-storybook 列進前置(兩面:真 ci.yml)
+// BL-566(0.1.0-beta.167):前置照步驟算 —— 只有讀得到 Storybook 建置產出的行才把 build-storybook 列進前置(兩面:真 ci.yml)
 check('stepPrep:真 ci.yml「Verify the shipped Storybook manifest」的清單比對那一行列 build-storybook;同 job 只碰靜態腳本的行不列', () => {
   const manifest = steps.find((s) => s.job === 'verify-static' && s.step === 'Verify the shipped Storybook manifest')
   const focus = steps.find((s) => s.job === 'verify-static' && s.step.startsWith('Focus and drag invariants'))
@@ -471,7 +471,7 @@ try {
     assert.ok(lines.some((l) => l.startsWith('  SKIP [4]')))
   })
   check('全部 OK / SKIP → exit code 0', () => assert.equal(runSummary(results.filter((r) => r.status !== 'FAIL')).exitCode, 0))
-  // 收據要驗同一份內容(BL-NEW-1;0.1.0-beta.166 install 第五趟收據跑在正在改檔的工作樹上、後段約 80 分鐘作廢):
+  // 收據要驗同一份內容(BL-575;0.1.0-beta.166 install 第五趟收據跑在正在改檔的工作樹上、後段約 80 分鐘作廢):
   // 跑到一半內容變了 → 剩下的步驟不跑(SKIP 寫理由)、changedMidRun 指名第幾步;內容沒變 → 每步照跑(兩面)
   check('runUnits:跑的期間工作樹內容變了 → 剩下的步驟不跑、指名第幾步;沒變 → 照跑', () => {
     const three = runnerUnits([step('一', ['true']), step('二', ['true']), step('三', ['true'])])
@@ -513,7 +513,7 @@ try {
       assert.notEqual(treeFingerprint(repo), base, '對照組:不排除 logs/ → 變(排除真的有作用)')
     } finally { rmSync(repo, { recursive: true, force: true }) }
   })
-  // BL-NEW-7(0.1.0-beta.167 placement):高負載記負載、逾時紅標「高負載逾時,低負載單格重跑再判」(照樣 FAIL、exit 1)
+  // BL-580(0.1.0-beta.167 placement):高負載記負載、逾時紅標「高負載逾時,低負載單格重跑再判」(照樣 FAIL、exit 1)
   check('runUnits:負載超過核心數 HIGH_LOAD_FACTOR 倍 → 每步記負載;高負載的逾時 = 沒量到(不算過也不算紅);低負載的逾時、高負載的非逾時紅 = 真紅;收據 unmeasuredSteps 帶理由、highLoad 列各步負載、形狀過 schema', () => {
     const mk = (i, script, extra = {}) => ({ index: i, job: 'j', jobName: 'J', step: `s${i}`, cwd: null, env: {}, prep: [], script, skip: null, ...extra })
     const three = [mk(1, 'echo "Error: spawnSync node ETIMEDOUT"; exit 1\n'), mk(2, 'echo fine\n'), mk(3, 'echo "AssertionError: expected 1 to equal 2"; exit 1\n')]
@@ -971,9 +971,9 @@ for (const [list, bad] of [
       assert.match(Object.values(r.skip)[0], /都不在這個 job 讀的範圍/)
     }
   })
-  // BL-NEW-1(0.1.0-beta.167):瀏覽器閘的輸入縮到它真的讀的 —— 治理文件(ds-canonical、變更帳本、provider-lifecycle 帳本、範本 package.json)
+  // BL-340「閘的輸入縮到真的讀的」(0.1.0-beta.167):瀏覽器閘的輸入縮到它真的讀的 —— 治理文件(ds-canonical、變更帳本、provider-lifecycle 帳本、範本 package.json)
   // 修前選到 2–8 個瀏覽器 job,全是閘原文裡過寬的路徑字面(整個 packages / DS 套件 / template)或別棵樹的程式被算成候選的
-  check('BL-NEW-1:只改 ds-canonical 文件 / 變更帳本 / provider-lifecycle 帳本 / 範本 package.json → 瀏覽器 job 一個都不選;對照組:閘真的讀的檔照選、指名該選的 job', () => {
+  check('閘的輸入縮到真的讀的(BL-340):只改 ds-canonical 文件 / 變更帳本 / provider-lifecycle 帳本 / 範本 package.json → 瀏覽器 job 一個都不選;對照組:閘真的讀的檔照選、指名該選的 job', () => {
     for (const file of ['packages/design-system/ds-canonical/rules/work-process.md', 'packages/design-system/ds-canonical/references/ssot-index.md', 'packages/design-system/ds-canonical/fork/consumer/lock.json',
       'packages/design-system/ds-changes.json', 'packages/governance/canonical/provider-lifecycle.json', 'template/ds-product-template/package.json', 'template/ds-product-template/README.md']) {
       const r = sel([file])
@@ -1137,7 +1137,7 @@ for (const [list, bad] of [
     for (const key of consumers) assert.ok(def.reasons[key]?.includes(`ci.yml 裡它等的 job ${BUILD_JOB} 的定義改了`), key)
     // 對照組:同一份 ci.yml,只把瀏覽器 job 的 needs 改回只等 ci-scope(= 修前的量法看不到上游)→ 大半的 job 對建置腳本的改動選不到
     //(還選得到的是自己另有理由的:閘腳本原文寫到 scripts/、會逐支讀 scripts 底下的程式。DataTable 三個 job 參考建置那一步在 tmp/ref-src 裡跑的是 main 的建置腳本,
-    // BL-NEW-1 起不再算成這個 job 讀候選的 gen-build-info.mjs)
+    // BL-340「閘的輸入縮到真的讀的」 起不再算成這個 job 讀候選的 gen-build-info.mjs)
     const detached = structuredClone(ciDoc)
     for (const key of consumers) detached.jobs[key].needs = SCOPE_JOB
     const blind = selectJobs({ files: [script], doc: detached, self: {} })
@@ -1223,7 +1223,7 @@ for (const [list, bad] of [
     const green = cli(JSON.stringify(needs()))
     assert.equal(green.status, 0, green.stdout + green.stderr)
     assert.match(green.stdout, /✓ Full suite:全套綠:4 個上游都 success/)
-    // BL-NEW-4 附加(0.1.0-beta.167):合併前那一輪相對 main 依改動(mode = pre-merge)—— 名字是必過的,判:點名略過的正好 skipped、其餘(含 verify)success,
+    // BL-578 附加(0.1.0-beta.167):合併前那一輪相對 main 依改動(mode = pre-merge)—— 名字是必過的,判:點名略過的正好 skipped、其餘(含 verify)success,
     // 而且略過的每個 job 在比較基準 main(verified-base)那一輪 push CI 都 success(規格核對必修 1:這個 job 自己讀,與 release:auto 同一支 baseEvidenceVerdict)
     const BASE = 'a1'.repeat(20)
     const pre = (over = {}, scope = {}) => needs(over, { mode: 'pre-merge', run: '["b"]', skip: '{"c":"改到的 1 個檔都不在這個 job 讀的範圍"}', 'verified-base': BASE, 'skip-names': '{"c":["C job (x)","C job (y)"]}', ...scope })
@@ -1292,7 +1292,7 @@ for (const [list, bad] of [
     const two = marker({ x: { head: H('1'), base: H('2'), run: 9 }, y: { head: H('1'), base: H('2'), run: 9 }, z: { head: H('7'), base: H('2'), run: 8 } })
     assert.match(ciScopeInputs({ event: 'push', draft: '', gitRun: fakeGit() }).full[0], /事件 push 一律跑全套/)
     const ready = ciScopeInputs({ event: 'pull_request', draft: 'false', markerText: two, gitRun: fakeGit() })
-    // BL-NEW-4 附加(0.1.0-beta.167):正式 PR = 合併前那一輪,只跟 main 比(不看標記,即使標記裡有 job 的上次狀態)
+    // BL-578 附加(0.1.0-beta.167):正式 PR = 合併前那一輪,只跟 main 比(不看標記,即使標記裡有 job 的上次狀態)
     assert.deepEqual([ready.full, ready.premerge], [[], true])
     assert.deepEqual(ready.groups, [{ jobs: null, files: [`${H('b')}..HEAD.txt`], oldRefs: [H('b')], basis: `main 最新 ${H('b').slice(0, 8)}(合併前:這個 PR 在 main 上的全部改動)` }], '正式 PR:只有跟 main 比的那一組')
     assert.deepEqual([ready.verified, Object.keys(ready.prior)], [{ head: H('h'), base: H('b') }, ['x', 'y', 'z']], '正式 PR 也帶前一份標記(合併前那一輪接著記)')
@@ -1334,7 +1334,7 @@ for (const [list, bad] of [
     assert.match(unknownInOne.fullReasons[0], /^跟S比:分類不到的路徑/)
     assert.equal(selectForGroups({ doc: ciDoc, groups: [], full: ['正式 PR'] }).mode, 'full')
   })
-  check('合併前那一輪(premerge,BL-NEW-4 附加):只改治理文件 / 待辦 → 不要求瀏覽器 job;改 .tsx → 要求;改 CI 設定 → 全套;分類不到 → 全套;同一份改動草稿照舊 selective', () => {
+  check('合併前那一輪(premerge,BL-578 附加):只改治理文件 / 待辦 → 不要求瀏覽器 job;改 .tsx → 要求;改 CI 設定 → 全套;分類不到 → 全套;同一份改動草稿照舊 selective', () => {
     const pre = (files) => selectForGroups({ doc: ciDoc, premerge: true, groups: [{ jobs: null, files, oldRefs: [], basis: 'main 最新' }] })
     const docsOnly = pre(['governance/backlog/items.json', 'AGENTS.md', 'governance/memory/feedback_solo_dev_workflow.md'])
     assert.deepEqual([docsOnly.mode, docsOnly.run, Object.keys(docsOnly.skip).length], ['pre-merge', [], selectable.length], '只改治理文件 / 待辦:瀏覽器 job 一個都不要求')
@@ -1382,7 +1382,7 @@ for (const [list, bad] of [
       const draft = selectForGroups({ doc: ciDoc, readFile: readFile(), groups: [{ jobs: null, files: Object.keys(files), oldRefs: ['BASE'], basis: 'main' }] })
       assert.deepEqual([draft.mode, draft.run], ['selective', []], '草稿那一輪同一條規則')
     }
-    // BL-NEW-3(協調者升 ③):產品範本快照只是照這一版的來源重生(產生器 --check 一致)→ 不算任何 job 的輸入;有任何不是重生造成的差異 → 照舊(產品建置輸入 → 全套)
+    // BL-340「產品範本快照不算 job 輸入」(協調者升 ③):產品範本快照只是照這一版的來源重生(產生器 --check 一致)→ 不算任何 job 的輸入;有任何不是重生造成的差異 → 照舊(產品建置輸入 → 全套)
     {
       const snap = ['packages/design-system/product-template/manifest.json', `packages/design-system/product-template/blobs/${'ab'.repeat(32)}.blob`]
       assert.ok(snap.every((f) => PRODUCT_TEMPLATE_SNAPSHOT.test(f)) && !PRODUCT_TEMPLATE_SNAPSHOT.test('packages/design-system/product-template-x/a') && !PRODUCT_TEMPLATE_SNAPSHOT.test('template/ds-product-template/package.json'))
@@ -1437,7 +1437,7 @@ for (const [list, bad] of [
     assert.deepEqual([...lineFacts('cd tmp/ref-src && node "$GITHUB_WORKSPACE/scripts/gates/static/ci-steps-for-changes.mjs"').files], ['scripts/gates/static/ci-steps-for-changes.mjs'], 'cd 到 repo 外之後跑候選的腳本 = 還是候選的檔')
     assert.equal(lineFacts('cd tmp/ref-src && node scripts/gates/static/ci-steps-for-changes.mjs').files.size, 0, 'cd 到 repo 外之後的相對路徑讀的是另一棵樹')
     assert.ok(lineFacts('npm run build-storybook').aliases.has('build-storybook'))
-    // 子殼層 / 群組裡的 cd 只到右括號為止;cd 回 $GITHUB_WORKSPACE = 回到 repo;cd - 回上一個位置(BL-NEW-1)
+    // 子殼層 / 群組裡的 cd 只到右括號為止;cd 回 $GITHUB_WORKSPACE = 回到 repo;cd - 回上一個位置(BL-340「閘的輸入縮到真的讀的」)
     assert.deepEqual([...lineFacts('(cd tmp/ref-src && node scripts/a.mjs) && node scripts/b.mjs').files], ['scripts/b.mjs'], '右括號之後回到 repo')
     assert.deepEqual([...lineFacts('(cd tmp/ref-src && node scripts/a.mjs) && node scripts/b.mjs').awayScripts], ['scripts/a.mjs'])
     assert.deepEqual([...lineFacts('f() { cd /tmp; }; node scripts/b.mjs').files], ['scripts/b.mjs'], '函式本體定義時不執行')
@@ -1450,7 +1450,7 @@ for (const [list, bad] of [
     assert.deepEqual(wholeRepoScan("git ls-files '*.css'"), { all: false, patterns: ['*.css'] }, "'*.css' 只是整個 repo 的 .css,不是每一個檔")
     assert.equal(wholeRepoScan("spawnSync('git', ['ls-files', '-z'])").all, true)
   })
-  check('另一棵樹(BL-NEW-1):cd 到 repo 外之後跑的別名 / 腳本不從 legacy 收回;--root=tmp/… 裝別棵樹那一行只算程式閉包、不算它寫的路徑;createElement 的標籤名不是路徑', () => {
+  check('另一棵樹(BL-340):cd 到 repo 外之後跑的別名 / 腳本不從 legacy 收回;--root=tmp/… 裝別棵樹那一行只算程式閉包、不算它寫的路徑;createElement 的標籤名不是路徑', () => {
     const gen = 'scripts/gates/static/gen-llms-txt.mjs'
     // 修前 readsOfLine 併 legacy(scriptsOfCommand,不懂 cd)→ DataTable 參考建置那一行收進候選的建置腳本與它寫的 DS 套件根字面
     assert.ok(scriptsOfCommand('(cd tmp/ref-src && npm run build-storybook)').files.includes(gen), '對照組:legacy 自己照舊展開(拿掉的是合併,不是別名展開壞了)')
@@ -1629,7 +1629,7 @@ for (const [list, bad] of [
     // 對照組:同一個檔,plan 不加那條理由時 hook 那一步不會被列(證明列入是這條理由造成的,不是 footprint 本來就含它)
     assert.ok(!plan([self], steps).picked.find((x) => x.commands.some(isHookSuiteLine)).reasons.some((r) => FOOTPRINT_REASON.test(r)))
   })
-  // cisteps 草稿 BL-NEW-1(0.1.0-beta.167 placement):hook 呼叫的 repo 腳本單獨改了也列 hook 那一步,執行時只挑引用它的那幾支
+  // BL-557(cisteps 草稿;0.1.0-beta.167 placement):hook 呼叫的 repo 腳本單獨改了也列 hook 那一步,執行時只挑引用它的那幾支
   check('真 ci.yml:只改 hook 叫的 repo 腳本(provider-hook-output-transport.mjs)→ 列 hook 那一步、理由「hook 測試的引用閉包含 <檔>」、只跑引用它的那幾支;無關的 scripts 檔 → 不列;對照組:不給 inHookClosure(修前)→ 不列', () => {
     const f = 'scripts/lib/provider-hook-output-transport.mjs'
     const inHookClosure = hookClosureOf([f], readText)

@@ -1242,7 +1242,7 @@ ask_case() {
   fi
 }
 ask_case "Test 113: 「要你決定」沒有 scope id 與出處 → block" 1 '這兩種做法要你決定。'
-# 產品取捨的 scope 另要「DS 查過:<spec 檔>:<行>」(0.1.0-beta.168,BL-NEW-6;Tests 171a-171h)
+# 產品取捨的 scope 另要「DS 查過:<spec 檔>:<行>」(0.1.0-beta.168,BL-605;Tests 171a-171h)
 ASK_DS_CHECKED='DS 查過:packages/design-system/src/components/Dialog/dialog.spec.md:298、toast.spec.md:91,都沒有寫這件事。'
 ask_case "Test 114: 同一句寫出 scope id 與出處(同段列了 DS 查過)→ no block" 0 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}"
 ask_case "Test 115: 否定句(目前沒有需要你決定的事)→ no block" 0 '目前沒有需要你決定的事,我照規格做完了。'
@@ -1724,7 +1724,7 @@ ask_user_case "Test 149a: 161 錨例小標題「**為什麼總要等你問才發
 ask_user_case "Test 149b: 161 錨例「- **有變的都會直接給你圖嗎？**」複述 user 的問題 → no block" 0 '有變的都會直接給我圖嗎？' "$(printf '%s\n%s' '- **有變的都會直接給你圖嗎？**' '- 會，產生器自動放前後圖。')"
 ask_user_case "Test 149c: 問句小標題不是 user 問過的(要不要我把舊檔刪掉？)→ block" 1 "$BL330_USER_Q" "$(printf '%s\n\n%s' '**要不要我把舊檔刪掉？**' '舊檔有三個。')"
 ask_user_case "Test 149d: 小標題含請求字、不是 user 的題目(為什麼要等你決定？)→ block" 1 "$BL330_USER_Q" '**為什麼要等你決定？**'
-# 149e 的對照用 149b 的小標題:149a 那句「等你問」自 BL-NEW-2(Test 167「等你」後接 問 / 提醒 … 不算請求)起本身就不是請求,
+# 149e 的對照用 149b 的小標題:149a 那句「等你問」自 BL-570(Test 167「等你」後接 問 / 提醒 … 不算請求)起本身就不是請求,
 # 拿它當對照組不論 user 問沒問過都不擋 = 證明不了「放行只來自 user 原話」。
 ask_user_case "Test 149e: 同 149b 的小標題,但 user 沒問過這題 → block(放行只來自 user 原話)" 1 '這兩個做法哪個好' "$(printf '%s\n%s' '- **有變的都會直接給你圖嗎？**' '- 會，產生器自動放前後圖。')"
 
@@ -2173,14 +2173,14 @@ else
   echo "  FAIL  Test 166g: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
 
-# ── Test 167:BL-NEW-2(0.1.0-beta.167)M13「該不該問」誤擋與放過 ──
+# ── Test 167:BL-570(0.1.0-beta.167)M13「該不該問」誤擋與放過 ──
 # 誤擋原句逐字(session ad1ba21e 協調者回覆;時間 UTC):
 #   167a 2026-12-15T06:50:45Z 描述過去被擋(命中 請你 / 請你說)→ 改消費 M12 同一支 narrowHeadExcludes(lib/request-exclusion.mjs)
 #   167c 11:41:38Z 小標題「套回我們」命中「回我」→ 回我 不接「們」、前面不是 傳 / 套 / 寄 … 這類「X 回」動詞
 #   167d 12:13:26Z 條件句描述發版程式的行為(命中 要你看 / 要你決定)→ 名詞片語在條件子句、後一子句講它「會」怎樣
 #   167e 12:24:09Z 「算不算…要你看的內容」(命中 要你看)→ 名詞片語是分類問句的類別
 #   167e2 協調者派工轉述的第 6 例「結果我是等你問一件才補一件…」(命中 等你)→「等你」緊接 user 自己發起的動作(問 / 提醒 / 催 …)不算
-# 166d 原句(實作者 05:51:37Z)不收:那是真的請 user 到新帳號開 session 貼訊息(動手),沒有 scope id 就該擋(BL-NEW-2 規格 ②)。
+# 166d 原句(實作者 05:51:37Z)不收:那是真的請 user 到新帳號開 session 貼訊息(動手),沒有 scope id 就該擋(BL-570 規格 ②)。
 # 否定 / 過去式改成排除詞要緊貼命中處(與 M12 同一支 headExcludes,fail-closed):改前「6 字內就放行」放過 167h–167m 的真請求。
 # 填充字清單來自對話紀錄盤點(本機 665 份紀錄、15065 段不重複回覆,改前 / 改後逐句比):改後新放行 18 句全是描述 / 過去 / 撤回 / 條件句 / 等你問才補;
 # 新擋 9 句 = 2 句真請求(167m、「覺得沒問題再說「發版」」)、1 句兩可、6 句接受的誤擋(否定與請求之間夾了清單外的字,例「不在頁面上請你開口」)。
@@ -2212,10 +2212,10 @@ ask_case "Test 167v: 協調者 06:50 原句走整支 hook → no block" 0 '實�
 ask_case "Test 167w: 「這不是催促而是請你決定」走整支 hook → block" 1 '這不是催促而是請你決定。'
 # 對照組(M32:弄壞一次要紅):六個複本各拿掉一條新判定。
 bl_new2_helper() { local mut="$1"; shift; ASK_ROUTE="${mut%/stop_self_audit.sh}/lib/ask-route.mjs" ask_helper_case "$1" "$2" "$3" "${mut%/packages/design-system/ds-canonical/hooks/stop_self_audit.sh}"; }
-NARROW_MUT=$(bl330_mutant "$TMPDIR/blnew2-narrow" lib/ask-route.mjs 's/ || narrowHeadExcludes(pre)) continue  \/\/ BL-NEW-2$/) continue/' '|| narrowHeadExcludes(pre)) continue  // BL-NEW-2')
+NARROW_MUT=$(bl330_mutant "$TMPDIR/blnew2-narrow" lib/ask-route.mjs 's/ || narrowHeadExcludes(pre)) continue  \/\/ BL-570$/) continue/' '|| narrowHeadExcludes(pre)) continue  // BL-570')
 GAP_MUT=$(bl330_mutant "$TMPDIR/blnew2-gap" lib/request-exclusion.mjs '/return false  \/\/ BL-539 必修:排除詞沒緊貼請求 = 轉回$/d' 'return false  // BL-539 必修:排除詞沒緊貼請求 = 轉回')
-COND_MUT=$(bl330_mutant "$TMPDIR/blnew2-cond" lib/ask-route.mjs '/return true  \/\/ BL-NEW-2 ④$/d' 'return true  // BL-NEW-2 ④')
-CLASS_MUT=$(bl330_mutant "$TMPDIR/blnew2-class" lib/ask-route.mjs '/return true  \/\/ BL-NEW-2 ⑤$/d' 'return true  // BL-NEW-2 ⑤')
+COND_MUT=$(bl330_mutant "$TMPDIR/blnew2-cond" lib/ask-route.mjs '/return true  \/\/ BL-570 ④$/d' 'return true  // BL-570 ④')
+CLASS_MUT=$(bl330_mutant "$TMPDIR/blnew2-class" lib/ask-route.mjs '/return true  \/\/ BL-570 ⑤$/d' 'return true  // BL-570 ⑤')
 WAIT_MUT=$(bl330_mutant "$TMPDIR/blnew2-wait" lib/ask-route.mjs 's/等你(?!\\s\*(?:問|追問|提醒|催|糾正|抓到|抓|指出|發現))/等你/' '等你(?!\s*(?:問|追問|提醒|催|糾正|抓到|抓|指出|發現))')
 HOOK_ME_MUT=$(bl330_mutant "$TMPDIR/blnew2-huiwo" lib/ask-route.mjs 's/(?<!\[傳寄送帶拿套改退轉收找換放搬得\])回我(?!們)/回我/' '(?<![傳寄送帶拿套改退轉收找換放搬得])回我(?!們)')
 if [ -n "$NARROW_MUT" ] && [ -n "$GAP_MUT" ] && [ -n "$COND_MUT" ] && [ -n "$CLASS_MUT" ] && [ -n "$HOOK_ME_MUT" ] && [ -n "$WAIT_MUT" ]; then
@@ -2347,7 +2347,7 @@ if [ -n "$RS_MIN_MUT" ] && [ -n "$RS_HALF_MUT" ] && [ -n "$RS_M9_MUT" ] && [ -n 
 else
   echo "  FAIL  Test 169n-169n4: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
-# ── Tests 170a-170m:Mechanism 17「擋下或推播之後的續跑只留短話」(2026-12-16,0.1.0-beta.168,BL-NEW-3)──
+# ── Tests 170a-170m:Mechanism 17「擋下或推播之後的續跑只留短話」(2026-12-16,0.1.0-beta.168,BL-602)──
 # 規則正本 = propose-options/SKILL.md「一題只答一次」第 4 點。錨例 = 0.1.0-beta.168 協調者對話 52112fe1:2051 推播、2059 接一段 4 行正文(換了說法,
 # Mechanism 16 逐行比不到)、2061 user「為何同樣的內容要重複傳給我那麼多次？」;2068 被 M10 擋下後整則改寫重送(2078)。
 # 舊版 hook 沒有 Mechanism 17:170a / 170e / 170f 不擋(紅)。門檻與語料實測:governance/planning/2026-12-16-stop-resend-corpus.md。
@@ -2426,7 +2426,7 @@ if [ -n "$RD_PUSH_MUT" ] && [ -n "$RD_R2_MUT" ] && [ -n "$RD_RATIO_MUT" ] && [ -
 else
   echo "  FAIL  Test 170m-170m4: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
-# ── Tests 171a-171h:Mechanism 13 產品取捨題要先查 DS(2026-12-16,0.1.0-beta.168,BL-NEW-6)──
+# ── Tests 171a-171h:Mechanism 13 產品取捨題要先查 DS(2026-12-16,0.1.0-beta.168,BL-605)──
 # 錨例 = 0.1.0-beta.168 協調者對話 52112fe1:4108「這題 product-ui-ux-decision(…)等你回覆」(Toast 能不能點)與 6851「…使用端自己疊在
 # 遮罩上面的東西…要不要也能點?」—— 答案早在 dialog.spec.md「並存」遮罩那句與 toast.spec.md;user 2026-12-16「真的超級不懂你
 # 一直問我這個蠢問題的root cause是什麼，而且這是 bug 吧？」。舊版 ask-route 只驗 scope id 與出處:171a / 171b / 171c 放行(紅)。

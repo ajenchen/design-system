@@ -1,7 +1,7 @@
 # 產品取捨題要先寫「DS 查過」的語料實測(Mechanism 13 / ask-route.mjs;2026-12-16,0.1.0-beta.168 eng 包)
 
 > 狀態:reference(登記在 `governance/planning/registry.json`)。`hooks/lib/ask-route.mjs` 的 `dsCheckProblem`(stop_self_audit.sh Mechanism 13)上線前的語料重算與重算腳本。
-> 規則正本:`packages/design-system/ds-canonical/skills/propose-options/SKILL.md` Q0 Pass criteria 最後一條。待辦:BL-NEW-6(合回時取號)。
+> 規則正本:`packages/design-system/ds-canonical/skills/propose-options/SKILL.md` Q0 Pass criteria 最後一條。待辦:BL-605。
 > 錨例(逐字稿 52112fe1,0.1.0-beta.168 協調者對話):第 4108 行「這題 product-ui-ux-decision(…)等你回覆」(對話框開著時 Toast 能不能點)、
 > 第 6851 行「…使用端自己疊在遮罩上面的東西…要不要也能點?」—— 答案早在 `dialog.spec.md`「並存模式」遮罩那句(`:298`)與 `toast.spec.md`。
 > user 2026-12-16 原話(逐字):「真的超級不懂你一直問我這個蠢問題的root cause是什麼，而且這是 bug 吧？」
@@ -31,7 +31,7 @@
 用法:`node dsask-scan.mjs <repo 根> ~/.claude/projects/<project>/*.jsonl`;第一行印總數,之後每行一段被判問題的回覆(檔:行)。
 
 ```js
-// BL-NEW-6 語料重算:18 份逐字稿裡每一段寫了產品取捨 scope id 的回覆,跑 ask-route.mjs draftProblems,數因「DS 查過」新擋下的
+// BL-605 語料重算:18 份逐字稿裡每一段寫了產品取捨 scope id 的回覆,跑 ask-route.mjs draftProblems,數因「DS 查過」新擋下的
 // 用法:node dsask-scan.mjs <repo 根> <逐字稿.jsonl>...
 import { readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
