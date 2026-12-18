@@ -160,7 +160,7 @@
 //       (同一支 ledger.mjs pathCovers,CI release-notes-coverage「寫了卻沒改」也用它):先比這一包 base..head,涵蓋不到再比上一個發布 tag → 這一包 head
 //       (補登別包漏登記的檔,只記一行);合回時別包才帶進來的檔不算。帳本這一節同一條原本就有的 path 是照抄、不判;兩段都涵蓋不到 → 停,
 //       path 是資料夾卻沒以 / 結尾時指明要補斜線。
-//     basis =主要設計決策 { decision, kind: a|b|c, ref }:a ≥ 3 個一手來源網址 / b DS 既有正本錨點 / c「AI 推導」+ 指到補來源的項。
+//     basis = 主要設計決策 { decision, kind: a|b|c, ref }:a ≥ 3 個一手來源網址 / b DS 既有正本錨點 / c「AI 推導」+ 指到補來源的項。
 //   - 新項同族(holistic S3:比碰到的檔的交集,不比 rootCause 字串):跟未結項或別份草稿的新項碰到同一批檔 → familyOf(正本未結項 BL-###,
 //     或同族還沒有號碼時別包草稿的 <包名>:BL-NEW-<n>;合回時不另開,併成那一項的證據與原話)或 notFamily: "<理由>"(只留合回紀錄);沒寫 → 停。
 //   - 共用檔只交草稿的例外(work-process.md「合回點」):這一包的差異改了 items.json,只有「覆蓋表已落地那一列的 at / anchor 改了,
