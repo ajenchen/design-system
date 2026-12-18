@@ -1,5 +1,5 @@
 // Take for scripts/tests/self_clocked.sh on index.html: focus the field and let the caret blink, type, let it blink
-// again, move the caret with ArrowLeft in the field and in an email input, then two smooth scrolls (CSS scroll-behavior, then scrollIntoView({ behavior: 'smooth' })). The spinners,
+// again, move the caret with ArrowLeft in the field and in an email input, select all in the email input and collapse it with ArrowRight, then two smooth scrolls (CSS scroll-behavior, then scrollIntoView({ behavior: 'smooth' })). The spinners,
 // the rAF marker, the video and the iframe / shadow-root animations run the whole time.
 const RECTS = [['FIELD', '#field'], ['EMAIL', '#email'], ['CSS_SPIN', '#css-spin'], ['SMIL_SPIN', '#smil-spin'], ['RAF_TRACK', '#raf-track'],
   ['LIST', '#list'], ['VIDEO', '#video'], ['IFRAME', '#frame'], ['SHADOW', '#shadow-host'],
@@ -44,6 +44,16 @@ module.exports = {
     await c.press('ArrowLeft');
     await c.hold(40);
     c.mark('arrowEmail_end');
+    // a range selected in the email input: Chromium draws no caret and capture.cjs must report none (meta live) until
+    // ArrowRight collapses it, then the blink restarts on that key (selectionStart is null there, so capture.cjs reads
+    // the document selection; check_self_clocked.py judge, capture.cjs caretHost)
+    c.mark('selEmail');
+    await c.press('ControlOrMeta+a');
+    await c.hold(40);
+    c.mark('collapseEmail');
+    await c.press('ArrowRight');
+    await c.hold(40);
+    c.mark('collapseEmail_end');
     await p.evaluate(() => document.querySelector('#list').scrollTo({ top: 600 }));
     c.mark('scroll1');
     await c.hold(60);

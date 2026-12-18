@@ -24,6 +24,8 @@ Direct measurements (CSS px, frames):
             selectionchange the take sends 5 ms after that key, and after ArrowLeft in the field and in an email
             input (its caret position cannot be read) (the restart is on the action's virtual time, not on
             when Chromium dispatches an event: CI run 50126798998 frame 76)
+            (fixed) with a range selected in the email input capture reports no caret there (meta live), and
+            after ArrowRight collapses it the caret is reported from that frame and goes off 30 frames after the key
   video     the video's brightness flips every 30 +/- 1 frames (the file flips every 0.5 s)
   rAF       the marker moves 0.6 px per ms of rAF timestamp: 10 +/- 1.5 px per frame (page.clock alone gives 9.6 and a
             19.2 every 24 frames)
@@ -170,6 +172,28 @@ def over(findings, rect):
     return [f for f in findings if min(f['box'][0] + f['box'][2], x + w) > max(f['box'][0], x) and min(f['box'][1] + f['box'][3], y + h) > max(f['box'][1], y)]
 
 
+def caret_range_email(meta):
+    """With a range selected in the email input Chromium draws no caret, and the capture must report none there (meta
+    live: camlint judges the edit by it) until ArrowRight collapses it; from that frame the caret is reported again.
+    selectionStart / selectionEnd are null in an email input, so capture.cjs caretHost reads the document selection
+    (type 'Range'); taking null === null for "nothing selected" reported a blinking caret over the selected address
+    the whole time (before 2026-12-18). Reads meta only."""
+    m, rects = meta['marks'], meta['rects']
+    if 'selEmail' not in m or 'collapseEmail' not in m or 'EMAIL' not in rects:
+        report('FAIL', 'caret with a range selected in the email input: the take has no mark selEmail / collapseEmail or rect EMAIL')
+        return
+    e = rects['EMAIL']
+    spans = [s for s in meta.get('live', []) if s['k'] == 'caret' and s['r'][0] < e['x'] + e['w'] and e['x'] < s['r'][0] + s['r'][2]
+             and s['r'][1] < e['y'] + e['h'] and e['y'] < s['r'][1] + s['r'][3]]
+    a, b = m['selEmail'], m['collapseEmail'] - 1
+    during = [f"{s['a']}-{s['b']}" for s in spans if s['a'] <= b and s['b'] >= a]
+    report('ok' if not during else 'FAIL',
+           f'caret while a range is selected in the email input (frames {a}-{b}): capture reports {", ".join(during) or "none"}, want none')
+    after = sorted(s['a'] for s in spans if s['a'] > b)
+    report('ok' if after[:1] == [m['collapseEmail']] else 'FAIL',
+           f'caret after ArrowRight collapses the selection in the email input: reported from frame {after[0] if after else None}, want {m["collapseEmail"]}')
+
+
 def judge(label, take, fixed):
     meta, ft = load(take)
     k, m = meta['dpr'], meta['marks']
@@ -197,7 +221,8 @@ def judge(label, take, fixed):
         # ArrowLeft right after the mark (on the virtual time of frame mark - 1) moves the caret without a focus or input
         # event: the restart comes from capture.cjs looking right after the key. In the text field it reads where the
         # caret stands; in the email input it cannot (selectionStart is null) and restarts on the key itself
-        for name, rect, k in (('after ArrowLeft in the text field', 'FIELD', 'arrowText'), ('after ArrowLeft in the email input', 'EMAIL', 'arrowEmail')):
+        for name, rect, k in (('after ArrowLeft in the text field', 'FIELD', 'arrowText'), ('after ArrowLeft in the email input', 'EMAIL', 'arrowEmail'),
+                              ('after ArrowRight collapses the selection in the email input', 'EMAIL', 'collapseEmail')):
             if k not in m or rect not in ft:
                 report('FAIL', f'caret {name}: the take has no mark {k} or rect {rect}')
                 continue
@@ -205,6 +230,7 @@ def judge(label, take, fixed):
             off = at[0] if at else None
             report('ok' if off == m[k] - 1 + 30 else 'FAIL',
                    f'caret {name}: off first at frame {off}, want {m[k] - 1 + 30} (30 frames after the key at frame {m[k] - 1})')
+        caret_range_email(meta)
 
     vid = ft['VIDEO']
     if max(vid) - min(vid) < 40:
