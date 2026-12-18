@@ -1174,14 +1174,27 @@ function sentenceAsksAOrNotA(sentence) {
   return A_OR_NOT_A_JUXTAPOSITION_PATTERN.test(text) && COMPARISON_ASK_PATTERN.test(text)
 }
 
-// 句子層級的問句(問號、句尾嗎 / 呢、是否 / 要不要 這類選擇問、「A、不 A」並列的比較問)
-function isQuestionSentence(sentence) {
+// 連寫的「A 不 A」放在句尾(或子句尾、後面只接語氣詞)= 問句(2026-12-18,包 consentappr 同族補修):
+// 「Button 改成紅色好不好」「…對不對啊」沒打問號,先前點名子句照判核准。只收句尾 / 子句尾那一型 ——
+// 句中的「好不好看」「是不是改成紅色比較好」不在這裡改判。
+const TRAILING_A_NOT_A_QUESTION_PATTERN = /(?:好不好|可不可以|可以不可以|要不要|行不行|對不對|对不对|是不是)\s*(?:啊|呀|吧|呢|嘛|啦|喔|哦|噢)?\s*(?=$|[,，、。.!！?？;；~～…])/u
+function sentenceEndsWithANotAQuestion(sentence) {
+  return TRAILING_A_NOT_A_QUESTION_PATTERN.test(normalizedUnicodeText(sentence))
+}
+
+// 有問句記號的句子(問號、句尾嗎 / 呢、疑問詞、是否 / 要不要 這類選擇問、「A、不 A」並列的比較問)
+function sentenceHasQuestionMarker(sentence) {
   return /[?？]\s*$/u.test(sentence)
     || /(?:嗎|吗|呢)\s*[~～!.。]*\s*$/u.test(sentence)
     || /(?:為什麼|为什么|為何|为何|怎麼|怎么|如何|哪(?:個|个|一個|一个|種|种|裡|里|邊|边)|何必|何不|幹嘛|干嘛|對吧|对吧|是吧|好嗎|好吗)/u.test(sentence)
     || matchesAny(TARGET_BINARY_QUESTION_PATTERNS, sentence)
     || matchesAny(TARGET_DISCUSSION_PATTERNS, sentence)
     || sentenceAsksAOrNotA(sentence)
+}
+
+// 句子層級的問句 = 有問句記號,或句尾是連寫的「A 不 A」
+function isQuestionSentence(sentence) {
+  return sentenceHasQuestionMarker(sentence) || sentenceEndsWithANotAQuestion(sentence)
 }
 
 // 明確表示還沒決定的字眼:另一句出現也使整則不算同意(「好的。我再考慮一下。」)。
@@ -1199,9 +1212,13 @@ const MESSAGE_HESITATION_PATTERNS = [
 // 只收最明確的說法,各條分界:
 //   - 前面是否定的不算(「不需要我拍板」「不必待我決定」= 把決定交給 AI;「沒有待決的了」);
 //   - 「還在想」主詞是你 / 妳 / 您(「你還在想什麼」= 在催 AI)不算,「還在想辦法」不算;
-//   - 「記進清單 / backlog」只收「把 <那件改動> 記進 …」同一句、中間沒有標點,而且「把」與「記進」前面都不是
-//     再 / 然後 / 之後 / 接著 / 後 / 完 / 好 / 並 / 且 / 同時 / 順便 / 也 —— 「先把 Button 改成紅色，再記進 backlog」
-//     「Button 改成紅色，然後把這件事記進 backlog」「把 Button 改成紅色並記進清單」是做完(或邊做)再記,不算;
+//   - 「記進清單 / backlog」(有沒有「把」都算:「把 Button 改成紅色記進 backlog」「Button 改成紅色記進清單」「…記進 backlog 即可」;
+//     沒有「把」那一型 2026-12-18 同族補修加入)。做完(或邊做)再記不算:同一個子句裡「記進」前面出現過
+//     再 / 然後 / 之後 / 接著 / 並 / 同時 / 順便 / 改完 / 做完 / 修完,或緊接在 後 / 完 / 好 / 且 / 也 後面 ——
+//     「先把 Button 改成紅色，再記進 backlog」「Button 改成紅色，然後把這件事記進 backlog」「把 Button 改成紅色並記進清單」
+//     「Button 改成紅色，改完記進清單」照舊放行。分界:跨逗號的「Button 改成紅色，記進清單」(記進前面沒有這些字)算框語;
+//     原本「把 … 記進」那一條原樣保留:它只看緊貼「記進」前面的字,「把 Button 並排間距記進 backlog」這類新條放行的它照擋,
+//     兩條並存才不會放寬既有擋下的情況;
 //   - 「列成清單」同上,前面緊接 再 / 然後 / 後 / 完 / 好 的(「改完列成清單給我」)不算;
 //   - 「先列出來」「等我決定」不收(字面分不開「先列出來再改」「Button 照乙,Tabs 等我決定」這類真的有決定的說法)。
 const PENDING_DECISION_FRAME_PATTERNS = [
@@ -1209,6 +1226,7 @@ const PENDING_DECISION_FRAME_PATTERNS = [
   /(?<!(?:不|無|无|毋|免|別|别|勿|不用|不必|無需|无需|無須|无须|毋須|毋须|不要)\s*)(?:需要|待)\s*(?:我|使用者|user)\s*(?:來|来|去)?\s*(?:拍板|決定|决定|定奪|定夺|裁示)/iu,
   /(?<!(?:你|妳|您)\s*)還在\s*(?:想(?!辦法|办法)|考慮|考虑|思考|猶豫|犹豫|評估|评估)/u,
   /(?<!(?:再|然後|然后|之後|之后|接著|接着|後|后|完)\s*)把[^,，。.;；!！?？\n]{0,48}?(?<!(?:再|然後|然后|之後|之后|接著|接着|後|后|完|好|並|并|且|同時|同时|順便|顺便|也)\s*)(?:記進|记进|記到|记到|記入|记入|記在|记在|列進|列进|列入|放進|放进|加進|加进|加到|丟進|丢进)\s*(?:待辦)?\s*(?:清單|清单|backlog|待辦|待办|追蹤|追踪)/iu,
+  /(?<!(?:再|然後|然后|之後|之后|接著|接着|並|并|同時|同时|順便|顺便|[改做修弄處处]完)[^,，。.;；!！?？\n]{0,48})(?<!(?:後|后|完|好|且|也)\s*)(?:記進|记进|記到|记到|記入|记入|記在|记在|列進|列进|列入|放進|放进|加進|加进|加到|丟進|丢进)\s*(?:待辦)?\s*(?:清單|清单|backlog|待辦|待办|追蹤|追踪)/iu,
   /(?<!(?:再|然後|然后|之後|之后|接著|接着|後|后|完|好)\s*)列成\s*(?:一張|一份)?\s*(?:清單|清单)/u,
 ]
 function messageFramesPendingDecision(text) {
@@ -1232,7 +1250,9 @@ const MESSAGE_BLOCKS_DIRECT_ANSWER_PATTERNS = [
 function messageBlocksDirectAnswer(message) {
   return messageSentences(message).some((sentence) => {
     let text = withoutNoWaitClauses(withoutAcceptancePhrases(sentence)).replace(DIRECT_ANSWER_BENIGN_PHRASES, ' ')
-    if (isQuestionSentence(sentence)) text = text.replace(QUESTION_A_NOT_A, ' ')
+    // 豁免「A 不 A」問法本身只看問句記號(sentenceHasQuestionMarker):只因句尾連寫「好不好」才算問句的那一型不豁免 ——
+    // 豁免了,句子裡唯一的「不」被拿掉,改前會擋的「Button 照乙。測試先跑好不好」反而放行(實測;只准收緊,2026-12-18)。
+    if (sentenceHasQuestionMarker(sentence)) text = text.replace(QUESTION_A_NOT_A, ' ')
     return matchesAny(MESSAGE_BLOCKS_DIRECT_ANSWER_PATTERNS, text) || matchesAny(MESSAGE_HESITATION_PATTERNS, text)
   })
 }
@@ -1293,11 +1313,22 @@ function sentenceCannotAuthorize(sentence) {
     || sentenceHasSeveralOptions(sentence)
 }
 
-// 整則訊息層級:轉述別人 / 明確猶豫 / 在列待決清單 → 整則都不是 user 的決定
-function messageCannotAuthorize(normalized) {
+// 「A、不 A」並列的比較問那一句本身沒點名這個對象(檔名別名或 BL-NNN)→ 它問的是前面那件事
+//(「Button 改成紅色⏎可以、不可以各有什麼影響」,2026-12-18 包 consentappr 同族補修)。點名對象的那一句由子句判斷擋下
+//(clauseCannotAuthorizeProduct 的 sentenceAsksAOrNotA),不在這裡牽連整則。用原訊息切句:換行也是句界。
+// 沒有對象可比(target 空)時任何一句命中都算。
+function messageAsksAOrNotAAboutPrecedingChange(message, target) {
+  return messageSentences(message).some((sentence) => sentenceAsksAOrNotA(sentence)
+    && !(target && (actionableTargetBinding(sentence, target) || backlogTargetBinding(sentence, target))))
+}
+
+// 整則訊息層級:轉述別人 / 明確猶豫 / 在列待決清單 / 在問前面那件事的比較問 → 整則都不是 user 的決定
+function messageCannotAuthorize(message, target = null) {
+  const normalized = normalizeText(message)
   return matchesAny(NON_AUTHORITATIVE_UI_STATEMENT_PATTERNS, normalized)
     || matchesAny(MESSAGE_HESITATION_PATTERNS, normalized)
     || messageFramesPendingDecision(normalized)
+    || messageAsksAOrNotAAboutPrecedingChange(message, target)
 }
 
 // 另一句是介面相關的問句 → 還有子題沒定(只用於「同意句本身沒有介面內容」的直答)
@@ -1397,7 +1428,7 @@ function sentenceCandidates(message, target, operationEvidenceSha256) {
     }
     if (blocked) continue
     // 同意:整句不得有否定 / 問句 / 猶豫 / 轉述 / 未決選擇;整則不得是轉述或明確猶豫。
-    if (sentenceCannotAuthorize(sentence) || messageCannotAuthorize(normalized) || messageBlocksDirectAnswer(message)) continue
+    if (sentenceCannotAuthorize(sentence) || messageCannotAuthorize(message, target) || messageBlocksDirectAnswer(message)) continue
     // 直答(點名 + 可以 / 照乙 …);只有 BL-NNN 點名的句子,介面字 + 決定動詞也算(檔名點名的那一型由子句迴圈判)。
     const directive = !aliasBinding && matchesAny(UI_DECISION_MARKERS, sentence) && matchesAny(UI_DIRECTIVE_PATTERNS, sentence)
     const directAnswer = sentenceHasDirectAnswer(sentence)
@@ -1425,11 +1456,13 @@ function targetDecision(message, target, operationEvidenceSha256 = '') {
   // BL-274(3):原本那一路(介面字 + 決定動詞)照改前對整則訊息判轉述與猶豫 / 條件;唯一放寬:**另一句**的「建議 / 提議」
   // 不再使同意句失效(BL-274 證據原例「…改成乙。這是你上一輪建議的版本」)。規格核對 M2 之後不再放寬別的字眼。
   const sentenceOf = (clause) => sentences.find((sentence) => sentence.includes(clause)) ?? clause
-  // 同一句是「A、不 A」並列的比較問(sentenceAsksAOrNotA)→ 這個子句是在問,不是決定(2026-12-18)。
+  // 同一句是「A、不 A」並列的比較問(sentenceAsksAOrNotA),或句尾是連寫的「A 不 A」(sentenceEndsWithANotAQuestion)
+  // → 這個子句是在問,不是決定(2026-12-18)。
   const clauseCannotAuthorizeProduct = (clause) => {
     const own = sentenceOf(clause)
-    return messageCannotAuthorize(normalized)
+    return messageCannotAuthorize(message, target)
       || sentenceAsksAOrNotA(own)
+      || sentenceEndsWithANotAQuestion(own)
       || matchesAny(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS, withoutAcceptancePhrases(own))
       || sentences.some((sentence) => sentence !== own
         && matchesAny(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS, withoutAcceptancePhrases(sentence).replaceAll(/建議|建议|提議|提议/gu, ' ')))
@@ -1680,10 +1713,10 @@ function dependentComponentBinding(normalized, target) {
 //(甲 / 乙、方案 A …)→ 不帶,要 user 再說一次。只講別的事(「CI 跑完了嗎?」)才不使它失效。
 const CARRY_CHANGE_OF_MIND_PATTERN = /(?:其實|其实|改成|改為|改为|換成|换成|換回|换回|改用|還是|还是|重新考慮|重新考虑)|\b(?:actually|instead|rather)\b/iu
 const CARRY_OPTION_MENTION_PATTERN = /[甲乙丙丁戊己]|(?:方案|選項|选项|option|照|選|选|用|採用|就|走)\s*(?:[A-H]|[1-6]|[一二三四五六])(?![A-Za-z0-9])/iu
-function carryBreaks(message) {
+function carryBreaks(message, target) {
   const normalized = normalizeText(message)
   return matchesAny(TARGETLESS_SCOPE_DENIAL_PATTERNS, withoutNoWaitClauses(normalized))
-    || messageCannotAuthorize(normalized)
+    || messageCannotAuthorize(message, target)
     || messageBlocksDirectAnswer(message)
     || CARRY_CHANGE_OF_MIND_PATTERN.test(normalized)
     || CARRY_OPTION_MENTION_PATTERN.test(normalizedUnicodeText(message))
@@ -1699,7 +1732,7 @@ function carriedBacklogApproval(userMessages, target, operationEvidenceSha256) {
       if (decision.kind !== 'approved') return null
       if (index < messages.length - 1 && String(decision.binding).startsWith('backlog:')) return decision
     }
-    if (carryBreaks(message)) return null
+    if (carryBreaks(message, target)) return null
   }
   return null
 }

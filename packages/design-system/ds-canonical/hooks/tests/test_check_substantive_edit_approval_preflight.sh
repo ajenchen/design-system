@@ -2265,6 +2265,20 @@ z_case "18z31. 對照:「可以，Button 改成紅色」→ 照舊放行" 0 appr
 z_case "18z32. 對照:做完再記「先把 Button 改成紅色，再記進 backlog」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "先把 Button 改成紅色，再記進 backlog"
 z_case "18z33. 對照:「這個不需要我拍板，Button 改成紅色」(否定的框語 = 交給 AI)→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "這個不需要我拍板，Button 改成紅色"
 z_case "18z34. 對照:已擋的「待決清單:Button 照乙、Tabs 照甲」→ 照舊擋" 2 blocked "" "待決清單:Button 照乙、Tabs 照甲"
+# 同族補修(M10 同族全修):連寫的「A 不 A」在句尾是問句;比較問那一句沒點名對象 = 在問前面那件事;沒有「把」的「<改動>記進清單」也是框語。
+z_case "18z40. 「Button 改成紅色好不好」(句尾連寫 A 不 A)→ 是發問 → 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色好不好"
+z_case "18z41. 「Button 改成紅色對不對啊」(後面接語氣詞)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色對不對啊"
+z_case "18z42. 「Button 改成紅色，是不是」(子句尾)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色，是不是"
+z_case "18z43. 對照:句中的「好不好看」不是句尾問 → 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色好不好看"
+z_case "18z44. 對照:已擋的「Button 照乙。測試先跑好不好」→ 照舊擋(句尾問不得拿掉句中唯一的「不」)" 2 blocked "" "Button 照乙。測試先跑好不好"
+z_case "18z45. 「Button 改成紅色⏎可以、不可以各有什麼影響」(比較問沒點名 = 在問前面那件事)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色
+可以、不可以各有什麼影響"
+z_case "18z46. 「Button 改成紅色。可以、不可以各有什麼影響」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色。可以、不可以各有什麼影響"
+z_case "18z47. 「Button 改成紅色記進清單」(沒有「把」)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色記進清單"
+z_case "18z48. 「Button 改成紅色記進 backlog 即可」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色記進 backlog 即可"
+z_case "18z49. 對照:做完再記「Button 改成紅色，然後記進 backlog」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色，然後記進 backlog"
+z_case "18z50. 對照:「Button 改成紅色並記進清單」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色並記進清單"
+z_case "18z51. 對照:「Button 改成紅色，改完記進清單」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色，改完記進清單"
 
 echo ""
 echo "=== Summary ==="
