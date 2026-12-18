@@ -177,7 +177,7 @@ PopoverTrigger.displayName = PopoverPrimitive.Trigger.displayName
 // 只交一個永遠不變的包裝時:浮層還掛著(收起動畫中又被打開、或一直開著)consumer 改指另一個元素,Radix 不重算 → 浮層停在舊錨點、內容卻是新的
 // (Calendar 示範殼開著時點另一個事件;閘 scripts/gates/browser/overlay-cover-anchor-invariant.mjs M 列,對照突變 = 那個寫法)。
 //
-// **重新接上 = 也換一個包裝**(2026-12-18,BL-NEW-1,workspace 回報:React 19 開發模式下,同一組有 PopoverAnchor virtualRef 又有 PopoverTrigger
+// **重新接上 = 也換一個包裝**(2026-12-18,BL-665,workspace 回報:React 19 開發模式下,同一組有 PopoverAnchor virtualRef 又有 PopoverTrigger
 // 的 Popover 開在視窗左上角 translate(0px, 8px))。同一組有 Trigger 時,Radix 的錨點會被 Trigger 外層蓋掉:
 //   ① 第一次畫時 hasCustomAnchor 還是 false(@radix-ui/react-popover 1.3.4 dist/index.mjs:47),Trigger 外面包一層 PopperAnchor asChild(:113),
 //     它的 callback ref 掛上就 `onAnchorChange(按鈕)`(react-popper 1.4.3 dist/index.mjs:62-70);

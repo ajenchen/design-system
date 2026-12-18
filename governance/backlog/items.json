@@ -26752,6 +26752,90 @@
         "component": "speed-defer"
       },
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-665",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "virtual-anchor-identity-stable-across-react19-ref-reattach",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168(價值閘 ①:產品開發看得到的錯 —— workspace 富文字編輯器的圖片 / 影片 / 連結表單與 Tasks 在開發模式下浮層開在視窗左上角;協調者 2026-12-18 派工當版修)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "title": "Popover 同時有 PopoverAnchor virtualRef 與 PopoverTrigger 時,React 19 開發模式(StrictMode 掛載重放)與 <Activity> 由藏到顯之後,浮層畫在視窗左上角 translate(0px, 8px):錨點停在已卸下的第一顆觸發鈕(0×0),Radix 藏了外殼、DS 的錨點可見判定量登記處的錨點又把它蓋回可見",
+      "suggestion": "兩層都修:(1) DS 的 PopoverAnchor 交給 Radix 的包裝在每次「接上」(layout effect)時換新,Radix virtualRef effect 重跑就重新交一次錨點(popover.tsx useCoverAwareAnchor);(2) 可見判定蓋回可見前先量 Radix 自己的錨點(popper 外殼上的 --radix-popper-anchor-width / height),寬高都是 0、DS 判的參考卻有大小就不蓋回(lib/overlay-anchor-visibility.ts radixAnchorLost)。正式建置與兩者一致時行為不變。擴 overlay-placement-invariant A 列,修前紅、修後綠、每層各一個突變只紅自己那一列",
+      "evidence": [
+        "2026-12-18 workspace 回報要點(app-examples #162;下游資料):DS 0.1.0-beta.167、Radix popper 1.4.3 / popover 1.3.4,StrictMode 下 <Popover><PopoverAnchor virtualRef/><PopoverTrigger asChild>…</PopoverTrigger><PopoverContent side=\"bottom\" align=\"start\"/></Popover> 在 vite dev 開在 translate(0px, 8px),vite build + preview 正常;floating-ui 從沒呼叫虛擬錨點的 getBoundingClientRect,只有 DS 的錨點可見判定呼叫。回報推的根因四步:① Trigger 第一次 render 包 PopperAnchor、ref 交觸發鈕 ② virtualRef effect 改成虛擬錨點、只在自己的 anchorRef 變了才重交、沒有清理 ③ StrictMode 重放拆下再接上 ref,Trigger 的 ref 又把錨點換回觸發鈕,virtualRef effect 判「沒變」略過 ④ hasCustomAnchor 變 true,Trigger 拿掉包裝、按鈕重掛,錨點停在脫離的第一顆按鈕。影響:workspace 共用富文字編輯器的圖片 / 影片 / 連結表單,Tasks(main)同一寫法;產品不加暫時做法、等 DS 修。",
+        "2026-12-18 本包逐行查證(node_modules 鎖檔版本 react-popover 1.3.4 / react-popper 1.4.3;DS 根目錄 react 18.3.1,apps/template react 19.3.1):回報四步全部成立,但第 ③ 步只在 React 19 —— React 19 的 StrictMode 掛載重放(以及 <Activity> 由藏到顯)會拆下再接上 ref,React 18 只重放 effect、不重掛 ref。出處:react-popover dist/index.mjs:47(hasCustomAnchor 初值 false)、:86-89(PopoverAnchor 在 effect 才 onCustomAnchorAdd)、:113(hasCustomAnchor ? trigger : <PopperAnchor asChild>);react-popper dist/index.mjs:62-70(callback ref 一接上就 onAnchorChange(node))、:73-82(virtualRef effect 無依賴陣列、無清理,只在 virtualRef.current 跟記住的不同時才 onAnchorChange)。DS 的 PopoverAnchor 交的是身分固定的包裝(popover.tsx useCoverAwareAnchor),重放時被判成「沒變」。實測(POC,DS 原始碼打包):React 18 一般 / StrictMode 都在錨點下 translate(400px, 332px);React 19 StrictMode translate(0px, 8px);React 19 正式建置 + <Activity> 藏了再顯也是 translate(0px, 8px) —— 不只開發模式。跟 #130 B(68d9dfdc0)不同根因:那次錨點本身沒有版面(display:none 量成 0×0),這次 Radix 的 context.anchor 指錯了元素(脫離文件的舊觸發鈕)。",
+        "2026-12-18 為什麼 Radix hideWhenDetached(#130 B 的防線)沒擋住 —— 查證協調者假設成立:修前量到 Radix 外殼 visibility hidden(hideWhenDetached 有作用),但浮層帶 data-anchor-shown、看得到。BL-303 之後 DS 自己判錨點看不看得到(lib/overlay-anchor-visibility.ts:78 / :88 / :104 讀登記處的 virtualAnchor,:146 DS 判看得到而外殼被 Radix 藏起時寫 data-anchor-shown 蓋回可見),量的是使用端的虛擬錨點(看得到),Radix 定位用的卻是 context.anchor(0×0 的舊按鈕)—— 拿「登記處的錨點」代替「Radix 的錨點」(meta-patterns M37 代理)。閘 overlay-detached-anchor-invariant 只量 storybook 正式建置(React 18、沒有 StrictMode),.storybook/preview.tsx 也沒有 StrictMode,所以 DS 的範例與閘都量不到。",
+        "2026-12-18 修法(34c953c7c,packages/design-system/src/components/Popover/popover.tsx useCoverAwareAnchor):layout effect 每次接上把接上次數加一,包裝在「來源換了或接上次數變了」時換新 —— React 19 重放 / Activity 由藏到顯時 layout effect 先重跑(接上次數 +1),Radix 的 virtualRef effect 接著重跑拿到新包裝、重新交一次錨點,蓋掉 Trigger 包裝 ref 重接時交的觸發鈕;正式建置只接上一次、包裝身分照舊穩定;沒有改 props 或公開 API。選這個而不選回報建議的「首次 commit 後重掛 Radix Anchor」:重掛會多一輪卸載 / 掛載、Radix PopoverAnchor 的 onCustomAnchorRemove / Add 也會跟著跑一輪,改動面更大;「不讓 Trigger 包裝登記」要改 Radix 內部、DS 碰不到。React 19 正式建置 + <Activity> 修後 POC translate(400px, 332px)(修前 translate(0px, 8px))。同一支 useCoverAwareAnchor 也是 Calendar「+N」清單(calendar-more-list.tsx:PopoverTrigger + PopoverAnchor virtualRef + coverAnchor)的路徑,一起修好。",
+        "2026-12-18 防線層(e5883b2f4 + 6b10c8e68,協調者核對前加派):交錨修好之後,lib/overlay-anchor-visibility.ts 仍量登記處的錨點,任何路徑讓它與 Radix 的錨點分開(例:BL-667 元素 PopoverAnchor 寫在 PopoverTrigger 前面)就會把 Radix 藏起的浮層蓋回可見、畫在 (0, 8)。判定改成直接量 Radix 的錨點:react-popper 1.4.3 dist/index.mjs 158-167 行的 size 中介層每次定位把 floating-ui 的 rects.reference 寫在 popper 外殼的 --radix-popper-anchor-width / --radix-popper-anchor-height(與同一次定位的 transform、hide 的 visibility 是同一個錨點);寬高都是 0、DS 認定的 Radix 參考(positionRectOf,不是第 1 關實際判的矩形)卻有大小 → 不寫 data-anchor-shown,讓 Radix 藏著。6b10c8e68 把守門改比 positionRectOf:e5883b2f4 比的是第 1 關判的 position,overlay-cover-anchor-invariant --selftest 的突變 plain-viewport-judges-region(第 1 關改判整個觸發區)因此一條都沒紅(exit 1,「量具看不到這個根因」)—— 守門把觸發區與 0×0 定位點當成不一致藏起來,蓋掉了那個突變要量的錯;改比 positionRectOf 後該突變照紅 P-context-viewport-edge,行為與 e5883b2f4 相同。實測 Radix 對已脫離的錨點寫 0px / 0px(修前樹 StrictMode、Activity 兩格與元素錨點順序那一格都是)。不誤藏:游標類虛擬錨點寬 0 高不為 0 照判(A-caret-anchor-shown:寬 0 高 20、在 overflow:hidden 容器裡靠邊 4px,Radix 1.4 對裁切祖先扣 8 藏了外殼,DS 照「只露一小條」蓋回可見);右鍵選單指標打開時定位用的那一點是 0×0,但 DS 的參考也是那一點(0×0),兩邊一致不算(overlay-cover-anchor-invariant P-context-pointer 綠);外殼上還沒有這兩個值(還沒定位過)不擋。只改判定與註解,不改 props / 公開 API;popover.spec.md「錨點只露一小條」加 ③。overlay-cover-anchor-invariant 的 plain-ds-never-hides 突變 regex 要 HIDDEN 與 SHOWN 兩行相鄰 —— 守門的兩行放在 HIDDEN 之前,突變後語意不變(仍是「DS 從不判看不到、Radix 藏了就蓋回」)。",
+        "2026-12-18 閘(擴既有、不另開):scripts/gates/browser/overlay-placement-invariant.mjs 加 A 列 —— 另打包一支 React 19 開發版 harness(DS 鎖檔 React 18 時由 apps/template 的 React 19 解析;scripts/lib/ds-source-harness.mjs bundleDsHarness 新增 resolveFrom 選項,沒套上就以儀器失效紅),LinkForm 情境(選取文字「第三季營收報告」當虛擬錨點、「連結」鈕當 Trigger)量 StrictMode 掛載與 Activity 藏了再顯之後點觸發鈕:A-virtual-anchor-trigger = 浮層左緣 = 錨點左緣、上緣 = 錨點下緣 + 8、看得到;對照列 C-anchor-trigger-normal(一般模式)、C-anchor-react19-replay(React ≥ 19 且 ref 接上次數 一般 1 / StrictMode 2 / Activity 2)。防線層同日再加:A-anchor-mismatch-hidden(契約:元素錨點順序 / StrictMode / Activity 三格,看得到就要貼在錨點,不得看得到又在別處)、C-anchor-mismatch-exists(對照:元素錨點順序那一格 Radix 外殼上錨點 0px × 0px、外殼被藏、DS 錨點有大小)、A-caret-anchor-shown(契約:游標錨點寬 0 照畫、貼在游標下方)、C-caret-radix-hides(對照:Radix 真的藏了外殼、量到 0 × 20)。兩面對照:--root=tmp/vanchor-base(1b557ff3 的 git archive,修前)exit 1、只紅 A-virtual-anchor-trigger(StrictMode 與 Activity 兩掛都在 (0, 8)、transform translate(0px, 8px)、外殼 hidden、data-anchor-shown);現行原始碼(34c953c7c)exit 0「35 條全綠(含 5 條對照)」;--selftest exit 0「17 個根因突變各自剛好紅了該紅的列(契約 30 條全被覆蓋)」,新突變 popover-anchor-no-reconnect-wrap(包裝只在來源換了才換 = 修前)只紅 A-virtual-anchor-trigger。防線層(e5883b2f4):修前樹 exit 1、紅 A-virtual-anchor-trigger 與 A-anchor-mismatch-hidden(三格都在 (0, 8)、看得到、外殼 hidden、data-anchor-shown、Radix 錨點 0px × 0px),A-caret-anchor-shown 與四條對照綠;現行原始碼 exit 0「39 條全綠(含 7 條對照)」;突變 anchor-visibility-no-radix-size-guard 只紅 A-anchor-mismatch-hidden、anchor-visibility-lost-either-axis 只紅 A-caret-anchor-shown,popover-anchor-no-reconnect-wrap(拿掉交錨修正、守門還在)仍只紅 A-virtual-anchor-trigger —— A-anchor-mismatch-hidden 照綠 = 浮層藏著、不在 (0, 8)(6b10c8e68 --selftest exit 0)。不擴 overlay-detached-anchor-invariant 的理由:它量 storybook 正式建置(React 18),StrictMode 重放在那裡永遠不發生,要量就得另加原始碼 harness 與 range-latest 分類;overlay-placement-invariant 已有原始碼 harness、REACT_DEV_ENV 的 StrictMode T 列、--root、selftest 突變與 React 19 的 range-latest 車道(CI verify-browser-range-latest),範圍也是「浮層貼錨點」。CI:ci.yml 的 overlay-placement 步驟(shard 1/3 跑 --selftest)與 range-latest 車道都已呼叫這支閘,沒有新增 CI 步驟;一般跑時間 8.2 → 10.6 秒。",
+        "2026-12-18 同族逐處判(meta-patterns M10;rg -uu packages/design-system/src,不接 head;DS 用到的 Radix popper 套件只有 popover / dropdown-menu→menu / tooltip / hover-card):受影響已修 —— Popover virtualRef + Trigger(含 calendar-more-list.tsx)。不受影響 —— calendar-event-detail.tsx(virtualRef、沒有 Trigger)、DatePicker 區間(元素 PopoverAnchor asChild、沒有 Trigger)、DatePicker 單日 / Select / Combobox / PeoplePicker / TimePicker / AgentPanel / Coachmark / Tabs trailing / board toolbar(只有 PopoverTrigger、單一錨點)、lib/overlay-density.tsx(DS 登記處,不是 Radix 錨點)、Tooltip / HoverCard(Radix Trigger 恆為唯一 PopperAnchor、沒有 Anchor 匯出)、DropdownMenu 含 SubTrigger(Menu 的錨點只經 Trigger、每個 Popper 範圍一個)、ContextMenu(單一 DropdownMenuTrigger span、以 seq 為 key,DS 自己的觸發不是 Radix 錨點)。DS 沒用、使用端寫得出來的「元素 PopoverAnchor asChild 放在 PopoverTrigger 前面」另開 BL-667。",
+        "2026-12-18 本機檢查(每一行附 commit;工作樹乾淨):34c953c7c —— npm run build:lib exit 0;overlay-placement-invariant 現行 exit 0(35 條)、--root=tmp/vanchor-base exit 1(修前紅)、--selftest exit 0(17 個突變、契約 30 條);overlay-cover-anchor-invariant exit 0;node --test scripts/tests/lib/test-repo-scratch.mjs exit 0(5/5);implements-trace --check-files exit 0;governance:check 漂移 → governance:generate exit 0 → governance:check exit 0。e5883b2f4 —— overlay-placement-invariant 現行 exit 0「39 條全綠(含 7 條對照)」、--root=tmp/vanchor-base exit 1(紅 A-virtual-anchor-trigger 與 A-anchor-mismatch-hidden)、--selftest exit 0「19 個根因突變各自剛好紅了該紅的列(契約 32 條全被覆蓋)」;overlay-cover-anchor-invariant exit 0、--selftest exit 1(plain-viewport-judges-region 一條都沒紅,6b10c8e68 修);overlay-detached-anchor-invariant exit 0、--selftest exit 0。6b10c8e68(最終 HEAD)—— npm run build:lib exit 0;implements-trace --check-files(改到的 4 檔)exit 0;governance:generate exit 0 → governance:check exit 0;overlay-placement-invariant exit 0(39 條)、--selftest exit 0「19 個根因突變各自剛好紅了該紅的列(契約 32 條全被覆蓋),對照列全程綠」;overlay-cover-anchor-invariant exit 0(33 條,含 BL-303 P 列)、--selftest exit 0「14 個根因突變各自剛好紅了該紅的列(契約 32 條全被覆蓋)」;storybook 在 6b10c8e6 重建(build-info 未提交 0 檔)後 overlay-detached-anchor-invariant exit 0、--selftest exit 0。沒量到:range-latest 車道本機沒跑(交 CI verify-browser-range-latest);workspace 的實際產品沒跑;其他 17 支 import ds-source-harness 的閘本機沒跑(resolveFrom 不傳時行為不變,交 CI);React 19 正式建置 + Activity 只有 POC(閘量開發版)。"
+      ]
+    },
+    {
+      "id": "BL-666",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "browser-gates-measure-react18-only-consumers-run-react19",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:目前沒有已知、還沒修的 user 看得到的錯(BL-665 已修)、CI 不紅、user 沒要求;是防線覆蓋 —— 要逐支判哪些瀏覽器閘改在 React 19 開發版 + StrictMode 下掛載,會動到 18 支原始碼 harness 閘的量法與基線,不是本包一兩支閘的量)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "title": "DS 的瀏覽器閘與 storybook 只在 React 18 下量(storybook 是正式建置、沒有 StrictMode;原始碼 harness 用根目錄 React 18),使用端範本 apps/template 是 React 19.3.1:React 19 才有的 StrictMode ref 重掛、<Activity> 由藏到顯一類的錯,除了 overlay-placement-invariant 的 A 列以外量不到",
+      "suggestion": "逐支盤原始碼 harness 閘(bundleDsHarness 的呼叫端)與 storybook 閘,判哪些量的元件會因為 ref 重掛或 effect 重放而變(浮層錨點、ref 轉交、量尺寸的 hook、焦點歸還);判到的改用 bundleDsHarness 的 resolveFrom(本版新增,指 apps/template 的 react / react-dom)+ REACT_DEV_ENV + <StrictMode> 掛載,各自配兩面對照;不判到的寫理由。同族錨例:BL-277(useOverflowCollapse 只在 StrictMode 壞,0.1.0-beta.161 修)、BL-665(本版)",
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 包 vanchor(34c953c7c)查到:根目錄 node_modules/react 18.3.1,apps/template/node_modules/react 19.3.1(鎖檔、root npm ci 裝);.storybook/preview.tsx 沒有 StrictMode;overlay-detached-anchor-invariant 等 storybook 閘量正式建置 React 18。BL-665 的錯(React 19 StrictMode 重放與 <Activity> 由藏到顯會拆下再接上 ref,React 18 不會)在這些閘上永遠量不到,只能在 React 19 開發版量;本包只替 overlay-placement-invariant 加了 A 列(resolveFrom 指 apps/template 的 React 19)。range-latest 車道(scripts/gates/static/ds-range-latest-root.mjs RANGE_LATEST_LANE)解析範圍內最新、會拿到 React 19,但跑的是正式模式、而且只涵蓋車道裡那幾支閘。BL-277 的前例(0.1.0-beta.161 修 useOverflowCollapse 只在 StrictMode 壞)是同一族:兩次都是使用端開發模式先看到、DS 閘量不到。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-667",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "element-anchor-before-trigger-trigger-ref-wins",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:目前沒有已知的消費端這樣寫 —— DS 自己的元件沒有、workspace 回報的寫法是 virtualRef;而且 BL-665 的可見判定守門落地後,這種寫法從「畫在視窗左上角」變成「藏起來」,不再畫錯位置;剩下的是位置要對,要改 PopoverAnchor / PopoverTrigger 的 ref 時序)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "title": "元素 <PopoverAnchor asChild> 寫在 <PopoverTrigger> 前面時,浮層位置不對:React 18 / 19 正式建置 Radix 的錨點都停在已脫離的舊觸發鈕(0×0);可見判定守門(BL-665)之後這種寫法是藏起來,要改成貼在 PopoverAnchor",
+      "suggestion": "讓 Popover 不論 Anchor 與 Trigger 誰先寫,Radix 的錨點都是 PopoverAnchor(例:DS 的 PopoverTrigger 在同一組登記了 PopoverAnchor 時不讓 Radix 的 Trigger 外層交錨點,或 PopoverAnchor 在 Trigger 拿掉外層之後重交一次);overlay-placement-invariant 的 A-anchor-mismatch-hidden 元素錨點順序那一格改成要求貼在錨點、看得到,C-anchor-mismatch-exists 那一格改用另一種不一致的寫法(不然守門的突變紅不了任何列)",
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 包 vanchor POC(DS 原始碼打包、真瀏覽器):<Popover><PopoverAnchor asChild><span 錨點/></PopoverAnchor><PopoverTrigger asChild><button/></PopoverTrigger>…</Popover> 在 React 18.3.1 與 React 19.3.1 的正式建置都是 translate(0px, 8px);Anchor 寫在 Trigger 後面則正常。原因:React 子樹 ref 依序接上,Trigger 外層(react-popover 1.3.4 dist/index.mjs:113 hasCustomAnchor 初值 false 時的 <PopperAnchor asChild>)的 callback ref 最後接上、蓋掉元素錨點(react-popper 1.4.3 dist/index.mjs:62-70);接著 PopoverAnchor 的 effect onCustomAnchorAdd(react-popover :86-89),Trigger 拿掉外層、按鈕重掛,錨點停在脫離文件的舊按鈕。元素錨點沒有 virtualRef effect 會重交,BL-665 的交錨修法(換包裝)碰不到這條。DS 自己的元件沒有這種寫法(DatePicker 區間有元素 PopoverAnchor 但沒有 Trigger;同族掃描見 BL-665 證據)。",
+        "2026-12-18 BL-665 防線層(e5883b2f4)之後:overlay-placement-invariant 元素錨點順序那一格量到 Radix 外殼上錨點 0px × 0px、外殼被藏、DS 錨點 160 × 20,浮層看不到(A-anchor-mismatch-hidden 綠、C-anchor-mismatch-exists 綠)—— 不再畫在 (0, 8),但也不在錨點下方;本項剩「位置要對」。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-668",
+      "oldIds": [],
+      "title": "協調者給表格 B 包的交件條件違反 work-process 本機分工:要它「交件前先合整合分支最新版」並在本機收據跑 data-table-invariants 全套 —— 整合分支每輪合回都在動,包就一直重合、重跑本機重檢查(單次版面邊緣全掃在負載下超過半小時),第一次交件(12-17 22:50Z)後又重做一輪;規則是有 CI 時本機只跑便宜且只碰本包的、慢的跨包的要瀏覽器的交 PR CI(work-process.md:31「分工」),合回衝突由協調者在合回點處理(:44)。同一包單一工作階段跑約 36 小時、上下文壓縮約 45 次,也放大了重做成本",
+      "kind": "engineering",
+      "rootCause": "coordinator-delivery-condition-overrides-local-check-split",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:2026-12-18 已發訊更正表格 B 包、當版不再重合;CI 不紅;user 問的是原因,沒要求加檢查)",
+      "suggestion": "先判能不能擴既有機制:派工單 / 交件條件只引 --brief 編號與 work-process,不另寫「先合整合分支」「本機跑全套」這類條件(work-process 第 1 點已規定派工單只引編號);若要機械化,在 merge-point --check-draft 或收據工具對「包的基底不是派工時基底、而是之後的整合分支 HEAD」印提醒,判斷由協調者",
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 協調者 session 4bd070fa:user 問「此外為何表格會做那麼久？他應該已經花了超多時間結果還要十個小時？」;查表格 B 工作階段 local_57d2ae41 紀錄:12-16 15:01Z 起、第一次交件 d868936df 後依協調者訊息「交件前先合這一版」重合整合分支,交件條件「ci-steps-for-changes 列出的對應檢查收據(含 data-table-invariants 全套)全綠」;同日協調者發訊更正"
+      ],
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-local"
+      },
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [
@@ -27699,6 +27783,15 @@
       "at": "2026-12-18T02:59:36.294Z",
       "quote": "你確定有按照工作規範確保產出品質完整完美為前提去省？沒有的話的root cause?\n\n此外我有另一個100%額度的帳號，我可以直接換去做，等你要換的時候就是完整收尾並確保待辦整理乾淨讓我直接交接",
       "reason": "問句 + 交接安排:根因記在本草稿 BL-664;交接安排(額度用到約剩 1–3% 或本 session context 將滿時完整收尾、待辦整理乾淨、寫交接檔)照既有規則 feedback_orchestration_verify_before_scale.md「交接常備與額度」執行,不另收任務",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-18T03:08:19.673Z",
+      "quote": "叫tt看我佇列訊息\n此外為何表格會做那麼久？他應該已經花了超多時間結果還要十個小時？",
+      "reason": "轉達 + 問句:已傳訊 TT;表格 B 原因查明後回答,根因記在本草稿 BL-668,不另收任務",
       "goal": {
         "notTaken": "不另收任務"
       }
