@@ -4,7 +4,7 @@
  * @gate-contract
  *   保證: 待辦正本相對 --base(預設 origin/main)沒有任何一項「預定版本往後移 / 從這一版拿掉」而沒有合格延後理由
  *         (user 原話逐字附出處 / 依賴另一項未完成 / human-only scope);判的是正本的差異,不是回覆文字
- *   紅:   --selftest 對合成正本與真實正本各造一次:無理由往後移、假原話、依賴已完成項、不在集合的 scope、沿用舊理由、
+ *   紅:   --selftest 對合成正本與真實正本各造一次:無理由往後移、假原話(含記憶檔裡 AI 寫的規則句、沒有原話標記那一行的引號)、依賴已完成項、不在集合的 scope、沿用舊理由、
  *         新的未結項沒排版(S2)、verifyQuote 判假 —— 每一種都必須紅;三種合格理由、往前移、沒動必須綠
  *   綠:   沒有往後移,或每一項都帶合格理由
  * 用法: node scripts/gates/static/schedule-deferral-gate.mjs [--base=<rev>] [--status] | --selftest
@@ -17,7 +17,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
-import { HUMAN_ONLY_SCOPES, corpusTextsFrom, deferralProblems, deferralStatusLines, deferrals, scheduledVersion, scheduledVersionLabel, withScheduledVersion } from '../../lib/schedule-deferral.mjs'
+import { HUMAN_ONLY_SCOPES, corpusTextsFrom, deferralProblems, deferralStatusLines, deferrals, scheduledVersion, scheduledVersionLabel, userVerbatimQuotes, withScheduledVersion } from '../../lib/schedule-deferral.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const ITEMS = 'governance/backlog/items.json'
@@ -107,6 +107,23 @@ async function selftest() {
   expect(scheduledVersion({ orderReason: naive }) === 168, '對照組:舊寫法(不看「原」字)改到「原排」那一處 → 預定版本還是 168(這就是改前真實正本那一格可能假紅的原因)')
   green(move('BL~900', `排 0.1.0-beta.168。延後理由(user 原話):「${Q}」(出處:session x 第 56 則)`), '真原話(在套用前正本 source)')
   green(move('BL~900', '排 0.1.0-beta.168。延後理由(user 原話):「逐字稿裡才有的這一句話」(出處:session y)'), '真原話(在本 session 逐字稿)', ['他說:逐字稿裡才有的這一句話。'])
+  // 記憶檔只收標明是 user 原話那一行的引號片段(0.1.0-beta.168 包 consentrel ⑥):改前整份記憶檔都算 → 抄一句 AI 寫的規則句當「user 原話」也綠
+  const MEMORY = [
+    '---', 'name: feedback-fixture', '---',
+    '派工前一律先寫預算(代理數、花費、牆鐘),用滿就交棒不是停工。',
+    '**Why:** 2026-12-18 user 原話:「排程巡檢不要自己把我說過的話當成你的規則」(出處:夾具)。',
+    '- 交給 user 決定的項目先逐項對照「不在清單裡的一律自主處理」。',
+  ].join('\n')
+  const memoryTexts = corpusTextsFrom({ files: new Map([['governance/memory/feedback_fixture.md', () => MEMORY]]), env: {} })
+  red(move('BL~900', '排 0.1.0-beta.168。延後理由(user 原話):「派工前一律先寫預算(代理數、花費、牆鐘)」(出處:feedback_fixture.md)'),
+    '記憶檔裡 AI 寫的規則句(沒有原話標記、不在引號裡)冒充 user 原話', '假原話', memoryTexts)
+  red(move('BL~900', '排 0.1.0-beta.168。延後理由(user 原話):「不在清單裡的一律自主處理」(出處:feedback_fixture.md)'),
+    '記憶檔裡有引號、但那一行沒有原話標記(「交給 user 決定」不算標記)', '假原話', memoryTexts)
+  green(move('BL~900', '排 0.1.0-beta.168。延後理由(user 原話):「排程巡檢不要自己把我說過的話當成你的規則」(出處:feedback_fixture.md)'),
+    '記憶檔裡標明 user 原話那一行的「…」', memoryTexts)
+  expect(deferralProblems({ before: base(), after: move('BL~900', '排 0.1.0-beta.168。延後理由(user 原話):「派工前一律先寫預算(代理數、花費、牆鐘)」(出處:feedback_fixture.md)'), corpusTexts: [MEMORY] }).length === 0,
+    '對照組:整份記憶檔當語料(改前的讀法)→ AI 規則句判成真原話(這就是改前的缺陷)')
+  expect(userVerbatimQuotes('「前一段的尾巴」\nuser 說:「甲乙丙丁戊己」「庚辛壬癸子丑」').includes('「甲乙丙丁戊己」\n「庚辛壬癸子丑」'), '片段各自包回「…」(不會拼出跨片段的假句子)')
   green(move('BL~900', '排 0.1.0-beta.166'), '往前移不受限')
   green(move('BL~900', '排 0.1.0-beta.167(改字)'), '版本沒動')
   green(move('BL~900', '排 0.1.0-beta.168', 'done'), '做完(done)不算往後排')

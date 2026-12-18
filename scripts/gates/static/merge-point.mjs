@@ -1390,7 +1390,8 @@ export function runApplyLanding({ repo = ROOT, file, generate = true, out = cons
 /**
  * 排程(work-process 第 6 點「新項要寫排程」;0.1.0-beta.167 規格核對 M7):套用前後兩份正本交 scripts/lib/schedule-deferral.mjs 的 deferralProblems
  * —— 新的未結項沒有「排 0.1.0-beta.<N>」、或某一項預定版本往後移 / 從這一版拿掉,都要帶合格的延後理由(判定只住那一支,CI 的
- * schedule-deferral-gate.mjs 同一支)。理由是 user 原話時,先比套用前後正本的 source 與 governance/memory(同 CI 那支的語料),
+ * schedule-deferral-gate.mjs 同一支)。理由是 user 原話時,先比套用前後正本的 source 與 governance/memory 裡標明是 user 原話那幾行的引號片段
+ * (corpusTextsFrom → userVerbatimQuotes,同 CI 那支的語料;記憶檔其餘文字是 AI 寫的規則,不算),
  * 再對本機對話紀錄(verifyQuotesAgainstTranscripts,user 本人的訊息才算;轉述不算)。回問題字串陣列。
  */
 export function scheduleProblems({ before, after, version, files, transcripts = [], transcriptRoots = undefined }) {
