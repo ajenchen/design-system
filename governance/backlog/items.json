@@ -18477,19 +18477,27 @@
       "id": "BL-466",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "d944c7adb",
       "valueGate": "recordOnly",
       "title": "發版同意收據的「出處」可以手動指定成 hook:release:consent 收 --source hook-user-prompt,而 source 不參與判定(2026-09-21 455f1583a 起)",
       "rootCause": "收據欄位 source 的註解說它用來分「user 當場打的字」與 agent 手動落地,但手動指令接受同一個值、判定也不讀它 —— 欄位存在被當成區分做到了(M37 名字代替性質)",
       "suggestion": "scripts/tools/release-orchestrator.mjs release:consent 拒收 --source hook-user-prompt(只准 hook 寫),或判定時把 source 納入(手動落地的收據在預覽頁標明);兩面對照:手動指令帶 hook 值 → 拒、hook 路徑 → 照收。判只記:user 看不到、CI 不紅、user 沒要求;手動落地本來就要 user 原話,判定沒有因此放寬",
       "evidence": [
-        "2026-12-13 /canonical-reviewer 第 3 點:release-orchestrator.mjs:4400-4405、4437 收 --source;record_release_consent.sh:100、111 用同一個旗標;:512-528 註解說防冒充,判定不讀 source"
+        "2026-12-13 /canonical-reviewer 第 3 點:release-orchestrator.mjs:4400-4405、4437 收 --source;record_release_consent.sh:100、111 用同一個旗標;:512-528 註解說防冒充,判定不讀 source",
+        "2026-12-18 包 consentrel dcdcb2587 做完:發版同意的判定不再依收據寫的出處標籤 —— 手動落地一律要對過對話紀錄(帶 --session-id,依原話找 user 打的那一則;或帶 --prompt-id 精確比對),「整則要是同意」與「之後沒有再撤回」對所有帶編號的落地都做;手動指令冒稱 --source hook-user-prompt 並指向 user 說「不要發版」那一則 → 拒(兩面測試)。0.1.0-beta.168 cronconsent 草稿併進本項的「手動落地發版同意不核對來源」那一項也由本包做完(合回時請一併關)",
+        "同族併入(cronconsent 原佔號 BL-NEW-4):手動落地發版同意不核對來源:release:consent 收到的原話照語言判準是同意就收,只有帶 --prompt-id / --session-id 才走本版的來源核對",
+        "同族建議(cronconsent):release:consent 一律要 --session-id(agent 自己的 session)並依原話在該 session 紀錄裡找出 user 打的那一則再核對來源(consentPromptProvenance 已能用 quote 找);找不到 → 不記並出聲;兩面:原話取自排程提示 → 拒,取自 user 打的那一則 → 收",
+        "2026-12-18 包 cronconsent(4e1c044cd):scripts/tools/release-orchestrator.mjs 的 release:consent 新增選填 --prompt-id / --session-id / --transcript,帶了就與 hook 同一個判斷(consentPromptProvenance);沒帶時 source=manual-agent 照舊只判語言 —— 本包沒改成必填,因為手動落地的使用端(standard-release SKILL 1.5 的落地步驟)要一起改寫。",
+        "2026-12-18 規格核對 r1 非必修 1(記追蹤寫進本項):Codex 也跑同一組 UserPromptSubmit(.codex/hooks.json → scripts/run-provider-hook.mjs --provider codex);Codex 的 hook 輸入有沒有 prompt_id 沒量到(本機 ~/.codex/sessions 沒有任何紀錄檔),沒有的話 Codex 上說「發版」hook 一律「未記錄為同意」,只剩手動落地 —— 正是本項要補核對的那條路。價值閘:①②③都不成立(本機沒有 Codex 紀錄、CI 不紅、user 沒要求),記追蹤。",
+        "2026-12-18 規格核對 r1 非必修 5:併進 BL-466 時,BL-466 原標題 / rootCause「source 不參與判定」已過時 —— 0.1.0-beta.168 起手動帶 --source hook-user-prompt 而沒給編號 → RELEASE_CONSENT_NO_REFERENCE(判定讀 source 了);剩下的只有手動落地(source manual-agent、沒帶 --prompt-id)不核對來源。976116b69 起舊版 hook 收據對不到紀錄時,拒收訊息指向協調者帶 --prompt-id / --session-id 的手動落地(會核對來源),不帶編號的手動落地仍不核對 —— 本項剩的就是這一條。",
+        "2026-12-18 規格核對 r2 非必修 1(記追蹤寫進本項)已在 102c59db2 一行修掉:scripts/tools/release-orchestrator.mjs manualConsentLandingHint 的提示補「AI 忙時送來的那一則沒有自己的 promptId,帶吸收它的那一回合的 —— 紀錄裡它前面最近一筆帶 promptId 的」(與 scripts/lib/user-prompt-quotes.mjs queuedPromptsOfTranscript 判回合的方法相同);同屬手動落地這一條路,本項剩的仍是不帶編號的手動落地不核對來源。"
       ],
       "goalLink": {
         "block": "quality",
         "component": "quality-classes"
-      }
+      },
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-467",
@@ -19750,7 +19758,9 @@
         "2026-12-17 tbl 包:選 B 的體積成本(素材已列):DataTable 打包檔比不含 B 的建置多 19.7KB(216.4 → 236.1KB,+9.1%;gzip 63.8 → 69.6KB,+9.1%;這一包最後的程式);A 的打包檔沒量",
         "2026-12-17 tbl 包:evidence 2026-12-16 包 tblout 那一則寫的「這一步移到 0.1.0-beta.169」已由 user 2026-12-16 原話改回 0.1.0-beta.168(orderReason);B 的預覽合回 9c0f193de 因 CI 49907116669 的 22 項紅被撤回(f396cbbbc),這一包修完重新交件",
         "2026-12-18 tbl 包合併後再量,與「最佳化後仍超過 1.5 倍」那一條:放上整合分支之後再量(第六輪,現行版 / A / B 三份;標竿示範頁的建置被系統清掉、這台機器重建不了):滑鼠滾輪快捲 B 的長工合計 946 對 610ms = 1.55 倍,超過地板的硬上限 1.5;五份建置同輪對照 791 對 499ms = 1.59 倍(現行版同輪再量 644ms,A/A 不乾淨,閘不指控),三份 B(第五輪量的、合併前、合併後)743 / 727 / 791ms 分不出差別 —— 不是合併造成的,這一格本來就在 1.5 倍那條線附近(八次量測 1.23–1.59 倍;推進幀距 1.26–1.43 倍,五份對照那一次另外兩份 B 讀到 1.53 / 1.62 倍)。BL-011 的判定寫明「最佳化後仍超過,帶 A / B / main / AG 37 四組同機數字回報 user,不由協調者放行」,所以這一條併進這一題交 user:素材「我們自己的下限」與「兩個選項各自的代價」、實機比較說明「合併後再量」與「要你決定的事」都已補上;四組都在的同輪數字是第五輪的三張表(標竿那一份這次重建不了)。CI 的滑鼠滾輪比值閘(ci.yml,--ref=main --runs=3)在這一格可能紅,本機讀不到 CI;硬上限與閘都沒有改。連續手勢 B 偶爾有一趟釘選區露白幾張(127 趟裡 15 趟;每一輪中位數 0、目標照舊達標;現行版每一趟都是 0),素材與說明也已寫明",
-        "2026-12-18 tbl 包:給擁有者實機比較用的一頁 tmp/wip-2026-11-25-backup/notes/b168/tbl-owner-tryout.md(開哪裡、看哪幾則範例、怎麼操作、現行版 / A / B 對照數字、「要你決定的事」一節只有這一題、舊固定網址少了哪些修正;只出做法與數字,不含建議結論)。兩件要協調者補:B 最新程式的預覽網址(這一包合回並推送後才有;舊固定網址 6b22efe9…netlify.app 是 9c0f193de,少了之後的修正)、A 要另外部署到同一個網域才能在擁有者的機器上比(A 目前有沒有可開的預覽,這一包不知道)。決策素材「怎麼自己試」的範例名更正:先前寫的「Roadmap 效能預算」側欄上沒有,對照表是在「專案排程全功能整合」量的"
+        "2026-12-18 tbl 包:給擁有者實機比較用的一頁 tmp/wip-2026-11-25-backup/notes/b168/tbl-owner-tryout.md(開哪裡、看哪幾則範例、怎麼操作、現行版 / A / B 對照數字、「要你決定的事」一節只有這一題、舊固定網址少了哪些修正;只出做法與數字,不含建議結論)。兩件要協調者補:B 最新程式的預覽網址(這一包合回並推送後才有;舊固定網址 6b22efe9…netlify.app 是 9c0f193de,少了之後的修正)、A 要另外部署到同一個網域才能在擁有者的機器上比(A 目前有沒有可開的預覽,這一包不知道)。決策素材「怎麼自己試」的範例名更正:先前寫的「Roadmap 效能預算」側欄上沒有,對照表是在「專案排程全功能整合」量的",
+        "2026-12-18 只是被引用、沒有動本項:0.1.0-beta.168 包 cronconsent 的 commit 4e1c044cd 說明事故時節錄引用(括號內省略「、核對中冒出的產品 / UI / UX 取捨」,commit 訊息沒標刪節;規格核對 r1 必修 3 更正)協調者 session 4bd070fa 02:42 排程提示的第 4 點(把本項列為「需要擁有者決定的事」),本項的狀態、剩下的事都不變;commit 訊息不能改寫,scripts/gates/static/backlog-reconcile.mjs R1 要求回寫,照實記這一行",
+        "2026-12-18 只是被引用、沒有動本項:0.1.0-beta.168 包 consentlist 的 commit 5fea5a768 說明修正時,拿列舉例句「需要我決定的事(…,發版,…)」「待決:…,發版,…」舉例,句子裡的待決項帶本項編號(例句,不是對本項的工作),本項的狀態、剩下的事都不變;commit 訊息不能改寫,scripts/gates/static/backlog-reconcile.mjs R1 要求回寫,照實記這一行"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "排 0.1.0-beta.168(表格那一版;12-22 週額度重置後續做)。改回理由(user 原話):「那你把待辦整理乾淨準備交接，那些因額度不夠的也不需要再移去下一版，這一版一併處理」(出處:session 52112fe1 2026-12-16T13:21:38.012Z user 訊息,0.1.0-beta.168 協調者 session;原話登記在 BL-510 source);當初延到 169 是因額度:協調者 11:08 回報「非表格的工作做得完,表格 B 的最佳化很可能不夠」後,user 11:10 說「那不然就表格下一版再做？然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好」。待決題照舊由 user 拍板(A 或 B)。表格成果在分支 pkg/b168-tbl(bc1350d68,未推遠端;另存 tmp/wip-2026-11-25-backup/notes/b168/tbl-pkg-b168-tbl-bc1350d68.bundle,基底 2f991b841);整合分支的退出 commit = 71c55edb1、6d80d366c(611a628b4 合回)。先前:排 0.1.0-beta.169(上句延後);原排 0.1.0-beta.168,依你 2026-12-15 原話「然後再下個版本才是表格相關，工作流程改善了才能有效率的做表格等其他元件功能」(出處:session ad1ba21e 2026-12-15 user 訊息,0.1.0-beta.167 協調者 session)",
@@ -26109,7 +26119,8 @@
         "2026-12-17 本機檢查:build:lib、build-storybook(帶鎖)、eslint(chrome-header.tsx、file-viewer.tsx、file-viewer.anatomy.stories.tsx、閘)、node --check、implements-trace --check-files(改到的檔)、gate-reachability(--update-baseline 後)、governance:generate / check 都 exit 0;瀏覽器閘修前 / 修後 / --selftest 見上。沒量到:dpr 2(理由見上一條)、DataTable 像素基準的 matrix / edit 兩組(交 CI)。",
         "2026-12-17 規格核對 r1(tmp/merge168/reports/bl634-review-r1.md):程式、規格、閘做對;必修 4 條都是草稿文字(DataTable 不是同一條置中規則、同族漏列 DataTable、消費者漏列 AgentPanel 面板標頭、新項的斷開數字差 1px),已改;非必修 8 條照報告判定,其中 dpr 理由、總高 +1px 的理由、className 會蓋掉 pt-px 三條順手改了說法。r2(bl634-review-r2.md):4 條修正做到、BL-657 屬實;必修 1 條(G7 那句的斷開數字漏改)已改。",
         "2026-12-18 協調者回報頁首縮放欄位字低 1px 後的判斷(AI 判斷,協調者決定是否接受):不修欄位幾何、BL-634 照現狀 —— (1) 根因在欄位:sm 高 28、行高 21,框頂到輸入框 (28 − 21) ÷ 2 = 3.5,框與字一定有一個落 .5;值的中線 = 欄頂 + 欄高 ÷ 2 是已寫定的契約(packages/design-system/src/components/Field/_field-contract-probes.tsx:155,G1-V 量;packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md:138「第一行中線」),改成整數就得改這條原則,屬產品／UI 取捨(記成新項 BL-658,排 169);(2) BL-634 之後頁首的欄位框落整數,跟 DS 其他地方的欄位同一種(Input 範例 size-alignment 框 16、輸入框 19.5),修前頁首是少數框落 .5 的例外;(3) 對照實驗:同一個欄位整頁挪 0.5px 就差 1 列(數字在 BL-658);(4) H2 只比同一個頁首裡帶字的鈕與圖示鈕(scripts/gates/browser/header-tabs-slot-invariants.mjs:1010),欄位不在裡面;H1 量欄位框的中線 = 總高 ÷ 2,框確實落整數所以綠 —— 頁首該保證的(控制項的框落整數)有做到,框裡的字怎麼放是欄位自己的幾何,不該由頁首的閘判",
-        "2026-12-18 協調者查證 user 的條件「肉眼都看不出來」:成立 —— 四張裡 AppShell 總覽、Sidebar 收合亮 / 暗三張本機改前改後 0 個像素不同;FileViewer 開啟狀態只有右上角工具列約 30×12px 範圍 198 個像素不同(按鈕往下半個像素、邊緣從跨兩排像素變成落在整數像素),原尺寸並排看不出,放大 6 倍才看得出。依 user 這句,四張基準圖換新(AGENTS.md「Visual baseline」);收尾時照 visual-approved-baselines.mjs 流程提交重拍請求、讀 CI 變動表抄 sha256 寫核准清單;CI(Linux)重拍若出現超出這四張或比本機更大的差異,另拿那幾張給 user 看。"
+        "2026-12-18 協調者查證 user 的條件「肉眼都看不出來」:成立 —— 四張裡 AppShell 總覽、Sidebar 收合亮 / 暗三張本機改前改後 0 個像素不同;FileViewer 開啟狀態只有右上角工具列約 30×12px 範圍 198 個像素不同(按鈕往下半個像素、邊緣從跨兩排像素變成落在整數像素),原尺寸並排看不出,放大 6 倍才看得出。依 user 這句,四張基準圖換新(AGENTS.md「Visual baseline」);收尾時照 visual-approved-baselines.mjs 流程提交重拍請求、讀 CI 變動表抄 sha256 寫核准清單;CI(Linux)重拍若出現超出這四張或比本機更大的差異,另拿那幾張給 user 看。",
+        "2026-12-18 只是被引用、沒有動本項:0.1.0-beta.168 包 cronconsent 的 commit 4e1c044cd 說明事故時節錄引用(括號內省略「、核對中冒出的產品 / UI / UX 取捨」,commit 訊息沒標刪節;規格核對 r1 必修 3 更正)協調者 session 4bd070fa 02:42 排程提示的第 4 點(把本項列為「需要擁有者決定的事」),本項的狀態、剩下的事都不變;commit 訊息不能改寫,scripts/gates/static/backlog-reconcile.mjs R1 要求回寫,照實記這一行"
       ],
       "verifiedAt": "2f991b841",
       "source": [
@@ -27399,6 +27410,210 @@
         "component": "quality-consumer"
       },
       "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-692",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "UserPromptSubmit 收到的 prompt 被當成 user 打的字(M37 代理):hook 的 stdin 沒有來源欄位,來源只寫在對話紀錄 prompt_id 那一筆,而且那一筆在 hook 跑完之後才寫進檔",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168。價值閘 ②(弄壞已做好的:user 的發版同意閘被排程提示打開,2026-12-18 02:42 協調者 session 4bd070fa 實際發生、協調者撤回);協調者派工同一版修完、同一份草稿結案",
+      "title": "排程提示 / 背景通知 / 別的 session 的訊息含「發版」會被 record_release_consent.sh 記成發版同意:hook 只看 UserPromptSubmit 的 prompt 文字,沒核對那一則是不是 user 打的",
+      "suggestion": "判來源只留一份(approval-evidence.mjs promptRecordOrigin,turnOrigin 白名單),依 prompt_id 對對話紀錄那一筆;hook 當下紀錄還沒寫那一筆 → 只暫存,release:auto 對過才轉正;找不到編號 → 不記並出聲;同族讀「user 說了什麼」的地方一起改;兩面對照:排程提示修前記、修後不記且出聲,user 打「發版」修前修後都記,找不到紀錄不記且出聲",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "evidence": [
+        "2026-12-18 事故:協調者 session 4bd070fa 02:42 的 CronCreate 排程提示第 4 點「4. 需要擁有者決定的事(BL-507 A/B、發版、BL-634 的 4 張視覺基準圖、核對中冒出的產品 / UI / UX 取捨)只記進 coord31-notes.md 的「待擁有者」清單,不要停工;擁有者醒來時一次列給他看。」(逐字,session 4bd070fa 第 15654 行;規格核對 r1 必修 3:先前這裡刪了括號內「、核對中冒出的產品 / UI / UX 取捨」沒標刪節;commit 4e1c044cd 訊息裡的引文同樣是節錄、沒標刪節,commit 訊息不能改),packages/design-system/ds-canonical/hooks/record_release_consent.sh 記成待綁定的發版同意(source=hook-user-prompt),協調者撤回。對話紀錄那一筆(只讀)帶 isMeta=true、promptSource=system、turnOrigin=scheduled、wakeupSource=schedule_wakeup;user 自己打的那一筆是 promptSource=sdk、turnOrigin=human、origin.kind=human。",
+        "2026-12-18 根因實測(Claude Code 2.1.347,臨時量具 $TMPDIR/ups-probe,不在 repo、不是閘):UserPromptSubmit 的 stdin 只有 cwd / hook_event_name / permission_mode / prompt / prompt_id / session_id / transcript_path 七個鍵,沒有來源欄位;第 2 回合 hook 當下的紀錄快照 43 行、沒有 prompt_id 7c79ab4c 那一筆(只有 18:51:44.196Z 的 queue-operation enqueue / dequeue),那一筆 18:51:44.914Z 才寫進檔;第 1 回合 hook 當下紀錄檔還不存在。官方 hook 文件:UserPromptSubmit 也會被排程、/loop、背景子代理回報、跨 session 訊息觸發。所以「hook 當下對不到就拒收」會讓 user 真說的「發版」永遠記不到 —— 改成延後核對。 規格核對 r1 補註:這裡量的是 turnOrigin sdk 的 claude -p(headless);桌面打字的路徑沒量,核對者讀桌面紀錄(4bd070fa、ad1ba21e)看到 prompt 那一筆的 timestamp 在 hook 輸出前 1–3.5 秒,hook 當下那一筆是否已寫進檔沒量到 —— 延後核對在兩種情況都成立(當下看得到就當場判)。",
+        "2026-12-18 修法(4e1c044cd):判來源只有一份 packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs promptRecordOrigin(turnOrigin 白名單 human / sdk;排程 / 宿主合成 / 背景通知 / 別的 session / 壓縮摘要 / 沒見過的 turnOrigin 一律不是;沒有來源欄位 = 確認不了),userVoiceText 一併排除;scripts/lib/user-prompt-quotes.mjs consentPromptProvenance 依 prompt_id 找那一筆;scripts/run-provider-hook.mjs 把 prompt_id 轉交給 hook;scripts/tools/release-orchestrator.mjs:hook 當下看得到就當場判,看不到只寫 candidates/ 暫存(不寫 current / pending),release:auto 每輪先 settleConsentCandidates —— 是 user 打的才轉正、不是就丟掉並說原因、24 小時對不到也丟;release:status 只讀(暫存只印);consentCoversHead / bindPendingReleaseConsent 拒收沒有來源核對的 hook 收據;沒有 prompt_id → 不記並出聲(RELEASE_CONSENT_NO_REFERENCE);撤回連暫存一起撤。",
+        "2026-12-18 同族逐一判(M10;rg -uu 全 repo 不截斷,掃 role===user / \"role\":\"user\" / isMeta / transcript 讀者):受影響已修 —— approval-evidence.mjs userVoiceText(核准閘、run-provider-hook.mjs transcript 錨點、user-prompt-quotes 原話核對共用)、scripts/gates/static/merge-point.mjs 原話核對與未登記檢查(經 userVoiceText)、scripts/tools/agent-token-readback.mjs user 訊息計數、packages/design-system/ds-canonical/hooks/stop_passive_logging.sh R2 糾正收集(session 4bd070fa 的糾正樣本實際收到子代理報告)、packages/design-system/ds-canonical/hooks/inject_pending_self_audit.sh 確認偵測、packages/design-system/ds-canonical/hooks/lib/_turn_boundary.sh 分類(stop_self_audit.sh 與 check_propose_discipline.sh 經它一起修);不受影響 —— check_propose_without_benchmark.sh(stdin prompt 只用來加提醒)、check_propose_discipline.sh LAST_USER_LINE(只界定回覆範圍、有 last_assistant_message 時不走)、infra/governance/lib/harness-source-inventory.mjs 與 scripts/gates/static/ds-dev-warning-invariant.mjs 的 isMetaProperty(TypeScript AST,同名不同物)、packages/design-system/src/components/AgentPanel/agent-panel.tsx(元件的訊息角色)、scripts/lib/defense-health.mjs(只讀 hook 延遲)。沒做完的開 BL-693 / BL-694,手動落地那一件併 BL-466(BL-466);語言判準把列舉裡的「發版」判同意那一件改由包 consentlist 同一版結案(協調者 2026-12-18 派工)。",
+        "2026-12-18 兩面對照(M32;修前 = 基底 e8562c157 的乾淨副本放進新測試):packages/design-system/ds-canonical/hooks/tests/test_record_release_consent.sh 修前 exit 1(80 過 / 16 紅:15b、18a×2 分支、18c×2 分支、18d、18e 紅,18b user 打「發版」修前修後都落地、18f 撤回修前修後都綠),修後 exit 0(96 / 0);15b 原寫成 assert \"…$(…)…\" $? 恆綠,修前實跑抓到後改成先存結束碼。scripts/gates/static/merge-point.mjs --selftest 修前 exit 1(7 組:三種只靠來源欄位的紀錄被當原話、未登記多列),修後 exit 0;scripts/tests/tools/test-agent-token-readback.mjs 修前 33 過 1 紅、修後 34 / 34;test_stop_passive_logging.sh 14b 修前紅、修後綠;test_inject_pending_self_audit.sh Test 10 修前 3 紅(通知 / 排程 / 合成)、human 修前修後都安靜;test_stop_self_audit.sh 27i 修前 752 過 1 紅(只有來源欄位的排程 / 合成 / 通知被當成 user 的新一句)、修後 753 / 0;scripts/tests/test-release-consent.mjs 第 13 段修後 exit 0(含 13a' bash / node 兩份判斷同表:拿掉 _turn_boundary.sh 的 wakeupSource / promptSource system 那一行 → 兩邊不等,實測)。",
+        "2026-12-18 本機檢查(4e1c044cd 之前的同一份工作樹,有 CI → 只跑改到的與直接讀改到模組的):merge-point --selftest 0、node --test scripts/tests/tools/test-agent-token-readback.mjs 0、node scripts/tests/test-release-consent.mjs 0、node --test infra/governance/test/release-workflow.test.mjs 0(78 / 0)、node scripts/tests/tools/test-release-self-audit.mjs 0、node --test scripts/tests/test-standard-five-step-ci-evidence.mjs 0(27 / 0)、node scripts/tests/test-authority-decision-evidence.mjs 0、node --test packages/governance/test/provider-adapter-generator.test.mjs 0(30 / 0)、node --test packages/governance/test/plugin-hook-runtime.test.mjs 0(26 / 0)、node scripts/tests/gates/static/test-check-agents-bootstrap.mjs 0、node --test scripts/tests/lib/test-defense-health.mjs 0(74 / 0)、npm run hooks:test -- 7 支(record_release_consent / stop_passive_logging / inject_pending_self_audit / stop_self_audit / stop_self_audit_push_gate / check_propose_discipline / check_substantive_edit_approval_preflight)7 / 7(本機 mktemp -d 不帶樣板被沙箱擋,用 $TMPDIR/mkshim 補樣板才跑得動;不帶 shim 的 run-all 沒量到,交 CI hooks-linux)、node scripts/lib/implements-trace.mjs --check-files=<改到的 28 檔> 0、npm run governance:generate 0、npm run governance:check 0、bash -n 改到的 hook 與測試、node --check 改到的 mjs。",
+        "2026-12-18 同族漏網補修(994df878d,包 consentlist 掃 user 原話時發現):promptRecordOrigin 只看 message.role,api-request-blob(API 請求的重放副本,真實形狀只有 hash / message / sessionId / type 四個鍵,message.role 也是 user)被判「沒有來源欄位」、userVoiceText 照收 —— 本機 27 份紀錄掃含同意詞的 user 訊息,修前 455 則、修後 128 則(差的 327 則都來自重放副本);session 03705210 那一份有 1032 筆重放副本,其中 9 筆夾帶以「<artifact-content-authored-by-others/>」開頭的壓縮摘要,繞過文字層「This session is being continued」判斷。受影響:packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs 核准閘取最新一則 user 訊息、scripts/run-provider-hook.mjs transcript 錨點;不受影響(本來就只收 type = user):_turn_boundary.sh、scripts/lib/user-prompt-quotes.mjs 原話核對與 promptRecordOfTranscript、scripts/tools/agent-token-readback.mjs。修:紀錄型別不是 user → 不是 user 打的。兩面:scripts/tests/test-release-consent.mjs 13a(重放副本判 not-user)與 13a'(bash / node 同表加重放副本)用 4e1c044cd 的 approval-evidence.mjs 跑 exit 1(AssertionError 13a)、994df878d exit 0;scripts/gates/static/merge-point.mjs --selftest 加同一種紀錄,修前修後都 exit 0(原話核對本來就只收 type = user,這兩格只防日後拿掉那道過濾,不算本修正的對照組)。本機:merge-point --selftest 0、test-release-consent 0、test-authority-decision-evidence 0、provider-adapter-generator 30 / 0、test-agent-token-readback 34 / 0、test-check-agents-bootstrap 0、hooks:test 4 支(check_substantive_edit_approval_preflight / record_release_consent / stop_passive_logging / inject_pending_self_audit,mktemp shim)4 / 4、governance:generate 0,pre-commit governance check PASS。",
+        "2026-12-18 規格核對 r1(核對者看 4e1c044cd,另讀 994df878d diff)必修 4 條,修在 976116b69(不 amend):必修 1 / 2 / 4 改程式,必修 3 只改本草稿(BL-507 / BL-634 兩行改「節錄引用」、本項 evidence[0] 換成逐字全文)。",
+        "2026-12-18 必修 1(AI 忙時 user 送來的「發版」記不到)先量再改(臨時量具 $TMPDIR/absorb-probe,不在 repo、不是閘:本機 claude -p --input-format stream-json + 只聽 127.0.0.1 的假 API,第一則讓 AI 跑 8 秒 sleep,期間送第二則「第二則 發版」):被吸收的那一則觸發 UserPromptSubmit,stdin 的 prompt = 那則的字、prompt_id = 正在跑的那一回合的 promptId(兩次 hook 收到同一個 3d8b5ee7…);hook 當下紀錄裡只有 queue-operation enqueue,queued_command 與工具結果都還沒寫;寫進去後 queued_command 排在同一回合(同一個 promptId)的工具結果之後,timestamp = 排入時間。真實桌面紀錄同型:ad1ba21e 第 28136 行工具結果(promptId 93d2ad6f…)→ 第 28138 行 queued_command「發版後通知ＴＴ版更並發版」→ 第 28140 行 hook 輸出;03705210 第 12101 / 12102 行。修法:scripts/lib/user-prompt-quotes.mjs consentPromptProvenance 在回合開頭字對不上時改找同一回合字相同的 queued_command(queuedPromptsOfTranscript;編號對得上才算),紀錄裡根本沒有那個編號時才退到「字整則相同 + 排入時間在收據記下前 15 分鐘內」(CONSENT_QUEUED_WINDOW_MS:Bash 前景指令 timeout 上限 10 分鐘 + 5 分鐘);回合開頭字對不上而回合還沒結束 → not-found(暫存等),已有下一回合 → mismatch;來源照舊交給 promptRecordOrigin 的 attachment 分支(origin.kind human 才算)。兩份真實紀錄唯讀實跑(編號 = 回合的 promptId)都判 user。stdin 的 prompt_id 在桌面路徑是不是回合的沒量到(量的是 headless);若不是,時間窗那條路接得住(03705210 以不存在的編號實跑判 user)。",
+        "2026-12-18 必修 2(turnOrigin sdk 被當成 user 打的):packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs promptRecordOrigin 白名單只留 human,turnOrigin sdk 改判 unlabeled(確認不了:本機兩批 turnOrigin sdk 都是代理跑的 claude -p,session 205ad1f5 與量具 3256d4c3),拿掉註解「呼叫的人就是使用者」;發版同意的來源核對不收,userVoiceText 與 _turn_boundary.sh 照舊收(核准閘不變,13a' 同表不變)。fork / 產品範本副本與鎖檔重生(三份 sha256 5c91247b…)。",
+        "2026-12-18 必修 4(0.1.0-beta.168 的同意會被本版 release:auto 拒):user 說「發版」時跑的是 session 所在 repo 的 hook —— 協調者 session 的 cwd 是主 repo(main 2f991b841 = 0.1.0-beta.167),那裡的 hook 不轉交 prompt_id、收據沒有 prompt / promptProvenance;先前本版 consentProvenanceGate 一律拒、還叫 user「直接說「發版」」,再說一次照樣是舊格式。修法:scripts/tools/release-orchestrator.mjs settleConsentCandidates 每一輪開頭先處理舊版 hook 寫的 current.json / pending.json(isLegacyHookReceipt:source hook-user-prompt、沒有 prompt、還沒對過)—— scripts/lib/user-prompt-quotes.mjs legacyConsentProvenance 拿原話 + 記下時間對本機紀錄(字拿掉空白後整則相等、時間在記下前 15 分鐘內到記下後 60 秒,只看那段時間有寫入的紀錄檔):全部是 user 打的 → 收據補上 promptProvenance(matchedBy quote-and-time,沿用原授權 id);全部不是(排程 / 代理 / 確認不了)→ 丟掉並說原因;對不到或 user 與非 user 都有 → 不算、不丟,拒收訊息改指協調者在這一版的簽出代跑 npm run release:consent -- --quote … --prompt-id … --session-id …(同一個來源核對),不叫 user 再說一次。真實紀錄唯讀實跑:ad1ba21e / 03705210 兩則 AI 忙時的「發版」→ user;事故那則排程提示(4bd070fa 第 15654 行全文)→ not-user。",
+        "2026-12-18 0.1.0-beta.168 的同意怎麼落地:user 在協調者 session 說「發版」→ 主 repo 的 0.1.0-beta.167 hook 照舊寫 current.json / pending.json(舊格式);協調者在本版簽出跑 release:auto(GOVERNANCE_RELEASE_CONSENT_DIR 指回主 repo 的同意資料夾,同 0.1.0-beta.163 的做法)→ 每一輪開頭對一次本機紀錄:對到 user 打的那一則(含 AI 忙時送來的排隊訊息)→ 收據補上「對過」照常綁定 / 合併;對到排程或代理 → 丟掉並說原因;對不到 → release:auto 停下並印出手動落地指令,由協調者從本機紀錄讀出那一則的 promptId / session 編號代跑,不叫 user 重講、也不把指令交給 user。",
+        "2026-12-18 兩面對照(976116b69;修前 = 994df878d 的乾淨副本):臨時對照程式 $TMPDIR/r1ctl/controls.mjs(不在 repo、不是閘;舊版收據用整合基底 e8562c157 的 writePendingReleaseConsent 照舊 hook 參數寫,收據與紀錄都寫在本次暫存資料夾)修前 exit 1(2 / 11 格照修後預期:必修 1 四格當場拒 / 不轉正、必修 2 claude -p 的「測試一下 發版」寫成同意、必修 4 四格都 bound:false 而且叫 user 再說一次;不變的兩格:peer 送的排隊「發版」修前修後都不記、桌面 user 打的「發版」修前修後都記),修後 exit 0(11 / 11)。新測試放進修前副本:GOVERNANCE_READ_ONLY=1 bash packages/design-system/ds-canonical/hooks/tests/test_record_release_consent.sh 修前 exit 1(97 / 7 紅:18g×4、18g'、18g''×2)、修後 exit 0(104 / 0);node scripts/tests/test-release-consent.mjs 修前 exit 1(AssertionError 13a:claude -p / SDK 的 prompt 確認不了是 user 打的)、修後 exit 0(13b / 13h / 13h' / 13h'' / 13i / 13j 全過)。",
+        "2026-12-18 本機檢查(976116b69 同一份工作樹,只跑修正改到的):node scripts/tests/test-release-consent.mjs 0;test_record_release_consent.sh 104 / 0(mktemp 樣板 shim);node scripts/gates/static/merge-point.mjs --selftest 0;node --test infra/governance/test/release-workflow.test.mjs 0(78 / 0);node scripts/tests/tools/test-release-self-audit.mjs 0(299 格);node --test scripts/tests/tools/test-agent-token-readback.mjs 0(34 / 0);node scripts/lib/implements-trace.mjs --check-files=<改到的檔> 0;npm run governance:generate 0、npm run governance:check 0;pre-commit governance check PASS。",
+        "2026-12-18 規格核對 r2 必修 1(價值閘 ①:hook 對 user 說「請你本人直接說「發版」」),修在 102c59db2(不 amend):AI 忙時 user 送來的「發版」被別的 session / 背景通知 / 排程開的回合吸收,而那一回合開頭也含「發版」時,scripts/lib/user-prompt-quotes.mjs consentPromptProvenance 照開頭那筆的來源判 not-user、走不到排隊訊息查找(核對者實測本機 48 筆 user 排隊訊息有 28 筆被別的 session 的回合吸收,那種回合 167 / 1215 開頭就提到發版)。改成:開頭那一筆只在字整則等於原話(事故那則排程提示整則相等 → 照舊當場拒),或來源是 user 而且字含原話時才下結論;只是「含」原話、來源不是 user → 先找同一回合字相同的排隊訊息,找不到再照回合沒結束 → not-found(暫存)、結束了 → mismatch。殘留(fail closed):排程 / 別的 session 開的回合開頭整則就是「發版」、user 又在同一回合送來「發版」→ 兩則同編號同字,照開頭判 not-user。",
+        "2026-12-18 r2 必修 1 兩面(修前 = 976116b69 的乾淨副本 /private/tmp/claude-501/ds168-cronconsent-r2red):臨時量具 $TMPDIR/r2cc/openings.mjs(不在 repo、不是閘;紀錄只寫在本次暫存資料夾,排隊訊息形狀照真實紀錄含 commandMode prompt)修前:別的 session / 背景通知 / 排程開的回合開頭提到發版 → hook 當下 not-user、排隊那筆寫進去以後 not-user(三格),修後 → hook 當下 not-found、寫進去以後 user;開頭沒提到發版的別的 session 回合修前修後都 not-found → user;開頭整則就是「發版」的排程回合修前修後都 not-user;node 結束碼兩邊都 0(印表)。新測試放進修前副本:node scripts/tests/test-release-consent.mjs 修前 exit 1(AssertionError 13h''':別的 session 開的回合開頭提到發版、排隊訊息還沒寫 → not-found)、修後 exit 0;GOVERNANCE_READ_ONLY=1 bash packages/design-system/ds-canonical/hooks/tests/test_record_release_consent.sh 修前 exit 1(104 過 / 3 紅:18g'''×3)、修後 exit 0(107 / 0;18a 事故排程提示照舊當場拒)。兩份真實紀錄(ad1ba21e、03705210)唯讀重跑仍判 user。",
+        "2026-12-18 r2 修正後本機檢查(102c59db2 同一份工作樹):node scripts/tests/test-release-consent.mjs 0;test_record_release_consent.sh 0(107 / 0,mktemp 樣板 shim);node --test infra/governance/test/release-workflow.test.mjs 0(78 / 0);node --test scripts/tests/tools/test-agent-token-readback.mjs 0(34 / 0);node scripts/lib/implements-trace.mjs --check-files=<改到的檔> 0;npm run governance:generate 0、npm run governance:check 0;pre-commit governance check PASS。"
+      ]
+    },
+    {
+      "id": "BL-693",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "同一個「這則是不是 user 打的」判斷有 bash(hooks/lib/_turn_boundary.sh _governance_turn_classify)與 node(hooks/lib/approval-evidence.mjs promptRecordOrigin)兩份(M17)",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169。判只記:user 看不到、CI 不紅、user 沒要求;兩份由 scripts/tests/test-release-consent.mjs 13a' 同表對照守著(拿掉 bash 端一行 → 紅,實測),表上列的 15 種形狀內不會靜默漂移(表外的不保證:4e1c044cd 時 api-request-blob 一筆就分歧,994df878d 才補進表;規格核對 r1 非必修 3);合併要顧 hook 延遲(BL-526 基準),不在本包範圍",
+      "title": "「這則是不是 user 打的」判斷有 bash / node 兩份:_turn_boundary.sh 的 jq 與 approval-evidence.mjs promptRecordOrigin 各寫一次來源欄位白名單",
+      "suggestion": "合成一份:由 promptRecordOrigin 生成 jq 判斷式(或 hook 每次只呼叫一次 node 讀整段紀錄),拿掉 13a' 以外的重複;同時決定排程叫醒的回合在 _turn_boundary.sh 算 wake(要推播,Mechanism 6)還是 meta(現行,沿用先前 isMeta 的結果);量 hook 延遲對照 BL-526 基準",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "evidence": [
+        "2026-12-18 包 cronconsent(4e1c044cd):packages/design-system/ds-canonical/hooks/lib/_turn_boundary.sh 檔頭註明「兩支要一起改,合併成一份記在待辦」;scripts/tests/test-release-consent.mjs 13a' 用 14 種只差來源欄位的紀錄比對兩邊認成 user 說的是同一批(human / sdk / typed / unlabeled),臨時拿掉 bash 端 wakeupSource / promptSource system 那一行 → bash 多認 2 筆、兩邊不等。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-694",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "UserPromptSubmit 當下對話紀錄還沒有這一則(2.1.347 實測),inject_pending_self_audit.sh 從紀錄最後 3 則 user 的話找「收到」,看不到本則",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169。判只記:user 看不到(提醒注入給 AI)、CI 不紅、user 沒要求;偏保守側 —— 本則說「收到」最多多提醒一次,不會少擋",
+      "title": "自我稽核提醒的「收到」偵測看不到本則:UserPromptSubmit 當下紀錄還沒寫這一則,user 這一則說「收到」要到下一則才停提醒",
+      "suggestion": "二擇一並寫進 hook 檔頭:(1) 照舊只讀紀錄(stdin prompt 當下確認不了來源,用它解除提醒 = 排程提示也能解除),把「本則說收到 → 下一則才停」寫明並加測試;(2) 讀 stdin prompt 但只在 _turn_boundary.sh 認得出上一筆是 user 回合時採用;兩面對照照 test_inject_pending_self_audit.sh Test 10",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "evidence": [
+        "2026-12-18 包 cronconsent 時序實測(臨時量具 $TMPDIR/ups-probe):第 2 回合 hook 當下的紀錄快照沒有本則 prompt_id 那一筆(那一筆晚約 0.7 秒才寫進檔);packages/design-system/ds-canonical/hooks/inject_pending_self_audit.sh 的確認偵測讀 governance_human_texts \"$TRANSCRIPT_PATH\" 50 | tail -3,只看得到上一則以前的話。本包只把它改成只認 user 本人說的話(Test 10),沒改時序。",
+        "2026-12-18 規格核對 r1 非必修 2:上面的時序量的是 turnOrigin sdk 的 claude -p(headless);桌面打字路徑沒量,核對者讀桌面紀錄看到 prompt 那一筆的 timestamp 在 hook 輸出前 1–3.5 秒 —— 本項的前提(hook 當下看不到本則)在桌面路徑可能不成立,排 169 時先量桌面路徑再決定。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-695",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "語言判準只看同意詞後面是不是句尾或標點:頓號「、」被當成句尾,逗號 / 分號 / 換行雖然真的會結束一句指示,但同意詞夾在列舉中間(前後都是列舉分隔、後面還有下一項)時也被當成「指示說完了」,列舉裡提到的「發版」判成明確同意(M37:有標點 ≠ 說完一句)",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168。價值閘 ②(弄壞已做好的:user 自己打列舉句也會打開發版同意閘;包 cronconsent 的來源核對只擋下非 user 打的那一條路);協調者 2026-12-18 派工本包同一版修完、同一份草稿結案",
+      "title": "發版同意的語言判準把列舉裡提到的「發版」判成明確同意:「需要我決定的事(BL-507 A/B、發版、4 張視覺基準圖)先列成清單」「待決:BL-507,發版,視覺基準圖」與用分號 / 換行 / 條列列的清單都判 consent",
+      "suggestion": "infra/governance/release-workflow.json directiveEndings 拿掉頓號「、」,並加 enumerationSeparators(列舉分隔,schema 與 loadConsentPolicy 必填鍵同步);scripts/lib/release-consent-language.mjs consentPhraseUses 對「前後都緊接列舉分隔、後面還有不只是禮貌詞的下一項」的那一處判不是指示(判準只有這一份,保守側,只會少判同意);第 7 步寫明理由與已知分界(只剩列在最後一項的仍判 consent);兩面:頓號 / 逗號(半形 / 全形)/ 分號 / 冒號 / 開括號 / 換行 / 條列(- / 1. / •)列舉句改前 consent、改後 mention,「發版」「「發版」」「可以改，發版」「可以改，發版，謝謝」、排程測試句、問句、否定與 user 真實原話改前改後同判;跑 scripts/tests/test-release-consent.mjs、scripts/tests/tools/test-release-self-audit.mjs、test_record_release_consent.sh",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "evidence": [
+        "2026-12-18 實測(包 cronconsent 4e1c044cd 上的判準,node 直接呼叫 scripts/lib/release-consent-language.mjs classifyConsentPrompt(userVoiceOfPrompt(...))):「需要我決定的事(BL-507 A/B、發版、4 張視覺基準圖)先列成清單」→ consent(明確同意)、「待你決定:BL-507、發版、視覺基準圖」→ consent;2026-12-18 02:42 協調者 session 4bd070fa 排程提示第 4 點的列舉同樣判 consent(packages/design-system/ds-canonical/hooks/tests/test_record_release_consent.sh 第 18 格前置當時就斷言這一點)。尚未在 user 打的字上發生過。",
+        "2026-12-18 根因(M37:有標點 ≠ 說完一句):infra/governance/release-workflow.json releaseConsent.directiveEndings 的標點類含頓號「、」,scripts/lib/release-consent-language.mjs 第 7 步把同意詞後面接「、」當成「指示說完了」;頓號只連接並列的項目,後面一定還接著同一串的下一項。判準依據:packages/design-system/ds-canonical/skills/standard-release/SKILL.md 1.5「user 看過預覽後在對話說「發版」」「問句／否定不算同意」,release-workflow.json userVerbatim「主動說要發版」;第 7 步既有分界「同意詞後面直接接受詞 → mention,hook 會出聲,請 user 直接說「發版」」(例「發版到 npm」「立刻發版並更新 Storybook」)。",
+        "2026-12-18 修法(包 consentlist):directiveEndings 拿掉「、」—— 判準只有這一份(hook 經 release-consent-language.mjs CLI、release-orchestrator.mjs 手動落地與讀收據、release-self-audit.mjs 共用,bash / node 不分叉);release-consent-language.mjs 第 7 步補「頓號」段寫明理由與已知分界。逗號 / 分號 / 換行仍是句尾:臨時把逗號拿掉跑同一個掃描,user 本人打的 2 則「同意詞+逗號+後文」同意句(2026-12-07、2026-11-26 兩個 session)改判 mention,所以不能動;逗號 / 換行列的清單(「待決:BL-507,發版,視覺基準圖」「- 發版」單獨一行)與列在最後一項的(「…、視覺基準圖、發版」「(BL-507、發版)」)字面上與「修 A、修 B、發版」這種真指示分不開,仍判 consent,寫成已知分界並由 scripts/tests/test-release-consent.mjs 5k 鎖住;非 user 打的提示靠包 cronconsent 的來源核對擋。",
+        "2026-12-18 user 原話不受影響(臨時量具 $TMPDIR/scan/scan-consent.mjs,不在 repo、不是閘):本機 27 份對話紀錄裡 user 本人打(approval-evidence.mjs userVoiceText,含包 cronconsent 994df878d 排除 API 請求重放副本)、含同意詞的 128 則,改前改後判定全部不變(consent 13 / mention 16 / question 66 / deferred 31 / withdraw 2),沒有一則在同意詞旁用「、」;量具拿得到資料:同一個掃描換成拿掉逗號的判準 → 2 則改判(上一條)。",
+        "2026-12-18 同族逐一判(M10;rg -uu 全 repo 找 classifyConsentPrompt / isReleaseRequestPhrase / release-consent-language 的讀者):record_release_consent.sh(經 CLI)、scripts/tools/release-orchestrator.mjs 手動落地與讀收據四處、scripts/tools/release-self-audit.mjs(AI 端 Mechanism 12 用 isReleaseRequestPhrase:頓號那一處改判 mention 後,「同意詞前面不是 上次 / 已 / 沒」仍算在要,判定不變,299 格全過)都讀同一份,一起生效;check_propose_without_benchmark.sh 只用 isQuestionText(不讀 directiveEndings),不受影響;scripts/lib/user-prompt-quotes.mjs 只用 userVoiceOfPrompt,不受影響。fork / 產品範本沒有這支判準(rg -uu directiveEndings / release-consent-language 0 筆),使用端不受影響。",
+        "2026-12-18 兩面對照(M32;改前 = 包 cronconsent 994df878d 的乾淨副本 /private/tmp/claude-501/ds168-consentlist-red 放進新測試):node scripts/tests/test-release-consent.mjs 改前 exit 1(AssertionError 5k「需要我決定的事(BL-507 A/B、發版、4 張視覺基準圖)先列成清單」是列舉裡提到)、改後 exit 0;5k 另在記憶體換回含「、」的句尾條件,四句列舉改判 consent(對照組會紅),「發版」「可以改，發版」「可以發版了」、問句「要發版嗎?」「要不要發版?」、否定「先不要發版」「不要發版」與 5g 十句 user 原話改前改後同判。GOVERNANCE_READ_ONLY=1 bash packages/design-system/ds-canonical/hooks/tests/test_record_release_consent.sh 改前 exit 1(100 過 / 3 紅:19a 不落地、19a 出聲、19b 事故原文)、改後 exit 0(103 / 0);19c「發版」落地、19d 問句不撤回且出聲、19e「先不要發版」撤回改前改後都綠。第 13 段、15b、18 量來源核對的排程提示改用照語言判準是同意的「…預覽沒有要擁有者看的,發版」(事故原文改由 5k / 19b 證明語言也擋),18 的前置格照舊證明它是同意。",
+        "2026-12-18 合回 cronconsent(976116b69,規格核對 r1 必修 1 / 2 / 4)→ 238e2b178:test_record_release_consent.sh 兩邊都在 18f 後加格,兩段都留(18g 系列在前、19 在後);三份生成檔取 cronconsent 那份解開 index 後 npm run governance:generate 重生。合回新產生的交界補一格(scripts/tests/test-release-consent.mjs 13j 第 5 格):上一版 hook 的判準還把「、」當句尾,user 打的列舉句會寫成舊格式收據 —— 本版 release:auto 對紀錄前先照現行判準重判原話,只是提到 → 不轉正、readReleaseConsent 回 null、consentCoversHead 理由「判為 mention」;同一句在 cronconsent(976116b69)判 consent、合回後判 mention。",
+        "2026-12-18 合回後本機檢查(238e2b178 同一份工作樹):node scripts/tests/test-release-consent.mjs 0;GOVERNANCE_READ_ONLY=1 bash packages/design-system/ds-canonical/hooks/tests/test_record_release_consent.sh 0(111 / 0,mktemp 樣板 shim);node scripts/gates/static/merge-point.mjs --selftest 0;node --test infra/governance/test/release-workflow.test.mjs 0(78 / 0);node scripts/tests/tools/test-release-self-audit.mjs 0(299 格);node --test scripts/tests/tools/test-agent-token-readback.mjs 0(34 / 0);node scripts/lib/implements-trace.mjs --check-files=<合回改到的檔> 0;npm run governance:generate 0、npm run governance:check 0;pre-commit governance check PASS。",
+        "2026-12-18 規格核對 r1 必修 1(逗號 / 分號 / 換行 / 條列列的清單,「發版」在中間項仍判明確同意):先前第 7 步與 5k 以「拿掉逗號 2 則同意句會改判」保留這一類,不成立 —— 那 2 則的「發版」前面不是分隔號。修法:infra/governance/release-workflow.json 加 enumerationSeparators(、,，;；/／・、冒號、開括號、換行、行首條列記號 - * • ‧ · 1. 1)),infra/governance/schemas/release-workflow.schema.json required 與 properties、scripts/lib/release-consent-language.mjs loadConsentPolicy 必填鍵同步;consentPhraseUses 的 listMiddle:同意詞前面緊接分隔(可夾空白)、後面也緊接分隔,而且那個分隔之後拿掉禮貌詞還剩不只句尾的字 → 那一處不算指示(仍算 unprefixed,AI 端 isReleaseRequestPhrase 不變)。只有一邊是分隔的照舊:「可以改，發版」(前面不是分隔)、「可以改，發版，謝謝」(後面只剩禮貌詞)、排程測試句「…預覽沒有要擁有者看的,發版」(後面沒有下一項)。會一起改判的真指示:「改好了，發版，然後通知 TT」→ mention(hook 出聲請 user 直接說「發版」,與「發版、更新 Storybook」同一側)。已知分界只剩列在最後一項的(「待你決定:BL-507、視覺基準圖、發版」「需要我決定的事(BL-507 A/B、發版)」「待決:BL-507,視覺基準圖,發版」仍判 consent,與 N1 回覆「可以改，發版」同形)。",
+        "2026-12-18 必修 1 兩面(修前 = 238e2b178 的乾淨副本 /private/tmp/claude-501/ds168-consentlist-r1red):臨時量具 $TMPDIR/r1cl/compare.mjs(不在 repo、不是閘;同一批句子分別用修前副本與修後副本的模組判,自帶前置斷言:兩邊判準不同才跑)battery:逗號半形 / 全形、冒號後逗號、分號、- / 1. / • 條列、單純換行 8 句 consent → mention,「改好了，發版，然後通知 TT」consent → mention;「發版」「「發版」」「可以改，發版」「可以改,發版」「發版 謝謝」「可以改，發版，謝謝」「OK，發版，謝謝！」「可以發版了」、兩句排程測試句、問句、否定、列在最後一項三句修前修後同判。新測試放進修前副本:node scripts/tests/test-release-consent.mjs 修前 exit 1(AssertionError 5k':半形逗號那一句)、修後 exit 0;GOVERNANCE_READ_ONLY=1 bash packages/design-system/ds-canonical/hooks/tests/test_record_release_consent.sh 修前 exit 1(111 過 / 2 紅:19f×2)、修後 exit 0(113 / 0)。5k' 另在記憶體清空 enumerationSeparators → 十句改判 consent,逐條拿掉每一條分隔都有句子改判(清單裡沒有量不到的條目)。",
+        "2026-12-18 必修 1 重掃 user 原話(compare.mjs transcripts,修前副本 vs 修後):本機 27 份紀錄、user 本人打、含同意詞的 128 則,改判 0 則(修前分布 consent 13 / mention 16 / question 66 / deferred 31 / withdraw 2,與核對者複驗相同)。",
+        "2026-12-18 規格核對 r1 必修 2:notFamily 原寫「包 cronconsent 的 BL-695」—— merge-point 合回時把同一份草稿裡的佔號一起換成本項的號,會印成「包 cronconsent 的 BL-641」(= 本項),內容不實;改成不含佔號的說法「包 cronconsent 那一項(排程 / 代理訊息被記成同意的來源判定)」。",
+        "2026-12-18 規格核對 r1 修正後本機檢查(同一份工作樹):node scripts/tests/test-release-consent.mjs 0;test_record_release_consent.sh 0(113 / 0,mktemp 樣板 shim);node --test infra/governance/test/release-workflow.test.mjs 0(78 / 0,schema 改了);node scripts/tests/tools/test-release-self-audit.mjs 0(299 格,AI 端不變);node scripts/lib/implements-trace.mjs --check-files=<改到的檔> 0;npm run governance:generate 0、npm run governance:check 0。",
+        "2026-12-18 合回 cronconsent(102c59db2,規格核對 r2 必修 1)→ e000b74ef:test_record_release_consent.sh 兩段都留(18g''' 在前、19 / 19f 在後),busy_turn 的第三個參數自動合入;三份生成檔取 cronconsent 那份解開 index 後 npm run governance:generate 重生;test-release-consent.mjs 自動合併。合回後本機檢查:node scripts/tests/test-release-consent.mjs 0;test_record_release_consent.sh 0(116 / 0,mktemp 樣板 shim);node --test infra/governance/test/release-workflow.test.mjs 0(78 / 0);node scripts/tests/tools/test-release-self-audit.mjs 0;node scripts/lib/implements-trace.mjs --check-files=<合回改到的檔> 0;npm run governance:check 0;pre-commit governance check PASS。"
+      ]
+    },
+    {
+      "id": "BL-696",
+      "oldIds": [],
+      "title": "發版同意的判準與來源核對同族四處:否定詞與「發版」中間夾字被判成同意(「不要自己發版」「先不要急著發版」「別再發版了」「沒叫你發版」與排程提示裡的「不要自己發版」都記成同意)、排程 / 代理送來的否定說法當場刪掉 user 已記下的同意、手動落地不核對來源就算數(代理可以自己記下有效同意)、舊位置收據的拒收訊息說 release:auto 會去核對(其實不會)",
+      "kind": "engineering",
+      "rootCause": "release-consent-denial-gap-and-unverified-provenance",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168。價值閘 ②(弄壞已做好的:發版同意閘是 user「主動說要發版才 push」的閘,user 說「不要自己發版」被記成同意 = 閘反過來打開;代理手動落地不核對來源 = 機器的字當成 user 授權);協調者派工的 consent 補掃要修項",
+      "suggestion": "已做(dcdcb2587):(1) release-workflow.json releaseConsent.denialMarkers 加兩條 —— 否定詞與發版字眼中間只准夾列舉的副詞或代名詞、「沒(有)人?(叫|要|請|讓)你…發版」(清單只住正本);(2) hook 撤回時轉交 prompt_id / session_id / 原話,有編號就把 current / pending 搬到 withdrawn/<prompt_id>.json(當場生效),release:auto 每輪結算:確定是排程 / 代理送的 → 還原(磁碟上有較新的同意不蓋),是 user → 撤回成立,分不出 → 撤回有效、24 小時後成立;(3) 手動落地一律帶 --session-id(依原話在那個 session 找 user 打的那一則,排隊訊息也算)或 --prompt-id,整則要判得出是同意、之後沒有再撤回,判定不依出處標籤;讀取側沒有核對結果的手動收據不再算數;(4) 舊位置收據的訊息照實說;(5) cronconsent 兩個時間門檻寫進 releaseConsent.provenanceRationale 並在常數旁寫出處(閘可達性回綠);(6) standard-release SKILL 公開入口的手動落地指令補 --session-id",
+      "evidence": [
+        "2026-12-18 包 consentrel dcdcb2587:本機(無 node_modules 副本):test-release-consent exit 0;hook 測試 test_record_release_consent.sh 125/0;release-workflow.test.mjs 78/78;schedule-deferral-gate --selftest 與 --base=origin/main 皆 0;merge-point --selftest 0;gate-reachability-invariant 0(沒有出處 116 = baseline);implements-trace --check-files 0;governance:check 0;test-standard-five-step-ci-evidence、test-defense-health、test-agent-token-readback、test:release-self-audit、test-release-github-release、check:agents-bootstrap、work-process-ssot(含 selftest)、repository-hygiene、backlog --selftest、named-constant-drift 皆 0;每處修正拿掉後對應測試格紅、還原綠(5l / 14a / 13f / 15a–15l / 20a–20c / schedule-deferral selftest 2 格);沒量到(缺依賴,交 CI):test:setup-governance、test:release-notes-coverage、test-release-bom、test:governance-control-plane 1 格(基底同樣紅)",
+        "2026-12-18 回放:本機 22 份對話紀錄裡 user 本人打、含同意詞的 111 則,判定改前改後全部一樣;容易誤傷的真同意(「不要問我,自己發版」「別問了,直接發版」「先不要問,發版吧」「都改好了就發版,不用再問我」)仍判同意",
+        "2026-12-18 已知分界:「不要自己發版,等我看完預覽」由條件句改判撤回(兩者都不記同意,撤回另會撤掉既有同意,符合句意);磁碟上舊的手動收據(沒對過來源)從此不算數,要帶 --session-id 重新落地"
+      ],
+      "goalLink": {
+        "block": "takeover",
+        "component": "take-consent"
+      }
+    },
+    {
+      "id": "BL-697",
+      "oldIds": [],
+      "title": "延後理由的「user 原話」語料包含 governance/memory/*.md 全文:記憶檔裡 AI 寫的規則句可以冒充 user 原話替延後背書(merge-point scheduleProblems 與 CI schedule-deferral-gate 都用 schedule-deferral.mjs corpusTextsFrom)",
+      "kind": "engineering",
+      "rootCause": "deferral-quote-corpus-includes-ai-written-memory",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168。價值閘 ②(弄壞已做好的:排程往後移閘要求延後必須有 user 原話背書,AI 寫的句子能過 = 閘失效,正是 user 說「不要一直把該做的東西往後面的版本排」要防的);協調者派工的 consent 補掃要修項",
+      "suggestion": "已做(dcdcb2587):新增 userVerbatimQuotes,記憶檔只收帶原話標記(原話 / 逐字 / verbatim,或 user 後面緊接 說 / 問 / 糾正 / 定 / 拍板 / directive / 冒號)那一行裡引號內的片段,每段包回引號再交出去(串起來拼不出跨片段的假句子);@gate-contract (a)、閘檔頭與 merge-point 說明同步改寫",
+      "evidence": [
+        "2026-12-18 包 consentrel dcdcb2587:schedule-deferral-gate --selftest 加 5 格(AI 規則句冒充 → 紅、有引號但沒標記 → 紅、標明原話 → 綠、整份當語料的對照組、片段包裝),--base=origin/main 綠;現行正本 8 項帶 user 原話的延後理由判定都沒變",
+        "2026-12-18 已知分界:以「行」為單位,有原話標記的那一行裡不是 user 說的引號(例:段落名)也會被收"
+      ],
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-defer"
+      }
+    },
+    {
+      "id": "BL-698",
+      "oldIds": [],
+      "title": "手動落地發版同意可以拿很久以前的「發版」重新落地:不論帶 --prompt-id 或 --session-id,同一句舊的「發版」重新落地會綁到現在的預覽內容(user 說那句話時看的是舊預覽),只擋「之後撤回過」,沒有時間上限",
+      "kind": "engineering",
+      "rootCause": "manual-consent-relanding-without-freshness",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169。判只記:要代理刻意拿舊話重新落地才會發生(hook 路徑是當下記、綁當下的預覽),user 看不到、CI 不紅、user 沒要求",
+      "suggestion": "手動落地對到的那一則,時間要晚於這份預覽內容最後一次變動(或預覽頁最後一次出現在對話裡);早於 → 不記並說明要 user 看過新預覽再說;兩面:舊話 → 拒、預覽之後說的 → 收",
+      "evidence": [
+        "2026-12-18 包 consentrel 實作者回報的取捨 4"
+      ],
+      "goalLink": {
+        "block": "takeover",
+        "component": "take-consent"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-699",
+      "oldIds": [],
+      "title": "核准閘把 turnOrigin sdk(claude -p / SDK 子 session 送的提示)照收成 user 的話:合成紀錄 turnOrigin sdk、內容「可以,Button 改成紅色」判 approved;發版同意那條路同樣的紀錄判「確認不了」不收,兩條路不一致",
+      "kind": "engineering",
+      "rootCause": "approval-gate-accepts-unconfirmed-sdk-origin",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169。判只記:user 看不到(要代理自己用 SDK 送「可以」才會發生)、CI 不紅、user 沒要求;不在本版改的理由是量不到 —— 雲端 session(claude.ai/code)與 Codex 的 user 訊息寫什麼 turnOrigin,本機沒有紀錄可讀,貿然拒收 sdk 可能把雲端 user 的核准全擋掉",
+      "suggestion": "先讀一份雲端 session 與 Codex session 的對話紀錄,確認 user 親手打的字的 turnOrigin / promptSource;都不是 sdk → 核准閘的 userVoiceText 對 turnOrigin sdk 改判不收(與發版同意的「確認不了」一致);兩面:sdk 合成紀錄 → blocked,human → 照收;本機 Claude Desktop 的 user 訊息是 turnOrigin human + promptSource sdk(544 筆),不受影響",
+      "evidence": [
+        "2026-12-18 consent 補掃第 2 列:本機 turnOrigin sdk 的 user 紀錄 3 筆,全是 entrypoint sdk-cli 的代理探針提示"
+      ],
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-700",
+      "oldIds": [],
+      "title": "只約束 AI 回覆的 hook 讀 user 的話有兩處偏差:stop_self_audit.sh 一族(M3 / M8b / M9 / M10 / M11 / M12 / M13 / 轉述判定)只讀回合開頭那一筆 human,AI 忙時 user 送來的訊息看不到;check_propose_without_benchmark.sh 把沒有框的排程提示當成 user 的話,對排程回合注入提問 / 額度 / M26 提示",
+      "kind": "engineering",
+      "rootCause": "ai-discipline-hooks-user-text-source",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169。判只記:只約束 AI 自己的回覆用字、不判授權,user 看不到、CI 不紅、user 沒要求;stop_self_audit 改讀排隊訊息要動回合切片(marks),會移動每支 Stop hook 的判定範圍,要另外量",
+      "suggestion": "(1) stop_self_audit 一族:回合切片照舊,只在「讀 user 說了什麼」的地方改用 governance_human_texts(本版已收排隊訊息);(2) check_propose_without_benchmark:UserPromptSubmit 當下讀不到這一則的來源欄位(同 cronconsent 的實測),改成只在 prompt 帶 harness 框或 prompt_id 對到 user 那一則時注入;兩面",
+      "evidence": [
+        "2026-12-18 consent 補掃第 36–45 列"
+      ],
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [
