@@ -501,6 +501,7 @@ Input / Textarea 開 `showCount` 時顯示字數(`../Input/input.spec.md`、`../
 - `link-input.spec.md`
 - `motion.spec.md`
 - `number-input.spec.md`
+- `overlay-chrome-sizing.spec.md`
 - `people-picker.spec.md`
 - `rating.spec.md`
 - `segmented-control.spec.md`
