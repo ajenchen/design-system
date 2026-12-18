@@ -28,7 +28,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { loadConsentPolicy, userVoiceOfPrompt } from './release-consent-language.mjs'
+import { classifyConsentPrompt, loadConsentPolicy, userVoiceOfPrompt } from './release-consent-language.mjs'
 import { promptRecordOrigin, userVoiceText } from '../../packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs'
 
 /** 比對用:⏎ 與所有空白拿掉。 */
@@ -410,6 +410,79 @@ export function consentPromptProvenance({ promptId, sessionId, quote, recordedAt
   return read
     ? { status: 'not-found', reason: `session ${sessionId} 的對話紀錄裡還沒有 prompt_id ${promptId} 那一則` }
     : { status: 'unmeasured', reason: `本機找不到 session ${sessionId} 的對話紀錄(量不到,不算通過)` }
+}
+
+// ── agent 手動落地只帶 session 編號(0.1.0-beta.168 包 consentrel ⑤;BL-NEW-4)──────────────────────────────────────────
+// 改前 release:consent 不帶編號就不對紀錄、照記:agent 拿排程提示裡的「發版」跑一次,收據跟 user 說的一樣算數。改後手動落地一律要
+// session 編號;不知道那一則的 prompt_id 時,在那個 session 的紀錄裡依原話找 user 打的那一則(AI 忙時送來的排隊訊息也算)。
+// 比 legacyConsentProvenance(整份紀錄依原話 + 記下時間前 15 分鐘)窄:只看那一個 session,而且不靠時間窗 —— agent 落地常在 user 說完
+// 好幾輪之後,時間窗會把真的那一則漏掉;也不靠「整則等於原話」—— user 那一則常是「看過預覽了，可以改，發版」,agent 取其中一段。
+// 取一段就要防取錯段:user 那一則整則要判得出是發版同意(與 hook 同一支 classifyConsentPrompt;「不要發版」裡取「發版」兩字不算),
+// 而且那之後 user 沒有再說撤回(排程 / 代理送的撤回不算,同包 ③)。
+
+/**
+ * session 紀錄裡依原話找 user 打的那一則。回傳 { status, reason, file?, at?, promptId? }(promptId = 那一則的編號;排隊訊息 = 吸收它的那一回合):
+ *   user         = 有 user 打的、整則是發版同意、含這段原話的那一則(取最近的),之後 user 沒有再說撤回;
+ *   withdrawn    = 對到了,但那之後 user 說了撤回(classifyConsentPrompt = withdraw);
+ *   mismatch     = user 打的那一則含這段字,但整則不是發版同意(問句 / 否定 / 條件 / 只是提到);
+ *   not-user / unlabeled = 只有排程 / 代理 / 系統送的(或分不出是誰的)那一則含這段字;
+ *   not-found    = 讀得到紀錄,沒有任何一則含這段字;unmeasured = 本機找不到這個 session 的紀錄;no-reference = 沒有 session 編號或原話。
+ * 只看收據記下時間(recordedAt,沒給 = 現在)加 CONSENT_RECORD_SKEW_MS 以前的紀錄。只有 user 算數。
+ */
+export function consentSessionProvenance({ sessionId, quote, recordedAt = null, transcripts = [], roots = transcriptRoots(), policy = loadConsentPolicy() } = {}) {
+  const key = quoteKey(quote)
+  if (!REFERENCE_ID.test(String(sessionId ?? '')) || !key) return { status: 'no-reference', reason: '沒有 session 編號或原話,找不了對話紀錄' }
+  const files = [...new Set([...transcripts.filter(Boolean), ...findSessionTranscripts([String(sessionId).toLowerCase()], roots)])].filter((file) => existsSync(file))
+  const recordedMs = Date.parse(String(recordedAt ?? ''))
+  const until = (Number.isFinite(recordedMs) ? recordedMs : Date.now()) + CONSENT_RECORD_SKEW_MS
+  const said = []
+  let read = 0
+  for (const file of files) {
+    let text
+    try { text = readFileSync(file, 'utf8'); read += 1 } catch { continue }
+    let turn = null
+    for (const line of text.split('\n')) {
+      if (!line.startsWith('{')) continue
+      let entry
+      try { entry = JSON.parse(line) } catch { continue }
+      if (typeof entry?.promptId === 'string') turn = entry.promptId
+      if (entry?.isSidechain === true) continue
+      const queued = entry?.type === 'attachment' && entry.attachment?.type === 'queued_command' ? entry.attachment : null
+      let raw
+      let at
+      if (queued) { raw = plainText(queued.prompt); at = queued.timestamp ?? entry.timestamp }
+      else if (entry?.type === 'user' && entry.message?.role === 'user' && !hasToolResult(entry.message.content)) { raw = plainText(entry.message.content); at = entry.timestamp }
+      else continue
+      const time = Date.parse(String(at ?? ''))
+      if (!Number.isFinite(time) || time > until) continue
+      const { origin, reason } = promptRecordOrigin(entry)
+      const voice = origin === 'user' ? userVoiceOfPrompt(userVoiceText(entry), policy) : ''
+      said.push({ file, at, time, origin, reason, raw, voice, promptId: queued ? turn : (entry.promptId ?? turn) })
+    }
+  }
+  if (!read) return { status: 'unmeasured', reason: `本機找不到 session ${sessionId} 的對話紀錄(量不到,不算通過)` }
+  said.sort((a, b) => a.time - b.time)
+  const verdictOf = (item) => (item.verdict ??= classifyConsentPrompt(item.voice, policy).verdict)
+  const users = said.filter((item) => item.origin === 'user' && item.voice && quoteKey(item.voice).includes(key))
+  const consents = users.filter((item) => verdictOf(item) === 'consent')
+  if (consents.length) {
+    const best = consents[consents.length - 1]
+    const later = said.find((item) => item.time > best.time && item.origin === 'user' && item.voice && verdictOf(item) === 'withdraw')
+    if (later) {
+      return { status: 'withdrawn', reason: `session ${sessionId} 裡你 ${best.at} 說的那一則之後,${later.at} 又說了「${later.voice.trim().slice(0, 40)}」(撤回在後)`, file: best.file, at: best.at }
+    }
+    return { status: 'user', reason: `session ${sessionId} 裡 ${best.at} 那一則是你打的字、整則是發版同意(${best.reason})`, file: best.file, at: best.at, promptId: best.promptId }
+  }
+  if (users.length) {
+    const last = users[users.length - 1]
+    return { status: 'mismatch', reason: `session ${sessionId} 裡你 ${last.at} 打的那一則含這段字,但整則不是發版同意(判為 ${verdictOf(last)})`, file: last.file, at: last.at }
+  }
+  const others = said.filter((item) => item.origin !== 'user' && quoteKey(item.raw).includes(key))
+  if (others.length) {
+    const last = others[others.length - 1]
+    return { status: last.origin === 'unlabeled' ? 'unlabeled' : 'not-user', reason: `session ${sessionId} 裡含這段字的只有 ${last.at} 那一則,來源是「${last.reason}」`, file: last.file, at: last.at }
+  }
+  return { status: 'not-found', reason: `session ${sessionId} 的對話紀錄裡找不到含這段原話的那一則` }
 }
 
 // ── 舊版 hook 記的收據(2026-12-18 規格核對 r1 必修 4)──────────────────────────────────────────────────────────────

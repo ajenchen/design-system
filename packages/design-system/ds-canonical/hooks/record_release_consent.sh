@@ -96,7 +96,7 @@ provenance_refused() {
     return 0
   fi
   if printf '%s' "$1" | grep -q RELEASE_CONSENT_NO_REFERENCE; then
-    emit "⚠️ 偵測到發版同意,但收不到這一則在對話紀錄裡的編號(prompt_id / session_id),確認不了是你本人打的字(排程、代理、別的 session 的訊息也會走到這裡)—— **未記錄為同意**。要發版請在支援的對話裡直接說「發版」,或由 agent 照 standard-release 1.5 以 release:consent 手動落地(出處記成 manual-agent)。"
+    emit "⚠️ 偵測到發版同意,但收不到這一則在對話紀錄裡的編號(prompt_id / session_id),確認不了是你本人打的字(排程、代理、別的 session 的訊息也會走到這裡)—— **未記錄為同意**。要發版請在支援的對話裡直接說「發版」,或由 agent 照 standard-release 1.5 以 release:consent 手動落地 —— 要帶 --session-id <你說這句話的那個 session 編號>,會在那個 session 的紀錄裡依原話找你打的那一則,是你打的才記(出處記成 manual-agent)。"
     return 0
   fi
   return 1

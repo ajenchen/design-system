@@ -158,6 +158,9 @@ const readJson = path => JSON.parse(readFileSync(path, 'utf8'))
 const workflow = readJson(resolve(GOVERNANCE_ROOT, 'release-workflow.json'))
 const schema = readJson(resolve(GOVERNANCE_ROOT, 'schemas/release-workflow.schema.json'))
 
+// 對過對話紀錄、是 user 打的(consentProvenanceGate 認的那一種)—— 只驗綁定 / 記帳的格子用
+const VERIFIED_CONSENT = Object.freeze({ source: 'hook-user-prompt', promptProvenance: Object.freeze({ status: 'user', reason: '測試夾具:對過紀錄' }) })
+
 test('canonical release workflow validates and exposes exactly five AUTO steps', () => {
   const ajv = new Ajv2020({ allErrors: true, strict: true })
   const validate = ajv.compile(schema)
@@ -176,7 +179,8 @@ test('canonical release workflow validates and exposes exactly five AUTO steps',
   //(2026-09-20 稽核實證:宣告 pull-request-head-sha、實作已換成內容指紋,三個互斥斷言同時綠)。
   // 改成:**宣告的語意必須與實作的行為一致**,漂移就紅。
   assert.equal(workflow.releaseConsent.binding, 'approved-preview-content-digest')
-  const probe = { schemaVersion: 3, quote: '發版', productDigest: 'a'.repeat(64), branch: 'claude/當初那條' }
+  // 夾具 = 對過紀錄、是 user 打的收據(0.1.0-beta.168 包 consentrel ⑤ 起沒有核對結果的收據一律不覆蓋;本段只驗綁定)
+  const probe = { schemaVersion: 3, quote: '發版', productDigest: 'a'.repeat(64), branch: 'claude/當初那條', ...VERIFIED_CONSENT }
   assert.equal(consentCoversHead({ receipt: probe, branch: 'claude/另一條', headSha: 'f'.repeat(40), currentProductDigest: 'a'.repeat(64) }).ok,
     true, '宣告綁內容 → 實作就不得看分支')
   assert.equal(consentCoversHead({ receipt: probe, branch: 'claude/當初那條', headSha: 'f'.repeat(40), currentProductDigest: 'b'.repeat(64) }).ok,
@@ -1260,7 +1264,8 @@ test('manifest and build graph bind the canonical source, orchestrator, schema, 
 test('release consent is bound to the working branch, not to a single commit', () => {
   // 2026-09-20 錨例:receipt 原本以 <headSha>.json 命名,發版必經的版號 bump 就讓它失效,
   // user 為同一份工作說了六次「發版」。改綁分支(= 該 PR,預覽連結本來就是每個 PR 一條)。
-  const receipt = { schemaVersion: 2, branch: 'claude/x', consentedHeadSha: 'a'.repeat(40), quote: '發版' }
+  // 夾具 = 對過紀錄、是 user 打的收據(0.1.0-beta.168 包 consentrel ⑤ 起沒有核對結果的收據一律不覆蓋;本段只驗綁定)
+  const receipt = { schemaVersion: 2, branch: 'claude/x', consentedHeadSha: 'a'.repeat(40), quote: '發版', ...VERIFIED_CONSENT }
   const other = 'b'.repeat(40)
 
   // 放行:同分支、head 沒變 / 只動了不進 bundle 的東西(版號、腳本、治理)
@@ -1276,7 +1281,7 @@ test('release consent is bound to the working branch, not to a single commit', (
   assert.equal(consentCoversHead({ receipt: { ...receipt, quote: '   ' }, branch: 'claude/x', headSha: 'a'.repeat(40) }).ok, false)
 
   // 舊格式(綁 commit)仍相容,但只認它自己那一個 commit
-  const legacy = { schemaVersion: 1, headSha: 'a'.repeat(40), branch: 'claude/x', quote: '發版' }
+  const legacy = { schemaVersion: 1, headSha: 'a'.repeat(40), branch: 'claude/x', quote: '發版', ...VERIFIED_CONSENT }
   assert.equal(consentCoversHead({ receipt: legacy, branch: 'claude/x', headSha: 'a'.repeat(40) }).ok, true)
   assert.equal(consentCoversHead({ receipt: legacy, branch: 'claude/x', headSha: other }).ok, false)
 })
@@ -1640,7 +1645,8 @@ test('發版同意綁「使用者看過的產品內容」,不綁 commit 也不�
 
   // receipt **必須帶 branch**(真實 receipt 一定有,它是出處紀錄):少了它,
   // 「改回分支要相符」這種回歸就碰不到判定式,測試會假綠。2026-09-20 第一版就漏了這個。
-  const receipt = { schemaVersion: 3, quote: '發版', productDigest: digest, branch: 'claude/同意當下那條分支' }
+  // 夾具 = 對過紀錄、是 user 打的收據(0.1.0-beta.168 包 consentrel ⑤ 起沒有核對結果的收據一律不覆蓋;本段只驗綁定)
+  const receipt = { schemaVersion: 3, quote: '發版', productDigest: digest, branch: 'claude/同意當下那條分支', ...VERIFIED_CONSENT }
   // 這一格就是 2026-09-20 第二次修正的重點:換了分支、換了 commit,同意仍然成立。
   for (const branch of ['claude/a', 'claude/完全不同的分支', 'main', undefined]) {
     assert.equal(
@@ -2696,7 +2702,9 @@ test('發布授權與記帳是**行為**,不是字串比對 —— 一行 false 
   mkdirSync(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, { recursive: true })
   try {
     const head = execFileSync('git', ['rev-parse', 'HEAD^{commit}'], { cwd: ROOT, encoding: 'utf8' }).trim()
-    const receipt = writeReleaseConsent({ headSha: head, branch: 'claude/authz', quote: '發版', source: 'test' })
+    // 0.1.0-beta.168 包 consentrel ⑤:手動落地要對過對話紀錄 —— 這裡只要「有一份同意」,注入「對過了、是 user 打的」
+    const receipt = writeReleaseConsent({ headSha: head, branch: 'claude/authz', quote: '發版', source: 'test',
+      prompt: { promptId: 'authz-prompt-0001', sessionId: 'authz-session-0001' }, provenanceLookup: () => ({ status: 'user', reason: '測試注入:對話紀錄那一則是 user 打的' }) })
     assert.deepEqual(consentReleaseLedger(receipt.authorizationId), [])
     assert.equal(authorizeDeepAuditPublish(workflow, { completedFinalReleases: 0 }).authorization, 'final-release')
 

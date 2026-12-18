@@ -62,6 +62,8 @@ const { promptRecordOrigin, userVoiceText } = await import('../../packages/desig
 // hook 記的收據要對過對話紀錄(2026-12-18):以下沿用既有格子的 hook 落地,一律帶這一則的編號、注入「對過了、是 user 打的」
 const PROMPT_REF = { promptId: 'test-prompt-0001', sessionId: 'test-session-0001' }
 const userSaid = () => ({ status: 'user', reason: 'selftest:對話紀錄那一則是 user 打的' })
+// 0.1.0-beta.168 包 consentrel ⑤:手動落地也要對過對話紀錄(帶 prompt_id 或 session_id);夾具裡只為了「有一份同意」而落地的,一律帶這組(對到 user 打的那一則)
+const TYPED = { prompt: PROMPT_REF, provenanceLookup: userSaid }
 const { classifyConsentPrompt, isQuestionText, loadConsentPolicy, userVoiceOfPrompt } = await import('../lib/release-consent-language.mjs')
 const { readerVisibleStorySource } = await import('../lib/reader-visible-story.mjs')
 // BL-458 第 12 段:版號照檢視頁同一支算(import 進來呼叫,不另開子行程 —— 子行程跑 node 會被 harness 來源盤點判成未審查的執行檔)
@@ -100,7 +102,7 @@ try {
   }
 
   // 3. user 明確表示早就同意過(帶問號)→ 必須受理。把它當問句丟掉正是他暴怒的原因。
-  const receipt = writeReleaseConsent({ headSha: head, branch, quote: '我他媽到底要講幾次發版?', source: 'test' })
+  const receipt = writeReleaseConsent({ headSha: head, branch, quote: '我他媽到底要講幾次發版?', source: 'test', ...TYPED })
   assert.equal(receipt.schemaVersion, 3)
   assert.match(receipt.productDigest, /^[0-9a-f]{64}$/)
   // 帳本不再存在收據裡(2026-09-21 搬到收據外的 append-only 檔,以 authorizationId 對照),
@@ -113,7 +115,7 @@ try {
   //     於是收據寫不出來、hooks-linux 六格紅,而本機永遠在一條有名字的分支上所以全綠。
   //     這一格就是「本機測不到的那一面」。
   for (const detached of ['', undefined, null]) {
-    const r = writeReleaseConsent({ headSha: head, branch: detached, quote: '發版', source: 'test' })
+    const r = writeReleaseConsent({ headSha: head, branch: detached, quote: '發版', source: 'test', ...TYPED })
     assert.equal(r.branch, null, 'detached 時 branch 記成 null,不假裝知道')
     assert.match(r.productDigest, /^[0-9a-f]{64}$/)
     assert.ok(readReleaseConsent({ branch: undefined, headSha: head }), 'detached 落地的同意必須讀得回來')
@@ -137,11 +139,11 @@ try {
   //     他下一次說「發版」帳本不會歸零 → publish 被自己請來的閘擋死。
   //     fixture 就用那兩個字,兩面都要成立:
   const SAME = '發版'
-  const first = writeReleaseConsent({ headSha: head, branch, quote: SAME, source: 'test' })
+  const first = writeReleaseConsent({ headSha: head, branch, quote: SAME, source: 'test', ...TYPED })
   assert.match(first.authorizationId, /^[0-9a-f-]{36}$/, '每次落地都要鑄一個與文字無關的授權 id')
   recordConsentRelease('0.1.0-beta.998')
   assert.deepEqual(consentReleaseLedger(first.authorizationId), ['0.1.0-beta.998'])
-  const second = writeReleaseConsent({ headSha: head, branch, quote: SAME, source: 'test' })
+  const second = writeReleaseConsent({ headSha: head, branch, quote: SAME, source: 'test', ...TYPED })
   assert.notEqual(second.authorizationId, first.authorizationId, '再說一次就是新的一次授權')
   assert.deepEqual(consentReleaseLedger(second.authorizationId), [],
     '**同樣的兩個字「發版」,第二次必須歸零** —— 否則 user 會被自己請來的閘擋死')
@@ -191,7 +193,7 @@ try {
   const AI_SIDE = '現在該做的任務都做完了就發版'
   assert.equal(classifyConsentPrompt(AI_SIDE).verdict, 'consent',
     `「${AI_SIDE}」不在 conditionalMarkers 裡(ND1 刻意不收),必須判 consent`)
-  assert.equal(writeReleaseConsent({ headSha: head, branch, quote: AI_SIDE, source: 'manual-agent' }).quote, AI_SIDE,
+  assert.equal(writeReleaseConsent({ headSha: head, branch, quote: AI_SIDE, source: 'manual-agent', ...TYPED }).quote, AI_SIDE,
     '手動落地(當初那份收據走的路)必須與 hook 同判')
   //     同一格的另一面:句型一樣是「…就發版」、但條件在 user 身上而且命中清單 → deferred(與 5d 同一份判準)。
   //     2026-11-21(工作包 E7,E1 驗證 minor):原本這裡用「等我看完預覽再發版」,和 5d 第一句一字不差,新增覆蓋是零;
@@ -422,7 +424,7 @@ try {
   for (const text of COURTESY_CONSENT) {
     assert.equal(classifyConsentPrompt(text).verdict, 'consent', `「${text}」同意詞後面只接禮貌 / 附和詞,是明確同意,不得判成只是提到`)
   }
-  assert.equal(writeReleaseConsent({ headSha: head, branch, quote: '發版 謝謝', source: 'manual-agent' }).quote, '發版 謝謝',
+  assert.equal(writeReleaseConsent({ headSha: head, branch, quote: '發版 謝謝', source: 'manual-agent', ...TYPED }).quote, '發版 謝謝',
     '手動落地必須與 hook 同判(同一支判準)')
   //     標點隔開的本來就判 consent(句尾是標點);同意詞後面接 emoji 本來就算句尾(directiveEndings),不靠詞表 —— 照舊。
   for (const text of ['可以改，發版', '可以改，發版，謝謝', '可以改，發版。謝謝', '發版！', '發版 👍']) {
@@ -664,7 +666,7 @@ try {
   }
 
   // 重新落地一份乾淨的同意,讓後面的格子有東西可用
-  writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'test' })
+  writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'test', ...TYPED })
 
   // 6. 撤回必須讓**讀取端**真的不認。只刪 current.json、讀取端仍 fallback 到
   //    branch__<分支>.json 的話,印了「已撤回」其實沒撤回(2026-09-20 實際破口)。
@@ -717,11 +719,11 @@ try {
   {
     const fromHook = writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'hook-user-prompt', prompt: PROMPT_REF, provenanceLookup: userSaid })
     assert.equal(fromHook.source, 'hook-user-prompt', 'hook 落地要記成 hook 落地')
-    const fromAgent = writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'manual-agent' })
+    const fromAgent = writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'manual-agent', ...TYPED })
     assert.equal(fromAgent.source, 'manual-agent', 'agent 落地要記成 agent 落地')
     // 不指明、亂指明,一律降級成可信度較低的那一種 —— 不得冒充成 user 親手打的
     for (const bogus of [undefined, null, '', 'manual', 'test', 'hook', '我自己掰的']) {
-      const r = writeReleaseConsent({ headSha: head, branch, quote: '發版', source: bogus })
+      const r = writeReleaseConsent({ headSha: head, branch, quote: '發版', source: bogus, ...TYPED })
       assert.equal(r.source, 'manual-agent', `來源 ${JSON.stringify(bogus)} 不得被當成 hook 落地`)
     }
     // 執行面對照:hook 真的有把出處傳下去,否則上面全是空談
@@ -884,7 +886,7 @@ export const PaidStampProbe: Story = {
       const probeOnly = treeWith({ [FIXTURE]: story({ probeTitle: '逾期 30 天' }) })
       const visibleChanged = treeWith({ [FIXTURE]: story({ visibleTitle: '上月帳單' }) })
       rmSync(CURRENT, { force: true })
-      const current = writeReleaseConsent({ headSha: base, branch, quote: '發版', source: 'test' })
+      const current = writeReleaseConsent({ headSha: base, branch, quote: '發版', source: 'test', ...TYPED })
       assert.equal(current.productDigestAlgorithm, PRODUCT_DIGEST_ALGORITHM, 'BL-097:收據記下指紋算法')
       assert.equal(current.productDigest, baseDigest)
       const lookup = () => false
@@ -1093,12 +1095,12 @@ export const PaidStampProbe: Story = {
     assert.throws(() => applyBoundReleaseConsent(pending), /only a bound pending consent/, 'BL-228:沒綁過的待綁定不得直接寫成 current.json')
 
     // 撤回刪待綁定;工作分支上直接落地取代待綁定
-    writePendingReleaseConsent({ quote: '發版', source: 'test' })
+    writePendingReleaseConsent({ quote: '發版', source: 'test', ...TYPED })
     assert.ok(readPendingReleaseConsent())
     assert.equal(withdrawReleaseConsent({}), true)
     assert.equal(existsSync(PENDING), false, 'BL-228:「不要發版」也撤回待綁定')
-    writePendingReleaseConsent({ quote: '發版', source: 'test' })
-    writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'test' })
+    writePendingReleaseConsent({ quote: '發版', source: 'test', ...TYPED })
+    writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'test', ...TYPED })
     assert.equal(existsSync(PENDING), false, 'BL-228:工作分支上直接落地 = 新的一次授權,取代待綁定')
     rmSync(CURRENT, { force: true })
   }
@@ -1109,7 +1111,8 @@ export const PaidStampProbe: Story = {
   //     12a 判定表(純函式 consentReviewCoverage,經 consentCoversHead 呼叫);12b 經 readReleaseConsent 走真的檢視頁判定
   //     (user-review-page.mjs 子行程,同一支 CLI),夾具 commit 只寫進暫存物件庫,不動 repo 的 index / refs / 工作樹 / 待辦正本。
   {
-    const differs = { schemaVersion: 3, productDigest: '1'.repeat(64), quote: '發版', consentedHeadSha: 'a'.repeat(40) }
+    // 夾具 = 對過紀錄、是 user 打的收據(0.1.0-beta.168 包 consentrel ⑤ 起沒有核對結果的收據一律不覆蓋;本段只驗內容變了那一格)
+    const differs = { schemaVersion: 3, productDigest: '1'.repeat(64), quote: '發版', consentedHeadSha: 'a'.repeat(40), source: 'hook-user-prompt', promptProvenance: { status: 'user', reason: 'selftest:對過' } }
     const covers = (review, digest = '2'.repeat(64)) => consentCoversHead({ receipt: differs, branch, headSha: 'b'.repeat(40), currentProductDigest: digest, reviewSinceConsent: review })
     const TABLE = [
       // [格, 檢視頁判定結果, 覆不覆蓋]
@@ -1228,7 +1231,7 @@ export const PaidStampProbe: Story = {
       assert.notEqual(productContentDigest(CASES.confirmed), productContentDigest(consentAt), 'BL-458 夾具:同意之後預覽看得見的內容真的變了(不是空跑)')
 
       rmSync(CURRENT, { force: true })
-      const receipt458 = writeReleaseConsent({ headSha: consentAt, branch, quote: '發版', source: 'test' })
+      const receipt458 = writeReleaseConsent({ headSha: consentAt, branch, quote: '發版', source: 'test', ...TYPED })
       const read = (headSha, extra = {}) => {
         const gaps = []
         return { receipt: readReleaseConsent({ branch, headSha, releaseLookup: () => false, gaps, ...extra }), gaps: gaps.join(';') }
@@ -1269,7 +1272,7 @@ export const PaidStampProbe: Story = {
       // 規格核對必修 2(兩面,走真的成品頁判定):user 在 main 上事先說「發版」、那時這份工作還沒有任何成功的預覽
       // → 綁說話當下 main 的內容(這裡 = consentAt);之後的改動照成品頁 0 項才覆蓋,有一項沒確認就停。
       rmSync(CURRENT, { force: true })
-      const pendingOnMain = writePendingReleaseConsent({ quote: '發版', source: 'test', mainHeadSha: consentAt })
+      const pendingOnMain = writePendingReleaseConsent({ quote: '發版', source: 'test', mainHeadSha: consentAt, ...TYPED })
       const boundOnMain = bindPendingReleaseConsent({
         pending: pendingOnMain, pullRequest: { number: 999, state: 'OPEN' }, branch, statuses: [], preview: workflow.automation.preview,
       })
@@ -1438,8 +1441,16 @@ export const PaidStampProbe: Story = {
     delete unverified.promptProvenance
     assert.equal(consentCoversHead({ receipt: unverified, branch, headSha: head, currentProductDigest: verified.productDigest }).ok, false, '13f:hook 收據沒對過紀錄 → 不覆蓋')
     assert.match(consentCoversHead({ receipt: unverified, branch, headSha: head, currentProductDigest: verified.productDigest }).reason, /沒有對過對話紀錄/, '13f:不覆蓋的理由說出來')
-    assert.equal(consentCoversHead({ receipt: { ...unverified, source: 'manual-agent', prompt: undefined }, branch, headSha: head, currentProductDigest: verified.productDigest }).ok, true,
-      '13f:agent 手動落地(standard-release 1.5 的手動入口)不要求對紀錄,照舊')
+    // 0.1.0-beta.168 包 consentrel ⑤ 改判(改前這一格鎖住「agent 手動落地不要求對紀錄,照舊」= ok true):手動落地沒有核對結果的收據不再放行 ——
+    // agent 可以拿排程提示裡的「發版」跑 release:consent,收據看起來跟 user 說的一樣(BL-NEW-4)。沒有來源欄位的(降級成 manual-agent)同樣不放行。
+    for (const source of ['manual-agent', undefined]) {
+      const gate = consentCoversHead({ receipt: { ...unverified, source, prompt: undefined }, branch, headSha: head, currentProductDigest: verified.productDigest })
+      assert.equal(gate.ok, false, `13f:手動落地(source ${JSON.stringify(source)})沒有對過紀錄 → 不覆蓋`)
+      assert.match(gate.reason, /手動落地.*沒有對過對話紀錄.*--session-id/, `13f:不覆蓋的理由說出來、指向帶 --session-id 重新落地(source ${JSON.stringify(source)});實得 ${gate.reason}`)
+      assert.doesNotMatch(gate.reason, /再說一次「發版」|(?<!不用)請 user 再說/, '13f:不叫 user 再說一次')
+    }
+    assert.equal(consentCoversHead({ receipt: { ...verified, source: 'manual-agent' }, branch, headSha: head, currentProductDigest: verified.productDigest }).ok, true,
+      '13f:手動落地、對過紀錄是 user 打的 → 覆蓋')
     const unverifiedPending = { ...pendingNow }
     delete unverifiedPending.promptProvenance
     assert.equal(bindPendingReleaseConsent({ pending: unverifiedPending, pullRequest: { number: 999, state: 'OPEN', headRefOid: head }, statuses: [], preview: workflow.automation.preview, digestFor: () => '1'.repeat(64) }).bound, false,
@@ -1536,7 +1547,7 @@ export const PaidStampProbe: Story = {
       const stamp = (offsetMs) => new Date(Date.now() + offsetMs).toISOString()
       rmSync(CURRENT, { force: true }); rmSync(PENDING, { force: true }); rmSync(CANDIDATES, { recursive: true, force: true })
       // (1) 待綁定 + 紀錄裡同一段時間 user 打的「發版」→ 補上「對過」→ 綁得上
-      const legacyPending = legacyOf(writePendingReleaseConsent({ quote: '發版', source: 'manual-agent', mainHeadSha: head }))
+      const legacyPending = legacyOf(writePendingReleaseConsent({ quote: '發版', source: 'manual-agent', mainHeadSha: head, ...TYPED }))
       writeFileSync(PENDING, `${JSON.stringify(legacyPending, null, 2)}\n`)
       assert.equal(consentProvenanceGate(legacyPending).ok, false, '13j:舊版 hook 收據沒對過 → 先不算')
       assert.match(consentProvenanceGate(legacyPending).reason, /release:consent -- --quote "發版" --prompt-id/, '13j:不算的訊息指向協調者代跑手動落地(帶編號)')
@@ -1554,7 +1565,7 @@ export const PaidStampProbe: Story = {
         '13j:對過之後綁得上(改前 bound:false)')
       // (2) 同形狀但紀錄裡那一則是排程 → 丟掉並說原因
       rmSync(PENDING, { force: true })
-      const legacyCron = legacyOf(writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'manual-agent' }))
+      const legacyCron = legacyOf(writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'manual-agent', ...TYPED }))
       writeFileSync(CURRENT, `${JSON.stringify(legacyCron, null, 2)}\n`)
       writeFileSync(SESSION_FILE, `${JSON.stringify({ type: 'user', promptId: 'p-legacy-02', sessionId: PROMPT_REF.sessionId, timestamp: stamp(-1500), ...SCHEDULED, message: { role: 'user', content: '發版' } })}\n`)
       const droppedLegacy = settleConsentCandidates()
@@ -1591,7 +1602,7 @@ export const PaidStampProbe: Story = {
     rmSync(PENDING, { force: true })
     const older = writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'hook-user-prompt', prompt: { ...PROMPT_REF, promptId: 'p-user-old0' } })
     assert.equal(older.candidate, true)
-    const newer = writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'manual-agent' })
+    const newer = writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'manual-agent', ...TYPED })
     writeFileSync(SESSION_FILE, `${readFileSync(SESSION_FILE, 'utf8')}${record('p-user-old0', HUMAN, '發版')}\n`)
     const stale = settleConsentCandidates()
     assert.equal(stale.dropped.length, 1, '13g:之後已有較新的同意 → 舊暫存不轉正')
@@ -1608,7 +1619,6 @@ export const PaidStampProbe: Story = {
   {
     const PENDING = resolve(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, PENDING_CONSENT_FILE)
     const WITHDRAWN = resolve(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, 'withdrawn')
-    const TYPED = { prompt: PROMPT_REF, provenanceLookup: userSaid }
     const clean = () => { for (const p of [CURRENT, PENDING, WITHDRAWN]) rmSync(p, { recursive: true, force: true }) }
     const said = (byPrompt) => (receipt) => byPrompt[receipt?.prompt?.promptId] ?? { status: 'not-found', reason: 'selftest:紀錄裡還沒有那一則' }
     const CRON_NO = '排程巡檢:每小時看一次 CI,不要自己發版，需要擁有者決定的事只記進清單'
@@ -1706,6 +1716,87 @@ export const PaidStampProbe: Story = {
     assert.equal(settleConsentCandidates().restored.length, 1, '14h:紀錄寫明是排程 → 還原')
     assert.equal(JSON.parse(readFileSync(CURRENT, 'utf8')).authorizationId, real.authorizationId, '14h:還原的是原本那一份')
     clean(); rmSync(SESSION14, { force: true })
+  }
+
+  // 15. 手動落地要核對來源(0.1.0-beta.168 包 consentrel ⑤;BL-NEW-4):改前 release:consent 不帶編號 = 不對紀錄就記,
+  //     agent 拿排程提示裡的「發版」跑一次,收據跟 user 說的一樣算數。改後:一律要 --session-id;只帶 session 時在那個 session 的紀錄裡
+  //     依原話找 user 打的那一則(AI 忙時送來的也算);沒有 session → 不記、說出要加哪個參數、去哪讀,不叫 user 再說一次。
+  {
+    const PENDING = resolve(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, PENDING_CONSENT_FILE)
+    const clean = () => { for (const p of [CURRENT, PENDING, resolve(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, CONSENT_CANDIDATE_DIR)]) rmSync(p, { recursive: true, force: true }) }
+    const S15 = 'manual-session-0015'
+    const FILE15 = resolve(SANDBOX, 'transcripts', 'proj', `${S15}.jsonl`)
+    const ago = (ms) => new Date(Date.now() - ms).toISOString()
+    const row = (entry) => JSON.stringify({ sessionId: S15, ...entry })
+    const said = (promptId, text, ms, extra = { promptSource: 'sdk', turnOrigin: 'human', origin: { kind: 'human' } }) =>
+      row({ type: 'user', promptId, turnPromptId: promptId, timestamp: ago(ms), ...extra, message: { role: 'user', content: text } })
+    const CRON_EXTRA = { isMeta: true, promptSource: 'system', turnOrigin: 'scheduled', wakeupSource: 'schedule_wakeup' }
+    const tool = (promptId, ms) => row({ type: 'user', promptId, timestamp: ago(ms), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_15', content: '工具結果' }] } })
+    const queuedRow = (text, ms) => row({ type: 'attachment', timestamp: ago(ms),
+      attachment: { type: 'queued_command', prompt: [{ text, type: 'text' }], commandMode: 'prompt', origin: { kind: 'human' }, timestamp: ago(ms), humanTurn: true } })
+    const transcript = (...rows) => writeFileSync(FILE15, `${rows.join('\n')}\n`)
+    const manual = (quote, prompt, extra = {}) => writeReleaseConsent({ headSha: head, branch, quote, source: 'manual-agent', prompt, ...extra })
+    const CRON15 = 'ds-168 協調者定時巡檢(擁有者睡覺中):預覽沒有要擁有者看的,發版'
+
+    // 15a 沒有 session 編號 → 不記,說出要加哪個參數、去哪讀,不叫 user 再說一次(source 不寫 / 寫錯也一樣:降級成 manual-agent)
+    clean()
+    for (const source of ['manual-agent', undefined, 'test']) {
+      const err = (() => { try { writeReleaseConsent({ headSha: head, branch, quote: '發版', source }); return null } catch (e) { return e } })()
+      assert.match(String(err?.message), /RELEASE_CONSENT_NO_SESSION/, `15a:手動落地(source ${JSON.stringify(source)})沒帶 session → 不記`)
+      assert.match(err.message, /--session-id/, '15a:說出要加哪個參數')
+      assert.match(err.message, /\.claude\/projects\/.*\.jsonl/, '15a:說出 session 編號去哪讀')
+      assert.doesNotMatch(err.message, /(?<!不用)請 user 再說|再說一次「發版」/, '15a:不叫 user 再說一次')
+    }
+    assert.throws(() => writePendingReleaseConsent({ quote: '發版', source: 'manual-agent', mainHeadSha: head }), /RELEASE_CONSENT_NO_SESSION/, '15a:main 上的待綁定也一樣')
+    assert.throws(() => manual('發版', { promptId: 'p-only-0015', sessionId: '' }), /RELEASE_CONSENT_NO_SESSION/, '15a:只帶 prompt_id、沒帶 session → 不記')
+    assert.equal(existsSync(CURRENT) || existsSync(PENDING), false, '15a:什麼都沒寫')
+
+    // 15b 原話取自排程提示(紀錄裡只有排程那一則含這段字)→ 拒(兩面之一)
+    transcript(said('p-user-0015a', '先幫我看一下 CI', 30 * 60 * 1000), tool('p-user-0015a', 29 * 60 * 1000), said('p-cron-0015', CRON15, 60 * 1000, CRON_EXTRA))
+    assert.throws(() => manual(CRON15, { promptId: '', sessionId: S15 }), /RELEASE_CONSENT_NOT_USER.*排程/, '15b:原話取自排程提示 → 不記')
+    assert.throws(() => manual('發版', { promptId: '', sessionId: S15 }), /RELEASE_CONSENT_NOT_USER/, '15b:只取排程提示裡的「發版」兩字也一樣不記')
+    assert.equal(existsSync(CURRENT), false, '15b:什麼都沒寫')
+
+    // 15c 原話取自 user 打的那一則 → 收(兩面之二);收據記下對到的那一則編號
+    transcript(said('p-cron-0015', CRON15, 40 * 60 * 1000, CRON_EXTRA), tool('p-cron-0015', 39 * 60 * 1000), said('p-user-0015c', '看過預覽了，可以改，發版', 2 * 60 * 1000))
+    const typed15 = manual('可以改，發版', { promptId: '', sessionId: S15 })
+    assert.equal(typed15.promptProvenance?.status, 'user', '15c:對到 user 打的那一則 → 記,收據寫明對過')
+    assert.deepEqual(typed15.prompt, { promptId: 'p-user-0015c', sessionId: S15 }, '15c:收據記下對到的那一則編號')
+    assert.equal(consentProvenanceGate(typed15).ok, true, '15c:讀的那一側認')
+    assert.equal(manual('發版', { promptId: '', sessionId: S15 }).promptProvenance?.status, 'user', '15c:排程與 user 都含「發版」→ 以 user 打的那一則為準')
+
+    // 15d AI 忙時 user 送來的那一則(只有 queued_command、沒有自己的 promptId)→ 收,編號記吸收它的那一回合
+    clean()
+    transcript(said('p-turn-0015d', '把那三個測試修一修', 5 * 60 * 1000), tool('p-turn-0015d', 4 * 60 * 1000), queuedRow('修完直接發版', 3 * 60 * 1000), tool('p-turn-0015d', 2 * 60 * 1000))
+    const busy15 = manual('修完直接發版', { promptId: '', sessionId: S15 })
+    assert.equal(busy15.promptProvenance?.status, 'user', '15d:AI 忙時你送來的那一則也算')
+    assert.equal(busy15.prompt?.promptId, 'p-turn-0015d', '15d:編號記吸收它的那一回合')
+
+    // 15e user 那一則含這段字、但整則不是同意(「不要發版」裡取「發版」兩字)→ 不記
+    clean()
+    transcript(said('p-user-0015e', '不要發版', 60 * 1000))
+    assert.throws(() => manual('發版', { promptId: '', sessionId: S15 }), /RELEASE_CONSENT_NOT_USER.*不是發版同意/, '15e:從「不要發版」取「發版」→ 不記')
+
+    // 15f user 說了「發版」之後又說「先不要發版」→ 不記(後說的撤回要贏)
+    transcript(said('p-user-0015f1', '發版', 10 * 60 * 1000), tool('p-user-0015f1', 9 * 60 * 1000), said('p-user-0015f2', '先不要發版', 60 * 1000))
+    assert.throws(() => manual('發版', { promptId: '', sessionId: S15 }), /RELEASE_CONSENT_NOT_USER.*撤回/, '15f:之後撤回過 → 不記')
+    // 對照:排程送的「不要自己發版」不算 user 撤回
+    transcript(said('p-user-0015f1', '發版', 10 * 60 * 1000), tool('p-user-0015f1', 9 * 60 * 1000), said('p-cron-0015f', '排程巡檢:每小時看一次 CI,不要自己發版', 60 * 1000, CRON_EXTRA))
+    assert.equal(manual('發版', { promptId: '', sessionId: S15 }).promptProvenance?.status, 'user', '15f 對照:之後只有排程送的「不要自己發版」→ 照樣記')
+
+    // 15g 找不到含這段字的那一則 / 本機沒有那個 session 的紀錄 → 不記,說原因(不寫暫存)
+    clean()
+    transcript(said('p-user-0015g', '先幫我看一下 CI', 60 * 1000))
+    assert.throws(() => manual('發版', { promptId: '', sessionId: S15 }), /RELEASE_CONSENT_NOT_FOUND.*找不到/, '15g:紀錄裡沒有含這段字的那一則 → 不記')
+    assert.throws(() => manual('發版', { promptId: '', sessionId: 'manual-session-none' }), /RELEASE_CONSENT_NOT_FOUND.*找不到 session/, '15g:本機沒有那個 session 的紀錄 → 不記')
+    assert.equal(existsSync(CURRENT) || existsSync(resolve(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, CONSENT_CANDIDATE_DIR)), false, '15g:不寫收據也不寫暫存')
+
+    // 15h 帶 --prompt-id 的手動落地照舊精確比對(同一支 consentPromptProvenance):排程那一則 → 不記;user 那一則 → 記
+    transcript(said('p-cron-0015h', CRON15, 5 * 60 * 1000, CRON_EXTRA), tool('p-cron-0015h', 4 * 60 * 1000), said('p-user-0015h', '發版', 60 * 1000))
+    assert.throws(() => manual(CRON15, { promptId: 'p-cron-0015h', sessionId: S15 }), /RELEASE_CONSENT_NOT_USER/, '15h:帶 prompt_id 指到排程那一則 → 不記')
+    assert.equal(manual('發版', { promptId: 'p-user-0015h', sessionId: S15 }).promptProvenance?.status, 'user', '15h:帶 prompt_id 指到 user 那一則 → 記')
+
+    clean(); rmSync(FILE15, { force: true })
   }
 
   const urls = previewUrls(workflow, base)

@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { classifyConsentPrompt, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
-import { SETTLED_NOT_USER, consentPromptProvenance, isPromptReference, legacyConsentProvenance } from '../lib/user-prompt-quotes.mjs'
+import { SETTLED_NOT_USER, consentPromptProvenance, consentSessionProvenance, isPromptReference, legacyConsentProvenance } from '../lib/user-prompt-quotes.mjs'
 import { nextConsumerVersion, withdrawnRelease, withdrawnReleaseMessage } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
@@ -545,7 +545,7 @@ export function readReleaseConsent({ branch, headSha, releaseLookup = null, revi
  * 同意收據的**出處**。
  *
  * `hook-user-prompt` = UserPromptSubmit hook 攔到的、user 當場打進對話的那一句;
- * `manual-agent`     = agent 自己跑 `npm run release:consent -- --quote "<user 原話>"` 落地的。
+ * `manual-agent`     = agent 自己跑 `npm run release:consent -- --quote "<user 原話>" --session-id <session 編號>` 落地的(⑤ 起也要對過紀錄)。
  *
  * **2026-09-21 分開的理由**:兩條路以前都寫死 `manual`,收據上看不出是哪一條 ——
  * 而這兩條的可信度天差地遠:前者是 user 真的打了那些字,後者是 agent **宣稱** user 說過。
@@ -574,7 +574,12 @@ export function consentSource(source) {
  *   - 舊版 hook(0.1.0-beta.167 以前)寫的收據沒有 prompt_id(規格核對 r1 必修 4:這一版的同意仍由主 repo 的舊 hook 記):
  *     settleConsentCandidates 拿原話 + 記下時間對一次本機紀錄(legacyConsentProvenance)—— 對到 user 打的 → 在收據補上「對過」;
  *     對到排程 / 代理 → 丟掉並說原因;對不到 → 不算,拒收訊息指向協調者可代跑的手動落地(帶編號),**不叫 user 再說一次**。
- *   - agent 手動落地(manual-agent)照舊只記出處、不要求對紀錄;有帶 prompt_id 就一樣對(同一支)。
+ *   - agent 手動落地(manual-agent;沒寫 / 寫錯出處也降級成這一種)也要對過紀錄(0.1.0-beta.168 包 consentrel ⑤,BL-NEW-4;改前不帶編號就照記,
+ *     agent 拿排程提示裡的「發版」跑一次,收據跟 user 說的一樣算數):一律要 --session-id(沒有 → 不記,RELEASE_CONSENT_NO_SESSION 說要加哪個參數、
+ *     去哪讀,不叫 user 再說一次);帶 --prompt-id → 同一支 consentPromptProvenance 精確比對(照舊);只帶 session → consentSessionProvenance
+ *     在那個 session 的紀錄裡依原話找 user 打的那一則(AI 忙時送來的也算;user 那一則整則要是發版同意、之後沒再撤回)。
+ *     對到 user → 記並寫明對過;不是 user / 撤回在後 → 不記(NOT_USER);找不到 / 量不到 → 不記(NOT_FOUND,手動落地不寫暫存)。
+ *     讀的那一側(consentProvenanceGate)同樣要「對過、是 user」,手動落地沒有核對結果的舊收據不再放行。
  * 撤回(不要發版)當下生效、不等核對(撤回是保守方向;等核對才生效 = 讀不到紀錄時「不要發版」沒生效),但**確定不是 user 打的就還原**
  * (0.1.0-beta.168 包 consentrel ③):hook 一樣當下讀不到那一則的來源,排程 / 代理 / 別的 session 的提示含「不要自己發版」時,
  * 改前當場刪掉 user 已記下的同意,user 得再說一次「發版」。現在 hook 把 prompt_id / session_id / 原話交給 withdraw:
@@ -614,14 +619,17 @@ export function manualConsentLandingHint(receipt) {
   const quote = String(receipt?.quote ?? '').trim().replace(/"/g, '\\"')
   return `不用請 user 再說一次:協調者在這一版的簽出代跑 npm run release:consent -- --quote "${quote}" --prompt-id <那一則的 promptId> --session-id <session 編號>`
     + '(同一個來源核對,對到 user 打的那一則才記;編號從本機對話紀錄讀;AI 忙時送來的那一則沒有自己的 promptId,帶吸收它的那一回合的 —— 紀錄裡它前面最近一筆帶 promptId 的)'
+    + `;${SESSION_ID_WHERE}不知道 promptId 可只帶 --session-id,會在那個 session 的紀錄裡依原話找 user 打的那一則`
 }
+/** session 編號去哪讀(手動落地的拒收訊息與下一步共用)。 */
+const SESSION_ID_WHERE = 'session 編號 = user 說這句話的那個 session 的對話紀錄檔名(Claude Code:~/.claude/projects/<專案資料夾>/<session 編號>.jsonl;hook 收到的 session_id 也是它);'
 
-/** 純函式(只看收據欄位):hook 記的收據要有「對過紀錄、是 user 打的」才算;agent 手動落地不要求。 */
+/** 純函式(只看收據欄位):收據要有「對過紀錄、是 user 打的」才算 —— hook 記的與 agent 手動落地都一樣(⑤ 起手動落地不再豁免)。 */
 export function consentProvenanceGate(receipt) {
-  if (consentSource(receipt?.source) !== 'hook-user-prompt' && !receipt?.prompt) {
-    return { ok: true, reason: 'agent 手動落地(manual-agent),不對對話紀錄' }
-  }
   if (receipt?.promptProvenance?.status === 'user') return { ok: true, reason: receipt.promptProvenance.reason || '對過對話紀錄:是 user 打的字' }
+  if (consentSource(receipt?.source) !== 'hook-user-prompt') {
+    return { ok: false, reason: `這份收據是 agent 手動落地的(manual-agent),沒有對過對話紀錄確認是你本人打的字(${receipt?.promptProvenance?.reason || '沒有核對結果;0.1.0-beta.168 起手動落地也要核對'})—— 不覆蓋。${manualConsentLandingHint(receipt)}` }
+  }
   if (isLegacyHookReceipt(receipt)) {
     return { ok: false, reason: `這份收據是舊版 hook(0.1.0-beta.167 以前)記的,沒記下是哪一則訊息;release:auto 每一輪開頭拿原話與記下時間對一次本機對話紀錄,還沒對到是你打的那一則 —— 不覆蓋。${manualConsentLandingHint(receipt)}` }
   }
@@ -640,9 +648,27 @@ export function legacyReceiptProvenance(receipt) {
 
 const promptReference = (prompt) => (prompt ? { promptId: String(prompt.promptId ?? ''), sessionId: String(prompt.sessionId ?? '') } : null)
 
-/** 記同意的共用判定:不需要核對 / 核對是 user → write;對不到 → candidate;不是 user / 沒有編號 → throw(呼叫端照訊息出聲)。 */
-function provenanceDecision(receipt, { transcripts, provenanceLookup }) {
-  if (consentSource(receipt.source) !== 'hook-user-prompt' && !receipt.prompt) return { action: 'write' }
+/**
+ * 記同意的共用判定:核對是 user → write;對不到 → candidate(只有帶 prompt_id 的才有暫存);不是 user / 沒有編號 → throw(呼叫端照訊息出聲)。
+ * 手動落地(⑤):沒有 session 編號 → NO_SESSION;只帶 session → sessionLookup(consentSessionProvenance)依原話找,對不到就不記、不寫暫存。
+ */
+function provenanceDecision(receipt, { transcripts, provenanceLookup, sessionLookup = consentSessionProvenance }) {
+  const manual = consentSource(receipt.source) !== 'hook-user-prompt'
+  if (manual) {
+    const sessionId = String(receipt.prompt?.sessionId ?? '')
+    invariant(/^[A-Za-z0-9_-]{8,128}$/.test(sessionId),
+      `RELEASE_CONSENT_NO_SESSION:手動落地要帶 --session-id <user 說這句話的那個 session 編號> —— 不記錄。${SESSION_ID_WHERE}`
+      + '帶上後會在那個 session 的紀錄裡依原話找 user 打的那一則(AI 忙時送來的也算),是 user 打的才記;知道那一則的 promptId 可再加 --prompt-id 精確比對。不用請 user 再說一次。')
+    if (!receipt.prompt.promptId) {
+      const found = sessionLookup({ sessionId, quote: receipt.quote, recordedAt: receipt.recordedAt, transcripts })
+      if (found.status === 'user') {
+        receipt.prompt = { promptId: String(found.promptId ?? ''), sessionId }
+        return { action: 'write', promptProvenance: { status: 'user', reason: found.reason, verifiedAt: new Date().toISOString() } }
+      }
+      invariant(!['not-user', 'unlabeled', 'mismatch', 'withdrawn'].includes(found.status), `RELEASE_CONSENT_NOT_USER:${found.reason} —— 不記錄為同意`)
+      invariant(false, `RELEASE_CONSENT_NOT_FOUND:${found.reason} —— 不記錄。原話要逐字取自 user 那一則(可只取一段);或改帶 --prompt-id <那一則的 promptId> 精確比對`)
+    }
+  }
   const provenance = receiptPromptProvenance(receipt, { transcripts, lookup: provenanceLookup })
   if (provenance.status === 'user') {
     return { action: 'write', promptProvenance: { status: 'user', reason: provenance.reason, verifiedAt: new Date().toISOString() } }
@@ -5703,7 +5729,7 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
           }
         }
         // 預覽階段:PR + Netlify deploy preview 已就緒,等 user 看過後在對話說「發版」(hook 自動記 receipt,
-        // 或 `npm run release:consent -- --quote "<user 原話>"`)。不合併、不發布。
+        // 或 `npm run release:consent -- --quote "<user 原話>" --session-id <user 說這句話的 session 編號>`)。不合併、不發布。
         const urls = previewUrls(workflow, observation)
         console.log(JSON.stringify({
           status: 'AWAITING_USER_RELEASE_CONSENT',
@@ -5723,7 +5749,7 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
           // `GOVERNANCE_WARNING: hooks skipped (fail-open)`),user 明明說了「發版」卻不會有 receipt。
           // 那個方向是安全的(沒 receipt = 不合併不發布),但**沉默會讓人以為自己沒說**。
           // 這裡把兩件事接起來,免得下一個人從「我說了啊」查到「原來 hook 沒跑」要繞一大圈。
-          ifYouAlreadySaidIt: '若你剛剛確實說了「發版」卻還是停在這裡,看上一則 stderr 有沒有 `GOVERNANCE_WARNING: hooks skipped (fail-open)` —— 那代表 hook 整組被跳過、同意沒落地;再說一次「發版」即可,或請 agent 跑 npm run release:consent -- --quote "<你的原話>"。',
+          ifYouAlreadySaidIt: '若你剛剛確實說了「發版」卻還是停在這裡,看上一則 stderr 有沒有 `GOVERNANCE_WARNING: hooks skipped (fail-open)` —— 那代表 hook 整組被跳過、同意沒落地;再說一次「發版」即可,或請 agent 跑 npm run release:consent -- --quote "<你的原話>" --session-id <你說這句話的那個 session 編號>(會在那個 session 的紀錄裡依原話找你打的那一則,是你打的才記)。',
         }, null, 2))
         return report
       }
@@ -6022,7 +6048,7 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
 
 function parseCli(argv) {
   const [command, ...flags] = argv
-  invariant(['auto', 'status', 'consent', 'withdraw', 'candidate'].includes(command), 'Usage: release-orchestrator.mjs <auto|status|consent --quote "<user verbatim>"|withdraw|candidate --run <id> --sha512 <hex> --result <格>=pass|fail … --ref "<出處>" [--consumer <owner/repo>]> [--json] [--no-wait] [--full]')
+  invariant(['auto', 'status', 'consent', 'withdraw', 'candidate'].includes(command), 'Usage: release-orchestrator.mjs <auto|status|consent --quote "<user verbatim>" --session-id <session> [--prompt-id <id>]|withdraw|candidate --run <id> --sha512 <hex> --result <格>=pass|fail … --ref "<出處>" [--consumer <owner/repo>]> [--json] [--no-wait] [--full]')
   if (command === 'candidate') return parseCandidateFlags(flags)
   if (command === 'consent') {
     const index = flags.indexOf('--quote')
