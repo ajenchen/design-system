@@ -27298,6 +27298,63 @@
         "2026-12-18 filmro 同族逐一判定(M10):(甲)拍攝期間跑的其他檢查 —— mark 的版面體檢(不 await、與 runFor 並行):只讀(唯讀證明),對畫面只有真實時間排程的影響,修後沒有任何虛擬時間判斷取自它,忙迴圈 / 降速擾動修前修後都不改影格;rect / box / syncAll 的 boundingBox 讀取與 frameElement 讀取:在兩格之間、時鐘暫停時 await 完,不推進虛擬時間;每 30 格一次的 scanInlineImages(非同步讀 data: / blob:):只決定 SELF-CLOCKED 報告,不寫頁面;回應本文讀取:只在網路端。皆不改。(乙)同根因 = 照真實時間派發、處理函式讀虛擬時間的事件 —— selectionchange / select(本項修掉);媒體事件(onMedia 記的是媒體位置,不是虛擬時間,seek 鎖照舊);capture 自己的 rAF / 平滑捲動 / WAAPI 包裝都在自己的虛擬計時器上。產品自己對非同步瀏覽器事件(scroll、transitionend、observer、網路)的處理落在哪個虛擬時刻仍看真實時間,屬產品程式、不是拍攝的鎖,CI 也沒看過這類不重現(take_layout_readonly 的平滑捲動在本機 23 份全同),不改、不開項。",
         "2026-12-18 filmro 本機檢查:8123d6f89 —— test_capture_selfclock.cjs、test_layout_check.cjs、test_playwright_launch.cjs、test_init_project.sh 各 exit 0;make_mutant.cjs raf / layout-write 各 exit 0,layout-write 突變拍 take_layout_readonly 與體檢關那份 78 格不同(cmp exit 1 = 唯讀證明會紅);implements-trace --check-files(5 支正本)exit 0;governance:generate / governance:check exit 0。4b235e1f9(只跑修正改到的)—— test_capture_selfclock.cjs exit 0、test_layout_check.cjs exit 0、make_mutant.cjs raf / layout-write 各 exit 0、layout-write 突變照樣 78 格不同(cmp exit 1)、take_layout_readonly 四份(按鍵後不等 / 等 5 ms × 體檢開關)88 格全同 exit 0、implements-trace --check-files(6 支正本,含 self_clocked/index.html)exit 0、governance:generate / governance:check exit 0;兩個 commit 的 pre-commit governance 圖 generate + check 都 PASS。沒量到:self_clocked.sh 全套與 check_self_clocked.py 真判定、test_self_clocked_judge.py(本機沒有 numpy / Pillow / 系統 ffmpeg,Chromium 只能 --single-process 起),交 PR CI 的 verify-browser-film;CI 日誌與 artifact 照派工單不讀不下載。"
       ]
+    },
+    {
+      "id": "BL-687",
+      "oldIds": [],
+      "title": "ovsize 同族四處:懸浮卡片內部範例「儲存庫資訊卡」卡片裡的按鈕沒寫 size(量到 md 32,規格 HoverCard 列是 sm、且寫明由使用端照表寫)、ProfileCard 說明教自訂動作寫不帶 size 的 Button(照抄是 md、跟預設動作的 sm 不一致)、combobox.tsx 與 rating-field-size-invariant.mjs 兩處尺寸解析序複述少了「所在區域」那一層(ovsize 的複述掃描用有空白的「prop >」找,沒對到)",
+      "kind": "engineering",
+      "rootCause": "region-size-call-site-and-restatement",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168(①:範例與說明跟所在區域的規格相反,照抄就是看得到的錯;兩處複述與 ovsize 規格核對 r1 必修 4 同一類「內容不實」;同族全修(meta-patterns M10);本包修完)",
+      "suggestion": "已做:範例與說明照 overlay-chrome-sizing.spec.md「Size canonical」HoverCard 列寫 size=\"sm\";combobox.tsx 註解改指向 field-controls.spec.md「Field context cascade」表 size 列;閘的通過訊息寫明本閘量的幾格、所在區域那一層由 check-field-cascade-resolve 量(包 ovsizefam)",
+      "evidence": [
+        "2026-12-18 包 ovsizefam 1a5127a3b:本機真瀏覽器(esbuild 夾具 + ds168-rail 的 Storybook CSS):HoverCard 內容裡沒寫 size 的 Button 標準 32 / 寬鬆 36(md)、寫 sm 的 28 / 32;PopoverBody 裡沒寫 size 的 28 / 32(ovsize 的機制)—— 證明 HoverCard 沒有區域機制、範例原本量到 md,改後是規格的 sm;governance:check PASS(pre-commit);implements-trace --check-files 4 檔;rating-field-size-invariant PASS、其測試 PASS;npm run build:lib exit 0"
+      ],
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-similar"
+      }
+    },
+    {
+      "id": "BL-688",
+      "oldIds": [],
+      "title": "懸浮卡片(HoverCard)內容沒有區域預設尺寸的機制:overlay-chrome-sizing.spec.md「Size canonical」表 HoverCard 列是 body sm / footer sm,ovsize 只給 PopoverBody / PopoverFooter 做了機制,HoverCard 寫成「這一格的 sm 由使用端照表寫」,也沒有檢查抓得到;使用端經 Avatar 的 hoverCard(收任意內容)或 ProfileCard 的自訂動作放進沒寫 size 的按鈕 / 欄位就是 md(實量 32 / 36,規格 28 / 32)—— 跟 ovsize 修的 Popover 同一個形狀(規格寫了區域預設、元件沒有機制傳)",
+      "kind": "engineering",
+      "rootCause": "region-default-size-no-mechanism-hovercard",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:DS 裡寫錯的兩處 —— 內部範例與 ProfileCard 說明 —— 已在包 ovsizefam 照現行規格修掉,目前沒有看得到的錯、CI 不紅、user 沒要求;補機制是讓使用端不用記得寫)",
+      "suggestion": "HoverCardContent 內容根把 FieldSurfaceSizeBoundary 換成 FieldSurfaceSizeProvider kind=\"region\"(值 = 表上 HoverCard 列的 sm;最近一層勝,本身就擋掉外面的區域),overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」與「其他列不用」改寫,check-field-cascade-resolve 的 BOUNDARY_SITES / REGION_SIZE_TABLE、overlay-density-follows-trigger 夾具加 HoverCard 兩格(不寫 size = sm、明寫 md = md)與原始碼突變。同時把 ovsize 複述在約 20 處註解 / 規格 / 閘說明裡的「(PopoverBody / PopoverFooter)」區域清單改成指向 overlay-chrome-sizing.spec.md 那一段,否則每加一個區域就要改 20 處。注意:改成區域後,格子裡打開的懸浮卡片內沒寫 size 的控件從跟格子改成 sm(DS 內 0 處受影響,ProfileCard 的按鈕都明寫 sm)",
+      "evidence": [
+        "2026-12-18 ovsize 相似 bug 掃描(ds168-simbug 的 tmp/merge168/reports/simbug-168-ovsize.md 第一節):本機夾具量 HoverCard 內容裡沒寫 size 的 Button 標準 32 / 寬鬆 36、寫 sm 的 28 / 32、PopoverBody 裡沒寫 size 的 28 / 32;avatar.tsx hoverCard 型別 React.ReactNode;profile-card.tsx 檔頭教自訂動作寫不帶 size 的 Button(包 ovsizefam 已改)"
+      ],
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-similar"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-689",
+      "oldIds": [],
+      "title": "標頭裡有欄位高度的控件一律 sm(header-canonical.spec.md「4. Dismiss icon button」:「header 內所有 field-height 控件 … 一律 sm」)元件沒有機制給,靠消費端 hook C24(check_consumer_app_invariants.sh,governance:check 重播在消費端 CI 也跑)擋,但 C24 只看 Surface / Dialog / Sheet / PopoverHeader 的 actions、AppShellAside 的 actions 與 ChromeHeader 子樹;SidebarHeader 的內容、DialogPaneHeader 的 actions、標題區裡的控件(規格同樣管)不在範圍 —— 檢查比規格窄(meta-patterns M7 Sub-rule M34)",
+      "kind": "engineering",
+      "rootCause": "header-field-size-check-narrower-than-spec",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:DS 自己的 51 個標頭控件全是 sm、消費端目前沒有已知的錯;不是看得到的錯、CI 不紅、user 沒要求)",
+      "suggestion": "擴 C24 的範圍:加 SidebarHeader 子樹與 DialogPaneHeader / 其他 *Header 的 actions(規格寫「header 內所有」,用 negative-list 而不是逐一點名),並補對應的 hook 測試兩面;或照 ovsize 的做法讓標頭的動作位給區域預設尺寸 sm(另一個選項,要先比較兩者)",
+      "evidence": [
+        "2026-12-18 ovsize 相似 bug 掃描:TypeScript 語法樹掃 DS 與範本 tsx,標頭區域裡的 51 個控件(檔內 42 + 跨元件 9)全部 size=sm;C24 範圍讀自 packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh 第 797-801 行註解與 HEADER_SIZE_HITS 的三個 while 迴圈"
+      ],
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-similar"
+      },
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [
