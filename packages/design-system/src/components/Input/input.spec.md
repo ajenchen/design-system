@@ -68,7 +68,7 @@ startIcon 不隨 value 變化——它描述的是 input 的用途，不是 valu
 
 ## endAction 的常見模式
 
-使用宣告式 API（`InlineActionConfig`），Field 自動根據 size 渲染：
+使用宣告式 API（`InlineActionConfig`，一顆或陣列），Field 自動根據 size 渲染：
 
 ```tsx
 // 顯示/隱藏密碼
@@ -80,14 +80,24 @@ startIcon 不隨 value 變化——它描述的是 input 的用途，不是 valu
 <Input
   endAction={query ? { icon: X, label: '清除搜尋', onClick: () => setQuery('') } : undefined}
 />
+
+// 尋找列：清除 + 上一筆 / 下一筆（陣列，順序 = 畫面左到右；沒有相符結果時上下兩顆停用）
+<Input
+  endAction={[
+    ...(query ? [{ icon: X, label: '清除', onClick: () => setQuery('') }] : []),
+    { icon: ChevronUp, label: '上一筆', onClick: prev, disabled: matchCount === 0 },
+    { icon: ChevronDown, label: '下一筆', onClick: next, disabled: matchCount === 0 },
+  ]}
+/>
 ```
 
 | 模式 | Icon | 行為 |
 |------|------|------|
 | 顯示/隱藏密碼 | `Eye` / `EyeOff` | toggle `type="password"` ↔ `type="text"` |
 | 清除內容 | `X` | 清空 value，有值時出現、清空後消失 |
+| 尋找列的上一筆 / 下一筆 | `ChevronUp` / `ChevronDown` | 跳到上 / 下一個相符結果；沒有相符結果時 `disabled`（同 VS Code 尋找框，`../../patterns/element-anatomy/inline-action.spec.md`「Escape hatch」世界級對照） |
 
-清除按鈕消失後不佔位——input 自然擴展。
+清除按鈕消失後不佔位——input 自然擴展。多顆時每一顆與清除 × 同一套（尺寸、右緣距離、色、滑過、焦點框、提示），顆與顆之間 `gap-2`；**不要改用 `endSlot` + `Button`**（長相不同一套，`../../patterns/element-anatomy/inline-action.spec.md`「Same-row consistency rule」）。`endSlot` 只留給宣告式表達不出的（例：框內小鈕當選單觸發），裡面用公開的 `ItemInlineActionButton` / `ItemInlineAction`、不傳 `size`（同檔「Escape hatch」規則）。
 
 endAction(host 內嵌 inline action)vs 獨立 `<Button iconOnly>` 的分界詳 `../../patterns/element-anatomy/inline-action.spec.md`「Inline Action vs Button iconOnly」predicate。
 

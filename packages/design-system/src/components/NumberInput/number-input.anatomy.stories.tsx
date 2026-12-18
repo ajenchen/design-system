@@ -203,7 +203,7 @@ export const Overview = {
                 ['suffix', 'string', '—', '後綴字串（如 % 元）'],
                 ['precision', 'number', '—', '小數位數'],
                 ['locale', 'string', "'en-US'", '數字格式 locale'],
-                ['endAction', 'InlineActionConfig', '—', '右側 inline action（宣告式 API）'],
+                ['endAction', 'InlineActionConfig | InlineActionConfig[]', '—', '右側 inline action（宣告式 API，一顆或陣列、單顆可 disabled）'],
                 ['endSlot', 'ReactNode', '—', '右側自訂 slot（escape hatch，僅 edit 渲染）；與 endAction 互斥，同時傳時 endSlot 優先'],
                 ['disabled', 'boolean', 'false', '原生屬性；mode 未顯式指定時解析為 disabled（顯式 mode prop 永遠最優先，useResolvedFieldMode SSOT）'],
                 ['readOnly', 'boolean', 'false', '原生屬性；mode 未顯式指定、所在 Field 不是 view / readonly 時解析為 readonly（優先序 mode > 有效 disabled > Field 的 view / readonly > readOnly；Field 的 edit 不蓋它）'],

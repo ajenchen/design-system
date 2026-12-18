@@ -108,6 +108,20 @@ Inline action 由宿主元件渲染，消費者只需宣告 intent：
 
 Field 內部根據自己的 size 決定 icon 尺寸、hover 背景大小、視覺層級。消費者不需要知道這些。
 
+**一顆或多顆、單顆停用**(0.1.0-beta.168):Field 的 `endAction` 收一顆或一個陣列(`InlineActionConfig | InlineActionConfig[]`;Row 家族的 `inlineActions` 本來就是陣列,下方「Escape hatch」host 表)。陣列每一顆都是同一支 `ItemInlineAction`,所以尺寸、右緣距離、色、滑過、焦點框、提示、aria-label 與清除 × 完全同一套;顆與顆之間 = 上方「多個 Inline Action 並排」的 `gap-2`(就是外框的元素間距),陣列順序 = 畫面左到右。單顆暫時不能按 → 那一顆傳 `disabled: true`:長相照「互動狀態」表「自身停用」列,走原生 `disabled`(同 `../../components/Button/button.spec.md` 沒給停用原因的停用:Tab 跳過、提示不出);宿主停用 / 唯讀時整組照舊不渲染。
+
+```tsx
+// 尋找列:清除 + 上一筆 / 下一筆,沒有相符結果時上下兩顆停用
+<Input
+  value={query}
+  endAction={[
+    ...(query ? [{ icon: X, label: '清除', onClick: clear }] : []),
+    { icon: ChevronUp, label: '上一筆', onClick: prev, disabled: matchCount === 0 },
+    { icon: ChevronDown, label: '下一筆', onClick: next, disabled: matchCount === 0 },
+  ]}
+/>
+```
+
 ### 實作要求
 
 - 必須是 `<button>` 元素，不是 `<span>` + onClick
@@ -158,6 +172,7 @@ Q3. Row 多大?
 | Host | Context | Primitive | Why |
 |------|---------|-----------|-----|
 | Input / NumberInput / Combobox clear X(Input / NumberInput 由使用端經 `endAction` 傳入,`../../components/Input/input.spec.md`「endAction 的常見模式」清除內容;Combobox 與 Select / DatePicker / TimePicker / LinkInput(2026-11-21 起)是內建 `clearable`,× 同一顆 `FieldClearButton`,PeoplePicker 轉發 Select / Combobox)| Field chrome padding | Inline Action | Embedded |
+| Input 尋找列的上一筆 / 下一筆(使用端經 `endAction` 陣列傳入,與清除 × 並排;沒有相符結果時停用,上方「API 設計」)| Field chrome padding | Inline Action | Embedded,與同框的清除 × 同一類(下方「Same-row consistency rule」)|
 | Tag dismiss X | Pill body | Inline Action(colored host 繼承色)| Embedded |
 | Menu / TreeView / SidebarMenuButton / SelectionItem suffix | Row inline flow | Inline Action | Inline with content |
 | SidebarGroup header chevron | Aux toggle | Inline Action | Inline header toggle |
@@ -206,7 +221,7 @@ Row action 的 affordance 是「次要功能」,不是 primary CTA。Button chro
 
 ### Inline action 共用元件(`ItemInlineAction` / `ItemSuffix`)
 
-Canonical 實作於 `item-anatomy.tsx`,匯出 `ItemInlineAction` / `ItemSuffix`(從 `RowSizeContext` 自動查 icon size / hover bg / tooltip / aria-label / fg-muted → `fg-secondary` 全內建)。
+Canonical 實作於 `item-anatomy.tsx`,匯出 `ItemInlineAction` / `ItemInlineActionButton` / `ItemSuffix`(從 `RowSizeContext` 自動查 icon size / hover bg / tooltip / aria-label / fg-muted → `fg-secondary` 全內建)。`ItemInlineAction` / `ItemInlineActionButton` 自 0.1.0-beta.168 起公開(root 入口匯出),用途只有一個:使用端在宿主 slot 裡畫框內小鈕(下方「Escape hatch」規則);宿主自己畫的那幾顆照舊由宿主渲染。
 
 ```tsx
 // 單一 action
@@ -215,7 +230,7 @@ Canonical 實作於 `item-anatomy.tsx`,匯出 `ItemInlineAction` / `ItemSuffix`(
 <ItemSuffix hoverReveal>{actions.map((a) => <ItemInlineAction action={a} />)}</ItemSuffix>
 ```
 
-**Host 走宣告式 API**(`inlineActions?: InlineActionConfig[]` / `endAction?: InlineActionConfig` prop)— 不自刻 button JSX。已遷移:`SidebarMenuButton` / `Input` / `NumberInput`(input.tsx / number-input.tsx 用 endAction InlineActionConfig)、`Tag`(2026-05-01:宣告式 `onRemove` + 內部 `ItemInlineActionButton`,見 tag.tsx)。`LinkInput` / `Combobox` 屬下方「不適用清單」(右側 chrome 獨佔),內建 inline action 已直接消費 `ItemInlineAction` primitive——無 pending。
+**Host 走宣告式 API**(`inlineActions?: InlineActionConfig[]` / `endAction?: InlineActionConfig | InlineActionConfig[]` prop)— 不自刻 button JSX。已遷移:`SidebarMenuButton` / `Input` / `NumberInput`(input.tsx / number-input.tsx 用 endAction InlineActionConfig,一顆或陣列)、`Tag`(2026-05-01:宣告式 `onRemove` + 內部 `ItemInlineActionButton`,見 tag.tsx)。`LinkInput` / `Combobox` 屬下方「不適用清單」(右側 chrome 獨佔),內建 inline action 已直接消費 `ItemInlineAction` primitive——無 pending。
 
 ### Dismiss canonical — X close only
 
@@ -268,16 +283,16 @@ hook `check_story_invariants.sh` R1(原 `check_story_anatomy.sh` 規則 B,已 fo
 
 **90% case 走 `InlineActionConfig` 宣告式 API**(host 根據 size tier 自動渲染 — 視覺一致 / a11y 內建 / drift 杜絕)。
 
-少數 config 結構表達不出的場景:
+一顆或多顆「按了就執行」的框內小鈕都由宣告式表達(Field `endAction` 收陣列、Row `inlineActions` 本來就是陣列;上方「API 設計」),不走 slot。少數 config 結構表達不出的場景:
 - 自訂 popover trigger(DropdownMenuTrigger asChild + 自家 anchor)
-- 多 tier 動作(stepper button group / 多個 chevron)
+- 多 tier 動作(stepper button group)
 - 跟 host 自帶 chrome 互動的元素(如 Combobox 的 ChevronDown 不屬 endAction)
 
 **Canonical**:每個 inline-action host 必須提供 `xxxSlot?: React.ReactNode` 作 escape hatch:
 
 | Host family | Config prop | Escape hatch slot prop |
 |---|---|---|
-| Field family(Input / NumberInput) | `endAction?: InlineActionConfig` | `endSlot?: React.ReactNode` |
+| Field family(Input / NumberInput) | `endAction?: InlineActionConfig \| InlineActionConfig[]` | `endSlot?: React.ReactNode` |
 | Row family(TreeView.TreeItem / SidebarMenuButton)| `inlineActions?: InlineActionConfig[]` | `inlineActionsSlot?: React.ReactNode` |
 
 DatePicker / Combobox / Select / TimePicker / LinkInput 沒有 `endAction` / `endSlot` prop(右側由元件自帶 chrome 獨佔),見下方「不適用清單」。
@@ -285,11 +300,26 @@ DatePicker / Combobox / Select / TimePicker / LinkInput 沒有 `endAction` / `en
 ```tsx
 // ✅ 90% case
 <Input endAction={{ icon: X, label: '清除', onClick: handleClear }} />
+<Input endAction={[{ icon: ChevronUp, label: '上一筆', onClick: prev }, { icon: ChevronDown, label: '下一筆', onClick: next }]} />
 <TreeItem inlineActions={[{ icon: MoreVertical, label: '更多', onClick: ... }]} />
 
-// ✅ 10% case(escape hatch)
-<Input endSlot={<DropdownMenuTrigger asChild><MyChevron /></DropdownMenuTrigger>} />
-<TreeItem inlineActionsSlot={<MyCustomActionGroup />} />
+// ✅ 10% case(escape hatch):框內小鈕當選單觸發 —— 公開的 ItemInlineActionButton,不傳 size;提示由使用端包,TooltipTrigger 放最內側
+<Input
+  endSlot={
+    <DropdownMenu>
+      <Tooltip>
+        <DropdownMenuTrigger asChild>
+          <TooltipTrigger asChild>
+            <ItemInlineActionButton icon={ChevronDown} aria-label="縮放選項" overlayTrigger />
+          </TooltipTrigger>
+        </DropdownMenuTrigger>
+        <TooltipContent>縮放選項</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent>…</DropdownMenuContent>
+    </DropdownMenu>
+  }
+/>
+<TreeItem inlineActionsSlot={<><ItemInlineAction action={{ icon: Plus, label: '新增頁面', onClick: add }} />{/* + 上面那種選單觸發 */}</>} />
 ```
 
 **規則**:
@@ -297,7 +327,8 @@ DatePicker / Combobox / Select / TimePicker / LinkInput 沒有 `endAction` / `en
 - `disabled / readonly` 模式 / Sidebar `collapsible=icon` 模式跟 config 一致(slot 也要被相同條件隱藏)
 - Reveal 模式(`actionsReveal="hover"`)、絕對定位 chrome 跟 config 共用,consumer 不需重做
 - Padding budget(Sidebar)slot mode 量插槽實際寬度預留(2026-12-03 起;之前的做法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段),consumer 不再補
-- 視覺一致性 by consumer — 但 **app-code 不可直接 import L3 primitive**(`ItemInlineActionButton` / `ItemInlineAction` / `RowSizeProvider`),由 `check_canonical_propagation.sh` E.2(原 `check_l3_primitive_import`,已 folded,P0 BLOCK)攔截。需要視覺一致 inline-action button 時,(a) 用 host 自帶 slot(此 escape hatch)、(b) 用 `<Button iconOnly variant="text" />`、(c) 走 spec rationale 例外申請
+- **slot 裡的框內小鈕用公開的 `ItemInlineAction`(一般一顆:按鈕 + 提示 + aria-label 全內建)/ `ItemInlineActionButton`(要接 Radix `asChild` 的觸發鈕;沒有提示,使用端包 Tooltip,TooltipTrigger 放最內側 —— 放外側它的 `data-state` 蓋掉選單開著的 `data-state`,`../../lib/toggle-under-tooltip.tsx` 檔頭),都不傳 `size`**:宿主把 slot 包在 `RowSizeProvider` 裡(Field 傳欄位的 size;Row 宿主整棵子樹本來就有),尺寸、右緣距離、色、滑過、焦點框跟宿主自己畫的那幾顆同一套。**`Button` 不放進框內 / 列內 slot**:長相不同一套(滑過底色、圖示色都不同,上方「Same-row consistency rule」),不是視覺一致的替代品。
+- **app-code 不可直接 import 宿主的接線零件**(`RowSizeProvider` 與 `item-anatomy.tsx` 其他標 `@internal` 的符號,root 入口不匯出;生成的排除清單 = `../../index.ts` 的 `patterns/element-anatomy:` 註解列),由 `check_canonical_propagation.sh` E.2(原 `check_l3_primitive_import`,已 folded,P0 BLOCK)攔截;刻意使用走檔頭 `// @l3-import-allow: <理由>`(`ds-canonical/rules/ui-development.md`「Root barrel front-door 排除」的「另外包裝過 + 自行確認」)
 
 **現況清單**(2026-04-25 補完):
 - ✅ `Input.endSlot`
@@ -307,13 +338,14 @@ DatePicker / Combobox / Select / TimePicker / LinkInput 沒有 `endAction` / `en
 
 **不適用清單**:DatePicker / Combobox / Select / TimePicker / LinkInput 右側由元件自帶 chrome 獨佔(Calendar / ChevronDown / Clock 等 intrinsic affordance;LinkInput 連結狀態是編輯入口 Pencil),不開放 consumer 放置 endAction/endSlot — 這些元件的 inline-action 需求走**內建 clear X**(consumer 透過 `clearable` prop opt-in;五個都有,LinkInput 2026-11-21 起、只在打字狀態框裡有字時出現,`../../components/LinkInput/link-input.spec.md`「可清除(clearable)」;× 是同一顆 `../../components/Field/field-clear-button.tsx` `FieldClearButton`)或 `<Button iconOnly />` 放在 Field 外側。Escape hatch canonical 不涵蓋此類 host(本質上非 consumer-facing slot)。
 
-**世界級對照**: <!-- @benchmark-unverified -->
-- Material UI:`InputAdornment` ReactNode slot(無 config,純 escape hatch 派 — 我們的 90/10 比 Material 更有結構)
-- Polaris:`TextField.connectedRight` ReactNode 只接 Button,但無 config-based 簡化,API 一致性差
-- Ant Design:`Input.suffix` ReactNode slot,跟 Material 同派
-- Atlassian:`Textfield.elementAfterInput` ReactNode
+**世界級對照**(2026-12-18 讀,一手原始碼、釘 commit):各家讓使用端在框內加的鈕,都是**宿主自己內建那幾顆用的同一個公開零件**,尺寸跟宿主走 —— 本節「slot 裡用公開的 ItemInlineAction / ItemInlineActionButton、不傳 size」與 Field `endAction` 收陣列對齊的就是這件事:
+- **Primer**:`TextInput` 的 `trailingAction` 收「A `TextInput.Action` button that renders inside the input after the typing area」([TextInput.tsx#L55-L58](https://github.com/primer/react/blob/812664d2de7be7423523f15c5a1cfa4e13ee56a7/packages/react/src/TextInput/TextInput.tsx#L55-L58)),`TextInput.Action` 公開掛在元件上([#L303-L305](https://github.com/primer/react/blob/812664d2de7be7423523f15c5a1cfa4e13ee56a7/packages/react/src/TextInput/TextInput.tsx#L303-L305)),內部是固定 `size="small"` 的 IconButton、提示由 aria-label 來([TextInputInnerAction.tsx#L86-L100](https://github.com/primer/react/blob/812664d2de7be7423523f15c5a1cfa4e13ee56a7/packages/react/src/internal/components/TextInputInnerAction.tsx#L86-L100))。
+- **Mantine**:`Input.ClearButton` 公開([Input.tsx#L443](https://github.com/mantinedev/mantine/blob/5630fbd5433ff6fd6d0c8897b5197c220bf8c0e3/packages/@mantine/core/src/components/Input/Input.tsx#L443)),尺寸讀宿主的 `InputContext`(`size || ctx?.size`,[InputClearButton.tsx#L30](https://github.com/mantinedev/mantine/blob/5630fbd5433ff6fd6d0c8897b5197c220bf8c0e3/packages/@mantine/core/src/components/Input/InputClearButton/InputClearButton.tsx#L30)、[#L41](https://github.com/mantinedev/mantine/blob/5630fbd5433ff6fd6d0c8897b5197c220bf8c0e3/packages/@mantine/core/src/components/Input/InputClearButton/InputClearButton.tsx#L41))—— 同本 DS 宿主給 `RowSizeProvider`。
+- **MUI**:Autocomplete 內建的清除鈕與下拉鈕都是 `styled(IconButton)`([Autocomplete.js#L240](https://github.com/mui/material-ui/blob/99f0a76f57ae68976d0aa974ce74278b8ef157d4/packages/mui-material/src/Autocomplete/Autocomplete.js#L240)、[#L249](https://github.com/mui/material-ui/blob/99f0a76f57ae68976d0aa974ce74278b8ef157d4/packages/mui-material/src/Autocomplete/Autocomplete.js#L249)),使用端在 adornment 裡放的也是同一顆公開 IconButton,靠 `edge="end"` 的負邊距貼齊右緣([IconButton.js#L92-L101](https://github.com/mui/material-ui/blob/99f0a76f57ae68976d0aa974ce74278b8ef157d4/packages/mui-material/src/IconButton/IconButton.js#L92-L101))。
+- **VS Code**:尋找框的 `additionalToggles?: Toggle[]`([findInput.ts#L37](https://github.com/microsoft/vscode/blob/47cf821645b79f626aa7f519555ab69ca0d4dc89/src/vs/base/browser/ui/findinput/findInput.ts#L37))與內建的大小寫 / 全字 / 正規式三顆放進同一個 `controls` 容器([#L186-L198](https://github.com/microsoft/vscode/blob/47cf821645b79f626aa7f519555ab69ca0d4dc89/src/vs/base/browser/ui/findinput/findInput.ts#L186-L198)、[#L278](https://github.com/microsoft/vscode/blob/47cf821645b79f626aa7f519555ab69ca0d4dc89/src/vs/base/browser/ui/findinput/findInput.ts#L278))= 宣告式陣列、同一套長相;上一筆 / 下一筆在沒有相符結果時停用([findWidget.ts#L537-L538](https://github.com/microsoft/vscode/blob/47cf821645b79f626aa7f519555ab69ca0d4dc89/src/vs/editor/contrib/find/browser/findWidget.ts#L537-L538))。(VS Code 自己把上一筆 / 下一筆放在框外的 `find-actions`,[#L1093-L1099](https://github.com/microsoft/vscode/blob/47cf821645b79f626aa7f519555ab69ca0d4dc89/src/vs/editor/contrib/find/browser/findWidget.ts#L1093-L1099);放框內或框外是產品的選擇,本節只管放框內時長相同一套。)
+- 反例 **Ant Design**:`Input.suffix` 收任意節點,官方範例的尾端圖示靠使用端手寫顏色 `rgba(0,0,0,.45)`([presuffix.tsx#L10-L12](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/demo/presuffix.tsx#L10-L12))—— 沒有公開的同一顆零件,長相交給每個使用端各寫一次,就是本節要擋的漂移。
 
-我們採「config-first + slot escape hatch」屬刻意 deviation,rationale:90% case 宣告式 API 阻止 visual drift / a11y 漏失;10% case 仍提供逃生口,不強迫 consumer fork 元件。
+我們採「config-first + slot escape hatch」:90% case 宣告式 API(一顆或陣列)阻止 visual drift / a11y 漏失;10% case 的 slot 裡也用宿主同一顆公開零件,不強迫 consumer fork 元件、也不讓 slot 變成長相的破口。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

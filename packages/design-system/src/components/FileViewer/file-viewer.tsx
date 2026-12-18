@@ -26,6 +26,7 @@ import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
@@ -256,7 +257,10 @@ const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels })
           — Input body 可自由打字(chevron 是 Input 內部 element,body 區域 click 不觸發 menu)
           — Chevron 是 inline action,同時是 DropdownMenuTrigger → menu 精確 anchor 在 chevron 下方
           — 靠 Radix asChild + ItemInlineActionButton:視覺是 Input + endAction,行為是 chevron-as-trigger
-          — 完全對齊 user 2026-04-21「應該只有inline aciton 可以觸發選單才對,然後選單要按原則對齊inline action」 */}
+          — 完全對齊 user 2026-04-21「應該只有inline aciton 可以觸發選單才對,然後選單要按原則對齊inline action」
+          — 0.1.0-beta.168:寫法 = 公開的 slot 框內小鈕寫法(inline-action.spec.md「Escape hatch」規則):不傳 size(Input 把 endSlot 包在
+            RowSizeProvider 裡,跟 Input size="sm" 同一檔);補提示(inline-action.spec.md「實作要求」必須有 Tooltip;旁邊 − / + 是 Button iconOnly,本來就有),
+            TooltipTrigger 放最內側(放外側它的 data-state 蓋掉選單開著的 data-state,lib/toggle-under-tooltip.tsx 檔頭;同 TreeView 補的 ⋯) */}
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         {/* maxLength 限縮(2026-07-09 user 要求:找合理最大值避免無限輸入(轉述)):跟內容寬(width="hug")下輸入框寬度隨字數長,
             無上限則可無限打字撐爆 toolbar。max 合法值「400%」= 4 字(對齊 ZOOM_PRESETS / ImageRenderer MAX_SCALE 400;
@@ -279,14 +283,18 @@ const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels })
           }}
           className="text-center tabular-nums"
           endSlot={
-            <DropdownMenuTrigger asChild>
-              <ItemInlineActionButton
-                icon={ChevronDown}
-                aria-label={labels.zoomMenu}
-                size="sm"
-                overlayTrigger
-              />
-            </DropdownMenuTrigger>
+            <Tooltip>
+              <DropdownMenuTrigger asChild>
+                <TooltipTrigger asChild>
+                  <ItemInlineActionButton
+                    icon={ChevronDown}
+                    aria-label={labels.zoomMenu}
+                    overlayTrigger
+                  />
+                </TooltipTrigger>
+              </DropdownMenuTrigger>
+              <TooltipContent>{labels.zoomMenu}</TooltipContent>
+            </Tooltip>
           }
         />
         {/* data-theme="dark":DropdownMenuContent 走 Portal 到 document body 外,

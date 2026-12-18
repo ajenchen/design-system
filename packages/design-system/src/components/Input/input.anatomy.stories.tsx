@@ -179,8 +179,8 @@ export const Overview = {
                 ['error', 'boolean', 'false', '紅色邊框僅 edit 模式生效；aria-invalid 不分 mode（readonly / disabled 渲染的 input 同樣帶）'],
                 ['size', "'sm' | 'md' | 'lg'", "'md'", '高度與字體，與 Button 共用 field-height token'],
                 ['startIcon', 'LucideIcon', '—', '左側靜態 icon，fg-muted，pointer-events-none'],
-                ['endAction', 'InlineActionConfig', '—', '右側 inline action（宣告式 API），僅 edit 模式渲染；loading=true 或傳 endSlot 時被覆蓋'],
-                ['endSlot', 'ReactNode', '—', '右側自訂 slot（escape hatch，如 DropdownMenuTrigger）；與 endAction 互斥，同時傳會優先'],
+                ['endAction', 'InlineActionConfig | InlineActionConfig[]', '—', '右側 inline action（宣告式 API，一顆或陣列、單顆可 disabled），僅 edit 模式渲染；loading=true 或傳 endSlot 時被覆蓋'],
+                ['endSlot', 'ReactNode', '—', '右側自訂 slot（escape hatch，如 DropdownMenuTrigger + ItemInlineActionButton，尺寸跟欄位）；與 endAction 互斥，同時傳會優先'],
                 ['loading', 'boolean', 'false', 'async 驗證中：endAction slot 自動塞 CircularProgress + aria-busy，input 仍可編輯'],
                 ['width', "'fill' | 'hug' | number", "'fill'", 'fill 撐滿 / hug 寬度隨內容（field-sizing:content；用於 inline edit，禁用於表單 Field）/ 數字 = 固定寬 px'],
               ].map(([p, t, d, desc]) => (

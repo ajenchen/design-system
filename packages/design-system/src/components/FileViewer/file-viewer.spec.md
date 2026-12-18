@@ -248,7 +248,7 @@ Shell 看到 `pageNumber` capability 時自動在 toolbar 顯示 page navigator(
 **消費 DS primitive**:
 - `<Button>` iconOnly size="sm" 作 ± 按鈕(Minus / Plus icon,disabled 於邊界)
 - `<Input size="sm" width="hug">` 作 % 輸入(跟內容寬 = 隨輸入文字寬;Toolbar inline editing canonical)
-- Input `endSlot` escape hatch 包 `<DropdownMenuTrigger asChild>` + `<ItemInlineActionButton icon={ChevronDown}>` 作 chevron(非宣告式 `endAction`——chevron 同時是 DropdownMenu trigger,需 asChild 把 trigger 行為掛到 inline action)
+- Input `endSlot` escape hatch 包 `<DropdownMenuTrigger asChild>` + `<ItemInlineActionButton icon={ChevronDown} overlayTrigger>` 作 chevron(非宣告式 `endAction`——chevron 同時是 DropdownMenu trigger,需 asChild 把 trigger 行為掛到 inline action)。寫法就是使用端也能用的公開寫法(`../../patterns/element-anatomy/inline-action.spec.md`「Escape hatch」規則,0.1.0-beta.168):不傳 `size`(Input 把 slot 包在 `RowSizeProvider` 裡,跟 Input 的 sm 同一檔)、外包 Tooltip(名稱同 `aria-label`;TooltipTrigger 放最內側),與旁邊 ± 的 Button iconOnly 一樣滑過有提示
 - `<DropdownMenu>` 作 preset + fit 選單
 
 ### 互動規則

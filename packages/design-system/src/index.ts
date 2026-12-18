@@ -713,6 +713,8 @@ export {
   ItemAvatar,
   ItemContent,
   ItemIcon,
+  ItemInlineAction,
+  ItemInlineActionButton,
   ItemLabel,
   ItemPrefix,
   ItemSuffix,
@@ -729,6 +731,8 @@ export type {
   ItemAvatarProps,
   ItemContentProps,
   ItemIconProps,
+  ItemInlineActionButtonProps,
+  ItemInlineActionProps,
   ItemSuffixHoverGroup,
   ItemSuffixProps,
   RowSize,
@@ -826,15 +830,12 @@ export type {
 //   - lib/composite-field-focus.ts:useOwnTreeEvents(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/i18n/i18n-context.tsx:resolveI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/i18n/i18n-context.tsx:useI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
-//   - patterns/element-anatomy:ItemInlineAction
-//   - patterns/element-anatomy:ItemInlineActionButton
-//   - patterns/element-anatomy:ItemInlineActionButtonProps
-//   - patterns/element-anatomy:ItemInlineActionProps
 //   - patterns/element-anatomy:REVEAL_WHILE_POPUP_OPEN
 //   - patterns/element-anatomy:ROW_END_BLOCK_WHEN_DESCRIBED
 //   - patterns/element-anatomy:RowAvatarScope
 //   - patterns/element-anatomy:RowSizeProvider
 //   - patterns/element-anatomy:hoverRevealSelfClassName
+//   - patterns/element-anatomy:inlineActionList
 //   - patterns/element-anatomy:prefixBlockAlign
 //   - patterns/element-anatomy:rowEndSuffixStyle
 //   - patterns/element-anatomy:useRowAvatarScope

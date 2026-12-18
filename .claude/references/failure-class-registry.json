@@ -3156,8 +3156,51 @@
  },
  {
   "ref": "packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Real case 表",
-  "sha": "9ce869409a64",
-  "reason": "DS 內行內動作用法的一覽表(哪個元件、放哪一格、用哪種鈕、出處),是清單、不是可判的條件;目前沒有程式宣告實作這一段(0.1.0-beta.168 BL-599 規格核對必修把 FileItem compact 那列的舊寫法更正時判)"
+  "sha": "e65de422ef60",
+  "reason": "DS 內行內動作用法的一覽表(哪個元件、放哪一格、用哪種鈕、出處),是清單、不是可判的條件;目前沒有程式宣告實作這一段(0.1.0-beta.168 BL-599 規格核對必修把 FileItem compact 那列的舊寫法更正時判);0.1.0-beta.168 fieldacts 加「Input 尋找列的上一筆 / 下一筆」一列時重判,仍是清單"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#API 設計",
+  "sha": "70c5b9890451",
+  "reason": "宣告式寫法的說明與範例(宿主渲染、使用端只宣告 intent;Field 的 endAction 收一顆或陣列、陣列順序 = 畫面左到右、單顆 disabled),沒有另外可判的條件:陣列與 disabled 由型別層擋(InlineActionConfig | InlineActionConfig[]、disabled?: boolean;npm run build:lib),停用的樣子是 ItemInlineActionButton 既有的停用樣式(本段不另定);AI 在使用端寫多顆框內小鈕時照這段用陣列、不改走 endSlot + Button(0.1.0-beta.168 fieldacts 新寫時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Inline action 共用元件",
+  "sha": "f2ecc08d860c",
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:inline-action-hand-craft-invariant 守「Host 走宣告式 API」那一句(本段 @implements 引文);匯出清單與「ItemInlineAction / ItemInlineActionButton 自 0.1.0-beta.168 起公開、用途只有宿主 slot」的匯出面由 gen-design-system-barrel --check 照 @internal 標記守,app-code import 排除清單上的接線零件由 check_canonical_propagation.sh E.2 擋;「已遷移」清單是現況紀錄;只放進宿主 slot 這件事由 AI 寫使用端時照做(0.1.0-beta.168 fieldacts 改寫時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Escape hatch",
+  "sha": "12a0d498bfa6",
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:check_canonical_propagation.sh E.2 守「app-code 不可直接 import 宿主的接線零件」那一句(本段 @implements 引文;hooks:test E.2.1–E.2.8,含排除清單讀不到時 exit 70);其餘是宣告式優先、何時改用 slot 的說明、宿主對照表、範例程式碼、世界級對照與理由,沒有可判的條件;「slot 裡用公開 ItemInlineAction / ItemInlineActionButton、不傳 size」「Button 不放進框內 / 列內 slot」目前沒有閘(inline-action-hand-craft-invariant 不分析 slot 內容,記追蹤),AI 在使用端寫 slot 時照做(0.1.0-beta.168 fieldacts 改寫時判)"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/ui-development.md#Public component vs Internal primitive canonical",
+  "sha": "db4d493550dd",
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:gen-design-system-barrel 守 internal 不進 root barrel 與符號級 @internal 排除(本段 @implements 引文;--check 與 test-gen-design-system-barrel),auto_regen_ds_barrel.sh 守重產時機,check_naming_and_abstraction.sh 守 internal 的 story title;其餘是 public / internal 的判準說明、例子清單(本版 public 例子加 ItemInlineAction / ItemInlineActionButton、internal 例子只剩 RowSizeProvider)與對標出處,沒有另外可判的條件;AI 判一個匯出該不該公開時照判準(0.1.0-beta.168 fieldacts 改寫時判)"
+ },
+ {
+  "ref": "packages/design-system/src/components/Field/field-controls.spec.md#endAction",
+  "sha": "c4f09d62c7a1",
+  "reason": "Field 右側 inline action 的寫法說明(宣告式、一顆或陣列、Field 傳 size、endSlot 由宿主包 RowSizeProvider、色、disabled / readonly 不渲染、Tag dismiss 特例),沒有另外可判的條件:陣列與 disabled 由型別層擋,尺寸 / 色 / 滑過底色由 ItemInlineActionButton 查表(inline-action.spec.md「尺寸對照」「Icon 色彩」;本包修前修後量測 16 / 18 / fg-muted → fg-secondary);AI 在使用端照寫(0.1.0-beta.168 fieldacts 改寫時判,順手把 hover 色更正成 fg-secondary)"
+ },
+ {
+  "ref": "packages/design-system/src/components/FileViewer/file-viewer.spec.md#結構(2026-04-21 canonical)",
+  "sha": "d57091d1a2d9",
+  "reason": "縮放列的結構圖與消費哪些 DS primitive 的清單,沒有可判的條件;本版改寫的是 ⌄ 的寫法(公開 ItemInlineActionButton、不傳 size、外包 Tooltip、TooltipTrigger 放最內側),畫面由 visual baseline fileviewer-open-snapshot 與本包量測(圖示 16、滑過底色 18、右緣 13、提示「開啟縮放選單」、選單開著時 data-state=open)讀回(0.1.0-beta.168 fieldacts 改寫時判)"
+ },
+ {
+  "ref": "packages/design-system/src/components/Input/input.spec.md#endAction 的常見模式",
+  "sha": "8ac96e7fcd6b",
+  "reason": "Input 右側 inline action 的常見寫法(清除、顯示密碼、尋找列上一筆 / 下一筆)與範例表,沒有另外可判的條件:陣列與 disabled 由型別層擋;「不要 endSlot + Button」目前沒有閘(同 inline-action.spec.md「Escape hatch」,記追蹤),AI 在使用端照寫(0.1.0-beta.168 fieldacts 改寫時判)"
+ },
+ {
+  "ref": "packages/design-system/src/components/NumberInput/number-input.spec.md#禁止事項",
+  "sha": "2a7fa455efce",
+  "reason": "禁止事項清單(非算術數字改用 Input、precision 上限、DataTable 對齊、prefix / suffix 擇一、百分比存法、不自加 step 鈕)是 AI 選元件與寫使用端時的判斷,沒有可判的條件;本版「不自加 step 鈕」那一條補 slot 裡用公開 ItemInlineAction / ItemInlineActionButton、不傳 size 與一般框內小鈕用陣列(0.1.0-beta.168 fieldacts 改寫時判)"
  },
  {
   "ref": "packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Chrome dismiss size canonical",
