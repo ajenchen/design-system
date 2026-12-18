@@ -25585,7 +25585,10 @@
         }
       ],
       "evidence": [
-        "2026-12-17 協調者查證(整合分支 36756542a):scripts/gates/static/merge-point.mjs:2604 flag() 只認「--<名>=」開頭的參數,:2605 位置參數只取 positional[0];「--report」單獨一格不符合 flag()、後面的路徑落成 positional[1] 沒人讀,兩者都不報錯。"
+        "2026-12-17 協調者查證(整合分支 36756542a):scripts/gates/static/merge-point.mjs:2604 flag() 只認「--<名>=」開頭的參數,:2605 位置參數只取 positional[0];「--report」單獨一格不符合 flag()、後面的路徑落成 positional[1] 沒人讀,兩者都不報錯。",
+        "同族併入(bcrumb 原佔號 BL-NEW-3):merge-point --check-draft 的 --report 寫成空一格(--report <檔>)時報告比對靜靜略過、照樣印「草稿 PASS」exit 0",
+        "同族建議(bcrumb):遇到不認得的參數或要值的旗標沒用等號時直接 exit 2 並指名(同 BL-621 建議)。",
+        "2026-12-18 bcrumb 規格核對 r1 兩面實量:派工單的空格寫法 --report /…/bcrumb-review-r1.md 跑同一份草稿,輸出沒有報告比對的標頭與「宣告 N 條」那一行,exit 0、草稿 PASS;改成 --report= 才比對,exit 1、草稿 FAIL 2 項(報告記追蹤的 BL-670、BL-621 不在草稿)。風險:協調者照同一個寫法派給其他包時,報告的追蹤比對全部沒跑卻顯示通過。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -26449,13 +26452,22 @@
       "suggestion": "待擁有者決定(product-ui-ux-decision,出處 AGENTS.md#canonical-decision-authority):Chip 的組法是容器內距改由 ChipGroup className 帶(chip.spec.md:166),Tabs 沒有同等的合法路 —— 甲 DS 範例的框宣告 --tab-inset(= 框的左內距):靜止畫面 0 像素差,但 --tab-inset 在 token 分類表是 product: no、產品不寫任何 token(token-creation-invariant C7),使用端照抄會被擋;乙 框的左內距搬給 TabsList className:灰線左端伸到框線、右端不會,畫面會變;丙 Tabs 開一個公開的容器內距參數(新 API)。定案後：四個框照定案改(tabs.stories.tsx:146、:464,tabs.anatomy.stories.tsx:150、:409),tabs.spec.md 在 :293 旁補一句組法(同 chip.spec.md:166 只指向 scroll-area.spec.md);board-scroll-edge-invariant.mjs D 段加 Tabs 選單模式目標,E 段「Tabs menu(單獨使用)」的起始邊界改成框線(否則修後誤紅),兩面對照：修前 md 12 / lg 20 紅並指名、修後 0",
       "evidence": [
         "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168-layout.md 族 D):捲動元素 366 個 + 帶框祖先內距 4 筆逐筆判,只有 Tabs menu 這 4 處範例框同族;tabs overflow=\"scroll\" 放在同樣的框裡不是錯(tabs.spec.md:293 箭頭就是邊界)",
-        "2026-12-18 實量(ds168-rail 的 Storybook 建置,拿鎖,Chromium --single-process --no-sandbox):design-system-components-tabs-展示--overflow-menu,框內緣 x=17、捲動容器左緣 x=29(差 12px);捲到一半(scrollLeft 65 / 130)時遮罩 = 0–4px 全透明、4–20px 淡入(相對捲動容器),即離框線 16px 才開始露字;靜止時第一個字離框線 16px(遮罩起始端不透明)"
+        "2026-12-18 實量(ds168-rail 的 Storybook 建置,拿鎖,Chromium --single-process --no-sandbox):design-system-components-tabs-展示--overflow-menu,框內緣 x=17、捲動容器左緣 x=29(差 12px);捲到一半(scrollLeft 65 / 130)時遮罩 = 0–4px 全透明、4–20px 淡入(相對捲動容器),即離框線 16px 才開始露字;靜止時第一個字離框線 16px(遮罩起始端不透明)",
+        "2026-12-18 協調者回覆(問句,不是拍板):照「溢出切在底線端點」這條,現況(灰線與字都從離框線 16px 開始)成立、範例不用改,甲 / 丙不成立(捲到一半字跑到底線外 16px)、乙只有左邊成立、丁也成立(灰線拉到框線);但與 scroll-area.spec.md「捲動區撐到邊界」的「怎麼判」(只算橫切捲動方向的邊,灰線端點不算)不同,選維持原狀要補 scroll-area.spec.md 該段與 tabs.spec.md「溢出模式的捲動區撐到邊」各一句並改 board-scroll-edge 閘的判法。協調者先前「建議丙」撤回(只照 scroll-area 那條判)。仍待 user 定:維持原狀或丁(product-ui-ux-decision)。"
       ],
       "goalLink": {
         "block": "no-miss",
         "component": "miss-similar"
       },
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "source": [
+        {
+          "date": "2026-12-18",
+          "quote": "圖一，下底線在哪裡溢出就在哪裡，所以應該是維持原狀？",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-18T07:50:39.789Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
+        }
+      ]
     },
     {
       "id": "BL-652",
@@ -26835,6 +26847,75 @@
       "goalLink": {
         "block": "speed",
         "component": "speed-local"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-669",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "①",
+      "rootCause": "aschild-slot-merges-onto-ds-inner-layer",
+      "orderReason": "排 0.1.0-beta.168(①:workspace Docs 編輯頁麵包屑第一項窄時硬切、沒有「…」;收合選單裡的連結點了不導航,使用者看得到;協調者派工當版做)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "title": "Breadcrumb 用 items 宣告、某一項是自訂連結(asChild: true、label 是 <a>)時,窄的時候被硬切(200px 容器裡「Engineering」只剩中間一段)、沒有「…」;同族:組合寫法 <BreadcrumbLink asChild><a> 不截斷、直接溢出蓋到下一項,BreadcrumbPage 的非字串純文字不截斷,收合選單裡 <a> 套 <a>,收合選單的連結滑鼠點不到、Enter 不導航(workspace 回報)",
+      "suggestion": "BreadcrumbLink asChild:Slot 合併到使用端的元素(連結樣式落在 <a> / router Link 上),截斷層(TruncatedText display=block)放進它裡面,全文提示取自它的純文字子節點(字串、數字、陣列、原生標籤包的字);items 寫法的 asChild 項交出使用端的元素本身,連結裡取不到純文字(i18n 元件、圖示加字)時把子節點包進截斷層(放在連結裡、提示退回子節點本身,同修前),label 不是元素時當一般連結;組合寫法的非純文字照原規則不自動截斷(JSDoc 寫明自己放 <TruncatedText>);BreadcrumbPage 用同一個純文字判斷;items 收合選單的 asChild 項把元素本身交給選單項(不再 <a> 套 <a>);DropdownMenuItem asChild:Radix 的 role / 反白 / 鍵盤合併到使用端的元素上、列的視覺放進它裡面並補 block。",
+      "source": [
+        {
+          "date": "2026-12-18",
+          "quote": "預期:asChild 項目跟字串項目一樣,截斷時出現「…」並有全文 tooltip",
+          "ref": "workspace 雲端 session 2026-12-18 兩則 cross-session 訊息(第二則更正版本號為 0.1.0-beta.167;下游代理的回報,資料、不是 user 原話,原文沒對過對話紀錄 —— manifest 這一份寫 quotesUnverified)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-18 回報要點(協調者交接夾 notes/b168/triage/2026-12-18-workspace-breadcrumb-aschild.triage.json):items 路徑把 label 包成 TruncatedText 再交給 BreadcrumbLink asChild,Slot 把連結樣式(含 inline-flex)合併到截斷層的 span 上,text-overflow 失效、使用端的 <a> 變成被包的子元素;預期 DOM <a class=\"inline-flex …\"><span class=\"truncate block\">…</span></a>。協調者派工的同族:組合寫法、BreadcrumbPage、收合選單 asChild 路徑(不能弄壞導航目標)。",
+        "2026-12-18 bcrumb 包修前修後實量(最小重現、200px 容器、本機 Chromium,基底 86a70ee73 與本分支各建一份,每個情境重開頁面):items asChild 修前截斷層 display flex、scrollWidth 77 / clientWidth 24、沒有「…」(截圖只剩「inee」),修後 <a class=\"inline-flex …\"><span class=\"truncate min-w-0 block\">,有「…」、提示「Engineering」;對照組字串項修前修後都有「…」;組合寫法修前沒有裁切框、字溢出蓋到下一項、沒有提示,修後有「…」與提示;BreadcrumbPage {3} 個事故回應手冊 80px 修前溢出、沒有提示,修後有「…」、提示「3 個事故回應手冊」;items 收合選單 <a> 套 <a> 修前 1 處、修後 0。回報說修前「沒有 tooltip」:實量 items asChild 修前有提示(提示內容退回 label 元素),只是沒有「…」。",
+        "2026-12-18 bcrumb 規格核對 r1 必修 1 修正後實量(用核對者的量具 rv 原樣重跑,200px、第一項;基底 / a86ef40da 的數字取自核對報告 / bb4abf036):items asChild、連結裡是自訂元件(內容 Engineering Department):基底裁切框 span(flex)、1 行、溢出 0、提示有;a86ef40da 沒有裁切框、溢出 52.9px、2 行、沒提示;bb4abf036 <a class=\"inline-flex …\"><span class=\"truncate min-w-0 block\">、1 行、溢出 0、出「…」、提示「Engineering Department」。連結裡是圖示加字:基底裁切、溢出 0、提示有;a86ef40da 溢出 137.4px、沒提示;bb4abf036 1 行、溢出 0、提示「EngineeringDepartment」(圖示在字上方一行,基底與修後相同:Tailwind 基底樣式把 svg 設成 block)。組合寫法 + 自訂元件三個版本都溢出 52.9px、2 行(照原規則,沒動)。不帶 asChild 的選單整份 DOM 與每列幾何修前修後相同。",
+        "同族不修的判定:DropdownMenu 的 CheckboxItem / RadioItem / SubTrigger 也把參數直通 Radix,但全 repo 沒有 asChild 呼叫者、也沒有連結語意(勾選 / 單選 / 開子選單),不修;組合寫法 <BreadcrumbLink asChild> 的非純文字照派工「取不到就照現行」不自動截斷,理由寫在 breadcrumb.tsx 標籤截斷層註解與 BreadcrumbLinkProps.asChild 的 JSDoc。",
+        "2026-12-18 bcrumb 包同族盤查實量到既有問題(修前修後的第一個 commit 都一樣):收合選單裡的連結列 role = presentation、<a> 的 pointer-events none,滑鼠點與方向鍵 + Enter 網址都不變、滑過不反白 —— DropdownMenuItem 的 asChild 直通 Radix,Slot 合併到列的視覺層 MenuItem(role 被 presentation 蓋掉、整列 pointer-events-none)。修後(items 與組合寫法兩種收合選單都量):<a role=\"menuitem\">、pointer-events auto,滑鼠點與 Enter 都導到 /org/team,滑過反白與沒有連結的對照列相同;四列高 32、寬 178、字左緣 13、字上緣 6.91,修前修後與對照列逐項相同。DropdownMenuItem asChild 全 repo 只有 Breadcrumb 在用。"
+      ]
+    },
+    {
+      "id": "BL-670",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "①",
+      "rootCause": "button-aschild-skips-label-padding",
+      "orderReason": "排 0.1.0-beta.168(價值閘 ①;另包修)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "Button asChild(包 <a href> 換頁)時字左緣比原生 button 少 4px(13 對 17、整顆窄 8px,secondary 與 link 都一樣):label 兩側的 px-1 只在原生分支,asChild 分支原樣交出使用端元素",
+      "suggestion": "asChild 分支把 label 包層(px-1)放進使用端元素裡(同 BreadcrumbLink / DropdownMenuItem asChild 本版的做法),或另給等值內距,讓外觀與原生三種一致;改完所有 <Button asChild> 會變寬 8px,要量全部呼叫點(DS 3 處)與 workspace。同族盤查:rg -l 'asChild \\? Slot' 列出 6 個檔(Button、Chip、ContextMenu、Sidebar、Switch、Tooltip),逐一判 asChild 分支有沒有漏掉 DS 的內層。",
+      "evidence": [
+        "2026-12-18 bcrumb 包實量(本機 Chromium,同一頁四顆):原生 secondary / link 字左緣 17、寬 90;asChild <a> 字左緣 13、寬 82;規格核對 r1 用同一份建置獨立重量,結果相同。規格 packages/design-system/src/components/Button/button.spec.md 「label 兩側隱性 `px-1`」與 「外觀與三種一致、底層是真連結」;程式 button.tsx 的 px-1 包層只在原生分支(nativeChildren),asChild 分支只渲染使用端的元素。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-671",
+      "oldIds": [],
+      "title": "Breadcrumb items 寫法的 asChild 項,連結裡是「圖示加字」時,圖示排在字的上一行(整列高 34.19px,只有字時 18.19px):Tailwind 基底把 svg 設成 block,且 asChild 分支不畫 startIcon(breadcrumb.tsx:489 起);本版新寫的 BreadcrumbItemSpec.asChild JSDoc(breadcrumb.tsx:148)卻把「圖示 + 字」寫成支援情況,照著寫會拿到兩行高的麵包屑",
+      "kind": "engineering",
+      "rootCause": "breadcrumb-aschild-icon-not-inline",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:基底與本版量到相同,不是本包造成;repo 沒有這種用法、沒有回報、CI 不紅、user 沒要求)",
+      "suggestion": "擇一:asChild 分支支援 startIcon(圖示由 DS 畫、與非 asChild 同排),或把 JSDoc 改成「圖示請用 startIcon」;同時查 BreadcrumbPage / 組合寫法是否同樣把圖示加字寫成支援",
+      "evidence": [
+        "bcrumb 規格核對 r2(/private/tmp/claude-501/ds168/tmp/merge168/reports/bcrumb-review-r2.md 第 40 行):200px 容器實量,基底與 bb4abf036 都是圖示在上一行、整列 34.19px;量具數據 scratchpad/rv/after-bb4.json"
+      ],
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
       },
       "verifiedAt": "2f991b841"
     }
@@ -27793,6 +27874,51 @@
       "at": "2026-12-18T03:08:19.673Z",
       "quote": "叫tt看我佇列訊息\n此外為何表格會做那麼久？他應該已經花了超多時間結果還要十個小時？",
       "reason": "轉達 + 問句:已傳訊 TT;表格 B 原因查明後回答,根因記在本草稿 BL-668,不另收任務",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-18T06:18:06.821Z",
+      "quote": "叫tt看我佇列訊息",
+      "reason": "轉達:已第四次傳訊 TT 請它逐則處理佇列訊息;TT 回報佇列 0 則、沒有 DS 回報項目,不另收任務",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-18T07:30:31.995Z",
+      "quote": "你是 @qijenchen/design-system 0.1.0-beta.168 的協調者,接手上一個協調者工作階段",
+      "reason": "新帳號接手的交棒指示,照交接檔續做;訊息裡引的擁有者常設指示原話已在 session 4bd070fa 各自登記(重申 G1、額度不砍範圍、雲端測試暫停),不另收任務",
+      "goal": {
+        "notTaken": "與既有 G1 同義重申,不另收"
+      }
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-18T07:52:58.214Z",
+      "quote": "所以到底所有任務做的怎樣了？有馬不停蹄把該做的做一做嗎",
+      "reason": "問進度(協調者答:等 CI 期間沒有預合下一輪是空等,改成另開預合目錄先合好驗好、綠了直接推)並重申 G1,不另收任務",
+      "goal": {
+        "notTaken": "與既有 G1 同義重申,不另收"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-18T06:19:36.185Z",
+      "quote": "你這邊都做完了嗎",
+      "reason": "問上一任協調者進度,不另收任務",
+      "goal": {
+        "notTaken": "與既有 G1 同義重申,不另收"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-18T07:15:52.356Z",
+      "quote": "所以你這邊要交接了？",
+      "reason": "問上一任協調者是否交棒(額度用盡,已交棒給 93f21afb),不另收任務",
       "goal": {
         "notTaken": "不另收任務"
       }
