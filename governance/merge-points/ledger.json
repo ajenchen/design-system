@@ -26773,6 +26773,312 @@
         "firstReadback": "success",
         "rounds": 1
       }
+    },
+    {
+      "id": "168-mp40",
+      "at": "2026-12-18T01:44:36.703Z",
+      "version": "0.1.0-beta.168",
+      "head": "4450eba5c3445043601510940b4e3fea6e914d57",
+      "covers": [
+        "62aab45ebf74f5234eb602c4704899430ce0adbf"
+      ],
+      "packages": [
+        {
+          "name": "placeholder",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 4020,
+          "output": 1521086,
+          "cacheRead": 489471012,
+          "cacheWrite": 4935741,
+          "total": 495931859,
+          "fresh": 6460847
+        },
+        "since": null,
+        "until": null,
+        "models": [
+          "<synthetic>",
+          "claude-opus-5-5"
+        ],
+        "stops": {
+          "M13": {
+            "blocks": 40,
+            "amended": 9,
+            "acted": 15,
+            "rewordOnly": 16,
+            "noReply": 0,
+            "fresh": 501055
+          },
+          "M6": {
+            "blocks": 28,
+            "amended": 0,
+            "acted": 28,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 293106
+          },
+          "r2": {
+            "blocks": 7,
+            "amended": 0,
+            "acted": 4,
+            "rewordOnly": 3,
+            "noReply": 0,
+            "fresh": 34818
+          },
+          "untagged": {
+            "blocks": 7,
+            "amended": 0,
+            "acted": 2,
+            "rewordOnly": 3,
+            "noReply": 2,
+            "fresh": 48684
+          },
+          "M10": {
+            "blocks": 1,
+            "amended": 0,
+            "acted": 0,
+            "rewordOnly": 1,
+            "noReply": 0,
+            "fresh": 4390
+          },
+          "M12": {
+            "blocks": 1,
+            "amended": 0,
+            "acted": 1,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 39631
+          }
+        }
+      },
+      "coordinatorAgents": [
+        "a1458f2f57df90107",
+        "a290850177b240072",
+        "a5a6f76196ca67255",
+        "a8fe52b889d9b6cec",
+        "ab910236b6ad8a5e9",
+        "ad5fcc2f096a29f9f",
+        "ad7bb126248063e67",
+        "af5801f06ee1945c9"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 4860,
+        "toolCalls": 5022,
+        "contextTokens": 1191177052,
+        "over300kTokens": 38422942,
+        "subagentContextTokens": 696766279,
+        "fixedLoad": {
+          "at": "2026-12-18T01:31:04.379Z",
+          "files": [
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/CLAUDE.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/AGENTS.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/.claude/rules/work-process.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/.claude/rules/meta-patterns.md",
+            "~/.claude/projects/-Users-chenqiren-Library-CloudStorage-GoogleDrive-qijenchen-gmail-com--------my-project/memory/MEMORY.md"
+          ],
+          "instructionsChars": 61907,
+          "instructionsCjk": 14196,
+          "skillListingChars": 29704,
+          "skillListingCjk": 484,
+          "estTokens": 56913
+        },
+        "hookContext": {
+          "count": 253,
+          "chars": 118931
+        },
+        "hookLatency": {
+          "calls": 34,
+          "p50Ms": 506,
+          "p90Ms": 3589,
+          "byEvent": {
+            "PostToolUse": {
+              "calls": 1,
+              "p50Ms": 32,
+              "p90Ms": 32
+            },
+            "PreToolUse": {
+              "calls": 29,
+              "p50Ms": 454,
+              "p90Ms": 2176
+            },
+            "SessionStart": {
+              "calls": 1,
+              "p50Ms": 2487,
+              "p90Ms": 2487
+            },
+            "Stop": {
+              "calls": 3,
+              "p50Ms": 4499,
+              "p90Ms": 6042
+            }
+          }
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": [
+            "50201366490"
+          ],
+          "wallMinutes": 8.62,
+          "machineMinutes": 82.55,
+          "jobs": {
+            "build-browser-artifact": 2.22,
+            "container-closed-git": 1.43,
+            "governance-control-plane": 4.58,
+            "hooks-ci-replay": 15.75,
+            "hooks-linux": 12.78,
+            "pack-release-candidate": 3.83,
+            "verify-authority-candidate": 1.35,
+            "verify-fresh-consumer": 12.62,
+            "verify-nightly-harness-for-changes": 12.73,
+            "verify-static": 13.83
+          },
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "runIds": [
+            "50191840224"
+          ],
+          "wallMinutes": 13.27,
+          "machineMinutes": 140.35,
+          "jobs": {
+            "build-browser-artifact": 1.47,
+            "container-closed-git": 1.68,
+            "governance-control-plane": 5.52,
+            "hooks-ci-replay": 16.62,
+            "hooks-linux": 14.75,
+            "pack-release-candidate": 4.58,
+            "verify-authority-candidate": 1.15,
+            "verify-browser-control-groups": 20.55,
+            "verify-browser-field-dialog-steps": 18.45,
+            "verify-browser-range-latest": 11.27,
+            "verify-fresh-consumer": 12.23,
+            "verify-nightly-harness-for-changes": 11.55,
+            "verify-static": 19.12
+          },
+          "from": "168-mp39"
+        },
+        "delta": {
+          "sameJobs": 10,
+          "sameJobsBefore": 88.67,
+          "sameJobsAfter": 81.12,
+          "sameJobsDelta": -7.55,
+          "onlyBefore": [
+            "verify-browser-control-groups",
+            "verify-browser-field-dialog-steps",
+            "verify-browser-range-latest"
+          ],
+          "onlyAfter": [],
+          "wallMinutes": -4.65,
+          "jobs": [
+            {
+              "key": "verify-static",
+              "before": 19.12,
+              "after": 13.83,
+              "delta": -5.29
+            },
+            {
+              "key": "hooks-linux",
+              "before": 14.75,
+              "after": 12.78,
+              "delta": -1.97
+            },
+            {
+              "key": "verify-nightly-harness-for-changes",
+              "before": 11.55,
+              "after": 12.73,
+              "delta": 1.18
+            },
+            {
+              "key": "governance-control-plane",
+              "before": 5.52,
+              "after": 4.58,
+              "delta": -0.94
+            },
+            {
+              "key": "hooks-ci-replay",
+              "before": 16.62,
+              "after": 15.75,
+              "delta": -0.87
+            },
+            {
+              "key": "build-browser-artifact",
+              "before": 1.47,
+              "after": 2.22,
+              "delta": 0.75
+            },
+            {
+              "key": "pack-release-candidate",
+              "before": 4.58,
+              "after": 3.83,
+              "delta": -0.75
+            },
+            {
+              "key": "verify-fresh-consumer",
+              "before": 12.23,
+              "after": 12.62,
+              "delta": 0.39
+            },
+            {
+              "key": "container-closed-git",
+              "before": 1.68,
+              "after": 1.43,
+              "delta": -0.25
+            },
+            {
+              "key": "verify-authority-candidate",
+              "before": 1.15,
+              "after": 1.35,
+              "delta": 0.2
+            },
+            {
+              "key": "verify-browser-control-groups",
+              "before": 20.55,
+              "after": null,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-field-dialog-steps",
+              "before": 18.45,
+              "after": null,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-range-latest",
+              "before": 11.27,
+              "after": null,
+              "delta": null
+            }
+          ]
+        },
+        "local": null,
+        "unmeasured": []
+      },
+      "ci": {
+        "runId": "50201366490",
+        "firstReadback": "failure",
+        "rounds": 2
+      }
     }
   ],
   "alignments": [
