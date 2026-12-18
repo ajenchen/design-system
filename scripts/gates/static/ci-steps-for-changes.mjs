@@ -167,6 +167,15 @@ const PATH_LITERAL = /['"`]((?:packages|scripts|infra|governance|apps|template|\
  * agent-panel-reopen-state.mjs 在頁面裡建 <template> 暫放 HTML,被讀成「template/ 整個資料夾」,改範本的任何檔都選到 verify-browser-interaction)
  */
 const TAG_NAME_ARG = /\bcreateElement\(\s*(['"`])[A-Za-z][\w-]*\1/g
+/**
+ * 規則宣告與核對紀錄(`@implements` / `@implements-reviewed` 那一行,連同它縮排的續行):逐字引別份檔的句子、寫給人看的出處,
+ * 不是這支腳本會讀的路徑 —— 收路徑字面與整庫掃描之前先拿掉(0.1.0-beta.168:header-tabs-slot-invariants.mjs 的核對紀錄寫了
+ * 「原話在 `governance/backlog/items.json` BL-651 的 evidence」,只改待辦也選到兩個瀏覽器 job;同族前例 be077f407 是說明字串)。
+ * 續行 = 緊接著、註解記號後至少兩個空白、不是另一個 @ 標記的註解行。註解裡其餘的字照舊收(寧可多列)。
+ */
+const ANNOTATION_BLOCK = /^[ \t]*(?:\/\/|\*|#)[ \t]*@implements(?:-reviewed)?\b[^\n]*(?:\n[ \t]*(?:\/\/|\*|#)[ \t]{2,}(?!@)[^\n]*)*/gm
+/** 收路徑字面 / 整庫掃描用的原始碼:拿掉規則宣告與核對紀錄、HTML 標籤名參數(footprint 與 wholeRepoScripts 共用) */
+export const scannableSource = (text) => text.replace(ANNOTATION_BLOCK, '').replace(TAG_NAME_ARG, 'createElement(')
 const GLOB_LITERAL = /['"`]((?:packages|scripts|infra|governance|apps|template|\.github|\.claude|\.agents|\.codex|generated|docs)\/[^'"`\s$()]*[*?{[][^'"`\s$()]*)['"`]/g
 
 /** glob 樣式 → 錨定的 RegExp(比到資料夾 = 底下全部);寫法不完整(大括號 / 中括號沒收尾)→ 退回萬用字元前的固定前綴(寧可多列) */
@@ -679,7 +688,7 @@ export function footprint(files) {
   const globs = new Map()
   for (const f of closure) {
     if (!/\.(?:mjs|cjs|js|sh)$/.test(f)) continue
-    const text = readFileSync(join(ROOT, f), 'utf8').replace(TAG_NAME_ARG, 'createElement(')
+    const text = scannableSource(readFileSync(join(ROOT, f), 'utf8'))
     for (const m of text.matchAll(PATH_LITERAL)) paths.add(m[1].replace(/\/+$/, ''))
     for (const m of text.matchAll(GLOB_LITERAL)) {
       const glob = m[1].replace(/\\\//g, '/')
@@ -699,7 +708,7 @@ export function footprint(files) {
 const wholeRepoCache = new Map()
 function wholeRepoScripts(files) {
   return [...files].filter((f) => {
-    if (!wholeRepoCache.has(f)) wholeRepoCache.set(f, /\.(?:mjs|cjs|js)$/.test(f) && existsSync(join(ROOT, f)) && scansWholeRepo(readFileSync(join(ROOT, f), 'utf8')))
+    if (!wholeRepoCache.has(f)) wholeRepoCache.set(f, /\.(?:mjs|cjs|js)$/.test(f) && existsSync(join(ROOT, f)) && scansWholeRepo(scannableSource(readFileSync(join(ROOT, f), 'utf8'))))
     return wholeRepoCache.get(f)
   })
 }

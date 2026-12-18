@@ -76,7 +76,7 @@ import { classifyStep, GITHUB, LEDGER_FIELD, ledgerCiRound, LOCAL, localSamples,
 import { draftShapeProblems, SHARED_DRAFT_FILES } from '../../../gates/static/merge-point.mjs'
 import { ciCostSnapshot, ciJobCost, MERGE_POINT_LEDGER } from '../../../lib/defense-health.mjs'
 import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, isHookSuiteLine, localCommand, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
-import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scannableSource, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
 import { COVERAGE_BASELINE, expandedCiCommandText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
@@ -970,6 +970,24 @@ for (const [list, bad] of [
       assert.deepEqual(Object.keys(r.skip).sort(), [...selectable].sort())
       assert.match(Object.values(r.skip)[0], /都不在這個 job 讀的範圍/)
     }
+  })
+  // 規則宣告與核對紀錄不算讀的路徑(0.1.0-beta.168):header-tabs-slot-invariants.mjs 的 @implements-reviewed 寫到待辦正本,只改待辦就選到兩個瀏覽器 job
+  // (上一題紅)。同族前例 be077f407(說明字串);這裡管引文那一族:宣告那一行與縮排續行拿掉,其餘照收
+  check('規則宣告與核對紀錄引到的路徑不算讀的(0.1.0-beta.168);對照組:同一個路徑寫在程式碼、一般註解、下一個標記照收', () => {
+    const src = [
+      '// @implements-reviewed 2026-12-18: 原話在 `governance/backlog/items.json` BL-651 的 evidence',
+      "//   續行也引了 'scripts/data/quoted-in-review.json'",
+      "// 一般註解寫到 'scripts/data/plain-comment.json'",
+      ' * @implements docs/x.md#段 「見 `packages/design-system/src/quoted.spec.md`」 sha:000000000000',
+      ' *   續行 `template/ds-product-template/quoted-continuation.md`',
+      ' * @gate-contract',
+      '# @implements packages/x.spec.md#段 「`apps/template/quoted-hash.tsx`」 sha:000000000000',
+      "const p = 'governance/backlog/items.json'",
+    ].join('\n')
+    const kept = scannableSource(src)
+    for (const gone of ['BL-651', 'quoted-in-review.json', 'quoted.spec.md', 'quoted-continuation.md', 'quoted-hash.tsx']) assert.ok(!kept.includes(gone), `${gone} 應該拿掉`)
+    for (const stay of ["'scripts/data/plain-comment.json'", ' * @gate-contract', "const p = 'governance/backlog/items.json'"]) assert.ok(kept.includes(stay), `${stay} 應該留著`)
+    assert.ok(src.includes('`governance/backlog/items.json`'), '對照組前提:原文真的在宣告裡寫了待辦正本')
   })
   // BL-340「閘的輸入縮到真的讀的」(0.1.0-beta.167):瀏覽器閘的輸入縮到它真的讀的 —— 治理文件(ds-canonical、變更帳本、provider-lifecycle 帳本、範本 package.json)
   // 修前選到 2–8 個瀏覽器 job,全是閘原文裡過寬的路徑字面(整個 packages / DS 套件 / template)或別棵樹的程式被算成候選的
