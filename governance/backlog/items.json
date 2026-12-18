@@ -19750,7 +19750,7 @@
       "oldIds": [],
       "kind": "engineering",
       "askUser": true,
-      "status": "open",
+      "status": "done",
       "rootCause": "datatable-structure-b-checkerboard-over-gate",
       "valueGate": "③",
       "goalLink": {
@@ -19778,7 +19778,8 @@
         "2026-12-18 tbl 包合併後再量,與「最佳化後仍超過 1.5 倍」那一條:放上整合分支之後再量(第六輪,現行版 / A / B 三份;標竿示範頁的建置被系統清掉、這台機器重建不了):滑鼠滾輪快捲 B 的長工合計 946 對 610ms = 1.55 倍,超過地板的硬上限 1.5;五份建置同輪對照 791 對 499ms = 1.59 倍(現行版同輪再量 644ms,A/A 不乾淨,閘不指控),三份 B(第五輪量的、合併前、合併後)743 / 727 / 791ms 分不出差別 —— 不是合併造成的,這一格本來就在 1.5 倍那條線附近(八次量測 1.23–1.59 倍;推進幀距 1.26–1.43 倍,五份對照那一次另外兩份 B 讀到 1.53 / 1.62 倍)。BL-011 的判定寫明「最佳化後仍超過,帶 A / B / main / AG 37 四組同機數字回報 user,不由協調者放行」,所以這一條併進這一題交 user:素材「我們自己的下限」與「兩個選項各自的代價」、實機比較說明「合併後再量」與「要你決定的事」都已補上;四組都在的同輪數字是第五輪的三張表(標竿那一份這次重建不了)。CI 的滑鼠滾輪比值閘(ci.yml,--ref=main --runs=3)在這一格可能紅,本機讀不到 CI;硬上限與閘都沒有改。連續手勢 B 偶爾有一趟釘選區露白幾張(127 趟裡 15 趟;每一輪中位數 0、目標照舊達標;現行版每一趟都是 0),素材與說明也已寫明",
         "2026-12-18 tbl 包:給擁有者實機比較用的一頁 tmp/wip-2026-11-25-backup/notes/b168/tbl-owner-tryout.md(開哪裡、看哪幾則範例、怎麼操作、現行版 / A / B 對照數字、「要你決定的事」一節只有這一題、舊固定網址少了哪些修正;只出做法與數字,不含建議結論)。兩件要協調者補:B 最新程式的預覽網址(這一包合回並推送後才有;舊固定網址 6b22efe9…netlify.app 是 9c0f193de,少了之後的修正)、A 要另外部署到同一個網域才能在擁有者的機器上比(A 目前有沒有可開的預覽,這一包不知道)。決策素材「怎麼自己試」的範例名更正:先前寫的「Roadmap 效能預算」側欄上沒有,對照表是在「專案排程全功能整合」量的",
         "2026-12-18 只是被引用、沒有動本項:0.1.0-beta.168 包 cronconsent 的 commit 4e1c044cd 說明事故時節錄引用(括號內省略「、核對中冒出的產品 / UI / UX 取捨」,commit 訊息沒標刪節;規格核對 r1 必修 3 更正)協調者 session 4bd070fa 02:42 排程提示的第 4 點(把本項列為「需要擁有者決定的事」),本項的狀態、剩下的事都不變;commit 訊息不能改寫,scripts/gates/static/backlog-reconcile.mjs R1 要求回寫,照實記這一行",
-        "2026-12-18 只是被引用、沒有動本項:0.1.0-beta.168 包 consentlist 的 commit 5fea5a768 說明修正時,拿列舉例句「需要我決定的事(…,發版,…)」「待決:…,發版,…」舉例,句子裡的待決項帶本項編號(例句,不是對本項的工作),本項的狀態、剩下的事都不變;commit 訊息不能改寫,scripts/gates/static/backlog-reconcile.mjs R1 要求回寫,照實記這一行"
+        "2026-12-18 只是被引用、沒有動本項:0.1.0-beta.168 包 consentlist 的 commit 5fea5a768 說明修正時,拿列舉例句「需要我決定的事(…,發版,…)」「待決:…,發版,…」舉例,句子裡的待決項帶本項編號(例句,不是對本項的工作),本項的狀態、剩下的事都不變;commit 訊息不能改寫,scripts/gates/static/backlog-reconcile.mjs R1 要求回寫,照實記這一行",
+        "2026-12-18 user 選 B(source[2]「選b」;選項文字含「接受上面的代價，1.5 倍的線由您放寬」,代價 = 釘選欄快捲白一下、釘選欄上滾輪延遲約 67 對 37ms、滾輪一格一格快捲主執行緒忙 1.23–1.59 倍、套件多 19.7KB)。B 已在合回第 45 輪合進整合分支;之後的事:BL-673(每側一整塊黏住面板)這一版做、下限檢查與送幀缺口另開一項(本草稿 BL-709)、BL-672 照舊。下限線放寬的範圍取最窄(AI 推導):不改 1.25 / 1.5 兩條線,只對「舊結構 → B」這一次比較接受 user 看過的倍數,B 上 main 之後 B 對 B 照舊守"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "排 0.1.0-beta.168(表格那一版;12-22 週額度重置後續做)。改回理由(user 原話):「那你把待辦整理乾淨準備交接，那些因額度不夠的也不需要再移去下一版，這一版一併處理」(出處:session 52112fe1 2026-12-16T13:21:38.012Z user 訊息,0.1.0-beta.168 協調者 session;原話登記在 BL-510 source);當初延到 169 是因額度:協調者 11:08 回報「非表格的工作做得完,表格 B 的最佳化很可能不夠」後,user 11:10 說「那不然就表格下一版再做？然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好」。待決題照舊由 user 拍板(A 或 B)。表格成果在分支 pkg/b168-tbl(bc1350d68,未推遠端;另存 tmp/wip-2026-11-25-backup/notes/b168/tbl-pkg-b168-tbl-bc1350d68.bundle,基底 2f991b841);整合分支的退出 commit = 71c55edb1、6d80d366c(611a628b4 合回)。先前:排 0.1.0-beta.169(上句延後);原排 0.1.0-beta.168,依你 2026-12-15 原話「然後再下個版本才是表格相關，工作流程改善了才能有效率的做表格等其他元件功能」(出處:session ad1ba21e 2026-12-15 user 訊息,0.1.0-beta.167 協調者 session)",
@@ -19794,8 +19795,15 @@
           "quote": "有什麼要我決策？",
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T06:37:52.199Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
           "goal": false
+        },
+        {
+          "date": "2026-12-18",
+          "quote": "選b",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-18T12:10:39.550Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session;回答協調者「BL-507 您要選哪一個？出貨 B 版（接受上面的代價，1.5 倍的線由您放寬）、改選 A 版（要先補做這一輪的工作），還是這一版維持現行表格？」)",
+          "goal": false
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-508",
@@ -27121,11 +27129,11 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "rootCause": "row-element-cache-keyed-by-row-object-identity",
       "title": "表格資料一換(送出編輯、新增、刪除一列)掛著的列仍全部重算:表格引擎依資料重建全部列物件,列元素快取以列物件的身分為鍵,所以只改一列也是整張表掛著的列(500 列範例 93 個列元素)重跑",
       "suggestion": "把列元素快取的鍵從「列物件的身分」改成「列資料的身分 + 列的位置、層級、展開與可選狀態」,讓沒變的列沿用上一次的元素。動手前先解決舊列物件過期的問題(沒重算的列的閉包裡留著上一輪的列物件;展開、搬移、選取、格內編輯都經它讀狀態),並先有機械檢查守「閉包裡的列物件不得讀會過期的狀態」(可擴 scripts/gates/static/data-table-row-cache-deps-invariant.mjs);量法照 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 3-0(同一輪交錯、每次操作前後校正、全部樣本中位數、真的重算的列元素數),目標 = 送出編輯只重算那一列",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:送出編輯的主執行緒忙碌這一輪 68.4 → 49.0ms、比現行版 62.4ms 快,新增一列 120.4 → 93.8ms(現行版 102.4)、刪除一列 100.8 → 82.1ms(現行版 85.0),都是同一輪交錯量的中位數;標竿示範頁沒有可比的操作;不是 user 看得到的錯、CI 不紅;再降要換快取的鍵,過期風險目前沒有機械檢查可守)",
+      "orderReason": "排 0.1.0-beta.168(2026-12-18 協調者重判(user 選 B 之後):先前 recordOnly 的理由「不是 user 看得到的錯 / user 沒要求」與 BL-011 source[12]「表格整個增刪改的部分包括效能應該請 fable 5.2 超高算力檢查驗證並確保效能已經優化到極限」、source[14]「不要畫地自限覺得不比現在差就好應該要精益求精最佳化，但也不是永無止盡地最佳化而是拿世界級的相關產品作為標竿？」衝突 —— user 明確要求(③),拉回這一版;做法照本項 suggestion,目標 = AG Grid 37 與現行版較好者,到不了附根因)",
       "goalLink": {
         "block": "quality",
         "component": "quality-regress"
@@ -27141,11 +27149,11 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "rootCause": "row-element-cache-checks-cover-toggle-and-edit-only",
       "title": "表格列元素快取的檢查還有兩塊沒守到:試算表移格游標(游標留在畫面內)、拉範圍、Shift+點格這三條路沒有實跑的檢查(現在實跑的只有勾一列、點一格進編輯、鍵盤捲一列);靜態檢查的白名單照名字放行,擋不到之後有人在格的渲染裡加一個不是問自己那一列的讀法",
       "suggestion": "擴既有兩支,不新寫:(1) scripts/gates/browser/data-table-scroll-cost.mjs 的 R6 在試算表範例加三步(方向鍵在畫面內移格游標、Shift+方向鍵拉範圍、Shift+點格),各量真的重算的列元素 ≤ 答案變了的那幾列,附「把每列依賴拿掉一項」的對照組;(2) scripts/gates/static/data-table-row-cache-deps-invariant.mjs 的白名單除了比讀法的名字,再檢查傳進去的是那一列自己的 id",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:現在的程式沒有這種讀法,方向鍵在畫面內移格游標這一輪實測只重算 2 個列元素;不是 user 看得到的錯、CI 不紅、user 沒要求;規格核對非必修 14、15)",
+      "orderReason": "排 0.1.0-beta.168(2026-12-18 協調者重判(user 選 B 之後):先前 recordOnly 的理由「不是 user 看得到的錯 / user 沒要求」與 BL-011 source[12]「表格整個增刪改的部分包括效能應該請 fable 5.2 超高算力檢查驗證並確保效能已經優化到極限」、source[14]「不要畫地自限覺得不比現在差就好應該要精益求精最佳化，但也不是永無止盡地最佳化而是拿世界級的相關產品作為標竿？」衝突 —— user 明確要求(③),拉回這一版;做法照本項 suggestion,目標 = AG Grid 37 與現行版較好者,到不了附根因;本項守的是增刪改那條列快取最佳化不被靜默改壞)",
       "goalLink": {
         "block": "quality",
         "component": "quality-regress"
@@ -27161,11 +27169,11 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "rootCause": "keyboard-row-scroll-mounts-light-row-then-swaps-to-full",
       "title": "鍵盤把格游標移出畫面(每按一下捲一列)的主執行緒忙碌還比標竿多(26.2 對 15.1ms;現行版 53.0ms):新換進來的那一列先畫輕量版、停下 150ms 再換成完整版,捲動開始與結束又各讓表格多重畫一次",
       "suggestion": "慢速捲動(一次只換進一兩列)時新列直接畫完整版,不先輕量再補。動手前先量快速捲動開始那幾幀(packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md「標竿與目標」五項三跑法,同機交錯 n=3)確認沒有變差 —— 輕量版是為了快速捲動時新列掛得快而存在的。其餘約 6ms(捲動旗標兩次重畫)還沒有兩面實驗,先做實驗再決定做不做",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:最長的一件 9.1ms 已比標竿 12.3ms 短,差的是分散在之後幾件的合計,使用者感覺不到;不是 user 看得到的錯、CI 不紅;動它會碰到快速捲動開始那幾項,要先量)",
+      "orderReason": "排 0.1.0-beta.168(2026-12-18 協調者重判(user 選 B 之後):先前 recordOnly 的理由「不是 user 看得到的錯 / user 沒要求」與 BL-011 source[12]「表格整個增刪改的部分包括效能應該請 fable 5.2 超高算力檢查驗證並確保效能已經優化到極限」、source[14]「不要畫地自限覺得不比現在差就好應該要精益求精最佳化，但也不是永無止盡地最佳化而是拿世界級的相關產品作為標竿？」衝突 —— user 明確要求(③),拉回這一版;做法照本項 suggestion,目標 = AG Grid 37 與現行版較好者,到不了附根因;合計 26.2 對標竿 15.1ms 未到目標)",
       "goalLink": {
         "block": "quality",
         "component": "quality-regress"
@@ -27816,6 +27824,27 @@
       },
       "evidence": [
         "2026-12-18 0.1.0-beta.168 目標覆蓋核對交件第 7 點最後一條(依據 scripts/gates/static/merge-point.mjs stateCompareProblems 只在 --check-draft 跑)"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-709",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "datatable-b-transition-floor-gate-and-capture-gap",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(②:整合 PR CI 紅 —— 合回第 45 輪 run 50282532561 的 handles + dpr1 (a) 紅、舊 mp45 4959b069 另紅 dpr2 與 pixel gates (b);B 是這一版要出貨的表格,合併前要綠)",
+      "title": "表格 B 定案後的效能檢查:滑鼠滾輪一格一格快捲對現行版的比較要照 user 選 B 接受(長工合計與推進幀距,user 看過 1.23–1.59 倍;雲端 CI 讀到 1.28 倍在 1.25 檢查線上判紅);拖曳把手 + dpr1 與 dpr2 量測在 B 上每趟都碰到超過 100ms 的送幀缺口、診斷是主執行緒長工(沒有表格 B 的 mp43 / mp44 三輪六支表格檢查全綠)",
+      "suggestion": "① 下限檢查:不改 1.25 / 1.5 兩條線(B 上 main 之後 B 對 B 照舊守);只在參考建置是舊結構、分支是 B 結構時(閘已在開跑前判兩份建置的機制),滑鼠滾輪快捲的長工合計與推進幀距以 user 看過的最大讀數為上限(1.6×,AI 推導),出處綁 BL-507 source[2];兩面對照組:舊結構 → B 在 1.6× 內綠、超過紅,B 對 B 照 1.25 / 1.5 判。② 送幀缺口:先用追蹤分清是 B 自己主執行緒停頓(使用者看得到的卡頓 → 修 B,並列進 BL-673 / BL-679 的同機對照)還是量具擷取不完整;不得只放寬缺口門檻或改判成通過,兩面對照組必過",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "evidence": [
+        "CI run 50282532561(35f8d26c1,合回第 45 輪):handles + dpr1 (a) 5 次「runner 送幀缺口」最長 109–123ms,診斷趟最長缺口 133ms 期間 DrawFrame 1 張、主執行緒長工 4 個;Verify 與 Full suite 只因它連帶紅",
+        "舊 mp45 4959b069:handles + dpr1 (a) 同樣 5 次送幀缺口;dpr2 5 次缺口 162–226ms(主執行緒長工 8 個);pixel gates (b) branch/mouse 長工合計中位數 1128 對 main 879ms = 1.28×、灰區分得開判紅",
+        "沒有表格 B 的 runs 50250169465 / 50254941770 / 50262460580:六支表格檢查全綠"
       ],
       "verifiedAt": "2f991b841"
     }
@@ -28831,6 +28860,18 @@
       "goal": {
         "notTaken": "與既有 G1 同義重申,不另收"
       }
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "所以改用fable 5.2超高算力處理的事情都處理完了？",
+      "reason": "問進度:協調者答 Fable 5.2 經手的三件只完成一部分(B 快捲仍比現行版差 BL-673、增刪改效能三項 BL-677 / 678 / 679 延後理由不成立要重判),重判寫在本草稿,不另收任務",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "A,b各自什麼",
+      "reason": "問 BL-507 兩個選項的內容:協調者照 tmp/wip-2026-11-25-backup/notes/b168/tbl-bl507-material.md 答並附現行版 / B 靜止截圖,不另收任務",
+      "goal": false
     }
   ]
 }
