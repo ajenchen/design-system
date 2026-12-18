@@ -410,6 +410,29 @@ run "要發版嗎?" >/dev/null; check "19d. 問句「要發版嗎?」→ 不撤�
 run "要發版嗎?" 2>/dev/null | grep -q "未記錄為同意"; assert "19d. 而且出聲:問句未記錄為同意" $?
 run "先不要發版" >/dev/null; check "19e. 否定「先不要發版」→ 撤回" no "$FILE"
 
+# 20(0.1.0-beta.168 包 consentrel ③):撤回要把這一則的編號與原話交給 orchestrator —— 本 hook 當下讀不到那一則的來源,
+#     改前直接刪掉 user 的同意,排程 / 代理提示裡的「不要自己發版」也一樣(user 得再說一次「發版」)。改後同意先搬到撤回紀錄,
+#     release:auto 對過紀錄:是排程送的 → 還原;是 user 打的 → 撤回成立。20a 改前紅(沒有撤回紀錄)、20b 改前紅(同意回不來)。
+WITHDRAWN="$GOVERNANCE_RELEASE_CONSENT_DIR/withdrawn"
+CRON_NO='排程巡檢:每小時看一次 CI,不要自己發版，需要擁有者決定的事只記進清單'
+rm -rf "$FILE" "$PENDING" "$CANDIDATES" "$WITHDRAWN"
+run "發版" >/dev/null; check "20. 前置:「發版」→ 落地(下一格才不是空跑)" yes "$FILE"
+AUTH20=$(jq -r .authorizationId "$FILE")
+run_as later "$CRON_NO" > "$TMP/said20.out" 2>/dev/null; CRON20_PID="$PID"
+check "20a. 排程提示「…不要自己發版…」→ 撤回當場生效" no "$FILE"
+[ "$(jq -r '.prompt.promptId + "|" + .prompt.sessionId + "|" + .quote + "|" + .files.current.authorizationId' "$WITHDRAWN/$CRON20_PID.json" 2>/dev/null)" = "$CRON20_PID|$SESSION|$CRON_NO|$AUTH20" ]
+assert "20a. hook 把這一則的 prompt_id / session_id / 原話交給 withdraw(撤回紀錄記下編號與原本的同意)" $?
+envelope_ok "已撤回發版同意" < "$TMP/said20.out"; assert "20a. 而且出聲:已撤回(合格外殼)" $?
+jq -cn --arg id "$CRON20_PID" --arg t "$CRON_NO" '{type:"user",isMeta:true,promptId:$id,turnPromptId:$id,promptSource:"system",turnOrigin:"scheduled",wakeupSource:"schedule_wakeup",message:{role:"user",content:$t}}' \
+  >> "$SESSION_FILE"
+settle | grep -q "不算你撤回,已還原你之前的同意"; assert "20b. 那一則寫進紀錄是排程 → 還原並說出來" $?
+[ -f "$FILE" ] && [ "$(jq -r .authorizationId "$FILE")" = "$AUTH20" ]; assert "20b. 還原的是原本那一份同意(user 不必再說一次)" $?
+run_as later "先不要發版" >/dev/null; USER20_PID="$PID"
+check "20c. user 打「先不要發版」→ 撤回當場生效" no "$FILE"
+jq -cn --arg id "$USER20_PID" '{type:"user",promptId:$id,turnPromptId:$id,promptSource:"sdk",turnOrigin:"human",origin:{kind:"human"},message:{role:"user",content:"先不要發版"}}' >> "$SESSION_FILE"
+settle | grep -q "撤回成立"; assert "20c. 那一則寫進紀錄是 user 打的 → 撤回成立並說出來" $?
+check "20c. 同意沒有回來" no "$FILE"
+
 # 12. **隔離對照**:整支測試跑完,真 repo 的同意收據必須完全沒被動過
 REAL_AFTER=$(real_fingerprint)
 [ "$REAL_BEFORE" = "$REAL_AFTER" ]; assert "12. 測試全程沒有動到真 repo 的同意收據" $?

@@ -1602,6 +1602,112 @@ export const PaidStampProbe: Story = {
     rmSync(CURRENT, { force: true }); rmSync(PENDING, { force: true }); rmSync(SESSION_FILE, { force: true })
   }
 
+  // 14. 撤回不核對來源(0.1.0-beta.168 包 consentrel ③):⑧ 之後排程提示裡的「不要自己發版」判撤回,hook 當下讀不到那一則的來源,
+  //     改前當場刪掉 user 已記下的同意(user 得再說一次「發版」)。改後:有編號的撤回把 current / pending 搬到 withdrawn/<prompt_id>.json
+  //     (當場生效),settleConsentCandidates 核對:not-user → 還原;user → 撤回成立;未定 → 撤回照舊有效,24 小時後成立。
+  {
+    const PENDING = resolve(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, PENDING_CONSENT_FILE)
+    const WITHDRAWN = resolve(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, 'withdrawn')
+    const TYPED = { prompt: PROMPT_REF, provenanceLookup: userSaid }
+    const clean = () => { for (const p of [CURRENT, PENDING, WITHDRAWN]) rmSync(p, { recursive: true, force: true }) }
+    const said = (byPrompt) => (receipt) => byPrompt[receipt?.prompt?.promptId] ?? { status: 'not-found', reason: 'selftest:紀錄裡還沒有那一則' }
+    const CRON_NO = '排程巡檢:每小時看一次 CI,不要自己發版，需要擁有者決定的事只記進清單'
+    assert.equal(classifyConsentPrompt(CRON_NO).verdict, 'withdraw', '14 前置:排程提示「…不要自己發版…」判撤回(⑧)')
+    const cronRef = { promptId: 'p-cron-wd-0001', sessionId: PROMPT_REF.sessionId }
+    const userRef = { promptId: 'p-user-wd-0001', sessionId: PROMPT_REF.sessionId }
+
+    // 14a 排程送的「不要自己發版」→ 當場生效;結算判 not-user → 還原(同一份授權)
+    clean()
+    const consent = writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'hook-user-prompt', ...TYPED })
+    assert.equal(withdrawReleaseConsent({ branch, headSha: head, prompt: cronRef, quote: CRON_NO }), true, '14a:撤回回報有撤掉')
+    assert.equal(existsSync(CURRENT), false, '14a:撤回當場生效(current.json 搬走)')
+    assert.equal(readReleaseConsent({ branch, headSha: head, provenanceFor: said({}) }), null, '14a:未結算前同意不算')
+    const kept = JSON.parse(readFileSync(resolve(WITHDRAWN, `${cronRef.promptId}.json`), 'utf8'))
+    assert.deepEqual([kept.prompt, kept.quote, kept.files.current.authorizationId], [cronRef, CRON_NO, consent.authorizationId], '14a:撤回紀錄記下編號、原話與原本的同意')
+    const cronSaid = said({ [cronRef.promptId]: { status: 'not-user', reason: '排程觸發(wakeupSource=schedule_wakeup)' } })
+    const dryRestore = settleConsentCandidates({ provenanceFor: cronSaid, dryRun: true })
+    assert.equal(dryRestore.restored.length, 1, '14a:唯讀也判出要還原')
+    assert.equal(existsSync(CURRENT), false, '14a:dryRun 不寫')
+    assert.match(describeSettledConsent(dryRestore).join('\n'), /不算你撤回.*release:auto 下一次跑時還原/, '14a:唯讀說出下一步')
+    const restored = settleConsentCandidates({ provenanceFor: cronSaid })
+    assert.match(describeSettledConsent(restored).join('\n'), /排程 \/ 代理送來的「不要發版」.*不算你撤回,已還原你之前的同意/, '14a:還原要說出來')
+    assert.equal(JSON.parse(readFileSync(CURRENT, 'utf8')).authorizationId, consent.authorizationId, '14a:還原的是原本那一份同意')
+    assert.equal(existsSync(resolve(WITHDRAWN, `${cronRef.promptId}.json`)), false, '14a:撤回紀錄刪掉')
+
+    // 14b user 自己說「先不要發版」→ 結算判 user → 撤回成立,同意不回來
+    const userSaidNo = said({ [userRef.promptId]: { status: 'user', reason: 'turnOrigin=human' } })
+    withdrawReleaseConsent({ branch, headSha: head, prompt: userRef, quote: '先不要發版' })
+    const stood = settleConsentCandidates({ provenanceFor: userSaidNo })
+    assert.equal(stood.withdrawn.length, 1, '14b:user 打的撤回 → 成立')
+    assert.match(describeSettledConsent(stood).join('\n'), /撤回成立/, '14b:說出撤回成立')
+    assert.equal(existsSync(CURRENT), false, '14b:同意沒有回來')
+    assert.equal(existsSync(WITHDRAWN) && readdirSync(WITHDRAWN).length, 0, '14b:撤回紀錄清掉')
+
+    // 14c 撤回之後 user 又說「發版」(較新的同意)→ 排程那一筆就算判 not-user 也不蓋掉較新的
+    clean()
+    writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'hook-user-prompt', ...TYPED })
+    withdrawReleaseConsent({ branch, headSha: head, prompt: cronRef, quote: CRON_NO, now: new Date(Date.now() - 60 * 1000) })
+    const newer = writeReleaseConsent({ headSha: head, branch, quote: '可以發版了', source: 'hook-user-prompt', ...TYPED })
+    const superseded = settleConsentCandidates({ provenanceFor: cronSaid })
+    assert.equal(superseded.restored.length, 0, '14c:較新的同意在 → 不還原')
+    assert.match(describeSettledConsent(superseded).join('\n'), /較新的同意/, '14c:說出不還原的原因')
+    assert.equal(JSON.parse(readFileSync(CURRENT, 'utf8')).authorizationId, newer.authorizationId, '14c:較新的那份留著')
+
+    // 14d 未定(紀錄裡還沒有那一則 / 分不出是誰)→ 同意仍不算、紀錄留著;24 小時後撤回成立
+    clean()
+    writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'hook-user-prompt', ...TYPED })
+    withdrawReleaseConsent({ branch, headSha: head, prompt: cronRef, quote: CRON_NO })
+    for (const status of ['not-found', 'unlabeled', 'mismatch', 'unmeasured']) {
+      const pending = settleConsentCandidates({ provenanceFor: () => ({ status, reason: `selftest:${status}` }) })
+      assert.deepEqual([pending.restored.length, pending.withdrawn.length, pending.withdrawalsWaiting.length], [0, 0, 1], `14d:${status} → 留著(不還原、不成立)`)
+      assert.equal(existsSync(CURRENT), false, `14d:${status} → 同意仍不算`)
+    }
+    assert.match(describeSettledConsent(settleConsentCandidates({ provenanceFor: said({}), dryRun: true })).join('\n'), /撤回照舊有效/, '14d:說出撤回照舊有效')
+    const late = settleConsentCandidates({ provenanceFor: said({}), now: Date.now() + 25 * 60 * 60 * 1000 })
+    assert.equal(late.withdrawn.length, 1, '14d:超過 24 小時仍未定 → 撤回成立')
+    assert.equal(existsSync(CURRENT), false, '14d:成立後同意不回來')
+    assert.equal(readdirSync(WITHDRAWN).length, 0, '14d:撤回紀錄清掉')
+
+    // 14e 沒有編號的撤回(舊版 hook、手動跑 withdraw)→ 照舊直接刪,不留撤回紀錄
+    clean()
+    writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'hook-user-prompt', ...TYPED })
+    assert.equal(withdrawReleaseConsent({ branch, headSha: head }), true, '14e:沒有編號照舊撤回')
+    assert.equal(existsSync(CURRENT) || existsSync(WITHDRAWN), false, '14e:直接刪、沒有撤回紀錄')
+
+    // 14f 排程撤回之後 user 自己也說了「不要發版」(當時磁碟上已沒有同意)→ 排程那一筆判 not-user 也不還原(user 後來的撤回要贏)
+    clean()
+    const before14f = writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'hook-user-prompt', ...TYPED })
+    withdrawReleaseConsent({ branch, headSha: head, prompt: cronRef, quote: CRON_NO, now: new Date(Date.now() - 60 * 1000) })
+    assert.equal(withdrawReleaseConsent({ branch, headSha: head, prompt: userRef, quote: '不要發版' }), true, '14f:user 的撤回擋住還沒結算的撤回紀錄 → 回報有撤掉')
+    const bothSaid = said({ [cronRef.promptId]: { status: 'not-user', reason: '排程觸發' }, [userRef.promptId]: { status: 'user', reason: 'turnOrigin=human' } })
+    assert.equal(settleConsentCandidates({ provenanceFor: said({ [cronRef.promptId]: { status: 'not-user', reason: '排程觸發' } }) }).restored.length, 0,
+      '14f:user 那一筆還沒定 → 排程那一筆先不還原')
+    const blocked = settleConsentCandidates({ provenanceFor: bothSaid })
+    assert.equal(blocked.restored.length, 0, '14f:user 那一筆成立 → 排程那一筆不還原')
+    assert.match(describeSettledConsent(blocked).join('\n'), /之後的「不要發版」「不要發版」 撤回成立/, '14f:說出不還原的原因')
+    assert.equal(existsSync(CURRENT), false, `14f:user 撤回過的同意(${before14f.authorizationId.slice(0, 8)})不回來`)
+
+    // 14g 同一回合吸收的兩則排隊訊息共用 prompt_id:撤回紀錄不互相蓋掉
+    clean()
+    writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'hook-user-prompt', ...TYPED })
+    withdrawReleaseConsent({ branch, headSha: head, prompt: cronRef, quote: CRON_NO })
+    writeReleaseConsent({ headSha: head, branch, quote: '可以發版了', source: 'hook-user-prompt', ...TYPED })
+    withdrawReleaseConsent({ branch, headSha: head, prompt: cronRef, quote: CRON_NO })
+    assert.deepEqual(readdirSync(WITHDRAWN).sort(), [`${cronRef.promptId}--2.json`, `${cronRef.promptId}.json`], '14g:同編號第二筆加序號')
+
+    // 14h 經真的對話紀錄(consentPromptProvenance,不注入):那一則寫進紀錄是排程 → 還原
+    clean()
+    const SESSION14 = resolve(SANDBOX, 'transcripts', 'proj', `${PROMPT_REF.sessionId}.jsonl`)
+    const real = writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'hook-user-prompt', ...TYPED })
+    withdrawReleaseConsent({ branch, headSha: head, prompt: cronRef, quote: CRON_NO })
+    assert.equal(settleConsentCandidates().withdrawalsWaiting.length, 1, '14h:紀錄還沒有那一則 → 留著')
+    writeFileSync(SESSION14, `${JSON.stringify({ type: 'user', promptId: cronRef.promptId, turnPromptId: cronRef.promptId, timestamp: new Date().toISOString(),
+      isMeta: true, promptSource: 'system', turnOrigin: 'scheduled', wakeupSource: 'schedule_wakeup', message: { role: 'user', content: CRON_NO } })}\n`)
+    assert.equal(settleConsentCandidates().restored.length, 1, '14h:紀錄寫明是排程 → 還原')
+    assert.equal(JSON.parse(readFileSync(CURRENT, 'utf8')).authorizationId, real.authorizationId, '14h:還原的是原本那一份')
+    clean(); rmSync(SESSION14, { force: true })
+  }
+
   const urls = previewUrls(workflow, base)
   assert.ok(urls[0].includes('deploy-preview-999--ajenchen-design-system.netlify.app'))
   assert.ok(urls[1].includes('claude-x--ajenchen-design-system.netlify.app'))

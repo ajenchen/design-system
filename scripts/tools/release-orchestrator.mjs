@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { classifyConsentPrompt, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
-import { SETTLED_NOT_USER, consentPromptProvenance, legacyConsentProvenance } from '../lib/user-prompt-quotes.mjs'
+import { SETTLED_NOT_USER, consentPromptProvenance, isPromptReference, legacyConsentProvenance } from '../lib/user-prompt-quotes.mjs'
 import { nextConsumerVersion, withdrawnRelease, withdrawnReleaseMessage } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
@@ -575,12 +575,34 @@ export function consentSource(source) {
  *     settleConsentCandidates 拿原話 + 記下時間對一次本機紀錄(legacyConsentProvenance)—— 對到 user 打的 → 在收據補上「對過」;
  *     對到排程 / 代理 → 丟掉並說原因;對不到 → 不算,拒收訊息指向協調者可代跑的手動落地(帶編號),**不叫 user 再說一次**。
  *   - agent 手動落地(manual-agent)照舊只記出處、不要求對紀錄;有帶 prompt_id 就一樣對(同一支)。
- * 撤回(不要發版)照舊當下生效、不等核對:撤回是保守方向;等核對才生效 = 讀不到紀錄時「不要發版」沒生效。
+ * 撤回(不要發版)當下生效、不等核對(撤回是保守方向;等核對才生效 = 讀不到紀錄時「不要發版」沒生效),但**確定不是 user 打的就還原**
+ * (0.1.0-beta.168 包 consentrel ③):hook 一樣當下讀不到那一則的來源,排程 / 代理 / 別的 session 的提示含「不要自己發版」時,
+ * 改前當場刪掉 user 已記下的同意,user 得再說一次「發版」。現在 hook 把 prompt_id / session_id / 原話交給 withdraw:
+ *   - 有編號 → current.json / pending.json 不直接刪,搬到 withdrawn/<prompt_id>.json(讀同意只讀 current / pending / candidates,搬走 = 當場生效);
+ *     candidates 與舊位置檔(branch__ / <headSha>.json)照舊刪。沒有編號(舊版 hook、手動跑 withdraw)→ 照舊直接刪。
+ *   - settleConsentCandidates 每一輪先結算撤回(同一支 consentPromptProvenance,recordedAt = 撤回時間):
+ *     not-user(確定是排程 / 代理 / 系統送的)→ 還原(磁碟上已有比撤回時間新的同意就不蓋;之後還有一筆成立或還沒定的撤回也不還原 ——
+ *     user 自己後來說的「不要發版」要贏);user → 撤回成立;其他(分不出是誰、字對不上、還沒寫進紀錄、量不到)→ 撤回照舊有效、留著,
+ *     超過 CONSENT_CANDIDATE_MAX_WAIT_MS 仍未定 → 撤回成立。只有 not-user 會還原,其餘都偏保守。
  */
 export const CONSENT_CANDIDATE_DIR = 'candidates'
 // 暫存最多等多久:那一則被別的 UserPromptSubmit hook 擋下時根本不會寫進紀錄,暫存會永遠「還沒對過」、每次讀同意都重讀整份紀錄
 export const CONSENT_CANDIDATE_MAX_WAIT_MS = 24 * 60 * 60 * 1000
 const candidateDir = () => resolve(consentDir(), CONSENT_CANDIDATE_DIR)
+/** 撤回紀錄(③):hook 判撤回時搬走的 current / pending 原內容,等核對來源。 */
+export const WITHDRAWN_CONSENT_DIR = 'withdrawn'
+const withdrawnDir = () => resolve(consentDir(), WITHDRAWN_CONSENT_DIR)
+/** 撤回紀錄檔(檔名排序);讀不懂的照樣列出(record = null),結算時清掉。 */
+function withdrawnRecordFiles() {
+  const dir = withdrawnDir()
+  if (!existsSync(dir)) return []
+  return readdirSync(dir).filter((name) => name.endsWith('.json')).sort().map((name) => {
+    const file = resolve(dir, name)
+    try { return { file, record: JSON.parse(readFileSync(file, 'utf8')) } } catch { return { file, record: null } }
+  })
+}
+const restorableFiles = (record) => Object.entries(record?.files && typeof record.files === 'object' ? record.files : {})
+  .filter(([target, content]) => ['current', 'pending'].includes(target) && content && typeof content === 'object')
 
 /** 舊版 hook(0.1.0-beta.167 以前)寫的收據:hook 記的、沒有 prompt_id、還沒補上「對過」。 */
 export function isLegacyHookReceipt(receipt) {
@@ -651,6 +673,65 @@ function newerConsentOnDisk(recordedAt) {
 }
 
 /**
+ * 撤回結算(③;settleConsentCandidates 第一段)。依撤回時間由舊到新,每一筆拿 prompt_id / session_id / 原話 / 撤回時間
+ * 走 provenanceFor(預設 receiptPromptProvenance → consentPromptProvenance,與同意的暫存同一支)判:
+ *   user     → 撤回成立:刪撤回紀錄、不還原;
+ *   not-user → 還原 files 裡的 current / pending,除非 (a) 之後還有一筆成立的撤回(user 打的、或等超過時限的)→ 撤回成立;
+ *              (b) 之後還有一筆還沒定的撤回 → 先不還原、留著;(c) 磁碟上已有比撤回時間新的同意 → 不蓋、刪紀錄;
+ *   其他     → 留著(撤回照舊有效);等超過 CONSENT_CANDIDATE_MAX_WAIT_MS → 撤回成立。
+ * dryRun 只回報不寫。結果放進 outcome.restored / withdrawn / withdrawalsWaiting(各為 [{ record, reason, nothing? }])。
+ */
+function settleWithdrawals({ provenanceFor, dryRun, now, outcome, remove }) {
+  const judged = []
+  for (const { file, record } of withdrawnRecordFiles()) {
+    if (!record || !record.prompt || typeof record.withdrawnAt !== 'string') { remove(file); continue }
+    const provenance = provenanceFor({ prompt: record.prompt, quote: record.quote, recordedAt: record.withdrawnAt })
+    const waited = now - Date.parse(record.withdrawnAt)
+    let kind = 'waiting'
+    let reason = provenance.reason
+    if (provenance.status === 'user') kind = 'stands'
+    else if (provenance.status === 'not-user') kind = 'restore'
+    else if (!(waited <= CONSENT_CANDIDATE_MAX_WAIT_MS)) { kind = 'stands'; reason = `等了超過 24 小時仍確認不了是誰送的(${provenance.reason}),撤回成立` }
+    judged.push({ file, record, kind, reason })
+  }
+  judged.sort((a, b) => String(a.record.withdrawnAt).localeCompare(String(b.record.withdrawnAt)))
+  for (const [index, item] of judged.entries()) {
+    const { file, record } = item
+    if (item.kind === 'stands') { remove(file); outcome.withdrawn.push({ record, reason: item.reason }); continue }
+    if (item.kind === 'waiting') { outcome.withdrawalsWaiting.push({ record, reason: item.reason }); continue }
+    const later = judged.slice(index + 1)
+    const laterStands = later.find((one) => one.kind === 'stands')
+    if (laterStands) {
+      remove(file)
+      outcome.withdrawn.push({ record, reason: `這一則不是你打的(${item.reason}),但之後的「不要發版」${quoteOf(laterStands.record)} 撤回成立,所以不還原` })
+      continue
+    }
+    const laterWaiting = later.find((one) => one.kind === 'waiting')
+    if (laterWaiting) {
+      outcome.withdrawalsWaiting.push({ record, reason: `這一則不是你打的(${item.reason}),但之後的「不要發版」${quoteOf(laterWaiting.record)} 還沒對過紀錄,先不還原` })
+      continue
+    }
+    const files = restorableFiles(record)
+    if (!files.length) { remove(file); outcome.restored.push({ record, reason: item.reason, nothing: true }); continue }
+    const newer = newerConsentOnDisk(record.withdrawnAt)
+    if (newer) {
+      remove(file)
+      outcome.withdrawn.push({ record, reason: `這一則不是你打的(${item.reason}),但之後已有較新的同意(${newer}),不蓋過它` })
+      continue
+    }
+    if (!dryRun) {
+      mkdirSync(consentDir(), { recursive: true })
+      for (const [target, content] of files) {
+        writeFileSync(resolve(consentDir(), target === 'current' ? CURRENT_CONSENT_FILE : PENDING_CONSENT_FILE), `${JSON.stringify(content, null, 2)}\n`)
+      }
+    }
+    remove(file)
+    outcome.restored.push({ record, reason: item.reason })
+  }
+}
+const quoteOf = (receipt) => `「${String(receipt?.quote ?? '').trim().slice(0, 40)}」`
+
+/**
  * 暫存轉正(讀同意的地方先跑):依 recordedAt 由舊到新,逐份對對話紀錄 ——
  *   user → 轉正成它原本要寫的那一份(current.json:同 writeReleaseConsent,連帶清掉較舊的 pending.json;pending.json:同 writePendingReleaseConsent),
  *          除非磁碟上已有較新的同意(那份較新,不蓋);
@@ -660,8 +741,10 @@ function newerConsentOnDisk(recordedAt) {
  * dryRun = 只判不寫(release:status 唯讀,standard-release SKILL「公開入口」):轉正與丟掉都只回報,由 release:auto 真的做。
  */
 export function settleConsentCandidates({ provenanceFor = receiptPromptProvenance, legacyFor = legacyReceiptProvenance, dryRun = false, now = Date.now() } = {}) {
-  const outcome = { promoted: [], dropped: [], waiting: [], dryRun }
+  const outcome = { promoted: [], dropped: [], waiting: [], restored: [], withdrawn: [], withdrawalsWaiting: [], dryRun }
   const remove = (file) => { if (!dryRun) rmSync(file, { force: true }) }
+  // 撤回先結算(③):還原的檔要在下面舊格式核對與暫存轉正之前回到磁碟(暫存轉正要比較磁碟上較新的那份)
+  settleWithdrawals({ provenanceFor, dryRun, now, outcome, remove })
   // 舊版 hook 寫的 current.json / pending.json(規格核對 r1 必修 4):先對一次紀錄,再處理暫存(暫存轉正要比較磁碟上較新的那份)
   for (const [target, name] of [['current', CURRENT_CONSENT_FILE], ['pending', PENDING_CONSENT_FILE]]) {
     const file = resolve(consentDir(), name)
@@ -742,9 +825,16 @@ export function settleConsentCandidates({ provenanceFor = receiptPromptProvenanc
 
 /** settleConsentCandidates 的結果寫成給人看的行(release:status / release:auto 的 stderr 與 gaps)。純函式。 */
 export function describeSettledConsent(outcome) {
-  const quote = (receipt) => `「${String(receipt?.quote ?? '').trim().slice(0, 40)}」`
+  const quote = quoteOf
   const kind = (legacy) => (legacy ? '舊版 hook 記的' : '暫存的')
   return [
+    ...(outcome.restored ?? []).map(({ record, reason, nothing }) => (nothing
+      ? `排程 / 代理送來的「不要發版」${quote(record)} 不算你撤回(${reason});那時沒有記下的同意,沒有要還原的`
+      : outcome.dryRun
+        ? `排程 / 代理送來的「不要發版」${quote(record)} 不算你撤回(${reason});release:auto 下一次跑時還原你之前的同意,在那之前同意不算`
+        : `排程 / 代理送來的「不要發版」${quote(record)} 不算你撤回,已還原你之前的同意(${reason})`)),
+    ...(outcome.withdrawn ?? []).map(({ record, reason }) => `「不要發版」${quote(record)} 撤回成立(${reason})`),
+    ...(outcome.withdrawalsWaiting ?? []).map(({ record, reason }) => `「不要發版」${quote(record)} 還沒確認是不是你打的,撤回照舊有效:${reason}`),
     ...outcome.promoted.map(({ receipt, reason, legacy }) => (outcome.dryRun
       ? `${kind(legacy)}發版同意 ${quote(receipt)} 已對過對話紀錄、是你打的(${reason});release:auto 下一次跑時正式記下,在那之前不算同意`
       : `${legacy ? '舊版 hook 記的' : ''}發版同意 ${quote(receipt)} 已對過對話紀錄、正式記下(${reason})`)),
@@ -1043,13 +1133,37 @@ export function recordConsentRelease(version, authorizationId = currentAuthoriza
  * 2026-09-20 稽核實證:只刪 current.json 時,readReleaseConsent 仍會 fallback 讀
  * `branch__<分支>.json` 與舊格式 `<headSha>.json` —— 印了「已撤回」但同意其實還在,
  * user 說「不要發版」等於沒說。這是**我當天自己改出來的破口**。
+ * 讀取端會認的每一份照樣當場失效;帶 prompt(prompt_id / session_id)時 current / pending 改搬到撤回紀錄、等核對來源(③,見 CONSENT_CANDIDATE_DIR 上方說明)。
+ * 回傳:有沒有撤掉任何一份(含還沒結算、可能被還原的撤回紀錄 —— 這次的撤回會擋住它們)。
  */
-export function withdrawReleaseConsent({ branch, headSha } = {}) {
+export function withdrawReleaseConsent({ branch, headSha, prompt = null, quote = null, now = new Date() } = {}) {
   // 待綁定(BL-228)也是讀取端會認的一份:不刪,release:auto 之後照樣綁上去 = 「不要發版」沒生效。
-  const targets = [resolve(consentDir(), CURRENT_CONSENT_FILE), resolve(consentDir(), PENDING_CONSENT_FILE)]
+  const current = [['current', resolve(consentDir(), CURRENT_CONSENT_FILE)], ['pending', resolve(consentDir(), PENDING_CONSENT_FILE)]]
+  const targets = []
   if (branch) targets.push(resolve(consentDir(), consentFileName(branch)))
   if (/^[a-f0-9]{40}$/.test(headSha || '')) targets.push(resolve(consentDir(), `${headSha}.json`))
   let removed = 0
+  // ③(0.1.0-beta.168 包 consentrel):有這一則的編號 → current / pending 搬到撤回紀錄(當場生效),settleConsentCandidates 核對來源;
+  // 確定是排程 / 代理送的才還原。沒有編號 → 照舊直接刪。之前還沒結算、搬走過同意的撤回紀錄也要擋住(user 這次說的「不要發版」要贏)。
+  const reference = promptReference(prompt)
+  const keep = Boolean(reference) && isPromptReference(reference)
+  const files = {}
+  for (const [target, file] of current) {
+    if (!existsSync(file)) continue
+    if (keep) { try { files[target] = JSON.parse(readFileSync(file, 'utf8')) } catch { /* 壞檔視同沒有,不留 */ } }
+    removed += 1
+  }
+  const unsettled = keep ? withdrawnRecordFiles().filter(({ record }) => restorableFiles(record).length).length : 0
+  if (keep && (Object.keys(files).length || unsettled)) {
+    mkdirSync(withdrawnDir(), { recursive: true })
+    const record = { schemaVersion: 1, prompt: reference, quote: String(quote ?? '').trim(), withdrawnAt: now.toISOString(), files }
+    // 同一回合吸收的排隊訊息共用回合的 prompt_id:檔名撞到就加序號,不蓋掉前一筆
+    let name = `${reference.promptId}.json`
+    for (let n = 2; existsSync(resolve(withdrawnDir(), name)); n += 1) name = `${reference.promptId}--${n}.json`
+    writeFileSync(resolve(withdrawnDir(), name), `${JSON.stringify(record, null, 2)}\n`)
+  }
+  removed += unsettled
+  for (const [, file] of current) rmSync(file, { force: true })
   for (const file of targets) {
     if (!existsSync(file)) continue
     rmSync(file, { force: true })
@@ -5928,7 +6042,13 @@ function parseCli(argv) {
       transcripts: [valueOf('--transcript')].filter(Boolean),
     }
   }
-  if (command === 'withdraw') return { command }
+  if (command === 'withdraw') {
+    // ③:hook 轉交這一則的編號與原話(撤回先搬到撤回紀錄,確定不是 user 打的才由 release:auto 還原);沒帶 → 照舊直接刪
+    const valueOf = (flag) => { const at = flags.indexOf(flag); return at >= 0 && flags[at + 1] && !flags[at + 1].startsWith('--') ? flags[at + 1] : undefined }
+    const promptId = valueOf('--prompt-id')
+    const sessionId = valueOf('--session-id')
+    return { command, quote: valueOf('--quote') ?? null, prompt: promptId || sessionId ? { promptId: promptId ?? '', sessionId: sessionId ?? '' } : null }
+  }
   invariant(flags.every(flag => flag === '--json' || flag === '--no-wait' || flag === '--full'), 'unsupported release orchestrator option')
   invariant(command === 'auto' || !flags.includes('--no-wait'), '--no-wait is only valid with auto')
   invariant(command === 'status' || !flags.includes('--full'), '--full is only valid with status')
@@ -5988,6 +6108,8 @@ function main() {
       const removed = withdrawReleaseConsent({
         branch: run('git', ['branch', '--show-current'], { allowFailure: true }).stdout,
         headSha: run('git', ['rev-parse', 'HEAD^{commit}'], { allowFailure: true }).stdout,
+        prompt: options.prompt,
+        quote: options.quote,
       })
       console.log(JSON.stringify({ status: removed ? 'RELEASE_CONSENT_WITHDRAWN' : 'NO_RELEASE_CONSENT' }, null, 2))
     } else if (options.command === 'consent') {

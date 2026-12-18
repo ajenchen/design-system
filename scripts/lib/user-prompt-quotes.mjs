@@ -250,6 +250,8 @@ export function goalUnjudgedPrompts(prompts, doc, policy = loadConsentPolicy()) 
 // status)再用這一支找那一筆、照 promptRecordOrigin 判。找不到 / 讀不到 → 不算 user(fail closed),由呼叫端說出原因。
 
 const REFERENCE_ID = /^[A-Za-z0-9_-]{8,128}$/
+/** prompt_id / session_id 都是對話紀錄認得的編號形狀嗎(consentPromptProvenance 收得下才算;撤回要不要留紀錄等核對也照這個判)。 */
+export const isPromptReference = ({ promptId, sessionId } = {}) => REFERENCE_ID.test(String(promptId ?? '')) && REFERENCE_ID.test(String(sessionId ?? ''))
 
 /**
  * 一則 prompt 在對話紀錄裡的那一筆(Claude Code 紀錄的 promptId;hook stdin 叫 prompt_id)。同一個 promptId 也掛在那一回合的

@@ -59,7 +59,8 @@
 # scripts/lib/user-prompt-quotes.mjs consentPromptProvenance(找那一筆)+ hooks/lib/approval-evidence.mjs promptRecordOrigin(判來源),
 # hook 與 agent 手動落地共用。當下對得到 → 照判定記或拒;對不到(平常)→ 只寫暫存、不碰 current.json / pending.json,
 # release:auto 每一輪開頭才對紀錄:是 user 打的才轉正,不是就丟掉並說原因,對不到就不算數(release:status 唯讀,只判不寫、照樣說出來)。
-# 沒有 prompt_id / session_id → 不記錄並出聲(量不到就不算 user)。撤回照舊當下生效(保守方向)。
+# 沒有 prompt_id / session_id → 不記錄並出聲(量不到就不算 user)。撤回當下生效(保守方向),但同意先搬到撤回紀錄、
+# 帶著這一則的編號與原話等 release:auto 核對 —— 確定是排程 / 代理 / 別的 session 送的就還原(0.1.0-beta.168 包 consentrel ③)。
 set -u
 emit() { jq -cn --arg msg "$1" '{governanceContext:{hookEventName:"UserPromptSubmit",message:$msg}}'; }
 INPUT=$(cat 2>/dev/null || echo '{}')
@@ -109,9 +110,14 @@ case "$KIND" in
     esac
     ;;
   withdraw)
-    OUT=$(cd "$REPO_ROOT" && node "$ORCH" withdraw 2>/dev/null || echo "")
+    # 撤回當下生效;這一則的編號與原話一起交給 orchestrator(0.1.0-beta.168 包 consentrel ③):同意先搬到撤回紀錄,
+    # release:auto 對過對話紀錄、確定是排程 / 代理 / 別的 session 送的才還原 —— 本 hook 當下讀不到那一則的來源(見檔頭)。
+    set --
+    [ -n "$PROMPT_ID" ] && set -- "$@" --prompt-id "$PROMPT_ID"
+    [ -n "$SESSION_ID" ] && set -- "$@" --session-id "$SESSION_ID"
+    OUT=$(cd "$REPO_ROOT" && node "$ORCH" withdraw --quote "$PROMPT" "$@" 2>/dev/null || echo "")
     if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_WITHDRAWN; then
-      emit "🛑 已撤回發版同意(${REASON});release:auto 會停在預覽階段。"
+      emit "🛑 已撤回發版同意(${REASON});release:auto 會停在預覽階段。(若這則其實是排程 / 代理 / 別的 session 送的,release:auto 對過對話紀錄後會還原你之前的同意)"
     else
       emit "🛑 偵測到「不要發版」但本來就沒有有效同意,無需撤回。"
     fi
