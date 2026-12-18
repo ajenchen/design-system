@@ -169,7 +169,7 @@
 //     只交草稿 goalRowReplace(goals 既有的列整列取代)與 blockQuotesReplace(塊引文整組取代),合回點跟原話同一次套,再跑同一套 goalCoverageProblems。
 //   - 缺口列的接手待辦要改(這一包把它指的項改成 done、或新開的項要進同一個缺口;0.1.0-beta.168):分支上的缺口表指不到還沒取號的佔號,
 //     先改又會讓合回前的分支少一項接手 → 只交草稿 gapBacklogReplace(既有缺口的 backlog 整組取代,可寫自己 newItems 的佔號,套用時換號),
-//     合回點就地換那一列,再跑同一套 goalCoverageProblems(done 的項、goalLink 指到該缺口組成卻不在列都紅)。
+//     合回點就地換那一列(帶空格與緊湊兩種寫法都認,照原寫法換),再跑同一套 goalCoverageProblems(done 的項、goalLink 指到該缺口組成卻不在列都紅)。
 //   - 排程(work-process「每一包」第 6 點):--check-draft / --apply 把套用前後兩份正本交 scripts/lib/schedule-deferral.mjs 的 deferralProblems
 //     (與 CI 的 schedule-deferral-gate.mjs 同一支;新項沒排、往後移沒合格理由 → 停),原話理由另對本機對話紀錄(scheduleProblems)。
 //   - --apply 另把各包的 goalAlignment 彙成包 × 目標表(alignmentTable):印出、寫進 governance/merge-points/ledger.json 的 alignments
@@ -570,7 +570,10 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
       else logs.push(`${where}:塊引文整組取代`)
     }
     // 缺口列的接手待辦整組取代(gapBacklogReplace;0.1.0-beta.168):只准既有缺口;佔號只准這份草稿取到號的(別份草稿的、同族併進別項的都不行);
-    // 就地換那一列的 "backlog": [...](缺口表一列一個缺口),換完解析要等於預期,再由下面同一套 goalCoverageProblems 判
+    // 就地換那一列的 "backlog": [...](缺口表一列一個缺口),換完解析要等於預期,再由下面同一套 goalCoverageProblems 判。
+    // 那一列兩種寫法都認:帶空格({ "id": "G-27", …, "backlog": ["BL-1", "BL-2"] })與緊湊({"id":"G-34",…,"backlog":["BL-576"]});
+    // 換掉時照那一處原本的寫法,其他行不動;同一行找不到或出現多於一處(兩種寫法合計)→ 停
+    const gapBacklogText = (ids, compact) => (compact ? `"backlog":${JSON.stringify(ids)}` : `"backlog": ${JSON.stringify(ids).replace(/","/g, '", "')}`)
     for (const [i, swap] of (d.raw.gapBacklogReplace ?? []).entries()) {
       const where = `${d.pkg} gapBacklogReplace[${i}](${swap?.gap})`
       const table = JSON.parse(newCoverageText)
@@ -580,11 +583,11 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
       if (foreign.length) { problems.push(`${where}:佔號 ${foreign.join('、')} 不是這份草稿取到號的 newItems(別份草稿的、同族併進別項的都不行)`); continue }
       const want = replaceIds(swap.backlog, d.idMap)
       if (isDeepStrictEqual(gap.backlog, want)) { logs.push(`${where}:已套過`); continue }
-      const old = `"backlog": ${JSON.stringify(gap.backlog).replace(/","/g, '", "')}`
+      const idText = [`"id": ${JSON.stringify(gap.id)}`, `"id":${JSON.stringify(gap.id)}`]
       const lines = newCoverageText.split('\n')
-      const at = lines.flatMap((line, index) => line.includes(`"id": ${JSON.stringify(gap.id)}`) && line.split(old).length === 2 ? [index] : [])
+      const at = lines.flatMap((line, index) => (idText.some((needle) => line.includes(needle)) ? [false, true].flatMap((compact) => Array(line.split(gapBacklogText(gap.backlog, compact)).length - 1).fill({ index, compact })) : []))
       if (at.length !== 1) { problems.push(`${where}:這個缺口在 ${GOAL_COVERAGE_PATH} 不是一行一列、backlog 一行的排版,不就地換`); continue }
-      lines[at[0]] = lines[at[0]].replace(old, () => `"backlog": ${JSON.stringify(want).replace(/","/g, '", "')}`)
+      lines[at[0].index] = lines[at[0].index].replace(gapBacklogText(gap.backlog, at[0].compact), () => gapBacklogText(want, at[0].compact))
       newCoverageText = lines.join('\n')
       gap.backlog = want
       if (!isDeepStrictEqual(JSON.parse(newCoverageText), table)) problems.push(`${where}:就地換接手待辦後解析結果跟預期不同`)
@@ -2708,6 +2711,23 @@ async function selftest() {
       expect(has(gb([{ gap: bareGap.id, backlog: [...bareGap.backlog, 'BL-NEW-7'] }]), '不是這份草稿取到號'), 'gapBacklogReplace:佔號不是這份草稿的 → 紅')
       const doneItem = items.find((it) => it.status === 'done')
       expect(has(gb([{ gap: bareGap.id, backlog: [...bareGap.backlog, 'BL-NEW-1', doneItem.id] }]), `指向 ${doneItem.id}`), `gapBacklogReplace:換進已 done 的 ${doneItem.id} → 紅(同一套缺口表判定)`)
+      // 緊湊排版(正本 G-33 / G-34 那種 {"id":"G-34",…,"backlog":["BL-576"],…}):同一列改寫成緊湊的,也要就地換、換完仍緊湊、其他行逐字不變
+      const covLines = inputs.coverageText.split('\n')
+      const gapLine = covLines.findIndex((line) => [`"id": ${JSON.stringify(bareGap.id)}`, `"id":${JSON.stringify(bareGap.id)}`].some((needle) => line.includes(needle)))
+      const compactLine = covLines[gapLine].replace(/\{.*\}/, () => JSON.stringify(bareGap))
+      const withGapLine = (line) => covLines.map((entry, index) => (index === gapLine ? line : entry)).join('\n')
+      expect(isDeepStrictEqual(JSON.parse(withGapLine(compactLine)), coverageNow) && compactLine.includes(`"backlog":${JSON.stringify(bareGap.backlog)}`), `對照組前提:${bareGap.id} 那一列改寫成緊湊排版,解析結果不變`)
+      const gbOn = (line, swap) => applyDrafts({ ...base, coverageText: withGapLine(line), drafts: [{ pkg: 'syn', raw: structuredClone(withAlign({ newItems: [joiner], gapBacklogReplace: swap })) }] })
+      const compact = gbOn(compactLine, [{ gap: bareGap.id, backlog: [...bareGap.backlog, 'BL-NEW-1'] }])
+      const compactId = compact.idLog?.find((line) => line.startsWith('syn BL-NEW-1 → '))?.split(' → ')[1]
+      const compactOut = compact.coverageText?.split('\n') ?? []
+      const compactWant = compactLine.replace(`"backlog":${JSON.stringify(bareGap.backlog)}`, () => `"backlog":${JSON.stringify([...bareGap.backlog, compactId])}`)
+      expect(!compact.problems.length && compactId && compactOut.length === covLines.length && compactOut[gapLine] === compactWant && compactOut.every((line, index) => index === gapLine || line === covLines[index]), `gapBacklogReplace:緊湊排版的 ${bareGap.id} → 綠、就地換成緊湊的 "backlog":[…,"${compactId}"]、其他行逐字不變(實得 ${compact.problems.slice(0, 2).join(' | ') || compactOut[gapLine]?.slice(-80)})`)
+      // 同一行出現兩次(重複鍵,JSON 合法、解析結果不變):兩處都緊湊、一處緊湊一處帶空格 → 仍紅,不挑一處換
+      const twice = (extra) => gbOn(compactLine.replace(/\}(?=[^}]*$)/, () => `,${extra}}`), [{ gap: bareGap.id, backlog: [...bareGap.backlog, 'BL-NEW-1'] }])
+      const twiceCompact = twice(`"backlog":${JSON.stringify(bareGap.backlog)}`)
+      const twiceMixed = twice(`"backlog": ${JSON.stringify(bareGap.backlog).replace(/","/g, '", "')}`)
+      expect(has(twiceCompact, '不是一行一列、backlog 一行的排版') && has(twiceMixed, '不是一行一列、backlog 一行的排版'), `gapBacklogReplace:同一行 backlog 出現兩次(緊湊 ×2、緊湊 + 帶空格)→ 仍紅「不就地換」(實得 ${twiceCompact.problems.slice(0, 1).join('') || '綠'} | ${twiceMixed.problems.slice(0, 1).join('') || '綠'})`)
     }
   }
   cr = await checkWith({ ...good, localChecks: buildReceipt({ base: rootHead, head: rootHead, dirty: false, files: 1, results: okRun, exitCode: 0 }) }, hookBindingProblems.bind(null, dir))
