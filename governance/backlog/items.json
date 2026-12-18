@@ -27355,6 +27355,25 @@
         "component": "miss-similar"
       },
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-690",
+      "oldIds": [],
+      "title": "影片拍攝 capture.cjs 在 email / number 框選取一段字時(全選、Shift+方向鍵、程式 select())仍回報閃爍的游標:caretHost 以 selectionStart === selectionEnd 判「沒有選取」,這兩種框兩邊都是 null,永遠成立;camlint 照 capture 記下的游標判剪輯,等於指控畫面上不存在的游標(Chromium 選取時不畫游標)",
+      "kind": "engineering",
+      "rootCause": "caret-host-null-selection-email-number",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168(①:出貨給產品的影片技能回報不存在的游標,camlint 照它誤判;filmro 修同一個 null 形狀只改了 caretPlace,同族全修(meta-patterns M10);本包修完)",
+      "suggestion": "已做:caretHost 對 selectionStart 是 null 的框改從文件的選取判斷(getSelection().type 選取時 Range、收合後 Caret),capture.md 游標列補一句;self_clocked 真瀏覽器測試加全選 / 收合與只讀 meta 的判定(包 filmsel)",
+      "evidence": [
+        "2026-12-18 包 filmsel ad67a91ad:本機兩面(Chromium 單一行程實拍同一個 take,判定呼叫 check_self_clocked.py 的 caret_range_email):修正前 FAIL(選取的第 436-475 格回報 396-475 的游標)、修正後 ok;其餘游標紀錄、marks、每格時間前後一字不差;像素規則與 filmcheck cadence 本機沒有 numpy 量不到,交 CI verify-browser-film;governance:generate / check PASS;test_capture_selfclock.cjs ALL OK;implements-trace --check-files 6 檔 0 處宣告"
+      ],
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-similar"
+      }
     }
   ],
   "nonTaskPrompts": [
