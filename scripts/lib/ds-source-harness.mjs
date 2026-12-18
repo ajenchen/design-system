@@ -163,7 +163,7 @@ export const FOCUS_SCOPE_BRANCH_FLOOR_ENV = Object.freeze({
 /**
  * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string, depEnv?: typeof POINTERDOWN_OUTSIDE_ENV, resolveFrom?: { dir: string, packages: string[] } }} options
  *   harness 的 import 以 DS 原始碼目錄為 resolveDir:寫 `@/design-system/components/...` 或 `./components/...` 都可以。
- *   `resolveFrom`(2026-12-18,BL-665):`packages` 列的套件(含子路徑,例 `react-dom/client`)不論誰 import,一律從 `dir` 往上解析 ——
+ *   `resolveFrom`(2026-12-18,BL-665):`resolveFrom.packages` 列的套件(含子路徑,例 `react-dom/client`)不論誰 import,一律從 `dir` 往上解析 ——
  *   整份打包只有一份 React(DS 原始碼、Radix、harness 都拿到同一份)。用途:DS 鎖檔是 React 18,要量「只在 React 19 發生」的行為時,
  *   改用 `apps/template` 照範本裝的 React 19(overlay-placement-invariant.mjs A 列)。一個都沒解析到 = 儀器失效(沒套上)。
  * @returns {Promise<string>} 打包好的 IIFE 原始碼
