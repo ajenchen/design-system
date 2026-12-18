@@ -95,6 +95,7 @@ import { branchMergeCommits, ciCostDelta, ciCostSnapshot, localVsCiSteps, mergeP
 import { localSamples, localSecondsProblems, placementMedian, receiptSeconds } from '../lib/check-placement.mjs'
 import { detectConsentRequest } from './release-self-audit.mjs'
 import { draftProblems, readAskRouteSsot } from '../../packages/design-system/ds-canonical/hooks/lib/ask-route.mjs'
+import { promptRecordOrigin } from '../../packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs'
 
 export const LEDGER_PATH = 'governance/merge-points/ledger.json'
 export const TOKEN_FIELDS = ['input', 'output', 'cacheRead', 'cacheWrite']
@@ -257,7 +258,10 @@ export function parseTranscriptLine(line) {
       const ids = [...new Set([...text.matchAll(STOP_TAG_RE)].map((match) => match[1]))]
       return { kind: 'stop', at, uuid: typeof record.uuid === 'string' ? record.uuid : `${at}|${text.length}`, ids }
     }
-    if (text !== null && !record.isMeta) return { kind: 'prompt', at, text }
+    // user 訊息 = 回合起點與「最後一則 user 訊息」(判受理發版用):來源欄位寫明不是 user 打的(排程、背景通知、宿主合成、代理訊息;
+    // isMeta 也在內)不算 —— 判斷只住 approval-evidence.mjs promptRecordOrigin(2026-12-18 排程提示含「發版」被記成發版同意的同族)。
+    // 沒有來源欄位的(子代理派工單、舊紀錄)照舊算:派工預算與包名就讀第一則。
+    if (text !== null && promptRecordOrigin(record).origin !== 'not-user') return { kind: 'prompt', at, text }
   }
   // context 成本(BL-500):開場固定載入的指示檔與技能清單、hook 注入的文字、hook 每次跑的毫秒數。其餘 attachment 照舊只算時間
   const attachment = at && record.attachment && typeof record.attachment === 'object' ? record.attachment : null

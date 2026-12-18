@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「從 protected main 自動發布 immutable exact version」 sha:1ffdd375ce9c
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「從 protected main 自動發布 immutable exact version」 sha:798549344510
+// @implements-reviewed 2026-12-18: 公開入口的手動落地改成帶 「--session-id <本 session 對話紀錄檔名>」(來源核對:依原話在那份對話紀錄找 user 打的那一則);本檔引的「從 protected main 自動發布 immutable exact version」那一句一字未改,建 Release 前比對 workflow 檔的判定不受影響
 /**
  * BL-486:Release Recover 建 GitHub Release 之前,逐檔比「tag commit 上的 workflow 檔」與「遠端每一條分支上的 workflow 檔」。
  *

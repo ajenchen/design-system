@@ -1653,7 +1653,8 @@ export function runApplyLanding({ repo = ROOT, file, generate = true, out = cons
 /**
  * 排程(work-process 第 6 點「新項要寫排程」;0.1.0-beta.167 規格核對 M7):套用前後兩份正本交 scripts/lib/schedule-deferral.mjs 的 deferralProblems
  * —— 新的未結項沒有「排 0.1.0-beta.<N>」、或某一項預定版本往後移 / 從這一版拿掉,都要帶合格的延後理由(判定只住那一支,CI 的
- * schedule-deferral-gate.mjs 同一支)。理由是 user 原話時,先比套用前後正本的 source 與 governance/memory(同 CI 那支的語料),
+ * schedule-deferral-gate.mjs 同一支)。理由是 user 原話時,先比套用前後正本的 source 與 governance/memory 裡標明是 user 原話那幾行的引號片段
+ * (corpusTextsFrom → userVerbatimQuotes,同 CI 那支的語料;記憶檔其餘文字是 AI 寫的規則,不算),
  * 再對本機對話紀錄(verifyQuotesAgainstTranscripts,user 本人的訊息才算;轉述不算)。回問題字串陣列。
  */
 export function scheduleProblems({ before, after, version, files, transcripts = [], transcriptRoots = undefined }) {
@@ -2498,8 +2499,20 @@ async function selftest() {
     tline({ type: 'assistant', timestamp: '2026-12-15T07:05:00Z', message: { role: 'assistant', content: [{ type: 'text', text: 'AI 的一段很長的回覆,不是 user 說的' }] } }),
     tline({ type: 'user', isCompactSummary: true, isVisibleInTranscriptOnly: true, timestamp: '2026-12-15T07:06:00Z', message: { role: 'user', content: 'This session is being continued from a previous conversation that ran out of context.\n壓縮摘要裡重述的一段很長的話' } }),
     tline({ type: 'user', timestamp: '2026-12-15T07:07:00Z', message: { role: 'user', content: '<side-sessions-event>None of the sessions you started is working now; their notes are above.</side-sessions-event>' } }),
+    // 2026-12-18(排程提示含「發版」被記成發版同意;M37:role=user ≠ user 打的字):來源欄位寫明不是 user 打的 —— 故意不帶 isMeta / origin,
+    // 只留 Claude Code 寫的來源欄位(approval-evidence.mjs promptRecordOrigin 判);拿掉來源判定,這三則會被當成 user 說的、列進未登記
+    tline({ type: 'user', promptSource: 'system', turnOrigin: 'scheduled', wakeupSource: 'schedule_wakeup', timestamp: '2026-12-15T07:08:00Z', message: { role: 'user', content: '排程巡檢提示裡的一段很長的字:需要擁有者決定的事(發版、視覺基準圖)只記進清單' } }),
+    tline({ type: 'user', promptSource: 'sdk', turnOrigin: 'host_synthetic', timestamp: '2026-12-15T07:09:00Z', message: { role: 'user', content: '宿主合成的一段很長的提醒文字,不是 user 打的' } }),
+    tline({ type: 'user', turnOrigin: 'task_notification', timestamp: '2026-12-15T07:10:00Z', message: { role: 'user', content: '背景工作做完的一段很長的通知文字,沒有框也沒有 origin' } }),
+    // API 請求的重放副本(type = api-request-blob,真實形狀只有 hash / message / sessionId / type,message.role 也是 user):夾帶更早的訊息與壓縮摘要
+    tline({ type: 'api-request-blob', hash: 'selftest-blob', message: { role: 'user', content: [{ type: 'text', text: 'API 請求重放副本裡的一段很長的字,不是 user 打的那一則' }] } }),
   ].join('\n') + '\n')
   const fref = 'selftest 協調者 session fedcba98'
+  // 同一批的原話核對:只在排程 / 宿主合成 / 背景通知那幾則裡 → 不算 user 說過(紅)
+  for (const fake of ['排程巡檢提示裡的一段很長的字', '宿主合成的一段很長的提醒文字', '背景工作做完的一段很長的通知文字', 'API 請求重放副本裡的一段很長的字']) {
+    qr = await quoteApply([{ date: '2026-12-15', quote: fake, ref: fref }])
+    expect(qr.code === 1 && qr.said.includes('沒有任何一則訊息逐字含這段字'), `原話:只在來源欄位寫明不是 user 打的那一則(「${fake}」)→ 紅(實得 exit ${qr.code})`)
+  }
   // 順手(規格核對 2026-12-15):原話不到 QUOTE_MIN_CHARS 字,要整則訊息相等才算對到(兩面)
   qr = await quoteApply([{ date: '2026-12-15', quote: '繼續', ref: fref }])
   expect(qr.code === 0 && qr.said.includes('原話對過對話紀錄'), `原話:短句(不到 ${QUOTE_MIN_CHARS} 字)與一則訊息整則相等 → 收(實得 exit ${qr.code})`)
@@ -2515,7 +2528,7 @@ async function selftest() {
   }
   let sr = await sessionApply({}, ['fedcba98'])
   expect(sr.code === 1 && sr.said.includes(`「${said2}」`) && sr.said.includes('沒登記也沒標非任務 1 則'), `未登記:user 說的一則沒進任何一項 → 紅並列全句(實得 exit ${sr.code})`)
-  expect(!/好的好的|「繼續」|另一個 session 轉來|派工單:子代理|AI 的一段很長|壓縮摘要|side-sessions-event/.test(sr.said.split('\n').filter((l) => l.includes('沒登記進任何一項')).join('\n')), '未登記:純確認、短句、轉述、子代理派工單、AI 回覆、壓縮摘要、side-sessions-event 通知不列')
+  expect(!/好的好的|「繼續」|另一個 session 轉來|派工單:子代理|AI 的一段很長|壓縮摘要|side-sessions-event|排程巡檢提示|宿主合成|背景工作做完|API 請求重放副本/.test(sr.said.split('\n').filter((l) => l.includes('沒登記進任何一項')).join('\n')), '未登記:純確認、短句、轉述、子代理派工單、AI 回覆、壓縮摘要、side-sessions-event 通知、排程 / 宿主合成 / 背景通知(來源欄位)、API 請求重放副本不列')
   sr = await sessionApply({ nonTaskPrompts: [{ session: 'fedcba98', quote: '為何很慢', reason: '問本機效能,不是任務', goal: false }] }, ['fedcba98'])
   expect(sr.code === 1 && sr.said.includes(`「${said2}」`), `未登記:非任務標記只寫短句(不到 ${QUOTE_MIN_CHARS} 字、不是整則)→ 仍紅(實得 exit ${sr.code})`)
   sr = await sessionApply({ nonTaskPrompts: [{ session: 'fedcba98', quote: '為什麼要跑五小時才發現寫不進去', reason: '問本機效能,不是任務', goal: false }] }, ['fedcba98'])

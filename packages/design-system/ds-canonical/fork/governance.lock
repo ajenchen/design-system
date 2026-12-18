@@ -1703,7 +1703,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/inject_deploy_url_after_push.sh",
-      "sha256": "d9ae8b746de1d54e4213ed73946ad7f0d730fc9b93a127be348d9992cafd14f8",
+      "sha256": "66ff6fc55badd53db025a841082cf0cab78f1d6fe2bc81cac3701dc9fe706b44",
       "source": "inject_deploy_url_after_push.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1759,7 +1759,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/approval-evidence.mjs",
-      "sha256": "8fe4c3c81b4c8ce6dcdf41d3007f8914ed648c4c085aaa2140a047a19ce80b13",
+      "sha256": "5c91247bd0ba7ff6e16bb16990499bc60a79a96d4a53f15eddbb64f67c15311d",
       "source": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
       "classification": null,
       "destination": null

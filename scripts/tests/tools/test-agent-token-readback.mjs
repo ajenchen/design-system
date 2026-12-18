@@ -33,6 +33,25 @@ test('parseTranscriptLine:助手回覆帶 usage → usage;派工 prompt(字串�
   assert.equal(parseTranscriptLine(JSON.stringify({ type: 'assistant', message: { id: 'x' } })), null, '沒有 usage、沒有時間 → null')
 })
 
+test('parseTranscriptLine:來源欄位寫明不是 user 打的 → 不算 user 訊息(不切回合、不當「最後一則 user 訊息」);user 打的與派工單照算(2026-12-18)', () => {
+  const line = (extra, text = '需要擁有者決定的事(發版、視覺基準圖)只記進清單') => JSON.stringify({ type: 'user', timestamp: '2026-12-18T02:42:00Z', ...extra, message: { role: 'user', content: text } })
+  // 不是 user 打的:排程(不帶 isMeta 也一樣)、宿主合成、背景通知、代理訊息 —— 改前除了帶 isMeta 的,全都回 prompt
+  for (const [label, extra] of [
+    ['排程(沒有 isMeta)', { promptSource: 'system', turnOrigin: 'scheduled', wakeupSource: 'schedule_wakeup' }],
+    ['排程(有 isMeta)', { isMeta: true, promptSource: 'system', turnOrigin: 'scheduled' }],
+    ['宿主合成', { promptSource: 'sdk', turnOrigin: 'host_synthetic' }],
+    ['背景通知', { promptSource: 'system', turnOrigin: 'task_notification', origin: { kind: 'task-notification' } }],
+    ['別的 session', { turnOrigin: 'peer', origin: { kind: 'peer' } }],
+  ]) assert.equal(parseTranscriptLine(line(extra)).kind, 'time', `${label}不是 user 訊息`)
+  // 另一面:user 打的(桌面 / CLI / claude -p)與沒有來源欄位的子代理派工單照算
+  for (const [label, extra] of [
+    ['桌面', { promptSource: 'sdk', turnOrigin: 'human', origin: { kind: 'human' } }],
+    ['CLI', { promptSource: 'typed', turnOrigin: 'human', origin: { kind: 'human' } }],
+    ['claude -p', { promptSource: 'sdk', turnOrigin: 'sdk' }],
+    ['子代理派工單(沒有來源欄位)', { isSidechain: true }],
+  ]) assert.equal(parseTranscriptLine(line(extra, '發版')).kind, 'prompt', `${label}是 user 訊息`)
+})
+
 test('累加:同一則回覆分好幾行(同 id)只算一次、取最後一行;牆鐘 = 第一筆到最後一筆;since / until 篩回覆時間', () => {
   const acc = createUsageAccumulator()
   for (const line of [

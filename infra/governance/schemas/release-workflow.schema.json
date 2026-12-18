@@ -361,6 +361,7 @@
         "conditionalMarkers",
         "mentionPrefixes",
         "directiveEndings",
+        "enumerationSeparators",
         "courtesyTails",
         "nonUserFrames",
         "nonUserPreambles"
@@ -413,6 +414,10 @@
           "type": "string",
           "minLength": 1
         },
+        "provenanceRationale": {
+          "type": "string",
+          "minLength": 1
+        },
         "priorConsentAssertions": {
           "type": "array",
           "items": {
@@ -450,6 +455,15 @@
           "uniqueItems": true
         },
         "directiveEndings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "enumerationSeparators": {
           "type": "array",
           "items": {
             "type": "string",

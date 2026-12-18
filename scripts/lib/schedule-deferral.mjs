@@ -5,7 +5,8 @@
 // @gate-contract
 //   保證: 待辦正本(governance/backlog/items.json)裡某一項「預定版本」往後移、或從這一版拿掉(改成未排)時,
 //         套用後的 orderReason 必須帶一條「延後理由」,而且理由是三種合格的之一:
-//           (a) user 原話:逐字、附出處,逐字出現在套用前的正本 source / governance/memory/*.md / 本 session 逐字稿(DEFER_TRANSCRIPT_FILES);
+//           (a) user 原話:逐字、附出處,逐字出現在套用前的正本 source / governance/memory/*.md 裡「標明是 user 原話的那一行」的引號片段
+//               (userVerbatimQuotes;記憶檔其餘文字是 AI 寫的規則,不算 user 說過)/ 本 session 逐字稿(DEFER_TRANSCRIPT_FILES);
 //           (b) 依賴:指名另一項尚未完成(不是 done / dropped)、不是自己的 BL 編號;
 //           (c) human-only 邊界的 scope id(AGENTS.md#canonical-decision-authority 那一段的集合,見 HUMAN_ONLY_SCOPES)。
 //         理由必須是這一次新寫的(跟套用前 orderReason 裡那一條逐字相同 = 舊理由,不算)。「AI 覺得之後再做」沒有對應格式,等於沒有理由。
@@ -128,10 +129,31 @@ export function deferralStatusLines({ before, after, corpusTexts = [], verifyQuo
   return lines
 }
 
-/** 額外的逐字原話來源:governance/memory/*.md(files = merge-point 的 tracked 檔 Map,path → 讀取函式)與環境變數 DEFER_TRANSCRIPT_FILES(逗號分隔的逐字稿檔)。 */
+// 記憶檔裡「這一行引的是 user 原話」的標記(0.1.0-beta.168 包 consentrel ⑥):原話 / 逐字 / verbatim,或 user(可帶日期 / 時間)緊接
+// 說 / 問 / 糾正 / 定 / 拍板 / 抓 / 截圖怒 / directive / 冒號。「交給 user 決定」這種 AI 寫的句子不算標記(user 與動詞中間不准夾別的字)。
+// 改前整份記憶檔都算 user 原話 —— 記憶檔大半是 AI 寫的規則句,抄一句 AI 規則當「user 原話」也會綠。
+const USER_VERBATIM_MARKER = /原話|逐字|verbatim|\b(?:user|使用者|擁有者)\s*(?:\d{4}-\d{2}-\d{2}\s*|\d{1,2}-\d{1,2}\s*|\d{1,2}:\d{2}\s*)?(?:多輪|又|再)?(?:說|問|糾正|定|拍板|抓|截圖怒|directive|[::])/i
+const QUOTED_FRAGMENT = /「([^「」\n]+)」|“([^“”\n]+)”|"([^"\n]+)"/g
+/**
+ * 一份記憶檔裡可當「user 原話」的部分:帶 USER_VERBATIM_MARKER 的行裡,「…」/ “…” / "…" 引號內的片段;沒有標記的行、引號外的字都不算。
+ * 每段包回「…」再交出去(語料去空白後串接,包著才不會讓前一段的尾巴接下一段的開頭拼出一句不存在的話)。
+ */
+export function userVerbatimQuotes(text) {
+  const out = []
+  for (const line of String(text ?? '').split('\n')) {
+    if (!USER_VERBATIM_MARKER.test(line)) continue
+    for (const m of line.matchAll(QUOTED_FRAGMENT)) out.push(`「${m[1] ?? m[2] ?? m[3]}」`)
+  }
+  return out.join('\n')
+}
+
+/**
+ * 額外的逐字原話來源:governance/memory/*.md 裡標明是 user 原話那幾行的引號片段(userVerbatimQuotes;files = merge-point 的 tracked 檔 Map,
+ * path → 讀取函式)與環境變數 DEFER_TRANSCRIPT_FILES(逗號分隔的逐字稿檔,整份都算)。
+ */
 export function corpusTextsFrom({ files = null, readFile = null, env = process.env } = {}) {
   const texts = []
-  if (files) for (const [p, read] of files) if (/^governance\/memory\/.+\.md$/.test(p)) texts.push(read())
+  if (files) for (const [p, read] of files) if (/^governance\/memory\/.+\.md$/.test(p)) texts.push(userVerbatimQuotes(read()))
   for (const f of String(env.DEFER_TRANSCRIPT_FILES ?? '').split(',').map((s) => s.trim()).filter(Boolean)) {
     try { texts.push(readFile(f)) } catch { /* 讀不到 = 不當作證據,假原話會因此紅 */ }
   }
