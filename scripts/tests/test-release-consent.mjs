@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意」 sha:1ffdd375ce9c
- * @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 從同意那版起算的成品頁(含待決題)0 項才免重新確認**」 sha:1ffdd375ce9c
+ * @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意」 sha:798549344510
+ * @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 從同意那版起算的成品頁(含待決題)0 項才免重新確認**」 sha:798549344510
  * @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證(配對測試在 infra/governance/test/release-workflow.test.mjs「BL-545」)、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」、公開入口改成「公開入口只有四支」;本檔引的發版同意兩句一字未改,同意的判定不用改
+ * @implements-reviewed 2026-12-18: 公開入口的手動落地改成帶 「--session-id <本 session 對話紀錄檔名>」(來源核對:依原話在那份對話紀錄找 user 打的那一則);本檔引的兩句(缺 receipt 停在預覽、問句／否定不算同意;內容沒變換 commit 換分支都算數)一字未改;手動落地的來源核對另由本檔第 15 段的格子量,這兩句的判定不用改
  * @gate-contract
  *   保證: 發版同意閘真的會擋 —— 沒有有效同意時 merge 停在 awaiting-consent;而**有**同意時
  *         不會因為換了 commit 或換了分支就失效(那正是 user 被迫重講「發版」的原因)
