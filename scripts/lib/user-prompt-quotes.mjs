@@ -423,20 +423,12 @@ export function consentPromptProvenance({ promptId, sessionId, quote, recordedAt
 // 而且那之後 user 沒有再說撤回(排程 / 代理送的撤回不算,同包 ③)。
 
 /**
- * session 紀錄裡依原話找 user 打的那一則。回傳 { status, reason, file?, at?, promptId? }(promptId = 那一則的編號;排隊訊息 = 吸收它的那一回合):
- *   user         = 有 user 打的、整則是發版同意、含這段原話的那一則(取最近的),之後 user 沒有再說撤回;
- *   withdrawn    = 對到了,但那之後 user 說了撤回(classifyConsentPrompt = withdraw);
- *   mismatch     = user 打的那一則含這段字,但整則不是發版同意(問句 / 否定 / 條件 / 只是提到);
- *   not-user / unlabeled = 只有排程 / 代理 / 系統送的(或分不出是誰的)那一則含這段字;
- *   not-found    = 讀得到紀錄,沒有任何一則含這段字;unmeasured = 本機找不到這個 session 的紀錄;no-reference = 沒有 session 編號或原話。
- * 只看收據記下時間(recordedAt,沒給 = 現在)加 CONSENT_RECORD_SKEW_MS 以前的紀錄。只有 user 算數。
+ * session 紀錄裡時間不晚於 until 的每一則訊息(prompt 本身與 AI 忙時送來的排隊訊息;子代理紀錄不收),附來源判定與 user 說的話
+ *(voice,只有 user 打的才有)。回傳 { said(依時間由舊到新), read(讀到幾份紀錄) }。
+ * 只帶 session 那條路(consentSessionProvenance)與帶編號落地的「之後沒有再撤回」(consentWithdrawnAfter)共用。
  */
-export function consentSessionProvenance({ sessionId, quote, recordedAt = null, transcripts = [], roots = transcriptRoots(), policy = loadConsentPolicy() } = {}) {
-  const key = quoteKey(quote)
-  if (!REFERENCE_ID.test(String(sessionId ?? '')) || !key) return { status: 'no-reference', reason: '沒有 session 編號或原話,找不了對話紀錄' }
+function sessionMessages({ sessionId, until, transcripts, roots, policy }) {
   const files = [...new Set([...transcripts.filter(Boolean), ...findSessionTranscripts([String(sessionId).toLowerCase()], roots)])].filter((file) => existsSync(file))
-  const recordedMs = Date.parse(String(recordedAt ?? ''))
-  const until = (Number.isFinite(recordedMs) ? recordedMs : Date.now()) + CONSENT_RECORD_SKEW_MS
   const said = []
   let read = 0
   for (const file of files) {
@@ -462,22 +454,50 @@ export function consentSessionProvenance({ sessionId, quote, recordedAt = null, 
       said.push({ file, at, time, origin, reason, raw, voice, promptId: queued ? turn : (entry.promptId ?? turn) })
     }
   }
-  if (!read) return { status: 'unmeasured', reason: `本機找不到 session ${sessionId} 的對話紀錄(量不到,不算通過)` }
   said.sort((a, b) => a.time - b.time)
-  const verdictOf = (item) => (item.verdict ??= classifyConsentPrompt(item.voice, policy).verdict)
+  return { said, read }
+}
+
+/** 一則 user 訊息照發版同意判準的判定(記在那一則上,同一則不重判)。 */
+const consentVerdictOf = (item, policy) => (item.verdict ??= classifyConsentPrompt(item.voice, policy).verdict)
+
+/**
+ * 「之後 user 沒有再撤回」(純函式):said(sessionMessages 的結果)裡時間晚於 afterMs、user 打的、整則判為撤回的第一則;沒有 → null。
+ * 排程 / 代理 / 系統送的「不要發版」不算(那種撤回由同包 ③ 的撤回結算還原)。只帶 session 那條路與帶編號的落地共用這一支。
+ */
+export function laterUserWithdrawal(said, afterMs, policy = loadConsentPolicy()) {
+  return said.find((item) => item.time > afterMs && item.origin === 'user' && item.voice && consentVerdictOf(item, policy) === 'withdraw') ?? null
+}
+
+const withdrawnLaterReason = (sessionId, at, later) => `session ${sessionId} 裡你 ${at} 說的那一則之後,${later.at} 又說了「${later.voice.trim().slice(0, 40)}」(撤回在後)`
+
+/**
+ * session 紀錄裡依原話找 user 打的那一則。回傳 { status, reason, file?, at?, promptId? }(promptId = 那一則的編號;排隊訊息 = 吸收它的那一回合):
+ *   user         = 有 user 打的、整則是發版同意、含這段原話的那一則(取最近的),之後 user 沒有再說撤回;
+ *   withdrawn    = 對到了,但那之後 user 說了撤回(laterUserWithdrawal);
+ *   mismatch     = user 打的那一則含這段字,但整則不是發版同意(問句 / 否定 / 條件 / 只是提到);
+ *   not-user / unlabeled = 只有排程 / 代理 / 系統送的(或分不出是誰的)那一則含這段字;
+ *   not-found    = 讀得到紀錄,沒有任何一則含這段字;unmeasured = 本機找不到這個 session 的紀錄;no-reference = 沒有 session 編號或原話。
+ * 只看收據記下時間(recordedAt,沒給 = 現在)加 CONSENT_RECORD_SKEW_MS 以前的紀錄。只有 user 算數。
+ */
+export function consentSessionProvenance({ sessionId, quote, recordedAt = null, transcripts = [], roots = transcriptRoots(), policy = loadConsentPolicy() } = {}) {
+  const key = quoteKey(quote)
+  if (!REFERENCE_ID.test(String(sessionId ?? '')) || !key) return { status: 'no-reference', reason: '沒有 session 編號或原話,找不了對話紀錄' }
+  const recordedMs = Date.parse(String(recordedAt ?? ''))
+  const until = (Number.isFinite(recordedMs) ? recordedMs : Date.now()) + CONSENT_RECORD_SKEW_MS
+  const { said, read } = sessionMessages({ sessionId, until, transcripts, roots, policy })
+  if (!read) return { status: 'unmeasured', reason: `本機找不到 session ${sessionId} 的對話紀錄(量不到,不算通過)` }
   const users = said.filter((item) => item.origin === 'user' && item.voice && quoteKey(item.voice).includes(key))
-  const consents = users.filter((item) => verdictOf(item) === 'consent')
+  const consents = users.filter((item) => consentVerdictOf(item, policy) === 'consent')
   if (consents.length) {
     const best = consents[consents.length - 1]
-    const later = said.find((item) => item.time > best.time && item.origin === 'user' && item.voice && verdictOf(item) === 'withdraw')
-    if (later) {
-      return { status: 'withdrawn', reason: `session ${sessionId} 裡你 ${best.at} 說的那一則之後,${later.at} 又說了「${later.voice.trim().slice(0, 40)}」(撤回在後)`, file: best.file, at: best.at }
-    }
+    const later = laterUserWithdrawal(said, best.time, policy)
+    if (later) return { status: 'withdrawn', reason: withdrawnLaterReason(sessionId, best.at, later), file: best.file, at: best.at }
     return { status: 'user', reason: `session ${sessionId} 裡 ${best.at} 那一則是你打的字、整則是發版同意(${best.reason})`, file: best.file, at: best.at, promptId: best.promptId }
   }
   if (users.length) {
     const last = users[users.length - 1]
-    return { status: 'mismatch', reason: `session ${sessionId} 裡你 ${last.at} 打的那一則含這段字,但整則不是發版同意(判為 ${verdictOf(last)})`, file: last.file, at: last.at }
+    return { status: 'mismatch', reason: `session ${sessionId} 裡你 ${last.at} 打的那一則含這段字,但整則不是發版同意(判為 ${consentVerdictOf(last, policy)})`, file: last.file, at: last.at }
   }
   const others = said.filter((item) => item.origin !== 'user' && quoteKey(item.raw).includes(key))
   if (others.length) {
@@ -485,6 +505,27 @@ export function consentSessionProvenance({ sessionId, quote, recordedAt = null, 
     return { status: last.origin === 'unlabeled' ? 'unlabeled' : 'not-user', reason: `session ${sessionId} 裡含這段字的只有 ${last.at} 那一則,來源是「${last.reason}」`, file: last.file, at: last.at }
   }
   return { status: 'not-found', reason: `session ${sessionId} 的對話紀錄裡找不到含這段原話的那一則` }
+}
+
+/**
+ * 帶 prompt_id 的落地對到 user 打的那一則(at = 那一則在紀錄裡的時間)之後,同一個 session 到收據記下時間(recordedAt + CONSENT_RECORD_SKEW_MS)
+ * 為止,user 有沒有再說撤回 —— 與只帶 session 那條路同一支 laterUserWithdrawal(0.1.0-beta.168 包 consentrel 取捨 4 同族:改前帶 --prompt-id
+ * 指向 user 早先那一則「發版」,之後 user 說過「不要發版」也照記)。回傳:
+ *   null                              = 讀得到紀錄、那之後 user 沒有再說撤回;
+ *   { status: 'withdrawn', reason, at } = 撤回在後;
+ *   { status: 'unmeasured', reason }    = 量不到(那一則沒有時間、沒有 session 編號、或讀不到這個 session 的紀錄)—— 沒看到不等於沒有撤回,不放行。
+ */
+export function consentWithdrawnAfter({ sessionId, at, recordedAt = null, transcripts = [], roots = transcriptRoots(), policy = loadConsentPolicy() } = {}) {
+  const afterMs = Date.parse(String(at ?? ''))
+  if (!REFERENCE_ID.test(String(sessionId ?? '')) || !Number.isFinite(afterMs)) {
+    return { status: 'unmeasured', reason: '對到的那一則沒有時間(或沒有 session 編號),排不出之後 user 有沒有再說撤回' }
+  }
+  const recordedMs = Date.parse(String(recordedAt ?? ''))
+  const until = (Number.isFinite(recordedMs) ? recordedMs : Date.now()) + CONSENT_RECORD_SKEW_MS
+  const { said, read } = sessionMessages({ sessionId, until, transcripts, roots, policy })
+  if (!read) return { status: 'unmeasured', reason: `本機找不到 session ${sessionId} 的對話紀錄,確認不了之後 user 有沒有再說撤回` }
+  const later = laterUserWithdrawal(said, afterMs, policy)
+  return later ? { status: 'withdrawn', reason: withdrawnLaterReason(sessionId, at, later), at: later.at } : null
 }
 
 // ── 舊版 hook 記的收據(2026-12-18 規格核對 r1 必修 4)──────────────────────────────────────────────────────────────

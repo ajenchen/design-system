@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { classifyConsentPrompt, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
-import { SETTLED_NOT_USER, consentPromptProvenance, consentSessionProvenance, isPromptReference, legacyConsentProvenance } from '../lib/user-prompt-quotes.mjs'
+import { SETTLED_NOT_USER, consentPromptProvenance, consentSessionProvenance, consentWithdrawnAfter, isPromptReference, legacyConsentProvenance } from '../lib/user-prompt-quotes.mjs'
 import { nextConsumerVersion, withdrawnRelease, withdrawnReleaseMessage } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
@@ -589,7 +589,7 @@ export function consentSource(source) {
  *   - agent 手動落地(manual-agent;沒寫 / 寫錯出處也降級成這一種)也要對過紀錄(0.1.0-beta.168 包 consentrel ⑤,BL-NEW-4;改前不帶編號就照記,
  *     agent 拿排程提示裡的「發版」跑一次,收據跟 user 說的一樣算數):一律要 --session-id(沒有 → 不記,RELEASE_CONSENT_NO_SESSION 說要加哪個參數、
  *     去哪讀,不叫 user 再說一次);帶 --prompt-id → 同一支 consentPromptProvenance 精確比對(照舊;對到的那一則整則也要是發版同意,
- *     wholeMessageMustConsent —— 原話是 agent 取的、可能只取到一段);只帶 session → consentSessionProvenance
+ *     numberedConsentChecks ①;之後 user 沒有再說撤回,同一支 ②);只帶 session → consentSessionProvenance
  *     在那個 session 的紀錄裡依原話找 user 打的那一則(AI 忙時送來的也算;user 那一則整則要是發版同意、之後沒再撤回)。
  *     對到 user → 記並寫明對過;不是 user / 撤回在後 → 不記(NOT_USER);找不到 / 量不到 → 不記(NOT_FOUND,手動落地不寫暫存)。
  *     讀的那一側(consentProvenanceGate)同樣要「對過、是 user」,手動落地沒有核對結果的舊收據不再放行。
@@ -665,7 +665,7 @@ const promptReference = (prompt) => (prompt ? { promptId: String(prompt.promptId
  * 記同意的共用判定:核對是 user → write;對不到 → candidate(只有帶 prompt_id 的才有暫存);不是 user / 沒有編號 → throw(呼叫端照訊息出聲)。
  * 手動落地(⑤):沒有 session 編號 → NO_SESSION;只帶 session → sessionLookup(consentSessionProvenance)依原話找,對不到就不記、不寫暫存。
  */
-function provenanceDecision(receipt, { transcripts, provenanceLookup, sessionLookup = consentSessionProvenance }) {
+function provenanceDecision(receipt, { transcripts, provenanceLookup, sessionLookup = consentSessionProvenance, withdrawalLookup = consentWithdrawnAfter }) {
   const manual = consentSource(receipt.source) !== 'hook-user-prompt'
   if (manual) {
     const sessionId = String(receipt.prompt?.sessionId ?? '')
@@ -678,30 +678,40 @@ function provenanceDecision(receipt, { transcripts, provenanceLookup, sessionLoo
         receipt.prompt = { promptId: String(found.promptId ?? ''), sessionId }
         return { action: 'write', promptProvenance: { status: 'user', reason: found.reason, verifiedAt: new Date().toISOString() } }
       }
-      invariant(!['not-user', 'unlabeled', 'mismatch', 'withdrawn'].includes(found.status), `RELEASE_CONSENT_NOT_USER:${found.reason} —— 不記錄為同意`)
+      invariant(!SETTLED_REFUSED.includes(found.status), `RELEASE_CONSENT_NOT_USER:${found.reason} —— 不記錄為同意`)
       invariant(false, `RELEASE_CONSENT_NOT_FOUND:${found.reason} —— 不記錄。原話要逐字取自 user 那一則(可只取一段);或改帶 --prompt-id <那一則的 promptId> 精確比對`)
     }
   }
-  const provenance = wholeMessageMustConsent(receipt, receiptPromptProvenance(receipt, { transcripts, lookup: provenanceLookup }))
+  const provenance = numberedConsentChecks(receipt, receiptPromptProvenance(receipt, { transcripts, lookup: provenanceLookup }), { transcripts, withdrawalLookup })
   if (provenance.status === 'user') {
     return { action: 'write', promptProvenance: { status: 'user', reason: provenance.reason, verifiedAt: new Date().toISOString() } }
   }
   invariant(provenance.status !== 'no-reference', `RELEASE_CONSENT_NO_REFERENCE:${provenance.reason} —— 不記錄`)
-  invariant(!SETTLED_NOT_USER.includes(provenance.status), `RELEASE_CONSENT_NOT_USER:${provenance.reason} —— 其中的發版字眼不記錄為同意`)
+  invariant(!SETTLED_REFUSED.includes(provenance.status), `RELEASE_CONSENT_NOT_USER:${provenance.reason} —— 其中的發版字眼不記錄為同意`)
   return { action: 'candidate', provenance }
 }
 
+/** 不會再變、讀同意的一方可以丟掉的判定:不是 user 打的三種(SETTLED_NOT_USER),加上「對到了,但之後 user 說了撤回」。 */
+const SETTLED_REFUSED = Object.freeze([...SETTLED_NOT_USER, 'withdrawn'])
+
 /**
- * 手動落地帶 --prompt-id(⑤ 同族):consentPromptProvenance 認「user 打的那一則含這段字」—— hook 的原話就是整則,這樣夠;手動落地的原話是 agent
- * 取的,可能只取到一段:user 打「不要發版」、agent 帶那一則的 prompt_id 落地「發版」,改前照記(2026-12-18 實測)。對到的那一則整則要判得出是
- * 發版同意(與 hook 同一支 classifyConsentPrompt;只帶 session 那條路 consentSessionProvenance 同一條);判不出 → mismatch(不記、暫存丟掉)。
- * hook 記的不套(原話 = 整則);沒有 voice(測試注入、舊版回傳)不套。
+ * 帶 prompt_id 的落地對到 user 打的那一則之後的兩道檢查(只帶 session 那條路在 consentSessionProvenance 裡做同樣兩道):
+ *   ① 那一則整則要判得出是發版同意(⑤ 同族):consentPromptProvenance 認「user 打的那一則含這段字」—— hook 的原話就是整則,這樣夠;
+ *      手動落地的原話是 agent 取的,可能只取到一段:user 打「不要發版」、agent 帶那一則的 prompt_id 落地「發版」,改前照記(2026-12-18 實測)。
+ *      與 hook 同一支 classifyConsentPrompt;判不出 → mismatch(不記、暫存丟掉)。沒有 voice(測試注入、舊版回傳)不套。
+ *   ② 那之後 user 沒有再說撤回(取捨 4 同族;與只帶 session 那條路同一支 laterUserWithdrawal,經 consentWithdrawnAfter):
+ *      改前帶 --prompt-id 指向 user 早先那一則「發版」,之後 user 說過「不要發版」也照記。撤回在後 → withdrawn(不記、暫存丟掉);
+ *      量不到(那一則沒有時間、讀不到紀錄)→ unmeasured(不記;落地當下寫暫存,release:auto 再對)。排程 / 代理送的撤回不算。
+ * hook 記的不套(原話 = 整則)。
  */
-function wholeMessageMustConsent(receipt, provenance) {
-  if (provenance?.status !== 'user' || consentSource(receipt?.source) === 'hook-user-prompt' || typeof provenance.voice !== 'string') return provenance
-  const whole = classifyConsentPrompt(userVoiceOfPrompt(provenance.voice)).verdict
-  return whole === 'consent' ? provenance
-    : { ...provenance, status: 'mismatch', reason: `${provenance.reason};但那一則整則不是發版同意(判為 ${whole}),原話只取到其中一段` }
+function numberedConsentChecks(receipt, provenance, { transcripts = [], withdrawalLookup = consentWithdrawnAfter } = {}) {
+  if (provenance?.status !== 'user' || consentSource(receipt?.source) === 'hook-user-prompt') return provenance
+  if (typeof provenance.voice === 'string') {
+    const whole = classifyConsentPrompt(userVoiceOfPrompt(provenance.voice)).verdict
+    if (whole !== 'consent') return { ...provenance, status: 'mismatch', reason: `${provenance.reason};但那一則整則不是發版同意(判為 ${whole}),原話只取到其中一段` }
+  }
+  const later = withdrawalLookup({ sessionId: receipt?.prompt?.sessionId, at: provenance.at, recordedAt: receipt?.recordedAt, transcripts })
+  return later ? { ...provenance, status: later.status, reason: `${provenance.reason};但${later.reason}` } : provenance
 }
 
 function writeConsentCandidate(target, receipt, provenance) {
@@ -792,7 +802,7 @@ const quoteOf = (receipt) => `「${String(receipt?.quote ?? '').trim().slice(0, 
  * 回傳 { promoted, dropped, waiting }(各為 [{ target, receipt, reason }]),呼叫端照實說出來。provenanceFor 測試注入。
  * dryRun = 只判不寫(release:status 唯讀,standard-release SKILL「公開入口」):轉正與丟掉都只回報,由 release:auto 真的做。
  */
-export function settleConsentCandidates({ provenanceFor = receiptPromptProvenance, legacyFor = legacyReceiptProvenance, dryRun = false, now = Date.now() } = {}) {
+export function settleConsentCandidates({ provenanceFor = receiptPromptProvenance, legacyFor = legacyReceiptProvenance, withdrawalFor = consentWithdrawnAfter, dryRun = false, now = Date.now() } = {}) {
   const outcome = { promoted: [], dropped: [], waiting: [], restored: [], withdrawn: [], withdrawalsWaiting: [], dryRun }
   const remove = (file) => { if (!dryRun) rmSync(file, { force: true }) }
   // 撤回先結算(③):還原的檔要在下面舊格式核對與暫存轉正之前回到磁碟(暫存轉正要比較磁碟上較新的那份)
@@ -842,7 +852,7 @@ export function settleConsentCandidates({ provenanceFor = receiptPromptProvenanc
       outcome.dropped.push({ target, receipt, reason: `原話照現行判準不構成發版同意(判為 ${said.verdict})` })
       continue
     }
-    const provenance = wholeMessageMustConsent(receipt, provenanceFor(receipt))
+    const provenance = numberedConsentChecks(receipt, provenanceFor(receipt), { withdrawalLookup: withdrawalFor })
     if (provenance.status === 'user') {
       const promoted = { ...receipt, promptProvenance: { status: 'user', reason: provenance.reason, verifiedAt: new Date().toISOString() } }
       const newer = newerConsentOnDisk(receipt.recordedAt)
@@ -859,7 +869,7 @@ export function settleConsentCandidates({ provenanceFor = receiptPromptProvenanc
       remove(file)
       continue
     }
-    if (provenance.status === 'no-reference' || SETTLED_NOT_USER.includes(provenance.status)) {
+    if (provenance.status === 'no-reference' || SETTLED_REFUSED.includes(provenance.status)) {
       remove(file)
       outcome.dropped.push({ target, receipt, reason: provenance.reason })
       continue
@@ -895,7 +905,7 @@ export function describeSettledConsent(outcome) {
   ]
 }
 
-export function writeReleaseConsent({ headSha, branch, quote, source, prompt = null, transcripts = [], provenanceLookup = consentPromptProvenance }) {
+export function writeReleaseConsent({ headSha, branch, quote, source, prompt = null, transcripts = [], provenanceLookup = consentPromptProvenance, withdrawalLookup = consentWithdrawnAfter }) {
   invariant(/^[a-f0-9]{40}$/.test(headSha || ''), 'release consent needs the exact 40-char head sha')
   invariant(typeof quote === 'string' && quote.trim().length > 0, 'release consent needs the user\'s verbatim quote')
   // agent 手動落地必須套用**與 hook 完全相同**的判準。先前這條路一條檢查都沒有,而磁碟上
@@ -935,7 +945,7 @@ export function writeReleaseConsent({ headSha, branch, quote, source, prompt = n
     recordedAt: new Date().toISOString(),
   }
   // 2026-12-18:hook 記的要對過對話紀錄(provenanceDecision);對不到只寫暫存、不碰 current.json(暫存蓋不掉已記下的同意)
-  const decision = provenanceDecision(receipt, { transcripts, provenanceLookup })
+  const decision = provenanceDecision(receipt, { transcripts, provenanceLookup, withdrawalLookup })
   if (decision.action === 'candidate') {
     return { candidate: true, target: 'current', provenance: decision.provenance, ...writeConsentCandidate('current', receipt, decision.provenance).receipt }
   }
@@ -959,7 +969,7 @@ export function writeReleaseConsent({ headSha, branch, quote, source, prompt = n
  */
 export const PENDING_CONSENT_FILE = 'pending.json'
 
-export function writePendingReleaseConsent({ quote, source, mainHeadSha = null, prompt = null, transcripts = [], provenanceLookup = consentPromptProvenance } = {}) {
+export function writePendingReleaseConsent({ quote, source, mainHeadSha = null, prompt = null, transcripts = [], provenanceLookup = consentPromptProvenance, withdrawalLookup = consentWithdrawnAfter } = {}) {
   invariant(typeof quote === 'string' && quote.trim().length > 0, 'release consent needs the user\'s verbatim quote')
   const verdict = classifyConsentPrompt(userVoiceOfPrompt(quote))
   invariant(verdict.verdict === 'consent',
@@ -978,7 +988,7 @@ export function writePendingReleaseConsent({ quote, source, mainHeadSha = null, 
     recordedAt: new Date().toISOString(),
   }
   // 2026-12-18:同 writeReleaseConsent —— hook 記的要對過對話紀錄;對不到只寫暫存、不碰 pending.json
-  const decision = provenanceDecision(pending, { transcripts, provenanceLookup })
+  const decision = provenanceDecision(pending, { transcripts, provenanceLookup, withdrawalLookup })
   if (decision.action === 'candidate') {
     return { candidate: true, target: 'pending', provenance: decision.provenance, ...writeConsentCandidate('pending', pending, decision.provenance).receipt }
   }

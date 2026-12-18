@@ -57,13 +57,15 @@ const {
   applyBoundReleaseConsent, PENDING_CONSENT_FILE,
   settleConsentCandidates, describeSettledConsent, consentProvenanceGate, CONSENT_CANDIDATE_DIR,
 } = await import('../tools/release-orchestrator.mjs')
-const { consentPromptProvenance, promptRecordOfTranscript } = await import('../lib/user-prompt-quotes.mjs')
+const { consentPromptProvenance, consentWithdrawnAfter, promptRecordOfTranscript } = await import('../lib/user-prompt-quotes.mjs')
 const { promptRecordOrigin, userVoiceText } = await import('../../packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs')
 // hook 記的收據要對過對話紀錄(2026-12-18):以下沿用既有格子的 hook 落地,一律帶這一則的編號、注入「對過了、是 user 打的」
 const PROMPT_REF = { promptId: 'test-prompt-0001', sessionId: 'test-session-0001' }
 const userSaid = () => ({ status: 'user', reason: 'selftest:對話紀錄那一則是 user 打的' })
+// 帶編號的落地對到 user 那一則之後還要查「之後沒有再撤回」(取捨 4 同族):注入「對過了」的夾具沒有那一則的時間與紀錄,一併注入「之後沒有撤回」
+const noLaterWithdrawal = () => null
 // 0.1.0-beta.168 包 consentrel ⑤:手動落地也要對過對話紀錄(帶 prompt_id 或 session_id);夾具裡只為了「有一份同意」而落地的,一律帶這組(對到 user 打的那一則)
-const TYPED = { prompt: PROMPT_REF, provenanceLookup: userSaid }
+const TYPED = { prompt: PROMPT_REF, provenanceLookup: userSaid, withdrawalLookup: noLaterWithdrawal }
 const { classifyConsentPrompt, isQuestionText, loadConsentPolicy, userVoiceOfPrompt } = await import('../lib/release-consent-language.mjs')
 const { readerVisibleStorySource } = await import('../lib/reader-visible-story.mjs')
 // BL-458 第 12 段:版號照檢視頁同一支算(import 進來呼叫,不另開子行程 —— 子行程跑 node 會被 harness 來源盤點判成未審查的執行檔)
@@ -717,7 +719,7 @@ try {
   // 兩條路以前都寫死 'manual',收據上看不出哪一條。前者是 user 當場打進對話的字,
   // 後者是 agent **宣稱** user 說過 —— 可信度天差地遠,而磁碟上 14 筆有 10 筆是後者。
   {
-    const fromHook = writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'hook-user-prompt', prompt: PROMPT_REF, provenanceLookup: userSaid })
+    const fromHook = writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'hook-user-prompt', prompt: PROMPT_REF, provenanceLookup: userSaid, withdrawalLookup: noLaterWithdrawal })
     assert.equal(fromHook.source, 'hook-user-prompt', 'hook 落地要記成 hook 落地')
     const fromAgent = writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'manual-agent', ...TYPED })
     assert.equal(fromAgent.source, 'manual-agent', 'agent 落地要記成 agent 落地')
@@ -1007,7 +1009,7 @@ export const PaidStampProbe: Story = {
       assert.throws(() => writePendingReleaseConsent({ quote: bad, source: 'test' }), /不構成發版同意/, `BL-228:「${bad}」不得記成待綁定`)
     }
     assert.equal(existsSync(PENDING), false, 'BL-228:問句 / 否定 / 條件 → 沒有待綁定檔')
-    const pending = writePendingReleaseConsent({ quote: '發版', source: 'hook-user-prompt', mainHeadSha: head, prompt: PROMPT_REF, provenanceLookup: userSaid })
+    const pending = writePendingReleaseConsent({ quote: '發版', source: 'hook-user-prompt', mainHeadSha: head, prompt: PROMPT_REF, provenanceLookup: userSaid, withdrawalLookup: noLaterWithdrawal })
     assert.equal(pending.binding, 'pending')
     assert.match(pending.authorizationId, /^[0-9a-f-]{36}$/)
     assert.equal(existsSync(CURRENT), false, 'BL-228:待綁定不寫 current.json')
@@ -1811,6 +1813,32 @@ export const PaidStampProbe: Story = {
     assert.deepEqual([settled15j.promoted.length, settled15j.dropped.length], [0, 1], '15j:寫進去後整則不是同意 → 暫存丟掉、不轉正')
     assert.match(describeSettledConsent(settled15j).join('\n'), /整則不是發版同意/, '15j:丟掉要說原因')
     assert.equal(existsSync(CURRENT), false, '15j:沒有轉正成收據')
+
+    // 15k(取捨 4 同族)帶 --prompt-id 也要「之後 user 沒有再撤回」(與只帶 session 那條路同一支 laterUserWithdrawal):
+    //     改前帶 prompt_id 指向 user 早先那一則「發版」,之後 user 說過「先不要發版」也照記
+    clean()
+    const CANDIDATES15 = resolve(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, CONSENT_CANDIDATE_DIR)
+    transcript(said('p-user-0015k1', '發版', 10 * 60 * 1000), tool('p-user-0015k1', 9 * 60 * 1000), said('p-user-0015k2', '先不要發版', 60 * 1000))
+    assert.throws(() => manual('發版', { promptId: 'p-user-0015k1', sessionId: S15 }), /RELEASE_CONSENT_NOT_USER.*撤回在後/, '15k:帶 prompt_id 指向早先的「發版」、之後 user 撤回過 → 不記')
+    assert.equal(existsSync(CURRENT) || existsSync(CANDIDATES15), false, '15k:不寫收據也不寫暫存')
+    // 對照:之後只有排程送的「不要自己發版」→ 照記(排程送的撤回不算 user 撤回)
+    transcript(said('p-user-0015k1', '發版', 10 * 60 * 1000), tool('p-user-0015k1', 9 * 60 * 1000), said('p-cron-0015k', '排程巡檢:每小時看一次 CI,不要自己發版', 60 * 1000, CRON_EXTRA))
+    assert.equal(manual('發版', { promptId: 'p-user-0015k1', sessionId: S15 }).promptProvenance?.status, 'user', '15k 對照:之後只有排程送的「不要自己發版」→ 照記')
+    // 暫存那條路也一樣:落地當下那一則還沒寫進紀錄 → 暫存;寫進去後 user 之後撤回過 → 丟掉,不轉正
+    clean()
+    transcript(said('p-user-0015k0', '先幫我看一下 CI', 20 * 60 * 1000))
+    assert.equal(manual('發版', { promptId: 'p-user-0015k3', sessionId: S15 }).candidate, true, '15k:那一則還沒寫進紀錄 → 暫存')
+    transcript(said('p-user-0015k0', '先幫我看一下 CI', 20 * 60 * 1000), tool('p-user-0015k0', 19 * 60 * 1000),
+      said('p-user-0015k3', '發版', 10 * 60 * 1000), tool('p-user-0015k3', 9 * 60 * 1000), said('p-user-0015k4', '先不要發版', 5 * 60 * 1000))
+    const settled15k = settleConsentCandidates()
+    assert.deepEqual([settled15k.promoted.length, settled15k.dropped.length], [0, 1], '15k:寫進去後 user 之後撤回過 → 暫存丟掉、不轉正')
+    assert.match(describeSettledConsent(settled15k).join('\n'), /撤回在後/, '15k:丟掉要說原因')
+    assert.equal(existsSync(CURRENT), false, '15k:沒有轉正成收據')
+    // 量不到不放行:那一則沒有時間、或讀不到這個 session 的紀錄 → unmeasured(沒看到不等於沒有撤回)
+    assert.equal(consentWithdrawnAfter({ sessionId: S15, at: '' }).status, 'unmeasured', '15k:那一則沒有時間 → 量不到')
+    assert.equal(consentWithdrawnAfter({ sessionId: 'manual-session-none', at: ago(60 * 1000) }).status, 'unmeasured', '15k:讀不到紀錄 → 量不到')
+    assert.equal(consentWithdrawnAfter({ sessionId: S15, at: ago(30 * 60 * 1000) }).status, 'withdrawn', '15k:直接呼叫:之後 user 撤回過 → withdrawn')
+    assert.equal(consentWithdrawnAfter({ sessionId: S15, at: ago(60 * 1000) }), null, '15k:直接呼叫:那之後沒有撤回 → null')
 
     // 15i(協調者追加 2)舊位置的收據(branch__<分支>.json / <headSha>.json)沒對過 → 訊息照實說「不會再被核對、不算數」,不說 release:auto 會去對
     clean()

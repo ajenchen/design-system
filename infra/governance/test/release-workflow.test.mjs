@@ -2704,7 +2704,7 @@ test('發布授權與記帳是**行為**,不是字串比對 —— 一行 false 
     const head = execFileSync('git', ['rev-parse', 'HEAD^{commit}'], { cwd: ROOT, encoding: 'utf8' }).trim()
     // 0.1.0-beta.168 包 consentrel ⑤:手動落地要對過對話紀錄 —— 這裡只要「有一份同意」,注入「對過了、是 user 打的」
     const receipt = writeReleaseConsent({ headSha: head, branch: 'claude/authz', quote: '發版', source: 'test',
-      prompt: { promptId: 'authz-prompt-0001', sessionId: 'authz-session-0001' }, provenanceLookup: () => ({ status: 'user', reason: '測試注入:對話紀錄那一則是 user 打的' }) })
+      prompt: { promptId: 'authz-prompt-0001', sessionId: 'authz-session-0001' }, provenanceLookup: () => ({ status: 'user', reason: '測試注入:對話紀錄那一則是 user 打的' }), withdrawalLookup: () => null })
     assert.deepEqual(consentReleaseLedger(receipt.authorizationId), [])
     assert.equal(authorizeDeepAuditPublish(workflow, { completedFinalReleases: 0 }).authorization, 'final-release')
 
