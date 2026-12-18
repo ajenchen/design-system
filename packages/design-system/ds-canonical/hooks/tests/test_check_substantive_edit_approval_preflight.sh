@@ -2279,6 +2279,19 @@ z_case "18z48. 「Button 改成紅色記進 backlog 即可」→ 擋" 2 blocked 
 z_case "18z49. 對照:做完再記「Button 改成紅色，然後記進 backlog」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色，然後記進 backlog"
 z_case "18z50. 對照:「Button 改成紅色並記進清單」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色並記進清單"
 z_case "18z51. 對照:「Button 改成紅色，改完記進清單」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色，改完記進清單"
+# 第三輪:點名子句那一路跟 isQuestionSentence 同一套問句記號(句尾嗎 / 疑問詞 / 句中 V 不 V);只剩追問字的子句問的是前面那件事;
+#   被「問我 / 不管 / 無論」帶著的 V 不 V 與「哪裡 … 都」全稱不算問句。
+z_case "18z60. 「Button 改成紅色可以嗎」→ 是發問 → 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色可以嗎"
+z_case "18z61. 「Button 改成紅色如何」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色如何"
+z_case "18z62. 「Button 改成紅色有沒有問題」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色有沒有問題"
+z_case "18z63. 「Button 是不是改成紅色比較好」(句中 V 不 V)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 是不是改成紅色比較好"
+z_case "18z64. 「Button 改成紅色，可以嗎」(逗號後只剩追問字)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色，可以嗎"
+z_case "18z65. 「Button 改成紅色。可以嗎？」(另起一句的追問)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色。可以嗎？"
+z_case "18z66. 對照:「Button 改成紅色吧」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色吧"
+z_case "18z67. 對照:「不管是不是預設，Button 改成紅色」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "不管是不是預設，Button 改成紅色"
+z_case "18z68. 對照:「Button 改成紅色，不要問我要不要」→ 放行(上一輪誤擋，修回基底)" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色，不要問我要不要"
+z_case "18z69. 對照:「Button 哪裡用到都改成紅色」(全稱)→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 哪裡用到都改成紅色"
+z_case "18z70. 對照:「無論 Button 是不是預設都改成紅色」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "無論 Button 是不是預設都改成紅色"
 
 echo ""
 echo "=== Summary ==="

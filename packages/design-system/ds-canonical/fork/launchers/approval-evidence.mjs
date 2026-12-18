@@ -1174,12 +1174,29 @@ function sentenceAsksAOrNotA(sentence) {
   return A_OR_NOT_A_JUXTAPOSITION_PATTERN.test(text) && COMPARISON_ASK_PATTERN.test(text)
 }
 
+// 被「問我 / 不要問 / 不管 / 無論」帶著的 V 不 V、是否、疑問詞 = 轉述或讓步,不是在問(2026-12-18,包 consentappr 第三輪):
+// 「不管是不是預設，Button 改成紅色」「Button 改成紅色，不要問我要不要」。「哪裡 / 什麼 / 怎麼 … 都 / 也」是全稱
+//(「哪裡用到都改」「怎麼改都行」),也不是在問。只給下面新加的問句記號用(句中 / 句尾的 V 不 V、點名子句那一路):
+// 既有的問句記號(sentenceHasQuestionMarker)照原文判,不因這裡拿掉字而放寬。
+const EMBEDDED_QUESTION_PATTERNS = [
+  /(?:不管|無論|无论|不論|不论|管他|問我|问我|(?:不要|不用|不必|別|别|無需|无需|勿|免)\s*[問问])[^,，。.;；!！?？\n]{0,12}?(?:是不是|有沒有|有没有|會不會|会不会|能不能|要不要|可不可以|可以不可以|好不好|行不行|對不對|对不对|該不該|该不该|需不需要|是否|怎麼|怎么|如何|哪(?:個|个|一個|一个|種|种|裡|里|邊|边)|什麼|什么|為什麼|为什么)/gu,
+  /(?:哪(?:個|个|一個|一个|種|种|裡|里|邊|边)|什麼|什么|怎麼|怎么)[^,，。.;；!！?？\n]{0,12}?(?:都|也)/gu,
+]
+function withoutEmbeddedQuestions(text) {
+  return EMBEDDED_QUESTION_PATTERNS.reduce((value, pattern) => value.replace(pattern, ' '), normalizedUnicodeText(text))
+}
+
 // 連寫的「A 不 A」放在句尾(或子句尾、後面只接語氣詞)= 問句(2026-12-18,包 consentappr 同族補修):
-// 「Button 改成紅色好不好」「…對不對啊」沒打問號,先前點名子句照判核准。只收句尾 / 子句尾那一型 ——
-// 句中的「好不好看」「是不是改成紅色比較好」不在這裡改判。
+// 「Button 改成紅色好不好」「…對不對啊」沒打問號,先前點名子句照判核准。
 const TRAILING_A_NOT_A_QUESTION_PATTERN = /(?:好不好|可不可以|可以不可以|要不要|行不行|對不對|对不对|是不是)\s*(?:啊|呀|吧|呢|嘛|啦|喔|哦|噢)?\s*(?=$|[,，、。.!！?？;；~～…])/u
 function sentenceEndsWithANotAQuestion(sentence) {
-  return TRAILING_A_NOT_A_QUESTION_PATTERN.test(normalizedUnicodeText(sentence))
+  return TRAILING_A_NOT_A_QUESTION_PATTERN.test(withoutEmbeddedQuestions(sentence))
+}
+// 句中的 V 不 V(是不是 / 有沒有 / 會不會 / 能不能 / 要不要 / 可不可以 …)= 問句(第三輪):「Button 是不是改成紅色比較好」
+//「Button 改成紅色有沒有問題」。「好不好看」這類形容詞的「好不好」不收(只收句尾那一型)。
+const MID_V_NOT_V_QUESTION_PATTERN = /(?:是不是|有沒有|有没有|會不會|会不会|能不能|要不要|可不可以|該不該|该不该|需不需要)/u
+function sentenceHasVNotVQuestion(sentence) {
+  return MID_V_NOT_V_QUESTION_PATTERN.test(withoutEmbeddedQuestions(sentence))
 }
 
 // 有問句記號的句子(問號、句尾嗎 / 呢、疑問詞、是否 / 要不要 這類選擇問、「A、不 A」並列的比較問)
@@ -1192,10 +1209,14 @@ function sentenceHasQuestionMarker(sentence) {
     || sentenceAsksAOrNotA(sentence)
 }
 
-// 句子層級的問句 = 有問句記號,或句尾是連寫的「A 不 A」
+// 句子層級的問句 = 有問句記號,或有(不是被帶著的)V 不 V —— 句尾連寫或句中
 function isQuestionSentence(sentence) {
-  return sentenceHasQuestionMarker(sentence) || sentenceEndsWithANotAQuestion(sentence)
+  return sentenceHasQuestionMarker(sentence) || sentenceEndsWithANotAQuestion(sentence) || sentenceHasVNotVQuestion(sentence)
 }
+
+// 只剩追問字、沒有自己主題的問句(「可以嗎?」「如何」「這樣好嗎」「你覺得呢」「有沒有問題」;第三輪):
+// 問的是前面那件事。整則訊息層級判(messageAsksAboutPrecedingChange),同一句逗號後面的、另起一句或換行的都算。
+const BARE_FOLLOW_UP_QUESTION_PATTERN = /^(?:那|那麼|那么|所以)?\s*(?:你|妳|您)?\s*(?:覺得|觉得|看)?\s*(?:這樣|这样|這個|这个|如此|這麼做|这么做|這麼改|这么改)?\s*(?:(?:可以|可行|行|好|OK|沒問題|没问题|對|对|合適|合适|妥當|妥当)\s*(?:嗎|吗|嘛|呢|不)|如何|怎麼樣|怎么样|好不好|可不可以|可以不可以|行不行|對不對|对不对|是不是|有沒有問題|有没有问题|呢)\s*(?:啊|呀|吧|呢|嘛|啦|喔|哦)?\s*[,，;；?？!！。.~～…]*$/iu
 
 // 明確表示還沒決定的字眼:另一句出現也使整則不算同意(「好的。我再考慮一下。」)。
 // 「建議 / 可能 / 如果」這類常見於描述別的事,只在同意句本身出現才算(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS)。
@@ -1313,13 +1334,15 @@ function sentenceCannotAuthorize(sentence) {
     || sentenceHasSeveralOptions(sentence)
 }
 
-// 「A、不 A」並列的比較問那一句本身沒點名這個對象(檔名別名或 BL-NNN)→ 它問的是前面那件事
-//(「Button 改成紅色⏎可以、不可以各有什麼影響」,2026-12-18 包 consentappr 同族補修)。點名對象的那一句由子句判斷擋下
-//(clauseCannotAuthorizeProduct 的 sentenceAsksAOrNotA),不在這裡牽連整則。用原訊息切句:換行也是句界。
-// 沒有對象可比(target 空)時任何一句命中都算。
-function messageAsksAOrNotAAboutPrecedingChange(message, target) {
+// 在問前面那件事(2026-12-18 包 consentappr 同族補修):
+// - 「A、不 A」並列的比較問那一句本身沒點名這個對象(檔名別名或 BL-NNN)——「Button 改成紅色⏎可以、不可以各有什麼影響」。
+//   點名對象的那一句由子句判斷擋下(clauseCannotAuthorizeProduct 的 sentenceAsksAOrNotA),不在這裡牽連整則;
+// - 有一個子句只剩追問字(BARE_FOLLOW_UP_QUESTION_PATTERN)——「Button 改成紅色，可以嗎」「Button 改成紅色。如何?」(第三輪)。
+// 用原訊息切句:換行也是句界。沒有對象可比(target 空)時任何一句命中都算。
+function messageAsksAboutPrecedingChange(message, target) {
   return messageSentences(message).some((sentence) => sentenceAsksAOrNotA(sentence)
     && !(target && (actionableTargetBinding(sentence, target) || backlogTargetBinding(sentence, target))))
+    || messageClauses(message).some((clause) => BARE_FOLLOW_UP_QUESTION_PATTERN.test(clause))
 }
 
 // 整則訊息層級:轉述別人 / 明確猶豫 / 在列待決清單 / 在問前面那件事的比較問 → 整則都不是 user 的決定
@@ -1328,7 +1351,7 @@ function messageCannotAuthorize(message, target = null) {
   return matchesAny(NON_AUTHORITATIVE_UI_STATEMENT_PATTERNS, normalized)
     || matchesAny(MESSAGE_HESITATION_PATTERNS, normalized)
     || messageFramesPendingDecision(normalized)
-    || messageAsksAOrNotAAboutPrecedingChange(message, target)
+    || messageAsksAboutPrecedingChange(message, target)
 }
 
 // 另一句是介面相關的問句 → 還有子題沒定(只用於「同意句本身沒有介面內容」的直答)
@@ -1456,11 +1479,14 @@ function targetDecision(message, target, operationEvidenceSha256 = '') {
   // BL-274(3):原本那一路(介面字 + 決定動詞)照改前對整則訊息判轉述與猶豫 / 條件;唯一放寬:**另一句**的「建議 / 提議」
   // 不再使同意句失效(BL-274 證據原例「…改成乙。這是你上一輪建議的版本」)。規格核對 M2 之後不再放寬別的字眼。
   const sentenceOf = (clause) => sentences.find((sentence) => sentence.includes(clause)) ?? clause
-  // 同一句是「A、不 A」並列的比較問(sentenceAsksAOrNotA),或句尾是連寫的「A 不 A」(sentenceEndsWithANotAQuestion)
-  // → 這個子句是在問,不是決定(2026-12-18)。
+  // 點名子句本身是問句 —— 跟 isQuestionSentence 同一套問句記號(第三輪:先前這一路只看「是否 / 要不要」與句尾問號,
+  //「Button 改成紅色可以嗎」「…如何」「…有沒有問題」「Button 是不是改成紅色比較好」都照判核准);
+  // 或同一句是「A、不 A」並列的比較問(sentenceAsksAOrNotA)、句尾是連寫的「A 不 A」(sentenceEndsWithANotAQuestion)
+  // → 這個子句是在問,不是決定(2026-12-18)。被「問我 / 不管 / 無論」帶著的 V 不 V 不算(withoutEmbeddedQuestions)。
   const clauseCannotAuthorizeProduct = (clause) => {
     const own = sentenceOf(clause)
     return messageCannotAuthorize(message, target)
+      || isQuestionSentence(withoutEmbeddedQuestions(clause).replace(/[,，;；、\s]+$/u, ''))
       || sentenceAsksAOrNotA(own)
       || sentenceEndsWithANotAQuestion(own)
       || matchesAny(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS, withoutAcceptancePhrases(own))
