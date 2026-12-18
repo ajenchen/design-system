@@ -3172,9 +3172,9 @@
  },
  {
   "ref": "packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Escape hatch",
-  "sha": "12a0d498bfa6",
+  "sha": "31b29370cc7b",
   "rest": true,
-  "reason": "引文以外的句子判過、不必另加檢查:check_canonical_propagation.sh E.2 守「app-code 不可直接 import 宿主的接線零件」那一句(本段 @implements 引文;hooks:test E.2.1–E.2.8,含排除清單讀不到時 exit 70);其餘是宣告式優先、何時改用 slot 的說明、宿主對照表、範例程式碼、世界級對照與理由,沒有可判的條件;「slot 裡用公開 ItemInlineAction / ItemInlineActionButton、不傳 size」「Button 不放進框內 / 列內 slot」目前沒有閘(inline-action-hand-craft-invariant 不分析 slot 內容,記追蹤),AI 在使用端寫 slot 時照做(0.1.0-beta.168 fieldacts 改寫時判)"
+  "reason": "引文以外的句子判過、不必另加檢查:check_canonical_propagation.sh E.2 守「app-code 不可直接 import 宿主的接線零件」那一句(本段 @implements 引文;hooks:test E.2.1–E.2.8,含排除清單讀不到時 exit 70);其餘是宣告式優先、何時改用 slot 的說明、宿主對照表、範例程式碼、世界級對照與理由,沒有可判的條件;「slot 裡用公開 ItemInlineAction / ItemInlineActionButton、不傳 size」「Button 不放進宿主的 endSlot / inlineActionsSlot」目前沒有閘(inline-action-hand-craft-invariant 不分析 slot 內容,記追蹤),AI 在使用端寫 slot 時照做(0.1.0-beta.168 fieldacts 改寫時判)"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/ui-development.md#Public component vs Internal primitive canonical",

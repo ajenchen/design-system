@@ -23,7 +23,7 @@
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md#Canonical naming 「`Forbidden*` / `Donts` / `Pitfalls` / `Prohibitions` / `NonGoals` / `VisualDonts` | **`WhenNotToUse`**」 sha:f9334387ec2d
-# @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Escape hatch 「**app-code 不可直接 import 宿主的接線零件**(`RowSizeProvider` 與 `item-anatomy.tsx` 其他標 `@internal` 的符號,root 入口不匯出;生成的排除清單 = `../../index.ts` 的 `patterns/element-anatomy:` 註解列)」 sha:12a0d498bfa6
+# @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Escape hatch 「**app-code 不可直接 import 宿主的接線零件**(`RowSizeProvider` 與 `item-anatomy.tsx` 其他標 `@internal` 的符號,root 入口不匯出;生成的排除清單 = `../../index.ts` 的 `patterns/element-anatomy:` 註解列)」 sha:31b29370cc7b
 # @implements AGENTS.md#每次任務前的 6 條 mindset 「**改一處必看三處**——code / spec / story 三方聯動。改 cva `defaultVariants`／variant／token 前先 grep 該元件所有檔案,一次改完。」 sha:bf5d58ccf74c
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
