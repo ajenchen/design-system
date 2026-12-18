@@ -1745,7 +1745,8 @@
         {"backlog":["BL-546"],"reason":"落地錨點舊錨點同句多處的過渡(DS 自己的待辦工具 backlog.mjs / merge-point.mjs 的 LANDED_UNIQUE_BASE 分支)在這一版讀數 0 後拿掉、全部照唯一判,待辦規則說明跟著改;只動 DS repo 自己的待辦工具與規則,不出貨給產品,元件畫面與 API 不變。"},
         {"backlog":["BL-644"],"reason":"只改字:FileItem 規格 / 註解 / 範例頁與 item-anatomy 範例頁不再描述已拿掉的負外距寫法(改成一行高格子 line-slot 置中溢出),uiSize 規格檢查清單改指底層寫法 line-bleed / line-slot,date-grid 規格把 EMPHASIS_FOCUS_RING_CLASSNAME 的值抄全;元件程式與畫面不變(0.1.0-beta.168 相似 bug 掃描文字族)"},
         {"paths":["packages/design-system/src/components/FileItem/file-item.stories.tsx"],"reason":"file-item.stories.tsx 只改檔頭的一段 // 註解:BL-644 相似 bug 掃描文字族把已拿掉的負外距寫法改寫成「列尾一行高格子 line-slot 置中溢出」,註解不上範例畫面,範例與 FileItem 的畫面、行為不變。"},
-        {"paths":["packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx"],"reason":"item-anatomy「圖示動作通用零件決策」範例頁的決策樹表格放不下時,捲動區改成鍵盤可以停下來、用方向鍵左右捲(tabIndex 0、region 與名稱,axe scrollable-region-focusable);只動範例頁,表格畫面不變、滑鼠點它不畫焦點框,DS 元件的畫面與行為不變。"}
+        {"paths":["packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx"],"reason":"item-anatomy「圖示動作通用零件決策」範例頁的決策樹表格放不下時,捲動區改成鍵盤可以停下來、用方向鍵左右捲(tabIndex 0、region 與名稱,axe scrollable-region-focusable);只動範例頁,表格畫面不變、滑鼠點它不畫焦點框,DS 元件的畫面與行為不變。"},
+        {"backlog":["BL-636"],"reason":"DS repo 自己的合回工具 merge-point.mjs:規格核對報告對草稿比不到任何一行時改判儀器失效,報告要寫一行「記追蹤 N 條」;只動 DS repo 的待辦與合回流程工具,不出貨給產品,元件畫面與 API 不變。"}
       ]
     }
   }

@@ -25485,7 +25485,8 @@
         "2026-12-17 兩面對照組:修前建置(包 arrowmask 4ab8f5cb3,DescriptionList 與整合相同)新量法 exit 1 —— 帶圖示 Tag 那一格 dd 底比 Tag 底多 1px、直接放的頭像 5px,其餘各格 0(reports/bl623-gate-pre.txt);修後建置(6bb18f90b)exit 0 —— 兩格都 0,直式 7 格、水平 2 面 18 格全綠,共 25 格(reports/bl623-gate-post.txt);--selftest 八組成立(新加 ⑧ 直式照基線放 → 帶圖示 Tag、直接放的頭像(與多人頭像疊)紅,字、兩行、不帶圖示 Tag、人員不紅(reports/bl623-gate-selftest.txt))。dd 高:頂端與 dd 頂同高(頂端差 0),dd 高 = 24 + 多出的那一截 → 帶圖示 Tag 25 → 24px、直接放的頭像 29 → 24px,下面的 item 往上 1px / 5px。頂端 2px、純文字、兩行描述、人員、多人頭像疊各格不變。",
         "2026-12-17 同族逐一判(M10):dd 底下直接放的行內盒照基線放就會撐高 —— 直式:直接放的 Tag、直接放的頭像本包改;多人頭像疊(person-display.tsx 根元素 align-top)、連結(LinkInput 同寫法)本來就靠行頂;PersonDisplay 根元素是 flex 區塊盒、不在行框裡(VALUE_PREFIX_TOP 管上溢出);一組 Tag 的容器是區塊盒;行內 span 再包一層的 Tag / 頭像照一般排法(與水平「邊界」同一條,規格已寫明不收)。水平:直接放進 dd 的頭像(沒包一行高格子)照基線放,本包量到列比純文字列高 8px、頭像中線比標籤那一行低 1.5px(修前修後相同,divided 開 / 關都一樣;量具臨時插列,不是閘)—— 收法要依頭像尺寸另選(Tag 是固定 md 高),屬另選幾何,照派工停下不改,開 BL-642(recordOnly)",
         "2026-12-17 本機檢查 exit 0:description-item-first-line 修後與 --selftest(八組)、gate-reachability、governance:generate / check、item-content-leading-coherence、implements-trace --check-files(元件、規格、閘)、audit-spec-deadlinks、add-reciprocal-pointers --check、owner-claims --base=28ebe970c、eslint(元件、閘)、build:lib;核對後字句修正(4cdc9d6f3:規格量測句寫明「值以頭像開頭的兩格」、閘檔頭五組改八組、閘引文重蓋)再跑 gate-reachability、governance:generate / check、implements-trace --check-files、audit-spec-deadlinks、item-content-leading-coherence、eslint exit 0,瀏覽器閘沒重跑(只改字句與註解,判定程式沒動);沒量到:寫入前檢查 check_ds_anchor_preflight.sh 這一次因為不在主資料夾沒跑完(SIBLING_CHECKOUT_CONVERSATION_EVIDENCE_NOT_CARRIED),等於沒檢查",
-        "2026-12-17 規格核對 r1(reports/bl623-review-r1.md):必修 1(草稿 G3 誤判不適用 —— BL-623 有 user 原話,已改判滿足);非必修 9 條,本包順手改其中 5 條(第 1 條規格量測句寫明兩格、第 2 條閘檔頭五組改八組、第 3 條影響列補「帶圖示」、第 4 條 BL-642 rootCause 與量具路徑、第 9 條 basis 補「靠行頂」錨點),其餘交協調者(第 7 條前後對照圖、第 8 條 BL-642 要不要拉進 168)或判不修(第 5、6 條)。"
+        "2026-12-17 規格核對 r1(reports/bl623-review-r1.md):必修 1(草稿 G3 誤判不適用 —— BL-623 有 user 原話,已改判滿足);非必修 9 條,本包順手改其中 5 條(第 1 條規格量測句寫明兩格、第 2 條閘檔頭五組改八組、第 3 條影響列補「帶圖示」、第 4 條 BL-642 rootCause 與量具路徑、第 9 條 basis 補「靠行頂」錨點),其餘交協調者(第 7 條前後對照圖、第 8 條 BL-642 要不要拉進 168)或判不修(第 5、6 條)。",
+        "2026-12-17 本項規格核對者指出 --report 逐行比對一行都沒比到仍印 PASS(轉述,原文在 tmp/merge168/reports/bl623-review-r2.md),由 BL-636 修(0.1.0-beta.168 包 bl636,902928ab3):報告要寫「記追蹤 N 條」,沒寫 = 儀器失效;本項的結案不受影響。"
       ],
       "goalLink": {
         "block": "quality",
@@ -25959,7 +25960,7 @@
       "id": "BL-636",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "check-draft-report-vacuous-pass",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(recordOnly 改 ③:user 問「為何待辦要排到169？」後重判:交件檢查空轉通過會讓本版後面幾包的交件檢查失真,工具小、沒有相依,本版修)",
@@ -25972,9 +25973,18 @@
       "evidence": [
         "來源:168 其餘收尾 session BL-623 交件回報(資料):「核對者指出:--report 逐行比對這次實際上沒比任何東西，因為報告照規定不寫那個標記詞，所以那一關的 PASS 不代表有比過。」",
         "BL-623 規格核對者回報(tmp/merge168/reports/bl623-review-r1.md / r2.md)",
-        "2026-12-17 user 問排程的原話已登記在 BL-634(同一句只能對應一項),本項改排 168 依據同一則"
+        "2026-12-17 user 問排程的原話已登記在 BL-634(同一句只能對應一項),本項改排 168 依據同一則",
+        "2026-12-17 0.1.0-beta.168 包 bl636(902928ab3):scripts/gates/static/merge-point.mjs 新增 reportTrackingCheck —— 報告另寫一行「記追蹤 N 條」(N = 標了「記追蹤」的行數,沒有要記的寫 0 條);沒寫那一行 = 量不到這份報告該記幾條 → 儀器失效(--check-draft exit 2;--apply exit 2、一個檔都不寫);N 跟標記行數不同 → 紅(有發現該進草稿卻沒標,或多標);寫兩次 → 紅;標記行沒寫草稿裡的編號 → 紅並指名行號(照舊)。檔頭用法與紅燈訊息寫明怎麼補。",
+        "2026-12-17 量測:這一版各包的 51 份規格核對報告(tmp/merge168/reports/*-review-r*.md)用新判法跑一次 —— 36 份一行「記追蹤」都沒有(舊版那一關一行都沒比到、照印 PASS),15 份有標記行(同名報告在幾份副本各有一版,取第一份找到的;規格核對者換另一版 unify-review-r1.md 量是 35 / 16),51 份都沒寫「記追蹤 N 條」(新格式,合進來之後的報告才會寫)。",
+        "2026-12-17 對照組(--selftest):報告照現行寫法不標、該進草稿的發現寫成「新項」加一個草稿裡沒有的佔號 → 純函式判儀器失效、--check-draft 接線 exit 2、--apply 端到端 exit 2 不寫檔;宣告 1 條那一條卻沒標 → 紅;宣告 0 條卻有標記 → 紅;寫兩次 → 紅;「記追蹤 0 條」(粗體、全形冒號)沒有發現 → 綠。兩面:拿掉新判法(沒宣告不判、條數不比)→ selftest 7 組紅;還原 → 247 組全綠。",
+        "2026-12-17 同族逐一判(M10):報告比對的呼叫點只有兩個 —— --check-draft --report(runCheckDraft)與合回點 --apply 的報告關(manifestReportProblems),都改由 reportTrackingCheck 判、儀器失效都回 exit 2;reportTrackingProblems 留給只要一份清單的呼叫端(儀器失效併成一條),repo 內沒有別的呼叫者(rg 全 repo 只在 scripts/gates/static/merge-point.mjs)。",
+        "2026-12-17 沒改的:packages/design-system/ds-canonical/rules/work-process.md「每一包」第 6 點那句「報告標「記追蹤」的每條寫草稿裡的編號」仍屬實,報告格式的細節住在工具檔頭與紅燈訊息(同句括號指到 scripts/gates/static/merge-point.mjs --check-draft --report),不另改流程檔。影響:合進來之後套的報告都要多寫「記追蹤 N 條」一行,派核對時不再叫核對者避開這四個字;已合回的包不重判。",
+        "2026-12-17 本機檢查:merge-point --selftest(247 組全綠)、eslint、node --check、implements-trace --check-files、gate-reachability、named-constant-drift、governance:generate / check 都 exit 0;其餘依改動選的 CI job 交 CI。",
+        "2026-12-17 規格核對 r1(tmp/merge168/reports/bl636-review-r1.md):新判法解決「比不到仍印 PASS」、兩個呼叫點都接上、兩面對照成立(核對者自己做 5 種暫時突變並還原);必修 2 條 —— 「全形冒號也認」不實(正規式兩個都是半形)、同檔 @gate-contract 與 manifestReportProblems 說明沒跟上 —— 902928ab3 已修;非必修 6 條都判不修,其中提示單位、BL-623 回寫的轉述標示、36 / 15 取哪一版三條順手改了說法。r2(bl636-review-r2.md):兩條修正做到(全形冒號以字元碼 U+FF1A 證明、換回半形那組會紅),必修 0 條;非必修 5 條判不修,BL-623 出處只留 r2 一條順手改。",
+        "2026-12-18 協調者交代(已交件、還沒合回的報告都沒有「記追蹤 N 條」這一行):紅燈訊息改成直接給補法(0.1.0-beta.168 包 bl636,5ef4ce5cf)—— 沒寫那一行時印「補法:在報告「非必修」那一段的第一行加一行「記追蹤 X 條」」,X 由工具算好填進去(= 這份報告現在標了「記追蹤」的行數,沒有就是 0),報告其他內容不用改;還有該進待辦卻沒標的發現,先在那一行標上並寫編號、N 跟著加。原本句尾重複的通用提示拿掉、那個常數沒有別的讀者(rg -uu 全 repo 只在 scripts/gates/static/merge-point.mjs)一起刪。本機:merge-point --selftest 247 組全綠、eslint、implements-trace --check-files、governance:generate / check 都 exit 0;沒改 packages/design-system/ds-canonical/rules/work-process.md。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-637",
@@ -27323,6 +27333,15 @@
       "at": "2026-12-17T18:08:32.418Z",
       "quote": "接下來的八個小時我要去睡覺了，你確保你的子民和tt 都有把能做的任務做一做",
       "reason": "作業指示;協調者傳訊兩個子 session 與 TT 續做、設定每半小時巡檢合回,要擁有者決定的事集中等他醒來",
+      "goal": {
+        "notTaken": "不另收任務"
+      }
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-17T23:47:57.836Z",
+      "quote": "叫tt看佇列訊息",
+      "reason": "協調指令:請協調者傳訊叫產品 canary 那個雲端 session 讀它佇列裡還沒讀的訊息並回報;協調者已照做(SendMessage 給 TT),不是 DS 的待辦項",
       "goal": {
         "notTaken": "不另收任務"
       }
