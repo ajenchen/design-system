@@ -304,6 +304,8 @@ export const IntegrateRouterLink: Story = {
 //   摺疊進 ⋯ dropdown 時,link 元素(含 to/href/onClick)整個保留、非退化成純文字 —— DA3 對抗稽核抓到的
 //   邏輯 gap 回歸鎖。play() 開摺疊選單並斷言摺疊項目為可點 <a href>(role=menuitem 落在 anchor 上,
 //   非外層 div = 無 nested-interactive)。此處以 `<a onClick prevent>` 模擬 React Router / Next Link。
+//   2026-12-18 加:沒摺疊的 asChild 項(首頁)截斷層必須在消費者的 <a> 裡面、連結樣式合併到 <a> 上
+//   (breadcrumb.spec.md「都縮到 min-w-0 後 CSS truncate 開啟 + Tooltip 補完整文字」;修前截斷層不存在,元素 child 不截斷)。
 export const IntegrateRouterLinkAutoCollapse: Story = {
   name: '整合 Router Link — 自動摺疊保留導航',
   // 回歸鎖的夾具(play 斷言),不是給讀者看的範例:讀者版只留「整合 React Router / Next.js Link」一則(稽核 M052;story-rules「Technical probe visibility」)
@@ -354,6 +356,13 @@ export const IntegrateRouterLinkAutoCollapse: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    // asChild 項的 DOM 與一般連結相同:<a class="inline-flex …"><span class="truncate block">…</span></a>
+    const home = canvasElement.querySelector('a[href="/"]')
+    await expect(home, 'asChild 的首頁連結應存在').not.toBeNull()
+    await expect(home?.classList.contains('inline-flex'), '連結樣式應合併到消費者的 <a> 上,不是截斷層').toBe(true)
+    const homeLabel = home?.querySelector(':scope > span.truncate')
+    await expect(homeLabel, '截斷層應在消費者的 <a> 裡面').not.toBeNull()
+    await expect(homeLabel && getComputedStyle(homeLabel).display, '截斷層要是 block,text-overflow 才畫得出「…」').toBe('block')
     // 開摺疊選單(BreadcrumbEllipsis 預設 aria-label = 顯示折疊路徑)
     const ellipsis = await canvas.findByLabelText('顯示折疊路徑')
     await userEvent.click(ellipsis)
