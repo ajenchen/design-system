@@ -6465,8 +6465,8 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "d944c7adb",
-      "title": "tar 上游新通報:12-02 晚 xm6h / 9hmx、12-05 9239 與 12-07 5qxq / 343g 都已逐則實跑、照 user 原話限期接受到 2027-01-13;user 條件「可以正常建置不會因此被阻擋」的下游實證已到(workspace 162 全新工作樹 setup:all exit 0、0 vulnerabilities);只剩:DS 自己 main 的 visual-regression 排程在 162 之後第一次讀回(週三 2026-12-16;12-09 那次擋在 tar 5qxq,早於 162)與 2027-01-13 到期處置(BL-193 每週排程 2027-01-11 起紅、到期自動擋;到期前再問 user)",
+      "verifiedAt": "2f991b841",
+      "title": "tar 上游新通報:12-02 晚 xm6h / 9hmx、12-05 9239 與 12-07 5qxq / 343g 都已逐則實跑、照 user 原話限期接受到 2027-01-13;user 條件「可以正常建置不會因此被阻擋」的下游實證已到(workspace 162 全新工作樹 setup:all exit 0、0 vulnerabilities);只剩:DS 自己 main 的 visual-regression 排程 2026-12-16 那一次已過 tar 那一關、跑到 Visual regression diff(scope=all)才紅,紅在哪幾張圖還沒讀;與 2027-01-13 到期處置(BL-193 每週排程 2027-01-11 起紅、到期自動擋;到期前再問 user)",
       "rootCause": "tar-advisories-2026-12-02-evening-unassessed",
       "valueGate": "②",
       "suggestion": "照 governance/planning/2026-12-02-tar-advisories-evidence.md 的方法逐則實跑(經 npm 11.19.0 的 pacote 打不打得到):打不到 → 加 exposure-0 列 + 證據段(工程 AUTO);打得到且 7.x 沒有修正版 → accepted-risk 需要 user 原話(程式要求 userQuote;user 2026-12-02 的同意只涵蓋當時那幾則,BL-193)→ 先備好唯一方案再問 user 一個 exact action。改完本機 npm audit --package-lock-only 與依賴檢查兩面對照(修前紅、修後綠)再推;下游 PR 稽核是差集、目前不受影響;消費端本機 setup:all 是否走全量要先查,會紅就跟 BL-194 修補層遷移一起處理。同族第 4 起(BL-129 glob、cross-spawn、12-02 上午 tar 19 則):評估排程(Bundle Size 每日跑)紅在新公告時主動通知,不要等 PR 撞到。",
@@ -6507,7 +6507,8 @@
         "2026-12-13 還沒結的原因:DS 自己的排程 visual-regression.yml 在 main 最近一次(2026-12-09,head 84eb821f,早於 162)擋在 tar GHSA-5qxq not-in-allowlist,這個防線鍵由本項點名;162(main 90891756)已把 5qxq / 343g 列進判定表,等下一次排程(每週三 03:23 UTC)讀回綠才結。到期處置的機制:packaging-canary.yml 的 Monitor tar upstream fixes(BL-193)12-07 那次綠,同一 run 紅的是另一個 job「Rule-provenance debt due dates(BL-311)」,與 tar 無關",
         "2026-12-13 下游 main 已升 162(tmp/wip-2026-11-25-backup/notes/b163/consumer-feedback-2026-12-13-tt-162-readback.md 第二則):workspace PR 94「升級設計系統到 0.1.0-beta.162(ENG-20)」merged 2026-12-13T11:47:55Z,merge commit 1931134f98 = workspace main head;main 的 package-lock.json @qijenchen/design-system 與 @qijenchen/storybook-config 都是 0.1.0-beta.162,integrity 與 registry 一致(163 協調者 GitHub 只讀 API + registry 實讀)。TT 說的 PR 頭 99bc5fc 的 Verify consumer / Denylist 綠、root package.json 與 governance/lock.json 釘 exact:無法驗證(治理權杖讀 workspace check-runs / status 回 403)。下游條件「可以正常建置不會因此被阻擋」在下游 main 也成立;本項剩的仍是 DS 自己 main 的 visual-regression 排程讀回與 2027-01-13 到期處置",
         "2026-12-13 BL-488 研究報告第二版 C9 / T8(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md):排程 workflow 6 支自 08-11 起連續沒全綠,依 relstatus163.log:61–66 分屬 BL-212(a11y-and-size、focus-deep-gates、verify-published-consumer、visual-regression)、BL-055(governance-harnesses)、BL-311(packaging-canary);連續 2 次沒綠又沒有未結待辦點名時 release:auto 合併前停,本項即點名",
-        "2026-12-16 同族:上游對治理用 npm 11.19.0 內建的 semver 7.8.5 新發 GHSA-rfgr-cjwv-66j6(範圍解析 ReDoS),CI 安裝那一步全紅;比照本項 tar 的逐則清單,新增 SEMVER_ADVISORY_DISPOSITIONS 逐則實跑判 accepted-risk、user 同意限期接受到 2027-01-06(BL-581;證據 governance/planning/2026-12-16-semver-advisory-evidence.md),換 npm 排 0.1.0-beta.168(BL-582)。tar 列的判法與到期日不變(semver 只多一支 judgeSemverAdvisory 與範圍逐字比對,共用的 judgeAdvisoryDisposition 未改)。"
+        "2026-12-16 同族:上游對治理用 npm 11.19.0 內建的 semver 7.8.5 新發 GHSA-rfgr-cjwv-66j6(範圍解析 ReDoS),CI 安裝那一步全紅;比照本項 tar 的逐則清單,新增 SEMVER_ADVISORY_DISPOSITIONS 逐則實跑判 accepted-risk、user 同意限期接受到 2027-01-06(BL-581;證據 governance/planning/2026-12-16-semver-advisory-evidence.md),換 npm 排 0.1.0-beta.168(BL-582)。tar 列的判法與到期日不變(semver 只多一支 judgeSemverAdvisory 與範圍逐字比對,共用的 judgeAdvisoryDisposition 未改)。",
+        "2026-12-18 0.1.0-beta.168 目標覆蓋核對(讀 release:status 排程段,協調者未讀 CI log):2026-12-16 visual-regression 排程 run 49821155498 第一次跑到 Visual regression diff(scope=all)才紅,紅在哪幾張圖還沒讀;標題「只剩」改寫成現況"
       ]
     },
     {
@@ -8390,7 +8391,9 @@
         "defense-health/check-placement/unmeasured",
         "2026-12-16 0.1.0-beta.167 推最後一輪前 release:status 防線健康點名:本機 / GitHub 分工量不到:167-mp2 只記 CI 讀數、沒帶本機收據;本項管防線觸發模型與分工。BL-567 是只記項,點名不算",
         "defense-health/list-growth/valueRoles/25",
-        "2026-12-16 0.1.0-beta.167 release:auto 合併前防線健康點名:gate-reachability-baseline.json valueRoles 24 → 25 —— 7d512f1ef 修 Verify static (b) 逾時(BL-046)加的 scripts/lib/anchored-ref.mjs LOCATE_INDEX_MAX(output-cap:快取最多留幾份全文的記憶體上限,超過只丟最舊那份、下次重建索引,不影響判定)"
+        "2026-12-16 0.1.0-beta.167 release:auto 合併前防線健康點名:gate-reachability-baseline.json valueRoles 24 → 25 —— 7d512f1ef 修 Verify static (b) 逾時(BL-046)加的 scripts/lib/anchored-ref.mjs LOCATE_INDEX_MAX(output-cap:快取最多留幾份全文的記憶體上限,超過只丟最舊那份、下次重建索引,不影響判定)",
+        "defense-health/list-growth/valueRoles/26",
+        "2026-12-18 0.1.0-beta.168:gate-reachability-baseline.json valueRoles 25 → 26,新增的一列是 de3523cd6(enobufs 包)的 lib/git-path-at-rev.mjs:GIT_OUTPUT_MAX_BYTES=output-cap(git 子程序共用輸出上限,有出處的常數角色);名單變長由本項的凍結名單到期機制接手"
       ],
       "quoteCoverage": [
         {
@@ -10646,7 +10649,9 @@
         "2026-12-16 0.1.0-beta.167 合回點回寫:這個 PR 只在合回 main 的 commit(7b16181e)訊息提到本項,那次補的證據與防線鍵是 0.1.0-beta.166 hotfix(PR #200)在 main 上做的;167 合回 commit 另寫 Similar-Bugs-Scan 行。其餘三個技能的執行證據狀態不變",
         "defense-health/skill-due/canonical-reviewer",
         "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:/canonical-reviewer 該跑(這條分支改了 AGENTS.md 等治理正本);本版沒跑,同本項其他技能沒有執行證據一起追",
-        "2026-12-18 0.1.0-beta.168 批次相似 bug 掃描(/scan-similar-bugs,協調者交辦):範圍 = main 2f991b841..整合 66ac27b97 的 58 個修正 commit(其中 18 個是合回點紀錄、併入對應的包)+ 8 個已交件未合回的包(bl639、bl634、rail、BL-623、BL-546、BL-636、isolate、vanchor)。依根因形狀分族、rg -uu 全庫掃描、不截斷,逐處判同族;報告 tmp/merge168/reports/simbug-168.md(每個修正一列：根因形狀 / 掃描指令 / 命中數 / 判定)。結果寫進合回 commit 的 Similar-Bugs-Scan 行。本項 /scan-similar-bugs 那一鍵就 168 而言已有紀錄;另三個技能不在本次範圍"
+        "2026-12-18 0.1.0-beta.168 批次相似 bug 掃描(/scan-similar-bugs,協調者交辦):範圍 = main 2f991b841..整合 66ac27b97 的 58 個修正 commit(其中 18 個是合回點紀錄、併入對應的包)+ 8 個已交件未合回的包(bl639、bl634、rail、BL-623、BL-546、BL-636、isolate、vanchor)。依根因形狀分族、rg -uu 全庫掃描、不截斷,逐處判同族;報告 tmp/merge168/reports/simbug-168.md(每個修正一列：根因形狀 / 掃描指令 / 命中數 / 判定)。結果寫進合回 commit 的 Similar-Bugs-Scan 行。本項 /scan-similar-bugs 那一鍵就 168 而言已有紀錄;另三個技能不在本次範圍",
+        "2026-12-18 0.1.0-beta.168 相似 bug 補掃尾段(/scan-similar-bugs,協調者交辦):範圍 = 原掃描(tmp/merge168/reports/simbug-168.md,止於整合 66ac27b97)之後合進 921df5f58 的修正 commit —— bcrumb 3、btnaschild 2、fieldacts 3、表格 B 9(438f81a67 裡的修正部分)、合回工具 6、依改動選 job 1、佔號清理 1、協調者修 CI 紅 8,加修正包 simbugfix / filmsel / ovsizefam / consentrel / consentappr。抽 21 種根因形狀、rg -uu 全庫掃描、不截斷,逐處判同族;報告 tmp/merge168/reports/simbug-168-tail.md(每個修正一列:根因形狀 / 掃描指令 / 命中數 / 判定)。要修 3 條交協調者(原生停用提示說法不實;test-ci-steps-for-changes 在 921df5f58 本機 exit 1 的兩個來源),結果寫進合回 commit 的 Similar-Bugs-Scan 行",
+        "2026-12-18 0.1.0-beta.168 收尾:/scan-similar-bugs 兩段(simbug-168 + simbug2 尾段 34 個修正 commit 與 5 個修正包)落在收尾 commit 的 Similar-Bugs-Scan 行;/governance-health 跑了輕量版(dangling infra ref 抓到 mp51 一處已修、skill dead-ref 0、audit 覆蓋矩陣 91 維全分類,遙測近乎空 —— hook-fires 63 bytes、最後一份指標快照 2026-12-06);/canonical-reviewer 沒跑:技能本身寫同 provider 審查不能判 PASS,AGENTS.md「Independent second opinion」只在明確要求時啟動,這一版沒有要求"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -10940,9 +10945,11 @@
         "defense-health/unmeasured/hook-latency",
         "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:治理佔比 32.2% 但 caps 沒有這一版的計畫值;hook 延遲窗內沒有紀錄(量不到,不當成沒變慢)",
         "defense-health/consumer-impact-unmeasured/0.1.0-beta.167",
-        "2026-12-16 0.1.0-beta.167 推最後一輪前 release:status 防線健康點名:使用端欄量不到(協調者草稿 goalrevfix / defense 走收據豁免);同本項合回點讀數量不到一族。BL-583 是只記項,點名不算(scripts/lib/defense-health.mjs openItemsNaming 排除 recordOnly)"
+        "2026-12-16 0.1.0-beta.167 推最後一輪前 release:status 防線健康點名:使用端欄量不到(協調者草稿 goalrevfix / defense 走收據豁免);同本項合回點讀數量不到一族。BL-583 是只記項,點名不算(scripts/lib/defense-health.mjs openItemsNaming 排除 recordOnly)",
+        "defense-health/unmeasured/governance-share/0.1.0-beta.168",
+        "2026-12-18 0.1.0-beta.168 收尾:治理佔比量不到 —— 多筆協調者與包的花費分類(split)讀不到(release:status 列 coord1、rec、coord3、ci、coord4、coord5、dl2、coord6、vite、unify、coord7 等);本版跨三個協調者 session(52112fe1、4bd070fa、93f21afb),其中前兩個在舊帳號,對話紀錄不在本機"
       ],
-      "verifiedAt": "d944c7adb",
+      "verifiedAt": "2f991b841",
       "parts": [
         {
           "oldId": "BL-338-1",
@@ -11001,9 +11008,10 @@
         "2026-12-15 包 relflow(原草稿新項「產品範本快照被當成 job 輸入」,同族併進本項;commit 6e623e90、d2a5571d、71c3f8b9;依據 user 2026-12-15 原話「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」,協調者轉來):真實發版 PR 合併前那一輪仍全套:每版重生的產品範本快照(packages/design-system/product-template/ 的 blob 與 manifest)被當成產品建置輸入,34 個瀏覽器 job 全選。做法:先證明沒有瀏覽器 job 讀 packages/design-system/product-template/(M37:逐 job 程式閉包與建置設定),再在 scripts/gates/static/ci-steps-for-changes.mjs selectForGroups 選 job 前拿掉「只照這一版的來源重生」的快照檔:判法用同一支產生器 scripts/generators/build-product-template-payload.mjs --check(payloadDrift 逐項比 manifest 與 blob 內容雜湊),exit 0 且印出「一致」才算;手改任何一個檔、產生器跑不起來、工作樹不是那一版 → 照舊算產品建置輸入(全套)。來源(apps/template、scripts、template/ds-product-template、DS 版號)照各自規則選。兩面驗:只重生 → 不要求瀏覽器 job;手改一個 blob → 全套。 2026-12-15 包 relflow 實測(規格核對必修 2 修後,同一支選法本機重算):run 49481062699 那一版(hotfix 166 PR head 510f3c09,相對 main 375164f8 改 44 個檔)→ 全套,原因是 packages/design-system/product-template/ 下 13 個檔(範本 package.json 的 exact 版號一變,快照 blob 就重生);同一組改動只拿掉那 13 個檔 → 合併前、要 10 個瀏覽器 job、略過 24 個。只升版號的 scratch commit → 0 個。 2026-12-15 包 relflow(commit 6e623e90 起):(1) 34 個可略過的瀏覽器 job(73 個名字)逐一取步驟與 PREP 上游的程式閉包,共 261 個檔,沒有任何一個寫到快照路徑;用選法的 footprintHit 撞到的 6 個 job 全是上層資料夾字面,逐一看實際讀的(lib 建置入口式、Storybook 只收 DS src 與 apps 的 stories、沒有 staticDirs、BUILD_INPUTS = packages/design-system/src / storybook-config / .storybook / apps / src(scripts/lib/browser-build-artifact.mjs:49)、data-table-fast-scroll 只算 .ts/.tsx/.js/.jsx/.css(:132)、overlay-story-contract 只走 DS src 與 scripts、ds-range-latest-root 只讀 package.json 範圍與複製 src),都不讀快照。(2) 判法 = 產生器 --check 一致(snapshotRegeneratedInWorktree),一輪量一次,本機 0.90 秒。(3) 兩面:單元(test-ci-steps-for-changes 只重生 → 0 個;漂移 / 沒量 / 同版改 .tsx → 全套;量法四種)、端到端 --scope --ci(只重生 5 個檔 → 合併前、跑 2 略過 32,那 2 個因範本 package.json 撞字面 template;再手改一個 blob → 全套 34)。(4) 510f3c09 相對 main 375164f8 重算:合併前、要 10 個、略過 24 個;照 run 49481062699 的時間,要跑 21 個 job 215 機器分、略過 52 個 job 589 機器分。還選到的 10 個是那一版真的改到的 fork 消費端鎖檔 / managed-files、scripts 修正與範本來源。證據 governance/planning/2026-12-15-work-process-evidence-v17.md §4。",
         "2026-12-15 包 relflow(原草稿新項「瀏覽器閘的輸入寫成上層資料夾字面」連同核對者 N1,同族併進本項;commit 8f3fc93f;依據 user 2026-12-15 原話「除了「表格與元件功能、沒接 GitHub 的使用端相關」之外的項目，我覺得可以收在167就收，因為這些項目也都不變畫面且這整個過程會經過我睡覺的時間，所以你不如就做好做滿」,協調者轉來):合併前那一輪依改動選 job 時,只改 ds-canonical 文件(例 rules/work-process.md)也要跑 8 個瀏覽器 job、只改 ds-changes.json 要跑 6 個、真實版號同步改的 provider-lifecycle.json / 範本 package.json 也要跑 5 / 2 個:幾支瀏覽器閘的輸入寫成上層資料夾字面(packages、DS 套件、template),參考建置跑的 main 建置腳本與 --root 裝別棵樹的程式也被算成讀候選的檔。做法:每縮一支先證明它不讀被排除的路徑(逐 job 程式閉包 + 實際讀檔),再縮:選法(scripts/gates/static/ci-steps-for-changes.mjs)不從不懂 cd 的舊量法收回 cd 到 repo 外之後跑的別名 / 腳本、lineFacts 的 cd 範圍到右括號為止;--root=tmp/… 裝別棵樹那一行只算程式閉包;createElement 的標籤名不是路徑;閘本身把過寬的字面寫成它真的讀的範圍(註解不加引號、等價的篩法 / 輸出路徑 / glob、只查名字的腳本改 import 純常數的 lib)。兩面驗:治理文件 → 0 個瀏覽器 job;閘真的讀的檔照選、指名該選的 job。 改前實測:node scripts/gates/static/ci-steps-for-changes.mjs --scope --pre-merge --files=packages/design-system/ds-canonical/rules/work-process.md → pre-merge、8 個瀏覽器 job 要跑;--files=packages/design-system/ds-changes.json → 6 個;--files=governance/backlog/items.json → 0 個(34 個全略過)。 改後(commit 8f3fc93f):只改 ds-canonical 文件 / ds-changes.json / provider-lifecycle.json / 範本 package.json → 0 個瀏覽器 job;510f3c09(run 49481062699 那一版)相對 main 375164f8 重算 → 合併前、要 3 個、略過 31 個(略過 752 機器分,修前 10 / 24、589 分);2459 個治理 / 說明 / 設定檔各自當改動:選到瀏覽器 job 的 1600 → 218。檢查:test-ci-steps-for-changes 107 格、token-creation-invariant 與 --selftest、gen-figma-make-artifacts --check / --selftest、script-placement、named-constant-drift、check-dangling-infra-ref、audit-spec-deadlinks、ci-workflow-scope.test、implements-trace --check-files、test:gate-reachability、repository-hygiene --profile=authority、governance:generate / check 都 exit 0;ci.yml 800 行逐行判讀改前改後只差預期那 26 行。證據 governance/planning/2026-12-15-work-process-evidence-v17.md §5。",
         "2026-12-15 包 relflow(原草稿新項「「瀏覽器閘的輸入縮到它真的讀的」(8f3fc93f) 做完後還會多選的瀏覽器 job」,同族併進本項;價值閘 recordOnly):「瀏覽器閘的輸入縮到它真的讀的」(8f3fc93f) 做完後還會多選的瀏覽器 job:改任何 scripts/*.mjs 選到 3 個(逐支讀 scripts 程式內容的靜態檢查住在瀏覽器 job)、docs/ 說明選到 32 個(Storybook 的 'docs' 被當成資料夾)、CONTRIBUTING.md 選到 a11y、providers.json 選到 2 個、.changeset/ 分類不到全套。可做法:(a) overlay 契約、range-latest 的 lane 歸類、openStory 的寫基準圖檢查,把「讀 scripts 程式內容」那一段搬到 verify-static(或拆成靜態閘),range-latest 依檔名找 lane 閘路徑(ds-range-latest-root.mjs:295)另給選法 spawn 目標的閉包;(b) Storybook 的 'docs'(index 條目 type / view mode,瀏覽器閘閉包裡約 15 處,含 scripts/lib/launch-browser.mjs:1460)加一條專用判讀或逐處宣告;(c) script-placement.mjs 比照 scripts/lib/token-registry-lookup.mjs 拆出只列清單的 lib;(d) provider-lifecycle.mjs:16 的檔名清單、.changeset/ 先證明沒有 job 讀再分類。兩面驗同 「瀏覽器閘的輸入縮到它真的讀的」(8f3fc93f)。價值閘 recordOnly:多選只多花機器時間、不漏跑,user 看不到、CI 不紅、user 沒點名;(a) 是改 CI job 結構,(b)(d) 要改幾乎每支瀏覽器閘都 import 的 lib 或準備閉包裡的 lib,那一版本機收據與 CI 會把每支瀏覽器閘重跑一次;docs/、CONTRIBUTING.md、providers.json、.changeset/ 在 2026-09-01 起 99 個 commit 裡各只改過 4 / 5 / 5 / 3 次,都在同時改了來源的發版 / 批次 commit。 2026-12-15 包 relflow(「瀏覽器閘的輸入縮到它真的讀的」(8f3fc93f) 做完後):510f3c09 相對 main 375164f8 重算 → 合併前、要 3 個瀏覽器 job(verify-browser-control-groups 23.4 分、verify-browser-range-latest 12.1 分、verify-browser-field-dialog-steps 16.7 分,run 49481062699 實際時間);讀法:scripts/gates/browser/overlay-story-contract-invariant.mjs:99 與 :289、scripts/gates/static/ds-range-latest-root.mjs:104–107 與 :219、scripts/tests/test-open-story.mjs:1067(field-dialog-steps 是多選:那兩支 lib 不在它讀的清單裡,選到它的是 scripts/lib/script-placement.mjs 整支寫的 scripts 字面)。 2026-12-15 包 relflow 全掃(2459 個治理 / 說明 / 設定檔各自當改動跑 selectJobs):「瀏覽器閘的輸入縮到它真的讀的」(8f3fc93f) 後還選到瀏覽器 job 的非產品檔 = docs/ 兩份(32 個 job)、CONTRIBUTING.md(verify-browser-a11y,provider-lifecycle.mjs:16)、packages/governance/canonical/providers.json(range-latest、field-dialog-steps,script-placement.mjs:51)、scripts 底下 7 份 .md(同 3 個 job);.changeset/README.md 分類不到 → 全套。出處 governance/planning/2026-12-15-work-process-evidence-v17.md §5(3)(5)。",
-        "2026-12-15 包 relflow(全盤稽核 167 P7 / C3;commit 20e68f69):「合併前全套」只有一個定義 = scripts/lib/ci-full-suite.mjs(略過的 job 的等價證據只由 baseEvidenceVerdict 判,必過的 Full suite 與 release:auto 兩層都呼叫它;檔頭以 @implements 綁住 rules/work-process.md「合回點」那句)。work-process.md「合回點」改成只引它、不重述判法;release:auto 的合併前停點(pr-checks 完成條件訊息、fullSuiteStepStatus 說明、合併前停下的兩則訊息)與 ci-steps-for-changes 的兩則 CI 提示改成引它;判定與行為不變。本項剩的外部寫入:live ruleset 19814669 加的必過檢查名 = 同檔 FULL_SUITE_CHECK_NAME「Full suite(合併前 exact head 全套)」(infra/governance/desired/github.json 的 context,ci-workflow-scope 測試斷言逐字相同),照此名加、加完讀回。"
+        "2026-12-15 包 relflow(全盤稽核 167 P7 / C3;commit 20e68f69):「合併前全套」只有一個定義 = scripts/lib/ci-full-suite.mjs(略過的 job 的等價證據只由 baseEvidenceVerdict 判,必過的 Full suite 與 release:auto 兩層都呼叫它;檔頭以 @implements 綁住 rules/work-process.md「合回點」那句)。work-process.md「合回點」改成只引它、不重述判法;release:auto 的合併前停點(pr-checks 完成條件訊息、fullSuiteStepStatus 說明、合併前停下的兩則訊息)與 ci-steps-for-changes 的兩則 CI 提示改成引它;判定與行為不變。本項剩的外部寫入:live ruleset 19814669 加的必過檢查名 = 同檔 FULL_SUITE_CHECK_NAME「Full suite(合併前 exact head 全套)」(infra/governance/desired/github.json 的 context,ci-workflow-scope 測試斷言逐字相同),照此名加、加完讀回。",
+        "2026-12-18 0.1.0-beta.168:「選 job」再修兩處把說明文字當輸入的假陽性 —— 9f8d7eb4a(storybook-css-fixture.mjs 把路徑拆段寫,單獨的 'packages' 被當成整個 packages/ 都是瀏覽器 job 的輸入,只改 ds-canonical 文件或帳本就選到 8 個瀏覽器 job;改成一段路徑)、6796adf54(收路徑字面前拿掉 @implements / @implements-reviewed 那一行與續行,只改待辦也選到兩個瀏覽器 job);test-ci-steps-for-changes 兩面對照:拿掉剝除 → exit 1、還原 → exit 0"
       ],
-      "verifiedAt": "d944c7adb",
+      "verifiedAt": "2f991b841",
       "source": [
         {
           "date": "2026-12-09",
@@ -16736,9 +16744,11 @@
         "defense-health/check-total/scripts-mjs/884",
         "defense-health/check-total/scripts-mjs/895",
         "defense-health/ci-cost",
-        "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:scripts 下 .mjs 884 → 895;CI 貴又零捕獲 verify-fresh-consumer(機器 24.3 分)交 /knowledge-prune D6 判"
+        "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:scripts 下 .mjs 884 → 895;CI 貴又零捕獲 verify-fresh-consumer(機器 24.3 分)交 /knowledge-prune D6 判",
+        "defense-health/check-total/scripts-mjs/907",
+        "2026-12-18 0.1.0-beta.168 收尾:scripts 下 .mjs 支數 v0.1.0-beta.167 895 → 907(+12),交 /knowledge-prune D1 檢查版判新加的有沒有既有的可併或該退場"
       ],
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-443",
@@ -19315,9 +19325,16 @@
         "defense-health/overlap/Verify browser(range-latest dependencies) › Source-harness gates on range-latest dependencies (browser)",
         "2026-12-15 0.1.0-beta.167 包 cost(c31a8462)(167 全盤稽核 S4):(1) 的判定紀錄與讀者做好 —— governance/defense-verdicts/verdicts.json(protected-root-classification 與 packages/governance/canonical/manifest.json 登記);寫入入口 node scripts/lib/defense-health.mjs --record-verdict=<ci-cost|zero-catch|overlap> --key=<鍵> --verdict=<keep|merge|retire> --reason=<理由> --prs=<n> --runs=<n>(commit 與被判那一段定義的雜湊由程式算:ci-cost = 那個 job 整段、zero-catch / overlap = 那一步整段;現在的 ci.yml 找不到那一段就不寫);讀者 applyDefenseVerdicts 在算發現之前套用:判 keep 且定義沒變的從零捕獲候選 / 重疊候選 / CI 貴又零捕獲拿掉、印在「判定紀錄」那一行,定義變了或判 merge / retire 還在的照列並寫為什麼;紀錄或 ci.yml 讀不到 → 一列都不拿掉。prune 包 597ae64d 的 knowledge-prune「When to run」那一句與 19 個 keep 的呼叫接這個入口。",
         "兩面(scripts/tests/lib/test-defense-health.mjs「S4 判定紀錄」):同一筆零捕獲沒套判定 → defense-health/zero-catch 是發現、套了判 keep 的那一列 → 不是;重疊判過的 A 那一鍵不再出 defense-health/overlap/<鍵>、沒判過的照出;那一步 / 那個 job 的指令改了 → 照列(staleVerdict「定義在判定之後變了」);判 retire 還在 → 照列;紀錄讀不到 → 全列;寫入者對找不到的鍵、不認得的種類與判定值拒寫。node --test 69 pass。",
-        "2026-12-15 0.1.0-beta.166 包 prune(167 全盤稽核 S4):(1) 的判定紀錄由 cost 包定形狀與入口(governance/defense-verdicts/verdicts.json;node scripts/lib/defense-health.mjs --record-verdict=<kind> --key --verdict=keep|merge|retire --reason --prs --runs,commit 與 fingerprint 由程式算),ci-cost 讀它、判過 keep 且指令沒變的不再列。prune 這邊:packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md「When to run」加一條「判完每一支都記一列判定」指向這個入口(597ae64d);本版 /knowledge-prune D6 判 keep 的 19 個 job 寫成 19 個入口呼叫(窗 3 個 PR、48 次失敗或被取代的 PR CI)。(2) 建置前提不進母體、(3) rule-placement.md「一整批的發現鍵帶讀數」那一句重寫,本包不動;狀態不改。"
+        "2026-12-15 0.1.0-beta.166 包 prune(167 全盤稽核 S4):(1) 的判定紀錄由 cost 包定形狀與入口(governance/defense-verdicts/verdicts.json;node scripts/lib/defense-health.mjs --record-verdict=<kind> --key --verdict=keep|merge|retire --reason --prs --runs,commit 與 fingerprint 由程式算),ci-cost 讀它、判過 keep 且指令沒變的不再列。prune 這邊:packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md「When to run」加一條「判完每一支都記一列判定」指向這個入口(597ae64d);本版 /knowledge-prune D6 判 keep 的 19 個 job 寫成 19 個入口呼叫(窗 3 個 PR、48 次失敗或被取代的 PR CI)。(2) 建置前提不進母體、(3) rule-placement.md「一整批的發現鍵帶讀數」那一句重寫,本包不動;狀態不改。",
+        "defense-health/overlap/Verify static(tsc + tests + build) › Focus and drag invariants (static)",
+        "defense-health/overlap/Verify browser(DataTable perception gates) › DataTable perception + handle gates (browser)",
+        "defense-health/overlap/Verify browser(overlay + theme gates) › Overlay and theme invariants (browser, part b)",
+        "defense-health/overlap/Verify browser(TreeView keyboard + step navigation + toast placement) › Layer order + Coachmark corner (browser)",
+        "defense-health/overlap/Verify browser(virtual cursor + form validation control groups) › Labels override channel — judgment + control groups (browser)",
+        "defense-health/overlap/Verify static(tsc + tests + build) › Static gates that used to run only nightly",
+        "2026-12-18 0.1.0-beta.168 收尾 release:status(預合鏈頂 921df5f58)檢查重疊新候選 6 對(上面 6 鍵,最近 82 次 PR CI 的一起紅讀數),都還沒照 /knowledge-prune D1 檢查版判;本版收尾不判,由本項接手點名(判留要記理由、判併交 BL-442 同族)"
       ],
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-491",
@@ -20845,9 +20862,11 @@
         "2026-12-14 0.1.0-beta.164 目標覆蓋核對(包名 goal-review,claude-fable-5-2,commit 749f4083)列給協調者:(1) 是「要協調者開的項」—— BL-511、BL-515、BL-516 都是 user 提問或糾正之後才有的項,三項都沒有標記,讀數兩版都印 0 項;(2)(3) 是它的兩條非必修觀察。",
         "價值閘判定(rules/work-process.md「每一包」第 6 點):三條都不是 user 看得到的錯、不會讓 CI 紅、user 沒有要求 —— 「user 追問才查出」那一行只印不擋(scripts/lib/defense-health.mjs userFollowupCount);這一版只做讀數更正(BL-511、BL-515、BL-516 已補標記),其餘記在這裡,不修。",
         "2026-12-15 quotes 包:目標缺口表新增 G-34「下游的 AI 用元件時照不照原則(G17)沒有讀數」指到本項(另 G-33 → BL-269、G-35 → BL-525),缺口數 24 → 27;點名 defense-health/list-growth/gaps/27(防線健康的凍結名單變長鍵)。",
-        "2026-12-16 0.1.0-beta.167 目標覆蓋核對(Fable 5.2,goal-coverage.json review;合回 a2fa765c)交協調者:G-34 的接手項已改為 BL-576,上面 2026-12-15 quotes 包那條「G-34 指到本項」不再成立。"
+        "2026-12-16 0.1.0-beta.167 目標覆蓋核對(Fable 5.2,goal-coverage.json review;合回 a2fa765c)交協調者:G-34 的接手項已改為 BL-576,上面 2026-12-15 quotes 包那條「G-34 指到本項」不再成立。",
+        "2026-12-18 0.1.0-beta.168 目標覆蓋核對(代理讀數,協調者未重算):release:status「追問才查出」印 0 項,但這一版 nonTaskPrompts 有 13 則被判成重申既有目標、BL-664 / BL-668 是 user 追問後才登記根因 —— 只認手加標記漏掉這兩種;核對者建議改價值閘 ③,協調者判 user 沒有明確要求這個機制(重申的是 G1 目標句,不是這一項),維持 recordOnly、補排程"
       ],
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.169(recordOnly 不變:不是 user 看得到的錯、CI 不紅;0.1.0-beta.168 收尾補排程,原本空白)"
     },
     {
       "id": "BL-524",
@@ -24054,7 +24073,7 @@
       "id": "BL-584",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
       "title": "產品範本只示範 AppShell 兩種版面的其中一種:apps/template 只放 primary-sidebar,primary-header(頂部全站列 + 側欄)沒有範本可抄,而走範本的產品看不到設計系統自己的範例;0.1.0-beta.168 已做完(範本加 primary-header 起點與 story、A7 擋少一種版面的範例),只剩規格核對逐列判定後改 done",
       "rootCause": "template-seeds-one-of-two-appshell-layouts",
       "orderReason": "不排 0.1.0-beta.167(user 原話「不是要發佈的這版要做的」,出處 session ad1ba21e 2026-12-16 user 訊息);排哪一版由下一版規劃時協調者排",
@@ -24099,7 +24118,11 @@
               "at": "template/ds-product-template/docs/02-create-new-product.md:37",
               "anchor": "## 兩種 AppShell 起點(選一種)"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "cons 包規格核對 tmp/merge168/reports/cons-review-r1.md(第 1、3 列做到;第 2 列必修 1 出貨副本沒同步)+ 複驗 cons-review-r2.md(c99487fbe 修好,App.tsx 與 dashboard-app.tsx hash-object 同為 6b58994,無新必修)"
+          }
         },
         {
           "source": 0,
@@ -24119,7 +24142,11 @@
               "at": "scripts/tests/test-2-scenario-architecture.mjs:215",
               "anchor": "AppShell 每一種版面(DS 原始碼 app-shell.tsx 的 AppShellLayout,不在這裡另抄一份)在 apps/template/src 都有一支完整範例"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "cons 包規格核對 tmp/merge168/reports/cons-review-r1.md(第 1、3 列做到;第 2 列必修 1 出貨副本沒同步)+ 複驗 cons-review-r2.md(c99487fbe 修好,App.tsx 與 dashboard-app.tsx hash-object 同為 6b58994,無新必修)"
+          }
         },
         {
           "source": 0,
@@ -24131,10 +24158,15 @@
               "at": "template/ds-product-template/docs/02-create-new-product.md:39",
               "anchor": "範本帶兩支完整的 AppShell 範例"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "cons 包規格核對 tmp/merge168/reports/cons-review-r1.md(第 1、3 列做到;第 2 列必修 1 出貨副本沒同步)+ 複驗 cons-review-r2.md(c99487fbe 修好,App.tsx 與 dashboard-app.tsx hash-object 同為 6b58994,無新必修)"
+          }
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-585",
@@ -27705,6 +27737,84 @@
       "suggestion": "先量 DS 與 workspace 現有幾處(M32 第五問划算)再決定:擴既有 inline-action-hand-craft-invariant(CI)或使用端 fork 也有的 check_pattern_invariants(寫入期),在 endSlot / inlineActionsSlot 的 JSX 值裡找 <Button iconOnly>,提示改 ItemInlineAction / ItemInlineActionButton;同步改 selftest 的 src/good/slot.tsx 夾具,並把 inline-action.spec.md「Escape hatch」那句從 textOnlyRules 換成 @implements 引文",
       "evidence": [
         "2026-12-18 fieldacts 包:scripts/gates/static/inline-action-hand-craft-invariant.mjs 檔頭 gate-contract 只判宿主子樹裡手刻的 <button>/<Button> 圖示鈕,selftest 夾具 src/good/slot.tsx 是 inlineActionsSlot 裡放 Button iconOnly 而判合法;failure-class-registry.json textOnlyRules 的 inline-action.spec.md#Escape hatch 與 input.spec.md#endAction 的常見模式 兩列理由寫明這兩句目前沒有閘、由 AI 寫使用端 slot 時照做。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-705",
+      "oldIds": [],
+      "title": "9 個內部固定結構元件的公開型別仍收 asChild、照 {...props} 透傳給 Radix / cmdk primitive,而 primitive 的子是 DS 內部包裝 —— 傳了 asChild,被合併的是內部包裝、不是使用端元素:DropdownMenuLabel(dropdown-menu.tsx:667)、DropdownMenuSubContent(:343)、DialogTitle(dialog.tsx:507)、SheetTitle(sheet.tsx:278)、HoverCardContent(hover-card.tsx:77)、PopoverContent(popover.tsx:295)、ProgressBar(progress-bar.tsx:54)、ScrollBar(scroll-area.tsx:141)、CommandEmpty(command.tsx:518)。跟 a86ef40da(bcrumb)修掉的 DropdownMenuItem 同一種寫法;2026-07-18 決定 asChild 全域收窄時只收了 10 個介面,ProgressBar / ScrollBar 在當時清單裡卻沒收到",
+      "kind": "engineering",
+      "rootCause": "aschild-passthrough-internal-wrapper-public-type",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:全 repo 與範本沒有任何一處對這 9 個元件傳 asChild —— 使用端 asChild 呼叫只命中觸發鈕 / Close / BreadcrumbLink / SidebarMenuButton / DropdownMenuItem / Button / ContextMenuTrigger;不是看得到的錯、CI 不紅、user 沒要求)",
+      "suggestion": "照 .claude/logs/da3-c1-decision-list.md:126 的定案「asChild 全域收窄 ✅ 照建議 A(Omit)」與 :175 已收窄 10 個介面的同一寫法:props 型別 Omit 掉 asChild、解構時不往下傳(要防執行期照 RadioGroup / Switch 的 cast 剝掉);TooltipContent 依同一處「Tooltip(決策指定保彈性)」不動;DropdownMenu 的 CheckboxItem / RadioItem / SubTrigger 照 BL-669 證據的判定另看。拿掉公開型別上的 asChild 是 .d.ts 變更,照 props-naming.md「相容政策」記變更帳本;驗證 = npm run build:lib exit 0 與 public-surface-invariant",
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 相似 bug 補掃尾段(tmp/merge168/reports/simbug-168-tail.md 第一節 a86ef40da 列、第二節 A):TypeScript AST 掃 *Primitive(s).X 與 Slot 的 JSX(scratchpad/scan-aschild-wrap.cjs),29 個檔 70 個元素,逐一看有沒有 spread、子是不是內部包裝、外層有沒有處理 asChild;已收窄的(Tabs 觸發鈕、DropdownMenuContent、Checkbox、RadioGroup / Item、Chip、Accordion、Dialog / Sheet Content、Switch、ScrollArea、SegmentedControl 項)與 CommandSeparator(spread 之後強制 asChild)不算;剩上面 9 個。rg -U 掃使用端 asChild 呼叫,這 9 個 0 處"
+      ],
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-similar"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-706",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "defense-health-coordinator-cumulative-summed",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(不是 user 看得到的錯、CI 不紅、user 沒要求;改的是 release:status 的讀數算法,不在收尾臨時改)",
+      "title": "release:status 把協調者每個工作階段的累計讀數逐筆相加:0.1.0-beta.168 印協調者新處理 135,978,052 token、M13 擋 831 次,同一工作階段只取最後一筆是 10,851,585 / 63 次(約 12 倍);結束前檢查 [M10]「擋 26 次、25 次只改說法」同樣是膨脹後的數(實際 6 次、5 次只改說法,樣本不足以判過半)",
+      "suggestion": "協調者讀數是同一工作階段從頭累計(ledger 168 的 36 筆 coordinator.since 都是空的),scripts/lib/defense-health.mjs:603 判成不重疊就相加 —— 改成同一工作階段取最後一筆(或寫入時記 since 只記增量),再重算 168 各支結束前檢查的擋下數與只改說法比例,M10 等樣本夠了再照 rule-placement.md「檢查的帳」三選一",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-check"
+      },
+      "evidence": [
+        "defense-health/stop-reword/M10",
+        "2026-12-18 0.1.0-beta.168 目標覆蓋核對交件第 6b 點(代理讀數,協調者未重算;依據 governance/merge-points/ledger.json 168 的 coordinator.since 空、scripts/lib/defense-health.mjs:603);goal-coverage.json G-05 同一件"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-707",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "merge-point-alignment-overwrite-per-apply",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.169(價值閘 ③:對到目標缺口 G-07 的組成 take-others,缺口沒有現有手段;同一缺口的 BL-328 也是 ③。這一版收尾不臨時改合回工具,讀它的 release:status 與目標覆蓋核對要一起改)",
+      "title": "合回點的包 × 目標表每套一次草稿就把這一版整筆換成那一次的包:0.1.0-beta.168 套了 59 次、106 包次只留最後一包(coord54),release:status 印「1 包」;兩條分支各套一次再合併時,這一筆一定衝突",
+      "suggestion": "scripts/gates/static/merge-point.mjs:1842 先濾掉同版舊筆再放當次的表(withPriorAlignment 只在 --only 用,:1819)—— 改成同版逐包累加(同一包重套取最新),release:status 與目標覆蓋核對改讀累加後的表;work-process.md「合回點」寫的是各包草稿彙成包 × 目標表",
+      "goalLink": {
+        "block": "takeover",
+        "component": "take-others"
+      },
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 目標覆蓋核對交件第 6a 點(依據 scripts/gates/static/merge-point.mjs:1842、:1819);goal-coverage.json G-07 同一件",
+        "2026-12-18 協調者實際撞到:合回點 168-mp45(表格 B)與 mp44 修正輪各自整筆換了 168 那一筆,合併時衝突,整份取一邊被合回解衝突檢查判紅(4959b069),重做合併後才過"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-708",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "state-compare-receipt-not-ledgered",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.169(價值閘 ③:對到目標缺口 G-07 的組成 take-others,缺口沒有現有手段;同一缺口的 BL-328 也是 ③)",
+      "title": "逐狀態對照收據只在交件時驗(merge-point.mjs --check-draft 的 stateCompareProblems),合回後帳本不留哪幾包交了、幾處差異,事後查不到這一版有沒有每包都做",
+      "suggestion": "--apply 時把各包的逐狀態對照摘要(交了沒、幾處差異、收據路徑)寫進合回點帳本那一筆,release:status 列缺的包",
+      "goalLink": {
+        "block": "takeover",
+        "component": "take-others"
+      },
+      "evidence": [
+        "2026-12-18 0.1.0-beta.168 目標覆蓋核對交件第 7 點最後一條(依據 scripts/gates/static/merge-point.mjs stateCompareProblems 只在 --check-draft 跑)"
       ],
       "verifiedAt": "2f991b841"
     }
