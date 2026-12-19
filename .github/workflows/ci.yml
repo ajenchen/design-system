@@ -3609,6 +3609,13 @@ jobs:
         if: matrix.part == 'b'
         run: |
           npm run test:story-demo-focus
+      - name: Avatar presence dot position (browser, DS source harness)
+        if: matrix.part == 'b'
+        run: |
+          # Avatar 狀態點的位置(BL-758,0.1.0-beta.168;avatar.spec.md「Status dot 尺寸與比例」位置那一條):圓形頭像點中心在圓周 45°、
+          # 方形貼右下直角、挖空的洞跟著點、fill 用量到的直徑。DS 原始碼 harness(不需要 storybook),--selftest 開頭的基準就是一趟完整判定,
+          # 接著 6 個單一根因突變(換回貼角 = 修前,64 以上的圓形頭像必紅)。本機約 4 秒;放第 b 格(第 a 格的 Avatar 外框掃描已近上限)。
+          npm run test:avatar-presence-dot-position
 
   verify-browser-doc-headings:
     # 2026-11-14 新增(A7 ⑤;第四批審查第 13 條「加一支盤點」)。說明頁每一個標題區「底下幾塊」的判定 —— 全部 story 逐則開、不抽樣:

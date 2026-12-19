@@ -820,6 +820,7 @@ export type {
 //   - components/Avatar:avatarStackCutoutImage
 //   - components/Avatar:avatarStackCutoutStyle
 //   - components/Avatar:avatarStackItemStyle
+//   - components/Avatar:presenceDotInsetOnAvatar
 //   - components/Avatar:presenceDotSizeInIconCell
 //   - components/Avatar:presenceDotSizeOnAvatar
 //   - components/Button:ButtonGroupContext
