@@ -55,7 +55,7 @@ export const PresenceDot = React.forwardRef<HTMLSpanElement, PresenceDotProps>(
         style={{ width: cellPx, height: cellPx, ...style }}
         {...props}
       >
-        <PresenceDotShape status={status} size={presenceDotSizeInIconCell(cellPx)} />
+        <PresenceDotShape status={status} sizePx={presenceDotSizeInIconCell(cellPx)} />
       </span>
     )
   },

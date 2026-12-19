@@ -9,7 +9,7 @@
  *   - `components/TreeView/tree-view.tsx`      樹狀表格(真焦點 + 樹的展開 / 收合 / 回上一層 + 鍵盤重排)
  *   - `components/Command/command.tsx`         cmdk 清單(「這一項」= 反白列,焦點停在搜尋框 / 清單 = home)
  *   工具列(2026-12-19 BL-633;一層、← → 換控件)另一張表 `resolveToolbarKey`,宿主 = `patterns/action-bar/toolbar.tsx` Toolbar、
- *   `components/BulkActionBar/bulk-action-bar.tsx`,共用下方(三)`useToolbarKeyboard`。
+ *   `components/BulkActionBar/bulk-action-bar.tsx`、Calendar 工具列,共用 `lib/toolbar-keyboard.ts` 的 `useToolbarKeyboard`(它用的 DOM 小工具在下方(三))。
  *
  * ── 決定來源 ─────────────────────────────────────────────────────────────────
  * 路線乙:待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` B9,user 逐字(附條件同意,
@@ -27,9 +27,14 @@
  *        —— 判定表 `scripts/tests/test-roving-list-keyboard.mjs`(含舊路線對照組)逐格驗。
  *   (二) 宿主共用的 DOM 小工具:列裡可走到的東西、把它們收出 Tab 路、真焦點宿主的執行器 `applyRovingAction`。
  *        Command 是虛擬游標(cmdk 自己搬反白),執行方式不同,在 command.tsx 自己對應 —— 判定仍只讀本檔。
+ *   (三) 工具列宿主用的 DOM 小工具(哪些是工具列的控件、巢狀組合元件算一顆);宿主本身(React hook 與給單選分段的 context)
+ *        在 `lib/toolbar-keyboard.ts`。
+ *
+ * ── 本檔不 import React ─────────────────────────────────────────────────────
+ * Dialog 等元件只為了 `isTextEntryElement` / `pickRovingTabStop`(經 `hooks/use-input-modality.ts`、`lib/focus-after-trigger.ts`)import 本檔;
+ * 本檔一 import React、頂層一呼叫 createContext,這兩樣就跟著進它們的打包(0.1.0-beta.168 BL-633 把工具列 hook 寫在本檔時,
+ * size-limit「Dialog(modal overlay)」因此超出上限)。用到 React 的放 `lib/toolbar-keyboard.ts`。
  */
-
-import * as React from 'react'
 
 // ════════════════════════════════════════════════════════════════════════════
 // (一) 判定
@@ -467,7 +472,7 @@ export function applyRovingAction(action: RovingKeyAction, host: RovingDomHost):
 }
 
 // ════════════════════════════════════════════════════════════════════════════
-// (三) 工具列宿主(2026-12-19 BL-633):Toolbar 與 BulkActionBar 共用
+// (三) 工具列宿主的 DOM 小工具(2026-12-19 BL-633;宿主 hook `useToolbarKeyboard` 在 lib/toolbar-keyboard.ts)
 // ════════════════════════════════════════════════════════════════════════════
 
 /**
@@ -475,23 +480,14 @@ export function applyRovingAction(action: RovingKeyAction, host: RovingDomHost):
  * `role="toolbar"`:Radix ToggleGroup `type="multiple"` 的根元素就是它(`@radix-ui/react-toggle-group` dist/index.mjs:32;單選是 :28 的 radiogroup)。
  */
 const NESTED_COMPOSITE_SELECTOR = '[role="radiogroup"], [role="toolbar"], [role="tablist"], [role="listbox"], [role="menubar"], [role="grid"], [role="tree"], [role="treegrid"], [role="slider"], [role="spinbutton"]'
-/** 交給工具列管的單選分段(SegmentedControl 收到 `ToolbarRadiosContext` = true 時標上):它的每一項是工具列的控件,不是巢狀組合元件 */
-const TOOLBAR_RADIOS_SELECTOR = '[role="radiogroup"][data-toolbar-radios]'
-
-/**
- * 工具列宿主此刻是工具列(`role="toolbar"`)時給 true(Toolbar、Calendar 工具列;keyboard-model-canonical.md「工具列:整條一站 + ← →」)。
- * 裡面的單選分段(SegmentedControl)收到 true:關掉自己的 roving(`rovingFocus={false}`)、外框標 `data-toolbar-radios`,每一項改當工具列的控件 ——
- * 停點與 ← → / Home / End 歸工具列、↑ ↓ 在同一組裡繞(`resolveToolbarKey` 的 radioIndex)。照 W3C APG Toolbar 範例:「because Left Arrow and
- * Right Arrow are needed by the parent toolbar, they are not captured by the radio group.」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/)。
- * 控件不夠變成 `role="group"` 時給 false,分段照它自己的鍵盤(每組一站、← → 在組裡)。
- */
-export const ToolbarRadiosContext = React.createContext(false)
+/** 交給工具列管的單選分段(SegmentedControl 收到 `lib/toolbar-keyboard.ts` 的 `ToolbarRadiosContext` = true 時標上):它的每一項是工具列的控件,不是巢狀組合元件 */
+export const TOOLBAR_RADIOS_SELECTOR = '[role="radiogroup"][data-toolbar-radios]'
 
 /**
  * 元素所在的巢狀組合元件(工具列根元素以內最外層的那一個;交給工具列管的單選分段不算)—— 方向鍵屬於它。
  * 元素本身就是組合元件的根(Radix 的 roving 根元素 tabindex=0)也算在裡面。
  */
-function nestedCompositeOf(root: Element, el: Element): Element | null {
+export function nestedCompositeOf(root: Element, el: Element): Element | null {
   let outer: Element | null = null
   for (let n = el.closest(NESTED_COMPOSITE_SELECTOR); n && n !== root && root.contains(n); n = n.parentElement?.closest(NESTED_COMPOSITE_SELECTOR) ?? null) {
     if (!n.matches(TOOLBAR_RADIOS_SELECTOR)) outer = n
@@ -527,7 +523,7 @@ export function listToolbarControls(root: Element): HTMLElement[] {
 }
 
 /** 巢狀組合元件裡、工具列那一顆以外此刻在 Tab 路上的元素(組合元件不是工具列的停點時,要把它們拿出 Tab 路) */
-function compositeTabbablesBesides(nested: Element, control: HTMLElement): HTMLElement[] {
+export function compositeTabbablesBesides(nested: Element, control: HTMLElement): HTMLElement[] {
   const all = [nested, ...Array.from(nested.querySelectorAll(ROVING_CONTROL_SELECTOR))]
   return all.filter((el): el is HTMLElement => el instanceof HTMLElement && el !== control && el.tabIndex >= 0)
 }
@@ -537,117 +533,3 @@ function compositeTabbablesBesides(nested: Element, control: HTMLElement): HTMLE
  * (https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。少於這個數(例:批次操作列只有「清除」與一個動作)= `role="group"`、每顆一站、方向鍵不接。
  */
 export const TOOLBAR_MIN_CONTROLS = 3
-
-/**
- * 工具列的鍵盤(keyboard-model-canonical.md「工具列:整條一站 + ← →」)。宿主把回傳的 ref、role 與兩個處理程式接在工具列根元素上(捕獲階段)。
- *   - 走得到的控件 ≥ `TOOLBAR_MIN_CONTROLS` 才是工具列(`role` 回 `toolbar`);少於這個數回 `group`,本函式不動任何 tabindex(改過的還原)、不接鍵。
- *   - 整條只有一顆 `tabindex=0`:上次停過的那一顆 → 第一顆可以走到的(`pickRovingTabStop`;W3C APG Toolbar「If the toolbar has previously
- *     contained focus, focus is optionally set on the control that last had focus.」https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/);
- *     其他控件 -1。收合把某一顆藏起來、項目增減時重排(MutationObserver)。
- *   - 按鍵判定 = `resolveToolbarKey`,執行 = `applyRovingAction`(本檔唯一一份)。
- *   - React 的事件會穿過 portal 往上冒:選單開著時在選單裡按的鍵也會到這裡 —— 只處理 DOM 上真的在工具列裡的目標。
- */
-export function useToolbarKeyboard<T extends HTMLElement>(): {
-  /** 接在工具列根元素上(callback ref;根元素換了、或先不畫後才畫出來,都會重接) */
-  ref: (el: T | null) => void
-  /** 根元素的 role:控件夠多 = `toolbar`,不夠 = `group` */
-  role: 'toolbar' | 'group'
-  onKeyDownCapture: (event: React.KeyboardEvent) => void
-  onFocusCapture: (event: React.FocusEvent) => void
-} {
-  const rootRef = React.useRef<T | null>(null)
-  const observerRef = React.useRef<MutationObserver | null>(null)
-  const remembered = React.useRef<HTMLElement | null>(null)
-  /** 本函式改過 tabindex 的控件 → 改之前的值(null = 原本沒有);變回 group 時照這張還原 */
-  const original = React.useRef(new Map<HTMLElement, string | null>())
-  const [role, setRole] = React.useState<'toolbar' | 'group'>('toolbar')
-  const roleRef = React.useRef(role)
-  const sync = React.useCallback(() => {
-    const root = rootRef.current
-    if (!root) return
-    const controls = listToolbarControls(root)
-    const next = controls.length >= TOOLBAR_MIN_CONTROLS ? 'toolbar' : 'group'
-    roleRef.current = next
-    setRole(next)
-    for (const el of original.current.keys()) if (!el.isConnected) original.current.delete(el)
-    if (next === 'group') {
-      for (const [el, value] of original.current) {
-        if (value === null) el.removeAttribute('tabindex')
-        else if (el.getAttribute('tabindex') !== value) el.setAttribute('tabindex', value)
-      }
-      original.current.clear()
-      return
-    }
-    const stop = pickRovingTabStop(controls, { remembered: remembered.current })
-    for (const el of controls) {
-      if (!original.current.has(el)) original.current.set(el, el.getAttribute('tabindex'))
-      setRovingTabIndex(el, el === stop ? 0 : -1)
-      // 巢狀組合元件(整個算一顆):不是停點 → 它裡面在 Tab 路上的也拿出來(整條只有一站);是停點 → 還給它自己管(還原本函式改過的)
-      const nested = nestedCompositeOf(root, el)
-      if (!nested) continue
-      if (el === stop) {
-        for (const [inner, value] of original.current) {
-          if (inner === el || !nested.contains(inner)) continue
-          if (value === null) inner.removeAttribute('tabindex')
-          else if (inner.getAttribute('tabindex') !== value) inner.setAttribute('tabindex', value)
-          original.current.delete(inner)
-        }
-      } else {
-        for (const inner of compositeTabbablesBesides(nested, el)) {
-          if (!original.current.has(inner)) original.current.set(inner, inner.getAttribute('tabindex'))
-          setRovingTabIndex(inner, -1)
-        }
-      }
-    }
-  }, [])
-  const ref = React.useCallback((el: T | null) => {
-    observerRef.current?.disconnect()
-    observerRef.current = null
-    rootRef.current = el
-    if (!el) return
-    sync()
-    // tabindex 不在監看清單裡:這裡自己寫 tabindex,不能讓它觸發自己
-    const observer = new MutationObserver(sync)
-    observer.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'aria-disabled', 'style', 'class'] })
-    observerRef.current = observer
-  }, [sync])
-  const onFocusCapture = React.useCallback((event: React.FocusEvent) => {
-    const root = rootRef.current
-    const target = event.target as HTMLElement
-    if (!root || !root.contains(target) || roleRef.current !== 'toolbar') return
-    const control = listToolbarControls(root).find((el) => el === target || el.contains(target))
-    if (!control) return
-    remembered.current = control
-    sync()
-  }, [sync])
-  const onKeyDownCapture = React.useCallback((event: React.KeyboardEvent) => {
-    const root = rootRef.current
-    const target = event.target as HTMLElement
-    if (!root || !root.contains(target) || roleRef.current !== 'toolbar') return
-    const controls = listToolbarControls(root)
-    const current = controls.find((el) => el === target || el.contains(target))
-    const insideNestedComposite = Boolean(nestedCompositeOf(root, target))
-    if (!current && !insideNestedComposite) return
-    // 單選分段的一項:同一組走得到的項目(↑ ↓ 在組裡繞)
-    const radios = current?.closest(TOOLBAR_RADIOS_SELECTOR)
-    const radioItems = radios && root.contains(radios) ? controls.filter((el) => radios.contains(el)) : []
-    const radioIndex = current ? radioItems.indexOf(current) : -1
-    const action = resolveToolbarKey({
-      key: event.key,
-      controlIsTextEntry: isTextEntryElement(target),
-      insideNestedComposite,
-      radioIndex: radioIndex >= 0 ? radioIndex : undefined,
-      radioCount: radioItems.length,
-      defaultPrevented: event.defaultPrevented,
-      metaKey: event.metaKey,
-      ctrlKey: event.ctrlKey,
-      altKey: event.altKey,
-    })
-    // 巢狀組合元件裡(它此刻就是工具列的停點,其餘控件都不在 Tab 路上):Tab 從焦點所在處交給瀏覽器往外走 = 一下離開。
-    // 不能先把焦點搬回那一顆:搬到前面的停點、瀏覽器再往下走,又會走回組合元件裡(2026-12-19 核對實測的鍵盤陷阱)
-    const item = insideNestedComposite ? target : current ?? pickRovingTabStop(controls, { remembered: remembered.current })
-    if (!item) return
-    applyRovingAction(action, { event, item, controls: radioItems, items: controls })
-  }, [])
-  return { ref, role, onKeyDownCapture, onFocusCapture }
-}

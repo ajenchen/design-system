@@ -95,7 +95,7 @@ const I18N = ${JSON.stringify({ 'profile-card': Object.fromEntries(Object.entrie
 const SIZES = ${JSON.stringify(AVATAR_SIZES)}
 const out = { statuses: [...PRESENCE_STATUSES], solid: PRESENCE_SOLID_HUE, catSolid: CAT_SOLID_TOKENS, dot: {}, inline: {}, avatar: {}, profileCard: {}, accountMenu: {}, profileCardI18n: {}, accountMenuI18n: {} }
 for (const s of PRESENCE_STATUSES) {
-  out.dot[s] = renderToStaticMarkup(<PresenceDotShape status={s} size={13} />)
+  out.dot[s] = renderToStaticMarkup(<PresenceDotShape status={s} sizePx={13} />)
   out.inline[s] = {
     sm: renderToStaticMarkup(<PresenceDot status={s} size="sm" />),
     md: renderToStaticMarkup(<PresenceDot status={s} size="md" />),

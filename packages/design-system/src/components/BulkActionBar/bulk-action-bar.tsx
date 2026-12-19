@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
-import { useToolbarKeyboard } from '@/design-system/lib/roving-list-keyboard'
+import { useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
 
 // ── 消費的 SSOT ───────────────────────────────────────────────────────────────
 // - bulk-action-bar.spec.md(本元件 SSOT)

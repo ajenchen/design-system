@@ -525,7 +525,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
               a11y:`aria-hidden`,狀態由 consumer 寫進 `alt`(avatar.spec.md「Status dot a11y」),
               避免多 `role="status"` 造成 screen reader 洪水 */}
           {status && (
-            <PresenceDotShape status={status} size={dotSize} className="absolute bottom-0 right-0" />
+            <PresenceDotShape status={status} sizePx={dotSize} className="absolute bottom-0 right-0" />
           )}
           {/* Count badge:top-right(chat 未讀 / 通知計數 — 世界級對照 iMessage /
               Slack thread / LINE / WhatsApp)。消費 DS Badge(critical variant);

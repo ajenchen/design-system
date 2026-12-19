@@ -78,7 +78,7 @@ import { CalendarMonthGrid } from './calendar-month-grid'
 import { TimeGridView, alwaysShown } from './calendar-time-grid'
 import { AgendaView } from './calendar-agenda'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
-import { ToolbarRadiosContext, useToolbarKeyboard } from '@/design-system/lib/roving-list-keyboard'
+import { ToolbarRadiosContext, useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
 
 /**
  * Calendar — 月事件檢視 canvas

@@ -19,7 +19,7 @@
  * `role="toolbar"`:整條只停一次 Tab;← → 換上 / 下一顆、Home / End 到頭尾,不繞回;Tab / Shift+Tab 一下離開。
  * 走得到的控件少於 3 顆(極窄時收到只剩兩顆)= `role="group"`、每顆一站(APG「Use toolbar as a grouping element only if the group contains
  * 3 or more controls.」;門檻 = `TOOLBAR_MIN_CONTROLS`)。
- * 判定與執行只有一份 = `lib/roving-list-keyboard.ts`(`resolveToolbarKey` + `useToolbarKeyboard`),BulkActionBar 讀同一份。
+ * 判定與執行只有一份 = `lib/roving-list-keyboard.ts`(`resolveToolbarKey` + `applyRovingAction`),宿主 hook = `lib/toolbar-keyboard.ts` `useToolbarKeyboard`,BulkActionBar 讀同一份。
  *
  * ── 為什麼是獨立元件、不是 ChromeHeader 的一個 prop(M18 / M21 三題,交件報告有全文)──
  * (1) ChromeHeader 加 prop 做不到:工具列也坐在標題列以外的地方(富文字編輯器的工具列、批次操作列、表格工具列的右半),
@@ -43,7 +43,7 @@
  * - components: [Button(text sm iconOnly:觸發鈕、⋯), ButtonGroup + ButtonDivider(分隔線幾何 = action-bar.spec.md「分隔線幾何」唯一實作),
  *   DropdownMenu(Content / Separator;選單鍵盤與浮層由它 own)]
  * - hooks: [useOverflowCollapse(registerItem / registerTrigger / registerDivider / overflowIndicesOf / iconOnlyIndices / menuIndices / overflowsAfterCollapse)]
- * - lib: [roving-list-keyboard(useToolbarKeyboard)、i18n(`toolbar.more` = 末端 ⋯ 的讀屏名稱,預設「更多操作」同 Calendar `labels.toolbarMore`)]
+ * - lib: [toolbar-keyboard(useToolbarKeyboard、ToolbarRadiosContext;判定在 roving-list-keyboard)、i18n(`toolbar.more` = 末端 ⋯ 的讀屏名稱,預設「更多操作」同 Calendar `labels.toolbarMore`)]
  * - patterns: [action-bar(第五、六、七節), header-canonical(ChromeHeader 只排版、不收合)]
  * - Overflow 圖示 = MoreVertical(ui-development.md「Icon canonical」Overflow)
  */
@@ -55,7 +55,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider, ButtonGroup } from '@/design-system/components/Button/button-group'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { useOverflowCollapse, type UseOverflowCollapseResult } from '@/design-system/hooks/use-overflow-items'
-import { ToolbarRadiosContext, useToolbarKeyboard } from '@/design-system/lib/roving-list-keyboard'
+import { ToolbarRadiosContext, useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
 // ── i18n ──

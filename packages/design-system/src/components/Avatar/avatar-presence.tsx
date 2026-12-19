@@ -110,8 +110,12 @@ const SHAPES: Record<PresenceStatus, React.ReactNode> = {
 /** @internal */
 export interface PresenceDotShapeProps extends Omit<React.SVGProps<SVGSVGElement>, 'children' | 'width' | 'height' | 'viewBox'> {
   status: PresenceStatus
-  /** 點的直徑(px),任何正數都畫得出來(13 單位的格子等比縮放、線寬跟著縮);多大由上面兩條算法決定,不在呼叫端另算 */
-  size: number
+  /**
+   * 點的直徑(px),任何正數都畫得出來(13 單位的格子等比縮放、線寬跟著縮);多大由上面兩條算法決定,不在呼叫端另算。
+   * 叫 `sizePx` 不叫 `size`:`size` 只當檔位(props-naming.md「尺寸參數」第 4 條,邊長例外只有 Avatar / CircularProgress / AgentLogo、不擴張);
+   * 畫一個形狀、收 px 邊長的內部零件照 Rating `StarIconProps.sizePx` 的寫法。
+   */
+  sizePx: number
 }
 
 /**
@@ -120,12 +124,12 @@ export interface PresenceDotShapeProps extends Omit<React.SVGProps<SVGSVGElement
  * `aria-hidden`:狀態文字由消費端給(ProfileCard 狀態列旁的字、選單列的字、AccountMenu 觸發鈕的讀屏名、
  * Avatar 由 `alt` 帶 —— avatar.spec.md「A11y 預設」),點本身不念。
  */
-export function PresenceDotShape({ status, size, className, ...props }: PresenceDotShapeProps) {
+export function PresenceDotShape({ status, sizePx, className, ...props }: PresenceDotShapeProps) {
   return (
     <svg
       viewBox="0 0 13 13"
-      width={size}
-      height={size}
+      width={sizePx}
+      height={sizePx}
       aria-hidden
       focusable="false"
       data-presence-status={status}

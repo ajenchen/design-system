@@ -10,7 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/compone
 import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
-import { ToolbarRadiosContext } from '@/design-system/lib/roving-list-keyboard'
+import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-keyboard'
 
 /**
  * SegmentedControl — 互斥多選一的 value 選擇器

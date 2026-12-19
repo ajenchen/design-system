@@ -297,7 +297,7 @@ Primer TreeView 的原始碼就是照這條寫的:同一個 treeitem 上
   (`../../src/lib/roving-list-keyboard.ts`;分段收到就關掉自己的 roving、外框標 `data-toolbar-radios`);控件不夠、變成 `role="group"` 時分段照它自己的鍵盤
   (`../../src/components/SegmentedControl/segmented-control.spec.md`「Keyboard 行為」)。2026-12-19 第一版寫成「單選分段在工具列裡收成下拉鈕」—— 與 APG 範例不符,
   也會改掉行事曆寬時的分段(D14 乙「寬回來變回分段」),已更正【AI 推導】。
-- **實作只有一份**:判定 `resolveToolbarKey`、宿主 `useToolbarKeyboard`(`../../src/lib/roving-list-keyboard.ts`,與上方「列上有小按鈕的一串」同一個檔、同一個落點與執行器 `pickRovingTabStop` / `applyRovingAction`);宿主在捕獲階段接鍵,只處理 DOM 上真的在工具列裡的目標(React 事件會穿過 portal 冒上來,選單裡按的鍵不算)。判定表 `scripts/tests/test-roving-list-keyboard.mjs`「工具列」段(對照組 = 改前每顆一站)。
+- **實作只有一份**:判定 `resolveToolbarKey`(`../../src/lib/roving-list-keyboard.ts`,與上方「列上有小按鈕的一串」同一個檔、同一個落點與執行器 `pickRovingTabStop` / `applyRovingAction`)、宿主 `useToolbarKeyboard` 與給單選分段的 `ToolbarRadiosContext`(`../../src/lib/toolbar-keyboard.ts`;用到 React 的放這裡,判定檔不 import React —— Dialog 等元件只 import 判定函式,0.1.0-beta.168 起);宿主在捕獲階段接鍵,只處理 DOM 上真的在工具列裡的目標(React 事件會穿過 portal 冒上來,選單裡按的鍵不算)。判定表 `scripts/tests/test-roving-list-keyboard.mjs`「工具列」段(對照組 = 改前每顆一站)。
 - **宣告了就要有**:`role="toolbar"` 列入下方「鐵律」的 composite 角色,閘 `composite-role-keyboard-invariant.mjs`;產品端的量測在 BL-722。
 
 ### 一手依據

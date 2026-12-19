@@ -2,13 +2,14 @@
 /**
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「按鍵判定 + 落點 + Tab 停靠點 + 真焦點宿主的執行 = `src/lib/roving-list-keyboard.ts`」 sha:281451021782
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「| `Tab` / `Shift+Tab` | **一下就離開這一串**(往下 / 往上一站) |」 sha:281451021782
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「**至少 3 顆才是工具列**」 sha:9c22d2fae3e7
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「| `→` / `←` | 下一顆 / 上一顆;到頭尾停住,**不繞回**」 sha:9c22d2fae3e7
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **單選分段(`SegmentedControl`)放在工具列裡**」 sha:9c22d2fae3e7
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「它整個算工具列的**一顆**控件」 sha:9c22d2fae3e7
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「**至少 3 顆才是工具列**」 sha:5f32dad6a618
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「| `→` / `←` | 下一顆 / 上一顆;到頭尾停住,**不繞回**」 sha:5f32dad6a618
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **單選分段(`SegmentedControl`)放在工具列裡**」 sha:5f32dad6a618
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「它整個算工具列的**一顆**控件」 sha:5f32dad6a618
  * @implements-reviewed 2026-12-19: 「工具列」節「工具列裡不放自己用 ← → 的控件」一條改成實話(避不開只放一個、放最後、整個算一顆、Tab 從它裡面一下離開;規格核對必修 1),一手依據補 APG 範圍句與 Radix 逐列原文;本檔同一個 commit 加巢狀組合元件的原始碼檢查,DOM 兩面對照是瀏覽器實測(交件夾 tbar-h/)
  * @implements-reviewed 2026-12-19: 「工具列」節改了單選分段那條(第一版「收成下拉鈕」→ APG 範例的 radio group:每一項是工具列的控件、↑ ↓ 在組裡繞)、適用加行事曆工具列;本檔工具列段同一個 commit 加了單選分段的判定格與對照組(分段當巢狀組合元件要被抓到)
  * @implements-reviewed 2026-12-19: 「列上有小按鈕的一串」只在「適用範圍」把工具列改指向新的「工具列」節(工具列不是本節這張表),本節按鍵表一字未改、判定表不用改;工具列的判定另在本檔「工具列」段
+ * @implements-reviewed 2026-12-20: 「工具列」節只改「實作只有一份」那條的住處 —— 宿主 hook 與 context 在「`../../src/lib/toolbar-keyboard.ts`」、「判定檔不 import React」;按鍵表一字未改、判定格不用改。本檔同一個 commit 把宿主 import 與 hook 本體改讀那一支,加「判定檔不 import React」一格(對照組 = 改前那一版判定檔有 React import,實跑判紅)
  * @gate-contract
  *   保證: 「列上有小按鈕的一串」的共用鍵盤判定(lib/roving-list-keyboard.ts `resolveRovingKey` / `pickRovingTarget` /
  *        `pickRovingTabStop` / `applyRovingAction`)對四個宿主(側欄、檔案清單、樹、Command)的每一種狀態都回
@@ -26,6 +27,9 @@
  *        → / ← 換控件、Home / End、Tab / Shift+Tab 一下離開、↑↓ / Enter / 空白鍵 / 修飾鍵不處理、文字輸入與巢狀組合元件讓出方向鍵);
  *        同段自帶對照組 = 改前的工具列(沒有任何按鍵處理,每顆一站)必須被抓到 ≥ 4 格;兩個宿主(Toolbar、BulkActionBar)真的接
  *        共用的 useToolbarKeyboard、而 useToolbarKeyboard 真的呼叫 resolveToolbarKey;3 顆門檻 = APG 原文的 3。
+ *   0.1.0-beta.168 起 useToolbarKeyboard / ToolbarRadiosContext 住 lib/toolbar-keyboard.ts(用到 React 的部分搬出判定檔,
+ *        Dialog 等只 import 判定函式的元件不再帶 React import 進打包):宿主 import 與 hook 本體讀那一支;判定與 DOM 小工具照舊讀 lib/roving-list-keyboard.ts,
+ *        另加一格「判定檔不 import React」。
  *
  * 樹專屬的格(展開 / 收合 / 回上一層 / 重排)另在 scripts/tests/test-tree-keyboard-route.mjs(同一支純函式,以樹的輸入形狀驗)。
  * 瀏覽器實按:scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs / scripts/gates/browser/tree-view-keyboard-route-invariant.mjs。
@@ -324,16 +328,16 @@ if (SELFTEST_CONSUMERS) {
   ck(`selftest:單選分段當巢狀組合元件(← → 歸分段)被判定表抓到 ${caughtRadios} 格(期望 ≥ 5)`, caughtRadios >= 5)
 }
 // 宿主真的接共用的工具列鍵盤,共用的那一份真的呼叫判定(否則判定表驗的是沒人用的函式,M37)
-const libSrc = readFileSync(join(ROOT, 'packages/design-system/src/lib/roving-list-keyboard.ts'), 'utf8')
+const libSrc = readFileSync(join(ROOT, 'packages/design-system/src/lib/toolbar-keyboard.ts'), 'utf8')
 const hookBody = libSrc.slice(libSrc.indexOf('export function useToolbarKeyboard'))
-ck('lib 的 useToolbarKeyboard 呼叫 resolveToolbarKey 與 applyRovingAction', /resolveToolbarKey\(/.test(hookBody) && /applyRovingAction\(/.test(hookBody))
+ck('lib 的 useToolbarKeyboard 呼叫 resolveToolbarKey 與 applyRovingAction', libSrc.includes('export function useToolbarKeyboard') && /resolveToolbarKey\(/.test(hookBody) && /applyRovingAction\(/.test(hookBody))
 for (const host of [
   'packages/design-system/src/patterns/action-bar/toolbar.tsx',
   'packages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx',
   'packages/design-system/src/components/Calendar/calendar.tsx',
 ]) {
   const src = readFileSync(join(ROOT, host), 'utf8')
-  const imports = /from ["']@\/design-system\/lib\/roving-list-keyboard["']/.test(src)
+  const imports = /from ["']@\/design-system\/lib\/toolbar-keyboard["']/.test(src)
   const calls = /useToolbarKeyboard(?:<[^>]*>)?\(/.test(src)
   const role = /role=\{(?:keyboard|toolbarKeyboard)\.role\}/.test(src)
   ck(`${host} 接共用的 useToolbarKeyboard、role 由它給`, imports && calls && role, `import=${imports} call=${calls} role=${role}`)
@@ -352,7 +356,10 @@ for (const host of [
 //(交件夾 tbar-h/,862c14681 / 2869f87d5 / 修後三份建置同一支探針)
 const rovSrc = readFileSync(join(ROOT, 'packages/design-system/src/lib/roving-list-keyboard.ts'), 'utf8')
 ck('巢狀組合元件整個算一顆控件、role="toolbar"(ToggleGroup 多選)也算、在它裡面按 Tab 從焦點處離開',
-  /const NESTED_COMPOSITE_SELECTOR = '[^']*\[role="toolbar"\]/.test(rovSrc) && /out\.push\(compositeControl\(nested, el\)\)/.test(rovSrc) && /const item = insideNestedComposite \? target :/.test(rovSrc))
+  /const NESTED_COMPOSITE_SELECTOR = '[^']*\[role="toolbar"\]/.test(rovSrc) && /out\.push\(compositeControl\(nested, el\)\)/.test(rovSrc) && /const item = insideNestedComposite \? target :/.test(hookBody))
+// 判定檔不 import React:Dialog 等元件只為了 isTextEntryElement / pickRovingTabStop import 它,React import 與頂層 createContext 會跟著進它們的打包
+//(0.1.0-beta.168 size-limit「Dialog(modal overlay)」超出上限的成因;對照組 = 改前 BL-633 那一版有 `import * as React`,這格必紅)
+ck('判定檔(lib/roving-list-keyboard.ts)不 import React、沒有頂層 createContext', !/from ['"]react['"]/.test(rovSrc) && !/createContext\(/.test(rovSrc))
 const segSrc = readFileSync(join(ROOT, 'packages/design-system/src/components/SegmentedControl/segmented-control.tsx'), 'utf8')
 // 項目的 tabIndex 只在工具列裡才帶:不在工具列裡連鍵都不能帶 —— `tabIndex={inToolbar ? -1 : undefined}` 會在 Radix Slot 合併時(子元件的 props 後蓋)
 // 把 roving 給的 -1 蓋成沒有,工具列以外的每一項都變成 Tab 停點(2026-12-19 2869f87d5 的回歸,逐狀態對照 view-switcher 抓到;
