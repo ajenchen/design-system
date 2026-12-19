@@ -13,7 +13,11 @@
 #   規格檔要在套件裡、「」裡的段落字要在那份規格裡)。r2 的 story 檔照它自己的訊息只收 story 範例。
 #
 # governance_story_baseline_bad_targets <hook_dir> [spec-ok] < content
-#   每個壞掉的標記印一行「<標記原文> → <原因>」;全部找得到 → 不印。
+#   每個壞掉的標記印一行「<類別>\t<標記原文> → <原因>」;全部找得到 → 不印。訊息交給 governance_story_baseline_report 排。
+#   類別分兩種(eng32h 修正輪:產品 20 個檔把標記寫成 `node_modules/@qijenchen/design-system — <元件>/展示 \`<範例>\``,
+#   其中至少 15 個指的範例其實存在,舊訊息卻說「範例不存在 = 沒有讀過」—— 內容不實):
+#     F = 寫法認不出指到哪一個範例(不是範例檔路徑、缺 #<Export>、只寫檔名卻對到多個同名檔、r2 裡指規格)→ 只能說寫法不對
+#     M = 寫法認得出、但檔 / export / 規格段落在已安裝的套件裡找不到 → 才說「範例不存在」
 #   回傳 70 = 找不到已安裝的 DS 套件(量不到,不是通過;呼叫端照 GOVERNANCE_INTEGRITY 處理)。
 governance_story_baseline_bad_targets() {
   local hook_dir="${1:-.}"
@@ -61,37 +65,71 @@ for m in re.finditer(r"@story-baseline:[ \t]*([^\s*\u300c(\uff08,\uff0c]+)(\u300
     ref = m.group(1).rstrip(",;")
     anchor = m.group(2)[1:-1] if m.group(2) else ""
     shown = ref + (m.group(2) or "")
+    eol = text.find("\n", m.start(1))
+    whole = re.sub(r"\s*(\*/|\}|\*/\})+\s*$", "", text[m.start(1):eol if eol >= 0 else len(text)].strip())
+    whole = whole if len(whole) <= 100 else whole[:100] + "…"
     path, _, export = ref.partition("#")
     ident = re.match(r"[A-Za-z_$][\w$]*", export)
     export = ident.group(0) if ident else export
     rel = re.sub(r"^(?:node_modules/)?@qijenchen/design-system/|^(?:\./)?packages/design-system/", "", path)
     if rel.endswith(".spec.md"):
         if not spec_ok:
-            bad.append("%s → 這裡要指到 DS 範例(<name>.stories.tsx#<Export>),不是規格" % shown)
+            bad.append("F\t%s → 這裡要指到 DS 範例(<name>.stories.tsx#<Export>),不是規格" % shown)
             continue
         spec, count = locate(rel)
         if not spec:
-            bad.append("%s → %s" % (shown, "對到 %d 份同名規格,寫完整路徑" % count if count > 1 else "已安裝的 DS 套件裡沒有這份規格"))
+            bad.append("F\t%s → 對到 %d 份同名規格,寫完整路徑" % (shown, count) if count > 1 else "M\t%s → 已安裝的 DS 套件裡沒有這份規格" % shown)
         elif anchor and anchor not in open(spec, encoding="utf-8").read():
-            bad.append("%s → %s 裡沒有「%s」這一段" % (shown, os.path.relpath(spec, pkg), anchor))
+            bad.append("M\t%s → %s 裡沒有「%s」這一段" % (shown, os.path.relpath(spec, pkg), anchor))
+        continue
+    if not EXAMPLE.search(rel):
+        bad.append("F\t%s → 認不出指到哪一個 DS 範例(不是範例檔的路徑)" % whole)
         continue
     found, count = locate(rel)
-    if not found or not EXAMPLE.search(rel):
-        bad.append("%s → %s" % (shown, "對到 %d 個同名檔,寫完整路徑" % count if count > 1 and EXAMPLE.search(rel) else "已安裝的 DS 套件裡沒有這個 story 檔"))
+    if not found:
+        bad.append("F\t%s → 對到 %d 個同名檔,寫完整路徑" % (shown, count) if count > 1 else "M\t%s → 已安裝的 DS 套件裡沒有這個 story 檔" % shown)
         continue
     if not export:
-        bad.append("%s → 缺 #<ExportName>(要指到那個檔裡的某一個 story)" % ref)
+        bad.append("F\t%s → 缺 #<ExportName>(要指到那個檔裡的某一個 story)" % ref)
         continue
     src = open(found, encoding="utf-8").read()
     named = set(re.findall(r"^export\s+(?:const|function|let)\s+([A-Za-z_]\w*)", src, re.M))
     for block in re.findall(r"^export\s*\{([^}]*)\}", src, re.M):
         named.update(n.split(" as ")[-1].strip() for n in block.split(",") if n.strip())
     if export not in named:
-        bad.append("%s → %s 沒有 export %s" % (ref, rel, export))
+        bad.append("M\t%s → %s 沒有 export %s" % (ref, rel, export))
 seen = []
 for b in bad:
     if b not in seen:
         seen.append(b)
 sys.stdout.write("\n".join(seen))
 '
+}
+
+# governance_story_baseline_report [spec-ok] < bad_lines(上面那支的輸出)
+#   兩支 hook 共用的訊息本體:寫法認不出(F)與範例不存在(M)分開講 —— 只有 M 才說「指到不存在的範例 = 沒有讀過」。
+governance_story_baseline_report() {
+  local spec_mode="${1:-}" lines f m
+  lines=$(cat)
+  f=$(printf '%s\n' "$lines" | awk 'sub(/^F\t/, "")')
+  m=$(printf '%s\n' "$lines" | awk 'sub(/^M\t/, "")')
+  if [ -n "$f" ]; then
+    printf '@story-baseline 標記的寫法認不出指到哪一個 DS 範例:\n'
+    printf '%s\n' "$f" | sed 's/^/    /'
+    printf '  標記要寫成已安裝套件裡的範例檔路徑加 export 名:\n'
+    printf '    // @story-baseline: @qijenchen/design-system/<components|patterns>/<Name>/<name>.stories.tsx#<Export>\n'
+    printf '    例:// @story-baseline: @qijenchen/design-system/components/Sidebar/sidebar.stories.tsx#IconCollapse\n'
+    [ "$spec_mode" = "spec-ok" ] && printf '    或引 owner 規格:// @story-baseline: <name>.spec.md「<段落標題>」\n'
+    printf '  (範例清單 → node_modules/@qijenchen/design-system/ds-story-manifest.json)\n'
+  fi
+  if [ -n "$m" ]; then
+    [ -n "$f" ] && printf '\n'
+    printf '@story-baseline 標記指到的 DS 範例不存在:\n'
+    printf '%s\n' "$m" | sed 's/^/    /'
+    printf '  標記是「寫之前讀過最相近的 DS 範例」的引用(composition-fidelity.md「機制三層」層 1);指到不存在的範例 = 沒有讀過。\n'
+    printf '  先在已安裝的套件裡找到最相近的範例讀過,再把標記改成它:\n'
+    printf '    node_modules/@qijenchen/design-system/src/<components|patterns>/<Name>/<name>.stories.tsx 裡 export 的名字\n'
+    printf '    (清單 → node_modules/@qijenchen/design-system/ds-story-manifest.json)\n'
+  fi
+  printf '  DS 沒有可對照的範例、或刻意偏離範例 → 拿掉標記,改寫 `// @story-baseline-allow: <理由>`。\n'
 }

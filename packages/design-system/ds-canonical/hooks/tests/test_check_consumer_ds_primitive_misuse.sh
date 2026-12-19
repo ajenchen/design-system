@@ -810,6 +810,13 @@ run_hook "$PROD_CSS" '@import "tailwindcss";
 @theme { --font-display: var(--font-sans); }
 .doc-title { font-size: var(--text-body); padding: 0; }'
 expect_silent "88b. theme 入口 / var() / 0 → 不報"
+# eng32h 修正輪(BL-713「主題入口檔不紅」):入口檔裡的一般規則寫死字級 → 不報;同一行在一般 .css → 照擋
+run_hook "/Users/x/proj/apps/web/src/globals.css" "@import 'tailwindcss';
+@import '@qijenchen/design-system/styles/tokens';
+.scroll-hover { font-size: 13px; }"
+expect_silent "88c. 主題入口檔裡一般規則 font-size: 13px → 不報"
+run_hook "$PROD_CSS" '.scroll-hover { font-size: 13px; }'
+expect_block "88d. 一般 .css 同一行 font-size: 13px → BLOCK" '硬寫色值/字級/shadow'
 
 echo ""
 echo "=== Summary ==="

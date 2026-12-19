@@ -58,7 +58,7 @@ FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // .tool_input.notebo
 
 # Only check .tsx / .ts / .css in app code(也是重播預篩宣告,BL-152,scripts/lib/replay-path-scope.mjs)
 # .css(2026-12-19,BL-713):產品樣式表的 @apply 與原生 padding / margin / gap 宣告,經 lib/_css_utility_view.sh 換成同義 utility 後
-# 交給下面同一條正規式判(不另寫 css 版);自訂屬性與 var() 值不換 → 主題入口檔(@theme / @import tokens)不誤擋。
+# 交給下面同一條正規式判(不另寫 css 版);自訂屬性與 var() 值不換,Tailwind 主題入口檔(@theme / @import tokens)整份不判。
 # @replay-path-suffixes: .tsx .ts .css
 case "$FILE" in *.tsx|*.ts|*.css) ;; *) exit 0 ;; esac
 # Skip DS source (DS components have their own spacing logic via cva)
@@ -89,6 +89,8 @@ MASKED_CONTENT=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments) \
   || governance_hook_integrity_fail 'layout-space comment mask failed'
 case "$FILE" in
   *.css)
+    # Tailwind 主題入口檔整份不判(BL-713「主題入口檔 … 不擋」;.css 是這一版才進來的範圍,入口檔不在內)
+    if printf '%s' "$MASKED_CONTENT" | governance_css_theme_entry "${TOOL:-}" "$FILE"; then exit 0; fi
     MASKED_CONTENT=$(printf '%s' "$MASKED_CONTENT" | governance_css_utility_view) \
       || governance_hook_integrity_fail 'layout-space css utility view failed'
     ;;

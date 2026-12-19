@@ -209,9 +209,19 @@ fi
 # → 紅。data-[selected=true]:bg-neutral-selected、selected && "bg-neutral-selected"、componentMeta 的 token 清單陣列都不算。
 # 條件式但條件不是「被選取」(例:hover 才套)看文字判不出,歸判斷類(BL-714)。例外同上:`// @token-state-allow: <reason>`
 if ! grep -q '@token-state-allow:[[:space:]]*[^[:space:]*]' <<<"$NEW_CONTENT" && grep -q 'bg-neutral-selected' <<<"$NEW_CONTENT"; then
-  C6S_TEXT="$NEW_CONTENT"
+  # 行號要對得上檔案(eng32h 修正輪):NEW_CONTENT 把 content、new_string、edits 接在一起,產品 CI 重播的 payload 三欄是同一份整檔
+  #(fork/consumer/governance-check.mjs),照接起來的位置算會報 3 個行號、2 個在檔尾之後。這裡只取一份:有 content 用 content,
+  # 否則 new_string,否則 edits 的 new_string。
+  C6S_SRC=$(printf '%s' "$INPUT" | jq -r '
+    if ((.tool_input.content // "") | length) > 0 then .tool_input.content
+    elif ((.tool_input.new_string // "") | length) > 0 then .tool_input.new_string
+    else ([.tool_input.edits[]? | .new_string // ""] | join("\n")) end' 2>/dev/null) || {
+    printf 'GOVERNANCE_INTEGRITY: C.6 selected-as-surface content extraction failed\n' >&2
+    exit 70
+  }
+  C6S_TEXT="$C6S_SRC"
   if source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null; then
-    C6S_TEXT=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments) || C6S_TEXT="$NEW_CONTENT"
+    C6S_TEXT=$(printf '%s' "$C6S_SRC" | governance_mask_comments) || C6S_TEXT="$C6S_SRC"
   fi
   C6S_PY='
 import re, sys

@@ -220,6 +220,15 @@ run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
 @theme { --spacing-panel: 1rem; }
 .card { padding: var(--space-loose); margin: 0 auto; gap: calc(var(--space-loose) * 2); } /* p-4 in a comment */'
 expect_silent "N6b. theme 入口 / var() / calc() / 0 auto / 註解 → silent"
+# eng32h 修正輪(BL-713「主題入口檔不紅」):入口檔裡的一般規則寫死間距 → 不判;同一行在一般 .css → 照擋
+run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
+  "@import 'tailwindcss';
+@import '@qijenchen/design-system/styles/tokens';
+.scroll-hover { padding: 8px; }"
+expect_silent "N6c. 主題入口檔裡一般規則 padding: 8px → silent"
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" \
+  ".scroll-hover { padding: 8px; }"
+expect_block "N6d. 一般 .css 同一行 padding: 8px → BLOCK"
 
 # N7. Wrong tool (Read) → silent
 run_hook "Read" "$APP_TSX" "content" \

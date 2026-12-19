@@ -144,15 +144,10 @@ if governance_hook_grep_q 'DS story-baseline marker matcher failed' "$NEW_CONTEN
     *) governance_hook_integrity_fail 'story-baseline target resolver failed' ;;
   esac
   [ -z "$BAD_BASELINE" ] && exit 0
+  # 訊息本體共用 lib 的 governance_story_baseline_report:寫法認不出與範例不存在分開講(eng32h 修正輪,BL-715 (1) 訊息照實)
   {
-    printf '🚨 M29 DS Anchor Preflight — @story-baseline 標記指到的 DS 範例不存在:\n'
-    printf '%s\n' "$BAD_BASELINE" | sed 's/^/    /'
-    cat <<'EOF_BAD_BASELINE'
-標記是「寫之前讀過最相近的 DS 範例」的引用;先在已安裝的套件裡找到最相近的範例讀過,再把標記改成它
-(node_modules/@qijenchen/design-system/src/<components|patterns>/<Name>/<name>.stories.tsx 裡 export 的名字;
-清單 → node_modules/@qijenchen/design-system/ds-story-manifest.json),或引 owner 規格:<name>.spec.md「<段落標題>」。
-DS 沒有可對照的範例、或刻意偏離範例 → 拿掉標記,改寫 `// @story-baseline-allow: <理由>`。
-EOF_BAD_BASELINE
+    printf '🚨 M29 DS Anchor Preflight — @story-baseline 標記對不到 DS 範例 / 規格:\n'
+    printf '%s\n' "$BAD_BASELINE" | governance_story_baseline_report spec-ok
   } >&2
   exit 2
 fi

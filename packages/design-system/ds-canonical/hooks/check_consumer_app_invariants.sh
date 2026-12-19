@@ -188,18 +188,11 @@ if grep -qE '@story-baseline:[[:space:]]*\S' <<<"$CONTENT"; then
     *) printf '🚨 GOVERNANCE_INTEGRITY: story-baseline target resolver failed:%s\n' "$FILE" >&2; exit 70 ;;
   esac
   if [ -n "$BAD_BASELINE" ]; then
-    cat >&2 << EOF_BAD_BASELINE
-🚨 CONSUMER-STORY-BASELINE BLOCKER:@story-baseline 標記指到的 DS 範例不存在
-
-  File $FILE:
-$(printf '%s\n' "$BAD_BASELINE" | sed 's/^/    /')
-
-  標記是「寫之前讀過最相近的 DS 範例」的引用(composition-fidelity.md「機制三層」層 1);指到不存在的範例 = 沒有讀過。
-  先在已安裝的套件裡找到最相近的範例讀過,再把標記改成它:
-    node_modules/@qijenchen/design-system/src/<components|patterns>/<Name>/<name>.stories.tsx 裡 export 的名字
-    (清單 → node_modules/@qijenchen/design-system/ds-story-manifest.json)
-  DS 沒有可對照的範例、或刻意偏離範例 → 拿掉標記,改寫 \`// @story-baseline-allow: <理由>\`。
-EOF_BAD_BASELINE
+    # 訊息本體共用 lib 的 governance_story_baseline_report:寫法認不出與範例不存在分開講(eng32h 修正輪,BL-715 (1) 訊息照實)
+    {
+      printf '🚨 CONSUMER-STORY-BASELINE BLOCKER:@story-baseline 標記對不到 DS 範例\n\n  File %s:\n' "$FILE"
+      printf '%s\n' "$BAD_BASELINE" | governance_story_baseline_report
+    } >&2
     exit 2
   fi
 fi
@@ -339,12 +332,14 @@ VIOLATIONS=""
 R3_P8_RE='\b[a-z][a-z-]*-\[(#[0-9a-fA-F]{3,8}|rgb|rgba|hsl|hsla)[(]?|\btext-\[[0-9]|\bshadow-(sm|md|lg|xl|2xl)\b'
 R3_P8_MSG="  - 硬寫色值/字級/shadow 繞過 DS token(bg-[#hex] / text-[14px] / shadow-md)→ 改 semantic color token / text-body 等 typography token / shadow-[var(--elevation-N)](per ui-development.md「Tailwind 5 條核心」rule 3)\n"
 # .css(2026-12-19,BL-713):產品樣式表只跑 Pattern 8 —— @apply 那一行原樣判,原生 font-size 寫死的值經 lib/_css_utility_view.sh
-# 換成 text-[值] 接在同一行再判(var() 值與自訂屬性不換 → 主題入口檔不誤擋)。其餘 pattern 都是 JSX 寫法,.css 不適用。
+# 換成 text-[值] 接在同一行再判(var() 值與自訂屬性不換)。其餘 pattern 都是 JSX 寫法,.css 不適用。
+# Tailwind 主題入口檔整份不判(BL-713「主題入口檔 … 不擋」;.css 是這一版才進 r3 的範圍,入口檔不在內;認法 = lib 的 governance_css_theme_entry)。
 if [ "$R3_CSS" = 1 ]; then
   source "$(dirname "$0")/lib/_css_utility_view.sh" 2>/dev/null || {
     printf '🚨 GOVERNANCE_INTEGRITY: consumer css utility view unavailable\n' >&2
     exit 70
   }
+  if printf '%s' "$LINE_CONTENT" | governance_mask_comments | governance_css_theme_entry "$TOOL" "$FILE"; then exit 0; fi
   R3_CSS_VIEW=$(printf '%s' "$LINE_CONTENT" | governance_mask_comments | governance_css_utility_view) || {
     printf '🚨 GOVERNANCE_INTEGRITY: consumer css utility view failed:%s\n' "$FILE" >&2
     exit 70

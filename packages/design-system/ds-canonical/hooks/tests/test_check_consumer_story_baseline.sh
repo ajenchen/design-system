@@ -219,6 +219,26 @@ expect_block "T3. marker 寫 none(不是引用)→ BLOCK" "@story-baseline-allow
 run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: overlay-surface.spec.md「Viewport-aware scroll chain invariant」
 export const A = () => <div />;'
 expect_block "T4. story 檔的 marker 指規格 → BLOCK" "不是規格"
+# T4b(eng32h 修正輪,BL-715 (1) 訊息照實):寫法認不出(產品 20 個檔的實際寫法,指的 IconCollapse 範例其實存在)→ 照擋,
+#     但訊息說「寫法認不出」並給正確寫法,不說「範例不存在 = 沒有讀過」;寫法對、檔不存在 → 才說範例不存在(T2 同一支 lib)
+run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: node_modules/@qijenchen/design-system — Sidebar/展示 `IconCollapse`(收合成一排圖示的導覽列)
+export const A = () => <div />;'
+if [ "$EXIT" = "2" ] && printf '%s' "$STDERR_TEXT" | grep -qF '寫法認不出指到哪一個 DS 範例' \
+  && printf '%s' "$STDERR_TEXT" | grep -qF 'stories.tsx#<Export>' \
+  && ! printf '%s' "$STDERR_TEXT" | grep -qF '範例不存在' && ! printf '%s' "$STDERR_TEXT" | grep -qF '沒有讀過'; then
+  echo "  PASS  T4b. 寫法認不出 → 擋,訊息講寫法、不說範例不存在"; PASS=$((PASS+1))
+else
+  echo "  FAIL  T4b. 寫法認不出的訊息不對(exit=$EXIT)"; echo "$STDERR_TEXT" | sed 's/^/    /'
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - T4b"
+fi
+run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: @qijenchen/design-system/components/Sidebarz/sidebar.stories.tsx#IconCollapse
+export const A = () => <div />;'
+if [ "$EXIT" = "2" ] && printf '%s' "$STDERR_TEXT" | grep -qF '範例不存在' && ! printf '%s' "$STDERR_TEXT" | grep -qF '寫法認不出'; then
+  echo "  PASS  T4c. 寫法對、檔不存在 → 只說範例不存在"; PASS=$((PASS+1))
+else
+  echo "  FAIL  T4c. 寫法對、檔不存在的訊息不對(exit=$EXIT)"; echo "$STDERR_TEXT" | sed 's/^/    /'
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - T4c"
+fi
 # T5. 對照組:存在的 story export、DS 範例共用的 demo helper export → silent
 run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: @qijenchen/design-system/components/Sidebar/sidebar.stories.tsx#IconCollapse
 // @story-baseline: packages/design-system/src/components/AppShell/_demo-helpers.tsx#GlobalHeader

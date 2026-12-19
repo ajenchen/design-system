@@ -531,6 +531,22 @@ run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
 export function RuleCard() { return <div className="bg-neutral-selected rounded-md">x</div> } // @token-state-allow: 示意選中色票
 '
 expect_exit "C.6.11 @token-state-allow: 理由 → silent" 0 ""
+# eng32h 修正輪:產品 CI 重播的 payload 把同一份整檔放在 content、new_string、edits 三欄(fork/consumer/governance-check.mjs),
+# 行號要照檔案算 —— 5 行的檔只能報第 3 行,不能報 9 / 15(接起來之後的位置,在檔尾之後)
+C6_CI_FILE='import { cn } from "@qijenchen/design-system"
+
+export const RuleCard = () => <div className="bg-neutral-selected rounded-md">Notify me</div>
+
+export default RuleCard'
+run_raw "$(jq -n --arg c "$C6_CI_FILE" '{hook_event_name:"PreToolUse", tool_name:"Write", tool_input:{file_path:"/x/proj/apps/web/src/RuleCard.tsx", content:$c, new_string:$c, edits:[{old_string:"", new_string:$c}]}}')"
+expect_exit "C.6.12 CI 重播形狀(三欄同一份)→ BLOCK" 2 "選取色當一般底"
+C6_LINES=$(printf '%s\n' "$STDERR_TEXT" | grep -oE '^[0-9]+: bg-neutral-selected' | cut -d: -f1 | tr '\n' ' ')
+if [ "$C6_LINES" = "3 " ]; then
+  echo "  PASS  C.6.12b 行號只報第 3 行(實際報:$C6_LINES)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  C.6.12b 行號要只報第 3 行,實際報:${C6_LINES:-<無>}"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - C.6.12b C.6 行號對檔案"
+fi
 
 echo ""
 echo "=== C.8 Empty 上下手寫(2026-12-08,BL-357)==="

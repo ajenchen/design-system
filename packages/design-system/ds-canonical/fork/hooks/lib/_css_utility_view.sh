@@ -10,12 +10,30 @@
 #   先遮註解再呼叫(註解掉的宣告不算)。
 #   @apply 那一行本身就是 utility,原樣交給判準,這裡不動。
 #   只換「寫死的值」:var() / theme() / calc() / env() / inherit / auto / 0 不換 —— `padding: var(--layout-space-loose)`、
-#   `border-radius: var(--radius-md)` 是 .css 裡用 token 的正確寫法;自訂屬性(--x: 8px,含 @theme 區塊裡的 token 定義)不換,
-#   所以 Tailwind 主題入口檔(@import 'tailwindcss' / @theme / @import tokens)沒有誤擋。
+#   `border-radius: var(--radius-md)` 是 .css 裡用 token 的正確寫法;自訂屬性(--x: 8px,含 @theme 區塊裡的 token 定義)不換。
+#   Tailwind 主題入口檔整份不換,由呼叫端先問 governance_css_theme_entry(見下)。
 #   換法(Tailwind v4 的同義寫法):
 #     padding* → p-…;margin* → m-…;gap / row-gap / column-gap / grid-gap → gap-…(每個值各一個)
 #       rem:值 × 4 是整數或 .5 → 間距級數 p-N(Tailwind v4 間距一格 = 0.25rem;p-4 = 1rem);其他單位 → p-[值]
 #     font-size → text-[值];border-radius / border-*-radius → rounded-[值](每個值各一個)
+#
+# governance_css_theme_entry <tool> <file_path> < text(2026-12-19 eng32h 修正輪,BL-713「Tailwind 主題入口檔 … 不擋」「主題入口檔不紅」)
+#   回 0 = 這份 .css 是 Tailwind 主題入口檔:有 @import 'tailwindcss'、@theme、或 @import DS 的 tokens(styles/tokens / tokens.css)。
+#   只看「自訂屬性與 var() 不換」不夠:入口檔裡也有一般規則(產品實測 apps/chat、apps/platform 的 globals.css 捲軸把手
+#   border-radius: 4px),換算後就被擋 —— 舊版綠、新版紅。三支 hook 的 .css 擴充對入口檔一律不做(呼叫端各自決定略過哪一段)。
+#   認法是內容本身;Edit 片段沒帶檔頭時讀磁碟上的原檔(Write 與 runner-v1 給的是整檔,不讀磁碟)。
+governance_css_theme_entry() {
+  local tool="${1:-}" file="${2:-}" text
+  local re='@import[[:space:]]+(url\()?["'"'"']?(tailwindcss|@qijenchen/design-system/[^"'"'"'[:space:])]*tokens)|(^|[[:space:];}])@theme([[:space:]{]|$)'
+  text=$(cat)
+  grep -qE "$re" <<<"$text" && return 0
+  if [ "$tool" != "Write" ] && [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] \
+    && [ -n "$file" ] && [ -f "$file" ] && [ ! -L "$file" ]; then
+    grep -qE "$re" "$file" 2>/dev/null && return 0
+  fi
+  return 1
+}
+
 governance_css_utility_view() {
   python3 -c '
 import re, sys
