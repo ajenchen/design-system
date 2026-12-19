@@ -174,7 +174,7 @@
       ],
       "rootCause": "calendar-phase-2-not-built",
       "status": "blocked",
-      "verifiedAt": "f7f55380",
+      "verifiedAt": "2f991b841",
       "evidence": [
         "2026-12-01 重核(user 抓到本項沒回寫):packages/design-system/src/components/Calendar/calendar-views.spec.md:11「0.1.0-beta.154 第一批:API、週 / 日時間格(版面、時間欄、全天列、事件方塊、重疊與「+N」、現在時間線、點空白新增、鍵盤)、議程、檢視切換。**第二批(未做,BL-004)**:拖選新增…、時間格跨天拖…、顯示用時區 `timeZone`(D14)、月檢視週數點了切週檢視【Q10b(定)】」;calendar.tsx:439 `CalendarView = 'month' | 'week' | 'day' | 'agenda'`、:580-582 view / defaultView / onViewChange 已有",
         "下面 parts 的 Q12 / Q13 / Q13b / Q14b 已在 2026-11-28 答完並在 154 落地(拖選中的樣子已定:calendar-views.spec.md:148),只作歷史",
@@ -189,7 +189,8 @@
         "剩:拖選新增、時間格跨天拖、顯示用時區 timeZone(交棒,見 reports/select-calendar-impl-2.md 第五節)",
         "2026-12-04 e51caaaec:lib/i18n README 鍵清單補 calendar.goToWeek()(i18n-label-catalog 0)",
         "2026-12-04 PR #187 CI「overlay nested dismiss」第 0/5 片紅:efde52360 週數格整格 onClick 的略過判斷與日期格逐字相同,calendar-outside-dismiss 閘 month-cell-no-skip 突變錨點命中 2 次 → INSTRUMENT-FAIL。ci3 d4217e21d 錨點帶下一行 dayStopOf(e.currentTarget) 只認日期格;修前 1 / 修後 0,突變照舊紅月檢視 5 列。週數格整格點擊另由 calendar-month-invariant WN6-cell 量。",
-        "2026-12-05 夜:0.1.0-beta.160 協調者派出 BL-004 剩下三件(複本 b160-cal,另兩位做時區 / 跨天拖研究),user 說暫緩後全部停止;複本工作樹 0 改動、0 commit,研究沒有成果檔,沒有半成品"
+        "2026-12-05 夜:0.1.0-beta.160 協調者派出 BL-004 剩下三件(複本 b160-cal,另兩位做時區 / 跨天拖研究),user 說暫緩後全部停止;複本工作樹 0 改動、0 commit,研究沒有成果檔,沒有半成品",
+        "2026-12-19 協調者全掃該做卻沒排 168 的項(第 61 輪 2041c8cab 的 commit 訊息點名):本項維持暫緩不排 168,依據是 blockedReason 裡 user 原話「這可以放入暫緩等我說開始才開始」"
       ],
       "parts": [
         {
@@ -360,7 +361,7 @@
       "suggestion": "以 R94 根因方案為起點通盤研究:兩個源頭各在共用層改一次(base.css 的 hover custom-variant + DS 三個 Radix 包裝處),不逐元件,約 7 處;做完放預覽給 user 真機看",
       "rootCause": "hover-gated-to-hover-capable-devices",
       "status": "in-progress",
-      "verifiedAt": "eae977678",
+      "verifiedAt": "2f991b841",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/styles/base.css 只有 :107 `@custom-variant disabled`,沒有 `@custom-variant hover (&:hover)`(根因方案 ① 未做)",
         "2026-12-01 重核(main c706cbf7):手寫同條件仍在(行號已漂移):Sidebar/sidebar.tsx:1552-1555 `[@media(hover:hover)]`、DataTable/data-table.tsx:4587-4588 `[@media(hover:hover)]`、Tabs/tabs.tsx:712-718 `if (e.pointerType !== 'touch')` 才標 data-action-hover",
@@ -374,7 +375,7 @@
         "2026-12-06 0.1.0-beta.161 ui 包 d4da64ba(BL-272 收尾):「滑過才出現的操作一致」判準在觸控上不另寫特例,item-anatomy.spec.md:1009「範圍」指向本項(styles/base.css 的 hover: 變體那段);BL-272 suggestion 原本的「觸控裝置一律常駐」是 AI 研究寫的句子,以本項 user 2026-09-26 原話「全面讓手機也有hover事件，然後整個行為都跟desktop web一樣，沒有任何客製。」為準。本項狀態與剩下的事不變。"
       ],
       "order": 5,
-      "orderReason": "你說「你把這題先記著列為待辦到時候再仔細通盤研究解決 root cause並達到預期目標就好」;起點是 R94 根因方案:兩個源頭各在共用層改一次、不逐元件、約 7 處",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:你說「你把這題先記著列為待辦到時候再仔細通盤研究解決 root cause並達到預期目標就好」;起點是 R94 根因方案:兩個源頭各在共用層改一次、不逐元件、約 7 處",
       "quoteCoverage": [
         {
           "source": 0,
@@ -1666,7 +1667,7 @@
       "id": "BL-021",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "17543fe99",
+      "verifiedAt": "2f991b841",
       "oldIds": [
         "R90",
         "todo-組23"
@@ -1687,7 +1688,8 @@
         "2026-12-15 0.1.0-beta.165 合回點重核(pkg/b163 合 main 17543fe9 之後):本分支 0.1.0-beta.163 寫進來的 2026-12-13 下游實證三條,main 已原樣帶上(0.1.0-beta.164 實作時一起合),合回取 main 那一份、沒有遺漏;verifyCmd 在合回後的工作樹印 FIXED(scripts/setup-governance.mjs 有接上安裝,只是必要條件)。狀態不變:真正結案仍要雲端讀回 audit:a11y 照跑。"
       ],
       "verifyCmd": "grep -q \"ensure-playwright-browsers\\|resolveProvisionedPlaywrightRuntime\" scripts/setup-governance.mjs && echo FIXED || echo STILL-OPEN",
-      "fixedSignal": "FIXED"
+      "fixedSignal": "FIXED",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-022",
@@ -1721,7 +1723,7 @@
       "id": "BL-023",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "2f991b841",
       "oldIds": [
         "Q4a",
         "C9"
@@ -1739,7 +1741,7 @@
       ],
       "title": "拖曳影像就地渲染、不走 portal:樹或表格放在 Dialog / Sheet / Popover 裡拖曳時影像會被那一層封頂",
       "rootCause": "drag-overlay-not-portaled",
-      "valueGate": "recordOnly",
+      "valueGate": "①",
       "suggestion": "拖曳影像改 portal 到 body,並帶上拖曳元件所在處的 data-theme / data-density;閘延伸 layer-order-invariant(容器裡拖曳)與 drag-runtime-contract(remediation Q4a);C9 當時找不到重現,先寫重現再修",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):verifyCmd 重跑:grep -q 'zIndex={999}' tree-view.tsx → STILL-OPEN",
@@ -1747,7 +1749,8 @@
         "packages/design-system/src/components/DataTable/data-table.tsx:6111 與 TreeView/tree-view.tsx:1226 `<DragOverlay dropAnimation={null} zIndex={999}>`;tree-view.tsx 沒有 createPortal(grep -c 0)"
       ],
       "verifyCmd": "grep -q 'zIndex={999}' packages/design-system/src/components/TreeView/tree-view.tsx && echo STILL-OPEN || echo FIXED",
-      "fixedSignal": "FIXED"
+      "fixedSignal": "FIXED",
+      "orderReason": "排 0.1.0-beta.168(①:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G9/quality-design:拖曳影像仍就地渲染:tree-view.tsx:1374、data-table.tsx:7671 仍是 <DragOverlay zIndex={999}>,在 Dialog / Sheet / Popover 裡被那一層封頂、也不帶 data-theme / data-density;與世界級做法(portal 到 body)與 M3 不符,user 看得到。)。先前:"
     },
     {
       "id": "BL-024",
@@ -1842,19 +1845,20 @@
       "id": "BL-028",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "2f991b841",
       "oldIds": [
         "header-canonical.spec.md:88"
       ],
       "title": "產品端 chrome header 頭像尺寸要給一個可讀的公開名字(現在寫字面值 24)",
       "rootCause": "chrome-header-avatar-size-no-public-name",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "suggestion": "對外 API 命名屬工程(AGENTS.md「自主執行 canonical」;user 2026-11-28「你自己發現然後自己列的任務，那些不動 ssot ui/ux的就是照你建議自己逐步修好」):AI 照 naming-conventions 三重 test 定名、匯出,apps/template 改讀它;畫面不變",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:88 現寫「產品端(含 apps/template)仍寫字面值 size={24}:要給產品一個名字讀,是對外 API 命名,待定(BL-028)」",
         "2026-12-01 重核(main c706cbf7):apps/template/src/App.tsx:83 `<Avatar alt=\"Acme Product\" size={24} …>`;CHROME_HEADER_AVATAR_PX 仍是 @internal(patterns/header-canonical/chrome-header-avatar.ts:9),src/index.ts 沒有出口",
         "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:88「要給產品一個名字讀,是對外 API 命名,待 user 決定」;apps/template/src/App.tsx:83 `<Avatar … size={24}>`"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),本項 suggestion 引 user 2026-11-28 原話,不是只記錄:user 2026-11-28 原話(本項 suggestion 內引文)要求不動 UI/UX 的 AI 自發現項逐步自己修;recordOnly 與該原話牴觸,至少要排,不是只記)。先前:"
     },
     {
       "id": "BL-029",
@@ -2210,7 +2214,7 @@
       "id": "BL-035",
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "f7f55380",
+      "verifiedAt": "2f991b841",
       "oldIds": [
         "R97",
         "R105",
@@ -2298,7 +2302,8 @@
           "text": "結案:user 2026-10-14 的版面規則已收進規格",
           "evidence": "packages/design-system/src/components/AppShell/app-shell.spec.md:216-217(本節唯一住所 + U:n / D:n 逐字出處 governance/planning/2026-10-14-app-shell-layout-user-spec.md)"
         }
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:"
     },
     {
       "kind": "consumer-report",
@@ -2553,7 +2558,7 @@
       "id": "BL-046",
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "d944c7adb",
+      "verifiedAt": "2f991b841",
       "oldIds": [],
       "title": "只剩:合併後 main 一輪讀回(含 0.1.0-beta.162 拆成 a / b 兩格的 Verify static)與 release:status 另列逼近上限的 job —— 161 拆的四者(escape 對照組、TreeView、searchable fields、footer gutter)與 layout (b) / nested-dismiss (0/5) 在 PR 190 全套 run 49015900911 都 < 80%(最高 nested-dismiss 75.8%)",
       "rootCause": "ci-job-timeout-headroom",
@@ -2591,7 +2596,8 @@
         "2026-12-13 零捕獲退場候選(defense-health/zero-catch)的逐支判定移到 BL-477;本項只管 CI 時間",
         "2026-12-15 0.1.0-beta.166 包 prune(167 全盤稽核 C6 後併入;原草稿的加速新項撤掉,不另開項):/knowledge-prune D6 判 19 個 CI 貴又零捕獲 job 全 keep、只准加速(BL-526 source[3]);本項守的同一批 job 裡最大的三個閘步驟 —— escape-and-focus 對照組 91.4、overlay nested dismiss 70.0、layout body edges 41.4 機器分(main run 49452203349 的 jobs API,判定時讀數)—— 讀 job 日誌找固定睡眠與重複準備(meta-patterns M32 第四題「它在機器慢的時候還會綠嗎」);讀日誌在本機被自動模式分類器擋(Unauthorized Access),要由 CI 端讀。不在這條的:淺簽出與 Playwright 瀏覽器快取已由 ciaccel b6956ebb 做(快取與官方建議相反,改前改後讀數與去留由 ciaccel 收,167 稽核 S11);escape-focus 每格收尾空等由 ciaccel 查證(BL-519 同族);改前改後讀數一律取合回點 ledger 的 job 前後比較(cost 包),不手讀;拆格只在一輪沒頂到同時 job 上限時有效、重排 ci.yml job 順序無效(packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md「(a) 拆成更多並行格」那一條)。",
         "2026-12-16 0.1.0-beta.167 合併前那一輪(run 49709640919)與前一輪(49703544070)的 Verify static (b) 都在 15 分上限被取消:焦點與拖曳那一步 13.9 分(main 最近三輪 4.9–7.0 分,49500806794 / 49452203349 / 49232040854)。本機逐支計時這一步 83 支合計 678 秒,merge-point --selftest 獨佔 351 秒:167 新加約 50 格端到端案例,每格對真正本整本驗一次約 5 秒(--cpu-prof:locateQuote 對同幾個大檔逐字重建去空白索引、readLegacyLandedAnchors 每次 git show 基準版再逐檔找重複)。修:locateQuote 同一份全文只建一次索引(鍵 = 全文本身)、readLegacyLandedAnchors 同一行程同一 repo 只讀一次(基準是完整 commit 編號、內容不變;讀不到不進快取、回複本);本機 merge-point --selftest 351 → 39 秒、backlog --selftest 20 → 7 秒。同一處順帶修 locateQuote 行號在表情符號等兩格字元之後偏掉(舊做法回錯行或 undefined),anchored-ref 自測加兩面對照(換回舊做法必紅);backlog 自測加兩格(讀不到第二次照丟錯、拿掉回複本必紅)。"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:"
     },
     {
       "id": "BL-047",
@@ -2736,13 +2742,13 @@
       "id": "BL-055",
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "84eb821f7",
+      "verifiedAt": "2f991b841",
       "oldIds": [
         "T17"
       ],
       "title": "夜間 Governance harnesses:第一次讀回(run 47644066896)的紅,0.1.0-beta.161 nightly 包修到根的有 lane 放錯 8、預算 / 分片 10、core 的 build-graph 期待值 1、non-meta 5(含矩陣 browser-4)、判定行被截 1;剩:逾時被終止後下一支紅 2(form-gap-token 7m 逾時、tree-view-step-navigation 啟動 Chromium SIGSEGV)根因未明、讀回時觀察,以及合併後 workflow_dispatch 讀回一次全綠",
       "rootCause": "nightly-all-harness-red-since-2026-08-11",
-      "valueGate": "②",
+      "valueGate": "③",
       "suggestion": "根因修法(純工程,不需 user 決定):.github/workflows/governance-harnesses.yml 改成 matrix,每條 pairedMeta lane(infra/governance/providers/harness-source-inventory.json)與非 meta 套件各一個 job、各自 timeout-minutes = 該 lane 外層上限 + 準備;同步改三處契約 —— infra/governance/bin/run-harnesses.mjs 收「只跑第 k 支 registry 指令」的參數(現在只收零參數、整份一次跑)、infra/governance/lib/harness-runner.mjs 的 All-Harness 收據改成各 job 的摘要合起來才寫(現在整份全過才寫)、infra/governance/test/harness-registry.test.mjs:871-880「只准一個 job 上限、≥ lane 合計 + 45、≤ 360」改成每個 job 各自的不等式;再把 test-link-input-clear-invariant / test-link-input-error-text-invariant 宣告到 storybook: lane-build 的 lane。修完讀回下一次排程綠才結案。",
       "evidence": [
         "2026-12-02 0.1.0-beta.158 包 P2 讀 job log(GitHub API actions/jobs/141867607915/logs = run 46424420995,2026-11-30 schedule,head 98e17402,8.5 MB):第 8 步 13:03:59Z → 18:26:48Z(5 時 23 分,job 上限 355 分)。16 支 harness 指令照 registry 順序跑,第一支紅的是 [Harness 2/16] `node scripts/run-gate-meta-tests.mjs --lane core`(31m00s / lane 預算 33m00s,128 支裡紅 5、沒跑到 15):test-link-input-clear-invariant 與 test-link-input-error-text-invariant「放錯 lane:它需要 storybook-static,而 lane core 保證沒有建置」、test-datepicker-range-active-underline-invariant 超過單支預算 6m00s、test-overlay-nested-dismiss-invariant 超過單支預算 3m00s、test-story-layer-drift-invariant 撞 lane 預算",
@@ -2769,7 +2775,8 @@
         "2026-12-10 讀回:main 的 Governance harnesses(nightly)12-08 48076133322、12-09 48343662668 都是 8 個 job 全紅,但全部紅在「Install locked dependencies once」(tar 兩則新公告,BL-212),沒有一支 harness 跑到 —— 本項剩的「逾時後下一支紅 2」與「合併後全綠一次」這兩晚量不到(儀器沒跑,不是通過也不是失敗)。要等 0.1.0-beta.162 合併進 main(帶 tar 限期接受)之後的下一輪排程才讀得到。",
         "BL-292 併入(2026-12-11,同根因):它原本的做法建議 —— 先不修、讀回時觀察,只要「緊接 ⏱ 之後紅」重現就處理;先在 runner 加只印不判的儀器(該支啟動瀏覽器失敗或逾時時印 /dev/shm 用量、可用記憶體、群組外殘留行程)",
         "2026-12-13 BL-488 研究報告第二版 C9 / T8(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md):排程 workflow 6 支自 08-11 起連續沒全綠,依 relstatus163.log:61–66 分屬 BL-212(a11y-and-size、focus-deep-gates、verify-published-consumer、visual-regression)、BL-055(governance-harnesses)、BL-311(packaging-canary);連續 2 次沒綠又沒有未結待辦點名時 release:auto 合併前停,本項即點名"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-17 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
     },
     {
       "id": "BL-056",
@@ -2792,11 +2799,11 @@
       "id": "BL-057",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "2f991b841",
       "oldIds": [],
       "title": "規格與變更帳本裡「user + 日期 + 定 / 拍板 / 選 / 核准 / 採納」的句子,同一句沒有逐字原話或決策紀錄出處的既有 68 行(37 檔);寫入當下的 hook 只擋新寫進去的字,全樹沒有 CI 掃描",
       "rootCause": "spec-ledger-user-decision-provenance-debt",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "suggestion": "現在不大改規格文字(協調者指示:LS154 正在改 field-group.spec.md 的出處;價值閘:沒有 CI 紅、user 看不到)。之後兩步:(1) 照 scripts/benchmark-citation-invariant.mjs 的棘輪做法,把 lib/benchmark-citation.mjs 的 analyzeProvenance 接進全樹掃描,現況 68 行列成每檔一個數字的棘輪(只准變少),讓 CI 成為信任邊界;(2) 分批逐行補出處:查得到 user 原話就補逐字引文與出處,查不到就改寫成「AI 建議;user 未表態」或「AI 推導」—— 不得把沉默寫成 user 定的(M36(a))。注意:寫入當下 hook 對整檔 Write 會連帶擋到檔內既有的這幾行,動到這些檔時要先補出處。",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):全樹重跑(HEAD 22854e14):node 載入 packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs:232 analyzeProvenance(text, { path }),逐檔餵 git ls-files -- 'packages/design-system/src/**/*.spec.md' packages/design-system/ds-changes.json(102 檔)→ 74 行 / 37 檔沒有同一句出處(登記時 68 行 / 37 檔,增加 6 行);最多:data-table.spec.md 9、ds-changes.json 7、agent-panel-fab.spec.md / select-menu.spec.md / tabs.spec.md 各 4",
@@ -2804,7 +2811,8 @@
         "2026-12-01 重核(main c706cbf7):標題的「既有 68 行」數字已過期,實作時以重跑數字為準",
         "2026-11-28 GOV154 以 hooks/lib/benchmark-citation.mjs analyzeProvenance 掃 git ls-files 的 101 份 *.spec.md 與 ds-changes.json:68 行 / 37 檔沒有同一句的出處,沉默句引文 0 行;包含錨例 packages/design-system/ds-changes.json:552(0.1.0-beta.153「user 2026-11-27 定 T2 甲」)與同檔 :378、:384,以及 components/DatePicker/date-picker.spec.md:336、tokens/motion/motion.spec.md(3 行)等",
         "全樹清單重跑:node -e 載入 packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs 的 analyzeProvenance,逐檔餵 git ls-files -- 'packages/design-system/src/**/*.spec.md' packages/design-system/ds-changes.json 的整檔內容"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G16/quality-derive:規格與變更帳本裡『user + 日期 + 定/拍板/採納』句子沒有逐字原話或決策紀錄出處的既有 68 行(37 檔)沒清,寫入 hook 只擋新寫的、全樹沒有 CI 掃描。G16 原話正是『這個是妳自己推導的，不是我定義的吧？』:存量 68 行仍可能把 AI 推導寫成 user 定的(與 G-33 / BL-269 的 47 條是同一病的不同批,BL-269 沒涵蓋這 68 行)。)。先前:"
     },
     {
       "id": "BL-058",
@@ -4367,14 +4375,15 @@
         "2026-12-16 0.1.0-beta.167 合回點回寫(release 包 commit 61726219):本項測試的假 GitHub 補上真實 API 的 status / updated_at,求值器補整數字面與 startsWith(GitHub 語意,不分大小寫);兩半照舊上線,狀態不變 —— 仍待第一次真的沒有裁決時讀回",
         "0.1.0-beta.168 eng 包 928dc1a81(BL-585):main 那段的重跑(planProtectedMainCiRerun)與 PR 階段收成同一支 planCiRerun,同一把重跑憑證、同一支 decideMainCiRerun;main 那段的判定與行為不變(release-workflow.test.mjs 既有 BL-121 / BL-528 測試照綠)。本項剩下的「第一次真的沒有裁決時讀回」不變"
       ],
-      "suggestion": "release:auto 偵測 main CI 失敗 / 取消的 job 只發生在安裝階段(setup:dependencies 網路錯誤、逾時取消)時,以最小權限憑證(只有 actions:write)自動重跑失敗的 job,上限一次;並讓 npm 安裝對 EIDLETIMEOUT / ECONNRESET 有限次重試(先查 GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT 只管 audit、不管 npm ci)。新憑證要 user 建立:動手前一次講清要授權的範圍(work-process.md「適用」);BL-046 拆分片仍可減少逾時那一半。"
+      "suggestion": "release:auto 偵測 main CI 失敗 / 取消的 job 只發生在安裝階段(setup:dependencies 網路錯誤、逾時取消)時,以最小權限憑證(只有 actions:write)自動重跑失敗的 job,上限一次;並讓 npm 安裝對 EIDLETIMEOUT / ECONNRESET 有限次重試(先查 GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT 只管 audit、不管 npm ci)。新憑證要 user 建立:動手前一次講清要授權的範圍(work-process.md「適用」);BL-046 拆分片仍可減少逾時那一半。",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:"
     },
     {
       "id": "BL-122",
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "84eb821f7",
+      "verifiedAt": "2f991b841",
       "title": "台灣本機新開產品專案時 setup:all 卡在 npm 簽章驗證:npm registry 台北節點對 esbuild@0.28.2 的 attestations 回 text/plain「OK」(別區正常)",
       "rootCause": "npm-registry-tpe-edge-attestation-esbuild-0-28-2",
       "valueGate": "①",
@@ -4388,7 +4397,8 @@
       ],
       "suggestion": "不改範本、不為此發版;packages/design-system/README.md「從零開一個產品」加疑難排解一句(台灣本機卡在簽章驗證時改用加 override 的那串,npm 修好後拿掉)—— 0.1.0-beta.158 已加(README「從零開一個產品」疑難排解段);剩下只等 npm 端恢復 JSON 就結案",
       "verifyCmd": "curl -s -o /dev/null -w '%{content_type}' https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2",
-      "fixedSignal": "application/json"
+      "fixedSignal": "application/json",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-123",
@@ -4566,7 +4576,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "eae977678",
+      "verifiedAt": "2f991b841",
       "title": "發版同意 hook 間歇完整性失敗:根因已修(160);剩結案讀回 —— BL-228 已在 161 改成 main 上記待綁定,下一次在 main 上說「發版」時讀回",
       "rootCause": "release-consent-hook-integrity-failure-off-main",
       "valueGate": "②",
@@ -4588,7 +4598,8 @@
         "0.1.0-beta.160 gov-local 規格核對(必修 2):結案條件「主資料夾保持在 main、user 說『發版』時 receipt 由 hook 自動落地」在現行設計下不可能成立 —— record_release_consent.sh:86-87 在 main 上照設計拒收(修前 :69-70 就有);卡在 BL-228(發版同意 hook 在主資料夾停在 main 時照設計拒收)",
         "0.1.0-beta.161 gov 包:BL-228 定案 —— record_release_consent.sh 在 main 上不再拒收,改記待綁定;舊結案條件「receipt 由 hook 自動落地」改成上面三點(待綁定 → release:auto 綁定)",
         "0.1.0-beta.161 gov 規格核對非必修 N6(reports/gov-review.md 第 5 節;gov-impl.md 第 6 節同判「不修,記追蹤」):待綁定的同意收據 pending.json 不分 session(packages/design-system/ds-canonical/hooks/record_release_consent.sh:31、:96,同一個收據目錄的既有設計)—— 結案讀回 (b) 時一併確認綁到的是說「發版」那一則的 session。價值閘 recordOnly"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:"
     },
     {
       "id": "BL-131",
@@ -4647,16 +4658,17 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "2f991b841",
       "title": "SelectMenu / Command(cmdk)滑鼠移到停用項上時,反白還停在上一個滑過的項目;DropdownMenu(Radix)同一動作會清掉反白 —— 兩種選單行為不一致(交接說要記,沒進正本)",
       "rootCause": "cmdk-hover-highlight-stays-on-disabled",
-      "valueGate": "recordOnly",
+      "valueGate": "①",
       "suggestion": "先在瀏覽器實測(讀碼推論);屬實就讓 SelectMenu / Command 滑到停用項時清反白,與 DropdownMenu 一致 + 閘",
       "evidence": [
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Command/command.tsx:664 停用項 `data-[disabled=true]:pointer-events-none`;:667-669 反白只在 cmdk Item 的 onPointerMove → select() 時搬",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Command/command-disabled-reason.tsx:45「cmdk 對停用項把 onPointerMove 設成 undefined」;Command 全檔沒有離開清單 / 停用項時清反白的處理(grep pointerleave 0 筆)",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):讀碼推論;要在建好的 storybook 滑過 SelectMenu「選項狀態」範例的停用項實測一次再定修不修"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(①:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G9/quality-design:SelectMenu / Command(cmdk)滑到停用項反白不清、DropdownMenu 會清:兩種選單行為不一致(command.tsx:664-669 讀碼推論)。尚未實測,實測屬實則違反『一致的 DS 設計語言』;缺:瀏覽器實測一次。)。先前:"
     },
     {
       "id": "BL-135",
@@ -5856,17 +5868,18 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "375164f8",
+      "verifiedAt": "2f991b841",
       "title": "只剩:行事曆有來源的兩張視覺基準(calendar-event-sources-month.png / calendar-event-sources-week.png)由協調者在最後分支提交 rebake-request.json、user 對重拍審查包說「可以改」後寫入 curated 基準;場景與 test-only 週檢視夾具已在 0.1.0-beta.162 加上",
       "rootCause": "visual-baseline-missing-calendar-source-strip-and-period-title",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "suggestion": "在 scripts/visual-assertions.json / curated 場景加一則有 eventSources 的月檢視(有底色 + 只有色條兩種)與一則週檢視(含 1.5 小時方塊色條四角 + 標題「2026年7月」);新增場景的基準圖照 rebake-request 流程交 user「可以改」。未排版本(等協調者在最後分支提交 rebake-request.json、user 對重拍審查包說「可以改」)",
       "evidence": [
         "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-02 0.1.0-beta.158 重拍審核包(run 46780999606):calendar-event-team / publishing / empty 三張只有星期列(11-29 WEEKDAY-HEAD-PLAIN)與文字色差,看不到 158 的來源色條與標題;user 問「所以意思是你給我一個本來規格就沒有變的圖？」",
         "2026-12-02 更正(user 指出「有時段的事件有吧？」):curated 三張行事曆場景**有**有時段事件的色條(沒設來源、用事件自己的顏色,例「上午10:00 設計審查」),BAR-2PX 改色條幾何後這三張會變;本列沒涵蓋的只有「有底色長相上的來源色條」與週 / 日 / 議程縮短後的標題",
         "2026-12-12 cal2 包:scripts/visual-assertions.json 加兩則場景(design-system-components-calendar-展示--sidebar-date-navigator-and-sources → calendar-event-sources-month.png;新 test-only 夾具 SourceStripWeekBaselineProbe → calendar-event-sources-week.png,週 7/5–7/11 含時間格方塊與全天列的來源色條);本機 visual-audit --static --scope=component:Calendar --no-diff --no-a11y exit 0(5 個場景、對比 / 幾何 / 渲染錯誤皆 0);候選圖 notes/b162/reports/cal2-shots/bl186-candidate-*.png(1440×900,macOS,只供預覽,不是 Ubuntu 基準)。新場景在基準寫入前,每週 Visual Regression 會記 diff error。"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G14/quality-regress:行事曆有來源(月 / 週檢視)兩張視覺基準仍沒有(infra/governance/baseline/visual/curated/ 只有 calendar-event-empty / publishing / team 三張,沒有 calendar-event-sources-*):這是 user 要求的行事曆修正(2026-12-02『header 顏色對齊,行事曆修正和setup做一做就發版』)新做的畫面,沒基準 = 之後改壞沒人)。先前:"
     },
     {
       "id": "BL-188",
@@ -6000,7 +6013,7 @@
       "kind": "user-directed",
       "rootCause": "tar-advisories-accepted-risk-until-2026-12-16",
       "status": "in-progress",
-      "verifiedAt": "90891756",
+      "verifiedAt": "2f991b841",
       "source": [
         {
           "date": "2026-12-02",
@@ -6032,7 +6045,7 @@
         "2026-12-13 第一次排程讀回(163 協調者 GitHub 只讀 API):packaging-canary.yml schedule run 47904799887(2026-12-07,main 84eb821f)的 job「Monitor tar upstream fixes(BL-193)」success,符合「12-07 預期綠」;同一 run 整體 failure 是另一個 job「Rule-provenance debt due dates(BL-311)」的 implementsDue vs today 步驟紅,與 tar 無關。BL-212 的下游條件已在 workspace 162 成立,到期處置照本項:2027-01-11 起每週排程紅、2027-01-13 到期自動擋,延期需要 user 原話(scripts/lib/governance-dependency-bootstrap.mjs:395)"
       ],
       "order": 25,
-      "orderReason": "你 2026-12-02 同意限期接受到 2026-12-16(條件:下游照樣能裝,已實證),2026-12-06 同意延到 2027-01-13;到期日前必須處理,否則閘自動擋",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:你 2026-12-02 同意限期接受到 2026-12-16(條件:下游照樣能裝,已實證),2026-12-06 同意延到 2027-01-13;到期日前必須處理,否則閘自動擋",
       "quoteCoverage": [
         {
           "source": 0,
@@ -6468,7 +6481,7 @@
       "verifiedAt": "2f991b841",
       "title": "tar 上游新通報:12-02 晚 xm6h / 9hmx、12-05 9239 與 12-07 5qxq / 343g 都已逐則實跑、照 user 原話限期接受到 2027-01-13;user 條件「可以正常建置不會因此被阻擋」的下游實證已到(workspace 162 全新工作樹 setup:all exit 0、0 vulnerabilities);只剩:DS 自己 main 的 visual-regression 排程 2026-12-16 那一次已過 tar 那一關、跑到 Visual regression diff(scope=all)才紅,紅在哪幾張圖還沒讀;與 2027-01-13 到期處置(BL-193 每週排程 2027-01-11 起紅、到期自動擋;到期前再問 user)",
       "rootCause": "tar-advisories-2026-12-02-evening-unassessed",
-      "valueGate": "②",
+      "valueGate": "③",
       "suggestion": "照 governance/planning/2026-12-02-tar-advisories-evidence.md 的方法逐則實跑(經 npm 11.19.0 的 pacote 打不打得到):打不到 → 加 exposure-0 列 + 證據段(工程 AUTO);打得到且 7.x 沒有修正版 → accepted-risk 需要 user 原話(程式要求 userQuote;user 2026-12-02 的同意只涵蓋當時那幾則,BL-193)→ 先備好唯一方案再問 user 一個 exact action。改完本機 npm audit --package-lock-only 與依賴檢查兩面對照(修前紅、修後綠)再推;下游 PR 稽核是差集、目前不受影響;消費端本機 setup:all 是否走全量要先查,會紅就跟 BL-194 修補層遷移一起處理。同族第 4 起(BL-129 glob、cross-spawn、12-02 上午 tar 19 則):評估排程(Bundle Size 每日跑)紅在新公告時主動通知,不要等 PR 撞到。",
       "evidence": [
         "main 排程 Bundle Size run 46997111977(f7f55380,2026-12-02 23:42Z)失敗原文:GOV-DEPENDENCY-BOOTSTRAP-001:npm audit tar finding has advisories that are not verified:not-in-allowlist:https://github.com/advisories/GHSA-xm6h-2993-3ch9(high <8.0.0); not-in-allowlist:https://github.com/advisories/GHSA-9hmx-4f52-v64x(high <8.0.0)",
@@ -6509,7 +6522,8 @@
         "2026-12-13 BL-488 研究報告第二版 C9 / T8(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md):排程 workflow 6 支自 08-11 起連續沒全綠,依 relstatus163.log:61–66 分屬 BL-212(a11y-and-size、focus-deep-gates、verify-published-consumer、visual-regression)、BL-055(governance-harnesses)、BL-311(packaging-canary);連續 2 次沒綠又沒有未結待辦點名時 release:auto 合併前停,本項即點名",
         "2026-12-16 同族:上游對治理用 npm 11.19.0 內建的 semver 7.8.5 新發 GHSA-rfgr-cjwv-66j6(範圍解析 ReDoS),CI 安裝那一步全紅;比照本項 tar 的逐則清單,新增 SEMVER_ADVISORY_DISPOSITIONS 逐則實跑判 accepted-risk、user 同意限期接受到 2027-01-06(BL-581;證據 governance/planning/2026-12-16-semver-advisory-evidence.md),換 npm 排 0.1.0-beta.168(BL-582)。tar 列的判法與到期日不變(semver 只多一支 judgeSemverAdvisory 與範圍逐字比對,共用的 judgeAdvisoryDisposition 未改)。",
         "2026-12-18 0.1.0-beta.168 目標覆蓋核對(讀 release:status 排程段,協調者未讀 CI log):2026-12-16 visual-regression 排程 run 49821155498 第一次跑到 Visual regression diff(scope=all)才紅,紅在哪幾張圖還沒讀;標題「只剩」改寫成現況"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-17 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
     },
     {
       "id": "BL-213",
@@ -6616,7 +6630,7 @@
       ],
       "kind": "consumer-report",
       "status": "in-progress",
-      "verifiedAt": "90891756",
+      "verifiedAt": "2f991b841",
       "title": "並存遮罩(coexistence,例:Tasks 任務詳情)在 owner 的瀏覽器上把 AI agent 入口鈕蓋暗:owner 2026-12-09 看 DS 探針證實每一種 clip-path 挖洞都畫錯、mask-image 畫對,0.1.0-beta.162 挖洞改用 mask-image —— 只剩 owner 在 workspace 正式站升 162 後肉眼讀回入口鈕不再變暗(入口鈕在家與貼邊各看一次)",
       "rootCause": "two-segment-coexistence-mask-wrong-on-real-machines",
       "source": [
@@ -6685,7 +6699,8 @@
         "協調者裁定(2026-12-09):AgentPanel 網址註冊表示範在遮罩有洞時,遮罩盒子裡約 4.8% 的像素亮 1/255,算「畫面不變」—— 理由:這是遮罩合成那一步的取整差(底色 245 × 0.55 = 134.75,改前截去成 134、改後四捨五入成 135),肉眼看不出,不是層級、形狀或顏色值的改變。核對者以自己的改前(origin/pkg/b162)/ 改後(2f014d5d)兩份建置驗前提(Playwright Chromium 無頭,1440×900,DPR 1 與 2):藏起遮罩後兩版逐像素相同;有遮罩時差異只在遮罩有畫的像素、一律 +1(DPR 1 55,141 px、DPR 2 219,666 px,沒有任何大於 1 的差),遮罩沒畫到的地方 0 差;遮罩畫到的像素平均亮度比 0.5488 → 0.5491;遮罩沒洞的狀態(開任務)兩版 0 差;AppShell 並存只差在洞的邊緣。像素基線不受影響:PR 閘不比像素,每週 visual-regression 的 pixelmatch threshold 0.1 遠大於 1/255,基線圖也沒有 AgentPanel 遮罩有洞的畫面,不用另外宣告。",
         "owner 2026-12-09 兩台讀回(TT 轉述,owner 原話:「我的一台電腦確實跟ds確認的一樣，但另外一台只有 f,g,y有亮」):電腦 1 = 與 DS 無頭瀏覽器相同(九格只有 X 暗,DS 無頭代碼 C147M-D1)→ 那台每一種寫法都畫對;電腦 2 = A–E、X 暗,F、G、Y 亮 → 判讀表第 4 列(H3,clip-path 挖洞不可靠),與 user 12/9 在 DS session 回的「a,b,c,d,e,x都是暗的」同一台。結論:只在部分機器壞;F(mask-image)兩台都亮,修法照 bl215fix 不變、目標 162;owner 讀回改在電腦 2 看(含入口鈕貼邊),兩台讀數代碼 owner 都沒給,判讀不需要。已回 TT(workspace UP-39)。",
         "2026-12-13 前提到位(tmp/wip-2026-11-25-backup/notes/b163/consumer-feedback-2026-12-13-tt-162-readback.md 第二則):workspace PR 94「升級設計系統到 0.1.0-beta.162(ENG-20)」merged 2026-12-13T11:47:55Z,merge commit 1931134f98 = workspace main head;main 的 package-lock.json @qijenchen/design-system 與 @qijenchen/storybook-config 都是 0.1.0-beta.162,integrity 與 registry 一致(163 協調者 GitHub 只讀 API + registry 實讀)。TT 說的 PR 頭 99bc5fc 的 Verify consumer / Denylist 綠、root package.json 與 governance/lock.json 釘 exact:無法驗證(治理權杖讀 workspace check-runs / status 回 403)。workspace 正式站是否已部署這個 main 未讀(DS 沒有那邊的部署權限);剩 owner 在電腦 2 肉眼讀回入口鈕不再變暗(在家與貼邊各一次),由 workspace 回報"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-216",
@@ -6696,7 +6711,7 @@
       "status": "in-progress",
       "verifiedAt": "2f991b841",
       "order": 28,
-      "orderReason": "user 2026-12-03 在本 chat 交代:影片技能改通用時,主動找出產品的錯並在副本修好的品質保障要維持甚至精益求精,而且仍要先自己讀懂產品;owner 經 workspace 轉達的通用化是同一項。160 與 BL-114 同批(同一個技能、同一套 golden test)",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:user 2026-12-03 在本 chat 交代:影片技能改通用時,主動找出產品的錯並在副本修好的品質保障要維持甚至精益求精,而且仍要先自己讀懂產品;owner 經 workspace 轉達的通用化是同一項。160 與 BL-114 同批(同一個技能、同一套 golden test)",
       "title": "影片技能改成通用的七項都做完了;驗收第一件(自動檢查跑完:拍攝時的版面檢查不改畫面、新舊剪輯引擎畫出來一模一樣)0.1.0-beta.161 讀回五輪 CI 全綠;只剩驗收兩件:已認可的成片用新工具重拍比對(workspace);拿 workspace 的 MNP 片實際走到風格定格與素材審查表",
       "rootCause": "product-story-film-story-structure-baked-into-engine",
       "source": [
@@ -6897,7 +6912,7 @@
       ],
       "kind": "consumer-report",
       "status": "in-progress",
-      "verifiedAt": "84eb821f7",
+      "verifiedAt": "2f991b841",
       "title": "AI agent 入口鈕在 owner 的電腦上只有在 github.io 打不開(關閉面板後很難點開):同一包建置、同一則範例在 DS Netlify 正常 —— 誤判拖曳、遮罩、外框、建置版本都已排除(2026-12-03),剩 owner 電腦對 github.io 的處理(推論:本機 Chrome 157 那條路),要用畫面版探針在 github.io 上取證 —— 0.1.0-beta.160 已加 test-only 探針範例,等 owner 在 github.io 點完再依紀錄修",
       "rootCause": "agent-fab-hard-to-open-on-owner-machine-cause-unconfirmed",
       "source": [
@@ -6939,7 +6954,8 @@
         "落地路徑:子代理在副本 commit 時被核准閘的 shell 判定擋下(BL-222);user 核准後協調者 commit 仍兩次被擋(EXACT_UI_UX_TARGET_BINDING_MISSING → UNKNOWN_POTENTIAL_UI_UX_DECISION)—— 閘檔頭寫明 shell 寫入受管檔沒有任何 transcript 能放行、產品檔一律走 Edit / Write;協調者改以 Edit / Write 在 ds160 落地(與副本逐字相同,cmp 驗)",
         "workspace 轉述 owner 原話(2026-12-08,逐字;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-08-workspace-fab-entry.md):UP-41 探針(github.io)「入口都沒開，放開位移大概20px,移動大概0-2次」。DS 判讀:入口鈕放開位移 ≥ 8px 即算拖曳、吞 click(agent-panel-fab.tsx onUp 以放開點補算;門檻 lib/drag-visual.ts:330 DRAG_ACTIVATION_DISTANCE_PX = 8),20px 與 10/10 沒開吻合 → 直接原因 = owner 那台在 github.io 收到的放開位置離按下約 20px。12/3「誤判拖曳已排除」用的是 Netlify 預覽站比較頁，不涵蓋 github.io,此條排除只對 Netlify 成立。待 owner 提供:探針紀錄框截圖、DS Netlify 同一則探針對照、輸入裝置",
         "user 2026-12-08 DS 對話原話(逐字):「探針的問題，netlify 都正常，github 那邊就是都沒開然後放開位移20px,後來比較沒有定點點擊後其中一次有打開是移動了四次,最遠14px,放開移動3px」。DS 判讀:不動地點一下,github.io 上按下與放開的位置差約 20px → 入口鈕照設計判成拖曳(放開位移 ≥ 8,lib/drag-visual.ts:330)不開;刻意移動後放開點剛好離按下點 3px → 判成點擊、打開 —— 同一台電腦在 Netlify 正常,所以 20px 不是手的移動,是那台在 github.io 收到的座標跳了。嫌疑(推論,待取證):Chrome 依網域記住的縮放、只在 github.io 生效的擴充功能;已請 user 比對紀錄框第一行(瀏覽器版本 / 視窗 / DPR)兩站差異、在 github.io 按 Cmd+0 重設縮放後再點、用無痕視窗再點"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-220",
@@ -6959,10 +6975,10 @@
         }
       ],
       "order": 31,
-      "orderReason": "user 2026-12-03 在本 chat 交代;之後同一 chat 定 160 範圍「下版要把所有該做的待辦都做完，不包括那些我還沒說要開始的」",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:user 2026-12-03 在本 chat 交代;之後同一 chat 定 160 範圍「下版要把所有該做的待辦都做完，不包括那些我還沒說要開始的」",
       "rootCause": "no-prepublish-fresh-consumer-e2e",
       "status": "in-progress",
-      "verifiedAt": "d944c7adb",
+      "verifiedAt": "2f991b841",
       "evidence": [
         "scripts/test-product-template-init.mjs(ci.yml 約 621 行):打包 + 跑 qijenchen-ds-init + 比對檔案 + 盤點治理 corpus,但 git / npm 都是記錄呼叫的替身(PATH 只有替身、不連網)—— 沒有真安裝、沒跑依賴安全檢查、沒 build",
         "governance-harnesses.yml(夜間):只驗 DS 自己的 setup:dependencies / build:lib / harness",
@@ -7227,7 +7243,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "84eb821f7",
+      "verifiedAt": "2f991b841",
       "title": "只剩:0.1.0-beta.161 維護後鎖檔的視覺回歸與 bundle size 讀回 —— storybook 型瀏覽器閘與 a11y 基線已在 PR 190 全套 run 49015900911 讀回(73 個 Verify browser 72 綠,唯一紅與鎖檔無關);本版鎖檔維護與每週唯讀落後檢查已做",
       "rootCause": "ds-lockfile-no-scheduled-maintenance",
       "valueGate": "①",
@@ -7249,7 +7265,8 @@
         "同包 M32 第四問(機器慢時還綠嗎):CDP Emulation.setCPUThrottlingRate 4×(對照組:同一段 JS 2e7 迴圈 19ms → 76ms → 18ms,節流真的掛上;跑時每頁 74–126ms)在 8fc563c5 照第 16 → 17 步跑:16 rc=0、17 兩次結果見 reports/vis-impl.md §8.3。",
         "0.1.0-beta.162 cifix7(d9eab0d6,合進 pkg/b162 190f7f60):scripts/data-table-baseline-declared.json 裡 BL-233 名下(鎖檔維護那次)的舊條目,對 BL-380 跳過連結底色造成的 7 則 AppShell 像素差異不生效,另補 7 筆 BL-380 名下的宣告;BL-233 本身剩下的事(0.1.0-beta.161 維護後鎖檔的 PR CI 全套讀回)不變",
         "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):PR 190 全套 run 49015900911 在 tailwindcss 4.3.5 / Radix 1.3.2 鎖檔上:73 個 Verify browser job 72 success(唯一紅 a11y (0/2) 是 item-anatomy 19→22);視覺回歸未觸發、bundle size 步驟因 Verify static 先紅在 owner-claims 而未執行,這兩項待下一輪。"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:"
     },
     {
       "id": "BL-234",
@@ -7863,15 +7880,16 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "84eb821f7",
-      "valueGate": "recordOnly",
+      "verifiedAt": "2f991b841",
+      "valueGate": "③",
       "title": "data-table-known-defects.spec.md H / I / N 列寫「CI 是 overlay 捲軸」,與 data-table.spec.md「2026-10-13 更正」(CI 改 15px classic)不符;M / N / K 列狀態疑已過時",
       "rootCause": "known-defects-ledger-not-reverified",
       "suggestion": "逐列重跑對應的閘,照實改狀態;不能只改字",
       "evidence": [
         "0.1.0-beta.160 knowledge-prune S1 逐字讀(/private/tmp/claude-501/prune-S1-notes.md)",
         "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:不是誤判(同 BL-263):規格把 CI 捲軸寫成 overlay、與 data-table.spec.md 2026-10-13 更正不符,是個別過期句;規劃 ssot 塊沒有程式 → 規格方向的組成。"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G9/quality-conflict:data-table-known-defects.spec.md H/I/N 列寫『CI 是 overlay 捲軸』,與 data-table.spec.md「2026-10-13 更正」(CI 改 15px classic)互相矛盾,M/N/K 列狀態疑已過時:兩份規格互相衝突、舊結論沒跟著新裁示改(也是 G2『不能用舊的』在規格上的實例)。要逐列重跑對應的閘再改狀態。)。先前:"
     },
     {
       "id": "BL-265",
@@ -7956,15 +7974,16 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "d944c7adb",
-      "valueGate": "recordOnly",
+      "verifiedAt": "2f991b841",
+      "valueGate": "③",
       "title": "規格出處 / 對照債:元件規格還有 47 條「user 拍板 / 要求 / 採納」同行沒有原話(M36(a));command.spec.md 兩條硬規則拿掉無來源的世界級宣稱後沒有外部對照(M8)",
       "rootCause": "spec-provenance-and-benchmark-debt-after-prune",
       "suggestion": "逐條在 user 原始紀錄找原話:找得到補逐字、找不到改標「AI 推導」(同 0.1.0-beta.160 規格側收尾的做法);command 兩條要不要補 ≥3 家一手對照,等它被拿來當依據或改動時再做(M8)",
       "evidence": [
         "0.1.0-beta.160 規格側收尾:照 M36 hook 同一套判定重掃 104 份規格,清單外剩 47 條(例:overlay-surface:193、agent-panel-fab:33 / 35 / 98 / 106、data-table 多處);command.spec.md「結構與分層」段改寫成 DS 內部理由",
         "2026-12-16 0.1.0-beta.167 目標覆蓋核對(Fable 5.2,goal-coverage.json review;合回 a2fa765c)交協調者:本項是 G-33(G16 不自己推導)唯一接手項,但價值閘是只記、沒排版;G-33 前半(沒需求就加的功能或範例量不到)沒有待辦接,已記在目標缺口表 G-33。"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-33 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
     },
     {
       "id": "BL-270",
@@ -8152,7 +8171,7 @@
       "kind": "engineering",
       "valueGate": "③",
       "status": "in-progress",
-      "verifiedAt": "d944c7adb",
+      "verifiedAt": "2f991b841",
       "rootCause": "substantive-edit-gate-keyword-guessing-self-lock",
       "title": "只剩:「還原成已提交內容」要不要另開放行 —— 161 以窄規則做完 (1)–(4);evidence[13] 合回點三種誤擋已在 0.1.0-beta.162 重放確認放行(§18w);還原產品檔仍要核准,另開放行需「自己剛改、未提交」的證據(evidence[9])",
       "suggestion": "(1) 已核准的待辦(backlog 有 user 原話的 decision)後續落地(翻譯字表、改註解、同步規格)綁那筆待辦,不再要求 user 逐檔點名;(2) 只讀指令(cat / sed -n / grep)與把檔名寫進別的檔(變更紀錄、待辦)不算改那個檔;(3) 同意句的判定不再要求特定「介面字 + 決定動詞」組合,點名對象 + 直答(可以 / 好 / 照乙)即成立,整則訊息裡另有問句不使前一句失效。每一條附兩面對照組(該放行的放行、該擋的照擋),改在 canonical owner 走正常 PR。",
@@ -8184,7 +8203,8 @@
         "2026-12-16 兩面(test_check_substantive_edit_approval_preflight.sh §18x 新增 18x12–18x17 六格照擋,全支 446/446:while read 寫到 `${f%.tsx}.tsx`、cat 到 `${f#./}`、`xargs -n2 uniq > 檔`、寫到 `${f:-none}`、for 迴圈寫到 `${f%.tsx}.tsx`、`xargs -n2 uniq` 沒重導向);函式層(bashCommandWriteAnalysis 的受管目標數,BL-274 修之前 36eb1f56 / 774601d3 / 現在):A1 / A2 / A3 / A5 = 1 / 0 / 1;for 迴圈 = 0 / 0 / 1;`xargs -n2 uniq` 沒重導向 = 1 / 0 / 1;`${#f}` = 1 / 0 / 1;唯讀對照四句 = 0 / 0 / 0。語料(190,974 句不重複指令):774601d3 → 現在改判 0 句(這幾種寫法語料裡沒出現);36eb1f56 → 現在 215 句,同上一則(上一輪交件寫的 221 / 13 / 12 是 commit 前一版的量數,差的 6 句 774601d3 本來就照改前判,上一則已更正)。",
         "2026-12-16 規格核對第二輪必修 1(上一輪必修 1 的殘留,退步;包 hooks 修):迴圈本體的重導目的地是「迴圈變數緊接別的字」(`\"$f\"x`、`\"$f\"_new`、`\"$f\"'x'`、`\"$f\"\"x\"`、`$f''x`)時,上一輪的判法對去掉引號的字比 `$f`,`\"$f\"x` 去引號成 `$fx` 認不出 —— `git ls-files packages/design-system/src | grep '\\.ts$' | while read f; do echo x > \"$f\"x; done` 放行,`.ts` + `x` = 旁邊的 `.tsx` 被覆寫(核對者假 repo + 真 hook 實跑);字面清單 for 迴圈同一個洞(36eb1f56 就漏);`xargs -n2 /usr/bin/uniq`、`xargs -n2 \\uniq` 沒重導時過得了前置篩(uniq 前要求空白),函式層 `\\uniq` 去掉反斜線後被當成只印的 uniq。修:① packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs 迴圈本體的寫入目的地改照原字串(引號、反斜線都還在;redirectOperands 加 raw)逐個 `$` 判(mayWriteLoopItem):迴圈變數、指令替換 / 反引號、`${!x}` / `${#f}`、`$_` / `$1` / `$@` 這類特殊參數、本體裡出現過名字的變數(`printf -v g … \"$f\"` 再 `> \"$g\"`)都算可能寫清單裡的檔,只用到本體沒碰過的一般變數(`\"$TMPDIR/…\"`、迴圈前設好的 `$SP`)才算唯讀;直譯器腳本的寫檔路徑帶展開一律算;內層迴圈的 `done > 檔` 照判(原本整段跳過)。② xargsRunsNonWriting:接手指令的名稱帶路徑 / 引號 / 反斜線 → 算會寫。③ packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh bash_cmd_writes:詞首分隔加 `/` 與 `\\`(`/bin/cp`、`\\cp`、`/usr/bin/sed -i`、`\\git restore`、`/usr/bin/sort -o`、`xargs -n2 /usr/bin/uniq` … 改前都沒叫 helper);xargs 後面接動詞清單的指令(`xargs -n2 cp` / `mv`,改前就漏)比照 uniq;引號拆開的指令名稱(`'cp'`、`u\"niq\"`、`c''p`)另跑一段:只拿掉包住單一字的引號、只認指令位置(行首、; | & ( ` 換行之後)。第一版把引號全拿掉、任何位置都認,同一份語料重放有 2 筆歷史純讀取(grep 樣式 `\"…\\|install\"`、`'…|truncate'`,前面設過受管檔變數)因此新擋 —— 就是這個前置篩修法自己造成的退步,收窄後 0 筆(測試 18x36–18x39 釘住)。去引號第一版用字元集合的 `${c//[…]/}`,macOS 內建 bash 3.2 對 2 萬字要 65 秒(實測),改用 sed 一次掃完:不含引號與反斜線的指令不多開行程(每次約 0.5 毫秒,同改前),含引號的每次約 6 毫秒,20 萬字約 0.25 秒。",
         "2026-12-16 第二輪兩面(packages/design-system/ds-canonical/hooks/tests/test_check_substantive_edit_approval_preflight.sh,全支 479 / 479):新增 18x18–18x31 照擋(核對者列的 `\"$f\"x` / `\"$f\"_new` / `\"$f\"'x'` / `\"$f\"\"x\"` / `$f''x` / 字面 for / `/usr/bin/uniq` / `\\uniq`,與同族 printf -v、`$_`、內層 done、`xargs -n2 cp`、`/bin/cp`、`'cp'`);18x32–18x34、18x36–18x39 放行(本體寫到 `\"$TMPDIR/…\"`、done > `\"$TMPDIR/…\"`、迴圈前設好的 `$SP`;grep 樣式裡的 install / truncate、參數位置的 `\"install\"` / `'cp'`);18x35 三萬字帶引號的 heredoc 整支 hook 15 秒內放行;18y1–18y5 端到端(假 repo 裡 variants.ts 與 variants.tsx 並存:真 hook 擋下,同一指令在副本實跑,受管目錄確實被改)。函式層受管目標數(36eb1f56 / 7cf37cc6 / 本版):while read 五句(`\"$f\"x` 等)= 1 / 0 / 1;字面 for `\"$f\"x` = 0 / 0 / 1;`$_`、`$1`、`${!x}`、`printf -v g`、未加引號的 `$(basename $f)` = 0 / 0 / 1;內層 `done > \"$f\"x` = 1 / 0 / 1;`xargs -n2 \\uniq` = 1 / 0 / 1;唯讀對照五句(本體寫 `$TMPDIR`、done > `$TMPDIR`、迴圈前設 `$SP`、xargs grep、xargs basename)= 36eb1f56 有 3 句算寫入、7cf37cc6 與本版都 0。語料(190,974 句不重複指令,bashCommandWriteAnalysis 受管目標):7cf37cc6 → 本版改判 1 句、目標變多 —— 2026-12-04 在 $TMPDIR 寫 `$(basename $f)` 的迴圈,目的地有指令替換、判不出是不是清單裡的檔 → 照算(接受的誤擋;這句當時就被擋過);36eb1f56 → 本版 216 句 = 上一輪的 215 句目標變少(207 句變 0、改前被擋過的 12 句裡 11 句放行)+ 這 1 句。前置篩(同一份語料逐句跑 bash_cmd_writes):改前(7cf37cc6)叫 helper 47083 句、改後 47596 句,新叫到的 513 句裡 helper 判出受管目標的 0 句。"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-21 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
     },
     {
       "id": "BL-275",
@@ -8213,7 +8233,7 @@
       "kind": "engineering",
       "valueGate": "②",
       "status": "in-progress",
-      "verifiedAt": "84eb821f7",
+      "verifiedAt": "2f991b841",
       "rootCause": "ci-runner-no-cjk-font-geometry",
       "title": "CI 瀏覽器 job 裝固定版本中文字型(甲)與五支量字閘收斂成共用 probeCjkFont 已落地、PR CI 讀回已過(PR 190 全套 run 49015900911)—— 只剩:既有 12 支量字幾何閘逐支判定(呼叫 probeCjkFont 或寫 @font-independent 理由;凍結名單 infra/governance/test/ci-workflow-scope.test.mjs FONT_PREMISE_UNCLASSIFIED,只准縮)",
       "suggestion": "二選一後全面落地:(甲)CI 瀏覽器 job 裝固定版本的中文字型(fonts-noto-cjk,鎖版本與雜湊),讓 CI 的字寬接近使用者;要先量裝字型對各 job 時間與既有基準圖的影響;(乙)抽共用 helper(scripts/lib)讓「範例字要伸到某處 / 要溢出 / 要換行」的情境由閘自己做出來,加一道不變式:瀏覽器閘若量字的幾何,必須呼叫 helper 或宣告不靠字型的理由。不論哪一個,五支既有的各自做法(steps-connector 模擬 8px、overflow-reveal-selected 撐寬、header-tabs-slot 判儀器失效、searchable-menu typedVisibleProblem、hover-reveal 接長字)收斂成一份。",
@@ -8231,7 +8251,8 @@
         "PR CI 第 11、12 輪(run 47770594392、47778372805)所有 browser job 綠;「34 個 job 印字型已裝、五支閘印 WenQuanYi Zen Hei」要讀 job 日誌,0.1.0-beta.161 收尾的 session 讀不到(分類器擋日誌下載),這一格讀回仍待辦",
         "2026-12-09 0.1.0-beta.162 dtscroll 包 3fed8f15(BL-360):scripts/data-table-header-scroll-sync.mjs 的 A5 用 createRange() 量字框、沒呼叫 probeCjkFont —— 量的兩格是英文(「Electronics」「In progress」,字框 126px < 欄寬 150px),不經中文字型 → 檔頭宣告 @font-independent 附理由(本項「既有量字幾何閘逐支判定」的一支;ci-workflow-scope 本機紅 → 綠)。規格核對 review-dtscroll.md M1 抓到 commit 說明提到本項卻沒回寫,由協調者合回時補",
         "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):PR 190 全套 run 49015900911:『✓ 中文字型 fonts-wqy-zenhei 0.9.45-8 已裝』印在 77 個 job(73 Verify browser + fresh consumer + 3 Nightly harness,安裝 0.7–7.0 秒);五支量字閘(searchable-menu-focus 等)印『中文字型:WenQuanYi Zen Hei』且 job 全綠;a11y linuxOnly 四個指紋無新增;12 支凍結名單仍未縮。(標題原寫 34 個 job 是 161 當時的數;現在裝字型的 job 是 77 個,五支量字閘與 a11y 指紋兩條讀回條件都成立)"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:"
     },
     {
       "id": "BL-277",
@@ -8306,7 +8327,7 @@
         }
       ],
       "order": 47,
-      "orderReason": "你 2026-12-06 問能不能進 160、要求做成可自動永續的最佳實務;160 當時已合併,排 161。161 內排在 CI 修正與治理自鎖之後(AI 依你同日問「關於 CI 修正相關的應該先做？」排的工程順序),拿修好的實例當資料;規格核對用 Fable 5.2",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-14、G-26 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:你 2026-12-06 問能不能進 160、要求做成可自動永續的最佳實務;160 當時已合併,排 161。161 內排在 CI 修正與治理自鎖之後(AI 依你同日問「關於 CI 修正相關的應該先做？」排的工程順序),拿修好的實例當資料;規格核對用 Fable 5.2",
       "suggestion": "(1) rule-placement.md 加「觸發層級」決策表(唯一住處;依序問、第一個是就停):需要人的產品 / UI / UX 判斷 → 人為,但「需要人看」由機器偵測提出;只在發布時有意義 → 發版步驟;沒有 commit 也會變壞(上游公告、到期日、已發布產物)→ 排程,紅超過 N 天升級成必處理;確定性、防壞東西進 main → PR CI 必過(能 1 秒內在寫入當下判的另加 hook 當加速器,hook 不是信任邊界);要 AI 判斷但不需要人 → AI 執行,觸發必須是機械條件(門檻 / 計數 / 事件);以上皆否 → 不該存在或併入既有。(2) failure-class-registry.json 每道防線一列加:觸發層級、理由(決策表第幾題)、成本、退場條件;「有沒有接上」不寫,由機器從 workflows / registrations.json / package.json / 技能鏈算。(3) gate-reachability-invariant 擴到技能(description 寫了定期 / 自動卻算不到觸發 → 紅)與排程;新增 / 刪除 / 改觸發沒同步清單 → 紅。(4) 單位是每一項檢查,不是技能:deep audit 只在叫它時才跑的 5 條確定性指令(code-quality-audit、dogfood-prepublish-verify、canonical-mirror-freshness、compile-stories drift → PR CI;verify-published-deploy → 發版讀回)與 check_file_size_budget.sh(只在 hook / session_start)進 CI,技能只讀同 commit 的 CI 結果不重跑;只住 hook 的確定性檢查一律要有 CI 那一份。(5) release:status 加「防線健康」:每道防線該出手次數 vs 成功次數(成功 0 且該出手 ≥ N → 升級成必處理;第一個實例 BL-280)、job 耗時對 timeout 趨勢、假紅次數按病根歸族(例 BL-276)、排程紅天數;一段期間零捕獲且病根已被別道涵蓋 → 退場候選交 knowledge-prune。(6) 閘的門檻一律讀該領域 spec / token(清單加「數值出處」欄),沒有出處 → 紅。每一步附兩面對照組。規格核對者用 Fable 5.2(≤ 3 支:全部防線分類逐列核對、決策表本身 M10 三維、新閘對抗核對);與實作者同一家 provider,算 work-process 第 2 點規格核對,不是 Independent second opinion。設計草稿全文:tmp/wip-2026-11-25-backup/notes/b161/trigger-model-draft.md。",
       "evidence": [
         "盤點(2026-12-06,main eae97767):宣稱定期 / 自動的技能 13 個,真有觸發 4、只靠人叫的上層串接 5、完全沒觸發 4;排程 workflow 7 支 6 紅;Governance harnesses 自 2026-08-11 連 113 次沒綠",
@@ -8630,7 +8651,7 @@
       "kind": "engineering",
       "valueGate": "②",
       "status": "in-progress",
-      "verifiedAt": "84eb821f7",
+      "verifiedAt": "2f991b841",
       "rootCause": "ci-instrument-rerun-gh-log-escape-sequences",
       "title": "CI 儀器失效自動重跑:日誌改用 curl 原樣讀、判定拆成純函式已落地(0.1.0-beta.161)—— 只剩讀回:合併後下一次真的儀器失效紅時,decide 判 true 且 rerun job 成功按下重跑(附 run 編號)",
       "suggestion": "讀日誌改用 curl(或 gh api 加 --allow-escape-sequences),去色碼後再判 INSTRUMENT-FAIL;同檔 :72 / :117 / :119 其他 gh api 呼叫一起查。兩面對照組:帶色碼、含 INSTRUMENT-FAIL 標記的日誌 → 判重跑;沒有標記 → 不重跑。修好後讀回下一次真的儀器失效時有成功重跑。這是 BL-279「防線健康」的第一個實例。",
@@ -8646,7 +8667,8 @@
         "2026-12-08 ci 包 510d8f79:目標缺口表(governance/backlog/goal-coverage.json)G-17 拿掉 BL-290(本版做完),這個缺口仍由 BL-055 / BL-280 / BL-311 接手 —— BL-280 本身這版沒有改動",
         "2026-12-10 cifix190 讀回(gh api,只讀 check-runs / annotations / jobs):PR CI run 48253336977(ab59e744,attempt 1)的「Verify browser(DataTable pixel gates) (b)」job 148128875599 紅,annotations 寫「main/gesture:3 趟全部作廢,一趟可用的都不剩 —— 這是儀器失效(只收到 9 張呈現幀,screencast 沒在工作),不是這個 build 變慢」,branch/gesture 2 趟可用且零空白。接著的「CI instrument-fail rerun」run 48258991619:decide job 148147751006 success、「Re-run failed CI jobs once」148148000567 skipped,48253336977 仍是 attempt 1 —— 同一輪另有 10 個非儀器失效的紅 job(DataTable 基準閘 0/6–5/6、Verify static、calendar month skeleton 1/3、a11y 1/2、Verify fan-in),照設計不重跑。這不是本項等的「合併後真的儀器失效、decide 判 true 且重跑成功」那一次,本項狀態不變。下一輪 CI run 48395683119(d35379dd)的 (b) job 148631891262 綠",
         "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):main 上 ci-instrument-rerun 對 PR 190 全套 run 49015900911 的讀回(run 49019576431,job 150777719648):curl 讀日誌成功、rerun=false(帶標記 0 個、fan-in 紅 1)、rerun job skipped;判 true 並成功重跑那一面仍待下一次真實儀器失效。"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:"
     },
     {
       "id": "BL-281",
@@ -9361,7 +9383,7 @@
         }
       ],
       "order": 49,
-      "orderReason": "你 2026-12-07 在本 chat 連問三次「改了規則,檢查會不會還用舊的」;你 12-06 問「可以這一版做嗎？確保完整完美」;0.1.0-beta.161 已落地大半,剩下的未排版本(suggestion「剩下」①–⑤)",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-10、G-11、G-15、G-19、G-20、G-25 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:你 2026-12-07 在本 chat 連問三次「改了規則,檢查會不會還用舊的」;你 12-06 問「可以這一版做嗎？確保完整完美」;0.1.0-beta.161 已落地大半,剩下的未排版本(suggestion「剩下」①–⑤)",
       "suggestion": "每支實作規則的程式(閘、會擋的 hook、技能的確定性指令)宣告它實作哪一段規則;綁的是**整段的內容雜湊**而不是自挑的一小段引文(段落任何一字改了,所有實作者一起紅,要改邏輯 / 測試或寫理由並重新綁定);反方向也要有:每一段規則要嘛有實作者、要嘛明寫「只有文字、沒有機械面」與理由;規則裡的數值 / 清單 / 名稱由程式直接讀正本。 剩下(每筆到期日見 scripts/gate-reachability-baseline.json implementsDue,PR CI 驗有寫且 ≤ 90 天;過期由排程 `--due` 紅,且 release:status 防線健康以鍵 `defense-health/implements-due/<id>` 合併前停,除非有未結待辦 evidence 整條等於該鍵):① 必須宣告的程式(執行面算:PR / 排程 / 發版實際呼叫、所有登記的 hook)還沒宣告的 107 支腳本 + 4 支 hook,每支 T6 理由寫了規則句該補進哪份正本;② 既有規則檔(rules / references *-rules / SKILL / spec)132 份還沒逐段判完(coverage:<檔>,rules 正文 2027-01-31、spec / SKILL 2027-03-01);③ 程式抄了規則的值 / 清單 / 名稱 67 支(copied:<檔>,2027-03-01),改成讀正本或常數加 value: 綁定(門檻值來自實測 / schema / token 的用 @value-source,一個常數只用一種標記);④ coverage-review 4.1 第 4 列(技能 / 參考文件重述:技能已進反方向,參考文件重述未做)、第 5 列(記憶檔 22 檔的規則重述,沒有機械面)、第 7 列(audit-prompts.md 91 維內文改了、編號沒變時 0 缺口:把它列進規則檔讓實作的確定性程式宣告)、第 15 列(「季度」被換算成 deep audit 90 天與 knowledge-prune 180 天:擇一正本、兩支讀同一個數),到期 2027-01-31;第 13 列(只提示的 hook)已由「所有登記的 hook 都要宣告」接住;⑤ defense-health.mjs SHOULD_FIRE_MIN 與 DEFENSE_ESCALATE_NON_GREEN_STREAK 解開別名。",
       "evidence": [
         "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G1 (a)–(f) 與 4.1 第 4、5、7、8、9、13、15 列:六包做完後仍有 9 條路用舊規則檢查",
@@ -9403,7 +9425,7 @@
         "2026-12-16 包 ssot311(0.1.0-beta.167) 追蹤(不修;價值閘同上):未結狀態清單(open / in-progress / blocked)有第三份寫死 —— scripts/gates/static/gate-reachability-invariant.mjs:1499,另兩份在 scripts/lib/defense-health.mjs:119、scripts/generators/backlog.mjs:46。",
         "2026-12-16 包 ssot311(0.1.0-beta.167) 追蹤(不修;價值閘同上):reviewed 引文範圍偏寬 —— reviewedFragments(scripts/lib/implements-trace.mjs)把一支程式 @implements-reviewed 理由裡的每一段「」引文,都算成它宣告的每一段規則「看過」,不限那則理由講的那一段。"
       ],
-      "verifiedAt": "d944c7adb",
+      "verifiedAt": "2f991b841",
       "quoteCoverage": [
         {
           "source": 0,
@@ -9952,7 +9974,7 @@
         }
       ],
       "order": 51,
-      "orderReason": "你 2026-12-07 在本 chat 確認這是目標;0.1.0-beta.161 已落地,剩下的未排版本(標題「只剩」:協調者記合回點並讀回 release:status 的合回點趨勢)",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-09、G-22、G-31 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:你 2026-12-07 在本 chat 確認這是目標;0.1.0-beta.161 已落地,剩下的未排版本(標題「只剩」:協調者記合回點並讀回 release:status 的合回點趨勢)",
       "suggestion": "讀本機對話紀錄的 usage 欄位,每個合回點記一次各包實際 token / 牆鐘 / 必修數 / CI 第一次讀回;預算對實際有讀回與超支動作;防線健康的發現自動開待辦或停下,不只印。",
       "evidence": [
         "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G3 與 4.2",
@@ -10112,7 +10134,7 @@
         }
       ],
       "order": 52,
-      "orderReason": "排 0.1.0-beta.167。延後理由(user 原話):「之外的項目，我覺得可以收在167就收，因為這些項目也都不變畫面且這整個過程會經過我睡覺的時間」(出處:session ad1ba21e 2026-12-15 user 訊息;0.1.0-beta.166 版號被 hotfix 佔用,這一批工作改在 0.1.0-beta.167 做)。原排程:你 2026-12-07 指出 BL-279 的原話被 AI 整理縮窄;0.1.0-beta.161 已落地大半;剩下的 (1) 原話進正本的機械面原排 0.1.0-beta.166:你 2026-12-15 說「此外，如果我的原話合理，確保所有任務的目標都有涵括我的原話」",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-02、G-27、G-28 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:先前定在 167 版。延後理由(user 原話):「之外的項目，我覺得可以收在167就收，因為這些項目也都不變畫面且這整個過程會經過我睡覺的時間」(出處:session ad1ba21e 2026-12-15 user 訊息;0.1.0-beta.166 版號被 hotfix 佔用,這一批工作改在 0.1.0-beta.167 做)。原排程:你 2026-12-07 指出 BL-279 的原話被 AI 整理縮窄;0.1.0-beta.161 已落地大半;剩下的 (1) 原話進正本的機械面原先前定在 166 版:你 2026-12-15 說「此外，如果我的原話合理，確保所有任務的目標都有涵括我的原話」",
       "suggestion": "user 類待辦加「原話逐句覆蓋」欄:source 每一句逐字對到落地處(檔:行)或寫明不在範圍的理由,機器驗每一句都有對到、對到的路徑存在;規格核對以 source 與這張表為基準(work-process 第 2 點)。",
       "evidence": [
         "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G2 與 4.4 第 5 點",
@@ -10130,7 +10152,7 @@
         "2026-12-15 quotes 包 commit c7aebac9:items.json landed 的錨點、goal-coverage.json 手段引用與目標句依據改走 cites 的 scripts/lib/anchored-ref.mjs(檔 + 逐字句恰好一次,行號只是提示)。landed 過渡:原話登記在 LANDED_UNIQUE_AFTER(= QUOTE_CLAIM_AFTER)之後的列要唯一,之前的舊列同句多處先不紅,backlog --check 印還剩幾處(現 26 處),0 處時拿掉過渡(新項 quotes:BL-546);手段過渡自己會關:整張表出現第一條錨點起純 檔:行 → 紅。",
         "2026-12-15 包 cites:scripts/lib/anchored-ref.mjs 提供共用錨點驗證(parseAnchoredRef / verifyAnchoredRef / fixAnchoredRef / anchorFromLine / processRefsInJsonText);owner-claims --fix-moved-cites --include-shared 能修 items.json landed.at 與 goal-coverage means.ref 的行號提示。待 quotes 包把 backlog.mjs:547-552(means.ref 只驗行號在範圍內)與 :183-195(landed 只驗 includes)改成呼叫 verifyAnchoredRef;現況實測:items.json 199 處 landed.at 行號提示已位移、12 處句子對不上或多處(--lenient 看多處)。goal-coverage.json 的 means.ref 46 條全是純 檔:行(沒有句子),需先 anchorFromLine 一次性遷移。"
       ],
-      "verifiedAt": "d944c7adb",
+      "verifiedAt": "2f991b841",
       "quoteCoverage": [
         {
           "source": 0,
@@ -10475,7 +10497,7 @@
       "status": "open",
       "rootCause": "hook-baseline-product-file-debt",
       "title": "會擋的 hook 搬進 PR CI 後,基準裡有 36 格在產品檔(預覽看得見的檔):真違規 17 格、規格寫了理由但沒寫 hook 認的豁免字樣 14 格、需要人判 5 格;都被基準凍住,不讓 CI 紅,但也沒有人在清",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "suggestion": "一次清:(1) 豁免字樣 14 格(O1 O2 O6 O7 O8 O10 S3 S5 P2 P4 P6 N2–N4)補 hook 認的豁免註解與規格出處,行為不變;(2) 真違規 17 格:O4 探針頁小標改用 ExampleSection(依據只剩 tutorial-page.tsx:493,typography.spec.md:27 那半句不成立);V3–V5、V8、V9 非模態浮層 story 加開啟機制或寫 @overlay-open-skip 指向已截到開啟外觀的那一則(M15);V6 Sidebar 家族沒有任何一則截到 sidebar.stories.tsx 的選單與 tooltip,只能補開啟機制、不能寫 skip;V7 tooltip.principles 外層的 DialogTrigger 屬模態浮層(story-rules.md:89)不得加 defaultOpen,tooltip 開啟外觀已在 tooltip.anatomy;R3 R4 展示層說明拿掉 prop 名;R5 R6 補 @story-baseline 出處並比對組裝;N5–N8 四檔程式裡已寫用原料色的理由(標示框第 3、4 色沒有語意色可選 = 規格空白,color.spec.md:48 原料色只給 Tag / Avatar)→ 先補規格再判;N9 scroll-area 換 --info / --success;(3) 需人判 5 格:O3 perf 診斷面板留(加豁免)或連 story 一起移除,S1 S2 S4 S6 間距補規格依據或改 token。清掉的格子同 PR 從基準移除(基準只准縮)。改到預覽看得見的說明文字要上檢視頁。",
       "evidence": [
         "tmp/wip-2026-11-25-backup/notes/b161/reports/trig2a-impl.md「產品真問題」58 格逐格表(檔:行、判定、依據);trig2a 核對者 reports/trig2a-review.md 必修 1 要求逐筆判定",
@@ -10483,7 +10505,8 @@
         "核對者再驗(reports/trig2a-review.md「再驗」附註)更正 4 格依據:O4、V6、V7、N5–N8;V6 比原判重 —— Sidebar 家族沒有任何一則 story 截到 sidebar.stories.tsx:106、:582-583 的選單與 tooltip(anatomy 的 5 處命中是側欄收合狀態),只能補開啟機制,不能寫 skip 指向別則",
         "2026-12-17 tbl 包(這一項本身的工作沒動,規格核對非必修 18 記在這裡):寫入後檢查 check_overlay_open_focus_escape_probe.sh(ds-canonical 的 hooks 資料夾)的豁免字樣 @overlay-open-skip 是「檔案內容有它就整段放行」;這一包把 RoadmapAllInOne 的列操作選單原樣搬位置時照檢查給的修法加了一行這個字樣(DataTable 的範例檔 data-table.stories.tsx),之後有人整檔寫入這個範例檔時,新加的浮層也不會被這支檢查看到。這一包沒有改檢查本身"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G9/quality-design:會擋的 hook 搬進 PR CI 後基準凍住 36 格在『預覽看得見的產品檔』,其中真違規 17 格(O4 探針頁小標、V3–V5/V8/V9 非模態浮層 story 沒有開啟外觀(M15)、V6 Sidebar 家族…)、14 格規格已寫理由卻沒寫 hook 認的豁免字樣、5 格要人判:已知漂移被凍結、沒人在清,與 G9『避免漂移』相違(不改變元件畫面,所以是弱到中的擋)。)。先前:"
     },
     {
       "id": "BL-318",
@@ -10665,7 +10688,8 @@
         "2026-12-18 0.1.0-beta.168 相似 bug 補掃尾段(/scan-similar-bugs,協調者交辦):範圍 = 原掃描(tmp/merge168/reports/simbug-168.md,止於整合 66ac27b97)之後合進 921df5f58 的修正 commit —— bcrumb 3、btnaschild 2、fieldacts 3、表格 B 9(438f81a67 裡的修正部分)、合回工具 6、依改動選 job 1、佔號清理 1、協調者修 CI 紅 8,加修正包 simbugfix / filmsel / ovsizefam / consentrel / consentappr。抽 21 種根因形狀、rg -uu 全庫掃描、不截斷,逐處判同族;報告 tmp/merge168/reports/simbug-168-tail.md(每個修正一列:根因形狀 / 掃描指令 / 命中數 / 判定)。要修 3 條交協調者(原生停用提示說法不實;test-ci-steps-for-changes 在 921df5f58 本機 exit 1 的兩個來源),結果寫進合回 commit 的 Similar-Bugs-Scan 行",
         "2026-12-18 0.1.0-beta.168 收尾:/scan-similar-bugs 兩段(simbug-168 + simbug2 尾段 34 個修正 commit 與 5 個修正包)落在收尾 commit 的 Similar-Bugs-Scan 行;/governance-health 跑了輕量版(dangling infra ref 抓到 mp51 一處已修、skill dead-ref 0、audit 覆蓋矩陣 91 維全分類,遙測近乎空 —— hook-fires 63 bytes、最後一份指標快照 2026-12-06);/canonical-reviewer 沒跑:技能本身寫同 provider 審查不能判 PASS,AGENTS.md「Independent second opinion」只在明確要求時啟動,這一版沒有要求"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-23 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
     },
     {
       "id": "BL-328",
@@ -10717,7 +10741,8 @@
           "oldId": "BL-328-4",
           "text": "reviewPage 排除理由:檢視頁不放的項目要寫理由,由機器擋"
         }
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-07、G-29 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
     },
     {
       "id": "BL-329",
@@ -10960,7 +10985,15 @@
         "defense-health/consumer-impact-unmeasured/0.1.0-beta.167",
         "2026-12-16 0.1.0-beta.167 推最後一輪前 release:status 防線健康點名:使用端欄量不到(協調者草稿 goalrevfix / defense 走收據豁免);同本項合回點讀數量不到一族。BL-583 是只記項,點名不算(scripts/lib/defense-health.mjs openItemsNaming 排除 recordOnly)",
         "defense-health/unmeasured/governance-share/0.1.0-beta.168",
-        "2026-12-18 0.1.0-beta.168 收尾:治理佔比量不到 —— 多筆協調者與包的花費分類(split)讀不到(release:status 列 coord1、rec、coord3、ci、coord4、coord5、dl2、coord6、vite、unify、coord7 等);本版跨三個協調者 session(52112fe1、4bd070fa、93f21afb),其中前兩個在舊帳號,對話紀錄不在本機"
+        "2026-12-18 0.1.0-beta.168 收尾:治理佔比量不到 —— 多筆協調者與包的花費分類(split)讀不到(release:status 列 coord1、rec、coord3、ci、coord4、coord5、dl2、coord6、vite、unify、coord7 等);本版跨三個協調者 session(52112fe1、4bd070fa、93f21afb),其中前兩個在舊帳號,對話紀錄不在本機",
+        "2026-12-19 bl706 再驗(notes/b168/bl706/review.md「再驗」)記追蹤三條要在本項收:R1 反例 CE1 / CE5(空檔判定只跟窗尾最晚那筆比、被包住的那筆把空檔清掉;defense-health.mjs:527、:532)與 :475、:486-487 兩句說法不實;R2 規格核對花費 :613、治理佔比每包 :744 的空檔判斷沒有測試守;R3 CE2 某份紀錄在帳本第一筆就帶 since、開頭那段沒讀到(b161-final 940 則 / 20 次擋下、165-mp1 2781 / 129、167-mp1 195 / 16)",
+        "同族併入(bl706 原佔號 BL-NEW-2):0.1.0-beta.162 合回點紀錄 mp10 → mp11 同一份紀錄 6af75281 有一段沒讀到(2026-12-11T16:01:00Z 到 17:52:14Z):往回加到 162 的判回覆文字檢查 [ID]、[M10]、[M10b]、[r1-mid] 只改說法比例量不到",
+        "同族建議(bl706):用 scripts/tools/agent-token-readback.mjs 同一支累加器從那份對話紀錄補讀那一段(工具算、不手填),或查明 mp10 的 until 為什麼停在 16:01、那一段算在哪一份帳;補上之前這四支照實列量不到",
+        "defense-health/unmeasured/stop-reword/ID",
+        "defense-health/unmeasured/stop-reword/M10",
+        "defense-health/unmeasured/stop-reword/M10b",
+        "defense-health/unmeasured/stop-reword/r1-mid",
+        "2026-12-19 bl706 修正輪(8695ee841):scripts/lib/defense-health.mjs countLedgerReadings 判出整份合回點紀錄只有 162 mp11 前面有空檔;規格核對讀原始紀錄,那一段有 176 則回覆、14 次擋下(都沒有標籤)。168 自己的擋下帳沒有空檔([M10] 6 / 5),只有往回加的樣本碰到 162"
       ],
       "verifiedAt": "2f991b841",
       "parts": [
@@ -10976,7 +11009,8 @@
           "oldId": "BL-338-3",
           "text": "版預算與上限:開工在 ledger.json caps 寫這一版的版預算,162 收尾有第三筆實測後定預設上限(步驟 C3)"
         }
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-04、G-05 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
     },
     {
       "id": "BL-339",
@@ -11036,7 +11070,8 @@
           "quote": "好奇ds有那麼多ci是合理的嗎？主因是因為AI無法時時刻刻都按照規範所以才需要每個規則都有機械閘才能確保產出？",
           "ref": "0.1.0-beta.161 對話(session 9bca3397,2026-12-07T12:35Z);162 協調者 2026-12-11 從該對話紀錄逐字核對"
         }
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-341",
@@ -11167,7 +11202,8 @@
         "0.1.0-beta.162 ci2 包 bbe9d230:scripts/lib/data-table-content-metrics.mjs captureGapLimitMs(dpr1 100ms / dpr2 130ms)、scripts/lib/scroll-perception-budget.mjs STALL_FRACTION / CONTROL_PEAK_PX_S=1500 / CONTROL_DPR=2 / stallToleranceMs、test-data-table-scroll-perception.mjs 單元判定表(含三則 CI 紅的逐次形狀重播)與對照組改 --peak=1500 --dpr=2;本機 10 種閘變體(dpr1/dpr2 × peak 1500/3000/4500、bursts、wheel)皆 exit 0,對照組連跑 5 次皆兩行 PASS(弄壞的那面都紅)。--unit-only exit 0。CI 讀回(同一 runner 多輪)待合回點推送後;b4828dc3 補 CONTROL_PEAK_PX_S 的 @value-source(gate-reachability 門檻出處)",
         "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):PR 190 全套 run 49015900911,job『Verify browser(DataTable perception gates)』(150766402013,970 秒)對照組 on 量到 delay 214.9ms / 28 幀、ink 留白 18 幀,兩種都紅;同分支另 3 輪全套同 job 也綠(49004325561 / 49010005778 / 49013132522),4 輪皆非慢機器樣本,『與機器速度無關』仍待慢 runner 才讀得到。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:"
     },
     {
       "id": "BL-346",
@@ -12434,7 +12470,8 @@
       "evidence": [
         "wip/rowrules 0a89df51:item-anatomy.spec.md「列後面的東西:三個位置」的「怎麼寫」表 MenuItem 欄兩格寫「尚未提供」,同段最後一條列出「MenuItem 的名字後面與第二行行尾;「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換;DropdownMenu 的 badge 單獨放第一行行尾」;menu-item.spec.md「後綴的位置與對齊」同。DS 內目前沒有需要這兩個位置的選單範例。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-371",
@@ -13452,7 +13489,8 @@
         "dverify 2026-12-09 PR #190 預覽(建置自 ab59e744),Storybook 外框(manager)開 Combobox「展示」說明頁、逐一點開量 欄位 vs 選單:視窗 640(預覽區 370)→ 一般範例欄位 228、選單 240,左緣齊、右緣凸出 12(16 處);「分組與最小寬」選單 320 放不下被推回視窗,左緣往左偏 29、右緣凸出 91;同一寬度開單獨範例(預覽區同 370;量了一般、搜尋、選項前綴、分組與最小寬 4 則 6 個觸發點)→ 欄位 338 / 288、選單同寬,左右都齊;「分組與最小寬」選單 320 從左緣齊著往右多 120、沒被推。視窗 720(預覽區 420)起說明頁一般範例也齊(欄位 278)(scratchpad dverify/b-cb-manager-narrow.json、b-canvas-370.json)",
         "說明頁欄位寬 ≈ 預覽區寬 − 142(375 → 233、370 → 228、420 → 278),單獨範例 ≈ 預覽區寬 − 32(375 → 343、370 → 338):欄位窄過 240 的門檻說明頁在預覽區約 382px、單獨範例約 272px —— 這段寬度之間正好是「說明頁不齊、單獨範例齊」",
         "其餘條件都齊(左緣差 0、間距 8±0.3):iframe 說明頁 768 / 1024 / 1440、外框 1024 / 1280 / 1440、Firefox 1280 / 1440、裝置像素比 2、開後捲 120、defaultOpen 範例等 3 秒 / 8 秒與整頁捲 600、觸發點貼視窗上 / 下緣、範例框工具列放大兩下(transform scale 1.5625)/ 縮小兩下(0.64)、祖先只有單位矩陣 transform;協調者 probe5(390 / 768 / 1000 / 1440)同。沒測:Safari(本機沒裝 WebKit)、user 本機",
-        "照設計就不齊、說明頁與單獨範例一樣的三種(不是 user 說的差別):「分組與最小寬」欄位 200、選單 320(寬視窗右緣多 120);「在表格裡」欄標題選單靠右對齊(左緣 −164);「不限 + 窄欄位換行」欄位 176、選單 240"
+        "照設計就不齊、說明頁與單獨範例一樣的三種(不是 user 說的差別):「分組與最小寬」欄位 200、選單 320(寬視窗右緣多 120);「在表格裡」欄標題選單靠右對齊(左緣 −164);「不限 + 窄欄位換行」欄位 176、選單 240",
+        "2026-12-19 協調者全掃該做卻沒排 168 的項(第 61 輪 2041c8cab 的 commit 訊息點名):本項重現的情況照現行規格(select-menu.spec.md:86 選單寬 = max(欄位寬, 240))可能不是錯,還沒排版本;收尾決策頁前由協調者判是 bug 還是照規格"
       ],
       "quoteCoverage": [
         {
@@ -13462,7 +13500,7 @@
           "reason": "窄視窗條件下重現、原因照現行規格(evidence);等 user 確認看到的是不是這個情況再決定改不改,還沒有落地處"
         }
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-376",
@@ -13484,7 +13522,7 @@
         }
       ],
       "order": 60,
-      "orderReason": "你 2026-12-09 說「把我有特別提點過或是跟你討論過或是我有主動揪出的先做」:漂移是你要我看的、條目多是 AI 找到的,排在你揪出的可打字欄位、說明頁對齊與 cifix190 之後;各包裡碰到你定過主題的條目先做(H-04 / L-42 Empty、M-03 / M-18 / M-20 / L-39 頭像、M-17 側欄)",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:你 2026-12-09 說「把我有特別提點過或是跟你討論過或是我有主動揪出的先做」:漂移是你要我看的、條目多是 AI 找到的,排在你揪出的可打字欄位、說明頁對齊與 cifix190 之後;各包裡碰到你定過主題的條目先做(H-04 / L-42 Empty、M-03 / M-18 / M-20 / L-39 頭像、M-17 側欄)",
       "suggestion": "照 drift-audit-162.md 的 8 包順序做(包 1 出貨文件最先;包 7 列零件等 wip/rowrules 合回後再動)。協調者 12/9 重判的 7 題(M-19、M-02、L-05、L-21、L-12、L-39、L-03)dverify 查證都成立、都是照既有正本做的工程,不問 user;其中 M-02、L-03、L-05、L-12 會改到畫面或字,做的包要記變更帳本並給預覽。每包第 0 步對最新 pkg/b162 重驗自己的條目(查證報告 notes/b162/reports/drift-verify-162.md)。",
       "evidence": [
         "稽核 notes/b162/reports/drift-audit-162.md(基準 f82ac393,79 條:高 4 / 中 29 / 低 46);查證 notes/b162/reports/drift-verify-162.md(dverify,HEAD ab59e744):逐條重讀兩邊原文,15 條推論改實證(H-03 暗色量到拖影與跳過連結底色 oklch(1 0 0 / 0.08)、M-01 每則 AppShell 範例 2 個 banner、L-13 量到 57 / 69、M-18 量到頭像寬 0 等),同族全掃不截斷",
@@ -13507,7 +13545,7 @@
           "reason": "78 條真問題逐條查證後登記成 8 項(每項 parts 一條一列、附 檔:行),合回點套進待辦正本"
         }
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-377",
@@ -14073,7 +14111,8 @@
         "defense-health/merge-point/ci-first-red",
         "2026-12-13 協調者:合回點 CI 第一次讀回 mp11(run 48956254584)16 個 job 紅、mp12(run 49010005778)11 個 job 紅,兩輪共同的是 DataTable 像素基準 —— mp11 紅在「Build the reference (main) Storybook」、mp12 紅在閘本身,根因都是 git-path-at-rev 只走第一父(e67e907e2 / 1db5af865 / 42222aeb2 改成走整段歷史 + bornAfter),修後 PR 190 全套 run 49015900911 六片全綠;其餘 mp11 的治理控制面 / hook 重播 / nightly harness 與 mp12 的 Verify static(owner-claims 行號,25f7f4ab6)、a11y axe(28120206c)都已修;Verify authority candidate 是提示性必紅形狀(BL-293)。這個鍵留在本項,直到下一個合回點 CI 首讀綠"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-386",
@@ -15183,8 +15222,9 @@
           "ref": "協調者 rsafix 實跑"
         }
       ],
-      "valueGate": "recordOnly",
-      "verifiedAt": "84eb821f7"
+      "valueGate": "③",
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-02 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:"
     },
     {
       "id": "BL-394",
@@ -15513,7 +15553,8 @@
         "0.1.0-beta.162 ci2 包核對必修 c47d509d:同類「原始碼字面對不上、每次必紅」再補 4 處帶 SELFTEST_STALE_MARKER(ds-source-harness 依賴環境沒套上 / 突變目標沒打包、i18n-en-us-labels Popover 墊片、form-validation-contract 突變目標沒打包),共 13 處;ci-workflow-scope.test.mjs 家族判準加「(突變 / 墊片 / 環境)沒套上」、下限 13,頁面上量到的「密度沒套上」「對照組沒套上」不算(對照斷言);拿掉 form-validation 那一處標記 → 測試紅並指名該檔:行",
         "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):PR 190 全套 run 49015900911 的 main 上舊版 ci-instrument-rerun(run 49019576431,job 150777719648)判 rerun=false(帶標記 0 個、fan-in 紅 1、擋下 1),且把『Full suite(合併前 exact head 全套)』當一般失敗擋下 —— 162 的匯總名單改動要合回 main 後的下一次真實儀器失效才讀得到。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:"
     },
     {
       "id": "BL-404",
@@ -15751,8 +15792,8 @@
         }
       ],
       "order": 32,
-      "orderReason": "你 2026-12-10 剛定、而且是你揪出的;合回點之後第一批開包(你 2026-12-09「把我有特別提點過或是跟你討論過或是我有主動揪出的先做」)",
-      "verifiedAt": "84eb821f7"
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:你 2026-12-10 剛定、而且是你揪出的;合回點之後第一批開包(你 2026-12-09「把我有特別提點過或是跟你討論過或是我有主動揪出的先做」)",
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-412",
@@ -15766,9 +15807,10 @@
       "evidence": [
         "2026-12-10 user 問「所以把信箱清掉?還是該信箱是有目的的?」後查:git grep 797 次全部是「GoogleDrive-<信箱>」路徑的一部分(雲端硬碟同步資料夾名),沒有一處是刻意寫的聯絡信箱;分布 .claude/logs 14+8+4、.claude/scratch 7、governance/planning 6、governance/backlog/items.json 1(第 966、968 行附近的證據字串)。另外 commit 作者欄有「ajenchen <同一信箱>」「ajenchen <另一個 Gmail>」與兩個本機帳號名,都已在公開歷史裡。",
         "0.1.0-beta.162 ci2 包 b2988973:.claude/logs 27 檔、.claude/scratch 7 檔、governance/planning 7 檔共 805 處換成 repo 相對路徑 / 「.」/ <… 專案資料夾> 佔位(JSON 全可解析);scripts/repository-hygiene-invariant.mjs R10 developerHomePathViolations(字面與 check-provider-neutral-ssot-residue.mjs 同一個,配對測試逐字比;佔位帳號名與 pendingRemovals 住 repository-hygiene-policy.json);兩面對照:判定停用 → 配對測試紅、把修好的 log 換回舊版 → R10 指名該檔:行、拿掉 pendingRemovals → 指名 items.json:966 / 968,各自還原後 exit 0。歷史與 commit 作者欄未改寫;b4828dc3 修 owner-claims C6 行號位移(repository-hygiene-invariant.mjs:48 / :228)與 R10 @implements + --stamp-files",
-        "0.1.0-beta.162 ci2 包核對必修 c47d509d:R10 前導邊界改成「前面不是路徑字元(英數 . _ ~ / -)」,兩份字面(repository-hygiene-invariant / check-provider-neutral-ssot-residue)同步、配對測試連旗標一起比;POSIX 段大小寫照實(否則 ↑↓/Home/End 9 處假紅)、掃描用字面自己的旗標;判定表加「」/ 中文緊貼 / [ ] / <code> / 小寫 /users/ 五格紅、接在別的路徑後 / Home/End 兩格綠。前導改回舊寫法 → 「」那一格紅;改完全 repo 仍只有 items.json 待合回點清的 2 處"
+        "0.1.0-beta.162 ci2 包核對必修 c47d509d:R10 前導邊界改成「前面不是路徑字元(英數 . _ ~ / -)」,兩份字面(repository-hygiene-invariant / check-provider-neutral-ssot-residue)同步、配對測試連旗標一起比;POSIX 段大小寫照實(否則 ↑↓/Home/End 9 處假紅)、掃描用字面自己的旗標;判定表加「」/ 中文緊貼 / [ ] / <code> / 小寫 /users/ 五格紅、接在別的路徑後 / Home/End 兩格綠。前導改回舊寫法 → 「」那一格紅;改完全 repo 仍只有 items.json 待合回點清的 2 處",
+        "2026-12-19 協調者重判(notes/b168/recordonly-rejudge-168.json):實質做完 —— .claude/references/repository-hygiene-policy.json:33 pendingRemovals 已是 [],R10 在 scripts/gates/static/repository-hygiene-invariant.mjs:38;結項要在 ds-changes.json 對應條目登記,留到 168 收尾"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-413",
@@ -16171,7 +16213,7 @@
       "kind": "consumer-report",
       "rootCause": "account-menu-identity-header-second-line",
       "status": "blocked",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "userHold": {
         "date": "2026-07-30",
         "quote": "1.我覺得先不動",
@@ -16185,7 +16227,8 @@
         "這次的需求就是 :85 那個 RFC(第二行)再加頂列頭像 / 狀態;N29 未登記進待辦正本,本項補登",
         "世界級(備題用):account-menu.tsx:73 自己引的 shadcn nav-user.tsx:70-81 頂列 = Avatar + name + email(https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/blocks/sidebar-07/components/nav-user.tsx#L70-L81);Polaris TopBar UserMenu name + detail(https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/TopBar/components/UserMenu/UserMenu.tsx)"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-30 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:"
     },
     {
       "id": "BL-425",
@@ -16193,7 +16236,7 @@
       "title": "在線狀態點只用顏色分四種(線上 / 離開 / 忙碌 / 離線):色弱看不出差別(WCAG 1.4.1),下游要的「勿擾」跟「忙碌」同色也沒有外觀可用 —— 要 user 定狀態外觀與要不要加勿擾",
       "kind": "consumer-report",
       "rootCause": "presence-vocabulary-color-only-four-states",
-      "status": "blocked",
+      "status": "in-progress",
       "valueGate": "①",
       "suggestion": "照 triage-tt1211.md「決策題草稿 A」出題,附前後圖:我推丙 —— 照 Teams / Fluent:五種外觀(線上打勾、忙碌實心、勿擾紅底白橫線、離開時鐘、離線打叉),新增 do-not-disturb;下游六個選項對到五種外觀(馬上回來與顯示為離開都用離開,Teams 自己就是同一個圖示),差別靠選單列文字。拍板後跟 BL-426 同一包做:Avatar status、ProfileCard status 與文案、公開狀態點、avatar.spec.md「Status」各段、token、閘(每種狀態兩兩不同形狀 + 拿掉形狀會紅)",
       "evidence": [
@@ -16202,15 +16245,21 @@
         "DS 自己的稽核規則:ds-canonical/skills/product-ui-audit/references/audit-checks.md:226-230 Check 6.3「只用紅色 / 綠色 傳 error / success 無 icon 或 label → 色盲不可辨」P1;tag.spec.md:281 同義",
         "WCAG 2.2 SC 1.4.1「Color is not used as the only visual means of conveying information…」(https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)",
         "世界級:Teams 官方圖示表 —— Busy 實心紅圈、Do not disturb 紅圈白線、Away 與 Be right back 同一個黃時鐘、Appear offline 灰圈打叉(https://learn.microsoft.com/en-us/microsoftteams/presence-admins);Fluent PresenceBadgeStatus 八種、每種各自一組圖示(PresenceBadge.types.ts:5-13、presenceIcons.ts,https://github.com/microsoft/fluentui/tree/master/packages/react-components/react-badge/library/src/components/PresenceBadge);Atlassian Presence = online | busy | focus | offline,8×8 圖形狀各不同:實心、白槓、靶心、空心圈(https://unpkg.com/@atlaskit/avatar/dist/types/types.d.ts、https://unpkg.com/@atlaskit/avatar/dist/es2019/presence.js)",
-        "回報那句「BRB 與 Appear away 會同色(Teams 用圖形分)」部分不實:Teams 這兩個是同一個黃時鐘,只有 Busy / Do not disturb 用形狀分"
+        "回報那句「BRB 與 Appear away 會同色(Teams 用圖形分)」部分不實:Teams 這兩個是同一個黃時鐘,只有 Busy / Do not disturb 用形狀分",
+        "2026-12-19 user 解除暫緩(原話見本項 source,第 63 輪登記);原 userHold:{\"date\":\"2026-12-11\",\"quote\":\"先不管\",\"ref\":\"DS 0.1.0-beta.162 對話(協調者 session;user 引協調者那句「在線狀態點目前只靠顏色分四種,色弱的人分不出來(違反 WCAG 1.4.1)。要不要加形狀,以及要不要多一種「請勿打擾」。公開的在線點元件跟這題同一包,一起做。」後回覆)\"};原 blockedReason:user 2026-12-11 說「先不管」(引的是狀態點加形狀、多一種請勿打擾、公開在線點元件同一包那一句):不主動開工、不出題、不研究,user 自己提起才拿出來"
       ],
-      "userHold": {
-        "date": "2026-12-11",
-        "quote": "先不管",
-        "ref": "DS 0.1.0-beta.162 對話(協調者 session;user 引協調者那句「在線狀態點目前只靠顏色分四種,色弱的人分不出來(違反 WCAG 1.4.1)。要不要加形狀,以及要不要多一種「請勿打擾」。公開的在線點元件跟這題同一包,一起做。」後回覆)"
-      },
-      "blockedReason": "user 2026-12-11 說「先不管」(引的是狀態點加形狀、多一種請勿打擾、公開在線點元件同一包那一句):不主動開工、不出題、不研究,user 自己提起才拿出來",
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(①:user 2026-12-19「bl425可以參考workspace的設計來看要如何符合我們一致的ds設計語言」(本項 source)解除 2026-12-11「先不管」的暫緩;狀態外觀先研究 workspace 現行做法與 ≥3 家一手來源,對齊 DS 既有 status token 與 Avatar / ProfileCard 規格,真取捨進決策頁)",
+      "source": [
+        {
+          "date": "2026-12-19",
+          "quote": "bl425可以參考workspace的設計來看要如何符合我們一致的ds設計語言",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息",
+          "goal": {
+            "notTaken": "單一元件的設計做法,不是長期目標"
+          }
+        }
+      ]
     },
     {
       "id": "BL-426",
@@ -16218,7 +16267,7 @@
       "title": "在線狀態點沒有公開元件:同一個點在 Avatar 與 ProfileCard 各寫一份(色表也兩份),產品放進選單列前綴只能自己拿 --status-* 畫",
       "kind": "consumer-report",
       "rootCause": "presence-dot-not-a-public-primitive",
-      "status": "blocked",
+      "status": "in-progress",
       "valueGate": "③",
       "suggestion": "抽成一個公開的狀態點元件(命名照 naming-conventions 三重測試),Avatar 右下角與 ProfileCard 狀態列都改用它,色表只留一份;選單列照 menu-item.spec.md:39 放進 startContent(節點 16px 對 ICON_SIZE)。外觀照現行(ProfileCard 狀態列 10px 點 / Avatar 依尺寸),BL-425 拍板後只改這一處;最好跟 BL-425 同一包,BL-425 拖久就先照現行外觀單獨做。閘:DS 內除了這個元件不得再寫 var(--status-N)(N∈{online,away,busy,offline})圓點(同族全掃),兩面對照",
       "evidence": [
@@ -16228,15 +16277,21 @@
         "插槽已有:menu-item.spec.md:39 startContent 明列「status 組合點等」,DropdownMenu 四種 item 都有(dropdown-menu.tsx:428-433)",
         "M17:同一個點的寫法 DS 兩處 + 下游一處 = 三處",
         "世界級:Fluent 公開 PresenceBadge(https://github.com/microsoft/fluentui/tree/master/packages/react-components/react-badge/library/src/components/PresenceBadge);Atlassian @atlaskit/avatar 具名匯出 Presence(https://unpkg.com/@atlaskit/avatar/dist/types/index.d.ts)",
-        "價值閘 ③ 照 coord-tt1210-drafts.json BL-422 同一判準(user 2026-12-10 原話)判修-順手"
+        "價值閘 ③ 照 coord-tt1210-drafts.json BL-422 同一判準(user 2026-12-10 原話)判修-順手",
+        "2026-12-19 user 解除暫緩(原話見本項 source,第 63 輪登記);原 userHold:{\"date\":\"2026-12-11\",\"quote\":\"先不管\",\"ref\":\"DS 0.1.0-beta.162 對話(協調者 session;user 引協調者那句「在線狀態點目前只靠顏色分四種,色弱的人分不出來(違反 WCAG 1.4.1)。要不要加形狀,以及要不要多一種「請勿打擾」。公開的在線點元件跟這題同一包,一起做。」後回覆)\"};原 blockedReason:user 2026-12-11 說「先不管」(引的是狀態點加形狀、多一種請勿打擾、公開在線點元件同一包那一句):不主動開工、不出題、不研究,user 自己提起才拿出來"
       ],
-      "userHold": {
-        "date": "2026-12-11",
-        "quote": "先不管",
-        "ref": "DS 0.1.0-beta.162 對話(協調者 session;user 引協調者那句「在線狀態點目前只靠顏色分四種,色弱的人分不出來(違反 WCAG 1.4.1)。要不要加形狀,以及要不要多一種「請勿打擾」。公開的在線點元件跟這題同一包,一起做。」後回覆)"
-      },
-      "blockedReason": "user 2026-12-11 說「先不管」(引的是狀態點加形狀、多一種請勿打擾、公開在線點元件同一包那一句):不主動開工、不出題、不研究,user 自己提起才拿出來",
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「Bl426確保大小與擺放的位置有跡可循，符合ds一致的設計語言,然後再看要如何讓消費者方便使用但又不與現行任何ds設計原則有衝突」(本項 source)解除暫緩;大小與擺放位置從 DS 既有規格推導並附出處,公開元件的接口不得與現行 DS 原則衝突)",
+      "source": [
+        {
+          "date": "2026-12-19",
+          "quote": "Bl426確保大小與擺放的位置有跡可循，符合ds一致的設計語言,然後再看要如何讓消費者方便使用但又不與現行任何ds設計原則有衝突",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息",
+          "goal": {
+            "notTaken": "單一元件的設計做法,不是長期目標"
+          }
+        }
+      ]
     },
     {
       "id": "BL-427",
@@ -16483,7 +16538,8 @@
         "93067cc4:git grep eslint-plugin -- .github scripts/ci-steps-for-changes.mjs 0 筆;根 package.json 沒有跑 packages/eslint-plugin 測試的指令(workspaces = packages/* 與 apps/*,CI 不跑 npm test --workspaces);packages/eslint-plugin/package.json 的 test = node --test \"tests/*.test.js\"(80 個測試,本機約 3 秒)。CI 只在 check:react-hooks(eslint.config.mjs)對 DS 原始碼跑 no-undefined-tailwind-utility —— 那是「DS 沒有錯字」的綠,不是「規則還會紅」的證明。"
       ],
       "suggestion": "ci2 包合回後(.github/workflows/ci.yml 與 scripts/ci-steps-for-changes.mjs 目前由 ci2 凍結):verify-static 加一步 npm test --prefix packages/eslint-plugin(或 node --test packages/eslint-plugin/tests/*.test.js),ci-steps-for-changes 的對照把 packages/eslint-plugin/** 對到這一步;加之前把 no-undefined-tailwind-utility 的判定改成永不回報跑一次確認那一步會紅。",
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-434",
@@ -16682,7 +16738,8 @@
         "① 判留著:A(.github/workflows/ci.yml:4559「Execute protected-base governance policy against candidate data」)跑的是 protected main 那一份 trusted/scripts/audit-workflow-security.mjs 與 governance-anchor-version-projection.mjs,稽核候選的資料;B(ci.yml:740「Focused governance and release SSOT checks」)跑候選自己那一份(含 npm run audit:workflow-security)。ci.yml:747-749 寫明這是刻意的兩份(main 那份在 verify-authority-candidate、標「提示性」,候選自己那份在必過的 B);【AI 推導】PR 改弱稽核程式本身時只有 A 看得到,而 A 是提示性的(規格核對 miscgov-review.md N2)。一起紅的兩次(run 48736256031 a1e4f9fa、48532880287 311c70e8)B 的失敗是 governance snapshot / control-plane check 漂移;只 B 紅一次(48010296584)、B 被跳過一次(48791892221)。合併進 B 或退場都會失去「用 base 那一份程式驗候選」這個性質 → 留著",
         "② 判留著,而且不是同一個上游壞掉:兩次一起紅(run 48791892221 62e47c1c、48123080810 eefd50dc)A 的 Storybook 建置都成功(日誌「Storybook build completed successfully」),A 紅在「加了 story 沒重生」—— 一次是 ds-story-manifest.json 漂移(totalStories 1187 → 1190),一次是 a11y 基線 story 清單 1246 ≠ 建置 1247(mask-hole-paint-probe);B 同兩次紅在同一件事的前提(清單不同就拒絕判定,ci.yml:128-129 寫明這是 B 的前提、清單規則只由 A 守)再加上真的新 axe 違規(48791892221 standalone-link color-contrast 0 → 1;48123080810 也列出新的對比違規)。A 還守 llms.txt、第三方授權聲明、manifest,B 不看;B 抓 axe 違規,A 不看 —— 只在「加 story 沒重生」這一點同時紅,是設計上的前提關係,不是兩道在驗同一件事 → 兩道都留著,不改 ci.yml"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-440",
@@ -16761,7 +16818,8 @@
         "defense-health/check-total/scripts-mjs/907",
         "2026-12-18 0.1.0-beta.168 收尾:scripts 下 .mjs 支數 v0.1.0-beta.167 895 → 907(+12),交 /knowledge-prune D1 檢查版判新加的有沒有既有的可併或該退場"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-443",
@@ -18326,7 +18384,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "d944c7adb",
+      "verifiedAt": "2f991b841",
       "valueGate": "③",
       "rootCause": "「該跑元件品質關卡」的條件拿「components 底下新增了 .spec.md」代替「新增了一個元件」(M37 代理):從既有規格原文搬出的子規格也是新檔,就被當成新元件",
       "title": "元件品質關卡(與它串起的 code-quality / performance / ux / visual 稽核)把搬出來的子規格當成新元件:0.1.0-beta.162 的 Field/field-interaction.spec.md 是從 field-controls.spec.md 原文搬出(BL-373),沒有新元件,release:status 仍列 5 個該跑",
@@ -18343,7 +18401,8 @@
       "goalLink": {
         "block": "worth-it",
         "component": "worth-check"
-      }
+      },
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-461",
@@ -18424,7 +18483,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "d944c7adb",
+      "verifiedAt": "2f991b841",
       "valueGate": "③",
       "rootCause": "成品頁的 spec-restored 排除只驗「引的那行規格在上一個發布 tag 存在、所在段落沒變」,不驗那行跟被排除的改動有沒有關係 —— 拿無關的一行就能把一處看得見的改動排出成品頁",
       "title": "成品頁排除理由 spec-restored 驗得太鬆:引的規格行跟被排除的改動無關也能過(治理包規格核對 b 項;審查者 e3 拿 frontmatter 那一行就過)",
@@ -18437,7 +18496,8 @@
       "goalLink": {
         "block": "takeover",
         "component": "take-page"
-      }
+      },
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-463",
@@ -18482,7 +18542,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "d944c7adb",
+      "verifiedAt": "2f991b841",
       "valueGate": "③",
       "rootCause": "成品頁判「這段規格只改了指向別處的路徑」的函式認不出三種寫法 —— 反引號裡帶空格的 node scripts/... 指令、規格開頭欄位的 script: 路徑、太大的段落超過比對上限(每一行單看都只是指標)—— 只改路徑的規格段因此被當成內容變更上頁",
       "title": "成品頁:只改路徑的規格段認不出三種寫法,被當成內容變更放上頁(0.1.0-beta.162 有 5 段)",
@@ -18494,7 +18554,8 @@
       "goalLink": {
         "block": "takeover",
         "component": "take-page"
-      }
+      },
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-466",
@@ -18527,8 +18588,8 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "d944c7adb",
-      "valueGate": "recordOnly",
+      "verifiedAt": "2f991b841",
+      "valueGate": "②",
       "title": "檢視頁發布閘把 Claude Docs 的工具名寫死成 mcp__claude_ai_Claude_Docs__*:connector 名不同的環境(本 session 是 mcp__<id>__batch)hook 不會被派到",
       "rootCause": "registrations.json:51 與 review-page-guard.mjs:52-54 各手寫一份工具名、沒有測試把兩邊綁在一起;入口測試直接指定群組,沒測「這個工具名會不會被派到這個 hook」(M37:拿名字當性質)",
       "suggestion": "派送改認 Docs 工具的形狀(server 名可變、工具名 batch / update / create)或由 adapter 產生器依 provider 實際的工具名產 matcher;補「實際工具名 → 派到 review-page 守門」的兩面對照。判只記:本版發布檢視頁只走 claude-artifacts(matcher 有列、hook 派得到);改用 Docs 發布前要先修",
@@ -18538,7 +18599,8 @@
       "goalLink": {
         "block": "takeover",
         "component": "take-page"
-      }
+      },
+      "orderReason": "排 0.1.0-beta.168(②:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G8/take-page:檢視頁發布閘 matcher 寫死 mcp__claude_ai_Claude_Docs__*(packages/design-system/ds-canonical/hooks/registrations.json:51 仍是),本 session 實際的 Docs 工具名是 mcp__<id>__batch/update/create,hook 派不到:改用 Docs 發布檢視頁時『由機器決定放哪些、不該看的不放』的守門整條失效。G)。先前:"
     },
     {
       "id": "BL-468",
@@ -19175,7 +19237,8 @@
         "block": "quality",
         "component": "quality-classes"
       },
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-486",
@@ -19204,7 +19267,8 @@
         "block": "quality",
         "component": "quality-classes"
       },
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:"
     },
     {
       "id": "BL-487",
@@ -19256,7 +19320,7 @@
         "2026-12-14 研究交件完成、可派工項登記:T1 BL-493、T2 BL-494、T3 BL-495、T4 BL-496、T5 BL-497、T6 BL-498、T7 BL-499、T10 BL-500、T11 BL-501;T8 併入 BL-212 / BL-055 / BL-311;T9 併入 BL-338;T12(主資料夾 .claude/settings.json)由 BL-492 修自家守門,163 發版、主資料夾更新後寫入時需 user 在平台權限提示核准一次(account-holder-platform-action);T13 prototype / delivery-handoff 不設 disable-model-invocation(只省約 0.3%,會讓 user 的自然語言觸發語失效)、T14 C11 低優先項,價值閘都不是 user 看得到的錯、不是 CI 紅,只記追蹤"
       ],
       "order": 79,
-      "orderReason": "你 2026-12-13 說「以上是一個新的待辦研究，你有空就可以開始做」:排在 BL-011 / BL-481 與發版鏈修正(BL-486 / BL-487)之後開始(2026-12-14 已研究交件、可派工項登記為 BL-493–BL-501);本項剩餘範圍:未排版本(剩餘範圍待重讀)",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:你 2026-12-13 說「以上是一個新的待辦研究，你有空就可以開始做」:排在 BL-011 / BL-481 與發版鏈修正(BL-486 / BL-487)之後開始(2026-12-14 已研究交件、可派工項登記為 BL-493–BL-501);本項剩餘範圍:未排版本(剩餘範圍待重讀)",
       "quoteCoverage": [
         {
           "source": 0,
@@ -19283,7 +19347,7 @@
           "reason": "研究還沒開始(排在 0.1.0-beta.163 的 BL-011 / BL-481 之後);做法見 suggestion (1)–(5)"
         }
       ],
-      "verifiedAt": "375164f8"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-489",
@@ -19347,7 +19411,8 @@
         "defense-health/overlap/Verify static(tsc + tests + build) › Static gates that used to run only nightly",
         "2026-12-18 0.1.0-beta.168 收尾 release:status(預合鏈頂 921df5f58)檢查重疊新候選 6 對(上面 6 鍵,最近 82 次 PR CI 的一起紅讀數),都還沒照 /knowledge-prune D1 檢查版判;本版收尾不判,由本項接手點名(判留要記理由、判併交 BL-442 同族)"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-491",
@@ -19430,7 +19495,8 @@
         "2026-12-15 0.1.0-beta.166 包 tokens 第三輪:user 重新登入後照預先登記的設計實跑乙的 A/B(題目、判分規則、通過條件跑前寫死,sha256 8175d3d3…;全文在證據檔 3e)。A = meta-patterns 全文常駐、B = 每條一行索引(46,065 → 3,678 bytes,全文用到才讀);claude -p Opus 5.5、10 題 × 2 組 × 2 次、Sonnet 盲判。結果:套到 A 18 / B 18、誤套 A 1 / B 1、「A 兩次都套到 B 兩次都漏」0 題 → 通過。B 每次作答少 24%(0.299M → 0.228M),開場 context 40,831 → 20,358 token;B 20 次中 5 次自己讀了全文。花費合計約 10.8M 總 token(上限 60M)、作答牆鐘 6.4 分。限制:Q7(M36(b))兩組都 0/2 —— 題目撞到 work-process.md「適用」改安全掃描放行清單要先講清授權範圍,代理照現行規則做是對的、是出題漏查;9 題兩組都滿分(天花板);只測 Opus、沒有 hook 與記憶。meta-patterns.md 本輪仍一字未動:改成索引版要動 95 處 @implements、37 處行號引用、A6 / A7 與 meta-test、CLAUDE.md、AGENTS.md Rule Index,且 govdocs / placement 同時改 AGENTS.md 與 A6,本包牆鐘預算早已用完,交棒(做法在證據檔 3d)。",
         "2026-12-15 0.1.0-beta.166 包 tokens 第四輪(協調者指示補跑 Sonnet 組):預先登記跑前寫進證據檔 3e(sha256 4642c031…;與第一組只差作答模型 claude-sonnet-5-5、Q7 換成不涉及安全掃描清單的自家 hook 鎖、同時 2 支、上限 15M)。結果:套到 A 20 / B 15、誤套 0 / 0、「A 兩次都套到 B 兩次都漏」1 題(Q1 M8 跨類別外推:B 兩次都直接把裁示套到選取格)、B 另有 Q4 / Q5 / Q8 各漏 1 次 → 不通過。B 組 20 次 0 次去讀全文(Opus 組是 5 次),「用到才讀」在 Sonnet 上沒有發生。花費:作答 A 2.71M / B 1.80M(每次 0.136M → 0.090M)、判分 0.20M,合計約 4.7M;作答牆鐘 5.5 分。兩組合起來不通過 → meta-patterns.md 維持全文常駐,證據檔 3d 的落地做法不執行(只留作參考)。"
       ],
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-495",
@@ -19506,7 +19572,8 @@
         "2026-12-14 包 3 規格核對再驗(notes/b163/spec-check-hook.md 之後的複驗):scripts/data/hook-ci-replay-baseline.json 標「只准縮」,但沒有任何閘擋它變長 —— hook-ci-replay-invariant.mjs:10 只擋名單外的新違規、要求縮掉已不紅的格;--update-baseline(:581–592)把新違規寫進名單一起提交重播就綠;defense-health.mjs:236 FROZEN_LIST_FILES 只放 gate-reachability-baseline 與 goal-coverage,frozen-list-due.mjs 只看到期日,ci.yml:4211 只有註解。價值閘:user 看不到、CI 不紅、user 沒要求 → 不修,記在這裡(與本項「release:status 逐支列出既有違規」同一處可一起接)",
         "2026-12-14 合回後 CI 紅與修正:41090ec4 把 check_file_size_budget.sh 改成「這次寫入讓它變長才出聲」,packages/governance/test/provider-adapter-generator.test.mjs:721–746 的範例仍是「原樣重寫 item-anatomy.spec.md」→ 新規則下不出聲、JSON.parse 拿到空字串;83c0c975 起 CI「Governance control plane」紅(4341eb36 同)。a75f3115 改成兩面:原樣重寫兩個 provider 都不出聲 + 在正文多寫一行(檔尾「## 被引用(auto-maintained」段不計手寫量,接在檔尾的一行會被排除)走只提醒那條、兩個 provider 各自翻成原生欄位;現行 hook exit 0、換回 41090ec4^ 的 hook exit 1(紅在「unchanged stays silent」)。經過:包 3 收據(rev6 tmp/receipt-hook.json)[28] Governance control-plane suites 是環境前提不成立的 SKIP(工具設計 = 由 CI 判,沒驗 ≠ 過);合回 44c28bae 只抽跑 bash -n / owner-claims / sync-ds-canonical / gate-reachability / hooks:test,沒補跑這一步;推送後協調者讀 4341eb36 的 CI 時還在 pending(0 failing),沒有再讀回,83c0c975 的紅隔約兩小時、由 parity 包收據撞到才發現。價值閘:CI 紅(②)已修;不加新閘 —— 工具已把 SKIP 交給 CI,漏的是協調者「推送 → 讀回 CI」沒讀到終局(work-process.md「合回點」),照流程做到底即可。"
       ],
-      "verifiedAt": "908917564"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-21 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
     },
     {
       "id": "BL-498",
@@ -19577,7 +19644,8 @@
         "2026-12-14 規格核對(work-process 第 2 點,notes/b163/spec-check-bp.md):1 條必修 M1(「19:07 之後 0 筆 PreToolUse」把 +0800 當 UTC 切、差 8 小時)→ e3e55d76 + 4b026db0 修。非必修 7 條,價值閘都判不修(不是 user 看得到的錯、CI 不紅、user 沒要求),記在這裡:(1) defense-health.mjs:1356、:1384–1386 變化百分比用四捨五入後的值算(超過 30 萬真值 +12.3% 顯示 +11%、子代理真值 −9.6% 顯示 −9%),剛好落在 10% 門檻附近可能判錯;(2) 固定載入把整份技能清單(27,215 字,含外掛與內建技能)算進去,研究報告 2b 只算專案技能 9,768 字,user 改外掛也會讓讀數動;(3) adapterFailureGitDir / mainFolderGitDir 沒有 skillRunGitDirectories 那種「是不是同一個 repo」的守門,環境變數指錯時印「這份 clone 沒有紀錄」而不是「量不到」,讀主資料夾時那行仍寫「這份 clone」;(4) defense-health.mjs:1411 說明註解放在 mainFolderGitDir 上方,應在 readMainFolderLag 上方;(5) agent-token-readback.mjs:131、:188 沒有工具呼叫編號的事件(Stop、SessionStart)用每筆 uuid 當鍵,不是「同事件平行 hook 取最大」;(6) CHANGELOG 抓取失敗時舊的 changelog-latest.txt / changelog-since-cursor.md 留著,月度可能讀到已標過已讀的舊段落;(7) 核對者自己那支子代理 69 次工具呼叫只有 2 筆 PreToolUse hook_success,正好是有 emulate sh 提示的那 2 次,期間一次 rm 被 hook 擋下 —— 支持「hook 照跑、只是沒輸出就不留紀錄」,給 BL-497 / BL-498",
         "2026-12-15 0.1.0-beta.167 包 tokens 第三波(主 session 超過 30 萬那項的量測順帶;同族併入本項,不另開新項 —— 本項管 contextCost 讀數,碰同一支 agent-token-readback.mjs):主 session 壓縮線現行約 36.6 萬;沒壓縮的兩段多花約 1.37 億,調到 30 萬回放省 4.38 億(12.1%,可能高估)、壓縮 118 → 178 次。2026-12-15 0.1.0-beta.167 包 tokens 第三波(BL-549 的量測順帶):e2943ac1(2.1.345,由 launch 開出)0 次壓縮、峰值 753K,照平台線壓縮回放 2.27 → 1.14 億;fe86e1c2 在 12-05 05:31–05:43 UTC 帳號 / 組織切換、重連後 127 次呼叫 0 次壓縮、峰值 534K,回放 0.577 → 0.336 億;現行 8 份壓縮線調到 300K → 169K 回放(先還原原紀錄的壓縮再套門檻;對照組現行門檻 366K 回放壓縮 118 次、實際 117 次)36.04 → 31.66 億,壓縮 118 → 178 次;第一版回放把原紀錄的壓縮當免費歸零,寫成省 6.10 億、壓縮 59 → 122 次,規格核對後重算(governance/planning/2026-12-15-bl496-release-section-and-ab-designs.md 4a、4c、4e 節)。合回點實測 scripts/tools/agent-token-readback.mjs 的 contextCost(BL-500)已含協調者主 session,不含 launch 出去的 session。本輪沒改 provider 設定。 建議:1. 改 provider 設定前先由協調者向 user 講清範圍;2. 沒壓縮的異常:查 e2943ac1 與 fe86e1c2 尾段為什麼沒壓縮(帳號 / 組織切換、launch 出來的 session),並讓合回點實測也讀協調者 launch 出去的 session(現在只讀協調者與它的子代理);3. 調低壓縮線(300K)要先 A/B 協調者品質(壓縮 118 → 178 次),不通過就不調。"
       ],
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-19 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
     },
     {
       "id": "BL-501",
@@ -19595,7 +19663,8 @@
       "evidence": [
         "2026-12-13 BL-488 研究報告第二版 T11(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 第 5 節第 4 點、C12、第 8 節 T11);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
       ],
-      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-21 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
     },
     {
       "id": "BL-502",
@@ -19617,14 +19686,14 @@
         }
       ],
       "order": 80,
-      "orderReason": "你 2026-12-14 追問「應該要確保都有謹記我當初的原話的目標，然後判斷到底要不要遵守，對吧？」:未排版本(剩餘範圍待重讀;suggestion (1)–(3) 在 2026-12-14 的 evidence 已有實作與規格核對紀錄)",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:你 2026-12-14 追問「應該要確保都有謹記我當初的原話的目標，然後判斷到底要不要遵守，對吧？」:未排版本(剩餘範圍待重讀;suggestion (1)–(3) 在 2026-12-14 的 evidence 已有實作與規格核對紀錄)",
       "evidence": [
         "2026-12-14 逐項回查(協調者):本分支新寫的判定裡,同類三處 —— BL-011 M1 Tab 順序(沒先判前提就說照原則改回,已補判、保留舊順序)、BL-011 M2 表格結構(自己選甲,已撤回、改兩候選交 user,BL-504)、BL-483 Space 時機(自己結案,已另開 BL-503 交 user);沒犯的:BL-481 浮層動畫拿掉值為 0 的 filter(像素兩面量過不變)、BL-483 凍結欄與寬度(保留 BL-005 等既有規格)、BL-011 套件範圍(12-13 追問後已補齊)",
         "found-by/user-followup",
         "2026-12-14 pkg/b163-dec 2466cf7a、cb11834e、fbf61f3e、a71a93ff(未合回;a71a93ff = 規格核對 3 條必修修一次:判定接線兩面、hook 讀「、」相連的路徑、補登改判 5 則):infra/governance/schemas/backlog.schema.json 加 decisions(sourceChecks 每則判相關 / 無關 / 衝突;工程項不准寫);scripts/generators/backlog.mjs decisionProblems 跟著 validateBacklog 走(--generate / --check / merge-point 同一套),--brief 在逐句覆蓋表後印判定紀錄;governance/backlog/README.md 第 12 條、第 11 條;packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh 擋 --brief 指定第幾列又沒寫全文的派工(對交接夾 123 份提到 --brief 的 .md 實掃只命中錨例 tbl2-f2-brief.md:14);shared-drafts.schema.json 與 merge-point.mjs 收 decisions。兩面:backlog.mjs --selftest 150/150(判定表 21 格、schema 4 格、--brief 2 格、BL-011 真實樣本 4 格:只點 source[7] → 紅並點名 source[6]、全點 → 綠、三條 2026-12-14 判定 evidence 不指紀錄 → 紅 3 條、指到 → 綠;接線 2 格:同兩份文件走 validateBacklog → 紅點名 source[6] / 不多任何一條錯,拿掉 validateBacklog 裡 decisionProblems 那一行 → 接線格紅 149/150);hook 測試 38/38(BR1–BR13),拿掉判定那一行的突變副本對錨例原句 exit 0(真副本 exit 2),舊路徑擷取跑新測試 BR9(「、」相連)、BR11(路徑緊貼前字)紅。三個判定補登在本包草稿的 BL-011 decisions(D1 / D2 / D3)",
         "2026-12-14 再驗核對的非必修(價值閘 recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;協調者存 notes/b163/spec-check-dec-reverify.md 第四節):NR1 兩條交接檔路徑用「和」「與」緊貼相連時 check_audit_sample_escape.sh 讀不到第二份(README 第 11 條列的是讀得到的分隔字,這種寫法沒列進靠人清單);NR2 相對路徑找不到時退一步讀 \"/${BRIEF_REF#*/}\",刻意的「x/tmp/foo.md」會讀系統 /tmp/foo.md,只會多擋不會漏擋。"
       ],
-      "verifiedAt": "375164f8",
+      "verifiedAt": "2f991b841",
       "quoteCoverage": [
         {
           "source": 0,
@@ -19720,14 +19789,15 @@
         "2026-12-14 user 回覆「第二題照你建議」= 題 2 選乙。協調者建議原文:四家有三家預設不開、讓需要的產品自己開;一般長度的清單行為完全不變,真的有上千列的產品才付出「⌘F 找不到」的代價,而且是它自己選的",
         "排 0.1.0-beta.167(表格版)。"
       ],
-      "verifiedAt": "d944c7adb",
+      "verifiedAt": "2f991b841",
       "source": [
         {
           "date": "2026-12-14",
           "quote": "第二題照你建議",
           "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session;回覆「要我決策的詳述一下」那一則);「你建議」= 題 2 選乙:提供開關、預設關,由使用的產品自己開(MUI、React Aria、cmdk 同做法)"
         }
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-506",
@@ -20767,7 +20837,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "②",
+      "valueGate": "③",
       "rootCause": "install-failure-class-not-tracked",
       "goalLink": {
         "block": "quality",
@@ -20778,7 +20848,8 @@
       "evidence": [
         "2026-12-14 由 BL-514 拆出:G-30(governance/backlog/goal-coverage.json)原本同時寫「這類錯不在表上、不在趨勢裡」與「產品一行呼叫的共用安裝驗證還沒做」兩半;後半由 BL-514 在 0.1.0-beta.164 做完,前半沒有任何未結項接手,所以開這一項接手,G-30 縮成只剩前半。"
       ],
-      "verifiedAt": "a6c5f1aa3"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-30 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
     },
     {
       "id": "BL-519",
@@ -20871,7 +20942,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "rootCause": "goal-review-164-observations",
       "goalLink": {
         "block": "self-improve",
@@ -20887,7 +20958,7 @@
         "2026-12-18 0.1.0-beta.168 目標覆蓋核對(代理讀數,協調者未重算):release:status「追問才查出」印 0 項,但這一版 nonTaskPrompts 有 13 則被判成重申既有目標、BL-664 / BL-668 是 user 追問後才登記根因 —— 只認手加標記漏掉這兩種;核對者建議改價值閘 ③,協調者判 user 沒有明確要求這個機制(重申的是 G1 目標句,不是這一項),維持 recordOnly、補排程"
       ],
       "verifiedAt": "2f991b841",
-      "orderReason": "排 0.1.0-beta.169(recordOnly 不變:不是 user 看得到的錯、CI 不紅;0.1.0-beta.168 收尾補排程,原本空白)"
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-28 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 169 版(recordOnly 不變:不是 user 看得到的錯、CI 不紅;0.1.0-beta.168 收尾補排程,原本空白)"
     },
     {
       "id": "BL-524",
@@ -20923,7 +20994,7 @@
         "component": "speed-ontime"
       },
       "order": 88,
-      "orderReason": "排 0.1.0-beta.167。延後理由(user 原話):「之外的項目，我覺得可以收在167就收，因為這些項目也都不變畫面且這整個過程會經過我睡覺的時間」(出處:session ad1ba21e 2026-12-15 user 訊息;0.1.0-beta.166 版號被 hotfix 佔用,這一批工作改在 0.1.0-beta.167 做)。原排程:原排 0.1.0-beta.166(檢查的檢查整包;表格版改為 167);AI 排程,依 user 2026-12-14 提議「這一整包相關的應該完整做完…接著才繼續表格未完的部分」(問句,協調者採用,不是 user 拍板)。原因:你 2026-12-14 說「我們就是beta幹嘛去維護舊的？」「確保最有效率」:每版發版的驗證與文件只該花在新出的版本上",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-09 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:先前定在 167 版。延後理由(user 原話):「之外的項目，我覺得可以收在167就收，因為這些項目也都不變畫面且這整個過程會經過我睡覺的時間」(出處:session ad1ba21e 2026-12-15 user 訊息;0.1.0-beta.166 版號被 hotfix 佔用,這一批工作改在 0.1.0-beta.167 做)。原排程:原先前定在 166 版(檢查的檢查整包;表格版改為 167);AI 排程,依 user 2026-12-14 提議「這一整包相關的應該完整做完…接著才繼續表格未完的部分」(問句,協調者採用,不是 user 拍板)。原因:你 2026-12-14 說「我們就是beta幹嘛去維護舊的？」「確保最有效率」:每版發版的驗證與文件只該花在新出的版本上",
       "title": "beta 期間不維護舊版本：升級與驗證只保證新出的版本(相容政策補「升級路徑」一條),共用驗證不重驗 DS 發版已驗過的",
       "suggestion": "1. 相容政策(packages/design-system/ds-canonical/references/props-naming.md:167「相容政策」,唯一住處;機器判斷 scripts/lib/compat-policy.mjs)補一條「升級路徑」:0.x / 預發布期間只保證新出的版本 —— 從零建立在各網路形狀(https / http / 只連 npm / 完全斷網)裝得起、建得起，以及新版自帶的升級程式之後能把專案升到下一版(用候選版升到模擬的下一版驗);不為舊版建的專案補升級路徑、不補文件、不驗舊版程式;舊專案的路 = 用新版重建再搬產品檔。2. 盤點現有閘與發版步驟裡只在驗舊版程式的格子，逐格判：拿掉後新版某能力沒人驗 → 保留或改成驗新版自帶程式;否則拿掉。注意「上一版建的專案升到候選版」那幾格不算(164 查證：升級跑的是候選版 commit 自己的升級交易 registry-install-runner.mjs → verify-upgrade-evidence.mjs reconstructExpectedUpgrade,與 sync-all --apply 同一支，是新版升級程式唯一的驗證)。3. 共用驗證(BL-514)與 workspace 發版不重驗 DS 發版已驗過的：每種網路形狀只驗安裝 / 升級與各形狀裝出的套件內容一致,typecheck / build / Storybook 只在完全斷網那一形狀跑一次,a11y 在下載得到瀏覽器的形狀跑。4. 交件附改前 / 改後每版發版的 CI 機器分鐘與牆鐘，以及拿掉的格子清單與每格理由。",
       "source": [
@@ -21064,7 +21135,7 @@
           ]
         }
       ],
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-526",
@@ -21443,7 +21514,8 @@
         "2026-12-15 A#5 做完(包 hooks):check_main_branch_workbench.sh 檔頭寫明「寫回已提交內容」比的是本機 HEAD(不是遠端受保護 main)、經符號連結寫入比連結指到的實體;tests/test_check_main_branch_workbench.sh Test 21 / 22 + 突變對照(比對改用原路徑 → 21、22 都紅;正本 22/22)。",
         "2026-12-16 0.1.0-beta.167 目標覆蓋核對(Fable 5.2,goal-coverage.json review;合回 a2fa765c)交協調者:標題原本殘留「排進 0.1.0-beta.166(檢查的檢查整包;表格版改為 167)」,排程欄空白;預定版本只看排程欄(0.1.0-beta.167 起預定版本改讀排程欄),標題拿掉舊版號。"
       ],
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
     },
     {
       "id": "BL-534",
@@ -22320,20 +22392,20 @@
       "goalLink": {
         "none": "設計依據的一手來源研究,不對應目標缺口表的組成"
       },
-      "orderReason": "排 0.1.0-beta.167",
+      "orderReason": "排 0.1.0-beta.168。延後理由(user 原話):「那些因額度不夠的也不需要再移去下一版，這一版一併處理」(出處:session 52112fe1 2026-12-16);167 已發布、這兩項沒做完,收進這一版(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:先前定在 167 版",
       "title": "排程往後移閘的設計依據目前是 AI 推導,只讀到 Scrum Guide(一手)與 PRINCE2 wiki(二手),要補 PMBOK / PRINCE2 官方原文再比對",
       "suggestion": "讀 PMBOK 或 PRINCE2 官方文件(變更控制、排序權責)至少 3 份一手來源,逐句比對 scripts/lib/schedule-deferral.mjs 的三種合格理由;跟一手來源說法相反的就改閘,一致就把檔頭「設計依據」改成引文",
       "evidence": [
         "2026-12-15 規格核對必修 7:basis 標 a 不成立(Wikipedia 非一手、Scrum.org 那句談估大小、Scope creep 頁把質疑寫成可選);已實讀 Scrum Guide 一手一份、PRINCE2 wiki 一份(二手),其餘一手來源仍缺;價值閘 ③:work-process.md 第 5 點規格內列的項一律要做、不得往後排"
       ],
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-557",
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "rootCause": "ci-steps-hook-step-misses-out-of-tree-hook-deps",
       "goalLink": {
         "block": "speed",
@@ -22344,8 +22416,8 @@
       "evidence": [
         "2026-12-15 BL-527 實作(包 cisteps)時查到:node scripts/gates/static/ci-steps-for-changes.mjs --files=scripts/lib/provider-hook-output-transport.mjs --json 的步驟沒有 npm run hooks:test(run-provider-hook.mjs 同),但 selectHookSuites 對同一個檔選到 17 / 83 支(run-provider-hook.mjs 9 / 83)。價值閘判定(rules/work-process.md「每一包」第 6 點):不在 BL-527 規格內、user 看不到、CI hooks-linux 每次跑全套會抓到 → 只記;改的話是擴大本機清單範圍(plan),跟 BL-527 的「列入後只跑幾支」是兩件事。"
       ],
-      "orderReason": "排 0.1.0-beta.167(user 2026-12-15 「除了「表格與元件功能、沒接 GitHub 的使用端相關」之外的項目，我覺得可以收在167就收」;本項是本機檢查工具,不屬那兩類)",
-      "verifiedAt": "d944c7adb"
+      "orderReason": "排 0.1.0-beta.168。延後理由(user 原話):「那些因額度不夠的也不需要再移去下一版，這一版一併處理」(出處:session 52112fe1 2026-12-16);167 已發布、本項沒做(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-09 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 167 版(user 2026-12-15 「除了「表格與元件功能、沒接 GitHub 的使用端相關」之外的項目，我覺得可以收在167就收」;本項是本機檢查工具,不屬那兩類)",
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-558",
@@ -22431,8 +22503,8 @@
         "同族留著不拿(判定):Withdrawn releases 的 163 / 164 兩段(scripts/lib/consumer-control-plane-policy.mjs WITHDRAWN_RELEASES、release-orchestrator withdrawnInstalledRelease 與 scripts/tests/test-skipped-release-upgrade.mjs 讀它,是程式 + 文件一組,規格沒點名);「since 0.1.0-beta.152」「from 0.1.0-beta.160 on」這類事實限定語(不是給舊版的路徑);registry-install-runner.mjs:109-111 升級回合改跑 base 自己的 sync-all(協調者 2026-12-14 第 4 點記為後續,行為改動);「Existing consumers before protected-base reconstruction v2」(legacy-bootstrap-v2,有 consumerctl 程式讀者,沒有版號)",
         "2026-12-16 0.1.0-beta.167 目標覆蓋核對(Fable 5.2,goal-coverage.json review;合回 a2fa765c)交協調者:G-35 已刪,只保證新版改由 worth-newonly 組成的兩條手段承接;本項剩下的兩段舊版文件清理屬這個組成,goalLink 由 none 改指 worth-newonly。"
       ],
-      "orderReason": "排 0.1.0-beta.167:剩的兩段等協調者套用本草稿 BL-511 / BL-516 的落地錨點搬家後，同一版拿掉",
-      "verifiedAt": "d944c7adb"
+      "orderReason": "排 0.1.0-beta.168。延後理由(user 原話):「那些因額度不夠的也不需要再移去下一版，這一版一併處理」(出處:session 52112fe1 2026-12-16);167 已發布、這兩項沒做完,收進這一版(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:先前定在 167 版:剩的兩段等協調者套用本草稿 BL-511 / BL-516 的落地錨點搬家後，同一版拿掉",
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-562",
@@ -24545,9 +24617,9 @@
       "oldIds": [],
       "kind": "consumer-report",
       "status": "open",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "rootCause": "npm-init-entry-resolves-lockfile-at-init-time",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;要動出貨的 cli-init 與範本鎖檔產生器,與這一版 BL-582 改的同一支產生器,放下一版不撞檔)",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-30 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 169 版(recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;要動出貨的 cli-init 與範本鎖檔產生器,與這一版 BL-582 改的同一支產生器,放下一版不撞檔)",
       "goalLink": {
         "block": "quality",
         "component": "quality-install"
@@ -24565,9 +24637,9 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "rootCause": "eslint-plugin-design-system-not-published",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;只用元件的專案現在由 README 寫明拿不到)",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-34 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:先前定在 169 版(recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;只用元件的專案現在由 README 寫明拿不到)",
       "goalLink": {
         "block": "quality",
         "component": "quality-downstream-ai"
@@ -24606,7 +24678,7 @@
       "status": "open",
       "valueGate": "③",
       "rootCause": "readback-amended-judged-by-reply-text",
-      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「可以發版就發版並在之後通知TT版更」",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:先前定在 169 版。延後理由(user 原話):「可以發版就發版並在之後通知TT版更」",
       "goalLink": {
         "block": "self-improve",
         "component": "self-defense"
@@ -25103,7 +25175,7 @@
       "status": "open",
       "rootCause": "dispatch-budget-only-read-back-after",
       "valueGate": "①",
-      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「可以發版就發版並在之後通知TT版更」",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:先前定在 169 版。延後理由(user 原話):「可以發版就發版並在之後通知TT版更」",
       "title": "派工預算在派工當下沒有強制面:AGENTS.md「分診與預算」要「派工先寫預算(代理數/花費/牆鐘/治理佔比)」,check_audit_sample_escape.sh 只在同 session 第一次派工提醒一次,agent-token-readback 只在事後印「沒有派工預算行」",
       "suggestion": "(1) 預算行的解析只留一份:把 scripts/tools/agent-token-readback.mjs 的 parseBudgetLine 搬進 packages/design-system/ds-canonical/hooks/lib(出貨面可用),readback 改 import 同一支;(2) check_audit_sample_escape.sh(PreToolUse Agent)把「第一次派工提醒」改成擋:派工 prompt 加上它指到的派工單(沿用同檔 --brief 段讀 tmp/ 交接檔的那一套)裡,沒有一行能被 parseBudgetLine 解出代理數與牆鐘 → 擋,訊息指向 AGENTS.md「分診與預算」;(3) 對照組:沒預算行的派工擋、prompt 有的放、派工單檔案裡有的放、只有代理數沒牆鐘擋;突變各自紅;(4) 既有 hook 測試裡沒寫預算行的派工逐支補;出貨給產品的 hook 一起變,consumerImpact 要寫",
       "goalLink": {
@@ -25268,8 +25340,8 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "textless-inline-primitive-sits-on-text-baseline",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:DS 內只出現在規格矩陣的表格格子與一則展示的觸發點,沒有第一行對齊規則管它,不是 user 看得到的對齊錯、CI 不紅、user 沒要求;dl2 包 M10 同族掃描發現)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G12/miss-similar:Avatar、Rating 直接放進文字行時以盒底坐基線、那一行多 3.59–5px / 1.5–3.59px(DS 自己的 avatar size-matrix、state-behavior、trigger-showcase、rating color-matrix 等範例實量,0.1.0-beta.168 dl2 包 M10 掃描);這是 168 已修(BL-623 / MultiPersonDisplay align-top)那一類)。先前:先前定在 169 版(recordOnly:DS 內只出現在規格矩陣的表格格子與一則展示的觸發點,沒有第一行對齊規則管它,不是 user 看得到的對齊錯、CI 不紅、user 沒要求;dl2 包 M10 同族掃描發現)",
       "title": "Avatar、Rating 的根是沒有字的行內盒(inline-flex):直接放進一段文字的行框裡(例:水平 DescriptionList 的值、一般段落)時以盒底坐在字的基線上,那一行多出字母下伸那一截(實量 Avatar 3.59–5px、Rating 1.5–3.59px)",
       "suggestion": "(1) 先確認兩者的規格有沒有「直接放進文字行」的用法:Avatar 在列裡用 ItemAvatar / ItemPrefix;Rating 規格「元件只有內容高,列高交給所在的列」只寫了 Field 與 flex 列;(2) 要支援就照 MultiPersonDisplay 的 align-top(person-display.tsx),或等 BL-599 一行高格子收成一份後改用它;比一行高的(Avatar 24、Rating md 24)放進 21px 的行要置中溢出、不撐高(description-list.spec.md「標籤與值的對齊」);(3) 會改規格矩陣表格格子的畫面(變矮),要宣告;掃描探針做法見 BL-598 evidence",
       "goalLink": {
@@ -25651,8 +25723,8 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "prefix-taller-than-two-lines-boundary-cases",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:改名前就有、畫面不變,不是 user 看得到的錯、CI 不紅、user 沒要求;bl608 包規格核對 r1 必修 2 的後半與非必修 1 / 2)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G9/quality-conflict:『前綴比兩行字高:字對前綴置中』新條件的三個邊界沒寫清:(a) FileItem rich 有進度條那一態不走本段,file-item.spec.md 卻稱它『24px 規則的例外』,照新條件它其實歸本段 —— 兩份規格互相矛盾;(b) ProfileCard subtitle 可省略時沒說明;(c) 換欄後是否改走另一段。規格自相矛盾 = 判準不是『一翻兩瞪眼』。)。先前:先前定在 169 版(recordOnly:改名前就有、畫面不變,不是 user 看得到的錯、CI 不紅、user 沒要求;bl608 包規格核對 r1 必修 2 的後半與非必修 1 / 2)",
       "title": "「前綴比兩行字高:字對前綴置中」新條件的三個邊界還沒寫清楚怎麼判:(a) FileItem rich 有進度條那一態不走本段寫法,file-item.spec.md 卻把它說成「24px 規則的例外」,照新條件它其實歸本段;(b) ProfileCard 的 subtitle 可以不傳,沒有說明時新條件沒有說明那一行可算;(c) 清單列的 ItemAvatar 用 size 換一欄(例:快速找 sm / md 的列換 lg = 40)會超過那一列的兩行字高(35.8 / 38.6),照新條件該歸本段,ItemAvatar 卻一律走 24px 閾值公式(item-anatomy.tsx)",
       "suggestion": "三題都先查規格既有立場(item-anatomy.spec.md「Avatar 尺寸選擇」「可以調的地方」、file-item.spec.md 進度條那一節、profile-card.spec.md)與程式現況,規格推得出就照修規格或程式;(c) 若換欄後要改走哪一段會改變既有畫面,才整理前後圖交 user 拍板(product-ui-ux-decision)",
       "goalLink": {
@@ -25675,7 +25747,7 @@
         "component": "quality-design"
       },
       "rootCause": "merge-point-cli-silently-ignores-space-separated-value-flags",
-      "orderReason": "排 0.1.0-beta.169(合回時 --apply 由 manifest 強制對報告,壞報告進不了正本;只影響交件時的自查,不是 user 看得到的錯、不讓 CI 紅)",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:先前定在 169 版(合回時 --apply 由 manifest 強制對報告,壞報告進不了正本;只影響交件時的自查,不是 user 看得到的錯、不讓 CI 紅)",
       "title": "merge-point.mjs 的值旗標寫成「--report <路徑>」(空一格)時不讀報告也不報錯,只有「--report=<路徑>」才生效:交件自查以為對過報告,其實沒跑",
       "suggestion": "參數解析對「要值的旗標」不帶 = 的寫法、與多出來的位置參數一律當儀器失效(exit 2、指名哪個參數),不默默略過;用「--report 空一格」與「多一個位置參數」兩個對照組證明修前綠、修後紅。同支腳本其他值旗標(--pkg / --base / --others / --only 等)一起判。",
       "source": [
@@ -25705,7 +25777,7 @@
         "component": "quality-design"
       },
       "rootCause": "package-copy-without-origin-main-ref-makes-verifiedAt-fall-back-to-head",
-      "orderReason": "排 0.1.0-beta.169(實作者自己在副本補參照就過;只影響交件自查,不是 user 看得到的錯、不讓 CI 紅)",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:先前定在 169 版(實作者自己在副本補參照就過;只影響交件自查,不是 user 看得到的錯、不讓 CI 紅)",
       "title": "包副本沒有 refs/remotes/origin/main 時,merge-point --check-draft 帶 --base 把 verifiedAt 預設取成 HEAD(defaultVerifiedAt 退到 HEAD),R3 就紅;實作者要自己補參照才過",
       "suggestion": "開副本的工具(merge-point --open-copy)預設補上 origin/main 參照、指向整合分支的合併基底;或 defaultVerifiedAt 找不到 origin/main 時改報儀器失效而不是退到 HEAD。兩面對照:沒有參照的副本修前紅、修後綠。",
       "source": [
@@ -25823,8 +25895,8 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "required-check-no-private-secret-hook",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:下游有替代 —— Denylist 流程加發版前機器擋;沒有 user 看得到的錯、CI 不紅、user 沒要求;通用性:開通用接口,不加第二個必過)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-02 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 169 版(recordOnly:下游有替代 —— Denylist 流程加發版前機器擋;沒有 user 看得到的錯、CI 不紅、user 沒要求;通用性:開通用接口,不加第二個必過)",
       "title": "範本唯一的必過檢查 Verify consumer(audit.yml,DS 管)不讀任何 secret,產品放在 repo secret 的私密禁用字清單(例:公司名)只有產品自己的 Denylist 流程讀得到,而合約規定受保護 main 只要求這一個 context(consumer-governance.md:210)→ 合併前擋私密字只能靠人看 Denylist 綠燈",
       "suggestion": "範本 audit.yml 提供選用的 secret 傳入點(固定名稱的 repo secret 傳給產品自訂的私密檢查 npm script,--if-present;沒設 / fork PR 拿不到就略過並印出略過),維持單一必過 context;consumer-governance.md 補一段寫法與安全面(同 repo PR 作者本來就能改 Denylist 流程,傳入不擴大暴露;fork PR 拿不到 secret)。不採「允許第二個必過」:會改動發版鏡像 PR 的合併前提。",
       "goalLink": {
@@ -25925,8 +25997,8 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "width-container-overlay-ban-overgeneralized",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:浮層預設填滿不變,使用端在寬浮層自己給最大寬時現在手寫 max-w + mx-auto 也能做出同樣畫面;要動程式處理浮層 body 已自帶的左右 loose,不塞進 168)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-02 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 169 版(recordOnly:浮層預設填滿不變,使用端在寬浮層自己給最大寬時現在手寫 max-w + mx-auto 也能做出同樣畫面;要動程式處理浮層 body 已自帶的左右 loose,不塞進 168)",
       "title": "WidthContainer「禁止用在 Dialog / Sheet / Popover body」一刀切:理由「浮層的寬就是表單寬」只對照內容選了寬度檔位的浮層成立;Dialog 收自訂寬數字,user 2026-11-15 說超大 modal 裡怎麼排由消費者依 layout space 原則處理,workspace Tasks 兩個寬設定對話框擁有者已定內容置中(轉述)—— 使用端在寬浮層裡給內容最大寬時沒有正確寫法(M8 跨類別外推:定位判準是「區塊比內容寬很多」,禁止事項卻用「是不是浮層」判)",
       "suggestion": "禁止事項改成:浮層預設填滿、不包(BL-586 決策一不變);使用端要在浮層 body 裡給內容最大寬時照同一條規則(置中、兩側至少 loose),WidthContainer 處理與 DialogBody / SurfaceBody 已自帶左右 loose 的關係(窄時兩側仍只有一個 loose);閘加兩面對照組",
       "goalLink": {
@@ -26072,8 +26144,8 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "toolbar-collapse-recipe-not-default",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:現在沒有已知的產品工具列做錯 —— workspace 富文字工具列已照 action-bar 第六、七節做對;缺的是結構:收合不是元件內建、產品端沒有檢查。跟 BL-007 採用富文字編輯器同一版做,編輯器工具列是第一個用上的)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「「工具列要不要一律整條只停一次 Tab，再用方向鍵切換。」這個確保符合我們一致ds設計與言且不違背世界級的設計就照你建議」(本項 source)授權照協調者建議 —— role=\"toolbar\" 的工具列(富文字、批次操作列)一律整條一站 + ←→ / Home / End,共用 src/lib/roving-list-keyboard.ts(keyboard-model-canonical.md:229 單一實作;:245 W3C 一個組合元件只佔一站);一般並排按鈕不是工具列、照舊;落地前 ≥3 家一手來源確認不違背世界級,違背就回報 user;改 keyboard-model-canonical.md 適用範圍(:239–240)與 bulk-action-bar.spec.md:213)",
       "title": "工具列放不下時自動收合只是「照著組」的做法、不是元件內建:ChromeHeader 只管列的高度、外框、內距,按鈕收合要產品自己接 useOverflowCollapse(逐顆登記、priority、收合鈕與選單);規格鏈要轉三手(範本 AGENTS.md「先找最接近的規格」→ header-canonical.spec.md:124 → action-bar.spec.md 第七節);產品端 5 項檢查沒有一項會把工具列縮窄量",
       "suggestion": "(1) DS 提供預設就會收合的工具列接口:產品只給「有哪些按鈕(含分群)、誰先收(priority)」,收合鈕、選單、分隔線一起藏由 DS 做;先過 M18 / M21 判斷是 ChromeHeader 的操作區 prop 還是獨立元件,照 action-bar.spec.md 第六、七節既有規則,不新訂行為;(2) DS 自己的工具列(Calendar 工具列、AppShell 示範、富文字)改用它,行為與既有瀏覽器閘量的不變;(3) 預設行為做好後再判產品端是否還要一道「縮窄量工具列」的檢查(能擴既有閘就擴);(4) workspace 回報擁有者 2026-12-17 在產品側看三個寬度的對照圖後選定:群組下拉每個寬度內容都一樣、永遠列完整(窄寬時清單三顆合成「清單」、字色與螢光筆合成「顏色」用 useOverflowCollapse 的 menuFallback,同 Calendar 檢視切換做法);唯一隨寬度變內容的是「更多格式」,圖示 …;只有圖示的下拉鈕仍不畫箭頭;對齊不收、插入類從尾端收進 +、最窄才藏尋找取代 —— 這會改 action-bar.spec.md 第六節「收合鈕的圖示表達那一群…⋯ 只給末端溢出(例:格式群 ∨…)」與第七節範例,屬 DS 規格的產品 / UI / UX 決定(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),轉述的擁有者決定不是在 DS 的核准,要 user 在 DS 對這條規格拍板後才改",
       "goalLink": {
@@ -26128,6 +26200,14 @@
           "quote": "這條是合理，但這條規則感覺就是在寫不常見偏極端的狀況，不確定這樣寫到底好不好",
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T17:47:58.443Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session);原題:第五節孤立檢查加一句「兩條線各自對得上理由就可自成一區」",
           "goal": false
+        },
+        {
+          "date": "2026-12-19",
+          "quote": "「工具列要不要一律整條只停一次 Tab，再用方向鍵切換。」這個確保符合我們一致ds設計與言且不違背世界級的設計就照你建議",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息",
+          "goal": {
+            "notTaken": "單一元件的設計定案,不是長期目標"
+          }
         }
       ],
       "evidence": [
@@ -26142,9 +26222,12 @@
         "第五節「孤立檢查」改法(只有圖示的鈕照舊;寫著名稱或目前值的鈕兩條線各自對得上理由 1–4 時可自成一區;縮成圖示照圖示鈕判)已把改前 / 改後全文給 user,user 尚未確認(product-ui-ux-decision,AGENTS.md#canonical-decision-authority);產品段落樣式鈕仍自成一區夾兩條線,照現行條文屬孤立。",
         "2026-12-17 user 在 DS 對話確認 TT 已把段落樣式鈕兩側間距改回 DS 的 12px(原話見 source),並說明這顆鈕兩側必須有線的理由:字寬固定、沒有外框,箭頭可能比自己的字更靠近旁邊的按鈕;同時覺得一般化的寫法是在寫不常見的極端情況。",
         "協調者全庫掃描「孤立」引用後收回一句改法(兩條線各自對得上理由就可自成一區):它會讓 BL-040 修掉的收合狀態「∨格式 │ +插入 │ ∨段落」重新算合格,scripts/gates/browser/action-bar-toolbar-invariant.mjs C6(:64、:295)失去依據;改提窄例外(沒有外框、字寬固定的下拉按鈕兩側的線都屬理由 2,縮成圖示照圖示鈕判)。user 2026-12-17T18:03:40.014Z 核准窄例外(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),由 isolate 包落地並另開新項登記;本項上一則「user 尚未確認」由此結案。",
-        "2026-12-18 0.1.0-beta.168 isolate 包(pkg/b168-isolate 43a1f6fca):第五節「孤立檢查」已由 BL-660 落地 —— user 2026-12-17T18:03:40.014Z 對 exact 條文回「「可以」」;落地的是「沒有外框、字的寬度固定的下拉按鈕」兩側的線都屬理由 2(邊界看不見)、可以都留,縮成圖示時照只有圖示的按鈕判(不是先前提的「寫著名稱或目前值的鈕」那一版)。上面「user 尚未確認…照現行條文屬孤立」那條已過時:產品段落樣式鈕(無框、inline-grid 固定寬)兩側各一條線照新條文屬例外。本項只剩第六、七節(收合鈕圖示表達與範例、DS 工具列預設收合接口)。"
+        "2026-12-18 0.1.0-beta.168 isolate 包(pkg/b168-isolate 43a1f6fca):第五節「孤立檢查」已由 BL-660 落地 —— user 2026-12-17T18:03:40.014Z 對 exact 條文回「「可以」」;落地的是「沒有外框、字的寬度固定的下拉按鈕」兩側的線都屬理由 2(邊界看不見)、可以都留,縮成圖示時照只有圖示的按鈕判(不是先前提的「寫著名稱或目前值的鈕」那一版)。上面「user 尚未確認…照現行條文屬孤立」那條已過時:產品段落樣式鈕(無框、inline-grid 固定寬)兩側各一條線照新條文屬例外。本項只剩第六、七節(收合鈕圖示表達與範例、DS 工具列預設收合接口)。",
+        "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 E32F-4-3b / 4-4a):workspace 補的片段 ④3 <div role=\"toolbar\">{tools.map(t => <Button …/>)}</div>(R7:166 Tasks、Message Center 富文字工具列,每顆一個 Tab 停點)與 ④4 工具列窄寬不收(R7:171、R7:220),167 / 168 出貨檢查都 0 支出聲(探針 p43t)。",
+        "工具列鍵盤模型要 user 拍板:keyboard-model-canonical.md:239 明寫把「一串一站 + → 進按鈕」套到工具列是新的設計主張、要 user 拍板;APG Toolbar(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)「Tab and Shift + Tab: Move focus into and out of the toolbar.」「Use toolbar as a grouping element only if the group contains 3 or more controls.」;DS 現行做法是沒實作方向鍵就降成 role=\"group\"(bulk-action-bar.spec.md:213)。選項:A 本項的預設收合工具列一起內建一站 + 方向鍵;B 維持每顆一個停點、產品不准宣告 role=\"toolbar\"。與第五到七節的 exact 改法同一次帶給 user(AGENTS.md 決策 batch-at-end)。不論選哪個,「宣告了 role=toolbar 就要有方向鍵」的量測在 BL-722 先做。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "askUser": true
     },
     {
       "id": "BL-634",
@@ -26386,8 +26469,8 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "horizontal-dd-direct-avatar-baseline-stretch",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:DS 範例與已知產品都沒有在水平 DescriptionItem 直接放頭像 —— 頭像值都用 PersonDisplay / MultiPersonDisplay,已對齊;沒有 user 看得到的錯、CI 不紅、user 沒要求。收法要依頭像尺寸另選,不塞進 168)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G12/miss-similar:水平 DescriptionItem 值裡直接放頭像:列比純文字列高 8px、頭像中線低 1.5px(規格「標籤與值的對齊」寫列高 = 純文字列),量具 BL-623 修正前後相同(只修了直式)。同一族(行內盒坐基線)直式修了、橫式留著;DS 範例與已知產品都用 PersonDisplay,所以沒人看到。規格與實作不符、公開 API 可直接踩到。)。先前:先前定在 169 版(recordOnly:DS 範例與已知產品都沒有在水平 DescriptionItem 直接放頭像 —— 頭像值都用 PersonDisplay / MultiPersonDisplay,已對齊;沒有 user 看得到的錯、CI 不紅、user 沒要求。收法要依頭像尺寸另選,不塞進 168)",
       "title": "水平 DescriptionItem 值裡直接放的頭像(沒包一行高格子)照基線放:列比純文字列高 8px、頭像中線比標籤那一行低 1.5px(規格「標籤與值的對齊」說值以頭像開頭要置中在第一行、列高 = 純文字列)",
       "suggestion": "照「標籤與值的對齊」做法第 3 點同一條式子:dd 底下直接放的頭像靠行頂、上下各收 (1lh − 頭像高)/2(Tag 用 line-bleed 收固定的 md 高;頭像高要跟著 data-avatar-size,或規格改寫成頭像值一律用 PersonDisplay 並由閘擋);description-item-first-line 水平那一面照直式的做法由量具插一格直接放的頭像,加對照組",
       "goalLink": {
@@ -26444,8 +26527,8 @@
       "kind": "engineering",
       "rootCause": "advisory-reason-truncated-report-only-policy",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:兩個只報告政策 report-render-only-reference / report-protected-base-verifier 只在 DS 自己的 CI 用 —— ci.yml:1029 / 1237 / 1370 / 4866、visual-regression.yml:319 —— 只報告不擋、使用端看不到;不是看得到的錯、CI 不紅、user 沒要求)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G12/miss-similar:scripts/lib/governance-dependency-bootstrap.mjs:117 仍是 String(...).slice(0, 600) 截理由;41635a43a 修掉的使用端收據 400 字截斷是同一寫法,相似 bug 掃描(simbug-168 族 8)15 處裡判定同族的只剩這一處 —— 一行修法、有現成對照組寫法(test-setup-governance.mjs 兩面)。同族只修一處留一處 = G12)。先前:先前定在 169 版(recordOnly:兩個只報告政策 report-render-only-reference / report-protected-base-verifier 只在 DS 自己的 CI 用 —— ci.yml:1029 / 1237 / 1370 / 4866、visual-regression.yml:319 —— 只報告不擋、使用端看不到;不是看得到的錯、CI 不紅、user 沒要求)",
       "suggestion": "照 41635a43a 的改法：拿掉 :117 的 .slice(0, 600),理由照原樣;收據的 reason 同一個值。對照組照 test-setup-governance.mjs 那兩面(選現在放行的列、拿掉後逐列要指名;把截斷放回去要紅)",
       "evidence": [
         "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168.md 族 8):rg -uu 找給人看的理由 / 訊息被 .slice(0, N≥10) 截字,scripts/lib、scripts/*.mjs、fork/consumer/lib、hooks/lib 共 15 處;同族只有 :117(同一支稽核的錯誤訊息 = :600 組出的逐則 not-in-allowlist:<網址> 清單);:1580 / :1611 是單一錯誤、run-provider-hook 與 provider-hook-output-transport 是單筆 stderr / 遙測長度上限、其餘是 sha 短碼,不同族"
@@ -26482,8 +26565,8 @@
       "kind": "engineering",
       "rootCause": "fixed-height-single-border-centered-half-pixel",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:影像縮圖實量原位與補 1px 兩次截圖,縮圖上緣那幾列像素完全相同 —— Chrome 把縮圖框對齊整數像素;沒有回報、user 沒要求)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G12/miss-similar:FileViewer 縮圖列(file-viewer.tsx:620 h-24 + border-t + items-center)與 BL-634 頁首同根因(縮圖上緣落 16.5px 半像素);影像縮圖實量原位與補 1px 畫面相同,非影像縮圖沒量。判不出會不會有畫面差(缺:非影像縮圖(副檔名字 + 圖示)原位 / 補 1px 兩種墨水位置差分量,照 header-tabs-slot-invariants H2 的量法)。同根因兄弟)。先前:先前定在 169 版(recordOnly:影像縮圖實量原位與補 1px 兩次截圖,縮圖上緣那幾列像素完全相同 —— Chrome 把縮圖框對齊整數像素;沒有回報、user 沒要求)",
       "suggestion": "先量非影像縮圖(副檔名字 + 圖示)在原位與補 1px 兩種情況的墨水位置(照 BL-634 header-tabs-slot-invariants H2 的差分量法);有差才照 BL-634 在縮圖列補 pt-px(置中格 = 96 − 2),連同 file-viewer.anatomy.stories.tsx:136 / :500 兩張示意圖",
       "evidence": [
         "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168.md 族 11):把同一個 className / cn() / cva() 的字串合起來判「h-N 或 h-[…] + items-center + 只有 border-b 或 border-t」,601 支 ts/tsx 命中 7 處;對照組 = bl634 還沒合的 chrome-header.tsx:177 / :205 被點名。實量(ds168-rail 的 Storybook 建置,FileViewer 展示--event-photos-collection 開啟):縮圖列框高 96、上框線 1px,縮圖上緣離列頂 16.5px(絕對 820.5);注入縮圖列 padding-top:1px 後上緣 821,兩次截圖縮圖上緣那幾列像素相同(819–820 外框、821 起影像)"
@@ -26520,8 +26603,8 @@
       "kind": "engineering",
       "rootCause": "instrument-premise-stale-after-modal-pointer-change",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:現在不紅、沒有誤判證據;POC 不在 CI;不是看得到的錯、user 沒要求)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G2/ssot-trace:BL-481 把 modal 擋指標改由遮罩本身擋以後,hover-color-pair-invariant.mjs:123 的『pointer-events 是 none 就跳過』前提不再成立(遮罩底下的元件現在不是 none),量具還用舊前提 —— 正是 G2『改過 SSOT,相關檢查不能用舊的去檢查』;現在範圍內沒有開著 modal 的 story,所以是『沒量到』而非誤紅(M37 第八種形狀:沒觀察到 ≠ 沒發生)。)。先前:先前定在 169 版(recordOnly:現在不紅、沒有誤判證據;POC 不在 CI;不是看得到的錯、user 沒要求)",
       "suggestion": "hover-color-pair:下次有瀏覽器時在範圍內放一則開著的 Dialog 跑一次,看會不會誤紅;會紅就改成判「這個點最上面是不是遮罩」(照 a0083f176 layer-order 的改法)。POC 的說明改成現況或標明是 37180ed14 之前的量法",
       "evidence": [
         "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168-overlay.md A5-4、A5-5;主報告族 5):全庫找 body pointerEvents 與 aria-modal 共 28 行、12 個檔;三支閘(layer-order、layout-body-edges、header-content-sides)已改成量性質本身;escape-and-focus-contract 讀行內樣式判 Radix 收完了沒,仍成立、不同族"
@@ -26630,7 +26713,7 @@
     {
       "id": "BL-654",
       "oldIds": [],
-      "title": "兩支 hook 的判準比規格窄(現在 0 處):C17(check_consumer_app_invariants.sh:577-722)只認名字以 Button / ButtonGroup 結尾或 <button> 的鄰居、只認字面 orientation=\"vertical\"、只認 Separator / DS.Separator;C.4(check_pattern_invariants.sh:471-511)只抽雙引號字面 className,不認 cn()、單引號、模板字串、常數與 cva 基底字串;另 C25(check_consumer_app_invariants.sh:854-882)只認 DropdownMenuItem 裡的 Switch / Checkbox,DropdownMenuCheckboxItem / RadioItem / SubTrigger 裡放 Switch、DropdownMenuItem 裡放 Button 都不擋(dropdown-menu.spec.md:238 管所有 item 與 Button);handcraft-form-validation(:533-536)不認表單送出鈕手寫 disabled={…trim()…}(form-validation.spec.md:24)",
+      "title": "兩支 hook 的判準比規格窄(現在 0 處):C17(check_consumer_app_invariants.sh:577-722)只認名字以 Button / ButtonGroup 結尾或 <button> 的鄰居、只認字面 orientation=\"vertical\"、只認 Separator / DS.Separator;C.4(check_pattern_invariants.sh:471-511)只抽雙引號字面 className,不認 cn()、單引號、模板字串、常數與 cva 基底字串;另 C25(check_consumer_app_invariants.sh:854-882)只認 DropdownMenuItem 裡的 Switch / Checkbox,DropdownMenuCheckboxItem / RadioItem / SubTrigger 裡放 Switch、DropdownMenuItem 裡放 Button 都不擋(dropdown-menu.spec.md:238 管所有 item 與 Button);handcraft-form-validation(:533-536)不認表單送出鈕手寫 disabled={…trim()…}(form-validation.spec.md:24);handcraft-form-validation 也不認表單送出時空值檢查後用 toast.error 擋(toast.spec.md:59、form-validation.spec.md:23);C.6(check_pattern_invariants.sh:153-200)不認沒有任何狀態條件的 bg-neutral-selected(color.spec.md:735);primitive-color-family(fork/references/utility-registry.json:162-164)要求色名後接數字,bg-white / text-black 不擋(ui-development.md:62「硬寫色值」);check_opacity_token_usage 只抓 opacity-{N},hover:text-primary/80 這種滑過時用顏色透明度不擋(opacity.spec.md:29)",
       "kind": "engineering",
       "rootCause": "hook-predicate-narrower-than-spec",
       "status": "open",
@@ -26641,7 +26724,10 @@
         "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168-text.md G 族):C17 命中 7、C.4 命中 14 逐處判;9 種規格涵蓋而 hook 不認的寫法,每種在 repo 0 處;isolate 包的 action-bar 第五節孤立例外已在閘檔頭寫明「日後範例加入要同時加豁免」",
         "2026-12-19 /consumer-feedback-triage(eng32 包)探針(副本 tmp/probe-ws,照 fork/manifest.json ciReplay 與 governance-check.mjs 同一份 payload / 環境變數重播 16 支 hook,0.1.0-beta.168):d1 <DropdownMenuItem>…<Switch/> 被 C25 擋(對照組);d2 DropdownMenuCheckboxItem、d3 DropdownMenuRadioItem、d4 DropdownMenuSubTrigger 裡放 Switch,d5 DropdownMenuItem 裡放 <Button> 都 0 支出聲。規格 dropdown-menu.spec.md:238(167 :217)「不要在 item 內放獨立互動元素（如 Button、Switch）——item 本身就是互動單位」涵蓋所有 item 與 Button。不擴到不在 DropdownMenu 裡的 MenuItem:item-anatomy.spec.md:523 起「互動 control 在 suffix」允許 Menu item 尾端放 Switch(條件 tabIndex={-1} + aria-hidden,:554),一律擋會誤擋;要擋只擋沒照條件寫的。workspace 回報六:產品刪 C25 已擋的那部分,其餘保留到 DS 出版。",
         "2026-12-19 同一包:workspace 回報二④ 片段 <Button disabled={find.trim().length === 0 || count === 0}> 167 / 168 都 0 支出聲(探針 s4);form-validation.spec.md:24「送出鈕照常接 disabled={form.submitDisabled} —— 停用條件由 hook 算,不在各處手寫 !value.trim()」,而 handcraft-form-validation(check_consumer_app_invariants.sh:533-536)只認 showErrors / submitAttempt + FieldError 且沒用 useFormValidation。擴的範圍限表單送出鈕(type=\"submit\" 或 form 的送出動作);回報片段是尋找與取代的「取代」鈕,count === 0 那半不在 form-validation 的範圍,不得擋。兩面對照:表單送出鈕手寫 trim 停用紅、接 form.submitDisabled 不紅、非表單動作鈕不紅。",
-        "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。"
+        "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。",
+        "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 notes/b168/consumer-2026-12-19-eng32f-triage.json E32F-4-1 / 5-1 / 5-4 / 5-5):workspace 補給 ENG-32 二④⑤ 的片段,照 fork/manifest.json ciReplay 與 governance-check.mjs 同一份 payload 重播 16 支 hook,0.1.0-beta.167 與 168 逐檔結果相同。0 支出聲:p41 if (!title.trim()) { toast.error('Enter a title'); return }、p51 <div className=\"bg-neutral-selected rounded-md\">、p54t <div className=\"bg-white\"><DataTable/></div>、p55 <a className=\"text-primary hover:text-primary/80\">。對照組都擋:c9 showErrors + FieldError(handcraft-form-validation)、c7 hover:bg-neutral-selected-active(C.6)、c8 同檔 bg-white 換成 bg-gray-100(primitive color)、c4 underline(C20)。",
+        "四條都是既有規則比規格窄(M34):(1) handcraft-form-validation 多認「表單送出處理裡空值檢查成立的分支呼叫 toast.error / toast( 後 return、檔內沒用 useFormValidation」,伺服器回錯後的 toast 與成功 toast 不擋;(2) C.6 多認字面 className(含 cn() 無條件字串)裡沒有狀態修飾、同元素也沒有 aria-selected / aria-current / aria-pressed / data-state 的 bg-neutral-selected,條件式 selected && 'bg-neutral-selected' 不擋 —— DS 原始碼(src 非範例)靜態寫法 5 處全在註解裡;(3) primitive-color-family 加 (bg|text|border)-(white|black)(/數字)?,DS 原始碼只有 Coachmark story helper 3 處,DataTable 本身就是 bg-surface(data-table.tsx:167);(4) (hover|active|focus-visible|group-hover):(bg|text|border)-<語意色>/<數字> 擋,建議同色 -hover / -active token,例外 on-emphasis(carousel.tsx:437 疊在圖片上的點)。每條兩面對照:回報片段紅、規格寫法不紅。",
+        "同一批片段裡已擋的不收:<DropdownMenuShortcut>(0.1.0-beta.149 起移除,check_consumer_code_quality 擋)、手刻 <table> 裡 <th className=\"font-semibold\">(原生 table + font-semibold 兩支擋)、gap-4(check_layout_space_magic_numbers 擋)。上面四條的一般寫法(使用者能自己處理的錯誤不限空值、條件不是「被選取」的選取色)文字判不出,歸 BL-714。"
       ],
       "goalLink": {
         "block": "no-miss",
@@ -26714,19 +26800,30 @@
       "kind": "engineering",
       "rootCause": "field-text-half-pixel-odd-inner-gap",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:不是新出的錯 —— 欄位自己的幾何,DS 裡框落整數的欄位一直是這樣;CI 不紅;user 沒提。要改就得動「第一行中線」原則或欄位高 / 行高 token,是產品／UI 的取捨,不在 BL-634 範圍)",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(②:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G14/quality-regress:BL-634 修頁首後協調者實量:FileViewer open-snapshot 右上角縮放欄位『94%』修前框 9.5–37.5、輸入框 13–34、框內上空 8 下空 7;修後框 10–38、輸入框 13.5–34.5、上空 9 下空 6 —— 這一塊字在框裡低了 1px(整張圖只有這一塊 198 像素變)。是 168 的修正改了既有畫面,而不是原本就這樣;要不要接受屬產品 / UI 取捨(甲 / 乙兩路都動既有規則)。)。先前:先前定在 169 版(recordOnly:不是新出的錯 —— 欄位自己的幾何,DS 裡框落整數的欄位一直是這樣;CI 不紅;user 沒提。要改就得動「第一行中線」原則或欄位高 / 行高 token,是產品／UI 的取捨,不在 BL-634 範圍)",
       "suggestion": "兩條路都會動到已定的規則,先量再決定要不要問 user:(甲)維持現狀 —— 值的中線 = 欄頂 + 欄高 ÷ 2(packages/design-system/src/components/Field/_field-contract-probes.tsx:155,CI 由 scripts/gates/browser/reading-context-invariant.mjs G1-V 量),捨入交給瀏覽器,框落整數時字低 0.5px;(乙)sm / md 上下內距改成不對稱(上少 0.5、下多 0.5),框落整數時字畫在整數像素、比現在高 1px,但值的中線離欄高一半差 0.5px,G1-V 與 packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md「第一行中線」(:138)那條跨家族對齊原則都要跟著改,影響每一個 sm / md 欄位(Input、Select、Combobox、DatePicker…)與像素基線。要做先量 DS 全部欄位框頂落整數 / .5 的比例與兩案的 dpr 1 / 2 截圖,再以 product-ui-ux-decision 給 user(AGENTS.md#canonical-decision-authority)",
       "evidence": [
         "2026-12-18 BL-634 交件後協調者實量(本機 dpr 1、1440×900):FileViewer open-snapshot 右上角縮放欄位「94%」修前框 9.5–37.5、輸入框 13–34(整數)、框內上空 8 列下空 7 列;修後框 10–38(整數)、輸入框 13.5–34.5、上空 9 下空 6;整張圖只有這一塊 198 像素不同",
         "2026-12-18 0.1.0-beta.168 包 bl634 對照實驗(同一張 Input 範例「展示 / size-alignment」整頁往下挪 0 / 0.5px,差分取字的墨水):dpr 1 —— sm 框落整數 上空 8 下空 4、落 .5 上空 7 下空 5;md 10 / 6 ↔ 9 / 7;lg(輸入框偏移 6,整數)兩種都是 10 / 8。dpr 2(裝置像素)—— sm 17 / 9 ↔ 16 / 10;md 21 / 13 ↔ 20 / 14。同一個欄位只要框從 .5 挪到整數,字在框裡就低 1 列,跟放在哪裡無關",
-        "2026-12-18 同族掃描(M10):storybook 裡名稱帶 appshell / sidebar / fileviewer / agentpanel / header / action-bar / layout / toolbar 的範例共 137 張(含 test-only),74 張有頁首框(高 = --chrome-header-height、有下框線),頁首裡放輸入欄位的只有 FileViewer 的 open-snapshot 與 coexistence-contract 兩張、都是同一個縮放欄位;沒有放在頁首的搜尋框"
+        "2026-12-18 同族掃描(M10):storybook 裡名稱帶 appshell / sidebar / fileviewer / agentpanel / header / action-bar / layout / toolbar 的範例共 137 張(含 test-only),74 張有頁首框(高 = --chrome-header-height、有下框線),頁首裡放輸入欄位的只有 FileViewer 的 open-snapshot 與 coexistence-contract 兩張、都是同一個縮放欄位;沒有放在頁首的搜尋框",
+        "2026-12-19 協調者判定:不是 bug、不是 BL-634 做錯 —— 框從 .5 挪到整數像素,瀏覽器捨入讓字低 1 列,DS 多數 sm / md 欄位本來就是這種;照現行規則(_field-contract-probes.tsx:155、element-anatomy.spec.md:138)維持甲案,改乙案才要動跨家族對齊規則;不問 user,收尾結項"
       ],
       "goalLink": {
         "block": "quality",
         "component": "quality-design"
       },
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "source": [
+        {
+          "date": "2026-12-19",
+          "quote": "「FileViewer 縮放欄位的字低了 1px，要不要接受。」這是變好還是怎樣？如果是修bug要問我嗎？",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息",
+          "goal": {
+            "notTaken": "單一元件的設計定案,不是長期目標"
+          }
+        }
+      ]
     },
     {
       "id": "BL-659",
@@ -26876,8 +26973,8 @@
       "kind": "engineering",
       "rootCause": "quota-used-as-scope-cut-reason",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:這次在回覆裡、當輪就被 user 追問並撤回,沒有改到任何交付物;CI 不紅;user 問的是根因,沒要求加檢查)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-28 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 169 版(recordOnly:這次在回覆裡、當輪就被 user 追問並撤回,沒有改到任何交付物;CI 不紅;user 問的是根因,沒要求加檢查)",
       "suggestion": "先判能不能擴既有閘(stop_self_audit Mechanism 11 或額度注入那支 hook):回覆同段同時出現額度字樣與砍範圍字樣(不開 / 先記追蹤 / 留到下版 / 要不要留這版)時,注入「額度只決定何時交接,不決定做不做;已定的範圍先查原話」;判讀對象是回覆文字,照 failure-class-registry stopChecks reply-text 記誤擋",
       "evidence": [
         "2026-12-18 0.1.0-beta.168 協調者 session 4bd070fa:user 問「還有15%額度綽綽有餘吧」,協調者答「不再開新包…讓你決定表格 B 要不要留到這版」;user 下一則追問「你確定有按照工作規範確保產出品質完整完美為前提去省？沒有的話的root cause?」,協調者撤回兩處並說明根因"
@@ -26939,8 +27036,8 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "element-anchor-before-trigger-trigger-ref-wins",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:目前沒有已知的消費端這樣寫 —— DS 自己的元件沒有、workspace 回報的寫法是 virtualRef;而且 BL-665 的可見判定守門落地後,這種寫法從「畫在視窗左上角」變成「藏起來」,不再畫錯位置;剩下的是位置要對,要改 PopoverAnchor / PopoverTrigger 的 ref 時序)",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(②:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G14/quality-regress:<PopoverAnchor asChild> 寫在 <PopoverTrigger> 前面時,在 @radix-ui/react-popper 1.4.3 / 1.5.0 上浮層位置不對(DS 依賴範圍 ^1.3.4 讓消費端 fresh 安裝就解到 popover 1.4.0):用同一寫法在鎖檔舊版對、新版錯 = 既有行為被範圍內升版弄壞。BL-665 的可見判定守門讓它從『畫在視窗左上角』變成『藏起來』,位置仍不對。沒有已知消費端)。先前:先前定在 169 版(recordOnly:目前沒有已知的消費端這樣寫 —— DS 自己的元件沒有、workspace 回報的寫法是 virtualRef;而且 BL-665 的可見判定守門落地後,這種寫法從「畫在視窗左上角」變成「藏起來」,不再畫錯位置;剩下的是位置要對,要改 PopoverAnchor / PopoverTrigger 的 ref 時序)",
       "goalLink": {
         "block": "quality",
         "component": "quality-classes"
@@ -26961,8 +27058,8 @@
       "kind": "engineering",
       "rootCause": "coordinator-delivery-condition-overrides-local-check-split",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:2026-12-18 已發訊更正表格 B 包、當版不再重合;CI 不紅;user 問的是原因,沒要求加檢查)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-09/G-28 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 169 版(recordOnly:2026-12-18 已發訊更正表格 B 包、當版不再重合;CI 不紅;user 問的是原因,沒要求加檢查)",
       "suggestion": "先判能不能擴既有機制:派工單 / 交件條件只引 --brief 編號與 work-process,不另寫「先合整合分支」「本機跑全套」這類條件(work-process 第 1 點已規定派工單只引編號);若要機械化,在 merge-point --check-draft 或收據工具對「包的基底不是派工時基底、而是之後的整合分支 HEAD」印提醒,判斷由協調者",
       "evidence": [
         "2026-12-18 0.1.0-beta.168 協調者 session 4bd070fa:user 問「此外為何表格會做那麼久？他應該已經花了超多時間結果還要十個小時？」;查表格 B 工作階段 local_57d2ae41 紀錄:12-16 15:01Z 起、第一次交件 d868936df 後依協調者訊息「交件前先合這一版」重合整合分支,交件條件「ci-steps-for-changes 列出的對應檢查收據(含 data-table-invariants 全套)全綠」;同日協調者發訊更正"
@@ -27224,11 +27321,11 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "rootCause": "layout-kit-frame-detection-misses-top-layer-ring-in-grid-and-series",
       "title": "版面邊緣檢查數「並排的有框格子」與「一串條目都有框」時只看元素自己的邊框 / 底色 / 陰影:表格的外框線改畫在最上層之後,格子或條目本身是表格時數不到(現在沒有範例這樣排)",
       "suggestion": "擴既有的 scripts/gates/browser/header-first-gap-invariant.mjs 的 pageKit gridOf 與 scripts/gates/browser/layout-body-edges-invariant.mjs 的 framedAll:比照同一份 pageKit 其他判法先認 data-data-table-outer,或共用這一包加在 auditRegions 的 ringOf;對照組 = 兩張表格並排放進標 bounded 的無框區塊,修前紅「量不到完整外框」、修後綠。改完共用 pageKit 的三支檢查(header-first-gap、header-content-sides、layout-body-edges)都要重跑",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:全掃 1278 則範例沒有這種排法、判定綠,CI 不紅;不是 user 看得到的錯;哪天有人把兩張表格並排放進標 bounded 的無框區塊,這支檢查會誤紅,看得到、不會默默放過)",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G2/ssot-trace:layout-body-edges-invariant.mjs 的『標記造假應各紅一種』自我測試在 2b2aeeef1 上本機真建置那一段紅:表格外框改畫在最上層之後,『並排的有框格子 / 一串條目』只看元素自己的邊框 / 底色 / 陰影,格子本身是表格時數不到 —— 量具前提沒跟上外框畫法的改動(G2)。全掃 1278 則判定綠,所以平時看不到。判不出是否影響 CI(缺:CI 是否跑這支閘 selftest 的真建置那一段;若有跑,C)。先前:先前定在 169 版(recordOnly:全掃 1278 則範例沒有這種排法、判定綠,CI 不紅;不是 user 看得到的錯;哪天有人把兩張表格並排放進標 bounded 的無框區塊,這支檢查會誤紅,看得到、不會默默放過)",
       "goalLink": {
         "block": "quality",
         "component": "quality-regress"
@@ -27395,8 +27492,8 @@
       "kind": "engineering",
       "rootCause": "region-default-size-no-mechanism-hovercard",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:DS 裡寫錯的兩處 —— 內部範例與 ProfileCard 說明 —— 已在包 ovsizefam 照現行規格修掉,目前沒有看得到的錯、CI 不紅、user 沒要求;補機制是讓使用端不用記得寫)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G17/quality-downstream-ai:HoverCard 內容沒有『區域預設尺寸』機制:overlay-chrome-sizing.spec.md「Size canonical」表 HoverCard 列寫 body sm / footer sm,但只有 PopoverBody / PopoverFooter 做了機制,HoverCardContent 裡沒寫 size 的 Button 實量 32 / 36(應 28 / 32)。DS 自己寫錯的兩處已修,『讓使用端不用記)。先前:先前定在 169 版(recordOnly:DS 裡寫錯的兩處 —— 內部範例與 ProfileCard 說明 —— 已在包 ovsizefam 照現行規格修掉,目前沒有看得到的錯、CI 不紅、user 沒要求;補機制是讓使用端不用記得寫)",
       "suggestion": "HoverCardContent 內容根把 FieldSurfaceSizeBoundary 換成 FieldSurfaceSizeProvider kind=\"region\"(值 = 表上 HoverCard 列的 sm;最近一層勝,本身就擋掉外面的區域),overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」與「其他列不用」改寫,check-field-cascade-resolve 的 BOUNDARY_SITES / REGION_SIZE_TABLE、overlay-density-follows-trigger 夾具加 HoverCard 兩格(不寫 size = sm、明寫 md = md)與原始碼突變。同時把 ovsize 複述在約 20 處註解 / 規格 / 閘說明裡的「(PopoverBody / PopoverFooter)」區域清單改成指向 overlay-chrome-sizing.spec.md 那一段,否則每加一個區域就要改 20 處。注意:改成區域後,格子裡打開的懸浮卡片內沒寫 size 的控件從跟格子改成 sm(DS 內 0 處受影響,ProfileCard 的按鈕都明寫 sm)",
       "evidence": [
         "2026-12-18 ovsize 相似 bug 掃描(ds168-simbug 的 tmp/merge168/reports/simbug-168-ovsize.md 第一節):本機夾具量 HoverCard 內容裡沒寫 size 的 Button 標準 32 / 寬鬆 36、寫 sm 的 28 / 32、PopoverBody 裡沒寫 size 的 28 / 32;avatar.tsx hoverCard 型別 React.ReactNode;profile-card.tsx 檔頭教自訂動作寫不帶 size 的 Button(包 ovsizefam 已改)"
@@ -27513,8 +27610,8 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "同一個「這則是不是 user 打的」判斷有 bash(hooks/lib/_turn_boundary.sh _governance_turn_classify)與 node(hooks/lib/approval-evidence.mjs promptRecordOrigin)兩份(M17)",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169。判只記:user 看不到、CI 不紅、user 沒要求;兩份由 scripts/tests/test-release-consent.mjs 13a' 同表對照守著(拿掉 bash 端一行 → 紅,實測),表上列的 15 種形狀內不會靜默漂移(表外的不保證:4e1c044cd 時 api-request-blob 一筆就分歧,994df878d 才補進表;規格核對 r1 非必修 3);合併要顧 hook 延遲(BL-526 基準),不在本包範圍",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-21 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 169 版。判只記:user 看不到、CI 不紅、user 沒要求;兩份由 scripts/tests/test-release-consent.mjs 13a' 同表對照守著(拿掉 bash 端一行 → 紅,實測),表上列的 15 種形狀內不會靜默漂移(表外的不保證:4e1c044cd 時 api-request-blob 一筆就分歧,994df878d 才補進表;規格核對 r1 非必修 3);合併要顧 hook 延遲(BL-526 基準),不在本包範圍",
       "title": "「這則是不是 user 打的」判斷有 bash / node 兩份:_turn_boundary.sh 的 jq 與 approval-evidence.mjs promptRecordOrigin 各寫一次來源欄位白名單",
       "suggestion": "合成一份:由 promptRecordOrigin 生成 jq 判斷式(或 hook 每次只呼叫一次 node 讀整段紀錄),拿掉 13a' 以外的重複;同時決定排程叫醒的回合在 _turn_boundary.sh 算 wake(要推播,Mechanism 6)還是 meta(現行,沿用先前 isMeta 的結果);量 hook 延遲對照 BL-526 基準",
       "goalLink": {
@@ -27532,8 +27629,8 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "UserPromptSubmit 當下對話紀錄還沒有這一則(2.1.347 實測),inject_pending_self_audit.sh 從紀錄最後 3 則 user 的話找「收到」,看不到本則",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169。判只記:user 看不到(提醒注入給 AI)、CI 不紅、user 沒要求;偏保守側 —— 本則說「收到」最多多提醒一次,不會少擋",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-21 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 169 版。判只記:user 看不到(提醒注入給 AI)、CI 不紅、user 沒要求;偏保守側 —— 本則說「收到」最多多提醒一次,不會少擋",
       "title": "自我稽核提醒的「收到」偵測看不到本則:UserPromptSubmit 當下紀錄還沒寫這一則,user 這一則說「收到」要到下一則才停提醒",
       "suggestion": "二擇一並寫進 hook 檔頭:(1) 照舊只讀紀錄(stdin prompt 當下確認不了來源,用它解除提醒 = 排程提示也能解除),把「本則說收到 → 下一則才停」寫明並加測試;(2) 讀 stdin prompt 但只在 _turn_boundary.sh 認得出上一筆是 user 回合時採用;兩面對照照 test_inject_pending_self_audit.sh Test 10",
       "goalLink": {
@@ -27626,8 +27723,8 @@
       "kind": "engineering",
       "rootCause": "manual-consent-relanding-without-freshness",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169。判只記:要代理刻意拿舊話重新落地才會發生(hook 路徑是當下記、綁當下的預覽),user 看不到、CI 不紅、user 沒要求",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-21 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 169 版。判只記:要代理刻意拿舊話重新落地才會發生(hook 路徑是當下記、綁當下的預覽),user 看不到、CI 不紅、user 沒要求",
       "suggestion": "手動落地對到的那一則,時間要晚於這份預覽內容最後一次變動(或預覽頁最後一次出現在對話裡);早於 → 不記並說明要 user 看過新預覽再說;兩面:舊話 → 拒、預覽之後說的 → 收",
       "evidence": [
         "2026-12-18 包 consentrel 實作者回報的取捨 4"
@@ -27645,8 +27742,8 @@
       "kind": "engineering",
       "rootCause": "approval-gate-accepts-unconfirmed-sdk-origin",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169。判只記:user 看不到(要代理自己用 SDK 送「可以」才會發生)、CI 不紅、user 沒要求;不在本版改的理由是量不到 —— 雲端 session(claude.ai/code)與 Codex 的 user 訊息寫什麼 turnOrigin,本機沒有紀錄可讀,貿然拒收 sdk 可能把雲端 user 的核准全擋掉",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-21 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 169 版。判只記:user 看不到(要代理自己用 SDK 送「可以」才會發生)、CI 不紅、user 沒要求;不在本版改的理由是量不到 —— 雲端 session(claude.ai/code)與 Codex 的 user 訊息寫什麼 turnOrigin,本機沒有紀錄可讀,貿然拒收 sdk 可能把雲端 user 的核准全擋掉",
       "suggestion": "先讀一份雲端 session 與 Codex session 的對話紀錄,確認 user 親手打的字的 turnOrigin / promptSource;都不是 sdk → 核准閘的 userVoiceText 對 turnOrigin sdk 改判不收(與發版同意的「確認不了」一致);兩面:sdk 合成紀錄 → blocked,human → 照收;本機 Claude Desktop 的 user 訊息是 turnOrigin human + promptSource sdk(544 筆),不受影響",
       "evidence": [
         "2026-12-18 consent 補掃第 2 列:本機 turnOrigin sdk 的 user 紀錄 3 筆,全是 entrypoint sdk-cli 的代理探針提示"
@@ -27664,8 +27761,8 @@
       "kind": "engineering",
       "rootCause": "ai-discipline-hooks-user-text-source",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169。判只記:只約束 AI 自己的回覆用字、不判授權,user 看不到、CI 不紅、user 沒要求;stop_self_audit 改讀排隊訊息要動回合切片(marks),會移動每支 Stop hook 的判定範圍,要另外量",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-21 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 169 版。判只記:只約束 AI 自己的回覆用字、不判授權,user 看不到、CI 不紅、user 沒要求;stop_self_audit 改讀排隊訊息要動回合切片(marks),會移動每支 Stop hook 的判定範圍,要另外量",
       "suggestion": "(1) stop_self_audit 一族:回合切片照舊,只在「讀 user 說了什麼」的地方改用 governance_human_texts(本版已收排隊訊息);(2) check_propose_without_benchmark:UserPromptSubmit 當下讀不到這一則的來源欄位(同 cronconsent 的實測),改成只在 prompt 帶 harness 框或 prompt_id 對到 user 那一則時注入;兩面",
       "evidence": [
         "2026-12-18 consent 補掃第 36–45 列"
@@ -27790,10 +27887,10 @@
       "id": "BL-706",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "defense-health-coordinator-cumulative-summed",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(不是 user 看得到的錯、CI 不紅、user 沒要求;改的是 release:status 的讀數算法,不在收尾臨時改)",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(②:這一版 release:auto 合併前停在 defense-health/stop-reword/M10,讀數是本項說的重複相加,不修這一版發不出去;協調者 2026-12-19 改判,原判『不在收尾臨時改』撤回)",
       "title": "release:status 把協調者每個工作階段的累計讀數逐筆相加:0.1.0-beta.168 印協調者新處理 135,978,052 token、M13 擋 831 次,同一工作階段只取最後一筆是 10,851,585 / 63 次(約 12 倍);結束前檢查 [M10]「擋 26 次、25 次只改說法」同樣是膨脹後的數(實際 6 次、5 次只改說法,樣本不足以判過半)",
       "suggestion": "協調者讀數是同一工作階段從頭累計(ledger 168 的 36 筆 coordinator.since 都是空的),scripts/lib/defense-health.mjs:603 判成不重疊就相加 —— 改成同一工作階段取最後一筆(或寫入時記 since 只記增量),再重算 168 各支結束前檢查的擋下數與只改說法比例,M10 等樣本夠了再照 rule-placement.md「檢查的帳」三選一",
       "goalLink": {
@@ -27802,9 +27899,13 @@
       },
       "evidence": [
         "defense-health/stop-reword/M10",
-        "2026-12-18 0.1.0-beta.168 目標覆蓋核對交件第 6b 點(代理讀數,協調者未重算;依據 governance/merge-points/ledger.json 168 的 coordinator.since 空、scripts/lib/defense-health.mjs:603);goal-coverage.json G-05 同一件"
+        "2026-12-18 0.1.0-beta.168 目標覆蓋核對交件第 6b 點(代理讀數,協調者未重算;依據 governance/merge-points/ledger.json 168 的 coordinator.since 空、scripts/lib/defense-health.mjs:603);goal-coverage.json G-05 同一件",
+        "2026-12-19 bl706 包(分支 pkg/b168-bl706 ef860a035 + c84a44022,未推遠端):scripts/lib/defense-health.mjs countLedgerReadings —— 每筆讀數的紀錄識別(協調者 coordinator.session、每包 agents)與時間窗,後一筆包住前一筆就只算多出來的(同一個工作階段 = 取最後一筆、各工作階段相加),不重疊的增量照加,窗交錯或判不出是哪一份紀錄而且帶值 → 量不到;擋下帳(versionStops)、治理佔比的花費(governanceShare,原本取全版最大一筆)、規格核對包數與花費、技能執行都改用它。scripts/tools/agent-token-readback.mjs --record 記 coordinator.session(只記 id 不記路徑),--fill-sessions 從對話紀錄重算補舊紀錄(四項 token 逐字相等恰好一份才補)",
+        "2026-12-19 bl706 包重算 0.1.0-beta.168(合回點紀錄到 168-mp55,三個工作階段 52112fe1 / 4bd070fa / 93f21afb 各取最後一筆 mp4 / 168-mp42 / 168-mp55):[M10] 擋 26、只改說法 25 → 6 / 5(往前加 167 共 7 次,不滿 10 次不判);[M13] 871 / 336 → 65 / 25(38%,沒過半);[r2] 147 / 48 → 14 / 3;[r1-mid] 15 / 2 → 4 / 1;[M10b] 9 / 1 → 1 / 0;[M6] 635 / 0 → 67 / 0;[M12] 18 / 2 → 4 / 1;沒有標籤 147 → 14;協調者新處理 6,819,931(舊判法取最大一筆)→ 13,418,628。npm run release:status 不再列 stop-reword 的 M10;--fill-sessions 補 67 筆(161 到 168-mp55)全部恰好一份對得上,沒有手打",
+        "2026-12-19 bl706 修正輪(規格核對必修 1;8695ee841):countLedgerReadings 判出空檔 —— 同一份紀錄後一筆 since 晚於窗尾最晚的那一筆,那一段沒被任何一筆讀到 → 那一版每一支擋下帳與花費都量不到並指名(原本當成不重疊的增量照加);比到秒的放寬只給只寫到秒的 since,帶小數秒的照毫秒比(窗尾 .900、since .100 交錯 800 毫秒 → 量不到);註解照實測改。整份合回點紀錄只有 162 mp11 前面有空檔(mp10 until 2026-12-11T16:01:00Z 到 mp11 since 17:52:14Z),167 增量與 168 全部接得上;往回加到 162 的 [ID]、[M10]、[M10b]、[r1-mid] 只改說法比例因此量不到(併進 BL-338 追蹤)。9 個突變各自紅、還原 79 過"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-707",
@@ -27813,7 +27914,7 @@
       "status": "open",
       "rootCause": "merge-point-alignment-overwrite-per-apply",
       "valueGate": "③",
-      "orderReason": "排 0.1.0-beta.169(價值閘 ③:對到目標缺口 G-07 的組成 take-others,缺口沒有現有手段;同一缺口的 BL-328 也是 ③。這一版收尾不臨時改合回工具,讀它的 release:status 與目標覆蓋核對要一起改)",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-07 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:先前定在 169 版(價值閘 ③:對到目標缺口 G-07 的組成 take-others,缺口沒有現有手段;同一缺口的 BL-328 也是 ③。這一版收尾不臨時改合回工具,讀它的 release:status 與目標覆蓋核對要一起改)",
       "title": "合回點的包 × 目標表每套一次草稿就把這一版整筆換成那一次的包:0.1.0-beta.168 套了 59 次、106 包次只留最後一包(coord54),release:status 印「1 包」;兩條分支各套一次再合併時,這一筆一定衝突",
       "suggestion": "scripts/gates/static/merge-point.mjs:1842 先濾掉同版舊筆再放當次的表(withPriorAlignment 只在 --only 用,:1819)—— 改成同版逐包累加(同一包重套取最新),release:status 與目標覆蓋核對改讀累加後的表;work-process.md「合回點」寫的是各包草稿彙成包 × 目標表",
       "goalLink": {
@@ -27833,7 +27934,7 @@
       "status": "open",
       "rootCause": "state-compare-receipt-not-ledgered",
       "valueGate": "③",
-      "orderReason": "排 0.1.0-beta.169(價值閘 ③:對到目標缺口 G-07 的組成 take-others,缺口沒有現有手段;同一缺口的 BL-328 也是 ③)",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-07 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:先前定在 169 版(價值閘 ③:對到目標缺口 G-07 的組成 take-others,缺口沒有現有手段;同一缺口的 BL-328 也是 ③)",
       "title": "逐狀態對照收據只在交件時驗(merge-point.mjs --check-draft 的 stateCompareProblems),合回後帳本不留哪幾包交了、幾處差異,事後查不到這一版有沒有每包都做",
       "suggestion": "--apply 時把各包的逐狀態對照摘要(交了沒、幾處差異、收據路徑)寫進合回點帳本那一筆,release:status 列缺的包",
       "goalLink": {
@@ -27883,7 +27984,8 @@
       "evidence": [
         "2026-12-19 /consumer-feedback-triage(eng32 包),分流紀錄 notes/b168/consumer-2026-12-19-eng32-triage.json E32-1a / E32-2-2 / E32-2-3 / E32-5-G1 / G3 / G4。查證:rule-placement.md:124 Q4 字面「(pre/post tool)→ Hook」屬實,但 :152 T4 把確定性檢查放 PR CI;DS 已有建置後在瀏覽器量的閘(scripts/gates/browser/radius-usage-invariant.mjs,radius.spec.md:28;overlay-density-follows-trigger-invariant.mjs;action-bar-toolbar-invariant.mjs)只量 DS 範例;消費端 verify:consumer 只有 audit:a11y 開瀏覽器(template/ds-product-template/package.json:31)。",
         "探針(副本 tmp/probe-ws,0.1.0-beta.167 與 168 各跑一次,照 fork/manifest.json ciReplay 與 governance-check.mjs 同一份 payload / 環境變數重播 16 支 hook;四個對照組 <table> / p-4 gap-3 / text-[0.9em] / underline 都被擋):工具列搜尋框到操作群寫 gap-[var(--layout-space-tight)]、一般 <section className=\"rounded-lg\"> 都 0 支出聲。工具列間距屬 failure-class-registry.json:66 spacing-tier-semantic(合法 token 選錯級,文字判不出),只能量或由元件自己帶。",
-        "通用性:規則本身是 DS 規格(header-canonical.spec.md:91-92、sidebar.spec.md:118 + menu-item.spec.md:88、action-bar.spec.md:387、radius.spec.md:19 / :59),每個產品都適用;既有寫法可組(產品已自寫),但那正是擁有者要避免的重複造輪。產品回報的漂移數字(約 150 處)無法在 DS 這側驗。"
+        "通用性:規則本身是 DS 規格(header-canonical.spec.md:91-92、sidebar.spec.md:118 + menu-item.spec.md:88、action-bar.spec.md:387、radius.spec.md:19 / :59),每個產品都適用;既有寫法可組(產品已自寫),但那正是擁有者要避免的重複造輪。產品回報的漂移數字(約 150 處)無法在 DS 這側驗。",
+        "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 E32F-4-4a / 4-4b):workspace R7:128 / 171 / 220 回報窄寬不降級、工具列不收(已在產品修掉)。同一趟產品瀏覽器量測多量兩件、都不需等 UI/UX 決定:(1) 產品自己宣告的 Main 最小寬(AppShell mainMinWidth,app-shell.spec.md:231)時 Main 內沒有非二維內容的水平溢出;(2) 工具列在最窄寬照 action-bar.spec.md 第六、七節收合、不溢出(BL-633 的產品端檢查)。BL-722(宣告的互動承諾要有行為)也在同一趟瀏覽器量,不另開一次。"
       ],
       "source": [
         {
@@ -27938,12 +28040,13 @@
         "block": "quality",
         "component": "quality-downstream-ai"
       },
-      "title": "出貨給產品的 hook 缺三種規格已寫明、看文字就判得出的寫法:(1) 對話框 / 側板頁尾的取消、返回鈕明寫成 tertiary 以外的 variant(DS 範例由 check_story_invariants.sh R12 擋,出貨版沒有);(2) 用 className 改元件自己有參數管的尺寸(<DialogContent className=\"max-w-…\"> 繞過 width、<Avatar className=\"size-…\"> 繞過 size);(3) 規格範圍內的空值寫 'N/A' / '—' 蓋掉元件自動給的「-」(workspace ENG-32)",
+      "title": "出貨給產品的 hook 缺三種規格已寫明、看文字就判得出的寫法:(1) 對話框 / 側板頁尾的取消、返回鈕明寫成 tertiary 以外的 variant(DS 範例由 check_story_invariants.sh R12 擋,出貨版沒有);(2) 用 className 改元件自己有參數管的尺寸(<DialogContent className=\"max-w-…\"> 繞過 width、<Avatar className=\"size-…\"> 繞過 size);(3) 規格範圍內的空值寫 'N/A' / '—' 蓋掉元件自動給的「-」(workspace ENG-32);(4) 地標區塊(aside / nav / header / main / section)整塊塗 bg-muted(color.spec.md:856 bg-muted 只給退化 / 佔位 / 鎖定;兩欄對話框右欄照 overlay-surface.spec.md:365 用 border-l border-divider、不塗底)",
       "suggestion": "都加在 check_consumer_app_invariants.sh r3,每條兩面對照寫進 hook 測試:(1) 移植 R12 secondary_variant_pair 的判準 —— DialogFooter / SheetFooter(與 SurfaceFooter)裡文字是取消 / Cancel / 返回 / Back 的 Button 明寫 variant 不是 tertiary → 紅;沒寫 variant 不紅(button.tsx cva 預設就是 tertiary)。(2) 動工前先在瀏覽器量一次 <Avatar className=\"size-9\"> 是否造成外框 ≠ 可見圓(avatar.spec.md:131 硬契約)與 <DialogContent className=\"max-w-…\"> 跟 width 參數的關係;確認是錯才擋,擋的訊息指到 width / size 參數(數字寬與任意 px 頭像本身合法:dialog.spec.md:165、avatar.spec.md:121,不擋值)。(3) 範圍取 field-controls.spec.md:375 原話列的三種(表格不可編輯格、單獨不可編輯的 display、readonly)與 DescriptionList 的值:傳 'N/A' / '—' / 'n/a' 當值 → 紅;一般內文不在範圍。DS 出版後產品刪 check-ds-usage.mjs 的取消鈕那條。",
       "evidence": [
         "2026-12-19 /consumer-feedback-triage(eng32 包),分流紀錄 E32-5-U1 / E32-2-2 / E32-2-6。查證:取消鈕規則在 button.spec.md:173「tertiary | 最常用的非主要按鈕;取消、關閉、一般輔助操作都用這個」與 action-bar.spec.md:196「Dialog Cancel / Back | tertiary」、:208(回報引的 button.spec.md:184 與 action-bar.spec.md:207 行號不符,167 / 168 皆同);R12 只在 DS 自己的 hooks/check_story_invariants.sh(管 .stories.tsx)。",
         "探針(0.1.0-beta.167 / 168 各一次,對照組四個都擋):<DialogContent className=\"max-w-[440px]\">、<Avatar className=\"size-9\">、{owner ?? 'N/A'} · {when.toLocaleDateString()} 都 0 支出聲。日期格式不收:DS 規格沒有產品內文日期格式的規則(只有 date-picker.spec.md:372 DatePicker 的預設顯示),DatePicker 匯出的 formatDate(index.ts:302)可組;要 DS 訂通用日期格式是另一個規格需求。",
-        "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。"
+        "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。",
+        "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 E32F-5-2):workspace 片段 <aside className=\"… bg-muted\">(DetailModal.tsx 詳情右欄)167 / 168 都 0 支出聲(探針 p52)。DS 原始碼裡地標元素塗 bg-muted 0 處;Skeleton 類佔位的 <div className=\"bg-muted\"> 不擋。兩面對照:片段紅、<aside className=\"border-l border-divider\"> 不紅。地標以外的區塊用錯 bg-muted 文字判不出,歸 BL-714。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -27984,7 +28087,8 @@
       "evidence": [
         "2026-12-19 /consumer-feedback-triage(eng32 包),分流紀錄 E32-1b / E32-2-5 / E32-4-3。查證:failure-class-registry.json:66 / :87 / :101 三類的兜底指到 product-ui-audit,:533-538 skill:product-ui-audit trigger on-demand、reason service、humanDue.when requested,:547-551 catches 列了這三類;rule-placement.md:153 T5「觸發必須是機械條件 … 禁止靠 AI 記得」、:156「是 user 要的產出,不是防線」;product-ui-audit/SKILL.md:3 說明是 user 說要或 /prototype 第 3.5 步才跑(回報說「使用者說要才跑」部分屬實:另有 /prototype,但那也要人叫)。",
         "探針:選取色當卡片底 <div className=\"bg-neutral-selected rounded-md\"> 167 / 168 都 0 支出聲(判斷類,文字判不出元素是不是被選取)。",
-        "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。"
+        "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。",
+        "2026-12-19 /consumer-feedback-triage(eng32f 包):workspace 補的二④⑤ 片段裡,有三類只有窄版判得出文字、一般情況要判斷:使用者能自己處理的錯誤用 Toast 擋(toast.spec.md:59;窄版併 BL-654)、選取色當一般底(color.spec.md:735;窄版併 BL-654)、bg-muted 用在不是退化 / 佔位 / 鎖定的區塊(color.spec.md:856;窄版併 BL-712)。這三類的一般寫法要列進本項的機械觸發稽核範圍(failure-class-registry.json 的兜底不能只寫 product-ui-audit 而沒有觸發條件)。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -28052,7 +28156,8 @@
       "title": "出貨給產品的 UI/UX 檢查沒有覆蓋表:哪一條 UI/UX 規格在產品端有永遠自動的防線(寫入當下 / PR CI / 瀏覽器量數字 / 機械條件觸發的 AI 檢查)、哪一條沒有,沒有一張表答得出 —— ENG-32 是產品自己撞到才回報;要由全部 UI/UX 規格往下逐條列、同族收斂成根不變式(不逐例加閘)、每道標花費與抓到真問題的紀錄,最大的沒防線的塊先補",
       "suggestion": "(1) 由 packages/design-system/src/**/*.spec.md 每條會影響產品畫面的規定(尺寸 / 間距 / 圓角 / 字級 / 顏色 / 狀態 / 互動 / 內容格式 / 元件選用)往下列:產品端現在由誰擋(出貨 hook 規則 id、governance-check 重播、範本 audit.yml 步驟、failure-class-registry 的兜底)、何時觸發(寫入當下 / PR CI / 只在 user 叫)、判得出的方式(看文字 / 量數字 / 要判斷);(2) 同族併:同一個根不變式(例:「有參數管的尺寸不准用 className 繞過」「規格寫的空值不准蓋掉」「容器決定控件尺寸」)一條規則管全部元件,不逐元件寫;(3) 沒防線的依「產品畫面上會出現的次數 × 判得出的成本」排序,最大的先補;要判斷的類別改成機械條件觸發(接 BL-714),不留「user 叫才跑」;(4) 每道新規則過 M32 五問(弄壞會紅、誰呼叫、時序、慢機器、划算),並在 DS 自己的範例上跑一次確認 0 誤擋;(5) 覆蓋表落地成可重跑的產生器 + 閘(新規格條文沒對應防線也沒標理由 → 紅),不做成一次性報告。",
       "evidence": [
-        "2026-12-19 workspace ENG-32 探針:16 支 hook 對照組全擋,但回報的七段在 167 全部 0 支擋;.css 間距字級 0 支;spacing-tier-semantic / avatar-anatomy-misuse / field-width-misuse 的兜底是 user 叫才跑的 product-ui-audit(分流紀錄 notes/b168/consumer-2026-12-19-eng32-triage.json)。DS 有在瀏覽器量的閘但只量 DS 範例。"
+        "2026-12-19 workspace ENG-32 探針:16 支 hook 對照組全擋,但回報的七段在 167 全部 0 支擋;.css 間距字級 0 支;spacing-tier-semantic / avatar-anatomy-misuse / field-width-misuse 的兜底是 user 叫才跑的 product-ui-audit(分流紀錄 notes/b168/consumer-2026-12-19-eng32-triage.json)。DS 有在瀏覽器量的閘但只量 DS 範例。",
+        "2026-12-19 /consumer-feedback-triage(eng32f 包):workspace 補的 ENG-32 二④⑤ 十一種寫法收斂成六條根不變式,覆蓋表要各有一列(現況 → 接手項):R1 DS 已有元件 / token 管的語意不准手寫 class 繞過(文字;BL-654)、R2 狀態 / 語意色只用在它的語意(文字窄版 BL-654 / BL-712 + 判斷 BL-714)、R3 欄位驗證錯誤在欄位下方由 useFormValidation 算(文字窄版 BL-654 + 判斷 BL-714)、R4 宣告的互動承諾要有行為(量測;BL-722)、R5 支援的最窄寬內不溢出(量測 BL-710 / BL-633;通則 BL-724 問 user)、R6 載入佔位與載入後同版面(量測;BL-723 問 user)。已擋不另列:手刻 th 粗體、DropdownMenuShortcut、gap-4;已修:錨點浮層還焦點(0.1.0-beta.151)。分流紀錄 notes/b168/consumer-2026-12-19-eng32f-triage.json rootInvariants。"
       ],
       "source": [
         {
@@ -28088,6 +28193,160 @@
           "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息",
           "goal": false
         }
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-719",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "goal-review-not-bound-to-final-head",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19 原話(本項 source[0]);168 的覆蓋核對在 921df5f5 就做了,之後的表格、ENG-32、BL-716–718 都沒被核對到)",
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-review"
+      },
+      "title": "每版目標覆蓋核對只驗「這一版有一筆、模型對」,不驗它是不是在最後一輪做的、也不驗目標達標沒:168 的核對在 921df5f5(2026-12-18)就做了,之後合進來的表格收尾、ENG-32、BL-716–718 與 user 新說的目標都沒被核對;目標缺口表 24 個缺口的接手項沒有一個排在這一版收完,release:auto 照樣會放行合併",
+      "suggestion": "(1) defense-health 的 goal-review 判定改成綁最終 head:這一版那一筆核對的基準要包含這一版每一個包的合回 merge commit(協調者記帳 / 核對自己那一輪除外),否則列 goal-review/stale-<版號>,release:auto 合併前停;(2) 「達標」機械化:goals 每一句(合理 / 部分合理、沒被取代)在最後那次核對的判定必須是「滿足」,判「部分 / 違反」的要指到這一版已 done 的項,不然合併前停 —— 不准只「有項接住」就算;缺口表 gaps 每一列的接手項要在這一版 done 或寫明 user 原話同意延後的出處;(3) 兩面對照:造一筆基準在最後一包之前的核對 → 紅、重做後 → 綠;造一句目標判「部分」而接手項未 done → 紅;(4) 168 收尾:最後一包合回後由 reviewerModel(claude-fable-5-2)在最終 head 重做一次覆蓋核對,從 goals 全部目標句(含 2026-12-19 新登記的 G3 / G4 alsoFrom)往下重拆。",
+      "evidence": [
+        "2026-12-19 協調者:goal-coverage.json review 最後一筆 version 0.1.0-beta.168、基準 921df5f5;defense-health.mjs 第 669–680 行只判 reviewDue(版號)與 goalReviewRun(模型),沒有判基準是不是最終 head、目標判定是不是滿足;缺口表 24 列的接手項 0 列是「這一版 done 或排這一版」(BL-314 / 525 還寫排 167,其餘多數沒有版號)。"
+      ],
+      "source": [
+        {
+          "date": "2026-12-19",
+          "quote": "請務必確保任務完成後，我原話的所有目標都會達標",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息",
+          "goal": "G3"
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "請務必確保任務完成後，我原話的所有目標都會達標",
+          "state": "open",
+          "reason": "「請務必確保任務完成後，我原話的所有目標都會達標」:本項 (1)(2) 讓核對綁最終 head、目標未達標不准合併,(4) 在 168 最終 head 重做核對;缺口表 24 列的接手項第 60 輪已全部改排 168"
+        }
+      ],
+      "order": 99,
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-720",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "schedule-gate-misses-unscheduled-and-stale",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19 原話(本項 source[0]);這一版協調者兩次靠 user 點出才把該做的項排進來 —— 先是目標缺口 24 列的 19 個接手項,再是全掃出的 42 項)",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-defer"
+      },
+      "title": "排程閘只擋「往後移」與「新項沒排」,不擋「該做的項根本沒排版本、或排在已經過去的版本」:協調者 2026-12-19 全掃,價值閘 ①②③ 或 user 原話的未結項有 52 項沒排在 0.1.0-beta.168(版號空白四十多項、還寫排 167 的 2 項),其中 user 叫暫緩的只有 7 項;登記 user 原話時把「要做」寫成「核對時再找」也沒有任何檢查會紅",
+      "suggestion": "(1) schedule-deferral-gate:未結、價值閘 ①②③ 或 user-directed / user-decision 的項,orderReason 必須是「排 <這一版>」;例外只收三種且都要出處:user 逐字原話叫暫緩(userHold)、外部依賴(寫依賴誰與讀回方式)、要等這一版發布後才做得到(寫依賴的版本);其餘 → 紅並列出項目;已經過去的版號(小於這一版)一律紅;(2) quoteCoverage 的 open 列,理由只寫「核對時再找 / 之後開項」而沒有接手的包或項 → 紅(M7「接手不取代」:要做的句子不准降成待查);(3) 兩面對照:造一項 ② 版號空白、一項排 167、一項理由只寫之後再找 → 各自紅;user 原話暫緩、外部依賴、發布後才做 → 綠;(4) release:status 防線健康列出這三類的現況數字。",
+      "evidence": [
+        "2026-12-19 協調者全掃 governance/backlog/items.json(HEAD 6c806ba1c):未結且價值閘 ①②③ 或 user 類、不是排 168 的 52 項 —— user 叫暫緩 BL-004 008 009 010 365 425 426、外部依賴 BL-007、要等 168 發布 BL-591、BL-375 照現行規格待判,其餘 42 項第 61 輪改排 168;user 原話逐句覆蓋表 500 列有 94 列未落地,其中 42 列屬於沒排這一版的 user 項。",
+        "2026-12-19 協調者第 63 輪:user 解除 BL-425 / BL-426 暫緩時,草稿格式(scripts/schemas/shared-drafts.schema.json)沒有拿掉 userHold / blockedReason 的欄位,只能直接改正本 —— 排程閘要判「暫緩」時,解除暫緩也要走草稿留痕;merge-point.mjs 的套用由 writers 包補"
+      ],
+      "source": [
+        {
+          "date": "2026-12-19",
+          "quote": "為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息(問整理既有檢查之後)",
+          "goal": {
+            "notTaken": "G5「不要一直把該做的東西往後面的版本排」與 G3 已是長期目標;本句是對那兩句沒做到的追問"
+          }
+        }
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-721",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "in-progress",
+      "rootCause": "open-copy-node-modules-symlink-skipped",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(②:這一版兩包 --brief 跑不起來、協調者收據因此假紅;mpstatic 包這一版修)",
+      "title": "merge-point --open-copy --node-modules-from 指到的副本若 node_modules 是符號連結,一份都不搬也不說:派工副本缺相依,node scripts/generators/backlog.mjs --brief 一跑就 ERR_MODULE_NOT_FOUND",
+      "suggestion": "scripts/gates/static/merge-point.mjs nodeModulesDirs 用 Dirent.isDirectory() 篩,符號連結被跳過;改成連結指到資料夾也算(照搬時複製連結本身或連到同一處),而且「照搬 0 份」時照實印出、帶了 --node-modules-from 卻 0 份當成儀器失效",
+      "goalLink": {
+        "none": "派工副本開副本工具的缺口:目標缺口表沒有管「派工副本環境」的組成,不屬於速度、花費或品質任一塊的讀數"
+      },
+      "evidence": [
+        "2026-12-19 bl706 包開副本:node scripts/gates/static/merge-point.mjs --open-copy /private/tmp/claude-501/ds168-bl706 --from=/private/tmp/claude-501/ds168-fix --branch=pkg/b168-bl706 --base=c99f1a2f6 --node-modules-from=/private/tmp/claude-501/ds168-fix 結束碼 0,但來源的 node_modules 是連到 /private/tmp/claude-501/ds168/node_modules 的符號連結,沒有照搬;接著 backlog.mjs --brief BL-706 ERR_MODULE_NOT_FOUND(ajv),實作者手動 ln -s 才跑得動"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-722",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "rootCause": "consumer-declared-interaction-without-behavior",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「你有確保檢查永遠自動會是收斂到極致但又能舉一反三囊括所有 UI/UX 且是最有效率的最佳實務嗎？」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」;量測與 BL-710 同一趟瀏覽器並行,不拉長 168)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "title": "產品畫面宣告了互動卻沒有行為沒有任何檢查:<div role=\"toolbar\"> 裡每顆鈕各一個 Tab 停點、沒有方向鍵(role 承諾的鍵盤契約沒做);選單項 shortcut=\"⌘K\" 顯示了快捷鍵卻沒綁鍵 —— DS 的 shortcut 只畫提示、不綁鍵、也沒輸出 aria-keyshortcuts,規格沒寫產品要自己綁(workspace ENG-32 二④3 / ④6)",
+      "suggestion": "(1) 產品端瀏覽器量測,與 BL-710 同一趟(template/ds-product-template 的 audit:a11y 那次開瀏覽器):每個 [role=toolbar] Tab 進去只停一次、→ 移到下一個控件,不成立 → 紅並建議改 role=\"group\"(bulk-action-bar.spec.md:213 同一個降級)或實作方向鍵;帶 aria-keyshortcuts 的選單項,選單關著時按該組合鍵要觸發同一個動作。頁面沒有這種元素 = 沒量到、不算通過。(2) dropdown-menu.spec.md「快捷鍵提示 API」寫明現行事實:shortcut 只是提示,DS 不綁鍵,產品要自己綁。(3) shortcut 有值時同時輸出 aria-keyshortcuts(MDN:快捷鍵要對看得見的人與輔助科技都可得);實作前先量選單項可及名稱現在是否把「⌘K」讀成名稱的一部分,再決定提示文字要不要從名稱拿掉。(4) 每條量測先證明會紅(範本鏡像造一個違規頁)再還原(M32)。「工具列該不該一律一站 + 方向鍵」是 UI/UX 決定,在 BL-633,不在本項;「DS 自己綁快捷鍵」是新 API,不在本項。",
+      "evidence": [
+        "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 notes/b168/consumer-2026-12-19-eng32f-triage.json E32F-4-3a / E32F-4-6):探針(照 fork/manifest.json ciReplay 與 governance-check.mjs 同一份 payload 重播 16 支 hook)p43t <div role=\"toolbar\" aria-label=\"Formatting\">{tools.map(t => <Button …/>)}</div> 與 p46b <DropdownMenuItem shortcut=\"⌘K\" onSelect={insertLink}> 在 0.1.0-beta.167 / 168 都 0 支出聲;回報原片段的 <DropdownMenuShortcut> 寫法 167 / 168 都已擋(0.1.0-beta.149 起移除)。DS 原始碼(src 非範例)沒有任何 aria-keyshortcuts;DS 沒有給產品的 roving 工具列(src/lib/roving-list-keyboard.ts 只給清單)。",
+        "一手來源:APG Toolbar https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/「Tab and Shift + Tab: Move focus into and out of the toolbar.」;MDN aria-keyshortcuts https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-keyshortcuts「the keyboard behavior must be added via JavaScript event handlers」「Ensure all keyboard shortcuts are both visible to sighted users and made available to assistive technology.」。文字判不出產品有沒有自己實作方向鍵 / 綁鍵,只能在瀏覽器按鍵量(M37:量性質本身,不量「檔裡有沒有 onKeyDown」這種代理)。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-723",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "rootCause": "datatable-loading-placeholder-layout-not-shared",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「「表格載入中的骨架要不要由 DS 內建。現在兩份規格互相矛盾，產品照其中一份做，結果載入完表頭往右跳。」不是ds做不然是誰做？本來不就應該確保SSOT不漂移嗎」(本項 source)—— 定案 DS 內建 DataTable 載入骨架(吃欄位定義,照 skeleton.spec.md:17、:28),刪 data-table.spec.md:358 出處追不到的那句;排在表格包 tblb 合回後(同 data-table.tsx))",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "DataTable 載入中的版面與載入後不同、會跳動:規格要產品在外層畫骨架(data-table.spec.md:358「Loading / Error / Disabled-整表由 consumer 外層處理」、外層 Skeleton × N rows、禁內建 loading prop),外層拿不到欄位定義,產品的骨架少了勾選欄與 ⋮ 欄、換成表格時表頭往右跳;而 Skeleton 規格要骨架照真實排版、降低版面位移(skeleton.spec.md:17、:28)—— 兩份規格互相拉扯(workspace ENG-32 二④5)",
+      "suggestion": "給 user 一題(具體人話、附三格對照圖):A DataTable 內建 loading(MUI X Data Grid、Ant Design Table 都有 loading prop),改掉 data-table.spec.md:358 的「禁內建 loading prop」;B DS 給一個吃同一份 columns 的表格骨架(Carbon DataTableSkeleton 有 columnCount / headers / showHeader),維持「外層處理」;C 規格不變,:358 補一句「骨架欄位(含勾選欄、操作欄)與表格相同」,產品端量載入前後表頭位移。三家一手頁面都沒寫骨架是否保留表頭,只有 Carbon 的 headers / showHeader prop 明寫,查證表要註明。user 選定後才改規格與元件;不論選哪個,產品端「載入前後欄位 x 不變」的量測都可以併進 BL-710 那一趟。",
+      "evidence": [
+        "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 E32F-4-5):workspace 片段 loading ? <Skeleton 只有資料欄/> : <DataTable 有勾選欄與 ⋮ 欄/>,出處 R7:104(TB-07)、R7:109(SH-04 匯入結果框縮小)、R7:111(SH-09 表頭往右跳),已在產品修掉;探針 p45t 167 / 168 都 0 支出聲(文字判不出骨架欄數對不對)。data-table.spec.md:358 的出處追不到:副本歷史只到 b7b34721b(搬家 commit),當時這句已存在。",
+        "一手來源:MUI X https://mui.com/x/react-data-grid/overlays/「To display a loading overlay and signify that the Data Grid is in a loading state, set the `loading` prop to `true`.」;Ant Design https://ant.design/components/table loading「Loading status of table」;Carbon https://raw.githubusercontent.com/carbon-design-system/carbon/main/packages/react/src/components/DataTableSkeleton/DataTableSkeleton.tsx columnCount「Specify the number of columns that you want to render in the skeleton state」、showHeader「Specify if the table header should be rendered as part of the skeleton.」。改的是 DataTable 載入狀態長什麼樣,屬產品 / UI / UX 決定(AGENTS.md#canonical-decision-authority)。"
+      ],
+      "source": [
+        {
+          "date": "2026-12-19",
+          "quote": "「表格載入中的骨架要不要由 DS 內建。現在兩份規格互相矛盾，產品照其中一份做，結果載入完表頭往右跳。」不是ds做不然是誰做？本來不就應該確保SSOT不漂移嗎",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息",
+          "goal": {
+            "notTaken": "單一元件的設計定案,不是長期目標"
+          }
+        }
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-724",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "askUser": true,
+      "rootCause": "narrow-width-reflow-baseline-undefined",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「你有確保檢查永遠自動會是收斂到極致但又能舉一反三囊括所有 UI/UX 且是最有效率的最佳實務嗎？」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」;題目進協調者這一版最後一次的決策清單)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "DS 沒定產品支援的最窄寬度與並排內容放不下時怎麼降級:width-container.spec.md:34「要不要另外處理窄螢幕是產品的事」、AppShell 的 Main 最小寬由產品給、放不下整個殼水平捲動;產品兩欄寫死 w-1/2 窄寬不降級沒有任何檢查(workspace ENG-32 二④4)",
+      "suggestion": "給 user 一題(具體人話、附窄寬對照圖):A 維持現狀(窄寬是產品的事),DS 只量「在產品宣告的 Main 最小寬時不溢出」(已併 BL-710,不等本題);B DS 定一條通則(例:並排欄在容器寬不足時改上下)並給量測與範例;C 採 WCAG 1.4.10 Reflow 當底線(320 CSS px 寬時不水平捲動,二維內容如表格除外)。B / C 會改 width-container.spec.md:34 與 app-shell.spec.md 版面規則,user 選定後才改。",
+      "evidence": [
+        "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 E32F-4-4b):workspace 片段 <div className=\"flex gap-4\"><div className=\"w-1/2\">…</div><div className=\"w-1/2\">…</div></div>(R7:128 通知規則卡片),gap-4 那一半 167 / 168 已擋(check_layout_space_magic_numbers);改成 gap 用 token 的 p44b 167 / 168 都 0 支出聲。DS 現行立場:width-container.spec.md:34、app-shell.spec.md:231(Main 最小寬由產品給)、:293(放不下整個殼水平捲動)。",
+        "一手來源:WCAG 2.1 Understanding 1.4.10 https://www.w3.org/WAI/WCAG21/Understanding/reflow.html「Vertical scrolling content at a width equivalent to 320 CSS pixels.」「Except for parts of the content which require two-dimensional layout for usage or meaning.」。只有一個世界級來源,出題前要再補至少兩家設計系統的一手做法(M8 / M26)。"
       ],
       "verifiedAt": "2f991b841"
     }
@@ -29157,6 +29416,54 @@
       "quote": "然後為何不能168發?",
       "goal": false,
       "reason": "問句;協調者查證原排 169 的理由不成立,依 G5 把 ENG-32 各項改排 168(本草稿 backlog)"
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "我的電腦很慢嗎？我有需要做啥嗎",
+      "goal": false,
+      "reason": "問句:協調者查負載 7.9 / 8 核、記憶體可用 68%、磁碟 176GB,答不慢、不用做什麼"
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "預期沒有 GitHub 的消費端會如何檢查？",
+      "goal": false,
+      "reason": "問句:答 verify:consumer 單一清單;查出封閉網路沒瀏覽器時不量、沒有系統 Chrome / Edge 退路,交 eng32g 包開項排 168"
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "這個任務也會整理既有的檢查來確保符合我原話的目標來達成最有效率的最佳實務，對嗎",
+      "goal": false,
+      "reason": "問句:答有條件的是;其他檢查原本只點名不整理,協調者要規劃者加「整理全部既有檢查」一包,掛 BL-279 source[3]"
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？",
+      "goal": false,
+      "reason": "追問;已登記為 BL-720 source[0](排程閘補洞),本則另作問句回答"
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "在線狀態點兩項\n這是啥",
+      "goal": false,
+      "reason": "問句:答 BL-425 / BL-426 是什麼與為何暫緩(user 2026-12-11「先不管」)"
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "此外，這些任務應該也會基於之前版本SSOT檢查的成果讓所有檢查與原則漂移的地方自動對齊，確保永遠SSOT，避免改了原則結果檢查漂移，對嗎？",
+      "goal": false,
+      "reason": "問句:答現有 @implements 綁定(原則一字變、宣告它的檢查同 PR 紅)只抓漂移不自動改;存量 8,562 句沒判過,這一版清完(規劃 ssot / takeover / trig 包)"
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "確保全程包括所有任務包括表格任務按照工程規範，在確保產出品質完整完美為前提盡可能地加速且不浪費token且最有效率",
+      "goal": false,
+      "reason": "重申常設指示,同目標 G1「確保按照工作規範，在以確保產出品質如期完美完整的前提下盡可能地加速且不浪費token且最有效率」;已轉給表格 session"
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "「窄螢幕時，DS 要不要訂一條通則：放不下就改成單欄、工具列收進「更多」選單。」單欄是什麼",
+      "goal": false,
+      "reason": "問句:答單欄 = 左右並排放不下時上下堆成一欄;窄寬通則仍待 user 定(決策頁)"
     }
   ]
 }
