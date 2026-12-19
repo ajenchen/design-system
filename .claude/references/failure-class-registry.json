@@ -2382,103 +2382,121 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
+   "quote": "其餘照「現在 → 改成 → 為什麼不用你選」分區塊,現在用灰底、改成用左邊色條,不整頁同一種純文字。",
+   "reason": "AI 仍要做:說明區塊由 AI 寫,產生器提供 now / change / why 樣式;機器只擋「要你回」區塊(packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs decisionAskProblems),其餘分區由 AI 在 ai-note 用對"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "d5606223b45e",
+   "quote": "交件前由沒參與做頁的代理看手機(375 寬)與桌機兩種截圖,照本段逐條判做到或沒做到並附位置,有沒做到的先改再交。",
+   "reason": "AI 仍要做:協調者交頁前另派代理看截圖逐條判;判讀要看畫面,產生器與發布 hook 讀不到"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "d5606223b45e",
+   "quote": "圖照手機寬度畫,圖裡的字在手機上顯示時至少 14px,不畫寬了再縮小。",
+   "reason": "AI 仍要做:圖由 AI 畫或截,產生器與發布路的 hook 讀不到圖裡的字多大;樣式裡寫死的字級由 packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs fontSizeProblems 擋"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "d5606223b45e",
    "quote": "批次收尾要 user 拍板 / 檢視時,做一份全新 artifact(新路徑 = 新網址),不在舊確認頁或總覽頁追加。",
    "reason": "AI 仍要做:發布時開新的 artifact(新網址);產生器只寫本機檔,發布路的 hook 不判是不是新網址"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "真的需要 user 決策的題目(附原話、選項、前後圖;先過 memory 同檔 Sub-rule 6 四道篩)",
    "reason": "AI 仍要做:決策題由待辦正本出、產生器放原話;選項、前後圖、四道篩由 AI 在決策題的說明區塊(ai-note)寫"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "user 的判讀照四類分(選定 / 有條件同意 / 提問要回答 / 未回應),只有「提問要回答」「未回應」與新產生的真取捨進新頁。",
    "reason": "AI 仍要做:把 user 的回覆登記進待辦正本時分類(決策頁只從正本出題);產生器不判 user 的回覆屬哪一類"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "user 問「某一版有哪些要確認 / 決策」時只轉述目標是那一版的題目,別版的、沒標版本的不列;每題先寫出它改的規格(產生器印的「它改的規格」),寫不出的 AI 自查、不轉述。依據:user 2026-12-15「我要你給我當版的內容你他媽就給我當版的內容不要給我其他版的」「我他媽沒有說成品頁只能放當版的內容」(待辦正本 BL-540 source[2])。",
    "reason": "AI 仍要做:在對話裡回答 user「某一版有哪些要確認」時(不經產生器)照目標版本篩;產生器只管頁面與 CLI 輸出(決策題逐題印目標版本與「它改的規格」,寫不出的印「AI 自查」),回覆文字沒有寫入前的掛點"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "DS repo 專用:逐題的目標版本與「它改的規格」由產生器 user-review-page.mjs 印出,「排 版號」是 DS 待辦正本排程欄(`orderReason`)的寫法;使用端(產品 repo)沒有這支產生器,由 AI 逐題標目標版本(`governance/backlog/items.json` 那一列寫了哪一版就標哪一版,沒寫 = 沒標目標版本)、自己寫出它改的規格(規格的 檔:行,或範例畫面的變化),轉述時同樣只列目標是那一版的題目。",
    "reason": "AI 仍要做(使用端):產品 repo 沒有 user-review-page.mjs,決策頁每一題的目標版本與「它改的規格」由使用端 AI 在每一題那一區寫、轉述時照版本篩;DS repo 這一側由 user-review-page.mjs 印(decisionVersion / printTable),本句的使用端那一半沒有機器擋"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "純文字改動、說明頁(非範例)版寬 / 間距小調整:不截圖、不產對照圖,只做規格一致性檢查(描述跟規格與其他頁沒有矛盾);文字的意思變了 → 改列決策題。",
    "reason": "AI 仍要做:在帳本 reviewPage 寫 docs-only / text-only(機器驗得過才不上頁);規格一致性檢查與「意思變了改列決策題」由 AI 做"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "每一項帶脈絡(在哪一頁、為什麼改、改前改後各是什麼)",
    "reason": "AI 仍要做:產生器放「在哪 / 為什麼改」欄(帳本字),改前改後與脈絡是否完整由 AI 在每一項的說明區塊(ai-note)寫"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "(【AI 推導】,查無 user 原話,出處見 memory 同條;例「間距量到 12 = 規則 tight 12」)",
    "reason": "出處註記與例子:AI 在說明區塊(ai-note)寫量到的數字對規則時照這個例子寫"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "(完整清單留在交接資料夾或前一份頁)",
    "reason": "AI 仍要做:沒放進頁的完整清單由 AI 留在交接資料夾或前一份頁,產生器不寫"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "基準圖審核頁:只放這次 PR 裡元件、範例或規格有變的那幾張,裁出變了的那一塊並附依據(哪次決策 / 哪條規格);",
    "reason": "AI 仍要做:基準圖審核頁的裁切與依據由 AI 在審核頁說明區塊寫;產生器只算候選(見同段基準圖候選那句)"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "(證不出只來自該決定的照舊放進來);「這次改了什麼」用同一台機器拍 main 與 PR 頭比對,不用審核包的舊基準圖。",
    "reason": "AI 仍要做:同機拍 main 與 PR 頭比對由 AI 照做;本句沒有程式宣告實作"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "Storybook 說明文字、規格頁間距、舊基準圖落後、",
    "reason": "AI 仍要做:這幾類差異由 AI 逐張自查(與同句「字型邊緣差異」同一件事)"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "頁上寫明「回『可以改』時一起換」,同一句「可以改」涵蓋整批。",
    "reason": "AI 仍要做:在頁上的說明區塊(ai-note)寫明「回『可以改』時一起換」"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "這些圖本機同機比對、不等 CI:合回點建置完就拍、就給 user,CI 同時在背景跑;修 CI 動到畫面才補那幾張重看。",
    "reason": "AI 仍要做:協調者的工作順序(何時拍、何時給 user),產生器不管時機"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "依據:user 2026-12-07「而且檢視頁還沒有RWD,然後有按照ds規範言簡意賅具體中文且沒有術語的人話確保人類可以容易理解看得懂嗎？」(待辦正本 BL-328 evidence[0])。",
    "reason": "出處註記(user 原話),本句沒有另外的要求;AI 改本段時照原話核對"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "照 DS 規範寫言簡意賅、具體的中文人話",
    "reason": "AI 仍要做:機器只擋術語與識別碼(packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs jargonProblems),寫得精簡、具體由 AI 在說明區塊(ai-note)做;產生器寫死的字改的時候照這句改"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "讓人一看就懂",
    "reason": "AI 仍要做:看不看得懂機器判不出,AI 在說明區塊(ai-note)寫完自己讀一遍"
   },
@@ -2554,8 +2572,8 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#照搬 AG Grid 參數的前提",
-   "sha": "39f115ffea79",
-   "reason": "【AI 推導】三層對齊的分析與出處,判斷能不能照搬參數的說明;沒有閘量「層有沒有對齊」;2026-12-16 重判(BL-011 結構對齊後):結構列改「已對齊」、排程列記捲動事件不提交(採用)與 deferRender(不採用)的兩面量測,數字是量測紀錄;「層有沒有對齊」仍沒有閘量,快捲 checkerboard 倍數由 data-table-scroll-perception / data-table-fast-scroll 量,其餘仍是說明"
+   "sha": "cf5c0014675a",
+   "reason": "【AI 推導】三層對齊的分析與出處,判斷能不能照搬參數的說明;沒有閘量「層有沒有對齊」;2026-12-16 重判(BL-011 結構對齊後):結構列改「已對齊」、排程列記捲動事件不提交(採用)與 deferRender(不採用)的兩面量測,數字是量測紀錄;「層有沒有對齊」仍沒有閘量,快捲 checkerboard 倍數由 data-table-scroll-perception / data-table-fast-scroll 量,其餘仍是說明;2026-12-18 重判(BL-673):結構列改成捲動盒相同、釘選的黏法不同(左右各一整塊黏住的面板,不是每列各自黏)並指到差異表;仍是對照說明,釘選錯位由 data-table-pinned-alignment 量,沒有新的可判條件"
   },
   {
    "ref": "packages/design-system/src/components/DateGrid/date-grid.spec.md#A11y 預設",
@@ -2595,9 +2613,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0",
-   "sha": "69f0e3fbf67c",
+   "sha": "d532a982bc0d",
    "rest": true,
-   "reason": "只認一家標竿的理由、版本與原始碼出處;data-table-pinned-alignment 守引文那句,其餘是對照說明;2026-12-15 重判:第 4 條 BL-543 加的「消費端跟著改的型別」(產品直接相依 react-table 要同一大版、codemod upgrade 會改範圍)由 scripts/tests/test-design-system-codemod.mjs 量,其餘仍是說明;2026-12-16 重判:BL-011 改寫現況段與差異表「捲動機制」列(結構相同、兩招效能手法與試過拿掉的兩面量測、量到的數字與圖層),套件版本升 react-virtual ^3.15.1;結構錯位由 data-table-pinned-alignment 守、快捲 checkerboard 由 data-table-scroll-perception 量,其餘是出處與量測紀錄;2026-12-17 重判:差異表「捲動機制」列加第 (3) 招(捲動中,捲動方向那一側的緩衝掛到 20 列)與重量後的數字,末格由「未達標」改成「技術差異」;這一招有沒有掛由 data-table-overscan-adaptive-invariant A6 守(宣告在 data-table-scroll-performance.spec.md「預掛緩衝」),本段新增的仍是出處與量測紀錄"
+   "reason": "只認一家標竿的理由、版本與原始碼出處;data-table-pinned-alignment 守引文那句,其餘是對照說明;2026-12-15 重判:第 4 條 BL-543 加的「消費端跟著改的型別」(產品直接相依 react-table 要同一大版、codemod upgrade 會改範圍)由 scripts/tests/test-design-system-codemod.mjs 量,其餘仍是說明;2026-12-16 重判:BL-011 改寫現況段與差異表「捲動機制」列(結構相同、兩招效能手法與試過拿掉的兩面量測、量到的數字與圖層),套件版本升 react-virtual ^3.15.1;結構錯位由 data-table-pinned-alignment 守、快捲 checkerboard 由 data-table-scroll-perception 量,其餘是出處與量測紀錄;2026-12-17 重判:差異表「捲動機制」列加第 (3) 招(捲動中,捲動方向那一側的緩衝掛到 20 列)與重量後的數字,末格由「未達標」改成「技術差異」;這一招有沒有掛由 data-table-overscan-adaptive-invariant A6 守(宣告在 data-table-scroll-performance.spec.md「預掛緩衝」),本段新增的仍是出處與量測紀錄;2026-12-18 重判(BL-673):現況段與差異表「捲動機制」列改成每一側一整塊黏住的面板(第 (5) 點)與面板後的四組同機數字,「還看得見的」改成面板後的張數與 user 選 B;結構錯位仍由 data-table-pinned-alignment 守,其餘是出處與量測紀錄;同日再判:第 (5) 點補一句列在讀屏樹裡的先後(由逐列變成每一側一整塊),是結構說明,讀屏樹改前改後的比對在證據檔 4-3;2026-12-19(規格核對後,BL-709 這一包):差異表加「欄虛擬化」「列虛擬化的最低列數」兩列,表頭補一句這兩列是讀 37.0.0 原始碼與官方文件判的、沒有實測;兩列都是差異登記與理由(寬表的橫向捲動與初次掛載沒有量),沒有新的可判條件"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0",
@@ -2625,9 +2643,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical",
-   "sha": "2733ecaf5c1e",
+   "sha": "92415dbc5704",
    "rest": true,
-   "reason": "lexical free variables 的證明範圍與 AG Grid 37 原始碼的更正說明;預算數字由 hover-latency / virtual-scroll-stress 等守;2026-12-17 加的「單列操作只重畫那一列」規則句由列快取閘與捲動成本閘 R6 守,同日加的「鍵盤捲一列只動換進來的那一列」規則句由捲動成本閘 S1 守,其餘是做法與邊界說明(其餘物件型 props 仍比身分、資料一換整張表重算不在該條內)"
+   "reason": "lexical free variables 的證明範圍與 AG Grid 37 原始碼的更正說明;預算數字由 hover-latency / virtual-scroll-stress 等守;2026-12-17 加的「單列操作只重畫那一列」規則句由列快取閘與捲動成本閘 R6 守,同日加的「鍵盤捲一列只動換進來的那一列」規則句由捲動成本閘 S1 守,其餘是做法與邊界說明(其餘物件型 props 仍比身分、資料一換整張表重算不在該條內);2026-12-18 重判(BL-677 / BL-678 / BL-679):「列元素快取的鍵不是列物件」與「送出一格編輯只重算那一列」由列快取靜態閘(鍵的組成、列物件與格物件成員列管、只讀自己的 id)與捲動成本閘 R6(送出一格編輯、試算表三步與對照組)的引文守;產品端的條件、新增 / 刪除仍重算、序位在鍵裡是邊界說明;「慢速捲動新列直接畫完整版」沒有獨立的閘(鍵盤捲一列的節點增減由 S1 守),是做法說明;2026-12-19 重判(規格核對後):加的三件裡可判的兩句有引文守 ——「比每一列的答案、不比函式身分」由列快取閘(data-table-row-cache-deps-invariant)守、S1 加的第三件(新換進來的列掛上之後它裡面的節點增刪 0 筆,與第三個對照組)由捲動成本閘 S1 整句引文守;序位留在鍵裡那一句由待辦改成不退出鍵的判定,是同機量測數字與理由,不是可機械判的條件"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#九、Row Actions",
@@ -2649,9 +2667,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構",
-   "sha": "42ddcfe576ac",
+   "sha": "03becbf9630f",
    "rest": true,
-   "reason": "字型載入另聽事件的實作說明;釘選 / 寬度由 data-table-pinned-resize-invariant 守;2026-12-16 重判(BL-011 單盒結構改寫):表頭與表身同一盒、每欄左緣零錯位由 data-table-header-scroll-sync 量,釘選欄錯位幀數由 data-table-pinned-alignment 量,把手可視帶由 data-table-handle-clip-invariant 量;表頭上直向滾輪捲表身是待 user 拍板的 A / B 題(BL-011);其餘是 AG 37 出處、底色疊層與代理捲軸的實作說明"
+   "reason": "字型載入另聽事件的實作說明;釘選 / 寬度由 data-table-pinned-resize-invariant 守;2026-12-16 重判(BL-011 單盒結構改寫):表頭與表身同一盒、每欄左緣零錯位由 data-table-header-scroll-sync 量,釘選欄錯位幀數由 data-table-pinned-alignment 量,把手可視帶由 data-table-handle-clip-invariant 量;表頭上直向滾輪捲表身是待 user 拍板的 A / B 題(BL-011);其餘是 AG 37 出處、底色疊層與代理捲軸的實作說明;2026-12-18 重判(BL-673):Body viewport 改成列容器裡左 / 中 / 右三個面板、左右面板各自一整塊黏住、每個面板每列一個絕對定位的外層;面板寬 = 欄寬總和由 data-table-pinned-resize-invariant 守、三區等高由 data-table-invariants 量、釘選錯位由 data-table-pinned-alignment 量,其餘是結構與出處說明;同日再判:Center 區一句改成面板的說法(列容器裡的中面板,不再是每列裡的中間 lane),仍是結構說明"
   },
   {
    "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設",
@@ -2715,6 +2733,11 @@
    "sha": "1fc59b6caef9",
    "rest": true,
    "reason": "共用模式的出處說明(user 拍板的分工);標籤覆寫由 i18n-labels-override-invariant 守"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#二、求值策略",
+   "sha": "2254ed714b00",
+   "reason": "篩選條件樹怎麼交給表格引擎的用法說明(採 globalFilter + 自訂 globalFilterFn、棄 columnFilters)、日期比對精度的理由與標竿出處;2026-12-19(BL-709 這一包)補的一句是效能上的用法指引(沒有生效條件時交 undefined、不交空的樹,附同機數字):設計系統內的兩則範例與 filter-tree.ts 的用法註解照做,產品端傳什麼表格看不到,沒有可機械判的條件"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D1 — Duplicate across homes",
@@ -2856,39 +2879,39 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
-   "sha": "cf9ba43fdf37",
+   "sha": "b7789cbac27c",
    "quote": "聚焦後方向鍵 / PageUp/Down / Home/End / 空白鍵捲動表身、不改選取,步距同瀏覽器原生的量級(2026-12-14 起停點不是捲動盒本身,這幾個鍵由元件代為捲動盒,← / → 經 `applyScrollX`,見「三、三區域架構」Body viewport「鍵盤」)。",
    "reason": "data-table-header-scroll-sync A5 只量「從各站按 → / ↓ 捲得到最右欄與最後一列」,會改選取的站只記不判;PageUp/Down / Home/End / 空白鍵與步距沒有閘量(2026-12-16 BL-011 判)"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
-   "sha": "cf9ba43fdf37",
-   "quote": "2026-12-14 起(照 AG 37 結構)捲動區的 Tab 停點是捲動盒裡、表頭與所有列之後的一個停點(`[data-datatable-scroll-stop]`;捲動盒本身不是停點),三類的先後同 main:表頭控件 → 列勾選框 → 捲動區;勾選欄在 sticky 左 lane,聚焦它只會直向捲、不會橫向捲,所以勾選模式照樣給停點。",
-   "reason": "A5 量「勾選 / 單選表的捲動區是停點、根節點與捲動區不成連續兩站」;停點在 DOM 的位置與三類的先後沒有閘逐站量(2026-12-16 BL-011 判)"
+   "sha": "b7789cbac27c",
+   "quote": "2026-12-14 起(照 AG 37 結構)捲動區的 Tab 停點是捲動盒裡、表頭與所有列之後的一個停點(`[data-datatable-scroll-stop]`;捲動盒本身不是停點),三類的先後同 main:表頭控件 → 列勾選框 → 捲動區;勾選欄在黏住的左面板,聚焦它只會直向捲、不會橫向捲,所以勾選模式照樣給停點。",
+   "reason": "A5 量「勾選 / 單選表的捲動區是停點、根節點與捲動區不成連續兩站」;停點在 DOM 的位置與三類的先後沒有閘逐站量(2026-12-16 BL-011 判);2026-12-18 重判(BL-673):只把「sticky 左 lane」改成「黏住的左面板」,要求沒變,仍沒有閘逐站量"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
-   "sha": "cf9ba43fdf37",
-   "quote": "**格內控件的 Tab 順序同 main**:每列一個列元素裝三條 lane,DOM 是逐列穿插(列 5 勾選框 → 列 5 頭像 → 列 6 勾選框),停點又在所有列之後;捲動盒裡按 Tab / Shift+Tab 時元件改照 main 的順序找下一站 —— 表頭控件 → 左 lane 各列 → 捲動區停點 → 中 lane 各列 → 右 lane 各列,到頭由瀏覽器從捲動盒 DOM 的同一頭往外走(`data-table.tsx` `onBodyTabKey`;閘 I60「按下 Space 後焦點離開」那條的前提就是從列勾選框按 Tab 落在另一顆列勾選框,不是就判儀器失效)。",
-   "reason": "lane 之間的 Tab 先後(onBodyTabKey)沒有閘逐站量;I60 只把「從列勾選框按 Tab 落在另一顆列勾選框」當前提(2026-12-16 BL-011 判)"
+   "sha": "b7789cbac27c",
+   "quote": "**格內控件的 Tab 順序同 main**:DOM 是每一側一整塊(2026-12-18 BL-673 起:左面板各列 → 中面板各列 → 右面板各列;2026-12-14 到那之前是每列一個列元素、逐列穿插),停點在所有列之後;捲動盒裡按 Tab / Shift+Tab 時元件照 main 的順序找下一站 —— 表頭控件 → 左面板各列 → 捲動區停點 → 中面板各列 → 右面板各列,到頭由瀏覽器從捲動盒 DOM 的同一頭往外走(`data-table.tsx` `onBodyTabKey`;閘 I60「按下 Space 後焦點離開」那條的前提就是從列勾選框按 Tab 落在另一顆列勾選框,不是就判儀器失效)。",
+   "reason": "左 / 中 / 右之間的 Tab 先後(onBodyTabKey)沒有閘逐站量;I60 只把「從列勾選框按 Tab 落在另一顆列勾選框」當前提(2026-12-16 BL-011 判);2026-12-18 重判(BL-673):DOM 由逐列穿插改成每一側一整塊,Tab 的先後不變(改前改後 77 則範例逐狀態對照焦點落點差異 0),仍沒有閘逐站量"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
-   "sha": "cf9ba43fdf37",
-   "quote": "讀屏的瀏覽順序照 DOM(逐列),同 AG 37。",
-   "reason": "說明讀屏順序就是 DOM 順序,沒有另外的行為可判"
+   "sha": "b7789cbac27c",
+   "quote": "讀屏的瀏覽順序照 DOM:每一側一整塊(左面板全部的列、中面板、右面板;2026-12-18 BL-673 起,與改成單一捲動盒之前的三容器相同),同一列的三段帶同一個 `aria-rowindex`;AG 37 是逐列,差異登記在「與標竿的差異」捲動機制 (5)。",
+   "reason": "說明讀屏順序就是 DOM 順序,沒有另外的行為可判;2026-12-18 重判(BL-673):順序由逐列改成每一側一整塊(同三容器),同一列三段帶同一個 aria-rowindex 由 data-table-invariants 量,先後本身沒有閘量"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
-   "sha": "cf9ba43fdf37",
+   "sha": "b7789cbac27c",
    "quote": "方向以「這一下按的是不是 Tab、有沒有 Shift」判(`data-table.tsx` `onBodyFocusIn`;從 body 進來沒有前一個焦點、對話框把 Tab 繞回頭尾時前一個焦點的位置與方向相反,所以不看前一個焦點在表的前面還後面);從瀏覽器網址列或 iframe 外按 Tab 進來時頁面收不到那一下按鍵,照瀏覽器的落點。閘 I32 步驟 8。",
    "reason": "方向怎麼判是實作說明(為什麼不看前一個焦點的位置);從網址列或 iframe 外按 Tab 進來頁面收不到按鍵,自動化瀏覽器也造不出那一下,沒有閘量;同一句的閘指向(I32 步驟 8)是出處不是要求(2026-12-17 BL-011 判)"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#捲軸(pinned header / column + scroll canonical)",
-   "sha": "3b54fcc5e346",
+   "sha": "61001532d1ae",
    "rest": true,
-   "reason": "單盒結構整句裡「header 與表身在同一個捲動盒裡,scrollLeft 只有一個」由 data-table-header-scroll-sync 引文守;lane 與兩條代理捲軸的位置是 AG 37 出處與實作說明,「不用 ScrollArea 的理由」是選型說明(2026-12-16 BL-011 判)"
+   "reason": "單盒結構整句裡「header 與表身在同一個捲動盒裡,scrollLeft 只有一個」由 data-table-header-scroll-sync 引文守;lane 與兩條代理捲軸的位置是 AG 37 出處與實作說明,「不用 ScrollArea 的理由」是選型說明(2026-12-16 BL-011 判);2026-12-18 重判(BL-673):第一句的「每列的三條 lane」改成「表身的三個面板」,其餘沒動"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#Row drag",
@@ -2949,15 +2972,27 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛",
-   "sha": "dbca3c1d9d94",
+   "sha": "651d8d0256e5",
    "rest": true,
-   "reason": "規則句(進入後捲動方向只掛基本緩衝、反向不掛;位移降到一個可視高度以內或停捲就恢復、停下補回;位置沒變的重畫不算)由 test-data-table-scroll-outrun 判定表與 data-table-overscan-adaptive-invariant A7 引文守;其餘是為什麼、細節的理由、標竿怎麼做的出處、同機量測紀錄、已知限制與閘的說明(2026-12-17 BL-011 判;同日規格核對後只改量測紀錄:掛的列數改成閘 A7 實跑值、已知限制改成五輪的比值與各輪判定,規則句沒動)"
+   "reason": "規則句(進入後捲動方向只掛基本緩衝、反向不掛;位移降到一個可視高度以內或停捲就恢復、停下補回;位置沒變的重畫不算)由 test-data-table-scroll-outrun 判定表與 data-table-overscan-adaptive-invariant A7 引文守;其餘是為什麼、細節的理由、標竿怎麼做的出處、同機量測紀錄、已知限制與閘的說明(2026-12-17 BL-011 判;同日規格核對後只改量測紀錄:掛的列數改成閘 A7 實跑值、已知限制改成五輪的比值與各輪判定,規則句沒動);2026-12-18:已知限制第一條補現況(雲端 CI 讀回、結構換代時上限 1.6 倍與交件建置的倍數),規則句沒動"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#重畫落地時整批在畫面外就先不畫",
+   "sha": "c17d131ebd5e",
+   "rest": true,
+   "reason": "規則句有引文守(test-data-table-scroll-outrun 的判定表、兩面對照與接線逐字比對):畫面上還有列時一律照常畫、沒量過重畫時間就不猜照常畫、停住的判法(上一個畫面更新之後沒有再收到新位置而且超過位置回報最短間隔的 1.5 倍)、虛擬化器自己的停捲回報一律交出去、每一筆位置的時間取這一個畫面更新的時間、這一次重畫的時間按列數折算、正在先不畫時表格因為別的原因重跑也不改「上一次已提交重畫的位置」;其餘是為什麼(合成執行緒自己捲、重畫落地時整批在畫面外)、代價與限制、標竿怎麼做的出處、同機三方數字與檢查的指向,不是可機械判的條件(2026-12-19 BL-709 規格核對後判)"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標",
-   "sha": "6d94e410c682",
+   "sha": "81c642a0558d",
    "rest": true,
-   "reason": "目標怎麼取、達標判定與沒量到不算達標三句由 test-scroll-benchmark-target 判定表引文守;地板由 data-table-fast-scroll 的比值閘守(上方「比值閘的 A/A 修正子與雜訊底」);其餘是 user 原話、停止條件、為什麼目標判定不進 CI、同機量測結果與沒到項目的根因(量測紀錄,不是可機械判的條件;2026-12-17 BL-011 判;同日規格核對後只改結果表滑鼠滾輪快捲那一列的根因數字,規則句沒動)"
+   "reason": "目標怎麼取、達標判定與沒量到不算達標三句由 test-scroll-benchmark-target 判定表引文守;地板由 data-table-fast-scroll 的比值閘守(上方「比值閘的 A/A 修正子與雜訊底」);其餘是 user 原話、停止條件、為什麼目標判定不進 CI、同機量測結果與沒到項目的根因(量測紀錄,不是可機械判的條件;2026-12-17 BL-011 判;同日規格核對後只改結果表滑鼠滾輪快捲那一列的根因數字,規則句沒動;2026-12-18 BL-709:「地板」那一條後面加「結構換代時的地板」,可判的那一句(兩項的灰區線與硬上限改成 1.6 倍)由 fast-scroll-gate-policy 的引文帶值守、判定表在 test-fast-scroll-gate-policy「結構換代」,其餘是適用範圍的說明與 user 原話出處);同日 BL-673 之後:結果段換成 2026-12-18 那一輪(15 格達標 9 格、沒到的 6 格與根因),是量測紀錄,規則句沒動"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表",
+   "sha": "f7f8992c4bee",
+   "rest": true,
+   "reason": "可判的句子有引文守:診斷看最長缺口那段時間合成器與主執行緒在做什麼(test-cdp-trace-summary)、缺口怎麼算的三句(data-table-content-metrics 的 captureMotionGaps)、連續捲動掉幀照舊作廢(test-data-table-scroll-perception (1b) 兩面對照);其餘是判定表各列的下一步、改算法的理由與同機量測數字、使用者看得到的部分另有判準的說明、不放寬門檻的宣告與出處指向,不是可機械判的條件(2026-12-18 BL-709 判);2026-12-19 規格核對後重判(BL-709 ②):缺口改成不放寬的算法(兩端位置不同的那一段照整段牆鐘時間算,不用位移除以速率換算、不留位移容許值),可判的句子仍有引文守(data-table-content-metrics 四句、test-cdp-trace-summary 一句、test-data-table-scroll-perception 兩句,配對測試補減速與連發兩面案例);其餘是改算法的理由、第一版算法放寬了多少的同機數字與各格讀數,不是可機械判的條件"
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/story-rules.md#範例小工具只有一個住所",
@@ -3099,19 +3134,25 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "1d2e871d959a",
+  "sha": "632501408b58",
   "quote": "全套只在 CI 跑",
-  "reason": "AI 仍要做:合回點 AI 只在本機跑合回新產生的變動對應的檢查,不在本機跑全套(合回點回報的檢查表)。沒有閘量本機跑了什麼"
+  "reason": "AI 仍要做:合回點 AI 在本機只跑 ci-steps-for-changes.mjs --merge-point 判本機的那幾步(合回新產生的變動,與輸入是全庫、逐行本機秒數累加在預算 B 內的靜態檢查),不在本機跑全套(合回點回報的檢查表)。工具只列與跑,AI 有沒有在合回點用它、有沒有另跑全套,沒有閘量"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "1d2e871d959a",
+  "sha": "632501408b58",
+  "quote": "→ 推送 → 讀回 CI",
+  "reason": "AI 仍要做:協調者跑完本機那幾步後推送、讀回 CI(合回點回報的 CI 第一次讀回)。ci-steps-for-changes.mjs --merge-point 只列與跑本機那幾步(另有宣告),推送與讀回是協調者的動作,沒有閘量"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
+  "sha": "632501408b58",
   "quote": "本機全套抓得到的 CI 都抓得到(見「依據」)",
   "reason": "理由句:指向「依據」段的實測(v4、v18),說明為什麼全套只在 CI 跑,不是另一個要求;句子本身沒有可判的條件"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "1d2e871d959a",
+  "sha": "632501408b58",
   "quote": "共用的只有待辦正本:各包在自己的改動裡直接改那一列(`../templates/consumer-governance.md`「Backlog and handoff」),合回時逐塊解衝突、再跑 `npm run governance:check`",
   "reason": "AI 仍要做:使用端的 AI 在自己的 PR 改待辦正本那一列、合回時逐塊解衝突再跑 governance:check。DS repo 沒有使用端的待辦正本,也沒有閘量使用端怎麼合"
  },
@@ -3123,7 +3164,7 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#版本紀錄",
-  "sha": "c8946ba55ec3",
+  "sha": "6307c855503d",
   "rest": true,
   "reason": "版本紀錄每列是改版紀錄(版本 / 日期 / 改了什麼 / 證據檔),不是要求;形式由 work-process-ssot-invariant.mjs W1 量(檔頭版本 = 最後一列、各欄不空、證據欄指到存在的 governance/planning 檔);2026-12-17 重判:v1–v8 八列逐字搬到 v21 證據檔第 6 節、表上留一行指向(開場固定載入要回到上限內),留下的各列與形式不變"
  },
@@ -3222,19 +3263,19 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "1d2e871d959a",
+  "sha": "632501408b58",
   "quote": "同一個 commit 更新正本裡指向它的落地處",
   "reason": "AI 仍要做:搬段落與更新正本落地處放在同一個 commit。scripts/gates/static/merge-point.mjs 的 itemsDirectEditProblems / landingMoveProblems 按這一包的改動區間(base..head)判是不是搬段落(另有宣告),不分 commit,量不到是不是同一個 commit"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "1d2e871d959a",
+  "sha": "632501408b58",
   "quote": "每版推最後一輪前做一次目標覆蓋核對:由沒參與這一版規劃的模型",
   "reason": "AI 仍要做:協調者推最後一輪前派一位沒參與這一版規劃的模型做覆蓋核對。scripts/lib/defense-health.mjs 只量這一版有沒有核對紀錄(本段「沒有這一版的紀錄」那一句)與跑的模型是不是 reviewerModel(另有宣告),量不到派工時點、也量不到那個模型有沒有參與規劃"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "1d2e871d959a",
+  "sha": "632501408b58",
   "quote": "從同檔 goals[] 的全部目標句往下重拆(包 × 目標表是輸入之一,不取代重拆),固定回答三題 ——(A)這一版有沒有機制接手了原本由 AI 或人寫的產出,那份產出的規則逐句點過了沒;(B)哪幾支檢查還在判回覆用字、誤擋多少;(C)哪幾道檢查連續沒抓到真問題或誤擋過半、治理佔了多少",
   "reason": "AI 仍要做:核對的模型從 goals[] 每一句往下重拆、回答三題,寫進 goal-coverage.json 的 review。infra/governance/schemas/goal-coverage.schema.json 只要求 review.answers 有 A / B / C 三欄字串(scripts/generators/backlog.mjs --check 驗形狀),重拆的範圍與三題答得對不對沒有閘量"
  },

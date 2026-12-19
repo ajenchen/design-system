@@ -3,18 +3,24 @@
 // 同一則回覆每個內容區塊一行、usage 重複)。每一格兩面:該算的算到、該去重的只算一次、讀不到的是「量不到」不是 0。
 // 另驗 repo 裡真的 governance/merge-points/ledger.json 形狀對(讀者 defense-health.mjs classifyMergePoints 讀同一份)。CI:ci.yml BL-279 那一步。
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import test from 'node:test'
 import {
   buildMergeEntry, ciHeadVerdict, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
   backlogIdsOf, capsProblems, mergeStops, summarizeStops, STOP_WITHDRAWAL_RULES, stopOutcomeFor, followUpStillHits, resendJqProgram,
   CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, summarizeContextCost,
   ciCostProblems, formatMergePointCiCost, readMergePointCiCost, receiptFilesOf,
+  backfillFirstFailures, firstFailedSteps, firstFailuresProblems, readFirstFailures,
+  sessionFillPlan, sessionFillTargets, sessionIdOf, withSession,
 } from '../../tools/agent-token-readback.mjs'
 import { classifyMergePoints } from '../../lib/defense-health.mjs'
 import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, stepKey } from '../../lib/check-placement.mjs'
+
+// 子行程只用常數腳本路徑 + `--`:治理的 harness 程式來源盤點(infra/governance/lib/harness-source-inventory.mjs nodePreScriptArgvState)才審得到跑的是哪支
+const READBACK_CLI = resolve(import.meta.dirname, '../../tools/agent-token-readback.mjs')
 
 const usageLine = (id, at, usage, extra = {}) => JSON.stringify({
   type: 'assistant', timestamp: at, message: { id, model: 'claude-opus-5-5', role: 'assistant', usage: { input_tokens: usage[0], output_tokens: usage[1], cache_read_input_tokens: usage[2], cache_creation_input_tokens: usage[3], service_tier: 'standard' } }, ...extra,
@@ -716,4 +722,130 @@ test('homeAgnosticPath:寫進 ledger 的固定載入檔案路徑不帶家目錄(
   ]) main.add(parseTranscriptLine(line))
   const cost = summarizeContextCost([{ contextParts: main.result().contextParts, isSubagent: false }])
   assert.deepEqual(cost?.fixedLoad?.files, ['~/p/CLAUDE.md'], 'summarizeContextCost 寫出的檔案清單已換掉家目錄')
+})
+
+// ── BL-706:工作階段識別。--record 記主 session 的 id(不記路徑),讀者 defense-health.mjs countLedgerReadings 靠它判同一份紀錄記了好幾筆;
+// 舊紀錄由 --fill-sessions 用同一支累加器從對話紀錄重算、四項 token 逐字相等的恰好一份才補(不手打;沒有 / 不只一份 → 不補 = 讀者記量不到)
+const BL706_GROUPS = [{ name: 'p', agents: ['a'], errors: [], tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1, total: 4, fresh: 3 }, wallMinutes: 1, budget: null, judgement: { over: [], unmeasured: ['budget'] }, backlog: [], models: [], stops: {} }]
+test('BL-706 工作階段識別:只記 id 不記路徑;形狀錯不寫;null 照收(量不到)', () => {
+  assert.equal(sessionIdOf(join('/x', 'y', '93f21afb-8168-4f43.jsonl')), '93f21afb-8168-4f43')
+  assert.equal(sessionIdOf(undefined), null)
+  assert.equal(sessionIdOf(join('/x', '.hidden.jsonl')), null, '開頭不是英數 → 讀不到,不猜')
+  const { entry } = buildMergeEntry({ id: 'b168-s', at: '2026-12-18T09:00:00Z', version: '0.1.0-beta.168', groups: BL706_GROUPS, packageNames: ['p'], requiredFixes: { p: 0 }, ciRunId: '1', ciFirst: 'success', head: 'e'.repeat(40), covers: ['a'.repeat(40)],
+    coordinator: { tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1 }, since: null, until: null, session: sessionIdOf('/x/S1.jsonl'), models: [], stops: {} } })
+  assert.equal(entry.coordinator.session, 'S1', '寫入者帶得出來')
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry] }), [])
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [{ ...entry, coordinator: { ...entry.coordinator, session: null } }] }), [], 'null = 量不到,照收')
+  assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, coordinator: { ...entry.coordinator, session: '/Users/x/S1.jsonl' } }] }).join('\n'), /coordinator\.session 要是主 session 的 id/, '路徑 → 不寫')
+  assert.deepEqual(Object.keys(withSession({ tokens: {}, since: null, until: null, models: [], stops: {} }, 'S1')), ['tokens', 'since', 'until', 'session', 'models', 'stops'], '補的欄位排在 --record 寫的位置')
+})
+
+test('BL-706 --fill-sessions:恰好一份紀錄重算得出同樣的四項 token → 補;沒有 → 不補;不只一份 → 不補;--dry-run 不寫', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bl706-'))
+  try {
+    const sessions = join(dir, 'sessions')
+    mkdirSync(sessions)
+    // S1:窗內兩則(02:00、02:30)、窗外一則(04:00,在記帳時間 03:00 之後);S2 一則
+    writeFileSync(join(sessions, 'S1.jsonl'), [usageLine('a1', '2026-12-18T02:00:00.000Z', [1, 2, 3, 4]), usageLine('a2', '2026-12-18T02:30:00.000Z', [10, 20, 30, 40]), usageLine('a3', '2026-12-18T04:00:00.000Z', [100, 100, 100, 100])].join('\n'))
+    writeFileSync(join(sessions, 'S2.jsonl'), usageLine('b1', '2026-12-18T02:10:00.000Z', [5, 5, 5, 5]))
+    const entryOf = (id, at, tokens, extra = {}) => buildMergeEntry({ id, at, version: '0.1.0-beta.168', groups: BL706_GROUPS, packageNames: ['p'], requiredFixes: { p: 0 }, ciRunId: '1', ciFirst: 'success', head: id.at(-1).repeat(40), covers: [`c${id.at(-1)}`.repeat(20)],
+      coordinator: { tokens, since: null, until: null, models: [], stops: {}, ...extra } }).entry
+    const ledger = { schemaVersion: 1, merges: [
+      entryOf('m1', '2026-12-18T03:00:00.000Z', { input: 11, output: 22, cacheRead: 33, cacheWrite: 44 }),
+      entryOf('m2', '2026-12-18T03:00:00.000Z', { input: 7, output: 7, cacheRead: 7, cacheWrite: 7 }),
+      entryOf('m3', '2026-12-18T05:00:00.000Z', { input: 5, output: 5, cacheRead: 5, cacheWrite: 5 }, { since: '2026-12-18T02:00:00.000Z', until: '2026-12-18T02:20:00.000Z' }),
+    ] }
+    const ledgerFile = join(dir, 'ledger.json')
+    const write = () => writeFileSync(ledgerFile, `${JSON.stringify(ledger, null, 2)}\n`)
+    const run = (...extra) => spawnSync(process.execPath, ['--', READBACK_CLI, '--fill-sessions', `--ledger=${ledgerFile}`, `--sessions-dir=${sessions}`, ...extra], { encoding: 'utf8' })
+    const sessionsOf = () => JSON.parse(readFileSync(ledgerFile, 'utf8')).merges.map((merge) => merge.coordinator.session ?? null)
+    // 純函式那一半:目標 = 有四項 token、沒有 session 的每一筆;窗尾沒有 until = 記帳時間
+    assert.deepEqual(sessionFillTargets(ledger).map((target) => [target.id, target.window.until]), [['m1', '2026-12-18T03:00:00.000Z'], ['m2', '2026-12-18T03:00:00.000Z'], ['m3', '2026-12-18T02:20:00.000Z']])
+    assert.deepEqual(sessionFillTargets({ merges: [{ ...ledger.merges[0], coordinator: { ...ledger.merges[0].coordinator, session: 'S9' } }] }), [], '已經有 session → 不補')
+    assert.deepEqual(sessionFillPlan({ targets: sessionFillTargets(ledger), readings: [{ session: 'S0', index: 1, tokens: { input: 7, output: 7, cacheRead: 7, cacheWrite: 7 }, replies: 0 }] }).unmatched, ['m1', 'm2', 'm3'], '0 則回覆不算對得上')
+    write()
+    const dry = run('--dry-run')
+    assert.equal(dry.status, 0, dry.stderr)
+    assert.deepEqual(sessionsOf(), [null, null, null], '--dry-run 不寫')
+    const once = run()
+    assert.equal(once.status, 0, once.stderr)
+    assert.deepEqual(sessionsOf(), ['S1', null, 'S2'], 'm1 = S1 窗內兩則(窗外那則不算);m2 沒有一份對得上 → 不補;m3 照它的 since / until 窗 = S2')
+    assert.match(once.stdout, /沒有一份紀錄重算得出同樣的四項 token\(不補,讀者記量不到\):m2/)
+    // 不只一份:S1 的副本也在 → m1 判不出是哪一份 → 不補
+    writeFileSync(join(sessions, 'S1copy.jsonl'), readFileSync(join(sessions, 'S1.jsonl')))
+    write()
+    const twice = run()
+    assert.equal(twice.status, 0)
+    assert.equal(sessionsOf()[0], null, '兩份紀錄都算得出 → 不補')
+    assert.match(twice.stdout, /m1 有 2 份紀錄算得出同樣的讀數\(不補\)/)
+    assert.equal(run('--sessions-dir=').status, 2, '沒給資料夾 → 用法錯')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('首輪紅的步驟(0.1.0-beta.168 mpstatic;check-placement mergePointBudget 讀):讀第 1 次跑的 job 清單、只記 failure 的 job 與步驟;讀不到記 unmeasured;回填可重跑、skip-identical', () => {
+  const sha = 'c'.repeat(40)
+  const doc = { jobs: { 'verify-static': { name: 'Verify static' }, hooks: { name: 'Hooks', strategy: { matrix: { shard: [1, 2] } } } } }
+  const step = (name, conclusion) => ({ name, conclusion })
+  const jobs = [
+    { id: 1, run_id: 7, name: 'Verify static', status: 'completed', conclusion: 'failure', steps: [step('Set up job', 'success'), step('Focus and drag invariants (static)', 'failure'), step('Registered test scripts', 'skipped')] },
+    { id: 2, run_id: 7, name: 'Hooks (1)', status: 'completed', conclusion: 'failure', steps: [step('Run hooks', 'success')] },
+    { id: 3, run_id: 7, name: 'Hooks (2)', status: 'completed', conclusion: 'success', steps: [step('Run hooks', 'success')] },
+    { id: 4, run_id: 7, name: 'Gone job', status: 'completed', conclusion: 'cancelled', steps: [step('x', 'cancelled')] },
+  ]
+  // 純函式:failure 的 job 列 failure 的步驟;紅在步驟以外 → step null;cancelled / success 不列;job 鍵對 ci.yml(matrix 名也對得回)
+  const measured = firstFailedSteps({ jobs, doc })
+  assert.deepEqual(measured, { state: 'measured', attempt: 1, steps: [{ job: 'hooks', jobName: 'Hooks (1)', step: null }, { job: 'verify-static', jobName: 'Verify static', step: 'Focus and drag invariants (static)' }] })
+  assert.deepEqual(firstFailuresProblems(measured), [])
+  assert.deepEqual(firstFailedSteps({ jobs: jobs.map((j) => ({ ...j, conclusion: 'success' })), doc }).steps, [], '首輪綠 = 空陣列(量到、沒有紅)')
+  assert.equal(firstFailedSteps({ jobs, doc: null }).steps[0].job, null, '那一版 ci.yml 讀不到:job 鍵記 null、照記 job 名')
+  // 形狀:壞的一律指名
+  for (const bad of [null, [], { state: 'x' }, { state: 'measured', attempt: 2, steps: [] }, { state: 'measured', attempt: 1, steps: [{ job: 'a', step: 'b' }] }, { state: 'unmeasured' }]) assert.ok(firstFailuresProblems(bad).length, JSON.stringify(bad))
+  assert.deepEqual(firstFailuresProblems(undefined), [], '舊紀錄沒有這一欄 = 還沒回填')
+  // I/O:讀 runs/<id>/attempts/1/jobs(第 1 次跑),不讀 filter=latest;run 讀不到(過期 / 權限)→ unmeasured,不當成綠也不當成紅
+  const requested = []
+  const ok = (body) => ({ ok: true, code: 200, text: JSON.stringify(body) })
+  const githubBatch = (paths) => paths.map((path) => {
+    requested.push(path)
+    if (path === 'repos/o/r/actions/runs/7') return ok({ id: 7, status: 'completed', head_sha: sha, run_attempt: 2 })
+    if (path.startsWith('repos/o/r/actions/runs/7/attempts/1/jobs')) return ok({ total_count: jobs.length, jobs })
+    if (path.startsWith('repos/o/r/actions/runs/7/jobs')) return ok({ total_count: 1, jobs: [{ ...jobs[2], run_id: 7 }] })
+    return { ok: false, code: 404, text: '' }
+  })
+  const read = (runId, firstReadback = null) => readFirstFailures({ repository: 'o/r', runId, firstReadback, githubBatch, git: () => ({ ok: false, stdout: '' }), readCiDocsAt: () => new Map([[sha, doc]]) })
+  assert.deepEqual(read('7'), measured, '第 2 次跑(attempt 2)的 run:照第 1 次跑的清單記')
+  assert.ok(requested.some((path) => path.includes('/attempts/1/jobs')) && !requested.some((path) => path.includes('filter=latest')), requested.join('\n'))
+  const gone = read('404')
+  assert.equal(gone.state, 'unmeasured')
+  assert.match(gone.reason, /讀不到 run 404\(HTTP 404/)
+  assert.deepEqual(firstFailuresProblems(gone), [])
+  assert.equal(readFirstFailures({ repository: null, runId: '7', githubBatch }).state, 'unmeasured', '讀不到 repository → unmeasured')
+  // 對帳:記的首輪結論跟第 1 次跑對不上 → unmeasured(runId 不是首輪那一輪);對得上照記
+  assert.deepEqual(read('7', 'failure'), measured)
+  assert.match(read('7', 'success').reason ?? '', /首輪記 success,但 run 7 第 1 次跑有 conclusion = failure/)
+  const allGreen = jobs.map((j) => ({ ...j, conclusion: 'success' }))
+  const greenBatch = (paths) => paths.map((path) => (path.includes('/attempts/1/jobs') ? ok({ total_count: allGreen.length, jobs: allGreen }) : githubBatch([path])[0]))
+  assert.match(readFirstFailures({ repository: 'o/r', runId: '7', firstReadback: 'failure', githubBatch: greenBatch, readCiDocsAt: () => new Map([[sha, doc]]) }).reason ?? '', /首輪記 failure,但 run 7 第 1 次跑沒有 conclusion = failure 的 job/, '錨 168-mp44')
+  // 寫入:buildMergeEntry 把它放進 ci;validateLedger 驗形狀
+  const { entry } = buildMergeEntry({ id: 'm', at: '2026-12-19T00:00:00Z', version: '0.1.0-beta.168', head: 'a'.repeat(40), covers: ['b'.repeat(40)], groups: [], packageNames: ['p'], requiredFixes: { p: 0 }, ciRunId: '7', ciFirst: 'failure', ciFirstFailures: measured, coordinator: null })
+  assert.deepEqual(entry.ci.firstFailures, measured)
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry] }).filter((e) => /firstFailures/.test(e)), [])
+  assert.ok(validateLedger({ schemaVersion: 1, merges: [{ ...entry, ci: { ...entry.ci, firstFailures: { state: 'measured', attempt: 1, steps: 'x' } } }] }).some((e) => /ci\.firstFailures\.steps/.test(e)), '形狀錯 → validateLedger 指名')
+  // 回填:有 runId、沒有這一欄或 unmeasured 的重讀;已 measured 的不重讀;讀出來一樣不寫;--version 只補那一版
+  const ledger = { schemaVersion: 1, merges: [
+    { id: 'a', version: '0.1.0-beta.167', ci: { runId: '7', firstReadback: 'failure' } },
+    { id: 'b', version: '0.1.0-beta.168', ci: { runId: '404', firstReadback: 'failure' } },
+    { id: 'c', version: '0.1.0-beta.168', ci: { runId: '7', firstReadback: 'failure', firstFailures: measured } },
+    { id: 'd', version: '0.1.0-beta.168', ci: { runId: null, firstReadback: 'success' } },
+  ] }
+  const reads = []
+  const counted = (runId) => { reads.push(runId); return read(runId) }  // 回填照記的首輪結論對帳(這裡驗回填本身,不帶結論)
+  const once = backfillFirstFailures(ledger, counted)
+  assert.deepEqual([once.filled, once.unchanged, once.kept], [['a', 'b'], [], ['c']])
+  assert.deepEqual(reads, ['7', '404'], '已量到的 c 不重讀;沒有 runId 的 d 不讀')
+  assert.deepEqual(once.next.merges[0].ci.firstFailures, measured)
+  assert.equal(once.next.merges[1].ci.firstFailures.state, 'unmeasured')
+  const twice = backfillFirstFailures(once.next, counted)
+  assert.deepEqual([twice.filled, twice.unchanged, twice.kept], [[], ['b'], ['a', 'c']], '重跑:讀不到的再讀一次、一樣 → 不寫(skip-identical);量到的不動')
+  assert.equal(JSON.stringify(twice.next), JSON.stringify(once.next))
+  assert.deepEqual(backfillFirstFailures(ledger, counted, { version: '0.1.0-beta.167' }).filled, ['a'], '--version 只補那一版')
 })

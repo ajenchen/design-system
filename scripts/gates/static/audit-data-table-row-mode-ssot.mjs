@@ -27,7 +27,7 @@
 //         那一行呼叫,而且它的輸入要同時有 `cellError:`(整列的 cellErrors)與 `extraContent: getRowHasExtraContent?.(row.original) === true`(缺一 = 那個訊號被無視);
 //       - 整張表的對齊 `middleAligned` 只准出現在宣告、列快取依賴(單獨一行)、rowVerticalAlign 那一行,以及交給 DataTableCellContent 的
 //         `const cellLayout = …` 那一行(BL-168 (10):頭像 + 兩行字的頭像大小跟整張表的對齊,逐字比對);其他地方直接讀它 = 格子 / 列畫的是整張表 → 紅;
-//       - 產品訊號 `getRowHasExtraContent` 只准出現在參數型別、參數解構、列快取依賴、rowVerticalAlign 的 `extraContent:` 那一行 —— 拿去切列高就是第二種行高模式;
+//       - 產品訊號 `getRowHasExtraContent` 只准出現在參數型別、參數解構、列快取依賴(rowEl 每列依賴裡「這一列的答案」那一項)、rowVerticalAlign 的 `extraContent:` 那一行 —— 拿去切列高就是第二種行高模式;
 //       - 錨點:恰好一行 `const rowVerticalAlign = …` 與一行 `const rowMiddle = rowVerticalAlign(row) === 'middle'`;沒有 = 結構變了,本閘要跟著改。
 //   三、列的上下內距與分隔線只有一份(2026-12-12,BL-447;user 選甲「以看得到的區域置中」後的 SSOT 防漂移):八條見下方第三段檔頭 ①–⑧
 //       —— 內距公式只宣告一次、`--table-cell-pb` 不回流、列上不直接畫線、旗標只由 lib/row-divider.ts 寫且兩種列與試算表浮層都帶、
@@ -150,7 +150,8 @@ for (const file of FILES) {
           || /^\s*const cellLayout = React\.useMemo<DataTableCellLayout>\(\(\) => \(\{ size, tableAlign: middleAligned \? 'middle' : 'top' \}\), \[size, middleAligned\]\)\s*$/.test(line)
         if (!isMiddleOk && /\bmiddleAligned\b/.test(line)) flag(i, '直接讀整張表的對齊(middleAligned):格子 / 列要讀這一列的對齊(rowMiddle / rowVerticalAlign(row))')
         const isSignalOk = /^\s*getRowHasExtraContent\?: \(row: TData\) => boolean\s*$/.test(line)
-          || /^\s*getRowHasExtraContent,\s*$/.test(line)
+          // 列快取依賴(2026-12-19 起比每一列的答案、不比函式身分):rowEl 的每列依賴那一行,而且只准是「=== true」的答案那一種寫法
+          || (/^\s*const deps: unknown\[\] = \[row\.original, idx, /.test(line) && line.split('getRowHasExtraContent').length === 2 && line.includes(', getRowHasExtraContent?.(row.original) === true, '))
           || /^\s*columns, data, size = 'md', standardRowHeight, verticalAlign, getRowHasExtraContent, /.test(line)
           || (inHelper(i) && /^\s*extraContent: getRowHasExtraContent\?\.\(row\.original\) === true,\s*$/.test(line))
           // 三區等高的重量鍵(Fable 核對必修 2):只把「此刻宣告的列 id」串成字串,給全量重量當依賴 —— 只觸發重量、不切列高

@@ -1,5 +1,5 @@
 # 多包 / 多步工作流程
-> **v21(2026-12-16)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
+> **v22(2026-12-19)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
 
 ## 適用
 
@@ -41,7 +41,7 @@
 
 ## 合回點
 
-本機只跑合回新產生的變動(衝突解法、兩包都改到的檔)在 CI 對應的檢查 → 推送 → 讀回 CI。全套只在 CI 跑:草稿 PR 依改動選 job,合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)與發版同意,本機全套抓得到的 CI 都抓得到(見「依據」)。CI 紅:先找根因 → 修 → 再驗 → 再推。推最後一輪前先清空 `npm run release:status` 的 pr-checks(含升版號)。本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)。
+本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工)→ 推送 → 讀回 CI。全套只在 CI 跑:草稿 PR 依改動選 job,合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)與發版同意,本機全套抓得到的 CI 都抓得到(見「依據」)。CI 紅:先找根因 → 修 → 再驗 → 再推。推最後一輪前先清空 `npm run release:status` 的 pr-checks(含升版號)。本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)。
 
 發版說明的登記照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。
 
@@ -92,3 +92,4 @@ v1–v8 的列逐字搬到 `governance/planning/2026-12-16-work-process-evidence
 | v19 | 2026-12-15 | 草稿三欄、新項排程與同族;包 × 目標表、搬段落例外 | `governance/planning/2026-12-15-work-process-evidence-v19.md` |
 | v20 | 2026-12-16 | 同目標不同項只標出、不擋;部分 / 違反要指到未結項 | `governance/planning/2026-12-16-work-process-evidence-v20.md` |
 | v21 | 2026-12-16 | 改到預覽看得見的元件原始碼要附逐狀態對照收據,缺了交件檢查紅;規格核對逐處判差異原因 | `governance/planning/2026-12-16-work-process-evidence-v21.md` |
+| v22 | 2026-12-19 | 合回點本機另跑全庫靜態檢查 | `governance/planning/2026-12-19-work-process-evidence-v22.md` |

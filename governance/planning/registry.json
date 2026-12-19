@@ -525,6 +525,12 @@
       "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v21 (a package that changes preview-visible component source attaches a per-state comparison receipt from scripts/tools/state-compare.mjs — static / hover / click or edit / keyboard focus x light and dark, pixel + accessibility tree + focus target — and scripts/gates/static/merge-point.mjs --check-draft is red when it is missing or has unexplained differences): the 0.1.0-beta.163 cases where every existing gate was green but the per-state comparison found the B-10 / B-11 focus defects, the BL-481 tooltip regression, the local cost readings, and the two-sided control cases. Reference only; the rule lives in work-process.md."
     },
     {
+      "path": "governance/planning/2026-12-19-work-process-evidence-v22.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v22 (at a merge point the local run adds the checks whose input is the whole repository — the lines lineCross marks cross-package — on top of the checks for the newly merged changes, placed local or GitHub by scripts/lib/check-placement.mjs; tool: scripts/gates/static/ci-steps-for-changes.mjs --merge-point): the 0.1.0-beta.168 CI readbacks where a cross-package line shift, a missing change-ledger entry and an unreconciled backlog id each cost one extra CI round, the two-sided control case (old approach misses it, merge-point mode names it, revert is green), and the local cost reading. Reference only; the rule lives in work-process.md."
+    },
+    {
       "path": "governance/planning/2026-12-16-semver-advisory-evidence.md",
       "status": "reference",
       "executable": false,

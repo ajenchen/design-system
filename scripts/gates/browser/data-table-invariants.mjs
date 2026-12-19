@@ -2,11 +2,12 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「(1) cell width = column width(跟 padding/state/mode 無關)(2) view↔edit cell width 0 delta (3) view↔edit cell height 0 delta(textarea `field-sizing:content`)(4) Field 填滿 cell 高度(1px 容差於 cell.border-r)(5) No-resize column ≥ meta.width。」 sha:7513414b980f
 // @implements-reviewed 2026-12-13: 六之二段只把指向 AG Grid 升級文件的行號引用改成可點的 release-36.0.0 升級文件網址(owner-claims C6);規則句與寬度表沒動,判定不用改
 // @implements-reviewed 2026-12-13: 六之二這版(2dd56573,BL-011)只改段內「對照基準的版本政策」(新句「2026-12-13 起標竿改成 37.0.0」):v33.3.2 那幾條改成指向本檔「標竿:AG Grid Community 37.0.0」、刪去重複的升級文件引文;欄寬的判定句(一欄寬只算一次、header 與 body 同一個整數、誤差由下一欄吸收)一字未動,本檔判定不用改
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**從表外按 Tab / Shift+Tab 進來的第一站也同 main**(2026-12-17,【AI 推導,工程修正】):瀏覽器落在捲動盒 DOM 的第一站 / 最後一站,與 main 的那一站不同時元件轉過去 —— 往前進來,表頭與左 lane 都沒有控件的表第一站是捲動區(不是第一列中間的控件;表身不因此橫捲);往回進來,第一站是右 / 中 lane 最後一個控件(不是排在 DOM 最後的捲動區停點)。」 sha:cf9ba43fdf37
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**滑鼠點唯讀格交給捲動區的焦點不畫框,之後真的按了鍵才畫**(同 main 滑鼠點出來的焦點;停點是程式聚焦,掛 `data-pointer-focus`,`lib/pointer-focus-guard.ts`;閘 I32 步驟 7)。」 sha:cf9ba43fdf37
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**從表外按 Tab / Shift+Tab 進來的第一站也同 main**(2026-12-17,【AI 推導,工程修正】):瀏覽器落在捲動盒 DOM 的第一站 / 最後一站,與 main 的那一站不同時元件轉過去 —— 往前進來,表頭與左 lane 都沒有控件的表第一站是捲動區(不是第一列中間的控件;表身不因此橫捲);往回進來,第一站是右 / 中 lane 最後一個控件(不是排在 DOM 最後的捲動區停點)。」 sha:b7789cbac27c
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**滑鼠點唯讀格交給捲動區的焦點不畫框,之後真的按了鍵才畫**(同 main 滑鼠點出來的焦點;停點是程式聚焦,掛 `data-pointer-focus`,`lib/pointer-focus-guard.ts`;閘 I32 步驟 7)。」 sha:b7789cbac27c
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「拖曳中照常量新掛上的列(只有被拖的那一列不量;2026-12-02 BL-175 撤掉 v3 的「drag 期 freeze `measureElement`」—— commit 7958dc63 原文「to stop transform vs measurement competition」,防的是當時 `useSortable` 套在每一列的 transform,v10 / v15 起列上沒有那個 transform,留著只讓拖曳中才捲進來的列照估計值排、高的列互相壓;【AI 推導,工程修正】;閘 I53)」 sha:d02984b0cc66
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**拖曳中表身捲到哪裡就停在哪裡**(2026-12-17,【AI 推導,工程修正】:`DndContext` 的 `autoScroll` 只關掉 dnd-kit 的版面位移補償 `layoutShiftCompensation` —— 它每次「被拖的節點出現」都把最近的捲動容器捲回那個節點拖起時的畫面位置,虛擬捲動下被拖的列捲出預掛範圍再回到範圍內就會把整個表身拉回去;拖影是 DragOverlay、來源列留在原位,拖起那一刻本來就沒有位移要補;自動捲動照舊;閘 I53「捲動的位置沒有被拉回去」)」 sha:d02984b0cc66
 // @implements-reviewed 2026-12-17: 上面四條是這一版新宣告 —— I32 步驟 8 量「從表外按 Tab / Shift+Tab 進來的第一站」、步驟 7 量「滑鼠點唯讀格交給捲動區的焦點不畫框」、I53 量拖曳中新掛上的列與「捲動的位置沒有被拉回去」(各附對照組);判定在 4f1ff7c15 同一批加的
+// @implements-reviewed 2026-12-18: A11y 預設 Focus 一條把結構的說法改成 BL-673 的面板(新字「DOM 是每一側一整塊」「勾選欄在黏住的左面板」「讀屏的瀏覽順序照 DOM:每一側一整塊」);「從表外按 Tab / Shift+Tab 進來的第一站也同 main」與「滑鼠點唯讀格交給捲動區的焦點不畫框,之後真的按了鍵才畫」兩句一字未改,I32 步驟 7、8 在面板建置上實跑全綠,判定不用改
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#八、a11y 預設 「兩者都是**放開才切換**、按住不放不切換」 sha:daf63ca81e73
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「cell 回傳字串 / 數字 = 純文字,DataTable 照上面單行截斷 + 截斷才出提示」 sha:eaec1e5c177b
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「截斷必顯 `...`(禁硬裁無 ellipsis」 sha:eaec1e5c177b
@@ -1995,7 +1996,7 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     && /const rowVerticalAlign = \(row: [^)]*\): 'top' \| 'middle' => resolveRowVerticalAlign\(middleAligned \? 'middle' : 'top', \{\s*cellError: cellErrors != null && row\.getVisibleCells\(\)\.some\(\(c\) => \{\s*const e = cellErrors\[`\$\{row\.id\}:\$\{c\.column\.id\}`\]\s*return e != null && \(!Array\.isArray\(e\) \|\| e\.length > 0\)\s*\}\),\s*extraContent: getRowHasExtraContent\?\.\(row\.original\) === true,\s*\}\)/.test(t)
     && (t.match(/resolveRowVerticalAlign\(/g) ?? []).length === 1
     && /const rowMiddle = rowVerticalAlign\(row\) === 'middle'/.test(t)
-    && /cellEl\(cell, isLastInRegion\(ci, arr\.length, isRight\), rowMiddle\)/.test(t)
+    && /cellEl\(cell, isLastInRegion\(ci, arr\.length, isRight\), rowMiddle, siblingExpand\)/.test(t)
     && /rowVerticalAlign\(row\) === 'middle' \? 'items-center' : 'items-start'/.test(t)
   record('I52', '呼叫端|data-table.tsx 以 middleAlignBlockedBy(columns, { spreadsheetMode }) + resolveVerticalAlign 決定整張表的對齊與警不警告(只在 warn 為真時經 dsDevWarn 印、代號 datatable/middle-on-editable)、警告用 middleAlignWarning;列 / 格(rowMiddle 傳進 cellEl)/ 浮層編輯器都讀 rowVerticalAlign(row),它是唯一呼叫 resolveRowVerticalAlign(…, { cellError, extraContent: getRowHasExtraContent?.(row.original) === true }) 的地方', holds(src))
   const brokenRow = src.replace('    cellError: cellErrors != null && row.getVisibleCells().some((c) => {', '    cellError: false && row.getVisibleCells().some((c) => {')
@@ -2706,11 +2707,11 @@ for (const [label, fromBottom, delta] of [['拖曳中往下捲(虛擬捲動 + �
 }
 {
   // 原始碼(BL-175):列的 ref 呼叫 virtualizer.measureElement 的條件不含 activeDragId(只有被拖的那一列不量);對照組 = 加回 `activeDragId == null` 必須不成立
-  // 2026-12-14 照 AG 37 的 lane 結構:量高在外層列元素(renderLaneBody),條件寫在 ref 上
+  // 量高在中面板那一列的定位外層上(renderLaneBody;2026-12-18 BL-673 起每一側一整塊面板,三個面板各有一份外層,只有中面板那一份量),條件寫在 ref 上
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const holds = (t) => /ref=\{useVirtual && rows\[vr\.index\]\.id !== activeDragId \? virtualizer\.measureElement : undefined\}/.test(t)
+  const holds = (t) => /ref=\{side === 'center' && useVirtual && rows\[vr\.index\]\.id !== activeDragId \? virtualizer\.measureElement : undefined\}/.test(t)
   record('I53', '原始碼|列的 ref 量列高的條件不含 activeDragId(拖曳中照常量其他列,只有被拖的那一列不量)', holds(src))
-  const broken = src.replace('ref={useVirtual && rows[vr.index].id !== activeDragId ? virtualizer.measureElement : undefined}', 'ref={useVirtual && rows[vr.index].id !== activeDragId && activeDragId == null ? virtualizer.measureElement : undefined}')
+  const broken = src.replace("ref={side === 'center' && useVirtual && rows[vr.index].id !== activeDragId ? virtualizer.measureElement : undefined}", "ref={side === 'center' && useVirtual && rows[vr.index].id !== activeDragId && activeDragId == null ? virtualizer.measureElement : undefined}")
   record('I53', '原始碼對照組|加回 activeDragId == null(拖曳中整個略過)後規則式必須不成立', broken !== src && !holds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
 {
@@ -3444,15 +3445,15 @@ for (const [size, x] of [['sm', 32], ['md', 40], ['lg', 48]]) {
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--row-auto-height&viewMode=story`, '[data-datatable-panel="left"]')
 const rowHeightReport = await page.evaluate(() => {
   // 掃**每一張**有三個區的表(第 3 個 pane 是非虛擬、第 4 個是虛擬 50 筆),不是只看第一張。
-  // 單盒結構(2026-12-14):三區是每一列裡的 lane —— 一張表 = 一個列容器 [data-datatable-rows],同一區 = 每一列裡那一側的 lane;
-  // main / F2:一張表 = 中間面板的父層,同一區 = 那一側的面板
+  // 單盒結構(2026-12-18 BL-673 起每一側一整塊面板):一張表 = 一個列容器 [data-datatable-rows],同一區 = 它底下那一側的面板;
+  // 三容器(main / F2):一張表 = 中間面板的父層,同一區 = 那一側的面板 —— 兩種都是直屬子元素
   const tables = [...new Set([...document.querySelectorAll('[data-datatable-panel="center"]')].map((c) => c.closest('[data-datatable-rows]') ?? c.parentElement))]
   const out = []
   for (const w of tables) {
     const byIndex = new Map()
     let regions = 0
     for (const side of ['left', 'center', 'right']) {
-      const ps = w.matches('[data-datatable-rows]') ? [...w.querySelectorAll(`:scope > div > [data-datatable-panel="${side}"]`)] : [w.querySelector(`:scope > [data-datatable-panel="${side}"]`)].filter(Boolean)
+      const ps = [w.querySelector(`:scope > [data-datatable-panel="${side}"]`)].filter(Boolean)
       if (!ps.length) continue
       regions += 1
       for (const row of ps.flatMap((p) => [...p.querySelectorAll('[data-row-auto][data-row-index]')])) {
@@ -3500,7 +3501,7 @@ rowHeightReport.forEach((t, i) => {
 const measureRegionRows = () => page.evaluate(() => [...new Set([...document.querySelectorAll('[data-datatable-panel="center"]')].map((c) => c.closest('[data-datatable-rows]') ?? c.parentElement))].map((w) => {
   const byIndex = new Map(); let regions = 0
   for (const side of ['left', 'center', 'right']) {
-    const ps = w.matches('[data-datatable-rows]') ? [...w.querySelectorAll(`:scope > div > [data-datatable-panel="${side}"]`)] : [w.querySelector(`:scope > [data-datatable-panel="${side}"]`)].filter(Boolean)
+    const ps = [w.querySelector(`:scope > [data-datatable-panel="${side}"]`)].filter(Boolean)
     if (!ps.length) continue
     regions += 1
     for (const row of ps.flatMap((p) => [...p.querySelectorAll('[data-row-auto][data-row-index]')])) {
