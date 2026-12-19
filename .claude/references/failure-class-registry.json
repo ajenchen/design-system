@@ -2222,91 +2222,79 @@
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
+  "sha": "0576a5110e7f",
   "quote": "【AI 推導:「整個被捲動區裁掉才藏」= 現行鎖檔 1.4.3 的行為,升版前 1.2.8 照畫;依 `../ContextMenu/context-menu.spec.md`「怎麼收起」既有一句「DS 的錨定浮層在錨點不在畫面上時藏起來、不指著別處」,沒有 user 原話】",
   "reason": "出處註記(AI 推導、依據哪一句、當時鎖檔版號),不是要求;2026-12-18 只把鎖檔版號 1.4.1 改成實際的 1.4.3"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
+  "sha": "0576a5110e7f",
   "quote": "② 判的錨點 = 登記處的 anchor → virtualRef → Trigger:",
   "reason": "第 2 關判哪一個錨點的先後是實作說明(lib/overlay-anchor-visibility.ts anchorOf),沒有閘單獨量先後;同一句後半「右鍵選單判整個觸發區」由 overlay-cover-anchor-invariant.mjs P-context 量(該閘已宣告)"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
+  "sha": "0576a5110e7f",
   "quote": "③ 蓋回可見只限 DS 判的就是 Radix 定位用的那一個**(2026-12-18,BL-665)",
   "reason": "條目編號、日期與待辦編號(出處標記);規則本身由 overlay-placement-invariant.mjs 宣告、A 列量"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
+  "sha": "0576a5110e7f",
   "quote": "右鍵選單定位用的那一點(兩邊都 0×0)也照判",
   "reason": "沒有檢查量:右鍵選單指標打開時 Radix 量到的錨點與 DS 的參考都是那一點(都 0×0),判定式「DS 的參考自己也是 0×0 就不算」那一子句沒有突變;Radix 一般不藏視窗內 0×0 的那一點,拿掉這一子句畫面也看不出差別,寫在這裡是說明判定式不會誤藏右鍵選單"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
+  "sha": "0576a5110e7f",
   "quote": "機械閘 `scripts/gates/browser/overlay-placement-invariant.mjs` A 列。",
   "reason": "指向守 ③ 的閘,不是要求"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
+  "sha": "0576a5110e7f",
   "quote": "【AI 推導:依同段「不指著別處」與 `../ContextMenu/context-menu.spec.md`「怎麼收起」既有一句,沒有 user 原話】",
   "reason": "出處註記(AI 推導、依據哪一句),不是要求"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
-  "quote": "**PopoverAnchor 與 PopoverTrigger 並存**(2026-12-18,BL-665,workspace 回報)",
+  "sha": "0576a5110e7f",
+  "quote": "**PopoverAnchor 與 PopoverTrigger 並存**(2026-12-18,BL-665,workspace 回報;2026-12-19 BL-667)",
   "reason": "條目名、日期、待辦編號與回報來源(出處標記),不是要求"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
+  "sha": "0576a5110e7f",
   "quote": "Radix 有自訂錨點時 Trigger 不再當錨點(<https://unpkg.com/@radix-ui/react-popover@1.3.4/dist/index.mjs> 113 行 `context.hasCustomAnchor ? trigger : <PopperAnchor asChild>`)",
   "reason": "Radix 行為的說明與出處(為什麼 Trigger 只管開關);貼 PopoverAnchor 的規則由同句前半的閘量(overlay-placement-invariant.mjs 已宣告)"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
-  "quote": "例外(BL-667,未修)",
-  "reason": "條目標記與待辦編號,不是要求"
+  "sha": "0576a5110e7f",
+  "quote": "`@radix-ui/react-popper` 1.4.3 與 1.5.0(DS 鎖檔的 `@radix-ui/react-popover` 1.3.4、範圍內的 1.4.0)本身會讓錨點停在已脫離的舊觸發鈕",
+  "reason": "Radix 本身的行為與版號事實(2026-12-18 本機實測:鎖檔 popper 1.4.3 與釘 popover 1.4.0 / popper 1.5.0 的樹,元素錨點寫在前面那一格不一致;範圍內最新 popover 1.4.1 / popper 1.5.1 一致),不是 DS 的要求;DS 要做到的結果(兩種 popper 都貼元素錨點)由同句後半「DS 的 `PopoverAnchor` 每次接上之後(…)再把元素交給 Radix 一次…」的閘量(overlay-placement-invariant.mjs A-anchor-element-before-trigger;鎖檔樹 = popper 1.4.3,修前紅)"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
-  "quote": "在 `@radix-ui/react-popper` 1.4.3 與 1.5.0 上(= DS 鎖檔的 `@radix-ui/react-popover` 1.3.4、範圍內的 1.4.0),任何 React 版本(含正式建置)",
-  "reason": "版號是哪幾版有這個行為的事實(2026-12-18 本機實測:鎖檔 popper 1.4.3 與釘 popover 1.4.0 / popper 1.5.0 的樹,元素錨點寫在前面那一格不一致;範圍內最新 popover 1.4.1 / popper 1.5.1 一致),閘依 popper 發行檔的性質判、不依版號(radixOverlayVersions anchorReasserts);「任何 React 版本(含正式建置)」沒有閘量 —— A 列 harness 一律打包 React 19 開發版,這半句依 Radix 原始碼推導(ref 依序接上與 StrictMode 無關)"
+  "sha": "0576a5110e7f",
+  "quote": "(子樹的 ref 依序接上,Trigger 外層最後接上、蓋掉元素錨點;PopperAnchor 的 effect 只在有 virtualRef 時才交回錨點,<https://unpkg.com/@radix-ui/react-popper@1.5.0/dist/index.mjs> 97–106 行;1.5.1 起每次重畫都交回,<https://unpkg.com/@radix-ui/react-popper@1.5.1/dist/index.mjs> 96–101 行)",
+  "reason": "Radix 根因說明與出處(哪幾版不交回、哪一版起交回),不是要求;DS 不分版號都要貼元素錨點,由 overlay-placement-invariant.mjs A-anchor-element-before-trigger 量(鎖檔樹與範圍內最新依賴的樹各跑一次)"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
-  "quote": "(子樹的 ref 依序接上,Trigger 外層最後接上、蓋掉元素錨點;PopperAnchor 的 effect 只在有 virtualRef 時才交回錨點,<https://unpkg.com/@radix-ui/react-popper@1.5.0/dist/index.mjs> 97–106 行)",
-  "reason": "根因說明與出處,不是要求;結果(錨點停在已脫離的舊觸發鈕、浮層藏起來)由 overlay-placement-invariant.mjs C-anchor-order-by-radix 與 A-anchor-mismatch-hidden 量"
+  "sha": "0576a5110e7f",
+  "quote": "(`popover.tsx`「元素錨點交回自己」)",
+  "reason": "指向修法所在,不是要求"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
-  "quote": "popper 1.5.1 起(popover 1.4.1)PopperAnchor 的 effect 每次重畫都把錨點交回自己(`virtualRef?.current || ref.current`,<https://unpkg.com/@radix-ui/react-popper@1.5.1/dist/index.mjs> 96–101 行)",
-  "reason": "版本事實與出處;閘依發行檔有沒有這一行判(radixOverlayVersions anchorReasserts),結果由同句「這個寫法也貼元素錨點」的閘量(C-anchor-order-by-radix 交回自己那一面,在範圍內最新依賴的樹上跑)"
- },
- {
-  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
-  "quote": "消費端照範圍裝到哪一版就是哪一種,所以元素錨點仍要寫在 Trigger 後面。",
-  "reason": "給使用端的寫法建議,DS 沒有檢查使用端怎麼寫"
- },
- {
-  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
-  "quote": "根因與修法:`popover.tsx`「重新接上 = 也換一個包裝」;機械閘 `scripts/gates/browser/overlay-placement-invariant.mjs` A 列(React 19 開發版;元素錨點寫在前面那一格依這棵樹的 popper 判,鎖檔與範圍內最新依賴各跑一次)。",
+  "sha": "0576a5110e7f",
+  "quote": "根因與修法:`popover.tsx`「重新接上 = 也換一個包裝」(virtualRef)與「元素錨點交回自己」(元素錨點);機械閘 `scripts/gates/browser/overlay-placement-invariant.mjs` A 列(React 19 開發版;元素錨點寫在前面那一格兩棵樹都要貼錨點,鎖檔與範圍內最新依賴各跑一次)。",
   "reason": "指向修法所在與守它的閘,不是要求"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
+  "sha": "0576a5110e7f",
   "quote": "【AI 推導:沒有 user 原話,依 Radix 上面那一行與本段「錨點只露一小條」① 已寫的「定位用的那一個(PopoverAnchor 或 Trigger)」】",
   "reason": "出處註記(AI 推導、依據哪幾句),不是要求"
  },

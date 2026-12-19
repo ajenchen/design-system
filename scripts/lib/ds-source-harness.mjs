@@ -85,8 +85,8 @@ export const dsSourceDir = (root) => resolve(root, 'packages/design-system/src')
  * `react` = 這棵樹從 DS 原始碼位置解析到的 react 版號(2026-12-07:inner-click-outside 的 popover-dropped-press-unguarded 只在 React 19 的樹上有洞,見該閘)。
  * `popper` / `anchorReasserts`(2026-12-18):popper 從 popover 自己的位置解析(同 dismissable-layer);`anchorReasserts` 量的是性質本身 ——
  * popper 發行檔的 PopperAnchor effect 每次重畫都把錨點交回自己(`virtualRef?.current || ref.current`,1.5.1 起)或只在 virtualRef 換了物件才交
- * (1.4.3 / 1.5.0 只看 virtualRef)。前者在元素 PopoverAnchor 寫在 PopoverTrigger 前面時會把錨點交回元素錨點(overlay-placement-invariant.mjs
- * C-anchor-order-by-radix);不拿版號推(M37)。
+ * (1.4.3 / 1.5.0 只看 virtualRef)。前者在元素 PopoverAnchor 寫在 PopoverTrigger 前面時會把錨點交回元素錨點;後者靠 DS popover.tsx「元素錨點交回自己」
+ * (BL-667)—— overlay-placement-invariant.mjs A-anchor-element-before-trigger 兩種都要求貼錨點,這個值只記進實得;不拿版號推(M37)。
  * @returns {{ popover: string|null, layer: string|null, deferOutside: boolean|null, react: string|null, popper: string|null, anchorReasserts: boolean|null }}
  */
 export function radixOverlayVersions(root) {
