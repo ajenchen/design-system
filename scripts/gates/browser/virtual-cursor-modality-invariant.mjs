@@ -34,7 +34,8 @@
  *        Select / SelectMenu / PeoplePicker 選完後輸入框卸載、焦點回觸發器 —— ↓ Enter 選完 → 觸發器**無外框、邊框轉主色**;滑鼠點選項選完 → 同樣無外框、邊框主色
  *   (H)  同一條規則的其他成員:DatePicker / TimePicker / Combobox 的 div 觸發器,Tab 進來(鍵盤模態)→ **無外框、邊框轉主色**
  *   (I)  滑鼠移到停用項上清掉反白(2026-12-19,BL-134):SelectMenu / Command 從可選列移到停用列(一般 / 有原因)→ 沒有反白、
- *        上一列底色消失、aria-activedescendant 移除、Enter 不選;接著 ↓ 從第一項、↑ 從最後一項開始。DropdownMenu 兩則是對照組
+ *        上一列底色消失、aria-activedescendant 移除、Enter 不選、指標移回可選列就跟到它;接著 ↓ 從第一項、↑ 從最後一項開始
+ *        (Command 自己的搜尋框另量 Home / End;SelectMenu 的觸發欄位只轉 ↑ ↓ Enter)。DropdownMenu 兩則是對照組
  * 量 outline 前等 700ms(transition-colors 含 outline-color,立刻量會抓到過渡值)。TreeView 段與 (E) 常駐清單段 2026-09-26 起
  * 改用 lib/launch-browser.mjs 的 settleAfterInteraction(影格靜止 + 沒有進行中的過渡,等不到 = 儀器失效 exit 2);
  * 其餘段仍是固定睡眠(待辦總帳 C5 殘項)。
@@ -54,8 +55,11 @@
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#A11y 預設 「typeable 變體焦點在真 `<input>`(插入點控件)、非 typeable 在 wrapper,兩者同樣只有邊框轉色」 sha:c1d36a85cfca
  * @implements packages/design-system/ds-canonical/references/focus-canonical.md#一句話 「**會搶反白的浮層選單(cmdk / Radix Menu)裡,反白就是唯一的游標:滑鼠與鍵盤搶的是同一個東西,誰最後搬動它就用誰的畫法」 sha:158f2ecf146c
  * @implements packages/design-system/ds-canonical/references/focus-canonical.md#規則二 「游標長什麼樣 —— 一律畫框,不上底色」 sha:9e16c5f7d9ca
- * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「指標從可選項移到停用項(沒有原因的、帶 `disabledReason` 的都算)→ **沒有任何一項反白**」 sha:1c21a59cbbeb
- * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「這時 `Enter` 不選任何一項;接著 ↓ / Home 從第一項、↑ / End 從最後一項開始(帶原因的停用項照樣停得到)」 sha:1c21a59cbbeb
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「**滑鼠移到停用項上:清掉反白**(0.1.0-beta.168,BL-134):指標從可選項移到停用項(沒有原因的、帶 `disabledReason` 的都算)→ **沒有任何一項反白**:上一項的滑過底色消失、搜尋框與清單(以及觸發欄位內的搜尋框)的 `aria-activedescendant` 移除,這時 `Enter` 不選任何一項;接著 ↓ / Home 從第一項、↑ / End 從最後一項開始(帶原因的停用項照樣停得到),」 sha:1c21a59cbbeb
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「指標移回可選項就跟到那一項。」 sha:1c21a59cbbeb
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「停用項本身照上一條:滑過不移游標、不畫底色。」 sha:1c21a59cbbeb
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「清掉的反白不補,直到使用者按鍵(指標移回可選項則由 cmdk 自己選那一項)」 sha:1c21a59cbbeb
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#邊界案例 「滑鼠從可選項移到停用項(兩種都算)→ 沒有任何一項反白、`Enter` 不選」 sha:6fd24bb4fedb
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -789,6 +793,11 @@ for (const t of DISABLED_TARGETS) {
     t.onDisabledOk ? s.cursorCount === 0 || (s.cursorCount === 1 && s.dCursor) : s.cursorCount === 0, `反白=${s.cursorText || '無'}`, tag)
   if (!t.onDisabledOk) ck(`${n}1 讀屏不指向任何一列(aria-activedescendant 移除 / 焦點不在任何一項)`, !s.activeDesc && !s.focusOnItem, `activedescendant=${s.activeDesc} focusOnItem=${s.focusOnItem}`, tag)
   ck(`${n}1 停用列本身不畫底色(= 閒置列)`, s.dBg === s.idleBg, `停用列=${s.dBg} vs 閒置=${s.idleBg}`)
+  // 1b. 清掉之後指標移回可選的 A → 反白跟到它(observer 不補的狀態不擋指標;修前 / 對照組本來就在 A,不標 'new');再移回停用列,回到清掉的狀態
+  await page.mouse.move(pair.a.x, pair.a.y); await waitDisabledState(t, 'one'); s = await disabledState(t)
+  ck(`${n}1b 清掉之後指標移回可選的「${pair.aText}」→ 反白跟到它`, s.aCursor && s.cursorCount === 1, `反白=${s.cursorText || '無'}`)
+  await page.mouse.move(pair.d.x, pair.d.y)
+  await page.waitForFunction(({ cursorAttr }) => !document.querySelector('[data-vc-a]')?.matches(cursorAttr), t, { timeout: 1500 }).catch(() => {})
   if (!t.onDisabledOk) {
     // 2. ↓ → 第一個停得到的項
     await page.keyboard.press('ArrowDown'); await waitDisabledState(t, 'one'); s = await disabledState(t)
@@ -797,6 +806,16 @@ for (const t of DISABLED_TARGETS) {
     await releaseOnto(t, pair)
     await page.keyboard.press('ArrowUp'); await waitDisabledState(t, 'one'); s = await disabledState(t)
     ck(`${n}3 再移到停用列後 ↑ → 反白在最後一項「${s.lastText}」`, s.cursorIsLast, `反白=${s.cursorText || '無'}`, tag)
+    // 2b / 3b. Home / End(cmdk 自己的鍵;只在鍵會送到 cmdk 的宿主量 —— Command 自己的搜尋框。SelectMenu 的觸發欄位只轉 ↑ ↓ Enter
+    // (SelectMenu/select-menu-keyboard.ts forwardKeyToListbox),Home / End 留給欄位裡的插入點)。修前反白還在 A,Home / End 照樣到頭尾 → 不標 'new'
+    if (t.focusFirst) {
+      await releaseOnto(t, pair)
+      await page.keyboard.press('Home'); await waitDisabledState(t, 'one'); s = await disabledState(t)
+      ck(`${n}2b 再移到停用列後 Home → 反白在第一項「${s.firstText}」`, s.cursorIsFirst, `反白=${s.cursorText || '無'}`)
+      await releaseOnto(t, pair)
+      await page.keyboard.press('End'); await waitDisabledState(t, 'one'); s = await disabledState(t)
+      ck(`${n}3b 再移到停用列後 End → 反白在最後一項「${s.lastText}」`, s.cursorIsLast, `反白=${s.cursorText || '無'}`)
+    }
   }
   // 4. 再滑過 A → 停用列,Enter → 不選任何一項(放最後:修前會選到 A、浮層收起)
   await releaseOnto(t, pair)
