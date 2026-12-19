@@ -203,10 +203,12 @@ function main(argv) {
 
   if (mode[0] === '--write') {
     const reason = valuesOf('--reason')[0] ?? ''
-    const request = { schemaVersion: 1, branch: currentBranch(ROOT), reason, requestedAt: new Date().toISOString() }
-    const checked = parseScheduledRunRequest(JSON.stringify(request))
-    if (!checked.ok) { console.error(`✗ 不寫:${checked.errors.join(' / ')}`); return 1 }
+    const branch = currentBranch(ROOT)
+    const requestedAt = new Date().toISOString()
     for (const workflow of workflows) {
+      // reason 尾端帶 workflow 檔名:一次寫幾支時內容才不會逐字相同(repository-hygiene-invariant R4 不收未宣告的同內容檔)
+      const checked = parseScheduledRunRequest(JSON.stringify({ schemaVersion: 1, branch, reason: `${reason}(${workflow})`, requestedAt }))
+      if (!checked.ok) { console.error(`✗ 不寫 ${workflow}:${checked.errors.join(' / ')}`); return 1 }
       const path = join(ROOT, requestPathOf(workflow))
       mkdirSync(dirname(path), { recursive: true })
       writeFileSync(path, `${JSON.stringify(checked.request, null, 2)}\n`)
