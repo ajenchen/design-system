@@ -107,6 +107,17 @@
         "inputContract": "event-v1",
         "transcriptRequirement": "none"
       },
+      "additionalRuntimeContracts": [
+        {
+          "event": "Stop",
+          "matcher": "",
+          "runtime": "bash",
+          "outputMode": "governance-decision",
+          "inputContract": "event-v1",
+          "transcriptRequirement": "none",
+          "why": "2026-12-19 BL-714 (a):這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 product-ui-audit 收據,沒有就擋一次(同一份改動只擋一次;寫入不擋、仍不 brick);判法在 scripts/fork-hook-overrides/check_fork_product_quality.sh 檔頭"
+        }
+      ],
       "reason": "PRIMARY BRICK:原 hook hard-block(exit 2)所有 apps/** edit(近 5 msg 無 approval keyword 時)→ fork 使用者連寫產品 code 都被擋死。"
     }
   ],

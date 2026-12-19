@@ -60,26 +60,14 @@
    "name": "頁內手刻 header+TabsList(未走 tabsSlot)",
    "status": "judgment",
    "note": "dialog/surface 半邊已有 check_tabs_content_chrome_body_double_gap P0(SHIP_AS_IS);頁內 h2+TabsList 存在合法場景(TypeSettings 內容層分頁 @tabs-content-gap-ok 錨例)= context 判斷,倉促 regex = 誤殺",
-   "auditDim": "product-ui-audit + header-canonical.spec.md「tabsSlot 連動」(Rule W1)",
-   "gaps": [
-    {
-     "id": "product-judgment",
-     "what": "頁內 h2 + TabsList 該不該走 tabsSlot 要看情境判斷(TypeSettings 內容層分頁是合法反例):產品畫面沒有機械觸發的判斷,product-ui-audit 是 user 叫才跑的服務、不是防線(BL-714)"
-    }
-   ]
+   "auditDim": "product-ui-audit + header-canonical.spec.md「tabsSlot 連動」(Rule W1)"
   },
   {
    "id": "spacing-tier-semantic",
    "name": "spacing 親疏語義誤用(tier 選錯)",
    "status": "judgment",
    "auditDim": "90(layout-space macro judgment sweep)+ product-ui-audit",
-   "note": "合法 token 用錯 tier = context 判斷,regex 不可判;magic/phantom 機械半邊已 protected",
-   "gaps": [
-    {
-     "id": "product-judgment",
-     "what": "合法 layout-space token 用錯親疏級(例:工具列搜尋框到操作群該 loose 寫成 tight)要判斷:design-system-audit 第 90 維只在 DS repo 跑,產品畫面沒有機械觸發的判斷,product-ui-audit 是 user 叫才跑的服務、不是防線(BL-714);規格寫成數字的那幾處由 BL-710 在產品畫面量"
-    }
-   ]
+   "note": "合法 token 用錯 tier = context 判斷,regex 不可判;magic/phantom 機械半邊已 protected"
   },
   {
    "id": "search-action-position",
@@ -100,13 +88,7 @@
    "name": "Field 家族硬寬 / hug-fill 語義",
    "status": "protected",
    "landedAt": "2026-07-10",
-   "note": "硬寬 w-N 機械(r3 C12);hug vs fill 語義選擇 = judgment 半邊歸 product-ui-audit",
-   "gaps": [
-    {
-     "id": "product-judgment",
-     "what": "欄位寬 hug / fill 該選哪一種要看情境判斷(硬寬 w-N 那一半由 r3 C12 擋):產品畫面沒有機械觸發的判斷,product-ui-audit 是 user 叫才跑的服務、不是防線(BL-714)"
-    }
-   ]
+   "note": "硬寬 w-N 機械(r3 C12);hug vs fill 語義選擇 = judgment 半邊歸 product-ui-audit"
   },
   {
    "id": "handcraft-section-header",
@@ -119,40 +101,22 @@
    "id": "avatar-anatomy-misuse",
    "name": "avatar row-context 直用(未走 ItemAvatar/PersonValue 鏈)",
    "status": "judgment",
-   "note": "前置已清:PersonValue/PersonDisplay/PersonAvatarTag 2026-07-10 補進 export 面(probe 驗 root barrel 解析)= 正道可 import;「row context 內 raw Avatar」判定 = context 判斷,regex 不可判(Avatar 合法 standalone 場景遍地);2026-12-19 BL-714 (a) 起,固定寫法那一半(清單元件的列 / ItemPrefix 的子節點或 startContent 裡直接寫 <Avatar>)由 check_sidebar_avatar_canonical.sh r3 擋(hook 測試 R3 兩面 + 對照組),其餘情境判斷仍在 gaps product-judgment",
-   "auditDim": "product-ui-audit + item-anatomy.spec.md「Prefix 垂直對齊」",
-   "gaps": [
-    {
-     "id": "product-judgment",
-     "what": "其餘「列裡的頭像該不該走 ItemAvatar / PersonValue 鏈」要看情境判斷(Avatar 單獨用的合法場景很多):產品畫面沒有機械觸發的判斷,product-ui-audit 是 user 叫才跑的服務、不是防線(BL-714)"
-    }
-   ]
+   "note": "前置已清:PersonValue/PersonDisplay/PersonAvatarTag 2026-07-10 補進 export 面(probe 驗 root barrel 解析)= 正道可 import;「row context 內 raw Avatar」判定 = context 判斷,regex 不可判(Avatar 合法 standalone 場景遍地);2026-12-19 BL-714 (a) 起,固定寫法那一半(清單元件的列 / ItemPrefix 的子節點或 startContent 裡直接寫 <Avatar>)由 check_sidebar_avatar_canonical.sh r3 擋(hook 測試 R3 兩面 + 對照組),其餘情境判斷由 product-ui-audit 判(產品端改到畫面檔時出貨的 check_fork_product_quality.sh 在結束前要收據,BL-714 (a))",
+   "auditDim": "product-ui-audit + item-anatomy.spec.md「Prefix 垂直對齊」"
   },
   {
    "id": "datatable-density-structure",
    "name": "DataTable 密度/tree 佔位/inline-create idle 未消費",
    "status": "judgment",
    "note": "tree 佔位半邊 DS_API_FIXED(data-table.tsx sibling-aware,beta.84 生效);size 密度選擇與 idle 列樣式 = context 判斷(嵌入式 vs 主表格),spec 隨 npm ship 供讀",
-   "auditDim": "product-ui-audit + data-table.spec.md「一、Table Size」(size 密度)+「Inline create row」(inline-create idle)",
-   "gaps": [
-    {
-     "id": "product-judgment",
-     "what": "DataTable 的 size 密度(嵌入式 vs 主表格)與 inline-create 閒置列樣式要看情境判斷:產品畫面沒有機械觸發的判斷,product-ui-audit 是 user 叫才跑的服務、不是防線(BL-714)"
-    }
-   ]
+   "auditDim": "product-ui-audit + data-table.spec.md「一、Table Size」(size 密度)+「Inline create row」(inline-create idle)"
   },
   {
    "id": "always-edit-cell",
    "name": "恆-edit cell(display 態渲染 edit 控件)",
    "status": "judgment",
    "note": "機械半邊已上:story-baseline-registry antiPattern datatable-always-edit-cell(cell: 直渲 edit 控件 → R8 BLOCK,unless onCellCommit/editable/display);custom cell 元件包裹子集 regex 看不進去 + RoleCell 拍板反例證實 context 判斷 → judgment 兜底",
-   "auditDim": "product-ui-audit + data-table.spec.md「九之二、Cell action primitive 分類」Body cell internal 列(indicator A 案)",
-   "gaps": [
-    {
-     "id": "product-judgment",
-     "what": "自訂 cell 元件包住編輯控件時文字看不進去(RoleCell 是拍板過的反例),要判斷:產品畫面沒有機械觸發的判斷,product-ui-audit 是 user 叫才跑的服務、不是防線(BL-714);直接渲染編輯控件的那一半由 check_story_invariants.sh R8 擋"
-    }
-   ]
+   "auditDim": "product-ui-audit + data-table.spec.md「九之二、Cell action primitive 分類」Body cell internal 列(indicator A 案)"
   },
   {
    "id": "separator-geometry",
@@ -214,26 +178,14 @@
    "name": "顏色 / 字重語意用錯(合法 token 用在錯的語意,例:選取色當一般底)",
    "status": "judgment",
    "note": "workspace ENG-32 回報 ⑤「顏色與字重用對地方」:<div className=\"bg-neutral-selected rounded-md\">(選取色當卡片底)在 0.1.0-beta.167 / 168 出貨的 hook 都 0 支出聲(分流紀錄 E32-2-5 探針);產品自述另漂過表頭粗體、灰底語意色(DS 這側無法驗證)。token 是合法的,文字判不出元素是不是「被選取」= 判斷類(BL-714「顏色語意(選取色當一般底)…的判斷半邊同由這一層接」)",
-   "auditDim": "product-ui-audit Dim 1(Token 紀律)+ color.spec.md「active vs selected」(--neutral-selected = 持續選中狀態,語意獨立、不可互用)",
-   "gaps": [
-    {
-     "id": "product-judgment",
-     "what": "合法顏色 / 字重 token 用在錯的語意要看情境判斷:產品畫面沒有機械觸發的判斷,product-ui-audit 是 user 叫才跑的服務、不是防線(BL-714)"
-    }
-   ]
+   "auditDim": "product-ui-audit Dim 1(Token 紀律)+ color.spec.md「active vs selected」(--neutral-selected = 持續選中狀態,語意獨立、不可互用)"
   },
   {
    "id": "toast-usage-misuse",
    "name": "Toast 用錯場合(找不到時跳通知、使用者自己能處理的事用錯誤通知擋)",
    "status": "judgment",
    "note": "workspace ENG-32 回報 ④「互動與狀態」:onClick 裡 toast.error('Nothing to replace')(找不到時跳錯誤通知)、使用者自己能處理的事用錯誤通知擋;分流紀錄 E32-1c 判 Toast 用法屬判斷類、由 BL-714 接(BL-714「Toast 用法…的判斷半邊同由這一層接」)",
-   "auditDim": "product-ui-audit Dim 3(元件使用正確性)+ toast.spec.md「何時用」「何時不用」",
-   "gaps": [
-    {
-     "id": "product-judgment",
-     "what": "該用 Toast 還是 Alert / Dialog / 欄位錯誤訊息要看情境判斷:產品畫面沒有機械觸發的判斷,product-ui-audit 是 user 叫才跑的服務、不是防線(BL-714)"
-    }
-   ]
+   "auditDim": "product-ui-audit Dim 3(元件使用正確性)+ toast.spec.md「何時用」「何時不用」"
   }
  ],
  "defenses": [
@@ -612,16 +564,19 @@
   },
   {
    "id": "skill:product-ui-audit",
-   "trigger": "on-demand",
-   "reason": "service",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
    "costSeconds": 1800,
-   "humanDue": {
-    "when": "requested",
-    "source": {
-     "file": "packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md",
-     "quote": "User 說「audit 這個 UI」"
-    }
-   },
+   "catches": [
+    "handcraft-header-tabs",
+    "spacing-tier-semantic",
+    "field-width-misuse",
+    "avatar-anatomy-misuse",
+    "datatable-density-structure",
+    "always-edit-cell",
+    "color-semantic-misuse",
+    "toast-usage-misuse"
+   ],
    "retire": "產品 repo 的 DS 用法全部有確定性閘時退場"
   },
   {

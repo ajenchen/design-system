@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "aaf6c7978ae17ab1741cc5e6d31e00b1e0404b8791bb920d56d68b8dbcf6892a",
+    "forkCorpusLockSha256": "9e57ed013605977637a1a18f58fdedab8da80a43977a54199d363cf1bfef691c",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -53,13 +53,13 @@
       "claude": {
         "instructionSha256": "6b7a991ec643aea50295b80a16d29cd1cf3a4079ad41c07c2326a809ccf10f23",
         "hookSha256": "b17888945b06f3433e8cbeb0b659d63e41dbd391906461b6453500d8ec8ecec1",
-        "skillsSha256": "35d3d60610cf5dd17a943fe97b9ba08df207b181f8e6eb5a734d689a333e8cf7",
+        "skillsSha256": "63190b63e4c5f344b049f2ca2dfb0192dc7e145e77c885c475d6488a3483fb2f",
         "treeDigests": {}
       },
       "codex": {
         "instructionSha256": "e005dd01eefcdc711075565ac4068a1cd826c3abe17e37fb491694c53fab5a8c",
-        "hookSha256": "6421758da3fa6688e6ef016bc54d96d209bbe98499fd1d24c236b389d7861873",
-        "skillsSha256": "083b157db1e2d5d85787cc1a2b3f72eeb5d00b82d4fc36cc8c5d5ce4e8c5c18a",
+        "hookSha256": "51e3dc1f48fb8673364494c704cdbc6b9881af7d7be393befe56535f3ddc0a13",
+        "skillsSha256": "1aff319defaf4d567e487b6f29bac561cfe644b0b8d6adc3e30f21a3dbe8da45",
         "treeDigests": {}
       },
       "generic": {
@@ -74,7 +74,7 @@
     },
     "governanceCheckSha256": "9c251325278b63e5262f50185b5ccf3c97393663c6c1de05bd4a77e8305dbc9e",
     "utilityRegistrySha256": "656a442dc60b14d8d69fa51aac4693ed1dc72a1446f16d7924003214ea291d24",
-    "sharedSkillsSha256": "de3980050f84a4cadbdbe1eed7d7878569394e4c7a32a16bf27661cac5933250",
+    "sharedSkillsSha256": "405681a36ea1411c0847a7ed519cdb27136130751861fd4bf1adbd1df716c846",
     "sharedSkillCount": 12,
     "requiredScripts": {
       "audit:a11y": "node scripts/audit-consumer-a11y.mjs",

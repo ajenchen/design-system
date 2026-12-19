@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:83eb4f90fdf11b8c0ff1bea9e50526d04c1d2a91b73a8b60950e31623a14b0fd",
+      "hash": "sha256:16b29666e53aa0d2c66b6462d57f0afa31c3052091b8fe1ec7d06eaae39a5e4a",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 157,
-      "hash": "sha256:dcd280d4bc428a16c3d27d3db7ee976d82048ff42b1918e6bb9cb53e753b2af2",
+      "hash": "sha256:81a65208e0df85a6f6336d2744d57660402e23335c08b70eeb7dcd13a2612f9a",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -954,12 +954,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c98bfb862bcc0cc497842b99692705a6dc8787573d2171c08197cbfc216935d4",
+      "hash": "sha256:0193b1ae8e76f41349efe595a711039a442e312a4f1d0a63989650506d856f07",
       "id": "exact-fork-governance-builder",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/generators/build-fork-governance.mjs",
-      "size": 159203,
+      "size": 160808,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1014,
-      "hash": "sha256:a1e669a6deb1b80f460aa0901a35ef263b0e800aaee56529b59857c18c568c63",
+      "hash": "sha256:f5593501d9abba9ff3fad5700bc14af0451ff0fe4e80bb6222ac56dd6876c557",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3547,10 +3547,10 @@
           "targetDigest": "sha256:fe68640a638bef296635b1fd9597460476db8782efafb0827eaa6b620d1defd3"
         },
         {
-          "expectedTargetDigest": "sha256:f19d249724278748bd2f8f8b270a73c74a8c122d2b54965b7beb1ab5468ce2c8",
+          "expectedTargetDigest": "sha256:170d2082568cb5de15eb5edf2758e360405ab9f063fdecbfac7dbc39c73ebcf9",
           "name": "product-ui-audit",
-          "sourceDigest": "sha256:7e6a01c19031750d12a599ded363184ceda1eef7c6346d933dad78f19979daae",
-          "targetDigest": "sha256:f19d249724278748bd2f8f8b270a73c74a8c122d2b54965b7beb1ab5468ce2c8"
+          "sourceDigest": "sha256:e7408ea772194c063a467eb85c4b94a12452746644e79b53063ef5501b60c6d6",
+          "targetDigest": "sha256:170d2082568cb5de15eb5edf2758e360405ab9f063fdecbfac7dbc39c73ebcf9"
         },
         {
           "expectedTargetDigest": "sha256:c7e5aca52d32db04522f522530d6ddcf38983143c22fb17bc4d2a7d53fe879a6",
@@ -3794,10 +3794,10 @@
           "targetDigest": "sha256:be27963c661a0220c022fc2ae335273aa2284fb662d8af4203b85ea1eac4296c"
         },
         {
-          "expectedTargetDigest": "sha256:a2ea065f80df398de7849a2264ce9131aa05758687a528b6e57f6a09546911b6",
+          "expectedTargetDigest": "sha256:e00b52869bb63093cf7d24eccd73f01e566b425dc1bd4f0d8536866cc1fb3dc5",
           "name": "product-ui-audit",
-          "sourceDigest": "sha256:7e6a01c19031750d12a599ded363184ceda1eef7c6346d933dad78f19979daae",
-          "targetDigest": "sha256:a2ea065f80df398de7849a2264ce9131aa05758687a528b6e57f6a09546911b6"
+          "sourceDigest": "sha256:e7408ea772194c063a467eb85c4b94a12452746644e79b53063ef5501b60c6d6",
+          "targetDigest": "sha256:e00b52869bb63093cf7d24eccd73f01e566b425dc1bd4f0d8536866cc1fb3dc5"
         },
         {
           "expectedTargetDigest": "sha256:d4fd39c0d811b57d5230ae4ceba842b847985267c79fed28cbb5a152bf20e43f",

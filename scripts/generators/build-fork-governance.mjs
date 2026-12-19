@@ -1682,12 +1682,33 @@ export function buildCorpus({
     if (!replacementContract || typeof replacementContract !== 'object' || Array.isArray(replacementContract)) {
       throw new Error(`REPLACE entry requires an explicit replacementRuntimeContract:${e.hook}`)
     }
+    // 取代版可以另掛 DS 原 hook 沒有的事件(2026-12-19 BL-714 (a):check_fork_product_quality.sh 加 Stop,結束前查
+    // product-ui-audit 收據)。每一筆照 DS 登記表同一套允許值驗(事件 / runtime / 輸出 / 輸入 / 對話紀錄需求),寫錯就擋建置。
+    const additionalContracts = e.additionalRuntimeContracts ?? []
+    if (!Array.isArray(additionalContracts)) throw new Error(`REPLACE additionalRuntimeContracts must be an array:${e.hook}`)
+    for (const contract of additionalContracts) {
+      const { event, matcher, runtime, outputMode, inputContract, transcriptRequirement } = contract || {}
+      if (!['SessionStart', 'PreToolUse', 'PostToolUse', 'Stop', 'UserPromptSubmit'].includes(event)
+        || typeof matcher !== 'string'
+        || !['bash', 'python3'].includes(runtime)
+        || !['diagnostic', 'blocking', 'governance-context', 'governance-decision', 'governance-context-or-block'].includes(outputMode)
+        || !['event-v1', 'proposed-text-v1'].includes(inputContract)
+        || !['none', 'optional'].includes(transcriptRequirement)
+        || (outputMode === 'governance-decision' && event !== 'Stop')
+        || sourceContracts.some((source) => source.event === event)) {
+        throw new Error(`REPLACE additionalRuntimeContracts entry is invalid:${e.hook}:${JSON.stringify(contract)}`)
+      }
+    }
     emit(
       newName,
       readFileSync(ov, 'utf8'),
       e.hook,
       'REPLACE',
-      sourceContracts.map(({ event, matcher }) => ({ event, matcher, ...replacementContract })),
+      [
+        ...sourceContracts.map(({ event, matcher }) => ({ event, matcher, ...replacementContract })),
+        ...additionalContracts.map(({ event, matcher, runtime, outputMode, inputContract, transcriptRequirement }) =>
+          ({ event, matcher, runtime, outputMode, inputContract, transcriptRequirement })),
+      ],
     )
   }
   // DROP: 不生成
