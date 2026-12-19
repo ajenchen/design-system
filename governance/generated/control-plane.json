@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:a6c30336c9b4b7b2acf3a9a991494934698c197f4234c7ed4274d108f4bbeaf2",
+      "hash": "sha256:9c171530535e86587dd65b4dee58ce50e56bdccd4608d03ae6c100475746c744",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2038,12 +2038,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:92d61f28cc1c1bbe414092a36c278c06255f7c5a782857225200db8b99866509",
+      "hash": "sha256:cab41c49aa23cdfed11f47420af30cc6d7c754701e9566feb4e241ff10da780d",
       "id": "governance-precommit-entrypoint",
       "mode": "0755",
       "ownerRepo": "design-system",
       "path": ".husky/pre-commit",
-      "size": 1882,
+      "size": 1963,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1017,
-      "hash": "sha256:a9406fbd357d9e74f215260e3609b8d077f99bf0b0b1ec5b7a6921cee12a231e",
+      "hash": "sha256:fd2041ec344db6352cd53cdea9cd4c0c73098cbad8fe60d0195e8d9522a35f4a",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

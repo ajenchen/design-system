@@ -712,7 +712,12 @@ export function lineFacts(line, { functions = new Set(), scripts = pkgScripts, d
   return facts
 }
 
-/** 腳本的本地 import 閉包(相對路徑的 import / import() / require),含自己 */
+/**
+ * 腳本的本地 import 閉包(相對路徑的 import / import() / require),含自己。
+ * 指定字串的查詢 / 片段(`'../x.mjs?probe'` —— 同一個模組另載一份新實例的寫法)先拿掉再找檔(BL-743,0.1.0-beta.168):
+ * test-governance-build-graph 以 `import('../../../generators/build-fork-governance.mjs?runtime-read-closure-probe')` 載入,
+ * 以前照原字找不到檔、閉包停在那裡:51e41e6eb 改了 build-fork-governance.mjs,依改動挑夜間測試(run-nightly-harness-for-changes.mjs)看不出它被碰到,夜間它紅了才知道
+ */
 const closureCache = new Map()
 /**
  * CommonJS 的 `require('./x')` 不寫副檔名(Node 依序試 x、x.js、x.json、x/index.js;packages/eslint-plugin 全是這種寫法,BL-433)——
@@ -732,7 +737,7 @@ export function importClosure(file, seen = new Set()) {
   if (!/\.(?:mjs|cjs|js)$/.test(file)) return seen
   const text = readFileSync(abs, 'utf8')
   for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) {
-    const target = relative(ROOT, resolve(dirname(abs), m[1]))
+    const target = relative(ROOT, resolve(dirname(abs), m[1].replace(/[?#].*$/, '')))
     importClosure(resolveExtensionless(target), seen)
   }
   return seen
@@ -1416,6 +1421,58 @@ export function localCommand(line) {
   const local = line.replace(/\s+--shard="?\$\{?SHARD\}?"?/g, '').replace(/\s+--shard=\$\{\{[^}]*\}\}/g, '')
   // npm 別名把參數接在 `--` 後面:分片那一段是唯一的參數時,拿掉後剩下的 `--` 一起拿(`npm run hooks:test -- --shard="$SHARD"` → `npm run hooks:test`)
   return local === line ? line : local.replace(/\s+--$/, '')
+}
+
+// ── pre-commit 交給 PR CI 的檢查(BL-742,0.1.0-beta.168)─────────────────────────
+// .husky/pre-commit 改到 DataTable 核心檔時,以前在本機跑整支 test:datatable-invariants —— 要跟上 HEAD 的 storybook 建置
+//(launch-browser.mjs requireFreshStorybookBuild),提交前改過的檔一定比建置新,等於每筆提交都要重建。照 rules/work-process.md「本機檢查」
+//(有 CI → 要瀏覽器的交唯一 PR 的 GitHub CI)改成只提醒。交出去 ≠ 拿掉:precommitHandoffProblems 逐條驗那組指令的每一條,
+// 都在 ci.yml 會在 pull_request 上跑的步驟裡,而且依改動選 job(selectJobs)改到每一支觸發檔都會選中那個 job;pre-commit 也不再在本機跑它
+//(提醒文字 echo 裡寫到不算)。對照組在 scripts/tests/gates/static/test-ci-steps-for-changes.mjs「(九)pre-commit 交 CI」。
+export const PRECOMMIT_HANDOFFS = [
+  { hook: '.husky/pre-commit', variable: 'CHANGED_DATATABLE', alias: 'test:datatable-invariants' },
+]
+
+/** pre-commit 一行是不是「真的在跑」(註解、echo / printf 的提醒文字不算) */
+const hookRunsLine = (line) => { const t = line.trim(); return Boolean(t) && !t.startsWith('#') && !/^(?:echo|printf)\b/.test(t) }
+
+/**
+ * 純函式:pre-commit 交給 PR CI 的一組指令,有沒有哪一條在 CI 上消失、或 pre-commit 還在本機跑它。
+ * hookText = pre-commit 全文;scripts = package.json scripts;doc = ci.yml;tracked = 已追蹤檔;selectFor(file) = 只改這支檔時的 selectJobs 結果。
+ * 回 { problems, files, commands: [{ command, jobs }] }:files = 觸發檔(pre-commit 那一行 grep -E 樣式對到的已追蹤檔),jobs = 改到每一支觸發檔都會跑它的 job
+ */
+export function precommitHandoffProblems({ handoff, hookText, scripts, doc, tracked, selectFor = (file) => selectJobs({ files: [file], doc }) }) {
+  const { hook, variable, alias } = handoff
+  const problems = []
+  const pattern = hookText.split('\n').find((l) => l.trim().startsWith(`${variable}=`))?.match(/grep -E "([^"]+)"/)?.[1]
+  if (!pattern) return { problems: [`${hook} 找不到 ${variable}= 那一行的 grep -E 樣式 —— 觸發檔對不出來,量具拿不到資料`], files: [], commands: [] }
+  const trigger = new RegExp(pattern)
+  const files = tracked.filter((f) => trigger.test(f))
+  if (!files.length) problems.push(`${hook} 的 ${variable} 樣式 ${pattern} 對不到任何已追蹤檔(觸發檔改名或搬家了?)`)
+  if (typeof scripts?.[alias] !== 'string') return { problems: [...problems, `package.json scripts 沒有 ${alias}`], files, commands: [] }
+  const commands = scripts[alias].split('&&').map((c) => c.trim()).filter(Boolean)
+  const selectable = new Set(selectableJobs(doc))
+  const selections = new Map(files.map((f) => [f, selectFor(f)]))
+  const runsFor = (job, f) => !selectable.has(job) || selections.get(f).mode === 'full' || selections.get(f).run.includes(job)
+  const prSteps = ciSteps(doc).filter((s) => runsOnPullRequest(doc, s))
+  const aliasLine = new RegExp(`\\bnpm run (?:--silent |-s )?${alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w:-])`)
+  const out = []
+  for (const command of commands) {
+    const hosts = prSteps.filter((s) => s.commands.some((line) => line === command || line.startsWith(`${command} `) || aliasLine.test(line)))
+    const jobs = [...new Set(hosts.map((s) => s.job))].filter((job) => files.every((f) => runsFor(job, f)))
+    if (!hosts.length) problems.push(`${alias} 的「${command}」在 ci.yml 沒有任何一步在 pull_request 上跑 —— pre-commit 交給 CI 的這一條在 CI 消失了`)
+    else if (!jobs.length) {
+      const missed = files.filter((f) => !hosts.some((s) => runsFor(s.job, f)))
+      problems.push(`${alias} 的「${command}」在 ${[...new Set(hosts.map((s) => s.job))].join('、')} 跑,但只改 ${missed.join('、')} 時依改動選 job 不選它 —— pre-commit 交出去的這一條在那次 PR 不會跑`)
+    }
+    out.push({ command, jobs })
+  }
+  const runs = hookText.split('\n').filter(hookRunsLine)
+  for (const line of runs) {
+    const hit = aliasLine.test(line) ? `npm run ${alias}` : commands.find((c) => line.includes(c))
+    if (hit) problems.push(`${hook} 仍在本機跑 ${hit}(「${line.trim()}」)—— 照 rules/work-process.md「本機檢查」要瀏覽器的交 PR CI,只留提醒(BL-742)`)
+  }
+  return { problems, files, commands: out }
 }
 
 // ── --run:照清單在本機實跑(BL-283,2026-12-06)────────────────────────────

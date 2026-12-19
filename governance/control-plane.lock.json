@@ -10,7 +10,7 @@
   "contractDigest": "sha256:1d9915dcc79679059ee47285b8dc2e342203ff269c3e97057b7a76b35083572b",
   "files": [
     {
-      "hash": "sha256:86956793f2918135fdf4ad4690bd8892308b1ab3db66fb70930c3c8a4d1a0c82",
+      "hash": "sha256:b29fb5adaf7888488256515220d0866d94efe08a891ca004d975d5f4910d2fef",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:315fe766e9a8fcb48e760102d3b60cba48a336bd3455ec61a48f38f000c4c65d",
+      "hash": "sha256:38c258db4c306f94d4a65d6d8a7145df466907553c5889ae5922cd8375b8f1c5",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 143844,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:7f6a6f185ed966c75e0e0dbcb77e775226ba42e02dffec92b38433635f59d716",
+  "inputDigest": "sha256:c204f7b18d60882a1a8a62455def1d7a0c0df69973088d3f5d31fc9ad4dc7bac",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -566,7 +566,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:f7512856f0a9209363bac2df9dfa99df5447b46042d4c27da2420506ba913235",
+  "snapshotDigest": "sha256:1d76311d5f044f7bdbe560aec99dca0bc43a7676f42991ddb0106af80a8588ca",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -724,7 +724,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:a6c30336c9b4b7b2acf3a9a991494934698c197f4234c7ed4274d108f4bbeaf2",
+      "hash": "sha256:9c171530535e86587dd65b4dee58ce50e56bdccd4608d03ae6c100475746c744",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2598,12 +2598,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:92d61f28cc1c1bbe414092a36c278c06255f7c5a782857225200db8b99866509",
+      "hash": "sha256:cab41c49aa23cdfed11f47420af30cc6d7c754701e9566feb4e241ff10da780d",
       "id": "governance-precommit-entrypoint",
       "mode": "0755",
       "ownerRepo": "design-system",
       "path": ".husky/pre-commit",
-      "size": 1882,
+      "size": 1963,
       "type": "file"
     },
     {
@@ -3667,7 +3667,7 @@
         "scripts/generated/"
       ],
       "files": 1017,
-      "hash": "sha256:a9406fbd357d9e74f215260e3609b8d077f99bf0b0b1ec5b7a6921cee12a231e",
+      "hash": "sha256:fd2041ec344db6352cd53cdea9cd4c0c73098cbad8fe60d0195e8d9522a35f4a",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
