@@ -7,6 +7,7 @@
 //  避免 anatomy stories 跟 showcase + Sidebar 既有完整佈局 範例視覺偏移)
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
+import { ExternalLink, Link2, MoreVertical } from 'lucide-react'
 import { AppShell, AppShellAside, useAppShell, type PanelDisplay, type PanelWidthRange } from './app-shell'
 import { AcmeSidebar, PageHeader, ActiveSprintView, ISSUES, ISSUE_DETAIL_WIDTH, IssueDetail, navLabel } from './_demo-helpers'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
@@ -165,6 +166,12 @@ interface LayoutRuleArgs {
    */
   menuSize: 'md' | 'lg'
   /**
+   * Right panel 標頭右側操作的顆數(0–3;2026-12-19 BL-710 第三輪):照 app-shell.spec.md「Aside 標頭」的舉例依序是「複製議題連結」「在新分頁開啟」「更多操作 ⋮」。
+   * 預設 0 = 只有 ×(畫面同改前)。機械閘用 `&args=rightMin:240;rightInitial:240;rightActions:3` 量「面板最窄 + 三顆操作時 × 仍在面板內、右邊留 loose」
+   *(標題下限的預設由面板最窄寬推導,app-shell.spec.md「Aside 標頭」)。
+   */
+  rightActions?: number
+  /**
    * 版面上那一份 Menu 的底色(`<Sidebar backgroundColor>`;sidebar.spec.md「底色(`backgroundColor`)」)。省略 = `--surface`。
    * 機械閘用 `&args=menuBackgroundColor:!hex(…)` 量「並排那一份 = 這個值、Menu 浮層仍是不透明的 `--surface-raised`」。
    */
@@ -281,6 +288,17 @@ function LayoutRuleDemo(raw: LayoutRuleArgs) {
     agent: { min: n(raw.agentMin), initial: n(raw.agentInitial), max: n(raw.agentMax) },
   }
   const [asideOpen, setAsideOpen] = React.useState(String(raw.rightOpen) !== 'false')
+  // 標頭右側操作(app-shell.spec.md「Aside 標頭」的舉例;顆數由 rightActions 控制,URL args 帶進來是字串)
+  const rightActions = Math.max(0, Math.min(3, Number(raw.rightActions ?? 0) || 0))
+  const asideActions = rightActions === 0 ? undefined : (
+    <>
+      {[
+        <Button key="link" variant="text" size="sm" iconOnly startIcon={Link2} aria-label="複製議題連結" />,
+        <Button key="open" variant="text" size="sm" iconOnly startIcon={ExternalLink} aria-label="在新分頁開啟" />,
+        <Button key="more" variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" />,
+      ].slice(0, rightActions)}
+    </>
+  )
   // URL args 帶進來的是字串:只認 lg,其餘一律 md(SidebarProvider 的預設)
   const menuSize = String(raw.menuSize) === 'lg' ? 'lg' : 'md'
   return (
@@ -292,7 +310,7 @@ function LayoutRuleDemo(raw: LayoutRuleArgs) {
         sidebar={<AcmeSidebar widthRange={args.menu} collapsible={String(raw.rail) === 'false' ? 'offcanvas' : 'icon'} includeProjects backgroundColor={raw.menuBackgroundColor || undefined} />}
         header={<RuleDemoHeader />}
         aside={
-          <AppShellAside title="ENG-1042" contentType="issue-detail" widthRange={args.right}>
+          <AppShellAside title="ENG-1042" contentType="issue-detail" widthRange={args.right} actions={asideActions}>
             {/* 右欄撐滿、最後是一般元素 → 底 bottom 48(layoutSpace.spec.md 規則 4 第 1 列) */}
             <div data-layout-body="fill" className="px-[var(--layout-space-loose)] text-body">登入後 redirect 失敗 —— Alan Chen 處理中,週五到期</div>
           </AppShellAside>
@@ -343,12 +361,14 @@ export const StateBehavior: StoryObj<LayoutRuleArgs> = {
     menuSize: 'md',
     menuOpen: true,
     rightOpen: true,
+    rightActions: 0,
     agentOpen: true,
   },
   // menuSize 只有兩檔:控制面板給單選;URL 用 `&args=menuSize:lg`(LayoutRuleDemo 裡另有一層「只認 lg,其餘當 md」)
   argTypes: {
     menuSize: { control: 'inline-radio', options: ['md', 'lg'] },
     menuBackgroundColor: { control: 'color' },
+    rightActions: { control: 'inline-radio', options: [0, 1, 2, 3] },
   },
   render: (args) => <LayoutRuleDemo {...args} />,
 }
