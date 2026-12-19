@@ -1561,7 +1561,7 @@ try {
 } catch (error) {
   add('GOV-NPM-REGISTRY-001', 'BLOCKER', `${NPM_REGISTRY_CONFIG_PATH} is invalid:${String(error?.message || error).replace(/^GOV-NPM-REGISTRY-001:/, '')}`)
 }
-// BL-576 第 6、9(d) 點:封閉網路又沒宣告內部瀏覽器鏡像 = a11y 的瀏覽器量測只剩各台機器自己裝好的 Chrome / Edge(0.1.0-beta.168 BL-NEW-1)—— 列出來(WARNING,不擋;audit:a11y 先用那台的 Chrome / Edge 量,都沒有才印一行「沒量到」、只量四條靜態規則,不讓 verify:consumer 紅 —— 2026-12-16 協調者轉來的 user 更正)
+// BL-576 第 6、9(d) 點:封閉網路又沒宣告內部瀏覽器鏡像 = a11y 的瀏覽器量測只剩各台機器自己裝好的 Chrome / Edge(0.1.0-beta.168 BL-736)—— 列出來(WARNING,不擋;audit:a11y 先用那台的 Chrome / Edge 量,都沒有才印一行「沒量到」、只量四條靜態規則,不讓 verify:consumer 紅 —— 2026-12-16 協調者轉來的 user 更正)
 const a11yCoverage = a11yNotMeasuredNotice(npmRegistryPolicy)
 if (a11yCoverage) add(A11Y_NOT_MEASURED_RULE, 'WARNING', a11yCoverage)
 const bomManagedFileNames = Object.keys(bom?.payload?.managedFiles || {}).sort()

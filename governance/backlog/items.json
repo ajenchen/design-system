@@ -20559,7 +20559,10 @@
         "2026-12-17 tbl 包規格核對非必修 8(ScrollArea 設計原則「巢狀捲動」反例把內距從 ScrollArea 本身移到內容上):逐狀態對照(靜態、滑過、點擊、逐次 Tab,淺色與深色)這則範例只有 3 張聚焦狀態各 4 個像素不同(焦點框改由框圖層畫),其餘畫面相同;對照不會去捲這則範例的內容,所以沒拍到的一件:內距改放在內容上之後,往下捲時標題上方那一段內距會跟著內容捲走(原本固定留在外框裡)—— 這一件是讀程式推的,沒有量;捲軸的位置有沒有變也沒有量",
         "2026-12-18 tbl 包合併後逐狀態對照重拍(舊收據是 a7e2d2b10 對 a4d31c55e,合併後兩邊的表格主檔都變了,不能再用):起點 = 整合分支 1f6845f02 的建置(不含 B),修後 = 27ab8c6b9 的建置(= 1f6845f02 加這一包),兩邊同一個整合分支底、差別只有這一包;交件的最後提交 ce145e042 在 27ab8c6b9 之後只多整合分支的提交(cd6ed45e3、f591793d1 兩個修正輪,加 168-mp38 / mp39 / mp40 三個合回點)、一行基線,以及三個只改量測紀錄的提交(1e87943df、aea61ed5e、ce145e042);這段動到的原始碼只有 4 支 —— patterns/element-anatomy/item-anatomy.stories.tsx(範例頁)、FileViewer 的 file-viewer.tsx 與它的 anatomy 範例、patterns/header-canonical/chrome-header.tsx(BL-634:頁首上方多 1px)。BL-634 改的頁首內距兩份建置都不含、兩邊對稱,它造成的畫面差由整合分支自己那一包的收據負責,這一包改到、預覽看得見的檔逐檔相同(交件檢查逐檔比 blob)。表格 / ScrollArea / AppShell 三個元件的全部範例 119 則 × 淺色深色 × 靜態 / 滑過 / 點擊 / 逐次 Tab,共 3372 個狀態:畫面相同 3275、不同 97;無障礙樹不同 1668、焦點不同 144;合計 1909 處差異,每一處都寫了原因,沒有原因的 0、缺拍 0。分類與張數和合併前那一份(a7e2d2b10 對 a4d31c55e)逐類相同:無障礙樹 —— 列群組寫法 826、多掛幾列 416、只有順序 302、網址埠號 124;焦點 —— 捲動區停點是 0 大小的獨立元素 134、雙向捲動範例表頭鈕位置 8、自動編號的 id 2;畫面 —— 雙向捲動範例表格寬照各欄宣告 36、對話框裡的表格位置落在半個像素 32、ScrollArea 可視區的框圖層 21、表格焦點框畫在最上層 8。收據 tmp/merge168/tbl-state-compare.json(另存 tmp/wip-2026-11-25-backup/notes/b168/tbl-evidence/remerge/)",
         "2026-12-18 tbl 包像素基準宣告在合併時併筆:整合分支在這一包之後新加 6 筆(BL-610 一筆 descriptionlist 設計原則 usage-guidance、BL-616 一筆 sidebar 展示 integration-sidebar、BL-632 四筆:layoutspace container-edge-through-tabs-probe、agentpanel 展示 url-registry-demo / url-registry-demo-fab-probe / unsaved-changes-guard),每一筆都與這一包的宣告是同一則;閘規定同一則這一次只能有一筆生效(scripts/tools/data-table-baseline-invariant.mjs 的 activeDeclarations,兩筆會丟例外),所以各併成一筆:change 寫「0.1.0-beta.168 BL-011 B 單盒結構 + 對方的項號」,reason 兩段原樣保留並註明併筆。合併後全檔 1012 筆、這一次生效 306 筆(與合併前這一包的 306 則相同);rewrites 27 條取整合分支(這一包沒動過)。合併後本機重跑一次(整合分支 1f6845f02 的建置對 27ab8c6b9 的建置):計畫 913 則、相同 20、有變 306、沒有表格略過 587、錯誤 0,有變的 306 則與宣告相符。再合 4450eba5c 時整合分支又新加 13 筆(BL-634:頁首 ChromeHeader 上方多 1px、把底線佔的 1px 抵回來),每一筆都落在這一包也宣告的則上,同樣各併成一筆(change 接上「+ BL-634 …」,理由兩段原樣保留並註明併筆);整合分支另在 15 筆舊理由後面補了一段 BL-634 的說明,那 15 筆先前已併進這一包的筆,所以把這一包那一筆裡收著的舊理由換成補完的版本。合併後仍是 1012 筆、這一次生效 306 筆、rewrites 27 條,整合分支生效的 30 筆理由都在。本機那次比對的兩份建置(1f6845f02 對 27ab8c6b9)都不含 BL-634,兩邊對稱;含 BL-634 的比對交 CI 的像素基準步驟",
-        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)這一包改到表格看得見的原始碼(data-table.tsx、data-table.css),交了逐狀態對照收據三份(tmp/merge168/tblb-sc-0.json、-1、-2;77 則表格範例,淺色 + 深色,靜止 / 滑過 / 點擊 / 逐次 Tab,共 2084 格):像素差異 0、焦點落點差異 0、缺拍 0;讀屏樹文字不同 602 格,逐格分類後全是「列的先後由一列一列變成每一側一整塊」(562 格)或「範例連結網址帶本機靜態站埠號」(40 格),各寫了原因。分類腳本 tmp/wip-2026-11-25-backup/notes/b168/tblb/sc-classify.py。建議 (1) 另外兩塊(BL-505 預設關的三個元件、BL-481 的兩處)不在這一包範圍"
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)這一包改到表格看得見的原始碼(data-table.tsx、data-table.css),交了逐狀態對照收據三份(tmp/merge168/tblb-sc-0.json、-1、-2;77 則表格範例,淺色 + 深色,靜止 / 滑過 / 點擊 / 逐次 Tab,共 2084 格):像素差異 0、焦點落點差異 0、缺拍 0;讀屏樹文字不同 602 格,逐格分類後全是「列的先後由一列一列變成每一側一整塊」(562 格)或「範例連結網址帶本機靜態站埠號」(40 格),各寫了原因。分類腳本 tmp/wip-2026-11-25-backup/notes/b168/tblb/sc-classify.py。建議 (1) 另外兩塊(BL-505 預設關的三個元件、BL-481 的兩處)不在這一包範圍",
+        "同族併入(bl724 原佔號 BL-NEW-1):逐狀態對照收據遇到新元件必紅:起點建置沒有新元件的範例,state-compare --diff 把那幾格記成 missing、receiptProblems 判「兩邊沒有都拍到」;收據不放新元件的範例,merge-point --check-draft 又判「改到 <資料夾>/ 卻沒有一則範例出自這個資料夾」—— 新元件兩條路都紅",
+        "同族建議(bl724):照 BL-509 的收據規則補一種情形:元件資料夾在 changedRange.base 不存在(新增的元件)時,只要修後那一份拍到、收據把那幾格標成「新元件、起點沒有」而不是 missing,receiptProblems 與 stateCompareProblems 都認這一種;起點有、修後沒有的照舊算 missing",
+        "2026-12-19 bl724 包(新元件 Columns):起點 5c47f1a2f 的建置沒有 components/Columns 的任何範例,修後有 6 則;scripts/tools/state-compare.mjs compareShoots 把只有修後有的格記成 missing(「起點沒有這一格」),receiptProblems 第 95 行起判 missing 一律是問題;收據不放 Columns 範例,scripts/gates/static/merge-point.mjs stateCompareProblems 的 needDirs 判「改到 packages/design-system/src/components/Columns/ 的檔,收據裡沒有一則範例出自這個資料夾」。這一包交件的 check-draft 因此留一條 stateCompare 紅,交協調者判"
       ],
       "quoteCoverage": [
         {
@@ -23949,7 +23952,7 @@
           "reason": "「如果是在只能靠終端機 registry http 安裝npm package且無法連其他外網且內網有地端 gitlab 的使用者呢？」:範本附 .gitlab-ci.yml(setup:all 照 governance/npm-registry.json 走鏡像,再跑 verify:consumer);DS 每次發版的共用安裝驗證 http-closed 那一格(真斷網、只連 http 鏡像)改照這份設定的指令跑,並比對它與 audit.yml 是同一串(0.1.0-beta.168,cb43598c0)",
           "landed": [
             {
-              "at": "template/ds-product-template/.gitlab-ci.yml:20",
+              "at": "template/ds-product-template/.gitlab-ci.yml:14",
               "anchor": "verify-consumer:"
             },
             {
@@ -23957,7 +23960,7 @@
               "anchor": "including a network that reaches only an `http://` npm mirror"
             },
             {
-              "at": "scripts/lib/registry-install-runner.mjs:609",
+              "at": "scripts/lib/registry-install-runner.mjs:607",
               "anchor": "跑的檢查不是同一串(BL-576:清單只住 package.json 的 verify:consumer)"
             }
           ],
@@ -23989,7 +23992,7 @@
           "reason": "「「缺口一：範本沒附 GitLab 的設定檔。」:user 引用協調者回覆的原句;範本這一版附上 .gitlab-ci.yml,job 映像的前提(bash / git / jq / python3)寫在檔頭與 docs/01(0.1.0-beta.168,cb43598c0、c99487fbe)",
           "landed": [
             {
-              "at": "template/ds-product-template/.gitlab-ci.yml:20",
+              "at": "template/ds-product-template/.gitlab-ci.yml:14",
               "anchor": "verify-consumer:"
             }
           ],
@@ -24021,7 +24024,7 @@
           "reason": "「自動開升級 PR 的功能也只有 GitHub 有。」」:user 引用協調者回覆的原句;不在 GitLab 重做(第 9 點 (b)),文件寫明在分支上跑 npm run sync-all 再自己開合併請求(0.1.0-beta.168,cb43598c0)",
           "landed": [
             {
-              "at": "template/ds-product-template/docs/01-first-time-setup.md:76",
+              "at": "template/ds-product-template/docs/01-first-time-setup.md:71",
               "anchor": "There is no automatic upgrade merge request outside GitHub"
             }
           ],
@@ -24041,7 +24044,7 @@
               "anchor": "\"verify:consumer\": \"npm run governance:check && npm run typecheck && npm run lint:imports && npm run build && npm run audit:a11y\""
             },
             {
-              "at": "template/ds-product-template/.github/workflows/audit.yml:52",
+              "at": "template/ds-product-template/.github/workflows/audit.yml:43",
               "anchor": "run: npm run verify:consumer"
             }
           ],
@@ -24085,7 +24088,7 @@
               "anchor": "`npm run verify:consumer` runs the same checks as the `Verify consumer` CI job on GitHub"
             },
             {
-              "at": "packages/design-system/ds-canonical/templates/consumer-governance.md:345",
+              "at": "packages/design-system/ds-canonical/templates/consumer-governance.md:341",
               "anchor": "Use `npm run verify:consumer` before a PR"
             }
           ],
@@ -24101,11 +24104,11 @@
           "reason": "「所以確定使用端跑得起來？」:去處依協調者 2026-12-16 轉來的 user 原話「應該不會硬擋天生有環境限制的消費者？」改寫:檢查那一串跑得起來 —— DS 每次發版的共用安裝驗證 http-closed 那一格(真斷網、只連 http 鏡像、宣告 closedNetwork)在 DS 自己的 CI 機器上照 .gitlab-ci.yml 的指令跑 setup:all → verify:consumer,要結束碼 0;再放一個型別錯的產品檔證明紅在 typecheck、拿掉轉綠。GitLab 的 job 映像要先帶 bash / git / jq / python3(官方 node 映像缺 jq,setup:all 會停在缺工具那一句),設定檔頭與 docs/01 寫明前提與做法;沒在 GitLab 的映像裡實跑(沒量到);環境跑得起的 governance:check / typecheck / lint:imports / build 有錯照擋;天生做不到的見下一列(0.1.0-beta.168,cb43598c0、96a5b3fae)",
           "landed": [
             {
-              "at": "scripts/lib/registry-install-runner.mjs:1021",
+              "at": "scripts/lib/registry-install-runner.mjs:1007",
               "anchor": "export function controlVerifyConsumerViolation"
             },
             {
-              "at": "template/ds-product-template/docs/01-first-time-setup.md:74",
+              "at": "template/ds-product-template/docs/01-first-time-setup.md:69",
               "anchor": "does not fail the chain for the missing browser. Every other check still fails on errors."
             },
             {
@@ -24153,7 +24156,7 @@
               "anchor": "export const PRE_PUSH_HOOK_TEXT"
             },
             {
-              "at": "template/ds-product-template/.gitlab-ci.yml:20",
+              "at": "template/ds-product-template/.gitlab-ci.yml:14",
               "anchor": "verify-consumer:"
             }
           ],
@@ -24177,7 +24180,7 @@
               "anchor": "function runDeclaredRestrictedDecisionTable"
             },
             {
-              "at": "scripts/tests/lib/test-registry-install-verification.mjs:347",
+              "at": "scripts/tests/lib/test-registry-install-verification.mjs:325",
               "anchor": "BL-576 違規對照組(宣告受限 + typecheck 錯 → 紅)"
             }
           ],
@@ -27029,7 +27032,9 @@
         "工具列鍵盤模型要 user 拍板:keyboard-model-canonical.md:239 明寫把「一串一站 + → 進按鈕」套到工具列是新的設計主張、要 user 拍板;APG Toolbar(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)「Tab and Shift + Tab: Move focus into and out of the toolbar.」「Use toolbar as a grouping element only if the group contains 3 or more controls.」;DS 現行做法是沒實作方向鍵就降成 role=\"group\"(bulk-action-bar.spec.md:213)。選項:A 本項的預設收合工具列一起內建一站 + 方向鍵;B 維持每顆一個停點、產品不准宣告 role=\"toolbar\"。與第五到七節的 exact 改法同一次帶給 user(AGENTS.md 決策 batch-at-end)。不論選哪個,「宣告了 role=toolbar 就要有方向鍵」的量測在 BL-722 先做。",
         "2026-12-19 協調者:建議 (4) workspace 的收合定義由 user 2026-12-17 條件式授權涵蓋(source[2]「然後其他如果tt的定義符合一致的設計語言且不違背世界級的設計的話，可以照他定義」),條件由實作時逐條核對,不再出題;工具列鍵盤 2026-12-19 照建議定案(source[8])",
         "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— user 追問「root cause?」才查出(source[1])",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "2026-12-19 0.1.0-beta.168 包 eng32g 第三輪(d0a066cd5)規格核對 eng32g-recheck3.md:AppShellAside 的 actions 是產品傳進來的 ReactNode、包在 shrink-0 的那一格(packages/design-system/src/components/AppShell/app-shell-aside-header.tsx),AppShellAside 也沒有像 ChromeHeader contentRowRef 那樣把標題列開給產品 —— DS 不收(同 header-canonical.spec.md「ChromeHeader 仍只負責 slot 排版、不自己收合」),產品也接不上 useOverflowCollapse;SheetHeader / DialogHeader 的 actions 同型(patterns/overlay-surface/overlay-surface.tsx surfaceHeaderRow 的 shrink-0 那一格;header-canonical.spec.md 能力表「標頭右側操作」三格同一列)。第三輪以推導標題下限(min(160, widthRange.min − 3 × loose − 右側整組))讓標準密度 0–3 顆圖示操作在 widthRange 內放得下;寬鬆密度最窄 240 + 三顆圖示操作時下限算到 0、標題整個看不到、× 擠進右內距 1px(24 → 23),已在 action-bar.spec.md「空間連下限都放不下」那一列。做本項的「預設就會收合的工具列接口」時,這三個容器的 actions 一起看;只有圖示的工具照 action-bar.spec.md 末端溢出第 2 條不收。",
+        "2026-12-19 0.1.0-beta.168 包 eng32g 第四輪(5eb8a29a7)規格核對 eng32g-recheck4.md:packages/design-system/src/components/AppShell/app-shell.spec.md「API skeleton」段 AppShellAside「標題下限」那句「超過這個前提時下限算到 0、標題整個看不到,× 仍會擠進右內距」只在超出不到一個 loose 時成立(措辭照 eng32g-recheck3.md 第六節的建議,錯在核對者):實量寬鬆密度 widthRange.min 200 + 三顆圖示操作(右側整組 169 + 3 × 24 = 241 > 200)面板 200 寬時 × 被擠出面板 17px、中心點打不到(同一份建置把標題下限與行尾外距改回起點的模擬:× 擠出 1px、點得到 —— 差在第二輪照規格把標題到操作的間距 8 改成 loose,前提外這一格從「擠出 1px」變「點不到」);同一前提外的面板開到 280 時標題有 39px、× 在右內距 24。做本項時這句一起改成「超過多少就擠出多少:超出不到 loose 時擠進右內距,超出更多時 × 會被擠出面板、點不到;面板開寬時標題與 × 照常」,改了要重蓋同段三處宣告(scripts/gates/browser/header-tabs-slot-invariants.mjs、scripts/gates/browser/app-shell-aside-footer-invariant.mjs 的 @implements 與 failure-class-registry.json textOnlyRules 那一筆的 sha,第三輪漏過一次)。"
       ],
       "verifiedAt": "2f991b841",
       "quoteCoverage": [
@@ -28965,7 +28970,7 @@
       "id": "BL-710",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "rootCause": "consumer-geometry-rules-measured-only-on-ds-stories",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何不能168發?」並要求檢查「永遠自動…收斂到極致…舉一反三…最有效率」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」。原排 169 的理由不成立:168 候選版還沒驗(ds-changes.json candidate 為 null)、通知產品可在出貨前做、產品已自擋 G1–G4 / U1 所以多數新規則不會讓產品 CI 紅;與表格那條最長的路並行,不拉長 168。)",
@@ -28980,7 +28985,15 @@
         "探針(副本 tmp/probe-ws,0.1.0-beta.167 與 168 各跑一次,照 fork/manifest.json ciReplay 與 governance-check.mjs 同一份 payload / 環境變數重播 16 支 hook;四個對照組 <table> / p-4 gap-3 / text-[0.9em] / underline 都被擋):工具列搜尋框到操作群寫 gap-[var(--layout-space-tight)]、一般 <section className=\"rounded-lg\"> 都 0 支出聲。工具列間距屬 failure-class-registry.json:66 spacing-tier-semantic(合法 token 選錯級,文字判不出),只能量或由元件自己帶。",
         "通用性:規則本身是 DS 規格(header-canonical.spec.md:91-92、sidebar.spec.md:118 + menu-item.spec.md:88、action-bar.spec.md:387、radius.spec.md:19 / :59),每個產品都適用;既有寫法可組(產品已自寫),但那正是擁有者要避免的重複造輪。產品回報的漂移數字(約 150 處)無法在 DS 這側驗。",
         "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 E32F-4-4a / 4-4b):workspace R7:128 / 171 / 220 回報窄寬不降級、工具列不收(已在產品修掉)。同一趟產品瀏覽器量測多量兩件、都不需等 UI/UX 決定:(1) 產品自己宣告的 Main 最小寬(AppShell mainMinWidth,app-shell.spec.md:231)時 Main 內沒有非二維內容的水平溢出;(2) 工具列在最窄寬照 action-bar.spec.md 第六、七節收合、不溢出(BL-633 的產品端檢查)。BL-722(宣告的互動承諾要有行為)也在同一趟瀏覽器量,不另開一次。",
-        "2026-12-19 包 eng32c(BL-717 出貨 UI/UX 檢查覆蓋表,commit 360bb14cf):本項沒防線的那一塊登記在 scripts/data/consumer-uiux-coverage.json 的 spacing(工具列搜尋框到操作群)、radius(四檔分錯對象)、layout-geometry(頁首高、側欄列高) 族 gaps(item BL-710);本項改 done 時 scripts/gates/static/consumer-uiux-coverage-invariant.mjs 會紅「那一項已結,表沒跟上」,同一輪要把補上的防線寫進那幾族的 defenses(hook 寫「檔名#規則標記」)、拿掉這幾筆缺口。本包沒動本項要改的檔。"
+        "2026-12-19 包 eng32c(BL-717 出貨 UI/UX 檢查覆蓋表,commit 360bb14cf):本項沒防線的那一塊登記在 scripts/data/consumer-uiux-coverage.json 的 spacing(工具列搜尋框到操作群)、radius(四檔分錯對象)、layout-geometry(頁首高、側欄列高) 族 gaps(item BL-710);本項改 done 時 scripts/gates/static/consumer-uiux-coverage-invariant.mjs 會紅「那一項已結,表沒跟上」,同一輪要把補上的防線寫進那幾族的 defenses(hook 寫「檔名#規則標記」)、拿掉這幾筆缺口。本包沒動本項要改的檔。",
+        "2026-12-19 0.1.0-beta.168 包 eng32g(8d7edf5f8、2e2eeab53;修正輪 d61f0e11f、82cc3ad68):量具與判定的唯一實作 = packages/design-system/tools/ui-geometry/index.mjs(隨 npm 出貨,files 的 tools);對照表 = 同資料夾 contract.json(「選擇器 → 規格值」),由 scripts/generators/ui-geometry-contract.mjs 從規格原句(檔 + 段 + 逐字)、Sidebar componentMeta 的 sizes、token CSS 定義、radius.spec.md「四檔」與元件原始碼裡的 DOM 記號機械產生,--check 逐位元組比(PR CI:test-audit-consumer-a11y.mjs --decision-table 與 radius-usage-invariant.mjs 都驗漂移)。四列:radius-usage(圓角照用途)、chrome-header-height(頁首總高 = --chrome-header-height)、sidebar-row-height(側欄單行列高 = 該檔 field-height)、compressible-action-gap(搜尋框 / 下拉行尾 ↔ 後面第一個看得見的操作行首 ≥ --layout-space-loose;修正輪前叫 toolbar-field-action-gap、只認「包著按鈕的那一組」)。新增一條幾何規格 = 來源表與對照表各多一列,不另寫閘。DS 閘 radius-usage-invariant.mjs 與範本 scripts/audit-consumer-a11y.mjs 都 import 同一支模組(DS 端 scripts/lib/radius-usage.mjs 只轉出,判定不留第二份)。",
+        "產品端:範本 npm run verify:consumer 的 audit:a11y(scripts/audit-consumer-a11y.mjs)在 axe 之後、同一個瀏覽器分頁,對建置後的每個 app 入口頁在 1440×900 與 1024×768 量(等 settleAfterInteraction 版面靜止再量 rect,不比像素);判準從已安裝 DS 的 tools/ui-geometry/contract.json 讀,token 在元素自己的密度範圍裡用隱藏探針讀值;違規以 ui-geometry-<規則> 併進 governance/a11y-debt-baseline.json(沒登記紅、--record 登記後綠);量具讀不到 / 沒回 geometry / token 讀不到值 = INSTRUMENT-FAIL。沒在 .github/workflows/audit.yml 加步驟(協調者補充第 1 點)。ChromeHeader 三種模式加 data-slot=\"chrome-header\"(tabsSlot 第一列 data-slot=\"chrome-header-row\")、AppShell 頁首欄 / 全域頁首欄加 data-app-shell-header=\"page\" / \"global\",不帶樣式(header-canonical.spec.md 第 7 節;用 className 改高時 tailwind-merge 會換掉高度 class、記號不會,M37)。",
+        "兩面對照(修正輪後,d61f0e11f):(1) DS 全部範例 1279 支 × 4 列(radius-usage-invariant.mjs --dump,check 鎖排隊 13 分後跑 217 秒):圓角 16998、頁首 207、側欄列 410、欄位到操作 65 處;改量距離本身後新量到 35 個現況,分四型(DataTable 篩選 / 排序面板每列「條件欄位組 → 刪除」8px、FileViewer 縮放組「比例欄位 → 放大」8px、焦點格示範「列號欄位 → 前往」12px、item-anatomy 邀請列「email → 邀請」12px),找不到規格撐得住、量得到的性質把它們排除,也不自行改 DS 範例畫面,登記 scripts/data/radius-usage-exceptions.json pending 四筆待判範圍;拿同一份量測結果離線重判 → 0 個未登記、0 筆過期。第一輪誤擋 39 個裡的對話輸入列送出鈕(送出自己表單,submits)、FieldControlGroup 搜尋 + 送出(相連組,attached)改由量得到的性質不判。(2) radius-usage-invariant.mjs --selftest exit 0(9.4 秒):判定表 22 格 + ④ 真瀏覽器形狀判定表 21 格(單鈕 A / 兩顆並排 C / 包一層 B / 群組 D / 連結 E / 單鈕 gap 0 F / 搜尋 + 下拉 + 群組 G / 頁首標題 gap-2 H 各自紅並指名;共用外框 K、送出自己表單 K2、相接相連組 L、標題補外距 M、非 B 家族標題 N 綠;同表單的非送出鈕 K3 紅;手刻 <header> 橫排帶底線 40px 紅 / 48px 綠、直排沒底線與橫排沒底線不量、AppShell 頁首欄裡只算一次)+ 真建置 9 格。突變:judgeCompressibleGap 拿掉 framed / attached / submits 各自讓對應格紅、不分 kind 讓判定表紅、拿掉手刻頁首的橫排帶底線篩選讓 R / S 紅;還原全綠。(3) 範本消費端(建置後的頁面,eng32g-consumer-2):乾淨頁 exit 0(欄位到操作 0 處);造 A 型(搜尋框 + 單一顆「新增任務」gap 4)、C 型(搜尋框 +「匯出」「新增專案」兩顆並排 gap 4)、手刻 <header> 56px → exit 1,ui-geometry-compressible-action-gap 兩寬度各 2 處 4 < 16、ui-geometry-chrome-header-height 56 ≠ 48 指名;還原 → exit 0。(4) test-audit-consumer-a11y.mjs 全模式 exit 0、--decision-table 通過(多 framed / attached / submits / 標題四類格)。",
+        "花費(M32 第五問):範本消費端 audit:a11y 改前 / 改後各跑三次 7.1 / 7.2 / 8.5 秒 對 8.6 / 7.5 / 9.7 秒,平均多約 1.0 秒(產品 Verify consumer 約 881 秒的 0.1%,上限 25 分);同一個範本 npm run build-storybook 37.3 秒 —— 量建置後的頁面,不量 Storybook。元件先帶的那一半(建議 (1)):工具列的 DataToolbar 只在 stories-helpers,data-table.spec.md 寫明 DataTable 不內建工具列,元件帶不了這個間距,所以走量測;頁首控件尺寸照舊歸 BL-689;側欄用 SidebarMenuButton 本來就對(範本乾淨頁 0 違規)。action-bar-toolbar-invariant.mjs T3 在 DS 示範上量「標題右緣 = 第一顆可見鈕左緣 − loose」,記號 [data-toolbar-search] 只在 stories-helpers、產品頁用不上;本列用同一個量法(項目行尾 → 第一個看得見的操作行首),是 action-bar.spec.md 那一列在產品端的第一個判定。composition-fidelity.md 第 12 行改成「看文字判得出的靜態擋、量數字的…在產品 PR CI 的 audit:a11y 量元素 rect,都不比截圖」。殘餘:只量每個 app 的入口頁、兩種寬度(與 a11y 同一個範圍;eng32c 前 10 塊已列「a11y 只量入口頁」);標題 ↔ 操作群那一半見 BL-737(排這一版,範本已修、量具已支援,對照表未收)。發布後產品可刪 check-ui-geometry.mjs 的 G3(圓角)與 G4(欄位到操作:範本消費端 A / C 型兩面已紅綠);G1(頁首高)在頁首是 ChromeHeader、AppShell 頁首欄或 <header> 元素時可刪,用 <div> 手刻的頁首量不到(辨認靠 header-canonical.spec.md 第 7 節的 <header> 元素),那種先留著;G2 跟 BL-689。",
+        "修正輪(規格核對必修四條,d61f0e11f / 82cc3ad68):① 間距那一列改量距離本身(上兩段)、往上找列不限層數(N8);② 範本 apps/template/src/App.tsx 與 PrimaryHeaderApp.tsx 的 PageHeader 標題補 min-w-40 與有右側操作時的 margin-inline-end(action-bar.spec.md「搜尋框 / 標題 ↔ 操作群間距」),ds-canonical/templates/dashboard-app.tsx 同步;③「a11y 在哪裡都量不到」三處與同族註解改成「只能靠每台機器自己裝好的 Chrome / Edge」,BL-576 第 8 列落地處跟著搬(merge-point --apply-landing);④ 頁首高那一列加手刻 <header>(不在 AppShell 頁首欄、沒用 ChromeHeader、橫排而且帶底線,header-canonical.spec.md 第 3、7 節)—— 寫入當下 hook check_consumer_code_quality.sh 只抓已經寫了 h-[var(--chrome-header-height)] + border-b + border-divider 的手刻頁首,其餘交這一列量。N3 隨 ②:四列名稱不再寫死,audit:a11y 訊息、composition-fidelity.md、docs 01、tools/README.md 改指 contract.json 的每一列。",
+        "第二輪修正(a6efc670c;規格核對 eng32g-review2.md 必修 1 / 2 / 4):① 不在 action-bar.spec.md「搜尋框 / 標題」那一列範圍的四型改用量得到的性質排除、不登記 pending —— series(一串裡以只有圖示的移除鈕結尾的一筆,layoutSpace.spec.md 總原則 ③ 第 3 條;有框的一筆、「加一筆」那排都算一筆:DataTable 篩選 / 排序面板)、inActionGroup(整對在不縮、寬度由內容決定的操作群裡,同檔「操作群」列:FileViewer 縮放組;外層有指定寬就照量,AppShell aside 不會被排除)、單欄位 + 送出它的鈕由 DS 範例改成表單 + type=submit(form-validation.spec.md「需要填的欄位只有一個」:焦點格示範「前往」、item-anatomy 兩處「邀請」),既有的 submits 排除;scripts/data/radius-usage-exceptions.json pending 回到基底的 0 筆。② 標題那一半進出貨的對照表(compressible-action-gap 的 titleSelect = B 家族頁首裡的標題),DS 元件 AppShell 右側面板標題補 min-w-40 與行尾外距。③ 頁首高那一列不量頁面裡有框區塊(四邊框或 --elevation-100、四角圓、不浮起來)第一個子項的 <header>(radius.spec.md「不浮起來的容器」)。兩面:radius-usage-invariant.mjs --selftest 形狀判定表 32 格(新加 11 格:一串 / 巢狀篩選綠、旁邊是說明 / 移除鈕是字紅、操作群綠 / 外層固定寬紅、沒包表單 gap 12 紅、卡片標頭兩種不量 / 沒圓角面板與非第一個子項紅)+ 真建置「aside 標題拿掉外距 → 紅」;突變拿掉 series / inActionGroup / 有框的一筆 / 「寬度由內容決定」/ 頁面區塊標頭排除 → 各自指名的格紅,還原綠。DS 全部 1279 則範例(check 鎖排隊後 321 秒):圓角 16998、頁首 207、側欄列 410、可壓縮項目到操作 105 處,0 未登記、0 過期、pending 0。",
+        "第三輪修正(d0a066cd5;規格核對 eng32g-recheck2.md 新必修 N1):第二輪把 AppShell 右側面板標題下限固定 160,操作群不收合,面板窄時 × 被擠出面板(最窄 240 開在 280 + 兩顆操作超出 29px、點不到)。改成 AppShellAside 開 titleMinWidth(action-bar.spec.md「搜尋框 / 標題」下限列「DS 元件裡的標題列把下限開成參數」,同 Calendar),預設 = min(160, widthRange.min − 3 × loose − 右側整組量到的寬),算式寫進 app-shell.spec.md「API skeleton」段 AppShellAside 的「標題下限」;右側操作不收合(第四輪換依據:header-canonical.spec.md「ChromeHeader 仍只負責 slot 排版、不自己收合」、action-bar.spec.md「工具操作已是 icon-only，維持不變」,外推到這類工具是新主張 = BL-235 判定)。閘 scripts/gates/browser/header-tabs-slot-invariants.mjs X 段:最窄 240 / 320、240 開在 280 × 操作 0–3 顆共 10 格,× 右緣到面板右緣 = loose、中心點打得到;對照組「標題下限固定 160」(第二輪的寫法)→ 四格必紅。",
+        "第四輪(5eb8a29a7,只改文字;規格核對 eng32g-recheck3.md 新必修 N2):規格保證句補前提「右側整組 + 3 × loose ≤ widthRange.min 時」—— 寬鬆密度 lg 最窄 240 + 三顆(169 + 72 > 240)下限算到 0、標題看不到、× 擠進右內距 1px,屬 action-bar.spec.md「空間連下限都放不下」那一列、交消費端(同 BL-235);算式補「不小於 0」,例子標標準密度 md 並補寬鬆密度數字。header-tabs-slot-invariants X 段的逐字引文跟著改,檔頭加 @implements 綁這句;同段的 app-shell-aside-footer-invariant 宣告與 failure-class-registry textOnlyRules 重蓋 sha(第三輪改了這段卻沒重蓋,gate-reachability 會紅)。"
       ],
       "source": [
         {
@@ -29005,16 +29018,37 @@
         {
           "source": 0,
           "sentence": "反正你要確保我們整個產品repo不要再重複造輪寫檢查",
-          "state": "open",
-          "reason": "「反正你要確保我們整個產品repo不要再重複造輪寫檢查」:還沒對到落地處,接手 BL-710(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/audit-consumer-a11y.mjs:62",
+              "anchor": "這支不寫任何判準數字,產品不必再自寫 check-ui-geometry"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 eng32g 實作,2026-12-19):eng32g-review.md 第一張表 source[0] 初判「做錯(部分)」(工具列間距量法收窄、手刻頁首量不到),修正輪 d61f0e11f 改量距離本身並收 <header>,eng32g-review2.md 與 recheck2–4 判必修全修好、0 新必修;BL-710 於合回 mp80 由 eng32g 結案,協調者照核對報告把 quote 包補的 open 列改成已落地(報告在 tmp/wip-2026-11-25-backup/notes/b168/eng32g/)"
+          },
+          "reason": "「反正你要確保我們整個產品repo不要再重複造輪寫檢查」:DS 隨 npm 出貨量具與對照表(tools/ui-geometry),範本 audit:a11y 直接讀,產品不必再自寫 check-ui-geometry;<div> 手刻頁首量不到的那一角另開 BL-740 接手(eng32g 包,合回 mp80)"
         },
         {
           "source": 1,
           "sentence": "我ds那邊不想動，我覺得使用空間不同所以樣式不同，你不要讓ds亂動",
-          "state": "open",
-          "reason": "「我ds那邊不想動，我覺得使用空間不同所以樣式不同，你不要讓ds亂動」:還沒對到落地處,接手 BL-710(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:146",
+              "anchor": "**量測記號(不帶樣式;2026-12-19,BL-710)**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 eng32g 實作,2026-12-19):eng32g-review.md 第一張表 source[1] 判「做到」(只加不帶樣式的屬性,逐狀態對照 340 格 0 差異);BL-710 於合回 mp80 由 eng32g 結案,協調者照核對報告把 quote 包補的 open 列改成已落地(報告在 tmp/wip-2026-11-25-backup/notes/b168/eng32g/)"
+          },
+          "reason": "「你不要讓ds亂動」:DS 只加不帶樣式的量測記號(data-slot),樣式不動,逐狀態對照 0 差異(eng32g 包,合回 mp80)"
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-711",
@@ -29558,7 +29592,7 @@
       "id": "BL-724",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "rootCause": "narrow-width-reflow-baseline-undefined",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「你有確保檢查永遠自動會是收斂到極致但又能舉一反三囊括所有 UI/UX 且是最有效率的最佳實務嗎？」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」;題目進協調者這一版最後一次的決策清單)",
@@ -29574,7 +29608,9 @@
         "2026-12-19 標題改白話前的原標題:DS 沒定產品支援的最窄寬度與並排內容放不下時怎麼降級:width-container.spec.md:34「要不要另外處理窄螢幕是產品的事」、AppShell 的 Main 最小寬由產品給、放不下整個殼水平捲動;產品兩欄寫死 w-1/2 窄寬不降級沒有任何檢查(workspace ENG-32 二④4)",
         "2026-12-19 四道篩重跑:(2) Atlassian 響應式格線、IBM Carbon 格線都是窄了就減少欄數,一致 —— 不是選擇題;原「整個外框放不下時左右捲動」的決定不動;門檻【AI 推導】每塊至少 240(= 側欄 / 右側面板最小寬,sidebar.spec.md:683)",
         "2026-12-19 標題改成決策頁問句前的原標題:DS 沒定畫面變窄、左右兩塊放不下時怎麼辦:規格寫「窄螢幕是產品的事」,產品把兩欄寫死各占一半,窄的時候硬擠也沒有任何檢查",
-        "2026-12-19 user 在決策頁(dec168i)BL-724 留言「上下排可以，gap會維持對嗎？」(04:54);該題「要你回」寫「可以就回「上下排 可以」;240 不對就說要多少」—— 核准範圍 = 放不下就上下排、每塊至少 240、看放兩塊的那一區自己的寬。間距問句的答案:會維持,並排時左右空 16、上下排時上下空 16(layoutSpace.css「--layout-space-loose:  16px;」預設;改前圖左右兩塊框線間 34 / 2、改後圖上下兩塊框線間 34 / 2,兩向一致),已在留言串回答。新頁 dec168k 該題數字照間距 16 重算(門檻 240 + 16 + 240 = 496)"
+        "2026-12-19 user 在決策頁(dec168i)BL-724 留言「上下排可以，gap會維持對嗎？」(04:54);該題「要你回」寫「可以就回「上下排 可以」;240 不對就說要多少」—— 核准範圍 = 放不下就上下排、每塊至少 240、看放兩塊的那一區自己的寬。間距問句的答案:會維持,並排時左右空 16、上下排時上下空 16(layoutSpace.css「--layout-space-loose:  16px;」預設;改前圖左右兩塊框線間 34 / 2、改後圖上下兩塊框線間 34 / 2,兩向一致),已在留言串回答。新頁 dec168k 該題數字照間距 16 重算(門檻 240 + 16 + 240 = 496)",
+        "2026-12-19 bl724 包落地(分支 pkg/b168-bl724,commit ce4389642 + 6abf83d2e + 66d8c76e6 + 規格核對必修一輪):新元件 Columns(packages/design-system/src/components/Columns/,格子 repeat(auto-fit, minmax(min(240px,100%),1fr))、間距 --layout-space-loose 兩向同值),width-container.spec.md「版面規則」「沒有下限」那條改寫、app-shell.spec.md「版面規則」§1 最小寬那句改寫、§8 加一句,都指向 columns.spec.md;每塊下限 240 只住 packages/design-system/src/lib/content-block-width.ts(AppShell 的 PANEL_WIDTH_MIN_DEFAULT 讀同一個值);量測擴 scripts/gates/browser/header-content-sides-invariant.mjs 並排段(用到 <Columns 的範例 × md / lg × 門檻上下 4px,並排每塊 ≥ 下限、上下排不溢出、間距兩向 = loose;對照組三種壞法都紅);產品端由 check_consumer_code_quality.sh 擋寫死各占一半的左右兩塊(兩個 w-1/2 / basis-1/2、沒有窄寬退路的 grid-cols-2),豁免 @columns-allow: <理由>",
+        "2026-12-19 bl724 包的 AI 推導(交件草稿 basis 判 c 的四列,不另開項,理由各寫在下面):(1) 兩個讀者一起變,第 0 題 (a) 成立,所以要一個全系統看得到的名字;兩個讀者都在 JS、沒有 CSS 讀者,名字就是 src/lib 這一個 TS 常數 CONTENT_BLOCK_WIDTH_MIN(@internal),不另開 CSS custom property(開了 = CSS 與 JS 兩個住所,先例 uiSize.css AgentPanel 面板寬段、sidebar.spec.md 最小寬收回 AppShell 常數那條);第 0 題原文沒寫讀者全在 JS 時名字住哪,這句已補進 token-system.spec.md 第 0 題 (a) 下方並標 AI 推導;是 repo 內部住處的工程決定,沒有外部一手來源可補。(1') 每塊下限取側欄 / 右側面板沒設時的最小寬、兩者一起變,是 AI 把 sidebar.spec.md 尺寸規範那一句延伸過來的推導(user 只核准每塊至少 240)。(2) 產品端檢查的界線(同一層兩個以上才擋、帶前綴的退路不擋、Skeleton 與 .map 單一元素不擋)以零誤擋為準:DS 自己 384 支 tsx 掃過 w-1/2 / basis-1/2 0 筆、grid-cols-2 命中 21 檔 = 18 支範例的並排比較框 + 3 支非範例(description-list.tsx:75、Field/_demo-reading-context.tsx:209、Field/_field-contract-probes.tsx:205),都不在產品檢查範圍;這是本 repo 寫法的簽名,沒有外部來源可補。(3) 並排時等高(格子預設 stretch)一手來源只有 WordPress 一家,其他四家沒寫高度;不另給參數,是格子預設行為,不想撐高那塊自己加 self-start"
       ],
       "verifiedAt": "2f991b841",
       "source": [
@@ -29599,22 +29635,65 @@
         {
           "source": 0,
           "sentence": "「窄螢幕時，DS 要不要訂一條通則：放不下就改成單欄、工具列收進「更多」選單。」",
-          "state": "open",
-          "reason": "「窄螢幕時，DS 要不要訂一條通則：放不下就改成單欄、工具列收進」:還沒對到落地處,接手 BL-724(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "split",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 bl724 實作,2026-12-19):bl724-review.md 第一張表第 1、2 列(title「畫面變窄、左右兩塊放不下時:改成上下排」、B「DS 定一條通則並給量測與範例」)判「做到」;工具列那半句不在本包範圍,由 BL-633 接手;bl724-recheck.md 判必修全修好、0 新必修;BL-724 於合回 mp80 由 bl724 結案,協調者照核對報告把 quote 包補的 open 列改成已落地(報告在 tmp/wip-2026-11-25-backup/notes/b168/bl724/)"
+          },
+          "parts": [
+            {
+              "text": "窄螢幕時，DS 要不要訂一條通則：放不下就改成單欄",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/Columns/columns.spec.md:36",
+                  "anchor": "**W < 門檻:上下排**"
+                }
+              ],
+              "reason": "「DS 要不要訂一條通則：放不下就改成單欄」:Columns 規格「版面規則」訂成通則,那一區放不下兩塊時改上下排(bl724 包,合回 mp80)"
+            },
+            {
+              "text": "工具列收進「更多」選單",
+              "state": "out-of-scope",
+              "to": "BL-633",
+              "reason": "「工具列收進「更多」選單」:工具列放不下時的收合屬工具列整條一站那一項,由 BL-633(tbar 包)接手"
+            }
+          ]
         },
         {
           "source": 0,
           "sentence": "單欄是什麼",
-          "state": "open",
-          "reason": "「單欄是什麼」:還沒對到落地處,接手 BL-724(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Columns/columns.spec.md:25",
+              "anchor": "單欄是什麼」(問句)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 bl724 實作,2026-12-19):bl724-review.md 第一張表第 9 列 source[0] 問「單欄是什麼」判「做到」(columns.spec.md:25 逐字引用);bl724-recheck.md 判必修全修好、0 新必修;BL-724 於合回 mp80 由 bl724 結案,協調者照核對報告把 quote 包補的 open 列改成已落地(報告在 tmp/wip-2026-11-25-backup/notes/b168/bl724/)"
+          },
+          "reason": "「單欄是什麼」:Columns 規格出處段逐字引這個問句,版面規則寫明上下排時每塊 = 那一區的寬(bl724 包,合回 mp80)"
         },
         {
           "source": 1,
           "sentence": "上下排可以，gap會維持對嗎？",
-          "state": "open",
-          "reason": "「上下排可以，gap會維持對嗎？」:還沒對到落地處,接手 BL-724(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Columns/columns.spec.md:36",
+              "anchor": "中間上下空 loose —— 與並排時同一個值"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 bl724 實作,2026-12-19):bl724-review.md 第一張表第 8 列 source[1] 判「做到」(columns.spec.md:36「與並排時同一個值」,實測兩向 16);bl724-recheck.md 判必修全修好、0 新必修;BL-724 於合回 mp80 由 bl724 結案,協調者照核對報告把 quote 包補的 open 列改成已落地(報告在 tmp/wip-2026-11-25-backup/notes/b168/bl724/)"
+          },
+          "reason": "「gap會維持對嗎？」:上下排時中間上下空 loose,與並排時同一個值(bl724 包,合回 mp80)"
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-725",
@@ -29979,6 +30058,106 @@
       "suggestion": "_board-view 改 <Button width=\"fill\" className=\"shrink-0\">(class 結果相同:fill = w-full,hug 才加 shrink-0);FileViewer 拿掉沒有作用的 min-w-[9rem](行內 max(180px, trigger 寬) 本來就勝);SidebarInput 與篩選列 Select 先查 Input / Select 的 width 參數能不能表達同一個寬再改,改前改後量一次寬",
       "evidence": [
         "2026-12-19 0.1.0-beta.168 包 eng32h:fpscan(DS src / 範本 / 參考 app 389 個 tsx 當產品檔,修前 b11002be8 hook vs 修後)C27 新增恰好這 4 處;button.spec.md 寬度那段「fill = `w-full`」;dropdown-menu.tsx 的 style.minWidth 兩個分支都寫(有傳 / 沒傳 minWidth),className 的 min-w 被行內蓋掉"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-736",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "③",
+      "rootCause": "consumer-audit-gives-up-before-installed-chrome-edge",
+      "orderReason": "排 0.1.0-beta.168(③:協調者 2026-12-19 補充 eng32g 第 3 點派這一版做;依據 G6「我只需要測試一般沒有限制的環境，以及只能透過終端機 registry http 網址安裝 npm package且此外完全沒有外網可連的環境」—— 後一種環境拿不到 Playwright 瀏覽器,開發機多半有公司裝的 Chrome / Edge;BL-717 source[0] 的「永遠自動」)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "title": "產品的 audit:a11y 找不到鎖定版 Playwright Chromium 就放棄量測(宣告受限印「沒量到」、沒宣告 INSTRUMENT-FAIL),沒先找這台電腦已經裝好的 Google Chrome / Microsoft Edge —— 封閉網路的開發機明明有瀏覽器,axe 與 DS UI 幾何都沒量",
+      "suggestion": "順序:setup 裝的鎖定版 Chromium(從 Playwright CDN 或 playwrightBrowserMirror 裝進來的都是它)→ 這台的 Google Chrome / Microsoft Edge(Playwright channel chrome / msedge 的固定安裝位置,明確 executablePath 啟動)→ 都沒有才照 BL-576 印「沒量到」(宣告受限)或 INSTRUMENT-FAIL(沒宣告)。每次印用的是哪一個瀏覽器與版本;governance:check 的 GOV-A11Y-COVERAGE-001 與範本文件 01「Without GitHub」、05「Playwright 瀏覽器」同步。",
+      "evidence": [
+        "2026-12-19 0.1.0-beta.168 包 eng32g(8d7edf5f8):scripts/lib/playwright-runtime.mjs findSystemChromium(SYSTEM_CHROMIUM_CHANNELS = chrome / msedge 在 linux / darwin / win32 的安裝路徑,照 playwright-core 1.59 的 channel 表);scripts/audit-consumer-a11y.mjs browserMeasurementPlan 多一態 { mode: measure, browser: system },鎖定版找不到時才找、找到就以 executablePath 啟動;印「瀏覽器:<哪一個> <版本>」(browser.version())。scripts/lib/npm-registry-mirror.mjs a11yNotMeasuredNotice 改寫成「只能靠那台機器自己裝好的 Google Chrome / Microsoft Edge…都沒有就列一行「沒量到」」;範本 docs 01「Without GitHub」那一條與 05「Playwright 瀏覽器」段、表格多三列。",
+        "兩面對照:判定表(test-audit-consumer-a11y.mjs --decision-table)findSystemChromium 5 格 + browserMeasurementPlan 系統瀏覽器 3 格(沒內建、有系統 → 用系統量;宣告受限、兩種都沒有 → 沒量到;沒宣告、兩種都沒有 → 去量、量不到紅),突變「拿掉系統瀏覽器」→ 判定表紅。範本消費端實跑:模擬沒有鎖定版(browserFound 回假)+ 系統瀏覽器替身(Chrome for Testing 的 headless shell 走同一條 executablePath)→ exit 0、印「瀏覽器:這台裝好的 … 147.0.7727.15」、UI 幾何與 axe 都量到;宣告 closedNetwork、兩種都沒有 → exit 0、印「沒量到:…這台也沒有裝好的 Google Chrome / Microsoft Edge」;沒宣告、兩種都沒有(HOME 指到空資料夾讓使用者快取也找不到)→ INSTRUMENT-FAIL exit 1。沒量到:這台真的 /Applications/Google Chrome.app(與完整版 Chrome for Testing)在本機沙箱裡啟動失敗(Failed to create a ProcessSingleton;sandbox_extension_issue_file_to_process … Operation not permitted —— 完整版 Chrome 要在系統暫存資料夾建單例 socket,沙箱只准寫 TMPDIR),真 Chrome 那一路要在一般機器或 CI 量。"
+      ]
+    },
+    {
+      "id": "BL-737",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "valueGate": "③",
+      "rootCause": "ui-geometry-title-to-actions-gap-not-in-contract",
+      "orderReason": "排 0.1.0-beta.168(③:規格核對 eng32g-review.md 必修 2 改排這一版、歸 eng32g 修正輪;依據 BL-717 source[0]「反正你要確保我們整個產品repo不要再重複造輪寫檢查」、G5 這一版做完、G12「此類情況」—— 規格同一列管標題,範本 PageHeader 照著加 rightSlot 就違規)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "title": "UI 幾何對照表只收了 action-bar.spec.md「搜尋框 / 標題 ↔ 操作群間距」的搜尋框那一半:標題(含 ChromeHeader 裡 gap-2 的標題列,規格要標題補 margin-inline-end 到 loose)到操作群的間距產品端沒量;範本 PageHeader(apps/template/src/App.tsx)的 h1 也沒補那一段",
+      "suggestion": "在 scripts/generators/ui-geometry-contract.mjs 的 toolbar-field-action-gap 旁多一列(標題 = 列裡 flex-1 的標題元素、緊接的操作群同一條判法),先跑 DS 全部範例看誤擋再定選擇器;範本 PageHeader 的 h1 照 action-bar.spec.md 補 margin-inline-end。(修正輪後剩:等「只有 × 算不算操作群」的判定,再把 titleSelect 加進 scripts/generators/ui-geometry-contract.mjs 那一列並處理 DS 範例)",
+      "evidence": [
+        "2026-12-19 包 eng32g:action-bar.spec.md 第七節那一列「搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(16px);標題列在 `ChromeHeader`(`gap-2`)裡時標題補 `margin-inline-end` 到 loose」;DS 範例由 action-bar-toolbar-invariant.mjs 的標題列段守「在按鈕前一個 loose 才截斷」,產品端沒有。BL-710 的標題與產品回報只寫搜尋框,本包照範圍只做搜尋框那一半(對照表 toolbar-field-action-gap)。",
+        "2026-12-19 0.1.0-beta.168 eng32g 修正輪(d61f0e11f / 82cc3ad68):做了 —— 範本 PageHeader 標題補 min-w-40 與 margin-inline-end;量具 compressible-action-gap 支援 titleSelect(B 家族頁首 [data-slot=chrome-header] / [data-app-shell-header] 裡的標題),radius-usage-invariant.mjs --selftest ④ 用加了 titleSelect 的複本驗:gap-2 沒補外距 8 紅、補到 16 綠、非 B 家族標題不量。還沒做 —— 出貨的對照表還不收標題:DS 範例 AppShell 的 primary-sidebar、primary-sidebar-with-tabs、primary-header、aside-footer-composer 四則側欄 / aside 的 ChromeHeader「標題 → 關閉」量到 8 < 16;要先判「只有 × 算不算操作群」(header-canonical.spec.md 第 4 節 dismiss、第 5 節「B 家族標題列(標題 + 右側操作)」),而補外距會改 DS 範例畫面(work-process.md「每一包」第 1 點:停下回報)。user 判定後:對照表來源列加 titleSelect、DS 範例照判定修或登記,G5 / G12 改滿足。",
+        "2026-12-19 0.1.0-beta.168 eng32g 第二輪(a6efc670c):協調者照規格核對 eng32g-review2.md 判定 ——「只有 × 時 × 就是操作」(header-canonical.spec.md「4. Dismiss icon button」右側操作區〔操作 …〕〔分隔線〕〔×〕;「5. Title typography」B 家族標題列的間距只住 action-bar.spec.md「搜尋框 / 標題」),AppShell aside「標題 → ×」在範圍內。做了:scripts/generators/ui-geometry-contract.mjs compressible-action-gap 加 titleSelect(:is([data-slot=\"chrome-header\"], [data-app-shell-header]) 裡的 h1–h6 / role=heading)與兩個 DOM 記號 marker,重產 contract.json;DS 元件 packages/design-system/src/components/AppShell/app-shell-aside-header.tsx 標題 min-w-0 → min-w-40、補 margin-inline-end(gap-2 + 8 = loose),標題到 × / 第一顆操作 8 → 16(改前改後截圖淺深色 × 只有 × / 多顆操作:交件夾 shots/);DS 範例 AppShell 設計規格「版面規則」頁首標題補同一組(app-shell.anatomy.stories.tsx)。驗證:selftest 真建置「aside 標題拿掉外距 → compressible-action-gap 紅」(注入前 16 量到且不紅);DS 全部範例 0 未登記;逐狀態對照 eng32g-state-compare.json 340 格只有 aside-header-tabs 一則 36 格像素不同(長標題截斷點左移 8px)、讀屏樹與焦點 0 差異。",
+        "2026-12-19 第三輪(d0a066cd5):規格核對 eng32g-recheck2.md N1 指出第二輪固定 160 在窄面板把 × 擠出面板;改成標題下限 titleMinWidth、預設由面板最窄寬推導(最多 160),閘 header-tabs-slot-invariants.mjs X 段兩面(窄面板 × 操作 0–3 顆綠;下限改回固定 160 → 四格紅)。",
+        "標題下限的推導值不另補外部來源:下限的原則(越小越好、因地制宜、DS 元件開參數、預設 160)已是 action-bar.spec.md 寫明的,推導只是把「面板最窄寬」代進去的算術;要不要接受這個值由收尾決策頁給 user 看。"
+      ],
+      "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-738",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "system-chrome-edge-path-has-no-ci-caller",
+      "orderReason": "排 0.1.0-beta.168(③:規格核對 eng32g-review.md N2 判 ③,G6「確保這兩個環境」、G18;修正輪預算內沒做 —— 要加 CI 步驟、本機量不到,交協調者排)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "title": "audit:a11y 找不到鎖定版 Chromium 時改用這台 Chrome / Edge 的那一路,沒用真瀏覽器跑過、也沒有任何 CI 步驟呼叫;封閉網路 + 有 Chrome 但啟動失敗會從「沒量到、不擋」變 INSTRUMENT-FAIL 擋下",
+      "suggestion": "在 GitHub ubuntu runner(內建 Google Chrome)加一步:強制鎖定版缺席跑一次 runConsumerA11yAudit,斷言印「瀏覽器:這台裝好的 …」並量到 UI 幾何;同時決定完整版 Chrome 搭 SANDBOX_ARGS --single-process 啟動失敗時該紅還是該「沒量到」",
+      "evidence": [
+        "2026-12-19 eng32g 交件報告「沒量到」段:這台 /Applications/Google Chrome.app 在本機沙箱啟動失敗(ProcessSingleton);規格核對 eng32g-review.md N2"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-739",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "sidebar-row-height-accepts-any-field-tier",
+      "orderReason": "排 0.1.0-beta.168(規格核對 eng32g-review.md N1:建議修正輪順手,不做就開項排 168;修正輪預算內沒做)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "title": "UI 幾何 sidebar-row-height 接受任一檔欄位高、不是這一列自己那一檔:md 側欄寫 h-9(36 = lg 那一檔)會放行",
+      "suggestion": "SidebarMenuButton 加不帶樣式的 data-size,對照表那一列與判定只認自己那一檔;判定表加 md 側欄 36 紅",
+      "evidence": [
+        "packages/design-system/tools/ui-geometry/index.mjs 側欄列判定(規格核對 eng32g-review.md N1 指 :272、:350)"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-740",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "ui-geometry-header-height-blind-to-div-headers",
+      "orderReason": "排 0.1.0-beta.168(③:BL-717 source[0]「反正你要確保我們整個產品repo不要再重複造輪寫檢查」—— 產品自寫的頁首高檢查在 <div> 手刻頁首這一型還刪不掉;eng32g 第一輪就寫在 G3 的部分理由,原本掛在 BL-737,BL-737 第二輪結案後開項接;本包預算內沒做,交協調者排)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "title": "UI 幾何頁首高只認 ChromeHeader、AppShell 頁首欄與 <header> 元素:產品用 <div> 手刻的頁首量不到,產品自寫的頁首高檢查(check-ui-geometry.mjs G1)那一型還不能刪",
+      "suggestion": "先盤產品實際的 <div> 手刻頁首長什麼樣(workspace 回報);能找到量得到的性質(例:AppShell 主內容區第一個橫排帶底線的子項)就加進對照表那一列,找不到就由出貨的 hook 擋「<div> 手刻頁首」改用 ChromeHeader(header-canonical.spec.md「ChromeHeader 內部用 `<header>` element(非 `<div>`)」)",
+      "evidence": [
+        "2026-12-19 eng32g:scripts/generators/ui-geometry-contract.mjs chrome-header-height 三個選擇器(data-slot=\"chrome-header\"、data-app-shell-header 裡的頁首、橫排帶底線的手刻 <header>);<div> 沒有語意記號,用「橫排帶底線」去認會把列表分隔、卡片標題列一起量進來(第二輪已為卡片 <header> 加排除)"
       ],
       "verifiedAt": "2f991b841"
     }
@@ -31235,6 +31414,13 @@
       "at": "2026-12-19T09:27:58.778Z",
       "quote": "所以我要決策什麼",
       "reason": "問句,已答覆;現在沒有待 user 決定的事,收尾決策頁候選(eng32g 標題下限、BL-723 骨架列數、視覺基準圖)與發版同意收尾時一次問",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T10:05:41.249Z",
+      "quote": "確保所有任務沒有因為額度不足壞掉或是中斷或是遺漏",
+      "reason": "協調指示,已照辦:換帳號那一刻 6 個代理 API 403 中斷,協調者盤點各包副本、未提交改動存 patch、全包重備份,並讓每個代理從原對話續做;不改規則、程式或畫面",
       "goal": false
     }
   ]
