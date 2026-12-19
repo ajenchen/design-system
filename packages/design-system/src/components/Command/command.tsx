@@ -327,7 +327,7 @@ const Command = React.forwardRef<
     },
     [ref],
   )
-  const release =useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChange, onPointerMoveCapture, hasActiveOption: (root) => getActiveOption(root) !== null })
+  const release = useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChange, onPointerMoveCapture, hasActiveOption: (root) => getActiveOption(root) !== null })
   // 列上可聚焦東西的 Tab 停靠(B9)+ 游標弄丟時放回第一項 + 反白列 id(見 useCommandRootObserver)
   useCommandRootObserver(rootRef, onActiveOptionChange, release.releasedAtRef)
   const inherited = useRowSize('md')
