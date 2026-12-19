@@ -246,16 +246,43 @@ function useCoverAwareAnchor(virtualRef: React.RefObject<unknown> | undefined, r
   return virtualRef ? handle.current : undefined
 }
 
+// ── 元素錨點交回自己(2026-12-19,BL-667)──
+// 元素 `<PopoverAnchor asChild>` 寫在 `<PopoverTrigger>` 前面時,`@radix-ui/react-popper` 1.4.3 / 1.5.0(DS 鎖檔的 popover 1.3.4、範圍內的 1.4.0)上
+// Radix 的錨點停在已脫離的舊觸發鈕,任何 React 版本(含正式建置)都是:
+//   ① 第一次畫時 hasCustomAnchor 還是 false,Trigger 外面包一層 PopperAnchor asChild(popover 1.3.4 dist/index.mjs:113);子樹的 ref 依序接上 ——
+//     元素錨點的 callback ref 先 `onAnchorChange(元素)`,Trigger 外層後接上、蓋成按鈕(react-popper 1.4.3 dist/index.mjs:62-70);
+//   ② effect 階段 Radix PopoverAnchor 把 hasCustomAnchor 翻成 true(popover :86-89);
+//   ③ 下一次畫 Trigger 拿掉外層、按鈕重掛 —— 元素錨點的節點沒換、callback ref 不再接一次,PopperAnchor 的 effect 也只在有 virtualRef 時才交回
+//     (1.4.3 dist/index.mjs:73-82;1.5.1 起才每次重畫交回 `virtualRef?.current || ref.current`)→ 錨點停在已脫離的第一顆按鈕(量成 0×0)。
+// 修法:元素錨點每次接上(第一次掛上、StrictMode 重放、Activity 由藏到顯)之後的 effect 把「交回次數」加一,交給 Radix 的 ref 換一個 callback ——
+// React 拔掉舊的、接上新的,Radix PopperAnchor 的 callback ref 再接一次 → `onAnchorChange(元素)`。子元件的 effect 先跑,所以 hasCustomAnchor 翻成 true
+// 與交回次數加一落在同一次重畫:Trigger 拿掉外層(舊外層拔掉時只清自己的 ref、不通知)在 commit 的變更階段,元素錨點重新接上在其後的版面階段 →
+// 錨點是元素。交回的是同一個節點,Radix 的 setState 值沒變、不多畫;不寫 Trigger 的(DatePicker 區間)只多一次重畫、錨點不變。
+// virtualRef 模式不經這裡(Radix 不畫元素,交錨走上方「重新接上 = 也換一個包裝」)。
+// 閘:scripts/gates/browser/overlay-placement-invariant.mjs A-anchor-element-before-trigger(元素錨點寫在 Trigger 前面,鎖檔與範圍內最新依賴都要貼錨點),
+// 對照突變 = 拿掉交回次數。
+function useElementAnchorHandOff<T>(ref: (node: T | null) => void, enabled: boolean) {
+  const [round, setRound] = React.useState(0)
+  React.useEffect(() => {
+    if (enabled) setRound((n) => n + 1)
+  }, [enabled])
+  // round 只用來換 callback 的身分(換了 React 才拔掉再接上這個 ref);內容與 ref 相同
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return React.useCallback((node: T | null) => ref(node), [ref, round])
+}
+
 const PopoverAnchor = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Anchor>,
   React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Anchor>
 >(({ virtualRef, ...props }, ref) => {
   const composedRef = useRegisterOverlayNode("popover", "anchor", ref)
+  // 元素錨點:每次接上之後再交一次給 Radix(見上方「元素錨點交回自己」)
+  const handedRef = useElementAnchorHandOff(composedRef, !virtualRef)
   // virtualRef 時 Radix 不畫元素(callback ref 拿不到節點)→ 登記 ref 本身,密度改從它指到的元素那一區讀
   useRegisterVirtualAnchor("popover", virtualRef)
   // 交給 Radix 的是包過一層的虛擬錨點(見上方「蓋在錨點上」;consumer 換錨點 = 換一個包裝,Radix 才會重算);沒開 coverAnchor 時它原樣回 virtualRef 指到的那個東西的矩形
   const radixVirtualRef = useCoverAwareAnchor(virtualRef, useOverlayAnchorRegistry("popover"))
-  return <PopoverPrimitive.Anchor ref={composedRef} {...props} virtualRef={radixVirtualRef as React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Anchor>["virtualRef"]} />
+  return <PopoverPrimitive.Anchor ref={handedRef} {...props} virtualRef={radixVirtualRef as React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Anchor>["virtualRef"]} />
 })
 PopoverAnchor.displayName = PopoverPrimitive.Anchor.displayName
 const PopoverClose = PopoverPrimitive.Close
