@@ -41,7 +41,8 @@
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4.5 Chrome header avatar SSOT 「chrome header 內 avatar 用 **raw `<Avatar size={24}>`**,**不用 `<ItemAvatar>`**」 sha:4832b7eb38ef
-# @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Avatar 尺寸選擇 「更不要硬寫 `<Avatar size={N} />`」 sha:27fc45c63fb4
+# @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Avatar 尺寸選擇 「更不要硬寫 `<Avatar size={N} />`」 sha:e208d5314028
+# @implements-reviewed 2026-12-19: 這段只改「**列裡怎麼放頭像和圖示**(Sidebar / SelectMenu / TreeView / Combobox / Menu 這些清單元件裡面,以及以零件自組的列):用 `<ItemAvatar>` / `<ItemIcon>`,**不要** `import { AVATAR_SIZE }` 自己查表,更不要硬寫 `<Avatar size={N} />`(列元素裡直接寫 `<Avatar` 的固定寫法由 `check_sidebar_avatar_canonical.sh` r3 擋,範例與使用端都查;其餘要看情境的由 `/product-ui-audit` 判)。」的括號(機械面從「現無機械閘,靠 review」改成指本 hook r3 與 /product-ui-audit),規則本身沒變;r3 就是本 PR 為這句加的判定
 # @implements-reviewed 2026-12-12: 段內「列裡怎麼放頭像和圖示」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
 # @implements-reviewed 2026-12-09: 4.5 段改了出處(舊版「per user directive」改成「AI 建議、user 採納」)與世界級對照(換成有原始碼出處的三家),並記 user 2026-12-08 定兩種密度都維持 24(新加「頭像不跟:兩種密度都是 24」;規格核對後 :81 再補判讀「讀為定案」、看過的對照收窄成「三家帳號頭像尺寸的對照」,BL-361);本 hook 判的是 SidebarHeader 內不准 ItemAvatar(該用 raw Avatar size={24}),尺寸與規則都沒變,判定不用改
 # @implements-reviewed 2026-12-09: 4.5 段「Sync invariant」讀常數的清單加了 AccountMenu「觸發鈕寬高與裡面的 Avatar」與「AgentPanel 標頭左側的 AgentLogo」(稽核 L-39,drift6;兩處改讀 CHROME_HEADER_AVATAR_PX,值仍 24);本 hook 判的是 SidebarHeader 內不准 ItemAvatar,尺寸與規則都沒變,判定不用改
