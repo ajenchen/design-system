@@ -21,7 +21,7 @@ const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'ma
 // (或同樣沒有圖)。2026-10-28 前本頁只有「Avatar + ProfileCard 整合」那一顆接了名片(稽核 L001)。
 // 照片一律走照片名冊(stories-helpers/data/people.ts):2026-11-15 前「後備順序」第一顆 Ada Chen 寫死 img=1(兩人同框),
 // 與本檔其他 story 的 Ada Chen(名冊的臉)不是同一張臉(A14)。
-const { ada, alice, alex, ben, bella } = SAMPLE_PEOPLE
+const { ada, alice, alex, ben, bella, dave } = SAMPLE_PEOPLE
 
 // ── Stories ───────────────────────────────────────────────────────────────────
 
@@ -143,16 +143,17 @@ export const WithBadgeOverlayRule: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="Avatar 右下角 status dot — presence(在線 / 忙碌 / 離開 / 離線)"
-        note={<>用 Avatar 的 <code>status</code> prop(不是手刻 <code>&lt;Badge dot&gt;</code>)—— 顏色走 presence semantic token(<code>--status-online</code> 等,獨立於 success / error / warning),位置固定 avatar 右下角,尺寸程式化 28%</>}
+        title="Avatar 右下角 status dot — presence(線上 / 忙碌 / 請勿打擾 / 離開 / 離線)"
+        note={<>用 Avatar 的 <code>status</code> prop(不是手刻 <code>&lt;Badge dot&gt;</code>)—— 五種狀態各一個形狀(綠底白勾 / 實心 / 忙碌的顏色加一條白橫槓 / 黃底深色時鐘 / 灰色空心圈加叉),看不出顏色也分得出來;顏色走 presence semantic token(<code>--status-online</code> 等,獨立於 success / error / warning),位置固定 avatar 右下角,尺寸程式化 28%</>}
       >
         <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Avatar src={ada.avatarSrc} alt={ada.name} size={40} status={ada.status} hoverCard={samplePersonCard(ada)} />
-          <Avatar src={alex.avatarSrc} alt={alex.name} size={40} status={alex.status} hoverCard={samplePersonCard(alex)} />
-          <Avatar src={ben.avatarSrc} alt={ben.name} size={40} status={ben.status} hoverCard={samplePersonCard(ben)} />
-          <Avatar src={bella.avatarSrc} alt={bella.name} size={40} status={bella.status} hoverCard={samplePersonCard(bella)} />
+          <Avatar src={ada.avatarSrc} alt={`${ada.name}(線上)`} size={40} status={ada.status} hoverCard={samplePersonCard(ada)} />
+          <Avatar src={dave.avatarSrc} alt={`${dave.name}(忙碌)`} size={40} status={dave.status} hoverCard={samplePersonCard(dave)} />
+          <Avatar src={alex.avatarSrc} alt={`${alex.name}(請勿打擾)`} size={40} status="do-not-disturb" hoverCard={samplePersonCard({ ...alex, status: 'do-not-disturb' })} />
+          <Avatar src={ben.avatarSrc} alt={`${ben.name}(離開)`} size={40} status={ben.status} hoverCard={samplePersonCard(ben)} />
+          <Avatar src={bella.avatarSrc} alt={`${bella.name}(離線)`} size={40} status={bella.status} hoverCard={samplePersonCard(bella)} />
         </div>
-        <ExampleCaption>↑ online / busy / away / offline ── 狀態點本身不另發語音標籤,在線狀態整合進頭像的 alt 文字(例 alt="Ada(在線)"),避免一長串成員名單同時朗讀造成讀屏洪水</ExampleCaption>
+        <ExampleCaption>↑ Ada 線上 / Dave 客戶會議中(忙碌)/ Alex 專心處理上線問題(請勿打擾)/ Ben 午休(離開)/ Bella 已下班(離線)── 狀態點本身不另發語音標籤,在線狀態整合進頭像的 alt 文字(例 alt="Ada Chen(線上)"),避免一長串成員名單同時朗讀造成讀屏洪水</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
@@ -172,8 +173,8 @@ export const WithBadgeOverlayRule: Story = {
         note="兩者是不同角、不同語義的 slot(presence=這個人的線上狀態,右下;count=此對話未讀量,右上),與 Badge 的「Avatar 可疊狀態點 + 計數」一致——「這個人在不在線」與「這段對話有幾則未讀」是要分開掃視的兩個訊號。signal crowding 只禁「同一角疊兩個同類 indicator」(如右上同時 count + dot),不禁不同角不同語義的兩個訊號"
       >
         <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Avatar src={ada.avatarSrc} alt={ada.name} size={40} status={ada.status} badgeCount={3} hoverCard={samplePersonCard(ada)} />
-          <Avatar src={alex.avatarSrc} alt={alex.name} size={40} status={alex.status} hoverCard={samplePersonCard(alex)} />
+          <Avatar src={ada.avatarSrc} alt={`${ada.name}(線上)`} size={40} status={ada.status} badgeCount={3} hoverCard={samplePersonCard(ada)} />
+          <Avatar src={alex.avatarSrc} alt={`${alex.name}(忙碌)`} size={40} status={alex.status} hoverCard={samplePersonCard(alex)} />
           <Avatar src={ben.avatarSrc} alt={ben.name} size={40} badgeCount={12} hoverCard={samplePersonCard(ben)} />
         </div>
         <ExampleCaption>↑ Ada 同時 presence(右下)+ count(右上)並存;Alex 只 presence;Ben 只 count</ExampleCaption>

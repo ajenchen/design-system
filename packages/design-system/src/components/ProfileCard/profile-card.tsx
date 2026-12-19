@@ -9,7 +9,8 @@
 import * as React from 'react'
 import { MessageCircle, Phone } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
+import { Avatar, type AvatarData, type AvatarProps } from '@/design-system/components/Avatar/avatar'
+import { PresenceDot } from '@/design-system/components/Avatar/avatar-presence'
 import { Button, type ButtonProps } from '@/design-system/components/Button/button'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
@@ -101,11 +102,12 @@ export const ProfileCardDefaultActions = ({
 /**
  * ProfileCard — 人員 HoverCard 的內容元件
  *
- * ── Status 對齊 Avatar presence canonical(2026-04-20) ──
- * status type = `online | away | busy | offline`,跟 Avatar 的 presence prop 對齊
+ * ── Status 對齊 Avatar presence canonical(2026-04-20;2026-12-19 五態,BL-425) ──
+ * status type 直接取 Avatar 的 `status`(`online | busy | do-not-disturb | away | offline`)
  * (本 DS 自己的取名;Teams 所用 Fluent 2 的 PresenceBadge 是 available / away / busy / do-not-disturb / offline…,
- * 「在線」叫 available 不叫 online:https://github.com/microsoft/fluentui/blob/8830c10bfb2f4c1bdd540287b09713b9679cd1ad/packages/react-components/react-badge/library/src/components/PresenceBadge/PresenceBadge.types.ts#L4-L12 );dot 色走 `--status-*` semantic token
- * (獨立於 success/error/warning,避免語義衝突)。
+ * 「在線」叫 available 不叫 online,`do-not-disturb` 照它的寫法:https://github.com/microsoft/fluentui/blob/8830c10bfb2f4c1bdd540287b09713b9679cd1ad/packages/react-components/react-badge/library/src/components/PresenceBadge/PresenceBadge.types.ts#L4-L12 )。
+ * 狀態列的點與 Avatar 右下角的點是同一份畫法(`../Avatar/avatar-presence.tsx` PresenceDot:五種形狀、顏色走 `--status-*` semantic token,
+ * 獨立於 success/error/warning,避免語義衝突),大小 10(profile-card.spec.md「Status」)。
  *
  * ── Avatar 對齊 ──
  * 跟 FileItem rich 統一:右側 text column 用 justify-center + minHeight=avatar(item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」:64 頭像比兩行字高)。
@@ -118,15 +120,10 @@ export const ProfileCardDefaultActions = ({
 
 const AVATAR_SIZE = 64
 
-type StatusType = 'online' | 'away' | 'busy' | 'offline'
+type StatusType = NonNullable<AvatarProps['status']>
 
-// Presence semantic tokens(見 color/semantic.css)——跟 Avatar status dot 共用
-const STATUS_DOT_COLOR: Record<StatusType, string> = {
-  online: 'var(--status-online)',
-  away: 'var(--status-away)',
-  busy: 'var(--status-busy)',
-  offline: 'var(--status-offline)',
-}
+/** 狀態列的點直徑(px);profile-card.spec.md「Status」—— 大小不隨 BL-425 改(BL-426 待決) */
+const STATUS_DOT_PX = 10
 
 /** ProfileCard 自己的文案(狀態 / 狀態訊息 / 兩個預設欄位);Partial 傳入、與 DS 預設合併。「查看更多」沿用既有的 `viewMoreLabel`。 */
 export interface ProfileCardLabels {
@@ -137,11 +134,14 @@ export interface ProfileCardLabels {
 }
 
 // i18n-allow: DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— consumer 經 `labels` 覆寫。
-// 狀態四個字與 Avatar 設計規格「Status presence dot(線上 / 離開 / 忙碌 / 離線)」同一組;「ID」是通用縮寫,不翻。
+// 狀態五組字與 Avatar 設計規格「Status 形狀(五態)」表同一組(線上 / 忙碌 / 請勿打擾 / 離開 / 離線);「ID」是通用縮寫,不翻。
 // 2026-10-20 前寫死英文 Online / Away / Busy / Offline / Status message / Employee number / View more、不能覆寫(獨立驗證 OV-10)。
 // `satisfies` 不用型別標註:理由同上方 DEFAULT_ACTION_LABELS
+// 請勿打擾的字抽成常數:鍵名有連字號,下面 t() 若寫 DEFAULT_LABELS.status['do-not-disturb'](方括號取值),
+// i18n 目錄掃描(scripts/lib/i18n-catalog.mjs)只認點號取值與常數名,會把這個預設字當成寫死的中文;寫常數名兩處共用同一份字
+const DO_NOT_DISTURB_LABEL = '請勿打擾'
 const DEFAULT_LABELS = {
-  status: { online: '線上', away: '離開', busy: '忙碌', offline: '離線' },
+  status: { online: '線上', away: '離開', busy: '忙碌', 'do-not-disturb': DO_NOT_DISTURB_LABEL, offline: '離線' },
   statusMessage: '狀態訊息',
   id: 'ID',
   employeeNumber: '員工編號',
@@ -251,6 +251,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
         online: labelsOverride?.status?.online ?? t('profile-card', 'statusOnline', DEFAULT_LABELS.status.online),
         away: labelsOverride?.status?.away ?? t('profile-card', 'statusAway', DEFAULT_LABELS.status.away),
         busy: labelsOverride?.status?.busy ?? t('profile-card', 'statusBusy', DEFAULT_LABELS.status.busy),
+        'do-not-disturb': labelsOverride?.status?.['do-not-disturb'] ?? t('profile-card', 'statusDoNotDisturb', DO_NOT_DISTURB_LABEL),
         offline: labelsOverride?.status?.offline ?? t('profile-card', 'statusOffline', DEFAULT_LABELS.status.offline),
       },
     }
@@ -362,10 +363,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
           {status && (
             <div className="px-4 py-3 flex flex-col gap-3">
               <div className="flex items-center gap-2 px-3 py-2 bg-muted rounded-md">
-                <span
-                  className="w-2.5 h-2.5 rounded-full shrink-0"
-                  style={{ backgroundColor: STATUS_DOT_COLOR[status] }}
-                />
+                <PresenceDot status={status} size={STATUS_DOT_PX} />
                 <span className="text-body">{labels.status[status]}</span>
               </div>
               {/* Status message — 只在 status defined 才 render(語意配對:status badge + status

@@ -206,10 +206,10 @@ Avatar 支援兩個 overlay API(`status` 右下 presence / `badgeCount` 右上 c
 
 | Overlay | Prop | 元件本體 | 位置 | 語義 | 世界級對照 |
 |---------|------|---------|------|------|-----------|
-| Status dot(presence)| `status="online"/"away"/"busy"/"offline"` | **Avatar 內部 `span`**(非 Badge) | **右下角**(circle avatar 圓周 45°) | 此人現在線上狀態 | Fluent 2 Avatar `badge` slot 右下([useAvatarStyles.styles.ts#L181-L186](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/useAvatarStyles.styles.ts#L181-L186)) |
+| Status dot(presence)| `status="online"/"busy"/"do-not-disturb"/"away"/"offline"` | **Avatar 內部 SVG**(`avatar-presence.tsx` `PresenceDot`,`@internal`;非 Badge;五種形狀見「Status 形狀(五態)」) | **右下角**(circle avatar 圓周 45°) | 此人現在線上狀態 | Fluent 2 Avatar `badge` slot 右下([useAvatarStyles.styles.ts#L181-L186](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/useAvatarStyles.styles.ts#L181-L186)) |
 | Count badge(通知)| `badgeCount={N}` | **`<Badge variant="critical">`**(此 anchor 唯一 Badge) | **右上角** | 此對話 / 此使用者有 N 條新事件 | 無一手來源(位置依據是上方「為什麼可並存」) |
 
-**為什麼 status 做 Avatar 內部 span 而不是 `<Badge dot>`**:兩者語義完全不同——presence 是「這個人的狀態」,Badge 是「計數 / 通知緊急度」。若用 Badge 承載 presence,color token 會混用(Badge 有 low/medium/high/critical 對應緊急度,presence 有 online/busy/away/offline 對應狀態;強行映射會失真);brand 也無法獨立調 presence 色而不動 Badge 色。(Fluent 2 是另一種切法:presence 用 badge 套件裡專用的 `PresenceBadge`,掛在 Avatar 的 `badge` slot —— [Avatar.types.ts#L1](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/Avatar.types.ts#L1)、[#L49](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/Avatar.types.ts#L49);它同樣不拿計數用的 Badge 承載 presence,但元件住在 badge 套件,不是 avatar 自有 primitive。)
+**為什麼 status 做 Avatar 內部 SVG 而不是 `<Badge dot>`**:兩者語義完全不同——presence 是「這個人的狀態」,Badge 是「計數 / 通知緊急度」。若用 Badge 承載 presence,color token 會混用(Badge 有 low/medium/high/critical 對應緊急度,presence 有 online/busy/away/offline 對應狀態;強行映射會失真);brand 也無法獨立調 presence 色而不動 Badge 色。(Fluent 2 是另一種切法:presence 用 badge 套件裡專用的 `PresenceBadge`,掛在 Avatar 的 `badge` slot —— [Avatar.types.ts#L1](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/Avatar.types.ts#L1)、[#L49](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/Avatar.types.ts#L49);它同樣不拿計數用的 Badge 承載 presence,但元件住在 badge 套件,不是 avatar 自有 primitive。)
 
 ### Status dot 尺寸與比例
 
@@ -217,6 +217,25 @@ Avatar 支援兩個 overlay API(`status` 右下 presence / `badgeCount` 右上 c
 - Floor 8:小 avatar(24-28px)下可辨識但不喧賓奪主(若 floor 10 → 24px avatar 的 dot 占 42% 太大)
 - Ceiling 16:64px+ 的大 avatar 不讓 dot 過度放大,保持「輔助指示器」視覺權重
 - 與頭像之間的縫:**從圓上挖出來**(2026-09-26 起,待辦總帳 N49),寬 = DS 通用縫 `--stack-gap`(2px),dotSize ≥ 12 時多 1px 保持視覺比例。露出的是真正在後面的東西,所以頭像放在深色頁面(#0A0A0A)、半透明卡片、滑過的列上都不會出現一圈錯色的灰邊。挖法與「頭像堆疊」段相同(遮罩挖空,不是外圈);圓點本身不再畫任何圈
+
+### Status 形狀(五態)
+
+2026-12-19 起(BL-425,user 在決策頁回「可以」)五種狀態各有一個形狀、顏色不變 —— 狀態不能只靠顏色分辨(WCAG 1.4.1 Use of Color;DS 稽核 Check 6.3)。畫法只有一份:`avatar-presence.tsx` 的 `PresenceDot`(`@internal`,Avatar 右下角與 ProfileCard 狀態列共用;不對外公開,公開零件待 BL-426)。以 13 單位為一格(`viewBox 0 0 13 13`),跟著點的直徑等比縮放;點多大照上方「Status dot 尺寸與比例」,形狀不改大小。
+
+| 值 | 文字(DS 預設 / I18nProvider 鍵) | 形狀 | 底 | 上面的記號 |
+|----|------|------|----|------|
+| `online` | 線上 / `profile-card.statusOnline` | 綠底白勾 | `--status-online` 實心 | 勾,`--on-emphasis`(白) |
+| `busy` | 忙碌 / `profile-card.statusBusy` | 實心 | `--status-busy` 實心 | 無 |
+| `do-not-disturb` | 請勿打擾 / `profile-card.statusDoNotDisturb` | 忙碌的顏色加一條白橫槓 | `--status-busy` 實心 | 圓角橫槓,`--on-emphasis`(白) |
+| `away` | 離開 / `profile-card.statusAway` | 黃底深色時鐘 | `--status-away` 實心 | 時鐘指針,`--on-emphasis-dark`(深) |
+| `offline` | 離線 / `profile-card.statusOffline` | 灰色空心圈加叉 | 不填色(露出後面的底) | 圈與叉都是 `--status-offline` |
+
+- **記號的顏色只照「實心底字色原則」**(`../../tokens/categorical-color.ts`):取 `CAT_SOLID_TOKENS[色相].text`,色相 = 該 status token 指到的類別色 step-6(綠、深橘白色,黃深色);不另立一張「狀態 → 白 / 深」的表。
+- **離線的圈中間不填色**:Avatar 上那一圈頭像已經挖空(「Status dot 尺寸與比例」最後一條),露出的是真正在後面的頁面;ProfileCard 狀態列上露出狀態列的底。
+- **請勿打擾不另開 token**:用的就是忙碌的顏色,兩者靠橫槓分辨。
+- **順序 = 由可聯絡到不可聯絡**:線上 → 忙碌 → 請勿打擾 → 離開 → 離線(範例、對照表、選項清單都照這個順序)。
+- **世界級對照**:五種外觀與順序同 Teams([Presence states in Teams](https://learn.microsoft.com/en-us/microsoftteams/presence-admins) 的表:綠勾 Available、紅實心 Busy、紅圈白線 Do not disturb、黃時鐘 Away、灰圈加叉 Offline;同頁「most available to least available」的順序);值寫成 `do-not-disturb` 同 Fluent `PresenceBadgeStatus`([PresenceBadge.types.ts#L4-L12](https://github.com/microsoft/fluentui/blob/8830c10bfb2f4c1bdd540287b09713b9679cd1ad/packages/react-components/react-badge/library/src/components/PresenceBadge/PresenceBadge.types.ts#L4-L12));一個狀態一個小 SVG 形狀同 Atlassian Avatar presence([presence.js](https://unpkg.com/@atlaskit/avatar@31.0.9/dist/es2019/presence.js) 第 32–42 行 `getPresence` 四種狀態各回一個圖、第 63 行 `viewBox 0 0 8 8`)。
+- **機械**:`scripts/tests/test-presence-dot-shapes.mjs`(五種形狀拿掉顏色後兩兩仍不同、離線不填色、記號色 = `CAT_SOLID_TOKENS`、色相 = semantic.css 的 status token、Avatar 與 ProfileCard 都畫這一份;對照組 = 改前只有實心圓的畫法必紅)。
 
 ### Status 顏色 token(presence namespace)
 
@@ -284,7 +303,7 @@ Avatar `badgeCount` 內部消費 DS `<Badge variant="critical" max={99}>`,加上
 
 - **`alt` 必傳**:即使有 `src`,`alt` 是 image fallback / SR 訊號雙重來源。Person avatar `alt` 應含 name + presence(例 `"Alan Chen (online)"`),entity avatar 用品牌 / 專案名,純裝飾(極罕見)用空字串 `alt=""`(`aria-hidden`)。
 - **無 `alt` 時 fallback**:image 模式自動降級 initials / icon;一律不靜默渲染無 SR 標的元素。
-- **Status dot SR 處理**:status dot 內部 span `aria-hidden`(presence 訊號整合進 parent `alt`),避免 `role="status"` live region 在 member list 造成 SR 洪水(詳「Status dot a11y」段)。
+- **Status dot SR 處理**:status dot(`PresenceDot` 的 SVG)`aria-hidden`(presence 訊號整合進 parent `alt`),避免 `role="status"` live region 在 member list 造成 SR 洪水(詳「Status dot a11y」段)。
 - **`badgeCount` 語意**:內部消費 `<Badge variant="critical">`,由 Avatar 傳入 `aria-label="N 則未讀"` 提供計數語義(DS 預設文案 = 中文〔UD-U1021-20〕,consumer 經 `badgeAriaLabel` 或 I18nProvider `avatar.badgeAriaLabel`(函式,帶 count)換語言)(Badge 本身只有 `role="status"`,不自產 aria-label);`badgeCount <= 0` 不渲染避免空 announce。
 - **HoverCard 整合**:Avatar 帶 `hoverCard` prop 時自動 `tabIndex=0` + `role="img"` + `aria-label`(取 `alt`;**與 `badgeCount` 並用時 count 併入同一 aria-label** — `role="img"` 使子孫 presentational、內層 Badge 計數語義被壓平,故外層 label = `${alt},${badgeAriaLabel ?? 'N 則未讀'}`(沒給 `alt` 時名字是「查看個人資訊」,I18nProvider `avatar.hoverTriggerLabel` 可換;兩段之間的接字 = I18nProvider `avatar.nameWithBadge(name, badge)`,中文預設「,」不加空白、同 DS 其他讀屏句,BL-087),讓讀屏一次念完「誰 + 幾則未讀」、不必再往子孫找第二個名稱,2026-07-14 補修)+ 全域 `:focus-visible` 外描邊(元件不寫任何 focus class),確保 keyboard user 能 Tab 進入觸發 ProfileCard popover;**不掛 `role="button"` / `aria-haspopup`**(2026-07-06 拆除;role="img" 為 2026-07-07 axe 補修,詳「Keyboard 可達 canonical」段)。
 - **Image alt 語意**:meaningful image(person photo / brand logo)用實質 `alt`;decorative-only(極少)走 `alt=""`,但 Avatar 本質是身份識別,decorative 用法應改用 Icon 元件。
@@ -293,7 +312,7 @@ Avatar `badgeCount` 內部消費 DS `<Badge variant="critical" max={99}>`,加上
 
 ## StateBehavior 範疇
 
-Avatar 是**身份視覺 primitive**(顯示人 / 組織 / 物件的代表視覺),本身無自有的 hover / active / selected 互動 state。但有兩個由 context 委派 / 自管的視覺 state,故 anatomy 仍有 `StateBehavior` story(內容降級 fallback chain + status presence dot 四態):
+Avatar 是**身份視覺 primitive**(顯示人 / 組織 / 物件的代表視覺),本身無自有的 hover / active / selected 互動 state。但有兩個由 context 委派 / 自管的視覺 state,故 anatomy 仍有 `StateBehavior` story(內容降級 fallback chain + status presence dot 五態):
 
 - **focus-visible**:Avatar 帶 `hoverCard` prop 時 wrapper 變 focusable,委派 keyboard focus 給該 wrapper,焦點框走全域 `:focus-visible` 外描邊(`outline: 2px solid var(--ring)`,往外 2px;wrapper 不寫任何 focus class)(見「Keyboard 可達 canonical」段);無 `hoverCard` 則純展示不 focusable。
 - **disabled**:Avatar 在 disabled Field wrapper context 內經 `fieldCtx` 自套 `opacity-disabled` self-dim(見「Disabled」段),非互動 state 而是視覺 context state。

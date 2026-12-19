@@ -240,7 +240,7 @@ interface PersonData {
   name: string
   avatarUrl?: string
   description?: string
-  status?: 'online' | 'away' | 'busy' | 'offline'
+  status?: AvatarProps['status']  // 'online' | 'busy' | 'do-not-disturb' | 'away' | 'offline'(五種形狀見 ../Avatar/avatar.spec.md「Status 形狀(五態)」)
   statusMessage?: React.ReactNode
   id?: string
   employeeNumber?: string

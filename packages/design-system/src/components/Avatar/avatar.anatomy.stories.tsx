@@ -1,7 +1,7 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
 // @anatomy-rationale:
 //   StateBehavior 涵蓋 fallback chain(src 失敗 → icon → alt 首字 → User icon)
-//   與 status presence dot 四態(online / away / busy / offline),屬資料載入的視覺降級而非互動狀態。
+//   與 status presence dot 五態(online / busy / do-not-disturb / away / offline),屬資料載入的視覺降級而非互動狀態。
 import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { Building2, Folder, Globe } from 'lucide-react'
@@ -159,7 +159,7 @@ export const Overview = {
                 ['icon', 'LucideIcon', '—', 'Icon 模式（與 src/alt 互斥優先）'],
                 ['color', 'ColorKey', "'neutral'", 'Icon / Text 模式的背景色'],
                 ['solid', 'boolean', 'false', '深底配對前景模式（step-6 背景；yellow/amber/lime 用深字，其餘白字）'],
-                ['status', "'online' | 'away' | 'busy' | 'offline'", '—', '在線狀態 dot（presence），顯示在右下角；可與 badgeCount（右上）並存'],
+                ['status', "'online' | 'busy' | 'do-not-disturb' | 'away' | 'offline'", '—', '在線狀態點（presence），顯示在右下角；五種狀態各一個形狀（綠底白勾 / 實心 / 忙碌色加白橫槓 / 黃底深色時鐘 / 灰色空心圈加叉）；可與 badgeCount（右上）並存'],
                 ['badgeCount', 'number', '—', '未讀 / 通知計數 badge，顯示在右上角（消費 Badge critical，>99 顯示 99+）；可與 status（右下）並存'],
                 ['hoverCard', 'ReactNode', '—', 'hover 時彈出的內容（如 ProfileCard），person avatar 預設必帶'],
                 ['stacked', 'boolean', 'false', '放在頭像堆疊裡：前面有看得見的頭像時，重疊處挖空 + 2px 縫（露出真正的背景，不透色）；詳 Avatar 規格「頭像堆疊(疊在一起時)」'],
@@ -600,10 +600,13 @@ export const SizeMatrix = {
 
 const PRESENCE_MESSAGE = {
   online: ada.statusMessage,
-  away: '午休中,13:30 回來',
   busy: '會議中,15:00 後回覆',
+  'do-not-disturb': '專心寫季度規劃,急事請打電話',
+  away: '午休中,13:30 回來',
   offline: '已下班,明天 9:00 上線',
 } as const
+/** 範例列的中文字(與 ProfileCard 狀態列的 DS 預設字同一組;avatar.spec.md「Status 形狀(五態)」表) */
+const PRESENCE_LABEL = { online: '線上', busy: '忙碌', 'do-not-disturb': '請勿打擾', away: '離開', offline: '離線' } as const
 
 export const StateBehavior = {
   name: '狀態行為',
@@ -648,14 +651,15 @@ export const StateBehavior = {
       </ExampleSection>
 
       <ExampleSection
-        title="Status presence dot(線上 / 離開 / 忙碌 / 離線)"
-        description={<>傳 status prop 在 Avatar 右下角加狀態點,尺寸為 avatar 的 28%(clamp 8–16px),色彩走 presence 專屬 token <code>--status-*</code>,不借用 success / warning / error(見 <StoryLink kind="Design System/Components/ProfileCard/設計規格" name="色彩對照表">ProfileCard 色彩對照表</StoryLink>)。狀態本身為唯讀,Avatar 不擁有切換邏輯。</>}
+        title="Status presence dot(線上 / 忙碌 / 請勿打擾 / 離開 / 離線)"
+        description={<>傳 status prop 在 Avatar 右下角加狀態點,尺寸為 avatar 的 28%(clamp 8–16px)。五種狀態各一個形狀,不只靠顏色分辨:綠底白勾 / 實心 / 忙碌的顏色加一條白橫槓 / 黃底深色時鐘 / 灰色空心圈加叉(空心圈中間露出後面的底)。色彩走 presence 專屬 token <code>--status-*</code>,不借用 success / warning / error(見 <StoryLink kind="Design System/Components/ProfileCard/設計規格" name="色彩對照表">ProfileCard 色彩對照表</StoryLink>)。狀態本身為唯讀,Avatar 不擁有切換邏輯。</>}
       >
       <div className="flex items-center gap-6">
-        {(['online', 'away', 'busy', 'offline'] as const).map(s => (
+        {(['online', 'busy', 'do-not-disturb', 'away', 'offline'] as const).map(s => (
           <div key={s} className="flex flex-col items-center gap-2">
-            {/* 名片的狀態跟頭像右下角的點同一個值,狀態訊息跟著狀態換(線上不寫休假) */}
-            <Avatar size={40} src={demoPersonPhoto('Ada Chen', 80)} alt={ada.name} status={s} hoverCard={samplePersonCard({ ...ada, status: s, statusMessage: PRESENCE_MESSAGE[s] })} />
+            {/* 名片的狀態跟頭像右下角的點同一個值,狀態訊息跟著狀態換(線上不寫休假);alt 帶狀態 = 讀屏念得到(avatar.spec.md「A11y 預設」) */}
+            <Avatar size={40} src={demoPersonPhoto('Ada Chen', 80)} alt={`${ada.name}(${PRESENCE_LABEL[s]})`} status={s} hoverCard={samplePersonCard({ ...ada, status: s, statusMessage: PRESENCE_MESSAGE[s] })} />
+            <span className="text-caption text-fg-muted">{PRESENCE_LABEL[s]}</span>
             <span className="text-[11px] font-mono text-fg-muted">{s}</span>
           </div>
         ))}

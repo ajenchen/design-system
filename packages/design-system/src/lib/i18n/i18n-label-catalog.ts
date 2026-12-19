@@ -471,6 +471,7 @@ export interface I18nLabelCatalog {
     id: string
     statusAway: string
     statusBusy: string
+    statusDoNotDisturb: string
     statusMessage: string
     statusOffline: string
     statusOnline: string
