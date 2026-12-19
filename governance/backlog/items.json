@@ -16266,7 +16266,7 @@
     {
       "id": "BL-426",
       "oldIds": [],
-      "title": "在線狀態點沒有公開元件:同一個點在 Avatar 與 ProfileCard 各寫一份(色表也兩份),產品放進選單列前綴只能自己拿 --status-* 畫",
+      "title": "在線狀態點沒有公開元件:同一個點在頭像與名片各寫一份(顏色表也兩份),產品要在選單列放點只能自己畫",
       "kind": "consumer-report",
       "rootCause": "presence-dot-not-a-public-primitive",
       "status": "in-progress",
@@ -16281,7 +16281,8 @@
         "世界級:Fluent 公開 PresenceBadge(https://github.com/microsoft/fluentui/tree/master/packages/react-components/react-badge/library/src/components/PresenceBadge);Atlassian @atlaskit/avatar 具名匯出 Presence(https://unpkg.com/@atlaskit/avatar/dist/types/index.d.ts)",
         "價值閘 ③ 照 coord-tt1210-drafts.json BL-422 同一判準(user 2026-12-10 原話)判修-順手",
         "2026-12-19 user 解除暫緩(原話見本項 source,第 63 輪登記);原 userHold:{\"date\":\"2026-12-11\",\"quote\":\"先不管\",\"ref\":\"DS 0.1.0-beta.162 對話(協調者 session;user 引協調者那句「在線狀態點目前只靠顏色分四種,色弱的人分不出來(違反 WCAG 1.4.1)。要不要加形狀,以及要不要多一種「請勿打擾」。公開的在線點元件跟這題同一包,一起做。」後回覆)\"};原 blockedReason:user 2026-12-11 說「先不管」(引的是狀態點加形狀、多一種請勿打擾、公開在線點元件同一包那一句):不主動開工、不出題、不研究,user 自己提起才拿出來",
-        "2026-12-19 協調者:狀態點怎麼給產品用(公開元件 / 只公開型別與顏色)是產品 / UI / UX 真取捨(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),登記成決策題;大小與位置有規格出處、不出題(avatar.spec.md:209、:216-219,menu-item.spec.md:39、:72);選單列 12px、名片 10→12 是 AI 推導,放在題目裡給 user 看"
+        "2026-12-19 協調者:狀態點怎麼給產品用(公開元件 / 只公開型別與顏色)是產品 / UI / UX 真取捨(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),登記成決策題;大小與位置有規格出處、不出題(avatar.spec.md:209、:216-219,menu-item.spec.md:39、:72);選單列 12px、名片 10→12 是 AI 推導,放在題目裡給 user 看",
+        "2026-12-19 標題改白話前的原標題:在線狀態點沒有公開元件:同一個點在 Avatar 與 ProfileCard 各寫一份(色表也兩份),產品放進選單列前綴只能自己拿 --status-* 畫"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「Bl426確保大小與擺放的位置有跡可循，符合ds一致的設計語言,然後再看要如何讓消費者方便使用但又不與現行任何ds設計原則有衝突」(本項 source)解除暫緩;大小與擺放位置從 DS 既有規格推導並附出處,公開元件的接口不得與現行 DS 原則衝突)",
@@ -28346,11 +28347,12 @@
         "block": "quality",
         "component": "quality-design"
       },
-      "title": "DS 沒定產品支援的最窄寬度與並排內容放不下時怎麼降級:width-container.spec.md:34「要不要另外處理窄螢幕是產品的事」、AppShell 的 Main 最小寬由產品給、放不下整個殼水平捲動;產品兩欄寫死 w-1/2 窄寬不降級沒有任何檢查(workspace ENG-32 二④4)",
+      "title": "DS 沒定畫面變窄、左右兩塊放不下時怎麼辦:規格寫「窄螢幕是產品的事」,產品把兩欄寫死各占一半,窄的時候硬擠也沒有任何檢查",
       "suggestion": "給 user 一題(具體人話、附窄寬對照圖):A 維持現狀(窄寬是產品的事),DS 只量「在產品宣告的 Main 最小寬時不溢出」(已併 BL-710,不等本題);B DS 定一條通則(例:並排欄在容器寬不足時改上下)並給量測與範例;C 採 WCAG 1.4.10 Reflow 當底線(320 CSS px 寬時不水平捲動,二維內容如表格除外)。B / C 會改 width-container.spec.md:34 與 app-shell.spec.md 版面規則,user 選定後才改。",
       "evidence": [
         "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 E32F-4-4b):workspace 片段 <div className=\"flex gap-4\"><div className=\"w-1/2\">…</div><div className=\"w-1/2\">…</div></div>(R7:128 通知規則卡片),gap-4 那一半 167 / 168 已擋(check_layout_space_magic_numbers);改成 gap 用 token 的 p44b 167 / 168 都 0 支出聲。DS 現行立場:width-container.spec.md:34、app-shell.spec.md:231(Main 最小寬由產品給)、:293(放不下整個殼水平捲動)。",
-        "一手來源:WCAG 2.1 Understanding 1.4.10 https://www.w3.org/WAI/WCAG21/Understanding/reflow.html「Vertical scrolling content at a width equivalent to 320 CSS pixels.」「Except for parts of the content which require two-dimensional layout for usage or meaning.」。只有一個世界級來源,出題前要再補至少兩家設計系統的一手做法(M8 / M26)。"
+        "一手來源:WCAG 2.1 Understanding 1.4.10 https://www.w3.org/WAI/WCAG21/Understanding/reflow.html「Vertical scrolling content at a width equivalent to 320 CSS pixels.」「Except for parts of the content which require two-dimensional layout for usage or meaning.」。只有一個世界級來源,出題前要再補至少兩家設計系統的一手做法(M8 / M26)。",
+        "2026-12-19 標題改白話前的原標題:DS 沒定產品支援的最窄寬度與並排內容放不下時怎麼降級:width-container.spec.md:34「要不要另外處理窄螢幕是產品的事」、AppShell 的 Main 最小寬由產品給、放不下整個殼水平捲動;產品兩欄寫死 w-1/2 窄寬不降級沒有任何檢查(workspace ENG-32 二④4)"
       ],
       "verifiedAt": "2f991b841"
     },
