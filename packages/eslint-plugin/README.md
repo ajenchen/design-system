@@ -14,7 +14,47 @@ DS 的 token-first 紀律原本只有一道防線:`.claude/hooks/`(AI write-time
 
 實證動機(fork 端違規實例):work-management repo 寫了 `gap-[var(--layout-space-distant)]`(幻覺 token)——CSS 變數未定義 → silent resolve 成空值 → spacing 變 0 → 區塊全黏死,build / runtime 都不報錯。write-time hook 只在 AI 編輯當下 fire,無法回頭掃既有 code;ESLint 版可以。
 
-## 安裝
+## 發布狀態(BL-593;2026-12-19 評估)
+
+**目前沒有發布到 npm,`npm install` 裝不到**(2026-12-19 `npm view @qijenchen/eslint-plugin-design-system` 回 E404;
+對照組 `npm view @qijenchen/storybook-config dist-tags` 讀得到 0.1.0-beta.167,查詢本身是通的)。
+產品專案現在拿得到的只有 `no-undefined-tailwind-utility` 的同一份判定:`qijenchen-ds-init` 建的專案跑 `npm run governance:check`
+(`GOV-UNDEFINED-UTILITY-001`,讀同一份 `tailwind-utility.cjs`,見下方規則表下一段)。
+
+該不該發布:該。世界級設計系統的 lint 規則都發布成可安裝套件給產品用 —— Atlassian
+[`@atlaskit/eslint-plugin-design-system`](https://atlassian.design/components/eslint-plugin-design-system/)、Polaris
+[`stylelint-polaris`](https://polaris-react.shopify.com/tools/stylelint-polaris)、Carbon
+[`stylelint-plugin-carbon-tokens`](https://github.com/carbon-design-system/stylelint-plugin-carbon-tokens);
+本外掛也已備好單獨安裝的找法(`lib/ds-tailwind-utility.js` 第 2 種:從專案根解析已安裝的 `@qijenchen/design-system`)。
+
+**這一版不接進發版鏈的理由**(兩條都要先解,順序如下):
+
+1. **npm 上第一次建出這個套件要擁有者本人登入,發版鏈做不到。** DS 的發版只用 npm Trusted Publishing(GitHub Actions 的 OIDC,不帶任何 npm token):
+   `scripts/tools/release-npm-publish.mjs:3`、`:106`(`assertTokenlessNpmEnvironment`,帶 npm 寫入憑證就停,
+   `scripts/tools/release-npm-lib.mjs:401-406`)、`.github/workflows/release.yml:278-282`(environment `npm-release`、`id-token: write`)。
+   Trusted Publisher 在 npmjs.com 該套件的設定頁設定(<https://docs.npmjs.com/trusted-publishers>),套件建出之後才設得了;
+   2026-10 起可用 `npm stage publish` 建新套件,但要本機登入的工作階段或 granular access token,而且第一版要維護者手動放行
+   (<https://github.blog/changelog/2026-10-02-npm-staged-publishing-now-supports-creating-new-packages>)。
+   這是擁有者帳號的動作(`infra/governance/release-workflow.json:8-13` humanOnly 的 login / credential-reference)。
+   在擁有者建出套件、設好 Trusted Publisher 之前就把它列進發版鏈,下一次 `release:auto` 的 `publish-npm` 會在這個新名字失敗 ——
+   排在發布順序後面:前面的套件已經發出去、整版讀回紅;排在最前面:整版發不出去。兩種都是發版壞掉。
+2. **發版鏈是封閉的三包,接第四包是整條鏈的改動,不是加一行。** 三包寫死在:發布清單與順序 `scripts/release-bom-contract.mjs:9-18`、
+   打包 `.github/workflows/release.yml:127-134`、發布前檢查 `scripts/tools/release-npm-lib.mjs:625`(`size !== 3`)、
+   全新專案讀回 `scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs:70`、機器正本 `infra/governance/release-workflow.json:139-143`,
+   以及**隨 DS 出貨給產品的** `governance-check.mjs`(`scripts/governance-check.mjs:2539` `releasePackages`,逐位元組出貨成
+   `ds-canonical/fork/consumer/governance-check.mjs`,產品的治理鎖檔 `upgradeTrust` 跟著變);另有本套件自己要補的兩處:
+   `package.json` 沒有 `repository`(帶 provenance 發布時 npm 要 package.json 寫明公開的來源 repo,
+   <https://docs.npmjs.com/generating-provenance-statements>;其他三包都有,例 `packages/governance/package.json:3`)、版號 0.1.0-beta.1 不在同版號同步清單
+   (`scripts/generators/sync-version-to-all-manifests.mjs:24-28`)。
+
+**解除條件**:擁有者在 npmjs.com 建出 `@qijenchen/eslint-plugin-design-system`,並在它的設定頁加 Trusted Publisher
+(GitHub Actions、repo `ajenchen/design-system`、workflow `release.yml`、environment `npm-release`)。做完後照 BL-593 把它接進
+`design-system / governance / storybook-config` 同一條發布與讀回(同版號、同一份 release BOM、同一輪讀回),之後產品才裝得到。
+發布前的另一個前提已完成:五條規則的單元測試在 CI 必跑(BL-433,`.github/workflows/ci.yml` verify-static「ESLint plugin rule tests」)。
+
+## 安裝(發布之後)
+
+目前裝不到(見上一節);發布之後:
 
 ```bash
 npm install -D @qijenchen/eslint-plugin-design-system eslint
@@ -92,3 +132,6 @@ cd packages/eslint-plugin
 npm install   # 只裝 devDependency eslint(測試用)
 npm test      # node --test "tests/*.test.js"(Node 21+ 的 --test 吃 glob,不吃 bare directory)
 ```
+
+CI 每個 PR 在 verify-static 第 a 格跑同一組(`.github/workflows/ci.yml`「ESLint plugin rule tests」,BL-433);
+本機交件時 `scripts/gates/static/ci-steps-for-changes.mjs` 改到本資料夾的檔就會列出這一步。
