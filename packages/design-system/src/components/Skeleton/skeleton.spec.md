@@ -102,4 +102,5 @@ Skeleton 是**純視覺 loading placeholder**,預設 ARIA 行為:
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `circular-progress.spec.md`
+- `data-table.spec.md`
 - `progress-bar.spec.md`
