@@ -1083,7 +1083,7 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 //
 // 本層改成**幾何保證**:已掛載的列必然是連續一段 `[first.start, last.end]`,這段以外的整個虛擬高度
 // 一次鋪成骨架底。覆蓋 = 上帶 ∪ 已掛載段 ∪ 下帶 = 整個捲動區,**恆真,與時序無關**。
-// 用兩塊 CSS 圖案(上帶 / 下帶)而不是真列:未掛載區可以有幾十萬 px 高,鋪**真列**是無上限的主執行緒工作;
+// 用兩塊圖案(上帶 / 下帶)而不是真列:未掛載區可以有幾十萬 px 高,鋪**真列**是無上限的主執行緒工作;
 // 圖案是靜態的、建一次、不進逐幀路徑(逐幀只動兩帶的 `top` / `height`),而且 Chrome 只光柵化預繪區內的那一段。
 //
 // **「gradient 是一張貼圖、零逐幀工作,所以不可能造成卡頓」這句是錯的,2026-09-14 實測推翻。**
@@ -1118,14 +1118,30 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 //     換不到零空白:4 倍降速 10-15 幀空白,且空白數隨元素數單調上升(0 個 → 0 幀、7,000 個 → 10-15 幀),
 //     因為鋪 DOM 本身就是主執行緒工作。2026-09-15 連同 `?skeleton=bars` 開關一起拆除(見下方結案)。
 //
-// **現行寫法:未掛載區兩帶(上帶 / 下帶),每帶鋪每欄一層漸層色條 + 一層列底線。**
+// **現行寫法(2026-12-19 起,BL-731):未掛載區兩帶(上帶 / 下帶),每帶裡一個 `<svg>`:一條跟帶同寬的直虛線(實段 1px = 列底線)
+// + 每欄一條直的虛線(實段 = 色條)。** 2026-12-19 以前是每欄一層漸層色條 + 一層列底線漸層,畫的是同一份圖案
+//(逐像素對照的結果:governance/planning/2026-12-17-bl011-scroll-performance-evidence.md「4-14」)。
 // 覆蓋 = 上帶 ∪ 已掛載段 ∪ 下帶 = 整個捲動區,**恆真,與時序無關**。逐幀路徑上只有兩帶各自的
-// `top` / `height`。光柵成本(真頁面 `roadmap-all-in-one` 視窗 + 預繪區 9,800px:46.06ms,main 2.60ms)
-// 已知且接受 —— 它不是任何實測症狀的來源(見下方結案)。
+// `top` / `height`;節點數 = 欄數 + 4,不隨高度增加(與上面被拆掉的 DOM 骨架不同)。
 // 視覺消費既有 SSOT,不自創:bar 用 `--muted`(= `Skeleton` 的 `bg-muted`)、幾何抄 `renderShellRow`
 // 的 `h-3 w-3/5`(系統欄 `h-4 w-4`)、列底線用 `--divider`(同真列的下分隔線:data-table.css `[role="row"][data-row-divider]`)、
-// 已知落差:漸層畫不出 `Skeleton` 的 `rounded-md` 圓角 —— 12px 高的 bar 在快速捲動下看不出來,而且這一層只出現在
+// 已知落差:虛線的實段是直角,沒有 `Skeleton` 的 `rounded-md` 圓角 —— 12px 高的 bar 在快速捲動下看不出來,而且這一層只出現在
 // 「本來會是全白」的地方。
+//
+// **為什麼從漸層換成虛線(2026-12-19;同機數字與量法:同一份證據檔「4-14」)**:
+// 下方 2026-09-15 結案寫「光柵成本已知且接受」,針對的是 hover 那個症狀;這裡是另一個症狀 —— 慢機器(或降速)快捲時
+// 合成器自己往前捲,畫面幾乎都在這一層上,最前緣那一排磚來不及畫完,那一幀就缺圖(畫成底色 = 快捲閘的空白帶)。
+// 漸層光柵時逐像素計算;虛線的實段是實心矩形,每塊磚(256×256)的光柵時間約是漸層的十分之一。
+//
+// **結構上有三件事不能改(各有量過的反例,留檔免得有人重試;數字在「4-14」)**:
+//   1. **一帶只有一個 `<svg>`,線自己不帶 `transform`。** 色條的位置有一段隨格內距 token(`--table-cell-px`)變,JS 拿不到它的 px,
+//      所以那一段只能交給 CSS。試過「每條線各帶一個 CSS transform」與「每欄一個用 CSS `left` 定位的小 `<svg>`」:畫面一樣,
+//      但大步距捲動(每步 280px)時每隔幾步整帶重畫,重畫的磚數是下面這個寫法的兩倍多。現行寫法把隨 token 變的那一段
+//      收成**兩個群組位移**(資料欄一組、系統欄一組,見 `unmountedSkeletonStyle` 裡的算式),線自己的 x 只有 px ——
+//      重畫的磚數與「位置全用 px」的對照組相同。
+//   2. **列底線那條線的線寬要剛好等於帶寬**(帶宣告成容器、線寬 `100cqw`)。線寬寫成固定大值(20 萬 px)、列區 1,600 萬 px 高時
+//      每塊磚的光柵時間比漸層還貴。
+//   3. 「帶只當裁切窗、圖案放在位置不動的內層」沒有量得到的好處(重畫的磚數相同),所以用單純的結構(`<svg>` 直接鋪滿帶)。
 
 /**
  * 2026-09-15 結案:user 回報:分支 hover 33ms、main 17ms(轉述)**不是程式碼造成的**。
@@ -1135,7 +1151,8 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
  *   main(github.io)     893 幀全 17ms,0 個長幀,來源「無」
  * `thin-client-min.js` 不在我們的建置裡,是那台機器的網路/安全產品對 `*.netlify.app` 注入的遠端隔離 thin client
  *(逐幀 rAF + WebSocket 同步)。github.io 在白名單、本地渲染。三個組合的唯一變數是**網域**。
- * 因此兩天內為此做的實心色條畫法(`?skeleton=bars`)已拆除;漸層是唯一畫法。留下的量測結論仍成立
+ * 因此兩天內為此做的實心色條畫法(`?skeleton=bars`)已拆除;漸層是唯一畫法(2026-12-19 起改成 SVG 虛線,
+ * 為的是另一個症狀 —— 降速快捲時最前緣缺圖,見上方「為什麼從漸層換成虛線」)。留下的量測結論仍成立
  *(真頁面光柵漸層 46.06ms vs 實心 5.92ms、DOM 骨架換不到零空白),但它們解的不是這個症狀。
  * 教訓收進 M32 錨例 (h):**跨網域/跨主機的效能比較無效,先歸因(長幀 script 來源)再消融**。
  */
@@ -1143,25 +1160,39 @@ const unmountedSkeletonStyle = (
   cols: { id: string; getSize: () => number }[],
   resolvedWidths: Map<string, number>,
   pitch: number,
-): React.CSSProperties => {
-  const image: string[] = []; const size: string[] = []; const position: string[] = []; const repeat: string[] = []
+): {
+  divider: React.CSSProperties
+  data: { x: number; style: React.CSSProperties }[]
+  system: { x: number; style: React.CSSProperties }[]
+  dataShift: React.CSSProperties
+  systemShift: React.CSSProperties
+} => {
+  // 列分隔線:少了它整片 bar 讀不出「這是一列一列」。用真列同一條 token。
+  // 一條跟帶同寬的直線(帶是容器,`100cqw` = 帶寬;線放在正中),實段只有 1px、落在每一列的最後 1px。畫在最前面 = 墊在色條底下。
+  const line = Math.max(0, pitch - 1)
+  const divider: React.CSSProperties = { stroke: 'var(--divider)', strokeWidth: '100cqw', strokeDasharray: `1 ${line}`, strokeDashoffset: -line }
+  const data: { x: number; style: React.CSSProperties }[] = []
+  const system: { x: number; style: React.CSSProperties }[] = []
   let x = 0
   for (const c of cols) {
     const w = resolvedWidths.get(c.id) ?? c.getSize()
     const sys = isSystemColumn(c.id)
     const bh = sys ? 16 : 12
     const top = Math.max(0, Math.round((pitch - bh) / 2))
-    image.push(`linear-gradient(to bottom, transparent 0 ${top}px, var(--muted) ${top}px ${top + bh}px, transparent ${top + bh}px 100%)`)
-    size.push(`${sys ? '16px' : `calc((${w}px - 2 * var(--table-cell-px)) * 0.6)`} ${pitch}px`)
-    position.push(`calc(${x}px + var(--table-cell-px)) 0`)
-    repeat.push('repeat-y')
+    // 每欄一條直線:畫在色條的水平中心、線寬 = 色條寬;實段 = 色條高,往下錯開 top 讓實段落在色條的位置。
+    const bar: React.CSSProperties = { stroke: 'var(--muted)', strokeDasharray: `${bh} ${Math.max(0, pitch - bh)}`, strokeDashoffset: -top }
+    // 色條 = 從「欄左緣 + 格內距」起、寬 bw 的一段。中心裡隨格內距變的那一段放在群組位移(下方 dataShift / systemShift),線自己的 x 只有 px:
+    //   系統欄  bw = 16px                       中心 = x + 格內距 + 8      = (x + 8)       + 1 × 格內距
+    //   資料欄  bw = (w − 2 × 格內距) × 0.6      中心 = x + 格內距 + bw / 2 = (x + w × 0.3) + 0.4 × 格內距
+    if (sys) system.push({ x: x + 8, style: { ...bar, strokeWidth: '16px' } })
+    else data.push({ x: x + w * 0.3, style: { ...bar, strokeWidth: `calc((${w}px - 2 * var(--table-cell-px)) * 0.6)` } })
     x += w
   }
-  // 列分隔線:少了它整片 bar 讀不出「這是一列一列」。用真列同一條 token。
-  const line = Math.max(0, pitch - 1)
-  image.push(`linear-gradient(to bottom, transparent 0 ${line}px, var(--divider) ${line}px ${pitch}px)`)
-  size.push(`100% ${pitch}px`); position.push('0 0'); repeat.push('repeat')
-  return { backgroundImage: image.join(','), backgroundSize: size.join(','), backgroundPosition: position.join(','), backgroundRepeat: repeat.join(',') }
+  return {
+    divider, data, system,
+    dataShift: { transform: 'translateX(calc(0.4 * var(--table-cell-px)))' },
+    systemShift: { transform: 'translateX(var(--table-cell-px))' },
+  }
 }
 
 // ── TruncatedText ── 2026-07-19:truncate+tooltip 引擎 + presentation 已抽成 SSOT primitive
@@ -4187,9 +4218,9 @@ function DataTableInner<TData extends RowData>(
    * 修前只畫 `rows[0]` 一份:第一列沒有操作(回 null)或比較少,右區就只有第一列那麼寬,其他列的按鈕被裁掉。
    * 「畫出來的列」= 沒有虛擬捲動時這一頁的全部列,有虛擬捲動時虛擬範圍裡的列(含 overscan,與表身同一份 `rowVirtualItems`);
    * 空表 0 份。每列一份元素快取(列身分與 rowActions 都沒變就回同一個元素):捲動時範圍裡留著的列直接 bail out,只畫新進範圍的列。
-   * **捲動中沿用捲動前的範圍,停下後才換**(虛擬化器 isScrolling,最後一個 scroll 事件後 isScrollingResetDelay 250ms 才轉 false、觸發重畫):
+   * **捲動中沿用捲動前的範圍,停下後才換**(虛擬化器 isScrolling,最後一個 scroll 事件後 isScrollingResetDelay(= `SCROLL_END_MS`,150ms)才轉 false、觸發重畫):
    * 捲動的每一幀不多畫一份操作鈕(快速捲動的主執行緒成本,data-table-scroll-cost 量的就是這個);代價是捲動途中新進範圍的列若操作比較多,
-   * 停下前那 250ms 內可能被裁【AI 推導】,停下後一定齊(I43 量的是靜止狀態)。
+   * 停下前那 150ms 內可能被裁【AI 推導】,停下後一定齊(I43 量的是靜止狀態)。
    */
   const liveActionsIdxKey = !hasRowActions ? '' : useVirtual ? rowVirtualItems.map((v) => v.index).join(',') : `all:${rows.length}`
   const frozenActionsIdxKeyRef = React.useRef(liveActionsIdxKey)
@@ -6534,12 +6565,34 @@ function DataTableInner<TData extends RowData>(
       if (total > last.start + last.size) bands.push({ key: 'after', top: last.start + last.size, height: total - last.start - last.size })
     }
     const pitch = Math.max(1, Math.round(resolvedEstimate))
+    // 這一區的骨架帶:每帶一個 <svg> = 列底線 + 兩個群組(資料欄 / 系統欄)。為什麼是這個結構 → unmountedSkeletonStyle 檔頭「結構上有三件事不能改」
+    const skeletonBands = (cols: typeof leftCols) => {
+      if (bands.length === 0) return null
+      const skeleton = unmountedSkeletonStyle(cols, resolvedWidths, pitch)
+      return bands.map((band) => (
+        <div
+          key={band.key}
+          aria-hidden="true"
+          data-row-shell-band={band.key}
+          className="absolute left-0 w-full"
+          style={{ top: band.top, height: band.height, pointerEvents: 'none', containerType: 'inline-size' as React.CSSProperties['containerType'] }}
+        >
+          <svg className="absolute inset-0 size-full" shapeRendering="crispEdges">
+            <line x1="50%" x2="50%" y1="0" y2="100%" style={skeleton.divider} />
+            <g style={skeleton.dataShift}>
+              {skeleton.data.map((l, i) => <line key={i} x1={l.x} x2={l.x} y1="0" y2="100%" style={l.style} />)}
+            </g>
+            <g style={skeleton.systemShift}>
+              {skeleton.system.map((l, i) => <line key={i} x1={l.x} x2={l.x} y1="0" y2="100%" style={l.style} />)}
+            </g>
+          </svg>
+        </div>
+      ))
+    }
     // 一個面板的內容:這一區的骨架帶 + 每列一個定位用的外層元素(絕對定位 + top;量高只掛在中間那一份)
     const panelRows = (side: 'left' | 'center' | 'right', cols: typeof leftCols, out: Map<number, React.ReactNode>) => (
       <>
-        {bands.map((band) => (
-          <div key={band.key} aria-hidden="true" data-row-shell-band={band.key} className="absolute left-0 w-full" style={{ top: band.top, height: band.height, pointerEvents: 'none', ...unmountedSkeletonStyle(cols, resolvedWidths, pitch) }} />
-        ))}
+        {skeletonBands(cols)}
         {list.map((vr) => (
           <div
             key={rows[vr.index].id}
