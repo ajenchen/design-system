@@ -12,6 +12,8 @@
 # @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 shadcn compat alias**(`bg-popover` / `text-muted-foreground` / `bg-accent` 等)」 sha:7e3afe9d5fa3
 # @implements node_modules/@qijenchen/design-system/src/components/AppShell/app-shell.spec.md#帳號入口(Account entry) 「**Rule:帳號入口只能出現一次**(視覺 SSOT,同 WorkspaceBrand)」 sha:d867267bb1f0
 # @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「`any` 使用 | P0 | grep `: any` / `as any`」 sha:bfdef1483333
+# @implements node_modules/@qijenchen/design-system/src/components/Columns/columns.spec.md#禁止事項 「**兩個 `w-1/2` / `basis-1/2` 或沒有窄寬退路的 `grid-cols-2` 排兩塊** —— 寫死各占一半,窄了每塊被擠到 240 以下」 sha:fd28be744943
+# @implements node_modules/@qijenchen/design-system/src/components/Columns/columns.spec.md#機械強制 「沒有前綴的 `grid-cols-2`(含 `grid-cols-[1fr_1fr]`、`grid-cols-[repeat(2,…)]`)而同一個 className 沒有任何帶前綴的 `grid-cols-*` 退路,或同一層兩個以上沒有前綴的 `w-1/2` / `basis-1/2`(`Skeleton` 的佔位寬不算)→ 擋」 sha:f5dfe7d5fbf8
 
 set -uo pipefail
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
@@ -251,6 +253,102 @@ if header_account and footer_user and not multi_mode:
   || governance_hook_integrity_fail 'consumer quality account-entry scanner failed'
 if [ "$ACCOUNT_DUP" = "DUP" ] && ! has_rationale '@account-entry-allow'; then
   add_violation 'duplicate account entry: SidebarHeader account menu + SidebarFooter user area coexist; app-shell.spec.md 帳號入口只能出現一次(primary-sidebar → SidebarFooter / primary-header → globalHeader 右);escape @account-entry-allow: <rationale>'
+fi
+
+# 寫死各占一半的左右兩塊(2026-12-19 BL-724;columns.spec.md「禁止事項」「機械強制」):兩塊並排用 <Columns>,看那一區自己的寬,
+# 放不下(每塊 < 240)就上下排。擋兩種寫法(遮掉註解後判,豁免標記對原文判):
+#   (A) 沒有前綴的 grid-cols-2(含 grid-cols-[1fr_1fr]、grid-cols-[repeat(2,…)]、grid-cols-[minmax(0,1fr)_minmax(0,1fr)]),
+#       而同一個 className 沒有任何帶前綴的 grid-cols-*(`md:grid-cols-1`、`@lg:grid-cols-2`…)退路。「同一個 className」=
+#       JSX 開標籤的整段屬性;不在標籤裡(cn / cva / 常數)= 包住那個字串的那一對括號裡,沒有括號 = 那個字串本身。
+#   (B) 同一個父元素底下兩個以上的子元素 className 帶沒有前綴的 w-1/2 或 basis-1/2(<Skeleton> 的佔位寬不算)。
+#       父子靠開 / 關標籤配對(不跨 .map 回呼推算執行期的筆數:回呼裡只寫一個 w-1/2 元素不判 —— 認不出會有幾筆)。
+# 豁免:那一行或上一行(B 另認父元素那一行與它上一行)寫 `@columns-allow: <至少 8 個字的理由>`。
+# 零誤判界線:DS apps/template/src 實測 0 筆(2026-12-19);錨例 = 下游通知規則卡片(BL-724 evidence[0])兩個 w-1/2 → 擋。
+HALVES=$(ORIG_PATH="$FILE_PATH" python3 -c '
+import bisect, os, re, sys
+masked = sys.stdin.read()
+with open(os.environ["ORIG_PATH"], encoding="utf-8", errors="replace") as fh:
+    orig = fh.read().split("\n")
+allow = re.compile(r"@columns-allow:\s*(?!\*/)\S.{7,}")
+starts = [0] + [m.end() for m in re.finditer(r"\n", masked)]
+line_of = lambda pos: bisect.bisect_right(starts, pos) - 1
+def allowed(lines):
+    return any(0 <= j < len(orig) and allow.search(orig[j]) for i in lines for j in (i, i - 1))
+half = re.compile(r"(?<![\w:/\[\]!-])!?(?:w|basis)-1/2(?![\w/-])")
+two = re.compile(r"(?<![\w:/\[\]!-])!?grid-cols-(?:2|\[(?:1fr_1fr|repeat\(2,[^\]\s\"\x27`]*\)|minmax\(0,1fr\)_minmax\(0,1fr\))\])(?![\w\[-])")
+prefixed = re.compile(r"[\w\]\)]:!?grid-cols-")
+n = len(masked)
+def skip_string(i):
+    q = masked[i]; i += 1
+    while i < n and masked[i] != q:
+        i += 2 if masked[i] == "\\" else 1
+    return i + 1
+def tag_end(i):
+    depth = 0
+    while i < n:
+        c = masked[i]
+        if c in "\"\x27`": i = skip_string(i); continue
+        if c == "{": depth += 1
+        elif c == "}": depth -= 1
+        elif c == ">" and depth <= 0: return i
+        i += 1
+    return n
+tags, stack, members = [], [], {}
+tag_re = re.compile(r"<(?:(/)|(?<![A-Za-z0-9_$)\]]))(?:([A-Za-z][\w.]*)(?=[\s>/])|(?=>))")
+pos = 0
+while True:
+    m = tag_re.search(masked, pos)
+    if not m: break
+    closing, name = m.group(1) == "/", m.group(2) or ""
+    end = tag_end(m.end())
+    attrs = masked[m.end():end]
+    if closing:
+        if any(t["name"] == name for t in stack):
+            while stack.pop()["name"] != name: pass
+        pos = end + 1; continue
+    node = {"name": name, "line": line_of(m.start()), "start": m.end(), "end": end, "parent": stack[-1] if stack else None}
+    tags.append(node)
+    if half.search(attrs) and name.split(".")[-1] != "Skeleton":
+        key = id(node["parent"]) if node["parent"] else 0
+        members.setdefault(key, (node["parent"], []))[1].append(node)
+    if not attrs.rstrip().endswith("/"): stack.append(node)
+    pos = end + 1
+hits = []
+for parent, kids in members.values():
+    if len(kids) < 2: continue
+    lines = [k["line"] for k in kids] + ([parent["line"]] if parent else [])
+    if not allowed(lines): hits.append("L%d 同一層 %d 個 w-1/2 / basis-1/2" % (kids[1]["line"] + 1, len(kids)))
+def enclosing(pos):
+    for t in tags:
+        if t["start"] <= pos < t["end"]: return masked[t["start"]:t["end"]]
+    depth, i = 0, pos
+    while i > 0:
+        i -= 1
+        c = masked[i]
+        if c == ")": depth += 1
+        elif c == "(":
+            if depth == 0: break
+            depth -= 1
+    if i > 0 or masked[0:1] == "(":
+        d, k = 0, i
+        while k < n:
+            if masked[k] == "(": d += 1
+            elif masked[k] == ")":
+                d -= 1
+                if d == 0: return masked[i:k + 1]
+            k += 1
+    lo = max(masked.rfind(q, 0, pos) for q in "\"\x27`")
+    hi = min([x for x in (masked.find(q, pos) for q in "\"\x27`") if x >= 0] or [n])
+    return masked[lo + 1:hi]
+for m in two.finditer(masked):
+    if prefixed.search(enclosing(m.start())): continue
+    if allowed([line_of(m.start())]): continue
+    hits.append("L%d %s 沒有窄寬退路" % (line_of(m.start()) + 1, m.group(0)))
+print(" | ".join(hits[:5]))
+' <<< "$ANY_MASKED" 2>/dev/null) \
+  || governance_hook_integrity_fail 'consumer quality side-by-side halves scanner failed'
+if [ -n "$HALVES" ]; then
+  add_violation "hard-coded side-by-side halves (${HALVES}): blocks fixed at w-1/2 / basis-1/2, or grid-cols-2 without a narrow fallback, get squeezed below 240px when their region narrows; use <Columns> — it stacks the two blocks when the region is narrower than 2 × 240 + --layout-space-loose(columns.spec.md「版面規則」;真有理由:那一行或上一行寫 // @columns-allow: <至少 8 個字的理由>)"
 fi
 fi
 # ── 1 結束 ──

@@ -23,7 +23,7 @@
  * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**再窄也不水平溢出**:W 比 240 還窄時每塊 = W,不撐出捲動。」 sha:7441ebb410b4
  * @implements packages/design-system/src/components/Columns/columns.spec.md#七個情境 「| — | 490 | 上下排,每塊 490(並排每塊只有 237) |」 sha:743085b326cc
  * @implements packages/design-system/src/components/Columns/columns.spec.md#狀態疊加 「| 任一 | W < 240 | 上下排,每塊 = W,不溢出 | 同左 |」 sha:1f2c6ea4c379
- * @implements packages/design-system/src/components/Columns/columns.spec.md#機械強制 「每次都跑對照組(寫死兩欄、下限改小、間距拿掉),沒紅 = 儀器失效」 sha:24a2a8f056b1
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#機械強制 「每次都跑對照組(寫死兩欄、下限改小、間距拿掉),沒紅 = 儀器失效」 sha:f5dfe7d5fbf8
  * @implements-reviewed 2026-12-19: width-container.spec.md「版面規則」的「沒有下限」那一條補一句指向 columns.spec.md(BL-724:裡面左右兩塊放不下時改上下排改由 DS 定);本檔引的內容寬、置中與兩側 loose 三句一字未改,版心段判定不用改
  * @implements-reviewed 2026-12-16: 規則 1 段加「內容要最大寬時」一段(BL-586,WidthContainer);原本引用的「任何內容左右 padding 最終 = loose」一字未改,本檔另加版心段量新的那一句(上一行宣告),CASES 的左右判定不用改
  * @gate-contract

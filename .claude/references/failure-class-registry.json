@@ -159,6 +159,13 @@
    "status": "protected",
    "landedAt": "2026-08-02",
    "note": "beta.107 清零 components/**/*.spec.md 的 @benchmark-unverified debt；check_benchmark_citation.sh 在 PreToolUse 禁止 component spec 新增逐句／blanket／citation-allow escape，外部 claim 必附 direct inline evidence，否則改寫成 DS-internal rationale"
+  },
+  {
+   "id": "handcraft-side-by-side-halves",
+   "name": "寫死各占一半的左右兩塊(那一區變窄時不換排)",
+   "status": "protected",
+   "landedAt": "2026-12-19",
+   "note": "BL-724:產品端 check_consumer_code_quality.sh 擋同一層兩個沒有前綴的 w-1/2 / basis-1/2、或沒有窄寬退路的 grid-cols-2(豁免 @columns-allow);DS 端提供 Columns(columns.spec.md),由 header-content-sides-invariant.mjs 並排段量門檻兩側"
   }
  ],
  "defenses": [
@@ -1075,7 +1082,10 @@
    "id": "hook:check_consumer_code_quality.sh",
    "trigger": "pr-ci",
    "reason": "T4",
-   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界",
+   "catches": [
+    "handcraft-side-by-side-halves"
+   ]
   },
   {
    "id": "hook:check_datatable_invariants.sh",
@@ -3418,7 +3428,7 @@
  {
   "ref": "packages/design-system/src/components/Columns/columns.spec.md#何時不用",
   "sha": "b11499280295",
-  "reason": "AI 仍要做:三塊以上、欄位標籤在左、key / value 清單、並排輸入框、操作列溢出不用 Columns 的判斷是內容語意;寫死各占一半改用 Columns 那一列是寫法判斷"
+  "reason": "AI 仍要做:三塊以上、欄位標籤在左、key / value 清單、並排輸入框、操作列溢出不用 Columns 的判斷是內容語意;寫死各占一半那一列由產品端檢查(check_consumer_code_quality.sh)擋,見同檔「機械強制」"
  },
  {
   "ref": "packages/design-system/src/components/Columns/columns.spec.md#近親元件分界",
@@ -3437,8 +3447,9 @@
  },
  {
   "ref": "packages/design-system/src/components/Columns/columns.spec.md#禁止事項",
-  "sha": "a01cb912563e",
-  "reason": "AI 仍要做:四條都是寫法判斷;用 style / className 改掉換排或間距、放三塊以上在 DS 範例裡會讓 header-content-sides-invariant.mjs 並排段的門檻兩側或間距紅,視窗斷點那條是選用判斷"
+  "sha": "fd28be744943",
+  "rest": true,
+  "reason": "第一條(寫死各占一半)由 check_consumer_code_quality.sh 在產品端擋(@implements 引文);其餘三條 AI 仍要做:用 style / className 改掉換排或間距、放三塊以上在 DS 範例裡會讓 header-content-sides-invariant.mjs 並排段的門檻兩側或間距紅,視窗斷點那條是選用判斷"
  },
  {
   "ref": "packages/design-system/src/components/Columns/columns.spec.md#邊界案例",
@@ -3462,7 +3473,7 @@
  },
  {
   "ref": "packages/design-system/src/components/Columns/columns.spec.md#機械強制",
-  "sha": "24a2a8f056b1",
+  "sha": "f5dfe7d5fbf8",
   "rest": true,
   "reason": "引文以外是閘與檢查的盤點、量法與開發提醒的說明(與 header-content-sides-invariant.mjs 檔頭並排段同一份)"
  },

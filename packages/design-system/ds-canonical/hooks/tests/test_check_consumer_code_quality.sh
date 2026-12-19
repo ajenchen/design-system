@@ -117,6 +117,36 @@ if [ "$got" -ne 2 ] \
   exit 1
 fi
 
+# 2026-12-19(BL-724;columns.spec.md「禁止事項」「機械強制」):寫死各占一半的左右兩塊 → 擋;有窄寬退路 / 不是兩塊並排 / 附理由 → 不擋
+# 錨例 = 下游通知規則卡片的原寫法(BL-724 evidence[0])
+printf 'export const Rules = () => (\n  <div className="flex gap-[var(--layout-space-loose)]">\n    <div className="w-1/2">Email 通知</div>\n    <div className="w-1/2">站內通知</div>\n  </div>\n)\n' > "$FILE"; expect 2 halves-two-w-1-2-anchor
+printf '<div className="flex"><section className="basis-1/2 p-4" /><section className="basis-1/2 p-4" /></div>\n' > "$FILE"; expect 2 halves-two-basis-1-2
+printf '<div className="grid grid-cols-2 gap-[var(--layout-space-loose)]"><Card /><Card /></div>\n' > "$FILE"; expect 2 halves-grid-cols-2
+printf '<div className="grid grid-cols-[1fr_1fr]"><Card /><Card /></div>\n' > "$FILE"; expect 2 halves-grid-cols-1fr-1fr
+printf '<div className="grid grid-cols-[repeat(2,minmax(0,1fr))]"><Card /><Card /></div>\n' > "$FILE"; expect 2 halves-grid-cols-repeat-2
+printf '<div className={cn("grid grid-cols-2", className)}><Card /><Card /></div>\n' > "$FILE"; expect 2 halves-grid-cols-2-in-cn
+printf 'const twoUp = cva("grid grid-cols-2 gap-4")\n' > "$FILE"; expect 2 halves-grid-cols-2-in-cva
+# 對照組(不擋)
+printf '<div className="grid grid-cols-1 md:grid-cols-2"><Card /><Card /></div>\n' > "$FILE"; expect 0 halves-viewport-prefixed-only
+printf '<div className="grid grid-cols-2 @max-md:grid-cols-1"><Card /><Card /></div>\n' > "$FILE"; expect 0 halves-grid-cols-2-with-fallback
+printf '<div className="grid grid-cols-12 grid-cols-20"><Card /></div>\n' > "$FILE"; expect 0 halves-other-col-counts
+printf '<div className="h-2 bg-muted"><div className="w-1/2 h-2 bg-primary" /></div>\n' > "$FILE"; expect 0 halves-single-w-1-2-progress
+printf '<div className="flex"><div className="md:w-1/2" /><div className="md:w-1/2" /></div>\n' > "$FILE"; expect 0 halves-prefixed-w-1-2
+printf '<div className="space-y-2"><Skeleton className="w-1/2 h-4" /><Skeleton className="w-1/2 h-4" /></div>\n' > "$FILE"; expect 0 halves-skeleton-placeholders
+printf '<div><div><div className="w-1/2" /></div><div><div className="w-1/2" /></div></div>\n' > "$FILE"; expect 0 halves-different-parents
+printf '<ul>{rows.map((r) => <li key={r.id} className="w-1/2">{r.name}</li>)}</ul>\n' > "$FILE"; expect 0 halves-one-element-in-map
+printf 'export const V = () => <div>{/* 以前是 grid-cols-2 與兩個 w-1/2 */}<Columns><A /><B /></Columns></div>\n' > "$FILE"; expect 0 halves-comment-mention
+printf 'const isSmall = a < b && c > d\n' > "$FILE"; expect 0 halves-comparison-not-tag
+printf '// @columns-allow: 匯出 A4 報表固定兩欄,紙張寬度不會變\n<div className="grid grid-cols-2"><Card /><Card /></div>\n' > "$FILE"; expect 0 halves-escape-previous-line
+printf '<div className="flex"> {/* @columns-allow: 簽名欄固定左右兩格,列印版面不會變窄 */}\n<div className="w-1/2" /><div className="w-1/2" /></div>\n' > "$FILE"; expect 0 halves-escape-on-parent-line
+printf '// @columns-allow: 暫時\n<div className="grid grid-cols-2"><Card /><Card /></div>\n' > "$FILE"; expect 2 halves-escape-short-reason
+printf '<div className="grid grid-cols-2"><Card /><Card /></div>\n' > "$FILE"
+set +e
+payload | bash "$HOOK" >/dev/null 2>"$TMP/halves.stderr"
+set -e
+grep -qF '@columns-allow: <至少 8 個字的理由>' "$TMP/halves.stderr" && grep -qF '<Columns>' "$TMP/halves.stderr" \
+  || { echo "FAIL halves-teaches-columns-and-escape: stderr lacks <Columns> or the escape shape"; exit 1; }
+
 # 2026-12-06(BL-153):產品登記過的共用層 packages/<名>/src 同 app 的 src;沒登記 = 不在品質範圍(對照組)
 FILE="$TMP/packages/ui/src/Toolbar.tsx"
 mkdir -p "$(dirname "$FILE")" "$TMP/governance"
