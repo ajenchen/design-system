@@ -43,9 +43,10 @@
 // BL-706:同一份對話紀錄記了好幾筆的讀數只算一次(countLedgerReadings);判不出是哪一份紀錄的帶值讀數記量不到,不當成 0
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由 `scripts/tools/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0」 sha:510710efeb16
 // @implements-reviewed 2026-12-16: 合回 hooks 後 gate-reachability「改到的句子要有著落」逐句交代:「檢查的帳」第二條整句算改到(過半那一項加「這一版不滿 10 次就往前逐版加總到滿 10 次再判」),第三條加 retiredIn 一句。本檔真的在量的補宣告:checkLedger 的三種發現(stop-reword / zero-true-block / governance-share)進 findings,defenseMergeStop 對沒有未結待辦點名的發現一律停;governance-share 量的就是「其餘」= 不是 user 點名的治理那一份的佔比;stopChecks 有 retiredIn 的那一支在 pooledStopReadings 與連續零真擋兩處都跳過、不再點名。「在 `stopChecks` 記 `retiredIn`」是放寬或移除時 AI 要寫的欄位,沒寫的照判回覆文字算(fail-closed),沒有閘量有沒有寫,登 textOnlyRules
-// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」 sha:1d2e871d959a
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」 sha:632501408b58
 // @implements-reviewed 2026-12-16: 合回 quotes(v19)後「合回點」每版目標覆蓋核對那一句改成「從同檔 goals[] 的全部目標句往下重拆」並加包 × 目標表,整句算改到。本檔真的在量的只有核對模型:goalReviewRun 從合回點紀錄裡包名 goal-review 那一包讀出對話紀錄的模型,不等於 reviewerModel → goal-review/model-<版號> 發現(合併前停)。沒參與這一版規劃、推最後一輪前派、怎麼重拆與三題的內容本檔量不到(review.answers 有 A / B / C 三欄只是 goal-coverage.schema.json 的形狀),登 textOnlyRules
 // @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」那句沒變;alignmentReadings 讀合回點帳本 alignments 的 conflicts 只印「同目標不同項 N 個」讀數、不出發現,帳本形狀沒變,判定不用改
+// @implements-reviewed 2026-12-19: 合回點第一句改成「與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工)」(v22,BL-716:合回點本機另跑全庫靜態檢查,由 ci-steps-for-changes.mjs 與 check-placement.mjs 宣告);本檔量的目標覆蓋核對紀錄與 reviewerModel 那一句字沒變,判定不用改
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'

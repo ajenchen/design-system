@@ -10,6 +10,7 @@
 // @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「本機 / GitHub 怎麼分由 `scripts/lib/check-placement.mjs` 從實測算」 sha:70144a2a75b0
 // @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔引的句子一字未改,判定不用改
 // @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「慢的、跨包的、要瀏覽器的交唯一 PR 的 GitHub CI 依改動選 job 跑(同一個裁決在哪裡先拿到就放哪裡)」 sha:70144a2a75b0
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「本機跑得快」 sha:632501408b58
 // @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:分工那一句後半「慢的、跨包的、要瀏覽器的交唯一 PR 的 GitHub CI 依改動選 job 跑」就是本檔 classifyStep 的判序(要瀏覽器 / 只在 CI、跨包 → GitHub;其餘本機秒數 ≤ 門檻才本機),補宣告;判定沒改
 //
 // 判準(量測報告 (c)「同一個裁決在哪裡先拿到就放哪裡」,協調者 2026-12-15 轉 user 原話「會自動合理判準何時該放入 GitHub 何時本機？未來也會自動？」):
@@ -273,7 +274,9 @@ export function placementFindings(merges, { window = PLACEMENT_WINDOW } = {}) {
 //   B 量不到 → 有樣本的行不改判(照現行留本機;量不到不改判),沒樣本的照上一條交 GitHub;
 //   B 量得到 → 有樣本的行照實測秒數由小到大累加,累計 ≤ B 的本機,其餘 GitHub(寫明累計與 B)。
 //   量測模式(measure)→ 收的行全部本機、逐行記秒數(之後的合回點才有逐行樣本;一次性,收據帶去 --record --receipts)。
+// @value-source: governance/planning/2026-12-19-work-process-evidence-v22.md 「只取帳本最近 30 個有記首輪紅步驟的合回點」
 export const MERGE_POINT_BUDGET_WINDOW = 30
+// @value-source: governance/planning/2026-12-19-work-process-evidence-v22.md 「少於 10 個記沒量到」
 export const MERGE_POINT_BUDGET_MIN = 10
 
 const firstFailuresOf = (m) => (m?.ci?.firstFailures?.state === 'measured' && Array.isArray(m.ci.firstFailures.steps) ? m.ci.firstFailures.steps : null)

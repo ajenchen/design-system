@@ -12,7 +12,9 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「前置它自己跑」 sha:70144a2a75b0
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「先拿號,排第一而且拿到鎖才跑,跑完鎖與號都還(收據帶 `--lock-dir`,工具自己排)」 sha:70144a2a75b0
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「負載超過核心數 2 倍時的逾時記成沒量到」 value:HIGH_LOAD_FACTOR sha:70144a2a75b0
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「草稿 PR 依改動選 job」 sha:1d2e871d959a
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「草稿 PR 依改動選 job」 sha:632501408b58
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫」 sha:632501408b58
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工)」 sha:632501408b58
  * @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:本檔真的在量的幾句補宣告 ——「儀器失效(缺前置、缺瀏覽器、沙箱、高負載逾時)量不到的」(instrumentFailure / ENV_PREREQS / AUTO_PREP 建失敗,進收據 unmeasuredSteps)、「前置它自己跑」(AUTO_PREP)、「先拿號,排第一而且拿到鎖才跑,跑完鎖與號都還」(--lock-dir 的 acquireLock,只排收據那一把)、「負載超過核心數 2 倍時的逾時記成沒量到」(HIGH_LOAD_FACTOR)、「草稿 PR 依改動選 job」(--scope 的 selectJobs);判定沒改。「**hook 測試**(DS repo 專用)」只在 hook 那一句的欄名後加範圍標記,本檔引的 hook 句一字未改,判定不用改
  * @implements-reviewed 2026-12-16: 合回 quotes(v19)後「合回點」加搬段落例外「例外只有一種」、包 × 目標表「每個合回點把各包草稿的 `goalAlignment` 彙成一張包 × 目標表」,每版覆蓋核對改成「從同檔 goals[] 的全部目標句往下重拆」;都是共用檔草稿與每版核對的事,本檔引的「草稿 PR 依改動選 job」一字未改,--scope 依改動選 job 的判定不用改
  * @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「草稿 PR 依改動選 job」那句沒變,判定不用改
