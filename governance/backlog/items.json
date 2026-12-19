@@ -174,7 +174,7 @@
       ],
       "rootCause": "calendar-phase-2-not-built",
       "status": "blocked",
-      "verifiedAt": "f7f55380",
+      "verifiedAt": "2f991b841",
       "evidence": [
         "2026-12-01 重核(user 抓到本項沒回寫):packages/design-system/src/components/Calendar/calendar-views.spec.md:11「0.1.0-beta.154 第一批:API、週 / 日時間格(版面、時間欄、全天列、事件方塊、重疊與「+N」、現在時間線、點空白新增、鍵盤)、議程、檢視切換。**第二批(未做,BL-004)**:拖選新增…、時間格跨天拖…、顯示用時區 `timeZone`(D14)、月檢視週數點了切週檢視【Q10b(定)】」;calendar.tsx:439 `CalendarView = 'month' | 'week' | 'day' | 'agenda'`、:580-582 view / defaultView / onViewChange 已有",
         "下面 parts 的 Q12 / Q13 / Q13b / Q14b 已在 2026-11-28 答完並在 154 落地(拖選中的樣子已定:calendar-views.spec.md:148),只作歷史",
@@ -189,7 +189,8 @@
         "剩:拖選新增、時間格跨天拖、顯示用時區 timeZone(交棒,見 reports/select-calendar-impl-2.md 第五節)",
         "2026-12-04 e51caaaec:lib/i18n README 鍵清單補 calendar.goToWeek()(i18n-label-catalog 0)",
         "2026-12-04 PR #187 CI「overlay nested dismiss」第 0/5 片紅:efde52360 週數格整格 onClick 的略過判斷與日期格逐字相同,calendar-outside-dismiss 閘 month-cell-no-skip 突變錨點命中 2 次 → INSTRUMENT-FAIL。ci3 d4217e21d 錨點帶下一行 dayStopOf(e.currentTarget) 只認日期格;修前 1 / 修後 0,突變照舊紅月檢視 5 列。週數格整格點擊另由 calendar-month-invariant WN6-cell 量。",
-        "2026-12-05 夜:0.1.0-beta.160 協調者派出 BL-004 剩下三件(複本 b160-cal,另兩位做時區 / 跨天拖研究),user 說暫緩後全部停止;複本工作樹 0 改動、0 commit,研究沒有成果檔,沒有半成品"
+        "2026-12-05 夜:0.1.0-beta.160 協調者派出 BL-004 剩下三件(複本 b160-cal,另兩位做時區 / 跨天拖研究),user 說暫緩後全部停止;複本工作樹 0 改動、0 commit,研究沒有成果檔,沒有半成品",
+        "2026-12-19 協調者全掃該做卻沒排 168 的項(第 61 輪 2041c8cab 的 commit 訊息點名):本項維持暫緩不排 168,依據是 blockedReason 裡 user 原話「這可以放入暫緩等我說開始才開始」"
       ],
       "parts": [
         {
@@ -1722,7 +1723,7 @@
       "id": "BL-023",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "2f991b841",
       "oldIds": [
         "Q4a",
         "C9"
@@ -1740,7 +1741,7 @@
       ],
       "title": "拖曳影像就地渲染、不走 portal:樹或表格放在 Dialog / Sheet / Popover 裡拖曳時影像會被那一層封頂",
       "rootCause": "drag-overlay-not-portaled",
-      "valueGate": "recordOnly",
+      "valueGate": "①",
       "suggestion": "拖曳影像改 portal 到 body,並帶上拖曳元件所在處的 data-theme / data-density;閘延伸 layer-order-invariant(容器裡拖曳)與 drag-runtime-contract(remediation Q4a);C9 當時找不到重現,先寫重現再修",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):verifyCmd 重跑:grep -q 'zIndex={999}' tree-view.tsx → STILL-OPEN",
@@ -1748,7 +1749,8 @@
         "packages/design-system/src/components/DataTable/data-table.tsx:6111 與 TreeView/tree-view.tsx:1226 `<DragOverlay dropAnimation={null} zIndex={999}>`;tree-view.tsx 沒有 createPortal(grep -c 0)"
       ],
       "verifyCmd": "grep -q 'zIndex={999}' packages/design-system/src/components/TreeView/tree-view.tsx && echo STILL-OPEN || echo FIXED",
-      "fixedSignal": "FIXED"
+      "fixedSignal": "FIXED",
+      "orderReason": "排 0.1.0-beta.168(①:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G9/quality-design:拖曳影像仍就地渲染:tree-view.tsx:1374、data-table.tsx:7671 仍是 <DragOverlay zIndex={999}>,在 Dialog / Sheet / Popover 裡被那一層封頂、也不帶 data-theme / data-density;與世界級做法(portal 到 body)與 M3 不符,user 看得到。)。先前:"
     },
     {
       "id": "BL-024",
@@ -1843,19 +1845,20 @@
       "id": "BL-028",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "2f991b841",
       "oldIds": [
         "header-canonical.spec.md:88"
       ],
       "title": "產品端 chrome header 頭像尺寸要給一個可讀的公開名字(現在寫字面值 24)",
       "rootCause": "chrome-header-avatar-size-no-public-name",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "suggestion": "對外 API 命名屬工程(AGENTS.md「自主執行 canonical」;user 2026-11-28「你自己發現然後自己列的任務，那些不動 ssot ui/ux的就是照你建議自己逐步修好」):AI 照 naming-conventions 三重 test 定名、匯出,apps/template 改讀它;畫面不變",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:88 現寫「產品端(含 apps/template)仍寫字面值 size={24}:要給產品一個名字讀,是對外 API 命名,待定(BL-028)」",
         "2026-12-01 重核(main c706cbf7):apps/template/src/App.tsx:83 `<Avatar alt=\"Acme Product\" size={24} …>`;CHROME_HEADER_AVATAR_PX 仍是 @internal(patterns/header-canonical/chrome-header-avatar.ts:9),src/index.ts 沒有出口",
         "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:88「要給產品一個名字讀,是對外 API 命名,待 user 決定」;apps/template/src/App.tsx:83 `<Avatar … size={24}>`"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),本項 suggestion 引 user 2026-11-28 原話,不是只記錄:user 2026-11-28 原話(本項 suggestion 內引文)要求不動 UI/UX 的 AI 自發現項逐步自己修;recordOnly 與該原話牴觸,至少要排,不是只記)。先前:"
     },
     {
       "id": "BL-029",
@@ -2796,11 +2799,11 @@
       "id": "BL-057",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "2f991b841",
       "oldIds": [],
       "title": "規格與變更帳本裡「user + 日期 + 定 / 拍板 / 選 / 核准 / 採納」的句子,同一句沒有逐字原話或決策紀錄出處的既有 68 行(37 檔);寫入當下的 hook 只擋新寫進去的字,全樹沒有 CI 掃描",
       "rootCause": "spec-ledger-user-decision-provenance-debt",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "suggestion": "現在不大改規格文字(協調者指示:LS154 正在改 field-group.spec.md 的出處;價值閘:沒有 CI 紅、user 看不到)。之後兩步:(1) 照 scripts/benchmark-citation-invariant.mjs 的棘輪做法,把 lib/benchmark-citation.mjs 的 analyzeProvenance 接進全樹掃描,現況 68 行列成每檔一個數字的棘輪(只准變少),讓 CI 成為信任邊界;(2) 分批逐行補出處:查得到 user 原話就補逐字引文與出處,查不到就改寫成「AI 建議;user 未表態」或「AI 推導」—— 不得把沉默寫成 user 定的(M36(a))。注意:寫入當下 hook 對整檔 Write 會連帶擋到檔內既有的這幾行,動到這些檔時要先補出處。",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):全樹重跑(HEAD 22854e14):node 載入 packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs:232 analyzeProvenance(text, { path }),逐檔餵 git ls-files -- 'packages/design-system/src/**/*.spec.md' packages/design-system/ds-changes.json(102 檔)→ 74 行 / 37 檔沒有同一句出處(登記時 68 行 / 37 檔,增加 6 行);最多:data-table.spec.md 9、ds-changes.json 7、agent-panel-fab.spec.md / select-menu.spec.md / tabs.spec.md 各 4",
@@ -2808,7 +2811,8 @@
         "2026-12-01 重核(main c706cbf7):標題的「既有 68 行」數字已過期,實作時以重跑數字為準",
         "2026-11-28 GOV154 以 hooks/lib/benchmark-citation.mjs analyzeProvenance 掃 git ls-files 的 101 份 *.spec.md 與 ds-changes.json:68 行 / 37 檔沒有同一句的出處,沉默句引文 0 行;包含錨例 packages/design-system/ds-changes.json:552(0.1.0-beta.153「user 2026-11-27 定 T2 甲」)與同檔 :378、:384,以及 components/DatePicker/date-picker.spec.md:336、tokens/motion/motion.spec.md(3 行)等",
         "全樹清單重跑:node -e 載入 packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs 的 analyzeProvenance,逐檔餵 git ls-files -- 'packages/design-system/src/**/*.spec.md' packages/design-system/ds-changes.json 的整檔內容"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G16/quality-derive:規格與變更帳本裡『user + 日期 + 定/拍板/採納』句子沒有逐字原話或決策紀錄出處的既有 68 行(37 檔)沒清,寫入 hook 只擋新寫的、全樹沒有 CI 掃描。G16 原話正是『這個是妳自己推導的，不是我定義的吧？』:存量 68 行仍可能把 AI 推導寫成 user 定的(與 G-33 / BL-269 的 47 條是同一病的不同批,BL-269 沒涵蓋這 68 行)。)。先前:"
     },
     {
       "id": "BL-058",
@@ -4654,16 +4658,17 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "2f991b841",
       "title": "SelectMenu / Command(cmdk)滑鼠移到停用項上時,反白還停在上一個滑過的項目;DropdownMenu(Radix)同一動作會清掉反白 —— 兩種選單行為不一致(交接說要記,沒進正本)",
       "rootCause": "cmdk-hover-highlight-stays-on-disabled",
-      "valueGate": "recordOnly",
+      "valueGate": "①",
       "suggestion": "先在瀏覽器實測(讀碼推論);屬實就讓 SelectMenu / Command 滑到停用項時清反白,與 DropdownMenu 一致 + 閘",
       "evidence": [
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Command/command.tsx:664 停用項 `data-[disabled=true]:pointer-events-none`;:667-669 反白只在 cmdk Item 的 onPointerMove → select() 時搬",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Command/command-disabled-reason.tsx:45「cmdk 對停用項把 onPointerMove 設成 undefined」;Command 全檔沒有離開清單 / 停用項時清反白的處理(grep pointerleave 0 筆)",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):讀碼推論;要在建好的 storybook 滑過 SelectMenu「選項狀態」範例的停用項實測一次再定修不修"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(①:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G9/quality-design:SelectMenu / Command(cmdk)滑到停用項反白不清、DropdownMenu 會清:兩種選單行為不一致(command.tsx:664-669 讀碼推論)。尚未實測,實測屬實則違反『一致的 DS 設計語言』;缺:瀏覽器實測一次。)。先前:"
     },
     {
       "id": "BL-135",
@@ -5863,17 +5868,18 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "375164f8",
+      "verifiedAt": "2f991b841",
       "title": "只剩:行事曆有來源的兩張視覺基準(calendar-event-sources-month.png / calendar-event-sources-week.png)由協調者在最後分支提交 rebake-request.json、user 對重拍審查包說「可以改」後寫入 curated 基準;場景與 test-only 週檢視夾具已在 0.1.0-beta.162 加上",
       "rootCause": "visual-baseline-missing-calendar-source-strip-and-period-title",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "suggestion": "在 scripts/visual-assertions.json / curated 場景加一則有 eventSources 的月檢視(有底色 + 只有色條兩種)與一則週檢視(含 1.5 小時方塊色條四角 + 標題「2026年7月」);新增場景的基準圖照 rebake-request 流程交 user「可以改」。未排版本(等協調者在最後分支提交 rebake-request.json、user 對重拍審查包說「可以改」)",
       "evidence": [
         "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-02 0.1.0-beta.158 重拍審核包(run 46780999606):calendar-event-team / publishing / empty 三張只有星期列(11-29 WEEKDAY-HEAD-PLAIN)與文字色差,看不到 158 的來源色條與標題;user 問「所以意思是你給我一個本來規格就沒有變的圖？」",
         "2026-12-02 更正(user 指出「有時段的事件有吧？」):curated 三張行事曆場景**有**有時段事件的色條(沒設來源、用事件自己的顏色,例「上午10:00 設計審查」),BAR-2PX 改色條幾何後這三張會變;本列沒涵蓋的只有「有底色長相上的來源色條」與週 / 日 / 議程縮短後的標題",
         "2026-12-12 cal2 包:scripts/visual-assertions.json 加兩則場景(design-system-components-calendar-展示--sidebar-date-navigator-and-sources → calendar-event-sources-month.png;新 test-only 夾具 SourceStripWeekBaselineProbe → calendar-event-sources-week.png,週 7/5–7/11 含時間格方塊與全天列的來源色條);本機 visual-audit --static --scope=component:Calendar --no-diff --no-a11y exit 0(5 個場景、對比 / 幾何 / 渲染錯誤皆 0);候選圖 notes/b162/reports/cal2-shots/bl186-candidate-*.png(1440×900,macOS,只供預覽,不是 Ubuntu 基準)。新場景在基準寫入前,每週 Visual Regression 會記 diff error。"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G14/quality-regress:行事曆有來源(月 / 週檢視)兩張視覺基準仍沒有(infra/governance/baseline/visual/curated/ 只有 calendar-event-empty / publishing / team 三張,沒有 calendar-event-sources-*):這是 user 要求的行事曆修正(2026-12-02『header 顏色對齊,行事曆修正和setup做一做就發版』)新做的畫面,沒基準 = 之後改壞沒人)。先前:"
     },
     {
       "id": "BL-188",
@@ -7874,15 +7880,16 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "84eb821f7",
-      "valueGate": "recordOnly",
+      "verifiedAt": "2f991b841",
+      "valueGate": "③",
       "title": "data-table-known-defects.spec.md H / I / N 列寫「CI 是 overlay 捲軸」,與 data-table.spec.md「2026-10-13 更正」(CI 改 15px classic)不符;M / N / K 列狀態疑已過時",
       "rootCause": "known-defects-ledger-not-reverified",
       "suggestion": "逐列重跑對應的閘,照實改狀態;不能只改字",
       "evidence": [
         "0.1.0-beta.160 knowledge-prune S1 逐字讀(/private/tmp/claude-501/prune-S1-notes.md)",
         "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:不是誤判(同 BL-263):規格把 CI 捲軸寫成 overlay、與 data-table.spec.md 2026-10-13 更正不符,是個別過期句;規劃 ssot 塊沒有程式 → 規格方向的組成。"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G9/quality-conflict:data-table-known-defects.spec.md H/I/N 列寫『CI 是 overlay 捲軸』,與 data-table.spec.md「2026-10-13 更正」(CI 改 15px classic)互相矛盾,M/N/K 列狀態疑已過時:兩份規格互相衝突、舊結論沒跟著新裁示改(也是 G2『不能用舊的』在規格上的實例)。要逐列重跑對應的閘再改狀態。)。先前:"
     },
     {
       "id": "BL-265",
@@ -10490,7 +10497,7 @@
       "status": "open",
       "rootCause": "hook-baseline-product-file-debt",
       "title": "會擋的 hook 搬進 PR CI 後,基準裡有 36 格在產品檔(預覽看得見的檔):真違規 17 格、規格寫了理由但沒寫 hook 認的豁免字樣 14 格、需要人判 5 格;都被基準凍住,不讓 CI 紅,但也沒有人在清",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "suggestion": "一次清:(1) 豁免字樣 14 格(O1 O2 O6 O7 O8 O10 S3 S5 P2 P4 P6 N2–N4)補 hook 認的豁免註解與規格出處,行為不變;(2) 真違規 17 格:O4 探針頁小標改用 ExampleSection(依據只剩 tutorial-page.tsx:493,typography.spec.md:27 那半句不成立);V3–V5、V8、V9 非模態浮層 story 加開啟機制或寫 @overlay-open-skip 指向已截到開啟外觀的那一則(M15);V6 Sidebar 家族沒有任何一則截到 sidebar.stories.tsx 的選單與 tooltip,只能補開啟機制、不能寫 skip;V7 tooltip.principles 外層的 DialogTrigger 屬模態浮層(story-rules.md:89)不得加 defaultOpen,tooltip 開啟外觀已在 tooltip.anatomy;R3 R4 展示層說明拿掉 prop 名;R5 R6 補 @story-baseline 出處並比對組裝;N5–N8 四檔程式裡已寫用原料色的理由(標示框第 3、4 色沒有語意色可選 = 規格空白,color.spec.md:48 原料色只給 Tag / Avatar)→ 先補規格再判;N9 scroll-area 換 --info / --success;(3) 需人判 5 格:O3 perf 診斷面板留(加豁免)或連 story 一起移除,S1 S2 S4 S6 間距補規格依據或改 token。清掉的格子同 PR 從基準移除(基準只准縮)。改到預覽看得見的說明文字要上檢視頁。",
       "evidence": [
         "tmp/wip-2026-11-25-backup/notes/b161/reports/trig2a-impl.md「產品真問題」58 格逐格表(檔:行、判定、依據);trig2a 核對者 reports/trig2a-review.md 必修 1 要求逐筆判定",
@@ -10498,7 +10505,8 @@
         "核對者再驗(reports/trig2a-review.md「再驗」附註)更正 4 格依據:O4、V6、V7、N5–N8;V6 比原判重 —— Sidebar 家族沒有任何一則 story 截到 sidebar.stories.tsx:106、:582-583 的選單與 tooltip(anatomy 的 5 處命中是側欄收合狀態),只能補開啟機制,不能寫 skip 指向別則",
         "2026-12-17 tbl 包(這一項本身的工作沒動,規格核對非必修 18 記在這裡):寫入後檢查 check_overlay_open_focus_escape_probe.sh(ds-canonical 的 hooks 資料夾)的豁免字樣 @overlay-open-skip 是「檔案內容有它就整段放行」;這一包把 RoadmapAllInOne 的列操作選單原樣搬位置時照檢查給的修法加了一行這個字樣(DataTable 的範例檔 data-table.stories.tsx),之後有人整檔寫入這個範例檔時,新加的浮層也不會被這支檢查看到。這一包沒有改檢查本身"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G9/quality-design:會擋的 hook 搬進 PR CI 後基準凍住 36 格在『預覽看得見的產品檔』,其中真違規 17 格(O4 探針頁小標、V3–V5/V8/V9 非模態浮層 story 沒有開啟外觀(M15)、V6 Sidebar 家族…)、14 格規格已寫理由卻沒寫 hook 認的豁免字樣、5 格要人判:已知漂移被凍結、沒人在清,與 G9『避免漂移』相違(不改變元件畫面,所以是弱到中的擋)。)。先前:"
     },
     {
       "id": "BL-318",
@@ -13473,7 +13481,8 @@
         "dverify 2026-12-09 PR #190 預覽(建置自 ab59e744),Storybook 外框(manager)開 Combobox「展示」說明頁、逐一點開量 欄位 vs 選單:視窗 640(預覽區 370)→ 一般範例欄位 228、選單 240,左緣齊、右緣凸出 12(16 處);「分組與最小寬」選單 320 放不下被推回視窗,左緣往左偏 29、右緣凸出 91;同一寬度開單獨範例(預覽區同 370;量了一般、搜尋、選項前綴、分組與最小寬 4 則 6 個觸發點)→ 欄位 338 / 288、選單同寬,左右都齊;「分組與最小寬」選單 320 從左緣齊著往右多 120、沒被推。視窗 720(預覽區 420)起說明頁一般範例也齊(欄位 278)(scratchpad dverify/b-cb-manager-narrow.json、b-canvas-370.json)",
         "說明頁欄位寬 ≈ 預覽區寬 − 142(375 → 233、370 → 228、420 → 278),單獨範例 ≈ 預覽區寬 − 32(375 → 343、370 → 338):欄位窄過 240 的門檻說明頁在預覽區約 382px、單獨範例約 272px —— 這段寬度之間正好是「說明頁不齊、單獨範例齊」",
         "其餘條件都齊(左緣差 0、間距 8±0.3):iframe 說明頁 768 / 1024 / 1440、外框 1024 / 1280 / 1440、Firefox 1280 / 1440、裝置像素比 2、開後捲 120、defaultOpen 範例等 3 秒 / 8 秒與整頁捲 600、觸發點貼視窗上 / 下緣、範例框工具列放大兩下(transform scale 1.5625)/ 縮小兩下(0.64)、祖先只有單位矩陣 transform;協調者 probe5(390 / 768 / 1000 / 1440)同。沒測:Safari(本機沒裝 WebKit)、user 本機",
-        "照設計就不齊、說明頁與單獨範例一樣的三種(不是 user 說的差別):「分組與最小寬」欄位 200、選單 320(寬視窗右緣多 120);「在表格裡」欄標題選單靠右對齊(左緣 −164);「不限 + 窄欄位換行」欄位 176、選單 240"
+        "照設計就不齊、說明頁與單獨範例一樣的三種(不是 user 說的差別):「分組與最小寬」欄位 200、選單 320(寬視窗右緣多 120);「在表格裡」欄標題選單靠右對齊(左緣 −164);「不限 + 窄欄位換行」欄位 176、選單 240",
+        "2026-12-19 協調者全掃該做卻沒排 168 的項(第 61 輪 2041c8cab 的 commit 訊息點名):本項重現的情況照現行規格(select-menu.spec.md:86 選單寬 = max(欄位寬, 240))可能不是錯,還沒排版本;收尾決策頁前由協調者判是 bug 還是照規格"
       ],
       "quoteCoverage": [
         {
@@ -13483,7 +13492,7 @@
           "reason": "窄視窗條件下重現、原因照現行規格(evidence);等 user 確認看到的是不是這個情況再決定改不改,還沒有落地處"
         }
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-376",
@@ -18558,8 +18567,8 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "d944c7adb",
-      "valueGate": "recordOnly",
+      "verifiedAt": "2f991b841",
+      "valueGate": "②",
       "title": "檢視頁發布閘把 Claude Docs 的工具名寫死成 mcp__claude_ai_Claude_Docs__*:connector 名不同的環境(本 session 是 mcp__<id>__batch)hook 不會被派到",
       "rootCause": "registrations.json:51 與 review-page-guard.mjs:52-54 各手寫一份工具名、沒有測試把兩邊綁在一起;入口測試直接指定群組,沒測「這個工具名會不會被派到這個 hook」(M37:拿名字當性質)",
       "suggestion": "派送改認 Docs 工具的形狀(server 名可變、工具名 batch / update / create)或由 adapter 產生器依 provider 實際的工具名產 matcher;補「實際工具名 → 派到 review-page 守門」的兩面對照。判只記:本版發布檢視頁只走 claude-artifacts(matcher 有列、hook 派得到);改用 Docs 發布前要先修",
@@ -18569,7 +18578,8 @@
       "goalLink": {
         "block": "takeover",
         "component": "take-page"
-      }
+      },
+      "orderReason": "排 0.1.0-beta.168(②:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G8/take-page:檢視頁發布閘 matcher 寫死 mcp__claude_ai_Claude_Docs__*(packages/design-system/ds-canonical/hooks/registrations.json:51 仍是),本 session 實際的 Docs 工具名是 mcp__<id>__batch/update/create,hook 派不到:改用 Docs 發布檢視頁時『由機器決定放哪些、不該看的不放』的守門整條失效。G)。先前:"
     },
     {
       "id": "BL-468",
@@ -25309,8 +25319,8 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "textless-inline-primitive-sits-on-text-baseline",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:DS 內只出現在規格矩陣的表格格子與一則展示的觸發點,沒有第一行對齊規則管它,不是 user 看得到的對齊錯、CI 不紅、user 沒要求;dl2 包 M10 同族掃描發現)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G12/miss-similar:Avatar、Rating 直接放進文字行時以盒底坐基線、那一行多 3.59–5px / 1.5–3.59px(DS 自己的 avatar size-matrix、state-behavior、trigger-showcase、rating color-matrix 等範例實量,0.1.0-beta.168 dl2 包 M10 掃描);這是 168 已修(BL-623 / MultiPersonDisplay align-top)那一類)。先前:先前定在 169 版(recordOnly:DS 內只出現在規格矩陣的表格格子與一則展示的觸發點,沒有第一行對齊規則管它,不是 user 看得到的對齊錯、CI 不紅、user 沒要求;dl2 包 M10 同族掃描發現)",
       "title": "Avatar、Rating 的根是沒有字的行內盒(inline-flex):直接放進一段文字的行框裡(例:水平 DescriptionList 的值、一般段落)時以盒底坐在字的基線上,那一行多出字母下伸那一截(實量 Avatar 3.59–5px、Rating 1.5–3.59px)",
       "suggestion": "(1) 先確認兩者的規格有沒有「直接放進文字行」的用法:Avatar 在列裡用 ItemAvatar / ItemPrefix;Rating 規格「元件只有內容高,列高交給所在的列」只寫了 Field 與 flex 列;(2) 要支援就照 MultiPersonDisplay 的 align-top(person-display.tsx),或等 BL-599 一行高格子收成一份後改用它;比一行高的(Avatar 24、Rating md 24)放進 21px 的行要置中溢出、不撐高(description-list.spec.md「標籤與值的對齊」);(3) 會改規格矩陣表格格子的畫面(變矮),要宣告;掃描探針做法見 BL-598 evidence",
       "goalLink": {
@@ -25692,8 +25702,8 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "prefix-taller-than-two-lines-boundary-cases",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:改名前就有、畫面不變,不是 user 看得到的錯、CI 不紅、user 沒要求;bl608 包規格核對 r1 必修 2 的後半與非必修 1 / 2)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G9/quality-conflict:『前綴比兩行字高:字對前綴置中』新條件的三個邊界沒寫清:(a) FileItem rich 有進度條那一態不走本段,file-item.spec.md 卻稱它『24px 規則的例外』,照新條件它其實歸本段 —— 兩份規格互相矛盾;(b) ProfileCard subtitle 可省略時沒說明;(c) 換欄後是否改走另一段。規格自相矛盾 = 判準不是『一翻兩瞪眼』。)。先前:先前定在 169 版(recordOnly:改名前就有、畫面不變,不是 user 看得到的錯、CI 不紅、user 沒要求;bl608 包規格核對 r1 必修 2 的後半與非必修 1 / 2)",
       "title": "「前綴比兩行字高:字對前綴置中」新條件的三個邊界還沒寫清楚怎麼判:(a) FileItem rich 有進度條那一態不走本段寫法,file-item.spec.md 卻把它說成「24px 規則的例外」,照新條件它其實歸本段;(b) ProfileCard 的 subtitle 可以不傳,沒有說明時新條件沒有說明那一行可算;(c) 清單列的 ItemAvatar 用 size 換一欄(例:快速找 sm / md 的列換 lg = 40)會超過那一列的兩行字高(35.8 / 38.6),照新條件該歸本段,ItemAvatar 卻一律走 24px 閾值公式(item-anatomy.tsx)",
       "suggestion": "三題都先查規格既有立場(item-anatomy.spec.md「Avatar 尺寸選擇」「可以調的地方」、file-item.spec.md 進度條那一節、profile-card.spec.md)與程式現況,規格推得出就照修規格或程式;(c) 若換欄後要改走哪一段會改變既有畫面,才整理前後圖交 user 拍板(product-ui-ux-decision)",
       "goalLink": {
@@ -26427,8 +26437,8 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "horizontal-dd-direct-avatar-baseline-stretch",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:DS 範例與已知產品都沒有在水平 DescriptionItem 直接放頭像 —— 頭像值都用 PersonDisplay / MultiPersonDisplay,已對齊;沒有 user 看得到的錯、CI 不紅、user 沒要求。收法要依頭像尺寸另選,不塞進 168)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G12/miss-similar:水平 DescriptionItem 值裡直接放頭像:列比純文字列高 8px、頭像中線低 1.5px(規格「標籤與值的對齊」寫列高 = 純文字列),量具 BL-623 修正前後相同(只修了直式)。同一族(行內盒坐基線)直式修了、橫式留著;DS 範例與已知產品都用 PersonDisplay,所以沒人看到。規格與實作不符、公開 API 可直接踩到。)。先前:先前定在 169 版(recordOnly:DS 範例與已知產品都沒有在水平 DescriptionItem 直接放頭像 —— 頭像值都用 PersonDisplay / MultiPersonDisplay,已對齊;沒有 user 看得到的錯、CI 不紅、user 沒要求。收法要依頭像尺寸另選,不塞進 168)",
       "title": "水平 DescriptionItem 值裡直接放的頭像(沒包一行高格子)照基線放:列比純文字列高 8px、頭像中線比標籤那一行低 1.5px(規格「標籤與值的對齊」說值以頭像開頭要置中在第一行、列高 = 純文字列)",
       "suggestion": "照「標籤與值的對齊」做法第 3 點同一條式子:dd 底下直接放的頭像靠行頂、上下各收 (1lh − 頭像高)/2(Tag 用 line-bleed 收固定的 md 高;頭像高要跟著 data-avatar-size,或規格改寫成頭像值一律用 PersonDisplay 並由閘擋);description-item-first-line 水平那一面照直式的做法由量具插一格直接放的頭像,加對照組",
       "goalLink": {
@@ -26485,8 +26495,8 @@
       "kind": "engineering",
       "rootCause": "advisory-reason-truncated-report-only-policy",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:兩個只報告政策 report-render-only-reference / report-protected-base-verifier 只在 DS 自己的 CI 用 —— ci.yml:1029 / 1237 / 1370 / 4866、visual-regression.yml:319 —— 只報告不擋、使用端看不到;不是看得到的錯、CI 不紅、user 沒要求)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G12/miss-similar:scripts/lib/governance-dependency-bootstrap.mjs:117 仍是 String(...).slice(0, 600) 截理由;41635a43a 修掉的使用端收據 400 字截斷是同一寫法,相似 bug 掃描(simbug-168 族 8)15 處裡判定同族的只剩這一處 —— 一行修法、有現成對照組寫法(test-setup-governance.mjs 兩面)。同族只修一處留一處 = G12)。先前:先前定在 169 版(recordOnly:兩個只報告政策 report-render-only-reference / report-protected-base-verifier 只在 DS 自己的 CI 用 —— ci.yml:1029 / 1237 / 1370 / 4866、visual-regression.yml:319 —— 只報告不擋、使用端看不到;不是看得到的錯、CI 不紅、user 沒要求)",
       "suggestion": "照 41635a43a 的改法：拿掉 :117 的 .slice(0, 600),理由照原樣;收據的 reason 同一個值。對照組照 test-setup-governance.mjs 那兩面(選現在放行的列、拿掉後逐列要指名;把截斷放回去要紅)",
       "evidence": [
         "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168.md 族 8):rg -uu 找給人看的理由 / 訊息被 .slice(0, N≥10) 截字,scripts/lib、scripts/*.mjs、fork/consumer/lib、hooks/lib 共 15 處;同族只有 :117(同一支稽核的錯誤訊息 = :600 組出的逐則 not-in-allowlist:<網址> 清單);:1580 / :1611 是單一錯誤、run-provider-hook 與 provider-hook-output-transport 是單筆 stderr / 遙測長度上限、其餘是 sha 短碼,不同族"
@@ -26523,8 +26533,8 @@
       "kind": "engineering",
       "rootCause": "fixed-height-single-border-centered-half-pixel",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:影像縮圖實量原位與補 1px 兩次截圖,縮圖上緣那幾列像素完全相同 —— Chrome 把縮圖框對齊整數像素;沒有回報、user 沒要求)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G12/miss-similar:FileViewer 縮圖列(file-viewer.tsx:620 h-24 + border-t + items-center)與 BL-634 頁首同根因(縮圖上緣落 16.5px 半像素);影像縮圖實量原位與補 1px 畫面相同,非影像縮圖沒量。判不出會不會有畫面差(缺:非影像縮圖(副檔名字 + 圖示)原位 / 補 1px 兩種墨水位置差分量,照 header-tabs-slot-invariants H2 的量法)。同根因兄弟)。先前:先前定在 169 版(recordOnly:影像縮圖實量原位與補 1px 兩次截圖,縮圖上緣那幾列像素完全相同 —— Chrome 把縮圖框對齊整數像素;沒有回報、user 沒要求)",
       "suggestion": "先量非影像縮圖(副檔名字 + 圖示)在原位與補 1px 兩種情況的墨水位置(照 BL-634 header-tabs-slot-invariants H2 的差分量法);有差才照 BL-634 在縮圖列補 pt-px(置中格 = 96 − 2),連同 file-viewer.anatomy.stories.tsx:136 / :500 兩張示意圖",
       "evidence": [
         "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168.md 族 11):把同一個 className / cn() / cva() 的字串合起來判「h-N 或 h-[…] + items-center + 只有 border-b 或 border-t」,601 支 ts/tsx 命中 7 處;對照組 = bl634 還沒合的 chrome-header.tsx:177 / :205 被點名。實量(ds168-rail 的 Storybook 建置,FileViewer 展示--event-photos-collection 開啟):縮圖列框高 96、上框線 1px,縮圖上緣離列頂 16.5px(絕對 820.5);注入縮圖列 padding-top:1px 後上緣 821,兩次截圖縮圖上緣那幾列像素相同(819–820 外框、821 起影像)"
@@ -26561,8 +26571,8 @@
       "kind": "engineering",
       "rootCause": "instrument-premise-stale-after-modal-pointer-change",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:現在不紅、沒有誤判證據;POC 不在 CI;不是看得到的錯、user 沒要求)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G2/ssot-trace:BL-481 把 modal 擋指標改由遮罩本身擋以後,hover-color-pair-invariant.mjs:123 的『pointer-events 是 none 就跳過』前提不再成立(遮罩底下的元件現在不是 none),量具還用舊前提 —— 正是 G2『改過 SSOT,相關檢查不能用舊的去檢查』;現在範圍內沒有開著 modal 的 story,所以是『沒量到』而非誤紅(M37 第八種形狀:沒觀察到 ≠ 沒發生)。)。先前:先前定在 169 版(recordOnly:現在不紅、沒有誤判證據;POC 不在 CI;不是看得到的錯、user 沒要求)",
       "suggestion": "hover-color-pair:下次有瀏覽器時在範圍內放一則開著的 Dialog 跑一次,看會不會誤紅;會紅就改成判「這個點最上面是不是遮罩」(照 a0083f176 layer-order 的改法)。POC 的說明改成現況或標明是 37180ed14 之前的量法",
       "evidence": [
         "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168-overlay.md A5-4、A5-5;主報告族 5):全庫找 body pointerEvents 與 aria-modal 共 28 行、12 個檔;三支閘(layer-order、layout-body-edges、header-content-sides)已改成量性質本身;escape-and-focus-contract 讀行內樣式判 Radix 收完了沒,仍成立、不同族"
@@ -26755,8 +26765,8 @@
       "kind": "engineering",
       "rootCause": "field-text-half-pixel-odd-inner-gap",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:不是新出的錯 —— 欄位自己的幾何,DS 裡框落整數的欄位一直是這樣;CI 不紅;user 沒提。要改就得動「第一行中線」原則或欄位高 / 行高 token,是產品／UI 的取捨,不在 BL-634 範圍)",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(②:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G14/quality-regress:BL-634 修頁首後協調者實量:FileViewer open-snapshot 右上角縮放欄位『94%』修前框 9.5–37.5、輸入框 13–34、框內上空 8 下空 7;修後框 10–38、輸入框 13.5–34.5、上空 9 下空 6 —— 這一塊字在框裡低了 1px(整張圖只有這一塊 198 像素變)。是 168 的修正改了既有畫面,而不是原本就這樣;要不要接受屬產品 / UI 取捨(甲 / 乙兩路都動既有規則)。)。先前:先前定在 169 版(recordOnly:不是新出的錯 —— 欄位自己的幾何,DS 裡框落整數的欄位一直是這樣;CI 不紅;user 沒提。要改就得動「第一行中線」原則或欄位高 / 行高 token,是產品／UI 的取捨,不在 BL-634 範圍)",
       "suggestion": "兩條路都會動到已定的規則,先量再決定要不要問 user:(甲)維持現狀 —— 值的中線 = 欄頂 + 欄高 ÷ 2(packages/design-system/src/components/Field/_field-contract-probes.tsx:155,CI 由 scripts/gates/browser/reading-context-invariant.mjs G1-V 量),捨入交給瀏覽器,框落整數時字低 0.5px;(乙)sm / md 上下內距改成不對稱(上少 0.5、下多 0.5),框落整數時字畫在整數像素、比現在高 1px,但值的中線離欄高一半差 0.5px,G1-V 與 packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md「第一行中線」(:138)那條跨家族對齊原則都要跟著改,影響每一個 sm / md 欄位(Input、Select、Combobox、DatePicker…)與像素基線。要做先量 DS 全部欄位框頂落整數 / .5 的比例與兩案的 dpr 1 / 2 截圖,再以 product-ui-ux-decision 給 user(AGENTS.md#canonical-decision-authority)",
       "evidence": [
         "2026-12-18 BL-634 交件後協調者實量(本機 dpr 1、1440×900):FileViewer open-snapshot 右上角縮放欄位「94%」修前框 9.5–37.5、輸入框 13–34(整數)、框內上空 8 列下空 7 列;修後框 10–38(整數)、輸入框 13.5–34.5、上空 9 下空 6;整張圖只有這一塊 198 像素不同",
@@ -26980,8 +26990,8 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "element-anchor-before-trigger-trigger-ref-wins",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:目前沒有已知的消費端這樣寫 —— DS 自己的元件沒有、workspace 回報的寫法是 virtualRef;而且 BL-665 的可見判定守門落地後,這種寫法從「畫在視窗左上角」變成「藏起來」,不再畫錯位置;剩下的是位置要對,要改 PopoverAnchor / PopoverTrigger 的 ref 時序)",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(②:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G14/quality-regress:<PopoverAnchor asChild> 寫在 <PopoverTrigger> 前面時,在 @radix-ui/react-popper 1.4.3 / 1.5.0 上浮層位置不對(DS 依賴範圍 ^1.3.4 讓消費端 fresh 安裝就解到 popover 1.4.0):用同一寫法在鎖檔舊版對、新版錯 = 既有行為被範圍內升版弄壞。BL-665 的可見判定守門讓它從『畫在視窗左上角』變成『藏起來』,位置仍不對。沒有已知消費端)。先前:先前定在 169 版(recordOnly:目前沒有已知的消費端這樣寫 —— DS 自己的元件沒有、workspace 回報的寫法是 virtualRef;而且 BL-665 的可見判定守門落地後,這種寫法從「畫在視窗左上角」變成「藏起來」,不再畫錯位置;剩下的是位置要對,要改 PopoverAnchor / PopoverTrigger 的 ref 時序)",
       "goalLink": {
         "block": "quality",
         "component": "quality-classes"
@@ -27265,11 +27275,11 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "rootCause": "layout-kit-frame-detection-misses-top-layer-ring-in-grid-and-series",
       "title": "版面邊緣檢查數「並排的有框格子」與「一串條目都有框」時只看元素自己的邊框 / 底色 / 陰影:表格的外框線改畫在最上層之後,格子或條目本身是表格時數不到(現在沒有範例這樣排)",
       "suggestion": "擴既有的 scripts/gates/browser/header-first-gap-invariant.mjs 的 pageKit gridOf 與 scripts/gates/browser/layout-body-edges-invariant.mjs 的 framedAll:比照同一份 pageKit 其他判法先認 data-data-table-outer,或共用這一包加在 auditRegions 的 ringOf;對照組 = 兩張表格並排放進標 bounded 的無框區塊,修前紅「量不到完整外框」、修後綠。改完共用 pageKit 的三支檢查(header-first-gap、header-content-sides、layout-body-edges)都要重跑",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:全掃 1278 則範例沒有這種排法、判定綠,CI 不紅;不是 user 看得到的錯;哪天有人把兩張表格並排放進標 bounded 的無框區塊,這支檢查會誤紅,看得到、不會默默放過)",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G2/ssot-trace:layout-body-edges-invariant.mjs 的『標記造假應各紅一種』自我測試在 2b2aeeef1 上本機真建置那一段紅:表格外框改畫在最上層之後,『並排的有框格子 / 一串條目』只看元素自己的邊框 / 底色 / 陰影,格子本身是表格時數不到 —— 量具前提沒跟上外框畫法的改動(G2)。全掃 1278 則判定綠,所以平時看不到。判不出是否影響 CI(缺:CI 是否跑這支閘 selftest 的真建置那一段;若有跑,C)。先前:先前定在 169 版(recordOnly:全掃 1278 則範例沒有這種排法、判定綠,CI 不紅;不是 user 看得到的錯;哪天有人把兩張表格並排放進標 bounded 的無框區塊,這支檢查會誤紅,看得到、不會默默放過)",
       "goalLink": {
         "block": "quality",
         "component": "quality-regress"
@@ -27436,8 +27446,8 @@
       "kind": "engineering",
       "rootCause": "region-default-size-no-mechanism-hovercard",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:DS 裡寫錯的兩處 —— 內部範例與 ProfileCard 說明 —— 已在包 ovsizefam 照現行規格修掉,目前沒有看得到的錯、CI 不紅、user 沒要求;補機制是讓使用端不用記得寫)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G17/quality-downstream-ai:HoverCard 內容沒有『區域預設尺寸』機制:overlay-chrome-sizing.spec.md「Size canonical」表 HoverCard 列寫 body sm / footer sm,但只有 PopoverBody / PopoverFooter 做了機制,HoverCardContent 裡沒寫 size 的 Button 實量 32 / 36(應 28 / 32)。DS 自己寫錯的兩處已修,『讓使用端不用記)。先前:先前定在 169 版(recordOnly:DS 裡寫錯的兩處 —— 內部範例與 ProfileCard 說明 —— 已在包 ovsizefam 照現行規格修掉,目前沒有看得到的錯、CI 不紅、user 沒要求;補機制是讓使用端不用記得寫)",
       "suggestion": "HoverCardContent 內容根把 FieldSurfaceSizeBoundary 換成 FieldSurfaceSizeProvider kind=\"region\"(值 = 表上 HoverCard 列的 sm;最近一層勝,本身就擋掉外面的區域),overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」與「其他列不用」改寫,check-field-cascade-resolve 的 BOUNDARY_SITES / REGION_SIZE_TABLE、overlay-density-follows-trigger 夾具加 HoverCard 兩格(不寫 size = sm、明寫 md = md)與原始碼突變。同時把 ovsize 複述在約 20 處註解 / 規格 / 閘說明裡的「(PopoverBody / PopoverFooter)」區域清單改成指向 overlay-chrome-sizing.spec.md 那一段,否則每加一個區域就要改 20 處。注意:改成區域後,格子裡打開的懸浮卡片內沒寫 size 的控件從跟格子改成 sm(DS 內 0 處受影響,ProfileCard 的按鈕都明寫 sm)",
       "evidence": [
         "2026-12-18 ovsize 相似 bug 掃描(ds168-simbug 的 tmp/merge168/reports/simbug-168-ovsize.md 第一節):本機夾具量 HoverCard 內容裡沒寫 size 的 Button 標準 32 / 寬鬆 36、寫 sm 的 28 / 32、PopoverBody 裡沒寫 size 的 28 / 32;avatar.tsx hoverCard 型別 React.ReactNode;profile-card.tsx 檔頭教自訂動作寫不帶 size 的 Button(包 ovsizefam 已改)"
@@ -27833,8 +27843,8 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "defense-health-coordinator-cumulative-summed",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(不是 user 看得到的錯、CI 不紅、user 沒要求;改的是 release:status 的讀數算法,不在收尾臨時改)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G4/worth-stop:release:status 把協調者每個工作階段的累計讀數逐筆相加:0.1.0-beta.168 印協調者 135,978,052 token、M13 擋 831 次,同工作階段只取最後一筆是 10,851,585 / 63 次(約 12 倍),M10『25/26 只改說法』實際 5/6、樣本不到 10。這是 G4『不浪費 token…自動自我迭代』與 G1 的量具:讀數大 12 倍時『每道檢查划不划算』整張帳不能用,而且本項仍標『排)。先前:先前定在 169 版(不是 user 看得到的錯、CI 不紅、user 沒要求;改的是 release:status 的讀數算法,不在收尾臨時改)",
       "title": "release:status 把協調者每個工作階段的累計讀數逐筆相加:0.1.0-beta.168 印協調者新處理 135,978,052 token、M13 擋 831 次,同一工作階段只取最後一筆是 10,851,585 / 63 次(約 12 倍);結束前檢查 [M10]「擋 26 次、25 次只改說法」同樣是膨脹後的數(實際 6 次、5 次只改說法,樣本不足以判過半)",
       "suggestion": "協調者讀數是同一工作階段從頭累計(ledger 168 的 36 筆 coordinator.since 都是空的),scripts/lib/defense-health.mjs:603 判成不重疊就相加 —— 改成同一工作階段取最後一筆(或寫入時記 since 只記增量),再重算 168 各支結束前檢查的擋下數與只改說法比例,M10 等樣本夠了再照 rule-placement.md「檢查的帳」三選一",
       "goalLink": {
@@ -29286,6 +29296,12 @@
       "quote": "為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？",
       "goal": false,
       "reason": "追問;已登記為 BL-720 source[0](排程閘補洞),本則另作問句回答"
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "在線狀態點兩項\n這是啥",
+      "goal": false,
+      "reason": "問句:答 BL-425 / BL-426 是什麼與為何暫緩(user 2026-12-11「先不管」)"
     }
   ]
 }
