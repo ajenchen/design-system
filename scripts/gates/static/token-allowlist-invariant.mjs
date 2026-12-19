@@ -27,9 +27,9 @@
  *       同一棵樹重跑結果相同;不是抽籤的證明 = 改動前的 registry(35508c15)跑出 T1 1 筆、T3 9 個名字、T5 14 個色相。
  *   儀器失效(exit 2,印 INSTRUMENT-FAIL): 讀不到規格的框 / 讀不懂判定詞、讀不到 Tailwind 預設主題、從 hook 抽不出比對引擎、
  *       引擎跑不起來或回傳形狀不對 —— 不讀成通過。
- *   `--selftest`: 現況輸入(fork 換成正本)必綠;十種破法各自指名紅(registry 多放行 rounded-xs / 規格少一列(T1、T2 各一面)/ radius.css 值改 4px /
+ *   `--selftest`: 現況輸入(fork 換成正本)必綠;十一種破法各自指名紅(registry 多放行 rounded-xs / 規格少一列(T1、T2 各一面)/ radius.css 值改 4px /
  *       block 拿掉 rounded-4xl / 允許的 rounded-md 被塞進 block / 規格與 registry 一起加不存在的 text-helper /
- *       primitive 色相拿掉 magenta / _token_hygiene 色相拿掉 lime / fork 副本差一個字)。
+ *       primitive 色相拿掉 magenta / 沒有數字階的原料色拿掉 white / _token_hygiene 色相拿掉 lime / fork 副本差一個字)。
  *   純讀檔 + 一次次呼叫 python3 跑 hook 的引擎,不開瀏覽器、不量時間。
  *
  * 比對引擎:直接從 packages/design-system/ds-canonical/hooks/check_opacity_token_usage.sh 抽出 `<<'PY' … PY` 那一段 Python 執行
@@ -100,6 +100,15 @@ export function themeNames(themeText, ns) {
   return out
 }
 /** 色相:--color-<色相>-<數字>: */
+/** theme.css 裡沒有數字階的具體色 `--color-<名>: <值>`(white / black);transparent / current / inherit 不是色值,不算 */
+export function flatColorNames(cssText) {
+  const out = []
+  for (const m of cssText.matchAll(/--color-([a-z]+):\s*([^;]+);/g)) {
+    if (/^(?:transparent|currentcolor|currentColor|inherit|initial)$/.test(m[2].trim())) continue
+    if (!out.includes(m[1])) out.push(m[1])
+  }
+  return out
+}
 export function colorHues(cssText) {
   const out = []
   for (const m of cssText.matchAll(/--color-([a-z]+(?:-[a-z]+)*)-[0-9]+:/g)) if (!out.includes(m[1])) out.push(m[1])
@@ -203,7 +212,12 @@ export function check(input, engine) {
   if (!dsHues.length) throw new InstrumentError(`${PATHS.primitives}:讀不到任何 --color-<色相>-<數字>`)
   if (!twHues.length) throw new InstrumentError(`${PATHS.tailwindTheme}:讀不到任何 --color-<色相>-<數字>`)
   const hues = [...new Set([...dsHues, ...twHues])]
-  const huesClasses = hues.flatMap((h) => ['bg', 'text', 'border'].map((p) => `${p}-${h}-6`))
+  // 沒有數字階的原料色(Tailwind 預設的 --color-white / --color-black)同樣是寫死色值(2026-12-19 BL-654:以前只認「色相-數字」,bg-white 從縫裡過)
+  const flatColors = flatColorNames(input.themeText)
+  const huesClasses = [
+    ...hues.flatMap((h) => ['bg', 'text', 'border'].map((p) => `${p}-${h}-6`)),
+    ...flatColors.flatMap((h) => ['bg', 'text', 'border'].map((p) => `${p}-${h}`)),
+  ]
   const hit5 = blockedSet(huesClasses)
   const leak = huesClasses.filter((c) => !hit5.has(c))
   if (leak.length) P.T5.push(`原料色相當 utility 沒被 utility-registry 擋:${leak.join('、')} —— 補進 enforcement primitive-color-family 的色相(色相 ⊇ ${PATHS.primitives} ∪ Tailwind 預設)`)
@@ -293,6 +307,7 @@ function selftest(engine) {
     }],
     ['T5', 'bg-magenta-6', 'primitive 色相拿掉 magenta', { registryText: regText((r) => { const rule = r.enforcement.block.find((x) => x.id === 'primitive-color-family'); rule.pattern = rule.pattern.replace('|magenta', '') }) }],
     ['T5', 'lime', '_token_hygiene 色相拿掉 lime', { hygieneText: base.hygieneText.replace('|lime', '') }],
+    ['T5', 'bg-white', 'primitive 原料色拿掉沒有數字階的 white', { registryText: regText((r) => { const rule = r.enforcement.block.find((x) => x.id === 'primitive-color-family'); rule.pattern = rule.pattern.replace('|white', '') }) }],
     ['T6', 'utility-registry.json', 'fork 副本差一個字', { forkRegistryText: `${base.registryText} ` }],
   ]
   for (const [key, needle, what, over] of cases) {
@@ -313,7 +328,7 @@ function selftest(engine) {
     }
   }
   if (failures.length) { console.log('✗ token-allowlist selftest'); for (const f of failures) console.log(`   - ${f}`); return 1 }
-  console.log('✓ token-allowlist selftest:現況綠;十種破法各自指名紅;框不見 / 判定詞讀不懂 = 儀器失效')
+  console.log('✓ token-allowlist selftest:現況綠;十一種破法各自指名紅;框不見 / 判定詞讀不懂 = 儀器失效')
   return 0
 }
 

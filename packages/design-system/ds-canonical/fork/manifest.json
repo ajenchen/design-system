@@ -285,6 +285,7 @@
         "GOVERNANCE_PLUGIN_ROOT": "CLAUDE_PLUGIN_ROOT",
         "GOVERNANCE_TOOL_INPUT": "CLAUDE_TOOL_INPUT",
         "GOVERNANCE_CLOUD_SESSION": "CLAUDE_CODE_REMOTE",
+        "GOVERNANCE_SESSION_ENTRYPOINT": "CLAUDE_CODE_ENTRYPOINT",
         "GOVERNANCE_SESSION_ENV_FILE": "CLAUDE_ENV_FILE",
         "GOVERNANCE_BYPASS_SOLO_WORKFLOW": "CLAUDE_BYPASS_SOLO_WORKFLOW",
         "GOVERNANCE_BYPASS_DS_ANCHOR": "CLAUDE_BYPASS_DS_ANCHOR",
@@ -1344,7 +1345,8 @@
       "pathSuffixes": [
         ".ts",
         ".tsx",
-        ".stories.mdx"
+        ".stories.mdx",
+        ".css"
       ]
     },
     {
@@ -1425,7 +1427,8 @@
       "transcriptRequirement": "none",
       "pathSuffixes": [
         ".tsx",
-        ".ts"
+        ".ts",
+        ".css"
       ]
     },
     {
@@ -1691,6 +1694,7 @@
         "GOVERNANCE_PLUGIN_ROOT": "CLAUDE_PLUGIN_ROOT",
         "GOVERNANCE_TOOL_INPUT": "CLAUDE_TOOL_INPUT",
         "GOVERNANCE_CLOUD_SESSION": "CLAUDE_CODE_REMOTE",
+        "GOVERNANCE_SESSION_ENTRYPOINT": "CLAUDE_CODE_ENTRYPOINT",
         "GOVERNANCE_SESSION_ENV_FILE": "CLAUDE_ENV_FILE",
         "GOVERNANCE_BYPASS_SOLO_WORKFLOW": "CLAUDE_BYPASS_SOLO_WORKFLOW",
         "GOVERNANCE_BYPASS_DS_ANCHOR": "CLAUDE_BYPASS_DS_ANCHOR",

@@ -1188,6 +1188,12 @@
    "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
   },
   {
+   "id": "hook:check_session_message_route.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "本機桌面 session 也能用 mcp__claude-code-remote__send_message(不再回 elevated_session_untrusted_device),或協調流程不再對別的 session 傳訊時,交 /knowledge-prune 判退"
+  },
+  {
    "id": "hook:check_sidebar_avatar_canonical.sh",
    "trigger": "pr-ci",
    "reason": "T4",
@@ -1689,6 +1695,10 @@
   "check_review_page_publish.sh": {
    "kind": "action",
    "boundary": "判的是發布 artifact 當下的頁面內容(claude-artifacts 工具參數),不進 commit;沒有伺服器端邊界。候選與排除理由的確定性部分由 PR CI 的 node scripts/gates/static/user-review-page.mjs --check(帳本 reviewPage 形狀)與 --selftest 守"
+  },
+  "check_session_message_route.sh": {
+   "kind": "action",
+   "boundary": "判的是這次工具呼叫(mcp__claude-code-remote__send_message)與 session 本身的入口(CLAUDE_CODE_ENTRYPOINT / CLAUDE_CODE_REMOTE,經 providers.json 對到 GOVERNANCE_SESSION_*),不進 commit;沒有伺服器端邊界。被擋時那支工具本來就會回 elevated_session_untrusted_device,這支只是寫入前改道到 ListAgents → SendMessage(BL-718)"
   },
   "check_solo_workflow.sh": {
    "kind": "action",

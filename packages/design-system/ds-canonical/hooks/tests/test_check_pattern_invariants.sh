@@ -436,8 +436,9 @@ const x = <div className="data-[highlighted]:bg-neutral-selected-hover" />
 expect_exit "C.6.3 data-[highlighted]: 借用 -hover → BLOCK" 2 "selected token 狀態語意"
 
 # 正例:按壓鏈用 -active = 誕生語意 → silent
+# (0.1.0-beta.168 BL-654:選中底要有狀態帶它 —— 沒有 aria-pressed 的按鈕整顆塗選中色由「選取色當一般底」擋,所以 fixture 帶 aria-pressed)
 run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '
-const x = <button className="bg-neutral-selected active:bg-neutral-selected-active" />
+const x = <button aria-pressed={on} className="bg-neutral-selected active:bg-neutral-selected-active" />
 '
 expect_exit "C.6.4 active: 用 -active 合法 → silent" 0 ""
 
@@ -483,6 +484,53 @@ else
   echo "  --- stderr ---"; echo "$STDERR_TEXT" | sed 's/^/    /'; echo "  --- end ---"
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - C.6.7 反引號輸入訊息完整"
 fi
+
+echo ""
+echo "=== C.4 擴:class 不只寫在 className=\"…\"(0.1.0-beta.168 BL-654)==="
+# 以前只抽 className="…";同一串 class 放在 const / cn( / 單引號 / 反引號 / cva( 裡就漏。現在抽遮掉註解後的每個字串字面
+run_hook "/r/packages/design-system/src/components/Bad/bad.tsx" "
+const slot = 'h-[1lh] shrink-0 flex items-center'
+function F() { return <span className={slot}><Icon/></span> }
+"
+expect_exit "C.4.8 row slot class 放在 const(單引號)→ BLOCK" 2 "row slot handcraft"
+run_hook "/r/packages/design-system/src/components/Bad/bad.tsx" '
+function F() { return <span className={cn(`h-[1lh] shrink-0 flex items-center`, x)}><Icon/></span> }
+'
+expect_exit "C.4.9 row slot class 放在 cn( 反引號 → BLOCK" 2 "row slot handcraft"
+run_hook "/r/packages/design-system/src/components/Bad/bad.tsx" '
+// const slot = "h-[1lh] shrink-0 flex items-center"
+function F() { return <span className="flex"><Icon/></span> }
+'
+expect_exit "C.4.10 註解掉的 class 字串 → silent" 0 ""
+
+echo ""
+echo "=== C.6 續:選取色當一般底(0.1.0-beta.168 BL-654;下游 workspace ENG-32 回報 ⑤1)==="
+run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
+export function RuleCard() { return <div className="bg-neutral-selected rounded-md">Notify me when a task is assigned</div> }
+'
+expect_exit "C.6.8 卡片底塗 bg-neutral-selected(沒有狀態條件)→ BLOCK" 2 "選取色當一般底"
+run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
+const v = cva("bg-neutral-selected rounded")
+export const B = () => <div className={cn("rounded-md", "bg-neutral-selected")} />
+'
+expect_exit "C.6.9 cva / cn( 無條件字串 → BLOCK" 2 "選取色當一般底"
+run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
+export const A = ({ on, sel }) => <>
+  <div className="data-[selected=true]:bg-neutral-selected" />
+  <div className={cn("rounded-md", on && "bg-neutral-selected")} />
+  <div aria-selected={on} className="bg-neutral-selected" />
+  <div className={on ? "bg-neutral-selected" : "bg-surface"} />
+  <div className={`row ${sel ? "bg-neutral-selected" : ""}`} />
+  {/* <div className="bg-neutral-selected" /> */}
+</>
+const meta = { bg: ["bg-neutral-hover", "bg-neutral-selected"] }
+const v = cva("rounded", { variants: { selected: { true: "bg-neutral-selected" } } })
+'
+expect_exit "C.6.10 狀態修飾 / 條件式 / aria-selected / 模板插值 / 註解 / token 清單 / cva variants → silent" 0 ""
+run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
+export function RuleCard() { return <div className="bg-neutral-selected rounded-md">x</div> } // @token-state-allow: 示意選中色票
+'
+expect_exit "C.6.11 @token-state-allow: 理由 → silent" 0 ""
 
 echo ""
 echo "=== C.8 Empty 上下手寫(2026-12-08,BL-357)==="

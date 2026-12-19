@@ -130,9 +130,31 @@ fi
 # A committed marker is deterministic evidence that every provider and CI can verify without a
 # provider-private transcript. Native transcript inspection remains useful acceleration, but a null
 # transcript (valid in Codex and some Claude surfaces) must never turn the hard rule into a no-op.
+# 標記的目標要存在(2026-12-19,BL-715):指到的 story 檔與 export 要在已安裝的 DS 套件裡找得到,找不到照擋;
+# 這支也收 owner 規格錨點 `<name>.spec.md「<段落>」`(M29 的另一種證據),規格檔與段落字要找得到
+#(lib/_story_baseline_target.sh;check_consumer_app_invariants.sh r2 共用同一份)。以前「有這行字」就過 = M37 代理。
 if governance_hook_grep_q 'DS story-baseline marker matcher failed' "$NEW_CONTENT" \
   -qE '@story-baseline:[[:space:]]*[^[:space:]]+'; then
-  exit 0
+  source "$(dirname "$0")/lib/_story_baseline_target.sh" 2>/dev/null \
+    || governance_hook_integrity_fail 'story-baseline target resolver unavailable'
+  BAD_BASELINE=$(printf '%s' "$NEW_CONTENT" | governance_story_baseline_bad_targets "$(dirname "$0")" spec-ok)
+  case $? in
+    0) ;;
+    70) governance_hook_integrity_fail 'story-baseline 標記量不到 —— 找不到已安裝的 DS 套件(node_modules/@qijenchen/design-system)' ;;
+    *) governance_hook_integrity_fail 'story-baseline target resolver failed' ;;
+  esac
+  [ -z "$BAD_BASELINE" ] && exit 0
+  {
+    printf '🚨 M29 DS Anchor Preflight — @story-baseline 標記指到的 DS 範例不存在:\n'
+    printf '%s\n' "$BAD_BASELINE" | sed 's/^/    /'
+    cat <<'EOF_BAD_BASELINE'
+標記是「寫之前讀過最相近的 DS 範例」的引用;先在已安裝的套件裡找到最相近的範例讀過,再把標記改成它
+(node_modules/@qijenchen/design-system/src/<components|patterns>/<Name>/<name>.stories.tsx 裡 export 的名字;
+清單 → node_modules/@qijenchen/design-system/ds-story-manifest.json),或引 owner 規格:<name>.spec.md「<段落標題>」。
+DS 沒有可對照的範例、或刻意偏離範例 → 拿掉標記,改寫 `// @story-baseline-allow: <理由>`。
+EOF_BAD_BASELINE
+  } >&2
+  exit 2
 fi
 # 有理由的豁免(2026-11-27 r72;以前 CI 重播這條只有 env 出口、CI 不帶 env = 產品在 CI 沒有出口):
 # DS 沒有可對照的範例、或這段刻意偏離範例時,寫 `@story-baseline-allow: <理由>`(與 check_consumer_app_invariants r2、

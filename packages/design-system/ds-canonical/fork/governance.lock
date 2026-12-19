@@ -1575,7 +1575,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "396272c5c8a35ce7f4a2f5a45ee8cc0e08d37f60d099332a5fc2f2bd9662c1dd",
+      "sha256": "b3310bb9ac11348ea99194691883113305103cf3689db04add0dc16e98161b02",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1591,7 +1591,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_ds_anchor_preflight.sh",
-      "sha256": "e79d585d3a0970c333006d9563f2a8baa493cc843d3f049344a8f641dce8868d",
+      "sha256": "e93248c028ec3d635652c535420076a171f5e7ff9b3e58a590eb525734cd94e4",
       "source": "check_ds_anchor_preflight.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1639,7 +1639,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_layout_space_magic_numbers.sh",
-      "sha256": "25e177868856c734e6461823cc7ab606dbb01f5724b2e9786eac36550310c54f",
+      "sha256": "41593b6cc25b2ebcc5f1c568c5dc4caaa558ee9ae905e09d893ce8dc35ad2fdb",
       "source": "check_layout_space_magic_numbers.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1647,7 +1647,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_opacity_token_usage.sh",
-      "sha256": "deba035e082b301458aca1da7cbe23ff867e6f05c30abcd158b5bf135219936b",
+      "sha256": "a1f85045d35898b9061b9360f043a4097a589a2e6d873016554be4b805f5b078",
       "source": "check_opacity_token_usage.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1655,7 +1655,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_pattern_invariants.sh",
-      "sha256": "1cfe42faa12396c98fa6fc09b0510d81584284d981c7068f7505fbfa57456dd9",
+      "sha256": "a0059ad90c634ba36764ea867144d0320b53d088125bfa8a8736b225629891c9",
       "source": "check_pattern_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1718,6 +1718,14 @@
     },
     {
       "schemaVersion": 1,
+      "file": "hooks/lib/_css_utility_view.sh",
+      "sha256": "2034becd2192c9db075758376580988759ea55732d89ee0dcca322527688ef17",
+      "source": "lib/_css_utility_view.sh",
+      "classification": "HELPER",
+      "destination": null
+    },
+    {
+      "schemaVersion": 1,
       "file": "hooks/lib/_ds_removed_names.sh",
       "sha256": "f117792af0555fcd3679af2162160972b283019aeed32ec9bb1a0d15fb60b179",
       "source": "lib/_ds_removed_names.sh",
@@ -1745,6 +1753,14 @@
       "file": "hooks/lib/_provider_paths.sh",
       "sha256": "df84018bd81573ccde3efde7b52c529d5b9d5150aabfdb1332422dc3cfb7352f",
       "source": "lib/_provider_paths.sh",
+      "classification": "HELPER",
+      "destination": null
+    },
+    {
+      "schemaVersion": 1,
+      "file": "hooks/lib/_story_baseline_target.sh",
+      "sha256": "ff5413a9767b7d0a2c312d771efe580057856220aefd3b07cf26700b9634f38b",
+      "source": "lib/_story_baseline_target.sh",
       "classification": "HELPER",
       "destination": null
     },
@@ -1855,7 +1871,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "0e24a2ae5cbb176ba0056a0d5227ef6f6f426be8adf44a1a052144024836fa3b",
+      "sha256": "610e7fa7bc8c43399e28b9fc7a7f89d09144de52d264200067272759854d3f74",
       "source": null,
       "classification": null,
       "destination": null
@@ -3783,7 +3799,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.json",
-      "sha256": "9836a3a187e69305248f2b137a090bfb33b6aeb51084ab794ac8dab27c6a1ca2",
+      "sha256": "656a442dc60b14d8d69fa51aac4693ed1dc72a1446f16d7924003214ea291d24",
       "source": "packages/design-system/src/tokens/utility-registry.json",
       "classification": null,
       "destination": null
@@ -3791,7 +3807,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.schema.json",
-      "sha256": "e00267b15e3eb78eb2829c914cbc656f0e23007d38edf3429ed1d112b00156ba",
+      "sha256": "6d599a8b495378acf2a2ef07ee7b479860979d401ef0d2ab83e274f18d0250a9",
       "source": "packages/design-system/src/tokens/utility-registry.schema.json",
       "classification": null,
       "destination": null

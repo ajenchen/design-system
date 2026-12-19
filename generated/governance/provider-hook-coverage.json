@@ -6,8 +6,8 @@
     "canonicalHookRegistry": "packages/design-system/ds-canonical/hooks/registrations.json",
     "providerRegistry": "packages/governance/canonical/providers.json",
     "inputSha256": {
-      "hookRegistrations": "sha256:b6f3e330eb1c6608b0e1687a4837d21170c55c0cf1adac9d95c6ea6715e85f91",
-      "providerRegistry": "sha256:7914093024a9bba83b8a859fbb042deba7b0308f64672244b10d38909b7e0bb2",
+      "hookRegistrations": "sha256:dc440d519bcc781a5639ba4cdf5c5ced6d15a6f164f076368864cd9ff29ee8b5",
+      "providerRegistry": "sha256:86d13a7889b3a1d370151075ae0f01aafc79b44e5aed495406c4182527e62c92",
       "coverageSchema": "sha256:747d9f8c642af560d0f55b1d005ebaac88db4620221fb1cf9df4440fa85b3c34"
     }
   },
@@ -24,8 +24,8 @@
       "hookEnforcement": "native-feedback-plus-ci",
       "projectionStatus": "complete-projection",
       "certificationClaim": "projection-only-not-runtime-certified",
-      "canonicalRegistrationCount": 54,
-      "projectedCount": 54,
+      "canonicalRegistrationCount": 55,
+      "projectedCount": 55,
       "excludedCount": 0,
       "projected": [
         {
@@ -102,6 +102,21 @@
           "requirements": [],
           "nativeEvent": "PreToolUse",
           "projectedMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create",
+          "nativeCoverage": "projected",
+          "certificationImpact": "runtime-certification-required"
+        },
+        {
+          "event": "PreToolUse",
+          "canonicalMatcher": "mcp__claude-code-remote__send_message",
+          "hook": "check_session_message_route.sh",
+          "kind": "hook",
+          "runtime": "bash",
+          "outputMode": "blocking",
+          "inputContract": "event-v1",
+          "transcriptRequirement": "none",
+          "requirements": [],
+          "nativeEvent": "PreToolUse",
+          "projectedMatcher": "mcp__claude-code-remote__send_message",
           "nativeCoverage": "projected",
           "certificationImpact": "runtime-certification-required"
         },
@@ -853,8 +868,8 @@
       "hookEnforcement": "native-feedback-plus-ci",
       "projectionStatus": "partial-projection",
       "certificationClaim": "projection-only-not-runtime-certified",
-      "canonicalRegistrationCount": 54,
-      "projectedCount": 51,
+      "canonicalRegistrationCount": 55,
+      "projectedCount": 52,
       "excludedCount": 3,
       "projected": [
         {
@@ -916,6 +931,21 @@
           "requirements": [],
           "nativeEvent": "PreToolUse",
           "projectedMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create",
+          "nativeCoverage": "projected",
+          "certificationImpact": "runtime-certification-required"
+        },
+        {
+          "event": "PreToolUse",
+          "canonicalMatcher": "mcp__claude-code-remote__send_message",
+          "hook": "check_session_message_route.sh",
+          "kind": "hook",
+          "runtime": "bash",
+          "outputMode": "blocking",
+          "inputContract": "event-v1",
+          "transcriptRequirement": "none",
+          "requirements": [],
+          "nativeEvent": "PreToolUse",
+          "projectedMatcher": "mcp__claude-code-remote__send_message",
           "nativeCoverage": "projected",
           "certificationImpact": "runtime-certification-required"
         },
@@ -1704,9 +1734,9 @@
       "hookEnforcement": "ci-only",
       "projectionStatus": "unavailable",
       "certificationClaim": "projection-only-not-runtime-certified",
-      "canonicalRegistrationCount": 54,
+      "canonicalRegistrationCount": 55,
       "projectedCount": 0,
-      "excludedCount": 54,
+      "excludedCount": 55,
       "projected": [],
       "excluded": [
         {
@@ -1787,6 +1817,24 @@
           "event": "PreToolUse",
           "canonicalMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create",
           "hook": "check_review_page_publish.sh",
+          "kind": "hook",
+          "runtime": "bash",
+          "outputMode": "blocking",
+          "inputContract": "event-v1",
+          "transcriptRequirement": "none",
+          "requirements": [],
+          "nativeCoverage": "gap",
+          "reasonCode": "NATIVE_HOOK_API_UNAVAILABLE",
+          "detail": "This runtime has no declared native hook surface; hook-independent governance checks remain authoritative.",
+          "certificationImpact": "not-certified",
+          "authoritativeFallback": {
+            "status": "none"
+          }
+        },
+        {
+          "event": "PreToolUse",
+          "canonicalMatcher": "mcp__claude-code-remote__send_message",
+          "hook": "check_session_message_route.sh",
           "kind": "hook",
           "runtime": "bash",
           "outputMode": "blocking",
