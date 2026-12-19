@@ -17231,15 +17231,18 @@
       "oldIds": [],
       "kind": "engineering",
       "valueGate": "②",
-      "status": "open",
+      "status": "done",
       "title": "packages/eslint-plugin 的單元測試沒有任何 CI 步驟在跑:五條規則的兩面對照(含 no-undefined-tailwind-utility 的四個回報名字各紅、突變轉紅)只在本機,規則被改壞成永不回報時 CI 照樣綠",
       "rootCause": "eslint-plugin-tests-not-in-ci",
       "evidence": [
-        "93067cc4:git grep eslint-plugin -- .github scripts/ci-steps-for-changes.mjs 0 筆;根 package.json 沒有跑 packages/eslint-plugin 測試的指令(workspaces = packages/* 與 apps/*,CI 不跑 npm test --workspaces);packages/eslint-plugin/package.json 的 test = node --test \"tests/*.test.js\"(80 個測試,本機約 3 秒)。CI 只在 check:react-hooks(eslint.config.mjs)對 DS 原始碼跑 no-undefined-tailwind-utility —— 那是「DS 沒有錯字」的綠,不是「規則還會紅」的證明。"
+        "93067cc4:git grep eslint-plugin -- .github scripts/ci-steps-for-changes.mjs 0 筆;根 package.json 沒有跑 packages/eslint-plugin 測試的指令(workspaces = packages/* 與 apps/*,CI 不跑 npm test --workspaces);packages/eslint-plugin/package.json 的 test = node --test \"tests/*.test.js\"(80 個測試,本機約 3 秒)。CI 只在 check:react-hooks(eslint.config.mjs)對 DS 原始碼跑 no-undefined-tailwind-utility —— 那是「DS 沒有錯字」的綠,不是「規則還會紅」的證明。",
+        "2026-12-19 eslint 包落地(分支 pkg/b168-eslint,commit 32252d1f8):.github/workflows/ci.yml verify-static 第 a 格加一步「ESLint plugin rule tests」= node --test \"packages/eslint-plugin/tests/*.test.js\"(81 個測試本機約 5 秒、不需建置,放在 build:lib 之前)。scripts/gates/static/ci-steps-for-changes.mjs:`node --test \"<樣式>\"` 照 git 追蹤的檔展開成每一支測試檔(nodeTestGlobFiles;修前整行判成對不出 → 任何改動都保守列出這一步),CommonJS 不寫副檔名的 require 照 Node 順序補(resolveExtensionless;修前閉包停在不存在的路徑 → 改規則檔列不出這一步)。對照:改 packages/eslint-plugin 的 rules / lib / tests / index.js / package.json 各列出這一步,改 button.tsx、items.json 不列。",
+        "2026-12-19 兩面:no-undefined-tailwind-utility 的判定改成永不回報(findViolations 回 [])→ node --test \"packages/eslint-plugin/tests/*.test.js\" exit 1、81 個 15 個紅;還原 81/81 綠。ci-steps 兩支新函式各自拿掉 → scripts/tests/gates/static/test-ci-steps-for-changes.mjs 指名紅(「樣式展開得到檔 = 判得出」/「閉包收到 packages/eslint-plugin/rules/no-undefined-tailwind-utility.js」),還原 153 格全過。"
       ],
       "suggestion": "ci2 包合回後(.github/workflows/ci.yml 與 scripts/ci-steps-for-changes.mjs 目前由 ci2 凍結):verify-static 加一步 npm test --prefix packages/eslint-plugin(或 node --test packages/eslint-plugin/tests/*.test.js),ci-steps-for-changes 的對照把 packages/eslint-plugin/** 對到這一步;加之前把 no-undefined-tailwind-utility 的判定改成永不回報跑一次確認那一步會紅。",
       "verifiedAt": "2f991b841",
-      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-434",
@@ -25433,7 +25436,7 @@
       "id": "BL-593",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "blocked",
       "valueGate": "③",
       "rootCause": "eslint-plugin-design-system-not-published",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-34 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:先前定在 169 版(recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;只用元件的專案現在由 README 寫明拿不到)",
@@ -25445,9 +25448,13 @@
       "suggestion": "評估把 packages/eslint-plugin 納入發版(跟 design-system / governance / storybook-config 同一條發布與讀回),或在 README 寫明不打算發布的理由;發布前先接上 BL-433(單元測試進 CI),免得發出去的規則沒被量過。",
       "evidence": [
         "2026-12-16 cons 包做 BL-576 第 3 點時查證:packages/design-system/README.md Quick start 已改成寫明 plugin「目前還沒發布到 npm,npm install 裝不到」;BL-406 的標題也記了 eslint-plugin 沒發布。",
-        "2026-12-18 包 gapfmt 802f12695:目標缺口表 G-34(下游的 AI 用元件時照不照原則)的接手待辦由 BL-576 換成本項(BL-576 結案草稿的 gapBacklogReplace);G-34 那一列是緊湊排版,合回工具原本換不了,本包修好後照草稿正常路徑換。本項內容與排程不變"
+        "2026-12-18 包 gapfmt 802f12695:目標缺口表 G-34(下游的 AI 用元件時照不照原則)的接手待辦由 BL-576 換成本項(BL-576 結案草稿的 gapBacklogReplace);G-34 那一列是緊湊排版,合回工具原本換不了,本包修好後照草稿正常路徑換。本項內容與排程不變",
+        "2026-12-19 eslint 包評估(commit 60a874fcf;Primer 引證、「擁有者做完帳號動作之前不接」與 npm-trust 引證是 a3dc321bb 改的):該發布(Atlassian @atlaskit/eslint-plugin-design-system、GitHub Primer eslint-plugin-primer-react、Carbon stylelint-plugin-carbon-tokens 都發布 lint 套件給產品),但擁有者做完一個 npm 帳號動作之前不接進發版鏈,兩條理由寫進 packages/eslint-plugin/README.md「發布狀態」並附 檔:行:(1) DS 發版只用 npm Trusted Publishing、帶 npm 寫入憑證就停(scripts/tools/release-npm-publish.mjs 的 assertTokenlessNpmEnvironment、.github/workflows/release.yml publish-npm 的 environment npm-release + id-token: write);Trusted Publisher 在 npmjs.com 套件設定頁設定、套件要先在 npm 上才設得了(https://docs.npmjs.com/trusted-publishers 設定頁位置;https://docs.npmjs.com/cli/v11/commands/npm-trust 要設定的套件必須已在 npm registry 上;https://github.blog/changelog/2026-10-02-npm-staged-publishing-now-supports-creating-new-packages:新套件要本機登入工作階段或 granular token,第一版要維護者放行)→ 擁有者帳號動作。(2) 發版鏈封閉三包:scripts/release-bom-contract.mjs RELEASE_PACKAGE_NAMES / RELEASE_PUBLISH_ORDER、release.yml 打包步驟、release-npm-lib.mjs loadReleaseContext 的 size !== 3、verify-fresh-consumer-from-packed-release.mjs RELEASE_PACKAGES、release-workflow.json automation.packages,以及隨 DS 出貨給產品的 scripts/governance-check.mjs releasePackages(逐位元組出貨成 ds-canonical/fork/consumer/governance-check.mjs);寫明三包的檔另有 21 個(git grep three-package / 三包)。本套件自己還缺 package.json repository(provenance 要)、版號不在 sync-version-to-all-manifests 清單。",
+        "2026-12-19 查證:npm view @qijenchen/eslint-plugin-design-system → E404;對照組 npm view @qijenchen/storybook-config dist-tags → beta / latest 0.1.0-beta.167(查詢本身通)。packages/design-system/README.md Quick start「目前還沒發布到 npm」後補一句原因並指向該段(隨 npm 出貨,文字)。發布前提 BL-433(單元測試進 CI)本版已完成。",
+        "2026-12-19 規格核對必修修正(commit a3dc321bb):解除步驟改成 npm 官方做得到的兩步 —— (1) 擁有者本人登入發第一版建名字(npm publish,或 npm stage publish 後放行;https://docs.npmjs.com/staged-publishing:新套件 stage 時 npm 先發一個 0.0.0-stage 佔位版、放行要 2FA),隨時可做;(2) Trusted Publisher 在跑那一次 release:auto 的 2 天內設(https://docs.npmjs.com/trusted-publishers「Trusted publisher configuration expiry」:2 天內沒有成功發布就過期、要刪掉重設)。套件要先在 npm 上才設得了改引 https://docs.npmjs.com/cli/v11/commands/npm-trust(trusted-publishers 頁沒寫這句);同名同版號只能發一次 https://docs.npmjs.com/cli/v11/commands/npm-publish;npmjs.com 網站建空套件:三份官方文件都沒有這個做法(推論做不到,沒有登入實看)。排程:status blocked + blockedReason(human-only:login),orderReason 不動(排 0.1.0-beta.168),不寫延後理由(human-only 不是「沒排這一版」的例外,governance/backlog/README.md 第 13 條)。Polaris:stylelint-polaris 官網頁 301 到 https://shopify.dev/docs/api/polaris(沒有 lint 工具)、原始碼 https://github.com/Shopify/polaris 2026-09-11 封存 → README 換成 GitHub Primer https://github.com/primer/eslint-plugin-primer-react(未封存,README 寫 npm install)。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "blockedReason": "等擁有者做一個 npm 帳號動作(human-only:login),分兩步、時間點不同:(1) 本人登入 npm,發出 @qijenchen/eslint-plugin-design-system 的第一版,讓 npm 上有這個名字(npm publish 明寫 --access public,或 npm stage publish 之後在 CLI / npmjs.com 放行,放行要 2FA;npm 官方文件建新套件只寫這兩種,沒有在 npmjs.com 網站建空套件的做法)—— 隨時可做;(2) 在 npmjs.com 這個套件的 Settings → Trusted publishing 加 GitHub Actions(repo ajenchen/design-system、workflow release.yml、environment npm-release)—— 要在 AI 接好四包發版鏈、準備跑那一次 release:auto 的 2 天內做(npm 官方:新設的 Trusted Publisher 2 天內沒有成功發布就過期,不能再用也不能改,要刪掉重設)。AI 先備好:四包發版鏈的改動(PR 的 CI 綠、只差發布)、要發的第一版套件檔與發布那一行(版號避開發版鏈要發的號:npm 同名同版號只能發一次)、四個設定值;兩步建議在 AI 說備好時一次做完。DS 的發版只走不帶 token 的 Trusted Publishing,npm 上第一次建出新套件做不到;在那之前把它列進發版鏈,下一次 release:auto 會在 publish-npm 失敗(packages/eslint-plugin/README.md「發布狀態」)。user 做完後同一版接進發版鏈(三包 → 四包的封閉發版鏈改動,清單見同一段第 2 條)並跑 release:auto;讀回:npm view @qijenchen/eslint-plugin-design-system 讀得到發版鏈發的那一版。"
     },
     {
       "id": "BL-594",
@@ -31751,6 +31758,41 @@
       "at": "2026-12-19T14:06:36.143Z",
       "quote": "你是 @qijenchen/design-system 0.1.0-beta.168 發版協調者,接手上一個帳號額度用完的工作。",
       "reason": "操作指示,照辦中:新協調者照交接頁表格依序合回各包(本合回點先合 bl738);內容是既有流程(work-process.md、交接頁固定限制)的接手順序,不新增要求、不改任何項",
+      "goal": false
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-19T14:36:14.369Z",
+      "quote": "目前這版的所有待辦都在你掌控之中，對嗎",
+      "reason": "追問,已照辦:協調者對正本逐項查出排 168 未結 125 項中 66 項未指派 → 派分類 → notes/b168/triage-unmapped-168.md 逐項給去處;第二句問 Fable 5.2 用法,依據是既有 BL-011 source[12],不新增要求",
+      "goal": false
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-19T14:44:25.140Z",
+      "quote": "確保全程按照工作規範確保在產出品質如期完整完美為前提之下盡可能地加速且不浪費token且最有效率",
+      "reason": "更正協調者轉述用詞,已照辦:BL-011 source[12] 原話本來就是「超高算力」,對照 packages/governance/canonical/providers.json effortLabels 超高 = xhigh;第二句重申 AGENTS.md「自主執行 canonical」品質前提下求快求省,既有規則,不改任何項",
+      "goal": false
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-19T14:46:46.844Z",
+      "quote": "表格session也是你能管理的吧？確保有好好管理他",
+      "reason": "追問 + 操作指示,已照辦:協調者讀表格工作階段進度與紀錄、傳訊息確認交件路徑與核對安排,寫進交接頁;不新增要求",
+      "goal": false
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-19T14:51:00.709Z",
+      "quote": "表格到底還要做多久，我還有93%額度，綽綽有餘吧",
+      "reason": "問進度與額度,已回答(AI 推估);不新增要求、不改任何項",
+      "goal": false
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-19T14:53:30.288Z",
+      "quote": "剩下的額度可以把所有168該做的都做完吧",
+      "reason": "問額度夠不夠,已回答(讀 get_usage + AI 推估);照 governance/memory/feedback_orchestration_verify_before_scale.md 額度用到約剩 1–3%、交接常備,不新增要求",
       "goal": false
     }
   ]
