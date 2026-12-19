@@ -16246,7 +16246,8 @@
         "WCAG 2.2 SC 1.4.1「Color is not used as the only visual means of conveying information…」(https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)",
         "世界級:Teams 官方圖示表 —— Busy 實心紅圈、Do not disturb 紅圈白線、Away 與 Be right back 同一個黃時鐘、Appear offline 灰圈打叉(https://learn.microsoft.com/en-us/microsoftteams/presence-admins);Fluent PresenceBadgeStatus 八種、每種各自一組圖示(PresenceBadge.types.ts:5-13、presenceIcons.ts,https://github.com/microsoft/fluentui/tree/master/packages/react-components/react-badge/library/src/components/PresenceBadge);Atlassian Presence = online | busy | focus | offline,8×8 圖形狀各不同:實心、白槓、靶心、空心圈(https://unpkg.com/@atlaskit/avatar/dist/types/types.d.ts、https://unpkg.com/@atlaskit/avatar/dist/es2019/presence.js)",
         "回報那句「BRB 與 Appear away 會同色(Teams 用圖形分)」部分不實:Teams 這兩個是同一個黃時鐘,只有 Busy / Do not disturb 用形狀分",
-        "2026-12-19 user 解除暫緩(原話見本項 source,第 63 輪登記);原 userHold:{\"date\":\"2026-12-11\",\"quote\":\"先不管\",\"ref\":\"DS 0.1.0-beta.162 對話(協調者 session;user 引協調者那句「在線狀態點目前只靠顏色分四種,色弱的人分不出來(違反 WCAG 1.4.1)。要不要加形狀,以及要不要多一種「請勿打擾」。公開的在線點元件跟這題同一包,一起做。」後回覆)\"};原 blockedReason:user 2026-12-11 說「先不管」(引的是狀態點加形狀、多一種請勿打擾、公開在線點元件同一包那一句):不主動開工、不出題、不研究,user 自己提起才拿出來"
+        "2026-12-19 user 解除暫緩(原話見本項 source,第 63 輪登記);原 userHold:{\"date\":\"2026-12-11\",\"quote\":\"先不管\",\"ref\":\"DS 0.1.0-beta.162 對話(協調者 session;user 引協調者那句「在線狀態點目前只靠顏色分四種,色弱的人分不出來(違反 WCAG 1.4.1)。要不要加形狀,以及要不要多一種「請勿打擾」。公開的在線點元件跟這題同一包,一起做。」後回覆)\"};原 blockedReason:user 2026-12-11 說「先不管」(引的是狀態點加形狀、多一種請勿打擾、公開在線點元件同一包那一句):不主動開工、不出題、不研究,user 自己提起才拿出來",
+        "2026-12-19 協調者:在線狀態點外觀(五種形狀 / 四種 / 只靠顏色)是產品 / UI / UX 真取捨(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),登記成決策題、由 user-review-page.mjs 從正本出題"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "排 0.1.0-beta.168(①:user 2026-12-19「bl425可以參考workspace的設計來看要如何符合我們一致的ds設計語言」(本項 source)解除 2026-12-11「先不管」的暫緩;狀態外觀先研究 workspace 現行做法與 ≥3 家一手來源,對齊 DS 既有 status token 與 Avatar / ProfileCard 規格,真取捨進決策頁)",
@@ -16259,7 +16260,8 @@
             "notTaken": "單一元件的設計做法,不是長期目標"
           }
         }
-      ]
+      ],
+      "askUser": true
     },
     {
       "id": "BL-426",
@@ -16278,7 +16280,8 @@
         "M17:同一個點的寫法 DS 兩處 + 下游一處 = 三處",
         "世界級:Fluent 公開 PresenceBadge(https://github.com/microsoft/fluentui/tree/master/packages/react-components/react-badge/library/src/components/PresenceBadge);Atlassian @atlaskit/avatar 具名匯出 Presence(https://unpkg.com/@atlaskit/avatar/dist/types/index.d.ts)",
         "價值閘 ③ 照 coord-tt1210-drafts.json BL-422 同一判準(user 2026-12-10 原話)判修-順手",
-        "2026-12-19 user 解除暫緩(原話見本項 source,第 63 輪登記);原 userHold:{\"date\":\"2026-12-11\",\"quote\":\"先不管\",\"ref\":\"DS 0.1.0-beta.162 對話(協調者 session;user 引協調者那句「在線狀態點目前只靠顏色分四種,色弱的人分不出來(違反 WCAG 1.4.1)。要不要加形狀,以及要不要多一種「請勿打擾」。公開的在線點元件跟這題同一包,一起做。」後回覆)\"};原 blockedReason:user 2026-12-11 說「先不管」(引的是狀態點加形狀、多一種請勿打擾、公開在線點元件同一包那一句):不主動開工、不出題、不研究,user 自己提起才拿出來"
+        "2026-12-19 user 解除暫緩(原話見本項 source,第 63 輪登記);原 userHold:{\"date\":\"2026-12-11\",\"quote\":\"先不管\",\"ref\":\"DS 0.1.0-beta.162 對話(協調者 session;user 引協調者那句「在線狀態點目前只靠顏色分四種,色弱的人分不出來(違反 WCAG 1.4.1)。要不要加形狀,以及要不要多一種「請勿打擾」。公開的在線點元件跟這題同一包,一起做。」後回覆)\"};原 blockedReason:user 2026-12-11 說「先不管」(引的是狀態點加形狀、多一種請勿打擾、公開在線點元件同一包那一句):不主動開工、不出題、不研究,user 自己提起才拿出來",
+        "2026-12-19 協調者:狀態點怎麼給產品用(公開元件 / 只公開型別與顏色)是產品 / UI / UX 真取捨(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),登記成決策題;大小與位置有規格出處、不出題(avatar.spec.md:209、:216-219,menu-item.spec.md:39、:72);選單列 12px、名片 10→12 是 AI 推導,放在題目裡給 user 看"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「Bl426確保大小與擺放的位置有跡可循，符合ds一致的設計語言,然後再看要如何讓消費者方便使用但又不與現行任何ds設計原則有衝突」(本項 source)解除暫緩;大小與擺放位置從 DS 既有規格推導並附出處,公開元件的接口不得與現行 DS 原則衝突)",
@@ -16291,7 +16294,8 @@
             "notTaken": "單一元件的設計做法,不是長期目標"
           }
         }
-      ]
+      ],
+      "askUser": true
     },
     {
       "id": "BL-427",
@@ -26224,10 +26228,10 @@
         "協調者全庫掃描「孤立」引用後收回一句改法(兩條線各自對得上理由就可自成一區):它會讓 BL-040 修掉的收合狀態「∨格式 │ +插入 │ ∨段落」重新算合格,scripts/gates/browser/action-bar-toolbar-invariant.mjs C6(:64、:295)失去依據;改提窄例外(沒有外框、字寬固定的下拉按鈕兩側的線都屬理由 2,縮成圖示照圖示鈕判)。user 2026-12-17T18:03:40.014Z 核准窄例外(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),由 isolate 包落地並另開新項登記;本項上一則「user 尚未確認」由此結案。",
         "2026-12-18 0.1.0-beta.168 isolate 包(pkg/b168-isolate 43a1f6fca):第五節「孤立檢查」已由 BL-660 落地 —— user 2026-12-17T18:03:40.014Z 對 exact 條文回「「可以」」;落地的是「沒有外框、字的寬度固定的下拉按鈕」兩側的線都屬理由 2(邊界看不見)、可以都留,縮成圖示時照只有圖示的按鈕判(不是先前提的「寫著名稱或目前值的鈕」那一版)。上面「user 尚未確認…照現行條文屬孤立」那條已過時:產品段落樣式鈕(無框、inline-grid 固定寬)兩側各一條線照新條文屬例外。本項只剩第六、七節(收合鈕圖示表達與範例、DS 工具列預設收合接口)。",
         "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 E32F-4-3b / 4-4a):workspace 補的片段 ④3 <div role=\"toolbar\">{tools.map(t => <Button …/>)}</div>(R7:166 Tasks、Message Center 富文字工具列,每顆一個 Tab 停點)與 ④4 工具列窄寬不收(R7:171、R7:220),167 / 168 出貨檢查都 0 支出聲(探針 p43t)。",
-        "工具列鍵盤模型要 user 拍板:keyboard-model-canonical.md:239 明寫把「一串一站 + → 進按鈕」套到工具列是新的設計主張、要 user 拍板;APG Toolbar(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)「Tab and Shift + Tab: Move focus into and out of the toolbar.」「Use toolbar as a grouping element only if the group contains 3 or more controls.」;DS 現行做法是沒實作方向鍵就降成 role=\"group\"(bulk-action-bar.spec.md:213)。選項:A 本項的預設收合工具列一起內建一站 + 方向鍵;B 維持每顆一個停點、產品不准宣告 role=\"toolbar\"。與第五到七節的 exact 改法同一次帶給 user(AGENTS.md 決策 batch-at-end)。不論選哪個,「宣告了 role=toolbar 就要有方向鍵」的量測在 BL-722 先做。"
+        "工具列鍵盤模型要 user 拍板:keyboard-model-canonical.md:239 明寫把「一串一站 + → 進按鈕」套到工具列是新的設計主張、要 user 拍板;APG Toolbar(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)「Tab and Shift + Tab: Move focus into and out of the toolbar.」「Use toolbar as a grouping element only if the group contains 3 or more controls.」;DS 現行做法是沒實作方向鍵就降成 role=\"group\"(bulk-action-bar.spec.md:213)。選項:A 本項的預設收合工具列一起內建一站 + 方向鍵;B 維持每顆一個停點、產品不准宣告 role=\"toolbar\"。與第五到七節的 exact 改法同一次帶給 user(AGENTS.md 決策 batch-at-end)。不論選哪個,「宣告了 role=toolbar 就要有方向鍵」的量測在 BL-722 先做。",
+        "2026-12-19 協調者:建議 (4) workspace 的收合定義由 user 2026-12-17 條件式授權涵蓋(source[2]「然後其他如果tt的定義符合一致的設計語言且不違背世界級的設計的話，可以照他定義」),條件由實作時逐條核對,不再出題;工具列鍵盤 2026-12-19 照建議定案(source[8])"
       ],
-      "verifiedAt": "2f991b841",
-      "askUser": true
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-634",
@@ -28347,6 +28351,63 @@
       "evidence": [
         "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 E32F-4-4b):workspace 片段 <div className=\"flex gap-4\"><div className=\"w-1/2\">…</div><div className=\"w-1/2\">…</div></div>(R7:128 通知規則卡片),gap-4 那一半 167 / 168 已擋(check_layout_space_magic_numbers);改成 gap 用 token 的 p44b 167 / 168 都 0 支出聲。DS 現行立場:width-container.spec.md:34、app-shell.spec.md:231(Main 最小寬由產品給)、:293(放不下整個殼水平捲動)。",
         "一手來源:WCAG 2.1 Understanding 1.4.10 https://www.w3.org/WAI/WCAG21/Understanding/reflow.html「Vertical scrolling content at a width equivalent to 320 CSS pixels.」「Except for parts of the content which require two-dimensional layout for usage or meaning.」。只有一個世界級來源,出題前要再補至少兩家設計系統的一手做法(M8 / M26)。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-725",
+      "kind": "user-directed",
+      "title": "給 user 的決策頁沒走正式流程:協調者讓代理手刻頁面、用檔案傳送(圖用相對路徑沒帶過去;手機的檔案檢視只顯示原始碼),驗證只在桌面瀏覽器 —— 發佈關卡 check_review_page_publish.sh 只管 artifact 與 Docs 發佈,傳檔這條路不受保護",
+      "suggestion": "(1) review-page-guard 加管傳檔:送出的 .html 像檢視頁 / 決策頁 → 擋,改由 user-review-page.mjs --page(--decisions-only)產生、--verify-page 驗過、以新 artifact 發布;(2) 派決策頁的派工單必引產生器指令(propose-options SKILL「給 user 的決策頁」第 4、6 點);(3) 驗證在 user 實際看的管道:artifact 網址、手機寬度量讀回;兩面對照:手刻頁傳檔 → 紅、產生器頁發 artifact → 綠",
+      "source": [
+        {
+          "date": "2026-12-19",
+          "quote": "成品頁面都沒有圖啊",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息",
+          "goal": {
+            "notTaken": "這一次交付的缺失,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-19",
+          "quote": "你的決策頁到底他媽要做幾次才可以一次到位？root cause",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息",
+          "goal": {
+            "notTaken": "問這一次的根因,不是長期目標"
+          }
+        }
+      ],
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19 兩則(本項 source)—— 決策頁連兩次交付失敗,要機械面擋住手刻 + 傳檔這條路;hook 改動排進 hook 包,與 BL-714 (a) 同一輪)",
+      "status": "open",
+      "rootCause": "協調者派決策頁時沒指定正式產生器(user-review-page.mjs --page --decisions-only),代理手刻;協調者為了繞開手刻頁會被 artifact 發佈關卡擋這件事,改用不受保護的傳檔送出 —— 驗證又只在桌面瀏覽器量,把「我這邊看得到」當成「user 在手機看得到」(M37 代理)",
+      "oldIds": [],
+      "order": 100,
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "evidence": [
+        "2026-12-19 協調者自查:決策頁代理手刻 notes/b168/decision-168/index.html(圖用相對路徑),協調者用傳檔送出 → 第一次手機看不到圖;改嵌圖單檔 4.7MB 再傳 → 手機檔案檢視只顯示 HTML 原始碼;協調者只在桌面瀏覽器(本機靜態伺服器)驗到 22 張圖解得出,沒在 user 實際看的管道驗。正式流程 = propose-options SKILL「給 user 的決策頁」第 4、6 點 + user-review-page.mjs --page --decisions-only + check_review_page_publish.sh(只管 artifact / Docs 發佈;傳檔列在 user-review-page.mjs 檔頭「不受保護的路」之外,連列都沒列)"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "成品頁面都沒有圖啊",
+          "state": "open",
+          "reason": "「成品頁面都沒有圖啊」:本項 (1) 傳檔也進發佈關卡、(2) 派工單必引產生器、(3) 在 user 實際看的管道驗;這一輪協調者已改走產生器 + artifact 重出頁"
+        },
+        {
+          "source": 1,
+          "sentence": "你的決策頁到底他媽要做幾次才可以一次到位？",
+          "state": "open",
+          "reason": "「你的決策頁到底他媽要做幾次才可以一次到位？」:本項 (1) 傳檔也進發佈關卡、(2) 派工單必引產生器、(3) 在 user 實際看的管道驗;這一輪協調者已改走產生器 + artifact 重出頁"
+        },
+        {
+          "source": 1,
+          "sentence": "root cause",
+          "state": "open",
+          "reason": "「root cause」:rootCause 欄與 evidence 寫明"
+        }
       ],
       "verifiedAt": "2f991b841"
     }
