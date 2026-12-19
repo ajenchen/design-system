@@ -14,6 +14,7 @@ import {
   backlogIdsOf, capsProblems, mergeStops, summarizeStops, STOP_WITHDRAWAL_RULES, stopOutcomeFor, followUpStillHits, resendJqProgram,
   CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, summarizeContextCost,
   ciCostProblems, formatMergePointCiCost, readMergePointCiCost, receiptFilesOf,
+  backfillFirstFailures, firstFailedSteps, firstFailuresProblems, readFirstFailures,
   sessionFillPlan, sessionFillTargets, sessionIdOf, withSession,
 } from '../../tools/agent-token-readback.mjs'
 import { classifyMergePoints } from '../../lib/defense-health.mjs'
@@ -777,4 +778,72 @@ test('BL-706 --fill-sessions:恰好一份紀錄重算得出同樣的四項 token
     assert.match(twice.stdout, /m1 有 2 份紀錄算得出同樣的讀數\(不補\)/)
     assert.equal(run('--sessions-dir=').status, 2, '沒給資料夾 → 用法錯')
   } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('首輪紅的步驟(0.1.0-beta.168 mpstatic;check-placement mergePointBudget 讀):讀第 1 次跑的 job 清單、只記 failure 的 job 與步驟;讀不到記 unmeasured;回填可重跑、skip-identical', () => {
+  const sha = 'c'.repeat(40)
+  const doc = { jobs: { 'verify-static': { name: 'Verify static' }, hooks: { name: 'Hooks', strategy: { matrix: { shard: [1, 2] } } } } }
+  const step = (name, conclusion) => ({ name, conclusion })
+  const jobs = [
+    { id: 1, run_id: 7, name: 'Verify static', status: 'completed', conclusion: 'failure', steps: [step('Set up job', 'success'), step('Focus and drag invariants (static)', 'failure'), step('Registered test scripts', 'skipped')] },
+    { id: 2, run_id: 7, name: 'Hooks (1)', status: 'completed', conclusion: 'failure', steps: [step('Run hooks', 'success')] },
+    { id: 3, run_id: 7, name: 'Hooks (2)', status: 'completed', conclusion: 'success', steps: [step('Run hooks', 'success')] },
+    { id: 4, run_id: 7, name: 'Gone job', status: 'completed', conclusion: 'cancelled', steps: [step('x', 'cancelled')] },
+  ]
+  // 純函式:failure 的 job 列 failure 的步驟;紅在步驟以外 → step null;cancelled / success 不列;job 鍵對 ci.yml(matrix 名也對得回)
+  const measured = firstFailedSteps({ jobs, doc })
+  assert.deepEqual(measured, { state: 'measured', attempt: 1, steps: [{ job: 'hooks', jobName: 'Hooks (1)', step: null }, { job: 'verify-static', jobName: 'Verify static', step: 'Focus and drag invariants (static)' }] })
+  assert.deepEqual(firstFailuresProblems(measured), [])
+  assert.deepEqual(firstFailedSteps({ jobs: jobs.map((j) => ({ ...j, conclusion: 'success' })), doc }).steps, [], '首輪綠 = 空陣列(量到、沒有紅)')
+  assert.equal(firstFailedSteps({ jobs, doc: null }).steps[0].job, null, '那一版 ci.yml 讀不到:job 鍵記 null、照記 job 名')
+  // 形狀:壞的一律指名
+  for (const bad of [null, [], { state: 'x' }, { state: 'measured', attempt: 2, steps: [] }, { state: 'measured', attempt: 1, steps: [{ job: 'a', step: 'b' }] }, { state: 'unmeasured' }]) assert.ok(firstFailuresProblems(bad).length, JSON.stringify(bad))
+  assert.deepEqual(firstFailuresProblems(undefined), [], '舊紀錄沒有這一欄 = 還沒回填')
+  // I/O:讀 runs/<id>/attempts/1/jobs(第 1 次跑),不讀 filter=latest;run 讀不到(過期 / 權限)→ unmeasured,不當成綠也不當成紅
+  const requested = []
+  const ok = (body) => ({ ok: true, code: 200, text: JSON.stringify(body) })
+  const githubBatch = (paths) => paths.map((path) => {
+    requested.push(path)
+    if (path === 'repos/o/r/actions/runs/7') return ok({ id: 7, status: 'completed', head_sha: sha, run_attempt: 2 })
+    if (path.startsWith('repos/o/r/actions/runs/7/attempts/1/jobs')) return ok({ total_count: jobs.length, jobs })
+    if (path.startsWith('repos/o/r/actions/runs/7/jobs')) return ok({ total_count: 1, jobs: [{ ...jobs[2], run_id: 7 }] })
+    return { ok: false, code: 404, text: '' }
+  })
+  const read = (runId, firstReadback = null) => readFirstFailures({ repository: 'o/r', runId, firstReadback, githubBatch, git: () => ({ ok: false, stdout: '' }), readCiDocsAt: () => new Map([[sha, doc]]) })
+  assert.deepEqual(read('7'), measured, '第 2 次跑(attempt 2)的 run:照第 1 次跑的清單記')
+  assert.ok(requested.some((path) => path.includes('/attempts/1/jobs')) && !requested.some((path) => path.includes('filter=latest')), requested.join('\n'))
+  const gone = read('404')
+  assert.equal(gone.state, 'unmeasured')
+  assert.match(gone.reason, /讀不到 run 404\(HTTP 404/)
+  assert.deepEqual(firstFailuresProblems(gone), [])
+  assert.equal(readFirstFailures({ repository: null, runId: '7', githubBatch }).state, 'unmeasured', '讀不到 repository → unmeasured')
+  // 對帳:記的首輪結論跟第 1 次跑對不上 → unmeasured(runId 不是首輪那一輪);對得上照記
+  assert.deepEqual(read('7', 'failure'), measured)
+  assert.match(read('7', 'success').reason ?? '', /首輪記 success,但 run 7 第 1 次跑有 conclusion = failure/)
+  const allGreen = jobs.map((j) => ({ ...j, conclusion: 'success' }))
+  const greenBatch = (paths) => paths.map((path) => (path.includes('/attempts/1/jobs') ? ok({ total_count: allGreen.length, jobs: allGreen }) : githubBatch([path])[0]))
+  assert.match(readFirstFailures({ repository: 'o/r', runId: '7', firstReadback: 'failure', githubBatch: greenBatch, readCiDocsAt: () => new Map([[sha, doc]]) }).reason ?? '', /首輪記 failure,但 run 7 第 1 次跑沒有 conclusion = failure 的 job/, '錨 168-mp44')
+  // 寫入:buildMergeEntry 把它放進 ci;validateLedger 驗形狀
+  const { entry } = buildMergeEntry({ id: 'm', at: '2026-12-19T00:00:00Z', version: '0.1.0-beta.168', head: 'a'.repeat(40), covers: ['b'.repeat(40)], groups: [], packageNames: ['p'], requiredFixes: { p: 0 }, ciRunId: '7', ciFirst: 'failure', ciFirstFailures: measured, coordinator: null })
+  assert.deepEqual(entry.ci.firstFailures, measured)
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry] }).filter((e) => /firstFailures/.test(e)), [])
+  assert.ok(validateLedger({ schemaVersion: 1, merges: [{ ...entry, ci: { ...entry.ci, firstFailures: { state: 'measured', attempt: 1, steps: 'x' } } }] }).some((e) => /ci\.firstFailures\.steps/.test(e)), '形狀錯 → validateLedger 指名')
+  // 回填:有 runId、沒有這一欄或 unmeasured 的重讀;已 measured 的不重讀;讀出來一樣不寫;--version 只補那一版
+  const ledger = { schemaVersion: 1, merges: [
+    { id: 'a', version: '0.1.0-beta.167', ci: { runId: '7', firstReadback: 'failure' } },
+    { id: 'b', version: '0.1.0-beta.168', ci: { runId: '404', firstReadback: 'failure' } },
+    { id: 'c', version: '0.1.0-beta.168', ci: { runId: '7', firstReadback: 'failure', firstFailures: measured } },
+    { id: 'd', version: '0.1.0-beta.168', ci: { runId: null, firstReadback: 'success' } },
+  ] }
+  const reads = []
+  const counted = (runId) => { reads.push(runId); return read(runId) }  // 回填照記的首輪結論對帳(這裡驗回填本身,不帶結論)
+  const once = backfillFirstFailures(ledger, counted)
+  assert.deepEqual([once.filled, once.unchanged, once.kept], [['a', 'b'], [], ['c']])
+  assert.deepEqual(reads, ['7', '404'], '已量到的 c 不重讀;沒有 runId 的 d 不讀')
+  assert.deepEqual(once.next.merges[0].ci.firstFailures, measured)
+  assert.equal(once.next.merges[1].ci.firstFailures.state, 'unmeasured')
+  const twice = backfillFirstFailures(once.next, counted)
+  assert.deepEqual([twice.filled, twice.unchanged, twice.kept], [[], ['b'], ['a', 'c']], '重跑:讀不到的再讀一次、一樣 → 不寫(skip-identical);量到的不動')
+  assert.equal(JSON.stringify(twice.next), JSON.stringify(once.next))
+  assert.deepEqual(backfillFirstFailures(ledger, counted, { version: '0.1.0-beta.167' }).filled, ['a'], '--version 只補那一版')
 })
