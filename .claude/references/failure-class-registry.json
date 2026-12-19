@@ -3645,9 +3645,21 @@
  },
  {
   "ref": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding",
-  "sha": "9b682cc00acf",
+  "sha": "1d7a3b4ff631",
   "quote": "不在 FieldGroup 或外層 div 寫 `max-w-*`。",
   "reason": "AI 仍要做:範例與產品頁限表單寬時照這句改用 WidthContainer;機器分不出一個 max-w-* 是不是在限表單寬(單一欄位窄框、示意框、模擬窄區塊也用 max-w-*)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody",
+  "sha": "3f3f269b97c5",
+  "quote": "**裡面要最大寬時**(BL-630)",
+  "reason": "條目名與待辦編號(出處標記),不是要求;同句後半由 header-content-sides-invariant.mjs 宣告、版心 region 量"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody",
+  "sha": "3f3f269b97c5",
+  "quote": "何時包、公式與量法只住 `../../components/WidthContainer/width-container.spec.md`「版面規則」浮層 body 那一條,本檔不重述。",
+  "reason": "指向唯一住處,不是要求"
  },
  {
   "ref": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#Notes",
