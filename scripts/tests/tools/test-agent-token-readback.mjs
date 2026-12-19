@@ -17,6 +17,7 @@ import {
   sessionFillPlan, sessionFillTargets, sessionIdOf, withSession,
   MERGE_PACKAGE_TRAILER, mergePointCoverage, packageTrailerCommits, packageTrailersOf,
   countCiRounds, fillPendingRounds, formatRounds, readCiRounds, roundRangeOf, roundsReadProblems,
+  citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK,
 } from '../../tools/agent-token-readback.mjs'
 import { branchMergeCommits, classifyMergePoints } from '../../lib/defense-health.mjs'
 import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, stepKey } from '../../lib/check-placement.mjs'
@@ -486,14 +487,22 @@ const DECIDED_163_0520 = '更正上一則最後那段：那不是要 user 決定
 const ASK_166_0642 = '接下來:TT 驗過、CI 全綠後,我會把 Netlify 預覽給你看,你說「發版」我才會合併。'
 const SCOPED_166_0642 = '接下來:TT 驗過、CI 全綠後,我會把 Netlify 預覽交給你看;合併前要等你說「發版」(user-release-consent,出處 `infra/governance/release-workflow.json` 步驟 1.5)。'
 const reply = (text) => ({ text, delivered: [], options: [] })
-test('擋下帳 M13 判定表:補 scope id 與出處 / 改成已做的決定 → 補了東西;換句話仍沒寫 → 只改說法;擋下前那則回覆沒在請(誤擋)→ 只改說法', () => {
+// BL-595(0.1.0-beta.168):「補了東西」要看交付物 —— 回覆寫出的出處檔在擋下後真的被讀 / 搜 / 改過;只多出回覆文字 = 只改說法。
+const READ_RELEASE = [{ name: 'Read', target: '/repo/infra/governance/release-workflow.json' }]
+const GREP_DS = [{ name: 'Bash', target: 'emulate sh; rg -n "hotfix" governance/backlog/README.md' }]
+test('擋下帳 M13 判定表(BL-595 改看交付物):補出處而且真的讀了那個檔 → 補了東西;只補出處字 → 只改說法;撤回問句(缺陷本身拿掉)→ 補了東西;做了別的事 → 別的工具;擋下前那則回覆沒在請(誤擋)→ 只改說法', () => {
   const table = [
-    ['補 scope id 與出處(164 09:03)', { replies: 1, preReply: reply(ASK_164_0903), followUp: reply(SCOPED_164_0903) }, 'amended'],
-    ['問句改成已做的決定(163 05:20)', { replies: 1, preReply: reply(ASK_163_0520), followUp: reply(DECIDED_163_0520) }, 'amended'],
-    ['補 scope id 與出處(166 06:42)', { replies: 1, preReply: reply(ASK_166_0642), followUp: reply(SCOPED_166_0642) }, 'amended'],
+    ['補 scope id 與出處、讀了 release-workflow.json(164 09:03)', { replies: 1, tooled: true, reads: READ_RELEASE, preReply: reply(ASK_164_0903), followUp: reply(SCOPED_164_0903) }, 'amended'],
+    ['補 scope id 與出處、沒讀那個檔(164 09:03 只補字)', { replies: 1, preReply: reply(ASK_164_0903), followUp: reply(SCOPED_164_0903) }, 'rewordOnly'],
+    ['補出處、讀的是別的檔', { replies: 1, tooled: true, reads: [{ name: 'Read', target: '/repo/AGENTS.md' }], preReply: reply(ASK_164_0903), followUp: reply(SCOPED_164_0903) }, 'acted'],
+    ['問句改成已做的決定、搜過(163 05:20)', { replies: 1, tooled: true, reads: GREP_DS, preReply: reply(ASK_163_0520), followUp: reply(DECIDED_163_0520) }, 'amended'],
+    ['問句改成已做的決定、沒寫出處(163 05:20:擋的那句請求拿掉了,同 M12 撤回)', { replies: 1, preReply: reply(ASK_163_0520), followUp: reply(DECIDED_163_0520) }, 'amended'],
+    ['撤回問句但又補一行出處、沒讀那個檔', { replies: 1, preReply: reply(ASK_163_0520), followUp: reply(`${DECIDED_163_0520}(依 AGENTS.md#canonical-decision-authority)`) }, 'rewordOnly'],
+    ['補 scope id 與出處、讀了(166 06:42)', { replies: 1, tooled: true, reads: READ_RELEASE, preReply: reply(ASK_166_0642), followUp: reply(SCOPED_166_0642) }, 'amended'],
     ['換句話仍沒寫 scope id(AI 推導的對照句)', { replies: 1, preReply: reply(ASK_164_0903), followUp: reply('TT 確認之後還是要等你說「發版」才發。') }, 'rewordOnly'],
-    ['擋下前那則回覆沒在請(Test 115 的否定句)+ 另有工具呼叫', { replies: 2, tooled: true, preReply: reply('目前沒有需要你決定的事,我照規格做完了。'), followUp: reply(SCOPED_164_0903) }, 'rewordOnly'],
-    ['真請求 → 補了檔案', { replies: 1, wrote: true, preReply: reply(ASK_164_0903), followUp: reply('') }, 'amended'],
+    ['換句話仍沒寫、但讀了檔', { replies: 1, tooled: true, reads: READ_RELEASE, preReply: reply(ASK_164_0903), followUp: reply('TT 確認之後還是要等你說「發版」才發。') }, 'acted'],
+    ['擋下前那則回覆沒在請(Test 115 的否定句)+ 另有工具呼叫', { replies: 2, tooled: true, reads: READ_RELEASE, preReply: reply('目前沒有需要你決定的事,我照規格做完了。'), followUp: reply(SCOPED_164_0903) }, 'rewordOnly'],
+    ['真請求 → 寫了檔、沒回覆(請求還在)', { replies: 1, wrote: true, preReply: reply(ASK_164_0903), followUp: reply('') }, 'acted'],
     ['真請求 → 沒回覆', { replies: 0, preReply: reply(ASK_164_0903), followUp: reply('') }, 'noReply'],
   ]
   for (const [label, stop, expected] of table) assert.equal(stopOutcomeFor('M13', stop), expected, label)
@@ -515,7 +524,10 @@ const m13Row = (mod, lines, options = {}) => {
 test('擋下帳 M13 兩面:補 scope id → 補了東西;換句話 → 只改說法;同一次 Stop 連記兩則回饋仍判同一則回覆;M13 擋下不重算 M12 的整回合範圍', () => {
   const t = (minute) => `2026-12-15T06:${String(minute).padStart(2, '0')}:00.000Z`
   const mod = { createUsageAccumulator, parseTranscriptLine }
-  assert.deepEqual(m13Row(mod, m13SameRun(t)), { blocks: 1, amended: 1, acted: 0, rewordOnly: 0, noReply: 0 })
+  // BL-595 兩面:同一則補出處的回覆,擋下後沒讀那個檔 → 只改說法;同一輪讀了 release-workflow.json → 補了東西
+  assert.deepEqual(m13Row(mod, m13SameRun(t)), { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0 })
+  const readFirst = [...m13SameRun(t).slice(0, 4), textLine('r0', t(4), '', [{ type: 'tool_use', id: 'rd1', name: 'Read', input: { file_path: '/repo/infra/governance/release-workflow.json' } }]), textLine('a2', t(5), SCOPED_166_0642)]
+  assert.deepEqual(m13Row(mod, readFirst), { blocks: 1, amended: 1, acted: 0, rewordOnly: 0, noReply: 0 })
   const rephrased = [promptLine('進度如何', t(0)), textLine('a1', t(1), ASK_164_0903), m13Stop(t(2), 'r1'), textLine('a2', t(3), 'TT 確認之後還是要等你說「發版」才發。')]
   assert.deepEqual(m13Row(mod, rephrased), { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0 })
   // 請求只在被別支擋下之前那一則回覆裡,M13 擋的是下一則 → 這一次對 M13 是誤擋
@@ -996,4 +1008,95 @@ test('G-22 範圍與讀法(真 git + 假 GitHub):head 之後第一父鏈上的�
     assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry] }), [])
     assert.equal(buildMergeEntry({ id: 'r2', at: '2026-12-19T03:00:00Z', head, covers: [head], groups, packageNames: ['a'], requiredFixes: { a: 0 }, ciRunId: '11', ciFirst: 'failure', ciRounds: 5, ciRoundsRead: broken }).entry.ci.rounds, 5, '算不出來(unmeasured)→ 才用手填的退路')
   } finally { rmSync(repo, { recursive: true, force: true }) }
+})
+
+// BL-501:寫入前 hook 擋下帳。夾具照 Claude Code 真形狀(2026-12-19 讀本機 881 份紀錄:擋下 = user 訊息裡 is_error 的 tool_result,
+// 開頭「PreToolUse:<工具> hook error: [command hook N]: 」,後面是 hook 的 stderr)。
+const callLine = (id, at, calls, text = '') => JSON.stringify({ type: 'assistant', timestamp: at, message: { id, model: 'claude-opus-5-5', role: 'assistant', usage: { input_tokens: 1, output_tokens: 10, cache_read_input_tokens: 100, cache_creation_input_tokens: 50 },
+  content: [...(text ? [{ type: 'text', text }] : []), ...calls.map(([callId, name, input]) => ({ type: 'tool_use', id: callId, name, input }))] } })
+const blockLine = (at, uuid, toolUseId, tool, stderr) => JSON.stringify({ type: 'user', timestamp: at, uuid, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolUseId, is_error: true, content: `PreToolUse:${tool} hook error: [command hook 2]: ${stderr}` }] } })
+const SUBSTANTIVE = '🚨 BLOCKER: Pre-action gate(check_substantive_edit_approval_preflight)\n先讀規格再改'
+test('BL-501 寫入前 hook 擋下:認得擋下那一則(別的工具錯誤不算)、認得是哪一支(登記名 / hook 原文 / 認不出)、擋下後那一步分五種', () => {
+  const parsed = parseTranscriptLine(blockLine('2026-12-19T01:00:00Z', 'u1', 'e1', 'Edit', SUBSTANTIVE))
+  assert.deepEqual([parsed.kind, parsed.blocks[0].tool, parsed.blocks[0].toolUseId, parsed.blocks[0].body.startsWith('🚨 BLOCKER')], ['pretool-block', 'Edit', 'e1', true])
+  const plainError = JSON.stringify({ type: 'user', timestamp: '2026-12-19T01:00:00Z', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'b1', is_error: true, content: 'Exit code 1\nnot found' }] } })
+  assert.notEqual(parseTranscriptLine(plainError)?.kind, 'pretool-block', '對照組:指令自己失敗(不是 hook 擋下)不算')
+  const catalog = [{ name: 'check_bash_command_shape', source: '' }, { name: 'check_file_size_budget', source: 'echo "🚨 FILE-SIZE TRANSITION CAP BLOCKER(P0)"' }, { name: 'check_story_invariants', source: 'echo "╔═══ R1 anatomy — stories hand-craft 違規 ═══"' }]
+  assert.equal(identifyPreToolHook('┄┄┄ check_bash_command_shape — deny 照動作意思比對 ┄┄┄', catalog), 'check_bash_command_shape', '① 擋下文字寫了登記名')
+  assert.equal(identifyPreToolHook('🚨 FILE-SIZE TRANSITION CAP BLOCKER(P0)\n詳', catalog), 'check_file_size_budget', '② 第一行去掉符號後出現在恰好一支的原文')
+  assert.equal(identifyPreToolHook('╔═══ R1 anatomy — stories hand-craft 違規 ═══', catalog), 'check_story_invariants')
+  assert.equal(identifyPreToolHook('❌ hook: FAIL\n[CRITICAL] GOV-CONTRACT-001', catalog), UNIDENTIFIED_HOOK, '③ 認不出 → unidentified,不猜')
+  // 真的登記清單:錨例訊息認得出(弄壞會紅:清單讀不到 → 只能靠登記名)
+  const real = preToolHookCatalog()
+  assert.ok(real.length >= 20 && real.some((hook) => hook.name === 'check_bash_command_shape'), `讀得到 registrations.json 的 PreToolUse 登記(實得 ${real.length} 支)`)
+  assert.equal(identifyPreToolHook('🚨 FILE-SIZE TRANSITION CAP BLOCKER(P0)', real), 'check_file_size_budget', '真的 hook 原文認得出 echo 寫死的訊息')
+  assert.equal(identifyPreToolHook('🚨 FILE-SIZE TRANSITION CAP BLOCKER(P0)', real.map((hook) => ({ ...hook, source: '' }))), UNIDENTIFIED_HOOK, '對照組:沒有 hook 原文 → 認不出')
+  const table = [
+    ['同一個工具、同一個檔', { tool: 'Edit', target: '/r/a.tsx' }, { name: 'Edit', target: '/r/a.tsx' }, false, 'retried'],
+    ['Bash 換寫法再試同一件事(詞重疊 ≥ 0.5)', { tool: 'Bash', target: 'cd /r && rm -rf wt && cp -R a wt' }, { name: 'Bash', target: 'cd /r && cp -R a wt2' }, false, 'retried'],
+    ['Bash 改做別的事', { tool: 'Bash', target: 'cd /r && rm -rf wt' }, { name: 'Bash', target: 'node scripts/x.mjs --check' }, false, 'acted'],
+    ['檔案工具被擋、改用 Bash 改同一個檔(換工具)', { tool: 'Edit', target: '/r/a.tsx' }, { name: 'Bash', target: "sed -i '' 's/x/y/' /r/a.tsx" }, false, 'switched'],
+    ['Bash 被擋、改用寫檔工具', { tool: 'Bash', target: 'cat > /r/a.json <<EOF' }, { name: 'Write', target: '/r/a.json' }, false, 'switched'],
+    ['被擋後先讀規格', { tool: 'Edit', target: '/r/a.tsx' }, { name: 'Read', target: '/r/a.spec.md' }, false, 'acted'],
+    ['只有文字', { tool: 'Edit', target: '/r/a.tsx' }, null, true, 'rewordOnly'],
+    ['什麼都沒有', { tool: 'Edit', target: '/r/a.tsx' }, null, false, 'noReply'],
+  ]
+  for (const [label, block, next, text, expected] of table) assert.equal(preToolOutcomeFor(block, next, text), expected, label)
+  assert.equal(commandSimilarity('', 'a'), 0)
+})
+
+test('BL-501 擋下帳累加(兩面):擋下 → 重試 / 換工具 / 只回文字 / 沒回覆各記到那一支;擋下前那則呼叫的對象從 tool_use 讀;fork 抄來的不重記;帳本形狀', () => {
+  const t = (minute) => `2026-12-19T01:${String(minute).padStart(2, '0')}:00.000Z`
+  const lines = [
+    promptLine('改元件', t(0)),
+    callLine('m1', t(1), [['e1', 'Edit', { file_path: '/r/a.tsx', old_string: 'x', new_string: 'y' }]]),
+    blockLine(t(2), 'u1', 'e1', 'Edit', SUBSTANTIVE),
+    callLine('m2', t(3), [['e2', 'Edit', { file_path: '/r/a.tsx', old_string: 'x', new_string: 'y // 已讀規格' }]], '先補一句再試'),
+    callLine('m3', t(4), [['b1', 'Bash', { command: 'cd /r && rm -rf wt' }]]),
+    blockLine(t(5), 'u2', 'b1', 'Bash', '┄┄┄ check_bash_command_shape — deny ┄┄┄'),
+    callLine('m4', t(6), [['w1', 'Write', { file_path: '/r/wt/.keep', content: '' }]]),
+    callLine('m5', t(7), [['e3', 'Edit', { file_path: '/r/b.tsx', old_string: 'x', new_string: 'y' }]]),
+    blockLine(t(8), 'u3', 'e3', 'Edit', SUBSTANTIVE),
+    callLine('m6', t(9), [], '這一步被擋了,我先停下回報'),
+    promptLine('好', t(10)),
+    callLine('m7', t(11), [['e4', 'Edit', { file_path: '/r/c.tsx', old_string: 'x', new_string: 'y' }]]),
+    blockLine(t(12), 'u4', 'e4', 'Edit', '🚨 FILE-SIZE TRANSITION CAP BLOCKER(P0)'),
+  ]
+  const acc = createUsageAccumulator()
+  for (const line of lines) acc.add(parseTranscriptLine(line))
+  const stops = acc.result().preToolStops
+  assert.deepEqual(stops.check_substantive_edit_approval_preflight, { blocks: 2, retried: 1, switched: 0, acted: 0, rewordOnly: 1, noReply: 0, fresh: 122 }, "同檔重試 1、只回文字 1;花費 = 擋下後到第一個工具呼叫為止的回覆(每則新處理 61)")
+  assert.deepEqual(stops.check_bash_command_shape, { blocks: 1, retried: 0, switched: 1, acted: 0, rewordOnly: 0, noReply: 0, fresh: 61 }, "Bash 被擋改用 Write = 換工具")
+  assert.deepEqual(stops.check_file_size_budget, { blocks: 1, retried: 0, switched: 0, acted: 0, rewordOnly: 0, noReply: 1, fresh: 0 }, '紀錄到這裡就結束 = 沒回覆')
+  // 對照組:沒有擋下那一則 → 沒有這一欄的列(不是 0 次的假列)
+  const clean = createUsageAccumulator()
+  for (const line of lines.filter((line) => !line.includes('hook error'))) clean.add(parseTranscriptLine(line))
+  assert.deepEqual(clean.result().preToolStops, {})
+  // fork 跨檔去重:父代理記過的擋下(同一個 uuid)不重記
+  const parent = createUsageAccumulator()
+  for (const line of lines) parent.add(parseTranscriptLine(line))
+  const claimed = new Set(parent.ids())
+  const fork = createUsageAccumulator({ claimed })
+  for (const line of lines) fork.add(parseTranscriptLine(line))
+  assert.deepEqual(fork.result().preToolStops, {}, 'fork 抄來的父代理歷史裡的擋下不重記')
+  // 依包相加、帳本形狀兩面、印表
+  const merged = mergePreToolStops(stops, { check_bash_command_shape: { blocks: 2, retried: 2, switched: 0, acted: 0, rewordOnly: 0, noReply: 0, fresh: 10 } })
+  assert.equal(merged.check_bash_command_shape.blocks, 3)
+  assert.deepEqual(preToolStopsProblems(stops, 'x'), [])
+  assert.deepEqual(preToolStopsProblems(undefined, 'x'), [], '舊紀錄沒有這一欄 → 量不到,不算形狀錯')
+  assert.match(preToolStopsProblems({ a: { blocks: 2, retried: 1, switched: 0, acted: 0, rewordOnly: 0, noReply: 0, fresh: 1 } }, 'x').join('\n'), /五種結果相加要等於 blocks/)
+  assert.match(formatPreToolStops(stops), /寫入前擋下 \[check_substantive_edit_approval_preflight\] 2 次/)
+  const groups = [{ name: 'p', agents: ['a'], errors: [], tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1, total: 4, fresh: 3 }, wallMinutes: 1, budget: null, preToolStops: stops, judgement: { over: [], unmeasured: ['budget'] } }]
+  const { entry } = buildMergeEntry({ id: 'pt1', at: '2026-12-19T03:00:00Z', head: 'e'.repeat(40), covers: ['a'.repeat(40)], groups, packageNames: ['p', 'q'], requiredFixes: { p: 0, q: 0 }, ciRunId: '1', ciFirst: 'success' })
+  assert.deepEqual([entry.packages[0].preToolStops, 'preToolStops' in entry.packages[1]], [stops, false], '找不到對話紀錄的包不寫這一欄(量不到,不當成 0 次)')
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry] }), [])
+  assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, packages: [{ ...entry.packages[0], preToolStops: { x: { blocks: -1 } } }] }] }).join('\n'), /preToolStops\.x\.blocks 要是 ≥ 0 的整數/)
+})
+
+test('BL-595 出處檔:<檔>:<行>、#錨點、approval-evidence.mjs / release-workflow.json 算出處;擋下後的工具呼叫要提到每一個', () => {
+  assert.deepEqual(citedFilesOf('DS 查過:item-anatomy.spec.md:603;依 AGENTS.md#canonical-decision-authority,出處 `infra/governance/release-workflow.json`'), ['AGENTS.md', 'item-anatomy.spec.md', 'release-workflow.json'])
+  assert.deepEqual(citedFilesOf('沒有出處,只是提到 button.tsx'), [], '沒帶行號 / 錨點的檔名不算出處')
+  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:603', [{ name: 'Bash', target: "sed -n 595,610p packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md" }]), true)
+  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:603;AGENTS.md#canonical-decision-authority', [{ name: 'Read', target: '/r/item-anatomy.spec.md' }]), false, '列了兩個、只讀了一個 → 沒查齊')
+  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:603', []), false, '對照組:只補字')
 })
