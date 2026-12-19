@@ -2629,7 +2629,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/governance-health/SKILL.md#2e. 外部最佳實務",
-   "sha": "0793455d1c0e",
+   "sha": "75cd23675416",
    "reason": "技能執行步驟(AI 跑該技能時照做),沒有閘讀這段文字;候選怎麼產、10% 門檻是 AI 判讀報告時用的,defense-health 只印 context 成本讀數、不判這段"
   },
   {
@@ -2639,7 +2639,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/governance-health/SKILL.md#Phase 1 — Metric harvest",
-   "sha": "cc54e2f477fb",
+   "sha": "846f3aea30bf",
    "reason": "技能執行步驟(AI 跑該技能時照做),沒有閘讀這段文字;表裡的讀數來源與判斷由 AI 照表收,沒有閘比對表格"
   },
   {

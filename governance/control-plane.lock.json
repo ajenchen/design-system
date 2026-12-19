@@ -10,7 +10,7 @@
   "contractDigest": "sha256:1d9915dcc79679059ee47285b8dc2e342203ff269c3e97057b7a76b35083572b",
   "files": [
     {
-      "hash": "sha256:f120651d9b82044602c6d396cf5f1bce7ff5107870f6735e4732e7cb0f48f24d",
+      "hash": "sha256:3bc332f9f3a90755310993ba56f6d2260c835ed26381ce2e808d63403ea37541",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:75c42bc861625f4e538745a2733bb39932698d5c9edd2493b8179d49510c4517",
+      "hash": "sha256:af9e2497e5cf66fad60756d1411d805abb4ea00587ef15a41fe6a6437cdaf9fb",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 143844,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:08fc480606cf727241ce5c530e2f7ce6e3f0b70523511da8bade880cd1e2ccf9",
+  "inputDigest": "sha256:bed3c47aed8b3bd50272076c3a2923e6233d55c333edbd867463e5c6eae93283",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -156,10 +156,10 @@
           "targetDigest": "sha256:7c7d485bc8dd6add6861b6e61284560af96f49b67e64f16ca29f52e0a058c06e"
         },
         {
-          "expectedTargetDigest": "sha256:cbb0bcbe6332e66387de6309a4cc2b5f549c378013d07149751b8439d22e7b8e",
+          "expectedTargetDigest": "sha256:33b8bde93b20200a74409d87e8d4ad46ed00072f7d5809309619962287508f09",
           "name": "governance-health",
-          "sourceDigest": "sha256:fffb3fb6d3d4cb14d5b361f6ee5f9116795a535b15cac743d034a46d21c3beba",
-          "targetDigest": "sha256:cbb0bcbe6332e66387de6309a4cc2b5f549c378013d07149751b8439d22e7b8e"
+          "sourceDigest": "sha256:314e8c0891f183aeb37c8d4884a907af3ea1f8c0cc83333c90c5b3b8391409aa",
+          "targetDigest": "sha256:33b8bde93b20200a74409d87e8d4ad46ed00072f7d5809309619962287508f09"
         },
         {
           "expectedTargetDigest": "sha256:3ea44162c0e5bdeb05a3f0d0c22d7cd4d38fe6ff407c123067243882eb201fda",
@@ -403,10 +403,10 @@
           "targetDigest": "sha256:04efb18c16b0124e3db3d649d4a11d7329ee4f275103a8149b39085ae758d902"
         },
         {
-          "expectedTargetDigest": "sha256:c85d945a949fa1dbf84b2e9b151c72f2e6de18620c36eca820d87cff269ac65a",
+          "expectedTargetDigest": "sha256:cea6c44c1b7d573d14d7902bc44215c58d67de82d93e97a701b636fb5f4fa1e9",
           "name": "governance-health",
-          "sourceDigest": "sha256:fffb3fb6d3d4cb14d5b361f6ee5f9116795a535b15cac743d034a46d21c3beba",
-          "targetDigest": "sha256:c85d945a949fa1dbf84b2e9b151c72f2e6de18620c36eca820d87cff269ac65a"
+          "sourceDigest": "sha256:314e8c0891f183aeb37c8d4884a907af3ea1f8c0cc83333c90c5b3b8391409aa",
+          "targetDigest": "sha256:cea6c44c1b7d573d14d7902bc44215c58d67de82d93e97a701b636fb5f4fa1e9"
         },
         {
           "expectedTargetDigest": "sha256:7c0a158ce8e84ee1d6f9e6f049b3b3762e7c2943a2d8ef29354a247ef278ea27",
@@ -566,7 +566,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:8cff3cddeae12274d63702c75877b4c8890c31a2e202e5162cc0db14751930da",
+  "snapshotDigest": "sha256:7039cf3569055f251137d66a733ac320d329176fa4f073554a529ab579763ebc",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -724,7 +724,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:569e715a693887105610b10fe39d0163b59f223a94f8cb1ce77bf7cecab7d7e1",
+      "hash": "sha256:36329ca2906b5ffbdb40619d8d1c62c84cae835e2e32c575501ce43beeb68fc9",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -746,7 +746,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 157,
-      "hash": "sha256:dcd280d4bc428a16c3d27d3db7ee976d82048ff42b1918e6bb9cb53e753b2af2",
+      "hash": "sha256:49ce032e16be5f50fd92849a1f6fe68fd2d0f3861ec1a92929d4e62310796caa",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
