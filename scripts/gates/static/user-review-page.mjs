@@ -1510,8 +1510,10 @@ export const PAGE_STYLE = [
   'h1{font-size:24px;line-height:1.4}h2{font-size:21px;line-height:1.4;margin-top:2rem;padding-top:.75rem;border-top:2px solid var(--border)}h3{font-size:18px;line-height:1.5;margin:.25rem 0 .75rem}',
   '.now{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.5rem .75rem;margin:.5rem 0}.change{border-left:4px solid var(--link);padding:.25rem .75rem;margin:.75rem 0}.ask{background:var(--attention);border:1px solid var(--attentionBorder);border-radius:8px;padding:.5rem .75rem;margin:.75rem 0;font-weight:600}.why{color:var(--muted)}.now p,.change p,.ask p,.why p{margin:.25rem 0}',
   // 情境表(memory feedback_propose_discipline.md Sub-rule 4「具體情境 → 具體結果」要表、放在規則正上方或正下方):
-  // 2026-12-19 核對代理發現頁面樣式沒有表格,AI 只好寫成清單;灰底「現在」對頁面底色只有 1.06,加框線才分得出
-  'table{border-collapse:collapse;width:100%;margin:.5rem 0}th,td{border:1px solid var(--border);padding:.35rem .5rem;text-align:left;vertical-align:top}th{background:var(--surface);font-weight:600}',
+  // 2026-12-19 核對代理發現頁面樣式沒有表格,AI 只好寫成清單;灰底「現在」對頁面底色只有 1.06,加框線才分得出。
+  // 格子改回 overflow-wrap:normal:整頁的 overflow-wrap:anywhere 讓格子縮到一字寬,375 寬時答案欄只剩 49、每格拆成三行(同日複查實測);
+  // 短答案的格子加 class="nowrap" 不換行(375 寬實測三欄 62 / 78 / 148、無橫向捲動);word-break:keep-all 會撐出橫向捲動,不用
+  'table{border-collapse:collapse;width:100%;margin:.5rem 0}th,td{border:1px solid var(--border);padding:.35rem .5rem;text-align:left;vertical-align:top;overflow-wrap:normal}.nowrap{white-space:nowrap}th{background:var(--surface);font-weight:600}',
   '.source{margin-top:.75rem;color:var(--muted);font-size:14px}.source summary{cursor:pointer}.source ul{margin:.25rem 0;padding-left:1.25rem}',
   // 手機規則放最後:放前面會被後面同權重的 section{padding:1rem} 蓋掉(2026-12-19 實測手機框內留白仍是 16);圖吃掉框內左右留白,手機上 1:1 顯示;圖說留回留白,不貼框邊
   '@media (max-width:600px){body{margin:1rem auto}section{padding:.75rem}dd{margin-left:0}section figure{margin-left:-.75rem;margin-right:-.75rem}section figcaption{padding:0 .75rem}}',
@@ -2051,6 +2053,7 @@ export function decisionSpecs(id, { candidates = [], rows = [] } = {}) {
 export function pageStyleTableProblems(css) {
   const out = []
   if (!/(?:^|\})th,td\{[^}]*border:1px solid/.test(css)) out.push('頁面樣式沒有表格框線:情境表會變成擠在一起的字')
+  if (!/(?:^|\})th,td\{[^}]*overflow-wrap:normal/.test(css)) out.push('表格格子沒擋掉整頁的任意斷行:手機上答案欄會被擠成一字一行')
   if (!/\.now\{[^}]*border:1px solid/.test(css)) out.push('灰底「現在」沒有框線:淺色模式下跟頁面底色分不出來')
   return out
 }
@@ -2271,7 +2274,7 @@ function selftest() {
     const withFollows = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions: [backlog.get(B5)], preview: '', decisionsOnly: true, follows: ['https://claude.ai/artifact/old1'] })
     eq([withFollows.html.includes('這一頁接續<a href="https://claude.ai/artifact/old1">上一份決策頁</a>'), withFollows.html.includes('<!--ai-note:follows-->'), full.html.includes('這一頁接續')].join(','), 'true,true,false', '接續舊頁')
     // 情境表與灰底框線(兩面:現行樣式沒問題;拿掉表格與框線就指名兩條)
-    eq([pageStyleTableProblems(PAGE_STYLE).length, pageStyleTableProblems(PAGE_STYLE.replace(/th,td\{[^}]*\}/, '').replace('.now{background:var(--surface);border:1px solid var(--border);', '.now{background:var(--surface);')).length].join(','), '0,2', '頁面樣式有表格框線與灰底「現在」的框線;拿掉會被指名')
+    eq([pageStyleTableProblems(PAGE_STYLE).length, pageStyleTableProblems(PAGE_STYLE.replace(/th,td\{[^}]*\}/, '').replace('.now{background:var(--surface);border:1px solid var(--border);', '.now{background:var(--surface);')).length, pageStyleTableProblems(PAGE_STYLE.replace(';overflow-wrap:normal}', '}')).length].join(','), '0,3,1', '頁面樣式有表格框線、格子不任意斷行、灰底「現在」有框線;拿掉會被指名')
     // 出處的類別:印中文、不印代碼;兩面 —— 每個已知類別都有中文名、未知類別不漏代碼
     eq([full.html.includes('工程、要問你'), /engineering|askUser/.test(full.html.replace(/<script[\s\S]*?<\/script>/g, ''))].join(','), 'true,false', '決策頁出處的類別是中文')
     eq(['user-directed', 'engineering', 'user-decision', 'consumer-report', 'x-new'].map((kind) => backlogKindLabel({ kind })).join('|'), 'user 交辦|工程|要你決定|產品端回報|其他類別', '類別中文名')
