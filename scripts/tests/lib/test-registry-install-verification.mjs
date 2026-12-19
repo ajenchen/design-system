@@ -21,6 +21,8 @@ import { fileURLToPath } from 'node:url'
 import {
   ADVANCE_MODULE,
   A11Y_NOT_RUN_LINE,
+  a11ySystemBrowserLine,
+  judgeClosedCellA11y,
   BLOCKED_HOSTS,
   CLOSED_A11Y_SKIP_REASON,
   CLOSED_NETWORK_ITEMS,
@@ -108,6 +110,38 @@ test('兩格(BL-541):一般網路 https 不登入 / http 封閉要登入;發布�
   assert.equal(A11Y_NOT_RUN_LINE, '這一格的 audit:a11y 沒開瀏覽器(原因:宣告 closedNetwork、封閉網路下載不到 Playwright 瀏覽器;只量靜態規則,瀏覽器量測在一般網路那一格跑)')
   assert.doesNotMatch(leafCertificateExtensions(INSTALL_MODES), /registry\.npmjs\.org/, '鏡像不再假扮官方')
   assert.match(leafCertificateExtensions(INSTALL_MODES), /IP:127\.0\.0\.1/)
+})
+
+test('封閉格 audit:a11y 的判定照輸出裡實際發生的寫(BL-738):主機有 Chrome / Edge 就要用它量到,沒有才要「沒量到」', () => {
+  const chrome = { channel: 'chrome', label: 'Google Chrome', executablePath: '/opt/google/chrome/chrome' }
+  // 輸出取 audit-consumer-a11y.mjs 實際印的句型(runConsumerA11yAudit)
+  const measured = ['Apps to audit: template', '對照頁:這台裝好的 Google Chrome 開得出來(150.0.7871.0)', '', '=== Auditing template ===',
+    "  瀏覽器:這台裝好的 Google Chrome(Playwright channel 'chrome';不是鎖定版) 150.0.7871.0", '  UI 幾何量到:chrome-header-height 1440px 1 / 1024px 1', '  0 DS dev warnings', '✅ All apps pass'].join('\n')
+  const unmeasured = '⚠️  沒量到:audit:a11y 的瀏覽器量測(axe WCAG 2 A + AA 全部規則、DS 開發提醒、DS UI 幾何…),原因 governance/npm-registry.json 宣告 closedNetwork…'
+  const blankControl = ['對照頁:這台裝好的 Google Chrome 開不出來 —— 頁面沒渲染:empty document root', unmeasured].join('\n')
+  const appBlank = ['對照頁:這台裝好的 Google Chrome 開得出來(150.0.7871.0)', '=== Auditing template ===', '❌ INSTRUMENT-FAIL app「template」的頁面沒有渲染出來 —— empty document root'].join('\n')
+  // 綠:主機有 Chrome + 用它量到 → 摘要寫「用這台的 Google Chrome 量」(不是「沒開瀏覽器」)
+  assert.deepEqual(judgeClosedCellA11y({ status: 0, output: measured, hostSystemBrowser: chrome }), { ok: true, summary: a11ySystemBrowserLine('Google Chrome'), why: null })
+  assert.doesNotMatch(a11ySystemBrowserLine('Google Chrome'), /沒開瀏覽器/)
+  // 紅:794ff5b10 CI 的那一格(開了 Chrome、頁面空白、結束碼 1)—— 原因不得再寫「沒有瀏覽器的環境」
+  const ci = judgeClosedCellA11y({ status: 1, output: appBlank, hostSystemBrowser: chrome })
+  assert.equal(ci.ok, false)
+  assert.match(ci.why, /結束碼 1\(這台有 Google Chrome,封閉格要用它量到;INSTRUMENT-FAIL 是儀器失效,不是天生受限\)/)
+  assert.doesNotMatch(ci.why, /沒有瀏覽器/)
+  // 紅:主機有 Chrome 卻「沒量到」(對照頁開不出來)—— 產品端照 BL-576 不擋,DS 這一格要證明那一路真的量得到;原因帶對照頁那一行
+  const blank = judgeClosedCellA11y({ status: 0, output: blankControl, hostSystemBrowser: chrome })
+  assert.equal(blank.ok, false)
+  assert.match(blank.why, /印了「沒量到」.*對照頁:這台裝好的 Google Chrome 開不出來 —— 頁面沒渲染:empty document root/)
+  // 紅:結束碼 0 但沒印用哪一台 / 沒量 UI 幾何(拿掉任一行就紅,指名缺哪一句)
+  assert.match(judgeClosedCellA11y({ status: 0, output: measured.replace(/  瀏覽器:.*\n/, ''), hostSystemBrowser: chrome }).why, /沒有印「瀏覽器:這台裝好的 Google Chrome」\(/)
+  assert.match(judgeClosedCellA11y({ status: 0, output: measured.replace(/  UI 幾何量到:.*\n/, ''), hostSystemBrowser: chrome }).why, /沒有印「UI 幾何量到」/)
+  assert.equal(judgeClosedCellA11y({ status: 0, output: measured.replace('Google Chrome(', 'Microsoft Edge('), hostSystemBrowser: chrome }).ok, false, '用的不是主機找到的那一台 → 紅')
+  // 主機沒有 Chrome / Edge:結束碼 0 + 「沒量到」→ 綠(摘要 = 沒開瀏覽器那一行);沒印 → 紅(缺量被靜默);結束碼非 0 → 紅(天生受限不得擋)
+  assert.deepEqual(judgeClosedCellA11y({ status: 0, output: unmeasured, hostSystemBrowser: null }), { ok: true, summary: A11Y_NOT_RUN_LINE, why: null })
+  assert.match(judgeClosedCellA11y({ status: 0, output: 'Apps to audit: template', hostSystemBrowser: null }).why, /缺量被靜默/)
+  assert.match(judgeClosedCellA11y({ status: 1, output: unmeasured, hostSystemBrowser: null }).why, /天生受限的環境不得因缺瀏覽器擋下/)
+  // 對照組:主機沒 Chrome 時「量到了」的輸出不算(那一格不該開得出瀏覽器)
+  assert.equal(judgeClosedCellA11y({ status: 0, output: measured, hostSystemBrowser: null }).ok, false)
 })
 
 test('隔離自檢排在裝依賴之前:共用驗證的靜態 import 鏈不得用到任何要安裝的套件', () => {

@@ -68,6 +68,10 @@
 // **瀏覽器順序**(2026-12-19,0.1.0-beta.168 系統瀏覽器):setup 裝的鎖定版 Chromium(從 Playwright CDN 或宣告的 playwrightBrowserMirror 裝進來的都是它)
 // → 這台電腦已經裝好的 Google Chrome / Microsoft Edge(scripts/lib/playwright-runtime.mjs findSystemChromium)→ 都沒有才照上一段:
 // 宣告了受限 = 印「沒量到」、沒宣告 = INSTRUMENT-FAIL。每次印出這次用的是哪一個瀏覽器與版本(系統瀏覽器不是鎖定版,讀結果時要知道)。
+// **系統瀏覽器先開對照頁**(2026-12-19,BL-738):完整版 Chrome / Edge 不帶 --single-process(launch-browser.mjs SYSTEM_BROWSER_ARGS);
+// 用它量 app 之前,先用同一台、同參數、同一個靜態伺服器開一頁「模組 script 把字寫進 #root」的對照頁(checkSystemBrowser)。
+// 開不出來 = 這台的瀏覽器在這裡量不了(不是 app 的事):宣告了受限 = 印「沒量到」(原因指名那一台、哪一步)、不擋;沒宣告 = INSTRUMENT-FAIL。
+// 對照頁開得出來、app 的頁面卻沒渲染 = 不是環境限制,照舊 INSTRUMENT-FAIL 紅。錨例:794ff5b10 CI 封閉格帶 --single-process 開 Chrome,頁面空白 → 擋下宣告受限的環境。
 //
 // 既有登記的說明寫錯(或含 repo 擁有者禁用的字)→ `npm run audit:a11y -- --amend <登記 id> --reason <新說明>`(BL-434,
 // 與 governance:debt --amend 同參數、同行為):只換那一筆的 reason,其他不動、重算 entriesSha256;不用 build、不開瀏覽器;
