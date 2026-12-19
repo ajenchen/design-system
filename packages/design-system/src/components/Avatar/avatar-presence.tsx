@@ -62,7 +62,7 @@ export function presenceDotSizeOnAvatar(avatarPx: number): number {
 /**
  * @internal 頭像上的點放在哪:點的外框離頭像右緣、下緣各幾 px(兩軸相同;avatar.spec.md「Status dot 尺寸與比例」**位置** 那一條)。
  *   - 圓形:點的中心落在圓周 45°(右下)—— 圓心往右、往下各 D/2 · cos45°,外框離右 / 下緣 = D · (1 − cos45°) / 2 − dot / 2。
- *     點比約 0.293 · D 小時是負數 = 點稍微凸出外框(24px 頭像 −0.49);不取整、不夾 0(取整後點中心離 45° 最多偏 0.7px)。
+ *     點比約 0.293 · D 大時是負數 =點稍微凸出外框(24px 頭像 −0.49);不取整、不夾 0(取整後點中心離 45° 最多偏 0.7px)。
  *   - 方形:0 = 貼右下直角。
  * avatarPx = 頭像直徑;`size="fill"` 傳量到的直徑(量到之前照 fill 的基準 32,同 `presenceDotSizeOnAvatar`)。
  * Avatar 的點(right / bottom)與挖空遮罩的洞中心(avatar.tsx `avatarOverlayCutout`)都只讀這支,不另寫數字。

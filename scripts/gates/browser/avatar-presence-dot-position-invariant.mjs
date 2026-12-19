@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「**位置**:圓形頭像的點,中心落在圓周 45°(右下,上方「Overlay」表位置欄)—— 點的外框離頭像右緣、下緣各 `D × (1 − cos45°) / 2 − dotSize / 2`(D = 頭像直徑);點小於約 0.293 × D 時是負數,點稍微凸出外框(24px 頭像 −0.49px)。」 sha:78473259ec7c
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「方形頭像 = 0,貼右下直角。」 sha:78473259ec7c
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「挖空的洞中心跟著點,用同一個值;`size="fill"` 用量到的直徑(上一條)。」 sha:78473259ec7c
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「程式住處:`avatar-presence.tsx` `presenceDotInsetOnAvatar`,Avatar 的點與 `avatarOverlayCutout` 都只讀它。」 sha:78473259ec7c
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「機械:`scripts/gates/browser/avatar-presence-dot-position-invariant.mjs`(算式判定表 24–128 × 圓 / 方,瀏覽器量點中心到圓心 = D / 2 ± 0.5;對照組 = 換回貼角)。」 sha:78473259ec7c
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「**位置**:圓形頭像的點,中心落在圓周 45°(右下,上方「Overlay」表位置欄)—— 點的外框離頭像右緣、下緣各 `D × (1 − cos45°) / 2 − dotSize / 2`(D = 頭像直徑);點大於約 0.293 × D 時是負數,點稍微凸出外框(24px 頭像 −0.49px)。」 sha:f8487f851e17
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「方形頭像 = 0,貼右下直角。」 sha:f8487f851e17
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「挖空的洞中心跟著點,用同一個值;`size="fill"` 用量到的直徑(上一條)。」 sha:f8487f851e17
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「程式住處:`avatar-presence.tsx` `presenceDotInsetOnAvatar`,Avatar 的點與 `avatarOverlayCutout` 都只讀它。」 sha:f8487f851e17
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「機械:`scripts/gates/browser/avatar-presence-dot-position-invariant.mjs`(算式判定表 24–128 × 圓 / 方,瀏覽器量點中心到圓心 = D / 2 ± 0.5;對照組 = 換回貼角)。」 sha:f8487f851e17
  * @gate-contract
  *   保證: Avatar 狀態點的位置照 avatar.spec.md「Status dot 尺寸與比例」**位置** 那一條(BL-758):
  *        A 算式判定表:`avatar-presence.tsx` `presenceDotInsetOnAvatar`(點的外框離右 / 下緣幾 px)在 24 / 32 / 48 / 56 / 64 / 80 / 96 / 128 × 圓 / 方
