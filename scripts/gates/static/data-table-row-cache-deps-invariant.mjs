@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「快取的正確性完全取決於 `epochDeps` / `headerEpochDeps` 有沒有列全:漏一個 = 舊列拿到過期資料」 sha:337e47536639
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「快取的正確性完全取決於 `epochDeps` / `headerEpochDeps` 有沒有列全:漏一個 = 舊列拿到過期資料」 sha:92415dbc5704
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「比每一列的答案、不比函式身分」 sha:92415dbc5704
  * @implements-reviewed 2026-12-13: 六之三這版(BL-011 第 1 步)只把「元素快取」那一條的 v8 寫法改成 v9(新字「`table.store.state`(v8 `table.getState()`)」);門檻、量法與零空白目的地都沒變,本檔判定不用改
  * @implements-reviewed 2026-12-17: 六之三這版只把三段歷史紀錄逐字搬到 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md,原處各留一段索引(新字「同一輪量到、但沒有採用的三條(2026-09-10,三容器結構)與當時的根因」「出殼的判準(2026-09-11;列殼已停用,判準不再作用)」);本檔引的句子、門檻與量法一字未改,判定不用改
  * @implements-reviewed 2026-12-17: 六之三同一天第三次改:加一段「鍵盤捲一列只動換進來的那一列(2026-12-17,BL-011)」與機械閘的 S1(由捲動成本閘守),「單列操作只重畫那一列」的毫秒數改成指到證據檔;本檔引的句子、門檻與量法都沒動,判定不用改
  * @implements-reviewed 2026-12-17: 六之三同一天第四、五、六次改:第四次加「只有開始捲動那一刻名片開著的那一列照舊換成輕量版」與機械閘的 S2,第五次再補一句「捲動途中才打開的名片(開啟延遲在捲動中才到)打開的那一刻同樣只換那一列 —— 捲動期間沒有名片開著」、472 / 1682 兩個數字標明起點是哪一個提交,機械閘加 S3(名片正要開時慢慢捲,由捲動成本閘守),第六次把 S3 的儀器條件改成「名片打開的那一趟,打開之前相鄰兩次捲動隔了 140ms 以上 = 中途停過」(名片沒打開的那一趟不看間隔);本檔引的句子、門檻與量法都沒動,判定不用改
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「這一列有沒有被選、哪一格在編輯 / 是格游標 / 在範圍內,是 `rowEl` 的每列依賴(`rowCellStateKey`),不在全表依賴」 sha:337e47536639
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「`tableOptions` 比內容(`lib/render-input-deps.ts`:逐鍵、`state` 往下一層,`on*` 與只在算列模型時才讀的函式不比)」 sha:337e47536639
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「勾一列、點一格進編輯、試算表移格游標 / 拉範圍,只有答案變了的那幾列重算」 sha:337e47536639
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「列在樹裡的位置與子孫(`lib/row-cache-key.ts` `rowStructureSignature`:序位、層級、父列 id、子樹)」 sha:337e47536639
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「列的渲染函式在列物件與格物件上能讀哪些成員由同一支閘逐一列管」 sha:337e47536639
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「另逐字對照傳進去的是那一列(那一格)自己的 id」 sha:337e47536639
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「這一列有沒有被選、哪一格在編輯 / 是格游標 / 在範圍內,是 `rowEl` 的每列依賴(`rowCellStateKey`),不在全表依賴」 sha:92415dbc5704
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「`tableOptions` 比內容(`lib/render-input-deps.ts`:逐鍵、`state` 往下一層,`on*` 與只在算列模型時才讀的函式不比)」 sha:92415dbc5704
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「勾一列、點一格進編輯、試算表移格游標 / 拉範圍,只有答案變了的那幾列重算」 sha:92415dbc5704
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「列在樹裡的位置與子孫(`lib/row-cache-key.ts` `rowStructureSignature`:序位、層級、父列 id、子樹)」 sha:92415dbc5704
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「列的渲染函式在列物件與格物件上能讀哪些成員由同一支閘逐一列管」 sha:92415dbc5704
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「另逐字對照傳進去的是那一列(那一格)自己的 id」 sha:92415dbc5704
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九、Row Actions 「函式換身分時每列的操作格各重跑一次、列的其他格不動(2026-12-17)」 sha:e6c955019757
  * DataTable 列 / 表頭元素快取的依賴完整性閘(2026-09-08;Codex R7 校正後 v2)。
  *
@@ -49,7 +50,7 @@ const ALLOW_ROW = {
   isLastInRegion: 'render-time helper,本閘已展開其自由變數',
   renderCellContent: 'render-time helper,本閘已展開其自由變數',
   inFirstLineSlot: 'render-time helper(BL-045 第一行盒包裝,只讀模組常數 FIRST_LINE_SLOT),本閘已展開其自由變數',
-  rowVerticalAlign: 'render-time helper(BL-168 (8)(9):這一列實際的對齊 = resolveRowVerticalAlign(整張表的對齊, 這一列此刻有沒有格子錯誤 / 產品宣告的額外內容)),本閘已展開其自由變數(middleAligned、cellErrors、getRowHasExtraContent 須在 epochDeps:任一變了,列就重畫)',
+  rowVerticalAlign: 'render-time helper(BL-168 (8)(9):這一列實際的對齊 = resolveRowVerticalAlign(整張表的對齊, 這一列此刻有沒有格子錯誤 / 產品宣告的額外內容)),本閘已展開其自由變數(middleAligned、cellErrors 須在 epochDeps:任一變了,列就重畫;getRowHasExtraContent 比每一列的答案,見 PER_ROW_DEPS)',
   isCenter: 'renderBodyRows 的 per-region 常數;快取 key 含 regionKey,不同 region 不共用快取(primary 分配改成動態時本條失效)',
   isRight: 'renderBodyRows 的 per-region 常數;快取 key 含 regionKey',
   isPrimaryRegion: 'renderBodyRows 的 per-region 常數;快取 key 含 regionKey',
@@ -66,6 +67,10 @@ const ALLOW_ROW = {
   editingCellId: '每格只讀「正在編輯的是不是自己」(`isEditingThisCell`),已在 rowEl 的 per-row deps(`rowCellStateKey(row.id)` 逐欄用同一個算式比;2026-12-17 BL-011)',
   selectedCellId: '每格只讀「格游標是不是在自己」(`isSelectedCell`),已在 rowEl 的 per-row deps(`rowCellStateKey(row.id)`;2026-12-17 BL-011)',
   rangeCellIdSet: '每格只讀「選取範圍有沒有蓋到自己」(`data-range-cell`),已在 rowEl 的 per-row deps(`rowCellStateKey(row.id)`;2026-12-17 BL-011)',
+  isRowSelectable: '產品的逐列函式(多半是行內函式,每次重畫換身分):每列只讀「自己能不能選」,已在 rowEl 的 per-row deps(`enabled && isRowSelectable != null && !isRowSelectable(row.original)`;2026-12-19)',
+  getRowAriaLabel: '產品的逐列函式:每列只讀「自己的選取框讀屏名」,已在 rowEl 的 per-row deps(`enabled && getRowAriaLabel?.(row.original)`;2026-12-19)',
+  getRowHasExtraContent: '產品的逐列函式:每列只讀「自己此刻有沒有額外內容」(rowVerticalAlign),已在 rowEl 的 per-row deps(`getRowHasExtraContent?.(row.original) === true`;2026-12-19)',
+  rowDragDisabledReasonOf: '包住產品的 getRowCanDrag / getRowDragDisabledReason 與 labels:每列只讀「自己的把手停用原因」,已在 rowEl 的 per-row deps(把手出現的條件 && `rowDragDisabledReasonOf(row.id)`;2026-12-19)',
   rangeAnchorRef: 'useRef;只在格的點擊事件當下讀 .current(Shift+點格時有沒有範圍起點),不是 render 輸入(2026-12-17 BL-011:rangeAnchor 不再是全表依賴,沒重畫的列經 ref 讀最新值)',
 }
 /**
@@ -80,7 +85,17 @@ const PER_ROW_DEPS = {
   editingCellId: 'rowCellStateKey(row.id)',
   selectedCellId: 'rowCellStateKey(row.id)',
   rangeCellIdSet: 'rowCellStateKey(row.id)',
+  isRowSelectable: 'enabled && isRowSelectable != null && !isRowSelectable(row.original)',
+  getRowAriaLabel: 'enabled && getRowAriaLabel?.(row.original)',
+  getRowHasExtraContent: 'getRowHasExtraContent?.(row.original) === true',
+  rowDragDisabledReasonOf: 'enableRowDrag && ((row.depth ?? 0) === 0 || enableSubRowDrag) && isPrimaryRegion && rowDragDisabledReasonOf(row.id)',
 }
+/**
+ * 產品的逐列函式(2026-12-19):比每一列的答案、不比函式身分(產品多半傳行內函式,比身分 = 產品每重畫一次整張表掛著的列全部重算)。
+ * 所以這幾個名字不得回到全表依賴;勾選一列的處理函式(它在全表依賴)也不得把 isRowSelectable 列進自己的依賴 —— 事件當下經 ref 讀。
+ */
+const ROW_ANSWER_FUNCTIONS = ['isRowSelectable', 'getRowAriaLabel', 'getRowHasExtraContent', 'rowDragDisabledReasonOf']
+const TOGGLE_ROW_SHAPE = /const selectableNow = isRowSelectableRef\.current\n[\s\S]{0,2600}?\n  \}, \[mode, setSelection\]\)/
 /**
  * tableOptions 用內容判斷有沒有變(`lib/render-input-deps.ts`)。那份清單(`LAZY_FUNCTION_KEYS`)上的函式不比身分,所以每個鍵都要在這裡寫明
  * 「它的結果由誰守」:`rowDep` = rowEl 的每列依賴直接比結果(少了那一項 = 函式換了舊列不重畫);`modelOnly` = TanStack 只在算列模型時讀,
@@ -442,6 +457,8 @@ function checkPerRow(src) {
   // 「這一列是不是同一列」(2026-12-18 BL-677)
   for (const [expr, what] of Object.entries(ROW_IDENTITY_DEPS)) if (!rowDeps.has(expr)) bad.push(`rowEl 的 deps 少了「${expr}」(${what})`)
   for (const [what, shape] of ROW_IDENTITY_SHAPES) if (!shape.test(src)) bad.push(`列身分:${what} —— 找不到這個寫法`)
+  for (const name of ROW_ANSWER_FUNCTIONS) if (readDeps(src, 'epochDeps')?.has(name)) bad.push(`${name}:列在 epochDeps(產品的逐列函式比每一列的答案;比身分 = 產品傳行內函式時每重畫一次整張表掛著的列全部重算)`)
+  if (!TOGGLE_ROW_SHAPE.test(src)) bad.push('toggleRow:找不到「isRowSelectable 事件當下經 ref 讀、依賴只有 mode 與 setSelection」的寫法(把 isRowSelectable 列進它的依賴 = 產品傳行內函式時它每次換身分,而它在全表依賴)')
   if (readDeps(src, 'epochDeps')?.has('rows')) bad.push('rows:列在 epochDeps(資料一換它就換身分 = 送出一格編輯整張表掛著的列全部重算;每一列自己的資料、位置與子孫由 rowEl 的每列依賴比)')
   for (const h of ROW_IDENTITY_HELPERS) { const a = analyze(src, h.fn, FILE); if (!a) bad.push(`找不到 ${h.fn}`); else for (const k of h.reads) if (!a.used.has(k)) bad.push(`${h.fn} 沒有讀 ${k}`) }
   const r = analyze(src, CELL_STATE_KEY.fn, FILE)
@@ -506,6 +523,13 @@ if (SELFTEST) {
   const perRowMutants = [
     ['rowEl deps 拿掉 enabled && isSelectedId(row.id)', (t) => t.replace(', enabled && isSelectedId(row.id)', ''), 'isSelectedId'],
     ['rowEl deps 拿掉 rowCellStateKey(row.id)', (t) => t.replace(', rowCellStateKey(row.id),', ','), 'editingCellId'],
+    ['rowEl deps 拿掉「這一列能不能選」', (t) => t.replace(', enabled && isRowSelectable != null && !isRowSelectable(row.original)', ''), 'isRowSelectable'],
+    ['rowEl deps 拿掉「這一列選取框的讀屏名」', (t) => t.replace(', enabled && getRowAriaLabel?.(row.original)', ''), 'getRowAriaLabel'],
+    ['rowEl deps 拿掉「這一列有沒有額外內容」', (t) => t.replace(', getRowHasExtraContent?.(row.original) === true', ''), 'getRowHasExtraContent'],
+    ['rowEl deps 拿掉「這一列把手的停用原因」', (t) => t.replace(' && isPrimaryRegion && rowDragDisabledReasonOf(row.id), row.getCanExpand()', ' && isPrimaryRegion, row.getCanExpand()'), 'rowDragDisabledReasonOf'],
+    ['isRowSelectable 放回全表依賴(改前)', (t) => t.replace('enterCellEdit, isCellEditable, toggleRow, activeDragId,', 'enterCellEdit, isCellEditable, toggleRow, isRowSelectable, activeDragId,'), 'isRowSelectable:列在 epochDeps'],
+    ['rowDragDisabledReasonOf 放回全表依賴(改前)', (t) => t.replace('    tableLabels,\n', '    tableLabels, rowDragDisabledReasonOf,\n'), 'rowDragDisabledReasonOf:列在 epochDeps'],
+    ['勾選一列的處理函式把 isRowSelectable 列回自己的依賴(改前)', (t) => t.replace('  }, [mode, setSelection])', '  }, [isRowSelectable, mode, setSelection])'), 'toggleRow:找不到'],
     ['rowCellStateKey 不讀 selectedCellId', (t) => t.replace('const hasCursor = spreadsheetMode && selectedCellId != null', 'const hasCursor = false').replace('if (hasCursor && selectedCellId === sheetId)', 'if (hasCursor)'), 'selectedCellId'],
   ]
   for (const [label, mutate, expectName] of perRowMutants) {

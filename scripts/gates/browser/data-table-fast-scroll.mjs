@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**送出的任何一幀,中央捲動區都不得有任何一帶是空的** —— 而且**不得為了達成它而讓幀距或長工變差**。」 sha:337e47536639
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**送出的任何一幀,中央捲動區都不得有任何一帶是空的** —— 而且**不得為了達成它而讓幀距或長工變差**。」 sha:92415dbc5704
+ * @implements-reviewed 2026-12-19: 六之三這版(規格核對後)加三件 —— 「元素快取」那一條補「產品的逐列函式比每一列的答案、不比函式身分」;序位留在鍵裡那一句由待辦改成不退出鍵的判定與數字;機械閘 S1 加第三件(新換進來的列掛上之後它裡面的節點增刪 0 筆)與第三個對照組。本檔引的句子、門檻與量法都沒變,本檔判定不用改
  * @implements-reviewed 2026-12-18: 六之三這版(BL-677 / BL-678 / BL-679)在元素快取那一條加一段「列元素快取的鍵不是列物件(2026-12-18,BL-677)」、把資料一換掛著的列全部重算的舊句改成「送出一格編輯只重算那一列(2026-12-18,BL-677)」與產品端條件、加「一次重畫只換進一兩列的慢速捲動(鍵盤捲一列、慢慢滾)新列直接畫完整版、不先畫輕量版停捲再補」,機械閘 R6 加「試算表範例另量三步(2026-12-18,BL-678)」與送出一格編輯;這幾句由列快取閘與捲動成本閘守,本檔引的句子、門檻與量法都沒動,判定不用改
  * @implements-reviewed 2026-12-13: 六之三這版(BL-011 第 1 步)只把「元素快取」那一條的 v8 寫法改成 v9(新字「`table.store.state`(v8 `table.getState()`)」);門檻、量法與零空白目的地都沒變,本檔判定不用改
  * @implements-reviewed 2026-12-17: 六之三這版只把三段歷史紀錄逐字搬到 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md,原處各留一段索引(新字「同一輪量到、但沒有採用的三條(2026-09-10,三容器結構)與當時的根因」「出殼的判準(2026-09-11;列殼已停用,判準不再作用)」);本檔引的句子、門檻與量法一字未改,判定不用改
@@ -855,7 +856,9 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
       const engageMs = num('engageMs')
       if (cpr == null || fixed == null) return null
       const rows = Math.max(1, Math.ceil(el.getBoundingClientRect().height / 40))
-      return { cost: rows * cpr + fixed, engageMs }
+      // holds / heldSamples / redrawMs:元件「重畫落地時整批在畫面外就先不畫」的累計段數、留著沒交的位置筆數、它用的重畫時間(資訊欄,只進 --json,不進任何判定;
+      // 舊 build 沒有這幾個欄位時是 null)。CI 上連續手勢那一格紅的時候,看得出那個機制有沒有啟動。
+      return { cost: rows * cpr + fixed, engageMs, holds: num('holds'), heldSamples: num('held'), redrawMs: num('redraw') }
     }).catch(() => null)
     // 追蹤趟另拍靜止時的合成層(LayerTree 不跟 Tracing 同時開:它本身有成本;計分的追蹤趟只在第一輪拍,診斷用)
     if (traceOut && traceLayers) { try { traceOut.layers = await layerTreeSnapshot(page, cdp, { nudge: (p) => p.evaluate(() => { const el = document.querySelector('[data-datatable-hscroll]'); el.scrollTop += 1; return new Promise((r) => requestAnimationFrame(() => { el.scrollTop -= 1; r() })) }) }) } catch (e) { traceOut.layers = { error: e.message } } }

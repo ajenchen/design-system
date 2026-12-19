@@ -2527,7 +2527,8 @@ export const WithBulkActions: Story = {
               setFilterOpen(true)
             }}
             tableOptions={{
-              state: { sorting, globalFilter: filterTree, columnOrder },
+              // 沒有生效條件時不交篩選狀態:表格引擎看到有值,每次資料變動都跑一輪篩選(每一列都過、結果相同)
+              state: { sorting, globalFilter: isFilterTreeActive(filterTree) ? filterTree : undefined, columnOrder },
               onColumnOrderChange: (updater) => {
                 setColumnOrder(typeof updater === 'function' ? updater(columnOrder) : updater)
               },
@@ -4020,7 +4021,8 @@ export const RoadmapAllInOne: Story = {
             tableOptions={{
               state: {
                 sorting,
-                globalFilter: filterTree,
+                // 沒有生效條件時不交篩選狀態(同上一則範例的註解;500 列送出一格編輯時少跑一輪篩選)
+                globalFilter: isFilterTreeActive(filterTree) ? filterTree : undefined,
                 expanded,
                 ...(columnOrder.length > 0 ? { columnOrder } : {}),
               },

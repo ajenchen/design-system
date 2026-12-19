@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「虛擬捲動每一步**只准新掛載的列與它自己的副作用執行**,步前就存在的列與表頭不得有任何元件 render。」 sha:337e47536639
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「虛擬捲動每一步**只准新掛載的列與它自己的副作用執行**,步前就存在的列與表頭不得有任何元件 render。」 sha:92415dbc5704
 // @implements-reviewed 2026-12-13: 六之三這版(BL-011 第 1 步)只把「元素快取」那一條的 v8 寫法改成 v9(新字「`table.store.state`(v8 `table.getState()`)」);門檻、量法與零空白目的地都沒變,本檔判定不用改
 // @implements-reviewed 2026-12-17: 六之三這版只把三段歷史紀錄逐字搬到 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md,原處各留一段索引(新字「同一輪量到、但沒有採用的三條(2026-09-10,三容器結構)與當時的根因」「出殼的判準(2026-09-11;列殼已停用,判準不再作用)」);本檔引的句子、門檻與量法一字未改,判定不用改
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「真的用滑鼠勾一列、點一格進編輯、送出一格編輯(最上層、沒有子列的列;2026-12-18,BL-677),真的重算的列元素各 ≤ 3(一列的左 / 中 / 右三段;量到 0、沒進編輯或格裡的字沒變 = 儀器失效)」 sha:337e47536639
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「試算表範例另量三步(2026-12-18,BL-678)—— 方向鍵在畫面內移格游標、Shift+方向鍵拉範圍、Shift+點格,每一步真的重算的列元素 ≤ 答案變了的列數 × 段數」 sha:337e47536639
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「畫面要到那一步該有的樣子(游標到下一列 / 範圍蓋到該蓋的格)而且不得帶出捲動」 sha:337e47536639
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「資料陣列換了、列物件全部重建,資料沒換身分而且位置沒變的列照樣沿用」 sha:337e47536639
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S1 鍵盤捲一列只動換進來的那一列:試算表範例用方向鍵把格游標移出可視範圍按 4 下,按下之前就掛著的列節點增刪 0 筆、單次樣式重算 ≤ 300 個元素(同一趟跑兩個對照組:表格根節點加回 `:has()` 規則必須超標、捲動時在舊列裡加減一個節點必須數得到;捲動盒沒動或沒看到新節點 = 儀器失效)**」 value:KEY_SCROLL_STYLE_BUDGET sha:337e47536639
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「按下之前就掛著的列不增刪節點、單次樣式重算不涵蓋整張表」 sha:337e47536639
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S2 名片開著時開始捲動只換那一列:滑到頭像等名片打開後用滾輪捲,名片 1000ms 內收起而且那一列換成輕量版、收起後滾輪照常捲動表格、別列的頭像節點不換(名片沒打開或捲動盒沒動 = 儀器失效)**」 value:OPEN_CARD_CLOSE_MS sha:337e47536639
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「只有開始捲動那一刻名片開著的那一列照舊換成輕量版」 sha:337e47536639
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S3 名片正要開時慢慢捲,捲動期間名片不打開:滑到頭像後立刻用滾輪連續慢捲 1500ms(每 25ms 一小步、來回 1px,淨往下慢慢移,指標一直在同一個頭像上),捲動期間名片不打開、緊接著再滾兩格表格多捲 150px 以上(名片打開的那一趟,打開之前相鄰兩次捲動隔了 140ms 以上 = 中途停過,那一趟不算、重量;連 3 趟都這樣、滑到時指標底下不是有名片的頭像、慢捲結束時指標已經不在頭像上或慢捲的捲動不到 10 次 = 儀器失效)**」 value:CRAWL_MS sha:337e47536639
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「捲動途中才打開的名片(開啟延遲在捲動中才到)打開的那一刻同樣只換那一列 —— 捲動期間沒有名片開著」 sha:337e47536639
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「真的用滑鼠勾一列、點一格進編輯、送出一格編輯(最上層、沒有子列的列;2026-12-18,BL-677),真的重算的列元素各 ≤ 3(一列的左 / 中 / 右三段;量到 0、沒進編輯或格裡的字沒變 = 儀器失效)」 sha:92415dbc5704
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「試算表範例另量三步(2026-12-18,BL-678)—— 方向鍵在畫面內移格游標、Shift+方向鍵拉範圍、Shift+點格,每一步真的重算的列元素 ≤ 答案變了的列數 × 段數」 sha:92415dbc5704
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「畫面要到那一步該有的樣子(游標到下一列 / 範圍蓋到該蓋的格)而且不得帶出捲動」 sha:92415dbc5704
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「資料陣列換了、列物件全部重建,資料沒換身分而且位置沒變的列照樣沿用」 sha:92415dbc5704
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S1 鍵盤捲一列只動換進來的那一列:試算表範例用方向鍵把格游標移出可視範圍按 4 下,按下之前就掛著的列節點增刪 0 筆、單次樣式重算 ≤ 300 個元素、新換進來的列掛上之後它裡面的節點增刪 0 筆(= 直接畫完整版,沒有先畫輕量版停捲再換;2026-12-19)(同一趟跑三個對照組:表格根節點加回 `:has()` 規則必須超標、捲動時在舊列裡加減一個節點必須數得到、把「慢速捲動新列直接畫完整版」關掉必須數得到新列裡的增刪;捲動盒沒動或沒看到新節點 = 儀器失效)**」 value:KEY_SCROLL_STYLE_BUDGET sha:92415dbc5704
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「按下之前就掛著的列不增刪節點、單次樣式重算不涵蓋整張表」 sha:92415dbc5704
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S2 名片開著時開始捲動只換那一列:滑到頭像等名片打開後用滾輪捲,名片 1000ms 內收起而且那一列換成輕量版、收起後滾輪照常捲動表格、別列的頭像節點不換(名片沒打開或捲動盒沒動 = 儀器失效)**」 value:OPEN_CARD_CLOSE_MS sha:92415dbc5704
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「只有開始捲動那一刻名片開著的那一列照舊換成輕量版」 sha:92415dbc5704
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S3 名片正要開時慢慢捲,捲動期間名片不打開:滑到頭像後立刻用滾輪連續慢捲 1500ms(每 25ms 一小步、來回 1px,淨往下慢慢移,指標一直在同一個頭像上),捲動期間名片不打開、緊接著再滾兩格表格多捲 150px 以上(名片打開的那一趟,打開之前相鄰兩次捲動隔了 140ms 以上 = 中途停過,那一趟不算、重量;連 3 趟都這樣、滑到時指標底下不是有名片的頭像、慢捲結束時指標已經不在頭像上或慢捲的捲動不到 10 次 = 儀器失效)**」 value:CRAWL_MS sha:92415dbc5704
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「捲動途中才打開的名片(開啟延遲在捲動中才到)打開的那一刻同樣只換那一列 —— 捲動期間沒有名片開著」 sha:92415dbc5704
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「在有外框(預設)的表格上開始捲動時,合成執行緒自己判得出要捲哪一個盒,不把命中測試丟回主執行緒 —— 追蹤裡 Chromium 的 PostingHitTestToMainThread 事件是 0 筆。」 sha:7ed0fb48a711
 /**
  * @gate-contract
@@ -25,8 +25,10 @@
  *        S0:6 格滾輪後追蹤裡有任何一筆回主執行緒的命中測試 → 紅,並指名祖先鏈上「圓角 + 裁切」或 clip-path 的那一層;
  *        滾輪沒讓表格捲動、或追蹤裡不到 6 次捲動開始 = 儀器失效(紅,不當成通過);
  *        S0 對照組(注入「圓角 + overflow:hidden」)量不到回主執行緒 = 這支閘看不見它要防的事(紅,--selftest 車道也紅)。
- *        S1:原本掛著的列裡有節點被增刪、或單次樣式重算超過 300 個元素 → 紅;捲動盒沒動 / 沒看到新節點 / 追蹤裡沒有樣式重算 = 儀器失效(紅);
- *        S1 兩個對照組(根節點加回 :has() 規則必須量到超標;捲動時在舊列裡加減一個節點必須數得到)任一量不到 = 紅,--selftest 車道也紅。
+ *        S1:原本掛著的列裡有節點被增刪、或單次樣式重算超過 300 個元素、或新換進來的列掛上之後裡面又有節點被增刪(= 先畫輕量版、停下再換成完整版;
+ *        2026-12-19 加)→ 紅;捲動盒沒動 / 沒看到新節點 / 追蹤裡沒有樣式重算 = 儀器失效(紅);
+ *        S1 三個對照組(根節點加回 :has() 規則必須量到超標;捲動時在舊列裡加減一個節點必須數得到;把「慢速捲動新列直接畫完整版」關掉必須數得到新列被換)
+ *        任一量不到 = 紅,--selftest 車道也紅。
  *        S2:名片開著時用滾輪開始捲動,名片 1 秒內沒收起 / 那一列沒換成輕量版 / 收起後滾輪捲不動表格 / 別列的頭像節點被換掉 → 紅;
  *        名片沒打開、捲動盒沒動、找不到兩列有名片的頭像 = 儀器失效(紅)。
  *        S3:滑到頭像後立刻連續慢捲 1.5 秒,捲動期間名片打開了 / 之後再滾兩格沒有多捲到 150px(滾輪被名片接走)→ 紅;
@@ -147,13 +149,18 @@ const scrollStartProbe = async (page, browser, { css = null } = {}) => {
 //   (1) 按下之前就掛著的列裡有沒有節點被增刪(MutationObserver;修前整張表的頭像 / 人員格在開始捲時卸載重掛、停下再換回來,每按一下 114 筆);
 //   (2) 單次樣式重算涵蓋幾個元素(追蹤事件 UpdateLayoutTree 的 elementCount;修前格游標框的收起規則用 :has() 掛在表格根節點,
 //       每插 / 拔一個節點整張表重算,每按一下兩次、各 1532 個以上)。
+//   (3) 新換進來的那一列掛上之後,它裡面有沒有節點再被增刪(2026-12-19;同一段規格「慢速捲動時新列直接畫完整版」):
+//       一次只換進一兩列時新列直接畫完整版,掛上之後到停捲判定之後都不該再動;先畫輕量版的話,停下那一次會把頭像 / 人員格整棵換掉。
+//       新列是整棵做好才插進來的,插入那一筆的目標是列的容器(不在任何列裡面);之後目標落在「這一下才出現的列」裡面的增刪才算。
 // 每一下等的是捲動盒真的動了;沒動、沒看到任何新節點、追蹤裡沒有樣式重算 = 儀器沒看到,不判產品。
 const KEY_SCROLL_STORY = 'design-system-components-datatable-展示--spreadsheet-cursor-contract'
 const KEY_SCROLL_PRESSES = 4
 // 對照組一:把修掉的那一種規則加回去(掛在表格根節點的 :has();宣告只設一個沒人讀的自訂屬性,畫面不變)→ 樣式重算必須超過預算
 const ROOT_HAS_CSS = "[data-data-table-outer]:has([role='gridcell'] :focus-visible) [data-selected-cell-id]{--dt-s1-control:1}"
-const keyScrollProbe = async (page, browser, { css = null, churn = false } = {}) => {
+// 對照組三(liteOnSlow):用元件的閘用開關(data-table.tsx `__dtRowRenderStats.liteOnSlowScroll`)把「慢速捲動新列直接畫完整版」關掉 → (3) 必須數得到
+const keyScrollProbe = async (page, browser, { css = null, churn = false, liteOnSlow = false } = {}) => {
   const style = css ? await page.addStyleTag({ content: css }) : null
+  if (liteOnSlow) await page.evaluate(() => { window.__dtRowRenderStats = { fresh: 0, missIdx: {}, ...(window.__dtRowRenderStats ?? {}), liteOnSlowScroll: true } })
   let tracer = null; let events = []; const presses = []
   try {
     await page.waitForTimeout(400)
@@ -162,12 +169,16 @@ const keyScrollProbe = async (page, browser, { css = null, churn = false } = {})
       await page.evaluate((withChurn) => {
         const box = document.querySelector('[data-datatable-hscroll]')
         const kept = new Set(box.querySelectorAll('[data-index]'))
-        window.__s1 = { kept: 0, fresh: 0, top: box.scrollTop }
+        window.__s1 = { kept: 0, fresh: 0, again: 0, top: box.scrollTop }
         window.__s1obs = new MutationObserver((records) => {
           for (const rec of records) {
             const row = rec.target instanceof Element ? rec.target.closest('[data-index]') : null
             if (row && kept.has(row)) window.__s1.kept += rec.addedNodes.length + rec.removedNodes.length
-            else window.__s1.fresh += rec.addedNodes.length
+            else {
+              window.__s1.fresh += rec.addedNodes.length
+              // 目標在「這一下才出現的列」裡面 = 那一列掛上之後又被動了
+              if (row) window.__s1.again += rec.addedNodes.length + rec.removedNodes.length
+            }
           }
         })
         window.__s1obs.observe(box, { childList: true, subtree: true })
@@ -179,16 +190,17 @@ const keyScrollProbe = async (page, browser, { css = null, churn = false } = {})
       const moved = await page.waitForFunction(() => document.querySelector('[data-datatable-hscroll]').scrollTop !== window.__s1.top, null, { timeout: 5000, polling: 'raf' }).then(() => true).catch(() => false)
       // 停捲判定(虛擬化器 150ms)之後才補完整版:等過那一段再收
       await page.waitForTimeout(450)
-      presses.push({ moved, ...(await page.evaluate(() => { window.__s1obs.takeRecords(); window.__s1obs.disconnect(); return { kept: window.__s1.kept, fresh: window.__s1.fresh } })) })
+      presses.push({ moved, ...(await page.evaluate(() => { window.__s1obs.takeRecords(); window.__s1obs.disconnect(); return { kept: window.__s1.kept, fresh: window.__s1.fresh, again: window.__s1.again } })) })
     }
   } finally {
     if (tracer) events = await tracer.stop()
     if (style) await style.evaluate((n) => n.remove()).catch(() => {})
+    if (liteOnSlow) await page.evaluate(() => { if (window.__dtRowRenderStats) window.__dtRowRenderStats.liteOnSlowScroll = false }).catch(() => {})
   }
   const marks = events.filter((e) => e.name === 's1-press').map((e) => e.ts)
   const t0 = marks.length ? Math.min(...marks) : Infinity
   const recalcs = events.filter((e) => e.name === 'UpdateLayoutTree' && e.ph === 'X' && e.ts >= t0 && Number.isFinite(e.args?.elementCount)).map((e) => e.args.elementCount)
-  return { moved: presses.filter((x) => x.moved).length, kept: presses.reduce((a, x) => a + x.kept, 0), fresh: presses.reduce((a, x) => a + x.fresh, 0), recalcs: recalcs.length, maxStyle: recalcs.length ? Math.max(...recalcs) : 0 }
+  return { moved: presses.filter((x) => x.moved).length, kept: presses.reduce((a, x) => a + x.kept, 0), fresh: presses.reduce((a, x) => a + x.fresh, 0), again: presses.reduce((a, x) => a + x.again, 0), recalcs: recalcs.length, maxStyle: recalcs.length ? Math.max(...recalcs) : 0 }
 }
 
 // ── S2 名片開著時開始捲動只換那一列(2026-12-17,BL-011;data-table-scroll-performance.spec.md 六之三「鍵盤捲一列只動換進來的那一列」的例外)──
@@ -659,19 +671,25 @@ try {
         const real = await keyScrollProbe(page, browser)
         const ctrlStyle = await keyScrollProbe(page, browser, { css: ROOT_HAS_CSS })
         const ctrlChurn = await keyScrollProbe(page, browser, { churn: true })
+        const ctrlLite = await keyScrollProbe(page, browser, { liteOnSlow: true })
         if (real.moved < KEY_SCROLL_PRESSES || real.fresh === 0 || real.recalcs === 0) instrument(KEY_SCROLL_STORY, `:S1 按了 ${KEY_SCROLL_PRESSES} 下,捲動盒動了 ${real.moved} 次、看到新節點 ${real.fresh} 個、追蹤裡的樣式重算 ${real.recalcs} 筆 —— 沒量到換列`)
         else {
           const keptOk = real.kept === 0
           const styleOk = real.maxStyle <= BUDGET.keyScrollStyle
+          const againOk = real.again === 0
           if (!keptOk) failed++
           if (!styleOk) failed++
+          if (!againOk) failed++
           console.log(`${keptOk ? '✓' : '✗'} ${short} S1 鍵盤捲一列:按下之前就掛著的列裡節點增刪 ${real.kept} 筆(要 0;${KEY_SCROLL_PRESSES} 下,換進來的新節點 ${real.fresh} 個)`)
           console.log(`${styleOk ? '✓' : '✗'} ${short} S1 鍵盤捲一列:單次樣式重算最多 ${real.maxStyle} 個元素 ≤ ${BUDGET.keyScrollStyle}(${real.recalcs} 筆)`)
+          console.log(`${againOk ? '✓' : '✗'} ${short} S1 鍵盤捲一列:新換進來的列掛上之後裡面的節點增刪 ${real.again} 筆(要 0 = 直接畫完整版,沒有先畫輕量版再換)`)
           const ctrlStyleOk = ctrlStyle.moved === KEY_SCROLL_PRESSES && ctrlStyle.maxStyle > KEY_SCROLL_STYLE_BUDGET
           console.log(`${ctrlStyleOk ? '✓' : '✗'} ${short} S1 對照組一(表格根節點加回 :has() 規則):單次樣式重算最多 ${ctrlStyle.maxStyle} 個元素(要 > ${KEY_SCROLL_STYLE_BUDGET};量不到 = 這條的綠燈不構成證據)`)
           const ctrlChurnOk = ctrlChurn.moved === KEY_SCROLL_PRESSES && ctrlChurn.kept > 0
           console.log(`${ctrlChurnOk ? '✓' : '✗'} ${short} S1 對照組二(捲動時在原本掛著的列裡加一個節點再拿掉):數到 ${ctrlChurn.kept} 筆(要 > 0)`)
-          if (!ctrlStyleOk || !ctrlChurnOk) { failed++; controlBad++ }
+          const ctrlLiteOk = ctrlLite.moved === KEY_SCROLL_PRESSES && ctrlLite.again > 0
+          console.log(`${ctrlLiteOk ? '✓' : '✗'} ${short} S1 對照組三(把「慢速捲動新列直接畫完整版」關掉):新列掛上之後裡面的節點增刪 ${ctrlLite.again} 筆(要 > 0;量不到 = 上面那條的綠燈不構成證據)`)
+          if (!ctrlStyleOk || !ctrlChurnOk || !ctrlLiteOk) { failed++; controlBad++ }
         }
       }
     }

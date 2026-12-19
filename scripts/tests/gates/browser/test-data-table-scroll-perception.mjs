@@ -280,47 +280,113 @@ assert.equal(
   const ci = readFileSync(new URL("../../../../.github/workflows/ci.yml", import.meta.url), "utf8");
   assert.ok(!/^\s*DT_PERCEPTION_GAP_MS:/m.test(ci), "ci.yml 不得再設 DT_PERCEPTION_GAP_MS:dpr2 的 130 只住 lib captureGapLimitMs,兩處各寫一份會漂移(對照組就是這樣拿到 100 的)");
 }
-// (1b) 送幀缺口 = 畫面在捲動、卻沒被擷取到的時間(lib captureMotionGaps;2026-12-18 BL-709 ②),不是兩張擷取幀之間的牆鐘時間。
-// 兩面對照:同一條捲動軌跡(4500px/s、60Hz 擷取,一格 75px),(甲)兩段手勢之間量具在等主執行緒清完、沒有輸入、畫面不動 120ms →
-// 擷取有效;(乙)連續捲動中掉了 120ms 的幀 → 照舊無效;(丙)停頓 60ms 緊接著掉幀 110ms → 無效(掉幀那一段沒有被停頓洗掉)。
-// 門檻一格不動(dpr1 100 / dpr2 130)。
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「連續捲動中真的掉幀(位置在缺口兩端跳一大段)等效時間 = 掉幀時間,照舊作廢。」 sha:2e59f7f351ca
+// (1b) 送幀缺口 = 畫面有動、卻沒被擷取到的那一段時間(lib captureMotionGaps;BL-709 ②,2026-12-19 收緊),不是所有兩張擷取幀之間的牆鐘時間。
+// 唯一能不算的情況:缺口兩端解碼出來的位置完全相同(畫面沒動,沒有東西可擷取)。有任何位移 → 照牆鐘(中間動了多久從兩端看不出來)。
+// 門檻一格不動(dpr1 100 / dpr2 130)。兩面對照分兩層:
+//   放行面:(甲)兩段手勢之間量具在等主執行緒清完,等待結束時先到的是同位置的補畫幀 → 有效;舊定義(一律牆鐘)會把它作廢。
+//   擋下面:(甲2)(乙)(丙)(丁)(戊)(己)都是「畫面有動卻沒有幀」→ 無效;其中(丁)(戊)(己)各自是某一種寬鬆算法會放過的形狀,
+//           每一案同時斷言那種寬鬆算法「會判有效」—— 證明這幾案真的分得出來,lib 被改回任何一種都會紅。
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「連續捲動中真的掉幀(缺口兩端位置不同)照牆鐘時間算,照舊作廢。」 sha:f7f8992c4bee
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「不用位移除以前後的速率去換算時間,也不留位移容許值。」 sha:f7f8992c4bee
 {
-  const STEP_MS = 1000 / 60, STEP_PX = 75
+  const STEP_MS = 1000 / 60, STEP_PX = 75, LIMIT = captureGapLimitMs(1, {})
   // 連續 n 格:時間每格 +STEP_MS、位置每格 +STEP_PX
   const run = (t0, y0, n) => Array.from({ length: n }, (_, i) => ({ timestampMs: t0 + i * STEP_MS, scrollY: y0 + i * STEP_PX }))
-  const cover = (samples) => { const last = samples.at(-1); return assessContentCoverage(samples, { inputStart: 0, inputEnd: last.timestampMs, inputDistance: last.scrollY, finalY: last.scrollY, dpr: 1 }) }
-  // (甲)第一段 12 格 → 停 120ms(畫面停在第一段最後的位置)→ 第二段從下一格接著捲
+  const ctxOf = (samples) => { const last = samples.at(-1); return { inputStart: 0, inputEnd: last.timestampMs, finalY: last.scrollY } }
+  const cover = (samples) => { const c = ctxOf(samples); return assessContentCoverage(samples, { ...c, inputDistance: c.finalY, dpr: 1 }) }
+  // 對照用的寬鬆算法(都不是 lib 的算法;只拿來證明下面的案例分得出它們)。sides = 缺口前、後各最多兩個幀距的速率(px/ms)
+  const looseMax = (samples, rule) => {
+    const { inputStart, inputEnd, finalY } = ctxOf(samples)
+    const pts = [{ timestampMs: inputStart, scrollY: 0, virtual: true }, ...samples, { timestampMs: inputEnd, scrollY: finalY, virtual: true }]
+    const rateFrom = (i, dir) => { let p = pts[i], q = p; for (let k = 1; k <= 2; k++) { const n = pts[i + dir * k]; if (!n || n.virtual || p.virtual) break; q = n } const dt = Math.abs(q.timestampMs - p.timestampMs); return dt > 0 ? Math.abs(q.scrollY - p.scrollY) / dt : 0 }
+    let max = 0
+    for (let i = 1; i < pts.length; i++) {
+      const wallMs = pts[i].timestampMs - pts[i - 1].timestampMs, jumpPx = Math.abs(pts[i].scrollY - pts[i - 1].scrollY)
+      max = Math.max(max, rule({ wallMs, jumpPx, before: rateFrom(i - 1, -1), after: rateFrom(i, 1) }))
+    }
+    return max
+  }
+  const byRate = (pick) => ({ wallMs, jumpPx, before, after }) => { const sides = [before, after].filter((r) => r > 0); return jumpPx === 0 ? 0 : sides.length ? Math.min(wallMs, jumpPx / pick(sides)) : wallMs }
+  const LOOSE = {
+    "兩側速率取平均(2026-12-18 那一版)": byRate((s) => s.reduce((x, y) => x + y, 0) / s.length),
+    "兩側取較快的": byRate((s) => Math.max(...s)),
+    "只看缺口後的速率": ({ wallMs, jumpPx, after }) => (jumpPx === 0 ? 0 : after > 0 ? Math.min(wallMs, jumpPx / after) : wallMs),
+    "位移 ≤ 8px 當沒動": ({ wallMs, jumpPx }) => (jumpPx <= 8 ? 0 : wallMs),
+  }
+  // 由速度曲線(px/ms 對時間 ms)生成 60Hz 的擷取幀;位置取整(解碼出來的是整數像素)
+  const fromVelocity = (v, durationMs) => { const out = []; let y = 0; for (let k = 0; k * STEP_MS <= durationMs; k++) { const t = k * STEP_MS; if (k > 0) y += v(t - STEP_MS / 2) * STEP_MS; out.push({ timestampMs: t, scrollY: Math.round(y) }) } return out }
+  const dropFrames = (samples, t0, t1) => samples.filter((s) => s.timestampMs < t0 || s.timestampMs > t1)
+  // 這一案裡畫面真的在動的時間(被拿掉的那幾格之間,相鄰兩格位置不同才算)—— 案例自己證明「這是真掉幀」,不靠算法的輸出
+  const movingMs = (samples, t0, t1) => { let ms = 0; for (let i = 1; i < samples.length; i++) { const a = samples[i - 1], b = samples[i]; if (b.scrollY !== a.scrollY) ms += Math.max(0, Math.min(b.timestampMs, t1) - Math.max(a.timestampMs, t0)) } return ms }
+
+  // (甲)第一段 12 格 → 等 120ms(畫面停在第一段最後的位置)→ 等待結束時先到一張同位置的幀(內容補畫)→ 第二段接著捲
   const seg1 = run(0, 0, 12)
   const pauseEnd = seg1.at(-1).timestampMs + 120
-  const paused = [...seg1, ...run(pauseEnd, seg1.at(-1).scrollY + STEP_PX, 12)]
+  const paused = [...seg1, { timestampMs: pauseEnd, scrollY: seg1.at(-1).scrollY }, ...run(pauseEnd + STEP_MS, seg1.at(-1).scrollY + STEP_PX, 12)]
   const a = cover(paused)
-  assert.equal(a.valid, true, `(甲)兩段手勢之間輸入停 120ms、畫面沒在捲 → 擷取有效(得 ${JSON.stringify(a.reasons)})`)
-  assert.ok(a.maxActiveWallGapMs >= 120 && a.maxActiveGapMs < 2.5 * STEP_MS, `(甲)牆鐘最長 ${a.maxActiveWallGapMs}ms 照實記下,進判定的是等效缺幀時間 ${a.maxActiveGapMs}ms(約一個幀距)`)
-  // (甲2)停頓結束後第一張幀還沒有位移(先到的是內容補畫的那一幀)→ 位移 0 → 等效 0
-  const pausedNoJump = [...seg1, { timestampMs: pauseEnd, scrollY: seg1.at(-1).scrollY }, ...run(pauseEnd + STEP_MS, seg1.at(-1).scrollY + STEP_PX, 12)]
-  assert.equal(cover(pausedNoJump).valid, true, "(甲2)缺口兩端位置相同 → 沒有東西可擷取 → 有效")
-  // (乙)同一條連續軌跡 24 格,中間掉 7 格(= 8 個幀距 133ms 沒有幀、位置跳 600px)
+  assert.equal(a.valid, true, `(甲)兩段手勢之間等 120ms、缺口兩端位置相同 → 擷取有效(得 ${JSON.stringify(a.reasons)})`)
+  assert.ok(a.maxActiveWallGapMs >= 120 && a.maxActiveGapMs <= STEP_MS + 0.01, `(甲)牆鐘最長 ${a.maxActiveWallGapMs}ms 照實記下,進判定的是有位移的那幾段裡最長的 ${a.maxActiveGapMs}ms(一個幀距)`)
+  // 兩面的另一面:舊定義(一律牆鐘)下(甲)超過門檻 = BL-709 要修的誤判
+  assert.ok(a.maxActiveWallGapMs > LIMIT, "舊定義(牆鐘)下(甲)超過門檻 = 這次要修的誤判")
+  // (甲2)同樣等 120ms,但等待結束後第一張幀已經帶位移(哪怕只有一格)→ 分不出是等待還是掉幀 → 照牆鐘 → 無效(閘會重試)
+  const pausedJump = [...seg1, ...run(pauseEnd, seg1.at(-1).scrollY + STEP_PX, 12)]
+  const a2 = cover(pausedJump)
+  assert.equal(a2.valid, false, "(甲2)等待後第一張幀已帶位移 → 照牆鐘 → 無效")
+  assert.ok(Math.abs(a2.maxActiveGapMs - 120) < 0.01 && a2.reasons.includes("active PNG gap exceeds 100 ms"), `(甲2)進判定的是那一段的牆鐘(得 ${a2.maxActiveGapMs})`)
+  assert.ok(looseMax(pausedJump, LOOSE["兩側速率取平均(2026-12-18 那一版)"]) <= LIMIT, "(甲2)換算版會把它判有效(它分不出等待與掉幀)")
+  // (乙)同一條等速軌跡 24 格,中間掉 7 格(= 8 個幀距 133ms 沒有幀、位置跳 600px)
   const continuous = run(0, 0, 24)
   const starved = continuous.filter((_, i) => i < 8 || i > 14)
   const b = cover(starved)
   assert.equal(b.valid, false, "(乙)連續捲動中掉幀 133ms → 無效")
-  assert.ok(b.reasons.includes("active PNG gap exceeds 100 ms") && Math.abs(b.maxActiveGapMs - 8 * STEP_MS) < 1, `(乙)等效缺幀時間 = 掉幀的牆鐘時間(得 ${b.maxActiveGapMs})`)
+  assert.ok(b.reasons.includes("active PNG gap exceeds 100 ms") && Math.abs(b.maxActiveGapMs - 8 * STEP_MS) < 1, `(乙)進判定的值 = 掉幀的牆鐘時間(得 ${b.maxActiveGapMs})`)
   // (丙)停 60ms 之後恢復輸入,但恢復後又掉了 110ms 的幀(位置一次跳 7 格 525px)
   const mixed = [...seg1, ...run(seg1.at(-1).timestampMs + 60 + 110, seg1.at(-1).scrollY + 7 * STEP_PX, 12)]
   const c = cover(mixed)
-  assert.equal(c.valid, false, `(丙)停頓 + 掉幀:掉幀那一段照算(等效 ${Math.round(c.maxActiveGapMs)}ms)→ 無效`)
-  // 兩面的另一面:把算法換回牆鐘(舊定義),(甲)就會被判無效 —— 這條對照組擋的就是它
-  assert.ok(a.maxActiveWallGapMs > captureGapLimitMs(1, {}), "舊定義(牆鐘)下(甲)超過門檻 = 這次要修的誤判")
-  // 真實數字(本機 CPU 降速 2 倍、--peak=4500 --profile=bursts,單一捲動盒結構三次作廢的嘗試):牆鐘最長 107 / 118 / 105ms,
-  // 那個缺口兩端解碼出來的位置差都是 0px → 等效 0;整次嘗試等效最長 36 / 18 / 34ms(每列:缺口牆鐘 ms、兩端位移 px、前後速率 px/s)
+  assert.equal(c.valid, false, `(丙)停頓 + 掉幀:照牆鐘(${Math.round(c.maxActiveGapMs)}ms)→ 無效`)
+
+  // (丁)減速曲線(慣性手勢):速度由 4.5px/ms 指數衰減(時間常數 60ms);掉幀蓋住由快到慢的那一段(100 → 250ms,150ms 沒有幀)。
+  //     畫面在這 150ms 裡每一格都在動(真掉幀);缺口前還很快 → 位移 ÷ 速率算出來不到門檻。
+  const decel = fromVelocity((t) => 4.5 * Math.exp(-t / 60), 600)
+  const decelDropped = dropFrames(decel, 100, 250)
+  const dGap = captureMotionGaps(decelDropped, ctxOf(decelDropped))
+  assert.ok(movingMs(decel, 100, 250) > LIMIT, `(丁)案例本身:被拿掉的那段畫面真的在動 ${Math.round(movingMs(decel, 100, 250))}ms`)
+  assert.ok(dGap.maxMotionGapMs > LIMIT, `(丁)減速段掉幀 → 照牆鐘 ${Math.round(dGap.maxMotionGapMs)}ms → 無效`)
+  for (const name of ["兩側速率取平均(2026-12-18 那一版)", "兩側取較快的"]) assert.ok(looseMax(decelDropped, LOOSE[name]) <= LIMIT, `(丁)對照:「${name}」會把減速段掉幀判成有效(得 ${Math.round(looseMax(decelDropped, LOOSE[name]))}ms)`)
+
+  // (戊)連發曲線:每段 250ms、速度是半個正弦(段頭段尾慢、中間 3px/ms),兩段之間不停;掉幀蓋住第一段的尾 + 第二段的頭(170 → 330ms,160ms 沒有幀)。
+  //     缺口前後兩格都在段的中間、很快;缺口裡是慢的 → 位移小、牆鐘長。
+  const burst = fromVelocity((t) => 3 * Math.abs(Math.sin((Math.PI * t) / 250)), 500)
+  const burstDropped = dropFrames(burst, 170, 330)
+  const eGap = captureMotionGaps(burstDropped, ctxOf(burstDropped))
+  assert.ok(movingMs(burst, 170, 330) > LIMIT, `(戊)案例本身:被拿掉的那段畫面真的在動 ${Math.round(movingMs(burst, 170, 330))}ms`)
+  assert.ok(eGap.maxMotionGapMs > LIMIT, `(戊)連發的段尾接段頭掉幀 → 照牆鐘 ${Math.round(eGap.maxMotionGapMs)}ms → 無效`)
+  for (const name of ["兩側速率取平均(2026-12-18 那一版)", "兩側取較快的", "只看缺口後的速率"]) assert.ok(looseMax(burstDropped, LOOSE[name]) <= LIMIT, `(戊)對照:「${name}」會把連發段間的掉幀判成有效(得 ${Math.round(looseMax(burstDropped, LOOSE[name]))}ms)`)
+
+  // (己)慢速尾段:先快(3px/ms 60ms)再掉到 0.05px/ms(每格不到 1px,但位置一直在變);掉幀蓋住尾段 140ms、兩端位置只差 7px。
+  const tail = fromVelocity((t) => (t < 60 ? 3 : 0.05), 400)
+  const tailDropped = dropFrames(tail, 120, 260)
+  const fGap = captureMotionGaps(tailDropped, ctxOf(tailDropped))
+  const tailJump = fGap.gaps.find((g) => g.wallMs > LIMIT)?.jumpPx
+  assert.ok(tailJump > 0 && tailJump <= 8, `(己)案例本身:缺口兩端位置差 ${tailJump}px(不到 8px 但不是 0)`)
+  assert.ok(fGap.maxMotionGapMs > LIMIT, `(己)慢速尾段掉幀 → 照牆鐘 ${Math.round(fGap.maxMotionGapMs)}ms → 無效`)
+  assert.ok(looseMax(tailDropped, LOOSE["位移 ≤ 8px 當沒動"]) <= LIMIT, "(己)對照:「位移 ≤ 8px 當沒動」會把它判成有效")
+
+  // 真實數字(本機 CPU 降速 2 倍、--peak=4500 --profile=bursts,單一捲動盒結構三次被舊定義作廢的嘗試):牆鐘最長 107 / 118 / 105ms,
+  // 那個缺口兩端解碼出來的位置差都是 0px → 不算(每列:缺口牆鐘 ms、兩端位移 px、前後速率 px/s)
   for (const [wallMs, jumpPx, rate] of [[107, 0, 932], [118, 0, 2603], [105, 0, 1682]]) {
     const g = captureMotionGaps([{ timestampMs: 0, scrollY: 0 }, { timestampMs: 16, scrollY: (rate / 1000) * 16 }, { timestampMs: 16 + wallMs, scrollY: (rate / 1000) * 16 + jumpPx }, { timestampMs: 32 + wallMs, scrollY: (rate / 1000) * 32 + jumpPx }], { inputStart: 0, inputEnd: 32 + wallMs, finalY: (rate / 1000) * 32 + jumpPx })
-    assert.ok(g.maxWallGapMs === wallMs && g.maxMotionGapMs <= 17, `牆鐘 ${wallMs}ms、位移 ${jumpPx}px → 等效 ${g.maxMotionGapMs}ms`)
+    assert.ok(g.maxWallGapMs === wallMs && g.maxMotionGapMs <= 17, `牆鐘 ${wallMs}ms、位移 ${jumpPx}px → 進判定 ${g.maxMotionGapMs}ms`)
   }
-  // 保守面:位移 > 0 而前後都量不到速率(孤立的一跳)→ 用牆鐘;終點位置讀不到 → 用牆鐘
+  // 真實數字的另一面(同兩批 44 次嘗試裡被新算法作廢的 3 次):缺口牆鐘、兩端位移 —— 有位移就照牆鐘
+  for (const [wallMs, jumpPx, limit] of [[100.4, 18, 100], [134, 76, 130], [133, 11, 130]]) {
+    const g = captureMotionGaps([{ timestampMs: 0, scrollY: 0 }, { timestampMs: 16, scrollY: 40 }, { timestampMs: 16 + wallMs, scrollY: 40 + jumpPx }, { timestampMs: 32 + wallMs, scrollY: 80 + jumpPx }], { inputStart: 0, inputEnd: 32 + wallMs, finalY: 80 + jumpPx })
+    assert.ok(g.maxMotionGapMs === wallMs && g.maxMotionGapMs > limit, `牆鐘 ${wallMs}ms、位移 ${jumpPx}px → 照牆鐘、超過 ${limit}`)
+  }
+  // 邊界:孤立的一跳 → 牆鐘;終點位置讀不到(NaN 不等於 0)→ 牆鐘;輸入期間一張幀都沒有 → null
   assert.equal(captureMotionGaps([{ timestampMs: 0, scrollY: 0 }, { timestampMs: 150, scrollY: 300 }], { inputStart: 0, inputEnd: 150, finalY: 300 }).maxMotionGapMs, 150)
   assert.equal(captureMotionGaps([{ timestampMs: 0, scrollY: 0 }, { timestampMs: 20, scrollY: 0 }], { inputStart: 0, inputEnd: 200, finalY: NaN }).maxMotionGapMs, 180)
+  assert.equal(captureMotionGaps([{ timestampMs: 0, scrollY: 0 }, { timestampMs: 150, scrollY: 1 }], { inputStart: 0, inputEnd: 150, finalY: 1 }).maxMotionGapMs, 150, "位移 1px 也是有位移(不留容許值)")
   assert.equal(captureMotionGaps([], { inputStart: 0, inputEnd: 100, finalY: 0 }).maxMotionGapMs, null, "輸入期間一張幀都沒有 → null(呼叫端照舊判無效)")
 }
 // (2) 捲動速度:停頓容忍度 = 視窗高 × STALL_FRACTION / 速度(lib stallToleranceMs)。視窗高 467px 取自 CI 那幾輪 summary 的 setup.rect.height。
