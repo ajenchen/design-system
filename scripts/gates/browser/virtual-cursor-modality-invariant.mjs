@@ -54,8 +54,8 @@
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#A11y 預設 「typeable 變體焦點在真 `<input>`(插入點控件)、非 typeable 在 wrapper,兩者同樣只有邊框轉色」 sha:c1d36a85cfca
  * @implements packages/design-system/ds-canonical/references/focus-canonical.md#一句話 「**會搶反白的浮層選單(cmdk / Radix Menu)裡,反白就是唯一的游標:滑鼠與鍵盤搶的是同一個東西,誰最後搬動它就用誰的畫法」 sha:158f2ecf146c
  * @implements packages/design-system/ds-canonical/references/focus-canonical.md#規則二 「游標長什麼樣 —— 一律畫框,不上底色」 sha:9e16c5f7d9ca
- * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「指標從可選項移到停用項(沒有原因的、帶 `disabledReason` 的都算)→ **沒有任何一項反白**」 sha:deb5ca346231
- * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「這時 `Enter` 不選任何一項;接著 ↓ / Home 從第一項、↑ / End 從最後一項開始(帶原因的停用項照樣停得到)」 sha:deb5ca346231
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「指標從可選項移到停用項(沒有原因的、帶 `disabledReason` 的都算)→ **沒有任何一項反白**」 sha:1c21a59cbbeb
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「這時 `Enter` 不選任何一項;接著 ↓ / Home 從第一項、↑ / End 從最後一項開始(帶原因的停用項照樣停得到)」 sha:1c21a59cbbeb
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -69,6 +69,7 @@ const STATIC = staticArg ? staticArg.slice('--static='.length) : join(process.cw
 const SRCS = [
   'packages/design-system/src/hooks/use-input-modality.ts',
   'packages/design-system/src/components/Command/command.tsx',
+  'packages/design-system/src/components/Command/command-pointer-release.ts',
   'packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx',
   'packages/design-system/src/components/Menu/menu-item.tsx',
   'packages/design-system/src/components/TreeView/tree-view.tsx',

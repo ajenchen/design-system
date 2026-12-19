@@ -197,7 +197,7 @@ export function markPointerGrab(_e?: { pointerType?: string }) {
 
 /**
  * @internal — 這一下 pointermove 是不是滑鼠真的在動(座標變了;捲動後瀏覽器補發的、座標不變的那一下不算)。只讀、不改反白來歷。
- * 與 markPointerGrab 同一個判準;Command 根判「指標移到停用項上 → 清掉反白」用(command.tsx `pointerIsOnDisabledOption`,BL-134)——
+ * 與 markPointerGrab 同一個判準;Command 根判「指標移到停用項上 → 清掉反白」用(components/Command/command-pointer-release.ts `useCursorReleaseOnDisabledPointer`,BL-134)——
  * 捲動清單時指標底下換成停用項,不算使用者把指標移過去。呼叫端必須在已訂閱 `useCursorMover` 的樹裡(pointermove 監聽惰性掛,見上)。
  */
 export function isRealPointerMove(): boolean {
