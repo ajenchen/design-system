@@ -14,6 +14,7 @@
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「線從頁首頂一路畫到底線,底線下面接側欄的右邊線;只畫控制項那一段(左格高 = 鈕高)上下會斷開。畫法:左格撐滿頁首的內容框、往上抵掉頁首的 `pt-px`(否則頁首頂那 1 列沒有線),自己再補 `pt-px` —— 置中格跟右邊那一格同一個(總高 − 2),控制項中線照樣 = 總高 ÷ 2」 sha:f6d962b5e4b8
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「展開時線一樣是整條」 sha:f6d962b5e4b8
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「**`leadingRail` 左格 —— 右邊線從頁首頂畫到底線**(0.1.0-beta.168 補齊)」 sha:f6d962b5e4b8
+// @implements packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton 「右側整組 + 3 × loose ≤ widthRange.min 時,面板在 widthRange 裡任一寬,右側整組都不被擠出面板、× 右邊留標頭內距 loose」 sha:ad8aaf0c3efc
 // Header tabsSlot W2 invariants test — 守 header-canonical.spec.md Rule W1/W2 的 render-level 契約
 // (契約實體 = chrome-header.tsx HEADER_TABS_SLOT_WRAPPER_CLASS `[&_[data-tabs-inset]]:px-[...]`
 //  + tabs.tsx 在要吃內距的那一層標 data-tabs-inset(TABS_INSET_ATTR;2026-11-29 v5,之前注入在 data-slot="tabs-list")):
@@ -1266,10 +1267,11 @@ if (!SELFTEST) {
 }
 
 // ── X:右側面板窄的時候 × 仍在面板內、右邊留 loose(2026-12-19,BL-710 第三輪)──────────────────────────────
-// 要保證的性質(逐字,app-shell.spec.md「Aside 標頭」):「面板在 widthRange 裡任一寬,右側整組都不被擠出面板、× 右邊留標頭內距 loose」。
+// 要保證的性質(逐字,app-shell.spec.md「API skeleton」段 AppShellAside 的「標題下限」;檔頭 @implements):「右側整組 + 3 × loose ≤ widthRange.min 時,面板在 widthRange 裡任一寬,右側整組都不被擠出面板、× 右邊留標頭內距 loose」。
+// 前提外那一格(寬鬆密度 lg 最窄 240 + 三顆:169 + 72 > 240,下限算到 0、× 擠進右內距 1px)規格寫明交消費端,不量;X 段 10 格都是標準密度 md、都在前提內。
 // 起因:第二輪把標題下限固定成 160 後,帶操作的面板窄時 × 被擠出面板、點不到(規格核對 eng32g-recheck2.md N1);第三輪改成由面板最窄寬推導。
 // 量法:AppShell 設計規格「狀態行為」(LayoutRuleDemo)用 URL args 把 Right panel 定在指定寬(rightMin / rightInitial),標頭右側操作 0–3 顆
-//(rightActions;app-shell.spec.md「Aside 標頭」的舉例);最窄 240(DS 預設)與 320(展示頁 ISSUE_DETAIL_WIDTH.min),另加最窄 240、開在 280。
+//(rightActions;app-shell.spec.md「API skeleton」段 AppShellAside 的舉例);最窄 240(DS 預設)與 320(展示頁 ISSUE_DETAIL_WIDTH.min),另加最窄 240、開在 280。
 // 每格量:面板寬 = 指定寬、操作顆數 = 指定顆數(不是 → 儀器失效,沒量到要保證的那一格)、× 右緣到面板右緣 = 解析後的 loose ±0.5、
 // × 中心點 elementFromPoint 打得到 ×。
 // 對照組(--selftest):標題下限改回固定 160(第二輪的寫法)→ 240/240 三顆、240/280 兩顆與三顆、320/320 三顆都必紅。

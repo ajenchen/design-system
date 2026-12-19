@@ -3614,9 +3614,9 @@
  },
  {
   "ref": "packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton",
-  "sha": "596042bc148c",
+  "sha": "22a52fe72229",
   "rest": true,
-  "reason": "引文以外的句子判過、不必另加檢查:Aside body padding 段尾加的一句(內容自帶的留白放在捲動內容裡、不放在 aside 捲動區外面,指向 scroll-area.spec.md 通用規則)是 consumer 在 aside 裡放內容時照做的寫法,app-shell-aside-footer-invariant 管的 footer 那一句一字未改(同檔 @implements-reviewed 2026-12-17)(0.1.0-beta.168 BL-632 加句時判)"
+  "reason": "引文以外的句子判過、不必另加檢查:Aside body padding 段尾加的一句(內容自帶的留白放在捲動內容裡、不放在 aside 捲動區外面,指向 scroll-area.spec.md 通用規則)是 consumer 在 aside 裡放內容時照做的寫法,app-shell-aside-footer-invariant 管的 footer 那一句一字未改(同檔 @implements-reviewed 2026-12-17)(0.1.0-beta.168 BL-632 加句時判);AppShellAside「標題下限(`titleMinWidth`)」一段(0.1.0-beta.168 BL-710 第三輪加、第四輪補前提)裡,保證句「右側整組 + 3 × loose ≤ widthRange.min 時 … × 右邊留標頭內距 loose」由 header-tabs-slot-invariants X 段守(同句 @implements),算式說明、前提外交消費端、寬鬆密度的例子與不收合的依據是 AI 改 AppShellAside 標頭時照著讀的文字,不另加檢查(第四輪判)"
  },
  {
   "ref": "packages/design-system/src/components/DateGrid/date-grid.spec.md#五種 cell state canonical(2026-04-21,AR43 定案)",
