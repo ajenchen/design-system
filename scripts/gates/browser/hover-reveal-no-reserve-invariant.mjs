@@ -229,7 +229,8 @@ const SURFACES = [
   // SidebarMenuAction showOnHover(絕對定位的單顆動作鈕;2026-12-04 規格核對必修 2 補進來 —— 之前只切透明度、列一直預留)
   { name: '側欄 SidebarMenuAction(showOnHover)', id: 'design-system-components-sidebar-展示--action-hover-state', suffix: '[data-sidebar="menu-action"][data-hover-reveal]', keyStart: 'row', keys: ['ArrowRight'] },
   { name: '樹狀列尾動作', id: 'design-system-components-treeview-展示--row-actions', suffix: '[data-tree-row]:not([aria-expanded]) > [data-hover-reveal]', keyStart: 'row', keys: ['ArrowRight'] },
-  // vkeys = 虛擬游標路線(焦點留在搜尋框、方向鍵反白目標列);AgentPanel 對話紀錄列是「鍵盤反白也出現」的先例(cursorByKeyboard)
+  // vkeys = 虛擬游標路線(焦點留在搜尋框、方向鍵反白目標列);AgentPanel 對話紀錄列是「鍵盤反白也出現」的先例(cursorByKeyboard)。
+  // V 接在 K 後面量,反白停在 K 走到的那一列:目標是第一列的用 ↓ ↑ 回到原處;不是第一列的先按 Home 從第一列數(Command「Home:第一項」)
   { name: '選單項列尾(AI 對話列)', id: 'design-system-components-agentpanel-展示--history-open', suffix: '[cmdk-item] [data-hover-reveal]', keyStart: 'doc:[cmdk-input]', keys: ['ArrowRight'], vkeys: ['ArrowDown', 'ArrowUp'] },
   // 格內(BL-251):浮在字上。mustCover = 這一格的字一定伸到鈕底下(量得到淡出);網址格的主機名短,伸不到就只量不擠字 / 不換行
   { name: '格內鉛筆(網址格)', layout: 'overlay', id: 'design-system-components-datatable-展示--inline-edit', suffix: '[data-cell-id] [data-hover-reveal]', keyStart: 'a', keys: ['Tab'] },
@@ -246,7 +247,7 @@ const SURFACES = [
   { name: '成組切換(以零件組的對話列)', swap: true, menu: true, id: 'design-system-patterns-item-anatomy--row-end-reveal-swap', suffix: '[aria-label="最近的對話"] li [data-hover-reveal]', keyStart: 'doc:[aria-label="最近的對話"] li:nth-child(2) button', keys: ['Shift+Tab'] },
   { name: '成組切換(選單項的對話列)', swap: true, id: 'design-system-internal-command-展示--conversation-row-actions', suffix: '[cmdk-item] [data-hover-reveal]', keyStart: 'doc:[cmdk-input]', keys: ['ArrowRight', 'ArrowRight'], vkeys: ['ArrowDown', 'ArrowUp'] },
   // 第三列(沒有未讀 = 只有第一行行尾):MenuItem 把 `tag` 改排進內容欄第一行行尾那一條(規格「怎麼寫」例外句)
-  { name: '成組切換(選單項只有第一行行尾的列)', swap: true, id: 'design-system-internal-command-展示--conversation-row-actions', suffix: '[cmdk-group-items] > :nth-child(3) [data-hover-reveal]', keyStart: 'doc:[cmdk-input]', keys: ['ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowRight'], vkeys: ['ArrowDown', 'ArrowDown'] },
+  { name: '成組切換(選單項只有第一行行尾的列)', swap: true, id: 'design-system-internal-command-展示--conversation-row-actions', suffix: '[cmdk-group-items] > :nth-child(3) [data-hover-reveal]', keyStart: 'doc:[cmdk-input]', keys: ['ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowRight'], vkeys: ['Home', 'ArrowDown', 'ArrowDown'] },
   { name: '成組切換不套用(小圖示的頻道列)', swap: false, menu: true, id: 'design-system-patterns-item-anatomy--row-end-reveal-swap', suffix: '[aria-label="頻道"] li [data-hover-reveal]', keyStart: 'doc:[aria-label="頻道"] li:nth-child(2) button', keys: ['Shift+Tab'] },
   // 選單項小圖示 + `tag` + 滑過才出現的列尾(BL-370 B-7):`tag` 進內容欄行尾、那顆鈕直接當列尾 —— 收起不佔位(C)、出現時行尾不藏(swap false)
   { name: '成組切換不套用(選單項小圖示 + tag 的頻道列)', swap: false, id: 'design-system-internal-command-展示--channel-row-actions-probe', suffix: '[cmdk-item] [data-hover-reveal]', keyStart: 'doc:[cmdk-input]', keys: ['ArrowRight'], vkeys: ['ArrowDown', 'ArrowUp'] },
