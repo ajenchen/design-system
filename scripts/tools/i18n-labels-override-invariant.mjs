@@ -3,8 +3,10 @@
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#完整形態 「`labels?: Partial<PaginationLabels>`,只給要換的鍵、其餘用 DS 預設」 sha:109ef83c7546
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#L5:分頁 「`DataTablePaginationOptions` 的 `labels?: Partial<PaginationLabels>`(range 資訊與「N 筆/頁」兩段帶數字的字)、`prevAriaLabel?` / `nextAriaLabel?` 原樣轉發 `<Pagination>` 的同名參數」 sha:1fc59b6caef9
  * @implements-reviewed 2026-12-13: L5 這版(BL-011 第 1 步)只把 TanStack 分頁列模型的名字改寫成 v9(新字「v9 `createPaginatedRowModel()`,v8 名 `getPaginationRowModel()`」);分頁 labels 的取值順序沒變,本檔判定不用改
- * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#5. AgentThinking 「取值順序 = `labels` → I18nProvider 的 `agent-panel` 那一組(AgentPanel 家族共用的 componentKey;鍵名同上)→ DS 預設「思考中 / 思考過程」」 sha:ca49a9ae33d5
- * @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「取值順序(每個鍵)= `labels` → I18nProvider 的 `agent-panel` 那一組」 sha:752f31e7e515
+ * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#5. AgentThinking 「取值順序 = `labels` → I18nProvider 的 `agent-panel` 那一組(AgentPanel 家族共用的 componentKey;鍵名同上)→ DS 預設「思考中 / 思考過程」」 sha:b6599f53886a
+ * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),agent-panel.spec.md#5. AgentThinking 規範字沒變,判定不用改;改到的字:「(Accordion 亦僅 chevron 靜色;2026-09-02 原記拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)。」
+ * @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「取值順序(每個鍵)= `labels` → I18nProvider 的 `agent-panel` 那一組」 sha:9b34ddf42231
+ * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),agent-decision-card.spec.md#8. AgentDecisionCard 規範字沒變,判定不用改;改到的字:「- 選項卡(2026-09-02 原記拍板樣張,查無原話 —— 2026-12-19 改標 AI 推導,BL-269):每個選項=灰底卡 `bg-secondary rounded-md px-3 py-2`,」「- 選項=**RadioGroup md 包裝不改造**(Popover all-sm 律之豁免,原記顯式拍板、查無原話 —— 2026-12-19 改標 AI 推導,BL-269;footer 鈕維持 sm 守律);」
  * @implements packages/design-system/src/components/Tabs/tabs.spec.md#讀屏名稱 「⌄ 與左右箭頭的讀屏名稱可換:`TabsList labels` → I18nProvider `tabs.scrollLeft` / `tabs.scrollRight` → 預設「向左捲動」/「向右捲動」」 sha:dafbf082d73f
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「念的都是同一個欄名 = `meta.headerName` → 字串的 `header` → 欄 id」 sha:cf9ba43fdf37
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「格裡的勾選框 / 開關與各型編輯器以 `meta.ariaLabel` 為名 —— 字串 = 整欄同一個、`(row) => string` = 每一列各自的名字、沒給 = 欄名」 sha:cf9ba43fdf37

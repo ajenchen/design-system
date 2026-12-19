@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Field/field.spec.md#Field state machine SSOT 「**欄位自己的浮層開著 = 維持聚焦的框**」 sha:d2a15e698432
- * @implements packages/design-system/src/components/Field/field.spec.md#Field state machine SSOT 「優先序:錯誤 > 自己的浮層開著 = 聚焦 > 滑過 > 預設」 sha:d2a15e698432
+ * @implements packages/design-system/src/components/Field/field.spec.md#Field state machine SSOT 「**欄位自己的浮層開著 = 維持聚焦的框**」 sha:43ddafa19953
+ * @implements packages/design-system/src/components/Field/field.spec.md#Field state machine SSOT 「優先序:錯誤 > 自己的浮層開著 = 聚焦 > 滑過 > 預設」 sha:43ddafa19953
+ * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),field.spec.md#Field state machine SSOT 規範字沒變,判定不用改;改到的字:「**Canonical**(2026-07-04 Q1 原記拍板修訂,查無原話 —— 2026-12-19 改標 AI 推導,BL-269):**focus dominates everything — 除 error**。」「**Error × focus 疊加 canonical(2026-07-05 記為 user 拍板照 Mantine,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)**:錯誤欄位聚焦時**視覺完全不變**(紅框同色同寬,無加深/加粗/ring/暈)。」「D4 finding」「error+focus 零 focus delta」「據此結案為 intentional(原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)。」
  * @gate-contract
  *   保證: 欄位自己的浮層開著時,外框**畫出來的顏色**就是它聚焦時的顏色 —— 一般欄位 = --primary、驗證錯誤的欄位 = --error(不是 error-hover);
  *        而且只認欄位**自己的**浮層(規則住 field.spec.md「Field state machine」表,2026-11-12 AI 建議、user 採納,原話「我覺得可以照你建議」;

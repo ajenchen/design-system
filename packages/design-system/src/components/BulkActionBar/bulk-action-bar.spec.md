@@ -210,7 +210,7 @@ interface BulkActionBarLabels {
 
 ## a11y 預設
 
-- BulkActionBar 整體用 `role="group"` + `aria-label`(default `"批次操作"`,由 `labels.ariaLabel` 決定,可 override)。**降級 rationale(2026-07-06 記為 user 拍板,來源不明:登記簿查無原話)**:原宣告 `role="toolbar"` 但未實作 APG toolbar 方向鍵 roving 契約(「Left Arrow: Moves focus to the previous control.」「Right Arrow: Moves focus to the next control.」https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/toolbar/toolbar-pattern.html#L59-L72)(AT 告知「工具列」但方向鍵無反應 = 空承諾);改 `role="group"` 語意誠實,Tab 序照 DOM(見下)。
+- BulkActionBar 整體用 `role="group"` + `aria-label`(default `"批次操作"`,由 `labels.ariaLabel` 決定,可 override)。**降級 rationale(2026-07-06 記為 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)**:原宣告 `role="toolbar"` 但未實作 APG toolbar 方向鍵 roving 契約(「Left Arrow: Moves focus to the previous control.」「Right Arrow: Moves focus to the next control.」https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/toolbar/toolbar-pattern.html#L59-L72)(AT 告知「工具列」但方向鍵無反應 = 空承諾);改 `role="group"` 語意誠實,Tab 序照 DOM(見下)。
 - count 文字用 `aria-live="polite"` + `aria-atomic="true"`(selection 變更時 SR 整句重讀「已選 3 項」)
 - Clear button:`aria-label="清除選取"`
 - 擴選提示列(Alert)自帶 `role="status"` + `aria-live="polite"`(state 切換時通知);句中連結是原生 `<button>`(`Button inline`),Tab 停得到、Enter / 空白觸發

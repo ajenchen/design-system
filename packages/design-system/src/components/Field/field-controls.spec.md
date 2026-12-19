@@ -57,7 +57,7 @@ components/
 
 ---
 
-## Field 框架地圖(兩軸 + InlineEdit 疊上層)— SSOT(2026-07-09 user 拍板收斂)
+## Field 框架地圖(兩軸 + InlineEdit 疊上層)— SSOT(2026-07-09 原記 user 拍板收斂,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)
 
 Field 家族 = **一個 `fieldWrapperStyles` cva + 兩條正交軸**;`InlineEdit` 是**疊在其上的組合 primitive**,不屬於任一軸。此段為「框架為何長這樣」的單一住所。
 
@@ -87,7 +87,7 @@ Field 家族 = **一個 `fieldWrapperStyles` cva + 兩條正交軸**;`InlineEdit
 
 三種模式共用同一個 wrapper 結構（`fieldWrapperStyles`），只有底色、邊框、文字色不同。
 
-**Boolean / 單選控件的 readonly(2026-06-12 user 拍板)**:Field 內 readonly 的 Checkbox / Switch = 同一 `fieldWrapperStyles` readonly 灰框 + 勾 / 叉圖示(true = Check、false = X,中性前景色;view 同款值語言,圖示 SSOT = `../SelectionControl/boolean-value.tsx` 的 `BooleanValueIcon`;2026-07-09 起由 ✓/— 字形改成圖示);RadioGroup = 灰框 + 選中項 label(= Select readonly 同款呈現)。理由:同一張 readonly 表單中,文字控件有灰框鎖定訊號、boolean 保留全彩控件會誤導「仍可操作」。standalone readOnly(settings list / SelectionItem row)維持原樣鎖互動。**邊界**:Rating readonly = 精簡版「★ 4.7 (12,843)」(一顆實心星 + 數值 + 選填評論數,`role="img"`;不畫 max 顆星、不包灰框 —— 2026-09-26 user 拍板「唯讀直接一律給精簡版」,規則與世界級對照見 `../Rating/rating.spec.md`「整顆與精簡版」規則 2);Slider 在 `<Field mode="readonly">` 內 = 鎖互動保留正常視覺(value 可讀不降色,pointer-events-none + thumb tabIndex=-1)。
+**Boolean / 單選控件的 readonly(2026-06-12 原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)**:Field 內 readonly 的 Checkbox / Switch = 同一 `fieldWrapperStyles` readonly 灰框 + 勾 / 叉圖示(true = Check、false = X,中性前景色;view 同款值語言,圖示 SSOT = `../SelectionControl/boolean-value.tsx` 的 `BooleanValueIcon`;2026-07-09 起由 ✓/— 字形改成圖示);RadioGroup = 灰框 + 選中項 label(= Select readonly 同款呈現)。理由:同一張 readonly 表單中,文字控件有灰框鎖定訊號、boolean 保留全彩控件會誤導「仍可操作」。standalone readOnly(settings list / SelectionItem row)維持原樣鎖互動。**邊界**:Rating readonly = 精簡版「★ 4.7 (12,843)」(一顆實心星 + 數值 + 選填評論數,`role="img"`;不畫 max 顆星、不包灰框 —— 2026-09-26 user 拍板「唯讀直接一律給精簡版」,規則與世界級對照見 `../Rating/rating.spec.md`「整顆與精簡版」規則 2);Slider 在 `<Field mode="readonly">` 內 = 鎖互動保留正常視覺(value 可讀不降色,pointer-events-none + thumb tabIndex=-1)。
 
 ### Loading state(這個值在讀取 / 驗證 / 儲存)
 
@@ -200,7 +200,7 @@ Field wrapper 透過 context 注入的 key 是 `invalid`(**非 `error`**;`field.
 
 ---
 
-## 寬度軸(width: fill / hug)— 正交軸(2026-07-08 user 拍板;2026-11-15 加數字 = 固定寬)
+## 寬度軸(width: fill / hug)— 正交軸(2026-07-08 原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;2026-11-15 加數字 = 固定寬)
 
 Field 家族 wrapper 的寬度軸,與 mode / variant / size / error 全部正交:
 
@@ -304,7 +304,7 @@ Select / Combobox 的 ChevronDown、DatePicker 的 Calendar、TimePicker 的 Clo
 - edit:`fg-muted`;**readonly:不顯示 indicator**;**disabled:`fg-disabled`**(對齊上方 Icon 色彩原則)
 - 不可互動(`pointer-events-none`)——下拉由 select 元素本身觸發
 - **字打在欄位裡的欄位,打開時箭頭換成 Search**(2026-12-09 user 選「打開時換成搜尋圖示（建議）」):Select 可搜尋、PeoplePicker 單人、Combobox / PeoplePicker 多人 `searchIn='trigger'` 打開時,這格就是搜尋框,類型身份 indicator 換成 Search(同一格、同 `fg-muted`、同大小、`aria-hidden`,開關由欄位的 `aria-expanded` 念);關上換回 ChevronDown。**只聚焦、沒打開不換**(可搜尋 Select 關著時欄位還不是輸入框)。換圖不轉、不做轉場。點它跟點欄位一樣(上方「點欄位開關浮層」:這幾種開著點不關,朝上的箭頭會說「點這裡收起」、說的是做不到的事 —— 換掉箭頭就是為了這個)。這**不是**箭頭換方向(`../../patterns/element-anatomy/item-anatomy.spec.md`「Chevron 方向慣例」禁的是上下兩個箭頭互換),是換了意思。其他欄位照舊:浮層內搜尋(浮層裡已有搜尋圖示)、不能打字的箭頭照舊轉;DatePicker / TimePicker 的日曆、時鐘不轉也不換;載入中照現行(轉圈在 indicator 左邊)。來源:user 2026-12-09 原題「此外這種情境要不要跟ant design 一樣，在focus的時候把箭頭換成搜尋圖示？」→ 查證 Ant 是打開才換、聚焦不換(antd 6.7.3 `if (open && showSearch)` <https://github.com/ant-design/ant-design/blob/bf7ab6fd4f786344d96bc8b818e14bdb09150522/components/select/useIcons.tsx#L76-L84>)→ user 選上句。實作 `../Select/select.tsx` CustomSelect `chevronEl`、`../Combobox/combobox.tsx` `chevronEl`;閘 `scripts/gates/browser/searchable-field-keys-invariant.mjs` I 列。
-- **Cell(naked variant)**:**view 態零恆顯 indicator(2026-07-08 user 拍板〔UD-J24〕A 案,推翻 2026-05-10 的 indicator = editable affordance)** —— editable affordance 統一 = hover outline(field.spec.md L4)。Benchmark product-table 域(Ant editable-cells:平時透明框、滑過才出框,[table/demo/edit-cell.tsx#L11-L23](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/table/demo/edit-cell.tsx#L11-L23);另外三家資料表 / 行內編輯元件的逐家說法與出處見 field.spec.md L6 列)view 態皆純值零 icon;恆顯派僅 Google Sheets Chip/Arrow(spreadsheet 域可選檔位:「Display Style」可選 Chip / Arrow / Plain text,[Google 說明](https://support.google.com/docs/answer/186103?hl=en))。`showDisplayEndIcon` prop 保留為 opt-in 逃生門(spreadsheet-flavored 消費端);cell-registry 6 個 picker 站不再傳、url 站傳 `isEditable === true`(LinkInput 例外 = wrapper 無型別 icon,取 display↔edit 像素對齊;可編輯時另由 `viewEditAction` 畫滑過才出現的「編輯連結」Button text xs —— 那是 action 不是 indicator,見 field.spec.md「naked」核心句的唯一例外)。edit 態 indicator 照舊(本節上方 form 規則);opt-in 時保留(同表單邏輯)
+- **Cell(naked variant)**:**view 態零恆顯 indicator(2026-07-08 原記 user 拍板〔UD-J24〕A 案(查無原話 —— 2026-12-19 改標 AI 推導,BL-269),推翻 2026-05-10 的 indicator = editable affordance)** —— editable affordance 統一 = hover outline(field.spec.md L4)。Benchmark product-table 域(Ant editable-cells:平時透明框、滑過才出框,[table/demo/edit-cell.tsx#L11-L23](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/table/demo/edit-cell.tsx#L11-L23);另外三家資料表 / 行內編輯元件的逐家說法與出處見 field.spec.md L6 列)view 態皆純值零 icon;恆顯派僅 Google Sheets Chip/Arrow(spreadsheet 域可選檔位:「Display Style」可選 Chip / Arrow / Plain text,[Google 說明](https://support.google.com/docs/answer/186103?hl=en))。`showDisplayEndIcon` prop 保留為 opt-in 逃生門(spreadsheet-flavored 消費端);cell-registry 6 個 picker 站不再傳、url 站傳 `isEditable === true`(LinkInput 例外 = wrapper 無型別 icon,取 display↔edit 像素對齊;可編輯時另由 `viewEditAction` 畫滑過才出現的「編輯連結」Button text xs —— 那是 action 不是 indicator,見 field.spec.md「naked」核心句的唯一例外)。edit 態 indicator 照舊(本節上方 form 規則);opt-in 時保留(同表單邏輯)
 - locked(readonly/disabled)wrapper 並設 `aria-disabled`(disabled 時)——styled-disabled 非原生元素需明告 AT inactive,亦使 axe 正確套用 WCAG 1.4.3 inactive-UI 豁免
 - clearable 出現 × 時(何時出現、按了怎樣 → `field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」二):clear X 在左，ChevronDown 在右(DatePicker 的 Calendar、TimePicker 的 Clock 同)。**LinkInput** 沒有類型身份 indicator(值的前綴圖示 `icon` 由消費者傳入、DS 不自動依網址判類型 —— 它是值的一部分、在連結裡跟字同色,不是類型身份 indicator,見 `../LinkInput/link-input.spec.md`「值的前綴圖示」):開了 `clearable`、打字狀態框裡有字時 × 在輸入框右側;連結狀態不出 ×(右側照舊是 Pencil),按 × 只清草稿、焦點留在輸入框、照既有規則結算(`../LinkInput/link-input.spec.md`「可清除(clearable)」,2026-11-21)。這幾個元件的 × 是同一顆(`field-clear-button.tsx` `FieldClearButton`:`ItemInlineAction` X + 清空前把焦點交給欄位 —— `field-wrapper.tsx` `keepFieldFocusBeforeUnmount`);PeoplePicker 轉發 Select / Combobox
 - **右側元素(clear / chevron / calendar / clock)右緣水平內距 = `--field-px`(12px,SSOT `tokens/uiSize/uiSize.css`),edit / readonly / disabled / view 全 mode 一致**(跟 Input 一致)。**tag 模式特例**:左側內距用四邊等距公式 `(field-height − 2px − tag-height)/2`(sm 3 / md 3 / lg 5;SSOT `field-wrapper.tsx` `fieldTagInsetX`)貼齊 tags、會吃掉右緣,故 tag 容器(含 readonly/disabled)**必 re-assert `paddingRight: var(--field-px)`** 對齊 edit;漏接 = chevron 右緣偏移 bug(2026-06-27 修 Select:354 / Combobox ReadonlyMultiSelect)

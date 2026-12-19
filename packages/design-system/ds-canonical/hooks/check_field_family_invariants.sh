@@ -40,7 +40,8 @@
 # @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M24 「Hook `check_field_family_invariants.sh` A.4」 sha:867dbd8ca617
 # @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M4 「Group 必建自己的 Context 告訴 items「你在 group 裡」」 sha:7bf6f4ac31d9
-# @implements packages/design-system/src/components/Field/field.spec.md#Field state machine 「**自己的浮層開著(無 error)**:焦點留在欄位裡或已搬進浮層都算;滑過也不變 | `--primary`(= 聚焦的框)」 sha:d2a15e698432
+# @implements packages/design-system/src/components/Field/field.spec.md#Field state machine 「**自己的浮層開著(無 error)**:焦點留在欄位裡或已搬進浮層都算;滑過也不變 | `--primary`(= 聚焦的框)」 sha:43ddafa19953
+# @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),field.spec.md#Field state machine 規範字沒變,判定不用改;改到的字:「**Canonical**(2026-07-04 Q1 原記拍板修訂,查無原話 —— 2026-12-19 改標 AI 推導,BL-269):**focus dominates everything — 除 error**。」「**Error × focus 疊加 canonical(2026-07-05 記為 user 拍板照 Mantine,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)**:錯誤欄位聚焦時**視覺完全不變**(紅框同色同寬,無加深/加粗/ring/暈)。」「D4 finding」「error+focus 零 focus delta」「據此結案為 intentional(原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)。」
 # @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值 「空值符號 = **半形 hyphen `-`(U+002D)**,**非**全形 em dash `—`(U+2014)」 sha:061d1cd3e147
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire

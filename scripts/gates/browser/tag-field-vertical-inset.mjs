@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/Tag/tag.spec.md#圓角與間距 「Field 內包含 Tag 時，Field 的 padding 改為 **`(field-height − 2px 邊框 − tag-height) / 2`**（sm 3 / md 3 / lg 5），確保 tag **四邊等距**。」 sha:36c666664cfb
- * @implements packages/design-system/src/components/Field/field-controls.spec.md#下拉箭頭 「**右側元素(clear / chevron / calendar / clock)右緣水平內距 = `--field-px`(12px,SSOT `tokens/uiSize/uiSize.css`),edit / readonly / disabled / view 全 mode 一致**」 sha:1a5ab76a80b1
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#下拉箭頭 「**右側元素(clear / chevron / calendar / clock)右緣水平內距 = `--field-px`(12px,SSOT `tokens/uiSize/uiSize.css`),edit / readonly / disabled / view 全 mode 一致**」 sha:42323e0d3577
+ * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),field-controls.spec.md#下拉箭頭 規範字沒變,判定不用改;改到的字:「- **Cell(naked variant)**:**view 態零恆顯 indicator(2026-07-08 原記 user 拍板〔UD-J24〕A 案(查無原話 —— 2026-12-19 改標 AI 推導,BL-269),推翻 2026-05-10 的 indicator = editable affordance)** —— editable affordance 統一 = hover outline(field.spec.md L4)。」
  * @implements-reviewed 2026-12-12: 「Field 內包含 Tag 時，Field 的 padding 改為 **`(field-height − 2px 邊框 − tag-height) / 2`**（sm 3 / md 3 / lg 5），確保 tag **四邊等距**。」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-12: 「**右側元素(clear / chevron / calendar / clock)右緣水平內距 = `--field-px`(12px,SSOT `tokens/uiSize/uiSize.css`),edit / readonly / disabled / view 全 mode 一致**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-09: 「下拉箭頭」段只把多行那一條的出處由「suffix 永遠 `h-[1lh]` 對齊第一行」改指 item-anatomy「列後面的東西:三個位置」的列尾(沒有說明的列 → 對第一行),

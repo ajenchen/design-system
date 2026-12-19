@@ -123,7 +123,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 
 ### `BreadcrumbLink`
 - **Default**：`text-fg-secondary`
-- **Hover**：`text-primary-hover`（使用者要求的核心互動）
+- **Hover**：`text-primary-hover`（原記「使用者要求的核心互動」,查無原話 —— 2026-12-19 改標 AI 推導,BL-269）
 - **Active/Click**：瀏覽器原生 `:active` 反饋，不特別覆寫
 - **Focus-visible**：全域 `:focus-visible` 外描邊（`outline: 2px solid var(--ring)`，往外 2px；元件不寫任何 class，對齊全系統 focus 規則）
 - **Disabled**：通常 breadcrumb link 不會 disabled（如果需要，consumer 自己處理為 `BreadcrumbPage` 樣式）

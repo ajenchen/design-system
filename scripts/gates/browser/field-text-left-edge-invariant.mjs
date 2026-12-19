@@ -2,7 +2,8 @@
 // @font-independent: Range 只取欄位裡第一段看得見的字的左緣,比的是左緣 = 邊框 + --field-px;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#Select 顯示模式 「Placeholder/空值狀態使用 fieldWrapper 的標準 `--field-px`(`px-[var(--field-px)]`)padding，確保文字與邊框有足夠間距。」 sha:0dc36384e0f5
- * @implements packages/design-system/src/components/Field/field-controls.spec.md#Field 框架地圖 「**左內距與左邊框歸 0** → 值的第一個可見元素齊控件左緣 = 標籤左緣」 sha:7cd93b6efedc
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#Field 框架地圖 「**左內距與左邊框歸 0** → 值的第一個可見元素齊控件左緣 = 標籤左緣」 sha:29a6b3adcada
+ * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),field-controls.spec.md#Field 框架地圖 規範字沒變,判定不用改;改到的字:「Field 框架地圖(兩軸 + InlineEdit 疊上層)— SSOT(2026-07-09 原記 user 拍板收斂,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)」
  * @implements-reviewed 2026-12-10: 「Field 框架地圖」段只把 InlineEdit 多行 view 的上下內距由舊寫法 py-2 更正成「Textarea edit 同尺寸的上下內距」(BL-381 M-22);本檔量的值左緣那一句沒變,判定不用改
  * @gate-contract
  *   保證: Field control 裡第一段看得見的字,左緣落在「邊框 + --field-px」(field-controls.spec.md「Select 顯示模式」;純顯示 view × default 是 0,見同檔「軸一 view mode」),而且每一則 story 量到的受管欄位個數不少於覆蓋清單記的數

@@ -16,7 +16,7 @@
   同本卡選項後的「(建議)」接法)。只標少數那一邊:決策卡預設必答、選填是少數 —— GOV.UK「add ‘(optional)’ to the legend」「Never mark mandatory fields with asterisks.」
   (<https://design-system.service.gov.uk/patterns/question-pages/>)、Carbon「If the majority of the fields are required, mark only the optional field labels with (optional).」
   (<https://carbondesignsystem.com/patterns/forms-pattern/>)。
-- 選項卡(拍板樣張 2026-09-02):每個選項=灰底卡 `bg-secondary rounded-md px-3 py-2`,
+- 選項卡(2026-09-02 原記拍板樣張,查無原話 —— 2026-12-19 改標 AI 推導,BL-269):每個選項=灰底卡 `bg-secondary rounded-md px-3 py-2`,
   **整卡可點**:卡內任一點點一下 = 點控件一次(`ds-canonical/references/hit-area-canonical.md` 一-4「點下去等於點控件」;控件與 SelectionItem 的 `<label for>` 照它們自己的轉發、「其他」輸入格的外框歸輸入格,其餘由卡轉給控件 —— 同一下點擊只有一個主人,`agent-panel.tsx` `pressOptionCard`;機械閘 `scripts/gates/browser/agent-decision-card-option-press-invariant.mjs` 逐點量切換次數;滑過見下一條);卡片組合 `SelectionItem`(**py 0**:卡的 py 8 是唯一行距 owner,SelectionItem 自帶
   (32−1lh)/2 歸零,避免 double padding——`../Checkbox/checkbox.spec.md`「零外部 gap」鐵律的反向)
   + RadioGroupItem md(複選=Checkbox md);radio↔label 8、label↔description 2;卡間距 8(不跟密度變)。
@@ -105,7 +105,7 @@
   tertiary sm,左 = 操作選取、右 = 提交,`../../patterns/overlay-surface/overlay-surface.spec.md`「選取類浮層的 footer 內容順序」):
   按了清掉答案與「其他」的字、鈕消失、焦點交給第一個圓(同 `../Select/select.spec.md`「Clearable」清除後焦點),右側的鈕不動;
   必答題沒有(「何時開 clearable」:必須有選擇不開),複選題沒有(方框本來就能取消)。
-- 選項=**RadioGroup md 包裝不改造**(Popover all-sm 律之顯式拍板豁免;footer 鈕維持 sm 守律);
+- 選項=**RadioGroup md 包裝不改造**(Popover all-sm 律之豁免,原記顯式拍板、查無原話 —— 2026-12-19 改標 AI 推導,BL-269;footer 鈕維持 sm 守律);
   預選項(`defaultValue`,省略=第一項)由元件在 label 後加「(建議)」。
 - 進出=淡入+下滑 8、`--motion-duration-overlay`。
 - 字:卡上自帶的字全部經 `labels?: Partial<AgentDecisionCardLabels>` 換(× 的名字、上一題 / 下一題 / 送出、清除選取、「其他」與它的輸入格、(建議)、(選填)、三句錯誤訊息)。

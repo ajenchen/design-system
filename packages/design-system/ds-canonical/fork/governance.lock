@@ -1575,7 +1575,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "396272c5c8a35ce7f4a2f5a45ee8cc0e08d37f60d099332a5fc2f2bd9662c1dd",
+      "sha256": "c4e7c6606fe8f906b7ce5258ea23f339f17ce6e3369b370e686d73ea4ae33e05",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1615,7 +1615,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_field_family_invariants.sh",
-      "sha256": "2e63540adf973873f40d82012cb1074ff10533bcd395f28755ddf7585452e7e6",
+      "sha256": "10cccf0e1bf52a11a5d56fb9f72288e691bf672cbc9081693f5db14910b36002",
       "source": "check_field_family_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1655,7 +1655,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_pattern_invariants.sh",
-      "sha256": "1cfe42faa12396c98fa6fc09b0510d81584284d981c7068f7505fbfa57456dd9",
+      "sha256": "e05402cf108ed8f49b9119db406fb728452d1c7454ea75c29e4eb8d2250f4e4c",
       "source": "check_pattern_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null

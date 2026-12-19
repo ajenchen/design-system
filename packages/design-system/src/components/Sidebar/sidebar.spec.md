@@ -248,7 +248,7 @@ Settings 不在 sidebar，從 footer 的 avatar / user menu 觸發 modal 或快�
 放在 SidebarHeader（固定高度 `--chrome-header-height`）裡的元件必須能容納在這個高度內（**SidebarFooter 為 content-based，高度隨內容 flex、不受此固定高度約束**）：
 
 - Avatar: `size={24}` —— **chrome header avatar canonical（density-fixed / row-size-fixed）**。consumer 用 **raw `<Avatar size={24}>`**（chrome header 不是 row context → 不該用 `<ItemAvatar>`）。對應 CSS local token `--chrome-header-avatar-size: 1.5rem`（`header-canonical.css`），sidebar 收合對齊公式消費此 token。詳 `header-canonical.spec.md`「4.5 Chrome header avatar SSOT」段 + `../../patterns/header-canonical/header-canonical.spec.md`「Chrome header 不是 row context」段。
-- Button(與其他有欄位高度的控件):永遠 `size="sm"`,不混用不同高度 —— 正本 `patterns/header-canonical/header-canonical.spec.md`「4. Dismiss icon button(close X)」的「永遠 size="sm"」(2026-06-12 user 拍板;SidebarTrigger 本身就是 sm,`sidebar.tsx` `SidebarTrigger`)
+- Button(與其他有欄位高度的控件):永遠 `size="sm"`,不混用不同高度 —— 正本 `patterns/header-canonical/header-canonical.spec.md`「4. Dismiss icon button(close X)」的「永遠 size="sm"」(2026-06-12 原記 user 拍板〔UD-J06〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;SidebarTrigger 本身就是 sm,`sidebar.tsx` `SidebarTrigger`)
 - 單排 title 文字 + icon button
 
 **不要**放超出高度的內容（多行 title、大按鈕等）——如果需要，代表誤用 header，改用獨立的 `SidebarContent` 區塊。

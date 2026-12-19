@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「多選 footer 的全選是**普通命令按鈕**(`<Button>`),**標籤隨狀態變**(未全選「全選」/ 已全選「取消全選」)、**不加 `aria-pressed`**」 sha:f7a3686377e6
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「多選 footer 的全選是**普通命令按鈕**(`<Button>`),**標籤隨狀態變**(未全選「全選」/ 已全選「取消全選」)、**不加 `aria-pressed`**」 sha:7792a870cd1f
+ * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),select-menu.spec.md#A11y 預設 規範字沒變,判定不用改;改到的字:「多選 footer 的全選是**普通命令按鈕**(`<Button>`),**標籤隨狀態變**(未全選」「全選」「/ 已全選」「取消全選」「)、**不加 `aria-pressed`** —— W3C 按鈕規範(<https://www.w3.org/WAI/ARIA/apg/patterns/button/>)逐字」「it is critical the label on a toggle does not change when its state changes」「,標籤會變與 `aria-pressed` 兩條路互斥,本 DS 選前者(2026-09-17 原記 user 拍板;登記簿只有 user 選 A 案的原話〔UD-H15〕,A 案含不含這一條查不到 —— 2026-12-19 改標 AI 推導,BL-269)。」
  * @implements-reviewed 2026-12-12: 「多選 footer 的全選是**普通命令按鈕**(`<Button>`),**標籤隨狀態變**(未全選「全選」/ 已全選「取消全選」)、**不加 `aria-pressed`**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-09: select-menu.spec.md「A11y 預設」這版改了開著點欄位(「框裡有字時點欄位不收」)與單選 × 清完收起(dptype);本檔量的全選鈕那一句沒變,判定不用改
  * @gate-contract

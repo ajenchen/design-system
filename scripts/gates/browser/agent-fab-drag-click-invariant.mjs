@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「**拖曳(≥ 8px)放開不得開面板,且不得依賴事件時序**」 sha:3a4d7bd2a230
-// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「瀏覽器對同一顆鈕補發的 click 由旗標吞掉,旗標只在**下一次 pointerdown** 才清、不用計時器」 sha:3a4d7bd2a230
-// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「鍵盤合成的 click(detail 0)不吞」 sha:3a4d7bd2a230
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「**拖曳(≥ 8px)放開不得開面板,且不得依賴事件時序**」 sha:ff13d289329d
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「瀏覽器對同一顆鈕補發的 click 由旗標吞掉,旗標只在**下一次 pointerdown** 才清、不用計時器」 sha:ff13d289329d
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「鍵盤合成的 click(detail 0)不吞」 sha:ff13d289329d
+// @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 規範字沒變,判定不用改;改到的字:「- 動畫:待機=靜止(=標誌 still 態;2026-09-02 user」「我認為 ai agent logo的待機狀態的動畫一律改成靜止」「(登記簿 UD-I09,對話紀錄 b1e3fe19 訊息 908de128),全家族照標誌同一條);」「- **放置與互斥**(2026-09-02 原記拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;2026-09-03 抽成元件):FAB 為 opt-in 浮動入口,固定於舞台右下、內距」「- **遮擋與貼邊**(`AgentFabDock`;演進:2026-09-02 拖到邊 → hover 小鈕 → 拖曳自由座標 → 2026-09-03 原記 user 拍板(下面引號裡是轉述,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)」「- **右緣帶**(磁吸區;2026-09-03 原記 user 留言拍板幾何,留言原文沒有抄進任何紀錄 —— 2026-12-19 改標 AI 推導,BL-269):寬 36(= `--field-height-md`;游標離右緣 ≤ 36 即進帶,已在帶內時」「- **帶的樣式**(2026-09-03 原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;SSOT = `color.spec.md`」「Drop target」「段):消費 DS」「可放下的區域」「配對 ——」
+// @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 規範字沒變,判定不用改;改到的字:「- 動畫:待機=靜止(=標誌 still 態;2026-09-02 user」「我認為 ai agent logo的待機狀態的動畫一律改成靜止」「(登記簿 UD-I09,對話紀錄 b1e3fe19 訊息 908de128),全家族照標誌同一條);」「- **右緣帶**(磁吸區;2026-09-03 原記 user 留言拍板幾何,留言原文沒有抄進任何紀錄 —— 2026-12-19 改標 AI 推導,BL-269):寬 36(= `--field-height-md`;游標離右緣 ≤ 36 即進帶,已在帶內時」
 /**
  * AgentFab 拖曳 ≠ 點擊不變條件(2026-09-16,user:「拖拉 agent panel 的 fab 很容易一不小心就開啟 panel,但我明明就只是要移動它而已」)。
  *

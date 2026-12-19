@@ -4,7 +4,7 @@
 >
 > **Layout Family**:同 `select-menu.spec.md`(composite / multi-section);本檔不另立 family。
 
-## 「不限」選項(2026-09-18 user 拍板)
+## 「不限」選項(2026-09-18 AI 建議、user 採納:原話「照你建議開工」,登記簿 UD-H17)
 
 多選可以在清單最上面加一列「不限」。**`unrestricted` 預設關**,由消費端自行開啟
 (形狀比照同檔 `creatable` + `createLabel`:opt-in boolean + 另一個 label prop)。

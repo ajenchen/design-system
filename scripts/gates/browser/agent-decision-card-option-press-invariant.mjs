@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「**整卡可點**:卡內任一點點一下 = 點控件一次」 sha:752f31e7e515
+// @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「**整卡可點**:卡內任一點點一下 = 點控件一次」 sha:9b34ddf42231
+// @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),agent-decision-card.spec.md#8. AgentDecisionCard 規範字沒變,判定不用改;改到的字:「- 選項卡(2026-09-02 原記拍板樣張,查無原話 —— 2026-12-19 改標 AI 推導,BL-269):每個選項=灰底卡 `bg-secondary rounded-md px-3 py-2`,」「- 選項=**RadioGroup md 包裝不改造**(Popover all-sm 律之豁免,原記顯式拍板、查無原話 —— 2026-12-19 改標 AI 推導,BL-269;footer 鈕維持 sm 守律);」
 // @implements packages/design-system/ds-canonical/references/hit-area-canonical.md#一、可以操作的東西 「1. 滑鼠停在某個位置,只要這個元件因此出現任何樣式變化(底色、字色、外框、圖示、預覽,不論變的是哪一部分),在那個位置按下去就必須觸發這個元件」 sha:2e97971f4234
 // @implements packages/design-system/ds-canonical/references/hit-area-canonical.md#一、可以操作的東西 「唯一可以更大的,是**屬於它的標籤元素的整個盒子**(`<label for>`,或包住它的整張選項卡):指在這個盒子裡就等於指在控件上 —— 控件照自己的樣子變,點下去等於點控件」 sha:2e97971f4234
 // @font-independent: 字只用來取點擊位置(Range 取標籤字 / 說明字的中心點下去),判定看那一下 aria-checked 變了幾次與焦點在哪;字多寬都點得到,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)

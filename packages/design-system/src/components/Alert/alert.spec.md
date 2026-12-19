@@ -138,7 +138,7 @@ Alert 右側操作區(單一 suffix,對齊第一行靠右)可承載多個 action
 
 ### Subtle(預設)
 
-淺底色 + 四邊 1px border(邊框採 `--{hue}-text` = icon 同色,2026-06-15 user 拍板〔UD-J16〕)。99% 場景用 subtle——視覺重量適中,使用者注意但可繼續主要任務。不設 `data-theme`,元素跟隨頁面 theme。
+淺底色 + 四邊 1px border(邊框採 `--{hue}-text` = icon 同色,2026-06-15 原記 user 拍板〔UD-J16〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)。99% 場景用 subtle——視覺重量適中,使用者注意但可繼續主要任務。不設 `data-theme`,元素跟隨頁面 theme。
 
 ### Solid
 

@@ -205,8 +205,8 @@ SegmentedControl 必須能塞進 `Field` 容器（就像 `Input` / `Button` / `S
 
 ### 選中 / 未選
 
-- **選中**：文字與邊框都用 `--primary`（底色維持 surface 不變）——pill 風格元件（Chip / SegmentedControl）共用的選中規則（semantic.css「選中狀態」段 SSOT；2026-07-06 拍板自 primary-hover 改 base，hover 階專屬瞬時態）；selected item 提升 z-index 讓邊框浮在相鄰 item 之上，避免被重疊的 border 切掉（class 實作見 `segmented-control.tsx` `data-[state=on]` cva）。**❌ 選中態不得用 primary-hover**
-- **選中之上的 hover**:`--primary-hover` 同時染文字與邊框——選中元素的 hover = 同色相升 hover 階(2026-07-06 拍板;跟 Button pressed hover、Chip 同一條規則:已經是主色的東西,滑過就往同色相深一階,不跳回灰色),不用 neutral 灰底
+- **選中**：文字與邊框都用 `--primary`（底色維持 surface 不變）——pill 風格元件（Chip / SegmentedControl）共用的選中規則（semantic.css「選中狀態」段 SSOT；2026-07-06 自 primary-hover 改 base(原記拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)，hover 階專屬瞬時態）；selected item 提升 z-index 讓邊框浮在相鄰 item 之上，避免被重疊的 border 切掉（class 實作見 `segmented-control.tsx` `data-[state=on]` cva）。**❌ 選中態不得用 primary-hover**
+- **選中之上的 hover**:`--primary-hover` 同時染文字與邊框——選中元素的 hover = 同色相升 hover 階(2026-07-06 原記拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;跟 Button pressed hover、Chip 同一條規則:已經是主色的東西,滑過就往同色相深一階,不跳回灰色),不用 neutral 灰底
 - **disabled × 選中疊加**：disabled 全滅（primary 描邊/染字退場 → `border-border` + `fg-disabled`）——M24 state > emphasis，跟 Chip 一致（2026-07-07 補明文）
 - **未選**：surface 底 + `--fg-secondary` 文字 + `--border` 邊框
   - hover：文字轉 `--foreground` + 邊框加深一階（`--border-hover`）+ 微提升 z-index；不改 bg，避免 hover 狀態與 selected 搶戲

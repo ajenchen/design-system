@@ -27,8 +27,9 @@
  * 照樣 exit 0;現在逐則點名、附同源 404 帳本,兩種跑法都 exit 1(不用 exit 2:gate-selftest-meta 在 2026-09-25 修正前把 2 讀成「略過」)。
  * @implements-reviewed 2026-12-11: BL-410 —「List-as-region」段第 1 條改成「列的左右內距在清單容器設一次」(Command `gutter="surface"`,指向 item-anatomy.spec.md
  *   「Token: `--item-px`」),刪掉單列 className 覆寫範例、第 3 條拿掉 rounded-md;本檔引的第 2 條兩句一字未改,量的仍是列前緣 = 標題左緣,判定不用改
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**列的最前緣對齊 header title**:item 的 padding-box 左緣 = chrome `px-loose` 起點 = header title 左緣 X 軸對齊。」 sha:619b38c0c432
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**對齊的是列的前緣,不是文字** —— 列有前綴(勾選框 / icon / 頭像)時,文字自然被前綴推開,那是對的。」 sha:619b38c0c432
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**列的最前緣對齊 header title**:item 的 padding-box 左緣 = chrome `px-loose` 起點 = header title 左緣 X 軸對齊。」 sha:9935515501fc
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**對齊的是列的前緣,不是文字** —— 列有前綴(勾選框 / icon / 頭像)時,文字自然被前綴推開,那是對的。」 sha:9935515501fc
+ * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),overlay-surface.spec.md#List-as-region 規範字沒變,判定不用改;改到的字:「預設:浮層的 body 是一份可選清單 → 走選單列(2026-09-17 原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)」「**選取類浮層的 footer 內容順序**(2026-09-17 AI 提的方案 A、user 選定〔UD-H15〕,原話(逐字)」「選A,然後不用計數，因為field control 內可以一目了然數目」「,登記簿 UD-H15,對話紀錄 b1e3fe19 訊息 04099c97):左側依序放**操作選取**的按鈕(全選 / 取消全選、重設),」
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
