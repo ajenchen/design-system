@@ -1253,7 +1253,9 @@ async function runSlots(page, sv, sabotage) {
 // ══ 讀屏順序段(2026-12-20,BL-370;row-suffix.spec.md「怎麼寫」「讀屏念選項的順序照畫面由左而右、由上而下」)══
 // 保證:選單選項裡,內容欄(名字、名字後面、第一行行尾、說明、第二行行尾)在 DOM 的先後 = 畫面由左而右、由上而下的先後
 //       (讀屏念選項、選項的無障礙名稱都照 DOM);MenuItem 自己的後綴容器(列尾,或沒有第二行行尾的列的第一行行尾)念在內容欄後面
-//       (規格同句括號:「沒有的列第一行行尾住後綴容器,念在說明後面」);位置盒裡沒有停得下的東西(Tab 只停在選項的宿主上)。
+//       (規格同句括號:「沒有的列第一行行尾住後綴容器,念在說明後面」);有第二行行尾的選項,第一行行尾一律照畫面位置排
+//       (menu-item.spec.md「有第二行行尾的列,`tag` … 也由 `ItemContent` 排」—— 它不在內容欄 = 念在說明後面 = 紅);
+//       位置盒裡沒有停得下的東西(Tab 只停在選項的宿主上)。
 // 量法:每個帶位置盒的選項,片段 = 每一個位置盒(整盒一段)+ 內容欄裡不在位置盒內的每一段字(名字 / 說明的字);
 //       DOM 先後用 compareDocumentPosition;畫面先後:兩段垂直重疊過一半算同一行、同一行比左緣,不同行比上緣。
 //       aria-hidden 的不算(讀屏不念)。位置盒裡 tabIndex ≥ 0、沒有 disabled、不在 inert 裡的元素(含盒本身)= 停得下的東西。
@@ -1296,7 +1298,10 @@ function measureReading({ sabotage, option }) {
     const domOrder = [...pieces].sort((a, b) => (a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
     const sameLine = (a, b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.bottom - a.top, b.bottom - b.top) / 2
     const visual = (a, b) => (sameLine(a, b) ? a.left - b.left : a.top - b.top)
-    const expected = [...pieces.filter((p) => !p.inSuffix).sort(visual), ...pieces.filter((p) => p.inSuffix).sort(visual)]
+    // 念在內容欄後面的只有後綴容器裡的東西;但有第二行行尾的選項,第一行行尾不准住後綴容器 → 照畫面位置排(2026-12-20:
+    // 原本一律「不在內容欄 = 念在後面」,對照組 (r) 把行尾搬出內容欄,期望跟著變、0 處紅 —— 量具沒量到它宣稱的事)
+    const readLast = (p) => p.inSuffix && !(inContent && p.what === 'label-line-end')
+    const expected = [...pieces.filter((p) => !readLast(p)).sort(visual), ...pieces.filter(readLast).sort(visual)]
     const seq = (list) => list.map((p) => p.what).join(' → ')
     out.push({ kind: 'order', option: name, inContent, ok: seq(domOrder) === seq(expected), why: seq(domOrder) === seq(expected) ? `念的順序 ${seq(domOrder)}` : `念的順序 ${seq(domOrder)},畫面順序 ${seq(expected)}` })
     const stops = [...o.querySelectorAll('[data-item-slot], [data-item-slot] *')].filter((e) => e.tabIndex >= 0 && !e.hasAttribute('disabled') && !e.closest('[inert]'))
