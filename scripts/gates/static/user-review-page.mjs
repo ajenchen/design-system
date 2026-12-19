@@ -97,7 +97,7 @@
  *                                                                               圖檔都在頁面旁且內容雜湊 = 檔名、同一張圖只放一次
  *   node scripts/gates/static/user-review-page.mjs --check                                   CI:帳本 reviewPage 欄形狀 + 印分類結果
  *   node scripts/gates/static/user-review-page.mjs --selftest
- *   node scripts/gates/static/user-review-page.mjs --page --out=<html> --images=<json>       {"<項目 id>": [{ "src", "caption" }]} 補充的圖只能這樣放進骨架(ai-note 不准放圖)
+ *   node scripts/gates/static/user-review-page.mjs --page --out=<html> --images=<json>       {"<項目 id>": [{ "src", "caption", "width"? }]}(width = 顯示寬,兩倍解析度的圖填像素寬的一半) 補充的圖只能這樣放進骨架(ai-note 不准放圖)
  * 寫入當下另有 check_review_page_publish.sh(發布前同一套判定,hooks/lib/review-page-guard.mjs)。
  * 受保護的發布路:claude-artifacts publish_version / publish_files / edit_version、Claude Docs batch / update / create。
  * 不受保護(寫明,不假裝有):聊天回覆裡的圖與連結(回覆文字沒有 PreToolUse 可掛)、推播(只帶一句話與連結)、upload_asset 上傳的素材
@@ -1822,7 +1822,7 @@ export function renderPage({ version, base, head, repo, items, decisions, settle
   const stray = Object.keys(images).filter((id) => !ids.includes(id))
   if (stray.length) throw new Error(`--images 有不在給看集合的項目:${stray.join('、')}`)
   const fig = figures ?? pageFigures(items, { sameMachine: null }).figures
-  const figs = (id) => (images[id] ?? []).map((im) => `<figure><img src="${esc(im.src)}" alt="${esc(im.caption ?? '')}" style="max-width:100%"><figcaption>${esc(im.caption ?? '')}</figcaption></figure>`).join('\n')
+  const figs = (id) => (images[id] ?? []).map((im) => `<figure><img src="${esc(im.src)}" alt="${esc(im.caption ?? '')}"${Number.isFinite(im.width) && im.width > 0 ? ` width="${Math.round(im.width)}"` : ''} style="max-width:100%"><figcaption>${esc(im.caption ?? '')}</figcaption></figure>`).join('\n')
   const titleOfItem = (item) => { const t = (item?.rows ?? []).map((r) => plainTitleOf(r.entry)?.title).filter(Boolean); return t.length ? t.join('、') : '這項改動(改動清單沒寫標題)' }
   const byId = new Map(items.map((i) => [i.id, i]))
   const look = items.map((item) => {
