@@ -64,10 +64,12 @@ export const SANDBOX_ARGS = ['--single-process', '--no-sandbox']
 /**
  * 這台裝好的完整版 Google Chrome / Microsoft Edge(audit-consumer-a11y 找不到鎖定版時用的;playwright-runtime.mjs findSystemChromium)的啟動參數:
  * SANDBOX_ARGS 拿掉 `--single-process`(BL-738,2026-12-19)。`--single-process` 是給 setup 裝的 chromium-headless-shell(舊 headless)在受限沙箱起得來用的;
- * 完整版 Chrome 的 headless 是新 headless(舊 headless 自 Chrome 132 起只剩獨立的 chrome-headless-shell:https://developer.chrome.com/docs/chromium/headless),
- * 帶 `--single-process` 是不支援的組合 —— 新 headless 帶它會掛掉的回報與維護者回覆「這比較是 chromium 的旗標、不是 chrome 的」:
- * https://github.com/hardkoded/puppeteer-sharp/issues/2512 。錨例:0.1.0-beta.168 整合分支 794ff5b10 的 CI,封閉格(GitHub ubuntu runner 內建 Chrome)
- * 帶 SANDBOX_ARGS 開 Chrome,頁面 15 秒內根節點一直是空的、沒有任何資源失敗 → INSTRUMENT-FAIL。
+ * 完整版 Chrome 的 headless 是新 headless(舊 headless 自 Chrome 132 起只剩獨立的 chrome-headless-shell:https://developer.chrome.com/docs/chromium/headless)。
+ * 有回報新 headless 帶 `--single-process` 會崩(https://github.com/hardkoded/puppeteer-sharp/issues/2512,Windows、啟動就崩;維護者說「I think」它比較是
+ * chromium 的旗標、不是 chrome 的,也說不是 100% 確定)—— 這撐得住「完整版 Chrome 不要帶它」,撐不住「帶它會空白頁」。
+ * 錨例:0.1.0-beta.168 整合分支 794ff5b10 的 CI,封閉格(GitHub ubuntu runner 內建 Chrome)帶 SANDBOX_ARGS 開 Chrome,頁面 15 秒內根節點一直是空的、
+ * 沒有任何資源失敗 → INSTRUMENT-FAIL。**空白是否由 `--single-process` 造成是推論、沒有實測**;驗收靠共用安裝驗證 http-closed 格在 GitHub runner 讀回
+ *(registry-install-verification.mjs judgeClosedCellA11y:要印「瀏覽器:這台裝好的 …」與「UI 幾何量到」)。推論錯了也不會靜默:對照頁開不出來 → 那一格紅並指名。
  * DS repo 本機沙箱(macOS)2026-12-19 實測:Google Chrome 159 與 Chrome for Testing 147 帶不帶 `--single-process` 都起不來(ProcessSingleton),
  * 拿掉它沒有讓這裡原本起得來的變成起不來;起不來時怎麼判見 audit-consumer-a11y.mjs browserMeasurementPlan(對照頁)。
  */

@@ -136,6 +136,10 @@ test('封閉格 audit:a11y 的判定照輸出裡實際發生的寫(BL-738):主�
   assert.match(judgeClosedCellA11y({ status: 0, output: measured.replace(/  瀏覽器:.*\n/, ''), hostSystemBrowser: chrome }).why, /沒有印「瀏覽器:這台裝好的 Google Chrome」\(/)
   assert.match(judgeClosedCellA11y({ status: 0, output: measured.replace(/  UI 幾何量到:.*\n/, ''), hostSystemBrowser: chrome }).why, /沒有印「UI 幾何量到」/)
   assert.equal(judgeClosedCellA11y({ status: 0, output: measured.replace('Google Chrome(', 'Microsoft Edge('), hostSystemBrowser: chrome }).ok, false, '用的不是主機找到的那一台 → 紅')
+  // 紅:兩句都印了、結束碼卻是 1(多個 app:一個量到、一個空白就是這種輸出)—— 量到幾句不抵結束碼
+  const partial = judgeClosedCellA11y({ status: 1, output: [measured, '=== Auditing admin ===', '❌ INSTRUMENT-FAIL app「admin」的頁面沒有渲染出來 —— empty document root'].join('\n'), hostSystemBrowser: chrome })
+  assert.equal(partial.ok, false, '印了兩句但結束碼 1 → 紅')
+  assert.match(partial.why, /結束碼 1/)
   // 主機沒有 Chrome / Edge:結束碼 0 + 「沒量到」→ 綠(摘要 = 沒開瀏覽器那一行);沒印 → 紅(缺量被靜默);結束碼非 0 → 紅(天生受限不得擋)
   assert.deepEqual(judgeClosedCellA11y({ status: 0, output: unmeasured, hostSystemBrowser: null }), { ok: true, summary: A11Y_NOT_RUN_LINE, why: null })
   assert.match(judgeClosedCellA11y({ status: 0, output: 'Apps to audit: template', hostSystemBrowser: null }).why, /缺量被靜默/)

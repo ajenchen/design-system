@@ -71,7 +71,7 @@
 // **系統瀏覽器先開對照頁**(2026-12-19,BL-738):完整版 Chrome / Edge 不帶 --single-process(launch-browser.mjs SYSTEM_BROWSER_ARGS);
 // 用它量 app 之前,先用同一台、同參數、同一個靜態伺服器開一頁「模組 script 把字寫進 #root」的對照頁(checkSystemBrowser)。
 // 開不出來 = 這台的瀏覽器在這裡量不了(不是 app 的事):宣告了受限 = 印「沒量到」(原因指名那一台、哪一步)、不擋;沒宣告 = INSTRUMENT-FAIL。
-// 對照頁開得出來、app 的頁面卻沒渲染 = 不是環境限制,照舊 INSTRUMENT-FAIL 紅。錨例:794ff5b10 CI 封閉格帶 --single-process 開 Chrome,頁面空白 → 擋下宣告受限的環境。
+// 對照頁開得出來、app 的頁面卻沒渲染 = 不是環境限制,照舊 INSTRUMENT-FAIL 紅。錨例:794ff5b10 CI 封閉格帶 --single-process 開 Chrome,頁面空白 → 擋下宣告受限的環境(空白是否由 --single-process 造成是推論,見 launch-browser.mjs SYSTEM_BROWSER_ARGS)。
 //
 // 既有登記的說明寫錯(或含 repo 擁有者禁用的字)→ `npm run audit:a11y -- --amend <登記 id> --reason <新說明>`(BL-434,
 // 與 governance:debt --amend 同參數、同行為):只換那一筆的 reason,其他不動、重算 entriesSha256;不用 build、不開瀏覽器;
@@ -242,7 +242,7 @@ const CONTROL_PAGE_TEXT = 'audit:a11y 對照頁:這台的瀏覽器跑得動模�
  * 對照頁(BL-738):用這台的 Chrome / Edge、同一組啟動參數、同一個靜態伺服器、同一套「真的渲染完成」(openStory document 模式),
  * 開一頁由模組 script 把字寫進 #root 的頁面,再用 page.evaluate 讀回那句字(axe 與 UI 幾何也靠 evaluate)。
  * 回 `{ ok: true, version }` 或 `{ ok: false, detail }`(啟動失敗、頁面沒渲染、讀回不符都算;detail 第一行指名哪一步)。
- * extraArgs 只給測試(例:`--blink-settings=scriptEnabled=false` 造一台「起得來、跑不動 script」的瀏覽器,= 794ff5b10 CI 那種空白頁)。
+ * extraArgs 只給測試(例:`--blink-settings=scriptEnabled=false` 造一台「起得來、跑不動 script」的瀏覽器,症狀與 794ff5b10 CI 那種空白頁相同 —— 重現的是症狀,不是原因)。
  */
 export async function checkSystemBrowser({
   systemBrowser,

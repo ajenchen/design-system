@@ -61,6 +61,7 @@ import {
   auditBrowserLaunchOptions,
   browserMeasurementPlan,
   checkSystemBrowser,
+  ConsumerAppRenderError,
   emptyA11yDebtBaseline,
   evaluateConsumerA11yDebt,
   evaluateDsDevWarnings,
@@ -996,7 +997,7 @@ async function runUiGeometryBrowserProbe() {
  * 對照頁的真瀏覽器兩面(BL-738;只在完整 meta-test 跑,不在 --decision-table):拿 setup 裝的 chromium-headless-shell 當「這台的瀏覽器」,
  * 照 checkSystemBrowser 真的起瀏覽器、真的開對照頁 ——
  *   綠:開得出來、讀回那句字;
- *   紅:同一台加 `--blink-settings=scriptEnabled=false`(起得來、跑不動 script = 794ff5b10 CI 封閉格那種空白頁)→ ok:false、指名「empty document root」。
+ *   紅:同一台加 `--blink-settings=scriptEnabled=false`(起得來、跑不動 script;症狀與 794ff5b10 CI 封閉格那種空白頁相同,重現的是症狀,不是原因)→ ok:false、指名「empty document root」。
  * 兩面都帶 `--single-process`:DS repo 本機沙箱(macOS)不帶就起不來 headless shell(2026-12-19 實測「Target page, context or browser has been closed」);
  * 完整版 Chrome 的那一面(不帶 --single-process)只在 GitHub ubuntu runner 量得到,由共用安裝驗證 http-closed 格(registry-install-runner.mjs)斷言。
  */
@@ -1255,6 +1256,14 @@ async function runUiGeometryDecisionTable() {
     assert.equal(openBlank.status, 1, openBlank.text)
     assert.equal(openBlank.seen.length, 0)
     assert.match(openBlank.text, /INSTRUMENT-FAIL audit:a11y 的瀏覽器量測沒有可用的瀏覽器:.*開不出對照頁/)
+    // ⑧ BL-738 對照組:宣告受限 + 對照頁開得出來、app 的頁面卻沒渲染 → 不是環境限制,宣告受限也照樣 INSTRUMENT-FAIL 紅
+    //(突變「宣告 closedNetwork 時 ConsumerAppRenderError 不記錯」→ 這一格紅)
+    writeFileSync(join(root, 'governance', 'npm-registry.json'), JSON.stringify({ schemaVersion: 1, registry: 'http://10.0.0.5:8081/repository/npm/', closedNetwork: true }))
+    const appBlank = await run({ browserFound: () => false, systemBrowser: () => chrome, systemBrowserCheck: async () => opened, auditUrl: async () => { throw new ConsumerAppRenderError({ app: 'web', cause: new Error('empty document root') }) } })
+    assert.equal(appBlank.status, 1, appBlank.text)
+    assert.equal(appBlank.seen.length, 1, '對照頁開得出來 → 照量 app')
+    assert.match(appBlank.text, /INSTRUMENT-FAIL app「web」的頁面沒有渲染出來 —— empty document root/)
+    assert.doesNotMatch(appBlank.text, new RegExp(DECLARED_UNMEASURED_MARKER), 'app 空白不得被讀成環境限制的沒量到')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

@@ -563,7 +563,9 @@ export function verifyChecksOf(plan) {
  *   `npx --no-install playwright install …` → browser-install:一般網路照跑;宣告封閉網路的回合跳過(瀏覽器照 BL-021 由 setup:all 處理,
  *                                              裝不到時印 GOV-PLAYWRIGHT-NOTICE)
  * a11y:一般網路照跑、失敗就紅;宣告封閉網路的回合不照 CI 那一步跑(CLOSED_A11Y_SKIP_REASON;setup:all 印 GOV-PLAYWRIGHT-NOTICE 由封閉項目 5 斷言),
- *       由 registry-install-runner 在建置之後照宣告受限的跑法另跑一次(要結束碼 0、印「沒量到」,BL-576)。
+ *       由 registry-install-runner 在建置之後照宣告受限的跑法另跑一次,照 judgeClosedCellA11y 判(BL-576 / BL-738):
+ *       主機有 Google Chrome / Microsoft Edge → 要用它量到(結束碼 0、印「瀏覽器:這台裝好的 …」與「UI 幾何量到」);
+ *       沒有 → 要結束碼 0、印「沒量到」(只量靜態規則)。
  * scope(模式的 ciScope;BL-525 第 3 點,每種網路形狀只驗安裝 / 升級,建置類只在完全斷網那一格跑一次):
  *   'all'          = 上面全部照跑(封閉格);
  *   'install-a11y' = 只跑 install、governance:check、browser-install、a11y,以及 a11y 要量的 `npm run build`(範本 audit:a11y 量 apps/*\/dist;
