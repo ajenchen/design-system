@@ -8644,7 +8644,7 @@
       "status": "in-progress",
       "verifiedAt": "2f991b841",
       "rootCause": "defense-trigger-model-missing",
-      "title": "防線的觸發模型:決策表 / 清單 / 閘擴到技能與排程 / 確定性檢查進 PR CI(deep audit 讀同一 commit 的 CI 結果、不重跑)/ release:status 防線健康(含多輪耗時趨勢、/governance-health 月度觸發、人為觸發的「該由人看」、從沒成功過或排程連紅又沒人點名 → 合併前停)/ 門檻出處 已在 0.1.0-beta.161 落地;只剩(全部在 scripts/gate-reachability-baseline.json 凍結名單,只准縮):(1) 會擋的 hook 的 CI 那一份已清空(hooksWithoutCiCopy 31 → 0;check_propose_discipline.sh 的 r3 由 scripts/propose-discipline-ci-invariant.mjs 在 PR CI 重判,r1 / r2 判回覆文字、不進 commit);剩讀回 hook-ci-replay 六片的第一次 CI:任一片 > 12 分就再加片(先把新檔模式與 r3 移出最重的第 0 片),六片 job 時間加總 ÷ 有效並行 22 > 3 分就照 T4 改排程(規格核對重算:本機同價多 2.5–3.2 分、Linux 便宜 2 倍時 1.2–1.6 分);(2) 寫死的門檻 116 個沒有出處(unsourcedThresholds,每筆「id=值」改值即紅;逐列讀旁註、拿值 + 概念重搜規格 / 規則 / 契約後:量具參數規格沒寫 103〔其中同值不同義 5〕、抽成共用出口後的單一份 8〔含外層保留 60 秒、npm 下載與 audit 共用的重試 3 次 / 退避 2 秒〕、同值多處要先分哪些同義 1〔waived-self-review 16 MiB 輸入上限:不在出貨清單,repo 72 行〔規格核對實測〕、部分複本刻意自足不能 import〕、code-quality-audit 三列與 SKILL 表 / hook 互指交協調者 3、可實測未量 1〔radio-group MIN_HORIZONTAL_GROUPS,要建 storybook 跑一次〕;另 19 個不是判準的常數逐行標 @value-role〔fixture 10 / control-injection 6 / output-cap 3〕,不進名單,數量印在防線健康;有出處的 44 個 @value-source 連那一句記〔檔:行 + 逐字句〕,規格改了那一句閘就紅並指名);(3) 觸發暫時偏離 4 列(triggerDeviations:a11y-and-size / visual-regression 兩支排程、deep audit 的 bundle-size / published-live-deploy 兩條指令;a11y-and-size 與 bundle-size 兩列的理由「size-limit 紅」所指的 Button / AppShell / Dialog 超標已由 size 包修回上限內,照該列歸位條件重跑 size-limit 全綠後接進 PR);(4) 人為觸發 22 列裡 2 列還沒有到期條件(humanRowsWithoutDue:bug-fix-rhythm / story-writing —— 窄條件〔元件畫面 / 互動、範例 UI 結構、規格意思有變〕用路徑寫不出;已宣告 20 列:requested 13、chained 5〔防線健康併在 parent 那一行印「連帶該跑」,不印「該由人看」〕、added 1、changed + runBy ai 1〔canonical-reviewer:改治理 canonical 檔時由 AI 跑,印「🔧 該跑」,不給人看〕);另 (5) dogfood-prepublish-verify 接進 PR CI(ci.yml verify-fresh-consumer)後,讀回第一次 CI 結果並補「弄壞一次看它紅」的對照組(本機設 npm_config_cache 加 registry 白名單就跑得了,規格核對再驗已實跑 DOGFOOD PASS,對照組不必等 CI);(7) 唯一的日期型到期閘在 PR CI 釘時鐘跑,真時鐘只在 /knowledge-prune(180 天機械觸發一次),沒有排程;(9) 規格核對非必修記在證據(recordOnly)(10) GitHub 端保護設定(desired/github.json 三個 profile)沒有任何排程 / 發版步驟做 live 比對:protection:* 三列照實進觸發偏離(triggerDeviations 4 → 7),歸位 = 排程 workflow 帶唯讀 token 跑 check-branch-protection.mjs --check 連 2 次綠",
+      "title": "防線的觸發模型:決策表 / 清單 / 閘擴到技能與排程 / 確定性檢查進 PR CI(deep audit 讀同一 commit 的 CI 結果、不重跑)/ release:status 防線健康(含多輪耗時趨勢、/governance-health 月度觸發、人為觸發的「該由人看」、從沒成功過或排程連紅又沒人點名 → 合併前停)/ 門檻出處 已在 0.1.0-beta.161 落地;只剩(全部在 scripts/gate-reachability-baseline.json 凍結名單,只准縮):(1) 會擋的 hook 的 CI 那一份已清空(hooksWithoutCiCopy 31 → 0;check_propose_discipline.sh 的 r3 由 scripts/propose-discipline-ci-invariant.mjs 在 PR CI 重判,r1 / r2 判回覆文字、不進 commit);剩讀回 hook-ci-replay 六片的第一次 CI:任一片 > 12 分就再加片(先把新檔模式與 r3 移出最重的第 0 片),六片 job 時間加總 ÷ 有效並行 22 > 3 分就照 T4 改排程(規格核對重算:本機同價多 2.5–3.2 分、Linux 便宜 2 倍時 1.2–1.6 分);(2) 寫死的門檻 116 個沒有出處(unsourcedThresholds,每筆「id=值」改值即紅;逐列讀旁註、拿值 + 概念重搜規格 / 規則 / 契約後:量具參數規格沒寫 103〔其中同值不同義 5〕、抽成共用出口後的單一份 8〔含外層保留 60 秒、npm 下載與 audit 共用的重試 3 次 / 退避 2 秒〕、同值多處要先分哪些同義 1〔waived-self-review 16 MiB 輸入上限:不在出貨清單,repo 72 行〔規格核對實測〕、部分複本刻意自足不能 import〕、code-quality-audit 三列與 SKILL 表 / hook 互指交協調者 3、可實測未量 1〔radio-group MIN_HORIZONTAL_GROUPS,要建 storybook 跑一次〕;另 19 個不是判準的常數逐行標 @value-role〔fixture 10 / control-injection 6 / output-cap 3〕,不進名單,數量印在防線健康;有出處的 44 個 @value-source 連那一句記〔檔:行 + 逐字句〕,規格改了那一句閘就紅並指名);(3) 觸發暫時偏離 4 列(triggerDeviations:a11y-and-size / visual-regression 兩支排程、deep audit 的 bundle-size / published-live-deploy 兩條指令;a11y-and-size 與 bundle-size 兩列的理由「size-limit 紅」所指的 Button / AppShell / Dialog 超標已由 size 包修回上限內,照該列歸位條件重跑 size-limit 全綠後接進 PR);(4) 人為觸發 22 列裡 2 列還沒有到期條件(humanRowsWithoutDue:bug-fix-rhythm / story-writing —— 窄條件〔元件畫面 / 互動、範例 UI 結構、規格意思有變〕用路徑寫不出;已宣告 20 列:requested 13、chained 5〔防線健康併在 parent 那一行印「連帶該跑」,不印「該由人看」〕、added 1、changed + runBy ai 1〔canonical-reviewer:改治理 canonical 檔時由 AI 跑,印「🔧 該跑」,不給人看〕);另 (5) dogfood-prepublish-verify 接進 PR CI(ci.yml verify-fresh-consumer)後,讀回第一次 CI 結果並補「弄壞一次看它紅」的對照組(本機設 npm_config_cache 加 registry 白名單就跑得了,規格核對再驗已實跑 DOGFOOD PASS,對照組不必等 CI);(7) 唯一的日期型到期閘在 PR CI 釘時鐘跑,真時鐘只在 /knowledge-prune(180 天機械觸發一次),沒有排程;(9) 規格核對非必修記在證據(recordOnly)(10) GitHub 端保護設定(desired/github.json 三個 profile)沒有任何排程 / 發版步驟做 live 比對:protection:* 三列照實進觸發偏離(triggerDeviations 4 → 7),歸位 = 排程 workflow 帶唯讀 token 跑 check-branch-protection.mjs --check 連 2 次綠(G-14 寫入那一半 0.1.0-beta.168 writers 包已落地:合回點帳本每包記實作 / 核對各自用了哪些模型(perRole.implement / review 的 models);讀者那一半接手 = readers 包 pkg/b168-readers)",
       "source": [
         {
           "date": "2026-12-06",
@@ -8769,7 +8769,8 @@
         "2026-12-16 0.1.0-beta.167 release:auto 合併前防線健康點名:gate-reachability-baseline.json valueRoles 24 → 25 —— 7d512f1ef 修 Verify static (b) 逾時(BL-046)加的 scripts/lib/anchored-ref.mjs LOCATE_INDEX_MAX(output-cap:快取最多留幾份全文的記憶體上限,超過只丟最舊那份、下次重建索引,不影響判定)",
         "defense-health/list-growth/valueRoles/26",
         "2026-12-18 0.1.0-beta.168:gate-reachability-baseline.json valueRoles 25 → 26,新增的一列是 de3523cd6(enobufs 包)的 lib/git-path-at-rev.mjs:GIT_OUTPUT_MAX_BYTES=output-cap(git 子程序共用輸出上限,有出處的常數角色);名單變長由本項的凍結名單到期機制接手",
-        "2026-12-19 0.1.0-beta.168 協調者查證:goal-coverage.json:26 reviewerModel=claude-fable-5-2 是 AI 在 work-process v12 寫死(governance/planning/2026-12-08-work-process-evidence-v12.md:31),源頭本項 source[2]「你可以評估是否要讓fable 5.2超高算力在最需要他的地方加入」只是可以評估 → AI 把「可以評估」升格成固定模型(M36 (a))。改法:work-process.md:54 改「沒參與這一版規劃的模型做,用不用 Fable 照本項 source[2] 逐次評估並寫理由」、拿掉 reviewerModel 寫死值與 scripts/lib/defense-health.mjs 讀它的判定(work-process 迭代需證據檔)"
+        "2026-12-19 0.1.0-beta.168 協調者查證:goal-coverage.json:26 reviewerModel=claude-fable-5-2 是 AI 在 work-process v12 寫死(governance/planning/2026-12-08-work-process-evidence-v12.md:31),源頭本項 source[2]「你可以評估是否要讓fable 5.2超高算力在最需要他的地方加入」只是可以評估 → AI 把「可以評估」升格成固定模型(M36 (a))。改法:work-process.md:54 改「沒參與這一版規劃的模型做,用不用 Fable 照本項 source[2] 逐次評估並寫理由」、拿掉 reviewerModel 寫死值與 scripts/lib/defense-health.mjs 讀它的判定(work-process 迭代需證據檔)",
+        "2026-12-19 0.1.0-beta.168 writers 包(commit bbadf9180):agent-token-readback groupByPackage 依角色彙總時,perRole.implement / perRole.review 各帶 models(那個角色實際用到的模型 id,照對話紀錄 message.model),validateLedger 驗形狀;測試兩面:實作用 claude-opus-5-5、核對用 claude-fable-5-2 / claude-sonnet-5 的包 → 兩個角色各記各的;沒有核對代理 → 核對模型空陣列(讀者記量不到,不當成同一個模型)。讀者那一半(release:status 顯示哪一包由哪個模型核對過,G11)接手 = readers 包 pkg/b168-readers"
       ],
       "quoteCoverage": [
         {
@@ -10322,7 +10323,7 @@
       "kind": "user-directed",
       "status": "in-progress",
       "rootCause": "token-and-self-iteration-unmeasured",
-      "title": "「不浪費 token」與「自我迭代」量具:讀 token 的程式(依包 / 實作與核對 / 產品類與工具類 / 技能一次執行)、合回點紀錄(欄位 / 寫入者 / 讀者;每個合回點一筆 = 合回 → 推送 → 讀回 CI 一次,帶推送的 head 與它涵蓋的合回 merge commit)、預算對實際、防線健康每一種發現沒有未結待辦以整條鍵點名就合併前停 已在 0.1.0-beta.161 落地;只剩:協調者照 work-process.md「合回點」記這一版的合回點(或在建立 ledger 那次合回設 trackFrom)並讀回 release:status 的合回點趨勢。hook 觸發遙測不開(既有立場:hooks/_log-fire.sh:59–63「永遠不是預設」、hooks/README.md:51 未 opt-in 不寫任何 telemetry bytes、knowledge-prune/SKILL.md:137 遙測開關寫進量不到;技能那一半改由 attributionSkill 讀回,不需要遙測)",
+      "title": "「不浪費 token」與「自我迭代」量具:讀 token 的程式(依包 / 實作與核對 / 產品類與工具類 / 技能一次執行)、合回點紀錄(欄位 / 寫入者 / 讀者;每個合回點一筆 = 合回 → 推送 → 讀回 CI 一次,帶推送的 head 與它涵蓋的合回 merge commit)、預算對實際、防線健康每一種發現沒有未結待辦以整條鍵點名就合併前停 已在 0.1.0-beta.161 落地;只剩:協調者照 work-process.md「合回點」記這一版的合回點(或在建立 ledger 那次合回設 trackFrom)並讀回 release:status 的合回點趨勢。hook 觸發遙測不開(既有立場:hooks/_log-fire.sh:59–63「永遠不是預設」、hooks/README.md:51 未 opt-in 不寫任何 telemetry bytes、knowledge-prune/SKILL.md:137 遙測開關寫進量不到;技能那一半改由 attributionSkill 讀回,不需要遙測)(0.1.0-beta.168 writers 包已落地 G-22 / G-31 的寫入那一半:記帳自己算這個 head 範圍的 CI 到綠的輪數、認 commit 訊息的 Merge-Package 尾行讓不經 merge commit 的合回也算進 covers;讀者那一半接手 = readers 包 pkg/b168-readers)",
       "source": [
         {
           "date": "2026-12-07",
@@ -10357,7 +10358,9 @@
         "2026-12-15 0.1.0-beta.165 發版前 release:status(d2ff2220)印出上一條 evidence 預告的量不到:11 個合回 merge commit 不在任何一筆的涵蓋範圍(最新 5 個 e4b0c7c9、efddb45c、a6cd52e9、58e57a2c、44c28bae),這一版沒有任何合回點紀錄。補記要協調者用主 session 紀錄跑 scripts/tools/agent-token-readback.mjs --record(子代理讀不到主 session 的花費,不手寫);記了之後鍵的讀數會變。下一條是這一版的鍵。",
         "defense-health/unmeasured/merge-points/44c28bae9926+version-0.1.0-beta.165",
         "2026-12-15 0.1.0-beta.165 合回點 165-mp1 記帳後(協調者 agent-token-readback --record)重讀:舊鍵 defense-health/unmeasured/merge-points/44c28bae9926+version-0.1.0-beta.165 不再出現(合回點有紀錄了);換成鍵 defense-health/unmeasured/merge-point(本項既有 evidence 已點名):合回點「165-mp1」量不到 hookperf、upcompat、tooltip-focus、goal-review 四包的 budget(開工派工時沒寫預算),mirrorfix 一包的 transcript 與 tokens(讀不到它的對話紀錄)。另一項 defense-health/merge-point/ci-first-red(CI 第一次讀回連續 2 個合回點 failure)由 BL-385 點名。",
-        "2026-12-15 0.1.0-beta.166 包 cost(a0e623c6):defense-health/unmeasured/zero-catch 連兩版「紅過的 job 顯示名對不回那一版 ci.yml 的 job 鍵」的根因 = GitHub 把超過 100 字的 matrix job 顯示名從尾巴截掉補「...」(run 49331633863:「Verify fresh consumer(packed release → mirror install → setup:all → build) (http-closed, up...」),格名後綴沒有右括號,ciJobKeys / jobFamily 認不出。scripts/lib/defense-overlap.mjs MATRIX_SUFFIX 改成認得截斷的後綴;修後最近 3 個 PR 那一窗量得到(擋過 15 步、零捕獲候選 134 步,defense-health/zero-catch 由 BL-490 點名)。兩面在 test-defense-health.mjs「BL-526 讀數前提」那一題(舊樣式認不出 → 紅)。"
+        "2026-12-15 0.1.0-beta.166 包 cost(a0e623c6):defense-health/unmeasured/zero-catch 連兩版「紅過的 job 顯示名對不回那一版 ci.yml 的 job 鍵」的根因 = GitHub 把超過 100 字的 matrix job 顯示名從尾巴截掉補「...」(run 49331633863:「Verify fresh consumer(packed release → mirror install → setup:all → build) (http-closed, up...」),格名後綴沒有右括號,ciJobKeys / jobFamily 認不出。scripts/lib/defense-overlap.mjs MATRIX_SUFFIX 改成認得截斷的後綴;修後最近 3 個 PR 那一窗量得到(擋過 15 步、零捕獲候選 134 步,defense-health/zero-catch 由 BL-490 點名)。兩面在 test-defense-health.mjs「BL-526 讀數前提」那一題(舊樣式認不出 → 紅)。",
+        "2026-12-19 0.1.0-beta.168 writers 包:G-31(commit 1369e35c2)agent-token-readback --record 從上一個合回點到這一個 head 的 first-parent、非 merge commit 讀「Merge-Package: <包名>」尾行(packageTrailerCommits),那幾個 commit 算進 covers、另記 coversByTrailer { <sha>: <包名> };尾行的包不在 --packages → 拒記;validateLedger 驗。真 git 兩面:直接套補丁帶尾行的 commit → 算進;沒帶尾行 → 不算(照舊只認 merge commit)。G-22(commit 3d2fceb7c)記帳時讀 GitHub(唯讀 API)這個合回點範圍的 CI run,算到第一次綠是第幾輪(countCiRounds;ci.roundsRead 記讀到哪、讀不到 = pending),量到的值蓋過手填的 --ci-rounds;還沒綠的舊筆由下一次 --record 或 --fill-rounds 補;validateLedger 驗。讀者那一半(defense-health 讀 coversByTrailer、讀 ci.rounds 的量測值)接手 = readers 包 pkg/b168-readers;本包不碰 defense-health.mjs",
+        "2026-12-19 0.1.0-beta.168 writers 規格核對記追蹤(writers-review.md「非必修發現」;價值閘:user 看不到、CI 不紅、user 沒要求 → 不修,併本項):scripts/tools/agent-token-readback.mjs:1740 的 --record 錯誤訊息還寫「CI 紅修正再推用 --ci-rounds」,:1783 印「涵蓋 N 個合回 merge commit」(現在也含 Merge-Package 尾行的非 merge commit)—— G-22 / G-31 落地後兩句說法過時,讀者那一半動這兩支時一起改"
       ],
       "verifiedAt": "2f991b841",
       "quoteCoverage": [
@@ -11387,7 +11390,7 @@
       "status": "in-progress",
       "rootCause": "governance-spend-no-cap",
       "valueGate": "③",
-      "title": "只剩:162 收尾有第三筆實測後,在 governance/merge-points/ledger.json caps.default 定治理佔比的預設上限(帳、三種發現、162 版預算已在 0.1.0-beta.162 落地;擋下標籤 [stop:<id>] 由 BL-330 的 stop 包在 hook 那一邊寫);另(2026-12-10 每版覆蓋核對 C 題):檢查的帳「規格核對」一行在 0.1.0-beta.162 讀成核對 0 包、必修 0,但同一份合回點紀錄各包必修合計 24 —— 核對代理沒被歸到包(roles.review 都是 0),讀成 0 而不是量不到",
+      "title": "只剩:162 收尾有第三筆實測後,在 governance/merge-points/ledger.json caps.default 定治理佔比的預設上限(帳、三種發現、162 版預算已在 0.1.0-beta.162 落地;擋下標籤 [stop:<id>] 由 BL-330 的 stop 包在 hook 那一邊寫);另(2026-12-10 每版覆蓋核對 C 題):檢查的帳「規格核對」一行在 0.1.0-beta.162 讀成核對 0 包、必修 0,但同一份合回點紀錄各包必修合計 24 —— 核對代理沒被歸到包(roles.review 都是 0),讀成 0 而不是量不到(G-04 寫入那一半 0.1.0-beta.168 writers 包已落地:草稿 budget 必填(代理數 / 花費 / 牆鐘 / 治理佔比)、記帳只讀草稿不再從派工 prompt 文字猜;caps 的值由協調者寫;讀者那一半接手 = readers 包 pkg/b168-readers)",
       "suggestion": "release:status 用合回點紀錄的「產品類 / 工具類」token 拆分算這一版治理佔比,超過上限(初值依近三版實測定)且不是 user 要求 → 合併前停、要點名;派工預算照 AGENTS.md「分診與預算」先寫治理佔比",
       "evidence": [
         "user 2026-12-07「為何這要我提醒你做？難道這不是最佳實務？…所以你沒有自動想到這塊是因為這不是最佳實務？還是其實是你漏掉？若是的話，那是否有更多你他媽漏掉的東西」「規則越來越多會怎麼辦？最有效率的最佳實務是什麼？你有仔細思考過嗎？」",
@@ -11439,7 +11442,8 @@
         "defense-health/unmeasured/stop-reword/M10",
         "defense-health/unmeasured/stop-reword/M10b",
         "defense-health/unmeasured/stop-reword/r1-mid",
-        "2026-12-19 bl706 修正輪(8695ee841):scripts/lib/defense-health.mjs countLedgerReadings 判出整份合回點紀錄只有 162 mp11 前面有空檔;規格核對讀原始紀錄,那一段有 176 則回覆、14 次擋下(都沒有標籤)。168 自己的擋下帳沒有空檔([M10] 6 / 5),只有往回加的樣本碰到 162"
+        "2026-12-19 bl706 修正輪(8695ee841):scripts/lib/defense-health.mjs countLedgerReadings 判出整份合回點紀錄只有 162 mp11 前面有空檔;規格核對讀原始紀錄,那一段有 176 則回覆、14 次擋下(都沒有標籤)。168 自己的擋下帳沒有空檔([M10] 6 / 5),只有往回加的樣本碰到 162",
+        "2026-12-19 0.1.0-beta.168 writers 包(commit bbadf9180):shared-drafts.schema.json 加 budget { agents, tokens, metric?, wallMinutes, governanceSharePercent, source? };merge-point.mjs budgetProblems 在 --check-draft 與 --apply 同一套判「有沒有寫」,形狀由 schema 判;--apply 把草稿 budget 原樣寫進包 × 目標表那一包的列。agent-token-readback draftBudgetsOf 讀帳本 alignments 同一版各包的 budget(packages[].budget.from = 'draft'),拿掉舊的 parseBudgetLine(從派工 prompt 猜那一行)。兩面:草稿沒寫 budget → 紅並指名;寫了 → 綠;記帳讀得到草稿預算 → 判超預算,讀不到 → 量不到(真帳本 0.1.0-beta.168 舊列都沒有 budget,draftBudgetsOf 回 0 筆,不追溯補 0)"
       ],
       "verifiedAt": "2f991b841",
       "parts": [
@@ -20382,10 +20386,11 @@
         "block": "worth-it",
         "component": "worth-write"
       },
-      "title": "52 支寫入當下的 hook 遙測沒開(audit:hook-quality 回報 blind=true、fire log 0 筆、48 支 unknown),判不了哪支值得留",
-      "suggestion": "每季開兩週 GOVERNANCE_TELEMETRY_OPT_IN=1 遙測窗,跑 npm run audit:hook-quality 產生擋下 / 零擋下名單交 /knowledge-prune D2;9 支動作守門 hook 沒有 CI 那一份,不得當成只是加速器",
+      "title": "只剩讀者那一半:拿合回點帳本的寫入前 hook 擋下帳(每支擋了幾次、擋下後同一件事重試 / 換工具做 / 做別的 / 只回文字 / 沒回覆)判哪支值得留、誤擋多少(去留名單交 /knowledge-prune D2;寫入那一半 0.1.0-beta.168 writers 包已落地:agent-token-readback 從對話紀錄讀,不開遙測,記進 packages[].preToolStops 與 coordinator.preToolStops;接手 = readers 包 pkg/b168-readers)。原題:52 支寫入當下的 hook 遙測沒開,判不了哪支值得留",
+      "suggestion": "寫入那一半已做、改從對話紀錄讀,不開遙測窗(0.1.0-beta.168 writers 包:agent-token-readback 記 packages[].preToolStops / coordinator.preToolStops)。剩下讀者:拿帳本的擋下帳(每支 blocks 與擋下後 retried / switched / acted / rewordOnly / noReply)判哪支值得留、誤擋多少,產生擋下 / 零擋下名單交 /knowledge-prune D2;9 支動作守門 hook 沒有 CI 那一份,不得當成只是加速器",
       "evidence": [
-        "2026-12-13 BL-488 研究報告第二版 T11(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 第 5 節第 4 點、C12、第 8 節 T11);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+        "2026-12-13 BL-488 研究報告第二版 T11(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 第 5 節第 4 點、C12、第 8 節 T11);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])",
+        "2026-12-19 0.1.0-beta.168 writers 包(commit 3c28dce65):agent-token-readback.mjs —— 擋下 = 對話紀錄 user 訊息裡 is_error 的 tool_result「PreToolUse:<工具> hook error: [command hook N]: <stderr>」;是哪一支 = identifyPreToolHook(擋下文字寫了登記名 → 那一支;否則第一行原文出現在恰好一支已登記 PreToolUse hook 的原始碼 → 那一支;其餘 unidentified,不猜);擋下後那一步 preToolOutcomeFor(同工具同對象 retried,Bash 詞重疊 ≥ 0.5 算同一件事;換工具做同一件事 switched;做別的 acted;只有文字 rewordOnly;沒回覆 noReply),與結束前檢查擋下帳同一套「下一輪做了什麼」判法;fork 子代理抄來的父代理擋下以 uuid 去重。帳本形狀 { <hook 名>: { blocks, retried, switched, acted, rewordOnly, noReply, fresh } },validateLedger 驗(五種相加 = blocks);舊筆沒有這一欄 = 量不到。本機 881 份對話紀錄實跑:擋下 1208 次、認得出 1178 次(30 次 unidentified,其中 28 次是 governance verifier 的「❌ hook: FAIL」輸出);check_substantive_edit_approval_preflight 743 次(retried 152、switched 143、acted 448)、check_bash_command_shape 307 次(retried 185、switched 3、acted 119)。測試兩面(test-agent-token-readback.mjs):認得擋下 / 指令自己失敗不算、三種認法各一格 + 沒有 hook 原文 → 認不出、判定表 8 格、累加與 fork 去重、沒有擋下 → 沒有這一欄的假列。M37:retried 只知道「改了輸入再試」,改的是實質還是說法量不到 —— 是下限,不是誤擋率本身。讀者那一半(誤擋判讀、去留名單)接手 = readers 包 pkg/b168-readers"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-21 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
@@ -25391,7 +25396,7 @@
       "id": "BL-590",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "merge-point-draft-cannot-remove-ledger-entry",
       "valueGate": "recordOnly",
       "orderReason": "排 0.1.0-beta.168。recordOnly:這一版 --table-row-height 那一條由協調者合回時拿掉就不會出錯;工具缺口本身不是 user 看得到的錯、CI 不紅、user 沒要求",
@@ -25402,9 +25407,11 @@
         "component": "quality-classes"
       },
       "evidence": [
-        "2026-12-16 包 tblout:派工單要把帳本 0.1.0-beta.168 裡表格 B 的條目移除、而且不直接改正本;merge-point.mjs 草稿的 dsChanges 只加條目、同 id 內容不同才以草稿取代(檔頭「帳本整條相同不重加,同 id 內容不同 → 以草稿取代並印出」),shared-drafts.schema.json 也沒有拿掉的欄位 → 本包照派工單不直接改,交協調者合回時處理。不處理的話 0.1.0-beta.168 的發版說明與升版指令會讀到一條沒出貨的 token 變更"
+        "2026-12-16 包 tblout:派工單要把帳本 0.1.0-beta.168 裡表格 B 的條目移除、而且不直接改正本;merge-point.mjs 草稿的 dsChanges 只加條目、同 id 內容不同才以草稿取代(檔頭「帳本整條相同不重加,同 id 內容不同 → 以草稿取代並印出」),shared-drafts.schema.json 也沒有拿掉的欄位 → 本包照派工單不直接改,交協調者合回時處理。不處理的話 0.1.0-beta.168 的發版說明與升版指令會讀到一條沒出貨的 token 變更",
+        "2026-12-19 0.1.0-beta.168 writers 包(commit 9c04a2469):草稿新欄位 dsChangesRemove: [{ section(changes / added / updated), id, reason }](shared-drafts.schema.json)。merge-point.mjs applyDrafts:只准拿掉最後一節(這一版,還沒發布)的條目;id 在已發布的節 → 紅(改寫 errata);最後一節與帳本歷史(git log -S)都沒有 → 紅(打錯);歷史有、現在沒有 → 已拿掉、略過(可重跑);同一次合回別份草稿正要加同一個 id → 紅;拿掉後照同一套 ledgerShapeProblems / ledgerBacklogProblems 驗。--selftest 兩面(真帳本):最後一節的條目 → 拿掉、少一條;拿掉某個 done 項唯一的帳本條目 → ledgerBacklogProblems 紅;指到已發布的 0.1.0-beta.167 → 紅;不存在的 id / section 寫錯 → 紅;歷史出現過 → 略過;同次合回又要加 → 紅;形狀錯 → 紅;量具兩面(git log -S 找得到現有 id、找不到捏造的)。這一版 --table-row-height 那一條照舊由協調者合回(orderReason 的 recordOnly 那句),之後同類情形用這個欄位"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-591",
@@ -25492,7 +25499,7 @@
       "id": "BL-595",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "readback-amended-judged-by-reply-text",
       "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:先前定在 169 版。延後理由(user 原話):「可以發版就發版並在之後通知TT版更」",
@@ -25523,47 +25530,109 @@
       "evidence": [
         "2026-12-16 協調者(0.1.0-beta.168):user 問「這個的 root cause 呢」,協調者答:規則要求在決策點做的動作(派工寫牆鐘預算、問產品題前先 grep DS)不留機器看得到的產物,檢查只能讀回覆文字,被擋下時最便宜的路就是改說法;連讀回都把補的範圍編號文字記成「補了東西」(agent-token-readback 168 協調者:M13 擋 11 次、補了東西 9 次)。決策點的兩道由 eng 包這一版補(派工預算 PreToolUse、ASK 要求 DS 查過並開檔驗行);讀回分類這一道 user 定先發版,排下一版",
         "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— user 追問「這個的root cause呢？」才登記(source[0]、source[1])",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "實作做完、待規格核對:覆蓋表每一列已寫落地處,done 要等規格核對逐列判「做到」(review)後由協調者改(backlog.mjs:done 的項每一句都要有核對判定,實作者不自填)。2026-12-19 0.1.0-beta.168 writers 包(commit 3c28dce65):agent-token-readback.mjs M13(該不該問)擋下後記「補了東西」改看交付物 —— 回覆寫出的出處檔(<檔>:<行>、#錨點、approval-evidence.mjs、release-workflow.json;citedFilesOf)在擋下之後的工具呼叫裡真的被讀 / 搜 / 改過(checkedCitedFiles);只補一行出處 = 只改說法;撤回問句、改成照既有定案做(擋的那句請求拿掉了)= 補了東西,同 M12 撤回(BL-539)。回測 0.1.0-beta.168 協調者 session 52112fe1:M13 擋 19 次,舊判法補了東西 9 次 → 新判法 1 次(那一次是撤回問句);9 次逐筆看過擋下後的工具呼叫,都沒有讀那個出處檔;session 4bd070fa:8 → 4。測試兩面:同一則補出處的回覆,擋下後沒讀檔 → 只改說法、同一輪讀了 release-workflow.json → 補了東西;判定表 12 格(含讀的是別的檔 → 別的工具、列了兩個出處只讀一個 → 沒查齊)。M12 / M16 / M17 照舊:那幾條要的交付物就是回覆本身。出處的寫法與 M13 自己認的同寬(commit 9742b96c0,M34):hooks/lib/ask-route.mjs SPEC_REF_RE 收的「<spec> L<行>」修前沒認(修前 regex 對那句回 [] → 寫了不讀也記成撤回),修後認;回測數字不變。規格核對必修 1(commit 7833228bb):SPEC_REF_RE 冒號前允許空白,CITED_FILE_RE 原本不允許 —— 「<spec> :<行>」「<spec> ：L<行>」修前回 [],改成 (?:\\s*[:：]\\s*L?\\d+|\\s+L\\d+|#[\\w-]+) 後兩種都認,冒號後沒有行號的不算(測試兩面);核對者把放寬後的正規式代入兩個 session 回測,判定差異 0 筆"
       ],
       "verifiedAt": "2f991b841",
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "「兩處的共同點是:檢查只看我寫了什麼字,不看我有沒有真的做那件事。",
-          "state": "open",
-          "reason": "「兩處的共同點是:檢查只看我寫了什麼字,不看我有沒有真的做那件事。」:還沒對到落地處,接手 BL-595(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "reason": "「兩處的共同點是:檢查只看我寫了什麼字,不看我有沒有真的做那件事。」:讀回這一道改成看有沒有真的做 —— M13 擋下後要擋下之後的工具呼叫真的讀 / 搜 / 改過回覆寫的出處檔,才記補了東西",
+          "landed": [
+            {
+              "at": "scripts/tools/agent-token-readback.mjs:57",
+              "anchor": "BL-595:M13(該不該問)擋下後記「補了東西」要看交付物"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者 a0a2cbbebfb0ea5c9(work-process 第 2、4 點;沒參與 writers 實作;Opus 5.5 claude-opus-5-5,2026-12-20):逐列 grep 落地處原文,依據見 tmp/wip-2026-11-25-backup/notes/b168/writers/writers-review.md「BL-595(6 列)」「BL-621(3 列)」「BL-622(3 列)」三張表與末段「再驗 7833228bb」(必修 2 條已修、再驗可合回)"
+          }
         },
         {
           "source": 0,
           "sentence": "所以我都是被擋下、或被你追問了,才回頭補。」",
-          "state": "open",
-          "reason": "「所以我都是被擋下、或被你追問了,才回頭補。」:還沒對到落地處,接手 BL-595(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "reason": "「所以我都是被擋下、或被你追問了,才回頭補。」:擋下之後只補字的那幾次現在記成只改說法,讀回看得見(168 協調者 session 舊判法 9 次補了東西 → 新判法 1 次)",
+          "landed": [
+            {
+              "at": "scripts/tools/agent-token-readback.mjs:198",
+              "anchor": "回測(0.1.0-beta.168 協調者 session 52112fe1,M13 擋 19 次)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者 a0a2cbbebfb0ea5c9(work-process 第 2、4 點;沒參與 writers 實作;Opus 5.5 claude-opus-5-5,2026-12-20):逐列 grep 落地處原文,依據見 tmp/wip-2026-11-25-backup/notes/b168/writers/writers-review.md「BL-595(6 列)」「BL-621(3 列)」「BL-622(3 列)」三張表與末段「再驗 7833228bb」(必修 2 條已修、再驗可合回)"
+          }
         },
         {
           "source": 0,
           "sentence": "這個的root cause呢？",
-          "state": "open",
-          "reason": "「這個的root cause呢？」:還沒對到落地處,接手 BL-595(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "reason": "「這個的root cause呢？」:根因 = 讀回拿回覆文字代替交付物判(M37 第十三種形狀);改成比對擋下後的工具呼叫有沒有碰到回覆寫的出處檔",
+          "landed": [
+            {
+              "at": "scripts/tools/agent-token-readback.mjs:210",
+              "anchor": "export function checkedCitedFiles(text, calls = []) {"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者 a0a2cbbebfb0ea5c9(work-process 第 2、4 點;沒參與 writers 實作;Opus 5.5 claude-opus-5-5,2026-12-20):逐列 grep 落地處原文,依據見 tmp/wip-2026-11-25-backup/notes/b168/writers/writers-review.md「BL-595(6 列)」「BL-621(3 列)」「BL-622(3 列)」三張表與末段「再驗 7833228bb」(必修 2 條已修、再驗可合回)"
+          }
         },
         {
           "source": 1,
           "sentence": "為何要我一直質問你你才知錯？",
-          "state": "open",
-          "reason": "「為何要我一直質問你你才知錯？」:還沒對到落地處,接手 BL-595(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "reason": "「為何要我一直質問你你才知錯？」:讀回以前把只補字記成補了東西,協調者看不到自己只改說法;現在只改說法有自己的一欄,不靠 user 追問",
+          "landed": [
+            {
+              "at": "scripts/tests/tools/test-agent-token-readback.mjs:493",
+              "anchor": "只補出處字 → 只改說法"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者 a0a2cbbebfb0ea5c9(work-process 第 2、4 點;沒參與 writers 實作;Opus 5.5 claude-opus-5-5,2026-12-20):逐列 grep 落地處原文,依據見 tmp/wip-2026-11-25-backup/notes/b168/writers/writers-review.md「BL-595(6 列)」「BL-621(3 列)」「BL-622(3 列)」三張表與末段「再驗 7833228bb」(必修 2 條已修、再驗可合回)"
+          }
         },
         {
           "source": 1,
           "sentence": "root cause到底是啥？",
-          "state": "open",
-          "reason": "「root cause到底是啥？」:還沒對到落地處,接手 BL-595(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "reason": "「root cause到底是啥？」:同上一列的根因,讀回改看交付物",
+          "landed": [
+            {
+              "at": "scripts/tools/agent-token-readback.mjs:210",
+              "anchor": "export function checkedCitedFiles(text, calls = []) {"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者 a0a2cbbebfb0ea5c9(work-process 第 2、4 點;沒參與 writers 實作;Opus 5.5 claude-opus-5-5,2026-12-20):逐列 grep 落地處原文,依據見 tmp/wip-2026-11-25-backup/notes/b168/writers/writers-review.md「BL-595(6 列)」「BL-621(3 列)」「BL-622(3 列)」三張表與末段「再驗 7833228bb」(必修 2 條已修、再驗可合回)"
+          }
         },
         {
           "source": 1,
           "sentence": "工作規範不是都寫得一清二楚？",
-          "state": "open",
-          "reason": "「工作規範不是都寫得一清二楚？」:還沒對到落地處,接手 BL-595(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "reason": "「工作規範不是都寫得一清二楚？」:規則寫了「先查再問」,讀回現在照它要的產物(擋下後讀過出處檔)判,不照回覆裡有沒有那幾個字判",
+          "landed": [
+            {
+              "at": "scripts/tools/agent-token-readback.mjs:57",
+              "anchor": "只補一行出處 = 只改說法"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者 a0a2cbbebfb0ea5c9(work-process 第 2、4 點;沒參與 writers 實作;Opus 5.5 claude-opus-5-5,2026-12-20):逐列 grep 落地處原文,依據見 tmp/wip-2026-11-25-backup/notes/b168/writers/writers-review.md「BL-595(6 列)」「BL-621(3 列)」「BL-622(3 列)」三張表與末段「再驗 7833228bb」(必修 2 條已修、再驗可合回)"
+          }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-596",
@@ -26054,7 +26123,8 @@
         "0.1.0-beta.168 eng 包 查證:packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh 派工預算段只在 runtime 狀態沒有「預算已寫 / 已提醒」記號時提醒一次(不擋);scripts/tools/agent-token-readback.mjs parseBudgetLine 讀「派工預算:代理 <N> 個、花費 <上限>、牆鐘 <分鐘>」那一行。本包沒動這兩支",
         "0.1.0-beta.168 eng 包 已做的設計(未實作):(1) parseBudgetLine 從 scripts/tools/agent-token-readback.mjs 搬進 packages/design-system/ds-canonical/hooks/lib(出貨面可用),readback 改 import 同一支,格式只留一份;(2) check_audit_sample_escape.sh 的 PreToolUse(Agent)把「同 session 第一次派工提醒」改成每次派工都判:prompt 加上它指到的 tmp/ 派工單(沿用同檔 --brief 段讀交接檔那一套,最多 8 份)裡,沒有一行被 parseBudgetLine 解出代理數與牆鐘 → 擋,訊息指向 AGENTS.md「分診與預算」;(3) 對照組:沒預算行擋、prompt 有的放、只有派工單檔案裡有的放、只有代理數沒牆鐘擋,突變各自紅;(4) 既有 hook 測試裡沒寫預算行的派工逐支補上;這支 hook 隨套件出貨,consumerImpact 要寫產品端的派工也會被擋。估時:1.5 小時以上(搬解析 + readback 測試、hook 改寫、既有派工測試逐支補、出貨面影響),協調者 2026-12-16 判本版不做",
         "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— user 追問「你確定工作流程真有按照規範…」才查出(source[0])",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "2026-12-19 0.1.0-beta.168 writers 包(commit bbadf9180)做 BL-338 G-04 時把 scripts/tools/agent-token-readback.mjs 的 parseBudgetLine 拿掉了:記帳改讀草稿必填的 budget(merge-point --check-draft / --apply 沒寫就紅),不再從派工 prompt 文字猜。所以本項建議 (1)「預算行的解析只留一份…readback 改 import 同一支」的前提變了 —— readback 已經沒有那一份;(2) 派工當下要擋還是要有一支解析器,只能在 hooks/lib 新寫(舊實作在起點 bb4371e96 的 agent-token-readback.mjs,可照抄),不必再等 writers"
       ],
       "verifiedAt": "2f991b841",
       "quoteCoverage": [
@@ -26607,7 +26677,7 @@
       "id": "BL-621",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "goalLink": {
         "block": "quality",
@@ -26629,35 +26699,67 @@
         "2026-12-17 協調者查證(整合分支 36756542a):scripts/gates/static/merge-point.mjs:2604 flag() 只認「--<名>=」開頭的參數,:2605 位置參數只取 positional[0];「--report」單獨一格不符合 flag()、後面的路徑落成 positional[1] 沒人讀,兩者都不報錯。",
         "同族併入(bcrumb 原佔號 BL-NEW-3):merge-point --check-draft 的 --report 寫成空一格(--report <檔>)時報告比對靜靜略過、照樣印「草稿 PASS」exit 0",
         "同族建議(bcrumb):遇到不認得的參數或要值的旗標沒用等號時直接 exit 2 並指名(同 BL-621 建議)。",
-        "2026-12-18 bcrumb 規格核對 r1 兩面實量:派工單的空格寫法 --report /…/bcrumb-review-r1.md 跑同一份草稿,輸出沒有報告比對的標頭與「宣告 N 條」那一行,exit 0、草稿 PASS;改成 --report= 才比對,exit 1、草稿 FAIL 2 項(報告記追蹤的 BL-670、BL-621 不在草稿)。風險:協調者照同一個寫法派給其他包時,報告的追蹤比對全部沒跑卻顯示通過。"
+        "2026-12-18 bcrumb 規格核對 r1 兩面實量:派工單的空格寫法 --report /…/bcrumb-review-r1.md 跑同一份草稿,輸出沒有報告比對的標頭與「宣告 N 條」那一行,exit 0、草稿 PASS;改成 --report= 才比對,exit 1、草稿 FAIL 2 項(報告記追蹤的 BL-670、BL-621 不在草稿)。風險:協調者照同一個寫法派給其他包時,報告的追蹤比對全部沒跑卻顯示通過。",
+        "實作做完、待規格核對:覆蓋表每一列已寫落地處,done 要等規格核對逐列判「做到」(review)後由協調者改(backlog.mjs:done 的項每一句都要有核對判定,實作者不自填)。2026-12-19 0.1.0-beta.168 writers 包(commit a18587d57):merge-point.mjs cliProblems(純函式)—— 值旗標(--repo / --pkg / --base / --others / --report / --only / --verified-at / --message / --from / --branch / --node-modules-from / --transcript)只認「--<名>=<值>」;空一格、空值、打錯字的旗標、開關帶值、位置參數比這個模式收的多 → exit 2 並指名,不再照樣印 PASS。--selftest 兩面:純函式 7 格(現行用法 --overlap 多包、--resolutions auto / --staged、--open-copy 都照收)+ 真的跑命令列:--report 空一格 → exit 2、不印 PASS;--report=<值> → 照比報告、r.md 那一行紅 exit 1。修前那一面 = evidence 裡 upgbase / bcrumb 兩次實測(空一格 exit 0 PASS)"
       ],
       "verifiedAt": "2f991b841",
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "儀器問題:merge-point 的 `--report <路徑>`(空一格)不讀報告也不報錯,只有 `--report=` 才生效。",
-          "state": "open",
-          "reason": "「儀器問題:merge-point 的 `--report <路徑>`(空一格)不讀報告也不報錯,只有 `--report=` 才生效。」:還沒對到落地處,接手 BL-621(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "reason": "「儀器問題:merge-point 的 `--report <路徑>`(空一格)不讀報告也不報錯,只有 `--report=` 才生效。」:值旗標空一格現在 exit 2 指名,不默默略過",
+          "landed": [
+            {
+              "at": "scripts/gates/static/merge-point.mjs:3501",
+              "anchor": "命令列參數的形狀(BL-621;純函式)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者 a0a2cbbebfb0ea5c9(work-process 第 2、4 點;沒參與 writers 實作;Opus 5.5 claude-opus-5-5,2026-12-20):逐列 grep 落地處原文,依據見 tmp/wip-2026-11-25-backup/notes/b168/writers/writers-review.md「BL-595(6 列)」「BL-621(3 列)」「BL-622(3 列)」三張表與末段「再驗 7833228bb」(必修 2 條已修、再驗可合回)"
+          }
         },
         {
           "source": 0,
           "sentence": "upgbase 交件那次我寫空一格,已用 `--report=` 補跑:PASS,報告逐行對過。",
-          "state": "open",
-          "reason": "「upgbase 交件那次我寫空一格,已用 `--report=` 補跑:PASS,報告逐行對過。」:還沒對到落地處,接手 BL-621(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "reason": "「upgbase 交件那次我寫空一格,已用 `--report=` 補跑:PASS,報告逐行對過。」:那一次的情形寫進檢查的錨例,同樣寫法現在直接報用法錯",
+          "landed": [
+            {
+              "at": "scripts/gates/static/merge-point.mjs:3502",
+              "anchor": "0.1.0-beta.168 upgbase / bcrumb 實測"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者 a0a2cbbebfb0ea5c9(work-process 第 2、4 點;沒參與 writers 實作;Opus 5.5 claude-opus-5-5,2026-12-20):逐列 grep 落地處原文,依據見 tmp/wip-2026-11-25-backup/notes/b168/writers/writers-review.md「BL-595(6 列)」「BL-621(3 列)」「BL-622(3 列)」三張表與末段「再驗 7833228bb」(必修 2 條已修、再驗可合回)"
+          }
         },
         {
           "source": 0,
           "sentence": "要不要開待辦由你判,我沒佔號。",
-          "state": "open",
-          "reason": "「要不要開待辦由你判,我沒佔號。」:還沒對到落地處,接手 BL-621(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "reason": "「要不要開待辦由你判,我沒佔號。」:協調者開了本項並排這一版,writers 包做完",
+          "landed": [
+            {
+              "at": "governance/backlog/items.json:26688",
+              "anchor": "\"title\": \"merge-point.mjs 的值旗標寫成「--report <路徑>」(空一格)時不讀報告也不報錯"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者 a0a2cbbebfb0ea5c9(work-process 第 2、4 點;沒參與 writers 實作;Opus 5.5 claude-opus-5-5,2026-12-20):逐列 grep 落地處原文,依據見 tmp/wip-2026-11-25-backup/notes/b168/writers/writers-review.md「BL-595(6 列)」「BL-621(3 列)」「BL-622(3 列)」三張表與末段「再驗 7833228bb」(必修 2 條已修、再驗可合回)"
+          }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-622",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "goalLink": {
         "block": "quality",
@@ -26676,29 +26778,61 @@
         }
       ],
       "evidence": [
-        "2026-12-17 協調者查證(整合分支 36756542a):scripts/gates/static/merge-point.mjs:625–631 defaultVerifiedAt 依序找 origin/main、HEAD,找不到 origin/main 就靜默用 HEAD;--open-copy(runOpenCopy)是開副本的入口。"
+        "2026-12-17 協調者查證(整合分支 36756542a):scripts/gates/static/merge-point.mjs:625–631 defaultVerifiedAt 依序找 origin/main、HEAD,找不到 origin/main 就靜默用 HEAD;--open-copy(runOpenCopy)是開副本的入口。",
+        "實作做完、待規格核對:覆蓋表每一列已寫落地處,done 要等規格核對逐列判「做到」(review)後由協調者改(backlog.mjs:done 的項每一句都要有核對判定,實作者不自填)。2026-12-19 0.1.0-beta.168 writers 包(commit 9c04a2469):merge-point.mjs defaultVerifiedAt 找不到 refs/remotes/origin/main 改報儀器失效並說怎麼補,不再靜默退到 HEAD;--open-copy 補上 refs/remotes/origin/main = 來源 main(它的 origin/main,沒有就本地 main)與基底的 merge-base(同時在 main 上、又是包基底祖先的最新 commit = backlog-reconcile R3 要的性質),來源沒有 main → exit 1。兩面:同一個「來源只有 refs/remotes/origin/main、沒有本地 main」的情境,修前的 --open-copy(起點 bb4371e96 那一版)開出的副本沒有 origin/main(本機實跑),修後有、verifiedAt 照它取;拿掉參照 → 儀器失效;來源 main 比基底新 → 取 merge-base 不取尖端;來源沒有 main → exit 1 指名(--selftest)"
       ],
       "verifiedAt": "2f991b841",
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "副本沒有 origin/main 參照時,check-draft 帶 --base 會把 verifiedAt 取成 HEAD,R3 就紅。",
-          "state": "open",
-          "reason": "「副本沒有 origin/main 參照時,check-draft 帶 --base 會把 verifiedAt 取成 HEAD,R3 就紅。」:還沒對到落地處,接手 BL-622(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "reason": "「副本沒有 origin/main 參照時,check-draft 帶 --base 會把 verifiedAt 取成 HEAD,R3 就紅。」:不再退到 HEAD,沒有參照改報儀器失效並說怎麼補",
+          "landed": [
+            {
+              "at": "scripts/gates/static/merge-point.mjs:693",
+              "anchor": "BL-622:舊版找不到 origin/main 就靜默退到 HEAD"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者 a0a2cbbebfb0ea5c9(work-process 第 2、4 點;沒參與 writers 實作;Opus 5.5 claude-opus-5-5,2026-12-20):逐列 grep 落地處原文,依據見 tmp/wip-2026-11-25-backup/notes/b168/writers/writers-review.md「BL-595(6 列)」「BL-621(3 列)」「BL-622(3 列)」三張表與末段「再驗 7833228bb」(必修 2 條已修、再驗可合回)"
+          }
         },
         {
           "source": 0,
           "sentence": "我在自己的副本補 refs/remotes/origin/main 指 2f991b841 後過了。",
-          "state": "open",
-          "reason": "「我在自己的副本補 refs/remotes/origin/main 指 2f991b841 後過了。」:還沒對到落地處,接手 BL-622(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "reason": "「我在自己的副本補 refs/remotes/origin/main 指 2f991b841 後過了。」:開副本工具照這個做法自動補,指向來源 main 與包基底的 merge-base(2f991b841 那一次正是這個值)",
+          "landed": [
+            {
+              "at": "scripts/gates/static/merge-point.mjs:1111",
+              "anchor": "補上 = 來源認得的 main(它的 origin/main,沒有就本地 main)與包基底的 merge-base"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者 a0a2cbbebfb0ea5c9(work-process 第 2、4 點;沒參與 writers 實作;Opus 5.5 claude-opus-5-5,2026-12-20):逐列 grep 落地處原文,依據見 tmp/wip-2026-11-25-backup/notes/b168/writers/writers-review.md「BL-595(6 列)」「BL-621(3 列)」「BL-622(3 列)」三張表與末段「再驗 7833228bb」(必修 2 條已修、再驗可合回)"
+          }
         },
         {
           "source": 0,
           "sentence": "開副本工具可以考慮預設補上。",
-          "state": "open",
-          "reason": "「開副本工具可以考慮預設補上。」:還沒對到落地處,接手 BL-622(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "reason": "「開副本工具可以考慮預設補上。」:--open-copy 預設補上",
+          "landed": [
+            {
+              "at": "scripts/gates/static/merge-point.mjs:1110",
+              "anchor": "clone 只把來源的本地分支搬成 refs/remotes/origin/*"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者 a0a2cbbebfb0ea5c9(work-process 第 2、4 點;沒參與 writers 實作;Opus 5.5 claude-opus-5-5,2026-12-20):逐列 grep 落地處原文,依據見 tmp/wip-2026-11-25-backup/notes/b168/writers/writers-review.md「BL-595(6 列)」「BL-621(3 列)」「BL-622(3 列)」三張表與末段「再驗 7833228bb」(必修 2 條已修、再驗可合回)"
+          }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-623",
@@ -28196,20 +28330,22 @@
       "title": "協調者給表格 B 包的交件條件違反 work-process 本機分工:要它「交件前先合整合分支最新版」並在本機收據跑 data-table-invariants 全套 —— 整合分支每輪合回都在動,包就一直重合、重跑本機重檢查(單次版面邊緣全掃在負載下超過半小時),第一次交件(12-17 22:50Z)後又重做一輪;規則是有 CI 時本機只跑便宜且只碰本包的、慢的跨包的要瀏覽器的交 PR CI(work-process.md:31「分工」),合回衝突由協調者在合回點處理(:44)。同一包單一工作階段跑約 36 小時、上下文壓縮約 45 次,也放大了重做成本",
       "kind": "engineering",
       "rootCause": "coordinator-delivery-condition-overrides-local-check-split",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-09/G-28 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 169 版(recordOnly:2026-12-18 已發訊更正表格 B 包、當版不再重合;CI 不紅;user 問的是原因,沒要求加檢查)",
       "suggestion": "先判能不能擴既有機制:派工單 / 交件條件只引 --brief 編號與 work-process,不另寫「先合整合分支」「本機跑全套」這類條件(work-process 第 1 點已規定派工單只引編號);若要機械化,在 merge-point --check-draft 或收據工具對「包的基底不是派工時基底、而是之後的整合分支 HEAD」印提醒,判斷由協調者",
       "evidence": [
         "2026-12-18 0.1.0-beta.168 協調者 session 4bd070fa:user 問「此外為何表格會做那麼久？他應該已經花了超多時間結果還要十個小時？」;查表格 B 工作階段 local_57d2ae41 紀錄:12-16 15:01Z 起、第一次交件 d868936df 後依協調者訊息「交件前先合這一版」重合整合分支,交件條件「ci-steps-for-changes 列出的對應檢查收據(含 data-table-invariants 全套)全綠」;同日協調者發訊更正",
         "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— user 追問「為何表格會做那麼久？」才查出(nonTaskPrompts[122])",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "2026-12-19 0.1.0-beta.168 writers 包判定與落地(commit 9c04a2469):(1) 派工單 / 交件條件只引 --brief 編號與 work-process —— work-process「每一包」第 1 點已規定派工單只引編號,不另寫條件,本包不另立規則;另注意 work-process「合回點」那一段本身寫「交件前先合整合分支最新 HEAD」(共用檔草稿要套得上),所以本項標題說「先合整合分支」違反 work-process 只對一半,真正多出來的是換基底後整份重跑本機重檢查。(2) 機械面照建議的第二種:--open-copy 把派工時的基底記在副本 git config merge-point.dispatchBase;--check-draft 的基底(收據 base 或 --base)跟它不同 → 印提醒(在它之後幾個 commit、work-process「本機檢查」分工:有 CI 時本機只跑便宜而且只碰本包的),不擋,判斷由協調者;沒有紀錄 → 印量不到。--selftest 兩面:基底沒換 → 不印;換到之後 1 個 commit → 印並寫 1;不是 --open-copy 開的工作樹 → 量不到那一句;接線(--check-draft 帶 --base 照印)"
       ],
       "goalLink": {
         "block": "speed",
         "component": "speed-local"
       },
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-669",
@@ -29071,15 +29207,16 @@
       "rootCause": "merge-point-alignment-overwrite-per-apply",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-07 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:先前定在 169 版(價值閘 ③:對到目標缺口 G-07 的組成 take-others,缺口沒有現有手段;同一缺口的 BL-328 也是 ③。這一版收尾不臨時改合回工具,讀它的 release:status 與目標覆蓋核對要一起改)",
-      "title": "合回點的包 × 目標表每套一次草稿就把這一版整筆換成那一次的包:0.1.0-beta.168 套了 59 次、106 包次只留最後一包(coord54),release:status 印「1 包」;兩條分支各套一次再合併時,這一筆一定衝突",
-      "suggestion": "scripts/gates/static/merge-point.mjs:1842 先濾掉同版舊筆再放當次的表(withPriorAlignment 只在 --only 用,:1819)—— 改成同版逐包累加(同一包重套取最新),release:status 與目標覆蓋核對改讀累加後的表;work-process.md「合回點」寫的是各包草稿彙成包 × 目標表",
+      "title": "只剩讀者那一半:release:status 與目標覆蓋核對改讀同版逐包累加後的包 × 目標表(寫入那一半 0.1.0-beta.168 writers 包已落地:merge-point --apply 每一次套都同版逐包累加、同包重套取最新、每列帶 at;接手 = readers 包 pkg/b168-readers)。原題:合回點的包 × 目標表每套一次草稿就把這一版整筆換成那一次的包,0.1.0-beta.168 套了 59 次、106 包次只留最後一包",
+      "suggestion": "寫入那一半已做(0.1.0-beta.168 writers 包:merge-point.mjs accumulateAlignment 同版逐包累加、同一包重套取最新、每列帶 at)。剩下讀者:release:status 與目標覆蓋核對改讀累加後的表(帳本 alignments 同一版那一筆的 packages[],每包一列;舊列沒有 at = 量不到,不當成沒有);work-process.md「合回點」寫的是各包草稿彙成包 × 目標表",
       "goalLink": {
         "block": "takeover",
         "component": "take-others"
       },
       "evidence": [
         "2026-12-18 0.1.0-beta.168 目標覆蓋核對交件第 6a 點(依據 scripts/gates/static/merge-point.mjs:1842、:1819);goal-coverage.json G-07 同一件",
-        "2026-12-18 協調者實際撞到:合回點 168-mp45(表格 B)與 mp44 修正輪各自整筆換了 168 那一筆,合併時衝突,整份取一邊被合回解衝突檢查判紅(4959b069),重做合併後才過"
+        "2026-12-18 協調者實際撞到:合回點 168-mp45(表格 B)與 mp44 修正輪各自整筆換了 168 那一筆,合併時衝突,整份取一邊被合回解衝突檢查判紅(4959b069),重做合併後才過",
+        "2026-12-19 0.1.0-beta.168 writers 包(commit bbadf9180):merge-point.mjs accumulateAlignment —— --apply 每一次都讀帳本同一版那一筆,這一次套的包換成這一次的列、別包的列留著,列照包名排序、每列帶 at,整筆 at 沿用第一次、withAlignmentEntry 就地換不搬位置;舊的 withPriorAlignment(只在 --only 用)拿掉。--selftest 兩面:同版三包分三次套 → 三列;同一包重套 → 換成新的那列;兩條分支各套一次再 git merge-file → 自動合、沒有衝突(舊寫法同一情境整筆衝突)。真帳本只有 0.1.0-beta.167 / 168 兩筆舊表,不追溯改寫(舊列沒有 at = 讀者記量不到)。讀者那一半(release:status、目標覆蓋核對讀累加後的表)接手 = readers 包 pkg/b168-readers"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -29091,14 +29228,15 @@
       "rootCause": "state-compare-receipt-not-ledgered",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-07 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:先前定在 169 版(價值閘 ③:對到目標缺口 G-07 的組成 take-others,缺口沒有現有手段;同一缺口的 BL-328 也是 ③)",
-      "title": "逐狀態對照收據只在交件時驗(merge-point.mjs --check-draft 的 stateCompareProblems),合回後帳本不留哪幾包交了、幾處差異,事後查不到這一版有沒有每包都做",
+      "title": "只剩讀者那一半:release:status 讀包 × 目標表列上的逐狀態對照摘要、列出該交沒交的包(寫入那一半 0.1.0-beta.168 writers 包已落地:--apply 把各包交了沒、幾處差異、收據路徑寫進那一包的列 stateCompare;接手 = readers 包 pkg/b168-readers)。原題:逐狀態對照收據只在交件時驗,合回後帳本不留哪幾包交了、幾處差異",
       "suggestion": "--apply 時把各包的逐狀態對照摘要(交了沒、幾處差異、收據路徑)寫進合回點帳本那一筆,release:status 列缺的包",
       "goalLink": {
         "block": "takeover",
         "component": "take-others"
       },
       "evidence": [
-        "2026-12-18 0.1.0-beta.168 目標覆蓋核對交件第 7 點最後一條(依據 scripts/gates/static/merge-point.mjs stateCompareProblems 只在 --check-draft 跑)"
+        "2026-12-18 0.1.0-beta.168 目標覆蓋核對交件第 7 點最後一條(依據 scripts/gates/static/merge-point.mjs stateCompareProblems 只在 --check-draft 跑)",
+        "2026-12-19 0.1.0-beta.168 writers 包(commit bbadf9180):merge-point.mjs stateCompareSummary —— --apply 算每包 { required(改到預覽看得見的檔:true / false / 讀不到改了哪些檔 = null), submitted, receipts: [{ path(家目錄換成 ~), diffs, unexplained }], reason? },寫進包 × 目標表那一包的列;觸發條件與 --check-draft stateCompareProblems 同一支(stateCompareTriggered);收據在合回這台讀不到 → diffs / unexplained 記 null(量不到,不當成 0);不擋(交件已擋)。--selftest 兩面:改到元件原始碼沒交 → required true、submitted false;交了收據 → 差異數照收據;沒改到 → required false;改了哪些檔讀不到 → null 並寫原因。讀者那一半(release:status 列缺的包)接手 = readers 包 pkg/b168-readers"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -30537,6 +30675,129 @@
       "suggestion": "拿掉 w-28 改 width=\"hug\"(field-controls.spec.md:203-213,用途含「toolbar 內 field」);pagination.spec.md:86 補一句「每頁筆數選單依內容寬」;窄容器階梯照舊量實際寬;同族掃全 DS 寫死 w-* 的 Select 觸發鈕;量英 / 德 / 日長字與預設字觸發鈕無省略號,改回 w-28 → 紅",
       "evidence": [
         "2026-12-20 workspace(TT)回報,分流紀錄 notes/b168/consumer-2026-12-20-pagination-triage.json(原文逐字、逐句查證)",
+        "found-by/consumer"
+      ],
+      "oldIds": [],
+      "goalLink": {
+        "none": "下游看得到的元件 bug,不屬目標缺口表任一組成"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-752",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "spec-review-overreach-record-no-reader",
+      "title": "G-33 前半的讀者那一半:release:status 讀包 × 目標表列上的規格核對「做多」紀錄(review.overreach;量不到照列,不當成 0)—— 寫入那一半 0.1.0-beta.168 writers 包已落地,讀數還沒有人讀;接手 = readers 包 pkg/b168-readers",
+      "suggestion": "scripts/lib/defense-health.mjs 讀 governance/merge-points/ledger.json alignments 同一版那一筆每一列的 review { reports, overreach, reason? }:列出每包規格核對判「做多」幾處、哪幾包量不到(核對報告沒寫「做多 N 處」那一行或沒有報告);做多 > 0 的包指到它的報告。要不要擋由這一半定(寫入那一半只記、不擋)。兩面:有做多的列 → 印包名與處數;量不到的列 → 印量不到、不當成 0",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-33 前半的接手項,寫入那一半這一版已做,讀者那一半由同版 readers 包做;G5「不要一直把該做的東西往後面的版本排」)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-derive"
+      },
+      "evidence": [
+        "2026-12-19 0.1.0-beta.168 writers 包(commit bbadf9180):merge-point.mjs overreachRecord —— --apply 從 manifest 指的規格核對報告讀「做多 N 處」那一行(一份恰好一行;程式碼框、「…」、行內程式碼裡的不算),寫進包 × 目標表那一包的列 review = { reports, overreach, reason? };沒寫 / 寫兩行 / 沒有報告 → overreach null(量不到);不擋。--selftest 6 格兩面。goal-coverage.json G-33 寫「前半還沒有待辦接」,本項接讀者那一半"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-753",
+      "title": "Fable 只用在 user 指名的主題(只有 BL-011 source[12] 表格增刪改與效能),卻被寫死成每版目標覆蓋核對的固定模型(goal-coverage.json:26 reviewerModel,defense-health.mjs 讀它判);12-15 user 五則糾正被登記成非任務、沒落到任何常設規則 → 12-19 重犯。同族:子代理寫的「要 user 點頭」(Rating 尺寸對照基準圖)被協調者原樣轉問 user,沒先查 DS 既有立場(propose-options SKILL.md:174 第 5 點:規格頁間距圖由 AI 同機自查),ask-route hook 只查有沒有 scope id",
+      "kind": "engineering",
+      "rootCause": "subagent-or-single-line-framing-decontextualized-into-standing-rule-or-user-question",
+      "status": "open",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「到底要我講幾次？」「確定按照工作規範是要問我的？」;fable-scope 包,環境許可就派)",
+      "suggestion": "① 拿掉 goal-coverage.json reviewerModel 與 scripts/lib/defense-health.mjs 對它的判定,work-process.md:54 改「由沒參與這一版規劃的模型做」(work-process v21 + 證據檔);② governance/memory/feedback_orchestration_verify_before_scale.md 加常設一條:Fable 只用在 user 指名的那個主題、範圍取原話最窄、沒指名不用(附 12-15 / 12-19 原話)+ 索引;③ 2026-12-15 session ad1ba21e 那五則(16:02 / 16:06 / 16:12 / 16:31 / 16:35)從 nonTaskPrompts 改登記為本項 source;④ 合回點:nonTaskPrompts 若是被追問根因的那一則,要寫出落實處(檔:行),寫不出不准標非任務;⑤ 擴 ask-route hook:product-ui-ux-decision 的問句同段必附它改的 UI/UX 規格 檔:行,附不出 → 擋並提示改 AI 自查(兩面對照 + hook 測試);⑥ merge-point 合回 / check-draft 列出交件報告與草稿裡子代理寫的「要 user 決定 / 點頭」,協調者寫出 DS 既有立場出處才可轉給 user;⑦ feedback_propose_discipline.md Sub-rule 8「規格行這一款為何不做機械檢查(2026-11-24 評估)」重犯 → 重評並寫回同檔",
+      "evidence": [
+        "2026-12-19 協調者查證:goal-coverage.json:26 reviewerModel=claude-fable-5-2 是 AI 在 work-process v12 寫死(governance/planning/2026-12-08-work-process-evidence-v12.md:31),BL-279 source[2] 原話只是「你可以評估」(M36 (a));根因記在交接 notes/b168/HANDOFF-168.md「Fable 根因」「Rating 基準圖誤問根因」兩段",
+        "found-by/user-followup"
+      ],
+      "source": [
+        {
+          "date": "2026-12-19",
+          "quote": "必須要我主動提起才會用fable",
+          "ref": "DS 0.1.0-beta.168 協調者 session 9ad80e37-9dca-438e-80cf-9e27f5846606 對話 2026-12-19T17:00:04.101Z",
+          "goal": false
+        },
+        {
+          "date": "2026-12-19",
+          "quote": "這是什麼東西？確定按照工作規範是要問我的？沒有圖？",
+          "ref": "DS 0.1.0-beta.168 協調者 session 9ad80e37-9dca-438e-80cf-9e27f5846606 對話 2026-12-19T17:02:34.317Z",
+          "goal": false
+        },
+        {
+          "date": "2026-12-19",
+          "quote": "root cause?",
+          "ref": "DS 0.1.0-beta.168 協調者 session 9ad80e37-9dca-438e-80cf-9e27f5846606 對話 2026-12-19T17:05:12.912Z(前面引的是 AI 回覆,user 自己的話只有這句)",
+          "goal": false
+        }
+      ],
+      "oldIds": [],
+      "goalLink": {
+        "none": "流程紀律的重犯根因,不屬目標缺口表任一組成(G-33 管規格裡的「user 定」沒原話,本項管協調者轉問與模型範圍)"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-754",
+      "title": "行尾純文字(時間、人數、狀態這類)字級改成跟這一列的說明同一級(user 2026-12-19 定案)+ MenuItem tag 純文字沒套弱化色 + 靠上的表使用端自組大頭像第一次實量",
+      "kind": "consumer-report",
+      "rootCause": "row-suffix-plain-text-scale-follows-row-label-not-description",
+      "status": "open",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19 對 exact 一句回「可以，這是預設值，消費者可以再客製化對吧？」;R2 是 ①:下游看得到的弱化色漏套)",
+      "suggestion": "R1:row-suffix.spec.md:95 改成 user 核准的那一句 —— 行尾純文字字級 = 這一列說明的字級(快速找的列 12、閱讀的列 14、大尺寸的列 14,沒有說明的列也照這張表),子選單列尾的目前的值(主題 › 深色)照舊跟名字一樣大;ItemContent / MenuItem tag 純文字那層換字級,字級掛在包純文字那層、不掛盒子,消費者傳入的元素自帶字級要蓋得過(兩面驗)。R2:MenuItem tag 純文字套弱化色(menu-item.tsx:432-441 違 row-suffix.spec.md:95;只套純文字、不套圖示)。I57:加夾具「靠上的表使用端自組大頭像」(DataTableCellContent children 放 ItemAvatar mode=\"block\" + ItemContent,同 data-table.tsx:872-877),兩面量名字第一行中線 = 別格第一行、頭像中心 = 兩行整塊中心(量行盒,不量字形範圍 —— 字形範圍固定差 0.7px,見 consumer-2026-12-20-title-wrap-1px-triage.json T2)、列高不被撐高。驗 row-suffix-first-line-invariant 與 200% 放大。定案後回 workspace TT 編號與版本;位置照 row-suffix.spec.md:63 / :64:只部分列有的(「外部」)放名字後面(BL-370),每列都有且要上下比較的(「9 人」)放行尾",
+      "evidence": [
+        "分流紀錄 tmp/wip-2026-11-25-backup/notes/b168/consumer-2026-12-20-row-suffix-triage.json(R1 推甲、R2 bug;decision 欄記 user 原話與核准句)",
+        "2026-12-19 協調者查 fe86e1c2 2026-12-04 原文:AI 說的是「使用端兩個方向都能改，技術上都做得到」(04:39:56Z,依 item-anatomy.spec.md:645-649),沒答應做換頭像大小的設定;使用端用根匯出的 ItemAvatar / ItemContent 自組,不加新參數(consumer-feedback-triage 通用性一關)",
+        "found-by/consumer"
+      ],
+      "source": [
+        {
+          "date": "2026-12-19",
+          "quote": "行尾預設字體大小跟description 差不多即可吧？",
+          "ref": "DS 0.1.0-beta.168 協調者 session 9ad80e37-9dca-438e-80cf-9e27f5846606 對話 2026-12-19T17:03:47.025Z",
+          "goal": false
+        },
+        {
+          "date": "2026-12-19",
+          "quote": "可以，這是預設值，消費者可以再客製化對吧？",
+          "ref": "DS 0.1.0-beta.168 協調者 session 9ad80e37-9dca-438e-80cf-9e27f5846606 對話 2026-12-19T17:20:40.035Z",
+          "goal": false
+        },
+        {
+          "date": "2026-12-19",
+          "quote": "「外部」「9 人」的位置:照 DS 規格第 4 題，這兩個詞應該放在「名字後面」,不是放在行尾。MenuItem 的「名字後面」位置正由 BL-370 在這一版做。做好之後我會一起告訴 workspace 改放那裡。\n\n為何不能放行尾",
+          "ref": "DS 0.1.0-beta.168 協調者 session 9ad80e37-9dca-438e-80cf-9e27f5846606 對話 2026-12-19T17:27:01.746Z(前段引的是 AI 回覆,user 自己的話只有最後一句「為何不能放行尾」,不到 8 字所以整則登記)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-19",
+          "quote": "以及當初你到底有沒有答應做config讓消費者可以換成大頭像？",
+          "ref": "DS 0.1.0-beta.168 協調者 session 9ad80e37-9dca-438e-80cf-9e27f5846606 對話 2026-12-19T17:53:07.169Z",
+          "goal": false
+        }
+      ],
+      "oldIds": [],
+      "goalLink": {
+        "none": "下游回報的元件字級定案與 bug,不屬目標缺口表任一組成"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-755",
+      "title": "表格靠上對齊時,不可編輯、換行的標題格兩行時第一行比同列別格高 1px(下游 workspace 實量 −1.00):唯讀的網址 / 可開啟文字檢視走 LinkInput 不包外殼那一支(link-input.tsx:487-495),只畫裸 span、沒有上下 1px 透明框,違 data-table.spec.md:179 第一行盒公式的前提",
+      "kind": "consumer-report",
+      "rootCause": "datatable-readonly-link-view-missing-transparent-border-breaks-first-line-box",
+      "status": "open",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168(①:下游 workspace 看得到的 1px 錯位;產品寫法是公開寫法、不改)",
+      "suggestion": "link-input.tsx:495 那一支 variant 為 naked 時加上下 1px 透明框,讓表格格的檢視一律帶框、跟 Field 檢視外殼同一份幾何;這個 class 字串加上這處是第 4 份副本(field-wrapper.tsx:281、textarea.tsx:128、data-table.tsx:865)→ 抽成共用常數;data-table.spec.md:179 把唯讀網址與可開啟文字欄移進「自帶框的內容」清單、link-input.spec.md:77 補一句;單行加框後高 23 = 盒高,用 I14、I54、link-cell 閘 L8 / L12 / L13 量 0 位移。檢查兩面:_first-line-fixture.tsx 加 t_titlewrap(type title、onRowOpen、wrap、maxLines 2、accessorKey note),I14「註冊格唯讀(多行列混排)」缺陷面與「註冊格可編輯」對照面都加;同時改 data-table-invariants.mjs:1289 textInCtl 排除 [data-link-stretch](不然兩行標題修好也量成兩行中間而誤紅);預期現行唯讀組紅「t_titlewrap 字 −1.00」、可編輯組綠,修後兩組綠,拿掉修法再紅",
+      "evidence": [
+        "分流紀錄 tmp/wip-2026-11-25-backup/notes/b168/consumer-2026-12-20-title-wrap-1px-triage.json(T1 bug、S1 同類掃沒有第二個、T2 頭像 0.7px 是量字形範圍的量法差、不成立);量測 DOM 複製重現 −1.00、補框後回 19.5",
         "found-by/consumer"
       ],
       "oldIds": [],

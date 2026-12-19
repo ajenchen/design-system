@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "about": "合回點實測紀錄(work-process.md「合回點」;BL-313)。寫入者:scripts/tools/agent-token-readback.mjs --record(token / 牆鐘 / 預算 / 技能一次執行由本機對話紀錄讀出;必修數與 CI 第一次讀回由協調者合回步驟帶參數)。一筆 = 一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次(可合回好幾包;CI 紅修正再推仍是同一筆),帶 head(推到 PR、CI 讀回的 commit)與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,寫入者從 git 算)。讀者:scripts/lib/defense-health.mjs classifyMergePoints(release:status 印趨勢,一筆一點;這條分支上每一個合回 merge commit 都要落在一筆的 covers 裡、分支上有合回時這一版至少一筆,缺了 = 量不到,鍵帶讀數;超預算 / 必修數連續上升 / CI 第一次讀回連續沒綠 —— 沒有未結待辦點名它的鍵 → release:auto 合併前停)。trackFrom = 起算點(那個 commit 和它之前的合回點不算;ledger 建立前的合回點沒有辦法記),只在建立 ledger 的那次合回設一次。只能由腳本追加,不手改。例外:caps(版預算;規劃 governance/planning/2026-12-08-goal-coverage-plan.md 2.C、步驟 C3)由協調者開工時手寫這一版的計畫值與理由 —— 總量(新處理 token)與「其餘」(不是 user 點名的治理,含協調者)佔比;寫不出依據的值寫 null(讀者記成量不到的發現,不當成沒超);default = 有三版實測後定的預設上限。讀者:scripts/lib/defense-health.mjs checkLedger(release:status「檢查的帳」,佔比超過 → defense-health/governance-share/<版號>)。協調者 coordinator.session = 讀的主 session 的 id(檔名去掉 .jsonl,不記路徑),--record 寫;在它之前記的紀錄由 scripts/tools/agent-token-readback.mjs --fill-sessions 從對話紀錄重算補(四項 token 逐字相等恰好一份才補,BL-706),同樣是腳本寫、不手打;讀者 scripts/lib/defense-health.mjs countLedgerReadings 靠它判同一份紀錄記了好幾筆(累計讀數只算最後一筆、各工作階段相加;判不出 = 量不到)。",
+  "about": "合回點實測紀錄(work-process.md「合回點」;BL-313)。寫入者:scripts/tools/agent-token-readback.mjs --record(token / 牆鐘 / 技能一次執行由本機對話紀錄讀出,派工預算讀各包草稿的 budget;必修數與 CI 第一次讀回由協調者合回步驟帶參數)。一筆 = 一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次(可合回好幾包;CI 紅修正再推仍是同一筆),帶 head(推到 PR、CI 讀回的 commit)與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,寫入者從 git 算)。讀者:scripts/lib/defense-health.mjs classifyMergePoints(release:status 印趨勢,一筆一點;這條分支上每一個合回 merge commit 都要落在一筆的 covers 裡、分支上有合回時這一版至少一筆,缺了 = 量不到,鍵帶讀數;超預算 / 必修數連續上升 / CI 第一次讀回連續沒綠 —— 沒有未結待辦點名它的鍵 → release:auto 合併前停)。trackFrom = 起算點(那個 commit 和它之前的合回點不算;ledger 建立前的合回點沒有辦法記),只在建立 ledger 的那次合回設一次。只能由腳本追加,不手改。例外:caps(版預算;規劃 governance/planning/2026-12-08-goal-coverage-plan.md 2.C、步驟 C3)由協調者開工時手寫這一版的計畫值與理由 —— 總量(新處理 token)與「其餘」(不是 user 點名的治理,含協調者)佔比;寫不出依據的值寫 null(讀者記成量不到的發現,不當成沒超);default = 有三版實測後定的預設上限。讀者:scripts/lib/defense-health.mjs checkLedger(release:status「檢查的帳」,佔比超過 → defense-health/governance-share/<版號>)。協調者 coordinator.session = 讀的主 session 的 id(檔名去掉 .jsonl,不記路徑),--record 寫;在它之前記的紀錄由 scripts/tools/agent-token-readback.mjs --fill-sessions 從對話紀錄重算補(四項 token 逐字相等恰好一份才補,BL-706),同樣是腳本寫、不手打;讀者 scripts/lib/defense-health.mjs countLedgerReadings 靠它判同一份紀錄記了好幾筆(累計讀數只算最後一筆、各工作階段相加;判不出 = 量不到)。",
   "trackFrom": null,
   "caps": {
     "versions": {
@@ -38093,9 +38093,179 @@
             "files": 0,
             "unmeasured": false
           }
+        },
+        {
+          "pkg": "coord-w",
+          "goals": {
+            "G1": "不適用",
+            "G2": "不適用",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "不適用",
+            "G6": "不適用",
+            "G7": "不適用",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "部分",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {
+            "G11": "BL-NEW-1"
+          },
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 300000,
+            "wallMinutes": 60,
+            "governanceSharePercent": 100,
+            "source": "協調者自己做(合回點草稿),沒有派代理"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:協調者草稿:writers 核對判做到的三項改 done、登記 user 訊息、開三項、目標缺口表引用跟上原文;沒有規格項要核對)"
+          },
+          "at": "2026-12-19T18:25:25.698Z"
+        },
+        {
+          "pkg": "coord-w2",
+          "goals": {
+            "G1": "不適用",
+            "G2": "不適用",
+            "G3": "不適用",
+            "G4": "不適用",
+            "G5": "不適用",
+            "G6": "不適用",
+            "G7": "不適用",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 50000,
+            "wallMinutes": 15,
+            "governanceSharePercent": 100,
+            "source": "協調者自己做"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:協調者補正草稿:只改 BL-621 一列落地處錨點寫法,沒有規格項要核對)"
+          },
+          "at": "2026-12-19T18:26:56.871Z"
+        },
+        {
+          "pkg": "writers",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "滿足",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "部分",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {
+            "G11": "BL-279"
+          },
+          "basis": {
+            "a": 0,
+            "b": 7,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": 4000000,
+            "wallMinutes": 300,
+            "governanceSharePercent": 100,
+            "source": "派工預算:代理 1 位實作者(之後另派 1 位核對者)、花費約 4M token、牆鐘 4–5 小時、治理佔比 100%"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": 0
+          },
+          "at": "2026-12-19T18:25:25.698Z"
         }
       ],
-      "conflicts": []
+      "conflicts": [
+        {
+          "goal": "G11",
+          "packages": [
+            {
+              "pkg": "coord-w",
+              "item": "BL-NEW-1"
+            },
+            {
+              "pkg": "writers",
+              "item": "BL-279"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
