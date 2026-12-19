@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「標籤第一行與值第一行內容的中線在同一條錨線上 —— 錨線 = 文字一行(1lh)的中線,值以什麼開頭都一樣」 sha:287ac319436b
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「值以頭像 / Tag 開頭時,頭像 / Tag 置中在值的第一行,不把標籤往下拉,也不撐高那一行」 sha:287ac319436b
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「第一排中線落在那一行的中線上、其後往下長;只有一排時結果就是置中、列高等於純文字列」 sha:287ac319436b
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「換行的一組 Tag 排距與 4px 差 ≤ 0.5px,最後一排下緣不超過自己這一列的下緣」 sha:287ac319436b
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「標籤第一行與值第一行內容的中線在同一條錨線上 —— 錨線 = 文字一行(1lh)的中線,值以什麼開頭都一樣」 sha:e618a27c0097
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「值以頭像 / Tag 開頭時,頭像 / Tag 置中在值的第一行,不把標籤往下拉,也不撐高那一行」 sha:e618a27c0097
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「第一排中線落在那一行的中線上、其後往下長;只有一排時結果就是置中、列高等於純文字列」 sha:e618a27c0097
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「換行的一組 Tag 排距與 4px 差 ≤ 0.5px,最後一排下緣不超過自己這一列的下緣」 sha:e618a27c0097
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「本元件再照第 3 點同一條式子上下各收 (1lh − 頭像直徑)/2 —— 頭像置中在值的第一行、列高等於純文字列」 sha:e618a27c0097
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「直徑只收一行字裡用的兩檔 20 / 24」 sha:e618a27c0097
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#放進一行字裡 「**外框靠行頂(`align-top`)**:外框是沒有字的行內盒(`inline-flex`),照預設的基線放時,盒底坐在字的基線上,那一行底下多出字母下伸那一截」 sha:6be7bbe2e677
+ * @implements-reviewed 2026-12-19: 0.1.0-beta.168 BL-642「標籤與值的對齊」做法第 2 點補「頭像直接放」一條、疊加組合表補一列、量測段的格子清單補「直接放的頭像」;本檔前四條宣告引的句子一字未改,判定同時擴:水平也插「直接放的頭像」那一格、對照組 ⑤ 多紅這一格、新增 ⑨ 與直徑對照
  * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「2px 量到值第一行畫出來的東西的頂:字是行框的頂,頭像 / Tag 是它自己的盒頂」 sha:e597f676c78e
  * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「頭像頂到標籤行框仍是 2px,值那一行仍是一行字高、不撐高」 sha:e597f676c78e
  * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「頂在 2px,值那一格的高 = 它本身的高(Tag、頭像都是 24px),底下不多出照基線放時字母下伸那一截」 sha:e597f676c78e
@@ -15,26 +19,30 @@
  *         頭像中線對標籤第一行中線(差 ≤ 0.5px);值以頭像開頭的列(人員兩格、多人頭像疊)與只有一排 Tag 的列(帶圖示 / 不帶圖示 / 同一排兩個)
  *         列高 = 純文字列(差 ≤ 0.5px);
  *         換成多排的一組 Tag 排距 = 4px(差 ≤ 0.5px)、最後一排下緣不超過這一列的底線(divided 開)或下一列的頂(divided 關)。
- *         量展示頁「工單詳情」九格,divided 開與關各一次。
+ *         量展示頁「工單詳情」九格,另插一格直接放進 dd 的頭像(量具自己插,BL-642;值 = Avatar 根元素本身,中線對標籤、列高 = 純文字列),divided 開與關各一次;
+ *         直接放的頭像收法列的直徑 = item-anatomy.tsx AVATAR_SIZE.inline 的值、每一檔收自己的直徑(讀原始碼比對,不開瀏覽器)。
  *         直式(0.1.0-beta.168 起):展示頁「費用申請單」六格(人員、多人頭像疊、帶圖示 / 不帶圖示 Tag、純文字、兩行描述),標籤行框底到值第一行的頂
  *         (字 = 行框頂、頭像 / Tag = 盒頂)與 2px 差 ≤ 0.5px;值以頭像開頭的兩格,值那一行(dd 的第一個子項)的高與一行字差 ≤ 0.5px(不撐高;往下推的 1.5px 是 dd 的一部分、不是那一行的高);
  *         另插一格直接放進 dd 的頭像(量具自己插,BL-623),值是 Tag 或頭像的格 dd 底比值裡頭像 / Tag 的底多出的那一截 ≤ 0.5px(值那一格的高 = 它本身的高)。
- *   紅: 任一格超過上面的差 → 指名哪一面(divided 開 / 關)、哪一格、量了什麼、差幾 px,exit 1。--selftest 跑八組對照:
+ *   紅: 任一格超過上面的差 → 指名哪一面(divided 開 / 關)、哪一格、量了什麼、差幾 px,exit 1;直徑不符 → 指名哪一檔,exit 1。
+ *       --selftest 先跑直徑的三組對照(現行必綠;拿掉 20 那一檔、24 收成 20 的量必紅),再跑九組畫面對照:
  *       ① 列打回修前 `items-baseline` → 人員兩格必紅(修前實測約 6.5px,下游回報「約 6px」),字的兩格必不紅
  *          (多人頭像疊靠行頂之後,值那一行的基線跟純文字行一樣,列打回基線對齊也不歪,改由 ⑤ 量);
  *       ② 拿掉 Tag 的收法(一個與一組)→ 四格 Tag 必紅(列被撐高 / 第一排低 1.5px),字與人員格必不紅;
  *       ③ 一個 Tag 不靠行頂、照基線放 → 帶圖示 Tag 必紅(以圖示合成基線,列被撐高 2.5px),字、不帶圖示 Tag、同一排兩個必不紅;
  *       ④ 一組 Tag 改收在每個 Tag 身上 → 多排那一格必紅(排距只剩 1px),字、同一排兩個、單一 Tag 必不紅;
- *       ⑤ 值底下直接放的行內盒照基線放(拿掉頭像疊的 `align-top`)→ 多人頭像疊必紅(沒有字的行內盒以盒底坐在字的基線上,列被撐高 6.5px),
+ *       ⑤ 值底下直接放的行內盒照基線放(拿掉頭像疊與 Avatar 外框的 `align-top`)→ 多人頭像疊、直接放的頭像必紅(沒有字的行內盒以盒底坐在字的基線上,列被撐高 6.5px),
  *          字、人員兩格、不帶圖示 Tag、同一排兩個必不紅;
  *       ⑥ 直式拿掉頭像值的往下推(修前寫法)→ 人員、多人頭像疊必紅(頭像頂離標籤行框只剩 0.5px),字、兩行、兩格 Tag 必不紅;
  *       ⑦ 直式整行撐高(格子不限一行高、頭像與名字置中,2026-05-17 前的排法)→ 人員、多人頭像疊必紅(值那一行 24px,比一行字多 3px),
  *          字、兩行、兩格 Tag 必不紅;
  *       ⑧ 直式值底下直接放的 Tag / 頭像照基線放(拿掉靠行頂,修前寫法)→ 帶圖示 Tag、直接放的頭像必紅(下面多出字母下伸那一截,
- *          修前實測 1px / 5px),字、兩行、不帶圖示 Tag(24px 剛好放得下)、人員必不紅 —— 八組都成立才 exit 0。
+ *          修前實測 1px / 5px),字、兩行、不帶圖示 Tag(24px 剛好放得下)、人員必不紅;
+ *       ⑨ 拿掉水平直接放的頭像的收法(只剩靠行頂)→ 直接放的頭像必紅(24 的外框靠行頂、列被撐高 3px、中線低 1.5px),字、人員兩格、多人頭像疊、三格單排 Tag 必不紅
+ *          —— 九組都成立才 exit 0。
  *   綠: 每一格都在差之內。只量像素(插一個 0×0 的行內探針取基線、取盒子的中線與上下緣),不看 class;等那一列本身出現、版面靜止才量,
  *       跟機器快慢無關;同一份建置重複跑結果相同。
- *   儀器失效(exit 1,不是產品裁決): story 開不起來、九格(直式六格)少了任一格、直式插不進「直接放的頭像」那一格(或它的圖解碼失敗)、直式那一頁的列不是上下排、兩行描述沒有真的換成兩行、多排那一格沒有真的換成 ≥ 2 排、
+ *   儀器失效(exit 1,不是產品裁決): story 開不起來、九格(直式六格)少了任一格、插不進「直接放的頭像」那一格(或它的圖解碼失敗)、直式那一頁的列不是上下排、兩行描述沒有真的換成兩行、多排那一格沒有真的換成 ≥ 2 排、
  *         同一排那一格不是一排、找不到值的字或頭像、頭像沒載到圖片、中文字型前提不成立。
  *
  * 由來(2026-12-16,0.1.0-beta.168 dl 包;多人頭像疊的列高同日 dl2 包補,BL-598):下游 workspace 回報值以非文字元素開頭的 DescriptionItem(水平)基線歪約 6px。
@@ -57,6 +65,7 @@
  *
  * 用法:node scripts/gates/browser/description-item-first-line-invariant.mjs [--static=<dir>] [--selftest]
  */
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
@@ -83,6 +92,8 @@ const H_CELLS = {
   person: { label: '人員(負責人)', text: true, avatar: true, oneRow: true },
   creator: { label: '人員(建立者)', text: true, avatar: true, oneRow: true },
   'avatar-stack': { label: '多人頭像疊', avatar: true, oneRow: true },
+  // 範例頁沒有這一格:量具插一列,值 = 「人員(負責人)」那格頭像的外層(Avatar 根元素)複本直接放進 dd(BL-642;同直式那一格,不改範例)
+  'avatar-direct': { label: '直接放的頭像', avatar: true, oneRow: true, injected: true },
   'tag-icon': { label: '帶圖示 Tag', text: true, oneRow: true },
   'tag-plain': { label: '不帶圖示 Tag', text: true, oneRow: true },
   'tag-row': { label: '同一排兩個 Tag', text: true, oneRow: true },
@@ -108,13 +119,34 @@ const PAGES = {
   },
   vertical: { story: 'design-system-components-descriptionlist-展示--expense-approval', faces: [{ face: '直式', query: '' }], cells: V_CELLS },
 }
+// 水平值裡直接放的頭像收法(description-list.tsx VALUE_AVATAR_LINE)列的直徑 = 一行字裡用的頭像直徑(item-anatomy.tsx AVATAR_SIZE.inline 的值),
+// 每一檔收的量 = 它自己的直徑(description-list.spec.md「標籤與值的對齊」做法第 2 點「直徑只收一行字裡用的兩檔 20 / 24」)。純文字比對、不開瀏覽器;
+// 上面九格只插得出 24 的頭像(範例頁人員格的直徑),20 那一檔由這一題守寫法、由同一條 line-bleed 式子守幾何(test-line-anchor-utilities)。
+// 回不符的理由(空 = 相符)。
+function avatarLineSizeMismatch(dlSource, anatomySource) {
+  const problems = []
+  const line = dlSource.match(/const VALUE_AVATAR_LINE = "([^"]*)"/)
+  if (!line) return ['description-list.tsx 找不到 VALUE_AVATAR_LINE']
+  const pairs = [...line[1].matchAll(/data-avatar-size='(\d+)'\]\)\]:line-bleed-\[(\d+)px\]/g)].map((m) => [Number(m[1]), Number(m[2])])
+  for (const [size, bleed] of pairs) if (size !== bleed) problems.push(`直徑 ${size} 的頭像收的是 ${bleed}px 的量(要等於自己的直徑)`)
+  const inline = anatomySource.match(/inline:\s*\{([^}]*)\}/)
+  if (!inline) return [...problems, 'item-anatomy.tsx 找不到 AVATAR_SIZE.inline']
+  const want = [...new Set([...inline[1].matchAll(/:\s*(\d+)/g)].map((m) => Number(m[1])))].sort((x, y) => x - y)
+  const got = [...new Set(pairs.map(([size]) => size))].sort((x, y) => x - y)
+  if (want.join(',') !== got.join(',')) problems.push(`收法列的直徑 ${got.join(' / ') || '(無)'} ≠ AVATAR_SIZE.inline 的 ${want.join(' / ')}`)
+  return problems
+}
+const DL_SOURCE = readFileSync(path.join(REPO, 'packages/design-system/src/components/DescriptionList/description-list.tsx'), 'utf8')
+const ANATOMY_SOURCE = readFileSync(path.join(REPO, 'packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx'), 'utf8')
+
 // 對照組(--selftest):把修法拿掉一塊,該紅的格要紅、不該紅的格不紅
 const SABOTAGES = [
   { page: 'horizontal', name: '① 列打回修前 items-baseline', css: '[data-alignment-cell]{align-items:baseline!important}', mustRed: ['person', 'creator'], mustStay: ['text', 'two-line'] },
   { page: 'horizontal', name: '② 拿掉 Tag 的收法(一個與一組)', css: '[data-alignment-cell]>dd>*{margin-block:0!important}', mustRed: ['tag-icon', 'tag-plain', 'tag-row', 'tag-wrap'], mustStay: ['text', 'two-line', 'person'] },
   { page: 'horizontal', name: '③ 一個 Tag 不靠行頂(照基線放)', css: '[data-alignment-cell]>dd>[data-tag-root]{vertical-align:baseline!important}', mustRed: ['tag-icon'], mustStay: ['text', 'tag-plain', 'tag-row'] },
   { page: 'horizontal', name: '④ 一組 Tag 改收在每個 Tag 身上', css: '[data-alignment-cell]>dd>:has(>[data-tag-root]){margin-block:0!important}[data-alignment-cell]>dd>*>[data-tag-root]{margin-block:-1.5px!important}', mustRed: ['tag-wrap'], mustStay: ['text', 'tag-row', 'tag-plain', 'tag-icon'] },
-  { page: 'horizontal', name: '⑤ 值底下直接放的行內盒照基線放', css: '[data-alignment-cell]>dd>*{vertical-align:baseline!important}', mustRed: ['avatar-stack'], mustStay: ['text', 'person', 'creator', 'tag-plain', 'tag-row'] },
+  { page: 'horizontal', name: '⑤ 值底下直接放的行內盒照基線放', css: '[data-alignment-cell]>dd>*{vertical-align:baseline!important}', mustRed: ['avatar-stack', 'avatar-direct'], mustStay: ['text', 'person', 'creator', 'tag-plain', 'tag-row'] },
+  { page: 'horizontal', name: '⑨ 拿掉直接放的頭像的收法(只靠行頂)', css: '[data-alignment-cell]>dd>:has(>[data-avatar-size]){margin-block:0!important}', mustRed: ['avatar-direct'], mustStay: ['text', 'person', 'creator', 'avatar-stack', 'tag-icon', 'tag-plain', 'tag-row'] },
   { page: 'vertical', name: '⑥ 直式拿掉頭像值的往下推(修前寫法)', css: '[data-alignment-cell]>dd>*{margin-top:0!important}', mustRed: ['person', 'avatar-stack'], mustStay: ['text', 'two-line', 'tag-icon', 'tag-plain'] },
   { page: 'vertical', name: '⑦ 直式整行撐高(格子不限一行高、頭像與名字置中,5/17 前的排法)', css: '[data-alignment-cell]>dd>*{margin-top:0!important;align-items:center!important}[data-alignment-cell]>dd .line-slot{height:auto!important}', mustRed: ['person', 'avatar-stack'], mustStay: ['text', 'two-line', 'tag-icon', 'tag-plain'] },
   { page: 'vertical', name: '⑧ 直式值底下直接放的 Tag / 頭像照基線放(拿掉靠行頂,修前寫法)', css: '[data-alignment-cell]>dd>*{vertical-align:baseline!important}', mustRed: ['tag-icon', 'avatar-direct'], mustStay: ['text', 'two-line', 'tag-plain', 'person'] },
@@ -206,17 +238,17 @@ const PROBE = (cellKeys) => {
   return out
 }
 
-// 直式插一列「直接放的頭像」:複製「不帶圖示 Tag」那一列(dt / dd 的 class 就是 DescriptionItem 直式的真 class),值換成「人員」那格頭像的外層
+// 兩頁都插一列「直接放的頭像」(直式 BL-623、水平 BL-642):複製「不帶圖示 Tag」那一列(dt / dd 的 class 就是 DescriptionItem 那個方向的真 class),值換成「人員」那格頭像的外層
 // (data-avatar-size 的父層 = Avatar 根元素)複本,直接當 dd 的子項 —— consumer 寫 <DescriptionItem><Avatar /></DescriptionItem> 的 DOM。
 // 圖片沿用同一個網址(已載入);等複本的圖解碼完才回 true,否則回儀器失效的理由。
-const INJECT_DIRECT_AVATAR = async () => {
+const INJECT_DIRECT_AVATAR = async (labelText) => {
   if (document.querySelector('[data-alignment-cell="avatar-direct"]')) return true
   const base = document.querySelector('[data-alignment-cell="tag-plain"]')
   const avatarRoot = document.querySelector('[data-alignment-cell="person"] [data-avatar-size]')?.parentElement
   if (!base || !avatarRoot) return '找不到「不帶圖示 Tag」那一列或「人員」那格的頭像,插不了這一列'
   const row = base.cloneNode(true)
   row.setAttribute('data-alignment-cell', 'avatar-direct')
-  row.querySelector('dt').textContent = '經辦人'
+  row.querySelector('dt').textContent = labelText
   const dd = row.querySelector('dd')
   dd.replaceChildren(avatarRoot.cloneNode(true))
   base.after(row)
@@ -250,10 +282,8 @@ async function measureFaces(pageKey, sabotageCss) {
       instrument.push(`${face}:${error.message}`)
       continue
     }
-    if (pageKey === 'vertical') {
-      const injected = await page.evaluate(INJECT_DIRECT_AVATAR)
-      if (injected !== true) { instrument.push(`${face} 直接放的頭像:${injected}`); continue }
-    }
+    const injected = await page.evaluate(INJECT_DIRECT_AVATAR, pageKey === 'vertical' ? '經辦人' : '覆核人')
+    if (injected !== true) { instrument.push(`${face} 直接放的頭像:${injected}`); continue }
     const font = await probeCjkFont(page, { within: 'dl' })
     if (!font.ok) { instrument.push(`${face}:${describeCjkFont(font)}`); continue }
     if (sabotageCss) {
@@ -327,7 +357,10 @@ function judge(results, quiet = false) {
 }
 
 const label = (pageKey, keys) => keys.map((k) => PAGES[pageKey].cells[k].label).join('、')
+const sizeProblems = avatarLineSizeMismatch(DL_SOURCE, ANATOMY_SOURCE)
 if (!SELFTEST) {
+  for (const line of sizeProblems) console.log(`✗ 直接放的頭像收法:${line}`)
+  if (sizeProblems.length) { await browser.close(); await server.stop(); process.exit(1) }
   const results = []
   const instrument = []
   for (const pageKey of Object.keys(PAGES)) {
@@ -345,11 +378,24 @@ if (!SELFTEST) {
   }
   const failed = judge(results)
   const cellCount = results.reduce((n, r) => n + Object.keys(PAGES[r.pageKey].cells).length, 0)
-  console.log(failed.length ? `✗ description-item-first-line ${failed.length} 處沒對齊` : `✅ description-item-first-line PASS(水平 2 面 + 直式 1 面,共 ${cellCount} 格)`)
+  console.log(failed.length ? `✗ description-item-first-line ${failed.length} 處沒對齊` : `✅ description-item-first-line PASS(水平 2 面 + 直式 1 面,共 ${cellCount} 格;直接放的頭像收法直徑 = AVATAR_SIZE.inline)`)
   process.exit(failed.length ? 1 : 0)
 }
 
 let allOk = true
+// 直徑那一題的兩面:現行原始碼必綠;拿掉 20 那一檔、或 24 收成 20 的量,必紅
+{
+  const only24 = DL_SOURCE.replace(/\[&>:has\(>\[data-avatar-size='20'\]\)\]:line-bleed-\[20px\] /, '')
+  const wrongBleed = DL_SOURCE.replace("[data-avatar-size='24'])]:line-bleed-[24px]", "[data-avatar-size='24'])]:line-bleed-[20px]")
+  const cases = [['現行原始碼', DL_SOURCE, false], ['拿掉 20 那一檔', only24, true], ['24 收成 20 的量', wrongBleed, true]]
+  for (const [name, src, mustRed] of cases) {
+    const red = avatarLineSizeMismatch(src, ANATOMY_SOURCE).length > 0
+    const changed = src !== DL_SOURCE || !mustRed
+    const ok = red === mustRed && changed
+    console.log(`selftest 直徑對照「${name}」:${red ? '紅' : '綠'}${ok ? '' : ' ✗(期望' + (mustRed ? '紅' : '綠') + (changed ? '' : ',而且對照組沒改到原始碼') + ')'}`)
+    if (!ok) allOk = false
+  }
+}
 for (const sabotage of SABOTAGES) {
   const { results, instrument } = await measureFaces(sabotage.page, sabotage.css)
   if (instrument.length) {

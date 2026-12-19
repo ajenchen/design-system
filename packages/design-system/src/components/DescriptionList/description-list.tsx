@@ -115,6 +115,13 @@ const isEmptyValue = (value: React.ReactNode): boolean =>
 // Tag 高取 md(tag.spec「Tag md pair Field md(text-body 14px)」);只認 DS 自己的標記 data-tag-root;只在 horizontal 的值裡生效。
 const VALUE_TAG_LINE = '[&>[data-tag-root]]:align-top [&>:is([data-tag-root],:has(>[data-tag-root]))]:line-bleed-[var(--tag-height-md)]'
 
+// 值裡直接放的頭像(Avatar 本身、沒包在一行高盒子裡;description-list.spec.md「標籤與值的對齊」做法第 2 點,式子的意義只寫在那裡):
+// Avatar 外框自己靠行頂(avatar.spec.md「放進一行字裡」),這裡上下各收 (1lh − 頭像直徑)/2(同第 3 點 Tag 的收法,寫法 = styles/base.css `line-bleed`):
+// 頭像置中在值的第一行、列高 = 純文字列。直徑只列一行字裡用的兩檔(item-anatomy.tsx AVATAR_SIZE.inline 的 20 / 24,同人員頭像
+// PeoplePicker/avatar-stack-overflow.ts AVATAR_STACK_AVATAR_PX;description-item-first-line 閘逐值比對),其他直徑只靠行頂。
+// 只認頭像自己的標記 data-avatar-size(在 Avatar 根元素的子層);只在 horizontal 的值裡生效。
+const VALUE_AVATAR_LINE = "[&>:has(>[data-avatar-size='20'])]:line-bleed-[20px] [&>:has(>[data-avatar-size='24'])]:line-bleed-[24px]"
+
 // 直式的值以比一行高的頭像開頭(description-list.spec.md「間距 › Vertical orientation」第二點,式子的意義只寫在那裡):
 // PersonDisplay / MultiPersonDisplay 把頭像包在一行高格子(ItemPrefix = styles/base.css `line-slot`),24px 頭像在格子裡上下各溢出 (24 − 1lh)/2;
 // 上面那一截不得吃掉標籤 → 值的 2px,所以值的第一個子項以這種格子開頭時往下推上溢出量 —— 那一行不撐高,下溢出落在 item 之間的間距。
@@ -148,7 +155,7 @@ const DescriptionItem = React.forwardRef<HTMLDivElement, DescriptionItemProps>(
           {...props}
         >
           <dt className="text-body text-fg-secondary shrink-0">{label}</dt>
-          <dd className={cn('text-body text-foreground text-right break-all min-w-0', VALUE_TAG_LINE)}>{children}</dd>
+          <dd className={cn('text-body text-foreground text-right break-all min-w-0', VALUE_TAG_LINE, VALUE_AVATAR_LINE)}>{children}</dd>
         </div>
       )
     }

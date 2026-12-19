@@ -155,6 +155,12 @@ Avatar 堆疊的「+N」hover 也出 **HoverCard**（不是 Tooltip）——列�
 
 > **勿混**：上表「page header 40px」指**獨立頁面 hero / profile header** 的大 avatar。**App chrome / global header 內的 avatar（品牌 + 帳號入口）≠ 此處**——走 `../../patterns/header-canonical/header-canonical.spec.md` 4.5 = **24px density-fixed**（chrome header avatar canonical），兩者 scope 不同。
 
+### 放進一行字裡(2026-12-19,BL-609)
+
+**外框靠行頂(`align-top`)**:外框是沒有字的行內盒(`inline-flex`),照預設的基線放時,盒底坐在字的基線上,那一行底下多出字母下伸那一截(0.1.0-beta.168 實量:設計規格表格格子裡 20–40 的頭像 45 → 40、32 的 35.59 → 32,HoverCard 展示一般 div 裡 37 → 32)。靠行頂後外框從那一行的頂開始;父層是 flex / grid 時(列的前綴、`ItemPrefix`、頭像疊)vertical-align 不起作用,畫面不變。同 `../PeoplePicker/person-display.tsx` 多人頭像疊根元素的寫法。
+
+**比一行字高的頭像要置中、不撐高那一行,由那一行的主人收**:水平 DescriptionList 的值 → `../DescriptionList/description-list.spec.md`「標籤與值的對齊」;列的前綴 → `<ItemAvatar>` / `ItemPrefix`(一行高的盒子,`../../patterns/element-anatomy/item-anatomy.spec.md`「Prefix 垂直對齊」)。外框本身不改高,「外框 = 可見圓」照常成立。
+
 ---
 
 ## 圓 vs 方的語意判斷

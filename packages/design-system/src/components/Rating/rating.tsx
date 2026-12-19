@@ -227,7 +227,9 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
         tabIndex={isInteractive ? 0 : undefined}
         className={cn(
           // 元件只有內容高(= 星高);列高由所在的列供給(見檔頭「高度模型」)。焦點框跟著這個內容盒(rounded-md)
-          'inline-flex items-center gap-1 rounded-md',
+          // 靠行頂(align-top,rating.spec.md「Size」,BL-609):星列沒有字,放進一段文字的行框(表格格子、段落)照基線放會多出字母下伸那一截;
+          // flex 列與 Field 槽裡不起作用。唯讀精簡版有字、照基線對字,不加
+          'inline-flex items-center gap-1 rounded-md align-top',
           // 預覽亮著時縫裡點得到 → 縫裡也是手形(與星同一個游標)
           isInteractive && hoverValue !== null && 'cursor-pointer',
           // disabled 跟 loading 視覺相同(composite uniform dim),semantic 由 aria-disabled / aria-busy 區分。

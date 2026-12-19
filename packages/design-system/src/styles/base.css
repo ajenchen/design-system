@@ -284,7 +284,7 @@
  * `--surface-chrome-slot-h`)。底層只開設計上真的存在的量 —— 格子只有錨線高、溢出只有子層高與錨線高;撐滿寬(Steps 連接線 `flex-1`)、
  * 不縮(`shrink-0`)、間距(`gap-2`)這類版面小事由呼叫處自己加,不變成這裡的設定。
  * 各家族的具名預設(清單前綴 / 列尾 = ItemPrefix / ItemSuffix、表格第一行 FIRST_LINE_SLOT、浮層標題列 CHROME_UNBOUNDED_SLOT / ACTIONS_GROUP_SLOT、
- * 表格 Tag 區 nakedCellTagAreaInset*、DescriptionList Tag 值 VALUE_TAG_LINE)住在各自的元件檔,只組合這兩條。
+ * 表格 Tag 區 nakedCellTagAreaInset*、DescriptionList Tag 值 VALUE_TAG_LINE / 直接放的頭像 VALUE_AVATAR_LINE)住在各自的元件檔,只組合這兩條。
  * tailwind-merge 的登記在 `lib/utils.ts`(不登記時 `cn('my-2', 'line-bleed-…')` 兩個都留)。
  *
  * line-slot —— 一行高格子:高 = 錨線,裡面的東西置中;比錨線高的(24 的頭像 / 鈕)上下等量溢出、不把那一行撐高。
