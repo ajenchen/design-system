@@ -3851,9 +3851,9 @@
  },
  {
   "ref": "packages/design-system/src/components/FileViewer/file-viewer.spec.md#Filmstrip 規則",
-  "sha": "29d72e768a78",
+  "sha": "9e328dcf0e6d",
   "rest": true,
-  "reason": "引文以外的句子判過、不必另加檢查:新加的「捲動區到邊」那一條,loose 放在捲動內容裡由 board-scroll-edge-invariant D 段量縮圖列左右兩端守(本段 @implements 引文;BL-632 修前建置兩種密度左右各空一份 loose、必紅);箭頭與淡出遮罩貼邊是 horizontal-overflow 原本的組法,其餘是靜止 / 捲動中的樣子與修前怎麼錯(0.1.0-beta.168 BL-632 新寫時判)"
+  "reason": "引文以外的句子判過、不必另加檢查:新加的「捲動區到邊」那一條,loose 放在捲動內容裡由 board-scroll-edge-invariant D 段量縮圖列左右兩端守(本段 @implements 引文;BL-632 修前建置兩種密度左右各空一份 loose、必紅);箭頭與淡出遮罩貼邊是 horizontal-overflow 原本的組法,其餘是靜止 / 捲動中的樣子與修前怎麼錯(0.1.0-beta.168 BL-632 新寫時判)。「縮圖列高 96 含上框線、pt-px 抵回」那一條(0.1.0-beta.168 BL-647 新寫時判):寫法是 file-viewer.tsx 縮圖列外層一個 class,改前改後由交件實量(非影像縮圖內容離框頂 23 → 24、影像縮圖像素不變);上下方向沒有閘量,同族(固定高 + 單邊框線 + 置中)的機械掃描記成追蹤項"
  },
  {
   "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Body overflow canonical",
