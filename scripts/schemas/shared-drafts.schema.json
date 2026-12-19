@@ -49,6 +49,20 @@
       "type": "array",
       "items": { "$ref": "#/$defs/ledgerEntry" }
     },
+    "dsChangesRemove": {
+      "description": "BL-590:拿掉變更帳本最後一節(這一版,還沒發布)changes / added / updated 裡的條目(例:某一包退出這一版,它已登記的條目沒出貨)。只准最後一節;id 在已發布的節、最後一節與帳本歷史都找不到、或同一次合回有草稿正要加同一個 id → merge-point 紅並指名。已發布的改寫 errata。拿掉後的帳本照同一套 ledgerShapeProblems / ledgerBacklogProblems 驗",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["section", "id", "reason"],
+        "properties": {
+          "section": { "enum": ["changes", "added", "updated"] },
+          "id": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+[^/]*/.+$" },
+          "reason": { "type": "string", "minLength": 4, "description": "為什麼這一版不出貨(印在合回紀錄)" }
+        }
+      }
+    },
     "goalAlignment": {
       "description": "這一包對全部目標的交代(holistic §5;work-process「每一包」第 1 點):governance/backlog/goal-coverage.json goals[] 裡合理 / 部分合理、沒被取代的每一句恰好一列。verdict 滿足 / 部分 / 違反 / 不適用;ref = 錨點(檔 「逐字句」,可接說明;scripts/lib/anchored-ref.mjs 驗)或一句理由(不適用要寫為什麼);部分 / 違反要 item 指到正本的 BL-### 或這份草稿的 BL-NEW-n。缺列、多列、重複 → merge-point --check-draft 紅",
       "type": "array",
