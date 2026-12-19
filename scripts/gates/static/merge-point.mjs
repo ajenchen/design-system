@@ -90,7 +90,7 @@
 // merge-point.mjs —— 多包工作「合回點」的工具(packages/design-system/ds-canonical/rules/work-process.md「合回點」;BL-321)。
 // 0.1.0-beta.162 由交接夾的 notes/b161/reports/share-apply.mjs 收進 repo(work-process「適用」:流程工具住 repo)。
 //
-// 用法:
+// 用法(值旗標一律寫成 --<名>=<值>;空一格、打錯字的旗標、多出來的位置參數 → exit 2 指名,不默默略過 —— cliProblems,BL-621):
 //   node scripts/gates/static/merge-point.mjs --check-draft <草稿.json> [--pkg=<包名>] [--base=<包基底>] [--others=<別包草稿.json>,…](同族比對用) [--report=<報告.md>]
 //       實作者交件前:形狀照 scripts/schemas/shared-drafts.schema.json,再對這個工作樹在記憶體裡試套(不寫檔)。紅了照訊息改草稿。
 //       另驗本機檢查收據 localChecks(BL-385(2);localChecksProblems):有紅 / dirty / 不是這個工作樹的 HEAD → 紅;沒有收據 → 不紅,
@@ -3342,13 +3342,68 @@ async function selftest() {
     expect(gen('.claude/rules/work-process.md') && !gen('scripts/lib/defense-health.mjs'), '--overlap 量具拿得到資料:真 build graph 認得生成檔(.claude 規則檢視)、不把手寫檔當生成檔')
   }
 
+  // BL-621:值旗標空一格 / 多出來的位置參數 → 用法錯 exit 2、指名哪個參數(兩面;真的跑一次命令列)
+  {
+    expect(cliProblems(['--check-draft', 'd.json', '--report', 'r.md']).some((p) => p.startsWith('--report 要寫成 --report=<值>') && p.includes('「r.md」')), '參數:--report 空一格 → 指名 --report 與讀不到的值')
+    expect(cliProblems(['--check-draft', 'd.json', '--report=r.md', '--pkg=writers']).length === 0, '參數對照組:--report=<值> → 形狀對')
+    expect(cliProblems(['--check-draft', 'd.json', 'e.json']).some((p) => p.includes('多出來的位置參數:e.json')), '參數:--check-draft 多一個位置參數 → 指名')
+    expect(cliProblems(['--check-draft', 'd.json', '--reprot=r.md']).some((p) => p.includes('不認得的參數 --reprot')), '參數:打錯字的旗標 → 指名(不當成沒給)')
+    expect(cliProblems(['--check-draft', 'd.json', '--report=']).some((p) => p.includes('--report= 沒給值')), '參數:--report= 空值 → 指名')
+    expect(cliProblems(['--dry-run=1', '--apply', 'm.json']).some((p) => p.includes('--dry-run 不收值')), '參數:開關帶值 → 指名')
+    expect(cliProblems(['--overlap', '--base=abc', 'pkg/a', 'pkg/b', 'pkg/c']).length === 0 && cliProblems(['--resolutions', 'auto']).length === 0 && cliProblems(['--resolutions', '--staged']).length === 0
+      && cliProblems(['--selftest']).length === 0 && cliProblems(['--open-copy', '/tmp/x', '--from=a', '--branch=b', '--base=c']).length === 0, '參數對照組:現行用法(--overlap 多包、--resolutions auto / --staged、--open-copy)形狀都對')
+    const tdir = mkdtempSync(join(tmpdir(), 'merge-point-args-'))
+    writeFileSync(join(tdir, 'd.json'), JSON.stringify(trackDraft))
+    writeFileSync(join(tdir, 'r.md'), trackReport)
+    const spaced = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--check-draft', join(tdir, 'd.json'), '--report', join(tdir, 'r.md')], { cwd: ROOT, encoding: 'utf8' })
+    expect(spaced.status === 2 && /--report 要寫成 --report=<值>/.test(spaced.stderr) && !/PASS/.test(spaced.stdout), `命令列:--report 空一格 → exit 2、指名 --report、不印 PASS(實得 exit ${spaced.status})`)
+    const joined = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--check-draft', join(tdir, 'd.json'), `--report=${join(tdir, 'r.md')}`], { cwd: ROOT, encoding: 'utf8' })
+    expect(joined.status === 1 && /r\.md:5 /.test(`${joined.stdout}${joined.stderr}`), `命令列對照組:--report=<值> → 照比報告(r.md:5 那一行紅,exit 1;實得 exit ${joined.status})`)
+  }
+
   console.log(fails.length ? `merge-point selftest FAIL:${fails.length} 組不如預期` : 'merge-point selftest PASS')
   return fails.length ? 1 : 0
+}
+
+/**
+ * 命令列參數的形狀(BL-621;純函式)。值旗標只認「--<名>=<值>」;寫成「--<名> <值>」(空一格)時 flag() 讀不到、值落成多出來的位置參數,
+ * 舊行為是兩者都不報錯 —— 例:--check-draft 的 --report 空一格時報告比對靜靜略過、照樣印 PASS(0.1.0-beta.168 upgbase / bcrumb 實測)。
+ * 回問題清單(空 = 形狀對):值旗標沒用等號 / 值是空的、不認得的旗標、位置參數比這個模式收的多;呼叫端 exit 2 並指名,不默默略過。
+ */
+export const CLI_VALUE_FLAGS = ['repo', 'pkg', 'base', 'others', 'report', 'only', 'verified-at', 'message', 'from', 'branch', 'node-modules-from', 'transcript']
+export const CLI_SWITCHES = ['selftest', 'check-draft', 'apply', 'apply-landing', 'format-ledger', 'resolutions', 'overlap', 'open-copy', 'dry-run', 'no-generate', 'staged']
+export function cliProblems(args) {
+  const problems = []
+  for (const [index, arg] of args.entries()) {
+    if (!arg.startsWith('--')) continue
+    const [name, ...rest] = arg.slice(2).split('=')
+    if (CLI_VALUE_FLAGS.includes(name)) {
+      if (!rest.length) problems.push(`--${name} 要寫成 --${name}=<值>(空一格寫的${args[index + 1] && !args[index + 1].startsWith('--') ? `「${args[index + 1]}」` : '值'}讀不到,不會默默略過)`)
+      else if (!rest.join('=')) problems.push(`--${name}= 沒給值`)
+    } else if (CLI_SWITCHES.includes(name)) {
+      if (rest.length) problems.push(`--${name} 不收值(寫成 --${name}=…)`)
+    } else problems.push(`不認得的參數 ${arg.split('=')[0]}`)
+  }
+  if (problems.length) return problems
+  const has = (name) => args.includes(`--${name}`)
+  const positional = args.filter((arg) => !arg.startsWith('--'))
+  const max = has('selftest') || has('format-ledger') ? 0
+    : has('check-draft') || has('apply') || has('apply-landing') || has('open-copy') ? 1
+      : has('resolutions') ? (has('staged') ? 0 : 1)
+        : has('overlap') ? (args.some((arg) => arg.startsWith('--base=')) ? Infinity : 1)
+          : Infinity
+  if (positional.length > max) problems.push(`多出來的位置參數:${positional.slice(max).join('、')}(這個模式${max ? `只收 ${max} 個` : '不收位置參數'};值旗標要寫成 --<名>=<值>)`)
+  return problems
 }
 
 const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   const args = process.argv.slice(2)
+  const argProblems = cliProblems(args)
+  if (argProblems.length) {
+    console.error(`merge-point 用法錯(參數讀不到就不跑,免得照樣印 PASS):\n  ${argProblems.join('\n  ')}`)
+    process.exit(2)
+  }
   const flag = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
   const positional = args.filter((a) => !a.startsWith('--'))
   const transcripts = args.filter((a) => a.startsWith('--transcript=')).map((a) => resolve(a.slice('--transcript='.length)))
