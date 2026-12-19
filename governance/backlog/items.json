@@ -24066,7 +24066,7 @@
             },
             {
               "at": "scripts/lib/npm-registry-mirror.mjs:287",
-              "anchor": "a11y 的瀏覽器量測沒有任何地方在量"
+              "anchor": "a11y 的瀏覽器量測只能靠每台機器自己裝好的 Chrome / Edge"
             }
           ],
           "review": {

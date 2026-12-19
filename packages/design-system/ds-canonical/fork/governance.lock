@@ -983,7 +983,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "9b86e281a8f0c720ae9a11e14d23fe784b7c53798ef6f01fb42b07e6fcff676c",
+      "sha256": "9c251325278b63e5262f50185b5ccf3c97393663c6c1de05bd4a77e8305dbc9e",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1007,7 +1007,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/lib/npm-registry-mirror.mjs",
-      "sha256": "1c3373aedd3d0b8dfdbd698dd5440dace50aede7fbae8e4df322611b173847c1",
+      "sha256": "8f1ef7357932b138dd7f6bff81532b04c76bc7dbda76c7f71742ea70e18bbe38",
       "source": "scripts/lib/npm-registry-mirror.mjs",
       "classification": null,
       "destination": null
@@ -1055,7 +1055,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/05f4e899b5ebd0a5c688d686bda68adb842c7556bbdcfb4d8535b1ceb519355b.blob",
-      "sha256": "1c3373aedd3d0b8dfdbd698dd5440dace50aede7fbae8e4df322611b173847c1",
+      "sha256": "8f1ef7357932b138dd7f6bff81532b04c76bc7dbda76c7f71742ea70e18bbe38",
       "source": "scripts/lib/npm-registry-mirror.mjs",
       "classification": null,
       "destination": "scripts/lib/npm-registry-mirror.mjs"
@@ -1295,7 +1295,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "e43a9768548564cdbcbdcda4ef4ee7fe9f951d98c7f82b0718caf9c0f15f9743",
+      "sha256": "2af299e0ed0dd3e7102e8004efc8f2ad8d3c7f7933e51261cb969c0203e0a94c",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1367,7 +1367,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/a7bac4ccd0a72b8edd7808bd9b3a7535a7bf2aed928385311fff1f0eb938e80a.blob",
-      "sha256": "851743fd7a810f9a88a56161e7aafbcf5890ce8450649e97ddb6aba7919de468",
+      "sha256": "10d771452697e7fb1a6e6b883b6a4b161a6f067df118fff6eb85eec9fe257395",
       "source": "scripts/lib/playwright-runtime.mjs",
       "classification": null,
       "destination": "scripts/lib/playwright-runtime.mjs"
@@ -1479,7 +1479,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "d44399296d63995dc558307da7dac0f2aeebe8e1b744497b0bf620e5e4823ca4",
+      "sha256": "6a24bbca1536674bad5790b42876a43dca7db64f7069f145f3600739b52af9c9",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"
@@ -1543,7 +1543,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/fd421afcc55cead7ffd70bd214db278a2c6cbd2609f67887925e656be09d31af.blob",
-      "sha256": "50daabcc07d03986de40c8e34e014493b2a1e518035fb125df4ded75f3009514",
+      "sha256": "d623393b3c8274a126c360e958ec6e9a3e331288ac4ce930524620a3b9891664",
       "source": "scripts/lib/registry-install-runner.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-runner.mjs"

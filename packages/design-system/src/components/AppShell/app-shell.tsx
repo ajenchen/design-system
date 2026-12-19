@@ -126,6 +126,13 @@ export interface AppShellAsideProps {
    * 同 SheetHeader / DialogHeader 的 `actions`)。只傳按鈕,標題列的控件一律 `size="sm"`、預設 `variant="text"`。
    */
   actions?: React.ReactNode
+  /**
+   * 標題的下限(px;2026-12-19,BL-710 第三輪):空間不足時標題先縮到這個寬,再窄才輪到右側操作被擠。照 `action-bar.spec.md`「搜尋框 / 標題」下限列
+   *「DS 元件裡的標題列把下限開成參數」(同 Calendar 的 `titleMinWidth`)。省略 = 由 `widthRange.min` 推導:面板最窄時扣掉標頭左右內距、
+   * 標題到操作的間距與右側整組(操作 + 分隔線 + ×)剩下的寬,最多 160(算式 `app-shell.spec.md`「Aside 標頭」)—— 面板在 widthRange 裡任一寬,× 都在面板內。
+   * 自訂時自己保證「下限 + 間距 + 右側整組 + 左右內距 ≤ 面板最窄寬」,否則窄面板會把 × 擠出去。
+   */
+  titleMinWidth?: number
   /** Children content */ children: React.ReactNode
   /** 選填的底部區(2026-12-01,BL-147;`app-shell.spec.md`「Aside body padding」同一條 Pattern B):放在捲動區之外、不跟著捲(例:討論串的輸入盒);內容與內距由產品自帶。 */ footer?: React.ReactNode
   className?: string
@@ -691,7 +698,8 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
         {header && (
           // Header 在 main column 內(非 main descendant;`<div>` 不 scope out banner)。整頁只有一個 banner = 頁頂那一條(app-shell.spec.md「A11y landmark」):
           // primary-sidebar 這條就是頁頂 → 原生 banner;primary-header 頁頂是 globalHeader → 這條裡的 ChromeHeader role="none"(2026-12-12 前兩條都是 banner,稽核 M-01)
-          <div className="col-start-1 row-start-1">{layout === 'primary-header' ? <ChromeHeaderDefaultRoleContext.Provider value="none">{header}</ChromeHeaderDefaultRoleContext.Provider> : header}</div>
+          // data-app-shell-header = 頁首欄的記號(不帶樣式):產品端 audit:a11y 的 UI 幾何量測靠它找到這一欄裡的頁首、量總高 = --chrome-header-height(BL-710;記號清單住 header-canonical.spec.md「7. Element contract」)
+          <div className="col-start-1 row-start-1" data-app-shell-header="page">{layout === 'primary-header' ? <ChromeHeaderDefaultRoleContext.Provider value="none">{header}</ChromeHeaderDefaultRoleContext.Provider> : header}</div>
         )}
         <main
           id="app-shell-main"
@@ -730,8 +738,8 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
               <AppShellCoexistenceFrame ref={frameRef} />{/* 並存定位框:捲動容器外、釘在看得到的範圍(z-40,規則見元件說明)。下一行:唯一的捲動容器:水平可捲、垂直不捲(垂直捲動在各區自己裡面;不會出現兩條垂直捲軸)。不設定位,理由同上 */}
               <div className="flex h-full w-full flex-col overflow-x-auto overflow-y-hidden" data-app-shell-scroll="">
                 {layout === 'primary-header' && globalHeader && (
-                  // Row 1:Global header(account / workspace switcher / notifications);跟著整個殼一起水平捲
-                  <div className="flex-shrink-0" style={rowMinWidth ? { minWidth: rowMinWidth } : undefined}>{globalHeader}</div>
+                  // Row 1:Global header(account / workspace switcher / notifications);跟著整個殼一起水平捲;data-app-shell-header 同上一欄
+                  <div className="flex-shrink-0" style={rowMinWidth ? { minWidth: rowMinWidth } : undefined} data-app-shell-header="global">{globalHeader}</div>
                 )}
                 {row}
               </div>
@@ -759,7 +767,7 @@ AppShell.displayName = 'AppShell'
  *   - 2026-10-14 前「viewport < 768 走右側 Sheet」整支退場(D:30 清單 #49)
  */
 const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
-  ({ title, contentType = DEFAULT_CONTENT_TYPE, widthRange, defaultWidth, onWidthCommit, tabsSlot, actions, children, footer, className }, ref) => {
+  ({ title, contentType = DEFAULT_CONTENT_TYPE, widthRange, defaultWidth, onWidthCommit, tabsSlot, actions, titleMinWidth, children, footer, className }, ref) => {
     const { setAsideOpen } = useAppShell()
     const range = widthRange ?? {
       min: PANEL_WIDTH_MIN_DEFAULT,
@@ -805,7 +813,7 @@ const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
         {/* always-on header + body(ScrollArea;padding 由內容自帶,spec「Aside body padding」;主體只放一個 Empty → 沒有底部區時靠上、上下各 2 × bottom(下緣是視窗底、不算邊),有底部區時在主體可視高置中(下緣是底部區的上框線),layoutSpace.css 認 data-app-shell-aside-body / data-app-shell-aside-footer,BL-392)。
             2026-05-20 起消費 ChromeHeader(header-canonical.spec.md「6. Background ownership」:aside 自身已 bg-surface);標題列內容 → ./app-shell-aside-header.tsx(BL-427) */}
         <ChromeHeader tabsSlot={tabsSlot}>
-          <AppShellAsideHeaderContent title={title} actions={actions} onClose={() => setAsideOpen(false)} />
+          <AppShellAsideHeaderContent title={title} actions={actions} onClose={() => setAsideOpen(false)} panelMinWidth={range.min} titleMinWidth={titleMinWidth} />
         </ChromeHeader>
         <ScrollArea className="flex-1 min-h-0" data-app-shell-aside-body="">
           {children}

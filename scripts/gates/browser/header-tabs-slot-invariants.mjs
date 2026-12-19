@@ -14,6 +14,7 @@
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「線從頁首頂一路畫到底線,底線下面接側欄的右邊線;只畫控制項那一段(左格高 = 鈕高)上下會斷開。畫法:左格撐滿頁首的內容框、往上抵掉頁首的 `pt-px`(否則頁首頂那 1 列沒有線),自己再補 `pt-px` —— 置中格跟右邊那一格同一個(總高 − 2),控制項中線照樣 = 總高 ÷ 2」 sha:f6d962b5e4b8
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「展開時線一樣是整條」 sha:f6d962b5e4b8
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「**`leadingRail` 左格 —— 右邊線從頁首頂畫到底線**(0.1.0-beta.168 補齊)」 sha:f6d962b5e4b8
+// @implements packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton 「右側整組 + 3 × loose ≤ widthRange.min 時,面板在 widthRange 裡任一寬,右側整組都不被擠出面板、× 右邊留標頭內距 loose」 sha:ad8aaf0c3efc
 // Header tabsSlot W2 invariants test — 守 header-canonical.spec.md Rule W1/W2 的 render-level 契約
 // (契約實體 = chrome-header.tsx HEADER_TABS_SLOT_WRAPPER_CLASS `[&_[data-tabs-inset]]:px-[...]`
 //  + tabs.tsx 在要吃內距的那一層標 data-tabs-inset(TABS_INSET_ATTR;2026-11-29 v5,之前注入在 data-slot="tabs-list")):
@@ -56,6 +57,8 @@
 //   md / lg 各量;對照組 H(--selftest)注入 header{padding-top:0} = 修前 → H1 每個有底線的框紅、H2 兩種密度各至少一對紅(見 H 段)。
 //   (H4)0.1.0-beta.168:leadingRail 左格撐滿頁首(右邊線從頁首頂接到底線)、收合側欄後那一欄逐像素連續到側欄的右邊線;
 //   對照組 H4 注入「左格只有鈕高」= 修前 → 兩種密度的 H4-左格、H4-連成一線(收合)都紅(見 H 段)。
+// (X)2026-12-19 BL-710 第三輪:右側面板窄的時候 × 仍在面板內、右邊留 loose(最窄 240 / 320 × 操作 0–3 顆);
+//   對照組 X 注入「標題下限固定 160」= 第二輪的寫法 → 窄面板帶操作的四格都紅(見 X 段)。
 // (能力等價)2026-12-11 BL-427:header-canonical.spec.md「可裝任意內容的容器:標頭與底部能力等價」能力表 ↔ Sheet / Dialog / AppShellAside 的型別逐格對
 //   (不需要 Storybook,最先跑;`--parity-only` 只跑這段),右側面板的分頁列另在 STORIES 量 W1 / W2(分頁列必須在面板自己的標頭裡)。
 //
@@ -1263,6 +1266,72 @@ if (!SELFTEST) {
   }
 }
 
+// ── X:右側面板窄的時候 × 仍在面板內、右邊留 loose(2026-12-19,BL-710 第三輪)──────────────────────────────
+// 要保證的性質(逐字,app-shell.spec.md「API skeleton」段 AppShellAside 的「標題下限」;檔頭 @implements):「右側整組 + 3 × loose ≤ widthRange.min 時,面板在 widthRange 裡任一寬,右側整組都不被擠出面板、× 右邊留標頭內距 loose」。
+// 前提外那一格(寬鬆密度 lg 最窄 240 + 三顆:169 + 72 > 240,下限算到 0、× 擠進右內距 1px)規格寫明交消費端,不量;X 段 10 格都是標準密度 md、都在前提內。
+// 起因:第二輪把標題下限固定成 160 後,帶操作的面板窄時 × 被擠出面板、點不到(規格核對 eng32g-recheck2.md N1);第三輪改成由面板最窄寬推導。
+// 量法:AppShell 設計規格「狀態行為」(LayoutRuleDemo)用 URL args 把 Right panel 定在指定寬(rightMin / rightInitial),標頭右側操作 0–3 顆
+//(rightActions;app-shell.spec.md「API skeleton」段 AppShellAside 的舉例);最窄 240(DS 預設)與 320(展示頁 ISSUE_DETAIL_WIDTH.min),另加最窄 240、開在 280。
+// 每格量:面板寬 = 指定寬、操作顆數 = 指定顆數(不是 → 儀器失效,沒量到要保證的那一格)、× 右緣到面板右緣 = 解析後的 loose ±0.5、
+// × 中心點 elementFromPoint 打得到 ×。
+// 對照組(--selftest):標題下限改回固定 160(第二輪的寫法)→ 240/240 三顆、240/280 兩顆與三顆、320/320 三顆都必紅。
+const X_STORY = 'design-system-components-appshell-設計規格--state-behavior'
+const X_CASES = [
+  ...[0, 1, 2, 3].map((n) => ({ min: 240, initial: 240, actions: n })),
+  ...[2, 3].map((n) => ({ min: 240, initial: 280, actions: n })),
+  ...[0, 1, 2, 3].map((n) => ({ min: 320, initial: 320, actions: n })),
+]
+const X_CONTROL = {
+  tag: '〔對照:標題下限固定 160〕',
+  css: 'aside[data-app-shell-panel="right"] header h2 { min-inline-size: 10rem !important; }',
+  mustRed: ['240/240 三顆', '240/280 兩顆', '240/280 三顆', '320/320 三顆'],
+}
+const xLabel = (c) => `${c.min}/${c.initial} ${['零', '一', '兩', '三'][c.actions]}顆`
+const xControlMisses = []
+async function runAsideDismissRound(tag = '', beforeSettle = null) {
+  for (const c of X_CASES) {
+    const label = `X | 右側面板 ${xLabel(c)}${tag}`
+    const query = `&args=rightMin:${c.min};rightInitial:${c.initial};rightActions:${c.actions};agentOpen:!false`
+    if (!(await loadStory(X_STORY, label, { query, beforeSettle, waitFor: 'aside[data-app-shell-panel="right"] header button[aria-label="關閉"]' }))) continue
+    const d = await page.evaluate(() => {
+      const aside = document.querySelector('aside[data-app-shell-panel="right"]')
+      const x = aside?.querySelector('header button[aria-label="關閉"]')
+      if (!aside || !x) return { error: '找不到右側面板或它標頭的 ×' }
+      const probe = document.createElement('div')
+      probe.style.cssText = 'position:absolute;visibility:hidden;inline-size:var(--layout-space-loose)'
+      aside.appendChild(probe)
+      const loose = probe.getBoundingClientRect().width
+      probe.remove()
+      const a = aside.getBoundingClientRect()
+      const b = x.getBoundingClientRect()
+      const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+      const group = aside.querySelector('[data-slot="app-shell-aside-header-actions"]')
+      return {
+        asideWidth: a.width, loose, inset: a.right - b.right, hit: !!hit && (hit === x || x.contains(hit)),
+        actions: group ? group.querySelectorAll('button').length - 1 : 0,
+        titleMin: getComputedStyle(aside.querySelector('header h2')).minInlineSize,
+      }
+    })
+    if (d.error) { instrumentFailures.push(`✗ ${label} | ${d.error}`); continue }
+    if (Math.abs(d.asideWidth - c.initial) > 0.5 || d.actions !== c.actions) {
+      instrumentFailures.push(`✗ ${label} | 前提不成立:面板寬 ${fmt(d.asideWidth)}(要 ${c.initial})、操作 ${d.actions} 顆(要 ${c.actions})—— 沒量到要保證的那一格`)
+      continue
+    }
+    record('X', `右側面板 ${xLabel(c)}${tag}:× 在面板內、右緣到面板右緣 = loose(標題下限 ${d.titleMin})`,
+      Math.abs(d.inset - d.loose) <= 0.5 && d.hit, `× 右緣到面板右緣 ${fmt(d.inset)}(要 ${fmt(d.loose)})${d.hit ? '' : '、× 中心點打不到 ×'}`)
+  }
+}
+if (!SELFTEST) {
+  await runAsideDismissRound()
+} else {
+  const before = failures.length
+  await runAsideDismissRound(X_CONTROL.tag, (p) => p.addStyleTag({ content: X_CONTROL.css }))
+  const reds = failures.slice(before)
+  for (const want of X_CONTROL.mustRed) {
+    if (!reds.some((f) => f.startsWith('✗ X |') && f.includes(`${want}${X_CONTROL.tag}`))) xControlMisses.push(`X | ${want}${X_CONTROL.tag}(沒紅)`)
+  }
+}
+
 // ── Output ──
 console.log(`\n=== Header tabsSlot W1 / W2 / W3 Invariants Test ===`)
 console.log(`PASS: ${passes.length}`)
@@ -1320,9 +1389,10 @@ if (SELFTEST) {
   missing.push(...w4ControlMisses)
   missing.push(...menuEdgeControlMisses)
   missing.push(...hControlMisses)
+  missing.push(...xControlMisses)
   if (!PARITY_OK) missing.push('能力等價 | 對照組(見上方 ✗ selftest 能力等價)')
   if (missing.length === 0) {
-    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;menu 捲動區退回修前 → W2-溢出 撐到邊兩條與 W4 menu 格都紅;清空 overlay → W3 兩條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅;拿掉抵回底線的 1px → H1 每個有底線的頁首框、H2 兩種密度都紅;左格只有鈕高 → H4-左格、H4-連成一線(收合)兩種密度都紅 —— 儀器有效`)
+    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;menu 捲動區退回修前 → W2-溢出 撐到邊兩條與 W4 menu 格都紅;清空 overlay → W3 兩條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅;拿掉抵回底線的 1px → H1 每個有底線的頁首框、H2 兩種密度都紅;左格只有鈕高 → H4-左格、H4-連成一線(收合)兩種密度都紅;右側面板標題下限改回固定 160 → X 窄面板帶操作的四格都紅 —— 儀器有效`)
     process.exit(0)
   }
   console.log(`\n✗ selftest:下列對照組該紅卻沒紅 —— 那一段的綠燈不算證據:\n  ${missing.join('\n  ')}`)

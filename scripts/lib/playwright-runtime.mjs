@@ -19,6 +19,11 @@
 //      setup 裝的那一份(.local-browsers)→ 環境變數 PLAYWRIGHT_BROWSERS_PATH 指的那一份 → 使用者快取,第一個對版的就用它的執行檔
 //     (executablePath);映像只有別版時不會再撞上。一份都找不到才交給 Playwright 自己找;它也找不到時,錯誤第一行改寫成
 //      要的 revision 與一行安裝法(INSTRUMENT-FAIL 的摘要只印第一行),原文接在後面不丟。呼叫端自己給 executablePath / channel 的照原樣。
+//   4. findSystemChromium(2026-12-19,0.1.0-beta.168 系統瀏覽器):setup 裝的那一份(CDN 或 playwrightBrowserMirror 裝進來的都是它)找不到時,
+//      audit:a11y 放棄量測之前先找這台電腦已經裝好的 Google Chrome / Microsoft Edge —— 只看 Playwright 的 channel 'chrome' / 'msedge'
+//      找的那幾個固定路徑(playwright-core lib/server/registry/index.js _createChromiumChannel)檔案在不在,不下載、不執行;找到就以
+//      executablePath 交給 launchProvisionedChromium(上一條「呼叫端給 executablePath 照原樣」)。封閉網路的開發機多半有公司裝的 Chrome / Edge;
+//      版本不是鎖定的那一版,所以 audit:a11y 每次印出用的是哪一個瀏覽器與版本。
 //
 // ── 取捨:宣告封閉網路時,瀏覽器下載不到不讓 setup:all 失敗(BL-021 × BL-516;這段是唯一住處)──
 //   瀏覽器從 Playwright 的 CDN 下載,不經 npm registry,也不經 governance/npm-registry.json 設定的鏡像。封閉網路 / 只開 npm 的環境
@@ -34,7 +39,7 @@
 //     · 少的是本機的 a11y 量具:有 GitHub 時產品 repo 的 Verify consumer(.github/workflows/audit.yml)照常在 CI 量;
 //       沒有 GitHub 的封閉網路(BL-576 第 6 點)沒有別處替它量 —— 宣告 playwrightBrowserMirror(公司內部、照 Playwright CDN 路徑排的鏡像)
 //       後,本檔以 PLAYWRIGHT_DOWNLOAD_HOST 交給安裝程式(使用者自己設的同名變數照舊剝掉,來源只認提交的設定檔),裝完照舊讀回確切版本;
-//       沒宣告時 governance:check 列 GOV-A11Y-COVERAGE-001「a11y 的瀏覽器量測沒有任何地方在量」(npm-registry-mirror.mjs a11yNotMeasuredNotice),
+//       沒宣告時 governance:check 列 GOV-A11Y-COVERAGE-001「a11y 的瀏覽器量測只能靠每台機器自己裝好的 Chrome / Edge」(npm-registry-mirror.mjs a11yNotMeasuredNotice),
 //       audit:a11y 印「沒量到」、只量四條靜態規則(audit-consumer-a11y.mjs browserMeasurementPlan)。
 //       本機要量就照提醒補裝(給人看的說明在範本 docs/05-troubleshooting.md「Playwright 瀏覽器」)。
 //   Linux 上 setup 另裝 Chromium 要的系統函式庫(要 root / sudo),讓讀回 `--version` 的結果代表「起得來」;
@@ -51,7 +56,7 @@
 //   --with-deps(與改前相同,不擋)。closedNetwork 的取捨不變:任一步沒裝成照上面的提醒 / 丟錯。
 
 import { spawnSync } from 'node:child_process'
-import { accessSync, constants, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { accessSync, constants, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { arch as hostArchitecture, cpus, tmpdir } from 'node:os'
 import { delimiter, dirname, isAbsolute, join, parse, relative, resolve, sep, win32 } from 'node:path'
@@ -631,6 +636,31 @@ export function provisionPlaywrightBrowsers({
 
   if (!runtime) throw new Error('Playwright setup completed without an exact-revision browser readback')
   return { status: 'ready', runtime: verifyPlaywrightBrowserReadback({ root, runtime, environment: setupEnvironment, runner }) }
+}
+
+/**
+ * 系統裝的 Chrome / Edge:Playwright channel 'chrome' / 'msedge' 的穩定版固定路徑(playwright-core 1.59 lib/server/registry/index.js
+ * _createChromiumChannel;win32 的前綴照它的順序:LOCALAPPDATA → PROGRAMFILES → PROGRAMFILES(X86) → HOMEDRIVE\Program Files(與 (x86)))。
+ * 先 Chrome 後 Edge;每個候選只問檔案在不在(exists 給測試注入)。
+ */
+export const SYSTEM_CHROMIUM_CHANNELS = Object.freeze([
+  Object.freeze({ channel: 'chrome', label: 'Google Chrome', linux: ['/opt/google/chrome/chrome'], darwin: ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'], win32Suffix: '\\Google\\Chrome\\Application\\chrome.exe' }),
+  Object.freeze({ channel: 'msedge', label: 'Microsoft Edge', linux: ['/opt/microsoft/msedge/msedge'], darwin: ['/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge'], win32Suffix: '\\Microsoft\\Edge\\Application\\msedge.exe' }),
+])
+
+/** @returns {null | { channel: 'chrome'|'msedge', label: string, executablePath: string }} */
+export function findSystemChromium({ platform = process.platform, environment = process.env, exists = existsSync } = {}) {
+  for (const entry of SYSTEM_CHROMIUM_CHANNELS) {
+    const candidates = platform === 'win32'
+      ? [environment.LOCALAPPDATA, environment.PROGRAMFILES, environment['PROGRAMFILES(X86)'],
+          environment.HOMEDRIVE && `${environment.HOMEDRIVE}\\Program Files`, environment.HOMEDRIVE && `${environment.HOMEDRIVE}\\Program Files (x86)`]
+          .filter((prefix) => typeof prefix === 'string' && prefix.length > 0).map((prefix) => `${prefix}${entry.win32Suffix}`)
+      : (entry[platform] ?? [])
+    for (const executablePath of candidates) {
+      if (exists(executablePath)) return { channel: entry.channel, label: entry.label, executablePath }
+    }
+  }
+  return null
 }
 
 /**

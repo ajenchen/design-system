@@ -66,13 +66,19 @@ server, or no remote yet), including a network that reaches only an `http://` np
   the checks would then measure something else. Pushes to GitHub skip it (the protected-main `Verify consumer`
   check blocks there). `git push --no-verify` skips it once; `npm run governance:check` then lists the pushed
   commit as `GOV-PRE-PUSH-001` (a warning, it does not fail) until that commit passes once.
-- **Accessibility in a closed network.** The Playwright browser does not come from the npm mirror. With
+- **Accessibility and UI geometry in a closed network.** `audit:a11y` measures WCAG with axe and, in the same
+  browser, the DS UI-geometry rules (every row of the installed `@qijenchen/design-system/tools/ui-geometry/contract.json`;
+  failures are named `ui-geometry-<rule>`). It takes the first browser it finds: the Playwright
+  Chromium pinned by `package-lock.json` that setup installed (from the Playwright CDN, or from
+  `"playwrightBrowserMirror"` when declared), then an installed Google Chrome or Microsoft Edge on that machine
+  (not the pinned revision), and prints which one and its version. The Playwright browser does not come from the npm mirror. With
   `"closedNetwork": true` and no `"playwrightBrowserMirror"` in `governance/npm-registry.json` (README "Company
-  npm registry mirror"), the browser measurement runs nowhere: `governance:check` lists `GOV-A11Y-COVERAGE-001`,
-  and `audit:a11y` prints one `沒量到:` line naming the declaration, checks the four rules that need no browser
+  npm registry mirror"), nothing the repository arranges provides a browser: `governance:check` lists `GOV-A11Y-COVERAGE-001`,
+  and on a machine without Chrome or Edge `audit:a11y` prints one `沒量到:` line naming the declaration, checks the four rules that need no browser
   (`html-has-lang`, `html-lang-valid`, `document-title`, `meta-viewport` on each built `dist/index.html`) and
   does not fail the chain for the missing browser. Every other check still fails on errors. Without that
-  declaration a missing browser fails `audit:a11y` (`INSTRUMENT-FAIL`): an unmeasured run is never read as a pass.
+  declaration a missing browser fails `audit:a11y` (`INSTRUMENT-FAIL`) when neither the pinned one nor Chrome /
+  Edge is found: an unmeasured run is never read as a pass.
 - **Upgrades.** There is no automatic upgrade merge request outside GitHub (`sync-design-system.yml` runs only
   there). Run `npm run sync-all -- --apply --to X.Y.Z` on a branch and open the merge request yourself; from
   0.1.0-beta.164 an upgrade needs only the npm registry (docs/04-ds-upgrade.md, "Networks that reach only npm").

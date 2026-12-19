@@ -267,7 +267,7 @@ export function readNpmRegistryPolicy(repositoryRoot) {
   return policyFrom(config.registry, { mirror: true, configPath: NPM_REGISTRY_CONFIG_PATH, auth: config.auth, closedNetwork: config.closedNetwork, playwrightBrowserMirror: config.playwrightBrowserMirror })
 }
 
-/** a11y 沒有任何地方在量時 governance:check 列的那一句的代號(BL-576 第 6、9(d) 點)。 */
+/** a11y 的瀏覽器量測只剩各台機器自己的 Chrome / Edge 時 governance:check 列的那一句的代號(BL-576 第 6、9(d) 點)。 */
 export const A11Y_NOT_MEASURED_RULE = 'GOV-A11Y-COVERAGE-001'
 /**
  * 宣告受限、瀏覽器量測沒跑時 audit:a11y 印的那一行的開頭(scripts/audit-consumer-a11y.mjs 印、共用安裝驗證比對)。
@@ -277,15 +277,16 @@ export const A11Y_NOT_MEASURED_RULE = 'GOV-A11Y-COVERAGE-001'
 export const DECLARED_UNMEASURED_MARKER = '沒量到:'
 
 /**
- * a11y 在哪裡都量不到嗎(BL-576 第 6 點;governance:check 以 WARNING 列出,不靜默):宣告了封閉網路(連不到 Playwright CDN,
+ * a11y 的瀏覽器量測只剩各台機器自己的 Chrome / Edge 嗎(BL-576 第 6 點;governance:check 以 WARNING 列出,不靜默):宣告了封閉網路(連不到 Playwright CDN,
  * 也連不到 GitHub —— 沒有 GitHub 的 Verify consumer 替它量)、又沒宣告公司內部的瀏覽器鏡像 → 每一台機器的 setup 都裝不到瀏覽器,
- * npm run audit:a11y(也就是 npm run verify:consumer 的最後一項)在哪裡跑都是「沒量到」。回那一句;量得到回 null。
+ * npm run audit:a11y(也就是 npm run verify:consumer 的最後一項)只剩那台機器自己裝的 Chrome / Edge 可用(0.1.0-beta.168 系統瀏覽器;都沒有就「沒量到」)。回那一句;量得到回 null。
  * 一般網路(沒宣告 closedNetwork)不列:任何 CI 或本機都下載得到瀏覽器。
  */
 export function a11yNotMeasuredNotice(policy) {
   if (!policy?.closedNetwork || policy.playwrightBrowserMirror) return null
-  return `a11y 的瀏覽器量測沒有任何地方在量:${policy.configPath ?? NPM_REGISTRY_CONFIG_PATH} 宣告了 closedNetwork(連不到 Playwright CDN,也沒有 GitHub 的 Verify consumer),`
-    + '又沒有宣告 playwrightBrowserMirror(公司內部的 Playwright 瀏覽器鏡像)—— setup 裝不到瀏覽器;npm run verify:consumer 的 audit:a11y 列一行「沒量到」、'
+  return `a11y 的瀏覽器量測只能靠每台機器自己裝好的 Chrome / Edge:${policy.configPath ?? NPM_REGISTRY_CONFIG_PATH} 宣告了 closedNetwork(連不到 Playwright CDN,也沒有 GitHub 的 Verify consumer),`
+    + '又沒有宣告 playwrightBrowserMirror(公司內部的 Playwright 瀏覽器鏡像)—— setup 裝不到瀏覽器;npm run verify:consumer 的 audit:a11y 只能靠那台機器自己裝好的 '
+    + 'Google Chrome / Microsoft Edge(有就用它量 axe 與 DS UI 幾何),都沒有就列一行「沒量到」、'
     + '只量四條不需瀏覽器的靜態規則(lang / title / viewport),不讓整串紅(其他檢查照擋)。'
     + '要量:在這個檔加 "playwrightBrowserMirror": "<照 Playwright CDN 路徑排的內部網址>" 後重跑 npm run setup:all(README「Company npm registry mirror」)'
 }

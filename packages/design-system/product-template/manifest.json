@@ -1305,7 +1305,7 @@
     },
     {
       "path": "apps/template/src/App.tsx",
-      "sha256": "6bdce63ba0c21e3b3f7dc17687b1a9a77d459180a9b3748da17a9aa18b81bec3",
+      "sha256": "a52e5074a6c860668775a86c2d280dcd090d571d2a6fb82bcb9f447ea2e0d995",
       "mode": "644"
     },
     {
@@ -1325,7 +1325,7 @@
     },
     {
       "path": "apps/template/src/PrimaryHeaderApp.tsx",
-      "sha256": "d33ad5352a7ea32876664a57ee62f99108547bfcfaba4280206016abbb9dc553",
+      "sha256": "592d524ad79b43b5556986634bdeba6f7134e6d1fd86c12720db02c4152bac33",
       "mode": "644"
     },
     {
@@ -1350,7 +1350,7 @@
     },
     {
       "path": "docs/01-first-time-setup.md",
-      "sha256": "75019e95ab2d3a5e14996a19c8475c3d972d55dfd003985c0d890bd33b05f062",
+      "sha256": "677222014d16b23025a0b2d24665f8b2e44a3867cbb2c7eb39836461d34ce6a5",
       "mode": "644"
     },
     {
@@ -1370,12 +1370,12 @@
     },
     {
       "path": "docs/05-troubleshooting.md",
-      "sha256": "39a4bc1ea307e2e728ddd01de6837357aab5457d9df67b380d471308fcb84c5e",
+      "sha256": "649f4a061d89d617871aec441b3a8adbf78a5f7993bf921198bbe3c78f43e2ca",
       "mode": "644"
     },
     {
       "path": "governance/a11y-debt-baseline.json",
-      "sha256": "e84153181c0d492e6b3e39b90be6c3042e16d8f26b6f9c49bad76a1280fb9399",
+      "sha256": "241d0a488a46113e1b0e9d4cfac5ed74b358d509827ec01436a5e7c57149b9b3",
       "mode": "644"
     },
     {
@@ -1440,12 +1440,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "e43a9768548564cdbcbdcda4ef4ee7fe9f951d98c7f82b0718caf9c0f15f9743",
+      "sha256": "2af299e0ed0dd3e7102e8004efc8f2ad8d3c7f7933e51261cb969c0203e0a94c",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "1c7edd49f584390c226770814551ae412bc0c5558e8444ab140173b3a5d5f792",
+      "sha256": "a8c91f51d2a293a8ee953fd5f93b081caab016184ca98b5935485fb474102e92",
       "mode": "644"
     },
     {
@@ -1515,7 +1515,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "d44399296d63995dc558307da7dac0f2aeebe8e1b744497b0bf620e5e4823ca4",
+      "sha256": "6a24bbca1536674bad5790b42876a43dca7db64f7069f145f3600739b52af9c9",
       "mode": "755"
     },
     {
@@ -1545,7 +1545,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "9b86e281a8f0c720ae9a11e14d23fe784b7c53798ef6f01fb42b07e6fcff676c",
+      "sha256": "9c251325278b63e5262f50185b5ccf3c97393663c6c1de05bd4a77e8305dbc9e",
       "mode": "755"
     },
     {
@@ -1600,12 +1600,12 @@
     },
     {
       "path": "scripts/lib/npm-registry-mirror.mjs",
-      "sha256": "1c3373aedd3d0b8dfdbd698dd5440dace50aede7fbae8e4df322611b173847c1",
+      "sha256": "8f1ef7357932b138dd7f6bff81532b04c76bc7dbda76c7f71742ea70e18bbe38",
       "mode": "644"
     },
     {
       "path": "scripts/lib/playwright-runtime.mjs",
-      "sha256": "851743fd7a810f9a88a56161e7aafbcf5890ce8450649e97ddb6aba7919de468",
+      "sha256": "10d771452697e7fb1a6e6b883b6a4b161a6f067df118fff6eb85eec9fe257395",
       "mode": "644"
     },
     {
@@ -1625,7 +1625,7 @@
     },
     {
       "path": "scripts/lib/registry-install-runner.mjs",
-      "sha256": "50daabcc07d03986de40c8e34e014493b2a1e518035fb125df4ded75f3009514",
+      "sha256": "d623393b3c8274a126c360e958ec6e9a3e331288ac4ce930524620a3b9891664",
       "mode": "644"
     },
     {

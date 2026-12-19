@@ -1544,25 +1544,25 @@ const FOCUS_CELL_EDITABLE_COLUMNS = [
 ]
 function FocusCellDemo({ spreadsheet = true }: { spreadsheet?: boolean }) {
   const api = React.useRef<DataTableApi>(null)
-  const [sku, setSku] = React.useState('')
-  const [notFound, setNotFound] = React.useState(false)
-  const go = () => setNotFound(!(api.current?.focusCell(sku.trim(), 'price') ?? false))
+  // 需要填的只有 SKU、唯一擋住「前往」的是它空白 → 表單 + 送出鈕,空白時停用(form-validation.spec.md「Submit Button 狀態」第三列
+  // 「需要填的欄位只有一個」,寫法照同段:hook 的 soleRequiredField 算、`<form onSubmit>` + `type="submit"`;Enter 由表單送出)。
+  // 找不到 = 業務錯誤,onSubmit 回到欄位下方(同檔「Submit 驗證」規則 9),之後一改欄位就清掉(規則 5)。
+  // 欄位 → 「前往」= tight(layoutSpace.spec.md 總原則 ①「操作它」),不是 action-bar.spec.md「搜尋框 / 標題」那種並列的操作群
+  const form = useFormValidation({
+    initialValues: { sku: '' },
+    soleRequiredField: 'sku',
+    onSubmit: (values) => (api.current?.focusCell(String(values.sku).trim(), 'price') ? undefined : { sku: '找不到這個 SKU' }),
+  })
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)]">
-      <div className="flex items-end gap-[var(--layout-space-tight)]">
-        <Field invalid={notFound}>
+      <form onSubmit={form.handleSubmit} className="flex items-end gap-[var(--layout-space-tight)]">
+        <Field invalid={!!form.errors.sku}>
           <FieldLabel>SKU</FieldLabel>
-          <Input
-            width={200}
-            placeholder={`例:${FOCUS_CELL_ROWS[419].sku}`}
-            value={sku}
-            onChange={(e) => { setSku(e.target.value); setNotFound(false) }}
-            onKeyDown={(e) => { if (e.key === 'Enter') go() }}
-          />
-          <FieldError>{notFound ? '找不到這個 SKU' : undefined}</FieldError>
+          <Input width={200} placeholder={`例:${FOCUS_CELL_ROWS[419].sku}`} {...form.getInputProps('sku')} />
+          <FieldError>{form.errors.sku}</FieldError>
         </Field>
-        <Button variant="tertiary" onClick={go}>前往</Button>
-      </div>
+        <Button type="submit" variant="tertiary" disabled={form.submitDisabled}>前往</Button>
+      </form>
       <DataTable
         apiRef={api}
         columns={spreadsheet ? columnsWithPrice : FOCUS_CELL_EDITABLE_COLUMNS}
