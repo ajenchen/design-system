@@ -531,6 +531,12 @@
       "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v22 (at a merge point the local run adds the checks whose input is the whole repository — the lines lineCross marks cross-package — on top of the checks for the newly merged changes, placed local or GitHub by scripts/lib/check-placement.mjs; tool: scripts/gates/static/ci-steps-for-changes.mjs --merge-point): the 0.1.0-beta.168 CI readbacks where a cross-package line shift, a missing change-ledger entry and an unreconciled backlog id each cost one extra CI round, the two-sided control case (old approach misses it, merge-point mode names it, revert is green), and the local cost reading. Reference only; the rule lives in work-process.md."
     },
     {
+      "path": "governance/planning/2026-12-19-work-process-evidence-v23.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v23 (cheap whole-repo static checks run locally: a line whose measured local seconds are at most the median fastest first-round CI job runs in the package receipt instead of being sent to PR CI as cross-package, and a merge point runs at least that cheap set before pushing — scripts/lib/check-placement.mjs cheapStaticThreshold / cheapLineVerdict, scripts/gates/static/ci-steps-for-changes.mjs --package and --merge-point --cheap-static; after a red CI round push only the fix; an instrument that declares it did not measure the subject is recorded as not measured and re-run once on another runner by ci-instrument-rerun.yml; the heavy-check queue reaps tickets whose owner process is gone): the 0.1.0-beta.168 merge-point CI readbacks (34 of 44 first readbacks red, static reds in 27 of 34), the two-sided control case at 26ae87ece, the local cost estimate, and the v9-v22 version rows moved verbatim. Reference only; the rule lives in work-process.md."
+    },
+    {
       "path": "governance/planning/2026-12-16-semver-advisory-evidence.md",
       "status": "reference",
       "executable": false,
