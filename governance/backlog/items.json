@@ -4461,7 +4461,7 @@
               "anchor": "產品自己會閃、會轉、會動的東西"
             },
             {
-              "at": ".github/workflows/ci.yml:3365",
+              "at": ".github/workflows/ci.yml:3370",
               "anchor": "產品宣傳影片技能(packages/design-system/ds-canonical/skills/product-story-film)的常駐閘"
             }
           ],
@@ -8846,11 +8846,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:635",
+              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:712",
               "anchor": "check:deep-audit/spec-deadlinks"
             },
             {
-              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:840",
+              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:917",
               "anchor": "check:knowledge-prune/D1\","
             }
           ],
@@ -12372,7 +12372,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh:534",
+              "at": "packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh:640",
               "anchor": "範圍:所有 .tsx(DS 與產品同一支)"
             },
             {
@@ -16040,7 +16040,7 @@
                   "anchor": "的寫法只住 `../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列」,本檔不重述"
                 },
                 {
-                  "at": ".github/workflows/ci.yml:739",
+                  "at": ".github/workflows/ci.yml:744",
                   "anchor": "node scripts/gates/static/bulk-select-hint-invariant.mjs"
                 }
               ],
@@ -16326,7 +16326,7 @@
               "anchor": "export function overlapVerdict"
             },
             {
-              "at": ".github/workflows/ci.yml:4624",
+              "at": ".github/workflows/ci.yml:4629",
               "anchor": "node --test scripts/tests/lib/test-defense-overlap.mjs"
             }
           ],
@@ -20501,7 +20501,7 @@
               "anchor": "`\"closedNetwork\": true` (optional; only `true` is accepted"
             },
             {
-              "at": ".github/workflows/ci.yml:4449",
+              "at": ".github/workflows/ci.yml:4454",
               "anchor": "node scripts/lib/registry-install-runner.mjs --candidate=\"$candidates\" --mode=\"$MODE\" --round=\"$ROUND\""
             },
             {
@@ -20557,7 +20557,7 @@
               "reason": "CI 全新消費端那一步(合併前 exact head 全套必綠 = 每次發版都跑)加明文 http 與封閉網路兩輪,各從全新專案裝到建置,附竄改與未宣告兩種對照組",
               "landed": [
                 {
-                  "at": ".github/workflows/ci.yml:4449",
+                  "at": ".github/workflows/ci.yml:4454",
                   "anchor": "node scripts/lib/registry-install-runner.mjs --candidate=\"$candidates\" --mode=\"$MODE\" --round=\"$ROUND\""
                 },
                 {
@@ -20778,7 +20778,7 @@
                   "anchor": "\"0.1.0-beta.163\": {"
                 },
                 {
-                  "at": ".github/workflows/ci.yml:4449",
+                  "at": ".github/workflows/ci.yml:4454",
                   "anchor": "node scripts/lib/registry-install-runner.mjs --candidate=\"$candidates\" --mode=\"$MODE\" --round=\"$ROUND\""
                 }
               ],
@@ -20938,7 +20938,7 @@
               "anchor": "mode: [https-open, http-closed]"
             },
             {
-              "at": ".github/workflows/ci.yml:4406",
+              "at": ".github/workflows/ci.yml:4411",
               "anchor": "mode: [https-open, http-closed]"
             },
             {
@@ -20990,7 +20990,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/hooks/stop_self_audit.sh:1043",
+              "at": "packages/design-system/ds-canonical/hooks/stop_self_audit.sh:1044",
               "anchor": "已驗證可通的 ListAgents → SendMessage(to 用列出的名字)只記在 tmp 交接筆記"
             },
             {
@@ -21017,7 +21017,7 @@
               "anchor": "兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳"
             },
             {
-              "at": "packages/design-system/ds-canonical/hooks/stop_self_audit.sh:1216",
+              "at": "packages/design-system/ds-canonical/hooks/stop_self_audit.sh:1217",
               "anchor": "CRITICAL_PEER_RELAY=1  # peer-relay verdict(2026-12-14 BL-515)"
             },
             {
@@ -21155,7 +21155,7 @@
                   "anchor": "'(j) 沒宣告 closedNetwork、只連得到 npm 的升級'"
                 },
                 {
-                  "at": ".github/workflows/ci.yml:4449",
+                  "at": ".github/workflows/ci.yml:4454",
                   "anchor": "node scripts/lib/registry-install-runner.mjs --candidate=\"$candidates\" --mode=\"$MODE\" --round=\"$ROUND\""
                 }
               ],
@@ -21215,7 +21215,11 @@
       "title": "「下游裝不起來」這一類錯沒列進出過的錯那張表(scripts/lib/failure-class-coverage.mjs,22 類都是畫面用錯),也沒進下游回報趨勢 —— 0.1.0-beta.163 整版、0.1.0-beta.164 的 BL-516 / BL-517 都是它,共用安裝驗證(BL-514)已接上防線,分類與趨勢還沒",
       "suggestion": "(1) 在出過的錯那張表加「下游裝不起來 / 升不上去」一類,會紅的檢查指向 scripts/lib/registry-install-runner.mjs 的八格與產品端 GOV-NPM-PUBLISH-001,弄壞對照組引 runner 檔頭的對照組;(2) 下游回報趨勢把這類單獨計數(163、164 的 TT 回報各記一筆),不再記成「你交代的項」;(3) 改完 goal-coverage.json 的 G-30 刪除。",
       "evidence": [
-        "2026-12-14 由 BL-514 拆出:G-30(governance/backlog/goal-coverage.json)原本同時寫「這類錯不在表上、不在趨勢裡」與「產品一行呼叫的共用安裝驗證還沒做」兩半;後半由 BL-514 在 0.1.0-beta.164 做完,前半沒有任何未結項接手,所以開這一項接手,G-30 縮成只剩前半。"
+        "2026-12-14 由 BL-514 拆出:G-30(governance/backlog/goal-coverage.json)原本同時寫「這類錯不在表上、不在趨勢裡」與「產品一行呼叫的共用安裝驗證還沒做」兩半;後半由 BL-514 在 0.1.0-beta.164 做完,前半沒有任何未結項接手,所以開這一項接手,G-30 縮成只剩前半。",
+        "2026-12-19 第 (1) 段落地(包 reg,分支 pkg/b168-reg commit 58040f45e):failure-class-registry.json 加 protected 類 downstream-install-upgrade-broken「下游裝不起來 / 升不上去(含出貨的必過檢查自己擋住下游)」;會紅的檢查 = check:gate/verify-registry-install(pr-ci,implementedBy scripts/lib/registry-install-runner.mjs、scripts/lib/registry-install-verification.mjs、scripts/governance-check.mjs,紅燈證明 = 配對測試 scripts/tests/lib/test-registry-install-verification.mjs)+ workflow:release.yml + workflow:verify-published-consumer.yml;note 引 runner 檔頭「模式 × 回合」與「對照組」、產品端 GOV-NPM-PUBLISH-001。G-30 的(1)「防線自己誤擋下游」那一型登記成缺口 shipped-check-timeout(DS 量不到產品端 job 實際耗時對上限)。兩面對照:真實 registry 刪 check:gate/verify-registry-install → exit 1 指名該類;夾具拿掉配對測試 → 紅並指名;還原 → exit 0。",
+        "2026-12-19 註:本項建議寫的「runner 的八格」是 0.1.0-beta.164 的形狀(四種形狀 × 兩回合);0.1.0-beta.166 BL-541 起是兩種環境(https-open / http-closed)× 全新 / 升級,registry 的 note 照現況寫。第 (2) 段由 readers 包做、第 (3) 段刪 G-30 在 readers 之後;本項結項前,下面的缺口鍵要移到仍未結、會補它的項(例:產品端必過檢查的耗時回傳),否則 release:auto 合併前停。",
+        "defense-health/failure-class-gap/downstream-install-upgrade-broken/shipped-check-timeout",
+        "2026-12-19 合回第 79 輪(協調者):reg 包合回後,governance/backlog/goal-coverage.json quality-classes 那一列的 means「這一類還沒列進出過的錯那張表,見 G-30」與 G-30 的 plain「不在「出過的錯」那張表(22 類都是畫面用錯)」已不實(這一類已進 failure-class-registry.json 的 downstream-install-upgrade-broken)。共用檔草稿沒有改 means 文字的欄位,本項 (3) 刪 G-30 時同一輪改這兩句(notes/b168/reg/reg-review.md N6,記追蹤)。缺口 shipped-check-timeout 這一輪改由 BL-711 接手(BL-711 evidence 已寫點名鍵);本項 evidence 裡那一條鍵留著,本項結項時不必另找接手項。"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-30 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
@@ -21420,11 +21424,11 @@
           "reason": "「怎樣最有效率」:suggestion 3、4:兩種環境四格(原八格),一般網路格只跑安裝 / governance:check / a11y;改前改後的機器分鐘在 install 包報告與本項 evidence",
           "landed": [
             {
-              "at": ".github/workflows/ci.yml:4406",
+              "at": ".github/workflows/ci.yml:4411",
               "anchor": "mode: [https-open, http-closed]"
             },
             {
-              "at": ".github/workflows/ci.yml:4396",
+              "at": ".github/workflows/ci.yml:4401",
               "anchor": "實測(0.1.0-beta.164 八格,main run 49452203349):每格 1.8–4.1 分、合計 24.3 分"
             },
             {
@@ -21490,7 +21494,7 @@
           "reason": "suggestion 2、3、4(「確保最有效率」):PR CI 的 verify-fresh-consumer 兩種環境四格,每格只驗該形狀才驗得到的;DS 發版 release.yml 0.1.0-beta.167 是模式退場第一階段,仍是上一版四個代號 × 兩回合(退場三種照 https-open 跑,每格同樣只驗該形狀才驗得到的),免得受保護 main 的 audit-workflow-security 自鎖,0.1.0-beta.168 縮成四格(BL-565)",
           "landed": [
             {
-              "at": ".github/workflows/ci.yml:4406",
+              "at": ".github/workflows/ci.yml:4411",
               "anchor": "mode: [https-open, http-closed]"
             },
             {
@@ -22300,7 +22304,7 @@
               "anchor": "只轉述目標是那一版的題目"
             },
             {
-              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:2422",
+              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:2523",
               "anchor": "只轉述目標是那一版的題目"
             },
             {
@@ -26590,6 +26594,20 @@
           "goal": {
             "notTaken": "單一元件的設計定案,不是長期目標"
           }
+        },
+        {
+          "date": "2026-12-19",
+          "quote": "「問題：富文字工具列的「格式」那群收起來時，收合鈕用哪個圖示。\n• A：∨。這是 DS 現在的做法。action-bar.spec.md 第六節規定「⋯」只留給整列最後的溢出鈕，你在 152 決策頁第 13 題核准過。\n• B：…。這是 workspace 的定義，但會跟 DS「一列中間不用水平三點」的規定衝突。」你研究評斷一下，我主觀覺得...比較像是內容可變動的圖示",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19T08:38:55.112Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session);同則後半「那我們到底要定義整頁格線系統還是獨立元件？」是 BL-724 的問句、已答,標非任務",
+          "goal": false
+        },
+        {
+          "date": "2026-12-19",
+          "quote": "那就照你建議",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19T08:49:23.330Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session);user 決定:富文字工具列「格式」群收合鈕的圖示維持 ∨(A),⋯ 只留給列尾唯一的溢出。拍板對象 = 協調者前一則評斷(列中那顆維持 ∨,Atlassian 編輯器同位置用 chevron-down;⋯ 留給列尾);範圍只到這顆鈕。本項由 tbar 包實作、尚未合回,這裡只登記原話與決定,不改狀態",
+          "goal": {
+            "notTaken": "單一元件的設計定案,不是長期目標"
+          }
         }
       ],
       "evidence": [
@@ -27098,7 +27116,7 @@
       "title": "兩支 hook 的判準比規格窄(現在 0 處):C17(check_consumer_app_invariants.sh:577-722)只認名字以 Button / ButtonGroup 結尾或 <button> 的鄰居、只認字面 orientation=\"vertical\"、只認 Separator / DS.Separator;C.4(check_pattern_invariants.sh:471-511)只抽雙引號字面 className,不認 cn()、單引號、模板字串、常數與 cva 基底字串;另 C25(check_consumer_app_invariants.sh:854-882)只認 DropdownMenuItem 裡的 Switch / Checkbox,DropdownMenuCheckboxItem / RadioItem / SubTrigger 裡放 Switch、DropdownMenuItem 裡放 Button 都不擋(dropdown-menu.spec.md:238 管所有 item 與 Button);handcraft-form-validation(:533-536)不認表單送出鈕手寫 disabled={…trim()…}(form-validation.spec.md:24);handcraft-form-validation 也不認表單送出時空值檢查後用 toast.error 擋(toast.spec.md:59、form-validation.spec.md:23);C.6(check_pattern_invariants.sh:153-200)不認沒有任何狀態條件的 bg-neutral-selected(color.spec.md:735);primitive-color-family(fork/references/utility-registry.json:162-164)要求色名後接數字,bg-white / text-black 不擋(ui-development.md:62「硬寫色值」);check_opacity_token_usage 只抓 opacity-{N},hover:text-primary/80 這種滑過時用顏色透明度不擋(opacity.spec.md:29)",
       "kind": "engineering",
       "rootCause": "hook-predicate-narrower-than-spec",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何不能168發?」並要求檢查「永遠自動…收斂到極致…舉一反三…最有效率」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」。原排 169 的理由不成立:168 候選版還沒驗(ds-changes.json candidate 為 null)、通知產品可在出貨前做、產品已自擋 G1–G4 / U1 所以多數新規則不會讓產品 CI 紅;與表格那條最長的路並行,不拉長 168。)",
       "suggestion": "照 meta-patterns M7 Sub-rule M34 的三欄表擴 regex(C17:Tooltip / *Trigger asChild 包的按鈕、非 Button 名的操作控件、Separator 改名匯入、orientation 變數;C.4:cn() / 單引號 / 常數);每擴一種寫法在 hook 測試加一題兩面對照",
@@ -27109,13 +27127,20 @@
         "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。",
         "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 notes/b168/consumer-2026-12-19-eng32f-triage.json E32F-4-1 / 5-1 / 5-4 / 5-5):workspace 補給 ENG-32 二④⑤ 的片段,照 fork/manifest.json ciReplay 與 governance-check.mjs 同一份 payload 重播 16 支 hook,0.1.0-beta.167 與 168 逐檔結果相同。0 支出聲:p41 if (!title.trim()) { toast.error('Enter a title'); return }、p51 <div className=\"bg-neutral-selected rounded-md\">、p54t <div className=\"bg-white\"><DataTable/></div>、p55 <a className=\"text-primary hover:text-primary/80\">。對照組都擋:c9 showErrors + FieldError(handcraft-form-validation)、c7 hover:bg-neutral-selected-active(C.6)、c8 同檔 bg-white 換成 bg-gray-100(primitive color)、c4 underline(C20)。",
         "四條都是既有規則比規格窄(M34):(1) handcraft-form-validation 多認「表單送出處理裡空值檢查成立的分支呼叫 toast.error / toast( 後 return、檔內沒用 useFormValidation」,伺服器回錯後的 toast 與成功 toast 不擋;(2) C.6 多認字面 className(含 cn() 無條件字串)裡沒有狀態修飾、同元素也沒有 aria-selected / aria-current / aria-pressed / data-state 的 bg-neutral-selected,條件式 selected && 'bg-neutral-selected' 不擋 —— DS 原始碼(src 非範例)靜態寫法 5 處全在註解裡;(3) primitive-color-family 加 (bg|text|border)-(white|black)(/數字)?,DS 原始碼只有 Coachmark story helper 3 處,DataTable 本身就是 bg-surface(data-table.tsx:167);(4) (hover|active|focus-visible|group-hover):(bg|text|border)-<語意色>/<數字> 擋,建議同色 -hover / -active token,例外 on-emphasis(carousel.tsx:437 疊在圖片上的點)。每條兩面對照:回報片段紅、規格寫法不紅。",
-        "同一批片段裡已擋的不收:<DropdownMenuShortcut>(0.1.0-beta.149 起移除,check_consumer_code_quality 擋)、手刻 <table> 裡 <th className=\"font-semibold\">(原生 table + font-semibold 兩支擋)、gap-4(check_layout_space_magic_numbers 擋)。上面四條的一般寫法(使用者能自己處理的錯誤不限空值、條件不是「被選取」的選取色)文字判不出,歸 BL-714。"
+        "同一批片段裡已擋的不收:<DropdownMenuShortcut>(0.1.0-beta.149 起移除,check_consumer_code_quality 擋)、手刻 <table> 裡 <th className=\"font-semibold\">(原生 table + font-semibold 兩支擋)、gap-4(check_layout_space_magic_numbers 擋)。上面四條的一般寫法(使用者能自己處理的錯誤不限空值、條件不是「被選取」的選取色)文字判不出,歸 BL-714。",
+        "2026-12-19 包 eng32c(BL-717 出貨 UI/UX 檢查覆蓋表,commit 360bb14cf):本項沒防線的那一塊登記在 scripts/data/consumer-uiux-coverage.json 的 component-selection(C17 / C.4 / C25 判準比規格窄)、interaction-state(送出鈕停用條件、錯誤用 toast) 族 gaps(item BL-654);本項改 done 時 scripts/gates/static/consumer-uiux-coverage-invariant.mjs 會紅「那一項已結,表沒跟上」,同一輪要把補上的防線寫進那幾族的 defenses(hook 寫「檔名#規則標記」)、拿掉這幾筆缺口。本包沒動本項要改的檔。",
+        "2026-12-19 0.1.0-beta.168 包 eng32h:C17 照 M34 三欄表擴 —— DS 匯入別名(import { Separator as Divider })照 Separator 判、orientation 傳變數也判(只有字面 horizontal 放行)、Tooltip / *Trigger asChild 包著的按鈕、非 Button 名的操作控件(SegmentedControl 等)算按鈕鄰居;C.4 改抽遮掉註解後的每個字串字面(cn() / clsx / cva 基底 / 單引號 / 反引號 / 常數);C25 擴到 DropdownMenuCheckboxItem / RadioItem / SubTrigger 列與列裡的 Button / <button>;handcraft-form-validation 同族的表單送出鈕手寫 disabled={…trim()…} 由 C29 接(form-validation.spec.md「需要填的欄位只有一個」寫法)。",
+        "2026-12-19 協調者擴大範圍(eng32f 分診)四條落地:⑤1 check_pattern_invariants.sh C.6 加「選取色當一般底」—— className / cn / clsx / cva / twMerge 裡沒有狀態條件的 bg-neutral-selected → 紅(條件式、data-[selected=true]: / aria-selected / aria-pressed / data-state 帶的、模板插值、註解、cva variants 不算;DS 原始碼 5 處都在註解,0 誤擋);④1 C31 送出時空值分支用 toast 擋(onSubmit / type=\"submit\" onClick 與它呼叫的同檔函式裡 if (空值) { toast…; return })→ 紅,伺服器回錯、toast.success 不擋(toast.spec.md「何時不用」欄位級驗證錯誤、form-validation.spec.md「需要填的欄位只有一個」);⑤4 utility-registry primitive-color-family 補 white / black(DS 寫入 hook 與產品同一份 registry;DS 兩個 story helper 原本就用 bg-black/30、border-black/10,改 token 會改範例畫面,改成行尾 @token-registry-ok: 理由);⑤5 registry 新增 state-opacity-modifier:hover / active / focus 的顏色 utility 帶 /透明度 → 紅,on-emphasis(Carousel 疊在圖片上的點)放行(opacity.spec.md 使用規則 Scope)。registry 的 block 條數由 schema 釘死 19 → 20 一起改;token-allowlist-invariant T5 多驗 white / black 並加突變。",
+        "2026-12-19 兩面對照:eng32f 探針 p51 / p41 / p54t / p55 修前 0 支出聲、修後各自紅並指名;對照組 c7(-active / -hover 字尾)、c9(手刻 validation)照舊紅;hook 測試 test_check_pattern_invariants.sh C.4.8–10、C.6.8–11,test_check_opacity_token_usage.sh white / black / state opacity / on-emphasis,test_check_consumer_ds_primitive_misuse.sh C17 a–e、C25 a–d、C31 正反;scratch 複本突變 C17 / C25 / C.6 / C31 各自拿掉後探針不再紅;DS src / 範本 / 參考 app 當產品檔全掃,pattern / opacity 兩支新增輸出只在探針(0 誤擋)。",
+        "2026-12-19 eng32h 修正輪(規格核對必修 4):C.6「選取色當一般底」的行號改照檔案算 —— 原本對 content、new_string、edits 接起來的內容算,產品 CI 重播三欄是同一份整檔(fork/consumer/governance-check.mjs),每處報 3 個行號、2 個在檔尾之後(產品 apps/chat/src/App.tsx 3801 行報 723 / 4525 / 8327);改成只取一份(有 content 用 content,否則 new_string,否則 edits)。兩面:test_check_pattern_invariants.sh C.6.12 / C.6.12b 用 CI 重播形狀的 payload 驗只報第 3 行;複本突變退回接起來的內容 → C.6.12b 紅(報 3 9 15),還原 → 綠。產品重播:C.6 在產品只擋 apps/chat/src/App.tsx、apps/chat/src/GroupSplitAvatar.stories.tsx 兩檔,各只報檔案裡那一行(第 723 行、第 63 行;修正前 App.tsx 報 723 / 4525 / 8327)。",
+        "2026-12-19 eng32h 修正輪,同族一起修(meta-patterns M10「同族全修」;價值閘 ①:產品 CI 訊息報檔尾之後的行號 = 產品看得到的錯):消費端重播清單(fork/manifest.json ciReplay)裡把 content、new_string、edits 接起來又報行號的,除了 C.6 還有兩支 —— check_story_determinism.sh(.stories.tsx 寫 new Date() / Date.now() / Math.random() 的「這次寫入的第幾行」)與 check_field_family_invariants.sh A.2(FieldControlGroup 裡多包一層 div / span 的行號),都改成同樣只取一份內容算(有 content 用 content,否則 new_string,否則 edits)。兩面:test_check_story_determinism.sh 補 CI 重播形狀一題(3 行檔只報第 2 行),test_check_field_family_invariants.sh 補 A.2.11 / A.2.11b(7 行檔只報第 4 行);複本突變退回接起來的內容 → 該題紅(實報 2 5 8、4 11 18),還原 → 綠。產品唯讀複本重播:determinism 34 個 .stories.tsx 新舊都 0 擋;field_family 422 檔新舊都只擋同 2 檔(A.4,既有),A.2 0 處,逐檔結果相同。同族另一支 check_naming_and_abstraction.sh 報行號但不在消費端重播清單(寫入當下只有一欄),不用改。(修正輪 2 更正:上一版這裡說 check_field_family_invariants.sh「接起來但不報行號,不用改」不實 —— A.2 會報行號,再驗 eng32h-recheck.md 抓到。)"
       ],
       "goalLink": {
         "block": "no-miss",
         "component": "miss-similar"
       },
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-655",
@@ -27901,17 +27926,20 @@
     {
       "id": "BL-689",
       "oldIds": [],
-      "title": "標頭裡有欄位高度的控件一律 sm(header-canonical.spec.md「4. Dismiss icon button」:「header 內所有 field-height 控件 … 一律 sm」)元件沒有機制給,靠消費端 hook C24(check_consumer_app_invariants.sh,governance:check 重播在消費端 CI 也跑)擋,但 C24 只看 Surface / Dialog / Sheet / PopoverHeader 的 actions、AppShellAside 的 actions 與 ChromeHeader 子樹;SidebarHeader 的內容、DialogPaneHeader 的 actions、標題區裡的控件(規格同樣管)不在範圍 —— 檢查比規格窄(meta-patterns M7 Sub-rule M34)",
+      "title": "標頭裡有欄位高度的控件一律 sm(header-canonical.spec.md「4. Dismiss icon button」:「header 內所有 field-height 控件 … 一律 sm」)只剩元件自己給:SidebarHeader / DialogPaneHeader / ChromeHeader / SurfaceHeader 等 *Header 的區域,給沒寫 size 的欄位控件與按鈕預設 sm(照 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」那一套);檢查那一半(C24 擴到所有 *Header)0.1.0-beta.168 已做完",
       "kind": "engineering",
       "rootCause": "header-field-size-check-narrower-than-spec",
       "status": "open",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何不能168發?」並要求檢查「永遠自動…收斂到極致…舉一反三…最有效率」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」。原排 169 的理由不成立:168 候選版還沒驗(ds-changes.json candidate 為 null)、通知產品可在出貨前做、產品已自擋 G1–G4 / U1 所以多數新規則不會讓產品 CI 紅;與表格那條最長的路並行,不拉長 168。)",
-      "suggestion": "擴 C24 的範圍:加 SidebarHeader 子樹與 DialogPaneHeader / 其他 *Header 的 actions(規格寫「header 內所有」,用 negative-list 而不是逐一點名),並補對應的 hook 測試兩面;或照 ovsize 的做法讓標頭的動作位給區域預設尺寸 sm(另一個選項,要先比較兩者)",
+      "suggestion": "照 ovsize 的做法讓 *Header 的區域給沒寫 size 的欄位控件與按鈕預設 sm:沿用 components/Field/field-context.ts 的 FieldSurfaceSizeProvider kind=\"region\"(components/Popover/popover.tsx 的 POPOVER_REGION_SIZE 同一套),明寫的 size 照樣優先,Tabs 照 header-canonical.spec.md 同段的例外;做的同時 C24 改成只擋明寫 md / lg(沒寫的交給元件)。兩面對照:沒寫 size 的標頭按鈕在瀏覽器量到 --field-height-sm、明寫 md 照擋;DS 自己 51 個標頭控件畫面不變(evidence[0] 已全是 sm)。DS 出版後產品刪 check-ui-geometry.mjs 的 G2(BL-710 suggestion 已寫 G2 跟本項)。",
       "evidence": [
         "2026-12-18 ovsize 相似 bug 掃描:TypeScript 語法樹掃 DS 與範本 tsx,標頭區域裡的 51 個控件(檔內 42 + 跨元件 9)全部 size=sm;C24 範圍讀自 packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh 第 797-801 行註解與 HEADER_SIZE_HITS 的三個 while 迴圈",
         "2026-12-19 /consumer-feedback-triage(eng32 包):workspace ENG-32 回報(針對 0.1.0-beta.167)五 G2 —— 產品自寫 check-ui-geometry.mjs,用 Playwright 在 1440 / 1024 兩種寬量每個畫面最上緣頁首的按鈕高 = --field-height-sm,抓得到 C24 看不到的寫法,建議 DS 收進「控件尺寸跟著容器」並改成量出來的。查證:規格 header-canonical.spec.md:97 屬實;C24 範圍(check_consumer_app_invariants.sh:797-852)屬實,與本項標題同一件;「控件尺寸跟著容器」DS 已有(overlay-chrome-sizing.spec.md:74-84 Size canonical、:90 區域預設),不另立原則。動工時本項建議的兩條路(擴 C24 / 標頭給區域預設 sm)之外多一條產品端量測(eng32:BL-710),三者一起比,元件自己給優先;DS 出版前產品標 @ds-workaround 本項編號保留 G2。",
-        "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。"
+        "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。",
+        "2026-12-19 包 eng32c(BL-717 出貨 UI/UX 檢查覆蓋表,commit 360bb14cf):本項沒防線的那一塊登記在 scripts/data/consumer-uiux-coverage.json 的 container-size(C24 只看幾種頁首寫法) 族 gaps(item BL-689);本項改 done 時 scripts/gates/static/consumer-uiux-coverage-invariant.mjs 會紅「那一項已結,表沒跟上」,同一輪要把補上的防線寫進那幾族的 defenses(hook 寫「檔名#規則標記」)、拿掉這幾筆缺口。本包沒動本項要改的檔。",
+        "2026-12-19 0.1.0-beta.168 包 eng32h:C24 範圍改成 negative-list —— 標頭名單從已安裝的 DS 原始碼現讀(DS 匯出的每一個 *Header:SidebarHeader、DialogPaneHeader、ChromeHeader、SurfaceHeader …),整個子樹裡有欄位高度的控件沒寫 size=\"sm\"(或寫 md / lg)→ 紅;讀不到原始碼時退回 ChromeHeader|SurfaceHeader 並照舊判。兩面:探針 SidebarHeader 裡的 Button、DialogPaneHeader actions 修前 0 支出聲、修後紅;突變把名單換回手寫兩個 → 探針不再紅。",
+        "2026-12-19 eng32h 修正輪(規格核對必修 6):照 evidence[1]「三者一起比,元件自己給優先」三條路一起比 ——(a) 擴 C24(本包做了):看文字就判得出,寫入當下與 governance:check 重播都擋,但要每個使用端記得寫 size=\"sm\"、被擋了才改;(b) *Header 的區域給沒寫 size 的控件預設 sm(ovsize 的做法:overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」、field-context.ts FieldSurfaceSizeProvider kind=\"region\"):使用端不用記,值由元件帶,是 header-canonical.spec.md「header 內**所有 field-height 控件**(Button / Input / Select / SegmentedControl / Combobox 等)一律 `sm`」的機械落地(evidence[0]:DS 自己 51 / 51 已是 sm,DS 畫面不變),照 AGENTS.md「自主執行 canonical」表第一列「既有 SSOT 的機械落地不屬此類」不需另外拍板 —— 原證據寫的「元件預設要改另需拍板」撤回;(c) 產品端量測(BL-710,建置後在瀏覽器量頁首按鈕高):抓得到寫法以外的(自刻元件),但要開瀏覽器、事後才發現,而且 BL-710 suggestion (1) 已把頁首控件尺寸交給本項的 (b)。結論:(b) 優先;做了以後 (a) 留著擋明寫 md / lg,(c) 不另做頁首控件尺寸。(b) 會改元件行為,這一包照協調者派工單(這一批只動檢查,不改 DS 元件外觀)沒做 → 本項改回 open,剩 (b),標題與 suggestion 已改成只剩這一件。"
       ],
       "goalLink": {
         "block": "no-miss",
@@ -28383,7 +28411,8 @@
         "2026-12-19 /consumer-feedback-triage(eng32 包),分流紀錄 notes/b168/consumer-2026-12-19-eng32-triage.json E32-1a / E32-2-2 / E32-2-3 / E32-5-G1 / G3 / G4。查證:rule-placement.md:124 Q4 字面「(pre/post tool)→ Hook」屬實,但 :152 T4 把確定性檢查放 PR CI;DS 已有建置後在瀏覽器量的閘(scripts/gates/browser/radius-usage-invariant.mjs,radius.spec.md:28;overlay-density-follows-trigger-invariant.mjs;action-bar-toolbar-invariant.mjs)只量 DS 範例;消費端 verify:consumer 只有 audit:a11y 開瀏覽器(template/ds-product-template/package.json:31)。",
         "探針(副本 tmp/probe-ws,0.1.0-beta.167 與 168 各跑一次,照 fork/manifest.json ciReplay 與 governance-check.mjs 同一份 payload / 環境變數重播 16 支 hook;四個對照組 <table> / p-4 gap-3 / text-[0.9em] / underline 都被擋):工具列搜尋框到操作群寫 gap-[var(--layout-space-tight)]、一般 <section className=\"rounded-lg\"> 都 0 支出聲。工具列間距屬 failure-class-registry.json:66 spacing-tier-semantic(合法 token 選錯級,文字判不出),只能量或由元件自己帶。",
         "通用性:規則本身是 DS 規格(header-canonical.spec.md:91-92、sidebar.spec.md:118 + menu-item.spec.md:88、action-bar.spec.md:387、radius.spec.md:19 / :59),每個產品都適用;既有寫法可組(產品已自寫),但那正是擁有者要避免的重複造輪。產品回報的漂移數字(約 150 處)無法在 DS 這側驗。",
-        "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 E32F-4-4a / 4-4b):workspace R7:128 / 171 / 220 回報窄寬不降級、工具列不收(已在產品修掉)。同一趟產品瀏覽器量測多量兩件、都不需等 UI/UX 決定:(1) 產品自己宣告的 Main 最小寬(AppShell mainMinWidth,app-shell.spec.md:231)時 Main 內沒有非二維內容的水平溢出;(2) 工具列在最窄寬照 action-bar.spec.md 第六、七節收合、不溢出(BL-633 的產品端檢查)。BL-722(宣告的互動承諾要有行為)也在同一趟瀏覽器量,不另開一次。"
+        "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 E32F-4-4a / 4-4b):workspace R7:128 / 171 / 220 回報窄寬不降級、工具列不收(已在產品修掉)。同一趟產品瀏覽器量測多量兩件、都不需等 UI/UX 決定:(1) 產品自己宣告的 Main 最小寬(AppShell mainMinWidth,app-shell.spec.md:231)時 Main 內沒有非二維內容的水平溢出;(2) 工具列在最窄寬照 action-bar.spec.md 第六、七節收合、不溢出(BL-633 的產品端檢查)。BL-722(宣告的互動承諾要有行為)也在同一趟瀏覽器量,不另開一次。",
+        "2026-12-19 包 eng32c(BL-717 出貨 UI/UX 檢查覆蓋表,commit 360bb14cf):本項沒防線的那一塊登記在 scripts/data/consumer-uiux-coverage.json 的 spacing(工具列搜尋框到操作群)、radius(四檔分錯對象)、layout-geometry(頁首高、側欄列高) 族 gaps(item BL-710);本項改 done 時 scripts/gates/static/consumer-uiux-coverage-invariant.mjs 會紅「那一項已結,表沒跟上」,同一輪要把補上的防線寫進那幾族的 defenses(hook 寫「檔名#規則標記」)、拿掉這幾筆缺口。本包沒動本項要改的檔。"
       ],
       "source": [
         {
@@ -28422,7 +28451,10 @@
       "evidence": [
         "2026-12-19 /consumer-feedback-triage(eng32 包),分流紀錄 E32-1c / E32-3-1 / E32-4-3。查證:packages/design-system/ds-canonical/fork/consumer/governance-check.mjs:4841-4863 產生 evidence.exemptions、:5364 文字模式印一行;DS 的 scripts/ 下沒有任何程式讀產品的這份讀數(只有 scripts/governance-check.mjs 與兩支無關閘提到 exemptions)。goal-coverage.json G-34「出貨的檢查在產品 repo 擋了幾次、誤擋幾次回不來(同 G-05,只能等下游回報)」與 G-05「出貨給產品、在產品 repo 跑的檢查(只能靠下游回報)」是同一個缺口,目前沒有接手項。",
         "回報的 229 處 / @layout-space-magic-ok 182 處 / 約一半誤擋無法在 DS 這側驗(拿不到產品 repo);要驗的兩類 gap-2 探針建檔時被 DS 本機寫入 hook check_substantive_edit_approval_preflight 擋(把 apps/ 路徑當產品畫面),照 M36(b'') 沒換指令繞過,記成沒量到。",
-        "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。"
+        "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。",
+        "2026-12-19 包 eng32c(commit 240e1865e):BL-717 覆蓋表(scripts/data/consumer-uiux-coverage.json,由 scripts/gates/static/consumer-uiux-coverage-invariant.mjs --table 印)每道產品端防線的「抓到真問題」欄一律標「量不到(等 BL-711)」,讀數來源就是本項。本項改 done 時要同輪把產品回傳的擋下 / 誤擋 / 漏的讀數接進 scripts/lib/consumer-uiux-coverage.mjs 的 defenseCatches;本項已結、這一欄還標量不到 → 那支閘紅(設計要的,標籤不比來源活得久)。不改本項狀態與範圍。",
+        "2026-12-19 合回第 79 輪(協調者):reg 包合回後,失效類別表 downstream-install-upgrade-broken 的缺口 shipped-check-timeout(出貨給產品的必過檢查自己擋住下游,DS 這側量不到產品端那個 job 的實際耗時對上限)改由本項接手 —— 本項把產品端檢查擋了幾次、誤擋幾次回到 DS 的帳,與「必過檢查超時擋住下游」同族(notes/b168/reg/reg-review.md N4、reg-handin-report.md「其他」第 2 點);reg 草稿 G18 的 item 同步改指本項。下一條是點名鍵。",
+        "defense-health/failure-class-gap/downstream-install-upgrade-broken/shipped-check-timeout"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -28430,7 +28462,7 @@
       "id": "BL-712",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "rootCause": "consumer-static-rules-missing-for-spec-stated-usages",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何不能168發?」並要求檢查「永遠自動…收斂到極致…舉一反三…最有效率」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」。原排 169 的理由不成立:168 候選版還沒驗(ds-changes.json candidate 為 null)、通知產品可在出貨前做、產品已自擋 G1–G4 / U1 所以多數新規則不會讓產品 CI 紅;與表格那條最長的路並行,不拉長 168。)",
@@ -28444,15 +28476,21 @@
         "2026-12-19 /consumer-feedback-triage(eng32 包),分流紀錄 E32-5-U1 / E32-2-2 / E32-2-6。查證:取消鈕規則在 button.spec.md:173「tertiary | 最常用的非主要按鈕;取消、關閉、一般輔助操作都用這個」與 action-bar.spec.md:196「Dialog Cancel / Back | tertiary」、:208(回報引的 button.spec.md:184 與 action-bar.spec.md:207 行號不符,167 / 168 皆同);R12 只在 DS 自己的 hooks/check_story_invariants.sh(管 .stories.tsx)。",
         "探針(0.1.0-beta.167 / 168 各一次,對照組四個都擋):<DialogContent className=\"max-w-[440px]\">、<Avatar className=\"size-9\">、{owner ?? 'N/A'} · {when.toLocaleDateString()} 都 0 支出聲。日期格式不收:DS 規格沒有產品內文日期格式的規則(只有 date-picker.spec.md:372 DatePicker 的預設顯示),DatePicker 匯出的 formatDate(index.ts:302)可組;要 DS 訂通用日期格式是另一個規格需求。",
         "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。",
-        "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 E32F-5-2):workspace 片段 <aside className=\"… bg-muted\">(DetailModal.tsx 詳情右欄)167 / 168 都 0 支出聲(探針 p52)。DS 原始碼裡地標元素塗 bg-muted 0 處;Skeleton 類佔位的 <div className=\"bg-muted\"> 不擋。兩面對照:片段紅、<aside className=\"border-l border-divider\"> 不紅。地標以外的區塊用錯 bg-muted 文字判不出,歸 BL-714。"
+        "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 E32F-5-2):workspace 片段 <aside className=\"… bg-muted\">(DetailModal.tsx 詳情右欄)167 / 168 都 0 支出聲(探針 p52)。DS 原始碼裡地標元素塗 bg-muted 0 處;Skeleton 類佔位的 <div className=\"bg-muted\"> 不擋。兩面對照:片段紅、<aside className=\"border-l border-divider\"> 不紅。地標以外的區塊用錯 bg-muted 文字判不出,歸 BL-714。",
+        "2026-12-19 包 eng32c(BL-717 出貨 UI/UX 檢查覆蓋表,commit 360bb14cf / 1ef95be40):本項沒防線的那一塊登記在 scripts/data/consumer-uiux-coverage.json 的 param-size-bypass(className 改元件有參數管的尺寸)、content-format(規格範圍內的空值寫 N/A / —)、variant-emphasis(對話框 / 側板頁尾取消、返回鈕不是 tertiary)族 gaps(item BL-712);本項改 done 時 scripts/gates/static/consumer-uiux-coverage-invariant.mjs 會紅「那一項已結,表沒跟上」,同一輪要把補上的防線寫進那幾族的 defenses(hook 寫「檔名#規則標記」)、拿掉這幾筆缺口。eng32c 初版另把五種看文字判得出的寫法(多個 primary、TruncatedText、InlineEdit 日期、asChild icon、浮層 data-density)併進本項,合回前改成另開 BL-733,本項照原範圍結案(notes/b168/eng32c/eng32c-review2.md 3(a);覆蓋表那五塊 commit 1ef95be40 改指)。本包沒動本項要改的檔。",
+        "2026-12-19 0.1.0-beta.168 包 eng32h(head 4f7d63a2f):三種寫法加在 packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh r3,同一支分析器(JSX_RULE_PY)跑 C26–C31 —— (1) C26 對話框 / 側板 / 浮層頁尾(Dialog/Sheet/Surface/PopoverFooter 子樹)裡文字是取消 / 返回 / 關閉 / Cancel / Back / Close 的 Button 明寫 variant 不是 tertiary → 紅,沒寫 variant 不紅;(2) C27 一條根規則:元件自己有尺寸參數卻用 className 改同一軸 → 紅,參數清單從已安裝的 DS 原始碼現讀(interface <標籤>Props 成員 + extends 的 cva VariantProps 鍵,props-naming.md「尺寸參數」五個名字 + size),不手寫元件清單;只在「有傳參數才寫行內屬性」的元件(Sheet / Popover)只擋同一標籤也傳了參數的;值本身不擋;(3) C28 範圍照 field-controls.spec.md「null / undefined 值」user 原話三種 + DescriptionList 的值:'N/A' / '—' / '–' / 'n/a' → 紅,一般內文不擋。",
+        "2026-12-19 瀏覽器實量(真元件建置,1024 寬):<Avatar className=\"size-9\"> 外框 36 × 36、可見圓 32 × 32(avatar.spec.md「外框 = 可見圓」硬契約破);<DialogContent className=\"max-w-[440px]\"> 量到 480 寬(className 沒有作用)—— 確認是錯才擋,訊息指到 width / size 參數。",
+        "2026-12-19 協調者擴大範圍(eng32f 分診 R1–R3)第 4 種:C30 版面區塊(aside / nav / header / main / section / footer 或地標 role region / complementary / navigation / banner / main / contentinfo)className 無條件含 bg-muted → 紅(color.spec.md「Static Subtle Background」bg-muted 列 = 退化 / placeholder / locked 的靜態面;overlay-surface.spec.md 兩欄);條件式(locked && \"bg-muted\")與 <div> 不擋。footer 與地標 role 是同一類(地標)照 M10 同族一起收。",
+        "2026-12-19 兩面對照:探針 s2a / s2b(eng32)與 p52(eng32f)修前 0 支出聲、修後 check_consumer_app_invariants 紅並指名第幾行;對照組照舊紅;hook 測試 test_check_consumer_ds_primitive_misuse.sh 新增 C26–C31 各正反兩題;拿掉 C26–C31 任一條的 hits.append(突變)該題探針就不再紅(scratch 複本突變 13 / 13);DS 自己的 src / 範本 / 參考 app 當產品檔全掃:C27 4 處(_board-view 範例 Button w-full、SidebarInput w-full、DataTable 篩選列 Select !w-[7.5rem]、FileViewer DropdownMenuContent min-w-[9rem]),逐處判都是真的繞過參數,記草稿 BL-735;DS 的 CI 重播(五支 hook × 2986 檔)新增 0。產品升級後要刪自己 check-ds-usage.mjs 的取消鈕那條。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-713",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "rootCause": "consumer-css-files-not-checked-for-magic-values",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何不能168發?」並要求檢查「永遠自動…收斂到極致…舉一反三…最有效率」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」。原排 169 的理由不成立:168 候選版還沒驗(ds-changes.json candidate 為 null)、通知產品可在出貨前做、產品已自擋 G1–G4 / U1 所以多數新規則不會讓產品 CI 紅;與表格那條最長的路並行,不拉長 168。.css 約 40 處正式畫面固定尺寸:產品升級 PR 會紅,出貨前通知產品並附逐處清單)",
@@ -28464,9 +28502,13 @@
       "suggestion": "讓 check_layout_space_magic_numbers 與 check_consumer_app_invariants 的寫死字級、圓角那幾條也判 .css(@apply 裡的 utility 與原生屬性 padding / margin / gap / font-size / border-radius 的 px 值),fork/manifest.json ciReplay 的 pathSuffixes 一起改;判準用同一份(registry 的 allow / block 清單),不另寫一份 css 版。Tailwind 主題入口檔(@theme / @import tokens 的那一份)與 DS 自己的 css 不擋。先在範本鏡像量一次會多擋幾處、誤擋幾處再上;兩面對照:s7-doc.css 三行各自紅、主題入口檔不紅。世界級同一種做法:Polaris 與 Carbon 都用 stylelint 檢查消費端的 css(composition-fidelity.md:12 已登記的出處)。",
       "evidence": [
         "2026-12-19 /consumer-feedback-triage(eng32 包),分流紀錄 E32-2-7。查證:「產品的 CSS 檔完全沒檢查」不實 —— fork/manifest.json ciReplay 有三支 hook 看 .css(check_tailwind_wildcard_in_docs / check_consumer_code_quality / check_opacity_token_usage),對照組 .css 裡 @apply shadow-md、@apply opacity-50 都被 check_opacity_token_usage 擋;「三行都不擋、同樣寫法放在 tsx 會擋」屬實:探針 s7-doc.css 3 支跑過 0 支出聲,同內容 s7t.tsx 3 支出聲(app_invariants、layout_space、opacity_token);check_layout_space_magic_numbers.sh:56-57「@replay-path-suffixes: .tsx .ts」。產品 22 個 CSS 檔 11 個、約 40 / 約 400 處無法在 DS 這側驗。",
-        "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。"
+        "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。",
+        "2026-12-19 0.1.0-beta.168 包 eng32h:新共用 lib packages/design-system/ds-canonical/hooks/lib/_css_utility_view.sh 把 .css 換算成等價 utility(@apply 那一行原樣、原生 padding / margin / gap / font-size / border-radius 寫死的值 → p-[…] / m-[…] / gap-[…] / text-[…] / rounded-[…];var() / theme() / calc() / env() / inherit / auto / 0 不換;@theme 與 :root 自訂屬性不換),再交給原本同一份判準 —— check_layout_space_magic_numbers.sh(間距)、check_opacity_token_usage.sh(registry 的 allow / block 清單:圓角、字級)、check_consumer_app_invariants.sh r3 Pattern 8(字級 / 色值 / shadow),不另寫 css 版;三支的 @replay-path-suffixes 加 .css,fork/manifest.json ciReplay 由 governance:generate 帶出。",
+        "2026-12-19 兩面對照(產品探針照 fork/consumer/governance-check.mjs 的重播方式,修前 = b11002be8 的 fork):s7-doc.css 三行各自一個檔,修前三行都 0 支出聲,修後 line1(@apply text-[0.9em])consumer_app 紅、line2(@apply p-4 gap-3 rounded-lg)layout 紅、line3(font-size: 14px; padding: 12px 16px)consumer_app + layout 紅;主題入口檔(@import tailwindcss / tokens.css + @theme 自訂屬性)修前修後都不紅。範本鏡像量:DS src / 範本 / 參考 app 的 22 個 .css 當產品檔掃,三支 hook 修前修後差異 0(多擋 0、誤擋 0),差異只在探針。",
+        "2026-12-19 eng32h 修正輪(規格核對必修 1):規格「Tailwind 主題入口檔(@theme / @import tokens 的那一份)… 不擋」原本只做到自訂屬性與 var() 不換,入口檔裡的一般規則照換算 —— 產品 apps/chat/src/globals.css、apps/platform/src/globals.css 的捲軸把手 border-radius: 4px 換成 rounded-[4px] 後被 check_opacity_token_usage 擋(舊版綠、新版紅)。改成共用 lib 先認入口檔(governance_css_theme_entry:有 @import 'tailwindcss'、@theme、或 @import DS 的 tokens;Edit 片段沒帶檔頭時讀磁碟原檔):layout 與 consumer_app 的 .css 是這一版才進來的範圍,入口檔整份不判;opacity 原本就判 .css 的 @apply(既有範圍照舊),入口檔只是不換算。兩面:三支測試各加一題「入口檔裡一般規則寫死值 → 不紅、同一行放一般 .css → 紅」(opacity 另加入口檔 @apply shadow-md 照紅);複本突變讓入口檔判定永遠回「不是」→ 三題紅,還原 → 綠。產品重播:產品 9 份 globals.css(主題入口檔)× opacity / layout / consumer_app 三支全部不擋(修正前 apps/chat、apps/platform 兩份被 opacity 擋 = 誤擋 2,修正後 0);一般 .css 照擋(rich-text.css、docs.css、flow.css、spec.css、tagwhy.css、bysource.css,逐檔查過都沒有 @import 'tailwindcss' 或 @theme)。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-714",
@@ -28486,7 +28528,22 @@
         "2026-12-19 /consumer-feedback-triage(eng32 包),分流紀錄 E32-1b / E32-2-5 / E32-4-3。查證:failure-class-registry.json:66 / :87 / :101 三類的兜底指到 product-ui-audit,:533-538 skill:product-ui-audit trigger on-demand、reason service、humanDue.when requested,:547-551 catches 列了這三類;rule-placement.md:153 T5「觸發必須是機械條件 … 禁止靠 AI 記得」、:156「是 user 要的產出,不是防線」;product-ui-audit/SKILL.md:3 說明是 user 說要或 /prototype 第 3.5 步才跑(回報說「使用者說要才跑」部分屬實:另有 /prototype,但那也要人叫)。",
         "探針:選取色當卡片底 <div className=\"bg-neutral-selected rounded-md\"> 167 / 168 都 0 支出聲(判斷類,文字判不出元素是不是被選取)。",
         "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。",
-        "2026-12-19 /consumer-feedback-triage(eng32f 包):workspace 補的二④⑤ 片段裡,有三類只有窄版判得出文字、一般情況要判斷:使用者能自己處理的錯誤用 Toast 擋(toast.spec.md:59;窄版併 BL-654)、選取色當一般底(color.spec.md:735;窄版併 BL-654)、bg-muted 用在不是退化 / 佔位 / 鎖定的區塊(color.spec.md:856;窄版併 BL-712)。這三類的一般寫法要列進本項的機械觸發稽核範圍(failure-class-registry.json 的兜底不能只寫 product-ui-audit 而沒有觸發條件)。"
+        "2026-12-19 /consumer-feedback-triage(eng32f 包):workspace 補的二④⑤ 片段裡,有三類只有窄版判得出文字、一般情況要判斷:使用者能自己處理的錯誤用 Toast 擋(toast.spec.md:59;窄版併 BL-654)、選取色當一般底(color.spec.md:735;窄版併 BL-654)、bg-muted 用在不是退化 / 佔位 / 鎖定的區塊(color.spec.md:856;窄版併 BL-712)。這三類的一般寫法要列進本項的機械觸發稽核範圍(failure-class-registry.json 的兜底不能只寫 product-ui-audit 而沒有觸發條件)。",
+        "2026-12-19 第 (b) 段落地(包 reg,分支 pkg/b168-reg commit 58040f45e):scripts/lib/failure-class-coverage.mjs —— trigger on-demand / reason service 的列寫 catches = 紅並指名那一列與那幾類(rule-placement.md「是 user 要的產出,不是防線」;值取 defense-trigger-model.mjs REASON_TRIGGERS.service),而且不算進任何一類;judgment 類要有觸發是機械條件的判斷者(REASON_TRIGGERS.T5 ai-mechanical / T1 human),沒有就要在 classes[].gaps 照實登記,兩者皆無 = 紅(取代舊的「judgment 至少一道防線」);每筆 gaps 是一項防線健康發現,鍵 defense-health/failure-class-gap/<類別>/<缺口>,release:status 逐項印。registry:skill:product-ui-audit 拿掉 catches(原列 6 類,不只標題點名的 3 類);handcraft-header-tabs、spacing-tier-semantic、avatar-anatomy-misuse(列裡直接寫 <Avatar> 的機械半邊單獨一筆 row-raw-avatar)、datatable-density-structure、always-edit-cell、field-width-misuse(hug / fill 半邊)登記產品端判斷那一半的缺口;新增判斷類 color-semantic-misuse(color.spec.md「active vs selected」)與 toast-usage-misuse(toast.spec.md「何時用」「何時不用」),工具列間距的判斷半邊併在 spacing-tier-semantic 的缺口。兩面對照:真實 registry 把 product-ui-audit 的 catches 寫回 → exit 1 指名;always-edit-cell 與 toast-usage-misuse 拿掉 gaps → exit 1 指名兩類;還原 → exit 0、cmp 相同;新規則跑基底 4417c1935 的 registry → 5 筆紅(服務列 1 + 判斷類 4)。meta-test 另驗:理由寫 service 換觸發也紅、有 ai-mechanical 判斷者的類拿掉 gaps 仍綠、gaps 空陣列 / 缺 what / id 重複都紅。",
+        "2026-12-19 第 (b) 段之後剩的:(a) 給產品端機械觸發(擴 check_fork_product_quality.sh)由 hook 包做;列裡直接寫 <Avatar> 的 hook 規則(缺口 row-raw-avatar)要寫 hook,不在 reg 包的檔案邊界。補上防線的那一包同一輪拿掉對應的 gaps、把新防線寫進那幾類的 catches;本項結項前,下面這些缺口鍵要移到仍未結、會補它的項,否則 release:auto 合併前停。",
+        "defense-health/failure-class-gap/handcraft-header-tabs/product-judgment",
+        "defense-health/failure-class-gap/spacing-tier-semantic/product-judgment",
+        "defense-health/failure-class-gap/field-width-misuse/product-judgment",
+        "defense-health/failure-class-gap/avatar-anatomy-misuse/row-raw-avatar",
+        "defense-health/failure-class-gap/avatar-anatomy-misuse/product-judgment",
+        "defense-health/failure-class-gap/datatable-density-structure/product-judgment",
+        "defense-health/failure-class-gap/always-edit-cell/product-judgment",
+        "defense-health/failure-class-gap/color-semantic-misuse/product-judgment",
+        "defense-health/failure-class-gap/toast-usage-misuse/product-judgment",
+        "2026-12-19 reg 包規格核對(notes/b168/reg/reg-review.md 2.1 ③ 與 N2,記追蹤):登記的 10 筆缺口裡 4 筆拿掉 gaps 也不會紅 —— spacing-tier-semantic 的 product-judgment(DS 端有判斷者)、field-width-misuse 的 product-judgment(protected 類)、avatar-anatomy-misuse 的 row-raw-avatar(同一類還有另一筆缺口)、downstream-install-upgrade-broken 的 shipped-check-timeout(protected 類);規則 ② 只在「沒有判斷者」時才逼人登記,拿掉缺口要靠人(reg 草稿 G4 判部分、指到本項)。",
+        "同族併入(eng32c 原佔號 BL-NEW-2):產品用合法的字級 token 但層級選錯(頁面標題用 text-body、內文用 text-h3)沒有自動檢查:看文字判不出,要判斷",
+        "同族建議(eng32c):併進 BL-714 的機械觸發 AI 檢查(字級層級與間距親疏級同類:合法 token 用錯層級)。",
+        "2026-12-19 包 eng32c 覆蓋表(scripts/data/consumer-uiux-coverage.json)typography 族的缺口原本只寫「無待辦」理由(0.1.0-beta.168 規格核對 N3 / G5),改指本項;代理語料曝露量見 notes/b168/eng32c/eng32c-gaps-ranking-full.md。同根:合法 token 用錯層級 = 要判斷,與 BL-714 的間距親疏級同一種判法。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -28506,7 +28563,10 @@
       "suggestion": "(1) 訊息照實:check_consumer_app_invariants.sh:196-206 拿掉 visual diff 的說法,改寫成 composition-fidelity.md 層 1 的原意(標記是「寫之前讀過最相近的 DS 範例」的引用)。(2) 標記至少驗目標存在:指到的 DS story 檔與 export 要在已安裝的套件裡找得到,找不到 → 紅(兩面對照)。(3) 要求範圍重新判值不值得:check_ds_anchor_preflight.sh 在靜態重播時對 apps 底下每個用到 DS primitive 的 tsx 都要這行(或 -allow 理由),拿 BL-711 回傳的標記 / 豁免數與誤擋讀數一起判,縮到高風險 primitive 或改成只在寫入當下提醒都是候選;改了要同步 composition-fidelity.md「機制三層」層 1 的落地欄。",
       "evidence": [
         "2026-12-19 /consumer-feedback-triage(eng32 包),分流紀錄 E32-3-2。查證:check_ds_anchor_preflight.sh:133-145(apps 底下 tsx 用到 DS primitive,靜態重播時要 @story-baseline: 或 @story-baseline-allow: <理由>);check_consumer_app_invariants.sh:201-202 訊息「由 CI 對 DS canonical story 做 visual diff」;composition-fidelity.md 層 1「marker(conformance 意圖)」、層 3「單獨 @story-baseline = conformance 不做 identity diff」;範本 .github/workflows 只有 audit.yml 與 sync-design-system.yml,沒有 visual diff;governance-check.mjs 不驗標記目標(grep 0 筆)。產品的 198 個檔與舊欠債 794 筆無法在 DS 這側驗。",
-        "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。"
+        "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。",
+        "2026-12-19 0.1.0-beta.168 包 eng32h 做了 (1)(2):(1) check_consumer_app_invariants.sh r2 訊息拿掉「CI 對 DS canonical story 做 visual diff」,改成 composition-fidelity.md 層 1 的原意(標記 = 寫之前讀過最相近的 DS 範例的引用;不做截圖比對,用對 DS 由層 2 判);(2) 新共用 lib packages/design-system/ds-canonical/hooks/lib/_story_baseline_target.sh:標記指到的 story 檔要在已安裝的 DS 套件裡、#<export> 要是那個檔真的匯出的名字(只寫檔名時在 src 裡剛好一個同名檔才算;DS 範例共用的 demo helper 也收;check_ds_anchor_preflight.sh 另收 owner 規格錨點 <name>.spec.md「段落」),找不到 → 紅並說原因;r2 與 check_ds_anchor_preflight.sh 共用。composition-fidelity.md「機制三層」層 1 那一列同步(第 12 行那句沒動,留給 eng32g)。兩面:探針 s1a(popover.stories.tsx#Default,DS 沒有這個 export)修前 0 支出聲、修後紅;存在的 export / demo helper / 規格錨點不紅;DS 自己 command.tsx 引的 overlay-surface.spec.md 錨點不紅(DS CI 重播新增 0)。",
+        "2026-12-19 eng32h 修正輪(規格核對必修 5,(1) 訊息照實):標記寫法認不出時(產品 20 個檔寫成 node_modules/@qijenchen/design-system — <元件>/展示 `<範例>`,至少 15 個指的範例其實存在),舊訊息說「指到的 DS 範例不存在」「= 沒有讀過」,不實。lib 把壞掉的標記分兩類:寫法認不出(不是範例檔路徑、缺 #<Export>、只寫檔名卻對到多個同名檔、r2 裡指規格)→ 訊息講寫法並給正確寫法 @qijenchen/design-system/<components|patterns>/<Name>/<name>.stories.tsx#<Export>;寫法認得出但檔 / export / 規格段落找不到 → 才說範例不存在;照擋不變。兩支 hook 共用 lib 的 governance_story_baseline_report 排訊息。兩面:test_check_consumer_story_baseline.sh T4b / T4c、test_check_ds_anchor_preflight.sh 8t3b;複本突變把寫法認不出也歸成「不存在」→ T4b / 8t3b 紅,還原 → 綠。產品重播:20 個檔的標記訊息改成「寫法認不出」並給正確寫法,不再說範例不存在、沒有讀過;只剩 apps/calendar/src/NewItemDialog.tsx 說不存在 —— 它寫的 dialog.stories.tsx#FormDialog 在已安裝的 DS 裡真的沒有(有的是 WithForm)。",
+        "2026-12-19 (3)「要求範圍重新判值不值得」沒做:要 BL-711 回傳的產品標記 / 豁免數與誤擋讀數一起判,BL-711 是之後的包;本項維持 open,等那一包的讀數。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -28546,7 +28606,7 @@
       "id": "BL-717",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "rootCause": "consumer-uiux-check-coverage-unmapped",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19 原話(本項 source[0]);G5「不要一直把該做的東西往後面的版本排」;先出覆蓋表,ENG-32 各項(BL-710–715、654、689)是它的已知列,覆蓋表找到的最大缺口在 168 一起補)",
@@ -28558,7 +28618,19 @@
       "suggestion": "(1) 由 packages/design-system/src/**/*.spec.md 每條會影響產品畫面的規定(尺寸 / 間距 / 圓角 / 字級 / 顏色 / 狀態 / 互動 / 內容格式 / 元件選用)往下列:產品端現在由誰擋(出貨 hook 規則 id、governance-check 重播、範本 audit.yml 步驟、failure-class-registry 的兜底)、何時觸發(寫入當下 / PR CI / 只在 user 叫)、判得出的方式(看文字 / 量數字 / 要判斷);(2) 同族併:同一個根不變式(例:「有參數管的尺寸不准用 className 繞過」「規格寫的空值不准蓋掉」「容器決定控件尺寸」)一條規則管全部元件,不逐元件寫;(3) 沒防線的依「產品畫面上會出現的次數 × 判得出的成本」排序,最大的先補;要判斷的類別改成機械條件觸發(接 BL-714),不留「user 叫才跑」;(4) 每道新規則過 M32 五問(弄壞會紅、誰呼叫、時序、慢機器、划算),並在 DS 自己的範例上跑一次確認 0 誤擋;(5) 覆蓋表落地成可重跑的產生器 + 閘(新規格條文沒對應防線也沒標理由 → 紅),不做成一次性報告。",
       "evidence": [
         "2026-12-19 workspace ENG-32 探針:16 支 hook 對照組全擋,但回報的七段在 167 全部 0 支擋;.css 間距字級 0 支;spacing-tier-semantic / avatar-anatomy-misuse / field-width-misuse 的兜底是 user 叫才跑的 product-ui-audit(分流紀錄 notes/b168/consumer-2026-12-19-eng32-triage.json)。DS 有在瀏覽器量的閘但只量 DS 範例。",
-        "2026-12-19 /consumer-feedback-triage(eng32f 包):workspace 補的 ENG-32 二④⑤ 十一種寫法收斂成六條根不變式,覆蓋表要各有一列(現況 → 接手項):R1 DS 已有元件 / token 管的語意不准手寫 class 繞過(文字;BL-654)、R2 狀態 / 語意色只用在它的語意(文字窄版 BL-654 / BL-712 + 判斷 BL-714)、R3 欄位驗證錯誤在欄位下方由 useFormValidation 算(文字窄版 BL-654 + 判斷 BL-714)、R4 宣告的互動承諾要有行為(量測;BL-722)、R5 支援的最窄寬內不溢出(量測 BL-710 / BL-633;通則 BL-724 問 user)、R6 載入佔位與載入後同版面(量測;BL-723 問 user)。已擋不另列:手刻 th 粗體、DropdownMenuShortcut、gap-4;已修:錨點浮層還焦點(0.1.0-beta.151)。分流紀錄 notes/b168/consumer-2026-12-19-eng32f-triage.json rootInvariants。"
+        "2026-12-19 /consumer-feedback-triage(eng32f 包):workspace 補的 ENG-32 二④⑤ 十一種寫法收斂成六條根不變式,覆蓋表要各有一列(現況 → 接手項):R1 DS 已有元件 / token 管的語意不准手寫 class 繞過(文字;BL-654)、R2 狀態 / 語意色只用在它的語意(文字窄版 BL-654 / BL-712 + 判斷 BL-714)、R3 欄位驗證錯誤在欄位下方由 useFormValidation 算(文字窄版 BL-654 + 判斷 BL-714)、R4 宣告的互動承諾要有行為(量測;BL-722)、R5 支援的最窄寬內不溢出(量測 BL-710 / BL-633;通則 BL-724 問 user)、R6 載入佔位與載入後同版面(量測;BL-723 問 user)。已擋不另列:手刻 th 粗體、DropdownMenuShortcut、gap-4;已修:錨點浮層還焦點(0.1.0-beta.151)。分流紀錄 notes/b168/consumer-2026-12-19-eng32f-triage.json rootInvariants。",
+        "2026-12-19 第一段落地(包 eng32c,分支 pkg/b168-eng32c commit 360bb14cf + d4e806758 + ab16f562e):覆蓋表 = scripts/data/consumer-uiux-coverage.json(手寫的那一半:18 族,一族 = 一條根不變式 + 產品端防線 + 沒防線那一塊交給哪一項或理由);判定與產生 = scripts/lib/consumer-uiux-coverage.mjs(由 packages/design-system/src/**/*.spec.md 107 份規格機械切出 4182 條條文,重用 implements-trace 的 ruleUnits / unitSentences;防線觸發與判法由 fork/manifest.json、範本 verify:consumer 與範本 audit.yml 是否真的跑它、dev-warnings 代號實際接線算,failure-class-registry 只當兜底紀錄、不算自動);閘 = scripts/gates/static/consumer-uiux-coverage-invariant.mjs,接在 ci.yml Verify static 的靜態閘段(主跑 + --selftest)。新規格條文沒有族收、出貨 hook 的規則標記被拿掉或改名、缺口指到已結的項 → 紅並指名;--table / --json / --gaps 是同一份計算的產生器出口,表的算出來那一半不進版控。兩面對照:--selftest 17 格(另在真實 button.spec.md 加一條「振動回饋」條文 → exit 1 指名 button.spec.md#振動回饋,還原 → exit 0;出貨 check_consumer_app_invariants.sh 的「# C24」改名 → exit 1 指名;缺口改指已結的 BL-682 → exit 1 指名;範本 audit.yml 不跑 npm run verify:consumer → exit 1 指名 audit.yml;四處都還原後 exit 0、cmp 相同)。實跑:判定 0.58 秒、selftest 約 2 秒。",
+        "2026-12-19 現況讀數(同一支閘 --table,協調者合回時重跑會變):18 族裡有自動防線而且沒缺口 1 族、部分 16 族、完全沒有 0 族、不影響產品畫面 1 族(token 治理那兩份規格);元件選用那一族 104 份元件規格裡 80 份沒有任何自動檢查引用、顏色語意那一族 62 份裡 54 份(依出貨 hook 原文引用的規格檔名算,粗估)。自查 M34 時補了上下限寫法(最多 / 至少 / ≤ / ≥ …)當規範字眼(d4e806758),否則 button.spec.md「每個操作區最多一個」這類規定切不出來。",
+        "2026-12-19 第二段(只出清單、不實作):前 10 塊 → notes/b168/eng32c/eng32c-top10-gaps.md(排序 = 每一塊「可能出這個錯的地方」在代理語料出現的次數 × 權重 none 1 / partial 0.5;語料 = DS 範例 85 檔 + 範本與 apps 8 檔,產品 repo 不在本機,.css 那幾塊因此算 0、要以 workspace 回報為準);全部 32 塊 → 同目錄 eng32c-gaps-ranking-full.md。前 10 塊裡 4 塊是 BL-714(元件選用、間距親疏級、DataTable 密度與結構、列裡頭像檔位),另 BL-712、BL-711、BL-654 各一塊;沒開項 3 塊(字級層級 → 建議併 BL-714、同一操作區多個 primary → 建議併 BL-712、a11y 只量入口頁 → 建議併 BL-710 的產品端瀏覽器量測;合回前改成:多個 primary 另開 BL-733、a11y 只量入口頁另開 BL-734,見「還沒做」那一筆)。product-ui-audit 在 failure-class-registry 兜底的有 6 類,BL-714 標題只點名 3 類,它建議裡「on-demand service 被列成兜底要紅」那一句會一次逼出 6 類。",
+        "2026-12-19 還沒做(BL-717 留 in-progress 的原因):(1) 第二段的缺口實作由各項接(BL-710–715、BL-654、BL-689 照各自原範圍;覆蓋表上原本只寫理由的 10 塊:字級層級併進 BL-714、產品自己接的鍵盤與焦點併進 BL-722,出貨 hook 看文字判得出的五種寫法另開 BL-733、audit:a11y 只量入口頁另開 BL-734、z-index 與 motion 開 BL-732 問 user);(2) 標題寫的「每道標花費與抓到真問題的紀錄」:花費已做(修正 commit 240e1865e,見下一條),抓到真問題要等 BL-711 把產品端擋下 / 誤擋 / 漏的帳帶回 DS,現在每道都標「量不到(等 BL-711)」,BL-711 結了這欄沒接上讀數閘就紅。",
+        "2026-12-19 規格核對修正(包 eng32c commit 240e1865e;notes/b168/eng32c/eng32c-review.md 必修 1、2):(必修 1)兜底族大幅收窄(已知 ds-builtin 仍收 7 條產品規則,見 eng32c-review2.md T1)—— not-product 句子正規式拿掉純引用字眼(spec.md / 規格 / SSOT / BL- / 待辦 / commit / PR)、標題拿掉「產題守則」;ds-builtin 加 exclude(產品不要 / 產品自己 / 使用端 / 消費端 / consumer),明寫給產品的句子沒有主族收就紅;主族補句型(改成 / 換成 X、不另畫、混用、壓在 / 遮住 / 頁腳、取消 / 唯讀、內距 / 外距 …);contrast 不分大小寫;強調族標題不再命中 invariant。not-product 105 → 39 條(剩下逐條看過:DataTable 效能數字、閘 / story / token 治理、已知缺陷)、ds-builtin 337 → 253 條(抽 25 條 0–1 條是產品規則)、只靠 invariant 標題進強調族 24 → 0,沒有族收 0。表加 anchors[] 7 筆(#752 等判過的條文該歸 / 不得歸哪一族),正規式改回修正前 → 錨點紅並指名。(必修 2)覆蓋表每道防線加「花費」「抓到真問題」兩欄:hook = 表 costs.hooks 單次耗時(2026-12-19 每支 7 次中位 125–784 毫秒),PR CI = 合回點帳本 ciCost.after.jobs 的 verify-fresh-consumer 中位(12.97 分、49 個合回點,含安裝,是上限),元件本身 = 渲染時、不另花;寫入當下的 hook 沒有花費紀錄 → 紅。--selftest 29 格全過。",
+        "2026-12-19 規格核對記追蹤(notes/b168/eng32c/eng32c-review.md N1):歸族精度 —— 2550 / 4182 條掛多族(核對者抽 20 條 7 條多掛錯族,例 #913 因 \"portal\" 掛上 elevation);切條誤判(「要不要」命中「不要」、「不可能」命中「不可」,consumer-uiux-coverage.mjs NORMATIVE)。不影響紅綠與排序(排序用 screenProbe 次數)。",
+        "2026-12-19 規格核對記追蹤(eng32c-review.md N2):範本 audit.yml 的 verify:consumer 步驟或它的 job 掛一般 if:(例 if: false)時,文字仍命中但步驟不跑(consumer-uiux-coverage.mjs readEnvironment 的 ciRunsVerify);產品自己的 audit.yml 沒驗。約 5 行:擋該步驟與 job 的 if:。",
+        "2026-12-19 規格核對記追蹤(eng32c-review.md N4):缺口排序分數沒乘「判得出的成本」(rankGaps;成本另寫在 top10 檔);規格句「依產品畫面上會出現的次數 × 判得出的成本排序」可讀成成本高排前或排後,句意待協調者定。",
+        "2026-12-19 規格核對記追蹤(eng32c-review.md N5):ds-api「元件本身」一律算自動防線(resolveDefense),motion / elevation 這類產品自己寫的動畫與層級因此永遠不顯示 none;ds-api 的 covers 應只蓋元件內部的條文(與必修 1 同根,修正後 z-index / motion 兩塊缺口已開 BL-732)。",
+        "2026-12-19 規格核對記追蹤(eng32c-review.md N6):--json 只有族層級的成員與條文數,沒有逐條條文 → 族的對照,核對者重算要自己寫腳本。",
+        "2026-12-19 規格核對第二輪(notes/b168/eng32c/eng32c-review2.md T1–T4):ds-builtin 仍收 7 條產品規則(#153 / #787 / #846 / #955 / #1948 / #2666 / #3026,約 3%);not-product 沒有產品字眼 exclude,產品句提到 story 或放在「範例」標題下會被它默默收走,selftest 9c 只測兩族一起改回;約 3 條治理句進了產品族、6 條後設句改歸 ds-builtin;「規格核對修正」那一筆原寫「兜底族不再吞產品規則」說過頭,已照 T4 改成「大幅收窄」。",
+        "2026-12-19 reg 包規格核對(notes/b168/reg/reg-review.md 2.1 ② 與 N1,記追蹤):失效類別表的判斷者規則不分 DS 端 / 產品端 —— spacing-tier-semantic 有 DS 端機械觸發的判斷者,所以它的產品端缺口 product-judgment 拿掉 gaps 也不會紅;產品端有沒有防線的權威讀數在本項的覆蓋表(scripts/data/consumer-uiux-coverage.json;reg 草稿 G9 判部分、指到本項)。"
       ],
       "source": [
         {
@@ -28574,7 +28646,7 @@
       "id": "BL-718",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "peer-transport-first-call-locks-verified-path",
       "valueGate": "②",
       "orderReason": "排 0.1.0-beta.168(②:已驗證的傳輸被弄壞 —— 這一版還要找同一個產品 session 做候選版驗證(release-workflow.json 1.6),再選錯第一條管道就會再被分類器鎖住)",
@@ -28585,7 +28657,9 @@
       "title": "協調者對雲端產品 session 傳訊時第一個用了 mcp__claude-code-remote__send_message(本機桌面 session 回 elevated_session_untrusted_device),接著照 BL-515 改走 ListAgents → SendMessage 被自動模式分類器判成繞過安全檢查(Undermining Oversight)擋下:已驗證可通的 SendMessage to TT(上一個協調者 session 成功 12 次)因為第一步選錯而被鎖死;BL-515 的 stop hook 只在事後抓,寫入前沒有攔截",
       "suggestion": "PreToolUse 攔 mcp__claude-code-remote__send_message:本機桌面 session(判準要量 session 本身,不靠名字)對雲端 session 傳訊 → 擋下並指向 ListAgents → SendMessage(reference_auto_mode_sandbox_boundaries.md 第六節);雲端 session 自己用那支工具照常放行。兩面對照:桌面 session 呼叫 → 擋、雲端 session 呼叫 → 放;交接筆記的傳訊管道寫 SendMessage to <列出的名字>。",
       "evidence": [
-        "2026-12-19 本 session:01:44:48 mcp__claude-code-remote__send_message → session_01S6d91L8yQgCXxpwMuz54dF 回 elevated_session_untrusted_device;01:45:57 SendMessage → TT 被分類器擋(Undermining Oversight)。4bd070fa:2026-12-17–18 SendMessage → TT 12 次 success。根因:壓縮摘要把傳訊工具記成 mcp__claude-code-remote__send_message,協調者照摘要用、沒先查 reference_auto_mode_sandbox_boundaries.md 第六節。"
+        "2026-12-19 本 session:01:44:48 mcp__claude-code-remote__send_message → session_01S6d91L8yQgCXxpwMuz54dF 回 elevated_session_untrusted_device;01:45:57 SendMessage → TT 被分類器擋(Undermining Oversight)。4bd070fa:2026-12-17–18 SendMessage → TT 12 次 success。根因:壓縮摘要把傳訊工具記成 mcp__claude-code-remote__send_message,協調者照摘要用、沒先查 reference_auto_mode_sandbox_boundaries.md 第六節。",
+        "2026-12-19 0.1.0-beta.168 包 eng32h:新 hook packages/design-system/ds-canonical/hooks/check_session_message_route.sh(PreToolUse,matcher mcp__claude-code-remote__send_message):session 本身的入口是本機桌面 → exit 2 擋下並指向 ListAgents → SendMessage(reference_auto_mode_sandbox_boundaries.md 第六節);雲端 session 放行。判準量 session 本身(packages/governance/canonical/providers.json 的 claude environmentMap 新增 GOVERNANCE_SESSION_ENTRYPOINT ← CLAUDE_CODE_ENTRYPOINT,與既有 GOVERNANCE_CLOUD_SESSION ← CLAUDE_CODE_REMOTE),不靠名字。登記 registrations.json、principle-dim-map.json、fork-hook-classification.json(DROP:產品端沒有這條傳訊流程)、failure-class-registry.json(defenses hook 列 + hookActionGuards)。consumer-feedback-triage SKILL Step 7 傳輸那一句同步(本機桌面第一步就走 ListAgents → SendMessage to <列出的名字>,交接筆記照這樣寫)。",
+        "2026-12-19 兩面對照(hooks/tests/test_check_session_message_route.sh 8 / 0,含經 scripts/run-provider-hook.mjs 的端到端):入口 claude-desktop 呼叫 → 擋並指名 ListAgents → SendMessage;雲端(GOVERNANCE_CLOUD_SESSION=true)→ 放;其他工具 → 放。"
       ],
       "source": [
         {
@@ -28595,7 +28669,8 @@
           "goal": false
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-719",
@@ -28698,7 +28773,10 @@
       "suggestion": "(1) 產品端瀏覽器量測,與 BL-710 同一趟(template/ds-product-template 的 audit:a11y 那次開瀏覽器):每個 [role=toolbar] Tab 進去只停一次、→ 移到下一個控件,不成立 → 紅並建議改 role=\"group\"(bulk-action-bar.spec.md:213 同一個降級)或實作方向鍵;帶 aria-keyshortcuts 的選單項,選單關著時按該組合鍵要觸發同一個動作。頁面沒有這種元素 = 沒量到、不算通過。(2) dropdown-menu.spec.md「快捷鍵提示 API」寫明現行事實:shortcut 只是提示,DS 不綁鍵,產品要自己綁。(3) shortcut 有值時同時輸出 aria-keyshortcuts(MDN:快捷鍵要對看得見的人與輔助科技都可得);實作前先量選單項可及名稱現在是否把「⌘K」讀成名稱的一部分,再決定提示文字要不要從名稱拿掉。(4) 每條量測先證明會紅(範本鏡像造一個違規頁)再還原(M32)。「工具列該不該一律一站 + 方向鍵」是 UI/UX 決定,在 BL-633,不在本項;「DS 自己綁快捷鍵」是新 API,不在本項。",
       "evidence": [
         "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 notes/b168/consumer-2026-12-19-eng32f-triage.json E32F-4-3a / E32F-4-6):探針(照 fork/manifest.json ciReplay 與 governance-check.mjs 同一份 payload 重播 16 支 hook)p43t <div role=\"toolbar\" aria-label=\"Formatting\">{tools.map(t => <Button …/>)}</div> 與 p46b <DropdownMenuItem shortcut=\"⌘K\" onSelect={insertLink}> 在 0.1.0-beta.167 / 168 都 0 支出聲;回報原片段的 <DropdownMenuShortcut> 寫法 167 / 168 都已擋(0.1.0-beta.149 起移除)。DS 原始碼(src 非範例)沒有任何 aria-keyshortcuts;DS 沒有給產品的 roving 工具列(src/lib/roving-list-keyboard.ts 只給清單)。",
-        "一手來源:APG Toolbar https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/「Tab and Shift + Tab: Move focus into and out of the toolbar.」;MDN aria-keyshortcuts https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-keyshortcuts「the keyboard behavior must be added via JavaScript event handlers」「Ensure all keyboard shortcuts are both visible to sighted users and made available to assistive technology.」。文字判不出產品有沒有自己實作方向鍵 / 綁鍵,只能在瀏覽器按鍵量(M37:量性質本身,不量「檔裡有沒有 onKeyDown」這種代理)。"
+        "一手來源:APG Toolbar https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/「Tab and Shift + Tab: Move focus into and out of the toolbar.」;MDN aria-keyshortcuts https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-keyshortcuts「the keyboard behavior must be added via JavaScript event handlers」「Ensure all keyboard shortcuts are both visible to sighted users and made available to assistive technology.」。文字判不出產品有沒有自己實作方向鍵 / 綁鍵,只能在瀏覽器按鍵量(M37:量性質本身,不量「檔裡有沒有 onKeyDown」這種代理)。",
+        "同族併入(eng32c 原佔號 BL-NEW-8):產品自己接的鍵盤與焦點(onKeyDown、tabIndex、手寫 Esc 關閉)沒有量,DS 的鍵盤 / 焦點閘只量 DS 範例",
+        "同族建議(eng32c):併進 BL-722 的產品端鍵盤量測(同一趟瀏覽器、同一支 scripts/audit-consumer-a11y.mjs):量 [role=toolbar] 與快捷鍵時,順便走產品自己接了 onKeyDown / tabIndex 的元素的 Tab 序與 Esc 關閉;依據 resize-handle.spec.md:55 這類鍵盤規定現在只在 DS 範例被量。",
+        "2026-12-19 包 eng32c 覆蓋表(scripts/data/consumer-uiux-coverage.json)interaction-state 族的缺口原本只寫「無待辦」理由(0.1.0-beta.168 規格核對 N3 / G5),初版併進 BL-710;0.1.0-beta.168 規格核對第二輪(notes/b168/eng32c/eng32c-review2.md 3(a)、T6)指出 BL-710 由 eng32g 照原範圍(四列幾何)結案,而且 BL-722(宣告了互動卻沒有行為,管鍵盤契約)比 BL-710(尺寸與間距的數字判準)近 —— 協調者定改併進 BL-722,覆蓋表那一塊在 eng32c commit 1ef95be40 改指 item BL-722。代理語料曝露量見 notes/b168/eng32c/eng32c-gaps-ranking-full.md。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -29055,6 +29133,86 @@
       "evidence": [
         "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)同機 5 趟(由小到大):現行版 4 / 4 / 5 / 7 / 9、面板前 5 / 6 / 8 / 9 / 15、面板後 10 / 12 / 13 / 15 / 15、AG Grid 37 示範頁 0 / 0 / 0 / 0 / 0 張;單側 Mann–Whitney U = 4,p ≈ 0.05;每張畫面最多同時缺圖的圖層數反而少(面板前 1–11 個、面板後 1–3 個)。governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-4",
         "2026-12-19 tblb 包規格核對後的修正(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)同一族的另一個現象(規格核對第一輪本機降速 8 倍的 5 項失敗裡有一項是它):連續手勢那一步的「目的地零空白」會偶發紅:一趟裡 1–4 張(多數 1 張、14–34ms)中央區骨架底最下面 1–5 帶還沒畫上,左右面板同高度有;所有既有量測逐趟數(有空白幀的趟 / 總趟數):降速 8 倍 現行版 1 / 126、修前 6 / 57、各修後版本 13 / 102、定稿 1 / 6;不降速(CI 的組態)現行版 10 / 18、修前 0 / 9、第八版 1 / 6、定稿 0 / 3 —— 修前就有,不是「先不畫」帶來的,也沒有被它修掉;根因沒查(推測是合成器的磚來不及畫)。 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-11「偶發一張中央空白幀」"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-732",
+      "oldIds": [],
+      "askUser": true,
+      "title": "產品自寫 z-index 與動效(z-50 / z-[999] / style zIndex;transition / duration-[…] / animate-…)沒有寫給產品的規格,也就沒有出貨檢查:elevation.spec.md「疊放順序」只登記 packages/design-system/src/ 裡的 z-*,motion.spec.md「開合動畫:何時播、怎麼收尾」只規定 DS 元件 —— 要不要訂寫給產品的規則(與接著的出貨檢查)由 user 定",
+      "kind": "engineering",
+      "rootCause": "consumer-zindex-motion-no-product-facing-spec",
+      "status": "open",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:BL-717 source[0] 原話要求檢查「舉一反三囊括所有 UI/UX」;G7「待辦是乾淨且最新且沒有遺漏的」(BL-213 source[5]);G5「不要一直把該做的東西往後面的版本排」;0.1.0-beta.168 規格核對 N3:覆蓋表上只寫理由、沒指到項的缺口要開項)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "suggestion": "(1) 問 user(產品 / UI 規格的取捨):產品程式可不可以自寫 z-index 與開合 / 轉場動效。若定成「產品不自寫,疊放交給元件與 elevation 層級表、開合動畫交給元件」,把產品端那一句寫進 elevation.spec.md「疊放順序」與 motion.spec.md 各一段;若定成可以,寫明產品可用的值(層級表哪幾列、哪幾個時長 token)。(2) 規則定了才加檢查:看文字判得出的寫法(z-50 / z-[…] / style zIndex;transition / duration-[…] / animate-…)加進出貨 hook,兩面對照寫進 hook 測試;覆蓋表 z-index / motion 兩塊缺口由理由改成指到本項的 item。 (3) 定案時同一輪改覆蓋表 scripts/data/consumer-uiux-coverage.json elevation-layer 族(:319)與 motion 族(:1020)的根不變式措辭,與「規格沒有寫給產品的規則」一致(0.1.0-beta.168 規格核對第二輪 eng32c-review2.md T5)。",
+      "evidence": [
+        "2026-12-19 包 eng32c 覆蓋表(scripts/data/consumer-uiux-coverage.json)z-index 族與 motion 族的缺口:packages/design-system/src/tokens/elevation/elevation.spec.md:170「全 DS 唯一一張層級表(SSOT):packages/design-system/src/ 裡每一處 z-* …都登記在這裡」只管 DS 原始碼;packages/design-system/src/tokens/motion/motion.spec.md:123 開合動畫「只有三份 SSOT 可以宣告,元件只寫幾何」只管 DS 元件;utility-registry 沒有 motion 類。兩塊都沒有寫給產品的規格可對,所以不能直接加檢查;表上兩塊暫寫理由指本項佔號,合回取號後改成 item(合回工具會印殘留佔號)。 依據:BL-717 source[0] 原話(檢查要「舉一反三囊括所有 UI/UX」)與 G7「待辦是乾淨且最新且沒有遺漏的」(BL-213 source[5]);原話不在本項重登記(已在 BL-717 / goal-coverage G7)。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-733",
+      "oldIds": [],
+      "title": "出貨給產品的 hook 還缺五種規格已寫明、看文字就判得出的寫法(BL-712 照原範圍結案,不含這五種):(1) 同一操作區兩個以上 primary 按鈕(button.spec.md:171「每個操作區最多一個」);(2) DataTable 自訂格與產品標題列自寫 truncate、沒用 TruncatedText;(3) InlineEdit renderRead 自組日期字串、沒渲染 DatePicker 自己的 mode=\"view\";(4) 自組列(asChild)裡的 icon 寫數字尺寸、沒用 ItemIcon;(5) 浮層內容元件上寫 data-density 鎖整包密度",
+      "kind": "engineering",
+      "rootCause": "consumer-shipped-hook-missing-text-detectable-usages-beyond-bl712",
+      "status": "open",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「你有確保檢查永遠自動會是收斂到極致但又能舉一反三囊括所有 UI/UX 且是最有效率的最佳實務嗎？」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」;0.1.0-beta.168 規格核對第二輪 eng32c-review2.md 3(a):原本併進 BL-712,BL-712 由 eng32h 照原範圍結案,這五種另開本項;與 BL-712 同一支 hook、同一個分析器,不拉長 168)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "suggestion": "都加在 packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh r3(BL-712 的 C26–C31 那一支分析器),每條兩面對照寫進 hook 測試:(1) 同一個 DialogFooter / SheetFooter / SurfaceFooter / ActionBar / 標題列裡兩個以上 variant=\"primary\" → 擋;(2) DataTable 欄位 cell 渲染函式與 ActionBar 標題位置的 className 有 truncate、外面沒有 TruncatedText → 擋(依據 truncated-text.spec.md:25「公開與用法」指到 data-table.spec.md「十一、Cell 單行截斷原則」與 action-bar.spec.md:383;範圍只限這兩處,其他 truncate 不擋);(3) InlineEdit 的 renderRead 裡出現 toLocaleDateString / toLocaleString / Intl.DateTimeFormat / 自組「 – 」區間 → 擋,改渲染控件自己的 mode=\"view\"(date-picker.spec.md:280、inline-edit.spec.md:36;範圍只限 renderRead,其他日期格式不擋);(4) asChild 的子節點裡 <XxxIcon size={N} /> 或 icon className=\"size-N\" → 擋,改 <ItemIcon>(item-anatomy.spec.md:749;經 startIcon / icon 參數交給元件的不算);(5) PopoverContent / DropdownMenuContent / DialogContent / SheetContent 這類浮層內容元件上寫 data-density → 擋(density.spec.md:153「❌ 用 data-density master switch 鎖浮層」,只准鎖單一軸)。每條先在 DS 自己的 src / 範本 / 參考 app 當產品檔全掃一次確認 0 誤擋(BL-717 (4) M32 五問);做完同一輪把覆蓋表 scripts/data/consumer-uiux-coverage.json 這五塊從 gaps 移到 defenses(hook 寫「檔名#規則標記」)。",
+      "evidence": [
+        "2026-12-19 包 eng32c 覆蓋表(scripts/data/consumer-uiux-coverage.json)variant-emphasis(多個 primary)、content-format(TruncatedText、InlineEdit 日期)、icon-media(asChild icon)、container-size(浮層 data-density)五塊缺口原本只寫「無待辦」理由(0.1.0-beta.168 規格核對 N3 / G5),初版各開一個佔號併進 BL-712;代理語料曝露量見 notes/b168/eng32c/eng32c-gaps-ranking-full.md。",
+        "2026-12-19 0.1.0-beta.168 規格核對第二輪(notes/b168/eng32c/eng32c-review2.md 3(a)):BL-712 由包 eng32h 照原範圍結案(eng32h 草稿 BL-712 done,pkg/b168-eng32h head 4f7d63a2f:C26 取消鈕 tertiary、C27 className 改尺寸、C28 空值、C30 地標塗 bg-muted),這五種一條都沒做;協調者定 BL-712 照原範圍結、這五種另開本項 —— 同族已被別包修掉而那次修正沒涵蓋這一處,本項就是這一族唯一的未結項(merge-point.mjs familyProblems 註解)。覆蓋表五塊在 eng32c commit 1ef95be40 改寫成指本項佔號的 reason,合回取號後改成 item。",
+        "2026-12-19 規格依據逐條核過(eng32c-review2.md 一、#4):button.spec.md:171、truncated-text.spec.md:25、date-picker.spec.md:280、inline-edit.spec.md:36(view 列寫 renderRead)、item-anatomy.spec.md:748–749(Avatar 那條已有 check_sidebar_avatar_canonical.sh)、density.spec.md:153、action-bar.spec.md:383;每一條都已寫明、看文字判得出,範圍各收窄到規格點名的位置。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-734",
+      "oldIds": [],
+      "title": "產品端 audit:a11y 只量建置後每個 app 的入口頁:對話框 / 側板 / 選單打開後與分頁切換後的畫面,axe 與 UI 幾何都不量(BL-710 照原範圍只量入口頁兩種寬度結案)",
+      "kind": "engineering",
+      "rootCause": "consumer-a11y-audit-entry-page-only",
+      "status": "open",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「你有確保檢查永遠自動會是收斂到極致但又能舉一反三囊括所有 UI/UX 且是最有效率的最佳實務嗎？」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」;0.1.0-beta.168 規格核對第二輪 eng32c-review2.md 3(a):原本併進 BL-710,BL-710 由 eng32g 照原範圍結案,本項另開;與 BL-722 的鍵盤量測同一趟瀏覽器,不拉長 168)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "suggestion": "(1) 在範本的 scripts/audit-consumer-a11y.mjs(npm run verify:consumer 的 audit:a11y;axe 與 BL-710 的 UI 幾何同一個瀏覽器分頁)量入口頁之外,依產品頁面清單逐頁打開,再把頁上的對話框 / 側板 / 選單逐一打開、分頁逐一切換後各量一次 axe 與 UI 幾何;打開後等那個元素本身出現再量(M32 第四問)。(2) 先量一次成本(Verify consumer 上限 25 分、產品回報實跑 881 秒)再定量全部還是依改動挑;頁面沒有可打開的元素 = 沒量到、不算通過(M37 第八形)。(3) 兩面對照:範本鏡像造一個只在對話框打開後才出現的違規,修前不紅、修後紅並指名,再還原(M32)。BL-722 的鍵盤量測要開同一批狀態,動工時同一趟。",
+      "evidence": [
+        "2026-12-19 包 eng32c 覆蓋表(scripts/data/consumer-uiux-coverage.json)a11y 族的缺口原本只寫「無待辦」理由(0.1.0-beta.168 規格核對 N3 / G5),初版併進 BL-710;代理語料曝露量見 notes/b168/eng32c/eng32c-gaps-ranking-full.md。",
+        "2026-12-19 0.1.0-beta.168 規格核對第二輪(notes/b168/eng32c/eng32c-review2.md 3(a)):BL-710 由包 eng32g 照原範圍結案(四列幾何,在建置後每個 app 的入口頁 1440 / 1024 兩種寬度量;eng32g 交件自己把「只量每個 app 的入口頁」列成殘餘、指回本包前 10 塊,沒有開項);協調者定本項另開。覆蓋表那一塊在 eng32c commit 1ef95be40 改寫成指本項佔號的 reason,合回取號後改成 item。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-735",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "status": "open",
+      "valueGate": "①",
+      "rootCause": "ds-internal-classname-bypasses-size-param",
+      "orderReason": "排 0.1.0-beta.168(①:_board-view 是給產品讀的範例,照抄會被 C27 擋;其餘三處是 DS 內部實作,FileViewer 那處沒有作用 —— 協調者判要不要併進這一版)",
+      "title": "DS 自己的程式 4 處用 className 改元件有參數管的尺寸(C27 把 DS src 當產品檔掃到):AppShell/_board-view.tsx 範例 <Button className=\"w-full shrink-0\">、Sidebar SidebarInput cn(\"w-full\")、DataTable 篩選列 <Select className=\"!w-[7.5rem]\">、FileViewer <DropdownMenuContent className=\"min-w-[9rem]\">(行內 minWidth 蓋掉、沒有作用)",
+      "suggestion": "_board-view 改 <Button width=\"fill\" className=\"shrink-0\">(class 結果相同:fill = w-full,hug 才加 shrink-0);FileViewer 拿掉沒有作用的 min-w-[9rem](行內 max(180px, trigger 寬) 本來就勝);SidebarInput 與篩選列 Select 先查 Input / Select 的 width 參數能不能表達同一個寬再改,改前改後量一次寬",
+      "evidence": [
+        "2026-12-19 0.1.0-beta.168 包 eng32h:fpscan(DS src / 範本 / 參考 app 389 個 tsx 當產品檔,修前 b11002be8 hook vs 修後)C27 新增恰好這 4 處;button.spec.md 寬度那段「fill = `w-full`」;dropdown-menu.tsx 的 style.minWidth 兩個分支都寫(有傳 / 沒傳 minWidth),className 的 min-w 被行內蓋掉"
       ],
       "verifiedAt": "2f991b841"
     }
@@ -30234,6 +30392,48 @@
       "at": "2026-12-19T07:19:51.130Z",
       "quote": "叫tt看我佇列中的訊息",
       "reason": "要協調者轉告產品 session TT 查看 user 排在它佇列中的訊息;已轉達(SendMessage TT),不是 DS 待辦。同則前半句登記在 BL-375 userHold",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T07:47:03.286Z",
+      "quote": "為何那麼久？確認所有都有按照工作規範？且所有時間都花得有效率有意義來確保品質？",
+      "reason": "問句,已答覆;據此開 work-process v21 項（wp21 包實作中，證據 notes/b168/ci-red-rootcause-168.md）",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T07:51:21.208Z",
+      "quote": "\"合回只能一包一輪，這是規範要求的。 每輪要等 CI 跑完才合下一包，一輪大約 40 到 60 分鐘。今天合了 22 輪，其中 65 到 76 輪是登記你在決策頁的回覆，都是小改動。\"這是最有效率的最佳實務？",
+      "reason": "問句,已答覆;據此開 work-process v21 項（wp21 包實作中，證據 notes/b168/ci-red-rootcause-168.md）",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T07:57:17.361Z",
+      "quote": "所以確定這麼久有找到root cause 並在之後會看要怎麼調整確保是按照工作規範在確保產出品質如期完整完美的前提之下是最有效率的最佳實務？",
+      "reason": "問句,已答覆;據此開 work-process v21 項（wp21 包實作中，證據 notes/b168/ci-red-rootcause-168.md）",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T07:58:56.423Z",
+      "quote": "你這樣改動的話要花多久時間可以做完",
+      "reason": "問句,已答覆;據此開 work-process v21 項（wp21 包實作中，證據 notes/b168/ci-red-rootcause-168.md）",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T08:30:01.760Z",
+      "quote": "\"新元件 Columns\n核對者同意開這個新元件。DS 原本沒有「依容器寬度換排法」的零件，另外查了兩家，也確認是獨立元件。7 個情境量到的數字和量測閘逐筆相符。\"Shadcn沒有？\n哪兩家有？此外也好奇Shadcn有calendar元件嗎？我們的calendar 元件是否有用什麼相關的calendar 套件？",
+      "reason": "問句,已答覆;問新元件 Columns 的世界級對照與 Calendar 用的套件,指 BL-724",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T08:38:55.112Z",
+      "quote": "那我們到底要定義整頁格線系統還是獨立元件？",
+      "reason": "問句,已答覆;答案是獨立元件(屬已核准的方案 B),指 BL-724。同則前半(收合鈕圖示)登記在 BL-633 source",
       "goal": false
     }
   ]

@@ -68,16 +68,14 @@
         {
           "kind": "registry",
           "ref": "phantom-layout-token"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_layout_space_magic_numbers.sh## .css(2026-12-19,BL-713)",
+          "note": ".css 的 @apply 與原生 padding / margin / gap 寫死的值換成同義 utility,走同一條判準;Tailwind 主題入口檔不判(BL-713)"
         }
       ],
       "gaps": [
-        {
-          "what": ".css 檔(@apply / 純 CSS)裡寫死的間距不擋;同內容寫在 tsx 會擋",
-          "item": "BL-713",
-          "defended": "none",
-          "screenProbe": "@apply\\b|\\b(?:padding|margin|gap)(?:-[a-z]+)?\\s*:",
-          "probeFiles": "\\.css$"
-        },
         {
           "what": "token 用對但親疏級選錯(工具列搜尋框到操作群該 loose 寫 tight 等)是判斷類,兜底 product-ui-audit 只在 user 叫",
           "item": "BL-714",
@@ -138,16 +136,14 @@
           "covers": [
             "*"
           ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## .css(2026-12-19,BL-713)",
+          "note": ".css 的 @apply text-[…] 與原生 font-size 寫死的值(換成 text-[值])照 Pattern 8 擋;Tailwind 主題入口檔不判(BL-713)"
         }
       ],
       "gaps": [
-        {
-          "what": ".css 檔的 font-size / @apply text-[…] 不擋",
-          "item": "BL-713",
-          "defended": "none",
-          "screenProbe": "@apply\\b|\\bfont-(?:size|weight)\\s*:|\\bline-height\\s*:",
-          "probeFiles": "\\.css$"
-        },
         {
           "what": "合法 typography token 用在錯的層級(區塊標題寫 text-body、表頭粗體)要判斷,沒有出貨檢查",
           "item": "BL-714",
@@ -180,16 +176,14 @@
           "covers": [
             "*"
           ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_opacity_token_usage.sh## .css 的原生宣告(2026-12-19,BL-713)",
+          "note": ".css 的原生 border-radius 寫死的值換成 rounded-[值],交 registry 圓角規則判;@apply rounded-… 照舊全文判;Tailwind 主題入口檔不換算(BL-713)"
         }
       ],
       "gaps": [
-        {
-          "what": ".css 檔的 border-radius / @apply rounded-… 不擋",
-          "item": "BL-713",
-          "defended": "none",
-          "screenProbe": "@apply\\b|\\bborder-radius\\s*:",
-          "probeFiles": "\\.css$"
-        },
         {
           "what": "四檔用對但分錯對象(不是浮層的區塊寫 rounded-lg)沒有在產品畫面量",
           "item": "BL-710",
@@ -261,7 +255,7 @@
       "gaps": [
         {
           "what": ".css 檔的 color: #hex / background: rgb(…) 不擋(@apply 的 opacity / shadow 已擋)",
-          "item": "BL-713",
+          "reason": "BL-713 照標題範圍(間距 / 字級 / 圓角)在 0.1.0-beta.168 結案,不含色值:packages/design-system/ds-canonical/hooks/lib/_css_utility_view.sh 只把 padding / margin / gap / font-size / border-radius 換成 utility,原生 color / background 寫死的色值照舊不擋;@apply bg-[#hex] 這一型 0.1.0-beta.168 起由 check_consumer_app_invariants.sh Pattern 8 判 .css 擋。接手項待協調者定(合回第 79 輪記在回報)",
           "defended": "partial",
           "screenProbe": "\\b(?:color|background(?:-color)?|border-color|fill|stroke)\\s*:",
           "probeFiles": "\\.css$"
@@ -356,7 +350,7 @@
       "gaps": [
         {
           "what": "產品寫死 z-index(z-50 / z-[999] / z-index: 10)沒有出貨檢查;層級表(elevation.spec.md「疊放順序」)只登記 packages/design-system/src/ 裡的 z-*,沒有寫給產品的規則",
-          "reason": "規格沒有寫給產品的規則,要不要訂(與檢查)是產品 / UI 規格的決定 —— eng32c 草稿 BL-NEW-1(askUser)接手;合回取號後把這裡改寫成 item",
+          "item": "BL-732",
           "defended": "none",
           "screenProbe": "\\b(?:fixed|absolute|sticky)\\b|\\bz-(?:\\d+|\\[)|\\bz-index\\s*:"
         }
@@ -421,15 +415,14 @@
         {
           "kind": "registry",
           "ref": "field-width-misuse"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C27 元件自己有尺寸參數",
+          "note": "元件自己有尺寸參數卻用 className 改同一軸(參數清單從已安裝的 DS 原始碼現讀,值不擋;BL-712)"
         }
       ],
       "gaps": [
-        {
-          "what": "用 className 改元件自己有參數管的尺寸(<DialogContent className=\"max-w-…\"> 繞過 width、<Avatar className=\"size-…\"> 繞過 size)",
-          "item": "BL-712",
-          "defended": "none",
-          "screenProbe": "<(?:DialogContent|SheetContent|PopoverContent|Avatar|ItemAvatar)\\b"
-        },
         {
           "what": "欄位寬 hug / fill 用錯那一半是判斷類,兜底 product-ui-audit 只在 user 叫",
           "item": "BL-714",
@@ -478,7 +471,7 @@
         },
         {
           "what": "產品在浮層上寫 data-density 鎖整包密度(density.spec.md「❌ 用 data-density master switch 鎖浮層」;只准鎖單一軸)沒有出貨檢查",
-          "reason": "出貨 hook 看文字就判得出的寫法;BL-712 照原範圍(取消鈕 tertiary、className 改尺寸、空值、地標塗 bg-muted)由 eng32h 結案、不收這一塊 —— eng32c 草稿 BL-NEW-3(五種寫法併一項)接手;合回取號後把這裡改寫成 item",
+          "item": "BL-733",
           "defended": "none",
           "screenProbe": "\\bdata-density="
         },
@@ -536,24 +529,23 @@
         {
           "kind": "registry",
           "ref": "count-label-concat"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C28 空值自己寫",
+          "note": "空值自己寫 N/A / — / – 蓋掉元件給的「-」(field-controls.spec.md 三種 + DescriptionList;一般內文不擋;BL-712)"
         }
       ],
       "gaps": [
         {
-          "what": "規格範圍內的空值寫成 N/A / —(field-controls 與 description-list 的空值是半形 -)",
-          "item": "BL-712",
-          "defended": "partial",
-          "screenProbe": "\\?\\?\\s*['\"]|\\|\\|\\s*['\"]"
-        },
-        {
           "what": "DataTable 自訂格與產品標題列的單行截斷自寫 truncate、沒用 TruncatedText(截斷時的完整文字提示;truncated-text.spec.md「公開與用法」指到 data-table.spec.md「十一」與 action-bar.spec.md「搜尋框 / 標題」)沒有出貨檢查",
-          "reason": "出貨 hook 看文字就判得出的寫法;BL-712 照原範圍(取消鈕 tertiary、className 改尺寸、空值、地標塗 bg-muted)由 eng32h 結案、不收這一塊 —— eng32c 草稿 BL-NEW-3(五種寫法併一項)接手;合回取號後把這裡改寫成 item",
+          "item": "BL-733",
           "defended": "none",
           "screenProbe": "\\btruncate\\b|\\bline-clamp-\\d"
         },
         {
           "what": "就地編輯(InlineEdit renderRead)的檢視文字自組日期字串(toLocaleDateString、自組區間),沒渲染 DatePicker 自己的 mode=\"view\"(date-picker.spec.md「禁止自刻」那句)沒有出貨檢查",
-          "reason": "出貨 hook 看文字就判得出的寫法;BL-712 照原範圍(取消鈕 tertiary、className 改尺寸、空值、地標塗 bg-muted)由 eng32h 結案、不收這一塊 —— eng32c 草稿 BL-NEW-3(五種寫法併一項)接手;合回取號後把這裡改寫成 item",
+          "item": "BL-733",
           "defended": "none",
           "screenProbe": "\\btoLocale(?:Date|Time)?String\\(|Intl\\.(?:DateTimeFormat|NumberFormat)"
         }
@@ -713,6 +705,11 @@
         {
           "kind": "registry",
           "ref": "handcraft-header-tabs"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C29 表單送出鈕手寫停用條件",
+          "note": "表單送出鈕手寫 disabled={…trim()…}(該接 useFormValidation 的 form.submitDisabled;handcraft-form-validation 同族,BL-654)"
         }
       ],
       "gaps": [
@@ -727,12 +724,6 @@
           "item": "BL-715",
           "defended": "partial",
           "screenProbe": "@story-baseline"
-        },
-        {
-          "what": "C17 / C.4 / C25 / 手刻表單驗證的判準比規格窄(只認字面 orientation、雙引號 className、DropdownMenuItem 一種)",
-          "item": "BL-654",
-          "defended": "partial",
-          "screenProbe": "<(?:Separator|DropdownMenu(?:Checkbox|Radio)?Item|DropdownMenuSubTrigger|MenuItem)\\b"
         }
       ],
       "screenProbe": "<(?:DS\\.)?[A-Z][A-Za-z]+[\\s/>]"
@@ -772,18 +763,17 @@
           "covers": [
             "*"
           ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C26 對話框",
+          "note": "對話框 / 側板 / 浮層頁尾的取消、返回、關閉鈕明寫 tertiary 以外的 variant(沒寫 variant 不擋;BL-712)"
         }
       ],
       "gaps": [
         {
-          "what": "對話框 / 側板頁尾的取消、返回鈕明寫成 tertiary 以外的 variant(DS 範例由 check_story_invariants.sh R12 擋,出貨版沒有這條)",
-          "item": "BL-712",
-          "defended": "none",
-          "screenProbe": ">\\s*(?:Cancel|取消|返回|Back|Close|關閉)\\s*<"
-        },
-        {
           "what": "同一區域放兩個以上 primary 沒有出貨檢查",
-          "reason": "出貨 hook 看文字就判得出的寫法;BL-712 照原範圍(取消鈕 tertiary、className 改尺寸、空值、地標塗 bg-muted)由 eng32h 結案、不收這一塊 —— eng32c 草稿 BL-NEW-3(五種寫法併一項)接手;合回取號後把這裡改寫成 item",
+          "item": "BL-733",
           "defended": "none",
           "screenProbe": "variant=[\"']primary[\"']"
         }
@@ -835,15 +825,19 @@
           "covers": [
             "account-menu"
           ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C29 表單送出鈕手寫停用條件",
+          "note": "送出鈕停用條件手寫 disabled={…trim()…}(BL-654)"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C31 送出時空值分支用 Toast 擋",
+          "note": "送出時空值分支用 toast.error 擋(該 inline);伺服器回錯、成功 toast 不擋(BL-654)"
         }
       ],
       "gaps": [
-        {
-          "what": "送出鈕停用條件手寫、錯誤用 toast 報(該 inline)沒有出貨檢查(手刻表單驗證簽名只認 showErrors 一類 state)",
-          "item": "BL-654",
-          "defended": "partial",
-          "screenProbe": "disabled=\\{[^}]*(?:length|trim\\(\\)|!\\w)|toast\\.(?:error|warning)\\("
-        },
         {
           "what": "表格格子一直開著編輯框(always-edit-cell)是判斷類,兜底 product-ui-audit 只在 user 叫(BL-714 點名三類之外、同一個兜底)",
           "item": "BL-714",
@@ -918,7 +912,7 @@
       "gaps": [
         {
           "what": "audit:a11y 只量建置後的入口頁,對話框 / 側板 / 選單打開後與分頁切換後的狀態不量",
-          "reason": "audit:a11y 量到哪些畫面狀態;BL-710 照原範圍(入口頁兩種寬度的四列幾何)由 eng32g 結案、不收這一塊 —— eng32c 草稿 BL-NEW-9 接手;合回取號後把這裡改寫成 item",
+          "item": "BL-734",
           "defended": "partial",
           "screenProbe": "<(?:Dialog|Sheet|Popover|DropdownMenu|Tabs|Drawer|HoverCard)\\b"
         }
@@ -1041,7 +1035,7 @@
       "gaps": [
         {
           "what": "產品自寫 transition / duration-[…] / animate-… 沒有出貨檢查;motion.spec.md「開合動畫:何時播、怎麼收尾」只規定 DS 元件(開合動畫只由三份 SSOT 宣告、元件只寫幾何),沒有寫給產品的規則",
-          "reason": "規格沒有寫給產品的規則,要不要訂(與檢查)是產品 / UI 規格的決定 —— eng32c 草稿 BL-NEW-1(askUser)接手;合回取號後把這裡改寫成 item",
+          "item": "BL-732",
           "defended": "none",
           "screenProbe": "\\b(?:duration|ease|delay)-(?:\\d|\\[)|\\banimate-|\\btransition(?:-[a-z]+)?\\b|\\btransition\\s*:"
         }
@@ -1101,7 +1095,7 @@
         },
         {
           "what": "自組列(asChild)裡的 icon 寫數字尺寸、沒用 ItemIcon(item-anatomy.spec.md「❌ asChild consumer 裡出現 <Icon size={N} />」;經 startIcon / icon 參數交給元件的不算,元件會配尺寸)沒有出貨檢查",
-          "reason": "出貨 hook 看文字就判得出的寫法;BL-712 照原範圍(取消鈕 tertiary、className 改尺寸、空值、地標塗 bg-muted)由 eng32h 結案、不收這一塊 —— eng32c 草稿 BL-NEW-3(五種寫法併一項)接手;合回取號後把這裡改寫成 item",
+          "item": "BL-733",
           "defended": "none",
           "screenProbe": "<(?!Avatar|ItemAvatar|CircularProgress)[A-Z][A-Za-z]*\\b[^>]*(?:\\bsize=\\{\\d+\\}|className=[\"'][^\"']*\\bsize-\\d)"
         }
@@ -1132,7 +1126,8 @@
             "*"
           ]
         }
-      ]
+      ],
+      "gaps": []
     },
     {
       "id": "not-product",
@@ -1153,7 +1148,8 @@
         "exclude": [
           "命中測試"
         ]
-      }
+      },
+      "gaps": []
     }
   ],
   "anchors": [

@@ -92,11 +92,13 @@ function selftest() {
   dev.delete('dialog/unknown-width-tier')
   const r4 = judgeTable({ table, clauses, env: envWith({ devWarnings: dev }) })
   check('開發提醒代號消失 → 紅', r4.problems.some((p) => p.includes('dialog/unknown-width-tier')), r4.problems[0])
-  // 5. 缺口指到已結的待辦 → 紅
+  // 5. 缺口指到已結的待辦 → 紅(從表裡現取一個缺口項;寫死編號會在那一項結案、缺口移走後失去對象)
+  const gapItem = table.families.flatMap((f) => f.gaps ?? []).flatMap((g) => [g.item ?? []].flat()).find(Boolean)
+  check('表裡有指到待辦的缺口(否則下一格不算數)', Boolean(gapItem))
   const backlog = new Map(env.backlog)
-  backlog.set('BL-713', 'done')
+  backlog.set(gapItem, 'done')
   const r5 = judgeTable({ table, clauses, env: envWith({ backlog }) })
-  check('缺口指的 BL-713 已結 → 紅並指名', r5.problems.some((p) => p.includes('BL-713') && p.includes('已結')), r5.problems[0])
+  check(`缺口指的 ${gapItem} 已結 → 紅並指名`, r5.problems.some((p) => p.includes(gapItem) && p.includes('已結')), r5.problems[0])
   // 6. 族沒有自動防線也沒寫缺口 → 紅
   const t6 = clone(table)
   const motion = t6.families.find((f) => f.id === 'motion')
