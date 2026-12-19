@@ -9,6 +9,9 @@
 // CI 第一次讀回連續沒綠、每個合回點有沒有紀錄、CI 時間餘裕)都要有一項未結待辦的 evidence 有一條整條等於它的鍵,否則不合併
 // (BL-313 閉合;點名 = openItemsNaming;判定 = defenseFindings + defenseMergeStop,
 // 停點登記在 infra/governance/release-workflow.json 合併那一步的 stops)。規則正本仍是 rule-placement.md「觸發層級」。
+// 例外(BL-719):每版目標覆蓋核對那一段(目標缺口表讀不到、這一版沒核對、模型不對、基準不是最終 head、逐句判定沒達標、缺口接手項沒做完)
+// 出的每一項發現點名不能放行(untrackable)—— work-process.md「合回點」寫的是「沒有這一版的紀錄 → `release:auto` 合併前停」,
+// 而未結待辦是 AI 寫得出來的,點名就放行等於 AI 自己替「目標沒達標」背書;只有重做核對、把接手項做完、或寫上 user 原話同意延後才解。
 //
 // 合回點紀錄的 M37 三問(classifyMergePoints / mergePointCovers;2026-12-07 再驗 B):
 // (1) 要保證的性質(work-process.md「合回點」逐字):「每個合回點記一次實測」。一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次:
@@ -21,6 +24,28 @@
 //     (b) 合回不用 merge commit(cherry-pick / rebase / fast-forward)—— 分支上沒有東西可對,讀者看不到那個合回點;
 //     (c) head 記了但沒推、CI 沒讀它 —— 讀者不讀 GitHub,ci.runId 只驗是數字。三種都要協調者照 work-process 記才成立。
 //     缺紀錄的發現鍵帶讀數(最新一個沒被涵蓋的 merge commit / 這一版版號 / 讀不到時帶 HEAD):點名一次之後再缺,讀數就變、再停一次。
+//
+// 每版目標覆蓋核對綁最終 head、目標達標才放行的 M37 三問(BL-719 (1)(2);readGoalReviewBase / goalReviewVerdicts / goalGapHandover):
+// (1) 要保證的性質(BL-719 source[0] 逐字):「請務必確保任務完成後，我原話的所有目標都會達標」。拆成兩件:
+//     (a) 這一版最後那次覆蓋核對看過這一版每一包的成果 —— 核對的基準 commit 包含這一版每一個包的合回 merge commit(協調者記帳與核對自己那一輪除外);
+//     (b) goals 裡每一句現行目標(合理 / 部分合理、沒被取代)在那次核對判「滿足」,判部分 / 違反的指到這一版已 done 的項;
+//         目標缺口表每一列的接手項這一版 done,或帶 user 原話同意延後。
+// (2) 實際拿來判的值:(a) review.base(40 碼,核對者寫)→ git:是 commit、是 HEAD 的祖先、`rev-list --merges <base>..HEAD` 裡第二個 parent
+//     不在 origin/main 上的 merge commit 全部是「核對自己那一輪」(被合進來那一側 `M^1...M^2` 只改了 goal-coverage.json);協調者記帳是一般 commit,
+//     不在 --merges 裡,所以不用另列。(b) review.verdicts 每一列的 verdict 字樣 + 指到的項在 HEAD 的待辦正本 status / doneRef(done 且 doneRef 等於這一版版號);
+//     gaps[].backlog 每一項在 HEAD 的 status / doneRef,沒做完的照 scripts/lib/schedule-deferral.mjs deferrals 判延後:把它當成原本排這一版,
+//     問它現在排的版本有沒有合格延後理由(判法整支重用,不另寫);三種合格理由裡只收「user 原話」那一種(GOAL_GAP_DEFERRAL —— 依賴 / human-only
+//     是排程理由,不是 user 同意這一版目標不達標;BL-719 suggestion (2)「寫明 user 原話同意延後的出處」)。
+// (3) 兩者何時分開:(a) review.base 是核對者自己寫的 —— 寫成最終 head 卻沒在那裡重拆,機器看不出(合回點紀錄 goal-review 那一包只證明是哪個模型跑的);
+//     (b) 成果不經 merge commit 進來(cherry-pick、協調者把別包的改動做成一般 commit)—— base 之後的一般 commit 一律當成記帳,看不到(0.1.0-beta.168 的核對
+//     本身就是 cherry-pick 進來的 960804887);整合鏈重建過(同內容、不同 commit)會反過來:核對其實看過、ancestry 說沒看過 → 紅,解法照樣是在最終 head 重做;
+//     (c) 基準之後只改 goal-coverage.json 的合回(例:別包改缺口列)會被當成核對自己那一輪;(d)「滿足」是核對者的判斷,機器只看字樣,不驗它真的滿足;
+//     (e) done 是正本的 status / doneRef 字樣,不驗那項真的做完(那是規格核對與 CI 的事);(f) 延後用的原話只驗「逐字出現在正本 source / 記憶檔標明
+//     user 原話的引號 / DEFER_TRANSCRIPT_FILES」(同 schedule-deferral.mjs),不驗那句話當初是在同意這一項延後。
+// 鍵(都點名不能放行,見上方「例外(BL-719)」):defense-health/goal-review/stale-<版號>(基準沒寫 / 不是 commit / 不在 HEAD 歷史上 / 之後還有合回)、
+// goal-review/verdicts-<版號>(沒有逐句判定 = 舊格式,或格式不對)、goal-review/unmet-<版號>/<G#>(那一句沒判、或判部分 / 違反而指到的項不是這一版 done)、
+// goal-review/gap-<版號>/<G-##>(那一列有接手項沒做完也沒有 user 原話延後)、unmeasured/goal-review-base|goal-review-verdicts|goal-review-gaps/<版號>(量不到)。
+// 舊紀錄(review 沒有 base / verdicts 兩欄,infra/governance/schemas/goal-coverage.schema.json 收,但兩欄要嘛都寫、要嘛都不寫)照上面判 stale 與 verdicts,不冒充新格式。
 //
 // 規則出處(段落改一字 → 紅,lib/implements-trace.mjs)。值綁句子:有 @value-source 的常數(下方 DEFENSE_ESCALATE_NON_GREEN_STREAK /
 // SCAN_SIMILAR_BUGS_FIX_COMMITS)不再寫 value:,一個常數一種標記;SHOULD_FIRE_MIN 是別名、@value-source 掃不到,留 value:
@@ -62,6 +87,7 @@ import { failureClassFindings, formatFailureClassCoverageLines, readFailureClass
 import { FROZEN_LIST_DUE_KEY, locateList, splitListId } from './frozen-list-due.mjs'
 import { createGitPathReader } from './git-path-at-rev.mjs'
 import { PLACE_LABEL, PLACEMENT_BLIND, placementFindings } from './check-placement.mjs'
+import { corpusTextsFrom, deferrals, reasonOf, scheduledVersionLabel, versionNumber } from './schedule-deferral.mjs'
 // release-orchestrator.mjs 從這裡一併匯入(不在它檔頭另加一行:那支檔被其他檔以行號引用,加行會讓引用移位)
 export { readFailureClassCoverage } from './failure-class-coverage.mjs'
 
@@ -387,14 +413,17 @@ export function frozenListGrowth({ file, base, head, baseAbsent = false }) {
  * 目標缺口表的讀數(純函式;BL-341 規劃 2.0)。head / base = 這條分支與 origin/main 的 goal-coverage.json 解析結果(讀不到 = null);
  * baseState = 'read' | 'absent'(origin/main 還沒有這個檔 = 0 個)| 'unreadable';version = 這一版版號(package.json)。
  * 缺口變多由凍結名單那一道(FROZEN_LIST_FILES)出發現;這裡出「這一版沒有覆蓋核對紀錄」(review.version ≠ 版號)與 release:status 那一行的讀數。
+ * BL-719(檔頭「每版目標覆蓋核對綁最終 head」三問):reviewBase = readGoalReviewBase 的讀數(只在 review 是這一版時讀;沒傳 = 不判);
+ * backlogItems = 待辦正本 items(讀不到 = null → 量不到;沒傳 = 不判);deferralCorpus = 延後原話的額外語料(readDeferralCorpus;讀不到 = null → 缺口那一項量不到)。
  */
-export function goalCoverageHealth({ head, base = null, baseState = 'read', version = null, ledger = undefined }) {
+export function goalCoverageHealth({ head, base = null, baseState = 'read', version = null, ledger = undefined, reviewBase = undefined, backlogItems = undefined, deferralCorpus = [] }) {
   if (!head || typeof head !== 'object' || !Array.isArray(head.gaps)) return { ok: false, reason: `讀不到 ${GOAL_COVERAGE_FILE}(或沒有 gaps 陣列)—— 不當成沒有缺口` }
   const goals = goalsHealth({ head, base, baseState })
   const blocks = Array.isArray(head.blocks) ? head.blocks : []
   const top = [...blocks].filter((block) => Number.isInteger(block?.rank)).sort((a, b) => a.rank - b.rank)[0] ?? null
   const baseGaps = baseState === 'absent' ? 0 : Array.isArray(base?.gaps) ? base.gaps.length : null
   const reviewVersion = typeof head.review?.version === 'string' ? head.review.version : null
+  const reviewHere = Boolean(version) && reviewVersion === version
   return {
     ok: true, gaps: head.gaps.length, baseGaps, baseState: baseGaps === null ? 'unreadable' : baseState,
     top: top ? { id: top.id, plain: top.plain ?? top.id, gaps: head.gaps.filter((gap) => gap?.block === top.id).length } : null,
@@ -403,8 +432,193 @@ export function goalCoverageHealth({ head, base = null, baseState = 'read', vers
     version, reviewDue: version ? reviewVersion !== version : null,
     // 核對的模型不是自己填的(規劃 2.0「檢查」第 4 列):合回點紀錄裡這一版包名 goal-review 那一包,從對話紀錄讀出的模型要等於 reviewerModel
     reviewerRun: ledger === undefined ? undefined : goalReviewRun(ledger, version),
+    // BL-719 (1):核對的基準要包含這一版每一包的合回 merge commit(review 不是這一版 → 由 version- 那一項管,這裡不判)
+    reviewBase: reviewHere ? reviewBase : undefined,
+    // BL-719 (2):逐句判定(review 是這一版才判)與缺口接手項(有版號就判 —— 缺口是 HEAD 的現況,跟核對做了沒無關)
+    verdicts: reviewHere && backlogItems !== undefined ? goalReviewVerdicts({ head, version, backlogItems }) : undefined,
+    gapHandover: version && backlogItems !== undefined ? goalGapHandover({ head, version, backlogItems, corpusTexts: deferralCorpus }) : undefined,
     goals,
   }
+}
+
+/** 現行目標句:判合理 / 部分合理、沒被取代(goalsHealth 與 BL-719 逐句判定共用)。 */
+const isActiveGoal = (goal) => Boolean(goal) && goal.verdict !== '不合理' && !goal.supersededBy
+
+/** review.verdicts 每一列的判定只收這三種(infra/governance/schemas/goal-coverage.schema.json goalVerdict 同一組)。 */
+export const GOAL_REVIEW_VERDICTS = Object.freeze(['滿足', '部分', '違反'])
+/**
+ * 缺口接手項的延後只收 schedule-deferral.mjs 三種合格理由裡的這一種(reasonOf 的 kind 寫法同那支:「user 原話」或「user原話」)。
+ * 依賴 / human-only 是排程理由,不是 user 同意這一版目標不達標(BL-719 suggestion (2)「寫明 user 原話同意延後的出處」)。
+ */
+export const GOAL_GAP_DEFERRAL = /^user ?原話$/
+
+/**
+ * 核對基準的讀數(git;BL-719 (1))。base = goal-coverage.json review.base;tip 預設 HEAD。回:
+ *   { ok: false, reason }                         git 讀不到(量不到,不當成新鮮)
+ *   { ok: true, state: 'missing' }                review 沒有 base(舊格式)
+ *   { ok: true, state: 'malformed', base }        不是 40 碼小寫十六進位
+ *   { ok: true, state: 'unknown-commit', base }   這份 repo 沒有這個 commit
+ *   { ok: true, state: 'not-ancestor', base }     不在 tip 的歷史上(核對的不是這條分支)
+ *   { ok: true, state: 'checked', base, outstanding, own }
+ * outstanding = base..tip 裡第二個 parent 不在 origin/main 上的 merge commit(同 branchMergeCommits 的合回判法;新到舊),扣掉 own;
+ * own = 核對自己那一輪:被合進來那一側(`M^1...M^2`)只改了目標缺口表。協調者記帳是一般 commit,不在 --merges 裡。
+ * 側邊改了哪些檔讀不到 → 不算 own(寧可多停)。每筆 { sha, subject }。
+ */
+export function readGoalReviewBase(git, base, tip = 'HEAD') {
+  if (base === undefined || base === null) return { ok: true, state: 'missing' }
+  if (typeof base !== 'string' || !/^[0-9a-f]{40}$/.test(base)) return { ok: true, state: 'malformed', base: String(base) }
+  const head = git(['rev-parse', '--verify', `${tip}^{commit}`])
+  if (!head?.ok || !String(head.stdout).trim()) return { ok: false, reason: `git rev-parse ${tip} 失敗` }
+  const type = git(['cat-file', '-t', base])
+  if (!type?.ok || String(type.stdout).trim() !== 'commit') return { ok: true, state: 'unknown-commit', base }
+  // 兩個 commit 都確定存在,--is-ancestor 不成功 = 不是祖先
+  if (!git(['merge-base', '--is-ancestor', base, tip])?.ok) return { ok: true, state: 'not-ancestor', base }
+  const list = git(['rev-list', '--merges', '--parents', `${base}..${tip}`])
+  if (!list?.ok) return { ok: false, reason: `git rev-list --merges ${base.slice(0, 12)}..${tip} 失敗` }
+  const outstanding = []
+  const own = []
+  for (const line of String(list.stdout).split('\n').filter(Boolean)) {
+    const [sha, first, second] = line.trim().split(/\s+/)
+    if (!second) continue
+    if (git(['merge-base', '--is-ancestor', second, 'origin/main'])?.ok) continue
+    const subject = git(['log', '-1', '--format=%s', sha])
+    const entry = { sha, subject: subject?.ok ? String(subject.stdout).trim() : '' }
+    const side = git(['diff', '--name-only', `${first}...${second}`])
+    const files = side?.ok ? String(side.stdout).split('\n').map((file) => file.trim()).filter(Boolean) : null
+    if (files?.length && files.every((file) => file === GOAL_COVERAGE_FILE)) own.push(entry)
+    else outstanding.push(entry)
+  }
+  return { ok: true, state: 'checked', base, outstanding, own }
+}
+
+/** 一項在 HEAD 正本的狀態(給發現的 detail 看;純函式)。 */
+function describeItem(byId, id) {
+  const item = byId.get(id)
+  if (!item) return `${id}(正本沒有)`
+  const scheduled = scheduledVersionLabel(item)
+  return `${id}(${item.status}${item.doneRef ? ` ${item.doneRef}` : ''}${item.status !== 'done' && item.status !== 'dropped' ? `,${scheduled ? `排 ${scheduled}` : '沒排版本'}` : ''})`
+}
+
+/**
+ * 最後那次核對的逐句判定(純函式;BL-719 (2) 前半)。head = goal-coverage.json;backlogItems = HEAD 的待辦正本 items(讀不到 = null)。
+ * 回 { ok: true, format: 'old', active }(review 沒有 verdicts = 舊格式,證明不了每句都判過)
+ *  | { ok: true, format: 'new', active, counts, unmet: [{ goal, verdict, reason }], malformed: [字串] }
+ *  | { ok: false, reason }(新格式但待辦讀不到,判不了指到的項做完沒)。
+ * 每句現行目標(isActiveGoal)恰好一列;「滿足」過;「部分 / 違反」要有 items 且每一項 done、doneRef 等於這一版版號;其餘(沒判、判兩次、判了不是現行的句、
+ * 判定不是三種之一)進 unmet / malformed。
+ */
+export function goalReviewVerdicts({ head, version, backlogItems }) {
+  const active = (Array.isArray(head?.goals) ? head.goals : []).filter(isActiveGoal).map((goal) => goal.id)
+  const verdicts = head?.review?.verdicts
+  if (verdicts === undefined) return { ok: true, format: 'old', active: active.length }
+  if (!Array.isArray(verdicts)) return { ok: true, format: 'new', active: active.length, counts: {}, unmet: [], malformed: ['review.verdicts 不是陣列'] }
+  if (!Array.isArray(backlogItems)) return { ok: false, reason: '待辦正本讀不到,判不了判部分 / 違反的句指到的項這一版做完沒' }
+  const byId = new Map(backlogItems.map((item) => [item?.id, item]))
+  const doneHere = (id) => byId.get(id)?.status === 'done' && byId.get(id).doneRef === version
+  const malformed = []
+  const byGoal = new Map()
+  for (const entry of verdicts) {
+    const id = entry?.goal
+    if (!active.includes(id)) malformed.push(`${id ?? '(沒寫 goal)'} 不是現行目標句(goals 裡沒有、判不合理或已被取代)`)
+    else if (byGoal.has(id)) malformed.push(`${id} 判了兩次`)
+    else byGoal.set(id, entry)
+  }
+  const counts = Object.fromEntries(GOAL_REVIEW_VERDICTS.map((verdict) => [verdict, 0]))
+  const unmet = []
+  for (const id of active) {
+    const entry = byGoal.get(id)
+    if (!entry) { unmet.push({ goal: id, verdict: null, reason: '最後那次核對沒有判這一句(goals 新加的句也要重判)' }); continue }
+    if (!GOAL_REVIEW_VERDICTS.includes(entry.verdict)) { unmet.push({ goal: id, verdict: entry.verdict ?? null, reason: `判定「${entry.verdict}」不是${GOAL_REVIEW_VERDICTS.join(' / ')}之一` }); continue }
+    counts[entry.verdict]++
+    if (entry.verdict === '滿足') continue
+    const items = Array.isArray(entry.items) ? entry.items : []
+    const notDone = items.filter((itemId) => !doneHere(itemId))
+    if (!items.length) unmet.push({ goal: id, verdict: entry.verdict, reason: `判${entry.verdict},沒有指到這一版已 done 的項` })
+    else if (notDone.length) unmet.push({ goal: id, verdict: entry.verdict, reason: `判${entry.verdict},指到的 ${notDone.map((itemId) => describeItem(byId, itemId)).join('、')} 不是這一版(${version})done` })
+  }
+  return { ok: true, format: 'new', active: active.length, counts, unmet, malformed }
+}
+
+/**
+ * 目標缺口表每一列的接手項(純函式;BL-719 (2) 後半)。每一項要嘛 done 且 doneRef 等於這一版版號,要嘛帶 user 原話同意延後:
+ * 延後的判法整支重用 schedule-deferral.mjs deferrals —— 把接手項當成「原本排這一版」(before 的 orderReason 換成「排 <版號>」),
+ * 它現在排的版本(更後面或沒排)要有合格的「延後理由(…):…」;合格之後再看種類只收 GOAL_GAP_DEFERRAL(user 原話)。
+ * 還排這一版(或更早)、沒做完 = 這一版還沒做完。corpusTexts = 原話的額外語料(正本 source 由 deferrals 自己收);null = 讀不到 → 量不到。
+ * 回 { ok: true, gaps, deferred: [id], open: [{ gap, block, problems: [{ id, state }] }] } | { ok: false, reason }。
+ */
+export function goalGapHandover({ head, version, backlogItems, corpusTexts = [] }) {
+  if (!Array.isArray(backlogItems)) return { ok: false, reason: '待辦正本讀不到,判不了缺口接手項做完沒' }
+  if (versionNumber(version) === null) return { ok: false, reason: `版號 ${version} 不是 0.1.0-beta.<N>,判不了排程(schedule-deferral.mjs scheduledVersion 只讀這種寫法)` }
+  if (!Array.isArray(corpusTexts)) return { ok: false, reason: '延後原話的語料(記憶檔標明 user 原話的引號片段)讀不到,判不了延後理由的原話是不是真的' }
+  const gaps = Array.isArray(head?.gaps) ? head.gaps : []
+  const ids = new Set(gaps.flatMap((gap) => (Array.isArray(gap?.backlog) ? gap.backlog : [])))
+  const byId = new Map(backlogItems.map((item) => [item?.id, item]))
+  const before = { items: backlogItems.map((item) => (ids.has(item?.id) ? { ...item, orderReason: `排 ${version}` } : item)) }
+  const rows = new Map(deferrals({ before, after: { items: backlogItems }, corpusTexts }).filter((row) => ids.has(row.id)).map((row) => [row.id, row]))
+  const deferred = new Set()
+  const open = []
+  for (const gap of gaps) {
+    const problems = []
+    for (const id of Array.isArray(gap?.backlog) ? gap.backlog : []) {
+      const item = byId.get(id)
+      if (!item) { problems.push({ id, state: '正本沒有這一項' }); continue }
+      if (item.status === 'done' && item.doneRef === version) continue
+      if (item.status === 'done' || item.status === 'dropped') { problems.push({ id, state: `${item.status}${item.doneRef ? ` ${item.doneRef}` : ''},不是這一版做完` }); continue }
+      const label = scheduledVersionLabel(item)
+      const where = `${item.status},${label ? `排 ${label}` : '沒排版本'}`
+      const row = rows.get(id)
+      if (!row) { problems.push({ id, state: `${where},這一版還沒做完` }); continue }
+      if (row.problems.length) { problems.push({ id, state: `${where},延後理由不合格:${row.problems.join(';')}` }); continue }
+      const kind = reasonOf(item)?.kind ?? ''
+      if (!GOAL_GAP_DEFERRAL.test(kind)) { problems.push({ id, state: `${where},延後理由是「${kind}」—— 缺口接手項只收 user 原話同意延後` }); continue }
+      deferred.add(id)
+    }
+    if (problems.length) open.push({ gap: gap?.id ?? '?', block: gap?.block ?? null, problems })
+  }
+  return { ok: true, gaps: gaps.length, deferred: [...deferred].sort(), open }
+}
+
+/**
+ * 延後原話的額外語料(BL-719;同 schedule-deferral-gate.mjs 的語料:governance/memory 裡標明是 user 原話那幾行的引號片段 + DEFER_TRANSCRIPT_FILES;
+ * 正本 source 由 deferrals 從 before 自己收)。git ls-files 失敗 → 丟錯(呼叫端記量不到)。
+ */
+export function readDeferralCorpus(root = REPO_ROOT) {
+  const listed = spawnSync('git', ['ls-files', 'governance/memory'], { cwd: root, encoding: 'utf8' })
+  if (listed.status !== 0) throw new Error(`git ls-files governance/memory 失敗:${String(listed.stderr || '').trim()}`)
+  const files = new Map(listed.stdout.split('\n').filter(Boolean).map((path) => [path, () => readFileSync(join(root, path), 'utf8')]))
+  return corpusTextsFrom({ files, readFile: (path) => readFileSync(path, 'utf8') })
+}
+
+/** release:status 目標缺口那一行底下的讀數(BL-719;純函式):基準、逐句判定、缺口接手項。三樣都沒讀(沒傳)→ null(不印)。 */
+export function goalReviewBindingText(goal) {
+  if (!goal?.ok || (goal.reviewBase === undefined && goal.verdicts === undefined && goal.gapHandover === undefined)) return null
+  const parts = []
+  let red = false
+  const base = goal.reviewBase
+  if (base !== undefined) {
+    const short = String(base?.base ?? '').slice(0, 12)
+    const text = !base?.ok ? `量不到(${base?.reason ?? '沒有讀回'})`
+      : base.state === 'missing' ? '沒寫(舊格式)'
+        : base.state === 'checked' ? `${short}${base.outstanding.length ? `,之後又合進 ${base.outstanding.length} 個合回` : ',之後沒有別包合回'}${base.own.length ? `(核對自己那一輪 ${base.own.length} 個)` : ''}`
+          : `${short || base.base}(${{ malformed: '不是 40 碼', 'unknown-commit': '找不到這個 commit', 'not-ancestor': '不在這條分支上' }[base.state] ?? base.state})`
+    red ||= !(base?.ok && base.state === 'checked' && !base.outstanding.length)
+    parts.push(`基準 ${text}`)
+  }
+  const verdicts = goal.verdicts
+  if (verdicts !== undefined) {
+    const text = !verdicts?.ok ? `量不到(${verdicts?.reason ?? '沒有讀回'})`
+      : verdicts.format === 'old' ? '沒有(舊格式)'
+        : `${GOAL_REVIEW_VERDICTS.map((verdict) => `${verdict} ${verdicts.counts?.[verdict] ?? 0}`).join(' / ')},沒達標 ${verdicts.unmet.length} 句${verdicts.malformed.length ? `,格式不對 ${verdicts.malformed.length} 處` : ''}`
+    red ||= !(verdicts?.ok && verdicts.format === 'new' && !verdicts.unmet.length && !verdicts.malformed.length)
+    parts.push(`逐句判定 ${text}`)
+  }
+  const handover = goal.gapHandover
+  if (handover !== undefined) {
+    const text = !handover?.ok ? `量不到(${handover?.reason ?? '沒有讀回'})` : `${handover.gaps} 列裡 ${handover.open.length} 列有接手項沒做完也沒有 user 原話延後${handover.deferred.length ? `(user 原話延後 ${handover.deferred.length} 項)` : ''}`
+    red ||= !(handover?.ok && !handover.open.length)
+    parts.push(`缺口接手 ${text}`)
+  }
+  return `   ${red ? '🔴' : 'ⓘ'} 每版覆蓋核對綁最終 head、目標達標(BL-719):${parts.join(';')}${red ? ' —— release:auto 不合併,點名不能放行' : ''}`
 }
 
 /**
@@ -413,8 +627,7 @@ export function goalCoverageHealth({ head, base = null, baseState = 'read', vers
  */
 export function goalsHealth({ head, base = null, baseState = 'read' }) {
   if (!Array.isArray(head?.goals)) return { ok: false, reason: `${GOAL_COVERAGE_FILE} 沒有 goals 陣列` }
-  const isActive = (goal) => goal && goal.verdict !== '不合理' && !goal.supersededBy
-  const active = head.goals.filter(isActive).length
+  const active = head.goals.filter(isActiveGoal).length
   const limit = Number.isInteger(head.goalLimit) ? head.goalLimit : null
   const baseGoals = baseState === 'absent' ? [] : Array.isArray(base?.goals) ? base.goals : base && typeof base === 'object' ? [] : null
   const headIds = new Set(head.goals.map((goal) => goal?.id))
@@ -452,6 +665,8 @@ export function alignmentReadings({ ledger, version, backlogItems }) {
 
 /** 包名 goal-review 的每版覆蓋核對,在合回點紀錄裡讀到的模型(純函式)。ledger 讀不到 = null;這一版沒有那一包 = { found: false }。 */
 export const GOAL_REVIEW_PACKAGE = 'goal-review'
+/** 每版目標覆蓋核對那一段的發現 detail 結尾(BL-719):release:auto 停下時印的處理方式是「修好或點名」,這一段點名不算。 */
+export const GOAL_REVIEW_LOCKED = '(點名不能放行,BL-719:只有重做核對、把接手項做完或寫上 user 原話同意延後才解)'
 export function goalReviewRun(ledger, version) {
   if (!ledger || !Array.isArray(ledger.merges)) return null
   const packages = ledger.merges.filter((merge) => merge?.version === version).flatMap((merge) => (merge.packages || []).filter((pkg) => pkg?.name === GOAL_REVIEW_PACKAGE))
@@ -781,7 +996,8 @@ export function governanceShare({ merges, backlogItems, version = undefined, rea
  */
 export function defenseFindings(health, backlogItems) {
   const findings = []
-  const push = (kind, key, detail, legacyNeedle = null) => findings.push({ kind, key, detail, legacyNeedle })
+  // untrackable(BL-719,只給每版目標覆蓋核對那一段):點名不能放行 —— trackedBy 固定是空陣列(待辦讀不到照舊是 null)
+  const push = (kind, key, detail, legacyNeedle = null, untrackable = false) => findings.push({ kind, key, detail, legacyNeedle, ...(untrackable ? { untrackable: true } : {}) })
   const U = (subject) => `${FINDING_KEY_PREFIX}unmeasured/${subject}`
   if (!health || typeof health !== 'object') { push('unmeasured', U('all'), '防線健康整段沒有讀回') }
   else {
@@ -830,17 +1046,56 @@ export function defenseFindings(health, backlogItems) {
       for (const item of list.grew || []) push('list-growth', `${FINDING_KEY_PREFIX}list-growth/${item.list}/${item.now}`, `凍結名單 ${item.file} 的 ${item.list} 變長:${item.before} → ${item.now}`)
     }
     // 目標缺口表(BL-341 規劃 2.0):讀不到 = 量不到;這一版沒有覆蓋核對紀錄 → goal-review/version-<版號>(版號讀不到 = 量不到,不當成有做)
+    // BL-719:這一段每一項都點名不能放行(檔頭「例外(BL-719)」);基準 / 逐句判定 / 缺口接手項三種新發現的鍵見檔頭「每版目標覆蓋核對綁最終 head」
     const goal = health.goalCoverage
     if (goal !== undefined) {
-      if (!goal?.ok) push('unmeasured', U('goal-coverage'), `目標缺口表:${goal?.reason || '沒有讀回'}`)
-      else if (!goal.version) push('unmeasured', U('goal-review'), '這一版的版號讀不到,判不了每版覆蓋核對做了沒(不當成有做)')
-      else if (goal.reviewDue) push('goal-review', `${FINDING_KEY_PREFIX}goal-review/version-${goal.version}`, `目標缺口表最近一次覆蓋核對是 ${goal.reviewVersion ?? '(沒有)'},這一版 ${goal.version} 還沒做 —— 推最後一輪前派 reviewerModel(${goal.reviewerModel ?? '沒寫'})跑,包名 goal-review,結果寫回 review 與 gaps`)
-      else if (goal.reviewerRun !== undefined) {
-        // 核對模型比對(BL-341 規劃 2.0 第 4 列;C2):review 欄是自己填的,模型要從合回點紀錄(對話紀錄讀出)對
-        const run = goal.reviewerRun
-        if (!run) push('unmeasured', U(`goal-review-model/${goal.version}`), `每版覆蓋核對的模型:讀不到 ${MERGE_POINT_LEDGER}`)
-        else if (!run.found) push('unmeasured', U(`goal-review-model/${goal.version}`), `每版覆蓋核對的模型:${MERGE_POINT_LEDGER} 這一版沒有包名 ${GOAL_REVIEW_PACKAGE} 的一包(核對跑完照合回點記一筆,--packages 帶 ${GOAL_REVIEW_PACKAGE})—— review 欄是自己填的,證明不了是 ${goal.reviewerModel} 跑的`)
-        else if (!run.measured || run.models.length !== 1 || run.models[0] !== goal.reviewerModel) push('goal-review', `${FINDING_KEY_PREFIX}goal-review/model-${goal.version}`, `每版覆蓋核對的模型:對話紀錄讀出 ${run.models.join('、') || '量不到'},應為 reviewerModel ${goal.reviewerModel}`)
+      const G = (kind, key, detail) => push(kind, key, `${detail}${GOAL_REVIEW_LOCKED}`, null, true)
+      const P = `${FINDING_KEY_PREFIX}goal-review/`
+      if (!goal?.ok) G('unmeasured', U('goal-coverage'), `目標缺口表:${goal?.reason || '沒有讀回'}`)
+      else if (!goal.version) G('unmeasured', U('goal-review'), '這一版的版號讀不到,判不了每版覆蓋核對做了沒(不當成有做)')
+      else {
+        const v = goal.version
+        if (goal.reviewDue) G('goal-review', `${P}version-${v}`, `目標缺口表最近一次覆蓋核對是 ${goal.reviewVersion ?? '(沒有)'},這一版 ${v} 還沒做 —— 推最後一輪前派 reviewerModel(${goal.reviewerModel ?? '沒寫'})跑,包名 goal-review,結果寫回 review 與 gaps`)
+        else {
+          if (goal.reviewerRun !== undefined) {
+            // 核對模型比對(BL-341 規劃 2.0 第 4 列;C2):review 欄是自己填的,模型要從合回點紀錄(對話紀錄讀出)對
+            const run = goal.reviewerRun
+            if (!run) G('unmeasured', U(`goal-review-model/${v}`), `每版覆蓋核對的模型:讀不到 ${MERGE_POINT_LEDGER}`)
+            else if (!run.found) G('unmeasured', U(`goal-review-model/${v}`), `每版覆蓋核對的模型:${MERGE_POINT_LEDGER} 這一版沒有包名 ${GOAL_REVIEW_PACKAGE} 的一包(核對跑完照合回點記一筆,--packages 帶 ${GOAL_REVIEW_PACKAGE})—— review 欄是自己填的,證明不了是 ${goal.reviewerModel} 跑的`)
+            else if (!run.measured || run.models.length !== 1 || run.models[0] !== goal.reviewerModel) G('goal-review', `${P}model-${v}`, `每版覆蓋核對的模型:對話紀錄讀出 ${run.models.join('、') || '量不到'},應為 reviewerModel ${goal.reviewerModel}`)
+          }
+          // BL-719 (1):核對的基準要包含這一版每一包的合回 merge commit
+          const reviewBase = goal.reviewBase
+          if (reviewBase !== undefined) {
+            const redo = `最後一包合回後由 reviewerModel(${goal.reviewerModel ?? '沒寫'})在最終 head 重做,review.base 寫那個 commit 的 40 碼`
+            const short = String(reviewBase?.base ?? '').slice(0, 12)
+            if (!reviewBase?.ok) G('unmeasured', U(`goal-review-base/${v}`), `每版覆蓋核對的基準:${reviewBase?.reason || '沒有讀回'} —— 證明不了核對看過最終 head`)
+            else if (reviewBase.state === 'missing') G('goal-review', `${P}stale-${v}`, `每版覆蓋核對沒有寫基準 commit(review.base)—— 舊格式的紀錄證明不了核對看過最後一包合回後的 head;${redo}`)
+            else if (reviewBase.state === 'malformed') G('goal-review', `${P}stale-${v}`, `每版覆蓋核對的基準「${reviewBase.base}」不是 40 碼 commit;${redo}`)
+            else if (reviewBase.state === 'unknown-commit') G('goal-review', `${P}stale-${v}`, `每版覆蓋核對的基準 ${short} 在這份 repo 找不到;${redo}`)
+            else if (reviewBase.state === 'not-ancestor') G('goal-review', `${P}stale-${v}`, `每版覆蓋核對的基準 ${short} 不在這條分支的歷史上(核對的不是這一條);${redo}`)
+            else if (reviewBase.outstanding?.length) {
+              const shown = reviewBase.outstanding.slice(0, 3).map((entry) => `${entry.sha.slice(0, 9)} ${entry.subject}`.trim()).join('、')
+              G('goal-review', `${P}stale-${v}`, `每版覆蓋核對的基準 ${short} 之後又合進 ${reviewBase.outstanding.length} 個合回 merge commit(最新:${shown}${reviewBase.outstanding.length > 3 ? ' …' : ''})—— 核對沒看過它們;${redo}`)
+            }
+          }
+          // BL-719 (2) 前半:每句現行目標在最後那次核對判「滿足」,判部分 / 違反的指到這一版已 done 的項
+          const verdicts = goal.verdicts
+          if (verdicts !== undefined) {
+            if (!verdicts?.ok) G('unmeasured', U(`goal-review-verdicts/${v}`), `每版覆蓋核對的逐句判定:${verdicts?.reason || '沒有讀回'}`)
+            else if (verdicts.format === 'old') G('goal-review', `${P}verdicts-${v}`, `每版覆蓋核對沒有逐句判定(review.verdicts)—— 舊格式,證明不了 ${verdicts.active} 句現行目標都判過、都達標;重做時每句寫一列 { goal, verdict, items }`)
+            else {
+              if (verdicts.malformed?.length) G('goal-review', `${P}verdicts-${v}`, `逐句判定格式不對:${verdicts.malformed.join(';')}`)
+              for (const row of verdicts.unmet || []) G('goal-review', `${P}unmet-${v}/${row.goal}`, `目標 ${row.goal}:${row.reason} —— 這一句沒達標就不合併(做完指到的項,或重做核對)`)
+            }
+          }
+        }
+        // BL-719 (2) 後半:缺口表每一列的接手項這一版 done,或 user 原話同意延後(缺口是 HEAD 的現況,不論核對做了沒都判)
+        const handover = goal.gapHandover
+        if (handover !== undefined) {
+          if (!handover?.ok) G('unmeasured', U(`goal-review-gaps/${v}`), `缺口接手項:${handover?.reason || '沒有讀回'}`)
+          else for (const row of handover.open || []) G('goal-review', `${P}gap-${v}/${row.gap}`, `缺口 ${row.gap}${row.block ? `(${row.block})` : ''}的接手項沒有這一版做完、也沒有 user 原話同意延後:${row.problems.map((problem) => `${problem.id} ${problem.state}`).join(';')}`)
+        }
       }
     }
     // 目標句自己整理(2026-12-15):超過上限 → /knowledge-prune 整理 goals 到期;拿掉一列 / 調高上限 → 要點名
@@ -896,7 +1151,7 @@ export function defenseFindings(health, backlogItems) {
   const seen = new Set()
   return findings.filter((item) => (seen.has(item.key) ? false : seen.add(item.key))).map(({ legacyNeedle, ...item }) => ({
     ...item,
-    trackedBy: Array.isArray(backlogItems) ? openItemsNaming(backlogItems, item.key).sort() : null,
+    trackedBy: Array.isArray(backlogItems) ? (item.untrackable ? [] : openItemsNaming(backlogItems, item.key).sort()) : null,
   }))
 }
 
@@ -1293,6 +1548,8 @@ export function formatDefenseHealthLines(health) {
       const grew = Number.isInteger(goal.baseGaps) && goal.gaps > goal.baseGaps
       lines.push(`   ${grew || goal.reviewDue !== false ? '🔴' : 'ⓘ'} 目標缺口:${goal.gaps} 個(${baseText});最大的一塊:${goal.top ? `${goal.top.plain}(${goal.top.gaps} 個缺口)` : '量不到'};` +
         `每版覆蓋核對:${goal.reviewVersion ?? '沒有紀錄'}${goal.reviewModel ? `(${goal.reviewModel})` : ''}${goal.reviewDue ? ` —— 這一版 ${goal.version} 還沒做` : goal.reviewDue === null ? ' —— 版號讀不到,判不了' : ''}${grew ? ' —— 缺口變多,要點名(只准縮)' : ''}`)
+      const binding = goalReviewBindingText(goal)
+      if (binding) lines.push(binding)
     }
   }
   const goals = goal?.ok ? goal.goals : undefined
@@ -1326,7 +1583,8 @@ export function formatDefenseHealthLines(health) {
   else {
     const untracked = findings.filter((item) => !(Array.isArray(item.trackedBy) && item.trackedBy.length))
     const tracked = findings.length - untracked.length
-    lines.push(`   ${untracked.length ? '🚫' : 'ⓘ'} 發現 ${findings.length} 項:有未結待辦點名 ${tracked} 項、沒有 ${untracked.length} 項${untracked.length ? ' —— release:auto 不合併;修好,或在 governance/backlog/items.json 未結項的 evidence 加一條整條等於下列鍵的字串(寫在 title / 敘述裡、只寫檔名都不算)' : ''}`)
+    const locked = untracked.filter((item) => item.untrackable).length
+    lines.push(`   ${untracked.length ? '🚫' : 'ⓘ'} 發現 ${findings.length} 項:有未結待辦點名 ${tracked} 項、沒有 ${untracked.length} 項${untracked.length ? ' —— release:auto 不合併;修好,或在 governance/backlog/items.json 未結項的 evidence 加一條整條等於下列鍵的字串(寫在 title / 敘述裡、只寫檔名都不算)' : ''}${locked ? `;其中 ${locked} 項是每版目標覆蓋核對,點名不能放行,只能修好(BL-719)` : ''}`)
     for (const item of untracked) lines.push(`      ${item.key}:${item.detail}${item.trackedBy === null ? '(待辦讀不到)' : ''}`)
   }
 
@@ -1472,7 +1730,7 @@ function readOverlap({ historyError, history, scheduleFiles, ciWorkflowFile, rea
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, readHookLatencyReading = null, readVerdicts = () => JSON.parse(readFileSync(join(REPO_ROOT, DEFENSE_VERDICTS_FILE), 'utf8')), componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, readHookLatencyReading = null, readVerdicts = () => JSON.parse(readFileSync(join(REPO_ROOT, DEFENSE_VERDICTS_FILE), 'utf8')), componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), readGoalDeferralCorpus = () => readDeferralCorpus(REPO_ROOT), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -1631,7 +1889,15 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   try { ledger = readMergeLedger() } catch { ledger = null }
   // BL-500:context 成本(合回點紀錄的 contextCost;這一版最後一筆對上一版最後一筆;只印不擋)
   health.contextCost = contextCostTrend(ledger, version)
-  { const { base, head, baseState } = listPair(GOAL_COVERAGE_FILE); health.goalCoverage = goalCoverageHealth({ head, base, baseState, version, ledger }) }
+  {
+    const { base, head, baseState } = listPair(GOAL_COVERAGE_FILE)
+    // BL-719:核對是這一版的才讀基準(git);缺口接手項的延後原話語料讀不到 = null → 那一項量不到(不當成沒有原話)
+    let reviewBase
+    if (version && head?.review?.version === version) { try { reviewBase = readGoalReviewBase(git, head.review.base) } catch (error) { reviewBase = { ok: false, reason: error instanceof Error ? error.message : String(error) } } }
+    let deferralCorpus = null
+    try { deferralCorpus = readGoalDeferralCorpus() } catch { deferralCorpus = null }
+    health.goalCoverage = goalCoverageHealth({ head, base, baseState, version, ledger, reviewBase, backlogItems, deferralCorpus })
+  }
   health.alignment = alignmentReadings({ ledger, version, backlogItems })
   const headSha = git(['rev-parse', 'HEAD'])
   health.mergePoints = classifyMergePoints(ledger, { version, branchMerges: branchMergeCommits(git, ledger?.trackFrom ?? null), head: headSha?.ok ? headSha.stdout.trim() || null : null })

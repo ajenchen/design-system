@@ -20,7 +20,7 @@ import {
   lastSkillRun, lastSkillRunAcross, newestDeepAuditEvidenceAcross, newestSkillRun, remoteRepositoryKey, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, windowByPrs,
   readThresholdLedger,
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, implementsDueQuota, frozenListDueFindings,
-  FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth, goalsHealth, alignmentReadings,
+  FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth, goalsHealth, alignmentReadings, readGoalReviewBase, goalReviewVerdicts, goalGapHandover,
   checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS, GOAL_REVIEW_PACKAGE, countLedgerReadings, versionStops, versionSkills,
   CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
   contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir,
@@ -100,8 +100,6 @@ const FINDING_CASES = [
   ['CI 時間餘裕', { ciHeadroom: { ok: true, near: [{ name: 'Verify static' }], trend: { flagged: [] } } }, 'defense-health/ci-headroom'],
   ['量不到(CI 時間餘裕)', { ciHeadroom: { ok: false, reason: 'HTTP 502' } }, 'defense-health/unmeasured/ci-headroom'],
   ['目標缺口變多(BL-341 G2)', { frozenLists: [{ ok: true, file: 'governance/backlog/goal-coverage.json', grew: [{ file: 'governance/backlog/goal-coverage.json', list: 'gaps', before: 18, now: 19 }] }] }, 'defense-health/list-growth/gaps/19'],
-  ['這一版沒有覆蓋核對(BL-341 G2)', { goalCoverage: { ok: true, gaps: 18, baseGaps: 18, baseState: 'read', top: null, reviewerModel: 'claude-fable-5-2', reviewVersion: '0.1.0-beta.162', reviewModel: 'claude-fable-5-2', version: '0.1.0-beta.163', reviewDue: true } }, 'defense-health/goal-review/version-0.1.0-beta.163'],
-  ['量不到(目標缺口表)', { goalCoverage: { ok: false, reason: '讀不到' } }, 'defense-health/unmeasured/goal-coverage'],
   ['檢查重疊候選(BL-420)', { overlap: { state: 'measured', candidates: [{ a: 'Verify static › Focus (static)', b: 'Verify browser (a) › Overlay', together: 2, onlyA: 0, onlyB: 1, blind: 0, mutantSource: { state: 'unmeasured', reason: '沒有匯出 MUTANTS' } }], scheduledUnread: [] } }, 'defense-health/overlap/Verify static › Focus (static)'],
   ['量不到(檢查重疊)', { overlap: { state: 'unmeasured', reason: '沒有任何一步「抓到東西時另一步也有跑完」達 2 次', candidates: [] } }, 'defense-health/unmeasured/overlap'],
   ['量不到(檢查重疊的排程)', { overlap: { state: 'measured', candidates: [], scheduledUnread: ['governance-harnesses.yml'] } }, 'defense-health/unmeasured/overlap/scheduled'],
@@ -1025,13 +1023,22 @@ test('凍結名單那一行印檔名(修「凍結名單 undefined」);origin/mai
     if (args[0] === 'rev-parse' && args[1] === '--is-shallow-repository') return { ok: true, stdout: 'false\n' }
     return { ok: true, stdout: '' }
   }
-  const fresh = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: gitNew, readFrozenList: (file) => heads[file], version: real.review.version })
+  const fresh = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: gitNew, readFrozenList: (file) => heads[file], version: real.review.version, readGoalDeferralCorpus: () => [] })
   const goalList = fresh.frozenLists.find((list) => list.file === GOAL_COVERAGE_FILE)
   assert.equal(goalList.ok, true)
   assert.ok(goalList.grew.some((item) => item.list === 'gaps' && item.before === 0 && item.now === real.gaps.length), '每一份從 0 算')
   assert.deepEqual([fresh.goalCoverage.gaps, fresh.goalCoverage.baseGaps, fresh.goalCoverage.baseState], [real.gaps.length, 0, 'absent'])
   assert.ok(fresh.findings.some((item) => item.key === `defense-health/list-growth/gaps/${real.gaps.length}`), '新加的缺口全部要點名')
-  assert.ok(!fresh.findings.some((item) => item.key.startsWith('defense-health/goal-review/')), '這一版有核對紀錄 → 沒有 goal-review 發現')
+  // 這一版有核對紀錄 → 沒有 version- 那一項;BL-719 起,這份紀錄沒有 base / verdicts(舊格式)→ stale + verdicts;測試的待辦裡沒有缺口接手項 → 每一列 gap-;全部點名不能放行
+  const goalKeys = fresh.findings.filter((item) => item.key.startsWith('defense-health/goal-review/'))
+  const v = real.review.version
+  assert.ok(!goalKeys.some((item) => item.key === `defense-health/goal-review/version-${v}`), '這一版有核對紀錄 → 沒有 version- 那一項')
+  if (real.review.base === undefined) {
+    assert.ok(goalKeys.some((item) => item.key === `defense-health/goal-review/stale-${v}`), '舊格式(沒有 base)→ stale')
+    assert.ok(goalKeys.some((item) => item.key === `defense-health/goal-review/verdicts-${v}`), '舊格式(沒有 verdicts)→ verdicts')
+  }
+  assert.deepEqual(goalKeys.filter((item) => item.key.includes('/gap-')).map((item) => item.key).sort(), real.gaps.filter((gap) => gap.backlog.length).map((gap) => `defense-health/goal-review/gap-${v}/${gap.id}`).sort(), '測試待辦裡沒有接手項 → 每一列都出')
+  assert.ok(goalKeys.every((item) => item.untrackable === true && Array.isArray(item.trackedBy) && item.trackedBy.length === 0), '每版覆蓋核對那一段點名不能放行')
   assert.match(formatDefenseHealthLines(fresh).join('\n'), new RegExp(`目標缺口:${real.gaps.length} 個\\(origin/main 還沒有這張表,算 0 個\\)`))
   // 對照組:origin/main 本身讀不到(cat-file 不是 commit)→ 量不到,不當成新檔
   const gitBlind = (args) => (args[0] === 'show' ? { ok: false, stdout: '' } : { ok: false, stdout: '' })
@@ -1039,6 +1046,170 @@ test('凍結名單那一行印檔名(修「凍結名單 undefined」);origin/mai
   assert.equal(blind.frozenLists.find((list) => list.file === GOAL_COVERAGE_FILE).ok, false)
   assert.equal(blind.goalCoverage.baseState, 'unreadable')
   assert.ok(blind.findings.some((item) => item.key === 'defense-health/unmeasured/frozen-lists'))
+})
+
+// ── BL-719:每版目標覆蓋核對綁最終 head、目標達標才放行(三問在 scripts/lib/defense-health.mjs 檔頭)──
+const GV = '0.1.0-beta.168'
+const goalSheet = ({ goals = [{ id: 'G1', verdict: '合理' }, { id: 'G2', verdict: '部分合理' }], gaps = [], review = {} } = {}) => ({
+  reviewerModel: 'claude-fable-5-2', goalLimit: 20, goals, blocks: [{ id: 'speed', rank: 1, plain: '快' }], gaps,
+  review: { version: GV, model: 'claude-fable-5-2', ...review },
+})
+const SHA = 'a'.repeat(40)
+const freshBase = { ok: true, state: 'checked', base: SHA, outstanding: [], own: [] }
+const goalKeysOf = (goalCoverage, backlog = items) => defenseFindings(fullHealth({ goalCoverage }), backlog).map((item) => item.key)
+
+test('BL-719 (1) 核對基準(readGoalReviewBase,真 git):基準在最後一包合回之前 → stale;在最終 head 重做 → 綠;核對自己那一輪、協調者記帳、合進 origin/main 的不算;基準不在分支上 / 找不到 / 不是 40 碼 / 沒寫 → stale;git 讀不到 → 量不到', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'defense-health-goal-base-'))
+  assert.ok(repo && repo.length > 5, 'mkdtemp 沒拿到目錄')
+  try {
+    const sh = (...args) => spawnSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...args], { cwd: repo, encoding: 'utf8' })
+    const ok = (...args) => { const out = sh(...args); assert.equal(out.status, 0, `git ${args.join(' ')}:${out.stderr}`); return out.stdout.trim() }
+    const commit = (file, text, message) => { mkdirSync(join(repo, file, '..'), { recursive: true }); writeFileSync(join(repo, file), text); ok('add', '-A'); ok('commit', '-qm', message); return ok('rev-parse', 'HEAD') }
+    const mergePkg = (branch, file, text) => { ok('switch', '-qc', branch, 'chain'); commit(file, text, `${branch} 實作`); ok('switch', '-q', 'chain'); ok('merge', '--no-ff', '-qm', `合回 ${branch}`, branch); return ok('rev-parse', 'HEAD') }
+    const git = (args) => { const out = spawnSync('git', args, { cwd: repo, encoding: 'utf8' }); return { ok: out.status === 0, stdout: out.stdout, stderr: out.stderr } }
+    ok('init', '-q', '-b', 'main')
+    commit('src/base.txt', 'base\n', 'base')
+    ok('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    ok('switch', '-qc', 'chain')
+    const m1 = mergePkg('pkg-a', 'src/a.txt', 'a\n')
+    const m2 = mergePkg('pkg-b', 'src/b.txt', 'b\n')
+    // 核對那一包:被合進來那一側只改目標缺口表 → 核對自己那一輪(own),不算沒看過的成果
+    const m3 = mergePkg('goal-review', GOAL_COVERAGE_FILE, '{"review":{}}\n')
+    const read = (base) => readGoalReviewBase(git, base)
+    const outstandingOf = (base) => read(base).outstanding.map((entry) => entry.sha)
+    // 兩面:基準 = 第一包合回(最後一包 pkg-b 之前)→ 紅,指名 pkg-b 那一個 merge;重做(基準 = 最後一包合回後)→ 綠
+    assert.deepEqual(outstandingOf(m1), [m2], '基準在最後一包之前 → pkg-b 的合回沒被看過')
+    assert.deepEqual(read(m1).own.map((entry) => entry.sha), [m3], '核對那一輪另列,不算沒看過')
+    assert.match(read(m1).outstanding[0].subject, /合回 pkg-b/)
+    assert.deepEqual(outstandingOf(m2), [], '重做:基準 = 最後一包合回 → 綠')
+    assert.deepEqual(outstandingOf(m3), [], '基準 = HEAD → 綠')
+    assert.deepEqual(goalKeysOf(goalCoverageHealth({ head: goalSheet(), version: GV, reviewBase: read(m1) })), [`defense-health/goal-review/stale-${GV}`])
+    assert.deepEqual(goalKeysOf(goalCoverageHealth({ head: goalSheet(), version: GV, reviewBase: read(m2) })), [], '對照組:重做後沒有 stale')
+    // 協調者記帳(一般 commit,改共用檔)在基準之後 → 不算(dispatch:協調者記帳除外)
+    commit('governance/backlog/items.json', '{"items":[]}\n', '合回第 n 輪:套草稿')
+    assert.deepEqual(outstandingOf(m2), [], '協調者記帳的一般 commit 不算')
+    // 側邊同時改了目標缺口表與別的檔 → 不是核對自己那一輪
+    ok('switch', '-qc', 'goal-plus-code', 'chain'); commit(GOAL_COVERAGE_FILE, '{"review":{"x":1}}\n', '核對 + 順手改程式'); commit('src/c.txt', 'c\n', '順手'); ok('switch', '-q', 'chain'); ok('merge', '--no-ff', '-qm', '合回 goal-plus-code', 'goal-plus-code')
+    const m4 = ok('rev-parse', 'HEAD')
+    assert.deepEqual(outstandingOf(m2), [m4], '側邊不只改目標缺口表 → 算一包的成果')
+    // origin/main 前進後合進整合鏈(第二個 parent 在 origin/main 上)→ 不是這一版的包
+    ok('switch', '-q', 'main'); const mainTip = commit('src/hotfix.txt', 'h\n', 'hotfix on main'); ok('update-ref', 'refs/remotes/origin/main', mainTip)
+    ok('switch', '-q', 'chain'); ok('merge', '--no-ff', '-qm', '合進 origin/main', 'main')
+    assert.deepEqual(outstandingOf(m4), [], '合進 origin/main 的 merge 不算一包')
+    // 基準不在這條分支上(核對的是別條重建的鏈;0.1.0-beta.168 的 921df5f5 就是這種)/ 找不到 / 不是 40 碼 / 沒寫 → stale
+    ok('switch', '-qc', 'rebuilt', m1); const elsewhere = commit('src/rebuilt.txt', 'r\n', '別條鏈'); ok('switch', '-q', 'chain')
+    assert.equal(read(elsewhere).state, 'not-ancestor')
+    assert.equal(read('f'.repeat(40)).state, 'unknown-commit')
+    assert.equal(read(m2.slice(0, 9)).state, 'malformed')
+    assert.equal(read(undefined).state, 'missing')
+    for (const base of [elsewhere, 'f'.repeat(40), m2.slice(0, 9), undefined]) {
+      assert.deepEqual(goalKeysOf(goalCoverageHealth({ head: goalSheet(), version: GV, reviewBase: read(base) })), [`defense-health/goal-review/stale-${GV}`], `${base}:stale`)
+    }
+    // git 讀不到 → 量不到(不當成新鮮)
+    const broken = readGoalReviewBase(() => ({ ok: false, stdout: '' }), m2)
+    assert.equal(broken.ok, false)
+    assert.deepEqual(goalKeysOf(goalCoverageHealth({ head: goalSheet(), version: GV, reviewBase: broken })), [`defense-health/unmeasured/goal-review-base/${GV}`])
+    const listFails = readGoalReviewBase((args) => (args[0] === 'rev-list' ? { ok: false, stdout: '' } : git(args)), m2)
+    assert.equal(listFails.ok, false, 'rev-list 失敗 → 量不到,不當成沒有合回')
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+test('BL-719 (2) 逐句判定(goalReviewVerdicts):每句滿足 → 綠;判部分且接手項沒做完 → 紅;接手項這一版 done → 綠;別版 done / 沒寫 items / 漏判 / 判兩次 / 判了不是現行的句 / 舊格式 → 紅;待辦讀不到 → 量不到', () => {
+  const backlog = [
+    { id: 'BL-81', status: 'open', orderReason: `排 ${GV}` },
+    { id: 'BL-82', status: 'done', doneRef: GV },
+    { id: 'BL-83', status: 'done', doneRef: '0.1.0-beta.167' },
+  ]
+  const run = (verdicts, goals) => goalReviewVerdicts({ head: goalSheet({ goals, review: { base: SHA, verdicts } }), version: GV, backlogItems: backlog })
+  const keys = (verdicts, goals) => goalKeysOf(goalCoverageHealth({ head: goalSheet({ goals, review: { base: SHA, verdicts } }), version: GV, reviewBase: freshBase, backlogItems: backlog, deferralCorpus: [] }), backlog)
+  const S = (goal) => ({ goal, verdict: '滿足' })
+  assert.deepEqual(keys([S('G1'), S('G2')]), [], '對照組:每句滿足、基準新鮮 → 沒有發現')
+  assert.deepEqual(run([S('G1'), S('G2')]).counts, { 滿足: 2, 部分: 0, 違反: 0 })
+  assert.deepEqual(keys([S('G1'), { goal: 'G2', verdict: '部分', items: ['BL-81'] }]), [`defense-health/goal-review/unmet-${GV}/G2`], '判部分、接手項還 open → 紅')
+  assert.match(run([S('G1'), { goal: 'G2', verdict: '部分', items: ['BL-81'] }]).unmet[0].reason, /BL-81\(open,排 0\.1\.0-beta\.168\) 不是這一版\(0\.1\.0-beta\.168\)done/)
+  assert.deepEqual(keys([S('G1'), { goal: 'G2', verdict: '部分', items: ['BL-82'] }]), [], '接手項這一版 done → 綠')
+  assert.deepEqual(keys([S('G1'), { goal: 'G2', verdict: '違反', items: ['BL-83'] }]), [`defense-health/goal-review/unmet-${GV}/G2`], '別版 done 不算這一版做完')
+  assert.deepEqual(keys([S('G1'), { goal: 'G2', verdict: '違反' }]), [`defense-health/goal-review/unmet-${GV}/G2`], '判違反沒指項 → 紅')
+  assert.deepEqual(keys([S('G1'), { goal: 'G2', verdict: '部分', items: ['BL-99'] }]), [`defense-health/goal-review/unmet-${GV}/G2`], '指到正本沒有的項 → 紅')
+  assert.deepEqual(keys([S('G1')]), [`defense-health/goal-review/unmet-${GV}/G2`], '漏判一句 → 紅(goals 新加的句也要重判)')
+  assert.deepEqual(keys([S('G1'), { goal: 'G2', verdict: '大致' }]), [`defense-health/goal-review/unmet-${GV}/G2`], '判定不是三種之一 → 紅')
+  assert.deepEqual(keys([S('G1'), S('G2'), S('G2')]), [`defense-health/goal-review/verdicts-${GV}`], '判兩次 → 格式不對')
+  assert.deepEqual(keys([S('G1'), S('G2'), S('G3')], [{ id: 'G1', verdict: '合理' }, { id: 'G2', verdict: '合理' }, { id: 'G3', verdict: '不合理' }]), [`defense-health/goal-review/verdicts-${GV}`], '判了不合理的句 → 格式不對')
+  assert.deepEqual(keys([S('G1')], [{ id: 'G1', verdict: '合理' }, { id: 'G2', verdict: '合理', supersededBy: { goal: 'G1' } }]), [], '被取代的句不用判')
+  // 舊格式(沒有 base、沒有 verdicts):stale + verdicts,不冒充新格式
+  const old = goalCoverageHealth({ head: goalSheet(), version: GV, reviewBase: { ok: true, state: 'missing' }, backlogItems: backlog, deferralCorpus: [] })
+  assert.equal(old.verdicts.format, 'old')
+  assert.deepEqual(goalKeysOf(old, backlog), [`defense-health/goal-review/stale-${GV}`, `defense-health/goal-review/verdicts-${GV}`])
+  // 待辦讀不到 → 量不到
+  assert.deepEqual(goalKeysOf(goalCoverageHealth({ head: goalSheet({ review: { base: SHA, verdicts: [S('G1'), S('G2')] } }), version: GV, reviewBase: freshBase, backlogItems: null, deferralCorpus: [] }), null), [`defense-health/unmeasured/goal-review-verdicts/${GV}`, `defense-health/unmeasured/goal-review-gaps/${GV}`])
+  // review 不是這一版 → 只出 version- 那一項(基準與逐句不判;缺口照判)
+  assert.deepEqual(goalKeysOf(goalCoverageHealth({ head: goalSheet({ review: { version: '0.1.0-beta.167' } }), version: GV, reviewBase: freshBase, backlogItems: backlog, deferralCorpus: [] }), backlog), [`defense-health/goal-review/version-${GV}`])
+})
+
+test('BL-719 (2) 缺口接手項(goalGapHandover,延後判法重用 schedule-deferral.mjs):這一版 done → 綠;沒做完 → 紅;user 原話延後(原話在語料裡)→ 綠;假原話 / 依賴 / human-only / 沒理由 → 紅;語料讀不到 → 量不到', () => {
+  const quote = '這一項下一版再做沒關係'
+  const gaps = [{ id: 'G-01', block: 'speed', backlog: ['BL-71'] }]
+  const run = (item, corpusTexts = [], extra = []) => goalGapHandover({ head: goalSheet({ gaps }), version: GV, backlogItems: [{ id: 'BL-71', title: 't', ...item }, ...extra], corpusTexts })
+  const keys = (item, corpusTexts = [], extra = []) => {
+    const backlog = [{ id: 'BL-71', title: 't', ...item }, ...extra]
+    return goalKeysOf(goalCoverageHealth({ head: goalSheet({ gaps, review: { base: SHA, verdicts: [{ goal: 'G1', verdict: '滿足' }, { goal: 'G2', verdict: '滿足' }] } }), version: GV, reviewBase: freshBase, backlogItems: backlog, deferralCorpus: corpusTexts }), backlog)
+  }
+  const RED = [`defense-health/goal-review/gap-${GV}/G-01`]
+  assert.deepEqual(keys({ status: 'done', doneRef: GV }), [], '這一版 done → 綠')
+  assert.deepEqual(keys({ status: 'in-progress', orderReason: `排 ${GV}` }), RED, '排這一版、還沒做完 → 紅')
+  assert.match(run({ status: 'in-progress', orderReason: `排 ${GV}` }).open[0].problems[0].state, /in-progress,排 0\.1\.0-beta\.168,這一版還沒做完/)
+  assert.deepEqual(keys({ status: 'open', orderReason: '排 0.1.0-beta.167' }), RED, '排在已過的版本 → 紅')
+  assert.deepEqual(keys({ status: 'done', doneRef: '0.1.0-beta.167' }), RED, '別版 done → 紅')
+  assert.deepEqual(keys({ status: 'dropped' }), RED, 'dropped 不算做完')
+  assert.deepEqual(keys({ status: 'open', orderReason: '排 0.1.0-beta.169' }), RED, '往後排、沒有延後理由 → 紅')
+  // user 原話同意延後:原話逐字在語料(記憶檔 / 逐字稿)→ 綠;在正本某一項的 source 裡也算(deferrals 自己收)
+  const deferred = { status: 'open', orderReason: `排 0.1.0-beta.169;延後理由(user 原話):「${quote}」(出處:BL-90 source[0])` }
+  assert.deepEqual(keys(deferred, [`user 原話:「${quote}」`]), [], 'user 原話延後、原話在語料裡 → 綠')
+  assert.deepEqual(run(deferred, [quote]).deferred, ['BL-71'])
+  assert.deepEqual(keys(deferred, [], [{ id: 'BL-90', status: 'done', source: [{ quote }] }]), [], '原話在正本 source → 綠')
+  assert.deepEqual(keys(deferred, []), RED, '假原話(語料裡沒有)→ 紅')
+  assert.match(run(deferred, []).open[0].problems[0].state, /延後理由不合格/)
+  assert.deepEqual(keys({ status: 'open', orderReason: `排 0.1.0-beta.169;延後理由(user 原話):「短」(出處:x)` }, ['短']), RED, '原話不到 6 字 → 紅')
+  // schedule-deferral 另兩種合格理由排程閘收,缺口接手項不收(不是 user 同意目標不達標)
+  const dep = { status: 'open', orderReason: '排 0.1.0-beta.169;延後理由(依賴):BL-720 先做' }
+  assert.deepEqual(keys(dep, [], [{ id: 'BL-720', status: 'open' }]), RED, '依賴 → 紅')
+  assert.match(run(dep, [], [{ id: 'BL-720', status: 'open' }]).open[0].problems[0].state, /延後理由是「依賴」—— 缺口接手項只收 user 原話同意延後/)
+  assert.deepEqual(keys({ status: 'open', kind: 'user-decision', scope: 'billing', orderReason: '排 0.1.0-beta.169;延後理由(human-only):billing' }), RED, 'human-only → 紅')
+  assert.deepEqual(keys({ status: 'open', orderReason: `排 ${GV}` }, null), [`defense-health/unmeasured/goal-review-gaps/${GV}`], '語料讀不到 → 量不到')
+  assert.equal(goalGapHandover({ head: goalSheet({ gaps }), version: 'v-next', backlogItems: [], corpusTexts: [] }).ok, false, '版號讀不出 beta.N → 量不到')
+  assert.deepEqual(goalKeysOf(goalCoverageHealth({ head: goalSheet({ gaps: [{ id: 'G-02', block: 'speed', backlog: ['BL-44'] }], review: { base: SHA, verdicts: [{ goal: 'G1', verdict: '滿足' }, { goal: 'G2', verdict: '滿足' }] } }), version: GV, reviewBase: freshBase, backlogItems: [], deferralCorpus: [] }), []), [`defense-health/goal-review/gap-${GV}/G-02`], '接手項正本沒有 → 紅')
+})
+
+test('BL-719:每版覆蓋核對那一段點名不能放行(untrackable)—— 未結待辦逐字寫了鍵也照停;目標句整理那一段照舊可點名;release:status 那一行與發現那一行講清楚', () => {
+  const cases = [
+    ['這一版沒有覆蓋核對', goalCoverageHealth({ head: goalSheet({ review: { version: '0.1.0-beta.167' } }), version: GV }), `defense-health/goal-review/version-${GV}`],
+    ['量不到(目標缺口表)', { ok: false, reason: '讀不到' }, 'defense-health/unmeasured/goal-coverage'],
+    ['基準 stale', goalCoverageHealth({ head: goalSheet(), version: GV, reviewBase: { ok: true, state: 'missing' } }), `defense-health/goal-review/stale-${GV}`],
+  ]
+  for (const [name, goalCoverage, key] of cases) {
+    const health = fullHealth({ goalCoverage })
+    assert.deepEqual(stopOf(health).findings.map((item) => item.key), [key], `${name}:沒人點名 → 停`)
+    const named = stopOf(health, [...items, { id: 'BL-9', status: 'open', evidence: [key] }])
+    assert.equal(named.stop, true, `${name}:未結待辦 evidence 整條等於鍵 → 照停(BL-719)`)
+    assert.deepEqual(named.findings[0].trackedBy, [], `${name}:trackedBy 固定空`)
+    assert.match(named.findings[0].detail, /點名不能放行,BL-719/)
+    assert.equal(stopOf(health, null).stop, true, `${name}:待辦讀不到 → 停`)
+    assert.equal(defenseFindings(health, null)[0].trackedBy, null, `${name}:待辦讀不到 → trackedBy null(同其他發現)`)
+    assert.match(formatDefenseHealthLines({ ...health, findings: defenseFindings(health, items) }).join('\n'), /🚫 發現 1 項.*其中 1 項是每版目標覆蓋核對,點名不能放行/)
+  }
+  // 對照組:目標句整理(goal-removed)不是覆蓋核對,照 BL-313 可點名
+  const removed = fullHealth({ goalCoverage: goalCoverageHealth({ head: goalSheet({ goals: [{ id: 'G1', verdict: '合理' }] }), base: goalSheet(), version: GV }) })
+  assert.deepEqual(stopOf(removed).findings.map((item) => item.key), ['defense-health/goal-removed/G2'])
+  assert.equal(stopOf(removed, [...items, { id: 'BL-9', status: 'open', evidence: ['defense-health/goal-removed/G2'] }]).stop, false, '目標句整理那一段照舊點名就放行')
+  // release:status 那一行
+  const line = (goalCoverage) => formatDefenseHealthLines({ schedules: null, goalCoverage }).find((text) => text.includes('綁最終 head')) ?? ''
+  const all = { head: goalSheet({ gaps: [{ id: 'G-01', block: 'speed', backlog: ['BL-71'] }], review: { base: SHA, verdicts: [{ goal: 'G1', verdict: '滿足' }, { goal: 'G2', verdict: '部分', items: ['BL-71'] }] } }), version: GV, reviewBase: freshBase, deferralCorpus: [] }
+  assert.equal(line(goalCoverageHealth({ ...all, backlogItems: [{ id: 'BL-71', status: 'done', doneRef: GV }] })), `   ⓘ 每版覆蓋核對綁最終 head、目標達標(BL-719):基準 ${SHA.slice(0, 12)},之後沒有別包合回;逐句判定 滿足 1 / 部分 1 / 違反 0,沒達標 0 句;缺口接手 1 列裡 0 列有接手項沒做完也沒有 user 原話延後`)
+  assert.match(line(goalCoverageHealth({ ...all, backlogItems: [{ id: 'BL-71', status: 'open', orderReason: `排 ${GV}` }] })), /^ {3}🔴 .*沒達標 1 句;缺口接手 1 列裡 1 列.*release:auto 不合併,點名不能放行$/)
+  assert.match(line(goalCoverageHealth({ head: goalSheet(), version: GV, reviewBase: { ok: true, state: 'missing' }, backlogItems: [], deferralCorpus: [] })), /🔴 .*基準 沒寫\(舊格式\);逐句判定 沒有\(舊格式\)/)
+  assert.equal(line(goalCoverageHealth({ head: goalSheet(), version: GV })), '', '三樣都沒讀 → 不印')
 })
 
 // ── C2(BL-338;規劃 2.C「兩面對照」):檢查的帳 + 三種新發現 + 核對模型比對 ──
