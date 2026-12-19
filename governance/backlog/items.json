@@ -31056,6 +31056,25 @@
       },
       "oldIds": [],
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-759",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "valueGate": "①",
+      "askUser": true,
+      "title": "ProfileCard 英文預設「傳訊息」鈕寫成 Send message,下游提議改成 Message(中文「傳訊息」、Audio call 不變)—— 英文按鈕文案語意,要 user 拍板",
+      "rootCause": "profilecard-en-us-chat-label-wording",
+      "orderReason": "排 0.1.0-beta.168(①:下游 workspace 名片英文介面看得到;改法是 en-us.ts 一行,user 核准後當版做)",
+      "suggestion": "user 核准改 Message → packages/design-system/src/lib/i18n/en-us.ts:531 改一行,其餘(規格、範例、截圖基準)git grep 0 處不必改;維持 → 回下游用 labels={{ chat: 'Message' }} 自己覆寫",
+      "evidence": [
+        "2026-12-20 workspace(TT)提議,原文逐字存 tmp/wip-2026-11-25-backup/notes/b168/consumer-2026-12-20-profilecard-message-label-raw.md;分流紀錄 consumer-2026-12-20-profilecard-message-label-triage.json(P1:en-us.ts:531 屬實;「規格 / story / 截圖有 Send message」不成立,全 repo 只此一處;三家產品說明頁讀不到一手出處;Fluent 2 寫單一動詞 usually best、Atlassian 寫動詞 + 對象,方向不同 → 文案真取捨)。回報轉述的 repo 擁有者核准是 workspace 對話的,不是本 repo 對話對這個目標的核准"
+      ],
+      "goalLink": {
+        "none": "下游看得到的預設文案,不屬目標缺口表任一組成"
+      },
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [

@@ -38146,6 +38146,57 @@
           }
         },
         {
+          "pkg": "coord-pc",
+          "goals": {
+            "G1": "不適用",
+            "G2": "不適用",
+            "G3": "不適用",
+            "G4": "不適用",
+            "G5": "不適用",
+            "G6": "不適用",
+            "G7": "不適用",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 200000,
+            "wallMinutes": 20,
+            "governanceSharePercent": 100,
+            "source": "協調者自己做 + web-fetch 一位查一手出處"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:協調者草稿:只登記一則下游提議,沒有規格項要核對)"
+          },
+          "at": "2026-12-19T19:46:50.984Z"
+        },
+        {
           "pkg": "coord-pp",
           "goals": {
             "G1": "不適用",
