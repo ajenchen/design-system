@@ -201,7 +201,7 @@ import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { minimatch } from 'minimatch'
-import { GOAL_COVERAGE_PATH, GOAL_COVERAGE_SCHEMA_PATH, ITEMS_PATH, SCHEMA_PATH, coverageReasonProblems, goalCoverageProblems, goalIsActive, ledgerBacklogProblems, quoteCoverageProblems, validateBacklog } from '../../generators/backlog.mjs'
+import { GOAL_COVERAGE_PATH, GOAL_COVERAGE_SCHEMA_PATH, ITEMS_PATH, SCHEMA_PATH, coverageReasonProblems, goalCoverageProblems, goalIsActive, ledgerBacklogProblems, quoteCoverageProblems, scaffoldCoverage, validateBacklog } from '../../generators/backlog.mjs'
 import { ledgerShapeProblems, pathCovers } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import { LEDGER_PATH, formatLedgerText, lastReleaseLayoutProblems, replaceLastRelease } from '../../lib/ledger-layout.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
@@ -2086,6 +2086,13 @@ async function selftest() {
   const base = { version, ...inputs, verifiedAt: '0000000' }
   const items = inputs.itemsDoc.items
   const engOpen = items.find((it) => it.kind === 'engineering' && it.status === 'in-progress' && !it.askUser) ?? items.find((it) => it.kind === 'engineering' && OPEN.has(it.status) && !it.askUser)
+  // 夾具登記原話到工程項時,一併交整張逐句表(BL-314 G-02:帶原話的工程項也要表):既有列照留,新句子未落地、接手 = 這一版的合成包(BL-720 (2))
+  const coverageWith = (item, sources) => {
+    const kept = new Set((item.quoteCoverage ?? []).map((row) => `${row.source}|${row.sentence}`))
+    const frag = (text) => String(text).split(/[「」]/).map((x) => x.replace(/^[…\s]+|[…\s]+$/g, '')).filter((x) => x.length >= 2).sort((a, b) => b.length - a.length)[0]
+    return scaffoldCoverage({ ...item, source: [...(item.source ?? []), ...sources] })
+      .map((row) => (kept.has(`${row.source}|${row.sentence}`) ? row : { ...row, reason: `「${frag(row.sentence)}」:接手 pkg/b${version.split('.').pop()}-selftest` }))
+  }
   const run = (raw, pkg = 'syn') => applyDrafts({ ...base, drafts: [{ pkg, raw: structuredClone(raw) }] })
   const has = (res, needle) => res.problems.some((p) => p.includes(needle))
 
@@ -2436,7 +2443,7 @@ async function selftest() {
     tline({ type: 'assistant', timestamp: '2026-12-15T06:01:00Z', message: { role: 'assistant', content: [{ type: 'text', text: 'AI 的整理:原話進正本機械面' }] } }),
     tline({ type: 'user', isSidechain: true, timestamp: '2026-12-15T06:02:00Z', message: { role: 'user', content: '派工單:原話進正本的派工摘要' } }),
   ].join('\n') + '\n')
-  const qd = (sources) => withAlign({ backlog: [{ id: engOpen.id, sourceAdd: sources.map((s) => ({ goal: false, ...s })) }] })
+  const qd = (sources) => withAlign({ backlog: [{ id: engOpen.id, sourceAdd: sources.map((s) => ({ goal: false, ...s })), quoteCoverage: coverageWith(engOpen, sources) }] })
   const qref = (extra = '') => `selftest 協調者 session abcdef12${extra}`
   const quoteApply = async (sources, entry = {}) => {
     writeFileSync(join(mdir, 'q.json'), JSON.stringify(qd(sources)))
@@ -2543,7 +2550,8 @@ async function selftest() {
   expect(sr.code === 1 && sr.said.includes(`「${said2}」`), `未登記:非任務標記只寫短句(不到 ${QUOTE_MIN_CHARS} 字、不是整則)→ 仍紅(實得 exit ${sr.code})`)
   sr = await sessionApply({ nonTaskPrompts: [{ session: 'fedcba98', quote: '為什麼要跑五小時才發現寫不進去', reason: '問本機效能,不是任務', goal: false }] }, ['fedcba98'])
   expect(sr.code === 0 && sr.said.includes('沒登記也沒標非任務 0 則'), `未登記:草稿 nonTaskPrompts 標非任務(逐字、至少 ${QUOTE_MIN_CHARS} 字)→ 收(實得 exit ${sr.code})`)
-  sr = await sessionApply({ backlog: [{ id: engOpen.id, sourceAdd: [{ date: '2026-12-15', quote: '為什麼要跑五小時才發現寫不進去？', ref: fref, goal: false }] }] }, ['fedcba98'])
+  // 這一句句型像追問(「為什麼」):一併交 AI 確認(README「user 追問才查出」,0.1.0-beta.169 起舊原話也擋)
+  sr = await sessionApply({ backlog: [{ id: engOpen.id, sourceAdd: [{ date: '2026-12-15', quote: '為什麼要跑五小時才發現寫不進去？', ref: fref, goal: false }], quoteCoverage: coverageWith(engOpen, [{ date: '2026-12-15', quote: '為什麼要跑五小時才發現寫不進去？', ref: fref }]), evidenceAdd: ['found-by/not-user-followup:selftest 夾具,只驗登記這一關'] }] }, ['fedcba98'])
   expect(sr.code === 0 && sr.said.includes('原話對過對話紀錄') && sr.said.includes('沒登記也沒標非任務 0 則'), `未登記:同一次合回登記進某一項的 source → 收(實得 exit ${sr.code})`)
   writeFileSync(join(troot, 'proj', '0a1b2c3d-0000-4000-8000-000000000000.jsonl'), queuedFixture.join('\n') + '\n')
   sr = await sessionApply({}, ['0a1b2c3d'])
@@ -2565,6 +2573,8 @@ async function selftest() {
   if (!covItem) expect(false, '覆蓋表理由:正本裡找不到有 split 列的未結 user 類項(儀器失效:沒有樣本)')
   else {
     const fragOf = (text) => /[^「」\s⏎]{2,}/.exec(text)[0]
+    // 換掉的理由保留接手(BL-720 (2):未落地的列要指名接手,0.1.0-beta.169 起舊原話也擋)—— 這一組只驗「理由引原話」
+    const taker = `;接手 pkg/b${version.split('.').pop()}-selftest`
     const rowAt = covItem.quoteCoverage.findIndex((r) => r.state !== 'split')
     const splitAt = covItem.quoteCoverage.findIndex((r) => r.state === 'split')
     const withRow = (index, row) => run({ backlog: [{ id: covItem.id, quoteCoverage: covItem.quoteCoverage.map((r, i) => (i === index ? row : r)) }] })
@@ -2572,10 +2582,10 @@ async function selftest() {
     const plain = covItem.quoteCoverage[rowAt]
     expect(!reasonProblems(run({ backlog: [{ id: covItem.id, quoteCoverage: covItem.quoteCoverage }] })).length, `覆蓋表理由:${covItem.id} 整張原樣交回(沒動到的舊列不追溯)→ 綠`)
     expect(reasonProblems(withRow(rowAt, { ...plain, reason: '已照規格做到,見落地處' })).some((p) => p.includes(`第 ${rowAt + 1} 列`)), `覆蓋表理由:${covItem.id} 動到第 ${rowAt + 1} 列、理由沒引原話 → 紅並指名那一列`)
-    expect(!reasonProblems(withRow(rowAt, { ...plain, reason: `照「${fragOf(plain.sentence)}」做到` })).length, `覆蓋表理由:${covItem.id} 動到第 ${rowAt + 1} 列、理由引一段逐字原話 → 綠`)
+    expect(!reasonProblems(withRow(rowAt, { ...plain, reason: `照「${fragOf(plain.sentence)}」做到${taker}` })).length, `覆蓋表理由:${covItem.id} 動到第 ${rowAt + 1} 列、理由引一段逐字原話 → 綠`)
     expect(reasonProblems(withRow(rowAt, { ...plain, reason: `照「${fragOf(plain.sentence)}嗎」做到` })).length > 0, `覆蓋表理由:${covItem.id} 理由引的「」多一個字 → 紅`)
     const sp = covItem.quoteCoverage[splitAt]
-    const quotedParts = sp.parts.map((part) => ({ ...part, reason: `「${fragOf(part.text)}」這一段的去處見狀態` }))
+    const quotedParts = sp.parts.map((part) => ({ ...part, reason: `「${fragOf(part.text)}」這一段的去處見狀態${taker}` }))
     expect(!reasonProblems(withRow(splitAt, { ...sp, parts: quotedParts })).length, `覆蓋表理由:${covItem.id} 動到 split 第 ${splitAt + 1} 列、每一段理由都引原話 → 綠`)
     expect(reasonProblems(withRow(splitAt, { ...sp, parts: quotedParts.map((part, i) => (i === 1 ? { ...part, reason: '這一段另案處理' } : part)) })).some((p) => p.includes(`第 ${splitAt + 1} 列第 2 段`)), `覆蓋表理由:${covItem.id} split 第 2 段理由沒引原話 → 紅並指名那一段`)
   }
@@ -2980,7 +2990,7 @@ async function selftest() {
     if (holder && g1) {
       const said = 'selftest 合回才登記的一則原話,意思同 G1'
       const newRef = `${holder.id} source[${holder.source.length}]`
-      const addSource = { id: holder.id, sourceAdd: [{ date: '2026-12-16', quote: said, ref: 'selftest', goal: 'G1' }] }
+      const addSource = { id: holder.id, sourceAdd: [{ date: '2026-12-16', quote: said, ref: 'selftest', goal: 'G1' }], quoteCoverage: coverageWith(holder, [{ date: '2026-12-16', quote: said, ref: 'selftest' }]) }
       const g1Row = { ...g1, alsoFrom: [...(g1.alsoFrom ?? []), { from: newRef, text: said, same: 'selftest:同一句' }] }
       const without = run(withAlign({ backlog: [addSource] }))
       expect(has(without, 'G1'), `goalRowReplace:原話判 G1、G1 那一列沒列它 → 紅(實得 ${without.problems.filter((p) => p.includes('G1')).slice(0, 1).join('') || '綠'})`)
