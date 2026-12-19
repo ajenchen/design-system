@@ -692,8 +692,8 @@ jobs:
           node scripts/tests/gates/static/test-audit-failure-class-coverage.mjs
           # 出貨給產品的 UI/UX 檢查覆蓋表(BL-717,0.1.0-beta.168;表 = scripts/data/consumer-uiux-coverage.json):每一條 *.spec.md 規格條文
           # 都歸到一條根不變式、每族的產品端防線引用都真的在出貨清單裡、沒防線的塊都寫了交給哪一項待辦(項已結 = 表沒跟上 → 紅)。
-          # --selftest 對照組:新條文沒族收 / 出貨 hook 拿掉規則 / 開發提醒代號消失 / 缺口指的項已結 / 只剩 user 叫才跑的兜底 各自必紅。純靜態,約 1 + 2 秒。
-          node scripts/gates/static/consumer-uiux-coverage-invariant.mjs
+          # --selftest 第 0 格就是一趟完整判定(現行原始碼 = selftest 基準,紅就印判定那幾筆並 exit 1),所以只跑這一行;
+          # 其餘對照組:新條文沒族收 / 出貨 hook 拿掉規則 / 開發提醒代號消失 / 缺口指的項已結 / 只剩 user 叫才跑的兜底 各自必紅。純靜態,約 2 秒。
           node scripts/gates/static/consumer-uiux-coverage-invariant.mjs --selftest
           # 含擋下邏輯的 hook 都有 hooks/tests/test_<name>.sh(只驗檔在;測試內容由 hooks-linux job 實跑)。
           node scripts/gates/static/audit-hook-test-coverage.mjs --check
