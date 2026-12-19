@@ -21,7 +21,7 @@ import {
   readThresholdLedger,
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, implementsDueQuota, frozenListDueFindings,
   FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth, goalsHealth, alignmentReadings,
-  checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS, GOAL_REVIEW_PACKAGE,
+  checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS, GOAL_REVIEW_PACKAGE, countLedgerReadings, versionStops, versionSkills,
   CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
   contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir,
 } from '../../lib/defense-health.mjs'
@@ -1043,8 +1043,12 @@ test('凍結名單那一行印檔名(修「凍結名單 undefined」);origin/mai
 
 // ── C2(BL-338;規劃 2.C「兩面對照」):檢查的帳 + 三種新發現 + 核對模型比對 ──
 const stopRow = (blocks, rewordOnly, amended = 0, acted = 0, noReply = blocks - rewordOnly - amended - acted) => ({ blocks, amended, acted, rewordOnly, noReply, fresh: blocks * 100 })
-const ledgerPkg = (name, { backlog = ['BL-341'], product = 0, tool = 1000, readOnly = 0, stops = {}, review = 1, requiredFixes = 1, models = ['claude-opus-5-5'] } = {}) => ({ name, backlog, models, stops, split: { product, tool, readOnly }, roles: { implement: 1, review }, perRole: { implement: { fresh: tool }, review: { fresh: readOnly } }, requiredFixes })
-const ledgerMerge = (id, version, packages, coordinator = { tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, since: null, stops: {} }, at = '2026-12-08T10:00:00Z') => ({ id, at, version, packages, coordinator, coordinatorAgents: [], skills: [] })
+const ledgerPkg = (name, { backlog = ['BL-341'], product = 0, tool = 1000, readOnly = 0, stops = {}, review = 1, requiredFixes = 1, models = ['claude-opus-5-5'], agents = undefined } = {}) => ({ name, ...(agents ? { agents } : {}), backlog, models, stops, split: { product, tool, readOnly }, roles: { implement: 1, review }, perRole: { implement: { fresh: tool }, review: { fresh: readOnly } }, requiredFixes })
+// 合成紀錄預設每筆是不同的對話紀錄(協調者 session、每包 agents 都帶這一筆的編號);要測同一份紀錄記好幾筆(BL-706)就明寫 session / agents
+const ledgerMerge = (id, version, packages, coordinator = { tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, since: null, stops: {} }, at = '2026-12-08T10:00:00Z') => ({
+  id, at, version, packages: packages.map((pkg) => ('agents' in pkg ? pkg : { ...pkg, agents: [`${id}:${pkg.name}`] })),
+  coordinator: coordinator && !('session' in coordinator) ? { ...coordinator, session: `syn-${id}` } : coordinator, coordinatorAgents: [], skills: [],
+})
 // 合成編號用組字串拼(寫死會被 backlog --check 的單一住處防線當成「指向不存在的待辦」)
 const FAKE_RECORD_ONLY = `BL-${'500'}`
 const backlogFor = [{ id: 'BL-341', status: 'open', kind: 'engineering', valueGate: '③' }, { id: FAKE_RECORD_ONLY, status: 'open', kind: 'engineering', valueGate: 'recordOnly' }, { id: 'BL-313', status: 'in-progress', kind: 'user-directed' }]
@@ -1147,12 +1151,176 @@ test('檢查的帳:治理佔比 —— 計畫 60%、實際 80% → 發現;55% �
   const noBl = ledgerOf(600, 200); delete noBl.merges[0].packages[2].backlog
   assert.match(governanceShare({ merges: noBl.merges, backlogItems: backlogFor }).reason, /misc\(沒有 BL 編號欄/, '舊紀錄沒有 BL 編號 → 量不到,不猜')
   assert.equal(governanceShare({ merges: [], backlogItems: backlogFor }).ok, false, '這一版 0 筆 → 量不到')
-  // 協調者各筆的窗重疊(後一筆 since 為空)→ 取最大一筆,不重算
-  const overlap = governanceShare({ merges: [ledgerMerge('a', ver, [ledgerPkg('x', { tool: 0, product: 10 })], { tokens: { input: 0, output: 100, cacheRead: 0, cacheWrite: 0 }, since: null }, '2026-12-08T01:00:00Z'), ledgerMerge('b', ver, [ledgerPkg('y', { tool: 0, product: 10 })], { tokens: { input: 0, output: 300, cacheRead: 0, cacheWrite: 0 }, since: null }, '2026-12-08T02:00:00Z')], backlogItems: backlogFor })
-  assert.deepEqual([overlap.coordinatorFresh, overlap.coordinatorOverlap], [300, true])
+  // 同一個協調者工作階段記兩筆(後一筆 since 為空 = 從頭累計)→ 只算最後一筆;兩個工作階段 → 各取最後再相加(BL-706 判定表在下面)
+  const coordinatorOf = (session, output) => ({ tokens: { input: 0, output, cacheRead: 0, cacheWrite: 0 }, since: null, session })
+  const overlap = governanceShare({ merges: [ledgerMerge('a', ver, [ledgerPkg('x', { tool: 0, product: 10 })], coordinatorOf('S1', 100), '2026-12-08T01:00:00Z'), ledgerMerge('b', ver, [ledgerPkg('y', { tool: 0, product: 10 })], coordinatorOf('S1', 300), '2026-12-08T02:00:00Z')], backlogItems: backlogFor })
+  assert.deepEqual([overlap.coordinatorFresh, overlap.coordinatorSessions, overlap.coordinatorSuperseded], [300, 1, 1])
+  const twoSessions = governanceShare({ merges: [ledgerMerge('a', ver, [ledgerPkg('x', { tool: 0, product: 10 })], coordinatorOf('S1', 100), '2026-12-08T01:00:00Z'), ledgerMerge('b', ver, [ledgerPkg('y', { tool: 0, product: 10 })], coordinatorOf('S2', 300), '2026-12-08T02:00:00Z')], backlogItems: backlogFor })
+  assert.deepEqual([twoSessions.coordinatorFresh, twoSessions.coordinatorSessions, twoSessions.coordinatorSuperseded], [400, 2, 0], '兩個工作階段 → 相加(舊判法取最大一筆 = 300,把另一個工作階段藏掉)')
   const printed = formatCheckLedgerLines(checkLedger({ ledger: ledgerOf(600, 200, plan(60)), version: ver, backlogItems: backlogFor })).join('\n')
   assert.match(printed, /治理佔比:產品類 10%、user 點名的治理 10%、其餘 80%.*總量 1,000;版預算 總量 10,000、其餘佔比 60%;上限 60%/)
   assert.match(formatCheckLedgerLines({ ok: false, reason: '讀不到' }).join('\n'), /檢查的帳:量不到/)
+})
+
+// ── BL-706:同一份對話紀錄記了好幾筆,擋下數與花費共用 countLedgerReadings 的判斷 ──
+// 0.1.0-beta.168 三個協調者工作階段記了 36 筆、每筆都是從頭累計(since 空),舊判法擋下數逐筆相加([M10] 印 26 / 25,實際 6 / 5)、花費取全版最大一筆。
+// 判定表四格 + 跨版 + 包 + 168 實況;每格同一份資料都附舊判法的讀數(對照組:改前紅在哪裡)。
+const BL706 = '0.1.0-beta.168'
+const t = (hour, minute = 0) => `2026-12-18T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00.000Z`
+// session 一律帶這個鍵(undefined = 判不出是哪一份紀錄;ledgerMerge 只在沒有這個鍵時補合成的)
+const coordWith = (session, { since = null, until = null, output = 0, stops = {} } = {}) => ({ tokens: { input: 0, output, cacheRead: 0, cacheWrite: 0 }, since, until, session, stops })
+const reading = (id, at, coordinator, packages = [ledgerPkg('p', { tool: 0, product: 0, agents: [] })], version = BL706) => ({ ...ledgerMerge(id, version, packages, coordinator, at) })
+const m10Of = (merges, version = BL706) => { const row = versionStops(merges, countLedgerReadings(merges), version)?.M10; return row ? [row.blocks, row.rewordOnly, row.unmeasured ?? null] : null }
+const shareOf = (merges, version = BL706) => governanceShare({ merges, version, backlogItems: backlogFor })
+// 舊判法(BL-706 之前的 stopsOf):這一版每筆的協調者與每包擋下帳逐筆相加
+const oldSum = (merges, version = BL706) => merges.filter((merge) => merge.version === version).flatMap((merge) => [merge.coordinator?.stops, ...(merge.packages || []).map((pkg) => pkg?.stops)]).reduce((sum, table) => [sum[0] + (table?.M10?.blocks ?? 0), sum[1] + (table?.M10?.rewordOnly ?? 0)], [0, 0])
+const reply = { M10: { judges: 'reply-text' } }
+// 只看協調者那幾筆(每筆合回點另有一包的讀數)
+const coordinatorsOf = (merges) => countLedgerReadings(merges).filter((item) => item.kind === 'coordinator')
+
+test('BL-706 判定表:單一工作階段重疊 → 取最後一筆;兩個工作階段各自累計 → 各取最後再相加;不重疊的增量 → 相加;判不出工作階段 → 量不到', () => {
+  // ① 單一工作階段、從頭累計記三筆:擋下數與花費都等於最後一筆
+  const one = [
+    reading('a', t(1), coordWith('S1', { output: 100, stops: { M10: stopRow(2, 2) } })),
+    reading('b', t(2), coordWith('S1', { output: 250, stops: { M10: stopRow(4, 3) } })),
+    reading('c', t(3), coordWith('S1', { output: 300, stops: { M10: stopRow(5, 4) } })),
+  ]
+  assert.deepEqual(m10Of(one), [5, 4, null], '① 取最後一筆')
+  assert.deepEqual(oldSum(one), [11, 9], '① 對照組:舊判法逐筆相加 = 11 / 9')
+  assert.equal(shareOf(one).coordinatorFresh, 300)
+  // ② 兩個工作階段各自從頭累計:各取最後一筆再相加(不是全版取最大一筆 —— 那是下限,會把第二個工作階段藏掉)
+  const two = [...one, reading('d', t(4), coordWith('S2', { output: 50, stops: { M10: stopRow(1, 1) } })), reading('e', t(5), coordWith('S2', { output: 80, stops: { M10: stopRow(2, 2) } }))]
+  assert.deepEqual(m10Of(two), [7, 6, null], '② 5 / 4 + 2 / 2')
+  assert.equal(shareOf(two).coordinatorFresh, 380, '② 花費同一支判斷:300 + 80(全版取最大一筆 = 300)')
+  assert.deepEqual([shareOf(two).coordinatorSessions, shareOf(two).coordinatorSuperseded], [2, 3])
+  // ③ 同一個工作階段、since 接上一筆窗尾的增量:不重疊 → 相加
+  const increments = [
+    reading('a', t(2), coordWith('S1', { since: t(1), until: t(2), output: 100, stops: { M10: stopRow(2, 1) } })),
+    reading('b', t(3), coordWith('S1', { since: t(2), until: t(3), output: 200, stops: { M10: stopRow(3, 3) } })),
+  ]
+  assert.deepEqual(m10Of(increments), [5, 4, null], '③ 2 / 1 + 3 / 3')
+  // ③ 的邊:since 只寫到秒、前一筆記帳時間帶毫秒(0.1.0-beta.167 167-mp2 的實況:since 19:22:54Z、前一筆 at 19:22:54.468Z)→ 同一秒算接上;早一整秒 → 交錯、量不到
+  const secondOf = (since) => [reading('a', '2026-12-18T02:00:00.468Z', coordWith('S1', { output: 100, stops: { M10: stopRow(2, 1) } })), reading('b', t(3), coordWith('S1', { since, until: t(3), output: 200, stops: { M10: stopRow(3, 3) } }))]
+  assert.deepEqual(m10Of(secondOf('2026-12-18T02:00:00Z')), [5, 4, null], '③ 同一秒 → 增量相加')
+  assert.match(m10Of(secondOf('2026-12-18T01:59:59Z'))[2], /時間窗交錯/, '③ 早一整秒 → 量不到')
+  assert.equal(shareOf(increments).coordinatorFresh, 300)
+  // ④ 一筆判不出是哪一份紀錄(協調者沒有 session)而且帶值 → 那一支量不到;不當成 0、也不當成沒過半
+  const blind = [reading('a', t(1), coordWith(undefined, { output: 100, stops: { M10: stopRow(12, 12) } }))]
+  assert.deepEqual(m10Of(blind), [12, 12, '判不出是哪一份對話紀錄(協調者沒有 session、包沒有 agents)'])
+  assert.match(shareOf(blind).reason, /協調者 a\(判不出是哪一份對話紀錄/)
+  const blindAccount = checkLedger({ ledger: { schemaVersion: 1, caps: {}, merges: blind }, version: BL706, backlogItems: backlogFor, stopChecks: reply })
+  assert.ok(blindAccount.findings.some((item) => item.key === 'defense-health/unmeasured/stop-reword/M10'), '④ 量不到 → 列一項量不到')
+  assert.ok(!blindAccount.findings.some((item) => item.key === 'defense-health/stop-reword/M10'), '④ 值不可信 → 不據以點名過半')
+  assert.match(formatCheckLedgerLines(blindAccount).join('\n'), /\[M10\] 量不到\(判不出是哪一份對話紀錄/)
+  // ④ 的邊:判不出的那一筆沒擋過(那一欄是 0)→ 不論怎麼重疊都是 0,不列量不到
+  assert.equal(m10Of([reading('a', t(1), coordWith(undefined, { output: 0, stops: { M13: stopRow(1, 0, 1) } }))]), null)
+  // ④ 的邊:時間窗交錯(後一筆 since 落在前一筆窗內)→ 量不到;之後同一版有一筆從頭累計的包住兩筆 → 解除(合計 = 最後那一筆)
+  const crossed = [
+    reading('a', t(2), coordWith('S1', { output: 100, stops: { M10: stopRow(2, 1) } })),
+    reading('b', t(3), coordWith('S1', { since: t(1), until: t(3), output: 150, stops: { M10: stopRow(3, 2) } })),
+  ]
+  assert.match(m10Of(crossed)[2], /時間窗交錯/)
+  assert.deepEqual(m10Of([...crossed, reading('c', t(4), coordWith('S1', { output: 400, stops: { M10: stopRow(6, 5) } }))]), [6, 5, null])
+})
+
+test('BL-706 跨版與每包:同一個工作階段跨版 → 後一版只算多出來的;判不出的被別版包住 → 包住它的那一筆也量不到;同一批代理記兩筆 → 包與規格核對只算一次', () => {
+  const versions = [
+    reading('m167', t(1), coordWith('S1', { output: 100, stops: { M10: stopRow(1, 1) } }), undefined, '0.1.0-beta.167'),
+    reading('m168', t(2), coordWith('S1', { output: 350, stops: { M10: stopRow(4, 2) } })),
+  ]
+  assert.deepEqual(m10Of(versions, '0.1.0-beta.167'), [1, 1, null])
+  assert.deepEqual(m10Of(versions), [3, 1, null], '168 = 4 / 2 − 167 的 1 / 1')
+  assert.equal(shareOf(versions).coordinatorFresh, 250)
+  // 167 那一筆窗交錯(判不出)、168 從頭累計包住它 → 分不出哪些屬於哪一版 → 168 也量不到
+  const crossedOld = [
+    reading('x', t(1), coordWith('S1', { output: 10, stops: { M10: stopRow(1, 0, 1) } }), undefined, '0.1.0-beta.167'),
+    reading('y', t(2), coordWith('S1', { since: t(0), until: t(2), output: 20, stops: { M10: stopRow(1, 0, 1) } }), undefined, '0.1.0-beta.167'),
+    reading('z', t(3), coordWith('S1', { output: 30, stops: { M10: stopRow(2, 1, 1) } })),
+  ]
+  assert.match(m10Of(crossedOld)[2], /包住別版量不到的讀數/)
+  // 每包:同一批代理(agents 相同)在 mp1 與 mp4 各記一次(0.1.0-beta.168 apt / cons / comp 的實況)→ 擋下、花費、規格核對只算一次
+  const pkgOf = (fresh, stops, fixes) => ledgerPkg('apt', { tool: fresh, readOnly: fresh, stops, requiredFixes: fixes, agents: ['agent-apt-1', 'agent-apt-2'] })
+  const twice = [
+    reading('mp1', t(1), coordWith('S1', { output: 0 }), [pkgOf(100, { M13: stopRow(2, 1, 1) }, 2)]),
+    reading('mp4', t(4), coordWith('S1', { output: 0 }), [pkgOf(160, { M13: stopRow(3, 1, 2) }, 1)]),
+  ]
+  const account = checkLedger({ ledger: { schemaVersion: 1, caps: {}, merges: twice }, version: BL706, backlogItems: backlogFor, stopChecks: { M13: { judges: 'reply-text' } } })
+  assert.deepEqual([account.stops.M13.blocks, account.stops.M13.rewordOnly], [3, 1], '包的擋下帳 = 最後一筆(舊判法 5 / 2)')
+  assert.deepEqual([account.reviews.packages, account.reviews.reviewed, account.reviews.requiredFixes, account.reviews.fresh], [2, 1, 3, 160], '核對 1 包、花費 160(舊判法 2 包、260);必修是每個合回點各自判的,照加')
+  assert.equal(shareOf(twice).named, 320, '包的花費分類也只算一次(舊判法 520)')
+  // 技能:同一次執行(同技能、同開始時間)在兩筆都出現 → 只算一次,取最後記到的花費
+  assert.deepEqual(versionSkills([{ skills: [{ skill: 's', at: t(1), fresh: 10 }] }, { skills: [{ skill: 's', at: t(1), fresh: 25 }, { skill: 's', at: t(3), fresh: 5 }] }]), { runs: 2, fresh: 30 })
+})
+
+test('BL-706 168 實況(合回點紀錄到 168-mp55 為止,工作階段由 --fill-sessions 從對話紀錄補):[M10] 6 / 5、不點名過半;往前加到 162 碰到 mp10 → mp11 的空檔 → 量不到;舊判法逐筆相加重現 26 / 25', () => {
+  const ledger = JSON.parse(readFileSync(new URL('../../../governance/merge-points/ledger.json', import.meta.url), 'utf8'))
+  const last = ledger.merges.findIndex((merge) => merge.id === '168-mp55')
+  assert.ok(last > 0, '紀錄裡有 168-mp55(證明儀器拿得到資料)')
+  const merges = ledger.merges.slice(0, last + 1)
+  assert.ok(merges.filter((merge) => merge.version === BL706).every((merge) => typeof merge.coordinator?.session === 'string'), '168 每筆協調者都有 session')
+  assert.deepEqual(oldSum(merges), [26, 25], '對照組:舊判法逐筆相加 = 這一版 release:status 印的 26 / 25')
+  assert.deepEqual(m10Of(merges), [6, 5, null], '每個工作階段取最後一筆、相加 = 6 / 5(52112fe1 的 5 / 4 + 4bd070fa 的 1 / 1)')
+  const account = checkLedger({ ledger: { ...ledger, merges }, version: BL706, backlogItems: [], stopChecks: { M10: { judges: 'reply-text' }, M13: { judges: 'reply-text' } } })
+  const m10 = account.pooled.find((item) => item.id === 'M10')
+  assert.equal(m10.enough, false, '167–168 合計 7 次不滿 10 次 → 不判過半')
+  assert.deepEqual([m10.blocks, m10.unmeasured?.version], [7, '0.1.0-beta.162'], '再往前加到 162:同一份紀錄 6af75281 在 mp10 的 until 與 mp11 的 since 之間有一段沒讀到')
+  assert.match(m10.unmeasured.reason, /2026-12-11T16:01:00Z 到 2026-12-11T17:52:14Z 沒被任何一筆讀到\(合回點 mp10 的窗尾到 mp11 的 since 之間有空檔\)/)
+  assert.ok(!account.findings.some((item) => item.key === 'defense-health/stop-reword/M10'), '不再點名 defense-health/stop-reword/M10')
+  assert.ok(account.findings.some((item) => item.key === 'defense-health/unmeasured/stop-reword/M10'), '空檔裡擋過幾次 M10 沒看到 → 量不到(不當成 0 照加)')
+  const readings = countLedgerReadings(merges)
+  assert.deepEqual(readings.filter((item) => item.gap).map((item) => merges[item.merge].id), ['mp11'], '整份紀錄只有 162 mp11 前面有空檔(167 的增量、168-mp44 起帶 until 的都接得上)')
+  assert.equal(versionStops(merges, readings, BL706).unmeasured, undefined, '168 這一版本身沒有空檔')
+})
+
+test('BL-706 空檔與毫秒交錯:同一份紀錄前後兩筆之間沒讀到的一段 → 那一版每一支擋下帳與花費都量不到並指名;交錯 800 毫秒 → 量不到;接上 → 照加', () => {
+  const older = reading('m167', t(0), coordWith('S0', { output: 10, stops: { M9: stopRow(3, 3) } }), undefined, '0.1.0-beta.167')
+  // 空檔:a 讀到 01:00,b 從 02:00 讀起 —— 01:00–02:00 沒被任何一筆讀到;b 自己沒擋過 M10,空檔裡擋過幾次也沒看到
+  const gapOf = (since) => [older, reading('a', t(1), coordWith('S1', { output: 100, stops: { M10: stopRow(2, 1) } })), reading('b', t(3), coordWith('S1', { since, until: t(3), output: 50, stops: { M13: stopRow(1, 0, 1) } }))]
+  const gapped = gapOf(t(2))
+  const readings = countLedgerReadings(gapped)
+  assert.match(coordinatorsOf(gapped)[2].gap, /同一份紀錄 2026-12-18T01:00:00\.000Z 到 2026-12-18T02:00:00\.000Z 沒被任何一筆讀到\(合回點 a 的窗尾到 b 的 since 之間有空檔\)/, '指名哪一段、哪兩筆')
+  const table = versionStops(gapped, readings, BL706)
+  assert.match(table.unmeasured, /沒被任何一筆讀到/, '整張表量不到(空檔裡擋過的那一支可能不在表上)')
+  assert.match(table.M10.unmeasured, /空檔/, 'b 沒擋過 M10 也量不到 —— 不當成 0 照加')
+  assert.deepEqual(Object.keys(table).sort(), ['M10', 'M13'], '表的量不到不列舉(呼叫端逐列走不會多出一列)')
+  const account = checkLedger({ ledger: { schemaVersion: 1, caps: {}, merges: gapped }, version: BL706, backlogItems: backlogFor, stopChecks: { M9: { judges: 'reply-text' }, M10: { judges: 'reply-text' }, M13: { judges: 'reply-text' } } })
+  assert.deepEqual(account.findings.filter((item) => item.key.includes('stop-reword/')).map((item) => item.key).sort(), ['defense-health/unmeasured/stop-reword/M10', 'defense-health/unmeasured/stop-reword/M13', 'defense-health/unmeasured/stop-reword/M9'], '168 表上沒有 M9 也停在 168(不往 167 加)')
+  assert.match(formatCheckLedgerLines(account).join('\n'), /結束前檢查:每一支都量不到\(同一份紀錄/)
+  assert.match(shareOf(gapped).reason, /協調者 b\(同一份紀錄 .* 沒被任何一筆讀到/, '花費同一支判斷 → 量不到')
+  // 還原:b 從 a 的窗尾讀起 → 接上,照加,無空檔
+  const joined = gapOf(t(1))
+  assert.equal(coordinatorsOf(joined)[2].gap, null)
+  assert.deepEqual(m10Of(joined), [2, 1, null])
+  assert.equal(shareOf(joined).coordinatorFresh, 150)
+  assert.ok(!checkLedger({ ledger: { schemaVersion: 1, caps: {}, merges: joined }, version: BL706, backlogItems: backlogFor, stopChecks: reply }).findings.some((item) => item.key.includes('stop-reword/')))
+  // 交錯 800 毫秒:a 讀到 10:00:00.900,b 從 10:00:00.100 讀起(帶小數秒)→ 交錯 → 量不到;舊判法比到秒會當成接上、中間那段算兩次
+  const cross = (since) => [reading('a', '2026-12-18T10:00:00.900Z', coordWith('S1', { output: 100, stops: { M10: stopRow(2, 1) } })), reading('b', t(11), coordWith('S1', { since, until: t(11), output: 50, stops: { M10: stopRow(1, 1) } }))]
+  assert.match(m10Of(cross('2026-12-18T10:00:00.100Z'))[2], /時間窗交錯/, '帶小數秒照毫秒比:早 800 毫秒 = 交錯')
+  assert.match(m10Of(cross('2026-12-18T10:00:00.000Z'))[2], /時間窗交錯/, '帶小數秒(即使是 .000)不放寬到秒 —— 比到秒只給只寫到秒的 since')
+  assert.deepEqual(m10Of(cross('2026-12-18T10:00:00.900Z')), [3, 2, null], '還原:同一刻 → 接上')
+  assert.deepEqual(m10Of(cross('2026-12-18T10:00:00Z')), [3, 2, null], '只寫到秒、跟窗尾同一秒 → 接上(b162-mp4、mp6、167-mp2 的形狀)')
+  assert.equal(coordinatorsOf(cross('2026-12-18T10:00:01Z'))[1].gap?.includes('沒被任何一筆讀到'), true, '只寫到秒、晚一秒 → 空檔')
+})
+
+test('BL-706 空檔只跟窗尾最晚的那一筆比:增量鏈接得上就不是空檔;跟最後一筆交錯是交錯;同一版包住空檔 → 解除,別版包住 → 留著', () => {
+  // 167 的形狀:a 從頭累計、b since 只寫到秒、c since 帶毫秒等於 b 的 at —— c 跟 a 比是「後面」,跟 b 接上 → 沒有空檔
+  const chain = [
+    reading('a', '2026-12-18T01:00:00.468Z', coordWith('S1', { output: 100, stops: { M10: stopRow(1, 1) } })),
+    reading('b', '2026-12-18T02:00:00.684Z', coordWith('S1', { since: '2026-12-18T01:00:00Z', output: 50, stops: { M10: stopRow(1, 0, 1) } })),
+    reading('c', t(3), coordWith('S1', { since: '2026-12-18T02:00:00.684Z', output: 25, stops: { M10: stopRow(1, 1) } })),
+  ]
+  assert.deepEqual(coordinatorsOf(chain).map((item) => [item.gap, item.unclear]), [[null, null], [null, null], [null, null]])
+  assert.deepEqual(m10Of(chain), [3, 2, null])
+  // c 的 since 落在 b 的窗內、晚於 a 的窗尾 → 跟最後一筆 b 交錯,不是跟 a 之間的空檔
+  const overlapLast = [chain[0], reading('b', t(3), coordWith('S1', { since: '2026-12-18T01:00:00.468Z', until: t(3), output: 50 })), reading('c', t(4), coordWith('S1', { since: t(2), until: t(4), output: 25, stops: { M10: stopRow(1, 1) } }))]
+  assert.deepEqual([coordinatorsOf(overlapLast)[2].gap, /時間窗交錯/.test(coordinatorsOf(overlapLast)[2].unclear)], [null, true])
+  // 同一版後來有一筆從頭累計包住空檔 → 解除(合計 = 那一筆);別版包住 → 前一版留著量不到、包住它的那一筆也量不到
+  const gapThen = (version) => [reading('a', t(1), coordWith('S1', { output: 100, stops: { M10: stopRow(2, 1) } }), undefined, '0.1.0-beta.167'), reading('b', t(3), coordWith('S1', { since: t(2), until: t(3), output: 50 }), undefined, '0.1.0-beta.167'), reading('c', t(4), coordWith('S1', { output: 400, stops: { M10: stopRow(6, 5) } }), undefined, version)]
+  const same = gapThen('0.1.0-beta.167')
+  assert.deepEqual([coordinatorsOf(same).map((item) => item.gap), m10Of(same, '0.1.0-beta.167')], [[null, null, null], [6, 5, null]], '同一版包住 → 解除')
+  const cross = gapThen(BL706)
+  assert.match(versionStops(cross, countLedgerReadings(cross), '0.1.0-beta.167').unmeasured, /沒被任何一筆讀到/, '167 的空檔還在')
+  assert.match(m10Of(cross)[2], /包住別版量不到的讀數\(0\.1\.0-beta\.167 合回點 b:同一份紀錄/, '168 包住 167 的空檔 → 168 那一筆也量不到')
 })
 
 test('核對模型比對(BL-341 規劃 2.0 第 4 列):goal-review 那一包的模型不符 → 發現;相符 → 無;這一版沒有那一包 → 量不到;review 版號不符時只出版號那一項', () => {

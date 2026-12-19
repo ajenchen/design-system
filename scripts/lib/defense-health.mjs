@@ -40,6 +40,8 @@
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「下列各算一項發現,沒有未結待辦點名 → 與 T3 同一個合併前停點」 sha:510710efeb16
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「這一版「不是 user 點名的治理」佔比超過 `ledger.json` `caps` 的上限」 sha:510710efeb16
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「舊版的帳不再點名它」 sha:510710efeb16
+// BL-706:同一份對話紀錄記了好幾筆的讀數只算一次(countLedgerReadings);判不出是哪一份紀錄的帶值讀數記量不到,不當成 0
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由 `scripts/tools/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0」 sha:510710efeb16
 // @implements-reviewed 2026-12-16: 合回 hooks 後 gate-reachability「改到的句子要有著落」逐句交代:「檢查的帳」第二條整句算改到(過半那一項加「這一版不滿 10 次就往前逐版加總到滿 10 次再判」),第三條加 retiredIn 一句。本檔真的在量的補宣告:checkLedger 的三種發現(stop-reword / zero-true-block / governance-share)進 findings,defenseMergeStop 對沒有未結待辦點名的發現一律停;governance-share 量的就是「其餘」= 不是 user 點名的治理那一份的佔比;stopChecks 有 retiredIn 的那一支在 pooledStopReadings 與連續零真擋兩處都跳過、不再點名。「在 `stopChecks` 記 `retiredIn`」是放寬或移除時 AI 要寫的欄位,沒寫的照判回覆文字算(fail-closed),沒有閘量有沒有寫,登 textOnlyRules
 // @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」 sha:1d2e871d959a
 // @implements-reviewed 2026-12-16: 合回 quotes(v19)後「合回點」每版目標覆蓋核對那一句改成「從同檔 goals[] 的全部目標句往下重拆」並加包 × 目標表,整句算改到。本檔真的在量的只有核對模型:goalReviewRun 從合回點紀錄裡包名 goal-review 那一包讀出對話紀錄的模型,不等於 reviewerModel → goal-review/model-<版號> 發現(合併前停)。沒參與這一版規劃、推最後一輪前派、怎麼重拆與三題的內容本檔量不到(review.answers 有 A / B / C 三欄只是 goal-coverage.schema.json 的形狀),登 textOnlyRules
@@ -458,6 +460,121 @@ export function goalReviewRun(ledger, version) {
   return { found: true, models, measured: packages.every((pkg) => Array.isArray(pkg.models) && pkg.models.length) }
 }
 
+/** 擋下帳每一列的欄位(寫入者 = agent-token-readback.mjs summarizeStops)。 */
+export const STOP_FIELDS = Object.freeze(['blocks', 'amended', 'acted', 'rewordOnly', 'noReply', 'fresh'])
+
+/**
+ * 同一份對話紀錄的讀數不重複相加(純函式;BL-706;花費與擋下數共用這一支判斷,呼叫端:versionStops、governanceShare、checkLedger 的規格核對花費)。
+ * 合回點紀錄每一筆的協調者讀數是 agent-token-readback.mjs --record 從主 session 的對話紀錄讀的,每包讀數是那幾支代理的紀錄;沒帶 --since 時
+ * 是「從那份紀錄開頭累計到記帳當下」。同一份紀錄記了好幾筆再逐筆相加 = 重複算(0.1.0-beta.168 三個協調者工作階段記了 36 筆,
+ * [M10] 印成擋 26 次、實際 6 次;舊判法花費遇重疊取最大一筆、擋下數逐筆相加,兩段判法不一致就是這個洞)。
+ * M37 三問:(1) 要保證的性質:每一份紀錄的每一則回覆、每一次擋下在全部帳裡恰好算一次,算在記到它的那一版。
+ * (2) 拿來判的值:每筆讀數的紀錄識別(協調者 = coordinator.session,主 session 的 id;每包 = agents,代理 id;識別有交集 = 同一份紀錄)
+ *     與時間窗(coordinator.since 到 coordinator.until,沒有 until = 記帳時間 at;包跟同一筆協調者的窗,沒有協調者 = 窗不明)。
+ * (3) 兩者何時分開:識別記錯(寫入者是工具、舊紀錄由 agent-token-readback.mjs --fill-sessions 從對話紀錄重算比對,不由人填)、
+ *     兩次記帳之間紀錄被改寫 —— 本函式不處理;窗交錯、窗不明、前後兩筆之間有空檔(那一段沒被任何一筆讀到)—— 都標量不到,不當成 0;
+ *     已知限制:since 只寫到秒、跟前一筆窗尾同一秒時算接上(下面判法第 3 種),同一秒內真的交錯也會被當成接上。
+ * 判法(照記帳順序,跨版一起排;後一筆 r 與還在算的前一筆 p 識別有交集時):
+ *   r 的窗包住 p(r.since 為空,或不晚於 p.since;而且 p 的識別都在 r 裡)→ p 被 r 取代,r 只算多出來的那段(值 = r − p);
+ *     同一個工作階段因此等於取最後一筆、各工作階段再相加 —— 不是「全版取最大一筆」(那是下限,會把真的過半藏起來,M37 第八種形狀);
+ *   r.since 等於 p 的窗尾;或 r.since 只寫到秒(沒有小數秒)、跟 p 的窗尾同一秒 → 接上,不重疊的增量,照加。實測(合回點紀錄):since 有的只寫到秒
+ *     (b162-mp4、mp6、167-mp2 是前一筆的 at 去掉毫秒),有的帶毫秒(b162-mp3、167-mp3 等於前一筆的 at);只寫到秒的那三處重疊段都不到 1 秒,
+ *     讀原始紀錄沒有回覆也沒有擋下(167-mp1 → mp2 那段有一行 queue-operation),所以同一秒算接上;since 帶小數秒的照毫秒比,早一毫秒就是交錯;
+ *   r.since 晚於同一份紀錄窗尾最晚的那一筆讀數 → 中間有空檔(例:162 mp10 的 until 16:01:00Z、mp11 的 since 17:52:14Z),
+ *     那一段沒被任何一筆讀到 → gap = 理由:那一版每一支擋下帳與花費都量不到(空檔裡擋過哪一支、花了多少都沒看到,r 自己那一欄是 0 也不算數);
+ *   其餘(窗交錯、識別只有一部分在 r 裡、窗不明)→ r 量不到。判不出是哪一份紀錄的讀數(協調者沒有 session、包沒有 agents)也量不到。
+ * 量不到(unclear / gap)的讀數之後被同一版的一筆包住 → 解除(那一版的合計 = 包住它的那一筆,重複的部分在減的時候扣回;包住它的那一筆沒蓋到空檔
+ * 的話,它自己跟空檔前那一筆比也是空檔);被別版包住 → 包住它的那一筆也量不到(值裡混了別版的那一段);一直沒被包住 → 留著。
+ * 窗交錯(unclear)只在它真的帶值時才讓讀數量不到(那一欄是 0 → 不論怎麼重疊都是 0);空檔(gap)不看 r 帶不帶值(versionStops / governanceShare 判)。
+ * 回傳每筆讀數 { merge, pkg, kind, version, ids, since, end, minus: [被它取代的讀數序號], unclear: 理由 | null, gap: 理由 | null };值 = 自己的值 − minus 各筆的值。
+ */
+export function countLedgerReadings(merges) {
+  const readings = []
+  ;(Array.isArray(merges) ? merges : []).forEach((merge, m) => {
+    const coordinator = merge?.coordinator
+    const since = coordinator ? coordinator.since ?? null : undefined
+    const end = coordinator?.until ?? merge?.at ?? null
+    if (coordinator) readings.push({ merge: m, pkg: null, kind: 'coordinator', version: merge?.version ?? null, ids: typeof coordinator.session === 'string' && coordinator.session ? [`session:${coordinator.session}`] : [], since, end })
+    ;(merge?.packages || []).forEach((pkg, p) => readings.push({ merge: m, pkg: p, kind: 'package', version: merge?.version ?? null, ids: Array.isArray(pkg?.agents) ? [...new Set(pkg.agents.filter((id) => typeof id === 'string' && id).map((id) => `agent:${id}`))] : [], since, end }))
+  })
+  const ms = (at) => (typeof at === 'string' ? Date.parse(at) : Number.NaN)
+  const within = (p, r) => p.ids.every((id) => r.ids.includes(id)) && ms(r.end) >= ms(p.end)
+  // since 只寫到秒 = 時分秒後面沒有小數(合回點紀錄兩種都有,見上方判法第 3 種的實測)
+  const secondsOnly = (at) => !/T\d{2}:\d{2}:\d{2}[.,]\d/u.test(at)
+  const relation = (p, r) => {
+    if (r.since === null) return within(p, r) ? 'contains' : 'overlap'
+    if (typeof r.since !== 'string' || !Number.isFinite(ms(r.since))) return 'overlap'
+    const since = ms(r.since)
+    const end = ms(p.end)
+    // 接上:跟窗尾同一刻;since 只寫到秒時,跟窗尾同一秒也算(那三處實測不到 1 秒、沒有回覆也沒有擋下)。帶小數秒的照毫秒比 —— 早 800 毫秒就是交錯
+    if (since === end || (secondsOnly(r.since) && since === Math.floor(end / 1000) * 1000)) return 'after'
+    if (since > end) return 'gap'
+    return typeof p.since === 'string' && since <= ms(p.since) && within(p, r) ? 'contains' : 'overlap'
+  }
+  const live = []
+  const nameOf = (p) => merges[p.merge]?.id ?? `第 ${p.merge + 1} 筆`
+  readings.forEach((r, index) => {
+    r.minus = []
+    r.gap = null
+    r.unclear = !r.ids.length ? '判不出是哪一份對話紀錄(協調者沒有 session、包沒有 agents)' : !Number.isFinite(ms(r.end)) ? '讀不到時間窗尾(until / at)' : null
+    if (r.ids.length && Number.isFinite(ms(r.end))) {
+      // 同一份紀錄的前一筆裡窗尾最晚的那一筆:r 跟它是空檔才是真的空檔(跟更早的增量比本來就在它們後面;跟它交錯就是交錯,不是空檔)
+      let latest = null
+      for (const k of [...live]) {
+        const p = readings[k]
+        if (!p.ids.some((id) => r.ids.includes(id))) continue
+        const rel = relation(p, r)
+        if (!latest || ms(p.end) > ms(latest.p.end)) latest = { p, rel }
+        if (rel === 'after' || rel === 'gap') continue
+        if (rel === 'overlap') { r.unclear ??= `與同一份紀錄的前一筆(合回點 ${nameOf(p)})時間窗交錯或窗不明`; continue }
+        r.minus.push(k)
+        live.splice(live.indexOf(k), 1)
+        if ((p.unclear || p.gap) && p.version === r.version) { p.unclear = null; p.gap = null }
+        else if (p.unclear || p.gap) r.unclear ??= `包住別版量不到的讀數(${p.version} 合回點 ${nameOf(p)}:${p.gap ?? p.unclear})`
+      }
+      if (latest?.rel === 'gap') r.gap = `同一份紀錄 ${latest.p.end} 到 ${r.since} 沒被任何一筆讀到(合回點 ${nameOf(latest.p)} 的窗尾到 ${nameOf(r)} 的 since 之間有空檔)`
+    }
+    live.push(index)
+  })
+  return readings
+}
+
+/** 讀數的擋下帳(協調者那一份或那一包的 stops;沒有 = undefined)。 */
+const readingStops = (merges, reading) => (reading.kind === 'coordinator' ? merges[reading.merge]?.coordinator?.stops : merges[reading.merge]?.packages?.[reading.pkg]?.stops)
+
+/**
+ * 一版的擋下帳(純函式;BL-706)。readings = countLedgerReadings(merges);這一版每筆加自己的擋下帳、減掉被它取代的那幾筆。
+ * 回 null(這一版沒有任何一筆有擋下帳 = C1 之前的紀錄)或 { 檢查 id: { blocks, amended, acted, rewordOnly, noReply, fresh, unmeasured? } }:
+ * 量不到的讀數(unclear)在哪幾支擋過(blocks > 0),那幾支就帶 unmeasured = 理由(值不可信,不當成 0、也不當成沒過半)。
+ * 這一版有一筆讀數前面有空檔(gap)→ 每一列都帶 unmeasured,表本身也帶不列舉的 unmeasured = 理由:空檔裡擋過的那一支可能根本不在表上,
+ * pooledStopReadings 往回加到這一版、碰到表上沒有的那一支也要停(沒觀察到 ≠ 沒發生,M37 第八種形狀)。
+ */
+export function versionStops(merges, readings, version) {
+  const own = readings.filter((reading) => reading.version === version)
+  if (!own.some((reading) => { const table = readingStops(merges, reading); return table && typeof table === 'object' })) return null
+  const out = {}
+  const rowOf = (id) => out[id] ?? (out[id] = Object.fromEntries(STOP_FIELDS.map((field) => [field, 0])))
+  const add = (table, sign) => {
+    for (const [id, row] of Object.entries(table || {})) {
+      const into = rowOf(id)
+      for (const field of STOP_FIELDS) into[field] += sign * (Number.isFinite(row?.[field]) ? row[field] : 0)
+    }
+  }
+  for (const reading of own) {
+    add(readingStops(merges, reading), 1)
+    for (const k of reading.minus) add(readingStops(merges, readings[k]), -1)
+  }
+  for (const reading of own.filter((item) => item.unclear)) {
+    for (const [id, row] of Object.entries(readingStops(merges, reading) || {})) if ((Number.isFinite(row?.blocks) ? row.blocks : 0) > 0) rowOf(id).unmeasured ??= reading.unclear
+  }
+  const gap = own.find((item) => item.gap)?.gap
+  if (gap) {
+    for (const row of Object.values(out)) row.unmeasured ??= gap
+    Object.defineProperty(out, 'unmeasured', { value: gap, enumerable: false })
+  }
+  return out
+}
+
 /**
  * 檢查的帳(純函式;BL-338、規劃 2.C;規則唯一住處 = rule-placement.md「檢查的帳」)。ledger = 合回點紀錄;version = 這一版;
  * backlogItems = 待辦正本 items(分「user 點名的治理」用;讀不到 = null);stopChecks = failure-class-registry.json stopChecks(誰判交付物、誰判回覆文字;
@@ -467,31 +584,34 @@ export function goalReviewRun(ledger, version) {
  *   - 這一版「其餘」佔比超過 caps(這一版的計畫,沒有就用 default)→ governance-share/<版號>;沒計畫也沒預設、或佔比算不出 → unmeasured/governance-share/<版號>
  *   - 擋下沒有標籤 → unmeasured/stop-untagged(量不到是哪一支)
  * 治理佔比:這一版各筆的新處理 token 分三份 —— 產品類(每包 split.product)/ user 點名的治理(那一包的 backlog 有 user 類項或 valueGate ①②③ 的項)/
- * 其餘(別的包、讀不到 BL 的包、協調者)。協調者各筆的窗重疊(後一筆 since 為空或早於前一筆)時取最大一筆(不重算);派給協調者的代理花費不在紀錄裡 —— 兩者都讓「其餘」偏低,照實寫在 detail。
+ * 其餘(別的包、讀不到 BL 的包、協調者)。同一份對話紀錄記了好幾筆的,花費與擋下數都照 countLedgerReadings 只算一次(BL-706);
+ * 派給協調者的代理花費不在紀錄裡 —— 讓「其餘」偏低,照實寫在 detail。
  */
 export function checkLedger({ ledger, version, backlogItems = null, stopChecks = null }) {
   if (!ledger || !Array.isArray(ledger.merges)) return { ok: false, reason: `讀不到 ${MERGE_POINT_LEDGER}`, findings: [{ kind: 'unmeasured', key: `${FINDING_KEY_PREFIX}unmeasured/check-ledger`, detail: `檢查的帳:讀不到 ${MERGE_POINT_LEDGER}` }] }
-  const STOP_FIELDS = ['blocks', 'amended', 'acted', 'rewordOnly', 'noReply', 'fresh']
   const versions = [...new Set(ledger.merges.map((merge) => merge?.version).filter(Boolean))]
   const byVersion = (v) => ledger.merges.filter((merge) => merge?.version === v)
-  const stopsOf = (v) => {
-    const merges = byVersion(v)
-    const tables = merges.flatMap((merge) => [...(merge.packages || []).map((pkg) => pkg?.stops), merge.coordinator?.stops])
-    if (!tables.some((table) => table && typeof table === 'object')) return null
-    const out = {}
-    for (const table of tables) for (const [id, row] of Object.entries(table || {})) {
-      const into = out[id] ?? (out[id] = Object.fromEntries(STOP_FIELDS.map((field) => [field, 0])))
-      for (const field of STOP_FIELDS) into[field] += Number.isFinite(row?.[field]) ? row[field] : 0
-    }
-    return out
-  }
+  // 擋下數與花費共用同一支判斷(BL-706):同一份對話紀錄記了好幾筆只算一次
+  const readings = countLedgerReadings(ledger.merges)
+  const stopsOf = (v) => versionStops(ledger.merges, readings, v)
   // 規格核對 = rules/work-process.md「每一包」第 2 點的每包審查;每版一次的目標覆蓋核對(包名 GOAL_REVIEW_PACKAGE)「不是第 7 點說的
   // 每包審查輪數」(同檔「合回點」),它的派工也寫「你是…核對者」、roles.review 會是 1 —— 算進來會把「這一版只記到覆蓋核對那一包」
   // 讀成「規格核對有做、必修 0」(0.1.0-beta.163 / 164 兩版各只有它一包,連兩版零真擋的發現因此是假的;164 覆蓋核對 749f4083 指出)。
+  // 同一包同一批代理在後面的合回點再記一次(0.1.0-beta.168 mp1 / mp4 的 apt 等,BL-706 同族):核對包數只數這一版最後那一筆,
+  // 核對花費照 countLedgerReadings 減掉被取代的那一筆;必修數是協調者每個合回點各自判的,照舊逐筆加。
   const reviewsOf = (v) => {
-    const packages = byVersion(v).flatMap((merge) => merge.packages || []).filter((pkg) => pkg?.name !== GOAL_REVIEW_PACKAGE)
-    const reviewed = packages.filter((pkg) => (pkg?.roles?.review ?? 0) > 0)
-    return { packages: packages.length, reviewed: reviewed.length, requiredFixes: reviewed.every((pkg) => Number.isInteger(pkg.requiredFixes)) ? reviewed.reduce((sum, pkg) => sum + pkg.requiredFixes, 0) : null, fresh: reviewed.reduce((sum, pkg) => sum + (pkg?.perRole?.review?.fresh ?? 0), 0) }
+    const pkgOf = (k) => ledger.merges[readings[k].merge]?.packages?.[readings[k].pkg]
+    const own = readings.map((_, k) => k).filter((k) => readings[k].version === v && readings[k].kind === 'package' && pkgOf(k)?.name !== GOAL_REVIEW_PACKAGE)
+    const superseded = new Set(own.flatMap((k) => readings[k].minus))
+    const isReviewed = (k) => (pkgOf(k)?.roles?.review ?? 0) > 0
+    const reviewed = own.filter(isReviewed).map(pkgOf)
+    const reviewFresh = (k) => pkgOf(k)?.perRole?.review?.fresh ?? 0
+    return {
+      packages: own.length,
+      reviewed: own.filter((k) => isReviewed(k) && !superseded.has(k)).length,
+      requiredFixes: reviewed.every((pkg) => Number.isInteger(pkg.requiredFixes)) ? reviewed.reduce((sum, pkg) => sum + pkg.requiredFixes, 0) : null,
+      fresh: own.some((k) => readings[k].gap || (readings[k].unclear && reviewFresh(k) > 0)) ? null : own.reduce((sum, k) => sum + reviewFresh(k) - readings[k].minus.reduce((minus, j) => minus + reviewFresh(j), 0), 0),
+    }
   }
   const findings = []
   const current = version && versions.includes(version) ? version : null
@@ -503,7 +623,10 @@ export function checkLedger({ ledger, version, backlogItems = null, stopChecks =
   if (untagged) findings.push({ kind: 'unmeasured', key: `${FINDING_KEY_PREFIX}unmeasured/stop-untagged`, detail: `這一版結束前檢查擋下 ${untagged} 次沒有 [stop:<id>] 標籤 —— 量不到是哪一支(規劃 2.B 第 1 點:每次擋下帶標籤)` })
   const pooled = pooledStopReadings({ versions: current ? versions.slice(0, versions.indexOf(current) + 1) : versions, stopsOf, judgesOf, retiredIn })
   for (const reading of pooled) {
-    if (reading.retiredIn || !reading.enough) continue
+    if (reading.retiredIn) continue
+    // 加到滿 10 次之前碰到量不到的那一版(BL-706:同一份紀錄的讀數判不出怎麼去重)→ 量不到,不當成樣本不足、也不當成沒過半
+    if (reading.unmeasured) { findings.push({ kind: 'unmeasured', key: `${FINDING_KEY_PREFIX}unmeasured/stop-reword/${reading.id}`, detail: `結束前檢查 [${reading.id}] 只改說法的比例量不到:${reading.unmeasured.version} 的擋下帳 ${reading.unmeasured.reason}(${reading.versions.length ? `${reading.span} 擋 ${reading.blocks} 次之後就加不下去` : '從最新一版起就加不下去'})` }); continue }
+    if (!reading.enough) continue
     // 過半 = 只改說法的次數 × 2 > 擋下次數(剛好一半不算)
     if (reading.rewordOnly * 2 > reading.blocks) {
       findings.push({ kind: 'stop-reword', key: `${FINDING_KEY_PREFIX}stop-reword/${reading.id}`, detail: `結束前檢查 [${reading.id}](${judgesOf(reading.id) ?? '沒有登記 judges'})${reading.span} 擋 ${reading.blocks} 次、只改說法 ${reading.rewordOnly} 次(${reading.percent}%,過半)—— 三選一:改成查交付物、放寬、移除` })
@@ -516,7 +639,8 @@ export function checkLedger({ ledger, version, backlogItems = null, stopChecks =
     if (tables.every(Boolean)) {
       for (const id of Object.keys(tables[tables.length - 1])) {
         if (id === 'untagged' || retiredIn(id)) continue
-        if (tables.every((table) => table[id]?.blocks > 0 && table[id].amended + table[id].acted === 0)) {
+        // 量不到的那一列(BL-706)不判:值不可信,不能據以說零真擋
+        if (tables.every((table) => table[id]?.blocks > 0 && !table[id].unmeasured && table[id].amended + table[id].acted === 0)) {
           findings.push({ kind: 'zero-true-block', key: `${FINDING_KEY_PREFIX}zero-true-block/${id}`, detail: `結束前檢查 [${id}] 連續 ${ZERO_TRUE_BLOCK_VERSIONS} 版有出手、零真擋(${window.map((v, index) => `${v} 擋 ${tables[index][id].blocks} 次`).join(';')})` })
         }
       }
@@ -527,7 +651,7 @@ export function checkLedger({ ledger, version, backlogItems = null, stopChecks =
     }
   }
   // 治理佔比
-  const share = governanceShare({ merges: current ? byVersion(current) : [], backlogItems })
+  const share = governanceShare({ merges: ledger.merges, version: current, backlogItems, readings })
   const caps = ledger.caps
   const plan = version ? caps?.versions?.[version] ?? null : null
   const limit = Number.isFinite(plan?.otherSharePercent) ? { percent: plan.otherSharePercent, from: `caps.versions["${version}"]` }
@@ -541,7 +665,7 @@ export function checkLedger({ ledger, version, backlogItems = null, stopChecks =
   return {
     ok: true, version: current, versions, stops, pooled, untagged, stopChecksRead: Boolean(stopChecks),
     reviews: current ? reviewsOf(current) : null,
-    skills: current ? byVersion(current).flatMap((merge) => merge.skills || []).reduce((sum, run) => ({ runs: sum.runs + 1, fresh: sum.fresh + (Number.isFinite(run?.fresh) ? run.fresh : 0) }), { runs: 0, fresh: 0 }) : null,
+    skills: current ? versionSkills(byVersion(current)) : null,
     share, limit, plan, findings,
   }
 }
@@ -550,7 +674,9 @@ export function checkLedger({ ledger, version, backlogItems = null, stopChecks =
  * 判回覆文字的結束前檢查的讀數(純函式;rule-placement.md「檢查的帳」;BL-338,0.1.0-beta.167 holistic-review-167 S13)。versions = 由舊到新、到這一版為止
  *(這一版還沒有合回點紀錄 → 紀錄裡全部);從最新一版往前逐版加總,加到擋下 ≥ STOP_REWORD_SAMPLE_MIN 次為止 —— 單版樣本常年不滿 10 次,
  * 只看這一版的話這條規則永遠「樣本不足不判」(0.1.0-beta.162–165 的 M13 每版 2–7 次,連四版沒判;holistic-review-167 S13)。
- * 判交付物的不算;沒有擋下帳的版(C1 之前)跳過、不當成 0。回傳每支 { id, versions, span, blocks, rewordOnly, percent, enough, retiredIn }。
+ * 判交付物的不算;沒有擋下帳的版(C1 之前)跳過、不當成 0。加到滿之前碰到那一支量不到的一版(versionStops 那一列或整張表的 unmeasured,BL-706)→ 停在那裡、
+ * unmeasured = { version, reason }(不當成樣本不足、也不當成沒過半;checkLedger 列一項量不到)。
+ * 回傳每支 { id, versions, span, blocks, rewordOnly, percent, enough, retiredIn, unmeasured }。
  */
 export function pooledStopReadings({ versions, stopsOf, judgesOf = () => null, retiredIn = () => null }) {
   const tables = [...versions].reverse().map((v) => [v, stopsOf(v)]).filter(([, table]) => table && typeof table === 'object')
@@ -559,10 +685,13 @@ export function pooledStopReadings({ versions, stopsOf, judgesOf = () => null, r
     const used = []
     let blocks = 0
     let rewordOnly = 0
+    let unmeasured = null
     for (const [v, table] of tables) {
       if (blocks >= STOP_REWORD_SAMPLE_MIN) break
-      const row = table[id]
+      // 表上沒有這一支:那一版沒擋過它 —— 除非那一版有一段沒讀到(versionStops 的表本身帶 unmeasured)
+      const row = table[id] ?? (table.unmeasured ? { unmeasured: table.unmeasured } : null)
       if (!row) continue
+      if (row.unmeasured) { unmeasured = { version: v, reason: row.unmeasured }; break }
       used.push(v)
       blocks += Number.isFinite(row.blocks) ? row.blocks : 0
       rewordOnly += Number.isFinite(row.rewordOnly) ? row.rewordOnly : 0
@@ -570,43 +699,77 @@ export function pooledStopReadings({ versions, stopsOf, judgesOf = () => null, r
     const short = (v) => String(v).replace(/^0\.1\.0-beta\./u, '')
     const oldest = used[used.length - 1]
     const span = !used.length ? '紀錄裡沒有' : used.length === 1 ? `${used[0]} 這一版` : `${oldest} 到 ${short(used[0])} 共 ${used.length} 版合計`
-    return { id, versions: used.reverse(), span, blocks, rewordOnly, percent: blocks ? Math.round((rewordOnly / blocks) * 100) : null, enough: blocks >= STOP_REWORD_SAMPLE_MIN, retiredIn: retiredIn(id) }
+    return { id, versions: used.reverse(), span, blocks, rewordOnly, percent: blocks ? Math.round((rewordOnly / blocks) * 100) : null, enough: !unmeasured && blocks >= STOP_REWORD_SAMPLE_MIN, retiredIn: retiredIn(id), unmeasured }
   })
 }
 
 /**
- * 治理佔比(純函式;規劃 2.C「治理佔比怎麼算」)。merges = 這一版的合回點;backlogItems = 待辦正本 items。
- * 每包:產品類 = split.product;其餘新處理 token 算「user 點名的治理」(backlog 有 user 類項或 valueGate ①②③)或「其餘」;協調者算「其餘」。
- * 讀不到(包沒有 split / backlog 欄、待辦讀不到、這一版 0 筆)→ ok:false,不當成 0。
+ * 一版的技能執行(純函式;BL-706 同族)。每筆合回點的 skills 是 --record 從整個時間窗讀的,同一份紀錄記好幾筆時同一次執行會重複出現 ——
+ * 同一支技能、同一個開始時間(at)= 同一次執行,取最後記到的那一筆(它的花費是最新的累計)。
  */
-export function governanceShare({ merges, backlogItems }) {
-  if (!Array.isArray(merges) || !merges.length) return { ok: false, reason: '這一版還沒有任何合回點紀錄' }
+export function versionSkills(merges) {
+  const runs = new Map()
+  for (const merge of merges || []) for (const run of merge?.skills || []) runs.set(`${run?.skill}\u0000${run?.at}`, run)
+  return [...runs.values()].reduce((sum, run) => ({ runs: sum.runs + 1, fresh: sum.fresh + (Number.isFinite(run?.fresh) ? run.fresh : 0) }), { runs: 0, fresh: 0 })
+}
+
+/**
+ * 治理佔比(純函式;規劃 2.C「治理佔比怎麼算」)。merges = 合回點紀錄(可以是全部;version = 要算的那一版,省略 = 最後一筆的版);
+ * readings = countLedgerReadings(merges)(省略就自己算);backlogItems = 待辦正本 items。
+ * 每包:產品類 = split.product;其餘新處理 token 算「user 點名的治理」(backlog 有 user 類項或 valueGate ①②③)或「其餘」;協調者算「其餘」。
+ * 同一份對話紀錄記了好幾筆:每筆只算比被它取代的那幾筆多出來的部分(countLedgerReadings;同一個工作階段 = 取最後一筆,各工作階段相加,BL-706)。
+ * 讀不到(包沒有 split / backlog 欄、待辦讀不到、這一版 0 筆、帶值的讀數判不出怎麼去重、讀數前面有沒讀到的空檔)→ ok:false,不當成 0。
+ */
+export function governanceShare({ merges, backlogItems, version = undefined, readings = null }) {
+  const all = Array.isArray(merges) ? merges : []
+  const target = version === undefined ? all[all.length - 1]?.version : version
+  const own = all.filter((merge) => merge?.version === target)
+  if (!own.length) return { ok: false, reason: '這一版還沒有任何合回點紀錄' }
   if (!Array.isArray(backlogItems)) return { ok: false, reason: '待辦正本讀不到,分不出 user 點名的治理' }
+  const counted = readings ?? countLedgerReadings(all)
   const items = new Map(backlogItems.map((item) => [item?.id, item]))
   const userNamed = (id) => { const item = items.get(id); return Boolean(item) && (['user-directed', 'user-decision'].includes(item.kind) || ['①', '②', '③'].includes(item.valueGate)) }
   const blind = []
   let product = 0
   let named = 0
   let other = 0
-  for (const merge of merges) for (const pkg of merge.packages || []) {
-    const split = pkg?.split
-    if (!split || ![split.product, split.tool, split.readOnly].every(Number.isFinite)) { blind.push(`${pkg?.name}(花費分類)`); continue }
-    if (!Array.isArray(pkg.backlog)) { blind.push(`${pkg.name}(沒有 BL 編號欄,C1 之前的紀錄)`); continue }
-    product += split.product
-    if (pkg.backlog.some(userNamed)) named += split.tool + split.readOnly
-    else other += split.tool + split.readOnly
-  }
-  const coordinators = merges.map((merge) => merge.coordinator).filter(Boolean)
+  let coordinatorFresh = 0
+  const pkgOf = (reading) => all[reading.merge]?.packages?.[reading.pkg]
+  const splitOf = (reading) => { const split = pkgOf(reading)?.split; return split && [split.product, split.tool, split.readOnly].every(Number.isFinite) ? split : null }
   const freshOf = (tokens) => (tokens && [tokens.input, tokens.output, tokens.cacheWrite].every(Number.isFinite) ? tokens.input + tokens.output + tokens.cacheWrite : null)
-  if (coordinators.length !== merges.length || coordinators.some((item) => freshOf(item.tokens) === null)) blind.push('協調者(有一筆沒有讀回)')
-  const overlapping = merges.some((merge, index) => index > 0 && merge.coordinator && (!merge.coordinator.since || Date.parse(merge.coordinator.since) < Date.parse(merges[index - 1].at)))
-  const coordinatorFresh = overlapping ? Math.max(0, ...coordinators.map((item) => freshOf(item.tokens) ?? 0)) : coordinators.reduce((sum, item) => sum + (freshOf(item.tokens) ?? 0), 0)
+  const ownReadings = counted.filter((reading) => reading.version === target)
+  for (const reading of ownReadings.filter((item) => item.kind === 'package')) {
+    const pkg = pkgOf(reading)
+    const split = splitOf(reading)
+    if (reading.gap) { blind.push(`${pkg?.name}(${reading.gap})`); continue }
+    if (!split) { blind.push(`${pkg?.name}(花費分類)`); continue }
+    if (!Array.isArray(pkg.backlog)) { blind.push(`${pkg.name}(沒有 BL 編號欄,C1 之前的紀錄)`); continue }
+    const minus = reading.minus.map((k) => splitOf(counted[k]))
+    if (minus.some((item) => !item)) { blind.push(`${pkg.name}(被它取代的前一筆沒有花費分類)`); continue }
+    if (reading.unclear && split.product + split.tool + split.readOnly > 0) { blind.push(`${pkg.name}(${reading.unclear})`); continue }
+    const inc = (field) => split[field] - minus.reduce((sum, item) => sum + item[field], 0)
+    product += inc('product')
+    if (pkg.backlog.some(userNamed)) named += inc('tool') + inc('readOnly')
+    else other += inc('tool') + inc('readOnly')
+  }
+  const coordinatorReadings = ownReadings.filter((item) => item.kind === 'coordinator')
+  if (coordinatorReadings.length !== own.length || coordinatorReadings.some((reading) => freshOf(all[reading.merge].coordinator.tokens) === null)) blind.push('協調者(有一筆沒有讀回)')
+  else for (const reading of coordinatorReadings) {
+    const fresh = freshOf(all[reading.merge].coordinator.tokens)
+    if (reading.gap) { blind.push(`協調者 ${all[reading.merge].id ?? `第 ${reading.merge + 1} 筆`}(${reading.gap})`); continue }
+    if (reading.unclear && fresh > 0) { blind.push(`協調者 ${all[reading.merge].id ?? `第 ${reading.merge + 1} 筆`}(${reading.unclear})`); continue }
+    const minus = reading.minus.map((k) => freshOf(all[counted[k].merge]?.coordinator?.tokens))
+    if (minus.some((value) => value === null)) { blind.push(`協調者 ${all[reading.merge].id ?? `第 ${reading.merge + 1} 筆`}(被它取代的前一筆沒有讀回)`); continue }
+    coordinatorFresh += fresh - minus.reduce((sum, value) => sum + value, 0)
+  }
   if (blind.length) return { ok: false, reason: `量不到:${blind.join('、')}` }
   other += coordinatorFresh
   const total = product + named + other
   if (!total) return { ok: false, reason: '這一版的新處理 token 合計 0 —— 證明不了讀得到花費' }
   const pct = (value) => Math.round((value / total) * 1000) / 10
-  return { ok: true, total, product, named, other, coordinatorFresh, productPercent: pct(product), namedPercent: pct(named), otherPercent: pct(other), coordinatorOverlap: overlapping, coordinatorAgents: merges.reduce((sum, merge) => sum + (merge.coordinatorAgents?.length ?? 0), 0) }
+  const sessions = new Set(coordinatorReadings.flatMap((reading) => reading.ids)).size
+  const superseded = coordinatorReadings.reduce((sum, reading) => sum + reading.minus.length, 0)
+  return { ok: true, total, product, named, other, coordinatorFresh, productPercent: pct(product), namedPercent: pct(named), otherPercent: pct(other), coordinatorSessions: sessions, coordinatorSuperseded: superseded, coordinatorAgents: own.reduce((sum, merge) => sum + (merge.coordinatorAgents?.length ?? 0), 0) }
 }
 
 /**
@@ -1011,15 +1174,16 @@ export function formatCheckLedgerLines(account, health = {}) {
   if (!stops) lines.push('      結束前檢查:量不到(這一版的合回點紀錄沒有擋下帳 —— C1 之前的紀錄,或還沒記)')
   else {
     const rows = Object.entries(stops).filter(([id]) => id !== 'untagged').sort((a, b) => b[1].blocks - a[1].blocks)
-    lines.push(`      結束前檢查:${rows.length ? rows.map(([id, row]) => `[${id}] 擋 ${row.blocks} 次(只改說法 ${row.rewordOnly}、補了東西 ${row.amended}、別的工具 ${row.acted}、沒回覆 ${row.noReply};花費 ${n(row.fresh)})`).join('、') : '這一版沒有擋下'}${account.untagged ? `;沒有標籤 ${account.untagged} 次(量不到是哪一支)` : ''}${account.stopChecksRead ? '' : ';stopChecks 讀不到(誰判回覆文字量不到,一律照判回覆文字算)'}`)
+    lines.push(`      結束前檢查:${stops.unmeasured ? `每一支都量不到(${stops.unmeasured})` : rows.length ? rows.map(([id, row]) => `[${id}] ${row.unmeasured ? `量不到(${row.unmeasured})` : `擋 ${row.blocks} 次(只改說法 ${row.rewordOnly}、補了東西 ${row.amended}、別的工具 ${row.acted}、沒回覆 ${row.noReply};花費 ${n(row.fresh)})`}`).join('、') : '這一版沒有擋下'}${account.untagged ? `;沒有標籤 ${account.untagged} 次(量不到是哪一支)` : ''}${account.stopChecksRead ? '' : ';stopChecks 讀不到(誰判回覆文字量不到,一律照判回覆文字算)'}`)
   }
   // 判回覆文字的那幾支:這一版不滿 10 次就往前逐版加總到滿(pooledStopReadings);這行就是「只改說法過半就點名」實際拿來判的讀數
   const pooled = Array.isArray(account.pooled) ? account.pooled : []
   if (pooled.length) {
     const verdict = (reading) => (reading.retiredIn ? `已在 ${reading.retiredIn} 退場(不再擋下),不判`
+      : reading.unmeasured ? `${reading.unmeasured.version} 的擋下帳量不到(${reading.unmeasured.reason}),加不下去 → 列一項量不到`
       : !reading.enough ? `紀錄全加起來仍不滿 ${STOP_REWORD_SAMPLE_MIN} 次,不判`
         : reading.rewordOnly * 2 > reading.blocks ? '過半 → 點名' : '沒過半')
-    lines.push(`      判回覆文字的檢查只改說法的比例(樣本不滿 ${STOP_REWORD_SAMPLE_MIN} 次往前逐版加):${pooled.map((reading) => `[${reading.id}] ${reading.span} 擋 ${reading.blocks}、只改說法 ${reading.rewordOnly}${reading.percent === null ? '' : `(${reading.percent}%)`}—— ${verdict(reading)}`).join(';')}`)
+    lines.push(`      判回覆文字的檢查只改說法的比例(樣本不滿 ${STOP_REWORD_SAMPLE_MIN} 次往前逐版加):${pooled.map((reading) => `[${reading.id}] ${reading.unmeasured && !reading.versions.length ? '' : `${reading.span} 擋 ${reading.blocks}、只改說法 ${reading.rewordOnly}${reading.percent === null ? '' : `(${reading.percent}%)`}—— `}${verdict(reading)}`).join(';')}`)
   }
   const reviews = account.reviews
   if (reviews) lines.push(`      規格核對:核對 ${reviews.reviewed} 包、必修合計 ${n(reviews.requiredFixes)}、核對花費 ${n(reviews.fresh)} 新處理 token`)
@@ -1033,7 +1197,7 @@ export function formatCheckLedgerLines(account, health = {}) {
   const plan = account.plan
   const planText = plan ? `;版預算 總量 ${n(plan.freshTokens)}、其餘佔比 ${plan.otherSharePercent === null ? '量不到' : `${plan.otherSharePercent}%`}` : ';caps 沒有這一版的版預算'
   if (!share?.ok) lines.push(`      治理佔比:量不到(${share?.reason || '沒有讀回'})${planText}`)
-  else lines.push(`      治理佔比:產品類 ${share.productPercent}%、user 點名的治理 ${share.namedPercent}%、其餘 ${share.otherPercent}%(含協調者 ${n(share.coordinatorFresh)}${share.coordinatorOverlap ? ',協調者各筆的窗重疊取最大一筆' : ''}${share.coordinatorAgents ? `;派給協調者的 ${share.coordinatorAgents} 支代理不在紀錄裡,其餘偏低` : ''});總量 ${n(share.total)}${planText}${account.limit ? `;上限 ${account.limit.percent}%(${account.limit.from})` : ''}`)
+  else lines.push(`      治理佔比:產品類 ${share.productPercent}%、user 點名的治理 ${share.namedPercent}%、其餘 ${share.otherPercent}%(含協調者 ${n(share.coordinatorFresh)}${share.coordinatorSuperseded ? `;協調者 ${share.coordinatorSessions} 個工作階段,同一份紀錄的累計讀數只算最後一筆(取代 ${share.coordinatorSuperseded} 筆)` : ''}${share.coordinatorAgents ? `;派給協調者的 ${share.coordinatorAgents} 支代理不在紀錄裡,其餘偏低` : ''});總量 ${n(share.total)}${planText}${account.limit ? `;上限 ${account.limit.percent}%(${account.limit.from})` : ''}`)
   return lines
 }
 
