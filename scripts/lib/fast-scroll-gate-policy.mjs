@@ -123,6 +123,40 @@ export const refRatioVerdict = (buildMedian, refMedian, limit = BLANK_RATIO_LIMI
 export const RATIO_HARD_CAP = 1.5
 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:349 「單項 α = 0.05(3 對 3 完全分開恰好 p = 0.05)」
 export const RATIO_ALPHA = 0.05
+
+/**
+ * 結構換代時的上限(2026-12-18,BL-709 ①)【AI 推導 2026-12-18:1.6 這個數是 AI 從 user 看過的讀數取整,不是 user 給的數】。
+ *
+ * 只在一種情況換線:**參考建置是三容器舊結構、受測是單一捲動盒結構**(每一趟開 story 時量到的 `setup.pinnedInScroller`:
+ * 釘選面板在不在共用捲動盒裡;與規則 G-P 開跑前判兩份建置機制讀的是同一個值),而且只有**滑鼠滾輪快捲(mode = mouse)的
+ * 主執行緒長工合計與畫面推進幀距**這兩項。這時灰區線與硬上限都改成 1.6×:≤ 1.6× 過;超過照原本「超過硬上限」的規則判
+ * (秩檢定分得開、或對數 Welch t 分得開、或兩邊都只有 1 趟才紅;兩邊分布重疊 → 能加量就加、不能就不指控)。
+ *
+ * 為什麼:user 2026-12-18 在 BL-507 選了單一捲動盒結構(待辦 BL-507 來源第 3 筆「選b」,回答的題目寫明「出貨 B 版(接受上面的代價,
+ * 1.5 倍的線由您放寬)」)。題目列給 user 看的代價就是這兩項:2026-12-17 五輪 1.23–1.43 倍、2026-12-18 放上整合分支後 1.55 / 1.59 倍。
+ * 上限取 user 看過的最大讀數(1.59)進位到 1.6 —— user 接受的是看過的那個代價,不是「以後多慢都可以」。
+ *
+ * 不動的:`BLANK_RATIO_LIMIT`(1.25)與 `RATIO_HARD_CAP`(1.5)兩條線照舊;其他跑法、其他指標、兩邊同結構(單一捲動盒上 main 之後
+ * 分支對 main 都是單一捲動盒)、結構讀不到或同一份建置各趟不一致 → 全部照 1.25 / 1.5 判。A/A(同一份參考建置自己比)永遠是同結構,照 1.25。
+ * 規格:data-table-scroll-performance.spec.md「結構換代時的地板」。判定表與突變:scripts/tests/lib/test-fast-scroll-gate-policy.mjs「結構換代」。
+ */
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「這兩項的灰區線與硬上限都改成 1.6 倍」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「滑鼠滾輪快捲的主執行緒長工合計與畫面推進幀距,這兩項的灰區線與硬上限都改成 1.6 倍」 value:STRUCTURE_CHANGE_RATIO_CAP sha:81c642a0558d
+export const STRUCTURE_CHANGE_RATIO_CAP = 1.6
+export const STRUCTURE_CHANGE_MODE = 'mouse'
+export const STRUCTURE_CHANGE_CHECKS = ['longSum', 'frameGap']
+/**
+ * 這一項、這種跑法、這兩份建置該用哪兩條線。`refStructure` / `mineStructure` = 各趟結構讀數的集合
+ * (true = 釘選面板在共用捲動盒裡 = 單一捲動盒;false = 釘選面板自己是盒子 = 三容器;null = 讀不到)。
+ * @returns {{ limit: number, cap: number, structureChange: boolean }}
+ */
+export function ratioLimitsFor({ checkKey, mode, refStructure, mineStructure } = {}) {
+  const one = (xs) => (Array.isArray(xs) && xs.length === 1 && typeof xs[0] === 'boolean' ? xs[0] : null)
+  const structureChange = mode === STRUCTURE_CHANGE_MODE && STRUCTURE_CHANGE_CHECKS.includes(checkKey) && one(refStructure) === false && one(mineStructure) === true
+  return structureChange
+    ? { limit: STRUCTURE_CHANGE_RATIO_CAP, cap: STRUCTURE_CHANGE_RATIO_CAP, structureChange }
+    : { limit: BLANK_RATIO_LIMIT, cap: RATIO_HARD_CAP, structureChange }
+}
 /**
  * 灰區加量的上限(2026-10-14 覆核後改):每種跑法最多再交錯量 `MAX_EXTRA_ROUNDS` 輪(每輪每個 build 一趟);
  * 而且**整個 job** 的加量合計不超過 `EXTRA_ROUNDS_JOB_BUDGET_MS` —— 三種跑法是同一個 job 裡的三次呼叫,
@@ -367,7 +401,7 @@ export function refRatioDecision(mineVals, refVals, { limit = BLANK_RATIO_LIMIT,
  * 待決(還分不開)那一項落在哪一段 —— 閘在加量迴圈裡印這句(2026-10-14 覆核:原本一律印「灰區 1.25–1.5×」,
  * 5.96× 的項目也被印成 1.25–1.5× 灰區)。只看 lib 的判定結果,不在閘裡另推一次。
  */
-export const ratioZoneText = (d) => (d.overCapButNoisy ? `超過 ${RATIO_HARD_CAP}× 但兩邊重疊` : `灰區 ${BLANK_RATIO_LIMIT}–${RATIO_HARD_CAP}×`)
+export const ratioZoneText = (d) => { const { limit = BLANK_RATIO_LIMIT, cap = RATIO_HARD_CAP } = d.limits ?? {}; return d.overCapButNoisy ? `超過 ${cap}× 但兩邊重疊` : `灰區 ${limit}–${cap}×` }
 
 /**
  * **中央區最長連續空白:比值 + 白幀張數地板,參考是不是 0 都走同一條式子**
@@ -536,13 +570,13 @@ export function aaNoise(refVals, aaVals, { capNeedsNoiseSupport, limit = BLANK_R
  * 回傳 `d` 的拷貝,多帶 `aa` 與 `r1dVerdict`;A/A 不乾淨時另帶 `vsAA`(分支對 ref~aa 的判定)。改判時 verdict 變 'aa-noisy'(帶 `aaNoisy: true`);
  * 兩份都判紅時照原 verdict 並帶 `beyondAA: true`。**不回 'needs-more'**(加量只由 R1d 自己觸發,見上方 MF4)。
  */
-export function combineWithAA(d, aa, { mineVals, capNeedsNoiseSupport, limit = BLANK_RATIO_LIMIT } = {}) {
+export function combineWithAA(d, aa, { mineVals, capNeedsNoiseSupport, limit = BLANK_RATIO_LIMIT, cap = RATIO_HARD_CAP } = {}) {
   const out = { ...d, aa: aa ?? null, r1dVerdict: d.verdict }
   if (!d.verdict.startsWith('fail')) return out
   if (d.capBasis === 'no-noise-allowance') return out
   if (!aa || !aa.available || aa.clean) return out
   if (!Array.isArray(mineVals) || typeof capNeedsNoiseSupport !== 'boolean') throw new TypeError('combineWithAA:A/A 不乾淨時要拿分支各趟(mineVals)與同一個 capNeedsNoiseSupport 對 ref~aa 再判一次,兩者必須給')
-  const vsAA = refRatioDecision(mineVals, aa.aaVals, { limit, canAddMore: false, capNeedsNoiseSupport })
+  const vsAA = refRatioDecision(mineVals, aa.aaVals, { limit, cap, canAddMore: false, capNeedsNoiseSupport })
   if (vsAA.verdict.startsWith('fail')) return { ...out, beyondAA: true, vsAA }
   return { ...out, verdict: 'aa-noisy', aaNoisy: true, vsAA }
 }

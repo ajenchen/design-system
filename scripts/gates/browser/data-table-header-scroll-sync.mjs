@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // @font-independent: 只有 A5 用 Range,取最右欄第一列(英文「Electronics」)與最後一列第一欄(英文「In progress」)那一格字的外框,判它整個進到捲動區可見範圍沒有;兩格都是英文、不經中文字型,實測字框 126px 小於欄寬 150px;直向比的也是那一格英文字的上下緣,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「header 與表身在同一個捲動盒裡,scrollLeft 只有一個」 sha:3b54fcc5e346
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「header 與表身在同一個捲動盒裡,scrollLeft 只有一個」 sha:61001532d1ae
+ * @implements-reviewed 2026-12-18: 捲軸段第一句的每列三條 lane 改成面板(新字「表頭與表身的三個面板(left-pinned / center / right-pinned)」;BL-673 釘選改成每側一整塊黏住的面板);同一個捲動盒、scrollLeft 只有一個沒變,本檔在面板建置上實跑全綠,判定不用改
  * @implements-reviewed 2026-12-14: 捲軸段改寫成單盒結構(BL-011,照 AG Grid 37.0.0:表頭與每列三條 lane 在同一個 overflow:auto 捲動盒裡),引文換成新句;本檔判的「每一個畫出來的影格表頭與表身每欄左緣 |Δ| ≤ 0.5px」在新結構下仍是同一個性質(表頭在盒裡時「表頭 scrollLeft」讀盒子的 scrollLeft,量測框從表頭下緣起算、表頭框裁到盒子可視範圍)。對照組兩處改法:A1 表頭中間區另設固定寬讓它真的溢出(表頭在盒裡時寬度跟著欄寬總和、不會自己溢出);H1 在右釘選 lane 蓋住凸出把手時印「對照組不適用」不判;A5 的 block 對照組在表頭在盒裡時另攔盒內方向鍵 / Page / Home / End 的預設動作(原生捲動盒裡任何控件按方向鍵都會捲盒子)
  * @implements-reviewed 2026-12-13: 捲軸段改寫成 BL-011 第 2 步的單一直向捲動盒 + 原生代理水平捲軸,引文換成新句;本檔判的「表頭 scrollLeft = 表身 scrollLeft、每欄左緣 |Δ| ≤ 0.5px」在新結構下仍是同一個性質(表頭與表身捲動盒由 applyScrollX 同一個工作寫入),判定不用改;選擇器由中間面板改成表身捲動盒 [data-datatable-hscroll](面板不再是捲動盒)
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**同一個理由適用於每一個「量出來、寫回 CSS 長度」的地方**」 sha:7513414b980f

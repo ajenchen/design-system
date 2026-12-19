@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「受測值 ≤ 目標 + 解析度就算達標」 sha:6d94e410c682
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「受測值 ≤ 目標 + 解析度就算達標」 sha:81c642a0558d
+ * @implements-reviewed 2026-12-18: 同一天這一段最後的結果換成面板(BL-673)之後那一輪(新字「15 格達標 9 格(同一輪面板前 8 格;2026-12-17 五輪 10 / 8 / 10 / 10 / 8)」,沒到的格由 5 格變 6 格並改寫根因);目標怎麼取、達標判定、停止條件一字未改,本檔判定不用改
+ * @implements-reviewed 2026-12-18: 這一段的「地板」那一條後面加了「結構換代時的地板」(參考舊結構、受測單一捲動盒時滑鼠滾輪快捲兩項改以 1.6 倍為上限,BL-709);本檔引的達標判定那一句字沒變,出表與判定不用改
  * DataTable 捲動效能對照表:把快速捲動閘(scripts/gates/browser/data-table-fast-scroll.mjs)同一輪交錯量測的
  * `--json` 與 `--trace` 輸出排成「每份建置 × 五項指標」,並照規格判受測建置每一項有沒有到標竿目標。
  * 規格:packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md「標竿與目標」;

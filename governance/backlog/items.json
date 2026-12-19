@@ -732,7 +732,9 @@
         "2026-12-18 tbl 包(pkg/b168-tbl ce145e042)放上整合分支最新版(4450eba5c;協調者 2026-12-18 06:49 指示「交件前先合這一版」,當時是 1b557ff39,之後整合分支又前進三次,一路跟到 4450eba5c):整合分支曾經合過這一包的預覽版(9c0f193de),又因 CI 紅撤回(f396cbbbc);這一包再合整合分支時,git 會把那個撤回套到表格 B 的檔上。第一次的做法是四段合併(dc0a99c21 合到撤回之前、c6e413d14 把撤回記成已合但不套用內容、27ab8c6b9 合到 1f6845f02、67bd7e091 合到 f591793d1),合併後在本機跑靜態檢查才發現「合回解衝突」(scripts/gates/static/merge-point.mjs --resolutions auto,CI 靜態 job 會跑)把 c6e413d14 判紅 15 處 —— 它不接受衝突的檔整份取一邊而另一邊在衝突塊以外還有改動,沒有豁免口,歷史裡留著那個提交就會紅。所以改成歷史乾淨的交件:新工作副本 /private/tmp/claude-501/ds168-tbl-r2 從整合分支 f591793d1 起,用 git merge --squash 把四段合併後的內容整包取來(樹雜湊 bb2b38499,與來源 68ce63e59 的樹相同,沒有手改),走一般的提交(提交前檢查照跑)成為 438f81a67:一個父節點、沒有合併提交;在它上面「合回解衝突」結束碼 0(整合分支自己的 95 個合併提交、通過)。四段合併的分支留在舊工作副本 /private/tmp/claude-501/ds168-tbl 當逐步紀錄,不合。合併時解的手寫衝突 5 個:表格主檔的拖曳把手可視帶(留單盒結構的寫法,變數名跟著整合分支改成 tableRect)、ScrollArea「巢狀捲動」反例(兩邊做同一件事,留縮排版、註解合併)、像素基準宣告檔(整合分支新加的 6 筆都與這一包同一則,各併成一筆)、harness 兩個雜湊(重算);生成檔由 governance:generate 重寫;另修一行合併造成的基線(gate-reachability 的 ScrollArea 規格「還沒著落的段」10 → 9:兩邊各改一半,git 自動併檔留下整合分支的 10)。這台機器裝的 vite 原本是 6.4.5,整合分支的 lock 已是 6.4.6,沙箱連不到 npm:基底副本與兩個工作副本都改用協調者副本裝好的 6.4.6(唯讀複製)。之後整合分支又前進到 4450eba5c(多了三個合回點:168-mp38 BL-634 頁首控件垂直置中、168-mp39 BL-636 核對報告要寫「記追蹤 N 條」、168-mp40 佔號清理 BL-659),在同一個工作副本上做一般合併成為 72beacbe4(父節點 = 438f81a67 與 4450eba5c)。這三個合回點沒碰表格、捲動區、頁面外殼的元件檔;衝突的手寫檔 2 個,都逐塊解、沒有整份取一邊:scripts/gates/static/merge-point.mjs 4 塊(兩邊各自加的檔頭說明、函式、自我測試段都留;佔號清理把一行裡的佔號換成 BL-568,取它那一行)與像素基準宣告檔(見下一則);生成檔與雜湊取整合分支版後由產生器重寫(sync-harness-authority-bindings、governance:generate)。「合回解衝突」在 72beacbe4 上結束碼 0(101 個合併提交、有衝突的檔 280 個,通過)。BL-636 是在這一包的核對報告寫完之後才有的規定,照檢查工具印出的補法,實作者在報告「非必修」那一段補一行「記追蹤 13 條」(13 = 核對者原本在報告裡標了這三個字的行數,由工具數出來),旁邊註明是誰、為什麼補,報告其他內容沒動。合併之後另有三個只改量測紀錄的提交:1e87943df(governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 新增 2-11:第六輪與同輪對照)、aea61ed5e(新增 2-12:連續手勢逐趟的值與三次同輪對照)與 ce145e042(新增 2-13:第六輪現行版輸入延遲 64.2ms 沒有重現的四次對照),各帶提交前檢查自動重生的三個生成檔;ce145e042 是這一包交件的最後提交。兩次合併與這五個提交都沒有另送規格核對(工作流程第 7 點:不另加審查輪數),請 CI 讀回。交件時整合分支又前進到 fc849586(11:30 讀到 86a70ee7:168-mp41 孤立檢查的窄例外、168-mp42 合回工具兩項、168-mp43 浮層錨點;12:47 再讀多兩個 168-mp43 的修正提交),這些沒有合進來:2026-12-18 11:44 在工作副本下 git merge 時被寫入前檢查 check_substantive_edit_approval_preflight 擋下(把合併判成整批寫入元件原始碼、對話裡綁不到核准,reasonCode EXACT_UI_UX_TARGET_BINDING_MISSING),照派工守則不換指令重試。只讀試算(git merge-tree,不動工作副本)= 會衝突 4 個檔:三個生成檔(governance/control-plane.lock.json、governance/generated/PROVENANCE.md、governance/generated/control-plane.json,由 governance:generate 重寫)與 scripts/gates/static/merge-point.mjs 2 塊 —— 兩邊在同一個位置各加一個函式(這一包的 stateCompareProblems / loadStateCompareDeps、整合分支的 draftLedgerPathProblems,兩個都留)、自我測試段(留這一包 stateCompare 那一格,下一格取整合分支把 good 改成 goodCd 的那一行);failure-class-registry.json 兩份自動併得起來。對 fc849586 再試算一次,衝突的檔與那兩塊都相同;含衝突標記的檔與照上面解法解好的參考檔(只過語法檢查,沒有放回樹上跑過自我測試)另存主資料夾 tmp/wip-2026-11-25-backup/notes/b168/tbl-evidence/remerge/(merge-tree-fc849586.txt、merge-point.conflict-fc849586.mjs.txt、merge-point.resolved-fc849586.mjs.txt)。整合分支那一版合回工具新加的檢查(草稿帳本每一條 paths 要對得到改過的檔、資料夾以 / 結尾)這一包的工作副本還沒有,照同一個判法另外查過:帳本有 paths 的 6 條、11 個路徑都對得到這一包改到的檔",
         "2026-12-18 tbl 包合併後的檢查(合回新產生的變動在 CI 對應的檢查,加上逐狀態對照與像素基準重拍):五個提交各自跑過的(工作副本 /private/tmp/claude-501/ds168-tbl-r2;超過 1 分鐘的都排鎖):(一)438f81a67(整合分支 f591793d1 上的一般提交):提交前 npm run build:lib 結束碼 0;提交前檢查跑表格不變條件全套「All 1833 invariants pass」(PASS 204)、治理 generate / check PASS;「合回解衝突」結束碼 0;test-ci-steps-for-changes 結束碼 0。同一棵樹(舊工作副本的 68ce63e59,樹雜湊相同)上另跑:版面邊緣全掃 job、它的 meta-test、board-scroll-edge(selftest + 判定)與 meta-test、拖曳把手三支(handle-clip 的 selftest 與判定、handle-position、handle-layer)、治理套件 job(OK 2、沒量到 1:沙箱裡子行程往 stderr 印憑證訊息)、hook 重播(基準外 0)、code-quality、檔案大小,結束碼都是 0。(二)72beacbe4(合進 4450eba5c):提交前 build:lib 0、governance:check 0;「合回解衝突」0(101 個合併提交、有衝突的檔 280 個);靜態 job(base 4450eba5c)11 步 = OK 8、略過 2、紅 1 —— 紅的是第 4 步,逐行補跑 84 行紅 3 行:npm run test:public-surface(--table-row-height 1 筆還沒登記)與 npm run test:release-notes-coverage(11 個檔還沒登記)都等這份草稿的帳本套用(草稿已涵蓋),第三行是一條多行指令被拆開逐行跑的假象;board-scroll-edge(selftest + 判定)0、meta-test 0;治理套件 job OK 2、沒量到 1(同上);hook 重播 29 支 × 94 檔 613 次,基準外 0;code-quality P0 0;檔案大小 221 個檔沒有超過;版面邊緣全掃 job 0(md 1279 則、lg 261 則,selftest 通過)與 meta-test 0;拖曳把手三支 0;test-fast-scroll-gate-policy 0;hook 測試 test_check_audit_sample_escape.sh 第一次結束碼 1(沙箱裡無模板的 mktemp -d 不能用),照 governance/memory/reference_auto_mode_sandbox_boundaries.md 記的墊片重跑結束碼 0。(三)1e87943df(只補量測紀錄 2-11):提交前 audit-content-quality --check 0;提交前檢查 generate / check PASS;「合回解衝突」0;governance:check 0;靜態 job 結果與(二)相同(OK 8、略過 2、紅 1,同樣那 3 行)。(四)aea61ed5e(只補量測紀錄 2-12):提交前 audit-content-quality --check 0;提交前檢查 generate / check PASS;「合回解衝突」0;governance:check 0;靜態 job 結果與(二)(三)相同(OK 8、略過 2、紅 1,同樣那 3 行)。(五)ce145e042(只補量測紀錄 2-13,交件的最後提交):提交前 audit-content-quality --check 0;提交前檢查 generate / check PASS;「合回解衝突」0;governance:check 0;靜態 job 結果與(二)(三)(四)相同(OK 8、略過 2、紅 1;逐行補跑 84 行紅的同樣那 3 行);分包收據綁這個提交(base 4450eba5c、工作樹乾淨、結束碼 0;116 步裡 115 步因為這一包改到 package.json 與 lock 算跨包、交 PR CI,1 步沒量到)。逐狀態對照與像素基準在 27ab8c6b9(1f6845f02 加這一包)上重拍 / 重比,之後這一包改到、預覽看得見的檔逐檔相同(見逐狀態對照與像素基準宣告那兩則)。合併之後沒有在本機重跑、交 PR CI 的:表格不變條件全套(72beacbe4 起的三個提交相對 438f81a67 沒動表格主檔,提交前檢查不觸發)、其餘瀏覽器 job、a11y 全掃、快捲比值閘與像素基準(本來就只在 CI)。整合分支 fc849586 帶進來的浮層錨點改動(Popover、overlay-anchor-visibility、overlay-surface)與表格 B 的單一捲動盒沒有在同一棵樹上跑過任何檢查(合併被擋,見上一則),合回後請 CI 讀回表格裡的浮層相關步驟",
         "2026-12-18 tbl 包合併後的程式再量快捲對照(第六輪,加兩次同輪對照;標竿示範頁的建置被系統清掉,只有現行版 / A / B):標竿示範頁(AG Grid Community 37.0.0)的建置放在暫存區 /private/tmp/claude-501/ds163-work/tbl2/tmp/aggrid37,2026-12-18 00:01 被系統的暫存清理刪空(dist、src、node_modules 都空),npm 快取裡沒有、沙箱連不到 npm,這台機器重建不了;所以第六輪只有三份(現行版 = 整合分支 1f6845f02 不含 B 的建置、A 7dd88502、B = 72beacbe4 的建置),沒有「15 格達標幾格」可以和前五輪比。第六輪(10:18–10:26,各 3 趟,三步結束時負載 3.5 / 6.7 / 7.1):釘選欄上滾輪與連續手勢 B 的地板全過;滑鼠滾輪快捲 B 長工合計 946 對 610ms = 1.55 倍,超過硬上限 1.5(B 三趟 946 / 926 / 983,現行版 776 / 610 / 606,A/A 0.95 倍乾淨),推進幀距 60 對 43ms = 1.40 倍、灰區分得開;A 滑鼠滾輪快捲長工合計 825 對 610ms 1.35 倍紅、釘選欄上滾輪長工合計 930 對 213ms 紅。是不是合併造成的:五份建置同一輪交錯(11:04–11:15,負載 3.3–4.4;現行版 1f6845f02 與 a7e2d2b10 兩份、第五輪量的那一份 B、合併前的 B 27ab8c6b9、B 72beacbe4),滑鼠滾輪快捲各 5 趟:三份 B 長工合計 743 / 727 / 791ms、推進幀距 56 / 59 / 51ms,彼此分不出差別(其中兩份表格程式逐檔相同也差 64ms)—— 合併沒有拖慢 B。倍數在跳主要是現行版那一邊的讀數在跳:同一份同一輪量兩次中位 499 對 644ms(A/A 1.29 倍、不乾淨);B 對 499 是 1.59 倍,閘因 A/A 不乾淨、對再量那一次只有 1.23 倍而不指控;推進幀距現行版 36ms,三份 B 是 1.53 / 1.62 / 1.40 倍。八次量測(五輪、修正前後那一次、這兩次)B 的長工合計比值 1.43 / 1.36 / 1.23 / 1.27 / 1.31 / 1.23 / 1.55 / 1.59,落在更早 2-2 那幾輪(1.41–1.74)與規格已知限制寫的範圍;根因與 2-3(二)、2-6 相同,沒有新的;硬上限與閘都沒有改。釘選欄上滾輪那一步的五份對照,三份 B 的地板判定是「儀器失效」:這一次把元件轉發的舊現行版與原生捲動的 B 一起放在受測那一邊,量具開跑前判定記成「受測 = 讀不到」、沒有把參考改到中央欄量 —— 是這一次受測建置的放法造成的,只讀量測值(三份 B 釘選區閃白 23 / 24 / 26 張、輸入延遲 67.5 / 69.3 / 72.4ms,同樣分不出差別)。連續手勢逐趟來看:第六輪 B 的釘選區露白三趟 18 / 3 / 0 張(前五輪每一趟都是 0),另量三次同輪對照(各 5 / 12 / 20 趟)—— 最後一個名片修正(0d228d195)之前、之後、合併之後三份各 20 趟,有露白的是 2 / 2 / 1 趟,分不出差別;B 的各份建置合計 127 趟裡 15 趟有露白(1–7 張的 13 趟,18、19 張各 1 趟),現行版 120 趟全部 0。不是那個修正也不是合併造成的;根因與 2-3(一)相同(B 的釘選格在每一列裡,列晚到時跟著白;現行版的釘選欄是獨立容器)。每一輪中位數都是 0,標竿目標照舊達標,地板每一輪都過。釘選欄上滾輪那張表第六輪現行版的輸入延遲讀到 64.2ms(前五輪 25.6–36.7ms):照同樣的設定再量四次(兩份現行版建置輪流當參考,指標同樣在中央欄),現行版八個讀數 25–35ms、B 四次 66–70ms —— 64.2 沒有重現,那一次為什麼高沒有查到原因;這一格的對照以第五輪的表為準(B 66.7、現行版 36.7ms)。B 的中央區最長連續空白這四次是 33.2 / 33.9 / 19.1 / 17.9ms,在一張與兩張畫面之間來回,都在目標之內;四次地板判定都通過。原文 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 2-11、2-12、2-13;原始輸出另存 tmp/wip-2026-11-25-backup/notes/b168/tbl-evidence/round6/ 與 attrib-2026-12-18/",
-        "2026-12-18 tbl 包還有沒有可做的最佳化(協調者 2026-12-18 06:49「表格 B 的最佳化請繼續做到交件」):沒有再開新的最佳化實驗。不改結構的做法在 2026-12-17 已試過七種並各有兩面數字(governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 2-3、2-4、2-6):每 5 列才重畫、捲動方向少掛 20 / 14 / 10 列、不做滑過列同步、量具取樣、格內量測延後、捲得比重畫快時改同步重畫 —— 沒有一種有穩定的差別。五輪每輪都沒到的 4 格(釘選欄閃白、輸入延遲,操作一與操作三)同一個根源:左右釘選格每一列各自黏住;要再降只剩「每一側一整塊黏住」,是結構改動,協調者 2026-12-17 指示這一輪不做、排在擁有者選定 B 之後(本草稿新項「每側一個黏住面板」)。第六輪讀到 1.55 倍之後也沒有再開新實驗:同輪對照顯示三份 B 分不出差別(不是合併拖慢),這一格的根因與 2-3(二)、2-6 相同,那七種不改結構的做法量的就是滑鼠滾輪快捲這一步(其中「捲動方向少掛到 10 列」量到 1.51 倍);「每側一個黏住面板」針對的是釘選欄閃白與輸入延遲,對這一格有沒有幫助沒有量過。這一輪的時間用在合併後的驗證、同輪對照與擁有者實機比較說明(tmp/wip-2026-11-25-backup/notes/b168/tbl-owner-tryout.md)"
+        "2026-12-18 tbl 包還有沒有可做的最佳化(協調者 2026-12-18 06:49「表格 B 的最佳化請繼續做到交件」):沒有再開新的最佳化實驗。不改結構的做法在 2026-12-17 已試過七種並各有兩面數字(governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 2-3、2-4、2-6):每 5 列才重畫、捲動方向少掛 20 / 14 / 10 列、不做滑過列同步、量具取樣、格內量測延後、捲得比重畫快時改同步重畫 —— 沒有一種有穩定的差別。五輪每輪都沒到的 4 格(釘選欄閃白、輸入延遲,操作一與操作三)同一個根源:左右釘選格每一列各自黏住;要再降只剩「每一側一整塊黏住」,是結構改動,協調者 2026-12-17 指示這一輪不做、排在擁有者選定 B 之後(本草稿新項「每側一個黏住面板」)。第六輪讀到 1.55 倍之後也沒有再開新實驗:同輪對照顯示三份 B 分不出差別(不是合併拖慢),這一格的根因與 2-3(二)、2-6 相同,那七種不改結構的做法量的就是滑鼠滾輪快捲這一步(其中「捲動方向少掛到 10 列」量到 1.51 倍);「每側一個黏住面板」針對的是釘選欄閃白與輸入延遲,對這一格有沒有幫助沒有量過。這一輪的時間用在合併後的驗證、同輪對照與擁有者實機比較說明(tmp/wip-2026-11-25-backup/notes/b168/tbl-owner-tryout.md)",
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)表格 B 定案後的收尾(BL-709 / BL-673 / BL-677 / BL-678 / BL-679):釘選改成每一側一整塊黏住的面板、列元素快取改以列資料為鍵(送出一格編輯只重算那一列)、列快取檢查補兩塊、慢速捲動新列直接畫完整版、結構換代的地板與送幀缺口的算法。四份建置同機對照 15 格達標 9 格(開工時 8 格);七項單一操作與現行版、AG Grid 37 示範頁同機量:(主執行緒忙碌中位 ms,現行版 / 開工時的 B / 最終 / 標竿頁;每格 30 次)送出一格編輯 61.8 / 48.1 / 28.2 / 9.5、勾一列 69.5 / 52.7 / 50.1 / 23.9、點一格進編輯 55.0 / 35.9 / 37.6 / 沒量、新增一列 101.3 / 95.3 / 92.0 / 沒量、刪除一列 87.5 / 82.7 / 77.3 / 沒量、方向鍵把格游標移出畫面 45.1 / 25.5 / 21.1 / 14.4、方向鍵在畫面內移格游標 5.8 / 4.3 / 3.4 / 3.4 —— 到標竿一項(畫面內移格游標),三項比現行版好但標竿頁沒有對應的量測,三項沒到(送出編輯、勾一列、移出畫面)。 沒到標竿的各寫根因與試過的做法(BL-727 至 BL-731 逐項的結果見下一筆)。釘選的黏法偏離標竿(AG 每列各自黏)是 AI 依同機兩面實測做的工程判斷,差異登記在規格;這一筆要不要補進本項的判定紀錄由協調者定。source[12] 的「檢查驗證」由協調者另派沒參與實作的 Fable 5.2 超高算力核對。governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 第四節(4-1 至 4-9);量測腳本與原始輸出在主資料夾 tmp/wip-2026-11-25-backup/notes/b168/tblb/(不進版)",
+        "2026-12-19 tblb 包規格核對後的修正(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)規格核對後同一包接著做完的(「那些因額度不夠的也不需要再移去下一版，這一版一併處理」在 BL-510 source[1]):連續手勢對現行版的下限(BL-709 ③)、產品的逐列函式比每一列的答案(BL-728)、慢速捲動新列直接畫完整版的回歸檢查(BL-729)、欄虛擬化與列虛擬化的最低列數登記成與標竿的差異(BL-730;很多欄的寬表沒有量);量過判定不做的:序位退出列快取的鍵(BL-727,最多省 6–7ms)、拆表格元件本體(BL-728,本體重跑只佔 0.5–2.3ms)。還開著的:連續手勢缺圖幀的根因(BL-731)、標竿的同內容比較(BL-672)。governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-11、4-12"
       ],
       "parts": [
         {
@@ -746,8 +748,18 @@
         {
           "source": 0,
           "sentence": "…甚至是可以考慮追上最新版本的 ag grid吧?…",
-          "state": "open",
-          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
+          "state": "landed",
+          "reason": "「追上最新版本的 ag grid」:標竿定為 AG Grid Community 37.0.0(2026-12-09 發佈,當時最新),捲動盒、黏頂表頭、代理捲軸照它做;0.1.0-beta.168 出貨(tbl 包 + tblb 包)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:31",
+              "anchor": "標竿:AG Grid Community 37.0.0(單一標竿"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:45",
+              "anchor": "捲動盒、黏頂表頭、代理捲軸照 37.0.0"
+            }
+          ]
         },
         {
           "source": 1,
@@ -767,44 +779,205 @@
         {
           "source": 2,
           "sentence": "關於升級的部分我則要一次就到位的方案，請勿給我拆階段，且做完就是完美包括所有都是最新的，包括tanStack 的套件所有該更新的都要一起更新，應該是基於這個概念給我方案，等到目前的問題都修正完成之後才會開始考慮升級方案的進行",
-          "state": "open",
-          "reason": "0.1.0-beta.163 進行中:套件範圍 = evidence「2026-12-13 套件範圍」那一行(TanStack 兩包、Radix 19 包、lucide-react、react-day-picker 已在 a1ed7755 升到最新);不拆階段 = 整批做完才一起出貨;架構與捲動機制照 AG Grid 37.0.0 改(實作中),還沒對到落地處"
+          "state": "split",
+          "parts": [
+            {
+              "text": "關於升級的部分我則要一次就到位的方案，請勿給我拆階段",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:45",
+                  "anchor": "捲動盒、黏頂表頭、代理捲軸照 37.0.0"
+                },
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:41",
+                  "anchor": "`@tanstack/react-table` ^9.3.1、`@tanstack/react-virtual` ^3.15.1"
+                },
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:57",
+                  "anchor": "| 欄虛擬化 | 中間區只掛可視範圍左右各 200px 內的欄"
+                }
+              ],
+              "reason": "「請勿給我拆階段」:結構(單一捲動盒)、套件、捲軸、效能最佳化同在 0.1.0-beta.168 出,沒有留到之後的階段;規格列為「結構對齊後」要搬的欄虛擬化與列虛擬化的最低列數,這一版查完登記成與標竿的差異(各附標竿出處與不照做的理由;很多欄的寬表沒有量)"
+            },
+            {
+              "text": "且做完就是完美",
+              "state": "open",
+              "reason": "「做完就是完美」:捲動 15 格達標 9 格,單一操作七項裡送出編輯、勾一列、鍵盤把格游標移出畫面與新增 / 刪除還沒到標竿(根因與兩面實驗在 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 第四節);這一版查完的結論:差距不在表格元件本體(BL-728)、序位不退出列快取的鍵(BL-727);還開著的是連續手勢缺圖幀的根因(BL-731)與標竿的同內容比較(BL-672)"
+            },
+            {
+              "text": "包括所有都是最新的，包括tanStack 的套件所有該更新的都要一起更新",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:41",
+                  "anchor": "`@tanstack/react-table` ^9.3.1、`@tanstack/react-virtual` ^3.15.1"
+                },
+                {
+                  "at": "packages/design-system/package.json:106",
+                  "anchor": "\"@tanstack/react-table\": \"^9.3.1\""
+                },
+                {
+                  "at": "packages/design-system/package.json:107",
+                  "anchor": "\"@tanstack/react-virtual\": \"^3.15.1\""
+                }
+              ],
+              "reason": "「tanStack 的套件所有該更新的都要一起更新」:@tanstack/react-table 升到 ^9.3.1、@tanstack/react-virtual 升到 ^3.15.1;dnd-kit 維持現版的理由在研究文件 §1"
+            },
+            {
+              "text": "應該是基於這個概念給我方案",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md:273",
+                  "anchor": "要改的架構點"
+                }
+              ],
+              "reason": "「基於這個概念給我方案」:方案 = 研究文件 §8「BL-011 實作要做什麼」(套件、結構、捲軸、排程依相依順序一次列完)"
+            },
+            {
+              "text": "等到目前的問題都修正完成之後才會開始考慮升級方案的進行",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md:253",
+                  "anchor": "順便開始表格的那個待辦"
+                }
+              ],
+              "reason": "「等到目前的問題都修正完成之後才會開始考慮升級方案的進行」:當時暫緩、沒有動工;user 2026-12-13 說開始(source[5])之後才做,原話清單記在研究文件"
+            }
+          ]
         },
         {
           "source": 3,
           "sentence": "先不上啊，之前不是說表格更新有很多任務要一起規劃？",
-          "state": "open",
-          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
+          "state": "landed",
+          "reason": "「表格更新有很多任務要一起規劃」:當時沒有上;一起規劃的清單 = 研究文件 §8.1(套件、結構、捲軸、排程、欄虛擬化依相依順序)",
+          "landed": [
+            {
+              "at": "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md:273",
+              "anchor": "要改的架構點"
+            }
+          ]
         },
         {
           "source": 3,
           "sentence": "包括所有我們有用的套件都要更新並重新對標最新版的 ag grid 然後把整個架構更新包括捲動的機制與設計，反正要全部對標才符合我們之前定義的修改標準吧？",
-          "state": "open",
-          "reason": "0.1.0-beta.163 進行中:套件範圍 = evidence「2026-12-13 套件範圍」那一行(TanStack 兩包、Radix 19 包、lucide-react、react-day-picker 已在 a1ed7755 升到最新);不拆階段 = 整批做完才一起出貨;架構與捲動機制照 AG Grid 37.0.0 改(實作中),還沒對到落地處"
+          "state": "split",
+          "parts": [
+            {
+              "text": "包括所有我們有用的套件都要更新",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:41",
+                  "anchor": "`@tanstack/react-table` ^9.3.1、`@tanstack/react-virtual` ^3.15.1"
+                },
+                {
+                  "at": "packages/design-system/package.json:106",
+                  "anchor": "\"@tanstack/react-table\": \"^9.3.1\""
+                },
+                {
+                  "at": "packages/design-system/package.json:107",
+                  "anchor": "\"@tanstack/react-virtual\": \"^3.15.1\""
+                }
+              ],
+              "reason": "「所有我們有用的套件都要更新」:表格用的 @tanstack/react-table ^9.3.1、@tanstack/react-virtual ^3.15.1;dnd-kit 維持現版的理由在研究文件 §1"
+            },
+            {
+              "text": "並重新對標最新版的 ag grid",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:31",
+                  "anchor": "標竿:AG Grid Community 37.0.0(單一標竿"
+                }
+              ],
+              "reason": "「重新對標最新版的 ag grid」:標竿 = AG Grid Community 37.0.0"
+            },
+            {
+              "text": "然後把整個架構更新包括捲動的機制與設計",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:45",
+                  "anchor": "捲動盒、黏頂表頭、代理捲軸照 37.0.0"
+                }
+              ],
+              "reason": "「把整個架構更新包括捲動的機制與設計」:表頭、釘選、表身同一個原生捲動盒,代理捲軸;0.1.0-beta.168 出貨"
+            },
+            {
+              "text": "反正要全部對標才符合我們之前定義的修改標準吧",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:47",
+                  "anchor": "沒登記的差異 = bug"
+                },
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:57",
+                  "anchor": "| 欄虛擬化 | 中間區只掛可視範圍左右各 200px 內的欄"
+                },
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:58",
+                  "anchor": "| 列虛擬化的最低列數 | 沒有門檻"
+                }
+              ],
+              "reason": "「要全部對標」:差異逐項登記在規格「與標竿的差異」(沒登記的差異 = bug);2026-12-19 補登最後兩列(欄虛擬化、列虛擬化的最低列數),各附標竿出處與不照做的理由(BL-730)"
+            }
+          ]
         },
         {
           "source": 3,
           "sentence": "因為這樣有問題才有東西可以查證啊，我記得上述這些本來就有記載吧？",
-          "state": "open",
-          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
+          "state": "landed",
+          "reason": "「有問題才有東西可以查證」:規格「為什麼只認一家」寫明只對照 AG Grid 一家,出了問題翻它的文件與原始碼對照",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:33",
+              "anchor": "出了問題翻它的文件與原始碼就有東西可以對照"
+            }
+          ]
         },
         {
           "source": 3,
           "sentence": "所以現在還不是時機吧？",
-          "state": "open",
-          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
+          "state": "landed",
+          "reason": "「現在還不是時機」:當時沒有動工;user 2026-12-13 說開始(source[5])之後才做,原話清單記在研究文件",
+          "landed": [
+            {
+              "at": "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md:253",
+              "anchor": "順便開始表格的那個待辦"
+            }
+          ]
         },
         {
           "source": 3,
           "sentence": "等你把所有該做的任務都做完再說吧？",
-          "state": "open",
-          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
+          "state": "landed",
+          "reason": "「等你把所有該做的任務都做完再說」:當時沒有動工;user 2026-12-13 說開始(source[5])之後才做,原話清單記在研究文件",
+          "landed": [
+            {
+              "at": "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md:253",
+              "anchor": "順便開始表格的那個待辦"
+            }
+          ]
         },
         {
           "source": 4,
           "sentence": "table 框架更新並對齊最新版 ag grid",
-          "state": "open",
-          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
+          "state": "landed",
+          "reason": "「table 框架更新並對齊最新版 ag grid」:框架照 AG Grid Community 37.0.0 的單一捲動盒;0.1.0-beta.168 出貨",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:31",
+              "anchor": "標竿:AG Grid Community 37.0.0(單一標竿"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:45",
+              "anchor": "捲動盒、黏頂表頭、代理捲軸照 37.0.0"
+            }
+          ]
         },
         {
           "source": 5,
@@ -815,18 +988,32 @@
               "text": "可以照這個順序",
               "state": "out-of-scope",
               "to": "BL-477",
-              "reason": "同意的是協調者列的順序:① 通知 TT、② 整理主資料夾由 162 session 做完;③ 開 0.1.0-beta.163 分支後登記並修 PR 192 審查 10 點(BL-475)、/knowledge-prune 判零捕獲 70 個與重疊 1 對(BL-477)"
+              "reason": "「可以照這個順序」:同意的是協調者列的順序:① 通知 TT、② 整理主資料夾由 162 session 做完;③ 開 0.1.0-beta.163 分支後登記並修 PR 192 審查 10 點(BL-475)、/knowledge-prune 判零捕獲 70 個與重疊 1 對(BL-477)(這一段的狀態與落地處沒有改,只補引原話)"
             },
             {
               "text": "然後順便開始表格的那個待辦（升級研究），確保對齊最新版本ag grid 的框架並把所有套件都更新的那個待辦，",
-              "state": "open",
-              "reason": "這一句是 user 說開始(解除暫緩);對齊最新版 AG Grid 的架構與套件全更新在 0.1.0-beta.163 進行中,還沒對到落地處"
+              "state": "landed",
+              "reason": "「確保對齊最新版本ag grid 的框架並把所有套件都更新」:user 說開始之後動工;框架照 AG Grid Community 37.0.0、表格套件全部升級,0.1.0-beta.168 出貨",
+              "landed": [
+                {
+                  "at": "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md:253",
+                  "anchor": "順便開始表格的那個待辦"
+                },
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:45",
+                  "anchor": "捲動盒、黏頂表頭、代理捲軸照 37.0.0"
+                },
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:41",
+                  "anchor": "`@tanstack/react-table` ^9.3.1、`@tanstack/react-virtual` ^3.15.1"
+                }
+              ]
             },
             {
               "text": "另外元件的效能感覺也可以檢查一下對標世界級的設計系統，尤其是對話框的效能等等",
               "state": "out-of-scope",
               "to": "BL-481",
-              "reason": "元件效能對標(對話框優先)另開 BL-481 承接,逐句表在 BL-481"
+              "reason": "「另外元件的效能感覺也可以檢查一下對標世界級的設計系統」:元件效能對標(對話框優先)另開 BL-481 承接,逐句表在 BL-481(這一段的狀態與落地處沒有改,只補引原話)"
             }
           ]
         },
@@ -854,12 +1041,23 @@
                   "at": "packages/design-system/src/components/DataTable/data-table.spec.md:35",
                   "anchor": "對 27 項有文件化的行為"
                 }
-              ]
+              ],
+              "reason": "「按照我們目前所有表格的需求可能是 ag grid」:規格「為什麼只認一家」逐項查證後定 AG Grid(這一段的狀態與落地處沒有改,只補引原話)"
             },
             {
               "text": "然後標竿訂好之後就是直接照著跑，",
-              "state": "open",
-              "reason": "照著跑的範圍 = 框架結構、捲動機制、排程、效能技術(AG Grid 37.0.0);看得見的 UI/UX 以 DS 規格為準(source[7] 2026-12-13 追問後改正,原本列給 user 拍板的三題依 DS 規格結案,見 BL-483);0.1.0-beta.163 進行中"
+              "state": "landed",
+              "reason": "「標竿訂好之後就是直接照著跑」:規格寫明只對照 AG Grid 一家、照著做,沒登記的差異 = bug;0.1.0-beta.168 釘選的黏法沒照標竿(每一側一整塊黏住的面板,BL-673),差異與同機兩面量測登記在差異表「捲動機制」第 (5) 點",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:33",
+                  "anchor": "表格的框架結構、捲動機制、排程與效能技術只對照 AG Grid 一家、照著做"
+                },
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:47",
+                  "anchor": "沒登記的差異 = bug"
+                }
+              ]
             },
             {
               "text": "這樣以後遇到問題才有辦理有參照可以解決，否則拼裝車的話沒人知道該怎麼修，",
@@ -869,7 +1067,8 @@
                   "at": "packages/design-system/src/components/DataTable/data-table.spec.md:33",
                   "anchor": "東拼西湊的話沒人知道該照誰修"
                 }
-              ]
+              ],
+              "reason": "「這樣以後遇到問題才有辦理有參照可以解決」:規格「為什麼只認一家」寫明這個理由(這一段的狀態與落地處沒有改,只補引原話)"
             },
             {
               "text": "我們現在效仿 ag grid 也是同樣原因吧？",
@@ -879,7 +1078,8 @@
                   "at": "packages/design-system/src/components/DataTable/data-table.spec.md:35",
                   "anchor": "只部分成立"
                 }
-              ]
+              ],
+              "reason": "「我們現在效仿 ag grid 也是同樣原因吧？」:問句,規格同一段有答(這一段的狀態與落地處沒有改,只補引原話)"
             }
           ]
         },
@@ -984,14 +1184,43 @@
         {
           "source": 7,
           "sentence": "然後唯一我現在乍想覺得可以改善的 UI/UX 就是表格的捲軸應該至少要不比 ag grid 的體驗退步才對？",
-          "state": "open",
-          "reason": "第 2 步目標:表頭、釘選、表身同一個捲動盒,捲軸在整表最右 / 最下不分段,釘選與中間零錯位(補一支錯位量測),且釘選快速捲動空白 ≤ main 的 1.5 倍(不改壞);0.1.0-beta.163 進行中"
+          "state": "landed",
+          "reason": "「表格的捲軸應該至少要不比 ag grid 的體驗退步」:寫成規格「範圍」第 1 條;水平捲軸是表身下方一整條、直向捲軸在整張表最右,0.1.0-beta.168 出貨",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:38",
+              "anchor": "唯一指名要改善的 UI/UX 是捲軸:捲動體驗至少不比 AG Grid 37 差"
+            }
+          ]
         },
         {
           "source": 7,
           "sentence": "因為目前我們參照舊版的ag grid會把釘選欄位水平捲軸拆開來，捲動感覺體驗很差，總之，你仔細查證我上述一整段話再看怎麼做最合理",
-          "state": "open",
-          "reason": "第 2 步目標:表頭、釘選、表身同一個捲動盒,捲軸在整表最右 / 最下不分段,釘選與中間零錯位(補一支錯位量測),且釘選快速捲動空白 ≤ main 的 1.5 倍(不改壞);0.1.0-beta.163 進行中"
+          "state": "split",
+          "parts": [
+            {
+              "text": "因為目前我們參照舊版的ag grid會把釘選欄位水平捲軸拆開來，捲動感覺體驗很差",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:38",
+                  "anchor": "捲軸在整表最右 / 最下、不分段"
+                }
+              ],
+              "reason": "「會把釘選欄位水平捲軸拆開來」:表頭、釘選、表身同一個捲動盒,水平捲軸不再被釘選欄切段;0.1.0-beta.168 出貨"
+            },
+            {
+              "text": "總之，你仔細查證我上述一整段話再看怎麼做最合理",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:37",
+                  "anchor": "**範圍**(2026-12-13 依 user 追問改寫"
+                }
+              ],
+              "reason": "「你仔細查證我上述一整段話再看怎麼做最合理」:規格「範圍」六條是照這一整段話改寫的(看得見的照 DS 規格、框架與效能技術照標竿、唯一指名改善捲軸)"
+            }
+          ]
         },
         {
           "source": 8,
@@ -1024,7 +1253,7 @@
           "reason": "「仔細查證」:2026-12-13 逐句重核紀錄(覆蓋表 × 派工單 × 研究檔 × 實際套件版本)",
           "landed": [
             {
-              "at": "governance/backlog/items.json:677",
+              "at": "governance/backlog/items.json:692",
               "anchor": ", \"2026-12-13 user 問「你確保表格升級的部分的目標會包括我原話的所有目標嗎？」後逐句重核"
             }
           ]
@@ -1067,11 +1296,21 @@
         {
           "source": 10,
           "sentence": "那如此的話是否應該對齊標竿同時盡可能地最佳化效能？",
-          "state": "pending-merge",
-          "reason": "原則已落地 packages/design-system/ds-canonical/skills/performance-audit/SKILL.md:25(「在標竿做法上盡量最佳化」);表格本身照 AG Grid 37 結構並最佳化效能在 pkg/b163-tbl2-ag 實作中,合回後對到兩份規格",
-          "planned": [
-            "packages/design-system/src/components/DataTable/data-table.spec.md",
-            "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md"
+          "state": "landed",
+          "reason": "「對齊標竿同時盡可能地最佳化效能」:原則寫在效能稽核技能;表格照 AG Grid 37 的捲動盒並以標竿頁與現行版較好者為目標最佳化,0.1.0-beta.168 出貨",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/performance-audit/SKILL.md:26",
+              "anchor": "在標竿做法上盡量最佳化"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:485",
+              "anchor": "每一項的目標 = 標竿頁與 main 兩者同一項較好的值"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:45",
+              "anchor": "捲動盒、黏頂表頭、代理捲軸照 37.0.0"
+            }
           ]
         },
         {
@@ -1089,16 +1328,14 @@
           "source": 12,
           "sentence": "另外我想調整在下一版的那個待辦，表格整個增刪改的部分包括效能應該請 fable 5.2 超高算力檢查驗證並確保效能已經優化到極限",
           "state": "open",
-          "reason": "「表格整個增刪改的部分包括效能應該請 fable 5.2 超高算力檢查驗證並確保效能已經優化到極限」:0.1.0-beta.169 表格增刪改與效能做完後(表格 B 依 source[13] 移到 0.1.0-beta.169),派 Fable 5.2 超高算力(model fable、effort xhigh)只就這個主題檢查驗證,效能讀數照元件效能那一套量法附改前改後"
+          "reason": "「表格整個增刪改的部分包括效能應該請 fable 5.2 超高算力檢查驗證並確保效能已經優化到極限」:0.1.0-beta.168 tblb 包(Fable 5.2 超高算力)把送出一格編輯、試算表移格游標 / 拉範圍、鍵盤把格游標移出畫面改成只重算答案變了的列,七項單一操作與現行版、AG Grid 37 示範頁同機量(governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-5 至 4-8;規格 packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md「六之三、Runtime perf budget canonical」)。送出編輯、勾一列、鍵盤移出畫面、新增 / 刪除還沒到標竿(查完的結論在 BL-727、BL-728)。「檢查驗證」:規格核對第一輪已由沒參與實作的核對者做完(報告 tmp/wip-2026-11-25-backup/notes/b168/tblb/review-r1.md),三條必修在同一包修完;這一列落地與否由協調者依核對結果標"
         },
         {
           "source": 13,
           "sentence": "那不然就表格下一版再做？",
-          "state": "pending-merge",
-          "planned": [
-            "governance/backlog/items.json(BL-011、BL-507、BL-509、BL-510 的 orderReason「排 0.1.0-beta.169」,tblout 草稿合回時套)"
-          ],
-          "reason": "「那不然就表格下一版再做？」:整合分支上的表格 B 由 tblout 包 git revert 退出 0.1.0-beta.168 —— DataTable / ScrollArea / 相關閘與基線逐檔回到合回點 mp0(51e274003),發給使用端的檔與 0.1.0-beta.167 相同;表格四項改排 0.1.0-beta.169 在草稿裡,合回後落到正本 orderReason。表格成果留在分支 pkg/b168-tbl"
+          "state": "out-of-scope",
+          "reason": "「那不然就表格下一版再做？」:已被 user 之後的話取代 —— 「那些因額度不夠的也不需要再移去下一版，這一版一併處理」在 BL-510 source[1];表格 B 回到 0.1.0-beta.168 做完並出貨(tbl 包、tblb 包),沒有延到下一版",
+          "to": "BL-510"
         },
         {
           "source": 13,
@@ -1109,26 +1346,58 @@
         {
           "source": 14,
           "sentence": "a和b比較的如何？",
-          "state": "open",
-          "reason": "「a和b比較的如何」:協調者 2026-12-17 在對話裡答:靜止畫面 A、B 逐像素相同、都比 main 好(捲軸跨過釘選欄);釘選欄快捲的露白 B 現行已降到 main 一級、A 與 AG 37 都明顯較多;輸入延遲 AG 37 最好、B 最差(2026-12-14 舊數字)。正式四組對照表在 B 這一輪對標完成後隨 A / B 決策材料給 user,還沒對到落地處"
+          "state": "landed",
+          "reason": "「a和b比較的如何」:四份建置、三種跑法、五項的對照在 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 2-8、2-10;user 2026-12-18 選了 B(BL-507)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:56",
+              "anchor": "A / B 的取捨 user 2026-12-18 選了 B(BL-507)"
+            }
+          ]
         },
         {
           "source": 14,
           "sentence": "b已經是全面最佳化？",
-          "state": "open",
-          "reason": "「b已經是全面最佳化」:還不是:輸入延遲與 AG 37 差約 6 倍(2026-12-14,本輪沒重量)、釘選欄每一刻仍閃白 17–33ms、拖曳中往上捲 I53 與整合分支 22 項 CI 紅未修;表格 B 這一輪照 evidence 2026-12-17 的逐項目標續做,還沒對到落地處"
+          "state": "landed",
+          "reason": "「b已經是全面最佳化」:問句;答案寫在規格「標竿與目標」—— 還沒全部到標竿,15 格達標 9 格,沒到的 6 格各寫根因與兩面實驗",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:490",
+              "anchor": "15 格達標 9 格"
+            }
+          ]
         },
         {
           "source": 14,
           "sentence": "不要畫地自限覺得不比現在差就好應該要精益求精最佳化，但也不是永無止盡地最佳化而是拿世界級的相關產品作為標竿？",
-          "state": "open",
-          "reason": "「不要畫地自限覺得不比現在差就好應該要精益求精最佳化，但也不是永無止盡地最佳化而是拿世界級的相關產品作為標竿」:目標已改(evidence 2026-12-17、判定 D2 補註):逐項對標 AG Grid 37 與 main 較好者,到達即停、到不了附根因;落地處 = 表格 B 交件時 data-table-scroll-performance.spec.md 的判準與閘,還沒合回"
+          "state": "landed",
+          "reason": "「拿世界級的相關產品作為標竿」:規格「標竿與目標」—— 每一項的目標 = AG Grid 37 示範頁與現行版較好的值,到了就停、到不了寫根因與兩面實驗(目標與停止條件是 AI 依這句推導)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:482",
+              "anchor": "不要畫地自限覺得不比現在差就好應該要精益求精最佳化"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:485",
+              "anchor": "每一項的目標 = 標竿頁與 main 兩者同一項較好的值"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:487",
+              "anchor": "每項到達目標就停;到不了的寫明根因與加 / 不加的兩面實驗"
+            }
+          ]
         },
         {
           "source": 14,
           "sentence": "我們原本的表格應該不是標竿吧？",
-          "state": "open",
-          "reason": "「我們原本的表格應該不是標竿吧」:是:原本的表格照舊版 AG Grid 結構(釘選欄水平捲軸拆開),不是標竿;標竿 = AG Grid Community 37.0.0(data-table.spec.md 單一標竿那一段、governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md)。main 的數字只當不退步的地板;隨本項其他句一起在表格 B 合回時結案"
+          "state": "landed",
+          "reason": "「我們原本的表格應該不是標竿吧」:規格寫明原本的表格只當地板(不退步的下限),目標另取標竿頁",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:484",
+              "anchor": "地板只保證不比原本的表格差,不是目標"
+            }
+          ]
         }
       ],
       "decisions": [
@@ -4192,7 +4461,7 @@
               "anchor": "產品自己會閃、會轉、會動的東西"
             },
             {
-              "at": ".github/workflows/ci.yml:3341",
+              "at": ".github/workflows/ci.yml:3365",
               "anchor": "產品宣傳影片技能(packages/design-system/ds-canonical/skills/product-story-film)的常駐閘"
             }
           ],
@@ -8055,7 +8324,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:152",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:155",
               "anchor": "**同一區塊裡每個選項滑過時出現的操作都一樣**,才用滑過才出現"
             }
           ],
@@ -8070,7 +8339,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:152",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:155",
               "anchor": "要限制的不是一律都是hover才出現或是一律都是永遠出現吧？"
             }
           ],
@@ -8085,11 +8354,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:153",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:156",
               "anchor": "這時候就會有拆盲盒的問題出現吧？"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:153",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:156",
               "anchor": "那一區不用滑過才出現"
             }
           ],
@@ -8104,7 +8373,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:153",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:156",
               "anchor": "甚至會讓使用者覺得壞掉為何沒出現東西吧"
             },
             {
@@ -8123,7 +8392,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:153",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:156",
               "anchor": "Only use on-demand controls, if the actions are the same for each item."
             }
           ],
@@ -8138,7 +8407,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:154",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:157",
               "anchor": "**停用列例外**"
             }
           ],
@@ -9277,7 +9546,7 @@
               "anchor": "一則已拍板的 UI/UX 決定(待辦項 done、user 原話逐字在該項 source)造成的那張"
             },
             {
-              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:172",
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:174",
               "anchor": "已拍板決定造成、歸因只來自該決定 commit 的圖,AI 依決定自動套用,不放進審核頁"
             }
           ],
@@ -9317,11 +9586,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:169",
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:171",
               "anchor": "「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目"
             },
             {
-              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:172",
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:174",
               "anchor": "基準圖審核頁:只放這次 PR 裡元件、範例或規格有變的那幾張"
             }
           ],
@@ -9642,7 +9911,7 @@
               "anchor": "配額 = 合併基底那一份每一筆照自己的到期日線性攤到今天"
             },
             {
-              "at": "scripts/lib/defense-health.mjs:1179",
+              "at": "scripts/lib/defense-health.mjs:1345",
               "anchor": "照這一版的速度還要約"
             }
           ],
@@ -9862,7 +10131,7 @@
               "anchor": "只放機器算出的「給看」項目"
             },
             {
-              "at": "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh:17",
+              "at": "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh:19",
               "anchor": "沒有機器標記卻像檢視頁"
             },
             {
@@ -9882,7 +10151,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:169",
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:171",
               "anchor": "不給看的理由寫在帳本條目 `reviewPage` 欄、驗得過才不上頁"
             },
             {
@@ -9922,7 +10191,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:171",
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:173",
               "anchor": "手寫的頁發布時被 hook `check_review_page_publish.sh` 擋"
             },
             {
@@ -9946,7 +10215,7 @@
               "anchor": "**機械閘**:`scripts/gates/static/user-review-page.mjs`"
             },
             {
-              "at": "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh:17",
+              "at": "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh:19",
               "anchor": "沒有機器標記卻像檢視頁"
             }
           ],
@@ -10168,7 +10437,7 @@
                   "anchor": "**user 類的原話逐句覆蓋**"
                 },
                 {
-                  "at": "scripts/generators/backlog.mjs:156",
+                  "at": "scripts/generators/backlog.mjs:157",
                   "anchor": "export function quoteCoverageProblems"
                 }
               ],
@@ -10226,23 +10495,23 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/generators/backlog.mjs:471",
+              "at": "scripts/generators/backlog.mjs:420",
               "anchor": "`### 所有任務共同的目標原話(${GOAL_COVERAGE_PATH} goals 裡合理、沒被取代的 ${goals.length} 句;每個任務的目標都包含它們)`"
             },
             {
-              "at": "scripts/gates/static/merge-point.mjs:711",
+              "at": "scripts/gates/static/merge-point.mjs:762",
               "anchor": "export function sessionPromptProblems"
             },
             {
-              "at": "scripts/gates/static/merge-point.mjs:684",
+              "at": "scripts/gates/static/merge-point.mjs:735",
               "anchor": "export function quoteProvenanceProblems"
             },
             {
-              "at": "scripts/generators/backlog.mjs:411",
+              "at": "scripts/generators/backlog.mjs:360",
               "anchor": "export function quoteClaimProblems"
             },
             {
-              "at": "scripts/generators/backlog.mjs:394",
+              "at": "scripts/generators/backlog.mjs:343",
               "anchor": "export function coverageReasonProblems"
             },
             {
@@ -10278,11 +10547,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/generators/backlog.mjs:471",
+              "at": "scripts/generators/backlog.mjs:420",
               "anchor": "`### 所有任務共同的目標原話(${GOAL_COVERAGE_PATH} goals 裡合理、沒被取代的 ${goals.length} 句;每個任務的目標都包含它們)`"
             },
             {
-              "at": "scripts/gates/static/merge-point.mjs:752",
+              "at": "scripts/gates/static/merge-point.mjs:803",
               "anchor": "export function goalJudgementProblem"
             }
           ],
@@ -10348,11 +10617,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/generators/backlog.mjs:717",
+              "at": "scripts/generators/backlog.mjs:666",
               "anchor": "不重複:第一列以外每一列寫最接近的既有句"
             },
             {
-              "at": "scripts/generators/backlog.mjs:718",
+              "at": "scripts/generators/backlog.mjs:667",
               "anchor": "取代不刪:supersededBy 指到另一列"
             }
           ],
@@ -10364,11 +10633,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/generators/backlog.mjs:717",
+              "at": "scripts/generators/backlog.mjs:666",
               "anchor": "不重複:第一列以外每一列寫最接近的既有句"
             },
             {
-              "at": "scripts/generators/backlog.mjs:718",
+              "at": "scripts/generators/backlog.mjs:667",
               "anchor": "取代不刪:supersededBy 指到另一列"
             }
           ],
@@ -10435,23 +10704,23 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:673",
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:676",
               "anchor": "把手照樣滑過出現、停用(`aria-disabled`、半透明、不能拖起)、滑上去 Tooltip 說原因"
             },
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:677",
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:680",
               "anchor": "**⋯ 選單的搬移項照列、每一項停用、帶同一句原因**"
             },
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.tsx:1886",
+              "at": "packages/design-system/src/components/DataTable/data-table.tsx:1931",
               "anchor": "const wrapped = !canDrag ? ("
             },
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.tsx:4480",
+              "at": "packages/design-system/src/components/DataTable/data-table.tsx:4772",
               "anchor": "這一列本身不能搬:原因先於排序"
             },
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.tsx:530",
+              "at": "packages/design-system/src/components/DataTable/data-table.tsx:556",
               "anchor": "getRowDragDisabledReason?: (row: TData) => string | undefined"
             }
           ],
@@ -10467,7 +10736,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:677",
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:680",
               "anchor": "手機點一下看原因 = 全 DS 共同,併 BL-006"
             }
           ],
@@ -12103,7 +12372,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh:526",
+              "at": "packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh:534",
               "anchor": "範圍:所有 .tsx(DS 與產品同一支)"
             },
             {
@@ -13472,7 +13741,7 @@
       "id": "BL-375",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "blocked",
+      "status": "dropped",
       "rootCause": "docs-block-narrows-field-below-select-menu-floor",
       "title": "Combobox 說明頁範例的選單沒對齊觸發點、單獨範例卻對齊:dverify 在 Storybook 視窗窄(約 650–680px 以下,或瀏覽器放大到同等寬)時重現 —— 說明頁的範例框左右內距讓欄位比單獨範例窄約 110px,窄過選單下限 240 時選單右緣凸出,320 寬的選單放不下還被推回視窗、左緣偏開;行為照現行規格,等 user 確認看到的是不是這個情況",
       "source": [
@@ -13484,13 +13753,13 @@
       ],
       "order": 59,
       "orderReason": "你 2026-12-09 說「把我有特別提點過或是跟你討論過或是我有主動揪出的先做」;這是你主動揪出的,排在可打字欄位之後、漂移之前",
-      "blockedReason": "重現到的情況照現行規格(選單寬 = max(欄位寬, 240),select-menu.spec.md:86;放不下改擺照 elevation.spec.md「擺放」),不是定位壞掉;要 user 確認當時的視窗寬(或給一張截圖、哪一則範例):若就是窄視窗這個情況,再由 user 看要不要改(例:說明頁範例框在窄寬時不加內距,或窄欄位時選單改跟欄位同寬 —— 後者會動到 240 下限);若視窗很寬仍看到,就是另一個原因、要再查",
       "evidence": [
         "dverify 2026-12-09 PR #190 預覽(建置自 ab59e744),Storybook 外框(manager)開 Combobox「展示」說明頁、逐一點開量 欄位 vs 選單:視窗 640(預覽區 370)→ 一般範例欄位 228、選單 240,左緣齊、右緣凸出 12(16 處);「分組與最小寬」選單 320 放不下被推回視窗,左緣往左偏 29、右緣凸出 91;同一寬度開單獨範例(預覽區同 370;量了一般、搜尋、選項前綴、分組與最小寬 4 則 6 個觸發點)→ 欄位 338 / 288、選單同寬,左右都齊;「分組與最小寬」選單 320 從左緣齊著往右多 120、沒被推。視窗 720(預覽區 420)起說明頁一般範例也齊(欄位 278)(scratchpad dverify/b-cb-manager-narrow.json、b-canvas-370.json)",
         "說明頁欄位寬 ≈ 預覽區寬 − 142(375 → 233、370 → 228、420 → 278),單獨範例 ≈ 預覽區寬 − 32(375 → 343、370 → 338):欄位窄過 240 的門檻說明頁在預覽區約 382px、單獨範例約 272px —— 這段寬度之間正好是「說明頁不齊、單獨範例齊」",
         "其餘條件都齊(左緣差 0、間距 8±0.3):iframe 說明頁 768 / 1024 / 1440、外框 1024 / 1280 / 1440、Firefox 1280 / 1440、裝置像素比 2、開後捲 120、defaultOpen 範例等 3 秒 / 8 秒與整頁捲 600、觸發點貼視窗上 / 下緣、範例框工具列放大兩下(transform scale 1.5625)/ 縮小兩下(0.64)、祖先只有單位矩陣 transform;協調者 probe5(390 / 768 / 1000 / 1440)同。沒測:Safari(本機沒裝 WebKit)、user 本機",
         "照設計就不齊、說明頁與單獨範例一樣的三種(不是 user 說的差別):「分組與最小寬」欄位 200、選單 320(寬視窗右緣多 120);「在表格裡」欄標題選單靠右對齊(左緣 −164);「不限 + 窄欄位換行」欄位 176、選單 240",
-        "2026-12-19 協調者全掃該做卻沒排 168 的項(第 61 輪 2041c8cab 的 commit 訊息點名):本項重現的情況照現行規格(select-menu.spec.md:86 選單寬 = max(欄位寬, 240))可能不是錯,還沒排版本;收尾決策頁前由協調者判是 bug 還是照規格"
+        "2026-12-19 協調者全掃該做卻沒排 168 的項(第 61 輪 2041c8cab 的 commit 訊息點名):本項重現的情況照現行規格(select-menu.spec.md:86 選單寬 = max(欄位寬, 240))可能不是錯,還沒排版本;收尾決策頁前由協調者判是 bug 還是照規格",
+        "2026-12-19 協調者對照規格原文確認(HEAD d47be09b1):select-menu.spec.md:86「SelectMenu 的預設 `min-width = max(trigger width, 240px)`」、elevation.spec.md:84「**2. Align 對齊(align 跟著觸發點在容器中的位置,不是自由選擇)**」(左側觸發點 = start,向右展開)、elevation.spec.md:57 視窗邊緣碰撞自動平移並留 OVERLAY_COLLISION_PADDING 8px —— evidence[0]–[3] 量到的每一種不齊都落在這三條;blocked 時的 blockedReason 原值:等 user 確認看到的是不是這個情況"
       ],
       "quoteCoverage": [
         {
@@ -13500,7 +13769,14 @@
           "reason": "窄視窗條件下重現、原因照現行規格(evidence);等 user 確認看到的是不是這個情況再決定改不改,還沒有落地處"
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "userHold": {
+        "date": "2026-12-19",
+        "quote": "確認不是bug就移除這個待辦",
+        "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19T07:19:51.130Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session;接在協調者說明 BL-375 照規格之後)",
+        "goal": false
+      },
+      "droppedReason": "user 2026-12-19 說「確認不是bug就移除這個待辦」;協調者確認照現行規格:說明頁欄位在左側 → align start 往右展開(elevation.spec.md:84 擺放第 2 條),選單最少 240(select-menu.spec.md:86),欄位窄過 240 時右緣凸出;320 寬放不下照碰撞推回視窗、離邊 8(elevation.spec.md:57)。不是 bug,不改"
     },
     {
       "id": "BL-376",
@@ -14287,11 +14563,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:876",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:880",
               "anchor": "**判準只有一條:看說明那一行。**"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:978",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:982",
               "anchor": "每一列自己的上下留白只看一件事"
             }
           ],
@@ -14306,11 +14582,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:986",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:990",
               "anchor": "- **公式只住一處**:"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:980",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:984",
               "anchor": "| 情況 | 上下留白 | 例 |"
             },
             {
@@ -14329,15 +14605,15 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1044",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1048",
               "anchor": "沒有一家比左內距大"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:905",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:909",
               "anchor": "- **外部對照**(2026-12-10 讀,一手):選單外兩行列的名字加重"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1049",
               "anchor": "- **角色選擇器的出處**"
             }
           ],
@@ -14352,11 +14628,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:992",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:996",
               "anchor": "消費者可以照情境改下面這幾樣;改的時候守右欄那一條。"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:611",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:615",
               "anchor": "**一句話**:列有說明(名字 + 說明兩行)→ **大頭像**"
             }
           ],
@@ -14371,11 +14647,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1001",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1005",
               "anchor": "| 已定的例外 | FileItem 有框的大檔案列(rich、`surface=form`)四邊 12"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:900",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:904",
               "anchor": "| FileItem 的檔名 | 一般(照舊;"
             }
           ],
@@ -14390,11 +14666,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1696",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1697",
               "anchor": "function RemoveMemberConfirm("
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:188",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:191",
               "anchor": "- **確認框怎麼寫**"
             }
           ],
@@ -14409,11 +14685,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:181",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:184",
               "anchor": "| 按下去當下就生效(畫面上沒有「儲存」,按了就回不去) | **先跳確認框**"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:2121",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:2122",
               "anchor": "按 × 不會直接移除:這裡沒有草稿可以反悔"
             }
           ],
@@ -14428,11 +14704,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1689",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1690",
               "anchor": "data-member-role]'"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1042",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1046",
               "anchor": "| 列尾改權限(分享名單) |"
             }
           ],
@@ -14448,7 +14724,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1042",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1046",
               "anchor": "兩種都合法,由產品選一種統一"
             }
           ],
@@ -14463,7 +14739,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1777",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1778",
               "anchor": "上下 = 快速找那一排的共用寫法 <li key={member.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>"
             }
           ],
@@ -14479,11 +14755,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1940",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1941",
               "anchor": "<ul ref={listRef} aria-label=\"專案成員\""
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:2121",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:2122",
               "anchor": "邀請欄和名單放在同一個有框的面板裡,名單本身不另外包框"
             }
           ],
@@ -14498,11 +14774,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1818",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1819",
               "anchor": "name: '分享名單:角色選擇器與移除確認'"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:188",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:191",
               "anchor": "(從角色選擇器的「移除」開)、同頁「列後面的三個位置」第二段(從列尾 × 開)"
             }
           ],
@@ -14517,11 +14793,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1818",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1819",
               "anchor": "name: '分享名單:角色選擇器與移除確認'"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:188",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:191",
               "anchor": "(從角色選擇器的「移除」開)、同頁「列後面的三個位置」第二段(從列尾 × 開)"
             }
           ],
@@ -14536,7 +14812,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:990",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:994",
               "anchor": "### 可以調的地方"
             },
             {
@@ -14555,15 +14831,15 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:998",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1002",
               "anchor": "| 頭像大小 | 「Avatar 尺寸選擇」那張表 | `<ItemAvatar size=\"lg\">`"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:996",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1000",
               "anchor": "| 上下 | 上一張表 |"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:873",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:894",
               "anchor": "指定用哪一個尺寸那一欄查表"
             }
           ],
@@ -14578,7 +14854,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:881",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:885",
               "anchor": "成員名單(整頁或對話框都是)"
             },
             {
@@ -14597,7 +14873,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:881",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:885",
               "anchor": "成員名單(整頁或對話框都是)"
             },
             {
@@ -14616,11 +14892,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:619",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:623",
               "anchor": "① 不超過名字 + 說明兩行的行高加總"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1777",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1778",
               "anchor": "上下 = 快速找那一排的共用寫法 <li key={member.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>"
             }
           ],
@@ -14636,15 +14912,15 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:876",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:880",
               "anchor": "**判準只有一條:看說明那一行。**"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1042",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1046",
               "anchor": "| 列尾改權限(分享名單) |"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:633",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:637",
               "anchor": "① ② 兩條與「取 4 的倍數」是 AI 擬的"
             }
           ],
@@ -14659,7 +14935,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1038",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1042",
               "anchor": "**頭像到文字不超過頭像左邊的留白**"
             }
           ],
@@ -14674,7 +14950,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1038",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1042",
               "anchor": "預設比它小:頭像要看起來屬於自己那段字"
             }
           ],
@@ -14689,7 +14965,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1038",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1042",
               "anchor": "等於也合法,大於就不行"
             }
           ],
@@ -14704,7 +14980,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1015",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1019",
               "anchor": "| prefix ↔ content gap | 8px (`gap-2`) | 頭像 / 圖示到文字不超過頭像左邊的留白(12)"
             }
           ],
@@ -14719,7 +14995,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:619",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:623",
               "anchor": "(字高加總不一定等於字看起來的高度,所以往小取)"
             }
           ],
@@ -14734,7 +15010,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:619",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:623",
               "anchor": "(字高加總不一定等於字看起來的高度,所以往小取)"
             }
           ],
@@ -14749,7 +15025,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:91",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:111",
               "anchor": "blockReading: { sm: 36, md: 40, lg: 44 },"
             },
             {
@@ -14768,7 +15044,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:982",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:986",
               "anchor": "| 列和列之間沒有分隔線(預設) | `(欄位高 − 第一行行高) / 2`"
             }
           ],
@@ -14783,7 +15059,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:978",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:982",
               "anchor": "選單、名單、表單選項、頁面列表都查這一張。"
             }
           ],
@@ -14798,7 +15074,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:986",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:990",
               "anchor": "- **公式只住一處**:"
             },
             {
@@ -14817,7 +15093,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:982",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:986",
               "anchor": "| 列和列之間沒有分隔線(預設) | `(欄位高 − 第一行行高) / 2`"
             }
           ],
@@ -14832,7 +15108,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:161",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:181",
               "anchor": "這裡只配字級與行高,`1lh` 才會是這一列第一行的行高"
             }
           ],
@@ -14847,7 +15123,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:983",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:987",
               "anchor": "| 列和列之間有分隔線(設定頁一條一條的列) | `--layout-space-tight`,最後一列下面不留"
             }
           ],
@@ -14862,7 +15138,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:611",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:615",
               "anchor": "**一句話**:列有說明(名字 + 說明兩行)→ **大頭像**"
             },
             {
@@ -14881,7 +15157,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:619",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:623",
               "anchor": "**大頭像怎麼來的**"
             },
             {
@@ -14900,15 +15176,15 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:983",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:987",
               "anchor": "| 列和列之間有分隔線(設定頁一條一條的列) | `--layout-space-tight`,最後一列下面不留"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:984",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:988",
               "anchor": "| 這一列是某一塊的標頭,外層已經留了白 | 0 |"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1000",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1004",
               "anchor": "| 塊與塊之間 | 列貼列(0) | 一則則留言之間 `loose`"
             }
           ],
@@ -14923,11 +15199,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:630",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:634",
               "anchor": "- **同一份選單 / 名單只用一種頭像**"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:798",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:819",
               "anchor": "export function RowAvatarScope("
             },
             {
@@ -14954,7 +15230,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:630",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:634",
               "anchor": "混著用,每一列文字的起點會左右錯開"
             },
             {
@@ -14985,11 +15261,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:611",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:615",
               "anchor": "**一句話**:列有說明(名字 + 說明兩行)→ **大頭像**"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:880",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:901",
               "anchor": "function siblingTextKind("
             }
           ],
@@ -15004,11 +15280,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:873",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:894",
               "anchor": "指定用哪一個尺寸那一欄查表"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:611",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:615",
               "anchor": "消費者要換大小用 `size` 換一欄查表"
             }
           ],
@@ -15023,7 +15299,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:609",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:613",
               "anchor": "**用於 prefix slot;頭像尺寸只寫在這一節**"
             },
             {
@@ -15042,7 +15318,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:988",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:992",
               "anchor": "(第二、三列只寫規格,範例不另加)"
             }
           ],
@@ -15057,11 +15333,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:893",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:897",
               "anchor": "**一條:名單裡的名字 medium,其餘一般;同一份清單每一列一樣。**"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:898",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:902",
               "anchor": "| 設定列:不論列尾是開關、前往箭頭,還是整列點了進下一頁 | 一般 |"
             },
             {
@@ -15080,7 +15356,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:978",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:982",
               "anchor": "選單、名單、表單選項、頁面列表都查這一張。"
             }
           ],
@@ -15095,7 +15371,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:164",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:184",
               "anchor": "export const ROW_TEXT_PADDING"
             },
             {
@@ -15114,7 +15390,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:881",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:885",
               "anchor": "成員名單(整頁或對話框都是)"
             }
           ],
@@ -15313,11 +15589,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:150",
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:153",
               "anchor": "表頭高 = 尺寸 × 密度那一檔(`--table-row-{size}`),不跟 `standardRowHeight`"
             },
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.tsx:4206",
+              "at": "packages/design-system/src/components/DataTable/data-table.tsx:4498",
               "anchor": "const headerRowHeight"
             },
             {
@@ -15337,7 +15613,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:150",
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:153",
               "anchor": "世界級:MUI X 表頭與列高是兩個參數"
             }
           ],
@@ -15393,7 +15669,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:156",
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:159",
               "anchor": "**比一行高的內容(縮圖、兩行字)不用設列高**"
             }
           ],
@@ -15409,7 +15685,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:156",
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:159",
               "anchor": "**比一行高的內容(縮圖、兩行字)不用設列高**"
             }
           ],
@@ -15728,7 +16004,7 @@
               "anchor": "`icon={Info}`(顏色照 neutral = `text-fg-muted`)"
             },
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:2550",
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:2553",
               "anchor": "icon={Info}"
             },
             {
@@ -15740,7 +16016,7 @@
               "anchor": "const StatusIcon = icon ?? VARIANT_ICON[variant]"
             },
             {
-              "at": "packages/design-system/src/components/Button/button.tsx:392",
+              "at": "packages/design-system/src/components/Button/button.tsx:397",
               "anchor": "inline?: boolean"
             }
           ],
@@ -15760,11 +16036,11 @@
                   "anchor": "**寫法只住這裡**"
                 },
                 {
-                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:441",
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:444",
                   "anchor": "的寫法只住 `../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列」,本檔不重述"
                 },
                 {
-                  "at": ".github/workflows/ci.yml:732",
+                  "at": ".github/workflows/ci.yml:739",
                   "anchor": "node scripts/gates/static/bulk-select-hint-invariant.mjs"
                 }
               ],
@@ -16001,7 +16277,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/lib/defense-health.mjs:646",
+              "at": "scripts/lib/defense-health.mjs:811",
               "anchor": "檢查重疊候選"
             },
             {
@@ -16050,7 +16326,7 @@
               "anchor": "export function overlapVerdict"
             },
             {
-              "at": ".github/workflows/ci.yml:4582",
+              "at": ".github/workflows/ci.yml:4624",
               "anchor": "node --test scripts/tests/lib/test-defense-overlap.mjs"
             }
           ],
@@ -16065,7 +16341,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "governance/backlog/goal-coverage.json:208",
+              "at": "governance/backlog/goal-coverage.json:212",
               "anchor": "sus-checks"
             }
           ],
@@ -16121,7 +16397,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/generators/backlog.mjs:834",
+              "at": "scripts/generators/backlog.mjs:783",
               "anchor": "組成(BL-421 (1))"
             },
             {
@@ -16140,7 +16416,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/generators/backlog.mjs:890",
+              "at": "scripts/generators/backlog.mjs:839",
               "anchor": "新登記的待辦要對到目標"
             },
             {
@@ -16440,7 +16716,7 @@
               "anchor": "actions?: React.ReactNode"
             },
             {
-              "at": "scripts/gates/browser/header-tabs-slot-invariants.mjs:166",
+              "at": "scripts/gates/browser/header-tabs-slot-invariants.mjs:185",
               "anchor": "async function runParity({ selftest }) {"
             }
           ],
@@ -17112,7 +17388,7 @@
               "anchor": "想讓每一列都高一點時傳 `standardRowHeight`"
             },
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:156",
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:159",
               "anchor": "**比一行高的內容(縮圖、兩行字)不用設列高**"
             }
           ],
@@ -17158,11 +17434,11 @@
               "state": "landed",
               "landed": [
                 {
-                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:150",
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:153",
                   "anchor": "**第一行在看得到的區域置中**(2026-12-12,BL-447【AI 建議、user 採納】)"
                 },
                 {
-                  "at": "packages/design-system/src/components/DataTable/data-table.css:146",
+                  "at": "packages/design-system/src/components/DataTable/data-table.css:149",
                   "anchor": "--table-cell-py: calc((var(--table-row-height) - var(--table-first-line) - var(--table-row-divider)) / 2);"
                 },
                 {
@@ -17228,7 +17504,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1809",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1810",
               "anchor": "不放底部按鈕列:改權限、移除都是改了就生效"
             }
           ],
@@ -17243,11 +17519,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1761",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1762",
               "anchor": "最大高 560(user 2026-12-12「我覺得至少560吧」,BL-448)"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1763",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1764",
               "anchor": "<DialogContent maxHeight={560}>"
             }
           ],
@@ -17262,7 +17538,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1761",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1762",
               "anchor": "只往更矮調,沒有檔位"
             }
           ],
@@ -17277,11 +17553,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1761",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1762",
               "anchor": "最大高 560(user 2026-12-12「我覺得至少560吧」,BL-448)"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1763",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1764",
               "anchor": "<DialogContent maxHeight={560}>"
             }
           ],
@@ -17341,7 +17617,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:108",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:111",
               "anchor": "2026-12-12 補:列尾也看自己多大(BL-449)"
             }
           ],
@@ -17356,7 +17632,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:108",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:111",
               "anchor": "2026-06-12 深度稽核(9935caf90)"
             }
           ],
@@ -17371,11 +17647,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:603",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:607",
               "anchor": "**列尾可以放比 24 高的東西**"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:108",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:111",
               "anchor": "沒有一家依"
             }
           ],
@@ -17390,11 +17666,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:603",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:607",
               "anchor": "**列尾可以放比 24 高的東西**"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:108",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:111",
               "anchor": "沒有一家依"
             }
           ],
@@ -17409,15 +17685,15 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:603",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:607",
               "anchor": "**列尾可以放比 24 高的東西**"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:261",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:280",
               "anchor": "export function useRowEndTall("
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:1319",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:1355",
               "anchor": "tall && ROW_END_BLOCK_WHEN_DESCRIBED,"
             },
             {
@@ -17529,7 +17805,7 @@
               "anchor": "判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(勾了就生效、只有選單項 → DropdownMenu;"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1049",
               "anchor": "- **角色選擇器的出處**"
             }
           ],
@@ -17549,7 +17825,7 @@
               "anchor": "判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(勾了就生效、只有選單項 → DropdownMenu;"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1049",
               "anchor": "- **角色選擇器的出處**"
             }
           ],
@@ -17569,7 +17845,7 @@
               "anchor": "判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(勾了就生效、只有選單項 → DropdownMenu;"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1049",
               "anchor": "- **角色選擇器的出處**"
             }
           ],
@@ -17589,7 +17865,7 @@
               "anchor": "判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(勾了就生效、只有選單項 → DropdownMenu;"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1049",
               "anchor": "- **角色選擇器的出處**"
             }
           ],
@@ -17609,7 +17885,7 @@
               "anchor": "判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(勾了就生效、只有選單項 → DropdownMenu;"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1049",
               "anchor": "- **角色選擇器的出處**"
             }
           ],
@@ -17629,7 +17905,7 @@
               "anchor": "判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(勾了就生效、只有選單項 → DropdownMenu;"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1049",
               "anchor": "- **角色選擇器的出處**"
             }
           ],
@@ -17649,7 +17925,7 @@
               "anchor": "判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(勾了就生效、只有選單項 → DropdownMenu;"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1049",
               "anchor": "- **角色選擇器的出處**"
             }
           ],
@@ -17669,7 +17945,7 @@
               "anchor": "判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(勾了就生效、只有選單項 → DropdownMenu;"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1049",
               "anchor": "- **角色選擇器的出處**"
             }
           ],
@@ -17689,7 +17965,7 @@
               "anchor": "判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(勾了就生效、只有選單項 → DropdownMenu;"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1049",
               "anchor": "- **角色選擇器的出處**"
             }
           ],
@@ -17709,7 +17985,7 @@
               "anchor": "判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(勾了就生效、只有選單項 → DropdownMenu;"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1049",
               "anchor": "- **角色選擇器的出處**"
             }
           ],
@@ -17729,7 +18005,7 @@
               "anchor": "判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(勾了就生效、只有選單項 → DropdownMenu;"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1049",
               "anchor": "- **角色選擇器的出處**"
             }
           ],
@@ -17749,7 +18025,7 @@
               "anchor": "判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(勾了就生效、只有選單項 → DropdownMenu;"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1049",
               "anchor": "- **角色選擇器的出處**"
             }
           ],
@@ -17769,7 +18045,7 @@
               "anchor": "判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(勾了就生效、只有選單項 → DropdownMenu;"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1049",
               "anchor": "- **角色選擇器的出處**"
             }
           ],
@@ -17931,7 +18207,7 @@
               "anchor": "❌ count 不另標「被篩選隱藏幾個」"
             },
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:436",
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:439",
               "anchor": "不另標被篩選隱藏幾個"
             }
           ],
@@ -17951,7 +18227,7 @@
               "anchor": "`hiddenByFilter` 與 `labels.hiddenSuffix`(count 後接「· {M} 個被篩選隱藏」)0.1.0-beta.162 移除,不留舊名"
             },
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:436",
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:439",
               "anchor": "不另標被篩選隱藏幾個"
             }
           ],
@@ -18006,11 +18282,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:893",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:897",
               "anchor": "**一條:名單裡的名字 medium,其餘一般;同一份清單每一列一樣。**"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:897",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:901",
               "anchor": "表格裡一列就是一個人 / 一個檔案的那一格"
             }
           ],
@@ -18073,11 +18349,11 @@
               "state": "landed",
               "landed": [
                 {
-                  "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:893",
+                  "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:897",
                   "anchor": "BL-453(表格兩種格,甲 = 維持)"
                 },
                 {
-                  "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:897",
+                  "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:901",
                   "anchor": "表格裡一列就是一個人 / 一個檔案的那一格"
                 }
               ]
@@ -18270,15 +18546,15 @@
               "anchor": "從同意那版起算的成品頁(含待決題)0 項才免重新確認"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:139",
+              "at": "scripts/tools/release-orchestrator.mjs:147",
               "anchor": "export function consentReviewCoverage(review)"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:84",
+              "at": "scripts/tools/release-orchestrator.mjs:89",
               "anchor": "classifyConsentPrompt(userVoiceOfPrompt(receipt.quote))"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:668",
+              "at": "scripts/tools/release-orchestrator.mjs:1045",
               "anchor": "noPreviewBeforeConsent: true"
             }
           ],
@@ -18298,15 +18574,15 @@
               "anchor": "從同意那版起算的成品頁(含待決題)0 項才免重新確認"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:139",
+              "at": "scripts/tools/release-orchestrator.mjs:147",
               "anchor": "export function consentReviewCoverage(review)"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:84",
+              "at": "scripts/tools/release-orchestrator.mjs:89",
               "anchor": "classifyConsentPrompt(userVoiceOfPrompt(receipt.quote))"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:668",
+              "at": "scripts/tools/release-orchestrator.mjs:1045",
               "anchor": "noPreviewBeforeConsent: true"
             }
           ],
@@ -18326,15 +18602,15 @@
               "anchor": "從同意那版起算的成品頁(含待決題)0 項才免重新確認"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:139",
+              "at": "scripts/tools/release-orchestrator.mjs:147",
               "anchor": "export function consentReviewCoverage(review)"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:84",
+              "at": "scripts/tools/release-orchestrator.mjs:89",
               "anchor": "classifyConsentPrompt(userVoiceOfPrompt(receipt.quote))"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:668",
+              "at": "scripts/tools/release-orchestrator.mjs:1045",
               "anchor": "noPreviewBeforeConsent: true"
             }
           ],
@@ -18353,15 +18629,15 @@
               "anchor": "從同意那版起算的成品頁(含待決題)0 項才免重新確認"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:139",
+              "at": "scripts/tools/release-orchestrator.mjs:147",
               "anchor": "export function consentReviewCoverage(review)"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:84",
+              "at": "scripts/tools/release-orchestrator.mjs:89",
               "anchor": "classifyConsentPrompt(userVoiceOfPrompt(receipt.quote))"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:668",
+              "at": "scripts/tools/release-orchestrator.mjs:1045",
               "anchor": "noPreviewBeforeConsent: true"
             }
           ],
@@ -18497,7 +18773,7 @@
               "anchor": "standardRowHeight={48} verticalAlign=\"top\""
             },
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:156",
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:159",
               "anchor": "傳 48(md 那一檔 40)"
             }
           ],
@@ -18512,7 +18788,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/gates/browser/data-table-invariants.mjs:1493",
+              "at": "scripts/gates/browser/data-table-invariants.mjs:1531",
               "anchor": "每一列縮圖到上面那條線 = 到自己的分隔線"
             },
             {
@@ -19115,7 +19391,7 @@
               "anchor": "modal(Dialog、Sheet、FileViewer)開著時 Toast 照常可點(action、右上 ×)、指標滑過暫停倒數"
             },
             {
-              "at": "scripts/gates/browser/layer-order-invariant.mjs:28",
+              "at": "scripts/gates/browser/layer-order-invariant.mjs:29",
               "anchor": "真的點 Toast 落在 Toast 上而且對話框還開著"
             }
           ]
@@ -19816,11 +20092,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.tsx:4644",
+              "at": "packages/design-system/src/components/DataTable/data-table.tsx:4936",
               "anchor": "onKeyUp={(e) => {"
             },
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:447",
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:450",
               "anchor": "兩者都是**放開才切換**、按住不放不切換"
             }
           ],
@@ -20023,26 +20299,39 @@
         "2026-12-17 tbl 包只做了建議 (1) 裡表格 B 那一塊(連同這一包改到的 ScrollArea、AppShell 主內容區);另外兩塊 —— BL-505 預設關的三個元件、BL-481 的兩處 —— 不在這一包範圍,沒有做,仍留在這一項",
         "2026-12-17 tbl 包規格核對非必修 8(ScrollArea 設計原則「巢狀捲動」反例把內距從 ScrollArea 本身移到內容上):逐狀態對照(靜態、滑過、點擊、逐次 Tab,淺色與深色)這則範例只有 3 張聚焦狀態各 4 個像素不同(焦點框改由框圖層畫),其餘畫面相同;對照不會去捲這則範例的內容,所以沒拍到的一件:內距改放在內容上之後,往下捲時標題上方那一段內距會跟著內容捲走(原本固定留在外框裡)—— 這一件是讀程式推的,沒有量;捲軸的位置有沒有變也沒有量",
         "2026-12-18 tbl 包合併後逐狀態對照重拍(舊收據是 a7e2d2b10 對 a4d31c55e,合併後兩邊的表格主檔都變了,不能再用):起點 = 整合分支 1f6845f02 的建置(不含 B),修後 = 27ab8c6b9 的建置(= 1f6845f02 加這一包),兩邊同一個整合分支底、差別只有這一包;交件的最後提交 ce145e042 在 27ab8c6b9 之後只多整合分支的提交(cd6ed45e3、f591793d1 兩個修正輪,加 168-mp38 / mp39 / mp40 三個合回點)、一行基線,以及三個只改量測紀錄的提交(1e87943df、aea61ed5e、ce145e042);這段動到的原始碼只有 4 支 —— patterns/element-anatomy/item-anatomy.stories.tsx(範例頁)、FileViewer 的 file-viewer.tsx 與它的 anatomy 範例、patterns/header-canonical/chrome-header.tsx(BL-634:頁首上方多 1px)。BL-634 改的頁首內距兩份建置都不含、兩邊對稱,它造成的畫面差由整合分支自己那一包的收據負責,這一包改到、預覽看得見的檔逐檔相同(交件檢查逐檔比 blob)。表格 / ScrollArea / AppShell 三個元件的全部範例 119 則 × 淺色深色 × 靜態 / 滑過 / 點擊 / 逐次 Tab,共 3372 個狀態:畫面相同 3275、不同 97;無障礙樹不同 1668、焦點不同 144;合計 1909 處差異,每一處都寫了原因,沒有原因的 0、缺拍 0。分類與張數和合併前那一份(a7e2d2b10 對 a4d31c55e)逐類相同:無障礙樹 —— 列群組寫法 826、多掛幾列 416、只有順序 302、網址埠號 124;焦點 —— 捲動區停點是 0 大小的獨立元素 134、雙向捲動範例表頭鈕位置 8、自動編號的 id 2;畫面 —— 雙向捲動範例表格寬照各欄宣告 36、對話框裡的表格位置落在半個像素 32、ScrollArea 可視區的框圖層 21、表格焦點框畫在最上層 8。收據 tmp/merge168/tbl-state-compare.json(另存 tmp/wip-2026-11-25-backup/notes/b168/tbl-evidence/remerge/)",
-        "2026-12-18 tbl 包像素基準宣告在合併時併筆:整合分支在這一包之後新加 6 筆(BL-610 一筆 descriptionlist 設計原則 usage-guidance、BL-616 一筆 sidebar 展示 integration-sidebar、BL-632 四筆:layoutspace container-edge-through-tabs-probe、agentpanel 展示 url-registry-demo / url-registry-demo-fab-probe / unsaved-changes-guard),每一筆都與這一包的宣告是同一則;閘規定同一則這一次只能有一筆生效(scripts/tools/data-table-baseline-invariant.mjs 的 activeDeclarations,兩筆會丟例外),所以各併成一筆:change 寫「0.1.0-beta.168 BL-011 B 單盒結構 + 對方的項號」,reason 兩段原樣保留並註明併筆。合併後全檔 1012 筆、這一次生效 306 筆(與合併前這一包的 306 則相同);rewrites 27 條取整合分支(這一包沒動過)。合併後本機重跑一次(整合分支 1f6845f02 的建置對 27ab8c6b9 的建置):計畫 913 則、相同 20、有變 306、沒有表格略過 587、錯誤 0,有變的 306 則與宣告相符。再合 4450eba5c 時整合分支又新加 13 筆(BL-634:頁首 ChromeHeader 上方多 1px、把底線佔的 1px 抵回來),每一筆都落在這一包也宣告的則上,同樣各併成一筆(change 接上「+ BL-634 …」,理由兩段原樣保留並註明併筆);整合分支另在 15 筆舊理由後面補了一段 BL-634 的說明,那 15 筆先前已併進這一包的筆,所以把這一包那一筆裡收著的舊理由換成補完的版本。合併後仍是 1012 筆、這一次生效 306 筆、rewrites 27 條,整合分支生效的 30 筆理由都在。本機那次比對的兩份建置(1f6845f02 對 27ab8c6b9)都不含 BL-634,兩邊對稱;含 BL-634 的比對交 CI 的像素基準步驟"
+        "2026-12-18 tbl 包像素基準宣告在合併時併筆:整合分支在這一包之後新加 6 筆(BL-610 一筆 descriptionlist 設計原則 usage-guidance、BL-616 一筆 sidebar 展示 integration-sidebar、BL-632 四筆:layoutspace container-edge-through-tabs-probe、agentpanel 展示 url-registry-demo / url-registry-demo-fab-probe / unsaved-changes-guard),每一筆都與這一包的宣告是同一則;閘規定同一則這一次只能有一筆生效(scripts/tools/data-table-baseline-invariant.mjs 的 activeDeclarations,兩筆會丟例外),所以各併成一筆:change 寫「0.1.0-beta.168 BL-011 B 單盒結構 + 對方的項號」,reason 兩段原樣保留並註明併筆。合併後全檔 1012 筆、這一次生效 306 筆(與合併前這一包的 306 則相同);rewrites 27 條取整合分支(這一包沒動過)。合併後本機重跑一次(整合分支 1f6845f02 的建置對 27ab8c6b9 的建置):計畫 913 則、相同 20、有變 306、沒有表格略過 587、錯誤 0,有變的 306 則與宣告相符。再合 4450eba5c 時整合分支又新加 13 筆(BL-634:頁首 ChromeHeader 上方多 1px、把底線佔的 1px 抵回來),每一筆都落在這一包也宣告的則上,同樣各併成一筆(change 接上「+ BL-634 …」,理由兩段原樣保留並註明併筆);整合分支另在 15 筆舊理由後面補了一段 BL-634 的說明,那 15 筆先前已併進這一包的筆,所以把這一包那一筆裡收著的舊理由換成補完的版本。合併後仍是 1012 筆、這一次生效 306 筆、rewrites 27 條,整合分支生效的 30 筆理由都在。本機那次比對的兩份建置(1f6845f02 對 27ab8c6b9)都不含 BL-634,兩邊對稱;含 BL-634 的比對交 CI 的像素基準步驟",
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)這一包改到表格看得見的原始碼(data-table.tsx、data-table.css),交了逐狀態對照收據三份(tmp/merge168/tblb-sc-0.json、-1、-2;77 則表格範例,淺色 + 深色,靜止 / 滑過 / 點擊 / 逐次 Tab,共 2084 格):像素差異 0、焦點落點差異 0、缺拍 0;讀屏樹文字不同 602 格,逐格分類後全是「列的先後由一列一列變成每一側一整塊」(562 格)或「範例連結網址帶本機靜態站埠號」(40 格),各寫了原因。分類腳本 tmp/wip-2026-11-25-backup/notes/b168/tblb/sc-classify.py。建議 (1) 另外兩塊(BL-505 預設關的三個元件、BL-481 的兩處)不在這一包範圍"
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "為何是否有改壞還要我耳提面命？",
-          "state": "open",
-          "reason": "問句,2026-12-14 對話已答(原本只有規格核對 + CI 檢查,沒有改前改後逐狀態對照);要改的是建議 (2) 的固定步驟,還沒落地"
+          "state": "landed",
+          "reason": "「為何是否有改壞還要我耳提面命」:改到預覽看得見的元件原始碼,交件必附改前改後逐狀態對照收據,已是 work-process「每一包」第 1 點的固定步驟(工具 scripts/tools/state-compare.mjs)",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/rules/work-process.md:14",
+              "anchor": "交件另附逐狀態對照收據"
+            }
+          ]
         },
         {
           "source": 0,
           "sentence": "還是你本來其實就會檢查只是還沒檢查到？",
-          "state": "open",
-          "reason": "問句,2026-12-14 對話已答(逐格對照本來不會做);落地同上一句"
+          "state": "landed",
+          "reason": "「還是你本來其實就會檢查只是還沒檢查到」:問句,2026-12-14 已答(逐格對照本來不會做);現在缺收據或有沒寫原因的差異,交件檢查就紅",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/rules/work-process.md:14",
+              "anchor": "收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅"
+            }
+          ]
         },
         {
           "source": 0,
           "sentence": "如果你本來就不會檢查的話，那是否還有其他地方也一樣忘記檢查？",
           "state": "open",
-          "reason": "163 盤點出 B 表格其他部分、BL-505 預設關、BL-481 兩處,建議 (1) 補做中,還沒落地"
+          "reason": "「那是否還有其他地方也一樣忘記檢查」:表格 B 這一塊兩包都交了逐狀態對照收據(tbl 包 3372 個狀態;tblb 包 77 則範例 2084 格,像素差異 0、焦點落點差異 0);建議 (1) 另外兩塊 —— BL-505 預設關的三個元件、BL-481 的兩處 —— 不在 tblb 包範圍,這一包沒有處理,別包有沒有處理這一包沒有查"
         }
       ],
       "verifiedAt": "2f991b841"
@@ -20078,26 +20367,44 @@
         {
           "source": 0,
           "sentence": "好奇問下，上圖的那種容器內 checkbox 蓋住容器外框的現象還會發生嗎？",
-          "state": "open",
-          "reason": "已實測答覆(main、起點、B 都會);修法派給 B 實作者(B-12)與 DS 全域掃描，還沒落地"
+          "state": "landed",
+          "reason": "「容器內 checkbox 蓋住容器外框的現象還會發生嗎」:修後不會 —— 捲動區的焦點框改由疊在內容上面的框圖層畫(DataTable 捲動停點、ScrollArea、AppShell 主內容區),閘 scroll-area-tab-stop-invariant 與 data-table-invariants I32 守;0.1.0-beta.168 出貨(tblb 包在最終建置重跑兩支都過)",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/references/focus-canonical.md:222",
+              "anchor": "疊在捲動內容上面的框圖層"
+            }
+          ]
         },
         {
           "source": 0,
           "sentence": "這現象應該是不合理的？",
-          "state": "open",
-          "reason": "已答不合理(focus-canonical.md:218 往內畫是為了整圈看得見、data-table.spec.md:637 2px 一整圈);落地 = 修好並加閘，還沒做"
+          "state": "landed",
+          "reason": "「這現象應該是不合理的」:不合理;焦點規則正本加了這一列(框被捲動內容裡有定位的東西蓋住時怎麼畫)",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/references/focus-canonical.md:222",
+              "anchor": "框被捲動內容裡**有定位的東西**蓋住"
+            }
+          ]
         },
         {
           "source": 0,
           "sentence": "root cause?",
-          "state": "open",
-          "reason": "已答(框畫在捲動區自己的 outline,定位子孫繪製在後);根本層修法還沒落地"
+          "state": "landed",
+          "reason": "「root cause」:根因寫在焦點規則正本 —— 框只畫在捲動區自己身上時,有定位的子孫在它之後畫、蓋掉一段",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/references/focus-canonical.md:222",
+              "anchor": "框只畫在捲動區自己身上時,有定位的子孫"
+            }
+          ]
         },
         {
           "source": 1,
           "sentence": "那你把待辦整理乾淨準備交接，那些因額度不夠的也不需要再移去下一版，這一版一併處理",
           "state": "open",
-          "reason": "「那些因額度不夠的也不需要再移去下一版，這一版一併處理」:表格 B 四項(BL-011 / BL-507 / BL-509 / BL-510)與 dl 包記的寫法統一項 orderReason 改回 0.1.0-beta.168(coord3 草稿);實作在 12-22 週額度重置後由下一個 session 續做,做完才算落地"
+          "reason": "「那些因額度不夠的也不需要再移去下一版，這一版一併處理」:表格 B 在 0.1.0-beta.168 做完並出貨(user 2026-12-18 選 B,BL-507;tbl 包、tblb 包);同一句涵蓋的 dl 包寫法統一項不在 tblb 包範圍、這一包沒有查,所以這一列維持未落地,由協調者判"
         }
       ],
       "evidence": [
@@ -20107,7 +20414,8 @@
         "2026-12-14 更正(B 實作者 09:50 抓到):協調者 probe-ring.mjs 沒有對照組 —— 框色 --ring 與勾選後勾選框底色 --primary 同色(淺 0065ea、深 1982ff),實心那幾列聚焦前後截圖無差,被誤判「被蓋」;上一條寫的「B fdbc7776 .dtScrollStopRing 同框位仍被蓋 3/9/3/9px」不實(那 3/9px 正是勾選框實心列,抗鋸齒列聚焦後有變 = 框畫在勾選框之上)。洋紅框加嚴版(probe-ring2.mjs:--ring 改 rgb(255,0,255)、內側兩格少一格即缺、排除圓角 8px)全掃:B 修前 fdbc7776 與 B 2e3c4f41 停點框淺深色 0 被蓋;main 90891756 inline-edit 停點框(中間捲動盒 outline)右緣 4 列各 16px 被 div[cell](relative)蓋 —— 真的;main spreadsheet-cursor-contract 根節點框右內側 233px、底邊 8px 被捲動盒蓋。B 的疊放:停點框 = bodyRef 內 absolute z3,勾選框所在列容器 isolation:isolate z auto 整個排在 z0 層,在框下;B-10 根節點框 B 修前頂邊被 columnheader 蓋 1232px、B 2e3c4f41 淺深色 0。B-12 撤回必修;統一框層照價值閘不修(洋紅全掃 0 被蓋);I32 擴洋紅沿四邊逐點當回歸防線。量具教訓:量顏色前先用與內容不同色的框做兩面對照(M32 對照組)",
         "2026-12-16 包 tblout:user 說表格下一版再做(原話在 BL-011 source[13]),表格 B 退出 0.1.0-beta.168,main 的 DataTable 右緣格子蓋住捲動區外框(inline-edit 右緣 4 列各 16px,evidence 2026-12-14 更正那一條)在 168 照舊,隨表格 B 在 169 修。分支 pkg/b168-tbl 160abfbc6(ScrollArea Root 與 AppShell 主欄另疊 ::after 框圖層;scroll-area-tab-stop-invariant 加 (C) 洋紅逐點量,共用量具 scripts/lib/ring-edge-probe.mjs)commit 說明記全域掃描 1270 則淺深兩色:修前 main 20 列有缺口、修後 0 缺口;這一半沒有改表格 B 的元件檔,可單獨拆進 168,交協調者判(G5)",
         "2026-12-17 tbl 包(pkg/b168-tbl d868936df):表格 B 維持在 0.1.0-beta.168(這一項 source[1]「那些因額度不夠的也不需要再移去下一版，這一版一併處理」),所以表格這一半(捲動區停點的框改由根節點最上層的框圖層畫,格裡的勾選框、釘選欄、黏頂表頭不再蓋掉框的一段)與先前記在 160abfbc6 的 ScrollArea、AppShell 主內容區那一半一起在這一版交。a4d31c55e(之後的兩個提交 2b2aeeef1、d868936df 各只多改一支檢查腳本(i18n 讀屏名檢查的對照組、版面邊緣檢查的量法),表格與範例都沒再動) 的逐狀態對照裡,這個改動對到兩類:表格焦點框畫在最上層 8 處、ScrollArea 可視區的框圖層 21 處(都是聚焦狀態下框那一圈的像素;代表圖 notes/b168/tbl-shots/attr-table-ring-top.png、attr-scrollarea-ring-right.png、attr-scrollarea-ring-corner.png)。守這一層的檢查在 a4d31c55e 上本機照 CI 的指令跑過(之後的最終提交只多改一支檢查腳本,表格與這幾支檢查都沒再動):層級表登記(test:layer-order)結束碼 0;捲動區焦點框四邊逐點量(test:scroll-area-tab-stop)印「全部通過(5 則範例:放得下的不是 Tab 停點、放不下的是;6 個焦點框四邊都畫出來)」;滑鼠點擊不出框的盤點(test:pointer-focus-ring)結束碼 0;表格像素不變量全套(含焦點框那一條 I32)PASS 204 / FAIL 0。",
-        "2026-12-17 tbl 包:BL-510 在上一輪 CI(49907116669)帶出的五處紅逐項修 —— (1) layer-order 的層級登記補上框圖層;(2) 看板欄頭列右緣 7 點被捲軸蓋 → 規格明寫「捲軸疊在捲動內容上面」(scroll-area.spec.md),看板閘照規格量;(3) 側欄把手 H1:ScrollArea 外層不另開疊層(Root 不加 isolate),側欄直捲軸仍疊在調寬把手上面;(4) S3 佔位捲軸 0px:捲軸顏色閘重寫量法並加兩組對照組;(5) 鉤子重播的凍結名單縮 1 格(AppShell 主區那一行改寫後不再命中)"
+        "2026-12-17 tbl 包:BL-510 在上一輪 CI(49907116669)帶出的五處紅逐項修 —— (1) layer-order 的層級登記補上框圖層;(2) 看板欄頭列右緣 7 點被捲軸蓋 → 規格明寫「捲軸疊在捲動內容上面」(scroll-area.spec.md),看板閘照規格量;(3) 側欄把手 H1:ScrollArea 外層不另開疊層(Root 不加 isolate),側欄直捲軸仍疊在調寬把手上面;(4) S3 佔位捲軸 0px:捲軸顏色閘重寫量法並加兩組對照組;(5) 鉤子重播的凍結名單縮 1 格(AppShell 主區那一行改寫後不再命中)",
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)釘選改成面板之後,捲動區的焦點框那一層沒有被改壞:最終建置上 scroll-area-tab-stop-invariant 與主閘 data-table-invariants(I32 各步)都過,逐狀態對照 2084 格(含逐次 Tab 的聚焦狀態)像素差異 0"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -20185,19 +20493,19 @@
           "reason": "「有消費者使用 http registry,那那個消費者現在該如何建置等價環境」:範本 README「Company npm registry mirror」寫明 http 鏡像照裝、封閉網路宣告 closedNetwork;CI 全新消費端以明文 http 與封閉網路兩輪從零裝到建置成功",
           "landed": [
             {
-              "at": "template/ds-product-template/README.md:214",
+              "at": "template/ds-product-template/README.md:216",
               "anchor": "A plain `http://` mirror installs normally"
             },
             {
-              "at": "template/ds-product-template/README.md:222",
+              "at": "template/ds-product-template/README.md:224",
               "anchor": "`\"closedNetwork\": true` (optional; only `true` is accepted"
             },
             {
-              "at": ".github/workflows/ci.yml:4422",
+              "at": ".github/workflows/ci.yml:4449",
               "anchor": "node scripts/lib/registry-install-runner.mjs --candidate=\"$candidates\" --mode=\"$MODE\" --round=\"$ROUND\""
             },
             {
-              "at": "template/ds-product-template/README.md:211",
+              "at": "template/ds-product-template/README.md:213",
               "anchor": "`https://` and `http://` are accepted"
             }
           ],
@@ -20221,7 +20529,7 @@
               "anchor": "所以 `registry` 寫 http:// 照收"
             },
             {
-              "at": "scripts/data/published-template-mirror-policy.json:39",
+              "at": "scripts/data/published-template-mirror-policy.json:40",
               "anchor": "\"scripts/lib/npm-registry-mirror.mjs\""
             },
             {
@@ -20229,7 +20537,7 @@
               "anchor": "export function normalizeNpmRegistryUrl("
             },
             {
-              "at": "scripts/lib/npm-registry-mirror.mjs:274",
+              "at": "scripts/lib/npm-registry-mirror.mjs:305",
               "anchor": "export function npmRegistryInstallNotices("
             }
           ],
@@ -20249,11 +20557,11 @@
               "reason": "CI 全新消費端那一步(合併前 exact head 全套必綠 = 每次發版都跑)加明文 http 與封閉網路兩輪,各從全新專案裝到建置,附竄改與未宣告兩種對照組",
               "landed": [
                 {
-                  "at": ".github/workflows/ci.yml:4422",
+                  "at": ".github/workflows/ci.yml:4449",
                   "anchor": "node scripts/lib/registry-install-runner.mjs --candidate=\"$candidates\" --mode=\"$MODE\" --round=\"$ROUND\""
                 },
                 {
-                  "at": "scripts/lib/registry-install-verification.mjs:64",
+                  "at": "scripts/lib/registry-install-verification.mjs:66",
                   "anchor": "id: 'http-closed', index: 2"
                 }
               ]
@@ -20361,7 +20669,7 @@
               "anchor": "closedNetwork must be true"
             },
             {
-              "at": "template/ds-product-template/README.md:222",
+              "at": "template/ds-product-template/README.md:224",
               "anchor": "`\"closedNetwork\": true` (optional; only `true` is accepted"
             },
             {
@@ -20369,7 +20677,7 @@
               "anchor": "\"0.1.0-beta.163\": {"
             },
             {
-              "at": "scripts/setup-provider-cli-toolchain.mjs:1429",
+              "at": "scripts/setup-provider-cli-toolchain.mjs:1430",
               "anchor": "for (const line of npmRegistryInstallNotices(registryPolicy, { skipped: skippedChecks })) console.error(line)"
             }
           ],
@@ -20470,7 +20778,7 @@
                   "anchor": "\"0.1.0-beta.163\": {"
                 },
                 {
-                  "at": ".github/workflows/ci.yml:4422",
+                  "at": ".github/workflows/ci.yml:4449",
                   "anchor": "node scripts/lib/registry-install-runner.mjs --candidate=\"$candidates\" --mode=\"$MODE\" --round=\"$ROUND\""
                 }
               ],
@@ -20582,11 +20890,11 @@
           "reason": "TT 已知道(2026-12-14 兩則訊息,ENG-23);機械確保 = suggestion 3 產品端受管規則,還沒做",
           "landed": [
             {
-              "at": "scripts/governance-check.mjs:134",
+              "at": "scripts/governance-check.mjs:138",
               "anchor": "發布到 npm 之前先跑共用安裝驗證(GOV-NPM-PUBLISH-001"
             },
             {
-              "at": "packages/design-system/ds-canonical/templates/consumer-governance.md:329",
+              "at": "packages/design-system/ds-canonical/templates/consumer-governance.md:334",
               "anchor": "## Publishing npm packages"
             },
             {
@@ -20606,11 +20914,11 @@
           "reason": "已答：可以(宣告後、repo 已在 0.1.0-beta.164 以上;第一次從 163 以前升要外網機器);由 0.1.0-beta.164 BL-516 落地，本項只承接產品側",
           "landed": [
             {
-              "at": "scripts/lib/registry-install-runner.mjs:1053",
+              "at": "scripts/lib/registry-install-runner.mjs:1214",
               "anchor": "出處車道 npm-registry-signature"
             },
             {
-              "at": "template/ds-product-template/docs/04-ds-upgrade.md:170",
+              "at": "template/ds-product-template/docs/04-ds-upgrade.md:185",
               "anchor": "Networks that reach only npm (from 0.1.0-beta.164)"
             }
           ],
@@ -20626,15 +20934,15 @@
           "reason": "DS 側(真斷網、只准官方、跑 repo 自己 CI 同一組步驟)由 0.1.0-beta.164 BL-516 做;workspace 側每次發版跑同一支由本項 suggestion 1、3 保證;0.1.0-beta.166(BL-541)起 DS 側照 repo 擁有者原話縮成兩種環境(一般網路 https-open;只能經 http registry 網址安裝、此外完全斷網 http-closed),落地處重新對到兩格的 matrix;0.1.0-beta.167 為了不讓受保護 main 的 audit-workflow-security 自鎖,release.yml 第一階段維持上一版四個代號、帶 --retired-mode-alias 照兩種環境跑(退場三種都跑 https-open),「每次在ds和workspace發版都會檢查是否能順利建置並運行」照舊每格真的驗;0.1.0-beta.168 縮回兩格(待辦 BL-565)",
           "landed": [
             {
-              "at": ".github/workflows/release.yml:223",
+              "at": ".github/workflows/release.yml:224",
               "anchor": "mode: [https-open, http-closed]"
             },
             {
-              "at": ".github/workflows/ci.yml:4379",
+              "at": ".github/workflows/ci.yml:4406",
               "anchor": "mode: [https-open, http-closed]"
             },
             {
-              "at": "scripts/governance-check.mjs:158",
+              "at": "scripts/governance-check.mjs:162",
               "anchor": "const NPM_PUBLISH_RULE = 'GOV-NPM-PUBLISH-001'"
             }
           ],
@@ -20682,7 +20990,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/hooks/stop_self_audit.sh:1035",
+              "at": "packages/design-system/ds-canonical/hooks/stop_self_audit.sh:1043",
               "anchor": "已驗證可通的 ListAgents → SendMessage(to 用列出的名字)只記在 tmp 交接筆記"
             },
             {
@@ -20690,7 +20998,7 @@
               "anchor": "被拒(例:`elevated_session_untrusted_device`)→ 先 `ListAgents`,再用它列出的名字 `SendMessage`"
             },
             {
-              "at": "governance/memory/reference_auto_mode_sandbox_boundaries.md:92",
+              "at": "governance/memory/reference_auto_mode_sandbox_boundaries.md:93",
               "anchor": "**不是 user 邊界,有已驗證的等價傳輸**"
             }
           ],
@@ -20709,15 +21017,15 @@
               "anchor": "兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳"
             },
             {
-              "at": "packages/design-system/ds-canonical/hooks/stop_self_audit.sh:1208",
+              "at": "packages/design-system/ds-canonical/hooks/stop_self_audit.sh:1216",
               "anchor": "CRITICAL_PEER_RELAY=1  # peer-relay verdict(2026-12-14 BL-515)"
             },
             {
-              "at": "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh:2058",
+              "at": "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh:2070",
               "anchor": "Test 165a: 錨例原句(第 32652 行被拒 → 同一輪第 32700 行「你在信任的裝置上打開 TT 那個 session 貼過去就行」)→ block"
             },
             {
-              "at": "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh:2103",
+              "at": "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh:2115",
               "anchor": "Test 165q: 錨例原句(被拒後第 5 輪,第 33193 行「最短可以貼給 TT 的是這一行」)→ block"
             }
           ],
@@ -20795,7 +21103,7 @@
               "anchor": "if (registryPolicy.closedNetwork) return listPublishedDesignSystemVersionsFromRegistry(registryPolicy)"
             },
             {
-              "at": "template/ds-product-template/docs/04-ds-upgrade.md:170",
+              "at": "template/ds-product-template/docs/04-ds-upgrade.md:185",
               "anchor": "Networks that reach only npm (from 0.1.0-beta.164)"
             }
           ],
@@ -20819,11 +21127,11 @@
               "anchor": "(1) api.github.com / github.com(不可變 GitHub Release 的 release BOM、tag → commit → tree)"
             },
             {
-              "at": "scripts/lib/registry-install-verification.mjs:64",
+              "at": "scripts/lib/registry-install-verification.mjs:66",
               "anchor": "id: 'http-closed', index: 2, label: '明文 http 鏡像、要登入、真斷網(只連得到鏡像)、宣告 closedNetwork'"
             },
             {
-              "at": "template/ds-product-template/docs/04-ds-upgrade.md:170",
+              "at": "template/ds-product-template/docs/04-ds-upgrade.md:185",
               "anchor": "Networks that reach only npm (from 0.1.0-beta.164)"
             }
           ],
@@ -20843,11 +21151,11 @@
               "state": "landed",
               "landed": [
                 {
-                  "at": "scripts/lib/registry-install-runner.mjs:1140",
+                  "at": "scripts/lib/registry-install-runner.mjs:1305",
                   "anchor": "'(j) 沒宣告 closedNetwork、只連得到 npm 的升級'"
                 },
                 {
-                  "at": ".github/workflows/ci.yml:4422",
+                  "at": ".github/workflows/ci.yml:4449",
                   "anchor": "node scripts/lib/registry-install-runner.mjs --candidate=\"$candidates\" --mode=\"$MODE\" --round=\"$ROUND\""
                 }
               ],
@@ -21092,15 +21400,15 @@
           "reason": "「此外若是ds發版已經做過的驗證，到時候 workspace發版是否有很多東西可以不需要再次驗證」:suggestion 3:每種網路形狀只驗該形狀才驗得到的;governance:check 不重跑 setup:all 已驗過的",
           "landed": [
             {
-              "at": "scripts/lib/registry-install-verification.mjs:441",
+              "at": "scripts/lib/registry-install-verification.mjs:432",
               "anchor": "typecheck / build / Storybook 等其餘步驟在完全斷網那一格(http-closed)跑一次(BL-525)"
             },
             {
-              "at": "scripts/lib/registry-install-verification.mjs:524",
+              "at": "scripts/lib/registry-install-verification.mjs:614",
               "anchor": "export function governanceCheckAlreadyVerified"
             },
             {
-              "at": "scripts/lib/registry-install-runner.mjs:632",
+              "at": "scripts/lib/registry-install-runner.mjs:665",
               "anchor": "已由 setup:all 驗過,不重跑"
             }
           ]
@@ -21112,15 +21420,15 @@
           "reason": "「怎樣最有效率」:suggestion 3、4:兩種環境四格(原八格),一般網路格只跑安裝 / governance:check / a11y;改前改後的機器分鐘在 install 包報告與本項 evidence",
           "landed": [
             {
-              "at": ".github/workflows/ci.yml:4379",
+              "at": ".github/workflows/ci.yml:4406",
               "anchor": "mode: [https-open, http-closed]"
             },
             {
-              "at": ".github/workflows/ci.yml:4369",
+              "at": ".github/workflows/ci.yml:4396",
               "anchor": "實測(0.1.0-beta.164 八格,main run 49452203349):每格 1.8–4.1 分、合計 24.3 分"
             },
             {
-              "at": "scripts/lib/registry-install-verification.mjs:441",
+              "at": "scripts/lib/registry-install-verification.mjs:432",
               "anchor": "typecheck / build / Storybook 等其餘步驟在完全斷網那一格(http-closed)跑一次(BL-525)"
             }
           ]
@@ -21150,11 +21458,11 @@
               "anchor": "**不維護更舊的**"
             },
             {
-              "at": "scripts/lib/registry-install-verification.mjs:886",
+              "at": "scripts/lib/registry-install-verification.mjs:1020",
               "anchor": "export function advanceRuns(mode, { round, published })"
             },
             {
-              "at": "scripts/lib/registry-install-runner.mjs:114",
+              "at": "scripts/lib/registry-install-runner.mjs:115",
               "anchor": "只驗新出的版本(BL-525)"
             }
           ]
@@ -21182,15 +21490,15 @@
           "reason": "suggestion 2、3、4(「確保最有效率」):PR CI 的 verify-fresh-consumer 兩種環境四格,每格只驗該形狀才驗得到的;DS 發版 release.yml 0.1.0-beta.167 是模式退場第一階段,仍是上一版四個代號 × 兩回合(退場三種照 https-open 跑,每格同樣只驗該形狀才驗得到的),免得受保護 main 的 audit-workflow-security 自鎖,0.1.0-beta.168 縮成四格(BL-565)",
           "landed": [
             {
-              "at": ".github/workflows/ci.yml:4379",
+              "at": ".github/workflows/ci.yml:4406",
               "anchor": "mode: [https-open, http-closed]"
             },
             {
-              "at": "scripts/lib/registry-install-verification.mjs:524",
+              "at": "scripts/lib/registry-install-verification.mjs:614",
               "anchor": "export function governanceCheckAlreadyVerified"
             },
             {
-              "at": "scripts/lib/registry-install-verification.mjs:443",
+              "at": "scripts/lib/registry-install-verification.mjs:434",
               "anchor": "audit:a11y 在一般網路那一格(https-open)跑(BL-525)"
             }
           ]
@@ -21258,11 +21566,11 @@
           "reason": "「那bl498這類東西會定期自動執行確保永遠精煉嗎？」:hook 延遲每次 release:status / release:auto 都讀本機對話紀錄、對基準(基準與門檻只住 scripts/data/hook-latency-baseline.json),變慢或量不到都進合併前停點",
           "landed": [
             {
-              "at": "scripts/lib/defense-health.mjs:2470",
+              "at": "scripts/lib/defense-health.mjs:2638",
               "anchor": "hook 延遲(BL-526;基準與門檻 = "
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:4791",
+              "at": "scripts/tools/release-orchestrator.mjs:5296",
               "anchor": "readHookLatencyReading: () => readLocalHookLatency()"
             }
           ],
@@ -21278,7 +21586,7 @@
           "reason": "「所以bl499要省應該是要檢查程式檢查？」:每個 CI job 的機器分鐘、排隊、離最長路徑、擋下次數(ciJobCost)",
           "landed": [
             {
-              "at": "scripts/lib/defense-health.mjs:1938",
+              "at": "scripts/lib/defense-health.mjs:2106",
               "anchor": "CI 各檢查的成本(純函式;BL-526 suggestion 5–7)"
             }
           ],
@@ -21294,7 +21602,7 @@
           "reason": "「程式檢查我們應該也有檢查過？」:零捕獲 / 重疊原本只看擋下次數;加上花費,貴又零捕獲 → defense-health/ci-cost",
           "landed": [
             {
-              "at": "scripts/lib/defense-health.mjs:2307",
+              "at": "scripts/lib/defense-health.mjs:2475",
               "anchor": "CI 貴又零捕獲 ${cost.due.length} 個 job"
             }
           ],
@@ -21330,7 +21638,7 @@
           "reason": "「但為何實際ci時間好像不是958分鐘？」:讀數同時印牆鐘與機器分鐘合計;實測一輪 34.4 分牆鐘、925 機器分鐘",
           "landed": [
             {
-              "at": "scripts/lib/defense-health.mjs:2343",
+              "at": "scripts/lib/defense-health.mjs:2511",
               "anchor": "機器分鐘合計 ${m(cost.machineMinutes)} 分(並行跑,最多同時"
             }
           ],
@@ -21346,7 +21654,7 @@
           "reason": "「因為並行跑？」:是:最多同時 40 個 job(實測 6 輪都頂在 39–40);排序以牆鐘影響為主",
           "landed": [
             {
-              "at": "scripts/lib/defense-health.mjs:1947",
+              "at": "scripts/lib/defense-health.mjs:2115",
               "anchor": "排序 = 牆鐘影響為主"
             }
           ],
@@ -21712,7 +22020,7 @@
               "anchor": "版本計畫只住待辦項 `orderReason` 的「排 <版號>」"
             },
             {
-              "at": "scripts/gates/static/merge-point.mjs:1000",
+              "at": "scripts/gates/static/merge-point.mjs:1101",
               "anchor": "export function reportTrackingProblems"
             }
           ],
@@ -21731,11 +22039,11 @@
               "state": "landed",
               "landed": [
                 {
-                  "at": "scripts/lib/schedule-deferral.mjs:114",
+                  "at": "scripts/lib/schedule-deferral.mjs:115",
                   "anchor": "export function deferralProblems"
                 },
                 {
-                  "at": "scripts/gates/static/merge-point.mjs:1375",
+                  "at": "scripts/gates/static/merge-point.mjs:1670",
                   "anchor": "export function scheduleProblems"
                 }
               ],
@@ -21900,11 +22208,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:168",
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:170",
               "anchor": "頁上可以有別版的題目"
             },
             {
-              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:168",
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:170",
               "anchor": "只轉述目標是那一版的題目"
             },
             {
@@ -21912,7 +22220,7 @@
               "anchor": "export function decisionsByVersion("
             },
             {
-              "at": "scripts/gates/static/user-review-page.mjs:1863",
+              "at": "scripts/gates/static/user-review-page.mjs:1885",
               "anchor": "<dt>目標版本</dt>"
             }
           ],
@@ -21928,11 +22236,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:168",
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:170",
               "anchor": "只轉述目標是那一版的題目"
             },
             {
-              "at": "scripts/gates/static/user-review-page.mjs:2017",
+              "at": "scripts/gates/static/user-review-page.mjs:2038",
               "anchor": "user 問「X 版有哪些要確認 / 決策」時只轉述目標是 X 的"
             }
           ],
@@ -21948,7 +22256,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:168",
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:170",
               "anchor": "我他媽沒有說成品頁只能放當版的內容"
             },
             {
@@ -21968,11 +22276,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:168",
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:170",
               "anchor": "頁上可以有別版的題目"
             },
             {
-              "at": "scripts/gates/static/user-review-page.mjs:1998",
+              "at": "scripts/gates/static/user-review-page.mjs:2019",
               "anchor": "const allDecisions = byVersion.tagged"
             }
           ],
@@ -21988,15 +22296,15 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:168",
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:170",
               "anchor": "只轉述目標是那一版的題目"
             },
             {
-              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:2232",
+              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:2422",
               "anchor": "只轉述目標是那一版的題目"
             },
             {
-              "at": "scripts/gates/static/user-review-page.mjs:1858",
+              "at": "scripts/gates/static/user-review-page.mjs:1878",
               "anchor": "data-decision-version=\"other\">${esc(d.targetVersion)}"
             }
           ],
@@ -22016,7 +22324,7 @@
               "anchor": "export function decisionVersion("
             },
             {
-              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:168",
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:170",
               "anchor": "只轉述目標是那一版的題目"
             }
           ],
@@ -23133,7 +23441,7 @@
               "anchor": "本機 / GitHub 檢查分工的判準"
             },
             {
-              "at": "scripts/lib/defense-health.mjs:342",
+              "at": "scripts/lib/defense-health.mjs:346",
               "anchor": "每個合回點用最新實測重算,換邊的那幾步列成一項"
             }
           ],
@@ -23165,7 +23473,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/rules/work-process.md:97",
+              "at": "packages/design-system/ds-canonical/rules/work-process.md:91",
               "anchor": "本機檢查先判有無 CI、照實測分工、量不到列沒量到、使用端 5 項"
             }
           ],
@@ -23197,7 +23505,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/lib/defense-health.mjs:342",
+              "at": "scripts/lib/defense-health.mjs:346",
               "anchor": "每個合回點用最新實測重算,換邊的那幾步列成一項"
             }
           ],
@@ -23356,7 +23664,7 @@
           "reason": "「如果是在只能靠終端機 registry http 安裝npm package且無法連其他外網且內網有地端 gitlab 的使用者呢？」:範本附 .gitlab-ci.yml(setup:all 照 governance/npm-registry.json 走鏡像,再跑 verify:consumer);DS 每次發版的共用安裝驗證 http-closed 那一格(真斷網、只連 http 鏡像)改照這份設定的指令跑,並比對它與 audit.yml 是同一串(0.1.0-beta.168,cb43598c0)",
           "landed": [
             {
-              "at": "template/ds-product-template/.gitlab-ci.yml:14",
+              "at": "template/ds-product-template/.gitlab-ci.yml:20",
               "anchor": "verify-consumer:"
             },
             {
@@ -23364,7 +23672,7 @@
               "anchor": "including a network that reaches only an `http://` npm mirror"
             },
             {
-              "at": "scripts/lib/registry-install-runner.mjs:607",
+              "at": "scripts/lib/registry-install-runner.mjs:609",
               "anchor": "跑的檢查不是同一串(BL-576:清單只住 package.json 的 verify:consumer)"
             }
           ],
@@ -23396,7 +23704,7 @@
           "reason": "「「缺口一：範本沒附 GitLab 的設定檔。」:user 引用協調者回覆的原句;範本這一版附上 .gitlab-ci.yml,job 映像的前提(bash / git / jq / python3)寫在檔頭與 docs/01(0.1.0-beta.168,cb43598c0、c99487fbe)",
           "landed": [
             {
-              "at": "template/ds-product-template/.gitlab-ci.yml:14",
+              "at": "template/ds-product-template/.gitlab-ci.yml:20",
               "anchor": "verify-consumer:"
             }
           ],
@@ -23428,7 +23736,7 @@
           "reason": "「自動開升級 PR 的功能也只有 GitHub 有。」」:user 引用協調者回覆的原句;不在 GitLab 重做(第 9 點 (b)),文件寫明在分支上跑 npm run sync-all 再自己開合併請求(0.1.0-beta.168,cb43598c0)",
           "landed": [
             {
-              "at": "template/ds-product-template/docs/01-first-time-setup.md:71",
+              "at": "template/ds-product-template/docs/01-first-time-setup.md:76",
               "anchor": "There is no automatic upgrade merge request outside GitHub"
             }
           ],
@@ -23448,7 +23756,7 @@
               "anchor": "\"verify:consumer\": \"npm run governance:check && npm run typecheck && npm run lint:imports && npm run build && npm run audit:a11y\""
             },
             {
-              "at": "template/ds-product-template/.github/workflows/audit.yml:43",
+              "at": "template/ds-product-template/.github/workflows/audit.yml:52",
               "anchor": "run: npm run verify:consumer"
             }
           ],
@@ -23472,7 +23780,7 @@
               "anchor": "\"playwrightBrowserMirror\": \"<url>\""
             },
             {
-              "at": "scripts/lib/npm-registry-mirror.mjs:281",
+              "at": "scripts/lib/npm-registry-mirror.mjs:287",
               "anchor": "a11y 的瀏覽器量測沒有任何地方在量"
             }
           ],
@@ -23492,7 +23800,7 @@
               "anchor": "`npm run verify:consumer` runs the same checks as the `Verify consumer` CI job on GitHub"
             },
             {
-              "at": "packages/design-system/ds-canonical/templates/consumer-governance.md:341",
+              "at": "packages/design-system/ds-canonical/templates/consumer-governance.md:345",
               "anchor": "Use `npm run verify:consumer` before a PR"
             }
           ],
@@ -23508,11 +23816,11 @@
           "reason": "「所以確定使用端跑得起來？」:去處依協調者 2026-12-16 轉來的 user 原話「應該不會硬擋天生有環境限制的消費者？」改寫:檢查那一串跑得起來 —— DS 每次發版的共用安裝驗證 http-closed 那一格(真斷網、只連 http 鏡像、宣告 closedNetwork)在 DS 自己的 CI 機器上照 .gitlab-ci.yml 的指令跑 setup:all → verify:consumer,要結束碼 0;再放一個型別錯的產品檔證明紅在 typecheck、拿掉轉綠。GitLab 的 job 映像要先帶 bash / git / jq / python3(官方 node 映像缺 jq,setup:all 會停在缺工具那一句),設定檔頭與 docs/01 寫明前提與做法;沒在 GitLab 的映像裡實跑(沒量到);環境跑得起的 governance:check / typecheck / lint:imports / build 有錯照擋;天生做不到的見下一列(0.1.0-beta.168,cb43598c0、96a5b3fae)",
           "landed": [
             {
-              "at": "scripts/lib/registry-install-runner.mjs:1007",
+              "at": "scripts/lib/registry-install-runner.mjs:1021",
               "anchor": "export function controlVerifyConsumerViolation"
             },
             {
-              "at": "template/ds-product-template/docs/01-first-time-setup.md:69",
+              "at": "template/ds-product-template/docs/01-first-time-setup.md:74",
               "anchor": "does not fail the chain for the missing browser. Every other check still fails on errors."
             },
             {
@@ -23560,7 +23868,7 @@
               "anchor": "export const PRE_PUSH_HOOK_TEXT"
             },
             {
-              "at": "template/ds-product-template/.gitlab-ci.yml:14",
+              "at": "template/ds-product-template/.gitlab-ci.yml:20",
               "anchor": "verify-consumer:"
             }
           ],
@@ -23584,7 +23892,7 @@
               "anchor": "function runDeclaredRestrictedDecisionTable"
             },
             {
-              "at": "scripts/tests/lib/test-registry-install-verification.mjs:325",
+              "at": "scripts/tests/lib/test-registry-install-verification.mjs:347",
               "anchor": "BL-576 違規對照組(宣告受限 + typecheck 錯 → 紅)"
             }
           ],
@@ -24065,11 +24373,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/gates/static/ci-steps-for-changes.mjs:2084",
+              "at": "scripts/gates/static/ci-steps-for-changes.mjs:2251",
               "anchor": "收據的資料夾開跑前就建好並試寫"
             },
             {
-              "at": "scripts/gates/static/ci-steps-for-changes.mjs:1796",
+              "at": "scripts/gates/static/ci-steps-for-changes.mjs:1957",
               "anchor": "後段結果作廢、約 80 分鐘白跑"
             }
           ],
@@ -24429,7 +24737,7 @@
               "anchor": "W ≥ 門檻:內容停在 maxWidth、在區塊裡水平置中"
             },
             {
-              "at": "scripts/gates/browser/header-content-sides-invariant.mjs:638",
+              "at": "scripts/gates/browser/header-content-sides-invariant.mjs:647",
               "anchor": "export function judgeWidthContainer(rows) {"
             }
           ],
@@ -24481,7 +24789,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:101",
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:115",
               "anchor": "**為什麼必填、沒有預設**:決策 A「最大寬只由使用端給數字」"
             }
           ],
@@ -24517,7 +24825,7 @@
               "anchor": "形狀照 DS 唯一先例 Dialog"
             },
             {
-              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:128",
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:144",
               "anchor": "| Primer | `PageLayout.Content` 的 `width`"
             },
             {
@@ -25948,9 +26256,20 @@
       },
       "evidence": [
         "2026-12-17 原因實量(範本鏡像 = test-consumer-governance 建出來的那一份,本機;governance:check 的重播並行度 2 與 4,把範本 app 複製 10 / 30 份撐大規模):原樣 原始檔 90、hook 執行 245 次 → 17.6 秒 / 12.7 秒;+10 份 170 檔、1435 次 → 93.7 秒 / 64.1 秒;+30 份 330 檔、3815 次 → 245.4 秒 / 161.6 秒。時間跟 hook 執行次數成正比(並行度 2 時每次約 64 毫秒),執行次數跟原始檔數成正比(每多一個 app 原始檔約多 15 次執行、約 1 秒),其餘約 2 秒;CPU 剖析(只在原樣規模):主執行緒 17.2 秒裡 13.1 秒在等子行程,寫入驗證語料的 fsync 2.6–2.7 秒(三份剖析)。推論(產品原始檔數沒拿到):以本機每次約 64 毫秒粗估,產品 254–420 秒約等於 4,000–6,500 次執行,照量到的直線(90 檔 245 次、每多一檔約 15 次)約 340–510 個原始檔,產品原始檔在這個量級就解釋得了;產品 CI 的機器與並行度不同,各次起伏是機器快慢,不是某一支 hook 卡住。",
-        "2026-12-19 /consumer-feedback-triage(eng32 包):workspace ENG-32 回報三 —— 產品 main f9cf4bd 的 Verify consumer 實測 881 秒(167 範本上限 900):治理檢查 423 秒(48%)、建置 278、無障礙 130;產品自述治理檢查大部分是 16 支 hook 對每個檔逐一起子行程重播。數字無法在 DS 這側驗(不讀 CI log、拿不到產品 repo);產品沒給原始檔數,本項「產品回報原始檔數後可改判」仍待。0.1.0-beta.168 範本上限 25 分(BL-619)下 881 秒約 59%,仍在 80% 線(20 分)內,價值閘維持 recordOnly、排 0.1.0-beta.169 不變。"
+        "2026-12-19 /consumer-feedback-triage(eng32 包):workspace ENG-32 回報三 —— 產品 main f9cf4bd 的 Verify consumer 實測 881 秒(167 範本上限 900):治理檢查 423 秒(48%)、建置 278、無障礙 130;產品自述治理檢查大部分是 16 支 hook 對每個檔逐一起子行程重播。數字無法在 DS 這側驗(不讀 CI log、拿不到產品 repo);產品沒給原始檔數,本項「產品回報原始檔數後可改判」仍待。0.1.0-beta.168 範本上限 25 分(BL-619)下 881 秒約 59%,仍在 80% 線(20 分)內,價值閘維持 recordOnly、排 0.1.0-beta.169 不變。",
+        "2026-12-19 協調者回答 user「檢查預計會變快還是變慢」時寫定本項驗收:在產品唯讀複本量 governance:check 改前 / 改後(含 0.1.0-beta.168 eng32h 出貨 hook 新規則),三次中位數,總時間不得比 167 慢、目標明顯變快;已知會變慢的輸入 —— eng32g 幾何量測平均 +1.0 秒(881 秒的 0.1%,eng32g-handin-report.md:89)、eng32h consumer_app hook 每檔 0.91–0.95 → 1.27–1.31 秒(負載 15–16 / 8 核,eng32h-handin-report.md:127,只能當方向)"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "source": [
+        {
+          "date": "2026-12-19",
+          "quote": "此外這次整個做完，檢查預計會變快還是變慢還是差不多",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19T06:38:37.802Z user 訊息逐字",
+          "goal": {
+            "notTaken": "問的是本項做完後的效果,已由 G1「盡可能地加速且不浪費token且最有效率」涵蓋;本項驗收條件據此寫明"
+          }
+        }
+      ]
     },
     {
       "id": "BL-627",
@@ -27220,7 +27539,9 @@
       },
       "evidence": [
         "2026-12-17 tbl 包:四份建置的位置 —— 現行版 /private/tmp/claude-501/sb-tbl-base2-a7e2d2b10、A /private/tmp/claude-501/sb-A、B /private/tmp/claude-501/sb-tbl-fin1、AG Grid 37 示範頁 /private/tmp/claude-501/ds163-work/tbl2/tmp/aggrid37/dist(都在暫存區);判定函式 scripts/lib/scroll-benchmark-target.mjs 與判定表 scripts/tests/lib/test-scroll-benchmark-target.mjs(五個改壞版本)已進 CI",
-        "協調者 2026-12-17 指示(AI 推導):像素「露白面積×時間」這一輪不升成判定、寫進規格已知限制,記成排 168、選定後做的未結項"
+        "協調者 2026-12-17 指示(AI 推導):像素「露白面積×時間」這一輪不升成判定、寫進規格已知限制,記成排 168、選定後做的未結項",
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)AG Grid Community 37.0.0 示範頁這一輪重建出來了:用 b163 留下的示範頁原始碼,另裝 ag-grid-community@37.0.0 重新建置(pin500 情境 = 500 列、左右釘選、多選,照原來的描述補回;另加一個可編輯的情境供送出編輯對照)。格數與節點數沒有跟原頁(252 格、958 個節點)核對;與第五輪原頁的 AG 讀數比同一級(釘選欄上滾輪表身露白 381.6 對 401.7、缺圖幀 40 對 40、輸入延遲 29.6 對 28.6ms),改用第五輪的讀數當目標時每一格的達標判定都不變。原始碼另存 tmp/wip-2026-11-25-backup/notes/b168/tblb/ag37/(建置仍在暫存區,會被清;本項建議 (1) 的「repo 裡可重建的夾具」還沒做)",
+        "2026-12-19 tblb 包規格核對後的修正(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)規格核對的非必修發現(記追蹤):所有「對標竿頁」的數字都不是同內容比較 —— 我們的範例 3532 個節點、403 格(頭像、標籤、進度條),標竿頁 958 個節點、252 格純文字,而且標竿頁是重建的;「每格成本不同」被拿來當沒到標竿的根因(例:滑鼠滾輪快捲的輸入延遲 128.7 對 60.4ms),沒有兩面實驗。做本項的可重建夾具時加一個同內容的情境(同樣的格內容與節點數),送出編輯、勾一列與那一格輸入延遲的差距歸因用它重量(governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-12 (b))"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -27228,7 +27549,7 @@
       "id": "BL-673",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "rootCause": "per-row-sticky-pinned-cells-paint-after-compositor-scroll",
       "title": "表格 B 很快地捲動時釘選欄會白一張畫面(釘選欄上滾輪 25 張、滑鼠滾輪快捲 9 張;現行版 0 張,AG Grid 37 示範頁 44 / 36 張),滑鼠停在釘選欄上滾輪的輸入延遲也比現行版長(68.1 對 27.7ms):釘選格每列各自黏住,合成器先捲、那一列還沒畫好就露出底",
@@ -27240,9 +27561,12 @@
       },
       "evidence": [
         "2026-12-17 tbl 包兩面實驗(governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 2-3、2-4):把黏住拿掉(注入樣式,不能出貨)釘選區閃白 24 → 8 張、釘選欄上滾輪輸入延遲 73.0 → 54.4ms;主執行緒自身時間 B 對現行版 2644 對 2140ms,多的是每列左右釘選格各一個合成圖層(UpdateLayer 3349 對 102 筆)與掛著的列 47 對 27",
-        "A(pkg/b163-tbl2 7dd88502)同樣操作是 27 張 / 11 張,不是選 A 就沒有這件事"
+        "A(pkg/b163-tbl2 7dd88502)同樣操作是 27 張 / 11 張,不是選 A 就沒有這件事",
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)做了:列容器 [data-datatable-rows] 裡直接放左 / 中 / 右三個面板 [data-datatable-panel],左右面板各自一整塊黏住,每個面板裡每列一個絕對定位的外層;合成圖層 102 → 22 個(三容器的現行版 7 個)。動手前後同機交錯 3 趟、四份建置(現行版 1f6845f02 / 開工時的 B 3d2d5e478 / 最終 / AG Grid 37 示範頁):釘選欄上滾輪的釘選區閃白 0 / 25 / 5 / 39 張、表身露白面積×時間 26.3 / 64.3 / 19.2 / 381.6ms、輸入延遲 27.4 / 67.9 / 55.9 / 29.6ms;滑鼠滾輪快捲的釘選區閃白 0 / 11 / 9 / 33 張。15 格達標 8 → 9 格;沒到的 6 格各寫根因(規格 packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md「標竿與目標」;governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-3、4-4)。代價:連續手勢「有缺圖的合成幀」中位 8 → 13 張(5 趟對 5 趟,單側 p≈0.05;同 5 趟像素量到的露白是 0,AI 推測是面板等高圖層邊緣的磚來不及畫,沒有另做兩面實驗)。AG 示範頁是重建的(BL-672),格數與節點數沒有跟原頁核對,與第五輪原頁的讀數同一級",
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)規格點名的四件有沒有改壞:(1) 列群組的讀屏樹 —— 四則範例帶 role 的元素逐一對到,屬性不同 0 種,列的層級與展開狀態逐項相同;唯一的差別是列在文件裡的先後由「一列一列」變成「每一側一整塊」(左面板全部的列、中面板、右面板),與已發布的現行版(三容器)相同,同一列的三段帶同一個 aria-rowindex;(2) 列高同步(三區等高)、(3) 滑過整列、(4) 拖曳排序:最終建置上 20 支表格瀏覽器閘全過、主閘 data-table-invariants「All 1833 invariants pass」、釘選對齊閘三種跑法錯位 0 幀;增刪改 156 步逐項對照(9 則範例、20 個情境)事實不同 0。逐狀態對照(開工時的 B 對最終,77 則範例淺色 + 深色共 2084 格):像素差異 0、焦點落點差異 0;讀屏樹文字不同的 602 格全是上面那個先後差別(562 格)或範例連結網址帶本機靜態站的埠號(40 格,量具造成)。釘選的黏法因此與 AG Grid 37(每列各自黏)不同,差異與兩面量測登記在 packages/design-system/src/components/DataTable/data-table.spec.md「與標竿的差異」捲動機制第 (5) 點"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-674",
@@ -27304,7 +27628,7 @@
       "id": "BL-677",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "row-element-cache-keyed-by-row-object-identity",
       "title": "表格資料一換(送出編輯、新增、刪除一列)掛著的列仍全部重算:表格引擎依資料重建全部列物件,列元素快取以列物件的身分為鍵,所以只改一列也是整張表掛著的列(500 列範例 93 個列元素)重跑",
@@ -27316,15 +27640,18 @@
       },
       "evidence": [
         "2026-12-17 tbl 包實測(governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 3-1、3-5):Enter 送出編輯、新增一列、刪除一列之後真的重算的列元素都是 93 個(每列依賴第 0 項 = 列物件身分變了);@tanstack/table-core 9.3.1 dist/core/row-models/createCoreRowModel.js:17 列模型的依賴是資料",
-        "同一輪已做完的部分:勾一列、點一格進編輯、試算表移格游標 / 拉範圍只重算答案變了的那幾列(93 → 3)"
+        "同一輪已做完的部分:勾一列、點一格進編輯、試算表移格游標 / 拉範圍只重算答案變了的那幾列(93 → 3)",
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)做了:列元素快取的鍵由列物件的身分換成列資料的身分(row.original,命中時再比第一層欄位值)+ 列在樹裡的位置與子孫(序位、層級、父列 id、整棵子樹;packages/design-system/src/components/DataTable/lib/row-cache-key.ts)+ 可不可以展開 / 有沒有展開 / 同層有沒有可展開的列;勾選一列的處理函式不再把列清單列在依賴裡。舊列物件過期的問題先解決:列的渲染函式在列物件、格物件上讀的每一個成員都由 scripts/gates/static/data-table-row-cache-deps-invariant.mjs 逐一列管(多讀一個、把整個列物件交給沒列管的函式、另取別名 → 紅;--selftest 37 條對照全過)。四份建置同一輪交錯 3 輪、每格 30 次(送出一格編輯;主執行緒忙碌中位 / 最長一件 ms / 真的重算的列元素):現行版 61.8 / 57.6 / 75、開工時的 B 48.1 / 45.6 / 93、最終 28.2 / 26.1 / 3、AG Grid 37 示範頁 9.5 / 7.6。 目標「送出編輯只重算那一列」到了(閘 data-table-scroll-cost R6:真的重算的列元素 3,上限 3;開工時 93)。governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-5、4-8",
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)沒到標竿的部分與根因:送出一格編輯 28.2ms 對標竿頁 9.5ms 還差 18.7ms —— 列元素已經只重算 3 個。2026-12-19 按元件歸類重新剖析:表格元件本體(含它呼叫的表格引擎)重跑一次只佔 2.30ms,其餘分散在幾十個小元件與 React 內部,拆本體最多省不到 1ms,不做(BL-728);新增 / 刪除一列時位置變了的列仍全部重算,序位不退出鍵(把序位拿出鍵的實驗建置:新增 92.0 → 84.9ms、刪除 77.3 → 71.2ms,自訂格讀 row.index 會顯示舊序號;BL-727)。 產品端的條件寫在規格 packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md「六之三」那一段並登記進這一版帳本(改到的列給新物件、沒改到的沿用;自訂格讀別列資料時別列變了這一列不重畫)"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-678",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "row-element-cache-checks-cover-toggle-and-edit-only",
       "title": "表格列元素快取的檢查還有兩塊沒守到:試算表移格游標(游標留在畫面內)、拉範圍、Shift+點格這三條路沒有實跑的檢查(現在實跑的只有勾一列、點一格進編輯、鍵盤捲一列);靜態檢查的白名單照名字放行,擋不到之後有人在格的渲染裡加一個不是問自己那一列的讀法",
@@ -27336,15 +27663,17 @@
       },
       "evidence": [
         "2026-12-17 tbl 包規格核對(tmp/merge168/reports/tbl-review-r1.md 非必修 14、15):移格游標、拉範圍、Shift+點格三條路改了依賴(rowCellStateKey 與 rangeAnchorRef)但 R6 只量勾一列與點一格;白名單 scripts/gates/static/data-table-row-cache-deps-invariant.mjs 照名字放行",
-        "2026-12-17 tbl 包實測(governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 3-1):方向鍵在畫面內移格游標真的重算的列元素 2 個(離開與進入的那兩列);鍵盤把格游標移出畫面(每按一下捲一列)已有捲動成本閘 S1 守"
+        "2026-12-17 tbl 包實測(governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 3-1):方向鍵在畫面內移格游標真的重算的列元素 2 個(離開與進入的那兩列);鍵盤把格游標移出畫面(每按一下捲一列)已有捲動成本閘 S1 守",
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)(1) scripts/gates/browser/data-table-scroll-cost.mjs R6 在試算表範例加三步:方向鍵在畫面內移格游標、Shift+方向鍵拉範圍、Shift+點格;每一步前後各從畫面讀「每一列哪幾格在範圍裡、格游標在不在這一列」,真的重算的列元素 ≤ 答案變了的列數 × 段數,畫面要到那一步該有的樣子而且不得帶出捲動。最終建置三步都是 2(上限 2)。對照組(同一趟,把「格層級狀態」那一項每列依賴拿掉):真的重算 0、範圍底色停在 3 格(該是 2 格),同一套判定紅。第一次實跑對照組沒有紅 —— 開關翻面的那一下範圍裡 4 列各重畫一次、畫面剛好是對的 —— 改成先縮一格暖身(不判)、再縮一格才判。(2) scripts/gates/static/data-table-row-cache-deps-invariant.mjs 加 OWN_ID_READS:白名單上「每列只讀自己」的讀法逐字對照傳進去的是那一列(那一格)自己的 id;--selftest 把「讀自己」改成讀別的 id 的五種寫法各自都紅。兩支都是擴既有閘,沒有新寫。生產碼為了對照組多一個只有這支閘會設的開關(診斷物件上的 dropCellStateDep;沒設時多一次全域屬性讀取)。governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-6"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-679",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "keyboard-row-scroll-mounts-light-row-then-swaps-to-full",
       "title": "鍵盤把格游標移出畫面(每按一下捲一列)的主執行緒忙碌還比標竿多(26.2 對 15.1ms;現行版 53.0ms):新換進來的那一列先畫輕量版、停下 150ms 再換成完整版,捲動開始與結束又各讓表格多重畫一次",
@@ -27356,9 +27685,11 @@
       },
       "evidence": [
         "2026-12-17 tbl 包實測(governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 3-3,同一輪交錯、全部樣本中位數):現行版 53.0 → B 定案 26.2ms、標竿 15.1ms;實驗建置(新掛上的列一律直接畫完整版,不是定案的做法)21.2ms;機器在慢的狀態的樣本拆開:我們 = 輸入那件 7.8 + 之後三件 16.5ms,標竿 = 12.1 + 0.9ms",
-        "同一輪已做完的部分:開始捲動時原本就掛著的列不再換成輕量版、格游標框的收起規則不再用 :has() 掛在表格根節點(舊列節點增刪 472 → 0 筆、單次樣式重算最多 1682 → 55 個元素)"
+        "同一輪已做完的部分:開始捲動時原本就掛著的列不再換成輕量版、格游標框的收起規則不再用 :has() 掛在表格根節點(舊列節點增刪 472 → 0 筆、單次樣式重算最多 1682 → 55 個元素)",
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)做了:虛擬捲動每次重畫時數這一次換進來幾列,換進 1–2 列(SLOW_SCROLL_MAX_ENTERING_ROWS)新列直接畫完整版,換進 3 列以上照舊先畫輕量版。四份建置同一輪交錯 3 輪、每格 30 次(方向鍵把格游標移出畫面;主執行緒忙碌中位 / 最長一件 ms):現行版 45.1 / 23.6、開工時的 B 25.5 / 8.9、最終 21.1 / 7.7、AG Grid 37 示範頁 14.4 / 11.8。 動手前先量的快速捲動:有這一項與沒有這一項同一輪比,三種跑法五項都在解析度內(釘選欄上滾輪輸入延遲 57.3 對 55.9ms、滑鼠滾輪快捲 128.5 對 128.7ms、釘選區閃白 5 對 5 / 9 對 9 張)。「其餘約 6ms」的兩面實驗做了(另一輪、每格 20 次):把停止捲動的判定延到 10 分鐘(不能出貨的實驗建置)21.3 → 17.0ms,省 4.3ms;決定不做 —— 省下的那次重畫發生在停捲 150ms 之後、不在「按鍵到畫面更新」那一段(最長一件 7.7ms 已比標竿頁 11.8ms 短),而且要由表格自己接管「正在捲動」旗標,名片收起與停捲後補畫都靠它。標竿沒到(差約 7ms:其中約 4ms 是上面這次停捲後的重畫,其餘是換列分在按鍵之後的兩三件工作裡做)。這一項沒有回歸檢查,另開 BL-729。governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-7、4-8"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-680",
@@ -28013,11 +28344,11 @@
       "id": "BL-709",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "rootCause": "datatable-b-transition-floor-gate-and-capture-gap",
       "valueGate": "②",
       "orderReason": "排 0.1.0-beta.168(②:整合 PR CI 紅 —— 合回第 45 輪 run 50282532561 的 handles + dpr1 (a) 紅、舊 mp45 4959b069 另紅 dpr2 與 pixel gates (b);B 是這一版要出貨的表格,合併前要綠)",
-      "title": "表格 B 定案後的效能檢查:滑鼠滾輪一格一格快捲對現行版的比較要照 user 選 B 接受(長工合計與推進幀距,user 看過 1.23–1.59 倍;雲端 CI 讀到 1.28 倍在 1.25 檢查線上判紅);拖曳把手 + dpr1 與 dpr2 量測在 B 上每趟都碰到超過 100ms 的送幀缺口、診斷是主執行緒長工(沒有表格 B 的 mp43 / mp44 三輪六支表格檢查全綠)",
+      "title": "表格 B 定案後的效能檢查:滑鼠滾輪一格一格快捲對現行版的比較要照 user 選 B 接受(長工合計與推進幀距,user 看過 1.23–1.59 倍;雲端 CI 讀到 1.28 倍在 1.25 檢查線上判紅);拖曳把手 + dpr1 與 dpr2 量測在 B 上每趟都碰到超過 100ms 的送幀缺口、診斷是主執行緒長工(沒有表格 B 的 mp43 / mp44 三輪六支表格檢查全綠);2026-12-18 tblb 包:兩件都改了、本機兩面對照都過;2026-12-19 規格核對後:送幀缺口改成不放寬的算法(兩端位置完全相同才不算)、連續手勢對現行版的下限(雲端第 48 輪 1.38 / 1.44 倍紅,是真的變慢)加「重畫落地時整批在畫面外就先不畫」後本機降速 8 倍 1.01–1.15 / 0.93–0.96 倍;剩合回後雲端 CI 讀回(handles + dpr1 (a)、dpr2、pixel gates (b) 三格轉綠才結案),結案前另補結構判定接線的測試",
       "suggestion": "① 下限檢查:不改 1.25 / 1.5 兩條線(B 上 main 之後 B 對 B 照舊守);只在參考建置是舊結構、分支是 B 結構時(閘已在開跑前判兩份建置的機制),滑鼠滾輪快捲的長工合計與推進幀距以 user 看過的最大讀數為上限(1.6×,AI 推導),出處綁 BL-507 source[2];兩面對照組:舊結構 → B 在 1.6× 內綠、超過紅,B 對 B 照 1.25 / 1.5 判。② 送幀缺口:先用追蹤分清是 B 自己主執行緒停頓(使用者看得到的卡頓 → 修 B,並列進 BL-673 / BL-679 的同機對照)還是量具擷取不完整;不得只放寬缺口門檻或改判成通過,兩面對照組必過",
       "goalLink": {
         "block": "quality",
@@ -28026,7 +28357,11 @@
       "evidence": [
         "CI run 50282532561(35f8d26c1,合回第 45 輪):handles + dpr1 (a) 5 次「runner 送幀缺口」最長 109–123ms,診斷趟最長缺口 133ms 期間 DrawFrame 1 張、主執行緒長工 4 個;Verify 與 Full suite 只因它連帶紅",
         "舊 mp45 4959b069:handles + dpr1 (a) 同樣 5 次送幀缺口;dpr2 5 次缺口 162–226ms(主執行緒長工 8 個);pixel gates (b) branch/mouse 長工合計中位數 1128 對 main 879ms = 1.28×、灰區分得開判紅",
-        "沒有表格 B 的 runs 50250169465 / 50254941770 / 50262460580:六支表格檢查全綠"
+        "沒有表格 B 的 runs 50250169465 / 50254941770 / 50262460580:六支表格檢查全綠",
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)① 下限檢查:scripts/lib/fast-scroll-gate-policy.mjs ratioLimitsFor —— 只有「參考建置是三容器舊結構、受測是單一捲動盒、跑法是滑鼠滾輪快捲、指標是主執行緒長工合計或畫面推進幀距」這一格,灰區線與硬上限都換成 1.6(AI 推導:user 看過的最大讀數 1.59 倍往上取整),其餘一律照 1.25 / 1.5;兩份建置的結構由閘在開跑前從頁面讀(釘選面板在不在共用捲動盒裡)。判定表 13 列 + 兩面對照 9 列 + 六個改壞的版本(不看結構、所有跑法都換線、空白也換線、參考讀不到當成舊結構、受測讀不到當成單一捲動盒、上限放大一倍)每個都被抓到:node scripts/tests/lib/test-fast-scroll-gate-policy.mjs 結束碼 0。同機實跑(各 3 趟):開工時的 B 長工合計 714 / 753 / 710 對現行版 586 / 495 / 506ms(1.41 倍)在「三容器 → 單一捲動盒」判過、同一組數字在「兩邊同結構」照舊判紅、1.7 倍兩種都紅;最終建置 691 對 591ms(1.17 倍)、推進幀距 49 對 37ms(1.33 倍)。governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-2、4-4",
+        "2026-12-19 tblb 包規格核對後的修正(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)② 送幀缺口(規格核對必修後的現況):2026-12-18 那一版把缺口換算成「位置差 ÷ 捲動速率」,有實質放寬 —— 在兩批真實紀錄上注入真掉幀重算,17.9% / 18.1% 仍被判成擷取有效 —— 已撤掉。用追蹤分清的事實不變:缺口不是畫面卡住,是感知閘的連發手勢一段一段送、兩段之間輸入停約 126ms(合成器照常出幀、捲動位移 0 筆,畫面沒變所以截圖串流不送幀)。現在的算法:相鄰兩個點兩端解碼出來的捲動位置完全相同才不算缺口,有任何位移、或終點位置讀不到 → 照牆鐘時間;不做換算、不留位移容許值(0 / 1 / 2 / 4 / 8 / 16 / 32px 在兩批真實紀錄上掃過,8px 起開始放過真掉幀);門檻 100 / 130ms 不動(scripts/lib/data-table-content-metrics.mjs captureMotionGaps;規格「dpr1 擷取缺口判定表」)。配對測試 (1b):放行面一例、擋下面六例(含慣性減速段、連發的段尾接段頭、慢速尾段),九種改壞的算法(含 2026-12-18 那一版、兩側取較快 / 較慢、只看缺口後、位移 ≤ 8px / ≤ 1px 當沒動)逐一換進去都紅:node scripts/tests/gates/browser/test-data-table-scroll-perception.mjs 結束碼 0。 定稿建置重跑 CI 兩格的五個指令(同機,現行版交錯):dpr1 降速 2 倍五個都結束碼 0、每格第一次嘗試就有效(進判定的缺口 48.0–83.3ms,門檻 100);dpr2 降速 4 倍五個都結束碼 0(「4500 連發」第 1 次作廢 167ms、第 2 次有效;「4500 慣性」定稿與現行版 5 次都因整窗跳轉作廢,照閘既有的慢機器判準通過)。 代價:等待結束後第一張幀已帶位移的嘗試照樣作廢,要靠閘的重試;雲端 CI 比這台慢時仍可能五次都作廢 —— 到時候不放寬的下一步是拿同一次嘗試的合成器追蹤直接判畫面有沒有在動,這一包沒做。governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-1(當時的紀錄,已標更正)、4-10",
+        "2026-12-19 tblb 包規格核對後的修正(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)③ 連續手勢對現行版的下限(規格核對必修):雲端第 48 輪長工合計 1.38 倍、推進幀距 1.44 倍紅,核對者同機重現(降速 8 倍 1.59–1.66 / 1.39–1.42 倍),是 B 真的變慢;例外沒有擴大(1.6 倍只限滑鼠滾輪快捲那一格)。根因:單一捲動盒的捲動在合成執行緒自己走,機器跟不上時每一筆捲動位置照樣整窗重畫一次(降速 8 倍一次約 370–510ms),落地時那一批列已整批被捲過去。做法:重畫落地時整批在畫面外就先不畫(四個前提都成立才留著那一筆位置;停住就交出去,那一次只畫可視範圍加捲動方向 2 列;留不住的三個同族根因逐一查到並修掉 —— 位置的時間取畫面更新的時間、重畫時間按這一次要畫的列數折算、先不畫期間表格因為別的原因重跑不改「上一次重畫的位置」;另試過「已經在先不畫時要連續兩筆才放」的緩衝,同機兩面量不到差別,沒有留;規格 packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md「重畫落地時整批在畫面外就先不畫」;packages/design-system/src/components/DataTable/lib/scroll-outrun.ts redrawLandsOffscreen)。同機交錯各 3 趟(CI 那一步的同一個指令加 --cpu-throttle;長工合計 ms / 推進幀距平均 ms,括號是對現行版的倍數):第一輪 —— 降速 8 倍 —— 現行版 1883 / 34.4、修前 3288(1.75)/ 53.3(1.55)、修後 1911(1.01)/ 32.0(0.93);降速 6 倍 —— 現行版 1893 / 35.8、修前 2235(1.18)/ 40.7(1.14)、修後 1159(0.61)/ 28.4(0.79);降速 4 倍 —— 現行版 1482 / 28.8、修前 1625(1.10)/ 31.9(1.11)、修後 1423(0.96)/ 27.2(0.95);第二輪 —— 降速 8 倍 —— 現行版 1878 / 34.6、修前 3237(1.72)/ 52.4(1.51)、修後 2169(1.15)/ 33.3(0.96);降速 6 倍 —— 現行版 1951 / 36.7、修前 2220(1.14)/ 39.9(1.09)、修後 1188(0.61)/ 28.0(0.76);降速 4 倍 —— 現行版 1467 / 28.7、修前 1666(1.14)/ 31.6(1.10)、修後 1405(0.96)/ 26.5(0.92)。 試過沒效或有副作用的版本與其餘跑法在 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-11。判定表、兩面對照與接線逐字比對:node scripts/tests/test-data-table-scroll-outrun.mjs --selftest 結束碼 0。代價:預估錯時最多多等 3 倍重畫時間才補畫、突然停下時內容到位多等一次停住判定(最久 150ms)。已知:連續手勢那一步的「目的地零空白」會偶發紅:一趟裡 1–4 張(多數 1 張、14–34ms)中央區骨架底最下面 1–5 帶還沒畫上,左右面板同高度有;所有既有量測逐趟數(有空白幀的趟 / 總趟數):降速 8 倍 現行版 1 / 126、修前 6 / 57、各修後版本 13 / 102、定稿 1 / 6;不降速(CI 的組態)現行版 10 / 18、修前 0 / 9、第八版 1 / 6、定稿 0 / 3 —— 修前就有,不是「先不畫」帶來的,也沒有被它修掉;根因沒查(推測是合成器的磚來不及畫)。 沒量到:雲端 CI 的讀數、真機觸控板的慣性尾段",
+        "2026-12-19 tblb 包規格核對後的修正(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)④ 規格核對的非必修發現(記追蹤):結構換代的例外怎麼接到閘(scripts/gates/browser/data-table-fast-scroll.mjs 從頁面讀兩份建置結構的那幾行)沒有測試守,判定表只測到純函式。本項結案前補一條:把參考建置的結構寫死成舊結構,閘的 --selftest 要紅"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -28622,6 +28957,105 @@
         "2026-12-19 mpstatic 規格核對 N1:scripts/gates/static/merge-point.mjs:1028 先 git clone、:1030 switch,:1035–1037 才 nodeModulesDirs(source) 並在找不到時丟 InstrumentError;:1026 目標已存在就拒(重跑被擋)"
       ],
       "oldIds": [],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-727",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "dropped",
+      "valueGate": "③",
+      "droppedReason": "量過、判定不做(2026-12-19 tblb 包):下界(tblb 包,不能出貨的實驗建置:序位不進鍵;同機每格 30 次):新增 92.0 → 84.9ms(重算 93 → 3 個列元素)、刪除 77.3 → 71.2ms(78 → 3 個)—— 序位退出鍵最多省約 6–7ms,其餘在對話框與提示訊息;兩項都已經比現行版好(新增 92.0 對 101.3ms、刪除 77.3 對 87.5ms),標竿示範頁沒有對應的操作。序位退出鍵之後,自訂格經 row.index 讀序位(序號欄的常見寫法,表格偵測不到)會顯示舊序號,要安全退出得先加新的公開宣告 —— 為最多 6–7ms 不值得。規格「六之三」那一句已由「待辦」改成這個判定",
+      "rootCause": "row-cache-key-includes-sibling-index-so-add-delete-recomputes-following-rows",
+      "title": "表格新增 / 刪除一列時,位置變了的列仍全部重算(500 列範例新增 93 個列元素、刪除 78 個):列元素快取的鍵含「在父層的序位」,新增一列它後面每一列的序位都變",
+      "suggestion": "(1) 先判序位能不能退出鍵:列的渲染裡讀序位的有欄定義的 accessorFn(row, index) 與 aria-rowindex,逐一改成不經快取鍵也拿得到新值(例:aria-rowindex 與定位寫在不進快取的外層),並由 scripts/gates/static/data-table-row-cache-deps-invariant.mjs 的列管表守;(2) 加一則不經對話框與提示訊息的 test-only 量測範例(直接換資料陣列)—— 現在的新增 / 刪除範例量到的是對話框 + 提示訊息 + 表格整段,AG Grid 37 示範頁沒有對應的操作可比;(3) 量法照 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 3-0,目標 = AG Grid 37 示範頁同一操作與現行版較好者。下界(tblb 包,不能出貨的實驗建置:序位不進鍵;同機每格 30 次):新增 92.0 → 84.9ms(重算 93 → 3 個列元素)、刪除 77.3 → 71.2ms(78 → 3 個)—— 序位退出鍵最多省約 6–7ms,其餘在對話框與提示訊息",
+      "orderReason": "排 0.1.0-beta.168(③:「表格整個增刪改的部分包括效能應該請 fable 5.2 超高算力檢查驗證並確保效能已經優化到極限」在 BL-011 source[12]、「不要畫地自限覺得不比現在差就好應該要精益求精最佳化，但也不是永無止盡地最佳化而是拿世界級的相關產品作為標竿？」在 BL-011 source[14] —— 新增 / 刪除是增刪改的一部分,還沒做到只重算變了的列;同一包在規格核對後接著量完,判定不做)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "evidence": [
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)量到的現況與下界在 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-5、4-8;規格 packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md「六之三、Runtime perf budget canonical」寫明序位不退出鍵的判定與數字;governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-12 (c)"
+      ]
+    },
+    {
+      "id": "BL-728",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "③",
+      "rootCause": "datatable-component-body-reruns-whole-on-every-data-or-selection-change",
+      "title": "表格送出一格編輯、勾一列的主執行緒忙碌還比標竿多(同機每格 30 次:送出編輯 28.2 對 AG Grid 37 示範頁 9.5ms、勾一列 50.1 對 23.9ms;各只重算 3 個列元素):查完 —— 表格元件本體每次重跑只佔 0.5–2.3ms(不拆);產品傳行內的逐列函式會讓整張表掛著的列全部重算(已改成比每一列的答案)",
+      "suggestion": "已做(2026-12-19):(1) 按「React 第一次呼叫到的元件」歸類的 JS 取樣剖析,分出表格元件本體那一段;(2) 產品的逐列函式(isRowSelectable / getRowAriaLabel / getRowHasExtraContent / getRowCanDrag / getRowDragDisabledReason)由列元素快取的全表依賴搬到每列依賴、比這一列的答案,勾選的處理函式事件當下經 ref 讀;(3) 範例:沒有生效的篩選條件時不把條件樹交給表格引擎。判定不做:把列區塊拆成自己訂閱列模型的子元件(最多省不到 1ms,要拆七千行的單檔)。離標竿還差的部分不在表格元件裡,同內容的比較在 BL-672",
+      "orderReason": "排 0.1.0-beta.168(③:「表格整個增刪改的部分包括效能應該請 fable 5.2 超高算力檢查驗證並確保效能已經優化到極限」在 BL-011 source[12]、「不要畫地自限覺得不比現在差就好應該要精益求精最佳化，但也不是永無止盡地最佳化而是拿世界級的相關產品作為標竿？」在 BL-011 source[14] —— 送出編輯與勾一列還沒到標竿;規格核對的非必修發現「產品傳行內函式時全表快取整個失效」併入本項;同一包在規格核對後接著做完)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "evidence": [
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)剖析與七項單一操作的同機數字在 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-5、4-8",
+        "2026-12-19 tblb 包規格核對後的修正(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)重新剖析(各 16 次):送出一格編輯 JS 自身每次 12.19ms = 元件與回呼 6.27 + React 內部 4.25 + 垃圾回收 1.67,其中表格元件本體(含它呼叫的表格引擎)2.30ms;勾一列 9.49ms,其中本體 0.48ms。行內函式兩面(範例「不可選取的列」勾一列,真的重算的列元素):12 → 2 個。送出一格編輯:兩批合計 7 輪(每輪每邊 10 次),逐輪 5 輪變快、1 輪持平、1 輪變慢(第七版 29.2 / 28.4 / 21.7 / 24.7 / 30.0 / 27.7 / 26.3ms → 第八版 26.1 / 26.2 / 26.0 / 19.6 / 27.3 / 26.5 / 26.7ms),各批樣本併起來的忙碌中位 28.8 → 26.2ms(30 次)、28.0 → 26.6ms(40 次);勾一列 3 輪都變快(49.3 / 52.7 / 50.0 → 44.7 / 28.9 / 40.3ms,併起來 50.8 → 33.5ms)。 檢查:scripts/gates/static/data-table-row-cache-deps-invariant.mjs 加四個逐列算式的列管與七個改壞版(--selftest 44 條結束碼 0)。離標竿還差的部分:勾選框自己的顏色過場約 20ms、範例頁跟著選取重畫的工具列與批次操作列、節點數 3532 對 958。governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-12 (a)(b)"
+      ]
+    },
+    {
+      "id": "BL-729",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "recordOnly",
+      "rootCause": "slow-scroll-full-row-mount-has-no-regression-check",
+      "title": "表格慢速捲動時新列直接畫完整版(BL-679)沒有回歸檢查:退回「先畫輕量版、停捲 150ms 再補」時畫面相同,只讓鍵盤把格游標移出畫面的主執行緒忙碌由約 21ms 回到 26ms,現有檢查不會紅",
+      "suggestion": "擴 scripts/gates/browser/data-table-scroll-cost.mjs 的 S1(鍵盤捲一列),不新寫閘:新換進來的那一列掛上之後到停捲 150ms 之後,列元素不得再被換一次(輕量版 → 完整版會換);先排除晚到的正常變動(頭像圖片載入、提示層),附「把 SLOW_SCROLL_MAX_ENTERING_ROWS 設成 0」的對照組",
+      "orderReason": "排 0.1.0-beta.168(recordOnly:不是 user 看得到的錯 —— 退回時畫面相同、只多約 5ms 主執行緒;同一包在規格核對後接著做完:擴既有的 S1,不新寫閘)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "evidence": [
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)BL-679 的數字與做法在 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-7;現有 S1 只量「按下之前就掛著的列節點增刪 0 筆、單次樣式重算 ≤ 300 個元素」",
+        "2026-12-19 tblb 包規格核對後的修正(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)做了:scripts/gates/browser/data-table-scroll-cost.mjs 的 S1 加第三件 —— 新換進來的列掛上之後,它裡面的節點增刪要 0 筆(= 直接畫完整版);對照組三用只有這支閘會設的開關把「慢速捲動新列直接畫完整版」關掉,數到 8 筆(紅)。定稿建置:受測 0 筆、判定結束碼 0、--selftest 結束碼 0。規格「六之三」S1 那一句同步。governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-12 (e)"
+      ]
+    },
+    {
+      "id": "BL-730",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "③",
+      "rootCause": "column-virtualization-and-virtual-threshold-not-carried-over-after-structure-aligned",
+      "title": "表格結構已對齊 AG Grid 37 的單一捲動盒,規格列為「結構對齊後」要搬的兩項還沒做、也沒登記成差異:欄虛擬化(可視範圍兩側各留 200px)、30 列以下不虛擬化的門檻要不要拿掉",
+      "suggestion": "(1) 欄虛擬化:中面板只掛可視範圍左右各 200px 內的欄(AG Grid 37 columns/columnViewportService.ts#L150-L152;packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md「照搬 AG Grid 參數的前提」的「結構對齊後」;研究文件 governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md §8.1 第 5 點),釘選面板不虛擬化;先量寬表(50 欄以上)橫向捲動與初次掛載的兩面數字,再決定做、或附理由與數字登記進 packages/design-system/src/components/DataTable/data-table.spec.md「與標竿的差異」;(2) VIRTUAL_THRESHOLD(30 列以下整張掛):先查它存在的理由,再決定拿掉或登記;(3) 兩項都要過既有的表格瀏覽器閘與逐狀態對照",
+      "orderReason": "排 0.1.0-beta.168(③:「反正要全部對標才符合我們之前定義的修改標準吧？」在 BL-011 source[3] —— 還沒對齊、也沒登記的差異照規格就是 bug;tblb 包的派工範圍是 BL-709 / BL-673 / BL-677 / BL-678 / BL-679,這兩項是更新 BL-011 覆蓋表時才查到沒有待辦接;同一包在規格核對後接著查完,登記成差異)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "evidence": [
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)查到的現況:packages/design-system/src/components/DataTable/data-table.tsx 只有列方向的虛擬捲動、VIRTUAL_THRESHOLD = 30;研究文件 §4.3 記「沒有欄虛擬化」;30 列門檻在 packages/design-system/src/components/DataTable/data-table.spec.md「虛擬捲動什麼時候啟用」有明文,但「與標竿的差異」表沒有這兩列;待辦正本搜「欄虛擬化」「VIRTUAL_THRESHOLD」0 筆",
+        "2026-12-19 tblb 包規格核對後的修正(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)查完、登記成差異(packages/design-system/src/components/DataTable/data-table.spec.md「與標竿的差異」加兩列,各附標竿出處):(1) 欄虛擬化不做 —— AG Grid 37 把設了自動列高的欄一律留著掛(columns/columnViewportService.ts#L142-L153),本 DS 每一列的高度由這一列所有格的內容決定,每一欄都相當於自動列高的欄,照它自己的規則這些欄也是一律掛著;要做得先有「這一欄不會撐高列」的宣告,是新的公開 API,這一包不加。(2) 30 列以內整張掛 —— 前後各 10 列的緩衝下,可視 10 列以上的表 30 列本來就全部掛著。沒量到:很多欄的寬表(50 欄以上)橫向捲動與初次掛載 —— 設計系統裡沒有這種範例。governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-12 (d)"
+      ]
+    },
+    {
+      "id": "BL-731",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "pinned-panel-layers-add-missing-content-frames-in-gesture-scroll-cause-unverified",
+      "title": "表格連續手勢捲動「有缺圖的合成幀」在釘選改成面板之後多約 5 張(同機 5 趟中位 8 → 13 張;現行版 4–9 張、AG Grid 37 示範頁 0 張;同 5 趟像素量到的露白是 0):根因只有推測,沒有做兩面實驗",
+      "suggestion": "(1) 用追蹤分清多出來的缺圖圖層是哪一塊(左 / 右面板、中面板或表頭)—— 現在只有推測「左右面板各是一整塊與表身等高的圖層,每秒 6000px 時邊緣的磚來不及畫」;(2) 候選做法各做兩面實驗、每邊 5 趟:面板圖層只蓋可視範圍加緩衝(不與整個表身等高)、面板的圖層提示;每一種都要回頭重量釘選欄上滾輪的釘選區閃白(面板把它由 25 張降到 5 張,不能換回去);(3) 到現行版的水準就停,到不了寫根因與實驗數字(packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md「標竿與目標」的規則);(4) 連續手勢「目的地零空白」偶發的那一張(中央區骨架底最下面幾帶還沒畫上、左右面板同高度有)一起查 —— 同一族,現行版也有,先量雲端 CI 上的頻率。量法 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-4「連續手勢的缺圖幀:加量 4 輪」",
+      "orderReason": "排 0.1.0-beta.168(③:「不要畫地自限覺得不比現在差就好應該要精益求精最佳化，但也不是永無止盡地最佳化而是拿世界級的相關產品作為標竿？」在 BL-011 source[14] —— 規格「標竿與目標」要求沒到的格寫明根因與加 / 不加的兩面實驗,這一格只有推測;tblb 包沒做的理由:像素量不到露白,排在送出編輯與釘選區閃白之後,預算內沒輪到,交協調者排包)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "evidence": [
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)同機 5 趟(由小到大):現行版 4 / 4 / 5 / 7 / 9、面板前 5 / 6 / 8 / 9 / 15、面板後 10 / 12 / 13 / 15 / 15、AG Grid 37 示範頁 0 / 0 / 0 / 0 / 0 張;單側 Mann–Whitney U = 4,p ≈ 0.05;每張畫面最多同時缺圖的圖層數反而少(面板前 1–11 個、面板後 1–3 個)。governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-4",
+        "2026-12-19 tblb 包規格核對後的修正(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)同一族的另一個現象(規格核對第一輪本機降速 8 倍的 5 項失敗裡有一項是它):連續手勢那一步的「目的地零空白」會偶發紅:一趟裡 1–4 張(多數 1 張、14–34ms)中央區骨架底最下面 1–5 帶還沒畫上,左右面板同高度有;所有既有量測逐趟數(有空白幀的趟 / 總趟數):降速 8 倍 現行版 1 / 126、修前 6 / 57、各修後版本 13 / 102、定稿 1 / 6;不降速(CI 的組態)現行版 10 / 18、修前 0 / 9、第八版 1 / 6、定稿 0 / 3 —— 修前就有,不是「先不畫」帶來的,也沒有被它修掉;根因沒查(推測是合成器的磚來不及畫)。 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-11「偶發一張中央空白幀」"
+      ],
       "verifiedAt": "2f991b841"
     }
   ],
@@ -29738,6 +30172,69 @@
       "quote": "「窄螢幕時，DS 要不要訂一條通則：放不下就改成單欄、工具列收進「更多」選單。」單欄是什麼",
       "goal": false,
       "reason": "問句:答單欄 = 左右並排放不下時上下堆成一欄;窄寬通則仍待 user 定(決策頁)"
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T06:23:20.509Z",
+      "quote": "檢查相關的任務呢",
+      "reason": "問進度;協調者盤點後補派漏派的 quote / goal 核對,屬照原計畫續做,不是新待辦",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T06:25:15.412Z",
+      "quote": "我指的是workspace 之提到的那些檢查相關的問題，你確定你說的是那個？",
+      "reason": "澄清上一題指的是 workspace ENG-32 的檢查問題;協調者重列 ENG-32 對照(各項已在 BL-626 / 633 / 654 / 682 / 689 / 710–715 / 717 / 722–724),不是新待辦",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T06:36:39.609Z",
+      "quote": "所以大概還要多久，那些",
+      "reason": "問時程;已答,不是新待辦",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T06:38:37.802Z",
+      "quote": "這是最符合工作規範且最佳實務？",
+      "reason": "問合回批次做法是否合規範;協調者照 work-process.md「本機檢查」收據條更正為「有收據且 CI 檢查不重疊的包同一輪」,規範本身已允許,不是新待辦(同則後半句登記進 BL-626 source)",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T06:41:35.718Z",
+      "quote": "意思是之後的檢查會更有效率？",
+      "reason": "問句澄清上一題的答案;已答,不是新待辦",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T06:42:41.983Z",
+      "quote": "但如果一開始ai就守紀律其實也不會被抓",
+      "reason": "評論;協調者回覆檢查仍為主防線(governance/memory/feedback_ai_ground_truth_unreliable_mechanical_primary.md),紀律的讀數由 BL-711 回帳後量,不另開項",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T06:44:15.326Z",
+      "quote": "然後這些檢查也會被有效率且全面地被hook引用？",
+      "reason": "問句;協調者以 eng32h 副本的登記(registrations.json 與 fork/manifest.json ciReplay 17 支)與 consumer-uiux-coverage-invariant 實跑結果回答,缺口已在 BL-714 / BL-711 / BL-626 與 eng32c 新項,不是新待辦",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T07:12:25.025Z",
+      "quote": "Bl375又怎麼了",
+      "reason": "問 BL-375 狀態;已答(排進 168 由 quote 修正輪做,內容題進收尾決策頁),不是新待辦",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T07:19:51.130Z",
+      "quote": "叫tt看我佇列中的訊息",
+      "reason": "要協調者轉告產品 session TT 查看 user 排在它佇列中的訊息;已轉達(SendMessage TT),不是 DS 待辦。同則前半句登記在 BL-375 userHold",
+      "goal": false
     }
   ]
 }
