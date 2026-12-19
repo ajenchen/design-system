@@ -506,6 +506,7 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 - `agent-panel-fab.spec.md`
 - `agent-panel.spec.md`
 - `calendar.spec.md`
+- `columns.spec.md`
 - `dialog.spec.md`
 - `empty.spec.md`
 - `header-canonical.spec.md`
