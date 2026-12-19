@@ -3080,7 +3080,7 @@ async function selftest() {
       expect(s.required === false && s.submitted === false, `逐狀態摘要(對照):只改註解與範例 → required false(與 --check-draft 同一套觸發;實得 ${JSON.stringify(s)})`)
       s = await sum({})
       expect(s.required === null && /讀不到這一包改了哪些檔/.test(s.reason ?? ''), `逐狀態摘要:草稿沒有 changedRange / localChecks → required null(量不到,不是不用交;實得 ${JSON.stringify(s)})`)
-      s = await sum({ ...inRange, stateCompare: [{ receipt: '/Users/someone/proj/r.json' }] })
+      s = await sum({ ...inRange, stateCompare: [{ receipt: '/Users/alice/proj/r.json' }] })
       expect(s.receipts[0].path === '~/proj/r.json', `逐狀態摘要:收據路徑的家目錄換成 ~(帳本不寫本機身分,R10;實得 ${s.receipts[0].path})`)
       const t = alignmentTable([{ pkg: 'p', raw: {}, stateCompare: s }, { pkg: 'q', raw: {} }])
       expect(t.packages[0].stateCompare === s && !('stateCompare' in t.packages[1]), '包 × 目標表:有算摘要的列帶 stateCompare;沒算的不寫這一欄(不造 0)')
@@ -3600,7 +3600,9 @@ async function selftest() {
     expect(joined.status === 1 && /r\.md:5 /.test(`${joined.stdout}${joined.stderr}`), `命令列對照組:--report=<值> → 照比報告(r.md:5 那一行紅,exit 1;實得 exit ${joined.status})`)
   }
 
-  console.log(fails.length ? `merge-point selftest FAIL:${fails.length} 組不如預期` : 'merge-point selftest PASS')
+  // 紅的那幾組在總結行之後再印一次:CI 註記只收最後幾行(ci-tail-keep-annotations),自測紅時要讀得到是哪一組,不必讀步驟日誌
+  for (const label of fails) console.log(`  ✗ ${String(label).slice(0, 300)}`)
+  console.log(fails.length ? `merge-point selftest FAIL:${fails.length} 組不如預期(見上方 ✗ 列)` : 'merge-point selftest PASS')
   return fails.length ? 1 : 0
 }
 
