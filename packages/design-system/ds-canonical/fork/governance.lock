@@ -839,7 +839,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/propose-options/SKILL.md",
-      "sha256": "26b4b81f2c8d4612bc000b0b75596a3a275283417d1fc186f953b7d4680f1fbb",
+      "sha256": "93ac03c038337a463632ad13599305e48302bdaeffd78550e3be43839b5998db",
       "source": "providers/codex/skills/propose-options",
       "classification": null,
       "destination": null
@@ -2695,7 +2695,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/propose-options/SKILL.md",
-      "sha256": "2bf327e52d12a8e5e30670c103f946b130feab2bafb82becd45287d4b529e387",
+      "sha256": "234d2e9c5e725a51372b644d2b78cbf658f33789a6faf37c95a8d91981b77206",
       "source": "skills/propose-options/SKILL.md",
       "classification": null,
       "destination": null
@@ -3639,7 +3639,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/propose-options/SKILL.md",
-      "sha256": "26b4b81f2c8d4612bc000b0b75596a3a275283417d1fc186f953b7d4680f1fbb",
+      "sha256": "93ac03c038337a463632ad13599305e48302bdaeffd78550e3be43839b5998db",
       "source": "skills/propose-options/SKILL.md",
       "classification": null,
       "destination": null
@@ -4631,7 +4631,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/propose-options/SKILL.md",
-      "sha256": "d4b30f12ca010e9317deeb8220c37bdb784259851fd0f2f134e776895e66f0e9",
+      "sha256": "ce553192ac45ea51fe86d38e6ee63d624b477eefffc81afc3258cc70199ec2a6",
       "source": null,
       "classification": null,
       "destination": null
