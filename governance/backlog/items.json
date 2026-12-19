@@ -11884,7 +11884,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:481",
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:482",
               "anchor": "**`renderEventTile` 的分界**"
             },
             {
@@ -15923,7 +15923,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Calendar/calendar.tsx:176",
+              "at": "packages/design-system/src/components/Calendar/calendar.tsx:177",
               "anchor": "<CalendarTodayButton />"
             },
             {
@@ -16953,7 +16953,7 @@
               "anchor": "actions?: React.ReactNode"
             },
             {
-              "at": "scripts/gates/browser/header-tabs-slot-invariants.mjs:188",
+              "at": "scripts/gates/browser/header-tabs-slot-invariants.mjs:189",
               "anchor": "async function runParity({ selftest }) {"
             }
           ],
@@ -17188,7 +17188,7 @@
               "anchor": "產品要別的起始檢視 → 寫 `defaultView`,或自己控制 `view`"
             },
             {
-              "at": "packages/design-system/src/components/Calendar/calendar.tsx:286",
+              "at": "packages/design-system/src/components/Calendar/calendar.tsx:287",
               "anchor": "const order = calendarViewsOrderProblem(shownViews)"
             }
           ],
@@ -17211,7 +17211,7 @@
               "anchor": "export function calendarDefaultView"
             },
             {
-              "at": "packages/design-system/src/components/Calendar/calendar.tsx:276",
+              "at": "packages/design-system/src/components/Calendar/calendar.tsx:277",
               "anchor": "const fallbackView = calendarDefaultView(viewOptions) ?? shownViews[0]"
             }
           ],
@@ -17230,7 +17230,7 @@
               "anchor": "否則開第一個沒停用的"
             },
             {
-              "at": "packages/design-system/src/components/Calendar/calendar-parts.spec.md:81",
+              "at": "packages/design-system/src/components/Calendar/calendar-parts.spec.md:82",
               "anchor": "有月而且月沒停用 → 月,否則第一個沒停用的"
             }
           ],
@@ -18384,7 +18384,7 @@
               "anchor": "`hiddenByFilter` 與 `labels.hiddenSuffix`(count 後接「· {M} 個被篩選隱藏」)0.1.0-beta.162 移除,不留舊名"
             },
             {
-              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx:151",
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx:164",
               "anchor": "count 一律是選取總數"
             }
           ],
@@ -18404,7 +18404,7 @@
               "anchor": "| **count(`已選 N 項`)** | `text-foreground` + `font-medium` |"
             },
             {
-              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx:180",
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx:193",
               "anchor": "fg: ['text-foreground'],"
             }
           ],
@@ -26934,11 +26934,11 @@
       "id": "BL-633",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "rootCause": "toolbar-collapse-recipe-not-default",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「「工具列要不要一律整條只停一次 Tab，再用方向鍵切換。」這個確保符合我們一致ds設計與言且不違背世界級的設計就照你建議」(本項 source)授權照協調者建議 —— role=\"toolbar\" 的工具列(富文字、批次操作列)一律整條一站 + ←→ / Home / End,共用 src/lib/roving-list-keyboard.ts(keyboard-model-canonical.md:229 單一實作;:245 W3C 一個組合元件只佔一站);一般並排按鈕不是工具列、照舊;落地前 ≥3 家一手來源確認不違背世界級,違背就回報 user;改 keyboard-model-canonical.md 適用範圍(:239–240)與 bulk-action-bar.spec.md:213)",
-      "title": "工具列放不下時自動收合只是「照著組」的做法、不是元件內建:ChromeHeader 只管列的高度、外框、內距,按鈕收合要產品自己接 useOverflowCollapse(逐顆登記、priority、收合鈕與選單);規格鏈要轉三手(範本 AGENTS.md「先找最接近的規格」→ header-canonical.spec.md:124 → action-bar.spec.md 第七節);產品端 5 項檢查沒有一項會把工具列縮窄量",
+      "title": "工具列放不下時自動收合只是「照著組」的做法、不是元件內建:ChromeHeader 只管列的高度、外框、內距,按鈕收合要產品自己接 useOverflowCollapse(逐顆登記、priority、收合鈕與選單);規格鏈要轉三手(範本 AGENTS.md「先找最接近的規格」→ header-canonical.spec.md:124 → action-bar.spec.md 第七節);產品端 5 項檢查沒有一項會把工具列縮窄量;2026-12-19 tbar 包:(1) 預設會收合的 Toolbar 與工具列鍵盤(整條一站 + ← →)已做;(2) 富文字範例、群組溢出範例、AppShell 看板示範、BulkActionBar、Calendar 工具列已改用,剩 DataTable 工具列(與表格包重疊,等它合回);(3) 判定不另加產品端縮窄檢查;(4) 條件授權逐條核對,「更多格式」改用 … 這一條不過、帶回問 user,2026-12-19 user 選 A 維持 ∨(原話「那就照你建議」)",
       "suggestion": "(1) DS 提供預設就會收合的工具列接口:產品只給「有哪些按鈕(含分群)、誰先收(priority)」,收合鈕、選單、分隔線一起藏由 DS 做;先過 M18 / M21 判斷是 ChromeHeader 的操作區 prop 還是獨立元件,照 action-bar.spec.md 第六、七節既有規則,不新訂行為;(2) DS 自己的工具列(Calendar 工具列、AppShell 示範、富文字)改用它,行為與既有瀏覽器閘量的不變;(3) 預設行為做好後再判產品端是否還要一道「縮窄量工具列」的檢查(能擴既有閘就擴);(4) workspace 回報擁有者 2026-12-17 在產品側看三個寬度的對照圖後選定:群組下拉每個寬度內容都一樣、永遠列完整(窄寬時清單三顆合成「清單」、字色與螢光筆合成「顏色」用 useOverflowCollapse 的 menuFallback,同 Calendar 檢視切換做法);唯一隨寬度變內容的是「更多格式」,圖示 …;只有圖示的下拉鈕仍不畫箭頭;對齊不收、插入類從尾端收進 +、最窄才藏尋找取代 —— 這會改 action-bar.spec.md 第六節「收合鈕的圖示表達那一群…⋯ 只給末端溢出(例:格式群 ∨…)」與第七節範例,屬 DS 規格的產品 / UI / UX 決定(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),轉述的擁有者決定不是在 DS 的核准,要 user 在 DS 對這條規格拍板後才改",
       "goalLink": {
         "block": "quality",
@@ -27035,7 +27035,10 @@
         "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— user 追問「root cause?」才查出(source[1])",
         "found-by/user-followup",
         "2026-12-19 0.1.0-beta.168 包 eng32g 第三輪(d0a066cd5)規格核對 eng32g-recheck3.md:AppShellAside 的 actions 是產品傳進來的 ReactNode、包在 shrink-0 的那一格(packages/design-system/src/components/AppShell/app-shell-aside-header.tsx),AppShellAside 也沒有像 ChromeHeader contentRowRef 那樣把標題列開給產品 —— DS 不收(同 header-canonical.spec.md「ChromeHeader 仍只負責 slot 排版、不自己收合」),產品也接不上 useOverflowCollapse;SheetHeader / DialogHeader 的 actions 同型(patterns/overlay-surface/overlay-surface.tsx surfaceHeaderRow 的 shrink-0 那一格;header-canonical.spec.md 能力表「標頭右側操作」三格同一列)。第三輪以推導標題下限(min(160, widthRange.min − 3 × loose − 右側整組))讓標準密度 0–3 顆圖示操作在 widthRange 內放得下;寬鬆密度最窄 240 + 三顆圖示操作時下限算到 0、標題整個看不到、× 擠進右內距 1px(24 → 23),已在 action-bar.spec.md「空間連下限都放不下」那一列。做本項的「預設就會收合的工具列接口」時,這三個容器的 actions 一起看;只有圖示的工具照 action-bar.spec.md 末端溢出第 2 條不收。",
-        "2026-12-19 0.1.0-beta.168 包 eng32g 第四輪(5eb8a29a7)規格核對 eng32g-recheck4.md:packages/design-system/src/components/AppShell/app-shell.spec.md「API skeleton」段 AppShellAside「標題下限」那句「超過這個前提時下限算到 0、標題整個看不到,× 仍會擠進右內距」只在超出不到一個 loose 時成立(措辭照 eng32g-recheck3.md 第六節的建議,錯在核對者):實量寬鬆密度 widthRange.min 200 + 三顆圖示操作(右側整組 169 + 3 × 24 = 241 > 200)面板 200 寬時 × 被擠出面板 17px、中心點打不到(同一份建置把標題下限與行尾外距改回起點的模擬:× 擠出 1px、點得到 —— 差在第二輪照規格把標題到操作的間距 8 改成 loose,前提外這一格從「擠出 1px」變「點不到」);同一前提外的面板開到 280 時標題有 39px、× 在右內距 24。做本項時這句一起改成「超過多少就擠出多少:超出不到 loose 時擠進右內距,超出更多時 × 會被擠出面板、點不到;面板開寬時標題與 × 照常」,改了要重蓋同段三處宣告(scripts/gates/browser/header-tabs-slot-invariants.mjs、scripts/gates/browser/app-shell-aside-footer-invariant.mjs 的 @implements 與 failure-class-registry.json textOnlyRules 那一筆的 sha,第三輪漏過一次)。"
+        "2026-12-19 0.1.0-beta.168 包 eng32g 第四輪(5eb8a29a7)規格核對 eng32g-recheck4.md:packages/design-system/src/components/AppShell/app-shell.spec.md「API skeleton」段 AppShellAside「標題下限」那句「超過這個前提時下限算到 0、標題整個看不到,× 仍會擠進右內距」只在超出不到一個 loose 時成立(措辭照 eng32g-recheck3.md 第六節的建議,錯在核對者):實量寬鬆密度 widthRange.min 200 + 三顆圖示操作(右側整組 169 + 3 × 24 = 241 > 200)面板 200 寬時 × 被擠出面板 17px、中心點打不到(同一份建置把標題下限與行尾外距改回起點的模擬:× 擠出 1px、點得到 —— 差在第二輪照規格把標題到操作的間距 8 改成 loose,前提外這一格從「擠出 1px」變「點不到」);同一前提外的面板開到 280 時標題有 39px、× 在右內距 24。做本項時這句一起改成「超過多少就擠出多少:超出不到 loose 時擠進右內距,超出更多時 × 會被擠出面板、點不到;面板開寬時標題與 × 照常」,改了要重蓋同段三處宣告(scripts/gates/browser/header-tabs-slot-invariants.mjs、scripts/gates/browser/app-shell-aside-footer-invariant.mjs 的 @implements 與 failure-class-registry.json textOnlyRules 那一筆的 sha,第三輪漏過一次)。",
+        "2026-12-19 tbar 包續做(HEAD 231dc1f3a):Calendar 工具列接同一份 useToolbarKeyboard(role=\"toolbar\"、名稱 labels.toolbar「行事曆工具列」、整條一站、← → / Home / End);檢視切換的分段照 W3C APG 工具列範例的 radio group(每一項是工具列的控件、↑ ↓ 在分段裡繞,ToolbarRadiosContext → SegmentedControl rovingFocus=false + data-toolbar-radios);keyboard-model-canonical「工具列」節第一版寫的「單選分段在工具列裡收成下拉鈕」更正;calendar-toolbar-parts 閘加 TB1–TB4 與三個對照組、NW11 改從「下一週」按 → 走到分段。DataTable 工具列:merge-point --overlap 與表格包重疊 3 檔(data-toolbar.tsx / data-table.spec.md / data-table.stories.tsx),留到表格包合回後做",
+        "2026-12-19 tbar 包(分支 pkg/b168-tbar,HEAD 231dc1f3a,未推遠端):新增 src/patterns/action-bar/toolbar.tsx(Toolbar / ToolbarGroup / ToolbarItem / ToolbarOverflowMenu,接 useOverflowCollapse;群組溢出 / 末端溢出照 action-bar.spec.md 第六節,末端 ⋮ 沒放就自動接、i18n 鍵 toolbar.more);src/lib/roving-list-keyboard.ts 加 resolveToolbarKey + useToolbarKeyboard(走得到的控件 3 顆以上才是 toolbar,APG 原文);BulkActionBar 改回 role=toolbar(不足 3 顆 group);範例改用 Toolbar(富文字收合量測、末端溢出先收文字、群組溢出範例、AppShell 看板工具列);規格 keyboard-model-canonical.md 新節「工具列:整條一站 + ← →」、鐵律加 toolbar、action-bar / header-canonical / bulk-action-bar / build-ui-canonicals 指向 Toolbar;閘 composite-role-keyboard-invariant 加 toolbar(selftest 兩格,拿掉 toolbar → 紅)、test-roving-list-keyboard 加工具列判定表與兩面對照(→ 改成 none → 紅;宿主 role 寫死 → 紅)、action-bar-toolbar-invariant 改讀 data-toolbar-*",
+        "2026-12-19 tbar 包條件授權核對(source[2]):workspace 定義五條裡四條過(只有圖示的下拉不畫箭頭、插入收進 +、對齊不收、群組整群換成代表下拉、最窄才藏尋找取代 —— Toolbar 的 API 都做得到);「唯一隨寬度變的『更多格式』圖示 …」不過:action-bar.spec.md 第六節「⋯ 只給末端溢出(例:格式群 ∨「更多格式」…)」(user 152 決策頁第 13 題條件核准)與 props-naming.md 圖示正本「❌ MoreHorizontal(row 內水平排 icon 跟水平動作按鈕群視覺混淆…)」;依 evidence[2] 帶回問 user,DS 範例維持 ∨;2026-12-19 user 對這顆收合鈕的圖示選 A 維持 ∨(協調者評斷「列中間那顆維持 ∨(Atlassian 編輯器同位置用 chevron-down),⋯ 留給列尾唯一的溢出」,user 原話「那就照你建議」,協調者 session 93f21afb;範圍只到這顆圖示),程式與規格不改。剩:DataTable 工具列(表格包合回後)改用 Toolbar"
       ],
       "verifiedAt": "2f991b841",
       "quoteCoverage": [
@@ -27857,11 +27860,11 @@
               "anchor": "沒有外框、字的寬度固定的下拉按鈕"
             },
             {
-              "at": "packages/design-system/src/patterns/action-bar/action-bar.stories.tsx:745",
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.stories.tsx:765",
               "anchor": "例外：無框、字寬固定的下拉按鈕，兩側的線都留"
             },
             {
-              "at": "scripts/gates/browser/action-bar-toolbar-invariant.mjs:65",
+              "at": "scripts/gates/browser/action-bar-toolbar-invariant.mjs:67",
               "anchor": "本閘量的收合範例裡沒有這種下拉按鈕"
             }
           ],
