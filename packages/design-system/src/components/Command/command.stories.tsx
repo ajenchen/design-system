@@ -30,6 +30,9 @@ import {
 } from './command'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { Tag } from '@/design-system/components/Tag/tag'
+import { Badge } from '@/design-system/components/Badge/badge'
+import { demoPersonPhoto, samplePersonCard, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
 
 const meta: Meta = {
   title: 'Design System/Internal/Command/展示',
@@ -141,6 +144,53 @@ export const InlineCommand: Story = {
           <CommandGroup heading="所有頻道">
             {CHANNELS.map((c) => (
               <CommandItem key={c.name} startIcon={Hash} description={`${c.members} 位成員`} onSelect={() => openPage(`#${c.name}`)}>{c.name}</CommandItem>
+            ))}
+          </CommandGroup>
+        </CommandList>
+      </Command>
+    </InlineFrame>
+  ),
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Story 2b:跳到對話 —— 選項的名字後面與第二行行尾(BL-370)
+   ═══════════════════════════════════════════════════════════════════════════ */
+// 位置照 row-suffix.spec.md「列後面的東西:三個位置」「一翻兩瞪眼:這樣東西放哪」:時間每一列都有、要上下比較 → 第一行行尾(`tag`,第 3 題);
+// 未讀數第一行塞不下 → 第二行行尾(`descriptionLineEndContent`,同題);「外部」只有部分人有、補充這個名字 → 名字後面(`labelEndContent`,第 4 題)。
+// 這幾列右邊沒有操作 → 沒有列尾;選了就開那段對話。資料同「列後面的三個位置」的聊天列表(item-anatomy.stories.tsx CONVERSATIONS),這裡是可以打字找、方向鍵選的版本。
+const RECENT_CONVERSATIONS: { name: DemoPersonName; preview: string; time: string; unread: number; external?: boolean }[] = [
+  { name: 'Ada Chen', preview: '首頁主視覺我改了第三版,你有空幫我看一下配色', time: '10:42', unread: 3 },
+  { name: 'Carol Lee', preview: '合約已經回簽,掃描檔放在共用資料夾', time: '09:15', unread: 12, external: true },
+  { name: 'Bob Wang', preview: 'API 文件更新好了', time: '昨天', unread: 0 },
+  { name: 'Dave Lin', preview: '回歸測試全數通過,可以排上線時間了', time: '週一', unread: 0 },
+  { name: 'Fiona Lee', preview: '下週二的客戶簡報我先排了大綱', time: '11/28', unread: 1, external: true },
+]
+
+export const ConversationSwitcher: Story = {
+  name: '跳到對話',
+  parameters: { docs: { description: { story: 'Slack「跳到…」:打名字或對話內容找到那段對話,選了就開。時間放第一行最右邊、未讀數放第二行最右邊,「外部」標籤緊接在名字後面;選項的朗讀順序 = 名字、外部、時間、內容、未讀數。' } } },
+  render: () => (
+    <InlineFrame>
+      <Command label="跳到對話">
+        <CommandInput placeholder="搜尋對話…" />
+        <CommandEmpty>沒有符合的對話</CommandEmpty>
+        <CommandList>
+          <CommandGroup heading="最近的對話">
+            {RECENT_CONVERSATIONS.map((c) => (
+              <CommandItem
+                key={c.name}
+                value={`${c.name} ${c.preview}`}
+                // 人員頭像滑過出名片(avatar.spec.md「Avatar HoverCard 原則」適用範圍含 chat 頭像)
+                avatar={{ src: demoPersonPhoto(c.name, 64), alt: c.name, hoverCard: samplePersonCard({ name: c.name, avatarSrc: demoPersonPhoto(c.name) }) }}
+                description={c.preview}
+                labelEndContent={c.external ? <Tag size="sm">外部</Tag> : undefined}
+                // 行尾的純文字用弱化色、字級同那一行(row-suffix.spec.md「怎麼寫」);有沒有第二行行尾的列都寫同一個樣子
+                tag={<span className="text-fg-muted">{c.time}</span>}
+                descriptionLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
+                onSelect={() => openPage(`與 ${c.name} 的對話`)}
+              >
+                {c.name}
+              </CommandItem>
             ))}
           </CommandGroup>
         </CommandList>

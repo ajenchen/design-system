@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 // @font-independent: Range 只取同一列第一個字的上下中線,比的是列上小圖形的中線 = 第一行中線;只看垂直,不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:96916624f42a
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:96916624f42a
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「列尾自己比 24px 高、又有說明時,這條線就是兩行字中間」 sha:96916624f42a
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:d1ead14cd4ed
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:d1ead14cd4ed
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「列尾自己比 24px 高、又有說明時,這條線就是兩行字中間」 sha:d1ead14cd4ed
  * @implements-reviewed 2026-12-12: BL-449(user 選乙)「列尾對哪裡」改成也看列尾自己多大 —— 判定跟著改:位置段的列尾目標線在
  *   「有說明 + (前綴 > 24 或列尾最高那一樣 > 24)」時取兩行字中間(measureSlots 的 rowEndPx / bigBy),判定表加「沒有前綴的兩行列,
  *   32 的下拉對第一行 = 紅 / 對兩行中間 = 綠」兩格,「列後面的三個位置」那一則加通知設定三列並要求量到 ≥ 3 處(minTallRowEnd)。
  *   item-anatomy.spec.md「24px 閾值對齊規則」核心原則同步一句(列尾大也照「> 24px」兩列算),公式與文字塊中心那句未改。
  * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 把第一行中線原則收成 element-anatomy.spec.md 一份正本;本段段首多一句引言指向正本:「對第一行中線、比那一行高的溢出不撐高」「這條本身的原則正本(含兩個例外、程式兩層寫法)= `element-anatomy.spec.md`」「第一行中線」「;本節寫三個位置各對哪一條線。」;本檔宣告實作的句子一字未改,量的性質不變(找列尾格的選擇器同一批改認 line-slot)
+ * @implements-reviewed 2026-12-19: 0.1.0-beta.168 BL-370 只改「怎麼寫」:MenuItem 欄的名字後面 / 第二行行尾由「尚未提供」改成 `labelEndContent` / `descriptionLineEndContent`,
+ *   MenuItem 那條加「有第二行行尾的列」怎麼排,DropdownMenu `badge` 改放第一行行尾,「尚未提供」只剩成組切換;本檔宣告實作的三句一字未改,判定不用改。
+ *   量測跟著加:位置段加 Command「跳到對話」(名字後面 × 2 / 第一行行尾 × 5 / 第二行行尾 × 3)、DropdownMenu「大頭像選項的 Badge」(badge 在第一行行尾 × 2 + 列尾 × 1;
+ *   修前 badge 組進列尾 → 這一則第一行行尾 0 個 = 儀器失效)、MenuItem 探針第五 / 六列;水平段加「跳到對話」的行尾(兩條排法都量)
  * @implements-reviewed 2026-12-17: 0.1.0-beta.168 在「三個位置」多一段指向直式 DescriptionList:「直式 DescriptionList 的值沒有列的上內距」——
  *   講的是直式 DescriptionList 的值(收法住 description-list.spec.md、由 description-item-first-line-invariant 量),不是清單列;本檔宣告實作的三句一字未改,判定不用改。
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:34786e65ba38
@@ -495,6 +499,9 @@ const H_TARGETS = [
   // 對話 4 列 × 時間 + 2 列未讀數、通知 3 列 × 時間與更多操作(兩樣在同一個行尾盒裡,量一次)
   { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'list-line-end': 6 }, scope: 'ul[aria-label="最近的對話"]', waitFor: ['ul[aria-label="最近的對話"] [data-item-slot="label-line-end"]'] },
   { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'list-line-end': 3 }, scope: 'ul[aria-label="通知"]', waitFor: ['ul[aria-label="通知"] [data-item-slot="label-line-end"]'] },
+  // MenuItem 的行尾(BL-370):Command「跳到對話」五列 × 時間 + 三列未讀數,沒有列尾 → 行尾是最右端,與字的最小距離 = MenuItem 的右內距
+  //(有第二行行尾的列,時間由 ItemContent 排;沒有的列,時間照舊住 MenuItem 的後綴容器 —— 兩條路都量)
+  { id: 'design-system-internal-command-展示--conversation-switcher', min: { 'list-line-end': 8 }, waitFor: ['[data-item-slot="description-line-end"]'] },
 ]
 const H_KIND_NAME = {
   'menu-row-end': '選單列尾開關(MenuItem 後綴)',
@@ -979,7 +986,12 @@ const S_TARGETS = [
   { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'label-end': 2, 'label-line-end': 10, 'description-line-end': 2, 'row-end': 7 }, minTwoLine: 1, minTallRowEnd: 3, injectRowEnd: true, waitFor: ['[data-item-slot]'] },
   // MenuItem 大頭像 + 說明(test-only):只有 tag(第一行行尾)/ 只有箭頭(列尾,跟頭像那條線)/ tag + 箭頭(箭頭排在第一行行尾、tag 的右邊,沒有列尾 —— 第 1 題)
   // 第四列是小圖示 + 說明 + 列尾箭頭:小前綴的列,列尾在第一行(對照組 j / k 不得牽連它)
-  { id: 'design-system-patterns-item-anatomy--menu-item-row-end-probe', min: { 'label-line-end': 3, 'row-end': 2 }, minBlock: 1, minFirstLine: 1, waitFor: ['[data-item-slot]'] },
+  // 第五、六列(BL-370):小圖示 + 說明 + 第二行行尾 + 箭頭(列尾在第一行,和第二行行尾並存)/ 大頭像 + 說明 + 第二行行尾 + 箭頭(箭頭排在第一行行尾,沒有列尾)
+  { id: 'design-system-patterns-item-anatomy--menu-item-row-end-probe', min: { 'label-line-end': 4, 'description-line-end': 2, 'row-end': 3 }, minBlock: 1, minFirstLine: 2, waitFor: ['[data-item-slot]'] },
+  // MenuItem 的名字後面與第二行行尾(BL-370):Command「跳到對話」—— 名字後面「外部」× 2、第一行行尾時間 × 5、第二行行尾未讀數 × 3,沒有列尾
+  { id: 'design-system-internal-command-展示--conversation-switcher', min: { 'label-end': 2, 'label-line-end': 5, 'description-line-end': 3 }, waitFor: ['[data-item-slot="description-line-end"]'] },
+  // DropdownMenu 大頭像 + 說明的選項(BL-370):`badge` 在第一行行尾(× 2),只有外部連結箭頭的那一列 = 列尾、跟頭像同一條線。修前 badge 組進列尾 → 第一行行尾 0 個 = 這一則儀器失效(紅)
+  { id: 'design-system-components-dropdownmenu-展示--badge-on-avatar-rows-open', scope: '[role="menu"]', min: { 'label-line-end': 2, 'row-end': 1 }, minBlock: 1, waitFor: ['[role="menu"] [data-item-slot]'] },
   // 對齊容器(24px 閾值):小圖示 + 說明 + tag(第一行行尾)× 2、大頭像 + 說明 + 列尾箭頭 × 2
   { id: 'design-system-patterns-item-anatomy--alignment-threshold', min: { 'label-line-end': 2, 'row-end': 2 }, waitFor: ['[data-item-slot]'] },
   // FileItem 大縮圖版(2026-12-09 user 定;file-item.spec.md「Suffix 24px 閾值」):48 縮圖在內容外一層、自己靠上,列尾(百分比 / 狀態 / 刪除)照通則 ——
@@ -1254,6 +1266,8 @@ requireFreshStorybookBuild(S, [
   'packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx',
   'packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx',
   'packages/design-system/src/components/Menu/menu-item.tsx',
+  'packages/design-system/src/components/Command/command.tsx',
+  'packages/design-system/src/components/Command/command.stories.tsx',
   'packages/design-system/src/components/Notice/notice.tsx',
   'packages/design-system/src/components/Alert/alert.tsx',
   'packages/design-system/src/components/Alert/alert.stories.tsx',

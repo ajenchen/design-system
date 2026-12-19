@@ -404,19 +404,17 @@ function subTriggerOf(node: Element): HTMLElement | null {
   return id ? node.ownerDocument.getElementById(id) : null
 }
 
-// ── Helper: build endContent from badge + endIcon + shortcut ──
+// ── Helper: build endContent(列尾)from endIcon + shortcut;badge 是第一行行尾、跟 tag 同一個位置,不在這裡(BL-370,0.1.0-beta.168 前組進這裡)──
 function buildEndContent(
   size: SizeKey,
-  badge?: React.ReactNode,
   endIcon?: LucideIcon,
   shortcut?: string,
 ): React.ReactNode | undefined {
   const EndIcon = endIcon
-  if (!badge && !EndIcon && !shortcut) return undefined
+  if (!EndIcon && !shortcut) return undefined
   const iconPx = ICON_SIZE[size]
   return (
     <>
-      {badge}
       {EndIcon && <EndIcon size={iconPx} className="text-fg-muted" aria-hidden />}
       {shortcut && <span className="text-caption text-fg-muted tracking-shortcut">{shortcut}</span>}
     </>
@@ -432,6 +430,7 @@ function buildEndContent(
 // 說明那一行的字(快速找 / 閱讀)同樣取自 MenuItem;有 `description` 的三種 item 收(item-anatomy.spec.md「兩種閱讀模式」)。
 type DropdownMenuPrefixProps = Pick<MenuItemProps, 'startIcon' | 'startIconClassName' | 'startContent'>
 type DropdownMenuReadingModeProps = Pick<MenuItemProps, 'readingMode'>
+type DropdownMenuLineSlotProps = Pick<MenuItemProps, 'labelEndContent' | 'descriptionLineEndContent'> // 名字後面 / 第二行行尾(BL-370):原樣轉給 MenuItem
 
 // ── 停用原因(待辦 BL-003;規則 dropdown-menu.spec.md「停用項的原因」,出處 tooltip.spec.md「觸發點是停用的控件」)──
 // 接法(不交給 Radix 的 disabled、擋選取、側邊 Tooltip、隱藏原因給 aria-describedby、滑過帶來的聚焦算滑過)與出處住 dropdown-menu-disabled-reason.tsx;
@@ -447,16 +446,16 @@ interface DisabledReasonProps {
 // ── Item ──
 interface DropdownMenuItemProps
   extends Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item>, 'children'>,
-    DropdownMenuPrefixProps, DropdownMenuReadingModeProps,
+    DropdownMenuPrefixProps, DropdownMenuReadingModeProps, DropdownMenuLineSlotProps,
     DisabledReasonProps {
   children: React.ReactNode
   /** 左側頭像資料（AvatarData），與 startIcon / startContent 互斥 */
   avatar?: AvatarData
   /** 次要說明文字 */
   description?: React.ReactNode
-  /** 後綴 Tag（ReactNode） */
+  /** 第一行行尾的 Tag(ReactNode;同 MenuItem `tag`) */
   tag?: React.ReactNode
-  /** 後綴 Badge（ReactNode） */
+  /** 第一行行尾的 Badge(未讀數、計數)—— 排在 `tag` 右邊、同一個位置(row-suffix.spec.md「列後面的東西:三個位置」第 3 題;0.1.0-beta.168 前組進列尾 `endContent`,BL-370) */
   badge?: React.ReactNode
   /** 後綴指示型 icon（LucideIcon），fg-muted */
   endIcon?: LucideIcon
@@ -469,11 +468,12 @@ interface DropdownMenuItemProps
 const DropdownMenuItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Item>,
   DropdownMenuItemProps
->(({ className, children, startIcon, startIconClassName, startContent, avatar, description, readingMode, tag, badge, endIcon, shortcut, selected, disabled, disabledReason, asChild, ...props }, ref) => {
+>(({ className, children, startIcon, startIconClassName, startContent, avatar, description, readingMode, labelEndContent, tag, badge, descriptionLineEndContent, endIcon, shortcut, selected, disabled, disabledReason, asChild, ...props }, ref) => {
   // 虛擬游標的框只在鍵盤模態下畫(對齊 :focus-visible 啟發式;SSOT = hooks/use-input-modality.ts)
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const size = useRowSize()
-  const endContent = buildEndContent(size, badge, endIcon, shortcut)
+  const endContent = buildEndContent(size, endIcon, shortcut)
+  const lineEnd = tag != null || badge != null ? <>{tag}{badge}</> : undefined // badge 跟 tag 同在第一行行尾、排在它右邊(BL-370)
   const reasonId = React.useId()
   const explained = Boolean(disabled && disabledReason)
   // asChild(2026-12-18 修):選單項本身 = 消費者的元素(<a href> / router Link),Radix 的 role / 反白 / 鍵盤合併到它上面、列的視覺放進它裡面(同 BreadcrumbLink asChild);原本 Slot 合併到 MenuItem
@@ -483,7 +483,7 @@ const DropdownMenuItem = React.forwardRef<
       size={size} startIcon={startIcon} startIconClassName={startIconClassName}
       startContent={startContent} avatar={avatar}
       description={description} readingMode={readingMode}
-      tag={tag} endContent={endContent} disabled={disabled}
+      labelEndContent={labelEndContent} tag={lineEnd} descriptionLineEndContent={descriptionLineEndContent} endContent={endContent} disabled={disabled}
       // Pure visual — Radix parent handles role/aria/interaction
       role="presentation"
       className="!bg-transparent hover:!bg-transparent pointer-events-none"

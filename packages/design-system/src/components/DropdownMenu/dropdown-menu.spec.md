@@ -68,7 +68,7 @@ DropdownMenu                    ← Radix Root，管理開關狀態
     DropdownMenuSeparator       ← 明確分隔線（consumer 手動放置）
 ```
 
-**快捷鍵提示 API(只有一條)**：`<DropdownMenuItem shortcut="⌘C">` prop —— 渲染進 MenuItem `endContent` 正規後綴 slot(跟 badge / endIcon 同槽,gap / 對齊一致,靠右對齊列尾;字體 `text-caption` + `tracking-shortcut` + `fg-muted`,與 CommandShortcut 一致)。
+**快捷鍵提示 API(只有一條)**：`<DropdownMenuItem shortcut="⌘C">` prop —— 渲染進 MenuItem `endContent` 正規後綴 slot(跟 endIcon 同槽,gap / 對齊一致,靠右對齊列尾;`badge` 在它左邊的第一行行尾、間距同為 8;字體 `text-caption` + `tracking-shortcut` + `fg-muted`,與 CommandShortcut 一致)。
 
 **`DropdownMenuShortcut` 已移除(2026-11-15)**:它是相容 shadcn 的 child(shadcn 的 `DropdownMenuShortcut` = `ml-auto` span,source:https://ui.shadcn.com/docs/components/dropdown-menu),在本 DS 的 MenuItem 裡進的是 label `<span>`(非 flex row)、`ml-auto` 不生效 —— 只會 inline 附加在 label 尾、不靠右,跟 prop 位置不等價。2026-11-15 前保留它的唯一理由是它已在 npm 發布、拿掉算破壞性變更;0.x 不做向後相容(user 2026-11-15 原話「我認為還是 beta 的狀況下都不要再顧及所有向後相容的部分」;政策 `../../../ds-canonical/references/props-naming.md`「相容政策」),所以拿掉。升版對照:`<DropdownMenuItem>新增<DropdownMenuShortcut>⌘N</DropdownMenuShortcut></DropdownMenuItem>` → `<DropdownMenuItem shortcut="⌘N">新增</DropdownMenuItem>`。
 
@@ -145,7 +145,7 @@ CheckboxItem 和 RadioItem 雖然涉及「選擇」，但它們控制的是**即
 
 - prefix：由 `DropdownMenuItem` 的 `startIcon` / `avatar` / `startContent` 三選一傳入(`startIcon` 可帶 `startIconClassName` 染色;SubTrigger / CheckboxItem / RadioItem 收 `startIcon` / `startIconClassName` / `startContent`,型別直接取自 MenuItem —— `dropdown-menu.tsx` `DropdownMenuPrefixProps`,2026-11-26 workspace F 組 F4-2 前四種 item 只收 `startIcon`)，經 MenuItem 內部的 prefix 對齊容器（消費 item-anatomy 的 `itemPrefixAlignVariants`，`h-[1lh]` 對齊第一行 label）渲染。icon 跟 label 同色（foreground）
 - label：文字內容，`flex-1`
-- suffix：走 item prop（`shortcut` / `badge` / `endIcon` → MenuItem `endContent` 正規 slot，真正靠右對齊列尾;見「快捷鍵提示 API」段）。指示型 icon 用 `fg-muted`
+- suffix：走 item prop（`shortcut` / `endIcon` → MenuItem `endContent` 正規 slot，真正靠右對齊列尾;見「快捷鍵提示 API」段）;`badge` 是第一行行尾的東西(未讀數要上下比較),跟 `tag` 同一個位置、排在它右邊(0.1.0-beta.168 起;`../../patterns/element-anatomy/row-suffix.spec.md`「列後面的東西:三個位置」)。小前綴的列它和列尾都在第一行,畫面與之前組進 `endContent` 時相同。指示型 icon 用 `fg-muted`
 
 padding 公式：`py = (field-height - 1lh) / 2`，單行時總高度等於同 size 的 Button / Input。
 
@@ -155,7 +155,7 @@ padding 公式：`py = (field-height - 1lh) / 2`，單行時總高度等於同 s
 
 | Pattern | 內部 gap | 內容 | 用途 |
 |---|---|---|---|
-| **獨立後綴** | `gap-2` (8px) | `[badge?] [endIcon?]` | 狀態指示（未讀數）、導覽提示（ExternalLink） |
+| **獨立後綴** | `gap-2` (8px) | `[badge?] [endIcon?]` | 狀態指示（未讀數）、導覽提示（ExternalLink）。`badge` 是第一行行尾、`endIcon` 是列尾(0.1.0-beta.168,BL-370):小前綴的列兩者都在第一行、畫面同一組;大頭像 + 說明的列 `badge` 留在第一行行尾 |
 | **子選單指示** | `gap-1` (4px) | `[value?] [badge?] [ChevronRight]` | 展開下一層，value 顯示目前狀態（如 "深色"） |
 
 兩種後綴整組與 label 的最小距離 = 列的右內距(裸選單 12),不是上表的內部 gap —— owner `../../patterns/element-anatomy/row-suffix.spec.md`「列的右端後綴與內容的最小距離」(2026-11-29;開關外觀的列尾開關、快捷鍵同一條)。

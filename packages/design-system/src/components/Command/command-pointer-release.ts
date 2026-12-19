@@ -1,5 +1,5 @@
 /**
- * Command 根「指標移到停用項上:清掉反白」的三支判斷(2026-12-19,BL-134;規則 = command.spec.md「邊界案例」
+ * Command 根「指標移到停用項上:清掉反白」的判斷與 hook(2026-12-19,BL-134;規則 = command.spec.md「邊界案例」
  * 「滑鼠移到停用項上:清掉反白」與「實作 —— 有可選項時保持一列反白」的例外)。從 command.tsx 搬出來:那支檔案的行數上限
  *(scripts/gates/static/code-quality-audit.mjs `FILE_SIZE_TRANSITION_CAP`)。呼叫端只有 command.tsx 的 Command 根。
  *
@@ -50,7 +50,7 @@ const DISABLED_OPTION_SELECTOR = '[cmdk-item][aria-disabled="true"]'
  * 指標底下是不是停用列。有原因的停用列收得到指標(command-disabled-reason.tsx),看事件目標;一般停用列 `pointer-events-none`,
  * 指標底下的是群組 / 清單,用座標找。呼叫端只在真的移動(座標變了,hooks/use-input-modality.ts `isRealPointerMove`)時問 —— 捲動後瀏覽器補發的那一下不算。
  */
-export function pointerIsOnDisabledOption(root: HTMLElement, event: React.PointerEvent): boolean {
+function pointerIsOnDisabledOption(root: HTMLElement, event: React.PointerEvent): boolean {
   const target = event.target instanceof Element ? event.target : null
   const item = target?.closest('[cmdk-item]')
   if (item && root.contains(item)) return item.getAttribute('aria-disabled') === 'true'

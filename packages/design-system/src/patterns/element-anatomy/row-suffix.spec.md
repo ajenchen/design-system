@@ -84,17 +84,18 @@
 
 | 位置 | 以零件組的列 | `MenuItem`(DropdownMenu / Command / SelectMenu 的選項都經它) |
 |---|---|---|
-| 名字後面 | `<ItemContent labelEndContent>` | 尚未提供 |
-| 第一行行尾 | `<ItemContent labelLineEndContent>` | `tag` |
-| 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | 尚未提供 |
-| 列尾 | `<ItemSuffix>` | `endContent`、`switchIndicator`(DropdownMenu 的 `badge` / `endIcon` / `shortcut` 都組進 `endContent`) |
+| 名字後面 | `<ItemContent labelEndContent>` | `labelEndContent`(同名轉給 ItemContent;0.1.0-beta.168) |
+| 第一行行尾 | `<ItemContent labelLineEndContent>` | `tag`(DropdownMenu 的 `badge` 也在這裡、`tag` 右邊) |
+| 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | `descriptionLineEndContent`(同名轉給 ItemContent,要有 `description`;0.1.0-beta.168) |
+| 列尾 | `<ItemSuffix>` | `endContent`、`switchIndicator`(DropdownMenu 的 `endIcon` / `shortcut` 組進 `endContent`) |
 
-- **MenuItem**:`tag` 是第 3 題的東西(第一行行尾),`endContent` / `switchIndicator` 是整列的操作或控制(第 2 題 → 列尾)。小前綴或沒有說明的列,列尾就在第一行,所以「值 + 箭頭」一起放 `endContent` 與分開放畫面相同。大頭像 + 說明的列:沒有 `tag` → `endContent` 是列尾,跟頭像同一條線;有 `tag` → `endContent` 排在第一行行尾、`tag` 的右邊(第 1 題)。`endContent` 裡有比 24 高的東西 + 說明(不論前綴):沒有 `tag` → 列尾對兩行字中間;有 `tag` → 同上排在第一行行尾(行尾限 24,這是誤用,見「一條限制」)。
+- **MenuItem**:`tag` 是第 3 題的東西(第一行行尾),`endContent` / `switchIndicator` 是整列的操作或控制(第 2 題 → 列尾)。小前綴或沒有說明的列,列尾就在第一行,所以「值 + 箭頭」一起放 `endContent` 與分開放畫面相同。大頭像 + 說明的列:沒有 `tag` → `endContent` 是列尾,跟頭像同一條線;有 `tag` → `endContent` 排在第一行行尾、`tag` 的右邊(第 1 題)。`endContent` 裡有比 24 高的東西 + 說明(不論前綴):沒有 `tag` → 列尾對兩行字中間;有 `tag` → 同上排在第一行行尾(行尾限 24,這是誤用,見「一條限制」)。**有第二行行尾(`descriptionLineEndContent`)的列**:右邊一定看得到第 3 題的東西 → 大頭像 + 說明的列 `endContent` / 開關排在第一行行尾的最右邊、不放列尾(不論有沒有 `tag`,第 1 題);小前綴的列列尾照舊在第一行,和兩個行尾並存。這種列的第一行行尾(`tag` 與排在它右邊的操作)跟第二行行尾一起由 `ItemContent` 排,右緣對成一直線、與字的最小距離照下一條;沒有第二行行尾的列,`tag` 照舊住 MenuItem 自己的後綴容器(畫面相同)。
 - 行尾是這一列最右端的東西(後面沒有列尾)時,`ItemContent` 傳 `rowPaddingEnd`(同 `ItemSuffix`):它與字的最小距離 = 列的右內距(「列的右端後綴與內容的最小距離」)。
 - 名字設成可換行(`labelTruncate={false}`)的列不放名字後面(它會排在名字那一塊的右邊,不是最後一個字後面),改放行尾。
 - 行尾的純文字預設弱化色(`text-fg-muted`),字級同那一行。照第 1 題排在第一行行尾的操作,寫在 `labelLineEndContent` 裡、放最後一個(例:`<><span>10:42</span><Button size="xs" iconOnly … /></>`)。
 - 既有先例不變:區段標題的展開箭頭(名字後面)、分組標題的計數(行尾)—— 見 `item-anatomy.spec.md`「Row primitives 必須共用的規格」。
-- **尚未提供**(要用先回本節補規則再動元件;不要在產品端手排):MenuItem 的名字後面與第二行行尾;「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換;DropdownMenu 的 `badge` 單獨放第一行行尾(現在組進 `endContent`:小前綴的列畫面相同,大頭像 + 說明的列它跟著 `endContent` 走)。
+- **尚未提供**(要用先回本節補規則再動元件;不要在產品端手排):「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換。
+- 0.1.0-beta.168(BL-370)起提供:MenuItem 的名字後面(`labelEndContent`)與第二行行尾(`descriptionLineEndContent`),DropdownMenu / Command 的選項同名轉給它;DropdownMenu 的 `badge` 改放第一行行尾、`tag` 的右邊(之前組進 `endContent`:小前綴的列畫面相同,大頭像 + 說明的列它跟著列尾落到兩行字中間)。讀屏念選項的順序照畫面由左而右、由上而下:名字、名字後面、第一行行尾、說明、第二行行尾(有第二行行尾的列;沒有的列第一行行尾住後綴容器,念在說明後面)。
 
 ### 世界級對照
 

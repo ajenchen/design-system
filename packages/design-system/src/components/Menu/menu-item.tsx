@@ -22,7 +22,7 @@ import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, ItemContent, ItemSuffix, type 
  * 互動行為由各 menu 的 Radix primitive 外層控制。
  *
  * ── 結構 ──
- *   [checkbox?]  [startIcon? | avatar?]  [label + description?]  [tag?]  [endContent? | 開關?]
+ *   [checkbox?]  [startIcon? | avatar?]  [label [labelEndContent?] + description [descriptionLineEndContent?]]  [tag?]  [endContent? | 開關?]
  *
  * ── Prefix 對齊規則（24px 閾值）──
  *   prefix ≤ 24px  → h-[1lh]，對齊第一行 label
@@ -30,7 +30,9 @@ import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, ItemContent, ItemSuffix, type 
  *   無 description → prefix 上限 24px
  *
  * ── 後綴的位置（row-suffix.spec.md「列後面的東西:三個位置」）──
+ *   labelEndContent     → 名字後面，緊接名字（ItemContent 同名參數）
  *   tag                 → 第一行行尾，對第一行
+ *   descriptionLineEndContent → 第二行行尾，對說明的第一行（ItemContent 同名參數；有它時 tag 也排進 ItemContent，兩個行尾的右緣對成一直線）
  *   endContent / 開關   → 列尾，跟 prefix 同一條線（同一個 cva、同一條公式）
  *   大頭像 + 說明的列同時有 tag 與 endContent / 開關 → 後者排在第一行行尾、tag 的右邊，這一列不放列尾（「一翻兩瞪眼:這樣東西放哪」第 1 題）
  *
@@ -143,8 +145,19 @@ export interface MenuItemProps
   checked?: boolean | 'indeterminate'
   /** 單選選中（bg-neutral-selected 背景高亮，持續選中狀態） */
   selected?: boolean
-  /** 後綴 Tag（ReactNode），靠右對齊 */
+  /**
+   * **名字後面**(row-suffix.spec.md「列後面的東西:三個位置」;名稱同 `ItemContent` 的 `labelEndContent`,props-naming.md「列後面的位置」):
+   * 緊接在名字後面、同一行,名字太長時名字先截斷、它留著。放只有部分選項才有、補充這個名字的註記(「新」「外部」標籤、已驗證圖示)。
+   * 名字設成可換行(`labelMaxLines="none"`)的選項不放這裡(它會排在名字那一塊的右邊),改放 `tag`。
+   */
+  labelEndContent?: React.ReactNode
+  /** **第一行行尾**(Tag / Badge / 狀態;使用者會上下比較、每一列同一個位置找的東西),靠右、對第一行 */
   tag?: React.ReactNode
+  /**
+   * **第二行行尾**(要有 `description` 才畫;名稱同 `ItemContent` 的 `descriptionLineEndContent`):說明那一行的最右邊,對說明的第一行。
+   * 第一行行尾塞不下時的備案(例:右上時間 = `tag`、右下未讀數 = 這裡)。有它時 `tag` 一起排進內容欄,兩個行尾的右緣對成一直線。
+   */
+  descriptionLineEndContent?: React.ReactNode
   /** 後綴自訂內容（ReactNode），用於 DropdownMenu 的 badge/endIcon/shortcut 等 */
   endContent?: React.ReactNode
   /** 停用 */
@@ -212,7 +225,9 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       switchIndicator,
       checked,
       selected,
+      labelEndContent,
       tag,
+      descriptionLineEndContent,
       endContent,
       disabled,
       header,
@@ -248,16 +263,29 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       : 'inline'
 
     const hasPrefix = !!StartIcon || !!avatar || !!startContent || checkbox
+    const hasEndOps = !!endContent || !!switchIndicator
+
+    // 名字後面 / 第二行行尾(BL-370;row-suffix.spec.md「列後面的東西:三個位置」):交給 ItemContent 的同名參數排。
+    // 有第二行行尾時,第一行行尾(`tag`,以及第 1 題排在它右邊的操作)也進 ItemContent —— 兩個行尾才在同一欄、右緣對成一直線;
+    // 沒有第二行行尾的列 DOM 與修前相同(`tag` 照舊住下面的後綴容器)。停用時這些位置跟後綴容器一樣吃 opacity-disabled。
+    const present = (node: React.ReactNode) => node != null && node !== false
+    const dim = (node: React.ReactNode) =>
+      disabled && present(node) ? <span className="inline-flex items-center gap-2 opacity-disabled">{node}</span> : node
+    const lineEndsInContent = !!description && present(descriptionLineEndContent)
+
     // 列尾盒裡有 > 24px 的東西(欄位高的下拉等)+ 說明 → 列尾也對兩行字中間,不論前綴(row-suffix.spec.md「列尾對哪裡」;BL-449)
     const rowEndRef = React.useRef<HTMLDivElement | null>(null)
-    const rowEndTall = useRowEndTall(rowEndRef, !!description && (!!endContent || !!switchIndicator))
+    const rowEndTall = useRowEndTall(rowEndRef, !!description && hasEndOps && !(lineEndsInContent && isBlockAlign))
     const blockRowEnd = isBlockAlign || (rowEndTall && !!description)
     // 整列的操作 / 控制(快捷鍵、箭頭、值、開關…)。放哪照 row-suffix.spec.md「一翻兩瞪眼:這樣東西放哪」:
-    // 大前綴或大列尾 + 說明的列又有 `tag`(第一行行尾)→ 列尾會和它不同高 → 排在第一行行尾、`tag` 的右邊(第 1 題);其餘 → 列尾(第 2 題)
-    const hasRowEnd = (!!endContent || !!switchIndicator) && !(blockRowEnd && !!tag)
+    // 大前綴或大列尾 + 說明的列又有 `tag`(第一行行尾)→ 列尾會和它不同高 → 排在第一行行尾、`tag` 的右邊(第 1 題);其餘 → 列尾(第 2 題)。
+    // 有第二行行尾時右邊一定看得到第 3 題的東西 → 大前綴的列不放列尾、操作排第一行行尾(第 1 題),不論有沒有 `tag`;
+    // 這時「要不要列尾」只看前綴、不量列尾 —— 量列尾要先畫出列尾盒,盒畫不畫又取決於量到的結果,會來回跳。
+    // 小前綴的列放了比 24 高的列尾又放行尾,是「一條限制」那張表的誤用(比 24 高的控件 + 要比較的東西 → 這一列不放行尾),不另排。
+    const hasRowEnd = lineEndsInContent ? hasEndOps && !isBlockAlign : hasEndOps && !(blockRowEnd && !!tag)
 
     // 列尾只有一顆滑過才出現的後綴(見下方後綴容器處的說明;停用的列照舊包容器,吃容器的 opacity-disabled)
-    const hoverRevealEnd = !tag && !switchIndicator && !disabled && React.isValidElement<ItemSuffixProps>(endContent)
+    const hoverRevealEnd = hasRowEnd && !tag && !switchIndicator && !disabled && React.isValidElement<ItemSuffixProps>(endContent)
       && endContent.type === ItemSuffix && endContent.props.hoverReveal === true
       ? endContent : null
 
@@ -314,6 +342,21 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     // 就是 Avatar / Separator / item-anatomy 展示頁的靜態預覽 —— 前者的滑過與游標由外層畫(DropdownMenu / CommandItem 都把本節點
     // 的底色蓋成透明;cmdk 的選項游標原本就由這裡給,`[[cmdk-item]_&]` 保留),後者點了沒反應就不該變色、不該出手指。
     const interactive = !isPresentation || !!props.onClick
+
+    // 開關外觀的狀態指示(2026-11-27 H41):純視覺,理由同下方 prefix 的 checkbox —— checked 由外層 row 單一 owner
+    // 宣告(Radix menuitemcheckbox),Radix Switch 渲染的是可聚焦的 <button role="switch">,巢狀在互動 row 內 = axe nested-interactive;
+    // aria-hidden 移出無障礙樹 + inert 移出焦點順序(item-anatomy.spec.md「互動 control 在 suffix」的 Switch 實作細節)。
+    // 停用不傳給 Switch:它所在的後綴容器 / 行尾已經 opacity-disabled,再傳 = 透明度疊兩次;一次就等於單獨一顆停用的開關(Switch 停用也是 opacity-disabled)。
+    const switchNode = (
+      <Switch
+        size={sizeKey}
+        checked={checked === true}
+        tabIndex={-1}
+        aria-hidden
+        {...INERT_SPREAD}
+        className="pointer-events-none"
+      />
+    )
 
     return (
       <div
@@ -412,6 +455,11 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           labelTruncate={false}
           labelClassName={cn(labelClampClass || 'break-words', disabled && 'text-fg-disabled')}
           descriptionClassName={cn(descClampClass || 'break-words')}
+          labelEndContent={dim(labelEndContent)}
+          labelLineEndContent={lineEndsInContent ? dim(hasRowEnd ? tag : present(tag) || hasEndOps ? <>{tag}{endContent}{switchIndicator && switchNode}</> : undefined) : undefined}
+          descriptionLineEndContent={lineEndsInContent ? dim(descriptionLineEndContent) : undefined}
+          // 行尾是這一列最右端的東西(後面沒有常駐的列尾)→ 與字的最小距離 = 本列右內距(同列尾;row-suffix.spec.md「列的右端後綴與內容的最小距離」)
+          rowPaddingEnd={lineEndsInContent && (!hasRowEnd || hoverRevealEnd) ? MENU_ITEM_PX : undefined}
         />
 
         {hoverRevealEnd ? (
@@ -419,7 +467,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           // 那層有自己的補距、又吃列的 gap,包著的話後綴收起(寬 0)時那段仍佔位,字提早截斷(BL-221;row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
           // 與內容的最小距離改由它自己的 rowPaddingEnd 給(同一個運算式 MENU_ITEM_PX),只在出現時才佔。
           React.cloneElement(hoverRevealEnd, { rowPaddingEnd: hoverRevealEnd.props.rowPaddingEnd ?? MENU_ITEM_PX })
-        ) : (tag || endContent || switchIndicator) && (
+        ) : (lineEndsInContent ? hasRowEnd : (tag || endContent || switchIndicator)) && (
           // @row-slot-handcraft-allow: MenuItem 自身即 row primitive（item-anatomy Family 1 owner），此 tag/endContent 容器是 MenuItem 自有 suffix slot 實作，非外部 consumer hand-craft → 不再 wrap ItemSuffix
           // 這是列的右端後綴:與內容的最小距離 = 本列的右內距(2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)。
           // 傳的是 cva 寫內距的同一個運算式(MENU_ITEM_PX),容器換 `--item-px`(Command `gutter="surface"` 等)時一起動;
@@ -438,22 +486,9 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
             )}
             style={rowEndSuffixStyle(MENU_ITEM_PX)}
           >
-            {tag}
+            {!lineEndsInContent && tag}
             {endContent}
-            {switchIndicator && (
-              // 開關外觀的狀態指示(2026-11-27 H41):純視覺,理由同上方 prefix 的 checkbox —— checked 由外層 row 單一 owner
-              // 宣告(Radix menuitemcheckbox),Radix Switch 渲染的是可聚焦的 <button role="switch">,巢狀在互動 row 內 = axe nested-interactive;
-              // aria-hidden 移出無障礙樹 + inert 移出焦點順序(item-anatomy.spec.md「互動 control 在 suffix」的 Switch 實作細節)。
-              // 停用不傳給 Switch:這個 suffix 容器已經 opacity-disabled,再傳 = 透明度疊兩次;一次就等於單獨一顆停用的開關(Switch 停用也是 opacity-disabled)。
-              <Switch
-                size={sizeKey}
-                checked={checked === true}
-                tabIndex={-1}
-                aria-hidden
-                {...INERT_SPREAD}
-                className="pointer-events-none"
-              />
-            )}
+            {switchIndicator && switchNode}
           </div>
         )}
       </div>
