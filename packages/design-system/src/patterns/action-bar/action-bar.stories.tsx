@@ -14,10 +14,11 @@ import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup, ButtonDivider } from '@/design-system/components/Button/button-group'
 import { Alert } from '@/design-system/components/Alert/alert'
 import {
-  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator,
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuItem,
   DropdownMenuRadioGroup, DropdownMenuRadioItem,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { useOverflowCollapse } from '@/design-system/hooks/use-overflow-items'
+import { Toolbar, ToolbarGroup, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
 import { Select } from '@/design-system/components/Select/select'
 import {
   Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverTitle, PopoverBody,
@@ -588,6 +589,20 @@ function TitleRow({ title, subject, actions, titleMin = TITLE_ROW_TITLE_MIN, tab
   )
 }
 
+/** 「群組溢出」範例的格式群(切換鈕)與插入群;priority 是示範【AI 推導】:群組代表(粗體、核取方塊)最高、越後面越早收 */
+const RICH_TEXT_FORMAT_TOGGLES: { label: string; icon: LucideIcon; priority: number }[] = [
+  { label: '粗體', icon: Bold, priority: 3 },
+  { label: '斜體', icon: Italic, priority: 2 },
+  { label: '底線', icon: Underline, priority: 1 },
+]
+const RICH_TEXT_INSERT_ACTIONS: { label: string; icon: LucideIcon; priority: number }[] = [
+  { label: '核取方塊', icon: CheckSquare, priority: 5 },
+  { label: '圖片', icon: ImageIcon, priority: 4 },
+  { label: '提及', icon: AtSign, priority: 3 },
+  { label: '表情', icon: Smile, priority: 2 },
+  { label: '連結', icon: Link2, priority: 1 },
+]
+
 export const Overflow: Story = {
   name: '溢出機制',
   render: () => (
@@ -622,27 +637,32 @@ export const Overflow: Story = {
         title="群組溢出（例外）— 各群組各自管理，只在合併選單會讓使用者困惑時才用"
         note="當多個群組的低頻操作領域差異大到「放進同一個選單使用者會搞不清這是哪個群組的」時，才讓各群組各自管理溢出。每個群組溢出的右側必須加分隔線（群組溢出邊界）。以 Rich Text Editor 為例：文字格式、插入元素、歷史操作三個群組功能差異極大，合併選單語意混亂"
       >
+        {/* 2026-12-19 BL-633:用 DS 的 Toolbar —— 每一組的收合鈕、選單、組與組之間的分隔線由 Toolbar 放;
+            空間不夠時照第七節收(格式 / 插入群收進自己的收合鈕,群組代表留著);整條工具列一個 Tab 停點,← → 換鈕 */}
         <ToolbarFrame>
-          <ButtonGroup>
-            {/* 群組 A：文字格式 + 溢出 */}
-            <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Bold} aria-label="粗體" pressed={on} onClick={flip} />}</Toggle>
-            <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Italic} aria-label="斜體" pressed={on} onClick={flip} />}</Toggle>
-            <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Underline} aria-label="底線" pressed={on} onClick={flip} />}</Toggle>
-            {/* 這條編輯器工具列靠左 → 群組溢出選單 align="start"(elevation.spec.md「擺放」第 2 條;DemoMenu 預設 end 給列尾溢出) */}
-            <DemoMenu align="start" items={['套用刪除線', '套用程式碼格式']}><Button variant="text" size="sm" iconOnly startIcon={ChevronDown} aria-label="更多格式" /></DemoMenu>
-            <ButtonDivider />
-            {/* 群組 B：插入元素（無溢出，全部攤開） */}
-            <Button variant="text" size="sm" iconOnly startIcon={CheckSquare} aria-label="核取方塊" />
-            <Button variant="text" size="sm" iconOnly startIcon={ImageIcon} aria-label="圖片" />
-            <Button variant="text" size="sm" iconOnly startIcon={AtSign} aria-label="提及" />
-            <Button variant="text" size="sm" iconOnly startIcon={Smile} aria-label="表情" />
-            <Button variant="text" size="sm" iconOnly startIcon={Link2} aria-label="連結" />
-            <DemoMenu align="start" items={['插入表格', '插入分隔線']}><Button variant="text" size="sm" iconOnly startIcon={Plus} aria-label="更多插入" /></DemoMenu>
-            <ButtonDivider />
-            {/* 群組 C：歷史操作（無溢出） */}
-            <Button variant="text" size="sm" iconOnly startIcon={Undo2} aria-label="復原" />
-            <Button variant="text" size="sm" iconOnly startIcon={Redo2} aria-label="重做" />
-          </ButtonGroup>
+          <Toolbar aria-label="訊息格式">
+            {/* 群組 A：文字格式 + 溢出(常駐:刪除線、程式碼格式本來就收在選單裡) */}
+            <ToolbarGroup overflow={{ label: '更多格式', icon: ChevronDown, children: [<DropdownMenuItem key="strike">套用刪除線</DropdownMenuItem>, <DropdownMenuItem key="code">套用程式碼格式</DropdownMenuItem>] }}>
+              {RICH_TEXT_FORMAT_TOGGLES.map((t) => (
+                <ToolbarItem key={t.label} priority={t.priority} menuItem={<DropdownMenuItem startIcon={t.icon}>{t.label}</DropdownMenuItem>}>
+                  {({ itemProps }) => <Toggle>{(on, flip) => <Button {...itemProps} variant="text" size="sm" iconOnly startIcon={t.icon} aria-label={t.label} pressed={on} onClick={flip} />}</Toggle>}
+                </ToolbarItem>
+              ))}
+            </ToolbarGroup>
+            {/* 群組 B：插入元素(全部攤開;放不下時從尾端收進 +) */}
+            <ToolbarGroup overflow={{ label: '更多插入', icon: Plus, children: [<DropdownMenuItem key="table">插入表格</DropdownMenuItem>, <DropdownMenuItem key="hr">插入分隔線</DropdownMenuItem>] }}>
+              {RICH_TEXT_INSERT_ACTIONS.map((a) => (
+                <ToolbarItem key={a.label} priority={a.priority} menuItem={<DropdownMenuItem startIcon={a.icon}>{a.label}</DropdownMenuItem>}>
+                  <Button variant="text" size="sm" iconOnly startIcon={a.icon} aria-label={a.label} />
+                </ToolbarItem>
+              ))}
+            </ToolbarGroup>
+            {/* 群組 C：歷史操作(無溢出;高頻,不包 ToolbarItem = 不收) */}
+            <ToolbarGroup>
+              <Button variant="text" size="sm" iconOnly startIcon={Undo2} aria-label="復原" />
+              <Button variant="text" size="sm" iconOnly startIcon={Redo2} aria-label="重做" />
+            </ToolbarGroup>
+          </Toolbar>
         </ToolbarFrame>
         <ExampleCaption>格式群組有溢出；插入群組全部攤開；歷史群組無溢出。各群組依自身低頻操作決定是否需要溢出。</ExampleCaption>
       </TutorialRule>
@@ -861,15 +881,15 @@ export const DismissVsDanger: Story = {
 }
 
 /* ── 收合量測(test-only)── 客服回覆編輯器的富文字工具列,群組溢出(action-bar.spec.md 第六節)+ 空間不足時的降級(第七節)。
-   量法是公開 hook `useOverflowCollapse`(hooks/use-overflow-items.ts):格式 / 插入 / 段落三群各自一顆觸發鈕,
+   做法是 DS 的 `Toolbar`(patterns/action-bar/toolbar.tsx,2026-12-19 BL-633;量法仍是 hooks/use-overflow-items.ts `useOverflowCollapse`):格式 / 插入 / 段落三群各自一顆觸發鈕,
    「全螢幕」是單一按鈕的群組(第七節第 3 條:不需要溢出,空間極端不足時整個隱藏,它左邊那條分隔線一起藏)。
    誰先收(priority,數字越大越晚收)由產品決定;這裡的值是示範【AI 推導】:插入群的低頻項 0 → 格式群的低頻項 1 → 各群次要項 2–4
    → 全螢幕 5 → 群組代表 6(第七節的順序:先收各群低頻項、再收到只剩群組代表、單一按鈕的群組在極窄時整個隱藏)。
-   閘 scripts/gates/browser/action-bar-toolbar-invariant.mjs「收合」段改第一個 [data-collapse-frame] 的寬逐格量:
+   閘 scripts/gates/browser/action-bar-toolbar-invariant.mjs「收合」段改第一個 [data-collapse-frame] 的寬逐格量(讀 Toolbar 蓋的 data-toolbar-*):
    全部放得下 → 不收、沒有觸發鈕;放不下 → 依 priority 收、收了東西的那一組才出觸發鈕、再放回一顆就放不下。
    2026-11-29(BL-040):有觸發鈕的群組留一顆代表(priority 最高的,第七節第 2 條)—— 極窄時不會剩觸發鈕夾在兩條線之間;
-   段落群的觸發鈕常駐(registerTrigger(group, { pinned: true }):標題 / 程式碼區塊這些低頻樣式本來就收在選單裡,放不下時同一群再收進同一個選單)【AI 推導:示範】;
-   能收的都收了仍放不下 → 工具列帶 data-collapse-overflowing(hook 的 overflowsAfterCollapse,窄寬怎麼辦由產品決定)。 */
+   段落群的觸發鈕常駐(ToolbarGroup overflow 給 children = hook registerTrigger(group, { pinned: true }):標題 / 程式碼區塊這些低頻樣式本來就收在選單裡,放不下時同一群再收進同一個選單)【AI 推導:示範】;
+   能收的都收了仍放不下 → 工具列帶 data-toolbar-overflowing(hook 的 overflowsAfterCollapse,窄寬怎麼辦由產品決定)。 */
 interface RichTextAction { id: string; label: string; icon: LucideIcon; priority: number }
 interface RichTextGroup { group: string; actions: RichTextAction[]; trigger?: { label: string; icon: LucideIcon; pinned?: boolean; permanent?: string[] } }
 const RICH_TEXT_GROUPS: RichTextGroup[] = [
@@ -903,43 +923,32 @@ const RICH_TEXT_GROUPS: RichTextGroup[] = [
   },
   { group: 'fullscreen', actions: [{ id: 'fullscreen', label: '全螢幕編輯', icon: Maximize2, priority: 5 }] },
 ]
-const RICH_TEXT_ACTIONS = RICH_TEXT_GROUPS.flatMap((g) => g.actions)
-const RICH_TEXT_OFFSET = RICH_TEXT_GROUPS.map((_, gi) => RICH_TEXT_GROUPS.slice(0, gi).reduce((sum, g) => sum + g.actions.length, 0))
 
 // @overlay-open-skip: 收合量測是 test-only 的寬度量測 story,量的是工具列本身(哪些鈕收起、哪一組出觸發鈕);觸發鈕的選單預設打開會 portal 蓋住被量的工具列,
 // 而且收起時才有內容、寬度足時觸發鈕根本不出現。選單打開的樣子由 dropdown-menu.stories.tsx 負責。
+// 2026-12-19 BL-633:改用 DS 的 Toolbar(toolbar.tsx)—— 產品只給分群、priority、收起時的選單項;觸發鈕、選單、分隔線、整組藏線都由 Toolbar 做。
+// 閘讀 Toolbar 自己蓋的 data-toolbar-*(項目 / priority / 群組 / 觸發鈕 / 藏線的分隔線 / 收完仍放不下),量到的行為與改用前同一份(hook 沒動)。
 function CollapsingRichTextToolbar() {
-  const { containerRef, registerItem, registerTrigger, registerDivider, overflowIndicesOf, overflowsAfterCollapse } = useOverflowCollapse<HTMLDivElement>()
   return (
     <ChromeHeader>
-      <ButtonGroup ref={containerRef} className="flex-1 min-w-0" data-collapse-toolbar="" data-collapse-overflowing={overflowsAfterCollapse ? '' : undefined}>
-        {RICH_TEXT_GROUPS.map((g, gi) => (
-          <Fragment key={g.group}>
-            {/* 群組之間的線:前一組有觸發鈕 → 第五節理由 1(群組溢出右側必加);沒出觸發鈕時兩側都是無框圖示鈕 → 理由 2。
-                單一按鈕的群組(沒有觸發鈕)整組收起時,這條線交給 hook 一起藏(不留在列尾變成孤立的線) */}
-            {gi > 0 && <ButtonDivider ref={g.trigger ? undefined : registerDivider(g.group)} data-collapse-divider={g.trigger ? undefined : g.group} />}
-            {g.actions.map((a, j) => (
-              <Button key={a.id} ref={registerItem(RICH_TEXT_OFFSET[gi] + j, { priority: a.priority, group: g.group })}
-                variant="text" size="sm" iconOnly startIcon={a.icon} aria-label={a.label}
-                data-collapse-item={RICH_TEXT_OFFSET[gi] + j} data-collapse-priority={a.priority} data-collapse-group={g.group} />
+      <Toolbar aria-label="回覆格式" data-collapse-toolbar="">
+        {RICH_TEXT_GROUPS.map((g) => (
+          // 群組之間的線由 Toolbar 放:前一組有觸發鈕 → 第五節理由 1;沒出觸發鈕時兩側都是無框圖示鈕 → 理由 2;
+          // 單一按鈕的群組(沒有觸發鈕)整組收起時,前面那條線一起藏
+          <ToolbarGroup key={g.group}
+            overflow={g.trigger && {
+              label: g.trigger.label, icon: g.trigger.icon,
+              // 常駐觸發鈕:常駐項目在前,收起的項目接在後面(Toolbar 放分隔線)
+              children: g.trigger.pinned ? g.trigger.permanent?.map((label) => <DropdownMenuItem key={label}>{label}</DropdownMenuItem>) : undefined,
+            }}>
+            {g.actions.map((a) => (
+              <ToolbarItem key={a.id} priority={a.priority} menuItem={<DropdownMenuItem startIcon={a.icon}>{a.label}</DropdownMenuItem>}>
+                <Button variant="text" size="sm" iconOnly startIcon={a.icon} aria-label={a.label} />
+              </ToolbarItem>
             ))}
-            {g.trigger && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button ref={registerTrigger(g.group, { pinned: g.trigger.pinned })} variant="text" size="sm" iconOnly startIcon={g.trigger.icon} aria-label={g.trigger.label}
-                    data-collapse-trigger={g.group} data-collapse-pinned={g.trigger.pinned ? '' : undefined} />
-                </DropdownMenuTrigger>
-                {/* 工具列靠左 → align="start"(同上方「群組溢出」範例)。常駐觸發鈕:常駐項目在前,收起的項目接在後面 */}
-                <DropdownMenuContent align="start">
-                  {g.trigger.permanent?.map((label) => <DropdownMenuItem key={label}>{label}</DropdownMenuItem>)}
-                  {g.trigger.permanent && overflowIndicesOf(g.group).length > 0 && <DropdownMenuSeparator />}
-                  {overflowIndicesOf(g.group).map((i) => <DropdownMenuItem key={RICH_TEXT_ACTIONS[i].id}>{RICH_TEXT_ACTIONS[i].label}</DropdownMenuItem>)}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-          </Fragment>
+          </ToolbarGroup>
         ))}
-      </ButtonGroup>
+      </Toolbar>
     </ChromeHeader>
   )
 }
@@ -977,33 +986,26 @@ const ISSUE_TOOLBAR_ACTIONS: IssueToolbarAction[] = [
 // @overlay-open-skip: 收文字量測是 test-only 的寬度量測 story,量的是工具列本身(哪些鈕只剩圖示、哪些收起);「…」的選單預設打開會 portal 蓋住被量的工具列,
 // 而且收起時才有內容、寬度足時觸發鈕根本不出現。選單打開的樣子由 dropdown-menu.stories.tsx 負責。
 function LabelCollapsingIssueToolbar() {
-  const { containerRef, registerItem, registerTrigger, overflowIndices, iconOnlyIndices, overflowsAfterCollapse } = useOverflowCollapse<HTMLDivElement>()
+  // 2026-12-19 BL-633:改用 DS 的 Toolbar(末端溢出模式:沒有任何一組給 overflow → 末端「⋯」由 Toolbar 接上,收了東西才出現)
   return (
     <ChromeHeader>
       <span className="shrink-0 mr-[var(--layout-space-loose)] text-body-lg font-medium text-foreground">議題</span>
-      <ButtonGroup ref={containerRef} className="flex-1 min-w-0 justify-end" data-label-toolbar="" data-label-overflowing={overflowsAfterCollapse ? '' : undefined}>
-        {ISSUE_TOOLBAR_ACTIONS.map((a, i) => {
-          const iconOnly = iconOnlyIndices.includes(i)
-          return (
-            <Button key={a.id} ref={registerItem(i, { priority: a.priority, iconOnlyFallback: a.iconOnlyFallback })}
-              variant={a.variant} size="sm" startIcon={a.icon} iconOnly={iconOnly} aria-label={iconOnly ? a.label : undefined} onClick={done(a.done, a.doneVariant)}
-              data-label-item={i} data-label-priority={a.priority} data-label-fallback={a.iconOnlyFallback ? '' : undefined} data-label-text={a.label}>
-              {iconOnly ? null : a.label}
-            </Button>
-          )
-        })}
+      <Toolbar aria-label="議題操作" className="justify-end" data-label-toolbar="">
+        {ISSUE_TOOLBAR_ACTIONS.map((a, i) => (
+          <ToolbarItem key={a.id} priority={a.priority} fallback={a.iconOnlyFallback ? 'iconOnly' : undefined}
+            menuItem={<DropdownMenuItem startIcon={a.icon} onSelect={done(a.done, a.doneVariant)}>{a.label}</DropdownMenuItem>}>
+            {({ iconOnly, itemProps }) => (
+              <Button {...itemProps}
+                variant={a.variant} size="sm" startIcon={a.icon} iconOnly={iconOnly} aria-label={iconOnly ? a.label : undefined} onClick={done(a.done, a.doneVariant)}
+                data-label-item={i} data-label-priority={a.priority} data-label-fallback={a.iconOnlyFallback ? '' : undefined} data-label-text={a.label}>
+                {iconOnly ? null : a.label}
+              </Button>
+            )}
+          </ToolbarItem>
+        ))}
+        {/* 工具操作本來就只有圖示、不包 ToolbarItem = 不收(第七節第 2 條) */}
         <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入議題清單')} data-label-tool="" />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button ref={registerTrigger()} variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" data-label-trigger="" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {overflowIndices.map((i) => (
-              <DropdownMenuItem key={ISSUE_TOOLBAR_ACTIONS[i].id} onSelect={done(ISSUE_TOOLBAR_ACTIONS[i].done, ISSUE_TOOLBAR_ACTIONS[i].doneVariant)}>{ISSUE_TOOLBAR_ACTIONS[i].label}</DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </ButtonGroup>
+      </Toolbar>
     </ChromeHeader>
   )
 }

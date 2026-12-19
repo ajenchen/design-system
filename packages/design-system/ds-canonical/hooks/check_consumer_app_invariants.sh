@@ -10,7 +10,8 @@
 # 各規則跑在 pipeline 子 shell:規則內 exit 不中斷其他規則;任一 exit 2 → 整體 exit 2。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/references/build-ui-canonicals.md#既有 DS 元件 / primitive 優先消費 「任何視覺 / 行為命中既有元件 → 必消費,不 hand-craft raw HTML 繞過」 sha:32e59bcb8797
+# @implements packages/design-system/ds-canonical/references/build-ui-canonicals.md#既有 DS 元件 / primitive 優先消費 「任何視覺 / 行為命中既有元件 → 必消費,不 hand-craft raw HTML 繞過」 sha:6cf42f97ab27
+# @implements-reviewed 2026-12-19: 「既有 DS 元件 / primitive 優先消費」對照表多一列(一列操作按鈕 → <Toolbar>,BL-633);本 hook 判的是手刻 raw 元素,判定不用改
 # @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」 sha:3de9e8b6b0cf
 # @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Consumer 紀律 「❌ 禁:`sidebar={<div>...</div>}`(應傳 `<Sidebar>` primitive,確保視覺 SSOT」 sha:bba0b8aaa033
 # @implements-reviewed 2026-12-11: 同段 AppShellAside 標頭那條 ❌ 改成「分頁走 `tabsSlot`、右側操作走 `actions`」(BL-427,原本禁標頭放 actions);本檔宣告的是同段「slot 必餵 DS 元件」那條(sidebar / aside 不准餵 raw div),判定不用改

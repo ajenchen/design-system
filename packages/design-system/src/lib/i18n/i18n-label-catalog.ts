@@ -126,6 +126,7 @@ export interface I18nLabelCatalog {
     slot: (fullDate: string, time: string) => string
     today: string
     todayPrefix: string
+    toolbar: string
     toolbarMore: string
     viewAgenda: string
     viewDay: string
@@ -538,6 +539,9 @@ export interface I18nLabelCatalog {
   toast: {
     announcementSeparator: string
     containerAriaLabel: string
+  }
+  toolbar: {
+    more: string
   }
   'tree-view': {
     blocked: (args: { reason: 'top' | 'bottom' | 'root' | 'not-folder'; label: string; targetLabel?: string }) => string

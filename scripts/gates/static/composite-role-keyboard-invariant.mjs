@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鐵律:宣告了 composite 角色,就必須真的實作那套鍵盤 「**只寫角色、不接方向鍵 = 對輔助科技的空頭承諾**」 sha:141ba1cd59bc
+// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鐵律:宣告了 composite 角色,就必須真的實作那套鍵盤 「**只寫角色、不接方向鍵 = 對輔助科技的空頭承諾**」 sha:8bb940eec698
+// @implements-reviewed 2026-12-19: 鐵律那句的角色清單加了 role="toolbar"(BL-633「工具列:整條一站 + ← →」),本檔 COMPOSITE_ROLES 同步加 toolbar、證據多認 useToolbarKeyboard,selftest 加「只寫 toolbar 必紅 / 接了必綠」兩格
 /**
  * @gate-contract
  *   保證: 任何宣告 composite 角色(grid/listbox/tree/tablist/menu/menubar/radiogroup/treegrid)的檔案,同檔案裡拿得出方向鍵或焦點管理的證據;拿不出來就是對輔助科技的空頭承諾
@@ -34,9 +35,14 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 
-/** WAI-ARIA 1.2 的 composite 家族 + APG「Developing a Keyboard Interface」列出需要 managing focus 的 pattern。 */
+/**
+ * WAI-ARIA 1.2 的 composite 家族 + APG「Developing a Keyboard Interface」列出需要 managing focus 的 pattern。
+ * `toolbar`(2026-12-19 BL-633 加):APG Toolbar「Tab and Shift + Tab: Move focus into and out of the toolbar.」+ ← → 換控件
+ * (https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/);DS 規則 keyboard-model-canonical.md「工具列:整條一站 + ← →」。
+ * 下游回報過的形狀就是 `<div role="toolbar">{tools.map(…)}</div>` 每顆一站(BL-633 evidence[12])。
+ */
 const COMPOSITE_ROLES = Object.freeze([
-  'grid', 'listbox', 'tree', 'tablist', 'menu', 'menubar', 'radiogroup', 'treegrid',
+  'grid', 'listbox', 'tree', 'tablist', 'menu', 'menubar', 'radiogroup', 'treegrid', 'toolbar',
 ])
 
 /**
@@ -49,7 +55,7 @@ const ROLE_RE = new RegExp(
 )
 
 /** 鍵盤/焦點管理存在的證據。任一命中即算有人負責。 */
-const EVIDENCE_RE = /onKeyDown|addEventListener\(\s*['"`]keydown|aria-activedescendant|RovingFocus|useRovingTabIndex|tabIndex\s*=\s*\{?\s*-1|KeyboardEvent/
+const EVIDENCE_RE = /onKeyDown|addEventListener\(\s*['"`]keydown|aria-activedescendant|RovingFocus|useRovingTabIndex|useToolbarKeyboard|tabIndex\s*=\s*\{?\s*-1|KeyboardEvent/
 
 /** 逐行 escape:同一行或上一行寫明理由。 */
 const ESCAPE_RE = /@composite-role-allow/
@@ -157,8 +163,22 @@ function selftest() {
       <Bad note="一排 MenuItem 塞進 Popover 會失去 menu 語意（role='menu' 缺失）" />
     )
   `
+  // 工具列(2026-12-19 BL-633):下游回報的形狀 = 只寫 role="toolbar"、每顆一站 → 紅;接了共用的工具列鍵盤 → 綠
+  const toolbarBare = `
+    export const RichTextToolbar = ({ tools }) => (
+      <div role="toolbar" aria-label="格式">{tools.map((t) => <Button key={t.id} />)}</div>
+    )
+  `
+  const toolbarWired = `
+    const keyboard = useToolbarKeyboard()
+    export const RichTextToolbar = ({ tools }) => (
+      <div role="toolbar" aria-label="格式" ref={keyboard.ref}>{tools.map((t) => <Button key={t.id} />)}</div>
+    )
+  `
   const cases = [
     ['只寫角色、沒有任何鍵盤證據 → 必須紅', bad, 1],
+    ['只寫 role="toolbar"、每顆一站(BL-633 下游形狀)→ 必須紅', toolbarBare, 1],
+    ['role="toolbar" 接了 useToolbarKeyboard → 必須綠', toolbarWired, 0],
     ['同檔有 onKeyDown / activedescendant → 必須綠', good, 0],
     ['帶逐行 escape 註解 → 必須綠', escaped, 0],
     ['寫成 role={role} 的預設值形式 → 仍要抓到(只認雙引號會漏)', braced, 1],

@@ -27,6 +27,7 @@
 | 浮層(彈出資訊) | `<div className="absolute bg-white shadow p-3">...</div>` | `<Popover>` / `<HoverCard>` / `<Tooltip>`(視語義選) |
 | 浮層 media + title + description + actions | 自組 `<div>` 結構 | `<Coachmark>` 或 `<Dialog>`(視是否阻斷) |
 | 固定高度 chrome header(toolbar / page top bar / panel 標題列)| 自組 `<div className="flex h-12 items-center border-b px-4">...</div>` | `<ChromeHeader>`(消費 header-canonical;或在 `<AppShell header={...}>` slot 傳它)|
+| 一列操作按鈕(富文字工具列、標題列右側操作、看板 / 表格上方的工具鈕) | `<div role="toolbar">{tools.map((t) => <Button/>)}</div>`(每顆一個 Tab 停點、宣告了工具列卻沒有方向鍵)/ 自己接 `useOverflowCollapse` 逐顆登記、自畫收合鈕與選單 | `<Toolbar aria-label>` + `<ToolbarGroup>` + `<ToolbarItem priority menuItem>`(`patterns/action-bar/toolbar.tsx`,2026-12-19 BL-633:放不下自動收合、群組分隔線、整條一站 + ← →;規則 `patterns/action-bar/action-bar.spec.md` 第五到七節)|
 
 ### Native table 語意分類：app data grid vs rich-text document
 

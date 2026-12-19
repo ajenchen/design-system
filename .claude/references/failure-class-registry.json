@@ -2186,7 +2186,7 @@
   {"ref":"packages/design-system/src/components/Button/button.spec.md#狀態疊加(開啟中 / pressed / aria-disabled)","sha":"70da39e14d87","quote":"與原生 `disabled` 同樣不給回饋,差別在 Tab 停得到、聚焦也出 Tooltip、讀屏念原因(兩者都保留指標事件 —— `button.tsx` 基底 class 旁 2026-09-29 那段註解;`disabledReason` 的停用鈕就是這一列,見「disabled」段)。","reason":"aria-disabled 那列跟原生 disabled 的對照與出處(0.1.0-beta.168 相似 bug 補掃更正);其中 Tab 停得到、聚焦出 Tooltip、讀屏念原因由 disabled-reason-invariant BTN 格守(那支的 @implements),「同樣不給回饋」與括號內的出處沒有另外可判的條件"},
   {"ref":"packages/design-system/src/components/Tooltip/tooltip.spec.md#觸發點是停用的控件(2026-11-26,只放指向)","sha":"65e80ab0d578","reason":"只放指向的段:按鈕的做法與行為住在 button.spec.md「狀態疊加」aria-disabled 那列(disabled-reason-invariant BTN 格量 Tab 停得到、聚焦出 Tooltip、讀屏念原因)、欄位住在 field-controls.spec.md「disabled 的停用原因」;本段自己沒有另外可判的條件(0.1.0-beta.168 相似 bug 補掃更正原生停用的理由時判)"},
   {"ref":"packages/design-system/src/components/Tooltip/tooltip.spec.md#禁止事項","sha":"8b7924d4be10","reason":"給使用端的寫法提醒,目前沒有檢查量使用端程式碼(掛在原生停用元素、重複 label、放互動元素、當唯一載體、個別延遲、截斷、空內容);空內容時元件不掛浮層的元件行為住在「邊界狀態」段(0.1.0-beta.168 相似 bug 補掃更正第一條理由時判)"},
-  {"ref":"packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#a11y 預設","sha":"dce0cd2f4cab","reason":"元件預設行為(role=\"group\"、aria-live、清除鈕名稱、Esc、焦點接力)由 bulk-action-bar.tsx 實作,目前沒有檢查宣告這一段;停用動作說明原因的行為由 Button disabledReason 提供(disabled-reason-invariant BTN 格量的是 Button 本身);「不要自己包 Tooltip」是給使用端的寫法提醒(0.1.0-beta.168 相似 bug 補掃更正那句理由時判)"},
+  {"ref":"packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#a11y 預設","sha":"a6c90d879fcf","reason":"元件預設行為(3 顆以上 role=\"toolbar\"、不足 role=\"group\"、aria-live、清除鈕名稱、Esc、焦點接力)由 bulk-action-bar.tsx 實作;工具列鍵盤(整條一站、← → / Home / End)由共用的 useToolbarKeyboard 給,判定表與「BulkActionBar 接共用的 useToolbarKeyboard」宿主檢查在 scripts/tests/test-roving-list-keyboard.mjs(宣告的是 keyboard-model-canonical.md「工具列」節,不是這一段);停用動作說明原因的行為由 Button disabledReason 提供(disabled-reason-invariant BTN 格量的是 Button 本身);「不要自己包 Tooltip」是給使用端的寫法提醒(2026-12-19 BL-633 改 role 時重判)"},
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#定位",
   "sha": "29e666c91394",
@@ -2302,31 +2302,31 @@
  },
  {
   "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末)",
-  "sha": "f6d962b5e4b8",
+  "sha": "a5a4c851f8a8",
   "quote": "左格寬 = `--sidebar-width-icon`、內容水平置中(跟側欄收合後的圖示同一條垂直線)",
   "reason": "AI 仍要做:左格寬讀 token、內容水平置中是 chrome-header.tsx 左格 class 的字面(w-[var(--sidebar-width-icon)] justify-center);header-tabs-slot-invariants.mjs H4 只量左格的上下緣、右邊線與連成一線,不量寬與水平位置"
  },
  {
   "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末)",
-  "sha": "f6d962b5e4b8",
+  "sha": "a5a4c851f8a8",
   "quote": "右邊線來自 user 2026-05-21「toggle button的容器右側應該要有分隔線吧該分隔線在sidebar收合時，會跟sidebar右側的分隔線連成一線」(8329015a1 commit 訊息逐字)",
   "reason": "來源紀錄(user 原話與出處 commit),不是要求;要求本身(線從頁首頂畫到底線、收合後接上側欄右邊線)由 header-tabs-slot-invariants.mjs H4 守"
  },
  {
   "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末)",
-  "sha": "f6d962b5e4b8",
+  "sha": "a5a4c851f8a8",
   "quote": "(「3. Vertical rhythm」B 家族)",
   "reason": "指標:置中契約住同檔「3. Vertical rhythm」,由 header-tabs-slot-invariants.mjs 的 H1 / H3 守;這裡不另立要求"
  },
  {
   "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末)",
-  "sha": "f6d962b5e4b8",
+  "sha": "a5a4c851f8a8",
   "quote": "(頁首不知道側欄的狀態,也不該隨它變)",
   "reason": "這句是理由(展開時也整條的原因),不是要求;展開時整條由 header-tabs-slot-invariants.mjs H4 展開那一趟量"
  },
  {
   "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末)",
-  "sha": "f6d962b5e4b8",
+  "sha": "a5a4c851f8a8",
   "quote": "閘:`scripts/gates/browser/header-tabs-slot-invariants.mjs` H4(左格上下緣 + 收合後那一欄逐像素連續)",
   "reason": "指標:指向守這一段的閘,不是要求"
  },
@@ -3894,7 +3894,12 @@
   "sha": "470c266d6d62",
   "rest": true,
   "reason": "引文以外的句子判過、不必另加檢查:改寫的孤立檢查(一顆按鈕兩側都有線時逐條檢查兩條線各自的理由,只有圖示的按鈕幾乎一定有一條沒有理由)與新加的「例外」(沒有外框、字寬固定的下拉按鈕兩側的線都屬理由 2、可以都留,縮成圖示照圖示按鈕判)是 AI 排工具列分隔線時照著判的寫法;機械面只有 action-bar-toolbar-invariant C6 在收合範例裡量「沒有一顆按鈕兩側都是分隔線」,那個範例三群的觸發鈕都只有圖示、沒有這種下拉按鈕,所以判定式不需豁免(該閘檔頭 C6 註解寫明日後範例加入要同時加豁免);test-action-divider-placement 引的「落點歸屬」一字未改(同檔 @implements-reviewed 2026-12-18)(0.1.0-beta.168 isolate 包,user 2026-12-17 定案改這段時判)"
- }
+ },
+  {"ref":"packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#API","sha":"4707b47eb3f6","reason":"API 型別表是給使用端讀的文件;型別本身由 bulk-action-bar.tsx 的 TypeScript 型別與 build:lib 的宣告檔把關,沒有另一支檢查讀這張表(2026-12-19 BL-633 只把 ariaLabel 註解的 role 由 group 改 toolbar 時判)"},
+  {"ref":"packages/design-system/src/components/Calendar/calendar-views.spec.md#API(第二段新增)","sha":"709bec1bf422","reason":"labels 鍵的清單是給使用端讀的文件;每個鍵的型別在 calendar-props.tsx CalendarLabels、預設值與英文版由 i18n-label-catalog.mjs 產的字表把關(2026-12-19 BL-633 加 toolbar 一鍵時判)"},
+  {"ref":"packages/design-system/src/components/Calendar/calendar.spec.md#A11y 預設","sha":"daf10efbf961","reason":"A11y 預設各條由 calendar.tsx 實作;其中工具列的 role=\"toolbar\"、名稱與整條一站的鍵盤由 calendar-toolbar-parts-invariant.mjs TB1–TB4 量(宣告在 calendar-parts.spec.md「鍵盤 = 工具列的」一條),格陣鍵盤由 calendar 的閘量,這一段本身沒有另一支檢查宣告(2026-12-19 BL-633 加工具列兩條時判)"},
+  {"ref":"packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#A11y 預設","sha":"a8ade81de532","reason":"單選分段的鍵盤由 Radix ToggleGroup 實作;「放在工具列裡」那一條的接線(ToolbarRadiosContext → rovingFocus={false} + data-toolbar-radios)由 scripts/tests/test-roving-list-keyboard.mjs 的原始碼檢查守、在行事曆工具列上的實際按鍵由 calendar-toolbar-parts-invariant.mjs TB3 / TB4 量(兩支宣告的都是 keyboard-model-canonical.md「工具列」節,不是這一段)(2026-12-19 BL-633 判)"},
+  {"ref":"packages/design-system/src/patterns/action-bar/action-bar.spec.md#邊界與分權","sha":"ff573897c2c4","reason":"分權說明(本 pattern 是組合指南、runtime 件是 toolbar.tsx 的 Toolbar),不是可判的行為;Toolbar 的行為由第七節與 action-bar-toolbar-invariant.mjs 守(2026-12-19 BL-633 判)"}
  ],
  "frozenListDue": {
   "infra/governance/baseline/a11y-baseline.json#fingerprints": {

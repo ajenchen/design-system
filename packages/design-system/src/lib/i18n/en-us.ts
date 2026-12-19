@@ -168,6 +168,7 @@ export const EN_US_LABELS = {
     // 窄寬的檢視下拉鈕:照 Primer SegmentedControl dropdown 的 `${selected}, ${ariaLabel}`【AI 推導】
     viewSwitchMenu: (viewName) => `${viewName}, View`,
     toolbarMore: 'More actions',
+    toolbar: 'Calendar toolbar',
     viewWeek: 'Week',
     weekGrid: (title) => `Week calendar, ${title}`,
     weekNext: 'Next week',
@@ -631,5 +632,9 @@ export const EN_US_LABELS = {
   toast: {
     announcementSeparator: '. ',
     containerAriaLabel: 'Notifications',
+  },
+  toolbar: {
+    // 同 calendar.toolbarMore(工具列末端「⋯」同一句)
+    more: 'More actions',
   },
 } satisfies I18nLabelCatalog
