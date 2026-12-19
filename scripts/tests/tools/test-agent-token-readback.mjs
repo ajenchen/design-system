@@ -16,6 +16,7 @@ import {
   backfillFirstFailures, firstFailedSteps, firstFailuresProblems, readFirstFailures,
   sessionFillPlan, sessionFillTargets, sessionIdOf, withSession,
   MERGE_PACKAGE_TRAILER, mergePointCoverage, packageTrailerCommits, packageTrailersOf,
+  countCiRounds, fillPendingRounds, formatRounds, readCiRounds, roundRangeOf, roundsReadProblems,
 } from '../../tools/agent-token-readback.mjs'
 import { branchMergeCommits, classifyMergePoints } from '../../lib/defense-health.mjs'
 import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, stepKey } from '../../lib/check-placement.mjs'
@@ -918,5 +919,81 @@ test('G-31 包名尾行:不經 merge commit 的合回(直接帶入 / 套補丁)�
     assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, coversByTrailer: [{ sha: inPkg, packages: ['a'] }] }] }).join('\n'), /coversByTrailer 要是/, '靠尾行涵蓋的 commit 不在 covers 裡 → 不寫')
     assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, coversByTrailer: [{ sha: applied, packages: [] }] }] }).join('\n'), /coversByTrailer 要是/)
     assert.equal('coversByTrailer' in buildMergeEntry({ id: 't2', at: '2026-12-19T03:00:00Z', head: plain, covers: [mergeSha], groups, packageNames: ['b'], requiredFixes: { b: 0 }, ciRunId: '1', ciFirst: 'success' }).entry, false, '沒有靠尾行的 → 不寫這一欄(舊形狀)')
+  } finally { rmSync(repo, { recursive: true, force: true }) }
+})
+
+test('G-22 CI 到綠的輪數(countCiRounds 判定表):每個 run 算 run_attempt 輪、數到第一個 success;取消 / 略過 / 別種觸發不算;沒跑完 / 範圍沒收 → pending;一個都沒有 → unmeasured', () => {
+  const run = (id, at, conclusion, extra = {}) => ({ id, head_sha: 'a'.repeat(40), event: 'pull_request', status: 'completed', conclusion, run_attempt: 1, created_at: at, ...extra })
+  assert.deepEqual([countCiRounds([run(1, '2026-12-19T01:00:00Z', 'success')]).state, countCiRounds([run(1, '2026-12-19T01:00:00Z', 'success')]).rounds], ['measured', 1], '首輪綠 = 1 輪')
+  const redThenGreen = countCiRounds([run(2, '2026-12-19T02:00:00Z', 'success'), run(1, '2026-12-19T01:00:00Z', 'failure')], { event: 'pull_request' })
+  assert.deepEqual([redThenGreen.state, redThenGreen.rounds, redThenGreen.green, redThenGreen.runs.map((r) => r.id)], ['measured', 2, true, ['1', '2']], '紅一輪、修正再推綠 = 2 輪(依時間排)')
+  assert.equal(countCiRounds([run(1, '2026-12-19T01:00:00Z', 'success', { run_attempt: 3 })]).rounds, 3, '只重跑紅的那一次兩回才綠 = 3 輪')
+  assert.equal(countCiRounds([run(1, '2026-12-19T01:00:00Z', 'cancelled'), run(2, '2026-12-19T02:00:00Z', 'success')]).rounds, 1, '被新推送取消的那一輪不算(沒有讀回)')
+  assert.equal(countCiRounds([run(1, '2026-12-19T01:00:00Z', 'failure', { event: 'push' }), run(2, '2026-12-19T02:00:00Z', 'success')], { event: 'pull_request' }).rounds, 1, '別種觸發不混進來')
+  assert.equal(countCiRounds([run(1, '2026-12-19T01:00:00Z', 'failure'), run(1, '2026-12-19T01:00:00Z', 'failure'), run(2, '2026-12-19T02:00:00Z', 'success')]).rounds, 2, '同一個 run 在兩個 commit 的清單裡都出現 → 只算一次')
+  const open = countCiRounds([run(1, '2026-12-19T01:00:00Z', 'failure')])
+  assert.deepEqual([open.state, open.rounds], ['pending', null], '還沒綠、範圍沒收 → pending(後面還可能再推;不當成 1 輪)')
+  const closed = countCiRounds([run(1, '2026-12-19T01:00:00Z', 'failure')], { closed: true })
+  assert.deepEqual([closed.state, closed.rounds, closed.green], ['measured', 1, false], '範圍收了還沒綠 → 照實記、green false')
+  assert.equal(countCiRounds([run(1, '2026-12-19T01:00:00Z', 'failure'), run(2, '2026-12-19T02:00:00Z', null, { status: 'in_progress' })]).state, 'pending', '排在綠的之前有沒跑完的 → pending')
+  assert.equal(countCiRounds([]).state, 'unmeasured', '一個都沒有 → 量不到(不當成 0 輪)')
+  assert.match(formatRounds(redThenGreen), /^2 輪到綠/)
+})
+
+test('G-22 範圍與讀法(真 git + 假 GitHub):head 之後第一父鏈上的修正 commit 算同一個合回點,下一個合回(merge commit / 尾行)收範圍;記的 runId 不在範圍 / 讀不到 → unmeasured;pending 的筆下一次補、舊筆不動', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'token-readback-rounds-'))
+  assert.ok(repo && repo.length > 5, 'mkdtemp 沒拿到目錄')
+  try {
+    const sh = (...args) => spawnSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...args], { cwd: repo, encoding: 'utf8' })
+    const git = (args) => { const out = sh(...args); return { ok: out.status === 0, stdout: out.stdout || '' } }
+    const commit = (file, message) => { writeFileSync(join(repo, file), `${file}\n`); assert.equal(sh('add', '-A').status, 0); assert.equal(sh('commit', '-qm', message).status, 0); return sh('rev-parse', 'HEAD').stdout.trim() }
+    assert.equal(sh('init', '-q', '-b', 'main').status, 0)
+    commit('base.txt', 'base')
+    assert.equal(sh('update-ref', 'refs/remotes/origin/main', 'HEAD').status, 0)
+    assert.equal(sh('switch', '-qc', 'stage').status, 0)
+    const head = commit('h.txt', `合 a 包\n\n${MERGE_PACKAGE_TRAILER}: a`)
+    const fix1 = commit('f1.txt', '修 CI 紅')
+    const fix2 = commit('f2.txt', '再修')
+    let range = roundRangeOf(git, { head })
+    assert.deepEqual(range, { shas: [head, fix1, fix2], closed: false }, '後面還沒有下一個合回 → 範圍沒收')
+    const next = commit('n.txt', `合 b 包\n\n${MERGE_PACKAGE_TRAILER}: b`)
+    commit('after.txt', 'b 之後的修正')
+    range = roundRangeOf(git, { head, ciHead: 'c'.repeat(40) })
+    assert.deepEqual(range, { shas: ['c'.repeat(40), head, fix1, fix2], closed: true }, '下一個合回(尾行)收範圍;--ci-head 那一輪也算')
+    assert.equal(roundRangeOf(git, { head: 'd'.repeat(40) }), null, 'head 不在目前分支上 → null(量不到)')
+    assert.ok(next)
+    // 假 GitHub:記帳那一輪跑在 head,紅;fix2 那一輪綠
+    const runsBySha = { [head]: [{ id: 11, head_sha: head, event: 'pull_request', status: 'completed', conclusion: 'failure', run_attempt: 1, created_at: '2026-12-19T01:00:00Z' }], [fix2]: [{ id: 12, head_sha: fix2, event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 1, created_at: '2026-12-19T02:00:00Z' }] }
+    const batch = (paths) => paths.map((path) => {
+      const runMatch = /actions\/runs\/(\d+)$/.exec(path)
+      if (runMatch) return runMatch[1] === '11' ? { ok: true, code: 200, text: JSON.stringify({ id: 11, head_sha: head, event: 'pull_request' }) } : { ok: false, code: 404, text: '' }
+      const sha = /head_sha=([0-9a-f]{40})/.exec(path)?.[1]
+      const list = runsBySha[sha] ?? []
+      return { ok: true, code: 200, text: JSON.stringify({ total_count: list.length, workflow_runs: list }) }
+    })
+    const read = readCiRounds({ repository: 'o/r', runId: '11', range: roundRangeOf(git, { head }), githubBatch: batch })
+    assert.deepEqual([read.state, read.rounds, read.green, read.closed], ['measured', 2, true, true], '紅一輪、修正再推綠 = 2 輪(不靠手填)')
+    assert.match(readCiRounds({ repository: 'o/r', runId: '99', range, githubBatch: batch }).reason, /讀不到 run 99/)
+    const otherHead = readCiRounds({ repository: 'o/r', runId: '11', range: { shas: [fix1], closed: false }, githubBatch: batch })
+    assert.deepEqual([otherHead.state, /不在這個合回點的範圍/.test(otherHead.reason)], ['unmeasured', true], '記的 runId 跑的 commit 不在範圍 → 量不到,不把別的合回點的輪數記進來')
+    const broken = readCiRounds({ repository: 'o/r', runId: '11', range, githubBatch: (paths) => paths.map((path) => (path.includes('head_sha=') ? { ok: false, code: 502, text: '' } : batch([path])[0])) })
+    assert.deepEqual([broken.state, broken.rounds], ['unmeasured', null], '任一頁讀不到 → 量不到(不當成 1 輪)')
+    assert.equal(readCiRounds({ repository: null, runId: '11', range, githubBatch: batch }).state, 'unmeasured')
+    // 帳本:pending 的筆下一次補上;沒有 roundsRead 的舊筆不動;讀出來一樣不寫
+    const pending = { id: 'p', head, ci: { runId: '11', firstReadback: 'failure', rounds: null, roundsRead: { state: 'pending', rounds: null, green: false, runs: [{ id: '11', sha: head, attempts: 1, conclusion: 'failure' }], reason: '還沒綠,這個合回點之後還可能再推' } } }
+    const old = { id: 'o', head, ci: { runId: '11', firstReadback: 'failure', rounds: 3 } }
+    const filled = fillPendingRounds({ merges: [old, pending] }, () => read)
+    assert.deepEqual([filled.filled, filled.next.merges[0], filled.next.merges[1].ci.rounds, filled.next.merges[1].ci.roundsRead.state], [['p'], old, 2, 'measured'], '只補 pending 的那一筆;舊筆一個字都不動')
+    assert.deepEqual(fillPendingRounds({ merges: [pending] }, () => pending.ci.roundsRead).unchanged, ['p'], '讀出來一樣 → 不寫')
+    // 形狀:measured 時 ci.rounds 要等於 rounds
+    assert.deepEqual(roundsReadProblems(read, 2, 'x'), [])
+    assert.equal(roundsReadProblems(read, 3, 'x').length, 1, 'ci.rounds 跟算出來的不同 → 不寫')
+    assert.equal(roundsReadProblems({ state: 'pending', rounds: null, green: false, runs: [] }, null, 'x').length, 1, 'pending / unmeasured 要寫理由')
+    assert.deepEqual(roundsReadProblems(undefined, 3, 'x'), [], '舊筆沒有這一欄 → 不驗(手填的 ci.rounds 照舊)')
+    const groups = [{ name: 'a', agents: ['x'], errors: [], tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1, total: 4, fresh: 3 }, wallMinutes: 1, budget: null, judgement: { over: [], unmeasured: ['budget'] } }]
+    const { entry } = buildMergeEntry({ id: 'r1', at: '2026-12-19T03:00:00Z', version: 'v', head, covers: [head], coversByTrailer: [{ sha: head, packages: ['a'] }], groups, packageNames: ['a'], requiredFixes: { a: 0 }, ciRunId: '11', ciFirst: 'failure', ciRounds: 5, ciRoundsRead: read })
+    assert.deepEqual([entry.ci.rounds, entry.ci.roundsRead.state], [2, 'measured'], '算得出來 → 記算出來的,不記手填的 5')
+    assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry] }), [])
+    assert.equal(buildMergeEntry({ id: 'r2', at: '2026-12-19T03:00:00Z', head, covers: [head], groups, packageNames: ['a'], requiredFixes: { a: 0 }, ciRunId: '11', ciFirst: 'failure', ciRounds: 5, ciRoundsRead: broken }).entry.ci.rounds, 5, '算不出來(unmeasured)→ 才用手填的退路')
   } finally { rmSync(repo, { recursive: true, force: true }) }
 })
