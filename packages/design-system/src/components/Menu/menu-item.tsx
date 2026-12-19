@@ -294,15 +294,16 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     const revealSuffix = !switchIndicator && !disabled && React.isValidElement<ItemSuffixProps>(endContent)
       && endContent.type === ItemSuffix && endContent.props.hoverReveal === true && endContent.props.hoverGroup !== 'cell'
       ? endContent : null
-    // 成組切換(row-suffix.spec.md「一條限制」倒數第二列;2026-12-20 BL-370):大頭像 + 說明的列有行尾(`tag` / 第二行行尾),
-    // 操作又是滑過才出現 → 兩者不同時看得到 → 操作放列尾(跟頭像那條線,第 2 題),出現時行尾藏起(ItemContent 的 line-end-swap)。
-    // 這時 `tag` 也進 ItemContent(第一行行尾);只看前綴、不量列尾,理由同下一段。小前綴的列不走這條:列尾在第一行、和行尾並存。
-    const swapLineEnds = !!revealSuffix && isBlockAlign && (hasSlotContent(tag) || lineEndsInContent)
-    const lineEndsInItemContent = lineEndsInContent || swapLineEnds
-    const hasRowEnd = swapLineEnds || (lineEndsInContent ? hasEndOps && !isBlockAlign : hasEndOps && !(blockRowEnd && !!tag))
+    // 列尾只有一顆滑過才出現的後綴、這一列又有行尾(`tag` / 第二行行尾)→ 行尾都進 ItemContent、那顆後綴直接當列尾(第 2 題),不包後綴容器:
+    // 包著的話它收起(寬 0)時容器的補距與 gap 仍佔位(row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」;BL-370 B-7)。
+    // 大頭像 + 說明的列:它出現時行尾藏起(成組切換,「一條限制」倒數第二列;ItemContent 的 line-end-swap 看前綴自己判,這裡不另判);
+    // 小前綴的列:列尾在第一行、和行尾並存(同表第一列)。只看有沒有行尾、不量列尾,理由同下一段。
+    const lineEndsBesideReveal = !!revealSuffix && (hasSlotContent(tag) || lineEndsInContent)
+    const lineEndsInItemContent = lineEndsInContent || lineEndsBesideReveal
+    const hasRowEnd = lineEndsBesideReveal || (lineEndsInContent ? hasEndOps && !isBlockAlign : hasEndOps && !(blockRowEnd && !!tag))
 
     // 列尾只有一顆滑過才出現的後綴(見下方後綴容器處的說明)
-    const hoverRevealEnd = swapLineEnds || (hasRowEnd && !tag) ? revealSuffix : null
+    const hoverRevealEnd = lineEndsBesideReveal || (hasRowEnd && !tag) ? revealSuffix : null
 
     // ── Message variant(沒有結果 / 沒有選項 / 載入中)──
     if (message) {

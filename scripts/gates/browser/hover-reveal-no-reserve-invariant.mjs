@@ -1,15 +1,22 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#滑過才出現的列尾後綴 「**沒出現時不佔位,內容用滿整列;出現時內容截斷讓位**。」 sha:fd79fa0965da
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#格內滑過才出現的鈕 「**一格最多兩顆**」 sha:f95d7740149e
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **成組切換**(0.1.0-beta.168,BL-370):大前綴 + 說明的列,列尾只放一顆滑過才出現的 `<ItemSuffix hoverReveal>` 時,它出現(滑過 / 鍵盤走到)那一刻同一列的行尾(兩行都是)藏起、不佔位,列高不變;它收起時行尾回來。」 sha:96809719713c
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「藏起 = 寬 0 + 透明,讀屏照樣念得到。」 sha:96809719713c
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「小前綴或沒有說明的列,列尾在第一行、和行尾並存(「一條限制」第一列),不藏。」 sha:96809719713c
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「MenuItem:大頭像 + 說明的列有 `tag` 或第二行行尾、`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 時,它是列尾(第 2 題),不排進第一行行尾 —— 第 1 題只管同時看得到的操作。」 sha:96809719713c
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 成組切換(列尾滑過才出現、出現時行尾藏起) | 列尾放一顆 `<ItemSuffix hoverReveal>`,行尾照上面寫;不另傳參數 | `endContent` 只放一顆 `<ItemSuffix hoverReveal>`(0.1.0-beta.168) |」 sha:96809719713c
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「例外:`endContent` 只裝一顆滑過才出現的 `<ItemSuffix hoverReveal>` 的大頭像 + 說明列,走下面「成組切換」。」 sha:96809719713c
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **成組切換**(0.1.0-beta.168,BL-370):大前綴 + 說明的列,列尾只放一顆滑過才出現的 `<ItemSuffix hoverReveal>` 時,它出現(滑過 / 鍵盤走到)那一刻同一列的行尾(兩行都是)藏起、不佔位,列高不變;它收起時行尾回來。」 sha:89736edc6abe
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「藏起 = 寬 0 + 透明,讀屏照樣念得到。」 sha:89736edc6abe
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「小前綴或沒有說明的列,列尾在第一行、和行尾並存(「一條限制」第一列),不藏。」 sha:89736edc6abe
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「MenuItem:有 `tag` 或第二行行尾、`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 時(不論前綴),`tag` 進內容欄的行尾、那一顆直接當列尾(第 2 題),不排進第一行行尾 —— 第 1 題只管同時看得到的操作;也不包後綴容器 —— 包著的話它收起時容器的補距與 gap 仍佔位(下一節「沒出現時不佔位」;BL-370 規格核對 B-7)。」 sha:89736edc6abe
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「大前綴 + 說明的列它出現時行尾藏起,小前綴的列並存。」 sha:89736edc6abe
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **行尾怎麼藏**:寬 0 + 透明 + 裁掉,不佔位,名字 / 說明用滿那一行;列高不變。」 sha:89736edc6abe
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **藏哪幾個**:同一列的行尾全藏(第一行、第二行;DropdownMenu 的 `badge` 住第一行行尾,一起藏)。」 sha:89736edc6abe
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **讀屏**:藏起的行尾照樣念得到(不用 `display: none` / `visibility: hidden`)。」 sha:89736edc6abe
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **選單裡的「聚焦」**:選單的聚焦是虛擬游標(cmdk `data-selected`、Radix `data-highlighted`),不是 `:focus-visible` → 宿主照下一節「實作」掛 `group-data-[selected=true]/menu-item:hover-reveal-expanded`,只在鍵盤移動游標時掛(先例 `../../components/AgentPanel/agent-panel.tsx` 對話紀錄列的 `cursorByKeyboard`;範例 `Command`「對話列的封存鈕」)。」 sha:89736edc6abe
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **裡面的選單開著**:列尾照下一節的出現條件(選單開著)出現,行尾跟著藏;藏起看的是列尾真的出現了沒,不另寫條件。」 sha:89736edc6abe
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **適用哪些列**:「一條限制」倒數第二列那種(大前綴或大列尾 + 有說明);小前綴或沒有說明的列照同表第一列並存、不藏(上面)。」 sha:89736edc6abe
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 成組切換(列尾滑過才出現、出現時行尾藏起) | 列尾放一顆 `<ItemSuffix hoverReveal>`,行尾照上面寫;不另傳參數 | `endContent` 只放一顆 `<ItemSuffix hoverReveal>`(0.1.0-beta.168) |」 sha:89736edc6abe
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「例外:`endContent` 只裝一顆滑過才出現的 `<ItemSuffix hoverReveal>` 的大頭像 + 說明列,走下面「成組切換」。」 sha:89736edc6abe
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#一條限制:行尾和列尾不以不同的基準同時出現 「| 大前綴或大列尾 + 有說明,操作滑過 / 聚焦才出現、出現時行尾藏起 | 兩者沒有同時看得到 → 操作放列尾,它出現時行尾藏起(成組切換,寫法見「怎麼寫」) | 2 |」 sha:ebbe6f998841
-// @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「`endContent` 只裝一顆滑過才出現的 `<ItemSuffix hoverReveal>` 除外(下一條的成組切換)。」 sha:eceec8e81657
-// @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「「滑過時用列尾取代行尾」的成組切換(0.1.0-beta.168):大頭像 + 說明的列有 `tag` 或第二行行尾、`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 時,它是列尾(跟頭像那條線),出現時行尾藏起、收起時回來;不另傳參數(同上規格「怎麼寫」)。」 sha:eceec8e81657
+// @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「`endContent` 只裝一顆滑過才出現的 `<ItemSuffix hoverReveal>` 除外(下一條的成組切換)。」 sha:bbda82eb2a34
+// @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「「滑過時用列尾取代行尾」的成組切換(0.1.0-beta.168):有 `tag` 或第二行行尾、`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 時(不論前綴),`tag` 進內容欄的行尾、那一顆直接當列尾,收起時不佔位;大頭像 + 說明的列它跟頭像那條線、出現時行尾藏起、收起時回來,小前綴的列並存;不另傳參數(同上規格「怎麼寫」)。」 sha:bbda82eb2a34
 // @implements-reviewed 2026-12-12: 「**沒出現時不佔位,內容用滿整列;出現時內容截斷讓位**。」所在的段從 item-anatomy.spec.md 原文搬到「row-suffix.spec.md」(BL-373),規則沒改,判定不用改
 // @implements-reviewed 2026-12-12: 兩段從 item-anatomy.spec.md 原文搬到 row-suffix.spec.md(BL-373),規則文字沒改;補上本閘一直在量的「格內滑過才出現的鈕」那一段的宣告,判定不用改
 // @implements-reviewed 2026-12-12: 「格內滑過才出現的鈕」只把「單行的格一併浮在字上」那句的出處從 AI 判讀改成 user 原話(BL-251 檢視頁留言「都照你建議」與對話「可以，DataTable BL-251 照題 1 甲、題 2 甲進 160」;BL-454(5)),規則與「一格最多兩顆」一字未改,判定不用改
@@ -55,7 +62,10 @@
 //   大前綴 + 說明的列(swap true):C 行尾看得見;H / K 列尾出現時每個行尾寬 0 + 透明、仍在無障礙樹(不是 display:none / visibility:hidden)、
 //   列高不變、列尾中線 = 前綴中線;小圖示的列(swap false):列尾出現時行尾照樣看得見(規則的另一面)。
 //
-// Run: `node scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs [--selftest | --control | --control-squeeze | --control-mask | --control-swap]`(要 storybook-static)
+//   V 選單的虛擬游標(有 vkeys 的表面:焦點留在搜尋框、方向鍵反白那一列)、O 列尾裡的選單開著(有 menu 的表面:真滑鼠點開、指標移開):
+//     列尾都要出現;成組切換表面的行尾跟 H / K 一樣藏起(row-suffix.spec.md「怎麼寫」成組切換逐題的「選單裡的「聚焦」」「裡面的選單開著」)。
+//   `--control-swap-opacity`:行尾藏起改成只切透明度(寬照樣佔著)→ 每個 swap 表面必紅;`--control-vcursor`:拔掉宿主掛的鍵盤反白條件 → 每個有 vkeys 的表面 V 必紅。
+// Run: `node scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs [--selftest | --control | --control-squeeze | --control-mask | --control-swap | --control-swap-opacity | --control-vcursor]`(要 storybook-static)
 //
 // @gate-contract
 //   保證: 側欄列尾 ⋯ / +(含 SidebarMenuAction showOnHover)、樹狀列尾動作、選單項列尾(AI 對話列改名 / 刪除)、DataTable 表頭 ⌄
@@ -105,6 +115,10 @@ export function judge(rows, expectedNames) {
       if (!(K.sW > 0) || K.op !== '1') bad.push(`${r.name} K 鍵盤:焦點在後綴裡、後綴寬 ${K.sW.toFixed(1)} / opacity ${K.op}(應出現)`)
       else if (!(K.cR <= K.sL + 0.5)) bad.push(`${r.name} K 鍵盤:內容右緣 ${K.cR.toFixed(1)} 壓到後綴左緣 ${K.sL.toFixed(1)}`)
     }
+    // V:選單的虛擬游標(方向鍵反白這一列、焦點還在搜尋框)→ 列尾要出現(row-suffix.spec.md 成組切換「選單裡的「聚焦」」;宿主掛的條件)
+    if (r.V && (!(r.V.sW > 0) || r.V.op !== '1')) bad.push(`${r.name} V 鍵盤反白:後綴寬 ${r.V.sW.toFixed(1)} / opacity ${r.V.op}(方向鍵反白這一列時應出現)`)
+    // O:列尾裡的選單開著、指標已移開 → 列尾照樣出現(同檔「滑過才出現的列尾後綴」出現條件:選單開著)
+    if (r.O && (!(r.O.sW > 0) || r.O.op !== '1')) bad.push(`${r.name} O 選單開著:後綴寬 ${r.O.sW.toFixed(1)} / opacity ${r.O.op}(裡面的選單開著時應出現)`)
     if (r.swap != null) judgeSwap(r, bad)
   }
   return bad
@@ -120,10 +134,11 @@ function judgeSwap(r, bad) {
   const SW_TOL = 1
   const seen = (e) => e.w > 0.5 && e.op === '1'
   const tag = (e) => `「${e.slot}」`
-  const { C, H, K } = r
+  const { C, H, K, V, O } = r
   if (!C.sw?.le?.length) { bad.push(`${r.name} C 收起:內容欄裡沒量到行尾(儀器)`); return }
   for (const e of C.sw.le) if (!seen(e)) bad.push(`${r.name} C 收起:行尾${tag(e)}寬 ${e.w.toFixed(1)} / opacity ${e.op}(列尾收起時行尾應看得見)`)
-  for (const [k, m, shown] of [['H 滑過', H, H.sW > 0 && H.op === '1'], ['K 鍵盤', K, K.inSuffix && K.sW > 0 && K.op === '1']]) {
+  const vis = (m) => m && m.sW > 0 && m.op === '1'
+  for (const [k, m, shown] of [['H 滑過', H, vis(H)], ['K 鍵盤', K, K.inSuffix && vis(K)], ['V 鍵盤反白', V, vis(V)], ['O 選單開著', O, vis(O)]]) {
     if (!shown || !m.sw) continue // 列尾沒出現已由上面判紅
     for (const e of m.sw.le) {
       if (!r.swap) { if (!seen(e)) bad.push(`${r.name} ${k}:行尾${tag(e)}被藏起(寬 ${e.w.toFixed(1)} / opacity ${e.op})—— 小前綴的列列尾在第一行,兩者並存`); continue }
@@ -214,7 +229,8 @@ const SURFACES = [
   // SidebarMenuAction showOnHover(絕對定位的單顆動作鈕;2026-12-04 規格核對必修 2 補進來 —— 之前只切透明度、列一直預留)
   { name: '側欄 SidebarMenuAction(showOnHover)', id: 'design-system-components-sidebar-展示--action-hover-state', suffix: '[data-sidebar="menu-action"][data-hover-reveal]', keyStart: 'row', keys: ['ArrowRight'] },
   { name: '樹狀列尾動作', id: 'design-system-components-treeview-展示--row-actions', suffix: '[data-tree-row]:not([aria-expanded]) > [data-hover-reveal]', keyStart: 'row', keys: ['ArrowRight'] },
-  { name: '選單項列尾(AI 對話列)', id: 'design-system-components-agentpanel-展示--history-open', suffix: '[cmdk-item] [data-hover-reveal]', keyStart: 'doc:[cmdk-input]', keys: ['ArrowRight'] },
+  // vkeys = 虛擬游標路線(焦點留在搜尋框、方向鍵反白目標列);AgentPanel 對話紀錄列是「鍵盤反白也出現」的先例(cursorByKeyboard)
+  { name: '選單項列尾(AI 對話列)', id: 'design-system-components-agentpanel-展示--history-open', suffix: '[cmdk-item] [data-hover-reveal]', keyStart: 'doc:[cmdk-input]', keys: ['ArrowRight'], vkeys: ['ArrowDown', 'ArrowUp'] },
   // 格內(BL-251):浮在字上。mustCover = 這一格的字一定伸到鈕底下(量得到淡出);網址格的主機名短,伸不到就只量不擠字 / 不換行
   { name: '格內鉛筆(網址格)', layout: 'overlay', id: 'design-system-components-datatable-展示--inline-edit', suffix: '[data-cell-id] [data-hover-reveal]', keyStart: 'a', keys: ['Tab'] },
   { name: '格內鉛筆(標題格,單行截斷)', layout: 'overlay', mustCover: true, id: 'design-system-components-datatable-展示--title-start-content-probe', suffix: '[data-cell-id="SHOP-311:title"] [data-hover-reveal]', keyStart: '[data-link-stretch]', keys: ['Tab'] },
@@ -226,11 +242,14 @@ const SURFACES = [
   // 成組切換(BL-370):swap true = 大前綴 + 說明的列,列尾出現時行尾藏起;false = 小前綴的列,兩者並存(規則的另一面)。
   // 以零件組的列:鍵盤從第二列的「⋯」Shift+Tab 回到第一列的「⋯」;選單項(MenuItem 經 Command)走 → 進反白列(同 AI 對話列),
   // 那一列第一個東西是頭像的名片、第二個是封存鈕 → 按兩下
-  { name: '成組切換(以零件組的對話列)', swap: true, id: 'design-system-patterns-item-anatomy--row-end-reveal-swap', suffix: '[aria-label="最近的對話"] li [data-hover-reveal]', keyStart: 'doc:[aria-label="最近的對話"] li:nth-child(2) button', keys: ['Shift+Tab'] },
-  { name: '成組切換(選單項的對話列)', swap: true, id: 'design-system-internal-command-展示--conversation-row-actions', suffix: '[cmdk-item] [data-hover-reveal]', keyStart: 'doc:[cmdk-input]', keys: ['ArrowRight', 'ArrowRight'] },
+  // menu = 列尾那顆鈕打開選單(O:真滑鼠點開、指標移開再量)
+  { name: '成組切換(以零件組的對話列)', swap: true, menu: true, id: 'design-system-patterns-item-anatomy--row-end-reveal-swap', suffix: '[aria-label="最近的對話"] li [data-hover-reveal]', keyStart: 'doc:[aria-label="最近的對話"] li:nth-child(2) button', keys: ['Shift+Tab'] },
+  { name: '成組切換(選單項的對話列)', swap: true, id: 'design-system-internal-command-展示--conversation-row-actions', suffix: '[cmdk-item] [data-hover-reveal]', keyStart: 'doc:[cmdk-input]', keys: ['ArrowRight', 'ArrowRight'], vkeys: ['ArrowDown', 'ArrowUp'] },
   // 第三列(沒有未讀 = 只有第一行行尾):MenuItem 把 `tag` 改排進內容欄第一行行尾那一條(規格「怎麼寫」例外句)
-  { name: '成組切換(選單項只有第一行行尾的列)', swap: true, id: 'design-system-internal-command-展示--conversation-row-actions', suffix: '[cmdk-group-items] > :nth-child(3) [data-hover-reveal]', keyStart: 'doc:[cmdk-input]', keys: ['ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowRight'] },
-  { name: '成組切換不套用(小圖示的頻道列)', swap: false, id: 'design-system-patterns-item-anatomy--row-end-reveal-swap', suffix: '[aria-label="頻道"] li [data-hover-reveal]', keyStart: 'doc:[aria-label="頻道"] li:nth-child(2) button', keys: ['Shift+Tab'] },
+  { name: '成組切換(選單項只有第一行行尾的列)', swap: true, id: 'design-system-internal-command-展示--conversation-row-actions', suffix: '[cmdk-group-items] > :nth-child(3) [data-hover-reveal]', keyStart: 'doc:[cmdk-input]', keys: ['ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowRight'], vkeys: ['ArrowDown', 'ArrowDown'] },
+  { name: '成組切換不套用(小圖示的頻道列)', swap: false, menu: true, id: 'design-system-patterns-item-anatomy--row-end-reveal-swap', suffix: '[aria-label="頻道"] li [data-hover-reveal]', keyStart: 'doc:[aria-label="頻道"] li:nth-child(2) button', keys: ['Shift+Tab'] },
+  // 選單項小圖示 + `tag` + 滑過才出現的列尾(BL-370 B-7):`tag` 進內容欄行尾、那顆鈕直接當列尾 —— 收起不佔位(C)、出現時行尾不藏(swap false)
+  { name: '成組切換不套用(選單項小圖示 + tag 的頻道列)', swap: false, id: 'design-system-internal-command-展示--channel-row-actions-probe', suffix: '[cmdk-item] [data-hover-reveal]', keyStart: 'doc:[cmdk-input]', keys: ['ArrowRight'], vkeys: ['ArrowDown', 'ArrowUp'] },
 ]
 const SWAP_NAMES = SURFACES.filter((s) => s.swap === true).map((s) => s.name)
 const NAMES = SURFACES.map((s) => s.name)
@@ -245,9 +264,12 @@ const SW = (name, state, o) => {
   const hide = sw === true && state !== 'C'
   return { sw: { le: LE(hide ? 0 : 30, hide ? '0' : '1'), rowH: 64, sMid: 32, pMid: 32, ...o } }
 }
+const surf = (n) => SURFACES.find((s) => s.name === n) ?? {}
 const ROW = (name, o = {}) => ({
   name,
   ...(swapOf(name) != null ? { swap: swapOf(name) } : {}),
+  ...(surf(name).vkeys ? { V: { sW: 40, op: '1', sL: 252, sR: 292, cR: 244, ...SW(name, 'V', o.swV), ...o.V } } : {}),
+  ...(surf(name).menu ? { O: { sW: 40, op: '1', sL: 252, sR: 292, cR: 244, ...SW(name, 'O', o.swO), ...o.O } } : {}),
   C: { sW: 0, op: '0', sL: 300, sR: 300, cR: 300, ...SW(name, 'C', o.swC), ...o.C },
   H: { sW: 40, op: '1', sL: 252, sR: 292, cR: 244, ...SW(name, 'H', o.swH), ...o.H },
   K: { inSuffix: true, keyboard: true, who: 'button', sW: 40, op: '1', sL: 252, sR: 292, cR: 244, ...SW(name, 'K', o.swK), ...o.K },
@@ -270,6 +292,10 @@ const OVERLAY_IDX = GOOD.map((r, i) => (r.layout === 'overlay' ? i : -1)).filter
 const swapO = (k, o) => GOOD.map((r, j) => (j === OVERLAY_IDX[k] ? OROW(r.name, o, flagsOf(r.name)) : r))
 const SWAP_IDX = GOOD.map((r, i) => (r.swap === true ? i : -1)).filter((i) => i >= 0)
 const KEEP_IDX = GOOD.map((r, i) => (r.swap === false ? i : -1)).filter((i) => i >= 0)
+const V_IDX = GOOD.map((r, i) => (r.V ? i : -1)).filter((i) => i >= 0)
+const O_IDX = GOOD.map((r, i) => (r.O ? i : -1)).filter((i) => i >= 0)
+const SWAP_V = GOOD.findIndex((r) => r.swap === true && r.V)
+const SWAP_O = GOOD.findIndex((r) => r.swap === true && r.O)
 const TABLE = [
   ['正確形狀', GOOD, true],
   ['修前形狀:只切透明度(收起時寬照樣佔著、內容沒到整列)', swap(0, { C: { sW: 40, cR: 244 } }), false],
@@ -312,6 +338,12 @@ const TABLE = [
   ['成組切換:列尾沒跟前綴那條線(對第一行)', swap(SWAP_IDX[0], { swH: { sMid: 18 } }), false],
   ['成組切換:內容欄裡沒量到行尾(儀器)', swap(SWAP_IDX[0], { swC: { le: [] } }), false],
   ['成組切換不套用:小前綴的列行尾被藏起', swap(KEEP_IDX[0], { swH: { le: LE(0, '0') } }), false],
+  ['選單方向鍵反白這一列,列尾沒出現(宿主沒掛鍵盤反白條件)', swap(V_IDX[0], { V: { sW: 0, op: '0' } }), false],
+  ['列尾裡的選單開著、指標移開後列尾收起', swap(O_IDX[0], { O: { sW: 0, op: '0' } }), false],
+  ['成組切換:方向鍵反白時列尾出現、行尾沒藏起', swap(SWAP_V, { swV: { le: LE(30, '1') } }), false],
+  ['成組切換:選單開著時列尾出現、行尾沒藏起', swap(SWAP_O, { swO: { le: LE(30, '1') } }), false],
+  ['成組切換不套用:選單開著時小前綴的列行尾被藏起', swap(O_IDX.find((i) => GOOD[i].swap === false), { swO: { le: LE(0, '0') } }), false],
+  ['成組切換不套用(選單項小圖示 + tag):`tag` 沒進內容欄(= 修前:跟那顆鈕一起包在後綴容器裡)', swap(GOOD.findIndex((r) => r.name === '成組切換不套用(選單項小圖示 + tag 的頻道列)'), { swC: { le: [] } }), false],
 ]
 function selftest() {
   let f = 0
@@ -344,6 +376,13 @@ const CONTROL = process.argv.includes('--control')
 const CONTROL_SQUEEZE = process.argv.includes('--control-squeeze')
 const CONTROL_MASK = process.argv.includes('--control-mask')
 const CONTROL_SWAP = process.argv.includes('--control-swap')
+const CONTROL_SWAP_OPACITY = process.argv.includes('--control-swap-opacity')
+const CONTROL_VCURSOR = process.argv.includes('--control-vcursor')
+// 對照組(成組切換):行尾藏起改成只切透明度 —— 寬照樣佔著,名字 / 說明拿不回那一段
+const CONTROL_SWAP_OPACITY_CSS = '.line-end-swap{width:auto!important;overflow:visible!important;margin-inline-start:0!important}'
+// 對照組(虛擬游標):拿掉宿主掛的「鍵盤反白也出現」條件(AgentPanel / Command 範例的 group-data-[selected=true]/menu-item:hover-reveal-expanded)
+const CONTROL_VCURSOR_JS = `const strip = () => document.querySelectorAll('[data-hover-reveal]').forEach((e) => { for (const c of [...e.classList]) if (c.includes('data-[selected=true]') && c.endsWith(':hover-reveal-expanded')) e.classList.remove(c) })
+strip(); new MutationObserver(strip).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true })`
 // 對照組(成組切換):拿掉切換 —— 列尾出現時標的 data-row-end-shown 一出現就拔掉(行尾的 line-end-swap 看不到記號 = 修前沒有這組開關)
 const CONTROL_SWAP_JS = `document.querySelectorAll('[data-row-end-shown]').forEach((e) => e.removeAttribute('data-row-end-shown'));
 new MutationObserver((ms) => { for (const m of ms) if (m.target.hasAttribute('data-row-end-shown')) m.target.removeAttribute('data-row-end-shown') })
@@ -507,6 +546,8 @@ try {
     if (CONTROL_SQUEEZE) await pg.addStyleTag({ content: CONTROL_SQUEEZE_CSS })
     if (CONTROL_MASK) await pg.addStyleTag({ content: CONTROL_MASK_CSS })
     if (CONTROL_SWAP) await pg.addScriptTag({ content: CONTROL_SWAP_JS })
+    if (CONTROL_SWAP_OPACITY) await pg.addStyleTag({ content: CONTROL_SWAP_OPACITY_CSS })
+    if (CONTROL_VCURSOR) await pg.addScriptTag({ content: CONTROL_VCURSOR_JS })
     await pg.addScriptTag({ content: IN_PAGE })
     if (!font) {
       // 中文字型前提(BL-276;檔頭「中文字型」):前提不成立 = 儀器失效,不在這支閘裡補字
@@ -554,10 +595,45 @@ try {
       if (!s || (f === '__hrOverlay' && s !== document.querySelector('[data-hr-target]'))) return { inSuffix: false, who }
       return { inSuffix: true, who, keyboard: a.matches(':focus-visible') && !a.hasAttribute('data-pointer-focus'), ...window[f](s) }
     }, geomFn(sf))
-    for (const [k, v] of [['C', C], ['H', H], ['K', K]]) if (v.error) instrument.push(`${sf.name} ${k}:${v.error}`)
+    // V:焦點回到搜尋框、指標在遠處,方向鍵反白目標列(虛擬游標;焦點不離開搜尋框)
+    let V = null
+    if (sf.vkeys) {
+      await away()
+      const back = await pg.evaluate((start) => { const el = document.querySelector(start.slice(4)); el?.focus(); return document.activeElement === el }, sf.keyStart)
+      if (!back) { instrument.push(`${sf.name} V:搜尋框 ${sf.keyStart} 拿不到焦點`); continue }
+      for (const k of sf.vkeys) { await pg.keyboard.press(k); await frames() }
+      await frames()
+      V = await pg.evaluate(() => {
+        const s = document.querySelector('[data-hr-target]')
+        const item = s.closest('[cmdk-item]')
+        return { selected: item?.getAttribute('data-selected') === 'true', ...window.__hrGeom(s) }
+      })
+      if (!V.selected) instrument.push(`${sf.name} V:方向鍵 ${sf.vkeys.join(' ')} 之後反白的不是目標列`)
+    }
+    // O:真滑鼠滑過那一列、點開列尾的選單,指標移到遠處再量;量完 Escape 關掉
+    let O = null
+    if (sf.menu) {
+      await pg.evaluate(() => document.activeElement?.blur?.())
+      await away()
+      const rp = await pg.evaluate(() => { const b = window.__hrRowOf(document.querySelector('[data-hr-target]')).getBoundingClientRect(); return { x: b.left + 6, y: b.top + Math.min(b.height / 2, 10) } })
+      await pg.mouse.move(rp.x, rp.y)
+      await frames()
+      const bp = await pg.evaluate(() => { const b = document.querySelector('[data-hr-target] button')?.getBoundingClientRect(); return b && b.width > 0 ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null })
+      if (!bp) { instrument.push(`${sf.name} O:滑過後列尾裡沒有看得見的鈕可以點`); continue }
+      await pg.mouse.move(bp.x, bp.y)
+      await pg.mouse.click(bp.x, bp.y)
+      const opened = await pg.waitForSelector('[role="menu"]', { state: 'visible', timeout: 1500 }).then(() => true, () => false)
+      if (!opened) { instrument.push(`${sf.name} O:點了列尾的鈕,選單沒打開`); continue }
+      await away()
+      await frames()
+      O = await geom(geomFn(sf))
+      await pg.keyboard.press('Escape')
+      await frames()
+    }
+    for (const [k, v] of [['C', C], ['H', H], ['K', K], ['V', V], ['O', O]]) if (v?.error) instrument.push(`${sf.name} ${k}:${v.error}`)
     // P:真滑鼠碰鈕、按鈕(只量格內;最後一步)
     const P = sf.layout === 'overlay' ? await pointerProbe(sf) : null
-    rows.push({ name: sf.name, layout: sf.layout, mustCover: sf.mustCover === true, ...(sf.swap != null ? { swap: sf.swap } : {}), C, H, K, ink, P })
+    rows.push({ name: sf.name, layout: sf.layout, mustCover: sf.mustCover === true, ...(sf.swap != null ? { swap: sf.swap } : {}), C, H, K, ...(V ? { V } : {}), ...(O ? { O } : {}), ink, P })
   }
 } catch (e) {
   if (!(e instanceof StoryRenderInstrumentError)) throw e
@@ -584,6 +660,8 @@ const OVERLAY_NAMES = SURFACES.filter((s) => s.layout === 'overlay').map((s) => 
 if (CONTROL) controlVerdict('改回只切透明度', NAMES, ['C 收起'], '佔位')
 if (CONTROL_SQUEEZE) controlVerdict('格內改回截斷讓位', OVERLAY_NAMES, ['H 滑過:內容寬', 'H 滑過:列高'], '擠字')
 if (CONTROL_SWAP) controlVerdict('拿掉成組切換', SWAP_NAMES, ['H 滑過:行尾', 'K 鍵盤:行尾'], '行尾沒藏起')
+if (CONTROL_SWAP_OPACITY) controlVerdict('行尾藏起改成只切透明度', SWAP_NAMES, ['H 滑過:行尾', 'K 鍵盤:行尾'], '行尾的寬還佔著')
+if (CONTROL_VCURSOR) controlVerdict('拿掉鍵盤反白條件', SURFACES.filter((s) => s.vkeys).map((s) => s.name), ['V 鍵盤反白:後綴'], '方向鍵反白時列尾沒出現')
 if (CONTROL_MASK) controlVerdict('格內拿掉遮罩', SURFACES.filter((s) => s.layout === 'overlay' && s.mustCover).map((s) => s.name), ['H 滑過:鈕底下還有'], '沒淡出的字')
 console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${NAMES.length} 個表面:沒出現不佔位;列尾 / 表頭出現時讓位、格內出現時浮在字上且被蓋的字淡出、鈕在字的上層點得到;鍵盤走得到而且出現)`)
 process.exit(bad.length ? 1 : 0)

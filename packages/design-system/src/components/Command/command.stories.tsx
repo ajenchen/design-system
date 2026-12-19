@@ -16,6 +16,7 @@ import {
   Terminal,
   Hash,
   Link,
+  BellOff,
 } from 'lucide-react'
 import {
   Command,
@@ -35,6 +36,7 @@ import { Badge } from '@/design-system/components/Badge/badge'
 import { demoPersonPhoto, samplePersonCard, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
 import { ItemInlineAction, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { useCursorMover } from '@/design-system/hooks/use-input-modality'
 
 const meta: Meta = {
   title: 'Design System/Internal/Command/展示',
@@ -209,8 +211,11 @@ export const ConversationSwitcher: Story = {
 // 寫法 = endContent 只放一顆 `<ItemSuffix hoverReveal>`,其餘位置照「跳到對話」;切換由 MenuItem / ItemContent 自己做,這裡不另寫。
 // 每一列滑過出現的都是同一顆「封存」(同檔「滑過才出現的列尾後綴」:同一區塊每一列滑過出現的操作要一樣)。
 // 列的 hover 群組 `group/menu-item` 掛在 CommandItem(同 AgentPanel 對話紀錄列);點封存鈕那一下不選列(同 AgentPanel 的 pressLandedOnInner)。
+// 選單的聚焦是虛擬游標(反白 = `data-selected`,不是 :focus-visible)→ 方向鍵反白這一列時封存鈕也出現:宿主只掛 `<條件>:hover-reveal-expanded`、
+// 只在鍵盤移動游標時掛(滑鼠滑過已由 hover 出現;row-suffix.spec.md「滑過才出現的列尾後綴」實作段;先例 AgentPanel 對話紀錄列 cursorByKeyboard)。
 function ConversationRowWithArchive({ conversation: c, onArchive }: { conversation: (typeof RECENT_CONVERSATIONS)[number]; onArchive: () => void }) {
   const pressedActionRef = useRef(false)
+  const cursorByKeyboard = useCursorMover() === 'keyboard'
   return (
     <CommandItem
       value={`${c.name} ${c.preview}`}
@@ -223,7 +228,7 @@ function ConversationRowWithArchive({ conversation: c, onArchive }: { conversati
       tag={<span className="text-fg-muted">{c.time}</span>}
       descriptionLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
       endContent={
-        <ItemSuffix hoverReveal hoverGroup="menu-item">
+        <ItemSuffix hoverReveal hoverGroup="menu-item" className={cursorByKeyboard ? 'group-data-[selected=true]/menu-item:hover-reveal-expanded' : undefined}>
           <ItemInlineAction action={{ icon: Archive, label: `封存與 ${c.name} 的對話`, onClick: onArchive }} />
         </ItemSuffix>
       }
@@ -259,8 +264,56 @@ function ConversationRowActionsDemo() {
 
 export const ConversationRowActions: Story = {
   name: '對話列的封存鈕',
-  parameters: { docs: { description: { story: '收件匣裡的對話清單:時間在第一行最右邊、未讀數在第二行最右邊。滑過一列(或方向鍵反白後按 → 走進那一列:先到頭像的名片、再按一下到封存鈕),封存鈕出現在頭像那條線,時間與未讀數同時藏起;移開就換回來。藏起來的時間與未讀數讀屏照樣念得到。按封存把那段對話移出清單,Toast 可以復原。' } } },
+  parameters: { docs: { description: { story: '收件匣裡的對話清單:時間在第一行最右邊、未讀數在第二行最右邊。滑過一列、或用方向鍵反白一列,封存鈕出現在頭像那條線,時間與未讀數同時藏起;移開就換回來。反白後按 → 走進那一列:先到頭像的名片、再按一下到封存鈕。藏起來的時間與未讀數讀屏照樣念得到。按封存把那段對話移出清單,Toast 可以復原。' } } },
   render: () => <ConversationRowActionsDemo />,
+}
+
+// 只給量測閘用(test-only):小圖示的選項有 `tag`(未讀數,第一行行尾)、列尾又是一顆滑過才出現的鈕 —— 列尾在第一行、和行尾並存,不藏行尾;
+// 鈕收起時不佔位(row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」;MenuItem 把 `tag` 排進內容欄行尾、那顆鈕直接當列尾,BL-370 B-7)。
+// 情境:Slack 的頻道切換,每個頻道右邊是未讀數,滑過出現「靜音」
+const UNREAD_CHANNELS = [
+  { name: 'design-system', unread: 4 },
+  { name: 'release-train', unread: 12 },
+  { name: 'frontend', unread: 1 },
+]
+function ChannelRowWithMute({ channel: c }: { channel: (typeof UNREAD_CHANNELS)[number] }) {
+  const cursorByKeyboard = useCursorMover() === 'keyboard'
+  return (
+    <CommandItem
+      value={c.name}
+      className="group/menu-item"
+      startIcon={Hash}
+      onSelect={() => openPage(`#${c.name}`)}
+      tag={<Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} />}
+      endContent={
+        <ItemSuffix hoverReveal hoverGroup="menu-item" className={cursorByKeyboard ? 'group-data-[selected=true]/menu-item:hover-reveal-expanded' : undefined}>
+          <ItemInlineAction action={{ icon: BellOff, label: `靜音 #${c.name}`, onClick: () => toast({ title: `已靜音 #${c.name}` }) }} />
+        </ItemSuffix>
+      }
+    >
+      {c.name}
+    </CommandItem>
+  )
+}
+export const ChannelRowActionsProbe: Story = {
+  name: '小圖示頻道列的靜音鈕',
+  tags: ['test-only'],
+  render: () => (
+    <>
+      <InlineFrame>
+        <Command label="有未讀的頻道">
+          <CommandInput placeholder="搜尋頻道…" />
+          <CommandEmpty>沒有符合的頻道</CommandEmpty>
+          <CommandList>
+            <CommandGroup heading="有未讀的頻道">
+              {UNREAD_CHANNELS.map((c) => <ChannelRowWithMute key={c.name} channel={c} />)}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </InlineFrame>
+      <Toaster />
+    </>
+  ),
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
