@@ -1,14 +1,15 @@
 // 給 user 的檢視頁(決策頁 / 查證頁 / 研究頁 / 基準圖審核頁)的「頁面 ↔ 機器算出的給看集合」判定 —— 唯一實作。
 //
 // 規則正本:packages/design-system/ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁」(本檔只做判定,不重述)。
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「內容只有兩類」 sha:b73bdf882e3f
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「已定案、只知會、過程紀錄一律不放。」 sha:b73bdf882e3f
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「需要 user 用眼睛判斷的東西(前後圖、要說「可以改」的基準圖、預覽站)」 sha:b73bdf882e3f
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「這幾種頁與檢視頁同樣由 `node scripts/gates/static/user-review-page.mjs --page` 產生骨架、AI 只填說明區塊」 sha:b73bdf882e3f
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「禁止只丟代號」 sha:b73bdf882e3f
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「整頁的字(產生器寫死的字與 AI 填的說明都算)」 sha:b73bdf882e3f
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「不用術語」 sha:b73bdf882e3f
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「頁面要有手機版面:在手機上照螢幕寬度排版,不是把桌面寬度縮小顯示,長字(路徑、網址、識別碼)要換行,不撐出橫向捲動。」 sha:b73bdf882e3f
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「內容只有兩類」 sha:09e75e3c290c
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「已定案、只知會、過程紀錄一律不放。」 sha:09e75e3c290c
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「需要 user 用眼睛判斷的東西(前後圖、要說「可以改」的基準圖、預覽站)」 sha:09e75e3c290c
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「這幾種頁與檢視頁同樣由 `node scripts/gates/static/user-review-page.mjs --page` 產生骨架、AI 只填說明區塊」 sha:09e75e3c290c
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「禁止只丟代號」 sha:09e75e3c290c
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「整頁的字(產生器寫死的字與 AI 填的說明都算)」 sha:09e75e3c290c
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「不用術語」 sha:09e75e3c290c
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「頁面要有手機版面:在手機上照螢幕寬度排版,不是把桌面寬度縮小顯示,長字(路徑、網址、識別碼)要換行,不撐出橫向捲動。」 sha:09e75e3c290c
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「字要夠大:內文至少 16px,圖說與出處等小字至少 14px。」 sha:09e75e3c290c
 // @implements-reviewed 2026-12-16: 段落第 1 點把決策題目標版本的來源從待辦標題的「目標 版號」改成待辦那一項排程欄的「排 版號」(同一個值只留一種讀法,判定在 scripts/gates/static/user-review-page.mjs decisionVersion → scripts/lib/schedule-deferral.mjs scheduledVersionLabel);本檔引的句子沒變,判定不用改
 // @implements-reviewed 2026-12-15: 段落第 1 點改成「每一題標目標版本」「頁上可以有別版的題目」(BL-540 依 source[2] 撤回「別版的待決題不放」;判定在 scripts/gates/static/user-review-page.mjs);同日第 1 點再加一句「DS repo 專用」與使用端替代做法(出貨檔不指使用端沒有的產生器);本檔引的句子沒變,判定不用改
 // @implements-reviewed 2026-12-08: 段落加了第 6 點「頁面要有手機版面」(新增 layoutProblems 判定)與「整頁的字…中文人話」(本檔不判字,見 textOnlyRules);原有兩條引文的判定不用改
@@ -164,12 +165,28 @@ export function jargonProblems(html) {
   })
 }
 
-/** 純函式:手機版面 —— 有沒有 viewport、長字會不會換行(REVIEW_PAGE_LAYOUT)。 */
+// 字級(propose-options SKILL「給 user 的決策頁」第 6 點「字要夠大」;BL-725,2026-12-19 user「字太小了」):內文 ≥ 16px、任何寫死的字級 ≥ 14px。
+// 只判樣式裡寫死的 px;圖裡的字由 AI 照手機寬度畫(failure-class-registry textOnlyRules)。
+export const REVIEW_PAGE_MIN_BODY_PX = 16
+export const REVIEW_PAGE_MIN_TEXT_PX = 14
+/** 純函式:字級 —— body 的字 ≥ REVIEW_PAGE_MIN_BODY_PX、任何 font / font-size 的 px ≥ REVIEW_PAGE_MIN_TEXT_PX。 */
+export function fontSizeProblems(css) {
+  const out = []
+  const body = /(?:^|[}\s])body\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
+  const bodyPx = /font(?:-size)?\s*:\s*(?:[a-z-]+\s+)*?(\d+(?:\.\d+)?)px/i.exec(body)?.[1]
+  if (!bodyPx || Number(bodyPx) < REVIEW_PAGE_MIN_BODY_PX) out.push(`頁面字太小:內文要至少 ${REVIEW_PAGE_MIN_BODY_PX}px,現在 ${bodyPx ? bodyPx + 'px' : '沒寫(瀏覽器預設不一定夠大)'} —— 產生器 PAGE_STYLE 的 body`)
+  for (const m of css.matchAll(/font(?:-size)?\s*:\s*(?:[a-z-]+\s+)*?(\d+(?:\.\d+)?)px/gi)) {
+    if (Number(m[1]) < REVIEW_PAGE_MIN_TEXT_PX) { out.push(`頁面字太小:「${m[0]}」小於 ${REVIEW_PAGE_MIN_TEXT_PX}px —— 圖說、出處等小字也要在手機上看得清楚(產生器 PAGE_STYLE)`); break }
+  }
+  return out
+}
+
+/** 純函式:手機版面 —— 有沒有 viewport、長字會不會換行(REVIEW_PAGE_LAYOUT)、字夠不夠大(fontSizeProblems)。 */
 export function layoutProblems(html) {
   const page = String(html)
   const head = /<head[^>]*>([\s\S]*?)<\/head>/i.exec(page)?.[1] ?? ''
   const css = [...page.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n')
-  return REVIEW_PAGE_LAYOUT.filter(([where, re]) => !re.test(where === 'head' ? head : css)).map(([, , what]) => `頁面沒有手機版面:缺 ${what} —— 產生器的骨架(scripts/gates/static/user-review-page.mjs renderPage / PAGE_STYLE)`)
+  return [...REVIEW_PAGE_LAYOUT.filter(([where, re]) => !re.test(where === 'head' ? head : css)).map(([, , what]) => `頁面沒有手機版面:缺 ${what} —— 產生器的骨架(scripts/gates/static/user-review-page.mjs renderPage / PAGE_STYLE)`), ...fontSizeProblems(css)]
 }
 
 /** 純函式:頁面樣式有沒有支援淺色 / 深色 / 未設三種(REVIEW_PAGE_THEME),有沒有寫死色值。 */
