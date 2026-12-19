@@ -91,7 +91,7 @@
  *                                                                               同一張圖只放一次,後面的項目寫指向;發布時頁面與 img/ 一起用 publish_files);
  *                                                                               同機量測目錄裡另有 <commit>-repeat(同一份建置再量一次)→ 重拍差超過門檻的圖判「量具不穩」,
  *                                                                               改前改後點到的名字不同的狀態圖判「點的不是同一個」,都不當成畫面改動(BL-446)
- *   node scripts/gates/static/user-review-page.mjs --page --decisions-only --out=<html> [--images=<json>]
+ *   node scripts/gates/static/user-review-page.mjs --page --decisions-only --out=<html> [--images=<json>] [--follows=<user 看過的上一份網址>]
  *                                                                               只出決策頁:正本的決策題(版本中途先問決策時;不限版本,逐題標是不是這一版改動碰到的,BL-540),不放「要你看」與「已定案」,頁首寫要你看的另出一頁
  *   node scripts/gates/static/user-review-page.mjs --verify-page=<html>                      驗頁面:項目 ⊆ 給看集合、骨架沒被改、head 沒過期、要你看的前後圖或「沒有圖:理由」、
  *                                                                               圖檔都在頁面旁且內容雜湊 = 檔名、同一張圖只放一次
@@ -1475,6 +1475,14 @@ export function decisionsByVersion(candidates = [], { version, asked = [] } = {}
 // ── 頁面 ─────────────────────────────────────────────────────────────────────────
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const note = (id, hint) => `<div class="note"><!--ai-note:${id}--><p class="hint">${esc(hint)}</p><!--/ai-note:${id}--></div>`
+// 新成品接續哪一份舊頁(feedback_propose_discipline.md Sub-rule 10「頁上寫明是哪一份舊頁的後續」):--follows=<舊頁網址>[,<網址>…]。
+// 產生器印舊頁網址,AI 在 follows 說明區塊寫這次改了什麼;沒帶 = 第一份,不印
+export function followsBlock(follows = []) {
+  const urls = follows.filter(Boolean)
+  if (!urls.length) return ''
+  // 連結字用白話(網址本身是識別碼,頁面正文不放;驗頁的「出處段以外不放路徑」照擋)
+  return `<div class="follows"><p>這一頁接續${urls.map((u, i) => `<a href="${esc(u)}">上一份決策頁${urls.length > 1 ? ` ${i + 1}` : ''}</a>`).join('、')}(舊頁不再改)。</p>\n${note('follows', '請寫:和上一份比,這一頁改了什麼(class="change")')}</div>`
+}
 
 /**
  * 骨架樣式:淺色 / 深色 / 未設(跟系統)三種都讀得清楚 —— artifact 檢視器在根元素設 data-theme="dark" / "light" 或不設
@@ -1483,7 +1491,7 @@ const note = (id, hint) => `<div class="note"><!--ai-note:${id}--><p class="hint
  */
 export const PAGE_PALETTE = Object.freeze({
   light: Object.freeze({ bg: '#ffffff', fg: '#1f2328', muted: '#59636e', border: '#d0d7de', link: '#0969da', surface: '#f6f8fa', attention: '#fff8c5', attentionBorder: '#d4a72c' }),
-  dark: Object.freeze({ bg: '#0d1117', fg: '#e6edf3', muted: '#9198a1', border: '#3d444d', link: '#4493f8', surface: '#151b23', attention: '#272115', attentionBorder: '#9e6a03' }),
+  dark: Object.freeze({ bg: '#0d1117', fg: '#e6edf3', muted: '#9198a1', border: '#3d444d', link: '#4493f8', surface: '#151b23', attention: '#4d3a00', attentionBorder: '#d29922' }),
 })
 const vars = (p) => Object.entries(p).map(([k, v]) => `--${k}:${v}`).join(';')
 export const PAGE_STYLE = [
@@ -1821,7 +1829,7 @@ export function cardProblems(html, manifest) {
  * decisionsOnly = 只出決策題的決策頁(--decisions-only):不放「要你看」與「已定案」兩區,頁首照實寫「要你看的另出一頁」,
  * 免得版本中途先問決策時,頁上的「要你看:沒有」被讀成這一版沒有要看的(2026-12-12,0.1.0-beta.162 第一份決策頁)。
  */
-export function renderPage({ version, base, head, repo, items, decisions, settled = [], preview, images = {}, figures = null, sameMachine = null, decisionsOnly = false }) {
+export function renderPage({ version, base, head, repo, items, decisions, settled = [], preview, images = {}, figures = null, sameMachine = null, decisionsOnly = false, follows = [] }) {
   if (decisionsOnly) { items = []; settled = [] }
   const ids = [...items.map((i) => i.id), ...decisions.map((d) => d.id)]
   // 圖只能經產生器放進骨架(ai-note 不准放圖):只收給看項目的 id,其餘一律拒絕
@@ -1871,7 +1879,7 @@ ${figs(d.id)}
 <dl><dt>你說過的話</dt><dd>${(d.source ?? []).map((s) => `${esc(s.date)}「<span data-user-quote>${esc(s.quote)}</span>」`).join('<br>') || '(待辦裡沒有記到原話)'}</dd>${'targetVersion' in d
     ? `<dt>目標版本</dt>${versionLabel(d)}`
     : ''}</dl>
-${sourceBlock([`待辦編號:${d.id}(${d.kind}${d.askUser ? ',askUser' : ''})`, ...(d.specs?.length ? [`它改的規格:${d.specs.join('、')}`] : [])])}
+${sourceBlock([`待辦編號:${d.id}(${backlogKindLabel(d)})`, ...(d.specs?.length ? [`它改的規格:${d.specs.join('、')}`] : [])])}
 </section>`).join('\n')
   // 已定案、下一版做:每項一行 = 標題 + user 原話逐字 + 預定版(待辦排程欄的「排 版號」,scheduledVersionLabel;沒寫照實寫);編號進出處
   const done = settled.map((d) => {
@@ -1895,6 +1903,7 @@ ${decisionsOnly
     ? `<p>這一頁只放要你決定的事。每題先寫要你決定什麼,再放改前改後的圖。這一版要你看的畫面改動另外一頁給你。</p>`
     : `<p>這一頁放這一版(和上一版 ${esc(base)} 相比)需要你用眼睛看一下的改動,與待辦裡還沒定的題目(每題標目標版本,${esc(version)} 這一版的排在前面)。不用給你看的,機器已經先濾掉。</p>`}
 ${preview ? `<p><a href="${esc(preview)}">打開預覽站</a></p>` : ''}
+${followsBlock(follows)}
 <h2>要你決定</h2>
 ${decide || '<p>沒有。</p>'}
 ${decisionsOnly ? '' : `<h2>要你看</h2>\n${look || '<p>沒有。</p>'}`}
@@ -2033,6 +2042,14 @@ export function decisionSpecs(id, { candidates = [], rows = [] } = {}) {
 }
 
 // ── selftest(兩面對照:每一種理由各成立一次、各被拿掉 / 改壞一次)──────────────────────
+// 待辦類別給 user 看的中文名:決策頁出處不印類別代碼(2026-12-19 交件前核對抓到「consumer-report,askUser」原樣上頁)。
+// 新類別沒列 → 印「其他類別」,不把代碼漏上頁;selftest 逐一驗每個已知類別與 askUser
+export const BACKLOG_KIND_LABEL = Object.freeze({ 'user-directed': 'user 交辦', engineering: '工程', 'user-decision': '要你決定', 'consumer-report': '產品端回報' })
+export function backlogKindLabel(item) {
+  const kind = BACKLOG_KIND_LABEL[item?.kind] ?? '其他類別'
+  return item?.askUser ? `${kind}、要問你` : kind
+}
+
 function selftest() {
   // 夾具待辦編號用拼的:原始碼裡寫成字面 BL 編號會被 backlog.mjs --check 當成指向待辦正本的引用
   const [B1, B2, B3, B4, B5, B6, B7, B8, B9] = [901, 902, 903, 904, 905, 906, 907, 908, 909].map((n) => `BL-${n}`)
@@ -2239,6 +2256,12 @@ function selftest() {
     const dOnly = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [fakeLook], decisions: [backlog.get(B5)], settled: [backlog.get(B8)], preview: '', decisionsOnly: true })
     eq([dOnly.ids.join(','), dOnly.html.includes('<h2>要你看</h2>'), dOnly.html.includes('已定案'), dOnly.html.includes('另外一頁給你'), dOnly.html.includes('9.9.9 決策頁')].join('|'), `${B5}|false|false|true|true`, '只出決策題的頁')
     const full = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions: [backlog.get(B5)], preview: '' })
+    // 接續舊頁:帶 --follows → 頁首印舊網址與 follows 說明區塊;不帶 → 不印
+    const withFollows = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions: [backlog.get(B5)], preview: '', decisionsOnly: true, follows: ['https://claude.ai/artifact/old1'] })
+    eq([withFollows.html.includes('這一頁接續<a href="https://claude.ai/artifact/old1">上一份決策頁</a>'), withFollows.html.includes('<!--ai-note:follows-->'), full.html.includes('這一頁接續')].join(','), 'true,true,false', '接續舊頁')
+    // 出處的類別:印中文、不印代碼;兩面 —— 每個已知類別都有中文名、未知類別不漏代碼
+    eq([full.html.includes('工程、要問你'), /engineering|askUser/.test(full.html.replace(/<script[\s\S]*?<\/script>/g, ''))].join(','), 'true,false', '決策頁出處的類別是中文')
+    eq(['user-directed', 'engineering', 'user-decision', 'consumer-report', 'x-new'].map((kind) => backlogKindLabel({ kind })).join('|'), 'user 交辦|工程|要你決定|產品端回報|其他類別', '類別中文名')
     eq([full.html.includes('<h2>要你看</h2>'), full.html.includes('另外一頁給你')].join('|'), 'true|false', '對照組:一般頁照舊有「要你看」')
     eq(reviewPageProblems({ skip: 'asked', backlog: B5, quote: 'x' }, 'r').length > 0, true, '多欄位')
   })
@@ -3037,7 +3060,7 @@ if (isMain) {
       const { figures, sameMachine } = pageFigures(decisionsOnly ? [] : r.items, r.ctx)
       // BL-540:檢視頁與決策頁都放正本全部的決策題,逐題標目標版本(targetVersion,這一版的在前)。每題帶它改的規格(decisionSpecs)
       const pageDecisions = r.allDecisions.map((d) => ({ ...d, specs: decisionSpecs(d.id, r) }))
-      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: pageDecisions, settled: r.settled, preview: opt('preview') ?? '', images: opt('images') ? JSON.parse(readFileSync(opt('images'), 'utf8')) : {}, figures, sameMachine, decisionsOnly })
+      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: pageDecisions, settled: r.settled, preview: opt('preview') ?? '', images: opt('images') ? JSON.parse(readFileSync(opt('images'), 'utf8')) : {}, figures, sameMachine, decisionsOnly, follows: (opt('follows') ?? '').split(',').map((u) => u.trim()).filter(Boolean) })
       writeFileSync(out, page.html)
       // 圖是頁面旁的獨立檔(BL-446):<頁面目錄>/img/<內容 sha256>.png;發布時頁面與 img/ 一起(publish_files)
       for (const [src, bytes] of page.assets) { const f = join(dirname(resolve(out)), src); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, bytes) }
