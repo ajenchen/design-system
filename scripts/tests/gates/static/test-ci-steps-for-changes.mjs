@@ -2179,7 +2179,7 @@ for (const [list, bad] of [
     const viaAlias = `${hookText}\nif [ -n "$CHANGED_DATATABLE" ]; then\n  if ! npm run test:datatable-invariants --silent; then exit 1; fi\nfi\n`
     const a = precommitHandoffProblems({ handoff, hookText: viaAlias, scripts, doc: ciDoc, tracked }).problems
     assert.equal(a.length, 1, JSON.stringify(a))
-    assert.match(a[0], /仍在本機跑 npm run test:datatable-invariants(「if ! npm run test:datatable-invariants --silent; then exit 1; fi」)/)
+    assert.ok(a[0].includes('仍在本機跑 npm run test:datatable-invariants(「if ! npm run test:datatable-invariants --silent; then exit 1; fi」)'), a[0])
     const direct = precommitHandoffProblems({ handoff, hookText: `${hookText}\nnode scripts/gates/browser/data-table-invariants.mjs\n`, scripts, doc: ciDoc, tracked }).problems
     assert.match(direct.join('\n'), /仍在本機跑 node scripts\/gates\/browser\/data-table-invariants\.mjs/)
     const talk = precommitHandoffProblems({ handoff, hookText: `${hookText}\n# npm run test:datatable-invariants\necho "node scripts/gates/browser/data-table-invariants.mjs"\n`, scripts, doc: ciDoc, tracked }).problems
