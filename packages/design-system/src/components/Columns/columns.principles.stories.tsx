@@ -104,7 +104,7 @@ export const UsageGuidance: Story = {
           note={<>
             兩塊不同的內容並排、放不下上下排 → Columns;
             整塊內容要最大寬、置中 → WidthContainer(Columns 常放在它裡面);
-            key / value 資料排兩欄 → DescriptionList 的 <code>columns</code>;
+            key / value 資料排兩欄 → DescriptionList 的 <code>cols</code>;
             一個欄位的標籤在左、輸入在右 → Field 的 <code>orientation="horizontal"</code>;
             操作按鈕放不下 → 操作列收進「⋯」選單。版面關係見{' '}
             <StoryLink kind="Design System/Components/Columns/設計規格" name="寬窄對照">設計規格 → 寬窄對照</StoryLink>。

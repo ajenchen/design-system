@@ -9,9 +9,9 @@
  *   - `../components/Columns/columns.tsx`:左右兩塊每塊的下限,並排門檻 = 2 × 本值 + `--layout-space-loose`
  *     (`../components/Columns/columns.spec.md`「版面規則」;user 2026-12-19 在 0.1.0-beta.168 決策頁回「上下排可以」)。
  *
- * 寫成 TS 常數、不開 CSS token:AppShell 拖曳夾值在 JS 裡算,同 `AGENT_PANEL_WIDTH_MIN` 的先例(`../tokens/uiSize/uiSize.css`
- * AgentPanel 面板寬那段註解:同值兩個住所必然漂移,把 token 退回程式);2026-11-13 這個 240 才剛從 token `--sidebar-width-min`
- * 收回程式(`../components/Sidebar/sidebar.spec.md`「最小寬收回 AppShell 常數」)。【AI 推導 2026-12-19】
+ * 第 0 題 (a) 成立,所以要一個全系統看得到的名字;兩個讀者都在 JS、沒有 CSS 讀者,名字就是 src/lib 這一個 TS 常數,
+ * 不另開 CSS custom property(開了 = CSS 與 JS 兩個住所,先例 `../tokens/uiSize/uiSize.css` AgentPanel 面板寬段、
+ * `../components/Sidebar/sidebar.spec.md`「最小寬收回 AppShell 常數」;通則見 `../tokens/token-system.spec.md` 第 0 題)【AI 推導 2026-12-19】
  */
 
 /** 一塊內容最窄可用的寬(px):側欄、右側面板沒設時的最小寬,也是 Columns 每一塊的下限。 */

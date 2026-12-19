@@ -3387,7 +3387,7 @@
  },
  {
   "ref": "packages/design-system/src/components/Columns/columns.spec.md#定位",
-  "sha": "2dcec4c42f12",
+  "sha": "a1f11cbedde4",
   "reason": "AI 仍要做:定位、Layout Family、實作基礎與出處(user 原話、決策頁、AI 推導標記)是說明與來源,不是可量的畫面規則;AI 改這個元件時照寫"
  },
  {
@@ -3410,13 +3410,13 @@
  },
  {
   "ref": "packages/design-system/src/components/Columns/columns.spec.md#為什麼看那一區",
-  "sha": "9a2c826465a1",
+  "sha": "e927f6a69121",
   "rest": true,
   "reason": "落地判斷的理由與 M29 owner 表(候選 owner、規範句引文、結論),不是畫面規則"
  },
  {
   "ref": "packages/design-system/src/components/Columns/columns.spec.md#為什麼是獨立元件",
-  "sha": "4e168356d1d7",
+  "sha": "b90b6aa26a60",
   "rest": true,
   "reason": "AI 仍要做:M21 三題、命名三重 test 與「只收兩塊」的作答紀錄與一手出處(AI 推導),不是畫面規則;新增同類容器或改名時 AI 照這段重答"
  },
@@ -3427,12 +3427,12 @@
  },
  {
   "ref": "packages/design-system/src/components/Columns/columns.spec.md#何時不用",
-  "sha": "b11499280295",
+  "sha": "9bea3dafc5d3",
   "reason": "AI 仍要做:三塊以上、欄位標籤在左、key / value 清單、並排輸入框、操作列溢出不用 Columns 的判斷是內容語意;寫死各占一半那一列由產品端檢查(check_consumer_code_quality.sh)擋,見同檔「機械強制」"
  },
  {
   "ref": "packages/design-system/src/components/Columns/columns.spec.md#近親元件分界",
-  "sha": "99ffcd6fe214",
+  "sha": "99fd875faa2f",
   "reason": "對照說明(差異軸與何時用),AI 選元件時照讀;沒有可量的條件"
  },
  {
@@ -3481,6 +3481,12 @@
   "ref": "packages/design-system/src/components/Columns/columns.spec.md#相關",
   "sha": "64c56bf688da",
   "reason": "AI 仍要做:只列近親規格與常數住處的指標,沒有可量的畫面條件;改到相關規格時 AI 照這張清單回頭看"
+ },
+ {
+  "ref": "packages/design-system/src/tokens/token-system.spec.md#判斷流程(新增或檢查一個值時,照順序問三題)",
+  "sha": "9f357eee6754",
+  "quote": "(a) 成立、但每個讀者都在 JS 裡用、沒有任何 CSS 讀者時,那個全系統看得到的名字是 `src/lib/` 裡一個 TS 常數,不另開 CSS custom property(開了 = CSS 與 JS 兩個住所;先例 `uiSize/uiSize.css` AgentPanel 面板寬段、`../components/Sidebar/sidebar.spec.md`「最小寬收回 AppShell 常數」;例 `../lib/content-block-width.ts`)【AI 推導 2026-12-19,BL-724】。",
+  "reason": "AI 仍要做(AI 推導的住處說明,BL-724):第 0 題 (a) 成立時名字住哪一種 —— 讀者全在 JS、沒有 CSS 讀者就寫 src/lib 的 TS 常數、不另開 CSS custom property;「讀者全在 JS」沒有閘判,新增跨元件共用值時 AI 照這句選住處"
  },
  {
   "ref": "packages/design-system/src/components/AppShell/app-shell.spec.md#相關 spec",

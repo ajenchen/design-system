@@ -17,10 +17,10 @@
  * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#狀態疊加 「| 沒有(不包) | 不分寬窄 | 現況:填滿,左右由使用端那一層給 loose(規則 1) |」 sha:0b238ea0d6d0
  * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#禁止事項 「❌ **放進已經有 `px-[var(--layout-space-loose)]` 的那一層** —— 窄的時候兩側變 2 × loose;WidthContainer 就是左右內距那一層。」 sha:ca252e06c8b4
  * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#機械強制 「每次都跑對照組(把置中拿掉、把兩側內距拿掉、外層多一層 loose),沒紅 = 儀器失效」 sha:33e63fe49179
- * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**門檻 = 2 × 240 + loose**(標準密度 496、寬鬆 504)。門檻由 token 算出來,不寫死 496。」 sha:7441ebb410b4
- * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**W ≥ 門檻:並排**,兩塊等寬 = (W − loose) / 2(一定 ≥ 240),中間左右空 loose。」 sha:7441ebb410b4
- * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**W < 門檻:上下排**,每塊 = W,中間上下空 loose —— 與並排時同一個值(決策頁留言「gap會維持對嗎？」的答案)。」 sha:7441ebb410b4
- * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**再窄也不水平溢出**:W 比 240 還窄時每塊 = W,不撐出捲動。」 sha:7441ebb410b4
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**門檻 = 2 × 240 + loose**(標準密度 496、寬鬆 504)。門檻由 token 算出來,不寫死 496。」 sha:758f79223378
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**W ≥ 門檻:並排**,兩塊等寬 = (W − loose) / 2(一定 ≥ 240),中間左右空 loose。」 sha:758f79223378
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**W < 門檻:上下排**,每塊 = W,中間上下空 loose —— 與並排時同一個值(決策頁留言「gap會維持對嗎？」的答案)。」 sha:758f79223378
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**再窄也不水平溢出**:W 比 240 還窄時每塊 = W,不撐出捲動。」 sha:758f79223378
  * @implements packages/design-system/src/components/Columns/columns.spec.md#七個情境 「| — | 490 | 上下排,每塊 490(並排每塊只有 237) |」 sha:743085b326cc
  * @implements packages/design-system/src/components/Columns/columns.spec.md#狀態疊加 「| 任一 | W < 240 | 上下排,每塊 = W,不溢出 | 同左 |」 sha:1f2c6ea4c379
  * @implements packages/design-system/src/components/Columns/columns.spec.md#機械強制 「每次都跑對照組(寫死兩欄、下限改小、間距拿掉),沒紅 = 儀器失效」 sha:f5dfe7d5fbf8

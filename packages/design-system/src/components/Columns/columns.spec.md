@@ -20,7 +20,7 @@ Columns 是**左右兩塊內容並排、放不下就改上下排**的那一層:�
 
 **Layout Family**:非上述 family —— self-contained(版面容器,沒有 slot 結構,只收兩個子元素)。
 
-**實作基礎**:自建(native `<div>` + CSS Grid)。DS 沒有既有的「並排 → 上下排」零件可擴充(2026-12-19 grep `components/`、`patterns/`、`styles/` 與 `tokens/` 的 `@utility`:沒有任何依容器寬換排法的版面零件;`DescriptionList` 的 `columns` 是 key / value 排幾欄,見「近親元件分界」)。
+**實作基礎**:自建(native `<div>` + CSS Grid)。DS 沒有既有的「並排 → 上下排」零件可擴充(2026-12-19 grep `components/`、`patterns/`、`styles/` 與 `tokens/` 的 `@utility`:沒有任何依容器寬換排法的版面零件;`DescriptionList` 的 `cols` 是 key / value 排幾欄,見「近親元件分界」)。
 
 **出處**:BL-724。user 2026-12-19 問「「窄螢幕時，DS 要不要訂一條通則：放不下就改成單欄、工具列收進「更多」選單。」單欄是什麼」(問句);0.1.0-beta.168 決策頁該題寫「看放這兩塊的那一區自己有多寬,不看整個螢幕;兩塊中間空 16 …… 那一區寬 496 以上才並排(240 + 16 + 240)」並列七個情境,user 在該題留言「上下排可以，gap會維持對嗎？」= 採納,間距問句答「會維持,並排時左右、上下排時上下都是 16」(待辦 BL-724 evidence[5])。**元件名 `Columns`、寫成一個元件、只收兩塊是落地時的工程判斷【AI 推導 2026-12-19】**(理由見「為什麼是獨立元件、名字叫 Columns」)。工具列那半句不在本元件:操作列放不下收進「⋯」選單,`../../patterns/action-bar/action-bar.spec.md` 早已規定。
 
@@ -73,21 +73,21 @@ Columns 是**左右兩塊內容並排、放不下就改上下排**的那一層:�
 | `../WidthContainer/width-container.spec.md`「版面規則」 | 原句「要不要另外處理窄螢幕是產品的事」 | 2026-12-19 改成指向本檔(BL-724):窄了兩塊並排放不下的處理由 DS 定,其餘照舊沒有下限 |
 | `../AppShell/app-shell.spec.md`「版面規則」§8 | 「Main 與已決定並排面板的最小寬(+ 細列)合計超過視窗寬 → 各自維持最小寬,**整個殼水平捲動**」 | 不衝突:§8 管四區,本檔管四區**裡面**的兩塊;同一個主區寬會因側欄、右側面板開關而變,所以判斷只能看那一區,不能看視窗 |
 | `../../tokens/layoutSpace/layoutSpace.spec.md`「總原則」 | 「並列、互不依賴(欄位 ↔ 欄位、卡片 ↔ 卡片)→ `loose`」 | 一致:兩塊是並列、互不依賴的兩塊,間距 = loose;上下排時仍是同一對,間距不變 |
-| `../Sidebar/sidebar.spec.md`「尺寸規範」 | 「產品沒設時 Menu 與 Right panel 的最小寬也是 240」 | 每塊下限取這個值;值的住處 = `../../lib/content-block-width.ts`(兩個讀者一起變,`../../tokens/token-system.spec.md` 第 0 題 (a);寫成 TS 常數、不開 CSS token,因為 AppShell 拖曳夾值在 JS 裡算) |
+| `../Sidebar/sidebar.spec.md`「尺寸規範」 | 「產品沒設時 Menu 與 Right panel 的最小寬也是 240」 | 每塊下限取這個值;值的住處 = `../../lib/content-block-width.ts`。`../../tokens/token-system.spec.md` 第 0 題 (a) 成立,所以要一個全系統看得到的名字;兩個讀者都在 JS、沒有 CSS 讀者,名字就是 src/lib 這一個 TS 常數,不另開 CSS custom property(開了 = CSS 與 JS 兩個住所,先例 `../../tokens/uiSize/uiSize.css` AgentPanel 面板寬段、`../Sidebar/sidebar.spec.md`「最小寬收回 AppShell 常數」)【AI 推導 2026-12-19】 |
 
 ### 為什麼是獨立元件、名字叫 Columns(M21 三題、命名三重 test;AI 推導 2026-12-19)
 
 M21 新元件三題:
 
-1. **既有元件加參數做得到嗎?** 做不到:候選 WidthContainer 只管一整塊的最大寬與兩側;DescriptionList 的 `columns` 排的是 key / value 對,不是任意兩塊內容;AppShell 只管四區。
+1. **既有元件加參數做得到嗎?** 做不到:候選 WidthContainer 只管一整塊的最大寬與兩側;DescriptionList 的 `cols` 排的是 key / value 對,不是任意兩塊內容;AppShell 只管四區。
 2. **世界級是獨立元件還是參數?** 獨立元件:Braid「The Columns component is used for laying out content horizontally, with fine-grained control of widths, spacing and alignment.」([Columns](https://seek-oss.github.io/braid-design-system/components/Columns));Mantine「Responsive grid in which each item takes equal amount of space」([SimpleGrid](https://mantine.dev/core/simple-grid/));WordPress 是一個獨立的 Columns 區塊([Columns block](https://wordpress.org/documentation/article/columns-block/))。
 3. **值的形狀不同嗎?** 只收兩個子元素,沒有任何數字參數。
 
 命名三重 test(`../../../ds-canonical/references/naming-conventions.md`「三重 test」):
 
-1. **對齊既有 DS 詞彙**:`DescriptionList` 的 `columns` 參數(`../DescriptionList/description-list.tsx`)就是「並排的欄」這個意思。
+1. **對齊既有 DS 詞彙**:`DataTable` 的 `columns` 參數(`../DataTable/data-table.tsx`)是表格裡並排的直欄,元件名用同一個詞、同一個意思(並排的欄);`DescriptionList` 排幾欄用的是縮寫 `cols`(`../DescriptionList/description-list.tsx`),意思相同。
 2. **≥ 2 家用這個詞**:Braid 的元件就叫 `Columns`,窄了收成一欄:「Columns can be collapsed into a single vertical stack responsively using the collapseBelow prop」([Columns](https://seek-oss.github.io/braid-design-system/components/Columns));WordPress 的區塊也叫 Columns:「The Columns block allows you to insert text, media, and other types of content into columns.」([Columns block](https://wordpress.org/documentation/article/columns-block/))。
-3. **同字串在其他元件有不同意思嗎?** `DataTable` 的 `columns` 參數是表格每一欄的定義(`../DataTable/data-table.spec.md`),指的也是並排的直欄,只是那邊是參數值、這裡是元件名,不是同字不同義;`DescriptionList` 的 `columns` 同義。
+3. **同字串在其他元件有不同意思嗎?** `DataTable` 的 `columns` 參數是表格每一欄的定義(`../DataTable/data-table.spec.md`),指的也是並排的直欄,只是那邊是參數值、這裡是元件名,不是同字不同義;`DescriptionList` 的 `cols` 是縮寫、同義。
 
 **為什麼只收兩塊**:user 核准的範圍是「左右兩塊」(決策頁題目「畫面變窄、左右兩塊放不下時:改成上下排」)。三塊以上要怎麼換排(3 → 2 + 1 → 1,還是直接 1)沒有人決定過,不先做(G16「沒有明確需求不需要做這種客製化」);放三塊以上開發階段提醒(代號 `columns/child-count`,寫錯類)。
 
@@ -104,7 +104,7 @@ M21 新元件三題:
 |---|---|---|
 | 三塊以上的卡片格 | 目前沒有定義(見「為什麼只收兩塊」) | 換排法沒人決定過 |
 | 表單的「標籤在左、欄位在右」 | `Field orientation="horizontal"`(`../Field/field.spec.md`「Orientation」) | 那是一個欄位的兩部分,不是兩塊並列的內容 |
-| key / value 清單排兩欄 | `DescriptionList columns={2}`(`../DescriptionList/description-list.spec.md`) | 那是一串同性質的資料對 |
+| key / value 清單排兩欄 | `DescriptionList cols={2}`(`../DescriptionList/description-list.spec.md`) | 那是一串同性質的資料對 |
 | 並排的輸入框(起訖日期、姓 / 名) | 照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 5 的橫排輸入框 | 一組相關的輸入,間距固定、不換排 |
 | 操作列的按鈕放不下 | `../../patterns/action-bar/action-bar.spec.md` 的末端溢出(收進「⋯」選單) | 按鈕列收進選單,不是改上下排 |
 | 想寫兩個 `w-1/2` 或 `grid-cols-2` 排兩塊 | 改用 `Columns` | 寫死各占一半,窄了每塊被擠到 240 以下、字被擠斷(本元件要收掉的寫法) |
@@ -114,7 +114,7 @@ M21 新元件三題:
 | vs | 差異軸 | 何時用 Columns |
 |---|---|---|
 | **WidthContainer** | 一整塊內容的最大寬、置中、兩側 loose | Columns 放在 WidthContainer 裡面:WidthContainer 給最大寬,Columns 在那個寬裡決定兩塊並排還是上下排 |
-| **DescriptionList `columns`** | key / value 對排幾欄 | 兩塊是不同性質的內容時 |
+| **DescriptionList `cols`** | key / value 對排幾欄 | 兩塊是不同性質的內容時 |
 | **AppShell 四區** | 區塊本身多寬、放不下整個殼捲動 | 區塊裡面的兩塊 |
 | **DataTable** | 二維資料,放不下在表格裡橫向捲 | 不是表格的兩塊內容 |
 
