@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "about": "合回點實測紀錄(work-process.md「合回點」;BL-313)。寫入者:scripts/tools/agent-token-readback.mjs --record(token / 牆鐘 / 預算 / 技能一次執行由本機對話紀錄讀出;必修數與 CI 第一次讀回由協調者合回步驟帶參數)。一筆 = 一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次(可合回好幾包;CI 紅修正再推仍是同一筆),帶 head(推到 PR、CI 讀回的 commit)與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,寫入者從 git 算)。讀者:scripts/lib/defense-health.mjs classifyMergePoints(release:status 印趨勢,一筆一點;這條分支上每一個合回 merge commit 都要落在一筆的 covers 裡、分支上有合回時這一版至少一筆,缺了 = 量不到,鍵帶讀數;超預算 / 必修數連續上升 / CI 第一次讀回連續沒綠 —— 沒有未結待辦點名它的鍵 → release:auto 合併前停)。trackFrom = 起算點(那個 commit 和它之前的合回點不算;ledger 建立前的合回點沒有辦法記),只在建立 ledger 的那次合回設一次。只能由腳本追加,不手改。例外:caps(版預算;規劃 governance/planning/2026-12-08-goal-coverage-plan.md 2.C、步驟 C3)由協調者開工時手寫這一版的計畫值與理由 —— 總量(新處理 token)與「其餘」(不是 user 點名的治理,含協調者)佔比;寫不出依據的值寫 null(讀者記成量不到的發現,不當成沒超);default = 有三版實測後定的預設上限。讀者:scripts/lib/defense-health.mjs checkLedger(release:status「檢查的帳」,佔比超過 → defense-health/governance-share/<版號>)。",
+  "about": "合回點實測紀錄(work-process.md「合回點」;BL-313)。寫入者:scripts/tools/agent-token-readback.mjs --record(token / 牆鐘 / 預算 / 技能一次執行由本機對話紀錄讀出;必修數與 CI 第一次讀回由協調者合回步驟帶參數)。一筆 = 一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次(可合回好幾包;CI 紅修正再推仍是同一筆),帶 head(推到 PR、CI 讀回的 commit)與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,寫入者從 git 算)。讀者:scripts/lib/defense-health.mjs classifyMergePoints(release:status 印趨勢,一筆一點;這條分支上每一個合回 merge commit 都要落在一筆的 covers 裡、分支上有合回時這一版至少一筆,缺了 = 量不到,鍵帶讀數;超預算 / 必修數連續上升 / CI 第一次讀回連續沒綠 —— 沒有未結待辦點名它的鍵 → release:auto 合併前停)。trackFrom = 起算點(那個 commit 和它之前的合回點不算;ledger 建立前的合回點沒有辦法記),只在建立 ledger 的那次合回設一次。只能由腳本追加,不手改。例外:caps(版預算;規劃 governance/planning/2026-12-08-goal-coverage-plan.md 2.C、步驟 C3)由協調者開工時手寫這一版的計畫值與理由 —— 總量(新處理 token)與「其餘」(不是 user 點名的治理,含協調者)佔比;寫不出依據的值寫 null(讀者記成量不到的發現,不當成沒超);default = 有三版實測後定的預設上限。讀者:scripts/lib/defense-health.mjs checkLedger(release:status「檢查的帳」,佔比超過 → defense-health/governance-share/<版號>)。協調者 coordinator.session = 讀的主 session 的 id(檔名去掉 .jsonl,不記路徑),--record 寫;在它之前記的紀錄由 scripts/tools/agent-token-readback.mjs --fill-sessions 從對話紀錄重算補(四項 token 逐字相等恰好一份才補,BL-706),同樣是腳本寫、不手打;讀者 scripts/lib/defense-health.mjs countLedgerReadings 靠它判同一份紀錄記了好幾筆(累計讀數只算最後一筆、各工作階段相加;判不出 = 量不到)。",
   "trackFrom": null,
   "caps": {
     "versions": {
@@ -417,7 +417,8 @@
           "fresh": 398421
         },
         "since": "2026-12-07T06:40:00Z",
-        "until": null
+        "until": null,
+        "session": "9bca3397-5684-4895-8214-24c98a19767e"
       },
       "coordinatorAgents": [],
       "skills": [],
@@ -488,7 +489,8 @@
           "fresh": 3850604
         },
         "since": null,
-        "until": null
+        "until": null,
+        "session": "9bca3397-5684-4895-8214-24c98a19767e"
       },
       "coordinatorAgents": [
         "a05f2a2579db42b2b",
@@ -849,6 +851,7 @@
         },
         "since": null,
         "until": null,
+        "session": "d8a54547-859b-4499-9062-5168de3e96eb",
         "models": [
           "claude-opus-5-5"
         ],
@@ -1273,6 +1276,7 @@
         },
         "since": "2026-12-08T05:28:39.728Z",
         "until": null,
+        "session": "d8a54547-859b-4499-9062-5168de3e96eb",
         "models": [
           "claude-opus-5-5"
         ],
@@ -2383,6 +2387,7 @@
         },
         "since": "2026-12-08T09:08:02Z",
         "until": "2026-12-10T02:29:48Z",
+        "session": "d8a54547-859b-4499-9062-5168de3e96eb",
         "models": [
           "claude-opus-5-5"
         ],
@@ -2786,6 +2791,7 @@
         },
         "since": "2026-12-09T08:58:00Z",
         "until": null,
+        "session": "d8a54547-859b-4499-9062-5168de3e96eb",
         "models": [
           "claude-opus-5-5"
         ],
@@ -3071,6 +3077,7 @@
         },
         "since": null,
         "until": null,
+        "session": "6af75281-902c-4325-b479-ae4c13e7933a",
         "models": [
           "claude-opus-5-5"
         ],
@@ -3228,6 +3235,7 @@
         },
         "since": "2026-12-10T16:45:54Z",
         "until": null,
+        "session": "6af75281-902c-4325-b479-ae4c13e7933a",
         "models": [
           "claude-opus-5-5"
         ],
@@ -3801,6 +3809,7 @@
         },
         "since": null,
         "until": null,
+        "session": "6af75281-902c-4325-b479-ae4c13e7933a",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -4130,6 +4139,7 @@
         },
         "since": null,
         "until": "2026-12-11T16:01:00Z",
+        "session": "6af75281-902c-4325-b479-ae4c13e7933a",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -4616,6 +4626,7 @@
         },
         "since": "2026-12-11T17:52:14Z",
         "until": "2026-12-12T12:16:00Z",
+        "session": "6af75281-902c-4325-b479-ae4c13e7933a",
         "models": [
           "claude-opus-5-5"
         ],
@@ -5160,6 +5171,7 @@
         },
         "since": "2026-12-12T12:20:00Z",
         "until": null,
+        "session": "129174ef-9c2e-4bf1-8627-0049b40503e1",
         "models": [
           "claude-opus-5-5"
         ],
@@ -5329,6 +5341,7 @@
         },
         "since": null,
         "until": null,
+        "session": "9a278495-0606-419a-ac9b-96692031d21a",
         "models": [
           "claude-opus-5-5"
         ],
@@ -5444,6 +5457,7 @@
         },
         "since": "2026-12-14T05:59:08Z",
         "until": null,
+        "session": "03705210-8c1c-46ce-910c-18cf2e49577c",
         "models": [
           "claude-opus-5-5"
         ],
@@ -5787,6 +5801,7 @@
         },
         "since": "2026-12-14T16:30:00Z",
         "until": null,
+        "session": "ad410fb7-e807-414b-8814-77f4cf2e5d65",
         "models": [
           "claude-opus-5-5"
         ],
@@ -5963,6 +5978,7 @@
         },
         "since": null,
         "until": null,
+        "session": "e2943ac1-9482-4c78-9da8-453da8380d95",
         "models": [
           "claude-opus-5-5"
         ],
@@ -6834,6 +6850,7 @@
         },
         "since": "2026-12-15T07:31:06Z",
         "until": null,
+        "session": "ad1ba21e-38d1-4aeb-a6c2-e67d0b1b4f9d",
         "models": [
           "claude-opus-5-5"
         ],
@@ -7864,6 +7881,7 @@
         },
         "since": "2026-12-15T19:22:54Z",
         "until": null,
+        "session": "ad1ba21e-38d1-4aeb-a6c2-e67d0b1b4f9d",
         "models": [
           "claude-opus-5-5"
         ],
@@ -8427,6 +8445,7 @@
         },
         "since": "2026-12-16T01:24:58.684Z",
         "until": null,
+        "session": "ad1ba21e-38d1-4aeb-a6c2-e67d0b1b4f9d",
         "models": [
           "claude-opus-5-5"
         ],
@@ -8994,6 +9013,7 @@
         },
         "since": null,
         "until": null,
+        "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
         "models": [
           "claude-opus-5-5"
         ],
@@ -9551,6 +9571,7 @@
         },
         "since": null,
         "until": null,
+        "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
         "models": [
           "claude-opus-5-5"
         ],
@@ -10269,6 +10290,7 @@
         },
         "since": null,
         "until": null,
+        "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
         "models": [
           "claude-opus-5-5"
         ],
@@ -10786,6 +10808,7 @@
         },
         "since": null,
         "until": null,
+        "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
         "models": [
           "claude-opus-5-5"
         ],
@@ -11363,6 +11386,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "claude-opus-5-5"
         ],
@@ -11898,6 +11922,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -12446,6 +12471,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -12995,6 +13021,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -13545,6 +13572,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -14115,6 +14143,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -14670,6 +14699,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -15222,6 +15252,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -15772,6 +15803,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -16328,6 +16360,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -16650,6 +16683,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -17204,6 +17238,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -17758,6 +17793,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -18330,6 +18366,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -18909,6 +18946,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -19470,6 +19508,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -20030,6 +20069,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -20590,6 +20630,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -21153,6 +21194,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -21741,6 +21783,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -22330,6 +22373,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -22876,6 +22920,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -23420,6 +23465,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -23982,6 +24028,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -24526,6 +24573,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -25135,6 +25183,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -25689,6 +25738,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -26260,6 +26310,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -26813,6 +26864,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -27165,6 +27217,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -27765,6 +27818,7 @@
         },
         "since": null,
         "until": null,
+        "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
         "models": [
           "<synthetic>",
           "claude-opus-5-5"
@@ -28373,6 +28427,7 @@
         },
         "since": null,
         "until": null,
+        "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
         "models": [
           "claude-opus-5-5"
         ],
@@ -29011,6 +29066,7 @@
         },
         "since": null,
         "until": "2026-12-18T09:37:35Z",
+        "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
         "models": [
           "claude-opus-5-5"
         ],
@@ -29607,6 +29663,7 @@
         },
         "since": null,
         "until": "2026-12-18T11:40:40Z",
+        "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
         "models": [
           "claude-opus-5-5"
         ],
@@ -30185,6 +30242,7 @@
         },
         "since": null,
         "until": "2026-12-18T12:18:11Z",
+        "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
         "models": [
           "claude-opus-5-5"
         ],
@@ -30764,6 +30822,7 @@
         },
         "since": null,
         "until": "2026-12-18T12:39:51Z",
+        "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
         "models": [
           "claude-opus-5-5"
         ],
@@ -31306,6 +31365,7 @@
         },
         "since": null,
         "until": "2026-12-18T17:14:22Z",
+        "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
         "models": [
           "claude-opus-5-5"
         ],
@@ -31861,6 +31921,7 @@
         },
         "since": null,
         "until": "2026-12-18T17:35:39Z",
+        "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
         "models": [
           "claude-opus-5-5"
         ],
@@ -32416,6 +32477,7 @@
         },
         "since": null,
         "until": "2026-12-18T18:12:43Z",
+        "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
         "models": [
           "claude-opus-5-5"
         ],
@@ -33099,6 +33161,7 @@
         },
         "since": null,
         "until": "2026-12-18T18:33:38Z",
+        "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
         "models": [
           "claude-opus-5-5"
         ],
@@ -33689,6 +33752,7 @@
         },
         "since": null,
         "until": "2026-12-18T18:55:32Z",
+        "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
         "models": [
           "claude-opus-5-5"
         ],
@@ -34062,6 +34126,7 @@
         },
         "since": null,
         "until": "2026-12-18T19:30:49Z",
+        "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
         "models": [
           "claude-opus-5-5"
         ],
@@ -34622,6 +34687,7 @@
         },
         "since": null,
         "until": "2026-12-18T20:06:58Z",
+        "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
         "models": [
           "claude-opus-5-5"
         ],
@@ -35375,6 +35441,7 @@
         },
         "since": null,
         "until": "2026-12-18T21:56:28Z",
+        "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
         "models": [
           "claude-opus-5-5"
         ],
