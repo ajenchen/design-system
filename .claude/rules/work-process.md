@@ -28,7 +28,7 @@
 
 先判環境:main 有受保護的必過檢查,而且讀得到這個 PR 的檢查結果(`gh pr checks <PR>` 列得出來)= **有 CI**;任一不成立 = **無 CI**。
 
-- **分工**:有 CI → 交件前本機只跑便宜而且只碰本包的(DS repo 專用:改到的測試與 `--selftest`、改到的 hook 測試、`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`、動到 ts 時 `npm run build:lib`、`governance:check`;使用端照下面 5 項),慢的、跨包的、要瀏覽器的交唯一 PR 的 GitHub CI 依改動選 job 跑(同一個裁決在哪裡先拿到就放哪裡);輸入是全庫的靜態檢查,本機實測比 CI 最快的 job 還快的是便宜的,包收據本機跑、不因跨包交 CI(門檻照帳本實測算:`scripts/lib/check-placement.mjs` 的 `cheapStaticThreshold`)。合回點一次合一包、那一輪 CI 讀完才推下一包時,紅的就是那一包,不另交收據;無 CI → 本機跑完整檢查,用這個 repo 自己的指令。
+- **分工**:有 CI → 交件前本機只跑便宜而且只碰本包的(DS repo 專用:改到的測試與 `--selftest`、改到的 hook 測試、`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`、動到 ts 時 `npm run build:lib`、`governance:check`;使用端照下面 5 項),慢的、跨包的、要瀏覽器的交唯一 PR 的 GitHub CI 依改動選 job 跑(同一個裁決在哪裡先拿到就放哪裡);輸入是全庫的靜態檢查,本機實測比 CI 最快的 job 還快的是便宜的,便宜的合計不超過總量上限(每個合回點預期省下的 CI 秒數,先收首輪紅過的步驟)就在包收據本機跑、不因跨包交 CI,超過的交 CI(門檻與上限照帳本實測算:`scripts/lib/check-placement.mjs` 的 `cheapStaticThreshold` 與 `mergePointBudget`)。合回點一次合一包、那一輪 CI 讀完才推下一包時,紅的就是那一包,不另交收據;無 CI → 本機跑完整檢查,用這個 repo 自己的指令。
 - **量不到 ≠ 通過**:儀器失效(缺前置、缺瀏覽器、沙箱、高負載逾時)量不到的,交件列「沒量到」,不算過也不默默略過;有 CI 交 CI 量,無 CI 明列給人看。儀器自己宣告「不是被測物」的也是沒量到:閘印 INSTRUMENT-FAIL、照樣紅,不算過也不默默放行;同一輪 CI 只有這種紅時由 `.github/workflows/ci-instrument-rerun.yml` 在另一台 runner 重跑一次,判準不動。
 - **使用端**:檢查就是 `npm run governance:check`、`typecheck`、`lint:imports`、`build`、`audit:a11y` 5 項(範本 `.github/workflows/audit.yml` 的 Verify consumer 跑同一組),本機全跑。
 - **收據**(DS repo 專用;使用端照上一條):幾包同一輪 CI 時各包交收據,只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列),跑 `node scripts/gates/static/ci-steps-for-changes.mjs --base=<包基底> --run --package --receipt=<檔>`,本機 / GitHub 怎麼分由 `scripts/lib/check-placement.mjs` 從實測算,前置它自己跑。不帶 `--package` 是退路:無 CI、GitHub 停擺或要在本機重現 CI 紅燈時用。
@@ -37,11 +37,11 @@
 - **governance:generate**(DS repo 專用):改到治理輸入才跑;其餘與核對、合回只跑 governance:check,有漂移才 generate。
 - **story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。DS repo 專用:axe 違規只由 CI 判(`verify-browser-a11y` 全掃、對照基線),本機不另跑。
 - **Storybook**(DS repo 專用):閘需要才建(腳本寫「這支閘不需要 storybook」的不建);建好後沒改過任何檔(含丟掉的改動)就重用。
-- **重檢查排隊**(DS repo 專用):一台機器同時只跑一張收據加一支其他超過 1 分鐘的檢查,先拿號,排第一而且拿到鎖才跑,跑完鎖與號都還(收據帶 `--lock-dir`,工具自己排,號主行程不在了的號自動清);負載超過核心數 2 倍時的逾時記成沒量到。
+- **重檢查排隊**(DS repo 專用):一台機器同時只跑一張收據加一支其他超過 1 分鐘的檢查,先拿號,排第一而且拿到鎖才跑,跑完鎖與號都還(收據帶 `--lock-dir`,工具自己排;工具取的號,號主行程不在了就自動清,手寫號只提醒、不清);負載超過核心數 2 倍時的逾時記成沒量到。
 
 ## 合回點
 
-本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻同「本機檢查」)→ 推送 → 讀回 CI。全套只在 CI 跑:草稿 PR 依改動選 job,合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)與發版同意,本機全套抓得到的 CI 都抓得到(見「依據」)。CI 紅:先找根因 → 修 → 再驗 → 只推修正、不夾下一包(新紅才不會被延續的紅淹沒)。推最後一輪前先清空 `npm run release:status` 的 pr-checks(含升版號)。本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)。
+本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻與總量上限同「本機檢查」)→ 推送 → 讀回 CI。全套只在 CI 跑:草稿 PR 依改動選 job,合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)與發版同意,本機全套抓得到的 CI 都抓得到(見「依據」)。CI 紅:先找根因 → 修 → 再驗 → 只推修正、不夾下一包(新紅才不會被延續的紅淹沒)。推最後一輪前先清空 `npm run release:status` 的 pr-checks(含升版號)。本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)。
 
 發版說明的登記照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。
 
@@ -81,4 +81,4 @@ v1–v8 的列逐字搬到 `governance/planning/2026-12-16-work-process-evidence
 
 | 版本 | 日期 | 改了什麼 | 證據 |
 |---|---|---|---|
-| v23 | 2026-12-19 | 便宜全庫靜態本機跑(包收據、合回點推前);紅了只推修正;儀器宣告不是被測物記沒量到;排隊清死號 | `governance/planning/2026-12-19-work-process-evidence-v23.md` |
+| v23 | 2026-12-19 | 便宜全庫靜態在總量上限內本機跑(包收據、合回點推前);紅了只推修正;儀器宣告不是被測物記沒量到;排隊清工具取的死號 | `governance/planning/2026-12-19-work-process-evidence-v23.md` |

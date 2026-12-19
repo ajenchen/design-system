@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「派工前查各包手寫檔交集(有就串行派或併包)、交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」 sha:838dccad3ade
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「派工前查各包手寫檔交集(有就串行派或併包)、交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」 sha:12a54105ce80
  * @implements-reviewed 2026-12-09: 「合回點」v14 把「CI 每個 PR 都跑全套」改成「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」(BL-340);本檔負責的共用檔草稿那一段沒變,判定不用改
  * @implements-reviewed 2026-12-11: 「合回點」v15 只在每版目標覆蓋核對那一段加「另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一」(BL-421);本檔負責的共用檔草稿那一段沒變,判定不改。
  * @implements-reviewed 2026-12-16: 「合回點」共用檔那一句後面加「DS repo 專用;使用端沒有這支工具」與使用端改法(各包直接改待辦正本那一列、合回時逐塊解衝突再跑 governance:check;w3 §3,placement 規格核對必修 3);本檔引的句子一字未改,判定不用改
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI 交 CI 量,無 CI 明列給人看」 sha:0a8baf317a8d
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「合回點一次合一包、那一輪 CI 讀完才推下一包時,紅的就是那一包,不另交收據」 sha:0a8baf317a8d
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「幾包同一輪 CI 時各包交收據」 sha:0a8baf317a8d
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI 交 CI 量,無 CI 明列給人看」 sha:fd0b54ecd656
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「合回點一次合一包、那一輪 CI 讀完才推下一包時,紅的就是那一包,不另交收據」 sha:fd0b54ecd656
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「幾包同一輪 CI 時各包交收據」 sha:fd0b54ecd656
  * @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔同一個 PR 改判定:交件沒有收據不紅、印 NO_RECEIPT_NOTICE,合回照舊驗 localChecksWaiver(placement BL-568,selftest 兩面),新宣告「不另交收據」「幾包同一輪 CI 時各包交收據」兩句
  * @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「本機檢查」分工那一句加「輸入是全庫的靜態檢查,本機實測比 CI 最快的 job 還快的是便宜的,包收據本機跑、不因跨包交 CI」、量不到那一條加「儀器自己宣告」「不是被測物」「的也是沒量到:閘印 INSTRUMENT-FAIL、照樣紅,不算過也不默默放行;同一輪 CI 只有這種紅時由 `.github/workflows/ci-instrument-rerun.yml` 在另一台 runner 重跑一次,判準不動」、重檢查排隊加「號主行程不在了的號自動清」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
+ * @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 1、2(0.1.0-beta.168 wp21)「本機檢查」便宜那句改成「便宜的合計不超過總量上限(每個合回點預期省下的 CI 秒數,先收首輪紅過的步驟)就在包收據本機跑、不因跨包交 CI,超過的交 CI」、重檢查排隊那句改成「工具取的號,號主行程不在了就自動清,手寫號只提醒、不清」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「報告標「記追蹤」的每條寫草稿裡的編號(`merge-point.mjs --check-draft --report` 逐行對)」 sha:4bf51300b546
  * @implements-reviewed 2026-12-15: 全盤稽核後第 6 點在本檔引的那句後面加「DS repo 專用;使用端記進待辦一列」(使用端沒有本工具);引的那句與 --report 的判定沒變,判定不用改
  * @implements-reviewed 2026-12-15: 「每一包」v19 第 1 點加「交件草稿另填三欄」、第 6 點加「新項要寫排程,並先查同族」(orderReason / familyOf / notFamily,判法指向本檔頭;排程判定接 schedule-deferral.mjs 的 deferralProblems,規格核對 M7);本檔同一個 PR 改了判定(draftAlignmentProblems、新項同族)與配對測試,引的「記追蹤」那句與 --report 的判定沒變
@@ -26,13 +27,14 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔與只改註解的不算)時,交件另附逐狀態對照收據」 sha:4bf51300b546
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅(DS repo 專用)」 sha:4bf51300b546
  * @implements-reviewed 2026-12-16: 「每一包」v21 第 1 點加逐狀態對照收據(BL-509 (2))、第 2 點規格核對逐處判差異原因、第 7 點流程工具例外加 scripts/tools/state-compare.mjs;本檔引的其他句(記追蹤、價值閘、三欄、`merge-point.mjs --check-draft` 驗、新項排程)一字未改。本檔同一個 PR 加判定 stateCompareProblems(只在 --check-draft;觸發 = 改到的 PRODUCT_VISIBLE 檔扣掉範例檔與只改註解的,收據過 state-compare.mjs receiptProblems、起點 / 修後建置的觸發檔 = changedRange.base / head 那一版、改到的元件資料夾要有範例)與 --selftest (i) 段兩面、runCheckDraft 接線一格;另修 --selftest 形狀 3 的夾具(帳本最後一節剛開、全空時兩種寫法逐字相同,對照組量不到 —— 先放一條合成條目)
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「例外只有一種:本包搬動被引用的段落時」 sha:838dccad3ade
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「更新正本裡指向它的落地處(只限覆蓋表已落地列的 at / anchor,`--apply-landing`);其餘直接改正本 → 紅」 sha:838dccad3ade
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點把各包草稿的 `goalAlignment` 彙成包 × 目標表(`--apply` 印出並寫進合回點帳本),同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」 sha:838dccad3ade
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「例外只有一種:本包搬動被引用的段落時」 sha:12a54105ce80
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「更新正本裡指向它的落地處(只限覆蓋表已落地列的 at / anchor,`--apply-landing`);其餘直接改正本 → 紅」 sha:12a54105ce80
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點把各包草稿的 `goalAlignment` 彙成包 × 目標表(`--apply` 印出並寫進合回點帳本),同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」 sha:12a54105ce80
  * @implements-reviewed 2026-12-16: 合回 quotes(v19)後 gate-reachability「改到的句子要有著落」逐句交代,本檔真的在量的補宣告:三欄 = draftAlignmentProblems(goalAlignmentProblems 缺 goalAlignment 就紅、basisProblems 缺 basis 就紅、consumerImpactProblems 碰到會發布的檔沒寫就紅),--check-draft 與 --apply 同一套;新項排程 = scheduleProblems 交 deferralProblems(新的未結項沒排又沒合格理由 → 紅),同族 = familyProblems(沒寫 familyOf / notFamily → 紅);搬段落例外 = itemsDirectEditProblems 逐處過 landingMoveProblems(落地處以外的欄位、新增落地處、舊句還在原檔 → 紅),--apply-landing 只套 at / anchor;包 × 目標表 = --apply 的 alignmentTable 印出並寫進合回點帳本 alignments,alignmentConflicts(同一個目標兩包指到不同項)→ 一個檔都不寫。沒宣告的兩處:「各欄怎麼填只寫在」是指向句、「同一個 commit」本檔只按這一包的改動區間判不分 commit,兩處登 textOnlyRules
  * @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(G1–G18 是大目標,底下本來就有多個不同缺口;0.1.0-beta.167 合回點 8 個目標 8/8 誤擋)。本檔同一個 PR 改了判定:alignmentConflicts 只在表上標 ⚠、照舊寫進合回點帳本,不再進 problems、不再擋 --apply;新判定 alignmentOpenItemProblems(判部分 / 違反的列指到的項套上草稿後是 done / dropped,佔號取號後也一樣 → 紅),--check-draft 與 --apply 同一套;上一行「alignmentConflicts(同一個目標兩包指到不同項)→ 一個檔都不寫」自本行起不成立。配對測試 --selftest (g) 段兩面
  * @implements-reviewed 2026-12-19: 合回點第一句改成「與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工)」(v22,BL-716:合回點本機另跑全庫靜態檢查,由 ci-steps-for-changes.mjs 與 check-placement.mjs 宣告);本檔守的派工前查交集、搬段落例外、包 × 目標表幾句字沒變,判定不用改
  * @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「合回點」第一句括號裡加「推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻同」「本機檢查」,CI 紅那一句收尾改成「只推修正、不夾下一包(新紅才不會被延續的紅淹沒)」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
+ * @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 2(0.1.0-beta.168 wp21)「合回點」第一句括號裡改成「便宜的門檻與總量上限同」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
  * @gate-contract
  *   保證: (a) 各包的共用檔草稿只收 scripts/schemas/shared-drafts.schema.json 那一套形狀,不認得的欄位在實作者交件時(--check-draft)就拒收;
  *         套用前在記憶體裡套完、跑過與正式檢查同一套判定(待辦正本 schema 與規則、帳本形狀、帳本 backlog ↔ 正本、目標缺口表、逐句覆蓋),

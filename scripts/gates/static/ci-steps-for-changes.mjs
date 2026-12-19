@@ -1,26 +1,28 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列」 sha:0a8baf317a8d
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI → 交件前本機只跑便宜而且只碰本包的」 sha:0a8baf317a8d
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI」 sha:0a8baf317a8d
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「不算過也不默默略過」 sha:0a8baf317a8d
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列」 sha:fd0b54ecd656
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI → 交件前本機只跑便宜而且只碰本包的」 sha:fd0b54ecd656
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI」 sha:fd0b54ecd656
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「不算過也不默默略過」 sha:fd0b54ecd656
  * @implements-reviewed 2026-12-15: 「本機檢查」v17 第二版拿掉「每支在最後一個 commit 跑一次」與「非瀏覽器全跑、瀏覽器只跑腳本」,改成先判有無 CI、
  *   「有 CI → 交件前本機只跑便宜而且只碰本包的」(--package 照 lib/check-placement.mjs 從實測算)、「無 CI → 本機跑完整檢查」(不帶 --package),
  *   加「量不到 ≠ 通過」(本檔 instrumentFailure / UNMEASURED、AUTO_PREP)與「前置它自己跑」;hook 那一句一字未改(判定不用改)
  * @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔引的四句一字未改,判定不用改
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「儀器失效(缺前置、缺瀏覽器、沙箱、高負載逾時)量不到的,交件列「沒量到」」 sha:0a8baf317a8d
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「前置它自己跑」 sha:0a8baf317a8d
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「輸入是全庫的靜態檢查,本機實測比 CI 最快的 job 還快的是便宜的,包收據本機跑、不因跨包交 CI」 sha:0a8baf317a8d
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「先拿號,排第一而且拿到鎖才跑,跑完鎖與號都還(收據帶 `--lock-dir`,工具自己排,號主行程不在了的號自動清)」 sha:0a8baf317a8d
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「負載超過核心數 2 倍時的逾時記成沒量到」 value:HIGH_LOAD_FACTOR sha:0a8baf317a8d
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「儀器失效(缺前置、缺瀏覽器、沙箱、高負載逾時)量不到的,交件列「沒量到」」 sha:fd0b54ecd656
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「前置它自己跑」 sha:fd0b54ecd656
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「輸入是全庫的靜態檢查,本機實測比 CI 最快的 job 還快的是便宜的,便宜的合計不超過總量上限(每個合回點預期省下的 CI 秒數,先收首輪紅過的步驟)就在包收據本機跑、不因跨包交 CI,超過的交 CI」 sha:fd0b54ecd656
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「先拿號,排第一而且拿到鎖才跑,跑完鎖與號都還(收據帶 `--lock-dir`,工具自己排;工具取的號,號主行程不在了就自動清,手寫號只提醒、不清)」 sha:fd0b54ecd656
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「負載超過核心數 2 倍時的逾時記成沒量到」 value:HIGH_LOAD_FACTOR sha:fd0b54ecd656
  * @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「本機檢查」分工那一句加「輸入是全庫的靜態檢查,本機實測比 CI 最快的 job 還快的是便宜的,包收據本機跑、不因跨包交 CI」、量不到那一條加「儀器自己宣告」「不是被測物」「的也是沒量到:閘印 INSTRUMENT-FAIL、照樣紅,不算過也不默默放行;同一輪 CI 只有這種紅時由 `.github/workflows/ci-instrument-rerun.yml` 在另一台 runner 重跑一次,判準不動」、重檢查排隊加「號主行程不在了的號自動清」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「草稿 PR 依改動選 job」 sha:838dccad3ade
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫」 sha:838dccad3ade
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻同」 sha:838dccad3ade
+ * @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 1、2(0.1.0-beta.168 wp21)「本機檢查」便宜那句改成「便宜的合計不超過總量上限(每個合回點預期省下的 CI 秒數,先收首輪紅過的步驟)就在包收據本機跑、不因跨包交 CI,超過的交 CI」、重檢查排隊那句改成「工具取的號,號主行程不在了就自動清,手寫號只提醒、不清」;本檔照改:reapDeadTickets 只清工具取的號(isToolTicket),手寫號只提醒;--package 便宜行改照 check-placement cheapStaticSelection 的總量上限(CLI 整份算好傳 cheapPlacement),引文同步改
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「草稿 PR 依改動選 job」 sha:12a54105ce80
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫」 sha:12a54105ce80
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻與總量上限同」 sha:12a54105ce80
  * @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:本檔真的在量的幾句補宣告 ——「儀器失效(缺前置、缺瀏覽器、沙箱、高負載逾時)量不到的」(instrumentFailure / ENV_PREREQS / AUTO_PREP 建失敗,進收據 unmeasuredSteps)、「前置它自己跑」(AUTO_PREP)、「先拿號,排第一而且拿到鎖才跑,跑完鎖與號都還」(--lock-dir 的 acquireLock,只排收據那一把)、「負載超過核心數 2 倍時的逾時記成沒量到」(HIGH_LOAD_FACTOR)、「草稿 PR 依改動選 job」(--scope 的 selectJobs);判定沒改。「**hook 測試**(DS repo 專用)」只在 hook 那一句的欄名後加範圍標記,本檔引的 hook 句一字未改,判定不用改
  * @implements-reviewed 2026-12-16: 合回 quotes(v19)後「合回點」加搬段落例外「例外只有一種」、包 × 目標表「每個合回點把各包草稿的 `goalAlignment` 彙成一張包 × 目標表」,每版覆蓋核對改成「從同檔 goals[] 的全部目標句往下重拆」;都是共用檔草稿與每版核對的事,本檔引的「草稿 PR 依改動選 job」一字未改,--scope 依改動選 job 的判定不用改
  * @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「草稿 PR 依改動選 job」那句沒變,判定不用改
  * @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「合回點」第一句括號裡加「推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻同」「本機檢查」,CI 紅那一句收尾改成「只推修正、不夾下一包(新紅才不會被延續的紅淹沒)」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
+ * @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 2(0.1.0-beta.168 wp21)「合回點」第一句括號裡改成「便宜的門檻與總量上限同」;本檔照改:--cheap-static 的選法帶總量上限(cheapStaticSelection 第四個參數 = mergePointBudget saved),引文同步改
  * @gate-contract
  *   保證: --fan-in(必過檢查 Verify 的判定):綠 ⇔ ci-scope 成功、輸出讀得懂,而且每個上游 job 要嘛 success、要嘛正好是 ci-scope 點名
  *         「依改動略過」而且結果真的是 skipped(逐個印理由);--full-suite(必過檢查 Full suite 的判定,BL-340 選項 B):mode = full 那一輪
@@ -1784,12 +1786,13 @@ export const CHEAP_ONLY_WHY = '--cheap-static 只跑便宜全庫靜態:這一筆
  *  同一個 job 裡,前一步因只在 CI 而沒跑、它寫到的 tmp/<名> 後一步也讀 → 後一步一起 skip(0.1.0-beta.162 ci2 收據實測:
  *  「Build the reference (main) Storybook」只在 CI,沒跑;接著的比例閘讀 tmp/ref-storybook,本機照跑必紅在「沒有 iframe.html」——
  *  那是缺前置,不是判定;記成 SKIP 列在最後,沒驗 ≠ 過)。 */
-export function runnerUnits(picked, { envFacts = null, closureOf = null, readText = null, hookSelection = null, packageOnly = false, mergePoint = false, measurements = null, mergePointPlacement = null, cheap = null, cheapOnly = false } = {}) {
+export function runnerUnits(picked, { envFacts = null, closureOf = null, readText = null, hookSelection = null, packageOnly = false, mergePoint = false, measurements = null, mergePointPlacement = null, cheapPlacement = null, cheapOnly = false } = {}) {
   // 分工(check-placement):--package(包的工作副本)與 --merge-point(整合分支的合回點)都照實測判本機 / GitHub;
   // 兩者只差在 mergePointPlan 收的那幾行(mergePointLines)—— --package 判跨包交 CI,合回點裁決已定、一行一個單位照其餘判序。
   // 其餘(整步重跑、hook 全套、對不出讀什麼、讀 Storybook 建置的行)兩種模式一樣照 --package 交 CI
-  // 0.1.0-beta.168 wp21:--package 的全庫行裡,照實測算得便宜的(cheap = check-placement cheapStaticThreshold)不再因跨包交 CI,
-  // 一行一個單位在包收據本機跑;cheapOnly(--merge-point --cheap-static)= 合回點只跑便宜全庫靜態,其餘一律交 CI
+  // 0.1.0-beta.168 wp21:--package 的全庫行裡,照實測算得便宜、而且在總量上限內的(cheapPlacement = check-placement cheapStaticSelection,
+  // CLI 整份算好傳進來 —— 上限是跨步驟的累加,不能一步一步判)不再因跨包交 CI,一行一個單位在包收據本機跑;
+  // cheapOnly(--merge-point --cheap-static)= 合回點只跑便宜全庫靜態,其餘一律交 CI
   const placed = packageOnly || mergePoint
   const cheapGate = cheapOnly && mergePoint && Boolean(measurements?.ciReadable)
   const skippedOutputs = new Map() // job → Map(tmp 路徑 → 產出它的步驟名)
@@ -1856,15 +1859,16 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
       ]
     }
     // 0.1.0-beta.168 wp21:--package 的便宜全庫靜態 —— 合回點收的那種行(mergePointLinesOf:掃整個 repo / 讀共用檔、本機跑得了、拆得成一行一個單位)
-    // 照實測算得便宜的(check-placement cheapLineVerdict),一行一個單位在包收據本機跑:本包自己讓它紅的那一份在包的 HEAD 就量得到
-    // (0.1.0-beta.168 兩面對照 5 支有 4 支在包的 HEAD 就紅)。鍵 = 合回點逐行鍵(收據的秒數就是下一次的逐行樣本);其餘行照原判序(遞迴、同一套選項)。
-    // 不便宜 / 量不到便不便宜的照舊判跨包交 PR CI(沒量到 ≠ 便宜)
-    if (packageOnly && !mergePoint && measurements?.ciReadable) {
-      const cheapLines = mergePointLinesOf(s, s.commands, { closureOf, readText }).filter((line) => cheapLineVerdict(mergePointLineKey(s, line), measurements, cheap).cheap === true)
+    // 照實測算得便宜、而且在總量上限內的(cheapPlacement 判 LOCAL;check-placement cheapStaticSelection),一行一個單位在包收據本機跑:
+    // 本包自己讓它紅的那一份在包的 HEAD 就量得到(0.1.0-beta.168 兩面對照 5 支有 4 支在包的 HEAD 就紅)。鍵 = 合回點逐行鍵(收據的秒數就是
+    // 下一次的逐行樣本);其餘行照原判序(遞迴、同一套選項)。不便宜 / 量不到 / 超過上限的照舊判跨包交 PR CI(沒量到 ≠ 便宜)
+    if (packageOnly && !mergePoint && measurements?.ciReadable && cheapPlacement) {
+      const verdictOf = (line) => cheapPlacement.get(mergePointLineKey(s, line)) ?? null
+      const cheapLines = mergePointLinesOf(s, s.commands, { closureOf, readText }).filter((line) => verdictOf(line)?.place === LOCAL)
       if (cheapLines.length) {
         const rest = s.commands.filter((line) => !cheapLines.includes(line))
-        const lineUnits = cheapLines.map((line) => ({ ...unit, step: `${s.step}(${mergePointPart(line)})`, part: mergePointPart(line), prep: stepPrep(s, { closureOf, readText, commands: [line] }), script: `${localCommand(line)}\n`, placeWhy: cheapLineVerdict(mergePointLineKey(s, line), measurements, cheap).why }))
-        const restUnits = rest.length ? runnerUnits([{ ...s, commands: rest }], { envFacts, closureOf, readText, hookSelection, packageOnly, mergePoint, measurements, mergePointPlacement, cheap: null, cheapOnly }).map(({ index, ...u }) => u) : []
+        const lineUnits = cheapLines.map((line) => ({ ...unit, step: `${s.step}(${mergePointPart(line)})`, part: mergePointPart(line), prep: stepPrep(s, { closureOf, readText, commands: [line] }), script: `${localCommand(line)}\n`, placeWhy: verdictOf(line).why }))
+        const restUnits = rest.length ? runnerUnits([{ ...s, commands: rest }], { envFacts, closureOf, readText, hookSelection, packageOnly, mergePoint, measurements, mergePointPlacement, cheapPlacement: null, cheapOnly }).map(({ index, ...u }) => u) : []
         return [...lineUnits, ...restUnits]
       }
     }
@@ -2160,8 +2164,8 @@ export function buildReceipt({ base, head, dirty, files, results, exitCode, mode
  * ledger = 讀的合回點帳本(相對 repo 根)、measurements = check-placement measurementsOf 的結果。欄位增減要同步 shared-drafts.schema.json
  *(規格核對必修 6:收據多寫 blind、schema 沒跟上,--check-draft 拒收每一張新收據)。
  */
-export function receiptPlacement({ ledger, measurements, cheap = null, cheapOnly = false }) {
-  return { ledger, ciReadable: measurements.ciReadable, thresholdSeconds: measurements.threshold?.seconds ?? null, basis: measurements.basis, blind: measurements.blind, ...(cheap ? { cheapSeconds: cheap.seconds ?? null } : {}), ...(cheapOnly ? { cheapOnly: true } : {}) }
+export function receiptPlacement({ ledger, measurements, cheap = null, cheapCap = null, cheapOnly = false }) {
+  return { ledger, ciReadable: measurements.ciReadable, thresholdSeconds: measurements.threshold?.seconds ?? null, basis: measurements.basis, blind: measurements.blind, ...(cheap ? { cheapSeconds: cheap.seconds ?? null } : {}), ...(cheapCap ? { cheapCapSeconds: cheapCap.budgetSeconds ?? null } : {}), ...(cheapOnly ? { cheapOnly: true } : {}) }
 }
 
 /**
@@ -2339,9 +2343,17 @@ cli: if (isDirectRun(import.meta.url)) {
     const budget = MERGE_POINT ? mergePointBudget(ledgerMerges, mergePointSteps(result.picked)) : null
     // 便宜全庫靜態的門檻(0.1.0-beta.168 wp21;check-placement cheapStaticThreshold):--package 的便宜全庫行本機跑、--cheap-static 只跑便宜的
     const cheap = cheapStaticThreshold(ledgerMerges)
-    const collectedKeys = result.picked.flatMap((s) => (s.mergePointLines ?? []).map((line) => ({ key: mergePointLineKey(s, line) })))
-    const mergePointPlacement = !MERGE_POINT ? null : CHEAP_STATIC ? cheapStaticSelection(collectedKeys, measurements, cheap) : mergePointSelection(collectedKeys, measurements, budget, { measure: args.includes('--measure-lines') })
-    const units = runnerUnits(result.picked.filter((s) => !jobs || jobs.includes(s.job)), { envFacts, readText, closureOf: (f) => footprint([f]).closure, hookSelection, packageOnly: PACKAGE_ONLY, mergePoint: MERGE_POINT, measurements, mergePointPlacement, cheap, cheapOnly: CHEAP_STATIC })
+    // 總量上限(wp21 規格核對必修 2):每個合回點預期省下的 CI 秒數(mergePointBudget saved);收行的那幾步 = 整份 ci.yml 合回點會收行的步驟
+    //(--package 也照整份算,兩種模式同一個上限)
+    const closureOfFile = (f) => footprint([f]).closure
+    const staticSteps = MERGE_POINT ? mergePointSteps(result.picked) : PACKAGE_ONLY ? mergePointSteps(mergePointPlan(planned, allSteps, { readText, closureOf: closureOfFile }).picked) : new Set()
+    const cheapCap = CHEAP_STATIC || PACKAGE_ONLY ? mergePointBudget(ledgerMerges, staticSteps, { saved: true }) : null
+    const collectedKeys = result.picked.flatMap((s) => (s.mergePointLines ?? []).map((line) => ({ key: mergePointLineKey(s, line), step: stepKey(s.job, s.step) })))
+    const mergePointPlacement = !MERGE_POINT ? null : CHEAP_STATIC ? cheapStaticSelection(collectedKeys, measurements, cheap, cheapCap) : mergePointSelection(collectedKeys, measurements, budget, { measure: args.includes('--measure-lines') })
+    const runPicked = result.picked.filter((s) => !jobs || jobs.includes(s.job))
+    const packageLines = PACKAGE_ONLY && !MERGE_POINT ? runPicked.flatMap((s) => mergePointLinesOf(s, s.commands, { closureOf: closureOfFile, readText }).map((line) => ({ key: mergePointLineKey(s, line), step: stepKey(s.job, s.step) }))) : []
+    const cheapPlacement = PACKAGE_ONLY && !MERGE_POINT ? cheapStaticSelection(packageLines, measurements, cheap, cheapCap) : null
+    const units = runnerUnits(runPicked, { envFacts, readText, closureOf: closureOfFile, hookSelection, packageOnly: PACKAGE_ONLY, mergePoint: MERGE_POINT, measurements, mergePointPlacement, cheapPlacement, cheapOnly: CHEAP_STATIC })
     for (const u of units.filter((x) => x.hookSuites)) {
       const h = u.hookSuites
       console.log(`hook 測試(BL-527,work-process.md「本機檢查」):${h.mode === 'subset' ? `本機只跑 ${h.ran.length} / ${h.total} 支 —— ${h.ran.map((r) => `${r.suite}(引用 ${r.because.slice(0, 2).join(', ')}${r.because.length > 2 ? ` 等 ${r.because.length} 個` : ''})`).join('、')}` : h.mode === 'full' ? `全套 ${h.total} 支 —— ${h.reason}` : `0 支 —— ${h.reason}`}`)
@@ -2354,13 +2366,15 @@ cli: if (isDirectRun(import.meta.url)) {
     if (MERGE_POINT) {
       const collected = [...mergePointPlacement.values()]
       console.log(`合回點(--merge-point):改到的檔對應的檢查之外,收輸入是全庫(掃整個 repo / 讀共用檔)的 ${collected.length} 行、一行一個單位(新加 ${result.wholeRepoLines} 行;合進整合分支後才定的裁決在這裡算)`)
-      if (CHEAP_STATIC) console.log(`合回點只跑便宜全庫靜態(--cheap-static;scripts/lib/check-placement.mjs cheapStaticSelection):${cheap.state === 'measured' ? cheap.why : `沒量到 —— ${cheap.why}`};本機 ${collected.filter((v) => v.place === LOCAL).length} 行(預估 ${collected.filter((v) => v.place === LOCAL && Number.isFinite(v.seconds)).reduce((sum, v) => sum + v.seconds, 0).toFixed(1)} 秒)、交 CI ${collected.filter((v) => v.place === GITHUB).length} 行(量不到 ${collected.filter((v) => v.place === GITHUB && !Number.isFinite(v.seconds)).length});其餘步驟一律交 CI`)
+      if (CHEAP_STATIC) console.log(`合回點只跑便宜全庫靜態(--cheap-static;scripts/lib/check-placement.mjs cheapStaticSelection):${cheap.state === 'measured' ? cheap.why : `沒量到 —— ${cheap.why}`};${cheapCap.state === 'measured' ? cheapCap.why : `總量上限沒量到 —— ${cheapCap.why}`};本機 ${collected.filter((v) => v.place === LOCAL).length} 行(預估 ${collected.filter((v) => v.place === LOCAL && Number.isFinite(v.seconds)).reduce((sum, v) => sum + v.seconds, 0).toFixed(1)} 秒)、交 CI ${collected.filter((v) => v.place === GITHUB).length} 行(量不到 ${collected.filter((v) => v.place === GITHUB && !Number.isFinite(v.seconds)).length});其餘步驟一律交 CI`)
       else console.log(`合回點預算(scripts/lib/check-placement.mjs mergePointBudget):${budget.state === 'measured' ? budget.why : `沒量到 —— ${budget.why}`};${args.includes('--measure-lines') ? '量測模式:收的行全部本機逐行跑' : `本機 ${collected.filter((v) => v.place === LOCAL).length} 行(預估 ${collected.filter((v) => v.place === LOCAL && Number.isFinite(v.seconds)).reduce((sum, v) => sum + v.seconds, 0).toFixed(1)} 秒)、交 CI ${collected.filter((v) => v.place === GITHUB).length} 行(沒有逐行樣本 ${collected.filter((v) => v.place === GITHUB && !Number.isFinite(v.seconds)).length})`}`)
     }
     if (PACKAGE_ONLY || MERGE_POINT) console.log(`本機 / GitHub 分工(${MERGE_POINT ? '--merge-point' : '--package'},scripts/lib/check-placement.mjs;帳本 ${relative(ROOT, resolve(ledgerPath))}):${measurements.ciReadable ? `門檻 ${measurements.threshold ? `${measurements.threshold.seconds} 秒(依合回點 ${measurements.threshold.runs.map((r) => r.id).join('、')})` : '量不到'}${measurements.blind.length ? `;秒數判不了(${measurements.blind.map((code) => PLACEMENT_BLIND[code]?.label ?? code).join('、')})→ 只看秒數的步驟留本機` : ''};交 PR CI ${units.filter((u) => u.skip?.startsWith(MERGE_POINT ? MERGE_POINT_TO_CI : PACKAGE_TO_CI)).length} 筆` : '沒有可讀回的 CI → 全部本機(完整檢查)'}`)
     if (PACKAGE_ONLY && measurements.ciReadable) {
       const cheapUnits = units.filter((u) => !u.skip && String(u.part ?? '').startsWith('全庫行 '))
-      console.log(`便宜全庫靜態(--package,scripts/lib/check-placement.mjs cheapLineVerdict):${cheap.state === 'measured' ? cheap.why : `沒量到 —— ${cheap.why}(全庫行照舊交 PR CI)`};包收據本機跑 ${cheapUnits.length} 行${cheapUnits.length ? `:${cheapUnits.map((u) => u.part.slice('全庫行 '.length)).join(' / ')}` : ''}`)
+      const local = [...cheapPlacement.values()].filter((v) => v.place === LOCAL)
+      const blind = [...cheapPlacement.values()].filter((v) => v.place === GITHUB && !Number.isFinite(v.seconds)).length
+      console.log(`便宜全庫靜態(--package,scripts/lib/check-placement.mjs cheapStaticSelection):${cheap.state === 'measured' ? cheap.why : `沒量到 —— ${cheap.why}(全庫行照舊交 PR CI)`};${cheapCap.state === 'measured' ? cheapCap.why : `總量上限沒量到 —— ${cheapCap.why}(便宜行照舊交 PR CI)`};全庫行 ${cheapPlacement.size} 行裡包收據本機跑 ${cheapUnits.length} 行(預估 ${local.filter((v) => Number.isFinite(v.seconds)).reduce((sum, v) => sum + v.seconds, 0).toFixed(1)} 秒;量不到 ${blind} 行)${cheapUnits.length ? `:${cheapUnits.map((u) => u.part.slice('全庫行 '.length)).join(' / ')}` : ''}`)
     }
     if (prep.length) console.log(`前置:${prep.join(' / ')}(${AUTO_PREP.join('、')} 由執行器在第一個要它的步驟前自己跑;其餘 —— 裝依賴、裝 Chromium —— 要先做過,缺了記「沒量到」)`)
     if (!units.length) console.log('  (0 步 —— 沒有東西可跑;確認 --files / --base / --job。0 步不代表 CI 不會跑任何東西)')
@@ -2379,7 +2393,7 @@ cli: if (isDirectRun(import.meta.url)) {
     const receiptPath = argValue('--receipt')
     if (receiptPath) {
       const full = (ref) => git('rev-parse', '--verify', `${ref}^{commit}`).trim()
-      const receipt = buildReceipt({ base: full(argValue('--base') ?? 'HEAD'), head: full(head ?? 'HEAD'), dirty: (!head && dirty) || Boolean(results.changedMidRun), files: files.length, results, exitCode, mode: PACKAGE_ONLY ? 'package' : MERGE_POINT ? 'merge-point' : 'full', placement: receiptPlacement({ ledger: relative(ROOT, resolve(ledgerPath)), measurements, cheap: PACKAGE_ONLY || CHEAP_STATIC ? cheap : null, cheapOnly: CHEAP_STATIC }) })
+      const receipt = buildReceipt({ base: full(argValue('--base') ?? 'HEAD'), head: full(head ?? 'HEAD'), dirty: (!head && dirty) || Boolean(results.changedMidRun), files: files.length, results, exitCode, mode: PACKAGE_ONLY ? 'package' : MERGE_POINT ? 'merge-point' : 'full', placement: receiptPlacement({ ledger: relative(ROOT, resolve(ledgerPath)), measurements, cheap: PACKAGE_ONLY || CHEAP_STATIC ? cheap : null, cheapCap, cheapOnly: CHEAP_STATIC }) })
       writeFileSync(resolve(receiptPath), `${JSON.stringify(receipt, null, 2)}\n`)
       console.log(`本機檢查收據:${resolve(receiptPath)}(fails=${receipt.fails}、exitCode=${receipt.exitCode}${receipt.dirty ? (results.changedMidRun ? `、跑到第 ${results.changedMidRun} 步時工作樹改了` : '、工作樹有未提交改動') + ' —— 這張收據交件會被拒收' : ''})→ 原樣放進共用檔草稿的 localChecks`)
     }
