@@ -233,7 +233,35 @@ opacity-numeric	opacity	const a = <div className="opacity-15" />
 opacity-arbitrary	opacity arbitrary	const a = <div className="opacity-[0.42]" />
 primitive-color-family	primitive color as utility	const a = <div className="bg-green-8" />
 phantom-state-suffix	phantom state suffix(silent no-op)	const a = <div className="hover:bg-neutral-hovered" />
+primitive-color-family	primitive color as utility	const a = <div className="bg-white" />
+primitive-color-family	primitive color as utility	const a = <div className="bg-black/30" />
+state-opacity-modifier	hover/active opacity modifier (use the -hover / -active token, opacity.spec.md Scope)	const a = <a className="text-primary hover:text-primary/80" />
+state-opacity-modifier	hover/active opacity modifier (use the -hover / -active token, opacity.spec.md Scope)	const a = <div className="group-hover:border-divider/50" />
 EOF_PATTERN_FIXTURES
+
+# 0.1.0-beta.168 BL-654(下游 workspace ENG-32 回報 ⑤4 / ⑤5)兩面:對照組不誤擋
+run_hook "$FP71" 'const a = <div className="bg-surface text-fg whitespace-nowrap"><span className="text-on-emphasis">ok</span></div>'
+expect_pass_silent "white / black 只擋色值 utility:whitespace / text-on-emphasis → silent"
+run_hook "$FP71" 'const a = <button className="bg-on-emphasis/60 hover:bg-on-emphasis/80 hover:bg-primary-hover" />'
+expect_pass_silent "疊在圖片上的點 hover:bg-on-emphasis/80(Carousel)與 -hover token → silent"
+# BL-713:產品 .css 的寫死圓角 / 字級換算成等價 utility 再判(lib/_css_utility_view.sh);var() / theme 入口不算
+run_hook "/repo/apps/web/src/doc.css" '.doc-chip { border-radius: 6px; font-size: 13px; }'
+expect_warn ".css 寫死 border-radius: 6px → block" "[radius arbitrary] rounded-[6px]"
+run_hook "/repo/apps/web/src/doc.css" '@import "tailwindcss";
+@theme { --radius-card: 6px; }
+.doc-chip { border-radius: var(--radius-md); font-size: var(--text-body); }'
+expect_pass_silent ".css theme 入口 / var() → silent"
+# eng32h 修正輪(BL-713「主題入口檔不紅」;產品 apps/chat、apps/platform 的 globals.css 實例):入口檔裡的一般規則不換算 → 不紅;
+# 同一行放在一般 .css 照紅;入口檔裡 @apply 寫死值是這支原本就判的範圍,照紅(既有範圍不縮)
+run_hook "/repo/apps/web/src/globals.css" "@import 'tailwindcss';
+@import '@qijenchen/design-system/styles/tokens';
+.scroll-hover::-webkit-scrollbar-thumb { background: transparent; border-radius: 4px; }"
+expect_pass_silent ".css 主題入口檔裡一般規則 border-radius: 4px → silent"
+run_hook "/repo/apps/web/src/doc.css" ".scroll-hover::-webkit-scrollbar-thumb { background: transparent; border-radius: 4px; }"
+expect_warn "一般 .css 同一行 border-radius: 4px → block" "[radius arbitrary] rounded-[4px]"
+run_hook "/repo/apps/web/src/globals.css" "@import 'tailwindcss';
+.card { @apply shadow-md; }"
+expect_warn ".css 主題入口檔裡 @apply shadow-md → 照舊 block(既有範圍)" "shadow-md"
 
 run_hook "$FP71" 'const a = <div className="rounded-[inherit]" />'
 expect_pass_silent "registry pattern exclusion: rounded-[inherit] remains allowed"

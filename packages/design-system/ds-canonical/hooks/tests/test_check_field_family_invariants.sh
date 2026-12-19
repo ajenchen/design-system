@@ -275,6 +275,26 @@ $A2_FRAGMENT"
 expect_exit "A.2.10 Edit 片段開頭帶標記、原檔沒有 → BLOCK" 2 "$A2"
 rm -rf "$A2_PROJECT"
 
+# A.2.11 0.1.0-beta.168 eng32h 修正輪(與 check_pattern_invariants.sh C.6、check_story_determinism.sh 同族):消費端 CI 重播把同一份
+# 整檔放在 content、new_string、edits 三欄;7 行的檔只能報第 4 行,不能報 11 / 18(接起來之後的位置,在檔尾之後;修正前實報 4 11 18)
+A2_CI_FILE='import { FieldControlGroup } from "@qijenchen/design-system"
+
+export function OrderFilter() { return (<FieldControlGroup>
+    <div className="flex-1 min-w-0">
+      <FilterValuePicker />
+    </div>
+  </FieldControlGroup>) }'
+run_raw "$(jq -n --arg fp "/r/apps/orders/src/OrderFilter.tsx" --arg c "$A2_CI_FILE" \
+  '{hook_event_name:"PreToolUse", tool_name:"Write", tool_input:{file_path:$fp, content:$c, new_string:$c, edits:[{old_string:"", new_string:$c}]}}')"
+expect_exit "A.2.11 CI 重播形狀(三欄同一份)→ BLOCK" 2 "$A2"
+A2_CI_LINES=$(printf '%s\n' "$STDERR_TEXT" | grep -oE '^[0-9]+:[[:space:]]*<div' | cut -d: -f1 | tr '\n' ' ')
+if [ "$A2_CI_LINES" = "4 " ]; then
+  echo "  PASS  A.2.11b CI 重播形狀只報檔案裡的第 4 行(實報:$A2_CI_LINES)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  A.2.11b CI 重播形狀只報檔案裡的第 4 行(實報:${A2_CI_LINES:-無})"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - A.2.11b"
+fi
+
 echo ""
 echo "=== A.3 Field state ring SSOT ==="
 

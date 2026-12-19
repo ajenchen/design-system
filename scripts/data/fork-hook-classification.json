@@ -192,6 +192,10 @@
       "reason": "DS-author 給 user 的檢視頁(發版前)發布檢查;產品端沒有 DS 的變更帳本與待辦正本。"
     },
     {
+      "hook": "check_session_message_route.sh",
+      "reason": "DS-author 協調者對別的 session 傳訊的寫入前改道(BL-718:本機桌面 → ListAgents → SendMessage);判準讀 DS provider registry 對到的 CLAUDE_CODE_ENTRYPOINT / CLAUDE_CODE_REMOTE,產品端沒有這條傳訊流程(consumer-feedback-triage Step 7 在 DS)。"
+    },
+    {
       "hook": "check_solo_workflow.sh",
       "reason": "DS-author one-branch/one-PR + protected-main + required checks/readback + release-attestation workflow；工程 merge 依 Standing Authorization 自主執行。"
     },

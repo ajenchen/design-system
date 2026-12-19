@@ -1639,7 +1639,8 @@ export function buildCorpus({
   // tsx-governance-analysis.mjs:check_item_list_gap.sh(SHIP_AS_IS)的 TypeScript AST 量法(2026-11-22 WP-USER)。
   mkdirSync(join(outDir, 'hooks/lib'), { recursive: true })
   // _comment_mask.sh(2026-11-27 上游判定 E16 + E14):opacity / layout-space / consumer 品質三支出貨 hook 共用的註解遮罩。
-  for (const helper of ['_hook_integrity.sh', '_provider_paths.sh', '_micro_geometry.sh', '_comment_mask.sh', '_ds_removed_names.sh', 'tsx-governance-analysis.mjs']) {
+  // _css_utility_view.sh / _story_baseline_target.sh(2026-12-19 BL-713 / BL-715):.css 換算成等價 utility、@story-baseline 目標存在。
+  for (const helper of ['_hook_integrity.sh', '_provider_paths.sh', '_micro_geometry.sh', '_comment_mask.sh', '_ds_removed_names.sh', '_css_utility_view.sh', '_story_baseline_target.sh', 'tsx-governance-analysis.mjs']) {
     const helperPath = assertRegularSource(
       join(canonicalSources.hooksDir, 'lib', helper),
       `canonical fork hook helper ${helper}`,
@@ -1690,6 +1691,22 @@ export function buildCorpus({
     )
   }
   // DROP: 不生成
+
+  // 出貨 hook source 的 lib 一定要隨 corpus 帶上(2026-12-19 BL-713 / BL-715):上面的 helper 清單是手寫的,新 lib 漏列 =
+  // 產品端每次寫入 source 失敗 → GOVERNANCE_INTEGRITY exit 70(有 [ -f ] 守衛的則靜默放行 = false-green,
+  // scripts/data/fork-hook-classification.json 那一列同一類)。判法:寫進 corpus 的每支 hook,非註解行裡
+  // `source "$(dirname "$0")/lib/<檔>"` 指的檔都要在 hooks/lib/ 裡,少一個就擋建置。
+  for (const name of readdirSync(join(outDir, 'hooks')).sort()) {
+    if (!/\.(?:sh|py)$/.test(name)) continue
+    for (const line of readFileSync(join(outDir, 'hooks', name), 'utf8').split('\n')) {
+      if (/^\s*#/.test(line)) continue
+      for (const m of line.matchAll(/(?:\bsource|^\s*\.)\s+"\$\(dirname "\$0"\)\/lib\/([A-Za-z0-9_.-]+)"/g)) {
+        if (!existsSync(join(outDir, 'hooks/lib', m[1]))) {
+          throw new Error(`fork hook ${name} sources lib/${m[1]}, but that helper is not shipped in the corpus —— add it to the helper list above`)
+        }
+      }
+    }
+  }
 
   // Runtime policy data is copied from its single canonical owner into the authenticated fork
   // corpus. These are projections, not new authorities; governance.lock binds their exact bytes

@@ -199,6 +199,105 @@ EOF
   fi
 fi
 
+# ── C.6 續:選取色當一般底(2026-12-19,BL-654;下游 workspace ENG-32 回報 ⑤1)───────────────────
+# color.spec.md「Selected state family」:bg-neutral-selected = 持續選中 / toggle on 的狀態色;卡片、面板的底是 bg-surface。
+# 上面那段只抓 -active / -hover 字尾借錯修飾;沒有任何狀態條件的 bg-neutral-selected 就是把選取色當底,一樣是借用。
+# 判法(class 位置才算,遮掉註解後判):className="…" 字面、className={…} / cn( / clsx( / cva( / twMerge( 參數裡的字串字面,
+# 出現沒有修飾前綴的 bg-neutral-selected,而且 ——
+#   不是條件式(前面接 && / ? / :,或後面接 : 當物件 key;cva variants 的值在 : 後面 = 條件)
+#   同一個標籤沒有 aria-selected / aria-current / aria-pressed / data-state / data-selected / data-active(狀態由屬性帶)
+# → 紅。data-[selected=true]:bg-neutral-selected、selected && "bg-neutral-selected"、componentMeta 的 token 清單陣列都不算。
+# 條件式但條件不是「被選取」(例:hover 才套)看文字判不出,歸判斷類(BL-714)。例外同上:`// @token-state-allow: <reason>`
+if ! grep -q '@token-state-allow:[[:space:]]*[^[:space:]*]' <<<"$NEW_CONTENT" && grep -q 'bg-neutral-selected' <<<"$NEW_CONTENT"; then
+  # 行號要對得上檔案(eng32h 修正輪):NEW_CONTENT 把 content、new_string、edits 接在一起,產品 CI 重播的 payload 三欄是同一份整檔
+  #(fork/consumer/governance-check.mjs),照接起來的位置算會報 3 個行號、2 個在檔尾之後。這裡只取一份:有 content 用 content,
+  # 否則 new_string,否則 edits 的 new_string。
+  C6S_SRC=$(printf '%s' "$INPUT" | jq -r '
+    if ((.tool_input.content // "") | length) > 0 then .tool_input.content
+    elif ((.tool_input.new_string // "") | length) > 0 then .tool_input.new_string
+    else ([.tool_input.edits[]? | .new_string // ""] | join("\n")) end' 2>/dev/null) || {
+    printf 'GOVERNANCE_INTEGRITY: C.6 selected-as-surface content extraction failed\n' >&2
+    exit 70
+  }
+  C6S_TEXT="$C6S_SRC"
+  if source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null; then
+    C6S_TEXT=$(printf '%s' "$C6S_SRC" | governance_mask_comments) || C6S_TEXT="$C6S_SRC"
+  fi
+  C6S_PY='
+import re, sys
+src = sys.stdin.read()
+STR = re.compile(r"\"([^\"\n]*)\"|\x27([^\x27\n]*)\x27|`([^`]*)`")
+STATE_ATTR = re.compile(r"(?<![\w-])(?:aria-selected|aria-current|aria-pressed|data-state|data-selected|data-active)(?![\w-])")
+TOKEN = re.compile(r"(?<![\w:/\[-])bg-neutral-selected(?![\w/-])")
+
+
+def close_paren(i, open_ch, close_ch):
+    d = 0
+    for k in range(i, len(src)):
+        c = src[k]
+        if c == open_ch:
+            d += 1
+        elif c == close_ch:
+            d -= 1
+            if d == 0:
+                return k
+    return len(src)
+
+
+regions = []
+for m in re.finditer(r"\bclassName\s*=\s*", src):
+    j = m.end()
+    if j < len(src) and src[j] in "\"\x27":
+        e = src.find(src[j], j + 1)
+        regions.append((j, e + 1 if e >= 0 else len(src)))
+    elif j < len(src) and src[j] == "{":
+        regions.append((j, close_paren(j, "{", "}") + 1))
+for m in re.finditer(r"\b(?:cn|clsx|cva|twMerge|classnames)\s*\(", src):
+    regions.append((m.end() - 1, close_paren(m.end() - 1, "(", ")") + 1))
+
+hits = []
+for a, b in regions:
+    for sm in STR.finditer(src, a, b):
+        val = sm.group(1) if sm.group(1) is not None else sm.group(2) if sm.group(2) is not None else sm.group(3)
+        if sm.group(3) is not None:
+            val = re.sub(r"\$\{[^}]*\}", " ", val)
+        if not TOKEN.search(val):
+            continue
+        before = src[a:sm.start()].rstrip()
+        after = src[sm.end():b].lstrip()
+        if before.endswith(("&&", "?", ":", "||")) or after.startswith(":"):
+            continue
+        tag_start = src.rfind("<", 0, sm.start())
+        tag_end = src.find(">", sm.end())
+        if tag_start >= 0 and STATE_ATTR.search(src[tag_start:tag_end if tag_end >= 0 else len(src)]):
+            continue
+        hits.append("%d: %s" % (src.count("\n", 0, sm.start()) + 1, val.strip()[:80]))
+print("\n".join(sorted(set(hits), key=lambda h: int(h.split(":")[0]))))
+'
+  SUSPECT_C6S=$(printf '%s' "$C6S_TEXT" | python3 -c "$C6S_PY") || {
+    printf 'GOVERNANCE_INTEGRITY: C.6 selected-as-surface analyzer failed\n' >&2
+    exit 70
+  }
+  if [ -n "$SUSPECT_C6S" ]; then
+    cat >&2 <<EOF
+
+┄┄┄ C.6 check_pattern_invariants — 選取色當一般底 BLOCKER ┄┄┄
+
+[P0] ${FILE_PATH}
+沒有狀態條件的 bg-neutral-selected(第幾行: class 字串):
+$SUSPECT_C6S
+
+bg-neutral-selected = 持續選中 / toggle on 的狀態色(color.spec.md「Selected state family」),不是一般底:
+  卡片 / 面板 / 區塊的底 → bg-surface(color.spec.md「Surface」)
+  真的是選中狀態 → 由狀態帶:data-[selected=true]:bg-neutral-selected / aria-selected 的列 / 條件式 selected && "bg-neutral-selected"
+    (能用 DS 元件就用:MenuItem selected、SelectionItem、Sidebar 列都自帶選中底)
+例外:行尾 \`// @token-state-allow: <reason>\`
+
+EOF
+    record_worst 2
+  fi
+fi
+
 # ── C.7 CommandEmpty 手刻簽名(P0 BLOCK exit 2;2026-09-08)────────────────────
 # 空狀態由 CommandEmpty own(select-menu.spec.md「Empty state」,2026-09-08 定稿):MenuGroup + 一列 MenuItem message,
 # 不經 Empty、沒有任何最小高度(舊 minRows / getMenuListMinHeight 已退役)。
@@ -478,7 +577,14 @@ case "$FILE_PATH" in
         # present(natural Tailwind 序 `flex items-center gap-2 shrink-0 h-[1lh]` 之前漏抓)。BSD/GNU grep 通用。
         # 2026-12-17(BL-612):0.1.0-beta.168 起一行高格子收成 `line-slot`(element-anatomy.spec.md「第一行中線」),
         # 手刻列槽多一種寫法 = 獨立的 `line-slot` 字 + `shrink-0`;`line-slot-[…]`(帶錨線的家族預設)與沒有 shrink-0 的撐寬格子不算。
-        C4_CLASSES=$(echo "$NEW_CONTENT" | grep -oE 'class(Name)?="[^"]*"' 2>/dev/null || true)
+        # 2026-12-19(BL-654,下游 ENG-32):原本只抽 className="…" 雙引號字面,cn(…) 的參數、單引號、樣板字串、常數、cva 基底字串都漏。
+        # 改成:遮掉註解後,檔內**每一個字串字面**(" / ' / `)都當 class 候選 —— 寫法換了、class 字串本身沒變,同一條規則就該抓到。
+        # 每個字面印成一行、外面包雙引號,下面兩條判斷照舊。
+        C4_TEXT="$NEW_CONTENT"
+        if source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null; then
+          C4_TEXT=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments) || C4_TEXT="$NEW_CONTENT"
+        fi
+        C4_CLASSES=$(printf '%s' "$C4_TEXT" | perl -0777 -ne 'while (/"([^"\n]*)"|\x27([^\x27\n]*)\x27|`([^`]*)`/g) { my $v = defined $1 ? $1 : defined $2 ? $2 : $3; $v =~ s/\s+/ /g; print "\"$v\"\n"; }' 2>/dev/null || true)
         C4_OLD=$(printf '%s\n' "$C4_CLASSES" | grep -F 'h-[1lh]' | grep -F 'shrink-0' | grep -F 'flex' | grep -F 'items-center' 2>/dev/null || true)
         C4_LINE_SLOT=$(printf '%s\n' "$C4_CLASSES" | grep -E '["[:space:]]line-slot["[:space:]]' | grep -E '["[:space:]]shrink-0["[:space:]]' 2>/dev/null || true)
         if ! grep -q '@row-slot-handcraft-allow:[[:space:]]*[^[:space:]*]' <<<"$NEW_CONTENT" \

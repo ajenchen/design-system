@@ -59,6 +59,17 @@
         ]
       },
       {
+        "matcher": "mcp__claude-code-remote__send_message",
+        "hooks": [
+          {
+            "kind": "hook",
+            "hook": "check_session_message_route.sh",
+            "runtime": "bash",
+            "outputMode": "blocking"
+          }
+        ]
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {
