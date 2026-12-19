@@ -1631,8 +1631,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 16,
-      "hash": "sha256:1631c473961b336613156eb76c1bd6c799768590c8e3d8680809d1b22f2c0a03",
+      "files": 17,
+      "hash": "sha256:07682079c54e3675a842a9d2e47f505727f3712c49835da44a2eaa3a6328f78a",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",

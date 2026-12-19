@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "branch": "pkg/b168-sched",
+  "reason": "sched 包修正輪:逾時連自成一組的 Chromium 一起收、分支請求補合併基底參考建置、逐支用時進註解、⏱ 那幾支放寬量實際用時、夜間兩支 meta-test 回歸修正後重跑夜間 harness(governance-harnesses.yml)(governance-harnesses.yml)",
+  "requestedAt": "2026-12-19T08:26:21.695Z"
+}
