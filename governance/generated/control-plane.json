@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:f4ff875e5ea688900dd320532f47010a4da49d651b88be79079a2e0510ea5dcb",
+      "hash": "sha256:583a9497b5b2d65bb9b66443ddbd12a60e04bc7f64f3004273890c0fa84aa040",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2047,12 +2047,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:48cfcb00c1da44f7fe5072f075cffed05956687c886f0631a8772091c1adbdf6",
+      "hash": "sha256:b4bfc28b54549bf47353599ee88dd9804ab02825f4495c369e6f9512c6869bc3",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 45969,
+      "size": 46052,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1017,
-      "hash": "sha256:d0bb3ff877b614211d5dd3d65b98c71c050436fcaab2e18a97573dda45123147",
+      "hash": "sha256:9198d7f3924525adf0a72f8214398ffd6040701ae52a0b49f88b97bfb5984d34",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
