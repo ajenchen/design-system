@@ -2384,7 +2384,7 @@
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
    "sha": "d5606223b45e",
    "quote": "其餘照「現在 → 改成 → 為什麼不用你選」分區塊,現在用灰底、改成用左邊色條,不整頁同一種純文字。",
-   "reason": "AI 仍要做:說明區塊由 AI 寫,產生器提供 now / change / why 樣式;機器只擋「要你回」區塊(review-page-guard.mjs decisionAskProblems),其餘分區由 AI 在 ai-note 用對"
+   "reason": "AI 仍要做:說明區塊由 AI 寫,產生器提供 now / change / why 樣式;機器只擋「要你回」區塊(packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs decisionAskProblems),其餘分區由 AI 在 ai-note 用對"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
@@ -2396,7 +2396,7 @@
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
    "sha": "d5606223b45e",
    "quote": "圖照手機寬度畫,圖裡的字在手機上顯示時至少 14px,不畫寬了再縮小。",
-   "reason": "AI 仍要做:圖由 AI 畫或截,產生器與發布路的 hook 讀不到圖裡的字多大;樣式裡寫死的字級由 review-page-guard.mjs fontSizeProblems 擋"
+   "reason": "AI 仍要做:圖由 AI 畫或截,產生器與發布路的 hook 讀不到圖裡的字多大;樣式裡寫死的字級由 packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs fontSizeProblems 擋"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
