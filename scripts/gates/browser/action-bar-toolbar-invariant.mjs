@@ -161,6 +161,8 @@ requireFreshStorybookBuild(root, [
   'packages/design-system/src/hooks/use-overflow-items.ts',
   'packages/design-system/src/lib/layout-box.ts',
   'packages/design-system/src/patterns/action-bar/action-bar.stories.tsx',
+  // 2026-12-19 BL-633:收合 / 收文字兩段的範例改用 Toolbar(觸發鈕、分隔線、data-toolbar-* 由它畫)
+  'packages/design-system/src/patterns/action-bar/toolbar.tsx',
 ], { hint: '先 build storybook(或用 --static=<dir> 指定)' })
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
 const server = await startA11yStaticServer({ rootDirectory: root, defaultFile: 'iframe.html' })
