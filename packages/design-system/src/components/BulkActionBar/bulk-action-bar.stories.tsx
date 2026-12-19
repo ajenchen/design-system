@@ -121,7 +121,7 @@ export const EmptySelectionHidden: Story = {
  * 焦點接力(2026-09-29 待辦總帳 N46 子項;spec「a11y 預設」):鍵盤使用者從列的勾選框 Tab 進批次列、按下「清除選取」後,
  * 本列整個卸載 —— 焦點不掉到 body,還給進入前的那個勾選框。test-only:以 play 當閘(story-demo-focus 閘會載入每支 story
  * 並跑 play,斷言不成立就紅);對照組 = 先驗證 Tab 真的停在「清除選取」上,再驗證清除後焦點回到同一個勾選框。
- * 2026-12-19 BL-633 加工具列鍵盤:清除 + 下載 + 封存 = 3 顆(APG 工具列門檻)→ 「下載」不在 Tab 路上、→ 換到「下載」、← 回到「清除選取」(整條一個 Tab 停點,keyboard-model-canonical.md「工具列」)。
+ * 2026-12-19 BL-633 加工具列鍵盤:清除 + 下載 + 封存 = 3 顆(W3C APG Toolbar「Use toolbar as a grouping element only if the group contains 3 or more controls.」https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)→ 「下載」不在 Tab 路上、→ 換到「下載」、← 回到「清除選取」(整條一個 Tab 停點,keyboard-model-canonical.md「工具列」)。
  */
 export const FocusReturnsAfterClear: Story = {
   name: '清除後焦點回到勾選框',

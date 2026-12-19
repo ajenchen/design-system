@@ -166,7 +166,7 @@ export const Toolbar = React.forwardRef<HTMLDivElement, ToolbarProps>(function T
         onFocusCapture={(e) => { onFocusCapture?.(e); keyboard.onFocusCapture(e) }}
         {...props}
       >
-        {/* 裡面的單選分段(SegmentedControl)改當工具列的控件(APG Toolbar 範例的 radio group;ToolbarRadiosContext) */}
+        {/* 裡面的單選分段(SegmentedControl)改當工具列的控件(W3C APG Toolbar 範例的 radio group https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/ ;ToolbarRadiosContext) */}
         <ToolbarRadiosContext.Provider value={keyboard.role === 'toolbar'}>
           {content}
           {mode === 'end' && !hasProductMenu && <EndOverflowMenu />}
