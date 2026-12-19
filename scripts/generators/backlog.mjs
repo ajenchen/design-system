@@ -1436,6 +1436,7 @@ function selftest(root = ROOT) {
     expect('對照:做完的項不准有待合回(既有 closed 規則照舊)', engCovered(engItem({ status: 'done', doneRef: '0.1.0-beta.168', quoteCoverage: pendingRow({ since: '0.1.0-beta.168' }) })), true)
     expect('對照:since 過得了 schema、只准跟著待合回', validateBacklog({ ...doc, items: [...doc.items, engItem({ quoteCoverage: pendingRow({ since: '0.1.0-beta.168' }) })] }, schema).filter(error => error.includes('/items/')), false)
     expect('弄壞:未落地列寫 since(schema 擋)', validateBacklog({ ...doc, items: [...doc.items, engItem({ quoteCoverage: engRow(`「${engQuote}」:接手 ${fakeId('901')}`, { since: '0.1.0-beta.168' }) })] }, schema).filter(error => error.includes('/items/')), true)
+    expect('弄壞:since 不是版號(schema 擋;逾期比較才不會讀不出)', validateBacklog({ ...doc, items: [...doc.items, engItem({ quoteCoverage: pendingRow({ since: '下一版' }) })] }, schema).filter(error => error.includes('/items/')), true)
     // ── 分兩段生效(QUOTE_RULES_LANDED / COVERAGE_SOURCED_FROM_VERSION):規則上線當天(含)以前登記的,這一版不擋、169 起照擋 ──
     const files169 = new Map([...files, [PACKAGE_JSON_PATH, () => `{ "version": "${COVERAGE_SOURCED_FROM_VERSION}" }`]])
     const oldSource = [{ date: QUOTE_RULES_LANDED, quote: engQuote, ref: 'session 93f21afb 夾具' }]
