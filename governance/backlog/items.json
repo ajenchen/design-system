@@ -16298,7 +16298,8 @@
         "2026-12-19 user 在決策頁留言問圓形圖示的佔位:packages/design-system/src/styles/base.css 把 lucide 筆畫設 1.75,circle / circle-check / clock 都是 24 格子裡 r=10 的圓 → 16 的格子外緣 14.5、中線 13.3、內緣 12.2;原提案的 12(AI 推導「看起來一樣重」)比同欄圓形圖示小,提案改成 14(名片狀態列同步 14)",
         "2026-12-19 更正(協調者):前一則留言回覆與 dec168k 把選單 / 名片的點改提 14 是錯的,撤回 —— 只比了 lucide 圓形圖示外緣(16 格裡 14.5),漏了實心點比 1.75 線條圓看起來重;回到 12(與手做決策頁 decision-168 的推導一致:16 格裡線條圖示本體約 13.3,實心略小才等重,四邊留整數 2)。workspace 現行:/private/tmp/claude-501/ws166 的 packages/platform-ui/src/account-menu.tsx(f926d04,165 同步)「const MENU_DOT_PX = 12」,註解寫擁有者 2026-12-11 在 workspace 看 10 / 12 / 14 / 16 對照後同意 12(下游 AI 寫的註解,不是 user 逐字原話);點放 16 圖示格正中間;頭像上照 DS 公式(24 → 8)",
         "2026-12-19 大小定義(AI 推導,已在留言串回 user、待 user 拍板):點放在哪就跟那裡的東西同一套算法 —— (1) 頭像上:頭像 × 0.28 四捨五入、最小 8、最大 16(avatar.tsx 現行,不變);(2) 字前面那一格(選單列、名片狀態列):跟同欄圖示,放圖示格正中間,點 = 圖示格 − 4(四邊各留 2):一般選單 16 → 12、大選單 20 → 16;名片狀態列 10 → 12。對照圖 bl426-compare(點 10 / 12 / 14 / 16 與 lucide circle-check / clock / message-square 同欄,筆畫 1.75)",
-        "2026-12-19 再更正(協調者):第 71 輪「實心點看起來比線條圓重、要做小」撤回 —— 讀四套圖示庫原檔,實心圓與線條圓外緣全都同大:Fluent circle 16 filled / regular 外緣都 14(viewBox 16)、circle 20 filled / regular 都 16(viewBox 20);Material Symbols circle 24px 與 fill1 都 800/960(= 20)、20px 與 fill1 都 768/960(= 16);Tabler outline / filled 都 20(viewBox 24);Phosphor regular / fill 都 208(viewBox 256)。來源:https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Circle/SVG/ic_fluent_circle_16_filled.svg、https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/circle/materialsymbolsoutlined/circle_fill1_20px.svg、https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/filled/circle.svg 等 15 個原檔(web-fetch 2026-12-19 全 200)。大小定義改為(AI 推導,已在留言串回 user、待 user 拍板):字前面那一格的點 = 同欄圓形圖示的外緣;DS 圖示庫 lucide 圓 r=10、筆畫 1.75(base.css 25-26)→ 16 格外緣 14.5、20 格 18.1,取偶數置中 → 16 格點 14、20 格點 18(圖示格 − 2);Fluent 為 16 手繪的實心圓同為 14。名片狀態列點前是 text-body,對應 16 圖示格(profile-card.tsx 363-368)→ 10 改 14。頭像上 × 0.28 夾 8–16 不變。workspace 現行 12(account-menu.tsx MENU_DOT_PX),換用 DS 共用零件後跟著變 14。"
+        "2026-12-19 再更正(協調者):第 71 輪「實心點看起來比線條圓重、要做小」撤回 —— 讀四套圖示庫原檔,實心圓與線條圓外緣全都同大:Fluent circle 16 filled / regular 外緣都 14(viewBox 16)、circle 20 filled / regular 都 16(viewBox 20);Material Symbols circle 24px 與 fill1 都 800/960(= 20)、20px 與 fill1 都 768/960(= 16);Tabler outline / filled 都 20(viewBox 24);Phosphor regular / fill 都 208(viewBox 256)。來源:https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Circle/SVG/ic_fluent_circle_16_filled.svg、https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/circle/materialsymbolsoutlined/circle_fill1_20px.svg、https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/filled/circle.svg 等 15 個原檔(web-fetch 2026-12-19 全 200)。大小定義改為(AI 推導,已在留言串回 user、待 user 拍板):字前面那一格的點 = 同欄圓形圖示的外緣;DS 圖示庫 lucide 圓 r=10、筆畫 1.75(base.css 25-26)→ 16 格外緣 14.5、20 格 18.1,取偶數置中 → 16 格點 14、20 格點 18(圖示格 − 2);Fluent 為 16 手繪的實心圓同為 14。名片狀態列點前是 text-body,對應 16 圖示格(profile-card.tsx 363-368)→ 10 改 14。頭像上 × 0.28 夾 8–16 不變。workspace 現行 12(account-menu.tsx MENU_DOT_PX),換用 DS 共用零件後跟著變 14。",
+        "2026-12-19 user 核准(決策頁 https://claude.ai/artifact/VPPVEkbEQsDarcowVtPaMh「要你回」:選單和名片上的狀態點都定為 14、做成一個共用零件):狀態點做成一個共用零件,頭像、名片、選單都用同一個;大小兩條算法 —— 頭像上 × 0.28 夾 8–16(不變)、字前面那一格 = 同欄圓形圖示外緣 = 圖示格 − 2(16 → 14、20 → 18);名片狀態列 10 → 14。與 BL-425(五種形狀)改同一批檔案(avatar.tsx / profile-card.tsx),排在 BL-425 交件之後、在它的分支上接著做。workspace account-menu.tsx MENU_DOT_PX = 12 換用共用零件後變 14(產品端升級 PR)。avatar size=\"fill\" 點固定 10 是既有例外,實作時判。"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「Bl426確保大小與擺放的位置有跡可循，符合ds一致的設計語言,然後再看要如何讓消費者方便使用但又不與現行任何ds設計原則有衝突」(本項 source)解除暫緩;大小與擺放位置從 DS 既有規格推導並附出處,公開元件的接口不得與現行 DS 原則衝突)",
@@ -16342,9 +16343,16 @@
           "goal": {
             "notTaken": "反駁 AI 的理由,目標已由本項 source[0] 涵蓋"
           }
+        },
+        {
+          "date": "2026-12-19",
+          "quote": "共用零件 可以",
+          "ref": "決策頁 artifact e5e01a7a-77ef-473f-b2d2-c167e70562f4 留言串 1bc2f1ec-e466-45ed-ad93-b872661c7eb2(05:42)",
+          "goal": {
+            "notTaken": "核准本項提案,目標已由 source[0] 涵蓋"
+          }
         }
-      ],
-      "askUser": true
+      ]
     },
     {
       "id": "BL-427",
