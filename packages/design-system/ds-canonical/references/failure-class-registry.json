@@ -3446,6 +3446,16 @@
   "reason": "引文以外的句子判過、不必另加檢查(0.1.0-beta.168 BL-609 補「放進一段文字的行框裡」那一段時判):可以點的評分靠行頂、唯讀精簡版不加兩句由 rating-field-size-invariant 引文守(讀根節點 class,--selftest 拿掉 align-top 紅每個可以點的格、精簡版加上只紅 fieldReadonly);其餘是為什麼(星列沒有字、照基線放多出下伸那一截)、修前實量數字(設計規格表格格子 sm 22.59 → 21.09、md 26.59 → 23、lg 26.59 → 24.59,交件實量)、flex 列與 Field 槽裡不起作用的範圍句、同 Avatar 的出處;既有的「元件只有內容高」「尺寸解析序」兩段本來就由同一支閘量,句子沒改"
  },
  {
+  "ref": "packages/design-system/src/components/FileItem/file-item.spec.md#Rich Avatar 對齊的明文例外",
+  "sha": "9dd492b409b3",
+  "reason": "FileItem rich 縮圖對齊的歸屬(歸 item-anatomy「前綴比兩行字高」、有進度條是那一節的例外)與縮圖靠上的理由:0.1.0-beta.168 BL-620 只改歸屬的說法,file-item.tsx 的寫法(items-start、文字欄 minHeight 48、有進度條 justify-between / 沒有 justify-center)與畫面不變,由像素基線守;列尾對兩行字中間那一句的機械面在同檔「Suffix 24px 閾值」(row-suffix-first-line-invariant 宣告);歸屬本身是寫規格時要引得出原文的判斷,沒有程式量"
+ },
+ {
+  "ref": "packages/design-system/src/components/ProfileCard/profile-card.spec.md#Profile Header",
+  "sha": "178b78580a0a",
+  "reason": "ProfileCard 頭像那一列的文字欄對齊(短文字置中於 avatar、長文字撐高)與歸屬(item-anatomy「前綴比兩行字高」,subtitle 不傳時兩行字高照字級算、只有名字一樣置中):0.1.0-beta.168 BL-620 只寫明歸屬,profile-card.tsx(ItemContent justify-center + minHeight 64)與畫面不變,由像素基線守;字級層級與狀態圓點是導航到 avatar.spec 的文字,沒有程式宣告實作這一段"
+ },
+ {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#定位",
   "sha": "d38f149c6c79",
   "reason": "AI 仍要做:定位(不分內容種類,BL-629)、Layout Family 與出處(user 原話、決策頁、AI 推導標記)是說明與來源,不是可量的畫面規則;AI 改這個元件時照寫"
@@ -3694,8 +3704,8 @@
  },
  {
   "ref": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#前綴比兩行字高:字對前綴置中",
-  "sha": "8225f8ee6d82",
-  "reason": "前綴比兩行字高時文字欄對前綴置中(justify-center + minHeight = 前綴高)的條件與寫法;用到它的三處(ProfileCard 頭像那一列、FileItem rich、HoverCard repo 卡片範例)各自照寫法寫,畫面由像素基線守;「前綴高 > 名字一行 + 間距 + 說明一行」這個條件目前沒有程式量,也沒有程式宣告實作這一段(0.1.0-beta.168 BL-608 改名時判)"
+  "sha": "56603df81582",
+  "reason": "前綴比兩行字高時文字欄對前綴置中(justify-center + minHeight = 前綴高)的條件與寫法;用到它的三處(ProfileCard 頭像那一列、FileItem rich、HoverCard repo 卡片範例)各自照寫法寫,畫面由像素基線守;「前綴高 > 名字一行 + 間距 + 說明一行」這個條件目前沒有程式量,也沒有程式宣告實作這一段(0.1.0-beta.168 BL-608 改名時判)。0.1.0-beta.168 BL-620 補「三個邊界」:說明可以不傳、FileItem rich 有進度條是本節的例外,兩條只改歸屬、程式與畫面不變(ProfileCard 沒有 subtitle 本來就 justify-center + minHeight 64;FileItem 有進度條本來就 justify-between);清單列用 size 換欄超過兩行字高那一條由 item-anatomy.tsx ItemAvatar 做(只在換欄 + 有說明時寫前綴 / 列尾高與文字欄 minHeight,DS 與產品目前沒有換欄的列、畫面不變),改前改後由 align 包交件在既有建置模擬實量;換欄那一態的量測閘(擴 row-suffix-first-line 或新格)記成追蹤項,本段仍只有文字"
  },
  {
   "ref": "packages/design-system/src/components/Rating/rating.spec.md#Props",
