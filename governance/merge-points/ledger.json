@@ -38062,6 +38062,58 @@
       ],
       "packages": [
         {
+          "pkg": "ci3",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "滿足",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 6,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 1,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 800000,
+            "metric": "fresh",
+            "wallMinutes": 150,
+            "governanceSharePercent": 100,
+            "source": "派工單的預算(摘要,非逐字):1 代理、約 800k token、約 2.5 小時牆鐘、治理佔比 100%"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/ci3/ci3-review.md:沒寫「做多 N 處」"
+          },
+          "at": "2026-12-19T22:28:26.291Z"
+        },
+        {
           "pkg": "coord-759",
           "goals": {
             "G1": "不適用",
