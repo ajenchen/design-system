@@ -31,6 +31,7 @@ import {
 import { AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { useAgentDemo, DemoConversation } from '@/design-system/stories-helpers/scene/agent-demo'
 import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { TITLE_ROW_TITLE_GAP, TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
 
 const meta: Meta<typeof AppShell> = {
   title: 'Design System/Components/AppShell/設計規格',
@@ -235,7 +236,8 @@ function RuleDemoHeader() {
   return (
     <ChromeHeader className="bg-surface">
       <SidebarTrigger />
-      <h1 className="text-body-lg font-medium flex-1 truncate">Sprint 42 議題</h1>
+      {/* 標題 = 列裡會撐開的可壓縮項目:明確下限 + 補行尾外距到 loose(action-bar.spec.md「搜尋框 / 標題」;寫法同 _demo-helpers PageHeader) */}
+      <h1 className={`text-body-lg font-medium flex-1 truncate ${TITLE_ROW_TITLE_MIN} ${TITLE_ROW_TITLE_GAP}`}>Sprint 42 議題</h1>
       <Button size="sm" variant="tertiary" aria-expanded={asideOpen} onClick={() => setAsideOpen(!asideOpen)}>
         {asideOpen ? '隱藏詳情' : '顯示詳情'}
       </Button>

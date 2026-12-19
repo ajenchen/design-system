@@ -88,22 +88,28 @@ export const SOURCES = [
   {
     id: 'compressible-action-gap',
     kind: 'compressible-action-gap',
-    text: '列裡可壓縮的項目(搜尋框 / 下拉)↔ 它後面第一個看得見的操作(按鈕 / 連結,單一顆也算):間距至少一個 loose',
+    text: '列裡可壓縮的項目(搜尋框 / 下拉 / B 家族頁首的標題)↔ 它後面第一個看得見的操作(按鈕 / 連結,單一顆也算;頁首只有 × 時 × 就是操作):間距至少一個 loose',
     spec: 'packages/design-system/src/patterns/action-bar/action-bar.spec.md',
     section: '搜尋框 / 標題',
     quote: '| 搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(16px);標題列在 `ChromeHeader`(`gap-2`)裡時標題補 `margin-inline-end` 到 loose,標題在按鈕前一個 loose 才截斷 |',
     see: [
       { spec: 'packages/design-system/src/patterns/action-bar/action-bar.spec.md', section: '搜尋框 / 標題', quote: '**搜尋框與標題是「可壓縮的項目」的兩例**' },
+      // 標題那一半(BL-710 第二輪):B 家族頁首的標題列「標題 + 右側操作」的間距只住 action-bar 這一列;右側操作區 =〔操作 …〕〔分隔線〕〔×〕(只有 × 也是)
+      { spec: 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md', section: '5. Title typography', quote: 'B 家族標題列(標題 + 右側操作)空間不足時標題怎麼縮、怎麼截斷、按鈕怎麼收、兩者間距多少 → 只住 `../action-bar/action-bar.spec.md`「搜尋框 / 標題」' },
+      { spec: 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md', section: '4. Dismiss icon button', quote: '**右側操作區**(兩個家族同一套規則):〔操作 …〕〔分隔線〕〔×〕,× 永遠最右' },
     ],
     // 可壓縮的項目 = 能打字的欄位與下拉(role=combobox;DS 欄位的外框 = [data-field-mode]);操作 = 按鈕 / 連結。
     // 判的是「項目行尾 → 後面第一個看得見的操作行首」這段距離,操作有沒有包一層、是單一顆還是一組都不影響。
-    // 標題那一半(BL-NEW-2):量具已支援(對照表這一列加 titleSelect 就量),還沒加進來 —— DS 範例 AppShell 側欄 / aside 的 ChromeHeader
-    // 「標題 + 關閉」量到 8 < 16,要先判「只有 × 算不算操作群」(header-canonical.spec.md「5. Title typography」B 家族標題列「標題 + 右側操作」),
-    // 而補外距會改 DS 範例畫面(work-process.md「每一包」第 1 點:停下回報)
     fieldSelect: 'input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], [role="searchbox"], [role="combobox"]',
     fieldRootSelect: '[data-field-mode]',
+    // 標題 = B 家族頁首(ChromeHeader、AppShell 的頁首欄 / 全域頁首欄)裡的標題元素;浮層的 A 家族標題列照 overlay-surface.spec.md,不在這一列
+    titleSelect: ':is([data-slot="chrome-header"], [data-app-shell-header]) :is(h1, h2, h3, h4, h5, h6, [role="heading"])',
     actionSelect: 'button, [role="button"], a[href]',
-    markers: [{ file: 'packages/design-system/src/components/Input/input.tsx', text: 'data-field-mode=' }],
+    markers: [
+      { file: 'packages/design-system/src/components/Input/input.tsx', text: 'data-field-mode=' },
+      { file: 'packages/design-system/src/patterns/header-canonical/chrome-header.tsx', text: 'data-slot="chrome-header"' },
+      { file: 'packages/design-system/src/components/AppShell/app-shell.tsx', text: 'data-app-shell-header=' },
+    ],
   },
 ]
 

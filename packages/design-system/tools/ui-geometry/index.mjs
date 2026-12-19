@@ -175,11 +175,14 @@ export const UI_GEOMETRY_PROBE = (contract) => {
   for (const theme of ['light', 'dark']) {
     const t = document.createElement('div')
     t.setAttribute('data-theme', theme)
-    for (const n of ['200', '200-hover']) { const p = document.createElement('div'); p.style.boxShadow = `var(--elevation-${n})`; t.appendChild(p) }
+    // 200 / 200-hover = 浮層(判外殼);100 = 頁面內容層(頁面上的卡片,只給下方「頁面裡有框區塊的標頭」用,不參與圓角判定)
+    for (const n of ['200', '200-hover', '100']) { const p = document.createElement('div'); p.setAttribute('data-elevation', n); p.style.boxShadow = `var(--elevation-${n})`; t.appendChild(p) }
     host.appendChild(t)
   }
   document.body.appendChild(host)
-  const refs = [...host.querySelectorAll('div > div > div')].map((p) => getComputedStyle(p).boxShadow).filter((v) => v && v !== 'none')
+  const shadowsOf = (sel) => [...host.querySelectorAll(sel)].map((p) => getComputedStyle(p).boxShadow).filter((v) => v && v !== 'none')
+  const refs = shadowsOf('[data-elevation^="200"]')
+  const cardRefs = shadowsOf('[data-elevation="100"]')
   host.remove()
   const surfaces = new Map()
   const radius = []
@@ -227,6 +230,26 @@ export const UI_GEOMETRY_PROBE = (contract) => {
   }
 
   // ── 其他各列 ──
+  // 頁面裡有框區塊的標頭(手刻頁首那一個選擇器用):<header> 是一個容器的第一個子項,容器有框(四邊都有框線,或頁面內容層陰影
+  // --elevation-100)、四角都有圓角、不浮起來(它與往上的祖先都不是浮層外殼、不是 fixed / absolute)。
+  // 判法同寫入當下的 packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs「頁面內有框區塊的標頭」(b)(c)(d)
+  // (那支看 className:第一個子元素、父層 rounded-md + border 或 elevation-100、祖先不是浮層);這裡量畫出來的樣子。
+  // 規格:radius.spec.md「不浮起來的容器(頁面上的卡片…)」、elevation.spec.md --elevation-100「Card 類內容容器」
+  const pageBlockHeader = (h) => {
+    const box = h.parentElement
+    if (!box || box === document.body || box.firstElementChild !== h) return false
+    const bcs = getComputedStyle(box)
+    const framed = ['Top', 'Right', 'Bottom', 'Left'].every((s) => parseFloat(bcs[`border${s}Width`]) > 0 && bcs[`border${s}Style`] !== 'none')
+      || (bcs.boxShadow !== 'none' && cardRefs.some((r) => bcs.boxShadow.includes(r)))
+    const rounded = [bcs.borderTopLeftRadius, bcs.borderTopRightRadius, bcs.borderBottomRightRadius, bcs.borderBottomLeftRadius].every((c) => parseFloat(c) > 0)
+    if (!framed || !rounded) return false
+    for (let p = box; p && p !== document.body; p = p.parentElement) {
+      if (surfaces.has(p)) return false
+      const pos = getComputedStyle(p).position
+      if (pos === 'fixed' || pos === 'absolute') return false
+    }
+    return true
+  }
   const measured = {}
   for (const rule of contract.rules) {
     if (rule.kind === 'radius') continue
@@ -248,6 +271,8 @@ export const UI_GEOMETRY_PROBE = (contract) => {
             const bcs = getComputedStyle(box)
             const row = (bcs.display === 'flex' || bcs.display === 'inline-flex') && bcs.flexDirection.startsWith('row')
             if (!row || !(parseFloat(bcs.borderBottomWidth) > 0) || bcs.borderBottomStyle === 'none') continue
+            // 頁面裡有框區塊的標頭也不是頁首(header-canonical.spec.md「何時不用」:頁面內不可關閉的有框區塊,標題由消費者自組):不量
+            if (pageBlockHeader(box)) continue
           }
           out.push({ ...describe(box, r), height: round(r.height), expectedPx: round(tokenPx(box, rule.token)), target: target.select })
         }
@@ -284,13 +309,72 @@ export const UI_GEOMETRY_PROBE = (contract) => {
       // 可壓縮的項目(能打字的欄位 / 下拉 / 標題)的行尾 → 同一列裡它後面第一個看得見的操作(按鈕 / 連結)的行首 ≥ token。
       // 量的就是這個距離本身(與 action-bar-toolbar-invariant.mjs「標題列」T3「標題右緣 = 第一顆看得見的按鈕左緣 − loose」同一個量法):
       // 按鈕有沒有包一層、包幾層,量到的都是同一顆按鈕的左緣。
-      // 量具只量、不放行:每一對都記下距離與三個量得到的性質(framed / attached / submits),放不放行由判定(judgeCompressibleGap,純函式、有判定表)決定。
+      // 量具只量、不放行:每一對都記下距離與五個量得到的性質(framed / attached / submits / series / inActionGroup),放不放行由判定(judgeCompressibleGap,純函式、有判定表)決定。
       // 欄位外框裡的按鈕(清除鈕 / 眼睛鈕)本來就量不到:往上找列時跳過欄位外框裡的父層。
       // 後面先接到另一個可壓縮的項目(搜尋框後面接篩選下拉)時,這一項不是緊接操作的那一個,由最後一個可壓縮的項目量。
       const fieldish = `${rule.fieldSelect}, ${rule.fieldRootSelect}`
       const compressible = (el) => el.matches(fieldish) || !!el.querySelector(fieldish) || (!!rule.titleSelect && (el.matches(rule.titleSelect) || !!el.querySelector(rule.titleSelect)))
       const borderedAll = (cs) => ['Top', 'Right', 'Bottom', 'Left'].every((s) => parseFloat(cs[`border${s}Width`]) > 0 && cs[`border${s}Style`] !== 'none')
       const borderedAny = (cs) => ['Top', 'Right', 'Bottom', 'Left'].some((s) => parseFloat(cs[`border${s}Width`]) > 0 && cs[`border${s}Style`] !== 'none')
+      // 列裡看得見的操作(欄位外框裡的清除鈕 / 下拉的觸發鈕不算,它們是欄位自己的一部分)
+      const actionsIn = (root) => [...root.querySelectorAll(rule.actionSelect)].filter((x) => !x.matches(rule.fieldSelect) && !x.closest(rule.fieldRootSelect) && shown(x))
+      // 只有圖示的按鈕:沒有字、裡面是圖示(移除 / 取消這類圖示鈕)
+      const iconOnly = (el) => !String(el.textContent || '').trim() && !!el.querySelector('svg, img')
+      // 寬度由內容決定:指定的寬是 auto 一類(不是長度、不是百分比)—— 讀 CSS Typed OM 的計算值,getComputedStyle 回的是算好的 px 分不出來
+      const AUTO_SIZE = ['auto', 'fit-content', 'max-content', 'min-content', 'content']
+      const typed = (el, prop) => { try { return String(el.computedStyleMap().get(prop)) } catch { return null } }
+      // series(一串,layoutSpace.spec.md 總原則 ③ 第 3 條「同一種條目直排:每筆有框、或每筆都帶移除 / 取消這類圖示鈕…「加一筆」那排算一筆,只剩一筆也算」):
+      //   量到的操作是這一列最後一顆、只有圖示;這一筆(只包著這一列的外層算同一筆)的直排父層裡,其他每一項都在它上面或下面,
+      //   而且只會是「同樣以只有圖示的按鈕結尾、有欄位的一筆」「有框的一筆(自己有框,或撐滿這一筆高度的子項有框:巢狀篩選的灰底群組)」
+      //   或「只有按鈕、沒有欄位的『加一筆』那排」,至少還有一項
+      const opaque = (c) => !!c && c !== 'transparent' && !/,\s*0\)$/.test(c)
+      const bgBehind = (el) => { for (let p = el; p; p = p.parentElement) { const c = getComputedStyle(p).backgroundColor; if (opaque(c)) return c } return null }
+      const boxed = (el) => { const cs = getComputedStyle(el); return borderedAll(cs) || (opaque(cs.backgroundColor) && cs.backgroundColor !== bgBehind(el.parentElement)) }
+      const framedEntry = (k) => {
+        if (boxed(k)) return true
+        const kh = k.getBoundingClientRect().height
+        return [...k.children].some((c) => shown(c) && inFlow(c) && c.getBoundingClientRect().height >= kh - 0.5 && boxed(c))
+      }
+      const seriesOf = (row, el) => {
+        const acts = actionsIn(row)
+        if (!iconOnly(el) || acts.at(-1) !== el) return false
+        let entry = row
+        while (entry.parentElement && entry.parentElement !== document.body) {
+          const kids = [...entry.parentElement.children].filter((k) => shown(k) && inFlow(k))
+          if (kids.length === 1 && kids[0] === entry) entry = entry.parentElement
+          else break
+        }
+        const list = entry.parentElement
+        if (!list || list === document.body) return false
+        const others = [...list.children].filter((k) => k !== entry && shown(k) && inFlow(k))
+        if (!others.length) return false
+        const er = entry.getBoundingClientRect()
+        return others.every((k) => {
+          const kr = k.getBoundingClientRect()
+          if (!(kr.top >= er.bottom - 0.5 || kr.bottom <= er.top + 0.5)) return false // 不是直排
+          if (framedEntry(k)) return true // 有框的一筆
+          const kActs = actionsIn(k)
+          if (!kActs.length) return false
+          const kFields = [...k.querySelectorAll(fieldish)].filter((f) => shown(f))
+          return !kFields.length || iconOnly(kActs.at(-1)) // 「加一筆」那排 / 同樣以圖示鈕結尾的一筆
+        })
+      }
+      // inActionGroup(action-bar.spec.md「操作群」列:操作群外層 `shrink-0`、本身不被擠;同段只管「會被擠窄的項目」):
+      //   從這一列往上,在碰到任何指定的寬(長度 / 百分比 / 上限)之前,先碰到一層橫排裡 flex-shrink 0、flex-grow 0、寬度由內容決定的外層
+      //   = 整對都在不縮、照內容寬的那一組裡,項目不會被擠窄(FileViewer 縮放組)。中間先碰到指定的寬(AppShell aside 的寬由 widthRange 給)
+      //   = 這一列的寬被框住,項目會被擠 → 照量
+      const inActionGroupOf = (row) => {
+        for (let p = row; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+          const pcs = getComputedStyle(p)
+          if (!AUTO_SIZE.includes(typed(p, 'width')) || pcs.maxWidth !== 'none' || !inFlow(p)) return false
+          const parent = p.parentElement
+          if (!parent) return false
+          const ppcs = getComputedStyle(parent)
+          const flexRowItem = (ppcs.display === 'flex' || ppcs.display === 'inline-flex') && ppcs.flexDirection.startsWith('row')
+          if (flexRowItem && parseFloat(pcs.flexShrink) === 0 && parseFloat(pcs.flexGrow) === 0 && AUTO_SIZE.includes(typed(p, 'flex-basis'))) return true
+        }
+        return false
+      }
       const starts = []
       for (const control of document.querySelectorAll(rule.fieldSelect)) {
         if (chrome(control) || !shown(control)) continue
@@ -332,7 +416,9 @@ export const UI_GEOMETRY_PROBE = (contract) => {
             const ecs = getComputedStyle(el)
             // framed:欄位與操作共用一個畫出來的外框 = 這一列四邊都有框線,而欄位外框自己沒有框線(對話輸入列:框畫在外層,欄位是無框的)
             // attached:操作與欄位外框相接(距離 ≤ 0)、兩邊都有框線、相接那一側的圓角都是 0(輸入 + 送出拼成一條的相連組)
-            // submits:操作是送出鈕(type=submit),而且送出的就是這個欄位所在的那張表單(對話輸入列 / 邀請列的「送出」「邀請」)
+            // submits:操作是送出鈕(type=submit),而且送出的就是這個欄位所在的那張表單(對話輸入列 / 邀請列的「送出」「邀請」;
+            //   form-validation.spec.md「需要填的欄位只有一個」的寫法 = 表單 + 送出鈕)
+            // series / inActionGroup:見上方 seriesOf / inActionGroupOf
             const near = rtl ? [scs.borderTopLeftRadius, scs.borderBottomLeftRadius, ecs.borderTopRightRadius, ecs.borderBottomRightRadius] : [scs.borderTopRightRadius, scs.borderBottomRightRadius, ecs.borderTopLeftRadius, ecs.borderBottomLeftRadius]
             out.push({
               kind,
@@ -343,6 +429,8 @@ export const UI_GEOMETRY_PROBE = (contract) => {
               framed: borderedAll(rcs) && !borderedAny(scs),
               attached: gap <= 0.5 && borderedAny(scs) && borderedAny(ecs) && near.every((c) => String(c).trim() === '0px'),
               submits: el.matches('button[type="submit"], input[type="submit"]') && !!el.form && start.closest('form') === el.form,
+              series: kind === 'field' && seriesOf(row, el),
+              inActionGroup: inActionGroupOf(row),
               row: describe(row, row.getBoundingClientRect()),
             })
           }
@@ -360,14 +448,18 @@ const fmt = (n) => `${Math.round(n * 10) / 10}px`
 
 /**
  * 可壓縮的項目 ↔ 後面第一個操作:一對量到的數字 → 違規與否。
- * 那顆按鈕是欄位自己的動作、不是列裡的操作時不判:framed(共用一個畫出來的外框)、attached(拼成一條的相連組)、
- * submits(送出的就是這個欄位所在的表單);
- * 標題沒有這兩種(標題沒有外框),只看距離。
- * @param {{ kind: 'field'|'title', gap: number, minPx: number, framed?: boolean, attached?: boolean, submits?: boolean }} m
+ * 不判的四種(量得到的性質,不在 action-bar.spec.md「搜尋框 / 標題」那一列的範圍):
+ *   - 那顆按鈕是欄位自己的動作、不是列裡的操作:framed(共用一個畫出來的外框)、attached(拼成一條的相連組)、
+ *     submits(送出的就是這個欄位所在的表單;form-validation.spec.md「需要填的欄位只有一個」);
+ *   - series:這一列是「一串」裡的一筆(layoutSpace.spec.md 總原則 ③ 第 3 條),按鈕是移除這一筆的圖示鈕 —— 刪掉的是這一筆,屬「操作它」(同檔 ① tight),不是並列;
+ *   - inActionGroup:整對都在不縮、寬度由內容決定的那一組裡(action-bar.spec.md「操作群」列),項目不會被擠窄。
+ * 標題沒有外框、不是表單欄位、不成一串,只有 inActionGroup 適用;其餘只看距離。
+ * @param {{ kind: 'field'|'title', gap: number, minPx: number, framed?: boolean, attached?: boolean, submits?: boolean, series?: boolean, inActionGroup?: boolean }} m
  * @returns {boolean} true = 違規
  */
 export function judgeCompressibleGap(m) {
-  if (m.kind === 'field' && (m.framed || m.attached || m.submits)) return false
+  if (m.inActionGroup) return false
+  if (m.kind === 'field' && (m.framed || m.attached || m.submits || m.series)) return false
   return m.gap < m.minPx - TOLERANCE
 }
 

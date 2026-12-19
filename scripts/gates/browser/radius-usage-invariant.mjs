@@ -13,6 +13,11 @@
  *   DS 自己的每一則 story 都量,「對照表新加一列,DS 範例 0 誤擋」由這支在 CI 持續證明;圓角的判法、例外清單、--selftest 原有六格一字未改
  * @implements-reviewed 2026-12-19: BL-710 修正輪 —— 間距那一列改量「欄位行尾 → 後面第一個看得見的操作行首」(同 action-bar-toolbar T3 的量法),
  *   按鈕包不包一層、單一顆或一組判定相同;共用外框 / 拼成一條 / 送出自己表單的鈕三種量得到的性質不判;頁首高那一列加手刻 <header>(橫排帶底線)
+ * @implements-reviewed 2026-12-19: BL-710 第二輪 —— 間距那一列補上標題那一半(B 家族頁首裡的標題,header-canonical.spec.md「5. Title typography」指到
+ *   action-bar.spec.md「搜尋框 / 標題」),形狀判定表改用出貨的對照表;不在那一列範圍的兩型改用量得到的性質排除、不登記 pending:
+ *   一串裡以只有圖示的移除鈕結尾的一筆(layoutSpace.spec.md 總原則 ③ 第 3 條)、不縮且寬度由內容決定的操作群裡(action-bar.spec.md「操作群」列);
+ *   單欄位 + 送出它的鈕由範例改成表單(form-validation.spec.md「需要填的欄位只有一個」),既有的「送出自己表單」性質排除。
+ *   頁首高那一列不量頁面裡有框區塊(四邊框或 --elevation-100、四角圓、不浮起來)第一個子項的 <header>(radius.spec.md「不浮起來的容器」)
  * @gate-contract
  *   保證: 建置好的 Storybook 裡,每一則 story 都照 UI 幾何對照表(packages/design-system/tools/ui-geometry/contract.json;產生器
  *         scripts/generators/ui-geometry-contract.mjs 從規格原句與 componentMeta 產生,本檔先驗它沒漂移)量;其中圓角那一列 ——
@@ -24,9 +29,10 @@
  *   紅: R0 量到的值不在表上(6px、50%、橢圓雙值);R1 2px 那一檔用在短邊 > 10px 的元素;R2 浮層外殼(帶 --elevation-200 陰影、
  *       沒有記號 lifted-item)不是 8px(量到 0px = 貼邊外殼,不判)、含 role=tooltip 的外殼不是 4px;R3 8px 用在不是浮層外殼、
  *       也不是四角跟外殼重合的裁切層的元素(帶 lifted-item 的拖影 / 圖表提示 / 跳過連結寫 8px 就是這條)。
- *       其他列:頁首(data-slot="chrome-header" / AppShell 頁首欄裡手刻的頁首 / 其他地方橫排帶底線的手刻 <header>)總高 ≠ --chrome-header-height;側欄單行的列高不是任何一檔
- *       --field-height-<sm|md|lg>(與 --item-row-min-h 取大);橫排裡欄位(搜尋框 / 下拉)行尾到後面第一個看得見的操作(按鈕 / 連結,單一顆也算)行首 < --layout-space-loose
- *       (欄位與那顆鈕共用一個畫出來的外框、拼成一條相連組、或那顆是送出這個欄位所在表單的送出鈕,不判)。
+ *       其他列:頁首(data-slot="chrome-header" / AppShell 頁首欄裡手刻的頁首 / 其他地方橫排帶底線、不是頁面有框區塊第一個子項的手刻 <header>)總高 ≠ --chrome-header-height;
+ *       側欄單行的列高不是任何一檔 --field-height-<sm|md|lg>(與 --item-row-min-h 取大);橫排裡欄位(搜尋框 / 下拉)或 B 家族頁首的標題,行尾到後面第一個看得見的操作
+ *       (按鈕 / 連結,單一顆也算)行首 < --layout-space-loose(欄位與那顆鈕共用一個畫出來的外框、拼成一條相連組、那顆是送出這個欄位所在表單的送出鈕、
+ *       這一列是一串裡以只有圖示的移除鈕結尾的一筆,或整對在不縮、寬度由內容決定的操作群裡,不判)。
  *       例外只認 scripts/data/radius-usage-exceptions.json 逐筆登記(exceptions = 有理由的例外;pending = 量到、還沒修的現況違規,
  *       只准變少;哪些由 AI 直接修、哪些要先給 user 看,寫在該檔 $comment);登記了卻沒對到任何元素(過期)也紅(--limit 跑法不判過期)。→ 指名 story / 元素 / 規則,exit 1。
  *   綠: 全部 story 量完,沒有未登記的違規、沒有過期登記。
@@ -39,7 +45,8 @@
  *       ③ 對照表其他三列的真建置破法(BL-710):AppShell 頁首改 56px → chrome-header-height;側欄列改 40px → sidebar-row-height;
  *       DataTable 工具列欄距改 4px → compressible-action-gap;每格注入前先證明量具量到那一列(計數 > 0)而且不紅。
  *       ④ 真瀏覽器形狀判定表(BL-710 修正輪,SHAPE_TABLE / HEADER_TABLE):同一個距離換幾種寫法(單鈕 / 兩顆並排 / 包一層群組 / 連結),
- *       判定只跟距離走;共用外框、拼成一條、送出自己表單的鈕三種量得到的性質各一格綠;手刻 <header> 橫排帶底線才量頁首高。
+ *       判定只跟距離走;共用外框、拼成一條、送出自己表單的鈕、一串、不縮的操作群五種量得到的性質各一格綠,一串 / 操作群 / 沒包表單各有同距離的紅格;
+ *       手刻 <header> 橫排帶底線才量頁首高,頁面裡有框區塊的第一個 <header> 不量(有框沒圓角、不是第一個子項的照量 → 紅)。
  *
  * 用法:node scripts/gates/browser/radius-usage-invariant.mjs [--build=storybook-static] [--concurrency=4] [--limit=N] [--dump=<json>] [--selftest]
  */
@@ -231,6 +238,8 @@ async function realBuildControls(server, contract, entries) {
     { what: '側欄列改 40px(h-10)', id: 'design-system-components-appshell-展示--primary-sidebar', css: '[data-sidebar="menu-button"] { height: 40px !important; }', rule: 'sidebar-row-height', measured: 'sidebar-row-height' },
     // 工具列原本 justify-between(操作群推到最右):產品的寫法是操作群緊接在搜尋框後、gap-1 —— 同時改這兩個才是那種違規
     { what: 'DataTable 工具列操作群緊接搜尋框、欄距 4px(gap-1)', id: 'design-system-components-datatable-展示--with-bulk-actions', css: ':has(> [data-toolbar-search]) { gap: 4px !important; justify-content: flex-start !important; }', rule: 'compressible-action-gap', measured: 'compressible-action-gap' },
+    // 標題那一半(BL-710 第二輪):AppShell 右側面板標題列拿掉標題的行尾外距 → 標題到 × 回到 gap-2 的 8 → 紅(注入前 16、量到而且不紅)
+    { what: 'AppShell 右側面板標題拿掉行尾外距(標題到 × 8px)', id: 'design-system-components-appshell-展示--primary-sidebar', css: 'aside [data-slot="chrome-header"] h2 { margin-inline-end: 0 !important; }', rule: 'compressible-action-gap', measured: 'compressible-action-gap' },
   ]
   // 每一格自己開一個瀏覽器(single-process 下關分頁會收掉整個瀏覽器;見 scan)
   for (const c of cases) {
@@ -277,10 +286,13 @@ async function realBuildControls(server, contract, entries) {
 //         篩選條件列最後一欄到刪除鈕、頁首標題到按鈕(gap-2、沒補外距);每一格要指名這一列,量到的距離 = 造的距離
 //   綠格:同樣寫法間距 16、共用一個畫出來的外框(對話輸入列)、拼成一條的相連組、頁首標題補了外距、不在 B 家族頁首的標題(不量)
 // 欄位外框照 DS 的 Input:[data-field-mode] 帶框線與 4px 圓角,input 本身無框。
-export const SHAPE_CSS = ':root{--layout-space-loose:16px;--elevation-200:0 1px 2px rgba(0,0,0,.2);--elevation-200-hover:0 2px 4px rgba(0,0,0,.2);--chrome-header-height:48px}'
+export const SHAPE_CSS = ':root{--layout-space-loose:16px;--elevation-200:0 1px 2px rgba(0,0,0,.2);--elevation-200-hover:0 2px 4px rgba(0,0,0,.2);--elevation-100:0 1px 1px rgba(0,0,0,.12);--chrome-header-height:48px}'
   + 'body{font:14px sans-serif;margin:0}.row{display:flex;align-items:center;width:900px;margin:8px 0}'
   + '[data-field-mode]{display:flex;border:1px solid #888;border-radius:4px;height:32px}[data-field-mode] input{border:0;outline:0;width:200px}button{height:32px}'
 const FIELD = '<div data-field-mode="edit"><input type="search" placeholder="搜尋任務"></div>'
+const SERIES_ICON = '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 4h10M6 4V2h4v2M5 4l1 10h4l1-10" stroke="currentColor" fill="none"/></svg>'
+const SERIES_ROW = `<div class="row" style="gap:8px;margin:0"><div data-field-mode="edit"><input placeholder="狀態"></div><button aria-label="移除這個條件">${SERIES_ICON}</button></div>`
+const ZOOM_GROUP = (w) => `<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;${w}"><div style="display:flex;align-items:center;gap:8px"><button aria-label="縮小">−</button><div data-field-mode="edit" style="width:72px"><input type="text" value="100%" style="width:60px"></div><button aria-label="放大">+</button></div><button>下載</button></div>`
 export const SHAPE_TABLE = [
   ['A 搜尋框 + 單一顆「新增任務」直接並排,gap 4', `<div class="row" style="gap:4px">${FIELD}<button>新增任務</button></div>`, 4],
   ['B 同 A,按鈕外包一層 div', `<div class="row" style="gap:4px">${FIELD}<div><button>新增任務</button></div></div>`, 4],
@@ -298,12 +310,19 @@ export const SHAPE_TABLE = [
   ['K3 同一個表單裡、不是送出鈕的「新增任務」(type=button),gap 4 → 紅', `<form class="row" style="gap:4px">${FIELD}<button type="button">新增任務</button></form>`, 4],
   ['M 頁首標題補行尾外距:gap-2 + 8 = 16', `<header data-slot="chrome-header" class="row" style="gap:8px;height:48px"><h1 style="flex:1;margin-inline-end:8px">WM-142 結帳流程改版</h1><button>編輯</button></header>`, null],
   ['N 不在 B 家族頁首的標題(卡片標題 + 按鈕,gap 8)不量', `<div class="row" style="gap:8px"><h2 style="flex:1">本週進度</h2><button>更多</button></div>`, null, 0],
+  // BL-710 第二輪:四型不在「搜尋框 / 標題」那一列的範圍,用量得到的性質排除(不登記 pending);每一型一格綠、一格同樣距離但性質不成立的紅
+  // 一串(layoutSpace.spec.md 總原則 ③ 第 3 條):每筆以只有圖示的移除鈕結尾、「加一筆」那排算一筆 → 綠;旁邊是一段說明(不成一串)/ 移除鈕是字 → 紅
+  ['U 篩選條件一串:兩筆各帶只有圖示的移除鈕 +「新增條件」那排,欄位到移除鈕 gap 8', `<div style="display:flex;flex-direction:column;gap:8px">${SERIES_ROW}${SERIES_ROW}<div><button>新增條件</button></div></div>`, null, 2],
+  ['U4 巢狀篩選:一筆 + 灰底群組那一筆(群組裡一筆 +「新增條件」那排),兩處欄位到移除鈕都是 gap 8', `<div style="display:flex;flex-direction:column;gap:8px">${SERIES_ROW}<div style="display:flex;align-items:flex-start;gap:8px"><div style="padding-top:8px"><div data-field-mode="edit" style="width:80px"><input role="combobox" value="而且" style="width:60px"></div></div><div style="flex:1;background:#eee;border-radius:4px;padding:8px;display:flex;flex-direction:column;gap:8px">${SERIES_ROW}<div><button>新增條件</button></div></div></div><div><button>新增條件</button></div></div>`, null, 2],
+  ['U2 同一筆、旁邊是一段說明文字(不成一串),gap 8 → 紅', `<div style="display:flex;flex-direction:column;gap:8px">${SERIES_ROW}<p>條件之間用「而且」連接</p></div>`, 8],
+  ['U3 一串,但移除鈕是字「移除」(不是圖示鈕),gap 8 → 紅', `<div style="display:flex;flex-direction:column;gap:8px">${SERIES_ROW.replace(SERIES_ICON, '移除')}<div><button>新增條件</button></div></div>`, 8],
+  // 不縮、寬度由內容決定的操作群(action-bar.spec.md「操作群」列:外層 shrink-0)裡的縮放組 → 綠;同一組外層給了固定寬 → 紅
+  ['V 縮放組在不縮、照內容寬的操作群裡:縮放欄位到「放大」gap 8', `<div class="row" style="gap:16px"><span style="flex:1">報價單-2026Q4.pdf</span>${ZOOM_GROUP('')}</div>`, null, 1],
+  ['V2 同一組,操作群外層給了固定寬 240(會被擠),gap 8 → 紅', `<div class="row" style="gap:16px"><span style="flex:1">報價單-2026Q4.pdf</span>${ZOOM_GROUP('width:240px')}</div>`, 8],
+  // 單欄位 + 送出它的鈕:消費端沒包表單、間距 tight 12 → 紅(form-validation.spec.md「需要填的欄位只有一個」寫法 = 表單 + type=submit,見 K2 綠)
+  ['W 邀請列沒包表單:email 欄位 +「邀請」(有字),gap 12 → 紅', `<div class="row" style="gap:12px">${FIELD.replace('type="search" placeholder="搜尋任務"', 'type="email" placeholder="name@company.com"')}<button>邀請</button></div>`, 12],
 ]
-// 標題那一半(BL-NEW-2)還沒進出貨的對照表;判定表用加了 titleSelect 的複本驗量具的標題路徑(B 家族頁首裡的標題)
-export const SHAPE_TITLE_SELECT = ':is([data-slot="chrome-header"], [data-app-shell-header]) :is(h1, h2, h3, h4, h5, h6, [role="heading"])'
-export async function shapeTable(shipped) {
-  const contract = structuredClone(shipped)
-  contract.rules.find((r) => r.kind === 'compressible-action-gap').titleSelect = SHAPE_TITLE_SELECT
+export async function shapeTable(contract) {
   const bad = []
   const browser = await launchBrowser()
   try {
@@ -349,6 +368,12 @@ export const HEADER_TABLE = [
   ['R 文章裡直排、沒底線的 <header> → 不量', '<article><header><h2>12 月版本說明</h2><p>2026-12-19</p></header></article>', null, 0],
   ['S 橫排但沒底線的 <header>(卡片標題列)→ 不量', '<header style="display:flex;align-items:center;height:32px"><h3>本週到期</h3><button>全部</button></header>', null, 0],
   ['T AppShell 頁首欄裡的手刻頁首只算一次(頁首欄那一條量)', `<div data-app-shell-header=""><header style="${BAR};height:40px"><h1>收件匣</h1></header></div>`, 40],
+  // BL-710 第二輪:頁面裡有框區塊的標頭不是頁首(header-canonical.spec.md「何時不用」;radius.spec.md「不浮起來的容器(頁面上的卡片…)」)→ 不量;
+  //   同樣的 <header> 換成有框但沒圓角的貼邊面板、或不是區塊的第一個子項 → 照頁首量 → 紅
+  ['X1 卡片(四邊框 + 4px 圓角)第一個子項 <header> 高 40 → 不量', `<section style="border:1px solid #ccc;border-radius:4px;width:400px"><header style="${BAR};height:40px"><h3>通知設定</h3><button>全部</button></header><p>內容</p></section>`, null, 0],
+  ['X2 卡片(頁面內容層陰影 --elevation-100 + 4px 圓角)第一個子項 <header> 高 40 → 不量', `<section style="box-shadow:var(--elevation-100);border-radius:4px;width:400px"><header style="${BAR};height:40px"><h3>本週到期</h3></header><p>內容</p></section>`, null, 0],
+  ['X3 四邊有框、沒有圓角的貼邊面板裡的 <header> 高 40 → 紅', `<section style="border:1px solid #ccc;width:400px"><header style="${BAR};height:40px"><h3>篩選</h3></header><p>內容</p></section>`, 40],
+  ['X4 卡片裡、但不是第一個子項的 <header> 高 40 → 紅', `<section style="border:1px solid #ccc;border-radius:4px;width:400px"><p>說明</p><header style="${BAR};height:40px"><h3>通知設定</h3></header></section>`, 40],
 ]
 
 // ── 主程式 ───────────────────────────────────────────────────────────────────────────────────
@@ -371,7 +396,7 @@ async function main() {
       bad.push(...shapes.bad)
       bad.push(...(await realBuildControls(server, contract, entries)))
       if (bad.length) { console.log('✗ radius-usage selftest'); for (const b of bad) console.log(`   - ${b}`); process.exitCode = 1; return }
-      console.log('✓ radius-usage selftest:判定表全符合;真建置三種破法(按鈕 8px / 浮層 4px / 大方塊 2px)各自指名紅,注入前同一則不紅;記號 lifted-item 兩面(帶記號 8px → R3、拿掉記號 4px → R2、帶記號 4px → 量到且不紅);UI 幾何其他三列各一種破法(頁首 56px / 側欄列 40px / 欄位到操作 4px)注入前量到且不紅、注入後指名紅')
+      console.log('✓ radius-usage selftest:判定表全符合;真建置三種破法(按鈕 8px / 浮層 4px / 大方塊 2px)各自指名紅,注入前同一則不紅;記號 lifted-item 兩面(帶記號 8px → R3、拿掉記號 4px → R2、帶記號 4px → 量到且不紅);UI 幾何其他三列的破法(頁首 56px / 側欄列 40px / 欄位到操作 4px / 面板標題到 × 8px)注入前量到且不紅、注入後指名紅')
       return
     }
     const index = readServedStorybookIndex(server)
