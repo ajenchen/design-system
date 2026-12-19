@@ -92,4 +92,4 @@ v1–v8 的列逐字搬到 `governance/planning/2026-12-16-work-process-evidence
 | v19 | 2026-12-15 | 草稿三欄、新項排程與同族;包 × 目標表、搬段落例外 | `governance/planning/2026-12-15-work-process-evidence-v19.md` |
 | v20 | 2026-12-16 | 同目標不同項只標出、不擋;部分 / 違反要指到未結項 | `governance/planning/2026-12-16-work-process-evidence-v20.md` |
 | v21 | 2026-12-16 | 改到預覽看得見的元件原始碼要附逐狀態對照收據,缺了交件檢查紅;規格核對逐處判差異原因 | `governance/planning/2026-12-16-work-process-evidence-v21.md` |
-| v22 | 2026-12-19 | 合回點本機另跑輸入是全庫、本機跑得快的靜態檢查 | `governance/planning/2026-12-19-work-process-evidence-v22.md` |
+| v22 | 2026-12-19 | 合回點本機另跑全庫靜態檢查 | `governance/planning/2026-12-19-work-process-evidence-v22.md` |
