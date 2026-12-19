@@ -73,15 +73,17 @@
           "kind": "hook",
           "ref": "check_layout_space_magic_numbers.sh## .css(2026-12-19,BL-713)",
           "note": ".css 的 @apply 與原生 padding / margin / gap 寫死的值換成同義 utility,走同一條判準;Tailwind 主題入口檔不判(BL-713)"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」spacing-tier-semantic 那一列判(合法 layout-space token 選錯親疏級,含工具列間距)",
+          "covers": [
+            "layoutSpace"
+          ]
         }
       ],
       "gaps": [
-        {
-          "what": "token 用對但親疏級選錯(工具列搜尋框到操作群該 loose 寫 tight 等)是判斷類,兜底 product-ui-audit 只在 user 叫",
-          "item": "BL-714",
-          "defended": "none",
-          "screenProbe": "(?:gap|p[xytblr]?|m[xytblr]?)-\\[var\\(--layout-space-(?:tight|loose)\\)\\]"
-        },
         {
           "what": "規格寫明的距離(工具列搜尋框到操作群 ≥ loose)沒有在產品畫面量,DS 的瀏覽器閘只量 DS 範例",
           "item": "BL-710",
@@ -141,16 +143,17 @@
           "kind": "hook",
           "ref": "check_consumer_app_invariants.sh## .css(2026-12-19,BL-713)",
           "note": ".css 的 @apply text-[…] 與原生 font-size 寫死的值(換成 text-[值])照 Pattern 8 擋;Tailwind 主題入口檔不判(BL-713)"
-        }
-      ],
-      "gaps": [
+        },
         {
-          "what": "合法 typography token 用在錯的層級(區塊標題寫 text-body、表頭粗體)要判斷,沒有出貨檢查",
-          "item": "BL-714",
-          "defended": "none",
-          "screenProbe": "\\btext-(?:h[1-6]|body(?:-lg)?|caption|footnote)\\b"
+          "kind": "hook",
+          "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」「(字級層級)」那一列判(合法字級 token 用錯層級);這一類在 failure-class-registry.json 沒有類別",
+          "covers": [
+            "typography"
+          ]
         }
       ],
+      "gaps": [],
       "screenProbe": "\\b(?:text-(?:h[1-6]|body(?:-lg)?|caption|footnote|xs|sm|base|lg|xl|\\[)|font-(?:normal|medium|bold|semibold)|leading-)"
     },
     {
@@ -295,14 +298,21 @@
           "kind": "hook",
           "ref": "check_field_family_invariants.sh## ── A.3",
           "note": "欄位狀態框不走 state ring token"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」color-semantic-misuse 那一列判(選取色當一般底、bg-muted 用在不是退化 / 佔位 / 鎖定的區塊),只看 color.spec.md",
+          "covers": [
+            "color"
+          ]
         }
       ],
       "gaps": [
         {
-          "what": "合法語意 token 用在錯的語意(選取色 bg-neutral-selected 當卡片底)文字判不出,兜底 product-ui-audit 只在 user 叫",
-          "item": "BL-714",
-          "defended": "partial",
-          "screenProbe": "\\b(?:bg|text|border)-[a-z-]*(?:selected|hover)\\b"
+          "what": "結束前收據的逐類判只看 color.spec.md 的選取色與 bg-muted;其他規格寫的語意色規則(danger 只給破壞性動作、各元件自己的狀態色)用在錯的語意要判斷,出貨 hook 只擋 C.5 / C.6 / A.3 / A.4 幾種固定寫法",
+          "item": "BL-717",
+          "defended": "partial"
         }
       ],
       "screenProbe": "-(?:selected|hover|disabled|muted|danger|warning|success)\\b"
@@ -420,16 +430,17 @@
           "kind": "hook",
           "ref": "check_consumer_app_invariants.sh##   C27 元件自己有尺寸參數",
           "note": "元件自己有尺寸參數卻用 className 改同一軸(參數清單從已安裝的 DS 原始碼現讀,值不擋;BL-712)"
-        }
-      ],
-      "gaps": [
+        },
         {
-          "what": "欄位寬 hug / fill 用錯那一半是判斷類,兜底 product-ui-audit 只在 user 叫",
-          "item": "BL-714",
-          "defended": "partial",
-          "screenProbe": "<(?:Select|Combobox|DatePicker|PeoplePicker|Input|Textarea)\\b[^>]*className="
+          "kind": "hook",
+          "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」field-width-misuse 那一列判(Field 家族該 hug 卻 fill,或反過來)",
+          "covers": [
+            "field-controls"
+          ]
         }
       ],
+      "gaps": [],
       "screenProbe": "\\b(?:size|width|maxWidth|maxHeight)=|className=[\"'{][^>]*\\b(?:max-w|min-w|w|h|size)-"
     },
     {
@@ -460,6 +471,14 @@
           "covers": [
             "*"
           ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」datatable-density-structure 那一列判(DataTable 密度、tree 佔位、inline-create idle 沒消費)",
+          "covers": [
+            "data-table"
+          ]
         }
       ],
       "gaps": [
@@ -474,12 +493,6 @@
           "item": "BL-733",
           "defended": "none",
           "screenProbe": "\\bdata-density="
-        },
-        {
-          "what": "DataTable 密度與結構選錯(datatable-density-structure)是判斷類,兜底 product-ui-audit 只在 user 叫(BL-714 點名三類之外、同一個兜底)",
-          "item": "BL-714",
-          "defended": "none",
-          "screenProbe": "<DataTable\\b"
         }
       ],
       "screenProbe": "\\bsize=[\"'](?:sm|md|lg)[\"']"
@@ -710,12 +723,21 @@
           "kind": "hook",
           "ref": "check_consumer_app_invariants.sh##   C29 表單送出鈕手寫停用條件",
           "note": "表單送出鈕手寫 disabled={…trim()…}(該接 useFormValidation 的 form.submitDisabled;handcraft-form-validation 同族,BL-654)"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」handcraft-header-tabs、toast-usage-misuse 兩列判;其他元件規格的「何時用 / 何時不用」不在逐類範圍(見缺口)",
+          "covers": [
+            "header-canonical",
+            "toast"
+          ]
         }
       ],
       "gaps": [
         {
-          "what": "各元件規格「何時用 / 何時不用 / 禁止事項」大多只有文字、選錯元件(近親互換)要判斷,兜底 product-ui-audit 只在 user 叫",
-          "item": "BL-714",
+          "what": "結束前收據的逐類判只含 handcraft-header-tabs 與 toast-usage-misuse;其他元件規格「何時用 / 何時不用 / 禁止事項」選錯元件(近親互換)要判斷,不在逐類範圍、也沒有出貨檢查",
+          "item": "BL-717",
           "defended": "partial",
           "screenProbe": "<(?:DS\\.)?[A-Z][A-Za-z]+[\\s/>]"
         },
@@ -835,15 +857,17 @@
           "kind": "hook",
           "ref": "check_consumer_app_invariants.sh##   C31 送出時空值分支用 Toast 擋",
           "note": "送出時空值分支用 toast.error 擋(該 inline);伺服器回錯、成功 toast 不擋(BL-654)"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」always-edit-cell 那一列判(表格格子在顯示態就渲染編輯控件)",
+          "covers": [
+            "data-table"
+          ]
         }
       ],
       "gaps": [
-        {
-          "what": "表格格子一直開著編輯框(always-edit-cell)是判斷類,兜底 product-ui-audit 只在 user 叫(BL-714 點名三類之外、同一個兜底)",
-          "item": "BL-714",
-          "defended": "partial",
-          "screenProbe": "<DataTable\\b[^>]*\\beditable\\b|meta:\\s*\\{[^}]*editable"
-        },
         {
           "what": "產品自己接的鍵盤與焦點(onKeyDown、tabIndex、手寫 Esc 關閉)沒有量,DS 的鍵盤 / 焦點閘只量 DS 範例",
           "item": "BL-722",
@@ -1084,15 +1108,22 @@
         {
           "kind": "registry",
           "ref": "avatar-anatomy-misuse"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」avatar-anatomy-misuse 那一列判(列裡的頭像該不該走 ItemAvatar / PersonValue)",
+          "covers": [
+            "item-anatomy"
+          ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_sidebar_avatar_canonical.sh#r3_row_raw_avatar",
+          "note": "清單元件的列(SidebarMenuButton asChild / TreeItem / MenuItem / DropdownMenu*Item / CommandItem / ContextMenuItem)與 <ItemPrefix> 自組的列裡直接寫 <Avatar → 擋(BL-714 (a),failure-class-registry.json 缺口 row-raw-avatar 的機械半邊)"
         }
       ],
       "gaps": [
-        {
-          "what": "列裡頭像檔位用錯(avatar-anatomy-misuse)是判斷類,兜底 product-ui-audit 只在 user 叫",
-          "item": "BL-714",
-          "defended": "none",
-          "screenProbe": "<(?:Avatar|ItemAvatar)\\b"
-        },
         {
           "what": "自組列(asChild)裡的 icon 寫數字尺寸、沒用 ItemIcon(item-anatomy.spec.md「❌ asChild consumer 裡出現 <Icon size={N} />」;經 startIcon / icon 參數交給元件的不算,元件會配尺寸)沒有出貨檢查",
           "item": "BL-733",
@@ -1255,10 +1286,15 @@
         "ms": 784
       },
       "check_sidebar_avatar_canonical.sh": {
-        "ms": 277
+        "ms": 142,
+        "measured": "2026-12-19 hook 包(核對必修 2):加了 r3 之後重量;同一份寫入輸入、同一負載(6.1,8 核)交錯跑 r3 之前(cac94df6e)與之後各 7 次,中位 116 → 142 毫秒。原紀錄 277 毫秒是 r3 之前、負載 13.5–14.8 量的"
       },
       "block_prototype_imports.py": {
         "ms": 125
+      },
+      "check_fork_product_quality.sh": {
+        "ms": 253,
+        "measured": "2026-12-19 hook 包(核對必修 2):夾具 git repo 改了 apps/template/src/App.tsx(未 commit),Stop 收據對得上、走完整驗證後放行 7 次中位 253 毫秒(第一次沒收據 → 擋);同一支的 PreToolUse 軟提示寫入一次 7 次中位 46 毫秒。這裡記較大的 Stop(本表引它的 Stop 分支)。負載 7.4(8 核),比 hooksMeasured 那一輪(13.5–14.8)低"
       }
     }
   }
