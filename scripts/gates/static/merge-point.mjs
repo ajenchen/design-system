@@ -41,6 +41,11 @@
  *         有任何「套用前沒有、套用後才有」的問題就一個檔都不寫,並指名哪一包、哪一條;帳本只經共用寫回函式(scripts/lib/ledger-layout.mjs)寫;
  *         (b) 這個 PR 的 merge commit 裡有衝突的檔,若整份等於某一邊(git show :2 / :3 整份取用)而把另一邊沒衝突、git 自動併進來的改動
  *         一起蓋掉 → 紅;只有 build graph 宣告的生成檔(governance:generate 會重生)可以整份取一邊;
+ *         要防的是「另一邊的改動最後丟了」,每個 merge 自己的 tree 只是代理量(M37):被蓋掉的那幾行(逐塊解有、整份取沒有的行)
+ *         在範圍終點(HEAD;--staged = index)該檔逐行都在(同一行出現幾次就要幾次)→ 判「已由後續 commit 補回」、只印不擋
+ *         (往前修是共用分支的常規,改寫歷史會讓以舊 merge 為基底的在途包合回時又帶回它);缺任一行 → 紅並指名缺的行;
+ *         蓋掉的只有刪除(逐塊解沒有多出任何行)→ 逐行在不在判不了補回,照紅。限制:逐行比對不看位置,
+ *         `}` 這類到處都有的行即使沒補回也會被當成在;
  *         (a') 交件帶 --report 時,報告裡每一行標了「記追蹤」的都要寫一個這份草稿裡有的待辦編號(BL-537),沒有 → 紅並指名行號;
  *         報告另要一行「記追蹤 N 條」(BL-636):沒寫 = 量不到該記幾條 → 儀器失效(exit 2,--apply 一個檔都不寫);N 跟標記行數不同、寫兩次 → 紅;
  *         合回(--apply)強制:manifest 每份要套的草稿要嘛寫 report(規格核對報告,可多份,逐份跑同一條)、要嘛寫 noReport 理由,都沒有 → 紅並指名那份;
@@ -80,8 +85,8 @@
  *       報告宣告的「記追蹤 N 條」跟標記行數不同或寫兩次 → 紅;報告沒寫宣告行(現行寫法不標、一行都比不到)→ 儀器失效 exit 2(交件與合回都是)
  *       (i) 臨時 git repo:元件原始碼改了沒收據 / 收據有沒寫原因的差異 / 收據之後又改了看得見的檔 / 起點建置不是開工前那一版 /
  *       範例沒出自改到的元件資料夾 / 修後 commit 不在 repo / 收據檔讀不到 → 紅並指名;runCheckDraft 寫了讀不到的收據 → exit 1
- *   綠: 合格草稿套用後各檢查與套用前相同、重跑不再改動;目標缺口表的佔號跟著換;逐塊解衝突、生成檔整份取一邊、另一邊只改在衝突塊裡
- *       都必須綠;原話逐字在 user 親口那一則(換行寫成 ⏎ 也算)、轉述有寫明、量不到有理由 → 綠;familyOf 併進那一項不另開、
+ *   綠: 合格草稿套用後各檢查與套用前相同、重跑不再改動;目標缺口表的佔號跟著換;逐塊解衝突、生成檔整份取一邊、另一邊只改在衝突塊裡、
+ *       整份取蓋掉後由後續 commit 全部補回(印補回訊息;只補回一部分 → 紅並指名缺的行;突變「一律放行」讓這一格紅)都必須照判;原話逐字在 user 親口那一則(換行寫成 ⏎ 也算)、轉述有寫明、量不到有理由 → 綠;familyOf 併進那一項不另開、
  *       別包佔號取號後併進去、doneRef「這一版」換成版號、搬段落一起改的落地處不算違規、同一個目標兩包指到不同的未結項(表上標 ⚠)、
  *       合回 report 寫了「記追蹤 N 條」、N = 標記行數、每個「記追蹤」行寫了這份草稿的編號(沒有要記的寫 0 條)、noReport 寫了理由(照印)、只改註解與範例不用逐狀態收據、
  *       收據拍了 base 與改動那一版且之後只改看不見的檔 → 綠。判定只讀 repo 檔案、git 物件與
@@ -139,7 +144,8 @@
 //       人工改過帳本之後(例:用程式整份 JSON.stringify 寫回):最後一節以外的節取回 <rev>(預設 HEAD)的原文,最後一節照共用排版重寫。
 //   node scripts/gates/static/merge-point.mjs --resolutions auto | <base>..<head> | --staged
 //       (b) 解衝突檢查。auto = 這個 PR 的 merge commit(base 規則同 backlog-reconcile);--staged = 進行中的合併(MERGE_HEAD 對 index),
-//       解完衝突、git commit 之前跑。CI 跑 auto。
+//       解完衝突、git commit 之前跑。CI 跑 auto。整份取蓋掉的行在範圍終點(auto / <base>.. = HEAD、<base>..<head> = <head>、--staged = index)
+//       逐行都在 → 印「· <merge> <path>:整份取一邊蓋掉的改動已由後續 commit 補回(HEAD 含全部 N 行)」、不算 FAIL;缺 → ✗ 並列出缺的行。
 //   node scripts/gates/static/merge-point.mjs --overlap <plan.json>  |  --overlap --base=<ref> <分支> <分支> …
 //       (BL-322;work-process.md「合回點」派工前查交集)各包預定改(plan = { "packages": [{ "pkg", "files": [路徑或以 / 結尾的資料夾] }] })
 //       或已經改到(--base:每條分支 <ref>...<分支> 的檔)的手寫檔兩兩取交集。不算:build graph 宣告的生成檔(governance:generate 重生)、
@@ -1955,14 +1961,55 @@ export function pickSide(merged, side) {
   return out
 }
 
+/** 同一行出現幾次算幾次 */
+function countLines(lines) {
+  const n = new Map()
+  for (const l of lines) n.set(l, (n.get(l) ?? 0) + 1)
+  return n
+}
+
+/**
+ * 逐塊解(blockwise)與實際解完的那一份(actual)差在哪:頭尾相同的行先去掉,中間那段 added = 逐塊解有、actual 沒有的行
+ * (被整份取蓋掉的那幾行,同一行出現幾次算幾次),removed = actual 有、逐塊解沒有的行(另一邊刪掉、被整份取加回來的)。純函式。
+ */
+export function lostLinesOf(blockwise, actual) {
+  const a = blockwise.split('\n')
+  const b = actual.split('\n')
+  let s = 0
+  while (s < a.length && s < b.length && a[s] === b[s]) s++
+  let ea = a.length
+  let eb = b.length
+  while (ea > s && eb > s && a[ea - 1] === b[eb - 1]) { ea--; eb-- }
+  const inActual = countLines(b.slice(s, eb))
+  const inBlockwise = countLines(a.slice(s, ea))
+  const added = []
+  for (const l of a.slice(s, ea)) { const n = inActual.get(l) ?? 0; if (n > 0) inActual.set(l, n - 1); else added.push(l) }
+  const removed = []
+  for (const l of b.slice(s, eb)) { const n = inBlockwise.get(l) ?? 0; if (n > 0) inBlockwise.set(l, n - 1); else removed.push(l) }
+  return { added, removed }
+}
+
+/** lines 裡在 text 找不到的行(同一行要出現幾次就要找到幾次;text = null = 檔不在 → 全缺)。純函式。 */
+export function missingLines(lines, text) {
+  if (text == null) return [...lines]
+  const have = countLines(text.split('\n'))
+  const missing = []
+  for (const l of lines) { const n = have.get(l) ?? 0; if (n > 0) have.set(l, n - 1); else missing.push(l) }
+  return missing
+}
+
 /**
  * 純判定。conflicts = [{ path, ours, theirs, merged, actual }](文字;actual = 解完的那一份,刪除 = null)。
  * 整份等於某一邊、而「每一塊都取那一邊」的結果跟那一邊不同(= 另一邊在衝突塊以外還有 git 自動併進來的改動)→ 違規。
  * isGenerated(path) 為真的(build graph 宣告的生成檔)不判;沒有衝突標記的(二進位、無法逐塊解)不判。
+ * headTextOf(path) = 範圍終點(HEAD / index)該檔的文字(不在 = null):給了就看被蓋掉的行(lostLinesOf 的 added)在終點是不是逐行都在 ——
+ * 都在 → 放進 restored(已由後續 commit 補回,不算違規);缺 → 違規並帶 missing;蓋掉的只有刪除(added 是空的)→ 判不了補回,照違規。
+ * missingOf 只給 --selftest 換成突變用。
  */
-export function wholeSideTakes({ conflicts, isGenerated }) {
+export function wholeSideTakes({ conflicts, isGenerated, headTextOf = null, missingOf = missingLines }) {
   const violations = []
   const skipped = []
+  const restored = []
   for (const c of conflicts) {
     // side 由呼叫端用物件 id 先判好(不用讀內容);沒給就比文字
     const side = c.side !== undefined ? c.side
@@ -1976,9 +2023,19 @@ export function wholeSideTakes({ conflicts, isGenerated }) {
     const b = c.actual.split('\n')
     let line = 0
     while (line < a.length && a[line] === b[line]) line++
-    violations.push({ path: c.path, side, stage: side === 'ours' ? ':2' : ':3', firstLostLine: line + 1 })
+    const v = { path: c.path, side, stage: side === 'ours' ? ':2' : ':3', firstLostLine: line + 1 }
+    if (headTextOf) {
+      const { added } = lostLinesOf(blockwise, c.actual)
+      v.lostLines = added
+      if (!added.length) v.deletionsOnly = true
+      else {
+        v.missing = missingOf(added, headTextOf(c.path))
+        if (!v.missing.length) { restored.push(v); continue }
+      }
+    }
+    violations.push(v)
   }
-  return { violations, skipped }
+  return { violations, skipped, restored }
 }
 
 function mergeTreeConflicts(repo, p1, p2) {
@@ -2031,15 +2088,20 @@ async function generatedPredicate(repo) {
   return (path) => outputs.some((o) => pathMatches(path, o))
 }
 
-export async function runResolutions({ repo = ROOT, spec = 'auto', env = process.env, isGenerated = null, out = console.log, err = console.error }) {
+export async function runResolutions({ repo = ROOT, spec = 'auto', env = process.env, isGenerated = null, out = console.log, err = console.error, missingOf = missingLines }) {
   try {
     const gen = isGenerated ?? await generatedPredicate(repo)
     const merges = []
+    // 範圍終點:被蓋掉的行在這裡逐行都在 = 已由後續 commit 補回(見 wholeSideTakes)
+    let endLabel = 'HEAD'
+    let endTextOf
     if (spec === '--staged') {
       const mh = git(repo, ['rev-parse', '-q', '--verify', 'MERGE_HEAD'])
       if (!mh.ok) throw new InstrumentError('沒有進行中的合併(MERGE_HEAD 不在)—— 解完衝突、git commit 之前跑')
       const head = git(repo, ['rev-parse', 'HEAD']).out.trim()
       merges.push({ label: '進行中的合併(index)', p1: head, p2: mh.out.trim(), actualOidsOf: (paths) => indexOids(repo, paths) })
+      endLabel = 'index'
+      endTextOf = (path) => blob(repo, `:${path}`)
     } else {
       let range
       if (spec === 'auto') {
@@ -2052,6 +2114,12 @@ export async function runResolutions({ repo = ROOT, spec = 'auto', env = process
         if (!/^[^.]+\.\.[^.]*$/.test(spec)) throw new InstrumentError(`要給 auto、--staged 或 <base>..<head>,收到「${spec}」`)
         range = spec
       }
+      const headSpec = range.split('..')[1] || 'HEAD'
+      const end = git(repo, ['rev-parse', '-q', '--verify', `${headSpec}^{commit}`])
+      if (!end.ok) throw new InstrumentError(`範圍終點 ${headSpec} 讀不到`)
+      const endRev = end.out.trim()
+      if (headSpec !== 'HEAD') endLabel = headSpec
+      endTextOf = (path) => blob(repo, `${endRev}:${path}`)
       const r = git(repo, ['rev-list', '--merges', '--parents', range])
       if (!r.ok) throw new InstrumentError(`git rev-list ${range} 失敗:${r.err.trim().slice(0, 160)}`)
       for (const line of r.out.trim().split('\n').filter(Boolean)) {
@@ -2065,11 +2133,16 @@ export async function runResolutions({ repo = ROOT, spec = 'auto', env = process
     for (const m of merges) {
       const conflicts = conflictsOf(repo, m.p1, m.p2, m.actualOidsOf)
       conflicted += conflicts.length
-      const { violations, skipped } = wholeSideTakes({ conflicts, isGenerated: gen })
+      const { violations, skipped, restored } = wholeSideTakes({ conflicts, isGenerated: gen, headTextOf: endTextOf, missingOf })
       for (const s of skipped) out(`  · ${m.label} ${s.path}:整份取一邊,${s.why}`)
+      for (const v of restored) out(`  · ${m.label} ${v.path}:整份取一邊蓋掉的改動已由後續 commit 補回(${endLabel} 含全部 ${v.lostLines.length} 行)`)
       for (const v of violations) {
         bad++
-        err(`  ✗ ${m.label} ${v.path}:衝突整份取 ${v.stage}(${v.side === 'ours' ? '第一個 parent' : '被合進來的那一邊'}),另一邊沒衝突、git 已自動併進來的改動被一起蓋掉(第 ${v.firstLostLine} 行起)—— 只有 build graph 宣告的生成檔可以整份取一邊;這個檔要逐塊解(保留另一邊沒衝突的改動)`)
+        const shown = (v.missing ?? []).slice(0, 20).map((l) => `「${l.trim().slice(0, 160)}」`).join('')
+        const why = v.deletionsOnly
+          ? ';蓋掉的只有刪除(另一邊刪掉的行被整份取加回來),逐行在不在判不了補回'
+          : v.missing ? `;${endLabel} 缺 ${v.missing.length} / ${v.lostLines.length} 行:${shown}${v.missing.length > 20 ? `…另 ${v.missing.length - 20} 行` : ''}` : ''
+        err(`  ✗ ${m.label} ${v.path}:衝突整份取 ${v.stage}(${v.side === 'ours' ? '第一個 parent' : '被合進來的那一邊'}),另一邊沒衝突、git 已自動併進來的改動被一起蓋掉(第 ${v.firstLostLine} 行起)${why}—— 只有 build graph 宣告的生成檔可以整份取一邊;這個檔要逐塊解(保留另一邊沒衝突的改動),或在後續 commit 補回缺的行`)
       }
     }
     if (bad) { err(`合回解衝突 FAIL:${bad} 處(BL-321(b);work-process.md「合回點」)`); return 1 }
@@ -2301,6 +2374,40 @@ async function selftest() {
   g('add', '-A'); g('commit', '-q', '--no-edit')
   code = await runResolutions({ repo: dir, spec: `${mainHead}..HEAD`, isGenerated: isGen, out: () => {}, err: () => {} })
   expect(code === 0, '另一邊只改在衝突塊裡,整份取 :2 → 綠(等於逐塊取同一邊)')
+  // 整份取蓋掉、之後的 commit 往前補回(b168 bb4371e96 那一型):① 全部補回 → 綠並印補回訊息;② 只補回一部分 → 紅並只指名缺的行;
+  // 突變「一律放行」(缺的行恆回空)必須讓 ② 那一格紅;③ 蓋掉的只有刪除 → 逐行判不了補回,照紅
+  const VA = 'scripts/data/visual-assertions.json'
+  const L30 = 'Badge 選擇器(vis3 加的,沒衝突)'
+  const L40 = 'Chip 選擇器(vis3 加的,沒衝突)'
+  g('switch', '-q', '-c', 'vis3', mainHead + '~1')
+  write({ [VA]: lines(50, { 5: 'vis3 改的', 30: L30, 40: L40 }) })
+  g('commit', '-q', '-m', 'vis3')
+  const takeOursThen = async (name, side, followUp, opts = {}) => {
+    g('switch', '-q', '-c', name, mainHead)
+    g('merge', '-q', '--no-edit', side)
+    write({ [VA]: show(mainHead, VA) })
+    g('add', '-A'); g('commit', '-q', '--no-edit')
+    write({ [VA]: followUp })
+    g('commit', '-q', '-m', `${name}:往前補回`)
+    const said = { out: [], err: [] }
+    const c = await runResolutions({ repo: dir, spec: `${mainHead}..HEAD`, isGenerated: isGen, out: (x) => said.out.push(x), err: (x) => said.err.push(x), ...opts })
+    return { code: c, ...said }
+  }
+  let rr = await takeOursThen('restore-all', 'vis3', lines(50, { 5: 'main 改的', 30: L30, 40: L40 }))
+  expect(rr.code === 0 && rr.out.some((x) => x.includes(VA) && x.includes('已由後續 commit 補回(HEAD 含全部 2 行)')),
+    `① 整份取蓋掉、後續 commit 全部補回 → 綠並印補回訊息(實得 exit ${rr.code}:${[...rr.out, ...rr.err].join(' | ')})`)
+  const partialRed = (r) => r.code === 1 && r.err.some((x) => x.includes(VA) && x.includes('HEAD 缺 1 / 2 行') && x.includes(L40) && !x.includes(L30))
+  rr = await takeOursThen('restore-part', 'vis3', lines(50, { 5: 'main 改的', 30: L30 }))
+  expect(partialRed(rr), `② 只補回一部分 → 紅並只指名缺的那一行(實得 exit ${rr.code}:${rr.err.join(' | ')})`)
+  rr = await takeOursThen('restore-part-mutant', 'vis3', lines(50, { 5: 'main 改的', 30: L30 }), { missingOf: () => [] })
+  expect(!partialRed(rr), `突變「一律放行」(缺的行恆回空)→ ② 那一格必須紅(突變下實得 exit ${rr.code})`)
+  const without45 = (text) => text.split('\n').filter((l) => l !== 'line 45').join('\n')
+  g('switch', '-q', '-c', 'vis4', mainHead + '~1')
+  write({ [VA]: without45(lines(50, { 5: 'vis4 改的' })) })
+  g('commit', '-q', '-m', 'vis4')
+  rr = await takeOursThen('deletion-only', 'vis4', without45(lines(50, { 5: 'main 改的' })))
+  expect(rr.code === 1 && rr.err.some((x) => x.includes(VA) && x.includes('蓋掉的只有刪除')),
+    `③ 蓋掉的只有刪除(後續 commit 也刪了)→ 逐行判不了補回,照紅(實得 exit ${rr.code}:${rr.err.join(' | ')})`)
   // --staged:解完、提交前
   g('switch', '-q', '-c', 'staged', mainHead)
   g('merge', '-q', '--no-edit', 'vis')
