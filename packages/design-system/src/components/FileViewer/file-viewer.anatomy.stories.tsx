@@ -642,7 +642,7 @@ export const SizeMatrix: Story = {
               <tr>
                 <Td>Filmstrip 高</Td>
                 <Td mono>h-24(96px)</Td>
-                <Td>固定 96(含上框線 1px,由 pt-px 抵回):thumb 64 + py-2(16px)留白</Td>
+                <Td>固定 96(含上框線 1px 與 pt-px,置中格 94 → 縮圖上緣落整數像素):thumb 64 + py-2(16px)留白</Td>
               </tr>
               <tr>
                 <Td>Filmstrip thumb</Td>

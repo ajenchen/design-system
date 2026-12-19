@@ -629,8 +629,9 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
       className={cn(
         // Chrome — bg-surface-raised 同 Toolbar / InfoPanel(token semantic「遮蓋型浮層」)
         'relative shrink-0 h-24 bg-surface-raised border-t border-divider',
-        // 上框線那 1px 由 pt-px 抵回:置中格 = 96 − 2 = 94(偶數),64 的縮圖上緣落在整數像素(17)。不抵回時置中格 95、上緣 16.5 ——
-        // 影像縮圖 Chrome 吸到整數看不出差,非影像縮圖(圖示 + 副檔名)的內容比框高 1px(BL-647 實量;同 chrome-header.tsx 抵回底線,BL-634)
+        // 補 pt-px:置中格 = 96 − 上框線 1 − 1 = 94(偶數),64 的縮圖上緣落在整數像素(17)。不補時置中格 95、上緣 16.5 ——
+        // 影像縮圖 Chrome 吸到整數看不出差,非影像縮圖(圖示 + 副檔名)的內容比框高 1px(BL-647 實量)。置中格取偶數同 chrome-header.tsx(BL-634);
+        // 頁首補在框線對面,這裡補在同一邊、縮圖框留在改前畫出來的位置(file-viewer.spec.md「Filmstrip 規則」;以哪一條為置中基準待 BL-657)
         'pt-px',
         // 左右 loose 不放這一層:捲動區、箭頭(left-0 / right-0)與淡出遮罩都要貼縮圖列左右邊,loose 放進捲動內容(下面的內層群組),
         // 縮圖捲到一半時一路到邊才被切,捲到最左 / 最右才露出 loose(scroll-area.spec.md「捲動區撐到邊界」,BL-632)

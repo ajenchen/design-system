@@ -5,8 +5,8 @@
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲動區撐到邊界 「跟捲動區同一條邊的裁切層(例:ScrollArea 根層的 `overflow-hidden`)不算邊界」 sha:7d65cadfda68
 // @implements-reviewed 2026-12-18: 「捲動區撐到邊界」的「怎麼判」補一句(BL-651,user 選維持原狀)「畫得出來的線若停在容器內距(不貼邊的放法,例:分頁列單獨放在有內距的容器裡,灰線停在內距那一條),邊界是那條線的端點,不是容器框線 —— 線外的容器內距不算放錯層的留白(2026-12-18 BL-651;`../Tabs/tabs.spec.md`」…「)。」:D 段的目標不含單獨放在有內距容器裡的分頁列;E 段 Tabs 單獨使用的起始邊界本來就是 Tabs 外框(= 灰線端點),與新句一致,判定不用改
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#禁止事項 「**不把捲動那一段的留白放在捲動區外面**——祖先的內距、兄弟的外距、父層的 gap 都會讓內容捲到一半就在離邊界那段距離處被切掉;留白放進捲動內容」 sha:ef64107e90d4
-// @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Filmstrip 規則 「縮圖列左右的 loose 放在捲動內容裡(內層群組)」 sha:9e328dcf0e6d
-// @implements-reviewed 2026-12-19: 「Filmstrip 規則」只補一條上下方向的「縮圖列高 96(`h-24`)含上框線,框線那 1px 由 `pt-px` 抵回」(BL-647);本檔量的是左右兩端(loose 放在捲動內容裡),引用的那一句一字未改,判定不用改
+// @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Filmstrip 規則 「縮圖列左右的 loose 放在捲動內容裡(內層群組)」 sha:e1c38faaec25
+// @implements-reviewed 2026-12-19: 「Filmstrip 規則」只補一條上下方向的「縮圖列高 96(`h-24`)含上框線,補 `pt-px`」(BL-647;置中基準指向 BL-657);本檔量的是左右兩端(loose 放在捲動內容裡),引用的那一句一字未改,判定不用改
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Body overflow canonical 「Padding 搬進 ScrollArea viewport 內的 inner div(因 ScrollArea Root 自己是 `overflow-hidden`,padding 應在捲動內容上」 sha:6bf823d5f626
 // @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#常數 「`ARROW_BUTTON_SIZE` / `ARROW_BUTTON_WIDTH_CSS` | `'sm'` / `var(--field-height-sm)`(md 28px / lg 32px) | 箭頭的按鈕尺寸與它的寬同一個來源;遮罩與「選到就露出來」的預留寬都傳 `ARROW_BUTTON_WIDTH_CSS`,箭頭底下全透明、淡出從箭頭內緣開始,跟著密度走」 sha:e3c6768c36e5
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「遮罩兩端的全透明段只留捲動容器推到容器外的那一段」 sha:d5fcbc3d5b11

@@ -286,7 +286,7 @@ Shell 看到 `pageNumber` capability 時自動在 toolbar 顯示 page navigator(
 
 - **僅在 `showFilmstrip === true && files.length > 1` 顯示**
 - **Thumb 固定 64×64**——小到能塞 10+ 檔在畫面上,大到能辨識內容
-- **縮圖列高 96(`h-24`)含上框線,框線那 1px 由 `pt-px` 抵回**:置中格 = 96 − 2 = 94(偶數),64 的縮圖上緣落在整數像素(離列頂 17)。不抵回時置中格 95、縮圖上緣 16.5:影像縮圖瀏覽器把框吸到整數、看不出差,非影像縮圖(圖示 + 副檔名)的內容卻比自己的框高 1px(0.1.0-beta.168 BL-647 實量:框 921–984 不變,圖示墨水 944 → 945)。同一個寫法 = 頁首抵回底線(`../../patterns/header-canonical/chrome-header.tsx` `pt-px`,BL-634);anatomy 的兩張示意圖照抄同一組 class
+- **縮圖列高 96(`h-24`)含上框線,補 `pt-px`**:置中格 = 96 − 2 = 94(偶數),64 的縮圖上緣落在整數像素(離列頂 17)。不補時置中格 95、縮圖上緣 16.5:影像縮圖瀏覽器把框吸到整數 17、看不出差,非影像縮圖(圖示 + 副檔名)的內容卻比自己的框高 1px(0.1.0-beta.168 BL-647 實量:框 921–984 不變,圖示墨水 944 → 945)。置中格取偶數同頁首(`../../patterns/header-canonical/chrome-header.tsx` `pt-px`,BL-634);不同的是頁首的框線在下、補在框線對面(中線 = 總高 ÷ 2),這裡補在框線同一邊,縮圖框留在改前畫出來的位置(縮圖中線離列頂 49,總高 ÷ 2 = 48)—— 固定高、單邊框線含在高度裡的容器以哪一條為置中基準,待 BL-657 定。anatomy 的兩張示意圖照抄同一組 class
 - **thumb gap `gap-[var(--layout-space-tight)]`**(density-aware token,非寫死 gap-1)——縮圖列是一整條導覽,緊密 gap 讓它讀成一組
 - **當前 thumb**:`ring-2 ring-primary`(明顯 outline);其他 `ring-1 ring-border` + `hover:ring-border-hover`
 - **選到就露出來**:目前那張(`aria-current`)置中 —— 切換檔案(點縮圖、← →、程式改 index)、Tab 鍵焦點移到縮圖、視窗縮放都觸發,兩端到底時夾住;用 `horizontal-overflow` 的 `useRevealSelected`(契約與 user 選 B 的原話見 `horizontal-overflow.spec.md`「選到就露出來」)
