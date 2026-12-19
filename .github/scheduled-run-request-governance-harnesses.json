@@ -1,6 +1,0 @@
-{
-  "schemaVersion": 1,
-  "branch": "pkg/b168-sched",
-  "reason": "sched 包第三輪:分支請求建本機 main、指名行帶輸出裡的 ✗ 行之後重跑夜間 harness,讀回剩下的紅是否都是真紅(governance-harnesses.yml)",
-  "requestedAt": "2026-12-19T06:19:12.205Z"
-}
