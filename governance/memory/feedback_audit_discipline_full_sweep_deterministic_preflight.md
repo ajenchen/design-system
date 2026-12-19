@@ -81,3 +81,5 @@ Sub-agent dispatch prompt 必含 3 directives(verbatim,不可弱化):
 - M20 self-improvement(audit incomplete → score regress → next session inject directive)
 - mindset #1 不取巧
 - Linux kernel `scripts/checkpatch.pl` deterministic pre-submit / Google CL presubmit / Toyota TPS Jidoka
+
+**規則正本**(2026-12-20 BL-488 E-03:Claude Code 2.1.348 起 `MEMORY.md` 不再被當成必須照做的指示,Codex 本來就不讀;固定規則住下列正本,本檔只留狀態、偏好、決策紀錄與經過):NO-SAMPLE 全盤 = `AGENTS.md`「稽核 canonical」;確定性腳本串接與 Phase 0.5 preflight = `design-system-audit` SKILL.md 的 dim 表與 Phase 0.5 / Phase 1;子代理 prompt 的 NO-SAMPLE 指示 = `references/audit-prompts.md` 各 judgment dim 的「Coverage requirement」;機械面見上方「Mechanical enforcement」。本檔留 user 原話與錨例。

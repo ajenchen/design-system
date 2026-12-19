@@ -429,7 +429,7 @@ exit 0
 #       2026-11-21 PROC-H 起,Stop 的 context 在第一次停下(stop_hook_active 為 false)會走 Stop additionalContext,模型看得到,
 #       續跑中仍只給 user(scripts/lib/provider-hook-output-transport.mjs#formatProviderHookContext);r3 照舊用擋:
 #       沒出處的拍板請求不該在提醒後才補,而且續跑中那一次的提醒模型看不到。
-#       也照 governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md:29(偵測 → 警告但 exit 0 = 假 enforcement)。
+#       也照 packages/design-system/ds-canonical/hooks/README.md「新 hook 的 criteria」第 5 條(偵測到卻 exit 0 只出聲 = 假裝有擋;2026-12-20 由 governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md 搬去)。
 #   (2) 範圍:原支只認字面 */planning/*.md|*/reports/*.md|*/handoff/*.md,`handoff-2026-11-12/` 這種目錄名對不上;
 #       改成「任一層目錄名以 planning / report / handoff 開頭」的 .md。提案字眼另收全形冒號「選項：」(原支只收半形)。
 #   (3) 出處:原支只認反引號裡小寫路徑的 .tsx/.ts/.css/.md,引 `AGENTS.md` 或 .mjs/.sh/.json 的行號都算沒附;

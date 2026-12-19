@@ -1703,7 +1703,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/inject_deploy_url_after_push.sh",
-      "sha256": "66ff6fc55badd53db025a841082cf0cab78f1d6fe2bc81cac3701dc9fe706b44",
+      "sha256": "82c918c77b58b7174c2b8b899d1ea8bc900c5200fc0d5ed4530d6dc98dbc149c",
       "source": "inject_deploy_url_after_push.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null

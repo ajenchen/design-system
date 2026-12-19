@@ -264,6 +264,23 @@ else
   FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - 26"
 fi
 
+# 27. 交預覽連結前驗 commit(BL-488 E-03,兩面):repo 有 scripts/tools/verify-preview-head.mjs → 提醒先跑它;沒有 → 不印這句
+rm -f "$TMP/scripts/tools/verify-preview-head.mjs"
+run_hook "git push origin feature-test"
+if [ "$EXIT" = 0 ] && injected && ! echo "$STDOUT" | grep -qF 'verify-preview-head'; then
+  echo "  PASS  27a no verify-preview-head tool → no preview-head note"; PASS=$((PASS+1))
+else
+  echo "  FAIL  27a (exit=$EXIT out=${STDOUT:0:240})"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - 27a"
+fi
+mkdir -p "$TMP/scripts/tools" && : > "$TMP/scripts/tools/verify-preview-head.mjs"
+run_hook "git push origin feature-test"
+if [ "$EXIT" = 0 ] && injected && echo "$STDOUT" | grep -qF 'node scripts/tools/verify-preview-head.mjs --wait=600' && echo "$STDOUT" | grep -qF '不要說「你去看預覽」'; then
+  echo "  PASS  27b verify-preview-head tool present → note tells AI to verify before handing the link"; PASS=$((PASS+1))
+else
+  echo "  FAIL  27b (exit=$EXIT out=${STDOUT:0:240})"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - 27b"
+fi
+rm -f "$TMP/scripts/tools/verify-preview-head.mjs"
+
 teardown
 
 echo ""

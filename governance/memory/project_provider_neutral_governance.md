@@ -21,3 +21,5 @@ metadata:
 - **歷史交接**:`governance/planning/2026-07-31-outstanding-work-inventory.md` 已是 `reference / non-executable`，只保存 2026-07-31 provenance。Future agent 不必先讀長篇 ledger，也不得由它重啟舊 P0／activation／certification／fleet／soak；machine state 才是 current authority。
 
 相關:[[reference-cloud-governance-loading]](歷史 Claude cloud 實證)。退役的 provider-specific transport 原文只存於 `governance/archive/memory-retired/` 作 non-authority provenance,不是 current required read。
+
+**規則正本**(2026-12-20 BL-488 E-03:Claude Code 2.1.348 起 `MEMORY.md` 不再被當成必須照做的指示,Codex 本來就不讀;固定規則住下列正本,本檔只留狀態、偏好、決策紀錄與經過):本檔是現行狀態索引。發版五步與「workspace 只開 PR、不替它合併」的正本 = `infra/governance/release-workflow.json`(`merge: consumer-owned`)與 `packages/design-system/ds-canonical/skills/standard-release/SKILL.md` 第 5 步(`AGENTS.md`「# Git / release canonical」指向;判定 `scripts/lib/release-consumer-selection.mjs` 的 `consumerBlocksRelease`)。
