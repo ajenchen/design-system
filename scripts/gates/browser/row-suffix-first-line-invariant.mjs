@@ -87,7 +87,7 @@
  *   (row-suffix.spec.md「列的右端後綴與內容的最小距離」,user 2026-11-29);欄位控件的值 → 下拉箭頭仍是 8。量法、判定、對照組 (e)(f)
  *   見下方「水平段」註解;紅 = 指名哪一種列、哪一列的字、哪個密度、量到幾 px 對右內距幾 px。
  *   2026-12-10(BL-402)水平段加「頁面列表行尾」:ItemContent 的行尾(labelLineEndContent / descriptionLineEndContent)是那一列最右端的東西時,
- *   與字的最小距離 = 面板給的右內距(「列後面的三個位置」對話 / 通知面板);寫錯 rowPaddingEnd(例 861bae20 之前寫死 1rem)在寬鬆密度紅 —— 對照組 (o)。
+ *   與字的最小距離 = 面板給的右內距(「列後面的三個位置」對話 / 通知面板);寫錯 rowPaddingEnd(例 861bae20 之前寫死 1rem)在右內距不是 16 的地方紅(頁面列表的寬鬆密度、MenuItem 的標準密度)—— 對照組 (o)。
  *   前綴段(2026-12-09 加,同一條「24px 閾值對齊規則」的 prefix 那一半):列首頭像 > 24px 且同一列有說明 → 頭像中線 = 「label + gap + 說明」
  *   文字塊的中線;≤ 24px 或沒有說明 → 第一行中線。以 slot 零件組的列(ItemAvatar mode="block" + ItemContent)、MenuItem、SelectionItem 都量。
  *   量法、判定、對照組 (g)(h) 見下方「前綴段」註解;紅 = 指名哪一則、哪一列的字、頭像幾 px、哪個密度、差幾 px。
@@ -490,7 +490,8 @@ const PAGE_SABOTAGE = [
 // 修前(861bae20 之前 rowPaddingEnd="1rem",協調者手量):寬鬆密度 B 16 / A 24,標準 16 / 16;這支閘當時只量 ItemSuffix,行尾不在量測裡、照綠。
 // 對照組(--selftest):(e) 判定表;(f) 頁面上把每一顆右端後綴打回修前(補的內距歸零、Sidebar 列鈕讓出的量扣回 gap 8),欄位箭頭多推 4px
 //   → 每一處都必須紅,右端後綴量到的 B 必須回到該列的列距(gap-2 的列 8、頁面列表 12、行尾所在那一行 8)、欄位必須是 12(證明每條量測路徑都活著);
-//   (o) 頁面上把行尾打回 rowPaddingEnd="1rem"(rowEndSuffixStyle 產生的同一個值)→ 寬鬆密度每一處行尾紅在 16、標準密度與其他種類照綠。
+//   (o) 頁面上把行尾打回 rowPaddingEnd="1rem"(rowEndSuffixStyle 產生的同一個值)→ 正確右內距不是 16 的每一處行尾紅在 16
+//       (頁面列表:寬鬆密度 24;MenuItem「跳到對話」:右內距 12 的標準密度),右內距剛好 16 的行尾與其他種類照綠。
 const H_TOL = 0.5
 const FIELD_GAP = 8 // 欄位控件值 → 箭頭 = field-wrapper 的 gap-2(不走這條規則)
 const H_TARGETS = [
@@ -1476,17 +1477,20 @@ if (SELFTEST) {
   } else {
     problems.push(`對照組 (f) 沒有讓每一處都紅在預期值(${hRun.rows.length} 處,基準 ${hBase.rows.length})—— 量具無效;不符的:${hOff.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
   }
-  // 對照組 (o)(BL-402):行尾打回 861bae20 之前的 rowPaddingEnd="1rem" → 寬鬆密度的行尾每一處紅(B 16 ≠ A 24),標準密度照綠(16 = 16),其他種類照綠
+  // 對照組 (o)(BL-402):行尾打回 861bae20 之前的 rowPaddingEnd="1rem" → 行尾與字的距離變 16;該紅的 = 正確右內距 A ≠ 16 的每一處(紅在 16),
+  // 其餘照綠。頁面列表 = 寬鬆紅(A 24)、標準綠(A 16),與原本的寫法相同;2026-12-20 加了 MenuItem 的行尾(右內距不是 16),
+  // 原本寫死「寬鬆紅、標準綠」把它標準密度的正確紅判成量具無效 —— 改成直接比 A,不再拿密度當代理(M37)
   const oRun = await runHorizontal(page, sv, 'line-end-1rem')
   if (oRun.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 o):\n  ${oRun.instrument.join('\n  ')}`); await finish(1) }
   const isLoose = (r) => r.label.includes('密度=寬鬆')
   const oLine = oRun.rows.filter((r) => r.kind === 'list-line-end')
-  const oOff = oRun.rows.filter((r) => (r.kind === 'list-line-end' && isLoose(r) ? r.ok || Math.abs(r.B - 16) > H_TOL : !r.ok))
-  if (oRun.rows.length === hBase.rows.length && oLine.some(isLoose) && oLine.some((r) => !isLoose(r)) && oOff.length === 0) {
+  const wantRedO = (r) => r.kind === 'list-line-end' && Math.abs(r.A - 16) > H_TOL
+  const oOff = oRun.rows.filter((r) => (wantRedO(r) ? r.ok || Math.abs(r.B - 16) > H_TOL : !r.ok))
+  if (oRun.rows.length === hBase.rows.length && oLine.some(isLoose) && oLine.some((r) => !isLoose(r)) && oLine.filter(wantRedO).length >= 3 && oOff.length === 0) {
     const ex = oLine.find((r) => !r.ok)
-    console.log(`✓ 對照組 (o)「行尾打回 rowPaddingEnd="1rem"(861bae20 修前)」→ 寬鬆密度 ${oLine.filter(isLoose).length} 處行尾全紅、標準密度 ${oLine.filter((r) => !isLoose(r)).length} 處照綠、其他 ${oRun.rows.length - oLine.length} 處照綠(例:${ex.label}:${ex.why})`)
+    console.log(`✓ 對照組 (o)「行尾打回 rowPaddingEnd="1rem"(861bae20 修前)」→ 右內距不是 16 的 ${oLine.filter(wantRedO).length} 處行尾全紅在 16、右內距 16 的 ${oLine.filter((r) => !wantRedO(r)).length} 處照綠、其他 ${oRun.rows.length - oLine.length} 處照綠(例:${ex.label}:${ex.why})`)
   } else {
-    problems.push(`對照組 (o) 沒有讓寬鬆密度的行尾紅在 16、其餘照綠(${oRun.rows.length} 處,基準 ${hBase.rows.length})—— 量具無效;不符的:${oOff.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
+    problems.push(`對照組 (o) 沒有讓右內距不是 16 的行尾紅在 16、其餘照綠(${oRun.rows.length} 處,基準 ${hBase.rows.length})—— 量具無效;不符的:${oOff.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
   }
   // 前綴段:前提 = 未破壞的頁面全綠;對照組 (h) 前綴槽打回一行高 → 每一個 block 列都紅、往上 ≥ 5px,inline 列照綠
   const pBaseBad = pBase.rows.filter((r) => !r.ok)
