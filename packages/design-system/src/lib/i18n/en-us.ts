@@ -528,7 +528,7 @@ export const EN_US_LABELS = {
   },
   'profile-card': {
     audioCall: 'Audio call',
-    chat: 'Send message',
+    chat: 'Message',
     employeeNumber: 'Employee number',
     id: 'ID',
     statusAway: 'Away',
