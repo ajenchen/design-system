@@ -75,6 +75,7 @@ const UTILIZATION_WARNING = 0.8
 // 印的是:/dev/shm 用量(Chromium 的共享記憶體,容器裡常只有 64 MiB)、可用記憶體、群組外殘留的瀏覽器 / node 行程(不在本 runner 的行程群組、
 // 也不是它的祖先 —— 被終止的那一支若有行程逃出自己的群組就會出現在這裡)。在 GitHub Actions 上另印一行 ::notice,讀回只讀 check-run 註解
 // 就看得到(不下載日誌)。任何一項量不到就印「量不到」與原因,不印 0(M37:沒看到 ≠ 沒有)。狀態、結束碼、收據一律不受影響。
+const FAILURE_LINE = /✗|INSTRUMENT-FAIL|AssertionError|^\s*Error\b/u
 export const BROWSER_LAUNCH_FAILURE = /SIGSEGV|SIGABRT|SIGTRAP|Failed to launch|browserType\.launch|launchBrowser|Target page, context or browser has been closed|Browser closed/u
 const DIAGNOSTIC_PROCESS = /chrom|headless_shell|node|npm|storybook|vite|esbuild/iu
 // @value-role: output-cap — 群組外殘留行程只列前幾支(總數照實印);只防整頁行程表灌進日誌
@@ -510,6 +511,8 @@ export async function runGateMetaTests({
         durationMs: child.durationMs,
         budgetMs,
         detail: tailLines(child.tail || child.launchError?.message || '', 8),
+        // 指名行另帶輸出裡標了 ✗ / INSTRUMENT-FAIL / AssertionError 的行(最後 8 行常常只剩對照組與結尾,不符的那一項在更前面)
+        failureLines: String(child.tail || '').split('\n').filter(line => FAILURE_LINE.test(line)).slice(-20),
         ...(afterTimeout ? { afterTimeout: true } : {}),
       })
       if (status === 'lane-deadline') {
@@ -577,7 +580,12 @@ export function gateMetaFailureAnnotations(result) {
   const items = result.failed.map((failure) => ({
     title: `gate-meta ${lane} test-${failure.stem}.mjs`,
     head: `${failure.status}${failure.status === 'failed' ? ` exit ${failure.code}` : ''}(${formatDuration(failure.durationMs)} / 單支預算 ${formatDuration(failure.budgetMs)}${failure.afterTimeout ? ';緊接上一支 ⏱ 之後' : ''})`,
-    tail: String(failure.detail ?? '').split('\n').filter(line => line.trim()),
+    tail: (() => {
+      const last = String(failure.detail ?? '').split('\n').filter(line => line.trim())
+      const marked = (failure.failureLines ?? []).filter(line => line.trim() && !last.includes(line))
+      // fitAnnotationMessage 放不下時由前往後丟:✗ 行排在最後,放不下先丟的是較早的輸出
+      return marked.length ? [...last, '— 輸出裡標了 ✗ 的行 —', ...marked] : last
+    })(),
   }))
   if (result.notRun.length) items.push({ title: `gate-meta ${lane} 沒跑到 ${result.notRun.length} 支`, head: result.notRun.join('、'), tail: [] })
   if (result.callerDrift.length) items.push({ title: `gate-meta ${lane} 呼叫端被改`, head: `${result.callerDrift.length} 個路徑`, tail: result.callerDrift.slice(0, 20) })

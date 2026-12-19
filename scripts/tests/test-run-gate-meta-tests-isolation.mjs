@@ -651,6 +651,14 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
   assert.match(messageOf(capped[0]), /…前 \d+ 行沒列\(全文在該步驟日誌\)\n第 \d+ 行/u, '放不下時留最後幾行、前段併成一行')
   assert.match(messageOf(capped[0]), /第 399 行/u, '最後一行一定在')
   assert.equal(fitAnnotationMessage('head', ['a', 'b']), 'head\na\nb', '放得下就全放')
+  // 不符的那一項在最後 8 行之前:指名行另帶輸出裡標了 ✗ 的行(放不下時先丟較早的輸出,✗ 行留著)
+  const early = { ...green, failed: [{ stem: 'early', status: 'failed', code: 1, durationMs: 1000, budgetMs: 60_000, detail: Array.from({ length: 8 }, (_, line) => `✓ 對照 ${line}`).join('\n'), failureLines: ['✗ B1 每一支都停在被拒的那個 mktemp -d', '✗ test-early:1 項不符'] }] }
+  const earlyMessage = messageOf(gateMetaFailureAnnotations(early)[0])
+  assert.match(earlyMessage, /— 輸出裡標了 ✗ 的行 —\n✗ B1 每一支都停在被拒的那個 mktemp -d\n✗ test-early:1 項不符$/u, earlyMessage)
+  const crowded = { ...early, failed: [{ ...early.failed[0], detail: Array.from({ length: 8 }, (_, line) => `✓ ${'很長的輸出'.repeat(120)} ${line}`).join('\n') }] }
+  const crowdedMessage = messageOf(gateMetaFailureAnnotations(crowded)[0])
+  assert.ok(Buffer.byteLength(crowdedMessage, 'utf8') <= ANNOTATION_MESSAGE_LIMIT && crowdedMessage.endsWith('✗ test-early:1 項不符'), '放不下時 ✗ 行優先留著')
+  assert.ok(result.failed.find(failure => failure.stem === 'b-red-after-timeout').failureLines.length === 0, '沒有 ✗ 標記的輸出不另帶')
 }
 
 console.log('✓ disposable gate meta-test snapshot preserves Git/worktree/dependencies, nested .bin links and crash containment; lanes stream per-test lines, enforce explicit per-test and lane budgets, own the Storybook build and clean read-only residue')
