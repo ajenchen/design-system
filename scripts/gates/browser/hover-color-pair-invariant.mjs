@@ -20,6 +20,14 @@
  *
  * 對照組(`--selftest`):注入 CSS 讓某個 thumb 的邊框在 hover 時固定住 → 必須抓到。
  *
+ * 使用者的指標到不了的配對不量(確定性略過、有記數):pointer-events:none(會繼承),以及中心那一點最上面是開著的 modal 遮罩
+ *(2026-12-19,BL-649)。BL-481(37180ed14)之後一般 modal 擋外部指標的改由遮罩本身(`data-modal-mask`;遮罩直接掛在 body 底下時
+ * base.css 讓 body 保持可點),遮罩底下的元件計算值是 pointer-events:auto,只看 pointer-events 的舊判準就會去 hover 被遮罩擋住的配對。
+ * 實測(0.1.0-beta.168,bb4371e96 建置、--selftest 注入):Switch 狀態行為那一則蓋一層同形的遮罩 → 舊碼 2 組 hover 逾時 3000ms、
+ * INSTRUMENT-FAIL(誤紅);改成判「這個點最上面是不是遮罩」(照 a0083f176 layer-order C3 量命中的改法)。真的 Dialog 開著時
+ * (ListBody 按「通知設定」)對話框裡的開關最上面是它自己,照量。`--selftest` 另跑遮罩兩面:遮罩吃指標 → 記成被遮罩蓋住、不記儀器失效;
+ * 遮罩不吃指標 → 照樣 hover、照樣抓到違規(只看「頁面上有沒有遮罩」的代理會紅在這一面;拿掉遮罩判斷會紅在前一面)。
+ *
  * 開 story(2026-09-25 起)走 lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作):Storybook 回報渲染完成(含 play)
  * + render-health + 版面連續靜止 N 個影格才量。原本是 `goto(...).catch(() => {})` + 等根節點有子元素(.catch 吞掉)+ 固定睡 120ms,
  * 量不到就回空陣列 → `continue` —— 開不起來的 story 被算進「掃了 N 支」、而且沒有任何配對,於是**靜默地綠**(M37:沒量到 ≠ 沒有配對)。
@@ -79,71 +87,125 @@ const PROBE = `(() => {
   })
 })()`
 
+// 遮罩的標記 = packages/design-system/src/lib/overlay-modal-mask.ts MODAL_MASK_ATTR(base.css 與 layer-order / layout-body-edges 兩支閘認的同一個)
+const MODAL_MASK = '[data-modal-mask]'
+// BL-649:這個配對使用者的指標碰不碰得到 —— 直接量「它中心那一點最上面、吃得到指標的元素是誰」(elementFromPoint 不列 pointer-events:none 的)。
+// BL-481(37180ed14)之後一般 modal 擋外部指標的改成遮罩本身(遮罩直接掛在 body 底下時 base.css 讓 body 保持可點),遮罩底下的元件
+// 計算值是 pointer-events:auto,舊判準「pointer-events 是 none 就跳過」不再成立 → 照樣去 hover、被遮罩擋下、記成儀器失效(實測見檔頭)。
+// 照 a0083f176 layer-order C3 的改法量性質本身:最上面是遮罩 = 使用者 hover 不到,確定性略過(有記數);
+// 最上面是它自己(或它的後代)、別的東西、或中心不在視窗內 → 照舊 hover(Playwright 會先捲進視窗;做不下去照舊記儀器失效)。
+function topAtCenter(el, maskSelector) {
+  const box = el.getBoundingClientRect()
+  const x = box.left + box.width / 2, y = box.top + box.height / 2
+  if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return 'offscreen'
+  const hit = document.elementFromPoint(x, y)
+  return !hit ? 'none' : hit === el || el.contains(hit) ? 'self' : hit.closest(maskSelector) ? 'mask' : 'other'
+}
+// 對照組用:在頁面上蓋一層開著的一般 modal 的遮罩(與 Dialog / Sheet / FileViewer 開著時同形:Radix 把 body 行內寫成 pointer-events:none、
+// 遮罩帶 data-modal-mask 直接掛在 body 底下;blocks = false 時遮罩不吃指標 = 拿掉「遮罩擋指標」這件事)
+function maskPage(blocks) {
+  document.body.style.pointerEvents = 'none'
+  const mask = document.createElement('div')
+  mask.setAttribute('data-modal-mask', '')
+  mask.className = 'fixed inset-0 z-50 bg-overlay'
+  if (!blocks) mask.style.setProperty('pointer-events', 'none', 'important')
+  document.body.appendChild(mask)
+}
+
 const browser = await launchBrowser()
-const violations = []
 // 沒量到的 story(儀器失效):開不起來、量測腳本丟例外、配對的 hover 做不下去 —— 掃完一起點名,不當成「沒有配對」
-const broken = []
 const firstLine = (error) => String(error?.message ?? error).split('\n')[0]
-let scanned = 0, pairs = 0, unhoverable = 0
+const tally = () => ({ scanned: 0, pairs: 0, unhoverable: 0, masked: 0, violations: [], broken: [] })
+const main = tally()
+const maskControls = []
+/** 量一則 story,結果累加進 acc。mask = null(正常)/ 'blocks'(對照組:蓋一層吃指標的遮罩)/ 'passes'(對照組:遮罩不吃指標) */
+async function measureStory(page, id, acc, mask = null) {
+  try {
+    // 渲染完成(含 play)+ render-health + 版面靜止才量;取代 `load` + 等根節點有子元素 + 固定睡 120ms(兩處 .catch 吞掉)
+    await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, {
+      settleFrames: 10, notFound: server.notFound, navigationTimeoutMs: 60_000,
+    })
+  } catch (error) {
+    if (!(error instanceof StoryRenderInstrumentError)) throw error
+    acc.broken.push({ story: id, detail: error.detail })
+    return
+  }
+  try {
+    // 注入必須打到**真的有邊框的那個後代**。舊版寫 `> *`(直接子代)只打到一個 border-width: 0px 的
+    // 外層 wrapper,會被下方 `>= 0.5px` 過濾掉 —— 2026-09-11 Switch 改成透明外圈、DS 內真配對歸零後
+    // 才暴露出來(在那之前是真配對在扛,注入的瑕疵被掩蓋)。用後代選擇器 + 同時蓋掉 background-clip,
+    // 原樣重放「子邊框刻意等於父底色」這個反模式。
+    if (SELFTEST) await page.addStyleTag({ content: '[role="switch"] *{border-color:oklch(0 0 0 / 0.15) !important;background-clip:border-box !important}' })
+    if (mask) await page.evaluate(maskPage, mask === 'blocks')
+    // 注入後**必須等過渡走完**才量:`transition-colors` 的 transition-property 含 border-color,
+    // 注入完立刻讀 computed 會拿到動畫中間值(實測 oklab(0 0 0 / 0.026),既不是注入值也不是原值),
+    // 於是對照組永遠造不出「靜止同色」的配對、看起來像儀器失效。這是 M32 記過的同一個陷阱。
+    // (這 500ms 等的是注入之後的顏色過渡,元素早已渲染完成,不是「已渲染」的代理。)
+    if (SELFTEST) await page.waitForTimeout(500)
+    acc.scanned++
+    const rest = await page.evaluate(PROBE)
+    if (!rest.length) return // story 已渲染完成、真的沒有 switch / checkbox / radio → 不是這條不變式的對象
+    // 逐一 hover 每個 root,量同一個 (parentBg, childBorder) 對
+    const roots = await page.locator(ROOT_SELECTOR).all()
+    for (let i = 0; i < roots.length; i++) {
+      const before = rest[i]
+      if (!before || !before.parentBg || !before.childBorder) continue // 無底色或無邊框子元素 → 不是這條不變式的對象
+      if (before.parentBg !== before.childBorder) continue // 本來就不同色 → 不是這條不變式的對象
+      // 確定性的略過(有記數、會印出):pointer-events:none 的元素沒有 hover 狀態可言,使用者也 hover 不到 ——
+      // 不是「沒量到」。原本它被算成一組配對,hover 逾時被 .catch 吞掉後量到的是靜止態,於是被讀成「hover 後仍同色」。
+      if (before.pointerEvents === 'none') { acc.unhoverable++; continue }
+      // 同一類的確定性略過(BL-649):中心那一點最上面是開著的 modal 遮罩 → 使用者的指標到不了它,沒有 hover 狀態可量
+      if (await roots[i].evaluate(topAtCenter, MODAL_MASK) === 'mask') { acc.masked++; continue }
+      acc.pairs++
+      // hover 做不下去 = 沒看到 hover 狀態,不能讀成「hover 後仍同色」(原本 .catch(() => {}) 之後照量,等於量靜止態)
+      const hovered = await roots[i].hover({ timeout: 3000 }).then(() => null, (error) => error)
+      if (hovered) { acc.broken.push({ story: id, detail: `第 ${i} 個 ${ROOT_SELECTOR} 的配對 hover 做不下去:${firstLine(hovered)}` }); continue }
+      await page.waitForTimeout(500) // 同上:等 transition-colors 走完再量 hover 後的值(互動之後的過渡,不是「已渲染」的代理)
+      const after = (await page.evaluate(PROBE))[i]
+      if (!after) { acc.broken.push({ story: id, detail: `hover 後找不到第 ${i} 個 ${ROOT_SELECTOR}` }); continue }
+      if (after.parentBg !== after.childBorder) {
+        acc.violations.push({ story: id, index: i, state: after.state, rest: before.parentBg, hoverBg: after.parentBg, hoverBorder: after.childBorder })
+      }
+    }
+  } catch (error) {
+    // 量測腳本本身丟例外(頁面崩潰、context 被導覽掉)= 這支沒量到,不是「沒有配對」
+    acc.broken.push({ story: id, detail: `量測中斷:${firstLine(error)}` })
+  }
+}
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-  for (const id of targets) {
-    try {
-      // 渲染完成(含 play)+ render-health + 版面靜止才量;取代 `load` + 等根節點有子元素 + 固定睡 120ms(兩處 .catch 吞掉)
-      await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, {
-        settleFrames: 10, notFound: server.notFound, navigationTimeoutMs: 60_000,
-      })
-    } catch (error) {
-      if (!(error instanceof StoryRenderInstrumentError)) throw error
-      broken.push({ story: id, detail: error.detail })
-      continue
-    }
-    try {
-      // 注入必須打到**真的有邊框的那個後代**。舊版寫 `> *`(直接子代)只打到一個 border-width: 0px 的
-      // 外層 wrapper,會被下方 `>= 0.5px` 過濾掉 —— 2026-09-11 Switch 改成透明外圈、DS 內真配對歸零後
-      // 才暴露出來(在那之前是真配對在扛,注入的瑕疵被掩蓋)。用後代選擇器 + 同時蓋掉 background-clip,
-      // 原樣重放「子邊框刻意等於父底色」這個反模式。
-      if (SELFTEST) await page.addStyleTag({ content: '[role="switch"] *{border-color:oklch(0 0 0 / 0.15) !important;background-clip:border-box !important}' })
-      // 注入後**必須等過渡走完**才量:`transition-colors` 的 transition-property 含 border-color,
-      // 注入完立刻讀 computed 會拿到動畫中間值(實測 oklab(0 0 0 / 0.026),既不是注入值也不是原值),
-      // 於是對照組永遠造不出「靜止同色」的配對、看起來像儀器失效。這是 M32 記過的同一個陷阱。
-      // (這 500ms 等的是注入之後的顏色過渡,元素早已渲染完成,不是「已渲染」的代理。)
-      if (SELFTEST) await page.waitForTimeout(500)
-      scanned++
-      const rest = await page.evaluate(PROBE)
-      if (!rest.length) continue // story 已渲染完成、真的沒有 switch / checkbox / radio → 不是這條不變式的對象
-      // 逐一 hover 每個 root,量同一個 (parentBg, childBorder) 對
-      const roots = await page.locator(ROOT_SELECTOR).all()
-      for (let i = 0; i < roots.length; i++) {
-        const before = rest[i]
-        if (!before || !before.parentBg || !before.childBorder) continue // 無底色或無邊框子元素 → 不是這條不變式的對象
-        if (before.parentBg !== before.childBorder) continue // 本來就不同色 → 不是這條不變式的對象
-        // 確定性的略過(有記數、會印出):pointer-events:none 的元素沒有 hover 狀態可言,使用者也 hover 不到 ——
-        // 不是「沒量到」。原本它被算成一組配對,hover 逾時被 .catch 吞掉後量到的是靜止態,於是被讀成「hover 後仍同色」。
-        if (before.pointerEvents === 'none') { unhoverable++; continue }
-        pairs++
-        // hover 做不下去 = 沒看到 hover 狀態,不能讀成「hover 後仍同色」(原本 .catch(() => {}) 之後照量,等於量靜止態)
-        const hovered = await roots[i].hover({ timeout: 3000 }).then(() => null, (error) => error)
-        if (hovered) { broken.push({ story: id, detail: `第 ${i} 個 ${ROOT_SELECTOR} 的配對 hover 做不下去:${firstLine(hovered)}` }); continue }
-        await page.waitForTimeout(500) // 同上:等 transition-colors 走完再量 hover 後的值(互動之後的過渡,不是「已渲染」的代理)
-        const after = (await page.evaluate(PROBE))[i]
-        if (!after) { broken.push({ story: id, detail: `hover 後找不到第 ${i} 個 ${ROOT_SELECTOR}` }); continue }
-        if (after.parentBg !== after.childBorder) {
-          violations.push({ story: id, index: i, state: after.state, rest: before.parentBg, hoverBg: after.parentBg, hoverBorder: after.childBorder })
-        }
+  for (const id of targets) await measureStory(page, id, main)
+  // 遮罩對照組(BL-649,只在 --selftest):注入後一定有配對的那一則(Switch 狀態行為)上蓋一層開著的 modal 遮罩。
+  // 兩面:遮罩吃指標 → 被蓋住的配對記成「被遮罩蓋住」、不 hover、不記儀器失效;遮罩不吃指標 → 照樣 hover、照樣抓到違規。
+  // 拿掉上面那行遮罩判斷(= 回到只看 pointer-events)→ 第一面變成 hover 逾時、記儀器失效 → 紅。
+  if (SELFTEST) {
+    const id = targets.find((story) => /switch-[^-]*--state-behavior$/.test(story))
+    if (!id) maskControls.push({ ok: false, line: '遮罩對照組:目標清單裡找不到 Switch 的 state-behavior —— 對照組沒有對象(儀器失效)' })
+    else {
+      for (const mask of ['blocks', 'passes']) {
+        const acc = tally()
+        await measureStory(page, id, acc, mask)
+        const ok = mask === 'blocks'
+          ? acc.masked > 0 && acc.pairs === 0 && acc.broken.length === 0 && acc.violations.length === 0
+          : acc.masked === 0 && acc.violations.length > 0 && acc.broken.length === 0
+        const seen = `被遮罩蓋住 ${acc.masked}、量了 ${acc.pairs} 組、違規 ${acc.violations.length}、沒量到 ${acc.broken.length}${acc.broken.length ? `(${acc.broken.map((b) => b.detail).join(';')})` : ''}`
+        maskControls.push({ ok, line: mask === 'blocks'
+          ? `遮罩對照組(遮罩吃指標):${id} 被蓋住的配對要記成被遮罩蓋住、不 hover、不記儀器失效 —— ${seen}`
+          : `遮罩對照組(遮罩不吃指標):同一則照樣 hover、照樣抓到違規 —— ${seen}` })
       }
-    } catch (error) {
-      // 量測腳本本身丟例外(頁面崩潰、context 被導覽掉)= 這支沒量到,不是「沒有配對」
-      broken.push({ story: id, detail: `量測中斷:${firstLine(error)}` })
     }
   }
 } finally {
   await browser.close()
   await server.stop()
 }
+const { scanned, pairs, unhoverable, masked, violations, broken } = main
 
 console.log(`掃了 ${scanned} 支 story,找到 ${pairs} 組「靜止時同色」的 (父底色, 子邊框) 配對`)
 if (unhoverable) console.log(`  (另有 ${unhoverable} 組靜止同色但 pointer-events:none —— 使用者也 hover 不到,沒有 hover 狀態可量,不列入配對)`)
+if (masked) console.log(`  (另有 ${masked} 組靜止同色但被開著的 modal 遮罩蓋住(中心那一點最上面是遮罩)—— 使用者的指標到不了,沒有 hover 狀態可量,不列入配對)`)
+for (const c of maskControls) console.log(`  ${c.ok ? '✓' : '✗'} ${c.line}`)
+if (maskControls.some((c) => !c.ok)) { console.log('\n✗ 對照組:遮罩對照組沒有照預期 —— 儀器沒在量「指標到不到得了」'); process.exit(1) }
 if (broken.length) {
   for (const v of violations) console.log(`  ✗ ${v.story} #${v.index}(${v.state}):hover 後 底色 ${v.hoverBg} ≠ 邊框 ${v.hoverBorder}(靜止時同為 ${v.rest})`)
   const brokenStories = new Set(broken.map((b) => b.story)).size

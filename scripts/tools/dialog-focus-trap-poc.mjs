@@ -12,8 +12,10 @@
 // 總帳明訂「POC 過之前不得宣稱硬約束成立」。
 //
 // **實測結果:那個失效今天觸發不到 —— 因為那個浮層一開始就打不開。**
-// Modal Dialog 開著時,舞台整片被 `aria-hidden`、`body` 是 `pointer-events:none`、
-// 焦點一放到外面就被 FocusScope 拉回 Dialog 內。所以「並存」這件事本身還不存在,
+// Modal Dialog 開著時,舞台整片被 `aria-hidden`、焦點一放到外面就被 FocusScope 拉回 Dialog 內(選單用聚焦 + Enter 開,見下方第 4 點,
+// 不經指標)。`body` 的 pointer-events 現況量到 `auto`(2026-12-19 bb4371e96 建置實跑本支,`bodyPointerEvents` 兩則都是 auto):
+// 37180ed14(BL-481)起一般 modal 擋外部指標的改由遮罩本身(`lib/overlay-modal-mask.ts`),body 保持可點;
+// 本段原寫「`body` 是 `pointer-events:none`」是 37180ed14 之前的量法(那時 Radix 寫的 body 行內 none 生效)。所以「並存」這件事本身還不存在,
 // 談不上它會不會破壞焦點鎖。硬約束**仍未驗證**,而且要等隔離範圍縮到舞台
 //(`aria-hidden` 的 `suppressOthers(targets, stageEl)`,見總帳 L1)之後才驗得到。
 //
