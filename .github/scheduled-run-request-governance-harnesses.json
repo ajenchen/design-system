@@ -1,6 +1,0 @@
-{
-  "schemaVersion": 1,
-  "branch": "pkg/b168-sched",
-  "reason": "sched 包第三輪:分支請求建本機 main(快照要帶得走比較基準)後重跑夜間 harness,讀回 core 的四支是否只剩真紅(governance-harnesses.yml)",
-  "requestedAt": "2026-12-19T06:09:16.766Z"
-}
