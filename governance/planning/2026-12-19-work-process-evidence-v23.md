@@ -3,18 +3,27 @@
 
 > 用途:`packages/design-system/ds-canonical/rules/work-process.md` v23 ——「本機檢查」便宜全庫靜態本機跑、儀器宣告不是被測物記沒量到、排隊清死號;「合回點」推前至少跑便宜全庫靜態那組、紅了只推修正。工具:`scripts/lib/check-placement.mjs`(`cheapStaticThreshold` / `cheapLineVerdict` / `cheapStaticSelection`)、`scripts/gates/static/ci-steps-for-changes.mjs`(`--package` 便宜行、`--merge-point --cheap-static`、`reapDeadTickets`)、`scripts/gates/browser/data-table-scroll-perception.mjs`(送幀缺口那一句加 INSTRUMENT-FAIL)。
 > 證據類別:0.1.0-beta.168 合回點 CI 讀回逐輪根因(品質)+ 兩面對照 + 本機實測花費。AI 判讀,不是 user 決定。
-> 出處:協調者交給 0.1.0-beta.168 包 wp21 的根因分析(交接夾 `notes/b168/ci-red-rootcause-168.md`,169 行;只讀分析,讀 GitHub check-run annotations 與合回點帳本)。下面的數字與句子逐字摘自它。
+> 出處:協調者交給 0.1.0-beta.168 包 wp21 的根因分析(交接夾 `notes/b168/ci-red-rootcause-168.md`,169 行;只讀分析,讀 GitHub check-run annotations 與合回點帳本)。第 1 節的數字與句子逐字摘自它;第 3、4 節是本包自己的實測與推算,第 5 節是本包的判讀。
 
 ## 1. 量到的問題(逐字摘數字)
 
 - 0.1.0-beta.168 合回點第一次 CI 讀回 34 / 44 輪紅。44 筆的 ciCost.local 全是 null(node 讀帳本、數非 null 筆數 = 0)。
 - A+B+C 三類靜態紅出現在 27 / 34 輪。
-- 有做兩面對照的 5 支裡,4 支在包自己的 HEAD 就紅、在合回前整合分支是綠:mp6 gate-reachability(97e88cb4c rc=1 / e4ad936f4 rc=0)、mp37 gate-reachability 與 release-notes-coverage(cd9965a18 rc=1 / 4b7235f63 rc=0)、mp44 owner-claims(bb4abf036 rc=1 / be077f407 rc=0)、mp46 code-quality-audit P0(26ae87ece rc=1 / 2a79da564 rc=0)。
+- 有做兩面對照的 5 支裡,4 支在包自己的 HEAD 就紅、在合回前整合分支是綠:
+  - mp6 gate-reachability:97e88cb4c rc=1 / e4ad936f4 rc=0
+  - mp37 gate-reachability 與 release-notes-coverage:cd9965a18 rc=1 / 4b7235f63 rc=0
+  - mp44 owner-claims:bb4abf036 rc=1 / be077f407 rc=0
+  - mp46 code-quality-audit P0:26ae87ece rc=1 / 2a79da564 rc=0
 - 包收據用 --package 跑,這些行被標成「交 PR CI(--package):跨包」。
 - 第二大根因是已知紅沒修就推下一包,共 15 輪。依據:15 輪帶著已知紅推出(類別 D);film TypeError 混在延續紅裡 8 輪。
 - datatable-handles 在 5 支 run 逐字讀到同一句「5 次都碰到擷取送幀缺口:這台機器目前擷取不完整(不是表格)」:50282532561、50288233054、50340831184、50372546715、50393262551。這是儀器說「不是表格」卻仍讓必過 job 紅。
-- 本機時間:協調者過渡清單 10 支「各支單次秒數相加:7 + 20 + 15 + 6 + 2 + 5 + 21 + 7.6 + 18.5 + 3.7 ≈ 106 s」;整套 --merge-point「mpstatic 收據 69 行要 862.6 s(負載 15–28 / 8 核);整份收據牆鐘 2138 s,其中 hook replay 1197.8 s」。
-- 排隊:「本次自己的量測在 08:13:43Z 拿號,排在 5 張號後面(tbar-gov、三張 tblb、ci-steps),到約 08:29Z 都沒拿到 check 鎖」。wp21 開工時 `ds168-locks/check.q` 排第一的 `1797667877-tblb-39286`,`kill -0 39286` 回 ESRCH(號主已不在),其餘四張的號主 EPERM(活著)。
+- 這組行由 168 實際紅過的行選出:owner-claims、gate-reachability、release-notes-coverage、code-quality-audit --scope=all --check、backlog-reconcile auto、audit-spec-deadlinks --check、code-pointer-liveness、ci-workflow-scope.test、check:agents-bootstrap、check_file_size_budget --check-tree。
+- 不跑整套 --merge-point:mpstatic 收據 69 行要 862.6 s(負載 15–28 / 8 核);整份收據牆鐘 2138 s,其中 hook replay 1197.8 s。
+- 增加的本機時間:每個合回點約 106 s。各支單次秒數相加:7 + 20 + 15 + 6 + 2 + 5 + 21 + 7.6 + 18.5 + 3.7 ≈ 106 s。
+- 「這組行由實際紅過的選出」要隨帳本的 firstFailures 更新,不寫死在規則裡。
+- 預期效益:直接省 5–7 輪 CI(約 164–230 分鐘)。
+- 帳本中位數每輪 32.8 分鐘,換算約 164–230 分鐘 CI 牆鐘,還要加上每輪的協調等待與修正推送。
+- 本次自己的量測在 08:13:43Z 拿號,排在 5 張號後面(tbar-gov、三張 tblb、ci-steps),到約 08:29Z 都沒拿到 check 鎖。
 
 ## 2. 做法
 
@@ -51,6 +60,7 @@
 
 - 真帳本到 168-mp55 沒有任何一筆 `ciCost.local`,所以合回點帳本照現況讀時,便宜判定全部「量不到」,工具照舊交 CI 並印出理由;協調者下一次記帳帶 `--receipts`(含 mpstatic 量測輪收據)之後才生效。
 - 便宜那組(67 行、630.5 秒)比過渡清單(10 支、約 106 秒)多:門檻照實測算、不寫死清單,過渡清單是它的子集。
+- 排隊清死號:wp21 開工時 `ds168-locks/check.q` 排第一的 `1797667877-tblb-39286`,`kill -0 39286` 回 ESRCH,當時判成號主已不在。規格核對指出:手寫號常用一次性 shell 的 `$$`,pid 不在不等於持號的代理不在(現場 `1797669638-tbar-cal-44450` 的 pid 早已不在,`check` 鎖卻是它之後才拿的)。所以只清本工具自己取的號(`<秒數>-ci-steps-<pid>`),手寫號只提醒、不清號、不碰鎖(核對必修 1)。
 - ci-instrument-rerun 只在同一輪每一個失敗 job 都是儀器失效時重跑;同一輪還有別的紅時不重跑 —— 這正是「紅了只推修正」要減少的情況。
 - 「紅了只推修正」沒有機械強制面:合回點推送是協調者手動做的,這一版只改規則句(帳本 ci.firstFailures 讀回看得到延續紅,但沒有閘擋推送);failure-class-registry.json 登記為 AI 仍要做。
 
