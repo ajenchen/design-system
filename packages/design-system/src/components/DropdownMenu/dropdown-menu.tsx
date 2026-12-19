@@ -4,7 +4,7 @@ import { ChevronRight, type LucideIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
-import { MenuItem, type MenuItemProps } from "@/design-system/components/Menu/menu-item"
+import { MenuItem, hasSlotContent, type MenuItemProps } from "@/design-system/components/Menu/menu-item"
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import {
@@ -473,7 +473,9 @@ const DropdownMenuItem = React.forwardRef<
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const size = useRowSize()
   const endContent = buildEndContent(size, endIcon, shortcut)
-  const lineEnd = tag != null || badge != null ? <>{tag}{badge}</> : undefined // badge 跟 tag 同在第一行行尾、排在它右邊(BL-370)
+  // badge 跟 tag 同在第一行行尾、排在它右邊(BL-370)。「有沒有東西」跟 MenuItem 同一個判準(hasSlotContent:false 也算沒有)——
+  // 只有一邊有東西就原樣傳那一邊,兩邊都沒有就不組:`badge={n > 0 && <Badge/>}` 傳進 false 時 DOM 與沒傳相同(規格核對必修 2)
+  const lineEnd = hasSlotContent(badge) ? (hasSlotContent(tag) ? <>{tag}{badge}</> : badge) : tag
   const reasonId = React.useId()
   const explained = Boolean(disabled && disabledReason)
   // asChild(2026-12-18 修):選單項本身 = 消費者的元素(<a href> / router Link),Radix 的 role / 反白 / 鍵盤合併到它上面、列的視覺放進它裡面(同 BreadcrumbLink asChild);原本 Slot 合併到 MenuItem

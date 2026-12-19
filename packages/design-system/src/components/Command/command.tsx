@@ -292,7 +292,7 @@ function useCommandRootObserver(
       observer.disconnect()
       if (reported !== undefined) onActiveOptionChangeRef.current?.(undefined)
     }
-  }, [rootRef])
+  }, [rootRef, releasedAtRef]) // releasedAtRef = 上層的 useRef,同一個物件,不會讓 effect 多跑(列進來只為 react-hooks/exhaustive-deps)
 }
 
 const Command = React.forwardRef<

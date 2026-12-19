@@ -210,6 +210,14 @@ function lineClampClass(maxLines: number | 'none'): string {
   return ''
 }
 
+/**
+ * @internal 這個位置有沒有東西要畫:`null` / `undefined` / `false` 都算沒有(`badge={n > 0 && <Badge/>}` 這種常見寫法傳進來的是 false)。
+ * 選單項「要不要組這個位置、要不要包容器」只用這一個判準(MenuItem 自己與 DropdownMenu 組第一行行尾;0.1.0-beta.168 BL-370 規格核對必修 2)。
+ */
+export function hasSlotContent(node: React.ReactNode): boolean {
+  return node != null && node !== false
+}
+
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
   (
@@ -268,10 +276,9 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     // 名字後面 / 第二行行尾(BL-370;row-suffix.spec.md「列後面的東西:三個位置」):交給 ItemContent 的同名參數排。
     // 有第二行行尾時,第一行行尾(`tag`,以及第 1 題排在它右邊的操作)也進 ItemContent —— 兩個行尾才在同一欄、右緣對成一直線;
     // 沒有第二行行尾的列 DOM 與修前相同(`tag` 照舊住下面的後綴容器)。停用時這些位置跟後綴容器一樣吃 opacity-disabled。
-    const present = (node: React.ReactNode) => node != null && node !== false
     const dim = (node: React.ReactNode) =>
-      disabled && present(node) ? <span className="inline-flex items-center gap-2 opacity-disabled">{node}</span> : node
-    const lineEndsInContent = !!description && present(descriptionLineEndContent)
+      disabled && hasSlotContent(node) ? <span className="inline-flex items-center gap-2 opacity-disabled">{node}</span> : node
+    const lineEndsInContent = !!description && hasSlotContent(descriptionLineEndContent)
 
     // 列尾盒裡有 > 24px 的東西(欄位高的下拉等)+ 說明 → 列尾也對兩行字中間,不論前綴(row-suffix.spec.md「列尾對哪裡」;BL-449)
     const rowEndRef = React.useRef<HTMLDivElement | null>(null)
@@ -456,7 +463,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           labelClassName={cn(labelClampClass || 'break-words', disabled && 'text-fg-disabled')}
           descriptionClassName={cn(descClampClass || 'break-words')}
           labelEndContent={dim(labelEndContent)}
-          labelLineEndContent={lineEndsInContent ? dim(hasRowEnd ? tag : present(tag) || hasEndOps ? <>{tag}{endContent}{switchIndicator && switchNode}</> : undefined) : undefined}
+          labelLineEndContent={lineEndsInContent ? dim(hasRowEnd ? tag : hasSlotContent(tag) || hasEndOps ? <>{tag}{endContent}{switchIndicator && switchNode}</> : undefined) : undefined}
           descriptionLineEndContent={lineEndsInContent ? dim(descriptionLineEndContent) : undefined}
           // 行尾是這一列最右端的東西(後面沒有常駐的列尾)→ 與字的最小距離 = 本列右內距(同列尾;row-suffix.spec.md「列的右端後綴與內容的最小距離」)
           rowPaddingEnd={lineEndsInContent && (!hasRowEnd || hoverRevealEnd) ? MENU_ITEM_PX : undefined}
