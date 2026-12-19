@@ -16711,7 +16711,7 @@
       "title": "在線狀態點只靠顏色,色弱的人分不出來:改成每種狀態一個形狀",
       "kind": "consumer-report",
       "rootCause": "presence-vocabulary-color-only-four-states",
-      "status": "in-progress",
+      "status": "done",
       "valueGate": "①",
       "suggestion": "照 triage-tt1211.md「決策題草稿 A」出題,附前後圖:我推丙 —— 照 Teams / Fluent:五種外觀(線上打勾、忙碌實心、勿擾紅底白橫線、離開時鐘、離線打叉),新增 do-not-disturb;下游六個選項對到五種外觀(馬上回來與顯示為離開都用離開,Teams 自己就是同一個圖示),差別靠選單列文字。拍板後跟 BL-426 同一包做:Avatar status、ProfileCard status 與文案、公開狀態點、avatar.spec.md「Status」各段、token、閘(每種狀態兩兩不同形狀 + 拿掉形狀會紅)",
       "evidence": [
@@ -16725,7 +16725,12 @@
         "2026-12-19 協調者:在線狀態點外觀(五種形狀 / 四種 / 只靠顏色)是產品 / UI / UX 真取捨(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),登記成決策題、由 user-review-page.mjs 從正本出題",
         "2026-12-19 四道篩重跑:(1) user 原話「參考workspace的設計…符合我們一致的ds設計語言」推得出答案 = workspace 的形狀照 DS 規則改兩處;(2) Teams / Fluent / Atlassian 一致每種狀態一個形狀 —— 不是選擇題,改成「照這樣改,可以嗎」;只靠顏色違反 DS 自己的稽核規則,不列為選項",
         "2026-12-19 標題改成決策頁問句前的原標題:在線狀態點只用顏色分四種(線上 / 離開 / 忙碌 / 離線):色弱看不出差別(WCAG 1.4.1),下游要的「勿擾」跟「忙碌」同色也沒有外觀可用 —— 要 user 定狀態外觀與要不要加勿擾",
-        "2026-12-19 user 在決策頁(dec168i)BL-425 色弱模擬圖上留言「可以」(04:53);該題「要你回」寫「可以就回「狀態點 可以」;哪一種不要就直接說」。協調者在留言串回覆並請 user 不是此意就在對話說明;核准範圍 = 五種形狀照頁上做(線上綠底白勾、忙碌實心、請勿打擾加白橫槓、離開黃底深色時鐘、離線灰色空心圈加叉),顏色不變。新頁 dec168k 這一題內容未變(只加放大圖、色弱圖說補色差 35 → 11)"
+        "2026-12-19 user 在決策頁(dec168i)BL-425 色弱模擬圖上留言「可以」(04:53);該題「要你回」寫「可以就回「狀態點 可以」;哪一種不要就直接說」。協調者在留言串回覆並請 user 不是此意就在對話說明;核准範圍 = 五種形狀照頁上做(線上綠底白勾、忙碌實心、請勿打擾加白橫槓、離開黃底深色時鐘、離線灰色空心圈加叉),顏色不變。新頁 dec168k 這一題內容未變(只加放大圖、色弱圖說補色差 35 → 11)",
+        "2026-12-19 bl425 包(分支 pkg/b168-bl425,基底 26043ba93,提交 85fc15ed7):畫法只有一份 packages/design-system/src/components/Avatar/avatar-presence.tsx 的 PresenceDot(@internal,不進 npm 出口;viewBox 0 0 13 13 跟著 size 等比縮放,大小由消費端給),Avatar 右下角(頭像 × 0.28、8–16,fill 10)、ProfileCard 狀態列(10)、AccountMenu 觸發鈕(24px 頭像 → 8)都用它;五種形狀照核准範圍:線上綠底白勾、忙碌實心、請勿打擾 = --status-busy 加白橫槓(不開新 token)、離開黃底深色時鐘、離線 --status-offline 空心圈加叉(不填色);記號色只取 CAT_SOLID_TOKENS[色相].text。新值 do-not-disturb:Avatar / ProfileCard / AccountMenuUser.avatar / PersonData 型別都多收,中文預設「請勿打擾」、英文 Do not disturb、I18nProvider 鍵 profile-card.statusDoNotDisturb;AccountMenu 觸發鈕讀屏名「帳號與設定,請勿打擾」",
+        "2026-12-19 bl425 包的閘:scripts/tests/test-presence-dot-shapes.mjs(接進 .github/workflows/ci.yml)判七條 —— 拿掉顏色後五種形狀兩兩不同、離線不填色、底色與記號色對得上 semantic.css 與 CAT_SOLID_TOKENS、Avatar 與 ProfileCard 畫的是同一份且大小照現行算法、DS 原始碼除 avatar-presence.tsx 外沒有別處讀 var(--status-*)、ProfileCard 狀態列與 AccountMenu 讀屏名的字照 I18nProvider 換;兩面對照:原始碼弄壞三次(拿掉請勿打擾的橫槓 / 離線圈填色 / AccountMenu 漏 statusDoNotDisturb)各自紅並指名、還原後 cmp 相同再跑綠",
+        "2026-12-19 bl425 預覽讀回(淺色 / 深色,Storybook 建置的 CSS + DS 原始碼):Avatar 24 / 32 / 40 / 48 / 64 / 96 / fill 量到點 8 / 9 / 11 / 13 / 16 / 16 / 10px,全部貼右下角(距右、距下 0);ProfileCard 狀態列點 10px、字 線上 / 忙碌 / 請勿打擾 / 離開 / 離線;AccountMenu 觸發鈕點 8px、讀屏名「帳號與設定,<狀態>」;截圖與量測 JSON 在交件資料夾 readback/;PresenceDot 直接給 8 / 10 / 14 / 18 / 24px 也都量到同尺寸(BL-426 要用的 14、18 已驗)",
+        "2026-12-19 bl425 逐狀態對照(scripts/tools/state-compare.mjs,收據 /private/tmp/claude-501/ds168/tmp/merge168/bl425-state-compare.json;起點 26043ba93 的建置對修後 85fc15ed7 的建置,兩邊工作樹乾淨):Avatar / ProfileCard / AccountMenu / PeoplePicker / HoverCard / Dialog 113 則範例、淺 / 深、靜止 / 滑過 / 點擊 / Tab 共 2596 格,像素不同 313 格、讀屏樹不同 380 格、焦點落點不同 54 格,747 處全部寫了原因(沒寫原因 0)、缺拍 0;像素差異逐格找連通區塊,除了這一包改內容的 4 則範例(五人並存、props 表、狀態段、色彩表)其餘都在狀態點上,或是讀取轉圈的相位",
+        "2026-12-19 bl426 包(提交 7e545dab3)順手修 BL-425 帶進來、會讓 CI a11y 基線閘紅的三處:Avatar 設計規格 overview 的 Props 表 status 那列變長、1440 寬會橫向捲動,axe scrollable-region-focusable 0 → 1(捲動區沒有鍵盤入口)→ 照 Input / DatePicker / item-anatomy 前例補 tabIndex 0、role region、aria-label,修後 0;Avatar state-behavior color-contrast 10 → 16、ProfileCard color-matrix 7 → 8 → 多出來的全是狀態字的 text-fg-muted(color.spec.md「已定案(禁再問)」同一取捨),a11y 基線照量到的數更新。三份建置(26043ba93 / 85fc15ed7 / 7e545dab3)逐節點對照在交件資料夾 notes/b168/bl426/a11y/"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "排 0.1.0-beta.168(①:user 2026-12-19「bl425可以參考workspace的設計來看要如何符合我們一致的ds設計語言」(本項 source)解除 2026-12-11「先不管」的暫緩;狀態外觀先研究 workspace 現行做法與 ≥3 家一手來源,對齊 DS 既有 status token 與 Avatar / ProfileCard 規格,真取捨進決策頁)",
@@ -16751,16 +16756,41 @@
         {
           "source": 0,
           "sentence": "bl425可以參考workspace的設計來看要如何符合我們一致的ds設計語言",
-          "state": "open",
-          "reason": "「bl425可以參考workspace的設計來看要如何符合我們一致的ds設計語言」:還沒對到落地處,接手 BL-425(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Avatar/avatar.spec.md:235",
+              "anchor": "記號的顏色只照「實心底字色原則」"
+            },
+            {
+              "at": "packages/design-system/src/components/Avatar/avatar.spec.md:236",
+              "anchor": "離線的圈中間不填色"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-425 / BL-426 的實作;Claude Opus 5.5,2026-12-19):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b168/bl426/bl425-426-review.md 第一、二節(7e545dab3)"
+          },
+          "reason": "「參考workspace的設計」:五種形狀取自 workspace 自畫的那一份(綠底白勾、忙碌實心、紅底白槓、時鐘、離線圈加叉),照 DS 規則改兩處:離開的時鐘改深色(實心底字色原則)、離線不填色"
         },
         {
           "source": 1,
           "sentence": "可以",
-          "state": "open",
-          "reason": "「可以」:還沒對到落地處,接手 BL-425(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Avatar/avatar.spec.md:225",
+              "anchor": "五種狀態各有一個形狀、顏色不變"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-425 / BL-426 的實作;Claude Opus 5.5,2026-12-19):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b168/bl426/bl425-426-review.md 第一、二節(7e545dab3)"
+          },
+          "reason": "「可以」:核准範圍(五種形狀照頁上、顏色不變)逐一照做,底色仍是 --status-*"
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-426",
@@ -16768,7 +16798,7 @@
       "title": "在線狀態點做成一個共用零件:頭像、名片、選單都用同一個",
       "kind": "consumer-report",
       "rootCause": "presence-dot-not-a-public-primitive",
-      "status": "in-progress",
+      "status": "done",
       "valueGate": "③",
       "suggestion": "抽成一個公開的狀態點元件(命名照 naming-conventions 三重測試),Avatar 右下角與 ProfileCard 狀態列都改用它,色表只留一份;選單列照 menu-item.spec.md:39 放進 startContent(節點 16px 對 ICON_SIZE)。外觀照現行(ProfileCard 狀態列 10px 點 / Avatar 依尺寸),BL-425 拍板後只改這一處;最好跟 BL-425 同一包,BL-425 拖久就先照現行外觀單獨做。閘:DS 內除了這個元件不得再寫 var(--status-N)(N∈{online,away,busy,offline})圓點(同族全掃),兩面對照",
       "evidence": [
@@ -16788,7 +16818,12 @@
         "2026-12-19 更正(協調者):前一則留言回覆與 dec168k 把選單 / 名片的點改提 14 是錯的,撤回 —— 只比了 lucide 圓形圖示外緣(16 格裡 14.5),漏了實心點比 1.75 線條圓看起來重;回到 12(與手做決策頁 decision-168 的推導一致:16 格裡線條圖示本體約 13.3,實心略小才等重,四邊留整數 2)。workspace 現行:/private/tmp/claude-501/ws166 的 packages/platform-ui/src/account-menu.tsx(f926d04,165 同步)「const MENU_DOT_PX = 12」,註解寫擁有者 2026-12-11 在 workspace 看 10 / 12 / 14 / 16 對照後同意 12(下游 AI 寫的註解,不是 user 逐字原話);點放 16 圖示格正中間;頭像上照 DS 公式(24 → 8)",
         "2026-12-19 大小定義(AI 推導,已在留言串回 user、待 user 拍板):點放在哪就跟那裡的東西同一套算法 —— (1) 頭像上:頭像 × 0.28 四捨五入、最小 8、最大 16(avatar.tsx 現行,不變);(2) 字前面那一格(選單列、名片狀態列):跟同欄圖示,放圖示格正中間,點 = 圖示格 − 4(四邊各留 2):一般選單 16 → 12、大選單 20 → 16;名片狀態列 10 → 12。對照圖 bl426-compare(點 10 / 12 / 14 / 16 與 lucide circle-check / clock / message-square 同欄,筆畫 1.75)",
         "2026-12-19 再更正(協調者):第 71 輪「實心點看起來比線條圓重、要做小」撤回 —— 讀四套圖示庫原檔,實心圓與線條圓外緣全都同大:Fluent circle 16 filled / regular 外緣都 14(viewBox 16)、circle 20 filled / regular 都 16(viewBox 20);Material Symbols circle 24px 與 fill1 都 800/960(= 20)、20px 與 fill1 都 768/960(= 16);Tabler outline / filled 都 20(viewBox 24);Phosphor regular / fill 都 208(viewBox 256)。來源:https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Circle/SVG/ic_fluent_circle_16_filled.svg、https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/circle/materialsymbolsoutlined/circle_fill1_20px.svg、https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/filled/circle.svg 等 15 個原檔(web-fetch 2026-12-19 全 200)。大小定義改為(AI 推導,已在留言串回 user、待 user 拍板):字前面那一格的點 = 同欄圓形圖示的外緣;DS 圖示庫 lucide 圓 r=10、筆畫 1.75(base.css 25-26)→ 16 格外緣 14.5、20 格 18.1,取偶數置中 → 16 格點 14、20 格點 18(圖示格 − 2);Fluent 為 16 手繪的實心圓同為 14。名片狀態列點前是 text-body,對應 16 圖示格(profile-card.tsx 363-368)→ 10 改 14。頭像上 × 0.28 夾 8–16 不變。workspace 現行 12(account-menu.tsx MENU_DOT_PX),換用 DS 共用零件後跟著變 14。",
-        "2026-12-19 user 核准(決策頁 https://claude.ai/artifact/VPPVEkbEQsDarcowVtPaMh「要你回」:選單和名片上的狀態點都定為 14、做成一個共用零件):狀態點做成一個共用零件,頭像、名片、選單都用同一個;大小兩條算法 —— 頭像上 × 0.28 夾 8–16(不變)、字前面那一格 = 同欄圓形圖示外緣 = 圖示格 − 2(16 → 14、20 → 18);名片狀態列 10 → 14。與 BL-425(五種形狀)改同一批檔案(avatar.tsx / profile-card.tsx),排在 BL-425 交件之後、在它的分支上接著做。workspace account-menu.tsx MENU_DOT_PX = 12 換用共用零件後變 14(產品端升級 PR)。avatar size=\"fill\" 點固定 10 是既有例外,實作時判。"
+        "2026-12-19 user 核准(決策頁 https://claude.ai/artifact/VPPVEkbEQsDarcowVtPaMh「要你回」:選單和名片上的狀態點都定為 14、做成一個共用零件):狀態點做成一個共用零件,頭像、名片、選單都用同一個;大小兩條算法 —— 頭像上 × 0.28 夾 8–16(不變)、字前面那一格 = 同欄圓形圖示外緣 = 圖示格 − 2(16 → 14、20 → 18);名片狀態列 10 → 14。與 BL-425(五種形狀)改同一批檔案(avatar.tsx / profile-card.tsx),排在 BL-425 交件之後、在它的分支上接著做。workspace account-menu.tsx MENU_DOT_PX = 12 換用共用零件後變 14(產品端升級 PR)。avatar size=\"fill\" 點固定 10 是既有例外,實作時判。",
+        "2026-12-19 bl426 包(分支 pkg/b168-bl425,基底 85fc15ed7,提交 7e545dab3):公開零件 PresenceDot(packages/design-system/src/components/Avatar/avatar-presence-dot.tsx;根出口 PresenceDot / PresenceDotProps / PresenceStatus / PRESENCE_STATUSES)—— 外框 = 圖示格 ICON_SIZE[列尺寸](sm / md 16、lg 20),點 = 圖示格 − 2(14 / 18)放正中間,不傳 size 跟 RowSizeProvider、沒有就是 md,aria-hidden;畫法仍只有一份 avatar-presence.tsx 的 PresenceDotShape(13 單位 viewBox,任意直徑等比縮放),Avatar 右下角直接用它,ProfileCard 狀態列改用 PresenceDot md(10 → 14);avatar size=\"fill\" 的點不再固定 10,量圓的實際寬再套 × 0.28 夾 8–16(判為程式與規格不符,不是例外:avatar.spec.md「Status dot 尺寸與比例」從沒寫過 fill 例外,fill 的圖示與首字本來就等比縮放)",
+        "2026-12-19 bl426 閘:scripts/tests/test-presence-dot-shapes.mjs 加第 (8) 條(PresenceDot sm / md / lg / 不傳 / 包在 RowSizeProvider lg / provider lg 但明寫 md,外框與點的大小、aria-hidden、內容逐字等於 PresenceDotShape)並改第 (5) 條(名片 14 放 16 格、fill 靜態渲染 = 9);對照組多四個(名片仍 10、大選單仍 14、沒跟 RowSizeProvider、fill 仍固定 10)都紅;另在原始碼上弄壞三次再還原(圖示格 − 4、fill 改回固定 10、名片傳 lg)各自被 (5)(8) 指名,還原後綠",
+        "2026-12-19 bl426 預覽讀回(淺 / 深,Storybook 建置的 CSS + DS 原始碼):fill 頭像 24 → 8、48 → 13、120 → 16、200 → 16px;PresenceDot sm / md / lg 外框 16 / 16 / 20、點 14 / 14 / 18(四邊各 1);包在 RowSizeProvider lg 不傳 size → 外框 20;選單列有點的列與有圖示的列字的起點同一條線;名片狀態列點 14、外框 16,包在 lg 列裡打開仍 14;截圖與量測在交件資料夾 notes/b168/bl426/readback/",
+        "2026-12-19 bl426 a11y:新範例進 story 清單與 a11y 基線清單(全掃 1280 則);全掃發現 BL-425(85fc15ed7)帶進三處基線增量 —— Avatar 設計規格 overview 的 Props 表橫向捲動外框沒有鍵盤入口(axe scrollable-region-focusable 0 → 1,真缺陷,照 Input / DatePicker / item-anatomy 前例補 tabIndex 0、role region、aria-label,修後 0)、Avatar 設計規格 state-behavior color-contrast 10 → 16、ProfileCard color-matrix 7 → 8(多出來的全是狀態字的 text-fg-muted,color.spec.md「已定案(禁再問)」同一取捨,基線照量到的數更新);三份建置(26043ba93 / 85fc15ed7 / 7e545dab3)逐節點對照在交件資料夾 notes/b168/bl426/a11y/;其餘十幾個既有計數在 macOS 偏低,照 7aba7d5a0 前例保留原值、由 CI(Linux)判",
+        "2026-12-19 bl426 逐狀態對照(scripts/tools/state-compare.mjs,收據 /private/tmp/claude-501/ds168/tmp/merge168/bl426-state-compare.json):46 則範例、964 格,像素不同 148 格、讀屏樹不同 156 格、焦點落點不同 0 格,304 處全部寫了原因(沒寫原因 0)、缺拍 0;像素差只在 ProfileCard 範例的狀態列那一條,讀屏樹差異全是本機靜態站埠號。Avatar 設計規格 overview 另一份收據 /private/tmp/claude-501/ds168/tmp/merge168/bl426-state-compare-overview.json(--cells=3,24 格,像素 0 差,差異 26 處全是讀屏樹多一層 region 與 Tab 停點多了名字,沒寫原因 0、缺拍 0)"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「Bl426確保大小與擺放的位置有跡可循，符合ds一致的設計語言,然後再看要如何讓消費者方便使用但又不與現行任何ds設計原則有衝突」(本項 source)解除暫緩;大小與擺放位置從 DS 既有規格推導並附出處,公開元件的接口不得與現行 DS 原則衝突)",
@@ -16846,46 +16881,117 @@
         {
           "source": 0,
           "sentence": "Bl426確保大小與擺放的位置有跡可循，符合ds一致的設計語言,然後再看要如何讓消費者方便使用但又不與現行任何ds設計原則有衝突",
-          "state": "open",
-          "reason": "「Bl426確保大小與擺放的位置有跡可循，符合ds一致的設計語言,然後再看要如何讓消費者方便使用但又不與現行任何ds設計原則有衝突」:還沒對到落地處,接手 BL-426(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Avatar/avatar.spec.md:244",
+              "anchor": "點放在哪,大小就跟那裡的東西同一套算法"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-425 / BL-426 的實作;Claude Opus 5.5,2026-12-19):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b168/bl426/bl425-426-review.md 第一、二節(7e545dab3)"
+          },
+          "reason": "「確保大小與擺放的位置有跡可循」:大小兩條算法(頭像上 × 0.28 夾 8–16、字前面那一格 = 圖示格 − 2)與擺放(圖示格正中間、選單放 startContent)寫進規格並附出處;公開零件不傳 size 跟所在列"
         },
         {
           "source": 1,
           "sentence": "16px的圓形icon，其佔位通常也是12px嗎?",
-          "state": "open",
-          "reason": "「16px的圓形icon，其佔位通常也是12px嗎?」:還沒對到落地處,接手 BL-426(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Avatar/avatar.spec.md:251",
+              "anchor": "為什麼是圖示格 − 2"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-425 / BL-426 的實作;Claude Opus 5.5,2026-12-19):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b168/bl426/bl425-426-review.md 第一、二節(7e545dab3)"
+          },
+          "reason": "「16px的圓形icon」:lucide 圓 24 格 r 10、筆畫 1.75 → 16 格外緣 14.5,點 = 同欄圓形圖示外緣"
         },
         {
           "source": 1,
           "sentence": "是否狀態點與格子的比例會跟這種圓形icon類似？",
-          "state": "open",
-          "reason": "「是否狀態點與格子的比例會跟這種圓形icon類似？」:還沒對到落地處,接手 BL-426(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Avatar/avatar.spec.md:251",
+              "anchor": "為什麼是圖示格 − 2"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-425 / BL-426 的實作;Claude Opus 5.5,2026-12-19):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b168/bl426/bl425-426-review.md 第一、二節(7e545dab3)"
+          },
+          "reason": "「是否狀態點與格子的比例會跟這種圓形icon類似」:點 = 同欄圓形圖示外緣 = 圖示格 − 2,閘逐尺寸量"
         },
         {
           "source": 2,
           "sentence": "Workspace怎麼處理？",
-          "state": "open",
-          "reason": "「Workspace怎麼處理？」:還沒對到落地處,接手 BL-426(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Avatar/avatar.spec.md:319",
+              "anchor": "不要自己拿 `--status-*` 畫在線狀態點"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-425 / BL-426 的實作;Claude Opus 5.5,2026-12-19):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b168/bl426/bl425-426-review.md 第一、二節(7e545dab3)"
+          },
+          "reason": "「Workspace怎麼處理」:產品自畫的點改用公開零件;規格禁止事項寫明不要自己拿 --status-* 畫"
         },
         {
           "source": 3,
           "sentence": "以及你覺得大小到底怎麼定義符合我們ds一致的設計語言",
-          "state": "open",
-          "reason": "「以及你覺得大小到底怎麼定義符合我們ds一致的設計語言」:還沒對到落地處,接手 BL-426(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Avatar/avatar.spec.md:244",
+              "anchor": "點放在哪,大小就跟那裡的東西同一套算法"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-425 / BL-426 的實作;Claude Opus 5.5,2026-12-19):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b168/bl426/bl425-426-review.md 第一、二節(7e545dab3)"
+          },
+          "reason": "「大小到底怎麼定義」:規格表(頭像上 × 0.28 夾 8–16;字前面那一格 = 圖示格 − 2)"
         },
         {
           "source": 4,
           "sentence": "可是有些圖示也會有實心圓，不會只要狀態點是實心圓",
-          "state": "open",
-          "reason": "「可是有些圖示也會有實心圓，不會只要狀態點是實心圓」:還沒對到落地處,接手 BL-426(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Avatar/avatar.spec.md:251",
+              "anchor": "實心點不比線條圓小一號:實心圓與線條圓的外緣同大"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-425 / BL-426 的實作;Claude Opus 5.5,2026-12-19):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b168/bl426/bl425-426-review.md 第一、二節(7e545dab3)"
+          },
+          "reason": "「有些圖示也會有實心圓」:規格寫明實心圓與線條圓外緣同大、附 Fluent 原檔,實心點不做小"
         },
         {
           "source": 5,
           "sentence": "共用零件 可以",
-          "state": "open",
-          "reason": "「共用零件 可以」:還沒對到落地處,接手 BL-426(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Avatar/avatar.spec.md:244",
+              "anchor": "在線狀態點是一個公開零件"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-425 / BL-426 的實作;Claude Opus 5.5,2026-12-19):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b168/bl426/bl425-426-review.md 第一、二節(7e545dab3)"
+          },
+          "reason": "「共用零件 可以」:公開零件 PresenceDot 從根出口公開,名片、頭像、選單用同一份畫法"
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-427",
@@ -20590,7 +20696,10 @@
         "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)這一包改到表格看得見的原始碼(data-table.tsx、data-table.css),交了逐狀態對照收據三份(tmp/merge168/tblb-sc-0.json、-1、-2;77 則表格範例,淺色 + 深色,靜止 / 滑過 / 點擊 / 逐次 Tab,共 2084 格):像素差異 0、焦點落點差異 0、缺拍 0;讀屏樹文字不同 602 格,逐格分類後全是「列的先後由一列一列變成每一側一整塊」(562 格)或「範例連結網址帶本機靜態站埠號」(40 格),各寫了原因。分類腳本 tmp/wip-2026-11-25-backup/notes/b168/tblb/sc-classify.py。建議 (1) 另外兩塊(BL-505 預設關的三個元件、BL-481 的兩處)不在這一包範圍",
         "同族併入(bl724 原佔號 BL-NEW-1):逐狀態對照收據遇到新元件必紅:起點建置沒有新元件的範例,state-compare --diff 把那幾格記成 missing、receiptProblems 判「兩邊沒有都拍到」;收據不放新元件的範例,merge-point --check-draft 又判「改到 <資料夾>/ 卻沒有一則範例出自這個資料夾」—— 新元件兩條路都紅",
         "同族建議(bl724):照 BL-509 的收據規則補一種情形:元件資料夾在 changedRange.base 不存在(新增的元件)時,只要修後那一份拍到、收據把那幾格標成「新元件、起點沒有」而不是 missing,receiptProblems 與 stateCompareProblems 都認這一種;起點有、修後沒有的照舊算 missing",
-        "2026-12-19 bl724 包(新元件 Columns):起點 5c47f1a2f 的建置沒有 components/Columns 的任何範例,修後有 6 則;scripts/tools/state-compare.mjs compareShoots 把只有修後有的格記成 missing(「起點沒有這一格」),receiptProblems 第 95 行起判 missing 一律是問題;收據不放 Columns 範例,scripts/gates/static/merge-point.mjs stateCompareProblems 的 needDirs 判「改到 packages/design-system/src/components/Columns/ 的檔,收據裡沒有一則範例出自這個資料夾」。這一包交件的 check-draft 因此留一條 stateCompare 紅,交協調者判"
+        "2026-12-19 bl724 包(新元件 Columns):起點 5c47f1a2f 的建置沒有 components/Columns 的任何範例,修後有 6 則;scripts/tools/state-compare.mjs compareShoots 把只有修後有的格記成 missing(「起點沒有這一格」),receiptProblems 第 95 行起判 missing 一律是問題;收據不放 Columns 範例,scripts/gates/static/merge-point.mjs stateCompareProblems 的 needDirs 判「改到 packages/design-system/src/components/Columns/ 的檔,收據裡沒有一則範例出自這個資料夾」。這一包交件的 check-draft 因此留一條 stateCompare 紅,交協調者判",
+        "同族併入(bl425 原佔號 BL-NEW-2):state-compare 兩次拍攝之間本來就會變的東西沒歸零:讀屏樹裡連結網址帶本機靜態站的埠號、讀取中轉圈的動畫相位,沒改到的範例也報差異",
+        "同族建議(bl425):scripts/tools/state-compare.mjs 存讀屏樹前把 127.0.0.1:<埠號> 換成固定字(或兩次用同一個埠);截圖前暫停 CSS 動畫(animation-play-state / 把轉圈停在第 0 幀);--selftest 加「有連結與讀取轉圈的範例拍兩次 → 0 差異」的對照組",
+        "2026-12-19 bl425 包 state-compare --diff(起點 26043ba93 建置對修後建置,113 則範例 1330 格):讀屏樹不同 194 格裡 118 格只差連結網址的埠號(127.0.0.1:54827 → 55172;把埠號換成同一個字再比內容相同),分佈在 AccountMenu / Avatar / Dialog / PeoplePicker / ProfileCard / HoverCard 的 usage-guidance、Dialog overview / size-matrix 等 9 則這一包沒改的範例;PeoplePicker loading-first-open / value-loading 10 格像素差 1–9 像素,全在讀取轉圈那一小塊(相位不同)。這些都得手寫 --explain 才能交件"
       ],
       "quoteCoverage": [
         {
@@ -30349,6 +30458,24 @@
       "evidence": [
         "2026-12-19 0.1.0-beta.168 sched 包修正輪 0b893c686:根因 = 整合鏈 38c6e99db(BL-639,hook 測試拆三片、逐支計時)讓 run-all.sh 全套模式在每支之後印「⏱ <名字> <秒數> 秒」;scripts/tests/gates/static/test-hook-test-fixture-guard-invariant.mjs 的 sections() 把這一行算進被拒那一支在 mktemp -d 之後的輸出,B1 判 72 / 72 支都「沒停」。修法:只認「這一支自己的名字 + 秒數」那一行為段落結尾。兩面(本機,mktemp shim):修前 exit 1(✗ B1 每一支都停在被拒的那個 mktemp -d)、修後 exit 0(53 ✓);B3(沒守衛的 suite 判沒停)照舊綠。sched 包交件時寫這支本機紅是「沙箱擋 mktemp -d、量不到」不實,本機量得到"
       ]
+    },
+    {
+      "id": "BL-749",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "i18n-catalog-bracket-access-default-unread",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:這一版已用常數繞過,沒有 user 看得到的錯、CI 不紅;下一版改讀取器並補對照組)",
+      "goalLink": {
+        "none": "量具的讀取缺口(i18n 文案目錄解析器):目標缺口表沒有管「i18n 文案目錄」的組成,也不是速度、花費或交付品質任一塊的讀數"
+      },
+      "title": "i18n 文案目錄的讀取器讀不到方括號取值的預設字(t(…, DEFAULT_LABELS.status['do-not-disturb'])),i18n-hardcoded-cjk 因此把它當成寫死中文而紅",
+      "suggestion": "scripts/lib/i18n-catalog.mjs 解析 t() 第三個引數時,方括號取值(字串字面值鍵)比照點號取值解析到同一份物件字面值;補一格對照組(方括號取值的預設字 → 目錄有、cjk 閘不紅)。修好前的寫法:預設字先抽成常數(profile-card.tsx DO_NOT_DISTURB_LABEL 已這樣做)",
+      "evidence": [
+        "2026-12-19 bl425 包:profile-card.tsx 第一版寫 t('profile-card', 'statusDoNotDisturb', DEFAULT_LABELS.status['do-not-disturb']),node scripts/gates/static/i18n-hardcoded-cjk-invariant.mjs 結束碼 1,指 profile-card.tsx:141「請勿打擾」是寫死中文;同一份物件的其他四個鍵用點號取值(DEFAULT_LABELS.status.online)就沒紅。改成先抽常數 DO_NOT_DISTURB_LABEL 後結束碼 0"
+      ],
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [
