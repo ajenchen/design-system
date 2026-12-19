@@ -1872,6 +1872,7 @@
      "test-composite-role-keyboard-invariant.mjs",
      "test-consumer-governance.mjs",
      "test-consumer-source-harness.mjs",
+     "test-consumer-uiux-coverage-invariant.mjs",
      "test-context-menu-invariant.mjs",
      "test-data-table-click-outside-invariant.mjs",
      "test-data-table-column-divider-invariant.mjs",
