@@ -2527,7 +2527,8 @@ export const WithBulkActions: Story = {
               setFilterOpen(true)
             }}
             tableOptions={{
-              state: { sorting, globalFilter: filterTree, columnOrder },
+              // 沒有生效條件時不交篩選狀態:表格引擎看到有值,每次資料變動都跑一輪篩選(每一列都過、結果相同)
+              state: { sorting, globalFilter: isFilterTreeActive(filterTree) ? filterTree : undefined, columnOrder },
               onColumnOrderChange: (updater) => {
                 setColumnOrder(typeof updater === 'function' ? updater(columnOrder) : updater)
               },
@@ -3842,8 +3843,14 @@ export const RoadmapAllInOne: Story = {
     const [deleting, setDeleting] = React.useState<{ ids: string[]; verb: '刪除' | '移除' } | null>(null)
     const removeRows = (ids: string[]) => {
       const drop = new Set(ids)
-      const prune = (rows: RoadmapItem[]): RoadmapItem[] =>
-        rows.filter((r) => !drop.has(r.id)).map((r) => (r.children ? { ...r, children: prune(r.children) } : r))
+      // 沒動到的列(與底下沒變的子列)沿用原物件:表格只重畫資料換了的列(列資料的身分是列元素快取的鍵)
+      const prune = (rows: RoadmapItem[]): RoadmapItem[] => {
+        const next = rows.filter((r) => !drop.has(r.id)).map((r) => {
+          const children = r.children ? prune(r.children) : r.children
+          return children === r.children ? r : { ...r, children }
+        })
+        return next.length === rows.length && next.every((r, i) => r === rows[i]) ? rows : next
+      }
       setData((prev) => prune(prev))
     }
 
@@ -3857,12 +3864,15 @@ export const RoadmapAllInOne: Story = {
     )
 
     const handleCommit = (rowId: string, colId: string, value: unknown) => {
-      const updateRow = (rows: RoadmapItem[]): RoadmapItem[] =>
-        rows.map((r) => {
+      // 只有改到的那一列(與它的祖先)換新物件,其餘沿用原物件:表格只重畫資料換了的列(列資料的身分是列元素快取的鍵)
+      const updateRow = (rows: RoadmapItem[]): RoadmapItem[] => {
+        const next = rows.map((r) => {
           if (r.id === rowId) return { ...r, [colId]: value }
-          if (r.children) return { ...r, children: updateRow(r.children) }
-          return r
+          const children = r.children ? updateRow(r.children) : r.children
+          return children === r.children ? r : { ...r, children }
         })
+        return next.every((r, i) => r === rows[i]) ? rows : next
+      }
       setData((prev) => updateRow(prev))
     }
 
@@ -4011,7 +4021,8 @@ export const RoadmapAllInOne: Story = {
             tableOptions={{
               state: {
                 sorting,
-                globalFilter: filterTree,
+                // 沒有生效條件時不交篩選狀態(同上一則範例的註解;500 列送出一格編輯時少跑一輪篩選)
+                globalFilter: isFilterTreeActive(filterTree) ? filterTree : undefined,
                 expanded,
                 ...(columnOrder.length > 0 ? { columnOrder } : {}),
               },

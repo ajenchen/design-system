@@ -36,7 +36,7 @@ function controlIn(row: Element, slotSelector: string, index: number): HTMLEleme
 
 /**
  * 與 `row` 同一區(左釘選 / 中間 / 右釘選)的每一列。
- * 單盒結構(2026-12-14 BL-011)下每一列有自己的外層列元素,裡面三區各一份(`data-datatable-panel`),同一區的鄰列不是 DOM 上的兄弟
+ * 單盒結構(2026-12-14 BL-011;2026-12-18 BL-673 起每一區一個面板 `data-datatable-panel`)下,每一列在面板裡有自己的定位外層,同一區的鄰列不是 DOM 上的兄弟
  * —— 只看兄弟會找不到下一列、上一列,焦點直接退到表格本身(2026-12-17 增刪改逐項驗證抓到;修前 `row.parentElement.children`)。
  * 改從列容器(`data-datatable-rows`)找同一區的每一份;別張表的列(展開列裡再放一張表)不算。沒有列容器時退回取兄弟。
  */
