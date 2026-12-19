@@ -67,7 +67,7 @@ Runtime telemetry 必須由 trusted adapter 明示設定 `GOVERNANCE_TELEMETRY_O
 2. **觸發 event 清楚**(PreToolUse / PostToolUse / Stop / SessionStart + matcher)
 3. **已有明確 tech debt 或 bug class**(不做預防性空守衛)
 4. **失敗模式安全**(hook 掛掉不會 block 合法操作 / 誤殺)
-5. **判到違規就擋,不是只出聲**:SSOT 寫明的規則,hook 偵測到就照下方「退出碼約定」`exit 2`,另給逐行豁免註記(`// @<rule>-skip: <理由>`);偵測到卻 `exit 0` 只出聲 = 假裝有擋。偵測不準 → 改準(精確字樣 / AST / 產生器輸出比對),改不準就不寫 hook,寫進 spec / rule / skill 的審查指引,不降級成提醒。工具語意擋不了的才例外:UserPromptSubmit 的 `exit 2` 擋的是 user 的輸入本身,要擋就放 Stop 端(理由見 `check_propose_without_benchmark.sh` 檔頭);PostToolUse 照擋(收不回這次寫入,但模型會讀到理由接著改);反膨脹預算 `check_file_size_budget.sh` 硬上限以下只提醒、超過而且變長才擋(理由在該檔)。已上線的 hook 要放寬成只提醒,只走 `../skills/design-system-audit/references/rule-placement.md`「檢查的帳」被點名後的三選一(要有誤擋讀數)。user 原話(2026-05-27):「那為何不全部 ssot 都要強制吻合?」;經過與錨例 → `governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md`。
+5. **判到違規就擋,不是只出聲**:SSOT 寫明的規則,hook 偵測到就照下方「退出碼約定」`exit 2`,另給逐行豁免註記(`// @<rule>-skip: <理由>`);偵測到卻 `exit 0` 只出聲 = 假裝有擋。偵測不準 → 改準(精確字樣 / AST / 產生器輸出比對),改不準就不寫 hook,寫進 spec / rule / skill 的審查指引,不降級成提醒。工具語意擋不了的才例外:UserPromptSubmit 的 `exit 2` 擋的是 user 的輸入本身,要擋就放 Stop 端(理由見 `check_propose_without_benchmark.sh` 檔頭);PostToolUse 照擋(收不回這次寫入,但模型會讀到理由接著改);反膨脹預算 `check_file_size_budget.sh` 硬上限以下只提醒、超過而且變長才擋(理由在該檔)。已上線的 hook 要放寬成只提醒,只走 `../skills/design-system-audit/references/rule-placement.md`「檢查的帳」被點名後的三選一(要有誤擋讀數)。本條不只管新 hook:已上線的 hook 判到 SSOT 違規卻只出聲(`exit 0`)的,一樣照本條升成擋 + 逐行豁免;真不該機械判的,改寫成 spec / rule / skill 的審查指引並拿掉那段偵測,不得以「已上線」豁免。user 原話(2026-05-27):「那為何不全部 ssot 都要強制吻合?」;經過與錨例 → `governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md`。
 
 ## 接線到 provider registry
 
