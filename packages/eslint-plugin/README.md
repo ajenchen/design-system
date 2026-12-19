@@ -22,19 +22,21 @@ DS 的 token-first 紀律原本只有一道防線:`.claude/hooks/`(AI write-time
 (`GOV-UNDEFINED-UTILITY-001`,讀同一份 `tailwind-utility.cjs`,見下方規則表下一段)。
 
 該不該發布:該。世界級設計系統的 lint 規則都發布成可安裝套件給產品用 —— Atlassian
-[`@atlaskit/eslint-plugin-design-system`](https://atlassian.design/components/eslint-plugin-design-system/)、Polaris
-[`stylelint-polaris`](https://polaris-react.shopify.com/tools/stylelint-polaris)、Carbon
+[`@atlaskit/eslint-plugin-design-system`](https://atlassian.design/components/eslint-plugin-design-system/)、GitHub Primer
+[`eslint-plugin-primer-react`](https://github.com/primer/eslint-plugin-primer-react)、Carbon
 [`stylelint-plugin-carbon-tokens`](https://github.com/carbon-design-system/stylelint-plugin-carbon-tokens);
 本外掛也已備好單獨安裝的找法(`lib/ds-tailwind-utility.js` 第 2 種:從專案根解析已安裝的 `@qijenchen/design-system`)。
 
-**這一版不接進發版鏈的理由**(兩條都要先解,順序如下):
+**擁有者做完下面「解除條件」那一個帳號動作之前,不接進發版鏈的理由**(兩條都要先解,順序如下):
 
 1. **npm 上第一次建出這個套件要擁有者本人登入,發版鏈做不到。** DS 的發版只用 npm Trusted Publishing(GitHub Actions 的 OIDC,不帶任何 npm token):
    `scripts/tools/release-npm-publish.mjs:3`、`:106`(`assertTokenlessNpmEnvironment`,帶 npm 寫入憑證就停,
    `scripts/tools/release-npm-lib.mjs:401-406`)、`.github/workflows/release.yml:278-282`(environment `npm-release`、`id-token: write`)。
-   Trusted Publisher 在 npmjs.com 該套件的設定頁設定(<https://docs.npmjs.com/trusted-publishers>),套件建出之後才設得了;
+   Trusted Publisher 在 npmjs.com 該套件的設定頁設定(<https://docs.npmjs.com/trusted-publishers>),套件要先在 npm 上才設得了
+   (`npm trust` 的官方文件明寫要設定的套件必須已經在 npm registry 上,<https://docs.npmjs.com/cli/v11/commands/npm-trust>);
    2026-10 起可用 `npm stage publish` 建新套件,但要本機登入的工作階段或 granular access token,而且第一版要維護者手動放行
-   (<https://github.blog/changelog/2026-10-02-npm-staged-publishing-now-supports-creating-new-packages>)。
+   (<https://github.blog/changelog/2026-10-02-npm-staged-publishing-now-supports-creating-new-packages>;
+   放行在 CLI 或 npmjs.com 都要過 2FA,<https://docs.npmjs.com/staged-publishing>)。
    這是擁有者帳號的動作(`infra/governance/release-workflow.json:8-13` humanOnly 的 login / credential-reference)。
    在擁有者建出套件、設好 Trusted Publisher 之前就把它列進發版鏈,下一次 `release:auto` 的 `publish-npm` 會在這個新名字失敗 ——
    排在發布順序後面:前面的套件已經發出去、整版讀回紅;排在最前面:整版發不出去。兩種都是發版壞掉。
@@ -47,9 +49,22 @@ DS 的 token-first 紀律原本只有一道防線:`.claude/hooks/`(AI write-time
    <https://docs.npmjs.com/generating-provenance-statements>;其他三包都有,例 `packages/governance/package.json:3`)、版號 0.1.0-beta.1 不在同版號同步清單
    (`scripts/generators/sync-version-to-all-manifests.mjs:24-28`)。
 
-**解除條件**:擁有者在 npmjs.com 建出 `@qijenchen/eslint-plugin-design-system`,並在它的設定頁加 Trusted Publisher
-(GitHub Actions、repo `ajenchen/design-system`、workflow `release.yml`、environment `npm-release`)。做完後照 BL-593 把它接進
-`design-system / governance / storybook-config` 同一條發布與讀回(同版號、同一份 release BOM、同一輪讀回),之後產品才裝得到。
+**解除條件**:擁有者做一個帳號動作 —— 讓 npm 認得這個套件由 DS 的發版流程發 —— 分兩步,時間點不同:
+
+1. **建出名字(隨時可做)**:擁有者本人登入 npm,發出 `@qijenchen/eslint-plugin-design-system` 的第一版,讓 npm 上有這個名字。
+   做法:`npm publish`(公開發布,明寫 `--access public`),或 `npm stage publish` 之後在 CLI 或 npmjs.com 的 Staged Packages 放行
+   (<https://docs.npmjs.com/staged-publishing>,放行要 2FA)。官方文件建新套件只寫這兩種做法;npmjs.com 網站上直接建一個空套件,
+   官方文件沒有這個做法(推論:網站做不到,沒有登入實看)。第一版的版號不能用發版鏈之後要發的那個號:npm 同一個名字加版號只能發一次
+   (<https://docs.npmjs.com/cli/v11/commands/npm-publish>)。
+2. **設 Trusted Publisher(準備跑那一次 `release:auto` 的 2 天內)**:npmjs.com → 這個套件 → Settings → Trusted publishing,
+   選 GitHub Actions,填 repo `ajenchen/design-system`、workflow `release.yml`、environment `npm-release`。
+   npm 官方:新設定「must complete its first successful publish within 2 days」,過期後不能再用也不能改,要刪掉重設
+   (<https://docs.npmjs.com/trusted-publishers>「Trusted publisher configuration expiry」)。所以這一步要等發版鏈已經接好、
+   只差發布時才做,做完 2 天內跑那一次 `release:auto`;超過 2 天沒發成,要刪掉重設再做一次這一步。
+
+接法(工程,BL-593):把它接進 `design-system / governance / storybook-config` 同一條發布與讀回(同版號、同一份 release BOM、
+同一輪讀回,上面第 2 條列的每一處,含 `package.json` 的 `repository` —— 從 GitHub 發布時它要跟 repo 完全一樣,
+<https://docs.npmjs.com/trusted-publishers>),之後產品才裝得到。
 發布前的另一個前提已完成:五條規則的單元測試在 CI 必跑(BL-433,`.github/workflows/ci.yml` verify-static「ESLint plugin rule tests」)。
 
 ## 安裝(發布之後)
