@@ -512,13 +512,13 @@ export const BadgeOnAvatarRowsOpen: StoryObj = {
         <Button variant="tertiary" endIcon={ChevronDown}>切換帳號</Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuItem avatar={{ src: demoPersonPhoto('Ada Chen', 64), alt: 'Ada Chen', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen') }) }} description="ada@orion.design" badge={<Badge count={3} variant="critical" aria-label="3 則未讀" />}>
+        <DropdownMenuItem avatar={{ src: demoPersonPhoto('Ada Chen', 64), alt: 'Ada Chen', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) }} description="ada@orion.design" badge={<Badge count={3} variant="critical" aria-label="3 則未讀" />}>
           Ada Chen
         </DropdownMenuItem>
-        <DropdownMenuItem avatar={{ src: demoPersonPhoto('Bob Wang', 64), alt: 'Bob Wang', hoverCard: samplePersonCard({ name: 'Bob Wang', avatarSrc: demoPersonPhoto('Bob Wang') }) }} description="bob@orion.design" badge={<Badge count={12} variant="critical" aria-label="12 則未讀" />}>
+        <DropdownMenuItem avatar={{ src: demoPersonPhoto('Bob Wang', 64), alt: 'Bob Wang', hoverCard: samplePersonCard({ name: 'Bob Wang', avatarSrc: demoPersonPhoto('Bob Wang', 128) }) }} description="bob@orion.design" badge={<Badge count={12} variant="critical" aria-label="12 則未讀" />}>
           Bob Wang
         </DropdownMenuItem>
-        <DropdownMenuItem avatar={{ src: demoPersonPhoto('Carol Lee', 64), alt: 'Carol Lee', hoverCard: samplePersonCard({ name: 'Carol Lee', avatarSrc: demoPersonPhoto('Carol Lee') }) }} description="carol@partner.studio" endIcon={ExternalLink}>
+        <DropdownMenuItem avatar={{ src: demoPersonPhoto('Carol Lee', 64), alt: 'Carol Lee', hoverCard: samplePersonCard({ name: 'Carol Lee', avatarSrc: demoPersonPhoto('Carol Lee', 128) }) }} description="carol@partner.studio" endIcon={ExternalLink}>
           Carol Lee
         </DropdownMenuItem>
       </DropdownMenuContent>

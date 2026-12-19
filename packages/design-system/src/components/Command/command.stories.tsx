@@ -181,7 +181,7 @@ export const ConversationSwitcher: Story = {
                 key={c.name}
                 value={`${c.name} ${c.preview}`}
                 // 人員頭像滑過出名片(avatar.spec.md「Avatar HoverCard 原則」適用範圍含 chat 頭像)
-                avatar={{ src: demoPersonPhoto(c.name, 64), alt: c.name, hoverCard: samplePersonCard({ name: c.name, avatarSrc: demoPersonPhoto(c.name) }) }}
+                avatar={{ src: demoPersonPhoto(c.name, 64), alt: c.name, hoverCard: samplePersonCard({ name: c.name, avatarSrc: demoPersonPhoto(c.name, 128) }) }}
                 description={c.preview}
                 labelEndContent={c.external ? <Tag size="sm">外部</Tag> : undefined}
                 // 行尾的純文字用弱化色、字級同那一行(row-suffix.spec.md「怎麼寫」);有沒有第二行行尾的列都寫同一個樣子

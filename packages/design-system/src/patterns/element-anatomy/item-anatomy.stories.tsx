@@ -1866,11 +1866,14 @@ export const RowRemovalFocusEmpty = {
 // 只給量測閘用(test-only):MenuItem 的後綴對到哪個位置 —— 大頭像 + 說明的列:只有 tag(第一行行尾)/ 只有箭頭(列尾,跟頭像同一條線)/
 // tag + 箭頭(箭頭排在第一行行尾、tag 的右邊,這一列不放列尾);第四列是小圖示的列,列尾在第一行(menu-item.spec.md「後綴的位置與對齊」)。
 // 第二行行尾(BL-370):第五列小圖示 + 說明 + 第二行行尾 + 箭頭(列尾在第一行,和行尾並存);第六列大頭像 + 說明 + 第二行行尾 + 箭頭、沒有 tag
-//(右邊看得到要比較的東西 → 箭頭排在第一行行尾,這一列不放列尾;row-suffix.spec.md「一翻兩瞪眼」第 1 題)
+//(右邊看得到要比較的東西 → 箭頭排在第一行行尾,這一列不放列尾;row-suffix.spec.md「一翻兩瞪眼」第 1 題)。
+// 第五列單獨一份清單:它的列尾佔第一行最右邊,兩個行尾停在列尾左邊;跟沒有列尾的列放同一份清單,行尾右緣本來就差一個列尾寬
+//(閘的「同一份清單行尾右緣同一個 x」量的是同一種列;選單裡混放有 / 沒有列尾的列,既有的 tag 也是這樣)
 export const MenuItemRowEndProbe = {
   name: 'MenuItem 後綴的位置',
   tags: ['test-only'],
   render: () => (
+    <div className="flex flex-col gap-4">
     <MenuFrame width={360}>
       <MenuItem role="presentation" size="md" avatar={{ src: avatarSrc('Alice Chen', 64), alt: 'Alice', color: 'indigo' as const }} description="Design team lead" tag={<Tag size="md" color="blue">Pro</Tag>}>
         Alice Chen
@@ -1884,13 +1887,16 @@ export const MenuItemRowEndProbe = {
       <MenuItem role="presentation" size="md" startIcon={Mail} description="每日寄送摘要信件" endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
         電子郵件通知
       </MenuItem>
-      <MenuItem role="presentation" size="md" startIcon={Bell} description="提及你與指派給你的" descriptionLineEndContent={<Badge count={5} variant="critical" aria-label="5 則未讀" />} endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
-        收件匣
-      </MenuItem>
       <MenuItem role="presentation" size="md" avatar={{ src: avatarSrc('Dave Lin', 64), alt: 'Dave Lin', color: 'blue' as const, hoverCard: personHover('Dave Lin') }} description="回歸測試全數通過" descriptionLineEndContent={<Badge count={2} variant="critical" aria-label="2 則未讀" />} endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
         Dave Lin
       </MenuItem>
     </MenuFrame>
+    <MenuFrame width={360}>
+      <MenuItem role="presentation" size="md" startIcon={Bell} description="提及你與指派給你的" descriptionLineEndContent={<Badge count={5} variant="critical" aria-label="5 則未讀" />} endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
+        收件匣
+      </MenuItem>
+    </MenuFrame>
+    </div>
   ),
 }
 

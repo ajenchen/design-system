@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-19T14:32:29.422Z"
+    "generatedAt": "2026-12-19T17:20:22.299Z"
   },
   "components": {
     "accordion": {
@@ -631,9 +631,11 @@
         "展示": [
           "design-system-internal-command-展示--command-palette",
           "design-system-internal-command-展示--inline-command",
+          "design-system-internal-command-展示--conversation-switcher",
           "design-system-internal-command-展示--action-command",
           "design-system-internal-command-展示--no-results",
           "design-system-internal-command-展示--loading-first-open",
+          "design-system-internal-command-展示--disabled-under-pointer",
           "design-system-internal-command-展示--disabled-reason-with-own-description"
         ],
         "設計規格": [
@@ -929,6 +931,7 @@
           "design-system-components-dropdownmenu-展示--radio-items",
           "design-system-components-dropdownmenu-展示--option-prefix",
           "design-system-components-dropdownmenu-展示--open-snapshot",
+          "design-system-components-dropdownmenu-展示--badge-on-avatar-rows-open",
           "design-system-components-dropdownmenu-展示--item-hover"
         ],
         "設計規格": [
@@ -948,7 +951,8 @@
         ]
       },
       "openSnapshotIds": [
-        "design-system-components-dropdownmenu-展示--open-snapshot"
+        "design-system-components-dropdownmenu-展示--open-snapshot",
+        "design-system-components-dropdownmenu-展示--badge-on-avatar-rows-open"
       ],
       "exception": null
     },
@@ -2132,5 +2136,5 @@
     }
   },
   "totalComponents": 71,
-  "totalStories": 1214
+  "totalStories": 1217
 }

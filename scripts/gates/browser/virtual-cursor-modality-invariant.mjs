@@ -95,11 +95,13 @@ const SERVED = sv.snapshot?.dir ?? STATIC
 const story = (id) => `${sv.origin}/iframe.html?id=` + encodeURIComponent(id) + '&viewMode=story'
 
 const out = []; let fail = 0; let controlled = 0; let controlledTotal = 0
+// (I) 段另記:總數門檻 80 在 (I) 整段停在前提時照樣過(2026-12-20 menus 包實測:cmdk 三則全停在前提、selftest 仍綠),所以 (I) 要自己跑滿、全紅
+let inDisabledSection = false; let controlledI = 0; let controlledITotal = 0
 /** tag='new' 的斷言是對照組要弄壞的那幾條(鍵盤游標的長相 / 反白唯一主人 / 常駐清單框不被 hover 抹掉);其餘(前提、指標模態)對照組不動。 */
 const ck = (t, p, d = '', tag = '') => {
   out.push(`${p ? '✓' : '✗'} ${t}${d ? ' | ' + d : ''}`)
   if (!p) fail++
-  if (SELFTEST && tag === 'new') { controlledTotal++; if (!p) controlled++ }
+  if (SELFTEST && tag === 'new') { controlledTotal++; if (!p) controlled++; if (inDisabledSection) { controlledITotal++; if (!p) controlledI++ } }
 }
 
 // 對照組:把游標列釘回「底色當游標、不畫框」的舊行為;會搶反白的列另外保留獨立 :hover 底色(A 停留處不消失)
@@ -717,7 +719,8 @@ const DISABLED_TARGETS = [
     items: '[cmdk-item]', nav: CMDK_NAV, disabled: '[cmdk-item][data-disabled-reason]', cursorAttr: '[data-selected="true"]', truly: CMDK.truly },
   { name: 'DropdownMenu 勾選項(一般停用,對照組)', id: 'design-system-components-dropdownmenu-展示--checkbox-items', trigger: 'button[aria-haspopup="menu"]:not([disabled])',
     items: RADIX_ITEM, nav: RADIX_NAV, disabled: '[role^="menuitem"][data-disabled]:not([aria-describedby])', cursorAttr: '[data-highlighted]', truly: ':scope[data-never]' },
-  { name: 'DropdownMenu 開關項(有原因的停用,對照組)', id: 'design-system-components-dropdownmenu-展示--switch-items', trigger: 'button[aria-haspopup="menu"]:not([disabled])', onDisabledOk: true,
+  // 這則範例的 play 自己打開選單(dropdown-menu.stories.tsx SwitchItems):等選單項本身出現,不再點觸發器(再點一次會把它關掉)
+  { name: 'DropdownMenu 開關項(有原因的停用,對照組)', id: 'design-system-components-dropdownmenu-展示--switch-items', trigger: 'button[aria-haspopup="menu"]:not([disabled])', openedByPlay: true, onDisabledOk: true,
     items: RADIX_ITEM, nav: RADIX_NAV, disabled: '[role^="menuitem"][data-disabled][aria-describedby]', cursorAttr: '[data-highlighted]', truly: ':scope[data-never]' },
 ]
 /** 停用列與它旁邊(優先前一個)可選、未選中的列 A;回傳兩者中心點與 A 的閒置底色參考(另一列未碰過的可選列) */
@@ -725,7 +728,8 @@ const pickDisabledPair = (t) => page.evaluate(({ items, nav, disabled, truly }) 
   const all = [...document.querySelectorAll(items)]
   const d = all.find((e) => e.matches(disabled)); if (!d) return { error: `找不到停用列 ${disabled}` }
   const di = all.indexOf(d)
-  const ok = (e) => e && e.matches(nav) && !e.matches('[aria-disabled="true"],[data-disabled]') && !(e.querySelector(truly) || e.matches(truly))
+  // 停用 = aria-disabled="true" 或 data-disabled 存在且不是 "false"(cmdk 每一項都掛 data-disabled="false";Radix 停用才掛 data-disabled="")
+  const ok = (e) => e && e.matches(nav) && !e.matches('[aria-disabled="true"],[data-disabled]:not([data-disabled="false"])') && !(e.querySelector(truly) || e.matches(truly))
   const a = [...all.slice(0, di)].reverse().find(ok) || all.slice(di + 1).find(ok); if (!a) return { error: '停用列旁邊找不到可選、未選中的列' }
   const idleRef = all.find((e) => e !== a && e !== d && ok(e))
   const c = (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }
@@ -765,12 +769,17 @@ const releaseOnto = async (t, pair) => {
   await page.waitForFunction(({ cursorAttr }) => !document.querySelector('[data-vc-a]')?.matches(cursorAttr), t, { timeout: 1500 }).catch(() => {})
   return before
 }
+inDisabledSection = true
 for (const t of DISABLED_TARGETS) {
   const n = `${t.name} I`
   const tag = t.cmdk ? 'new' : ''
   await openCase(page, t.id, t.trigger || t.focusFirst)
   if (SELFTEST && t.cmdk) await page.addScriptTag({ content: OLD_BEHAVIOUR_DISABLED_POINTER_JS })
-  if (t.trigger) {
+  if (t.openedByPlay) {
+    const opened = await page.waitForSelector(t.disabled, { timeout: 8000 }).then(() => true).catch(() => false)
+    if (!opened) { ck(`${n} 前提:範例的 play 打開了選單(看得到 ${t.disabled})`, false); continue }
+    await page.waitForTimeout(300)
+  } else if (t.trigger) {
     const box = await centerOf(page, t.trigger)
     if (!box) { ck(`${n} 前提:找得到觸發器`, false, t.trigger); continue }
     await page.mouse.click(box.x, box.y); await page.waitForSelector(t.items, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(500)
@@ -831,10 +840,16 @@ if (SELFTEST) {
   // 對照組要求:每一條「鍵盤模態游標長相 / 反白唯一主人 / 常駐清單框不被 hover 抹掉」斷言都變紅,
   // 而且至少要有 80 條真的跑到(前提失敗會讓斷言沒跑,不算;2026-09-09 下午前提全過時實跑 = 12 + 66 + 1 + 4 + 4 = 87)
   const ok = controlledTotal >= 80 && controlled === controlledTotal
+  // (I):每則 cmdk 目標 7 條標 'new'(1 ×4、2、3、4),全部要跑到、全部要紅
+  const needI = DISABLED_TARGETS.filter((t) => t.cmdk).length * 7
+  const okI = controlledITotal >= needI && controlledI === controlledITotal
   console.log(ok
     ? `\n✓ selftest:把游標列釘回舊行為時,${controlled}/${controlledTotal} 條游標長相斷言確實變紅`
     : `\n✗ selftest:游標列都釘回舊行為了,卻只有 ${controlled}/${controlledTotal} 條變紅(需 ≥80 條且全紅)—— 這支閘量的不是它宣稱的東西`)
-  process.exit(ok ? 0 : 1)
+  console.log(okI
+    ? `✓ selftest (I):停用列不擋指標的舊行為下,${controlledI}/${controlledITotal} 條確實變紅(需 ≥${needI})`
+    : `✗ selftest (I):舊行為下只有 ${controlledI}/${controlledITotal} 條變紅(需 ≥${needI} 條跑到且全紅)—— (I) 沒量到它宣稱的東西`)
+  process.exit(ok && okI ? 0 : 1)
 }
 console.log(fail ? `\n✗ ${fail} 項未通過` : '\n✓ 全部通過')
 process.exit(fail ? 1 : 0)
