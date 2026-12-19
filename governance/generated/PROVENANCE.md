@@ -202,7 +202,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-control-plane-clis | `infra/governance/bin/` | `sha256:6733d126a1e0ae46d933f79b13b2fcb4998987ab3f44f3b507755f7bea9344e0` |
 | governance-control-plane-libraries | `infra/governance/lib/` | `sha256:99828c1bfff9fe68c5f2c47b8ea6d2bed990ac872779c3c1cdbc34329ed57faf` |
 | governance-control-plane-schemas | `infra/governance/schemas/` | `sha256:0d39e2f152ca6d919724b51f58837ce0e9cf7cedbb590964f71f506fba54fa92` |
-| governance-control-plane-tests | `infra/governance/test/` | `sha256:4cdf213b36c8908e3a78b724e07d4bc0b1fa3d0ff3da2c0bcb1615ad152da046` |
+| governance-control-plane-tests | `infra/governance/test/` | `sha256:fc3d8605a3dea26353550c3e3005b21fddc4b3237f6a9514ad5f318b738caf60` |
 | governance-counter-metadata | `generated/governance/governance-counters.json` | `sha256:9ee0301b676cb5f1879c597b464ce60052cade1b883f85f321e3175e74b1e743` |
 | governance-fleet-inventory | `infra/governance/inventory/` | `sha256:a8f64f34a18e7a17af2c1e479873840f17ad46a9a6d9667848deb5086f07ea98` |
 | governance-github-desired-state | `infra/governance/desired/` | `sha256:fe610176e424c370977ac625c878ce95e8bce0c80eff66e4f8847123ee01d030` |
@@ -216,7 +216,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-harness-registry-tests | `infra/governance/test/harness-registry.test.mjs` | `sha256:2ba69dd2dc629ac56dad5ae212def03b5b3ff02f603e1ceb8a4644f74a04b8f6` |
 | governance-harness-runner-cli | `infra/governance/bin/run-harnesses.mjs` | `sha256:6d13f63d3adf4610b97206496fdda26192dce1bf458802057bd14b229dfce7db` |
 | governance-harness-runner-library | `infra/governance/lib/harness-runner.mjs` | `sha256:5558d3f08aec7f2fa77bd2c46002cc79437ce05379aafbca0ca9900d22c6428f` |
-| governance-harness-runner-tests | `infra/governance/test/harness-runner.test.mjs` | `sha256:50d3e22fd6c8d58de10df45429df72bebddab7c3dceb5673c021557427b68ad9` |
+| governance-harness-runner-tests | `infra/governance/test/harness-runner.test.mjs` | `sha256:e26a7d18f86435973e4c44e7d4241430a74e5931ef1ccaa218cb03e3766d80b3` |
 | governance-harness-source-inventory | `infra/governance/providers/harness-source-inventory.json` | `sha256:a06a902c2e6db4dbdb430b2f734f2b38d43f6038d76cd8268e8f07c1d76e4ec6` |
 | governance-harness-source-inventory-library | `infra/governance/lib/harness-source-inventory.mjs` | `sha256:6762285ef472765f76491677c57d71d00e57a164699b3f2f409a9396003e8d0a` |
 | governance-harness-source-inventory-schema | `infra/governance/schemas/harness-source-inventory.schema.json` | `sha256:9d04a7e7999efd918a2ee31fe4c114260917336fa9692e81d9058c42299a618b` |

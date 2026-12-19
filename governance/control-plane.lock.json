@@ -10,7 +10,7 @@
   "contractDigest": "sha256:1d9915dcc79679059ee47285b8dc2e342203ff269c3e97057b7a76b35083572b",
   "files": [
     {
-      "hash": "sha256:c119f948251c2181087e1cd273331ffc69c81e14caf29a65dbd008f6c40c17da",
+      "hash": "sha256:d561917886f9409893ac46cef28e104e1e8608827287fcd0545dd9efbf76ff35",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2b89be19de4b2a7ccad65cd98b9aee1e4c74946dc8a0eb5cc607fae242eedb27",
+      "hash": "sha256:7c499bdd45e24a639a2e47a7415145e414cd5f555cacbc87c8b75f0a6db78c07",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 143844,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:2a17bbd7075c666924af25efba2aee204d0bf03f2b78eb9dd940461ade035a45",
+  "inputDigest": "sha256:7e9a91d11cbac12b8387973ebadb22b03f017789b2820f597fec30d9f788f014",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -566,7 +566,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:1f28decb6bc923c923c65cf73de53971f8dfe610658d0a6f02644986c9d82a07",
+  "snapshotDigest": "sha256:2649b356543a1c620c4b59c866c10ff1f4261b0131d9b4d51960435b1095b171",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -2310,7 +2310,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:4cdf213b36c8908e3a78b724e07d4bc0b1fa3d0ff3da2c0bcb1615ad152da046",
+      "hash": "sha256:fc3d8605a3dea26353550c3e3005b21fddc4b3237f6a9514ad5f318b738caf60",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2439,12 +2439,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:50d3e22fd6c8d58de10df45429df72bebddab7c3dceb5673c021557427b68ad9",
+      "hash": "sha256:e26a7d18f86435973e4c44e7d4241430a74e5931ef1ccaa218cb03e3766d80b3",
       "id": "governance-harness-runner-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/harness-runner.test.mjs",
-      "size": 41702,
+      "size": 46939,
       "type": "file"
     },
     {
