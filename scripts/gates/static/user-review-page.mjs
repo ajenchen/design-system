@@ -1508,7 +1508,10 @@ export const PAGE_STYLE = [
   // 層次(SKILL「給 user 的決策頁」第 6 點「重點要一眼看得到」;2026-12-19 user:以前手做的頁有字體與區塊底色變化,產生器的頁整頁同一種純文字):
   // 標題分級、段與段之間有分隔線;AI 填的說明用 now(現在,灰底)/ change(改成,左邊色條)/ ask(要你回,黃底)/ why(為什麼不用你選,次要字色)
   'h1{font-size:24px;line-height:1.4}h2{font-size:21px;line-height:1.4;margin-top:2rem;padding-top:.75rem;border-top:2px solid var(--border)}h3{font-size:18px;line-height:1.5;margin:.25rem 0 .75rem}',
-  '.now{background:var(--surface);border-radius:8px;padding:.5rem .75rem;margin:.5rem 0}.change{border-left:4px solid var(--link);padding:.25rem .75rem;margin:.75rem 0}.ask{background:var(--attention);border:1px solid var(--attentionBorder);border-radius:8px;padding:.5rem .75rem;margin:.75rem 0;font-weight:600}.why{color:var(--muted)}.now p,.change p,.ask p,.why p{margin:.25rem 0}',
+  '.now{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.5rem .75rem;margin:.5rem 0}.change{border-left:4px solid var(--link);padding:.25rem .75rem;margin:.75rem 0}.ask{background:var(--attention);border:1px solid var(--attentionBorder);border-radius:8px;padding:.5rem .75rem;margin:.75rem 0;font-weight:600}.why{color:var(--muted)}.now p,.change p,.ask p,.why p{margin:.25rem 0}',
+  // 情境表(memory feedback_propose_discipline.md Sub-rule 4「具體情境 → 具體結果」要表、放在規則正上方或正下方):
+  // 2026-12-19 核對代理發現頁面樣式沒有表格,AI 只好寫成清單;灰底「現在」對頁面底色只有 1.06,加框線才分得出
+  'table{border-collapse:collapse;width:100%;margin:.5rem 0}th,td{border:1px solid var(--border);padding:.35rem .5rem;text-align:left;vertical-align:top}th{background:var(--surface);font-weight:600}',
   '.source{margin-top:.75rem;color:var(--muted);font-size:14px}.source summary{cursor:pointer}.source ul{margin:.25rem 0;padding-left:1.25rem}',
   // 手機規則放最後:放前面會被後面同權重的 section{padding:1rem} 蓋掉(2026-12-19 實測手機框內留白仍是 16);圖吃掉框內左右留白,手機上 1:1 顯示;圖說留回留白,不貼框邊
   '@media (max-width:600px){body{margin:1rem auto}section{padding:.75rem}dd{margin-left:0}section figure{margin-left:-.75rem;margin-right:-.75rem}section figcaption{padding:0 .75rem}}',
@@ -2044,6 +2047,14 @@ export function decisionSpecs(id, { candidates = [], rows = [] } = {}) {
 // ── selftest(兩面對照:每一種理由各成立一次、各被拿掉 / 改壞一次)──────────────────────
 // 待辦類別給 user 看的中文名:決策頁出處不印類別代碼(2026-12-19 交件前核對抓到「consumer-report,askUser」原樣上頁)。
 // 新類別沒列 → 印「其他類別」,不把代碼漏上頁;selftest 逐一驗每個已知類別與 askUser
+/** 純函式:頁面樣式有沒有表格框線與灰底「現在」的框線(情境表要看得出格子;灰底要分得出來) */
+export function pageStyleTableProblems(css) {
+  const out = []
+  if (!/(?:^|\})th,td\{[^}]*border:1px solid/.test(css)) out.push('頁面樣式沒有表格框線:情境表會變成擠在一起的字')
+  if (!/\.now\{[^}]*border:1px solid/.test(css)) out.push('灰底「現在」沒有框線:淺色模式下跟頁面底色分不出來')
+  return out
+}
+
 export const BACKLOG_KIND_LABEL = Object.freeze({ 'user-directed': 'user 交辦', engineering: '工程', 'user-decision': '要你決定', 'consumer-report': '產品端回報' })
 export function backlogKindLabel(item) {
   const kind = BACKLOG_KIND_LABEL[item?.kind] ?? '其他類別'
@@ -2259,6 +2270,8 @@ function selftest() {
     // 接續舊頁:帶 --follows → 頁首印舊網址與 follows 說明區塊;不帶 → 不印
     const withFollows = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions: [backlog.get(B5)], preview: '', decisionsOnly: true, follows: ['https://claude.ai/artifact/old1'] })
     eq([withFollows.html.includes('這一頁接續<a href="https://claude.ai/artifact/old1">上一份決策頁</a>'), withFollows.html.includes('<!--ai-note:follows-->'), full.html.includes('這一頁接續')].join(','), 'true,true,false', '接續舊頁')
+    // 情境表與灰底框線(兩面:現行樣式沒問題;拿掉表格與框線就指名兩條)
+    eq([pageStyleTableProblems(PAGE_STYLE).length, pageStyleTableProblems(PAGE_STYLE.replace(/th,td\{[^}]*\}/, '').replace('.now{background:var(--surface);border:1px solid var(--border);', '.now{background:var(--surface);')).length].join(','), '0,2', '頁面樣式有表格框線與灰底「現在」的框線;拿掉會被指名')
     // 出處的類別:印中文、不印代碼;兩面 —— 每個已知類別都有中文名、未知類別不漏代碼
     eq([full.html.includes('工程、要問你'), /engineering|askUser/.test(full.html.replace(/<script[\s\S]*?<\/script>/g, ''))].join(','), 'true,false', '決策頁出處的類別是中文')
     eq(['user-directed', 'engineering', 'user-decision', 'consumer-report', 'x-new'].map((kind) => backlogKindLabel({ kind })).join('|'), 'user 交辦|工程|要你決定|產品端回報|其他類別', '類別中文名')
