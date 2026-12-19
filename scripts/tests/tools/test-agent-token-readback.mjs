@@ -1096,7 +1096,7 @@ test('BL-501 擋下帳累加(兩面):擋下 → 重試 / 換工具 / 只回文�
 test('BL-595 出處檔:<檔>:<行>、#錨點、approval-evidence.mjs / release-workflow.json 算出處;擋下後的工具呼叫要提到每一個', () => {
   assert.deepEqual(citedFilesOf('DS 查過:item-anatomy.spec.md:603;依 AGENTS.md#canonical-decision-authority,出處 `infra/governance/release-workflow.json`'), ['AGENTS.md', 'item-anatomy.spec.md', 'release-workflow.json'])
   assert.deepEqual(citedFilesOf('沒有出處,只是提到 button.tsx'), [], '沒帶行號 / 錨點的檔名不算出處')
-  // M34:ask-route 的 SPEC_REF_RE 也收「<spec> L<行>」(空一格加 L);少認這一種,那則回覆就被當成沒有出處、記成撤回(修前回 [])
+  // M34:ask-route 的 SPEC_REF_RE 也收「<spec> L<行>」(空一格加 L);少認這一種,那則回覆就被當成沒有出處、記成撤回(修前回 [])。下面兩行是合成夾具 @cite-fixture
   assert.deepEqual(citedFilesOf('DS 查過:button.spec.md L42'), ['button.spec.md'], '「<spec> L<行>」也是出處')
   assert.deepEqual(citedFilesOf('button.spec.md 有 42 處、Legend 不算行號'), [], '對照組:沒有 L 緊接數字的不算')
   assert.equal(checkedCitedFiles('DS 查過:button.spec.md L42', []), false, '「<spec> L<行>」寫了卻沒讀 → 沒查(修前記成撤回 = 補了東西)')
