@@ -7664,12 +7664,13 @@
       "kind": "engineering",
       "valueGate": "recordOnly",
       "status": "open",
-      "verifiedAt": "d944c7adb",
+      "verifiedAt": "2f991b841",
       "title": "核准閘 shell 端修前就漏擋的寫入句型:>&、1<>、=>、2>、&>>、git diff --output=、從根目錄寫引號帶空白的路徑、find -delete / -fprint / -ok 單獨出現",
       "rootCause": "approval-gate-bash-redirect-shapes",
       "evidence": [
         "0.1.0-beta.160 gov-local 規格核對 N3(notes/b160/reports/gov-local-review.md:66,B12–B15、B17、A11、A17):修前就有,不是本包造成;再驗段補 find -delete / -fprint / -ok 沒有 > 時第一道就放行(修前也一樣)",
-        "2026-12-16 hooks 包規格核對第二輪盤同族時另找到(本項句型,不是這一版造成的):前置篩 bash_cmd_writes 的動詞清單沒有 ln —— `ln -sf <檔> packages/design-system/src/components/Button/button.tsx`、`git ls-files packages/design-system/src | xargs -n2 ln -sf` 都沒叫 helper(本機實跑 bash_cmd_writes 判「沒有寫入」),受管檔可被換成連結。價值閘照本項 recordOnly(hook 是寫入當下的加速器、不是信任邊界),不在第二輪修;同一輪已補的是同族裡核對者實跑抓到的形狀:帶路徑 / 反斜線 / 引號的指令名稱與 xargs 接動詞清單(BL-274 2026-12-16 第二輪那兩則)。"
+        "2026-12-16 hooks 包規格核對第二輪盤同族時另找到(本項句型,不是這一版造成的):前置篩 bash_cmd_writes 的動詞清單沒有 ln —— `ln -sf <檔> packages/design-system/src/components/Button/button.tsx`、`git ls-files packages/design-system/src | xargs -n2 ln -sf` 都沒叫 helper(本機實跑 bash_cmd_writes 判「沒有寫入」),受管檔可被換成連結。價值閘照本項 recordOnly(hook 是寫入當下的加速器、不是信任邊界),不在第二輪修;同一輪已補的是同族裡核對者實跑抓到的形狀:帶路徑 / 反斜線 / 引號的指令名稱與 xargs 接動詞清單(BL-274 2026-12-16 第二輪那兩則)。",
+        "2026-12-19 hook 包(BL-274 重放時發現):`for f in $(git diff --name-only --diff-filter=U); do git show \":2:$f\" > \"$f\"; done` 現行分析判出 0 個目標 —— 重導向目標是指令替換出來的,讀不到就當沒有寫入、放行。與本項「修前就漏擋的寫入句型」同族:動態目標應 fail-closed(判不出目標 = 要核准)或列入已知漏擋。"
       ],
       "suggestion": "bash_cmd_writes 與 approval-evidence.mjs#bashCommandWriteAnalysis 補這幾種句型,每種一格兩面探針。價值閘 recordOnly:hook 是寫入當下的加速器、不是信任邊界(CLAUDE.md「Hooks」),最終判定在 CI 與受保護分支"
     },
@@ -8657,7 +8658,7 @@
       "oldIds": [],
       "kind": "engineering",
       "valueGate": "③",
-      "status": "in-progress",
+      "status": "done",
       "verifiedAt": "2f991b841",
       "rootCause": "substantive-edit-gate-keyword-guessing-self-lock",
       "title": "只剩:「還原成已提交內容」要不要另開放行 —— 161 以窄規則做完 (1)–(4);evidence[13] 合回點三種誤擋已在 0.1.0-beta.162 重放確認放行(§18w);還原產品檔仍要核准,另開放行需「自己剛改、未提交」的證據(evidence[9])",
@@ -8689,9 +8690,11 @@
         "2026-12-16 規格核對必修 1(改壞既有東西,包 hooks 修):774601d3 的迴圈變數判法只認 `$f` / `${f}`,寫入目標寫成 `\"${f%.tsx}.tsx\"`、`\"${f#./}\"`、`\"${f:-none}\"` 被當成沒用到迴圈變數 → 迴圈清單裡的受管檔漏擋;`xargs -n2 uniq > 檔` 被當成唯讀 xargs(uniq 的第二個運算元是輸出檔,xargs 兩兩餵進去就是寫檔)。修(packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs):loopVariable 認 `${變數名` 開頭的每一種寫法(`${f%…}` / `${f#…}` / `${f:-…}` / `${f/…}`,另含 `${#f}` / `${!f}`),for 迴圈走同一支、一起修;xargsRunsNonWriting:xargs 接手的是 uniq 一律算寫入;前置過濾 check_substantive_edit_approval_preflight.sh 的 bash_cmd_writes 加 `xargs … uniq` 算寫入(沒重導向時改前改後都在前置過濾就放過,一起修)。fork/launchers 與範本 governance/bin 兩份鏡像由 governance:generate 重產。(第二輪改成照原字串判、判不出就算,loopVariable 拿掉,見 2026-12-16 第二輪那兩則)",
         "2026-12-16 兩面(test_check_substantive_edit_approval_preflight.sh §18x 新增 18x12–18x17 六格照擋,全支 446/446:while read 寫到 `${f%.tsx}.tsx`、cat 到 `${f#./}`、`xargs -n2 uniq > 檔`、寫到 `${f:-none}`、for 迴圈寫到 `${f%.tsx}.tsx`、`xargs -n2 uniq` 沒重導向);函式層(bashCommandWriteAnalysis 的受管目標數,BL-274 修之前 36eb1f56 / 774601d3 / 現在):A1 / A2 / A3 / A5 = 1 / 0 / 1;for 迴圈 = 0 / 0 / 1;`xargs -n2 uniq` 沒重導向 = 1 / 0 / 1;`${#f}` = 1 / 0 / 1;唯讀對照四句 = 0 / 0 / 0。語料(190,974 句不重複指令):774601d3 → 現在改判 0 句(這幾種寫法語料裡沒出現);36eb1f56 → 現在 215 句,同上一則(上一輪交件寫的 221 / 13 / 12 是 commit 前一版的量數,差的 6 句 774601d3 本來就照改前判,上一則已更正)。",
         "2026-12-16 規格核對第二輪必修 1(上一輪必修 1 的殘留,退步;包 hooks 修):迴圈本體的重導目的地是「迴圈變數緊接別的字」(`\"$f\"x`、`\"$f\"_new`、`\"$f\"'x'`、`\"$f\"\"x\"`、`$f''x`)時,上一輪的判法對去掉引號的字比 `$f`,`\"$f\"x` 去引號成 `$fx` 認不出 —— `git ls-files packages/design-system/src | grep '\\.ts$' | while read f; do echo x > \"$f\"x; done` 放行,`.ts` + `x` = 旁邊的 `.tsx` 被覆寫(核對者假 repo + 真 hook 實跑);字面清單 for 迴圈同一個洞(36eb1f56 就漏);`xargs -n2 /usr/bin/uniq`、`xargs -n2 \\uniq` 沒重導時過得了前置篩(uniq 前要求空白),函式層 `\\uniq` 去掉反斜線後被當成只印的 uniq。修:① packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs 迴圈本體的寫入目的地改照原字串(引號、反斜線都還在;redirectOperands 加 raw)逐個 `$` 判(mayWriteLoopItem):迴圈變數、指令替換 / 反引號、`${!x}` / `${#f}`、`$_` / `$1` / `$@` 這類特殊參數、本體裡出現過名字的變數(`printf -v g … \"$f\"` 再 `> \"$g\"`)都算可能寫清單裡的檔,只用到本體沒碰過的一般變數(`\"$TMPDIR/…\"`、迴圈前設好的 `$SP`)才算唯讀;直譯器腳本的寫檔路徑帶展開一律算;內層迴圈的 `done > 檔` 照判(原本整段跳過)。② xargsRunsNonWriting:接手指令的名稱帶路徑 / 引號 / 反斜線 → 算會寫。③ packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh bash_cmd_writes:詞首分隔加 `/` 與 `\\`(`/bin/cp`、`\\cp`、`/usr/bin/sed -i`、`\\git restore`、`/usr/bin/sort -o`、`xargs -n2 /usr/bin/uniq` … 改前都沒叫 helper);xargs 後面接動詞清單的指令(`xargs -n2 cp` / `mv`,改前就漏)比照 uniq;引號拆開的指令名稱(`'cp'`、`u\"niq\"`、`c''p`)另跑一段:只拿掉包住單一字的引號、只認指令位置(行首、; | & ( ` 換行之後)。第一版把引號全拿掉、任何位置都認,同一份語料重放有 2 筆歷史純讀取(grep 樣式 `\"…\\|install\"`、`'…|truncate'`,前面設過受管檔變數)因此新擋 —— 就是這個前置篩修法自己造成的退步,收窄後 0 筆(測試 18x36–18x39 釘住)。去引號第一版用字元集合的 `${c//[…]/}`,macOS 內建 bash 3.2 對 2 萬字要 65 秒(實測),改用 sed 一次掃完:不含引號與反斜線的指令不多開行程(每次約 0.5 毫秒,同改前),含引號的每次約 6 毫秒,20 萬字約 0.25 秒。",
-        "2026-12-16 第二輪兩面(packages/design-system/ds-canonical/hooks/tests/test_check_substantive_edit_approval_preflight.sh,全支 479 / 479):新增 18x18–18x31 照擋(核對者列的 `\"$f\"x` / `\"$f\"_new` / `\"$f\"'x'` / `\"$f\"\"x\"` / `$f''x` / 字面 for / `/usr/bin/uniq` / `\\uniq`,與同族 printf -v、`$_`、內層 done、`xargs -n2 cp`、`/bin/cp`、`'cp'`);18x32–18x34、18x36–18x39 放行(本體寫到 `\"$TMPDIR/…\"`、done > `\"$TMPDIR/…\"`、迴圈前設好的 `$SP`;grep 樣式裡的 install / truncate、參數位置的 `\"install\"` / `'cp'`);18x35 三萬字帶引號的 heredoc 整支 hook 15 秒內放行;18y1–18y5 端到端(假 repo 裡 variants.ts 與 variants.tsx 並存:真 hook 擋下,同一指令在副本實跑,受管目錄確實被改)。函式層受管目標數(36eb1f56 / 7cf37cc6 / 本版):while read 五句(`\"$f\"x` 等)= 1 / 0 / 1;字面 for `\"$f\"x` = 0 / 0 / 1;`$_`、`$1`、`${!x}`、`printf -v g`、未加引號的 `$(basename $f)` = 0 / 0 / 1;內層 `done > \"$f\"x` = 1 / 0 / 1;`xargs -n2 \\uniq` = 1 / 0 / 1;唯讀對照五句(本體寫 `$TMPDIR`、done > `$TMPDIR`、迴圈前設 `$SP`、xargs grep、xargs basename)= 36eb1f56 有 3 句算寫入、7cf37cc6 與本版都 0。語料(190,974 句不重複指令,bashCommandWriteAnalysis 受管目標):7cf37cc6 → 本版改判 1 句、目標變多 —— 2026-12-04 在 $TMPDIR 寫 `$(basename $f)` 的迴圈,目的地有指令替換、判不出是不是清單裡的檔 → 照算(接受的誤擋;這句當時就被擋過);36eb1f56 → 本版 216 句 = 上一輪的 215 句目標變少(207 句變 0、改前被擋過的 12 句裡 11 句放行)+ 這 1 句。前置篩(同一份語料逐句跑 bash_cmd_writes):改前(7cf37cc6)叫 helper 47083 句、改後 47596 句,新叫到的 513 句裡 helper 判出受管目標的 0 句。"
+        "2026-12-16 第二輪兩面(packages/design-system/ds-canonical/hooks/tests/test_check_substantive_edit_approval_preflight.sh,全支 479 / 479):新增 18x18–18x31 照擋(核對者列的 `\"$f\"x` / `\"$f\"_new` / `\"$f\"'x'` / `\"$f\"\"x\"` / `$f''x` / 字面 for / `/usr/bin/uniq` / `\\uniq`,與同族 printf -v、`$_`、內層 done、`xargs -n2 cp`、`/bin/cp`、`'cp'`);18x32–18x34、18x36–18x39 放行(本體寫到 `\"$TMPDIR/…\"`、done > `\"$TMPDIR/…\"`、迴圈前設好的 `$SP`;grep 樣式裡的 install / truncate、參數位置的 `\"install\"` / `'cp'`);18x35 三萬字帶引號的 heredoc 整支 hook 15 秒內放行;18y1–18y5 端到端(假 repo 裡 variants.ts 與 variants.tsx 並存:真 hook 擋下,同一指令在副本實跑,受管目錄確實被改)。函式層受管目標數(36eb1f56 / 7cf37cc6 / 本版):while read 五句(`\"$f\"x` 等)= 1 / 0 / 1;字面 for `\"$f\"x` = 0 / 0 / 1;`$_`、`$1`、`${!x}`、`printf -v g`、未加引號的 `$(basename $f)` = 0 / 0 / 1;內層 `done > \"$f\"x` = 1 / 0 / 1;`xargs -n2 \\uniq` = 1 / 0 / 1;唯讀對照五句(本體寫 `$TMPDIR`、done > `$TMPDIR`、迴圈前設 `$SP`、xargs grep、xargs basename)= 36eb1f56 有 3 句算寫入、7cf37cc6 與本版都 0。語料(190,974 句不重複指令,bashCommandWriteAnalysis 受管目標):7cf37cc6 → 本版改判 1 句、目標變多 —— 2026-12-04 在 $TMPDIR 寫 `$(basename $f)` 的迴圈,目的地有指令替換、判不出是不是清單裡的檔 → 照算(接受的誤擋;這句當時就被擋過);36eb1f56 → 本版 216 句 = 上一輪的 215 句目標變少(207 句變 0、改前被擋過的 12 句裡 11 句放行)+ 這 1 句。前置篩(同一份語料逐句跑 bash_cmd_writes):改前(7cf37cc6)叫 helper 47083 句、改後 47596 句,新叫到的 513 句裡 helper 判出受管目標的 0 句。",
+        "2026-12-19 hook 包量測後關項(不另開還原放行):本機對話紀錄裡被寫入前核准閘擋下的 1011 個 tool_use(992 個 Bash)用現行分析重放(資料:notes/b168/hook/bl274-replay/ 的 blocked-ids.json、blocked-cmds.json 各 1011 筆),仍判出目標的 412 個、其中在 session 專案裡 229 個;形狀是還原(git checkout / restore / show > 檔)的 51 個,仍有 session 專案目標的 21 個全是副本 / 暫存 / 衝突迴圈(還原形狀的判法沒留檔;規格核對用窄 / 寬兩種判法重現得 40 / 18、74 / 33,在 session 專案裡直接還原同樣 0 個),在 session 專案裡直接還原 0 個 —— 沒有一次是「還原自己剛改的產品檔被誤擋」,開放行只會擴大可繞過面。evidence[17] 的 G-21 指標:草稿 gapBacklogReplace 把 G-21 改成 [BL-497, BL-501](BL-501 = 寫入當下 hook 擋下 / 誤擋次數的帳),不隨本項關閉而刪。"
       ],
-      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-21 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-21 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-275",
@@ -20506,7 +20509,8 @@
         "2026-12-14 包 3 自查:check_propose_without_benchmark.sh:85 的 PROMPT_HARNESS_FRAME_RE 與 scripts/lib/release-consent-language.mjs:80 userVoiceOfPrompt(清單 = release-workflow.json 的 nonUserFrames / nonUserPreambles,BL-014)判的是同一件事 —— 第二份(M23 / M17);預算用完沒改,交回協調者",
         "2026-12-14 包 3 規格核對再驗(notes/b163/spec-check-hook.md 之後的複驗):scripts/data/hook-ci-replay-baseline.json 標「只准縮」,但沒有任何閘擋它變長 —— hook-ci-replay-invariant.mjs:10 只擋名單外的新違規、要求縮掉已不紅的格;--update-baseline(:581–592)把新違規寫進名單一起提交重播就綠;defense-health.mjs:236 FROZEN_LIST_FILES 只放 gate-reachability-baseline 與 goal-coverage,frozen-list-due.mjs 只看到期日,ci.yml:4211 只有註解。價值閘:user 看不到、CI 不紅、user 沒要求 → 不修,記在這裡(與本項「release:status 逐支列出既有違規」同一處可一起接)",
         "2026-12-14 合回後 CI 紅與修正:41090ec4 把 check_file_size_budget.sh 改成「這次寫入讓它變長才出聲」,packages/governance/test/provider-adapter-generator.test.mjs:721–746 的範例仍是「原樣重寫 item-anatomy.spec.md」→ 新規則下不出聲、JSON.parse 拿到空字串;83c0c975 起 CI「Governance control plane」紅(4341eb36 同)。a75f3115 改成兩面:原樣重寫兩個 provider 都不出聲 + 在正文多寫一行(檔尾「## 被引用(auto-maintained」段不計手寫量,接在檔尾的一行會被排除)走只提醒那條、兩個 provider 各自翻成原生欄位;現行 hook exit 0、換回 41090ec4^ 的 hook exit 1(紅在「unchanged stays silent」)。經過:包 3 收據(rev6 tmp/receipt-hook.json)[28] Governance control-plane suites 是環境前提不成立的 SKIP(工具設計 = 由 CI 判,沒驗 ≠ 過);合回 44c28bae 只抽跑 bash -n / owner-claims / sync-ds-canonical / gate-reachability / hooks:test,沒補跑這一步;推送後協調者讀 4341eb36 的 CI 時還在 pending(0 failing),沒有再讀回,83c0c975 的紅隔約兩小時、由 parity 包收據撞到才發現。價值閘:CI 紅(②)已修;不加新閘 —— 工具已把 SKIP 交給 CI,漏的是協調者「推送 → 讀回 CI」沒讀到終局(work-process.md「合回點」),照流程做到底即可。",
-        "2026-12-19 0.1.0-beta.168 skills 包 /governance-health §2e(E-10):官方 hooks 文件寫 hook 輸出上限 10,000 字、超過只給 2,000 字預覽;實測 session_start_governance_check.sh 輸出 424 字,其他 hook 沒量"
+        "2026-12-19 0.1.0-beta.168 skills 包 /governance-health §2e(E-10):官方 hooks 文件寫 hook 輸出上限 10,000 字、超過只給 2,000 字預覽;實測 session_start_governance_check.sh 輸出 424 字,其他 hook 沒量",
+        "2026-12-19 hook 包 (2) 落地(commit 46de9569d):check_propose_without_benchmark.sh 的問句 / 額度 / M26 判斷改讀 release-consent-language.mjs userVoiceOfPrompt(CLI --user-voice;第二份框判斷刪掉),release-workflow.json nonUserPreambles 補「Another Claude session sent a message:」(本機紀錄 1556 筆以它開頭;[Subagent hand-back] 775 筆都在 <agent-message> 框內、已由 nonUserFrames 剝掉)。同族全掃:3611 則只有框的 prompt 裡舊寫法會注入 M26 7 次、額度 5 次。兩面對照:測試 43–50b(含拿掉前言 / 換成舊判斷的壞副本 → 紅)。(1) 歸 readers 包。"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-21 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
@@ -20602,7 +20606,8 @@
       "suggestion": "寫入那一半已做、改從對話紀錄讀,不開遙測窗(0.1.0-beta.168 writers 包:agent-token-readback 記 packages[].preToolStops / coordinator.preToolStops)。剩下讀者:拿帳本的擋下帳(每支 blocks 與擋下後 retried / switched / acted / rewordOnly / noReply)判哪支值得留、誤擋多少,產生擋下 / 零擋下名單交 /knowledge-prune D2;9 支動作守門 hook 沒有 CI 那一份,不得當成只是加速器",
       "evidence": [
         "2026-12-13 BL-488 研究報告第二版 T11(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 第 5 節第 4 點、C12、第 8 節 T11);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])",
-        "2026-12-19 0.1.0-beta.168 writers 包(commit 3c28dce65):agent-token-readback.mjs —— 擋下 = 對話紀錄 user 訊息裡 is_error 的 tool_result「PreToolUse:<工具> hook error: [command hook N]: <stderr>」;是哪一支 = identifyPreToolHook(擋下文字寫了登記名 → 那一支;否則第一行原文出現在恰好一支已登記 PreToolUse hook 的原始碼 → 那一支;其餘 unidentified,不猜);擋下後那一步 preToolOutcomeFor(同工具同對象 retried,Bash 詞重疊 ≥ 0.5 算同一件事;換工具做同一件事 switched;做別的 acted;只有文字 rewordOnly;沒回覆 noReply),與結束前檢查擋下帳同一套「下一輪做了什麼」判法;fork 子代理抄來的父代理擋下以 uuid 去重。帳本形狀 { <hook 名>: { blocks, retried, switched, acted, rewordOnly, noReply, fresh } },validateLedger 驗(五種相加 = blocks);舊筆沒有這一欄 = 量不到。本機 881 份對話紀錄實跑:擋下 1208 次、認得出 1178 次(30 次 unidentified,其中 28 次是 governance verifier 的「❌ hook: FAIL」輸出);check_substantive_edit_approval_preflight 743 次(retried 152、switched 143、acted 448)、check_bash_command_shape 307 次(retried 185、switched 3、acted 119)。測試兩面(test-agent-token-readback.mjs):認得擋下 / 指令自己失敗不算、三種認法各一格 + 沒有 hook 原文 → 認不出、判定表 8 格、累加與 fork 去重、沒有擋下 → 沒有這一欄的假列。M37:retried 只知道「改了輸入再試」,改的是實質還是說法量不到 —— 是下限,不是誤擋率本身。讀者那一半(誤擋判讀、去留名單)接手 = readers 包 pkg/b168-readers"
+        "2026-12-19 0.1.0-beta.168 writers 包(commit 3c28dce65):agent-token-readback.mjs —— 擋下 = 對話紀錄 user 訊息裡 is_error 的 tool_result「PreToolUse:<工具> hook error: [command hook N]: <stderr>」;是哪一支 = identifyPreToolHook(擋下文字寫了登記名 → 那一支;否則第一行原文出現在恰好一支已登記 PreToolUse hook 的原始碼 → 那一支;其餘 unidentified,不猜);擋下後那一步 preToolOutcomeFor(同工具同對象 retried,Bash 詞重疊 ≥ 0.5 算同一件事;換工具做同一件事 switched;做別的 acted;只有文字 rewordOnly;沒回覆 noReply),與結束前檢查擋下帳同一套「下一輪做了什麼」判法;fork 子代理抄來的父代理擋下以 uuid 去重。帳本形狀 { <hook 名>: { blocks, retried, switched, acted, rewordOnly, noReply, fresh } },validateLedger 驗(五種相加 = blocks);舊筆沒有這一欄 = 量不到。本機 881 份對話紀錄實跑:擋下 1208 次、認得出 1178 次(30 次 unidentified,其中 28 次是 governance verifier 的「❌ hook: FAIL」輸出);check_substantive_edit_approval_preflight 743 次(retried 152、switched 143、acted 448)、check_bash_command_shape 307 次(retried 185、switched 3、acted 119)。測試兩面(test-agent-token-readback.mjs):認得擋下 / 指令自己失敗不算、三種認法各一格 + 沒有 hook 原文 → 認不出、判定表 8 格、累加與 fork 去重、沒有擋下 → 沒有這一欄的假列。M37:retried 只知道「改了輸入再試」,改的是實質還是說法量不到 —— 是下限,不是誤擋率本身。讀者那一半(誤擋判讀、去留名單)接手 = readers 包 pkg/b168-readers",
+        "2026-12-19 hook 包:BL-274 關項,依它 evidence[17] 把目標缺口 G-21「寫入當下會擋的 hook 擋了幾次、誤擋幾次沒有帳」改由本項(與 BL-497)接手(草稿 gapBacklogReplace)。"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-21 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
@@ -29294,7 +29299,8 @@
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-21 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 169 版。判只記:只約束 AI 自己的回覆用字、不判授權,user 看不到、CI 不紅、user 沒要求;stop_self_audit 改讀排隊訊息要動回合切片(marks),會移動每支 Stop hook 的判定範圍,要另外量",
       "suggestion": "(1) stop_self_audit 一族:回合切片照舊,只在「讀 user 說了什麼」的地方改用 governance_human_texts(本版已收排隊訊息);(2) check_propose_without_benchmark:UserPromptSubmit 當下讀不到這一則的來源欄位(同 cronconsent 的實測),改成只在 prompt 帶 harness 框或 prompt_id 對到 user 那一則時注入;兩面",
       "evidence": [
-        "2026-12-18 consent 補掃第 36–45 列"
+        "2026-12-18 consent 補掃第 36–45 列",
+        "2026-12-19 hook 包 (2) 落地(commit 46de9569d,與 BL-497 (2) 同一支 hook 併做):UserPromptSubmit 當下讀不到 prompt 來源欄位,改判「這則 prompt 等於同一份對話紀錄裡某個 CronCreate 的 input.prompt」(去頭尾空白比)→ 排程提示,不注入問句 / 額度 / M26。實測:51/51 則排程提示對得到、user 1650 則 0 則誤認;舊寫法對排程回合注入問句 1 次、額度 1 次。(1) 是 stop_self_audit.sh 一族,不同支 hook、不同判斷、不在 hook 包檔案邊界,本包沒做。"
       ],
       "goalLink": {
         "block": "quality",
@@ -29667,7 +29673,7 @@
       "id": "BL-714",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "rootCause": "product-ui-audit-registered-as-defense-but-on-demand",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何不能168發?」並要求檢查「永遠自動…收斂到極致…舉一反三…最有效率」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」。原排 169 的理由不成立:168 候選版還沒驗(ds-changes.json candidate 為 null)、通知產品可在出貨前做、產品已自擋 G1–G4 / U1 所以多數新規則不會讓產品 CI 紅;與表格那條最長的路並行,不拉長 168。)",
@@ -29696,9 +29702,13 @@
         "2026-12-19 reg 包規格核對(notes/b168/reg/reg-review.md 2.1 ③ 與 N2,記追蹤):登記的 10 筆缺口裡 4 筆拿掉 gaps 也不會紅 —— spacing-tier-semantic 的 product-judgment(DS 端有判斷者)、field-width-misuse 的 product-judgment(protected 類)、avatar-anatomy-misuse 的 row-raw-avatar(同一類還有另一筆缺口)、downstream-install-upgrade-broken 的 shipped-check-timeout(protected 類);規則 ② 只在「沒有判斷者」時才逼人登記,拿掉缺口要靠人(reg 草稿 G4 判部分、指到本項)。",
         "同族併入(eng32c 原佔號 BL-NEW-2):產品用合法的字級 token 但層級選錯(頁面標題用 text-body、內文用 text-h3)沒有自動檢查:看文字判不出,要判斷",
         "同族建議(eng32c):併進 BL-714 的機械觸發 AI 檢查(字級層級與間距親疏級同類:合法 token 用錯層級)。",
-        "2026-12-19 包 eng32c 覆蓋表(scripts/data/consumer-uiux-coverage.json)typography 族的缺口原本只寫「無待辦」理由(0.1.0-beta.168 規格核對 N3 / G5),改指本項;代理語料曝露量見 notes/b168/eng32c/eng32c-gaps-ranking-full.md。同根:合法 token 用錯層級 = 要判斷,與 BL-714 的間距親疏級同一種判法。"
+        "2026-12-19 包 eng32c 覆蓋表(scripts/data/consumer-uiux-coverage.json)typography 族的缺口原本只寫「無待辦」理由(0.1.0-beta.168 規格核對 N3 / G5),改指本項;代理語料曝露量見 notes/b168/eng32c/eng32c-gaps-ranking-full.md。同根:合法 token 用錯層級 = 要判斷,與 BL-714 的間距親疏級同一種判法。",
+        "2026-12-19 hook 包 (a) 落地:出貨 check_fork_product_quality.sh 加 Stop 分支(commit e62e55564)—— 這一輪畫面檔(apps 底下的 tsx / css)有改動(比 origin/main 合併基底,含未追蹤;story / test / spec 不算)→ 要 governance/product-ui-audit/receipt.json 的 fingerprint 等於這份改動的指紋、report 存在且寫出每個改到的檔;缺 → 結束前擋一次(同一份改動只擋一次,改動再變再擋)。build-fork-governance 支援 additionalRuntimeContracts、fork manifest hooks.Stop 多這一支;gate-reachability 把 fork manifest 登記的 hook 算觸發面,skill:product-ui-audit 改 ai-mechanical / T5、catches 8 個判斷類,拿掉 evidence[6]–[14] 九筆缺口鍵(registry gaps 10 → 1,剩 downstream-install-upgrade-broken/shipped-check-timeout 不屬本項)。audit-checks.md「判斷類逐類判」把 evidence[3] 三種一般寫法(Toast 擋、選取色當一般底、bg-muted)與 evidence[16] 字級層級列進稽核範圍。兩面對照:fork 副本拿掉「/product-ui-audit」→ gate 紅並指名 skill:product-ui-audit;test-fork-governance 8 格含對照組。",
+        "2026-12-19 hook 包 row-raw-avatar 落地(commit d1b6502cb):check_sidebar_avatar_canonical.sh(SHIP_AS_IS,DS 與產品同一份)加 r3 —— 列元素裡直接寫 <Avatar → 擋;SidebarHeader 內不算、@row-avatar-ok 逐處豁免;全庫 tsx 掃描 3 處命中都在 DS 實作 / 刻意 fixture(範圍外),stories 與產品畫面 0 處。item-anatomy.spec.md「列裡怎麼放頭像和圖示」括號「(現無機械閘,靠 review)」同包改成實況(commit c6a728ccf)。",
+        "2026-12-19 hook 包規格核對必修 2(commit dc355df8f):出貨覆蓋表 scripts/data/consumer-uiux-coverage.json 原本有 8 筆缺口指本項(寫「兜底 product-ui-audit 只在 user 叫」,本項 (a) 之後不實)。spacing / typography / color-semantics / param-size-bypass / container-size / component-selection / interaction-state / icon-media 8 族各加出貨 check_fork_product_quality.sh 的 Stop 收據(covers 寫逐類判那一列指的規格),icon-media 另加 check_sidebar_avatar_canonical.sh r3;8 筆缺口拿掉,沒補到的兩塊改指 BL-717(顏色語意:逐類判只看 color.spec.md 的選取色與 bg-muted;元件選用:逐類判只含 handcraft-header-tabs / toast-usage-misuse)。costs.hooks:check_fork_product_quality.sh Stop 7 次中位 253 毫秒;check_sidebar_avatar_canonical.sh 加 r3 後同負載交錯量 116 → 142 毫秒。consumer-uiux-coverage.mjs 認出貨 hook 改用出貨檔名(REPLACE 類的 sourceHook 是被取代的 DS hook 名,認不到 check_fork_product_quality.sh);兩面對照:改回 sourceHook → 8 筆「不在出貨清單」紅,還原 → 綠。本項改 done 的副本跑 consumer-uiux-coverage-invariant.mjs 主判定與 --selftest(30 格)都 exit 0。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-715",
@@ -29783,7 +29793,10 @@
         "2026-12-19 規格核對記追蹤(eng32c-review.md N5):ds-api「元件本身」一律算自動防線(resolveDefense),motion / elevation 這類產品自己寫的動畫與層級因此永遠不顯示 none;ds-api 的 covers 應只蓋元件內部的條文(與必修 1 同根,修正後 z-index / motion 兩塊缺口已開 BL-732)。",
         "2026-12-19 規格核對記追蹤(eng32c-review.md N6):--json 只有族層級的成員與條文數,沒有逐條條文 → 族的對照,核對者重算要自己寫腳本。",
         "2026-12-19 規格核對第二輪(notes/b168/eng32c/eng32c-review2.md T1–T4):ds-builtin 仍收 7 條產品規則(#153 / #787 / #846 / #955 / #1948 / #2666 / #3026,約 3%);not-product 沒有產品字眼 exclude,產品句提到 story 或放在「範例」標題下會被它默默收走,selftest 9c 只測兩族一起改回;約 3 條治理句進了產品族、6 條後設句改歸 ds-builtin;「規格核對修正」那一筆原寫「兜底族不再吞產品規則」說過頭,已照 T4 改成「大幅收窄」。",
-        "2026-12-19 reg 包規格核對(notes/b168/reg/reg-review.md 2.1 ② 與 N1,記追蹤):失效類別表的判斷者規則不分 DS 端 / 產品端 —— spacing-tier-semantic 有 DS 端機械觸發的判斷者,所以它的產品端缺口 product-judgment 拿掉 gaps 也不會紅;產品端有沒有防線的權威讀數在本項的覆蓋表(scripts/data/consumer-uiux-coverage.json;reg 草稿 G9 判部分、指到本項)。"
+        "2026-12-19 reg 包規格核對(notes/b168/reg/reg-review.md 2.1 ② 與 N1,記追蹤):失效類別表的判斷者規則不分 DS 端 / 產品端 —— spacing-tier-semantic 有 DS 端機械觸發的判斷者,所以它的產品端缺口 product-judgment 拿掉 gaps 也不會紅;產品端有沒有防線的權威讀數在本項的覆蓋表(scripts/data/consumer-uiux-coverage.json;reg 草稿 G9 判部分、指到本項)。",
+        "2026-12-19 hook 包(BL-714 關項,規格核對必修 2,commit dc355df8f):覆蓋表兩塊判斷半邊改由本項接(本項 suggestion (3)「要判斷的類別改成機械條件觸發(接 BL-714),不留「user 叫才跑」」)—— color-semantics:產品端結束前收據的逐類判(product-ui-audit references/audit-checks.md「判斷類逐類判」)只看 color.spec.md 的選取色與 bg-muted,其他規格的語意色規則(danger 只給破壞性動作、各元件自己的狀態色)沒有判斷者,族內 54 份規格沒有自動防線管;component-selection:逐類判只含 handcraft-header-tabs 與 toast-usage-misuse,其他元件規格「何時用 / 何時不用 / 禁止事項」選錯元件(近親互換)不在逐類範圍,族內 75 份規格沒有自動防線管。",
+        "2026-12-19 hook 包記追蹤(價值閘:不是 user 看得到的錯、CI 不紅、user 沒要求 → 不另開項,記在本項):覆蓋表引的 Stop 收據防線只綁出貨 hook 的收據那一行,逐類判表的每一列(audit-checks.md「判斷類逐類判」)沒有機器對齊 —— 表裡拿掉一列、或 failure-class-registry.json 的 skill:product-ui-audit catches 與表的列不一致,覆蓋表與失效類別表都不會紅;字級層級那一列在 registry 沒有類別(表上寫成「(字級層級)」),連失效類別表的判斷者規則都管不到它。",
+        "check_sidebar_avatar_canonical.sh:231 註解與 consumer-uiux-coverage-invariant.mjs:115 selftest 標題仍寫 product-judgment 缺口 / product-ui-audit 只在 user 叫,BL-714 (a) 後不實,下次動這兩檔時順手改"
       ],
       "source": [
         {
@@ -31205,6 +31218,24 @@
       ],
       "goalLink": {
         "none": "合回工具的誤判,不屬目標缺口表任一組成"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-764",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "approval-target-outside-session-project",
+      "title": "寫入前核准閘把 session 專案以外的暫存路徑也當受管檔:isGovernedApprovalTarget 只看路徑裡有沒有「apps 或 packages/design-system/src 底下的 tsx / ts / css」,目標在 scratchpad(專案外的暫存資料夾)也擋(EXACT_UI_UX_TARGET_BINDING_MISSING),連指令文字裡只是提到這種路徑也擋",
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;測試夾具改在測試程式裡建、文字改寫就能避開,不擋工作)",
+      "valueGate": "recordOnly",
+      "suggestion": "受管判斷先問「這個目標在不在任何一份本 repo 的工作樹裡」(session 專案、它的 worktree / 副本照擋),都不在才放行;指令文字裡只是提到路徑(heredoc 內文、字串)不算寫入目標。要有兩面對照:scratchpad 底下的畫面檔路徑放行、副本 /private/tmp/<副本>/ 底下的照擋。",
+      "evidence": [
+        "2026-12-19 hook 包:在 scratchpad 建畫面檔測試夾具兩次被擋(變數 cd 與 scratchpad 絕對路徑兩種寫法),寫交件草稿的指令因 heredoc 內文提到那個夾具路徑又被擋一次;都沒有繞,夾具改在 scripts/tests/test-fork-governance.mjs 執行時建,草稿內文改寫成不帶路徑。packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs isGovernedApprovalTarget 的式子不看路徑在不在專案裡。"
+      ],
+      "goalLink": {
+        "none": "這是寫入前核准閘一種誤擋的修正,不是「擋了幾次、誤擋幾次」的帳(帳由 BL-501 接,G-21);不對應其他組成"
       },
       "verifiedAt": "2f991b841"
     }

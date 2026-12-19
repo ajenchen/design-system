@@ -38712,6 +38712,57 @@
           "at": "2026-12-19T19:00:54.302Z"
         },
         {
+          "pkg": "hook",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "滿足",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 4,
+            "c": 3
+          },
+          "consumerImpact": {
+            "files": 30,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": 1000000,
+            "wallMinutes": 180,
+            "governanceSharePercent": 100,
+            "source": "AI 事後推估,不是派工時的預算:hook 包派工時 budget 還不是必填,協調者在 notes/b168 與 93f21afb session 紀錄找不到實作派工單的預算句;代理數 = 實作 1 + 規格核對 1(再驗同一位),牆鐘照 hook-handin-report.md 兩輪交件時間估"
+          },
+          "review": {
+            "reports": 2,
+            "overreach": null,
+            "reason": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/hook/hook-review.md:沒寫「做多 N 處」;/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/hook/hook-recheck.md:沒寫「做多 N 處」"
+          },
+          "at": "2026-12-19T20:22:12.674Z"
+        },
+        {
           "pkg": "local-checks",
           "goals": {
             "G1": "滿足",
