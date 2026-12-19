@@ -18,7 +18,7 @@
 //   (4) Field 填滿 cell 高度(1px 容差於 cell.border-r)
 //   (5) No-resize column ≥ meta.width
 //
-// 改 columnSizeStyle / 切 layout 必跑此 script,fail → exit 1 阻 commit。
+// 改 columnSizeStyle / 切 layout 由 PR CI 的 verify-browser-datatable 跑此 script(fail → exit 1,該 job 紅);pre-commit 只提醒、不跑(BL-742)。
 // Run: `npm run test:datatable-invariants` 或 `node scripts/gates/browser/data-table-invariants.mjs [--build=<storybook 建置目錄>]`
 
 // 2026-09-07:儲存格選擇器一律用 `:is([role="cell"], [role="gridcell"])` ——

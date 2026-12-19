@@ -1465,8 +1465,7 @@
    "reason": "T4",
    "retire": "commit 前這一份只是本機加速器(可 --no-verify 跳過,不是信任邊界);PR 上同一件事的那幾支退場時一起退",
    "implementedBy": [
-    "scripts/gates/static/governance-build-graph.mjs",
-    "scripts/gates/browser/data-table-invariants.mjs"
+    "scripts/gates/static/governance-build-graph.mjs"
    ]
   },
   {

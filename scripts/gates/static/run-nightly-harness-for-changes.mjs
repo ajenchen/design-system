@@ -5,13 +5,16 @@
  * @gate-contract
  *   保證: 夜間 Governance harnesses 才跑、ci.yml 沒有任何一步點名的 harness 測試裡,import 閉包或它自己寫名字跑的腳本(spawnedScripts)
  *        碰到這次改動的每一支,都在 PR 上用夜間同一套環境(與夜間執行器同一支 prepareIsolatedHarnessEnvironment:拿掉憑證、隔離 HOME / TMP、帶入外層驗過的 Playwright 瀏覽器快取、
- *        GOVERNANCE_HARNESS_ACTIVE=1,suite 成員另帶 SUITE_ACTIVE)跑過一次;留夜間的只有 NIGHTLY_ONLY
- *        逐支附理由的那幾支(名字在 fast deterministic scope 禁列、或要已裝的 provider CLI)與 core lane 單支預算超過 lane 預設的那幾支
- *        (nightlyOnlyRemainder,理由由 inventory 算出),名單外的新成員預設是候選;留夜間的被改動碰到 → 印 ::warning 指名(PR 看得到
- *        「這次的改動要等夜間才知道」,BL-743),結束碼不變。
+ *        GOVERNANCE_HARNESS_ACTIVE=1,suite 成員另帶 SUITE_ACTIVE)跑過一次 —— 只限候選:逐支執行的 suite 成員、direct、core lane 單支預算
+ *        放得進 PR 的 meta-test。其餘夜間才跑、ci.yml 沒點名的每一支都在留夜間清單(nightlyOnlyRemainder):NIGHTLY_ONLY 逐支附理由的那幾支
+ *        (名字在 fast deterministic scope 禁列、或要已裝的 provider CLI)、core lane 單支預算超過 lane 預設的、瀏覽器 lane(browser-1…6,
+ *        storybook: lane-build)的全部成員(理由由 inventory 算出;PR 這一格不建 Storybook)。留夜間的被改動碰到 → PR 不跑它,只在第 0 格
+ *        印 ::warning 指名(PR 看得到「這次的改動要等夜間才知道」,BL-743),結束碼不變。新成員:suite / direct / core lane 的預設是候選,
+ *        瀏覽器 lane 的預設在留夜間清單;兩份都不收的只有整包執行的 suite(canonical-hook-behavioral = run-all.sh,hook 測試 PR 在 hooks job 依改動跑)。
  *   紅: 挑到的任一支 exit 非 0 / 逾時(單支上限照 inventory)→ 印 ::error 指名那一支並 exit 1;拿不到改動範圍(沒有 origin/main 等)→ exit 2,
  *        不當成「沒改到東西」;job 宣告 GOVERNANCE_BROWSER_REQUIRED=1 卻解析不到 lock 對得上的瀏覽器快取 → exit 2。對照組(scripts/tests/gates/static/test-ci-steps-for-changes.mjs (五)):改到候選閉包裡的模組 → 挑到它(真 repo 逐支驗,
- *        另有只認測試檔本身的寫法挑不到的對照);161 讀回紅的那幾支各自是候選或在 NIGHTLY_ONLY;把禁列名字的成員從 NIGHTLY_ONLY 拿掉
+ *        另有只認測試檔本身的寫法挑不到的對照);161 讀回紅的那幾支各自是候選或在 NIGHTLY_ONLY;改到瀏覽器 lane 成員的閉包 → 留夜間清單點名它
+ *        (對照組:修前的留夜間清單不收瀏覽器 lane、點名不到;改閉包外的檔不點名);把禁列名字的成員從 NIGHTLY_ONLY 拿掉
  *        → 指名它並紅(2026-12-08 實測 exit 1);BL-743 的兩個實例:只改 hooks/tests/run-all.sh → 挑中 test-hook-test-fixture-guard-invariant
  *        (38c6e99db 那一型;修前候選不收它、閉包也不含 run-all.sh),只改 build-fork-governance.mjs → 留夜間清單點名 test-governance-build-graph(51e41e6eb 那一型)。
  *   綠: 挑到的每一支都綠(或這次改動沒碰到任何候選的閉包 → 印「挑到 0 支」綠);對照組:只改閉包外的檔 → 不挑、留夜間清單不點名;
@@ -41,8 +44,11 @@
  *   BL-743 回放(2026-12-19,0.1.0-beta.168 整合分支 2f991b841..2bd587149 的 489 個非合併 commit,逐 commit 用它自己的改動):
  *   修前候選 85 支,每個 commit 挑到中位數 0、九成位數 5、最多 36 支;修後候選 131 支,中位數 0、九成位數 5、最多 79 支,
  *   留夜間被碰到而印提醒的 commit 69 個;38c6e99db 修前挑 0 支、修後挑中 fixture-guard,51e41e6eb 修後點名 test-governance-build-graph。
- *   已知漏的方向(仍要等夜間):只改資料檔(JSON)而測試是靠路徑讀它、測試用變數組出檔名才跑的腳本。
- *   留夜間的(NIGHTLY_ONLY 與單支預算超過的)用同一個挑法判有沒有被碰到,碰到只印 ::warning(nightlyOnlyRemainder + selectNightlyHarness)。
+ *   已知漏的方向(仍要等夜間、PR 也不點名):只改資料檔(JSON)而測試是靠路徑讀它、測試用變數組出檔名才跑的腳本、
+ *   以 `../` 開頭的相對路徑字面讀到的檔(spawnedScripts 只認完整路徑或檔名;例 test-audit-a11y.mjs 讀 '../../../gates/browser/audit-a11y.mjs')。
+ *   留夜間的(NIGHTLY_ONLY、core lane 單支預算超過的、瀏覽器 lane 成員)用同一個挑法判有沒有被碰到,碰到只印 ::warning
+ *   (nightlyOnlyRemainder + selectNightlyHarness)。瀏覽器 lane 回放(2026-12-20 規格核對,同一段 489 個 commit):96 個 commit 碰到
+ *   瀏覽器 lane 成員至少一支,每個 commit 碰到的支數中位數 0、九成位數 1、最多 114 —— 只多印提醒,PR 跑的支數不變。
  * 改到的檔:PR = 與 origin/main 的合併基底到 HEAD(ci-steps-for-changes 的 changedFiles);HEAD 就在 origin/main 上(push 到 main)
  *   = HEAD^..HEAD;--base=<ref> / --files=a,b 覆寫。拿不到 origin/main = 量具失效(exit 2),不當成「沒改到東西」。
  * 執行:逐支循序(夜間也是循序;有些測試會在 repo 裡寫暫存檔,並行會互相干擾)、環境照夜間(prepareNightlyHarnessEnvironment →
@@ -131,8 +137,9 @@ function coreLaneMembers(inventory, nightlyOnlyPairs) {
 }
 
 /**
- * 留夜間、PR 不跑的夜間成員(BL-743):NIGHTLY_ONLY(逐支手寫理由)+ core lane 單支預算超過 lane 預設的(理由由 inventory 算)。
- * ci.yml 已點名的不算(PR 本來就跑)。回 [{ path, reason }](依 path 排序);CLI 用 selectNightlyHarness 判有沒有被這次改動碰到,碰到印 ::warning。
+ * 留夜間、PR 不跑的夜間成員(BL-743):NIGHTLY_ONLY(逐支手寫理由)+ core lane 單支預算超過 lane 預設的 + core 以外每條 lane 的成員
+ *(瀏覽器 lane,storybook: lane-build;理由都由 inventory 算)。ci.yml 已點名的、與候選重複的不算(PR 本來就跑)。
+ * 回 [{ path, reason }](依 path 排序);CLI 用 selectNightlyHarness 判有沒有被這次改動碰到,碰到印 ::warning。
  */
 export function nightlyOnlyRemainder({ inventory, nightlyOnlyPairs, ciCommandText, exclusions = NIGHTLY_ONLY }) {
   const coreMembers = coreLaneMembers(inventory, nightlyOnlyPairs)
@@ -143,6 +150,15 @@ export function nightlyOnlyRemainder({ inventory, nightlyOnlyPairs, ciCommandTex
   for (const c of coreMembers) {
     if (c.fits || out.has(c.path)) continue
     out.set(c.path, { path: c.path, reason: `core lane 單支預算 ${c.budgetMs / 1000} 秒超過預設 ${core.memberTimeoutMs / 1000} 秒(harness-source-inventory.json memberTimeoutOverrides),PR 分格裝不下,照 rule-placement.md「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份」` })
+  }
+  // core 以外的 lane(瀏覽器 lane 1–6):夜間先建 Storybook 才跑,PR 這一格不建 —— 全部留夜間,被碰到時點名(2026-12-20 規格核對:116 支以前 PR 不跑、也不提醒)
+  const candidatePaths = new Set(nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciCommandText, exclusions }).map((c) => c.path))
+  for (const lane of inventory.pairedMeta?.lanes ?? []) {
+    if (lane.id === 'core') continue
+    for (const path of lane.members ?? []) {
+      if (out.has(path) || candidatePaths.has(path)) continue
+      out.set(path, { path, reason: `${lane.id} lane 成員(storybook: ${lane.storybook ?? '未宣告'}),夜間先建 Storybook 才跑;PR 這一格只收不需建置的 core lane,照 rule-placement.md「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份」` })
+    }
   }
   return [...out.values()].filter((c) => !mentionedIn(ciCommandText, c.path)).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
 }
