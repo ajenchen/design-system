@@ -91,14 +91,23 @@ const FOLLOWUP_RE = /為何|為什麼|為啥|怎麼又|又要我|還要我|要�
 export const looksLikeFollowup = (text) => FOLLOWUP_RE.test(String(text ?? ''))
 // @value-source: governance/backlog/README.md 「理由至少 4 個字」
 const NOT_FOLLOWUP_MIN = 4
-// 非任務標記的確認寫在某一項 evidence、指名是哪一則(unnamedFollowupMarks):`<前綴>nonTaskPrompts[N] <理由>`。
-const MARK_REF_RE = /nonTaskPrompts\[(\d+)\]/g
+// 非任務標記的確認寫在某一項 evidence、指名是哪一則(unnamedFollowupMarks):`<前綴>nonTaskPrompts[N] <理由>`;
+// 指名只認緊接前綴的那一串(可連寫幾則:nonTaskPrompts[32]、nonTaskPrompts[33]),理由裡順帶提到的別則不算確認它。
+const MARK_LEAD_RE = /^\s*((?:nonTaskPrompts\[\d+\][、,\s]*)+)/
 const FOLLOWUP_MARK_PREFIX = `${FOLLOWUP_MARKER}:`
+/** 一條 evidence 若是非任務標記的確認:回 { judgement, indexes, rest };不是 → null。 */
+function markConfirmation(line) {
+  if (typeof line !== 'string') return null
+  const prefix = [NOT_FOLLOWUP_PREFIX, FOLLOWUP_MARK_PREFIX].find((p) => line.startsWith(p))
+  const lead = prefix ? MARK_LEAD_RE.exec(line.slice(prefix.length)) : null
+  if (!lead) return null
+  return { judgement: prefix === NOT_FOLLOWUP_PREFIX ? 'not' : 'followup', indexes: [...lead[1].matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])), rest: line.slice(prefix.length + lead[0].length).trim() }
+}
 /** 一項的確認結果:'followup' / 'not' / null(還沒確認)。指名非任務標記的那種確認是那一則標記的,不算這一項自己的。 */
 export function followupJudgement(item) {
   const evidence = item?.evidence ?? []
   if (evidence.includes(FOLLOWUP_MARKER)) return 'followup'
-  if (evidence.some((e) => typeof e === 'string' && e.startsWith(NOT_FOLLOWUP_PREFIX) && !/nonTaskPrompts\[\d+\]/.test(e) && e.slice(NOT_FOLLOWUP_PREFIX.length).trim().length >= NOT_FOLLOWUP_MIN)) return 'not'
+  if (evidence.some((e) => typeof e === 'string' && e.startsWith(NOT_FOLLOWUP_PREFIX) && !markConfirmation(e) && e.slice(NOT_FOLLOWUP_PREFIX.length).trim().length >= NOT_FOLLOWUP_MIN)) return 'not'
   return null
 }
 /**
@@ -112,12 +121,9 @@ export function unnamedFollowupMarks(doc) {
   const confirmed = new Map()
   for (const item of doc.items ?? []) {
     for (const line of item.evidence ?? []) {
-      if (typeof line !== 'string') continue
-      const prefix = [NOT_FOLLOWUP_PREFIX, FOLLOWUP_MARK_PREFIX].find((p) => line.startsWith(p))
-      if (!prefix) continue
-      const body = line.slice(prefix.length)
-      if (body.replace(MARK_REF_RE, '').trim().length < NOT_FOLLOWUP_MIN) continue
-      for (const m of body.matchAll(MARK_REF_RE)) if (!confirmed.has(Number(m[1]))) confirmed.set(Number(m[1]), { judgement: prefix === NOT_FOLLOWUP_PREFIX ? 'not' : 'followup', by: item.id })
+      const c = markConfirmation(line)
+      if (!c || c.rest.length < NOT_FOLLOWUP_MIN) continue
+      for (const index of c.indexes) if (!confirmed.has(index)) confirmed.set(index, { judgement: c.judgement, by: item.id })
     }
   }
   const out = []
