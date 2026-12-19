@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-19T14:32:29.422Z"
+    "generatedAt": "2026-12-19T16:49:02.017Z"
   },
   "components": {
     "accordion": {
@@ -2115,7 +2115,11 @@
     "widthcontainer": {
       "tiers": {
         "展示": [
-          "design-system-components-widthcontainer-展示--settings-page-and-panel"
+          "design-system-components-widthcontainer-展示--settings-page-and-panel",
+          "design-system-components-widthcontainer-展示--wide-dialog-page",
+          "design-system-components-widthcontainer-展示--wide-dialog-page-open",
+          "design-system-components-widthcontainer-展示--sheet-body-open",
+          "design-system-components-widthcontainer-展示--popover-body-open"
         ],
         "設計規格": [
           "design-system-components-widthcontainer-設計規格--overview",
@@ -2127,10 +2131,14 @@
           "design-system-components-widthcontainer-設計原則--usage-guidance"
         ]
       },
-      "openSnapshotIds": [],
+      "openSnapshotIds": [
+        "design-system-components-widthcontainer-展示--wide-dialog-page-open",
+        "design-system-components-widthcontainer-展示--sheet-body-open",
+        "design-system-components-widthcontainer-展示--popover-body-open"
+      ],
       "exception": null
     }
   },
   "totalComponents": 71,
-  "totalStories": 1214
+  "totalStories": 1218
 }
