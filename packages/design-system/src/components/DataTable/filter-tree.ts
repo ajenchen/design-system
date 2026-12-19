@@ -231,10 +231,12 @@ function prepareCondition(c: FilterCondition): PreparedCondition {
  *
  *   const tree = useState<FilterTree>(createEmptyFilterTree('flat'))
  *   <DataTable tableOptions={{
- *     state: { globalFilter: tree },
+ *     state: { globalFilter: isFilterTreeActive(tree) ? tree : undefined },
  *     onGlobalFilterChange: setTree,
  *     globalFilterFn: (row, _, t: FilterTree) => evaluateTree(t, row.original),
  *   }} />
+ *
+ * 沒有生效條件時交 `undefined`、不交空的樹:表格引擎看到有值,每次資料變動都把每一列過一遍篩選(2026-12-19;送出一格編輯同機少 1–3ms)。
  */
 // any-allow: row-generic — TanStack row.original 是 generic,filter eval 跨 type 必走 any
 export function evaluateTree(tree: FilterTree, row: any): boolean {

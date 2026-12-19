@@ -8,12 +8,13 @@
  * @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「取值順序(每個鍵)= `labels` → I18nProvider 的 `agent-panel` 那一組」 sha:9b34ddf42231
  * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),agent-decision-card.spec.md#8. AgentDecisionCard 規範字沒變,判定不用改;改到的字:「- 選項卡(2026-09-02 原記拍板樣張,查無原話 —— 2026-12-19 改標 AI 推導,BL-269):每個選項=灰底卡 `bg-secondary rounded-md px-3 py-2`,」「- 選項=**RadioGroup md 包裝不改造**(Popover all-sm 律之豁免,原記顯式拍板、查無原話 —— 2026-12-19 改標 AI 推導,BL-269;footer 鈕維持 sm 守律);」
  * @implements packages/design-system/src/components/Tabs/tabs.spec.md#讀屏名稱 「⌄ 與左右箭頭的讀屏名稱可換:`TabsList labels` → I18nProvider `tabs.scrollLeft` / `tabs.scrollRight` → 預設「向左捲動」/「向右捲動」」 sha:dafbf082d73f
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「念的都是同一個欄名 = `meta.headerName` → 字串的 `header` → 欄 id」 sha:cf9ba43fdf37
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「格裡的勾選框 / 開關與各型編輯器以 `meta.ariaLabel` 為名 —— 字串 = 整欄同一個、`(row) => string` = 每一列各自的名字、沒給 = 欄名」 sha:cf9ba43fdf37
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「念的都是同一個欄名 = `meta.headerName` → 字串的 `header` → 欄 id」 sha:b7789cbac27c
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「格裡的勾選框 / 開關與各型編輯器以 `meta.ariaLabel` 為名 —— 字串 = 整欄同一個、`(row) => string` = 每一列各自的名字、沒給 = 欄名」 sha:b7789cbac27c
  * @implements-reviewed 2026-12-08: 這段改的是捲動區什麼時候是 Tab 停點(「中間捲動區是 Tab 停點的條件 = 真的捲得動」,BL-360;勾選模式也給、捲不動不給),欄名與格內控件名字的取值順序沒變;捲動區讀屏名經 I18nProvider 換字的 I87-dt-scroll-region 量的是 SSR(量捲動之前當捲得動、照樣有名字),判定不用改;2026-12-09 同段只補 MUI X / AG Grid 的逐家一手來源網址(benchmark-citation),規則字沒變
  * @implements-reviewed 2026-12-10: BL-379 L-09 把 Root 那一條改成程式已經做的樣子(「`spreadsheetMode` 時套 `role="grid"`」),aria-multiselectable 與 APG 完整鍵盤模型兩句跟著改寫;「念的都是同一個欄名」與「格裡的勾選框 / 開關與各型編輯器以 `meta.ariaLabel` 為名」兩句一字未改,本閘量的欄名與格內控件名字取值順序不受影響,判定不用改
  * @implements-reviewed 2026-12-11: BL-408 只在 Cmd/Ctrl+A 那一條補「產品收掉全選(`showSelectAll={false}`,L2 三、全選邏輯末段)時不攔,交還瀏覽器」;欄名與格內控件名字的取值順序兩句一字未改,判定不用改
  * @implements-reviewed 2026-12-13: BL-011 第 2 步只在 Focus 段補兩句 —— 捲動區聚焦時 ← / → 由元件橫捲、Tab 順序因三區同在一個捲動盒變成「捲動區 → 列勾選框」;欄名與格內控件名字的取值順序兩句一字未改,判定不用改
+ * @implements-reviewed 2026-12-18: BL-673 只把 Focus 一條的結構說法改成面板(新字「DOM 是每一側一整塊」「讀屏的瀏覽順序照 DOM:每一側一整塊」);欄名與格內控件名字的取值順序兩句一字未改,判定不用改
  * @implements-reviewed 2026-12-14: BL-011 結構照 37.0.0,Focus 段把 Tab 順序改回與 main 相同(新句「三類的先後同 main」「格內控件的 Tab 順序同 main」,由 onBodyTabKey 排);欄名與格內控件名字的取值順序兩句一字未改,判定不用改
  * @implements-reviewed 2026-12-16: Focus 段「聚焦後方向鍵」那一句改成照單盒結構的實作寫(停點不是捲動盒本身,「這幾個鍵由元件代為捲動盒」,另列空白鍵與步距);欄名與格內控件名字的取值順序兩句一字未改,判定不用改
  * @implements-reviewed 2026-12-17: 這段這版加「**從表外按 Tab / Shift+Tab 進來的第一站也同 main**」與「**滑鼠點唯讀格交給捲動區的焦點不畫框,之後真的按了鍵才畫**」兩句(BL-011,閘 data-table-invariants I32 步驟 7 / 8);欄名與格內控件名字的取值順序沒變,本閘判定不用改

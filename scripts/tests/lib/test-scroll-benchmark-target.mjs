@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「每一項的目標 = 標竿頁與 main 兩者同一項較好的值」 sha:6d94e410c682
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「受測值 ≤ 目標 + 解析度就算達標」 sha:6d94e410c682
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「受測值沒量到、或標竿全部沒量到 = 沒量到,不算達標」 sha:6d94e410c682
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「每一項的目標 = 標竿頁與 main 兩者同一項較好的值」 sha:81c642a0558d
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「受測值 ≤ 目標 + 解析度就算達標」 sha:81c642a0558d
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「受測值沒量到、或標竿全部沒量到 = 沒量到,不算達標」 sha:81c642a0558d
+ * @implements-reviewed 2026-12-18: 同一天這一段最後的結果換成面板(BL-673)之後那一輪(新字「15 格達標 9 格(同一輪面板前 8 格;2026-12-17 五輪 10 / 8 / 10 / 10 / 8)」,沒到的格由 5 格變 6 格並改寫根因);目標怎麼取、達標判定、停止條件一字未改,本檔判定不用改
+ * @implements-reviewed 2026-12-18: 這一段的「地板」那一條後面加了「結構換代時的地板」(BL-709,判定在 fast-scroll-gate-policy 的 ratioLimitsFor,判定表在 test-fast-scroll-gate-policy);本檔引的目標怎麼取、達標判定、沒量到不算達標三句字沒變,判定表不用改
  * @gate-contract
  *   保證: DataTable 捲動效能「標竿目標」的判定(scripts/lib/scroll-benchmark-target.mjs `judgeBenchmarkTarget`)照規格走:
  *        目標 = 各標竿同一項指標較好(較小)的值;受測值 ≤ 目標 + 解析度才算達標;解析度 = 同一份建置跑兩次的差,不小於這一項的最小單位;
