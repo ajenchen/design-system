@@ -143,6 +143,7 @@ $CONTENT" "" 1
 }
 anchor_case "Test 8t1: marker export 不存在 → block" "@qijenchen/design-system/components/Popover/popover.stories.tsx#Default" block "沒有 export Default"
 anchor_case "Test 8t2: marker 檔不存在 → block" "@qijenchen/design-system/components/Sidebarz/sidebar.stories.tsx#IconCollapse" block "沒有這個 story 檔"
+# @deadlink-allow: 測試夾具故意指到不存在的段落,驗 hook 會擋
 anchor_case "Test 8t3: 規格錨點段落不存在 → block" "overlay-surface.spec.md「不存在的段落」" block "這一段"
 # eng32h 修正輪(BL-715 (1) 訊息照實):產品 packages/platform-ui/src/ClassicTitleBar.tsx 的寫法 → 照擋,訊息講寫法(含規格錨點寫法)
 anchor_case "Test 8t3b: 寫法認不出 → block 並給正確寫法" "node_modules/@qijenchen/design-system — patterns/header-canonical \`SingleRow\`(單列:標題 + 動作列)" block "寫法認不出指到哪一個 DS 範例"

@@ -1036,7 +1036,7 @@ esac
 #       `interface <標籤>Props` 的成員與它 extends 的 cva VariantProps 鍵(props-naming.md「尺寸參數」五個名字 + size)。
 #       參數名就是它管的軸:width → w- / size-;height → h- / size-;minWidth → min-w-;maxWidth → max-w-;minHeight / maxHeight 同理;
 #       size 型別含 number(正方形媒體:Avatar / CircularProgress …)→ size- / w- / h-;size 是檔位(sm/md/lg)不連到長寬 class。
-#       width 被元件寫成行內 max-width(Dialog:`maxWidth: min(${widthCss}…)`,dialog.spec.md「width 都是最大寬」)→ 也管 max-w-。
+#       width 被元件寫成行內 max-width(Dialog:`maxWidth: min(${widthCss}…)`,dialog.spec.md「最大寬、四邊 48、沒有下限」)→ 也管 max-w-。
 #       元件只在「有傳參數」時才寫那個行內屬性(Sheet `width != null && … ? { width }`、Popover `typeof width === "number"`)
 #       → 沒傳參數時 className 照常有效,只有同一個標籤也傳了該參數才算衝突(sheet.spec.md「className 仍可用」)。
 #       min-w-0 / min-h-0 不算(讓 flex 子項可縮)。Field 家族的寫死寬 w-N 由 C12 報(帶 hug / fill 修法),這裡不重報。
@@ -1052,7 +1052,7 @@ esac
 #   C29 表單送出鈕手寫停用條件:type="submit" 或 form="…" 的按鈕 disabled={…trim()…} → 接 useFormValidation 的 form.submitDisabled
 #      (form-validation.spec.md「需要填的欄位只有一個」寫法:「不在各處手寫 `!value.trim()`」)。非表單動作鈕(尋找與取代的「取代」)不在範圍。
 #   C30 版面區塊整塊塗 bg-muted:<aside|nav|header|main|section|footer> 或地標 role(region / complementary / navigation / banner / main /
-#       contentinfo)的 className 無條件含 bg-muted → 紅(color.spec.md「muted vs secondary」:bg-muted = 退化 / placeholder / locked 的靜態面;
+#       contentinfo)的 className 無條件含 bg-muted → 紅(color.spec.md「Static Subtle Background」:bg-muted = 退化 / placeholder / locked 的靜態面;
 #       overlay-surface.spec.md 兩欄:右欄 <aside> 自持 border-l border-divider)。條件式(locked && "bg-muted")、<div> 不在範圍。
 #   C31 送出時空值分支用 Toast 擋(BL-654,handcraft-form-validation 同族):onSubmit / type="submit" onClick 的處理函式(含它呼叫的同檔函式)
 #       裡 if (空值判斷) { toast…(…); return } → 紅。空值判斷 = !x.trim() / x.length === 0 / x === "" / !<useState 值>;
@@ -1510,7 +1510,7 @@ if grep -q '^C28:' <<<"$JSX_RULE_HITS" && ! grep -q '@empty-value-ok:' <<<"$CONT
   VIOLATIONS="${VIOLATIONS}  - 空值自己寫 'N/A' / '—'($(_JSX_LIST C28))→ 傳 null / undefined / 空字串,元件自動顯示半形「-」(field-controls.spec.md「null / undefined 值」user 原話:表格不可編輯格、單獨不可編輯 display、readonly 的空值都用 \"-\";description-list.spec.md「空值呈現」)。特例 → @empty-value-ok: <rationale>\n"
 fi
 if grep -q '^C30:' <<<"$JSX_RULE_HITS" && ! grep -q '@landmark-muted-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 版面區塊(aside / nav / header / main / section / footer 或地標 role)整塊塗 bg-muted($(_JSX_LIST C30))→ bg-muted 只給「還沒準備好 / 不可操作 / placeholder」的靜態面(color.spec.md「muted vs secondary」判斷法);一般側欄 / 區塊用 bg-surface 或不塗底,分隔用 border-divider(overlay-surface.spec.md 兩欄:右欄 <aside> 自持 border-l border-divider)。特例 → @landmark-muted-ok: <rationale>\n"
+  VIOLATIONS="${VIOLATIONS}  - 版面區塊(aside / nav / header / main / section / footer 或地標 role)整塊塗 bg-muted($(_JSX_LIST C30))→ bg-muted 只給「還沒準備好 / 不可操作 / placeholder」的靜態面(color.spec.md「Static Subtle Background」判斷法);一般側欄 / 區塊用 bg-surface 或不塗底,分隔用 border-divider(overlay-surface.spec.md 兩欄:右欄 <aside> 自持 border-l border-divider)。特例 → @landmark-muted-ok: <rationale>\n"
 fi
 if grep -q '^C31:' <<<"$JSX_RULE_HITS" && ! grep -q '@form-validation-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 送出時欄位沒填用 Toast 擋($(_JSX_LIST C31))→ 欄位錯誤顯示在欄位下方(Field error),不用 Toast(toast.spec.md「何時不用」欄位級驗證錯誤;form-validation.spec.md「需要填的欄位只有一個」行為「按下時在欄位下方顯示錯誤…不用 Toast」);用 useFormValidation 接 Field。伺服器回錯、送出成功的 Toast 不在此列。特例 → @form-validation-ok: <rationale>\n"
