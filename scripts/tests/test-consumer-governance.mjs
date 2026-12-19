@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { compareUtf8Bytes } from '../lib/provider-lifecycle.mjs'
 import { compareVersions } from '../../packages/design-system/tools/changes/ledger.mjs'
-import { installProductThemeToolchain, installShippedTokenFiles } from '../lib/shipped-token-files.mjs'
+import { installProductThemeToolchain, installShippedDsSources, installShippedTokenFiles, shippedDsSourceFilter } from '../lib/shipped-token-files.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const PROPOSED_REPLAY_SHELL_FIXTURE = join(
@@ -156,6 +156,37 @@ const expectFailure = (ruleId) => {
   return result
 }
 
+// 對照組(0.1.0-beta.168 ci3 規格核對必修 1):夾具放哪些 DS 原始碼要跟著 package.json files 走,不得是平行抄本。
+// 用真的 files 與 src 底下真的檔判一次;files 多一條排除(!src/**/*.stories.tsx)→ 夾具跟著少、而且少的正好是範例檔;
+// files 寫法判讀不了 → 丟錯。三格都在建夾具之前、幾秒內判完,弄壞(例:filter 不看 files 的排除)只紅這裡。
+{
+  const dsRoot = join(root, 'packages/design-system')
+  const files = JSON.parse(readFileSync(join(dsRoot, 'package.json'), 'utf8')).files
+  const sources = []
+  const walk = (abs, rel) => {
+    for (const name of readdirSync(abs).sort()) {
+      const childRel = `${rel}/${name}`
+      if (statSync(join(abs, name)).isDirectory()) walk(join(abs, name), childRel)
+      else sources.push(childRel)
+    }
+  }
+  walk(join(dsRoot, 'src'), 'src')
+  const placed = sources.filter(shippedDsSourceFilter(files))
+  const stories = placed.filter((path) => path.endsWith('.stories.tsx'))
+  if (!placed.includes('src/components/Button/button.tsx') || stories.length === 0) {
+    throw new Error(`shipped DS source control: real files must place button.tsx and the stories(placed ${placed.length}, stories ${stories.length})`)
+  }
+  const narrowed = sources.filter(shippedDsSourceFilter([...files, '!src/**/*.stories.tsx']))
+  const dropped = placed.filter((path) => !narrowed.includes(path))
+  if (narrowed.length !== placed.length - stories.length || dropped.some((path) => !path.endsWith('.stories.tsx'))) {
+    throw new Error(`shipped DS source control: one more files exclusion must drop exactly the ${stories.length} stories(placed ${placed.length} → ${narrowed.length}, dropped non-story ${dropped.filter((path) => !path.endsWith('.stories.tsx')).join(', ') || 'none'})`)
+  }
+  let unreadable = null
+  try { shippedDsSourceFilter([...files, 'src/[ab].ts']) } catch (error) { unreadable = error }
+  if (!unreadable) throw new Error('shipped DS source control: unreadable files entry must throw instead of guessing')
+  console.log(`✅ control: fixture DS sources follow package.json files(${placed.length} 檔;多一條 !src/**/*.stories.tsx → ${narrowed.length},少 ${stories.length} 個範例檔;判讀不了的寫法丟錯)`)
+}
+
 try {
   const build = spawnSync(process.execPath, ['--', join(root, 'scripts/tools/build-published-template-mirror.mjs'), `--out=${mirror}`], { cwd: root, encoding: 'utf8' })
   if (build.status !== 0) throw new Error(`mirror build failed:${build.stdout}\n${build.stderr}`)
@@ -173,10 +204,8 @@ try {
   // 假 fork 夾具(test-fork-governance.mjs)取同一份(2026-11-20 A121-F7:A76 只補了 fork 夾具,這裡手抄的那份少了 layoutSpace.css →
   // GOV-CONTENT-002「layout-space token SSOT unavailable」,夜間 consumer-clean-room 因此紅;A123 r1 改成單一來源)。
   installShippedTokenFiles({ sourceDsRoot: join(root, 'packages/design-system'), installedDsRoot: dsDest })
-  // 元件與 pattern 原始碼(npm 包 files 含 src/**/*.{tsx,ts,css} 與 *.spec.md):@story-baseline 標記的目標由
-  // hooks/lib/_story_baseline_target.sh 在已安裝的 DS 裡找(2026-12-19 BL-715 起),這裡沒放 → 範本的標記一律 GOV-CONTENT-002
-  //「找不到已安裝的 DS 套件」,正向乾淨房間在 8f141bf36 就紅(0.1.0-beta.168 prod 包查出,與 BL-626 改動無關)。
-  for (const dir of ['components', 'patterns']) cpSync(join(root, 'packages/design-system/src', dir), join(dsDest, 'src', dir), { recursive: true })
+  // 範本裡的 `@story-baseline:` 標記要在已安裝套件裡找得到範例(BL-715;清單與理由同住 scripts/lib/shipped-token-files.mjs)
+  installShippedDsSources({ sourceDsRoot: join(root, 'packages/design-system'), installedDsRoot: dsDest })
   // 變更帳本(npm 包裡的 ds-changes.json):產品端「DS 待辦與暫時做法」檢查讀它的 backlog(2026-12-01,BL-066)。
   // 檢查器只算「≤ 已裝版本」的節;開版前(下一版的節比 package.json 新)把那一節併進已裝版本那一節 —— 出貨的套件兩者同版,
   // 這樣夾具帶到的是真實的補登資料,而不是被略過的一節。

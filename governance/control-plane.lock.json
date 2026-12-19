@@ -10,7 +10,7 @@
   "contractDigest": "sha256:1d9915dcc79679059ee47285b8dc2e342203ff269c3e97057b7a76b35083572b",
   "files": [
     {
-      "hash": "sha256:a6a0ff47ffa0b4886339146fc0fa876af5c9b5eefa1eab3cec56113fdae008aa",
+      "hash": "sha256:1dacf17c39a6b2974486264db27fda3ebb4e0658ece3265febcee2103bc8b3d1",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ba470c3d703d50ac64ffe20bdf9258a836adde090eeba326b2f63df155b6bbb8",
+      "hash": "sha256:02514f37e3003e0c50c44e17fe8b9f11496fae355e424cec37986fd591ffe209",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 143844,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:f1496beba7cdb07fc29cc49748ef8b91fcdc03e82858d8a9f5306be57cda9037",
+  "inputDigest": "sha256:93ffe2244634f5d375ed93f6dee88c19e96f317f252336752c1fa4349b1dc955",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -566,7 +566,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:fee655e8d38afc4636e359ff119edeafba4c9e01de45037bc5985bd18c6470bd",
+  "snapshotDigest": "sha256:497217d2b4eab4c834dd8de4baee0b7059d795595e8425d2c0bd2c44f8a257d5",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -626,7 +626,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 4,
-      "hash": "sha256:5b350d3f9583112d10f40128355d1a37267b59abe351e1453110c0470d79afab",
+      "hash": "sha256:0e2a7a93df8d11431cf5491055c32b05038d8a68aaab386a8829af87c01511ef",
       "id": "canonical-adapter-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -763,12 +763,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2bb76106950c4f3df66654c536e512800bd4b32a85b4d2211d949ab3d8944ba5",
+      "hash": "sha256:7a721c9e503c20df9b45b9712a6bf6676d7168f410dd84030531165b299390fe",
       "id": "claude-instruction-adapter",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/adapters/claude-root-instructions.md",
-      "size": 4034,
+      "size": 3845,
       "type": "file"
     },
     {
@@ -3667,7 +3667,7 @@
         "scripts/generated/"
       ],
       "files": 1019,
-      "hash": "sha256:767c67aecd9169d3a764f0505254e89f5f679a2604b2e858d549c039e826fbd9",
+      "hash": "sha256:331f78e571c957568da9d740a10dc8fb62448b94f87e7fca43d756618b9c8936",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

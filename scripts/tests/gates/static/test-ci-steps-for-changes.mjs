@@ -1318,7 +1318,7 @@ for (const [list, bad] of [
     const before = nightlyOnlyRemainder({ inventory: { ...realInventory, pairedMeta: { ...realInventory.pairedMeta, lanes: realInventory.pairedMeta.lanes.filter((l) => l.id === 'core') } }, nightlyOnlyPairs: realPairs, ciCommandText: realText })
     assert.equal(selectNightlyHarness([module], before).some((p) => p.path === target), false, '對照組(修前)竟然點名到')
   })
-  const cli = (args) => spawnSync(process.execPath, [join(ROOT, 'scripts/gates/static/run-nightly-harness-for-changes.mjs'), ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: 'true' } })
+  const cli = (args) => spawnSync(process.execPath, ['--', 'scripts/gates/static/run-nightly-harness-for-changes.mjs', ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: 'true' } })
   check('BL-743 CLI:留夜間的被碰到 → 第 0 格印 ::warning 指名那一支(標題 BL-743)、結束碼 0;其他格不重複印;改閉包外的檔 → 不印', () => {
     const touched = cli([`--files=${BUILD_FORK}`, '--list', '--shard=0/3'])
     assert.equal(touched.status, 0, touched.stderr)
