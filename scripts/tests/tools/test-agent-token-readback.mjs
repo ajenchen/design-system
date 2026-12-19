@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import {
-  buildMergeEntry, ciHeadVerdict, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
+  buildMergeEntry, ciHeadVerdict, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, draftBudgetsOf, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
   backlogIdsOf, capsProblems, mergeStops, summarizeStops, STOP_WITHDRAWAL_RULES, stopOutcomeFor, followUpStillHits, resendJqProgram,
   CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, summarizeContextCost,
   ciCostProblems, formatMergePointCiCost, readMergePointCiCost, receiptFilesOf,
@@ -76,13 +76,22 @@ test('累加:同一則回覆分好幾行(同 id)只算一次、取最後一行;�
   assert.equal(windowed.result().replies, 1, 'since 之前的回覆不算')
 })
 
-test('派工預算行:代理 / 花費(K、M、萬)/ 牆鐘(分、小時);「四項合計」改比較口徑;不是 token 數 → 量不到;沒有那一行 → null', () => {
-  assert.deepEqual(parseBudgetLine(`前文\n${BUDGET}\n後文`), { agents: 1, tokens: 1200000, metric: 'fresh', wallMinutes: 120, raw: BUDGET })
-  assert.equal(parseBudgetLine('派工預算:代理 2 個、花費 4M token(四項合計)、牆鐘 2 小時').metric, 'total')
-  assert.equal(parseBudgetLine('派工預算:代理 2 個、花費 4M token(四項合計)、牆鐘 2 小時').wallMinutes, 120)
-  assert.equal(parseBudgetLine('派工預算:代理 1 個、花費 500K token、牆鐘 70 分鐘').tokens, 500000)
-  assert.equal(parseBudgetLine('派工預算:代理 2 個、花費 1 包額度、牆鐘 30 分鐘').tokens, null, 'hooks/tests 的範例寫法:花費不是 token 數')
-  assert.equal(parseBudgetLine('沒有預算'), null)
+test('派工預算(BL-338 G-04):只讀草稿 → 合回點帳本 alignments 這一版每包的列 budget;同版取最後一筆;別版 / 舊列沒有 budget / 沒有 alignments → 不在表裡(量不到)', () => {
+  const ledger = { alignments: [
+    { version: 'v1', packages: [{ pkg: 'a', budget: { agents: 9, tokens: 9, wallMinutes: 9, governanceSharePercent: 9 } }] },
+    { version: 'v2', packages: [{ pkg: 'a', budget: { agents: 1, tokens: 1000000, wallMinutes: 60, governanceSharePercent: 100 } }, { pkg: 'old' }] },
+    { version: 'v1', packages: [{ pkg: 'a', budget: { agents: 2, tokens: 4000000, metric: 'total', wallMinutes: 300, governanceSharePercent: 100, source: '派工單那一行' } }] },
+  ] }
+  assert.deepEqual(draftBudgetsOf(ledger, 'v1').get('a'), { agents: 2, tokens: 4000000, metric: 'total', wallMinutes: 300, governanceSharePercent: 100, from: 'draft' }, '同一版有兩筆 → 取最後一筆(merge-point priorAlignmentOf 同一個取法)')
+  assert.deepEqual(draftBudgetsOf(ledger, 'v2').get('a').metric, 'fresh', '沒寫 metric = 新處理的')
+  assert.equal(draftBudgetsOf(ledger, 'v2').has('old'), false, '0.1.0-beta.168 之前的列沒有 budget → 不在表裡 = 量不到,不當成 0')
+  assert.equal(draftBudgetsOf(ledger, 'v3').size, 0, '別版沒有 alignments')
+  assert.equal(draftBudgetsOf({}, 'v1').size, 0)
+  assert.equal(draftBudgetsOf(ledger, null).size, 0, '沒給版號 = 讀不到')
+  // 對照組:派工 prompt 裡照舊寫了預算那一行,也不再從文字猜(舊 parseBudgetLine 已退場)
+  const groups = groupByPackage([{ id: 'x', package: 'a', role: 'implement', prompt: BUDGET, tokens: { input: 0, output: 1, cacheRead: 0, cacheWrite: 0, total: 1, fresh: 1 }, firstAt: '2026-12-07T01:00:00Z', lastAt: '2026-12-07T01:10:00Z' }])
+  assert.deepEqual([groups[0].budget, groups[0].judgement.unmeasured], [null, ['budget']], '沒有草稿預算 → 量不到(prompt 那一行不算數)')
+  assert.equal(groupByPackage([{ id: 'x', package: 'a', role: 'implement', tokens: { input: 0, output: 1, cacheRead: 0, cacheWrite: 0, total: 1, fresh: 1 }, firstAt: '2026-12-07T01:00:00Z', lastAt: '2026-12-07T01:10:00Z' }], { budgets: draftBudgetsOf(ledger, 'v1') })[0].budget.tokens, 4000000, '有草稿預算 → 照它判')
 })
 
 test('預算對實際:預設比新處理的(不含快取讀取);四項合計口徑比 total;超 / 沒超 / 量不到 三面', () => {
@@ -134,7 +143,7 @@ test('產品類 / 工具類 / 只讀:寫過 PRODUCT_VISIBLE 的檔 = 產品類(�
   assert.deepEqual(acc.result().touched, [productFile, '/x/scripts/a.mjs'].sort(), '同一則回覆的兩行各寫一個檔,兩個都收(去重只管 usage)')
 })
 
-test('readAgent:真檔(含 meta.json)讀出包名、預算、判定;0 則回覆帶 usage → 標錯誤(量不到),不是 0', async () => {
+test('readAgent:真檔(含 meta.json)讀出包名;派工 prompt 的預算行不再讀(G-04);0 則回覆帶 usage → 標錯誤(量不到),不是 0', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'token-readback-'))
   try {
     const file = join(dir, 'agent-x.jsonl')
@@ -143,8 +152,7 @@ test('readAgent:真檔(含 meta.json)讀出包名、預算、判定;0 則回覆�
     const agent = await readAgent(file)
     assert.equal(agent.package, 'cost')
     assert.equal(agent.tokens.fresh, 3010)
-    assert.equal(agent.budget.tokens, 1200000)
-    assert.deepEqual(agent.judgement.over, [])
+    assert.equal('budget' in agent, false, '預算只住草稿 → 合回點帳本,不從派工 prompt 猜')
     assert.equal(agent.wallMinutes, 10)
     const before = await readAgent(file, { until: '2026-12-07T01:00:00.000Z' })
     assert.deepEqual([before.outsideWindow, before.error], [true, undefined], '時間窗外才有回覆 = 不屬於這一段,不是讀不到')
@@ -176,8 +184,8 @@ test('跨檔去重:fork 帶著父代理的歷史(同一批 id)只算一次、歸
     assert.deepEqual([f.package, f.packageSource, f.role], ['ci', 'parent', 'implement'])
     const alone = await readAgent(fork)
     assert.equal(alone.tokens.fresh, 2022 + 4044, '對照組:不共用已見 id → 重複計')
-    const group = groupByPackage([p, f])[0]
-    assert.equal(group.budget.tokens, 1200000, 'fork 花父代理那份預算,不因為 fork 沒有預算行就變量不到')
+    const group = groupByPackage([p, f], { budgets: new Map([['ci', { agents: 1, tokens: 1200000, metric: 'fresh', wallMinutes: 120, governanceSharePercent: 100, from: 'draft' }]]) })[0]
+    assert.equal(group.budget.tokens, 1200000, 'fork 跟父代理同一包 → 用那一包的草稿預算,不因為 fork 自己沒有就變量不到')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
@@ -196,22 +204,28 @@ test('技能一次執行(attributionSkill):連續同一個值 = 一次;中間斷
   assert.equal(executions[2].estimateSeconds, null, '清單沒有估計 → null,不當成 0')
 })
 
-test('依包彙總(判定):token 相加比相加的預算;牆鐘取最早到最晚比相加的預算;缺一支預算 → 量不到', () => {
-  const agent = (id, pkg, fresh, budget, firstAt, lastAt, role = 'implement') => ({ id, package: pkg, role, budget, tokens: { input: 0, output: fresh, cacheRead: 10, cacheWrite: 0, total: fresh + 10, fresh }, firstAt, lastAt })
-  const groups = groupByPackage([
-    agent('a1', 'ui', 200, { tokens: 150, metric: 'fresh', wallMinutes: 30 }, '2026-12-07T01:00:00Z', '2026-12-07T01:30:00Z'),
-    agent('a2', 'ui', 100, { tokens: 150, metric: 'fresh', wallMinutes: 30 }, '2026-12-07T02:00:00Z', '2026-12-07T02:20:00Z', 'review'),
-    agent('b1', 'gov', 100, null, '2026-12-07T01:00:00Z', '2026-12-07T01:10:00Z'),
-    agent('b2', 'gov', 100, { tokens: 500, metric: 'fresh', wallMinutes: 60 }, '2026-12-07T01:00:00Z', '2026-12-07T01:10:00Z'),
+test('依包彙總(判定):token 相加比那一包的草稿預算;牆鐘取最早到最晚;預算形狀不全 → 量不到;各角色的花費與模型(G-14)', () => {
+  const agent = (id, pkg, fresh, firstAt, lastAt, role = 'implement', models = []) => ({ id, package: pkg, role, models, tokens: { input: 0, output: fresh, cacheRead: 10, cacheWrite: 0, total: fresh + 10, fresh }, firstAt, lastAt })
+  const budgets = new Map([
+    ['ui', { agents: 2, tokens: 300, metric: 'fresh', wallMinutes: 60, governanceSharePercent: 0, from: 'draft' }],
+    ['gov', { agents: 2, tokens: null, metric: 'fresh', wallMinutes: null, governanceSharePercent: 100, from: 'draft' }],
   ])
+  const groups = groupByPackage([
+    agent('a1', 'ui', 200, '2026-12-07T01:00:00Z', '2026-12-07T01:30:00Z', 'implement', ['claude-opus-5-5']),
+    agent('a2', 'ui', 100, '2026-12-07T02:00:00Z', '2026-12-07T02:20:00Z', 'review', ['claude-fable-5-2']),
+    agent('a3', 'ui', 0, '2026-12-07T02:00:00Z', '2026-12-07T02:20:00Z', 'review', ['claude-fable-5-2', 'claude-sonnet-5']),
+    agent('b1', 'gov', 100, '2026-12-07T01:00:00Z', '2026-12-07T01:10:00Z'),
+    agent('b2', 'gov', 100, '2026-12-07T01:00:00Z', '2026-12-07T01:10:00Z'),
+  ], { budgets })
   const ui = groups.find((group) => group.name === 'ui')
-  assert.deepEqual([ui.tokens.fresh, ui.wallMinutes, ui.budget.tokens, ui.budget.wallMinutes, ui.roles.implement, ui.roles.review], [300, 80, 300, 60, 1, 1])
+  assert.deepEqual([ui.tokens.fresh, ui.wallMinutes, ui.budget.tokens, ui.budget.wallMinutes, ui.roles.implement, ui.roles.review], [300, 80, 300, 60, 1, 2])
   assert.deepEqual(ui.judgement.over, ['wall'], 'token 300 = 預算 300 不算超;牆鐘 80 > 60')
-  assert.deepEqual(ui.perRole, { implement: { fresh: 200, total: 210 }, review: { fresh: 100, total: 110 } }, '次數 × 單次:實作與核對各自的花費')
+  assert.deepEqual(ui.perRole, { implement: { fresh: 200, total: 210, models: ['claude-opus-5-5'] }, review: { fresh: 100, total: 120, models: ['claude-fable-5-2', 'claude-sonnet-5'] } }, '次數 × 單次:實作與核對各自的花費與模型(去重排序)')
   assert.deepEqual(ui.split, { product: 0, tool: 0, readOnly: 300 }, '夾具沒寫 category → 只讀')
   const gov = groups.find((group) => group.name === 'gov')
   assert.equal(gov.budget.tokens, null)
   assert.deepEqual(gov.judgement.unmeasured, ['tokens', 'wall'])
+  assert.deepEqual(gov.perRole.review, { fresh: 0, total: 0, models: [] }, '沒有核對代理 → 核對模型空陣列(讀者記量不到,不當成同一個模型)')
 })
 
 test('合回點一筆 + 形狀驗證:找不到對話紀錄的包 → token 量不到;必修數沒帶 → 形狀錯(不寫);CI 結論要是 GitHub 的值', () => {
@@ -238,6 +252,16 @@ test('合回點一筆 + 形狀驗證:找不到對話紀錄的包 → token 量�
   assert.match(validateLedger({ schemaVersion: 1, merges: [badCi] }).join('\n'), /firstReadback/)
   assert.match(validateLedger({ schemaVersion: 1, merges: [entry, entry] }).join('\n'), /重複/)
   assert.deepEqual(validateLedger({ merges: [] }), ['不是 { schemaVersion: 1, merges: [] }'])
+  // 0.1.0-beta.168 加的欄(G-04 草稿預算、G-14 各角色模型):形狀對 → 綠;形狀錯 → 指名那一欄;沒有這一欄(舊筆)→ 綠(量不到,不追溯)
+  const draftBudget = { agents: 1, tokens: 4000000, metric: 'fresh', wallMinutes: 300, governanceSharePercent: 100, from: 'draft' }
+  const withDraft = buildMergeEntry({ id: 'd1', at: '2026-12-19T03:00:00Z', version: 'v', groups: [], packageNames: ['writers'], requiredFixes: { writers: 0 }, ciRunId: '1', ciFirst: 'success', head: 'e'.repeat(40), covers: ['a'.repeat(40)], budgets: new Map([['writers', draftBudget]]) }).entry
+  assert.deepEqual([withDraft.packages[0].budget, withDraft.packages[0].unmeasured], [draftBudget, ['transcript']], '找不到對話紀錄的包照樣帶草稿預算(預算與花費是兩件事)')
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [withDraft] }), [])
+  const pkgWith = (patch) => ({ ...entry, packages: [{ ...entry.packages[0], ...patch }] })
+  assert.match(validateLedger({ schemaVersion: 1, merges: [pkgWith({ budget: { ...draftBudget, tokens: '4M' } })] }).join('\n'), /packages\[0\]\.budget 要是草稿的派工預算/, '草稿預算形狀錯 → 不寫並指名')
+  assert.match(validateLedger({ schemaVersion: 1, merges: [pkgWith({ budget: { ...draftBudget, governanceSharePercent: 140 } })] }).join('\n'), /budget 要是草稿的派工預算/)
+  assert.match(validateLedger({ schemaVersion: 1, merges: [pkgWith({ perRole: { implement: { fresh: 1, total: 1, models: [''] }, review: { fresh: 0, total: 0, models: [] } } })] }).join('\n'), /perRole\.implement\.models 要是模型名稱陣列/)
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [pkgWith({ perRole: { implement: { fresh: 1, total: 1, models: ['claude-opus-5-5'] }, review: { fresh: 0, total: 0, models: [] } } })] }), [], '對照組:各角色模型是名稱陣列 → 綠')
   // 帳本的本機秒數只住 ciCost.local(placement 規格核對必修 1):另開 placement 欄 → 不寫
   assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, placement: { local: { 'A › x': [2.5, 3.5] }, receipts: 2 } }] }).join('\n'), /merges\[0\]\.placement:帳本的本機秒數只住 ciCost\.local/)
 })

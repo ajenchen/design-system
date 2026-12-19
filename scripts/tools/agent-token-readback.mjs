@@ -23,18 +23,22 @@
 // 以 `message.id` 去重、取最後一行;**跨檔也去重**:fork 出來的子代理帶著父代理的歷史(同一批 id 出現在好幾份檔),
 // 照「主 session → spawnDepth 小的 → 大的」的順序讀,先讀到的那份算,後面的檔跳過(inherited 記幾則被跳過)。
 // 牆鐘 = 該份紀錄第一筆到最後一筆的 `timestamp`(含暫停);有跳過的檔只算它自己的回覆(抄來的歷史時間是父代理的)。
-// 派工預算 = 子代理第一則 user 訊息(派工 prompt)裡「派工預算:代理 <N> 個、花費 <上限>、牆鐘 <分鐘>」那一行
-//(寫法的出處:packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh 的派工預算段;規則正本 AGENTS.md「分診與預算」)。
+// 派工預算(BL-338 的 G-04,0.1.0-beta.168 起)= 各包草稿必填的 budget { agents, tokens, metric?, wallMinutes, governanceSharePercent, source? }
+//(scripts/schemas/shared-drafts.schema.json;merge-point --check-draft / --apply 沒寫就紅),merge-point --apply 原樣寫進合回點帳本 alignments
+// 這一版那一包的列;本檔 --record 帶 --version 時讀那一份(draftBudgetsOf)判超預算,記進 packages[].budget(from: 'draft')。
+// 不再從派工 prompt 的「派工預算:代理 <N> 個、花費 <上限>、牆鐘 <分鐘>」那一行猜(寫法稍有不同就猜不到;規則正本 AGENTS.md「分診與預算」,
+// 提醒寫預算的是 packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh)。沒有草稿預算 = 量不到,不當成沒超。
+// 每包 perRole.<implement|review> 記花費(fresh / total)與模型(models;BL-279 的 G-14:實作 / 核對各是哪個模型)。
 // 包名與角色的規則見 packageOf / roleOf(派工 prompt 開頭優先 → fork 跟父代理 → 子代理說明);認不出 = 「(沒有包名)」,
 // 不猜;--record 遇到時間窗內認不出包的代理,要 --assign 指定(包名或 coordinator)才寫,否則不寫(讀不到 ≠ 0)。
 // 技能:助手回覆那一行的 `attributionSkill`(Claude Code 的紀錄欄位)= 這則回覆是哪一支技能在跑;同一份紀錄裡連續同一個值的回覆
 // 算一次執行,技能途中派出的子代理(同一個值、時間落在那次執行裡)併進那次執行。其他 provider 沒有這一欄 = 技能量不到。
 //
-// 「花費 <N> token」預設對照「新處理的 token」= input + output + 快取寫入(不含快取讀取);那一行寫了「四項合計」或「含快取讀取」
+// 預算的 tokens 預設對照「新處理的 token」= input + output + 快取寫入(不含快取讀取);草稿 budget.metric 寫 total
 // 就改對照四項合計。派工規則沒寫是哪一種 token,這個預設是 AI 推導:快取讀取是同一段上下文每回合重讀,隨上下文長度 × 回合數長,
 // 2026-12-07 實測本包開工 9 分鐘四項合計 5.78M、其中快取讀取 5.54M —— 拿它比 1.2M 的派工預算,預算在開工十分鐘內就失去
 // 「做完這一包」的意義。四項與合計照樣各自列出、照樣記進合回點紀錄(趨勢看得到快取讀取的增長)。
-// 預算寫的不是 token 數(例「1 包額度」)= 量不到,不當成沒超。
+// 草稿 budget 的形狀由 schema 判(tokens 要是正整數;寫成「1 包額度」這種不是 token 數的,交件就紅)。
 //
 // 擋下帳(BL-338 / 規劃 2.B 第 2 點、2.C「檢查的帳」;結束前檢查每次擋下在輸出帶 `[stop:<id>]`,id 登記在 failure-class-registry.json stopChecks,
 // 寫標籤的是 hook 那一邊):Claude Code 把 Stop hook 擋下的輸出記成一則 user 訊息(isMeta,內容含「Stop hook feedback」),標籤就在裡面,
@@ -413,26 +417,23 @@ export function formatContextCost(cost) {
   return `  context 成本(BL-500):${n(cost.calls)} 次呼叫、context 合計 ${n(cost.contextTokens)};超過 30 萬的部分 ${pct(cost.over300kTokens)}、子代理佔 ${pct(cost.subagentContextTokens)};${fixed};hook 注入 ${n(cost.hookContext.count)} 次 ${n(cost.hookContext.chars)} 字;${latency}`
 }
 
-const unitScale = { '': 1, k: 1e3, K: 1e3, m: 1e6, M: 1e6, 萬: 1e4 }
 
 /**
- * 派工預算那一行 → { agents, tokens, wallMinutes, raw };沒有那一行 = null。純函式。
- * 「花費」寫的不是 token 數(例「1 包額度」)→ tokens = null(量不到);牆鐘寫小時換成分鐘。
+ * 派工預算(BL-338 的 G-04;純函式):合回點帳本 alignments 裡這一版那一筆、每一包的列 budget(merge-point --apply 從草稿 budget 原樣寫入;
+ * 草稿必填,merge-point budgetProblems)。回 Map(包名 → { agents, tokens, metric, wallMinutes, governanceSharePercent, from: 'draft' })。
+ * 不再從派工 prompt 的文字猜(舊 parseBudgetLine:寫法稍有不同就猜不到,0.1.0-beta.168 帳本 79 包次只有 1 包有預算);
+ * 那一版沒有 alignments、那一包的列沒有 budget(0.1.0-beta.168 之前的列)= 不在 Map 裡 → 預算量不到(judgeBudget unmeasured: budget),不當成沒超。
  */
-export function parseBudgetLine(text) {
-  const line = String(text ?? '').split('\n').find((row) => /派工預算.*代理.*花費.*牆鐘/.test(row))
-  if (!line) return null
-  const agents = /代理\s*(\d+)\s*個/.exec(line)
-  const spend = /花費\s*(\d+(?:\.\d+)?)\s*([kKmM萬]?)\s*token/i.exec(line)
-  const wall = /牆鐘\s*(\d+(?:\.\d+)?)\s*(分鐘|分|小時|min|h)/i.exec(line)
-  const wallMinutes = wall ? Number(wall[1]) * (/小時|^h$/i.test(wall[2]) ? 60 : 1) : null
-  return {
-    agents: agents ? Number(agents[1]) : null,
-    tokens: spend ? Math.round(Number(spend[1]) * unitScale[spend[2]]) : null,
-    metric: /四項合計|含快取讀取/.test(line) ? 'total' : 'fresh',
-    wallMinutes,
-    raw: line.trim().slice(0, 200),
+export function draftBudgetsOf(ledger, version) {
+  const out = new Map()
+  if (!version || !Array.isArray(ledger?.alignments)) return out
+  const entry = ledger.alignments.filter((item) => item?.version === version).at(-1)
+  for (const row of entry?.packages ?? []) {
+    const budget = row?.budget
+    if (!row?.pkg || !budget || typeof budget !== 'object') continue
+    out.set(row.pkg, { agents: budget.agents ?? null, tokens: Number.isInteger(budget.tokens) ? budget.tokens : null, metric: budget.metric === 'total' ? 'total' : 'fresh', wallMinutes: Number.isFinite(budget.wallMinutes) ? budget.wallMinutes : null, governanceSharePercent: Number.isFinite(budget.governanceSharePercent) ? budget.governanceSharePercent : null, from: 'draft' })
   }
+  return out
 }
 
 /** 只看派工 prompt 開頭這麼多字:後文常引用別包的名字(例「src 包也在改 …」),會認錯。 */
@@ -703,20 +704,19 @@ function readMeta(file) {
   try { return existsSync(meta) ? JSON.parse(readFileSync(meta, 'utf8')) : {} } catch { return {} }
 }
 
-/** 讀一份紀錄 → 一列代理(含包名、預算、預算對實際)。讀不到 = { error }。 */
+/** 讀一份紀錄 → 一列代理(含包名、角色、待辦、模型)。派工預算不在這裡讀(只住草稿 → 合回點帳本 alignments,draftBudgetsOf)。讀不到 = { error }。 */
 export async function readAgent(file, window = {}, productPatterns = [], { claimed = null, parents = new Map() } = {}) {
   let real
   try { real = realpathSync(file) } catch (error) { return { file, error: `讀不到:${error.message}` } }
   const meta = readMeta(real)
   let summary
   try { summary = await readTranscript(real, window, claimed) } catch (error) { return { file, error: `讀不到:${error.message}` } }
-  const budget = parseBudgetLine(summary.prompt)
   const parent = meta.parentAgentId ? parents.get(String(meta.parentAgentId).replace(/^agent-/, '')) ?? null : null
   const pkg = packageOf(summary.prompt, meta.description, parent?.package ?? null)
   const id = basename(real).replace(/\.jsonl$/, '').replace(/^agent-/, '')
   const agent = {
     file: real, id, parentId: meta.parentAgentId ?? null, description: meta.description ?? null,
-    package: pkg.name, packageSource: pkg.source, role: roleOf(meta.description, summary.prompt, parent?.role ?? null), budget,
+    package: pkg.name, packageSource: pkg.source, role: roleOf(meta.description, summary.prompt, parent?.role ?? null),
     backlog: (() => { const own = backlogIdsOf(summary.prompt); return own.length ? own : parent?.backlog ?? [] })(), stops: summary.stops,
     replies: summary.replies, inherited: summary.inherited, skillRuns: summary.skillRuns,
     tokens: summary.tokens, models: summary.models, category: categoryOf(summary.touched, productPatterns),
@@ -724,15 +724,18 @@ export async function readAgent(file, window = {}, productPatterns = [], { claim
   }
   // context 成本的原料(每次呼叫的 context 陣列等;--json 不印,只交 summarizeContextCost)
   Object.defineProperty(agent, 'contextParts', { value: summary.contextParts, enumerable: false })
-  agent.judgement = judgeBudget(agent)
   // 時間窗外才有回覆 = 不屬於這一段(不列);整份都沒有回覆帶 usage = 讀不到花費(量不到,不當成 0)
   if (!summary.replies && summary.outside) agent.outsideWindow = true
   else if (!summary.replies) agent.error = '0 則回覆帶 usage —— 證明不了這份紀錄讀得到花費,不當成 0'
   return agent
 }
 
-/** 依包彙總(純函式)。同一包的多支代理(實作、核對、修正)token 相加,牆鐘取最早到最晚;預算取各支的和。 */
-export function groupByPackage(agents) {
+/**
+ * 依包彙總(純函式)。同一包的多支代理(實作、核對、修正)token 相加,牆鐘取最早到最晚。
+ * 預算 = budgets(Map 包名 → 草稿的派工預算;draftBudgetsOf)裡那一包的那一份,沒有 = null(量不到);不從派工 prompt 猜(BL-338 G-04)。
+ * perRole.<實作|核對> 各記花費與模型(BL-279 G-14:核對那一輪是哪個模型做的,從那一個角色的代理回覆 message.model 讀)。
+ */
+export function groupByPackage(agents, { budgets = new Map() } = {}) {
   const groups = new Map()
   for (const agent of agents) {
     const name = agent.package ?? '(沒有包名)'
@@ -742,29 +745,24 @@ export function groupByPackage(agents) {
     group.models = [...new Set([...group.models, ...(agent.models || [])])].sort()
     group.stops = mergeStops(group.stops, agent.stops)
     group.roles[agent.role === 'review' ? 'review' : 'implement'] += 1
-    group.perRole ??= { implement: { fresh: 0, total: 0 }, review: { fresh: 0, total: 0 } }
+    group.perRole ??= { implement: { fresh: 0, total: 0, models: [] }, review: { fresh: 0, total: 0, models: [] } }
     group.split ??= { product: 0, tool: 0, readOnly: 0 }
     const role = agent.role === 'review' ? 'review' : 'implement'
     group.perRole[role].fresh += agent.tokens?.fresh ?? 0
     group.perRole[role].total += agent.tokens?.total ?? 0
+    group.perRole[role].models = [...new Set([...group.perRole[role].models, ...(agent.models || [])])].sort()
     const bucket = agent.category === 'product' ? 'product' : agent.category === 'tool' ? 'tool' : 'readOnly'
     group.split[bucket] += agent.tokens?.fresh ?? 0
     if (agent.error) group.errors.push(`${agent.id}:${agent.error}`)
     for (const field of [...TOKEN_FIELDS, 'total', 'fresh']) group.tokens[field] += agent.tokens?.[field] ?? 0
     if (agent.firstAt && (!group.firstAt || agent.firstAt < group.firstAt)) group.firstAt = agent.firstAt
     if (agent.lastAt && (!group.lastAt || agent.lastAt > group.lastAt)) group.lastAt = agent.lastAt
-    // 子代理派出的子代理(fork 等)花的是父代理那份預算,不另算一份預算
-    group.budgets = [...(group.budgets ?? []), ...(agent.parentId ? [] : [agent.budget])]
     groups.set(name, group)
   }
   return [...groups.values()].map((group) => {
-    const budgets = group.budgets ?? []
-    const sum = (field) => (budgets.every((budget) => Number.isFinite(budget?.[field])) ? budgets.reduce((total, budget) => total + budget[field], 0) : null)
-    const metrics = new Set(budgets.filter(Boolean).map((budget) => budget.metric))
-    const budget = budgets.some(Boolean) ? { agents: group.agents.length, tokens: metrics.size > 1 ? null : sum('tokens'), metric: [...metrics][0] ?? 'fresh', wallMinutes: sum('wallMinutes') } : null
+    const budget = budgets.get(group.name) ?? null
     const wallMinutes = group.firstAt && group.lastAt ? Math.round((Date.parse(group.lastAt) - Date.parse(group.firstAt)) / 600) / 100 : null
-    const { budgets: _drop, ...rest } = group
-    return { ...rest, wallMinutes, budget, judgement: judgeBudget({ budget, tokens: group.tokens, wallMinutes }) }
+    return { ...group, wallMinutes, budget, judgement: judgeBudget({ budget, tokens: group.tokens, wallMinutes }) }
   }).sort((a, b) => a.name.localeCompare(b.name))
 }
 
@@ -813,6 +811,12 @@ export function validateLedger(ledger) {
       // C1(BL-338)加的欄:舊的合回點沒有 = 量不到(讀者照實印),有就要對
       if (pkg?.backlog !== undefined && !(Array.isArray(pkg.backlog) && pkg.backlog.every((id) => /^BL-\d{3,}$/.test(String(id))))) errors.push(`${at}.backlog 要是 BL 編號陣列`)
       if (pkg?.models !== undefined && !(Array.isArray(pkg.models) && pkg.models.every((model) => typeof model === 'string' && model))) errors.push(`${at}.models 要是模型名稱陣列`)
+      // 0.1.0-beta.168 起加的欄(舊的合回點沒有 = 量不到):草稿預算、各角色的模型
+      if (pkg?.budget?.from !== undefined && !(pkg.budget.from === 'draft' && (pkg.budget.tokens === null || Number.isInteger(pkg.budget.tokens)) && (pkg.budget.wallMinutes === null || Number.isFinite(pkg.budget.wallMinutes)) && (pkg.budget.governanceSharePercent === null || (Number.isFinite(pkg.budget.governanceSharePercent) && pkg.budget.governanceSharePercent >= 0 && pkg.budget.governanceSharePercent <= 100)))) errors.push(`${at}.budget 要是草稿的派工預算 { agents, tokens, metric, wallMinutes, governanceSharePercent, from: 'draft' }(draftBudgetsOf)`)
+      for (const role of ['implement', 'review']) {
+        const models = pkg?.perRole?.[role]?.models
+        if (models !== undefined && !(Array.isArray(models) && models.every((model) => typeof model === 'string' && model))) errors.push(`${at}.perRole.${role}.models 要是模型名稱陣列`)
+      }
       errors.push(...stopsProblems(pkg?.stops, `${at}.stops`))
     }
     errors.push(...stopsProblems(merge?.coordinator?.stops, `${where}.coordinator.stops`))
@@ -1072,7 +1076,7 @@ export function ciHeadVerdict({ head, ciHead = null, headTree = null, ciHeadTree
 }
 
 /** 合回點一筆(純函式):packages = groupByPackage 的結果裡被點名的那幾包;requiredFixes = { 包: 數 }。ciHead = ciHeadVerdict 通過的 commit(沒有 = null)。 */
-export function buildMergeEntry({ id, at, version, head = null, covers = [], groups, packageNames, requiredFixes, ciRunId, ciFirst, ciRounds = null, ciHead = null, ciFirstFailures = null, coordinator, coordinatorAgents = [], skills = [], contextCost = null, ciCost = null }) {
+export function buildMergeEntry({ id, at, version, head = null, covers = [], groups, packageNames, requiredFixes, ciRunId, ciFirst, ciRounds = null, ciHead = null, ciFirstFailures = null, coordinator, coordinatorAgents = [], skills = [], contextCost = null, ciCost = null, budgets = new Map() }) {
   const missing = packageNames.filter((name) => !groups.some((group) => group.name === name))
   const packages = packageNames.map((name) => {
     const group = groups.find((item) => item.name === name)
@@ -1088,7 +1092,7 @@ export function buildMergeEntry({ id, at, version, head = null, covers = [], gro
       backlog: group?.backlog ?? [],
       models: group?.models ?? [],
       stops: group?.stops ?? {},
-      budget: group?.budget ?? null,
+      budget: group?.budget ?? budgets.get(name) ?? null,
       over: group?.judgement.over ?? [],
       unmeasured: group ? [...group.judgement.unmeasured, ...(group.errors.length ? ['tokens-read'] : [])] : ['transcript'],
       requiredFixes: Number.isInteger(fixes) ? fixes : null,
@@ -1117,11 +1121,11 @@ export function formatMergePointCiCost(cost) {
 function printTable(agents, groups, coordinator) {
   console.log('代理花費讀回(本機對話紀錄的 usage;四項合計 = input + output + 快取讀取 + 快取寫入)')
   for (const group of groups) {
-    const budget = group.budget ? `預算 token ${fmt(group.budget.tokens)}(比${group.budget.metric === 'total' ? '四項合計' : '新處理的 ' + fmt(group.tokens.fresh)})、牆鐘 ${fmt(group.budget.wallMinutes)} 分` : '沒有派工預算行'
+    const budget = group.budget ? `預算 token ${fmt(group.budget.tokens)}(比${group.budget.metric === 'total' ? '四項合計' : '新處理的 ' + fmt(group.tokens.fresh)})、牆鐘 ${fmt(group.budget.wallMinutes)} 分` : '沒有派工預算(草稿 budget → 合回點帳本 alignments;帶 --version 才讀得到)'
     const over = group.judgement.over.length ? ` ⚠️ 超:${group.judgement.over.join('、')}` : ''
     const unmeasured = group.judgement.unmeasured.length ? ` ⚠️ 量不到:${group.judgement.unmeasured.join('、')}` : ''
     console.log(`  ${group.name}(實作 ${group.roles.implement} 支、核對 ${group.roles.review} 支):合計 ${fmt(group.tokens.total)}(input ${fmt(group.tokens.input)}、output ${fmt(group.tokens.output)}、快取讀 ${fmt(group.tokens.cacheRead)}、快取寫 ${fmt(group.tokens.cacheWrite)});牆鐘 ${fmt(group.wallMinutes)} 分;${budget}${over}${unmeasured}`)
-    if (group.split) console.log(`     新處理的 token 分類:產品類 ${fmt(group.split.product)}、工具類 ${fmt(group.split.tool)}、只讀 ${fmt(group.split.readOnly)};實作 ${fmt(group.perRole.implement.fresh)}、核對 ${fmt(group.perRole.review.fresh)}`)
+    if (group.split) console.log(`     新處理的 token 分類:產品類 ${fmt(group.split.product)}、工具類 ${fmt(group.split.tool)}、只讀 ${fmt(group.split.readOnly)};實作 ${fmt(group.perRole.implement.fresh)}(${group.perRole.implement.models.join('、') || '模型讀不到'})、核對 ${fmt(group.perRole.review.fresh)}(${group.perRole.review.models.join('、') || '模型讀不到'})`)
     console.log(`     待辦 ${group.backlog?.length ? group.backlog.join('、') : '讀不到(派工 prompt 沒有 --brief 行、開頭也沒有 BL 編號)'};模型 ${group.models?.length ? group.models.join('、') : '讀不到'}${formatStops(group.stops)}`)
     for (const error of group.errors) console.log(`     ⚠️ ${error}`)
   }
@@ -1312,7 +1316,9 @@ async function main() {
     if (hit.name === 'coordinator') { coordinatorAgents.push(agent.id); agent.package = null; agent.packageSource = 'coordinator' }
     else { agent.package = hit.name; agent.packageSource = 'assign' }
   }
-  const groups = groupByPackage(agents.filter((agent) => agent.packageSource !== 'coordinator'))
+  // 派工預算只讀草稿 → 合回點帳本 alignments 這一版每包的列(BL-338 G-04;--version 給了才讀得到,沒有 = 量不到)
+  const draftBudgets = draftBudgetsOf((() => { try { return JSON.parse(readFileSync(resolve(args.ledger || LEDGER_PATH), 'utf8')) } catch { return null } })(), args.version || null)
+  const groups = groupByPackage(agents.filter((agent) => agent.packageSource !== 'coordinator'), { budgets: draftBudgets })
   const runs = [...(coordinator?.skillRuns || []).map((run) => ({ ...run, agent: 'main', isMain: true })), ...agents.flatMap((agent) => (agent.skillRuns || []).map((run) => ({ ...run, agent: agent.id?.slice(0, 8), isMain: false })))]
   const executions = skillExecutions(runs, skillEstimates())
   // context 成本(BL-500):時間窗內這個 session 的全部紀錄(主 session + 每支子代理,含派給協調者的)一起算;--transcript 給的檔都算子代理
@@ -1364,7 +1370,7 @@ async function main() {
       ciRunId: args['ci-run'] ?? null, ciFirst: args['ci-first'] ?? null, ciRounds: args['ci-rounds'] === undefined ? null : Number(args['ci-rounds']), ciHead: ciHeadCheck.ciHead, ciFirstFailures,
       coordinator: coordinator ? { tokens: coordinator.tokens, since: window.since, until: window.until, session: sessionIdOf(args.session), models: coordinator.models, stops: coordinator.stops } : null, coordinatorAgents,
       skills: executions.map((item) => ({ skill: item.skill, at: item.firstAt, fresh: item.fresh, total: item.total, seconds: item.seconds })),
-      contextCost, ciCost,
+      contextCost, ciCost, budgets: draftBudgets,
     })
     const next = { ...ledger, merges: [...ledger.merges, entry] }
     const errors = validateLedger(next)

@@ -194,7 +194,19 @@
 //   - 排程(work-process「每一包」第 6 點):--check-draft / --apply 把套用前後兩份正本交 scripts/lib/schedule-deferral.mjs 的 deferralProblems
 //     (與 CI 的 schedule-deferral-gate.mjs 同一支;新項沒排、往後移沒合格理由 → 停),原話理由另對本機對話紀錄(scheduleProblems)。
 //   - --apply 另把各包的 goalAlignment 彙成包 × 目標表(alignmentTable):印出、寫進 governance/merge-points/ledger.json 的 alignments
-//     (一版一筆;防線健康讀 basis c 與使用端量不到);同一個目標兩包以上指到不同項 → 表上標 ⚠、不停(目標很大,底下本來就有多個不同缺口;
+//     (一版一筆;防線健康讀 basis c 與使用端量不到)。同一版逐包累加(BL-707,accumulateAlignment;每一次套都讀帳本同一版那一筆):
+//     這一次套的包換成這一次的列、別包的列留著,列照包名排序、每列帶 at(那一包最後一次套的時間;舊列沒有 = 量不到),整筆 at = 第一次寫的時間、
+//     就地換不搬位置(withAlignmentEntry)—— 兩條分支各套一次再合併時 git 能自動合;同一個空隙兩邊都加列才衝突,解法 = 兩邊的列都留、同一包取 at 晚的。
+//     帳本 alignments[] 一筆的形狀(讀者照這個讀):{ version, at, goals: [目標編號], packages: [{ pkg, at, goals: { G1: 判定 }, items: { G1: BL-### },
+//     basis: { a, b, c }, consumerImpact: { files, unmeasured }, …下列各段加的欄 }], conflicts: [{ goal, packages: [{ pkg, item }] }] }。
+//     列上另有(0.1.0-beta.168 起;舊列沒有 = 量不到,不補寫):
+//       stateCompare(BL-708,stateCompareSummary)= { required: 改到預覽看得見的檔 true / false / 量不到 null, submitted, receipts: [{ path, diffs, unexplained }],
+//         reason? } —— 交了沒、幾處差異、收據路徑;收據在合回這台讀不到 → diffs / unexplained 為 null。不擋(交件已擋),缺的包由讀者列。
+//       budget(BL-338 G-04)= 草稿 budget 原樣 { agents, tokens, metric?, wallMinutes, governanceSharePercent, source? };草稿必填(budgetProblems,
+//         --check-draft 與 --apply 同一套),agent-token-readback --record 讀它判超預算(packages[].budget.from = 'draft'),不再從派工 prompt 文字猜。
+//       review(G-33 前半,overreachRecord)= { reports: 份數, overreach: 規格核對判「做多」幾處 | null, reason? } —— 從 manifest 指的規格核對報告
+//         讀「做多 N 處」那一行(一份恰好一行;程式碼框、「…」、`…` 裡的不算);沒寫 / 寫兩行 / 沒有報告 → null(量不到,不擋)。
+//     同一個目標兩包以上指到不同項 → 表上標 ⚠、不停(目標很大,底下本來就有多個不同缺口;
 //     同一個缺口開兩項由上面的新項同族擋)。判部分 / 違反的列指到的項,套上草稿後是 done / dropped(佔號取號後也一樣)→ 停
 //     (缺口要由未結項承接;alignmentOpenItemProblems,--check-draft 與 --apply 同一套)。
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -1101,6 +1113,34 @@ export function reportTrackingCheck(reportText, raw, label = 'report') {
   return { problems, instrument, marked, declared }
 }
 
+/** 規格核對報告宣告「做多」幾處的那一行(G-33 前半;work-process.md「每一包」第 2 點的四種判定之一):「做多 N 處」,沒有做多寫「做多 0 處」。 */
+export const OVERREACH_COUNT_RE = /做多\s*[:：]?\s*(\d+)\s*處/
+/**
+ * 規格核對判「做多」的機器紀錄(G-33 前半的寫入那一半;純函式;--apply 寫進包 × 目標表那一包的列 review)。性質(逐字):規格核對判「做多」的結果
+ * 有機器讀得到的紀錄。reports = manifest 該包的報告 [{ label, text }](同 manifestReportProblems 讀好的那一份);noReport = manifest 的理由。
+ * 每份報告找一行「做多 N 處」(程式碼框、引號「…」、行內程式碼 `…` 裡的不算,同 reportTrackingCheck):每份恰好一行 → overreach = 各份 N 相加;
+ * 有一份沒寫或寫了兩行以上 → overreach null(量不到,不當成 0),reason 指名那一份。沒有報告(noReport)→ overreach null、reason 照 manifest 理由。
+ * 不擋:這一欄是新的紀錄,核對者還沒照寫的報告(0.1.0-beta.168 之前)照樣能合回,讀者看到量不到;要不要擋由讀者那一半定。
+ * 回 { reports: 份數, overreach, reason? }。
+ */
+export function overreachRecord({ reports = [], noReport = null } = {}) {
+  if (!reports.length) return { reports: 0, overreach: null, reason: typeof noReport === 'string' && noReport.trim() ? `沒有規格核對報告(manifest noReport:${noReport.trim().slice(0, 80)})` : '沒有規格核對報告' }
+  const counts = reports.map(({ label, text }) => {
+    const found = []
+    let fenced = false
+    for (const line of String(text ?? '').split('\n')) {
+      if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; continue }
+      if (fenced) continue
+      const m = OVERREACH_COUNT_RE.exec(line.replace(/「[^」]*」/g, '').replace(/`[^`]*`/g, ''))
+      if (m) found.push(Number(m[1]))
+    }
+    return { label, n: found.length === 1 ? found[0] : null, lines: found.length }
+  })
+  const bad = counts.filter((row) => row.n === null)
+  if (bad.length) return { reports: reports.length, overreach: null, reason: bad.map((row) => `${row.label}:${row.lines ? `「做多 N 處」寫了 ${row.lines} 行(一份報告只寫一行)` : '沒寫「做多 N 處」'}`).join(';') }
+  return { reports: reports.length, overreach: counts.reduce((sum, row) => sum + row.n, 0) }
+}
+
 /** 同 reportTrackingCheck,儀器失效也併成問題(前綴「儀器失效」)—— 給只要一份清單的呼叫端。 */
 export function reportTrackingProblems(reportText, raw, label = 'report') {
   const r = reportTrackingCheck(reportText, raw, label)
@@ -1308,20 +1348,24 @@ export function draftLedgerPathProblems(dsChanges, changed, { section = {}, isDi
  * 沒觸發但寫了 stateCompare:照樣驗收據本身(寫了就要對)。回 { problems, logs, triggered }。
  * deps 可注入(--selftest 用);預設現場 import(只有交件這一條路徑要用到,不拖慢其他模式)。
  */
-export async function stateCompareProblems({ repo, raw, changed, draftDir, deps = null }) {
-  const { productVisible, strip, receiptCheck } = deps ?? await loadStateCompareDeps()
-  const logs = []
-  const problems = []
+/** 這一包改到、要逐狀態對照的檔(stateCompareProblems 與 stateCompareSummary 同一套觸發;deps = loadStateCompareDeps 的 productVisible / strip)。 */
+function stateCompareTriggered({ repo, changed, productVisible, strip }) {
   const show = (rev, path) => { const r = git(repo, ['show', `${rev}:${path}`]); return r.ok ? r.out : null }
-  const blob = (rev, path) => { const r = git(repo, ['rev-parse', '--verify', '--quiet', `${rev}:${path}`]); return r.ok ? r.out.trim() : '(沒有這支檔)' }
   const isTarget = (path) => productVisible.some((re) => re.test(path)) && !/\.stories\.[cm]?[jt]sx?$|\.mdx$/.test(path)
-  const triggered = changed.paths.filter(isTarget).filter((path) => {
+  return changed.paths.filter(isTarget).filter((path) => {
     const a = show(changed.base, path)
     const b = show(changed.head, path)
     if (a === null || b === null) return true // 新增 / 刪掉的檔一定看得見
     const css = path.endsWith('.css')
     return strip(a, { css }) !== strip(b, { css })
   })
+}
+export async function stateCompareProblems({ repo, raw, changed, draftDir, deps = null }) {
+  const { productVisible, strip, receiptCheck } = deps ?? await loadStateCompareDeps()
+  const logs = []
+  const problems = []
+  const blob = (rev, path) => { const r = git(repo, ['rev-parse', '--verify', '--quiet', `${rev}:${path}`]); return r.ok ? r.out.trim() : '(沒有這支檔)' }
+  const triggered = stateCompareTriggered({ repo, changed, productVisible, strip })
   const entries = raw.stateCompare ?? []
   if (!triggered.length && !entries.length) return { problems, logs, triggered }
   const named = triggered.slice(0, 5).join('、') + (triggered.length > 5 ? ` 等 ${triggered.length} 支` : '')
@@ -1352,6 +1396,33 @@ export async function stateCompareProblems({ repo, raw, changed, draftDir, deps 
   if (global.length) logs.push(`stateCompare:${global.slice(0, 3).join('、')}${global.length > 3 ? ` 等 ${global.length} 支` : ''} 不屬於單一元件資料夾(全站性的檔),收據挑哪些範例由規格核對判`)
   if (triggered.length) logs.push(`stateCompare:改到看得見的 ${triggered.length} 支檔,${entries.length} 份收據`)
   return { problems, logs, triggered }
+}
+/**
+ * 逐狀態對照摘要(BL-708;--apply 算,寫進包 × 目標表那一包的列 stateCompare)。性質(逐字):合回後帳本留得住哪幾包交了、幾處差異、收據路徑。
+ * 回 { required, submitted, receipts: [{ path, diffs, unexplained }], reason? }:
+ *   required = 這一包改到預覽看得見的檔(與 --check-draft stateCompareProblems 同一套觸發)→ true / 沒改到 → false / 讀不到改了哪些檔 → null(reason 寫為什麼);
+ *   submitted = 草稿寫了 stateCompare;receipts 每份 = 草稿寫的收據路徑(家目錄換成 ~,同 agent-token-readback homeAgnosticPath)與那份收據的
+ *   差異數(diffs.length)/ 沒寫原因的差異數(unexplained);收據在合回這台讀不到(交件時在實作者的暫存區)→ 兩欄 null(量不到,不當成 0)。
+ * 不擋:交件時 --check-draft 已擋「該交沒交」與收據本身;這裡只留紀錄,缺的包由讀者(release:status)列。deps 可注入(--selftest 用)。
+ */
+export async function stateCompareSummary({ repo, raw, draftDir, deps = null }) {
+  const { productVisible, strip } = deps ?? await loadStateCompareDeps()
+  const { homeAgnosticPath } = deps?.homeAgnosticPath ? deps : await import('../../tools/agent-token-readback.mjs')
+  const entries = Array.isArray(raw?.stateCompare) ? raw.stateCompare : []
+  const receipts = entries.map((entry) => {
+    const written = String(entry?.receipt ?? '')
+    let receipt = null
+    try { receipt = JSON.parse(readFileSync(resolve(draftDir, written), 'utf8')) } catch { receipt = null }
+    const diffs = Array.isArray(receipt?.diffs) ? receipt.diffs.length : null
+    return { path: homeAgnosticPath(written), diffs, unexplained: diffs === null ? null : Number.isInteger(receipt.unexplained) ? receipt.unexplained : null }
+  })
+  const unread = receipts.filter((row) => row.diffs === null).length
+  const changed = changedPathsOfDraft(repo, raw, { apply: true })
+  const base = { submitted: entries.length > 0, receipts }
+  const unreadNote = unread ? `${unread} 份收據在合回這台讀不到(差異數量不到)` : null
+  if (changed.error) return { required: null, ...base, reason: [`讀不到這一包改了哪些檔:${changed.error}`, unreadNote].filter(Boolean).join(';') }
+  const required = stateCompareTriggered({ repo, changed, productVisible, strip }).length > 0
+  return { required, ...base, ...(unreadNote ? { reason: unreadNote } : {}) }
 }
 async function loadStateCompareDeps() {
   const [{ PRODUCT_VISIBLE }, { stripComments }, { receiptProblems }] = await Promise.all([
@@ -1448,6 +1519,16 @@ function anchorChecker(repo) {
   return (ref) => { const result = verifyAnchoredRef(ref, (path) => (files.has(path) ? files.get(path)() : null)); return result.ok ? null : result.problem }
 }
 
+/**
+ * 派工預算欄必填(BL-338 的 G-04 寫入那一半;純函式;空 = 符合)。性質(逐字):每一包的派工預算(代理數 / 花費 / 牆鐘 / 治理佔比)由草稿寫明,
+ * 不從派工單文字猜。形狀(四項的型別與範圍)由 shared-drafts.schema.json 的 budget 判;這裡只判「有沒有寫」。
+ * 錨:0.1.0-beta.168 帳本 79 包次只有 1 包(form)開工有寫預算 —— 記帳時從派工 prompt 猜「派工預算:代理 N 個、花費…、牆鐘…」那一行,寫法稍有不同就猜不到。
+ */
+export function budgetProblems(budget) {
+  if (budget !== undefined) return []
+  return ['budget:沒寫派工預算 —— 照派工單逐項抄 { agents: 代理數(含之後的核對者;協調者自己做 = 0), tokens: 花費上限(token 數), wallMinutes: 牆鐘上限(分鐘;區間取上限), governanceSharePercent: 治理佔比(計畫 %) },比的是四項合計另寫 metric: "total"(AGENTS.md「分診與預算」;形狀見 scripts/schemas/shared-drafts.schema.json budget)']
+}
+
 /** 一份草稿的三欄、新項同族與計畫檔待填字樣(交件與合回同一套)。回問題字串陣列(已帶包名)與紀錄。 */
 async function draftAlignmentProblems({ repo, pkg, raw, coverage, itemsDoc, others = [], waived = false, apply = false, ledgerSection = {} }) {
   if (!coverage) return { problems: [`${pkg} goalAlignment:讀不到 ${GOAL_COVERAGE_PATH} —— 量不到,不是不用對齊`], logs: [] }
@@ -1458,6 +1539,7 @@ async function draftAlignmentProblems({ repo, pkg, raw, coverage, itemsDoc, othe
   const anchorProblem = anchorChecker(repo)
   problems.push(...goalAlignmentProblems(raw.goalAlignment, coverage, { itemIds, newIds, anchorProblem }).map((p) => `${pkg} ${p}`))
   problems.push(...basisProblems(raw.basis, { itemIds, newIds, anchorProblem }).map((p) => `${pkg} ${p}`))
+  problems.push(...budgetProblems(raw.budget).map((p) => `${pkg} ${p}`))
   const tracked = new Set(trackedFileReaders(repo).keys())
   const family = familyProblems(raw.newItems, { openItems: itemsDoc.items.filter((item) => OPEN.has(item.status)), others, tracked })
   problems.push(...family.problems.map((p) => `${pkg} ${p}`))
@@ -1510,17 +1592,23 @@ const publishedFilesField = (repo) => JSON.parse(readText(repo, `${PUBLISHED_PAC
  * 寫進 governance/merge-points/ledger.json 的 alignments(一版一筆;防線健康讀)。
  */
 export function alignmentTable(drafts) {
-  const packages = drafts.map(({ pkg, raw, waived }) => ({
+  const packages = drafts.map(({ pkg, raw, waived, stateCompare, review }) => ({
     pkg,
     goals: Object.fromEntries((raw.goalAlignment ?? []).map((row) => [row.goal, row.verdict])),
     items: Object.fromEntries((raw.goalAlignment ?? []).filter((row) => row.item).map((row) => [row.goal, row.item])),
     basis: { a: 0, b: 0, c: 0, ...Object.fromEntries(['a', 'b', 'c'].map((kind) => [kind, (raw.basis ?? []).filter((row) => row.kind === kind).length])) },
     consumerImpact: { files: (raw.consumerImpact ?? []).length, unmeasured: Boolean(waived) && !raw.changedRange },
+    // 逐狀態對照摘要(BL-708;stateCompareSummary 的結果,呼叫端算好傳進來;沒傳 = 不寫這一欄,讀者記量不到)
+    ...(stateCompare !== undefined ? { stateCompare } : {}),
+    // 派工預算(G-04;草稿 budget 原樣;agent-token-readback --record 讀這一欄判超預算)
+    ...(raw.budget !== undefined ? { budget: raw.budget } : {}),
+    // 規格核對判「做多」幾處(G-33 前半;overreachRecord 的結果,呼叫端從 manifest 的報告算好傳進來;沒傳 = 不寫這一欄)
+    ...(review !== undefined ? { review } : {}),
   }))
   return { packages, conflicts: alignmentConflicts(packages) }
 }
 /**
- * 同一個目標判部分 / 違反、兩包以上指到不同項(純函式;alignmentTable 與 withPriorAlignment 共用)。只標出、不擋(work-process.md v20「合回點」):
+ * 同一個目標判部分 / 違反、兩包以上指到不同項(純函式;alignmentTable 與 accumulateAlignment 共用)。只標出、不擋(work-process.md v20「合回點」):
  * G1… 是很大的目標,底下本來就有多個不同缺口;同一個缺口開兩項由新項同族判定(familyProblems)擋 —— 拿「同一個目標」代替「同一個缺口」是代理(M37)。
  */
 export function alignmentConflicts(packages) {
@@ -1529,15 +1617,31 @@ export function alignmentConflicts(packages) {
   return [...byGoal].filter(([, list]) => new Set(list.map((x) => x.item)).size > 1).map(([goal, list]) => ({ goal, packages: list }))
 }
 /**
- * --apply --only 一次合一包時(合回點帳本同一版已有先合進來的包):同一版那一筆的列留著、這一包的列換新,衝突對全部列重判(純函式)。
- * prior = 帳本 alignments 裡同一版那一筆(沒有 = null,原樣回 table)。
+ * 包 × 目標表同一版逐包累加(BL-707;純函式;--apply 每一次都走這裡,不只 --only)。性質(逐字):這一版每一包套過的草稿都留一列,
+ * 同一包重套取最新。prior = 帳本 alignments 裡同一版那一筆(沒有 = null);table = 這一次套的那幾包(alignmentTable);at = 這一次套的時間。
+ * 同一包重套 → 換成這一次的列;別包的列原樣留著;列照包名排序、每列帶它自己那一次的 at(舊列沒有 at = 讀者記量不到,不補)。
+ * 回 { at, packages, conflicts }:at = 整筆第一次寫的時間(prior 有就沿用 —— 兩條分支各套一次再合併時,兩邊只在自己那一包的位置加一列、
+ * 整筆其他行不動,git 能自動合;兩邊在同一個空隙加列才衝突,解法 = 兩邊的列都留、同一包取 at 晚的那列);conflicts 對累加後的全部列重判。
+ * 錨:0.1.0-beta.168 套了 59 次、106 包次,舊寫法每次把這一版整筆換成那一次的包,帳本只剩最後 1 包(coord54);168-mp45 與 mp44 修正輪各自整筆換掉,合併必衝突。
  */
-export function withPriorAlignment(table, prior) {
-  if (!prior) return table
-  const fresh = new Set(table.packages.map((entry) => entry.pkg))
-  const packages = [...(prior.packages ?? []).filter((entry) => !fresh.has(entry.pkg)), ...table.packages]
-  return { packages, conflicts: alignmentConflicts(packages) }
+export function accumulateAlignment(prior, table, at) {
+  const rows = new Map((prior?.packages ?? []).map((entry) => [entry.pkg, entry]))
+  for (const entry of table.packages) rows.set(entry.pkg, { ...entry, at })
+  const packages = [...rows.values()].sort((a, b) => (a.pkg < b.pkg ? -1 : a.pkg > b.pkg ? 1 : 0))
+  return { at: prior?.at ?? at, packages, conflicts: alignmentConflicts(packages) }
 }
+/**
+ * 把這一版那一筆放回 alignments(純函式):同一版已有 → 就地換掉第一筆、其餘同版重複筆拿掉(位置不動,合併時才不會整段搬家);沒有 → 接在最後。
+ * 帳本讀者取同一版的最後一筆(defense-health alignmentReadings),拿掉重複筆後兩種取法一樣。
+ */
+export function withAlignmentEntry(alignments, entry) {
+  const list = Array.isArray(alignments) ? alignments : []
+  const index = list.findIndex((item) => item?.version === entry.version)
+  if (index < 0) return [...list, entry]
+  return list.flatMap((item, i) => (i === index ? [entry] : item?.version === entry.version ? [] : [item]))
+}
+/** 帳本 alignments 裡同一版的那一筆(讀者同一個取法:最後一筆;沒有 = null)。 */
+export const priorAlignmentOf = (ledger, version) => (Array.isArray(ledger?.alignments) ? ledger.alignments.filter((entry) => entry?.version === version).at(-1) ?? null : null)
 /**
  * 判部分 / 違反的列要指到未結項(純函式;空 = 符合;work-process.md v20「合回點」)。packages = [{ pkg, raw }];doc = 套上草稿之後的正本;
  * idMaps = Map(包名 → Map(佔號 → 取到的號);applyDrafts 回傳)。指到的項套上草稿後是 done / dropped(佔號取號後也一樣,含同族併進去的那一項)→ 紅:
@@ -1781,7 +1885,7 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   const baseDir = dirname(manifestPath)
   const drafts = []
   for (const d of manifest.drafts.filter((x) => !x.pending && (!only || x.pkg === only))) {
-    try { drafts.push({ pkg: d.pkg, raw: JSON.parse(readFileSync(resolve(baseDir, d.path), 'utf8')), waiver: d.localChecksWaiver ?? null, review: d.reviewChecks, noReport: d.noReport ?? null, reports: [] }) } catch (e) { err(`  ✗ ${d.pkg}:讀不到草稿 ${d.path}:${e.message}`); return 2 }
+    try { drafts.push({ pkg: d.pkg, raw: JSON.parse(readFileSync(resolve(baseDir, d.path), 'utf8')), dir: dirname(resolve(baseDir, d.path)), waiver: d.localChecksWaiver ?? null, review: d.reviewChecks, noReport: d.noReport ?? null, reports: [] }) } catch (e) { err(`  ✗ ${d.pkg}:讀不到草稿 ${d.path}:${e.message}`); return 2 }
     for (const path of [d.report ?? []].flat()) {
       try { drafts.at(-1).reports.push({ label: path, text: readFileSync(resolve(baseDir, path), 'utf8') }) } catch (e) { err(`  ✗ ${d.pkg}:讀不到報告 ${path}:${e.message}(沒讀到不是通過)`); return 2 }
     }
@@ -1829,9 +1933,18 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   }
   // 包 × 目標表(holistic §5「合回點」):印出來,寫進合回點帳本的 alignments(防線健康讀)
   const goalIds = (appliedCoverage?.goals ?? []).filter(goalIsActive).map((goal) => goal.id)
-  const priorAlignment = only ? (JSON.parse(readText(repo, MERGE_POINT_LEDGER_PATH)).alignments ?? []).find((entry) => entry.version === manifest.version) ?? null : null
-  const table = withPriorAlignment(alignmentTable(drafts.map((d) => ({ pkg: d.pkg, raw: d.raw, waived: Boolean(d.waiver) }))), priorAlignment)
-  if (priorAlignment) out(`包 × 目標表:--only 一次合一包,同一版帳本已有 ${priorAlignment.packages?.length ?? 0} 包的列(${(priorAlignment.packages ?? []).map((x) => x.pkg).join('、') || '無'}),留著一起判`)
+  // 同一版逐包累加(BL-707):每一次套都讀帳本同一版那一筆,這一次的包換新、別包的列留著(不只 --only)
+  const priorAlignment = priorAlignmentOf(JSON.parse(readText(repo, MERGE_POINT_LEDGER_PATH)), manifest.version)
+  // 逐狀態對照摘要(BL-708):每包交了沒、幾處差異、收據路徑,寫進這一包的列(讀不到的照實記量不到)
+  for (const d of drafts) d.stateCompare = await stateCompareSummary({ repo, raw: d.raw, draftDir: d.dir })
+  // 規格核對判「做多」幾處(G-33 前半):從 manifest 指的報告讀「做多 N 處」那一行,寫進這一包的列(沒寫 = 量不到,不擋)
+  for (const d of drafts) {
+    d.review = overreachRecord({ reports: d.reports, noReport: d.noReport })
+    out(`規格核對做多 ${d.pkg}:${d.review.overreach === null ? `量不到(${d.review.reason})` : `${d.review.overreach} 處(${d.review.reports} 份報告)`}`)
+  }
+  const table = accumulateAlignment(priorAlignment, alignmentTable(drafts.map((d) => ({ pkg: d.pkg, raw: d.raw, waived: Boolean(d.waiver), stateCompare: d.stateCompare, review: d.review }))), new Date().toISOString())
+  for (const d of drafts) out(`逐狀態對照 ${d.pkg}:${d.stateCompare.required === null ? `要不要交量不到(${d.stateCompare.reason})` : d.stateCompare.required ? (d.stateCompare.submitted ? `交了 ${d.stateCompare.receipts.length} 份,差異 ${d.stateCompare.receipts.map((row) => row.diffs ?? '量不到').join('、')} 處` : '改到預覽看得見的檔卻沒交收據') : (d.stateCompare.submitted ? `沒改到看得見的檔,仍交了 ${d.stateCompare.receipts.length} 份` : '沒改到看得見的檔,不用交')}`)
+  if (priorAlignment) out(`包 × 目標表:同一版帳本已有 ${priorAlignment.packages?.length ?? 0} 包的列(${(priorAlignment.packages ?? []).map((x) => x.pkg).join('、') || '無'}),逐包累加(這一次套的包取這一次的列,其餘留著一起判)`)
   for (const line of formatAlignmentTable(table, goalIds)) out(line)
   // 同一個目標指到不同項只在表上標 ⚠、不擋(work-process.md v20);判部分 / 違反的列要指到未結項(套上草稿之後的正本、佔號取號後)
   if (res.doc) res.problems.push(...alignmentOpenItemProblems(drafts.map((d) => ({ pkg: d.pkg, raw: d.raw })), res.doc, res.idMaps))
@@ -1853,7 +1966,7 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   writeFileSync(join(repo, LEDGER_PATH), res.ledgerText)
   {
     const mergeLedger = JSON.parse(readText(repo, MERGE_POINT_LEDGER_PATH))
-    mergeLedger.alignments = [...(mergeLedger.alignments ?? []).filter((entry) => entry.version !== manifest.version), { version: manifest.version, at: new Date().toISOString(), goals: goalIds, ...table }]
+    mergeLedger.alignments = withAlignmentEntry(mergeLedger.alignments, { version: manifest.version, at: table.at, goals: goalIds, packages: table.packages, conflicts: table.conflicts })
     writeFileSync(join(repo, MERGE_POINT_LEDGER_PATH), `${JSON.stringify(mergeLedger, null, 2)}\n`)
   }
   if (res.coverageText !== inputs.coverageText) writeFileSync(join(repo, GOAL_COVERAGE_PATH), res.coverageText)
@@ -2116,9 +2229,10 @@ async function selftest() {
   const activeGoalIds = coverageNow.goals.filter(goalIsActive).map((goal) => goal.id)
   const alignAll = activeGoalIds.map((goal) => ({ goal, verdict: '不適用', ref: 'selftest 合成草稿,不碰任何目標' }))
   const basisOk = [{ decision: 'selftest 合成草稿的設計決策', kind: 'c', ref: `c:AI 推導(selftest),補來源由 ${engOpen.id} 接` }]
-  const withAlign = (draft) => ({ goalAlignment: alignAll, basis: basisOk, consumerImpact: [], ...draft })
+  const budgetOk = { agents: 1, tokens: 1000000, wallMinutes: 60, governanceSharePercent: 100 } // 派工預算(G-04;草稿必填)
+  const withAlign = (draft) => ({ goalAlignment: alignAll, basis: basisOk, consumerImpact: [], budget: budgetOk, ...draft })
   // 合格草稿:套完沒有新問題、帳本最後一節排版是共用寫回函式的輸出、重跑不再改動
-  const good = { goalAlignment: alignAll, basis: basisOk, consumerImpact: [], backlog: [{ id: engOpen.id, evidenceAdd: ['selftest 證據一句(合格)'] }], dsChanges: [{ section: 'noVisibleChange', entry: { paths: ['scripts/gates/static/merge-point.mjs'], reason: '只改合回工具,產品畫面不變。' } }] }
+  const good = { goalAlignment: alignAll, basis: basisOk, consumerImpact: [], budget: budgetOk, backlog: [{ id: engOpen.id, evidenceAdd: ['selftest 證據一句(合格)'] }], dsChanges: [{ section: 'noVisibleChange', entry: { paths: ['scripts/gates/static/merge-point.mjs'], reason: '只改合回工具,產品畫面不變。' } }] }
   res = run(good)
   expect(res.problems.length === 0 && lastReleaseLayoutProblems(res.ledgerText).length === 0, `合格草稿 → 綠、帳本排版合格(實得 ${res.problems.slice(0, 2).join(' | ')})`)
   const again = applyDrafts({ ...base, itemsDoc: res.doc, ledgerText: res.ledgerText, drafts: [{ pkg: 'syn', raw: structuredClone(good) }] })
@@ -2216,6 +2330,22 @@ async function selftest() {
   expect(tc.problems.length === 1 && tc.problems[0].startsWith('r.md:5 ') && tc.problems[0].includes('沒寫待辦編號'), `對照組:程式碼框結束後的標記行照比、沒寫編號照紅(實得 ${JSON.stringify(tc)})`)
   tc = reportTrackingCheck('記追蹤 1 條\n| N1 | 新的問題 | 記追蹤 → BL-NEW-2 |\n記追蹤 1 條', trackDraft, 'r.md')
   expect(tc.problems.length === 1 && tc.problems[0].includes('寫了 2 次(第 1、3 行)'), `「記追蹤 N 條」寫兩次 → 紅(實得 ${JSON.stringify(tc)})`)
+  // 規格核對判「做多」的機器紀錄(G-33 前半;overreachRecord,--apply 寫進包 × 目標表那一包的列 review;兩面)
+  {
+    const R = (text, label = 'r.md') => ({ label, text })
+    let o = overreachRecord({ reports: [R('## 規格逐項\n做多 2 處:A、B'), R('做多:0 處', 'r2.md')] })
+    expect(o.reports === 2 && o.overreach === 2 && !('reason' in o), `做多紀錄:兩份報告各寫一行「做多 N 處」→ 相加(實得 ${JSON.stringify(o)})`)
+    o = overreachRecord({ reports: [R('做多 1 處'), R('做多:沒有。', 'bl738-review.md')] })
+    expect(o.overreach === null && o.reason.includes('bl738-review.md:沒寫「做多 N 處」'), `做多紀錄:有一份只寫「做多:沒有。」→ 量不到並指名那一份(不當成 0;實得 ${JSON.stringify(o)})`)
+    o = overreachRecord({ reports: [R('做多 1 處\n做多 2 處')] })
+    expect(o.overreach === null && o.reason.includes('寫了 2 行'), `做多紀錄:一份寫兩行 → 量不到(實得 ${JSON.stringify(o)})`)
+    o = overreachRecord({ reports: [R(['做多 1 處', '```', '做多 9 處', '```', '說明:「做多 3 處」是範例;`做多 4 處` 也是'].join('\n'))] })
+    expect(o.overreach === 1, `做多紀錄:程式碼框、引號、行內程式碼裡的不算(實得 ${JSON.stringify(o)})`)
+    o = overreachRecord({ noReport: '協調者自己做' })
+    expect(o.reports === 0 && o.overreach === null && o.reason.includes('協調者自己做'), `做多紀錄:沒有報告 → 量不到、帶 manifest 理由(實得 ${JSON.stringify(o)})`)
+    const rt = alignmentTable([{ pkg: 'p', raw: {}, review: o }, { pkg: 'q', raw: {} }]).packages
+    expect(rt[0].review === o && !('review' in rt[1]), '包 × 目標表:有算做多紀錄的列帶 review;沒算的不寫這一欄')
+  }
   // 合回點的報告關(manifestReportProblems;--apply 與這裡同一支):report / noReport 二擇一,有報告逐份跑 reportTrackingCheck(兩面)
   {
     const okReport = trackReport.split('\n').slice(0, 4).join('\n').replace('記追蹤 4 條', '記追蹤 2 條')
@@ -2412,6 +2542,17 @@ async function selftest() {
     // 逐狀態對照收據接上交件檢查(BL-509 (2)):寫了 stateCompare 就照驗(讀不到收據 → 紅);判定本身在下面 (i) 段的臨時 repo 兩面驗
     const sc = await checkWith({ ...noReceipt, stateCompare: [{ receipt: 'no-such-state-compare-receipt.json' }] })
     expect(sc.code === 1 && sc.said.includes('stateCompare[0](no-such-state-compare-receipt.json):讀不到收據'), `交件:stateCompare 指到讀不到的收據 → 紅(runCheckDraft 真的呼叫 stateCompareProblems;實得 exit ${sc.code})`)
+  }
+  {
+    // 派工預算必填(BL-338 G-04;budgetProblems 接在三欄同一處,--check-draft 與 --apply 同一套):沒寫 → 紅並指名;寫了 → 綠;形狀不對 → schema 紅
+    const { budget: _omit, ...noBudget } = noReceipt
+    const nb = await checkWith(noBudget)
+    expect(nb.code === 1 && nb.said.includes('syn budget:沒寫派工預算'), `交件:草稿沒寫派工預算 → 紅並指名 budget(實得 exit ${nb.code})`)
+    const bad = await checkWith({ ...noReceipt, budget: { agents: 1, tokens: '4M', wallMinutes: 300 } })
+    expect(bad.code === 1 && /budget/.test(bad.said) && !bad.said.includes('沒寫派工預算'), `交件:預算少了治理佔比、花費寫成字串 → schema 紅(實得 exit ${bad.code})`)
+    expect(budgetProblems(undefined).length === 1 && budgetProblems({ agents: 0, tokens: 1, wallMinutes: 1, governanceSharePercent: 0 }).length === 0, 'budgetProblems:沒寫 → 1 條;協調者自己做(代理 0)也照填四項 → 綠')
+    const bt = alignmentTable([{ pkg: 'p', raw: { budget: budgetOk } }, { pkg: 'q', raw: {} }]).packages
+    expect(bt[0].budget === budgetOk && !('budget' in bt[1]), '包 × 目標表:草稿的 budget 原樣寫進那一包的列;沒寫的列不造這一欄')
   }
   {
     const badReceipt = await checkWith({ ...goodCd, localChecks: buildReceipt({ base: rootHead, head: rootHead, dirty: true, files: 1, results: okRun, exitCode: 0 }) })
@@ -2725,6 +2866,26 @@ async function selftest() {
     expect(j.problems.some((p) => p.includes('不在這個 repo')), '修後建置的 commit 不在這個 repo → 紅')
     j = await judge(range(rBase, rHead), null)
     expect(j.problems.some((p) => p.includes('讀不到收據')), 'stateCompare 指到不存在的收據檔 → 紅(量不到不是相同)')
+    // BL-708 逐狀態對照摘要(stateCompareSummary;--apply 寫進包 × 目標表那一包的列):同一套觸發、交了沒、幾處差異、收據路徑;讀不到 = null 不是 0
+    {
+      const sum = (raw) => stateCompareSummary({ repo: sdir, raw, draftDir: sdir, deps })
+      const inRange = { changedRange: { base: rBase, head: rHead } }
+      writeFileSync(join(sdir, 'r2.json'), JSON.stringify(receipt({ diffs: [{ key: 'a', detail: '1 像素不同', reason: '改了底色' }, { key: 'b', detail: '2 像素不同', reason: null }], unexplained: 1 })))
+      let s = await sum(inRange)
+      expect(s.required === true && s.submitted === false && s.receipts.length === 0 && !('reason' in s), `逐狀態摘要:改到看得見的檔、沒交 → required true / submitted false(讀者列缺的包;實得 ${JSON.stringify(s)})`)
+      s = await sum({ ...inRange, stateCompare: [{ receipt: 'r2.json' }] })
+      expect(s.required === true && s.submitted === true && s.receipts[0].path === 'r2.json' && s.receipts[0].diffs === 2 && s.receipts[0].unexplained === 1, `逐狀態摘要:交了一份 → 路徑照草稿、差異 2 處、沒寫原因 1 處(實得 ${JSON.stringify(s.receipts)})`)
+      s = await sum({ ...inRange, stateCompare: [{ receipt: 'missing.json' }] })
+      expect(s.receipts[0].diffs === null && s.receipts[0].unexplained === null && /讀不到/.test(s.reason ?? ''), `逐狀態摘要:收據在合回這台讀不到 → 差異數 null(量不到,不印 0)並寫理由(實得 ${JSON.stringify(s)})`)
+      s = await sum({ changedRange: { base: rBase, head: rNote } })
+      expect(s.required === false && s.submitted === false, `逐狀態摘要(對照):只改註解與範例 → required false(與 --check-draft 同一套觸發;實得 ${JSON.stringify(s)})`)
+      s = await sum({})
+      expect(s.required === null && /讀不到這一包改了哪些檔/.test(s.reason ?? ''), `逐狀態摘要:草稿沒有 changedRange / localChecks → required null(量不到,不是不用交;實得 ${JSON.stringify(s)})`)
+      s = await sum({ ...inRange, stateCompare: [{ receipt: '/Users/someone/proj/r.json' }] })
+      expect(s.receipts[0].path === '~/proj/r.json', `逐狀態摘要:收據路徑的家目錄換成 ~(帳本不寫本機身分,R10;實得 ${s.receipts[0].path})`)
+      const t = alignmentTable([{ pkg: 'p', raw: {}, stateCompare: s }, { pkg: 'q', raw: {} }])
+      expect(t.packages[0].stateCompare === s && !('stateCompare' in t.packages[1]), '包 × 目標表:有算摘要的列帶 stateCompare;沒算的不寫這一欄(不造 0)')
+    }
   }
   // 包內 repo 檔殘留佔號(0.1.0-beta.168 包 placeholder):--apply 套完逐包列出 changedRange 新增的行裡還寫著的佔號與要換成的號(只印、不擋)
   {
@@ -2900,14 +3061,48 @@ async function selftest() {
     const tblSame = alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(901) }] } }, { pkg: 'b', raw: { goalAlignment: [{ goal: 'G2', verdict: '違反', ref: '還差', item: fid(901) }] } }])
     expect(tbl.conflicts.length === 1 && tbl.conflicts[0].goal === 'G2' && tblSame.conflicts.length === 0 && tbl.packages[0].basis.c === 1 && tbl.packages[0].consumerImpact.files === 1 && tbl.packages[1].consumerImpact.unmeasured, '包 × 目標:同一個目標兩包指到不同項 → 標出;同一項 → 不標;basis / 使用端讀數照實')
     expect(formatAlignmentTable(tbl, ['G2']).some((line) => line.includes('⚠ G2') && line.includes('只標出、不擋')), '包 × 目標:印出的表點名同目標不同項,寫明只標出、不擋(work-process.md v20)')
-    // --apply --only 一次合一包:同一版帳本已有先合進來的包那幾列 → 留著、一起判衝突;沒有 prior → 原樣(只看這一包會把前面的列整筆蓋掉、也看不到跨包衝突)
+    // 同一版逐包累加(BL-707;每一次 --apply 都走,不只 --only):同一版帳本已有先合進來的包那幾列 → 留著、一起判衝突;同一包重套 → 取最新
+    const T1 = '2026-01-01T00:00:00.000Z'
+    const T2 = '2026-01-02T00:00:00.000Z'
     const onlyB = alignmentTable([{ pkg: 'b', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(902) }] } }])
-    const priorA = { version: '0.0.0-selftest', packages: alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(901) }] } }]).packages }
-    const joined = withPriorAlignment(onlyB, priorA)
-    expect(joined.packages.map((entry) => entry.pkg).join() === 'a,b' && joined.conflicts.length === 1 && joined.conflicts[0].goal === 'G2', `包 × 目標 --only:先合進來的 a 那一列留著、和這一包 b 一起判 → G2 衝突(實得 ${joined.packages.map((entry) => entry.pkg).join()} / 衝突 ${joined.conflicts.length})`)
-    expect(onlyB.conflicts.length === 0 && withPriorAlignment(onlyB, null) === onlyB, '對照:不看帳本裡先合進來的列 → 看不到 G2 衝突;沒有 prior → 原樣')
-    const again = withPriorAlignment(alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(902) }] } }]), { packages: joined.packages })
-    expect(again.packages.filter((entry) => entry.pkg === 'a').length === 1 && again.conflicts.length === 0, '包 × 目標 --only:同一包再套一次 → 換掉它自己那一列、不重複(改指同一項後衝突消失)')
+    const priorA = { version: '0.0.0-selftest', at: T1, packages: accumulateAlignment(null, alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(901) }] } }]), T1).packages }
+    const joined = accumulateAlignment(priorA, onlyB, T2)
+    expect(joined.packages.map((entry) => entry.pkg).join() === 'a,b' && joined.conflicts.length === 1 && joined.conflicts[0].goal === 'G2' && joined.at === T1 && joined.packages[0].at === T1 && joined.packages[1].at === T2, `包 × 目標累加:先合進來的 a 那一列留著(at 不變)、和這一次的 b 一起判 → G2 衝突;整筆 at 留第一次寫的(實得 ${joined.packages.map((entry) => `${entry.pkg}@${entry.at}`).join()} / 衝突 ${joined.conflicts.length} / at ${joined.at})`)
+    const firstWrite = accumulateAlignment(null, onlyB, T2)
+    expect(onlyB.conflicts.length === 0 && firstWrite.packages.length === 1 && firstWrite.at === T2 && firstWrite.packages[0].at === T2, '對照:同一版還沒有那一筆 → 只有這一次的包、整筆 at = 這一次;不看帳本裡先合進來的列 → 看不到 G2 衝突')
+    const again = accumulateAlignment({ ...priorA, packages: joined.packages }, alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(902) }] } }]), T2)
+    expect(again.packages.filter((entry) => entry.pkg === 'a').length === 1 && again.packages.find((entry) => entry.pkg === 'a').at === T2 && again.conflicts.length === 0, '包 × 目標累加:同一包再套一次 → 換掉它自己那一列(at 換新)、不重複(改指同一項後衝突消失)')
+    // 59 次套用的實況(0.1.0-beta.168):每次一包,舊寫法帳本只剩最後 1 包;累加後每包一列、列照包名排序(交錯套也一樣)
+    {
+      const one = (pkg) => alignmentTable([{ pkg, raw: { goalAlignment: [{ goal: 'G2', verdict: '滿足', ref: '本包照做' }] } }])
+      let acc = null
+      for (const [i, pkg] of ['m', 'c', 'x', 'c', 'a'].entries()) acc = { version: '0.0.0-selftest', ...accumulateAlignment(acc, one(pkg), `2026-01-0${i + 1}T00:00:00.000Z`) }
+      const legacy = { packages: one('a').packages } // 改前:每次整筆換成那一次的包
+      expect(acc.packages.map((entry) => entry.pkg).join() === 'a,c,m,x' && acc.packages.find((entry) => entry.pkg === 'c').at === '2026-01-04T00:00:00.000Z' && legacy.packages.length === 1, `包 × 目標累加:一次一包套 5 次(c 套兩次)→ 4 包各一列、c 取第 2 次;改前寫法只剩 1 包(實得 ${acc.packages.map((entry) => entry.pkg).join()})`)
+      // 就地換、不搬家;同版重複筆收成一筆;沒有就接在最後
+      const others = [{ version: '0.0.0-old', packages: [] }, { version: '0.0.0-selftest', packages: [] }, { version: '0.0.0-older', packages: [] }]
+      const placed = withAlignmentEntry([...others, { version: '0.0.0-selftest', packages: [{ pkg: 'dup' }] }], { version: '0.0.0-selftest', packages: acc.packages })
+      expect(placed.map((entry) => entry.version).join() === '0.0.0-old,0.0.0-selftest,0.0.0-older' && placed[1].packages.length === 4 && withAlignmentEntry(others.slice(0, 1), { version: 'v-new' }).at(-1).version === 'v-new', `帳本 alignments:同一版就地換(位置不動、重複筆拿掉);沒有就接在最後(實得 ${placed.map((entry) => entry.version).join()})`)
+      expect(priorAlignmentOf({ alignments: [{ version: 'v', n: 1 }, { version: 'v', n: 2 }] }, 'v')?.n === 2 && priorAlignmentOf({}, 'v') === null, 'priorAlignmentOf:同一版取最後一筆(與讀者 alignmentReadings 同一個取法);沒有 = null')
+      // 兩條分支各套一次再合併(evidence[1]:168-mp45 與 mp44 修正輪;舊寫法整筆換、搬到最後、at 換新 → 必衝突):
+      // 累加寫法兩邊各在自己包名的位置加一列,git merge-file 自動合、兩包都在;對照組用舊寫法 → 有衝突
+      const ledgerText = (alignments) => `${JSON.stringify({ schemaVersion: 1, merges: [], alignments }, null, 2)}\n`
+      const baseEntry = { version: '0.0.0-selftest', at: T1, goals: ['G2'], ...accumulateAlignment(null, alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '滿足', ref: '本包照做' }] } }, { pkg: 'm', raw: { goalAlignment: [{ goal: 'G2', verdict: '滿足', ref: '本包照做' }] } }]), T1) }
+      const sideNew = (pkg, at) => { const t = accumulateAlignment(baseEntry, one(pkg), at); return withAlignmentEntry([{ version: '0.0.0-older', packages: [] }, baseEntry], { version: baseEntry.version, at: t.at, goals: ['G2'], packages: t.packages, conflicts: t.conflicts }) }
+      const sideOld = (pkg, at) => [{ version: '0.0.0-older', packages: [] }, { version: baseEntry.version, at, goals: ['G2'], ...one(pkg) }]
+      const mergeFile = (ours, base, theirs) => {
+        const dir = mkdtempSync(join(tmpdir(), 'mp-align-merge-'))
+        for (const [name, text] of [['o', ours], ['b', base], ['t', theirs]]) writeFileSync(join(dir, name), text)
+        const r = spawnSync('git', ['merge-file', '-p', join(dir, 'o'), join(dir, 'b'), join(dir, 't')], { encoding: 'utf8' })
+        return { conflicts: r.status, text: r.stdout }
+      }
+      const baseText = ledgerText([{ version: '0.0.0-older', packages: [] }, baseEntry])
+      const merged = mergeFile(ledgerText(sideNew('c', T2)), baseText, ledgerText(sideNew('x', '2026-01-03T00:00:00.000Z')))
+      let mergedPkgs = null
+      try { mergedPkgs = JSON.parse(merged.text).alignments.find((entry) => entry.version === '0.0.0-selftest').packages.map((entry) => entry.pkg).join() } catch { mergedPkgs = null }
+      const mergedOld = mergeFile(ledgerText(sideOld('c', T2)), baseText, ledgerText(sideOld('x', '2026-01-03T00:00:00.000Z')))
+      expect(merged.conflicts === 0 && mergedPkgs === 'a,c,m,x' && mergedOld.conflicts > 0, `包 × 目標累加:兩條分支各套一包再 git merge-file → 自動合、a,c,m,x 都在;對照組(改前整筆換)→ ${mergedOld.conflicts} 處衝突(實得 新寫法 ${merged.conflicts} 處 / ${mergedPkgs ?? '合不出 JSON'})`)
+    }
     // 判部分 / 違反的列要指到未結項(work-process.md v20「合回點」;alignmentOpenItemProblems)。同目標不同項只標出、不擋:
     // G1… 是大目標,底下本來就有多個不同缺口(0.1.0-beta.167 合回點 8 個目標 8/8 誤擋,逐條比過都是不同缺口);同一個缺口開兩項由新項同族擋
     const doneItem = items.find((it) => it.status === 'done')
@@ -2940,6 +3135,13 @@ async function selftest() {
     expect(gr.code === 1 && gr.said.includes(`指到 ${droppedItem.id},套上草稿後是 dropped`), `合回:違反指到 dropped 項 → 拒收並指名(改前 exit 0;實得 exit ${gr.code})`)
     gr = await applyPkgs([{ pkg: 'syn', raw: withAlign({ goalAlignment: partialTo(engOpen.id) }) }])
     expect(gr.code === 0, `合回對照:部分指到未結項 → 收(實得 exit ${gr.code})`)
+    // 端到端累加(BL-707):真帳本同一版已有的包,這一次只套 syn 也照樣印在表上(改前只有 --only 才讀帳本)
+    {
+      const realPrior = priorAlignmentOf(JSON.parse(readText(ROOT, MERGE_POINT_LEDGER_PATH)), version)
+      const priorPkgs = (realPrior?.packages ?? []).map((entry) => entry.pkg).filter((pkg) => pkg !== 'syn')
+      const shown = priorPkgs.filter((pkg) => gr.said.includes(`\n  ${pkg.padEnd(10)} `))
+      expect(realPrior ? gr.said.includes('逐包累加') && shown.length === priorPkgs.length : !gr.said.includes('逐包累加'), `合回端到端:真帳本 ${version} 那一筆已有 ${priorPkgs.length} 包(${priorPkgs.join('、') || '無'}),這一次只套 syn → 表上照樣印出那幾包(印出 ${shown.length} 包)`)
+    }
     const cd = await checkWith({ ...noReceipt, goalAlignment: partialTo(doneItem.id) })
     expect(cd.code === 1 && cd.said.includes(`指到 ${doneItem.id},套上草稿後是 done`), `交件:部分指到 done 項 → 紅(--check-draft 與 --apply 同一套;實得 exit ${cd.code})`)
     // 正本直接改的分辨(C4):搬段落一起改落地處 → 不算違規;其餘 → 紅
