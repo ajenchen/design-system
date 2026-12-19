@@ -1847,6 +1847,7 @@
      "test-audit-workflow-security.mjs",
      "test-authority-decision-evidence.mjs",
      "test-avatar-anchor-box-invariant.mjs",
+     "test-avatar-presence-dot-position-invariant.mjs",
      "test-benchmark-citation-invariant.mjs",
      "test-board-scroll-edge-invariant.mjs",
      "test-build-fork-filesystem-safety.mjs",
