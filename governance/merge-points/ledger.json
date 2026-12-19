@@ -38401,6 +38401,57 @@
           "at": "2026-12-19T18:39:19.776Z"
         },
         {
+          "pkg": "coord-prod",
+          "goals": {
+            "G1": "不適用",
+            "G2": "不適用",
+            "G3": "不適用",
+            "G4": "不適用",
+            "G5": "不適用",
+            "G6": "不適用",
+            "G7": "不適用",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 60000,
+            "wallMinutes": 15,
+            "governanceSharePercent": 100,
+            "source": "協調者自己做(登記兩則發現)"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:協調者草稿:只登記核對再驗的兩則發現,沒有規格項要核對)"
+          },
+          "at": "2026-12-19T20:47:41.478Z"
+        },
+        {
           "pkg": "coord-w",
           "goals": {
             "G1": "不適用",
@@ -39027,6 +39078,64 @@
           "at": "2026-12-19T18:38:51.825Z"
         },
         {
+          "pkg": "prod",
+          "goals": {
+            "G1": "部分",
+            "G2": "滿足",
+            "G3": "部分",
+            "G4": "部分",
+            "G5": "部分",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "部分",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "部分",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {
+            "G1": "BL-626",
+            "G3": "BL-626",
+            "G4": "BL-711",
+            "G5": "BL-626",
+            "G9": "BL-711",
+            "G12": "BL-711"
+          },
+          "basis": {
+            "a": 0,
+            "b": 6,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 4,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": 800000,
+            "wallMinutes": 90,
+            "governanceSharePercent": 50,
+            "source": "協調者照派工單抄(2026-12-19T15:00:31Z「prod 包修五條必修」:「派工預算:代理 1、花費約 80 萬 token、牆鐘約 90 分、治理佔比約 50%。」;第一輪實作派工單不在本 session 紀錄,代理數加核對者 1);派工時 budget 還不是必填,交件草稿沒有這欄"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/prod/prod-review.md:沒寫「做多 N 處」"
+          },
+          "at": "2026-12-19T20:47:41.478Z"
+        },
+        {
           "pkg": "wc",
           "goals": {
             "G1": "部分",
@@ -39161,6 +39270,36 @@
             },
             {
               "pkg": "mem",
+              "item": "BL-NEW-1"
+            },
+            {
+              "pkg": "prod",
+              "item": "BL-711"
+            }
+          ]
+        },
+        {
+          "goal": "G9",
+          "packages": [
+            {
+              "pkg": "page",
+              "item": "BL-NEW-1"
+            },
+            {
+              "pkg": "prod",
+              "item": "BL-711"
+            }
+          ]
+        },
+        {
+          "goal": "G1",
+          "packages": [
+            {
+              "pkg": "prod",
+              "item": "BL-626"
+            },
+            {
+              "pkg": "wc",
               "item": "BL-NEW-1"
             }
           ]

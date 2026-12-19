@@ -8918,7 +8918,8 @@
         "defense-health/list-growth/valueRoles/26",
         "2026-12-18 0.1.0-beta.168:gate-reachability-baseline.json valueRoles 25 → 26,新增的一列是 de3523cd6(enobufs 包)的 lib/git-path-at-rev.mjs:GIT_OUTPUT_MAX_BYTES=output-cap(git 子程序共用輸出上限,有出處的常數角色);名單變長由本項的凍結名單到期機制接手",
         "2026-12-19 0.1.0-beta.168 協調者查證:goal-coverage.json:26 reviewerModel=claude-fable-5-2 是 AI 在 work-process v12 寫死(governance/planning/2026-12-08-work-process-evidence-v12.md:31),源頭本項 source[2]「你可以評估是否要讓fable 5.2超高算力在最需要他的地方加入」只是可以評估 → AI 把「可以評估」升格成固定模型(M36 (a))。改法:work-process.md:54 改「沒參與這一版規劃的模型做,用不用 Fable 照本項 source[2] 逐次評估並寫理由」、拿掉 reviewerModel 寫死值與 scripts/lib/defense-health.mjs 讀它的判定(work-process 迭代需證據檔)",
-        "2026-12-19 0.1.0-beta.168 writers 包(commit bbadf9180):agent-token-readback groupByPackage 依角色彙總時,perRole.implement / perRole.review 各帶 models(那個角色實際用到的模型 id,照對話紀錄 message.model),validateLedger 驗形狀;測試兩面:實作用 claude-opus-5-5、核對用 claude-fable-5-2 / claude-sonnet-5 的包 → 兩個角色各記各的;沒有核對代理 → 核對模型空陣列(讀者記量不到,不當成同一個模型)。讀者那一半(release:status 顯示哪一包由哪個模型核對過,G11)接手 = readers 包 pkg/b168-readers"
+        "2026-12-19 0.1.0-beta.168 writers 包(commit bbadf9180):agent-token-readback groupByPackage 依角色彙總時,perRole.implement / perRole.review 各帶 models(那個角色實際用到的模型 id,照對話紀錄 message.model),validateLedger 驗形狀;測試兩面:實作用 claude-opus-5-5、核對用 claude-fable-5-2 / claude-sonnet-5 的包 → 兩個角色各記各的;沒有核對代理 → 核對模型空陣列(讀者記量不到,不當成同一個模型)。讀者那一半(release:status 顯示哪一包由哪個模型核對過,G11)接手 = readers 包 pkg/b168-readers",
+        "2026-12-19 0.1.0-beta.168 prod 包(b666fd5b0):BL-711 的 scripts/tests/lib/test-consumer-exemptions.mjs 接進 ci.yml「Deterministic checks that used to run only in skills / weekly / hooks(BL-279)」那一步(緊接 test-defense-health.mjs,不連網約 1 秒)。"
       ],
       "quoteCoverage": [
         {
@@ -27147,7 +27148,8 @@
         "2026-12-17 原因實量(範本鏡像 = test-consumer-governance 建出來的那一份,本機;governance:check 的重播並行度 2 與 4,把範本 app 複製 10 / 30 份撐大規模):原樣 原始檔 90、hook 執行 245 次 → 17.6 秒 / 12.7 秒;+10 份 170 檔、1435 次 → 93.7 秒 / 64.1 秒;+30 份 330 檔、3815 次 → 245.4 秒 / 161.6 秒。時間跟 hook 執行次數成正比(並行度 2 時每次約 64 毫秒),執行次數跟原始檔數成正比(每多一個 app 原始檔約多 15 次執行、約 1 秒),其餘約 2 秒;CPU 剖析(只在原樣規模):主執行緒 17.2 秒裡 13.1 秒在等子行程,寫入驗證語料的 fsync 2.6–2.7 秒(三份剖析)。推論(產品原始檔數沒拿到):以本機每次約 64 毫秒粗估,產品 254–420 秒約等於 4,000–6,500 次執行,照量到的直線(90 檔 245 次、每多一檔約 15 次)約 340–510 個原始檔,產品原始檔在這個量級就解釋得了;產品 CI 的機器與並行度不同,各次起伏是機器快慢,不是某一支 hook 卡住。",
         "2026-12-19 /consumer-feedback-triage(eng32 包):workspace ENG-32 回報三 —— 產品 main f9cf4bd 的 Verify consumer 實測 881 秒(167 範本上限 900):治理檢查 423 秒(48%)、建置 278、無障礙 130;產品自述治理檢查大部分是 16 支 hook 對每個檔逐一起子行程重播。數字無法在 DS 這側驗(不讀 CI log、拿不到產品 repo);產品沒給原始檔數,本項「產品回報原始檔數後可改判」仍待。0.1.0-beta.168 範本上限 25 分(BL-619)下 881 秒約 59%,仍在 80% 線(20 分)內,價值閘維持 recordOnly、排 0.1.0-beta.169 不變。",
         "2026-12-19 協調者回答 user「檢查預計會變快還是變慢」時寫定本項驗收:在產品唯讀複本量 governance:check 改前 / 改後(含 0.1.0-beta.168 eng32h 出貨 hook 新規則),三次中位數,總時間不得比 167 慢、目標明顯變快;已知會變慢的輸入 —— eng32g 幾何量測平均 +1.0 秒(881 秒的 0.1%,eng32g-handin-report.md:89)、eng32h consumer_app hook 每檔 0.91–0.95 → 1.27–1.31 秒(負載 15–16 / 8 核,eng32h-handin-report.md:127,只能當方向)",
-        "found-by/not-user-followup:2026-12-19 0.1.0-beta.168 quote 包修正輪(BL-314 G-28)確認追問預判:不是 —— 本項是 workspace ENG-32 回報與 2026-12-17 實量登記的(evidence 第一、二條),不是 user 追問才查出;指名本項的那則非任務標記(2026-12-19 06:25「你確定你說的是那個？」)是 user 澄清上一題指的是哪些檢查"
+        "found-by/not-user-followup:2026-12-19 0.1.0-beta.168 quote 包修正輪(BL-314 G-28)確認追問預判:不是 —— 本項是 workspace ENG-32 回報與 2026-12-17 實量登記的(evidence 第一、二條),不是 user 追問才查出;指名本項的那則非任務標記(2026-12-19 06:25「你確定你說的是那個？」)是 user 澄清上一題指的是哪些檢查",
+        "2026-12-19 0.1.0-beta.168 prod 包:先量每支重播 hook 的單次成本(167 對整合鏈 HEAD 同批檔 A/B,負載 8.5–10):consumer_app 785 → 1186 ms/檔最貴,多出來的是 C24 標頭名單每檔重掃 DS 原始碼約 0.22 秒、C27 尺寸參數表約 0.45 秒;ds_anchor 每次 71 個 basename 子行程。做法(ed2aaa863):兩份 DS 推導值在一次重播內共用(GOVERNANCE_REPLAY_MEMO_DIR,只在 GOVERNANCE_STATIC_REPLAY=1;hooks/lib/_provider_paths.sh GOVERNANCE_REPLAY_MEMO_PY,私有 0700 目錄、O_EXCL 寫入、讀回驗形狀,不合格 exit 70)、ds_anchor 改一支 sed;兩面測試 83M1–83M6;A/B 同批檔輸出差 0 筆,consumer_app 477 → 421 ms、ds_anchor 199 → 79 ms。報告多 timing 欄(b666fd5b0),之後每次都看得到哪支最貴。速度驗收沒量完(這是包分支的 head、不是合回後的最終 head;三次 × 兩邊、負載 ≤ 2 × 核心數的有效次數:167 0、最終 head 鏡像 0;改後鏡像不是最終 head 建的(沒有 ds-head.txt ≠ 6e07d5e8e24254ae4e92edc6ff6afcb5c08b2c8b);沒有量測檔)—— 沒量到,不算通過,也不宣稱變快。沒用 BL-152 排除的兩種做法(只查改到的檔、沿用別次結果)。"
       ],
       "verifiedAt": "2f991b841",
       "source": [
@@ -27165,7 +27167,7 @@
           "source": 0,
           "sentence": "此外這次整個做完，檢查預計會變快還是變慢還是差不多",
           "state": "open",
-          "reason": "「此外這次整個做完，檢查預計會變快還是變慢還是差不多」:還沒對到落地處,接手 BL-626(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "reason": "「此外這次整個做完，檢查預計會變快還是變慢還是差不多」還沒有答案:速度驗收沒量完(這是包分支的 head、不是合回後的最終 head;三次 × 兩邊、負載 ≤ 2 × 核心數的有效次數:167 0、最終 head 鏡像 0;改後鏡像不是最終 head 建的(沒有 ds-head.txt ≠ 6e07d5e8e24254ae4e92edc6ff6afcb5c08b2c8b);沒有量測檔)—— 沒量到,不算通過,也不宣稱變快。要在「整個做完」的那一版(最終 head 的鏡像)兩邊各量 3 次有效才算答到;留在 BL-626,量到前不宣稱變快"
         }
       ]
     },
@@ -29605,7 +29607,7 @@
         "block": "quality",
         "component": "quality-downstream-ai"
       },
-      "title": "出貨給產品的檢查在產品 repo 擋了幾次、誤擋幾次(寫豁免)、漏了幾次(事後找到的漂移)回不到 DS 的帳:產品的 governance:check 已產生 evidence.exemptions(依標記計數、逐筆 檔:行 + 理由,註解寫「讓 DS 定期回看」),DS 這側沒有程式讀它;漏擋連回報格式都沒有(workspace ENG-32:豁免 229 處,自估約一半是誤擋)",
+      "title": "出貨檢查在產品端的帳(擋了幾次 / 誤擋幾次 / 漏了幾次 / 耗時對上限)只剩:(a) 產品回傳第一份 governance:check 收據與第一份候選驗證執行紀錄(範本 docs/04-ds-upgrade.md「Report the checks back to the design system」),收到後把讀數接進 consumer-uiux-coverage.mjs defenseCatches;(b) BL-711 (3) 剩一塊誤擋 —— item-anatomy.spec.md「頁面列表」那一列「列沒有整列底色又放在已經有左右留白的容器裡 → 0」,產品自組的卡片照規格寫仍被 check_layout_space_magic_numbers.sh 擋(分類器只認 DS 的 DialogBody / SheetBody / SurfaceBody,要在 hooks/lib/_micro_geometry.sh 加「祖先有左右留白」的判法);(c) 把兩類逐處改寫回覆產品(prod/bl711-3-judgement.md,協調者照 consumer-feedback-triage Step 7 傳)",
       "suggestion": "(1) 豁免:定產品回傳 evidence.exemptions 的路 —— 候選:產品 CI 的 governance:check JSON 收據附在 DS 發版自動開的升級 PR 或回報裡,DS 的 release:status「防線健康」讀進每道檢查的帳(與 G-05 / BL-338 同一張,不另開帳);沒收到時印「沒收到」,不印 0。(2) 漏擋:consumer-feedback-triage Step 8 分流紀錄加一欄「事後找到的漂移 → 本來該哪道檢查擋」,release:status 讀這一欄。(3) 拿到第一份產品豁免清單後逐條判誤擋,先驗回報點名的兩類(欄位標籤到控件 8、列的前綴到內容 8:DS 由 Field / item-anatomy 自己帶,產品是不是手刻),誤擋的改 hook 判準,真違規的回覆產品改寫法。",
       "evidence": [
         "2026-12-19 /consumer-feedback-triage(eng32 包),分流紀錄 E32-1c / E32-3-1 / E32-4-3。查證:packages/design-system/ds-canonical/fork/consumer/governance-check.mjs:4841-4863 產生 evidence.exemptions、:5364 文字模式印一行;DS 的 scripts/ 下沒有任何程式讀產品的這份讀數(只有 scripts/governance-check.mjs 與兩支無關閘提到 exemptions)。goal-coverage.json G-34「出貨的檢查在產品 repo 擋了幾次、誤擋幾次回不來(同 G-05,只能等下游回報)」與 G-05「出貨給產品、在產品 repo 跑的檢查(只能靠下游回報)」是同一個缺口,目前沒有接手項。",
@@ -29613,7 +29615,13 @@
         "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。",
         "2026-12-19 包 eng32c(commit 240e1865e):BL-717 覆蓋表(scripts/data/consumer-uiux-coverage.json,由 scripts/gates/static/consumer-uiux-coverage-invariant.mjs --table 印)每道產品端防線的「抓到真問題」欄一律標「量不到(等 BL-711)」,讀數來源就是本項。本項改 done 時要同輪把產品回傳的擋下 / 誤擋 / 漏的讀數接進 scripts/lib/consumer-uiux-coverage.mjs 的 defenseCatches;本項已結、這一欄還標量不到 → 那支閘紅(設計要的,標籤不比來源活得久)。不改本項狀態與範圍。",
         "2026-12-19 合回第 79 輪(協調者):reg 包合回後,失效類別表 downstream-install-upgrade-broken 的缺口 shipped-check-timeout(出貨給產品的必過檢查自己擋住下游,DS 這側量不到產品端那個 job 的實際耗時對上限)改由本項接手 —— 本項把產品端檢查擋了幾次、誤擋幾次回到 DS 的帳,與「必過檢查超時擋住下游」同族(notes/b168/reg/reg-review.md N4、reg-handin-report.md「其他」第 2 點);reg 草稿 G18 的 item 同步改指本項。下一條是點名鍵。",
-        "defense-health/failure-class-gap/downstream-install-upgrade-broken/shipped-check-timeout"
+        "defense-health/failure-class-gap/downstream-install-upgrade-broken/shipped-check-timeout",
+        "2026-12-19 0.1.0-beta.168 prod 包(b666fd5b0):(1) 產品 governance:check --json 多兩欄 —— evidence.contentDebt.blockedByCheck(這次重播每支檢查擋到幾格幾行,登記過的欠債也算)、report.timing(總耗時、每支檢查累計 / 最長毫秒;不進 attestationDigest);回傳的路 = 產品升級合併後跑 npm run --silent governance:check -- --json,隨升級回報附原檔(範本 docs/04-ds-upgrade.md 新段),DS 收件照 consumer-feedback-triage Step 8 存 governance/consumer-receipts/<產品>/<DS 版號>.json;scripts/lib/consumer-exemptions.mjs 算每道出貨檢查的擋 / 豁免(誤擋候選)/ 漏 / 耗時對範本 job 上限,release:status 防線健康印(defense-health.mjs 讀它);沒收據、重播被跳過、舊版收據沒那一欄、分流紀錄沒那一欄 → 印沒量到,不印 0(scripts/tests/lib/test-consumer-exemptions.mjs 8 題,接進 ci.yml;四個突變各自讓測試紅)。標記 → 檢查照出貨 hook 原文對(check_escape_marker_abuse.sh 是登記處不算主人;workspace-boundary-allow 對到 governance:check 的 product-workspaces.mjs)。沒走「DS 用憑證讀產品 repo」:那條路 2026-12-19 實測被代理分類器擋下。",
+        "(2) consumer-feedback-triage Step 8 加 escapedDrift 欄({drift, shouldHaveBlocked, why} 或 null);沒有這一欄 = 沒判,release:status 印漏了幾次沒量到。",
+        "(3) 第一份豁免清單 = DS 在產品唯讀複本(ws166,產品 commit f926d04,裝 0.1.0-beta.165)跑出的 227 處(layout-space-magic-ok 148、token-registry-ok 27、app-story-title-skip 10、story-baseline-allow 9、ds-misuse-allow 8…;產品自己的標記 ds-usage-ok ×4、integration-ok ×1 對不到出貨檢查)。照理由的意思重挑兩類(第二輪;第一輪只找「↔」字樣挑了 10 筆、判「全部手刻」不實,撤回):欄位標籤 ↔ 控制項 9 處 0 處誤擋(改成 Field 檢查放行,但間距 / 標籤字級會變,逐處寫明);列前綴 ↔ 內容 12 處,誤擋 6 處 —— 帳號選單第一列(platform-ui account-menu.tsx:258)已照 item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」寫仍被擋,卡片 / 對話框大圖示列(app-store AboutDialog.tsx:44、AppCard.tsx:71、BotStoreDialog.tsx:69、ClassicStorePage.tsx:110)與骨架(AppStorePage.tsx:313)改成規格寫法也會被擋;0.1.0-beta.168 在 utility-registry.json 加 large-prefix-row 修好這 5 處(hook 測試 LP1 LP2 放行、LPX1–4 照擋;換回舊 registry LP1 LP2 紅);剩「卡片裡的頁面列表列」(AppCard.tsx:97 PinnedAppRow)照規格寫仍被擋 → 標題 (b)。擁有者自訂的值(settings-rows.tsx:49 pr-2、account-menu 的 py-1、settings 三處問句 ↔ 選項 8)不是 DS 誤擋,豁免照留、理由寫對。逐處判定、完整改寫、看得到的變化、探針結果在 prod/bl711-3-judgement.md。這份清單是 DS 跑的、不是產品回傳的,所以沒存進 governance/consumer-receipts(帳上照實是沒收到)。",
+        "G-30 (2)(同一條回傳的路):release:candidate 加 --record <產品附回的 verify-registry-install 輸出>,scripts/lib/consumer-exemptions.mjs parseCandidateRecord 解析 runner 的 REGISTRY-INSTALL-RESULT 那一行(green → pass、red → fail、skipped / 儀器失效 / 缺回合 → 沒量到、形狀不對逐條指名),收據記 source: product-record 與原文 sha256、與手打的 --result 不一致就拒收;沒附 → 照舊手打(source: manual-agent),release:status 印「產品自己的執行紀錄:沒收到」(不擋合併:計畫「通道、解析、沒收到照實印先交」)。範本 docs/04-ds-upgrade.md 加一段請產品原樣附回;測試 scripts/tests/lib/test-consumer-exemptions.mjs 3 題 + infra/governance/test/release-workflow.test.mjs「G-30 (2)」1 題,突變各自讓測試紅。",
+        "shipped-check-timeout 缺口(defense-health/failure-class-gap/downstream-install-upgrade-broken/shipped-check-timeout):儀器做好了(收據的 timing.totalMs 對範本 audit.yml 的 timeout-minutes,超過 80% 標出),產品回傳第一份帶 timing 的收據(0.1.0-beta.168 起的 checker)前照舊量不到,缺口不縮。",
+        "2026-12-20 prod 第二輪再驗(a1194a616661ed7c5)記追蹤:新規則 large-prefix-row(utility-registry.json:490)只看這一列底下有沒有 justify-center 與 minHeight 兩個字,開了一個漏擋 —— 探針 P8:16px 圖示的普通列、旁邊按鈕剛好帶這兩個字 → 現在放行(第一輪會擋);與 (b)「卡片裡的頁面列表列」同一支 _micro_geometry.sh,(b) 修時一起改。產品端現況沒量到(ws166 唯讀複本已被清,掃不了)"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -29729,7 +29737,8 @@
         "擁有者原話(經產品 session 轉述)登記在同一包的 BL-710(同一句話只能對應一項)。",
         "2026-12-19 0.1.0-beta.168 包 eng32h 做了 (1)(2):(1) check_consumer_app_invariants.sh r2 訊息拿掉「CI 對 DS canonical story 做 visual diff」,改成 composition-fidelity.md 層 1 的原意(標記 = 寫之前讀過最相近的 DS 範例的引用;不做截圖比對,用對 DS 由層 2 判);(2) 新共用 lib packages/design-system/ds-canonical/hooks/lib/_story_baseline_target.sh:標記指到的 story 檔要在已安裝的 DS 套件裡、#<export> 要是那個檔真的匯出的名字(只寫檔名時在 src 裡剛好一個同名檔才算;DS 範例共用的 demo helper 也收;check_ds_anchor_preflight.sh 另收 owner 規格錨點 <name>.spec.md「段落」),找不到 → 紅並說原因;r2 與 check_ds_anchor_preflight.sh 共用。composition-fidelity.md「機制三層」層 1 那一列同步(第 12 行那句沒動,留給 eng32g)。兩面:探針 s1a(popover.stories.tsx#Default,DS 沒有這個 export)修前 0 支出聲、修後紅;存在的 export / demo helper / 規格錨點不紅;DS 自己 command.tsx 引的 overlay-surface.spec.md 錨點不紅(DS CI 重播新增 0)。",
         "2026-12-19 eng32h 修正輪(規格核對必修 5,(1) 訊息照實):標記寫法認不出時(產品 20 個檔寫成 node_modules/@qijenchen/design-system — <元件>/展示 `<範例>`,至少 15 個指的範例其實存在),舊訊息說「指到的 DS 範例不存在」「= 沒有讀過」,不實。lib 把壞掉的標記分兩類:寫法認不出(不是範例檔路徑、缺 #<Export>、只寫檔名卻對到多個同名檔、r2 裡指規格)→ 訊息講寫法並給正確寫法 @qijenchen/design-system/<components|patterns>/<Name>/<name>.stories.tsx#<Export>;寫法認得出但檔 / export / 規格段落找不到 → 才說範例不存在;照擋不變。兩支 hook 共用 lib 的 governance_story_baseline_report 排訊息。兩面:test_check_consumer_story_baseline.sh T4b / T4c、test_check_ds_anchor_preflight.sh 8t3b;複本突變把寫法認不出也歸成「不存在」→ T4b / 8t3b 紅,還原 → 綠。產品重播:20 個檔的標記訊息改成「寫法認不出」並給正確寫法,不再說範例不存在、沒有讀過;只剩 apps/calendar/src/NewItemDialog.tsx 說不存在 —— 它寫的 dialog.stories.tsx#FormDialog 在已安裝的 DS 裡真的沒有(有的是 WithForm)。",
-        "2026-12-19 (3)「要求範圍重新判值不值得」沒做:要 BL-711 回傳的產品標記 / 豁免數與誤擋讀數一起判,BL-711 是之後的包;本項維持 open,等那一包的讀數。"
+        "2026-12-19 (3)「要求範圍重新判值不值得」沒做:要 BL-711 回傳的產品標記 / 豁免數與誤擋讀數一起判,BL-711 是之後的包;本項維持 open,等那一包的讀數。",
+        "2026-12-19 0.1.0-beta.168 prod 包(b666fd5b0)查出:本項的 @story-baseline 目標解析(hooks/lib/_story_baseline_target.sh)在 scripts/tests/test-consumer-governance.mjs 的乾淨房間找不到已安裝 DS 的 src/components(那裡只裝了 package.json、ds-canonical、token 檔),正向那一段 GOV-CONTENT-002「找不到已安裝的 DS 套件」;真的 npm 包含 src/,所以改測試把 src/components、src/patterns 裝進去,解析本身不動。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -31236,6 +31245,24 @@
       ],
       "goalLink": {
         "none": "這是寫入前核准閘一種誤擋的修正,不是「擋了幾次、誤擋幾次」的帳(帳由 BL-501 接,G-21);不對應其他組成"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-765",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "發版同意那支 hook 測試(test_record_release_consent.sh 15b)在 git worktree 裡跑必紅、一般 clone 綠:每一包在 worktree 交的收據都在這一格假紅",
+      "rootCause": "release-consent-hook-test-worktree-env",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:CI 是一般 checkout 不紅、不是 user 看得到的錯、user 沒要求;協調者合回時照核對者四格對照判非本包造成即可)",
+      "suggestion": "找出 15b 在 worktree 裡判斷不同的那一步(.git 是檔不是資料夾、hooksPath 或 common dir 讀法),測試或 hook 改成兩種都認;判定表加 worktree 一格、對照組 = 一般 clone",
+      "evidence": [
+        "2026-12-20 prod 第二輪再驗(a1194a616661ed7c5,notes/b168/prod/prod-review.md「再驗」)四格實跑:1720ec267 與 6e07d5e8e 在一般 clone 都 125 / 0、15b 綠;在 git worktree 都 124 / 1、只有 15b 紅 —— 紅看在哪裡跑不看 commit;prod 收據 prod-receipt-r2.json 的 [100] fail 即此"
+      ],
+      "goalLink": {
+        "none": "本機收據的環境假紅,不屬目標缺口表任一組成"
       },
       "verifiedAt": "2f991b841"
     }
