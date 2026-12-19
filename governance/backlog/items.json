@@ -22708,9 +22708,11 @@
         "2026-12-15 門檻種子:合回點兩輪 CI 49488141664 = 1155 秒、49481302703 = 1270 秒 → 1212.5 秒(只重跑紅的 49500594951 第 2 次 318 秒不算)。一手來源:https://abseil.io/resources/swe-book/html/ch23.html(presubmit「only fast, reliable ones」)、https://martinfowler.com/articles/continuousIntegration.html(commit build 要快,慢的放第二段)、https://chromium.googlesource.com/chromium/src/+/HEAD/docs/infra/cq.md(太慢或太貴的測試只在送出後的 CI 跑)—— 三家都給方向不給數字,數字取法是 AI 推導。",
         "2026-12-16 規格核對必修 5:協調者照現行做法記合回點(有 --ci-run、沒有收據)時本機那一半 0 樣本,修前同一步整批改判「GitHub — 沒有本機實測秒數」、發現 0 項;修後兩半各自取窗(本機樣本不被只有 CI 讀數的合回點擠出窗、交 CI 的那一步沿用舊樣本),秒數判不了時只看秒數的步驟留本機並列 defense-health/check-placement/unmeasured(scripts/lib/check-placement.mjs measurementsOf / PLACEMENT_BLIND)。本項回看的數字因此只來自帶收據的合回點。",
         "defense-health/check-placement/unmeasured",
-        "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:本機 / GitHub 分工量不到:167-mp2 記 CI 讀數,本機那一半沒有收據實測"
+        "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:本機 / GitHub 分工量不到:167-mp2 記 CI 讀數,本機那一半沒有收據實測",
+        "2026-12-19 0.1.0-beta.168 mpstatic(BL-716 修正輪)同族:合回點另有整組預算 B = P × CI 中位數(scripts/lib/check-placement.mjs mergePointBudget,樣本門檻 10、窗 30 是 AI 推導)。實測合回點本機牆鐘 741 秒,沒到 BL-716 的「幾秒到一兩分鐘」,三處待回看:(1) P 只量得到步驟粒度(jobs API 到步驟、不讀 log),收行的 11 步首輪紅 13/30,BL-716 記的真正合回點收行那一型 4/44,P 與 B 都是上界;(2) 逐行累加不算前置建置(build:lib 12–78 秒、build-storybook 46–76 秒,看負載),收行有 51 行判要 build:lib;(3) 沒有逐行樣本的新收行一律交 CI,樣本只在 --measure-lines 量測輪或本機跑過才有,不會自己長出來。建議:收據 prepRuns 秒數進帳本、選行時第一次用到前置就算進累加;CI 讓收行逐行留下可讀的成敗(例:每行一個 step)P 才能逐行;累計 < B 時把沒樣本的收行排進本機取樣本",
+        "2026-12-19 mpstatic 複驗非必修 M1:收行的前置判定太寬,45 行被判要 build-storybook,每個合回點多付 46–76 秒;同上第 (2) 處一併回看"
       ],
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-568",
@@ -28177,7 +28179,7 @@
       "id": "BL-716",
       "oldIds": [],
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "rootCause": "merge-point-local-checks-miss-cross-package-static",
       "valueGate": "②",
       "orderReason": "排 0.1.0-beta.168(②:這一版合回點有 4 次 CI 紅是這個缺口 —— 第 46 輪檔案行數上限與待辦回寫、5484a24c3 行號位移、5f2865fe1 變更帳本 —— 各多一輪 CI;這一版還有 tblb / bl706 / mpstatic / eng32 要合回,同一缺口會再紅;不在表格那條最長路徑上。協調者 2026-12-19 判)",
@@ -28188,7 +28190,9 @@
       "title": "合回點本機只跑「合回新產生的變動(衝突解法、兩包都改到的檔)」在 CI 對應的檢查,跨包連帶的全庫靜態檢查要等 CI 才抓到:A 包改檔讓 B 包的「檔:行」引用位移、出貨檔改了變更帳本少一筆、兩包加起來超過檔案行數上限、commit 訊息的待辦編號沒回寫 —— 本機幾秒到一兩分鐘跑得到,0.1.0-beta.168 卻 4 次各多一輪 CI(20–40 分)",
       "suggestion": "擴既有工具(ci-steps-for-changes.mjs 或 merge-point.mjs;work-process.md 第 7 點不另建流程工具),合回點那一步另列出並跑「輸入是全庫、本機跑得快」的靜態檢查,本機 / GitHub 分工照 scripts/lib/check-placement.mjs 實測判,不手寫清單;work-process.md「合回點」第一段改一句(v21,附證據檔);兩面對照:造一個跨包行號位移或帳本少一筆,合回點模式要紅並指名,還原要綠,舊做法抓不到。協調者自己推修正提交前也照 ci-steps-for-changes 列的檢查先跑。",
       "evidence": [
-        "2026-12-19 協調者:CI 讀回 —— 2438fe472(第 46 輪)code-quality 檔案行數 dropdown-menu.tsx 802 > 800 與 backlog-reconcile R1;5484a24c3 Verify static (b) owner-claims-invariant C6(b) 11 處行號位移;5f2865fe1 Verify static (b) release-notes-coverage-invariant 3 筆(協調者修行號時沒先跑 ci-steps-for-changes 列的檢查)。實作中:mpstatic 包,分支 pkg/b168-mpstatic(基底 8f89df049)。"
+        "2026-12-19 協調者:CI 讀回 —— 2438fe472(第 46 輪)code-quality 檔案行數 dropdown-menu.tsx 802 > 800 與 backlog-reconcile R1;5484a24c3 Verify static (b) owner-claims-invariant C6(b) 11 處行號位移;5f2865fe1 Verify static (b) release-notes-coverage-invariant 3 筆(協調者修行號時沒先跑 ci-steps-for-changes 列的檢查)。實作中:mpstatic 包,分支 pkg/b168-mpstatic(基底 8f89df049)。",
+        "2026-12-19 0.1.0-beta.168 包 mpstatic(f7158c5bf、44602fe7b、e289fdeaf):scripts/gates/static/ci-steps-for-changes.mjs --merge-point(mergePointPlan:改到的檔對應的檢查 + lineCross 判的全庫行;本機 / GitHub 照 scripts/lib/check-placement.mjs,只拿掉跨包交 CI 這一個理由)。兩面對照(拋棄式 clone,A 包只在 check_naming_and_abstraction.sh 檔頭加兩行、no-ff 合回整合分支):舊做法 --base=HEAD 改到的檔 0 個、三個錨那幾行一行都挑不到,--package 判跨包交 PR CI;--merge-point --run 列出全庫 422 行,Focus and drag invariants (static) 第 37 行 npm run test:owner-claims 紅並指名 historical-bugs.md:327 引的 check_naming_and_abstraction.sh:129 現在在第 131 行;還原後同一步綠。本機實測(負載 9.9→92.1 / 8 核):本機跑 14 步共 2071.7 秒、前置 61.6 秒、牆鐘 2138 秒,其中 Hook CI replay 1197.8 秒;CI 一輪 20.82–34.38 分(帳本 168-mp52–55)",
+        "2026-12-19 mpstatic 修正輪(規格核對必修 1–3;3ba0893fe、3e5761b9e、743cabce4、8f15588ad、01a09d6ef、946272210、4870ae32c):合回點只收掃整個 repo / 讀共用檔的行(lineCrossKind;含 check_file_size_budget.sh --check-tree),引用本機沒有值的 CI 環境變數的行不收(Hook CI replay --shard=\"$REPLAY_SHARD\"),一行一個單位;本機 / GitHub 照整組預算 B = P × CI 中位數(scripts/lib/check-placement.mjs mergePointBudget / mergePointSelection,P = 首輪紅的步驟含收行那幾步的合回點比例,agent-token-readback --record 記 ci.firstFailures、--backfill-first-failures 回填 67 筆量到 60);沒有逐行樣本交 CI。真 ci.yml 收 70 行;B = P 13/30 × 1956 秒 = 847.6 秒。兩面對照重跑(拋棄式 clone,check_naming_and_abstraction.sh 檔頭加兩行 no-ff 合回):舊做法一行都沒挑到;合回點模式本機 68 行、交 CI 1 行,npm run test:owner-claims 紅並指名 historical-bugs.md:327 引的 :129 現在在第 131 行,另抓到本包 v22 那一句讓開場固定載入超過上限 16 bytes(01a09d6ef 修),牆鐘 741 秒(修前 2138 秒);還原後綠:本機 68 行 67 綠,owner-claims 綠;唯一紅的 gate-reachability 是本包縮短版本紀錄列後沒重蓋檔頭段雜湊(已重蓋),牆鐘 607 秒。work-process.md「合回點」第一句(v22)落地,證據 governance/planning/2026-12-19-work-process-evidence-v22.md"
       ],
       "source": [
         {
@@ -28200,7 +28204,8 @@
           }
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-717",
@@ -28326,7 +28331,7 @@
       "id": "BL-721",
       "oldIds": [],
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "rootCause": "open-copy-node-modules-symlink-skipped",
       "valueGate": "②",
       "orderReason": "排 0.1.0-beta.168(②:這一版兩包 --brief 跑不起來、協調者收據因此假紅;mpstatic 包這一版修)",
@@ -28336,9 +28341,11 @@
         "none": "派工副本開副本工具的缺口:目標缺口表沒有管「派工副本環境」的組成,不屬於速度、花費或品質任一塊的讀數"
       },
       "evidence": [
-        "2026-12-19 bl706 包開副本:node scripts/gates/static/merge-point.mjs --open-copy /private/tmp/claude-501/ds168-bl706 --from=/private/tmp/claude-501/ds168-fix --branch=pkg/b168-bl706 --base=c99f1a2f6 --node-modules-from=/private/tmp/claude-501/ds168-fix 結束碼 0,但來源的 node_modules 是連到 /private/tmp/claude-501/ds168/node_modules 的符號連結,沒有照搬;接著 backlog.mjs --brief BL-706 ERR_MODULE_NOT_FOUND(ajv),實作者手動 ln -s 才跑得動"
+        "2026-12-19 bl706 包開副本:node scripts/gates/static/merge-point.mjs --open-copy /private/tmp/claude-501/ds168-bl706 --from=/private/tmp/claude-501/ds168-fix --branch=pkg/b168-bl706 --base=c99f1a2f6 --node-modules-from=/private/tmp/claude-501/ds168-fix 結束碼 0,但來源的 node_modules 是連到 /private/tmp/claude-501/ds168/node_modules 的符號連結,沒有照搬;接著 backlog.mjs --brief BL-706 ERR_MODULE_NOT_FOUND(ajv),實作者手動 ln -s 才跑得動",
+        "2026-12-19 0.1.0-beta.168 包 mpstatic(44602fe7b):scripts/gates/static/merge-point.mjs nodeModulesDirs 連結也算(entry.isDirectory() || entry.isSymbolicLink()),runOpenCopy 照 realpath 搬成真資料夾,連結指到的地方不存在 / 不是資料夾 / 4 層內一份都找不到 → InstrumentError(merge-point.mjs:1012、:1037–1042);--selftest 綠"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-722",
@@ -28597,6 +28604,24 @@
           "reason": "「你他媽到底以後要如何確保永遠產出符合我預期和工作規範的成品頁且甚至精益求精？」:SKILL 第 6 點加交件前由沒參與做頁的代理看手機與桌機截圖逐條判;user 每指出一處 → 規範加一句 + 機器擋得到就加會紅的檢查,擋不到列 AI 仍要做;以你接受過的手做頁當版面基準"
         }
       ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-726",
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "open-copy-validates-node-modules-after-clone",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.168(recordOnly:規格核對 mpstatic N1;不是 user 看得到的錯、不會讓 CI 紅、不是 user 要求;改法兩行,協調者下次動 merge-point.mjs 時順手做)",
+      "title": "merge-point --open-copy 在 git clone、switch 之後才驗 --node-modules-from 的來源:來源給錯時留下一份沒接 hook 的半成品副本,重跑因「已存在」被拒",
+      "suggestion": "scripts/gates/static/merge-point.mjs runOpenCopy 把 nodeModulesDirs(source) 與「一份都找不到」的檢查移到 git clone 之前(來源錯就不建副本);selftest 加一題:來源給錯 → 結束碼非 0 且目標資料夾不存在",
+      "goalLink": {
+        "none": "派工副本開副本工具的缺口:目標缺口表沒有管「派工副本環境」的組成(同 BL-721)"
+      },
+      "evidence": [
+        "2026-12-19 mpstatic 規格核對 N1:scripts/gates/static/merge-point.mjs:1028 先 git clone、:1030 switch,:1035–1037 才 nodeModulesDirs(source) 並在找不到時丟 InstrumentError;:1026 目標已存在就拒(重跑被擋)"
+      ],
+      "oldIds": [],
       "verifiedAt": "2f991b841"
     }
   ],

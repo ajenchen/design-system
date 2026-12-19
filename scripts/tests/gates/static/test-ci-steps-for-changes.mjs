@@ -431,6 +431,8 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
     assert.equal(argProblems(['--merge-point', '--run', '--base=HEAD']), null)
     assert.equal(argProblems(['--merge-point', '--base=HEAD', '--json']), null, '只列也收')
     assert.equal(argProblems(['--merge-point', '--run', '--ledger=x.json']), null)
+    assert.equal(argProblems(['--files=a.json,b.mjs', '--merge-point', '--run', '--receipt=r.json']), null, '檔頭寫的合回點用法(--files + --receipt,不帶 --base)要收')
+    assert.match(argProblems(['--files=a.json', '--run', '--receipt=r.json']), /要搭 --base/, '不是合回點的 --files + --receipt 照舊要 --base')
     assert.equal(argProblems(['--merge-point', '--run', '--measure-lines', '--base=HEAD']), null)
     assert.match(argProblems(['--merge-point', '--measure-lines']), /--measure-lines 只能跟 --merge-point --run/)
     assert.match(argProblems(['--package', '--run', '--measure-lines']), /--measure-lines 只能跟 --merge-point --run/)
