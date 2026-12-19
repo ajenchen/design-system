@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-16T21:53:46.369Z"
+    "generatedAt": "2026-12-19T06:01:45.870Z"
   },
   "components": {
     "accordion": {
@@ -557,6 +557,24 @@
           "design-system-components-coachmark-設計原則--usage-guidance",
           "design-system-components-coachmark-設計原則--multi-step-best-practices-rule",
           "design-system-components-coachmark-設計原則--media-content-rule"
+        ]
+      },
+      "openSnapshotIds": [],
+      "exception": null
+    },
+    "columns": {
+      "tiers": {
+        "展示": [
+          "design-system-components-columns-展示--settings-page-and-panel"
+        ],
+        "設計規格": [
+          "design-system-components-columns-設計規格--overview",
+          "design-system-components-columns-設計規格--inspector",
+          "design-system-components-columns-設計規格--width-states",
+          "design-system-components-columns-設計規格--accessibility"
+        ],
+        "設計原則": [
+          "design-system-components-columns-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -2112,6 +2130,6 @@
       "exception": null
     }
   },
-  "totalComponents": 70,
-  "totalStories": 1207
+  "totalComponents": 71,
+  "totalStories": 1213
 }

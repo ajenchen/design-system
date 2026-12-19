@@ -31,7 +31,7 @@ WidthContainer 是**內容區裡「有最大寬的內容」那一層**:只管三
 
 - **內容寬 = min(maxWidth, W − 2 × loose)**。
 - **門檻 = maxWidth + 2 × loose**。W ≥ 門檻:內容停在 maxWidth、在區塊裡水平置中(左右留白相等,各 (W − maxWidth) / 2,一定 ≥ loose);W < 門檻:內容跟著縮,兩側固定 loose。
-- **沒有下限**(同 Dialog):區塊再窄也只保證兩側 loose,內容可以窄到欄位自己的下限;要不要另外處理窄螢幕是產品的事。
+- **沒有下限**(同 Dialog):區塊再窄也只保證兩側 loose,內容可以窄到欄位自己的下限。裡面左右並排的兩塊放不下時改上下排,住 `../Columns/columns.spec.md`(BL-724,2026-12-19 起由 DS 定,不再是產品的事);其餘窄螢幕處理仍是產品的事。
 - **不包 = 現況**:內容填滿區塊、左右照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 1 由使用端自己的那一層給 `loose`。DS 不給預設最大寬、不給檔位(決策 A;Dialog / Sheet 的檔位與預設不延伸到這裡)。
 - **這一層就是左右內距那一層**(規則 1 的 B「父層管」):WidthContainer 自己給兩側 `loose`,放進去的那一層(主區、側欄 body)**不再**寫 `px-[var(--layout-space-loose)]` —— 同一段距離只由一層給(規則 4 開頭那句的水平版)。區塊寬時多出來的留白是置中的外距,不是規則 1 的內距。
 - **上下不歸它管**:上下內距照舊由 `data-layout-body`(規則 2 / 4「容器自己判」)給;WidthContainer 可以直接帶 `data-layout-body`(它就是那一塊內容),或包在帶 `data-layout-body` 的那一層裡(容器自判穿得過沒有標記的包層)。

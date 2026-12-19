@@ -3285,7 +3285,7 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則",
-  "sha": "b8370d6efe6a",
+  "sha": "240139d06bff",
   "rest": true,
   "reason": "引文以外是說明與代入:「沒有下限」是不做的事;「不包 = 現況」由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段「拿掉上限」那一格一併量(兩側 = loose、填滿);「上下不歸它管」照 layoutSpace.spec.md 規則 2 / 4 的 data-layout-body(那邊的閘守那邊);數字例是上方公式的代入"
  },
@@ -3374,6 +3374,102 @@
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#相關",
   "sha": "bed44ea229a5",
   "reason": "AI 仍要做:只列近親規格與決策頁的指標,沒有可量的畫面條件;改到相關規格時 AI 照這張清單回頭看"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#定位",
+  "sha": "2dcec4c42f12",
+  "reason": "AI 仍要做:定位、Layout Family、實作基礎與出處(user 原話、決策頁、AI 推導標記)是說明與來源,不是可量的畫面規則;AI 改這個元件時照寫"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#版面規則",
+  "sha": "88bc962be847",
+  "rest": true,
+  "reason": "引文以外是說明與代入:「只排左右兩塊」由 columns/child-count 開發提醒(lib/dev-warnings.ts 登記,scripts/gates/static/ds-dev-warning-invariant.mjs 擋沒登記的代號)與 header-content-sides-invariant.mjs 並排段「放了三塊以上」那一格守;「整個外框放不下時左右捲動不變」是不改 AppShell 的說明(AppShell 的判定由 app-shell-layout-invariant.mjs 守);「並排時兩塊等高」是格子預設、寫法那段是實作說明,沒有另外可判的條件"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#七個情境",
+  "sha": "743085b326cc",
+  "rest": true,
+  "reason": "表中其餘六列是同一條門檻公式在決策頁各個寬度的代入,並排段每個實例量現況 / 門檻 + 4 / 剛好門檻 / 門檻 − 1 / 門檻 − 6 / 200 已涵蓋門檻兩側;改前改後那句是決策頁圖的說明"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#狀態疊加",
+  "sha": "1f2c6ea4c379",
+  "rest": true,
+  "reason": "表中其餘格是同一條門檻公式在密度 × 寬窄 × 放在哪的展開,並排段 md / lg 兩種密度、主區與右側面板兩種容器(展示頁 SettingsPageAndPanel)都量;表下局部密度 / 捲動 / 浮層那段是說明"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#為什麼看那一區",
+  "sha": "9a2c826465a1",
+  "rest": true,
+  "reason": "落地判斷的理由與 M29 owner 表(候選 owner、規範句引文、結論),不是畫面規則"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#為什麼是獨立元件",
+  "sha": "4e168356d1d7",
+  "rest": true,
+  "reason": "AI 仍要做:M21 三題、命名三重 test 與「只收兩塊」的作答紀錄與一手出處(AI 推導),不是畫面規則;新增同類容器或改名時 AI 照這段重答"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#何時用",
+  "sha": "96eccbc340d2",
+  "reason": "AI 仍要做:兩塊內容是不是並列、互不依賴,是內容語意,機器分不出;寫範例與產品頁的 AI 照這段選用"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#何時不用",
+  "sha": "b11499280295",
+  "reason": "AI 仍要做:三塊以上、欄位標籤在左、key / value 清單、並排輸入框、操作列溢出不用 Columns 的判斷是內容語意;寫死各占一半改用 Columns 那一列是寫法判斷"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#近親元件分界",
+  "sha": "99ffcd6fe214",
+  "reason": "對照說明(差異軸與何時用),AI 選元件時照讀;沒有可量的條件"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#API",
+  "sha": "67470180272d",
+  "reason": "API 說明與範例碼;三塊以上的開發提醒代號登記在 lib/dev-warnings.ts(ds-dev-warning-invariant.mjs 擋沒登記 / 沒人用的代號),其餘屬性原樣傳下去由 TypeScript 型別(HTMLAttributes)保證"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#世界級對照",
+  "sha": "574dbcea5f69",
+  "reason": "外部對照與一手出處(M22 inline 引文),不是 DS 規則"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#禁止事項",
+  "sha": "a01cb912563e",
+  "reason": "AI 仍要做:四條都是寫法判斷;用 style / className 改掉換排或間距、放三塊以上在 DS 範例裡會讓 header-content-sides-invariant.mjs 並排段的門檻兩側或間距紅,視窗斷點那條是選用判斷"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#邊界案例",
+  "sha": "320f02922908",
+  "reason": "邊界行為說明(只放一塊、長字、高度差、卡片裡、密度切換);只放一塊撐滿由 header-content-sides-invariant.mjs 並排段判定表守,其餘沒有另外可判的條件"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#常見誤解",
+  "sha": "7a8757123bcd",
+  "reason": "說明(門檻含間距、上下排間距不變、看那一區不看螢幕),與「版面規則」同一件事的反面寫法"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#為何無 ColorMatrix",
+  "sha": "b7de2c96a7a6",
+  "reason": "設計規格頁為何沒有三種矩陣的理由(story 檔頭 @anatomy-rationale 同一份),不是畫面規則"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#A11y 預設",
+  "sha": "ac5097eacaaa",
+  "reason": "本元件無互動、不加 role / landmark;閱讀順序 = 原始碼順序是實作說明(columns.tsx 只用 CSS Grid 自動換列、不寫 order),沒有另外的機械面"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#機械強制",
+  "sha": "24a2a8f056b1",
+  "rest": true,
+  "reason": "引文以外是閘與檢查的盤點、量法與開發提醒的說明(與 header-content-sides-invariant.mjs 檔頭並排段同一份)"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#相關",
+  "sha": "64c56bf688da",
+  "reason": "AI 仍要做:只列近親規格與常數住處的指標,沒有可量的畫面條件;改到相關規格時 AI 照這張清單回頭看"
  },
  {
   "ref": "packages/design-system/src/components/AppShell/app-shell.spec.md#相關 spec",
