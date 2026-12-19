@@ -8666,6 +8666,12 @@
           "quote": "你有確保其他所有檢查永遠自動會是收斂到極致但又能舉一反三推到所有且是最有效率的最佳實務嗎？",
           "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息(問 ENG-32 排 169 那一段之後)",
           "goal": "G4"
+        },
+        {
+          "date": "2026-12-19",
+          "quote": "我他媽從來沒有說過要指定模型吧？",
+          "ref": "DS 0.1.0-beta.168 協調者 session 9ad80e37-9dca-438e-80cf-9e27f5846606 對話 2026-12-19T15:52:57.873Z",
+          "goal": false
         }
       ],
       "order": 47,
@@ -8762,7 +8768,8 @@
         "defense-health/list-growth/valueRoles/25",
         "2026-12-16 0.1.0-beta.167 release:auto 合併前防線健康點名:gate-reachability-baseline.json valueRoles 24 → 25 —— 7d512f1ef 修 Verify static (b) 逾時(BL-046)加的 scripts/lib/anchored-ref.mjs LOCATE_INDEX_MAX(output-cap:快取最多留幾份全文的記憶體上限,超過只丟最舊那份、下次重建索引,不影響判定)",
         "defense-health/list-growth/valueRoles/26",
-        "2026-12-18 0.1.0-beta.168:gate-reachability-baseline.json valueRoles 25 → 26,新增的一列是 de3523cd6(enobufs 包)的 lib/git-path-at-rev.mjs:GIT_OUTPUT_MAX_BYTES=output-cap(git 子程序共用輸出上限,有出處的常數角色);名單變長由本項的凍結名單到期機制接手"
+        "2026-12-18 0.1.0-beta.168:gate-reachability-baseline.json valueRoles 25 → 26,新增的一列是 de3523cd6(enobufs 包)的 lib/git-path-at-rev.mjs:GIT_OUTPUT_MAX_BYTES=output-cap(git 子程序共用輸出上限,有出處的常數角色);名單變長由本項的凍結名單到期機制接手",
+        "2026-12-19 0.1.0-beta.168 協調者查證:goal-coverage.json:26 reviewerModel=claude-fable-5-2 是 AI 在 work-process v12 寫死(governance/planning/2026-12-08-work-process-evidence-v12.md:31),源頭本項 source[2]「你可以評估是否要讓fable 5.2超高算力在最需要他的地方加入」只是可以評估 → AI 把「可以評估」升格成固定模型(M36 (a))。改法:work-process.md:54 改「沒參與這一版規劃的模型做,用不用 Fable 照本項 source[2] 逐次評估並寫理由」、拿掉 reviewerModel 寫死值與 scripts/lib/defense-health.mjs 讀它的判定(work-process 迭代需證據檔)"
       ],
       "quoteCoverage": [
         {
@@ -8984,6 +8991,12 @@
           "sentence": "你有確保其他所有檢查永遠自動會是收斂到極致但又能舉一反三推到所有且是最有效率的最佳實務嗎？",
           "state": "open",
           "reason": "「其他所有檢查永遠自動會是收斂到極致但又能舉一反三推到所有且是最有效率的最佳實務」:DS 全部檢查(出貨給產品的 UI/UX 檢查那一半在 BL-717)要永遠自動觸發、同族併成根不變式、沒效益的退場、最有效率;現有機械面是 release:status 防線健康(scripts/lib/defense-health.mjs)與每版目標覆蓋核對 (B)(C) 題(work-process.md「合回點」),還沒有由全部檢查往下的收斂表 —— 0.1.0-beta.168 的目標覆蓋核對逐塊判並把最大的缺口開項"
+        },
+        {
+          "source": 4,
+          "sentence": "我他媽從來沒有說過要指定模型吧？",
+          "state": "open",
+          "reason": "「我他媽從來沒有說過要指定模型吧？」:user 沒有要求指定模型:goal-coverage.json:26 reviewerModel 寫死 claude-fable-5-2 要拿掉,work-process.md:54 改成「用不用 Fable 照 source[2] 逐次評估並寫理由」,連同 scripts/lib/defense-health.mjs 讀該欄的判定;0.1.0-beta.168 這次目標覆蓋核對由協調者照 source[2] 評估模型並寫理由"
         }
       ]
     },
@@ -16727,7 +16740,7 @@
         "2026-12-19 標題改成決策頁問句前的原標題:在線狀態點只用顏色分四種(線上 / 離開 / 忙碌 / 離線):色弱看不出差別(WCAG 1.4.1),下游要的「勿擾」跟「忙碌」同色也沒有外觀可用 —— 要 user 定狀態外觀與要不要加勿擾",
         "2026-12-19 user 在決策頁(dec168i)BL-425 色弱模擬圖上留言「可以」(04:53);該題「要你回」寫「可以就回「狀態點 可以」;哪一種不要就直接說」。協調者在留言串回覆並請 user 不是此意就在對話說明;核准範圍 = 五種形狀照頁上做(線上綠底白勾、忙碌實心、請勿打擾加白橫槓、離開黃底深色時鐘、離線灰色空心圈加叉),顏色不變。新頁 dec168k 這一題內容未變(只加放大圖、色弱圖說補色差 35 → 11)",
         "2026-12-19 bl425 包(分支 pkg/b168-bl425,基底 26043ba93,提交 85fc15ed7):畫法只有一份 packages/design-system/src/components/Avatar/avatar-presence.tsx 的 PresenceDot(@internal,不進 npm 出口;viewBox 0 0 13 13 跟著 size 等比縮放,大小由消費端給),Avatar 右下角(頭像 × 0.28、8–16,fill 10)、ProfileCard 狀態列(10)、AccountMenu 觸發鈕(24px 頭像 → 8)都用它;五種形狀照核准範圍:線上綠底白勾、忙碌實心、請勿打擾 = --status-busy 加白橫槓(不開新 token)、離開黃底深色時鐘、離線 --status-offline 空心圈加叉(不填色);記號色只取 CAT_SOLID_TOKENS[色相].text。新值 do-not-disturb:Avatar / ProfileCard / AccountMenuUser.avatar / PersonData 型別都多收,中文預設「請勿打擾」、英文 Do not disturb、I18nProvider 鍵 profile-card.statusDoNotDisturb;AccountMenu 觸發鈕讀屏名「帳號與設定,請勿打擾」",
-        "2026-12-19 bl425 包的閘:scripts/tests/test-presence-dot-shapes.mjs(接進 .github/workflows/ci.yml)判七條 —— 拿掉顏色後五種形狀兩兩不同、離線不填色、底色與記號色對得上 semantic.css 與 CAT_SOLID_TOKENS、Avatar 與 ProfileCard 畫的是同一份且大小照現行算法、DS 原始碼除 avatar-presence.tsx 外沒有別處讀 var(--status-*)、ProfileCard 狀態列與 AccountMenu 讀屏名的字照 I18nProvider 換;兩面對照:原始碼弄壞三次(拿掉請勿打擾的橫槓 / 離線圈填色 / AccountMenu 漏 statusDoNotDisturb)各自紅並指名、還原後 cmp 相同再跑綠",
+        "2026-12-19 bl425 包的閘:scripts/tests/test-presence-dot-shapes.mjs(接進 .github/workflows/ci.yml)判七條 —— 拿掉顏色後五種形狀兩兩不同、離線不填色、底色與記號色對得上 semantic.css 與 CAT_SOLID_TOKENS、Avatar 與 ProfileCard 畫的是同一份且大小照現行算法、DS 原始碼除 avatar-presence.tsx 外沒有別處讀 `--status-` 開頭的 CSS 變數、ProfileCard 狀態列與 AccountMenu 讀屏名的字照 I18nProvider 換;兩面對照:原始碼弄壞三次(拿掉請勿打擾的橫槓 / 離線圈填色 / AccountMenu 漏 statusDoNotDisturb)各自紅並指名、還原後 cmp 相同再跑綠",
         "2026-12-19 bl425 預覽讀回(淺色 / 深色,Storybook 建置的 CSS + DS 原始碼):Avatar 24 / 32 / 40 / 48 / 64 / 96 / fill 量到點 8 / 9 / 11 / 13 / 16 / 16 / 10px,全部貼右下角(距右、距下 0);ProfileCard 狀態列點 10px、字 線上 / 忙碌 / 請勿打擾 / 離開 / 離線;AccountMenu 觸發鈕點 8px、讀屏名「帳號與設定,<狀態>」;截圖與量測 JSON 在交件資料夾 readback/;PresenceDot 直接給 8 / 10 / 14 / 18 / 24px 也都量到同尺寸(BL-426 要用的 14、18 已驗)",
         "2026-12-19 bl425 逐狀態對照(scripts/tools/state-compare.mjs,收據 /private/tmp/claude-501/ds168/tmp/merge168/bl425-state-compare.json;起點 26043ba93 的建置對修後 85fc15ed7 的建置,兩邊工作樹乾淨):Avatar / ProfileCard / AccountMenu / PeoplePicker / HoverCard / Dialog 113 則範例、淺 / 深、靜止 / 滑過 / 點擊 / Tab 共 2596 格,像素不同 313 格、讀屏樹不同 380 格、焦點落點不同 54 格,747 處全部寫了原因(沒寫原因 0)、缺拍 0;像素差異逐格找連通區塊,除了這一包改內容的 4 則範例(五人並存、props 表、狀態段、色彩表)其餘都在狀態點上,或是讀取轉圈的相位",
         "2026-12-19 bl426 包(提交 7e545dab3)順手修 BL-425 帶進來、會讓 CI a11y 基線閘紅的三處:Avatar 設計規格 overview 的 Props 表 status 那列變長、1440 寬會橫向捲動,axe scrollable-region-focusable 0 → 1(捲動區沒有鍵盤入口)→ 照 Input / DatePicker / item-anatomy 前例補 tabIndex 0、role region、aria-label,修後 0;Avatar state-behavior color-contrast 10 → 16、ProfileCard color-matrix 7 → 8 → 多出來的全是狀態字的 text-fg-muted(color.spec.md「已定案(禁再問)」同一取捨),a11y 基線照量到的數更新。三份建置(26043ba93 / 85fc15ed7 / 7e545dab3)逐節點對照在交件資料夾 notes/b168/bl426/a11y/"
@@ -30484,6 +30497,53 @@
         "2026-12-19 bl425 包:profile-card.tsx 第一版寫 t('profile-card', 'statusDoNotDisturb', DEFAULT_LABELS.status['do-not-disturb']),node scripts/gates/static/i18n-hardcoded-cjk-invariant.mjs 結束碼 1,指 profile-card.tsx:141「請勿打擾」是寫死中文;同一份物件的其他四個鍵用點號取值(DEFAULT_LABELS.status.online)就沒紅。改成先抽常數 DO_NOT_DISTURB_LABEL 後結束碼 0"
       ],
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-750",
+      "title": "派代理前沒有任何機械檢查看本機環境:registrations.json 對 Agent|Task|Workflow 只掛 check_audit_sample_escape.sh(只查算力 / 抽樣用字),沒有一支讀負載、可用記憶體、check 鎖佇列;「看負載再開」只住 governance/memory/feedback_orchestration_verify_before_scale.md:15 文字 → 同族第三次(2026-11-18 14 代理負載 72、BL-580 7 代理負載 40–150、2026-12-19 168 協調者 20 分內派 11 位,負載 12.5、可用 0.2GB、check 鎖等 44 分)",
+      "kind": "engineering",
+      "rootCause": "dispatch-concurrency-limit-text-only-no-mechanical-env-check",
+      "status": "open",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(②:超載讓本機檢查逾時誤紅、拖慢整批;meta-patterns「同一條規則重犯 → 先補機械強制面」;放 hook2 包,接在 hook 包之後)",
+      "suggestion": "擴既有 check_audit_sample_escape.sh(不新寫閘):派工前讀交接 state/schedule.json dispatchOnlyIf(load1 / 可用記憶體 / check 佇列),超過就擋並印實測;沒有 schedule.json 時用 os.cpus 推預設;順修它把 prompt 含「算力」誤擋(讀不到 effort);兩面對照 + hook 測試",
+      "evidence": [
+        "2026-12-19 15:23Z 實測 8 核、負載 10.0/7.4/6.0、可用 1.3GB、check 鎖 5 號;15:36Z 負載 12.5/12.9/11.1、可用 0.2GB、check 鎖 4 號(最久 44 分)",
+        "found-by/user-followup"
+      ],
+      "source": [
+        {
+          "date": "2026-12-19",
+          "quote": "所所以確定本機可以一次做那麼多包齁",
+          "ref": "DS 0.1.0-beta.168 協調者 session 9ad80e37-9dca-438e-80cf-9e27f5846606 對話 2026-12-19T15:36:40.105Z",
+          "goal": false
+        }
+      ],
+      "oldIds": [],
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-local"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-751",
+      "title": "Pagination 每頁筆數選單寬度寫死 w-28(112px,pagination.tsx:376):2026-11-26 開放 labels.pageSizeOption 換字(pagination.spec.md:88)後,英 / 德 / 日等長字在觸發鈕被截斷;workspace Message Center 因此不能改用 DS Pagination",
+      "kind": "engineering",
+      "rootCause": "pagination-page-size-select-fixed-width-truncates-custom-labels",
+      "status": "open",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168(①:下游看得到的截斷;已回覆 workspace TT 排 168)",
+      "suggestion": "拿掉 w-28 改 width=\"hug\"(field-controls.spec.md:203-213,用途含「toolbar 內 field」);pagination.spec.md:86 補一句「每頁筆數選單依內容寬」;窄容器階梯照舊量實際寬;同族掃全 DS 寫死 w-* 的 Select 觸發鈕;量英 / 德 / 日長字與預設字觸發鈕無省略號,改回 w-28 → 紅",
+      "evidence": [
+        "2026-12-20 workspace(TT)回報,分流紀錄 notes/b168/consumer-2026-12-20-pagination-triage.json(原文逐字、逐句查證)",
+        "found-by/consumer"
+      ],
+      "oldIds": [],
+      "goalLink": {
+        "none": "下游看得到的元件 bug,不屬目標缺口表任一組成"
+      },
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [
@@ -31808,6 +31868,27 @@
       "at": "2026-12-19T15:04:00.915Z",
       "quote": "目前剩91%做完168綽綽有餘吧",
       "reason": "問額度,已回答(兩次 get_usage 讀數 + AI 推估);照 governance/memory/feedback_orchestration_verify_before_scale.md 交接常備、額度約剩 1–3% 才交棒,不新增要求",
+      "goal": false
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-19T15:34:14.601Z",
+      "quote": "現在是不是花特別多的token?",
+      "reason": "詢問用量,協調者讀用量回答;沒有新要求",
+      "goal": false
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-19T15:45:30.118Z",
+      "quote": "目前85%綽綽有餘吧",
+      "reason": "詢問額度夠不夠,協調者讀用量推估回答;沒有新要求",
+      "goal": false
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-19T15:47:45.071Z",
+      "quote": "「以及要用 Fable 做的目標覆蓋核對」哪邊要用？",
+      "reason": "問出處,協調者引規格回答;接著那則糾正(15:52)登記進 BL-279",
       "goal": false
     }
   ]
