@@ -15799,9 +15799,10 @@
       "evidence": [
         "2026-12-10 user 問「所以把信箱清掉?還是該信箱是有目的的?」後查:git grep 797 次全部是「GoogleDrive-<信箱>」路徑的一部分(雲端硬碟同步資料夾名),沒有一處是刻意寫的聯絡信箱;分布 .claude/logs 14+8+4、.claude/scratch 7、governance/planning 6、governance/backlog/items.json 1(第 966、968 行附近的證據字串)。另外 commit 作者欄有「ajenchen <同一信箱>」「ajenchen <另一個 Gmail>」與兩個本機帳號名,都已在公開歷史裡。",
         "0.1.0-beta.162 ci2 包 b2988973:.claude/logs 27 檔、.claude/scratch 7 檔、governance/planning 7 檔共 805 處換成 repo 相對路徑 / 「.」/ <… 專案資料夾> 佔位(JSON 全可解析);scripts/repository-hygiene-invariant.mjs R10 developerHomePathViolations(字面與 check-provider-neutral-ssot-residue.mjs 同一個,配對測試逐字比;佔位帳號名與 pendingRemovals 住 repository-hygiene-policy.json);兩面對照:判定停用 → 配對測試紅、把修好的 log 換回舊版 → R10 指名該檔:行、拿掉 pendingRemovals → 指名 items.json:966 / 968,各自還原後 exit 0。歷史與 commit 作者欄未改寫;b4828dc3 修 owner-claims C6 行號位移(repository-hygiene-invariant.mjs:48 / :228)與 R10 @implements + --stamp-files",
-        "0.1.0-beta.162 ci2 包核對必修 c47d509d:R10 前導邊界改成「前面不是路徑字元(英數 . _ ~ / -)」,兩份字面(repository-hygiene-invariant / check-provider-neutral-ssot-residue)同步、配對測試連旗標一起比;POSIX 段大小寫照實(否則 ↑↓/Home/End 9 處假紅)、掃描用字面自己的旗標;判定表加「」/ 中文緊貼 / [ ] / <code> / 小寫 /users/ 五格紅、接在別的路徑後 / Home/End 兩格綠。前導改回舊寫法 → 「」那一格紅;改完全 repo 仍只有 items.json 待合回點清的 2 處"
+        "0.1.0-beta.162 ci2 包核對必修 c47d509d:R10 前導邊界改成「前面不是路徑字元(英數 . _ ~ / -)」,兩份字面(repository-hygiene-invariant / check-provider-neutral-ssot-residue)同步、配對測試連旗標一起比;POSIX 段大小寫照實(否則 ↑↓/Home/End 9 處假紅)、掃描用字面自己的旗標;判定表加「」/ 中文緊貼 / [ ] / <code> / 小寫 /users/ 五格紅、接在別的路徑後 / Home/End 兩格綠。前導改回舊寫法 → 「」那一格紅;改完全 repo 仍只有 items.json 待合回點清的 2 處",
+        "2026-12-19 協調者重判(notes/b168/recordonly-rejudge-168.json):實質做完 —— .claude/references/repository-hygiene-policy.json:33 pendingRemovals 已是 [],R10 在 scripts/gates/static/repository-hygiene-invariant.mjs:38;結項要在 ds-changes.json 對應條目登記,留到 168 收尾"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-413",
