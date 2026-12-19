@@ -30140,7 +30140,7 @@
       "id": "BL-738",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "system-chrome-edge-path-has-no-ci-caller",
       "orderReason": "排 0.1.0-beta.168(③:規格核對 eng32g-review.md N2 判 ③,G6「確保這兩個環境」、G18;修正輪預算內沒做 —— 要加 CI 步驟、本機量不到,交協調者排)",
@@ -30151,9 +30151,13 @@
       "title": "audit:a11y 找不到鎖定版 Chromium 時改用這台 Chrome / Edge 的那一路,沒用真瀏覽器跑過、也沒有任何 CI 步驟呼叫;封閉網路 + 有 Chrome 但啟動失敗會從「沒量到、不擋」變 INSTRUMENT-FAIL 擋下",
       "suggestion": "在 GitHub ubuntu runner(內建 Google Chrome)加一步:強制鎖定版缺席跑一次 runConsumerA11yAudit,斷言印「瀏覽器:這台裝好的 …」並量到 UI 幾何;同時決定完整版 Chrome 搭 SANDBOX_ARGS --single-process 啟動失敗時該紅還是該「沒量到」",
       "evidence": [
-        "2026-12-19 eng32g 交件報告「沒量到」段:這台 /Applications/Google Chrome.app 在本機沙箱啟動失敗(ProcessSingleton);規格核對 eng32g-review.md N2"
+        "2026-12-19 eng32g 交件報告「沒量到」段:這台 /Applications/Google Chrome.app 在本機沙箱啟動失敗(ProcessSingleton);規格核對 eng32g-review.md N2",
+        "2026-12-19 bl738 包落地(分支 pkg/b168-bl738,commit 013f41a01 + 1619b3b4d + daa939268 + 7d8b58305;核對必修修正 d113f531f + 15454b388):794ff5b10 CI 封閉格(GitHub ubuntu runner 內建 Chrome)帶 SANDBOX_ARGS(含 --single-process)開完整版 Chrome(新 headless),頁面 15 秒內根節點一直空、沒有資源失敗 → INSTRUMENT-FAIL;推論的原因 = 新 headless 帶 --single-process 跑不動頁面(出處只撐「完整版 Chrome 不要帶它」,因果沒有實測)。共用安裝驗證把摘要寫死成「沒開瀏覽器」(看到 skip 就寫,不看輸出)、紅的原因寫「沒有瀏覽器的環境」,兩句互相矛盾(這兩點是讀程式確認的)。修法:系統瀏覽器改用 launch-browser.mjs SYSTEM_BROWSER_ARGS(不帶 --single-process);量 app 前先用同一台開對照頁(checkSystemBrowser),開不出來 + 宣告受限 → 沒量到、不擋,開不出來 + 沒宣告 → INSTRUMENT-FAIL,開得出來但 app 空白 → 照舊 INSTRUMENT-FAIL;封閉格判定 judgeClosedCellA11y:主機有 Chrome 就要印「瀏覽器:這台裝好的 …」與「UI 幾何量到」(= 建議裡那一步,由既有 http-closed 兩格每輪跑,不另開 workflow 步驟);範本 docs/04-ds-upgrade.md 與驗證檔頭註解同步。",
+        "2026-12-19 兩面:判定表(browserMeasurementPlan 新 6 格、經 runConsumerA11yAudit 宣告受限開不出對照頁 → 0 / 拿掉宣告 → INSTRUMENT-FAIL / 宣告受限但對照頁開得出、app 空白 → 1;judgeClosedCellA11y 12 格含「兩句都印、結束碼 1 → 紅」)+ 突變五次實跑各自紅(拿掉對照頁判斷、系統瀏覽器改回 SANDBOX_ARGS、判定忽略主機瀏覽器、宣告受限時 app 空白不記錯、判定不看結束碼)+ 真瀏覽器(headless shell 當系統瀏覽器:開得出對照頁 / 關掉 script → 頁面沒渲染:empty document root,與 CI 症狀相同 —— 重現的是症狀,不是原因)。沒量到:完整版 Chrome 不帶 --single-process 在 Linux 上真的渲染得出來 —— DS repo 本機沙箱(macOS)Chrome 159 與 Chrome for Testing 147 帶不帶都起不來(ProcessSingleton)。",
+        "2026-12-19 done 的完成條件:合回點 PR CI 的 Verify fresh consumer http-closed fresh / upgrade 兩格綠,而且輸出印了「瀏覽器:這台裝好的 Google Chrome」與「UI 幾何量到」;協調者讀回後把 run 編號補進這裡;紅了(例:對照頁仍開不出來 = 上面的推論錯了)就在 0.1.0-beta.168 這一版重開修,不往後排。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-739",
@@ -31606,6 +31610,20 @@
       "at": "2026-12-19T10:05:41.249Z",
       "quote": "確保所有任務沒有因為額度不足壞掉或是中斷或是遺漏",
       "reason": "協調指示,已照辦:換帳號那一刻 6 個代理 API 403 中斷,協調者盤點各包副本、未提交改動存 patch、全包重備份,並讓每個代理從原對話續做;不改規則、程式或畫面",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T12:20:12.667Z",
+      "quote": "收尾，順便叫tt session馬上收尾，然後確認你們兩個都可以交接叫馬上給我交接指令",
+      "reason": "操作指示,已照辦:各包停在安全點存檔交回、TT 雲端工作階段已轉達收尾,交接頁 notes/b168/HANDOFF-168.md 頂端「換帳號接手」段寫明接手步驟;不改任何項",
+      "goal": false
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-19T14:06:36.143Z",
+      "quote": "你是 @qijenchen/design-system 0.1.0-beta.168 發版協調者,接手上一個帳號額度用完的工作。",
+      "reason": "操作指示,照辦中:新協調者照交接頁表格依序合回各包(本合回點先合 bl738);內容是既有流程(work-process.md、交接頁固定限制)的接手順序,不新增要求、不改任何項",
       "goal": false
     }
   ]
