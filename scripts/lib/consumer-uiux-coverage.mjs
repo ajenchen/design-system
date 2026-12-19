@@ -16,10 +16,10 @@
  * 一條都沒有族收 → 紅並指名(新規格條文沒對應防線也沒標理由)。族收了 = 對到那一族的防線或那一族寫明的缺口理由。
  *
  * 防線怎麼判觸發與判法(由種類與實際接線算,不手寫):
- *   hook      出貨 hook(fork/manifest.json 的 hooks 有它 = 寫入當下;ciReplay 也有它 = PR CI 的 governance:check 重播);判法 = 看文字。
+ *   hook      出貨 hook(fork/manifest.json 的 hooks 有它 = 寫入當下;ciReplay 也有它、而且範本 PR CI 真的跑 verify:consumer → governance:check = PR CI 重播);判法 = 看文字。
  *             ref = 「檔名#規則標記」,標記要逐字出現在出貨的 hook 檔(規則被拿掉或改名 → 紅)
  *   gov       消費端 governance-check.mjs 自己的規則 id;PR CI;看文字
- *   step      範本 package.json verify:consumer 串到的 npm script(typecheck / audit:a11y …);PR CI;判法寫在表(text / measure)
+ *   step      範本 package.json verify:consumer 串到的 npm script(typecheck / audit:a11y …);PR CI(要範本 audit.yml 真的跑 npm run verify:consumer,TEMPLATE_AUDIT);判法寫在表(text / measure)
  *   devwarn   DS 開發提醒代號(packages/design-system/src/lib/dev-warnings.ts DS_DEV_WARNINGS;範本 audit:a11y 的開發模式建置收);PR CI;執行時判(只看入口頁)
  *   ds-api    元件本身(用元件就拿到);每次渲染 —— 產品只能經覆寫 / 手刻破壞,那一半歸 param-size-bypass、component-selection 兩族
  *   registry  failure-class-registry.json 的類別兜底(讀它的 classes 與 defenses[].catches 的 trigger);只當兜底紀錄讀,**不算**產品端自動防線
@@ -44,6 +44,8 @@ export const FORK_MANIFEST = 'packages/design-system/ds-canonical/fork/manifest.
 export const FORK_HOOKS_DIR = 'packages/design-system/ds-canonical/fork'
 export const CONSUMER_GOVERNANCE_CHECK = 'packages/design-system/ds-canonical/fork/consumer/governance-check.mjs'
 export const TEMPLATE_PACKAGE = 'template/ds-product-template/package.json'
+/** 範本的 PR CI:verify:consumer 串了某一步 ≠ PR CI 會跑它,要這份 workflow 真的跑 npm run verify:consumer 才算(meta-patterns M37)。 */
+export const TEMPLATE_AUDIT = 'template/ds-product-template/.github/workflows/audit.yml'
 export const DEV_WARNINGS = 'packages/design-system/src/lib/dev-warnings.ts'
 export const REGISTRY = 'packages/design-system/ds-canonical/references/failure-class-registry.json'
 export const BACKLOG = 'governance/backlog/items.json'
@@ -140,12 +142,13 @@ export function readEnvironment(read) {
   const pkg = JSON.parse(read(TEMPLATE_PACKAGE) ?? '{}')
   const stepScripts = pkg.scripts ?? {}
   const verifySteps = new Set([...String(stepScripts['verify:consumer'] ?? '').matchAll(/npm run ([\w:-]+)/g)].map((m) => m[1]))
+  const ciRunsVerify = /^\s*run:\s*npm run verify:consumer\b/m.test(read(TEMPLATE_AUDIT) ?? '')
   const devText = read(DEV_WARNINGS) ?? ''
   const devWarnings = new Set([...devText.matchAll(/^\s*'([a-z0-9-]+\/[a-z0-9-]+)':\s*\{\s*kind:/gm)].map((m) => m[1]))
   const registry = JSON.parse(read(REGISTRY) ?? '{}')
   const items = JSON.parse(read(BACKLOG) ?? '{"items":[]}')
   const backlog = new Map((items.items ?? items).map((item) => [item.id, item.status]))
-  return { hooks, govText: read(CONSUMER_GOVERNANCE_CHECK) ?? '', verifySteps, stepScripts, devWarnings, registry, backlog }
+  return { hooks, govText: read(CONSUMER_GOVERNANCE_CHECK) ?? '', verifySteps, ciRunsVerify, stepScripts, devWarnings, registry, backlog }
 }
 
 /** 一道防線管哪些規格(covers):寫了就照寫的('*' = 全族);hook 沒寫 → 由出貨 hook 原文引用的 *.spec.md 檔名算;其他種類沒寫 = 全族。 */
@@ -179,21 +182,26 @@ export function resolveDefense(defense, env) {
     if (!row) return { triggers: [], judge: 'text', problem: `hook ${file} 不在出貨清單(${FORK_MANIFEST} hooks / ciReplay)` }
     if (row.text === null) return { triggers: [], judge: 'text', problem: `hook ${file} 出貨檔讀不到(${FORK_HOOKS_DIR}/hooks/${file})` }
     if (marker && !row.text.includes(marker)) return { triggers: [], judge: 'text', problem: `出貨 hook ${file} 裡找不到規則標記「${marker}」(規則被拿掉或改名,表沒跟上)` }
-    return { triggers: [...(row.native ? ['write-time'] : []), ...(row.replay ? ['pr-ci'] : [])], judge: 'text', problem: null }
+    const replayed = row.replay && env.ciRunsVerify && env.verifySteps.has('governance:check')
+    return { triggers: [...(row.native ? ['write-time'] : []), ...(replayed ? ['pr-ci'] : [])], judge: 'text', problem: null }
   }
+  const noCi = `${TEMPLATE_AUDIT} 沒有跑 npm run verify:consumer(PR CI 不會跑這一步,只是串在 package.json 裡)`
   if (kind === 'gov') {
     if (!env.govText.includes(`'${defense.ref}'`) && !env.govText.includes(`"${defense.ref}"`)) return { triggers: [], judge: 'text', problem: `規則 ${defense.ref} 不在 ${CONSUMER_GOVERNANCE_CHECK}` }
     if (!env.verifySteps.has('governance:check')) return { triggers: [], judge: 'text', problem: `${TEMPLATE_PACKAGE} 的 verify:consumer 沒有串 governance:check` }
+    if (!env.ciRunsVerify) return { triggers: [], judge: 'text', problem: noCi }
     return { triggers: ['pr-ci'], judge: 'text', problem: null }
   }
   if (kind === 'step') {
     if (!env.verifySteps.has(defense.ref)) return { triggers: [], judge: defense.judge ?? null, problem: `${TEMPLATE_PACKAGE} 的 verify:consumer 沒有串 npm run ${defense.ref}` }
     if (!['text', 'measure'].includes(defense.judge)) return { triggers: ['pr-ci'], judge: null, problem: `step ${defense.ref} 要寫 judge(text / measure)` }
+    if (!env.ciRunsVerify) return { triggers: [], judge: defense.judge, problem: noCi }
     return { triggers: ['pr-ci'], judge: defense.judge, problem: null }
   }
   if (kind === 'devwarn') {
     if (!env.devWarnings.has(defense.ref)) return { triggers: [], judge: 'runtime', problem: `開發提醒代號 ${defense.ref} 不在 ${DEV_WARNINGS} DS_DEV_WARNINGS` }
     if (!env.verifySteps.has('audit:a11y')) return { triggers: [], judge: 'runtime', problem: `${TEMPLATE_PACKAGE} 的 verify:consumer 沒有串 audit:a11y(開發提醒由它收)` }
+    if (!env.ciRunsVerify) return { triggers: [], judge: 'runtime', problem: noCi }
     return { triggers: ['pr-ci'], judge: 'runtime', problem: null }
   }
   // registry:類別在才算;觸發 = registry 記的抓它的防線(defenses[].catches)的 trigger。只當「兜底紀錄」讀,不算產品端的自動防線

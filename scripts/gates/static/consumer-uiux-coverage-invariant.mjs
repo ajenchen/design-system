@@ -8,7 +8,7 @@
  *         (一族 = 一條根不變式);每一族的產品端防線引用都真的存在(出貨 hook 與規則標記、governance:check 規則 id、範本 verify:consumer 步驟、
  *         DS 開發提醒代號、failure-class-registry 類別),沒有自動防線(寫入當下 / PR CI / 元件本身)或有規格沒被任何自動防線管的族都寫了缺口,
  *         缺口指的待辦仍未結 —— 判的是規格、出貨清單與待辦正本,不是回覆文字
- *   紅:   --selftest 對真實 repo 與合成輸入各造一次:新規格條文沒有族收、出貨 hook 的規則標記被拿掉、hook 不在出貨清單、開發提醒代號不存在、
+ *   紅:   --selftest 對真實 repo 與合成輸入各造一次:新規格條文沒有族收、出貨 hook 的規則標記被拿掉、hook 不在出貨清單、開發提醒代號不存在、範本 PR CI 不跑 verify:consumer、
  *         缺口指到已結的待辦、族沒有自動防線也沒寫缺口、有規格沒防線管也沒寫缺口、只在 user 叫的防線冒充自動 —— 每一種都必須紅並指名;還原後綠
  *   綠:   每條條文有族、每族的防線引用都在、缺口都有交代
  * 用法: node scripts/gates/static/consumer-uiux-coverage-invariant.mjs [--table | --json | --gaps[=N]] | --selftest
@@ -19,13 +19,13 @@
  * M32 五問:
  *   弄壞會紅 —— --selftest 對照組(見上「紅」)每格都跑;誰呼叫 —— .github/workflows/ci.yml 靜態閘段(--selftest 與判定各一步);
  *   時序 —— 只讀檔、沒有渲染與等待;慢機器 —— 不設時間門檻,結果與機器速度無關;
- *   划算 —— 一次約 1–2 秒(107 份 spec 切句 + 一份 JSON),只在 PR CI 的靜態段跑一次;抓的是「新規格沒人接」「防線被拿掉表沒跟上」「缺口指的項已結」三種沉默漂移。
+ *   划算 —— 一次約 1–2 秒(107 份 spec 切句 + 一份 JSON),只在 PR CI 的靜態段跑一次;抓的是「新規格沒人接」「防線被拿掉表沒跟上」「缺口指的項已結」「範本 PR CI 沒在跑那一步」四種沉默漂移。
  */
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun, runViaSymlink } from '../../lib/direct-run.mjs'
 import {
-  DATA_PATH, classify, countMatches, extractClauses, formatGaps, formatTable, judgeTable, rankGaps, readEnvironment, repoReader, screenCorpus, specFilesOf,
+  DATA_PATH, TEMPLATE_AUDIT, classify, countMatches, extractClauses, formatGaps, formatTable, judgeTable, rankGaps, readEnvironment, repoReader, resolveDefense, screenCorpus, specFilesOf,
 } from '../../lib/consumer-uiux-coverage.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
@@ -119,6 +119,12 @@ function selftest() {
   const sample = { file: 'x.spec.md', heading: '結構', sentence: '間距一律用 layout-space token。' }
   const { assigned } = classify([sample], table.families)
   check('主族優先於 fallback 族', (assigned.get(0) ?? []).includes('spacing') && !(assigned.get(0) ?? []).includes('ds-builtin'), JSON.stringify(assigned.get(0)))
+  // 9a. 範本 PR CI 不跑 verify:consumer → 串在 package.json 的步驟不算 PR CI(經真實 readEnvironment 讀,只把 audit.yml 換掉)
+  const read = base.read
+  const envNoCi = readEnvironment((path) => (path === TEMPLATE_AUDIT ? 'name: audit\non: pull_request\njobs: {}\n' : read(path)))
+  const r9a = judgeTable({ table, clauses, env: envNoCi })
+  check('範本 audit.yml 不跑 verify:consumer → 紅並指名 audit.yml', r9a.problems.some((p) => p.includes(TEMPLATE_AUDIT)), r9a.problems[0])
+  check('範本 audit.yml 不跑 verify:consumer → 重播的 hook 不再算 PR CI', !resolveDefense({ kind: 'hook', ref: 'check_consumer_app_invariants.sh## C24' }, envNoCi).triggers.includes('pr-ci') && resolveDefense({ kind: 'hook', ref: 'check_consumer_app_invariants.sh## C24' }, env).triggers.includes('pr-ci'))
   // 9b. 缺口排序只數 probeFiles 指定的檔(.css 那幾塊不把 tsx 的 style 物件算進去)、權重照 defended
   const rows = rankGaps(
     [{ id: 'x', status: 'partial', gaps: [{ what: 'w', defended: 'partial', screenProbe: String.raw`\bcolor\s*:`, probeFiles: String.raw`\.css$` }] }],
