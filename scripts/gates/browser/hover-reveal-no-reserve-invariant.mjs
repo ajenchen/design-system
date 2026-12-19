@@ -66,7 +66,7 @@
 //     列尾都要出現;成組切換表面的行尾跟 H / K 一樣藏起(row-suffix.spec.md「怎麼寫」成組切換逐題的「選單裡的「聚焦」」「裡面的選單開著」)。
 //   `--control-swap-opacity`:行尾藏起改成只切透明度(寬照樣佔著)→ 每個 swap 表面必紅;`--control-vcursor`:拔掉宿主掛的鍵盤反白條件 → 每個有 vkeys 的表面 V 必紅。
 //   O 進場前先把頁面歸到乾淨狀態並等元素本身:前一態(K 的鍵盤焦點)開出的提示泡泡在關閉動畫期間會蓋在列尾的鈕上,
-//     按下落在泡泡上、選單打不開(2026-12-20 實測:機器忙時 `--control` 約三成發作);所以先等頁面沒有 [role=tooltip] / [role=menu],
+//     按下落在泡泡上、選單打不開(2026-12-20 實測:沒加這兩個等待時 `--control` 跑 8 次失敗 4 次);所以先等頁面沒有 [role=tooltip] / [role=menu],
 //     指標移到鈕上後再等「那一點就是鈕」才按,都是等元素,不固定睡。選單沒打開 = 儀器失效(紅),印按下那一刻的狀態與事件。
 //   `--control-menu-dead`:擋掉列尾鈕的按下(鈕的 onPointerDown 收不到)→ 每個有 menu 的表面 O 必紅(選單打不開時閘不能綠)。
 // Run: `node scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs [--selftest | --control | --control-squeeze | --control-mask | --control-swap | --control-swap-opacity | --control-vcursor | --control-menu-dead]`(要 storybook-static)
