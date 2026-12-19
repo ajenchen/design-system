@@ -328,7 +328,14 @@ fi
 # 2026-05-29 ROOT-CAUSE FIX:PostToolUse hook 的純 stdout **不會**注入 AI context(只進 transcript)→
 # 原 `printf` 輸出讓 AI 看不到 URL → AI 每次 push 都沒 relay 給 user(user verbatim「部署完都沒給我 url」)。
 # 必須輸出 neutral governance context,再由 adapter 轉成 provider-native transport。
-MSG=$(printf '%b' "🚀 Deploy URLs auto-detected — RELAY 給 user(per user 2026-05-26「完成部署都自動回吐連結」+ 2026-05-27「不管 repo」):\n${URLS_FOUND}\n(AI:必須把上面 URL 貼給 user,不可省略)")
+# 推送當下推得出的網址 ≠ 線上已是這個 commit(Netlify 還在建置時 200 的是舊那份;2026-09-11 user 看的預覽落後兩個 commit 還回報「很卡」)。
+# repo 有 verify-preview-head.mjs(讀預覽站 build-info.json 比 HEAD)就要 AI 交連結前先跑;沒有這支工具的 repo 不印這句(BL-488 E-03,
+# 規則原本只住 governance/memory/reference_deploy_targets.md「交預覽連結給 user 之前必驗它是不是這個 commit」)。
+PREVIEW_HEAD_NOTE=""
+if [ -f "$CWD/scripts/tools/verify-preview-head.mjs" ]; then
+  PREVIEW_HEAD_NOTE="\n(叫 user 去看預覽之前先跑 \`node scripts/tools/verify-preview-head.mjs --wait=600\`:線上那份不是這個 commit 就照實說還在建置、附線上那份的 commit,不要說「你去看預覽」)"
+fi
+MSG=$(printf '%b' "🚀 Deploy URLs auto-detected — RELAY 給 user(per user 2026-05-26「完成部署都自動回吐連結」+ 2026-05-27「不管 repo」):\n${URLS_FOUND}\n(AI:必須把上面 URL 貼給 user,不可省略)${PREVIEW_HEAD_NOTE}")
 CONTEXT=$(jq -nc --arg ctx "$MSG" \
   '{governanceContext:{hookEventName:"PostToolUse",message:$ctx}}') \
   || governance_hook_integrity_fail 'deploy URL governance context could not be encoded'

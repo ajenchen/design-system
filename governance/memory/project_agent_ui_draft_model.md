@@ -23,3 +23,5 @@ v14 定稿後一度只存在於 scratchpad,repo 無副本,直接造成 2026-09-0
 2. **隔離令已解除**(2026-09-07 起已排定並落地;原條文 → 上方同一處)。
 3. 禁把 v14 已答題重列為「未決」;引 user 原話一律逐字(M36(a)),新裁示逐字登進 v14 來源總帳。
 4. 改動走正常 propose 流程(產品／UI／UX 真取捨才 ASK),落地必同步 spec / code / story / 閘。
+
+**規則正本**(2026-12-20 BL-488 E-03:Claude Code 2.1.348 起 `MEMORY.md` 不再被當成必須照做的指示,Codex 本來就不讀;固定規則住下列正本,本檔只留狀態、偏好、決策紀錄與經過):本檔是指向與狀態;agent 面板的規格條文住 `packages/design-system/src/components/AgentPanel/agent-panel.spec.md`(引 v14 來源總帳的原話),權威排序照上面 How to apply 第 1 條,本檔不另立規則。

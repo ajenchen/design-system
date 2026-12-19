@@ -73,3 +73,5 @@ originSessionId: 41fa83c2-f951-431e-911e-ed3ceb185903
 - mindset #1 不取巧(AI 自審 = 取巧 shortcut)
 - Toyota TPS Jidoka(機器自停 不靠 human / AI 自決)
 - Linux kernel pre-submit checkpatch.pl(deterministic script,non-AI)
+
+**規則正本**(2026-12-20 BL-488 E-03:Claude Code 2.1.348 起 `MEMORY.md` 不再被當成必須照做的指示,Codex 本來就不讀;固定規則住下列正本,本檔只留狀態、偏好、決策紀錄與經過):機械判斷先於 AI 判斷 = `packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md`「觸發層級」決策表依序問(T4 確定性 → PR CI 先於 T5 AI 判斷)與兩條補充;新加一層不是拿掉舊一層的理由,拿掉只走同檔「檢查的帳」(退場照 `/knowledge-prune`「只移除有證據的噪音」);新量具先證明會紅 = meta-patterns.md M32;產品／UI／UX 真取捨交 user = `AGENTS.md`「自主執行 canonical」。本檔留經過與錨例。

@@ -95,5 +95,5 @@ macOS 會刪掉 `/private/tmp` 底下 **3 天沒被存取的檔案**(目錄殼�
 
 ## 交預覽連結給 user 之前必驗它是不是這個 commit(2026-09-11)
 
+**規則正本** → `packages/design-system/ds-canonical/hooks/inject_deploy_url_after_push.sh` 推送後注入的提醒(repo 有 `scripts/tools/verify-preview-head.mjs` 就要 AI 叫 user 去看之前先跑 `--wait=600`,不是這個 commit 就照實說還在建置)(2026-12-20 BL-488 E-03:Claude Code 2.1.348 起 `MEMORY.md` 不再被當成必須照做的指示,Codex 本來就不讀;固定規則住下列正本,本檔只留狀態、偏好、決策紀錄與經過)。機制:`build-storybook` 寫 `storybook-static/build-info.json`(`gen-build-info.mjs`),`verify-preview-head.mjs` 讀線上那份比 HEAD。
 **錨**:user 依我給的連結回報「還是非常卡頓」,那份預覽**落後兩個 commit** —— 他測的不是我修過的東西,而我當下無法確認;chunk 檔名 hash 不能當身分(同原始碼、不同環境 build 出來就不同)。
-**機制**:`build-storybook` 寫 `storybook-static/build-info.json`(`gen-build-info.mjs`);交連結前跑 `node scripts/tools/verify-preview-head.mjs [--wait=600]`(自己推導分支網域;沙箱 node fetch 解不到外部主機名,走 curl)。**不符就不要說「你去看預覽」**。

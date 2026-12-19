@@ -17,9 +17,11 @@
 
 `.claude/settings.json` 只登記單一入口 `scripts/run-provider-hook.mjs`,由它依 `packages/design-system/ds-canonical/hooks/registrations.json` 執行 canonical hooks(`packages/design-system/ds-canonical/hooks/`;`.claude/hooks/` 鏡像 2026-08-04 已退役),於 Claude Code lifecycle(PreToolUse / PostToolUse / Stop / SessionStart / UserPromptSubmit)提供**最早的回饋**(寫入當下攔截)。它是 Claude 專屬加速器；最終判定來自 provider-neutral verifier、受保護 CI 與外部 required check，且只有遠端保護已驗證時才可宣稱不可繞過。Hook 計數/預算 SSOT = `session_start_governance_check.sh` Check 7。
 
+**推播(`PushNotification`,只有 Claude 有這個能力)**:有能力時每個有實質產出的回合結尾都要推(`stop_self_audit.sh` 推播閘 M6 機械擋);推播在寫正文**之前**呼叫,正文只寫一次,工具回來後不重述;被 hook 擋下時只補缺的那一步、只送更正的那一句,不重送整段。user 原話(2026-12-05):「你為何現在都要同樣的回覆傳給我兩次？root cause?」;偏好與閘的判準 → `governance/memory/feedback_push_always_call.md`。
+
 ## Skills / Commands / Memory(Claude 專屬 discovery)
 
 - **Skills**:`.claude/skills/`(invoke 情境的多步驟 workflow + checkpoint;`/skill-name` 觸發)
 - **Commands**:不收新居民;單步 action 也做成 skill(`rule-placement.md` Level 8)
-- **Memory**:committed `governance/memory/` 是跨 provider SSOT；`~/.claude/projects/<project>/memory/` 只是 Claude 可重建 cache。只允許 repo → home 的 `npm run sync-memory`，禁止 home 反向覆寫 repo。
+- **Memory**:committed `governance/memory/` 是跨 provider SSOT；`~/.claude/projects/<project>/memory/` 只是 Claude 可重建 cache。只允許 repo → home 的 `npm run sync-memory`，禁止 home 反向覆寫 repo。Claude Code 2.1.348 起 `MEMORY.md` 不再被當成必須照做的指示(官方 CHANGELOG:「put strict rules in `CLAUDE.md`」),所以固定規則不住 memory:照 `rule-placement.md` Level 6 放 canonical 規則檔(本檔、AGENTS.md 指向的規則與技能、hook),memory 只留狀態、偏好、決策紀錄與經過,並寫明規則正本在哪。
 - **Plugin 邊界**:plugin 只能是 optional adapter / distribution convenience;任何 Critical 治理不得 plugin-only(cloud plugin 不可靠實證 → `governance/memory/reference_cloud_governance_loading.md`)
