@@ -38199,6 +38199,57 @@
           "at": "2026-12-19T18:26:56.871Z"
         },
         {
+          "pkg": "coord-w3",
+          "goals": {
+            "G1": "不適用",
+            "G2": "不適用",
+            "G3": "不適用",
+            "G4": "不適用",
+            "G5": "不適用",
+            "G6": "不適用",
+            "G7": "不適用",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 50000,
+            "wallMinutes": 15,
+            "governanceSharePercent": 100,
+            "source": "協調者自己做"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:CI 紅燈修正協調者草稿:只改 BL-279 一列覆蓋表,沒有規格項要核對)"
+          },
+          "at": "2026-12-19T18:31:34.673Z"
+        },
+        {
           "pkg": "writers",
           "goals": {
             "G1": "滿足",

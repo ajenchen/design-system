@@ -8997,7 +8997,7 @@
           "source": 4,
           "sentence": "我他媽從來沒有說過要指定模型吧？",
           "state": "open",
-          "reason": "「我他媽從來沒有說過要指定模型吧？」:user 沒有要求指定模型:goal-coverage.json:26 reviewerModel 寫死 claude-fable-5-2 要拿掉,work-process.md:54 改成「用不用 Fable 照 source[2] 逐次評估並寫理由」,連同 scripts/lib/defense-health.mjs 讀該欄的判定;0.1.0-beta.168 這次目標覆蓋核對由協調者照 source[2] 評估模型並寫理由"
+          "reason": "「我他媽從來沒有說過要指定模型吧？」:user 沒有要求指定模型 —— 接手 BL-753(fable-scope 包 ①:拿掉 goal-coverage.json reviewerModel 寫死的 claude-fable-5-2 與 scripts/lib/defense-health.mjs 讀它的判定,work-process.md:54 改「由沒參與這一版規劃的模型做」);Fable 只用在 user 指名的主題(user 2026-12-19,BL-753 source[0]),目標覆蓋核對用預設模型"
         }
       ]
     },
