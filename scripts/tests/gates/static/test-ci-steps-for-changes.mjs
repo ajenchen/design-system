@@ -657,10 +657,13 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
     assert.deepEqual(['1797667877-tblb-39286', '3000-ci-steps-42', '1797669310-bl724', '0000000001-install'].map(ticketPid), [39286, 42, null, null])
     const err = (code) => () => { const e = new Error(code); e.code = code; throw e }
     assert.deepEqual([ticketOwnerAlive(1, { kill: () => {} }), ticketOwnerAlive(1, { kill: err('EPERM') }), ticketOwnerAlive(1, { kill: err('ESRCH') }), ticketOwnerAlive(1, { kill: err('EINVAL') })], [true, true, false, true], 'EPERM 算活著、只有 ESRCH 算死、判不了當活著')
-    // 真的行程:自己活著;跑完結束的子行程 → ESRCH
-    const child = spawnSync(process.execPath, ['-e', 'process.stdout.write(String(process.pid))'], { encoding: 'utf8' })
+    // 真的行程:自己活著;跑完結束的子行程 → ESRCH。子行程跑 `node --version`(印版號就結束),pid 取 spawnSync 回傳的 pid ——
+    // 不用 `node -e`:夜間 harness 的原始碼清點(infra/governance/lib/harness-source-inventory.mjs)不准 Node 動態程式碼旗標
+    const child = spawnSync(process.execPath, ['--version'], { encoding: 'utf8' })
+    assert.equal(child.status, 0, `子行程 node --version 要跑完(結束碼 ${child.status})`)
+    assert.ok(Number.isInteger(child.pid) && child.pid > 0, `spawnSync 回傳子行程 pid(實得 ${child.pid})`)
     assert.equal(ticketOwnerAlive(process.pid), true)
-    assert.equal(ticketOwnerAlive(Number(child.stdout)), false, `結束的子行程 ${child.stdout} → ESRCH`)
+    assert.equal(ticketOwnerAlive(child.pid), false, `結束的子行程 ${child.pid} → ESRCH`)
     const fs = (names, lock = true) => {
       const dirs = new Set(names.map((n) => `/q/${n}`))
       let lockId = lock ? 'L1' : null
@@ -687,8 +690,11 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
     assert.equal(f.io.lock(), 'L2', '鎖換過 → 不拆')
     // wp21 核對必修 1(兩面):同樣是 pid 已結束 —— 工具號 → 清;手寫號(一次性 shell 的 $$,持號代理可能還在跑)→ 不清號、不碰鎖,只提醒一次
     assert.deepEqual(['3000-ci-steps-42', '1797669638-tbar-cal-44450', '1000-bl724'].map(isToolTicket), [true, false, false])
-    const shellPid = Number(spawnSync('sh', ['-c', 'echo $$'], { encoding: 'utf8' }).stdout.trim())
-    assert.equal(ticketOwnerAlive(shellPid), false, `一次性 shell ${shellPid} 已結束(ESRCH)`)
+    // 一次性行程跑完就結束(等同手寫號那種一次性 shell 的 $$:pid 已不在);pid 取 spawnSync 回傳的 pid ——
+    // 不用 `sh -c 'echo $$'`:夜間 harness 的原始碼清點(infra/governance/lib/harness-source-inventory.mjs)不准 shell 字串求值
+    const shellPid = spawnSync(process.execPath, ['--version'], { encoding: 'utf8' }).pid
+    assert.ok(Number.isInteger(shellPid) && shellPid > 0, `spawnSync 回傳一次性行程的 pid(實得 ${shellPid})`)
+    assert.equal(ticketOwnerAlive(shellPid), false, `一次性行程 ${shellPid} 已結束(ESRCH)`)
     const realAlive = (p) => ticketOwnerAlive(p)
     const notes = []
     f = fs([`1000-tbar-cal-${shellPid}`, '1001-ci-steps-222'])

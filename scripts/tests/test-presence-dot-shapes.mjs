@@ -51,14 +51,13 @@
  */
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { foreignModulesInMetafile, repoScratchDir } from '../lib/repo-scratch.mjs'
+import { build } from 'esbuild'
+import { foreignModulesInMeta } from '../lib/repo-scratch.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
-const ESBUILD = join(ROOT, 'node_modules', '.bin', 'esbuild')
 const SEMANTIC_CSS = join(ROOT, 'packages/design-system/src/tokens/color/semantic.css')
 const DS_SRC = join(ROOT, 'packages/design-system/src')
 const PRESENCE_FILE = 'packages/design-system/src/components/Avatar/avatar-presence.tsx'
@@ -116,31 +115,40 @@ for (const s of PRESENCE_STATUSES) {
   out.profileCardI18n[s] = renderToStaticMarkup(<I18nProvider labels={I18N}><TooltipProvider><ProfileCard name="Ada Chen" status={s} /></TooltipProvider></I18nProvider>)
   out.accountMenuI18n[s] = renderToStaticMarkup(<I18nProvider labels={I18N}>{menu}</I18nProvider>)
 }
-process.stdout.write(JSON.stringify(out))
+export { out }
 `
 
-/** 打包並執行探針(放 repo 的 tmp/,前提檢查同 link-input-url-display-invariant:打包進去的 node_modules 都要是 repo 那一份)。 */
-export function measure() {
-  if (!existsSync(ESBUILD)) throw new Error(`找不到 esbuild:${ESBUILD}(先 npm install)`)
-  const dir = repoScratchDir('presence-dot-')
+/**
+ * 打包並執行探針。打包成固定檔名、用字面 import() 在本行程裡跑(`scripts/.gate-bundles/README.md`):本檔在 harness 原始碼清單裡
+ *(scripts/ 底下的 test-*.mjs 都是),不准另開子行程跑產生出來的檔、也不准起 node_modules/.bin 底下的執行檔(`infra/governance/lib/harness-source-inventory.mjs`);
+ * 寫法同 `test-calendar-layout.mjs` 的 viewsDevBuild。NODE_ENV 在打包時定死(define)= development。
+ * 前提檢查同 link-input-url-display-invariant:打包進去的 node_modules 都要是 repo 那一份。
+ */
+export async function measure() {
+  mkdirSync(join(ROOT, 'scripts/.gate-bundles'), { recursive: true })
+  let built
   try {
-    const src = join(dir, 'probe.tsx')
-    const bundle = join(dir, 'probe.cjs')
-    const meta = join(dir, 'meta.json')
-    writeFileSync(src, PROBE)
-    const env = { ...process.env, NODE_PATH: join(ROOT, 'node_modules'), NODE_ENV: 'development' }
-    const built = spawnSync(ESBUILD, [src, '--bundle', '--platform=node', '--format=cjs', '--jsx=automatic', `--tsconfig=${join(ROOT, 'tsconfig.app.json')}`, '--loader:.css=empty', '--log-level=error', '--define:process.env.NODE_ENV="development"', `--metafile=${meta}`, `--outfile=${bundle}`], { cwd: ROOT, encoding: 'utf8', env })
-    if (built.status !== 0) throw new Error(`esbuild 打包失敗:\n${built.stderr}`)
-    const foreign = foreignModulesInMetafile(meta, { cwd: ROOT })
-    if (foreign.length) throw new Error(`前提不成立(儀器失效):探針打包進 repo 以外的 node_modules 檔 ${foreign.length} 個(例 ${foreign.slice(0, 3).join('、')})`)
-    const run = spawnSync(process.execPath, [bundle], { cwd: ROOT, encoding: 'utf8', env, maxBuffer: 32 * 1024 * 1024 })
-    if (run.status !== 0) throw new Error(`探針執行失敗:\n${run.stderr}`)
-    const json = run.stdout.trim()
-    if (!json) throw new Error('探針沒有輸出(儀器失效)')
-    return JSON.parse(json)
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
+    built = await build({
+      stdin: { contents: PROBE, resolveDir: ROOT, loader: 'tsx', sourcefile: 'presence-dot-probe.tsx' },
+      bundle: true, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'silent',
+      tsconfig: join(ROOT, 'tsconfig.app.json'), loader: { '.css': 'empty' },
+      define: { 'process.env.NODE_ENV': '"development"' },
+      // 打包檔在 gitignore 的 scripts/.gate-bundles/:去掉空白與註解,不把原始碼註解帶進工作樹(同 test-calendar-layout.mjs)
+      minifyWhitespace: true, legalComments: 'none', metafile: true,
+      // react-dom/server 等 CommonJS 套件 require Node 內建模組:ESM 輸出補一個 require
+      banner: { js: "import { createRequire as __presenceProbeRequire } from 'node:module'; const require = __presenceProbeRequire(import.meta.url);" },
+      outfile: join(ROOT, 'scripts/.gate-bundles/presence-dot-probe.mjs'),
+    })
+  } catch (error) {
+    throw new Error(`esbuild 打包失敗:\n${(error.errors ?? []).map((e) => e.text).join('\n') || error.message}`)
   }
+  const foreign = foreignModulesInMeta(built.metafile, { cwd: ROOT })
+  if (foreign.length) throw new Error(`前提不成立(儀器失效):探針打包進 repo 以外的 node_modules 檔 ${foreign.length} 個(例 ${foreign.slice(0, 3).join('、')})`)
+  // import() 只准字面字串(scripts/.gate-bundles/README.md);每個行程只載入一次(ESM 快取)
+  const mod = await import('../.gate-bundles/presence-dot-probe.mjs')
+  if (!mod.out || typeof mod.out !== 'object') throw new Error('探針沒有輸出(儀器失效)')
+  // 原本是子行程印 JSON 再解析:保留同一個形狀(只有可序列化的值)
+  return JSON.parse(JSON.stringify(mod.out))
 }
 
 // ── 解析(純函式)────────────────────────────────────────────────────────────
@@ -323,7 +331,7 @@ export function dsSources(root = DS_SRC) {
 const legacyDot = (s, color) => `<svg viewBox="0 0 13 13" width="13" height="13" aria-hidden="true" data-presence-status="${s}"><circle cx="6.5" cy="6.5" r="6.5" style="fill:${color}"></circle></svg>`
 const swapDot = (m, s, html) => ({ ...m, dot: { ...m.dot, [s]: html } })
 
-const measured = measure()
+const measured = await measure()
 const css = readFileSync(SEMANTIC_CSS, 'utf8')
 const sources = dsSources()
 

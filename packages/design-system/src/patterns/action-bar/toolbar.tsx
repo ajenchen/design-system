@@ -1,6 +1,8 @@
 /**
  * Toolbar — 預設就會收合的工具列(action-bar pattern 的 runtime 件;2026-12-19 BL-633,0.1.0-beta.168)
  *
+ * @story-baseline: packages/design-system/src/patterns/action-bar/action-bar.stories.tsx#Overflow(「溢出機制」:末端 ⋯ 與群組溢出的收合鈕、組間分隔線;BL-633 之前那一則用 ButtonGroup + DemoMenu 手排,本檔照它收成元件)
+ *
  * ── 定位 ──
  * 產品只給「有哪些按鈕(含分群)、誰先收(priority)、收起時在選單裡顯示什麼(menuItem)」;
  * 量寬、收合、觸發鈕、選單、群組之間的分隔線、分隔線跟著整組一起藏、整條一個 Tab 停點 + 方向鍵,都由這裡做。

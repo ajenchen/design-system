@@ -1671,6 +1671,7 @@ const ENGLISH_LABELS: CalendarLabels = {
   agendaEmpty: 'No events',
   viewSwitchMenu: (viewName) => `${viewName}, View`,
   toolbarMore: 'More actions',
+  toolbar: 'Calendar toolbar',
 }
 const ENGLISH_EVENTS: CalendarEvent[] = [
   { id: 'en1', title: 'Design review', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue' },
