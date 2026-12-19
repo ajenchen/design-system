@@ -532,7 +532,7 @@ export function RuleCard() { return <div className="bg-neutral-selected rounded-
 '
 expect_exit "C.6.11 @token-state-allow: 理由 → silent" 0 ""
 # eng32h 修正輪:產品 CI 重播的 payload 把同一份整檔放在 content、new_string、edits 三欄(fork/consumer/governance-check.mjs),
-# 行號要照檔案算 —— 5 行的檔只能報第 3 行,不能報 9 / 15(接起來之後的位置,在檔尾之後)
+# 行號要照檔案算 —— 5 行的檔只能報第 3 行,不能報 8 / 13(接起來之後的位置,在檔尾之後;修正前實報 3 8 13)
 C6_CI_FILE='import { cn } from "@qijenchen/design-system"
 
 export const RuleCard = () => <div className="bg-neutral-selected rounded-md">Notify me</div>

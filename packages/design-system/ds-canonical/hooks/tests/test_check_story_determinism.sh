@@ -77,7 +77,7 @@ expect_block 'MultiEdit edits[] shape blocks the violating edit'
 run_payload "$(jq -nc --arg p "$S" '{hook_event_name:"PreToolUse",tool_name:"MultiEdit",tool_input:{file_path:$p,edits:[{old_string:"a",new_string:"const day = new Date(2026, 6, 15)"}]}}')"
 expect_pass 'MultiEdit with only deterministic text passes'
 # 0.1.0-beta.168 eng32h 修正輪(與 check_pattern_invariants.sh C.6 同族):消費端 CI 重播把同一份整檔放在 content、new_string、
-# edits 三欄;3 行的檔只能報第 2 行,不能報 6 / 10(接起來之後的位置,在檔尾之後)
+# edits 三欄;3 行的檔只能報第 2 行,不能報 5 / 8(接起來之後的位置,在檔尾之後;修正前實報 2 5 8)
 CI_FILE='export default { title: "Apps/demo/Orders" }
 export const Orders = { args: { placedAt: Date.now() } }
 export const Empty = { args: {} }'
