@@ -2038,12 +2038,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:92d61f28cc1c1bbe414092a36c278c06255f7c5a782857225200db8b99866509",
+      "hash": "sha256:cab41c49aa23cdfed11f47420af30cc6d7c754701e9566feb4e241ff10da780d",
       "id": "governance-precommit-entrypoint",
       "mode": "0755",
       "ownerRepo": "design-system",
       "path": ".husky/pre-commit",
-      "size": 1882,
+      "size": 1963,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1017,
-      "hash": "sha256:e4666d9475939a027575c7352c39554cc30f2b18fb76d331065a171d5e060e30",
+      "hash": "sha256:f0181dab64bb2124c6714c9bf58887d4035a1d7e5f602cd6c25816db89e35878",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

@@ -66,6 +66,15 @@
  *       不給 hookSelection(修前)= npm run hooks:test 全套、少了 hookSuites schema 拒收;
  *       突變(2026-12-15 實跑):註解不拿掉 / 閉包只走一層 / plan 不加理由 / runnerUnits 不換指令 / runner 閉包不算 / 資料檔也掃 → 各自紅
  *   綠: 合成檔案表 + 真 repo 唯讀,不跑任何 hook 測試;本機約 1 秒
+ *
+ * (九)pre-commit 交 PR CI 的檢查(BL-742,0.1.0-beta.168)。錨:.husky/pre-commit 改到 DataTable 三支核心檔就在本機跑整支
+ * test:datatable-invariants —— 要跟上 HEAD 的 storybook 建置,每筆提交都要重建;work-process.md「本機檢查」要瀏覽器的交 PR CI。
+ *   保證: precommitHandoffProblems(ci-steps-for-changes.mjs):PRECOMMIT_HANDOFFS 每一組,別名拆出的每一條指令都在 ci.yml 會在 pull_request
+ *         上跑的步驟裡,而且只改任一支觸發檔(pre-commit 那一行 grep -E 樣式對到的已追蹤檔)時依改動選 job 會選中那個 job;
+ *         pre-commit 不在本機跑別名或其中任一條(註解、echo / printf 的提醒文字不算)
+ *   紅: ci.yml 拿掉其中一條 / 那個 job 只在 push 跑 / 只改某支觸發檔時不選它 / pre-commit 又在本機跑別名或其中一條 →
+ *       各自指名那一條或那一行;觸發樣式對不到檔、或找不到那一行 → 紅(量具拿不到資料不算過)
+ *   綠: 真 repo 三支觸發檔、別名五條都在 verify-browser-datatable;純讀 repo,本機約 5 秒
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -80,6 +89,7 @@ import Ajv2020 from 'ajv/dist/2020.js'
 import { classifyStep, GITHUB, LEDGER_FIELD, ledgerCiRound, LOCAL, localSamples, localSecondsProblems, measurementsOf, PLACEMENT_BLIND, PLACEMENT_LEDGER, PLACEMENT_UNMEASURED_KEY, placementCoverageProblems, placementFindings, receiptSeconds, stepKey, mergePointBudget, mergePointSelection, MERGE_POINT_BUDGET_MIN, MERGE_POINT_BUDGET_WINDOW, cheapStaticThreshold, cheapLineVerdict, cheapStaticSelection, fastestJobSeconds } from '../../../lib/check-placement.mjs'
 import { draftShapeProblems, SHARED_DRAFT_FILES } from '../../../gates/static/merge-point.mjs'
 import { ciCostSnapshot, ciJobCost, MERGE_POINT_LEDGER } from '../../../lib/defense-health.mjs'
+import { PRECOMMIT_HANDOFFS, precommitHandoffProblems } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, isHookSuiteLine, localCommand, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nodeTestGlobFiles, resolveExtensionless, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scannableSource, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
@@ -2127,4 +2137,61 @@ for (const [list, bad] of [
   })
 }
 
-console.log(`✓ ci-steps-for-changes:${passed} 格全過(樣式判讀 ${TABLE.length} 格、真腳本 footprint 與修前對照、真 ci.yml spec / 樣式外兩面、--run 執行器含舊寫法對照組、夜間 harness 依改動挑選、分片分母推導、CI 依改動選 job、fan-in 與全套必過檢查、hook 測試只跑改到的那幾支)`)
+// (九)BL-742:pre-commit 交給 PR CI 的那組檢查,一條都不能在 CI 消失;pre-commit 也不再在本機跑它(work-process.md「本機檢查」)
+{
+  const handoff = PRECOMMIT_HANDOFFS.find((h) => h.alias === 'test:datatable-invariants')
+  const hookText = readFileSync(join(ROOT, handoff.hook), 'utf8')
+  const scripts = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts
+  const tracked = spawnSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout.split('\n').filter(Boolean)
+  const real = precommitHandoffProblems({ handoff, hookText, scripts, doc: ciDoc, tracked })
+  check('真 repo:pre-commit 交出去的每一條都在 PR CI、改到每一支觸發檔都選中那個 job;pre-commit 本機不跑(提醒文字裡寫到不算)', () => {
+    assert.deepEqual(real.problems, [])
+    assert.equal(real.files.length, 3, `量具前提:觸發檔應該是 DataTable 三支,拿到 ${JSON.stringify(real.files)}`)
+    assert.equal(real.commands.length, scripts[handoff.alias].split('&&').length, '量具前提:別名拆出的指令數對不上')
+    for (const { command, jobs } of real.commands) assert.ok(jobs.includes('verify-browser-datatable'), `${command} 不在 verify-browser-datatable`)
+    assert.match(hookText, /npm run test:datatable-invariants/, '量具前提:提醒文字確實寫到別名(否則「echo 不算」這格沒驗到)')
+  })
+  // 對照組一:ci.yml 拿掉其中一條 → 指名那一條「在 CI 消失」
+  const dropped = 'node scripts/gates/browser/data-table-scroll-cost.mjs'
+  const withoutOne = structuredClone(ciDoc)
+  for (const job of Object.values(withoutOne.jobs)) for (const step of job.steps ?? []) if (typeof step.run === 'string') step.run = step.run.split('\n').filter((l) => l.trim() !== dropped).join('\n')
+  check(`對照組:ci.yml 拿掉「${dropped}」→ 指名它在 CI 消失`, () => {
+    const r = precommitHandoffProblems({ handoff, hookText, scripts, doc: withoutOne, tracked })
+    assert.equal(r.problems.length, 1, JSON.stringify(r.problems))
+    assert.match(r.problems[0], /data-table-scroll-cost\.mjs」在 ci\.yml 沒有任何一步在 pull_request 上跑/)
+  })
+  // 對照組二:那個 job 改成只在 push 跑 → 同樣算消失(PR 上不跑)
+  const pushOnly = structuredClone(ciDoc)
+  pushOnly.jobs['verify-browser-datatable'].if = "github.event_name == 'push'"
+  check('對照組:verify-browser-datatable 只在 push 跑 → 每一條都指名在 PR 上消失', () => {
+    const r = precommitHandoffProblems({ handoff, hookText, scripts, doc: pushOnly, tracked })
+    assert.equal(r.problems.length, real.commands.length, JSON.stringify(r.problems))
+  })
+  // 對照組三:依改動選 job 改 column-types.ts 時不選它 → 指名那支觸發檔
+  check('對照組:只改 column-types.ts 時依改動選 job 不選 verify-browser-datatable → 每一條都指名那支檔', () => {
+    const selectFor = (file) => (file.endsWith('column-types.ts') ? { mode: 'selective', run: [] } : { mode: 'full', run: [] })
+    const r = precommitHandoffProblems({ handoff, hookText, scripts, doc: ciDoc, tracked, selectFor })
+    assert.equal(r.problems.length, real.commands.length, JSON.stringify(r.problems))
+    for (const p of r.problems) assert.match(p, /只改 packages\/design-system\/src\/components\/DataTable\/column-types\.ts 時依改動選 job 不選它/)
+  })
+  // 對照組四:pre-commit 回到修前那樣在本機跑別名(或直接跑其中一條)→ 指名那一行
+  check('對照組:pre-commit 又在本機跑 npm run test:datatable-invariants / 其中一條指令 → 指名那一行;同一句只出現在 echo 或註解 → 不算', () => {
+    const viaAlias = `${hookText}\nif [ -n "$CHANGED_DATATABLE" ]; then\n  if ! npm run test:datatable-invariants --silent; then exit 1; fi\nfi\n`
+    const a = precommitHandoffProblems({ handoff, hookText: viaAlias, scripts, doc: ciDoc, tracked }).problems
+    assert.equal(a.length, 1, JSON.stringify(a))
+    assert.match(a[0], /仍在本機跑 npm run test:datatable-invariants(「if ! npm run test:datatable-invariants --silent; then exit 1; fi」)/)
+    const direct = precommitHandoffProblems({ handoff, hookText: `${hookText}\nnode scripts/gates/browser/data-table-invariants.mjs\n`, scripts, doc: ciDoc, tracked }).problems
+    assert.match(direct.join('\n'), /仍在本機跑 node scripts\/gates\/browser\/data-table-invariants\.mjs/)
+    const talk = precommitHandoffProblems({ handoff, hookText: `${hookText}\n# npm run test:datatable-invariants\necho "node scripts/gates/browser/data-table-invariants.mjs"\n`, scripts, doc: ciDoc, tracked }).problems
+    assert.deepEqual(talk, [])
+  })
+  // 對照組五:觸發樣式對不到檔 / 找不到那一行 → 量具失效要紅,不是「沒東西要交」
+  check('對照組:觸發樣式對不到任何已追蹤檔、或 pre-commit 找不到那一行 → 紅(量具拿不到資料不算過)', () => {
+    const renamed = hookText.replace('data-table\\.tsx|cell-registry\\.tsx|column-types\\.ts', 'no-such-file\\.tsx')
+    assert.notEqual(renamed, hookText, '量具前提:替換有作用')
+    assert.match(precommitHandoffProblems({ handoff, hookText: renamed, scripts, doc: ciDoc, tracked }).problems.join('\n'), /對不到任何已追蹤檔/)
+    assert.match(precommitHandoffProblems({ handoff, hookText: '#!/usr/bin/env sh\n', scripts, doc: ciDoc, tracked }).problems.join('\n'), /找不到 CHANGED_DATATABLE= 那一行/)
+  })
+}
+
+console.log(`✓ ci-steps-for-changes:${passed} 格全過(樣式判讀 ${TABLE.length} 格、真腳本 footprint 與修前對照、真 ci.yml spec / 樣式外兩面、--run 執行器含舊寫法對照組、夜間 harness 依改動挑選、分片分母推導、CI 依改動選 job、fan-in 與全套必過檢查、hook 測試只跑改到的那幾支、pre-commit 交 CI 的那組不在 CI 消失)`)
