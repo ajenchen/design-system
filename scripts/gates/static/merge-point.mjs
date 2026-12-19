@@ -192,7 +192,7 @@
 //     (一版一筆;防線健康讀 basis c 與使用端量不到);同一個目標兩包以上指到不同項 → 表上標 ⚠、不停(目標很大,底下本來就有多個不同缺口;
 //     同一個缺口開兩項由上面的新項同族擋)。判部分 / 違反的列指到的項,套上草稿後是 done / dropped(佔號取號後也一樣)→ 停
 //     (缺口要由未結項承接;alignmentOpenItemProblems,--check-draft 與 --apply 同一套)。
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -1001,13 +1001,16 @@ export function hookBindingProblems(repo) {
 // (派工副本不重裝;darwin 用 cp -c 寫時複製),只搬副本裡已有上層資料夾的那幾份。
 export const OPEN_COPY_COMMAND = 'node scripts/gates/static/merge-point.mjs --open-copy <副本資料夾> --from=<來源 repo> --branch=<新分支> --base=<基底 ref> --node-modules-from=<既有副本>'
 
-function nodeModulesDirs(root, depth = 4, rel = '') {
+// 來源的 node_modules 是連結(派工副本常是 ln -s 到另一份副本,例 ds168-fix → ds168)也算:Dirent.isDirectory() 對連結是 false,
+// 舊寫法整份跳過、一份都不搬也不報錯(0.1.0-beta.168 bl706 / eng32 兩包 backlog --brief ERR_MODULE_NOT_FOUND、手動 ln -s 又讓
+// repository-hygiene R3 / R5 假紅)。照搬時跟到連結指的真資料夾、搬成副本自己的資料夾(不搬連結:兩份副本共用同一份 node_modules)
+export function nodeModulesDirs(root, depth = 4, rel = '') {
   const found = []
   for (const entry of readdirSync(rel ? join(root, rel) : root, { withFileTypes: true })) {
-    if (!entry.isDirectory() || entry.name === '.git') continue
+    if (entry.name === '.git') continue
     const path = rel ? `${rel}/${entry.name}` : entry.name
-    if (entry.name === 'node_modules') found.push(path)
-    else if (depth > 1) found.push(...nodeModulesDirs(root, depth - 1, path))
+    if (entry.name === 'node_modules' && (entry.isDirectory() || entry.isSymbolicLink())) found.push(path)
+    else if (entry.isDirectory() && depth > 1) found.push(...nodeModulesDirs(root, depth - 1, path))
   }
   return found
 }
@@ -1029,9 +1032,15 @@ export function runOpenCopy({ dir, from, branch, base, nodeModulesFrom = null, s
   const copied = []
   if (nodeModulesFrom) {
     const source = resolve(nodeModulesFrom)
-    for (const path of nodeModulesDirs(source)) {
+    const found = nodeModulesDirs(source)
+    // 一份都找不到 = 照搬這一步沒做到(來源給錯、或又是一種認不得的形狀):明確報錯,不默默開一個沒有 node_modules 的副本
+    if (!found.length) throw new InstrumentError(`--node-modules-from=${nodeModulesFrom} 底下(4 層內)找不到任何 node_modules(資料夾或連結)—— 一份都沒搬;來源給錯就改,真的不要照搬就拿掉這個參數`)
+    for (const path of found) {
       if (existsSync(join(target, path)) || !existsSync(dirname(join(target, path)))) continue
-      const r = spawnSync('cp', [process.platform === 'darwin' ? '-cR' : '-R', join(source, path), join(target, path)], { encoding: 'utf8' })
+      let from = join(source, path)
+      try { from = realpathSync(from) } catch { throw new InstrumentError(`照搬 ${path}:來源是連結,指到的地方不存在(${join(source, path)})`) }
+      if (!statSync(from).isDirectory()) throw new InstrumentError(`照搬 ${path}:來源指到的不是資料夾(${from})`)
+      const r = spawnSync('cp', [process.platform === 'darwin' ? '-cR' : '-R', from, join(target, path)], { encoding: 'utf8' })
       if (r.status !== 0) throw new InstrumentError(`照搬 ${path} 失敗:${String(r.stderr).trim()}`)
       copied.push(path)
     }
@@ -3048,6 +3057,25 @@ async function selftest() {
   expect(oc.code === 1 && oc.said.includes('沒接上') && oc.said.includes(HOOK_SETUP_COMMAND), `開副本:setup 那一步沒接上 → 讀回紅(exit 1)並給指令(實得 exit ${oc.code})`)
   oc = open('ok', () => {})
   expect(oc.code === 2 && oc.said.includes('已存在'), '開副本:資料夾已存在 → 不覆蓋(exit 2)')
+  // 來源的 node_modules 是連結(0.1.0-beta.168 ds168-fix 的形狀:根目錄與子資料夾的 node_modules 都 ln -s 到另一份):跟到真資料夾照搬、
+  // 搬成副本自己的資料夾(不是連結);對照:舊寫法 Dirent.isDirectory() 跳過連結 → 一份都沒搬也 exit 0(下面第一格紅)
+  const nmReal = mkdtempSync(join(tmpdir(), 'merge-point-nm-real-'))
+  mkdirSync(join(nmReal, 'root', 'pkg'), { recursive: true }); writeFileSync(join(nmReal, 'root', 'pkg', 'index.js'), 'linked')
+  mkdirSync(join(nmReal, 'data', 'dep'), { recursive: true }); writeFileSync(join(nmReal, 'data', 'dep', 'index.js'), 'linked-data')
+  const nmLinked = mkdtempSync(join(tmpdir(), 'merge-point-nm-linked-'))
+  symlinkSync(join(nmReal, 'root'), join(nmLinked, 'node_modules'))
+  mkdirSync(join(nmLinked, 'scripts', 'data'), { recursive: true }); symlinkSync(join(nmReal, 'data'), join(nmLinked, 'scripts', 'data', 'node_modules'))
+  const openFrom = (name, from) => { const said = []; let code; try { code = runOpenCopy({ dir: join(copyRoot, name), from: dir, branch: `pkg/t-${name}`, base: `origin/${huskyBranch}`, nodeModulesFrom: from, setupHooks: (target) => { git(target, ['config', 'core.hooksPath', '.husky']) }, out: (m) => said.push(m), err: (m) => said.push(m) }) } catch (e) { code = 'throw'; said.push(e.message) } return { code, said: said.join('\n'), target: join(copyRoot, name) } }
+  oc = openFrom('linked', nmLinked)
+  const linkedRoot = join(oc.target, 'node_modules')
+  expect(oc.code === 0 && existsSync(join(linkedRoot, 'pkg', 'index.js')) && readFileSync(join(linkedRoot, 'pkg', 'index.js'), 'utf8') === 'linked' && existsSync(join(oc.target, 'scripts', 'data', 'node_modules', 'dep', 'index.js')) && oc.said.includes('照搬 node_modules 2 份'), `開副本:來源 node_modules 是連結 → 跟到真資料夾照搬兩份(實得 exit ${oc.code}:${oc.said})`)
+  expect(existsSync(linkedRoot) && !lstatSync(linkedRoot).isSymbolicLink() && !lstatSync(join(oc.target, 'scripts', 'data', 'node_modules')).isSymbolicLink(), '開副本:搬成副本自己的資料夾,不是連到來源的連結(兩份副本不共用)')
+  const nmBroken = mkdtempSync(join(tmpdir(), 'merge-point-nm-broken-'))
+  symlinkSync(join(nmBroken, 'gone'), join(nmBroken, 'node_modules'))
+  oc = openFrom('broken', nmBroken)
+  expect(oc.code === 'throw' && oc.said.includes('指到的地方不存在'), `開副本:來源 node_modules 連結斷了 → 明確報錯(實得 ${oc.code}:${oc.said})`)
+  oc = openFrom('none', mkdtempSync(join(tmpdir(), 'merge-point-nm-none-')))
+  expect(oc.code === 'throw' && oc.said.includes('找不到任何 node_modules'), `開副本:--node-modules-from 底下一份 node_modules 都沒有 → 明確報錯,不默默開沒有依賴的副本(實得 ${oc.code}:${oc.said})`)
 
   // ── 回寫(item 3):677f4612 R1 BL-527 那一型 —— 包的 commit 提到未結項、待辦正本沒回寫 → 整合分支 CI 紅;交件時套上草稿再判(兩面)
   {

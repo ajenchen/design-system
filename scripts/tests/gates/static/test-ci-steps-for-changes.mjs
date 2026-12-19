@@ -371,8 +371,11 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
   // 合回點(--merge-point,0.1.0-beta.168 mpstatic):改到的檔對不到的跨包連帶效應(行號位移 / 帳本少一筆 / 待辦沒回寫)
   check('合回點 --merge-point:沒改到任何檔也列出輸入是全庫的行(lineCross);那幾行照實測判、不因跨包交 CI;瀏覽器 / 整步重跑照舊交 CI;對照:只看改到的檔挑不到、--package 交 CI', () => {
     const opts = { readText: readRepoText, closureOf: (f) => footprint([f]).closure }
-    // 0.1.0-beta.168 三個錨:2438fe472 R1(backlog-reconcile)、5484a24c3 C6(b)(owner-claims)、5f2865fe1 帳本 3 筆(release-notes-coverage)
-    const anchors = ['node scripts/gates/static/backlog-reconcile.mjs auto', 'npm run test:owner-claims', 'npm run test:release-notes-coverage']
+    // 0.1.0-beta.168 三個錨:2438fe472 R1(backlog-reconcile)、5484a24c3 C6(b)(owner-claims)、5f2865fe1 帳本 3 筆(release-notes-coverage);
+    // 協調者 2026-12-19 實測這一版必含的另三支(schedule-deferral-gate 對 main、governance-build-graph --check、gate-reachability)——
+    // 清單照 lineCross 算、不手寫,這裡只驗算出來的有包含它們(沒包含 = 算法有漏)
+    const anchors = ['node scripts/gates/static/backlog-reconcile.mjs auto', 'npm run test:owner-claims', 'npm run test:release-notes-coverage',
+      'node scripts/gates/static/schedule-deferral-gate.mjs --base=origin/main', 'node scripts/gates/static/governance-build-graph.mjs --check', 'npm run test:gate-reachability']
     const lines = (p) => p.picked.flatMap((s) => s.commands)
     const old = plan([], steps)
     const mp = mergePointPlan(old, steps, opts)
