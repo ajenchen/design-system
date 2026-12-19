@@ -41,6 +41,7 @@
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4.5 Chrome header avatar SSOT 「chrome header 內 avatar 用 **raw `<Avatar size={24}>`**,**不用 `<ItemAvatar>`**」 sha:4832b7eb38ef
+# @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Avatar 尺寸選擇 「更不要硬寫 `<Avatar size={N} />`」 sha:27fc45c63fb4
 # @implements-reviewed 2026-12-12: 段內「列裡怎麼放頭像和圖示」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
 # @implements-reviewed 2026-12-09: 4.5 段改了出處(舊版「per user directive」改成「AI 建議、user 採納」)與世界級對照(換成有原始碼出處的三家),並記 user 2026-12-08 定兩種密度都維持 24(新加「頭像不跟:兩種密度都是 24」;規格核對後 :81 再補判讀「讀為定案」、看過的對照收窄成「三家帳號頭像尺寸的對照」,BL-361);本 hook 判的是 SidebarHeader 內不准 ItemAvatar(該用 raw Avatar size={24}),尺寸與規則都沒變,判定不用改
 # @implements-reviewed 2026-12-09: 4.5 段「Sync invariant」讀常數的清單加了 AccountMenu「觸發鈕寬高與裡面的 Avatar」與「AgentPanel 標頭左側的 AgentLogo」(稽核 L-39,drift6;兩處改讀 CHROME_HEADER_AVATAR_PX,值仍 24);本 hook 判的是 SidebarHeader 內不准 ItemAvatar,尺寸與規則都沒變,判定不用改
@@ -221,8 +222,103 @@ EOF
   BLOCKED=1
 }
 
+# ── r3_row_raw_avatar(2026-12-19 BL-714 (a),failure-class-registry.json avatar-anatomy-misuse 的機械半邊 row-raw-avatar)──
+# 規格:item-anatomy.spec.md「Avatar 尺寸選擇」—— 列裡的頭像用 <ItemAvatar>(或 PersonValue),不硬寫 <Avatar size={N} />。
+# 判的是固定寫法(看文字判得出):清單元件的列(SidebarMenuButton asChild / TreeItem / MenuItem / DropdownMenu*Item /
+# CommandItem / ContextMenuItem)與以零件自組的列(<ItemPrefix>)的子節點或屬性(startContent={<Avatar …/>})裡出現 raw <Avatar>。
+# 不判:SidebarHeader 內(chrome header 不是列,規格要 raw <Avatar size={24}>,r1 管)、SidebarMenuButton 沒 asChild(r2 管)、
+# Avatar 單獨用的合法場景(不在上述列裡 → 本條不看;該不該走 ItemAvatar 的情境判斷仍是 product-judgment 缺口)、
+# DS 自己的元件實作(packages/design-system/src 底下、不是 *.stories.tsx:ItemAvatar / PersonValue 本身就是 ItemPrefix 包 Avatar)。
+# 實測(2026-12-19,repo 全部 git 追蹤的 *.tsx):命中只有 3 處,全在 DS 實作 / 刻意對照組(item-anatomy.tsx、person-display.tsx、
+# DataTable/_first-line-fixture.tsx 的 @item-gap-exempt 對照組)→ 上面那條範圍排除;範例(*.stories.tsx)與 apps/** 0 處。
+r3_row_raw_avatar() {
+  case "$REL" in
+    packages/design-system/src/*.stories.tsx|*/packages/design-system/src/*.stories.tsx) ;;
+    packages/design-system/src/*|*/packages/design-system/src/*) return 0 ;;
+  esac
+  local found
+  found=$(printf '%s' "$NEW" | python3 -c '
+import sys, re
+content = sys.stdin.buffer.read().decode("utf-8", "replace")
+exempt = re.compile(r"@row-avatar-ok:[ \t]*(?!\*/|-->)\S")
+SENTINEL = "\x00EXEMPT\x00"
+def strip(match):
+    return SENTINEL if exempt.search(match.group(0)) else ""
+content = re.sub(r"\{/\*.*?\*/\}", strip, content, flags=re.DOTALL)
+content = re.sub(r"/\*.*?\*/", strip, content, flags=re.DOTALL)
+content = re.sub(r"(?m)^[ \t]*//.*$", strip, content)
+ROW = ("SidebarMenuButton", "TreeItem", "MenuItem", "DropdownMenuItem", "DropdownMenuCheckboxItem",
+       "DropdownMenuRadioItem", "CommandItem", "ContextMenuItem", "ItemPrefix")
+RAW = re.compile(r"<Avatar\b")
+headers = [(m.start(), m.end()) for m in re.finditer(r"<SidebarHeader\b.*?</SidebarHeader>", content, re.DOTALL)]
+def open_tag_end(start):
+    depth, i = 0, start
+    while i < len(content):
+        ch = content[i]
+        if ch == "{": depth += 1
+        elif ch == "}": depth -= 1
+        elif ch == ">" and depth == 0: return i
+        i += 1
+    return -1
+for m in re.finditer(r"<(" + "|".join(ROW) + r")\b", content):
+    name, start = m.group(1), m.start()
+    if any(a <= start < b for a, b in headers):
+        continue
+    end = open_tag_end(m.end())
+    if end < 0:
+        continue
+    attrs = content[m.end():end]
+    self_closing = attrs.rstrip().endswith("/")
+    if name == "SidebarMenuButton" and not re.search(r"\basChild\b", attrs):
+        continue
+    hit = RAW.search(attrs)
+    block_end = end
+    if not hit and not self_closing:
+        close = content.find("</" + name + ">", end)
+        if close > 0:
+            hit = RAW.search(content, end, close)
+            block_end = close
+    if not hit:
+        continue
+    opening_line = content.rfind("\n", 0, start)
+    previous_line = content.rfind("\n", 0, opening_line) if opening_line > 0 else -1
+    if SENTINEL in content[previous_line + 1:block_end] or exempt.search(content[previous_line + 1:block_end]):
+        continue
+    print(name)
+    sys.exit(0)
+' 2>/dev/null) || governance_hook_integrity_fail 'row-avatar parser failed'
+
+  [ -z "$found" ] && return 0
+  if [ "${GOVERNANCE_BYPASS_ROW_RAW_AVATAR:-0}" = "1" ]; then
+    log_bypass row-raw-avatar-bypass
+    return 0
+  fi
+  cat >&2 <<EOF
+🚨 列裡直接寫 <Avatar>(row-raw-avatar;failure-class-registry.json avatar-anatomy-misuse 的機械半邊):
+
+📁 File: $REL
+🔍 偵測:<$found> 這一列裡出現 raw <Avatar>(子節點或 startContent 屬性)
+
+規格:item-anatomy.spec.md「Avatar 尺寸選擇」—— 列裡的頭像用 <ItemAvatar>(讀這一列的尺寸自動查表、外面自動包 ItemPrefix),
+  人物用 PersonValue / MenuItem 的 avatar prop;不要硬寫 <Avatar size={N} />、不要自己 import AVATAR_SIZE 查表
+  (硬寫的尺寸在別的列尺寸會錯、與文字第一行的對齊會跑掉)。
+
+修法:
+  ❌ <SidebarMenuButton asChild><button type="button"><Avatar size={24} alt="Alan" /><span>Alan</span></button></SidebarMenuButton>
+  ✅ <SidebarMenuButton asChild><button type="button"><ItemAvatar alt="Alan" /><ItemLabel>Alan</ItemLabel></button></SidebarMenuButton>
+  ❌ <MenuItem startContent={<Avatar size={20} alt="Alan" />}>Alan</MenuItem>
+  ✅ <MenuItem avatar={{ alt: "Alan" }}>Alan</MenuItem>
+
+不在本條範圍:SidebarHeader 內的頭像(chrome header 不是列,規格要 raw <Avatar size={24}>)。
+有合理理由要例外:在該列的區塊內或它上一行寫 {/* @row-avatar-ok: <理由> */}(理由必填;CI 重播也認)。
+Bypass(只在本機寫入當下有效,CI 重播不認):GOVERNANCE_BYPASS_ROW_RAW_AVATAR=1 env var(audit-logged)。
+EOF
+  BLOCKED=1
+}
+
 r1_chrome_header_avatar
 r2_menu_button_wrap
+r3_row_raw_avatar
 
 [ "$BLOCKED" = "1" ] && exit 2
 exit 0

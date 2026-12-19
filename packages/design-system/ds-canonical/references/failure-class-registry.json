@@ -119,13 +119,9 @@
    "id": "avatar-anatomy-misuse",
    "name": "avatar row-context 直用(未走 ItemAvatar/PersonValue 鏈)",
    "status": "judgment",
-   "note": "前置已清:PersonValue/PersonDisplay/PersonAvatarTag 2026-07-10 補進 export 面(probe 驗 root barrel 解析)= 正道可 import;「row context 內 raw Avatar」判定 = context 判斷,regex 不可判(Avatar 合法 standalone 場景遍地)",
+   "note": "前置已清:PersonValue/PersonDisplay/PersonAvatarTag 2026-07-10 補進 export 面(probe 驗 root barrel 解析)= 正道可 import;「row context 內 raw Avatar」判定 = context 判斷,regex 不可判(Avatar 合法 standalone 場景遍地);2026-12-19 BL-714 (a) 起,固定寫法那一半(清單元件的列 / ItemPrefix 的子節點或 startContent 裡直接寫 <Avatar>)由 check_sidebar_avatar_canonical.sh r3 擋(hook 測試 R3 兩面 + 對照組),其餘情境判斷仍在 gaps product-judgment",
    "auditDim": "product-ui-audit + item-anatomy.spec.md「Prefix 垂直對齊」",
    "gaps": [
-    {
-     "id": "row-raw-avatar",
-     "what": "能機械化的那一半還沒拆出去:列裡直接寫 <Avatar>(不經 ItemAvatar / PersonValue)的固定寫法看文字判得出,出貨的 hook 還沒有這條規則(BL-714 (b)「把能機械化的半邊(例:列裡直接用 Avatar 的固定形狀)拆出去」)"
-    },
     {
      "id": "product-judgment",
      "what": "其餘「列裡的頭像該不該走 ItemAvatar / PersonValue 鏈」要看情境判斷(Avatar 單獨用的合法場景很多):產品畫面沒有機械觸發的判斷,product-ui-audit 是 user 叫才跑的服務、不是防線(BL-714)"
@@ -1274,6 +1270,9 @@
    "id": "hook:check_sidebar_avatar_canonical.sh",
    "trigger": "pr-ci",
    "reason": "T4",
+   "catches": [
+    "avatar-anatomy-misuse"
+   ],
    "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
   },
   {
