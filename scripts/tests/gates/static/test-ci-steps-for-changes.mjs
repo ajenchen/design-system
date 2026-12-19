@@ -76,7 +76,7 @@ import { classifyStep, GITHUB, LEDGER_FIELD, ledgerCiRound, LOCAL, localSamples,
 import { draftShapeProblems, SHARED_DRAFT_FILES } from '../../../gates/static/merge-point.mjs'
 import { ciCostSnapshot, ciJobCost, MERGE_POINT_LEDGER } from '../../../lib/defense-health.mjs'
 import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, isHookSuiteLine, localCommand, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
-import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scannableSource, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nodeTestGlobFiles, resolveExtensionless, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scannableSource, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
 import { COVERAGE_BASELINE, expandedCiCommandText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
@@ -1819,6 +1819,24 @@ for (const [list, bad] of [
     assert.equal(interpreterRoot('packages/design-system/ds-canonical/skills/product-film/scripts/x.sh'), 'packages/design-system/ds-canonical/skills/product-film')
     assert.equal(interpreterRoot('scripts/lib/x.py'), 'scripts')
     assert.ok(lineFacts('bash packages/design-system/ds-canonical/skills/product-film/scripts/x.sh').paths.has('packages/design-system/ds-canonical/skills/product-film'))
+    // BL-433:`node --test "<glob>"`(Node 21+ 自己展開)照 git 追蹤的檔展開成每一支測試檔 —— 修前整行判成對不出,任何改動都把這一步保守列出;
+    // 展開不到任何檔、參數是變數 → 照舊對不出(保守)
+    const pluginTests = lineFacts('node --test "packages/eslint-plugin/tests/*.test.js"')
+    assert.deepEqual(pluginTests.unknown, [], '樣式展開得到檔 = 判得出')
+    assert.ok(pluginTests.files.has('packages/eslint-plugin/tests/no-undefined-tailwind-utility.test.js'), '樣式裡的測試檔收進來')
+    assert.ok(!pluginTests.files.has('packages/eslint-plugin/tests/_rule-tester.js'), '樣式外的檔不收(由測試檔的 import 閉包收)')
+    assert.ok(unknown('node --test "packages/eslint-plugin/tests/*.nope.js"'), '展開不到任何檔 = 對不出')
+    assert.ok(unknown('node --test "$DIR/*.test.js"'), '變數 = 對不出')
+    assert.equal(nodeTestGlobFiles(['--test-reporter=spec']), null, '沒有檔案參數 = 對不出')
+    assert.deepEqual(nodeTestGlobFiles(['a/*.test.js'], ['a/x.test.js', 'a/y.mjs', 'b/z.test.js']), null, '不是 repo 頂層路徑 = 對不出')
+    // CommonJS 不寫副檔名的 require 照 Node 的順序補(修前閉包停在不存在的路徑:改規則檔列不出上面那一步)
+    assert.equal(resolveExtensionless('packages/eslint-plugin/rules/no-undefined-tailwind-utility'), 'packages/eslint-plugin/rules/no-undefined-tailwind-utility.js')
+    assert.equal(resolveExtensionless('packages/eslint-plugin/package.json'), 'packages/eslint-plugin/package.json', '寫了副檔名的照原字')
+    assert.equal(resolveExtensionless('packages/eslint-plugin/no-such-file'), 'packages/eslint-plugin/no-such-file', '補不到就回原字')
+    const pluginClosure = importClosure('packages/eslint-plugin/tests/no-undefined-tailwind-utility.test.js')
+    for (const f of ['packages/eslint-plugin/rules/no-undefined-tailwind-utility.js', 'packages/eslint-plugin/index.js', 'packages/eslint-plugin/lib/ds-tailwind-utility.js', 'packages/eslint-plugin/tests/_rule-tester.js']) {
+      assert.ok(pluginClosure.has(f), `閉包收到 ${f}`)
+    }
     assert.deepEqual(wholeRepoScan("git ls-files '*.css'"), { all: false, patterns: ['*.css'] }, "'*.css' 只是整個 repo 的 .css,不是每一個檔")
     assert.equal(wholeRepoScan("spawnSync('git', ['ls-files', '-z'])").all, true)
   })

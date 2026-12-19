@@ -427,7 +427,8 @@ export function scriptsOfCommand(line, depth = 0, scripts = pkgScripts) {
 // 這裡把一行拆成簡單指令逐個判:
 //   不執行 repo 程式、讀 repo 檔一定寫出路徑的指令(PLUMBING;路徑另外收成範圍)、同一步自己定義的 shell 函式(函式本體是它自己那幾行,另外判)、
 //   inline 程式碼(python3 -c / node -e)、git 不讀內容的子指令 → 不算「對不出」;
-//   node / bash / sh / python3 跑 repo 裡的檔 → 收那個檔(bash / python 的檔照 interpreterRoot 收整個所在範圍,它們用相對路徑找兄弟檔);
+//   node / bash / sh / python3 跑 repo 裡的檔 → 收那個檔(bash / python 的檔照 interpreterRoot 收整個所在範圍,它們用相對路徑找兄弟檔;
+//   `node --test "<樣式>"` 照 git 追蹤的檔展開成每一支,BL-433 nodeTestGlobFiles);
 //   npm run 別名 → 展開別名本體再判;`cd` 到 repo 外(例 tmp/ref-src 的參考建置)之後的指令讀的是另一棵樹,不算候選的檔;
 //   其餘(npx 別的工具、tsc / vite / storybook 這類隱含讀整個專案的工具、sh -c、變數當指令、xargs / find -exec)→ 對不出 → 保守。
 // 判不出的一律往「對不出」倒(寧多勿少);本機清單(plan)與 CI 選 job(selectJobs)用同一支。
@@ -452,6 +453,26 @@ export function repoPathOfWord(word, top = topLevelEntries()) {
   w = w.replace(/\/+$/, '')
   if (!w || w.startsWith('/') || w.split('/').includes('..')) return null
   return top.has(w.split('/')[0]) ? w : null
+}
+
+let trackedFiles = null
+/**
+ * `node --test` 後面的參數(Node 21+ 把每個參數當樣式自己展開)→ git 追蹤的、符合樣式的 .js / .mjs / .cjs 檔;
+ * 任一參數是變數、不是 repo 路徑、或展開不到任何檔 → null(呼叫端照舊判對不出)
+ */
+export function nodeTestGlobFiles(words, tracked = (trackedFiles ??= git('ls-files').split('\n').filter(Boolean))) {
+  const out = []
+  const positional = words.filter((w) => !w.startsWith('-'))
+  if (!positional.length) return null
+  for (const word of positional) {
+    const w = word.replace(/^\.\//, '')
+    if (w.includes('$') || !repoPathOfWord(w) || !/\.(?:mjs|cjs|js)$/.test(w)) return null
+    const re = globLiteralRegExp(w)
+    const hit = tracked.filter((f) => re.test(f) && /\.(?:mjs|cjs|js)$/.test(f))
+    if (!hit.length) return null
+    out.push(...hit)
+  }
+  return [...new Set(out)]
 }
 
 /** bash / sh / python 跑的檔會用相對路徑找兄弟檔(film 技能的 $HERE/..)→ 範圍收整個技能資料夾;其他收所在資料夾的上一層 */
@@ -628,6 +649,10 @@ export function lineFacts(line, { functions = new Set(), scripts = pkgScripts, d
         else facts.awayScripts.add(target)
         continue
       }
+      // `node --test "<glob>"`(Node 21+ 自己展開樣式;BL-433 的 packages/eslint-plugin 測試):照 git 追蹤的檔展開成每一支測試檔,
+      // 各支的 import 照常收進閉包;有一個參數展開不到檔 / 不是 repo 路徑 → 照舊對不出(保守)
+      const testFiles = !away && args.includes('--test') ? nodeTestGlobFiles(args.slice(j)) : null
+      if (testFiles) { testFiles.forEach((f) => facts.files.add(f)); continue }
       if (away && !inRepo) continue
       unknown(`node ${arg}`.trim())
       continue
@@ -689,6 +714,16 @@ export function lineFacts(line, { functions = new Set(), scripts = pkgScripts, d
 
 /** 腳本的本地 import 閉包(相對路徑的 import / import() / require),含自己 */
 const closureCache = new Map()
+/**
+ * CommonJS 的 `require('./x')` 不寫副檔名(Node 依序試 x、x.js、x.json、x/index.js;packages/eslint-plugin 全是這種寫法,BL-433)——
+ * 照原字找不到檔時照同樣順序補,補到才收;都沒有就回原字(閉包照舊停在那裡)
+ */
+export function resolveExtensionless(target) {
+  const isFile = (p) => existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isFile()
+  if (isFile(target) || /\.[A-Za-z0-9]+$/.test(target.split('/').pop())) return target
+  return [`${target}.js`, `${target}.cjs`, `${target}.mjs`, `${target}.json`, `${target}/index.js`].find(isFile) ?? target
+}
+
 export function importClosure(file, seen = new Set()) {
   if (seen.has(file)) return seen
   const abs = join(ROOT, file)
@@ -698,7 +733,7 @@ export function importClosure(file, seen = new Set()) {
   const text = readFileSync(abs, 'utf8')
   for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) {
     const target = relative(ROOT, resolve(dirname(abs), m[1]))
-    importClosure(target, seen)
+    importClosure(resolveExtensionless(target), seen)
   }
   return seen
 }
