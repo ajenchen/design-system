@@ -1305,7 +1305,7 @@
     },
     {
       "path": "apps/template/src/App.tsx",
-      "sha256": "6bdce63ba0c21e3b3f7dc17687b1a9a77d459180a9b3748da17a9aa18b81bec3",
+      "sha256": "a52e5074a6c860668775a86c2d280dcd090d571d2a6fb82bcb9f447ea2e0d995",
       "mode": "644"
     },
     {
@@ -1325,7 +1325,7 @@
     },
     {
       "path": "apps/template/src/PrimaryHeaderApp.tsx",
-      "sha256": "d33ad5352a7ea32876664a57ee62f99108547bfcfaba4280206016abbb9dc553",
+      "sha256": "592d524ad79b43b5556986634bdeba6f7134e6d1fd86c12720db02c4152bac33",
       "mode": "644"
     },
     {
@@ -1370,7 +1370,7 @@
     },
     {
       "path": "docs/05-troubleshooting.md",
-      "sha256": "71e2bcfe890538362d638650e76ec1264d7c33b98c4532d667c8c0803b30be5f",
+      "sha256": "649f4a061d89d617871aec441b3a8adbf78a5f7993bf921198bbe3c78f43e2ca",
       "mode": "644"
     },
     {
@@ -1445,7 +1445,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "7583e8a26fa7a10ce0c63d99badb8d379cbe40b076ab7249adf07e95f94d4251",
+      "sha256": "133ad0348569193de9c2944f29c694edc8d7b56f033e80faa365edd20bbaac2c",
       "mode": "644"
     },
     {
@@ -1545,7 +1545,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "9b86e281a8f0c720ae9a11e14d23fe784b7c53798ef6f01fb42b07e6fcff676c",
+      "sha256": "9c251325278b63e5262f50185b5ccf3c97393663c6c1de05bd4a77e8305dbc9e",
       "mode": "755"
     },
     {
@@ -1600,12 +1600,12 @@
     },
     {
       "path": "scripts/lib/npm-registry-mirror.mjs",
-      "sha256": "ea7b243eb8fe479a80d658f8aa0ba7ec69ab597b56e2adbdb9db7b0f393db0e3",
+      "sha256": "8f1ef7357932b138dd7f6bff81532b04c76bc7dbda76c7f71742ea70e18bbe38",
       "mode": "644"
     },
     {
       "path": "scripts/lib/playwright-runtime.mjs",
-      "sha256": "cfbba629d98d021ba97db035ad54b273ad8f1550bd92f7d874f941affcad7bfd",
+      "sha256": "10d771452697e7fb1a6e6b883b6a4b161a6f067df118fff6eb85eec9fe257395",
       "mode": "644"
     },
     {
@@ -1625,7 +1625,7 @@
     },
     {
       "path": "scripts/lib/registry-install-runner.mjs",
-      "sha256": "50daabcc07d03986de40c8e34e014493b2a1e518035fb125df4ded75f3009514",
+      "sha256": "d623393b3c8274a126c360e958ec6e9a3e331288ac4ce930524620a3b9891664",
       "mode": "644"
     },
     {

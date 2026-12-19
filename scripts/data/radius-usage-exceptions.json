@@ -1,5 +1,62 @@
 {
   "$comment": "scripts/gates/browser/radius-usage-invariant.mjs 的例外登記(規則只住 packages/design-system/src/tokens/radius/radius.spec.md「四檔」)。exceptions = 有規格依據、刻意如此的元素;pending = 量到的現況違規;說明頁 / 規格頁由 AI 照 radius.spec.md 直接修(user 2026-11-17「其他storybook上輔助說明的文字之類等完全不影響消費者的調整應該不需要我再次檢查吧？那些東西你自己檢查確認就好了吧？」),範例本身、元件或 SSOT 會變的才給 user 看(user 同日「我只需要看元件或是範例本身或是 ssot 有動到的部分,我不是都一直強調ssot嗎？」;兩句原話出處 governance/memory/feedback_propose_discipline.md 2026-11-17 Anchor)。pending 只准變少,修好就刪。每筆:stories(story id 陣列,結尾 * = 開頭相同的都算)/ rule(R0–R3)/ tag(可省)/ classIncludes(元素身上一定有的 class,指名是哪一個)/ reason;pending 另寫 visualChange(照規格修了畫面怎麼變)。stories 裡任何一則對不到元素 = 過期,閘會紅(修好就從 stories 拿掉)。",
   "exceptions": [],
-  "pending": []
+  "pending": [
+    {
+      "stories": [
+        "design-system-components-datatable-展示--filter-panel-empty",
+        "design-system-components-datatable-展示--filter-panel-states",
+        "design-system-components-datatable-展示--filter-panel-labels-and-limit",
+        "design-system-components-datatable-展示--sort-panel-states",
+        "design-system-components-datatable-展示--header-actions-fixture"
+      ],
+      "rule": "compressible-action-gap",
+      "tag": "div",
+      "classIncludes": [
+        "group/field"
+      ],
+      "reason": "BL-710 修正輪:間距改量「欄位行尾 → 後面第一個看得見的操作行首」(action-bar-toolbar T3 同一個量法)後才量到的現況;DataTable 篩選 / 排序面板每一列「條件欄位組 → 刪除」gap-2(8px,data-table-filter-group.tsx 那一列)。是不是 action-bar.spec.md「搜尋框 / 標題」的範圍(資料工具列 / 標題列,同段「列裡任何不屬於操作群、會被擠窄的項目都照同一條」)要先判 —— 找不到規格撐得住、量得到的性質把它排除,也不自行改 DS 範例畫面(work-process.md「每一包」第 1 點),待 user 判",
+      "visualChange": "若判在範圍:每一列的條件欄位組與刪除鈕之間 8px → 16px(--layout-space-loose),欄位組少 8px 寬"
+    },
+    {
+      "stories": [
+        "design-system-components-fileviewer-展示--open-snapshot",
+        "design-system-components-fileviewer-展示--coexistence-contract"
+      ],
+      "rule": "compressible-action-gap",
+      "tag": "div",
+      "classIncludes": [
+        "group/field"
+      ],
+      "reason": "BL-710 修正輪:間距改量「欄位行尾 → 後面第一個看得見的操作行首」(action-bar-toolbar T3 同一個量法)後才量到的現況;FileViewer 頁首縮放組「縮小 / 比例欄位 / 放大」gap-2(8px;file-viewer.tsx 寫它是按鈕群組,欄位是不是可壓縮的項目待判)。是不是 action-bar.spec.md「搜尋框 / 標題」的範圍(資料工具列 / 標題列,同段「列裡任何不屬於操作群、會被擠窄的項目都照同一條」)要先判 —— 找不到規格撐得住、量得到的性質把它排除,也不自行改 DS 範例畫面(work-process.md「每一包」第 1 點),待 user 判",
+      "visualChange": "若判在範圍:比例欄位與「放大」之間 8px → 16px(縮放組左右不對稱)"
+    },
+    {
+      "stories": [
+        "design-system-components-datatable-展示--focus-cell",
+        "design-system-components-datatable-展示--focus-cell-probe"
+      ],
+      "rule": "compressible-action-gap",
+      "tag": "div",
+      "classIncludes": [
+        "group/field"
+      ],
+      "reason": "BL-710 修正輪:間距改量「欄位行尾 → 後面第一個看得見的操作行首」(action-bar-toolbar T3 同一個量法)後才量到的現況;DataTable 焦點格示範上方「列號欄位 → 前往」那一列 gap 是 --layout-space-tight(12px)。是不是 action-bar.spec.md「搜尋框 / 標題」的範圍(資料工具列 / 標題列,同段「列裡任何不屬於操作群、會被擠窄的項目都照同一條」)要先判 —— 找不到規格撐得住、量得到的性質把它排除,也不自行改 DS 範例畫面(work-process.md「每一包」第 1 點),待 user 判",
+      "visualChange": "若判在範圍:欄位與「前往」之間 12px → 16px(--layout-space-loose)"
+    },
+    {
+      "stories": [
+        "design-system-patterns-item-anatomy--row-removal-focus-open",
+        "design-system-patterns-item-anatomy--row-removal-focus-empty",
+        "design-system-patterns-item-anatomy--row-end-positions"
+      ],
+      "rule": "compressible-action-gap",
+      "tag": "div",
+      "classIncludes": [
+        "group/field"
+      ],
+      "reason": "BL-710 修正輪:間距改量「欄位行尾 → 後面第一個看得見的操作行首」(action-bar-toolbar T3 同一個量法)後才量到的現況;item-anatomy 邀請列「email 欄位 → 邀請」gap 12px(不是表單送出鈕,submits 不適用)。是不是 action-bar.spec.md「搜尋框 / 標題」的範圍(資料工具列 / 標題列,同段「列裡任何不屬於操作群、會被擠窄的項目都照同一條」)要先判 —— 找不到規格撐得住、量得到的性質把它排除,也不自行改 DS 範例畫面(work-process.md「每一包」第 1 點),待 user 判",
+      "visualChange": "若判在範圍:email 欄位與「邀請」之間 12px → 16px(--layout-space-loose)"
+    }
+  ]
 }

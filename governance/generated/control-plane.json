@@ -710,7 +710,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 9,
-      "hash": "sha256:ba339b17d60e16c75d3bfe2d9c7343b8e05d8f99898522b901d484a35d660240",
+      "hash": "sha256:e73373e71a88fb90a0ac357ce6b67de965c47973751d026722fde0368b440bd4",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1188,12 +1188,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ea7b243eb8fe479a80d658f8aa0ba7ec69ab597b56e2adbdb9db7b0f393db0e3",
+      "hash": "sha256:8f1ef7357932b138dd7f6bff81532b04c76bc7dbda76c7f71742ea70e18bbe38",
       "id": "exact-npm-registry-mirror-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/npm-registry-mirror.mjs",
-      "size": 36281,
+      "size": 36382,
       "type": "file"
     },
     {
@@ -2011,12 +2011,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:cfbba629d98d021ba97db035ad54b273ad8f1550bd92f7d874f941affcad7bfd",
+      "hash": "sha256:10d771452697e7fb1a6e6b883b6a4b161a6f067df118fff6eb85eec9fe257395",
       "id": "governance-playwright-runtime-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/playwright-runtime.mjs",
-      "size": 44834,
+      "size": 44860,
       "type": "file"
     },
     {
@@ -2443,7 +2443,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 5,
-      "hash": "sha256:42b0ae3c757e98c7dc7c5b1aa0be6f88c6fc7e1024dd4bb23cd37ba744083b8e",
+      "hash": "sha256:ae5ec259f82974999fcbba4aee1c41df17217a014e71faa82461f0937657cf40",
       "id": "product-template-documentation",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1011,
-      "hash": "sha256:21c5daf91036bb9791591b82b5eae2ae21ffa1a548d398384b2686f3fa53102b",
+      "hash": "sha256:36d41776f3a741b0f48a194810733d58b8bdc5d56fce57b2a689f55136abeeab",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

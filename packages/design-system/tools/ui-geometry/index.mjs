@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs'
 export const UI_GEOMETRY_CONTRACT_URL = new URL('./contract.json', import.meta.url)
 export const UI_GEOMETRY_CONTRACT_VERSION = 1
 /** 對照表每一列的量法;量具(UI_GEOMETRY_PROBE)與判定(judgeUiGeometry)各有一段 */
-export const UI_GEOMETRY_KINDS = Object.freeze(['radius', 'box-height-token', 'row-height-tier', 'field-group-gap'])
+export const UI_GEOMETRY_KINDS = Object.freeze(['radius', 'box-height-token', 'row-height-tier', 'compressible-action-gap'])
 
 // ── 圓角:判定(原 scripts/lib/radius-usage.mjs,2026-11-15;規則只讀 radius.spec.md「四檔」表,由產生器抄進 contract.radiusScale)──
 //   R0 不在刻度上:任何一角量到的值不在表上(6px、50%、橢圓雙值…)
@@ -95,15 +95,17 @@ export function validateUiGeometryContract(contract) {
     if (rule.kind === 'box-height-token') {
       if (!TOKEN.test(rule.token ?? '')) fail(`${rule.id} 的 token 不對`)
       if (!Array.isArray(rule.targets) || !rule.targets.length || rule.targets.some((t) => !isRecord(t) || !nonEmpty(t.select))) fail(`${rule.id} 缺 targets[].select`)
+      if (rule.targets.some((t) => 'bar' in t && t.bar !== true)) fail(`${rule.id} 的 targets[].bar 只能是 true(不收就不要寫)`)
     }
     if (rule.kind === 'row-height-tier') {
       if (!nonEmpty(rule.select)) fail(`${rule.id} 缺 select`)
       if (!Array.isArray(rule.tiers) || !rule.tiers.length || rule.tiers.some((t) => !isRecord(t) || !nonEmpty(t.size) || !TOKEN.test(t.token ?? ''))) fail(`${rule.id} 的 tiers 不對`)
       if (!TOKEN.test(rule.minToken ?? '')) fail(`${rule.id} 的 minToken 不對`)
     }
-    if (rule.kind === 'field-group-gap') {
+    if (rule.kind === 'compressible-action-gap') {
       if (!TOKEN.test(rule.token ?? '')) fail(`${rule.id} 的 token 不對`)
       for (const key of ['fieldSelect', 'fieldRootSelect', 'actionSelect']) if (!nonEmpty(rule[key])) fail(`${rule.id} 缺 ${key}`)
+      if ('titleSelect' in rule && !nonEmpty(rule.titleSelect)) fail(`${rule.id} 的 titleSelect 是空的(不量標題就不要寫這個欄位)`)
     }
   }
   if (contract.rules.filter((r) => r.kind === 'radius').length !== 1) fail('radius 那一列必須正好一列')
@@ -241,6 +243,12 @@ export const UI_GEOMETRY_PROBE = (contract) => {
           seen.add(box)
           const r = shown(box)
           if (!r) continue
+          if (target.bar) {
+            // 只收頁首那一型:橫排、而且帶底線(header-canonical.spec.md B 家族「總高含 1px 底線」);文章 / 卡片裡直排的 <header> 不在這一條
+            const bcs = getComputedStyle(box)
+            const row = (bcs.display === 'flex' || bcs.display === 'inline-flex') && bcs.flexDirection.startsWith('row')
+            if (!row || !(parseFloat(bcs.borderBottomWidth) > 0) || bcs.borderBottomStyle === 'none') continue
+          }
           out.push({ ...describe(box, r), height: round(r.height), expectedPx: round(tokenPx(box, rule.token)), target: target.select })
         }
       }
@@ -272,38 +280,72 @@ export const UI_GEOMETRY_PROBE = (contract) => {
           allowedPx: rule.tiers.map((t) => ({ size: t.size, px: round(Math.max(tokenPx(el, t.token), rowMin)) })),
         })
       }
-    } else if (rule.kind === 'field-group-gap') {
-      // 橫排裡「含輸入欄位的那一項」與緊接在後的操作群:兩者的間距 ≥ token。
-      // 操作群 = 包著按鈕 / 連結、本身不是按鈕、裡面沒有欄位的那一組;緊貼在欄位後面的單一個按鈕(送出、前往、刪除這一列)是欄位自己的動作,
-      // 不是工具列的操作群,不在這一條(2026-12-19 DS 範例實量:沒有這一條時 39 個單鈕誤擋 —— 對話輸入列、篩選列刪除鈕、搜尋 + 送出相連組)
-      const items = new Set()
+    } else if (rule.kind === 'compressible-action-gap') {
+      // 可壓縮的項目(能打字的欄位 / 下拉 / 標題)的行尾 → 同一列裡它後面第一個看得見的操作(按鈕 / 連結)的行首 ≥ token。
+      // 量的就是這個距離本身(與 action-bar-toolbar-invariant.mjs「標題列」T3「標題右緣 = 第一顆看得見的按鈕左緣 − loose」同一個量法):
+      // 按鈕有沒有包一層、包幾層,量到的都是同一顆按鈕的左緣。
+      // 量具只量、不放行:每一對都記下距離與三個量得到的性質(framed / attached / submits),放不放行由判定(judgeCompressibleGap,純函式、有判定表)決定。
+      // 欄位外框裡的按鈕(清除鈕 / 眼睛鈕)本來就量不到:往上找列時跳過欄位外框裡的父層。
+      // 後面先接到另一個可壓縮的項目(搜尋框後面接篩選下拉)時,這一項不是緊接操作的那一個,由最後一個可壓縮的項目量。
+      const fieldish = `${rule.fieldSelect}, ${rule.fieldRootSelect}`
+      const compressible = (el) => el.matches(fieldish) || !!el.querySelector(fieldish) || (!!rule.titleSelect && (el.matches(rule.titleSelect) || !!el.querySelector(rule.titleSelect)))
+      const borderedAll = (cs) => ['Top', 'Right', 'Bottom', 'Left'].every((s) => parseFloat(cs[`border${s}Width`]) > 0 && cs[`border${s}Style`] !== 'none')
+      const borderedAny = (cs) => ['Top', 'Right', 'Bottom', 'Left'].some((s) => parseFloat(cs[`border${s}Width`]) > 0 && cs[`border${s}Style`] !== 'none')
+      const starts = []
       for (const control of document.querySelectorAll(rule.fieldSelect)) {
         if (chrome(control) || !shown(control)) continue
-        let item = control.closest(rule.fieldRootSelect) || control
-        // 從欄位外框往上找第一個「橫排而且不在欄位裡」的父層;路上只穿過單一子項的包裝層
-        for (let depth = 0; depth < 6 && item.parentElement && item.parentElement !== document.body; depth++) {
-          const row = item.parentElement
+        starts.push({ kind: 'field', item: control.closest(rule.fieldRootSelect) || control })
+      }
+      for (const title of rule.titleSelect ? document.querySelectorAll(rule.titleSelect) : []) {
+        if (chrome(title) || !shown(title)) continue
+        starts.push({ kind: 'title', item: title })
+      }
+      const seenStart = new Set()
+      for (const { kind, item: start } of starts) {
+        if (seenStart.has(start)) continue
+        seenStart.add(start)
+        const a = start.getBoundingClientRect()
+        let child = start
+        // 往上找第一個「橫排而且不在欄位外框裡」、而且這一項後面還有東西的父層;一路量到 body,不設層數上限(上限會默默停 = 沒量到當成沒有)
+        while (child.parentElement && child.parentElement !== document.body) {
+          const row = child.parentElement
           const rcs = getComputedStyle(row)
           const horizontal = (rcs.display === 'flex' || rcs.display === 'inline-flex') && rcs.flexDirection.startsWith('row')
-          if (!horizontal || row.closest(rule.fieldRootSelect)) { item = row; continue }
-          let next = item.nextElementSibling
-          while (next && (!shown(next) || !inFlow(next))) next = next.nextElementSibling
-          if (!next) { item = row; continue }
-          if (items.has(item)) break
-          items.add(item)
-          const isGroup = !next.matches(rule.actionSelect) && !!next.querySelector(rule.actionSelect)
-            && !next.matches(rule.fieldSelect) && !next.querySelector(rule.fieldSelect) && !next.matches(rule.fieldRootSelect) && !next.querySelector(rule.fieldRootSelect)
-          if (!isGroup) break
-          const a = item.getBoundingClientRect()
-          const b = next.getBoundingClientRect()
-          if (!(b.top < a.bottom && b.bottom > a.top)) break // 換行到下一列 = 不是並排
+          if (!horizontal || row.closest(rule.fieldRootSelect)) { child = row; continue }
           const rtl = rcs.direction === 'rtl'
-          out.push({
-            field: describe(item, a),
-            group: describe(next, b),
-            gap: round(rtl ? a.left - b.right : b.left - a.right),
-            minPx: round(tokenPx(row, rule.token)),
-          })
+          const after = []
+          for (let sib = child.nextElementSibling; sib; sib = sib.nextElementSibling) if (shown(sib) && inFlow(sib)) after.push(sib)
+          if (!after.length) { child = row; continue }
+          let action = null
+          for (const sib of after) {
+            if (compressible(sib)) break // 後面先接到另一個可壓縮的項目:這一項不是「緊接操作」的那一個,由後面那一項量
+            const acts = (sib.matches(rule.actionSelect) ? [sib] : [...sib.querySelectorAll(rule.actionSelect)]).map((el) => [el, shown(el)]).filter(([, r]) => r && r.top < a.bottom && r.bottom > a.top && (rtl ? r.right <= a.right : r.left >= a.left))
+            if (!acts.length) continue
+            acts.sort(([, p], [, q]) => (rtl ? q.right - p.right : p.left - q.left))
+            action = acts[0]
+            break
+          }
+          if (action) {
+            const [el, b] = action
+            const gap = round(rtl ? a.left - b.right : b.left - a.right)
+            const scs = getComputedStyle(start)
+            const ecs = getComputedStyle(el)
+            // framed:欄位與操作共用一個畫出來的外框 = 這一列四邊都有框線,而欄位外框自己沒有框線(對話輸入列:框畫在外層,欄位是無框的)
+            // attached:操作與欄位外框相接(距離 ≤ 0)、兩邊都有框線、相接那一側的圓角都是 0(輸入 + 送出拼成一條的相連組)
+            // submits:操作是送出鈕(type=submit),而且送出的就是這個欄位所在的那張表單(對話輸入列 / 邀請列的「送出」「邀請」)
+            const near = rtl ? [scs.borderTopLeftRadius, scs.borderBottomLeftRadius, ecs.borderTopRightRadius, ecs.borderBottomRightRadius] : [scs.borderTopRightRadius, scs.borderBottomRightRadius, ecs.borderTopLeftRadius, ecs.borderBottomLeftRadius]
+            out.push({
+              kind,
+              field: describe(start, a),
+              group: describe(el, b),
+              gap,
+              minPx: round(tokenPx(row, rule.token)),
+              framed: borderedAll(rcs) && !borderedAny(scs),
+              attached: gap <= 0.5 && borderedAny(scs) && borderedAny(ecs) && near.every((c) => String(c).trim() === '0px'),
+              submits: el.matches('button[type="submit"], input[type="submit"]') && !!el.form && start.closest('form') === el.form,
+              row: describe(row, row.getBoundingClientRect()),
+            })
+          }
           break
         }
       }
@@ -315,6 +357,19 @@ export const UI_GEOMETRY_PROBE = (contract) => {
 // ── 判定(純函式)───────────────────────────────────────────────────────────────────────────
 const TOLERANCE = 0.5
 const fmt = (n) => `${Math.round(n * 10) / 10}px`
+
+/**
+ * 可壓縮的項目 ↔ 後面第一個操作:一對量到的數字 → 違規與否。
+ * 那顆按鈕是欄位自己的動作、不是列裡的操作時不判:framed(共用一個畫出來的外框)、attached(拼成一條的相連組)、
+ * submits(送出的就是這個欄位所在的表單);
+ * 標題沒有這兩種(標題沒有外框),只看距離。
+ * @param {{ kind: 'field'|'title', gap: number, minPx: number, framed?: boolean, attached?: boolean, submits?: boolean }} m
+ * @returns {boolean} true = 違規
+ */
+export function judgeCompressibleGap(m) {
+  if (m.kind === 'field' && (m.framed || m.attached || m.submits)) return false
+  return m.gap < m.minPx - TOLERANCE
+}
 
 /**
  * @param {{ refs: string[], tokens: object, radius: object[], measured: object }} result  UI_GEOMETRY_PROBE 的回傳
@@ -350,8 +405,8 @@ export function judgeUiGeometry(result, contract) {
         if (!m.allowedPx.some((t) => Math.abs(m.height - t.px) <= TOLERANCE)) {
           violations.push({ rule: rule.id, id: rule.id, text: rule.text, spec: rule.spec, element: m, expected: m.allowedPx.map((t) => `${t.size} ${fmt(t.px)}`).join(' / '), got: fmt(m.height) })
         }
-      } else if (rule.kind === 'field-group-gap') {
-        if (m.gap < m.minPx - TOLERANCE) violations.push({ rule: rule.id, id: rule.id, text: rule.text, spec: rule.spec, element: m.field, group: m.group, expected: `≥ ${fmt(m.minPx)}(${rule.token})`, got: fmt(m.gap) })
+      } else if (rule.kind === 'compressible-action-gap') {
+        if (judgeCompressibleGap(m)) violations.push({ rule: rule.id, id: rule.id, text: rule.text, spec: rule.spec, element: m.field, group: m.group, expected: `≥ ${fmt(m.minPx)}(${rule.token})`, got: fmt(m.gap) })
       }
     }
   }

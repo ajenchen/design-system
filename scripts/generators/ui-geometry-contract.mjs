@@ -43,7 +43,7 @@ export const SOURCES = [
   {
     id: 'chrome-header-height',
     kind: 'box-height-token',
-    text: '常駐頁首(ChromeHeader、AppShell 的頁首欄)總高 = 頁首高 token',
+    text: '常駐頁首(ChromeHeader、AppShell 的頁首欄、橫排帶底線的手刻 <header>)總高 = 頁首高 token',
     spec: 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md',
     section: '3. Vertical rhythm',
     quote: '**B 家族**:`h-[var(--chrome-header-height)]`',
@@ -52,6 +52,13 @@ export const SOURCES = [
       { select: '[data-slot="chrome-header"]', part: ':scope > [data-slot="chrome-header-row"]', marker: { file: 'packages/design-system/src/patterns/header-canonical/chrome-header.tsx', text: 'data-slot="chrome-header"' } },
       // AppShell 的頁首欄 / 全域頁首欄裡不是 ChromeHeader 的頁首(手刻的 <header className="h-12">)
       { select: '[data-app-shell-header] > :not([data-slot="chrome-header"]):not(:has([data-slot="chrome-header"]))', marker: { file: 'packages/design-system/src/components/AppShell/app-shell.tsx', text: 'data-app-shell-header=' } },
+      // 不在 AppShell 頁首欄、也沒用 ChromeHeader 的手刻頁首(BL-710 修正輪):B 家族的樣子 = <header> 元素(see[0])、橫排、帶底線(see[1]「總高含 1px 底線」)。
+      // 浮層的 A 家族標頭(SurfaceHeader)另有自己的規格,不量;bar = 量具只收「橫排而且有底線」的那幾個
+      { select: 'header:not([data-slot="chrome-header"]):not([data-slot="surface-header"]):not(:has([data-slot="chrome-header"])):not([data-app-shell-header] > *)', bar: true },
+    ],
+    see: [
+      { spec: 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md', section: '7. Element contract', quote: 'ChromeHeader 內部用 `<header>` element(非 `<div>`)' },
+      { spec: 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md', section: '3. Vertical rhythm', quote: '**總高含 1px 底線**' },
     ],
     // 選擇器靠的其餘記號(header-canonical.spec.md「7. Element contract」量測記號那一段逐個列):第一列、AppShell 兩欄各自的值
     markers: [
@@ -79,13 +86,20 @@ export const SOURCES = [
     markers: [{ file: 'packages/design-system/src/components/Sidebar/sidebar.tsx', text: 'data-sidebar="menu-button"' }, { file: 'packages/design-system/src/components/Sidebar/sidebar.tsx', text: 'data-sidebar="menu-item"' }],
   },
   {
-    id: 'toolbar-field-action-gap',
-    kind: 'field-group-gap',
-    text: '工具列裡搜尋框 / 下拉這類可壓縮項目 ↔ 緊接在後的操作群(包著按鈕的那一組;欄位後面單一個緊貼的按鈕是欄位自己的動作,不算):間距至少一個 loose',
+    id: 'compressible-action-gap',
+    kind: 'compressible-action-gap',
+    text: '列裡可壓縮的項目(搜尋框 / 下拉)↔ 它後面第一個看得見的操作(按鈕 / 連結,單一顆也算):間距至少一個 loose',
     spec: 'packages/design-system/src/patterns/action-bar/action-bar.spec.md',
     section: '搜尋框 / 標題',
-    quote: '| 搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(16px)',
-    // 可壓縮項目 = 能打字的欄位與下拉(role=combobox);DS 欄位的外框 = [data-field-mode];操作群 = 包著按鈕 / 連結、本身不是按鈕、沒有欄位的那一組
+    quote: '| 搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(16px);標題列在 `ChromeHeader`(`gap-2`)裡時標題補 `margin-inline-end` 到 loose,標題在按鈕前一個 loose 才截斷 |',
+    see: [
+      { spec: 'packages/design-system/src/patterns/action-bar/action-bar.spec.md', section: '搜尋框 / 標題', quote: '**搜尋框與標題是「可壓縮的項目」的兩例**' },
+    ],
+    // 可壓縮的項目 = 能打字的欄位與下拉(role=combobox;DS 欄位的外框 = [data-field-mode]);操作 = 按鈕 / 連結。
+    // 判的是「項目行尾 → 後面第一個看得見的操作行首」這段距離,操作有沒有包一層、是單一顆還是一組都不影響。
+    // 標題那一半(BL-NEW-2):量具已支援(對照表這一列加 titleSelect 就量),還沒加進來 —— DS 範例 AppShell 側欄 / aside 的 ChromeHeader
+    // 「標題 + 關閉」量到 8 < 16,要先判「只有 × 算不算操作群」(header-canonical.spec.md「5. Title typography」B 家族標題列「標題 + 右側操作」),
+    // 而補外距會改 DS 範例畫面(work-process.md「每一包」第 1 點:停下回報)
     fieldSelect: 'input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], [role="searchbox"], [role="combobox"]',
     fieldRootSelect: '[data-field-mode]',
     actionSelect: 'button, [role="button"], a[href]',
@@ -151,12 +165,12 @@ export function buildUiGeometryContract() {
     const where = `來源表「${src.id}」`
     const base = { id: src.id, kind: src.kind, text: src.text, spec: citeOf(src), quote: src.quote }
     if (src.see) base.see = src.see.map((s) => ({ spec: citeOf(s), quote: s.quote }))
-    for (const marker of [...(src.markers ?? []), ...(src.targets ?? []).map((t) => t.marker)]) requireMarker(marker, where)
+    for (const marker of [...(src.markers ?? []), ...(src.targets ?? []).map((t) => t.marker).filter(Boolean)]) requireMarker(marker, where)
     if (src.kind === 'radius') return base
     if (src.kind === 'box-height-token') {
       const token = oneToken(src.quote, where)
       requireTokenDefined(token, where)
-      return { ...base, token, targets: src.targets.map(({ select, part }) => (part ? { select, part } : { select })) }
+      return { ...base, token, targets: src.targets.map(({ select, part, bar }) => ({ select, ...(part ? { part } : {}), ...(bar ? { bar: true } : {}) })) }
     }
     if (src.kind === 'row-height-tier') {
       const meta = readComponentMeta(read(src.sizesFrom.file), { exportName: src.sizesFrom.exportName })
@@ -170,10 +184,10 @@ export function buildUiGeometryContract() {
       const minToken = oneToken(src.see[src.minTokenFrom - 1].quote, where)
       return { ...base, select: src.select, tiers, minToken, sizesFrom: `${src.sizesFrom.file} ${src.sizesFrom.exportName}.sizes` }
     }
-    if (src.kind === 'field-group-gap') {
+    if (src.kind === 'compressible-action-gap') {
       const token = oneToken(src.quote, where)
       requireTokenDefined(token, where)
-      return { ...base, token, fieldSelect: src.fieldSelect, fieldRootSelect: src.fieldRootSelect, actionSelect: src.actionSelect }
+      return { ...base, token, fieldSelect: src.fieldSelect, fieldRootSelect: src.fieldRootSelect, ...(src.titleSelect ? { titleSelect: src.titleSelect } : {}), actionSelect: src.actionSelect }
     }
     throw new ContractSourceError(`${where}:kind ${src.kind} 不認得`)
   })

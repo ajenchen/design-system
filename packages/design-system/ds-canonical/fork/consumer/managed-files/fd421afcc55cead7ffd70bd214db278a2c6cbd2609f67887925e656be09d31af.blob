@@ -737,9 +737,9 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
   }
   if (cell.mode.closedNetwork) {
     // BL-576 第 8 點後半:這一格宣告了 closedNetwork、沒宣告 playwrightBrowserMirror(writeRegistryConfig 不寫它)→ 同一支 checker
-    //(setup:all 裡那一次,或照跑的 governance:check)必須指名「a11y 沒有任何地方在量」,不得靜默
+    //(setup:all 裡那一次,或照跑的 governance:check)必須指名「a11y 的瀏覽器量測只能靠每台機器自己的 Chrome / Edge」,不得靜默
     const named = [setup?.output, ...governanceOutputs].some((output) => String(output ?? '').includes(A11Y_NOT_MEASURED_RULE))
-    if (named) cell.note(`(${label})governance:check 指名 ${A11Y_NOT_MEASURED_RULE}(封閉網路、沒宣告內部瀏覽器鏡像 = a11y 沒有任何地方在量)`)
+    if (named) cell.note(`(${label})governance:check 指名 ${A11Y_NOT_MEASURED_RULE}(封閉網路、沒宣告內部瀏覽器鏡像 = a11y 的瀏覽器量測只能靠每台機器自己的 Chrome / Edge)`)
     else cell.fail(`(${label})宣告了 closedNetwork、沒宣告 playwrightBrowserMirror,setup:all 與 governance:check 的輸出卻都沒有 ${A11Y_NOT_MEASURED_RULE}(a11y 沒人量被靜默)`)
   }
   if (cell.mode.closedNetwork) {

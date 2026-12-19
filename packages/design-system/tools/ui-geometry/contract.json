@@ -47,9 +47,19 @@
     {
       "id": "chrome-header-height",
       "kind": "box-height-token",
-      "text": "常駐頁首(ChromeHeader、AppShell 的頁首欄)總高 = 頁首高 token",
+      "text": "常駐頁首(ChromeHeader、AppShell 的頁首欄、橫排帶底線的手刻 <header>)總高 = 頁首高 token",
       "spec": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm",
       "quote": "**B 家族**:`h-[var(--chrome-header-height)]`",
+      "see": [
+        {
+          "spec": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#7. Element contract",
+          "quote": "ChromeHeader 內部用 `<header>` element(非 `<div>`)"
+        },
+        {
+          "spec": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm",
+          "quote": "**總高含 1px 底線**"
+        }
+      ],
       "token": "--chrome-header-height",
       "targets": [
         {
@@ -58,6 +68,10 @@
         },
         {
           "select": "[data-app-shell-header] > :not([data-slot=\"chrome-header\"]):not(:has([data-slot=\"chrome-header\"]))"
+        },
+        {
+          "select": "header:not([data-slot=\"chrome-header\"]):not([data-slot=\"surface-header\"]):not(:has([data-slot=\"chrome-header\"])):not([data-app-shell-header] > *)",
+          "bar": true
         }
       ]
     },
@@ -96,11 +110,17 @@
       "sizesFrom": "packages/design-system/src/components/Sidebar/sidebar.tsx sidebarMeta.sizes"
     },
     {
-      "id": "toolbar-field-action-gap",
-      "kind": "field-group-gap",
-      "text": "工具列裡搜尋框 / 下拉這類可壓縮項目 ↔ 緊接在後的操作群(包著按鈕的那一組;欄位後面單一個緊貼的按鈕是欄位自己的動作,不算):間距至少一個 loose",
+      "id": "compressible-action-gap",
+      "kind": "compressible-action-gap",
+      "text": "列裡可壓縮的項目(搜尋框 / 下拉)↔ 它後面第一個看得見的操作(按鈕 / 連結,單一顆也算):間距至少一個 loose",
       "spec": "packages/design-system/src/patterns/action-bar/action-bar.spec.md#搜尋框 / 標題",
-      "quote": "| 搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(16px)",
+      "quote": "| 搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(16px);標題列在 `ChromeHeader`(`gap-2`)裡時標題補 `margin-inline-end` 到 loose,標題在按鈕前一個 loose 才截斷 |",
+      "see": [
+        {
+          "spec": "packages/design-system/src/patterns/action-bar/action-bar.spec.md#搜尋框 / 標題",
+          "quote": "**搜尋框與標題是「可壓縮的項目」的兩例**"
+        }
+      ],
       "token": "--layout-space-loose",
       "fieldSelect": "input:not([type]), input[type=\"text\"], input[type=\"search\"], input[type=\"email\"], input[type=\"url\"], input[type=\"tel\"], input[type=\"number\"], [role=\"searchbox\"], [role=\"combobox\"]",
       "fieldRootSelect": "[data-field-mode]",

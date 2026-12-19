@@ -39,7 +39,7 @@
 //     · 少的是本機的 a11y 量具:有 GitHub 時產品 repo 的 Verify consumer(.github/workflows/audit.yml)照常在 CI 量;
 //       沒有 GitHub 的封閉網路(BL-576 第 6 點)沒有別處替它量 —— 宣告 playwrightBrowserMirror(公司內部、照 Playwright CDN 路徑排的鏡像)
 //       後,本檔以 PLAYWRIGHT_DOWNLOAD_HOST 交給安裝程式(使用者自己設的同名變數照舊剝掉,來源只認提交的設定檔),裝完照舊讀回確切版本;
-//       沒宣告時 governance:check 列 GOV-A11Y-COVERAGE-001「a11y 的瀏覽器量測沒有任何地方在量」(npm-registry-mirror.mjs a11yNotMeasuredNotice),
+//       沒宣告時 governance:check 列 GOV-A11Y-COVERAGE-001「a11y 的瀏覽器量測只能靠每台機器自己裝好的 Chrome / Edge」(npm-registry-mirror.mjs a11yNotMeasuredNotice),
 //       audit:a11y 印「沒量到」、只量四條靜態規則(audit-consumer-a11y.mjs browserMeasurementPlan)。
 //       本機要量就照提醒補裝(給人看的說明在範本 docs/05-troubleshooting.md「Playwright 瀏覽器」)。
 //   Linux 上 setup 另裝 Chromium 要的系統函式庫(要 root / sudo),讓讀回 `--version` 的結果代表「起得來」;

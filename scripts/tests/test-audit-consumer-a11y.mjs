@@ -51,7 +51,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, playwrightExecutableRelativePaths } from '../lib/playwright-runtime.mjs'
 import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift } from '../generators/ui-geometry-contract.mjs'
-import { UI_GEOMETRY_PROBE, describeUiGeometryViolation, judgeUiGeometry, loadUiGeometryContract, validateUiGeometryContract } from '../../packages/design-system/tools/ui-geometry/index.mjs'
+import { UI_GEOMETRY_PROBE, describeUiGeometryViolation, judgeCompressibleGap, judgeUiGeometry, loadUiGeometryContract, validateUiGeometryContract } from '../../packages/design-system/tools/ui-geometry/index.mjs'
 import {
   A11Y_DEBT_BASELINE_PATH,
   DS_DEV_WARNING_CLAIMS_PATH,
@@ -1081,7 +1081,8 @@ async function runUiGeometryDecisionTable() {
   assert.throws(broken((c) => { c.rules.push({ ...c.rules[1] }) }), /id 重複/)
   assert.throws(broken((c) => { c.rules[1].kind = 'pixel-diff' }), /kind 不認得/)
   assert.throws(broken((c) => { c.rules.push({ ...c.rules[0], id: 'radius-two' }) }), /radius 那一列必須正好一列/)
-  assert.throws(broken((c) => { delete c.rules.find((rule) => rule.kind === 'field-group-gap').token }), /token 不對/)
+  assert.throws(broken((c) => { delete c.rules.find((rule) => rule.kind === 'compressible-action-gap').token }), /token 不對/)
+  assert.throws(broken((c) => { c.rules.find((rule) => rule.kind === 'compressible-action-gap').titleSelect = ' ' }), /titleSelect 是空的/)
 
   // ── 判定表 ──
   const ids = (measured, extra = {}) => judgeUiGeometry({ ...geometryResult(measured), ...extra }, contract).violations.map((violation) => violation.id)
@@ -1098,10 +1099,19 @@ async function runUiGeometryDecisionTable() {
   assert.deepEqual(ids(row(40)), ['sidebar-row-height'], '側欄列 40(h-10)不是任何一檔 → 紅')
   assert.deepEqual(ids(row(52, { multiLine: true })), [], '有說明 / 折行的列不在這一條')
   assert.deepEqual(ids(row(40, { allowedPx: tiers.map((tier) => ({ ...tier, px: Math.max(tier.px, 40) })) })), [], '大頭像把列撐到 40(--item-row-min-h)→ 綠')
-  const gap = (px, minPx = 16) => ({ 'toolbar-field-action-gap': [{ field: el({ tag: 'div', w: 320, h: 32 }), group: el({ tag: 'div', w: 180, h: 32, label: '匯出 新增' }), gap: px, minPx }] })
-  assert.deepEqual(ids(gap(16)), [], '欄位到操作群 16 = loose → 綠')
+  // 可壓縮的項目 ↔ 後面第一個操作(量具量的是「項目行尾 → 第一顆看得見的按鈕 / 連結行首」;按鈕有沒有包一層由真瀏覽器那一份判定表驗,
+  // scripts/gates/browser/radius-usage-invariant.mjs --selftest ④)
+  const gap = (px, over = {}) => ({ 'compressible-action-gap': [{ kind: 'field', field: el({ tag: 'div', w: 320, h: 32 }), group: el({ tag: 'button', w: 96, h: 32, label: '新增任務' }), gap: px, minPx: 16, framed: false, attached: false, ...over }] })
+  assert.deepEqual(ids(gap(16)), [], '搜尋框到「新增任務」16 = loose → 綠')
   assert.deepEqual(ids(gap(15.6)), [], '容差 0.5 內 → 綠')
-  assert.deepEqual(ids(gap(4)), ['toolbar-field-action-gap'], 'gap-1(4px)< loose → 紅')
+  assert.deepEqual(ids(gap(4)), ['compressible-action-gap'], '搜尋框到單一顆「新增任務」gap-1(4px)< loose → 紅(user 2026-09-16 原話那一型)')
+  assert.deepEqual(ids(gap(0)), ['compressible-action-gap'], '緊貼(0)但不是拼成一條的相連組 → 紅')
+  assert.deepEqual(ids(gap(4, { framed: true })), [], '共用一個畫出來的外框(對話輸入列:框在外層、欄位無框)→ 那顆是欄位自己的動作,不判')
+  assert.deepEqual(ids(gap(0, { attached: true })), [], '拼成一條的相連組(相接、兩邊有框、相接側方角)→ 不判')
+  assert.deepEqual(ids(gap(8, { submits: true })), [], '送出鈕送出的就是這個欄位的表單(對話輸入列 / 邀請列)→ 不判')
+  assert.deepEqual(ids(gap(8, { kind: 'title', framed: true, attached: true, submits: true })), ['compressible-action-gap'], '標題沒有外框也不是表單欄位:三種性質都不適用,只看距離 → 8 < 16 紅')
+  assert.deepEqual(ids(gap(16, { kind: 'title' })), [], '頁首標題補了行尾外距(gap-2 + 8)= 16 → 綠')
+  assert.equal(judgeCompressibleGap({ kind: 'field', gap: 4, minPx: 16 }), true, '純函式直接呼叫也一樣')
   const rounded = (over) => ({ tag: 'section', role: null, cls: 'rounded-lg', corners: ['8px', '8px', '8px', '8px'], w: 600, h: 200, surface: false, tooltip: false, clip: false, inherit: false, ...over })
   assert.deepEqual(judgeUiGeometry({ ...geometryResult(), radius: [rounded()] }, contract).violations.map((v) => v.id), ['radius-r3'], '一般區塊 rounded-lg → radius-r3')
   assert.deepEqual(judgeUiGeometry({ ...geometryResult(), radius: [rounded({ surface: true })] }, contract).violations, [], '浮層外殼 8px → 綠')
