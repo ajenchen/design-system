@@ -28360,7 +28360,6 @@
       "oldIds": [],
       "kind": "consumer-report",
       "status": "open",
-      "askUser": true,
       "rootCause": "narrow-width-reflow-baseline-undefined",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「你有確保檢查永遠自動會是收斂到極致但又能舉一反三囊括所有 UI/UX 且是最有效率的最佳實務嗎？」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」;題目進協調者這一版最後一次的決策清單)",
@@ -28375,7 +28374,8 @@
         "一手來源:WCAG 2.1 Understanding 1.4.10 https://www.w3.org/WAI/WCAG21/Understanding/reflow.html「Vertical scrolling content at a width equivalent to 320 CSS pixels.」「Except for parts of the content which require two-dimensional layout for usage or meaning.」。只有一個世界級來源,出題前要再補至少兩家設計系統的一手做法(M8 / M26)。",
         "2026-12-19 標題改白話前的原標題:DS 沒定產品支援的最窄寬度與並排內容放不下時怎麼降級:width-container.spec.md:34「要不要另外處理窄螢幕是產品的事」、AppShell 的 Main 最小寬由產品給、放不下整個殼水平捲動;產品兩欄寫死 w-1/2 窄寬不降級沒有任何檢查(workspace ENG-32 二④4)",
         "2026-12-19 四道篩重跑:(2) Atlassian 響應式格線、IBM Carbon 格線都是窄了就減少欄數,一致 —— 不是選擇題;原「整個外框放不下時左右捲動」的決定不動;門檻【AI 推導】每塊至少 240(= 側欄 / 右側面板最小寬,sidebar.spec.md:683)",
-        "2026-12-19 標題改成決策頁問句前的原標題:DS 沒定畫面變窄、左右兩塊放不下時怎麼辦:規格寫「窄螢幕是產品的事」,產品把兩欄寫死各占一半,窄的時候硬擠也沒有任何檢查"
+        "2026-12-19 標題改成決策頁問句前的原標題:DS 沒定畫面變窄、左右兩塊放不下時怎麼辦:規格寫「窄螢幕是產品的事」,產品把兩欄寫死各占一半,窄的時候硬擠也沒有任何檢查",
+        "2026-12-19 user 在決策頁(dec168i)BL-724 留言「上下排可以，gap會維持對嗎？」(04:54);該題「要你回」寫「可以就回「上下排 可以」;240 不對就說要多少」—— 核准範圍 = 放不下就上下排、每塊至少 240、看放兩塊的那一區自己的寬。間距問句的答案:會維持,並排時左右空 16、上下排時上下空 16(layoutSpace.css「--layout-space-loose:  16px;」預設;改前圖左右兩塊框線間 34 / 2、改後圖上下兩塊框線間 34 / 2,兩向一致),已在留言串回答。新頁 dec168k 該題數字照間距 16 重算(門檻 240 + 16 + 240 = 496)"
       ],
       "verifiedAt": "2f991b841",
       "source": [
@@ -28385,6 +28385,14 @@
           "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息",
           "goal": {
             "notTaken": "問一個詞的意思,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-19",
+          "quote": "上下排可以，gap會維持對嗎？",
+          "ref": "決策頁 artifact 05aaace8-1d6f-446f-ba1a-60f7f47aa718 留言串 2cf1689c-2e94-49db-846b-25d06f9229ad(錨在 BL-724「為什麼不用你選」段)",
+          "goal": {
+            "notTaken": "核准一題決策並問間距,不是長期目標"
           }
         }
       ]
