@@ -425,7 +425,33 @@
       "ci": {
         "runId": "47770594392",
         "firstReadback": "failure",
-        "rounds": 3
+        "rounds": 3,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "verify-authority-candidate",
+              "jobName": "Verify authority candidate without credentials",
+              "step": "Install and audit candidate with the protected-base lock-bound npm runtime"
+            },
+            {
+              "job": "verify-browser-overlay",
+              "jobName": "Verify browser(overlay + theme gates) (b)",
+              "step": "Overlay and theme invariants (browser, part b)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -517,7 +543,18 @@
       "ci": {
         "runId": "47801658351",
         "firstReadback": "failure",
-        "rounds": 1
+        "rounds": 1,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "verify-authority-candidate",
+              "jobName": "Verify authority candidate without credentials",
+              "step": "Install and audit candidate with the protected-base lock-bound npm runtime"
+            }
+          ]
+        }
       }
     },
     {
@@ -868,7 +905,28 @@
       "ci": {
         "runId": "47986541857",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Governance control-plane suites"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -1289,7 +1347,38 @@
       "ci": {
         "runId": "48010296584",
         "firstReadback": "failure",
-        "rounds": 2
+        "rounds": 2,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (0/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (4/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-range-latest",
+              "jobName": "Verify browser(range-latest dependencies)",
+              "step": "Source-harness gates on range-latest dependencies (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build)",
+              "step": "Focused governance and release SSOT checks"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -2438,7 +2527,58 @@
       "ci": {
         "runId": "48395683119",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (0/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (1/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (2/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (3/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (4/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (5/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-field-dialog-steps",
+              "jobName": "Verify browser(field, dialog and steps gates + changed-component visual audit) (a)",
+              "step": "Field and dialog invariants (browser)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -2827,7 +2967,53 @@
       "ci": {
         "runId": "48469919164",
         "firstReadback": "failure",
-        "rounds": 5
+        "rounds": 5,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (0/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (1/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (2/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (3/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (4/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (5/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -3103,7 +3289,11 @@
       "ci": {
         "runId": "48584607442",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "unmeasured",
+          "reason": "run 48584607442 第 1 次跑的 job 清單:2 個 job 還沒跑完"
+        }
       }
     },
     {
@@ -3255,7 +3445,12 @@
       "ci": {
         "runId": "48614895813",
         "firstReadback": "success",
-        "rounds": 1
+        "rounds": 1,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": []
+        }
       }
     },
     {
@@ -3849,7 +4044,68 @@
       "ci": {
         "runId": "48791892221",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"
+            },
+            {
+              "job": "verify-authority-candidate",
+              "jobName": "Verify authority candidate without credentials",
+              "step": "Execute protected-base governance policy against candidate data"
+            },
+            {
+              "job": "verify-browser-a11y",
+              "jobName": "Verify browser(a11y axe baseline gate) (0/2)",
+              "step": "Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)"
+            },
+            {
+              "job": "verify-browser-a11y",
+              "jobName": "Verify browser(a11y axe baseline gate) (1/2)",
+              "step": "Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)"
+            },
+            {
+              "job": "verify-browser-calendar-month",
+              "jobName": "Verify browser(calendar month skeleton gate) (0/3)",
+              "step": "Calendar toolbar parts invariant (browser)"
+            },
+            {
+              "job": "verify-browser-cursor",
+              "jobName": "Verify browser(docs race + virtual cursor + devmode)",
+              "step": "Docs race, virtual cursor and Devmode gates (browser)"
+            },
+            {
+              "job": "verify-browser-focus-inputs",
+              "jobName": "Verify browser(focus, drag, date picker and link input gates) (c)",
+              "step": "Menu, hover reveal, pointer focus and shell invariants (browser)"
+            },
+            {
+              "job": "verify-fresh-consumer",
+              "jobName": "Verify fresh consumer(packed release → mirror install → setup:all → build)",
+              "step": "Dogfood prepublish(packed DS → fresh unpinned consumer install → vite build)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build)",
+              "step": "Verify the shipped Storybook manifest"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -4179,7 +4435,33 @@
       "ci": {
         "runId": "48819974653",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-browser-calendar-month",
+              "jobName": "Verify browser(calendar month skeleton gate) (0/3)",
+              "step": "Calendar toolbar parts invariant (browser)"
+            },
+            {
+              "job": "verify-browser-layout-edges",
+              "jobName": "Verify browser(layout body edges sweep) (0/4)",
+              "step": "Layout body edges sweep —— 每個容器的「最後一個東西 → 容器底」照規則 4(browser,全 story + 點開浮層)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -4661,7 +4943,93 @@
       "ci": {
         "runId": "48956254584",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Governance control-plane suites"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(0/6)",
+              "step": "Replay blocking hooks over the DS tree(BL-279)"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(0/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(1/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-authority-candidate",
+              "jobName": "Verify authority candidate without credentials",
+              "step": "Verify all other privileged closure changes structurally"
+            },
+            {
+              "job": "verify-browser-datatable-pinned",
+              "jobName": "Verify browser(DataTable pinned wheel ratio gate)",
+              "step": "Build the reference (main) Storybook the blank ratio compares against"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (0/6)",
+              "step": "Build the reference (main) Storybook the pixel baseline compares against"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (1/6)",
+              "step": "Build the reference (main) Storybook the pixel baseline compares against"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (2/6)",
+              "step": "Build the reference (main) Storybook the pixel baseline compares against"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (3/6)",
+              "step": "Build the reference (main) Storybook the pixel baseline compares against"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (4/6)",
+              "step": "Build the reference (main) Storybook the pixel baseline compares against"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (5/6)",
+              "step": "Build the reference (main) Storybook the pixel baseline compares against"
+            },
+            {
+              "job": "verify-browser-datatable",
+              "jobName": "Verify browser(DataTable pixel gates) (b)",
+              "step": "Build the reference (main) Storybook the blank ratio compares against"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build)",
+              "step": "Focused governance and release SSOT checks"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -5264,7 +5632,68 @@
       "ci": {
         "runId": "49010005778",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-authority-candidate",
+              "jobName": "Verify authority candidate without credentials",
+              "step": "Verify all other privileged closure changes structurally"
+            },
+            {
+              "job": "verify-browser-a11y",
+              "jobName": "Verify browser(a11y axe baseline gate) (0/2)",
+              "step": "Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (0/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (1/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (2/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (3/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (4/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (5/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -5385,7 +5814,33 @@
       "ci": {
         "runId": "49222774287",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -5555,7 +6010,18 @@
       "ci": {
         "runId": "49331633863",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "verify-authority-candidate",
+              "jobName": "Verify authority candidate without credentials",
+              "step": "Execute protected-base governance policy against candidate data"
+            }
+          ]
+        }
       }
     },
     {
@@ -5909,7 +6375,28 @@
       "ci": {
         "runId": "49411655405",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-browser-agent",
+              "jobName": "Verify browser(agent demo + toolbar + detached anchor) (b)",
+              "step": "Data toolbar and detached anchor gates (browser)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -6059,7 +6546,23 @@
       "ci": {
         "runId": "49486621687",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -7357,7 +7860,43 @@
       "ci": {
         "runId": "49618034074",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(0/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-authority-candidate",
+              "jobName": "Verify authority candidate without credentials",
+              "step": "Execute protected-base governance policy against candidate data"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Registered test scripts nothing was running"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -8355,7 +8894,28 @@
       "ci": {
         "runId": "49687256901",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Static gates that used to run only nightly"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -8921,7 +9481,18 @@
       "ci": {
         "runId": "49730870440",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "verify-authority-candidate",
+              "jobName": "Verify authority candidate without credentials",
+              "step": "Install and audit candidate with the protected-base lock-bound npm runtime"
+            }
+          ]
+        }
       }
     },
     {
@@ -9497,7 +10068,93 @@
       "ci": {
         "runId": "49774180772",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (1/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (2/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (4/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (5/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (0/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (1/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (2/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (3/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (4/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (5/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-overlay",
+              "jobName": "Verify browser(overlay + theme gates) (b)",
+              "step": "Overlay and theme invariants (browser, part b)"
+            },
+            {
+              "job": "verify-browser-range-latest",
+              "jobName": "Verify browser(range-latest dependencies)",
+              "step": "Source-harness gates on range-latest dependencies (browser)"
+            },
+            {
+              "job": "verify-browser-control-groups",
+              "jobName": "Verify browser(virtual cursor + form validation control groups) (b)",
+              "step": "Labels override channel — judgment + control groups (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Registered test scripts nothing was running"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -10053,7 +10710,103 @@
       "ci": {
         "runId": "49777724142",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-browser-datatable-perception",
+              "jobName": "Verify browser(DataTable perception gates)",
+              "step": "DataTable perception + handle gates (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (1/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (2/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (4/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (5/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (0/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (1/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (2/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (3/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (4/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (5/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-overlay",
+              "jobName": "Verify browser(overlay + theme gates) (b)",
+              "step": "Overlay and theme invariants (browser, part b)"
+            },
+            {
+              "job": "verify-browser-range-latest",
+              "jobName": "Verify browser(range-latest dependencies)",
+              "step": "Source-harness gates on range-latest dependencies (browser)"
+            },
+            {
+              "job": "verify-browser-control-groups",
+              "jobName": "Verify browser(virtual cursor + form validation control groups) (b)",
+              "step": "Labels override channel — judgment + control groups (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Registered test scripts nothing was running"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -10469,7 +11222,11 @@
       "ci": {
         "runId": "153425280867",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "unmeasured",
+          "reason": "讀不到 run 153425280867(HTTP 404;過期或沒有權限)"
+        }
       }
     },
     {
@@ -11326,7 +12083,88 @@
       "ci": {
         "runId": "49810753845",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Governance control-plane suites"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(0/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(1/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(2/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (0/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (1/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (2/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (3/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (4/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (5/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-fresh-consumer",
+              "jobName": "Verify fresh consumer(packed release → setup:all → build) (https-open, fresh)",
+              "step": "Shared registry install verification(one mode × one round)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Registered test scripts nothing was running"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -11861,7 +12699,53 @@
       "ci": {
         "runId": "49837526090",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Governance control-plane suites"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(0/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(1/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(2/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Registered test scripts nothing was running"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -12406,7 +13290,33 @@
       "ci": {
         "runId": "49846361118",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Registered test scripts nothing was running"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -12960,7 +13870,143 @@
       "ci": {
         "runId": "49907116669",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(0/6)",
+              "step": "Replay blocking hooks over the DS tree(BL-279)"
+            },
+            {
+              "job": "verify-browser-interaction",
+              "jobName": "Verify browser(component + interaction gates) (b)",
+              "step": "AppShell, menu keyboard, disabled reason, calendar header and pagination invariants (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-handles",
+              "jobName": "Verify browser(DataTable handles + dpr1 perception) (a)",
+              "step": "DataTable multi-sort + dpr1 perception gates (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-perception",
+              "jobName": "Verify browser(DataTable perception gates)",
+              "step": "DataTable perception + handle gates (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (0/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (1/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (2/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (3/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable",
+              "jobName": "Verify browser(DataTable pixel gates) (a)",
+              "step": "DataTable pixel invariants (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (0/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (1/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (2/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (3/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (4/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (5/6)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-focus-inputs",
+              "jobName": "Verify browser(focus, drag, date picker and link input gates) (c)",
+              "step": "Menu, hover reveal, pointer focus and shell invariants (browser)"
+            },
+            {
+              "job": "verify-browser-overlay",
+              "jobName": "Verify browser(overlay + theme gates) (b)",
+              "step": "Overlay and theme invariants (browser, part b)"
+            },
+            {
+              "job": "verify-browser-range-latest",
+              "jobName": "Verify browser(range-latest dependencies)",
+              "step": "Source-harness gates on range-latest dependencies (browser)"
+            },
+            {
+              "job": "verify-browser-tree-navigation",
+              "jobName": "Verify browser(TreeView keyboard + step navigation + toast placement) (b)",
+              "step": "Layer order + Coachmark corner (browser)"
+            },
+            {
+              "job": "verify-browser-control-groups",
+              "jobName": "Verify browser(virtual cursor + form validation control groups) (b)",
+              "step": "Labels override channel — judgment + control groups (browser)"
+            },
+            {
+              "job": "verify-fresh-consumer",
+              "jobName": "Verify fresh consumer(packed release → setup:all → build) (http-closed, upgrade)",
+              "step": "Shared registry install verification(one mode × one round)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Registered test scripts nothing was running"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -13511,7 +14557,68 @@
       "ci": {
         "runId": "49951656755",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Governance control-plane suites"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(2/6)",
+              "step": "Replay blocking hooks over the DS tree(BL-279)"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(0/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(1/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(2/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-browser-layout",
+              "jobName": "Verify browser(layout spacing and density gates) (a)",
+              "step": "Layout spacing and density invariants (browser)"
+            },
+            {
+              "job": "verify-fresh-consumer",
+              "jobName": "Verify fresh consumer(packed release → setup:all → build) (http-closed, upgrade)",
+              "step": "Shared registry install verification(one mode × one round)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Static gates that used to run only nightly"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -14064,7 +15171,58 @@
       "ci": {
         "runId": "49957306521",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Governance control-plane suites"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(2/6)",
+              "step": "Replay blocking hooks over the DS tree(BL-279)"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(0/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(1/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(2/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-browser-layout",
+              "jobName": "Verify browser(layout spacing and density gates) (a)",
+              "step": "Layout spacing and density invariants (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Static gates that used to run only nightly"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -14635,7 +15793,63 @@
       "ci": {
         "runId": "49960124029",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Governance control-plane suites"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(2/6)",
+              "step": "Replay blocking hooks over the DS tree(BL-279)"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(0/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(1/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(2/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-browser-layout",
+              "jobName": "Verify browser(layout spacing and density gates) (a)",
+              "step": "Layout spacing and density invariants (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Static gates that used to run only nightly"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -15190,7 +16404,68 @@
       "ci": {
         "runId": "49967371502",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Governance control-plane suites"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(2/6)",
+              "step": "Replay blocking hooks over the DS tree(BL-279)"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(0/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(1/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(2/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (3/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-layout",
+              "jobName": "Verify browser(layout spacing and density gates) (a)",
+              "step": "Layout spacing and density invariants (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Static gates that used to run only nightly"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -15743,7 +17018,33 @@
       "ci": {
         "runId": "49973544844",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (3/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Focused governance and release SSOT checks"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -16295,7 +17596,23 @@
       "ci": {
         "runId": "49979309252",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Focused governance and release SSOT checks"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -16620,7 +17937,23 @@
       "ci": {
         "runId": "49984041308",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Registered test scripts nothing was running"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -17175,7 +18508,28 @@
       "ci": {
         "runId": "49986529271",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (3/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -17730,7 +19084,12 @@
       "ci": {
         "runId": "49993570117",
         "firstReadback": "success",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": []
+        }
       }
     },
     {
@@ -18287,7 +19646,12 @@
       "ci": {
         "runId": "49996630577",
         "firstReadback": "success",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": []
+        }
       }
     },
     {
@@ -18867,7 +20231,12 @@
       "ci": {
         "runId": "50008954315",
         "firstReadback": "success",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": []
+        }
       }
     },
     {
@@ -19447,7 +20816,28 @@
       "ci": {
         "runId": "50015529091",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-fresh-consumer",
+              "jobName": "Verify fresh consumer(packed release → setup:all → build) (http-closed, upgrade)",
+              "step": "Isolation self-check"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -20009,7 +21399,48 @@
       "ci": {
         "runId": "50025969255",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (2/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (3/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (4/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (5/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -20570,7 +22001,43 @@
       "ci": {
         "runId": "50049847487",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (2/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (3/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (4/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (5/6)",
+              "step": "DataTable pixel baseline gate (browser)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -21132,7 +22599,18 @@
       "ci": {
         "runId": "50074915326",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -21696,7 +23174,28 @@
       "ci": {
         "runId": "50079800496",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Registered test scripts nothing was running"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -22286,7 +23785,28 @@
       "ci": {
         "runId": "50116041794",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Focused governance and release SSOT checks"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -22876,7 +24396,28 @@
       "ci": {
         "runId": "50126798998",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-browser-film",
+              "jobName": "Verify browser(product film skill real capture + media self-tests)",
+              "step": "Product film skill real capture (browser)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -23423,7 +24964,12 @@
       "ci": {
         "runId": "50135974279",
         "firstReadback": "success",
-        "rounds": 1
+        "rounds": 1,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": []
+        }
       }
     },
     {
@@ -23968,7 +25514,12 @@
       "ci": {
         "runId": "50146516528",
         "firstReadback": "success",
-        "rounds": 1
+        "rounds": 1,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": []
+        }
       }
     },
     {
@@ -24531,7 +26082,12 @@
       "ci": {
         "runId": "50154285194",
         "firstReadback": "success",
-        "rounds": 1
+        "rounds": 1,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": []
+        }
       }
     },
     {
@@ -25077,7 +26633,12 @@
       "ci": {
         "runId": "50161854556",
         "firstReadback": "success",
-        "rounds": 1
+        "rounds": 1,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": []
+        }
       }
     },
     {
@@ -25695,7 +27256,11 @@
       "ci": {
         "runId": "50179137712",
         "firstReadback": "failure",
-        "rounds": 2
+        "rounds": 2,
+        "firstFailures": {
+          "state": "unmeasured",
+          "reason": "首輪記 failure,但 run 50179137712 第 1 次跑沒有 conclusion = failure 的 job —— 記的 runId 不是首輪那一輪(或紅在逾時 / 取消)"
+        }
       }
     },
     {
@@ -26249,7 +27814,12 @@
       "ci": {
         "runId": "50185810325",
         "firstReadback": "success",
-        "rounds": 1
+        "rounds": 1,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": []
+        }
       }
     },
     {
@@ -26822,7 +28392,12 @@
       "ci": {
         "runId": "50191840224",
         "firstReadback": "success",
-        "rounds": 1
+        "rounds": 1,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": []
+        }
       }
     },
     {
@@ -27129,7 +28704,11 @@
       "ci": {
         "runId": "50201366490",
         "firstReadback": "failure",
-        "rounds": 2
+        "rounds": 2,
+        "firstFailures": {
+          "state": "unmeasured",
+          "reason": "首輪記 failure,但 run 50201366490 第 1 次跑沒有 conclusion = failure 的 job —— 記的 runId 不是首輪那一輪(或紅在逾時 / 取消)"
+        }
       }
     },
     {
@@ -27730,7 +29309,11 @@
       "ci": {
         "runId": "50209447466",
         "firstReadback": "failure",
-        "rounds": 2
+        "rounds": 2,
+        "firstFailures": {
+          "state": "unmeasured",
+          "reason": "首輪記 failure,但 run 50209447466 第 1 次跑沒有 conclusion = failure 的 job —— 記的 runId 不是首輪那一輪(或紅在逾時 / 取消)"
+        }
       }
     },
     {
@@ -28331,7 +29914,12 @@
       "ci": {
         "runId": "50214737820",
         "firstReadback": "success",
-        "rounds": 1
+        "rounds": 1,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": []
+        }
       }
     },
     {
@@ -28896,7 +30484,11 @@
       "ci": {
         "runId": "50250169465",
         "firstReadback": "failure",
-        "rounds": 3
+        "rounds": 3,
+        "firstFailures": {
+          "state": "unmeasured",
+          "reason": "首輪記 failure,但 run 50250169465 第 1 次跑沒有 conclusion = failure 的 job —— 記的 runId 不是首輪那一輪(或紅在逾時 / 取消)"
+        }
       }
     },
     {
@@ -29539,7 +31131,11 @@
       "ci": {
         "runId": "50262460580",
         "firstReadback": "failure",
-        "rounds": 2
+        "rounds": 2,
+        "firstFailures": {
+          "state": "unmeasured",
+          "reason": "首輪記 failure,但 run 50262460580 第 1 次跑沒有 conclusion = failure 的 job —— 記的 runId 不是首輪那一輪(或紅在逾時 / 取消)"
+        }
       }
     },
     {
@@ -30152,7 +31748,28 @@
       "ci": {
         "runId": "50282532561",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-browser-datatable-handles",
+              "jobName": "Verify browser(DataTable handles + dpr1 perception) (a)",
+              "step": "DataTable multi-sort + dpr1 perception gates (browser)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -30731,7 +32348,48 @@
       "ci": {
         "runId": "50288233054",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(3/6)",
+              "step": "Replay blocking hooks over the DS tree(BL-279)"
+            },
+            {
+              "job": "verify-browser-datatable-handles",
+              "jobName": "Verify browser(DataTable handles + dpr1 perception) (a)",
+              "step": "DataTable multi-sort + dpr1 perception gates (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-perception",
+              "jobName": "Verify browser(DataTable perception gates)",
+              "step": "DataTable perception + handle gates (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -31320,7 +32978,43 @@
       "ci": {
         "runId": "50294166088",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(3/6)",
+              "step": "Replay blocking hooks over the DS tree(BL-279)"
+            },
+            {
+              "job": "verify-browser-datatable-handles",
+              "jobName": "Verify browser(DataTable handles + dpr1 perception) (a)",
+              "step": "DataTable multi-sort + dpr1 perception gates (browser)"
+            },
+            {
+              "job": "verify-browser-film",
+              "jobName": "Verify browser(product film skill real capture + media self-tests)",
+              "step": "Product film skill real capture (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -31876,7 +33570,58 @@
       "ci": {
         "runId": "50340831184",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(3/6)",
+              "step": "Replay blocking hooks over the DS tree(BL-279)"
+            },
+            {
+              "job": "verify-browser-datatable-handles",
+              "jobName": "Verify browser(DataTable handles + dpr1 perception) (a)",
+              "step": "DataTable multi-sort + dpr1 perception gates (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-perception",
+              "jobName": "Verify browser(DataTable perception gates)",
+              "step": "DataTable perception + handle gates (browser)"
+            },
+            {
+              "job": "verify-browser-datatable",
+              "jobName": "Verify browser(DataTable pixel gates) (b)",
+              "step": "DataTable fast-scroll ratio gates (browser)"
+            },
+            {
+              "job": "verify-browser-film",
+              "jobName": "Verify browser(product film skill real capture + media self-tests)",
+              "step": "Product film skill real capture (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -32432,7 +34177,53 @@
       "ci": {
         "runId": "50347317898",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(3/6)",
+              "step": "Replay blocking hooks over the DS tree(BL-279)"
+            },
+            {
+              "job": "pack-release-candidate",
+              "jobName": "Pack release candidate(three .tgz + SHA512SUMS artifact)",
+              "step": "Dogfood prepublish(packed DS → fresh unpinned consumer install → vite build)"
+            },
+            {
+              "job": "verify-browser-datatable-handles",
+              "jobName": "Verify browser(DataTable handles + dpr1 perception) (a)",
+              "step": "DataTable multi-sort + dpr1 perception gates (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-perception",
+              "jobName": "Verify browser(DataTable perception gates)",
+              "step": "DataTable perception + handle gates (browser)"
+            },
+            {
+              "job": "verify-browser-film",
+              "jobName": "Verify browser(product film skill real capture + media self-tests)",
+              "step": "Product film skill real capture (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -32996,7 +34787,53 @@
       "ci": {
         "runId": "50351393931",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(3/6)",
+              "step": "Replay blocking hooks over the DS tree(BL-279)"
+            },
+            {
+              "job": "verify-browser-datatable-handles",
+              "jobName": "Verify browser(DataTable handles + dpr1 perception) (a)",
+              "step": "DataTable multi-sort + dpr1 perception gates (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-perception",
+              "jobName": "Verify browser(DataTable perception gates)",
+              "step": "DataTable perception + handle gates (browser)"
+            },
+            {
+              "job": "verify-browser-film",
+              "jobName": "Verify browser(product film skill real capture + media self-tests)",
+              "step": "Product film skill real capture (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -33680,7 +35517,43 @@
       "ci": {
         "runId": "50358138297",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(3/6)",
+              "step": "Replay blocking hooks over the DS tree(BL-279)"
+            },
+            {
+              "job": "verify-browser-datatable-handles",
+              "jobName": "Verify browser(DataTable handles + dpr1 perception) (a)",
+              "step": "DataTable multi-sort + dpr1 perception gates (browser)"
+            },
+            {
+              "job": "verify-browser-film",
+              "jobName": "Verify browser(product film skill real capture + media self-tests)",
+              "step": "Product film skill real capture (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -34055,7 +35928,43 @@
       "ci": {
         "runId": "50361953487",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(3/6)",
+              "step": "Replay blocking hooks over the DS tree(BL-279)"
+            },
+            {
+              "job": "verify-browser-datatable-handles",
+              "jobName": "Verify browser(DataTable handles + dpr1 perception) (a)",
+              "step": "DataTable multi-sort + dpr1 perception gates (browser)"
+            },
+            {
+              "job": "verify-browser-film",
+              "jobName": "Verify browser(product film skill real capture + media self-tests)",
+              "step": "Product film skill real capture (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -34645,7 +36554,48 @@
       "ci": {
         "runId": "50365870283",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(3/6)",
+              "step": "Replay blocking hooks over the DS tree(BL-279)"
+            },
+            {
+              "job": "verify-browser-a11y",
+              "jobName": "Verify browser(a11y axe baseline gate) (1/2)",
+              "step": "Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)"
+            },
+            {
+              "job": "verify-browser-film",
+              "jobName": "Verify browser(product film skill real capture + media self-tests)",
+              "step": "Product film skill real capture (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -35205,7 +37155,53 @@
       "ci": {
         "runId": "50372546715",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(3/6)",
+              "step": "Replay blocking hooks over the DS tree(BL-279)"
+            },
+            {
+              "job": "verify-browser-a11y",
+              "jobName": "Verify browser(a11y axe baseline gate) (1/2)",
+              "step": "Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)"
+            },
+            {
+              "job": "verify-browser-datatable-handles",
+              "jobName": "Verify browser(DataTable handles + dpr1 perception) (a)",
+              "step": "DataTable multi-sort + dpr1 perception gates (browser)"
+            },
+            {
+              "job": "verify-browser-film",
+              "jobName": "Verify browser(product film skill real capture + media self-tests)",
+              "step": "Product film skill real capture (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     },
     {
@@ -35960,7 +37956,23 @@
       "ci": {
         "runId": "50393262551",
         "firstReadback": "failure",
-        "rounds": null
+        "rounds": null,
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "verify-browser-datatable-handles",
+              "jobName": "Verify browser(DataTable handles + dpr1 perception) (a)",
+              "step": "DataTable multi-sort + dpr1 perception gates (browser)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
       }
     }
   ],
