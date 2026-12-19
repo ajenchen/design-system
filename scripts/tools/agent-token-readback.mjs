@@ -939,7 +939,7 @@ function stopsProblems(stops, where) {
 
 /**
  * 版預算(caps;規劃 2.C、步驟 C3):{ versions: { <版號>: { freshTokens, otherSharePercent, reason } }, default: { otherSharePercent, reason } | null }。
- * 開工由協調者手寫這一版的計畫值與理由(只有 caps 是手寫,merges 只由 --record 追加);寫不出依據的值寫 null(= 量不到,讀者記成一項發現,不當成沒超)。
+ * 開工由協調者手寫這一版的計畫值與理由(只有 caps 是手寫,merges 只由 --record 追加、--fill-sessions 只補舊紀錄的 coordinator.session);寫不出依據的值寫 null(= 量不到,讀者記成一項發現,不當成沒超)。
  */
 export function capsProblems(caps) {
   if (caps === undefined) return []
