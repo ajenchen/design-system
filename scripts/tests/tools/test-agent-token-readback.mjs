@@ -15,8 +15,9 @@ import {
   ciCostProblems, formatMergePointCiCost, readMergePointCiCost, receiptFilesOf,
   backfillFirstFailures, firstFailedSteps, firstFailuresProblems, readFirstFailures,
   sessionFillPlan, sessionFillTargets, sessionIdOf, withSession,
+  MERGE_PACKAGE_TRAILER, mergePointCoverage, packageTrailerCommits, packageTrailersOf,
 } from '../../tools/agent-token-readback.mjs'
-import { classifyMergePoints } from '../../lib/defense-health.mjs'
+import { branchMergeCommits, classifyMergePoints } from '../../lib/defense-health.mjs'
 import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, stepKey } from '../../lib/check-placement.mjs'
 
 // 子行程只用常數腳本路徑 + `--`:治理的 harness 程式來源盤點(infra/governance/lib/harness-source-inventory.mjs nodePreScriptArgvState)才審得到跑的是哪支
@@ -239,7 +240,7 @@ test('合回點一筆 + 形狀驗證:找不到對話紀錄的包 → token 量�
   const noHead = buildMergeEntry({ id: 'z', at: '2026-12-07T03:00:00Z', groups, packageNames: ['cost'], requiredFixes: { cost: 0 }, ciRunId: '1', ciFirst: 'success' }).entry
   const noHeadErrors = validateLedger({ schemaVersion: 1, merges: [noHead] }).join('\n')
   assert.match(noHeadErrors, /head 要是這個合回點推到 PR、CI 讀回的 commit/, '沒有 head → 不寫')
-  assert.match(noHeadErrors, /covers 要是至少一個 40 碼 merge commit/, '沒有涵蓋任何合回 → 不是合回點,不寫')
+  assert.match(noHeadErrors, /covers 要是至少一個 40 碼 commit/, '沒有涵蓋任何合回 → 不是合回點,不寫')
   // 一筆 = 一個合回點:同一個 head 兩筆、同一個 merge commit 記兩次 → 不寫
   const second = (overrides) => ({ ...entry, id: 'b161-r4', ...overrides })
   assert.match(validateLedger({ schemaVersion: 1, merges: [entry, second({ covers: ['c'.repeat(40)] })] }).join('\n'), /head 與前面一筆相同/)
@@ -872,4 +873,50 @@ test('首輪紅的步驟(0.1.0-beta.168 mpstatic;check-placement mergePointBudge
   assert.deepEqual([twice.filled, twice.unchanged, twice.kept], [[], ['b'], ['a', 'c']], '重跑:讀不到的再讀一次、一樣 → 不寫(skip-identical);量到的不動')
   assert.equal(JSON.stringify(twice.next), JSON.stringify(once.next))
   assert.deepEqual(backfillFirstFailures(ledger, counted, { version: '0.1.0-beta.167' }).filled, ['a'], '--version 只補那一版')
+})
+
+test('G-31 包名尾行:不經 merge commit 的合回(直接帶入 / 套補丁)訊息寫 Merge-Package 行 → 算進 covers、另記 coversByTrailer;沒寫那一行 → 照舊看不到(對照組);真 git', () => {
+  assert.deepEqual(packageTrailersOf(`合 writers 包\n\n${MERGE_PACKAGE_TRAILER}: writers\n${MERGE_PACKAGE_TRAILER}:\treaders \n說明:${MERGE_PACKAGE_TRAILER}: x 不在行首\n${MERGE_PACKAGE_TRAILER}: 兩 個字\n${MERGE_PACKAGE_TRAILER}: writers`), ['writers', 'readers'], '行首、包名形狀同 --packages、去重;不在行首與形狀不合的不算')
+  assert.deepEqual(packageTrailersOf('沒有尾行'), [])
+  const repo = mkdtempSync(join(tmpdir(), 'token-readback-trailer-'))
+  assert.ok(repo && repo.length > 5, 'mkdtemp 沒拿到目錄')
+  try {
+    const run = (...args) => spawnSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...args], { cwd: repo, encoding: 'utf8' })
+    const git = (args) => { const out = run(...args); return { ok: out.status === 0, stdout: out.stdout || '' } }
+    const commit = (file, message) => { writeFileSync(join(repo, file), `${file}\n`); assert.equal(run('add', '-A').status, 0); assert.equal(run('commit', '-qm', message).status, 0); return run('rev-parse', 'HEAD').stdout.trim() }
+    assert.equal(run('init', '-q', '-b', 'main').status, 0)
+    commit('base.txt', 'base')
+    assert.equal(run('update-ref', 'refs/remotes/origin/main', 'HEAD').status, 0)
+    assert.equal(run('switch', '-qc', 'stage').status, 0)
+    assert.equal(run('switch', '-qc', 'pkg/a').status, 0)
+    const inPkg = commit('a.txt', `a 包自己的 commit\n\n${MERGE_PACKAGE_TRAILER}: a`)
+    assert.equal(run('switch', '-q', 'stage').status, 0)
+    assert.equal(run('merge', '-q', '--no-ff', '-m', '合 a 包', 'pkg/a').status, 0)
+    const mergeSha = run('rev-parse', 'HEAD').stdout.trim()
+    const applied = commit('b.txt', `合 b 包(套補丁,不經 merge commit)\n\n${MERGE_PACKAGE_TRAILER}: b`)
+    const plain = commit('c.txt', '一般修正(沒有尾行)')
+    const merges = branchMergeCommits(git, null, 'HEAD')
+    const trailers = packageTrailerCommits(git, null, 'HEAD')
+    assert.deepEqual(merges.map((row) => row.sha), [mergeSha])
+    assert.deepEqual(trailers.map((row) => [row.sha, row.packages]), [[applied, ['b']]], '只認第一父鏈上的非 merge commit:包分支自己的 commit(已由 merge commit 涵蓋)與沒有尾行的都不算')
+    assert.ok(!trailers.some((row) => row.sha === inPkg || row.sha === plain))
+    const first = mergePointCoverage({ merges: [] }, merges, trailers)
+    assert.deepEqual(first, { covers: [mergeSha, applied], byTrailer: [{ sha: applied, packages: ['b'] }] }, '套補丁合回的那一包記得到')
+    // 對照組(還原 = 舊寫法):只看 merge commit → 套補丁的 b 包不在 covers(G-31 原症狀)
+    assert.deepEqual(mergePointCoverage({ merges: [] }, merges, []).covers, [mergeSha])
+    // 已記過的不重算;trackFrom 之前的不算
+    const second = mergePointCoverage({ merges: [{ covers: [mergeSha, applied] }] }, merges, trailers)
+    assert.deepEqual(second, { covers: [], byTrailer: [] })
+    assert.deepEqual(packageTrailerCommits(git, applied, 'HEAD'), [], 'trackFrom 和它之前的不算')
+    assert.deepEqual(mergePointCoverage({ merges: [] }, null, trailers).covers, null, '讀不到 merge commit = 量不到')
+    assert.equal(packageTrailerCommits(() => ({ ok: false, stdout: '' }), null, 'HEAD'), null, 'git 失敗 = null(量不到,不是 0 筆)')
+    // 寫進帳本的形狀:coversByTrailer 兩面
+    const groups = [{ name: 'b', agents: ['x'], errors: [], tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1, total: 4, fresh: 3 }, wallMinutes: 1, budget: null, judgement: { over: [], unmeasured: ['budget'] } }]
+    const { entry } = buildMergeEntry({ id: 't1', at: '2026-12-19T03:00:00Z', version: 'v', head: plain, covers: first.covers, coversByTrailer: first.byTrailer, groups, packageNames: ['a', 'b'], requiredFixes: { a: 0, b: 0 }, ciRunId: '1', ciFirst: 'success' })
+    assert.deepEqual(entry.coversByTrailer, [{ sha: applied, packages: ['b'] }])
+    assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry] }), [])
+    assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, coversByTrailer: [{ sha: inPkg, packages: ['a'] }] }] }).join('\n'), /coversByTrailer 要是/, '靠尾行涵蓋的 commit 不在 covers 裡 → 不寫')
+    assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, coversByTrailer: [{ sha: applied, packages: [] }] }] }).join('\n'), /coversByTrailer 要是/)
+    assert.equal('coversByTrailer' in buildMergeEntry({ id: 't2', at: '2026-12-19T03:00:00Z', head: plain, covers: [mergeSha], groups, packageNames: ['b'], requiredFixes: { b: 0 }, ciRunId: '1', ciFirst: 'success' }).entry, false, '沒有靠尾行的 → 不寫這一欄(舊形狀)')
+  } finally { rmSync(repo, { recursive: true, force: true }) }
 })

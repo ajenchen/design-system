@@ -95,6 +95,11 @@
 //   一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次,記一筆(可合回好幾包;CI 紅修正再推仍是同一筆,輪數用 --ci-rounds)。
 //   一筆帶 head 與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,從 git 算,lib/defense-health.mjs
 //   mergePointCovers);covers 是空的 = 這個 head 沒有帶進新的合回、不是新的合回點,不寫。M37 三問見 lib/defense-health.mjs 檔頭。
+//   不經 merge commit 的合回(G-31,0.1.0-beta.168 起):直接帶入、套補丁、cherry-pick 的合回 commit 訊息寫獨立一行
+//   `Merge-Package: <包名>`(packageTrailersOf;一個 commit 合回幾包寫幾行),--record 把第一父鏈上帶這一行的非 merge commit
+//   也算進 covers(packageTrailerCommits → mergePointCoverage),並另記 coversByTrailer = [{ sha, packages }](讀者據此分得出哪幾個
+//   不是 merge commit、合回的是哪幾包;尾行點名的包不在 --packages → 不寫)。讀者那一半(lib/defense-health.mjs classifyMergePoints
+//   把帶尾行的 commit 也當成要被涵蓋的合回)由 readers 包接;在那之前讀者只對 merge commit,帶尾行的多記在 covers 裡不會被判錯。
 //   技能一次執行的花費:node scripts/tools/agent-token-readback.mjs --session=<…> --skills
 //   工作階段識別(BL-706):--record 把讀的主 session 的 id(檔名去掉 .jsonl,不記路徑)寫進 coordinator.session;讀者
 //   lib/defense-health.mjs countLedgerReadings 靠它判「同一份紀錄記了好幾筆」(累計讀數只算最後一筆、各工作階段相加),花費與擋下數同一支判斷。
@@ -776,6 +781,48 @@ export function subagentFiles(sessionFile) {
     .map((file) => ({ file, depth: depth(file) })).sort((a, b) => a.depth - b.depth || a.file.localeCompare(b.file)).map((item) => item.file)
 }
 
+/**
+ * 不經 merge commit 的合回(直接帶入、套補丁、cherry-pick;G-31)在 commit 訊息裡獨立一行 `Merge-Package: <包名>`
+ *(寫法同 Similar-Bugs-Scan:行首、冒號後接包名;一個 commit 合回幾包就寫幾行)。純函式:訊息 → 包名陣列(去重、照出現順序);
+ * 包名形狀同 --packages(英數開頭、只含英數 . _ -),不合的那一行不算。
+ */
+export const MERGE_PACKAGE_TRAILER = 'Merge-Package'
+const MERGE_PACKAGE_LINE_RE = new RegExp(String.raw`^${MERGE_PACKAGE_TRAILER}:[ \t]*([A-Za-z0-9][\w.-]*)[ \t]*$`, 'gm')
+export function packageTrailersOf(message) {
+  return [...new Set([...String(message ?? '').matchAll(MERGE_PACKAGE_LINE_RE)].map((match) => match[1]))]
+}
+
+/**
+ * 這條分支上帶包名尾行的合回 commit(origin/main..<tip> 第一父鏈上的非 merge commit、訊息有 `Merge-Package:` 行的;由舊到新)。
+ * 只看第一父鏈:包分支自己的 commit 經 merge commit 合回時已由那個 merge commit 涵蓋(branchMergeCommits),不重算。
+ * trackFrom 和它之前的不算(同 branchMergeCommits)。git 失敗 = null(量不到)。回 [{ sha, subject, packages }]。
+ */
+export function packageTrailerCommits(git, trackFrom = null, tip = 'HEAD') {
+  const range = [`origin/main..${tip}`, ...(trackFrom ? [`^${trackFrom}`] : [])]
+  const log = git(['log', '--no-merges', '--first-parent', '--reverse', '--format=%H%x00%s%x00%B%x1e', ...range])
+  if (!log?.ok) return null
+  const out = []
+  for (const record of log.stdout.split('\x1e')) {
+    const [sha, subject, body] = record.replace(/^\n+/, '').split('\x00')
+    if (!/^[0-9a-f]{40}$/.test(sha ?? '')) continue
+    const packages = packageTrailersOf(body)
+    if (packages.length) out.push({ sha, subject: subject ?? '', packages })
+  }
+  return out
+}
+
+/**
+ * 一個合回點涵蓋的合回(純函式;--record 用):merge commit(branchMergeCommits)+ 帶包名尾行的 commit(packageTrailerCommits),
+ * 交給 lib/defense-health.mjs mergePointCovers 去掉前面已記過的。任一份讀不到 = covers null(量不到,不寫)。
+ * byTrailer = 這一筆裡靠尾行涵蓋的那幾個 [{ sha, packages }](讀者據此知道哪幾個不是 merge commit、合回的是哪幾包)。
+ */
+export function mergePointCoverage(ledger, merges, trailers) {
+  if (!Array.isArray(merges) || !Array.isArray(trailers)) return { covers: null, byTrailer: [] }
+  const covers = mergePointCovers(ledger, [...merges, ...trailers])
+  const fresh = new Set(covers)
+  return { covers, byTrailer: trailers.filter((commit) => fresh.has(commit.sha)).map(({ sha, packages }) => ({ sha, packages })) }
+}
+
 /** 合回點紀錄的形狀(純函式):錯誤字串陣列,空 = 對。release:status 讀之前也用它驗。 */
 export function validateLedger(ledger) {
   const errors = []
@@ -796,10 +843,16 @@ export function validateLedger(ledger) {
     if (!/^[0-9a-f]{40}$/.test(String(merge?.head ?? ''))) errors.push(`${where}.head 要是這個合回點推到 PR、CI 讀回的 commit(40 碼)`)
     else if (heads.has(merge.head)) errors.push(`${where}.head 與前面一筆相同(同一個合回點只記一筆)`)
     else heads.add(merge.head)
-    if (!Array.isArray(merge?.covers) || !merge.covers.length || !merge.covers.every((sha) => /^[0-9a-f]{40}$/.test(String(sha)))) errors.push(`${where}.covers 要是至少一個 40 碼 merge commit(這個合回點帶進的合回;讀者靠它對每個合回點都有一筆)`)
+    if (!Array.isArray(merge?.covers) || !merge.covers.length || !merge.covers.every((sha) => /^[0-9a-f]{40}$/.test(String(sha)))) errors.push(`${where}.covers 要是至少一個 40 碼 commit(這個合回點帶進的合回:merge commit,或訊息帶 ${MERGE_PACKAGE_TRAILER} 尾行的 commit;讀者靠它對每個合回點都有一筆)`)
     for (const sha of Array.isArray(merge?.covers) ? merge.covers : []) {
       if (covered.has(sha)) errors.push(`${where}.covers 的 ${String(sha).slice(0, 8)} 已經記在前面一筆(同一個合回點記兩次)`)
       covered.add(sha)
+    }
+    // G-31(0.1.0-beta.168 起;舊筆沒有 = 全部是 merge commit):靠尾行涵蓋的那幾個,要在 covers 裡、包名形狀同 --packages
+    if (merge?.coversByTrailer !== undefined) {
+      const ok = Array.isArray(merge.coversByTrailer) && merge.coversByTrailer.every((row) => /^[0-9a-f]{40}$/.test(String(row?.sha)) && Array.isArray(merge.covers) && merge.covers.includes(row.sha)
+        && Array.isArray(row.packages) && row.packages.length && row.packages.every((name) => /^[A-Za-z0-9][\w.-]*$/.test(String(name))))
+      if (!ok) errors.push(`${where}.coversByTrailer 要是 [{ sha: covers 裡的 40 碼 commit, packages: [包名] }](靠 ${MERGE_PACKAGE_TRAILER} 尾行涵蓋的合回)`)
     }
     if (!Array.isArray(merge?.packages) || !merge.packages.length) errors.push(`${where}.packages 要至少一包`)
     for (const [offset, pkg] of (merge?.packages ?? []).entries()) {
@@ -1076,7 +1129,7 @@ export function ciHeadVerdict({ head, ciHead = null, headTree = null, ciHeadTree
 }
 
 /** 合回點一筆(純函式):packages = groupByPackage 的結果裡被點名的那幾包;requiredFixes = { 包: 數 }。ciHead = ciHeadVerdict 通過的 commit(沒有 = null)。 */
-export function buildMergeEntry({ id, at, version, head = null, covers = [], groups, packageNames, requiredFixes, ciRunId, ciFirst, ciRounds = null, ciHead = null, ciFirstFailures = null, coordinator, coordinatorAgents = [], skills = [], contextCost = null, ciCost = null, budgets = new Map() }) {
+export function buildMergeEntry({ id, at, version, head = null, covers = [], coversByTrailer = [], groups, packageNames, requiredFixes, ciRunId, ciFirst, ciRounds = null, ciHead = null, ciFirstFailures = null, coordinator, coordinatorAgents = [], skills = [], contextCost = null, ciCost = null, budgets = new Map() }) {
   const missing = packageNames.filter((name) => !groups.some((group) => group.name === name))
   const packages = packageNames.map((name) => {
     const group = groups.find((item) => item.name === name)
@@ -1098,7 +1151,7 @@ export function buildMergeEntry({ id, at, version, head = null, covers = [], gro
       requiredFixes: Number.isInteger(fixes) ? fixes : null,
     }
   })
-  return { entry: { id, at, version: version ?? null, head: head ?? null, covers: [...covers], packages, coordinator: coordinator ?? null, coordinatorAgents, skills, contextCost: contextCost ?? null, ciCost: ciCost ?? null, ci: { runId: ciRunId === null ? null : String(ciRunId), firstReadback: ciFirst, rounds: Number.isInteger(ciRounds) ? ciRounds : null, ...(ciHead ? { head: ciHead } : {}), ...(ciFirstFailures ? { firstFailures: ciFirstFailures } : {}) } }, missing }
+  return { entry: { id, at, version: version ?? null, head: head ?? null, covers: [...covers], ...(coversByTrailer.length ? { coversByTrailer: coversByTrailer.map((row) => ({ sha: row.sha, packages: [...row.packages] })) } : {}), packages, coordinator: coordinator ?? null, coordinatorAgents, skills, contextCost: contextCost ?? null, ciCost: ciCost ?? null, ci: { runId: ciRunId === null ? null : String(ciRunId), firstReadback: ciFirst, rounds: Number.isInteger(ciRounds) ? ciRounds : null, ...(ciHead ? { head: ciHead } : {}), ...(ciFirstFailures ? { firstFailures: ciFirstFailures } : {}) } }, missing }
 }
 
 const fmt = (value) => (value === null || value === undefined ? '量不到' : Number(value).toLocaleString('en-US'))
@@ -1341,8 +1394,11 @@ async function main() {
     if (!headSha) { console.error(`✗ 合回點紀錄不寫:讀不到 --head=${args.head || 'HEAD'} 這個 commit`); process.exit(1) }
     const ledgerFile = resolve(args.ledger || LEDGER_PATH)
     const ledger = JSON.parse(readFileSync(ledgerFile, 'utf8'))
-    const covers = mergePointCovers(ledger, branchMergeCommits(git, ledger.trackFrom ?? null, headSha))
-    if (covers === null) { console.error('✗ 合回點紀錄不寫:讀不到 origin/main..head 的 merge commit(要有 origin/main)'); process.exit(1) }
+    // covers = merge commit + 帶包名尾行的 commit(G-31:直接帶入 / 套補丁的合回也記得到)
+    const { covers, byTrailer: coversByTrailer } = mergePointCoverage(ledger, branchMergeCommits(git, ledger.trackFrom ?? null, headSha), packageTrailerCommits(git, ledger.trackFrom ?? null, headSha))
+    if (covers === null) { console.error('✗ 合回點紀錄不寫:讀不到 origin/main..head 的 merge commit 或帶包名尾行的 commit(要有 origin/main)'); process.exit(1) }
+    const trailerOnly = [...new Set(coversByTrailer.flatMap((row) => row.packages))].filter((name) => !packageNames.includes(name))
+    if (trailerOnly.length) { console.error(`✗ 合回點紀錄不寫:${MERGE_PACKAGE_TRAILER} 尾行合回了 ${trailerOnly.join('、')},不在 --packages 裡(那幾包的花費會漏記);加進 --packages 再記`); process.exit(1) }
     if (!covers.length) { console.error(`✗ 合回點紀錄不寫:${headSha.slice(0, 8)} 之前沒有還沒記的合回 merge commit —— 不是新的合回點(同一個合回點只記一筆;CI 紅修正再推用 --ci-rounds)`); process.exit(1) }
     // --ci-head:CI 那一輪跑在別的 commit(PR head)時,tree 要與 head 逐字相同才記(不必為記帳再推一輪)
     const treeOf = (ref) => { const out = git(['rev-parse', '--verify', `${ref}^{tree}`]); return out.ok ? out.stdout.trim() : null }
@@ -1366,7 +1422,7 @@ async function main() {
       ciFirstFailures = readFirstFailures({ repository: automation?.repository ?? null, runId: String(args['ci-run']), firstReadback: typeof args['ci-first'] === 'string' ? args['ci-first'] : null, ciWorkflowFile: automation?.ciWorkflow?.file ?? 'ci.yml', githubBatch: (paths) => curlGitHubParallel(paths), git })
     }
     const { entry, missing } = buildMergeEntry({
-      id: String(args.record), at: new Date().toISOString(), version: args.version || null, head: headSha, covers, groups, packageNames, requiredFixes,
+      id: String(args.record), at: new Date().toISOString(), version: args.version || null, head: headSha, covers, coversByTrailer, groups, packageNames, requiredFixes,
       ciRunId: args['ci-run'] ?? null, ciFirst: args['ci-first'] ?? null, ciRounds: args['ci-rounds'] === undefined ? null : Number(args['ci-rounds']), ciHead: ciHeadCheck.ciHead, ciFirstFailures,
       coordinator: coordinator ? { tokens: coordinator.tokens, since: window.since, until: window.until, session: sessionIdOf(args.session), models: coordinator.models, stops: coordinator.stops } : null, coordinatorAgents,
       skills: executions.map((item) => ({ skill: item.skill, at: item.firstAt, fresh: item.fresh, total: item.total, seconds: item.seconds })),
