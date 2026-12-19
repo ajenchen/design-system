@@ -8900,11 +8900,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:712",
+              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:719",
               "anchor": "check:deep-audit/spec-deadlinks"
             },
             {
-              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:917",
+              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:924",
               "anchor": "check:knowledge-prune/D1\","
             }
           ],
@@ -9967,7 +9967,7 @@
               "anchor": "配額 = 合併基底那一份每一筆照自己的到期日線性攤到今天"
             },
             {
-              "at": "scripts/lib/defense-health.mjs:1345",
+              "at": "scripts/lib/defense-health.mjs:1347",
               "anchor": "照這一版的速度還要約"
             }
           ],
@@ -10516,7 +10516,7 @@
               "state": "landed",
               "landed": [
                 {
-                  "at": "scripts/gates/static/merge-point.mjs:735",
+                  "at": "scripts/gates/static/merge-point.mjs:739",
                   "anchor": "export function quoteProvenanceProblems"
                 },
                 {
@@ -10581,11 +10581,11 @@
               "anchor": "`### 所有任務共同的目標原話(${GOAL_COVERAGE_PATH} goals 裡合理、沒被取代的 ${goals.length} 句;每個任務的目標都包含它們)`"
             },
             {
-              "at": "scripts/gates/static/merge-point.mjs:762",
+              "at": "scripts/gates/static/merge-point.mjs:766",
               "anchor": "export function sessionPromptProblems"
             },
             {
-              "at": "scripts/gates/static/merge-point.mjs:735",
+              "at": "scripts/gates/static/merge-point.mjs:739",
               "anchor": "export function quoteProvenanceProblems"
             },
             {
@@ -10633,7 +10633,7 @@
               "anchor": "`### 所有任務共同的目標原話(${GOAL_COVERAGE_PATH} goals 裡合理、沒被取代的 ${goals.length} 句;每個任務的目標都包含它們)`"
             },
             {
-              "at": "scripts/gates/static/merge-point.mjs:803",
+              "at": "scripts/gates/static/merge-point.mjs:807",
               "anchor": "export function goalJudgementProblem"
             }
           ],
@@ -14837,7 +14837,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1697",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1698",
               "anchor": "function RemoveMemberConfirm("
             },
             {
@@ -14860,7 +14860,7 @@
               "anchor": "| 按下去當下就生效(畫面上沒有「儲存」,按了就回不去) | **先跳確認框**"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:2122",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:2137",
               "anchor": "按 × 不會直接移除:這裡沒有草稿可以反悔"
             }
           ],
@@ -14875,7 +14875,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1690",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1691",
               "anchor": "data-member-role]'"
             },
             {
@@ -14910,7 +14910,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1778",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1796",
               "anchor": "上下 = 快速找那一排的共用寫法 <li key={member.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>"
             }
           ],
@@ -14926,11 +14926,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1941",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1956",
               "anchor": "<ul ref={listRef} aria-label=\"專案成員\""
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:2122",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:2137",
               "anchor": "邀請欄和名單放在同一個有框的面板裡,名單本身不另外包框"
             }
           ],
@@ -14945,7 +14945,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1819",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1837",
               "anchor": "name: '分享名單:角色選擇器與移除確認'"
             },
             {
@@ -14964,7 +14964,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1819",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1837",
               "anchor": "name: '分享名單:角色選擇器與移除確認'"
             },
             {
@@ -15067,7 +15067,7 @@
               "anchor": "① 不超過名字 + 說明兩行的行高加總"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1778",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1796",
               "anchor": "上下 = 快速找那一排的共用寫法 <li key={member.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>"
             }
           ],
@@ -15512,7 +15512,7 @@
               "anchor": "| 設定列:不論列尾是開關、前往箭頭,還是整列點了進下一頁 | 一般 |"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:283",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:284",
               "anchor": "// 這個預覽的列都是設定列(電子郵件通知 ›):設定列一律一般粗細"
             }
           ],
@@ -16456,7 +16456,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/lib/defense-health.mjs:811",
+              "at": "scripts/lib/defense-health.mjs:813",
               "anchor": "檢查重疊候選"
             },
             {
@@ -16909,7 +16909,7 @@
               "anchor": "**Aside 標頭(`tabsSlot` / `actions`,選填;2026-12-11,BL-427)**"
             },
             {
-              "at": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:150",
+              "at": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:152",
               "anchor": "與右側面板 `AppShellAside` 的 `tabsSlot`"
             },
             {
@@ -16949,11 +16949,11 @@
               "anchor": "<!-- container-capability-parity:start -->"
             },
             {
-              "at": "packages/design-system/src/components/AppShell/app-shell.tsx:128",
+              "at": "packages/design-system/src/components/AppShell/app-shell.tsx:129",
               "anchor": "actions?: React.ReactNode"
             },
             {
-              "at": "scripts/gates/browser/header-tabs-slot-invariants.mjs:185",
+              "at": "scripts/gates/browser/header-tabs-slot-invariants.mjs:188",
               "anchor": "async function runParity({ selftest }) {"
             }
           ],
@@ -17741,7 +17741,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1810",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1828",
               "anchor": "不放底部按鈕列:改權限、移除都是改了就生效"
             }
           ],
@@ -17756,11 +17756,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1762",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1783",
               "anchor": "最大高 560(user 2026-12-12「我覺得至少560吧」,BL-448)"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1764",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1785",
               "anchor": "<DialogContent maxHeight={560}>"
             }
           ],
@@ -17775,7 +17775,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1762",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1783",
               "anchor": "只往更矮調,沒有檔位"
             }
           ],
@@ -17790,11 +17790,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1762",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1783",
               "anchor": "最大高 560(user 2026-12-12「我覺得至少560吧」,BL-448)"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1764",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1785",
               "anchor": "<DialogContent maxHeight={560}>"
             }
           ],
@@ -18688,7 +18688,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:290",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:291",
               "anchor": "<ItemSuffix rowPaddingEnd=\"1rem\" rowColumnGap=\"0.75rem\">{suffix}"
             },
             {
@@ -18783,15 +18783,15 @@
               "anchor": "從同意那版起算的成品頁(含待決題)0 項才免重新確認"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:147",
+              "at": "scripts/tools/release-orchestrator.mjs:149",
               "anchor": "export function consentReviewCoverage(review)"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:89",
+              "at": "scripts/tools/release-orchestrator.mjs:91",
               "anchor": "classifyConsentPrompt(userVoiceOfPrompt(receipt.quote))"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:1045",
+              "at": "scripts/tools/release-orchestrator.mjs:1047",
               "anchor": "noPreviewBeforeConsent: true"
             }
           ],
@@ -18811,15 +18811,15 @@
               "anchor": "從同意那版起算的成品頁(含待決題)0 項才免重新確認"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:147",
+              "at": "scripts/tools/release-orchestrator.mjs:149",
               "anchor": "export function consentReviewCoverage(review)"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:89",
+              "at": "scripts/tools/release-orchestrator.mjs:91",
               "anchor": "classifyConsentPrompt(userVoiceOfPrompt(receipt.quote))"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:1045",
+              "at": "scripts/tools/release-orchestrator.mjs:1047",
               "anchor": "noPreviewBeforeConsent: true"
             }
           ],
@@ -18839,15 +18839,15 @@
               "anchor": "從同意那版起算的成品頁(含待決題)0 項才免重新確認"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:147",
+              "at": "scripts/tools/release-orchestrator.mjs:149",
               "anchor": "export function consentReviewCoverage(review)"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:89",
+              "at": "scripts/tools/release-orchestrator.mjs:91",
               "anchor": "classifyConsentPrompt(userVoiceOfPrompt(receipt.quote))"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:1045",
+              "at": "scripts/tools/release-orchestrator.mjs:1047",
               "anchor": "noPreviewBeforeConsent: true"
             }
           ],
@@ -18866,15 +18866,15 @@
               "anchor": "從同意那版起算的成品頁(含待決題)0 項才免重新確認"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:147",
+              "at": "scripts/tools/release-orchestrator.mjs:149",
               "anchor": "export function consentReviewCoverage(review)"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:89",
+              "at": "scripts/tools/release-orchestrator.mjs:91",
               "anchor": "classifyConsentPrompt(userVoiceOfPrompt(receipt.quote))"
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:1045",
+              "at": "scripts/tools/release-orchestrator.mjs:1047",
               "anchor": "noPreviewBeforeConsent: true"
             }
           ],
@@ -20801,7 +20801,7 @@
               "anchor": "export function normalizeNpmRegistryUrl("
             },
             {
-              "at": "scripts/lib/npm-registry-mirror.mjs:305",
+              "at": "scripts/lib/npm-registry-mirror.mjs:306",
               "anchor": "export function npmRegistryInstallNotices("
             }
           ],
@@ -21158,7 +21158,7 @@
               "anchor": "發布到 npm 之前先跑共用安裝驗證(GOV-NPM-PUBLISH-001"
             },
             {
-              "at": "packages/design-system/ds-canonical/templates/consumer-governance.md:334",
+              "at": "packages/design-system/ds-canonical/templates/consumer-governance.md:335",
               "anchor": "## Publishing npm packages"
             },
             {
@@ -21834,11 +21834,11 @@
           "reason": "「那bl498這類東西會定期自動執行確保永遠精煉嗎？」:hook 延遲每次 release:status / release:auto 都讀本機對話紀錄、對基準(基準與門檻只住 scripts/data/hook-latency-baseline.json),變慢或量不到都進合併前停點",
           "landed": [
             {
-              "at": "scripts/lib/defense-health.mjs:2638",
+              "at": "scripts/lib/defense-health.mjs:2640",
               "anchor": "hook 延遲(BL-526;基準與門檻 = "
             },
             {
-              "at": "scripts/tools/release-orchestrator.mjs:5296",
+              "at": "scripts/tools/release-orchestrator.mjs:5298",
               "anchor": "readHookLatencyReading: () => readLocalHookLatency()"
             }
           ],
@@ -21854,7 +21854,7 @@
           "reason": "「所以bl499要省應該是要檢查程式檢查？」:每個 CI job 的機器分鐘、排隊、離最長路徑、擋下次數(ciJobCost)",
           "landed": [
             {
-              "at": "scripts/lib/defense-health.mjs:2106",
+              "at": "scripts/lib/defense-health.mjs:2108",
               "anchor": "CI 各檢查的成本(純函式;BL-526 suggestion 5–7)"
             }
           ],
@@ -21870,7 +21870,7 @@
           "reason": "「程式檢查我們應該也有檢查過？」:零捕獲 / 重疊原本只看擋下次數;加上花費,貴又零捕獲 → defense-health/ci-cost",
           "landed": [
             {
-              "at": "scripts/lib/defense-health.mjs:2475",
+              "at": "scripts/lib/defense-health.mjs:2477",
               "anchor": "CI 貴又零捕獲 ${cost.due.length} 個 job"
             }
           ],
@@ -21906,7 +21906,7 @@
           "reason": "「但為何實際ci時間好像不是958分鐘？」:讀數同時印牆鐘與機器分鐘合計;實測一輪 34.4 分牆鐘、925 機器分鐘",
           "landed": [
             {
-              "at": "scripts/lib/defense-health.mjs:2511",
+              "at": "scripts/lib/defense-health.mjs:2513",
               "anchor": "機器分鐘合計 ${m(cost.machineMinutes)} 分(並行跑,最多同時"
             }
           ],
@@ -21922,7 +21922,7 @@
           "reason": "「因為並行跑？」:是:最多同時 40 個 job(實測 6 輪都頂在 39–40);排序以牆鐘影響為主",
           "landed": [
             {
-              "at": "scripts/lib/defense-health.mjs:2115",
+              "at": "scripts/lib/defense-health.mjs:2117",
               "anchor": "排序 = 牆鐘影響為主"
             }
           ],
@@ -22288,7 +22288,7 @@
               "anchor": "版本計畫只住待辦項 `orderReason` 的「排 <版號>」"
             },
             {
-              "at": "scripts/gates/static/merge-point.mjs:1101",
+              "at": "scripts/gates/static/merge-point.mjs:1105",
               "anchor": "export function reportTrackingProblems"
             }
           ],
@@ -22311,7 +22311,7 @@
                   "anchor": "export function deferralProblems"
                 },
                 {
-                  "at": "scripts/gates/static/merge-point.mjs:1670",
+                  "at": "scripts/gates/static/merge-point.mjs:1674",
                   "anchor": "export function scheduleProblems"
                 }
               ],
@@ -22568,7 +22568,7 @@
               "anchor": "只轉述目標是那一版的題目"
             },
             {
-              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:2523",
+              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:2533",
               "anchor": "只轉述目標是那一版的題目"
             },
             {
@@ -23286,7 +23286,8 @@
         "defense-health/check-placement/unmeasured",
         "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:本機 / GitHub 分工量不到:167-mp2 記 CI 讀數,本機那一半沒有收據實測",
         "2026-12-19 0.1.0-beta.168 mpstatic(BL-716 修正輪)同族:合回點另有整組預算 B = P × CI 中位數(scripts/lib/check-placement.mjs mergePointBudget,樣本門檻 10、窗 30 是 AI 推導)。實測合回點本機牆鐘 741 秒,沒到 BL-716 的「幾秒到一兩分鐘」,三處待回看:(1) P 只量得到步驟粒度(jobs API 到步驟、不讀 log),收行的 11 步首輪紅 13/30,BL-716 記的真正合回點收行那一型 4/44,P 與 B 都是上界;(2) 逐行累加不算前置建置(build:lib 12–78 秒、build-storybook 46–76 秒,看負載),收行有 51 行判要 build:lib;(3) 沒有逐行樣本的新收行一律交 CI,樣本只在 --measure-lines 量測輪或本機跑過才有,不會自己長出來。建議:收據 prepRuns 秒數進帳本、選行時第一次用到前置就算進累加;CI 讓收行逐行留下可讀的成敗(例:每行一個 step)P 才能逐行;累計 < B 時把沒樣本的收行排進本機取樣本",
-        "2026-12-19 mpstatic 複驗非必修 M1:收行的前置判定太寬,45 行被判要 build-storybook,每個合回點多付 46–76 秒;同上第 (2) 處一併回看"
+        "2026-12-19 mpstatic 複驗非必修 M1:收行的前置判定太寬,45 行被判要 build-storybook,每個合回點多付 46–76 秒;同上第 (2) 處一併回看",
+        "2026-12-19 0.1.0-beta.168 wp21(BL-741)同族:check-placement 另有兩個 AI 推導的判準 —— 便宜門檻 cheapStaticThreshold(合回後第一輪 CI 最快 job 的中位數,窗 3;真帳本 85.8 秒)與便宜行的總量上限 mergePointBudget saved(P = 窗內首輪紅的步驟(匯總 job 除外)全在收行步裡的合回點比例 × CI 中位數,窗同合回點預算 30;真帳本 3/30 × 1956 = 195.6 秒,先排首輪紅過的步驟)。一行要 ≤ 門檻而且累計在上限內才在包收據 / --cheap-static 本機跑;mpstatic 逐行秒數預覽:只有門檻時 67 行 630.5 秒,加上限後 35 行 195.1 秒。跟合回點預算 B 同一個缺口:逐行本機樣本只在合回點記帳帶 --receipts 時才進帳本(真帳本到 168-mp55 一筆都沒有,實跑本機 0 行),前置建置秒數不算進單行秒數。另有兩個代理量:首輪紅只記到步驟,同一步的行一起先排(gate-reachability 所在的步驟窗內只紅 2 次,排在後面交 CI);收行步驟含 hook replay 等 --cheap-static 不在本機跑的步,P 會把只紅在那些步的合回點也算命中(現有窗內 0 筆)。回看時三個判準一起看"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -23729,7 +23730,7 @@
               "anchor": "本機 / GitHub 檢查分工的判準"
             },
             {
-              "at": "scripts/lib/defense-health.mjs:346",
+              "at": "scripts/lib/defense-health.mjs:348",
               "anchor": "每個合回點用最新實測重算,換邊的那幾步列成一項"
             }
           ],
@@ -23761,7 +23762,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "governance/planning/2026-12-19-work-process-evidence-v23.md:70",
+              "at": "governance/planning/2026-12-19-work-process-evidence-v23.md:85",
               "anchor": "本機檢查先判有無 CI、照實測分工、量不到列沒量到、使用端 5 項"
             }
           ],
@@ -23793,7 +23794,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/lib/defense-health.mjs:346",
+              "at": "scripts/lib/defense-health.mjs:348",
               "anchor": "每個合回點用最新實測重算,換邊的那幾步列成一項"
             }
           ],
@@ -23952,7 +23953,7 @@
           "reason": "「如果是在只能靠終端機 registry http 安裝npm package且無法連其他外網且內網有地端 gitlab 的使用者呢？」:範本附 .gitlab-ci.yml(setup:all 照 governance/npm-registry.json 走鏡像,再跑 verify:consumer);DS 每次發版的共用安裝驗證 http-closed 那一格(真斷網、只連 http 鏡像)改照這份設定的指令跑,並比對它與 audit.yml 是同一串(0.1.0-beta.168,cb43598c0)",
           "landed": [
             {
-              "at": "template/ds-product-template/.gitlab-ci.yml:14",
+              "at": "template/ds-product-template/.gitlab-ci.yml:20",
               "anchor": "verify-consumer:"
             },
             {
@@ -23960,7 +23961,7 @@
               "anchor": "including a network that reaches only an `http://` npm mirror"
             },
             {
-              "at": "scripts/lib/registry-install-runner.mjs:607",
+              "at": "scripts/lib/registry-install-runner.mjs:609",
               "anchor": "跑的檢查不是同一串(BL-576:清單只住 package.json 的 verify:consumer)"
             }
           ],
@@ -23992,7 +23993,7 @@
           "reason": "「「缺口一：範本沒附 GitLab 的設定檔。」:user 引用協調者回覆的原句;範本這一版附上 .gitlab-ci.yml,job 映像的前提(bash / git / jq / python3)寫在檔頭與 docs/01(0.1.0-beta.168,cb43598c0、c99487fbe)",
           "landed": [
             {
-              "at": "template/ds-product-template/.gitlab-ci.yml:14",
+              "at": "template/ds-product-template/.gitlab-ci.yml:20",
               "anchor": "verify-consumer:"
             }
           ],
@@ -24024,7 +24025,7 @@
           "reason": "「自動開升級 PR 的功能也只有 GitHub 有。」」:user 引用協調者回覆的原句;不在 GitLab 重做(第 9 點 (b)),文件寫明在分支上跑 npm run sync-all 再自己開合併請求(0.1.0-beta.168,cb43598c0)",
           "landed": [
             {
-              "at": "template/ds-product-template/docs/01-first-time-setup.md:71",
+              "at": "template/ds-product-template/docs/01-first-time-setup.md:82",
               "anchor": "There is no automatic upgrade merge request outside GitHub"
             }
           ],
@@ -24044,7 +24045,7 @@
               "anchor": "\"verify:consumer\": \"npm run governance:check && npm run typecheck && npm run lint:imports && npm run build && npm run audit:a11y\""
             },
             {
-              "at": "template/ds-product-template/.github/workflows/audit.yml:43",
+              "at": "template/ds-product-template/.github/workflows/audit.yml:52",
               "anchor": "run: npm run verify:consumer"
             }
           ],
@@ -24060,7 +24061,7 @@
           "reason": "「然後我是覺得限制的環境就盡力等價就好不用完全等價，讓我們好維持SSOT即可？」:盡力等價:有公司內部瀏覽器鏡像就照量(playwrightBrowserMirror);沒有又宣告 closedNetwork → governance:check 列 GOV-A11Y-COVERAGE-001、audit:a11y 印一行「沒量到」並改量四條不需瀏覽器的規則;每個沒等價的地方都明列(第 9 點 (c)(d);0.1.0-beta.168,cb43598c0)",
           "landed": [
             {
-              "at": "scripts/audit-consumer-a11y.mjs:52",
+              "at": "scripts/audit-consumer-a11y.mjs:53",
               "anchor": "**宣告受限的環境不硬擋**"
             },
             {
@@ -24088,7 +24089,7 @@
               "anchor": "`npm run verify:consumer` runs the same checks as the `Verify consumer` CI job on GitHub"
             },
             {
-              "at": "packages/design-system/ds-canonical/templates/consumer-governance.md:341",
+              "at": "packages/design-system/ds-canonical/templates/consumer-governance.md:346",
               "anchor": "Use `npm run verify:consumer` before a PR"
             }
           ],
@@ -24104,11 +24105,11 @@
           "reason": "「所以確定使用端跑得起來？」:去處依協調者 2026-12-16 轉來的 user 原話「應該不會硬擋天生有環境限制的消費者？」改寫:檢查那一串跑得起來 —— DS 每次發版的共用安裝驗證 http-closed 那一格(真斷網、只連 http 鏡像、宣告 closedNetwork)在 DS 自己的 CI 機器上照 .gitlab-ci.yml 的指令跑 setup:all → verify:consumer,要結束碼 0;再放一個型別錯的產品檔證明紅在 typecheck、拿掉轉綠。GitLab 的 job 映像要先帶 bash / git / jq / python3(官方 node 映像缺 jq,setup:all 會停在缺工具那一句),設定檔頭與 docs/01 寫明前提與做法;沒在 GitLab 的映像裡實跑(沒量到);環境跑得起的 governance:check / typecheck / lint:imports / build 有錯照擋;天生做不到的見下一列(0.1.0-beta.168,cb43598c0、96a5b3fae)",
           "landed": [
             {
-              "at": "scripts/lib/registry-install-runner.mjs:1007",
+              "at": "scripts/lib/registry-install-runner.mjs:1021",
               "anchor": "export function controlVerifyConsumerViolation"
             },
             {
-              "at": "template/ds-product-template/docs/01-first-time-setup.md:69",
+              "at": "template/ds-product-template/docs/01-first-time-setup.md:79",
               "anchor": "does not fail the chain for the missing browser. Every other check still fails on errors."
             },
             {
@@ -24128,7 +24129,7 @@
           "reason": "「跑不起來也不擋只是警示嗎？」:去處依協調者 2026-12-16 轉來的 user 原話「應該不會硬擋天生有環境限制的消費者？」改寫(原寫「168 改成會擋」):(a) 環境跑得起的四項有錯照擋;(b) 天生做不到的(封閉網路下載不到瀏覽器時 audit:a11y 的瀏覽器量測)只有使用端在 governance/npm-registry.json 宣告 closedNetwork、沒宣告瀏覽器鏡像時才只警示 —— 印一行「沒量到:<哪一項>,原因 <宣告>」、整串不紅,改量四條靜態規則;(c) 沒宣告卻量不到 → 紅(INSTRUMENT-FAIL,不靠「裝不起來」推斷受限);(d) GitLab 與 GitHub 設定呼叫同一個 npm 指令(0.1.0-beta.168,cb43598c0)",
           "landed": [
             {
-              "at": "scripts/audit-consumer-a11y.mjs:179",
+              "at": "scripts/audit-consumer-a11y.mjs:195",
               "anchor": "export function browserMeasurementPlan"
             },
             {
@@ -24156,7 +24157,7 @@
               "anchor": "export const PRE_PUSH_HOOK_TEXT"
             },
             {
-              "at": "template/ds-product-template/.gitlab-ci.yml:14",
+              "at": "template/ds-product-template/.gitlab-ci.yml:20",
               "anchor": "verify-consumer:"
             }
           ],
@@ -24172,15 +24173,15 @@
           "reason": "「應該不會硬擋天生有環境限制的消費者？」:對:宣告受限時天生做不到的瀏覽器量測只印「沒量到」一行、不讓整串紅,環境做得到的照擋,沒宣告卻量不到才紅。兩面:宣告 + 沒瀏覽器 → 結束碼 0、印沒量到、不開瀏覽器;沒宣告 + 沒瀏覽器 → 紅、沒有沒量到那一行;宣告 + 型別錯 → 紅在 typecheck(本機判定表與單元題;真斷網格在 CI)(0.1.0-beta.168,cb43598c0、96a5b3fae)",
           "landed": [
             {
-              "at": "scripts/audit-consumer-a11y.mjs:52",
+              "at": "scripts/audit-consumer-a11y.mjs:53",
               "anchor": "**宣告受限的環境不硬擋**"
             },
             {
-              "at": "scripts/tests/test-audit-consumer-a11y.mjs:918",
+              "at": "scripts/tests/test-audit-consumer-a11y.mjs:993",
               "anchor": "function runDeclaredRestrictedDecisionTable"
             },
             {
-              "at": "scripts/tests/lib/test-registry-install-verification.mjs:325",
+              "at": "scripts/tests/lib/test-registry-install-verification.mjs:347",
               "anchor": "BL-576 違規對照組(宣告受限 + typecheck 錯 → 紅)"
             }
           ],
@@ -24661,11 +24662,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/gates/static/ci-steps-for-changes.mjs:2251",
+              "at": "scripts/gates/static/ci-steps-for-changes.mjs:2330",
               "anchor": "收據的資料夾開跑前就建好並試寫"
             },
             {
-              "at": "scripts/gates/static/ci-steps-for-changes.mjs:1957",
+              "at": "scripts/gates/static/ci-steps-for-changes.mjs:2036",
               "anchor": "後段結果作廢、約 80 分鐘白跑"
             }
           ],
@@ -24883,7 +24884,7 @@
           "reason": "「但目前樣板只放其中一種，應該要放兩種？」:放兩種:範本加 primary-header 的完整起點與 story(品牌與帳號只在全站列、側欄不放 SidebarFooter),出貨範本與 create-app 整個複製 apps/template 一起帶上;A7 從 AppShellLayout 讀出所有版面,少一種範例或 story 就紅;原本那支 primary-sidebar 也補上主導覽地標,兩支寫法一致(0.1.0-beta.168,e56f8ebc9、e38aab7b0)",
           "landed": [
             {
-              "at": "apps/template/src/PrimaryHeaderApp.tsx:197",
+              "at": "apps/template/src/PrimaryHeaderApp.tsx:198",
               "anchor": "export default function PrimaryHeaderApp()"
             },
             {
@@ -25025,7 +25026,7 @@
               "anchor": "W ≥ 門檻:內容停在 maxWidth、在區塊裡水平置中"
             },
             {
-              "at": "scripts/gates/browser/header-content-sides-invariant.mjs:647",
+              "at": "scripts/gates/browser/header-content-sides-invariant.mjs:728",
               "anchor": "export function judgeWidthContainer(rows) {"
             }
           ],
@@ -30158,6 +30159,102 @@
       "suggestion": "先盤產品實際的 <div> 手刻頁首長什麼樣(workspace 回報);能找到量得到的性質(例:AppShell 主內容區第一個橫排帶底線的子項)就加進對照表那一列,找不到就由出貨的 hook 擋「<div> 手刻頁首」改用 ChromeHeader(header-canonical.spec.md「ChromeHeader 內部用 `<header>` element(非 `<div>`)」)",
       "evidence": [
         "2026-12-19 eng32g:scripts/generators/ui-geometry-contract.mjs chrome-header-height 三個選擇器(data-slot=\"chrome-header\"、data-app-shell-header 裡的頁首、橫排帶底線的手刻 <header>);<div> 沒有語意記號,用「橫排帶底線」去認會把列表分隔、卡片標題列一起量進來(第二輪已為卡片 <header> 加排除)"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-741",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "package-receipt-sends-cheap-whole-repo-static-to-pr-ci",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(價值閘 ②:0.1.0-beta.168 合回點第一次 CI 讀回 34 / 44 輪紅,靜態紅 27 / 34 輪;協調者派工本版做完)",
+      "title": "work-process v23:便宜全庫靜態在總量上限內本機跑、合回點推前跑、紅了只推修正、排隊清工具取的死號",
+      "suggestion": "check-placement cheapStaticThreshold / cheapLineVerdict / mergePointBudget(saved)/ cheapStaticSelection;ci-steps-for-changes --package 便宜行在總量上限內本機跑、--merge-point --cheap-static、acquireLock 只清工具取的死號(isToolTicket);感知閘送幀缺口那一句加 INSTRUMENT-FAIL;work-process.md v23 四處改句",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-rounds"
+      },
+      "evidence": [
+        "2026-12-19 0.1.0-beta.168 包 wp21(804ebda2c 起):便宜門檻 = 合回後第一輪 CI 最快 job 的中位數(真帳本最近 3 輪 85.8 秒);mpstatic 量測輪 69 行裡便宜 67 行合計 630.5 秒,協調者過渡清單 10 支全在裡面。兩面對照 26ae87ece(dropdown-menu.tsx 802 行):舊工具 code-quality-audit 那一行交 PR CI(跨包),新工具同一份預覽帳本本機 FAIL(P0=1)。感知閘送幀缺口那一句加 INSTRUMENT-FAIL 後,ci-instrument-rerun 的「判」原文判重跑(修前那一句不重跑)。真帳本到 168-mp55 沒有 ciCost.local,便宜判定要等協調者記帳帶 --receipts 才生效(這一半併進 BL-567)。證據 governance/planning/2026-12-19-work-process-evidence-v23.md",
+        "2026-12-19 wp21 規格核對必修三條修正(4bc0f13bd、ebf299ac8、44507610d):(1) 清死號只清工具取的號,手寫號 pid 不在只提醒、不清號不碰鎖(真的一次性 shell pid 兩面實跑);(2) 便宜行加總量上限 = 每個合回點預期省下的 CI 秒數(真帳本 P 3/30 × CI 中位數 1956 秒 = 195.6 秒),沿用 mergePointDecisions 累加、先排首輪紅過的步驟,上限量不到交 CI;mpstatic 逐行秒數預覽 35 / 70 行、195.1 秒(修前 67 行、630.5 秒);真帳本沒有逐行樣本,實跑本機 0 行並印原因;(3) 證據檔第 6 行改成只說第 1 節逐字摘自根因報告"
+      ]
+    },
+    {
+      "id": "BL-742",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "precommit-datatable-invariants-needs-fresh-storybook",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.168(recordOnly:協調者派工單指名登記;不是 user 看得到的錯、不會讓 CI 紅,但每次改 DataTable 核心檔的 commit 多約 10 分鐘)",
+      "title": "pre-commit 的 DataTable invariants 要本機 storybook 跟上 HEAD,每次約重建 10 分鐘,跟 work-process「要瀏覽器的交 CI」分工衝突",
+      "suggestion": ".husky/pre-commit 的 DataTable 段改成只提醒、或只在本機已有跟上 HEAD 的 storybook-static 時跑;瀏覽器那一份交 PR CI(verify-browser-datatable 已跑 test:datatable-invariants);改前先量一次 commit 牆鐘當對照",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-local"
+      },
+      "evidence": [
+        "2026-12-19 協調者 wp21 派工單:pre-commit 的 DataTable invariants hook 要求本機 storybook 跟上 HEAD,每次約重建 10 分鐘。.husky/pre-commit 在 git diff --cached 命中 DataTable/(data-table.tsx|cell-registry.tsx|column-types.ts) 時跑 npm run test:datatable-invariants;work-process.md「本機檢查」寫「要瀏覽器的交唯一 PR 的 GitHub CI」"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-743",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "nightly-only-gate-meta-test-red-invisible-to-pr-ci",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(價值閘 ②:閘的 meta-test 紅了只在夜間看得到,PR CI 綠著合併;協調者派工單指名登記)",
+      "title": "只在夜間跑的閘 meta-test 紅了 PR CI 看不到:test-governance-build-graph 從 51e41e6eb 起紅、fixture-guard B1 從 38c6e99db 起紅",
+      "suggestion": "讓 PR CI 看得到夜間 meta-test 的紅:改到某支閘時,PR CI 依改動跑它的 meta-test(ci-steps-for-changes 依改動挑選已有夜間 harness 這一類),或 release:status 防線健康列出「夜間紅了、PR 沒跑到」的閘;兩個實例由 sched 包修,本項只管看不到",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-nightly"
+      },
+      "evidence": [
+        "2026-12-19 協調者 wp21 派工單:test-governance-build-graph 從 51e41e6eb 起紅、fixture-guard B1 從 38c6e99db 起紅,兩者都只在夜間跑,PR CI 看不到;sched 包正在修這兩個實例"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-744",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "coordinator-misses-review-dispatch-after-handin",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.168(recordOnly:協調者派工單指名登記;流程延誤,不是 user 看得到的錯、不會讓 CI 紅)",
+      "title": "協調者漏派規格核對,已交件的包閒置數小時",
+      "suggestion": "release:status 防線健康(scripts/lib/defense-health.mjs)列出「已交件(交件夾有 handin 報告與草稿)、沒派核對」的包,附交件時間",
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-review"
+      },
+      "evidence": [
+        "2026-12-19 協調者 wp21 派工單:協調者漏派審查讓工作閒置數小時(事實由協調者記錄);work-process.md「每一包」第 2 點每包都要一位沒參與實作的審查者核對"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-745",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "package-receipt-cheap-line-inherits-base-red",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:wp21 規格核對非必修,協調者 12-19 判照價值閘這版不修 —— 不是 user 看得到的錯、不會讓 CI 紅;帳本有逐行樣本之後才會發作)",
+      "title": "包收據的便宜全庫行在包的 HEAD 本機跑:整合分支基底那一行本來就紅時,每一包收據都 FAIL、merge-point --check-draft 拒收,包被不是自己造成的紅卡住",
+      "suggestion": "擴既有的 scripts/gates/static/ci-steps-for-changes.mjs 收據執行(runUnits):--package 的便宜全庫行(part「全庫行 …」)FAIL 時,在包的基底(--base)上重跑同一行一次;基底也紅 → 那一筆記成「基底已紅、沿用」(照樣印出、收據寫明,不算這一包的紅),基底綠 → 照舊 FAIL。merge-point.mjs --check-draft 照收據的標記判。兩面對照:基底紅 / 包沒動那一行 → 沿用、收得下;基底綠 / 包弄紅 → 照舊拒收。",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-local"
+      },
+      "evidence": [
+        "2026-12-19 wp21 規格核對(交接夾 notes/b168/wp21/wp21-review.md 第 7 節):整合鏈 b335bf353 的 audit-spec-deadlinks --check 本來就紅(4 個段落指標,eng32h 帶進來);便宜行在包的 HEAD 跑,這種基底紅會讓每一包收據 FAIL,--check-draft 因 fails 不是 0 拒收。協調者判:照價值閘這版不修,記一項排 0.1.0-beta.169"
       ],
       "verifiedAt": "2f991b841"
     }
