@@ -200,12 +200,13 @@ export const Form = () => (<DS.Field><DS.Input /><DS.Button>Save</DS.Button></DS
 run_hook "Write" "$CONSUMER_STORY" "$CONTENT_LOWRISK"
 expect_pass_silent "N10. only low-risk DS primitives → silent"
 
-# ── 標記的目標要存在(0.1.0-beta.168 BL-715 (2);下游 workspace ENG-32 回報:探針的 popover.stories.tsx#Default 不存在照樣過)──
+# ── 標記的目標要存在(0.1.0-beta.168 BL-715 (2);下游 workspace ENG-32 回報:探針標記指的 Popover 範例 export「Default」不存在照樣過)──
 # T1. 目標檔存在、export 不存在 → BLOCK(以前「有這行字」就過)
+# @cite-fixture:下面兩行故意指到 DS 沒有的 export(T1 要它紅),不是引用
 run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: @qijenchen/design-system/components/Popover/popover.stories.tsx#Default
 import * as DS from "@qijenchen/design-system";
 export const A = () => <DS.Popover open><DS.PopoverContent>hi</DS.PopoverContent></DS.Popover>;'
-expect_block "T1. marker export 不存在(popover.stories.tsx#Default)→ BLOCK" "@story-baseline 標記指到的 DS 範例不存在"
+expect_block "T1. marker export 不存在(popover.stories.tsx#Default)→ BLOCK" "@story-baseline 標記指到的 DS 範例不存在"  # @cite-fixture
 # T2. 目標檔不存在 → BLOCK;寫法 none 也不是引用 → BLOCK(沒有對照的範例要寫 @story-baseline-allow: 理由)
 run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: @qijenchen/design-system/components/Sidebarz/sidebar.stories.tsx#IconCollapse
 export const A = () => <div />;'

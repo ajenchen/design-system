@@ -2647,9 +2647,9 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7",
-   "sha": "912a98c4ac9c",
+   "sha": "3fc4b36fe3b3",
    "rest": true,
-   "reason": "傳輸步驟與出處;stop_self_audit.sh Mechanism 10 守「沒依序試過兩條就請 user 轉傳」;「寫明兩條各自的錯誤」那半句段內已寫明它不判、AI 照做"
+   "reason": "傳輸步驟與出處;check_session_message_route.sh 寫入前守「本機桌面 session 第一步就走 ListAgents → SendMessage」(BL-718),stop_self_audit.sh Mechanism 10 守「沒依序試過兩條就請 user 轉傳」;「寫明兩條各自的錯誤」那半句與「交接筆記的傳訊管道照這樣寫」由 AI 照做"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type",

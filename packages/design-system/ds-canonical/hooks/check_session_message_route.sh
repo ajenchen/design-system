@@ -1,4 +1,5 @@
 #!/bin/bash
+# @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7 「本機桌面 session 第一步就走 `ListAgents` → `SendMessage to <列出的名字>`」 sha:3fc4b36fe3b3
 # check_session_message_route.sh —— PreToolUse(mcp__claude-code-remote__send_message):本機桌面 session 對別的 session 傳訊,
 # 寫入前改走已驗證的管道。
 #
