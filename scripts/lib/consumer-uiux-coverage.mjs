@@ -28,6 +28,13 @@
  * 防線管哪些規格(covers):表裡寫了照寫(["*"] = 全族);hook 沒寫就由出貨 hook 原文引用的 *.spec.md 檔名算(粗估);其他種類沒寫 = 全族。
  *   族裡沒有任何自動防線管的規格(undefended)列在表上;有這種規格的族必寫缺口。
  *
+ *   兜底族的 claim 不收引用字眼(spec.md / 規格 / SSOT / 待辦編號 / commit / PR):產品規則常引別份規格,引用不等於「是 DS 自己的寫法」;
+ *   ds-builtin 另 exclude 明寫給產品的句子(產品不要 / 產品自己 / 使用端 …),沒有主族收就紅,逼主族補句型(0.1.0-beta.168 規格核對必修 1)。
+ * 錨點(anchors,anchorProblems):已判過的條文(file + 逐字片段)該歸 / 不得歸哪一族;正規式改動把它拉回錯的族、或規格改了找不到那一句 → 紅。
+ * 每道防線兩欄(defenseCost / defenseCatches,表與 --json 都印):花費只讀紀錄、不現場計時 —— 寫入當下的 hook = 表 costs.hooks 的單次耗時
+ *   (沒記 → 紅),PR CI 那一半 = 合回點帳本(LEDGER)costs.prCi.job 那個 job 的分鐘中位(同一串 verify:consumer 各道共用;帳本沒有 → 印量不到),
+ *   元件本身 = 渲染時、不另花;抓到真問題在 BL-711(產品擋下 / 誤擋 / 漏的帳回到 DS)之前一律「量不到(等 BL-711)」,不留白、不寫 0;
+ *   BL-711 結了這欄還沒接上讀數 → 紅(標籤不會比它的來源活得久)。
  * 族的狀態:covered(有自動防線、沒有缺口)/ partial(有自動防線,也有缺口或沒防線管的規格)/ none(沒有自動防線,必有缺口)/ not-product(理由:不影響產品畫面)。
  * 缺口(gaps)每筆寫 what、item(未結待辦編號,可為陣列)或 reason、defended(none / partial);item 指到已結 / 不存在的項 → 紅(表沒跟上)。
  * 缺口排序(rankGaps)= 每一塊缺口的 screenProbe 在「產品畫面代理語料」出現的次數(曝露量:可能出這個錯的地方幾處,不是違規數;
@@ -49,6 +56,12 @@ export const TEMPLATE_AUDIT = 'template/ds-product-template/.github/workflows/au
 export const DEV_WARNINGS = 'packages/design-system/src/lib/dev-warnings.ts'
 export const REGISTRY = 'packages/design-system/ds-canonical/references/failure-class-registry.json'
 export const BACKLOG = 'governance/backlog/items.json'
+/** 合回點帳本:每個合回點 CI 各 job 的分鐘數(ciCost.after.jobs),PR CI 那幾種防線的花費從這裡取中位。 */
+export const LEDGER = 'governance/merge-points/ledger.json'
+/** 「抓到真問題」的讀數來源:產品 repo 擋下 / 誤擋 / 漏的帳回到 DS 之前(BL-711)一律標量不到;那一項結了這一欄還沒接上讀數 → 紅。 */
+export const CATCH_SOURCE_ITEM = 'BL-711'
+export const CATCH_PENDING = `量不到(等 ${CATCH_SOURCE_ITEM})`
+export const RENDER_COST = '渲染時、不另花'
 
 /** 規範字眼:有這些字的句子才算「規定」(描述性的句子不算條文)。上下限寫法(最多 / 至少 / ≤ / ≥ …)也是規定 —— 「每個操作區最多一個」沒有「必 / 禁」也要切得出來。 */
 export const NORMATIVE = /必|禁|一律|不得|不准|不可|不要|只能|只准|只用|永遠|恆|一定|固定|應該|改用|不用|最多|至少|上限|下限|不超過|不少於|≤|≥|must|never|always|MUST|NEVER|❌/
@@ -148,7 +161,56 @@ export function readEnvironment(read) {
   const registry = JSON.parse(read(REGISTRY) ?? '{}')
   const items = JSON.parse(read(BACKLOG) ?? '{"items":[]}')
   const backlog = new Map((items.items ?? items).map((item) => [item.id, item.status]))
-  return { hooks, govText: read(CONSUMER_GOVERNANCE_CHECK) ?? '', verifySteps, ciRunsVerify, stepScripts, devWarnings, registry, backlog }
+  return { hooks, govText: read(CONSUMER_GOVERNANCE_CHECK) ?? '', verifySteps, ciRunsVerify, stepScripts, devWarnings, registry, backlog, ciJobs: ciJobMinutes(read(LEDGER)) }
+}
+
+/** 合回點帳本各 CI job 的分鐘數中位(純函式):Map<job, { median, n }>;帳本讀不到或不是 JSON → 空(花費欄印量不到,不是 0)。 */
+export function ciJobMinutes(ledgerText) {
+  let ledger
+  try { ledger = JSON.parse(ledgerText ?? '') } catch { return new Map() }
+  const samples = new Map()
+  for (const merge of ledger?.merges ?? []) {
+    for (const [job, minutes] of Object.entries(merge?.ciCost?.after?.jobs ?? {})) {
+      if (typeof minutes !== 'number' || !Number.isFinite(minutes)) continue
+      if (!samples.has(job)) samples.set(job, [])
+      samples.get(job).push(minutes)
+    }
+  }
+  const out = new Map()
+  for (const [job, list] of samples) {
+    const sorted = [...list].sort((a, b) => a - b)
+    const mid = sorted.length >> 1
+    const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+    out.set(job, { median: Math.round(median * 100) / 100, n: sorted.length })
+  }
+  return out
+}
+
+/**
+ * 一道防線的花費(純函式;只讀紀錄,不現場計時 —— 結果與機器快慢無關):
+ *   ds-api = 渲染時、不另花;registry = 不算防線;寫入當下的 hook = 表 costs.hooks 記的單次耗時(沒記 → null,judgeTable 紅);
+ *   PR CI 那一半(hook 重播 / gov / step / devwarn)= 帳本 costs.prCi.job 那個 job 的分鐘中位(同一串 verify:consumer 跑一次、各道共用;帳本沒有 → 印量不到)。
+ */
+export function defenseCost(defense, triggers, env, costs = {}) {
+  if (defense.kind === 'ds-api') return RENDER_COST
+  if (defense.kind === 'registry') return '不算防線(兜底紀錄)'
+  const parts = []
+  if (defense.kind === 'hook' && triggers.includes('write-time')) {
+    const record = costs.hooks?.[splitHookRef(defense.ref).file]
+    if (!record || typeof record.ms !== 'number') return null
+    parts.push(`寫入當下每次約 ${record.ms} 毫秒`)
+  }
+  if (triggers.includes('pr-ci')) {
+    const job = costs.prCi?.job
+    const stat = job ? env.ciJobs?.get(job) : null
+    parts.push(stat ? `PR CI 併在同一次 verify:consumer(約 ${stat.median} 分,DS CI ${job} 中位、${stat.n} 個合回點,含安裝)` : `PR CI:量不到(${LEDGER} 沒有 ${job ?? '(表沒寫 costs.prCi.job)'} 的紀錄)`)
+  }
+  return parts.length ? parts.join(';') : '沒有自動觸發,不計'
+}
+
+/** 一道防線抓到真問題的紀錄:讀數來源(BL-711)回到 DS 之前一律量不到 —— 不留白、不寫 0(work-process「量不到 ≠ 通過」)。 */
+export function defenseCatches(defense) {
+  return defense.kind === 'registry' ? '不算防線(兜底紀錄)' : CATCH_PENDING
 }
 
 /** 一道防線管哪些規格(covers):寫了就照寫的('*' = 全族);hook 沒寫 → 由出貨 hook 原文引用的 *.spec.md 檔名算;其他種類沒寫 = 全族。 */
@@ -237,10 +299,18 @@ export function judgeTable({ table, clauses, env }) {
     const c = clauses[index]
     problems.push(`規格條文沒有族收(沒對應防線也沒標理由):${c.file}#${c.heading} 「${clip(c.sentence, 80)}」—— 在 ${DATA_PATH} 擴一族的 claim,或新開一族寫防線 / 缺口`)
   }
+  problems.push(...anchorProblems(table.anchors ?? [], clauses, classified.assigned, ids))
+  const catchStatus = env.backlog.get(CATCH_SOURCE_ITEM)
+  if (catchStatus && !OPEN_STATUSES.has(catchStatus)) problems.push(`${CATCH_SOURCE_ITEM} 已結(${catchStatus}),「抓到真問題」這一欄還標「${CATCH_PENDING}」—— 把產品回傳的讀數接進 defenseCatches`)
+  if (!String(table.costs?.prCi?.job ?? '').trim()) problems.push(`${DATA_PATH} 沒寫 costs.prCi.job(PR CI 那幾種防線的花費取帳本哪一個 job)`)
   const out = []
   for (const family of families) {
-    const resolved = (family.defenses ?? []).map((defense) => ({ ...defense, ...resolveDefense(defense, env), covers: defenseCovers(defense, env) }))
+    const resolved = (family.defenses ?? []).map((defense) => {
+      const r = resolveDefense(defense, env)
+      return { ...defense, ...r, covers: defenseCovers(defense, env), cost: defenseCost(defense, r.triggers, env, table.costs), catches: defenseCatches(defense) }
+    })
     for (const d of resolved) if (d.problem) problems.push(`族 ${family.id} 的防線 ${d.kind}:${d.ref ?? ''}:${d.problem}`)
+    for (const d of resolved) if (d.cost === null) problems.push(`族 ${family.id} 的防線 ${d.kind}:${d.ref ?? ''}:沒有花費紀錄(${DATA_PATH} costs.hooks 缺 ${splitHookRef(d.ref).file} 的單次耗時)`)
     const automatic = resolved.filter((d) => d.kind !== 'registry' && !d.problem && d.triggers.some((t) => AUTOMATIC_TRIGGERS.has(t)))
     const gaps = family.gaps ?? []
     for (const gap of gaps) {
@@ -272,6 +342,28 @@ export function judgeTable({ table, clauses, env }) {
     out.push({ ...family, status, defensesResolved: resolved, clauseCount: byFamily.get(family.id).length, members, undefended })
   }
   return { problems, families: out, unclaimed: classified.unclaimed.length, clauses: clauses.length }
+}
+
+/**
+ * 錨點(純函式):表 anchors[] 每筆 = 一條已知的規格句(file + includes 逐字片段)該歸哪一族(in)、不得歸哪幾族(notIn)。
+ * 擋的是「正規式改寬 / 改窄把已判過的條文拉回錯的族」(錨例:引用別份規格的產品規則被 not-product 的引用字眼吸走、"invariant" 標題吸進 variant 族)。
+ * 找不到那一句 → 紅(規格改了要跟著換錨點,不默默失效)。
+ */
+export function anchorProblems(anchors, clauses, assigned, familyIds) {
+  const problems = []
+  for (const anchor of anchors) {
+    const label = `錨點「${clip(anchor.includes, 30)}」(${String(anchor.file ?? '').split('/').pop()})`
+    for (const id of [anchor.in, ...(anchor.notIn ?? [])].filter(Boolean)) if (!familyIds.has(id)) problems.push(`${label} 寫的族 ${id} 不在表上`)
+    const hits = []
+    clauses.forEach((c, i) => { if (c.file === anchor.file && c.sentence.includes(anchor.includes)) hits.push(i) })
+    if (!hits.length) { problems.push(`${label} 在規格條文裡找不到 —— 規格改了就換一句錨點(${DATA_PATH} anchors)`); continue }
+    for (const i of hits) {
+      const got = assigned.get(i) ?? []
+      if (anchor.in && !got.includes(anchor.in)) problems.push(`${label} 要歸 ${anchor.in},現在歸 ${got.join(', ') || '(沒有族)'} —— ${anchor.why ?? ''}`)
+      for (const id of anchor.notIn ?? []) if (got.includes(id)) problems.push(`${label} 不得歸 ${id}(現在歸 ${got.join(', ')})—— ${anchor.why ?? ''}`)
+    }
+  }
+  return problems
 }
 
 /** 產品畫面代理語料:DS 範例(扣 anatomy / principles / 探索稿)+ 範本與 apps 的 tsx / css(產品 repo 不在本機)。 */
@@ -343,15 +435,21 @@ export function formatTable(result, occurrences) {
     `規格條文 ${result.clauses} 條(${SPEC_ROOT}/**/*.spec.md 標題段裡有規範字眼的句子),沒有族收 ${result.unclaimed} 條;根不變式 ${result.families.length} 族。`,
     '觸發:寫入當下 = 出貨 hook 原生事件;PR CI = 範本 verify:consumer(governance:check 重播 / typecheck / audit:a11y …);元件本身 = 用元件就拿到;只在 user 叫 = 不算自動。',
     '',
-    '| 族 | 面向 | 根不變式 | 狀態 | 產品端防線(觸發 / 判法) | 兜底紀錄(failure-class-registry) | 缺口交給 | 條文數 | 管的規格數 | 沒有自動防線管的規格 | 畫面代理次數 |',
-    '|---|---|---|---|---|---|---|---|---|---|---|',
+    `花費與抓到真問題逐道對齊「產品端防線」那一格(同一順序,以 <br> 分行):花費只讀紀錄(hook = 表 costs.hooks 的單次耗時;PR CI = ${LEDGER} 的 job 分鐘中位;元件本身 = ${RENDER_COST});抓到真問題在 ${CATCH_SOURCE_ITEM} 回傳產品讀數前一律「${CATCH_PENDING}」。`,
+    '',
+    '| 族 | 面向 | 根不變式 | 狀態 | 產品端防線(觸發 / 判法) | 花費(逐道) | 抓到真問題(逐道) | 兜底紀錄(failure-class-registry) | 缺口交給 | 條文數 | 管的規格數 | 沒有自動防線管的規格 | 畫面代理次數 |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
   ]
   for (const f of result.families) {
-    const defenses = f.defensesResolved.filter((d) => d.kind !== 'registry').map((d) => `${d.kind}:${d.ref ?? '-'}(${d.triggers.map(triggerLabel).join('+') || '無'} / ${judgeLabel(d.judge)})`).join('<br>') || '—'
+    const own = f.defensesResolved.filter((d) => d.kind !== 'registry')
+    const none = f.notProduct !== undefined ? '沒有產品端防線(不影響產品畫面)' : '沒有產品端防線'
+    const defenses = own.map((d) => `${d.kind}:${d.ref ?? '-'}(${d.triggers.map(triggerLabel).join('+') || '無'} / ${judgeLabel(d.judge)})`).join('<br>') || '—'
+    const costs = own.map((d) => d.cost ?? '沒有花費紀錄').join('<br>') || none
+    const catches = own.map((d) => d.catches).join('<br>') || none
     const registry = f.defensesResolved.filter((d) => d.kind === 'registry').map((d) => `${d.ref}:${d.registryStatus ?? '?'}(${(d.catchers ?? []).join(', ')})`).join('<br>') || '—'
     const gaps = f.notProduct !== undefined ? clip(f.notProduct, 80) : ((f.gaps ?? []).map((g) => `${[g.item].flat().filter(Boolean).join('+') || '理由'}:${clip(g.what, 60)}`).join('<br>') || '—')
     const undefended = f.undefended.map((m) => m.split('/').pop().replace(/\.spec\.md$/, '')).join(', ')
-    lines.push(`| ${f.id} | ${f.dimension} | ${cell(f.invariant)} | ${statusLabel(f.status)} | ${cell(defenses)} | ${cell(registry)} | ${cell(gaps)} | ${f.clauseCount} | ${f.members.length} | ${cell(clip(undefended, 300)) || '—'} | ${occurrences.get(f.id) ?? 0} |`)
+    lines.push(`| ${f.id} | ${f.dimension} | ${cell(f.invariant)} | ${statusLabel(f.status)} | ${cell(defenses)} | ${cell(costs)} | ${cell(catches)} | ${cell(registry)} | ${cell(gaps)} | ${f.clauseCount} | ${f.members.length} | ${cell(clip(undefended, 300)) || '—'} | ${occurrences.get(f.id) ?? 0} |`)
   }
   return lines.join('\n')
 }
