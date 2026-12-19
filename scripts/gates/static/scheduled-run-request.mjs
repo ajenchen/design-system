@@ -25,7 +25,7 @@
  * 分支、或 GitHub 對超過 1,000 個 commit / 差異逾時的推送一律觸發(不看 paths)時,那次推送也會觸發。所以 push 觸發只是「可能有請求」,
  * 真正的判定在每支 workflow 的輕量 job `request-gate`(本檔 --gate):請求檔寫明 branch,必須等於這次推送的分支(GITHUB_REF_NAME)
  * 才跑;檔案已刪 / 分支不符 = 略過、不紅;形狀不合格 = 紅。交接在合併前最後一個 commit 刪掉請求檔(閘略過),main 上不殘留。
- * 一支 workflow 一個請求檔(路徑 = requestPathOf(檔名)):只想重跑其中一支時只改那一個檔,其他 workflow 根本不會被觸發。
+ * 一支 workflow 一個請求檔(路徑 = requestPathOf(檔名) = .github/scheduled-run-request-<檔名去掉 .yml>.json,住 workflow 那一區):只想重跑其中一支時只改那一個檔,其他 workflow 根本不會被觸發。
  *
  * release:status 的排程監看只讀 event=schedule 的 run(scripts/tools/release-orchestrator.mjs readScheduledMonitors),
  * 分支上 push 觸發的 run 與合併後 repository_dispatch 的 run 都不會混進「連續幾次排程沒綠」的計數。
