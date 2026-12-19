@@ -194,7 +194,7 @@ function logMemberDiagnostics({ log, position, file, trigger, probe = DEFAULT_DI
 
 // CLI 收到 SIGTERM / SIGINT 時要知道「當下在跑誰」才能點名並收掉它的行程群組(各 member 是 detached 群組,
 // 外層對 runner 群組送的訊號不會自己傳過去)。
-const runtime = { child: null, snapshot: null, laneId: null, member: null, memberStartedAt: 0 }
+const runtime = { child: null, terminator: null, snapshot: null, laneId: null, member: null, memberStartedAt: 0 }
 
 function fail(message) {
   throw new Error(`gate meta-test snapshot blocked:${message}`)
@@ -252,6 +252,77 @@ function killGroup(child, signal) {
   try { child.kill(signal) } catch {}
 }
 
+/**
+ * 純函式(BL-055 evidence[22] / 原 BL-292;0.1.0-beta.168 sched 包修正輪):行程表裡 rootPid 的子孫中,不在 rootPid 那個行程群組裡的。
+ * Playwright 讓 Chromium 自成一個行程群組,只終止成員的群組收不到它 —— CI 讀回:⏱ 之後群組外殘留 chrome-headless(pgid = 自己、
+ * 父行程死後 ppid 1、rss 731 MiB),緊接的下一支紅。groups = 領頭行程也是子孫的群組(整群收),pids = 其餘自成一格的子孫(只收它)。
+ * 父行程死後子孫會被 init 收養、ppid 鏈就斷了,所以要在終止之前量。
+ */
+export function escapedDescendants(rows, rootPid) {
+  const children = new Map()
+  for (const row of rows) {
+    if (!children.has(row.ppid)) children.set(row.ppid, [])
+    children.get(row.ppid).push(row)
+  }
+  const descendants = new Map()
+  const stack = [rootPid]
+  while (stack.length) {
+    for (const row of children.get(stack.pop()) ?? []) {
+      if (descendants.has(row.pid) || row.pid === rootPid) continue
+      descendants.set(row.pid, row)
+      stack.push(row.pid)
+    }
+  }
+  const rootGroup = rows.find(row => row.pid === rootPid)?.pgid ?? rootPid
+  const groups = new Set()
+  const pids = new Set()
+  for (const row of descendants.values()) {
+    if (row.pgid === rootGroup) continue
+    if (descendants.has(row.pgid)) groups.add(row.pgid)
+    else pids.add(row.pid)
+  }
+  return { groups: [...groups].sort((a, b) => a - b), pids: [...pids].sort((a, b) => a - b) }
+}
+
+/**
+ * 終止一支成員:先量它逃出群組的子孫(行程表),再對成員群組與那些子孫送同一個訊號。行程表量不到(沒有 ps、沙箱)→
+ * 只收得到成員自己的群組,並把原因記在 unreadable(呼叫端印出來;M37:量不到 ≠ 沒有逃出去的)。
+ */
+function createMemberTerminator(child, readTable = readProcessTable) {
+  const escaped = { groups: new Set(), pids: new Set() }
+  let unreadable = null
+  const note = () => {
+    if (!child?.pid || process.platform === 'win32') return
+    try {
+      const found = escapedDescendants(readTable(), child.pid)
+      for (const group of found.groups) escaped.groups.add(group)
+      for (const pid of found.pids) escaped.pids.add(pid)
+    } catch (error) {
+      unreadable = `行程表量不到(${String(error?.message ?? error).split('\n')[0]}),只收得到成員自己的行程群組`
+    }
+  }
+  return {
+    terminate(signal, { measure = true } = {}) {
+      if (measure) note()
+      killGroup(child, signal)
+      for (const group of escaped.groups) { try { process.kill(-group, signal) } catch {} }
+      for (const pid of escaped.pids) { try { process.kill(pid, signal) } catch {} }
+    },
+    report: () => ({ groups: [...escaped.groups], pids: [...escaped.pids], unreadable }),
+  }
+}
+
+/** 逾時終止那一行的尾巴:逃出群組的子孫收了哪些 / 沒有 / 量不到(量不到照實寫,不寫成「沒有」) */
+export function describeEscaped(report) {
+  if (!report) return ''
+  if (report.unreadable) return `;${report.unreadable}`
+  const parts = [
+    ...(report.groups.length ? [`行程群組 ${report.groups.join(', ')}`] : []),
+    ...(report.pids.length ? [`行程 ${report.pids.join(', ')}`] : []),
+  ]
+  return parts.length ? `;另收逃出群組的子孫(Chromium 等):${parts.join('、')}` : ';沒有逃出群組的子孫'
+}
+
 function createOutputCollector() {
   const chunks = []
   let bytes = 0
@@ -298,7 +369,9 @@ function runChild(command, args, { cwd, env, timeoutMs, member = null }) {
       complete({ exitCode: null, signal: null, timedOut: false, launchError: error, durationMs: 0, tail: '', skipLines: [] })
       return
     }
+    const terminator = createMemberTerminator(child)
     runtime.child = child
+    runtime.terminator = terminator
     runtime.member = member
     runtime.memberStartedAt = started
     let timedOut = false
@@ -308,10 +381,11 @@ function runChild(command, args, { cwd, env, timeoutMs, member = null }) {
     child.stdout.on('data', chunk => output.push('stdout', chunk))
     child.stderr.on('data', chunk => output.push('stderr', chunk))
     child.once('error', (error) => { launchError = error })
+    // 逾時:成員還活著、子孫的 ppid 鏈還在 —— 先量逃出群組的子孫(Chromium),連同成員群組一起終止;升級成 SIGKILL 時再量一次
     const timer = setTimeout(() => {
       timedOut = true
-      killGroup(child, 'SIGTERM')
-      escalate = setTimeout(() => killGroup(child, 'SIGKILL'), KILL_GRACE_MS)
+      terminator.terminate('SIGTERM')
+      escalate = setTimeout(() => terminator.terminate('SIGKILL'), KILL_GRACE_MS)
     }, timeoutMs)
     child.once('exit', () => {
       killGroup(child, 'SIGTERM')
@@ -321,10 +395,13 @@ function runChild(command, args, { cwd, env, timeoutMs, member = null }) {
       clearTimeout(timer)
       if (escalate) clearTimeout(escalate)
       if (reap) clearTimeout(reap)
-      killGroup(child, 'SIGKILL')
+      // 逾時的那支:已量到的逃出子孫再補一次 SIGKILL(成員已死,ppid 鏈斷了,不再量)
+      if (timedOut) terminator.terminate('SIGKILL', { measure: false })
+      else killGroup(child, 'SIGKILL')
       runtime.child = null
+      runtime.terminator = null
       runtime.member = null
-      complete({ exitCode, signal, timedOut, launchError, durationMs: Date.now() - started, ...output.finish() })
+      complete({ exitCode, signal, timedOut, launchError, durationMs: Date.now() - started, escaped: timedOut ? terminator.report() : null, ...output.finish() })
     })
   })
 }
@@ -464,10 +541,10 @@ export async function runGateMetaTests({
       if (child.timedOut && stopReason === 'lane-deadline') {
         laneDeadlineReached = true
         status = 'lane-deadline'
-        message = `${position} ⏱ ${file} 在 lane 預算用完時被終止:lane ${lane.id} 的 ${formatDuration(lane.totalTimeoutMs)} 在這支跑到 ${formatDuration(child.durationMs)} 時用完(單支預算 ${formatDuration(budgetMs)})`
+        message = `${position} ⏱ ${file} 在 lane 預算用完時被終止:lane ${lane.id} 的 ${formatDuration(lane.totalTimeoutMs)} 在這支跑到 ${formatDuration(child.durationMs)} 時用完(單支預算 ${formatDuration(budgetMs)})${describeEscaped(child.escaped)}`
       } else if (child.timedOut) {
         status = 'timed-out'
-        message = `${position} ⏱ ${file} 超過單支預算 ${formatDuration(budgetMs)},已終止它的整個行程群組(用時 ${formatDuration(child.durationMs)})`
+        message = `${position} ⏱ ${file} 超過單支預算 ${formatDuration(budgetMs)},已終止它的整個行程群組(用時 ${formatDuration(child.durationMs)})${describeEscaped(child.escaped)}`
       } else if (child.launchError) {
         status = 'failed'
         message = `${position} ✗ ${file} 起不來:${child.launchError.message}`
@@ -648,7 +725,8 @@ function installSignalHandlers() {
         ? `${runtime.member}(已跑 ${formatDuration(Date.now() - runtime.memberStartedAt)})`
         : '(建快照 / 收尾,沒有成員在跑)'
       console.error(`[gate-meta ${runtime.laneId ?? '?'}] ⛔ 收到 ${signal}:當時在跑 ${running};收掉它的行程群組、移除快照後結束`)
-      if (runtime.child) killGroup(runtime.child, 'SIGKILL')
+      if (runtime.terminator) runtime.terminator.terminate('SIGKILL')
+      else if (runtime.child) killGroup(runtime.child, 'SIGKILL')
       try { removeDisposableRepositorySnapshot(runtime.snapshot) } catch (error) {
         console.error(`   快照移除失敗(外層 harness 會補擁有者權限再刪):${error.message}`)
       }

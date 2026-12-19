@@ -2,7 +2,7 @@
 // @implements packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表 「`run-gate-meta-tests.mjs`(一次性 disposable snapshot 內執行 paired mutation tests)」 sha:f836f1d3c682
 // @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=fake-green-ratchet 「Gate meta-tests execute in a disposable snapshot whose caller bytes, modes, types and Git state are fingerprinted before and after.」 sha:8e8c2feb89e1
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import {
   chmodSync,
   existsSync,
@@ -18,7 +18,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
-import { collectMemberDiagnostics, fitAnnotationMessage, gateMetaFailureAnnotations, laneResultFailed, memberDiagnosticsTrigger, printResult, runGateMetaTests } from '../tools/run-gate-meta-tests.mjs'
+import { collectMemberDiagnostics, describeEscaped, escapedDescendants, fitAnnotationMessage, gateMetaFailureAnnotations, laneResultFailed, memberDiagnosticsTrigger, printResult, runGateMetaTests } from '../tools/run-gate-meta-tests.mjs'
 import { ANNOTATION_MESSAGE_LIMIT } from '../gates/static/ci-tail-keep-annotations.mjs'
 import {
   captureFrozenRepositoryManifest,
@@ -411,6 +411,88 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
     await sleep(Math.max(0, killedAt + 3_500 - Date.now()))
     assert.equal(existsSync(sentinel), false, 'a grandchild of a timed-out meta-test survived the process-group kill')
   } finally {
+    rmSync(root, { recursive: true, force: true })
+    rmSync(outside, { recursive: true, force: true })
+  }
+}
+
+{
+  // (BL-055 evidence[22] / 原 BL-292;0.1.0-beta.168 sched 包修正輪)被 ⏱ 終止那支「自成一個行程群組」的子孫也要收掉 ——
+  // Playwright 讓 Chromium 自成一組,只終止成員的群組收不到它(CI:⏱ 之後殘留 chrome-headless pgid = 自己、ppid 1,緊接的下一支紅)。
+  // 純函式:行程表 → 該收哪些群組 / 行程
+  const rows = [
+    { pid: 10, pgid: 10, ppid: 1 }, // runner 自己(不是被終止那支的子孫)
+    { pid: 20, pgid: 20, ppid: 10 }, // 被終止的成員(自成一組,detached)
+    { pid: 21, pgid: 20, ppid: 20 }, // 同組的孫行程:終止成員群組就收得到
+    { pid: 30, pgid: 30, ppid: 20 }, // Chromium:自成一組、領頭是子孫 → 整組收
+    { pid: 31, pgid: 30, ppid: 30 }, // Chromium 的子行程(同組)
+    { pid: 40, pgid: 99, ppid: 21 }, // 跑到別人群組裡的子孫(領頭不是子孫)→ 只收它自己
+    { pid: 50, pgid: 50, ppid: 1 }, // 不相干的行程:不得碰
+  ]
+  assert.deepEqual(escapedDescendants(rows, 20), { groups: [30], pids: [40] })
+  assert.deepEqual(escapedDescendants(rows, 50), { groups: [], pids: [] })
+  assert.equal(describeEscaped(null), '')
+  assert.match(describeEscaped({ groups: [30], pids: [40], unreadable: null }), /另收逃出群組的子孫.*行程群組 30.*行程 40/u)
+  assert.match(describeEscaped({ groups: [], pids: [], unreadable: '行程表量不到(EPERM),只收得到成員自己的行程群組' }), /量不到/u)
+  assert.equal(describeEscaped({ groups: [], pids: [], unreadable: null }), ';沒有逃出群組的子孫')
+
+  // 實跑兩面:成員起一支 detached 孫行程(像 Chromium),然後卡住。孫行程一起來就寫 pid,3 秒後寫哨兵檔。
+  const outside = mkdtempSync(join(tmpdir(), 'gate-meta-escaped-'))
+  const grandchild = join(outside, 'escaped-grandchild.mjs')
+  writeFileSync(grandchild, "import { writeFileSync } from 'node:fs'\nconst [pidFile, sentinel] = process.argv.slice(2)\nwriteFileSync(pidFile, String(process.pid))\nsetTimeout(() => writeFileSync(sentinel, 'survived\\n'), 3000)\nsetInterval(() => {}, 1000)\n")
+  const memberSource = (pidFile, sentinel) => `import { spawn } from 'node:child_process'\nspawn(process.execPath, ['--', ${JSON.stringify(grandchild)}, ${JSON.stringify(pidFile)}, ${JSON.stringify(sentinel)}], { detached: true, stdio: 'ignore' }).unref()\nsetInterval(() => {}, 1000)\n`
+  const alive = (pid) => { try { process.kill(pid, 0); return true } catch { return false } }
+  const waitFor = async (predicate, ms) => { const until = Date.now() + ms; while (!predicate() && Date.now() < until) await sleep(25); return predicate() }
+  const reapPidFile = (pidFile) => { if (existsSync(pidFile)) { const pid = Number(readFileSync(pidFile, 'utf8')); if (alive(pid)) process.kill(pid, 'SIGKILL') } }
+  // 對照組 = 修前的終止法:只對成員的行程群組送 SIGKILL → 自成一組的孫行程活下來、寫出哨兵(夾具真的會留孤兒)
+  const controlPid = join(outside, 'control.pid')
+  const controlSentinel = join(outside, 'control-survived')
+  const controlMember = join(outside, 'control-member.mjs')
+  writeFileSync(controlMember, memberSource(controlPid, controlSentinel))
+  const controlChild = spawn(process.execPath, ['--', controlMember], { detached: true, stdio: 'ignore' })
+  try {
+    assert.ok(await waitFor(() => existsSync(controlPid), 10_000), '對照組的孫行程沒起來')
+    process.kill(-controlChild.pid, 'SIGKILL')
+    assert.ok(await waitFor(() => existsSync(controlSentinel), 6_000), '對照組:只收成員群組時,自成一組的孫行程應該活下來寫出哨兵(夾具沒有重現孤兒)')
+  } finally {
+    reapPidFile(controlPid)
+  }
+  // 實驗組:經 runner 逾時終止 → 孫行程被收掉、哨兵寫不出來;⏱ 那一行點名收了哪個群組
+  const pidFile = join(outside, 'runner.pid')
+  const sentinel = join(outside, 'runner-survived')
+  const root = laneFixture({ 'f-hang-with-escaped-grandchild': memberSource(pidFile, sentinel) })
+  try {
+    const lines = []
+    let killedAt = 0
+    const result = await withBrowserlessNestedFixtureEnvironment(() => runGateMetaTests({
+      root,
+      dependencyRoot: root,
+      exclusionDocument: NO_EXCLUSIONS,
+      pairedMetaDocument: singleLane(['f-hang-with-escaped-grandchild'], {
+        memberTimeoutMs: 20_000,
+        totalTimeoutMs: 200_000,
+        memberTimeoutOverrides: [{ path: 'scripts/test-f-hang-with-escaped-grandchild.mjs', timeoutMs: 2_500 }],
+      }),
+      log: (line) => {
+        lines.push(line)
+        if (line.includes('⏱ test-f-hang-with-escaped-grandchild.mjs')) killedAt = Date.now()
+      },
+    }))
+    assert.deepEqual(result.timings.map(timing => [timing.stem, timing.status]), [['f-hang-with-escaped-grandchild', 'timed-out']], lines.join('\n'))
+    assert.ok(existsSync(pidFile), `孫行程沒起來(單支預算 2.5s 內沒寫出 pid):\n${lines.join('\n')}`)
+    const timeoutLine = lines.find(line => line.includes('⏱ test-f-hang-with-escaped-grandchild.mjs'))
+    if (/行程表量不到/u.test(timeoutLine) && process.env.GITHUB_ACTIONS !== 'true') {
+      // 本機沙箱擋 ps:runner 只收得到成員自己的群組 —— 量不到,不判(GitHub Actions 的 Linux 上照判)
+      console.log(`⚠ 沒量到:逃出群組的子孫收掉沒有(${timeoutLine.replace(/^.*;/u, '')});CI 照判`)
+    } else {
+      const grandchildPid = Number(readFileSync(pidFile, 'utf8'))
+      assert.match(timeoutLine, new RegExp(`另收逃出群組的子孫\\(Chromium 等\\):行程群組 ${grandchildPid}`, 'u'), timeoutLine)
+      await sleep(Math.max(0, killedAt + 3_500 - Date.now()))
+      assert.equal(existsSync(sentinel), false, '被 ⏱ 終止那支自成一組的孫行程活下來了(只收了成員自己的群組)')
+      assert.equal(alive(grandchildPid), false, `孫行程 pid ${grandchildPid} 還活著`)
+    }
+  } finally {
+    reapPidFile(pidFile)
     rmSync(root, { recursive: true, force: true })
     rmSync(outside, { recursive: true, force: true })
   }
