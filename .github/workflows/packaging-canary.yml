@@ -14,6 +14,15 @@ on:
   schedule:
     - cron: '17 6 * * 1'   # 每週一 06:17 UTC
   workflow_dispatch:        # 手動隨時跑
+  # 分支上合併前就跑一輪、合併後立刻讀回(2026-12-19,0.1.0-beta.168 sched 包;BL-055 / BL-212):
+  #   push = 在非 main 分支上改這支自己的請求檔並推上去 → 用那個 commit 自己的這份 workflow 跑排程那一套;是不是給這條分支的請求由 request-gate 判。
+  #   repository_dispatch = 合併後不等下一次排程,POST /repos/<owner>/<repo>/dispatches {"event_type":"packaging-canary-run"}(只要 contents 寫入權)。
+  # 兩種 run 都不混進 release:status 的「連續幾次排程沒綠」(那裡只讀 event=schedule)。請求檔欄位與用法:scripts/gates/static/scheduled-run-request.mjs 檔頭。
+  push:
+    branches-ignore: [main]
+    paths: [.github/scheduled-run-request-packaging-canary.json]
+  repository_dispatch:
+    types: [packaging-canary-run]
 
 permissions:
   contents: read
@@ -26,6 +35,37 @@ defaults:
     shell: node scripts/gates/static/ci-tail-keep-annotations.mjs --shell {0}
 
 jobs:
+  # 排程請求閘(2026-12-19,0.1.0-beta.168 sched 包):push 觸發只是「可能有請求」(請求檔被合併 / rebase 帶進別條分支、或 GitHub 對大推送
+  # 一律觸發時也會跑),這一格判它是不是給這條分支的請求 —— 請求檔的 branch = 這次推送的分支才跑;已刪 / 別條分支 → 其他 job 略過、不紅;
+  # 形狀不合格 → 紅(M37;判法與 visual-regression.yml 的 rebake-gate 同一套,scripts/gates/static/scheduled-run-request.mjs 檔頭)。
+  # 只稀疏簽出請求檔、判定腳本(與它 import 的 visual-rebake-request.mjs)與 Node 版本正本,不裝依賴 —— 簽不到 ci-tail-keep-annotations.mjs,
+  # 所以退回 bash(infra/governance/test/ci-workflow-scope.test.mjs 退回名單)。四支排程 workflow 的這一格除了檔名逐字相同(同一支測試斷言)。
+  request-gate:
+    name: Scheduled-run request gate
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scheduled-run-request-packaging-canary.json
+            scripts/gates/static/scheduled-run-request.mjs
+            scripts/gates/static/visual-rebake-request.mjs
+            .node-version
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - id: gate
+        run: node scripts/gates/static/scheduled-run-request.mjs --gate --workflow packaging-canary.yml --github-output "$GITHUB_OUTPUT"
+
   # 2026-12-06(BL-279 (d))原本第一個 job「Monitor packaging integrity(dims 85/88)」整支退場:它剩下的四步
   #(governance-build-graph --check、audit / test:workflow-security、check-dangling-infra-ref --check、check-skill-deadref --check)
   # 每一條都逐字在 ci.yml verify-static 必過(2026-12-13 起 verify-static 拆 a / b 兩格 matrix,四條都在第 a 格、那兩步只帶 if: matrix.part == 'a',
@@ -37,6 +77,8 @@ jobs:
   # 處理方法寫在 scripts/gates/static/check-tar-upstream.mjs 檔頭。只讀公開的 registry 與 GitHub advisory API;token 只用來避開未驗證的速率限制。
   tar-upstream:
     name: Monitor tar upstream fixes(BL-193)
+    needs: [request-gate]
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -56,6 +98,8 @@ jobs:
   # 不推分支(AGENTS.md「# Git / release canonical」);紅了由下一個發版 PR 做鎖檔維護,步驟寫在 scripts/gates/static/check-lockfile-lag.mjs 檔頭。
   lockfile-lag:
     name: Monitor DS lockfile lag(BL-233)
+    needs: [request-gate]
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -74,6 +118,8 @@ jobs:
   # 同 exemption-expiry-invariant.mjs 不接 PR CI 的理由:無關的 PR 不因日曆變紅)。
   implements-due:
     name: Rule-provenance debt due dates(BL-311)
+    needs: [request-gate]
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

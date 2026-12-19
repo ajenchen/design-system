@@ -28,8 +28,9 @@
  * @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
  * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
  */
-import { spawn } from 'node:child_process'
-import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { execFileSync, spawn } from 'node:child_process'
+import { existsSync, readFileSync, realpathSync, statfsSync } from 'node:fs'
+import { freemem, totalmem } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -65,6 +66,108 @@ const STORYBOOK_BUILD_STEPS = Object.freeze([
   ['Storybook', ['run', '--silent', 'build-storybook']],
 ])
 const UTILIZATION_WARNING = 0.8
+
+// ── 只印不判的環境儀器(2026-12-19,0.1.0-beta.168 sched 包;BL-055 evidence[22] 併入的 BL-292)──────────────────────────────
+// 夜間 harness 有兩支紅根因未明:form-gap-token 跑滿單支預算被終止、tree-view-step-navigation 啟動 Chromium 時 SIGSEGV;兩支都緊接前一支 ⏱。
+// 「孤兒 Chromium」假說被規格核對反證過,不得當根因。所以先不改任何判定,只在三種時候把當下的環境印出來,讓下一次重現時有東西可讀:
+//   (1) 一支被 ⏱ 終止(超過單支預算 / lane 預算用完)之後;(2) 一支紅、輸出看得出是瀏覽器起不來 / 崩潰;(3) 一支紅、而且緊接在上一支 ⏱ 之後。
+// 印的是:/dev/shm 用量(Chromium 的共享記憶體,容器裡常只有 64 MiB)、可用記憶體、群組外殘留的瀏覽器 / node 行程(不在本 runner 的行程群組、
+// 也不是它的祖先 —— 被終止的那一支若有行程逃出自己的群組就會出現在這裡)。在 GitHub Actions 上另印一行 ::notice,讀回只讀 check-run 註解
+// 就看得到(不下載日誌)。任何一項量不到就印「量不到」與原因,不印 0(M37:沒看到 ≠ 沒有)。狀態、結束碼、收據一律不受影響。
+export const BROWSER_LAUNCH_FAILURE = /SIGSEGV|SIGABRT|SIGTRAP|Failed to launch|browserType\.launch|launchBrowser|Target page, context or browser has been closed|Browser closed/u
+const DIAGNOSTIC_PROCESS = /chrom|headless_shell|node|npm|storybook|vite|esbuild/iu
+// @value-role: output-cap — 群組外殘留行程只列前幾支(總數照實印);只防整頁行程表灌進日誌
+const DIAGNOSTIC_PROCESS_LINES = 12
+const MIB = 1024 * 1024
+
+/** 純函式:這一支結束後要不要印環境、為什麼(null = 不印)。只看狀態與輸出,不改狀態 */
+export function memberDiagnosticsTrigger({ status, tail = '', afterTimeout = false }) {
+  if (status === 'timed-out' || status === 'lane-deadline') return 'timeout'
+  if (status === 'passed' || status === 'skipped') return null
+  if (BROWSER_LAUNCH_FAILURE.test(tail)) return 'browser-launch'
+  if (afterTimeout) return 'after-timeout'
+  return null
+}
+
+function readProcessTable() {
+  const text = execFileSync('ps', ['-A', '-o', 'pid=,pgid=,ppid=,etime=,rss=,comm='], { encoding: 'utf8', timeout: 5_000, maxBuffer: 8 * MIB })
+  return text.split('\n').map(line => line.trim()).filter(Boolean).map((line) => {
+    const [pid, pgid, ppid, etime, rss, ...comm] = line.split(/\s+/)
+    return { pid: Number(pid), pgid: Number(pgid), ppid: Number(ppid), etime, rssKiB: Number(rss), comm: comm.join(' ') }
+  })
+}
+
+function readAvailableMemory() {
+  if (existsSync('/proc/meminfo')) {
+    const match = readFileSync('/proc/meminfo', 'utf8').match(/^MemAvailable:\s+(\d+)\s+kB$/m)
+    if (match) return { availableBytes: Number(match[1]) * 1024, totalBytes: totalmem(), source: 'MemAvailable' }
+  }
+  return { availableBytes: freemem(), totalBytes: totalmem(), source: 'os.freemem' }
+}
+
+export const DEFAULT_DIAGNOSTIC_PROBE = Object.freeze({
+  shm: () => (existsSync('/dev/shm') ? statfsSync('/dev/shm') : null),
+  memory: readAvailableMemory,
+  processes: readProcessTable,
+  selfPid: () => process.pid,
+})
+
+const mib = (bytes) => `${(bytes / MIB).toFixed(0)} MiB`
+const measure = (label, read) => { try { return { value: read() } } catch (error) { return { error: `${label} 量不到(${String(error?.message ?? error).split('\n')[0]})` } } }
+
+/** 量一次環境,回傳要印的幾行(第一行是摘要)。probe 可注入(對照組用);任何一項丟錯 → 該項印「量不到」,其他項照印 */
+export function collectMemberDiagnostics(probe = DEFAULT_DIAGNOSTIC_PROBE) {
+  const parts = []
+  const shm = measure('/dev/shm', probe.shm)
+  if (shm.error) parts.push(shm.error)
+  else if (shm.value === null) parts.push('/dev/shm 不存在(這個平台沒有)')
+  else {
+    const total = shm.value.blocks * shm.value.bsize
+    const used = (shm.value.blocks - shm.value.bfree) * shm.value.bsize
+    parts.push(`/dev/shm 已用 ${mib(used)} / ${mib(total)}(${total ? Math.round((used / total) * 100) : 0}%)`)
+  }
+  const memory = measure('可用記憶體', probe.memory)
+  parts.push(memory.error ?? `可用記憶體 ${mib(memory.value.availableBytes)} / ${mib(memory.value.totalBytes)}(${memory.value.source})`)
+  const table = measure('行程表', probe.processes)
+  const lines = []
+  if (table.error) parts.push(table.error)
+  else {
+    const rows = table.value
+    const selfPid = probe.selfPid()
+    const byPid = new Map(rows.map(row => [row.pid, row]))
+    const self = byPid.get(selfPid)
+    if (!self) parts.push(`群組外殘留行程量不到(行程表裡沒有本 runner pid ${selfPid})`)
+    else {
+      const ancestors = new Set()
+      for (let row = self; row && !ancestors.has(row.pid); row = byPid.get(row.ppid)) ancestors.add(row.pid)
+      const residual = rows.filter(row => row.pgid !== self.pgid && !ancestors.has(row.pid) && DIAGNOSTIC_PROCESS.test(row.comm))
+      parts.push(`群組外殘留瀏覽器 / node 行程 ${residual.length} 支`)
+      for (const row of residual.slice(0, DIAGNOSTIC_PROCESS_LINES)) {
+        lines.push(`pid ${row.pid} pgid ${row.pgid} ppid ${row.ppid} 已跑 ${row.etime} rss ${mib(row.rssKiB * 1024)} ${row.comm}`)
+      }
+      if (residual.length > DIAGNOSTIC_PROCESS_LINES) lines.push(`…另 ${residual.length - DIAGNOSTIC_PROCESS_LINES} 支沒列`)
+    }
+  }
+  return [parts.join(';'), ...lines]
+}
+
+const DIAGNOSTIC_REASON = {
+  timeout: '被 ⏱ 終止之後',
+  'browser-launch': '輸出看得出瀏覽器起不來 / 崩潰',
+  'after-timeout': '緊接上一支 ⏱ 之後紅',
+}
+const escapeWorkflowCommand = (text) => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
+
+/** 一支結束後印環境(只印不判);GitHub Actions 上同時印一行 ::notice */
+function logMemberDiagnostics({ log, position, file, trigger, probe = DEFAULT_DIAGNOSTIC_PROBE, environment = process.env }) {
+  const [summary, ...rest] = collectMemberDiagnostics(probe)
+  log(`${position} 🔎 環境(只印不判;${DIAGNOSTIC_REASON[trigger]}):${summary}`)
+  for (const line of rest) log(`       ${line}`)
+  // CLI 的 log 就是 console.log(stdout,harness 以 stdio: 'inherit' 交給 GitHub 解析 workflow command)
+  if (environment.GITHUB_ACTIONS === 'true') {
+    log(`::notice title=gate-meta 環境(只印不判)::${escapeWorkflowCommand(`${position} ${file} ${DIAGNOSTIC_REASON[trigger]}:${summary}`)}`)
+  }
+}
 
 // CLI 收到 SIGTERM / SIGINT 時要知道「當下在跑誰」才能點名並收掉它的行程群組(各 member 是 detached 群組,
 // 外層對 runner 群組送的訊號不會自己傳過去)。
@@ -249,6 +352,9 @@ export async function runGateMetaTests({
   pairedMetaDocument,
   lane: laneId,
   log = line => console.log(line),
+  // 只印不判的環境儀器的量具(對照組注入;正式跑一律用預設)
+  diagnosticProbe = DEFAULT_DIAGNOSTIC_PROBE,
+  environment: callerEnvironment = process.env,
 } = {}) {
   const started = Date.now()
   const callerRoot = realpathSync(resolve(root))
@@ -305,6 +411,7 @@ export async function runGateMetaTests({
       }
     }
 
+    let previousTimedOut = false
     for (const [index, { path, budgetMs }] of members.entries()) {
       if (storybookBuild && storybookBuild.status !== 'passed') break
       const file = path.replace(/^scripts\//, '')
@@ -358,6 +465,10 @@ export async function runGateMetaTests({
         message = `${position} ✗ ${file} ${formatDuration(child.durationMs)}(exit ${child.exitCode ?? child.signal ?? 'unknown'})`
           + (lane.storybook === 'absent' && STORYBOOK_HINT.test(child.tail) ? ` —— 輸出提到 storybook-static:若它需要建置,宣告到 lane-build 的 lane` : '')
       }
+      // 只印不判(BL-292):紅而且緊接在上一支 ⏱ 之後 → 訊息與收尾摘要都標出來;狀態不變
+      const afterTimeout = previousTimedOut && status !== 'passed' && status !== 'skipped'
+      if (afterTimeout) message += ' —— 緊接上一支 ⏱ 之後'
+      previousTimedOut = status === 'timed-out'
       record.status = status
       timings.push(record)
       log(message)
@@ -368,6 +479,8 @@ export async function runGateMetaTests({
       }
       const detail = tailLines(child.tail || child.launchError?.message || '', 12)
       if (detail) log(indent(detail))
+      const diagnosticsTrigger = memberDiagnosticsTrigger({ status, tail: child.tail, afterTimeout })
+      if (diagnosticsTrigger) logMemberDiagnostics({ log, position, file, trigger: diagnosticsTrigger, probe: diagnosticProbe, environment: callerEnvironment })
       failed.push({
         stem,
         status,
@@ -375,6 +488,7 @@ export async function runGateMetaTests({
         durationMs: child.durationMs,
         budgetMs,
         detail: tailLines(child.tail || child.launchError?.message || '', 8),
+        ...(afterTimeout ? { afterTimeout: true } : {}),
       })
       if (status === 'lane-deadline') {
         for (const rest of members.slice(index + 1)) notRun.push(rest.path.replace(/^scripts\//, ''))
@@ -443,7 +557,7 @@ function printResult(result) {
   if (result.failed.length) {
     console.error(`❌ ${result.failed.length} gate meta-test(s) failed in lane ${result.lane.id}:`)
     for (const failure of result.failed) {
-      console.error(`   - test-${failure.stem}.mjs(${failure.status}${failure.status === 'failed' ? ` ${failure.code}` : ''};${formatDuration(failure.durationMs)} / 單支預算 ${formatDuration(failure.budgetMs)})`)
+      console.error(`   - test-${failure.stem}.mjs(${failure.status}${failure.status === 'failed' ? ` ${failure.code}` : ''};${formatDuration(failure.durationMs)} / 單支預算 ${formatDuration(failure.budgetMs)}${failure.afterTimeout ? ';緊接上一支 ⏱ 之後' : ''})`)
     }
   }
   if (result.notRun.length) console.error(`❌ ${result.notRun.length} gate meta-test(s) never ran in lane ${result.lane.id}:${result.notRun.join(', ')}`)

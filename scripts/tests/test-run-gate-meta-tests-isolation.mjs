@@ -18,7 +18,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
-import { laneResultFailed, runGateMetaTests } from '../tools/run-gate-meta-tests.mjs'
+import { collectMemberDiagnostics, laneResultFailed, memberDiagnosticsTrigger, runGateMetaTests } from '../tools/run-gate-meta-tests.mjs'
 import {
   captureFrozenRepositoryManifest,
   createDisposableRepositorySnapshot,
@@ -529,6 +529,94 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
       rmSync(root, { recursive: true, force: true })
     }
   }
+}
+
+{
+  // 只印不判的環境儀器(2026-12-19,0.1.0-beta.168 sched 包;BL-055 / BL-292):⏱ 終止之後、看得出瀏覽器起不來的紅、緊接 ⏱ 之後的紅
+  // 三種時候印 /dev/shm、可用記憶體、群組外殘留行程;狀態一個都不變(兩面:同一份 lane 拿掉儀器時的狀態 = 有儀器時的狀態)
+  const shmStat = { blocks: 16_384, bfree: 4_096, bsize: 4_096 }
+  const probe = {
+    shm: () => shmStat,
+    memory: () => ({ availableBytes: 512 * 1024 * 1024, totalBytes: 7 * 1024 * 1024 * 1024, source: 'MemAvailable' }),
+    processes: () => [
+      { pid: 100, pgid: 100, ppid: 1, etime: '10:00', rssKiB: 1024, comm: 'node' },
+      { pid: 200, pgid: 100, ppid: 100, etime: '09:00', rssKiB: 1024, comm: 'node' },
+      { pid: 300, pgid: 300, ppid: 1, etime: '00:42', rssKiB: 204_800, comm: 'chrome' },
+      { pid: 301, pgid: 301, ppid: 1, etime: '00:40', rssKiB: 1024, comm: 'bash' },
+    ],
+    selfPid: () => 200,
+  }
+  // 量具本身:摘要指名三項;祖先(100)與同群組不算殘留,群組外的 chrome 算,bash 不是瀏覽器 / node 不列
+  const [summary, ...rows] = collectMemberDiagnostics(probe)
+  assert.match(summary, /\/dev\/shm 已用 48 MiB \/ 64 MiB\(75%\)/u, summary)
+  assert.match(summary, /可用記憶體 512 MiB \/ 7168 MiB\(MemAvailable\)/u, summary)
+  assert.match(summary, /群組外殘留瀏覽器 \/ node 行程 1 支/u, summary)
+  assert.deepEqual(rows.map(row => row.replace(/ rss .*/u, '')), ['pid 300 pgid 300 ppid 1 已跑 00:42'])
+  // 量不到不印 0(M37):每一項丟錯 → 該項印「量不到」與原因,其他項照印;沒有 /dev/shm 的平台照實說
+  const broken = collectMemberDiagnostics({ ...probe, shm: () => { throw new Error('EACCES') }, processes: () => { throw new Error('spawnSync ps EPERM') } })[0]
+  assert.match(broken, /\/dev\/shm 量不到\(EACCES\)/u, broken)
+  assert.match(broken, /行程表 量不到\(spawnSync ps EPERM\)/u, broken)
+  assert.match(broken, /可用記憶體 512 MiB/u, broken)
+  assert.match(collectMemberDiagnostics({ ...probe, shm: () => null })[0], /\/dev\/shm 不存在/u)
+  assert.match(collectMemberDiagnostics({ ...probe, selfPid: () => 999 })[0], /行程表裡沒有本 runner pid 999/u)
+  // 觸發判定表
+  assert.equal(memberDiagnosticsTrigger({ status: 'timed-out' }), 'timeout')
+  assert.equal(memberDiagnosticsTrigger({ status: 'lane-deadline' }), 'timeout')
+  assert.equal(memberDiagnosticsTrigger({ status: 'failed', tail: 'browserType.launch: Target page, context or browser has been closed\nsignal=SIGSEGV' }), 'browser-launch')
+  assert.equal(memberDiagnosticsTrigger({ status: 'failed', tail: 'assertion failed' }), null)
+  assert.equal(memberDiagnosticsTrigger({ status: 'failed', tail: 'assertion failed', afterTimeout: true }), 'after-timeout')
+  assert.equal(memberDiagnosticsTrigger({ status: 'passed', tail: 'SIGSEGV in a fixture string', afterTimeout: true }), null, '綠的不印')
+  assert.equal(memberDiagnosticsTrigger({ status: 'skipped', afterTimeout: true }), null)
+
+  // 實跑一條 lane:a 逾時被終止 → b 緊接著紅 → c 紅、輸出像瀏覽器崩潰 → d 普通紅(不印)→ e 綠
+  const members = {
+    'a-hang': 'setInterval(() => {}, 1000)\n',
+    'b-red-after-timeout': "console.error('expected 3 rows, got 2')\nprocess.exit(1)\n",
+    'c-chromium-segv': "console.error('browserType.launch: Target page, context or browser has been closed')\nconsole.error('[pid=4242][err] Received signal 11 SEGV_MAPERR; SIGSEGV')\nprocess.exit(1)\n",
+    'd-plain-red': "console.error('plain assertion')\nprocess.exit(1)\n",
+    'e-green': 'process.exit(0)\n',
+  }
+  const document = singleLane(Object.keys(members), {
+    memberTimeoutMs: 20_000,
+    totalTimeoutMs: 200_000,
+    memberTimeoutOverrides: [{ path: 'scripts/test-a-hang.mjs', timeoutMs: 1_500 }],
+  })
+  const runLane = async (options) => {
+    const root = laneFixture(members)
+    try {
+      const lines = []
+      const result = await withBrowserlessNestedFixtureEnvironment(() => runGateMetaTests({
+        root, dependencyRoot: root, exclusionDocument: NO_EXCLUSIONS, pairedMetaDocument: document, log: line => lines.push(line), ...options,
+      }))
+      return { result, lines }
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  }
+  const instrumented = await runLane({ diagnosticProbe: probe, environment: { GITHUB_ACTIONS: 'true' } })
+  const { result, lines } = instrumented
+  const statusOf = (run) => run.result.timings.map(({ stem, status }) => [stem, status])
+  assert.deepEqual(statusOf(instrumented), [
+    ['a-hang', 'timed-out'], ['b-red-after-timeout', 'failed'], ['c-chromium-segv', 'failed'], ['d-plain-red', 'failed'], ['e-green', 'passed'],
+  ], lines.join('\n'))
+  const diag = lines.filter(line => line.includes('🔎 環境(只印不判'))
+  assert.deepEqual(diag.map(line => line.replace(/^.*\[gate-meta core (\d)\/5\] 🔎 環境\(只印不判;([^)]*)\).*$/u, '$1 $2')), [
+    '1 被 ⏱ 終止之後', '2 緊接上一支 ⏱ 之後紅', '3 輸出看得出瀏覽器起不來 / 崩潰',
+  ], lines.join('\n'))
+  assert.ok(diag.every(line => /\/dev\/shm 已用 48 MiB/u.test(line) && /群組外殘留瀏覽器 \/ node 行程 1 支/u.test(line)), diag.join('\n'))
+  assert.ok(lines.some(line => line.includes('pid 300 pgid 300 ppid 1 已跑 00:42')), '殘留行程逐支列出')
+  const notices = lines.filter(line => line.startsWith('::notice title=gate-meta 環境(只印不判)::'))
+  assert.equal(notices.length, 3, 'GitHub Actions 上每次印環境都另印一行 ::notice(讀回只讀 check-run 註解)')
+  assert.ok(notices.every(line => !line.slice('::notice'.length).includes('\n')), 'notice 是單行')
+  assert.match(lines.find(line => line.includes('✗ test-b-red-after-timeout.mjs')), / —— 緊接上一支 ⏱ 之後$/u)
+  assert.doesNotMatch(lines.find(line => line.includes('✗ test-c-chromium-segv.mjs')), /緊接上一支 ⏱/u, '上一支不是 ⏱ 就不標')
+  assert.deepEqual(result.failed.filter(failure => failure.afterTimeout).map(failure => failure.stem), ['b-red-after-timeout'])
+  // 兩面:不在 GitHub Actions 不印 notice;儀器只印不判 —— 換一個「什麼都量不到」的量具,狀態與紅的清單完全相同
+  const quiet = await runLane({ diagnosticProbe: { ...probe, shm: () => { throw new Error('x') }, memory: () => { throw new Error('y') }, processes: () => { throw new Error('z') } }, environment: {} })
+  assert.deepEqual(statusOf(quiet), statusOf(instrumented), '儀器量不量得到都不改任何一支的狀態')
+  assert.deepEqual(quiet.result.failed.map(({ stem, status }) => [stem, status]), result.failed.map(({ stem, status }) => [stem, status]))
+  assert.equal(quiet.lines.filter(line => line.startsWith('::notice')).length, 0, '不在 GitHub Actions 不印 ::notice')
+  assert.equal(quiet.lines.filter(line => /🔎 環境.*量不到/u.test(line)).length, 3, '量不到照樣在同三個時點印出「量不到」')
 }
 
 console.log('✓ disposable gate meta-test snapshot preserves Git/worktree/dependencies, nested .bin links and crash containment; lanes stream per-test lines, enforce explicit per-test and lane budgets, own the Storybook build and clean read-only residue')

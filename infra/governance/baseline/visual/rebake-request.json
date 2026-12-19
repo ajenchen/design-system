@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "branch": "pkg/b168-sched",
+  "update_baseline": false,
+  "reference_ref": "",
+  "reason": "0.1.0-beta.168 sched 包:在整合鏈 head 上跑一輪只比對(同排程),讀回 2026-12-16 排程紅在哪幾張圖(BL-212)",
+  "requestedAt": "2026-12-19T03:27:59.898Z"
+}

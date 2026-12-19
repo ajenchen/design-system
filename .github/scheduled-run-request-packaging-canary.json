@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "branch": "pkg/b168-sched",
+  "reason": "0.1.0-beta.168 sched 包:在整合鏈 head 4417c1935 上跑一輪排程監看並讀回(BL-055 / BL-212)",
+  "requestedAt": "2026-12-19T03:27:59.730Z"
+}
