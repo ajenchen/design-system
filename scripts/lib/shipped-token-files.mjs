@@ -7,7 +7,8 @@
 // 清單只住這裡(M17):A76 只補了 fork 夾具那一份,consumer 夾具手抄的那一份沒跟上,夜間 consumer-clean-room 因此一直紅
 // (GOV-CONTENT-002「layout-space token SSOT unavailable」;2026-11-20 A121-F7)。兩支測試都從這裡取,不准各自再寫一份。
 import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, statSync, symlinkSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
+import { npmShippedPathMatcher } from '../tools/release-orchestrator.mjs'
 
 export const SHIPPED_TOKEN_FILES = Object.freeze([
   'src/tokens/utility-registry.json',
@@ -24,22 +25,30 @@ export function installShippedTokenFiles({ sourceDsRoot, installedDsRoot }) {
 
 // BL-715(2026-12-19):`@story-baseline:` 標記要指到已安裝套件裡真的有的範例 / 規格(check_ds_anchor_preflight.sh 與
 // check_consumer_app_invariants.sh r2 共用 hooks/lib/_story_baseline_target.sh)。它認「已安裝的 DS 套件」的依據是
-// src/components/Button/button.tsx,範例在 src/**/*.stories.tsx(與 demo helper)、規格在 src/**/*.spec.md —— npm 包 files 都有
-//(src/**/*.{tsx,ts,css}、src/**/*.spec.md,排除 *.spec.ts / *.test.ts)。夾具只放 css = 比真的 consumer 弱:範本裡三個標記
-// 量不到 → exit 70 → GOV-CONTENT-002「story-baseline 標記量不到」(0.1.0-beta.168 CI 1720ec267 夜間 1/3 的 consumer clean-room)。
-// 只放套件 files 真的有的:files 少了這兩條 pattern 就丟錯,不讓夾具比真的套件多。
-export const SHIPPED_SOURCE_PATTERNS = Object.freeze(['src/**/*.{tsx,ts,css}', 'src/**/*.spec.md'])
-const SHIPPED_SOURCE_FILE = /(?:\.tsx|\.ts|\.spec\.md)$/
-const UNSHIPPED_SOURCE_FILE = /\.(?:spec|test)\.ts$/
+// src/components/Button/button.tsx,範例在 src/**/*.stories.tsx(與 demo helper)、規格在 src/**/*.spec.md。夾具只放 css = 比真的 consumer 弱:
+// 範本裡三個標記量不到 → exit 70 → GOV-CONTENT-002「story-baseline 標記量不到」(0.1.0-beta.168 CI 1720ec267 夜間 1/3 的 consumer clean-room)。
+// 哪些檔出貨不在這裡抄:照 packages/design-system/package.json 的 files 逐條判(含 ! 排除、後面蓋前面),用發版內容指紋同一支
+// npmShippedPathMatcher(scripts/tools/release-orchestrator.mjs;主程式由 isDirectRun 守著,import 不會跑)。這裡只多一道副檔名範圍
+// = hook 會讀的原始碼種類(tsx / ts / spec.md;css 由 installProductThemeToolchain 放)。files 多一條排除,夾具跟著少;
+// files 寫法判讀不了 → 丟錯,不猜(0.1.0-beta.168 ci3 規格核對必修 1:原本的排除規則是 files 的平行抄本)。
+const HOOK_READ_SOURCE = /(?:\.tsx|\.ts|\.spec\.md)$/
 
-/** 把 npm 包裡 hook 讀得到的 DS 原始碼(tsx / ts / spec.md)放進夾具裡的已安裝套件;css 由 installProductThemeToolchain 放。 */
+/**
+ * 夾具裡的已安裝套件要放哪些原始碼(純函式):files = DS 的 package.json files;回 (套件內相對路徑, / 分隔) => boolean。
+ * 出貨 = npmShippedPathMatcher(files);files 判讀不了(matcher 回 null)→ 丟錯。
+ */
+export function shippedDsSourceFilter(files) {
+  const ships = npmShippedPathMatcher(files)
+  if (!ships) throw new Error(`shippedDsSourceFilter: package.json files 有 npmShippedPathMatcher 判讀不了的寫法(${JSON.stringify(files)})—— 判不出哪些檔出貨,夾具不放`)
+  return (packagePath) => HOOK_READ_SOURCE.test(packagePath) && ships(packagePath)
+}
+
+/** 把 npm 包裡 hook 讀得到的 DS 原始碼放進夾具裡的已安裝套件(哪些檔 = shippedDsSourceFilter)。 */
 export function installShippedDsSources({ sourceDsRoot, installedDsRoot }) {
-  const files = JSON.parse(readFileSync(join(sourceDsRoot, 'package.json'), 'utf8')).files ?? []
-  const missing = SHIPPED_SOURCE_PATTERNS.filter((pattern) => !files.includes(pattern))
-  if (missing.length) throw new Error(`installShippedDsSources: ${sourceDsRoot}/package.json files 沒有 ${missing.join('、')} —— 真的套件不帶這些檔,夾具也不放`)
+  const shipped = shippedDsSourceFilter(JSON.parse(readFileSync(join(sourceDsRoot, 'package.json'), 'utf8')).files)
   cpSync(join(sourceDsRoot, 'src'), join(installedDsRoot, 'src'), {
     recursive: true,
-    filter: (source) => statSync(source).isDirectory() || (SHIPPED_SOURCE_FILE.test(source) && !UNSHIPPED_SOURCE_FILE.test(source)),
+    filter: (source) => statSync(source).isDirectory() || shipped(relative(sourceDsRoot, source).split(sep).join('/')),
   })
 }
 

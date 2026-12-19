@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { compareUtf8Bytes } from '../lib/provider-lifecycle.mjs'
 import { compareVersions } from '../../packages/design-system/tools/changes/ledger.mjs'
-import { installProductThemeToolchain, installShippedDsSources, installShippedTokenFiles } from '../lib/shipped-token-files.mjs'
+import { installProductThemeToolchain, installShippedDsSources, installShippedTokenFiles, shippedDsSourceFilter } from '../lib/shipped-token-files.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const PROPOSED_REPLAY_SHELL_FIXTURE = join(
@@ -154,6 +154,37 @@ const expectFailure = (ruleId) => {
     throw new Error(`expected ${ruleId} failure; got status=${result.status} diagnostics=${JSON.stringify(result.report.diagnostics)}`)
   }
   return result
+}
+
+// 對照組(0.1.0-beta.168 ci3 規格核對必修 1):夾具放哪些 DS 原始碼要跟著 package.json files 走,不得是平行抄本。
+// 用真的 files 與 src 底下真的檔判一次;files 多一條排除(!src/**/*.stories.tsx)→ 夾具跟著少、而且少的正好是範例檔;
+// files 寫法判讀不了 → 丟錯。三格都在建夾具之前、幾秒內判完,弄壞(例:filter 不看 files 的排除)只紅這裡。
+{
+  const dsRoot = join(root, 'packages/design-system')
+  const files = JSON.parse(readFileSync(join(dsRoot, 'package.json'), 'utf8')).files
+  const sources = []
+  const walk = (abs, rel) => {
+    for (const name of readdirSync(abs).sort()) {
+      const childRel = `${rel}/${name}`
+      if (statSync(join(abs, name)).isDirectory()) walk(join(abs, name), childRel)
+      else sources.push(childRel)
+    }
+  }
+  walk(join(dsRoot, 'src'), 'src')
+  const placed = sources.filter(shippedDsSourceFilter(files))
+  const stories = placed.filter((path) => path.endsWith('.stories.tsx'))
+  if (!placed.includes('src/components/Button/button.tsx') || stories.length === 0) {
+    throw new Error(`shipped DS source control: real files must place button.tsx and the stories(placed ${placed.length}, stories ${stories.length})`)
+  }
+  const narrowed = sources.filter(shippedDsSourceFilter([...files, '!src/**/*.stories.tsx']))
+  const dropped = placed.filter((path) => !narrowed.includes(path))
+  if (narrowed.length !== placed.length - stories.length || dropped.some((path) => !path.endsWith('.stories.tsx'))) {
+    throw new Error(`shipped DS source control: one more files exclusion must drop exactly the ${stories.length} stories(placed ${placed.length} → ${narrowed.length}, dropped non-story ${dropped.filter((path) => !path.endsWith('.stories.tsx')).join(', ') || 'none'})`)
+  }
+  let unreadable = null
+  try { shippedDsSourceFilter([...files, 'src/[ab].ts']) } catch (error) { unreadable = error }
+  if (!unreadable) throw new Error('shipped DS source control: unreadable files entry must throw instead of guessing')
+  console.log(`✅ control: fixture DS sources follow package.json files(${placed.length} 檔;多一條 !src/**/*.stories.tsx → ${narrowed.length},少 ${stories.length} 個範例檔;判讀不了的寫法丟錯)`)
 }
 
 try {
