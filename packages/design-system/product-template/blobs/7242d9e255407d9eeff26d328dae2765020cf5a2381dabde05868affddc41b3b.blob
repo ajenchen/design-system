@@ -3,7 +3,7 @@ name: product-story-film
 description: 用產品 repo 跑起來的真實介面，做出有故事、打中痛點、能和 Notion、Figma、Slack、ClickUp、Jira、Facebook、Instagram 的官方影片比肩的產品宣傳片（約 60 秒，含旁白、配樂、可開關字幕）。使用者說要做宣傳影片、產品影片、介紹片、形象片、launch／promo／teaser／trailer video、「把這個情境拍成影片」、「做一支像 Notion 那樣的片」時使用；修改這類影片（「30 秒那裡不順」「旁白聽起來像別的字」「換一個情境再做一支」）、或替成片做逐格驗收時也使用。不適用：調整介面元件本身的動畫或互動、為 bug 錄螢幕、PR 用的短 GIF、剪輯實拍影片。
 ---
 
-<!-- _generated: canonical provider skill projection; source: skills/product-story-film/SKILL.md; provider: codex; do not edit this adapter view. -->
+<!-- _generated: canonical provider skill projection; source: skills/product-story-film/SKILL.md; provider: claude; do not edit this adapter view. -->
 
 > **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
 <!-- @implements node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**user 主動叫的服務**(`on-demand`,理由寫 `service`):做原型、拍片、交付包、指定的獨立審查……是 user 要的產出,不是防線,可以 user 叫才跑;但說明不得宣稱定期 / 自動」 sha:202847d1006e -->
@@ -143,7 +143,7 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
    - 每次改完鏡頭都跑 `node scripts/lint.cjs`，0 個 error 才往下走。它會抓太快、縮放閃一下、卡頓、殘影，以及「該是 1 倍速卻跳格或重複」。
    - 要看動作時，用 `scripts/clip.sh` 只算那一段（2 秒大約 10 秒），不要每改一次就算全片。
 6. **風格定格和素材審查表**（關卡：負責人）
-   - 用剪好的實際畫面，確認第 2 步選定的風格套在整支片上的樣子。顏色、陰影、字型和字級、章節字卡的樣子、轉場、動態的節奏和每一段的氛圍都在這支片自己的風格檔，品牌在故事檔的 `brand`（edit.md「風格」）。
+   - 用剪好的實際畫面，確認第 2 步選定的風格套在整支片上的樣子。顏色、陰影、字型和每一段的氛圍都在這支片自己的風格檔，品牌在故事檔的 `brand`（edit.md）。
    - 素材審查表旁邊附上第 2 步的補畫清單：補畫了哪幾段、考慮過但不補的，各附理由。
    - 送 8–12 張關鍵畫面，加上一張把每個英雄元件以實際播放大小排在一起的審查表。
    - 這比整支算完才被推翻便宜很多。

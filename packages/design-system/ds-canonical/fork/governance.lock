@@ -111,7 +111,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-story-film/SKILL.md",
-      "sha256": "e7cdd4ba0e5a4d6f57954ea0cf8a896bf4919b1fb547c5870c3865c0061ce6f5",
+      "sha256": "c7fea05611356c91ef0b26d630ff9d4fd1196c70d59f2637374ea521fd6e4695",
       "source": "providers/codex/skills/product-story-film",
       "classification": null,
       "destination": null
@@ -1983,7 +1983,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-story-film/SKILL.md",
-      "sha256": "9aa4df4d2dee33390781c967798129d24b4df047676c91ff8868ac57343458d8",
+      "sha256": "7242d9e255407d9eeff26d328dae2765020cf5a2381dabde05868affddc41b3b",
       "source": "skills/product-story-film/SKILL.md",
       "classification": null,
       "destination": null
@@ -2927,7 +2927,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-story-film/SKILL.md",
-      "sha256": "e7cdd4ba0e5a4d6f57954ea0cf8a896bf4919b1fb547c5870c3865c0061ce6f5",
+      "sha256": "c7fea05611356c91ef0b26d630ff9d4fd1196c70d59f2637374ea521fd6e4695",
       "source": "skills/product-story-film/SKILL.md",
       "classification": null,
       "destination": null
@@ -3919,7 +3919,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-story-film/SKILL.md",
-      "sha256": "16c3ddb655d49f89e304ca882adcaa109fe4417ddf7e5fde810345e5a31273d9",
+      "sha256": "c29064607ba7174fe10c4bd30fe6e2dfa8940d8cf35331849a54010980fe912b",
       "source": null,
       "classification": null,
       "destination": null
