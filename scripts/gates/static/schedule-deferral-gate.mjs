@@ -62,15 +62,21 @@ export function scheduleDeferralStatus({ root = ROOT, base = 'origin/main' } = {
   ]
 }
 
+/** 閘判的三組紅(純函式;run() 與 selftest 同一份):往後移(a)、該做沒排這一版 / 過去的版號(b)、原話未落地列沒人接(c)。 */
+export function gateProblems({ before, after, version, corpusTexts = [] }) {
+  return {
+    probs: deferralProblems({ before, after, corpusTexts, version }),
+    req: scheduleRequirementProblems({ doc: after, version, corpusTexts }),
+    cov: openCoverageProblems({ doc: after, version }),
+  }
+}
+
 function run({ base }) {
   const pair = readPair({ base })
   if (!pair.ok) { console.error(`排程往後移 儀器失效:${pair.reason}`); return 2 }
   const version = currentVersion(ROOT)
   if (!version) { console.error(`排程 儀器失效:讀不到 ${PACKAGE_JSON} 的版號`); return 2 }
-  const corpusTexts = texts(ROOT, pair.after)
-  const probs = deferralProblems({ before: pair.before, after: pair.after, corpusTexts, version })
-  const req = scheduleRequirementProblems({ doc: pair.after, version, corpusTexts })
-  const cov = openCoverageProblems({ doc: pair.after, version })
+  const { probs, req, cov } = gateProblems({ before: pair.before, after: pair.after, version, corpusTexts: texts(ROOT, pair.after) })
   for (const p of [...probs, ...req, ...cov]) console.error(`  ✗ ${p}`)
   if (probs.length || req.length || cov.length) { console.error(`排程 FAIL:往後移 ${probs.length} 項、該做沒排這一版 / 排在過去的版號 ${req.length} 項、原話未落地列沒人接 ${cov.length} 列(這一版 ${version})`); return 1 }
   console.log(`排程 PASS(沒有無理由往後移的項;該做的未結項都排在 ${version} 或帶合格例外;原話未落地的列都有人接)`)
@@ -225,6 +231,9 @@ async function selftest() {
   expect(covLines.length === 1 && covLines[0].startsWith(`${fx('BL~930')} 原話未落地列沒人接:第 1 列`), `閘的紅行指名項與列(實得 ${covLines[0]?.slice(0, 60) ?? '無'})`)
   expect(openCoverageProblems({ doc: covDoc('「這一句要有人做」:接手 BL~931'), version: V }).length === 0, '閘的紅行:有人接 → 0 條')
   expect(openCoverageProblems({ doc: covDoc('「這一句要有人做」:核對時再找'), version: null }).length === 0, '閘的紅行:讀不到這一版 → 不判(run 另以結束碼 2 擋)')
+  // run() 用 gateProblems 組三組紅:沒人接的列要在裡面(拿掉那一組 → 這題紅)
+  const gp = gateProblems({ before: covDoc('「這一句要有人做」:核對時再找'), after: covDoc('「這一句要有人做」:核對時再找'), version: V })
+  expect(gp.cov.length === 1 && gp.probs.length === 0, `run() 的三組紅含「原話未落地列沒人接」(實得 cov ${gp.cov.length}、往後移 ${gp.probs.length})`)
   expect(coverageTakerProblems({ state: 'open', reason: fx('接手 BL~933') }, { id: fx('BL~930') }, { byId: new Map(covDoc('').items.map((i) => [i.id, i])), current: null }).problems.length === 0, '讀不到這一版 → 只看接手的項還開著(版號那一題不判)')
   // 真實正本:拿一項排在 N 的未結項往後移
   const pair = readPair({ base: 'HEAD' })
