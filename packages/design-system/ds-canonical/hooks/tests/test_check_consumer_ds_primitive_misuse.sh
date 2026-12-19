@@ -760,6 +760,59 @@ expect_block "83c. C27 SheetContent 同時傳 width 與 className w-full → BLO
 run_hook "$PROD_TSX" "import { SheetContent, PopoverContent, Avatar } from '@qijenchen/design-system'
 export const A = () => <><SheetContent className=\"w-full sm:max-w-lg\">x</SheetContent><PopoverContent className=\"w-80\">y</PopoverContent><Avatar size={36} className=\"min-w-0\" /></>"
 expect_silent "83d. C27 沒傳參數時 className 有效(Sheet / Popover)、min-w-0 → 不報"
+# ── 83M:CI 重播共用 DS 推導值(BL-626;lib/_provider_paths.sh GOVERNANCE_REPLAY_MEMO_PY)──
+# C24 標頭名單與 C27 尺寸參數表只跟 DS 原始碼有關,CI 重播同一次執行只算一次。兩面:預放一筆「不同的」紀錄 → 判定跟著紀錄走
+#(證明真的讀它、沒有重掃);拿掉紀錄 → 照原判定並寫回;紀錄 / 暫存夾不合規格、或不是 CI 重播卻帶暫存夾 → exit 70(不靜默重掃)。
+MEMO_DIR="$TMP_DIR/replay-memo"
+mkdir -m 700 "$MEMO_DIR"
+DS_SRC_REAL=$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$SCRIPT_DIR/../../../src")
+MEMO_KEY=$(python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.argv[1].encode()).hexdigest())' "$DS_SRC_REAL")
+HEADER_MEMO="$MEMO_DIR/r3-header-names-$MEMO_KEY.json"
+PROPS_MEMO="$MEMO_DIR/c27-size-props-$MEMO_KEY.json"
+SIDEBAR_HEADER_SRC="import { SidebarHeader, Button } from '@qijenchen/design-system'
+export const S = () => <SidebarHeader><Button startIcon={Plus}>新增專案</Button></SidebarHeader>"
+AVATAR_SIZE_SRC="import { Avatar } from '@qijenchen/design-system'
+export const A = () => <Avatar className=\"size-9\" />"
+( umask 077; jq -n --arg root "$DS_SRC_REAL" '{schemaVersion: 1, mode: "r3-header-names", root: $root, value: "ChromeHeader|SurfaceHeader"}' > "$HEADER_MEMO" )
+GOVERNANCE_STATIC_REPLAY=1 GOVERNANCE_REPLAY_MEMO_DIR="$MEMO_DIR" run_hook "$PROD_TSX" "$SIDEBAR_HEADER_SRC"
+expect_silent "83M1a. 預放標頭名單紀錄(不含 SidebarHeader)→ 照紀錄不報(= 80a 被紀錄改判)"
+rm -f "$HEADER_MEMO"
+GOVERNANCE_STATIC_REPLAY=1 GOVERNANCE_REPLAY_MEMO_DIR="$MEMO_DIR" run_hook "$PROD_TSX" "$SIDEBAR_HEADER_SRC"
+expect_block "83M1b. 沒有紀錄 → 重讀 DS 原始碼,照 80a 擋" 'header 內 field-height 控件'
+if jq -e --arg root "$DS_SRC_REAL" '.root == $root and .mode == "r3-header-names" and (.value | split("|") | index("SidebarHeader") != null)' "$HEADER_MEMO" >/dev/null 2>&1; then
+  echo "  PASS  83M1c. 重讀後寫回標頭名單紀錄(含 SidebarHeader)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  83M1c. 重讀後沒有寫回含 SidebarHeader 的紀錄"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 83M1c"
+fi
+( umask 077; jq -n --arg root "$DS_SRC_REAL" '{schemaVersion: 1, mode: "c27-size-props", root: $root, value: {"__loaded__": {}}}' > "$PROPS_MEMO" )
+GOVERNANCE_STATIC_REPLAY=1 GOVERNANCE_REPLAY_MEMO_DIR="$MEMO_DIR" run_hook "$PROD_TSX" "$AVATAR_SIZE_SRC"
+expect_silent "83M2a. 預放空的尺寸參數表紀錄 → 照紀錄不報(= 83a 被紀錄改判)"
+rm -f "$PROPS_MEMO"
+GOVERNANCE_STATIC_REPLAY=1 GOVERNANCE_REPLAY_MEMO_DIR="$MEMO_DIR" run_hook "$PROD_TSX" "$AVATAR_SIZE_SRC"
+expect_block "83M2b. 沒有紀錄 → 重讀 DS 原始碼,照 83a 擋" '元件有尺寸參數卻用 className 改同一軸'
+GOVERNANCE_STATIC_REPLAY=1 GOVERNANCE_REPLAY_MEMO_DIR="$MEMO_DIR" run_hook "$PROD_TSX" "$AVATAR_SIZE_SRC"
+expect_block "83M2c. 讀回剛寫的紀錄 → 判定與重讀相同" '元件有尺寸參數卻用 className 改同一軸'
+expect_exit_70() {
+  if [ "$EXIT" = "70" ] && echo "$STDERR_TEXT" | grep -qF 'GOVERNANCE_INTEGRITY'; then
+    echo "  PASS  $1"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $1(預期 exit 70 + GOVERNANCE_INTEGRITY,實際 exit=$EXIT)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $1"
+  fi
+}
+GOVERNANCE_REPLAY_MEMO_DIR="$MEMO_DIR" run_hook "$PROD_TSX" "$AVATAR_SIZE_SRC"
+expect_exit_70 "83M3. 不是 CI 重播卻帶共用暫存夾 → exit 70"
+( umask 077; jq -n --arg root "$DS_SRC_REAL" '{schemaVersion: 1, mode: "r3-header-names", root: $root, value: ["SidebarHeader"]}' > "$HEADER_MEMO" )
+GOVERNANCE_STATIC_REPLAY=1 GOVERNANCE_REPLAY_MEMO_DIR="$MEMO_DIR" run_hook "$PROD_TSX" "$SIDEBAR_HEADER_SRC"
+expect_exit_70 "83M4. 標頭名單紀錄形狀不對 → exit 70(不退回兩支 primitive 的名單)"
+rm -f "$HEADER_MEMO"
+( umask 077; jq -n --arg root "$DS_SRC_REAL" '{schemaVersion: 1, mode: "c27-size-props", root: $root, value: {"Avatar": {"size": [false]}}}' > "$PROPS_MEMO" )
+GOVERNANCE_STATIC_REPLAY=1 GOVERNANCE_REPLAY_MEMO_DIR="$MEMO_DIR" run_hook "$PROD_TSX" "$AVATAR_SIZE_SRC"
+expect_exit_70 "83M5. 尺寸參數表紀錄形狀不對 → exit 70"
+rm -f "$PROPS_MEMO"
+chmod 755 "$MEMO_DIR"
+GOVERNANCE_STATIC_REPLAY=1 GOVERNANCE_REPLAY_MEMO_DIR="$MEMO_DIR" run_hook "$PROD_TSX" "$AVATAR_SIZE_SRC"
+expect_exit_70 "83M6. 共用暫存夾權限開給別人 → exit 70"
+rm -rf "$MEMO_DIR"
 # C28 空值自己寫 N/A / —
 run_hook "$PROD_TSX" "import { DescriptionItem } from '@qijenchen/design-system'
 export const D = () => <DescriptionItem label=\"Owner\">{owner ?? 'N/A'}</DescriptionItem>"

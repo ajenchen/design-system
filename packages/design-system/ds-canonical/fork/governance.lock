@@ -1575,7 +1575,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "90e26f80aa74c149ac4aaac604540762ff017b8e3a3e81252cc656a5ab1ede96",
+      "sha256": "81b402f86297a63f82a5ae9d16b42b8df52993d477705cb60daf52cffa78af57",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1591,7 +1591,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_ds_anchor_preflight.sh",
-      "sha256": "25ede9c0f1e74742a0b96fae8f3e24a3f5675efb40b109e5d609abf5718065b0",
+      "sha256": "9df32b945a01e44bcfe5f5f4b41267f004905da6a8368bb0baa667e4dfe7d19a",
       "source": "check_ds_anchor_preflight.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1751,7 +1751,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_provider_paths.sh",
-      "sha256": "df84018bd81573ccde3efde7b52c529d5b9d5150aabfdb1332422dc3cfb7352f",
+      "sha256": "10cc385618fca83a52276ad87cf545c8cef8c4954b7c47bd3591456b553477b7",
       "source": "lib/_provider_paths.sh",
       "classification": "HELPER",
       "destination": null
