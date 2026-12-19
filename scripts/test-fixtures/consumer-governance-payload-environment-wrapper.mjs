@@ -36,6 +36,8 @@ let replayChildren = 0
 // BL-152 第 2 步:重播子行程拿到的共用掃描暫存夾(checker 每次執行一個),與子行程結束時暫存夾裡最多有幾筆紀錄。
 const memoDirectories = new Set()
 let memoEntriesPeak = 0
+// BL-626:同一個暫存夾裡「只跟已安裝 DS 原始碼有關」的推導值紀錄(hooks/lib/_provider_paths.sh GOVERNANCE_REPLAY_MEMO_PY)出現過哪幾種
+const dsMemoModes = new Set()
 
 // 2026-12-04(BL-152):重播子行程改由 child_process.spawn 非同步啟動(有上限的並行),注入點跟著從 spawnSync 移到 spawn。
 // 認得重播子行程:只有一個參數、是 corpus 快照裡的 hook、環境帶 GOVERNANCE_PROVIDER=ci-replay(checker 自己設,不是外面帶進來的)。
@@ -121,6 +123,10 @@ if (replayTimeoutInjectionLimit > 0 || liveHookSwapAfterSnapshot || liveSourceSw
         throw error
       }
       memoEntriesPeak = Math.max(memoEntriesPeak, names.filter((name) => /^repo-markers-[0-9a-f]{64}\.json$/.test(name)).length)
+      for (const name of names) {
+        const mode = /^([a-z0-9-]+)-[0-9a-f]{64}\.json$/.exec(name)?.[1]
+        if (mode && mode !== 'repo-markers') dsMemoModes.add(mode)
+      }
     })
     if (!liveSwapInjected && liveSourceSwapAfterCapture) {
       // 原始碼已在啟動前擷取;這裡在輸入送進子行程的當下改掉檔案,收尾的 CAS 比對必須抓到。
@@ -150,6 +156,7 @@ if (replayTimeoutInjectionLimit > 0 || liveHookSwapAfterSnapshot || liveSourceSw
         children: replayChildren,
         memoDirectories: memoDirectories.size,
         memoEntriesPeak,
+        dsMemoModes: [...dsMemoModes].sort(),
       }))
     })
   }

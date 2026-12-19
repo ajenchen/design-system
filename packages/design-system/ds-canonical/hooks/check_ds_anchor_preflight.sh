@@ -46,7 +46,7 @@ source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
 
 set -uo pipefail
 governance_hook_load_input
-governance_hook_require_commands basename find grep paste sort tail
+governance_hook_require_commands find grep paste sed sort tail
 TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'DS anchor tool extraction failed'
 FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
@@ -95,7 +95,8 @@ if [ -n "$_COMPONENTS_DIR" ]; then
   if [ -L "$_COMPONENTS_DIR" ] || [ ! -r "$_COMPONENTS_DIR" ]; then
     governance_hook_integrity_fail 'DS components registry directory is unavailable or unsafe'
   fi
-  _COMP_NAMES=$(find "$_COMPONENTS_DIR" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; 2>/dev/null | sort | paste -sd'|' -) \
+  # 名字 = find 印出的路徑最後一段(sed 一次做完;原本每個元件資料夾開一支 basename,71 個資料夾 = 每次寫入 71 個子行程,BL-626)
+  _COMP_NAMES=$(find "$_COMPONENTS_DIR" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sed 's#.*/##' | sort | paste -sd'|' -) \
     || governance_hook_integrity_fail 'DS component registry discovery failed'
 fi
 # 靜態 fallback(consumer fork repo 無 packages/design-system/src/ → 用 snapshot;

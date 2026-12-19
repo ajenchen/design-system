@@ -983,7 +983,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "606ecef4e3b79790a330faf67bf8012f6df69f7f0ed47047bfe7e43e325ea329",
+      "sha256": "d9717620dab48e33bd2517faf60265945f65f3d96cf62ce9ebbf9d2399e368b4",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1295,7 +1295,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "2af299e0ed0dd3e7102e8004efc8f2ad8d3c7f7933e51261cb969c0203e0a94c",
+      "sha256": "919e1e6bddff47377c90a443133f03ffcc4333f9a3668a85811ed952e90ea404",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1575,7 +1575,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "5cbe7085b21477ff752379fea69649972b597b04eb29b7086dbc547a81a7d455",
+      "sha256": "58452c90314aff72f0885f23d8be0eb64f7d9344425ed5d4d723438170ed0253",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1591,7 +1591,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_ds_anchor_preflight.sh",
-      "sha256": "25ede9c0f1e74742a0b96fae8f3e24a3f5675efb40b109e5d609abf5718065b0",
+      "sha256": "9df32b945a01e44bcfe5f5f4b41267f004905da6a8368bb0baa667e4dfe7d19a",
       "source": "check_ds_anchor_preflight.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1751,7 +1751,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_provider_paths.sh",
-      "sha256": "df84018bd81573ccde3efde7b52c529d5b9d5150aabfdb1332422dc3cfb7352f",
+      "sha256": "10cc385618fca83a52276ad87cf545c8cef8c4954b7c47bd3591456b553477b7",
       "source": "lib/_provider_paths.sh",
       "classification": "HELPER",
       "destination": null
@@ -3799,7 +3799,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.json",
-      "sha256": "656a442dc60b14d8d69fa51aac4693ed1dc72a1446f16d7924003214ea291d24",
+      "sha256": "846d3c12e5bcdab2655e092617a4c0e6a60ddf9c2fd7efa8f01b9bf1ccbc2303",
       "source": "packages/design-system/src/tokens/utility-registry.json",
       "classification": null,
       "destination": null

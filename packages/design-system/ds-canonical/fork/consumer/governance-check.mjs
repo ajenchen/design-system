@@ -80,6 +80,8 @@ const valueOf = (flag) => {
 }
 const repo = resolve(valueOf('--repo') || process.cwd())
 const asJson = args.includes('--json')
+// 整次檢查從這裡起算(report.timing.totalMs;BL-626 / BL-711 shipped-check-timeout:產品端一次 governance:check 實際花多久)
+const checkStartedAt = process.hrtime.bigint()
 // 產品自有的內容欠債基準(2026-11-26,產品 canary 缺陷 2):提案模式只算出「下一版基準」放進 JSON 報告,
 // 寫檔由 governance-content-debt.mjs 做,本檔維持唯讀。
 const CONTENT_DEBT_BASELINE_PATH = 'governance/content-debt-baseline.json'
@@ -3841,6 +3843,10 @@ const sourceFiles = collectSourceFiles(repo)
 const replayHooks = Array.isArray(manifest?.ciReplay) ? manifest.ciReplay : []
 let replayExecutionCount = 0
 let replayPrefilteredPairs = 0
+// 每支重播 hook 花多久(子行程啟動到結束)與整段重播的牆鐘(BL-626「先量每支重播 hook 的單次成本」)。只進 report.timing,
+// 不進 evidence / attestationDigest:每次執行都不同,診斷與 digest 照舊跟並行度、機器快慢無關。
+const replayHookTiming = new Map()
+let replayWallMs = null
 const replayHookKeys = [
   'event',
   'file',
@@ -4441,6 +4447,7 @@ if (
     return {
       command: plan.replayRuntime,
       args: [plan.hookPath],
+      timingLabel: `${hook.event}:${hook.sourceHook || hook.file}`,
       options: {
         cwd: repo,
         input: Buffer.from(payload),
@@ -4503,9 +4510,16 @@ if (
   const launchReplay = (invocation) => {
     closedToolProfile.verify()
     runningReplayChildren += 1
+    const startedAt = process.hrtime.bigint()
     const child = startReplayChild(invocation.command, invocation.args, invocation.options)
     child.result.then(() => {
       runningReplayChildren -= 1
+      const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1e6
+      const timing = replayHookTiming.get(invocation.timingLabel) || { executions: 0, totalMs: 0, maxMs: 0 }
+      timing.executions += 1
+      timing.totalMs += elapsedMs
+      timing.maxMs = Math.max(timing.maxMs, elapsedMs)
+      replayHookTiming.set(invocation.timingLabel, timing)
       pumpReplayLaunches()
     })
     return { ...child, invocation }
@@ -4543,6 +4557,7 @@ if (
     for (const child of replayJobs.values()) child.kill()
     replayJobs.clear()
   }
+  const replayStartedAt = process.hrtime.bigint()
   outer: for (let fileIndex = 0; fileIndex < sourceFiles.length; fileIndex += 1) {
     const file = sourceFiles[fileIndex]
     const repositoryFile = relative(repo, file).replaceAll('\\', '/')
@@ -4662,6 +4677,7 @@ if (
     }
   }
   stopReplayLaunches()
+  replayWallMs = Number(process.hrtime.bigint() - replayStartedAt) / 1e6
 }
 if (verifiedReplayCorpus) {
   try {
@@ -4835,7 +4851,20 @@ evidence.contentDebt = {
   unrecordedViolations: contentViolationDiagnostics.size,
   staleEntries: contentDebtStale.length,
   registrations: (contentDebtBaseline?.registrations || []).map((registration) => ({ ...registration })),
+  // 這次重播每支檢查擋到幾格(檔 × hook)幾行(登記過的欠債也算:登記 ≠ 合規),BL-711 回傳給 DS 的「擋了幾次」;
+  // 重播被跳過(staticReplay.skippedForPreexistingBlocker)時是空的 —— 讀的一方要當「沒量到」,不是 0。
+  blockedByCheck: Object.fromEntries([...contentDebtObserved.values()]
+    .reduce((byCheck, observed) => {
+      const key = `${observed.event}:${observed.hook}`
+      const row = byCheck.get(key) || { cells: 0, lines: 0 }
+      row.cells += 1
+      row.lines += observed.items.length
+      return byCheck.set(key, row)
+    }, new Map())
+    .entries()
+  ),
 }
+evidence.contentDebt.blockedByCheck = Object.fromEntries(Object.entries(evidence.contentDebt.blockedByCheck).sort(([a], [b]) => compareUtf8Bytes(a, b)))
 // 豁免清單(2026-11-27 r72;user 同日 model2 留言「當消費者有合理的理由想要修正應該也要給予可以調整的空間吧？…
 // 若所有特例都要經過 ds拍板決策同意 那ds的事情不是永遠做不完嗎？」,交接資料夾 notes/decisions/morning-151-answers.md)。
 // 只讀、不擋、不進 attestationDigest:產品程式碼裡每個「標記: 理由」形狀的豁免,依標記名計數,讓 DS 定期回看哪些規則常被豁免、
@@ -5355,12 +5384,28 @@ const attestationDigest = sha256(JSON.stringify({
   sandboxDeniedPaths: evidence.sandboxDeniedPaths,
   blockerRuleIds: diagnostics.filter((item) => item.severity === 'BLOCKER').map((item) => item.ruleId).sort(),
 }))
-const report = { schemaVersion: 1, ok, role: bom?.role || null, hooksRequired: false, attestationDigest, evidence, diagnostics }
+// 耗時(BL-626 / BL-711):每次執行都不同,所以不在 evidence、不進 attestationDigest;比對兩份報告的測試要先拿掉這一欄。
+// 產品回傳 governance:check --json 收據時 DS 由這裡讀「出貨的檢查在產品端實際花多久」(scripts/lib/consumer-exemptions.mjs)。
+const roundMs = (value) => Math.round(value)
+const timing = {
+  schemaVersion: 1,
+  totalMs: roundMs(Number(process.hrtime.bigint() - checkStartedAt) / 1e6),
+  replay: {
+    wallMs: replayWallMs === null ? null : roundMs(replayWallMs),
+    concurrency: replayConcurrency,
+    hooks: [...replayHookTiming.entries()]
+      .map(([hook, value]) => ({ hook, executions: value.executions, totalMs: roundMs(value.totalMs), maxMs: roundMs(value.maxMs) }))
+      .sort((a, b) => b.totalMs - a.totalMs || compareUtf8Bytes(a.hook, b.hook)),
+  },
+}
+const report = { schemaVersion: 1, ok, role: bom?.role || null, hooksRequired: false, attestationDigest, evidence, diagnostics, timing }
 
 if (asJson) process.stdout.write(JSON.stringify(report, null, 2) + '\n')
 else {
   console.log(`${ok ? '✅' : '❌'} provider-neutral governance check: ${ok ? 'PASS' : 'FAIL'} (${diagnostics.length} diagnostics)`)
   console.log(`   attestationDigest: ${attestationDigest}`)
+  const slowest = timing.replay.hooks.slice(0, 3).map((item) => `${item.hook.replace(/^[A-Za-z]+:/, '')} ${(item.totalMs / 1000).toFixed(1)}s`).join('、')
+  console.log(`   timing: 總 ${(timing.totalMs / 1000).toFixed(1)} 秒${timing.replay.wallMs === null ? '(沒跑重播)' : `(hook 重播 ${(timing.replay.wallMs / 1000).toFixed(1)} 秒、同時 ${timing.replay.concurrency} 支${slowest ? `;累計最久:${slowest}` : ''})`};每支 hook 的次數與耗時在 --json 的 timing`)
   if (evidence.exemptions.total > 0) {
     const counts = Object.entries(evidence.exemptions.byMarker).map(([marker, count]) => `${marker} ×${count}`).join('、')
     console.log(`   exemptions: ${evidence.exemptions.total} 個豁免標記、${evidence.exemptions.files} 個檔(${counts});逐筆(檔:行 + 理由)在 --json 的 evidence.exemptions`)

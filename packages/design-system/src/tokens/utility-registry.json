@@ -485,6 +485,14 @@
           "direct_children_all": ["ItemPrefix", "ItemIcon", "ItemAvatar", "ItemLabel", "ItemContent", "ItemSuffix", "ItemInlineAction"],
           "direct_children_min": 2,
           "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「消費元件預設」prefix ↔ content gap 8(gap-2)、suffix 之間 8(gap-2)(右端後綴與內容的最小距離另讀列的右內距,見同檔「列的右端後綴與內容的最小距離」,不在本條 gap-2 內;公開 slot 零件組的一列:直屬子元素全是 Item 零件、至少兩個)"
+        },
+        {
+          "id": "large-prefix-row",
+          "utilities": ["flex", "items-start"],
+          "utilities_none": ["flex-col"],
+          "magic_tokens_exact": ["gap-3"],
+          "subtree_text_all": ["justify-center", "minHeight"],
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」(前綴高 > 名字一行 + 間距 + 說明一行時:列 flex items-start gap-3,文字欄 justify-center + minHeight = 前綴高;判準只看高度,不看在不在卡片裡、是不是標頭;證據 = 帶 gap-3 的元素本身是橫排 flex items-start、gap-3 是它唯一的寫死間距,而且它的內容有 justify-center 與 minHeight —— 只看得到內容裡有這兩個字,看不到它們是不是寫在直屬的文字欄上;2026-12-19 BL-711 (3):產品帳號選單第一列照這段寫仍被擋)"
         }
       ]
     },

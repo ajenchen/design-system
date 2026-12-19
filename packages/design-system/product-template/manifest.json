@@ -1365,7 +1365,7 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "dd5e96c6d22e1dbca7d29d36351b63b1a0898cf704c2d939a1b72cd50024c743",
+      "sha256": "b82ef73aa8816fab6639c4b55a6c1ab14affc9345d0dd96c6524b9a9c2612a35",
       "mode": "644"
     },
     {
@@ -1440,12 +1440,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "2af299e0ed0dd3e7102e8004efc8f2ad8d3c7f7933e51261cb969c0203e0a94c",
+      "sha256": "919e1e6bddff47377c90a443133f03ffcc4333f9a3668a85811ed952e90ea404",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "a94091c21db3b5e462248ade393d497feb7d95244fcb5e14dae7b8b78d023f3a",
+      "sha256": "b640fa1fc3d4f9dbc42446b38bb45ca7483a78ec034b3291348c2248a595b3b0",
       "mode": "644"
     },
     {
@@ -1545,7 +1545,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "606ecef4e3b79790a330faf67bf8012f6df69f7f0ed47047bfe7e43e325ea329",
+      "sha256": "d9717620dab48e33bd2517faf60265945f65f3d96cf62ce9ebbf9d2399e368b4",
       "mode": "755"
     },
     {
