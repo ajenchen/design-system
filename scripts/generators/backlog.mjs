@@ -154,7 +154,7 @@ export const COVERAGE_SOURCED_FROM_VERSION = '0.1.0-beta.169'
 //   這一版:原話登記日在 QUOTE_RULES_LANDED 之後的(規則上線後才登記的)照擋;之前登記的只由排程閘(schedule-deferral-gate,CI)全量列出、
 //   接手那一題在閘紅(BL-720 (2) 的全量那一道);
 //   COVERAGE_SOURCED_FROM_VERSION 起:全部照擋(套件版號升到 169 的那個提交就驗 —— 草稿沒補齊,那一刻就紅)。
-// @value-source: governance/backlog/README.md:31 「規則上線(2026-12-19)之後登記的原話照擋」
+// @value-source: governance/backlog/README.md 「規則上線(2026-12-19)之後登記的原話照擋」
 export const QUOTE_RULES_LANDED = '2026-12-19'
 /** 這一題現在擋不擋:原話登記日(date,YYYY-MM-DD…)在 QUOTE_RULES_LANDED 之後,或這一版(version)已到 COVERAGE_SOURCED_FROM_VERSION。 */
 export const quoteRuleEnforced = (date, version) => String(date ?? '').slice(0, 10) > QUOTE_RULES_LANDED || (VERSION_REF.test(version ?? '') && compareVersions(version, COVERAGE_SOURCED_FROM_VERSION) >= 0)
@@ -284,7 +284,7 @@ export function quoteCoverageProblems(doc, files) {
 // 換個說法寫就抓不到 —— 這是交付物(正本)上的字面代理,README 第 12 條「靠人」那一句照實寫)。
 export const DECISION_MARKER_RE = /協調者(?:自己)?(?:的)?(?:判定|決定|拍板|裁示)|協調者答|(?:判定|決定)[((]協調者/
 const DECISION_REF_RE = /判定紀錄\s*((?:D\d+\s*[、,,和與及]?\s*)+)/g
-// @value-source: governance/backlog/README.md:40 「2026-12-14 之後(2026-12-15 起)」
+// @value-source: governance/backlog/README.md:41 「2026-12-14 之後(2026-12-15 起)」
 export const DECISION_MARKER_AFTER = '2026-12-14'
 const clip = (text, length = 24) => (text.length > length ? `${text.slice(0, length)}…` : text)
 

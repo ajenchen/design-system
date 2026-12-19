@@ -89,6 +89,7 @@ export const NOT_FOLLOWUP_PREFIX = 'found-by/not-user-followup:'
 const FOLLOWUP_RE = /為何|為什麼|為啥|怎麼又|又要我|還要我|要我(?:講|問|提醒|質問|說|催)才|root ?cause|你確定|遺漏|漏掉|漏了|才發現|耳提面命|不是說過|不是有說過|又在|又去|又犯|又沒/i
 /** 這句話的句型像不像 user 追問 / 質問(預判;要 AI 確認)。 */
 export const looksLikeFollowup = (text) => FOLLOWUP_RE.test(String(text ?? ''))
+// @value-source: governance/backlog/README.md 「理由至少 4 個字」
 const NOT_FOLLOWUP_MIN = 4
 /** 一項的確認結果:'followup' / 'not' / null(還沒確認)。 */
 export function followupJudgement(item) {
