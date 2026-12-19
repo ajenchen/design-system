@@ -484,9 +484,12 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
     if (/行程表量不到/u.test(timeoutLine) && process.env.GITHUB_ACTIONS !== 'true') {
       // 本機沙箱擋 ps:runner 只收得到成員自己的群組 —— 量不到,不判(GitHub Actions 的 Linux 上照判)
       console.log(`⚠ 沒量到:逃出群組的子孫收掉沒有(${timeoutLine.replace(/^.*;/u, '')});CI 照判`)
+      assert.match(gateMetaFailureAnnotations(result).join('\n'), /timed-out\(.*行程表量不到/u, '量不到也照實帶進指名行(不寫成沒有)')
     } else {
       const grandchildPid = Number(readFileSync(pidFile, 'utf8'))
       assert.match(timeoutLine, new RegExp(`另收逃出群組的子孫\\(Chromium 等\\):行程群組 ${grandchildPid}`, 'u'), timeoutLine)
+      // 指名行(::error)也帶同一句:讀回只讀 check-run 註解就知道收了哪個群組
+      assert.match(gateMetaFailureAnnotations(result).join('\n'), new RegExp(`timed-out\\(.*另收逃出群組的子孫\\(Chromium 等\\):行程群組 ${grandchildPid}`, 'u'))
       await sleep(Math.max(0, killedAt + 3_500 - Date.now()))
       assert.equal(existsSync(sentinel), false, '被 ⏱ 終止那支自成一組的孫行程活下來了(只收了成員自己的群組)')
       assert.equal(alive(grandchildPid), false, `孫行程 pid ${grandchildPid} 還活著`)
@@ -743,7 +746,8 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
     '::error title=gate-meta core test-a-hang.mjs', '::error title=gate-meta core test-b-red-after-timeout.mjs',
     '::error title=gate-meta core test-c-chromium-segv.mjs', '::error title=gate-meta core test-d-plain-red.mjs',
   ], named.join('\n'))
-  assert.match(messageOf(named[0]), /^timed-out\(.* \/ 單支預算 1\.5s\)/u, named[0])
+  // 逾時那一則尾巴帶「另收了哪些逃出群組的子孫 / 沒有 / 行程表量不到」(哪一種看環境;三種都不准缺)
+  assert.match(messageOf(named[0]), /^timed-out\(.* \/ 單支預算 1\.5s;(?:另收逃出群組的子孫|沒有逃出群組的子孫|行程表量不到)/u, named[0])
   assert.match(messageOf(named[1]), /^failed exit 1\(.*;緊接上一支 ⏱ 之後\)\nexpected 3 rows, got 2$/u, named[1])
   assert.match(messageOf(named[2]), /SIGSEGV/u, '輸出最後幾行進註解')
   assert.ok(named.every(line => !line.includes('\n')), '指名行是單行')

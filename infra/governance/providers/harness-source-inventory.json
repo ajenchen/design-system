@@ -472,7 +472,7 @@
         "memberTimeoutOverrides": [
           {
             "path": "scripts/tests/gates/browser/test-calendar-toolbar-parts-invariant.mjs",
-            "timeoutMs": 900000
+            "timeoutMs": 1140000
           },
           {
             "path": "scripts/tests/gates/browser/test-escape-and-focus-contract-invariant.mjs",
@@ -484,14 +484,18 @@
           },
           {
             "path": "scripts/tests/gates/browser/test-overlay-placement-invariant.mjs",
-            "timeoutMs": 600000
+            "timeoutMs": 480000
           },
           {
             "path": "scripts/tests/gates/browser/test-storybook-third-party-notices-invariant.mjs",
             "timeoutMs": 60000
+          },
+          {
+            "path": "scripts/tests/tools/test-data-table-baseline-invariant.mjs",
+            "timeoutMs": 3600000
           }
         ],
-        "totalTimeoutMs": 9600000,
+        "totalTimeoutMs": 13020000,
         "members": [
           "scripts/tests/gates/browser/test-a11y-corpus-invariant.mjs",
           "scripts/tests/gates/browser/test-agent-decision-card-clear-invariant.mjs",
@@ -586,7 +590,7 @@
           },
           {
             "path": "scripts/tests/gates/browser/test-row-suffix-first-line-invariant.mjs",
-            "timeoutMs": 900000
+            "timeoutMs": 540000
           },
           {
             "path": "scripts/tests/gates/browser/test-searchable-menu-focus-invariant.mjs",
@@ -597,7 +601,7 @@
             "timeoutMs": 1620000
           }
         ],
-        "totalTimeoutMs": 10380000,
+        "totalTimeoutMs": 10020000,
         "members": [
           "scripts/tests/gates/browser/test-agent-fab-hit-area-invariant.mjs",
           "scripts/tests/gates/browser/test-agent-message-overflow-invariant.mjs",
@@ -643,7 +647,7 @@
           },
           {
             "path": "scripts/tests/gates/browser/test-sidebar-standalone-collapse-invariant.mjs",
-            "timeoutMs": 720000
+            "timeoutMs": 900000
           },
           {
             "path": "scripts/tests/gates/browser/test-virtual-cursor-modality-invariant.mjs",
@@ -651,10 +655,10 @@
           },
           {
             "path": "scripts/tests/tools/test-i18n-labels-override-invariant.mjs",
-            "timeoutMs": 600000
+            "timeoutMs": 480000
           }
         ],
-        "totalTimeoutMs": 10560000,
+        "totalTimeoutMs": 10620000,
         "members": [
           "scripts/tests/gates/browser/test-action-bar-toolbar-invariant.mjs",
           "scripts/tests/gates/browser/test-button-variant-invariant.mjs",
@@ -688,7 +692,7 @@
           },
           {
             "path": "scripts/tests/gates/browser/test-data-table-link-cell-invariant.mjs",
-            "timeoutMs": 900000
+            "timeoutMs": 540000
           },
           {
             "path": "scripts/tests/gates/browser/test-field-open-border-invariant.mjs",
@@ -704,14 +708,14 @@
           },
           {
             "path": "scripts/tests/gates/browser/test-radius-usage-invariant.mjs",
-            "timeoutMs": 600000
+            "timeoutMs": 900000
           },
           {
             "path": "scripts/tests/gates/browser/test-searchable-field-keys-invariant.mjs",
-            "timeoutMs": 780000
+            "timeoutMs": 1140000
           }
         ],
-        "totalTimeoutMs": 9600000,
+        "totalTimeoutMs": 9900000,
         "members": [
           "scripts/tests/gates/browser/test-agent-decision-card-option-press-invariant.mjs",
           "scripts/tests/gates/browser/test-coachmark-corner-invariant.mjs",
@@ -832,7 +836,7 @@
           },
           {
             "path": "scripts/tests/test-audit-consumer-a11y.mjs",
-            "timeoutMs": 240000
+            "timeoutMs": 300000
           },
           {
             "path": "scripts/tests/tools/test-import-waived-self-review.mjs",
@@ -843,7 +847,7 @@
             "timeoutMs": 420000
           }
         ],
-        "totalTimeoutMs": 5580000,
+        "totalTimeoutMs": 5640000,
         "members": [
           "scripts/tests/gates/browser/test-audit-a11y.mjs",
           "scripts/tests/gates/browser/test-data-table-click-outside-invariant.mjs",

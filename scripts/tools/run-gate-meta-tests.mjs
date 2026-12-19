@@ -626,6 +626,8 @@ export async function runGateMetaTests({
         // 指名行另帶輸出裡標了 ✗ / INSTRUMENT-FAIL / AssertionError 的行(最後 8 行常常只剩對照組與結尾,不符的那一項在更前面)
         failureLines: String(child.tail || '').split('\n').filter(line => FAILURE_LINE.test(line)).slice(-20),
         ...(afterTimeout ? { afterTimeout: true } : {}),
+        // 逾時終止時另收了哪些逃出群組的子孫(⏱ 那一行的尾巴;指名行也帶,讀回不讀日誌就看得到)
+        ...(child.escaped ? { escapedNote: describeEscaped(child.escaped).replace(/^;/u, '') } : {}),
       })
       if (status === 'lane-deadline') {
         for (const rest of members.slice(index + 1)) notRun.push(rest.path.replace(/^scripts\//, ''))
@@ -701,7 +703,7 @@ export function gateMetaFailureAnnotations(result) {
   const lane = result.lane?.id ?? '?'
   const items = result.failed.map((failure) => ({
     title: `gate-meta ${lane} test-${failure.stem}.mjs`,
-    head: `${failure.status}${failure.status === 'failed' ? ` exit ${failure.code}` : ''}(${formatDuration(failure.durationMs)} / 單支預算 ${formatDuration(failure.budgetMs)}${failure.afterTimeout ? ';緊接上一支 ⏱ 之後' : ''})`,
+    head: `${failure.status}${failure.status === 'failed' ? ` exit ${failure.code}` : ''}(${formatDuration(failure.durationMs)} / 單支預算 ${formatDuration(failure.budgetMs)}${failure.afterTimeout ? ';緊接上一支 ⏱ 之後' : ''}${failure.escapedNote ? `;${failure.escapedNote}` : ''})`,
     tail: (() => {
       const last = String(failure.detail ?? '').split('\n').filter(line => line.trim())
       const marked = (failure.failureLines ?? []).filter(line => line.trim() && !last.includes(line))

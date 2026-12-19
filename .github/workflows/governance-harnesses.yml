@@ -98,14 +98,15 @@ jobs:
         include:
           # 每段 = lane 預算(harness-source-inventory.json totalTimeoutMs)+ 1 分外層 + 15 分 setup;judgeNightlyHarnessMatrix 驗。
           # 2026-12-06(BL-055 夜間第一次讀回):browser-4 原 140 < 145(lane 129 + 1 + 15);lane 預算改照實測單支預算的和重算。
-          # 2026-12-19(0.1.0-beta.168 sched 包修正輪必修 2):⏱ 的幾支單支預算放寬量實際用時(harness-source-inventory.json),lane 與這裡跟著加。
-          - { part: browser-1, timeout: 176 }
+          # 2026-12-19(0.1.0-beta.168 sched 包修正輪必修 2):⏱ 的幾支與用到單支預算八成以上的幾支,單支預算照分支請求 run 50465234538 實測 × 1.5 重訂
+          #(harness-source-inventory.json;browser-1 的表格基準閘在分支請求要比完整一份參考建置,先給 60 分量),lane 與這裡跟著改。
+          - { part: browser-1, timeout: 233 }
           - { part: browser-2, timeout: 172 }
-          - { part: browser-3, timeout: 189 }
-          - { part: browser-4, timeout: 192 }
-          - { part: browser-5, timeout: 176 }
+          - { part: browser-3, timeout: 183 }
+          - { part: browser-4, timeout: 193 }
+          - { part: browser-5, timeout: 181 }
           - { part: browser-6, timeout: 177 }
-          - { part: core, timeout: 109 }
+          - { part: core, timeout: 110 }
           - { part: non-meta, timeout: 226 }
     steps:
       - name: Checkout the triggering commit(排程 / 手動 / repository_dispatch = main;分支請求 = 推上去的那個 commit)
