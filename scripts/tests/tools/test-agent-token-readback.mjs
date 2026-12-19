@@ -1099,6 +1099,11 @@ test('BL-595 出處檔:<檔>:<行>、#錨點、approval-evidence.mjs / release-w
   // M34:ask-route 的 SPEC_REF_RE 也收「<spec> L<行>」(空一格加 L);少認這一種,那則回覆就被當成沒有出處、記成撤回(修前回 [])。下面兩行是合成夾具 @cite-fixture
   assert.deepEqual(citedFilesOf('DS 查過:button.spec.md L42'), ['button.spec.md'], '「<spec> L<行>」也是出處')
   assert.deepEqual(citedFilesOf('button.spec.md 有 42 處、Legend 不算行號'), [], '對照組:沒有 L 緊接數字的不算')
+  // ask-route 的 SPEC_REF_RE 冒號前也允許空白(規格核對必修 1):「<spec> :<行>」「<spec> ：L<行>」也是出處(修前兩句都回 [])
+  assert.deepEqual(citedFilesOf('DS 查過:button.spec.md :42'), ['button.spec.md'], '「<spec> :<行>」也是出處') // @cite-fixture
+  assert.deepEqual(citedFilesOf('DS 查過:button.spec.md ：L42'), ['button.spec.md'], '「<spec> ：L<行>」也是出處') // @cite-fixture
+  assert.equal(checkedCitedFiles('DS 查過:button.spec.md :42', []), false, '「<spec> :<行>」寫了卻沒讀 → 沒查') // @cite-fixture
+  assert.deepEqual(citedFilesOf('button.spec.md : 說明'), [], '對照組:冒號後沒有行號的不算')
   assert.equal(checkedCitedFiles('DS 查過:button.spec.md L42', []), false, '「<spec> L<行>」寫了卻沒讀 → 沒查(修前記成撤回 = 補了東西)')
   assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:603', [{ name: 'Bash', target: "sed -n 595,610p packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md" }]), true)
   assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:603;AGENTS.md#canonical-decision-authority', [{ name: 'Read', target: '/r/item-anatomy.spec.md' }]), false, '列了兩個、只讀了一個 → 沒查齊')

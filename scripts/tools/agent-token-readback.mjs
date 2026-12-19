@@ -198,8 +198,8 @@ const askRouteStillAsking = Object.assign(
  * 回測(0.1.0-beta.168 協調者 session 52112fe1,M13 擋 19 次):舊判法補了東西 9 次,9 次都是只補一行出處、擋下後沒有讀那個檔的工具呼叫。
  */
 // 出處的寫法跟 M13 自己認的一樣寬(M34):hooks/lib/ask-route.mjs 的 SSOT_REF_RE(AGENTS.md#…、approval-evidence.mjs、release-workflow.json)、
-// AGENTS.md:<行>、SPEC_REF_RE(「<spec>:<行>」「<spec>:L<行>」「<spec> L<行>」);少認一種 = 那種出處不必查就記成撤回、補了東西(只會多算)。
-const CITED_FILE_RE = /([\w./@-]*[\w-]+\.(?:spec\.md|md|mjs|cjs|js|ts|tsx|json|sh|css|ya?ml))(?:[:：]\s*L?\d+|\s+L\d+|#[\w-]+)/g
+// AGENTS.md:<行>、SPEC_REF_RE(「<spec>:<行>」「<spec>:L<行>」「<spec> L<行>」,冒號前可以有空白:「<spec> :<行>」);少認一種 = 那種出處不必查就記成撤回、補了東西(只會多算)。
+const CITED_FILE_RE = /([\w./@-]*[\w-]+\.(?:spec\.md|md|mjs|cjs|js|ts|tsx|json|sh|css|ya?ml))(?:\s*[:：]\s*L?\d+|\s+L\d+|#[\w-]+)/g
 const SSOT_FILE_RE = /(approval-evidence\.mjs|release-workflow\.json)/g
 export function citedFilesOf(text) {
   const names = new Set()
