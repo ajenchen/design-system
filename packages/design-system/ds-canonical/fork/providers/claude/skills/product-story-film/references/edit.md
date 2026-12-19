@@ -42,7 +42,7 @@
 - `src/Film.tsx`：引擎，每一種鏡頭的畫法；不放任何一支片的內容。
 - `src/lib/anim.ts`：easing、spring、keyframe 等工具。
 - `src/ui/primitives.tsx`：只剩 Logo 和 GradientText。不要在這裡重畫產品的 UI。
-- **產品 repo 的治理檢查**：產品 repo 的 `governance:check`（和 CI 的 Verify consumer）會掃 repo 裡的原始碼，包括收進 `docs/film/<片名>/` 的引擎原始碼，套用的是產品介面的規則（skill 自己的資料夾是設計系統鏡像過來的，另外整份比對雜湊，不在這個掃描範圍）。所以引擎裡影片專用的字級和圓角，每一行都加了一個標記，例如 `/* @token-registry-ok: 影片片尾：品牌字 116px 是影片標題字級… */`。
+- **產品 repo 的治理檢查**：產品 repo 的 `governance:check`（和 CI 的 Verify consumer）會掃 repo 裡的原始碼，包括收進 `docs/film/<片名>/` 的引擎原始碼，套用的是產品介面的規則（skill 自己的資料夾是設計系統鏡像過來的，另外整份比對雜湊，不在這個掃描範圍）。所以引擎裡影片專用的字級和圓角，每一行都加了一個標記，例如 `/* @token-registry-ok: 影片片尾：品牌字的字級來自這支片的風格檔，是影片標題字級… */`。
   - 原因：這些值用在 1080p 影片畫面上，或要跟著鏡頭縮放；設計系統的介面字級和圓角 token 都不涵蓋。
   - 新增一行有 `fontSize` 或 `borderRadius` 的樣式時，也要照做。每一行的理由要具體，至少 10 個字，而且不能跟其他行重複（`governance/consumer-governance.md`「Reasoned exemptions」）。
   - 不要把這些值改藏到別的副檔名或資料夾。治理刻意不允許用改名的方式躲過檢查。
@@ -242,7 +242,7 @@ bash scripts/tests/golden_engine.sh <out>/old <out>/new             # 定格、c
 1. **已完成**：把鏡頭數學抽到 `core/camera.ts`，加上 camlint、`BRAND`、`STYLE`。每收到一版「最佳實務」的更新，都重新做 golden test；最近一次是在 pbf-v9 上，結果完全相同：27 張定格（包含思考段、scrollFx 和 chrome）、112 個 cue、3676 格。
 2. **已完成（2026-12-04）**：故事、鏡頭清單、矩形、`TAKES`、`CUTOUTS`、回顧的影格搬進 `story/example.story.ts`；開場大字、湧入、回顧、片尾寫死的內容改成故事給的參數；「被淹沒」搬到 `story/custom/bury.tsx`。驗證：範例故事 3676 格逐格比對（不開瀏覽器，React 伺服器端算出的畫面結構加上每一個 canvas 繪圖指令）跟分開之前完全相同；對照組：回顧的一格移 1px，312 格被抓到不同。真瀏覽器的逐像素 golden test 由設計系統 repo 的 CI 每個 PR 跑（the installed immutable governance checker，基準是分開之前的引擎）；要在別的地方跑，用上面的指令。
 3. **已完成（2026-12-04）**：`cutCues` 只看故事（`core/cues.ts`）；被排除的 mark、打字的範圍都寫在故事的 `cues`。各個 mark 配什麼音效交給 `sound.sfx`，配樂讀 `sound.music`（sound.md）。驗證：範例故事的總格數、112 個 cue、camlint 報告、4 個原地淡入淡出，跟分開之前逐字相同；配樂與音效重算，WAV 跟分開之前逐位元組相同。
-4. 用一個新情境（另一種類型的產品），只做到風格定格和素材審查表為止，確認換故事只需要動 story 檔、風格檔、take 腳本和旁白稿。還沒做：等第一支用這個引擎的新片實跑。
+4. 用一個新情境（另一種類型的產品），只做到風格定格和素材審查表為止，確認換故事只需要動 story 檔、風格檔、take 腳本和旁白稿（2026-12 起風格檔也管字型、字卡、轉場和動態，幾個風格方向不必改引擎就能在這些地方不同）。還沒做：等第一支用這個引擎的新片實跑（workspace 的 MNP 片，設計系統發版後讀回）。
 
 ## 效能與穩定
 

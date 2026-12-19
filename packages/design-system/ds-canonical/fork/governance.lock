@@ -175,7 +175,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-story-film/assets/engine/src/core/story.ts",
-      "sha256": "127ea1db7a00cae5c17cc80276b2c23b56d3b81376d53552fab66769701aea08",
+      "sha256": "ddc5a47626061734b4fba2fab1fe9a27e3b91d7e5a94d65c23afd9b2ba67cb4a",
       "source": "providers/codex/skills/product-story-film",
       "classification": null,
       "destination": null
@@ -319,7 +319,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-story-film/references/edit.md",
-      "sha256": "877d325d2c9948ffc9b7ea53a16da0c02f362aa02a0b1e58ec7398c65596b928",
+      "sha256": "09562f583da632b6397988ab1ea944d17bee18ac7a857ab16cefbee81c2534d0",
       "source": "providers/codex/skills/product-story-film",
       "classification": null,
       "destination": null
@@ -2047,7 +2047,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-story-film/assets/engine/src/core/story.ts",
-      "sha256": "127ea1db7a00cae5c17cc80276b2c23b56d3b81376d53552fab66769701aea08",
+      "sha256": "ddc5a47626061734b4fba2fab1fe9a27e3b91d7e5a94d65c23afd9b2ba67cb4a",
       "source": "skills/product-story-film/assets/engine/src/core/story.ts",
       "classification": null,
       "destination": null
@@ -2191,7 +2191,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-story-film/references/edit.md",
-      "sha256": "877d325d2c9948ffc9b7ea53a16da0c02f362aa02a0b1e58ec7398c65596b928",
+      "sha256": "09562f583da632b6397988ab1ea944d17bee18ac7a857ab16cefbee81c2534d0",
       "source": "skills/product-story-film/references/edit.md",
       "classification": null,
       "destination": null
@@ -2991,7 +2991,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-story-film/assets/engine/src/core/story.ts",
-      "sha256": "127ea1db7a00cae5c17cc80276b2c23b56d3b81376d53552fab66769701aea08",
+      "sha256": "ddc5a47626061734b4fba2fab1fe9a27e3b91d7e5a94d65c23afd9b2ba67cb4a",
       "source": "skills/product-story-film/assets/engine/src/core/story.ts",
       "classification": null,
       "destination": null
@@ -3135,7 +3135,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-story-film/references/edit.md",
-      "sha256": "877d325d2c9948ffc9b7ea53a16da0c02f362aa02a0b1e58ec7398c65596b928",
+      "sha256": "09562f583da632b6397988ab1ea944d17bee18ac7a857ab16cefbee81c2534d0",
       "source": "skills/product-story-film/references/edit.md",
       "classification": null,
       "destination": null
@@ -3983,7 +3983,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-story-film/assets/engine/src/core/story.ts",
-      "sha256": "127ea1db7a00cae5c17cc80276b2c23b56d3b81376d53552fab66769701aea08",
+      "sha256": "ddc5a47626061734b4fba2fab1fe9a27e3b91d7e5a94d65c23afd9b2ba67cb4a",
       "source": null,
       "classification": null,
       "destination": null
@@ -4127,7 +4127,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-story-film/references/edit.md",
-      "sha256": "877d325d2c9948ffc9b7ea53a16da0c02f362aa02a0b1e58ec7398c65596b928",
+      "sha256": "09562f583da632b6397988ab1ea944d17bee18ac7a857ab16cefbee81c2534d0",
       "source": null,
       "classification": null,
       "destination": null
