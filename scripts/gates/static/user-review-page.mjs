@@ -1495,7 +1495,8 @@ export const PAGE_STYLE = [
   '@media (max-width:600px){body{margin:1rem auto}section{padding:.75rem}dd{margin-left:0}}',
   'a{color:var(--link)}section{border:1px solid var(--border);border-radius:8px;padding:1rem;margin:1rem 0}dt{font-weight:600;margin-top:.5rem}.hint{color:var(--muted)}',
   '.shot{margin:1rem 0}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.75rem;margin:0}.pair img{display:block;max-width:100%;border:1px solid var(--border);border-radius:4px;background:var(--surface)}',
-  'figcaption{color:var(--muted);font-size:13px;margin-top:.25rem}.no-figure{color:var(--muted)}',
+  // <figure> 預設左右各 40px 邊距,手機上圖只剩約六成寬(2026-12-19 決策頁實測 375 寬時圖 229px)
+  'figure{margin:1rem 0}figure img{display:block;height:auto}figcaption{color:var(--muted);font-size:13px;margin-top:.25rem}.no-figure{color:var(--muted)}',
   '.source{margin-top:.75rem;color:var(--muted);font-size:13px}.source summary{cursor:pointer}.source ul{margin:.25rem 0;padding-left:1.25rem}',
 ].join('')
 
