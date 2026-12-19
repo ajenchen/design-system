@@ -2,9 +2,11 @@
 /**
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「按鍵判定 + 落點 + Tab 停靠點 + 真焦點宿主的執行 = `src/lib/roving-list-keyboard.ts`」 sha:281451021782
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「| `Tab` / `Shift+Tab` | **一下就離開這一串**(往下 / 往上一站) |」 sha:281451021782
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「**至少 3 顆才是工具列**」 sha:a3f9df9f93e4
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「| `→` / `←` | 下一顆 / 上一顆;到頭尾停住,**不繞回**」 sha:a3f9df9f93e4
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **單選分段(`SegmentedControl`)放在工具列裡**」 sha:a3f9df9f93e4
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「**至少 3 顆才是工具列**」 sha:9c22d2fae3e7
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「| `→` / `←` | 下一顆 / 上一顆;到頭尾停住,**不繞回**」 sha:9c22d2fae3e7
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **單選分段(`SegmentedControl`)放在工具列裡**」 sha:9c22d2fae3e7
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「它整個算工具列的**一顆**控件」 sha:9c22d2fae3e7
+ * @implements-reviewed 2026-12-19: 「工具列」節「工具列裡不放自己用 ← → 的控件」一條改成實話(避不開只放一個、放最後、整個算一顆、Tab 從它裡面一下離開;規格核對必修 1),一手依據補 APG 範圍句與 Radix 逐列原文;本檔同一個 commit 加巢狀組合元件的原始碼檢查,DOM 兩面對照是瀏覽器實測(交件夾 tbar-h/)
  * @implements-reviewed 2026-12-19: 「工具列」節改了單選分段那條(第一版「收成下拉鈕」→ APG 範例的 radio group:每一項是工具列的控件、↑ ↓ 在組裡繞)、適用加行事曆工具列;本檔工具列段同一個 commit 加了單選分段的判定格與對照組(分段當巢狀組合元件要被抓到)
  * @implements-reviewed 2026-12-19: 「列上有小按鈕的一串」只在「適用範圍」把工具列改指向新的「工具列」節(工具列不是本節這張表),本節按鍵表一字未改、判定表不用改;工具列的判定另在本檔「工具列」段
  * @gate-contract
@@ -345,6 +347,12 @@ for (const host of [
   const provides = /<ToolbarRadiosContext\.Provider value=\{(?:keyboard|toolbarKeyboard)\.role === 'toolbar'\}>/.test(src)
   ck(`${host} 把 role === 'toolbar' 交給裡面的單選分段(ToolbarRadiosContext)`, provides)
 }
+// 巢狀組合元件(避不開時只放一個、放最後):整個算一顆控件、在它裡面按 Tab 從焦點處離開(不先搬回前面的停點 —— 那樣瀏覽器會再走回它裡面,
+// 2026-12-19 規格核對實測的鍵盤陷阱);Radix ToggleGroup 多選的根元素是 role="toolbar",同族。DOM 行為的兩面對照是瀏覽器實測
+//(交件夾 tbar-h/,862c14681 / 2869f87d5 / 修後三份建置同一支探針)
+const rovSrc = readFileSync(join(ROOT, 'packages/design-system/src/lib/roving-list-keyboard.ts'), 'utf8')
+ck('巢狀組合元件整個算一顆控件、role="toolbar"(ToggleGroup 多選)也算、在它裡面按 Tab 從焦點處離開',
+  /const NESTED_COMPOSITE_SELECTOR = '[^']*\[role="toolbar"\]/.test(rovSrc) && /out\.push\(compositeControl\(nested, el\)\)/.test(rovSrc) && /const item = insideNestedComposite \? target :/.test(rovSrc))
 const segSrc = readFileSync(join(ROOT, 'packages/design-system/src/components/SegmentedControl/segmented-control.tsx'), 'utf8')
 ck('SegmentedControl 在工具列裡關掉自己的 roving、外框標 data-toolbar-radios',
   /useContext\(ToolbarRadiosContext\)/.test(segSrc) && /rovingFocus=\{!inToolbar\}/.test(segSrc) && /data-toolbar-radios=\{inToolbar \? '' : undefined\}/.test(segSrc))

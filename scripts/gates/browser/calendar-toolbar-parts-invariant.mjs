@@ -2,7 +2,8 @@
 // @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **預設排法 = 拆零件前的長相,不另訂排法**」 sha:cefe1e2739c6
 // @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **產品自己組 = 傳 `toolbar`**:整列換成產品組的內容,容器照舊由 Calendar 給(一列 sm、子項 `gap-2`、對齊格子區兩緣、貼邊時左右 loose」 sha:cefe1e2739c6
 // @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **鍵盤 = 工具列的**(2026-12-19 BL-633):工具列容器是 `role="toolbar"`」 sha:cefe1e2739c6
-// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **單選分段(`SegmentedControl`)放在工具列裡**」 sha:a3f9df9f93e4
+// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **單選分段(`SegmentedControl`)放在工具列裡**」 sha:9c22d2fae3e7
+// @implements-reviewed 2026-12-19: 「工具列」節改的是巢狀組合元件那一條與一手依據(規格核對必修 1、2),行事曆工具列裡沒有巢狀組合元件(分段交給工具列管),TB1–TB4 判定不變;同一個 commit 修好「改前的每顆一站」對照組(會被 roving 蓋回去)
 // @implements-reviewed 2026-12-19: calendar-parts「工具列」節加了「鍵盤 = 工具列的」一條(BL-633),本閘同一個 commit 加 TB1–TB4 與三個對照組、NW11 改從「下一週」按 → 走到分段;節裡其他條一字未改
 /**
  * @gate-contract
@@ -113,7 +114,12 @@ const MUTANTS = [
   // 工具列鍵盤(TB):window 捕獲階段先攔住方向鍵 = 工具列收不到(React 的處理程式掛在根節點,比 window 的捕獲晚)
   { name: '改前的每顆一站(每顆 tabindex 0、方向鍵不到工具列)', expect: ['TB2', 'TB3'], kbd: true,
     dom: () => {
-      for (const el of document.querySelectorAll('[data-calendar-toolbar] button:not([hidden])')) el.setAttribute('tabindex', '0')
+      // 工具列的 roving 一拿到焦點就重排 tabindex:對照組自己也盯著 tabindex、被改就改回 0,才真的是「每顆一站」
+      //(2026-12-19 第一版只在開頭設一次,被 roving 蓋回去,TB2 沒紅 —— 對照組本身失效)
+      const bar = document.querySelector('[data-calendar-toolbar]')
+      const pin = () => { for (const el of bar?.querySelectorAll('button:not([hidden])') ?? []) if (el.getAttribute('tabindex') !== '0') el.setAttribute('tabindex', '0') }
+      pin()
+      if (bar) new MutationObserver(pin).observe(bar, { subtree: true, attributes: true, attributeFilter: ['tabindex'] })
       window.addEventListener('keydown', (e) => { if (['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) e.stopPropagation() }, true)
     } },
   { name: '分段當巢狀組合元件(第一版:分段自己管 ← →,工具列跳過分段)', expect: ['TB3'], kbd: true,

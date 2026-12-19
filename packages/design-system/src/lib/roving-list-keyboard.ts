@@ -246,8 +246,9 @@ export interface ToolbarKeyInput {
  * | ↑ / ↓(在單選分段的一項上) | 同一組的上一項 / 下一項,到頭繞回(回 `control`,宿主的 controls = 那一組;APG Toolbar 範例的 radio group) |
  *
  * 文字輸入、工具列裡另一個用方向鍵的組合元件:方向鍵與 Home / End 屬於它們(APG「Avoid including controls whose operation requires
- * the pair of arrow keys used for toolbar navigation.」—— 本 DS 的工具列不放這兩種,搜尋框放在工具列外面,action-bar.spec.md 第七節),
- * Tab 仍一下離開。帶 Cmd / Ctrl / Alt 的組合留給瀏覽器與輔助科技。回傳的動作沿用本檔的 `RovingKeyAction`,
+ * the pair of arrow keys used for toolbar navigation.」—— 本 DS 的工具列不放這兩種,搜尋框放在工具列外面,action-bar.spec.md 第七節;
+ * 避不開時照 APG「If unavoidable, include only one such control and make it the last element in the toolbar.」,組合元件整個算一顆控件,
+ * `listToolbarControls`),Tab 從它裡面一下離開。帶 Cmd / Ctrl / Alt 的組合留給瀏覽器與輔助科技。回傳的動作沿用本檔的 `RovingKeyAction`,
  * 執行一律走 `applyRovingAction`(焦點宿主 = 那顆控件本身,沒有「項目裡的東西」)。
  */
 export function resolveToolbarKey(input: ToolbarKeyInput): RovingKeyAction {
@@ -469,8 +470,11 @@ export function applyRovingAction(action: RovingKeyAction, host: RovingDomHost):
 // (三) 工具列宿主(2026-12-19 BL-633):Toolbar 與 BulkActionBar 共用
 // ════════════════════════════════════════════════════════════════════════════
 
-/** 工具列裡另一個自己用方向鍵的組合元件(它的方向鍵屬於它,`resolveToolbarKey` 的 insideNestedComposite) */
-const NESTED_COMPOSITE_SELECTOR = '[role="radiogroup"], [role="tablist"], [role="listbox"], [role="menubar"], [role="grid"], [role="tree"], [role="treegrid"], [role="slider"], [role="spinbutton"]'
+/**
+ * 工具列裡另一個自己用方向鍵的組合元件(它的方向鍵屬於它,`resolveToolbarKey` 的 insideNestedComposite)。
+ * `role="toolbar"`:Radix ToggleGroup `type="multiple"` 的根元素就是它(`@radix-ui/react-toggle-group` dist/index.mjs:32;單選是 :28 的 radiogroup)。
+ */
+const NESTED_COMPOSITE_SELECTOR = '[role="radiogroup"], [role="toolbar"], [role="tablist"], [role="listbox"], [role="menubar"], [role="grid"], [role="tree"], [role="treegrid"], [role="slider"], [role="spinbutton"]'
 /** 交給工具列管的單選分段(SegmentedControl 收到 `ToolbarRadiosContext` = true 時標上):它的每一項是工具列的控件,不是巢狀組合元件 */
 const TOOLBAR_RADIOS_SELECTOR = '[role="radiogroup"][data-toolbar-radios]'
 
@@ -483,19 +487,49 @@ const TOOLBAR_RADIOS_SELECTOR = '[role="radiogroup"][data-toolbar-radios]'
  */
 export const ToolbarRadiosContext = React.createContext(false)
 
-/** 不在工具列管的單選分段裡、卻在另一個組合元件裡 = 巢狀組合元件(方向鍵屬於它) */
+/**
+ * 元素所在的巢狀組合元件(工具列根元素以內最外層的那一個;交給工具列管的單選分段不算)—— 方向鍵屬於它。
+ * 元素本身就是組合元件的根(Radix 的 roving 根元素 tabindex=0)也算在裡面。
+ */
 function nestedCompositeOf(root: Element, el: Element): Element | null {
-  const nested = el.closest(NESTED_COMPOSITE_SELECTOR)
-  if (!nested || nested === root || !root.contains(nested) || nested.matches(TOOLBAR_RADIOS_SELECTOR)) return null
-  return nested
+  let outer: Element | null = null
+  for (let n = el.closest(NESTED_COMPOSITE_SELECTOR); n && n !== root && root.contains(n); n = n.parentElement?.closest(NESTED_COMPOSITE_SELECTOR) ?? null) {
+    if (!n.matches(TOOLBAR_RADIOS_SELECTOR)) outer = n
+  }
+  return outer
 }
 
 /**
- * 工具列裡的控件(依畫面順序):可以走到、不在另一個組合元件裡的互動元素(交給工具列管的單選分段的每一項算控件)。
- * 組合元件裡的項目由那個元件自己管 Tab 停點(本檔不改它們的 tabindex);浮層(選單、Popover)走 portal,不在工具列的 DOM 裡,不會被數到。
+ * 巢狀組合元件在工具列裡的「那一顆控件」:根元素自己能拿焦點(有 tabindex,例:Radix 的 roving 根元素 —— 拿到焦點會轉給它目前那一項)就是它,
+ * 否則是它裡面第一個走得到的元素。
+ */
+function compositeControl(nested: Element, first: HTMLElement): HTMLElement {
+  return nested instanceof HTMLElement && nested.hasAttribute('tabindex') && isRovingControlReachable(nested) ? nested : first
+}
+
+/**
+ * 工具列裡的控件(依畫面順序):可以走到的互動元素(交給工具列管的單選分段的每一項各算一顆);
+ * 另一個自己用方向鍵的組合元件整個算**一顆**(`compositeControl`)—— ← → 到得了它,進去以後方向鍵歸它,Tab 一下離開整條
+ *(keyboard-model-canonical.md「工具列」節;W3C APG「If unavoidable, include only one such control and make it the last element in the toolbar.」)。
+ * 浮層(選單、Popover)走 portal,不在工具列的 DOM 裡,不會被數到。
  */
 export function listToolbarControls(root: Element): HTMLElement[] {
-  return listRovingControls(root).filter((el) => !nestedCompositeOf(root, el))
+  const out: HTMLElement[] = []
+  const seen = new Set<Element>()
+  for (const el of listRovingControls(root)) {
+    const nested = nestedCompositeOf(root, el)
+    if (!nested) { out.push(el); continue }
+    if (seen.has(nested)) continue
+    seen.add(nested)
+    out.push(compositeControl(nested, el))
+  }
+  return out
+}
+
+/** 巢狀組合元件裡、工具列那一顆以外此刻在 Tab 路上的元素(組合元件不是工具列的停點時,要把它們拿出 Tab 路) */
+function compositeTabbablesBesides(nested: Element, control: HTMLElement): HTMLElement[] {
+  const all = [nested, ...Array.from(nested.querySelectorAll(ROVING_CONTROL_SELECTOR))]
+  return all.filter((el): el is HTMLElement => el instanceof HTMLElement && el !== control && el.tabIndex >= 0)
 }
 
 /**
@@ -548,6 +582,22 @@ export function useToolbarKeyboard<T extends HTMLElement>(): {
     for (const el of controls) {
       if (!original.current.has(el)) original.current.set(el, el.getAttribute('tabindex'))
       setRovingTabIndex(el, el === stop ? 0 : -1)
+      // 巢狀組合元件(整個算一顆):不是停點 → 它裡面在 Tab 路上的也拿出來(整條只有一站);是停點 → 還給它自己管(還原本函式改過的)
+      const nested = nestedCompositeOf(root, el)
+      if (!nested) continue
+      if (el === stop) {
+        for (const [inner, value] of original.current) {
+          if (inner === el || !nested.contains(inner)) continue
+          if (value === null) inner.removeAttribute('tabindex')
+          else if (inner.getAttribute('tabindex') !== value) inner.setAttribute('tabindex', value)
+          original.current.delete(inner)
+        }
+      } else {
+        for (const inner of compositeTabbablesBesides(nested, el)) {
+          if (!original.current.has(inner)) original.current.set(inner, inner.getAttribute('tabindex'))
+          setRovingTabIndex(inner, -1)
+        }
+      }
     }
   }, [])
   const ref = React.useCallback((el: T | null) => {
@@ -593,8 +643,9 @@ export function useToolbarKeyboard<T extends HTMLElement>(): {
       ctrlKey: event.ctrlKey,
       altKey: event.altKey,
     })
-    // 組合元件裡按 Tab:焦點先回到工具列唯一的停點(上次停的 / 第一顆)再由瀏覽器往外走,同一下離開
-    const item = current ?? pickRovingTabStop(controls, { remembered: remembered.current })
+    // 巢狀組合元件裡(它此刻就是工具列的停點,其餘控件都不在 Tab 路上):Tab 從焦點所在處交給瀏覽器往外走 = 一下離開。
+    // 不能先把焦點搬回那一顆:搬到前面的停點、瀏覽器再往下走,又會走回組合元件裡(2026-12-19 核對實測的鍵盤陷阱)
+    const item = insideNestedComposite ? target : current ?? pickRovingTabStop(controls, { remembered: remembered.current })
     if (!item) return
     applyRovingAction(action, { event, item, controls: radioItems, items: controls })
   }, [])

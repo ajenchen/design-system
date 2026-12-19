@@ -286,9 +286,13 @@ Primer TreeView 的原始碼就是照這條寫的:同一個 treeitem 上
 
 - **控件 = 工具列裡此刻走得到的元素**(沒有原生停用、不在 inert / aria-hidden 裡、畫得出來;被收合藏起的不算)。給了原因的停用(`aria-disabled`)停得到(本檔「一串裡停用、但說明原因的項目」)。
 - **至少 3 顆才是工具列**:少於 3 顆(例:批次操作列只有「清除」與一個動作)= `role="group"`、每顆一站、不接方向鍵。
-- **工具列裡不放自己用 ← → 的控件**(文字輸入、分頁列、清單…):搜尋框放工具列外面(`action-bar.spec.md` 第七節「搜尋框 / 標題」)。真的放了:文字輸入的方向鍵歸它、另一個組合元件(tablist / listbox…)的方向鍵歸它,`Tab` 仍一下離開。
+- **工具列裡不放自己用 ← → 的控件**(文字輸入、分頁列、清單…):搜尋框放工具列外面(`action-bar.spec.md` 第七節「搜尋框 / 標題」)。
+  真的避不開:照 APG「If unavoidable, include only one such control and make it the last element in the toolbar.」—— **只放一個、放在最後**。
+  它整個算工具列的**一顆**控件:`→` / `End` 到得了它;進去以後方向鍵與 `Home` / `End` 歸它;`Tab` / `Shift+Tab` 從它裡面一下離開整條(它此刻就是工具列的停點,工具列其他控件與它裡面其他項都不在 Tab 路上)。
+  巢狀組合元件 = 根元素是 `radiogroup` / `toolbar`(Radix ToggleGroup 多選的根元素就是 `role="toolbar"`)/ `tablist` / `listbox` / `menubar` / `grid` / `tree` / `treegrid` / `slider` / `spinbutton`;交給工具列管的單選分段除外(下一條)。
+  2026-12-19 第一版寫「另一個組合元件的方向鍵歸它,`Tab` 仍一下離開」,實作卻把它排除在控件外、在它裡面按 `Tab` 會繞回(規格核對實測的鍵盤陷阱,WCAG 2.1.2),已照實改【AI 推導】。
 - **單選分段(`SegmentedControl`)放在工具列裡**(例:行事曆的檢視切換):分段的每一項是工具列的控件 —— `←` `→` / `Home` / `End` 照工具列走(分段最後一項按 `→` 到組外下一顆)、
-  `↑` `↓` 在同一組裡移、到頭繞回,只移焦點、選取照舊是 `Enter` / 空白鍵;整條仍只有一個 Tab 停點。照 W3C APG 工具列範例裡的 radio group(下方「一手依據」最後一條),
+  `↑` `↓` 在同一組裡移、到頭繞回,只移焦點、選取照舊是 `Enter` / 空白鍵;整條仍只有一個 Tab 停點。照 W3C APG 工具列範例裡的 radio group(下方「一手依據」的 APG 工具列範例那一條),
   不是把分段收成下拉鈕 —— 窄寬時換成下拉鈕(`menuFallback`)照舊只看寬度。工具列宿主用 `ToolbarRadiosContext` 告訴分段「此刻是工具列」
   (`../../src/lib/roving-list-keyboard.ts`;分段收到就關掉自己的 roving、外框標 `data-toolbar-radios`);控件不夠、變成 `role="group"` 時分段照它自己的鍵盤
   (`../../src/components/SegmentedControl/segmented-control.spec.md`「Keyboard 行為」)。2026-12-19 第一版寫成「單選分段在工具列裡收成下拉鈕」—— 與 APG 範例不符,
@@ -304,15 +308,27 @@ Primer TreeView 的原始碼就是照這條寫的:同一個 treeitem 上
   「If the toolbar has previously contained focus, focus is optionally set on the control that last had focus.」、
   「Use toolbar as a grouping element only if the group contains 3 or more controls.」、
   「Avoid including controls whose operation requires the pair of arrow keys used for toolbar navigation.」
+  「If unavoidable, include only one such control and make it the last element in the toolbar.」
+  「For example, in a horizontal toolbar, a textbox could be included as the last element.」
 - W3C APG 工具列範例(<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/>)裡有一組 radio group(文字對齊):
   「because Left Arrow and Right Arrow are needed by the parent toolbar, they are not captured by the radio group.」;radio group 的 Down Arrow
   「Moves focus to the next radio button.」「If the last radio button has focus, focus moves to the first radio button.」;範例程式每一個對齊鈕都是工具列的一項、
   ← → 一律 `setFocusToNext` / `setFocusToPrevious`,↑ ↓ 只在對齊鈕上處理(<https://github.com/w3c/aria-practices/blob/main/content/patterns/toolbar/examples/js/FormatToolbarItem.js>,2026-12-19 讀 main,未釘 commit)。
 - 微軟 Fluent UI Toolbar:`role: 'toolbar'` + `useArrowNavigationGroup({ circular: true, axis: 'both' })`
   (<https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-toolbar/library/src/components/Toolbar/useToolbar.ts>,2026-12-19 讀 master,未釘 commit)—— 一站 + 方向鍵;它預設繞回(APG 的可選項)。
-- Radix Toolbar(<https://www.radix-ui.com/primitives/docs/components/toolbar>):「Tab | Moves focus to the first item in the group.」、
-  ArrowRight / ArrowLeft「Moves focus to the next/previous item depending on `orientation`.」、Home / End「Moves focus to the first/last item.」、
-  「Uses roving tabindex to manage focus movement among items.」;`loop` 預設 true(同樣是可選的繞回)。
+- Radix Toolbar(<https://www.radix-ui.com/primitives/docs/components/toolbar>)「Keyboard Interactions」表逐列(2026-12-19 讀):
+  - `Tab`:「Moves focus to the first item in the group.」
+  - `Space`:「Activates/deactivates the item.」
+  - `Enter`:「Activates/deactivates the item.」
+  - `ArrowDown`:「Moves focus to the next item depending on `orientation`.」
+  - `ArrowRight`:「Moves focus to the next item depending on `orientation`.」
+  - `ArrowUp`:「Moves focus to the previous item depending on `orientation`.」
+  - `ArrowLeft`:「Moves focus to the previous item depending on `orientation`.」
+  - `Home`:「Moves focus to the first item.」
+  - `End`:「Moves focus to the last item.」
+  - 「Accessibility」段:「Uses roving tabindex to manage focus movement among items.」
+  - Root 的 `loop`:頁面只列型別 `boolean`、預設 `true`,沒有說明文字(同樣是可選的繞回)。
+  - 工具列裡的切換鈕組(原始碼 <https://github.com/radix-ui/primitives/blob/main/packages/react/toolbar/src/toolbar.tsx>,2026-12-19 讀 main,未釘 commit):`ToolbarToggleGroup` 寫 `rovingFocus={false}`,`ToolbarToggleItem` 寫 `<ToolbarButton asChild {...scope}>` —— 組裡每一項都是工具列的 roving 項(同 APG 範例的 radio group)。
 - VS Code(本檔開頭已引,`accessibility.md#L129`):「To avoid having too many tab stops, workbench toolbars and tab lists each have only one. Once a toolbar or a tab list has focus, you can use the arrow keys to navigate within them.」
 - **反例 / 差異(誠實列出)**:Fluent 與 Radix 預設繞回,DS 不繞回 —— APG 把繞回列為可選,不繞回不違背;選不繞回是為了跟 DS 已經有的一站 + 方向鍵(上方表 X2、月曆日期格、分頁)一致【AI 推導】。
 
@@ -755,6 +771,6 @@ Microsoft 與 VS Code 都有,我們沒有。這會是產品層決策,不在本�
 | 「宣告 ≠ 處理」:守門留住的那一下派送完沒有控件認領 → 重新派、照常關(不困住);可聚焦的停用滑過 / 按住也與原生停用同色;浮層表單送出成功先跳 Toast 再關、建立表單打開時回空白 | 2026-10-07 獨立驗證抓到的三個缺陷(DataTable 欄被隱藏後 Esc 關不掉對話框、consumer 蓋掉 `onKeyDown` 同樣關不掉;忙碌鈕滑過變回原本的填色;浮層表單送出成功沒有提示)+ WCAG 2.1.2 No Keyboard Trap;Toast 那一條的出處同上方「送出成功一律用 Toast」列 | **AI 推導**(待辦總帳 N64 / N68 / N69);Toast 本身是 user 2026-10-01 的裁示,「先跳再關、打開時 reset」是 AI 的落地 |
 | 收起動畫不延後焦點歸還(關閉的那一刻就還、淡出中 inert、卸載時不再搬) | 2026-10-21 r1b fields 獨立複驗 N1:T11(2026-10-13)讓 Popover 收起動畫真的會播之後,Esc 後 150ms 內按 Tab 被吃掉;main 沒有收起動畫,這幾格本來是對的 | **工程修正**(回到 main 的焦點結果,只改時機;還給誰沒變) |
 | 工具列整條一站 + ← → / Home / End、Tab 一下離開(`Toolbar`、`BulkActionBar`) | **user 2026-12-19 附條件同意**,逐字:「「工具列要不要一律整條只停一次 Tab，再用方向鍵切換。」這個確保符合我們一致ds設計與言且不違背世界級的設計就照你建議」(BL-633 source[8]);條件查證 = AI 研究(本檔「工具列」節) | user 拍板(附條件,條件已查證成立) |
-| 工具列頭尾不繞回、少於 3 顆退回 group、工具列裡不放自己用 ← → 的控件、↑↓ 不處理 | 不繞回 = 本檔 X2 既有條文;3 顆 = APG 原文;不放 ← → 控件 = APG 原文;↑↓ = Radix 水平工具列只認 ← → | **AI 推導**(套既有條文與 APG 原文;Fluent / Radix 預設繞回是可選項的另一邊) |
+| 工具列頭尾不繞回、少於 3 顆退回 group、工具列裡不放自己用 ← → 的控件(避不開只放一個、放最後、整個算一顆)、↑↓ 不處理(單選分段的 ↑↓ 在組裡繞,見「工具列」節) | 不繞回 = 本檔 X2 既有條文;3 顆 = APG 原文;不放 ← → 控件 = APG 原文;↑↓ = Radix 水平工具列只認 ← → | **AI 推導**(套既有條文與 APG 原文;Fluent / Radix 預設繞回是可選項的另一邊) |
 
 本檔 2026-09-24 版的規範引文皆為逐字,只記檔案路徑(上游 main 會漂移,不記行號);2026-09-25 新增的各節一律釘 commit + 行號。
