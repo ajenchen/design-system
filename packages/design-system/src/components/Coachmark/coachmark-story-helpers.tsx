@@ -30,7 +30,7 @@ export const MediaGradient = ({
     style={{ background: `linear-gradient(135deg, ${from} 0%, ${to} 100%)` }}
   >
     {/* 均勻壓暗 overlay — 保底白字在任何 gradient 色上都 AA 通過 */}
-    <div className="absolute inset-0 bg-black/30 pointer-events-none" aria-hidden /> {/* @token-registry-ok: 範例用的壓暗層,疊在任意原料色漸層上保 AA;bg-overlay 是 Dialog 遮罩(α45/α65)不是同一個值,換掉會改範例畫面 */}
+    <div className="absolute inset-0 bg-black/30 pointer-events-none" aria-hidden /* @token-registry-ok: 範例用的壓暗層,疊在任意原料色漸層上保 AA;bg-overlay 是 Dialog 遮罩(α45/α65)不是同一個值,換掉會改範例畫面 */ />
     <div className="relative flex flex-col items-center gap-2 text-on-emphasis">
       <Icon size={32} strokeWidth={1.75} />
       <span className="text-body font-medium">{label}</span>
