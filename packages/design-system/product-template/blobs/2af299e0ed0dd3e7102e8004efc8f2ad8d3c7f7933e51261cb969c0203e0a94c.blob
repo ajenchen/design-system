@@ -240,7 +240,8 @@ and `docs/04-ds-upgrade.md`.
 
 `governance/a11y-debt-baseline.json` is product-owned (the template ships it empty; a missing file is the
 same as an empty one). `npm run audit:a11y` (in `Verify consumer`) reads it: each entry is one web app
-× one axe rule × the number of violating nodes. A recorded count does not block; a rule that is not
+× one axe rule (or one DS UI-geometry rule, `ui-geometry-<rule>`, measured at 1440 and 1024 px wide) × the
+number of violating nodes. A recorded count does not block; a rule that is not
 recorded, or more nodes than recorded, blocks; fewer nodes than recorded passes and prints the entries to
 shrink with `npm run audit:a11y -- --prune` (the list only shrinks). An app that could not be measured
 (`INSTRUMENT-FAIL`) blocks whatever the list says, and `--record` / `--prune` refuse to write after an

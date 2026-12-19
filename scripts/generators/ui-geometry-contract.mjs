@@ -1,0 +1,206 @@
+#!/usr/bin/env node
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm 「**B 家族**:`h-[var(--chrome-header-height)]`」 sha:3d46765c6f94
+// @implements packages/design-system/src/components/Menu/menu-item.spec.md#Size 「單行高度對齊 field-height token」 sha:effea385ef97
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#搜尋框 / 標題(列裡可壓縮的項目;搜尋框 2026-09-16、標題 2026-12-04、會縮不撐開的下拉 2026-12-05 BL-183) 「| 搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(16px)」 sha:6e3b2cbfe697
+/**
+ * UI 幾何對照表產生器(2026-12-19,BL-710)。
+ * 輸出 packages/design-system/tools/ui-geometry/contract.json(隨 npm 出貨;量具與判定在同資料夾 index.mjs)。
+ *
+ * 「新增一條幾何規格只加一列」:下面 SOURCES 每一列 = 對照表一列;值一律從規格原句 / componentMeta / token CSS 讀出,這裡不寫任何 px。
+ *   - 每一列帶規格出處:檔案 + 段落標題 + 逐字原句;原句不在那一段 → 紅(規格改了句子,這張表跟著改,不默默用舊判準)
+ *   - token 名從原句裡讀(`var(--x)` 或 `--x` 寫法);不在 DS token CSS 裡定義 → 紅
+ *   - 側欄列的尺寸檔 = 元件 componentMeta 的 sizes 鍵(scripts/lib/component-meta.mjs 讀),每檔的 token = 原句說的 field-height 那一族
+ *   - 圓角 = radius.spec.md「四檔」表(scripts/lib/token-allow-sets.mjs parseRadiusScale,與 DS 圓角閘同一份讀法)
+ *   - 選擇器靠的 DOM 記號(data-slot="chrome-header" 等)必須真的寫在元件原始碼裡,不在 → 紅
+ *
+ * 用法:node scripts/generators/ui-geometry-contract.mjs [--check]
+ *   --check:重新產生、與已提交的 contract.json 逐位元組比;不同 → exit 1 並指名(PR CI:scripts/tests/test-audit-consumer-a11y.mjs --decision-table 呼叫 buildUiGeometryContract 比對)
+ */
+import { existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseRadiusScale } from '../lib/token-allow-sets.mjs'
+import { readComponentMeta } from '../lib/component-meta.mjs'
+import { isDirectRun } from '../lib/direct-run.mjs'
+import { validateUiGeometryContract, UI_GEOMETRY_CONTRACT_VERSION } from '../../packages/design-system/tools/ui-geometry/index.mjs'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+export const CONTRACT_PATH = 'packages/design-system/tools/ui-geometry/contract.json'
+const TOKENS_DIR = 'packages/design-system/src/tokens'
+
+// ── 來源表:一列 = 一條幾何規格 ──────────────────────────────────────────────────────────────
+export const SOURCES = [
+  {
+    id: 'radius-usage',
+    kind: 'radius',
+    text: '圓角照用途(四檔)',
+    spec: 'packages/design-system/src/tokens/radius/radius.spec.md',
+    section: '四檔',
+    quote: '| `rounded-lg` | `--radius-lg` | 8px | 浮層外殼:Dialog、Popover、DropdownMenu、HoverCard、Command、Toast | 浮層外殼(Tooltip 除外) |',
+  },
+  {
+    id: 'chrome-header-height',
+    kind: 'box-height-token',
+    text: '常駐頁首(ChromeHeader、AppShell 的頁首欄)總高 = 頁首高 token',
+    spec: 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md',
+    section: '3. Vertical rhythm',
+    quote: '**B 家族**:`h-[var(--chrome-header-height)]`',
+    targets: [
+      // ChromeHeader(含 SidebarHeader);帶 tabsSlot 時量第一列(分頁那一列另算)
+      { select: '[data-slot="chrome-header"]', part: ':scope > [data-slot="chrome-header-row"]', marker: { file: 'packages/design-system/src/patterns/header-canonical/chrome-header.tsx', text: 'data-slot="chrome-header"' } },
+      // AppShell 的頁首欄 / 全域頁首欄裡不是 ChromeHeader 的頁首(手刻的 <header className="h-12">)
+      { select: '[data-app-shell-header] > :not([data-slot="chrome-header"]):not(:has([data-slot="chrome-header"]))', marker: { file: 'packages/design-system/src/components/AppShell/app-shell.tsx', text: 'data-app-shell-header=' } },
+    ],
+  },
+  {
+    id: 'sidebar-row-height',
+    kind: 'row-height-tier',
+    text: '側欄單行的列高 = 該尺寸的欄位高(大頭像的列與頭像取大的)',
+    spec: 'packages/design-system/src/components/Menu/menu-item.spec.md',
+    section: 'Size',
+    quote: '單行高度對齊 field-height token',
+    see: [
+      { spec: 'packages/design-system/src/components/Sidebar/sidebar.spec.md', section: 'Size', quote: 'sm/md/lg 三個 size 的 row height / text size / icon size 跟 `TreeView` / `MenuItem` 完全一致' },
+      { spec: 'packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md', section: '列的上下留白', quote: '同一條公式把欄位高換成「欄位高與頭像取大的」(`--item-row-min-h`' },
+    ],
+    // SidebarMenuButton(含 className 覆寫)與 SidebarMenuItem 裡手刻的列(直接放 <a> / <button>)
+    select: '[data-sidebar="menu-button"], [data-sidebar="menu-item"] > :is(a, button):not([data-sidebar])',
+    sizesFrom: { file: 'packages/design-system/src/components/Sidebar/sidebar.tsx', exportName: 'sidebarMeta' },
+    tierTokenFamily: 'field-height',
+    minTokenFrom: 2, // see[1] 原句裡的 token
+    markers: [{ file: 'packages/design-system/src/components/Sidebar/sidebar.tsx', text: 'data-sidebar="menu-button"' }, { file: 'packages/design-system/src/components/Sidebar/sidebar.tsx', text: 'data-sidebar="menu-item"' }],
+  },
+  {
+    id: 'toolbar-field-action-gap',
+    kind: 'field-group-gap',
+    text: '工具列裡搜尋框 / 下拉這類可壓縮項目 ↔ 緊接在後的操作群(包著按鈕的那一組;欄位後面單一個緊貼的按鈕是欄位自己的動作,不算):間距至少一個 loose',
+    spec: 'packages/design-system/src/patterns/action-bar/action-bar.spec.md',
+    section: '搜尋框 / 標題',
+    quote: '| 搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(16px)',
+    // 可壓縮項目 = 能打字的欄位與下拉(role=combobox);DS 欄位的外框 = [data-field-mode];操作群 = 包著按鈕 / 連結、本身不是按鈕、沒有欄位的那一組
+    fieldSelect: 'input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], [role="searchbox"], [role="combobox"]',
+    fieldRootSelect: '[data-field-mode]',
+    actionSelect: 'button, [role="button"], a[href]',
+    markers: [{ file: 'packages/design-system/src/components/Input/input.tsx', text: 'data-field-mode=' }],
+  },
+]
+
+class ContractSourceError extends Error {}
+const read = (rel) => {
+  const path = join(ROOT, rel)
+  if (!existsSync(path)) throw new ContractSourceError(`來源檔不存在:${rel}`)
+  return readFileSync(path, 'utf8')
+}
+
+/** 段落:標題文字(去掉 #)是 section 的那一行,到下一個同級或更高級的標題為止 */
+export function sectionText(markdown, section, where) {
+  const lines = markdown.split('\n')
+  // 標題完全相同,或標題 = section + 括號說明(「四檔(唯一住處;…)」寫成「四檔」;與 implements-trace 的段名寫法一致)
+  const title = (l) => l.replace(/^#{1,6} /, '').trim()
+  const start = lines.findIndex((l) => /^#{1,6} /.test(l) && (title(l) === section || title(l).startsWith(`${section}(`) || title(l).startsWith(`${section}\uFF08`)))
+  if (start < 0) throw new ContractSourceError(`${where} 找不到段落「${section}」`)
+  const level = lines[start].match(/^#+/)[0].length
+  let end = lines.length
+  for (let i = start + 1; i < lines.length; i++) {
+    const m = lines[i].match(/^(#{1,6}) /)
+    if (m && m[1].length <= level) { end = i; break }
+  }
+  return lines.slice(start + 1, end).join('\n')
+}
+
+function citeOf({ spec, section, quote }) {
+  const body = sectionText(read(spec), section, spec)
+  if (!body.includes(quote)) throw new ContractSourceError(`${spec}「${section}」裡找不到原句「${quote}」—— 規格改了句子,先照新句子改產生器的來源表`)
+  return `${spec}#${section}`
+}
+
+let tokenCssCache = null
+function tokenDefined(token) {
+  if (!tokenCssCache) {
+    const files = []
+    const walk = (rel) => { for (const e of readdirSync(join(ROOT, rel), { withFileTypes: true })) { const p = `${rel}/${e.name}`; if (e.isDirectory()) walk(p); else if (e.name.endsWith('.css')) files.push(p) } }
+    walk(TOKENS_DIR)
+    tokenCssCache = files.map(read).join('\n')
+  }
+  return new RegExp(`(^|[\\s{;])${token.replace(/[-]/g, '\\-')}\\s*:`, 'm').test(tokenCssCache)
+}
+const tokensIn = (quote) => [...new Set([...quote.matchAll(/(--[a-z][a-z0-9-]*[a-z0-9])/g)].map((m) => m[1]))]
+function oneToken(quote, where) {
+  const found = tokensIn(quote)
+  if (found.length !== 1) throw new ContractSourceError(`${where}:原句裡要剛好一個 token,實得 ${found.length} 個(${found.join(' / ') || '無'})`)
+  return found[0]
+}
+function requireTokenDefined(token, where) {
+  if (!tokenDefined(token)) throw new ContractSourceError(`${where}:token ${token} 不在 ${TOKENS_DIR} 的任何 CSS 裡定義`)
+}
+function requireMarker({ file, text }, where) {
+  if (!read(file).includes(text)) throw new ContractSourceError(`${where}:選擇器靠的記號 ${text} 不在 ${file} 裡(元件改了 DOM,對照表的選擇器要跟著改)`)
+}
+
+/** 產生對照表(純讀檔;丟 ContractSourceError = 來源讀不懂) */
+export function buildUiGeometryContract() {
+  const rules = SOURCES.map((src) => {
+    const where = `來源表「${src.id}」`
+    const base = { id: src.id, kind: src.kind, text: src.text, spec: citeOf(src), quote: src.quote }
+    if (src.see) base.see = src.see.map((s) => ({ spec: citeOf(s), quote: s.quote }))
+    for (const marker of [...(src.markers ?? []), ...(src.targets ?? []).map((t) => t.marker)]) requireMarker(marker, where)
+    if (src.kind === 'radius') return base
+    if (src.kind === 'box-height-token') {
+      const token = oneToken(src.quote, where)
+      requireTokenDefined(token, where)
+      return { ...base, token, targets: src.targets.map(({ select, part }) => (part ? { select, part } : { select })) }
+    }
+    if (src.kind === 'row-height-tier') {
+      const meta = readComponentMeta(read(src.sizesFrom.file), { exportName: src.sizesFrom.exportName })
+      if (!meta.found || meta.error || !meta.meta?.sizes) throw new ContractSourceError(`${where}:讀不到 ${src.sizesFrom.file} ${src.sizesFrom.exportName}.sizes(${meta.error ?? '沒有這個 componentMeta'})`)
+      if (!src.quote.includes(src.tierTokenFamily)) throw new ContractSourceError(`${where}:原句沒有提到 ${src.tierTokenFamily}`)
+      const tiers = Object.keys(meta.meta.sizes).map((size) => {
+        const token = `--${src.tierTokenFamily}-${size}`
+        requireTokenDefined(token, where)
+        return { size, token }
+      })
+      const minToken = oneToken(src.see[src.minTokenFrom - 1].quote, where)
+      return { ...base, select: src.select, tiers, minToken, sizesFrom: `${src.sizesFrom.file} ${src.sizesFrom.exportName}.sizes` }
+    }
+    if (src.kind === 'field-group-gap') {
+      const token = oneToken(src.quote, where)
+      requireTokenDefined(token, where)
+      return { ...base, token, fieldSelect: src.fieldSelect, fieldRootSelect: src.fieldRootSelect, actionSelect: src.actionSelect }
+    }
+    throw new ContractSourceError(`${where}:kind ${src.kind} 不認得`)
+  })
+  const contract = {
+    $comment: `由 scripts/generators/ui-geometry-contract.mjs 從規格原句、元件 componentMeta 與 token CSS 產生,不手改(--check 在 PR CI 驗)。量具與判定:同資料夾 index.mjs。`,
+    version: UI_GEOMETRY_CONTRACT_VERSION,
+    radiusScale: parseRadiusScale(read('packages/design-system/src/tokens/radius/radius.spec.md')),
+    rules,
+  }
+  return validateUiGeometryContract(contract)
+}
+
+export const serializeContract = (contract) => `${JSON.stringify(contract, null, 2)}\n`
+
+/** --check 的判定:已提交的與重新產生的逐位元組相同 → null;否則回一句原因 */
+export function contractDrift() {
+  const want = serializeContract(buildUiGeometryContract())
+  const path = join(ROOT, CONTRACT_PATH)
+  if (!existsSync(path)) return `${CONTRACT_PATH} 不存在 —— 跑 node scripts/generators/ui-geometry-contract.mjs`
+  return readFileSync(path, 'utf8') === want ? null : `${CONTRACT_PATH} 跟規格 / componentMeta 重新產生的不一樣 —— 跑 node scripts/generators/ui-geometry-contract.mjs 重產後一起提交`
+}
+
+if (isDirectRun(import.meta.url)) {
+  try {
+    if (process.argv.includes('--check')) {
+      const drift = contractDrift()
+      if (drift) { console.log(`✗ ${drift}`); process.exit(1) }
+      console.log(`✓ ${CONTRACT_PATH} 與規格 / componentMeta 一致`)
+    } else {
+      const contract = buildUiGeometryContract()
+      writeFileSync(join(ROOT, CONTRACT_PATH), serializeContract(contract))
+      console.log(`✓ 寫入 ${CONTRACT_PATH}:${contract.rules.length} 列(${contract.rules.map((r) => r.id).join('、')})`)
+    }
+  } catch (e) {
+    if (e instanceof ContractSourceError) { console.log(`✗ ${e.message}`); process.exit(1) }
+    throw e
+  }
+}

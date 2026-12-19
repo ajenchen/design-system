@@ -691,7 +691,8 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
         {header && (
           // Header 在 main column 內(非 main descendant;`<div>` 不 scope out banner)。整頁只有一個 banner = 頁頂那一條(app-shell.spec.md「A11y landmark」):
           // primary-sidebar 這條就是頁頂 → 原生 banner;primary-header 頁頂是 globalHeader → 這條裡的 ChromeHeader role="none"(2026-12-12 前兩條都是 banner,稽核 M-01)
-          <div className="col-start-1 row-start-1">{layout === 'primary-header' ? <ChromeHeaderDefaultRoleContext.Provider value="none">{header}</ChromeHeaderDefaultRoleContext.Provider> : header}</div>
+          // data-app-shell-header = 頁首欄的記號(不帶樣式):產品端 audit:a11y 的 UI 幾何量測靠它找到這一欄裡的頁首、量總高 = --chrome-header-height(BL-710;記號清單住 header-canonical.spec.md「7. Element contract」)
+          <div className="col-start-1 row-start-1" data-app-shell-header="page">{layout === 'primary-header' ? <ChromeHeaderDefaultRoleContext.Provider value="none">{header}</ChromeHeaderDefaultRoleContext.Provider> : header}</div>
         )}
         <main
           id="app-shell-main"
@@ -730,8 +731,8 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
               <AppShellCoexistenceFrame ref={frameRef} />{/* 並存定位框:捲動容器外、釘在看得到的範圍(z-40,規則見元件說明)。下一行:唯一的捲動容器:水平可捲、垂直不捲(垂直捲動在各區自己裡面;不會出現兩條垂直捲軸)。不設定位,理由同上 */}
               <div className="flex h-full w-full flex-col overflow-x-auto overflow-y-hidden" data-app-shell-scroll="">
                 {layout === 'primary-header' && globalHeader && (
-                  // Row 1:Global header(account / workspace switcher / notifications);跟著整個殼一起水平捲
-                  <div className="flex-shrink-0" style={rowMinWidth ? { minWidth: rowMinWidth } : undefined}>{globalHeader}</div>
+                  // Row 1:Global header(account / workspace switcher / notifications);跟著整個殼一起水平捲;data-app-shell-header 同上一欄
+                  <div className="flex-shrink-0" style={rowMinWidth ? { minWidth: rowMinWidth } : undefined} data-app-shell-header="global">{globalHeader}</div>
                 )}
                 {row}
               </div>

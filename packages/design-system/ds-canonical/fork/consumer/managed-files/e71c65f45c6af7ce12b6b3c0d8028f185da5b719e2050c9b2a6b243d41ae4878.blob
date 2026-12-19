@@ -50,10 +50,23 @@
 // 殘差:只看得到這支開得到的畫面(每個 app 的入口頁;要互動才出現的狀態看不到)。
 //
 // **宣告受限的環境不硬擋**(BL-576;2026-12-16 user:「沒有 github 的環境你會如何調整？應該不會硬擋天生有環境限制的消費者？」):
-// 找不到 setup 裝好的 Chromium,而且這個 repo 提交的 governance/npm-registry.json 宣告了 closedNetwork、沒宣告 playwrightBrowserMirror
-// (= 宣告了「這個環境拿不到瀏覽器」)→ 不開瀏覽器,印一行「沒量到:<哪一項>,原因 <宣告>」,改量不需瀏覽器的四條 axe 同名規則
+// 找不到 setup 裝好的 Chromium、這台也沒有裝好的 Chrome / Edge,而且這個 repo 提交的 governance/npm-registry.json 宣告了 closedNetwork、
+// 沒宣告 playwrightBrowserMirror(= 宣告了「這個環境拿不到瀏覽器」)→ 不開瀏覽器,印一行「沒量到:<哪一項>,原因 <宣告>」,改量不需瀏覽器的四條 axe 同名規則
 // (建出來的 dist/index.html:html-has-lang / html-lang-valid / document-title / meta-viewport;判定照同一份欠債清單),結束碼看這四條。
 // 沒宣告受限卻找不到瀏覽器 → 照常去量、量不到就 INSTRUMENT-FAIL 紅(不靠「裝不起來」推斷受限,M37)。判定:browserMeasurementPlan。
+//
+// **UI 幾何**(2026-12-19,BL-710;產品擁有者經產品 session 轉述(BL-710 source[0]):「反正你要確保我們整個產品repo不要再重複造輪寫檢查」):同一次開瀏覽器、同一個正式建置頁面,
+// axe 量完接著量 DS 的 UI 幾何對照表 —— 頁首總高 = --chrome-header-height、側欄單行列高 = 欄位高、工具列欄位到操作群 ≥ --layout-space-loose、
+// 圓角照用途(不是浮層外殼不用浮層那一檔)。量具、判定與對照表都讀已安裝的 DS(@qijenchen/design-system/tools/ui-geometry/:
+// index.mjs + contract.json;對照表由 DS 從規格原句與 componentMeta 產生),這支不寫任何判準數字,產品不必再自寫 check-ui-geometry。
+// 量 rect 數字不比像素;每個 token 在元素自己的密度脈絡裡當場讀值。寬度量兩種(UI_GEOMETRY_VIEWPORTS:1440 / 1024,與產品原本自寫的那支相同),
+// 換寬度後等版面連續靜止才量(settleAfterInteraction,不用固定睡眠)。違規以 `ui-geometry-<對照表那一列的 id>` 的代號併進上面那份欠債清單
+// (圓角分 ui-geometry-radius-r0…r3;同一個元素兩種寬度都違規算兩個),--record / --prune / 判定全部照舊。
+// 讀不到 DS 的量具或對照表、token 讀不到值、量具回傳少一列 → INSTRUMENT-FAIL(沒量到,不是通過)。殘差同上:只看每個 app 的入口頁。
+//
+// **瀏覽器順序**(2026-12-19,0.1.0-beta.168 系統瀏覽器):setup 裝的鎖定版 Chromium(從 Playwright CDN 或宣告的 playwrightBrowserMirror 裝進來的都是它)
+// → 這台電腦已經裝好的 Google Chrome / Microsoft Edge(scripts/lib/playwright-runtime.mjs findSystemChromium)→ 都沒有才照上一段:
+// 宣告了受限 = 印「沒量到」、沒宣告 = INSTRUMENT-FAIL。每次印出這次用的是哪一個瀏覽器與版本(系統瀏覽器不是鎖定版,讀結果時要知道)。
 //
 // 既有登記的說明寫錯(或含 repo 擁有者禁用的字)→ `npm run audit:a11y -- --amend <登記 id> --reason <新說明>`(BL-434,
 // 與 governance:debt --amend 同參數、同行為):只換那一筆的 reason,其他不動、重算 entriesSha256;不用 build、不開瀏覽器;
@@ -68,8 +81,8 @@ import { chromium } from 'playwright'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolveA11yStaticFile, startA11yStaticServer } from './lib/a11y-static-server.mjs'
-import { INSTRUMENT_FAIL_MARKER, SANDBOX_ARGS, StoryRenderInstrumentError, openStory } from './lib/launch-browser.mjs'
-import { launchProvisionedChromium, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from './lib/playwright-runtime.mjs'
+import { INSTRUMENT_FAIL_MARKER, SANDBOX_ARGS, StoryRenderInstrumentError, openStory, settleAfterInteraction } from './lib/launch-browser.mjs'
+import { findSystemChromium, launchProvisionedChromium, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from './lib/playwright-runtime.mjs'
 import { DECLARED_UNMEASURED_MARKER, readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
 
 const require = createRequire(import.meta.url)
@@ -172,24 +185,32 @@ export function discoverBuiltApps(appsDir = APPS_DIR) {
 }
 
 /**
- * 瀏覽器量不量(BL-576):`{ mode: 'measure' }` = 照常開瀏覽器量;`{ mode: 'declared-unmeasured', reason }` = 宣告受限、這台沒有瀏覽器 →
- * 列「沒量到」、只量靜態規則。只有「找不到瀏覽器」**而且**「提交的設定宣告 closedNetwork、沒宣告 playwrightBrowserMirror」兩件同時成立才走後者;
- * 宣告了內部鏡像(該裝得到)、或沒宣告受限 → 照常量,量不到就紅。
+ * 瀏覽器量不量、用哪一個(BL-576;0.1.0-beta.168 補系統瀏覽器):
+ *   `{ mode: 'measure', browser: 'provisioned' }` = setup 裝的鎖定版 Chromium(CDN 或 playwrightBrowserMirror 裝的);
+ *   `{ mode: 'measure', browser: 'system', systemBrowser }` = 沒有鎖定版,用這台裝好的 Chrome / Edge(findSystemChromium 的回傳);
+ *   `{ mode: 'declared-unmeasured', reason }` = 兩種都沒有,而且提交的設定宣告 closedNetwork、沒宣告 playwrightBrowserMirror → 列「沒量到」、只量靜態規則;
+ *   兩種都沒有、沒宣告受限(或宣告了鏡像 = 該裝得到)→ `{ mode: 'measure', browser: 'provisioned' }` 照常去量,量不到就 INSTRUMENT-FAIL 紅。
  */
-export function browserMeasurementPlan({ policy, browserFound }) {
-  if (browserFound) return { mode: 'measure' }
+export function browserMeasurementPlan({ policy, browserFound, systemBrowser = null }) {
+  if (browserFound) return { mode: 'measure', browser: 'provisioned' }
+  if (systemBrowser) return { mode: 'measure', browser: 'system', systemBrowser }
   if (policy?.closedNetwork && !policy.playwrightBrowserMirror) {
     return {
       mode: 'declared-unmeasured',
-      reason: `${policy.configPath ?? 'governance/npm-registry.json'} 宣告 closedNetwork、沒宣告 playwrightBrowserMirror(這個環境拿不到 Playwright 瀏覽器)`,
+      reason: `${policy.configPath ?? 'governance/npm-registry.json'} 宣告 closedNetwork、沒宣告 playwrightBrowserMirror(這個環境拿不到 Playwright 瀏覽器),這台也沒有裝好的 Google Chrome / Microsoft Edge`,
     }
   }
-  return { mode: 'measure' }
+  return { mode: 'measure', browser: 'provisioned' }
 }
 
 /** 這台找得到 setup 裝好、與鎖定版相符的 Chromium 嗎(與 launchProvisionedChromium 同一套找法)。 */
 export function provisionedBrowserFound({ root = playwrightInstallRoot(), environment = process.env } = {}) {
   return Boolean(resolveLaunchPlaywrightRuntime({ root, environment }).runtime)
+}
+
+/** 這台裝好的 Chrome / Edge(只看檔案在不在;沒有回 null)。與 launchProvisionedChromium 的 executablePath 搭配。 */
+export function systemBrowserFound({ platform = process.platform, environment = process.env } = {}) {
+  return findSystemChromium({ platform, environment })
 }
 
 /** 宣告受限時補量的規則(axe-core 同名規則;只看建出來的 dist/index.html,不需瀏覽器)。 */
@@ -261,7 +282,7 @@ export function buildDevModeApp({ appDir, outDir }) {
 // ── 既有欠債清單(governance/a11y-debt-baseline.json;見檔頭)──────────────────────────────────────────
 export const A11Y_DEBT_BASELINE_PATH = 'governance/a11y-debt-baseline.json'
 export const A11Y_DEBT_KIND = 'consumer-a11y-debt-baseline'
-const A11Y_DEBT_NOTE = 'Pre-existing WCAG 2 A + AA violations per app and axe rule (violating node count). Recorded counts do not block; '
+const A11Y_DEBT_NOTE = 'Pre-existing WCAG 2 A + AA violations per app and axe rule, plus DS UI-geometry rules (ui-geometry-*), as violating node counts. Recorded counts do not block; '
   + 'a new rule or a higher count blocks. Grows only through `npm run audit:a11y -- --record --by <who> --reason <why>`, shrinks through '
   + '`npm run audit:a11y -- --prune`; entriesSha256 binds registrations and entries, so a hand edit blocks.'
 const APP_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
@@ -642,6 +663,56 @@ function installedDesignSystemRelease(repo) {
   }
 }
 
+// ── UI 幾何(BL-710;見檔頭「UI 幾何」)────────────────────────────────────────────────────────────────
+/** 量兩種寬度(與產品原本自寫的 check-ui-geometry 相同:1440 / 1024);高度只影響要不要捲,不影響這幾條判準 */
+export const UI_GEOMETRY_VIEWPORTS = Object.freeze([Object.freeze({ width: 1440, height: 900 }), Object.freeze({ width: 1024, height: 768 })])
+export const UI_GEOMETRY_RULE_PREFIX = 'ui-geometry-'
+
+/**
+ * 從已安裝的 DS 讀量具、判定與對照表(`@qijenchen/design-system/tools/ui-geometry/`)。回 { probe, judge, describe, contract, path };
+ * 讀不到 / 形狀不對 → 丟錯(呼叫端判儀器失效,不讀成「沒有違規」)。DS repo 自己 = workspace 連結到 packages/design-system。
+ */
+export async function loadInstalledUiGeometry({ resolveFrom = SCRIPT_PATH, modulePath: explicitPath = null } = {}) {
+  const modulePath = explicitPath
+    ?? join(dirname(createRequire(resolveFrom).resolve('@qijenchen/design-system/package.json')), 'tools/ui-geometry/index.mjs')
+  if (!existsSync(modulePath)) throw new Error(`讀不到 DS 的 UI 幾何量具 ${modulePath}(DS 版本太舊?要 0.1.0-beta.168 以上)`)
+  const mod = await import(pathToFileURL(modulePath).href)
+  for (const name of ['UI_GEOMETRY_PROBE', 'judgeUiGeometry', 'describeUiGeometryViolation', 'loadUiGeometryContract']) {
+    if (typeof mod[name] !== 'function') throw new Error(`${modulePath} 沒有 ${name}`)
+  }
+  return { probe: mod.UI_GEOMETRY_PROBE, judge: mod.judgeUiGeometry, describe: mod.describeUiGeometryViolation, contract: mod.loadUiGeometryContract(), path: modulePath }
+}
+
+/**
+ * 每種寬度量到的結果判完 → 併進 axe 違規的同一個形狀(代號 ui-geometry-<id>,一個違規元素 = 一個節點),欠債清單照舊算。
+ * 任一寬度的 instrument 不是空的 → 丟錯(儀器失效)。回 { violations, counts }(counts = 每一列在每種寬度量到幾個,給報告)。
+ */
+export function uiGeometryAxeViolations({ measurements, geometry }) {
+  if (!Array.isArray(measurements) || measurements.length === 0) throw new Error('UI 幾何量具沒有回傳任何寬度的結果')
+  const byId = new Map()
+  const counts = {}
+  for (const entry of measurements) {
+    if (!isRecord(entry) || !isRecord(entry.viewport) || !isRecord(entry.result)) throw new Error('UI 幾何量具回傳的形狀不對')
+    const width = entry.viewport.width
+    const judged = geometry.judge(entry.result, geometry.contract)
+    if (judged.instrument.length > 0) throw new Error(`UI 幾何量不到(寬 ${width}px):${judged.instrument.join(';')}`)
+    for (const [rule, n] of Object.entries(judged.counts)) (counts[rule] ??= []).push(`${width}px ${n}`)
+    for (const violation of judged.violations) {
+      const id = `${UI_GEOMETRY_RULE_PREFIX}${violation.id}`
+      const line = geometry.describe(violation).replace(/[\r\n]+/g, ' ')
+      const group = byId.get(id) ?? { id, description: `${violation.text}(DS 規格 ${violation.spec})`, nodes: [] }
+      const el = violation.element
+      group.nodes.push({
+        html: `<${el.tag}${el.cls ? ` class="${el.cls.slice(0, 160)}"` : ''}>`,
+        target: [`寬 ${width}px › <${el.tag}>${el.label ? ` 「${el.label}」` : ''}`],
+        failureSummary: `寬 ${width}px:${line}`,
+      })
+      byId.set(id, group)
+    }
+  }
+  return { violations: [...byId.values()], counts }
+}
+
 /**
  * 「這個 app 的頁面沒有渲染出來」的儀器失效(沒量到,不是產品裁決)。訊息以 INSTRUMENT-FAIL 開頭、點名 app,
  * 附缺的檔(同源 404)與失敗原因 —— 絕不被讀成「0 個違規」。
@@ -675,6 +746,11 @@ export async function auditUrlWithAxe({
   devWarningNotFound = null,
   // 找瀏覽器的依據(repo 根目錄 / 環境變數)只給測試注入;預設 = 載入的 Playwright 所在的 repo 與 process.env
   launchContext = {},
+  // 系統裝的 Chrome / Edge 的執行檔(browserMeasurementPlan 的 systemBrowser.executablePath);null = setup 裝的鎖定版
+  executablePath = null,
+  // UI 幾何(loadInstalledUiGeometry 的回傳);null = 不量,回傳的 geometry 是 null(呼叫端判儀器失效)
+  uiGeometry = null,
+  uiGeometryViewports = UI_GEOMETRY_VIEWPORTS,
 } = {}) {
   let browser
   try {
@@ -683,7 +759,7 @@ export async function auditUrlWithAxe({
     // 差別就只在這組參數。同一份程式在不同環境給不同答案,本身就是量具問題。
     // 瀏覽器用 setup:all 裝好、與 package-lock 對版的那一份(`lib/playwright-runtime.mjs`,BL-021):雲端映像的
     // PLAYWRIGHT_BROWSERS_PATH 只有別版時不再整批 INSTRUMENT-FAIL;真的找不到時,錯誤第一行(摘要只印第一行)指名要的 revision 與安裝法。
-    browser = await launchProvisionedChromium(browserType, { headless: true, args: [...SANDBOX_ARGS] }, launchContext)
+    browser = await launchProvisionedChromium(browserType, { headless: true, args: [...SANDBOX_ARGS], ...(executablePath ? { executablePath } : {}) }, launchContext)
     const context = await browser.newContext()
     const page = await context.newPage()
     // 共用的「真的渲染完成了」:document 模式 = 根節點(#root / main / body)有內容、document/script/stylesheet
@@ -710,6 +786,17 @@ export async function auditUrlWithAxe({
       const results = await window.axe.run({ runOnly: ['wcag2a', 'wcag2aa'] })
       return results.violations
     })
+    // UI 幾何:同一頁(正式建置)換寬度 → 等版面連續靜止(影格,不是固定睡眠)→ 在頁面裡量一次 rect 數字;判定在 node 端(uiGeometryAxeViolations)
+    let geometry = null
+    if (uiGeometry) {
+      geometry = []
+      for (const viewport of uiGeometryViewports) {
+        await page.setViewportSize(viewport)
+        const settled = await settleAfterInteraction(page, { frames: Math.max(1, settleFrames), capMs: healthTimeoutMs })
+        if (!settled.ok) throw new Error(`寬 ${viewport.width}px 時 ${healthTimeoutMs / 1000} 秒內版面沒有連續靜止(等了 ${settled.framesWaited} 格)—— UI 幾何沒量到`)
+        geometry.push({ viewport: { ...viewport }, result: await page.evaluate(uiGeometry.probe, uiGeometry.contract) })
+      }
+    }
     // DS 開發提醒:另開一頁開開發模式建置(另一個 origin),收集器只掛在這一頁、在 DS 的任何程式跑之前就放;同一套「真的渲染完成」才讀。
     // 同一個 context 開第二頁、不開第二個 context:SANDBOX_ARGS 的 --single-process 下第二個 context 一開就被關(2026-12-11 本機實測)。
     // 收集器不是陣列(被頁面蓋掉)= null:沒量到,不讀成 0 則
@@ -735,7 +822,7 @@ export async function auditUrlWithAxe({
         return Array.isArray(value) ? value.map((record) => ({ code: record?.code, subject: record?.subject ?? null, message: record?.message })) : null
       }, devWarningCollectorKey)
     }
-    return { violations, devWarnings }
+    return { violations, devWarnings, geometry, browserVersion: browser.version() }
   } finally {
     await browser?.close()
   }
@@ -759,6 +846,10 @@ export async function runConsumerA11yAudit({
   // 宣告受限時不硬擋(見檔頭;browserMeasurementPlan)。測試注入用;預設 = 這個 repo 提交的 governance/npm-registry.json 與 setup 裝的 Chromium
   readRegistryPolicy = readNpmRegistryPolicy,
   browserFound = provisionedBrowserFound,
+  // 鎖定版找不到時找這台裝好的 Chrome / Edge(0.1.0-beta.168 系統瀏覽器);測試注入 () => null 模擬「沒有系統瀏覽器」
+  systemBrowser = systemBrowserFound,
+  // UI 幾何(見檔頭):量具、判定、對照表讀已安裝的 DS
+  loadUiGeometry = loadInstalledUiGeometry,
 } = {}) {
   let apps
   let skipped
@@ -785,6 +876,13 @@ export async function runConsumerA11yAudit({
     devWarningRegistry = await loadDevWarningRegistry()
   } catch (error) {
     logger.error(`❌ ${INSTRUMENT_FAIL_MARKER} DS dev-warning registry unreadable — DS 開發提醒看不到,不是「沒有提醒」:${error.message}`)
+    return 1
+  }
+  let uiGeometry
+  try {
+    uiGeometry = await loadUiGeometry()
+  } catch (error) {
+    logger.error(`❌ ${INSTRUMENT_FAIL_MARKER} DS UI 幾何量具讀不到 —— 頁首高 / 側欄列高 / 工具列間距 / 圓角這次沒量到,不是「沒有違規」:${error.message}`)
     return 1
   }
 
@@ -814,7 +912,8 @@ export async function runConsumerA11yAudit({
 
   let plan
   try {
-    plan = browserMeasurementPlan({ policy: readRegistryPolicy(dirname(appsDir)), browserFound: browserFound() })
+    const provisioned = browserFound()
+    plan = browserMeasurementPlan({ policy: readRegistryPolicy(dirname(appsDir)), browserFound: provisioned, systemBrowser: provisioned ? null : systemBrowser() })
   } catch (error) {
     logger.error(`❌ invalid governance/npm-registry.json:${error.message}`)
     return 1
@@ -824,8 +923,8 @@ export async function runConsumerA11yAudit({
       logger.error(`❌ --${debt.mode} refused:瀏覽器量測這次沒量到(${plan.reason}),${A11Y_DEBT_BASELINE_PATH} was not written`)
       return 1
     }
-    logger.log(`⚠️  ${DECLARED_UNMEASURED_MARKER}audit:a11y 的瀏覽器量測(axe WCAG 2 A + AA 全部規則與 DS 開發提醒),原因 ${plan.reason}。`
-      + `這次只量不需瀏覽器的 ${STATIC_A11Y_RULES.join(' / ')}(建出來的 dist/index.html);要量全部:宣告 playwrightBrowserMirror 後重跑 npm run setup:all`)
+    logger.log(`⚠️  ${DECLARED_UNMEASURED_MARKER}audit:a11y 的瀏覽器量測(axe WCAG 2 A + AA 全部規則、DS 開發提醒、DS UI 幾何:頁首高 / 側欄列高 / 工具列間距 / 圓角),原因 ${plan.reason}。`
+      + `這次只量不需瀏覽器的 ${STATIC_A11Y_RULES.join(' / ')}(建出來的 dist/index.html);要量全部:這台裝 Google Chrome 或 Microsoft Edge,或宣告 playwrightBrowserMirror 後重跑 npm run setup:all`)
     const staticByApp = {}
     for (const app of apps) {
       const indexPath = resolveA11yStaticFile(join(appsDir, app, 'dist'), '/index.html')
@@ -845,6 +944,10 @@ export async function runConsumerA11yAudit({
     return 0
   }
 
+  const browserLabel = plan.browser === 'system'
+    ? `這台裝好的 ${plan.systemBrowser.label}(Playwright channel '${plan.systemBrowser.channel}';不是鎖定版)`
+    : 'setup 裝的鎖定版 Playwright Chromium'
+  let browserVersionLogged = false
   for (const app of apps) {
     logger.log(`\n=== Auditing ${app} ===`)
     const distPath = join(appsDir, app, 'dist')
@@ -869,9 +972,21 @@ export async function runConsumerA11yAudit({
         devWarningCollectorKey: devWarningRegistry.collectorKey,
         devWarningUrl: devServer.origin,
         devWarningNotFound: Array.isArray(devServer.notFound) ? devServer.notFound : null,
+        executablePath: plan.browser === 'system' ? plan.systemBrowser.executablePath : null,
+        uiGeometry,
       })
-      if (!isRecord(measured)) throw new Error('audit result must be { violations, devWarnings }')
-      const violations = validateAxeViolations(measured.violations)
+      if (!isRecord(measured)) throw new Error('audit result must be { violations, devWarnings, geometry }')
+      if (!browserVersionLogged) {
+        logger.log(`  瀏覽器:${browserLabel}${typeof measured.browserVersion === 'string' && measured.browserVersion ? ` ${measured.browserVersion}` : '(版本沒讀到)'}`)
+        browserVersionLogged = true
+      }
+      // axe 的結果先單獨驗(缺 / 形狀不對 = 儀器失效,不讀成 0 個),再併 UI 幾何
+      validateAxeViolations(measured.violations)
+      // UI 幾何:geometry 不是陣列 = 量具沒跑(不讀成 0 個違規);判完併進同一份違規清單,代號 ui-geometry-*
+      if (!Array.isArray(measured.geometry)) throw new Error('UI 幾何沒有量(audit result 缺 geometry)')
+      const geometryVerdict = uiGeometryAxeViolations({ measurements: measured.geometry, geometry: uiGeometry })
+      logger.log(`  UI 幾何量到:${Object.entries(geometryVerdict.counts).map(([rule, perWidth]) => `${rule} ${perWidth.join(' / ')}`).join(';')}`)
+      const violations = validateAxeViolations([...measured.violations, ...geometryVerdict.violations])
       // devWarnings 不是陣列 = 收集器沒量到(不讀成 0 則)
       const devWarnings = validateDsDevWarningRecords(measured.devWarnings)
 
@@ -879,16 +994,17 @@ export async function runConsumerA11yAudit({
       devWarningsByApp[app] = devWarnings
       logger.log(devWarnings.length > 0 ? `  ${devWarnings.length} DS dev warning(s)` : '  0 DS dev warnings')
       if (violations.length > 0) {
-        logger.log(`  ${violations.length} WCAG violation rule(s):`)
+        logger.log(`  ${violations.length} WCAG / UI-geometry violation rule(s):`)
         for (const violation of violations) {
           const recorded = baseline.entries.get(debtKey(app, violation.id))?.nodes || 0
           const verdict = violation.nodes.length > recorded
             ? (recorded ? `❌ more than the ${recorded} recorded` : '❌ not recorded')
             : `recorded ${recorded}`
           logger.log(`     - ${violation.id}: ${violation.description}(${violation.nodes.length} node(s); ${verdict})`)
+          if (violation.id.startsWith(UI_GEOMETRY_RULE_PREFIX)) for (const node of violation.nodes) logger.log(`         · ${node.failureSummary}`)
         }
       } else {
-        logger.log('  ✅ 0 WCAG violations')
+        logger.log('  ✅ 0 WCAG violations, 0 UI-geometry violations')
       }
     } catch (error) {
       if (error instanceof ConsumerAppRenderError) {
@@ -947,7 +1063,7 @@ export async function runConsumerA11yAudit({
   }
   if (verdict.regressions.length > 0) {
     const apps = new Set(verdict.regressions.map(({ key }) => key.slice(0, key.indexOf('|'))))
-    logger.error(`❌ ${apps.size} app(s) have a11y issues not covered by ${A11Y_DEBT_BASELINE_PATH}${baseline.present ? '' : '(no baseline file: nothing is recorded)'}:`)
+    logger.error(`❌ ${apps.size} app(s) have a11y issues (WCAG or DS UI geometry) not covered by ${A11Y_DEBT_BASELINE_PATH}${baseline.present ? '' : '(no baseline file: nothing is recorded)'}:`)
     for (const { key, recorded, now: count } of verdict.regressions) {
       logger.error(`   - ${key.replace('|', ' › ')}:${count} node(s)${recorded ? `, ${recorded} recorded` : ', not recorded'}`)
     }
@@ -966,12 +1082,12 @@ export async function runConsumerA11yAudit({
     // 有登記過的違規還在:綠,但不是「通過 WCAG」—— recordedA11yDebt 是登記的欠債,不是合規宣稱
     const remaining = [...fingerprints.values()].reduce((sum, count) => sum + count, 0)
     logger.log(`✅ No WCAG 2 A + AA violation beyond ${A11Y_DEBT_BASELINE_PATH} in ${apps.length} web app(s)${skippedNote}; `
-      + `recordedA11yDebt=${remaining} node(s) still present (recorded debt, not a compliance claim)`)
+      + `recordedA11yDebt=${remaining} node(s) still present (recorded debt, not a compliance claim; WCAG and DS UI-geometry rules both counted)`)
     return 0
   }
   logger.log(skipped.length > 0
-    ? `✅ All ${apps.length} web app(s) pass WCAG 2 A + AA${skippedNote}`
-    : '✅ All apps pass WCAG 2 A + AA')
+    ? `✅ All ${apps.length} web app(s) pass WCAG 2 A + AA and the DS UI-geometry rules${skippedNote}`
+    : '✅ All apps pass WCAG 2 A + AA and the DS UI-geometry rules')
   return 0
 }
 

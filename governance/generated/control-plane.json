@@ -153,7 +153,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:a3be56b9216986e0a84b31dcbb82fcdfb74f8d03d79e903b55112a96e018c827",
+      "hash": "sha256:9d580a80f457589b924b1af1383aa9a028332c3201a390f4b8291d1ce200642f",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:35a8da475b2f5f282b7239cf6d3c96b519a3e67d72c33b92e06f03192a26c84e",
+      "hash": "sha256:ecf674c249fc1d96a00f37ee38836f2648f3e6ef3d92b6b66fdbfb620cbbf6c5",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -709,8 +709,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 7,
-      "hash": "sha256:958e3d90d7ed0c755deb86d436697df28849e32ac8bdab15106a8122559f734a",
+      "files": 9,
+      "hash": "sha256:ba339b17d60e16c75d3bfe2d9c7343b8e05d8f99898522b901d484a35d660240",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1188,12 +1188,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1c3373aedd3d0b8dfdbd698dd5440dace50aede7fbae8e4df322611b173847c1",
+      "hash": "sha256:ea7b243eb8fe479a80d658f8aa0ba7ec69ab597b56e2adbdb9db7b0f393db0e3",
       "id": "exact-npm-registry-mirror-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/npm-registry-mirror.mjs",
-      "size": 36076,
+      "size": 36281,
       "type": "file"
     },
     {
@@ -2011,12 +2011,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:851743fd7a810f9a88a56161e7aafbcf5890ce8450649e97ddb6aba7919de468",
+      "hash": "sha256:cfbba629d98d021ba97db035ad54b273ad8f1550bd92f7d874f941affcad7bfd",
       "id": "governance-playwright-runtime-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/playwright-runtime.mjs",
-      "size": 42246,
+      "size": 44834,
       "type": "file"
     },
     {
@@ -2443,7 +2443,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 5,
-      "hash": "sha256:48c3dd96de47800305418b8020b3cd766cda2a05e43d1d15fdcfa7ed6c471b4c",
+      "hash": "sha256:42b0ae3c757e98c7dc7c5b1aa0be6f88c6fc7e1024dd4bb23cd37ba744083b8e",
       "id": "product-template-documentation",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3106,8 +3106,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 1009,
-      "hash": "sha256:9b74c740479cbd97a03ce3a65f53de7ba917a13be8bd7a9cb0df2a280497aa50",
+      "files": 1011,
+      "hash": "sha256:71d3a1c687d5f3930ae24863759c42e2131b2cbe853ac0f6577ace3ba0cbbb46",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

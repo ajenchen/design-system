@@ -1,0 +1,110 @@
+{
+  "$comment": "由 scripts/generators/ui-geometry-contract.mjs 從規格原句、元件 componentMeta 與 token CSS 產生,不手改(--check 在 PR CI 驗)。量具與判定:同資料夾 index.mjs。",
+  "version": 1,
+  "radiusScale": [
+    {
+      "cls": "rounded-sm",
+      "token": "--radius-sm",
+      "px": 2,
+      "rule": {
+        "maxShortSide": 10
+      }
+    },
+    {
+      "cls": "rounded-md",
+      "token": "--radius-md",
+      "px": 4,
+      "rule": {
+        "default": true,
+        "tooltip": true
+      }
+    },
+    {
+      "cls": "rounded-lg",
+      "token": "--radius-lg",
+      "px": 8,
+      "rule": {
+        "overlay": true
+      }
+    },
+    {
+      "cls": "rounded-full",
+      "token": "--radius-full",
+      "px": 9999,
+      "rule": {
+        "any": true
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "radius-usage",
+      "kind": "radius",
+      "text": "圓角照用途(四檔)",
+      "spec": "packages/design-system/src/tokens/radius/radius.spec.md#四檔",
+      "quote": "| `rounded-lg` | `--radius-lg` | 8px | 浮層外殼:Dialog、Popover、DropdownMenu、HoverCard、Command、Toast | 浮層外殼(Tooltip 除外) |"
+    },
+    {
+      "id": "chrome-header-height",
+      "kind": "box-height-token",
+      "text": "常駐頁首(ChromeHeader、AppShell 的頁首欄)總高 = 頁首高 token",
+      "spec": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm",
+      "quote": "**B 家族**:`h-[var(--chrome-header-height)]`",
+      "token": "--chrome-header-height",
+      "targets": [
+        {
+          "select": "[data-slot=\"chrome-header\"]",
+          "part": ":scope > [data-slot=\"chrome-header-row\"]"
+        },
+        {
+          "select": "[data-app-shell-header] > :not([data-slot=\"chrome-header\"]):not(:has([data-slot=\"chrome-header\"]))"
+        }
+      ]
+    },
+    {
+      "id": "sidebar-row-height",
+      "kind": "row-height-tier",
+      "text": "側欄單行的列高 = 該尺寸的欄位高(大頭像的列與頭像取大的)",
+      "spec": "packages/design-system/src/components/Menu/menu-item.spec.md#Size",
+      "quote": "單行高度對齊 field-height token",
+      "see": [
+        {
+          "spec": "packages/design-system/src/components/Sidebar/sidebar.spec.md#Size",
+          "quote": "sm/md/lg 三個 size 的 row height / text size / icon size 跟 `TreeView` / `MenuItem` 完全一致"
+        },
+        {
+          "spec": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的上下留白",
+          "quote": "同一條公式把欄位高換成「欄位高與頭像取大的」(`--item-row-min-h`"
+        }
+      ],
+      "select": "[data-sidebar=\"menu-button\"], [data-sidebar=\"menu-item\"] > :is(a, button):not([data-sidebar])",
+      "tiers": [
+        {
+          "size": "sm",
+          "token": "--field-height-sm"
+        },
+        {
+          "size": "md",
+          "token": "--field-height-md"
+        },
+        {
+          "size": "lg",
+          "token": "--field-height-lg"
+        }
+      ],
+      "minToken": "--item-row-min-h",
+      "sizesFrom": "packages/design-system/src/components/Sidebar/sidebar.tsx sidebarMeta.sizes"
+    },
+    {
+      "id": "toolbar-field-action-gap",
+      "kind": "field-group-gap",
+      "text": "工具列裡搜尋框 / 下拉這類可壓縮項目 ↔ 緊接在後的操作群(包著按鈕的那一組;欄位後面單一個緊貼的按鈕是欄位自己的動作,不算):間距至少一個 loose",
+      "spec": "packages/design-system/src/patterns/action-bar/action-bar.spec.md#搜尋框 / 標題",
+      "quote": "| 搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(16px)",
+      "token": "--layout-space-loose",
+      "fieldSelect": "input:not([type]), input[type=\"text\"], input[type=\"search\"], input[type=\"email\"], input[type=\"url\"], input[type=\"tel\"], input[type=\"number\"], [role=\"searchbox\"], [role=\"combobox\"]",
+      "fieldRootSelect": "[data-field-mode]",
+      "actionSelect": "button, [role=\"button\"], a[href]"
+    }
+  ]
+}

@@ -139,12 +139,14 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
         <header
           ref={ref}
           role={role}
+          data-slot="chrome-header"
           className={cn('flex flex-col shrink-0', className)}
           {...props}
         >
-          {/* Row 1:header content(固定高度,跟 single-row 模式同 visual)*/}
+          {/* Row 1:header content(固定高度,跟 single-row 模式同 visual)。data-slot="chrome-header-row" = 量頁首高時量這一列(header-canonical.spec.md「7. Element contract」)*/}
           <div
             ref={contentRowRef as React.Ref<HTMLDivElement>}
+            data-slot="chrome-header-row"
             className={cn(
               'flex items-center gap-2',
               'h-[var(--chrome-header-height)]',
@@ -176,6 +178,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
         <header
           ref={ref}
           role={role}
+          data-slot="chrome-header"
           className={cn(
             'flex items-center shrink-0',
             'h-[var(--chrome-header-height)]',
@@ -208,6 +211,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
       <header
         ref={singleRowRef}
         role={role}
+        data-slot="chrome-header"
         className={cn(
           'flex items-center gap-2 shrink-0',
           'h-[var(--chrome-header-height)]',

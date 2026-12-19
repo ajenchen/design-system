@@ -1350,7 +1350,7 @@
     },
     {
       "path": "docs/01-first-time-setup.md",
-      "sha256": "75019e95ab2d3a5e14996a19c8475c3d972d55dfd003985c0d890bd33b05f062",
+      "sha256": "adf5ed33778e4eab347e836054cbf6712df023b410aa42db09742957826b6e36",
       "mode": "644"
     },
     {
@@ -1370,12 +1370,12 @@
     },
     {
       "path": "docs/05-troubleshooting.md",
-      "sha256": "39a4bc1ea307e2e728ddd01de6837357aab5457d9df67b380d471308fcb84c5e",
+      "sha256": "71e2bcfe890538362d638650e76ec1264d7c33b98c4532d667c8c0803b30be5f",
       "mode": "644"
     },
     {
       "path": "governance/a11y-debt-baseline.json",
-      "sha256": "e84153181c0d492e6b3e39b90be6c3042e16d8f26b6f9c49bad76a1280fb9399",
+      "sha256": "241d0a488a46113e1b0e9d4cfac5ed74b358d509827ec01436a5e7c57149b9b3",
       "mode": "644"
     },
     {
@@ -1440,12 +1440,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "e43a9768548564cdbcbdcda4ef4ee7fe9f951d98c7f82b0718caf9c0f15f9743",
+      "sha256": "2af299e0ed0dd3e7102e8004efc8f2ad8d3c7f7933e51261cb969c0203e0a94c",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "85abd9a4bca7890438bcf135c99b0ae39dfec95ea1f7674077ac6c8bbbd6f518",
+      "sha256": "47481a204ff91119636456e54091448ec6f7a1c2c4d914c44ef73a4bf1de58de",
       "mode": "644"
     },
     {
@@ -1515,7 +1515,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "d44399296d63995dc558307da7dac0f2aeebe8e1b744497b0bf620e5e4823ca4",
+      "sha256": "7d299f26919c4de5cf32666396f3748e264458324c337cd05be27991409c055d",
       "mode": "755"
     },
     {
@@ -1600,12 +1600,12 @@
     },
     {
       "path": "scripts/lib/npm-registry-mirror.mjs",
-      "sha256": "1c3373aedd3d0b8dfdbd698dd5440dace50aede7fbae8e4df322611b173847c1",
+      "sha256": "ea7b243eb8fe479a80d658f8aa0ba7ec69ab597b56e2adbdb9db7b0f393db0e3",
       "mode": "644"
     },
     {
       "path": "scripts/lib/playwright-runtime.mjs",
-      "sha256": "851743fd7a810f9a88a56161e7aafbcf5890ce8450649e97ddb6aba7919de468",
+      "sha256": "cfbba629d98d021ba97db035ad54b273ad8f1550bd92f7d874f941affcad7bfd",
       "mode": "644"
     },
     {
