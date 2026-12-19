@@ -55,6 +55,7 @@ footer 按鈕左緣 vs header 標題),閘要量就得先指得到那三個部位
 - **Focus ownership**:SurfaceBody 不預設 `tabIndex`——短內容時它不是 scroll region,一律塞進 sequential focus order 會製造多餘 tab stop。當 bare SurfaceBody 在定高/viewport 壓縮下**實際 overflow**時,consumer 必須傳 `tabIndex={0}` + `role="region"` + 語意明確的 `aria-label`;SurfaceBody runtime 內建 inset DS focus ring。`BodyScrollKeyboard` story(test-only)的 play assertion 機械驗證該具名節點確實 overflow 且可聚焦。Dialog / Sheet 正式 consumer 仍優先走下節 ScrollArea canonical。
   - **Popover**:多數 bare consume,padding 即是總 padding
   - **Dialog / Sheet**:consumer **不直接 wrap SurfaceBody**——走 ScrollArea canonical(下節),padding 搬到 ScrollArea viewport 內層 div
+- **裡面要最大寬時**(BL-630):SurfaceBody 與 Dialog / Sheet 的 ScrollArea 內層(`DialogBody` / `SheetBody`)已給兩側 loose,一併把 `--width-container-px` 設成 0 —— 裡面的 `WidthContainer` 不再加自己的 loose,窄時兩側仍只有 body 那一個。何時包、公式與量法只住 `../../components/WidthContainer/width-container.spec.md`「版面規則」浮層 body 那一條,本檔不重述。
 - **邊界**:空 children → 不渲染 placeholder、無最小高度(定高浮層內仍被 `flex-1` 撐滿剩餘空間);viewport 極小 → 見「Viewport-aware scroll chain invariant」節(body 內捲動);loading / error / empty 屬 consumer 內容層職責,非本 structural pattern(見 `dialog.spec.md`「狀態處理的職責邊界」)
 
 ---
@@ -497,3 +498,4 @@ overlay-surface 是 **layout pattern**(`SurfaceHeader` / `SurfaceBody` / `Surfac
 - `select-menu.spec.md`
 - `sheet.spec.md`
 - `time-picker.spec.md`
+- `width-container.spec.md`
