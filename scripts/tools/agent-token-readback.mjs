@@ -78,6 +78,13 @@
 //   一筆帶 head 與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,從 git 算,lib/defense-health.mjs
 //   mergePointCovers);covers 是空的 = 這個 head 沒有帶進新的合回、不是新的合回點,不寫。M37 三問見 lib/defense-health.mjs 檔頭。
 //   技能一次執行的花費:node scripts/tools/agent-token-readback.mjs --session=<…> --skills
+//   工作階段識別(BL-706):--record 把讀的主 session 的 id(檔名去掉 .jsonl,不記路徑)寫進 coordinator.session;讀者
+//   lib/defense-health.mjs countLedgerReadings 靠它判「同一份紀錄記了好幾筆」(累計讀數只算最後一筆、各工作階段相加),花費與擋下數同一支判斷。
+//   選記識別而不是改成只記增量(since 接上一筆):同一份紀錄的累計讀數後一筆包住前一筆,讀者自己就能去重,窗怎麼切都不會漏;
+//   只記增量要寫入者先知道上一筆是不是同一份紀錄(還是要識別),而且窗沒接好就漏算或重算、事後查不出。
+//   舊紀錄補識別(不得手打):node scripts/tools/agent-token-readback.mjs --fill-sessions --sessions-dir=<對話紀錄資料夾>[,<資料夾>…] [--version=<版號>] [--dry-run]
+//   —— 帳本裡協調者有讀數、沒有 session 的每一筆,用 --record 同一支累加器在每一份主 session 紀錄重算(窗 = 那一筆的 since 到 until,
+//   沒有 until = 記帳時間 at),四項 token 逐字相等的恰好一份才補;沒有或不只一份 → 不補、印出來(讀者記量不到,不當成 0)。
 // 誰讀合回點紀錄(work-process.md「合回點」指到這裡;規則正本仍是那一句「每個合回點記一次實測」):scripts/lib/defense-health.mjs
 // classifyMergePoints,`npm run release:status` 防線健康印趨勢(一筆一點)。下列各算一項發現,沒有未結待辦的 evidence 有一條整條等於
 // 它的鍵 → release:auto 合併前停:
@@ -108,6 +115,14 @@ export const STOP_TAG_RE = /\[stop:([A-Za-z0-9][\w.-]*)\]/g
 export const STOP_FEEDBACK_MARK = 'Stop hook feedback'
 /** 擋下沒有標籤時記在這個 id 底下(量不到是哪一支)。 */
 export const UNTAGGED_STOP = 'untagged'
+/** 工作階段識別的寫法(BL-706):主 session 檔名去掉 .jsonl;不含 / —— 帳本不記路徑。 */
+export const SESSION_ID_RE = /^[0-9A-Za-z][\w.-]*$/
+/** --session=<檔> → 工作階段識別(純函式;讀不到 = null)。 */
+export function sessionIdOf(sessionFile) {
+  if (typeof sessionFile !== 'string' || !sessionFile) return null
+  const id = basename(sessionFile).replace(/\.jsonl$/, '')
+  return SESSION_ID_RE.test(id) ? id : null
+}
 export const STOP_OUTCOMES = ['amended', 'acted', 'rewordOnly', 'noReply']
 
 /**
@@ -786,6 +801,8 @@ export function validateLedger(ledger) {
       errors.push(...stopsProblems(pkg?.stops, `${at}.stops`))
     }
     errors.push(...stopsProblems(merge?.coordinator?.stops, `${where}.coordinator.stops`))
+    // BL-706:工作階段識別只記 session id(檔名去掉 .jsonl),不記路徑;舊紀錄沒有 / null = 讀者記量不到(--fill-sessions 從對話紀錄補)
+    if (merge?.coordinator?.session !== undefined && merge.coordinator.session !== null && !SESSION_ID_RE.test(String(merge.coordinator.session))) errors.push(`${where}.coordinator.session 要是主 session 的 id(檔名去掉 .jsonl;不記路徑)或 null(量不到)`)
     errors.push(...contextCostProblems(merge?.contextCost, `${where}.contextCost`))
     errors.push(...ciCostProblems(merge?.ciCost, `${where}.ciCost`))
     if (!CI_CONCLUSIONS.has(merge?.ci?.firstReadback)) errors.push(`${where}.ci.firstReadback 要是 GitHub 的 run 結論(${[...CI_CONCLUSIONS].join(' / ')})`)
@@ -922,7 +939,7 @@ function stopsProblems(stops, where) {
 
 /**
  * 版預算(caps;規劃 2.C、步驟 C3):{ versions: { <版號>: { freshTokens, otherSharePercent, reason } }, default: { otherSharePercent, reason } | null }。
- * 開工由協調者手寫這一版的計畫值與理由(只有 caps 是手寫,merges 只由 --record 追加);寫不出依據的值寫 null(= 量不到,讀者記成一項發現,不當成沒超)。
+ * 開工由協調者手寫這一版的計畫值與理由(只有 caps 是手寫,merges 只由 --record 追加、--fill-sessions 只補舊紀錄的 coordinator.session);寫不出依據的值寫 null(= 量不到,讀者記成一項發現,不當成沒超)。
  */
 export function capsProblems(caps) {
   if (caps === undefined) return []
@@ -1024,6 +1041,83 @@ function formatStops(stops) {
   return `;擋下 ${rows.map(([id, row]) => `[${id}] ${row.blocks} 次(只改說法 ${row.rewordOnly}、補了東西 ${row.amended}、別的工具 ${row.acted}、沒回覆 ${row.noReply};花費 ${fmt(row.fresh)})`).join('、')}`
 }
 
+/**
+ * 舊紀錄補工作階段識別(BL-706):帳本裡要補的那幾筆(純函式)= 協調者有四項 token、沒有 session;version 給了就只取那一版。
+ * 每筆帶重算用的窗:since 到 until,沒有 until = 記帳時間 at(--record 讀完紀錄才寫 at,中間協調者在等這一支指令,紀錄不會長)。
+ */
+export function sessionFillTargets(ledger, version = null) {
+  return (ledger?.merges || []).map((merge, index) => ({ merge, index }))
+    .filter(({ merge }) => merge?.coordinator && !merge.coordinator.session && TOKEN_FIELDS.every((field) => Number.isFinite(merge.coordinator.tokens?.[field])) && (!version || merge.version === version))
+    .map(({ merge, index }) => ({ index, id: merge.id, version: merge.version, tokens: merge.coordinator.tokens, window: { since: merge.coordinator.since ?? null, until: merge.coordinator.until ?? merge.at ?? null } }))
+}
+
+/**
+ * 補哪一份(純函式):targets = sessionFillTargets 的結果;readings = 每一份主 session 紀錄對每個目標重算的 { session, index, tokens, replies }。
+ * 四項 token 逐字相等(而且至少一則回覆)的恰好一份 → 補那一份的 id;沒有 → unmatched;不只一份 → ambiguous。後兩種不補(量不到,不猜)。
+ */
+export function sessionFillPlan({ targets, readings }) {
+  const same = (a, b) => TOKEN_FIELDS.every((field) => Number.isFinite(a?.[field]) && a[field] === b?.[field])
+  const filled = []
+  const unmatched = []
+  const ambiguous = []
+  for (const target of targets || []) {
+    const sessions = [...new Set((readings || []).filter((reading) => reading.index === target.index && reading.replies > 0 && same(target.tokens, reading.tokens)).map((reading) => reading.session))]
+    if (sessions.length === 1) filled.push({ index: target.index, id: target.id, version: target.version, session: sessions[0] })
+    else if (!sessions.length) unmatched.push(target.id)
+    else ambiguous.push({ id: target.id, sessions })
+  }
+  return { filled, unmatched, ambiguous }
+}
+
+/** 把 session 寫進那一筆的 coordinator(純函式;欄位順序同 --record:tokens、since、until、session,其餘照舊)。 */
+export function withSession(coordinator, session) {
+  const { tokens, since, until, session: _previous, ...rest } = coordinator
+  return { tokens, since, until, session, ...rest }
+}
+
+/** 一份主 session 紀錄對每個目標各重算一次(I/O):讀一次檔、每行餵給每個目標各自的累加器(與 --record 同一支 createUsageAccumulator)。 */
+async function readSessionForTargets(file, targets) {
+  // token 與撤回規則無關;不帶撤回規則免得每次擋下都去跑 hook 的 jq
+  const accumulators = targets.map((target) => ({ target, accumulator: createUsageAccumulator({ ...target.window, withdrawalRules: {} }) }))
+  const input = createReadStream(file, { encoding: 'utf8' })
+  for await (const line of createInterface({ input, crlfDelay: Infinity })) {
+    const entry = parseTranscriptLine(line)
+    if (entry) for (const { accumulator } of accumulators) accumulator.add(entry)
+  }
+  const session = sessionIdOf(file)
+  return accumulators.map(({ target, accumulator }) => { const result = accumulator.result(); return { session, index: target.index, tokens: result.tokens, replies: result.replies } })
+}
+
+/** --fill-sessions(I/O):見檔頭「舊紀錄補識別」。 */
+async function fillSessions(args) {
+  const dirs = String(args['sessions-dir'] === true ? '' : args['sessions-dir'] || '').split(',').map((dir) => dir.trim()).filter(Boolean)
+  if (!dirs.length) { console.error('用法:node scripts/tools/agent-token-readback.mjs --fill-sessions --sessions-dir=<對話紀錄資料夾>[,<資料夾>…] [--version=<版號>] [--dry-run]'); return 2 }
+  const ledgerFile = resolve(args.ledger || LEDGER_PATH)
+  const ledger = JSON.parse(readFileSync(ledgerFile, 'utf8'))
+  const targets = sessionFillTargets(ledger, typeof args.version === 'string' ? args.version : null)
+  if (!targets.length) { console.log('✓ 沒有要補的(協調者有讀數的每一筆都已經有 session)'); return 0 }
+  const files = []
+  for (const dir of dirs) {
+    if (!existsSync(dir)) { console.error(`✗ 讀不到對話紀錄資料夾(${dirs.indexOf(dir) + 1} 號)—— 不補(讀不到 ≠ 沒有)`); return 1 }
+    files.push(...readdirSync(dir).filter((name) => /\.jsonl$/.test(name) && sessionIdOf(name)).map((name) => join(dir, name)))
+  }
+  const readings = []
+  for (const file of files) readings.push(...await readSessionForTargets(file, targets))
+  const plan = sessionFillPlan({ targets, readings })
+  const byIndex = new Map(plan.filled.map((item) => [item.index, item.session]))
+  const next = { ...ledger, merges: ledger.merges.map((merge, index) => (byIndex.has(index) ? { ...merge, coordinator: withSession(merge.coordinator, byIndex.get(index)) } : merge)) }
+  const errors = validateLedger(next)
+  if (errors.length) { console.error(`✗ 不寫:\n  ${errors.join('\n  ')}`); return 1 }
+  if (!args['dry-run'] && plan.filled.length) writeFileSync(ledgerFile, `${JSON.stringify(next, null, 2)}\n`)
+  const bySession = new Map()
+  for (const item of plan.filled) bySession.set(item.session, [...(bySession.get(item.session) ?? []), `${item.version} ${item.id}`])
+  console.log(`${args['dry-run'] ? '(--dry-run,不寫)' : '✓'} 要補 ${targets.length} 筆、讀了 ${files.length} 份主 session 紀錄:補 ${plan.filled.length} 筆`)
+  for (const [session, ids] of bySession) console.log(`  ${session}:${ids.join('、')}`)
+  if (plan.unmatched.length) console.log(`  ⚠️ 沒有一份紀錄重算得出同樣的四項 token(不補,讀者記量不到):${plan.unmatched.join('、')}`)
+  for (const item of plan.ambiguous) console.log(`  ⚠️ ${item.id} 有 ${item.sessions.length} 份紀錄算得出同樣的讀數(不補):${item.sessions.join('、')}`)
+  return 0
+}
+
 /** --record 讀哪幾張收據(純函式):--receipts=<a,b> 一張或幾張;--receipt=<檔> 是單張的寫法(0.1.0-beta.167 之前與 relflow 包的用法)。
  *  兩個一起給 = 錯(同一張可能被算兩次)、只寫旗標沒給檔名 = 錯。回 { files, problem }。 */
 export function receiptFilesOf(args = {}) {
@@ -1064,6 +1158,7 @@ function printSkills(executions) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2))
+  if (args['fill-sessions']) process.exit(await fillSessions(args))
   if (!args.session && !args.transcripts.length) {
     console.error('用法:node scripts/tools/agent-token-readback.mjs --session=<主 session .jsonl> [--since=<ISO>] [--until=<ISO>] [--json] [--skills] [--record=<合回點代號> …];見檔頭')
     process.exit(2)
@@ -1142,7 +1237,7 @@ async function main() {
     const { entry, missing } = buildMergeEntry({
       id: String(args.record), at: new Date().toISOString(), version: args.version || null, head: headSha, covers, groups, packageNames, requiredFixes,
       ciRunId: args['ci-run'] ?? null, ciFirst: args['ci-first'] ?? null, ciRounds: args['ci-rounds'] === undefined ? null : Number(args['ci-rounds']), ciHead: ciHeadCheck.ciHead,
-      coordinator: coordinator ? { tokens: coordinator.tokens, since: window.since, until: window.until, models: coordinator.models, stops: coordinator.stops } : null, coordinatorAgents,
+      coordinator: coordinator ? { tokens: coordinator.tokens, since: window.since, until: window.until, session: sessionIdOf(args.session), models: coordinator.models, stops: coordinator.stops } : null, coordinatorAgents,
       skills: executions.map((item) => ({ skill: item.skill, at: item.firstAt, fresh: item.fresh, total: item.total, seconds: item.seconds })),
       contextCost, ciCost,
     })
