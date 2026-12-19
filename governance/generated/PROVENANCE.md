@@ -26,7 +26,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-provider-marker-regex-helper | `packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs` | `sha256:7395275574a3d3c1b65b6e6fc58aedbbd95caf157e0cd5cf07d0107a4531bd65` |
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:3a39a0dac168d766ee1a5c3c08785783247d10d8657f10620b5e258de0be0ec3` |
-| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:60d42a45fe1625d11502602acd1a5f7f3dee079ee0e4fb1b61d3a81b8b113d4b` |
+| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:a5867b14190433a83a8d77b9fb4d7a59ec6c4f04d2a9e183c5a75f6c3a68b166` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:1330d59103ee5b0dfb0e4384fc29789e521a861824af52e2fdb03daff5ec05db` |
 | canonical-references | `packages/design-system/ds-canonical/references` | `sha256:23c7279c4aafd0cadc81fca9edb44fb2fb7f04d60e8547cf3417e841ce5a5e17` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:0d9bdf9e00597b6b0b6570e04be2c89d461ba36654576fe4b52a13731e0f930b` |
@@ -349,7 +349,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:2dfbc04327ab04993bd680009b64c470e877d206defb384290ce501e2381a1f1` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:c8d612af44248007b4f6f3871cc78f6b077f3e83d9c5afd032960c7fe6c7c369` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:5f8cc4754e5dfb4fba223cf925cfafa040e800e015326549a4d27b50cf0338f7` |
-| repository-automation-corpus | `scripts` | `sha256:5455bf1cf5de5e6178c6771c72415f07ccc6cc66c502c5cb95ac430dabd9c3fb` |
+| repository-automation-corpus | `scripts` | `sha256:a1e669a6deb1b80f460aa0901a35ef263b0e800aaee56529b59857c18c568c63` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |
@@ -359,7 +359,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | signed-release-tag-adversarial-tests | `infra/governance/test/signed-release-tag.test.mjs` | `sha256:3db02827a0d9edce2a07b559131836e3a0efa5ac45537a8388f7f97c37203587` |
 | signed-release-tag-verifier | `infra/governance/lib/signed-release-tag.mjs` | `sha256:d081048b17171cc3f469f2e460fb254023d3c866d35033cb689b366d2ddb8230` |
 | standard-release-orchestrator | `scripts/tools/release-orchestrator.mjs` | `sha256:29ff0e1a24cf318b7dfa735e4b2e822efb4b150a4d3fbaeedf0579747d1b04b6` |
-| standard-release-workflow | `infra/governance/release-workflow.json` | `sha256:17860336cccccef85c70a92ce6e66b918b471b13e87057827d2f861d4c557da6` |
+| standard-release-workflow | `infra/governance/release-workflow.json` | `sha256:7ccaa6871814fbd4a6c03f588107bcde4b389ee9883cecfa037918109c84578d` |
 | standard-release-workflow-schema | `infra/governance/schemas/release-workflow.schema.json` | `sha256:e988eadee0c1791d2a553f697561893f848ab96bf7dc1d6fd4a891e7d8881ce0` |
 | standard-release-workflow-tests | `infra/governance/test/release-workflow.test.mjs` | `sha256:0e573408b1347d7334e8cef78518f8c6a5717a908bc845de932789a5479263e9` |
 | storybook-package-contract | `packages/storybook-config/package.json` | `sha256:843cdc36b75d3d629274f88028b16e0e6a9b27bfdfad6ee0fdf83f0ce1a4229c` |
