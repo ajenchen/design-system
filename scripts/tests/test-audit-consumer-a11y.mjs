@@ -49,7 +49,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, playwrightExecutableRelativePaths } from '../lib/playwright-runtime.mjs'
+import { PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, playwrightExecutableRelativePaths, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
 import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift } from '../generators/ui-geometry-contract.mjs'
 import { UI_GEOMETRY_PROBE, describeUiGeometryViolation, judgeCompressibleGap, judgeUiGeometry, loadUiGeometryContract, validateUiGeometryContract } from '../../packages/design-system/tools/ui-geometry/index.mjs'
 import {
@@ -58,7 +58,9 @@ import {
   DECLARED_UNMEASURED_MARKER,
   amendA11yDebtBaseline,
   auditUrlWithAxe,
+  auditBrowserLaunchOptions,
   browserMeasurementPlan,
+  checkSystemBrowser,
   emptyA11yDebtBaseline,
   evaluateConsumerA11yDebt,
   evaluateDsDevWarnings,
@@ -990,6 +992,28 @@ async function runUiGeometryBrowserProbe() {
   console.log('✅ consumer UI geometry in a real browser:header = token green / 56px red naming ui-geometry-chrome-header-height / restored green')
 }
 
+/**
+ * 對照頁的真瀏覽器兩面(BL-738;只在完整 meta-test 跑,不在 --decision-table):拿 setup 裝的 chromium-headless-shell 當「這台的瀏覽器」,
+ * 照 checkSystemBrowser 真的起瀏覽器、真的開對照頁 ——
+ *   綠:開得出來、讀回那句字;
+ *   紅:同一台加 `--blink-settings=scriptEnabled=false`(起得來、跑不動 script = 794ff5b10 CI 封閉格那種空白頁)→ ok:false、指名「empty document root」。
+ * 兩面都帶 `--single-process`:DS repo 本機沙箱(macOS)不帶就起不來 headless shell(2026-12-19 實測「Target page, context or browser has been closed」);
+ * 完整版 Chrome 的那一面(不帶 --single-process)只在 GitHub ubuntu runner 量得到,由共用安裝驗證 http-closed 格(registry-install-runner.mjs)斷言。
+ */
+async function runSystemBrowserControlProbe() {
+  const { runtime } = resolveLaunchPlaywrightRuntime({ root: playwrightInstallRoot() })
+  assert.ok(runtime, '量具失效:這台找不到 setup 裝的鎖定版(完整 meta-test 需要它)')
+  const executablePath = runtime.headlessShellExecutablePath
+  assert.ok(existsSync(executablePath), `量具失效:headless shell 不在 ${executablePath}`)
+  const stand = { channel: 'chrome', label: '對照用 headless shell', executablePath }
+  const green = await checkSystemBrowser({ systemBrowser: stand, extraArgs: ['--single-process'], healthTimeoutMs: 5_000 })
+  assert.equal(green.ok, true, `對照頁該開得出來:${green.detail}`)
+  const red = await checkSystemBrowser({ systemBrowser: stand, extraArgs: ['--single-process', '--blink-settings=scriptEnabled=false'], healthTimeoutMs: 5_000 })
+  assert.equal(red.ok, false, '跑不動 script 的瀏覽器開對照頁該判 ok:false')
+  assert.match(red.detail, /頁面沒渲染:empty document root/)
+  console.log(`✅ system-browser control page in a real browser:opens (${green.version}) / script disabled → ok:false「${red.detail}」`)
+}
+
 async function runDeclaredRestrictedDecisionTable() {
   const declared = { closedNetwork: true, playwrightBrowserMirror: null, configPath: 'governance/npm-registry.json' }
   // 判定表:只有「找不到瀏覽器 + 宣告 closedNetwork + 沒宣告內部鏡像」才不量
@@ -1146,9 +1170,24 @@ async function runUiGeometryDecisionTable() {
   assert.equal(findSystemChromium({ platform: 'win32', environment: { 'PROGRAMFILES(X86)': 'C:\\Program Files (x86)' }, exists: has('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe') })?.channel, 'msedge')
   const declared = { closedNetwork: true, playwrightBrowserMirror: null, configPath: 'governance/npm-registry.json' }
   const chrome = { channel: 'chrome', label: 'Google Chrome', executablePath: '/opt/google/chrome/chrome' }
+  const opened = { ok: true, version: '150.0.7871.0' }
+  const blank = { ok: false, detail: '頁面沒渲染:empty document root' }
   assert.deepEqual(browserMeasurementPlan({ policy: declared, browserFound: true, systemBrowser: chrome }), { mode: 'measure', browser: 'provisioned' }, '鎖定版優先')
-  assert.deepEqual(browserMeasurementPlan({ policy: declared, browserFound: false, systemBrowser: chrome }), { mode: 'measure', browser: 'system', systemBrowser: chrome }, '宣告受限 + 有系統瀏覽器 → 用它量')
+  assert.deepEqual(browserMeasurementPlan({ policy: declared, browserFound: false, systemBrowser: chrome, systemBrowserCheck: opened }), { mode: 'measure', browser: 'system', systemBrowser: chrome }, '宣告受限 + 有系統瀏覽器、開得出對照頁 → 用它量')
   assert.match(browserMeasurementPlan({ policy: declared, browserFound: false, systemBrowser: null }).reason, /這台也沒有裝好的 Google Chrome \/ Microsoft Edge/)
+  // BL-738:系統瀏覽器開不出對照頁 —— 宣告受限 → 沒量到(原因指名是哪一台、哪一步);沒宣告 → INSTRUMENT-FAIL;沒給對照頁結果 → 丟(不得只憑檔案在就量,M37)
+  const unusable = browserMeasurementPlan({ policy: declared, browserFound: false, systemBrowser: chrome, systemBrowserCheck: blank })
+  assert.equal(unusable.mode, 'declared-unmeasured', '宣告受限 + 系統瀏覽器開不出對照頁 → 沒量到、不擋(BL-576)')
+  assert.match(unusable.reason, /這台裝好的 Google Chrome 在這裡開不出對照頁\(頁面沒渲染:empty document root\)/)
+  assert.match(unusable.hint, /讓這台的 Google Chrome 開得起來/)
+  const loud = browserMeasurementPlan({ policy: { closedNetwork: false, playwrightBrowserMirror: null }, browserFound: false, systemBrowser: chrome, systemBrowserCheck: blank })
+  assert.equal(loud.mode, 'instrument-fail', '沒宣告受限 + 系統瀏覽器開不出對照頁 → 儀器失效紅,不讀成通過')
+  assert.match(loud.reason, /開不出對照頁.*npm run setup:all/)
+  assert.equal(browserMeasurementPlan({ policy: { ...declared, playwrightBrowserMirror: 'http://artifacts.corp.example/playwright' }, browserFound: false, systemBrowser: chrome, systemBrowserCheck: blank }).mode, 'instrument-fail', '宣告了內部鏡像 = 該裝得到:不算天生受限')
+  assert.throws(() => browserMeasurementPlan({ policy: declared, browserFound: false, systemBrowser: chrome }), /要給對照頁的結果/)
+  // 啟動參數(BL-738):系統瀏覽器(完整版 Chrome / Edge)不帶 --single-process;鎖定版照 SANDBOX_ARGS
+  assert.deepEqual(auditBrowserLaunchOptions('/opt/google/chrome/chrome'), { headless: true, args: ['--no-sandbox'], executablePath: '/opt/google/chrome/chrome' }, '系統瀏覽器不帶 --single-process')
+  assert.deepEqual(auditBrowserLaunchOptions(null), { headless: true, args: ['--single-process', '--no-sandbox'] }, '鎖定版(chromium-headless-shell)照 SANDBOX_ARGS')
 
   // ── 經 runConsumerA11yAudit ──
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'consumer-a11y-geometry-')))
@@ -1184,23 +1223,38 @@ async function runUiGeometryDecisionTable() {
     assert.equal(noModule.status, 1, noModule.text)
     assert.match(noModule.text, /INSTRUMENT-FAIL DS UI 幾何量具讀不到/)
     assert.equal(noModule.seen.length, 0, '讀不到量具不開瀏覽器')
-    // ③ 沒有鎖定版、有系統瀏覽器 → 執行檔交到啟動處,印出名稱與版本
-    const system = await run({ browserFound: () => false, systemBrowser: () => chrome })
+    // ③ 沒有鎖定版、有系統瀏覽器、開得出對照頁 → 執行檔交到啟動處,印出名稱與版本
+    const checked = []
+    const system = await run({ browserFound: () => false, systemBrowser: () => chrome, systemBrowserCheck: async (options) => { checked.push(options.systemBrowser); return opened } })
+    assert.deepEqual(checked, [chrome], '對照頁用的就是要量的那一台')
+    assert.match(system.text, /對照頁:這台裝好的 Google Chrome 開得出來\(150\.0\.7871\.0\)/)
     assert.equal(system.status, 0, system.text)
     assert.equal(system.seen[0].executablePath, '/opt/google/chrome/chrome')
     assert.match(system.text, /瀏覽器:這台裝好的 Google Chrome\(Playwright channel 'chrome';不是鎖定版\) 150\.0\.7871\.0/)
-    const provisioned = await run({})
+    const provisioned = await run({ systemBrowserCheck: async () => { throw new Error('有鎖定版不開對照頁') } })
     assert.equal(provisioned.seen[0].executablePath, null, '鎖定版:不帶 executablePath')
     assert.match(provisioned.text, /瀏覽器:setup 裝的鎖定版 Playwright Chromium 150\.0\.7871\.0/)
     // ④ 宣告受限 + 有系統瀏覽器 → 照量;⑤ 宣告受限 + 都沒有 → 沒量到(含 UI 幾何),不開瀏覽器
     writeFileSync(join(root, 'governance', 'npm-registry.json'), JSON.stringify({ schemaVersion: 1, registry: 'http://10.0.0.5:8081/repository/npm/', closedNetwork: true }))
-    const closedWithChrome = await run({ browserFound: () => false, systemBrowser: () => chrome })
+    const closedWithChrome = await run({ browserFound: () => false, systemBrowser: () => chrome, systemBrowserCheck: async () => opened })
     assert.equal(closedWithChrome.seen.length, 1, closedWithChrome.text)
     assert.doesNotMatch(closedWithChrome.text, new RegExp(DECLARED_UNMEASURED_MARKER))
     const closedNothing = await run({ browserFound: () => false, systemBrowser: () => null })
     assert.equal(closedNothing.status, 0, closedNothing.text)
     assert.equal(closedNothing.seen.length, 0)
     assert.match(closedNothing.text, new RegExp(`${DECLARED_UNMEASURED_MARKER}audit:a11y 的瀏覽器量測.*DS UI 幾何`))
+    // ⑥ BL-738:宣告受限 + 有系統瀏覽器但開不出對照頁(794ff5b10 CI 封閉格那種空白頁)→ 沒量到、結束碼 0、不開 app 的頁面;原因指名那一台
+    const closedBlank = await run({ browserFound: () => false, systemBrowser: () => chrome, systemBrowserCheck: async () => blank })
+    assert.equal(closedBlank.status, 0, closedBlank.text)
+    assert.equal(closedBlank.seen.length, 0, '對照頁開不出來就不去量 app(不把儀器失效算到 app 頭上)')
+    assert.match(closedBlank.text, new RegExp(`${DECLARED_UNMEASURED_MARKER}audit:a11y 的瀏覽器量測.*這台裝好的 Google Chrome 在這裡開不出對照頁`))
+    assert.match(closedBlank.text, /not a WCAG pass/, '沒量到不冒充通過')
+    // ⑦ 同上但沒宣告受限 → INSTRUMENT-FAIL 紅(對照組:拿掉宣告就紅)
+    writeFileSync(join(root, 'governance', 'npm-registry.json'), JSON.stringify({ schemaVersion: 1, registry: 'http://10.0.0.5:8081/repository/npm/' }))
+    const openBlank = await run({ browserFound: () => false, systemBrowser: () => chrome, systemBrowserCheck: async () => blank })
+    assert.equal(openBlank.status, 1, openBlank.text)
+    assert.equal(openBlank.seen.length, 0)
+    assert.match(openBlank.text, /INSTRUMENT-FAIL audit:a11y 的瀏覽器量測沒有可用的瀏覽器:.*開不出對照頁/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -1224,4 +1278,5 @@ if (process.argv[2] === CHILD_FLAG) {
   await runUiGeometryDecisionTable()
   await runMetaTest()
   await runUiGeometryBrowserProbe()
+  await runSystemBrowserControlProbe()
 }

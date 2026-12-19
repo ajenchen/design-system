@@ -62,6 +62,18 @@ import { uncommittedPaths } from './storybook-static-snapshot.mjs'
 export const SANDBOX_ARGS = ['--single-process', '--no-sandbox']
 
 /**
+ * 這台裝好的完整版 Google Chrome / Microsoft Edge(audit-consumer-a11y 找不到鎖定版時用的;playwright-runtime.mjs findSystemChromium)的啟動參數:
+ * SANDBOX_ARGS 拿掉 `--single-process`(BL-738,2026-12-19)。`--single-process` 是給 setup 裝的 chromium-headless-shell(舊 headless)在受限沙箱起得來用的;
+ * 完整版 Chrome 的 headless 是新 headless(舊 headless 自 Chrome 132 起只剩獨立的 chrome-headless-shell:https://developer.chrome.com/docs/chromium/headless),
+ * 帶 `--single-process` 是不支援的組合 —— 新 headless 帶它會掛掉的回報與維護者回覆「這比較是 chromium 的旗標、不是 chrome 的」:
+ * https://github.com/hardkoded/puppeteer-sharp/issues/2512 。錨例:0.1.0-beta.168 整合分支 794ff5b10 的 CI,封閉格(GitHub ubuntu runner 內建 Chrome)
+ * 帶 SANDBOX_ARGS 開 Chrome,頁面 15 秒內根節點一直是空的、沒有任何資源失敗 → INSTRUMENT-FAIL。
+ * DS repo 本機沙箱(macOS)2026-12-19 實測:Google Chrome 159 與 Chrome for Testing 147 帶不帶 `--single-process` 都起不來(ProcessSingleton),
+ * 拿掉它沒有讓這裡原本起得來的變成起不來;起不來時怎麼判見 audit-consumer-a11y.mjs browserMeasurementPlan(對照頁)。
+ */
+export const SYSTEM_BROWSER_ARGS = Object.freeze(SANDBOX_ARGS.filter((arg) => arg !== '--single-process'))
+
+/**
  * 起 Chromium。開出來的每個 context(newContext / newPage)都接上 static-route-registry.mjs 登記的請求攔截供檔
  *(2026-12-13:本機不准開連接埠時,a11y-static-server.mjs 改登記攔截;沒有任何登記時什麼都不裝,行為不變)。
  * 用 setup 裝好、與 package-lock 對版的那一份瀏覽器(playwright-runtime.mjs launchProvisionedChromium,BL-021:映像的
