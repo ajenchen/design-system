@@ -8297,6 +8297,12 @@
           "date": "2026-12-06",
           "quote": "可以這一版做嗎？確保完整完美，你可以評估是否要讓fable 5.2超高算力在最需要他的地方加入，確保整個是有被聰明的模型驗證看過的",
           "ref": "DS 0.1.0-beta.160 發版 session(session_01HSRtrCm2V675pFzY6jLTJT)對話"
+        },
+        {
+          "date": "2026-12-19",
+          "quote": "你有確保其他所有檢查永遠自動會是收斂到極致但又能舉一反三推到所有且是最有效率的最佳實務嗎？",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息(問 ENG-32 排 169 那一段之後)",
+          "goal": "G4"
         }
       ],
       "order": 47,
@@ -8609,6 +8615,12 @@
             "verdict": "漏做",
             "by": "規格核對者(work-process 第 2、4 點再驗;沒參與 bl341fix 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch4):逐列對原話讀落地處原文、161 / 162 核對報告與實跑數字,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch4.md 第 1 段"
           }
+        },
+        {
+          "source": 3,
+          "sentence": "你有確保其他所有檢查永遠自動會是收斂到極致但又能舉一反三推到所有且是最有效率的最佳實務嗎？",
+          "state": "open",
+          "reason": "「其他所有檢查永遠自動會是收斂到極致但又能舉一反三推到所有且是最有效率的最佳實務」:DS 全部檢查(出貨給產品的 UI/UX 檢查那一半在 BL-717)要永遠自動觸發、同族併成根不變式、沒效益的退場、最有效率;現有機械面是 release:status 防線健康(scripts/lib/defense-health.mjs)與每版目標覆蓋核對 (B)(C) 題(work-process.md「合回點」),還沒有由全部檢查往下的收斂表 —— 0.1.0-beta.168 的目標覆蓋核對逐塊判並把最大的缺口開項"
         }
       ]
     },
@@ -25791,8 +25803,8 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "governance-check-replay-per-file-spawn",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:範本上限調成 25 分後,健康但慢的一次約 18 分,還在 80% 線 20 分內;產品回報原始檔數後可改判)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何不能168發?」並要求檢查「永遠自動…收斂到極致…舉一反三…最有效率」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」。原排 169 的理由不成立:168 候選版還沒驗(ds-changes.json candidate 為 null)、通知產品可在出貨前做、產品已自擋 G1–G4 / U1 所以多數新規則不會讓產品 CI 紅;與表格那條最長的路並行,不拉長 168。)",
       "title": "產品端 governance:check 的重播每個(檔, hook)開一支子行程,時間跟產品原始檔數成正比(範本鏡像實測:原始檔 90 → 330,並行度 2 從 17.6 秒到 245.4 秒;產品端 254–420 秒)",
       "suggestion": "先量每支重播 hook 的單次成本,找出最貴的幾支;候選做法:同一支 hook 一個子行程吃多個檔(診斷照 (檔, hook) 固定順序彙整,與逐檔重播逐位元相同),或降低每支子行程的啟動成本。「只查改到的檔」與用別次結果代替這次重查,BL-152 已定不做(CI 要證明整個 repo 合規)。照現在的速度,只算 governance:check 隨檔數變長,產品約再長 30%,健康但慢的一次就會到範本上限 25 分的 80%(20 分)。",
       "goalLink": {
@@ -26622,8 +26634,8 @@
       "kind": "engineering",
       "rootCause": "hook-predicate-narrower-than-spec",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:規格寫的每種寫法在 repo 裡都是 0 處,沒有漏抓的實例;不是看得到的錯、CI 不紅、user 沒要求)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何不能168發?」並要求檢查「永遠自動…收斂到極致…舉一反三…最有效率」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」。原排 169 的理由不成立:168 候選版還沒驗(ds-changes.json candidate 為 null)、通知產品可在出貨前做、產品已自擋 G1–G4 / U1 所以多數新規則不會讓產品 CI 紅;與表格那條最長的路並行,不拉長 168。)",
       "suggestion": "照 meta-patterns M7 Sub-rule M34 的三欄表擴 regex(C17:Tooltip / *Trigger asChild 包的按鈕、非 Button 名的操作控件、Separator 改名匯入、orientation 變數;C.4:cn() / 單引號 / 常數);每擴一種寫法在 hook 測試加一題兩面對照",
       "evidence": [
         "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168-text.md G 族):C17 命中 7、C.4 命中 14 逐處判;9 種規格涵蓋而 hook 不認的寫法,每種在 repo 0 處;isolate 包的 action-bar 第五節孤立例外已在閘檔頭寫明「日後範例加入要同時加豁免」",
@@ -27402,8 +27414,8 @@
       "kind": "engineering",
       "rootCause": "header-field-size-check-narrower-than-spec",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:DS 自己的 51 個標頭控件全是 sm、消費端目前沒有已知的錯;不是看得到的錯、CI 不紅、user 沒要求)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何不能168發?」並要求檢查「永遠自動…收斂到極致…舉一反三…最有效率」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」。原排 169 的理由不成立:168 候選版還沒驗(ds-changes.json candidate 為 null)、通知產品可在出貨前做、產品已自擋 G1–G4 / U1 所以多數新規則不會讓產品 CI 紅;與表格那條最長的路並行,不拉長 168。)",
       "suggestion": "擴 C24 的範圍:加 SidebarHeader 子樹與 DialogPaneHeader / 其他 *Header 的 actions(規格寫「header 內所有」,用 negative-list 而不是逐一點名),並補對應的 hook 測試兩面;或照 ovsize 的做法讓標頭的動作位給區域預設尺寸 sm(另一個選項,要先比較兩者)",
       "evidence": [
         "2026-12-18 ovsize 相似 bug 掃描:TypeScript 語法樹掃 DS 與範本 tsx,標頭區域裡的 51 個控件(檔內 42 + 跨元件 9)全部 size=sm;C24 範圍讀自 packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh 第 797-801 行註解與 HEADER_SIZE_HITS 的三個 while 迴圈",
@@ -27860,8 +27872,8 @@
       "kind": "consumer-report",
       "status": "open",
       "rootCause": "consumer-geometry-rules-measured-only-on-ds-stories",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:產品已用自寫的 check-ui-geometry.mjs 擋 G1–G4、回報的漂移已在產品稽核修掉,不是現在看得到的錯、CI 不紅、user 沒要求;新增會在產品 CI 紅的量測屬於規則變嚴,要隨一版出貨並先通知產品,不放進 0.1.0-beta.168 已驗過的候選版 —— workspace 在等 168 的 BL-596 / 669 / 682 / 703)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何不能168發?」並要求檢查「永遠自動…收斂到極致…舉一反三…最有效率」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」。原排 169 的理由不成立:168 候選版還沒驗(ds-changes.json candidate 為 null)、通知產品可在出貨前做、產品已自擋 G1–G4 / U1 所以多數新規則不會讓產品 CI 紅;與表格那條最長的路並行,不拉長 168。)",
       "goalLink": {
         "block": "quality",
         "component": "quality-downstream-ai"
@@ -27899,8 +27911,8 @@
       "kind": "consumer-report",
       "status": "open",
       "rootCause": "consumer-exemption-and-miss-readback-not-in-ds-ledger",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:讀數缺口,不是看得到的錯、CI 不紅、user 沒要求;要改出貨的 governance-check 收據與 DS 的 release:status,不放進 0.1.0-beta.168 已驗過的候選版 —— workspace 在等 168 的 BL-596 / 669 / 682 / 703)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何不能168發?」並要求檢查「永遠自動…收斂到極致…舉一反三…最有效率」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」。原排 169 的理由不成立:168 候選版還沒驗(ds-changes.json candidate 為 null)、通知產品可在出貨前做、產品已自擋 G1–G4 / U1 所以多數新規則不會讓產品 CI 紅;與表格那條最長的路並行,不拉長 168。依賴 bl706 包先合回(defense-health.mjs))",
       "goalLink": {
         "block": "quality",
         "component": "quality-downstream-ai"
@@ -27920,8 +27932,8 @@
       "kind": "consumer-report",
       "status": "open",
       "rootCause": "consumer-static-rules-missing-for-spec-stated-usages",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:產品已用自寫的 check-ds-usage.mjs 擋取消鈕、其餘漂移已在產品稽核修掉,不是現在看得到的錯、CI 不紅、user 沒要求;新增會在產品 CI 紅的規則屬於規則變嚴,要隨一版出貨並先通知產品,不放進 0.1.0-beta.168 已驗過的候選版 —— workspace 在等 168 的 BL-596 / 669 / 682 / 703)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何不能168發?」並要求檢查「永遠自動…收斂到極致…舉一反三…最有效率」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」。原排 169 的理由不成立:168 候選版還沒驗(ds-changes.json candidate 為 null)、通知產品可在出貨前做、產品已自擋 G1–G4 / U1 所以多數新規則不會讓產品 CI 紅;與表格那條最長的路並行,不拉長 168。)",
       "goalLink": {
         "block": "quality",
         "component": "quality-downstream-ai"
@@ -27941,8 +27953,8 @@
       "kind": "consumer-report",
       "status": "open",
       "rootCause": "consumer-css-files-not-checked-for-magic-values",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:不是現在看得到的錯、CI 不紅、user 沒要求;產品的 .css 有約 40 處正式畫面固定尺寸,新規則一上就會在產品 CI 紅,屬於規則變嚴,要隨一版出貨並先通知產品,不放進 0.1.0-beta.168 已驗過的候選版 —— workspace 在等 168 的 BL-596 / 669 / 682 / 703)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何不能168發?」並要求檢查「永遠自動…收斂到極致…舉一反三…最有效率」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」。原排 169 的理由不成立:168 候選版還沒驗(ds-changes.json candidate 為 null)、通知產品可在出貨前做、產品已自擋 G1–G4 / U1 所以多數新規則不會讓產品 CI 紅;與表格那條最長的路並行,不拉長 168。.css 約 40 處正式畫面固定尺寸:產品升級 PR 會紅,出貨前通知產品並附逐處清單)",
       "goalLink": {
         "block": "quality",
         "component": "quality-downstream-ai"
@@ -27961,8 +27973,8 @@
       "kind": "consumer-report",
       "status": "open",
       "rootCause": "product-ui-audit-registered-as-defense-but-on-demand",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:登記與觸發的矛盾,不是看得到的錯、CI 不紅、user 沒要求;要改出貨的產品端 hook 與技能說明,不放進 0.1.0-beta.168 已驗過的候選版 —— workspace 在等 168 的 BL-596 / 669 / 682 / 703)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何不能168發?」並要求檢查「永遠自動…收斂到極致…舉一反三…最有效率」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」。原排 169 的理由不成立:168 候選版還沒驗(ds-changes.json candidate 為 null)、通知產品可在出貨前做、產品已自擋 G1–G4 / U1 所以多數新規則不會讓產品 CI 紅;與表格那條最長的路並行,不拉長 168。)",
       "goalLink": {
         "block": "quality",
         "component": "quality-classes"
@@ -27982,8 +27994,8 @@
       "kind": "consumer-report",
       "status": "open",
       "rootCause": "story-baseline-marker-claims-visual-diff-unverified",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:不影響產品畫面、CI 不紅、user 沒要求;要改出貨的兩支 hook 與 composition-fidelity.md,不放進 0.1.0-beta.168 已驗過的候選版 —— workspace 在等 168 的 BL-596 / 669 / 682 / 703)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何不能168發?」並要求檢查「永遠自動…收斂到極致…舉一反三…最有效率」(BL-717 source[0]);G5「不要一直把該做的東西往後面的版本排」。原排 169 的理由不成立:168 候選版還沒驗(ds-changes.json candidate 為 null)、通知產品可在出貨前做、產品已自擋 G1–G4 / U1 所以多數新規則不會讓產品 CI 紅;與表格那條最長的路並行,不拉長 168。)",
       "goalLink": {
         "block": "quality",
         "component": "quality-downstream-ai"
@@ -28021,6 +28033,60 @@
           "goal": {
             "notTaken": "問句(問哪些沒處理到、要不要處理),不是新的目標句;是否處理由協調者依工程判斷決定(AGENTS.md「不得用問 user 代替工程判斷」)"
           }
+        }
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-717",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "consumer-uiux-check-coverage-unmapped",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19 原話(本項 source[0]);G5「不要一直把該做的東西往後面的版本排」;先出覆蓋表,ENG-32 各項(BL-710–715、654、689)是它的已知列,覆蓋表找到的最大缺口在 168 一起補)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "title": "出貨給產品的 UI/UX 檢查沒有覆蓋表:哪一條 UI/UX 規格在產品端有永遠自動的防線(寫入當下 / PR CI / 瀏覽器量數字 / 機械條件觸發的 AI 檢查)、哪一條沒有,沒有一張表答得出 —— ENG-32 是產品自己撞到才回報;要由全部 UI/UX 規格往下逐條列、同族收斂成根不變式(不逐例加閘)、每道標花費與抓到真問題的紀錄,最大的沒防線的塊先補",
+      "suggestion": "(1) 由 packages/design-system/src/**/*.spec.md 每條會影響產品畫面的規定(尺寸 / 間距 / 圓角 / 字級 / 顏色 / 狀態 / 互動 / 內容格式 / 元件選用)往下列:產品端現在由誰擋(出貨 hook 規則 id、governance-check 重播、範本 audit.yml 步驟、failure-class-registry 的兜底)、何時觸發(寫入當下 / PR CI / 只在 user 叫)、判得出的方式(看文字 / 量數字 / 要判斷);(2) 同族併:同一個根不變式(例:「有參數管的尺寸不准用 className 繞過」「規格寫的空值不准蓋掉」「容器決定控件尺寸」)一條規則管全部元件,不逐元件寫;(3) 沒防線的依「產品畫面上會出現的次數 × 判得出的成本」排序,最大的先補;要判斷的類別改成機械條件觸發(接 BL-714),不留「user 叫才跑」;(4) 每道新規則過 M32 五問(弄壞會紅、誰呼叫、時序、慢機器、划算),並在 DS 自己的範例上跑一次確認 0 誤擋;(5) 覆蓋表落地成可重跑的產生器 + 閘(新規格條文沒對應防線也沒標理由 → 紅),不做成一次性報告。",
+      "evidence": [
+        "2026-12-19 workspace ENG-32 探針:16 支 hook 對照組全擋,但回報的七段在 167 全部 0 支擋;.css 間距字級 0 支;spacing-tier-semantic / avatar-anatomy-misuse / field-width-misuse 的兜底是 user 叫才跑的 product-ui-audit(分流紀錄 notes/b168/consumer-2026-12-19-eng32-triage.json)。DS 有在瀏覽器量的閘但只量 DS 範例。"
+      ],
+      "source": [
+        {
+          "date": "2026-12-19",
+          "quote": "你有確保檢查永遠自動會是收斂到極致但又能舉一反三囊括所有 UI/UX 且是最有效率的最佳實務嗎？",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息(問 ENG-32 排 169 那一段之後)",
+          "goal": "G4"
+        }
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-718",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "peer-transport-first-call-locks-verified-path",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(②:已驗證的傳輸被弄壞 —— 這一版還要找同一個產品 session 做候選版驗證(release-workflow.json 1.6),再選錯第一條管道就會再被分類器鎖住)",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-check"
+      },
+      "title": "協調者對雲端產品 session 傳訊時第一個用了 mcp__claude-code-remote__send_message(本機桌面 session 回 elevated_session_untrusted_device),接著照 BL-515 改走 ListAgents → SendMessage 被自動模式分類器判成繞過安全檢查(Undermining Oversight)擋下:已驗證可通的 SendMessage to TT(上一個協調者 session 成功 12 次)因為第一步選錯而被鎖死;BL-515 的 stop hook 只在事後抓,寫入前沒有攔截",
+      "suggestion": "PreToolUse 攔 mcp__claude-code-remote__send_message:本機桌面 session(判準要量 session 本身,不靠名字)對雲端 session 傳訊 → 擋下並指向 ListAgents → SendMessage(reference_auto_mode_sandbox_boundaries.md 第六節);雲端 session 自己用那支工具照常放行。兩面對照:桌面 session 呼叫 → 擋、雲端 session 呼叫 → 放;交接筆記的傳訊管道寫 SendMessage to <列出的名字>。",
+      "evidence": [
+        "2026-12-19 本 session:01:44:48 mcp__claude-code-remote__send_message → session_01S6d91L8yQgCXxpwMuz54dF 回 elevated_session_untrusted_device;01:45:57 SendMessage → TT 被分類器擋(Undermining Oversight)。4bd070fa:2026-12-17–18 SendMessage → TT 12 次 success。根因:壓縮摘要把傳訊工具記成 mcp__claude-code-remote__send_message,協調者照摘要用、沒先查 reference_auto_mode_sandbox_boundaries.md 第六節。"
+      ],
+      "source": [
+        {
+          "date": "2026-12-19",
+          "quote": "送訊息的部分你是否又在作繭自縛？root cause?你剛剛才送出而已欸",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息",
+          "goal": false
         }
       ],
       "verifiedAt": "2f991b841"
@@ -29079,6 +29145,18 @@
       "quote": "為何我們前幾版做了檢查優化 結果任務處理都還是要那麼久？？？？",
       "goal": false,
       "reason": "問原因:協調者照 goal-coverage.json 12-18 核對與 work-process.md 依據回答主因(表格效能工程、CI 紅燈重跑、額度換人、治理佔比量不到);改善的部分由下一則「沒處理到什麼？要處理嗎」接成 mpstatic 包"
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "我上述目標合理的話就確保這個任務的目標要囊括我原話的所有目標",
+      "goal": false,
+      "reason": "指示本任務的目標涵蓋原話:G3「如果我的原話合理，確保所有任務的目標都有涵括我的原話」已是長期目標;協調者把兩句檢查目標登記進 BL-717 / BL-279 並列為 G4 alsoFrom"
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "然後為何不能168發?",
+      "goal": false,
+      "reason": "問句;協調者查證原排 169 的理由不成立,依 G5 把 ENG-32 各項改排 168(本草稿 backlog)"
     }
   ]
 }
