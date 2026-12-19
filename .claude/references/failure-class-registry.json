@@ -2836,6 +2836,22 @@
    "reason": "共用模式的出處說明(user 拍板的分工);標籤覆寫由 i18n-labels-override-invariant 守"
   },
   {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界",
+   "sha": "fce088f0649c",
+   "rest": true,
+   "reason": "引文以外的句子判過(2026-12-19 BL-723):載入中量得到的部分 —— 表頭每一格與三個表頭面板的寬與位置與載入完相同、骨架高度(分頁時每頁筆數、有上限時填滿)、不出 Empty、不畫分頁列、根節點 aria-busy、骨架脈動、資料到了拿掉 aria-busy —— 由 data-table-invariants I61 守(三條 @implements 引文 + 兩面對照 12 種);其餘是分工範圍(Error / Disabled-整表在外層)、user 原話與五家出處、產品端的禁止寫法(外層自畫骨架表;DS repo 量不到產品程式,由稽核判準 audit-prompts.md E 條判)、有資料重新整理的作法(外層疊轉圈 + opacity-disabled,沿用既有作法,不在 BL-723 範圍)"
+  },
+  {
+   "ref": "packages/design-system/src/components/CircularProgress/circular-progress.spec.md#Size canonical(一條規則)",
+   "sha": "6663f71e06f7",
+   "reason": "尺寸是建議值、不強制(本段末句「建議值不強制」;API 是自由 number),由寫畫面的 AI 照表選 size;Button / Input / Field 內部傳的 size 寫在各元件程式裡,沒有另外的檢查。2026-12-19(BL-723)第一次被改到才判:只改整表 refresh 那句的指向(初次載入改由 DataTable 的 loading 畫骨架、不轉圈,規則與檢查住 data-table.spec.md「十三、狀態處理職責邊界」/ data-table-invariants I61)"
+  },
+  {
+   "ref": "packages/design-system/src/components/Skeleton/skeleton.spec.md#何時用",
+   "sha": "d4b2f04635eb",
+   "reason": "何時用的情境清單(給寫畫面的 AI 選元件),沒有可判的條件。2026-12-19(BL-723)第一次被改到才判:table 那一條補指向 DataTable 的 loading,它的行為由 data-table-invariants I61 守(data-table.spec.md「十三、狀態處理職責邊界」)"
+  },
+  {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#二、求值策略",
    "sha": "2254ed714b00",
    "reason": "篩選條件樹怎麼交給表格引擎的用法說明(採 globalFilter + 自訂 globalFilterFn、棄 columnFilters)、日期比對精度的理由與標竿出處;2026-12-19(BL-709 這一包)補的一句是效能上的用法指引(沒有生效條件時交 undefined、不交空的樹,附同機數字):設計系統內的兩則範例與 filter-tree.ts 的用法註解照做,產品端傳什麼表格看不到,沒有可機械判的條件"

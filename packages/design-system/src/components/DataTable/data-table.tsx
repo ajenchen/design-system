@@ -362,6 +362,13 @@ export interface DataTableProps<TData extends RowData>
   maxHeight?: number | string
   overscan?: number
   emptyState?: React.ReactNode
+  /**
+   * 載入中(2026-12-19,BL-723)。`true` 而且**還沒有資料列**時:表頭照 `columns` 照常畫(勾選欄、操作欄、釘選、欄寬都與載入完相同,
+   * 所以載入前後每一欄的位置不變),表身畫骨架(快速捲動時未掛載區那一套圖案,照 `Skeleton` 脈動),不出現空狀態;
+   * 表格根節點標 `aria-busy`,骨架不進讀屏。骨架的高度:有分頁 = 每頁筆數那麼多列;有高度上限 = 剛好填滿上限;都沒有 = 10 列。
+   * **已經有資料列時這個參數不改畫面**(重新整理的作法、載入失敗怎麼顯示:data-table.spec.md「十三、狀態處理職責邊界」)。
+   */
+  loading?: boolean
   enableHover?: boolean
   estimateRowHeight?: number
   /**
@@ -1156,6 +1163,16 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
  *(真頁面光柵漸層 46.06ms vs 實心 5.92ms、DOM 骨架換不到零空白),但它們解的不是這個症狀。
  * 教訓收進 M32 錨例 (h):**跨網域/跨主機的效能比較無效,先歸因(長幀 script 來源)再消融**。
  */
+/**
+ * 載入中(`loading`)、表格高度隨內容又沒分頁時,骨架畫幾列(BL-723;規則住 data-table.spec.md「十三、狀態處理職責邊界」)。
+ * 10 = Fluent UI ShimmeredDetailsList `SHIMMER_INITIAL_ITEMS = 10`
+ *(https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react/src/components/DetailsList/ShimmeredDetailsList.base.tsx)、
+ * AG Grid 37 loading rows 預設 10 列(https://www.ag-grid.com/react-data-grid/loading-rows/)、Material React Table v3 預設每頁 10 筆時 10 列
+ *(`Math.min(pageSize, 20)`,https://raw.githubusercontent.com/KevinVandy/material-react-table/v3/packages/material-react-table/src/hooks/useMRT_TableInstance.ts);
+ * Carbon DataTableSkeleton 預設 5(`rowCount`)。有分頁 / 有高度上限時不用這個數(見 renderLaneBody 的 loadingHeight)。
+ */
+const LOADING_SKELETON_ROWS = 10
+
 const unmountedSkeletonStyle = (
   cols: { id: string; getSize: () => number }[],
   resolvedWidths: Map<string, number>,
@@ -2227,7 +2244,7 @@ const DND_AUTO_SCROLL = { layoutShiftCompensation: false } as const
 function DataTableInner<TData extends RowData>(
   {
     columns, data, size = 'md', standardRowHeight, verticalAlign, getRowHasExtraContent, maxHeight: maxHeightProp,
-    overscan = 5, emptyState, enableHover = true, bordered,
+    overscan = 5, emptyState, loading = false, enableHover = true, bordered,
     estimateRowHeight, tableOptions, rowActions: rowActionsProp, cellErrors,
     pinnedLeftColumns: pinnedLeftColumnsProp, pinnedRightColumns: pinnedRightColumnsProp, inlineEdit = false,
     selection: selectionProp, defaultSelection, onSelectionChange,
@@ -2673,7 +2690,10 @@ function DataTableInner<TData extends RowData>(
   }, [columnSizingState, isResizingColumn, onColumnResize])
 
   const { rows } = table.getRowModel()
-  const isEmpty = rows.length === 0
+  // 載入中而且還沒有資料列(`loading`,BL-723):表身畫骨架、不畫空狀態;其餘照「有資料」畫(左右釘選面板、凍結線、欄寬),
+  // 所以載入完列換進來時表頭與欄位不動。有資料列時 `loading` 不改畫面(data-table.spec.md「十三、狀態處理職責邊界」)。
+  const loadingBody = loading && rows.length === 0
+  const isEmpty = rows.length === 0 && !loadingBody
 
   // L5 分頁:filter / data 縮小時 TanStack 不自動 clamp 當前頁(會停在空頁);對齊 MUI X 自動 clamp
   const pageCount = paginationEnabled ? table.getPageCount() : 0
@@ -6556,7 +6576,7 @@ function DataTableInner<TData extends RowData>(
     const list = useVirtual ? rowVirtualItems : rows.map((_, i) => ({ index: i, start: 0, size: 0 }))
     const vT = vScrollbarSpacer
     // 骨架帶:已掛載的列是連續一段,上帶 + 已掛載段 + 下帶 = 整個列區(見 unmountedSkeletonStyle 檔頭)
-    const bands: { key: string; top: number; height: number }[] = []
+    const bands: { key: string; top: number; height: number | string }[] = []
     if (useVirtual && rowVirtualItems.length > 0) {
       const total = virtualizer.getTotalSize()
       const first = rowVirtualItems[0]
@@ -6565,6 +6585,15 @@ function DataTableInner<TData extends RowData>(
       if (total > last.start + last.size) bands.push({ key: 'after', top: last.start + last.size, height: total - last.start - last.size })
     }
     const pitch = Math.max(1, Math.round(resolvedEstimate))
+    // 載入中(loadingBody,BL-723):整個列區一條骨架帶,高度照 data-table.spec.md「十三、狀態處理職責邊界」的列數規則 ——
+    // 有分頁 = 每頁筆數(有高度上限時不超過上限);有高度上限 = 剛好填滿上限(捲動盒的上限扣掉表頭與佔版面的橫向捲軸,同下方捲動盒 maxHeight 的算式);
+    // 都沒有 = LOADING_SKELETON_ROWS 列。填滿父層(isFillHeight)在量到格子之前先畫 LOADING_SKELETON_ROWS 列,量到後(bodyMaxHeight)填滿。
+    const rowsTall = (n: number) => n * pitch
+    const loadingHeight: number | string = !loadingBody ? 0
+      : isFillHeight ? (bodyMaxHeight != null ? Math.max(pitch, bodyMaxHeight - proxyInFlowH - agHeaderH) : rowsTall(LOADING_SKELETON_ROWS))
+        : paginationEnabled ? (hasHeightConstraint ? `min(${rowsTall(pageSizeState)}px, calc(${height} - ${proxyInFlowH}px))` : rowsTall(pageSizeState))
+          : hasHeightConstraint ? `calc(${height} - ${proxyInFlowH}px)` : rowsTall(LOADING_SKELETON_ROWS)
+    if (loadingBody) bands.push({ key: 'loading', top: 0, height: loadingHeight })
     // 這一區的骨架帶:每帶一個 <svg> = 列底線 + 兩個群組(資料欄 / 系統欄)。為什麼是這個結構 → unmountedSkeletonStyle 檔頭「結構上有三件事不能改」
     const skeletonBands = (cols: typeof leftCols) => {
       if (bands.length === 0) return null
@@ -6574,7 +6603,9 @@ function DataTableInner<TData extends RowData>(
           key={band.key}
           aria-hidden="true"
           data-row-shell-band={band.key}
-          className="absolute left-0 w-full"
+          // 載入中那一帶照 Skeleton 脈動(skeleton.tsx 同一組 class;只有一個元素、動的是透明度,合成器做,不重畫);
+          // 捲動時的上帶 / 下帶不脈動(skeleton.spec.md「A11y 預設」「動畫」的例外:一次很多格、只活幾十到幾百毫秒的佔位)
+          className={cn('absolute left-0 w-full', band.key === 'loading' && 'animate-pulse motion-reduce:animate-none')}
           style={{ top: band.top, height: band.height, pointerEvents: 'none', containerType: 'inline-size' as React.CSSProperties['containerType'] }}
         >
           <svg className="absolute inset-0 size-full" shapeRendering="crispEdges">
@@ -6608,7 +6639,9 @@ function DataTableInner<TData extends RowData>(
       </>
     )
     const body = (
-      <div ref={rowsContainerRef} role="rowgroup" data-datatable-rows="" className="relative flex" style={{ isolation: 'isolate', height: useVirtual ? virtualizer.getTotalSize() : undefined }}>
+      // 載入中這個 rowgroup 裡還沒有列(只有 aria-hidden 的骨架帶):標忙碌 = 「還沒有必要的子節點」是正在載入
+      //(WAI-ARIA 1.2 aria-busy;axe-core 4.11 aria-required-children 對 aria-busy="true" 的元素放行)
+      <div ref={rowsContainerRef} role="rowgroup" aria-busy={loadingBody || undefined} data-datatable-rows="" className="relative flex" style={{ isolation: 'isolate', height: useVirtual ? virtualizer.getTotalSize() : loadingBody ? loadingHeight : undefined }}>
         {hasLeft && (
           <div data-datatable-panel="left" className="dtStickyLane" style={{ position: 'sticky', left: 0, zIndex: 3, width: leftWidth, flex: '0 0 auto' }}>{panelRows('left', leftCols, L)}</div>
         )}
@@ -6894,6 +6927,8 @@ function DataTableInner<TData extends RowData>(
       // 非 spreadsheet 的表格維持 `table`:那裡儲存格不可聚焦,宣稱 grid 會讓 AT 進入
       // 它提供不了的互動模式(比宣稱 table 更糟)。
       role={spreadsheetMode ? 'grid' : 'table'} aria-rowcount={(paginationEnabled ? table.getPrePaginatedRowModel().rows.length : rows.length) + (isEmpty ? 2 : 1)}
+      // 載入中(loadingBody,BL-723):容器標忙碌、骨架帶 aria-hidden(skeleton.spec.md「A11y 預設」:loading region 的容器如 DataTable 設 aria-busy)
+      aria-busy={loadingBody || undefined}
       // Phase 9 Issue 12 fix(2026-05-10 codex 抓):**single tabIndex prop**,合併 selection
       // 跟 spreadsheet 兩 path。React 在 dup props 只 keep last 是 silent regression risk。
       tabIndex={enabled || spreadsheetMode ? 0 : undefined}
@@ -7771,7 +7806,8 @@ function DataTableInner<TData extends RowData>(
   // <Pagination> 完整形態;DataTable 只轉發 config + own TanStack state(controlled 消費:
   // page/pageSize 狀態在本層、定義在 Pagination)。
   const totalRowCount = paginationEnabled ? table.getPrePaginatedRowModel().rows.length : 0
-  const paginationBar = paginationEnabled && !isEmpty ? (
+  // 載入中還沒有資料列(loadingBody)時不畫:筆數還不知道,與空表同(BL-723)
+  const paginationBar = paginationEnabled && !isEmpty && !loadingBody ? (
     // 無條件 justify-end(2026-07-07 C16:原 paginationHasExtras 判斷式 = 平行重複 Pagination
     // 內部 hasExtras 拼寫,未來加 extra 必 drift)——完整形態 Pagination 自帶 w-full
     // justify-between,justify-end 對其為 no-op;純頁碼形態靠右 = 拍板 #6(shadcn justify-end /

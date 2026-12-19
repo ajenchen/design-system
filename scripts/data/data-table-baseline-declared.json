@@ -5060,6 +5060,26 @@
       "key": "stories|design-system-components-datatable-展示--column-visibility-panel-states",
       "change": "0.1.0-beta.168 ovsize 欄位顯示面板搜尋框 sm",
       "reason": "欄位顯示面板頂端的搜尋框由明寫 size=\"md\" 改成明寫 size=\"sm\"(data-table-column-visibility-panel.tsx):照 overlay-chrome-sizing.spec.md「Size canonical」表 Popover 列,與同面板底部按鈕同一檔;那個 md 沒有 user 原話出處(data-table.spec.md「欄位顯示面板的固定零件」標【AI 推導】),協調者 2026-12-18 依規格核對 ovsize r1 判本版修(價值閘 ①)。實量(基底 e8562c157 建置 → ovsize 包建置,同一台機器;本閘 --set=stories,stories-lg):元素 593 → 593、幾何 459、class 3(搜尋框 h-field-md → h-field-sm 等)、style 0、像素 -1(整頁高 1339.13 → 1327.13,三個面板各矮 4px,截圖尺寸不同無法逐像素比);另用臨時量具量:搜尋框外框 32 → 28、面板 351 → 347。寬鬆密度那一組(stories-lg)這則沒有表格、不在比對範圍"
+    },
+    {
+      "key": "stories|design-system-components-skeleton-展示--task-list-loading",
+      "change": "0.1.0-beta.168 BL-723 DataTable loading",
+      "reason": "【BL-723】Skeleton 的表格載入範例改用 DataTable 的 loading:原本塞假資料列、每格自己放 Skeleton(圓頭像、膠囊),現在表頭照欄位畫、表身是表格自己的骨架帶(色條 + 列底線、照 Skeleton 脈動),高度隨內容又沒分頁 → 10 列(原本 5 列)。實量(起點 8f36ac526 建置 → 這一包含 BL-723 的工作樹建置,同一台機器,2026-12-19):元素 254 → 173、幾何 40、class 31、style 14、像素 42834"
+    },
+    {
+      "key": "stories|design-system-components-skeleton-展示--table-row-loading",
+      "change": "0.1.0-beta.168 BL-723 DataTable loading",
+      "reason": "【BL-723】Skeleton 的表格載入範例改用 DataTable 的 loading:原本塞假資料列、每格自己放 Skeleton(圓頭像、膠囊),現在表頭照欄位畫、表身是表格自己的骨架帶(色條 + 列底線、照 Skeleton 脈動),高度隨內容又沒分頁 → 10 列(原本 4 列)。實量(起點 8f36ac526 建置 → 這一包含 BL-723 的工作樹建置,同一台機器,2026-12-19):元素 232 → 173、幾何 40、class 31、style 14、像素 49524"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計原則--empty-state-rule",
+      "change": "0.1.0-beta.168 BL-723 DataTable loading",
+      "reason": "【BL-723】設計原則「Loading / Error 不是 DataTable 的職責」改寫成「載入中交給 DataTable 的 loading,載入失敗在外層」,說明字變長多一行(頁高 539.72 → 555.31px),表格本身不變。實量(起點 8f36ac526 建置 → 這一包含 BL-723 的工作樹建置,同一台機器,2026-12-19):元素 172 → 172、幾何 9、class 0、style 0、像素 22655"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-設計原則--empty-state-rule",
+      "change": "0.1.0-beta.168 BL-723 DataTable loading",
+      "reason": "【BL-723】同標準密度那一則:原則標題與說明字改寫,說明字多一行(頁高 595.72 → 611.31px),表格本身不變。實量(起點 8f36ac526 建置 → 這一包含 BL-723 的工作樹建置,同一台機器,2026-12-19):元素 172 → 172、幾何 9、class 0、style 0、像素 22655"
     }
   ],
   "rewrites": [

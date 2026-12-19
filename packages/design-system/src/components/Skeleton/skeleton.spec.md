@@ -24,7 +24,7 @@ Skeleton 是**載入中的內容佔位符**——在資料載入完成前，用�
 
 ## 何時用
 
-- **初次載入資料的 list / table / card grid**：保留內容形狀讓使用者預期佈局
+- **初次載入資料的 list / table / card grid**：保留內容形狀讓使用者預期佈局(table = DataTable 的 `loading`,表頭與骨架由它照欄位畫,不在外層自己拼:`../DataTable/data-table.spec.md`「十三、狀態處理職責邊界」)
 - **非同步載入的 dashboard widget / chart**：資料抵達前保留既定版面區域，降低 cumulative layout shift
 - **內容切換後的短暫載入**：router 切換、tab 切換後的過渡狀態
 - **已知佈局結構的等待**：佈局固定 + 資料動態的場景

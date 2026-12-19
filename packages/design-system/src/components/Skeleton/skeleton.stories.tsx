@@ -2,8 +2,7 @@
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#AlignmentRule
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Skeleton } from './skeleton'
-import { DataTable, DataTableCellContent, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
-import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
 import '@/design-system/components/DataTable/column-types' // ColumnMeta declaration merging
 
 /**
@@ -45,68 +44,57 @@ export const UserProfileCard: Story = {
 }
 
 /* ── 任務列表載入 ──
-   任務列表本身就是一張 DataTable(編號 / 標題 / 狀態 / 負責人),載入時照下面「表格列載入」同一種做法:表頭可見、
-   每一格放形狀相同的 Skeleton(data-table.spec.md「狀態處理職責邊界」:無資料載入由 consumer 渲 Skeleton placeholder rows)。
+   任務列表本身就是一張 DataTable(編號 / 標題 / 狀態 / 負責人):載入中傳 `loading`,表頭照欄位畫、表身的骨架由 DataTable 畫
+   (data-table.spec.md「十三、狀態處理職責邊界」,2026-12-19 BL-723 起)。之前這裡塞 5 筆假資料、每格放 Skeleton —— 規格現在禁止:
+   外層的骨架拿不到真表格的欄位定義(勾選欄、操作欄),少一欄,資料到了表頭就往右跳。
    2026-10-27 前這裡是手畫的外框 + 分隔線 + 自訂列內距(稽核 L049:不是 DS 清單或 DataTable 的形狀)。 */
-interface TaskLoadingRow {
+interface TaskRow {
   id: string
+  key: string
+  title: string
+  status: string
+  assignee: string
 }
 
-const TASK_LOADING_ROWS: TaskLoadingRow[] = Array.from({ length: 5 }, (_, i) => ({ id: `task-loading-${i + 1}` }))
-
-const taskLoadingColumns: DataTableColumnDef<TaskLoadingRow>[] = [
-  { id: 'key', header: '編號', meta: { width: 110 }, cell: () => <Skeleton className="h-4 w-16" /> },
-  { id: 'title', header: '標題', meta: { width: 280 }, cell: () => <Skeleton className="h-4 w-56" /> },
-  // 比一行字高的骨架(24px)照真的 Tag / 頭像放進 `DataTableCellContent` + `ItemPrefix`(data-table.spec.md「十一之一」):
-  // 佔一行字的高、不把列撐高,載入列跟資料到了之後的列一樣高
-  { id: 'status', header: '狀態', meta: { width: 120 }, cell: () => <DataTableCellContent><ItemPrefix><Skeleton className="h-6 w-16 rounded-full" /></ItemPrefix></DataTableCellContent> },
-  { id: 'assignee', header: '負責人', meta: { width: 100 }, cell: () => <DataTableCellContent><ItemPrefix><Skeleton className="h-6 w-6 rounded-full" /></ItemPrefix></DataTableCellContent> },
+const taskColumns: DataTableColumnDef<TaskRow>[] = [
+  { accessorKey: 'key', header: '編號', meta: { width: 110 } },
+  { accessorKey: 'title', header: '標題', meta: { width: 280 } },
+  { accessorKey: 'status', header: '狀態', meta: { width: 120 } },
+  { accessorKey: 'assignee', header: '負責人', meta: { width: 100 } },
 ]
 
 export const TaskListLoading: Story = {
   name: '任務列表載入',
   render: () => (
-    <div aria-busy="true" className="max-w-2xl">
-      <DataTable columns={taskLoadingColumns} data={TASK_LOADING_ROWS} getRowId={(r) => r.id} maxHeight="none" />
+    <div className="max-w-2xl">
+      <DataTable columns={taskColumns} data={[]} loading getRowId={(r) => r.id} maxHeight="none" />
     </div>
   ),
 }
 
 /* ── 表格列載入 ──
-   消費真 <DataTable>(per data-table.spec.md「狀態處理職責邊界」:DataTable 禁內建 loading prop,
-   無資料載入由 consumer 渲 Skeleton placeholder rows;對齊 MUI X `noRowsVariant=skeleton` /
-   Carbon DataTableSkeleton「header 可見 + body cell skeleton」派)。
-   Columns 不設 meta.type → 走 consumer 自訂 cell 渲 Skeleton(meta.type 命中 registry 會繞過自訂 cell)。 */
-interface LoadingRow {
+   消費真 <DataTable> 的 `loading`(data-table.spec.md「十三、狀態處理職責邊界」):表頭可見、表身骨架、容器的 aria-busy 由 DataTable 自己標;
+   對齊 MUI X `noRowsVariant=skeleton` / Carbon DataTableSkeleton「header 可見 + body skeleton」派。高度隨內容又沒分頁 → 骨架 10 列。 */
+interface TransactionRow {
   id: string
+  txn: string
+  amount: number
+  customer: string
+  date: string
 }
 
-const LOADING_ROWS: LoadingRow[] = Array.from({ length: 4 }, (_, i) => ({ id: `loading-${i + 1}` }))
-
-const loadingColumns: DataTableColumnDef<LoadingRow>[] = [
-  { id: 'txn', header: '交易編號', meta: { width: 160 }, cell: () => <Skeleton className="h-4 w-28" /> },
-  { id: 'amount', header: '金額', meta: { width: 110, align: 'right' }, cell: () => <Skeleton className="h-4 w-16" /> },
-  {
-    id: 'customer',
-    header: '客戶',
-    meta: { width: 200 },
-    cell: () => (
-      // 頭像骨架(24px)放進 `ItemPrefix`、名稱骨架跟在後面(`DataTableCellContent` 自帶 gap-2,data-table.spec.md「十一之一」)。
-      // 名稱骨架是 16px 的塊、不是一行字(字靠行高落在第一行中線,塊不會)→ 這一格只有一行,整塊置中讓它對齊頭像與第一行中線
-      <DataTableCellContent className="items-center">
-        <ItemPrefix><Skeleton className="h-6 w-6 rounded-full" /></ItemPrefix>
-        <Skeleton className="h-4 w-24" />
-      </DataTableCellContent>
-    ),
-  },
-  { id: 'date', header: '日期', meta: { width: 130 }, cell: () => <Skeleton className="h-4 w-20" /> },
+const transactionColumns: DataTableColumnDef<TransactionRow>[] = [
+  { accessorKey: 'txn', header: '交易編號', meta: { width: 160 } },
+  { accessorKey: 'amount', header: '金額', meta: { width: 110, align: 'right' } },
+  { accessorKey: 'customer', header: '客戶', meta: { width: 200 } },
+  { accessorKey: 'date', header: '日期', meta: { width: 130 } },
 ]
 
 export const TableRowLoading: Story = {
   name: '表格列載入',
   render: () => (
-    <div aria-busy="true" className="max-w-3xl">
-      <DataTable columns={loadingColumns} data={LOADING_ROWS} getRowId={(r) => r.id} maxHeight="none" />
+    <div className="max-w-3xl">
+      <DataTable columns={transactionColumns} data={[]} loading getRowId={(r) => r.id} maxHeight="none" />
     </div>
   ),
 }

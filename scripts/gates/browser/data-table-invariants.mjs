@@ -14,6 +14,9 @@
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一帶只能有一個 `<svg>`、線自己不帶 `transform`」 sha:a57ec1121be8
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」 sha:6176fe88b1f8
 // @implements-reviewed 2026-12-19: 上面兩條是這一版(BL-731)新宣告 —— S1 讀原始碼(函式體的 transform 只有兩個群組位移、<line> 不帶 transform)並量畫面(一帶一個 <svg>、線的 computed transform 是 none、每根色條的位置與寬對得上欄),守「一帶只能有一個 `<svg>`、線自己不帶 `transform`」;I28 量列區釘選面板的 background-image 是 none、實底上面疊的層數與顏色與表頭相同,守「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「表頭照 columns 照常畫(勾選欄、操作欄、釘選、欄寬與載入完相同,載入前後每一欄的位置不變;資料多到長出佔版面的直捲軸時照常讓出捲軸寬,同任何一張表長出捲軸)、表身畫骨架(未掛載區那一套圖案,`data-table.tsx` `unmountedSkeletonStyle`;照 `Skeleton` 脈動)、不出 Empty、不畫分頁列(筆數還不知道)、表格根節點 `aria-busy`、骨架 `aria-hidden`」 sha:fce088f0649c
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「骨架高度 = 有分頁:每頁筆數那麼多列」 sha:fce088f0649c
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「有高度上限:剛好填滿」 sha:fce088f0649c
 // DataTable invariants test — 守 spec.md L4「不變條件」5 條:
 //   (1) cell width = column width(跟 padding/state/mode 無關)
 //   (2) display↔edit cell width 0 delta
@@ -6080,6 +6083,117 @@ for (const [label, r, c, kind] of [
     const atMax = await measureEmpty()
     record('I41', `捲到最右(${atMax.scrollLeft} / ${atMax.maxScroll}px)Empty 仍在可見寬中央(中心差 ${atMax.delta}px,≤ 1)`,
       !atMax.err && atMax.scrollLeft >= atMax.maxScroll - 1 && atMax.scrollLeft > 40 && Math.abs(atMax.delta) <= 1, JSON.stringify(atMax))
+  }
+}
+
+// ── I61:載入中(`loading`,2026-12-19 BL-723)—— 表頭照欄位照常畫、表身是骨架,載入前後每一欄的位置不變 ──────────────────────
+// 要保證的性質(逐字,data-table.spec.md「十三、狀態處理職責邊界」):還沒有資料列時傳 loading,表頭照 columns 照常畫
+// (勾選欄、操作欄、釘選、欄寬與載入完相同,載入前後每一欄的位置不變)、表身畫骨架、不出 Empty、不畫分頁列、根節點 aria-busy、骨架 aria-hidden;
+// 骨架高度:有高度上限剛好填滿、有分頁每頁筆數那麼多列。
+// 量法:story = 展示 / 載入中。前兩格同一份設定(勾選欄 + 左釘選訂單編號 + ⋮ 操作欄、maxHeight 240),只差 data / loading。
+// 表頭:逐格量每一個 columnheader,再加三個表頭面板本身(⋮ 操作欄在右面板裡不是 columnheader,是一塊照各列操作鈕量寬的隱形佔位,
+// 只能從右面板的寬看出它在不在、寬對不對)的寬與位置(左 / 中兩區量到表格外框左緣的距離;右面板量到「外框右緣 − 直捲軸寬」的距離),
+// 兩格逐一比(差 ≤ 0.5px、格數與順序相同)。
+// **在「捲軸不佔版面」的幾何下比**(macOS 預設 overlay 捲軸;URL 帶 `i61overlay` 時開頁前注入三種代理 / 探針的 `::-webkit-scrollbar{width:0}`):
+// 載入完那一格 12 列、超過上限,傳統捲軸機器上會長出直捲軸 —— 欄寬分配的可用寬扣掉捲軸(`resolvedWidths` 取 `centerBodyWidth`)、右釘選區讓出捲軸寬,
+// 這是任何一張表長出捲軸都會有的位移(AG Grid 37 `updatePinnedColumnStickyOffsets` 同),不是載入中造成的,不得混進比較。
+// 前置會驗兩格的直捲軸寬都是 0(注入真的生效),否則比較不公平 → 紅(儀器失效,不是放行)。其餘各條在預設(傳統捲軸)幾何下量。
+// 比對函式 `i61HeaderDiff` 獨立成具名函式;對照組直接抽本段原文跑(把載入中那一格的勾選欄拿掉 = 產品端自畫骨架少了系統欄,必須紅;交接夾 bl723/i61-harness.mjs)。
+function i61HeaderDiff(a, b) {
+  if (!a?.length || !b?.length) return { ok: false, why: `表頭量不到(載入中 ${a?.length ?? 0} 格、載入完 ${b?.length ?? 0} 格)` }
+  if (a.length !== b.length) return { ok: false, why: `表頭格數不同(載入中 ${a.length}:${a.map((c) => c.key).join('|')};載入完 ${b.length}:${b.map((c) => c.key).join('|')})` }
+  const bad = a.map((c, i) => ({ i, key: c.key, keyB: b[i].key, lane: c.lane, laneB: b[i].lane, dx: Math.round((c.x - b[i].x) * 100) / 100, dw: Math.round((c.w - b[i].w) * 100) / 100 }))
+    .filter((d) => d.key !== d.keyB || d.lane !== d.laneB || Math.abs(d.dx) > 0.5 || Math.abs(d.dw) > 0.5)
+  return bad.length ? { ok: false, why: `位置不同 ${bad.length} 格:${JSON.stringify(bad.slice(0, 4))}` } : { ok: true, why: `${a.length} 格位置相同` }
+}
+/** 頁面裡執行(不得引用外層變數):三張表的表頭格與表身狀態。 */
+function i61Measure() {
+  const outerOf = (sel) => document.querySelector(`${sel} [data-data-table-outer]`)
+  const vTOf = (root) => parseFloat(root?.querySelector('[style*="--table-vscroll-w"]')?.style.getPropertyValue('--table-vscroll-w') ?? 'NaN')
+  const header = (root) => {
+    if (!root) return null
+    const o = root.getBoundingClientRect()
+    const vT = vTOf(root)
+    const at = (el, lane, key) => {
+      const r = el.getBoundingClientRect()
+      return { key, lane, x: lane === 'right' ? (o.right - vT) - r.right : r.left - o.left, w: r.width }
+    }
+    // 只量畫得出來的格:display:none 的格子還在 DOM 裡,但使用者看不到它,不算在表頭裡(否則少一欄也比得出「格數相同」)
+    const shown = (el) => el.getClientRects().length > 0
+    return [...root.querySelectorAll('[data-datatable-header-panel]')].filter(shown).flatMap((panel) => {
+      const lane = panel.getAttribute('data-datatable-header-panel')
+      return [at(panel, lane, `panel:${lane}`), ...[...panel.querySelectorAll('[role="columnheader"]')].filter(shown).map((el) => {
+        const text = el.textContent.trim()
+        return at(el, lane, text || (el.querySelector('[role="checkbox"]') ? 'select' : `empty@${lane}`))
+      })]
+    })
+  }
+  const body = (root) => {
+    if (!root) return null
+    const sc = root.querySelector('[data-datatable-hscroll]')
+    const rows = root.querySelector('[data-datatable-rows]')
+    const hdr = root.querySelector('.dtHeaderRowGroup')
+    const bands = [...root.querySelectorAll('[data-row-shell-band="loading"]')]
+    const r2 = (n) => Math.round(n * 100) / 100
+    return {
+      vT: vTOf(root),
+      busy: root.getAttribute('aria-busy'), rowsBusy: rows?.getAttribute('aria-busy') ?? null,
+      empty: root.querySelectorAll('[data-datatable-empty]').length,
+      dataRows: root.querySelectorAll('[data-datatable-rows] [data-datatable-panel="center"] [role="row"][data-row-index]').length,
+      bands: bands.length, bandsHidden: bands.every((b) => b.getAttribute('aria-hidden') === 'true'),
+      bandPanels: bands.map((b) => b.closest('[data-datatable-panel]')?.getAttribute('data-datatable-panel')).join(','),
+      bandH: bands.map((b) => r2(b.getBoundingClientRect().height)),
+      bandAnim: bands.map((b) => getComputedStyle(b).animationName).join(','),
+      rowsH: rows ? r2(rows.getBoundingClientRect().height) : null,
+      viewH: sc && hdr ? r2(sc.clientHeight - hdr.offsetHeight) : null,
+      pagerBars: root.parentElement?.querySelectorAll('[data-layout-region="control-row"]').length ?? 0,
+      rowH: root.querySelector('[data-datatable-panel="center"] [role="row"][data-row-index]')?.getBoundingClientRect().height ?? null,
+    }
+  }
+  const loading = outerOf('[data-datatable-loading-pair="loading"]')
+  const loaded = outerOf('[data-datatable-loading-pair="loaded"]')
+  const paged = [...document.querySelectorAll('[data-data-table-outer]')].find((r) => !r.closest('[data-datatable-loading-pair]')) ?? null
+  return { headLoading: header(loading), headLoaded: header(loaded), loading: body(loading), loaded: body(loaded), paged: body(paged) }
+}
+{
+  const STORY_LOADING = `${BASE}/iframe.html?id=design-system-components-datatable-展示--loading&viewMode=story`
+  const READY = '[data-datatable-loading-pair="loaded"] [role="row"][data-row-index]'
+  await page.addInitScript(() => {
+    if (!new URLSearchParams(location.search).has('i61overlay')) return
+    const s = document.createElement('style')
+    s.textContent = '.dtScrollbarProbe::-webkit-scrollbar,[data-datatable-vscroll-proxy]::-webkit-scrollbar,[data-datatable-hscroll-proxy]::-webkit-scrollbar{width:0;height:0}'
+    // 開頁腳本跑的時候文件可能還沒有根節點(實測:直接 documentElement.appendChild 拋 null)→ 等根節點出現再掛
+    const add = () => (document.head ?? document.documentElement).appendChild(s)
+    if (document.documentElement) add()
+    else new MutationObserver((_, ob) => { if (document.documentElement) { ob.disconnect(); add() } }).observe(document, { childList: true })
+  })
+  // (1)捲軸不佔版面的幾何:表頭逐格比
+  await loadStory(`${STORY_LOADING}&i61overlay=1`, READY)
+  await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
+  const o = await page.evaluate(i61Measure)
+  // (2)預設幾何(這台的傳統捲軸):其餘各條
+  await loadStory(STORY_LOADING, READY)
+  await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
+  const m = await page.evaluate(i61Measure)
+  if (!o.loading || !o.loaded || !m.loading || !m.loaded || !m.paged) record('I61', '載入中:三張表都量得到(否則以下斷言空轉)', false, JSON.stringify({ o, m }).slice(0, 400))
+  else {
+    const d = i61HeaderDiff(o.headLoading, o.headLoaded)
+    const rightW = (h) => h.find((c) => c.key === 'panel:right')?.w ?? 0
+    record('I61', `前置:載入完那一格真的有資料列(${o.loaded.dataRows} 列);表頭有勾選欄、左釘選區、右釘選區(⋮ 操作欄,寬 ${rightW(o.headLoaded)}px);兩格直捲軸寬都是 0(捲軸不佔版面的幾何真的生效)`,
+      o.loaded.dataRows > 0 && o.headLoaded.some((c) => c.key === 'select') && o.headLoaded.some((c) => c.key === 'panel:left') && rightW(o.headLoaded) > 0 && o.loading.vT === 0 && o.loaded.vT === 0,
+      JSON.stringify({ head: o.headLoaded.map((c) => `${c.key}@${c.lane}:${Math.round(c.w)}`), vT: [o.loading.vT, o.loaded.vT] }))
+    record('I61', `載入中與載入完,表頭每一格與三個表頭面板的寬與位置相同(含勾選欄、左釘選欄、右側 ⋮ 操作欄;${d.why})`, d.ok, d.why)
+    const keysA = (m.headLoading ?? []).map((c) => `${c.key}@${c.lane}`).join('|'), keysB = (m.headLoaded ?? []).map((c) => `${c.key}@${c.lane}`).join('|')
+    record('I61', `傳統捲軸幾何下,載入中與載入完的表頭欄位與順序相同(直捲軸寬 ${m.loading.vT} / ${m.loaded.vT}px)`, keysA !== '' && keysA === keysB, `${keysA} ≠ ${keysB}`)
+    record('I61', '載入中:沒有空狀態、沒有資料列,根節點與列容器都標 aria-busy', m.loading.empty === 0 && m.loading.dataRows === 0 && m.loading.busy === 'true' && m.loading.rowsBusy === 'true', JSON.stringify(m.loading))
+    record('I61', `載入中:左 / 中 / 右三個面板各一條骨架帶、都 aria-hidden、照 Skeleton 脈動(${m.loading.bandPanels};${m.loading.bandAnim})`,
+      m.loading.bands === 3 && m.loading.bandPanels === 'left,center,right' && m.loading.bandsHidden && m.loading.bandAnim.split(',').every((a) => a && a !== 'none'), JSON.stringify(m.loading))
+    record('I61', `載入中:骨架剛好填滿高度上限(三條帶 ${m.loading.bandH.join(' / ')}、列區 ${m.loading.rowsH}、可視 ${m.loading.viewH}px,差 ≤ 1)`,
+      m.loading.bandH.length === 3 && m.loading.bandH.every((h) => Math.abs(h - m.loading.viewH) <= 1) && Math.abs(m.loading.rowsH - m.loading.viewH) <= 1 && m.loading.viewH > 100, JSON.stringify(m.loading))
+    record('I61', '載入完:不再標 aria-busy、沒有載入中的骨架帶', m.loaded.busy === null && m.loaded.rowsBusy === null && m.loaded.bands === 0, JSON.stringify(m.loaded))
+    const rowH = m.loaded.rowH
+    record('I61', `分頁的表格載入中:骨架 = 每頁 10 筆那麼高(帶 ${m.paged.bandH[0]}px = 10 × 列高 ${rowH}px,差 ≤ 1)、沒有分頁列、沒有空狀態`,
+      m.paged.bands === 1 && rowH > 0 && Math.abs(m.paged.bandH[0] - 10 * rowH) <= 1 && m.paged.pagerBars === 0 && m.paged.empty === 0, JSON.stringify({ ...m.paged, rowH }))
   }
 }
 
