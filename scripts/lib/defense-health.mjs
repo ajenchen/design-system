@@ -66,6 +66,7 @@ import { createGitPathReader } from './git-path-at-rev.mjs'
 import { PLACE_LABEL, PLACEMENT_BLIND, placementFindings } from './check-placement.mjs'
 // release-orchestrator.mjs 從這裡一併匯入(不在它檔頭另加一行:那支檔被其他檔以行號引用,加行會讓引用移位)
 export { readFailureClassCoverage } from './failure-class-coverage.mjs'
+export { parseCandidateRecord } from './consumer-exemptions.mjs'
 
 /** 排程連續幾次沒綠就升級成必處理。@value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:151 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)」 */
 export const DEFENSE_ESCALATE_NON_GREEN_STREAK = 2

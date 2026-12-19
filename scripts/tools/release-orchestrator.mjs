@@ -22,7 +22,7 @@ import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, se
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
 import { classifyFullSuite, expectedCiJobNames, readBaseCiEvidence as readBaseCiEvidenceVia, runIsFullSuiteGreen, skippableJobs } from '../lib/ci-full-suite.mjs'
 import { fullOutputRequested, summarizeReleaseReport, writeFullOutput } from '../lib/output-summary.mjs'
-import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, mainFolderGitDir, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readLocalHookLatency, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readJobPages } from '../lib/defense-health.mjs'
+import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, mainFolderGitDir, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readLocalHookLatency, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readJobPages, parseCandidateRecord } from '../lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, resolve, join } from 'node:path'
@@ -1351,16 +1351,19 @@ export function productCandidateCoverage({ awaiting, receipts = [], currentDiges
   if (state !== 'awaited') return { required: true, stop: true, state, reason: awaiting?.reason ?? '判不出這一版有沒有產品在等', consumerReports: awaiting?.consumerReports ?? [], consumers: [] }
   const consumers = awaiting.consumers.map((entry) => {
     const receipt = (Array.isArray(receipts) ? receipts : []).find((item) => item?.consumer === entry.repository) ?? null
-    return { repository: entry.repository, ref: entry.ref, waitsFor: entry.waitsFor ?? [], receipt, problems: productCandidateReceiptProblems(receipt, { currentDigest, modeIds, digestAlgorithm }) }
+    // 產品自己的執行紀錄(G-30 (2)):收據有附 = 'received';結果照回報手打的舊收據 = 'not-received'(照實印,不擋合併);沒有收據 = null
+    const productRecord = receipt ? (receipt.source === 'product-record' ? 'received' : 'not-received') : null
+    return { repository: entry.repository, ref: entry.ref, waitsFor: entry.waitsFor ?? [], receipt, productRecord, problems: productCandidateReceiptProblems(receipt, { currentDigest, modeIds, digestAlgorithm }) }
   })
   const stop = consumers.some((item) => item.problems.length > 0)
+  const typed = consumers.filter((item) => item.productRecord === 'not-received').map((item) => item.repository)
   return {
     required: true,
     stop,
     state: stop ? 'unverified' : 'verified',
     reason: stop
       ? consumers.filter((item) => item.problems.length).map((item) => `${item.repository}:${item.problems.join(';')}`).join(' / ')
-      : `${consumers.map((item) => item.repository).join(' / ')} 驗過的候選就是要發的內容,每一格都 pass`,
+      : `${consumers.map((item) => item.repository).join(' / ')} 驗過的候選就是要發的內容,每一格都 pass${typed.length ? `(${typed.join(' / ')} 產品自己的執行紀錄:沒收到,結果照回報手打)` : ''}`,
     consumers,
   }
 }
@@ -1392,9 +1395,12 @@ export function normalizeSha512(value) {
  * 寫一份候選驗證收據(`npm run release:candidate`)。run / artifacts = GitHub 讀回的 run 與它的 artifact 清單(識別字串從來源取,不手打;M32)。
  * 驗:run 是本 repo CI workflow 的 pull_request run、artifact 在而且沒過期、每一格都有結果、ref 有寫、本機算得出候選 commit 的出貨內容指紋。
  * 結果可以是 fail(照實記,合併前照樣擋);要過合併前那一道,每一格都要 pass。
+ * records = 產品自己的候選驗證執行紀錄原文(--record 讀的檔;G-30 (2),parseCandidateRecord 解析):有附 → 每一格的結果由紀錄現算,
+ * 同時給了 --result 就要一致,紀錄裡沒量到(skipped / 儀器失效 / 缺回合)的格不收;收據記 source: 'product-record' 與紀錄原文的 sha256。
+ * 沒附 → 照舊 source: 'manual-agent'(結果照回報手打),release:status 照實印「產品自己的執行紀錄:沒收到」。
  */
 export function writeProductCandidateReceipt({
-  workflow, version, consumer, ciRun, artifacts, sha512 = [], results = {}, ref,
+  workflow, version, consumer, ciRun, artifacts, sha512 = [], results = {}, ref, records = null,
   digestFor = releaseContentDigest, modeIds = MODE_IDS, now = new Date(),
 } = {}) {
   const policy = workflow?.productCandidateVerification
@@ -1420,6 +1426,15 @@ export function writeProductCandidateReceipt({
     invariant(verdict === 'pass' || verdict === 'fail', `--result ${mode}=${verdict}:結果只有 pass / fail`)
     normalized[mode] = verdict
   }
+  const record = records === null ? null : parseCandidateRecord(records, { modeIds })
+  if (record) {
+    invariant(record.problems.length === 0, `--record 產品的執行紀錄讀不懂,不收:${record.problems.join(';')}`)
+    invariant(record.missing.length === 0, `--record 產品的執行紀錄裡有沒量到的格(不算通過,也不收):${record.missing.map((item) => item.why).join(';')}`)
+    for (const [mode, verdict] of Object.entries(normalized)) {
+      invariant(verdict === record.results[mode], `--result ${mode}=${verdict} 與產品的執行紀錄(${record.results[mode]})不一致,不收 —— 以紀錄為準,或拿掉 --result`)
+    }
+    Object.assign(normalized, record.results)
+  }
   const missing = modeIds.filter((mode) => !Object.hasOwn(normalized, mode))
   invariant(missing.length === 0, `缺 ${missing.join(' / ')} 的結果(--result <格>=pass|fail;產品要跑的格 = scripts/lib/registry-install-verification.mjs MODE_IDS)`)
   const digest = digestFor(ciRun.head_sha)
@@ -1441,7 +1456,8 @@ export function writeProductCandidateReceipt({
     },
     results: normalized,
     ref: ref.trim(),
-    source: 'manual-agent',
+    source: record ? 'product-record' : 'manual-agent',
+    ...(record ? { record: { sha256: record.sha256, rows: record.rows } } : {}),
     recordedAt: now.toISOString(),
   }
   const dir = productCandidateDir(workflow)
@@ -1471,17 +1487,20 @@ export function readProductCandidateState(workflow, { version, headSha }) {
 /** release:status / AWAITING_PRODUCT_CANDIDATE_VERIFICATION 印的那幾行(純函式)。 */
 export function formatProductCandidateLines(state, { modeIds = MODE_IDS } = {}) {
   if (!state) return []
-  const how = `npm run release:candidate -- --run <PR CI run id> --sha512 <產品裝的 tgz sha512> ${modeIds.map((mode) => `--result ${mode}=pass`).join(' ')} --ref "<產品回報的出處>"`
+  const how = `npm run release:candidate -- --run <PR CI run id> --sha512 <產品裝的 tgz sha512> --record <產品附回的 verify-registry-install 輸出檔> --ref "<產品回報的出處>"(產品沒附輸出才改用 ${modeIds.map((mode) => `--result ${mode}=pass`).join(' ')},收據會記成照回報手打)`
+  const recordLines = (state.consumers ?? []).filter((item) => item.productRecord === 'not-received')
+    .map((item) => `      ⓘ ${item.repository}:產品自己的執行紀錄:沒收到(結果照回報手打;產品附回 verify-registry-install 的輸出後用 --record 重記)`)
   if (!state.required) return [`   ⓘ 產品候選驗證:不要求(${state.reason})`]
   if (state.state === 'undeclared') {
     return [`   🔴 產品候選驗證:${state.reason}`,
       `      處理:在帳本這一節寫 productAwaiting —— 有產品在等:[{ "repository": "<owner/repo>", "ref": "<依據>", "waitsFor": [${(state.consumerReports ?? []).map((id) => `"${id}"`).join(', ')}] }];沒有:[{ "none": "<理由>" }](協調者草稿 dsChanges 的 section productAwaiting)`]
   }
   if (state.state !== 'verified' && state.state !== 'unverified') return [`   🔴 產品候選驗證:${state.reason}`]
-  if (!state.stop) return [`   ✓ 產品候選驗證:${state.reason}`]
+  if (!state.stop) return [`   ✓ 產品候選驗證:${state.reason}`, ...recordLines]
   return [`   🔔 產品候選驗證(擁有者要求:產品在等的版本,發布前先給候選版,產品跑過它發版要跑的檢查才發):`,
     ...state.consumers.filter((item) => item.problems.length).map((item) => `      ${item.repository}(依據 ${item.ref}):${item.problems.join(';')}`),
-    `      要附:候選 PR CI run id、artifact(release-candidate)、產品裝的 tarball sha512、產品回報的每一格結果(${modeIds.join(' / ')})→ ${how}`]
+    ...recordLines,
+    `      要附:候選 PR CI run id、artifact(release-candidate)、產品裝的 tarball sha512、產品自己的執行紀錄(每一格 ${modeIds.join(' / ')} 的結果)→ ${how}`]
 }
 
 export function previewUrls(workflow, observation) {
@@ -6131,7 +6150,7 @@ export function parseCandidateFlags(flags) {
   for (let index = 0; index < flags.length; index += 1) {
     const flag = flags[index]
     const value = flags[index + 1]
-    invariant(['--run', '--sha512', '--result', '--ref', '--consumer'].includes(flag), `candidate 不認得 ${flag}(只有 --run / --sha512 / --result / --ref / --consumer)`)
+    invariant(['--run', '--sha512', '--result', '--record', '--ref', '--consumer'].includes(flag), `candidate 不認得 ${flag}(只有 --run / --sha512 / --result / --record / --ref / --consumer)`)
     invariant(typeof value === 'string' && !value.startsWith('--'), `${flag} 後面要接值`)
     index += 1
     if (flag === '--run') { invariant(/^\d+$/.test(value), `--run 要是數字(PR CI 的 run id),實得 ${value}`); options.runId = Number(value) }
@@ -6141,7 +6160,8 @@ export function parseCandidateFlags(flags) {
       invariant(match, `--result 要寫成 <格>=pass|fail,實得 ${value}`)
       invariant(!Object.hasOwn(options.results, match[1]), `--result ${match[1]} 給了兩次`)
       options.results[match[1]] = match[2]
-    } else if (flag === '--ref') options.ref = value
+    } else if (flag === '--record') (options.records ??= []).push(value)
+    else if (flag === '--ref') options.ref = value
     else options.consumer = value
   }
   invariant(options.runId, 'candidate 要 --run <PR CI run id>')
@@ -6162,7 +6182,12 @@ function recordProductCandidate(options) {
   }
   const ciRun = ghJson(['api', `repos/${repository}/actions/runs/${options.runId}`])
   const artifacts = ghJson(['api', `repos/${repository}/actions/runs/${options.runId}/artifacts?per_page=100`])
-  const receipt = writeProductCandidateReceipt({ workflow, version, consumer, ciRun, artifacts, sha512: options.sha512, results: options.results, ref: options.ref })
+  // --record = 產品附回的 verify-registry-install 輸出檔(原樣;G-30 (2)),讀檔原文交給收據寫入端解析
+  const records = options.records ? options.records.map((path) => {
+    invariant(existsSync(path), `--record ${path} 不存在`)
+    return readFileSync(path, 'utf8')
+  }) : null
+  const receipt = writeProductCandidateReceipt({ workflow, version, consumer, ciRun, artifacts, sha512: options.sha512, results: options.results, ref: options.ref, records })
   console.log(JSON.stringify({ status: 'PRODUCT_CANDIDATE_RECORDED', receiptDir: productCandidateDir(workflow), ...receipt }, null, 2))
 }
 

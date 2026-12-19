@@ -125,13 +125,27 @@ npm run --silent governance:check -- --json > governance-check-receipt.json
   downstream report). Do not commit it here; it is a snapshot of one run. A non-zero exit still writes
   the receipt: blocked findings are part of what the ledger counts.
 - It holds `evidence.contentDebt.blockedByCheck` (blocked files and report lines per check, recorded
-  debt included), `evidence.exemptions` (file, line, marker and reason of every exemption) and `timing`
-  (total and per-check milliseconds). Besides those paths and reasons it carries no source text and no
-  credentials.
+  debt included), `evidence.exemptions` (file, line, marker and reason of every exemption),
+  `evidence.contentDebt.registrations` (who recorded each debt and why) and `timing` (total and
+  per-check milliseconds). It also carries source text: every blocked finding in `diagnostics[].evidence`
+  quotes the check's report as written, and those reports quote the blocked source lines (only this
+  repository's absolute path is replaced). Nothing in `governance:check` removes secrets from those
+  lines, so read the file before you attach it; if a quoted line holds a key, token or password, take it
+  out of the source first and run the command again.
 - If an earlier blocker stopped the replay (`evidence.staticReplay.skippedForPreexistingBlocker: true`),
   the design system records that run as not measured, not as zero; send the next run after fixing it.
 - When you later find a drift that a shipped check should have blocked, name the file and line and the
   check in the same report; the design system records it against that check.
+
+When the design system hands you a release candidate to verify before it publishes (a version this
+repository waits for), attach the complete output of `node scripts/verify-registry-install.mjs
+--candidate=<candidate tgz>` unchanged, as the file or the CI log — not a summary and not "all green".
+The design system reads its machine line, `REGISTRY-INSTALL-RESULT [...]` (one entry per network
+mode and round), and records the candidate from it with `npm run release:candidate -- --record <file>`;
+a malformed or missing line is named and the record is refused. A round that printed `skipped`, or an
+`instrument` failure, is recorded as not measured, not as passed: fix it and send the next run. A
+report without that output can still be recorded by hand, and the design system's release status then
+shows "產品自己的執行紀錄:沒收到" for it.
 
 ## Fleet onboarding
 

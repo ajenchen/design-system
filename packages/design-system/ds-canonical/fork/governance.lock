@@ -3799,7 +3799,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.json",
-      "sha256": "656a442dc60b14d8d69fa51aac4693ed1dc72a1446f16d7924003214ea291d24",
+      "sha256": "846d3c12e5bcdab2655e092617a4c0e6a60ddf9c2fd7efa8f01b9bf1ccbc2303",
       "source": "packages/design-system/src/tokens/utility-registry.json",
       "classification": null,
       "destination": null

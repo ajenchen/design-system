@@ -1365,7 +1365,7 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "df2ce184a869d61796430bacd9a2f0d135473256e69b92011453f18a81994d96",
+      "sha256": "47545ae02588ec504a8554adce60f9a14c8fa5fcc8b0cc4e131a6efddabad67a",
       "mode": "644"
     },
     {
@@ -1445,7 +1445,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "810404bab0a27d0fd8a74fcbf5f34a366ad06d7100c95a3067a58cd27bc9ce3e",
+      "sha256": "e8dd02ee09171dd908f101057323bd021e8bb3fd1ac3f7fde59e0ad039e127cf",
       "mode": "644"
     },
     {

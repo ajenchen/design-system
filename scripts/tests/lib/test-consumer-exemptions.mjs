@@ -18,6 +18,7 @@ import {
   formatConsumerLedgerLines,
   formatLedger,
   markerOwners,
+  parseCandidateRecord,
   readConsumerLedger,
   readConsumerReturns,
   receiptProblems,
@@ -25,6 +26,8 @@ import {
   templateJobTimeoutMinutes,
   triageProblems,
 } from '../../lib/consumer-exemptions.mjs'
+import { RESULT_MARKER } from '../../lib/registry-install-runner.mjs'
+import { MODE_IDS, ROUNDS } from '../../lib/registry-install-verification.mjs'
 
 const report = ({ skipped = false, blocked = { 'PostToolUse:check_layout_space_magic_numbers.sh': { cells: 2, lines: 5 } }, timing = true } = {}) => ({
   schemaVersion: 1,
@@ -173,4 +176,61 @@ test('release:status 的那幾行:repo 現況讀得到、沒收據印「沒收�
   if (reading.ledger.status === 'not-received') assert.match(lines.join('\n'), /沒收到/)
   assert.deepEqual(formatConsumerLedgerLines(undefined), [])
   assert.match(formatConsumerLedgerLines({ error: 'boom' })[0], /量不到\(boom/)
+})
+
+// ── G-30 (2):產品自己的候選驗證執行紀錄(verify-registry-install 的輸出原樣附回)──
+// 兩面:每個回合 green → pass;任一 red → fail;skipped / 儀器失效 / 缺回合 → 沒量到(不算 pass);形狀不對逐條指名。
+const recordLine = (rows, prefix = '') => `${prefix}${RESULT_MARKER}${JSON.stringify(rows)}`
+const cells = (overrides = {}) => MODE_IDS.flatMap((mode) => ROUNDS.map((round) => ({ cell: `${mode}/${round}`, result: overrides[`${mode}/${round}`] ?? 'green', failures: 0, checks: 3 })))
+
+test('候選執行紀錄:每格 green = pass、任一 red = fail;CI log 前面帶時間戳照認;sha256 綁原文', () => {
+  const text = ['  [https-open/fresh] 封閉項目:…', recordLine(cells(), '2026-12-19T10:00:00.0000000Z '), '✓ 4 格全過'].join('\n')
+  const ok = parseCandidateRecord(text)
+  assert.deepEqual(ok.problems, [])
+  assert.deepEqual(ok.missing, [])
+  assert.deepEqual(ok.results, Object.fromEntries(MODE_IDS.map((mode) => [mode, 'pass'])))
+  assert.equal(ok.rows.length, MODE_IDS.length * ROUNDS.length)
+  assert.match(ok.sha256[0], /^[a-f0-9]{64}$/)
+  assert.notEqual(parseCandidateRecord(`${text}\n`).sha256[0], ok.sha256[0], '原文差一個字 sha256 就不同')
+  const red = parseCandidateRecord(recordLine(cells({ [`${MODE_IDS[1]}/upgrade`]: 'red' })))
+  assert.equal(red.results[MODE_IDS[1]], 'fail')
+  assert.equal(red.results[MODE_IDS[0]], 'pass')
+  // 分成兩份紀錄附回(每個模式各跑一次)也一樣
+  const [first, second] = [cells().slice(0, ROUNDS.length), cells().slice(ROUNDS.length)]
+  assert.deepEqual(parseCandidateRecord([recordLine(first), recordLine(second)]).results, ok.results)
+})
+
+test('候選執行紀錄:skipped / 儀器失效 / 缺回合 = 沒量到(不是 pass);對照組 = 同一份補上那一格就是 pass', () => {
+  const skipped = parseCandidateRecord(recordLine(cells({ [`${MODE_IDS[0]}/upgrade`]: 'skipped' }).map((row) => (row.result === 'skipped' ? { ...row, why: '產品標 --first-release' } : row))))
+  assert.equal(skipped.results[MODE_IDS[0]], undefined)
+  assert.match(skipped.missing.map((item) => item.why).join(), /upgrade skipped\(產品標 --first-release\)/)
+  const instrument = parseCandidateRecord(recordLine([{ cell: 'all', result: 'instrument', why: '缺 --candidate' }]))
+  assert.deepEqual(instrument.problems, [])
+  assert.deepEqual(instrument.results, {})
+  assert.equal(instrument.missing.length, MODE_IDS.length)
+  assert.match(instrument.missing[0].why, /儀器失效\(缺 --candidate\)/)
+  const partial = parseCandidateRecord(recordLine(cells().filter((row) => row.cell !== `${MODE_IDS[1]}/fresh`)))
+  assert.match(partial.missing.map((item) => item.why).join(), new RegExp(`${MODE_IDS[1]}/fresh 紀錄裡沒有`))
+  assert.equal(parseCandidateRecord(recordLine(cells())).missing.length, 0, '對照組:每格都在 → 沒有沒量到')
+})
+
+test('候選執行紀錄形狀不對逐條指名:沒有那一行、JSON 壞、退場 / 不認得的格、不認得的回合 / 結果、同一格兩次', () => {
+  assert.match(parseCandidateRecord('✓ 4 格全過').problems[0], /沒有 REGISTRY-INSTALL-RESULT 那一行/)
+  assert.match(parseCandidateRecord(`${RESULT_MARKER}{oops`).problems[0], /不是 JSON 陣列/)
+  const bad = parseCandidateRecord(recordLine([
+    ...cells(),
+    { cell: 'https-auth/fresh', result: 'green' },
+    { cell: 'nope/fresh', result: 'green' },
+    { cell: `${MODE_IDS[0]}/later`, result: 'green' },
+    { cell: `${MODE_IDS[0]}/fresh`, result: 'green' },
+    { cell: 'all', result: 'green' },
+  ]))
+  const text = bad.problems.join('\n')
+  assert.match(text, /https-auth 是退場的驗證格\(現在是 https-open\)/)
+  assert.match(text, /nope\/fresh:不是現行的驗證格/)
+  assert.match(text, /不認得的回合 later/)
+  assert.match(text, new RegExp(`${MODE_IDS[0]}/fresh 出現兩次`))
+  assert.match(text, /all 那一格只會是 instrument/)
+  assert.match(parseCandidateRecord(recordLine([{ cell: `${MODE_IDS[0]}/fresh`, result: 'ok' }])).problems[0], /不認得的結果 ok/)
+  assert.deepEqual(parseCandidateRecord(recordLine(cells())).problems, [], '對照組:runner 原樣的輸出沒有問題')
 })

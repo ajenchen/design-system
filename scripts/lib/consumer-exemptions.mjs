@@ -17,12 +17,17 @@
  *   耗時     = report.timing(總耗時、每支 hook 累計),對範本 audit.yml 那個 job 的 timeout-minutes(shippedCheckTimeout;BL-711 接手的
  *              defense-health/failure-class-gap/downstream-install-upgrade-broken/shipped-check-timeout 缺口)。
  * 一份收據都沒有 → ledger.status = 'not-received',formatLedger 印「沒收到」;任何讀數不印 0 代替沒量到(work-process「量不到 ≠ 通過」)。
+ * 同一條回傳的路也帶產品自己的候選驗證執行紀錄(G-30 (2)):parseCandidateRecord 解析,release:candidate --record 用它記候選收據,
+ *   沒附的收據 release:status 印「產品自己的執行紀錄:沒收到」(scripts/tools/release-orchestrator.mjs formatProductCandidateLines)。
  *
  * CLI:node scripts/lib/consumer-exemptions.mjs [--json] [--dir=<收據資料夾>] [--receipt=<檔>]… [--triage=<檔>]…
  */
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { RESULT_MARKER } from './registry-install-runner.mjs'
+import { MODE_IDS, RETIRED_MODE_IDS, ROUNDS } from './registry-install-verification.mjs'
 
 export const RECEIPTS_DIR = 'governance/consumer-receipts'
 export const RECEIPT_KIND = 'governance-check-receipt'
@@ -306,6 +311,66 @@ export function formatConsumerLedgerLines(reading) {
     ...formatLedger(reading.ledger, reading.timeout).map((line, index) => `   ${index ? '   ' : 'ⓘ '}${line}`),
     ...reading.problems.map((problem) => `      ⚠️ ${problem}`),
   ]
+}
+
+/**
+ * 產品自己的候選驗證執行紀錄(G-30 (2)):產品跑 `node scripts/verify-registry-install.mjs --candidate=<候選 tgz>` 的輸出原樣附回
+ * (範本 docs/04-ds-upgrade.md「Report the checks back to the design system」),DS 記候選收據時用
+ * `npm run release:candidate -- … --record <那份輸出檔>` 讀它,不再只照回報手打 --result。
+ * 讀的是 runner 印的機器格式那一行(RESULT_MARKER + JSON 陣列,scripts/lib/registry-install-runner.mjs summarize / runCli);
+ * 前面帶時間戳或縮排(CI log)照認。每一格 { cell: '<模式>/<回合>', result: green | red | skipped },儀器失效 = [{ cell: 'all', result: 'instrument' }]。
+ * 每個模式的結論:任何一格 red → fail;每個回合都 green → pass;skipped / instrument / 缺回合 → 沒量到(missing,寫為什麼),不算 pass 也不算 fail。
+ * 形狀不對(沒有那一行、JSON 壞、不認得的格 / 模式 / 回合 / 結果、同一格出現兩次)→ problems 逐條指名,收據不收。純函式。
+ */
+export function parseCandidateRecord(texts, { modeIds = MODE_IDS, rounds = ROUNDS } = {}) {
+  const list = (Array.isArray(texts) ? texts : [texts]).map((text) => String(text ?? ''))
+  const problems = []
+  const rows = []
+  list.forEach((text, fileIndex) => {
+    const where = list.length > 1 ? `第 ${fileIndex + 1} 份紀錄` : '紀錄'
+    const lines = text.split('\n').filter((line) => line.includes(RESULT_MARKER))
+    if (!lines.length) problems.push(`${where}沒有 ${RESULT_MARKER.trim()} 那一行(要附 verify-registry-install 的完整輸出,不是摘要)`)
+    for (const line of lines) {
+      let parsed
+      try { parsed = JSON.parse(line.slice(line.indexOf(RESULT_MARKER) + RESULT_MARKER.length).trim()) } catch { parsed = null }
+      if (!Array.isArray(parsed) || !parsed.length) { problems.push(`${where}的 ${RESULT_MARKER.trim()} 那一行不是 JSON 陣列`); continue }
+      rows.push(...parsed)
+    }
+  })
+  const seen = new Set()
+  const byMode = new Map(modeIds.map((mode) => [mode, new Map()]))
+  let instrument = null
+  for (const row of rows) {
+    const cell = isObject(row) && typeof row.cell === 'string' ? row.cell : null
+    const result = isObject(row) ? row.result : null
+    if (!cell) { problems.push(`有一格沒有 cell:${JSON.stringify(row)}`); continue }
+    if (seen.has(cell)) { problems.push(`${cell} 出現兩次(同一格只能有一個結果)`); continue }
+    seen.add(cell)
+    if (cell === 'all') {
+      if (result !== 'instrument') problems.push(`all 那一格只會是 instrument,實得 ${result}`)
+      else instrument = typeof row.why === 'string' && row.why ? row.why : '儀器失效'
+      continue
+    }
+    const [mode, round, extra] = cell.split('/')
+    const replacement = RETIRED_MODE_IDS[mode]
+    if (extra !== undefined || !byMode.has(mode)) problems.push(replacement ? `${cell}:${mode} 是退場的驗證格(現在是 ${replacement})` : `${cell}:不是現行的驗證格(${modeIds.join(' / ')})`)
+    else if (!rounds.includes(round)) problems.push(`${cell}:不認得的回合 ${round}(${rounds.join(' / ')})`)
+    else if (!['green', 'red', 'skipped'].includes(result)) problems.push(`${cell}:不認得的結果 ${result}(green / red / skipped)`)
+    else byMode.get(mode).set(round, { result, why: typeof row.why === 'string' ? row.why : null })
+  }
+  const results = {}
+  const missing = []
+  for (const [mode, cells] of byMode) {
+    if ([...cells.values()].some((cell) => cell.result === 'red')) { results[mode] = 'fail'; continue }
+    const gaps = rounds.flatMap((round) => {
+      const cell = cells.get(round)
+      if (!cell) return [`${mode}/${round} ${instrument ? `儀器失效(${instrument})` : '紀錄裡沒有'}`]
+      return cell.result === 'skipped' ? [`${mode}/${round} skipped${cell.why ? `(${cell.why})` : ''}`] : []
+    })
+    if (gaps.length) missing.push({ mode, why: gaps.join(';') })
+    else results[mode] = 'pass'
+  }
+  return { problems, rows, results, missing, sha256: list.map((text) => createHash('sha256').update(text).digest('hex')) }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
