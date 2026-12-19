@@ -29,7 +29,7 @@
  * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
  */
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, readFileSync, realpathSync, statfsSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, statfsSync } from 'node:fs'
 import { freemem, totalmem } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -312,6 +312,13 @@ function createMemberTerminator(child, readTable = readProcessTable) {
   }
 }
 
+/** 純函式:lane 逐支用時,由快到慢(最慢的在最後)。每行「用時 / 單支預算(百分比)狀態 檔名」 */
+export function memberTimingLines(timings) {
+  return [...timings]
+    .sort((a, b) => a.durationMs - b.durationMs)
+    .map(({ file, budgetMs, durationMs, status }) => `${formatDuration(durationMs)} / ${formatDuration(budgetMs)}(${budgetMs ? Math.round((durationMs / budgetMs) * 100) : 0}%)${status} ${file}`)
+}
+
 /** 逾時終止那一行的尾巴:逃出群組的子孫收了哪些 / 沒有 / 量不到(量不到照實寫,不寫成「沒有」) */
 export function describeEscaped(report) {
   if (!report) return ''
@@ -441,6 +448,22 @@ async function buildStorybookInSnapshot({ snapshot, environment, budgetMs, deadl
   return { status: 'passed', durationMs: Date.now() - started, detail: '' }
 }
 
+// 合併基底的參考建置(2026-12-19,0.1.0-beta.168 sched 包修正輪必修 4;BL-055):快照是 git clone --local,帶不走呼叫端 gitignore 的 tmp/。
+// 要跟「合併基底那一份建置」比的閘(data-table-baseline-invariant:基準預設 tmp/ref-storybook,lib/data-table-baseline-judge.mjs resolveBaseBuild)
+// 在 main 排程上候選就是合併基底建的,不需要參考建置;分支請求(HEAD 有合併基底之後的提交)沒有它就 MISSING-BUILD 紅 ——
+// 這是缺前置,而那支閘寫明不准略過。分支請求時 workflow 先在呼叫端建好 tmp/ref-storybook(.github/workflows/governance-harnesses.yml
+//「Reference Storybook at the merge base」),這裡在 lane 建完候選之後原樣帶進快照;呼叫端沒有 → 不動(閘照自己的判法走)。
+// 參考建置是不是真的建自合併基底,由閘核對 build-info.json 的 commit,不由這裡代判(M37)。
+export const REFERENCE_STORYBOOK = 'tmp/ref-storybook'
+export function bringReferenceBuild({ callerRoot, snapshotRoot }) {
+  const source = join(callerRoot, REFERENCE_STORYBOOK)
+  if (!existsSync(join(source, 'iframe.html'))) return null
+  const target = join(snapshotRoot, REFERENCE_STORYBOOK)
+  mkdirSync(dirname(target), { recursive: true })
+  cpSync(source, target, { recursive: true, verbatimSymlinks: true })
+  return `參考建置帶進快照:${REFERENCE_STORYBOOK}(呼叫端在跑 harness 前建的合併基底建置;是不是合併基底由閘核對 build-info.json)`
+}
+
 /**
  * 跑一個 lane。`lane` 省略時文件必須恰好只有一個 lane。
  * @returns {Promise<object>} lane 結果(pass / failed / notRun / timings / callerDrift / cleaned …)
@@ -508,6 +531,8 @@ export async function runGateMetaTests({
         log(`${prefix} ⛔ 沒有建置,這個 lane 的 ${notRun.length} 支一支都沒跑:${notRun.join(', ')}`)
       } else {
         log(`${prefix} ✓ storybook build 完成 ${formatDuration(storybookBuild.durationMs)}(建置預算 ${formatDuration(lane.storybookBuildTimeoutMs)})`)
+        const reference = bringReferenceBuild({ callerRoot, snapshotRoot: snapshot.snapshotRoot })
+        if (reference) log(`${prefix} ${reference}`)
       }
     }
 
@@ -602,6 +627,15 @@ export async function runGateMetaTests({
     const utilization = durationMs / lane.totalTimeoutMs
     log(`${prefix} lane 結束:通過 ${pass - skipped.length}、略過 ${skipped.length}、紅 ${failed.length}、沒跑到 ${notRun.length};`
       + `用時 ${formatDuration(durationMs)} / 預算 ${formatDuration(lane.totalTimeoutMs)}(${Math.round(utilization * 100)}%)`)
+    // 逐支用時(只印不判;0.1.0-beta.168 sched 包修正輪必修 2):⏱ 是「預算不夠」還是「卡住」,要有沒被終止時的實際用時才判得出來,
+    // 單支預算也照「實測 × 1.5」訂(BL-055 evidence[13])。GitHub Actions 上整條 lane 每一支的用時 / 單支預算 / 狀態印成一則 ::notice,
+    // 讀回只讀 check-run 註解(不下載日誌)。由快到慢排、最慢的在最後(註解放不下時裁掉的是最快的那幾支)。
+    if (callerEnvironment.GITHUB_ACTIONS === 'true' && timings.length) {
+      log(workflowCommand('notice', `gate-meta ${lane.id} 逐支用時(只印不判)`, fitAnnotationMessage(
+        `lane ${lane.id} ${timings.length} 支逐支用時(由快到慢,最慢的在最後;用時 / 單支預算 狀態):`,
+        memberTimingLines(timings),
+      )))
+    }
     if (utilization >= UTILIZATION_WARNING && !laneDeadlineReached) {
       log(`${prefix} ⚠️  已用掉 lane 預算的 ${Math.round(utilization * 100)}% —— 把幾支搬到別的 lane 或開新 lane(${GATE_META_LANE_DOCUMENT} pairedMeta.lanes),不要只把上限調大`)
     }

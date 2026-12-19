@@ -483,11 +483,15 @@
             "timeoutMs": 420000
           },
           {
+            "path": "scripts/tests/gates/browser/test-overlay-placement-invariant.mjs",
+            "timeoutMs": 600000
+          },
+          {
             "path": "scripts/tests/gates/browser/test-storybook-third-party-notices-invariant.mjs",
             "timeoutMs": 60000
           }
         ],
-        "totalTimeoutMs": 9300000,
+        "totalTimeoutMs": 9600000,
         "members": [
           "scripts/tests/gates/browser/test-a11y-corpus-invariant.mjs",
           "scripts/tests/gates/browser/test-agent-decision-card-clear-invariant.mjs",
@@ -581,6 +585,10 @@
             "timeoutMs": 600000
           },
           {
+            "path": "scripts/tests/gates/browser/test-row-suffix-first-line-invariant.mjs",
+            "timeoutMs": 900000
+          },
+          {
             "path": "scripts/tests/gates/browser/test-searchable-menu-focus-invariant.mjs",
             "timeoutMs": 1380000
           },
@@ -589,7 +597,7 @@
             "timeoutMs": 1620000
           }
         ],
-        "totalTimeoutMs": 9780000,
+        "totalTimeoutMs": 10380000,
         "members": [
           "scripts/tests/gates/browser/test-agent-fab-hit-area-invariant.mjs",
           "scripts/tests/gates/browser/test-agent-message-overflow-invariant.mjs",
@@ -627,7 +635,7 @@
           },
           {
             "path": "scripts/tests/gates/browser/test-data-table-invariants.mjs",
-            "timeoutMs": 1560000
+            "timeoutMs": 2340000
           },
           {
             "path": "scripts/tests/gates/browser/test-select-all-footer-invariant.mjs",
@@ -640,9 +648,13 @@
           {
             "path": "scripts/tests/gates/browser/test-virtual-cursor-modality-invariant.mjs",
             "timeoutMs": 720000
+          },
+          {
+            "path": "scripts/tests/tools/test-i18n-labels-override-invariant.mjs",
+            "timeoutMs": 600000
           }
         ],
-        "totalTimeoutMs": 9480000,
+        "totalTimeoutMs": 10560000,
         "members": [
           "scripts/tests/gates/browser/test-action-bar-toolbar-invariant.mjs",
           "scripts/tests/gates/browser/test-button-variant-invariant.mjs",
@@ -676,7 +688,7 @@
           },
           {
             "path": "scripts/tests/gates/browser/test-data-table-link-cell-invariant.mjs",
-            "timeoutMs": 360000
+            "timeoutMs": 900000
           },
           {
             "path": "scripts/tests/gates/browser/test-field-open-border-invariant.mjs",
@@ -699,7 +711,7 @@
             "timeoutMs": 780000
           }
         ],
-        "totalTimeoutMs": 9060000,
+        "totalTimeoutMs": 9600000,
         "members": [
           "scripts/tests/gates/browser/test-agent-decision-card-option-press-invariant.mjs",
           "scripts/tests/gates/browser/test-coachmark-corner-invariant.mjs",

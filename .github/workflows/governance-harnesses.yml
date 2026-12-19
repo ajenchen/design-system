@@ -98,11 +98,12 @@ jobs:
         include:
           # 每段 = lane 預算(harness-source-inventory.json totalTimeoutMs)+ 1 分外層 + 15 分 setup;judgeNightlyHarnessMatrix 驗。
           # 2026-12-06(BL-055 夜間第一次讀回):browser-4 原 140 < 145(lane 129 + 1 + 15);lane 預算改照實測單支預算的和重算。
-          - { part: browser-1, timeout: 171 }
+          # 2026-12-19(0.1.0-beta.168 sched 包修正輪必修 2):⏱ 的幾支單支預算放寬量實際用時(harness-source-inventory.json),lane 與這裡跟著加。
+          - { part: browser-1, timeout: 176 }
           - { part: browser-2, timeout: 172 }
-          - { part: browser-3, timeout: 179 }
-          - { part: browser-4, timeout: 174 }
-          - { part: browser-5, timeout: 167 }
+          - { part: browser-3, timeout: 189 }
+          - { part: browser-4, timeout: 192 }
+          - { part: browser-5, timeout: 176 }
           - { part: browser-6, timeout: 177 }
           - { part: core, timeout: 109 }
           - { part: non-meta, timeout: 226 }
@@ -150,6 +151,30 @@ jobs:
       # of on an assertion. Must run after setup:dependencies (needs the lock-bound npm).
       - name: Provision the locked provider CLI toolchain
         run: npm run setup:provider-cli
+
+      # 分支請求才需要(2026-12-19,0.1.0-beta.168 sched 包修正輪必修 4;BL-055):要跟「合併基底那一份建置」比的閘
+      #(data-table-baseline-invariant 基準預設 tmp/ref-storybook)在 main 排程上候選就是合併基底建的;分支請求有合併基底之後的提交,
+      # 沒有參考建置就 MISSING-BUILD(第三輪 run 50453773693 browser-1)—— 那支閘寫明不准略過,所以補前置:照 ci.yml
+      #「Build the reference (main) Storybook」同一套在合併基底建一份,run-gate-meta-tests.mjs bringReferenceBuild 在 lane 建完候選後帶進快照。
+      # 只在 lane-build 的 browser 段建(core / non-meta 沒有 storybook);排程 / 手動 / dispatch 不走這一步。
+      - name: Reference Storybook at the merge base(分支請求才建)
+        if: ${{ github.event_name == 'push' && startsWith(matrix.part, 'browser-') }}
+        run: |
+          set -euo pipefail
+          REF_SHA="$(git merge-base HEAD origin/main)"
+          echo "reference = merge base $REF_SHA"
+          git worktree add tmp/ref-src "$REF_SHA"
+          if cmp -s package-lock.json tmp/ref-src/package-lock.json; then
+            echo "reference lock == candidate lock → 共用已驗證的 node_modules"
+            ln -s "$PWD/node_modules" tmp/ref-src/node_modules
+          else
+            echo "reference lock != candidate lock → 用候選的治理程式對參考樹安裝(弱點只報告)"
+            node "$GITHUB_WORKSPACE/scripts/gates/static/setup-authority-governance.mjs" --dependencies-only --root=tmp/ref-src --vulnerability-policy=report-render-only-reference
+          fi
+          (cd tmp/ref-src && npm run build:lib && GITHUB_SHA="$REF_SHA" npm run build-storybook)
+          mv tmp/ref-src/storybook-static tmp/ref-storybook
+          [ -L tmp/ref-src/node_modules ] && rm tmp/ref-src/node_modules
+          git worktree remove --force tmp/ref-src
 
       - name: Run one part of the governance harness suite
         env:

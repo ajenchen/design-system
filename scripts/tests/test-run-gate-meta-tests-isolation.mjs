@@ -18,7 +18,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
-import { collectMemberDiagnostics, describeEscaped, escapedDescendants, fitAnnotationMessage, gateMetaFailureAnnotations, laneResultFailed, memberDiagnosticsTrigger, printResult, runGateMetaTests } from '../tools/run-gate-meta-tests.mjs'
+import { REFERENCE_STORYBOOK, bringReferenceBuild, collectMemberDiagnostics, describeEscaped, escapedDescendants, fitAnnotationMessage, gateMetaFailureAnnotations, laneResultFailed, memberDiagnosticsTrigger, printResult, runGateMetaTests } from '../tools/run-gate-meta-tests.mjs'
 import { ANNOTATION_MESSAGE_LIMIT } from '../gates/static/ci-tail-keep-annotations.mjs'
 import {
   captureFrozenRepositoryManifest,
@@ -499,6 +499,27 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
 }
 
 {
+  // 合併基底的參考建置帶進快照(0.1.0-beta.168 sched 包修正輪必修 4):呼叫端有 tmp/ref-storybook → 原樣複製進快照;沒有 → 不動、回 null
+  const caller = mkdtempSync(join(tmpdir(), 'gate-meta-ref-caller-'))
+  const snapshotRoot = mkdtempSync(join(tmpdir(), 'gate-meta-ref-snapshot-'))
+  try {
+    assert.equal(bringReferenceBuild({ callerRoot: caller, snapshotRoot }), null)
+    assert.equal(existsSync(join(snapshotRoot, REFERENCE_STORYBOOK)), false, '呼叫端沒有參考建置時不得在快照裡造一份')
+    mkdirSync(join(caller, REFERENCE_STORYBOOK, 'assets'), { recursive: true })
+    writeFileSync(join(caller, REFERENCE_STORYBOOK, 'iframe.html'), '<html></html>\n')
+    writeFileSync(join(caller, REFERENCE_STORYBOOK, 'build-info.json'), '{"commit":"0000000000000000000000000000000000000001"}\n')
+    writeFileSync(join(caller, REFERENCE_STORYBOOK, 'assets', 'a.js'), 'x\n')
+    assert.match(bringReferenceBuild({ callerRoot: caller, snapshotRoot }), /參考建置帶進快照/u)
+    for (const rel of ['iframe.html', 'build-info.json', 'assets/a.js']) {
+      assert.equal(readFileSync(join(snapshotRoot, REFERENCE_STORYBOOK, rel), 'utf8'), readFileSync(join(caller, REFERENCE_STORYBOOK, rel), 'utf8'), rel)
+    }
+  } finally {
+    rmSync(caller, { recursive: true, force: true })
+    rmSync(snapshotRoot, { recursive: true, force: true })
+  }
+}
+
+{
   // lane 預算(含建快照)用完:點名當時在跑的那支(或在開始前就用完)與沒跑到的清單;outer 上限永遠不會先到
   const root = laneFixture({
     'a-quick': 'process.exit(0)\n',
@@ -705,6 +726,13 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
   // 指名行(BL-055,2026-12-19):讓 lane 結束碼變 1 的每一項各一行 ::error,讀回不讀日誌就知道哪幾支紅、紅在哪
   const unescape = (text) => text.replace(/%0D/g, '\r').replace(/%0A/g, '\n').replace(/%25/g, '%')
   const messageOf = (line) => unescape(line.slice(line.indexOf('::', 2) + 2))
+  // 逐支用時(只印不判;0.1.0-beta.168 sched 包修正輪必修 2):GitHub Actions 上整條 lane 一則 ::notice,每一支都在、最慢的在最後
+  const timingNotices = lines.filter(line => line.startsWith('::notice title=gate-meta core 逐支用時(只印不判)::'))
+  assert.equal(timingNotices.length, 1, lines.join('\n'))
+  const timingRows = messageOf(timingNotices[0]).split('\n').slice(1)
+  assert.deepEqual(timingRows.map(row => row.replace(/^.* (test-[^ ]+\.mjs)$/u, '$1')).sort(), result.timings.map(({ file }) => file).sort(), '每一支都列')
+  assert.ok(timingRows.at(-1).includes('test-a-hang.mjs') && /timed-out/u.test(timingRows.at(-1)), `最慢的(被 ⏱ 那支)在最後:${timingRows.at(-1)}`)
+  assert.ok(timingRows.every(row => /^\S+ \/ \S+\(\d+%\)(?:passed|failed|timed-out) test-/u.test(row)), timingRows.join('\n'))
   const named = gateMetaFailureAnnotations(result)
   assert.equal(laneResultFailed(result), true)
   assert.deepEqual(named.map(line => line.slice(0, line.indexOf('::', 2))), [
