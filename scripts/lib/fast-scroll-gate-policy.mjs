@@ -141,7 +141,8 @@ export const RATIO_ALPHA = 0.05
  * 規格:data-table-scroll-performance.spec.md「結構換代時的地板」。判定表與突變:scripts/tests/lib/test-fast-scroll-gate-policy.mjs「結構換代」。
  */
 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「這兩項的灰區線與硬上限都改成 1.6 倍」
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「滑鼠滾輪快捲的主執行緒長工合計與畫面推進幀距,這兩項的灰區線與硬上限都改成 1.6 倍」 value:STRUCTURE_CHANGE_RATIO_CAP sha:81c642a0558d
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「滑鼠滾輪快捲的主執行緒長工合計與畫面推進幀距,這兩項的灰區線與硬上限都改成 1.6 倍」 value:STRUCTURE_CHANGE_RATIO_CAP sha:419d2fbf84c6
+// @implements-reviewed 2026-12-19: 標竿與目標這版(BL-731)只改表格最後一列「連續手勢 / 有缺圖的合成幀」的現況與根因說明(新句「2026-12-19 根因與兩面實驗」);目標怎麼取、達標判定與沒量到不算達標的句子沒變,本檔判定不用改
 export const STRUCTURE_CHANGE_RATIO_CAP = 1.6
 export const STRUCTURE_CHANGE_MODE = 'mouse'
 export const STRUCTURE_CHANGE_CHECKS = ['longSum', 'frameGap']

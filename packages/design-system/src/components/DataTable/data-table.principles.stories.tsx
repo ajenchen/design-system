@@ -231,10 +231,10 @@ export const EmptyStateRule: Story = {
         </TutorialRule>
 
         <TutorialRule
-          title="Loading / Error 不是 DataTable 的職責"
-          note="載入中 → consumer 在 table 外層顯示 CircularProgress / Skeleton。載入失敗 → consumer 顯示 Alert。DataTable 只處理「確定有 column + 有 data(或沒 data)」的情境,不處理生命週期"
+          title="載入中交給 DataTable 的 loading,載入失敗在外層"
+          note="還沒有資料列時傳 loading:表頭照欄位照常畫(勾選欄、⋮ 欄、釘選、欄寬都在),表身畫骨架,資料一到列直接換進來、表頭不跳。不要在外層自己畫一張骨架表 —— 外層拿不到欄位定義,少一欄表頭就往右跳。已經有資料、重新整理時 loading 不改畫面,改在容器疊轉圈。載入失敗 → consumer 顯示 Alert"
         >
-          <ExampleCaption>判斷法:「我知道 data 是什麼嗎?」知道 → 傳給 DataTable;還在載 → 外面 Skeleton;載失敗 → 外面 Alert</ExampleCaption>
+          <ExampleCaption>判斷法:「這張表已經有列了嗎?」還沒有 → loading;有了在重新整理 → 容器疊轉圈;載失敗 → 外面 Alert</ExampleCaption>
         </TutorialRule>
       </TutorialPage>
     )

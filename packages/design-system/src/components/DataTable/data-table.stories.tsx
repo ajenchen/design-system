@@ -55,7 +55,7 @@ import { InFieldWidthFixture } from './_in-field-width-fixture'
 // 兩個預設欄位(ID / 員工編號)走 PersonData 的 id / employeeNumber,不寫進 fields —— 2026-10-21 前 ID 寫在 fields:被去重後排到「員工編號」後面,員工編號則是「-」、副標卻寫著 EMP-xxxx(profile-card.spec.md「兩個預設欄位」;閘 overlay-story-contract S8)
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import { productCatalog } from '@/design-system/stories-helpers/data/product-catalog'
-import { orderColumns, ORDER_ROWS } from '@/design-system/stories-helpers/data/order-table'
+import { orderColumns, ORDER_ROWS, type OrderRow } from '@/design-system/stories-helpers/data/order-table'
 
 const SELLERS: PersonData[] = [
   { name: 'Alice Wonderland Wang', avatarUrl: demoPersonPhoto('Alice Wonderland Wang', 128), description: 'Sales｜Tokyo｜EMP-1001', status: 'online', statusMessage: '出差中,週四回。緊急請聯絡 @bob 代理。', id: 'AWW001', employeeNumber: 'EMP-1001', fields: [{ label: '部門', value: 'Sales / APAC' }, { label: '時區', value: 'JST (GMT+9)' }] },
@@ -883,6 +883,54 @@ export const EmptyState: Story = {
             toast({ variant: 'success', title: '已新增商品' })
           }}
         />
+      </>
+    )
+  },
+}
+
+/* ── Loading ── */
+// 2026-12-19(BL-723):還沒有資料列時傳 loading —— 表頭照欄位照常畫(勾選欄、⋮ 欄、釘選、欄寬都在),表身畫骨架(data-table.spec.md「十三、狀態處理職責邊界」)。
+// 前兩格同一份設定、只差 data / loading:載入中與資料到了之後每一欄的位置相同(data-table-invariants.mjs 量這兩格的表頭)。
+export const Loading: Story = {
+  name: '載入中',
+  render: function LoadingStory() {
+    // @overlay-open-skip: 這一則講的是載入中的版面(⋮ 欄在載入前後都在);列操作選單本身不是這則的主題,選單打開的畫面由列操作那幾則範例涵蓋
+    const moreMenu = (row: OrderRow) => (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label="更多操作" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem startIcon={Copy} onClick={() => { void navigator.clipboard?.writeText(row.orderNo).catch(() => {}); toast({ title: `已複製訂單編號 ${row.orderNo}` }) }}>複製訂單編號</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )
+    const orders = (rows: OrderRow[], loading: boolean) => (
+      <DataTable
+        columns={orderColumns}
+        data={rows}
+        loading={loading}
+        selectable
+        pinnedLeftColumns={['orderNo']}
+        rowActions={moreMenu}
+        getRowId={(row) => row.id}
+        maxHeight={240}
+      />
+    )
+    return (
+      <>
+        <Toaster />
+        <ExampleStack>
+          <ExampleSection title="訂單列表初次載入" description="表頭照欄位照常畫:勾選欄、訂單編號(釘在左側)、⋮ 操作欄都在;表身是骨架,剛好填滿表格的高度上限。">
+            <div data-datatable-loading-pair="loading">{orders([], true)}</div>
+          </ExampleSection>
+          <ExampleSection title="資料到了之後" description="同一張表,資料到了列直接換進來:每一欄的寬與位置都跟上面相同,表頭不重排(捲軸佔版面的系統上,列多到出現直捲軸時讓出捲軸寬,跟任何一張表一樣)。">
+            <div data-datatable-loading-pair="loaded">{orders(ORDER_ROWS.slice(0, 12), false)}</div>
+          </ExampleSection>
+          <ExampleSection title="分頁的表格" description="每頁 10 筆:骨架畫 10 列,跟資料到了之後的那一頁一樣高。分頁列等資料到了、知道筆數才出現。">
+            <DataTable columns={orderColumns} data={[]} loading pagination={{ pageSize: 10 }} getRowId={(row) => row.id} />
+          </ExampleSection>
+        </ExampleStack>
       </>
     )
   },

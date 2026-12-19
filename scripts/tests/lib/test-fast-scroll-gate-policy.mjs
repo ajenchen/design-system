@@ -698,6 +698,90 @@ const CB = {
       else { console.log(`✗ 行為:A/A|${name} —— ${why}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-8).map((l) => '   ' + l).join('\n')}`); fail++ }
     }
   }
+  // ── 結構換代:閘把兩邊結構讀出來、交給判定的那幾行(2026-12-19,BL-709;規格核對 N1)──────────────────
+  // 下方 SC_TABLE 只驗 lib `ratioLimitsFor`「拿到結構之後選哪兩條線」;**結構是誰讀的、讀哪一種跑法的趟、兩條線有沒有真的傳進判定**
+  // 都在閘裡(`ratioDecision` 的 `structureOf` 與 `ratioLimitsFor(...)` 那幾行),原本只有文字比對守著 —— 核對者把參考寫死成舊結構、
+  // 把受測寫死成單一捲動盒、拿掉跑法比對,閘的 `--selftest` 三次都是 0(M37:測了判定式,沒測「那個值是誰算的」)。
+  // 這裡量行為:同一組長工合計(714 / 753 / 710 對 586 / 495 / 506 = 1.41×、3 對 3 完全分開;證據檔 4-2 的本機實測)餵進真的閘,
+  // 只換兩邊各趟的 `setup.pinnedInScroller`,看閘用的是哪兩條線。兩面:原樣 → 每一格都符合;把閘那幾行各改壞一處 → 至少一格不符。
+  {
+    const scRun = (build, mode, ms, native) => ({ build, mode, g: { ...usableG, advanceGapMean: 20 }, longSum: ms, longMax: 40, frames: usableFrames, scrolled: GESTURE_PX, errors: [], setup: native === undefined ? null : { pinnedInScroller: native } })
+    // native:true = 釘選面板在共用捲動盒裡(單一捲動盒)、false = 三容器舊結構、undefined = 這一趟沒讀到;給陣列 = 各趟各自的值
+    const each = (v, i) => (Array.isArray(v) ? v[i] : v)
+    const scSet = (mode, mineNative, refNative, mine = [714, 753, 710], ref = [586, 495, 506]) => [...mine.map((v, i) => scRun('branch', mode, v, each(mineNative, i))), ...ref.map((v, i) => scRun(NOGIT_REF, mode, v, each(refNative, i)))]
+    const scArgs = (modes) => [`--ref=${NOGIT_REF}`, '--assert-max-long-task-ms=100000', `--mode=${modes}`, '--aa=off']
+    const esc = (n) => String(n).replace('.', '\\.')
+    // 閘這一項實際用了哪兩條線:從它印的那一行讀(倍數 + 結構換代的說明),不是從退出碼猜
+    const lineUsed = (r, mode) => {
+      const line = r.out.split('\n').find((l) => l.includes(`branch/${mode}:主執行緒長工合計中位數`)) ?? ''
+      if (!line || /跳過「對/.test(r.out)) return `沒判(exit ${r.status})`
+      if (r.status === 0 && line.startsWith('✓') && new RegExp(`× ${esc(STRUCTURE_CHANGE_RATIO_CAP)}\\(`).test(line) && /是三容器舊結構、branch 是單一捲動盒/.test(line)) return '換線'
+      if (r.status === 1 && line.startsWith('✗') && new RegExp(`× ${esc(BLANK_RATIO_LIMIT)}\\(`).test(line) && /分支確實比較慢/.test(line)) return '照舊'
+      return `其他(exit ${r.status})`
+    }
+    // [名稱, 注入的趟, --mode, 看哪一種跑法那一行, 期望]
+    const WIRING = [
+      ['參考舊結構、受測單一捲動盒|滑鼠滾輪快捲 → 換線(1.41× 過)', scSet('mouse', true, false), 'mouse', 'mouse', '換線'],
+      ['兩邊都是單一捲動盒(上 main 之後)→ 照舊(1.41× 紅)', scSet('mouse', true, true), 'mouse', 'mouse', '照舊'],
+      ['兩邊都是舊結構 → 照舊', scSet('mouse', false, false), 'mouse', 'mouse', '照舊'],
+      ['參考單一捲動盒、受測舊結構 → 照舊', scSet('mouse', false, true), 'mouse', 'mouse', '照舊'],
+      ['參考各趟都沒讀到結構 → 照舊(讀不到不當成舊結構)', scSet('mouse', true, undefined), 'mouse', 'mouse', '照舊'],
+      ['受測各趟都沒讀到結構 → 照舊(讀不到不當成單一捲動盒)', scSet('mouse', undefined, false), 'mouse', 'mouse', '照舊'],
+      ['參考三趟裡最後一趟讀到單一捲動盒(各趟不一致)→ 照舊', scSet('mouse', true, [false, false, true]), 'mouse', 'mouse', '照舊'],
+      ['參考舊結構、受測單一捲動盒|連續手勢 → 照舊(user 看過的代價只有滑鼠滾輪快捲)', scSet('gesture', true, false), 'gesture', 'gesture', '照舊'],
+      ['滑鼠滾輪快捲的趟讀得到、同一輪連續手勢的趟沒讀到 → 滑鼠滾輪快捲照樣換線(結構只看這一種跑法的趟)',
+        [...scSet('mouse', true, false), ...scSet('gesture', undefined, undefined, [100, 101, 102], [100, 101, 102])], 'mouse,gesture', 'mouse', '換線'],
+    ]
+    // 兩個啟動點各自寫死腳本路徑(治理的來源審查只接受審得到的 script 運算元:字面路徑,或同一個區塊裡由字面路徑組出來的常數)
+    const GATE_URL = new URL('../../gates/browser/data-table-fast-scroll.mjs', import.meta.url)
+    const GATE_MUTANT_FILE = join(import.meta.dirname, '../../../node_modules/.cache/fast-scroll-gate-wiring-mutant.mjs')
+    const runReal = (file, modes) => spawnSync(process.execPath, ['--', 'scripts/gates/browser/data-table-fast-scroll.mjs', `--inject-runs=${file}`, ...scArgs(modes)], { cwd: REPO_ROOT, encoding: 'utf8' })
+    const runCopy = (file, modes) => spawnSync(process.execPath, ['--', GATE_MUTANT_FILE, `--inject-runs=${file}`, ...scArgs(modes)], { cwd: REPO_ROOT, encoding: 'utf8' })
+    const judge = (run, [, runs, modes, mode]) => {
+      const file = join(tmp, `wiring-${Math.abs(JSON.stringify(runs).length)}-${modes}.json`)
+      writeFileSync(file, JSON.stringify(runs))
+      const r = run(file, modes)
+      return lineUsed({ status: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}` }, mode)
+    }
+    // (1) 真的閘(字面路徑,同上方 runGate)
+    for (const c of WIRING) {
+      const got = judge(runReal, c)
+      const ok = got === c[4]; if (!ok) fail++
+      console.log(`${ok ? '✓' : '✗'} 行為:結構換代接線|${c[0]} → ${got}(期望 ${c[4]})`)
+    }
+    // (2) 改壞對照:閘原始碼的副本寫到固定路徑(與下方 lib 突變同一個做法),相對 import 與 import.meta.url 改成指回原位置,其餘原樣。
+    //     原樣的副本也跑一次(量具對照:副本跑得起來、每一格都符合),之後每一種改壞至少要有一格不符。
+    let rewired = 0
+    const relocate = (src) => src.replace(/from '(\.\.?\/[^']+)'/g, (_, rel) => { rewired++; return `from '${new URL(rel, GATE_URL).href}'` }).replaceAll('import.meta.url', JSON.stringify(GATE_URL.href))
+    const STRUCTURE_OF = "const structureOf = (b) => [...new Set(usable.filter((r) => r.build === b && r.mode === mode).map((r) => (typeof r.setup?.pinnedInScroller === 'boolean' ? r.setup.pinnedInScroller : null)))]"
+    // [名稱, 突變, 必須有不符, 先試 WIRING 的哪一格(改壞版找到一格不符就停,先試最該不符的那一格省掉其餘啟動)]
+    const GATE_MUTANTS = [
+      ['原樣(量具對照:必須每一格都符合)', (g) => g, false],
+      ['參考結構寫死成舊結構(N1)', (g) => g.replace('refStructure: structureOf(REF_LABEL)', 'refStructure: [false]'), true, 1],
+      ['受測結構寫死成單一捲動盒(N1)', (g) => g.replace('mineStructure: structureOf(label)', 'mineStructure: [true]'), true, 2],
+      ['拿掉跑法比對:結構看所有跑法的趟(N1)', (g) => g.replace(STRUCTURE_OF, STRUCTURE_OF.replace(' && r.mode === mode', '')), true, 8],
+      ['參考與受測對調', (g) => g.replace('refStructure: structureOf(REF_LABEL), mineStructure: structureOf(label)', 'refStructure: structureOf(label), mineStructure: structureOf(REF_LABEL)'), true, 0],
+      ['各趟只看第一趟', (g) => g.replace(STRUCTURE_OF, `${STRUCTURE_OF}.slice(0, 1)`), true, 6],
+      ['沒讀到當成舊結構', (g) => g.replace(STRUCTURE_OF, STRUCTURE_OF.replace('r.setup.pinnedInScroller : null', 'r.setup.pinnedInScroller : false')), true, 4],
+      ['跑法沒傳給選線(一律當滑鼠滾輪快捲)', (g) => g.replace('ratioLimitsFor({ checkKey: check.key, mode, refStructure', "ratioLimitsFor({ checkKey: check.key, mode: 'mouse', refStructure"), true, 7],
+      ['選出來的兩條線沒傳進判定', (g) => g.replace('const d = refRatioDecision(mineVals, refVals, { canAddMore, capNeedsNoiseSupport: check.capNeedsNoiseSupport, limit: limits.limit, cap: limits.cap })', 'const d = refRatioDecision(mineVals, refVals, { canAddMore, capNeedsNoiseSupport: check.capNeedsNoiseSupport })'), true, 0],
+    ]
+    mkdirSync(dirname(GATE_MUTANT_FILE), { recursive: true })
+    for (const [name, mutate, mustBreak, tryFirst = 0] of GATE_MUTANTS) {
+      const src = mutate(gateSrc0)
+      if (mustBreak && src === gateSrc0) { console.log(`✗ 突變:結構換代接線|${name}:突變沒套上(找不到要改的那一行)—— 這個突變測試是空的`); fail++; continue }
+      rewired = 0
+      writeFileSync(GATE_MUTANT_FILE, relocate(src))
+      if (rewired < 1) { console.log(`✗ 突變:結構換代接線|${name}:副本的 import 一行都沒改到 —— 副本跑的不是閘`); fail++; continue }
+      // 改壞版只要有一格不符就夠(找到就停);原樣要每一格都跑完
+      const wrong = []
+      for (const c of [WIRING[tryFirst], ...WIRING.filter((_, i) => i !== tryFirst)]) { const got = judge(runCopy, c); if (got !== c[4]) { wrong.push([c[0], c[4], got]); if (mustBreak) break } }
+      const ok = mustBreak ? wrong.length > 0 : wrong.length === 0
+      if (!ok) fail++
+      console.log(`${ok ? '✓' : '✗'} 突變:結構換代接線|${name} → ${wrong.length ? `不符:${wrong[0][0]} 期望 ${wrong[0][1]} 得 ${wrong[0][2]}` : `${WIRING.length} 格都符合`}${mustBreak ? '(必須有不符)' : '(必須全部符合)'}`)
+    }
+    rmSync(GATE_MUTANT_FILE, { force: true })
+  }
   // ── 規則 G-P:pinned 只比同一種捲動機制(2026-11-16)── 呼叫端行為。幀距那條(需要「有執行期差異」→ 用不是 git ref 的參考名)。
   {
     const pinRun = (build, ms, native, pointer = 'pinned') => ({ build, mode: 'pinned', g: { ...usableG, advanceGapMean: ms }, frames: usableFrames, scrolled: GESTURE_PX, errors: [], setup: { pinnedInScroller: native }, pinnedPointer: pointer })

@@ -687,6 +687,7 @@
           "design-system-components-datatable-展示--row-height-standard-thumbnails",
           "design-system-components-datatable-展示--row-auto-height",
           "design-system-components-datatable-展示--empty-state",
+          "design-system-components-datatable-展示--loading",
           "design-system-components-datatable-展示--container-height",
           "design-system-components-datatable-展示--row-actions",
           "design-system-components-datatable-展示--pinned-columns",
@@ -2140,5 +2141,5 @@
     }
   },
   "totalComponents": 71,
-  "totalStories": 1218
+  "totalStories": 1219
 }

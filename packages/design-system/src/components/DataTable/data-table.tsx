@@ -362,6 +362,13 @@ export interface DataTableProps<TData extends RowData>
   maxHeight?: number | string
   overscan?: number
   emptyState?: React.ReactNode
+  /**
+   * 載入中(2026-12-19,BL-723)。`true` 而且**還沒有資料列**時:表頭照 `columns` 照常畫(勾選欄、操作欄、釘選、欄寬都與載入完相同,
+   * 所以載入前後每一欄的位置不變),表身畫骨架(快速捲動時未掛載區那一套圖案,照 `Skeleton` 脈動),不出現空狀態;
+   * 表格根節點標 `aria-busy`,骨架不進讀屏。骨架的高度:有分頁 = 每頁筆數那麼多列;有高度上限 = 剛好填滿上限;都沒有 = 10 列。
+   * **已經有資料列時這個參數不改畫面**(重新整理的作法、載入失敗怎麼顯示:data-table.spec.md「十三、狀態處理職責邊界」)。
+   */
+  loading?: boolean
   enableHover?: boolean
   estimateRowHeight?: number
   /**
@@ -1053,6 +1060,14 @@ function measureNaturalWidth(els: HTMLElement[], host: HTMLElement, cap: number)
 const SYSTEM_COL_IDS = new Set([SELECT_COL_ID, '__drag__', '__actions__'])
 const isSystemColumn = (colId: string) => SYSTEM_COL_IDS.has(colId)
 
+/** 欄位內容的水平對齊:`meta.align` 優先,否則照欄型預設(`column-types.ts` `columnTypeDefaults`)。
+ *  表身的格子與骨架的色條(`unmountedSkeletonStyle`)讀這同一份,骨架才會跟資料到了之後的內容同一側(BL-723 規格核對 N1)。 */
+const resolveColumnAlign = (meta: unknown): 'left' | 'right' | 'center' | undefined => {
+  const m = meta as { align?: 'left' | 'right' | 'center'; type?: unknown } | undefined
+  const colType = m?.type as ColumnType | undefined
+  return m?.align ?? (colType ? columnTypeDefaults[colType].align : undefined)
+}
+
 /** 表頭 ⌄ 欄位選單每一項的圖示(項目清單 = lib/column-menu.ts `columnMenuGroups`;圖示與 2026-11-27 前逐項寫死的那一份相同) */
 const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
   sortAscending: ArrowUp,
@@ -1083,7 +1098,7 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 //
 // 本層改成**幾何保證**:已掛載的列必然是連續一段 `[first.start, last.end]`,這段以外的整個虛擬高度
 // 一次鋪成骨架底。覆蓋 = 上帶 ∪ 已掛載段 ∪ 下帶 = 整個捲動區,**恆真,與時序無關**。
-// 用兩塊 CSS 圖案(上帶 / 下帶)而不是真列:未掛載區可以有幾十萬 px 高,鋪**真列**是無上限的主執行緒工作;
+// 用兩塊圖案(上帶 / 下帶)而不是真列:未掛載區可以有幾十萬 px 高,鋪**真列**是無上限的主執行緒工作;
 // 圖案是靜態的、建一次、不進逐幀路徑(逐幀只動兩帶的 `top` / `height`),而且 Chrome 只光柵化預繪區內的那一段。
 //
 // **「gradient 是一張貼圖、零逐幀工作,所以不可能造成卡頓」這句是錯的,2026-09-14 實測推翻。**
@@ -1118,14 +1133,37 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 //     換不到零空白:4 倍降速 10-15 幀空白,且空白數隨元素數單調上升(0 個 → 0 幀、7,000 個 → 10-15 幀),
 //     因為鋪 DOM 本身就是主執行緒工作。2026-09-15 連同 `?skeleton=bars` 開關一起拆除(見下方結案)。
 //
-// **現行寫法:未掛載區兩帶(上帶 / 下帶),每帶鋪每欄一層漸層色條 + 一層列底線。**
+// **現行寫法(2026-12-19 起,BL-731):未掛載區兩帶(上帶 / 下帶),每帶裡一個 `<svg>`:一條跟帶同寬的直虛線(實段 1px = 列底線)
+// + 每欄一條直的虛線(實段 = 色條)。** 2026-12-19 以前是每欄一層漸層色條 + 一層列底線漸層,畫的是同一份圖案
+//(逐像素對照的結果:governance/planning/2026-12-17-bl011-scroll-performance-evidence.md「4-14」)。
 // 覆蓋 = 上帶 ∪ 已掛載段 ∪ 下帶 = 整個捲動區,**恆真,與時序無關**。逐幀路徑上只有兩帶各自的
-// `top` / `height`。光柵成本(真頁面 `roadmap-all-in-one` 視窗 + 預繪區 9,800px:46.06ms,main 2.60ms)
-// 已知且接受 —— 它不是任何實測症狀的來源(見下方結案)。
+// `top` / `height`;節點數 = 欄數 + 4(有置右 / 置中欄時各多一個群組),不隨高度增加(與上面被拆掉的 DOM 骨架不同)。
 // 視覺消費既有 SSOT,不自創:bar 用 `--muted`(= `Skeleton` 的 `bg-muted`)、幾何抄 `renderShellRow`
 // 的 `h-3 w-3/5`(系統欄 `h-4 w-4`)、列底線用 `--divider`(同真列的下分隔線:data-table.css `[role="row"][data-row-divider]`)、
-// 已知落差:漸層畫不出 `Skeleton` 的 `rounded-md` 圓角 —— 12px 高的 bar 在快速捲動下看不出來,而且這一層只出現在
-// 「本來會是全白」的地方。
+// 色條照欄的對齊(`resolveColumnAlign`,與表身格子同一份):靠左欄從「欄左緣 + 格內距」起、置右欄收在「欄右緣 − 格內距」、置中欄置中,
+// 跟資料到了之後的內容同一側(`skeleton.spec.md`「用灰色色塊模擬真實內容的形狀與排版」;BL-723 規格核對 N1)。
+// 已知落差:虛線的實段是直角,沒有 `Skeleton` 的 `rounded-md` 圓角。快速捲動時這一層只出現在「本來會是全白」的地方、
+// 只活幾十到幾百毫秒,看不出來;但載入中(`loading`,BL-723)用的也是這一層,畫面是停住的(只有整帶脈動),直角看得到。
+// 留直角的理由:兩種情境共用同一套畫法(一欄一條虛線,實段 = 色條),而 SVG 虛線的每一段只能是直角,或 `stroke-linecap: round`
+// 的半圓 —— 半圓的直徑等於線寬,這裡的線寬就是色條寬(數十 px),畫出來是兩端整個圓掉的膠囊,不是 `rounded-md` 那種小圓角。
+// 規格沒有定表格骨架要圓角:`skeleton.spec.md`「為何無 Inspector」寫「Skeleton 唯一變因是「形狀」(w / h / rounded),由 consumer
+// 透過 className 決定」—— 圓角是使用處的選擇,不是 Skeleton 的固定外觀。
+//
+// **為什麼從漸層換成虛線(2026-12-19;同機數字與量法:同一份證據檔「4-14」)**:
+// 下方 2026-09-15 結案寫「光柵成本已知且接受」,針對的是 hover 那個症狀;這裡是另一個症狀 —— 慢機器(或降速)快捲時
+// 合成器自己往前捲,畫面幾乎都在這一層上,最前緣那一排磚來不及畫完,那一幀就缺圖(畫成底色 = 快捲閘的空白帶)。
+// 漸層光柵時逐像素計算;虛線的實段是實心矩形,每塊磚(256×256)的光柵時間約是漸層的十分之一。
+//
+// **結構上有三件事不能改(各有量過的反例,留檔免得有人重試;數字在「4-14」)**:
+//   1. **一帶只有一個 `<svg>`,線自己不帶 `transform`。** 色條的位置有一段隨格內距 token(`--table-cell-px`)變,JS 拿不到它的 px,
+//      所以那一段只能交給 CSS。試過「每條線各帶一個 CSS transform」與「每欄一個用 CSS `left` 定位的小 `<svg>`」:畫面一樣,
+//      但大步距捲動(每步 280px)時每隔幾步整帶重畫,重畫的磚數是下面這個寫法的兩倍多。現行寫法把隨 token 變的那一段
+//      收成**每種對齊一個群組位移**(資料欄靠左 / 置右 / 置中各一組、系統欄一組;靠左與系統欄兩組恆畫,置右 / 置中只在有那種欄時畫;
+//      見 `unmountedSkeletonStyle` 裡的算式),線自己的 x 只有 px —— 重畫的磚數與「位置全用 px」的對照組相同(量的是 2026-12-19
+//      只有兩組的版本;2026-12-20 依對齊拆組後線數不變、多的只是位移固定的群組,重畫的磚數沒有重量)。
+//   2. **列底線那條線的線寬要剛好等於帶寬**(帶宣告成容器、線寬 `100cqw`)。線寬寫成固定大值(20 萬 px)、列區 1,600 萬 px 高時
+//      每塊磚的光柵時間比漸層還貴。
+//   3. 「帶只當裁切窗、圖案放在位置不動的內層」沒有量得到的好處(重畫的磚數相同),所以用單純的結構(`<svg>` 直接鋪滿帶)。
 
 /**
  * 2026-09-15 結案:user 回報:分支 hover 33ms、main 17ms(轉述)**不是程式碼造成的**。
@@ -1135,33 +1173,65 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
  *   main(github.io)     893 幀全 17ms,0 個長幀,來源「無」
  * `thin-client-min.js` 不在我們的建置裡,是那台機器的網路/安全產品對 `*.netlify.app` 注入的遠端隔離 thin client
  *(逐幀 rAF + WebSocket 同步)。github.io 在白名單、本地渲染。三個組合的唯一變數是**網域**。
- * 因此兩天內為此做的實心色條畫法(`?skeleton=bars`)已拆除;漸層是唯一畫法。留下的量測結論仍成立
+ * 因此兩天內為此做的實心色條畫法(`?skeleton=bars`)已拆除;漸層是唯一畫法(2026-12-19 起改成 SVG 虛線,
+ * 為的是另一個症狀 —— 降速快捲時最前緣缺圖,見上方「為什麼從漸層換成虛線」)。留下的量測結論仍成立
  *(真頁面光柵漸層 46.06ms vs 實心 5.92ms、DOM 骨架換不到零空白),但它們解的不是這個症狀。
  * 教訓收進 M32 錨例 (h):**跨網域/跨主機的效能比較無效,先歸因(長幀 script 來源)再消融**。
  */
+/**
+ * 載入中(`loading`)、表格高度隨內容又沒分頁時,骨架畫幾列(BL-723;規則住 data-table.spec.md「十三、狀態處理職責邊界」)。
+ * 10 = Fluent UI ShimmeredDetailsList `SHIMMER_INITIAL_ITEMS = 10`
+ *(https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react/src/components/DetailsList/ShimmeredDetailsList.base.tsx)、
+ * AG Grid 37 loading rows 預設 10 列(https://www.ag-grid.com/react-data-grid/loading-rows/)、Material React Table v3 預設每頁 10 筆時 10 列
+ *(`Math.min(pageSize, 20)`,https://raw.githubusercontent.com/KevinVandy/material-react-table/v3/packages/material-react-table/src/hooks/useMRT_TableInstance.ts);
+ * Carbon DataTableSkeleton 預設 5(`rowCount`)。有分頁 / 有高度上限時不用這個數(見 renderLaneBody 的 loadingHeight)。
+ */
+const LOADING_SKELETON_ROWS = 10
+
+type SkeletonLine = { x: number; style: React.CSSProperties }
+type SkeletonGroup = { key: 'data-left' | 'data-right' | 'data-center' | 'system'; shift: React.CSSProperties | undefined; lines: SkeletonLine[] }
 const unmountedSkeletonStyle = (
-  cols: { id: string; getSize: () => number }[],
+  cols: { id: string; getSize: () => number; columnDef?: { meta?: unknown } }[],
   resolvedWidths: Map<string, number>,
   pitch: number,
-): React.CSSProperties => {
-  const image: string[] = []; const size: string[] = []; const position: string[] = []; const repeat: string[] = []
+): {
+  divider: React.CSSProperties
+  groups: SkeletonGroup[]
+} => {
+  // 列分隔線:少了它整片 bar 讀不出「這是一列一列」。用真列同一條 token。
+  // 一條跟帶同寬的直線(帶是容器,`100cqw` = 帶寬;線放在正中),實段只有 1px、落在每一列的最後 1px。畫在最前面 = 墊在色條底下。
+  const line = Math.max(0, pitch - 1)
+  const divider: React.CSSProperties = { stroke: 'var(--divider)', strokeWidth: '100cqw', strokeDasharray: `1 ${line}`, strokeDashoffset: -line }
+  const lines: Record<SkeletonGroup['key'], SkeletonLine[]> = { 'data-left': [], 'data-right': [], 'data-center': [], system: [] }
   let x = 0
   for (const c of cols) {
     const w = resolvedWidths.get(c.id) ?? c.getSize()
     const sys = isSystemColumn(c.id)
     const bh = sys ? 16 : 12
     const top = Math.max(0, Math.round((pitch - bh) / 2))
-    image.push(`linear-gradient(to bottom, transparent 0 ${top}px, var(--muted) ${top}px ${top + bh}px, transparent ${top + bh}px 100%)`)
-    size.push(`${sys ? '16px' : `calc((${w}px - 2 * var(--table-cell-px)) * 0.6)`} ${pitch}px`)
-    position.push(`calc(${x}px + var(--table-cell-px)) 0`)
-    repeat.push('repeat-y')
+    // 每欄一條直線:畫在色條的水平中心、線寬 = 色條寬;實段 = 色條高,往下錯開 top 讓實段落在色條的位置。
+    const bar: React.CSSProperties = { stroke: 'var(--muted)', strokeDasharray: `${bh} ${Math.max(0, pitch - bh)}`, strokeDashoffset: -top }
+    // 色條寬 bw、照欄的對齊放(與表身格子同一份 resolveColumnAlign)。中心裡隨格內距變的那一段放在群組位移(下方 groups 的 shift),
+    // 線自己的 x 只有 px:
+    //   系統欄          bw = 16px                     中心 = x + 格內距 + 8          = (x + 8)       + 1 × 格內距
+    //   資料欄 靠左     bw = (w − 2 × 格內距) × 0.6    中心 = x + 格內距 + bw / 2     = (x + w × 0.3) + 0.4 × 格內距
+    //   資料欄 置右                                    中心 = x + w − 格內距 − bw / 2 = (x + w × 0.7) − 0.4 × 格內距
+    //   資料欄 置中                                    中心 = x + w / 2(與格內距無關)
+    if (sys) { lines.system.push({ x: x + 8, style: { ...bar, strokeWidth: '16px' } }); x += w; continue }
+    const align = resolveColumnAlign(c.columnDef?.meta) ?? 'left'
+    const style = { ...bar, strokeWidth: `calc((${w}px - 2 * var(--table-cell-px)) * 0.6)` }
+    lines[`data-${align}`].push({ x: x + w * (align === 'right' ? 0.7 : align === 'center' ? 0.5 : 0.3), style })
     x += w
   }
-  // 列分隔線:少了它整片 bar 讀不出「這是一列一列」。用真列同一條 token。
-  const line = Math.max(0, pitch - 1)
-  image.push(`linear-gradient(to bottom, transparent 0 ${line}px, var(--divider) ${line}px ${pitch}px)`)
-  size.push(`100% ${pitch}px`); position.push('0 0'); repeat.push('repeat')
-  return { backgroundImage: image.join(','), backgroundSize: size.join(','), backgroundPosition: position.join(','), backgroundRepeat: repeat.join(',') }
+  // 靠左與系統欄兩組恆畫、順序在前(與 2026-12-19 只有這兩組時的 DOM 相同:只有靠左欄的表一個元素都不變,
+  // DataTable 逐像素基準閘比的是每個元素的位置與 class / style);置右 / 置中兩組只在有那種欄時才畫,接在後面。
+  const all: SkeletonGroup[] = [
+    { key: 'data-left', shift: { transform: 'translateX(calc(0.4 * var(--table-cell-px)))' }, lines: lines['data-left'] },
+    { key: 'system', shift: { transform: 'translateX(var(--table-cell-px))' }, lines: lines.system },
+    { key: 'data-right', shift: { transform: 'translateX(calc(-0.4 * var(--table-cell-px)))' }, lines: lines['data-right'] },
+    { key: 'data-center', shift: undefined, lines: lines['data-center'] },
+  ]
+  return { divider, groups: all.filter((g) => g.key === 'data-left' || g.key === 'system' || g.lines.length > 0) }
 }
 
 // ── TruncatedText ── 2026-07-19:truncate+tooltip 引擎 + presentation 已抽成 SSOT primitive
@@ -2196,7 +2266,7 @@ const DND_AUTO_SCROLL = { layoutShiftCompensation: false } as const
 function DataTableInner<TData extends RowData>(
   {
     columns, data, size = 'md', standardRowHeight, verticalAlign, getRowHasExtraContent, maxHeight: maxHeightProp,
-    overscan = 5, emptyState, enableHover = true, bordered,
+    overscan = 5, emptyState, loading = false, enableHover = true, bordered,
     estimateRowHeight, tableOptions, rowActions: rowActionsProp, cellErrors,
     pinnedLeftColumns: pinnedLeftColumnsProp, pinnedRightColumns: pinnedRightColumnsProp, inlineEdit = false,
     selection: selectionProp, defaultSelection, onSelectionChange,
@@ -2642,7 +2712,10 @@ function DataTableInner<TData extends RowData>(
   }, [columnSizingState, isResizingColumn, onColumnResize])
 
   const { rows } = table.getRowModel()
-  const isEmpty = rows.length === 0
+  // 載入中而且還沒有資料列(`loading`,BL-723):表身畫骨架、不畫空狀態;其餘照「有資料」畫(左右釘選面板、凍結線、欄寬),
+  // 所以載入完列換進來時表頭與欄位不動。有資料列時 `loading` 不改畫面(data-table.spec.md「十三、狀態處理職責邊界」)。
+  const loadingBody = loading && rows.length === 0
+  const isEmpty = rows.length === 0 && !loadingBody
 
   // L5 分頁:filter / data 縮小時 TanStack 不自動 clamp 當前頁(會停在空頁);對齊 MUI X 自動 clamp
   const pageCount = paginationEnabled ? table.getPageCount() : 0
@@ -4187,9 +4260,9 @@ function DataTableInner<TData extends RowData>(
    * 修前只畫 `rows[0]` 一份:第一列沒有操作(回 null)或比較少,右區就只有第一列那麼寬,其他列的按鈕被裁掉。
    * 「畫出來的列」= 沒有虛擬捲動時這一頁的全部列,有虛擬捲動時虛擬範圍裡的列(含 overscan,與表身同一份 `rowVirtualItems`);
    * 空表 0 份。每列一份元素快取(列身分與 rowActions 都沒變就回同一個元素):捲動時範圍裡留著的列直接 bail out,只畫新進範圍的列。
-   * **捲動中沿用捲動前的範圍,停下後才換**(虛擬化器 isScrolling,最後一個 scroll 事件後 isScrollingResetDelay 250ms 才轉 false、觸發重畫):
+   * **捲動中沿用捲動前的範圍,停下後才換**(虛擬化器 isScrolling,最後一個 scroll 事件後 isScrollingResetDelay(= `SCROLL_END_MS`,150ms)才轉 false、觸發重畫):
    * 捲動的每一幀不多畫一份操作鈕(快速捲動的主執行緒成本,data-table-scroll-cost 量的就是這個);代價是捲動途中新進範圍的列若操作比較多,
-   * 停下前那 250ms 內可能被裁【AI 推導】,停下後一定齊(I43 量的是靜止狀態)。
+   * 停下前那 150ms 內可能被裁【AI 推導】,停下後一定齊(I43 量的是靜止狀態)。
    */
   const liveActionsIdxKey = !hasRowActions ? '' : useVirtual ? rowVirtualItems.map((v) => v.index).join(',') : `all:${rows.length}`
   const frozenActionsIdxKeyRef = React.useRef(liveActionsIdxKey)
@@ -4946,7 +5019,7 @@ function DataTableInner<TData extends RowData>(
     }
     const meta = cell.column.columnDef.meta
     const colType = meta?.type as ColumnType | undefined
-    const align = meta?.align ?? (colType ? columnTypeDefaults[colType].align : undefined)
+    const align = resolveColumnAlign(meta)
     // L4 inline edit 整合
     const cellRowId = cell.row.id
     const cellColId = cell.column.id
@@ -6525,7 +6598,7 @@ function DataTableInner<TData extends RowData>(
     const list = useVirtual ? rowVirtualItems : rows.map((_, i) => ({ index: i, start: 0, size: 0 }))
     const vT = vScrollbarSpacer
     // 骨架帶:已掛載的列是連續一段,上帶 + 已掛載段 + 下帶 = 整個列區(見 unmountedSkeletonStyle 檔頭)
-    const bands: { key: string; top: number; height: number }[] = []
+    const bands: { key: string; top: number; height: number | string }[] = []
     if (useVirtual && rowVirtualItems.length > 0) {
       const total = virtualizer.getTotalSize()
       const first = rowVirtualItems[0]
@@ -6534,12 +6607,44 @@ function DataTableInner<TData extends RowData>(
       if (total > last.start + last.size) bands.push({ key: 'after', top: last.start + last.size, height: total - last.start - last.size })
     }
     const pitch = Math.max(1, Math.round(resolvedEstimate))
+    // 載入中(loadingBody,BL-723):整個列區一條骨架帶,高度照 data-table.spec.md「十三、狀態處理職責邊界」的列數規則 ——
+    // 有分頁 = 每頁筆數(有高度上限時不超過上限);有高度上限 = 剛好填滿上限(捲動盒的上限扣掉表頭與佔版面的橫向捲軸,同下方捲動盒 maxHeight 的算式);
+    // 都沒有 = LOADING_SKELETON_ROWS 列。填滿父層(isFillHeight)在量到格子之前先畫 LOADING_SKELETON_ROWS 列,量到後(bodyMaxHeight)填滿。
+    const rowsTall = (n: number) => n * pitch
+    const loadingHeight: number | string = !loadingBody ? 0
+      : isFillHeight ? (bodyMaxHeight != null ? Math.max(pitch, bodyMaxHeight - proxyInFlowH - agHeaderH) : rowsTall(LOADING_SKELETON_ROWS))
+        : paginationEnabled ? (hasHeightConstraint ? `min(${rowsTall(pageSizeState)}px, calc(${height} - ${proxyInFlowH}px))` : rowsTall(pageSizeState))
+          : hasHeightConstraint ? `calc(${height} - ${proxyInFlowH}px)` : rowsTall(LOADING_SKELETON_ROWS)
+    if (loadingBody) bands.push({ key: 'loading', top: 0, height: loadingHeight })
+    // 這一區的骨架帶:每帶一個 <svg> = 列底線 + 兩個群組(資料欄 / 系統欄)。為什麼是這個結構 → unmountedSkeletonStyle 檔頭「結構上有三件事不能改」
+    const skeletonBands = (cols: typeof leftCols) => {
+      if (bands.length === 0) return null
+      const skeleton = unmountedSkeletonStyle(cols, resolvedWidths, pitch)
+      return bands.map((band) => (
+        <div
+          key={band.key}
+          aria-hidden="true"
+          data-row-shell-band={band.key}
+          // 載入中那一帶照 Skeleton 脈動(skeleton.tsx 同一組 class;只有一個元素、動的是透明度,合成器做,不重畫);
+          // 捲動時的上帶 / 下帶不脈動(skeleton.spec.md「A11y 預設」「動畫」的例外:一次很多格、只活幾十到幾百毫秒的佔位)
+          className={cn('absolute left-0 w-full', band.key === 'loading' && 'animate-pulse motion-reduce:animate-none')}
+          style={{ top: band.top, height: band.height, pointerEvents: 'none', containerType: 'inline-size' as React.CSSProperties['containerType'] }}
+        >
+          <svg className="absolute inset-0 size-full" shapeRendering="crispEdges">
+            <line x1="50%" x2="50%" y1="0" y2="100%" style={skeleton.divider} />
+            {skeleton.groups.map((g) => (
+              <g key={g.key} data-skeleton-group={g.key} style={g.shift}>
+                {g.lines.map((l, i) => <line key={i} x1={l.x} x2={l.x} y1="0" y2="100%" style={l.style} />)}
+              </g>
+            ))}
+          </svg>
+        </div>
+      ))
+    }
     // 一個面板的內容:這一區的骨架帶 + 每列一個定位用的外層元素(絕對定位 + top;量高只掛在中間那一份)
     const panelRows = (side: 'left' | 'center' | 'right', cols: typeof leftCols, out: Map<number, React.ReactNode>) => (
       <>
-        {bands.map((band) => (
-          <div key={band.key} aria-hidden="true" data-row-shell-band={band.key} className="absolute left-0 w-full" style={{ top: band.top, height: band.height, pointerEvents: 'none', ...unmountedSkeletonStyle(cols, resolvedWidths, pitch) }} />
-        ))}
+        {skeletonBands(cols)}
         {list.map((vr) => (
           <div
             key={rows[vr.index].id}
@@ -6555,7 +6660,9 @@ function DataTableInner<TData extends RowData>(
       </>
     )
     const body = (
-      <div ref={rowsContainerRef} role="rowgroup" data-datatable-rows="" className="relative flex" style={{ isolation: 'isolate', height: useVirtual ? virtualizer.getTotalSize() : undefined }}>
+      // 載入中這個 rowgroup 裡還沒有列(只有 aria-hidden 的骨架帶):標忙碌 = 「還沒有必要的子節點」是正在載入
+      //(WAI-ARIA 1.2 aria-busy;axe-core 4.11 aria-required-children 對 aria-busy="true" 的元素放行)
+      <div ref={rowsContainerRef} role="rowgroup" aria-busy={loadingBody || undefined} data-datatable-rows="" className="relative flex" style={{ isolation: 'isolate', height: useVirtual ? virtualizer.getTotalSize() : loadingBody ? loadingHeight : undefined }}>
         {hasLeft && (
           <div data-datatable-panel="left" className="dtStickyLane" style={{ position: 'sticky', left: 0, zIndex: 3, width: leftWidth, flex: '0 0 auto' }}>{panelRows('left', leftCols, L)}</div>
         )}
@@ -6841,6 +6948,8 @@ function DataTableInner<TData extends RowData>(
       // 非 spreadsheet 的表格維持 `table`:那裡儲存格不可聚焦,宣稱 grid 會讓 AT 進入
       // 它提供不了的互動模式(比宣稱 table 更糟)。
       role={spreadsheetMode ? 'grid' : 'table'} aria-rowcount={(paginationEnabled ? table.getPrePaginatedRowModel().rows.length : rows.length) + (isEmpty ? 2 : 1)}
+      // 載入中(loadingBody,BL-723):容器標忙碌、骨架帶 aria-hidden(skeleton.spec.md「A11y 預設」:loading region 的容器如 DataTable 設 aria-busy)
+      aria-busy={loadingBody || undefined}
       // Phase 9 Issue 12 fix(2026-05-10 codex 抓):**single tabIndex prop**,合併 selection
       // 跟 spreadsheet 兩 path。React 在 dup props 只 keep last 是 silent regression risk。
       tabIndex={enabled || spreadsheetMode ? 0 : undefined}
@@ -7718,7 +7827,8 @@ function DataTableInner<TData extends RowData>(
   // <Pagination> 完整形態;DataTable 只轉發 config + own TanStack state(controlled 消費:
   // page/pageSize 狀態在本層、定義在 Pagination)。
   const totalRowCount = paginationEnabled ? table.getPrePaginatedRowModel().rows.length : 0
-  const paginationBar = paginationEnabled && !isEmpty ? (
+  // 載入中還沒有資料列(loadingBody)時不畫:筆數還不知道,與空表同(BL-723)
+  const paginationBar = paginationEnabled && !isEmpty && !loadingBody ? (
     // 無條件 justify-end(2026-07-07 C16:原 paginationHasExtras 判斷式 = 平行重複 Pagination
     // 內部 hasExtras 拼寫,未來加 extra 必 drift)——完整形態 Pagination 自帶 w-full
     // justify-between,justify-end 對其為 no-op;純頁碼形態靠右 = 拍板 #6(shadcn justify-end /
