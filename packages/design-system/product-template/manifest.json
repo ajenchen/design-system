@@ -1350,7 +1350,7 @@
     },
     {
       "path": "docs/01-first-time-setup.md",
-      "sha256": "adf5ed33778e4eab347e836054cbf6712df023b410aa42db09742957826b6e36",
+      "sha256": "677222014d16b23025a0b2d24665f8b2e44a3867cbb2c7eb39836461d34ce6a5",
       "mode": "644"
     },
     {
@@ -1445,7 +1445,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "133ad0348569193de9c2944f29c694edc8d7b56f033e80faa365edd20bbaac2c",
+      "sha256": "8f50f266241d66c5d1310ddce07f6d3a7df6a597c2a3e88e4354971b1dc44597",
       "mode": "644"
     },
     {
@@ -1515,7 +1515,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "ccae6ab8b6873463bde05df949b9e049c10a3482f1bbff1efb49906ed7f20b81",
+      "sha256": "6a24bbca1536674bad5790b42876a43dca7db64f7069f145f3600739b52af9c9",
       "mode": "755"
     },
     {

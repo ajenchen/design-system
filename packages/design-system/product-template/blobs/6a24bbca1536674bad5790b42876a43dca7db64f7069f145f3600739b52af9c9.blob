@@ -883,7 +883,7 @@ export async function runConsumerA11yAudit({
   try {
     uiGeometry = await loadUiGeometry()
   } catch (error) {
-    logger.error(`❌ ${INSTRUMENT_FAIL_MARKER} DS UI 幾何量具讀不到 —— 頁首高 / 側欄列高 / 工具列間距 / 圓角這次沒量到,不是「沒有違規」:${error.message}`)
+    logger.error(`❌ ${INSTRUMENT_FAIL_MARKER} DS UI 幾何量具讀不到 —— 對照表(@qijenchen/design-system/tools/ui-geometry/contract.json)的每一列這次都沒量到,不是「沒有違規」:${error.message}`)
     return 1
   }
 
@@ -924,7 +924,7 @@ export async function runConsumerA11yAudit({
       logger.error(`❌ --${debt.mode} refused:瀏覽器量測這次沒量到(${plan.reason}),${A11Y_DEBT_BASELINE_PATH} was not written`)
       return 1
     }
-    logger.log(`⚠️  ${DECLARED_UNMEASURED_MARKER}audit:a11y 的瀏覽器量測(axe WCAG 2 A + AA 全部規則、DS 開發提醒、DS UI 幾何:頁首高 / 側欄列高 / 工具列間距 / 圓角),原因 ${plan.reason}。`
+    logger.log(`⚠️  ${DECLARED_UNMEASURED_MARKER}audit:a11y 的瀏覽器量測(axe WCAG 2 A + AA 全部規則、DS 開發提醒、DS UI 幾何:tools/ui-geometry/contract.json 的每一列),原因 ${plan.reason}。`
       + `這次只量不需瀏覽器的 ${STATIC_A11Y_RULES.join(' / ')}(建出來的 dist/index.html);要量全部:這台裝 Google Chrome 或 Microsoft Edge,或宣告 playwrightBrowserMirror 後重跑 npm run setup:all`)
     const staticByApp = {}
     for (const app of apps) {

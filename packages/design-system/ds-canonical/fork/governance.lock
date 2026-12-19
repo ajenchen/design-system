@@ -1479,7 +1479,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "ccae6ab8b6873463bde05df949b9e049c10a3482f1bbff1efb49906ed7f20b81",
+      "sha256": "6a24bbca1536674bad5790b42876a43dca7db64f7069f145f3600739b52af9c9",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"

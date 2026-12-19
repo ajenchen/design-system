@@ -67,8 +67,8 @@ server, or no remote yet), including a network that reaches only an `http://` np
   check blocks there). `git push --no-verify` skips it once; `npm run governance:check` then lists the pushed
   commit as `GOV-PRE-PUSH-001` (a warning, it does not fail) until that commit passes once.
 - **Accessibility and UI geometry in a closed network.** `audit:a11y` measures WCAG with axe and, in the same
-  browser, the DS UI-geometry rules (header height, sidebar row height, toolbar field-to-actions gap, radius by
-  purpose; failures are named `ui-geometry-<rule>`). It takes the first browser it finds: the Playwright
+  browser, the DS UI-geometry rules (every row of the installed `@qijenchen/design-system/tools/ui-geometry/contract.json`;
+  failures are named `ui-geometry-<rule>`). It takes the first browser it finds: the Playwright
   Chromium pinned by `package-lock.json` that setup installed (from the Playwright CDN, or from
   `"playwrightBrowserMirror"` when declared), then an installed Google Chrome or Microsoft Edge on that machine
   (not the pinned revision), and prints which one and its version. The Playwright browser does not come from the npm mirror. With
