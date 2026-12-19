@@ -159,7 +159,7 @@
       "required": ["tool", "base", "head", "dirty", "files", "steps", "ok", "fails", "skipped", "exitCode", "failed", "skippedSteps", "hookSuites"],
       "properties": {
         "tool": { "const": "ci-steps-for-changes --run" },
-        "mode": { "enum": ["package", "full"], "description": "package = ci-steps-for-changes --run --package(本機 / GitHub 照 scripts/lib/check-placement.mjs 從實測算,判 GitHub 的記成 SKIP「交 PR CI(--package)」;沒有可讀回的 CI 時全部本機);full 或沒寫 = 完整收據" },
+        "mode": { "enum": ["package", "merge-point", "full"], "description": "package = ci-steps-for-changes --run --package(本機 / GitHub 照 scripts/lib/check-placement.mjs 從實測算,判 GitHub 的記成 SKIP「交 PR CI(--package)」;沒有可讀回的 CI 時全部本機);merge-point = --run --merge-point(合回點的整合分支:改到的檔對應的檢查 + 輸入是全庫的行,同一套分工,lineCross 那幾行不因跨包交 CI);full 或沒寫 = 完整收據" },
         "base": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
         "head": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
         "dirty": { "type": "boolean" },

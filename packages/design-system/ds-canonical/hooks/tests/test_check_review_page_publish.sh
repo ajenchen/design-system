@@ -28,13 +28,14 @@ mkdir -p "$FX" && git -C "$FX" init -q && git -C "$FX" -c user.email=t@t -c user
 HEAD_SHA=$(git -C "$FX" rev-parse HEAD)
 PAGE="$WORK/page.html"
 # 夾具頁照 scripts/gates/static/user-review-page.mjs renderPage 的格式(標記 + data-review-item + ai-note);指紋用 guard 的 digest 模式算(同一支算法)
+# 內文字級 16px:guard 的 fontSizeProblems 擋「body 沒寫字級或小於 16」(SKILL「給 user 的決策頁」第 6 點);夾具照產生器 PAGE_STYLE 寫
 cat > "$PAGE" <<HTML
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="ds-review-page" content="v1;repo=$FX;head=$HEAD_SHA;digest=">
 <title>9.9.9 檢視頁</title>
-<style>:root{color-scheme:light dark;--fg:#1f2328;--bg:#ffffff}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fg:#e6edf3;--bg:#0d1117}}:root[data-theme=dark]{--fg:#e6edf3;--bg:#0d1117}:root[data-theme=light]{--fg:#1f2328;--bg:#ffffff}body{color:var(--fg);background:var(--bg);overflow-wrap:anywhere}</style>
+<style>:root{color-scheme:light dark;--fg:#1f2328;--bg:#ffffff}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fg:#e6edf3;--bg:#0d1117}}:root[data-theme=dark]{--fg:#e6edf3;--bg:#0d1117}:root[data-theme=light]{--fg:#1f2328;--bg:#ffffff}body{font:16px/1.7 system-ui,sans-serif;color:var(--fg);background:var(--bg);overflow-wrap:anywhere}</style>
 </head><body>
 <h1>9.9.9 檢視頁</h1>
 <h2>要你決定</h2>

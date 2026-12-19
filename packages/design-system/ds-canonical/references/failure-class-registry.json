@@ -2382,103 +2382,121 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
+   "quote": "其餘照「現在 → 改成 → 為什麼不用你選」分區塊,現在用灰底、改成用左邊色條,不整頁同一種純文字。",
+   "reason": "AI 仍要做:說明區塊由 AI 寫,產生器提供 now / change / why 樣式;機器只擋「要你回」區塊(packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs decisionAskProblems),其餘分區由 AI 在 ai-note 用對"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "d5606223b45e",
+   "quote": "交件前由沒參與做頁的代理看手機(375 寬)與桌機兩種截圖,照本段逐條判做到或沒做到並附位置,有沒做到的先改再交。",
+   "reason": "AI 仍要做:協調者交頁前另派代理看截圖逐條判;判讀要看畫面,產生器與發布 hook 讀不到"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "d5606223b45e",
+   "quote": "圖照手機寬度畫,圖裡的字在手機上顯示時至少 14px,不畫寬了再縮小。",
+   "reason": "AI 仍要做:圖由 AI 畫或截,產生器與發布路的 hook 讀不到圖裡的字多大;樣式裡寫死的字級由 packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs fontSizeProblems 擋"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "d5606223b45e",
    "quote": "批次收尾要 user 拍板 / 檢視時,做一份全新 artifact(新路徑 = 新網址),不在舊確認頁或總覽頁追加。",
    "reason": "AI 仍要做:發布時開新的 artifact(新網址);產生器只寫本機檔,發布路的 hook 不判是不是新網址"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "真的需要 user 決策的題目(附原話、選項、前後圖;先過 memory 同檔 Sub-rule 6 四道篩)",
    "reason": "AI 仍要做:決策題由待辦正本出、產生器放原話;選項、前後圖、四道篩由 AI 在決策題的說明區塊(ai-note)寫"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "user 的判讀照四類分(選定 / 有條件同意 / 提問要回答 / 未回應),只有「提問要回答」「未回應」與新產生的真取捨進新頁。",
    "reason": "AI 仍要做:把 user 的回覆登記進待辦正本時分類(決策頁只從正本出題);產生器不判 user 的回覆屬哪一類"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "user 問「某一版有哪些要確認 / 決策」時只轉述目標是那一版的題目,別版的、沒標版本的不列;每題先寫出它改的規格(產生器印的「它改的規格」),寫不出的 AI 自查、不轉述。依據:user 2026-12-15「我要你給我當版的內容你他媽就給我當版的內容不要給我其他版的」「我他媽沒有說成品頁只能放當版的內容」(待辦正本 BL-540 source[2])。",
    "reason": "AI 仍要做:在對話裡回答 user「某一版有哪些要確認」時(不經產生器)照目標版本篩;產生器只管頁面與 CLI 輸出(決策題逐題印目標版本與「它改的規格」,寫不出的印「AI 自查」),回覆文字沒有寫入前的掛點"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "DS repo 專用:逐題的目標版本與「它改的規格」由產生器 user-review-page.mjs 印出,「排 版號」是 DS 待辦正本排程欄(`orderReason`)的寫法;使用端(產品 repo)沒有這支產生器,由 AI 逐題標目標版本(`governance/backlog/items.json` 那一列寫了哪一版就標哪一版,沒寫 = 沒標目標版本)、自己寫出它改的規格(規格的 檔:行,或範例畫面的變化),轉述時同樣只列目標是那一版的題目。",
    "reason": "AI 仍要做(使用端):產品 repo 沒有 user-review-page.mjs,決策頁每一題的目標版本與「它改的規格」由使用端 AI 在每一題那一區寫、轉述時照版本篩;DS repo 這一側由 user-review-page.mjs 印(decisionVersion / printTable),本句的使用端那一半沒有機器擋"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "純文字改動、說明頁(非範例)版寬 / 間距小調整:不截圖、不產對照圖,只做規格一致性檢查(描述跟規格與其他頁沒有矛盾);文字的意思變了 → 改列決策題。",
    "reason": "AI 仍要做:在帳本 reviewPage 寫 docs-only / text-only(機器驗得過才不上頁);規格一致性檢查與「意思變了改列決策題」由 AI 做"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "每一項帶脈絡(在哪一頁、為什麼改、改前改後各是什麼)",
    "reason": "AI 仍要做:產生器放「在哪 / 為什麼改」欄(帳本字),改前改後與脈絡是否完整由 AI 在每一項的說明區塊(ai-note)寫"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "(【AI 推導】,查無 user 原話,出處見 memory 同條;例「間距量到 12 = 規則 tight 12」)",
    "reason": "出處註記與例子:AI 在說明區塊(ai-note)寫量到的數字對規則時照這個例子寫"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "(完整清單留在交接資料夾或前一份頁)",
    "reason": "AI 仍要做:沒放進頁的完整清單由 AI 留在交接資料夾或前一份頁,產生器不寫"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "基準圖審核頁:只放這次 PR 裡元件、範例或規格有變的那幾張,裁出變了的那一塊並附依據(哪次決策 / 哪條規格);",
    "reason": "AI 仍要做:基準圖審核頁的裁切與依據由 AI 在審核頁說明區塊寫;產生器只算候選(見同段基準圖候選那句)"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "(證不出只來自該決定的照舊放進來);「這次改了什麼」用同一台機器拍 main 與 PR 頭比對,不用審核包的舊基準圖。",
    "reason": "AI 仍要做:同機拍 main 與 PR 頭比對由 AI 照做;本句沒有程式宣告實作"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "Storybook 說明文字、規格頁間距、舊基準圖落後、",
    "reason": "AI 仍要做:這幾類差異由 AI 逐張自查(與同句「字型邊緣差異」同一件事)"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "頁上寫明「回『可以改』時一起換」,同一句「可以改」涵蓋整批。",
    "reason": "AI 仍要做:在頁上的說明區塊(ai-note)寫明「回『可以改』時一起換」"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "這些圖本機同機比對、不等 CI:合回點建置完就拍、就給 user,CI 同時在背景跑;修 CI 動到畫面才補那幾張重看。",
    "reason": "AI 仍要做:協調者的工作順序(何時拍、何時給 user),產生器不管時機"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "依據:user 2026-12-07「而且檢視頁還沒有RWD,然後有按照ds規範言簡意賅具體中文且沒有術語的人話確保人類可以容易理解看得懂嗎？」(待辦正本 BL-328 evidence[0])。",
    "reason": "出處註記(user 原話),本句沒有另外的要求;AI 改本段時照原話核對"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "照 DS 規範寫言簡意賅、具體的中文人話",
    "reason": "AI 仍要做:機器只擋術語與識別碼(packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs jargonProblems),寫得精簡、具體由 AI 在說明區塊(ai-note)做;產生器寫死的字改的時候照這句改"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "b73bdf882e3f",
+   "sha": "d5606223b45e",
    "quote": "讓人一看就懂",
    "reason": "AI 仍要做:看不看得懂機器判不出,AI 在說明區塊(ai-note)寫完自己讀一遍"
   },
@@ -3099,19 +3117,25 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "1d2e871d959a",
+  "sha": "632501408b58",
   "quote": "全套只在 CI 跑",
-  "reason": "AI 仍要做:合回點 AI 只在本機跑合回新產生的變動對應的檢查,不在本機跑全套(合回點回報的檢查表)。沒有閘量本機跑了什麼"
+  "reason": "AI 仍要做:合回點 AI 在本機只跑 ci-steps-for-changes.mjs --merge-point 判本機的那幾步(合回新產生的變動,與輸入是全庫、逐行本機秒數累加在預算 B 內的靜態檢查),不在本機跑全套(合回點回報的檢查表)。工具只列與跑,AI 有沒有在合回點用它、有沒有另跑全套,沒有閘量"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "1d2e871d959a",
+  "sha": "632501408b58",
+  "quote": "→ 推送 → 讀回 CI",
+  "reason": "AI 仍要做:協調者跑完本機那幾步後推送、讀回 CI(合回點回報的 CI 第一次讀回)。ci-steps-for-changes.mjs --merge-point 只列與跑本機那幾步(另有宣告),推送與讀回是協調者的動作,沒有閘量"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
+  "sha": "632501408b58",
   "quote": "本機全套抓得到的 CI 都抓得到(見「依據」)",
   "reason": "理由句:指向「依據」段的實測(v4、v18),說明為什麼全套只在 CI 跑,不是另一個要求;句子本身沒有可判的條件"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "1d2e871d959a",
+  "sha": "632501408b58",
   "quote": "共用的只有待辦正本:各包在自己的改動裡直接改那一列(`../templates/consumer-governance.md`「Backlog and handoff」),合回時逐塊解衝突、再跑 `npm run governance:check`",
   "reason": "AI 仍要做:使用端的 AI 在自己的 PR 改待辦正本那一列、合回時逐塊解衝突再跑 governance:check。DS repo 沒有使用端的待辦正本,也沒有閘量使用端怎麼合"
  },
@@ -3123,7 +3147,7 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#版本紀錄",
-  "sha": "c8946ba55ec3",
+  "sha": "6307c855503d",
   "rest": true,
   "reason": "版本紀錄每列是改版紀錄(版本 / 日期 / 改了什麼 / 證據檔),不是要求;形式由 work-process-ssot-invariant.mjs W1 量(檔頭版本 = 最後一列、各欄不空、證據欄指到存在的 governance/planning 檔);2026-12-17 重判:v1–v8 八列逐字搬到 v21 證據檔第 6 節、表上留一行指向(開場固定載入要回到上限內),留下的各列與形式不變"
  },
@@ -3222,19 +3246,19 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "1d2e871d959a",
+  "sha": "632501408b58",
   "quote": "同一個 commit 更新正本裡指向它的落地處",
   "reason": "AI 仍要做:搬段落與更新正本落地處放在同一個 commit。scripts/gates/static/merge-point.mjs 的 itemsDirectEditProblems / landingMoveProblems 按這一包的改動區間(base..head)判是不是搬段落(另有宣告),不分 commit,量不到是不是同一個 commit"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "1d2e871d959a",
+  "sha": "632501408b58",
   "quote": "每版推最後一輪前做一次目標覆蓋核對:由沒參與這一版規劃的模型",
   "reason": "AI 仍要做:協調者推最後一輪前派一位沒參與這一版規劃的模型做覆蓋核對。scripts/lib/defense-health.mjs 只量這一版有沒有核對紀錄(本段「沒有這一版的紀錄」那一句)與跑的模型是不是 reviewerModel(另有宣告),量不到派工時點、也量不到那個模型有沒有參與規劃"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "1d2e871d959a",
+  "sha": "632501408b58",
   "quote": "從同檔 goals[] 的全部目標句往下重拆(包 × 目標表是輸入之一,不取代重拆),固定回答三題 ——(A)這一版有沒有機制接手了原本由 AI 或人寫的產出,那份產出的規則逐句點過了沒;(B)哪幾支檢查還在判回覆用字、誤擋多少;(C)哪幾道檢查連續沒抓到真問題或誤擋過半、治理佔了多少",
   "reason": "AI 仍要做:核對的模型從 goals[] 每一句往下重拆、回答三題,寫進 goal-coverage.json 的 review。infra/governance/schemas/goal-coverage.schema.json 只要求 review.answers 有 A / B / C 三欄字串(scripts/generators/backlog.mjs --check 驗形狀),重拆的範圍與三題答得對不對沒有閘量"
  },
