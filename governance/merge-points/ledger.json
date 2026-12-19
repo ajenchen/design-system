@@ -38352,6 +38352,60 @@
           "at": "2026-12-19T18:31:34.673Z"
         },
         {
+          "pkg": "film-style",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "部分",
+            "G13": "不適用",
+            "G14": "部分",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {
+            "G12": "BL-216",
+            "G14": "BL-216"
+          },
+          "basis": {
+            "a": 0,
+            "b": 4,
+            "c": 1
+          },
+          "consumerImpact": {
+            "files": 9,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": 1500000,
+            "wallMinutes": 180,
+            "governanceSharePercent": 15,
+            "source": "協調者照派工單抄(2026-12-19T15:02:05Z「film-style 包實作(BL-216)」:「派工預算:代理 1、花費約 150 萬 token、牆鐘約 3 小時、治理佔比約 15%。」;代理數含之後的核對者 1 位);派工時 budget 還不是必填,交件草稿沒有這欄"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "reports/film-style-review.md:「做多 N 處」寫了 2 行(一份報告只寫一行)"
+          },
+          "at": "2026-12-19T19:00:54.302Z"
+        },
+        {
           "pkg": "page",
           "goals": {
             "G1": "滿足",

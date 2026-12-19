@@ -7038,7 +7038,7 @@
       "verifiedAt": "2f991b841",
       "order": 28,
       "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:user 2026-12-03 在本 chat 交代:影片技能改通用時,主動找出產品的錯並在副本修好的品質保障要維持甚至精益求精,而且仍要先自己讀懂產品;owner 經 workspace 轉達的通用化是同一項。160 與 BL-114 同批(同一個技能、同一套 golden test)",
-      "title": "影片技能改成通用的七項都做完了;驗收第一件(自動檢查跑完:拍攝時的版面檢查不改畫面、新舊剪輯引擎畫出來一模一樣)0.1.0-beta.161 讀回五輪 CI 全綠;只剩驗收兩件:已認可的成片用新工具重拍比對(workspace);拿 workspace 的 MNP 片實際走到風格定格與素材審查表",
+      "title": "影片技能改成通用的七項與風格契約擴充(0.1.0-beta.168:風格檔管字型、章節字卡、轉場、動態)都做完了;驗收第一件(自動檢查:拍攝時的版面檢查不改畫面、新舊剪輯引擎畫出來一模一樣)0.1.0-beta.161 讀回五輪 CI 全綠,這次的風格契約由合回 PR 的 CI(verify-browser-film 的 golden_check.sh 與 test_story_engine)判;只剩驗收兩件,發版後讀回:已認可的成片用新工具重拍比對(workspace);拿 workspace 的 MNP 片用新風格契約走到風格定格與素材審查表",
       "rootCause": "product-story-film-story-structure-baked-into-engine",
       "source": [
         {
@@ -7094,68 +7094,213 @@
         "同族併入(coord18 原佔號 BL-NEW-1):影片技能的風格檔只能換顏色(core/style.ts 只有配色欄位加片頭中文字型,轉場只有 zoom / bloom,字級字重、版面、章節字卡樣子、動態節奏寫死在引擎),技能卻要求定格時給 2–3 個在字型氣質、留白、字卡、轉場上都不同的方向,而且新片只動故事 / 風格檔(story.md 第 6 節、edit.md:238);edit.md:52「改風格只會換顏色和調子」與 story.md 第 6 節互相矛盾 → 下游三個方向只差配色",
         "同族建議(coord18):風格契約擴到 story.md 第 6 節列的每一項可決定的樣子:字型(顯示字型、字級階、字重)、章節字卡(有無 / 版型)、轉場手法(在一氣呵成與 quality-bar 規則內)、動態節奏;引擎讀新欄位、缺欄位開機即停的檢查一併涵蓋;範例故事的風格檔照現值補齊,golden test 逐格相同(BL-216 驗收 ①);edit.md「風格」段與 story.md 第 6 節對齊。不採「技能改寫成風格=配色」:違反 user BL-216 原話與 story.md:72 把「幾個方向大同小異」列為不合格。",
         "2026-12-17 協調者查證(分流紀錄 W2):story.md:56、72、206–224;edit.md:52、238;engine core/style.ts:13–29 欄位全是配色加 cjkDisplay;core/story.ts:20 transIn 只有 zoom / bloom;engine tsx 寫死 fontSize / fontWeight 9 處。",
-        "2026-12-18 0.1.0-beta.168 包 filmro(8123d6f89):(7c) 唯讀證明在整合分支 CI run 50126798998 紅(film 判定 read only:第 76 格 on+on2 | off+off2,沒有一對開關相同),根因不是體檢寫畫面,是游標鎖跟著 selectionchange 的真實時間競態 —— take_layout_readonly.cjs 最後一個鍵剛好在第 76 格前 500 ms,重新開始晚 1 ms 與否決定那一格游標亮暗(本機差異只在游標那一條 1×41 px);已修(本包 BL-686)。check_self_clocked.py 的「一格不重現」容許(NOT_REPEATED_MAX = 1)是修前依 CI 兩輪(47570298403、47679942201)第 76 格訂的,CI 看過的不重現格全是這一格;本包不收緊(非必修發現,價值閘:不是 ① ② ③,AGENTS.md「其餘記一行進追蹤」),該處註解已更正為游標並指向本項。"
+        "2026-12-18 0.1.0-beta.168 包 filmro(8123d6f89):(7c) 唯讀證明在整合分支 CI run 50126798998 紅(film 判定 read only:第 76 格 on+on2 | off+off2,沒有一對開關相同),根因不是體檢寫畫面,是游標鎖跟著 selectionchange 的真實時間競態 —— take_layout_readonly.cjs 最後一個鍵剛好在第 76 格前 500 ms,重新開始晚 1 ms 與否決定那一格游標亮暗(本機差異只在游標那一條 1×41 px);已修(本包 BL-686)。check_self_clocked.py 的「一格不重現」容許(NOT_REPEATED_MAX = 1)是修前依 CI 兩輪(47570298403、47679942201)第 76 格訂的,CI 看過的不重現格全是這一格;本包不收緊(非必修發現,價值閘:不是 ① ② ③,AGENTS.md「其餘記一行進追蹤」),該處註解已更正為游標並指向本項。",
+        "2026-12-19 0.1.0-beta.168 包 film-style(95b1652c8 / b8b77db1e / 439806a1e / e1d5a2edf / 6de4d3651):engine core/style.ts 加 fonts / type(8 種字:章節名、章節大字、片頭小標、片頭大字與單位、回顧章節名、片尾品牌字與 tagline)/ card(layout side|stack、label / word / dot、hero)/ transitions(zoom / bloom 各自的 kind 與 dur;只收品質底線允許的兩種)/ motion(tempo、damping;只縮放彈簧,不動故事定的時間);checkStyle 每一欄缺了開機即停並指名,舊欄位 cjkDisplay 提示搬到 fonts.display;Film.tsx 寫死的字級字重 9 處、字卡版面、轉場長度、7 個彈簧改讀風格,片尾跟著輸出短邊縮放;範例風格照現值補齊;edit.md「風格」逐欄寫、拿掉「改風格只會換顏色和調子」,story.md 第 6 節每一項指到寫在哪一欄,core/story.ts 註解同步(SKILL.md 第 6 步曾擴寫、6de4d3651 改回原句:擴寫要另加檢查宣告,在本包檔案邊界外,完整清單住 edit.md)",
+        "2026-12-19 film-style 本機證據:不開瀏覽器的逐格比對(vite SSR 算 React 畫面結構與每個 inline style,宣告排序、與繼承相同的字型不計;工具在 scratch,不進 repo)範例故事 3676 格、9:16 範例 654 格,改之前(c789d04f5)與改之後 0 格不同;test_story_engine.mjs 新增的風格契約段:54 個必填欄位缺了都被指名、6 種畫不出的值被指名、必填清單 = 範例風格的欄位、54 個欄位各改一個值畫面都會變、範例畫兩次相同",
+        "2026-12-19 film-style 兩面對照:引擎忽略 card.dot 的突變 → 紅並指名 card.dot;開機檢查漏查 motion.damping 的突變 → 紅並指名;範例風格多一欄 motion.overshoot → 紅並指名;還原 → ALL OK(exit 0)。本機 python3 沒有 Pillow:合成 take 用只寫 meta.json 的替身產生(這支測試只讀 meta.json),真 Pillow 與真瀏覽器逐像素(golden_check.sh)沒量到,交合回 PR 的 CI verify-browser-film",
+        "2026-12-19 film-style 外部對照(M26,AI 推導;不寫進技能文件):只有 Carbon 讀到一手原文(motion 分兩種風格,https://carbondesignsystem.com/elements/motion/overview/),Material 3 頁面只載到標題、Fluent 2 只有緩動種類,不足三家;風格欄位的範圍照 story.md 第 6 節「要決定的項目」與本項同族建議(coord18)"
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "這個技能是可能套用在各種產品上的啊 其實整個 skill 都應該要確保是足夠通用的吧？",
           "state": "open",
-          "reason": "「這個技能是可能套用在各種產品上的啊 其實整個 skill 都應該要確保是足夠通用的吧？」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
+          "reason": "「其實整個 skill 都應該要確保是足夠通用的吧？」:做法已在技能裡 —— 任何產品先寫產品檔案再選故事(SKILL.md 第 1 步)、引擎和故事分開(SKILL.md 第 5 步)、故事指引的例子來自不同類型的產品(SKILL.md 原則 2)、0.1.0-beta.168 起風格檔也管字型 / 字卡 / 轉場 / 動態(edit.md「風格」);「確保通用」要靠第二種類型的產品實際走到風格定格與素材審查表才證明得了(edit.md 遷移第 4 步「還沒做」):發版後讀回(workspace 升級到 0.1.0-beta.168 後走;還沒讀回,不寫成已落地);接手 BL-216(本項,排 0.1.0-beta.168)"
         },
         {
           "source": 0,
           "sentence": "跨產品都能根據情境自適應做出最完美的影片才對",
           "state": "open",
-          "reason": "「跨產品都能根據情境自適應做出最完美的影片才對」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
+          "reason": "「跨產品都能根據情境自適應做出最完美的影片才對」:每支片依產品與故事重新定風格(SKILL.md 原則 7),0.1.0-beta.168 起 2–3 個方向能在字型、字卡、轉場、動態上不同(edit.md「風格」、story.md 第 6 節);跨產品做得出來的證明 = workspace 的 MNP 片走到風格定格與素材審查表:發版後讀回(workspace 升級到 0.1.0-beta.168 後走;還沒讀回,不寫成已落地);接手 BL-216(本項,排 0.1.0-beta.168)"
         },
         {
           "source": 1,
           "sentence": "確保他研究出整個是通用的技能 但該維持的品質依然要維持 確保好的地方不會被改壞 確保整個影片依然可以如期絲滑,順暢,流暢 主要的問題應該就只有內容而已？",
-          "state": "open",
-          "reason": "「確保他研究出整個是通用的技能 但該維持的品質依然要維持 確保好的地方不會被改壞 確保整個影片依然可以如期絲滑,順暢,流暢 主要的問題應該就只有內容而已？」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "split",
+          "parts": [
+            {
+              "text": "確保他研究出整個是通用的技能",
+              "state": "open",
+              "reason": "「確保他研究出整個是通用的技能」:同第 1 列 —— 做法在技能裡,證明要第二種類型的產品實跑:發版後讀回(workspace 升級到 0.1.0-beta.168 後走;還沒讀回,不寫成已落地);接手 BL-216(本項,排 0.1.0-beta.168)"
+            },
+            {
+              "text": "但該維持的品質依然要維持",
+              "state": "landed",
+              "reason": "「但該維持的品質依然要維持」:品質底線不動(BL-124),風格只管樣子;0.1.0-beta.168 新欄位寫明「不論風格怎麼寫」都照 quality-bar 驗收,轉場只收底線允許的兩種",
+              "landed": [
+                {
+                  "at": "packages/design-system/ds-canonical/skills/product-story-film/references/quality-bar.md:33",
+                  "anchor": "這一節是品質底線。顏色、明暗、字型、字卡、轉場的具體樣子屬於風格"
+                },
+                {
+                  "at": "packages/design-system/ds-canonical/skills/product-story-film/references/edit.md:57",
+                  "anchor": "不論風格怎麼寫，細邊框加短淡陰影、不發光、不做 3D、一氣呵成、字要大，都照 quality-bar 驗收"
+                }
+              ]
+            },
+            {
+              "text": "確保好的地方不會被改壞",
+              "state": "open",
+              "reason": "「確保好的地方不會被改壞」:機制在(golden test 每個 PR 由 CI 逐像素比範例故事,edit.md「遷移步驟」);0.1.0-beta.168 這次風格契約的本機證據是不開瀏覽器的逐格比對 3676 + 654 格 0 格不同,真瀏覽器逐像素交這個 PR 的 CI(verify-browser-film,還沒讀回);已認可成片用新工具重拍比對是 workspace 的驗收:發版後讀回(workspace 升級到 0.1.0-beta.168 後走;還沒讀回,不寫成已落地);接手 BL-216(本項,排 0.1.0-beta.168)"
+            },
+            {
+              "text": "確保整個影片依然可以如期絲滑,順暢,流暢",
+              "state": "landed",
+              "reason": "「確保整個影片依然可以如期絲滑,順暢,流暢」:一氣呵成是負責人在意的第 2 條、camlint / motioncheck 門檻不動(BL-124);0.1.0-beta.168 的動態節奏欄位只改彈簧,故事定的時間與旁白節奏不跟著變",
+              "landed": [
+                {
+                  "at": "packages/design-system/ds-canonical/skills/product-story-film/SKILL.md:15",
+                  "anchor": "一氣呵成，沒有任何突兀的變化"
+                },
+                {
+                  "at": "packages/design-system/ds-canonical/skills/product-story-film/references/edit.md:55",
+                  "anchor": "故事定的時間（字卡停多久、旁白、關鍵影格）不跟著變，片子的節奏仍由旁白決定"
+                }
+              ]
+            },
+            {
+              "text": "主要的問題應該就只有內容而已？",
+              "state": "landed",
+              "reason": "「主要的問題應該就只有內容而已？」:是 —— 換一支片只換故事檔、take 腳本、風格檔和旁白稿,不改引擎;0.1.0-beta.168 起風格也不用改引擎",
+              "landed": [
+                {
+                  "at": "packages/design-system/ds-canonical/skills/product-story-film/references/edit.md:35",
+                  "anchor": "換故事只換這個檔，加上 take 腳本、風格檔和旁白稿"
+                },
+                {
+                  "at": "packages/design-system/ds-canonical/skills/product-story-film/SKILL.md:137",
+                  "anchor": "引擎和故事分開：這支片的故事寫成一個故事檔"
+                }
+              ]
+            }
+          ]
         },
         {
           "source": 2,
           "sentence": "此外原本的做影片 skill 會主動發現產品本身可能有一些 bug 或是跑版或是爆版",
-          "state": "open",
-          "reason": "「此外原本的做影片 skill 會主動發現產品本身可能有一些 bug 或是跑版或是爆版」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "reason": "「會主動發現產品本身可能有一些 bug 或是跑版或是爆版」:產品研究時記下畫面上看得到的錯、每個 take 拍完再用版面體檢與逐張看定格找(0.1.0-beta.160 / 161 落地)",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/product-story-film/references/story.md:25",
+              "anchor": "| 畫面上看得到的錯 | 把產品跑起來點過一遍時就記下"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/product-story-film/references/capture.md:48",
+              "anchor": "**什麼時候找**：產品研究時"
+            }
+          ]
         },
         {
           "source": 2,
           "sentence": "然後主動自動在副本裡面修正並確保每個畫面看起來都合理且正常",
-          "state": "open",
-          "reason": "「然後主動自動在副本裡面修正並確保每個畫面看起來都合理且正常」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "reason": "「然後主動自動在副本裡面修正並確保每個畫面看起來都合理且正常」:違反產品或設計系統規格的在副本照規格修好、重拍,列進提案與交付並回報負責人(0.1.0-beta.160 / 161 落地)",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/product-story-film/references/capture.md:44",
+              "anchor": "### 產品的錯：找出來，在副本修好"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/product-story-film/references/capture.md:54",
+              "anchor": "在副本照規格修到畫面正常"
+            }
+          ]
         },
         {
           "source": 2,
           "sentence": "且可以完全表達影片想傳達的畫面看不出有任何 bug 或是破版或是奇怪的地方",
-          "state": "open",
-          "reason": "「且可以完全表達影片想傳達的畫面看不出有任何 bug 或是破版或是奇怪的地方」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "reason": "「且可以完全表達影片想傳達的畫面看不出有任何 bug 或是破版或是奇怪的地方」:產品的錯那一節的目標句、版面體檢列出來的能從源頭修的都修好重拍(0.1.0-beta.160 / 161 落地)",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/product-story-film/references/capture.md:46",
+              "anchor": "**負責人要的是每個畫面看起來都合理、正常，看不出任何 bug 或破版。**"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/product-story-film/references/capture.md:179",
+              "anchor": "能從源頭修的，照上一節在副本修好、重拍"
+            }
+          ]
         },
         {
           "source": 3,
           "sentence": "我覺得要確保種品質保障要維持甚至精益求精？",
-          "state": "open",
-          "reason": "「我覺得要確保種品質保障要維持甚至精益求精？」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "reason": "「我覺得要確保種品質保障要維持甚至精益求精？」:維持 = 品質底線不動(BL-124);精益求精 = 拍攝時每個 mark 做一次唯讀版面體檢(AI 推導,0.1.0-beta.160 落地;體檢只讀不寫由 CI self_clocked.sh 證明,0.1.0-beta.168 修過游標競態 BL-686)",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/product-story-film/references/quality-bar.md:33",
+              "anchor": "這一節是品質底線。顏色、明暗、字型、字卡、轉場的具體樣子屬於風格"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/product-story-film/references/capture.md:164",
+              "anchor": "### 版面體檢"
+            }
+          ]
         },
         {
           "source": 3,
           "sentence": "然後依然要可以自己先讀懂產品到底在幹嘛？",
-          "state": "open",
-          "reason": "「然後依然要可以自己先讀懂產品到底在幹嘛？」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "reason": "「然後依然要可以自己先讀懂產品到底在幹嘛？」:產品檔案寫完才選故事,任何產品都先做這一步(0.1.0-beta.161 落地;MNP 實跑時先交產品檔案是驗收的一部分,發版後讀回)",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/product-story-film/SKILL.md:98",
+              "anchor": "先把產品弄懂，再決定要講什麼故事"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/product-story-film/references/story.md:16",
+              "anchor": "**產品檔案寫完才選故事**"
+            }
+          ]
         },
         {
           "source": 4,
           "sentence": "要嘛風格檔要能控制字體與版面、字卡形式、轉場與動態,要嘛技能別再要求「差異大的方向」,並寫明風格＝配色。",
-          "state": "open",
-          "reason": "「要嘛風格檔要能控制字體與版面、字卡形式、轉場與動態」:採這一邊(story.md 第 6 節與 user 12-03 原話都要差異大的方向),風格契約擴充還沒做,排 0.1.0-beta.169;接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "reason": "「要嘛風格檔要能控制字體與版面、字卡形式、轉場與動態」:採這一邊,0.1.0-beta.168 包 film-style 做完 —— 風格檔多了 fonts / type(8 種字的字型、字級、字重、字距、行高)、card(版面 side / stack、章節名 / 大字 / 句點、元件空間)、transitions(換場與轉折各用哪一種、多長)、motion(節奏與穩定度),引擎全部照讀、缺一欄開機即停並指名;每一欄改一個值畫面都會變由 test_story_engine.mjs 驗。不採另一邊(風格＝配色):story.md 第 1 節(創意簡報)把幾個方向大同小異列為不合格寫法,第 6 節也要求不是同一套配色的深淺版。本列原寫的預定版本(169)與排程欄 orderReason 的 0.1.0-beta.168 不一致,照排程欄改(出處:notes/b168/triage-unmapped-168.md 第 23 行與第 70 行)。回放、片頭大字與回顧小圖的排列仍由引擎與故事的資料決定,不在風格檔",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/product-story-film/references/edit.md:48",
+              "anchor": "真實介面以外，所有畫上去的東西的樣子：顏色和氛圍、字型和字級、章節字卡的版面和形式、轉場的手法和長度、動態的節奏"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/product-story-film/references/story.md:225",
+              "anchor": "不是同一套配色的深淺版，也不是只換背景色"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/product-story-film/assets/engine/src/core/style.ts:46",
+              "anchor": "export type CardForm"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs:186",
+              "anchor": "changes the picture (the engine reads it)"
+            }
+          ]
         },
         {
           "source": 4,
           "sentence": "這一項由 DS 決定改法;改好之前,本 repo 的 ② 先停在這裡。",
-          "state": "open",
-          "reason": "「這一項由 DS 決定改法」:DS 已定改法(擴風格契約、不降成風格=配色),驗收 ② 等契約擴充後由 workspace 重跑;接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "split",
+          "parts": [
+            {
+              "text": "這一項由 DS 決定改法",
+              "state": "landed",
+              "reason": "「這一項由 DS 決定改法」:DS 定的改法 = 擴風格契約(上一列),幾個方向要在字型、字卡、轉場或動態上看得出不同",
+              "landed": [
+                {
+                  "at": "packages/design-system/ds-canonical/skills/product-story-film/references/edit.md:59",
+                  "anchor": "幾個方向要在字型、字卡、轉場或動態上看得出不同，不只是配色"
+                }
+              ]
+            },
+            {
+              "text": "改好之前,本 repo 的 ② 先停在這裡",
+              "state": "open",
+              "reason": "「改好之前,本 repo 的 ② 先停在這裡」:DS 這邊改好了(上一段);workspace 的 ② 用新契約重跑 MNP 片:發版後讀回(workspace 升級到 0.1.0-beta.168 後走;還沒讀回,不寫成已落地);接手 BL-216(本項,排 0.1.0-beta.168)"
+            }
+          ]
         }
       ]
     },
