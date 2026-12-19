@@ -19512,18 +19512,20 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "d944c7adb",
-      "valueGate": "recordOnly",
+      "verifiedAt": "2f991b841",
+      "valueGate": "②",
       "title": "DataTable 快速捲動比值閘偶發誤紅:參考建置(main)那一輪量得特別快,3 對 3 完全分開恰好 p = 0.05 就判紅(PR 190 七輪紅一輪)",
       "rootCause": "fast-scroll-ratio-gate-sporadic-red-when-reference-runs-fast",
       "suggestion": "判只記:只紅過一次、下一輪全套會重量、α = 0.05 是規格已定的取捨(data-table-scroll-performance.spec.md:328「單項 α = 0.05(3 對 3 完全分開恰好 p = 0.05)」);再紅一次就改判 ②開工 —— 先看是不是又是參考那份落在它自己的歷史範圍之外,是的話評估把參考的跨輪範圍納入灰區判定(fast-scroll-gate-policy.mjs refRatioDecision),不是的話照真回歸查長工歸因",
       "evidence": [
-        "PR 190 七輪 Verify browser(DataTable pixel gates) (b) 的 gesture 主執行緒長工合計中位數(branch / main):86c6c5e30 1136 / 1091、6dcb0e53e 1249 / 1373、260d5fa1d 1298 / 1351、7f2043b70 1161 / 1092、173a2b158 1421 / 1368、d48a86ece 1042 / 1172 都綠;57f54eb09(run 49024810131 job 150795042896)1093 / 822 紅(branch 1093 / 892 / 1105、main 878 / 822 / 821,單側 Mann–Whitney p = 0.050,A/A 1.00× 乾淨)。branch 落在自己的範圍(1042–1421)裡,是 main 那份低於它自己的範圍(1091–1373)—— 參考量得快,不是分支變慢;兩份建置在 d48a86ece 與 57f54eb09 之間沒有變(index-BZEQiUWM.js / index-BoBVIOtc.js,套件原始碼零差異)"
+        "PR 190 七輪 Verify browser(DataTable pixel gates) (b) 的 gesture 主執行緒長工合計中位數(branch / main):86c6c5e30 1136 / 1091、6dcb0e53e 1249 / 1373、260d5fa1d 1298 / 1351、7f2043b70 1161 / 1092、173a2b158 1421 / 1368、d48a86ece 1042 / 1172 都綠;57f54eb09(run 49024810131 job 150795042896)1093 / 822 紅(branch 1093 / 892 / 1105、main 878 / 822 / 821,單側 Mann–Whitney p = 0.050,A/A 1.00× 乾淨)。branch 落在自己的範圍(1042–1421)裡,是 main 那份低於它自己的範圍(1091–1373)—— 參考量得快,不是分支變慢;兩份建置在 d48a86ece 與 57f54eb09 之間沒有變(index-BZEQiUWM.js / index-BoBVIOtc.js,套件原始碼零差異)",
+        "2026-12-20 CI 225845b50 Verify browser(DataTable pixel gates)(b) 第二次紅(check-run 註記,不讀 log):branch/gesture 主執行緒長工合計中位數 916ms > main/gesture 346ms × 1.5(3 對 3:branch 916 / 896 / 984;main 728 / 314 / 346;單側 Mann–Whitney p = 0.050;A/A 0.61× 不乾淨)。main 346 落在本項 evidence[0] PR 190 七輪 main 範圍(822–1373)之外、branch 在自己的範圍(1042–1421)之內 —— 與 57f54eb09 那次同型;8a92df4bd 同一格綠、註記沒有讀數(沒量到)。照 suggestion「再紅一次就改判 ②開工」改判 ②,併進表格 r4(與 BL-709 ③ 同一格、同一支 fast-scroll-gate-policy.mjs),由同機三份輪轉(main / 8a92df4bd / +r3)決定走灰區判定還是長工歸因"
       ],
       "goalLink": {
         "block": "worth-it",
         "component": "worth-check"
-      }
+      },
+      "orderReason": "排 0.1.0-beta.168(②:CI 225845b50 Verify browser(DataTable pixel gates)(b) 第二次紅,照本項 suggestion「再紅一次就改判 ②開工」;併進表格 r4,與 BL-709 ③ 結案條件「pixel gates (b) 轉綠」同一格、同一支 fast-scroll-gate-policy.mjs)"
     },
     {
       "id": "BL-470",
@@ -27238,7 +27240,7 @@
       "id": "BL-630",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "width-container-overlay-ban-overgeneralized",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-02 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 169 版(recordOnly:浮層預設填滿不變,使用端在寬浮層自己給最大寬時現在手寫 max-w + mx-auto 也能做出同樣畫面;要動程式處理浮層 body 已自帶的左右 loose,不塞進 168)",
@@ -27258,17 +27260,30 @@
       ],
       "evidence": [
         "2026-12-17 協調者查證(分流紀錄 M2):width-container.spec.md「禁止事項」第 3 條 vs :18 定位判準;dialog.spec.md「寬度檔位」收數字、「不加文字行寬上限」user 2026-11-15 原話;workspace apps/tasks project-settings 與 TypeSettingsDialog.tsx:13、298 程式註解記的擁有者決定(轉述)。",
-        "2026-12-18 規格核對觀察(tmp/merge168/reports/gapfmt-review-r1.md「BL-586 第 8 列」附帶觀察):本項來自 user 2026-12-17 原話「tt 正在處理整塊內容設最大寬度時的排版規則，其實跟你之前處理的表單內容排版有異曲同工，你跟他要完整的脈絡以及我跟他說的原話，看是否要增刪改原則，來確保原則合理通用」(原話住 BL-586 source[3],出處 session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T07:05:40.291Z);0.1.0-beta.169 派工時 --brief 印不出這句,派工單要另引 BL-586 source[3]"
+        "2026-12-18 規格核對觀察(tmp/merge168/reports/gapfmt-review-r1.md「BL-586 第 8 列」附帶觀察):本項來自 user 2026-12-17 原話「tt 正在處理整塊內容設最大寬度時的排版規則，其實跟你之前處理的表單內容排版有異曲同工，你跟他要完整的脈絡以及我跟他說的原話，看是否要增刪改原則，來確保原則合理通用」(原話住 BL-586 source[3],出處 session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T07:05:40.291Z);0.1.0-beta.169 派工時 --brief 印不出這句,派工單要另引 BL-586 source[3]",
+        "2026-12-20 wc 包(分支 pkg/b168-wc,基底 2bd587149,提交 811b64b50 / 12ad5a779 / 後續著落與基線提交,最後 1bfd87d3f):WidthContainer 左右內距改讀元件層變數 --width-container-px(預設 = --layout-space-loose;width-container.tsx),DialogBody / SheetBody 的捲動內層與 SurfaceBody(PopoverBody 等包它的)把它設成 0 —— 放進浮層 body 時內容寬仍 = min(maxWidth, body 寬 − 2 × loose)、窄時兩側只有 body 那一個 loose、寬時在 body 裡置中;沒包的浮層照舊填滿(決策一不變)。width-container.spec.md 定位補判準「區塊比內容寬很多,不是是不是浮層」、禁止事項第 3 條改成「寬度檔位照內容選好的浮層裡也包一層」、版面規則 / 狀態疊加 / 何時用 / 邊界案例補浮層 body;出處段收 user 2026-11-15 原話與下游轉述(標轉述);layoutSpace 規則 1、overlay-surface SurfaceBody、ssot-index 補指向。",
+        "2026-12-20 wc 閘:header-content-sides-invariant 版心段在浮層 body 裡以 body 當所在區塊(元件層變數有值 = 在 body 裡,往上找第一個有左右內距的祖先),新增 3 則 test-only 範例(超大對話框、側滑面板、彈出面板)+ 1 則讀者範例;對照組 = body 把變數改回 loose(修前行為)→ 紅並指名 只有 3 則浮層 body 範例(超大對話框 / 側滑面板 / 彈出面板)各 8 格、共 24 處,全部是「兩側應 = loose 16、量到 32」或內容寬少 2 × loose(注入計數 1);sizing-props-invariant R7 只放行 *Content 那一層本身(修前整棵浮層子樹放行),selftest 兩題新紅、浮層 body 裡的 WidthContainer 一題綠,把舊放行法換回去時兩題新紅都變綠 = 量具看得到。"
       ],
       "verifiedAt": "2f991b841",
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "general 原本整個 body 的內容水平置中比較合理吧?",
-          "state": "open",
-          "reason": "「general 原本整個 body 的內容水平置中比較合理吧?」:還沒對到落地處,接手 BL-630(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:26",
+              "anchor": "浮層 body 那一條的出處"
+            }
+          ],
+          "reason": "「general 原本整個 body 的內容水平置中比較合理吧?」:下游擁有者對寬設定對話框「一般」分頁的決定(轉述,標明未在本 repo 對話紀錄逐字驗),規格落成「浮層裡比浮層窄很多的一頁包 WidthContainer、在 body 裡水平置中,窄時兩側只有 body 的 loose」(width-container.spec.md「版面規則」浮層 body 那一條);範例 = width-container.stories.tsx「超大對話框裡比較窄的一頁」",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者 ac240bf4987663a18(work-process 第 2 點;沒參與 wc 實作;Opus 5.5 claude-opus-5-5,2026-12-20):依據 tmp/wip-2026-11-25-backup/notes/b168/wc/wc-review.md 逐句覆蓋表第 1 列(落地 width-container.spec.md:26、:39、width-container.stories.tsx:251)與規格五項逐項判做到"
+          }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-631",
@@ -28482,7 +28497,7 @@
       "id": "BL-667",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "element-anchor-before-trigger-trigger-ref-wins",
       "valueGate": "②",
       "orderReason": "排 0.1.0-beta.168(②:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G14/quality-regress:<PopoverAnchor asChild> 寫在 <PopoverTrigger> 前面時,在 @radix-ui/react-popper 1.4.3 / 1.5.0 上浮層位置不對(DS 依賴範圍 ^1.3.4 讓消費端 fresh 安裝就解到 popover 1.4.0):用同一寫法在鎖檔舊版對、新版錯 = 既有行為被範圍內升版弄壞。BL-665 的可見判定守門讓它從『畫在視窗左上角』變成『藏起來』,位置仍不對。沒有已知消費端)。先前:先前定在 169 版(recordOnly:目前沒有已知的消費端這樣寫 —— DS 自己的元件沒有、workspace 回報的寫法是 virtualRef;而且 BL-665 的可見判定守門落地後,這種寫法從「畫在視窗左上角」變成「藏起來」,不再畫錯位置;剩下的是位置要對,要改 PopoverAnchor / PopoverTrigger 的 ref 時序)",
@@ -28495,9 +28510,12 @@
       "evidence": [
         "2026-12-18 0.1.0-beta.168 包 vanchor POC(DS 原始碼打包、真瀏覽器):<Popover><PopoverAnchor asChild><span 錨點/></PopoverAnchor><PopoverTrigger asChild><button/></PopoverTrigger>…</Popover> 在 React 18.3.1 與 React 19.3.1 的正式建置都是 translate(0px, 8px);Anchor 寫在 Trigger 後面則正常。原因:React 子樹 ref 依序接上,Trigger 外層(react-popover 1.3.4 dist/index.mjs:113 hasCustomAnchor 初值 false 時的 <PopperAnchor asChild>)的 callback ref 最後接上、蓋掉元素錨點(react-popper 1.4.3 dist/index.mjs:62-70);接著 PopoverAnchor 的 effect onCustomAnchorAdd(react-popover :86-89),Trigger 拿掉外層、按鈕重掛,錨點停在脫離文件的舊按鈕。元素錨點沒有 virtualRef effect 會重交,BL-665 的交錨修法(換包裝)碰不到這條。DS 自己的元件沒有這種寫法(DatePicker 區間有元素 PopoverAnchor 但沒有 Trigger;同族掃描見 BL-665 證據)。",
         "2026-12-18 BL-665 防線層(e5883b2f4)之後:overlay-placement-invariant 元素錨點順序那一格量到 Radix 外殼上錨點 0px × 0px、外殼被藏、DS 錨點 160 × 20,浮層看不到(A-anchor-mismatch-hidden 綠、C-anchor-mismatch-exists 綠)—— 不再畫在 (0, 8),但也不在錨點下方;本項剩「位置要對」。",
-        "2026-12-18 0.1.0-beta.168 合回點 mp43(CI run 50217739714 Verify browser range-latest 紅 C-anchor-mismatch-exists;修正 commit 299cabf46):範圍內最新依賴解析到 popover 1.4.1 / popper 1.5.1(2026-12-17 發行),PopperAnchor 的 effect 每次重畫都交回 `virtualRef?.current || ref.current`(react-popper 1.5.1 dist/index.mjs 96–101 行;1.4.3 / 1.5.0 只在有 virtualRef 時交回),元素錨點寫在前面那一格量到 Radix 錨點 160 × 20、看得到、貼元素錨點;鎖檔(popover 1.3.4 / popper 1.4.3)與釘 popover 1.4.0(popper 1.5.0)的樹仍是 0 × 0、藏起。popover 的 Trigger / Anchor 程式 1.3.4 到 1.4.1 沒變,差在 popper。閘改成依 popper 發行檔有沒有那一行判這一格(C-anchor-order-by-radix,期望反過來時兩棵樹都紅),對照列改量每版都不一致的換節點那一格;只套守門突變時範圍內最新依賴的樹靠換節點那一格紅 A-anchor-mismatch-hidden"
+        "2026-12-18 0.1.0-beta.168 合回點 mp43(CI run 50217739714 Verify browser range-latest 紅 C-anchor-mismatch-exists;修正 commit 299cabf46):範圍內最新依賴解析到 popover 1.4.1 / popper 1.5.1(2026-12-17 發行),PopperAnchor 的 effect 每次重畫都交回 `virtualRef?.current || ref.current`(react-popper 1.5.1 dist/index.mjs 96–101 行;1.4.3 / 1.5.0 只在有 virtualRef 時交回),元素錨點寫在前面那一格量到 Radix 錨點 160 × 20、看得到、貼元素錨點;鎖檔(popover 1.3.4 / popper 1.4.3)與釘 popover 1.4.0(popper 1.5.0)的樹仍是 0 × 0、藏起。popover 的 Trigger / Anchor 程式 1.3.4 到 1.4.1 沒變,差在 popper。閘改成依 popper 發行檔有沒有那一行判這一格(C-anchor-order-by-radix,期望反過來時兩棵樹都紅),對照列改量每版都不一致的換節點那一格;只套守門突變時範圍內最新依賴的樹靠換節點那一格紅 A-anchor-mismatch-hidden",
+        "2026-12-20 popover 包(分支 pkg/b168-popover,基底 2bd587149,提交 6a33450c1):做法 (a),不升依賴。popover.tsx「元素錨點交回自己」useElementAnchorHandOff —— 元素模式的 PopoverAnchor 每次接上之後(掛上、StrictMode 重放、Activity 由藏到顯)把交給 Radix 的 ref 換一個身分(內容不變),React 拔掉舊的、接上新的 → react-popper 的 onAnchorChange 收到元素;Trigger 拿掉外層與重交落在同一次重畫,錨點是元素。virtualRef 模式不經這裡;DS 唯一的元素錨點(DatePicker 區間,沒寫 Trigger)只多一次重畫、錨點不變。popover.spec.md「邊界案例」並存那一條刪掉「例外(BL-667,未修)」,改成元素錨點寫在前面或後面都一樣;failure-class-registry.json 同段 13 筆換雜湊、刪兩筆。",
+        "2026-12-20 popover 閘:overlay-placement-invariant 的 C-anchor-order-by-radix(依 popper 分兩種期望)換成契約列 A-anchor-element-before-trigger(不論 popper 1.4.3 / 1.5.0 / 1.5.1 都要 Radix 錨點 = 元素錨點大小、看得到、貼在下方隔 8、左緣對齊;一般模式 / StrictMode / Activity 由藏到顯三格),加突變 popover-anchor-no-element-handoff(拿掉 round + 1 → 只紅這一列)。兩面對照:鎖檔樹(popper 1.4.3)overlay-placement --selftest 基準一趟完整判定 40 列全綠、20 個突變各自只紅該紅的列(新突變只紅 A-anchor-element-before-trigger);修前樹(2bd587149 的原始碼,--root)只紅這一列,三格 Radix 錨點都是 0px × 0px、外殼被藏(visibility hidden)。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-668",
@@ -30998,6 +31016,26 @@
       "evidence": [
         "2026-12-19 page 包規格核對(notes/b168/page/page-review.md「兩處 AI 推導的判定」第 2 點、「非必修」N1):對 Dialog 條目逐行讀回 dialog.tsx 對 v0.1.0-beta.167 的 10 行改動,只有 :384-385 命中(Popover.body-footer-unsized-sm 條目的 FieldSurfaceSizeBoundary 改動,命中的是 :389-390 的舊註解 dialog.spec.md「並存」maskContainer),條目自己的 :92-94、:372-374 全部 miss",
         "固定行數視窗誤配的前例:scripts/gates/static/hover-instant-invariant.mjs:55-58(由「上下 8 行」改成「同一個宣告單位」)"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-757",
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "visual-assertions-no-scenario-for-new-component",
+      "valueGate": "③",
+      "oldIds": [],
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "orderReason": "排 0.1.0-beta.168(③:專案常設指示 AGENTS.md:52「新元件 merge」走 Tier 1 Stakeholder-gate(強制)`/component-quality-gate`、AGENTS.md:167「merge 前 invoke `/component-quality-gate`」;D5 Layer A 是那道閘的一項,本版收尾要對 WidthContainer 跑它。不是 user 在對話裡的原話)",
+      "title": "WidthContainer、Columns 與 AgentPanel 沒有 visual-audit 場景:component-quality-gate D5 Layer A `visual-audit --scope=component:<元件>` 印 INSTRUMENT-FAIL「對不到任何 scenario」,這一項過不了",
+      "suggestion": "在 scripts/data/visual-assertions.json 補 WidthContainer 的場景(展示「設定頁與右側面板」、設計規格「寬窄對照」;浮層 body 那幾則開啟狀態可加 padding4Sided horizontal 斷言),照 .github/workflows/visual-regression.yml 檔頭 update_baseline 流程補 Ubuntu 基準圖(新場景沒有基準圖時一般模式記 diff error、fail-closed);Columns 與 AgentPanel 同一件事一起補(規格核對照 visual-audit.mjs 的比對法掃 71 個元件,沒有場景的就這三個)",
+      "evidence": [
+        "2026-12-20 wc 包(da8e7a8b7 的乾淨建置):node scripts/gates/browser/visual-audit.mjs --static --scope=component:WidthContainer 結束碼 1,印「[visual-audit] ✗ INSTRUMENT-FAIL scope=component:WidthContainer 對不到任何 scenario」;scripts/data/visual-assertions.json 147 個場景沒有一個 id 含 -widthcontainer- 或 -columns-(filterScenarios 以 `-${元件名}-` 比對 id)。補場景要推送後跑 workflow_dispatch 補拍基準圖,本包不推送,交協調者",
+        "2026-12-20 wc 規格核對(wc-review.md ③):照 scripts/gates/browser/visual-audit.mjs:831-835 的比對方式掃 71 個元件,沒有場景的是 AgentPanel、Columns、WidthContainer 三個;草稿原本漏 AgentPanel,依 M10「同族全修」併進本項,不另開"
       ],
       "verifiedAt": "2f991b841"
     }
