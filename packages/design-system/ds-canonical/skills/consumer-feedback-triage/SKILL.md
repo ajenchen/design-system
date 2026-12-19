@@ -111,7 +111,7 @@ M12 三問:根本不變式是什麼 / 症狀在哪一層 / 修在哪一層。只
  "generality": {"consumers": 1, "worldClass": [{"who": "…", "url": "…", "quote": "…"}], "composable": false, "decision": "open-extension-point"},
  "fix": {"files": ["…"], "how": "…", "verify": "量什麼 + 對照組"},
  "options": null, "recommend": "…", "notes": "…",
- "escapedDrift": {"drift": "檔:行 + 一句", "shouldHaveBlocked": "check_xxx.sh", "why": "…"}}
+ "escapedDrift": {"drift": "檔:行 + 一句", "shouldHaveBlocked": "<該擋下它的出貨檢查檔名>", "why": "…"}}
 ```
 
 `class` 取「不成立 / 資訊不足 / 已修 / bug / 功能缺口 / UI/UX 真取捨」之一;`options` 只給 UI/UX 真取捨,每項 `{label, outcome, worldClass: [{who, url, quote}]}`;不成立 / 資訊不足 / 已修的 `fix` 與 `options` 都是 null。`generality` 必填(Step 2 通用性一關):`consumers` = 已知會要的產品數、`worldClass` = 世界級一手出處(沒有就空陣列)、`composable` = 既有公開寫法組不組得出來、`decision` 取 `reply-compose` / `open-extension-point` / `build-in` / `backlog` 之一;不成立 / 資訊不足 / 已修 / bug(不改 DS 的需求面)寫 null。

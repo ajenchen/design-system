@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:39204e6048465f76cc9a4eb31a784dae8d00c7d1149a98696d505f19d00d71be",
+      "hash": "sha256:8d6501f0c5b4f39137320b45ef0245732fb8611900dc2cbb357e14030cc8d164",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 157,
-      "hash": "sha256:84da756f5c06b505e12402227b245629bb56829fdf52eb71e39b6ab60ca8a1a9",
+      "hash": "sha256:256442de2c9f6528a3e0ce55f0ccc8c5c55adf0e219ccd65538d2c4cbd0ece95",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1019,
-      "hash": "sha256:fb2006ede823d2c6cb3a4a2f47a96490bc98c73709c78ca67d1da58c74dfea0b",
+      "hash": "sha256:767c67aecd9169d3a764f0505254e89f5f679a2604b2e858d549c039e826fbd9",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3475,10 +3475,10 @@
           "targetDigest": "sha256:a525f0f687f0a3b88633893e37da3bfa5df3c289a09a14721f583a9a8003dd8b"
         },
         {
-          "expectedTargetDigest": "sha256:8bdc8dfc8766a7d8617ddbc2cd2f8ec2c24083abc6fe06905a546c172b4a4596",
+          "expectedTargetDigest": "sha256:525f60887cd8c1983a2caad1721cf3ef0b2bc230bf12b6dcfda1f13404a5466e",
           "name": "consumer-feedback-triage",
-          "sourceDigest": "sha256:adebb85aeef3304441d240ec8ca4417ddbab63b05e424c87d197e37b7d92660d",
-          "targetDigest": "sha256:8bdc8dfc8766a7d8617ddbc2cd2f8ec2c24083abc6fe06905a546c172b4a4596"
+          "sourceDigest": "sha256:17ac952a13e9ca9758a7f13a8f5e99736595dd82708658f5b61762e9a689d9a5",
+          "targetDigest": "sha256:525f60887cd8c1983a2caad1721cf3ef0b2bc230bf12b6dcfda1f13404a5466e"
         },
         {
           "expectedTargetDigest": "sha256:01f13f445d61dc310bc910dbb6f1ad0b2ce40cd08753661c972e209c8c8dac2f",
@@ -3722,10 +3722,10 @@
           "targetDigest": "sha256:39f12f3f3de15b4eeeb52e17d07af01d5f84b89dd04875dd73a6b3be89d29367"
         },
         {
-          "expectedTargetDigest": "sha256:96d03f43e4a5ead401e327e1a33b181f1771307a3a1a31074013cc03fafdb5a3",
+          "expectedTargetDigest": "sha256:ff830b0d66bd4c2e0345c4e0a13b6c97b50c2baffeb2385cef62bad9a7e49b34",
           "name": "consumer-feedback-triage",
-          "sourceDigest": "sha256:adebb85aeef3304441d240ec8ca4417ddbab63b05e424c87d197e37b7d92660d",
-          "targetDigest": "sha256:96d03f43e4a5ead401e327e1a33b181f1771307a3a1a31074013cc03fafdb5a3"
+          "sourceDigest": "sha256:17ac952a13e9ca9758a7f13a8f5e99736595dd82708658f5b61762e9a689d9a5",
+          "targetDigest": "sha256:ff830b0d66bd4c2e0345c4e0a13b6c97b50c2baffeb2385cef62bad9a7e49b34"
         },
         {
           "expectedTargetDigest": "sha256:f7c5dba0d82df28f96d496f6568fe44c36f37dc47a997617f0073029dcfbb35b",
