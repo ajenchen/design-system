@@ -1860,11 +1860,11 @@ ${sourceBlock(src)}
       : `<dd data-decision-version="unplanned">沒標目標版本(待辦排程欄沒寫「排 版號」)—— 不知道是不是 ${esc(version)} 這一版的</dd>`
   const decide = decisions.map((d) => `<section ${'data-review-item'}="${esc(d.id)}">
 <h3>${esc(d.title)}</h3>
+${note(d.id, '請寫:畫面上現在是什麼問題、改成什麼樣子、要你回什麼(先過四道篩:答案推得出來的不當選擇題)')}
+${figs(d.id)}
 <dl><dt>你說過的話</dt><dd>${(d.source ?? []).map((s) => `${esc(s.date)}「<span data-user-quote>${esc(s.quote)}</span>」`).join('<br>') || '(待辦裡沒有記到原話)'}</dd>${'targetVersion' in d
     ? `<dt>目標版本</dt>${versionLabel(d)}`
     : ''}</dl>
-${figs(d.id)}
-${note(d.id, '請寫選項:每個選項做了會怎樣、推薦哪一個、為什麼(先確認這題真的需要你決定)')}
 ${sourceBlock([`待辦編號:${d.id}(${d.kind}${d.askUser ? ',askUser' : ''})`, ...(d.specs?.length ? [`它改的規格:${d.specs.join('、')}`] : [])])}
 </section>`).join('\n')
   // 已定案、下一版做:每項一行 = 標題 + user 原話逐字 + 預定版(待辦排程欄的「排 版號」,scheduledVersionLabel;沒寫照實寫);編號進出處
@@ -1886,7 +1886,7 @@ ${sourceBlock([`待辦編號:${d.id}(${d.kind}${d.askUser ? ',askUser' : ''})`, 
 </head><body>
 <h1>${esc(version)} ${decisionsOnly ? '決策頁' : '檢視頁'}</h1>
 ${decisionsOnly
-    ? `<p>這一頁只放要你決定的題目(題目都出自待辦正本,不限哪一版;每題標目標版本)。這一版要你用眼睛看的改動不在這一頁,會另外出一頁檢視頁給你。</p>`
+    ? `<p>這一頁只放要你決定的事。每題先寫要你決定什麼,再放改前改後的圖。這一版要你看的畫面改動另外一頁給你。</p>`
     : `<p>這一頁放這一版(和上一版 ${esc(base)} 相比)需要你用眼睛看一下的改動,與待辦裡還沒定的題目(每題標目標版本,${esc(version)} 這一版的排在前面)。不用給你看的,機器已經先濾掉。</p>`}
 ${preview ? `<p><a href="${esc(preview)}">打開預覽站</a></p>` : ''}
 <h2>要你決定</h2>
@@ -2231,9 +2231,9 @@ function selftest() {
     // --decisions-only:只放決策題;頁首寫「要你看的另出一頁」,不出「要你看:沒有」(會被讀成這一版沒有要看的)
     const fakeLook = { id: '9.9.9/x', candidates: [], reasons: [], rows: [] }
     const dOnly = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [fakeLook], decisions: [backlog.get(B5)], settled: [backlog.get(B8)], preview: '', decisionsOnly: true })
-    eq([dOnly.ids.join(','), dOnly.html.includes('<h2>要你看</h2>'), dOnly.html.includes('已定案'), dOnly.html.includes('另外出一頁檢視頁'), dOnly.html.includes('9.9.9 決策頁')].join('|'), `${B5}|false|false|true|true`, '只出決策題的頁')
+    eq([dOnly.ids.join(','), dOnly.html.includes('<h2>要你看</h2>'), dOnly.html.includes('已定案'), dOnly.html.includes('另外一頁給你'), dOnly.html.includes('9.9.9 決策頁')].join('|'), `${B5}|false|false|true|true`, '只出決策題的頁')
     const full = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions: [backlog.get(B5)], preview: '' })
-    eq([full.html.includes('<h2>要你看</h2>'), full.html.includes('另外出一頁檢視頁')].join('|'), 'true|false', '對照組:一般頁照舊有「要你看」')
+    eq([full.html.includes('<h2>要你看</h2>'), full.html.includes('另外一頁給你')].join('|'), 'true|false', '對照組:一般頁照舊有「要你看」')
     eq(reviewPageProblems({ skip: 'asked', backlog: B5, quote: 'x' }, 'r').length > 0, true, '多欄位')
   })
   t('BL-540:每題標目標版本(165 的頁上 167 的題看不出是 167 的);頁面照舊放全部,發版閘算這一版 + 沒標的、不算別版的', () => {

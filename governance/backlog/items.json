@@ -16233,7 +16233,7 @@
     {
       "id": "BL-425",
       "oldIds": [],
-      "title": "在線狀態點只用顏色分四種(線上 / 離開 / 忙碌 / 離線):色弱看不出差別(WCAG 1.4.1),下游要的「勿擾」跟「忙碌」同色也沒有外觀可用 —— 要 user 定狀態外觀與要不要加勿擾",
+      "title": "在線狀態點只靠顏色,色弱的人分不出來:改成每種狀態一個形狀",
       "kind": "consumer-report",
       "rootCause": "presence-vocabulary-color-only-four-states",
       "status": "in-progress",
@@ -16247,7 +16247,9 @@
         "世界級:Teams 官方圖示表 —— Busy 實心紅圈、Do not disturb 紅圈白線、Away 與 Be right back 同一個黃時鐘、Appear offline 灰圈打叉(https://learn.microsoft.com/en-us/microsoftteams/presence-admins);Fluent PresenceBadgeStatus 八種、每種各自一組圖示(PresenceBadge.types.ts:5-13、presenceIcons.ts,https://github.com/microsoft/fluentui/tree/master/packages/react-components/react-badge/library/src/components/PresenceBadge);Atlassian Presence = online | busy | focus | offline,8×8 圖形狀各不同:實心、白槓、靶心、空心圈(https://unpkg.com/@atlaskit/avatar/dist/types/types.d.ts、https://unpkg.com/@atlaskit/avatar/dist/es2019/presence.js)",
         "回報那句「BRB 與 Appear away 會同色(Teams 用圖形分)」部分不實:Teams 這兩個是同一個黃時鐘,只有 Busy / Do not disturb 用形狀分",
         "2026-12-19 user 解除暫緩(原話見本項 source,第 63 輪登記);原 userHold:{\"date\":\"2026-12-11\",\"quote\":\"先不管\",\"ref\":\"DS 0.1.0-beta.162 對話(協調者 session;user 引協調者那句「在線狀態點目前只靠顏色分四種,色弱的人分不出來(違反 WCAG 1.4.1)。要不要加形狀,以及要不要多一種「請勿打擾」。公開的在線點元件跟這題同一包,一起做。」後回覆)\"};原 blockedReason:user 2026-12-11 說「先不管」(引的是狀態點加形狀、多一種請勿打擾、公開在線點元件同一包那一句):不主動開工、不出題、不研究,user 自己提起才拿出來",
-        "2026-12-19 協調者:在線狀態點外觀(五種形狀 / 四種 / 只靠顏色)是產品 / UI / UX 真取捨(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),登記成決策題、由 user-review-page.mjs 從正本出題"
+        "2026-12-19 協調者:在線狀態點外觀(五種形狀 / 四種 / 只靠顏色)是產品 / UI / UX 真取捨(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),登記成決策題、由 user-review-page.mjs 從正本出題",
+        "2026-12-19 四道篩重跑:(1) user 原話「參考workspace的設計…符合我們一致的ds設計語言」推得出答案 = workspace 的形狀照 DS 規則改兩處;(2) Teams / Fluent / Atlassian 一致每種狀態一個形狀 —— 不是選擇題,改成「照這樣改,可以嗎」;只靠顏色違反 DS 自己的稽核規則,不列為選項",
+        "2026-12-19 標題改成決策頁問句前的原標題:在線狀態點只用顏色分四種(線上 / 離開 / 忙碌 / 離線):色弱看不出差別(WCAG 1.4.1),下游要的「勿擾」跟「忙碌」同色也沒有外觀可用 —— 要 user 定狀態外觀與要不要加勿擾"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "排 0.1.0-beta.168(①:user 2026-12-19「bl425可以參考workspace的設計來看要如何符合我們一致的ds設計語言」(本項 source)解除 2026-12-11「先不管」的暫緩;狀態外觀先研究 workspace 現行做法與 ≥3 家一手來源,對齊 DS 既有 status token 與 Avatar / ProfileCard 規格,真取捨進決策頁)",
@@ -16266,7 +16268,7 @@
     {
       "id": "BL-426",
       "oldIds": [],
-      "title": "在線狀態點沒有公開元件:同一個點在頭像與名片各寫一份(顏色表也兩份),產品要在選單列放點只能自己畫",
+      "title": "在線狀態點做成一個共用零件:頭像、名片、選單都用同一個",
       "kind": "consumer-report",
       "rootCause": "presence-dot-not-a-public-primitive",
       "status": "in-progress",
@@ -16282,7 +16284,9 @@
         "價值閘 ③ 照 coord-tt1210-drafts.json BL-422 同一判準(user 2026-12-10 原話)判修-順手",
         "2026-12-19 user 解除暫緩(原話見本項 source,第 63 輪登記);原 userHold:{\"date\":\"2026-12-11\",\"quote\":\"先不管\",\"ref\":\"DS 0.1.0-beta.162 對話(協調者 session;user 引協調者那句「在線狀態點目前只靠顏色分四種,色弱的人分不出來(違反 WCAG 1.4.1)。要不要加形狀,以及要不要多一種「請勿打擾」。公開的在線點元件跟這題同一包,一起做。」後回覆)\"};原 blockedReason:user 2026-12-11 說「先不管」(引的是狀態點加形狀、多一種請勿打擾、公開在線點元件同一包那一句):不主動開工、不出題、不研究,user 自己提起才拿出來",
         "2026-12-19 協調者:狀態點怎麼給產品用(公開元件 / 只公開型別與顏色)是產品 / UI / UX 真取捨(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),登記成決策題;大小與位置有規格出處、不出題(avatar.spec.md:209、:216-219,menu-item.spec.md:39、:72);選單列 12px、名片 10→12 是 AI 推導,放在題目裡給 user 看",
-        "2026-12-19 標題改白話前的原標題:在線狀態點沒有公開元件:同一個點在 Avatar 與 ProfileCard 各寫一份(色表也兩份),產品放進選單列前綴只能自己拿 --status-* 畫"
+        "2026-12-19 標題改白話前的原標題:在線狀態點沒有公開元件:同一個點在 Avatar 與 ProfileCard 各寫一份(色表也兩份),產品放進選單列前綴只能自己拿 --status-* 畫",
+        "2026-12-19 四道篩重跑:(1) user 原話「確保大小與擺放的位置有跡可循…不與現行任何ds設計原則有衝突」推得出答案;(2) Fluent / Atlassian 一致單獨公開 —— 不是選擇題;畫面會變的只有名片狀態列 10→12 與選單列可放點,放進決策頁給 user 看",
+        "2026-12-19 標題改成決策頁問句前的原標題:在線狀態點沒有公開元件:同一個點在頭像與名片各寫一份(顏色表也兩份),產品要在選單列放點只能自己畫"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「Bl426確保大小與擺放的位置有跡可循，符合ds一致的設計語言,然後再看要如何讓消費者方便使用但又不與現行任何ds設計原則有衝突」(本項 source)解除暫緩;大小與擺放位置從 DS 既有規格推導並附出處,公開元件的接口不得與現行 DS 原則衝突)",
@@ -28347,19 +28351,31 @@
         "block": "quality",
         "component": "quality-design"
       },
-      "title": "DS 沒定畫面變窄、左右兩塊放不下時怎麼辦:規格寫「窄螢幕是產品的事」,產品把兩欄寫死各占一半,窄的時候硬擠也沒有任何檢查",
+      "title": "畫面變窄、左右兩塊放不下時:改成上下排",
       "suggestion": "給 user 一題(具體人話、附窄寬對照圖):A 維持現狀(窄寬是產品的事),DS 只量「在產品宣告的 Main 最小寬時不溢出」(已併 BL-710,不等本題);B DS 定一條通則(例:並排欄在容器寬不足時改上下)並給量測與範例;C 採 WCAG 1.4.10 Reflow 當底線(320 CSS px 寬時不水平捲動,二維內容如表格除外)。B / C 會改 width-container.spec.md:34 與 app-shell.spec.md 版面規則,user 選定後才改。",
       "evidence": [
         "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 E32F-4-4b):workspace 片段 <div className=\"flex gap-4\"><div className=\"w-1/2\">…</div><div className=\"w-1/2\">…</div></div>(R7:128 通知規則卡片),gap-4 那一半 167 / 168 已擋(check_layout_space_magic_numbers);改成 gap 用 token 的 p44b 167 / 168 都 0 支出聲。DS 現行立場:width-container.spec.md:34、app-shell.spec.md:231(Main 最小寬由產品給)、:293(放不下整個殼水平捲動)。",
         "一手來源:WCAG 2.1 Understanding 1.4.10 https://www.w3.org/WAI/WCAG21/Understanding/reflow.html「Vertical scrolling content at a width equivalent to 320 CSS pixels.」「Except for parts of the content which require two-dimensional layout for usage or meaning.」。只有一個世界級來源,出題前要再補至少兩家設計系統的一手做法(M8 / M26)。",
-        "2026-12-19 標題改白話前的原標題:DS 沒定產品支援的最窄寬度與並排內容放不下時怎麼降級:width-container.spec.md:34「要不要另外處理窄螢幕是產品的事」、AppShell 的 Main 最小寬由產品給、放不下整個殼水平捲動;產品兩欄寫死 w-1/2 窄寬不降級沒有任何檢查(workspace ENG-32 二④4)"
+        "2026-12-19 標題改白話前的原標題:DS 沒定產品支援的最窄寬度與並排內容放不下時怎麼降級:width-container.spec.md:34「要不要另外處理窄螢幕是產品的事」、AppShell 的 Main 最小寬由產品給、放不下整個殼水平捲動;產品兩欄寫死 w-1/2 窄寬不降級沒有任何檢查(workspace ENG-32 二④4)",
+        "2026-12-19 四道篩重跑:(2) Atlassian 響應式格線、IBM Carbon 格線都是窄了就減少欄數,一致 —— 不是選擇題;原「整個外框放不下時左右捲動」的決定不動;門檻【AI 推導】每塊至少 240(= 側欄 / 右側面板最小寬,sidebar.spec.md:683)",
+        "2026-12-19 標題改成決策頁問句前的原標題:DS 沒定畫面變窄、左右兩塊放不下時怎麼辦:規格寫「窄螢幕是產品的事」,產品把兩欄寫死各占一半,窄的時候硬擠也沒有任何檢查"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "source": [
+        {
+          "date": "2026-12-19",
+          "quote": "「窄螢幕時，DS 要不要訂一條通則：放不下就改成單欄、工具列收進「更多」選單。」單欄是什麼",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息",
+          "goal": {
+            "notTaken": "問一個詞的意思,不是長期目標"
+          }
+        }
+      ]
     },
     {
       "id": "BL-725",
       "kind": "user-directed",
-      "title": "給 user 的決策頁沒走正式流程:協調者讓代理手刻頁面、用檔案傳送(圖用相對路徑沒帶過去;手機的檔案檢視只顯示原始碼),驗證只在桌面瀏覽器 —— 發佈關卡 check_review_page_publish.sh 只管 artifact 與 Docs 發佈,傳檔這條路不受保護",
+      "title": "給 user 的決策頁沒走正式流程:協調者讓代理手刻頁面、用檔案傳送(圖用相對路徑沒帶過去;手機的檔案檢視只顯示原始碼),驗證只在桌面瀏覽器 —— 發佈關卡 check_review_page_publish.sh 只管 artifact 與 Docs 發佈,傳檔這條路不受保護;內容也沒照決策頁規範(沒過四道篩就列選項、圖在說明前面、寬圖在手機縮到看不清、改版沿用同一網址)",
       "suggestion": "(1) review-page-guard 加管傳檔:送出的 .html 像檢視頁 / 決策頁 → 擋,改由 user-review-page.mjs --page(--decisions-only)產生、--verify-page 驗過、以新 artifact 發布;(2) 派決策頁的派工單必引產生器指令(propose-options SKILL「給 user 的決策頁」第 4、6 點);(3) 驗證在 user 實際看的管道:artifact 網址、手機寬度量讀回;兩面對照:手刻頁傳檔 → 紅、產生器頁發 artifact → 綠",
       "source": [
         {
@@ -28377,6 +28393,14 @@
           "goal": {
             "notTaken": "問這一次的根因,不是長期目標"
           }
+        },
+        {
+          "date": "2026-12-19",
+          "quote": "你他媽你這個產品頁把圖放上了但是內容的排列和讓人易懂的能力反而變差了，你他媽還記得做產品頁的目標嗎？工作規範有吧？仔細查證，一定有要你言簡意賅具體人話避免術語不要重複並明確表示到底改了什麼包括圖解，然後只放按照工作規範真的需要我看的圖片與資訊，確保精煉，方便我來進行判斷，問題與選項都是具體明確讓人一目了然，但你他媽現在整個內容根本讓人困惑，已經講了一百次，到底root cause是什麼？而且一定還有更多你漏掉的規範，我只是講冰山一角而已\n\n此外我經常在手機上看成品頁請務必確保手機和桌機都友善\n\n然後請確保永遠符合成品頁的輸出規範\n馬上重新產一個給我",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息",
+          "goal": {
+            "notTaken": "這一次交付的缺失與要求,不是長期目標"
+          }
         }
       ],
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19 兩則(本項 source)—— 決策頁連兩次交付失敗,要機械面擋住手刻 + 傳檔這條路;hook 改動排進 hook 包,與 BL-714 (a) 同一輪)",
@@ -28389,7 +28413,10 @@
         "component": "quality-downstream-ai"
       },
       "evidence": [
-        "2026-12-19 協調者自查:決策頁代理手刻 notes/b168/decision-168/index.html(圖用相對路徑),協調者用傳檔送出 → 第一次手機看不到圖;改嵌圖單檔 4.7MB 再傳 → 手機檔案檢視只顯示 HTML 原始碼;協調者只在桌面瀏覽器(本機靜態伺服器)驗到 22 張圖解得出,沒在 user 實際看的管道驗。正式流程 = propose-options SKILL「給 user 的決策頁」第 4、6 點 + user-review-page.mjs --page --decisions-only + check_review_page_publish.sh(只管 artifact / Docs 發佈;傳檔列在 user-review-page.mjs 檔頭「不受保護的路」之外,連列都沒列)"
+        "2026-12-19 協調者自查:決策頁代理手刻 notes/b168/decision-168/index.html(圖用相對路徑),協調者用傳檔送出 → 第一次手機看不到圖;改嵌圖單檔 4.7MB 再傳 → 手機檔案檢視只顯示 HTML 原始碼;協調者只在桌面瀏覽器(本機靜態伺服器)驗到 22 張圖解得出,沒在 user 實際看的管道驗。正式流程 = propose-options SKILL「給 user 的決策頁」第 4、6 點 + user-review-page.mjs --page --decisions-only + check_review_page_publish.sh(只管 artifact / Docs 發佈;傳檔列在 user-review-page.mjs 檔頭「不受保護的路」之外,連列都沒列)",
+        "2026-12-19 第三次:頁面走了產生器,但 ai-note 內容沿用舊手刻頁的題目框架與 18 張圖,沒有逐條對照 propose-options SKILL.md:167-176 與 governance/memory/feedback_propose_discipline.md Sub-rule 1 / 4 / 6 / 10 自查;只看 --verify-page 綠(M37:拿驗頁通過代替符合內容規範)",
+        "2026-12-19 漏掉的規範:Sub-rule 6 四道篩(三題答案都推得出來卻列成甲乙丙)、Sub-rule 4 情境表、SKILL.md:173 之後圖附數字、Sub-rule 10 改版換新網址(第二版沿用同一網址)、Sub-rule 7「只放需要看的圖」(放了世界級參考截圖)、SKILL.md:176 手機版面(2300 寬的圖在 375 寬縮到 309,字約 4px)、產生器把圖放在說明前面",
+        "建議 (4) 決策題要有四道篩紀錄才出題;(5) 驗頁對決策題的圖量「放到 360 寬時字多大」,太小就紅;(6) 發佈關卡記住 user 看過的網址,內容改了要新網址;(7) 產生器先說明後圖(第 66 輪已改);(8) 決策頁交付前跑規範清單逐條自查,清單住 propose-options SKILL.md"
       ],
       "quoteCoverage": [
         {
@@ -28409,6 +28436,48 @@
           "sentence": "root cause",
           "state": "open",
           "reason": "「root cause」:rootCause 欄與 evidence 寫明"
+        },
+        {
+          "source": 2,
+          "sentence": "你他媽你這個產品頁把圖放上了但是內容的排列和讓人易懂的能力反而變差了，你他媽還記得做產品頁的目標嗎？",
+          "state": "open",
+          "reason": "「你他媽你這個產品頁把圖放上了但是內容的排列和讓人易懂的能力反而變差了，你他媽還記得做產品頁的目標嗎？」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁"
+        },
+        {
+          "source": 2,
+          "sentence": "工作規範有吧？",
+          "state": "open",
+          "reason": "「工作規範有吧？」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁"
+        },
+        {
+          "source": 2,
+          "sentence": "仔細查證，一定有要你言簡意賅具體人話避免術語不要重複並明確表示到底改了什麼包括圖解，然後只放按照工作規範真的需要我看的圖片與資訊，確保精煉，方便我來進行判斷，問題與選項都是具體明確讓人一目了然，但你他媽現在整個內容根本讓人困惑，已經講了一百次，到底root cause是什麼？",
+          "state": "open",
+          "reason": "「仔細查證，一定有要你言簡意賅具體人話避免術語不要重複並明確表示到底改了什麼包括圖解，然後只放按照工作規範真的需要我看的圖片與資訊，確保精煉，方便我來進行判斷，問題與選項都是具體明確讓人一目了然，但你他媽現在整個內容根本讓人困惑，已經講了一百次，到底root cause是什麼？」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁"
+        },
+        {
+          "source": 2,
+          "sentence": "而且一定還有更多你漏掉的規範，我只是講冰山一角而已",
+          "state": "open",
+          "reason": "「而且一定還有更多你漏掉的規範，我只是講冰山一角而已」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁"
+        },
+        {
+          "source": 2,
+          "sentence": "此外我經常在手機上看成品頁請務必確保手機和桌機都友善",
+          "state": "open",
+          "reason": "「此外我經常在手機上看成品頁請務必確保手機和桌機都友善」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁"
+        },
+        {
+          "source": 2,
+          "sentence": "然後請確保永遠符合成品頁的輸出規範",
+          "state": "open",
+          "reason": "「然後請確保永遠符合成品頁的輸出規範」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁"
+        },
+        {
+          "source": 2,
+          "sentence": "馬上重新產一個給我",
+          "state": "open",
+          "reason": "「馬上重新產一個給我」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁"
         }
       ],
       "verifiedAt": "2f991b841"
