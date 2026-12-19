@@ -1493,13 +1493,13 @@ export const PAGE_STYLE = [
   `:root[data-theme=light]{color-scheme:light;${vars(PAGE_PALETTE.light)}}`,
   // 字級:內文 16、小字 14(SKILL「給 user 的決策頁」第 6 點「字要夠大」;2026-12-19 user 指出 15 / 13 比以前手做的頁小)
   "body{font:16px/1.7 -apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC',system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;background:var(--bg);color:var(--fg);overflow-wrap:anywhere}",
-  // 手機上圖吃掉框內左右留白,多出約 24 寬,圖少縮一點
-  '@media (max-width:600px){body{margin:1rem auto}section{padding:.75rem}dd{margin-left:0}section figure{margin-left:-.75rem;margin-right:-.75rem}}',
   'a{color:var(--link)}section{border:1px solid var(--border);border-radius:8px;padding:1rem;margin:1rem 0}dt{font-weight:600;margin-top:.5rem}.hint{color:var(--muted)}',
   '.shot{margin:1rem 0}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.75rem;margin:0}.pair img{display:block;max-width:100%;border:1px solid var(--border);border-radius:4px;background:var(--surface)}',
   // <figure> 預設左右各 40px 邊距,手機上圖只剩約六成寬(2026-12-19 決策頁實測 375 寬時圖 229px)
   'figure{margin:1rem 0}figure img{display:block;height:auto}figcaption{color:var(--muted);font-size:14px;margin-top:.25rem}.no-figure{color:var(--muted)}',
   '.source{margin-top:.75rem;color:var(--muted);font-size:14px}.source summary{cursor:pointer}.source ul{margin:.25rem 0;padding-left:1.25rem}',
+  // 手機規則放最後:放前面會被後面同權重的 section{padding:1rem} 蓋掉(2026-12-19 實測手機框內留白仍是 16);圖吃掉框內左右留白,手機上 1:1 顯示
+  '@media (max-width:600px){body{margin:1rem auto}section{padding:.75rem}dd{margin-left:0}section figure{margin-left:-.75rem;margin-right:-.75rem}}',
 ].join('')
 
 // ── 給 user 看的字(白話;SKILL「給 user 的決策頁」第 3、6 點,BL-328)──────────────────────
