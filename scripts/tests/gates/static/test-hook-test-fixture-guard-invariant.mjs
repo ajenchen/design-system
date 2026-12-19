@@ -188,6 +188,10 @@ try {
       const m = /^▶ Running: (\S+)/.exec(line)
       if (m) { current = m[1]; map.set(current, []); continue }
       if (/^════/.test(line)) { current = null; continue } // run-all 的總結不屬於最後一支
+      // run-all 自己在每支之後印的用時(BL-639「⏱ test_x.sh 12.3 秒」)不是 suite 的輸出:到這一行,這一支的段落就結束了。
+      // 只認「這一支自己的名字 + 秒數」那一行,suite 自己印的 ⏱ 字樣照舊算 suite 輸出(B3 的「沒停」判定才不會被吃掉)
+      const timing = /^⏱ (\S+) \d+(?:\.\d+)? 秒$/.exec(line)
+      if (current && timing && timing[1] === current) { current = null; continue }
       if (current) map.get(current).push(line)
     }
     return map

@@ -1256,7 +1256,34 @@ export function retargetSkillEntryPointers(content, relativeSkillPath, entryFile
 
 // 萬用字元比對時不走進去的資料夾(建置輸出與相依套件,不是 DS repo 寫給人讀的路徑)
 const GLOB_WALK_SKIP = new Set(['node_modules', '.git', 'dist', 'storybook-static', 'coverage'])
-function filesUnder(rootDir, baseRel) {
+// DS repo 這一側只在 fork-template 階段宣告的來源樹裡列檔(build graph 正本 scripts/data/governance-build-graph.json:
+// 該階段 sources 裡以 / 結尾的樹,扣掉 sourceExcludes 與每個階段的產出)。0.1.0-beta.168 sched 包修 BL-564 的回歸:
+// 原本從萬用字元前的資料夾一路往下列,列到 graph 沒宣告的 apps/、packages/design-system/src/,以及 ds-canonical 根
+// (含本階段自己的產出 fork/)—— 暫存工作區只放宣告的來源,宣告外的列檔在工作區與 live 結果不同,增量重產也不會因
+// 它們改動而重跑(test-governance-build-graph「build-fork runtime reads escaped graph sources」紅)。
+// 宣告外的底回 null,呼叫端退回 BL-564 之前的判法(只看萬用字元前的資料夾)。
+let declaredForkTreesMemo = null
+function declaredForkTrees() {
+  if (!declaredForkTreesMemo) {
+    const graph = JSON.parse(readFileSync(join(ROOT, 'scripts/data/governance-build-graph.json'), 'utf8'))
+    const stage = graph.stages.find((candidate) => candidate.id === 'fork-template')
+    if (!stage) throw new Error('governance build graph has no fork-template stage(build-fork-governance 讀不到自己的來源宣告)')
+    declaredForkTreesMemo = {
+      trees: stage.sources.filter((source) => source.endsWith('/')),
+      blocked: [...(stage.sourceExcludes || []), ...graph.stages.flatMap((candidate) => candidate.outputs || [])]
+        .map((path) => path.replace(/\/+$/, '')),
+    }
+  }
+  return declaredForkTreesMemo
+}
+const isBlockedPath = (rel, blocked) => blocked.some((path) => rel === path || rel.startsWith(`${path}/`))
+export function declaredForkListable(baseRel, { trees, blocked } = declaredForkTrees()) {
+  const base = baseRel.replace(/\/+$/, '')
+  return trees.some((tree) => `${base}/`.startsWith(tree)) && !isBlockedPath(base, blocked)
+}
+function filesUnder(rootDir, baseRel, { declaredOnly = false } = {}) {
+  const declared = declaredOnly ? declaredForkTrees() : null
+  if (declared && !declaredForkListable(baseRel, declared)) return null
   const start = join(rootDir, baseRel)
   if (!existsSync(start) || !lstatSync(start).isDirectory()) return []
   const out = []
@@ -1264,8 +1291,10 @@ function filesUnder(rootDir, baseRel) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (GLOB_WALK_SKIP.has(entry.name)) continue
       const path = join(dir, entry.name)
+      const rel = relative(rootDir, path).split(sep).join('/')
+      if (declared && isBlockedPath(rel, declared.blocked)) continue
       if (entry.isDirectory()) visit(path)
-      else if (entry.isFile()) out.push(relative(rootDir, path).split(sep).join('/'))
+      else if (entry.isFile()) out.push(rel)
     }
   }
   visit(start)
@@ -1295,14 +1324,13 @@ export function checkShippedDsDocuments(surfaces, { root = ROOT, templateDir = j
     if (!globCache.has(key)) {
       const regex = pathGlobRegExp(glob)
       const base = pathBase(glob)
-      const candidates = side === 'ds'
-        ? filesUnder(root, base)
-        : [
-            ...filesUnder(templateDir, base),
-            ...MANAGED_DESTINATIONS,
-            ...filesUnder(root, base).filter((path) => shippedHas(path)),
-          ]
-      globCache.set(key, candidates.some((path) => regex.test(path)))
+      // DS repo 這一側只在 fork-template 階段宣告的來源樹裡列檔;宣告外(null)退回只看萬用字元前的資料夾(DS 有沒有 / 套件出不出貨)
+      const dsFiles = filesUnder(root, base, { declaredOnly: true })
+      const hit = side === 'ds'
+        ? (dsFiles === null ? existsSync(join(root, base)) : dsFiles.some((path) => regex.test(path)))
+        : [...filesUnder(templateDir, base), ...MANAGED_DESTINATIONS].some((path) => regex.test(path))
+          || (dsFiles === null ? shippedHas(base) : dsFiles.some((path) => shippedHas(path) && regex.test(path)))
+      globCache.set(key, hit)
     }
     return globCache.get(key)
   }

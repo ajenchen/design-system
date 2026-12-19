@@ -3,13 +3,14 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { load as loadYaml } from 'js-yaml'
 import { parseWorkflowSemantics } from '../lib/workflow-trust.mjs'
 import { REBAKE_REQUEST_PATH, parseRebakeRequest } from '../../../scripts/gates/static/visual-rebake-request.mjs'
 import { APPROVALS_PATH } from '../../../scripts/gates/static/visual-approved-baselines.mjs'
+import { REQUEST_GATE_JOB, SCHEDULED_RUN_REQUEST_PREFIX, SCHEDULED_RUN_WORKFLOWS, decideScheduledRunGate, dispatchTypeOf, parseScheduledRunRequest, requestPathOf } from '../../../scripts/gates/static/scheduled-run-request.mjs'
 import { PINNED as CJK_FONT, decide as cjkFontDecide, fcListHasFamily, verifyDeb } from '../../../scripts/gates/static/ci-install-cjk-font.mjs'
 import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/lib/cjk-font-probe.mjs'
 import { browserJobsToScope, commandLines, FAN_IN_JOB, FULL_SUITE_BASE_WAIT_MS, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition, scriptsOfCommand, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
@@ -809,7 +810,9 @@ for (const name of [
     // 2026-10-14(R3):visual-regression 再多一個 push —— 只在非 main 分支、只在重拍請求檔變動時(下方專門那條測試逐項斷言);
     // 它仍然不是 PR 閘:沒有 pull_request、job 名不像必過檢查、不進 ci.yml 的 fan-in。
     // 2026-12-07(BL-279 規格核對):composition-fidelity 的排程退場(PR CI 每個 PR 跑逐字相同的比對),只剩手動看差異圖
-    const expectedTriggers = name === 'visual-regression.yml' ? ['push', 'repository_dispatch', 'schedule', 'workflow_dispatch'] : name === 'composition-fidelity.yml' ? ['workflow_dispatch'] : ['schedule', 'workflow_dispatch']
+    // 2026-12-19(0.1.0-beta.168 sched 包):SCHEDULED_RUN_WORKFLOWS 裡的(a11y-and-size / packaging-canary)也多 push(只看自己的請求檔)與
+    // repository_dispatch —— 形狀、閘與名單雙向在下面「排程監看在分支上合併前就跑」那條測試逐項斷言;同樣不是 PR 閘
+    const expectedTriggers = name === 'visual-regression.yml' || SCHEDULED_RUN_WORKFLOWS.includes(name) ? ['push', 'repository_dispatch', 'schedule', 'workflow_dispatch'] : name === 'composition-fidelity.yml' ? ['workflow_dispatch'] : ['schedule', 'workflow_dispatch']
     assert.deepEqual(Object.keys(workflow.on).sort(), expectedTriggers)
     if (name === 'visual-regression.yml') {
       assert.match(source, /repository_dispatch:\n\s+types: \[visual-regression-run\]/)
@@ -818,7 +821,7 @@ for (const name of [
     }
     assert.ok(Object.values(workflow.jobs).every(job => job.continueOnError !== true))
     assert.doesNotMatch(source, /^\s{2}pull_request(?:_target)?:/m)
-    if (name !== 'visual-regression.yml') assert.doesNotMatch(source, /^\s{2}push:/m)
+    if (name !== 'visual-regression.yml' && !SCHEDULED_RUN_WORKFLOWS.includes(name)) assert.doesNotMatch(source, /^\s{2}push:/m)
     assert.doesNotMatch(source, /name:\s*(?:Verify\(|a11y\(|Bundle size budget|Visual Regression Diff|Composition Fidelity Diff|Packaging integrity\()/)
   })
 }
@@ -2016,6 +2019,138 @@ test('SELFTEST-STALE:突變錨點對不上的每一個出處都帶這個標記(r
   assert.deepEqual(missing, [], `這些出處丟儀器失效卻沒帶 SELFTEST_STALE_MARKER(rerun 會白跑一次):\n${missing.join('\n')}`)
 })
 
+// 2026-12-19(0.1.0-beta.168 sched 包;BL-055 / BL-212,goal-coverage.json 缺口 G-17):排程監看原本只在 main 上照 cron 跑,改動要合併後
+// 等下一次排程才知道紅不紅。SCHEDULED_RUN_WORKFLOWS 每一支多兩種觸發:分支上改自己的請求檔推上去(push,用該 commit 自己的 workflow),
+// 合併後 repository_dispatch 立刻讀回。判定與欄位 SSOT = scripts/gates/static/scheduled-run-request.mjs;這裡守 workflow 那一側。
+// 排程 workflow 不在名單裡的,必須在這張表寫明為什麼(新增排程 workflow 而沒有接上、也沒寫理由 → 紅)。
+const SCHEDULED_RUN_NOT_APPLICABLE = {
+  'visual-regression.yml': '走自己的 rebake-request.json(重拍 / 只比對兩種請求,欄位多 update_baseline 與 reference_ref),由上一條 Visual Regression 測試守;合併後讀回用 visual-regression-run',
+  'verify-published-consumer.yml': '驗的是已發布到 registry 的套件,合併前沒有新的已發布版本可驗;合併後讀回已有 repository_dispatch',
+}
+
+test('排程監看在分支上合併前就跑、合併後立刻讀回:push 只看自己的請求檔 + repository_dispatch、request-gate 逐字相同、名單雙向、其他 job 照閘輸出、--selftest 實跑', () => {
+  const workflowFiles = readdirSync(resolve(ROOT, '.github/workflows')).filter((name) => /\.ya?ml$/.test(name)).sort()
+  // (1) 名單雙向:有 schedule 的 workflow = 名單 ∪ 寫明不適用;有請求檔觸發或 request-gate 的 workflow = 名單
+  const scheduled = workflowFiles.filter((file) => Object.hasOwn(parseWorkflowSemantics(readWorkflow(file)).on, 'schedule'))
+  assert.deepEqual(scheduled, [...SCHEDULED_RUN_WORKFLOWS, ...Object.keys(SCHEDULED_RUN_NOT_APPLICABLE)].sort(), '每支排程 workflow 都要接上分支請求 + dispatch,或在 SCHEDULED_RUN_NOT_APPLICABLE 寫明為什麼不適用')
+  const wired = workflowFiles.filter((file) => {
+    const source = readWorkflow(file)
+    return source.includes(SCHEDULED_RUN_REQUEST_PREFIX) || Object.hasOwn(loadYaml(source).jobs ?? {}, REQUEST_GATE_JOB)
+  })
+  assert.deepEqual(wired, [...SCHEDULED_RUN_WORKFLOWS].sort(), '用到請求檔或 request-gate 的 workflow 必須恰好是 SCHEDULED_RUN_WORKFLOWS')
+
+  const gateShapes = new Map()
+  for (const file of SCHEDULED_RUN_WORKFLOWS) {
+    const source = readWorkflow(file)
+    const document = loadYaml(source)
+    const workflow = parseWorkflowSemantics(source)
+    // (2) 觸發形狀:排程與按鈕照舊;push 只在非 main、只看這支自己的請求檔;dispatch 型別封閉為一個
+    assert.ok(Object.hasOwn(workflow.on, 'schedule') && Object.hasOwn(workflow.on, 'workflow_dispatch'), `${file}:排程與手動按鈕要留著`)
+    assert.deepEqual(workflow.on.push, { 'branches-ignore': ['main'], paths: [requestPathOf(file)] }, `${file}:push 只准「非 main + 只看自己的請求檔」`)
+    assert.deepEqual(document.on.repository_dispatch, { types: [dispatchTypeOf(file)] }, `${file}:repository_dispatch 型別封閉為 ${dispatchTypeOf(file)}`)
+    // (3) request-gate:輕量、只在 push、只稀疏簽出、輸出 run;四支除了檔名逐字相同
+    const gate = document.jobs[REQUEST_GATE_JOB]
+    assert.ok(gate, `${file}:必須有 ${REQUEST_GATE_JOB} job`)
+    assert.equal(Object.keys(document.jobs)[0], REQUEST_GATE_JOB, `${file}:${REQUEST_GATE_JOB} 排第一個 job`)
+    assert.equal(gate.if, "${{ github.event_name == 'push' }}", `${file}:閘只在 push 跑`)
+    assert.equal(gate.container, undefined)
+    assert.equal(gate.permissions, undefined, `${file}:閘不得自己加權限`)
+    assert.ok(Number.isInteger(gate['timeout-minutes']) && gate['timeout-minutes'] <= 10, `${file}:閘要有短逾時`)
+    assert.deepEqual(gate.outputs, { run: '${{ steps.gate.outputs.run }}' })
+    assert.equal(gate.steps.length, 3, `${file}:閘只有三步:簽出 / node / 判定`)
+    assert.deepEqual(gate.steps[0].with, {
+      'persist-credentials': false,
+      'sparse-checkout': `${requestPathOf(file)}\nscripts/gates/static/scheduled-run-request.mjs\nscripts/gates/static/visual-rebake-request.mjs\n.node-version\n`,
+      'sparse-checkout-cone-mode': false,
+    }, `${file}:閘只稀疏簽出請求檔、判定腳本(含它 import 的那一支)與 Node 版本正本`)
+    assert.equal(gate.steps[1].with['node-version-file'], '.node-version')
+    assert.equal(gate.steps[2].id, 'gate')
+    assert.equal(gate.steps[2].run, `node scripts/gates/static/scheduled-run-request.mjs --gate --workflow ${file} --github-output "$GITHUB_OUTPUT"`)
+    const stem = file.replace(/\.yml$/, '')
+    gateShapes.set(file, JSON.stringify(gate).split(stem).join('<workflow>'))
+    // (4) 其他每個 job:needs 閘,push 只在閘判「跑」才跑;其他事件照舊(pull_request 那一面維持原本的行為)
+    for (const [id, job] of Object.entries(document.jobs)) {
+      if (id === REQUEST_GATE_JOB) continue
+      assert.deepEqual([job.needs].flat(), [REQUEST_GATE_JOB], `${file} ${id}:必須 needs ${REQUEST_GATE_JOB}`)
+      const runs = (event_name, run = '') => Boolean(evaluateExpression(job.if, { github: { event_name }, needs: { [REQUEST_GATE_JOB]: { outputs: { run } } }, cancelled: false }))
+      assert.equal(runs('push', 'true'), true, `${file} ${id}:閘判跑 → 跑`)
+      assert.equal(runs('push', 'false'), false, `${file} ${id}:閘判略過 → 不跑`)
+      assert.equal(runs('push', ''), false, `${file} ${id}:閘紅了(沒有輸出)→ 不跑`)
+      for (const event_name of ['schedule', 'workflow_dispatch', 'repository_dispatch']) assert.equal(runs(event_name), true, `${file} ${id}:${event_name} 照常跑`)
+      if (Object.hasOwn(workflow.on, 'pull_request')) {
+        const prBefore = file === 'focus-deep-gates.yml' && id === 'focus-deep-gates'
+        assert.equal(runs('pull_request'), prBefore, `${file} ${id}:pull_request 維持原本的行為(${prBefore ? '跑 changed-scope' : '不在 PR 跑'})`)
+      }
+      assert.equal(Boolean(evaluateExpression(job.if, { github: { event_name: 'schedule' }, needs: {}, cancelled: true })), false, `${file} ${id}:整輪被取消就不跑`)
+    }
+  }
+  assert.equal(new Set(gateShapes.values()).size, 1, `四支的 ${REQUEST_GATE_JOB} 除了檔名必須逐字相同:\n${[...gateShapes].map(([file, shape]) => `${file}:${shape}`).join('\n')}`)
+
+  // (5) governance-harnesses 的 concurrency:排程與 dispatch 共用一組(一次一輪),分支 push 每條分支自成一組、不排在 main 的排程後面
+  const harness = parseWorkflowSemantics(readWorkflow('governance-harnesses.yml'))
+  const groupOf = (github) => evaluateExpression(harness.concurrency.group, { github: { repository: 'ajenchen/design-system', ...github } })
+  assert.equal(groupOf({ event_name: 'schedule', ref: 'refs/heads/main' }), groupOf({ event_name: 'repository_dispatch', ref: 'refs/heads/main' }), '排程與 dispatch 同一組')
+  assert.notEqual(groupOf({ event_name: 'push', ref: 'refs/heads/pkg/b168-sched' }), groupOf({ event_name: 'schedule', ref: 'refs/heads/main' }), '分支 push 不跟 main 的排程搶同一組')
+  assert.notEqual(groupOf({ event_name: 'push', ref: 'refs/heads/pkg/a' }), groupOf({ event_name: 'push', ref: 'refs/heads/pkg/b' }), '不同分支的 push 互不影響')
+  assert.equal(groupOf({ event_name: 'push', ref: 'refs/heads/pkg/a' }), groupOf({ event_name: 'push', ref: 'refs/heads/pkg/a' }))
+  assert.equal(harness.concurrency['cancel-in-progress'], false, '不取消執行中的那一輪(數小時的結果不得被下一次推送丟掉)')
+  // (5b) 分支請求的比較基準:快照(git clone --local)只帶得走本機分支,分支 push 時本機沒有 main → 要跟 main 比的閘全部儀器失效紅
+  //(2026-12-19 第二輪 run 50446253409 core)。harness 那一步之前必須有一步、只在 push 建「指向 origin/main 的本機 main」;排程 / 手動 / dispatch 不走
+  const harnessSteps = loadYaml(readWorkflow('governance-harnesses.yml')).jobs['all-harness'].steps
+  const mainRefIndex = harnessSteps.findIndex((step) => /^git branch --no-track main refs\/remotes\/origin\/main\s*$/u.test(String(step.run ?? '')))
+  const harnessRunIndex = harnessSteps.findIndex((step) => /test:governance-harnesses/u.test(String(step.run ?? '')))
+  assert.ok(mainRefIndex >= 0, 'governance-harnesses all-harness:分支請求要先建指向 origin/main 的本機 main(快照才帶得走比較基準)')
+  assert.ok(harnessRunIndex > mainRefIndex, '建本機 main 那一步要在跑 harness 之前')
+  const mainRefRuns = (event_name) => Boolean(evaluateExpression(harnessSteps[mainRefIndex].if, { github: { event_name } }))
+  assert.equal(mainRefRuns('push'), true, '分支 push 要建本機 main')
+  for (const event_name of ['schedule', 'workflow_dispatch', 'repository_dispatch']) assert.equal(mainRefRuns(event_name), false, `${event_name} 簽出的就是 main,不再建一次`)
+
+  // (6) 判定本身:四格判定表(同 scripts/gates/static/scheduled-run-request.mjs --selftest,這裡由 PR CI 直接走一次)+ 實跑 --selftest
+  const request = (branch) => parseScheduledRunRequest(JSON.stringify({ schemaVersion: 1, branch, reason: '在整合鏈 head 上跑一輪夜間 harness', requestedAt: '2026-12-19T11:30:00+08:00' }))
+  const at = { ref: 'refs/heads/pkg/b168-sched', refName: 'pkg/b168-sched' }
+  assert.equal(decideScheduledRunGate({ result: request('pkg/b168-sched'), ...at }).run, true)
+  assert.equal(decideScheduledRunGate({ result: request('pkg/b168'), ...at }).run, false, '別條分支留下的請求 → 略過')
+  assert.equal(decideScheduledRunGate({ result: { ok: false, missing: true, errors: [] }, ...at }).run, false, '請求檔已刪 → 略過')
+  assert.equal(decideScheduledRunGate({ result: parseScheduledRunRequest('{}'), ...at }).ok, false, '形狀不合格 → 紅')
+  assert.equal(decideScheduledRunGate({ result: request('pkg/b168-sched'), ref: 'refs/heads/main', refName: 'main' }).ok, false, 'main → 紅')
+  const selftest = spawnSync(process.execPath, ['scripts/gates/static/scheduled-run-request.mjs', '--selftest'], { cwd: ROOT, encoding: 'utf8' })
+  assert.equal(selftest.status, 0, `scheduled-run-request --selftest 紅:\n${selftest.stdout}\n${selftest.stderr}`)
+  // 請求檔不得留在 main:合併前最後一個 commit 刪掉(閘略過);這裡只驗目錄裡若有檔,每一份都合格(壞檔推上去就是紅的 request-gate)
+  const prefixName = basename(SCHEDULED_RUN_REQUEST_PREFIX)
+  for (const name of readdirSync(resolve(ROOT, dirname(SCHEDULED_RUN_REQUEST_PREFIX))).filter((entry) => entry.startsWith(prefixName))) {
+    const path = `${dirname(SCHEDULED_RUN_REQUEST_PREFIX)}/${name}`
+    assert.ok(SCHEDULED_RUN_WORKFLOWS.some((file) => requestPathOf(file) === path), `${path} 不是任何排程 workflow 的請求檔`)
+    const parsed = parseScheduledRunRequest(readFileSync(resolve(ROOT, path), 'utf8'))
+    assert.ok(parsed.ok, `${path} 形狀不合格:${parsed.errors?.join(' / ')}`)
+  }
+})
+
+test('滑鼠點出框的全 DS 掃描拆成四格:--only 正規式恰好分完所有 story、同一 title 落同一格、對照組只跑一次', () => {
+  const job = loadYaml(readWorkflow('focus-deep-gates.yml')).jobs['pointer-focus-ring-sweep']
+  const shards = job.strategy.matrix.include
+  assert.deepEqual(shards.map((row) => row.shard), shards.map((_, index) => index + 1), '格號從 1 連號')
+  assert.equal(job.strategy['fail-fast'], false, '一格紅不取消其他格')
+  assert.equal(job.name, `Pointer focus ring full-DS sweep(\${{ matrix.shard }}/${shards.length})`, 'job 名的總格數 = matrix 格數')
+  // 前幾格各是一段 components 字首範圍,最後一格是否定前瞻(補集);互斥且分完由下面逐字首實測
+  assert.ok(shards.slice(0, -1).every((row) => /^\^design-system-components-\[[a-z0-9]-[a-z0-9]\]$/.test(row.only)), `前 ${shards.length - 1} 格必須是「^design-system-components-[x-y]」:${JSON.stringify(shards.map((row) => row.only))}`)
+  assert.match(shards.at(-1).only, /^\^\(\?!design-system-components-\[[a-z0-9-]+\]\)$/, '最後一格必須是否定前瞻的補集')
+  // 實測分法:story id 由 Storybook 轉成小寫英數與 -,所以 components 底下 a–z / 0–9 每個字首、加上 components 以外的 title 就是全部情形;每一種恰好落在一格
+  const samples = [...'abcdefghijklmnopqrstuvwxyz0123456789'].map((c) => `design-system-components-${c}x-展示--default`)
+    .concat(['design-system-internal-x--a', 'design-system-patterns-x--a', 'design-system-tokens-x--a', 'design-system-components--a', 'getting-started--a'])
+  const regexes = shards.map((row) => new RegExp(row.only))
+  const notOnce = samples.filter((id) => regexes.filter((regex) => regex.test(id)).length !== 1)
+  assert.deepEqual(notOnce, [], '這些 story id 沒有恰好落在一格')
+  // 同一 title 的 story 落同一格(掃描的取樣鍵是 title):格的判定只看 id 的 title 段(-- 之前)
+  for (const regex of regexes) assert.equal(regex.test('design-system-components-button-展示--a'), regex.test('design-system-components-button-展示--zzz'))
+  const steps = job.steps
+  const sweep = steps.find((step) => String(step.run ?? '').includes('pointer-focus-ring-inventory.mjs --assert'))
+  assert.equal(sweep.env?.SHARD_ONLY, '${{ matrix.only }}')
+  assert.equal(sweep.run, 'node scripts/gates/browser/pointer-focus-ring-inventory.mjs --assert --emulate-tabs-mousedown-focus --emulate-focus-visible-option-ignored "--only=$SHARD_ONLY"')
+  const control = steps.filter((step) => String(step.run ?? '').includes('pointer-focus-ring-inventory.mjs --selftest'))
+  assert.equal(control.length, 1)
+  assert.equal(control[0].if, '${{ matrix.shard == 1 }}', '對照組只在第 1 格跑一次')
+})
+
 test('Visual Regression 的 PR 分支重拍路徑:push 只在非 main + 只看請求檔、閘判分支、權限封閉、concurrency 只讓 push 互相取代、env 優先序實跑、照搬步驟逐字相同', () => {
   const source = readWorkflow('visual-regression.yml')
   const document = loadYaml(source)
@@ -2525,7 +2660,8 @@ const PLAIN_SHELL = 'bash -eo pipefail {0}'
 const ANNOTATED_WORKFLOWS = ['ci.yml', 'focus-deep-gates.yml', 'story-screenshots.yml', 'composition-fidelity.yml', 'a11y-and-size.yml', 'visual-regression.yml', 'governance-harnesses.yml', 'packaging-canary.yml']
 // 退回 bash 的 job(理由寫在各 job 的註解;下面的判定也驗「理由仍成立」—— 簽到完整 repo 根了就得拿掉)
 // BL-340(2026-12-09):verify 改成簽出 repo 跑 --fan-in,不再退回 bash(走預設的註解 shell)
-const PLAIN_SHELL_JOBS = { 'ci.yml': ['verify-authority-candidate'], 'visual-regression.yml': ['rebake-gate'] }
+// 2026-12-19(0.1.0-beta.168 sched 包):四支排程 workflow 的 request-gate 同 rebake-gate,只稀疏簽出請求檔與判定腳本
+const PLAIN_SHELL_JOBS = { 'ci.yml': ['verify-authority-candidate'], 'visual-regression.yml': ['rebake-gate'], ...Object.fromEntries(SCHEDULED_RUN_WORKFLOWS.map((file) => [file, [REQUEST_GATE_JOB]])) }
 
 function annotateShellProblems(file, doc, plainJobs = []) {
   const problems = []
