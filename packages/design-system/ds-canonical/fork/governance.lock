@@ -983,7 +983,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "9b86e281a8f0c720ae9a11e14d23fe784b7c53798ef6f01fb42b07e6fcff676c",
+      "sha256": "9dbda225591f961f22c5ceb74e0cf7d73c9cda9898db1172d619b04f4f4e5b4a",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1295,7 +1295,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "e43a9768548564cdbcbdcda4ef4ee7fe9f951d98c7f82b0718caf9c0f15f9743",
+      "sha256": "2cb03db1349bfdd7f231e388554eab866b5a00ff253b0051d8cc6091ed819868",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"

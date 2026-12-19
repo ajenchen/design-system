@@ -1,0 +1,326 @@
+#!/usr/bin/env node
+/**
+ * 出貨給產品的檢查在產品端的帳(BL-711):每道檢查在產品 repo 擋了幾次、誤擋幾次(產品寫豁免)、漏了幾次 ——
+ * 由產品回傳的 governance:check --json 收據與 consumer-feedback-triage Step 8 分流紀錄的 escapedDrift 欄現算。唯一實作(純函式 + 讀檔);
+ * 讀者:release:status「防線健康」與 scripts/lib/consumer-uiux-coverage.mjs defenseCatches(接線在讀者那邊,本檔不改判紅綠)。
+ *
+ * 回傳的路(不需要 DS 拿憑證讀產品 repo;用 DS 的 GitHub 憑證讀產品 repo PR 那條路 2026-12-19 實測被代理分類器擋下,不走):
+ *   產品在 CI 或本機跑 `npm run governance:check -- --json > governance-check-receipt.json`(範本 docs/04-ds-upgrade.md
+ *   「Report the checks back to the design system」),隨升級 PR 的回報或下游回報附上原檔;DS 收件分流(consumer-feedback-triage Step 8)
+ *   把它包一層來源(RECEIPT_KIND)存成 RECEIPTS_DIR/<產品>/<DS 版號>.json,分流紀錄有 escapedDrift 的另存 RECEIPTS_DIR/<產品>/triage-<日期>.json。
+ * 三種讀數各自的來源(都由收據原文現算,不手抄):
+ *   擋了幾次 = report.evidence.contentDebt.blockedByCheck(這次重播每支檢查擋到幾格幾行,登記過的欠債也算 —— 登記 ≠ 合規);
+ *              重播被跳過(evidence.staticReplay.skippedForPreexistingBlocker)或收據的 DS 版還沒有這一欄 → null + 理由(沒量到,不是 0)。
+ *   誤擋幾次 = report.evidence.exemptions.byMarker,標記 → 檢查由出貨 hook 原文機械對(markerOwners:fork/hooks 裡逐字出現 `@<標記>:` 的那幾支);
+ *              寫豁免 ≠ 誤擋,是「誤擋候選」—— 逐條判誤擋要讀理由(BL-711 第 3 點),本檔只給每道檢查被豁免幾處與對不到檢查的標記。
+ *   漏了幾次 = 分流紀錄每筆的 escapedDrift.shouldHaveBlocked(本來該哪道檢查擋;'none' = 沒有任何一道管,算缺口)。
+ *   耗時     = report.timing(總耗時、每支 hook 累計),對範本 audit.yml 那個 job 的 timeout-minutes(shippedCheckTimeout;BL-711 接手的
+ *              defense-health/failure-class-gap/downstream-install-upgrade-broken/shipped-check-timeout 缺口)。
+ * 一份收據都沒有 → ledger.status = 'not-received',formatLedger 印「沒收到」;任何讀數不印 0 代替沒量到(work-process「量不到 ≠ 通過」)。
+ *
+ * CLI:node scripts/lib/consumer-exemptions.mjs [--json] [--dir=<收據資料夾>] [--receipt=<檔>]… [--triage=<檔>]…
+ */
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const RECEIPTS_DIR = 'governance/consumer-receipts'
+export const RECEIPT_KIND = 'governance-check-receipt'
+export const FORK_DIR = 'packages/design-system/ds-canonical/fork'
+export const TEMPLATE_AUDIT = 'template/ds-product-template/.github/workflows/audit.yml'
+/** 與 scripts/governance-check.mjs EXEMPTION_MARKER_PATTERN 同一個形狀(產品端怎麼數,DS 端就怎麼對)。 */
+export const EXEMPTION_MARKER_SOURCE = String.raw`(?:@((?:[a-z][a-z0-9]*-)+(?:ok|allow|skip))|(?<![\w@-])(any-allow|code-quality-allow|overlay-handcraft-allow|menu-item-handcraft-allow)):`
+const NOT_RECEIVED = '沒收到'
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+const countOf = (value) => Number.isInteger(value) && value >= 0
+
+/** 收據(外層來源 + 產品 governance:check --json 原文)形狀不對的地方;空陣列 = 可讀。 */
+export function receiptProblems(envelope) {
+  const problems = []
+  if (!isObject(envelope)) return ['收據不是 JSON 物件']
+  if (envelope.schemaVersion !== 1) problems.push('schemaVersion 要是 1')
+  if (envelope.kind !== RECEIPT_KIND) problems.push(`kind 要是 ${RECEIPT_KIND}`)
+  for (const key of ['product', 'dsVersion', 'receivedVia', 'receivedAt']) {
+    if (typeof envelope[key] !== 'string' || !envelope[key].trim()) problems.push(`缺 ${key}(來源要寫得出是誰、哪一版、從哪裡收到)`)
+  }
+  if (envelope.receivedAt && !/^\d{4}-\d{2}-\d{2}$/.test(envelope.receivedAt)) problems.push('receivedAt 要寫 YYYY-MM-DD')
+  const report = envelope.report
+  if (!isObject(report)) return [...problems, '缺 report(產品 governance:check --json 的原文)']
+  if (report.schemaVersion !== 1 || typeof report.ok !== 'boolean' || !Array.isArray(report.diagnostics) || !isObject(report.evidence)) {
+    problems.push('report 不是 governance:check --json 的形狀(schemaVersion / ok / evidence / diagnostics)')
+    return problems
+  }
+  const exemptions = report.evidence.exemptions
+  if (!isObject(exemptions) || !countOf(exemptions.total) || !isObject(exemptions.byMarker)) problems.push('report.evidence.exemptions 缺 total / byMarker')
+  else if (Object.values(exemptions.byMarker).some((n) => !countOf(n))) problems.push('report.evidence.exemptions.byMarker 的值要是非負整數')
+  const blocked = report.evidence.contentDebt?.blockedByCheck
+  if (blocked !== undefined && (!isObject(blocked) || Object.values(blocked).some((row) => !isObject(row) || !countOf(row.cells) || !countOf(row.lines)))) {
+    problems.push('report.evidence.contentDebt.blockedByCheck 每格要有 cells / lines 非負整數')
+  }
+  const timing = report.timing
+  if (timing !== undefined && (!isObject(timing) || !countOf(timing.totalMs) || !isObject(timing.replay) || !Array.isArray(timing.replay.hooks))) {
+    problems.push('report.timing 缺 totalMs / replay.hooks')
+  }
+  return problems
+}
+
+/** 檢查名:重播標籤「事件:檔名」與 blockedByCheck 的鍵去掉事件,同一支 hook 的 Pre / Post 併成一道(產品看到的是同一支檔)。 */
+export const checkName = (label) => String(label).replace(/^(?:PreToolUse|PostToolUse):/, '')
+
+/**
+ * 標記登記處:這支 hook 列出所有標記、只查「標記後面有沒有寫理由」,本身不被任何標記豁免 —— 不算標記的主人
+ * (fork/hooks/check_escape_marker_abuse.sh 檔頭「(<hook> escape)」逐條寫明真正的主人)。
+ */
+export const MARKER_REGISTRY_CHECKS = ['check_escape_marker_abuse.sh']
+
+/**
+ * 標記 → 擁有它的出貨檢查:出貨 hook(fork/hooks/*.sh|py)與 governance:check 本體及其 lib(fork/consumer/*.mjs、fork/consumer/lib/*.mjs)
+ * 原文裡逐字出現 `@<標記>:`(或無 @ 的四個舊標記 `<標記>:`)的那幾支,扣掉 MARKER_REGISTRY_CHECKS;不手寫對照表。
+ * 同一個標記被幾支檢查認(例:story-baseline-allow 同時豁免 consumer_app r2、ds_anchor、story_invariants),每支各記一次。
+ */
+export function markerOwners(forkDir = FORK_DIR) {
+  const owners = new Map()
+  const sources = [
+    ...readdirSync(join(forkDir, 'hooks')).filter((name) => /\.(?:sh|py)$/.test(name)).map((name) => [name, join(forkDir, 'hooks', name)]),
+    ...['consumer', join('consumer', 'lib')].flatMap((dir) => (existsSync(join(forkDir, dir))
+      ? readdirSync(join(forkDir, dir)).filter((name) => name.endsWith('.mjs')).map((name) => [name, join(forkDir, dir, name)])
+      : [])),
+  ].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  for (const [name, path] of sources) {
+    if (MARKER_REGISTRY_CHECKS.includes(name)) continue
+    const text = readFileSync(path, 'utf8')
+    for (const match of text.matchAll(new RegExp(EXEMPTION_MARKER_SOURCE, 'g'))) {
+      const marker = match[1] || match[2]
+      if (!owners.has(marker)) owners.set(marker, new Set())
+      owners.get(marker).add(name)
+    }
+  }
+  return new Map([...owners].map(([marker, set]) => [marker, [...set].sort()]))
+}
+
+/** 一份收據 → 每道檢查的讀數;讀不到的寫 null 並附理由(不寫 0)。 */
+export function summarizeReceipt(envelope, owners) {
+  const report = envelope.report
+  const replay = report.evidence.staticReplay || {}
+  const blockedByCheck = report.evidence.contentDebt?.blockedByCheck
+  const blockedWhy = replay.skippedForPreexistingBlocker
+    ? '重播被既存 BLOCKER 跳過(staticReplay.skippedForPreexistingBlocker),擋了幾次沒量到'
+    : !countOf(replay.hookExecutions) || replay.hookExecutions === 0
+      ? '重播 0 次,擋了幾次沒量到'
+      : blockedByCheck === undefined
+        ? `收據的 DS 版(${envelope.dsVersion})還沒有 evidence.contentDebt.blockedByCheck,擋了幾次沒量到`
+        : null
+  const checks = new Map()
+  const row = (name) => {
+    if (!checks.has(name)) checks.set(name, { blocked: blockedWhy ? null : { cells: 0, lines: 0 }, exempted: 0, timing: null })
+    return checks.get(name)
+  }
+  for (const hook of replay.hooks || []) row(checkName(hook))
+  if (!blockedWhy) {
+    for (const [label, value] of Object.entries(blockedByCheck)) {
+      const target = row(checkName(label)).blocked
+      target.cells += value.cells
+      target.lines += value.lines
+    }
+  }
+  const unmapped = {}
+  for (const [marker, count] of Object.entries(report.evidence.exemptions.byMarker)) {
+    const owned = owners.get(marker) || []
+    if (!owned.length) unmapped[marker] = count
+    for (const name of owned) row(name).exempted += count
+  }
+  const timing = isObject(report.timing) ? report.timing : null
+  if (timing) {
+    for (const item of timing.replay.hooks) {
+      const target = row(checkName(item.hook))
+      target.timing = target.timing || { executions: 0, totalMs: 0 }
+      target.timing.executions += item.executions
+      target.timing.totalMs += item.totalMs
+    }
+  }
+  return {
+    product: envelope.product,
+    dsVersion: envelope.dsVersion,
+    receivedVia: envelope.receivedVia,
+    receivedAt: envelope.receivedAt,
+    ok: report.ok,
+    blockedWhy,
+    exemptionsTotal: report.evidence.exemptions.total,
+    unmappedExemptions: unmapped,
+    timing: timing ? { totalMs: timing.totalMs, replayWallMs: timing.replay.wallMs ?? null, concurrency: timing.replay.concurrency ?? null } : null,
+    timingWhy: timing ? null : `收據的 DS 版(${envelope.dsVersion})還沒有 report.timing,耗時沒量到`,
+    checks: Object.fromEntries([...checks].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
+  }
+}
+
+/** 分流紀錄(Step 8;陣列或 {items: [...]})裡 escapedDrift 欄形狀不對的地方。 */
+export function triageProblems(records) {
+  const list = Array.isArray(records) ? records : records?.items
+  if (!Array.isArray(list)) return ['分流紀錄要是陣列或 {items: [...]}']
+  const problems = []
+  for (const record of list) {
+    const drift = record?.escapedDrift
+    if (drift === undefined || drift === null) continue
+    const id = record?.id ?? '(沒有 id)'
+    if (!isObject(drift)) { problems.push(`${id}:escapedDrift 要是物件或 null`); continue }
+    if (typeof drift.drift !== 'string' || !drift.drift.trim()) problems.push(`${id}:escapedDrift.drift 要寫事後找到的漂移(檔:行 + 一句)`)
+    if (typeof drift.shouldHaveBlocked !== 'string' || !drift.shouldHaveBlocked.trim()) problems.push(`${id}:escapedDrift.shouldHaveBlocked 要寫本來該擋的檢查(出貨 hook 檔名 / governance:check 規則 id / none)`)
+    if (typeof drift.why !== 'string' || !drift.why.trim()) problems.push(`${id}:escapedDrift.why 要寫為什麼沒擋`)
+  }
+  return problems
+}
+
+/**
+ * 每道檢查漏了幾次(本來該它擋);'none' = 沒有任何一道檢查管的漂移(缺口)。
+ * judged = 有 escapedDrift 欄的筆數(null = 判過、不是事後找到的漂移);0 筆判過 = 漏了幾次沒量到,不是 0(舊格式沒有這一欄)。
+ */
+export function escapedByCheck(recordSets) {
+  const byCheck = {}
+  let judged = 0
+  for (const records of recordSets) {
+    for (const record of (Array.isArray(records) ? records : records?.items) || []) {
+      if (!isObject(record) || !Object.hasOwn(record, 'escapedDrift')) continue
+      judged += 1
+      const target = record.escapedDrift?.shouldHaveBlocked
+      if (typeof target !== 'string' || !target.trim()) continue
+      byCheck[target.trim()] = (byCheck[target.trim()] || 0) + 1
+    }
+  }
+  return { judged, byCheck }
+}
+
+/** 收據與分流紀錄 → 帳。沒有任何收據 → status 'not-received'(讀者印「沒收到」,不印 0)。 */
+export function defenseLedger({ receipts = [], triage = [], owners }) {
+  const escaped = escapedByCheck(triage)
+  if (!receipts.length) return { status: 'not-received', receipts: [], escaped, checks: {} }
+  const summaries = receipts.map((envelope) => summarizeReceipt(envelope, owners))
+  const checks = {}
+  for (const summary of summaries) {
+    for (const [name, value] of Object.entries(summary.checks)) {
+      const row = checks[name] || (checks[name] = { blocked: null, blockedMeasuredIn: 0, exempted: 0, escaped: 0 })
+      if (value.blocked) {
+        row.blocked = row.blocked || { cells: 0, lines: 0 }
+        row.blocked.cells += value.blocked.cells
+        row.blocked.lines += value.blocked.lines
+        row.blockedMeasuredIn += 1
+      }
+      row.exempted += value.exempted
+    }
+  }
+  for (const [name, count] of Object.entries(escaped.byCheck)) {
+    const row = checks[name] || (checks[name] = { blocked: null, blockedMeasuredIn: 0, exempted: 0, escaped: 0 })
+    row.escaped += count
+  }
+  return { status: 'received', receipts: summaries, escaped, checks: Object.fromEntries(Object.entries(checks).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) }
+}
+
+/** 範本 audit.yml 跑 verify:consumer 那個 job 的 timeout-minutes(讀檔,不手抄;讀不到 → null)。 */
+export function templateJobTimeoutMinutes(text) {
+  const match = /\n\s+timeout-minutes:\s*(\d+)\s*\n[\s\S]*?npm run verify:consumer/.exec(String(text))
+  return match ? Number(match[1]) : null
+}
+
+/** 出貨的檢查自己會不會擋住下游(shipped-check-timeout):governance:check 一次的耗時對 job 上限;DS 自己的 CI 在用到 80% 時處理(audit.yml 註解)。 */
+export function shippedCheckTimeout(summaries, limitMinutes) {
+  if (!summaries.length) return { status: 'not-received', why: `${NOT_RECEIVED}產品回傳的收據` }
+  if (!limitMinutes) return { status: 'unmeasured', why: `讀不到 ${TEMPLATE_AUDIT} 的 timeout-minutes` }
+  const measured = summaries.filter((summary) => summary.timing)
+  if (!measured.length) return { status: 'unmeasured', why: summaries.map((summary) => summary.timingWhy).join(';') }
+  const worst = measured.reduce((a, b) => (b.timing.totalMs > a.timing.totalMs ? b : a))
+  const share = worst.timing.totalMs / (limitMinutes * 60_000)
+  return { status: share > 0.8 ? 'over-80-percent' : 'within', product: worst.product, dsVersion: worst.dsVersion, totalMs: worst.timing.totalMs, limitMinutes, share: Math.round(share * 1000) / 1000 }
+}
+
+/** 給人看的表:沒收到印「沒收到」,讀不到的格印理由,不印 0 代替沒量到。 */
+export function formatLedger(ledger, timeout) {
+  const lines = []
+  if (ledger.status === 'not-received') {
+    lines.push(`出貨檢查在產品端的帳:${NOT_RECEIVED}產品回傳的 governance:check 收據(${RECEIPTS_DIR}/<產品>/<DS 版號>.json)—— 擋了幾次、誤擋幾次都量不到`)
+  } else {
+    for (const summary of ledger.receipts) {
+      lines.push(`收據:${summary.product} @ ${summary.dsVersion}(${summary.receivedAt},${summary.receivedVia});豁免 ${summary.exemptionsTotal} 處${summary.blockedWhy ? `;${summary.blockedWhy}` : ''}`)
+      const unmapped = Object.entries(summary.unmappedExemptions)
+      if (unmapped.length) lines.push(`  對不到出貨檢查的標記(產品自己的檢查,或沒有任何檢查認它):${unmapped.map(([marker, count]) => `${marker} ×${count}`).join('、')}`)
+    }
+    const escapedCell = (row) => (ledger.escaped.judged ? `漏 ${row.escaped} 次` : '漏了幾次沒量到(分流紀錄沒有 escapedDrift 欄)')
+    for (const [name, row] of Object.entries(ledger.checks)) {
+      const blocked = row.blocked ? `擋 ${row.blocked.cells} 格 ${row.blocked.lines} 行` : '擋了幾次沒量到'
+      lines.push(`  ${name}:${blocked};豁免 ${row.exempted} 處;${escapedCell(row)}`)
+    }
+  }
+  if (ledger.status === 'not-received') {
+    const escapedOnly = Object.entries(ledger.escaped.byCheck)
+    lines.push(ledger.escaped.judged
+      ? `分流紀錄判過 ${ledger.escaped.judged} 筆,事後找到的漂移(本來該哪道檢查擋):${escapedOnly.length ? escapedOnly.map(([name, count]) => `${name} ×${count}`).join('、') : '沒有'}`
+      : '分流紀錄的漏擋:沒量到(沒有任何一筆有 escapedDrift 欄)')
+  }
+  if (timeout) {
+    lines.push(timeout.status === 'within' || timeout.status === 'over-80-percent'
+      ? `governance:check 在產品端最久 ${(timeout.totalMs / 1000).toFixed(0)} 秒(${timeout.product} @ ${timeout.dsVersion}),job 上限 ${timeout.limitMinutes} 分的 ${(timeout.share * 100).toFixed(1)}%${timeout.status === 'over-80-percent' ? ' —— 超過 80%' : ''}`
+      : `governance:check 在產品端的耗時:${timeout.why}`)
+  }
+  return lines
+}
+
+/** 讀 RECEIPTS_DIR(或指定的檔):收據、分流紀錄、形狀問題。資料夾不存在 = 一份都沒收到(不是錯)。 */
+export function readConsumerReturns({ root = process.cwd(), dir = RECEIPTS_DIR, receiptFiles = [], triageFiles = [] } = {}) {
+  const receipts = []
+  const triage = []
+  const problems = []
+  const files = [...receiptFiles.map((file) => ({ file, kind: 'receipt' })), ...triageFiles.map((file) => ({ file, kind: 'triage' }))]
+  const base = resolve(root, dir)
+  if (!receiptFiles.length && !triageFiles.length && existsSync(base)) {
+    for (const product of readdirSync(base).sort()) {
+      const productDir = join(base, product)
+      if (!statSync(productDir).isDirectory()) continue
+      for (const name of readdirSync(productDir).sort()) {
+        if (!name.endsWith('.json')) continue
+        files.push({ file: join(productDir, name), kind: name.startsWith('triage-') ? 'triage' : 'receipt' })
+      }
+    }
+  }
+  for (const { file, kind } of files) {
+    let parsed
+    try { parsed = JSON.parse(readFileSync(resolve(root, file), 'utf8')) } catch (error) { problems.push(`${file}:讀不懂(${error.message})`); continue }
+    const found = kind === 'receipt' ? receiptProblems(parsed) : triageProblems(parsed)
+    if (found.length) { problems.push(...found.map((problem) => `${file}:${problem}`)); continue }
+    ;(kind === 'receipt' ? receipts : triage).push(parsed)
+  }
+  return { receipts, triage, problems }
+}
+
+/** release:status「防線健康」用:讀收據資料夾、對出貨 hook、讀範本 job 上限,一次給齊(讀不到的照實寫,不丟例外)。 */
+export function readConsumerLedger(root = process.cwd()) {
+  const read = readConsumerReturns({ root })
+  const ledger = defenseLedger({ receipts: read.receipts, triage: read.triage, owners: markerOwners(join(root, FORK_DIR)) })
+  const auditPath = join(root, TEMPLATE_AUDIT)
+  const limit = existsSync(auditPath) ? templateJobTimeoutMinutes(readFileSync(auditPath, 'utf8')) : null
+  return { ledger, timeout: shippedCheckTimeout(ledger.receipts, limit), problems: read.problems }
+}
+
+/** 防線健康的那幾行(縮排與符號照 formatDefenseHealthLines);讀不到 = 一行理由。 */
+export function formatConsumerLedgerLines(reading) {
+  if (reading === undefined) return []
+  if (!reading || reading.error) return [`   ⚠️ 出貨檢查在產品端的帳:量不到(${reading?.error || '沒有讀數'};${RECEIPTS_DIR})`]
+  return [
+    ...formatLedger(reading.ledger, reading.timeout).map((line, index) => `   ${index ? '   ' : 'ⓘ '}${line}`),
+    ...reading.problems.map((problem) => `      ⚠️ ${problem}`),
+  ]
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2)
+  const values = (name) => args.filter((arg) => arg.startsWith(`--${name}=`)).map((arg) => arg.slice(name.length + 3))
+  const root = process.cwd()
+  const read = readConsumerReturns({ root, dir: values('dir')[0] || RECEIPTS_DIR, receiptFiles: values('receipt'), triageFiles: values('triage') })
+  const ledger = defenseLedger({ receipts: read.receipts, triage: read.triage, owners: markerOwners(join(root, FORK_DIR)) })
+  const auditPath = join(root, TEMPLATE_AUDIT)
+  const limit = existsSync(auditPath) ? templateJobTimeoutMinutes(readFileSync(auditPath, 'utf8')) : null
+  const timeout = shippedCheckTimeout(ledger.receipts, limit)
+  if (args.includes('--json')) process.stdout.write(`${JSON.stringify({ ...ledger, timeout, problems: read.problems }, null, 2)}\n`)
+  else {
+    for (const line of formatLedger(ledger, timeout)) console.log(line)
+    for (const problem of read.problems) console.log(`❌ ${problem}`)
+  }
+  process.exitCode = read.problems.length ? 1 : 0
+}

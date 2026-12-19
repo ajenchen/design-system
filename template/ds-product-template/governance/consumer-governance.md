@@ -294,7 +294,8 @@ place itself without waiting for DS approval:
   line: at least 10 characters and not repeated within the same content.
 - Every `governance:check` run lists the exemptions: the text report prints how many times each marker
   occurs, and `--json` carries every entry (file, line, marker, reason) in `evidence.exemptions`. The DS
-  reviews these lists periodically and turns recurring reasons into spec cases.
+  reads the receipts products send back (`docs/04-ds-upgrade.md`, Report the checks back to the design
+  system) and turns recurring reasons into spec cases.
 
 ## Backlog and handoff
 

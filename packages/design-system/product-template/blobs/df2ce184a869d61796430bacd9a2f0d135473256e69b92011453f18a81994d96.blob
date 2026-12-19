@@ -110,6 +110,29 @@ fingerprints are computed by the checker from the hook output and cannot be repr
 3. remove the old list, or let the product's own health check read `recordedContentDebt` from
    `npm run governance:check` instead of keeping a second copy.
 
+## Report the checks back to the design system
+
+The design system keeps one ledger per shipped check: how often it blocked in product repositories, how
+often a product exempted it (each reasoned exemption is a possible false block), how often a drift it
+should have blocked was found later, and how long `governance:check` takes against the `Verify consumer`
+limit. It cannot read this repository's CI, so after each upgrade is merged, run once at that commit:
+
+```bash
+npm run --silent governance:check -- --json > governance-check-receipt.json
+```
+
+- Attach the file unchanged to the upgrade report you send to the design system (the same channel as a
+  downstream report). Do not commit it here; it is a snapshot of one run. A non-zero exit still writes
+  the receipt: blocked findings are part of what the ledger counts.
+- It holds `evidence.contentDebt.blockedByCheck` (blocked files and report lines per check, recorded
+  debt included), `evidence.exemptions` (file, line, marker and reason of every exemption) and `timing`
+  (total and per-check milliseconds). Besides those paths and reasons it carries no source text and no
+  credentials.
+- If an earlier blocker stopped the replay (`evidence.staticReplay.skippedForPreexistingBlocker: true`),
+  the design system records that run as not measured, not as zero; send the next run after fixing it.
+- When you later find a drift that a shipped check should have blocked, name the file and line and the
+  check in the same report; the design system records it against that check.
+
 ## Fleet onboarding
 
 Creating a repository from this template supplies the release-bound `new-snapshot-v2` baseline. Ordinary consumers need nothing more than `setup:all`, protected CI, and ordinary `sync-all` upgrades. Fleet registration is the opt-in coordination lane: a maintainer produces a closed `consumerctl plan-registration` proposal in the DS authority repository, `check-registration` reproduces the exact proposal from current inventory, role policy, and rings, and both after-images are reviewed together in one protected DS PR.
