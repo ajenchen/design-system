@@ -539,6 +539,9 @@ export interface I18nLabelCatalog {
     announcementSeparator: string
     containerAriaLabel: string
   }
+  toolbar: {
+    more: string
+  }
   'tree-view': {
     blocked: (args: { reason: 'top' | 'bottom' | 'root' | 'not-folder'; label: string; targetLabel?: string }) => string
     collapse: string

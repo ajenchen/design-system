@@ -8,6 +8,8 @@
  *   - `components/FileUpload/file-upload.tsx` 內建檔案清單(真焦點,roving tabindex)
  *   - `components/TreeView/tree-view.tsx`      樹狀表格(真焦點 + 樹的展開 / 收合 / 回上一層 + 鍵盤重排)
  *   - `components/Command/command.tsx`         cmdk 清單(「這一項」= 反白列,焦點停在搜尋框 / 清單 = home)
+ *   工具列(2026-12-19 BL-633;一層、← → 換控件)另一張表 `resolveToolbarKey`,宿主 = `patterns/action-bar/toolbar.tsx` Toolbar、
+ *   `components/BulkActionBar/bulk-action-bar.tsx`,共用下方(三)`useToolbarKeyboard`。
  *
  * ── 決定來源 ─────────────────────────────────────────────────────────────────
  * 路線乙:待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` B9,user 逐字(附條件同意,
@@ -26,6 +28,8 @@
  *   (二) 宿主共用的 DOM 小工具:列裡可走到的東西、把它們收出 Tab 路、真焦點宿主的執行器 `applyRovingAction`。
  *        Command 是虛擬游標(cmdk 自己搬反白),執行方式不同,在 command.tsx 自己對應 —— 判定仍只讀本檔。
  */
+
+import * as React from 'react'
 
 // ════════════════════════════════════════════════════════════════════════════
 // (一) 判定
@@ -203,6 +207,55 @@ export function resolveRovingKey(input: RovingKeyInput): RovingKeyAction {
     default:
       // 打字跳位(樹):單一可見字元(空白鍵已在上面 = 選取;Shift+字母 也是一個可見字元,大小寫由宿主比對時折疊)
       if (input.typeahead && key.length === 1 && key !== ' ') return { type: 'typeahead', char: key }
+      return { type: 'none' }
+  }
+}
+
+/** 工具列按鍵判定的輸入(`resolveToolbarKey`):工具列只有一層 —— 每一顆控件就是「一項」,沒有項目裡的小按鈕 */
+export interface ToolbarKeyInput {
+  /** KeyboardEvent.key */
+  key: string
+  /** 焦點所在的控件是文字輸入:方向鍵、Home / End 屬於插入點(本 DS 的工具列不放文字輸入,見下方按鍵表;保險起見照樣讓給它) */
+  controlIsTextEntry?: boolean
+  /** 焦點在工具列裡另一個自己用方向鍵的組合元件裡(單選分段、分頁列…):方向鍵屬於它 */
+  insideNestedComposite?: boolean
+  /** 事件已被更外層的捕獲處理程式 preventDefault */
+  defaultPrevented: boolean
+  metaKey: boolean
+  ctrlKey: boolean
+  altKey: boolean
+}
+
+/**
+ * 工具列(`role="toolbar"`)的按鍵表(2026-12-19 BL-633;規格 SSOT = keyboard-model-canonical.md「工具列:整條一站 + ← →」):
+ *
+ * | 鍵 | 動作 |
+ * |---|---|
+ * | → / ← | 下一顆 / 上一顆控件;到頭尾停住,不繞回(同本檔其他宿主 X2;APG「Optionally, focus movement may wrap」—— 繞回是選做) |
+ * | Home / End | 第一顆 / 最後一顆(APG 列為選做,本 DS 照做,同清單的 Home / End) |
+ * | Tab / Shift+Tab | 一下離開整條工具列(APG「Move focus into and out of the toolbar.」) |
+ * | ↑ ↓、Enter、空白鍵 | 不處理 —— 屬於那顆控件自己(選單鈕的 ↓ 開選單、按鈕的 Enter / 空白鍵) |
+ *
+ * 文字輸入、工具列裡另一個用方向鍵的組合元件:方向鍵與 Home / End 屬於它們(APG「Avoid including controls whose operation requires
+ * the pair of arrow keys used for toolbar navigation.」—— 本 DS 的工具列不放這兩種,搜尋框放在工具列外面,action-bar.spec.md 第七節),
+ * Tab 仍一下離開。帶 Cmd / Ctrl / Alt 的組合留給瀏覽器與輔助科技。回傳的動作沿用本檔的 `RovingKeyAction`,
+ * 執行一律走 `applyRovingAction`(焦點宿主 = 那顆控件本身,沒有「項目裡的東西」)。
+ */
+export function resolveToolbarKey(input: ToolbarKeyInput): RovingKeyAction {
+  if (input.defaultPrevented) return { type: 'none' }
+  if (input.metaKey || input.ctrlKey || input.altKey) return { type: 'none' }
+  if (input.key === 'Tab') return { type: 'leave' }
+  if (input.controlIsTextEntry || input.insideNestedComposite) return { type: 'none' }
+  switch (input.key) {
+    case 'ArrowRight':
+      return { type: 'item-next' }
+    case 'ArrowLeft':
+      return { type: 'item-prev' }
+    case 'Home':
+      return { type: 'item-first' }
+    case 'End':
+      return { type: 'item-last' }
+    default:
       return { type: 'none' }
   }
 }
@@ -397,4 +450,120 @@ export function applyRovingAction(action: RovingKeyAction, host: RovingDomHost):
       host.onParent?.()
       return
   }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// (三) 工具列宿主(2026-12-19 BL-633):Toolbar 與 BulkActionBar 共用
+// ════════════════════════════════════════════════════════════════════════════
+
+/** 工具列裡另一個自己用方向鍵的組合元件(它的方向鍵屬於它,`resolveToolbarKey` 的 insideNestedComposite) */
+const NESTED_COMPOSITE_SELECTOR = '[role="radiogroup"], [role="tablist"], [role="listbox"], [role="menubar"], [role="grid"], [role="tree"], [role="treegrid"], [role="slider"], [role="spinbutton"]'
+
+/**
+ * 工具列裡的控件(依畫面順序):可以走到、不在另一個組合元件裡的互動元素。
+ * 組合元件裡的項目由那個元件自己管 Tab 停點(本檔不改它們的 tabindex);浮層(選單、Popover)走 portal,不在工具列的 DOM 裡,不會被數到。
+ */
+export function listToolbarControls(root: Element): HTMLElement[] {
+  return listRovingControls(root).filter((el) => {
+    const nested = el.closest(NESTED_COMPOSITE_SELECTOR)
+    return !(nested && nested !== root && root.contains(nested))
+  })
+}
+
+/**
+ * 工具列至少要有幾顆控件 —— W3C APG Toolbar「Use toolbar as a grouping element only if the group contains 3 or more controls.」
+ * (https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。少於這個數(例:批次操作列只有「清除」與一個動作)= `role="group"`、每顆一站、方向鍵不接。
+ */
+export const TOOLBAR_MIN_CONTROLS = 3
+
+/**
+ * 工具列的鍵盤(keyboard-model-canonical.md「工具列:整條一站 + ← →」)。宿主把回傳的 ref、role 與兩個處理程式接在工具列根元素上(捕獲階段)。
+ *   - 走得到的控件 ≥ `TOOLBAR_MIN_CONTROLS` 才是工具列(`role` 回 `toolbar`);少於這個數回 `group`,本函式不動任何 tabindex(改過的還原)、不接鍵。
+ *   - 整條只有一顆 `tabindex=0`:上次停過的那一顆 → 第一顆可以走到的(`pickRovingTabStop`;W3C APG Toolbar「If the toolbar has previously
+ *     contained focus, focus is optionally set on the control that last had focus.」https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/);
+ *     其他控件 -1。收合把某一顆藏起來、項目增減時重排(MutationObserver)。
+ *   - 按鍵判定 = `resolveToolbarKey`,執行 = `applyRovingAction`(本檔唯一一份)。
+ *   - React 的事件會穿過 portal 往上冒:選單開著時在選單裡按的鍵也會到這裡 —— 只處理 DOM 上真的在工具列裡的目標。
+ */
+export function useToolbarKeyboard<T extends HTMLElement>(): {
+  /** 接在工具列根元素上(callback ref;根元素換了、或先不畫後才畫出來,都會重接) */
+  ref: (el: T | null) => void
+  /** 根元素的 role:控件夠多 = `toolbar`,不夠 = `group` */
+  role: 'toolbar' | 'group'
+  onKeyDownCapture: (event: React.KeyboardEvent) => void
+  onFocusCapture: (event: React.FocusEvent) => void
+} {
+  const rootRef = React.useRef<T | null>(null)
+  const observerRef = React.useRef<MutationObserver | null>(null)
+  const remembered = React.useRef<HTMLElement | null>(null)
+  /** 本函式改過 tabindex 的控件 → 改之前的值(null = 原本沒有);變回 group 時照這張還原 */
+  const original = React.useRef(new Map<HTMLElement, string | null>())
+  const [role, setRole] = React.useState<'toolbar' | 'group'>('toolbar')
+  const roleRef = React.useRef(role)
+  const sync = React.useCallback(() => {
+    const root = rootRef.current
+    if (!root) return
+    const controls = listToolbarControls(root)
+    const next = controls.length >= TOOLBAR_MIN_CONTROLS ? 'toolbar' : 'group'
+    roleRef.current = next
+    setRole(next)
+    for (const el of original.current.keys()) if (!el.isConnected) original.current.delete(el)
+    if (next === 'group') {
+      for (const [el, value] of original.current) {
+        if (value === null) el.removeAttribute('tabindex')
+        else if (el.getAttribute('tabindex') !== value) el.setAttribute('tabindex', value)
+      }
+      original.current.clear()
+      return
+    }
+    const stop = pickRovingTabStop(controls, { remembered: remembered.current })
+    for (const el of controls) {
+      if (!original.current.has(el)) original.current.set(el, el.getAttribute('tabindex'))
+      setRovingTabIndex(el, el === stop ? 0 : -1)
+    }
+  }, [])
+  const ref = React.useCallback((el: T | null) => {
+    observerRef.current?.disconnect()
+    observerRef.current = null
+    rootRef.current = el
+    if (!el) return
+    sync()
+    // tabindex 不在監看清單裡:這裡自己寫 tabindex,不能讓它觸發自己
+    const observer = new MutationObserver(sync)
+    observer.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'aria-disabled', 'style', 'class'] })
+    observerRef.current = observer
+  }, [sync])
+  const onFocusCapture = React.useCallback((event: React.FocusEvent) => {
+    const root = rootRef.current
+    const target = event.target as HTMLElement
+    if (!root || !root.contains(target) || roleRef.current !== 'toolbar') return
+    const control = listToolbarControls(root).find((el) => el === target || el.contains(target))
+    if (!control) return
+    remembered.current = control
+    sync()
+  }, [sync])
+  const onKeyDownCapture = React.useCallback((event: React.KeyboardEvent) => {
+    const root = rootRef.current
+    const target = event.target as HTMLElement
+    if (!root || !root.contains(target) || roleRef.current !== 'toolbar') return
+    const controls = listToolbarControls(root)
+    const current = controls.find((el) => el === target || el.contains(target))
+    const nested = target.closest(NESTED_COMPOSITE_SELECTOR)
+    const insideNestedComposite = Boolean(nested && nested !== root && root.contains(nested))
+    if (!current && !insideNestedComposite) return
+    const action = resolveToolbarKey({
+      key: event.key,
+      controlIsTextEntry: isTextEntryElement(target),
+      insideNestedComposite,
+      defaultPrevented: event.defaultPrevented,
+      metaKey: event.metaKey,
+      ctrlKey: event.ctrlKey,
+      altKey: event.altKey,
+    })
+    // 組合元件裡按 Tab:焦點先回到工具列唯一的停點(上次停的 / 第一顆)再由瀏覽器往外走,同一下離開
+    const item = current ?? pickRovingTabStop(controls, { remembered: remembered.current })
+    if (!item) return
+    applyRovingAction(action, { event, item, controls: [], items: controls })
+  }, [])
+  return { ref, role, onKeyDownCapture, onFocusCapture }
 }

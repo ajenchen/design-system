@@ -632,4 +632,8 @@ export const EN_US_LABELS = {
     announcementSeparator: '. ',
     containerAriaLabel: 'Notifications',
   },
+  toolbar: {
+    // 同 calendar.toolbarMore(工具列末端「⋯」同一句)
+    more: 'More actions',
+  },
 } satisfies I18nLabelCatalog

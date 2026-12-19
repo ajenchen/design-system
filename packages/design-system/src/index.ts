@@ -707,6 +707,22 @@ export type {
 
 // ─── Patterns(named re-exports;/Meta$/ 收窄出 front-door)────────────────
 export {
+  TOOLBAR_DEFAULT_LABELS,
+  Toolbar,
+  ToolbarGroup,
+  ToolbarItem,
+  ToolbarOverflowMenu,
+} from './patterns/action-bar/index'
+export type {
+  ToolbarGroupOverflow,
+  ToolbarGroupProps,
+  ToolbarItemProps,
+  ToolbarItemRenderState,
+  ToolbarLabels,
+  ToolbarOverflowMenuProps,
+  ToolbarProps,
+} from './patterns/action-bar/index'
+export {
   AVATAR_SIZE,
   ICON_SIZE,
   INLINE_ACTION_HOVER_BG_SIZE,

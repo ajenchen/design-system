@@ -236,8 +236,9 @@ Primer TreeView 的原始碼就是照這條寫的:同一個 treeitem 上
 - `TreeView`(身分改樹狀表格,見下節)與「樹裡別項的隱藏按鈕也在 Tab 路上」這個既有缺陷。
 - `FileUpload` 內的 FileItem 清單。
 - 待辦總帳 B9 點名的:AgentPanel 對話紀錄的每一列(改名 / 刪除)、PeoplePicker 多選清單裡每個人的頭像(今天各佔一站)。
-- **其他元件都不在本條**。把「一串一站 + → 進按鈕」套到別類東西(資料表格的列、分頁、Chip 列、月曆事件、工具列…)
+- **其他元件都不在本條**。把「一串一站 + → 進按鈕」套到別類東西(資料表格的列、分頁、Chip 列、月曆事件…)
   是一個新的設計主張(meta-patterns M8「跨類別外推本身就是新主張」),要重新查證、由 user 拍板,不得以「同一條規則」直接搬過去。
+  **工具列**已另外查證、2026-12-19 定案,規則不是本條這張表(工具列只有一層、沒有「項目裡的小按鈕」),見下方「工具列:整條一站 + ← →」。
 
 ### 一手依據
 
@@ -264,6 +265,51 @@ Primer TreeView 的原始碼就是照這條寫的:同一個 treeitem 上
   這一點已由 TreeView 的 owner 落地:`components/TreeView/tree-view.spec.md` 鍵盤表 `→` 列(原「→ 到第一個子節點」已改)。
 - 鐵律照舊(下方「宣告了 composite 角色,就必須真的實作那套鍵盤」):寫上 `treegrid` 就要實作樹狀表格的鍵盤,
   `scripts/gates/static/composite-role-keyboard-invariant.mjs` 把關。讀螢幕軟體會念成「樹狀表格」—— 未用讀屏實測。
+
+## 工具列:整條一站 + ← →(2026-12-19;BL-633)
+
+**user 原話(逐字,附條件同意;BL-633 source[8])**:「「工具列要不要一律整條只停一次 Tab，再用方向鍵切換。」這個確保符合我們一致ds設計與言且不違背世界級的設計就照你建議」。
+條件(一致設計語言 + 不違背世界級)的查證是 **AI 研究**,逐條在下方「一手依據」與「跟 DS 一致」。
+
+### 規則
+
+適用:宣告 `role="toolbar"` 的一列操作 —— DS 的 `Toolbar`(`../../src/patterns/action-bar/toolbar.tsx`,預設會收合的工具列)、
+`BulkActionBar`(批次操作列)。**一般並排的按鈕不是工具列**(對話框底部的取消 / 確定、表單送出列),照舊每顆一站。
+
+| 鍵 | 行為 |
+|---|---|
+| `Tab` / `Shift+Tab` | 進來停一顆(上次停的那一顆;沒停過 → 第一顆走得到的),再按一下就離開整條 |
+| `→` / `←` | 下一顆 / 上一顆;到頭尾停住,**不繞回**(同上方「列上有小按鈕的一串」X2;APG 寫「Optionally, focus movement may wrap」—— 可選) |
+| `Home` / `End` | 第一顆 / 最後一顆 |
+| `↑` `↓`、`Enter`、空白鍵 | 工具列不處理(水平工具列;按鈕自己的 Enter / 空白鍵、選單鈕的 `↓` 照它自己) |
+| 修飾鍵組合 | 工具列不處理(留給應用程式的快捷鍵) |
+
+- **控件 = 工具列裡此刻走得到的元素**(沒有原生停用、不在 inert / aria-hidden 裡、畫得出來;被收合藏起的不算)。給了原因的停用(`aria-disabled`)停得到(本檔「一串裡停用、但說明原因的項目」)。
+- **至少 3 顆才是工具列**:少於 3 顆(例:批次操作列只有「清除」與一個動作)= `role="group"`、每顆一站、不接方向鍵。
+- **工具列裡不放自己用 ← → 的控件**(文字輸入、單選分段):搜尋框放工具列外面(`action-bar.spec.md` 第七節「搜尋框 / 標題」);單選分段在工具列裡收成下拉鈕(`menuFallback`)。真的放了:文字輸入的方向鍵歸它、另一個組合元件(radiogroup / tablist…)的方向鍵歸它,`Tab` 仍一下離開。
+- **實作只有一份**:判定 `resolveToolbarKey`、宿主 `useToolbarKeyboard`(`../../src/lib/roving-list-keyboard.ts`,與上方「列上有小按鈕的一串」同一個檔、同一個落點與執行器 `pickRovingTabStop` / `applyRovingAction`);宿主在捕獲階段接鍵,只處理 DOM 上真的在工具列裡的目標(React 事件會穿過 portal 冒上來,選單裡按的鍵不算)。判定表 `scripts/tests/test-roving-list-keyboard.mjs`「工具列」段(對照組 = 改前每顆一站)。
+- **宣告了就要有**:`role="toolbar"` 列入下方「鐵律」的 composite 角色,閘 `composite-role-keyboard-invariant.mjs`;產品端的量測在 BL-722。
+
+### 一手依據
+
+- W3C APG Toolbar(<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/>):「Tab and Shift + Tab: Move focus into and out of the toolbar.」、
+  「Left Arrow: Moves focus to the previous control. Optionally, focus movement may wrap from the first element to the last element.」、
+  「Right Arrow: Moves focus to the next control.」、「Home (Optional): Moves focus to first element.」、「End (Optional): Moves focus to last element.」、
+  「If the toolbar has previously contained focus, focus is optionally set on the control that last had focus.」、
+  「Use toolbar as a grouping element only if the group contains 3 or more controls.」、
+  「Avoid including controls whose operation requires the pair of arrow keys used for toolbar navigation.」
+- 微軟 Fluent UI Toolbar:`role: 'toolbar'` + `useArrowNavigationGroup({ circular: true, axis: 'both' })`
+  (<https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-toolbar/library/src/components/Toolbar/useToolbar.ts>,2026-12-19 讀 master,未釘 commit)—— 一站 + 方向鍵;它預設繞回(APG 的可選項)。
+- Radix Toolbar(<https://www.radix-ui.com/primitives/docs/components/toolbar>):「Tab | Moves focus to the first item in the group.」、
+  ArrowRight / ArrowLeft「Moves focus to the next/previous item depending on `orientation`.」、Home / End「Moves focus to the first/last item.」、
+  「Uses roving tabindex to manage focus movement among items.」;`loop` 預設 true(同樣是可選的繞回)。
+- VS Code(本檔開頭已引,`accessibility.md#L129`):「To avoid having too many tab stops, workbench toolbars and tab lists each have only one. Once a toolbar or a tab list has focus, you can use the arrow keys to navigate within them.」
+- **反例 / 差異(誠實列出)**:Fluent 與 Radix 預設繞回,DS 不繞回 —— APG 把繞回列為可選,不繞回不違背;選不繞回是為了跟 DS 已經有的一站 + 方向鍵(上方表 X2、月曆日期格、分頁)一致【AI 推導】。
+
+### 跟 DS 一致
+
+- 「一站 + 方向鍵」DS 早已用在月曆日期格、分頁、單選組、側欄 / 樹 / 檔案清單(上方);本節是同一句話落在工具列:**Tab 換到下一區,方向鍵在區裡移動**。
+- 落點(上次停的 → 第一個)、頭尾不繞回、停用但給原因停得到,全部沿用本檔既有條文,沒有新訂。
 
 ## 彈出框開著時的 Tab 與 Esc(2026-09-25 user 拍板;跨元件單一住所)
 
@@ -640,7 +686,7 @@ Microsoft 與 VS Code 都有,我們沒有。這會是產品層決策,不在本�
 
 ## 鐵律:宣告了 composite 角色,就必須真的實作那套鍵盤
 
-`role="grid"` / `role="listbox"` / `role="tree"` / `role="tablist"` 一旦寫上去,
+`role="grid"` / `role="listbox"` / `role="tree"` / `role="tablist"` / `role="toolbar"`(2026-12-19 加,上方「工具列」)一旦寫上去,
 規範就要求「單一停靠點 + 另一套內部導覽機制」。**只寫角色、不接方向鍵 = 對輔助科技的空頭承諾**,
 比不寫角色更糟:螢幕閱讀器會宣告「表格,可用方向鍵瀏覽」,而使用者按下去沒有任何反應。
 
@@ -698,5 +744,7 @@ Microsoft 與 VS Code 都有,我們沒有。這會是產品層決策,不在本�
 | AgentPanel 改名對話框:打開沒改、清空名稱時「儲存」都停用,有字才可按;空白按 Enter 照舊報「名稱不可空白」、焦點留在欄位(2026-10-01 → 11-17 曾是「空白可按、按了報錯」,已由下欄兩列取代) | form-validation.spec.md「Submit Button 狀態」第二列(更新語意:沒改停用)+ 第三列(需要填的欄位只有一個:空白停用;出處與 user 原話見該列,B13 / B13c) | **規格落地**(兩列並用照 `use-form-validation.ts` 的組合;Enter 沿用既有行為,規格未另訂) |
 | 「宣告 ≠ 處理」:守門留住的那一下派送完沒有控件認領 → 重新派、照常關(不困住);可聚焦的停用滑過 / 按住也與原生停用同色;浮層表單送出成功先跳 Toast 再關、建立表單打開時回空白 | 2026-10-07 獨立驗證抓到的三個缺陷(DataTable 欄被隱藏後 Esc 關不掉對話框、consumer 蓋掉 `onKeyDown` 同樣關不掉;忙碌鈕滑過變回原本的填色;浮層表單送出成功沒有提示)+ WCAG 2.1.2 No Keyboard Trap;Toast 那一條的出處同上方「送出成功一律用 Toast」列 | **AI 推導**(待辦總帳 N64 / N68 / N69);Toast 本身是 user 2026-10-01 的裁示,「先跳再關、打開時 reset」是 AI 的落地 |
 | 收起動畫不延後焦點歸還(關閉的那一刻就還、淡出中 inert、卸載時不再搬) | 2026-10-21 r1b fields 獨立複驗 N1:T11(2026-10-13)讓 Popover 收起動畫真的會播之後,Esc 後 150ms 內按 Tab 被吃掉;main 沒有收起動畫,這幾格本來是對的 | **工程修正**(回到 main 的焦點結果,只改時機;還給誰沒變) |
+| 工具列整條一站 + ← → / Home / End、Tab 一下離開(`Toolbar`、`BulkActionBar`) | **user 2026-12-19 附條件同意**,逐字:「「工具列要不要一律整條只停一次 Tab，再用方向鍵切換。」這個確保符合我們一致ds設計與言且不違背世界級的設計就照你建議」(BL-633 source[8]);條件查證 = AI 研究(本檔「工具列」節) | user 拍板(附條件,條件已查證成立) |
+| 工具列頭尾不繞回、少於 3 顆退回 group、工具列裡不放自己用 ← → 的控件、↑↓ 不處理 | 不繞回 = 本檔 X2 既有條文;3 顆 = APG 原文;不放 ← → 控件 = APG 原文;↑↓ = Radix 水平工具列只認 ← → | **AI 推導**(套既有條文與 APG 原文;Fluent / Radix 預設繞回是可選項的另一邊) |
 
 本檔 2026-09-24 版的規範引文皆為逐字,只記檔案路徑(上游 main 會漂移,不記行號);2026-09-25 新增的各節一律釘 commit + 行號。

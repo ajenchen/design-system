@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「可壓縮的項目一律**先縮到下限,操作群的按鈕才收**;按鈕收到第幾階只看列寬,與項目內容(標題、下拉的值)長短無關」 sha:0d8ff607e7cb
-// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**全部放得下時不出觸發鈕、不替它留位**」 sha:0d8ff607e7cb
-// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**每一顆能收成圖示的都收成圖示之後**,才把它們依 `priority` 收進「…」」 sha:0d8ff607e7cb
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「可壓縮的項目一律**先縮到下限,操作群的按鈕才收**;按鈕收到第幾階只看列寬,與項目內容(標題、下拉的值)長短無關」 sha:d887938319ad
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**全部放得下時不出觸發鈕、不替它留位**」 sha:d887938319ad
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**每一顆能收成圖示的都收成圖示之後**,才把它們依 `priority` 收進「…」」 sha:d887938319ad
+// @implements-reviewed 2026-12-19: 第七節加「預設接口 = Toolbar」一段(BL-633,不新訂行為);本檔判定沒改,「收合」「收文字」兩段改讀 Toolbar 自己蓋的 data-toolbar-*(範例改用 Toolbar)
 /**
  * @gate-contract
  *   保證: 工具列在每一個寬度都照 action-bar.spec.md 第七節降級 —— 資料工具列搜尋框守住下限與上限、列不溢出;群組溢出依 priority 收、
@@ -55,18 +56,18 @@
  *   test-only story「收合量測:群組溢出」(富文字工具列:格式 / 插入 / 段落三群各一顆觸發鈕 + 單一按鈕的「全螢幕」群組)。
  *   把第一個 [data-collapse-frame] 的寬從 COLLAPSE_SWEEP.from 每 1px 改到 .to,每一格(兩個 rAF 之後)量:
  *   (C1) 不溢出:看得見的子項連外距 + 欄距 ≤ 內容寬;
- *   (C2) 收起的 = 依 priority(小的先、同值索引大的先)排出的前 k 個(story 把 priority / group 寫在 data-collapse-*);
+ *   (C2) 收起的 = 依 priority(小的先、同值索引大的先)排出的前 k 個(產品給 Toolbar 的 priority / 分群,Toolbar 寫在 data-toolbar-priority / -group);
  *   (C3) 有觸發鈕的組:觸發鈕看得見 ⇔ 該組有收起的項目;
  *   (C4) **全部放得下(全部攤開的自然寬 ≤ 內容寬)⇒ 一個都不收、沒有任何觸發鈕** —— 「放得下不扣觸發鈕寬」;
  *   (C5) 有收的時候最少:把最後收的那一個放回去就放不下(放回去要的寬 = 它的寬 + 欄距,它是該組唯一收起的就扣掉觸發鈕,
  *        它讓沒有觸發鈕的組重新出現就加回分隔線)。收起的項目量自然寬:複製一份絕對定位、看不見地放進同一個容器量完即刪。
- *   (C6) 群組代表不收(第七節第 2 條:有觸發鈕的群組 priority 最高的一顆,閘自己從 data-collapse-* 算),
+ *   (C6) 群組代表不收(第七節第 2 條:有觸發鈕的群組 priority 最高的一顆,閘自己從 data-toolbar-* 算),
  *        且沒有任何一顆按鈕左右兩側都是分隔線(第五節孤立檢查;2026-11-29 BL-040,修前 220px 剩「∨格式 │ +插入 │ ∨段落」);
  *        第五節有「無框、字寬固定的下拉按鈕」例外(2026-12-17);本閘量的收合範例裡沒有這種下拉按鈕(三群的觸發鈕都只有圖示),
  *        所以判定式不需豁免;若日後範例加入,要同時加豁免。
- *   (C7) 能收的都收了仍放不下 ⇔ 工具列帶 data-collapse-overflowing(hook 的 overflowsAfterCollapse);
+ *   (C7) 能收的都收了仍放不下 ⇔ 工具列帶 data-toolbar-overflowing(hook 的 overflowsAfterCollapse);
  *   (C8) 祖先 scale(.95) 中掛載(= Dialog / Popover 開場 zoom-in-95)、拿掉縮放後的收起數 = 同一個框寬不縮放掛載(取樣:掃描量到的門檻往上 0 / 2 / 4px)。
- *   段落群的觸發鈕常駐(registerTrigger pinned):C3 / C4 對它改成「一律在」。
+ *   段落群的觸發鈕常駐(ToolbarGroup overflow 給 children = registerTrigger pinned):C3 / C4 對它改成「一律在」。
  *   覆蓋(沒量到 ≠ 沒問題):掃描裡必須看到「全部攤開」「只有一組出觸發鈕」「兩組以上出觸發鈕」「全螢幕整組隱藏、分隔線一起藏」
  *   「群組收到只剩代表」「能收的都收了仍放不下」,以及至少一格「全部放得下、但連觸發鈕就放不下」(C4 的要害那一段);少一種 = 儀器失效。
  *   對照組(--selftest):攔 story 的程式(assets/*.js)各改掉一處 —— decideCollapsedCount 的「k = 0 不算觸發鈕」守門(→ C4 / C5 紅)、
@@ -83,7 +84,7 @@
  *   (L4) 全部攤開(都有字)放得下 ⇒ 一步都不做、沒有「…」;
  *   (L5) 退回最後一步就放不下(不多收;兩種樣子的寬取掃描裡量到的);
  *   (L6) 「…」看得見 ⇔ 有收起的;工具操作一直在、一直只有圖示(第七節第 2 條「維持不變」);
- *   (L7) 能收的都收了仍放不下 ⇔ 工具列帶 data-label-overflowing。
+ *   (L7) 能收的都收了仍放不下 ⇔ 工具列帶 data-toolbar-overflowing。
  *   (F1) 第一顆要收成圖示的那顆握著焦點時縮到它只剩圖示、再放寬回有字:焦點兩次都在它身上(換樣子 Button 會重掛,hook 把焦點還給它);
  *   (F2) 只剩圖示、鍵盤焦點在它身上時,Tooltip 念原本的字(第四節「Button 元件自動產生 tooltip」的實際畫面,不只看屬性)。
  *   覆蓋:全部攤開 / 只收了低頻項 / 一部分收成圖示 / 全部收成圖示還沒收進「…」/ 收進「…」/ 收完仍放不下 / 焦點都要量到,少一種 = 儀器失效。
@@ -211,7 +212,8 @@ const COLLAPSE_ID = Object.values(index.entries).find((e) => e.type === 'story' 
 const COLLAPSE_SWEEP = { from: 760, to: 120 }
 /** 量測容差(px):只吃次像素 */
 const COLLAPSE_EPS = 0.5
-const COLLAPSE_READY = () => Boolean(document.querySelector('[data-collapse-frame] [data-collapse-toolbar] [data-collapse-item]'))
+// 2026-12-19 BL-633:收合範例改用 DS 的 Toolbar(patterns/action-bar/toolbar.tsx),項目 / 觸發鈕 / 分隔線 / 旗標讀 Toolbar 自己蓋的 data-toolbar-*
+const COLLAPSE_READY = () => Boolean(document.querySelector('[data-collapse-frame] [data-collapse-toolbar] [data-toolbar-item]'))
 // 頁面端:把框寬改成 w、等兩個 rAF(hook 的 ResizeObserver 回呼在畫面前跑、flushSync 定案)
 const SET_FRAME_WIDTH = async (w) => {
   document.querySelector('[data-collapse-frame]').style.width = `${w}px`
@@ -234,18 +236,18 @@ const PROBE_COLLAPSE = () => {
     - (parseFloat(cs.borderLeftWidth) || 0) - (parseFloat(cs.borderRightWidth) || 0)
   const kids = Array.from(bar.children).filter(shown)
   const used = kids.reduce((s, el) => s + outer(el), 0) + gap * Math.max(0, kids.length - 1)
-  const items = Array.from(bar.querySelectorAll('[data-collapse-item]')).map((el) => ({
-    i: Number(el.dataset.collapseItem), priority: Number(el.dataset.collapsePriority), group: el.dataset.collapseGroup,
+  const items = Array.from(bar.querySelectorAll('[data-toolbar-item]')).map((el) => ({
+    i: Number(el.dataset.toolbarItem), priority: Number(el.dataset.toolbarPriority), group: el.dataset.toolbarGroup,
     hidden: !shown(el), w: shown(el) ? outer(el) : natural(el),
   }))
-  const pick = (sel, key) => Object.fromEntries(Array.from(bar.querySelectorAll(sel)).map((el) => [el.dataset[key], { shown: shown(el), w: shown(el) ? outer(el) : natural(el), pinned: el.hasAttribute('data-collapse-pinned') }]))
+  const pick = (sel, key) => Object.fromEntries(Array.from(bar.querySelectorAll(sel)).map((el) => [el.dataset[key], { shown: shown(el), w: shown(el) ? outer(el) : natural(el), pinned: el.hasAttribute('data-toolbar-pinned') }]))
   // 看得見的子項依序:分隔線(data-action-divider)= d、其餘(按鈕 / 觸發鈕)= b —— C6 孤立檢查用
   const seq = kids.map((el) => (el.hasAttribute('data-action-divider') ? 'd' : 'b')).join('')
-  return { contentW, used, gap, items, seq, flag: bar.hasAttribute('data-collapse-overflowing'), triggers: pick('[data-collapse-trigger]', 'collapseTrigger'), dividers: pick('[data-collapse-divider]', 'collapseDivider') }
+  return { contentW, used, gap, items, seq, flag: bar.hasAttribute('data-toolbar-overflowing'), triggers: pick('[data-toolbar-trigger]', 'toolbarTrigger'), dividers: pick('[data-toolbar-divider]', 'toolbarDivider') }
 }
 /**
  * 群組代表(action-bar.spec.md 第七節第 2 條「保留最高頻的按鈕作為群組代表」;BL-040):有觸發鈕的群組裡 priority 最高的那一顆(同值取索引小的)。
- * 閘自己從 story 寫在 data-collapse-* 的 priority / group 算,不讀 hook 的結果。
+ * 閘自己從產品給的 priority / 分群(Toolbar 寫在 data-toolbar-*)算,不讀 hook 的結果。
  */
 function representativesOf(m) {
   const reps = new Set()
@@ -436,7 +438,7 @@ const COLLAPSE_CHECKS = [['noOverflow', 'C1 列溢出'], ['prefixOk', 'C2 收起
 
 // ── 「收文字」段(檔頭 L1–L7、F1–F2;2026-12-01 BL-144)────────────────────────────
 // test-only story「收合量測:末端溢出先收文字」:議題工具列,業務操作 data-label-item(priority / 能不能只剩圖示 / 原本的字寫在 data-label-*)、
-// 工具操作 data-label-tool(不註冊給 hook)、末端「…」data-label-trigger。
+// 工具操作 data-label-tool(不包 ToolbarItem = 不註冊給 hook)、末端「…」= Toolbar 自己接上的 data-toolbar-trigger、收完仍放不下 = data-toolbar-overflowing(2026-12-19 BL-633 改用 Toolbar)。
 const LABEL_ID = Object.values(index.entries).find((e) => e.type === 'story' && /patterns-action-bar--label-collapse-measure-contract$/u.test(e.id))?.id
 const LABEL_SWEEP = { from: 900, to: 120 }
 const LABEL_READY = () => Boolean(document.querySelector('[data-label-frame] [data-label-toolbar] [data-label-item]'))
@@ -467,7 +469,7 @@ const PROBE_LABEL = () => {
     }
   })
   const one = (sel) => { const el = bar.querySelector(sel); return el ? { shown: shown(el), w: shown(el) ? outer(el) : 0, text: (el.textContent || '').trim() } : null }
-  return { contentW, used, gap, items, trigger: one('[data-label-trigger]'), tool: one('[data-label-tool]'), flag: bar.hasAttribute('data-label-overflowing') }
+  return { contentW, used, gap, items, trigger: one('[data-toolbar-trigger]'), tool: one('[data-label-tool]'), flag: bar.hasAttribute('data-toolbar-overflowing') }
 }
 /**
  * 收合的先後 —— 閘自己從 story 寫在 data-label-* 的 priority / 能不能只剩圖示照規格排(action-bar.spec.md 七「末端溢出第 3、4 條的量法」),不讀 hook 的結果:
