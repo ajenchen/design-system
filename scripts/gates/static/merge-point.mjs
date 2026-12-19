@@ -2548,7 +2548,9 @@ async function selftest() {
   expect(!/好的好的|「繼續」|另一個 session 轉來|派工單:子代理|AI 的一段很長|壓縮摘要|side-sessions-event|排程巡檢提示|宿主合成|背景工作做完|API 請求重放副本/.test(sr.said.split('\n').filter((l) => l.includes('沒登記進任何一項')).join('\n')), '未登記:純確認、短句、轉述、子代理派工單、AI 回覆、壓縮摘要、side-sessions-event 通知、排程 / 宿主合成 / 背景通知(來源欄位)、API 請求重放副本不列')
   sr = await sessionApply({ nonTaskPrompts: [{ session: 'fedcba98', quote: '為何很慢', reason: '問本機效能,不是任務', goal: false }] }, ['fedcba98'])
   expect(sr.code === 1 && sr.said.includes(`「${said2}」`), `未登記:非任務標記只寫短句(不到 ${QUOTE_MIN_CHARS} 字、不是整則)→ 仍紅(實得 exit ${sr.code})`)
-  sr = await sessionApply({ nonTaskPrompts: [{ session: 'fedcba98', quote: '為什麼要跑五小時才發現寫不進去', reason: '問本機效能,不是任務', goal: false }] }, ['fedcba98'])
+  // 標記句型像追問(「為什麼」)、理由沒指名任何一項:一併在某一項 evidence 指名這一則確認(README「user 追問才查出」,0.1.0-beta.169 起舊標記也擋);新標記排在正本既有標記之後
+  const markConfirm = (note) => ({ id: engOpen.id, evidenceAdd: [`found-by/not-user-followup:nonTaskPrompts[${(inputs.itemsDoc.nonTaskPrompts ?? []).length}] selftest 夾具:${note}`] })
+  sr = await sessionApply({ nonTaskPrompts: [{ session: 'fedcba98', quote: '為什麼要跑五小時才發現寫不進去', reason: '問本機效能,不是任務', goal: false }], backlog: [markConfirm('問本機效能')] }, ['fedcba98'])
   expect(sr.code === 0 && sr.said.includes('沒登記也沒標非任務 0 則'), `未登記:草稿 nonTaskPrompts 標非任務(逐字、至少 ${QUOTE_MIN_CHARS} 字)→ 收(實得 exit ${sr.code})`)
   // 這一句句型像追問(「為什麼」):一併交 AI 確認(README「user 追問才查出」,0.1.0-beta.169 起舊原話也擋)
   sr = await sessionApply({ backlog: [{ id: engOpen.id, sourceAdd: [{ date: '2026-12-15', quote: '為什麼要跑五小時才發現寫不進去？', ref: fref, goal: false }], quoteCoverage: coverageWith(engOpen, [{ date: '2026-12-15', quote: '為什麼要跑五小時才發現寫不進去？', ref: fref }]), evidenceAdd: ['found-by/not-user-followup:selftest 夾具,只驗登記這一關'] }] }, ['fedcba98'])
@@ -2564,7 +2566,7 @@ async function selftest() {
   expect(sr.code === 0 && sr.said.includes('quotesUnverified:雲端 session'), `未登記:紀錄不在本機 + quotesUnverified 理由 → 收並照印(實得 exit ${sr.code})`)
   sr = await sessionApply({}, undefined)
   expect(sr.code === 2 && sr.said.includes('manifest.sessions'), `未登記:manifest 沒寫 sessions → 用法錯(沒比對不是都登記了;實得 exit ${sr.code})`)
-  const marked = run({ nonTaskPrompts: [{ session: 'fedcba98', quote: said2, reason: '問本機效能,不是任務', goal: false }] })
+  const marked = run({ nonTaskPrompts: [{ session: 'fedcba98', quote: said2, reason: '問本機效能,不是任務', goal: false }], backlog: [markConfirm('問本機效能')] })
   const markedAgain = applyDrafts({ ...base, itemsDoc: marked.doc, drafts: [{ pkg: 'syn', raw: { nonTaskPrompts: [{ session: 'fedcba98', quote: said2, reason: '問本機效能,不是任務', goal: false }] } }] })
   expect(marked.doc.nonTaskPrompts?.filter((x) => x.quote === said2).length === 1 && markedAgain.doc.nonTaskPrompts.filter((x) => x.quote === said2).length === 1 && !marked.problems.length, `非任務標記寫進正本 nonTaskPrompts、過 schema、重跑不重加(問題:${marked.problems.join(' | ')})`)
 

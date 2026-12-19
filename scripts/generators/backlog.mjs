@@ -45,7 +45,7 @@ import { backlogMentions, compareVersions, LEDGER_REPO_PATH, ledgerSections } fr
 import { isDirectRun } from '../lib/direct-run.mjs'
 import { locateQuote, parseAnchoredRef, verifyAnchoredRef } from '../lib/anchored-ref.mjs'
 import { coverageTakerProblems, versionNumber } from '../lib/schedule-deferral.mjs'
-import { NOT_FOLLOWUP_PREFIX, FOLLOWUP_MARKER, SOURCE_PROVENANCE_LABEL, followupCandidates, sourceProvenance } from '../lib/user-prompt-quotes.mjs'
+import { NOT_FOLLOWUP_PREFIX, FOLLOWUP_MARKER, SOURCE_PROVENANCE_LABEL, followupCandidates, sourceProvenance, unnamedFollowupMarks } from '../lib/user-prompt-quotes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 export const ITEMS_PATH = 'governance/backlog/items.json'
@@ -403,6 +403,7 @@ export function coverageReasonProblems(item, rowIndexes, where = item.id) {
 // ── user 追問才查出:機器預判、AI 確認(README「user 追問才查出」;BL-314 G-28)─────────────────────────────
 // 預判 = user-prompt-quotes.mjs followupCandidates(收到那天的原話、或指名本項的非任務標記,句型像追問);
 // 每一個預判到的項要有 AI 的確認(evidence:整條 FOLLOWUP_MARKER = 是;NOT_FOLLOWUP_PREFIX + 理由 = 不是),沒確認 → 紅。
+// 理由沒指名任何一項的非任務標記(user-prompt-quotes.mjs unnamedFollowupMarks):確認寫在某一項 evidence、指名 nonTaskPrompts[N],沒確認 → 紅(G-28 後半)。
 // 看哪些項:未結的,與 COVERAGE_SOURCED_FROM_VERSION 起做完的(已結的不追溯,同 G-02)。
 const judgesFollowup = (item) => OPEN_STATUSES.has(item.status) || (item.status === 'done' && VERSION_REF.test(item.doneRef ?? '') && compareVersions(item.doneRef, COVERAGE_SOURCED_FROM_VERSION) >= 0)
 /** 預判到卻沒確認的項(純函式;空 = 符合)。 */
@@ -414,6 +415,11 @@ export function followupProblems(doc, { version = COVERAGE_SOURCED_FROM_VERSION 
     if (!candidate.quotes.some(quote => quoteRuleEnforced(quote.date, version))) continue
     const said = candidate.quotes.map(quote => `${quote.from}「${clip(quote.quote.replace(/\n/g, '⏎'), 40)}」`).join('、')
     fail(errors, `${candidate.id}: ${said} 句型像 user 追問(機器預判),還沒確認 —— 是 user 追問 / 糾正後才查出的:evidence 加一條整條等於 ${FOLLOWUP_MARKER};不是:evidence 加「${NOT_FOLLOWUP_PREFIX}<理由>」(README「user 追問才查出」)`)
+  }
+  // 理由沒指名任何一項的非任務標記(G-28 後半):確認寫在某一項 evidence、指名是哪一則;日期 = 標記的 at(沒寫 = 規則上線前,169 起照擋)
+  for (const mark of unnamedFollowupMarks(doc)) {
+    if (mark.judgement || !quoteRuleEnforced(mark.date, version)) continue
+    fail(errors, `${mark.from}: 「${clip(String(mark.quote).replace(/\n/g, '⏎'), 40)}」句型像 user 追問(機器預判)、理由沒指名任何一項,還沒確認 —— 在處理它的那一項 evidence 加一條「${NOT_FOLLOWUP_PREFIX}${mark.from} <理由>」(不是追問,或追問沒查出要追的事)或「${FOLLOWUP_MARKER}:${mark.from} <查出什麼、落在哪>」(是 user 追問 / 糾正才查出的)(README「user 追問才查出」)`)
   }
   return errors
 }
@@ -1465,6 +1471,20 @@ function selftest(root = ROOT) {
     expect('弄壞:標記寫在敘述裡(不是整條)不算確認', followupProblems(followDoc({ evidence: [`2026-12-19:${FOLLOWUP_MARKER} 之後補`] })), true)
     expect('弄壞:非任務標記句型像追問、理由指名本項,本項沒確認', followupProblems({ items: [engItem({ source: [{ date: '2026-12-19', quote: '請把這個列進待辦', ref: 'session 93f21afb 夾具' }] }), other], nonTaskPrompts: [{ session: '93f21afb', quote: '你確定有照規範嗎？root cause?', reason: `根因記在 ${fakeId('903')}`, goal: false }] }), true)
     expect('對照:原話句型不像追問 → 不用確認', followupProblems({ items: [engItem({ source: [{ date: '2026-12-19', quote: '請把這個列進待辦', ref: 'session 93f21afb 夾具' }] }), other] }), false)
+    // 理由沒指名任何一項的非任務標記(G-28 後半,M3 修正輪):確認寫在某一項 evidence、指名是哪一則
+    const plainItem = engItem({ source: [{ date: '2026-12-19', quote: '請把這個列進待辦', ref: 'session 93f21afb 夾具' }] })
+    const unnamed = (evidence, mark = {}) => ({ items: [{ ...plainItem, evidence: ['合成夾具', ...evidence] }, other], nonTaskPrompts: [{ session: '93f21afb', at: '2026-12-20T02:00:00Z', quote: '應該不用我再耳提面命了吧？', reason: '重申既有目標,不新增任務', goal: false, ...mark }] })
+    expect('弄壞:非任務標記句型像追問、理由沒指名任何一項、沒有任何一項確認', followupProblems(unnamed([])).filter(error => error.startsWith('nonTaskPrompts[0]:')), true)
+    expect('對照:某一項 evidence「不是」並指名 nonTaskPrompts[0]', followupProblems(unnamed([`${NOT_FOLLOWUP_PREFIX}nonTaskPrompts[0] 重申 G1,沒有新發現`])), false)
+    expect('對照:某一項 evidence「是」並指名 nonTaskPrompts[0](寫查出什麼)', followupProblems(unnamed([`${FOLLOWUP_MARKER}:nonTaskPrompts[0] 查出排程漏洞,落在 ${fakeId('903')}`])), false)
+    expect('弄壞:確認指名的是別一則(nonTaskPrompts[1])', followupProblems(unnamed([`${NOT_FOLLOWUP_PREFIX}nonTaskPrompts[1] 重申 G1,沒有新發現`])).filter(error => error.startsWith('nonTaskPrompts[0]:')), true)
+    expect('弄壞:確認只寫指名、沒寫理由', followupProblems(unnamed([`${NOT_FOLLOWUP_PREFIX}nonTaskPrompts[0]`])).filter(error => error.startsWith('nonTaskPrompts[0]:')), true)
+    expect('弄壞:指名寫在敘述裡(不是確認的前綴開頭)不算', followupProblems(unnamed([`2026-12-20 協調者:nonTaskPrompts[0] 不是追問,重申 G1`])).filter(error => error.startsWith('nonTaskPrompts[0]:')), true)
+    expect('弄壞:標記的確認不算寫它那一項自己的確認(那一項收到那天的原話像追問)', followupProblems({ ...unnamed([`${NOT_FOLLOWUP_PREFIX}nonTaskPrompts[0] 重申 G1,沒有新發現`]), items: [{ ...engItem({ source: [{ date: '2026-12-20', quote: '為何要我講才有？', ref: 'session 93f21afb 夾具' }] }), evidence: [`${NOT_FOLLOWUP_PREFIX}nonTaskPrompts[0] 重申 G1,沒有新發現`] }, other] }).filter(error => error.startsWith(`${fakeId('903')}:`)), true)
+    expect('對照:理由指名了項的標記走那一項的確認,不另要指名標記', followupProblems(unnamed([FOLLOWUP_MARKER], { reason: `根因記在 ${fakeId('903')}` })), false)
+    expect('對照:標記句型不像追問 → 不用確認', followupProblems(unnamed([], { quote: '叫 tt 看我佇列訊息' })), false)
+    expect('對照(分段):標記在規則上線當天(含)以前(或沒寫 at)、沒確認 → 這一版不擋', followupProblems(unnamed([], { at: undefined }), { version: '0.1.0-beta.168' }), false)
+    expect('弄壞(分段):同一則到 169 → 照擋', followupProblems(unnamed([], { at: undefined }), { version: COVERAGE_SOURCED_FROM_VERSION }).filter(error => error.startsWith('nonTaskPrompts[0]:')), true)
     expect('對照:這一版(含)以前做完的不追溯', followupProblems(followDoc({ status: 'done', doneRef: '0.1.0-beta.168' })), false)
     expect('弄壞:0.1.0-beta.169 起做完的也要確認', followupProblems(followDoc({ status: 'done', doneRef: COVERAGE_SOURCED_FROM_VERSION })), true)
     {

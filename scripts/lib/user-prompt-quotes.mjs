@@ -91,12 +91,42 @@ const FOLLOWUP_RE = /為何|為什麼|為啥|怎麼又|又要我|還要我|要�
 export const looksLikeFollowup = (text) => FOLLOWUP_RE.test(String(text ?? ''))
 // @value-source: governance/backlog/README.md 「理由至少 4 個字」
 const NOT_FOLLOWUP_MIN = 4
-/** 一項的確認結果:'followup' / 'not' / null(還沒確認)。 */
+// 非任務標記的確認寫在某一項 evidence、指名是哪一則(unnamedFollowupMarks):`<前綴>nonTaskPrompts[N] <理由>`。
+const MARK_REF_RE = /nonTaskPrompts\[(\d+)\]/g
+const FOLLOWUP_MARK_PREFIX = `${FOLLOWUP_MARKER}:`
+/** 一項的確認結果:'followup' / 'not' / null(還沒確認)。指名非任務標記的那種確認是那一則標記的,不算這一項自己的。 */
 export function followupJudgement(item) {
   const evidence = item?.evidence ?? []
   if (evidence.includes(FOLLOWUP_MARKER)) return 'followup'
-  if (evidence.some((e) => typeof e === 'string' && e.startsWith(NOT_FOLLOWUP_PREFIX) && e.slice(NOT_FOLLOWUP_PREFIX.length).trim().length >= NOT_FOLLOWUP_MIN)) return 'not'
+  if (evidence.some((e) => typeof e === 'string' && e.startsWith(NOT_FOLLOWUP_PREFIX) && !/nonTaskPrompts\[\d+\]/.test(e) && e.slice(NOT_FOLLOWUP_PREFIX.length).trim().length >= NOT_FOLLOWUP_MIN)) return 'not'
   return null
+}
+/**
+ * 句型像追問、理由卻沒指名任何一項(BL-###)的非任務標記(G-28 後半:「標了之後沒有東西再讀它」)。指名項的那種由 followupCandidates
+ * 掛到那一項、由那一項確認;沒指名的,AI 的確認寫成某一項 evidence 的一條,指名是哪一則:
+ *   不是追問、或追問沒查出要追的事 → `found-by/not-user-followup:nonTaskPrompts[N] <理由>`;
+ *   是 user 追問 / 糾正才查出的 → `found-by/user-followup:nonTaskPrompts[N] <查出什麼、落在哪>`(理由都至少 NOT_FOLLOWUP_MIN 字,不含那個指名)。
+ * 回 [{ index, from, quote, date, judgement, by }](judgement = 'followup' / 'not' / null;by = 寫確認的那一項)。
+ */
+export function unnamedFollowupMarks(doc) {
+  const confirmed = new Map()
+  for (const item of doc.items ?? []) {
+    for (const line of item.evidence ?? []) {
+      if (typeof line !== 'string') continue
+      const prefix = [NOT_FOLLOWUP_PREFIX, FOLLOWUP_MARK_PREFIX].find((p) => line.startsWith(p))
+      if (!prefix) continue
+      const body = line.slice(prefix.length)
+      if (body.replace(MARK_REF_RE, '').trim().length < NOT_FOLLOWUP_MIN) continue
+      for (const m of body.matchAll(MARK_REF_RE)) if (!confirmed.has(Number(m[1]))) confirmed.set(Number(m[1]), { judgement: prefix === NOT_FOLLOWUP_PREFIX ? 'not' : 'followup', by: item.id })
+    }
+  }
+  const out = []
+  for (const [index, mark] of (doc.nonTaskPrompts ?? []).entries()) {
+    if (!looksLikeFollowup(mark.quote) || /BL-\d{3,}/.test(String(mark.reason ?? ''))) continue
+    const hit = confirmed.get(index)
+    out.push({ index, from: `nonTaskPrompts[${index}]`, quote: mark.quote, date: String(mark.at ?? '').slice(0, 10), judgement: hit?.judgement ?? null, by: hit?.by ?? null })
+  }
+  return out
 }
 /**
  * 預判到的項(純函式;只讀正本):每一項收到那天的原話(source 最早日期的每一則)句型像追問,或非任務標記(nonTaskPrompts)
