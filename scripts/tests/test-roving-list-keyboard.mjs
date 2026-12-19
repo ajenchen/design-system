@@ -354,8 +354,12 @@ const rovSrc = readFileSync(join(ROOT, 'packages/design-system/src/lib/roving-li
 ck('巢狀組合元件整個算一顆控件、role="toolbar"(ToggleGroup 多選)也算、在它裡面按 Tab 從焦點處離開',
   /const NESTED_COMPOSITE_SELECTOR = '[^']*\[role="toolbar"\]/.test(rovSrc) && /out\.push\(compositeControl\(nested, el\)\)/.test(rovSrc) && /const item = insideNestedComposite \? target :/.test(rovSrc))
 const segSrc = readFileSync(join(ROOT, 'packages/design-system/src/components/SegmentedControl/segmented-control.tsx'), 'utf8')
-ck('SegmentedControl 在工具列裡關掉自己的 roving、外框標 data-toolbar-radios',
-  /useContext\(ToolbarRadiosContext\)/.test(segSrc) && /rovingFocus=\{!inToolbar\}/.test(segSrc) && /data-toolbar-radios=\{inToolbar \? '' : undefined\}/.test(segSrc))
+// 項目的 tabIndex 只在工具列裡才帶:不在工具列裡連鍵都不能帶 —— `tabIndex={inToolbar ? -1 : undefined}` 會在 Radix Slot 合併時(子元件的 props 後蓋)
+// 把 roving 給的 -1 蓋成沒有,工具列以外的每一項都變成 Tab 停點(2026-12-19 2869f87d5 的回歸,逐狀態對照 view-switcher 抓到;
+// 兩面對照是瀏覽器實測,交件夾 tbar-seg/:862c14681 與修後每項 tabindex=-1、Tab 只停一次,修前 tabindex 沒有、Tab 停兩次)
+ck('SegmentedControl 在工具列裡關掉自己的 roving、外框標 data-toolbar-radios;項目的 tabIndex 只在工具列裡才帶(不在工具列裡不帶這個鍵)',
+  /useContext\(ToolbarRadiosContext\)/.test(segSrc) && /rovingFocus=\{!inToolbar\}/.test(segSrc) && /data-toolbar-radios=\{inToolbar \? '' : undefined\}/.test(segSrc)
+  && /inToolbar \? \{ tabIndex: -1 \} : \{\}/.test(segSrc) && !/tabIndex=\{inToolbar \? -1 : undefined\}/.test(segSrc))
 
 if (failed) { console.log(`\n✗ ${failed} 格不符`); process.exit(1) }
 console.log(`\n✓ 列上有小按鈕的一串:${results.length} 格判定 + 落點 / 停靠點 / 執行器 / 四個呼叫端全部相符`)

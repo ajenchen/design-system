@@ -273,8 +273,10 @@ const SegmentedControlItem = React.forwardRef<
   SegmentedControlItemProps
 >(({ className, startIcon: StartIcon, badge, children, 'aria-label': ariaLabel, disabled, disabledReason, onClick, 'aria-describedby': describedByProp, ...restProps }, ref) => {
   const { size, width, iconOnly: groupIconOnly, disabled: groupDisabled } = React.useContext(SegmentedControlContext)
-  // 在工具列裡:停點由工具列給(先全部 -1,工具列的宿主挑一顆改 0);不在工具列裡由 Radix roving 管,不傳
+  // 在工具列裡:停點由工具列給(先全部 -1,工具列的宿主挑一顆改 0);不在工具列裡由 Radix roving 管,連 tabIndex 這個鍵都不帶 ——
+  // 帶 `tabIndex: undefined` 會在 Radix Slot 合併時蓋掉 roving 給的 -1(子元件的 props 後蓋),每一項都變成 Tab 停點
   const inToolbar = React.useContext(ToolbarRadiosContext)
+  const toolbarTabIndex = inToolbar ? { tabIndex: -1 } : {}
   const reasonId = React.useId()
   // 有原因的停用項:這一項停用、給了原因、整組沒停用(整組停用沒有原因可說,照舊全組跳過)
   const explained = Boolean(disabled && disabledReason && !groupDisabled)
@@ -314,7 +316,7 @@ const SegmentedControlItem = React.forwardRef<
         className,
       )}
       aria-label={ariaLabel}
-      tabIndex={inToolbar ? -1 : undefined}
+      {...toolbarTabIndex}
       {...restProps}
       disabled={explained ? false : disabled}
       aria-describedby={explained ? (describedByProp ? `${describedByProp} ${reasonId}` : reasonId) : describedByProp}
