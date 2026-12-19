@@ -68,6 +68,10 @@
 // **瀏覽器順序**(2026-12-19,0.1.0-beta.168 系統瀏覽器):setup 裝的鎖定版 Chromium(從 Playwright CDN 或宣告的 playwrightBrowserMirror 裝進來的都是它)
 // → 這台電腦已經裝好的 Google Chrome / Microsoft Edge(scripts/lib/playwright-runtime.mjs findSystemChromium)→ 都沒有才照上一段:
 // 宣告了受限 = 印「沒量到」、沒宣告 = INSTRUMENT-FAIL。每次印出這次用的是哪一個瀏覽器與版本(系統瀏覽器不是鎖定版,讀結果時要知道)。
+// **系統瀏覽器先開對照頁**(2026-12-19,BL-738):完整版 Chrome / Edge 不帶 --single-process(launch-browser.mjs SYSTEM_BROWSER_ARGS);
+// 用它量 app 之前,先用同一台、同參數、同一個靜態伺服器開一頁「模組 script 把字寫進 #root」的對照頁(checkSystemBrowser)。
+// 開不出來 = 這台的瀏覽器在這裡量不了(不是 app 的事):宣告了受限 = 印「沒量到」(原因指名那一台、哪一步)、不擋;沒宣告 = INSTRUMENT-FAIL。
+// 對照頁開得出來、app 的頁面卻沒渲染 = 不是環境限制,照舊 INSTRUMENT-FAIL 紅。錨例:794ff5b10 CI 封閉格帶 --single-process 開 Chrome,頁面空白 → 擋下宣告受限的環境。
 //
 // 既有登記的說明寫錯(或含 repo 擁有者禁用的字)→ `npm run audit:a11y -- --amend <登記 id> --reason <新說明>`(BL-434,
 // 與 governance:debt --amend 同參數、同行為):只換那一筆的 reason,其他不動、重算 entriesSha256;不用 build、不開瀏覽器;
@@ -82,8 +86,8 @@ import { chromium } from 'playwright'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolveA11yStaticFile, startA11yStaticServer } from './lib/a11y-static-server.mjs'
-import { INSTRUMENT_FAIL_MARKER, SANDBOX_ARGS, StoryRenderInstrumentError, openStory, settleAfterInteraction } from './lib/launch-browser.mjs'
-import { findSystemChromium, launchProvisionedChromium, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from './lib/playwright-runtime.mjs'
+import { INSTRUMENT_FAIL_MARKER, SANDBOX_ARGS, SYSTEM_BROWSER_ARGS, StoryRenderInstrumentError, openStory, settleAfterInteraction } from './lib/launch-browser.mjs'
+import { PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, launchProvisionedChromium, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from './lib/playwright-runtime.mjs'
 import { DECLARED_UNMEASURED_MARKER, readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
 
 const require = createRequire(import.meta.url)
@@ -188,20 +192,103 @@ export function discoverBuiltApps(appsDir = APPS_DIR) {
 /**
  * 瀏覽器量不量、用哪一個(BL-576;0.1.0-beta.168 補系統瀏覽器):
  *   `{ mode: 'measure', browser: 'provisioned' }` = setup 裝的鎖定版 Chromium(CDN 或 playwrightBrowserMirror 裝的);
- *   `{ mode: 'measure', browser: 'system', systemBrowser }` = 沒有鎖定版,用這台裝好的 Chrome / Edge(findSystemChromium 的回傳);
- *   `{ mode: 'declared-unmeasured', reason }` = 兩種都沒有,而且提交的設定宣告 closedNetwork、沒宣告 playwrightBrowserMirror → 列「沒量到」、只量靜態規則;
- *   兩種都沒有、沒宣告受限(或宣告了鏡像 = 該裝得到)→ `{ mode: 'measure', browser: 'provisioned' }` 照常去量,量不到就 INSTRUMENT-FAIL 紅。
+ *   `{ mode: 'measure', browser: 'system', systemBrowser }` = 沒有鎖定版,用這台裝好的 Chrome / Edge(findSystemChromium 的回傳),
+ *     而且它在這裡**開得出對照頁**(systemBrowserCheck.ok;checkSystemBrowser);
+ *   `{ mode: 'declared-unmeasured', reason, hint }` = 提交的設定宣告 closedNetwork、沒宣告 playwrightBrowserMirror,而且沒有鎖定版、
+ *     這台沒有 Chrome / Edge **或** 有但開不出對照頁 → 列「沒量到」(原因指名是哪一種)、只量靜態規則;
+ *   `{ mode: 'instrument-fail', reason }` = 沒宣告受限(或宣告了鏡像 = 該裝得到)、沒有鎖定版、這台的 Chrome / Edge 開不出對照頁 → INSTRUMENT-FAIL 紅;
+ *   兩種都沒有、沒宣告受限 → `{ mode: 'measure', browser: 'provisioned' }` 照常去量,量不到就 INSTRUMENT-FAIL 紅。
+ * 對照頁(BL-738,2026-12-19)把「這台的瀏覽器在這裡量得了」當成量出來的事實,不從「檔案在」推斷(M37):開不出對照頁 = 儀器量不了,
+ * 宣告受限的環境照 BL-576 印「沒量到」不擋;對照頁開得出來、app 的頁面卻沒渲染 = 不是環境限制,照舊 INSTRUMENT-FAIL 紅(auditUrlWithAxe)。
  */
-export function browserMeasurementPlan({ policy, browserFound, systemBrowser = null }) {
+export function browserMeasurementPlan({ policy, browserFound, systemBrowser = null, systemBrowserCheck = null }) {
   if (browserFound) return { mode: 'measure', browser: 'provisioned' }
-  if (systemBrowser) return { mode: 'measure', browser: 'system', systemBrowser }
-  if (policy?.closedNetwork && !policy.playwrightBrowserMirror) {
+  if (systemBrowser && !isRecord(systemBrowserCheck)) throw new TypeError('browserMeasurementPlan:有系統瀏覽器時要給對照頁的結果(systemBrowserCheck),不得只憑檔案在就量')
+  if (systemBrowser && systemBrowserCheck.ok === true) return { mode: 'measure', browser: 'system', systemBrowser }
+  const declared = Boolean(policy?.closedNetwork && !policy.playwrightBrowserMirror)
+  const unusable = systemBrowser
+    ? `這台裝好的 ${systemBrowser.label} 在這裡開不出對照頁(${String(systemBrowserCheck.detail ?? '沒有原因').split('\n')[0]})`
+    : null
+  if (declared) {
     return {
       mode: 'declared-unmeasured',
-      reason: `${policy.configPath ?? 'governance/npm-registry.json'} 宣告 closedNetwork、沒宣告 playwrightBrowserMirror(這個環境拿不到 Playwright 瀏覽器),這台也沒有裝好的 Google Chrome / Microsoft Edge`,
+      reason: `${policy.configPath ?? 'governance/npm-registry.json'} 宣告 closedNetwork、沒宣告 playwrightBrowserMirror(這個環境拿不到 Playwright 瀏覽器),`
+        + (unusable ?? '這台也沒有裝好的 Google Chrome / Microsoft Edge'),
+      hint: unusable
+        ? `要量全部:宣告 playwrightBrowserMirror 後重跑 npm run setup:all,或讓這台的 ${systemBrowser.label} 開得起來(原因見上)`
+        : '要量全部:這台裝 Google Chrome 或 Microsoft Edge,或宣告 playwrightBrowserMirror 後重跑 npm run setup:all',
+    }
+  }
+  if (unusable) {
+    return {
+      mode: 'instrument-fail',
+      reason: `setup 裝的鎖定版 Chromium 不在這台,${unusable};沒有宣告受限(governance/npm-registry.json 沒有 closedNetwork,或宣告了 playwrightBrowserMirror)`
+        + ` —— 在 repo 根目錄跑 npm run setup:all(或 ${PLAYWRIGHT_BROWSER_INSTALL_COMMAND})裝鎖定版`,
     }
   }
   return { mode: 'measure', browser: 'provisioned' }
+}
+
+/** auditUrlWithAxe 與對照頁共用的啟動選項:系統瀏覽器(完整版 Chrome / Edge)用 SYSTEM_BROWSER_ARGS(沒有 --single-process,見 launch-browser.mjs),鎖定版用 SANDBOX_ARGS。 */
+export function auditBrowserLaunchOptions(executablePath = null) {
+  return executablePath
+    ? { headless: true, args: [...SYSTEM_BROWSER_ARGS], executablePath }
+    : { headless: true, args: [...SANDBOX_ARGS] }
+}
+
+const CONTROL_PAGE_TEXT = 'audit:a11y 對照頁:這台的瀏覽器跑得動模組 script'
+
+/**
+ * 對照頁(BL-738):用這台的 Chrome / Edge、同一組啟動參數、同一個靜態伺服器、同一套「真的渲染完成」(openStory document 模式),
+ * 開一頁由模組 script 把字寫進 #root 的頁面,再用 page.evaluate 讀回那句字(axe 與 UI 幾何也靠 evaluate)。
+ * 回 `{ ok: true, version }` 或 `{ ok: false, detail }`(啟動失敗、頁面沒渲染、讀回不符都算;detail 第一行指名哪一步)。
+ * extraArgs 只給測試(例:`--blink-settings=scriptEnabled=false` 造一台「起得來、跑不動 script」的瀏覽器,= 794ff5b10 CI 那種空白頁)。
+ */
+export async function checkSystemBrowser({
+  systemBrowser,
+  startServer = startStaticServer,
+  browserType = chromium,
+  launchContext = {},
+  extraArgs = [],
+  healthTimeoutMs = 15_000,
+} = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'audit-a11y-control-'))
+  let server
+  let browser
+  try {
+    writeFileSync(join(dir, 'index.html'), '<!doctype html>\n<html lang="zh-Hant"><head><meta charset="utf-8"><title>audit:a11y 對照頁</title>'
+      + '<script type="module" src="/control.js"></script></head><body><div id="root"></div></body></html>\n')
+    writeFileSync(join(dir, 'control.js'), `const line = document.createElement('p')\nline.textContent = ${JSON.stringify(CONTROL_PAGE_TEXT)}\ndocument.getElementById('root').append(line)\n`)
+    server = await startServer({ app: '對照頁', distPath: dir })
+    const options = auditBrowserLaunchOptions(systemBrowser.executablePath)
+    try {
+      browser = await launchProvisionedChromium(browserType, { ...options, args: [...options.args, ...extraArgs] }, launchContext)
+    } catch (error) {
+      return { ok: false, detail: `啟動失敗:${String(error?.message ?? error).split('\n')[0]}` }
+    }
+    const page = await (await browser.newContext()).newPage()
+    try {
+      await openStory(page, server.origin, {
+        storybook: false,
+        label: '對照頁',
+        notFound: Array.isArray(server.notFound) ? server.notFound : null,
+        requestsSettled: true,
+        images: false,
+        healthTimeoutMs,
+      })
+    } catch (error) {
+      return { ok: false, detail: `頁面沒渲染:${error instanceof StoryRenderInstrumentError ? error.detail : String(error?.message ?? error).split('\n')[0]}` }
+    }
+    const text = await page.evaluate(() => document.getElementById('root')?.textContent ?? null)
+    if (text !== CONTROL_PAGE_TEXT) return { ok: false, detail: `讀回不符:#root 是 ${JSON.stringify(text)}` }
+    return { ok: true, version: browser.version() }
+  } catch (error) {
+    return { ok: false, detail: String(error?.message ?? error).split('\n')[0] }
+  } finally {
+    await browser?.close().catch(() => {})
+    try { await server?.stop() } catch { /* 收尾失敗不改判定 */ }
+    rmSync(dir, { recursive: true, force: true })
+  }
 }
 
 /** 這台找得到 setup 裝好、與鎖定版相符的 Chromium 嗎(與 launchProvisionedChromium 同一套找法)。 */
@@ -760,7 +847,8 @@ export async function auditUrlWithAxe({
     // 差別就只在這組參數。同一份程式在不同環境給不同答案,本身就是量具問題。
     // 瀏覽器用 setup:all 裝好、與 package-lock 對版的那一份(`lib/playwright-runtime.mjs`,BL-021):雲端映像的
     // PLAYWRIGHT_BROWSERS_PATH 只有別版時不再整批 INSTRUMENT-FAIL;真的找不到時,錯誤第一行(摘要只印第一行)指名要的 revision 與安裝法。
-    browser = await launchProvisionedChromium(browserType, { headless: true, args: [...SANDBOX_ARGS], ...(executablePath ? { executablePath } : {}) }, launchContext)
+    // 系統瀏覽器(完整版 Chrome / Edge)不帶 --single-process(auditBrowserLaunchOptions;BL-738)
+    browser = await launchProvisionedChromium(browserType, auditBrowserLaunchOptions(executablePath), launchContext)
     const context = await browser.newContext()
     const page = await context.newPage()
     // 共用的「真的渲染完成了」:document 模式 = 根節點(#root / main / body)有內容、document/script/stylesheet
@@ -849,6 +937,8 @@ export async function runConsumerA11yAudit({
   browserFound = provisionedBrowserFound,
   // 鎖定版找不到時找這台裝好的 Chrome / Edge(0.1.0-beta.168 系統瀏覽器);測試注入 () => null 模擬「沒有系統瀏覽器」
   systemBrowser = systemBrowserFound,
+  // 找到系統瀏覽器時先開對照頁(BL-738;checkSystemBrowser):開不出來 = 這台的瀏覽器在這裡量不了,不是 app 的事
+  systemBrowserCheck = checkSystemBrowser,
   // UI 幾何(見檔頭):量具、判定、對照表讀已安裝的 DS
   loadUiGeometry = loadInstalledUiGeometry,
 } = {}) {
@@ -911,12 +1001,25 @@ export async function runConsumerA11yAudit({
 
   logger.log(`Apps to audit: ${apps.join(', ')}`)
 
-  let plan
+  let policy
   try {
-    const provisioned = browserFound()
-    plan = browserMeasurementPlan({ policy: readRegistryPolicy(dirname(appsDir)), browserFound: provisioned, systemBrowser: provisioned ? null : systemBrowser() })
+    policy = readRegistryPolicy(dirname(appsDir))
   } catch (error) {
     logger.error(`❌ invalid governance/npm-registry.json:${error.message}`)
+    return 1
+  }
+  const provisioned = browserFound()
+  const found = provisioned ? null : systemBrowser()
+  let check = null
+  if (found) {
+    check = await systemBrowserCheck({ systemBrowser: found, startServer })
+    logger.log(check?.ok === true
+      ? `對照頁:這台裝好的 ${found.label} 開得出來(${check.version ?? '版本沒讀到'})`
+      : `對照頁:這台裝好的 ${found.label} 開不出來 —— ${String(check?.detail ?? '對照頁沒有回結果').split('\n')[0]}`)
+  }
+  const plan = browserMeasurementPlan({ policy, browserFound: provisioned, systemBrowser: found, systemBrowserCheck: check ?? (found ? { ok: false, detail: '對照頁沒有回結果' } : null) })
+  if (plan.mode === 'instrument-fail') {
+    logger.error(`❌ ${INSTRUMENT_FAIL_MARKER} audit:a11y 的瀏覽器量測沒有可用的瀏覽器:${plan.reason}。這是儀器失效(沒量到),不是通過`)
     return 1
   }
   if (plan.mode === 'declared-unmeasured') {
@@ -925,7 +1028,7 @@ export async function runConsumerA11yAudit({
       return 1
     }
     logger.log(`⚠️  ${DECLARED_UNMEASURED_MARKER}audit:a11y 的瀏覽器量測(axe WCAG 2 A + AA 全部規則、DS 開發提醒、DS UI 幾何:tools/ui-geometry/contract.json 的每一列),原因 ${plan.reason}。`
-      + `這次只量不需瀏覽器的 ${STATIC_A11Y_RULES.join(' / ')}(建出來的 dist/index.html);要量全部:這台裝 Google Chrome 或 Microsoft Edge,或宣告 playwrightBrowserMirror 後重跑 npm run setup:all`)
+      + `這次只量不需瀏覽器的 ${STATIC_A11Y_RULES.join(' / ')}(建出來的 dist/index.html);${plan.hint}`)
     const staticByApp = {}
     for (const app of apps) {
       const indexPath = resolveA11yStaticFile(join(appsDir, app, 'dist'), '/index.html')
