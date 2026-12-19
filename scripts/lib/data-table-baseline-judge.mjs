@@ -136,8 +136,9 @@ export function judgeBaselineRun({ planned, universe = planned, results, declare
 /**
  * 基準建置從哪來(2026-12-04,datatable3 規格核對必修 M1)—— 純函式。
  * 性質(逐字,同閘檔頭):基準 = **合併基底的那一份建置**。預設路徑 tmp/ref-storybook 由 CI 的參考建置那一步建;
- * 夜間 gate-meta 的 lane(scripts/tools/run-gate-meta-tests.mjs,storybook: "lane-build")只建候選一份,沒有參考建置。
- * 那裡候選本身就是合併基底建的(在 main 上跑:HEAD = origin/main = 合併基底):候選的 build-info.json commit = 合併基底,
+ * 夜間 gate-meta 的 lane(scripts/tools/run-gate-meta-tests.mjs,storybook: "lane-build")在 main 排程只建候選一份,沒有參考建置;
+ * 分支請求(governance-harnesses.yml 的 push 觸發,HEAD 有合併基底之後的提交)由 workflow 先在合併基底建 tmp/ref-storybook、
+ * runner 帶進快照(bringReferenceBuild,0.1.0-beta.168 sched 包修正輪),走 'ref'。main 排程那裡候選本身就是合併基底建的(在 main 上跑:HEAD = origin/main = 合併基底):候選的 build-info.json commit = 合併基底,
  * 而且建置輸入沒有未提交的改動 —— 兩件**直接量**「這份建置的內容 = 合併基底的內容」,不拿「在哪個 lane / 叫什麼名字」代替(M37)。
  * 這時基準與候選是同一份位元組:「畫面有變的集合」依定義是空的,唯一要判的是「這一次生效的宣告也是空的」;
  * 儀器還量不量得到差別由 --selftest 的對照組判(自己比自己 0、每列 +1px / 內容下移 0.5px 必判出),不必把同一份建置自己比 770 則。
