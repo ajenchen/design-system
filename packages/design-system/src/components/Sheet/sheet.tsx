@@ -261,7 +261,8 @@ const SheetBody = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   // fillY + 內層 min-h-full(2026-11-27 H10,同 DialogBody):內層至少撐滿主體可視高;只放一個 Empty 時 layoutSpace.css 讓它在可視區正中
   <ScrollArea fillY ref={ref} data-sheet-body className="flex-1 min-h-0" {...props}>
-    <div data-layout-body="fill" className={cn("min-h-full px-[var(--layout-space-loose)]", className)}>
+    {/* [--width-container-px:0px]:這一層已給兩側 loose,裡面的 WidthContainer 不再加自己的一層(width-container.spec.md「版面規則」,BL-630) */}
+    <div data-layout-body="fill" className={cn("min-h-full px-[var(--layout-space-loose)] [--width-container-px:0px]", className)}>
       {children}
     </div>
   </ScrollArea>

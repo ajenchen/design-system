@@ -3435,20 +3435,20 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#定位",
-  "sha": "d38f149c6c79",
-  "reason": "AI 仍要做:定位(不分內容種類,BL-629)、Layout Family 與出處(user 原話、決策頁、AI 推導標記)是說明與來源,不是可量的畫面規則;AI 改這個元件時照寫"
+  "sha": "cf08417b9d67",
+  "reason": "AI 仍要做:定位(不分內容種類,BL-629;判準是「區塊比內容寬很多」、不認是不是浮層,BL-630)、Layout Family 與出處(user 原話、決策頁、AI 推導標記)是說明與來源,不是可量的畫面規則;AI 改這個元件時照寫"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則",
-  "sha": "240139d06bff",
+  "sha": "49684b8f4529",
   "rest": true,
-  "reason": "引文以外是說明與代入:「沒有下限」是不做的事;「不包 = 現況」由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段「拿掉上限」那一格一併量(兩側 = loose、填滿);「上下不歸它管」照 layoutSpace.spec.md 規則 2 / 4 的 data-layout-body(那邊的閘守那邊);數字例是上方公式的代入"
+  "reason": "引文以外是說明與代入:「沒有下限」是不做的事;「不包 = 現況」由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段「拿掉上限」那一格一併量(兩側 = loose、填滿);浮層 body 那一條的機制(body 把 --width-container-px 設成 0、隔著沒有內距的包層也接得到)由同一段在 width-container.stories.tsx 三則 test-only 開啟狀態量(所在區塊 = body、窄於門檻兩側 = 一個 loose;對話框那則隔著 TabsContent);自己組的捲動區改用 WidthContainer 取代那層 px-loose 是寫法判斷,AI 照做;「上下不歸它管」照 layoutSpace.spec.md 規則 2 / 4 的 data-layout-body(那邊的閘守那邊);數字例是上方公式的代入"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#狀態疊加",
-  "sha": "0b238ea0d6d0",
+  "sha": "36614f96368c",
   "rest": true,
-  "reason": "表中其餘格是同一條公式在主區 / 面板兩種容器的展開,版心段對每個實例(含 WidthContainer 展示的主區與面板)量現況 / 壓窄 / 撐寬 / 拿掉上限四次已一併驗;表下密度 / 捲動 / 浮層那段是說明(密度由 md / lg 兩種密度量到,浮層不包本元件)"
+  "reason": "表中其餘格是同一條公式在主區 / 面板 / 浮層 body 三種容器的展開,版心段對每個實例(含 WidthContainer 展示的主區、面板,與對話框 / 側滑面板 / 彈出面板 body 的 test-only 開啟狀態)量現況 / 壓窄 / 撐寬 / 拿掉上限四次已一併驗;表下密度 / 捲動那段是說明(密度由 md / lg 兩種密度量到)"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#為什麼是一個容器",
@@ -3464,18 +3464,18 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#何時用",
-  "sha": "f1658dad9738",
-  "reason": "AI 仍要做:一塊內容該不該限寬是內容語意(不分種類:表單、設定頁、文件文章、總覽卡片清單、長段說明;BL-629),機器分不出;寫範例與產品頁的 AI 照這段選用"
+  "sha": "f9102f424410",
+  "reason": "AI 仍要做:一塊內容該不該限寬是內容語意(不分種類:表單、設定頁、文件文章、總覽卡片清單、長段說明;BL-629;浮層裡比浮層窄很多的一頁,BL-630),機器分不出;寫範例與產品頁的 AI 照這段選用"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#何時不用",
-  "sha": "64daee733072",
-  "reason": "AI 仍要做:浮層 / 單一欄位 / 卡片 / 整頁表格與要用滿寬的資料清單不用的判斷是內容語意,機器分不出;浮層那列的外部出處已附在表內"
+  "sha": "dd007e796559",
+  "reason": "AI 仍要做:浮層(寬已照內容選好,預設不包)/ 單一欄位 / 卡片 / 整頁表格與要用滿寬的資料清單不用的判斷是內容語意,機器分不出;浮層那列的外部出處已附在表內"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#近親元件分界",
-  "sha": "3d026a7db982",
-  "reason": "對照說明(差異軸與何時用;AppShell header slot 不包,BL-629),AI 選元件時照讀;沒有可量的條件"
+  "sha": "0caf1b7a6915",
+  "reason": "對照說明(差異軸與何時用;AppShell header slot 不包,BL-629;浮層 body 預設不包、窄頁才放進去,BL-630),AI 選元件時照讀;沒有可量的條件"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#API",
@@ -3484,25 +3484,25 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫",
-  "sha": "d6017844b8ed",
+  "sha": "09cad0b17486",
   "rest": true,
-  "reason": "AI 仍要做:一則範例屬於要包的表單、還是「不動的六種」的哪一種,是內容判斷;機器只擋下限 —— scripts/gates/static/sizing-props-invariant.mjs R7 擋 FieldGroup / 外層寫 max-w-* 或固定 w-* 沒用 WidthContainer、例外沒寫理由或過期;story 沒設 fullscreen 時兩側會變 1rem + loose,由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段量到"
+  "reason": "AI 仍要做:一則範例屬於要包的表單、還是「不動的六種」的哪一種,是內容判斷;機器只擋下限 —— scripts/gates/static/sizing-props-invariant.mjs R7 擋 FieldGroup / 外層寫 max-w-* 或固定 w-* 沒用 WidthContainer(浮層內容那一層本身放行、它裡面照常判,BL-630)、例外沒寫理由或過期;story 沒設 fullscreen 時兩側會變 1rem + loose,由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段量到"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#世界級對照",
-  "sha": "b096f57945ce",
+  "sha": "d68bcf56c0a7",
   "reason": "外部對照與一手出處(M22 inline 引文),不是 DS 規則"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#禁止事項",
-  "sha": "ca252e06c8b4",
+  "sha": "c060d5c8ee0b",
   "rest": true,
-  "reason": "引文以外四條:FieldGroup 寫 max-w-* 與用在浮層是寫法判斷,AI 照做;用 style / className 改掉內距或置中、巢狀兩層在畫面上會讓 scripts/gates/browser/header-content-sides-invariant.mjs 版心段的兩側或置中判定紅(巢狀時內層的所在區塊是外層,兩側變 2 × loose),一併量"
+  "reason": "引文以外:「寬度檔位照內容選好的浮層裡也包一層」是內容判斷(浮層寬是不是已照這份內容選),AI 照做;第一條「DS 浮層 body 不在此列」由 header-content-sides-invariant.mjs 版心段三則 test-only 開啟狀態量(body 不宣告時窄於門檻兩側 = 2 × loose → 紅);用 style / className 改掉內距或置中、巢狀兩層在畫面上會讓 scripts/gates/browser/header-content-sides-invariant.mjs 版心段的兩側或置中判定紅(巢狀時內層的所在區塊是外層,兩側變 2 × loose),一併量"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#邊界案例",
-  "sha": "506528e76f45",
-  "reason": "邊界行為說明(內容比 maxWidth 窄、伴隨欄與主內容一起包(BL-629,AI 照寫)、捲軸、面板捲動區包層、空狀態、局部密度、0 或負數);捲軸與面板兩條的幾何由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段量(區塊寬扣捲軸、面板實例),其餘不做或照寫"
+  "sha": "1e027958beee",
+  "reason": "邊界行為說明(內容比 maxWidth 窄、伴隨欄與主內容一起包(BL-629,AI 照寫)、捲軸、面板捲動區包層、浮層 body 撤掉左右內距時不包(BL-630,AI 照寫)、浮層 body 裡隔包層、空狀態、局部密度、0 或負數);捲軸、面板與浮層 body 隔包層三條的幾何由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段量(區塊寬扣捲軸、面板實例、對話框開啟狀態隔 TabsContent),其餘不做或照寫"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#常見誤解",
@@ -3521,7 +3521,7 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#機械強制",
-  "sha": "33e63fe49179",
+  "sha": "1dd9d73d0097",
   "rest": true,
   "reason": "引文以外是閘的盤點與量法說明(與 scripts/gates/browser/header-content-sides-invariant.mjs 檔頭版心段、scripts/gates/static/sizing-props-invariant.mjs 檔頭 R7 同一份);型別那條由 npm run build:lib 擋"
  },
