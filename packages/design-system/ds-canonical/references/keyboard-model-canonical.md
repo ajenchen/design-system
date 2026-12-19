@@ -274,7 +274,7 @@ Primer TreeView 的原始碼就是照這條寫的:同一個 treeitem 上
 ### 規則
 
 適用:宣告 `role="toolbar"` 的一列操作 —— DS 的 `Toolbar`(`../../src/patterns/action-bar/toolbar.tsx`,預設會收合的工具列)、
-`BulkActionBar`(批次操作列)。**一般並排的按鈕不是工具列**(對話框底部的取消 / 確定、表單送出列),照舊每顆一站。
+`BulkActionBar`(批次操作列)、`Calendar` 的工具列(`../../src/components/Calendar/calendar.tsx`)。**一般並排的按鈕不是工具列**(對話框底部的取消 / 確定、表單送出列),照舊每顆一站。
 
 | 鍵 | 行為 |
 |---|---|
@@ -286,7 +286,13 @@ Primer TreeView 的原始碼就是照這條寫的:同一個 treeitem 上
 
 - **控件 = 工具列裡此刻走得到的元素**(沒有原生停用、不在 inert / aria-hidden 裡、畫得出來;被收合藏起的不算)。給了原因的停用(`aria-disabled`)停得到(本檔「一串裡停用、但說明原因的項目」)。
 - **至少 3 顆才是工具列**:少於 3 顆(例:批次操作列只有「清除」與一個動作)= `role="group"`、每顆一站、不接方向鍵。
-- **工具列裡不放自己用 ← → 的控件**(文字輸入、單選分段):搜尋框放工具列外面(`action-bar.spec.md` 第七節「搜尋框 / 標題」);單選分段在工具列裡收成下拉鈕(`menuFallback`)。真的放了:文字輸入的方向鍵歸它、另一個組合元件(radiogroup / tablist…)的方向鍵歸它,`Tab` 仍一下離開。
+- **工具列裡不放自己用 ← → 的控件**(文字輸入、分頁列、清單…):搜尋框放工具列外面(`action-bar.spec.md` 第七節「搜尋框 / 標題」)。真的放了:文字輸入的方向鍵歸它、另一個組合元件(tablist / listbox…)的方向鍵歸它,`Tab` 仍一下離開。
+- **單選分段(`SegmentedControl`)放在工具列裡**(例:行事曆的檢視切換):分段的每一項是工具列的控件 —— `←` `→` / `Home` / `End` 照工具列走(分段最後一項按 `→` 到組外下一顆)、
+  `↑` `↓` 在同一組裡移、到頭繞回,只移焦點、選取照舊是 `Enter` / 空白鍵;整條仍只有一個 Tab 停點。照 W3C APG 工具列範例裡的 radio group(下方「一手依據」最後一條),
+  不是把分段收成下拉鈕 —— 窄寬時換成下拉鈕(`menuFallback`)照舊只看寬度。工具列宿主用 `ToolbarRadiosContext` 告訴分段「此刻是工具列」
+  (`../../src/lib/roving-list-keyboard.ts`;分段收到就關掉自己的 roving、外框標 `data-toolbar-radios`);控件不夠、變成 `role="group"` 時分段照它自己的鍵盤
+  (`../../src/components/SegmentedControl/segmented-control.spec.md`「Keyboard 行為」)。2026-12-19 第一版寫成「單選分段在工具列裡收成下拉鈕」—— 與 APG 範例不符,
+  也會改掉行事曆寬時的分段(D14 乙「寬回來變回分段」),已更正【AI 推導】。
 - **實作只有一份**:判定 `resolveToolbarKey`、宿主 `useToolbarKeyboard`(`../../src/lib/roving-list-keyboard.ts`,與上方「列上有小按鈕的一串」同一個檔、同一個落點與執行器 `pickRovingTabStop` / `applyRovingAction`);宿主在捕獲階段接鍵,只處理 DOM 上真的在工具列裡的目標(React 事件會穿過 portal 冒上來,選單裡按的鍵不算)。判定表 `scripts/tests/test-roving-list-keyboard.mjs`「工具列」段(對照組 = 改前每顆一站)。
 - **宣告了就要有**:`role="toolbar"` 列入下方「鐵律」的 composite 角色,閘 `composite-role-keyboard-invariant.mjs`;產品端的量測在 BL-722。
 
@@ -298,6 +304,10 @@ Primer TreeView 的原始碼就是照這條寫的:同一個 treeitem 上
   「If the toolbar has previously contained focus, focus is optionally set on the control that last had focus.」、
   「Use toolbar as a grouping element only if the group contains 3 or more controls.」、
   「Avoid including controls whose operation requires the pair of arrow keys used for toolbar navigation.」
+- W3C APG 工具列範例(<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/>)裡有一組 radio group(文字對齊):
+  「because Left Arrow and Right Arrow are needed by the parent toolbar, they are not captured by the radio group.」;radio group 的 Down Arrow
+  「Moves focus to the next radio button.」「If the last radio button has focus, focus moves to the first radio button.」;範例程式每一個對齊鈕都是工具列的一項、
+  ← → 一律 `setFocusToNext` / `setFocusToPrevious`,↑ ↓ 只在對齊鈕上處理(<https://github.com/w3c/aria-practices/blob/main/content/patterns/toolbar/examples/js/FormatToolbarItem.js>,2026-12-19 讀 main,未釘 commit)。
 - 微軟 Fluent UI Toolbar:`role: 'toolbar'` + `useArrowNavigationGroup({ circular: true, axis: 'both' })`
   (<https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-toolbar/library/src/components/Toolbar/useToolbar.ts>,2026-12-19 讀 master,未釘 commit)—— 一站 + 方向鍵;它預設繞回(APG 的可選項)。
 - Radix Toolbar(<https://www.radix-ui.com/primitives/docs/components/toolbar>):「Tab | Moves focus to the first item in the group.」、

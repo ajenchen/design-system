@@ -53,7 +53,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider, ButtonGroup } from '@/design-system/components/Button/button-group'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { useOverflowCollapse, type UseOverflowCollapseResult } from '@/design-system/hooks/use-overflow-items'
-import { useToolbarKeyboard } from '@/design-system/lib/roving-list-keyboard'
+import { ToolbarRadiosContext, useToolbarKeyboard } from '@/design-system/lib/roving-list-keyboard'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
 // ── i18n ──
@@ -166,8 +166,11 @@ export const Toolbar = React.forwardRef<HTMLDivElement, ToolbarProps>(function T
         onFocusCapture={(e) => { onFocusCapture?.(e); keyboard.onFocusCapture(e) }}
         {...props}
       >
-        {content}
-        {mode === 'end' && !hasProductMenu && <EndOverflowMenu />}
+        {/* 裡面的單選分段(SegmentedControl)改當工具列的控件(APG Toolbar 範例的 radio group;ToolbarRadiosContext) */}
+        <ToolbarRadiosContext.Provider value={keyboard.role === 'toolbar'}>
+          {content}
+          {mode === 'end' && !hasProductMenu && <EndOverflowMenu />}
+        </ToolbarRadiosContext.Provider>
       </ButtonGroup>
     </ToolbarContext.Provider>
   )

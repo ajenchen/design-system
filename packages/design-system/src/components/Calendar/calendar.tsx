@@ -78,6 +78,7 @@ import { CalendarMonthGrid } from './calendar-month-grid'
 import { TimeGridView, alwaysShown } from './calendar-time-grid'
 import { AgendaView } from './calendar-agenda'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { ToolbarRadiosContext, useToolbarKeyboard } from '@/design-system/lib/roving-list-keyboard'
 
 /**
  * Calendar — 月事件檢視 canvas
@@ -497,6 +498,15 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   // 「新事件」= 主按鈕:priority 預設 1、不給 iconOnlyFallback(保留字),收進末端「…」;產品包了 CalendarToolbarItem 的項目照它給的 priority 一起排
   //(2026-12-05 第 12 項;零件的 priority prop,數字越大越晚收)。今天 ‹ › 與沒包的產品按鈕不註冊(不收)。註冊與末端「…」的接線住 ./calendar-toolbar-context.ts。
   const toolbarCollapse = useCalendarToolbarCollapse()
+  // 工具列的鍵盤(2026-12-19 BL-633;keyboard-model-canonical.md「工具列:整條一站 + ← →」):整條一個 Tab 停點、← → / Home / End 換控件,
+  // 檢視切換的分段每一項也是控件(↑ ↓ 在組裡繞;W3C APG Toolbar 範例的 radio group)。判定與執行只有一份 = lib/roving-list-keyboard.ts,同 Toolbar。
+  const toolbarKeyboard = useToolbarKeyboard<HTMLDivElement>()
+  const toolbarKeyboardRef = toolbarKeyboard.ref
+  const toolbarContainerRef = toolbarCollapse.containerRef
+  const setToolbarRoot = React.useCallback((el: HTMLDivElement | null) => {
+    ;(toolbarContainerRef as React.MutableRefObject<HTMLDivElement | null>).current = el
+    toolbarKeyboardRef(el)
+  }, [toolbarContainerRef, toolbarKeyboardRef])
   // 工具列零件讀的那一份(./calendar-toolbar.tsx;預設排法與產品自己組的 `toolbar` 讀同一份)
   const toolbarContext: CalendarToolbarContextValue = {
     navName,
@@ -587,7 +597,11 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       {/* 窄寬(2026-12-04):這個容器也是工具列收合 hook 的容器(寬由 Calendar 根節點給、不由內容決定);能收的都收了仍放不下 → data-overflowing
           (hook 的 overflowsAfterCollapse;再窄怎麼辦由產品定,action-bar.spec.md 七「空間連下限都放不下」C30)。末端「…」一律接在內容後面,只有收了東西才看得見。 */}
       <div
-        ref={toolbarCollapse.containerRef}
+        ref={setToolbarRoot}
+        role={toolbarKeyboard.role}
+        aria-label={labels.toolbar}
+        onKeyDownCapture={toolbarKeyboard.onKeyDownCapture}
+        onFocusCapture={toolbarKeyboard.onFocusCapture}
         data-calendar-toolbar=""
         data-flush={flush || undefined}
         data-overflowing={toolbarCollapse.overflowsAfterCollapse || undefined}
@@ -600,10 +614,13 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
             預設排法的「新事件」只在頁面明示 `hideCreate` 時不畫 —— 看明示的旗標,不看回呼有沒有傳(M23(f);2026-09-29 前寫成 `{onCreateEvent && …}`,
             唯讀月曆就沒這顆鈕 —— 已撤回,user 2026-09-29 原話見 CalendarCreateProps.onCreateEvent;hideCreate = user 2026-11-29 選「乙」,決策總帳 U1)。 */}
         <CalendarToolbarProvider value={toolbarContext}>
-          {toolbar ?? <CalendarDefaultToolbarContent />}
-          {/* 末端「…」只有一顆(action-bar.spec.md 第六節「末端溢出」):產品放了 CalendarOverflowMenu 就用它,沒放才由這裡接上
-              (只有收了東西才出現;預設排法與沒放的產品工具列同一顆)。2026-12-05 前這裡一律接上,產品另有自己的「…」時窄寬會出現兩顆(BL-244) */}
-          {!toolbarCollapse.productOverflow && <CalendarToolbarOverflowMenu owner="fallback" />}
+          {/* 檢視切換的分段改當工具列的控件(ToolbarRadiosContext;同 Toolbar) */}
+          <ToolbarRadiosContext.Provider value={toolbarKeyboard.role === 'toolbar'}>
+            {toolbar ?? <CalendarDefaultToolbarContent />}
+            {/* 末端「…」只有一顆(action-bar.spec.md 第六節「末端溢出」):產品放了 CalendarOverflowMenu 就用它,沒放才由這裡接上
+                (只有收了東西才出現;預設排法與沒放的產品工具列同一顆)。2026-12-05 前這裡一律接上,產品另有自己的「…」時窄寬會出現兩顆(BL-244) */}
+            {!toolbarCollapse.productOverflow && <CalendarToolbarOverflowMenu owner="fallback" />}
+          </ToolbarRadiosContext.Provider>
         </CalendarToolbarProvider>
       </div>
 

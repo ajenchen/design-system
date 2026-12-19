@@ -2,8 +2,10 @@
 /**
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「按鍵判定 + 落點 + Tab 停靠點 + 真焦點宿主的執行 = `src/lib/roving-list-keyboard.ts`」 sha:281451021782
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「| `Tab` / `Shift+Tab` | **一下就離開這一串**(往下 / 往上一站) |」 sha:281451021782
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「**至少 3 顆才是工具列**」 sha:0ed33ea9003b
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「| `→` / `←` | 下一顆 / 上一顆;到頭尾停住,**不繞回**」 sha:0ed33ea9003b
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「**至少 3 顆才是工具列**」 sha:a3f9df9f93e4
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「| `→` / `←` | 下一顆 / 上一顆;到頭尾停住,**不繞回**」 sha:a3f9df9f93e4
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **單選分段(`SegmentedControl`)放在工具列裡**」 sha:a3f9df9f93e4
+ * @implements-reviewed 2026-12-19: 「工具列」節改了單選分段那條(第一版「收成下拉鈕」→ APG 範例的 radio group:每一項是工具列的控件、↑ ↓ 在組裡繞)、適用加行事曆工具列;本檔工具列段同一個 commit 加了單選分段的判定格與對照組(分段當巢狀組合元件要被抓到)
  * @implements-reviewed 2026-12-19: 「列上有小按鈕的一串」只在「適用範圍」把工具列改指向新的「工具列」節(工具列不是本節這張表),本節按鍵表一字未改、判定表不用改;工具列的判定另在本檔「工具列」段
  * @gate-contract
  *   保證: 「列上有小按鈕的一串」的共用鍵盤判定(lib/roving-list-keyboard.ts `resolveRovingKey` / `pickRovingTarget` /
@@ -291,8 +293,18 @@ const TOOLBAR_TABLE = [
   ['文字輸入裡的 → 歸它自己', tb('ArrowRight', { controlIsTextEntry: true }), 'none'],
   ['文字輸入裡的 Home 歸它自己', tb('Home', { controlIsTextEntry: true }), 'none'],
   ['文字輸入裡 Tab 仍一下離開', tb('Tab', { controlIsTextEntry: true }), 'leave'],
-  ['巢狀組合元件(單選分段)裡的 → 歸它自己', tb('ArrowRight', { insideNestedComposite: true }), 'none'],
+  ['巢狀組合元件(分頁列)裡的 → 歸它自己', tb('ArrowRight', { insideNestedComposite: true }), 'none'],
   ['巢狀組合元件裡 Tab 仍一下離開', tb('Tab', { insideNestedComposite: true }), 'leave'],
+  // 單選分段(交給工具列管,data-toolbar-radios):每一項是工具列的控件 —— APG Toolbar 範例的 radio group
+  // 「because Left Arrow and Right Arrow are needed by the parent toolbar, they are not captured by the radio group.」;↑ ↓ 在組裡繞
+  ['單選分段一項上 → 照工具列走(下一顆控件,可能是同組下一項或組外下一顆)', tb('ArrowRight', { radioIndex: 3, radioCount: 4 }), 'item-next'],
+  ['單選分段一項上 ← 照工具列走', tb('ArrowLeft', { radioIndex: 0, radioCount: 4 }), 'item-prev'],
+  ['單選分段一項上 Home 照工具列走(第一顆控件)', tb('Home', { radioIndex: 2, radioCount: 4 }), 'item-first'],
+  ['單選分段一項上 ↓ = 同組下一項', tb('ArrowDown', { radioIndex: 1, radioCount: 4 }), 'control#2'],
+  ['單選分段最後一項 ↓ 繞回同組第一項(APG「If the last radio button has focus, focus moves to the first radio button.」)', tb('ArrowDown', { radioIndex: 3, radioCount: 4 }), 'control#0'],
+  ['單選分段第一項 ↑ 繞回同組最後一項', tb('ArrowUp', { radioIndex: 0, radioCount: 4 }), 'control#3'],
+  ['單選分段一項上 Tab 一下離開', tb('Tab', { radioIndex: 1, radioCount: 4 }), 'leave'],
+  ['單選分段一項上 Enter 不處理(按鈕原生 = 選它)', tb('Enter', { radioIndex: 1, radioCount: 4 }), 'none'],
 ]
 const runToolbar = (resolve) => TOOLBAR_TABLE.map(([name, input, expected]) => {
   const got = show(resolve(input))
@@ -304,6 +316,10 @@ if (SELFTEST_CONSUMERS) {
   // 對照組:改前的工具列 = 沒有任何按鍵處理(每顆一站、← → 不動)。判定表必須認得出它是錯的
   const caught = runToolbar(() => ({ type: 'none' })).filter((r) => !r.ok).length
   ck(`selftest:改前「每顆一站、沒有方向鍵」的工具列被判定表抓到 ${caught} 格(期望 ≥ 4)`, caught >= 4)
+  // 對照組:單選分段當成巢狀組合元件(分段自己管 ← →、工具列不碰;2026-12-19 第一版的寫法)—— 單選分段那幾格必須被抓到
+  const nestedRadios = (input) => resolveToolbarKey(input.radioIndex !== undefined ? { ...input, radioIndex: undefined, radioCount: 0, insideNestedComposite: true } : input)
+  const caughtRadios = runToolbar(nestedRadios).filter((r) => !r.ok).length
+  ck(`selftest:單選分段當巢狀組合元件(← → 歸分段)被判定表抓到 ${caughtRadios} 格(期望 ≥ 5)`, caughtRadios >= 5)
 }
 // 宿主真的接共用的工具列鍵盤,共用的那一份真的呼叫判定(否則判定表驗的是沒人用的函式,M37)
 const libSrc = readFileSync(join(ROOT, 'packages/design-system/src/lib/roving-list-keyboard.ts'), 'utf8')
@@ -312,13 +328,26 @@ ck('lib 的 useToolbarKeyboard 呼叫 resolveToolbarKey 與 applyRovingAction', 
 for (const host of [
   'packages/design-system/src/patterns/action-bar/toolbar.tsx',
   'packages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx',
+  'packages/design-system/src/components/Calendar/calendar.tsx',
 ]) {
   const src = readFileSync(join(ROOT, host), 'utf8')
   const imports = /from ["']@\/design-system\/lib\/roving-list-keyboard["']/.test(src)
   const calls = /useToolbarKeyboard(?:<[^>]*>)?\(/.test(src)
-  const role = /role=\{keyboard\.role\}/.test(src)
+  const role = /role=\{(?:keyboard|toolbarKeyboard)\.role\}/.test(src)
   ck(`${host} 接共用的 useToolbarKeyboard、role 由它給`, imports && calls && role, `import=${imports} call=${calls} role=${role}`)
 }
+// 會放單選分段的工具列宿主把「此刻是工具列」交給分段;分段收到就關掉自己的 roving(否則 ← → 被分段與工具列搶,M37:有宣告沒接上)
+for (const host of [
+  'packages/design-system/src/patterns/action-bar/toolbar.tsx',
+  'packages/design-system/src/components/Calendar/calendar.tsx',
+]) {
+  const src = readFileSync(join(ROOT, host), 'utf8')
+  const provides = /<ToolbarRadiosContext\.Provider value=\{(?:keyboard|toolbarKeyboard)\.role === 'toolbar'\}>/.test(src)
+  ck(`${host} 把 role === 'toolbar' 交給裡面的單選分段(ToolbarRadiosContext)`, provides)
+}
+const segSrc = readFileSync(join(ROOT, 'packages/design-system/src/components/SegmentedControl/segmented-control.tsx'), 'utf8')
+ck('SegmentedControl 在工具列裡關掉自己的 roving、外框標 data-toolbar-radios',
+  /useContext\(ToolbarRadiosContext\)/.test(segSrc) && /rovingFocus=\{!inToolbar\}/.test(segSrc) && /data-toolbar-radios=\{inToolbar \? '' : undefined\}/.test(segSrc))
 
 if (failed) { console.log(`\n✗ ${failed} 格不符`); process.exit(1) }
 console.log(`\n✓ 列上有小按鈕的一串:${results.length} 格判定 + 落點 / 停靠點 / 執行器 / 四個呼叫端全部相符`)
