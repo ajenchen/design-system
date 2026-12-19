@@ -31038,6 +31038,24 @@
         "2026-12-20 wc 規格核對(wc-review.md ③):照 scripts/gates/browser/visual-audit.mjs:831-835 的比對方式掃 71 個元件,沒有場景的是 AgentPanel、Columns、WidthContainer 三個;草稿原本漏 AgentPanel,依 M10「同族全修」併進本項,不另開"
       ],
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-758",
+      "kind": "consumer-report",
+      "status": "open",
+      "valueGate": "①",
+      "title": "Avatar 狀態點貼盒子右下角、沒照規格落在圓周 45°:64px 以上的圓形頭像點往外偏(64 偏 1.4px、96 偏 6.1px、128 偏 10.7px),名片上看起來浮在頭像旁邊",
+      "rootCause": "avatar-status-dot-corner-proxy-not-45deg",
+      "orderReason": "排 0.1.0-beta.168(①:下游 workspace 名片(ProfileCard 預設 64px)看得到點浮在圓外;DS 建構器畫的,產品寫法不改)",
+      "suggestion": "點與挖空遮罩的中心都從 45° 那一點算:算法放 avatar-presence.tsx 一支純函式(圓形 right = bottom = D·(1 − cos45°)/2 − dot/2;方形照舊 0 = 右下直角;size=\"fill\" 用量到的直徑),avatar.tsx 的點與 avatarOverlayCutout 都讀它、不另寫數字;規格 avatar.spec.md「Status dot 尺寸與比例」補一條位置算法的住處。加量位置的檢查:純函式判定表(24 / 32 / 48 / 56 / 64 / 80 / 96 / 128 × 圓 / 方)+ 瀏覽器量點中心到圓心距離 = D/2 ± 0.5,對照組 = 換回貼角時 64 以上的格紅",
+      "evidence": [
+        "2026-12-20 workspace(TT)回報,原文逐字存 tmp/wip-2026-11-25-backup/notes/b168/consumer-2026-12-20-avatar-status-dot-raw.md;分流紀錄 consumer-2026-12-20-avatar-status-dot-triage.json(A1 bug,六句事實全屬實):avatar.tsx:528 `absolute bottom-0 right-0`、avatar.spec.md:209「右下角(circle avatar 圓周 45°)」、avatar-presence.tsx:58 dot = clamp(8, round(0.28·D), 16)、avatar.tsx:186-187 遮罩中心跟著點;協調者重算偏差 64 → 1.37、80 → 3.72、96 → 6.06、128 → 10.75 px/軸(48 → 0.53);沒有任何檢查量點的位置(test-presence-dot-shapes.mjs 只驗形狀、avatar-anchor-box-invariant.mjs 只量觸發點外框)"
+      ],
+      "goalLink": {
+        "none": "下游看得到的元件 bug,不屬目標缺口表任一組成"
+      },
+      "oldIds": [],
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [
@@ -32384,6 +32402,15 @@
       "quote": "「以及要用 Fable 做的目標覆蓋核對」哪邊要用？",
       "reason": "問出處,協調者引規格回答;接著那則糾正(15:52)登記進 BL-279",
       "goal": false
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-19T19:25:03.063Z",
+      "quote": "確保沒有因為網路中斷而壞掉或遺漏或中斷任何該做的任務",
+      "reason": "對本 session 當下工作的一次性指示,協調者當場清點完:API 斷線(ENOTFOUND)只打斷表格 r3 規格核對一位(有 failed 通知,已接回、交件 review-r3b.md);menus、local-checks / mem 兩位實作者沒斷(訊息照常送達、背景工作還在跑),已叫回交件;表格工作階段回覆沒有做到一半斷掉的;check.q 五張號主行程都在(kill -0 EPERM);整合分支 a1bb60abb / 6acb0a9ff 推送成功。沒有漏掉的事,不另開待辦",
+      "goal": {
+        "notTaken": "一次性清點指示,當場做完,不外推成長期目標"
+      }
     }
   ]
 }
