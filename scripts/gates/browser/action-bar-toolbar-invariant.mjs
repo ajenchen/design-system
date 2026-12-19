@@ -753,8 +753,9 @@ const TITLE_SABOTAGES = [
   // 修前的 ChromeHeader(2026-12-06 BL-253):帶 tabsSlot 時第一列沒有 ref → 消費端的收合容器拿不到元素、按鈕從不收 → tabs 組列溢出
   { name: '帶分頁列時第一列拿不到 ref(修前 ChromeHeader)', where: 'ChromeHeader 帶 tabsSlot 時第一列的 contentRowRef', expect: 'T4(tabs 組)',
     red: (c) => c.pairs.some((p) => p.set === 'tabs' && (!p.short.noOverflow || !p.long.noOverflow)),
-    patch: { re: /ref:[A-Za-z_$][\w$]*,className:([A-Za-z_$][\w$]*)\("flex items-center gap-2","h-\[var\(--chrome-header-height\)\]"/g,
-      replace: (_, cn) => `ref:null,className:${cn}("flex items-center gap-2","h-[var(--chrome-header-height)]"` } },
+    // ref 與 className 之間可能夾著 data-slot(0.1.0-beta.168 BL-710 起第一列帶 data-slot="chrome-header-row",壓縮後在 ref 後面);照抄保留
+    patch: { re: /ref:[A-Za-z_$][\w$]*,((?:"data-slot":"[^"]*",)?)className:([A-Za-z_$][\w$]*)\("flex items-center gap-2","h-\[var\(--chrome-header-height\)\]"/g,
+      replace: (_, slot, cn) => `ref:null,${slot}className:${cn}("flex items-center gap-2","h-[var(--chrome-header-height)]"` } },
 ]
 /** 量「標題列」一輪(sabotage = null 是現況);縮(TITLE_SWEEP.from → .to)再放(.to → .from)逐 1px;回 { cells, floor } 或 { instrument } */
 async function measureTitleRow(sabotage) {
