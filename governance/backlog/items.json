@@ -28401,6 +28401,22 @@
           "goal": {
             "notTaken": "這一次交付的缺失與要求,不是長期目標"
           }
+        },
+        {
+          "date": "2026-12-19",
+          "quote": "字太小了，你原本做的成品頁字都沒那麼小，root cause?",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息",
+          "goal": {
+            "notTaken": "這一次交付的缺失,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-19",
+          "quote": "你原本的成品頁會用一些字體樣式變化或是區塊背景色變化來讓成品頁更好讀，現在卻都是刻板的單一純文字很難一目瞭然重點，root cause?\n\n你他媽到底以後要如何確保永遠產出符合我預期和工作規範的成品頁且甚至精益求精？",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息",
+          "goal": {
+            "notTaken": "這一次交付的缺失與要求,不是長期目標"
+          }
         }
       ],
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19 兩則(本項 source)—— 決策頁連兩次交付失敗,要機械面擋住手刻 + 傳檔這條路;hook 改動排進 hook 包,與 BL-714 (a) 同一輪)",
@@ -28416,7 +28432,9 @@
         "2026-12-19 協調者自查:決策頁代理手刻 notes/b168/decision-168/index.html(圖用相對路徑),協調者用傳檔送出 → 第一次手機看不到圖;改嵌圖單檔 4.7MB 再傳 → 手機檔案檢視只顯示 HTML 原始碼;協調者只在桌面瀏覽器(本機靜態伺服器)驗到 22 張圖解得出,沒在 user 實際看的管道驗。正式流程 = propose-options SKILL「給 user 的決策頁」第 4、6 點 + user-review-page.mjs --page --decisions-only + check_review_page_publish.sh(只管 artifact / Docs 發佈;傳檔列在 user-review-page.mjs 檔頭「不受保護的路」之外,連列都沒列)",
         "2026-12-19 第三次:頁面走了產生器,但 ai-note 內容沿用舊手刻頁的題目框架與 18 張圖,沒有逐條對照 propose-options SKILL.md:167-176 與 governance/memory/feedback_propose_discipline.md Sub-rule 1 / 4 / 6 / 10 自查;只看 --verify-page 綠(M37:拿驗頁通過代替符合內容規範)",
         "2026-12-19 漏掉的規範:Sub-rule 6 四道篩(三題答案都推得出來卻列成甲乙丙)、Sub-rule 4 情境表、SKILL.md:173 之後圖附數字、Sub-rule 10 改版換新網址(第二版沿用同一網址)、Sub-rule 7「只放需要看的圖」(放了世界級參考截圖)、SKILL.md:176 手機版面(2300 寬的圖在 375 寬縮到 309,字約 4px)、產生器把圖放在說明前面",
-        "建議 (4) 決策題要有四道篩紀錄才出題;(5) 驗頁對決策題的圖量「放到 360 寬時字多大」,太小就紅;(6) 發佈關卡記住 user 看過的網址,內容改了要新網址;(7) 產生器先說明後圖(第 66 輪已改);(8) 決策頁交付前跑規範清單逐條自查,清單住 propose-options SKILL.md"
+        "建議 (4) 決策題要有四道篩紀錄才出題;(5) 驗頁對決策題的圖量「放到 360 寬時字多大」,太小就紅;(6) 發佈關卡記住 user 看過的網址,內容改了要新網址;(7) 產生器先說明後圖(第 66 輪已改);(8) 決策頁交付前跑規範清單逐條自查,清單住 propose-options SKILL.md",
+        "2026-12-19 字級根因:產生器寫死內文 15px、圖說與出處 13px,以前手做的頁內文 16px;驗頁只查 viewport 與換行;AI 畫的圖 360 寬在手機縮成 309,圖裡的字 11–13px;手機的 section 留白規則寫在同權重規則前面從沒生效(圖只剩 333 寬)。AI 量到最小 13px 就當過,沒拿以前的頁或標準比",
+        "2026-12-19 層次根因:換成產生器出頁時,手做頁的層次設計(要你回黃底、現況灰底、建議選項綠框、標題 24/21/17 加分隔線)沒有帶過來,規範也沒寫要有;產生器樣式只為範圍、深色、手機版面而寫。同一個根因第四次發作:每次換做頁方式,只有規範寫到的會留下,user 接受過但沒寫進規範的期待會無聲消失,而核對只由做頁的 AI 自己做"
       ],
       "quoteCoverage": [
         {
@@ -28478,6 +28496,44 @@
           "sentence": "馬上重新產一個給我",
           "state": "open",
           "reason": "「馬上重新產一個給我」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁"
+        },
+        {
+          "source": 3,
+          "sentence": "字太小了，你原本做的成品頁字都沒那麼小，root cause?",
+          "state": "landed",
+          "reason": "「字太小了，你原本做的成品頁字都沒那麼小，root cause?」:SKILL 第 6 點加「字要夠大」,review-page-guard.mjs fontSizeProblems 內文 < 16 或小字 < 14 → 紅;產生器內文 16、小字 14;圖照手機寬度畫(4d957c6da、af4f411ec)",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:175",
+              "anchor": "字要夠大:內文至少 16px,圖說與出處等小字至少 14px"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs:174",
+              "anchor": "export function fontSizeProblems(css)"
+            }
+          ]
+        },
+        {
+          "source": 4,
+          "sentence": "你原本的成品頁會用一些字體樣式變化或是區塊背景色變化來讓成品頁更好讀，現在卻都是刻板的單一純文字很難一目瞭然重點，root cause?",
+          "state": "landed",
+          "reason": "「你原本的成品頁會用一些字體樣式變化或是區塊背景色變化來讓成品頁更好讀，現在卻都是刻板的單一純文字很難一目瞭然重點，root cause?」:SKILL 第 6 點加「重點要一眼看得到」;產生器加 要你回黃底 / 現在灰底 / 改成色條 / 標題分級;decisionAskProblems 決策題沒有要你回區塊 → 紅(37a25a7bf)",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:175",
+              "anchor": "重點要一眼看得到:決策題的「要你回」放進醒目的黃底區塊"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs:186",
+              "anchor": "export function decisionAskProblems(html)"
+            }
+          ]
+        },
+        {
+          "source": 4,
+          "sentence": "你他媽到底以後要如何確保永遠產出符合我預期和工作規範的成品頁且甚至精益求精？",
+          "state": "open",
+          "reason": "「你他媽到底以後要如何確保永遠產出符合我預期和工作規範的成品頁且甚至精益求精？」:SKILL 第 6 點加交件前由沒參與做頁的代理看手機與桌機截圖逐條判;user 每指出一處 → 規範加一句 + 機器擋得到就加會紅的檢查,擋不到列 AI 仍要做;以你接受過的手做頁當版面基準"
         }
       ],
       "verifiedAt": "2f991b841"
