@@ -1910,6 +1910,21 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     const tarNotice = consumerReleaseAdvisoryNotice(withoutAllowing).join('\n')
     const tarUnnamed = allowingRows.filter((row) => !tarNotice.includes(`not-in-allowlist:${row.url}`)).map((row) => row.url)
     assert.deepEqual(tarUnnamed, [], `提醒要逐列指名 not-in-allowlist(${allowingRows.length} 列;漏 ${tarUnnamed.length} 列)`)
+    // BL-645(同族,41635a43a 只修了收據那一處):只報告的弱點稽核(runVulnerabilityAuditUnderPolicy)把錯誤理由截在 600 字,
+    // 理由同樣是逐則 not-in-allowlist:<網址> 清單。同一組選列、設計系統自己的判法(fail)拿掉放行的豁免列 → 丟出的理由逐列指名;
+    // 兩個只報告政策的收據 reason 與印出的那一行都要逐列指名(截斷放回去 → 紅「漏 N 列」)
+    const enforceWithoutAllowing = () => consumerEvaluate(dec16, 'fail', { ...decided, tarAdvisoryDispositions: decidedDispositions().filter((row) => !allowingUrls.has(row.url)) })
+    let enforceReason = ''
+    try { enforceWithoutAllowing() } catch (error) { enforceReason = String(error?.message || error) }
+    assert.ok(enforceReason.length > 600 && allowingRows.every((row) => enforceReason.includes(`not-in-allowlist:${row.url}`)), `對照組前提:拿掉放行列後丟出的理由逐列指名、而且超過 600 字才量得到截斷(實有 ${enforceReason.length} 字)`)
+    for (const policy of ['report-render-only-reference', 'report-protected-base-verifier']) {
+      const reported = []
+      const reportOnlyReceipt = runVulnerabilityAuditUnderPolicy(policy, enforceWithoutAllowing, { report: (line) => reported.push(line) })
+      const reasonUnnamed = allowingRows.filter((row) => !reportOnlyReceipt.reason.includes(`not-in-allowlist:${row.url}`)).map((row) => row.url)
+      const lineUnnamed = allowingRows.filter((row) => !reported.join('\n').includes(`not-in-allowlist:${row.url}`)).map((row) => row.url)
+      assert.deepEqual({ reasonUnnamed, lineUnnamed }, { reasonUnnamed: [], lineUnnamed: [] }, `${policy}:只報告的收據與印出的那一行要逐列指名 not-in-allowlist(${allowingRows.length} 列;收據漏 ${reasonUnnamed.length} 列、印出漏 ${lineUnnamed.length} 列)`)
+      assert.equal(reportOnlyReceipt.reason, enforceReason, `${policy}:收據的 reason 照原樣`)
+    }
     const triagedRows = releaseTriagedAdvisoryRows(decided)
     const rfgr = dec16.vulnerabilities.semver.via[0]
     assert.equal(classifyAdvisoryAgainstRelease(rfgr, triagedRows), 'known')
