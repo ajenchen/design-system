@@ -65,7 +65,11 @@
 //   V 選單的虛擬游標(有 vkeys 的表面:焦點留在搜尋框、方向鍵反白那一列)、O 列尾裡的選單開著(有 menu 的表面:真滑鼠點開、指標移開):
 //     列尾都要出現;成組切換表面的行尾跟 H / K 一樣藏起(row-suffix.spec.md「怎麼寫」成組切換逐題的「選單裡的「聚焦」」「裡面的選單開著」)。
 //   `--control-swap-opacity`:行尾藏起改成只切透明度(寬照樣佔著)→ 每個 swap 表面必紅;`--control-vcursor`:拔掉宿主掛的鍵盤反白條件 → 每個有 vkeys 的表面 V 必紅。
-// Run: `node scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs [--selftest | --control | --control-squeeze | --control-mask | --control-swap | --control-swap-opacity | --control-vcursor]`(要 storybook-static)
+//   O 進場前先把頁面歸到乾淨狀態並等元素本身:前一態(K 的鍵盤焦點)開出的提示泡泡在關閉動畫期間會蓋在列尾的鈕上,
+//     按下落在泡泡上、選單打不開(2026-12-20 實測:機器忙時 `--control` 約三成發作);所以先等頁面沒有 [role=tooltip] / [role=menu],
+//     指標移到鈕上後再等「那一點就是鈕」才按,都是等元素,不固定睡。選單沒打開 = 儀器失效(紅),印按下那一刻的狀態與事件。
+//   `--control-menu-dead`:擋掉列尾鈕的按下(鈕的 onPointerDown 收不到)→ 每個有 menu 的表面 O 必紅(選單打不開時閘不能綠)。
+// Run: `node scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs [--selftest | --control | --control-squeeze | --control-mask | --control-swap | --control-swap-opacity | --control-vcursor | --control-menu-dead]`(要 storybook-static)
 //
 // @gate-contract
 //   保證: 側欄列尾 ⋯ / +(含 SidebarMenuAction showOnHover)、樹狀列尾動作、選單項列尾(AI 對話列改名 / 刪除)、DataTable 表頭 ⌄
@@ -379,11 +383,14 @@ const CONTROL_MASK = process.argv.includes('--control-mask')
 const CONTROL_SWAP = process.argv.includes('--control-swap')
 const CONTROL_SWAP_OPACITY = process.argv.includes('--control-swap-opacity')
 const CONTROL_VCURSOR = process.argv.includes('--control-vcursor')
+const CONTROL_MENU_DEAD = process.argv.includes('--control-menu-dead')
 // 對照組(成組切換):行尾藏起改成只切透明度 —— 寬照樣佔著,名字 / 說明拿不回那一段
 const CONTROL_SWAP_OPACITY_CSS = '.line-end-swap{width:auto!important;overflow:visible!important;margin-inline-start:0!important}'
 // 對照組(虛擬游標):拿掉宿主掛的「鍵盤反白也出現」條件(AgentPanel / Command 範例的 group-data-[selected=true]/menu-item:hover-reveal-expanded)
 const CONTROL_VCURSOR_JS = `const strip = () => document.querySelectorAll('[data-hover-reveal]').forEach((e) => { for (const c of [...e.classList]) if (c.includes('data-[selected=true]') && c.endsWith(':hover-reveal-expanded')) e.classList.remove(c) })
 strip(); new MutationObserver(strip).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true })`
+// 對照組(選單打不開):列尾鈕的按下在 document 捕獲階段就擋掉,React 的 onPointerDown 收不到 → 選單不開
+const CONTROL_MENU_DEAD_JS = `for (const t of ['pointerdown', 'mousedown', 'click']) document.addEventListener(t, (e) => { if (e.target.closest?.('[data-hover-reveal] button')) { e.stopImmediatePropagation(); e.preventDefault() } }, true)`
 // 對照組(成組切換):拿掉切換 —— 列尾出現時標的 data-row-end-shown 一出現就拔掉(行尾的 line-end-swap 看不到記號 = 修前沒有這組開關)
 const CONTROL_SWAP_JS = `document.querySelectorAll('[data-row-end-shown]').forEach((e) => e.removeAttribute('data-row-end-shown'));
 new MutationObserver((ms) => { for (const m of ms) if (m.target.hasAttribute('data-row-end-shown')) m.target.removeAttribute('data-row-end-shown') })
@@ -537,6 +544,19 @@ async function pointerProbe(sf) {
     log, logged: sf.clickLog ? log !== logBefore && log?.includes(sf.clickLog.expect) === true : null }
 }
 
+// O 態選單沒打開時印的狀態:點的那一點是誰、鈕的 data-state / aria-expanded、焦點、開著的選單數,與前一態可能留下的東西。
+// 「按下那一刻」的狀態由頁內 pointerdown 監聽記下(不在移動與點擊之間多一次往返,免得改變時序)
+const O_STATE_INSTALL = () => {
+  const d = (e) => e ? `${e.tagName.toLowerCase()}${e.getAttribute?.('aria-label') ? `「${e.getAttribute('aria-label')}」` : ''}${e.getAttribute?.('role') ? `[role=${e.getAttribute('role')}]` : ''}` : 'none'
+  window.__hrOState = (x, y) => {
+    const b = document.querySelector('[data-hr-target] button'); const hit = document.elementFromPoint(x, y)
+    return [`點的那一點 ${d(hit)}${b && (b === hit || b.contains(hit)) ? '(在鈕上)' : '(不在鈕上)'}`, `鈕 data-state=${b?.getAttribute('data-state')} aria-expanded=${b?.getAttribute('aria-expanded')}`,
+      `焦點 ${d(document.activeElement)}`, `[role=menu] ${document.querySelectorAll('[role="menu"]').length}`, `[role=tooltip] ${document.querySelectorAll('[role="tooltip"]').length}`,
+      `body pointer-events ${getComputedStyle(document.body).pointerEvents}`, `[data-state=open] ${[...document.querySelectorAll('[data-state="open"]')].map(d).join('/') || 0}`].join(',')
+  }
+  window.__hrOEvents = []
+  for (const t of ['pointerdown', 'mousedown', 'pointerup', 'click']) addEventListener(t, (e) => { window.__hrOEvents.push(`${t}→${d(e.target)}${e.defaultPrevented ? '(已擋)' : ''}`); if (t === 'pointerdown') window.__hrOAtDown = window.__hrOState(e.clientX, e.clientY) }, { capture: true })
+}
 const rows = []
 const instrument = []
 let font = null
@@ -549,6 +569,7 @@ try {
     if (CONTROL_SWAP) await pg.addScriptTag({ content: CONTROL_SWAP_JS })
     if (CONTROL_SWAP_OPACITY) await pg.addStyleTag({ content: CONTROL_SWAP_OPACITY_CSS })
     if (CONTROL_VCURSOR) await pg.addScriptTag({ content: CONTROL_VCURSOR_JS })
+    if (CONTROL_MENU_DEAD && sf.menu) await pg.addScriptTag({ content: CONTROL_MENU_DEAD_JS })
     await pg.addScriptTag({ content: IN_PAGE })
     if (!font) {
       // 中文字型前提(BL-276;檔頭「中文字型」):前提不成立 = 儀器失效,不在這支閘裡補字
@@ -616,15 +637,22 @@ try {
     if (sf.menu) {
       await pg.evaluate(() => document.activeElement?.blur?.())
       await away()
+      // 乾淨狀態:前一態開出的提示泡泡 / 選單真的不在了(關閉動畫跑完)才進 O
+      const clean = await pg.waitForFunction(() => !document.querySelector('[role="tooltip"], [role="menu"]'), null, { timeout: 3000 }).then(() => true, () => false)
+      if (!clean) { instrument.push(`${sf.name} O:前一態留下的提示泡泡 / 選單 3 秒內沒關`); continue }
       const rp = await pg.evaluate(() => { const b = window.__hrRowOf(document.querySelector('[data-hr-target]')).getBoundingClientRect(); return { x: b.left + 6, y: b.top + Math.min(b.height / 2, 10) } })
       await pg.mouse.move(rp.x, rp.y)
       await frames()
       const bp = await pg.evaluate(() => { const b = document.querySelector('[data-hr-target] button')?.getBoundingClientRect(); return b && b.width > 0 ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null })
       if (!bp) { instrument.push(`${sf.name} O:滑過後列尾裡沒有看得見的鈕可以點`); continue }
+      await pg.evaluate(O_STATE_INSTALL)
       await pg.mouse.move(bp.x, bp.y)
+      // 按之前:那一點就是鈕(沒有被別的東西蓋住)
+      const onBtn = await pg.waitForFunction(({ x, y }) => { const b = document.querySelector('[data-hr-target] button'); const h = document.elementFromPoint(x, y); return !!b && (b === h || b.contains(h)) }, bp, { timeout: 3000 }).then(() => true, () => false)
+      if (!onBtn) { instrument.push(`${sf.name} O:鈕上那一點 3 秒內一直被別的東西蓋住(${await pg.evaluate(({ x, y }) => window.__hrOState(x, y), bp)})`); continue }
       await pg.mouse.click(bp.x, bp.y)
       const opened = await pg.waitForSelector('[role="menu"]', { state: 'visible', timeout: 1500 }).then(() => true, () => false)
-      if (!opened) { instrument.push(`${sf.name} O:點了列尾的鈕,選單沒打開`); continue }
+      if (!opened) { instrument.push(`${sf.name} O:點了列尾的鈕,選單沒打開(按下那一刻 ${await pg.evaluate(() => window.__hrOAtDown ?? '沒有 pointerdown')};事件 ${await pg.evaluate(() => window.__hrOEvents.join(' '))};之後 ${await pg.evaluate(({ x, y }) => window.__hrOState(x, y), bp)})`); continue }
       await away()
       await frames()
       O = await geom(geomFn(sf))
@@ -641,6 +669,17 @@ try {
   instrument.push(e.message)
 }
 await br.close(); await sv.stop()
+if (CONTROL_MENU_DEAD) {
+  // 對照組:每個有 menu 的表面都要因「選單沒打開」紅;其他種類的儀器失效不算對照組成立
+  const menuNames = SURFACES.filter((x) => x.menu).map((x) => x.name)
+  const missed = menuNames.filter((n) => !instrument.some((m) => m.startsWith(`${n} O:點了列尾的鈕,選單沒打開`)))
+  const other = instrument.filter((m) => !menuNames.some((n) => m.startsWith(`${n} O:點了列尾的鈕,選單沒打開`)))
+  for (const m of instrument) console.error(`✗ INSTRUMENT-FAIL ${m}`)
+  console.log(missed.length || other.length
+    ? `\n✗ 對照組(選單打不開)${missed.length ? `這幾個表面沒紅:${missed.join('、')}` : ''}${other.length ? `;另有別的儀器失效 ${other.length} 筆` : ''}`
+    : `\n✓ 對照組(選單打不開)${menuNames.length} 個表面全部判紅(選單打不開時閘不會綠)`)
+  process.exit(missed.length || other.length ? 1 : 0)
+}
 if (instrument.length) {
   for (const m of instrument) console.error(`✗ INSTRUMENT-FAIL ${m}`)
   process.exit(1)
