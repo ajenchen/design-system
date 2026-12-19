@@ -1350,7 +1350,7 @@
     },
     {
       "path": "docs/01-first-time-setup.md",
-      "sha256": "677222014d16b23025a0b2d24665f8b2e44a3867cbb2c7eb39836461d34ce6a5",
+      "sha256": "f25d28490e0626d0659e9241857e8ebc46699568df364c52928bb42d77caec24",
       "mode": "644"
     },
     {
@@ -1365,12 +1365,12 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "e401cfb06858184c4757c1758fbfd632eaf2075e4f08d0b03c2a76115f11502d",
+      "sha256": "dd5e96c6d22e1dbca7d29d36351b63b1a0898cf704c2d939a1b72cd50024c743",
       "mode": "644"
     },
     {
       "path": "docs/05-troubleshooting.md",
-      "sha256": "649f4a061d89d617871aec441b3a8adbf78a5f7993bf921198bbe3c78f43e2ca",
+      "sha256": "af69a66a9fe6dec6e8e91a000884aaf52e9b4a821554427e28f019672617628b",
       "mode": "644"
     },
     {
@@ -1445,7 +1445,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "57e381f366bd818b05fb16fd0de2c85dfd8289afca3344c71f871629919da87c",
+      "sha256": "cd1b27eb9658b98d7a8155ece7c2da2de874400f5a74c598b6be3849bd77e8d8",
       "mode": "644"
     },
     {
@@ -1515,7 +1515,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "6a24bbca1536674bad5790b42876a43dca7db64f7069f145f3600739b52af9c9",
+      "sha256": "f3bcb6d1bca360cda057ac8be205e68f4ef0c1355996ba8bdb71fbc9cf5395c6",
       "mode": "755"
     },
     {
@@ -1595,7 +1595,7 @@
     },
     {
       "path": "scripts/lib/launch-browser.mjs",
-      "sha256": "ea6fc1416e65d348ea0613cdca062f2594c9dc7168951bac4a2c03d7345ba21f",
+      "sha256": "616bb79fc4b84c3d25ecebcbfdcafe82e39f2dea418f399e34f4fb3c6aab9307",
       "mode": "644"
     },
     {
@@ -1625,12 +1625,12 @@
     },
     {
       "path": "scripts/lib/registry-install-runner.mjs",
-      "sha256": "d623393b3c8274a126c360e958ec6e9a3e331288ac4ce930524620a3b9891664",
+      "sha256": "c8b441908c715121335ff13556dc3f09ce5fe7c89592e00c35dfa2ca4766cc7e",
       "mode": "644"
     },
     {
       "path": "scripts/lib/registry-install-verification.mjs",
-      "sha256": "59d4d3b6f4246048aa0ad9b7b972c1db42166ca5fa71ffd29a99514f2e79241b",
+      "sha256": "05289300c5a2ee64d57d05404d74164b08a0b718477fc1463a2ad0d17813829b",
       "mode": "644"
     },
     {
