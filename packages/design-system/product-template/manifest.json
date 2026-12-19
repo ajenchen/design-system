@@ -190,7 +190,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/references/edit.md",
-      "sha256": "09562f583da632b6397988ab1ea944d17bee18ac7a857ab16cefbee81c2534d0",
+      "sha256": "4ba7bad87a0f37528e647600f1571860b723d38fc78b93f81cb5522570a937f2",
       "mode": "644"
     },
     {
@@ -780,7 +780,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/references/edit.md",
-      "sha256": "09562f583da632b6397988ab1ea944d17bee18ac7a857ab16cefbee81c2534d0",
+      "sha256": "4ba7bad87a0f37528e647600f1571860b723d38fc78b93f81cb5522570a937f2",
       "mode": "644"
     },
     {
@@ -1445,7 +1445,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "e608cba47a83ce32cf516ad03cd2473aa8cc03b20f0a36417032b155fc690a8f",
+      "sha256": "cc118236834b330e0708e1daff9352065a1da3d4f241fded0c9df4de90561717",
       "mode": "644"
     },
     {

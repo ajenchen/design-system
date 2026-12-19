@@ -61,7 +61,7 @@
   - 驗證（2026-12 把字型、字卡、轉場、動態也放進風格的那一次，BL-216）：範例風格照原本寫死的值補齊；不開瀏覽器的逐格比對（React 伺服器端算出的畫面結構與每一個 inline style）範例故事 3676 格、9:16 範例 654 格跟改之前 0 格不同；每一個新欄位改一個值，畫面都會變（`scripts/tests/test_story_engine.mjs`）。真瀏覽器逐像素的 golden test 由設計系統 repo 的 CI 跑（`golden_check.sh`）。
 - **`brand`**（故事檔的欄位）：片尾的品牌設定。拍片的人決定要不要換；產品的預設值寫在產品 repo 的 `docs/film/product-facts.md`。範例故事的值是佔位（Acme），正式的片一定要換成產品自己的。
   - `name`：片尾的品牌名稱。
-  - `wordWidth`：品牌名稱在 116px、粗體下的寬度。設成 `null` 會在瀏覽器裡自動量，換名稱時就這樣設。
+  - `wordWidth`：品牌名稱用風格的 `type.brandWord`（字型、字級、字重、字距）、在 1080 短邊下的寬度；引擎照輸出的短邊等比縮放。設成 `null` 會在瀏覽器裡自動量，換名稱或改了風格的 `brandWord` 時就這樣設。
   - `tagline`：片尾的副標，分成前半句和強調的字。
   - `logo`：`null` 是範例故事的佔位標誌（`ui/primitives.tsx`，不是任何產品的 logo）；正式的片填 `cap/out` 底下的產品 logo 圖檔路徑，例如 `'brand/logo.svg'`。
   - `accent`：tagline 強調字的漸層，加上 logo 底下的光暈顏色。換 logo 時要一起換。
