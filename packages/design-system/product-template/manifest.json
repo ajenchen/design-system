@@ -80,7 +80,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/assets/engine/src/Film.tsx",
-      "sha256": "e82521adef365b0bcb20d059b67adb81d1f3d3550786408fcf443143cf36e274",
+      "sha256": "23474989e5810716436209d97e37b780f579a84c851a1ce9b33783dad2c0f1b2",
       "mode": "644"
     },
     {
@@ -105,7 +105,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/assets/engine/src/core/style.ts",
-      "sha256": "59bcd21cdf73f47bce13eb72ba799590fea4e150c978c088f59b912ad2332c68",
+      "sha256": "fdea2196d755520c379341f8993527c4937f99bf0b018ff80b59f604d7acd544",
       "mode": "644"
     },
     {
@@ -135,7 +135,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/assets/engine/src/style/example.ts",
-      "sha256": "9f0a42a970f2cb2adacf702ff1f8bd39eb847636ddd3e478316678d4023285ac",
+      "sha256": "e26f67aa43b9b0e45fef8310db52c5ba50b82bb99dd3b69b7b246f035388c422",
       "mode": "644"
     },
     {
@@ -670,7 +670,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/assets/engine/src/Film.tsx",
-      "sha256": "e82521adef365b0bcb20d059b67adb81d1f3d3550786408fcf443143cf36e274",
+      "sha256": "23474989e5810716436209d97e37b780f579a84c851a1ce9b33783dad2c0f1b2",
       "mode": "644"
     },
     {
@@ -695,7 +695,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/assets/engine/src/core/style.ts",
-      "sha256": "59bcd21cdf73f47bce13eb72ba799590fea4e150c978c088f59b912ad2332c68",
+      "sha256": "fdea2196d755520c379341f8993527c4937f99bf0b018ff80b59f604d7acd544",
       "mode": "644"
     },
     {
@@ -725,7 +725,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/assets/engine/src/style/example.ts",
-      "sha256": "9f0a42a970f2cb2adacf702ff1f8bd39eb847636ddd3e478316678d4023285ac",
+      "sha256": "e26f67aa43b9b0e45fef8310db52c5ba50b82bb99dd3b69b7b246f035388c422",
       "mode": "644"
     },
     {
@@ -1445,7 +1445,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "cd1b27eb9658b98d7a8155ece7c2da2de874400f5a74c598b6be3849bd77e8d8",
+      "sha256": "3a2849d9cee80e3d04821e778daa580b78bb4bde2098a3b619938096e32fb6c9",
       "mode": "644"
     },
     {
