@@ -1350,7 +1350,7 @@
     },
     {
       "path": "docs/01-first-time-setup.md",
-      "sha256": "677222014d16b23025a0b2d24665f8b2e44a3867cbb2c7eb39836461d34ce6a5",
+      "sha256": "f25d28490e0626d0659e9241857e8ebc46699568df364c52928bb42d77caec24",
       "mode": "644"
     },
     {
@@ -1370,7 +1370,7 @@
     },
     {
       "path": "docs/05-troubleshooting.md",
-      "sha256": "649f4a061d89d617871aec441b3a8adbf78a5f7993bf921198bbe3c78f43e2ca",
+      "sha256": "af69a66a9fe6dec6e8e91a000884aaf52e9b4a821554427e28f019672617628b",
       "mode": "644"
     },
     {

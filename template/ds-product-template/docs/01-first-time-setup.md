@@ -71,14 +71,18 @@ server, or no remote yet), including a network that reaches only an `http://` np
   failures are named `ui-geometry-<rule>`). It takes the first browser it finds: the Playwright
   Chromium pinned by `package-lock.json` that setup installed (from the Playwright CDN, or from
   `"playwrightBrowserMirror"` when declared), then an installed Google Chrome or Microsoft Edge on that machine
-  (not the pinned revision), and prints which one and its version. The Playwright browser does not come from the npm mirror. With
+  (not the pinned revision), and prints which one and its version. Before measuring with an installed Chrome / Edge it
+  opens a small control page with the same browser and options and prints whether it rendered (`對照頁:` line); if it
+  does not, that browser counts as unusable on this machine. The Playwright browser does not come from the npm mirror. With
   `"closedNetwork": true` and no `"playwrightBrowserMirror"` in `governance/npm-registry.json` (README "Company
   npm registry mirror"), nothing the repository arranges provides a browser: `governance:check` lists `GOV-A11Y-COVERAGE-001`,
-  and on a machine without Chrome or Edge `audit:a11y` prints one `沒量到:` line naming the declaration, checks the four rules that need no browser
+  and on a machine without a usable Chrome or Edge `audit:a11y` prints one `沒量到:` line naming the declaration (and the control-page
+  failure, if any), checks the four rules that need no browser
   (`html-has-lang`, `html-lang-valid`, `document-title`, `meta-viewport` on each built `dist/index.html`) and
   does not fail the chain for the missing browser. Every other check still fails on errors. Without that
-  declaration a missing browser fails `audit:a11y` (`INSTRUMENT-FAIL`) when neither the pinned one nor Chrome /
-  Edge is found: an unmeasured run is never read as a pass.
+  declaration a missing browser fails `audit:a11y` (`INSTRUMENT-FAIL`) when neither the pinned one nor a usable Chrome /
+  Edge is found: an unmeasured run is never read as a pass. When the control page renders but an app page does not,
+  `audit:a11y` fails (`INSTRUMENT-FAIL`) with or without the declaration — that is not a limit of the environment.
 - **Upgrades.** There is no automatic upgrade merge request outside GitHub (`sync-design-system.yml` runs only
   there). Run `npm run sync-all -- --apply --to X.Y.Z` on a branch and open the merge request yourself; from
   0.1.0-beta.164 an upgrade needs only the npm registry (docs/04-ds-upgrade.md, "Networks that reach only npm").
