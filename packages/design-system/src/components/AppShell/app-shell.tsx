@@ -127,12 +127,7 @@ export interface AppShellAsideProps {
    * 同 SheetHeader / DialogHeader 的 `actions`)。只傳按鈕,標題列的控件一律 `size="sm"`、預設 `variant="text"`。
    */
   actions?: React.ReactNode
-  /**
-   * 標題的下限(px;2026-12-19,BL-710 第三輪):空間不足時標題先縮到這個寬,再窄才輪到右側操作被擠。照 `action-bar.spec.md`「搜尋框 / 標題」下限列
-   *「DS 元件裡的標題列把下限開成參數」(同 Calendar 的 `titleMinWidth`)。省略 = 由 `widthRange.min` 推導:面板最窄時扣掉標頭左右內距、
-   * 標題到操作的間距與右側整組(操作 + 分隔線 + ×)剩下的寬,最多 160(算式 `app-shell.spec.md`「Aside 標頭」)—— 面板在 widthRange 裡任一寬,× 都在面板內。
-   * 自訂時自己保證「下限 + 間距 + 右側整組 + 左右內距 ≤ 面板最窄寬」,否則窄面板會把 × 擠出去。
-   */
+  /** 標題的下限(px;BL-710):空間不足時標題先縮到這個寬,再窄才輪到右側操作被擠(`action-bar.spec.md`「搜尋框 / 標題」下限列;同 Calendar 的 `titleMinWidth`)。省略 = 由 `widthRange.min` 推導,面板在 widthRange 裡任一寬 × 都在面板內;算式與自訂時要自己保證的條件住 `app-shell.spec.md`「Aside 標頭」。 */
   titleMinWidth?: number
   /** Children content */ children: React.ReactNode
   /** 選填的底部區(2026-12-01,BL-147;`app-shell.spec.md`「Aside body padding」同一條 Pattern B):放在捲動區之外、不跟著捲(例:討論串的輸入盒);內容與內距由產品自帶。 */ footer?: React.ReactNode
@@ -174,12 +169,8 @@ function useAppShell(): AppShellContextValue {
 
 // ── 預設值(產品沒設時;「版面規則」§1)──────────────────────────────────────────
 
-/**
- * Menu 與 Right panel 沒設時共用的最小寬(px)。2026-05-21 起兩者參照同一個 240(來源與原話見 `../Sidebar/sidebar.spec.md`「尺寸規範」)。
- * 2026-11-13 前是 token `--sidebar-width-min`(由下方探針量實際值):只有本檔在讀、不隨密度變、產品不讀,
- * 不符合開 token 的條件(`../../tokens/token-system.spec.md` 第 0 題)→ 收回成常數,與 ASIDE_WIDTH_* 放在一起(同一個 240,畫面零差異)。
- * 2026-12-19 起值住 `../../lib/content-block-width.ts`:Columns 每一塊的下限也是它,兩個讀者必須一起變(BL-724;同一個 240,畫面零差異)。
- */
+/** Menu 與 Right panel 沒設時共用的最小寬(px),兩者同一個 240(來源與原話見 `../Sidebar/sidebar.spec.md`「尺寸規範」);2026-12-19 起值住 `../../lib/content-block-width.ts`(Columns 每一塊的下限也是它,兩個讀者必須一起變,BL-724)。
+ * 2026-11-13 前是 token `--sidebar-width-min`:只有本檔在讀、不隨密度變、產品不讀,不符合開 token 的條件(`../../tokens/token-system.spec.md` 第 0 題)→ 收回成常數(畫面零差異)。 */
 const PANEL_WIDTH_MIN_DEFAULT = CONTENT_BLOCK_WIDTH_MIN
 /** Right panel 預設初始 / 最大寬(沿用 2026-10-14 前的 ASIDE_WIDTH_DEFAULT / MAX;最小寬預設 = 上面的 PANEL_WIDTH_MIN_DEFAULT)。 */
 const ASIDE_WIDTH_DEFAULT = 320
@@ -699,8 +690,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] overflow-hidden after:pointer-events-none after:col-start-1 after:row-start-2 after:z-[1] has-[>main:focus-visible]:after:focus-ring-inset" style={{ minWidth: mainMinWidth }} data-app-shell-main-column="">
         {header && (
           // Header 在 main column 內(非 main descendant;`<div>` 不 scope out banner)。整頁只有一個 banner = 頁頂那一條(app-shell.spec.md「A11y landmark」):
-          // primary-sidebar 這條就是頁頂 → 原生 banner;primary-header 頁頂是 globalHeader → 這條裡的 ChromeHeader role="none"(2026-12-12 前兩條都是 banner,稽核 M-01)
-          // data-app-shell-header = 頁首欄的記號(不帶樣式):產品端 audit:a11y 的 UI 幾何量測靠它找到這一欄裡的頁首、量總高 = --chrome-header-height(BL-710;記號清單住 header-canonical.spec.md「7. Element contract」)
+          // primary-sidebar 這條就是頁頂 → 原生 banner;primary-header 頁頂是 globalHeader → 這條裡的 ChromeHeader role="none"(2026-12-12 前兩條都是 banner,稽核 M-01);data-app-shell-header = 頁首欄的記號(不帶樣式):產品端 audit:a11y 的 UI 幾何量測靠它量總高 = --chrome-header-height(BL-710;記號清單住 header-canonical.spec.md「7. Element contract」)
           <div className="col-start-1 row-start-1" data-app-shell-header="page">{layout === 'primary-header' ? <ChromeHeaderDefaultRoleContext.Provider value="none">{header}</ChromeHeaderDefaultRoleContext.Provider> : header}</div>
         )}
         <main
