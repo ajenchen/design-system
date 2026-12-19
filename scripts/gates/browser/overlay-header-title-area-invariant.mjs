@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceHeader 「佔位 = 標題一行高(`CHROME_UNBOUNDED_SLOT` 把 × 縮成標題行高、`[data-dismiss]` 靠上),小標、說明出現與否都不移動;沒有小標時 × 中線 = 標題中線」 sha:7d0866eb7567
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceHeader 「選填,放標題上方;一行(截斷規則同標題);`text-caption font-medium text-fg-secondary`(12px / 500)」 sha:7d0866eb7567
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceHeader 「佔位 = 標題一行高(`CHROME_UNBOUNDED_SLOT` 把 × 縮成標題行高、`[data-dismiss]` 靠上),小標、說明出現與否都不移動;沒有小標時 × 中線 = 標題中線」 sha:7a98f6f9e589
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceHeader 「選填,放標題上方;一行(截斷規則同標題);`text-caption font-medium text-fg-secondary`(12px / 500)」 sha:7a98f6f9e589
+ * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 把第一行中線原則收成 element-anatomy.spec.md 一份正本;本段原句不動,只在× 那一條的句尾多一句指向正本與本元件的錨線值:「× 的錨線 = 標題一行 `--surface-chrome-slot-h`;原則正本(含兩個例外、程式兩層寫法)= `../element-anatomy/element-anatomy.spec.md`」「第一行中線」;本檔宣告實作的句子一字未改,判定不用改(本檔逐字引用的那句未改)
  * @gate-contract
  *   保證: 浮層標題區(SurfaceHeader)照 `patterns/overlay-surface/overlay-surface.spec.md`「SurfaceHeader」的結構:
  *         (1) **×** 固定在 header 頂部、佔位 = 標題一行高 —— × 中線離 header 內容區上緣 = 標題行高 / 2;

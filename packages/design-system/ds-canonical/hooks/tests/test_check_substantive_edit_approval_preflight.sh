@@ -2224,6 +2224,75 @@ for case_line in \
   fi
 done
 
+# 18z. 2026-12-18(包 consentappr;cronconsent / consentlist 補掃):列舉 / 待決清單 / 發問被當成核准。
+#   改前紅面:把 lib 換回改前版本重跑本節,「→ 擋」各格全紅;對照組(真的直答、真的多目標指示)改前改後都放行。
+Z_OP='className="bg-red-500"'
+z_case() { # <name> <exit> <decision> <reasonCode|''> <user message>...
+  local name="$1" ex="$2" decision="$3" reason="$4"; shift 4
+  local tx="$TMP_DIR/z-$PASS-$FAIL.jsonl"
+  build_transcript "$tx" "$@"
+  run_evidence "Edit" "$T_BTN" "$tx" "$Z_OP"
+  expect_evidence_decision "$name" "$ex" "$decision" "$reason"
+}
+# ② 頓號「、」是並列、不是說完一句:開頭的「好的、」「沒問題、」不是整包授權;直答字後面接「、」也只是被列舉的一項。
+z_case "18z1. 「好的、壞的範例各一個」→ 不是整包授權 → 擋" 2 blocked "" "好的、壞的範例各一個"
+z_case "18z2. 「沒問題、有問題兩種回饋訊息的文案先列出來」→ 不是整包授權 → 擋" 2 blocked "" "沒問題、有問題兩種回饋訊息的文案先列出來"
+z_case "18z3. 點名 + 「好、壞的範例」(直答字後接頓號)→ 擋" 2 blocked "" "Button 好、壞的範例各一個"
+z_case "18z4. 點名 + 「沒問題、有問題兩種」→ 擋" 2 blocked "" "Button 沒問題、有問題兩種回饋文案"
+z_case "18z5. 點名 + 「行、列兩種排法」→ 擋" 2 blocked "" "button 行、列兩種排法"
+z_case "18z6. 對照:「可以」→ 整包授權照舊" 0 approved USER_BLANKET_DELEGATION "可以"
+z_case "18z7. 對照:「好的」→ 整包授權照舊" 0 approved USER_BLANKET_DELEGATION "好的"
+z_case "18z8. 對照:「可以，照你建議開工」→ 整包授權照舊" 0 approved USER_BLANKET_DELEGATION "可以，照你建議開工"
+z_case "18z9. 對照:「好的，照做」→ 整包授權照舊" 0 approved USER_BLANKET_DELEGATION "好的，照做"
+z_case "18z10. 對照:點名 + 句尾「可以」→ 直答照舊" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 照乙,可以"
+z_case "18z11. 對照:列舉的最後一項才是直答(「和 Tabs、Card 都照乙」)→ 直答照舊" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 和 Tabs、Card 都照乙"
+# ① 整則訊息在列待決清單(待決 / 需要我拍板 / 待我拍板 / 還在想 / 把…記進 backlog / 列成清單),或同一句是「A、不 A」並列的比較問
+#   → 點到的改動是等決定的項目、或是在問,不是核准。真的多目標指示(「Button 改成紅色、Tabs 改成藍色」)與做完再記照舊放行。
+z_case "18z20. 「需要我拍板的:Button 改成紅色,…」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "需要我拍板的:Button 改成紅色,Tabs 間距,視覺基準圖"
+z_case "18z21. 「待我拍板的項目:」條列 → 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "待我拍板的項目:
+1. Button 改成紅色
+2. Tabs 間距"
+z_case "18z22. 「目前清單上有 Button 改成紅色…三件，還在想」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "目前清單上有 Button 改成紅色、Tabs 間距、視覺基準圖三件，還在想"
+z_case "18z23. 「先把待決的 Button 改成紅色…記進 backlog 就好」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "先把待決的 Button 改成紅色、Tabs 間距記進 backlog 就好"
+z_case "18z24. 「Button 改成紅色的話，可以、不可以各有什麼影響」→ 是發問 → 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色的話，可以、不可以各有什麼影響"
+z_case "18z25. 「把 Button 改成紅色記進 backlog 就好」(沒有待決二字)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "把 Button 改成紅色記進 backlog 就好"
+z_case "18z26. 「Button 改成紅色、Tabs 改成藍色，先列成清單」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色、Tabs 改成藍色，先列成清單"
+z_case "18z27. 開頭「好的，」但整則在要待決清單 → 不是整包授權 → 擋" 2 blocked "" "好的，需要我拍板的先列出來"
+z_case "18z28. 開頭「可以,」但整則是「可以,不可以各有什麼影響」→ 不是整包授權 → 擋" 2 blocked "" "可以,不可以各有什麼影響"
+z_case "18z29. 對照:「Button 改成紅色」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色"
+z_case "18z30. 對照:真的多目標指示「Button 改成紅色、Tabs 改成藍色」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色、Tabs 改成藍色"
+z_case "18z31. 對照:「可以，Button 改成紅色」→ 照舊放行" 0 approved "" "可以，Button 改成紅色"
+z_case "18z32. 對照:做完再記「先把 Button 改成紅色，再記進 backlog」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "先把 Button 改成紅色，再記進 backlog"
+z_case "18z33. 對照:「這個不需要我拍板，Button 改成紅色」(否定的框語 = 交給 AI)→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "這個不需要我拍板，Button 改成紅色"
+z_case "18z34. 對照:已擋的「待決清單:Button 照乙、Tabs 照甲」→ 照舊擋" 2 blocked "" "待決清單:Button 照乙、Tabs 照甲"
+# 同族補修(M10 同族全修):連寫的「A 不 A」在句尾是問句;比較問那一句沒點名對象 = 在問前面那件事;沒有「把」的「<改動>記進清單」也是框語。
+z_case "18z40. 「Button 改成紅色好不好」(句尾連寫 A 不 A)→ 是發問 → 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色好不好"
+z_case "18z41. 「Button 改成紅色對不對啊」(後面接語氣詞)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色對不對啊"
+z_case "18z42. 「Button 改成紅色，是不是」(子句尾)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色，是不是"
+z_case "18z43. 對照:句中的「好不好看」不是句尾問 → 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色好不好看"
+z_case "18z44. 對照:已擋的「Button 照乙。測試先跑好不好」→ 照舊擋(句尾問不得拿掉句中唯一的「不」)" 2 blocked "" "Button 照乙。測試先跑好不好"
+z_case "18z45. 「Button 改成紅色⏎可以、不可以各有什麼影響」(比較問沒點名 = 在問前面那件事)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色
+可以、不可以各有什麼影響"
+z_case "18z46. 「Button 改成紅色。可以、不可以各有什麼影響」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色。可以、不可以各有什麼影響"
+z_case "18z47. 「Button 改成紅色記進清單」(沒有「把」)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色記進清單"
+z_case "18z48. 「Button 改成紅色記進 backlog 即可」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色記進 backlog 即可"
+z_case "18z49. 對照:做完再記「Button 改成紅色，然後記進 backlog」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色，然後記進 backlog"
+z_case "18z50. 對照:「Button 改成紅色並記進清單」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色並記進清單"
+z_case "18z51. 對照:「Button 改成紅色，改完記進清單」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色，改完記進清單"
+# 第三輪:點名子句那一路跟 isQuestionSentence 同一套問句記號(句尾嗎 / 疑問詞 / 句中 V 不 V);只剩追問字的子句問的是前面那件事;
+#   被「問我 / 不管 / 無論」帶著的 V 不 V 與「哪裡 … 都」全稱不算問句。
+z_case "18z60. 「Button 改成紅色可以嗎」→ 是發問 → 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色可以嗎"
+z_case "18z61. 「Button 改成紅色如何」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色如何"
+z_case "18z62. 「Button 改成紅色有沒有問題」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色有沒有問題"
+z_case "18z63. 「Button 是不是改成紅色比較好」(句中 V 不 V)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 是不是改成紅色比較好"
+z_case "18z64. 「Button 改成紅色，可以嗎」(逗號後只剩追問字)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色，可以嗎"
+z_case "18z65. 「Button 改成紅色。可以嗎？」(另起一句的追問)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色。可以嗎？"
+z_case "18z66. 對照:「Button 改成紅色吧」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色吧"
+z_case "18z67. 對照:「不管是不是預設，Button 改成紅色」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "不管是不是預設，Button 改成紅色"
+z_case "18z68. 對照:「Button 改成紅色，不要問我要不要」→ 放行(上一輪誤擋，修回基底)" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色，不要問我要不要"
+z_case "18z69. 對照:「Button 哪裡用到都改成紅色」(全稱)→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 哪裡用到都改成紅色"
+z_case "18z70. 對照:「無論 Button 是不是預設都改成紅色」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "無論 Button 是不是預設都改成紅色"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

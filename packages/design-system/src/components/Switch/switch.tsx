@@ -188,7 +188,8 @@ const Switch = React.forwardRef<
     const effectiveReadOnly = readOnly || resolvedMode === 'readonly'
     // mode='disabled' 直傳(無 Field ctx 的 cell 場景)必須落到真 disabled chrome(同 Checkbox 2026-06-12 修)
     const effectiveDisabled = disabled || resolvedMode === 'disabled'
-    // readonly 灰框 size:走 SSOT resolver(傳了 fallback 'md':prop > Field 明確指定的 size > 'md',不接表格尺寸;field-context.ts useResolvedFieldSize)
+    // readonly 灰框 size:走 SSOT resolver(傳了 fallback 'md':prop > Field 明確指定的 size > 所在區域的預設尺寸(PopoverBody / PopoverFooter 給 sm)> 'md',
+    // 不接表格尺寸;field-context.ts useResolvedFieldSize,順序住 field-controls.spec.md「Field context cascade」表 size 列)
     const resolvedBoxSize = useResolvedFieldSize(size ?? undefined, 'md') as 'sm' | 'md' | 'lg'
     const insideField = fieldCtx?.hasFieldWrapper === true
     // 「沒有框的值」記號只給直接放在 Field 裡的開關。當 InlineEdit 的檢視委派(renderRead,例:editable={false} 鎖定的布林值)時,
@@ -370,7 +371,7 @@ const Switch = React.forwardRef<
 
     // 有 label → 包 <label> + codified 樣式 = 一列設定列(item anatomy:[content: 標題 + 說明] [suffix: 開關])
     // Switch 慣例：label 在左、switch 在列尾（對齊 iOS / Polaris / Material 標準;2026-10-21 S1 甲)
-    // label 行第一行對齊 switch 中線：容器用 items-start + switch 包 h-[1lh] flex-center
+    // label 行第一行對齊 switch 中線：容器用 items-start + switch 包一行高格子(line-slot,styles/base.css)
     // 整列 `flex`(不是 inline-flex):撐滿父層 → 開關在列尾、點列上任何地方都切換(S1 甲「整列可點」),
     // 父層若是 items-start 的 flex 欄,要讓這一列撐開(switch.spec.md「label / description 整合」)。
     // 單行列高 = 欄位高(2026-10-27 Q6 甲):上下內距 = fieldRowPaddingY,與 SelectionItem(Checkbox / Radio 選項列)同一個公式。
@@ -425,8 +426,9 @@ const Switch = React.forwardRef<
             </span>
           )}
         </span>
-        {/* @row-slot-handcraft-allow: Field 控件的 1lh 首行對齊 wrapper(selection-control 家族 Checkbox/RadioGroup 同構),非 row item slot,不消費 MenuItem */}
-        <span className="h-[1lh] flex items-center shrink-0">
+        {/* 一行高格子(styles/base.css `line-slot`,element-anatomy.spec.md「第一行中線」)+ 不縮:開關對標籤第一行中線。
+            @row-slot-handcraft-allow: Field 控件的第一行對齊格(開關只對第一行;Checkbox / Radio 經 SelectionItem 跟前綴同一條線),不是清單列的前綴 / 列尾,不消費 ItemPrefix */}
+        <span className="line-slot shrink-0">
           {rootEl}
         </span>
       </label>

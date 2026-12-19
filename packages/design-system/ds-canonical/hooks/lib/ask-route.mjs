@@ -13,14 +13,20 @@
 //      同處 questionMarkers / aNotAQuestions / consentPhrases 用來判問句與「講發版閘本身」的句子。
 // 可以送到 user 面前的 = ② ∪ ③ 的 gate 名。讀不到任何一處 = 儀器失效:命令列結束碼 66,呼叫端擋下,不得當成通過。
 //
+// 產品取捨的 scope(productScopes)另要「DS 查過:<spec 檔>:<行>」(0.1.0-beta.168,BL-605):同句同段列出查過、確認沒有答案的
+// owner spec,每一筆都要是 repo 裡真的 *.spec.md、行號在檔內(dsCheckProblem);沒寫或指不到 = 沒先查 DS 既有正本就丟給 user
+//(M23 / propose-options Q0)。錨例:0.1.0-beta.168 協調者兩次把 dialog.spec.md「並存」遮罩那句、toast.spec.md 早有答案的題目
+// 丟給 user 拍板,user 2026-12-16 原話「真的超級不懂你一直問我這個蠢問題的root cause是什麼，而且這是 bug 吧？」。
+// 只驗「列了、指得到」,不驗那幾行是不是真的沒答案(那要讀懂規格,AI 仍要做)。
+//
 // 判定照交接參考實作 askroute.py 的 draft-check(2026-11-20,含兩面對照與 46 則真實回覆盤點)逐條移植;已知漏網句型
 // 記在交接 ASKFIX-MATCH-AID。這是字串比對輔助,不是語意判斷。
 //
 // 用法:node ask-route.mjs --root <repo>            回覆從 stdin;印一行 JSON。0 通過 / 2 有問題 / 66 量不到 / 64 用法錯
 //       node ask-route.mjs --root <repo> --ssot     印讀到的集合與出處
 //       --user-text-env <變數名>(可省)= 本回合 user 原話(從該環境變數讀),只給「小標題在複述 user 的問題」那條判定用(BL-330)
-import { readFileSync, realpathSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { humanOnlyAuthorityScopes } from './approval-evidence.mjs'
 import { headExcludes, narrowHeadExcludes } from './request-exclusion.mjs'
@@ -151,6 +157,69 @@ function citesSsot(text, ssot) {
   return [...(text || '').matchAll(/AGENTS\.md:(\d+)/g)].some((match) => ssot.refLines.has(Number(match[1])))
 }
 
+// ───────────── 產品取捨題要先查 DS 既有正本 ─────────────
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0 「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」 sha:a0e3b522f6a1
+// @implements-reviewed 2026-12-17: 這段只把「機械面」那句指向本檔的路徑寫法從 `hooks/lib/ask-route.mjs` 改成「同目錄 `lib/ask-route.mjs`」(925e8edd7,懸空引用修正;技能會出貨到使用端、不能留 canonical hook 前綴),「DS 查過:<spec 檔>:<行>」的要求與 dsCheckProblem 的判法(列了、檔與行指得到)沒變,判定不用改
+const DS_CHECK_RE = /DS\s*查過\s*[:：]([^\n]*)/g
+const SPEC_REF_RE = /([\w./@-]*?[\w-]+\.spec\.md)\s*(?:[:：]\s*L?|\s+L)(\d+)/g
+const SPEC_SEARCH_ROOTS = ['packages/design-system/src', 'packages/design-system/ds-canonical']
+const specIndexCache = new Map()
+
+function specIndex(root) {
+  if (specIndexCache.has(root)) return specIndexCache.get(root)
+  const byName = new Map()
+  const walk = (dir) => {
+    let entries
+    try {
+      entries = readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else if (entry.name.endsWith('.spec.md')) byName.set(entry.name, [...(byName.get(entry.name) ?? []), full])
+    }
+  }
+  for (const rel of SPEC_SEARCH_ROOTS) walk(join(root, rel))
+  specIndexCache.set(root, byName)
+  return byName
+}
+
+function resolveSpec(root, ref) {
+  for (const candidate of [join(root, ref), ...SPEC_SEARCH_ROOTS.map((rel) => join(root, rel, ref))]) {
+    try {
+      if (existsSync(candidate) && statSync(candidate).isFile()) return candidate
+    } catch {
+      // 讀不到當成指不到
+    }
+  }
+  const hits = (specIndex(root).get(basename(ref)) ?? []).filter((full) => full.endsWith(ref.replace(/^\.?\//, '')))
+  return hits.length === 1 ? hits[0] : null
+}
+
+/** 這段文字的「DS 查過:」交代是否成立;成立回 null,不成立回原因(給 why)。純讀檔,不判那幾行的意思。 */
+export function dsCheckProblem(text, root) {
+  const refs = [...(text || '').matchAll(DS_CHECK_RE)].flatMap((match) => [...match[1].matchAll(SPEC_REF_RE)])
+  if (!refs.length) {
+    return '屬產品取捨(product-ui-ux-decision)的題目,同句同段沒寫「DS 查過:<spec 檔>:<行>」—— 問 user 之前先 grep DS 既有正本'
+      + '(M23「DS 內既有 canonical 優先」/ propose-options 技能 Q0);查到答案就照它做、不問,查過真的沒有才列出查過的 owner spec 再問'
+  }
+  const bad = []
+  for (const [, ref, lineText] of refs) {
+    const file = resolveSpec(root, ref)
+    const lineNo = Number(lineText)
+    if (!file) {
+      bad.push(`${ref} 找不到(或同名不只一個,要寫 repo 路徑)`)
+      continue
+    }
+    const total = readFileSync(file, 'utf8').split('\n').length
+    if (!(lineNo >= 1 && lineNo <= total)) bad.push(`${ref}:${lineNo} 超出檔案(共 ${total} 行)`)
+  }
+  return bad.length ? `「DS 查過:」列的規格指不到:${bad.join(';')}` : null
+}
+
 // ───────────── 寬判定:這段文字是不是把事送到 user 面前 ─────────────
 // kind:'view' = 只是請 user 看 / 過目,'decide' = 請 user 決定 / 動手;null = 依命中字結尾判。
 const U = '(?:user|你)'
@@ -163,7 +232,7 @@ const ASK_RES = [
   // 「給 user 看」是給 user 讀(每則回覆都是),不是請 user 決定;「給 user 拍板 / 決定」才算
   ['給user決定', new RegExp(`給\\s*${U}\\s*(?:決定|拍板|裁決|定奪|點頭|選|挑|確認|核准|同意)`, 'g'), 'decide'],
   ['請/問user', /(?:請|問)\s*user(?![A-Za-z_-])/g, 'decide'],
-  // 「等你」後面緊接 user 自己發起的動作(問 / 提醒 / 催 / 糾正 …)= 在講「等到你 X 才 Y」(2026-12-15 BL-NEW-2 第 6 例,協調者回覆
+  // 「等你」後面緊接 user 自己發起的動作(問 / 提醒 / 催 / 糾正 …)= 在講「等到你 X 才 Y」(2026-12-15 BL-570 第 6 例,協調者回覆
   // 「結果我是等你問一件才補一件，各包也各自長出類似的機制。」),不是請 user 決定;等你 決定 / 回覆 / 確認 / 說 … 照擋(Test 167)。
   ['要你/請你/等你/麻煩你', /要你(?!們)|請你|等你(?!\s*(?:問|追問|提醒|催|糾正|抓到|抓|指出|發現))|麻煩你|煩請你/g, 'decide'],
   ['跟我說/回我', /跟我說|跟我講|告訴我要不要|讓我知道|(?<![傳寄送帶拿套改退轉收找換放搬得])回我(?!們)(?:一聲|一句|一下)?|你看要不要|你如果要|你同意的話|你回[「『]/g, 'decide'],
@@ -186,12 +255,12 @@ const ASK_RES = [
   ['英文請求', /\b(?:I need (?:you|from you)|one thing I need|please (?:confirm|decide|choose|approve|tell me|let me know|reply|pick)|let me know|your call|up to you|do you want me to|should I\b|shall I\b|can you (?:confirm|decide|tell|approve))/gi, 'decide'],
 ]
 // 否定 / 過去式 / 描述某句看起來像請求:排除詞要**緊貼**命中處才不算(中間只准夾下列填充字),夾了別的字 = 轉回請求、照擋(fail-closed)。
-// 判法與 M12 共用 lib/request-exclusion.mjs headExcludes(2026-12-15 BL-NEW-2 → 0.1.0-beta.167;M37 一份判準兩處消費)。
+// 判法與 M12 共用 lib/request-exclusion.mjs headExcludes(2026-12-15 BL-570 → 0.1.0-beta.167;M37 一份判準兩處消費)。
 // 改前是「排除詞在命中處前 6 字(描述類 8 字)內就放行」:實跑放過「這不是催促而是請你決定」「不過請你決定」「之前跑過的測試請你決定要不要留」
 // 這類真請求(test_stop_self_audit.sh Test 167)。填充字清單來自判定表與對話紀錄盤點實證(同檔 Test 167 註解),不是「哪些字算轉回」的白名單。
 // 判之前先把問句記號拿掉(A 不 A、「是否」、SSOT 的 aNotAQuestions)。
 // 「不得」整個當否定詞(規格核對 2026-12-16:M13 恢復擋下後,test_stop_self_audit.sh Test 134「規則:不得請你在自己的終端機跑…」
-// 被擋 ——「得」不是填充字,BL-NEW-2 收緊後就不算緊貼;降成提醒那段期間沒人看見)。同族「不可 / 不許 / 禁止 / 嚴禁」
+// 被擋 ——「得」不是填充字,BL-570 收緊後就不算緊貼;降成提醒那段期間沒人看見)。同族「不可 / 不許 / 禁止 / 嚴禁」
 // 對話紀錄 15,720 段回覆裡 0 次緊貼請求,照 fail-closed 不加。
 // 只有單獨的「不得」才是否定(同日第二輪):巴不得 / 恨不得 / 少不得 / 免不得 / 說不得 / 怪不得是想要或免不了,不得不 / 不得已是只好 ——
 // 都是真請求,照擋(Test 168)。雙重否定「不得不 / 不能不 / 不可不」後面那個「不」也不算否定(改前就放過「不得不請你決定」)。
@@ -340,7 +409,7 @@ const NOUN_PHRASE_AFTER_RE = /^[^,，。;；:：!！?？\n|]{0,14}?的(?:事|事
 // 片語後面要接述語(一律 / 都 / 要 / 會 / 用 / 附 …),接選項(「要你決定的事，A 還是 B」)不算
 const NOUN_PHRASE_PREDICATE_RE = /^(?:一律|一樣|都|也|要|會|就|才|必須|須|得|應|該|放|寫|列|附|用|照|不|沒|只|先|另|由|在)/
 const NOUN_PHRASE_LEAD_RE = /^(?:[\s*_`|]*|.*(?:和|與|及|或))$/
-// 2026-12-15(BL-NEW-2,0.1.0-beta.167)名詞片語另兩種不是請求的位置(協調者回覆逐字,Test 167):
+// 2026-12-15(BL-570,0.1.0-beta.167)名詞片語另兩種不是請求的位置(協調者回覆逐字,Test 167):
 //   ④ 條件子句裡的片語、後一個子句講它「會」怎樣 = 描述機制行為:「如果差異裡冒出任何要你看或要你決定的項目，它會停下來列給你。」
 //      後一個子句沒有「會」(「如果有要你決定的項目，就列在下面。」= 指給 user 看要決定的東西)照擋。
 //   ⑤ 片語是「算不算 / 是不是 / 屬不屬於」分類問句的類別、中間沒有「你」= 在講要查的題目:
@@ -379,8 +448,8 @@ export function askSpans(text, ssot, options = {}) {
     }
     if (phrase) {
       const lead = text.slice(clauseStart, pos)
-      if (CONDITIONAL_LEAD_RE.test(lead) && CONSEQUENCE_WILL_RE.test(text.slice(clauseEnd, b))) return true  // BL-NEW-2 ④
-      if (CLASSIFY_QUESTION_RE.test(lead)) return true  // BL-NEW-2 ⑤
+      if (CONDITIONAL_LEAD_RE.test(lead) && CONSEQUENCE_WILL_RE.test(text.slice(clauseEnd, b))) return true  // BL-570 ④
+      if (CLASSIFY_QUESTION_RE.test(lead)) return true  // BL-570 ⑤
     }
     if (DESC_GATE_RE.test(sentence)) return true
     const phrases = ssot?.consentPhrases?.length ? ssot.consentPhrases : ['發版']
@@ -401,7 +470,7 @@ export function askSpans(text, ssot, options = {}) {
         pre = pre.slice(last.index + last[0].length)
       }
       pre = neutralizeQuestions(pre, ssot).replace(COORDINATED_HIT_TAIL, '')
-      if (negationExcludes(pre) || pastExcludes(pre) || COMPLETED_RE.test(pre) || RETRACT_RE.test(pre) || narrowHeadExcludes(pre)) continue  // BL-NEW-2
+      if (negationExcludes(pre) || pastExcludes(pre) || COMPLETED_RE.test(pre) || RETRACT_RE.test(pre) || narrowHeadExcludes(pre)) continue  // BL-570
       if (described(start)) continue
       out.push({ start, end, name, word: match[0], kind: kind || (VIEW_VERB_RE.test(match[0]) ? 'view' : 'decide') })
     }
@@ -444,6 +513,7 @@ export function draftProblems(draft, ssot, options = {}) {
       const marks = markers(sentence)
       if (!spans.length && !marks.length) continue
       let ok = false
+      let dsWhy = null
       const why = []
       for (const unit of [sentence, paragraph]) {
         const { good, bad } = scopeTokens(unit, ssot)
@@ -455,10 +525,15 @@ export function draftProblems(draft, ssot, options = {}) {
           ssot.releaseGates.some((gate) => unit.includes(gate)) || unit.includes('release-workflow.json')
           || [...unit.matchAll(/AGENTS\.md:(\d+)/g)].some((match) => ssot.refLines.has(Number(match[1]))))
         if ((good.length || releaseOk) && citesSsot(unit, ssot)) {
+          if (ssot.root && good.some((scope) => ssot.productScopes.includes(scope))) {
+            dsWhy = dsCheckProblem(unit, ssot.root)
+            if (dsWhy) continue
+          }
           ok = true
           break
         }
       }
+      if (!ok && dsWhy && !why.length) why.push(dsWhy)
       if (marks.length && !ok && !why.length) {
         why.push(`有 [交user:…] 標記,但同句同段沒有出處(要指到 ${POLICY_ANCHOR} / approval-evidence.mjs / release-workflow.json)`)
       }

@@ -69,17 +69,74 @@ function toolResultText(content) {
 // 放大視窗不放寬任何判準,只是把判準本來就該讀到的輸入還原;檔案本來就整份讀進記憶體,額外成本只有解析。
 const TRANSCRIPT_PARSE_WINDOWS = [4, 16, 64, 256].map((mib) => mib * 1024 * 1024)
 
+// 送進模型的那則 prompt 由誰送(BL-NEW cronconsent,2026-12-18):Claude Code 在每一筆 prompt 紀錄上寫來源欄位。
+// 對照(本機紀錄實測,2.1.33x–2.1.347):user 打的 = turnOrigin "human"(桌面 promptSource "sdk"、CLI "typed" / "queued",
+// origin.kind "human")。確認不了(unlabeled):`claude -p` / Agent SDK 送的 prompt = turnOrigin "sdk" —— 呼叫的可能是 user,也可能是
+// 代理(2026-12-18 規格核對 r1 必修 2:本機兩批 turnOrigin "sdk" 都是代理跑的 `claude -p`,session 205ad1f5 與量具 3256d4c3),
+// 欄位分不出是誰 → userVoiceText 與 _turn_boundary.sh 照舊收(核准閘不變),發版同意的來源核對不收。不是 user 打的:排程觸發
+// (turnOrigin "scheduled"、promptSource "system"、wakeupSource、isMeta)、別的 session / 代理(turnOrigin "peer"、origin.kind "peer")、
+// 背景工作通知(turnOrigin "task_notification"、origin.kind "task-notification")、宿主合成的提醒(turnOrigin "host_synthetic")、
+// 壓縮摘要(isCompactSummary / isVisibleInTranscriptOnly;摘要的 turnOrigin 沿用被摘要那一回合,可能是 "human")。
+// turnOrigin 是白名單:新出現的來源值一律不算 user(寧可少認,不可把機器送的字認成 user 說的)。
+const HUMAN_TURN_ORIGINS = new Set(['human'])
+const UNCONFIRMED_TURN_ORIGINS = new Set(['sdk'])
+
+/**
+ * 這筆紀錄的來源判定(唯一住所;userVoiceText、發版同意的來源核對、merge-point 的原話核對都經這一支)。
+ * 回傳 { origin: 'user' | 'not-user' | 'unlabeled', reason }:
+ *   user      = 來源欄位寫明是 user 打的(turnOrigin human,或 origin.kind human);
+ *   not-user  = 來源欄位寫明不是(見上方對照),或根本不是 user 角色的紀錄;
+ *   unlabeled = 沒有任何來源欄位(舊版紀錄、子代理派工單),或來源欄位分不出是誰(turnOrigin sdk):呼叫端自己決定要不要收 ——
+ *               userVoiceText 照舊收(再過內文判斷);發版同意的來源核對不收(量不到就不算 user)。
+ */
+export function promptRecordOrigin(record) {
+  if (!record || typeof record !== 'object') return { origin: 'not-user', reason: '不是一筆紀錄' }
+  const attachment = record.type === 'attachment' ? record.attachment : null
+  if (attachment) {
+    if (attachment.type !== 'queued_command') return { origin: 'not-user', reason: `附件 ${attachment.type}` }
+    if (attachment.commandMode !== 'prompt') return { origin: 'not-user', reason: `排隊的 ${attachment.commandMode}` }
+    if (attachment.isMeta === true) return { origin: 'not-user', reason: '排隊的系統注入(isMeta)' }
+    if (attachment.origin?.kind !== 'human') return { origin: 'not-user', reason: `排隊訊息 origin.kind=${attachment.origin?.kind ?? '無'}` }
+    return { origin: 'user', reason: 'AI 忙時 user 送來的訊息(queued_command,origin.kind=human)' }
+  }
+  // 紀錄型別不是 user 的(例:api-request-blob = API 請求的重放副本,message.role 也是 user,內容夾帶更早的訊息、注入與壓縮摘要)
+  // 不是 user 打的那一則(_turn_boundary.sh 同一條;2026-12-18 本機 27 份紀錄實測 1032 筆 / 份)。沒有 type 的是呼叫端只傳 message。
+  if (typeof record.type === 'string' && record.type !== 'user') return { origin: 'not-user', reason: `紀錄型別 ${record.type}` }
+  const message = record.message || record
+  if (message?.role !== 'user') return { origin: 'not-user', reason: '不是 user 角色的紀錄' }
+  // 順序只影響 reason 寫哪一條(結果都是 not-user):先寫最能說明來源的那一條
+  if (record.isCompactSummary === true || record.isVisibleInTranscriptOnly === true) return { origin: 'not-user', reason: '對話壓縮摘要' }
+  if (typeof record.wakeupSource === 'string') return { origin: 'not-user', reason: `排程觸發(wakeupSource=${record.wakeupSource})` }
+  if (typeof record.turnOrigin === 'string' && !HUMAN_TURN_ORIGINS.has(record.turnOrigin) && !UNCONFIRMED_TURN_ORIGINS.has(record.turnOrigin)) {
+    return { origin: 'not-user', reason: `turnOrigin=${record.turnOrigin}` }
+  }
+  if (record.origin && typeof record.origin === 'object' && record.origin.kind !== 'human') {
+    return { origin: 'not-user', reason: `origin.kind=${record.origin.kind ?? '無'}` }
+  }
+  if (record.promptSource === 'system') return { origin: 'not-user', reason: '系統送出的 prompt(promptSource=system)' }
+  if (record.isMeta === true) return { origin: 'not-user', reason: '系統注入(isMeta)' }
+  if (typeof record.sourceToolUseID === 'string') return { origin: 'not-user', reason: '掛在工具呼叫上的注入' }
+  if (UNCONFIRMED_TURN_ORIGINS.has(record.turnOrigin)) {
+    return { origin: 'unlabeled', reason: `turnOrigin=${record.turnOrigin}(claude -p / SDK 送的,分不出是 user 還是代理)` }
+  }
+  if (typeof record.turnOrigin === 'string') return { origin: 'user', reason: `turnOrigin=${record.turnOrigin}` }
+  if (record.origin?.kind === 'human') return { origin: 'user', reason: 'origin.kind=human' }
+  return { origin: 'unlabeled', reason: '紀錄沒有來源欄位(舊版紀錄或子代理派工單)' }
+}
+
 /**
  * 這筆 transcript record 是不是**使用者本人說的話**;是就回傳那段文字,不是就回空字串。
  * 唯一住所(M17):本檔的解析視窗、主迴圈,以及 scripts/run-provider-hook.mjs 的 transcript 錨點
  * (N47 ⑤,2026-10-07)都呼叫這一支。role=user 不等於使用者:工具結果、harness 背景通知、
- * skill / reference 注入的 meta 紀錄、壓縮摘要都是 role=user 卻不是使用者說的話
- * (2026-09-02 / 09-12 錨例見下方主迴圈;M36(a):AI 轉述永遠不是 user 權威)。
+ * skill / reference 注入的 meta 紀錄、壓縮摘要、排程觸發的 prompt 都是 role=user 卻不是使用者說的話
+ * (2026-09-02 / 09-12 錨例見下方主迴圈;2026-12-18 排程提示含「發版」被記成發版同意;M36(a):AI 轉述永遠不是 user 權威)。
+ * 來源欄位的判定在 promptRecordOrigin(上方);沒有來源欄位的舊紀錄照內文判。
  */
 export function userVoiceText(record) {
+  if (promptRecordOrigin(record).origin === 'not-user') return ''
   const message = record?.message || record
   const text = message?.role === 'user'
-    ? (record?.isMeta === true || typeof record?.sourceToolUseID === 'string' ? '' : textContent(message.content).trim())
+    ? textContent(message.content).trim()
     : queuedHumanPromptText(record)
   if (!text) return ''
   if (/^\[SYSTEM NOTIFICATION\b/u.test(text) || text.includes('<task-notification>')) return ''
@@ -1106,14 +1163,60 @@ function messageSentences(value) {
     .filter(Boolean)
 }
 
-// 句子層級的問句(問號、句尾嗎 / 呢、是否 / 要不要 這類選擇問)
-function isQuestionSentence(sentence) {
+// 「A、不 A」並列再問影響 / 差別 / 哪個 = 在問、不是在答(2026-12-18,包 consentappr):
+// 「Button 改成紅色的話，可以、不可以各有什麼影響」同一句的「改成紅色」先前被判成點名 + 決定動詞而核准;
+// 開頭的「可以,不可以各有什麼影響」也被當成整包授權。只收**有分隔**(、 , / 或 還是)的並列,而且同一句還要有比較 / 影響類發問字;
+// 連寫的「好不好」「要不要」屬 QUESTION_A_NOT_A / TARGET_BINARY_QUESTION_PATTERNS 那一族,不在這裡改判。
+const A_OR_NOT_A_JUXTAPOSITION_PATTERN = /(可以|好|行|要|對|是|能|會|該|用|改|做|有)\s*(?:[、,/]|或是|或|還是)\s*(?:不|沒|没|別)\s*\1/u
+const COMPARISON_ASK_PATTERN = /(?:影響|差別|差異|區別|不同|優缺點|利弊|好處|壞處|哪(?:個|一個|種|樣|邊)|比較|分別|各有|各自)/u
+function sentenceAsksAOrNotA(sentence) {
+  const text = normalizedUnicodeText(sentence)
+  return A_OR_NOT_A_JUXTAPOSITION_PATTERN.test(text) && COMPARISON_ASK_PATTERN.test(text)
+}
+
+// 被「問我 / 不要問 / 不管 / 無論」帶著的 V 不 V、是否、疑問詞 = 轉述或讓步,不是在問(2026-12-18,包 consentappr 第三輪):
+// 「不管是不是預設，Button 改成紅色」「Button 改成紅色，不要問我要不要」。「哪裡 / 什麼 / 怎麼 … 都 / 也」是全稱
+//(「哪裡用到都改」「怎麼改都行」),也不是在問。只給下面新加的問句記號用(句中 / 句尾的 V 不 V、點名子句那一路):
+// 既有的問句記號(sentenceHasQuestionMarker)照原文判,不因這裡拿掉字而放寬。
+const EMBEDDED_QUESTION_PATTERNS = [
+  /(?:不管|無論|无论|不論|不论|管他|問我|问我|(?:不要|不用|不必|別|别|無需|无需|勿|免)\s*[問问])[^,，。.;；!！?？\n]{0,12}?(?:是不是|有沒有|有没有|會不會|会不会|能不能|要不要|可不可以|可以不可以|好不好|行不行|對不對|对不对|該不該|该不该|需不需要|是否|怎麼|怎么|如何|哪(?:個|个|一個|一个|種|种|裡|里|邊|边)|什麼|什么|為什麼|为什么)/gu,
+  /(?:哪(?:個|个|一個|一个|種|种|裡|里|邊|边)|什麼|什么|怎麼|怎么)[^,，。.;；!！?？\n]{0,12}?(?:都|也)/gu,
+]
+function withoutEmbeddedQuestions(text) {
+  return EMBEDDED_QUESTION_PATTERNS.reduce((value, pattern) => value.replace(pattern, ' '), normalizedUnicodeText(text))
+}
+
+// 連寫的「A 不 A」放在句尾(或子句尾、後面只接語氣詞)= 問句(2026-12-18,包 consentappr 同族補修):
+// 「Button 改成紅色好不好」「…對不對啊」沒打問號,先前點名子句照判核准。
+const TRAILING_A_NOT_A_QUESTION_PATTERN = /(?:好不好|可不可以|可以不可以|要不要|行不行|對不對|对不对|是不是)\s*(?:啊|呀|吧|呢|嘛|啦|喔|哦|噢)?\s*(?=$|[,，、。.!！?？;；~～…])/u
+function sentenceEndsWithANotAQuestion(sentence) {
+  return TRAILING_A_NOT_A_QUESTION_PATTERN.test(withoutEmbeddedQuestions(sentence))
+}
+// 句中的 V 不 V(是不是 / 有沒有 / 會不會 / 能不能 / 要不要 / 可不可以 …)= 問句(第三輪):「Button 是不是改成紅色比較好」
+//「Button 改成紅色有沒有問題」。「好不好看」這類形容詞的「好不好」不收(只收句尾那一型)。
+const MID_V_NOT_V_QUESTION_PATTERN = /(?:是不是|有沒有|有没有|會不會|会不会|能不能|要不要|可不可以|該不該|该不该|需不需要)/u
+function sentenceHasVNotVQuestion(sentence) {
+  return MID_V_NOT_V_QUESTION_PATTERN.test(withoutEmbeddedQuestions(sentence))
+}
+
+// 有問句記號的句子(問號、句尾嗎 / 呢、疑問詞、是否 / 要不要 這類選擇問、「A、不 A」並列的比較問)
+function sentenceHasQuestionMarker(sentence) {
   return /[?？]\s*$/u.test(sentence)
     || /(?:嗎|吗|呢)\s*[~～!.。]*\s*$/u.test(sentence)
     || /(?:為什麼|为什么|為何|为何|怎麼|怎么|如何|哪(?:個|个|一個|一个|種|种|裡|里|邊|边)|何必|何不|幹嘛|干嘛|對吧|对吧|是吧|好嗎|好吗)/u.test(sentence)
     || matchesAny(TARGET_BINARY_QUESTION_PATTERNS, sentence)
     || matchesAny(TARGET_DISCUSSION_PATTERNS, sentence)
+    || sentenceAsksAOrNotA(sentence)
 }
+
+// 句子層級的問句 = 有問句記號,或有(不是被帶著的)V 不 V —— 句尾連寫或句中
+function isQuestionSentence(sentence) {
+  return sentenceHasQuestionMarker(sentence) || sentenceEndsWithANotAQuestion(sentence) || sentenceHasVNotVQuestion(sentence)
+}
+
+// 只剩追問字、沒有自己主題的問句(「可以嗎?」「如何」「這樣好嗎」「你覺得呢」「有沒有問題」;第三輪):
+// 問的是前面那件事。整則訊息層級判(messageAsksAboutPrecedingChange),同一句逗號後面的、另起一句或換行的都算。
+const BARE_FOLLOW_UP_QUESTION_PATTERN = /^(?:那|那麼|那么|所以)?\s*(?:你|妳|您)?\s*(?:覺得|觉得|看)?\s*(?:這樣|这样|這個|这个|如此|這麼做|这么做|這麼改|这么改)?\s*(?:(?:可以|可行|行|好|OK|沒問題|没问题|對|对|合適|合适|妥當|妥当)\s*(?:嗎|吗|嘛|呢|不)|如何|怎麼樣|怎么样|好不好|可不可以|可以不可以|行不行|對不對|对不对|是不是|有沒有問題|有没有问题|呢)\s*(?:啊|呀|吧|呢|嘛|啦|喔|哦)?\s*[,，;；?？!！。.~～…]*$/iu
 
 // 明確表示還沒決定的字眼:另一句出現也使整則不算同意(「好的。我再考慮一下。」)。
 // 「建議 / 可能 / 如果」這類常見於描述別的事,只在同意句本身出現才算(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS)。
@@ -1121,6 +1224,35 @@ const MESSAGE_HESITATION_PATTERNS = [
   /(?:考慮|猶豫|思考|未決定|尚未決定|還沒決定|還未決定|暫定|再想想|想一下|不確定|先別|先等等)/u,
   /\b(?:still\s+considering|considering|thinking\s+about|not\s+sure|undecided|tentative|hold\s+on)\b/iu,
 ]
+
+// 在列待決、還沒決定的框語(2026-12-18,包 consentappr;cronconsent / consentlist 補掃):整則訊息出現這類字,
+// 裡面點到的改動是「被列出來等決定的項目」,不是 user 的決定 ——「需要我拍板的:Button 改成紅色,Tabs 間距,視覺基準圖」
+// 「待我拍板的項目:1. Button 改成紅色」「目前清單上有 Button 改成紅色、Tabs 間距三件，還在想」
+// 「先把待決的 Button 改成紅色、Tabs 間距記進 backlog 就好」先前 target 一對上就判核准。
+// 不照搬發版那支「清單中間的項不算」:那會把「Button 改成紅色、Tabs 改成藍色」這種真的多目標指示擋掉;這裡認的是框語,不是列舉形狀。
+// 只收最明確的說法,各條分界:
+//   - 前面是否定的不算(「不需要我拍板」「不必待我決定」= 把決定交給 AI;「沒有待決的了」);
+//   - 「還在想」主詞是你 / 妳 / 您(「你還在想什麼」= 在催 AI)不算,「還在想辦法」不算;
+//   - 「記進清單 / backlog」(有沒有「把」都算:「把 Button 改成紅色記進 backlog」「Button 改成紅色記進清單」「…記進 backlog 即可」;
+//     沒有「把」那一型 2026-12-18 同族補修加入)。做完(或邊做)再記不算:同一個子句裡「記進」前面出現過
+//     再 / 然後 / 之後 / 接著 / 並 / 同時 / 順便 / 改完 / 做完 / 修完,或緊接在 後 / 完 / 好 / 且 / 也 後面 ——
+//     「先把 Button 改成紅色，再記進 backlog」「Button 改成紅色，然後把這件事記進 backlog」「把 Button 改成紅色並記進清單」
+//     「Button 改成紅色，改完記進清單」照舊放行。分界:跨逗號的「Button 改成紅色，記進清單」(記進前面沒有這些字)算框語;
+//     原本「把 … 記進」那一條原樣保留:它只看緊貼「記進」前面的字,「把 Button 並排間距記進 backlog」這類新條放行的它照擋,
+//     兩條並存才不會放寬既有擋下的情況;
+//   - 「列成清單」同上,前面緊接 再 / 然後 / 後 / 完 / 好 的(「改完列成清單給我」)不算;
+//   - 「先列出來」「等我決定」不收(字面分不開「先列出來再改」「Button 照乙,Tabs 等我決定」這類真的有決定的說法)。
+const PENDING_DECISION_FRAME_PATTERNS = [
+  /(?<!(?:沒有|沒|没|無|无|不再)\s*)(?:待決|待决|未決|未决)/u,
+  /(?<!(?:不|無|无|毋|免|別|别|勿|不用|不必|無需|无需|無須|无须|毋須|毋须|不要)\s*)(?:需要|待)\s*(?:我|使用者|user)\s*(?:來|来|去)?\s*(?:拍板|決定|决定|定奪|定夺|裁示)/iu,
+  /(?<!(?:你|妳|您)\s*)還在\s*(?:想(?!辦法|办法)|考慮|考虑|思考|猶豫|犹豫|評估|评估)/u,
+  /(?<!(?:再|然後|然后|之後|之后|接著|接着|後|后|完)\s*)把[^,，。.;；!！?？\n]{0,48}?(?<!(?:再|然後|然后|之後|之后|接著|接着|後|后|完|好|並|并|且|同時|同时|順便|顺便|也)\s*)(?:記進|记进|記到|记到|記入|记入|記在|记在|列進|列进|列入|放進|放进|加進|加进|加到|丟進|丢进)\s*(?:待辦)?\s*(?:清單|清单|backlog|待辦|待办|追蹤|追踪)/iu,
+  /(?<!(?:再|然後|然后|之後|之后|接著|接着|並|并|同時|同时|順便|顺便|[改做修弄處处]完)[^,，。.;；!！?？\n]{0,48})(?<!(?:後|后|完|好|且|也)\s*)(?:記進|记进|記到|记到|記入|记入|記在|记在|列進|列进|列入|放進|放进|加進|加进|加到|丟進|丢进)\s*(?:待辦)?\s*(?:清單|清单|backlog|待辦|待办|追蹤|追踪)/iu,
+  /(?<!(?:再|然後|然后|之後|之后|接著|接着|後|后|完|好)\s*)列成\s*(?:一張|一份)?\s*(?:清單|清单)/u,
+]
+function messageFramesPendingDecision(text) {
+  return matchesAny(PENDING_DECISION_FRAME_PATTERNS, normalizedUnicodeText(text))
+}
 
 // BL-274 規格核對 M2(2026-12-06):直答這一路的整則訊息檢查(見上方說明)。先拿掉不是否定的固定詞(沒問題 / 不錯 / 非常 /
 // 未來 / 「不要改壞」這類叮嚀 / 「不用等我同意」),問句裡再拿掉「A 不 A」問法本身,剩下的字只要有任一條就整則不算。
@@ -1139,7 +1271,9 @@ const MESSAGE_BLOCKS_DIRECT_ANSWER_PATTERNS = [
 function messageBlocksDirectAnswer(message) {
   return messageSentences(message).some((sentence) => {
     let text = withoutNoWaitClauses(withoutAcceptancePhrases(sentence)).replace(DIRECT_ANSWER_BENIGN_PHRASES, ' ')
-    if (isQuestionSentence(sentence)) text = text.replace(QUESTION_A_NOT_A, ' ')
+    // 豁免「A 不 A」問法本身只看問句記號(sentenceHasQuestionMarker):只因句尾連寫「好不好」才算問句的那一型不豁免 ——
+    // 豁免了,句子裡唯一的「不」被拿掉,改前會擋的「Button 照乙。測試先跑好不好」反而放行(實測;只准收緊,2026-12-18)。
+    if (sentenceHasQuestionMarker(sentence)) text = text.replace(QUESTION_A_NOT_A, ' ')
     return matchesAny(MESSAGE_BLOCKS_DIRECT_ANSWER_PATTERNS, text) || matchesAny(MESSAGE_HESITATION_PATTERNS, text)
   })
 }
@@ -1160,14 +1294,17 @@ const REPORTED_SPEECH_PATTERN = /(?:你|妳|您|他|她|它|他們|她们|他们
 const NO_NEED_TO_CHANGE_PATTERN = /(?:不用|不必|不需要|無需|免)\s*(?:再)?\s*(?:改|修改|變更|動|做|調整)/u
 
 // 直答。每個 token 前面四個字內有否定(不 / 別 / 沒 / 勿 / 未 / 非 / not)就不算(「不要照乙」「別用 A」)。
+// 頓號「、」不算 token 說完(2026-12-18,與 LEADING_BARE_APPROVAL_PATTERN 同一條):token 後面緊接「、」= 它是被列舉的一項
+// (「Button 好、壞的範例各一個」「Button 沒問題、有問題兩種回饋文案」「button 行、列兩種排法」先前都判成同意)。
+// 只拿掉結尾那一側的「、」;token 前面的「、」(列舉的最後一項是直答)不動。
 const DIRECT_ANSWER_PATTERNS = [
-  /可以(?=$|[\s,、。.!~;:)）]|啊|喔|哦|呀|吧|啦)/gu,
-  /(?:^|[\s,、:;(（]|很|那|就)好(?:的|啊|喔|哦|呀|吧|啦)?(?=$|[\s,、。.!~;:)）])/gu,
-  /(?:^|[\s,、:;]|都|也)行(?=$|[\s,、。.!~;:)）]|啊|吧)/gu,
-  /沒問題|没问题/gu,
-  /同意(?!嗎|吗|與否|与否|書|书)/gu,
-  /(?:照|選|用|採用|採|就|走)\s*(?:方案|選項|option)?\s*(?:[甲乙丙丁戊己]|[A-H](?![A-Za-z])|[一二三四五六](?![個个次些點点下起樣样直定般])|[1-6](?!\d))\s*(?:案|號|号|方案|版)?(?=$|[\s,、。.!~;:)）]|一起|的|做|改|來|来|吧|進|进|處理|处理|實作|实作|落地|即可|就好|就可以)/giu,
-  /照做|照辦|照办|就這樣做|就这样做|就這樣|就这样|照這樣|照这样/gu,
+  /可以(?=$|[\s,。.!~;:)）]|啊|喔|哦|呀|吧|啦)/gu,
+  /(?:^|[\s,、:;(（]|很|那|就)好(?:的|啊|喔|哦|呀|吧|啦)?(?=$|[\s,。.!~;:)）])/gu,
+  /(?:^|[\s,、:;]|都|也)行(?=$|[\s,。.!~;:)）]|啊|吧)/gu,
+  /(?:沒問題|没问题)(?!\s*、)/gu,
+  /同意(?!嗎|吗|與否|与否|書|书|\s*、)/gu,
+  /(?:照|選|用|採用|採|就|走)\s*(?:方案|選項|option)?\s*(?:[甲乙丙丁戊己]|[A-H](?![A-Za-z])|[一二三四五六](?![個个次些點点下起樣样直定般])|[1-6](?!\d))\s*(?:案|號|号|方案|版)?(?=$|[\s,。.!~;:)）]|一起|的|做|改|來|来|吧|進|进|處理|处理|實作|实作|落地|即可|就好|就可以)/giu,
+  /(?:照做|照辦|照办|就這樣做|就这样做|就這樣|就这样|照這樣|照这样)(?!\s*、)/gu,
   /\b(?:ok(?:ay)?|yes|yep|lgtm|approved?|go\s+ahead|do\s+it|sounds\s+good)\b/giu,
 ]
 const ANSWER_NEGATION_PREFIX = /[不沒没別别勿未非莫]|\b(?:not|no|don'?t|never)\s*$/iu
@@ -1181,7 +1318,7 @@ function sentenceHasDirectAnswer(sentence) {
       if (!ANSWER_NEGATION_PREFIX.test(prefix)) return true
     }
   }
-  return /照辦/u.test(text)
+  return /照辦(?!\s*、)/u.test(text)
 }
 
 // 同意句本身不得帶的東西:否定、「不用改」、問句、猶豫 / 條件、轉述別人、未決選擇
@@ -1197,10 +1334,24 @@ function sentenceCannotAuthorize(sentence) {
     || sentenceHasSeveralOptions(sentence)
 }
 
-// 整則訊息層級:轉述別人 / 明確猶豫 → 整則都不是 user 的決定
-function messageCannotAuthorize(normalized) {
+// 在問前面那件事(2026-12-18 包 consentappr 同族補修):
+// - 「A、不 A」並列的比較問那一句本身沒點名這個對象(檔名別名或 BL-NNN)——「Button 改成紅色⏎可以、不可以各有什麼影響」。
+//   點名對象的那一句由子句判斷擋下(clauseCannotAuthorizeProduct 的 sentenceAsksAOrNotA),不在這裡牽連整則;
+// - 有一個子句只剩追問字(BARE_FOLLOW_UP_QUESTION_PATTERN)——「Button 改成紅色，可以嗎」「Button 改成紅色。如何?」(第三輪)。
+// 用原訊息切句:換行也是句界。沒有對象可比(target 空)時任何一句命中都算。
+function messageAsksAboutPrecedingChange(message, target) {
+  return messageSentences(message).some((sentence) => sentenceAsksAOrNotA(sentence)
+    && !(target && (actionableTargetBinding(sentence, target) || backlogTargetBinding(sentence, target))))
+    || messageClauses(message).some((clause) => BARE_FOLLOW_UP_QUESTION_PATTERN.test(clause))
+}
+
+// 整則訊息層級:轉述別人 / 明確猶豫 / 在列待決清單 / 在問前面那件事的比較問 → 整則都不是 user 的決定
+function messageCannotAuthorize(message, target = null) {
+  const normalized = normalizeText(message)
   return matchesAny(NON_AUTHORITATIVE_UI_STATEMENT_PATTERNS, normalized)
     || matchesAny(MESSAGE_HESITATION_PATTERNS, normalized)
+    || messageFramesPendingDecision(normalized)
+    || messageAsksAboutPrecedingChange(message, target)
 }
 
 // 另一句是介面相關的問句 → 還有子題沒定(只用於「同意句本身沒有介面內容」的直答)
@@ -1300,7 +1451,7 @@ function sentenceCandidates(message, target, operationEvidenceSha256) {
     }
     if (blocked) continue
     // 同意:整句不得有否定 / 問句 / 猶豫 / 轉述 / 未決選擇;整則不得是轉述或明確猶豫。
-    if (sentenceCannotAuthorize(sentence) || messageCannotAuthorize(normalized) || messageBlocksDirectAnswer(message)) continue
+    if (sentenceCannotAuthorize(sentence) || messageCannotAuthorize(message, target) || messageBlocksDirectAnswer(message)) continue
     // 直答(點名 + 可以 / 照乙 …);只有 BL-NNN 點名的句子,介面字 + 決定動詞也算(檔名點名的那一型由子句迴圈判)。
     const directive = !aliasBinding && matchesAny(UI_DECISION_MARKERS, sentence) && matchesAny(UI_DIRECTIVE_PATTERNS, sentence)
     const directAnswer = sentenceHasDirectAnswer(sentence)
@@ -1328,9 +1479,16 @@ function targetDecision(message, target, operationEvidenceSha256 = '') {
   // BL-274(3):原本那一路(介面字 + 決定動詞)照改前對整則訊息判轉述與猶豫 / 條件;唯一放寬:**另一句**的「建議 / 提議」
   // 不再使同意句失效(BL-274 證據原例「…改成乙。這是你上一輪建議的版本」)。規格核對 M2 之後不再放寬別的字眼。
   const sentenceOf = (clause) => sentences.find((sentence) => sentence.includes(clause)) ?? clause
+  // 點名子句本身是問句 —— 跟 isQuestionSentence 同一套問句記號(第三輪:先前這一路只看「是否 / 要不要」與句尾問號,
+  //「Button 改成紅色可以嗎」「…如何」「…有沒有問題」「Button 是不是改成紅色比較好」都照判核准);
+  // 或同一句是「A、不 A」並列的比較問(sentenceAsksAOrNotA)、句尾是連寫的「A 不 A」(sentenceEndsWithANotAQuestion)
+  // → 這個子句是在問,不是決定(2026-12-18)。被「問我 / 不管 / 無論」帶著的 V 不 V 不算(withoutEmbeddedQuestions)。
   const clauseCannotAuthorizeProduct = (clause) => {
     const own = sentenceOf(clause)
-    return messageCannotAuthorize(normalized)
+    return messageCannotAuthorize(message, target)
+      || isQuestionSentence(withoutEmbeddedQuestions(clause).replace(/[,，;；、\s]+$/u, ''))
+      || sentenceAsksAOrNotA(own)
+      || sentenceEndsWithANotAQuestion(own)
       || matchesAny(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS, withoutAcceptancePhrases(own))
       || sentences.some((sentence) => sentence !== own
         && matchesAny(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS, withoutAcceptancePhrases(sentence).replaceAll(/建議|建议|提議|提议/gu, ' ')))
@@ -1581,10 +1739,10 @@ function dependentComponentBinding(normalized, target) {
 //(甲 / 乙、方案 A …)→ 不帶,要 user 再說一次。只講別的事(「CI 跑完了嗎?」)才不使它失效。
 const CARRY_CHANGE_OF_MIND_PATTERN = /(?:其實|其实|改成|改為|改为|換成|换成|換回|换回|改用|還是|还是|重新考慮|重新考虑)|\b(?:actually|instead|rather)\b/iu
 const CARRY_OPTION_MENTION_PATTERN = /[甲乙丙丁戊己]|(?:方案|選項|选项|option|照|選|选|用|採用|就|走)\s*(?:[A-H]|[1-6]|[一二三四五六])(?![A-Za-z0-9])/iu
-function carryBreaks(message) {
+function carryBreaks(message, target) {
   const normalized = normalizeText(message)
   return matchesAny(TARGETLESS_SCOPE_DENIAL_PATTERNS, withoutNoWaitClauses(normalized))
-    || messageCannotAuthorize(normalized)
+    || messageCannotAuthorize(message, target)
     || messageBlocksDirectAnswer(message)
     || CARRY_CHANGE_OF_MIND_PATTERN.test(normalized)
     || CARRY_OPTION_MENTION_PATTERN.test(normalizedUnicodeText(message))
@@ -1600,7 +1758,7 @@ function carriedBacklogApproval(userMessages, target, operationEvidenceSha256) {
       if (decision.kind !== 'approved') return null
       if (index < messages.length - 1 && String(decision.binding).startsWith('backlog:')) return decision
     }
-    if (carryBreaks(message)) return null
+    if (carryBreaks(message, target)) return null
   }
   return null
 }
@@ -1970,7 +2128,11 @@ const BLANKET_DELEGATION_PATTERNS = [
 // 錨:user 對兩個已提案、已逐題回答的 UI 改動說「照你建議開工，確保上述所有更動都有追根究柢的修…不要改壞任何原本好的地方…」,
 // 卻被 EXACT_UI_UX_TARGET_BINDING_MISSING 擋下:舊版「建議」二字命中 tentative、「開工」不在直答清單。
 // 不是放寬:問句、「是否 / 要不要」、「如果…就」等討論與猶豫語仍然照樣擋;泛用完成語(全部做完)也仍不在清單裡(Test 7d / 17 契約)。
-const LEADING_BARE_APPROVAL_PATTERN = /^(?:可以|好的|沒問題|就這樣做|照做|照辦(?:做|開工|進行|執行|處理|改)?)(?:$|[\s,，。!！、;;])/u
+// 頓號「、」不算說完(2026-12-18):頓號只連接並列的項目,後面一定接同一串的下一項 ——「好的、壞的範例各一個」
+// 「沒問題、有問題兩種回饋訊息的文案」的「好的 / 沒問題」是被列舉的詞,不是對 pending 提案的直答,先前卻判成整包授權
+// (USER_BLANKET_DELEGATION)。結尾字元集只拿掉「、」;逗號 / 句號 / 驚嘆號 / 分號 / 空白仍算說完一句
+// (「可以，照你建議開工」「好的，照做」照舊)。發版同意那一支同日同一條(scripts/lib/release-consent-language.mjs 第 7 步)。
+const LEADING_BARE_APPROVAL_PATTERN = /^(?:可以|好的|沒問題|就這樣做|照做|照辦(?:做|開工|進行|執行|處理|改)?)(?:$|[\s,，。!！;;])/u
 // 2026-08-12 勘誤:曾短暫加入「完成祈使句」型(把所有任務全部做完…),旋即被測試庫
 // Test 7d / Test 17 打回 —— 該測試契約是刻意防線:泛用完成語**不得**回溯授權任意 UI 修改
 //(無 pending 提案時它就是空白支票)。維持嚴格:UI 授權要嘛 exact target 綁定,要嘛
@@ -2030,9 +2192,13 @@ export function authorizationEvidence(transcriptPath, {
       }
     }
   }
+  // 整包授權同樣不收「在列待決清單」與「A、不 A」並列的比較問(2026-12-18;PENDING_DECISION_FRAME_PATTERNS / sentenceAsksAOrNotA):
+  // 「好的，需要我拍板的先列出來」「可以,不可以各有什麼影響」不是對 pending 提案說可以。
   if ((matchesAny(BLANKET_DELEGATION_PATTERNS, latestNormalized)
     || isLeadingBareApprovalDelegation(latestNormalized))
-    && !matchesAny(TARGET_DENIAL_PATTERNS, withoutNoWaitClauses(latestNormalized))) {
+    && !matchesAny(TARGET_DENIAL_PATTERNS, withoutNoWaitClauses(latestNormalized))
+    && !messageFramesPendingDecision(latestNormalized)
+    && !messageSentences(latestNormalized).some((sentence) => sentenceAsksAOrNotA(sentence))) {
     return {
       schemaVersion: 1,
       kind: 'latest-user-design-authorization',
@@ -2377,7 +2543,7 @@ function copyWrittenDirectories(segment, workingDirectories, isDirectory, home =
   const operands = []
   let followLinks = false
   for (const word of words.slice(1)) {
-    if (/^(?:-[A-Za-z]*[tT][A-Za-z]*|--target-directory(?:=.*)?|--no-target-directory)$/u.test(word)) return null
+    if (/^(?:-[A-Za-z]*[Tt][A-Za-z]*|--target-directory(?:=.*)?|--no-target-directory)$/u.test(word)) return null
     // 第一個路徑之後又出現選項(`rsync -a ../int/ ./ --exclude node_modules`):帶值選項的值會被當成最後一個
     // 路徑、目的地就認錯了(F3 核對必修:那兩格改後放行、改前擋)。讀不懂哪個字是目的地 → 回 null 交回保守判法。
     if (word.startsWith('-')) {

@@ -173,7 +173,9 @@ expect_silent "13. P4 nearmiss <LinkInput value={url}> → silent"
 # ── P6 overlay(.stories.tsx scope-gated;prod tsx 不攔)────────────────────────
 
 # 17. POSITIVE:story 用 Dialog overlay 無 defaultOpen → BLOCK
-run_hook "$STORY_TSX" '// @story-baseline: x.stories.tsx#Default\nexport const S = () => <DS.Dialog><DS.DialogContent>內容</DS.DialogContent></DS.Dialog>'
+# 標記要指到真的存在的範例(0.1.0-beta.168 BL-715 起驗目標;舊夾具 x.stories.tsx#Default 不存在、\n 是字面值黏在 export 名後面)
+run_hook "$STORY_TSX" '// @story-baseline: @qijenchen/design-system/components/Dialog/dialog.stories.tsx#Default
+export const S = () => <DS.Dialog><DS.DialogContent>內容</DS.DialogContent></DS.Dialog>'
 expect_block "17. P6 story <Dialog> 無 defaultOpen → BLOCK"
 
 # 18. NEGATIVE over-broad guard:同 overlay 在 prod .tsx(非 story)→ silent
@@ -181,7 +183,8 @@ run_hook "$PROD_TSX" 'export const S = () => <DS.Dialog><DS.DialogContent>內容
 expect_silent "18. P6 prod .tsx <Dialog>(非 story scope)→ silent"
 
 # 19. NEGATIVE:story Dialog 有 defaultOpen(canonical visual-snapshot 用法)→ silent
-run_hook "$STORY_TSX" '// @story-baseline: x.stories.tsx#Default\nexport const S = () => <DS.Dialog defaultOpen><DS.DialogContent>內容</DS.DialogContent></DS.Dialog>'
+run_hook "$STORY_TSX" '// @story-baseline: @qijenchen/design-system/components/Dialog/dialog.stories.tsx#Default
+export const S = () => <DS.Dialog defaultOpen><DS.DialogContent>內容</DS.DialogContent></DS.Dialog>'
 expect_silent "19. P6 nearmiss story <Dialog defaultOpen> → silent"
 
 # ── Edit field-path 契約(new_string 而非 content)────────────────────────────
@@ -273,13 +276,152 @@ expect_block "33. C18 {label} ({count}) 串接 → BLOCK"
 run_hook "$PROD_TSX" 'export const H = () => <span aria-label={`${label} (${count})`}>{label}</span>'
 expect_silent "34. C18 aria-label 括號形 → silent"
 
-# 35. C17 POSITIVE:vertical Separator 無 mx → BLOCK
+# 35–36. C17(BL-628):判的是「旁邊是不是按鈕」,不是「有沒有 mx-」。每一組都是兩面對照:
+#   同一個寫法只差在判準要看的那一件事,一面必擋、一面必放行(舊判準在 35b / 35c / 36 會判反)。
+# 35. 按鈕之間的 vertical Separator → BLOCK(action region 群組線唯一實作是 ButtonDivider)
 run_hook "$PROD_TSX" 'export const B = () => <><Button>A</Button><Separator orientation="vertical" className="h-6" /><Button>B</Button></>'
-expect_block "35. C17 vertical Separator 無 mx → BLOCK"
+expect_block "35. C17 按鈕之間的 vertical Separator → BLOCK" "旁邊是按鈕"
 
-# 36. C17 NEGATIVE:版面切分 Separator 自帶 mx- → silent(action region 群組線改用 ButtonDivider)
+# 35b. 同上但寫了 mx- → 仍 BLOCK(舊判準放行;action-bar.spec.md「分隔線幾何」不准用 Separator 畫群組線)
 run_hook "$PROD_TSX" 'export const B = () => <><Button>A</Button><Separator orientation="vertical" className="h-6 mx-1" /><Button>B</Button></>'
-expect_silent "36. C17 h-6 mx-1 canonical → silent"
+expect_block "35b. C17 按鈕之間寫了 mx- 也 BLOCK" "旁邊是按鈕"
+
+# 35c. 同一列的內容分組(DS「垂直」範例原樣:父層 gap、Separator 不帶 mx)→ silent(舊判準擋)
+run_hook "$PROD_TSX" 'export const M = () => (
+  <div className="flex h-4 items-center gap-2 text-caption text-fg-secondary">
+    <span>陳雅婷 更新於 2026/04/18</span>
+    <Separator orientation="vertical" />
+    <span>12 頁</span>
+  </div>
+)'
+expect_silent "35c. C17 同列 meta 分組不帶 mx → silent"
+
+# 35d. 同一個 meta 列,後面接條件渲染的按鈕 → BLOCK(與 35c 只差右鄰是不是按鈕)
+run_hook "$PROD_TSX" 'export const M = () => (
+  <div className="flex h-4 items-center gap-2">
+    <span>陳雅婷 更新於 2026/04/18</span>
+    <Separator orientation="vertical" />
+    {canEdit && <Button size="xs">編輯</Button>}
+  </div>
+)'
+expect_block "35d. C17 meta 列右鄰是條件按鈕 → BLOCK" "旁邊是按鈕"
+
+# 35e. 左鄰是條件渲染的 IconButton,中間隔一行 JSX 註解 → BLOCK
+run_hook "$PROD_TSX" 'export const M = () => (
+  <div className="flex items-center gap-2">
+    {canEdit && <IconButton icon={Pencil} aria-label="編輯" />}
+    {/* 作者資訊 */}
+    <Separator orientation="vertical" />
+    <span>陳雅婷</span>
+  </div>
+)'
+expect_block "35e. C17 左鄰是條件 IconButton(隔註解)→ BLOCK" "旁邊是按鈕"
+
+# 35g. 從別處 import 的 IconButton(被中和成 LOCAL_IconButton)緊鄰 → BLOCK(核對 r1 必修 2:名字曾被截成 LOCAL)
+run_hook "$PROD_TSX" "import { IconButton } from './icon-button'
+import { Separator } from '@qijenchen/design-system'
+export const M = () => (
+  <div className=\"flex items-center gap-2\">
+    <IconButton icon={Pencil} aria-label=\"編輯\" />
+    <Separator orientation=\"vertical\" />
+    <span>陳雅婷</span>
+  </div>
+)"
+expect_block "35g. C17 import 的 IconButton 緊鄰 → BLOCK" "旁邊是按鈕"
+
+# 35h. 同上但鄰居是 import 的作者標籤(LOCAL_AuthorChip)→ silent(與 35g 只差鄰居是不是按鈕)
+run_hook "$PROD_TSX" "import { AuthorChip } from './author-chip'
+import { Separator } from '@qijenchen/design-system'
+export const M = () => (
+  <div className=\"flex items-center gap-2\">
+    <AuthorChip name=\"陳雅婷\" />
+    <Separator orientation=\"vertical\" />
+    <span>更新於 2026/04/18</span>
+  </div>
+)"
+expect_silent "35h. C17 import 的非按鈕鄰居 → silent"
+
+# 35i. Separator 自己寫在條件式裡、外面是按鈕 → BLOCK(核對 r1 必修 3)
+run_hook "$PROD_TSX" 'export const B = () => <><Button>A</Button>{canEdit && <Separator orientation="vertical" />}{canEdit && <Button>B</Button>}</>'
+expect_block "35i. C17 條件式裡的 Separator 外鄰是按鈕 → BLOCK" "旁邊是按鈕"
+
+# 35j. 同上但外面是 meta 文字 → silent(與 35i 只差鄰居)
+run_hook "$PROD_TSX" 'export const M = () => <div className="flex h-4 items-center gap-2"><span>12 頁</span>{showSize && <Separator orientation="vertical" />}{showSize && <span>2.4 MB</span>}</div>'
+expect_silent "35j. C17 條件式裡的 Separator 外鄰是文字 → silent"
+
+# 35k. 文字以半形 ? 結尾、緊接 Separator、右鄰是按鈕 → BLOCK(核對 r2:? / : 是文字,不是條件式)
+run_hook "$PROD_TSX" 'export function HelpBar() {
+  return (
+    <div className="flex items-center gap-2">
+      Need help?
+      <Separator orientation="vertical" />
+      <Button variant="tertiary">聯絡客服</Button>
+    </div>
+  )
+}'
+expect_block "35k. C17 文字結尾 ? 後的 Separator 右鄰按鈕 → BLOCK" "旁邊是按鈕"
+
+# 35l. 同上但右鄰是文字 → silent(與 35k 只差鄰居)
+run_hook "$PROD_TSX" 'export function ShareMeta() {
+  return (
+    <div className="flex items-center gap-2">
+      Share:
+      <Separator orientation="vertical" />
+      <span>陳雅婷</span>
+    </div>
+  )
+}'
+expect_silent "35l. C17 文字結尾 : 後的 Separator 右鄰文字 → silent"
+
+# 35f. 水平 Separator 夾在按鈕之間 → silent(C17 只管 vertical)
+run_hook "$PROD_TSX" 'export const B = () => <><Button>A</Button><Separator orientation="horizontal" /><Button>B</Button></>'
+expect_silent "35f. C17 horizontal → silent"
+
+# 36. 豁免標記只管緊接的下一個 Separator:同檔第二條黏按鈕的線仍 BLOCK,而且指名第 7 行(舊判準整檔放行)
+run_hook "$PROD_TSX" 'export const T = () => (
+  <>
+    <Button>A</Button>
+    {/* @separator-geometry-ok: 舊工具列,下一版改 ButtonDivider */}
+    <Separator orientation="vertical" />
+    <Button>B</Button>
+    <Separator orientation="vertical" />
+    <Button>C</Button>
+  </>
+)'
+expect_block "36. C17 標記不放行同檔第二條 → BLOCK 指名第 7 行" "這次寫入的第 7 行"
+
+# 36b. 同上只留標記下面那一條 → silent(與 36 只差有沒有第二條)
+run_hook "$PROD_TSX" 'export const T = () => (
+  <>
+    <Button>A</Button>
+    {/* @separator-geometry-ok: 舊工具列,下一版改 ButtonDivider */}
+    <Separator orientation="vertical" />
+    <Button>B</Button>
+  </>
+)'
+expect_silent "36b. C17 標記管住緊接的那一條 → silent"
+
+# 36c. 標記理由空白 → 不算豁免,BLOCK(與 36b 只差理由)
+run_hook "$PROD_TSX" 'export const T = () => (
+  <>
+    <Button>A</Button>
+    {/* @separator-geometry-ok: */}
+    <Separator orientation="vertical" />
+    <Button>B</Button>
+  </>
+)'
+expect_block "36c. C17 標記沒寫理由 → BLOCK" "旁邊是按鈕"
+
+# 36d. 標記與 Separator 中間隔了別的標籤 → 不算豁免,BLOCK(與 36b 只差中間多一個 <Button>)
+run_hook "$PROD_TSX" 'export const T = () => (
+  <>
+    {/* @separator-geometry-ok: 舊工具列,下一版改 ButtonDivider */}
+    <Button>A</Button>
+    <Separator orientation="vertical" />
+    <Button>B</Button>
+  </>
+)'
+expect_block "36d. C17 標記與線之間隔了標籤 → BLOCK" "旁邊是按鈕"
 
 # 37. C20 POSITIVE:手刻 underline 連結字 → BLOCK
 run_hook "$PROD_TSX" 'export const D = () => <span className="text-primary underline">upload</span>'
@@ -556,6 +698,125 @@ if [ "$EXIT" = "2" ] && printf '%s' "$STDERR_TEXT" | python3 -c 'import sys; sys
 else
   echo "  FAIL  78. LC_ALL=C 下截斷含中文的違規片段 → 不是合法 UTF-8 或沒擋(exit=$EXIT)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 78"
 fi
+
+# ── 0.1.0-beta.168 eng32h(BL-712 / BL-654 / BL-689 / BL-713;下游 workspace ENG-32 回報)──
+# 每條兩面:違規那一筆紅、合法寫法不紅(M34 broad-vs-narrow)。
+# C17 擴:Tooltip 包著的按鈕、Separator 別名、orientation 寫成變數都算按鈕旁的直線;非按鈕(meta 列)與水平不算
+run_hook "$PROD_TSX" "import { Button, Separator, Tooltip } from '@qijenchen/design-system'
+export const T = () => <div className=\"flex items-center\"><Tooltip content=\"複製連結\"><Button iconOnly startIcon={Link} aria-label=\"複製連結\" /></Tooltip><Separator orientation=\"vertical\" /><Button>分享</Button></div>"
+expect_block "79a. C17 Tooltip 包著的按鈕旁 vertical Separator → BLOCK" 'ButtonDivider'
+run_hook "$PROD_TSX" "import { Button, Separator as Divider } from '@qijenchen/design-system'
+export const T = () => <div className=\"flex items-center\"><Button>編輯</Button><Divider orientation=\"vertical\" /><Button>刪除</Button></div>"
+expect_block "79b. C17 Separator as Divider 夾在按鈕間 → BLOCK" 'ButtonDivider'
+run_hook "$PROD_TSX" "import { Button, Separator } from '@qijenchen/design-system'
+export const T = ({ dir }) => <div className=\"flex items-center\"><Button>編輯</Button><Separator orientation={dir} /><Button>刪除</Button></div>"
+expect_block "79c. C17 orientation={變數} 夾在按鈕間 → BLOCK" 'ButtonDivider'
+run_hook "$PROD_TSX" "import { Separator, Tooltip } from '@qijenchen/design-system'
+export const T = () => <div className=\"flex items-center text-fg-muted\"><Tooltip content=\"建立時間\"><span>3 天前</span></Tooltip><Separator orientation=\"vertical\" /><span>王小明</span></div>"
+expect_silent "79d. C17 Tooltip 包著文字(meta 列)旁 vertical Separator → 不報"
+run_hook "$PROD_TSX" "import { Button, Separator } from '@qijenchen/design-system'
+export const T = () => <div><Button>編輯</Button><Separator orientation={\"horizontal\"} /><Button>刪除</Button></div>"
+expect_silent "79e. C17 orientation={\"horizontal\"} → 不報"
+# C24 反向清單(BL-689):所有 DS *Header(名單從 DS 原始碼現讀)的 actions 與子樹
+run_hook "$PROD_TSX" "import { SidebarHeader, Button } from '@qijenchen/design-system'
+export const S = () => <SidebarHeader><Button startIcon={Plus}>新增專案</Button></SidebarHeader>"
+expect_block "80a. C24 SidebarHeader 子樹的 Button 沒寫 size → BLOCK" 'header 內 field-height 控件'
+run_hook "$PROD_TSX" "import { DialogPaneHeader, Button } from '@qijenchen/design-system'
+export const S = () => <DialogPaneHeader title=\"篩選\" actions={<Button variant=\"text\">清除</Button>} />"
+expect_block "80b. C24 DialogPaneHeader actions 的 Button 沒寫 size → BLOCK" 'header 內 field-height 控件'
+run_hook "$PROD_TSX" "import { SidebarHeader, Button } from '@qijenchen/design-system'
+export const S = () => <><SidebarHeader><Button size=\"sm\" startIcon={Plus}>新增專案</Button></SidebarHeader><Button>外面的鈕</Button></>"
+expect_silent "80c. C24 header 內 size=sm、header 外預設 Button → 不報"
+# C25 擴:CheckboxItem / RadioItem / SubTrigger 列、列裡的 Button
+run_hook "$PROD_TSX" "import { DropdownMenu, DropdownMenuContent, DropdownMenuCheckboxItem, Switch } from '@qijenchen/design-system'
+export const M = () => <DropdownMenu><DropdownMenuContent><DropdownMenuCheckboxItem checked={on}>顯示已完成 <Switch checked={on} /></DropdownMenuCheckboxItem></DropdownMenuContent></DropdownMenu>"
+expect_block "81a. C25 CheckboxItem 裡放 Switch → BLOCK" '選單列(DropdownMenuItem / CheckboxItem / RadioItem / SubTrigger)'
+run_hook "$PROD_TSX" "import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, Button } from '@qijenchen/design-system'
+export const M = () => <DropdownMenu><DropdownMenuContent><DropdownMenuItem>封存專案 <Button size=\"sm\">確認</Button></DropdownMenuItem></DropdownMenuContent></DropdownMenu>"
+expect_block "81b. C25 DropdownMenuItem 裡放 Button → BLOCK" '選單列(DropdownMenuItem / CheckboxItem / RadioItem / SubTrigger)'
+run_hook "$PROD_TSX" "import { DropdownMenu, DropdownMenuContent, DropdownMenuSub, DropdownMenuSubTrigger, Checkbox } from '@qijenchen/design-system'
+export const M = () => <DropdownMenu><DropdownMenuContent><DropdownMenuSub><DropdownMenuSubTrigger><Checkbox /> 移到</DropdownMenuSubTrigger></DropdownMenuSub></DropdownMenuContent></DropdownMenu>"
+expect_block "81c. C25 SubTrigger 裡放 Checkbox → BLOCK" '選單列(DropdownMenuItem / CheckboxItem / RadioItem / SubTrigger)'
+run_hook "$PROD_TSX" "import { DropdownMenu, DropdownMenuContent, DropdownMenuCheckboxItem, MenuItem, Switch } from '@qijenchen/design-system'
+export const M = () => <><DropdownMenu><DropdownMenuContent><DropdownMenuCheckboxItem indicator=\"switch\" checked={on}>通知</DropdownMenuCheckboxItem></DropdownMenuContent></DropdownMenu><MenuItem label=\"深色模式\" end={<Switch tabIndex={-1} aria-hidden checked={dark} />} /></>"
+expect_silent "81d. C25 CheckboxItem indicator=switch、MenuItem 尾端 Switch tabIndex=-1 aria-hidden → 不報"
+# C26 頁尾取消鈕
+run_hook "$PROD_TSX" "import { DialogFooter, Button } from '@qijenchen/design-system'
+export const F = () => <DialogFooter><Button variant=\"secondary\">取消</Button><Button variant=\"primary\">儲存</Button></DialogFooter>"
+expect_block "82a. C26 DialogFooter 取消鈕寫 variant=secondary → BLOCK" '對話框 / 側板頁尾的取消'
+run_hook "$PROD_TSX" "import { DialogFooter, Button } from '@qijenchen/design-system'
+export const F = () => <DialogFooter><Button>Cancel</Button><Button variant=\"primary\">Save</Button></DialogFooter>"
+expect_silent "82b. C26 取消鈕沒寫 variant(預設 tertiary)→ 不報"
+# C27 用 className 改元件有參數管的尺寸(參數清單從 DS 原始碼現讀)
+run_hook "$PROD_TSX" "import { Avatar } from '@qijenchen/design-system'
+export const A = () => <Avatar className=\"size-9\" />"
+expect_block "83a. C27 Avatar className=size-9(size 參數管)→ BLOCK" '元件有尺寸參數卻用 className 改同一軸'
+run_hook "$PROD_TSX" "import { DialogContent } from '@qijenchen/design-system'
+export const A = () => <DialogContent className=\"max-w-[440px]\">x</DialogContent>"
+expect_block "83b. C27 DialogContent className=max-w-[440px](width 參數管)→ BLOCK" '元件有尺寸參數卻用 className 改同一軸'
+run_hook "$PROD_TSX" "import { SheetContent } from '@qijenchen/design-system'
+export const A = () => <SheetContent width={480} className=\"w-full\">x</SheetContent>"
+expect_block "83c. C27 SheetContent 同時傳 width 與 className w-full → BLOCK" '元件有尺寸參數卻用 className 改同一軸'
+run_hook "$PROD_TSX" "import { SheetContent, PopoverContent, Avatar } from '@qijenchen/design-system'
+export const A = () => <><SheetContent className=\"w-full sm:max-w-lg\">x</SheetContent><PopoverContent className=\"w-80\">y</PopoverContent><Avatar size={36} className=\"min-w-0\" /></>"
+expect_silent "83d. C27 沒傳參數時 className 有效(Sheet / Popover)、min-w-0 → 不報"
+# C28 空值自己寫 N/A / —
+run_hook "$PROD_TSX" "import { DescriptionItem } from '@qijenchen/design-system'
+export const D = () => <DescriptionItem label=\"Owner\">{owner ?? 'N/A'}</DescriptionItem>"
+expect_block "84a. C28 DescriptionItem 值寫 'N/A' → BLOCK" '空值自己寫'
+run_hook "$PROD_TSX" "import { DataTable } from '@qijenchen/design-system'
+const columns = [{ accessorKey: 'owner', cell: ({ row }) => row.original.owner ?? '—' }]
+export const D = () => <DataTable columns={columns} data={rows} />"
+expect_block "84b. C28 DataTable 欄 cell 回傳 '—' → BLOCK" '空值自己寫'
+run_hook "$PROD_TSX" "import { DescriptionItem } from '@qijenchen/design-system'
+export const D = () => <><DescriptionItem label=\"Owner\">{owner}</DescriptionItem><span>{note ?? 'N/A'}</span></>"
+expect_silent "84c. C28 傳原值、一般內文 <span> 的 N/A → 不報"
+# C29 送出鈕手寫 trim 停用條件
+run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
+export const S = () => <Button type=\"submit\" disabled={!title.trim()}>建立</Button>"
+expect_block "85a. C29 type=submit disabled={!title.trim()} → BLOCK" '表單送出鈕手寫停用條件'
+run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
+export const S = () => <><Button disabled={find.trim().length === 0}>取代</Button><Button type=\"submit\" disabled={form.submitDisabled}>建立</Button></>"
+expect_silent "85b. C29 非送出鈕(取代)與 form.submitDisabled → 不報"
+# C30 版面區塊整塊塗 bg-muted(BL-712 第 4 種)
+run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
+export const A = () => <aside aria-label=\"Details\" className=\"w-80 border-l border-divider bg-muted\">Assignee</aside>"
+expect_block "86a. C30 <aside> 整塊 bg-muted → BLOCK" '版面區塊'
+run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
+export const A = ({ locked }) => <><aside className=\"w-80 border-l border-divider\">a</aside><div className=\"bg-muted\" /><section className={cn(\"p-4\", locked && \"bg-muted\")}>b</section></>"
+expect_silent "86b. C30 aside 只有分隔線、<div> bg-muted、條件式 locked && bg-muted → 不報"
+# C31 送出時空值用 Toast 擋(BL-654 ④1)
+run_hook "$PROD_TSX" "import { Button, Input, toast } from '@qijenchen/design-system'
+export function F() {
+  const [title, setTitle] = useState('')
+  const submit = () => { if (!title.trim()) { toast.error('Enter a title'); return } saveTask(title) }
+  return <form onSubmit={(e) => { e.preventDefault(); submit() }}><Input value={title} onChange={(e) => setTitle(e.target.value)} /><Button type=\"submit\" variant=\"primary\">Create</Button></form>
+}"
+expect_block "87a. C31 onSubmit 裡空值分支 toast.error + return → BLOCK" '送出時欄位沒填用 Toast 擋'
+run_hook "$PROD_TSX" "import { Button, Input, toast } from '@qijenchen/design-system'
+export function F() {
+  const [title, setTitle] = useState('')
+  const submit = async () => { const res = await fetch('/api'); if (!res.ok) { toast.error('Could not save'); return } toast.success('Saved') }
+  const copy = () => { if (!title.trim()) { toast.error('Nothing to copy'); return } }
+  return <form onSubmit={(e) => { e.preventDefault(); submit() }}><Input value={title} onChange={(e) => setTitle(e.target.value)} /><Button onClick={copy}>Copy</Button><Button type=\"submit\">Create</Button></form>
+}"
+expect_silent "87b. C31 伺服器回錯 / 成功 Toast、非送出動作的空值 Toast → 不報"
+# BL-713:產品 .css 也進同一份判準(r3 Pattern 8;theme 入口不擋)
+PROD_CSS="/Users/x/proj/apps/web/src/doc.css"
+run_hook "$PROD_CSS" '.doc-title { font-size: 13px; }'
+expect_block "88a. 產品 .css 寫死 font-size → BLOCK" '硬寫色值/字級/shadow'
+run_hook "$PROD_CSS" '@import "tailwindcss";
+@import "@qijenchen/design-system/tokens.css";
+@theme { --font-display: var(--font-sans); }
+.doc-title { font-size: var(--text-body); padding: 0; }'
+expect_silent "88b. theme 入口 / var() / 0 → 不報"
+# eng32h 修正輪(BL-713「主題入口檔不紅」):入口檔裡的一般規則寫死字級 → 不報;同一行在一般 .css → 照擋
+run_hook "/Users/x/proj/apps/web/src/globals.css" "@import 'tailwindcss';
+@import '@qijenchen/design-system/styles/tokens';
+.scroll-hover { font-size: 13px; }"
+expect_silent "88c. 主題入口檔裡一般規則 font-size: 13px → 不報"
+run_hook "$PROD_CSS" '.scroll-hover { font-size: 13px; }'
+expect_block "88d. 一般 .css 同一行 font-size: 13px → BLOCK" '硬寫色值/字級/shadow'
 
 echo ""
 echo "=== Summary ==="

@@ -998,7 +998,7 @@ export const PinnedColumns: Story = {
 
 /* ── 凍結欄自動解凍(2026-12-08,BL-363;規則 data-table.spec.md 三區域架構「Left / Right 區」的「凍結欄 RWD」句,BL-005)──
    表格外框寬由範例自己的拉桿控制(不是 DataTable 的參數)。讀數只為了讓讀者看見門檻:表格框寬 = 根節點內容寬(不含外框線),
-   可捲動區 = 表頭中間區的寬(= 表格框寬 − 左凍結區 − 右區,含垂直捲軸,跟規格的量法同一個;2026-12-08 實測兩者逐值相等),
+   可捲動區 = 表格框寬 − 表頭左區 − 表頭右區(含垂直捲軸,跟規格的量法同一個;2026-12-14 起不讀表頭中間區的寬 —— 單盒結構下它跟著捲動、等於中間各欄寬總和),
    門檻讀 lib/pinned-fit.ts 的常數,不另寫數字。產品用不到這段量測 —— 凍結 / 解凍是 DataTable 自己做的。 */
 const UNFREEZE_DEMO_MIN = 240
 const UNFREEZE_DEMO_MAX = 880
@@ -1013,9 +1013,11 @@ function PinnedAutoUnfreezeDemo() {
     const center = root?.querySelector<HTMLElement>('[data-datatable-header-panel="center"]')
     if (!root || !center) return
     const read = () => {
-      const left = root.querySelector('[data-datatable-header-panel="left"]')
+      const left = root.querySelector<HTMLElement>('[data-datatable-header-panel="left"]')
+      const right = root.querySelector<HTMLElement>('[data-datatable-header-panel="right"]')
       const frozen = left ? [...left.querySelectorAll<HTMLElement>('[role="columnheader"]')].map((h) => h.textContent?.trim() ?? '').filter(Boolean) : []
-      setReading({ frame: root.clientWidth, scroll: center.offsetWidth, frozen })
+      // 單盒結構(2026-12-14,BL-011)下表頭中間區跟著捲動、寬 = 中間各欄寬總和,不再等於可捲動區 → 照規格的量法用框寬扣掉兩側凍結區
+      setReading({ frame: root.clientWidth, scroll: root.clientWidth - (left?.offsetWidth ?? 0) - (right?.offsetWidth ?? 0), frozen })
     }
     read()
     // 解凍 / 恢復只改左區與中間區的分界(表格框寬不變)→ 看表頭中間區的寬;框寬由拉桿改 → 看根節點
@@ -1542,25 +1544,25 @@ const FOCUS_CELL_EDITABLE_COLUMNS = [
 ]
 function FocusCellDemo({ spreadsheet = true }: { spreadsheet?: boolean }) {
   const api = React.useRef<DataTableApi>(null)
-  const [sku, setSku] = React.useState('')
-  const [notFound, setNotFound] = React.useState(false)
-  const go = () => setNotFound(!(api.current?.focusCell(sku.trim(), 'price') ?? false))
+  // 需要填的只有 SKU、唯一擋住「前往」的是它空白 → 表單 + 送出鈕,空白時停用(form-validation.spec.md「Submit Button 狀態」第三列
+  // 「需要填的欄位只有一個」,寫法照同段:hook 的 soleRequiredField 算、`<form onSubmit>` + `type="submit"`;Enter 由表單送出)。
+  // 找不到 = 業務錯誤,onSubmit 回到欄位下方(同檔「Submit 驗證」規則 9),之後一改欄位就清掉(規則 5)。
+  // 欄位 → 「前往」= tight(layoutSpace.spec.md 總原則 ①「操作它」),不是 action-bar.spec.md「搜尋框 / 標題」那種並列的操作群
+  const form = useFormValidation({
+    initialValues: { sku: '' },
+    soleRequiredField: 'sku',
+    onSubmit: (values) => (api.current?.focusCell(String(values.sku).trim(), 'price') ? undefined : { sku: '找不到這個 SKU' }),
+  })
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)]">
-      <div className="flex items-end gap-[var(--layout-space-tight)]">
-        <Field invalid={notFound}>
+      <form onSubmit={form.handleSubmit} className="flex items-end gap-[var(--layout-space-tight)]">
+        <Field invalid={!!form.errors.sku}>
           <FieldLabel>SKU</FieldLabel>
-          <Input
-            width={200}
-            placeholder={`例:${FOCUS_CELL_ROWS[419].sku}`}
-            value={sku}
-            onChange={(e) => { setSku(e.target.value); setNotFound(false) }}
-            onKeyDown={(e) => { if (e.key === 'Enter') go() }}
-          />
-          <FieldError>{notFound ? '找不到這個 SKU' : undefined}</FieldError>
+          <Input width={200} placeholder={`例:${FOCUS_CELL_ROWS[419].sku}`} {...form.getInputProps('sku')} />
+          <FieldError>{form.errors.sku}</FieldError>
         </Field>
-        <Button variant="tertiary" onClick={go}>前往</Button>
-      </div>
+        <Button type="submit" variant="tertiary" disabled={form.submitDisabled}>前往</Button>
+      </form>
       <DataTable
         apiRef={api}
         columns={spreadsheet ? columnsWithPrice : FOCUS_CELL_EDITABLE_COLUMNS}
@@ -2525,7 +2527,8 @@ export const WithBulkActions: Story = {
               setFilterOpen(true)
             }}
             tableOptions={{
-              state: { sorting, globalFilter: filterTree, columnOrder },
+              // 沒有生效條件時不交篩選狀態:表格引擎看到有值,每次資料變動都跑一輪篩選(每一列都過、結果相同)
+              state: { sorting, globalFilter: isFilterTreeActive(filterTree) ? filterTree : undefined, columnOrder },
               onColumnOrderChange: (updater) => {
                 setColumnOrder(typeof updater === 'function' ? updater(columnOrder) : updater)
               },
@@ -3840,8 +3843,14 @@ export const RoadmapAllInOne: Story = {
     const [deleting, setDeleting] = React.useState<{ ids: string[]; verb: '刪除' | '移除' } | null>(null)
     const removeRows = (ids: string[]) => {
       const drop = new Set(ids)
-      const prune = (rows: RoadmapItem[]): RoadmapItem[] =>
-        rows.filter((r) => !drop.has(r.id)).map((r) => (r.children ? { ...r, children: prune(r.children) } : r))
+      // 沒動到的列(與底下沒變的子列)沿用原物件:表格只重畫資料換了的列(列資料的身分是列元素快取的鍵)
+      const prune = (rows: RoadmapItem[]): RoadmapItem[] => {
+        const next = rows.filter((r) => !drop.has(r.id)).map((r) => {
+          const children = r.children ? prune(r.children) : r.children
+          return children === r.children ? r : { ...r, children }
+        })
+        return next.length === rows.length && next.every((r, i) => r === rows[i]) ? rows : next
+      }
       setData((prev) => prune(prev))
     }
 
@@ -3855,12 +3864,15 @@ export const RoadmapAllInOne: Story = {
     )
 
     const handleCommit = (rowId: string, colId: string, value: unknown) => {
-      const updateRow = (rows: RoadmapItem[]): RoadmapItem[] =>
-        rows.map((r) => {
+      // 只有改到的那一列(與它的祖先)換新物件,其餘沿用原物件:表格只重畫資料換了的列(列資料的身分是列元素快取的鍵)
+      const updateRow = (rows: RoadmapItem[]): RoadmapItem[] => {
+        const next = rows.map((r) => {
           if (r.id === rowId) return { ...r, [colId]: value }
-          if (r.children) return { ...r, children: updateRow(r.children) }
-          return r
+          const children = r.children ? updateRow(r.children) : r.children
+          return children === r.children ? r : { ...r, children }
         })
+        return next.every((r, i) => r === rows[i]) ? rows : next
+      }
       setData((prev) => updateRow(prev))
     }
 
@@ -3894,6 +3906,22 @@ export const RoadmapAllInOne: Story = {
       })
     }
 
+    // 2026-05-10(per user:操作列只要 ⋯ 一個 action(轉述)):3 buttons → 1 MoreVertical;⋯ 真的打開選單(複製連結 / 刪除)
+    // useCallback:身分不跟著這個元件每次重畫而變 → 勾一列時表格只重畫那一列(傳行內函式也能用,代價是每列的操作格多重畫一次)
+    // @overlay-open-skip: 既有的列操作選單原樣搬位置(2026-12-17 從 JSX 屬性抽成 useCallback),沒有新增浮層;這一則的 play 驗的是虛擬捲動
+    const renderRowActions = React.useCallback((row: RoadmapItem) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label="更多操作" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem startIcon={Copy} onClick={() => { void navigator.clipboard?.writeText(row.spec).catch(() => {}); toast({ title: `已複製 ${row.id} 的規格連結` }) }}>複製規格連結</DropdownMenuItem>
+            {/* 拖曳的單指標替代路徑(BL-029):開了列拖曳又有自己的 ⋯ → 搬移項放進來(破壞性的刪除留在最後);子項目不能搬時它什麼都不畫 */}
+            <DataTableRowMoveItems />
+            <DropdownMenuItem startIcon={Trash2} onClick={() => setDeleting({ ids: [row.id], verb: '刪除' })}>刪除</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+    ), [])
     return (
       <div className="flex flex-col w-full h-screen bg-canvas">
         {/* 效能診斷面板:只有網址帶 `?perfdebug` 才出現(見 perf-debug-overlay.tsx 檔頭的來由)。 */}
@@ -3987,26 +4015,14 @@ export const RoadmapAllInOne: Story = {
             onRowReorder={handleRowReorder}
             enableColumnReorder
             onColumnReorder={handleColumnReorder}
-            // 2026-05-10(per user:操作列只要 ⋯ 一個 action(轉述)):3 buttons → 1 MoreVertical;⋯ 真的打開選單(複製連結 / 刪除)
-            rowActions={(row) => (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label="更多操作" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem startIcon={Copy} onClick={() => { void navigator.clipboard?.writeText(row.spec).catch(() => {}); toast({ title: `已複製 ${row.id} 的規格連結` }) }}>複製規格連結</DropdownMenuItem>
-                  {/* 拖曳的單指標替代路徑(BL-029):開了列拖曳又有自己的 ⋯ → 搬移項放進來(破壞性的刪除留在最後);子項目不能搬時它什麼都不畫 */}
-                  <DataTableRowMoveItems />
-                  <DropdownMenuItem startIcon={Trash2} onClick={() => setDeleting({ ids: [row.id], verb: '刪除' })}>刪除</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
+            rowActions={renderRowActions}
             getRowId={(row) => row.id}
             onCellCommit={handleCommit}
             tableOptions={{
               state: {
                 sorting,
-                globalFilter: filterTree,
+                // 沒有生效條件時不交篩選狀態(同上一則範例的註解;500 列送出一格編輯時少跑一輪篩選)
+                globalFilter: isFilterTreeActive(filterTree) ? filterTree : undefined,
                 expanded,
                 ...(columnOrder.length > 0 ? { columnOrder } : {}),
               },

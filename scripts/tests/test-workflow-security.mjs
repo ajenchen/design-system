@@ -23,7 +23,7 @@ import {
   withGovernanceAnchorVersionProjection,
 } from '../../infra/governance/lib/governance-anchor-version-projection.mjs'
 import { auditRepository, auditWorkflowSources } from '../gates/static/audit-workflow-security.mjs'
-import { MODE_IDS, PREVIOUS_MODE_IDS, RETIRED_MODE_IDS } from '../lib/registry-install-verification.mjs'
+import { MODE_IDS, RETIRED_MODE_IDS } from '../lib/registry-install-verification.mjs'
 import {
   compareExactSemver,
   parseExactSemver,
@@ -899,7 +899,7 @@ test('release.yml split: the publish job re-packing or rebuilding on its own is 
 test('release.yml split: a matrix missing a mode or a round, or a verification cell holding id-token, is red', () => {
   const release = base['.github/workflows/release.yml']
   for (const [from, to] of [
-    ['        mode: [https-auth, http-closed, official-direct, official-proxy]\n', '        mode: [https-auth, http-closed, official-direct]\n'],
+    ['        mode: [https-open, http-closed]\n', '        mode: [https-open]\n'],
     ['        round: [fresh, upgrade]\n', '        round: [fresh]\n'],
   ]) {
     assert.equal(release.split(from).length, 2, from)
@@ -911,56 +911,58 @@ test('release.yml split: a matrix missing a mode or a round, or a verification c
   assert.ok(releaseRules({ ...base, '.github/workflows/release.yml': oidcCell }).includes('WF-RELEASE-PRIVILEGE'))
 })
 
-// ── 模式退場兩階段(registry-install-verification.mjs PREVIOUS_MODE_IDS;0.1.0-beta.167):ci.yml verify-authority-candidate 用受保護 main 的
-// 這支檢查驗候選 release.yml。三格:main 當 trusted(只認得它自己的四種)驗這一版的候選 → 綠;這一版的檢查當 trusted、候選縮成兩種且
-// RETIRED_MODE_IDS 有列 → 綠;縮掉一種但沒列 → 紅。另守 --retired-mode-alias 只在 matrix 還寫退場代號時帶。
+// ── 模式退場兩階段做完(0.1.0-beta.167 第一階段 → 0.1.0-beta.168 BL-565 第二階段):ci.yml verify-authority-candidate 用受保護 main 的
+// 這支檢查驗候選 release.yml。現行形狀(兩種、不帶 --retired-mode-alias)在 main(0.1.0-beta.167,收兩種形狀)與這一版都綠;
+// 上一版四種的 matrix、還帶 --retired-mode-alias → 紅;兩階段的骨架(installModes.previous)留給下一次退場:縮掉一種沒列 RETIRED_MODE_IDS → 紅。
 const legacyMatrix = '        mode: [https-auth, http-closed, official-direct, official-proxy]\n'
 const currentMatrix = '        mode: [https-open, http-closed]\n'
 const aliasCommands = [
-  '--isolation-self-check --mode="$MODE" --retired-mode-alias\n',
-  '--candidate="$candidates" --mode="$MODE" --round="$ROUND" --retired-mode-alias\n',
+  '--isolation-self-check --mode="$MODE"\n',
+  '--candidate="$candidates" --mode="$MODE" --round="$ROUND"\n',
 ]
-const withoutAlias = (release, which = aliasCommands) => which.reduce((text, command) => {
+const withAlias = (release, which = aliasCommands) => which.reduce((text, command) => {
   assert.equal(text.split(command).length, 2, command)
-  return text.replace(command, command.replace(' --retired-mode-alias', ''))
+  return text.replace(command, command.replace('\n', ' --retired-mode-alias\n'))
 }, release)
-const shrunkRelease = (release) => {
-  assert.equal(release.split(legacyMatrix).length, 2, 'release.yml 第一階段的 matrix 是上一版的四種')
-  return withoutAlias(release).replace(legacyMatrix, currentMatrix)
+const legacyRelease = (release) => {
+  assert.equal(release.split(currentMatrix).length, 2, 'release.yml 第二階段的 matrix 是現行兩種')
+  return withAlias(release).replace(currentMatrix, legacyMatrix)
 }
-const modesAsMain = { current: [...PREVIOUS_MODE_IDS], previous: [...PREVIOUS_MODE_IDS], retired: {} }
+// 受保護 main(0.1.0-beta.167)跑這支時的表:現行兩種、上一版四種、三種退場代號各有接手模式
+const LEGACY_MODE_IDS = ['https-auth', 'http-closed', 'official-direct', 'official-proxy']
+const modesAs167 = { current: [...MODE_IDS], previous: LEGACY_MODE_IDS, retired: { ...RETIRED_MODE_IDS } }
 const verifyFindings = (sources, installModes) => auditWorkflowSources(sources, {
   rootNpmrc: npmrc, releaseNpmPublisher: trustedPublisher, releaseGithubPublisher: trustedGithubPublisher, ...(installModes ? { installModes } : {}),
 }).filter(finding => finding.rule === 'WF-RELEASE-VERIFY')
 
-test('mode retirement phase 1: protected main as trusted (it only knows its own four modes) accepts this candidate release.yml', () => {
-  assert.deepEqual(verifyFindings(base, modesAsMain), [])
-  // 對照組:main 的表遇到縮成兩種的候選 → 紅(這正是自鎖;第一階段就是不讓候選走到這一步)
-  assert.ok(verifyFindings({ ...base, '.github/workflows/release.yml': shrunkRelease(base['.github/workflows/release.yml']) }, modesAsMain)
-    .some(finding => /matrix\.mode must be exactly \[https-auth, http-closed, official-direct, official-proxy\]/.test(finding.message)))
-})
-
-test('mode retirement phase 2: this check as trusted accepts the candidate shrunk to the current modes when every dropped mode is retired', () => {
+test('mode retirement phase 2: the current release.yml (two modes, no alias) passes this check and protected main (0.1.0-beta.167) as trusted', () => {
   assert.deepEqual(MODE_IDS, ['https-open', 'http-closed'])
-  assert.deepEqual(verifyFindings({ ...base, '.github/workflows/release.yml': shrunkRelease(base['.github/workflows/release.yml']) }), [])
+  const release = base['.github/workflows/release.yml']
+  assert.equal(release.split(currentMatrix).length, 2, 'release.yml matrix.mode 是現行兩種')
+  assert.ok(!release.split('\n').some(line => !/^\s*#/.test(line) && line.includes('--retired-mode-alias')), 'release.yml 的指令不再帶 --retired-mode-alias(註解裡的沿革不算)')
   assert.deepEqual(verifyFindings(base), [])
+  assert.deepEqual(verifyFindings(base, modesAs167), [], 'main 那一版的表(收兩種形狀)也收這個候選 —— 第二階段不自鎖')
 })
 
-test('mode retirement: a mode dropped without a RETIRED_MODE_IDS entry is red, and the alias flag must match the matrix shape', () => {
-  const shrunk = { ...base, '.github/workflows/release.yml': shrunkRelease(base['.github/workflows/release.yml']) }
-  const { 'official-proxy': _dropped, ...partial } = RETIRED_MODE_IDS
-  const unlisted = verifyFindings(shrunk, { current: [...MODE_IDS], previous: [...PREVIOUS_MODE_IDS], retired: partial })
-  assert.ok(unlisted.some(finding => /mode official-proxy was dropped .* without a RETIRED_MODE_IDS entry/.test(finding.message)), JSON.stringify(unlisted))
-  const wrongSuccessor = verifyFindings(shrunk, { current: [...MODE_IDS], previous: [...PREVIOUS_MODE_IDS], retired: { ...RETIRED_MODE_IDS, 'official-proxy': 'official-direct' } })
-  assert.ok(wrongSuccessor.some(finding => /mode official-proxy was dropped/.test(finding.message)), '接手模式要在現行表裡')
+test('mode retirement phase 2: the legacy four-mode matrix and --retired-mode-alias are red now', () => {
   const release = base['.github/workflows/release.yml']
-  const legacyNoAlias = verifyFindings({ ...base, '.github/workflows/release.yml': withoutAlias(release) })
-  assert.ok(legacyNoAlias.some(finding => /still lists retired modes \(https-auth, official-direct, official-proxy\).*--retired-mode-alias/.test(finding.message)), JSON.stringify(legacyNoAlias))
-  const legacyOneAlias = verifyFindings({ ...base, '.github/workflows/release.yml': withoutAlias(release, [aliasCommands[1]]) })
-  assert.ok(legacyOneAlias.some(finding => /still lists retired modes/.test(finding.message)), '兩個指令都要帶')
-  const currentWithAlias = verifyFindings({ ...base, '.github/workflows/release.yml': release.replace(legacyMatrix, currentMatrix) })
-  assert.ok(currentWithAlias.some(finding => /current shape: drop --retired-mode-alias/.test(finding.message)), JSON.stringify(currentWithAlias))
-  const neither = verifyFindings({ ...base, '.github/workflows/release.yml': release.replace(legacyMatrix, '        mode: [https-open, http-closed, official-direct]\n') })
+  const legacy = verifyFindings({ ...base, '.github/workflows/release.yml': legacyRelease(release) })
+  assert.ok(legacy.some(finding => /matrix\.mode must be exactly \[https-open, http-closed\](?! \(or)/.test(finding.message)), JSON.stringify(legacy))
+  for (const which of [[aliasCommands[0]], [aliasCommands[1]]]) {
+    const alias = verifyFindings({ ...base, '.github/workflows/release.yml': withAlias(release, which) })
+    assert.ok(alias.some(finding => /--retired-mode-alias was retired in 0\.1\.0-beta\.168/.test(finding.message)), `${which[0].trim()}:${JSON.stringify(alias)}`)
+  }
+  // 對照:main(0.1.0-beta.167)的表還收第一階段那份 —— 紅是這一版的檢查判的,不是兩邊都紅
+  assert.deepEqual(verifyFindings({ ...base, '.github/workflows/release.yml': legacyRelease(release) }, modesAs167).filter(finding => /matrix\.mode must be exactly/.test(finding.message)), [])
+})
+
+test('mode retirement skeleton (kept for the next retirement): a mode dropped without a RETIRED_MODE_IDS entry is red', () => {
+  const { 'official-proxy': _dropped, ...partial } = RETIRED_MODE_IDS
+  const unlisted = verifyFindings(base, { current: [...MODE_IDS], previous: LEGACY_MODE_IDS, retired: partial })
+  assert.ok(unlisted.some(finding => /mode official-proxy was dropped .* without a RETIRED_MODE_IDS entry/.test(finding.message)), JSON.stringify(unlisted))
+  const wrongSuccessor = verifyFindings(base, { current: [...MODE_IDS], previous: LEGACY_MODE_IDS, retired: { ...RETIRED_MODE_IDS, 'official-proxy': 'official-direct' } })
+  assert.ok(wrongSuccessor.some(finding => /mode official-proxy was dropped/.test(finding.message)), '接手模式要在現行表裡')
+  const neither = verifyFindings({ ...base, '.github/workflows/release.yml': base['.github/workflows/release.yml'].replace(currentMatrix, '        mode: [https-open, http-closed, official-direct]\n') }, modesAs167)
   assert.ok(neither.some(finding => /matrix\.mode must be exactly \[https-open, http-closed\] \(or, while protected main still expects it, the previous/.test(finding.message)), JSON.stringify(neither))
 })
 

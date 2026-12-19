@@ -7,6 +7,7 @@ import { X as XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
+import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { DescriptionPresenceContext, useDescriptionPresence, useRegisterDescription } from "@/design-system/lib/overlay-description"
@@ -19,6 +20,7 @@ import {
 import { Button } from "@/design-system/components/Button/button"
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
+import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
 
 /**
  * Sheet — **右側 Dialog primitive**(給消費者的 canonical)。
@@ -65,6 +67,8 @@ const SheetOverlay = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof SheetPrimitive.Overlay>
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Overlay
+    // 遮罩擋外部指標,畫在遮罩上面的(Toast、使用端疊在遮罩上的元素)照常可點,同 DialogOverlay(lib/overlay-modal-mask.ts;2026-12-16 BL-481)
+    {...modalMaskProps}
     // 遮罩與面板同一組 何時播 / 時長 / 曲線 / 收尾 / 減少動態 = surfaceMotion(與 DialogOverlay、FileViewer 遮罩同一份;
     // dialog.spec.md「動畫」表 Overlay 列、motion.spec.md「進出場動畫 token」表 `--motion-duration-surface` 那列:「模態面板(Dialog/Sheet/FileViewer,面積大位移遠→慢一階)」)。
     // 2026-10-07 前這裡自己寫 animate-in/out + motion-reduce:animate-none:時長吃 tw-animate 預設 150ms/ease(沒接 token),
@@ -196,12 +200,15 @@ const SheetContent = React.forwardRef<
         style={widthStyle ? { ...widthStyle, ...style } : style}
         {...descriptionPresence.descriptionPresenceProps}
         {...props}
+        // modal:按在畫在遮罩上面的東西不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。非 modal 側板沒有遮罩,照 Radix
+        {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : {})}
         // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層且在這一層裡面 → 留給控件;其餘照舊關閉
         onEscapeKeyDown={withOverlayEscape(onEscapeKeyDown, () => contentRef.current)}
       >
         {/* consumer 自己指定 aria-describedby 時 Radix 誤報「Missing `Description`」的處理,同 DialogContent(理由與出處住 dialog.tsx 同一段註解) */}
         {props['aria-describedby'] != null && <SheetPrimitive.Description hidden />}
-        <DescriptionPresenceContext.Provider value={descriptionPresence.register}>{children}</DescriptionPresenceContext.Provider>
+        {/* 外面區域給的預設尺寸不往側板裡傳(同 DialogContent;field-context.ts FieldSurfaceSizeBoundary) */}
+        <DescriptionPresenceContext.Provider value={descriptionPresence.register}><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></DescriptionPresenceContext.Provider>
       </SheetPrimitive.Content>
     </SheetPortal>
   )

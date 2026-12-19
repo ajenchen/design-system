@@ -12,6 +12,7 @@ import https from 'node:https'
 import { syncBuiltinESMExports } from 'node:module'
 import { Readable } from 'node:stream'
 import { gzipSync } from 'node:zlib'
+import { npmRuntimeBundledPreimage } from '../lib/verified-exact-npm-runtime.mjs'
 
 const VERSION = /^\d+\.\d+\.\d+$/
 
@@ -72,8 +73,12 @@ export function buildDeterministicNpmRuntimeArchive({
     ['package/bin/npm-cli.js', cliSource, 0o755],
   ]
   if (includeSecurityOverlay) {
+    // 內建、會被修補層換掉的原裝版本跟著這一版 npm 走(唯一住處 = npmRuntimeBundledPreimage);寫死 11.19.0 的 5.0.7 / 7.5.19,
+    // 治理版 npm 換成 11.21.3(BL-582)後就會在套修補層時被判「原裝版本不符」。
+    const preimage = npmRuntimeBundledPreimage(version)
+    assert.ok(preimage, `fixture npm ${version} is not a certified npm version`)
     npmEntries.push(
-      ['package/node_modules/brace-expansion/package.json', `${JSON.stringify({ name: 'brace-expansion', version: '5.0.7' })}\n`, 0o644],
+      ['package/node_modules/brace-expansion/package.json', `${JSON.stringify({ name: 'brace-expansion', version: preimage.overlayReplacedVersion })}\n`, 0o644],
       ['package/node_modules/brace-expansion/index.js', 'exports.expand = value => [value]\n', 0o644],
       ['package/node_modules/minimatch/package.json', `${JSON.stringify({
         name: 'minimatch',
@@ -82,7 +87,7 @@ export function buildDeterministicNpmRuntimeArchive({
         dependencies: { 'brace-expansion': '^5.0.5' },
       })}\n`, 0o644],
       ['package/node_modules/minimatch/index.js', "const { expand } = require('brace-expansion')\nexports.minimatch = (value, pattern) => expand(pattern).includes(value)\n", 0o644],
-      ['package/node_modules/tar/package.json', `${JSON.stringify({ name: 'tar', version: '7.5.19' })}\n`, 0o644],
+      ['package/node_modules/tar/package.json', `${JSON.stringify({ name: 'tar', version: preimage.secondaryReplacedVersion })}\n`, 0o644],
     )
   }
   const tarballBytes = deterministicArchive(npmEntries)

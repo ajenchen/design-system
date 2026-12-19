@@ -13,7 +13,7 @@ import { materializeProviderWriteStates, normalizeProviderHookInput, providerHoo
 const FAILING_OUTCOMES = new Set(['FAIL', 'BLOCK', 'ERROR'])
 const failingDiagnostics = (items) => items.filter((item) => FAILING_OUTCOMES.has(item.outcome))
 
-// BL-NEW-4(0.1.0-beta.167):合約在磁碟上不合規時,本 hook 原本一律擋 —— 連修正那份正本的寫入也擋(2026-12-15 錨例:
+// BL-572(0.1.0-beta.167):合約在磁碟上不合規時,本 hook 原本一律擋 —— 連修正那份正本的寫入也擋(2026-12-15 錨例:
 // providers.json 先加了 schema 還不認得的欄位,之後改 schema、改回 providers.json 的 Edit 全被 GOV-CONTRACT-001 擋,只能 git stash 解)。
 // 改成:磁碟上不合規時,把這次寫入在記憶體裡套上去(materializeProviderWriteStates,不寫檔)再檢查一次合約 ——
 //   寫入後合規 → 照一般流程判(寫生成檔照擋);

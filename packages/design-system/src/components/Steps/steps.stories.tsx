@@ -19,6 +19,7 @@ import { Select } from '@/design-system/components/Select/select'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
 
 const meta: Meta<typeof Steps> = {
   title: 'Design System/Components/Steps/展示',
@@ -113,6 +114,7 @@ function ReviewStep({ draft, onSubmit }: { draft: SignUpDraft; onSubmit: () => v
 
 export const Default: Story = {
   name: '預設',
+  parameters: { layout: 'fullscreen' },
   render: () => {
     const [value, setValue] = React.useState('info')
     const [completed, setCompleted] = React.useState<string[]>([])
@@ -143,41 +145,44 @@ export const Default: Story = {
     }
 
     return (
-      <div className="w-[480px]">
+      <>
         {/* Toaster:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個) */}
         <Toaster />
-        <Steps
-          ref={stepsRef}
-          aria-label="註冊流程進度"
-          value={value}
-          onValueChange={setValue}
-          completedValues={completed}
-        >
-          <StepItem value="info">
-            <StepLabel>基本資料</StepLabel>
-            <StepDescription>填寫姓名與聯絡方式</StepDescription>
-            <StepContent>
-              <ContactStep draft={draft} onPass={advance} />
-            </StepContent>
-          </StepItem>
+        {/* 多步表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」;畫布是內容區:layout fullscreen) */}
+        <WidthContainer maxWidth={480} data-layout-body="hug">
+          <Steps
+            ref={stepsRef}
+            aria-label="註冊流程進度"
+            value={value}
+            onValueChange={setValue}
+            completedValues={completed}
+          >
+            <StepItem value="info">
+              <StepLabel>基本資料</StepLabel>
+              <StepDescription>填寫姓名與聯絡方式</StepDescription>
+              <StepContent>
+                <ContactStep draft={draft} onPass={advance} />
+              </StepContent>
+            </StepItem>
 
-          <StepItem value="account">
-            <StepLabel>帳號設定</StepLabel>
-            <StepDescription>選擇使用者名稱與密碼</StepDescription>
-            <StepContent>
-              <AccountStep draft={draft} onPass={advance} />
-            </StepContent>
-          </StepItem>
+            <StepItem value="account">
+              <StepLabel>帳號設定</StepLabel>
+              <StepDescription>選擇使用者名稱與密碼</StepDescription>
+              <StepContent>
+                <AccountStep draft={draft} onPass={advance} />
+              </StepContent>
+            </StepItem>
 
-          <StepItem value="review">
-            <StepLabel>確認並送出</StepLabel>
-            <StepDescription>送出前最後檢查</StepDescription>
-            <StepContent>
-              <ReviewStep draft={draft} onSubmit={submit} />
-            </StepContent>
-          </StepItem>
-        </Steps>
-      </div>
+            <StepItem value="review">
+              <StepLabel>確認並送出</StepLabel>
+              <StepDescription>送出前最後檢查</StepDescription>
+              <StepContent>
+                <ReviewStep draft={draft} onSubmit={submit} />
+              </StepContent>
+            </StepItem>
+          </Steps>
+        </WidthContainer>
+      </>
     )
   },
 }
@@ -319,32 +324,36 @@ function AdCampaignWizard() {
   }
 
   return (
-    <div className="w-[480px]">
+    <>
       {/* Toaster:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個) */}
       <Toaster />
-      <Steps
-        ref={stepsRef}
-        aria-label="建立廣告活動進度"
-        value={value}
-        onValueChange={(v) => setValue(v as AdStepId)}
-        completedValues={completed}
-        errorValues={errors}
-        linear={false}
-      >
-        {AD_STEPS.map((st) => (
-          <StepItem key={st.id} value={st.id}>
-            <StepLabel>{st.label}</StepLabel>
-            <StepDescription>{st.description}</StepDescription>
-            <StepContent>{content[st.id]}</StepContent>
-          </StepItem>
-        ))}
-      </Steps>
-    </div>
+      {/* 多步表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」;畫布是內容區:layout fullscreen) */}
+      <WidthContainer maxWidth={480} data-layout-body="hug">
+        <Steps
+          ref={stepsRef}
+          aria-label="建立廣告活動進度"
+          value={value}
+          onValueChange={(v) => setValue(v as AdStepId)}
+          completedValues={completed}
+          errorValues={errors}
+          linear={false}
+        >
+          {AD_STEPS.map((st) => (
+            <StepItem key={st.id} value={st.id}>
+              <StepLabel>{st.label}</StepLabel>
+              <StepDescription>{st.description}</StepDescription>
+              <StepContent>{content[st.id]}</StepContent>
+            </StepItem>
+          ))}
+        </Steps>
+      </WidthContainer>
+    </>
   )
 }
 
 export const NonLinear: Story = {
   name: '非線性',
+  parameters: { layout: 'fullscreen' },
   render: () => <AdCampaignWizard />,
 }
 

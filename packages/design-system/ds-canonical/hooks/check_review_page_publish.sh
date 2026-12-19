@@ -6,7 +6,9 @@
 # 放什麼、不放什麼只靠 AI 照 propose-options SKILL「給 user 的決策頁」自律重篩,沒有機械面。
 #
 # 規則正本:packages/design-system/ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁」(本檔不重述)。
-# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「手寫的頁發布時被 hook `check_review_page_publish.sh` 擋」 sha:b73bdf882e3f
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「手寫的頁發布時被 hook `check_review_page_publish.sh` 擋」 sha:d5606223b45e
+# @implements-reviewed 2026-12-19: 段落第 6 點再加「重點要一眼看得到:決策題的「要你回」放進醒目的黃底區塊。」與兩句 AI 仍要做(判定在共用的 review-page-guard.mjs decisionAskProblems,經 pageProblems,本檔照舊呼叫)
+# @implements-reviewed 2026-12-19: 段落第 6 點加了「字要夠大:內文至少 16px,圖說與出處等小字至少 14px。」與圖裡字級一句(判定在共用的 review-page-guard.mjs fontSizeProblems,經 layoutProblems → pageProblems,本檔照舊呼叫;圖裡的字列 textOnlyRules)
 # @implements-reviewed 2026-12-16: 段落第 1 點把決策題目標版本的來源從待辦標題的「目標 版號」改成待辦那一項排程欄的「排 版號」(判定在 scripts/gates/static/user-review-page.mjs);本檔引的「手寫的頁發布時被 hook 擋」沒變,判定不用改
 # @implements-reviewed 2026-12-15: 段落第 1 點改成「每一題標目標版本」「頁上可以有別版的題目」(BL-540 依 source[2] 撤回「別版的待決題不放」;判定在 scripts/gates/static/user-review-page.mjs);同日第 1 點再加一句「DS repo 專用」與使用端替代做法(出貨檔不指使用端沒有的產生器);本檔引的句子沒變,判定不用改
 # @implements-reviewed 2026-12-08: 段落加了第 6 點「頁面要有手機版面」(判定在共用的 review-page-guard.mjs layoutProblems,本檔照舊呼叫 pageProblems,配對測試加兩例)與「整頁的字」白話一句;本檔引的「手寫的頁發布時被 hook」判定不用改

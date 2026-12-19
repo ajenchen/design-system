@@ -17,6 +17,8 @@ import { OverlayAnchorScope, elementOfVirtual, regionSourceNode, useOverlayAncho
 import { isInChildLayer, useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { ANCHOR_VISIBILITY_CLASS, clipEdgesOf, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"
+import { FieldSurfaceSizeBoundary, FieldSurfaceSizeProvider } from "@/design-system/components/Field/field-context"
+import type { FieldSize } from "@/design-system/components/Field/field-context"
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
@@ -171,11 +173,26 @@ PopoverTrigger.displayName = PopoverPrimitive.Trigger.displayName
 // contextElement = 錨點真正的元素:floating-ui 用它找捲動祖先、裁切範圍(Floating UI「virtual elements」https://floating-ui.com/docs/virtual-elements )。
 //
 // **換錨點 = 換一個包裝物件**(2026-11-24 審查必修):Radix 只在 virtualRef.current 換了物件時才通知「錨點變了」、floating-ui 才換參考元素
-// 並重算位置(@radix-ui/react-popper 1.2.8 dist/index.mjs:43-48 PopperAnchor 的 useEffect:`anchorRef.current = virtualRef?.current || ref.current`,
-// 與上一次不同才 `context.onAnchorChange`)。所以交給 Radix 的 ref 的 current 是 getter:consumer 的 current 是同一個東西 → 回同一個包裝;
-// 換成另一個 → 回一個綁定新錨點的新包裝;null → null —— 與直接把 consumer 的 virtualRef 交給 Radix 時,Radix 看到的「換了沒」逐次相同。
+// 並重算位置(@radix-ui/react-popper 1.4.3 dist/index.mjs:73-82 PopperAnchor 的 useEffect(沒有依賴陣列、沒有清理):
+// `anchorRef.current = virtualRef.current`,與上一次不同才 `onAnchorChange`)。所以交給 Radix 的 ref 的 current 是 getter:consumer 的 current
+// 是同一個東西 → 回同一個包裝;換成另一個 → 回一個綁定新錨點的新包裝;null → null。
 // 只交一個永遠不變的包裝時:浮層還掛著(收起動畫中又被打開、或一直開著)consumer 改指另一個元素,Radix 不重算 → 浮層停在舊錨點、內容卻是新的
 // (Calendar 示範殼開著時點另一個事件;閘 scripts/gates/browser/overlay-cover-anchor-invariant.mjs M 列,對照突變 = 那個寫法)。
+//
+// **重新接上 = 也換一個包裝**(2026-12-18,BL-665,workspace 回報:React 19 開發模式下,同一組有 PopoverAnchor virtualRef 又有 PopoverTrigger
+// 的 Popover 開在視窗左上角 translate(0px, 8px))。同一組有 Trigger 時,Radix 的錨點會被 Trigger 外層蓋掉:
+//   ① 第一次畫時 hasCustomAnchor 還是 false(@radix-ui/react-popover 1.3.4 dist/index.mjs:47),Trigger 外面包一層 PopperAnchor asChild(popover 1.3.4 dist/index.mjs:113),
+//     它的 callback ref 掛上就 `onAnchorChange(按鈕)`(react-popper 1.4.3 dist/index.mjs:62-70);
+//   ② 同一次提交的 effect 階段,虛擬錨點的 effect 把錨點換回虛擬的(react-popper 1.4.3 dist/index.mjs:73-82),Radix PopoverAnchor 的 effect 把 hasCustomAnchor 翻成 true(popover :86-89);
+//   ③ effect 被「拔掉再接上」時 —— React 19 StrictMode 掛載重放(拔掉再掛回 ref、再跑一次 effect)、React 19 `<Activity>` 由藏到顯 ——
+//     Trigger 外層的 ref 再掛一次、錨點又變回按鈕;虛擬錨點的 effect 重跑時看到 current 與上次同一個物件 → 不通知;
+//   ④ 下一次畫 hasCustomAnchor = true,Trigger 不再包 PopperAnchor、元素型別變了、按鈕重掛 —— Radix 的錨點停在已經脫離文件的第一顆按鈕,
+//     量出來全是 0 → 浮層定位在 (0, sideOffset)。(React 18 的 StrictMode 重放只重跑 effect、不重掛 ref,第 ③ 步不發生,所以 DS 鎖檔的 React 18 量不到。)
+// 修法:這一層的 layout effect 每次接上(第一次掛上、StrictMode 重放、Activity 由藏到顯)把「接上次數」加一,getter 看到次數變了就回一個新包裝
+// (同一個錨點)。layout effect 一律在同一輪的 effect 之前跑(重放與由藏到顯也是:先全部 layout、再全部 effect),所以 Radix 那支 effect 重跑時
+// 拿到的是新物件 → 照它自己的規則 `onAnchorChange(虛擬錨點)`,蓋回 ③ 被 Trigger 外層改掉的錨點。第一次掛上時 Radix 還沒讀過,次數加一不多通知一次;
+// 一般重畫次數不變、回同一個包裝 —— 正式建置(沒有重放、沒有 Activity)Radix 看到的「換了沒」與改前逐次相同。
+// 閘:scripts/gates/browser/overlay-placement-invariant.mjs A 列(React 19 開發版 StrictMode / Activity,量浮層貼在虛擬錨點旁),對照突變 = 拿掉次數。
 type CoverAwareAnchor = { getBoundingClientRect: () => DOMRect; readonly contextElement: Element | undefined }
 type MeasurableSource = { getBoundingClientRect?: () => DOMRect }
 
@@ -204,15 +221,22 @@ function useCoverAwareAnchor(virtualRef: React.RefObject<unknown> | undefined, r
   latest.current = virtualRef
   const latestRegistry = React.useRef(registry)
   latestRegistry.current = registry
+  // 接上次數(見上方「重新接上 = 也換一個包裝」):每次接上加一,Radix 的 effect 重跑時拿到新包裝、重新交一次錨點
+  const connection = React.useRef(0)
+  React.useLayoutEffect(() => {
+    connection.current += 1
+  }, [])
   const handle = React.useRef<{ readonly current: CoverAwareAnchor | null } | null>(null)
   if (!handle.current) {
     let source: MeasurableSource | null = null
+    let wrappedAt = 0
     let wrapped: CoverAwareAnchor | null = null
     handle.current = {
       get current() {
         const next = (latest.current?.current ?? null) as MeasurableSource | null
-        if (next !== source) {
+        if (next !== source || wrappedAt !== connection.current) {
           source = next
+          wrappedAt = connection.current
           wrapped = next ? coverAwareAnchorOf(next, () => latestRegistry.current?.coverContent.current) : null
         }
         return wrapped
@@ -464,8 +488,9 @@ const PopoverContent = React.forwardRef<
           // 且在這一層裡面(面板裡改過的欄位 / 鍵盤拖曳中的條件)→ 留給控件、不關;控件在外面(可打字的 DatePicker 欄位 + 它自己的日曆)→ 照舊關這一層
           onEscapeKeyDown={withOverlayEscape(onEscapeKeyDown, () => contentRef.current)}
         >
-          {/* 欄位類選單的 align 規則只管這一層,不往浮層裡面的浮層傳(lib/overlay-placement.ts FieldMenuAlignScope) */}
-          <FieldMenuAlignContext.Provider value={false}>{children}</FieldMenuAlignContext.Provider>
+          {/* 欄位類選單的 align 規則只管這一層,不往浮層裡面的浮層傳(lib/overlay-placement.ts FieldMenuAlignScope);
+              外面 PopoverBody / PopoverFooter 給的預設尺寸也不往這一層傳(從 Popover 內文打開的另一個 Popover / 下拉用它自己的規格;field-context.ts FieldSurfaceSizeBoundary) */}
+          <FieldMenuAlignContext.Provider value={false}><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></FieldMenuAlignContext.Provider>
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
     </PopoverTitleContext.Provider>
@@ -500,7 +525,7 @@ interface PopoverSurfaceProps extends React.HTMLAttributes<HTMLDivElement> {
  * 必須放在 `<Popover>` 裡:Portal 與標題列的 ×(`PopoverPrimitive.Close` = `onOpenChange(false)`)讀 Radix 的 Popover 狀態。
  */
 const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
-  ({ open, availableHeight, maxHeight, className, style, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, ...props }, ref) => {
+  ({ open, availableHeight, maxHeight, className, style, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, children, ...props }, ref) => {
     const titleId = React.useId()
     const [hasTitle, setHasTitle] = React.useState(false)
     const titleContext = React.useMemo<PopoverTitleContextValue>(
@@ -524,7 +549,10 @@ const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
             className={cn(POPOVER_SURFACE_CLASS, className)}
             style={{ maxHeight: capHeight(availableHeight, maxHeight), ...style }}
             {...props}
-          />
+          >
+            {/* 同 PopoverContent:外面區域給的預設尺寸不往這一層傳(field-context.ts FieldSurfaceSizeBoundary) */}
+            <FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary>
+          </div>
         </PopoverPrimitive.Portal>
       </PopoverTitleContext.Provider>
     )
@@ -589,13 +617,28 @@ PopoverHeader.displayName = "PopoverHeader"
 // `<PopoverBody className="!px-0 !py-0"><div className="py-2">{items}</div></PopoverBody>`
 // 或乾脆不用 PopoverBody,直接 PopoverContent > 自管 list 結構(naked popover)。
 // 詳 DialogBody comment + `tokens/layoutSpace/layoutSpace.spec.md`「List-as-region in overlay body」
+//
+// ── 內文與底部的控件尺寸 = sm(2026-12-18)──
+// 不寫 size 的欄位、控件與按鈕 = sm;明寫的 size 永遠優先(escape hatch)。值 = overlay-chrome-sizing.spec.md「Size canonical」表 Popover 列
+// (body sm / footer sm),機制住同檔「沒寫 size 時由區域給」段;傳遞走 field-context.ts FieldSurfaceSizeContext 的 region(不另開 context)。
+// 標題列不在這裡(× 自己明寫 sm、標題列的動作鈕照 overlay-surface.spec.md「SurfaceHeader」)。
+const POPOVER_REGION_SIZE: FieldSize = "sm"
+
 const PopoverBody = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ ...props }, ref) => <SurfaceBody ref={ref} data-popover-body {...props} />,
+  ({ children, ...props }, ref) => (
+    <SurfaceBody ref={ref} data-popover-body {...props}>
+      <FieldSurfaceSizeProvider size={POPOVER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>
+    </SurfaceBody>
+  ),
 )
 PopoverBody.displayName = "PopoverBody"
 
 const PopoverFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ ...props }, ref) => <SurfaceFooter ref={ref} data-popover-footer {...props} />
+  ({ children, ...props }, ref) => (
+    <SurfaceFooter ref={ref} data-popover-footer {...props}>
+      <FieldSurfaceSizeProvider size={POPOVER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>
+    </SurfaceFooter>
+  ),
 )
 PopoverFooter.displayName = "PopoverFooter"
 

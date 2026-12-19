@@ -190,7 +190,7 @@ expect_pass_silent "16. near-miss Object.keys(cfg).map (not DS) → silent"
 
 # Legit composition demo: realistic AppShell scenario, < 5 DS tags, normal title → silent
 run_hook "Write" "/repo/apps/template/src/Dashboard.stories.tsx" \
-  "// @story-baseline: @qijenchen/design-system/components/AppShell/app-shell.stories.tsx#Default
+  "// @story-baseline: @qijenchen/design-system/components/AppShell/app-shell.stories.tsx#PrimaryHeader
 const meta = { title: 'Apps/template/Billing Dashboard' };
 export const Default = () => (<DS.AppShell><DS.DataTable rows={invoices} /></DS.AppShell>);"
 expect_pass_silent "17. legit business composition demo → silent"

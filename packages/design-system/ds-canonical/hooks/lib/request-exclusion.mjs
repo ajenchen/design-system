@@ -1,6 +1,6 @@
 // request-exclusion.mjs —— 「排除詞要直接修飾這一次請求才放行」的唯一判法(helper,非註冊 hook)。
 //
-// 消費者(一份判準兩處消費,M37;2026-12-15 BL-NEW-2 → 0.1.0-beta.167 從 scripts/tools/release-self-audit.mjs 搬來):
+// 消費者(一份判準兩處消費,M37;2026-12-15 BL-570 → 0.1.0-beta.167 從 scripts/tools/release-self-audit.mjs 搬來):
 //   - scripts/tools/release-self-audit.mjs(stop_self_audit.sh Mechanism 12「請 user 說發版」):HEAD_EXCLUDE / NARROW_HEAD_EXCLUDE 與 headClause 的動詞前一段。
 //   - lib/ask-route.mjs(stop_self_audit.sh Mechanism 13「該不該問」):命中處前面同一子句;否定 / 過去 / 描述過去被擋 / 撤回。
 // 放在 hooks/lib:ds-canonical 隨 npm 套件出貨,hooks/lib 只 import 同目錄,不能反向 import repo 的 scripts/。

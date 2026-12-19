@@ -11,12 +11,19 @@
  *   · 樣式 = **傳進來的那一份建置**的 preview CSS(頁面與樣式必須出自同一份建置,同 readServedStorybookIndex 的理由)。
  * 夾具檔不在 Tailwind 的 @source 範圍裡:夾具自己的版面用行內樣式,DS 元件的樣式來自元件本身。
  * 打包失敗 / 找不到 CSS → 丟 FixtureInstrumentError,由閘照「儀器失效」印出(不是產品裁決、也不是通過)。
+ *
+ * 原始碼突變(`mutate`,2026-12-18 第一個使用者 = overlay-density-follows-trigger 的「region-size-gone」對照組):
+ *   selftest 要證明「把產品原始碼裡某一段拿掉 → 閘紅在那一列」時,傳 `mutate(absPath, src) => src`,打包時對 DS 原始碼(packages/design-system/src)逐檔套用;
+ *   突變函式丟的錯與「打包完一次都沒套上」都是儀器失效(突變沒套上 = 對照組沒做,不是綠)。
+ *   有 mutate 才走 esbuild 的 JS API(CLI 不能掛外掛);設定逐項對應下面 CLI 那一組旗標(同一份打包設定的兩種寫法,改一邊要改另一邊)。
+ *   沒有 mutate 的呼叫(其餘所有閘)走原本的 CLI,不變。
  */
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
 import { startA11yStaticServer } from './a11y-static-server.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -54,11 +61,12 @@ export function previewCssOf(staticRoot, label = '夾具') {
 /**
  * 打包夾具、起本機靜態站。
  * @param {string} staticRoot 正在服務的 storybook 建置根目錄(閘的主伺服器的 servedRoot)
- * @param {{ source: string, label: string, title: string }} fixture
- *   source = 夾具原始碼(相對 repo 根);label = 錯誤訊息的開頭(例「並存夾具」);title = 頁面 <title>
+ * @param {{ source: string, label: string, title: string, mutate?: ((absPath: string, src: string) => string) & { assertApplied?: () => void } }} fixture
+ *   source = 夾具原始碼(相對 repo 根);label = 錯誤訊息的開頭(例「並存夾具」);title = 頁面 <title>;
+ *   mutate = 只給 selftest 對照組:對 DS 原始碼逐檔套用的突變(見檔頭「原始碼突變」);`assertApplied` 有就在打包後呼叫(丟錯 = 儀器失效)
  * @returns {Promise<{ url: string, notFound: string[], stop: () => Promise<void> }>}
  */
-export async function startStorybookCssFixture(staticRoot, { source, label, title } = {}) {
+export async function startStorybookCssFixture(staticRoot, { source, label, title, mutate } = {}) {
   for (const [name, value] of [['source', source], ['label', label], ['title', title]]) {
     if (typeof value !== 'string' || !value) throw new TypeError(`startStorybookCssFixture:${name} 必須是非空字串`)
   }
@@ -69,12 +77,15 @@ export async function startStorybookCssFixture(staticRoot, { source, label, titl
   if (!dir || !existsSync(dir)) throw new FixtureInstrumentError(`${label}:暫存目錄建立失敗`)
   const cleanup = () => rmSync(dir, { recursive: true, force: true })
   try {
-    const build = spawnSync(ESBUILD, [
-      path.join(ROOT, source), '--bundle', '--platform=browser', '--format=iife', '--jsx=automatic',
-      `--tsconfig=${path.join(ROOT, 'tsconfig.app.json')}`, '--loader:.css=empty', '--log-level=warning',
-      '--define:process.env.NODE_ENV="production"', `--outfile=${path.join(dir, 'fixture.js')}`,
-    ], { cwd: ROOT, encoding: 'utf8' })
-    if (build.status !== 0) throw new FixtureInstrumentError(`${label}:esbuild 打包失敗\n${build.stderr || build.error?.message || ''}`)
+    if (mutate) await bundleMutated({ source, label, mutate, outfile: path.join(dir, 'fixture.js') })
+    else {
+      const bundled = spawnSync(ESBUILD, [
+        path.join(ROOT, source), '--bundle', '--platform=browser', '--format=iife', '--jsx=automatic',
+        `--tsconfig=${path.join(ROOT, 'tsconfig.app.json')}`, '--loader:.css=empty', '--log-level=warning',
+        '--define:process.env.NODE_ENV="production"', `--outfile=${path.join(dir, 'fixture.js')}`,
+      ], { cwd: ROOT, encoding: 'utf8' })
+      if (bundled.status !== 0) throw new FixtureInstrumentError(`${label}:esbuild 打包失敗\n${bundled.stderr || bundled.error?.message || ''}`)
+    }
     copyFileSync(css, path.join(dir, 'preview.css'))
     // 同 Storybook 預覽:主題 / 密度寫在 <html>(storybook-config preview 的 decorator 用 effect 寫上同兩個屬性)
     writeFileSync(path.join(dir, FIXTURE_PAGE), [
@@ -97,4 +108,34 @@ export async function startStorybookCssFixture(staticRoot, { source, label, titl
     cleanup()
     throw error
   }
+}
+
+/** 有突變的打包:設定逐項對應 startStorybookCssFixture 裡的 CLI 旗標(檔頭「原始碼突變」),外加只對 DS 原始碼套用突變的外掛 */
+async function bundleMutated({ source, label, mutate, outfile }) {
+  const dsSrc = path.join(ROOT, 'packages/design-system/src') + path.sep
+  let mutateError = null
+  try {
+    await build({
+      entryPoints: [path.join(ROOT, source)], bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic',
+      tsconfig: path.join(ROOT, 'tsconfig.app.json'), loader: { '.css': 'empty' }, logLevel: 'warning',
+      define: { 'process.env.NODE_ENV': '"production"' }, outfile, absWorkingDir: ROOT,
+      plugins: [{
+        name: 'fixture-source-mutation',
+        setup(b) {
+          b.onLoad({ filter: /\.(tsx|ts)$/ }, (args) => {
+            if (!args.path.startsWith(dsSrc) || args.path.includes(`${path.sep}node_modules${path.sep}`)) return null
+            const src = readFileSync(args.path, 'utf8')
+            let contents
+            try { contents = mutate(args.path, src) } catch (error) { mutateError ??= error; throw error }
+            return { contents, loader: args.path.endsWith('.tsx') ? 'tsx' : 'ts', resolveDir: path.dirname(args.path) }
+          })
+        },
+      }],
+    })
+  } catch (error) {
+    const first = (e) => String(e?.message ?? e).split('\n')[0]
+    if (mutateError) throw new FixtureInstrumentError(`${label}:突變套用時出錯:${first(mutateError)}`)
+    throw new FixtureInstrumentError(`${label}:esbuild 打包失敗(有突變)\n${error?.errors?.[0]?.text ?? first(error)}`)
+  }
+  try { mutate.assertApplied?.() } catch (error) { throw new FixtureInstrumentError(`${label}:${String(error?.message ?? error).split('\n')[0]}`) }
 }

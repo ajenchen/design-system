@@ -85,19 +85,23 @@ function AppSidebar() {
         </div>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {NAV.map(({ id, label, icon }) => (
-                <SidebarMenuItem key={id}>
-                  <SidebarMenuButton id={id} startIcon={icon} tooltip={label}>
-                    {label}
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {/* 主導覽地標:AppShell / Sidebar 都不自帶 <nav>,由產品包在 SidebarContent 裡、導覽群組外
+            (DS app-shell.spec.md「A11y landmark」sidebar 列;與 PrimaryHeaderApp.tsx 同一寫法) */}
+        <nav aria-label="主要導覽">
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {NAV.map(({ id, label, icon }) => (
+                  <SidebarMenuItem key={id}>
+                    <SidebarMenuButton id={id} startIcon={icon} tooltip={label}>
+                      {label}
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </nav>
       </SidebarContent>
       <SidebarFooter>
         {/* 對齊 DS canonical UserFooter(sidebar.stories.tsx):footer user 行 = 帳號入口,點開帳號選單
@@ -144,11 +148,14 @@ function AppSidebar() {
 //   - 不用裸 ReactElement:@types/react@19 預設參數由 any 改 unknown,`ReactElement<unknown>` 因 ReactPortal.children
 //     分支不可指派給 ReactNode(TS2322)→ 必顯式 <any, any>(JSX.Element 本就是 ReactElement<any, any>,語意不變)
 //   - 不用 ReactNode:workspace app 自帶 @types/react 副本與 DS .d.ts 的 ReactNode 版本 bigint 差異不相容
+// 標題是列裡會撐開的可壓縮項目(packages/design-system/src/patterns/action-bar/action-bar.spec.md 七「搜尋框 / 標題」):
+//   明確下限 min-w-40(「下限」列的預設 160px;truncate 沒寫下限 = 下限 0);有 rightSlot 時標題補行尾外距,
+//   ChromeHeader 的 gap-2 + 這段 = loose(「搜尋框 / 標題 ↔ 操作群間距」列),標題在按鈕前一個 loose 才截斷;沒有操作時不加
 function PageHeader({ title, rightSlot }: { title: string; rightSlot?: ReactElement<any, any> }) {
   return (
     <ChromeHeader className="bg-surface">
       <SidebarTrigger />
-      <h1 className="text-body-lg font-medium flex-1 truncate">{title}</h1>
+      <h1 className={`text-body-lg font-medium flex-1 min-w-40 truncate${rightSlot ? ' me-[calc(var(--layout-space-loose)_-_var(--spacing)_*_2)]' : ''}`}>{title}</h1>
       {rightSlot}
     </ChromeHeader>
   )

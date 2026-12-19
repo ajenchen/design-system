@@ -3,6 +3,7 @@
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)」 sha:202847d1006e
 # @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
 # @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);PR 判定就在本檔已跑的 test:gate-reachability,本檔宣告的 PR CI 必過那一層沒變,判定不用改
+# @implements packages/design-system/ds-canonical/skills/product-story-film/SKILL.md#Preconditions 「會開瀏覽器的工具（capture、lint、stills、cues、render）都經 `scripts/playwright_launch.cjs` 開 Chromium：依序找工作資料夾（從目前目錄往上）、全域模組資料夾（`NODE_PATH`）、skill 所在的 repo，用第一份瀏覽器真的裝好的 Playwright；都沒裝時，錯誤訊息列出每一份試過的」 sha:e211b3bd0cb9
 name: CI
 
 on:
@@ -38,7 +39,7 @@ jobs:
   # 算出這次要跑哪些瀏覽器 job(needs: ci-scope + if: contains(...run, '<自己>'));治理類 job 照舊每次都跑。
   # 全套:push 到 main、手動,以及改到分類不到的路徑 / 共用設定 / 選 job 的程式本身 / ci.yml 的 jobs 以外(正式 PR 另加:CI 設定 .github/workflows/** 改了)。
   # 草稿 PR 的每個瀏覽器 job 跟「它自己上一次 success 的狀態」比(cache,verify job 每次都存);沒有可比的就跟 main 最新比。
-  # 正式(非草稿)PR、草稿轉正式 = 合併前那一輪(mode pre-merge,BL-NEW-4 附加 0.1.0-beta.167):跟 main 最新比這個 PR 的全部改動,
+  # 正式(非草稿)PR、草稿轉正式 = 合併前那一輪(mode pre-merge,BL-578 附加 0.1.0-beta.167):跟 main 最新比這個 PR 的全部改動,
   # 選到的照跑、其餘略過;release:auto 合併前用同一份選法重算,並要略過的 job 在 main 那一輪綠(scripts/lib/ci-full-suite.mjs)。
   # 必過的 Verify 逐個判:略過的必須正好是這裡點名的、結果是 skipped(印「依改動略過:理由」),其餘必須 success。
   ci-scope:
@@ -347,6 +348,9 @@ jobs:
           # 並存遮罩的形狀(BL-215,2026-12-03):挖洞一律一筆畫、宿主那段讓出用盒子;判定表兩面(owner Chrome 156 畫不對的兩段直線 path
           # 與 0.1.0-beta.159 產生器的輸出必紅)+ 新產生器每一筆輸出不被判壞。純運算,不開瀏覽器。頁面上的形狀由 test:dialog-coexistence AS8 量。
           node --test scripts/tests/test-overlay-mask-geometry.mjs
+          # 「第一行中線」兩份底層寫法(styles/base.css line-slot / line-bleed,BL-599):展開值 = 換寫法前各處的式子、tailwind-merge 登記;
+          # 對照組:沒擴充的 tailwind-merge、少除 2 的 line-bleed 必紅。純運算,不開瀏覽器。
+          node scripts/tests/test-line-anchor-utilities.mjs
           # 產生器產物必須與來源同步:barrel(root index.ts)與各元件 index.ts 是 generated,
           # 只有一支 write-time hook 在顧,漏 stage 就會長期漂移 —— 2026-09-10 實測 root barrel
           # 少了 6 個匯出(代理面板斷點常數 / 面板模式型別 / 兩支 hook / 兩支 lib),沒有任何閘會紅。
@@ -533,7 +537,7 @@ jobs:
           # 測試用靜態伺服器收尾不等連線排空(0.1.0-beta.167 BL-519):scripts/lib/a11y-static-server.mjs 的 stop() 在還有 preconnect /
           # 送到一半的連線時時限內回來,只呼叫 server.close() 的對照組逾時。本機 127.0.0.1、不連網,約 4 秒。
           node scripts/tests/test-server-close-drain.mjs
-          # 瀏覽器閘收尾不等關不掉的瀏覽器(0.1.0-beta.167;prune 草稿 BL-NEW-1 第 1 點「收尾空等」):lib/launch-browser.mjs closeBrowsersAtExit
+          # 瀏覽器閘收尾不等關不掉的瀏覽器(0.1.0-beta.167;BL-046:prune 草稿併進的 CI 加速那一項第 1 點「收尾空等」):lib/launch-browser.mjs closeBrowsersAtExit
           # 同時關、最多等 5 秒就結束行程(以前依序關,--single-process 的 Chromium 不理 Browser.close 時每個多等 30 秒)。假瀏覽器子行程,約 10 秒。
           node scripts/tests/test-close-browsers-at-exit.mjs
           # 參考樹安裝(2026-12-04,PR #187):兩支 DataTable job 的參考建置與 visual-regression.yml 重拍都用 HEAD 的程式
@@ -648,7 +652,9 @@ jobs:
       #   init_project.sh 在 Linux 能跑(npm 換成 stub,路徑含空白、#、中文);macOS 那一面的舊寫法會紅(sed -i 無備份副檔名)。
       #   capture.cjs 的版面體檢判定(2026-12-04,BL-216 (7c)):文字溢出 / 被截 / 被裁切、重疊、破圖、空白、未攔截錯誤判 error,
       #     刻意的設計(刪節號、捲動區、輪播下一張、逃出的絕對定位徽章、浮層、緊密行距…)不判 error;真瀏覽器那一面在 self_clocked.sh。
-      # 需要 Chromium 的實拍對照在 scripts/tests/self_clocked.sh,不在這裡。四支合計約 2 秒。
+      #   五支會開瀏覽器的工具開 Chromium 時選瀏覽器真的裝好的那一份 Playwright(2026-12-17,BL-613):repo 的 Playwright 沒裝瀏覽器、
+      #     全域的有裝時,從 skill 資料夾跑要開到全域那份;對照組 = 同一支工具啟動那行換回 require('playwright') 必須重現「Executable doesn't exist」。
+      # 需要 Chromium 的實拍對照在 scripts/tests/self_clocked.sh,不在這裡。五支合計約 4 秒。
       - name: Product film skill self-tests (no browser)
         if: matrix.part == 'a'
         run: |
@@ -656,6 +662,7 @@ jobs:
           node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_capture_selfclock.cjs
           node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_layout_check.cjs
           bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_init_project.sh "$RUNNER_TEMP"
+          node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_playwright_launch.cjs
 
       # 消費端 CSS 入口必備三片段(tailwind / tokens / @source 掃 DS 原始碼);只用 tokens 的入口(影片引擎)登記在閘裡,閘直接量它沒有 import DS 元件。
       # 2026-12-11(BL-377)以前沒有任何 workflow 呼叫這支,它在 HEAD 上結束碼 1 也沒人知道。純 Node,不到 1 秒。
@@ -683,6 +690,11 @@ jobs:
           # 每一類病根都有防線 / 具體計畫 / 稽核維度兜底(ds-canonical/references/failure-class-registry.json,deep-audit dim 91)。
           node scripts/gates/static/audit-failure-class-coverage.mjs --check
           node scripts/tests/gates/static/test-audit-failure-class-coverage.mjs
+          # 出貨給產品的 UI/UX 檢查覆蓋表(BL-717,0.1.0-beta.168;表 = scripts/data/consumer-uiux-coverage.json):每一條 *.spec.md 規格條文
+          # 都歸到一條根不變式、每族的產品端防線引用都真的在出貨清單裡、沒防線的塊都寫了交給哪一項待辦(項已結 = 表沒跟上 → 紅)。
+          # --selftest 第 0 格就是一趟完整判定(現行原始碼 = selftest 基準,紅就印判定那幾筆並 exit 1),所以只跑這一行;
+          # 其餘對照組:新條文沒族收 / 出貨 hook 拿掉規則 / 開發提醒代號消失 / 缺口指的項已結 / 只剩 user 叫才跑的兜底 各自必紅。純靜態,約 2 秒。
+          node scripts/gates/static/consumer-uiux-coverage-invariant.mjs --selftest
           # 含擋下邏輯的 hook 都有 hooks/tests/test_<name>.sh(只驗檔在;測試內容由 hooks-linux job 實跑)。
           node scripts/gates/static/audit-hook-test-coverage.mjs --check
           node scripts/tests/gates/static/test-audit-hook-test-coverage.mjs
@@ -837,6 +849,10 @@ jobs:
         if: matrix.part == 'a'
         run: |
           node --test infra/governance/test/ci-workflow-scope.test.mjs
+          # 出貨的 Playwright 安裝(2026-12-16,BL-589 / BL-576 第 6 點):Linux 系統函式庫的 apt 只讀發行版簽章來源 —— 假 403 來源上
+          # 改前紅、改後綠;宣告 playwrightBrowserMirror 才帶 PLAYWRIGHT_DOWNLOAD_HOST;封閉網路下載不到印「沒量到」。以前只在 build graph
+          # 登記、沒有任何 CI 步驟跑它。全用假工具(PATH 前置假 apt-get / sudo),不碰這台的 apt,本機約 3 秒。
+          node --test infra/governance/test/playwright-runtime.test.mjs
           # Harness 登記與夜間分段的一致性(2026-12-06,BL-055 夜間第一次讀回):lane 預算 = 單支預算的和 + 建置 + 清理、登記的外層上限
           # = lane 預算 + 60 秒、governance-harnesses.yml 每段上限 ≥ 外層 + 15。以前只在夜間 non-meta 段跑 → 0.1.0-beta.160 加了 lane
           # 成員 / 預算沒同步 workflow,合併後夜間才紅。純靜態,本機約 12 秒。
@@ -1036,6 +1052,12 @@ jobs:
           # 「哪幾列正在編輯」的反函式判定表 + 前綴代理對照組(2026-11-16 A25 覆核 SF10):編輯列永遠留在虛擬範圍裡靠它找列;
           # I39 的 story 列 id 不含 `__`,改回前綴代理 I39 照樣綠 —— 這支是唯一分辨得出兩者的閘(幾毫秒)。
           node scripts/tests/test-data-table-editing-rows.mjs --selftest
+          # 「捲得比重畫快」的判定表 + 四個改壞版本的對照組(2026-12-17,BL-011):門檻附近來回、中間夾一次位置沒變的重畫這類序列,
+          # 瀏覽器閘(預掛緩衝閘 A7)只走得到「進入 / 不進入 / 停下」三格,其餘只有這支分辨得出(幾毫秒)。
+          node scripts/tests/test-data-table-scroll-outrun.mjs --selftest
+          # 捲動效能「標竿目標」的判定表 + 五個改壞版本的對照組(2026-12-17,BL-011;spec「標竿與目標」):對照表工具
+          # scripts/tools/data-table-benchmark-table.mjs 的「達標 / 未達標 / 沒量到」只有這一份判定,工具的三種輸出列也在這裡拿假資料跑一次。
+          node scripts/tests/lib/test-scroll-benchmark-target.mjs --selftest
           node scripts/tests/lib/test-fast-scroll-gate-policy.mjs
           # CDP Tracing 摘要 lib 的判定表 + 三個突變對照組(2026-11-16,A25):快速捲動閘 --trace 與感知閘送幀缺口診斷都靠它歸因,
           # 算錯 = 紅的當下指錯執行緒;沒人呼叫它就是沒寫(M32 第二問)。
@@ -1253,7 +1275,7 @@ jobs:
           # 一趟只收到 8–9 張呈現幀,低於「呈現幀 < 10 = 儀器失效作廢」的地板,三趟全作廢 → 假紅(本機同一份程式 19 幀綠)。
           # 刻度放慢到 64ms(同一段 18000px、2.5 秒,像人轉滾輪的節奏)讓取樣窗夠長;兩個 build 同參數,比值仍公平。
           # --trace(2026-11-16 A25 覆核二修補起**計分**):三份建置(含 A/A 那份)各 3 趟另跑的 CDP Tracing(與量測趟分開:Tracing 有開銷),
-          # 每趟的 checkerboard 次數(合成器畫到還沒光柵好的圖塊)判「持續空白」—— 白幀張數地板數不到整片白而且不變(截圖串流不重送,
+          # 每趟有缺圖的合成幀數(合成器畫到還沒光柵好的圖塊的幀;2026-12-17 起數張數、不數事件筆數)判「持續空白」—— 白幀張數地板數不到整片白而且不變(截圖串流不重送,
           # 持續的白只算 1 張),這一項補它(lib checkerboardDecision:比值 + 次數地板,與空白同一條式子)。追蹤資料缺 → 儀器失效紅。
           # **拿掉 --trace = 這一項整個不判**(scripts/tests/lib/test-fast-scroll-gate-policy.mjs 檢查這一行)。並排表(各執行緒忙碌 / 合成幀 / quad / LayerTree)照舊印進 log。
           node scripts/gates/browser/data-table-fast-scroll.mjs --mode=pinned --runs=3 --tick-ms=64 \
@@ -1265,11 +1287,12 @@ jobs:
         run: |
           # **釘選欄與中央區錯位幀數**(2026-12-13,BL-011 第 2 步 (a);閘的量法與 M32 四問寫在腳本檔頭):
           # 收合成器送出的每一幀,數「左釘選欄的列與中央區同一列上下錯開」的幀。弄壞會紅 = 每份建置第一趟的正 / 負對照組(對照不成立 = 儀器失效紅)。
-          # **目前只量不判**(--assert-zero= 空):三容器 + JS 同步 scrollTop 的結構下 main 與分支本來就會錯位(2026-12-13 main 0aceb220
-          # 合成捲動手勢 65 幀裡 60 幀錯位),單一捲動盒落地的那一包把這裡改成 --assert-zero=branch。
-          # 成本:2 份建置 × 2 種手勢 × 1 趟(本機每趟約 20–40 秒);--tick-ms=64 與上一步同理(CI 截圖串流慢,取樣窗要夠長)。
+          # **對分支斷言 0**(--assert-zero=branch;2026-12-13 BL-011 第 2 步落地單一直向捲動盒之後):三種手勢(停中央 / 停釘選欄 / 合成手勢)
+          # 錯位幀都必須 0。main 只量不判(三容器 + JS 同步 scrollTop 的結構下本來就會錯位,2026-12-13 本機同參數兩趟實測 main 90891756 停中央 21/58、48/119,停釘選欄 0/26、0/38,合成手勢 36/39、61/65;本分支六格全 0),
+          # 留著當對照:同一輪 main 量得到錯位 = 這支儀器看得到錯位。
+          # 成本:2 份建置 × 3 種手勢 × 1 趟(本機每趟約 20–40 秒);--tick-ms=64 與上一步同理(CI 截圖串流慢,取樣窗要夠長)。
           node scripts/gates/browser/data-table-pinned-alignment.mjs --builds=branch=storybook-static,main=tmp/ref-storybook \
-            --modes=wheel-center,gesture --runs=1 --tick-ms=64 --assert-zero= \
+            --modes=wheel-center,wheel-pinned,gesture --runs=1 --tick-ms=64 --assert-zero=branch \
             --json=tmp/datatable-fast-scroll/pinned-alignment.json
 
       - name: Preserve DataTable pinned fast-scroll evidence
@@ -1476,9 +1499,9 @@ jobs:
           # 預掛緩衝要隨機器能力自適應(2026-09-12)。TanStack 的 rangeExtractor 沒有「保留舊列」機制,
           # 緩衝固定 5 列 = 200px 而一次滾輪 1000px,結構上差 5 倍;AG Grid 預設每側 10 列,文件逐字說
           # 那是為了「on some slower machines and browsers, a blank space can be seen as the user scrolls」。
-          # 我們比它多實測的每列成本,所以快機器加到 10(1× 空白 30 幀/67ms → 0–2 幀/0–17ms)、
-          # 慢機器縮回下限讓列殼接手(固定 10 在 4× 反而把最長空白從 451ms 惡化到 566ms)。
-          # 對照組把兩次取樣都跑同一個 CPU 檔位,自適應無從表現 → A3 必須紅。
+          # 2026-12-14 起(BL-011,結構照 AG Grid 37.0.0)緩衝固定 max(consumer overscan, 10):舊的「按每列成本自適應」公式
+          # 在新結構上兩面量測反而較差,退場(檔名保留;spec「預掛緩衝」現況)。這支驗 A1 / A2 / A3 / A5(= max(consumer, 10))。
+          # 對照組把緩衝竄改成 0 / 99 → A1 / A2 / A3 / A5 必須紅。
           node scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs --selftest
           node scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs
           # Content readiness and still-visible fading handles need separate gates from frame cadence.
@@ -2578,6 +2601,7 @@ jobs:
         run: |
           # ScrollArea 捲動區只有放不下時才是 Tab 停點(BL-042;scroll-area.spec.md「鍵盤捲動」):對話框 / 側邊面板 / AgentPanel 新對話 / FileViewer
           # 不支援的檔案在一般尺寸不多一站、長內容對話框主體仍是停點;--selftest 判定表(修前形狀必紅)。
+          # 2026-12-16(BL-510)同一支加(C):捲動區(ScrollArea、AppShell 主內容區)鍵盤聚焦後焦點框四邊每一點都畫在畫面上(lib/ring-edge-probe.mjs 洋紅逐點量)。
           npm run test:scroll-area-tab-stop
           # InlineEdit 傳了 renderRead 時空值照樣顯示 placeholder(BL-105;inline-edit.spec.md「空值」);--selftest 判定表(修前形狀必紅)
           npm run test:inline-edit-empty-delegated
@@ -2804,6 +2828,11 @@ jobs:
           # (轉圈先停在四分之一圈 —— 位移若加在旋轉中的子元素上量到 3·cos θ,第一版因此一半機率不紅);
           # Notice 打回置中(外框 items-center、槽不再一行高)必讓每則多行通知的每一處紅、其他不受牽連。
           npm run test:row-suffix-first-line
+          # 描述清單水平列:標籤第一行的字 = 值第一行的字(同一條基線),值以頭像 / Tag 開頭時中線 = 標籤第一行中線(2026-12-16,下游回報值以頭像開頭的列歪約 6px;
+          # description-list.spec.md「標籤與值的對齊」)。量展示頁「工單詳情」九格(字 / 兩行 / 人員 / 頭像疊 / 帶與不帶圖示 Tag / 同一排兩個 / 多排一組;≤ 0.5px,
+          # Tag 列高 = 純文字列、排距 4px),divided 開與關各一面。--selftest 四組對照(打回 items-baseline、拿掉 Tag 的收法、一個 Tag 不靠行頂、
+          # 一組改收在每個 Tag)各自指名紅。本機主跑 + selftest 約 7 秒。
+          npm run test:description-item-first-line
           # 浮層標題區(overlay-surface.spec.md「SurfaceHeader」標題區,2026-11-10):× 固定頂部、佔位 = 標題一行高,小標 / 說明出現與否都不移動;
           # 小標 12 / 500 / fg-secondary、一行、距標題 2px。量決策卡(有 / 無小標)與 overlay-surface test-only 夾具(Modal / 非 modal 各組),標準與寬鬆。
           # --selftest:判定表吃修前實測(小標距題目 0、OV-ga02 修前 × +11.5)必紅;打回置中 / 小標下距歸零 / × 下移 3px 各自指名紅。
@@ -3375,10 +3404,13 @@ jobs:
         run: npm run --silent setup:dependencies
 
       # 從 Ubuntu 簽章過的套件庫補齊,再逐一斷言存在(斷言而不是假設;libvpx 由 Ubuntu 的 ffmpeg 內建,self_clocked 的測試影片要它)。
+      # 只刷新、只從 Ubuntu 自己的套件庫裝(BL-587;選來源、-o、失敗怎麼判都在 scripts/gates/static/ci-apt-ubuntu-signed-only.mjs 檔頭):
+      # runner 映像另帶我們用不到的 packages.microsoft.com 來源(actions/runner-images install-ms-repos.sh 留下的 microsoft-prod.list),
+      # 2026-12-16 main run 49742779283 它回 403,apt-get update 整步 exit 100。apt-get 本身失敗印 INSTRUMENT-FAIL,
+      # 這一步在 ci.yml,交 CI instrument-fail rerun 同一份 commit 自動重跑一次。
       - name: Provide ffmpeg, numpy and Pillow from Ubuntu's signed archive
         run: |
-          sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ffmpeg python3-numpy python3-pil
+          node scripts/gates/static/ci-apt-ubuntu-signed-only.mjs --temp-dir="$RUNNER_TEMP" install ffmpeg python3-numpy python3-pil
           for tool in ffmpeg ffprobe python3; do
             command -v "$tool" >/dev/null || { echo "missing film tool: $tool" >&2; exit 1; }
           done
@@ -4422,9 +4454,22 @@ jobs:
           node scripts/lib/registry-install-runner.mjs --candidate="$candidates" --mode="$MODE" --round="$ROUND"
 
   hooks-linux:
+    # 2026-12-18 拆三片 matrix(BL-639;切法同 DataTable 像素基線的輪流分(scripts/tools/data-table-baseline-invariant.mjs),旗標與 SHARD env 同其他 matrix job,不調高上限、job id 與顯示名不變 —— GitHub 在名字後面自己接「 (0/3)」;
+    # 做法照 release-orchestrator.mjs「CI 時間餘裕」:只拆平行、不調高 timeout-minutes)。依據:
+    #   CI 讀回 60 輪(jobs API,唯讀):job 成功的輪次測試步驟 8.37–13.12 分、中位約 9.6 分;三輪撞 15 分上限被取消 ——
+    #   兩輪步驟跑到 14.17 / 14.23 分被截斷(run 49837526090 / 50074915326;真實時長的下限),一輪步驟 13.92 分跑完、job 合計 15.02 分仍撞上限
+    #   (run 50015529091);job 準備(簽出 + setup-node + 安裝)約 1 分。
+    #   本機逐支(2026-12-18,83 支逐支加總 1222 秒、連每支之後的寫入偵測 1233.8 秒;run-all.sh 結尾的逐支清單):test_stop_self_audit.sh 一支 414.7 秒佔 34%,
+    #   依名字輪流分三片 = 247 / 326 / 649 秒,最大片佔 0.531。M32 第四問(機器慢):最慢一輪 14.23 分 × 0.531 + 準備 1 分 ≈ 8.6 分
+    #   = 上限的 0.57;整套要慢到 (15 × 0.8 − 1) ÷ 0.531 ≈ 20.7 分(最慢一輪的 1.45 倍、中位的 2.2 倍)才碰「CI 時間餘裕」門檻 0.8。
+    #   CI 上的逐支時長由每片結尾的 ::notice(run-all.sh「Timing」)讀回,第一次讀回再驗最大片比例。
     name: Governance hooks(Linux portability)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['0/3', '1/3', '2/3']
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -4451,7 +4496,9 @@ jobs:
           done
 
       - name: Run the canonical hook test suite
-        run: npm run hooks:test
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: npm run hooks:test -- --shard="$SHARD"
 
   hooks-ci-replay:
     # 2026-12-07(BL-279;rule-placement.md「觸發層級」補充 2:hook 不是信任邊界):會擋的 hook 只在 AI 寫入當下跑,
@@ -4696,10 +4743,12 @@ jobs:
       # 缺一就停(PR #152 第一次跑就死在這裡:「No authenticated jq executable」)。從 Ubuntu 簽章過的套件庫補齊,
       # 再逐一斷言存在 —— 跟 hooks-linux 一樣「斷言而不是假設」。兩支 workflow 這一步必須逐字相同
       #(infra/governance/test/ci-workflow-scope.test.mjs 斷言),否則 PR 閘測的又是另一個環境。
+      # BL-587:只刷新、只從 Ubuntu 自己的套件庫裝 —— 映像另帶我們用不到的 deb.nodesource.com 來源(Playwright utils/docker/Dockerfile.noble),
+      # 它壞掉時 apt-get update 整步紅;做法與判準在 scripts/gates/static/ci-apt-ubuntu-signed-only.mjs 檔頭。apt-get 本身失敗印 INSTRUMENT-FAIL:
+      # ci.yml container-closed-git 這一步交 CI instrument-fail rerun 自動重跑一次;visual-regression.yml 那一步不在它的範圍(它只收 ci.yml),要人手重跑。
       - name: Provide the closed tool profile interpreters the image lacks
         run: |
-          apt-get update -qq
-          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends jq perl python3
+          node scripts/gates/static/ci-apt-ubuntu-signed-only.mjs --temp-dir="$RUNNER_TEMP" install jq perl python3
           for tool in bash git jq node perl python3; do
             command -v "$tool" >/dev/null || { echo "missing closed-profile interpreter: $tool" >&2; exit 1; }
           done

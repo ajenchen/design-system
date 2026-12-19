@@ -1,19 +1,25 @@
 #!/usr/bin/env node
 // @font-independent: Range 只取同一列第一個字的上下中線,比的是列上小圖形的中線 = 第一行中線;只看垂直,不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:a312157c621a
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:a312157c621a
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「列尾自己比 24px 高、又有說明時,這條線就是兩行字中間」 sha:a312157c621a
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:96916624f42a
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:96916624f42a
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「列尾自己比 24px 高、又有說明時,這條線就是兩行字中間」 sha:96916624f42a
  * @implements-reviewed 2026-12-12: BL-449(user 選乙)「列尾對哪裡」改成也看列尾自己多大 —— 判定跟著改:位置段的列尾目標線在
  *   「有說明 + (前綴 > 24 或列尾最高那一樣 > 24)」時取兩行字中間(measureSlots 的 rowEndPx / bigBy),判定表加「沒有前綴的兩行列,
  *   32 的下拉對第一行 = 紅 / 對兩行中間 = 綠」兩格,「列後面的三個位置」那一則加通知設定三列並要求量到 ≥ 3 處(minTallRowEnd)。
  *   item-anatomy.spec.md「24px 閾值對齊規則」核心原則同步一句(列尾大也照「> 24px」兩列算),公式與文字塊中心那句未改。
+ * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 把第一行中線原則收成 element-anatomy.spec.md 一份正本;本段段首多一句引言指向正本:「對第一行中線、比那一行高的溢出不撐高」「這條本身的原則正本(含兩個例外、程式兩層寫法)= `element-anatomy.spec.md`」「第一行中線」「;本節寫三個位置各對哪一條線。」;本檔宣告實作的句子一字未改,量的性質不變(找列尾格的選擇器同一批改認 line-slot)
+ * @implements-reviewed 2026-12-17: 0.1.0-beta.168 在「三個位置」多一段指向直式 DescriptionList:「直式 DescriptionList 的值沒有列的上內距」——
+ *   講的是直式 DescriptionList 的值(收法住 description-list.spec.md、由 description-item-first-line-invariant 量),不是清單列;本檔宣告實作的三句一字未改,判定不用改。
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:34786e65ba38
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:ad9e95de5f29
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「沒有說明的那幾列一樣跟著頭像長高、名字對頭像中間」 sha:ad9e95de5f29
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「混著用,每一列文字的起點會左右錯開」 sha:ad9e95de5f29
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:619fac444edd
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「沒有說明的那幾列一樣跟著頭像長高、名字對頭像中間」 sha:619fac444edd
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「混著用,每一列文字的起點會左右錯開」 sha:619fac444edd
+ * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-616 只改本段的「Uniform prefix slot」「機制細節」:uniformPrefix 的固定槽改成偵測**自己的列**、只套 Sidebar 選單列(「偵測**自己的列**」「條件化把候選值賦給**每一顆選單列**的」),
+ *   放在 Sidebar 裡的 TreeView 與主內容區不繼承;本檔量的是第一行中線、列尾位置與文字起點,宣告的三句一字未改,判定不用改。
  * @implements-reviewed 2026-12-12: 「同一份選單 / 名單只用一種頭像」補上 CheckboxGroup / RadioGroup 裡帶頭像的勾選 / 單選列也自動做到(BL-441),「消費元件預設」SelectionItem 頭像那一列跟著改。
  *   判定跟著改:前綴段加 uniform(同一個名單容器頭像一樣大、文字起點同一個 x)、test-only「勾選挑人:有的列沒有說明」一則、對照組 (q),(p) 加勾選列群組閱讀那一份;對齊的兩句一字未改
+ * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 只在本段「asChild pattern 的責任」禁止事項把手刻格子的兩種寫法並列:「asChild consumer 裡手刻 `h-[1lh] shrink-0 flex items-center` 或 `line-slot shrink-0` wrapper(helper 內部已包)」;本檔宣告的三句一字未改,判定不用改
  * @implements-reviewed 2026-12-10: 「同一份選單 / 名單只用一種頭像」把「自組清單沒有說明的列,列高目前不會跟著頭像長高」改成「一樣跟著長高(ItemAvatar 在列上設最矮高度)」(BL-390)。判定跟著改:前綴段加「沒有說明的大頭像列,頭像不超出列」與 test-only「自組名單:有的列沒有說明」一則、對照組 (p);對齊的那一句一字未改
  * @implements-reviewed 2026-12-10: 「列的右端後綴與內容的最小距離」加一段「列距不是 8 的列也一樣」(BL-371),實作段改寫成「右內距 − 列距」、使用處表加頁面列表列;
  *   判定跟著改:水平段加頁面列表列(列距 gap-3)三則、A 在列給 0 時改量外面給留白的那一層、對照組 (f) 打回修前的預期值改成該列的列距(gap-2 的列照舊 8)
@@ -525,7 +531,7 @@ function measureHorizontal({ kinds, sabotage, fieldGap, list = false, only = nul
     return null
   }
   const OPEN_MENU = '[role="menu"][data-state="open"]'
-  const SUFFIX_BOX = '[class*="ml-auto"][class*="h-[1lh]"]'
+  const SUFFIX_BOX = '[class*="ml-auto"][class~="line-slot"]' // 列尾格 = 一行高格子(styles/base.css line-slot)+ ml-auto
   const FIND = {
     'menu-row-end': () => [...document.querySelectorAll(`${OPEN_MENU} [role="menuitemcheckbox"] button[role="switch"]`)]
       .map((sw) => ({ S: sw.parentElement, row: sw.parentElement.parentElement, contentRight: flow(sw.parentElement) })),
@@ -955,7 +961,8 @@ async function runPrefix(page, sv, sabotage) {
 // 紅:中線差 > 1px;名字後面與名字的間距不是 8(± 0.5);行尾右緣不在那一行最右邊(± 0.5)或同清單右緣不同 x;(4)。
 // 對照組(--selftest):(i) 判定表;(j) 列尾打回一行高(修前)→ 大前綴 + 說明的列尾每一處都紅、往上 ≥ 5px,其他照綠;
 //   (k) 列尾改成整列置中 → 說明兩行的那幾列、與小前綴 + 有說明的列紅、往下 ≥ 5px(大前綴 + 說明一行的列整列中間 = 前綴那條線,照綠 ——
-//       所以範例必須有說明兩行的列,少了 = 儀器失效);
+//       所以範例必須有說明兩行的列,少了 = 儀器失效);單行、沒有說明的列,列尾比那一行高時整列置中會把列撐到列尾的高,
+//       列尾往下剛好 (列尾高 − 行高) ÷ 2 —— 這種列要紅、而且位移就是這個數(FileItem compact:24px 刪除鈕、行高 18.2 → 2.9);
 //   (l) 每一樣東西下移 3px → 每一處都紅、位移都是 3(每條量測路徑都活著);(m) 名字後面推到那一行最右邊 → 每一個名字後面都紅;
 //   (n) 在有行尾的大頭像列塞一顆列尾 → 那幾列都紅在 (4)。
 const S_TOL = 1
@@ -1104,7 +1111,7 @@ function measureSlots({ sabotage, scope, threshold, outerPrefix }) {
       const clash = block && [...host.querySelectorAll('[data-item-slot$="line-end"]')].some(seen)
       for (const p of pieces(slot)) {
         const r = p.rect()
-        out.push({ kind, text: rt.label, piece: p.name, base: block ? 'prefix-block' : 'first-line', bigBy, avatarPx, rowEndPx, hasDesc: !!rt.b2, twoLine, clash, c: r2(r.top + r.height / 2), target: r2(target), delta: r2(r.top + r.height / 2 - target) })
+        out.push({ kind, text: rt.label, piece: p.name, base: block ? 'prefix-block' : 'first-line', bigBy, avatarPx, rowEndPx, lh1: r2(lh1), hasDesc: !!rt.b2, twoLine, clash, c: r2(r.top + r.height / 2), target: r2(target), delta: r2(r.top + r.height / 2 - target) })
       }
       continue
     }
@@ -1428,8 +1435,14 @@ if (SELFTEST) {
   await slotControl('j', '列尾打回一行高(修前的 h-[1lh])', 'row-end-one-line',
     (b) => (b.kind === 'row-end' && b.base === 'prefix-block' ? (r) => r.delta <= -5 : false), 2)
   // 整列中間 ≠ 該對的那條線的列:說明兩行以上的(大前綴:前綴只對前兩行),與小前綴 + 有說明的(列尾在第一行);大前綴 + 說明一行的列兩者重合,照綠
+  // 單行、沒有說明的列:列尾比那一行高(rowEndPx > 行高)→ 整列置中把列撐到列尾的高,列尾往下 (列尾高 − 行高) ÷ 2;不到容差的照綠
   await slotControl('k', '列尾改成整列置中', 'row-end-row-center',
-    (b) => (b.kind === 'row-end' && (b.twoLine || (b.base === 'first-line' && b.hasDesc)) ? (r) => r.delta >= 5 : false), 2)
+    (b) => {
+      if (b.kind !== 'row-end') return false
+      if (b.twoLine || (b.base === 'first-line' && b.hasDesc)) return (r) => r.delta >= 5
+      const grow = b.base === 'first-line' && !b.hasDesc ? (b.rowEndPx - b.lh1) / 2 : 0
+      return grow > S_TOL ? (r) => Math.abs(r.delta - grow) <= 0.5 : false
+    }, 2)
   await slotControl('l', '每一樣東西下移 3px', 'shift-3',
     (b) => (r) => Math.abs(r.delta - b.delta - 3) <= 0.25, sBase.rows.length)
   await slotControl('m', '名字後面推到那一行最右邊', 'label-end-far',

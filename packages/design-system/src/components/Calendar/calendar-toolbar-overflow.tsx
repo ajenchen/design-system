@@ -6,7 +6,7 @@
  * 這一顆是它的末端溢出觸發鈕(action-bar.spec.md 第六節「末端溢出」:一個溢出按鈕,在操作列絕對末端;第七節「末端溢出的操作列」)。
  * **一列只有一顆**(2026-12-05 第 12 項,BL-244):
  *   - 產品放了 `CalendarOverflowMenu`(owner = product)就是那一顆;有固定項目(children)= **常駐**
- *    (= hook `registerTrigger(group, { pinned: true })`,action-bar.spec.md:368「永久的群組溢出」),選單 = 固定項目 → 分隔線 → 收起的項目;
+ *    (= hook `registerTrigger(group, { pinned: true })`,action-bar.spec.md:370「永久的群組溢出」),選單 = 固定項目 → 分隔線 → 收起的項目;
  *     沒有固定項目 = 同下一條,只有收了東西才出現。
  *   - 沒放 = Calendar 自己接上(owner = fallback):看不看得見由 hook 寫在 `hidden` 上 —— 只有真的收了東西才出現、才佔位;
  *     一開始就帶 `hidden`,產品那一顆剛掛上、這一顆還沒拿掉的那一刻也不會被量進去。

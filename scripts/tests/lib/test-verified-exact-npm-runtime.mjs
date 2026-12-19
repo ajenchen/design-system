@@ -784,7 +784,13 @@ test('every verified-npm spawn and the Playwright browser download in the setup,
   // 0.1.0-beta.164(BL-021)起安裝本體搬到 scripts/lib/playwright-runtime.mjs,旗標由呼叫端以 trustArgs 傳入:
   // 本體只認 trustArgs 起頭的 argv,每個呼叫端(DS 的 ensure-playwright-browsers.mjs、消費端的 setup-governance.mjs)都要傳共用入口。
   const playwrightRuntime = readFileSync('scripts/lib/playwright-runtime.mjs', 'utf8')
-  assert.match(playwrightRuntime, /runner\(process\.execPath, \[\.\.\.trustArgs, cli, 'install'/, 'Playwright browser install lost the shared system trust-store flag')
+  // 量的是性質本身(M37):每一處以 node 跑 Playwright CLI 的地方(直接或經 sudo -- env),argv 都以 ...trustArgs 起頭;
+  // 不認某一行的寫法 —— 0.1.0-beta.168(BL-589)把安裝參數收成 installArgs 後,舊的「cli, 'install'」字面比對誤紅。
+  const cliSpawns = [...playwrightRuntime.matchAll(/process\.execPath,\s*\[?\s*((?:\.\.\.\w+,\s*)*)cli\b/g)].map((match) => match[1].trim())
+  assert.ok(cliSpawns.length >= 3, `Playwright CLI spawn sites not found (${cliSpawns.length}):install-deps(root / sudo)與 install 都要在`)
+  assert.deepEqual(cliSpawns.filter((prefix) => prefix !== '...trustArgs,'), [], 'Playwright browser install lost the shared system trust-store flag')
+  assert.match(playwrightRuntime, /runner\(process\.execPath, \[\.\.\.trustArgs, cli, \.\.\.installArgs\]/, 'Playwright browser install lost the shared system trust-store flag')
+  assert.ok([...playwrightRuntime.matchAll(/installArgs = \[([^\]]*)\]/g)].every((match) => /^'install'/.test(match[1].trim())), 'installArgs must start with the Playwright install command')
   assert.doesNotMatch(playwrightRuntime, /runner\(process\.execPath, \[cli\b/)
   for (const path of ['scripts/gates/static/ensure-playwright-browsers.mjs', 'scripts/setup-governance.mjs']) {
     assert.match(readFileSync(path, 'utf8'), /trustArgs: verifiedNodeTrustArgs\(\)/, `${path} must pass the shared trust flag to the Playwright install`)

@@ -20,7 +20,10 @@ else
   # and set -e stops the script), and a sed pattern breaks on a workdir path containing its delimiter.
   node "$SKILL/scripts/fill_workdir.cjs" "$WD/video" "$WD"
 fi
+# capture.cjs launches Chromium through playwright_launch.cjs (the one place that picks the Playwright whose browser is
+# installed: workdir, then global folders, then the skill folder), so the copy needs it next to it
 cp "$SKILL/scripts/capture.cjs" "$WD/cap/capture.cjs"
+cp "$SKILL/scripts/playwright_launch.cjs" "$WD/cap/playwright_launch.cjs"
 
 relock=0
 if [ -n "$REPO" ] && [ -f "$REPO/package-lock.json" ]; then

@@ -102,6 +102,14 @@ NEW_CONTENT=$(jq -r '
   ([.tool_input.edits[]? | .new_string // ""] | join("\n"))
 ' <<< "$INPUT" 2>/dev/null) || _integrity_fail 'written-text extraction failed'
 grep -q '[^[:space:]]' <<< "$NEW_CONTENT" || exit 0
+# 行號要對得上檔案(0.1.0-beta.168 eng32h 修正輪,與 check_pattern_invariants.sh C.6 同族):消費端 CI 重播的 payload 把同一份整檔
+# 放在 content、new_string、edits 三欄(fork/consumer/governance-check.mjs),接起來算會報 3 個行號、2 個在檔尾之後。
+# 判定只取一份:有 content 用 content,否則 new_string,否則 edits 的 new_string。
+NEW_CONTENT=$(jq -r '
+  if ((.tool_input.content // "") | length) > 0 then .tool_input.content
+  elif ((.tool_input.new_string // "") | length) > 0 then .tool_input.new_string
+  else ([.tool_input.edits[]? | .new_string // ""] | join("\n")) end
+' <<< "$INPUT" 2>/dev/null) || _integrity_fail 'written-text extraction failed'
 
 # 2026-11-17 /knowledge-prune 收窄(D6-3):引號裡的字串(文件表格寫 'new Date()' 當說明,例
 # date-grid.anatomy.stories.tsx)不是呼叫,先從該行拿掉再判;同一行另有裸用法照樣擋。

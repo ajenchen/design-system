@@ -8,9 +8,11 @@
  *
  *   node scripts/tests/lib/test-fast-scroll-gate-policy.mjs
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#比值閘的 A/A 修正子與雜訊底 「分支對 `ref~aa` 也跑同一個 `refRatioDecision`:**兩份參考都判 fail → fail**」 sha:30293ad48954
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白 「摘要只有舊單位(沒有張數)= 沒量到,以儀器失效的名義紅,不拿舊單位頂替」 sha:c7e07b04135d
  * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「(2) 長幀裡的 script 來源是我們建置裡的檔嗎?」 sha:22d15cc2b50a
  * @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
  * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
+ * @implements-reviewed 2026-12-17: 「持續空白」對照組表 AG Grid 那一列補一手出處(「本機用 `ag-grid-react` 37.0.0 建的對照頁」與原始碼網址);本檔引的那一句(只有舊單位 = 儀器失效)沒動,判定不用改
  */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -19,7 +21,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { countCallSites } from '../../lib/gate-reachability.mjs'
 import { attributeLongFrames, chunkKey, compareAttribution, cpuInLongFrames, invokerKey, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
-import { classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR } from '../../lib/fast-scroll-gate-policy.mjs'
+import { classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const gateSrc0 = readFileSync(new URL('../../gates/browser/data-table-fast-scroll.mjs', import.meta.url), 'utf8')
 const LIMIT = 400 // CI 的 --assert-max-blank-ms
@@ -471,7 +473,7 @@ const presentedMean = (seq) => (seq[seq.length - 1][0] - seq[0][0]) / (seq.lengt
   // 把 `if (loaf)` 改成 `if (false)` 原本整套照樣全綠 —— 頁內程式只在瀏覽器裡跑,這裡只能驗它接在哪條線上)
   const observes = /observe\(\{ type: 'long-animation-frame', buffered: true \}\)/.test(gateSrc0) &&
     /\n {2}if \(loaf\) \{\n {4}try \{\n {6}new PerformanceObserver\(/.test(gateSrc0) &&
-    /const ATTRIBUTION = ATTRIBUTION_MODE !== 'off'\n/.test(gateSrc0) && /addInitScript\(INIT, \{ loaf: ATTRIBUTION \}\)/.test(gateSrc0)
+    /const ATTRIBUTION = ATTRIBUTION_MODE !== 'off'\n/.test(gateSrc0) && /addInitScript\(INIT, \{ loaf: ATTRIBUTION(?:, [^}]*)? \}\)/.test(gateSrc0)  // 2026-12-16:INIT 另帶 ag(AG Grid 37 示範頁的量法),loaf 仍要由 ATTRIBUTION 傳
   const defaultOn = /const ATTRIBUTION_MODE = arg\('attribution', 'on'\)/.test(gateSrc0)
   const returns = /loafs: S\.loafs\.filter\(\(l\) => l\.s \+ l\.d >= S\.t0\)/.test(gateSrc0)
   const sites = ['attributeLongFrames', 'compareAttribution', 'cpuInLongFrames', 'licenseHint', 'longTaskCoverage'].map((n) => [n, countCallSites(gateSrc0, n)])
@@ -779,11 +781,11 @@ const CB = {
       else { console.log(`✗ 行為:空白地板|${name}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-8).map((l) => '   ' + l).join('\n')}`); fail++ }
     }
   }
-  // ── 持續空白(追蹤 checkerboard 次數;2026-11-16 A25 覆核二修補;lib checkerboardDecision)── 呼叫端行為。
+  // ── 持續空白(追蹤裡有缺圖的合成幀數;2026-11-16 A25 覆核二修補、2026-12-16 BL-011 單位由「每層每幀一筆」改成「張」;lib checkerboardDecision)── 呼叫端行為。
   // 注入物件 { results, traceTrips }(與 --json 同形)。量測趟的空白取「已知盲點」那一列的形狀(白幀張數地板判過),追蹤趟次數取本機實測(出處見 CB)。
   {
     const pinBlank = (build, ms, run, native, pointer = 'pinned') => ({ build, mode: 'pinned', g: { ...usableG, blankLongestMs: ms, blankFrames: run, blankMaxBands: 8, blankSeries: seriesOf(run) }, frames: usableFrames, scrolled: GESTURE_PX, errors: [], setup: { pinnedInScroller: native }, pinnedPointer: pointer })
-    const tr = (build, counts, native, pointer = 'pinned', extra = {}) => counts.map((c, k) => ({ build, mode: 'pinned', i: k + 1, checkerboard: c, drawFrame: 80, scrolled: 18000, pinnedPointer: pointer, setup: { pinnedInScroller: native }, error: null, ...extra }))
+    const tr = (build, counts, native, pointer = 'pinned', extra = {}, oldPerFrame = 1) => counts.map((c, k) => ({ build, mode: 'pinned', i: k + 1, checkerboard: c * oldPerFrame, checkerboardFrames: c, checkerboardLayersMax: oldPerFrame, drawFrame: 80, scrolled: 18000, pinnedPointer: pointer, setup: { pinnedInScroller: native }, error: null, ...extra }))
     // Q2b 形狀:分支原生(釘選面板在共用捲動盒裡),參考與 A/A 那份由 G-P 移到中央欄(原生)
     const q2bResults = [
       ...[[127, 2], [205, 2], [267, 3]].map(([ms, run]) => pinBlank('branch', ms, run, true)),
@@ -802,24 +804,32 @@ const CB = {
     const sameTrace = [...tr('branch', sameMine, false), ...tr('main', sameRef, false), ...tr('main~aa', sameAA, false)]
     // --trace 的值在注入模式只當「這一步判持續空白」的開關(不建目錄;不含斜線,因為 runGate 拿參數拼檔名)
     const TR_ARGS = ['--ref=main', '--assert-max-blank-ms=600', '--mode=pinned', '--trace=unused-in-inject-mode']
-    const cbLine = /branch\/pinned:持續空白\(追蹤 checkerboard 次數\)/
+    const cbLine = /branch\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)/
     const cbCases = [
       [`同碼(${CB.behaviorSame[0]})→ 綠`, { results: sameResults, traceTrips: sameTrace }, TR_ARGS,
         (r) => r.status === 0 && new RegExp(`✓ ${cbLine.source}`).test(r.out)],
       [`Q2b 量級(${CB.q2b[0][0]})→ 紅;同一跑的白幀張數地板判過(它的已知盲點),紅的是這一項`, { results: q2bResults, traceTrips: q2bTrace }, TR_ARGS,
-        (r) => r.status === 1 && new RegExp(`✗ ${cbLine.source}`).test(r.out) && /checkerboard 次數地板/.test(r.out) && /✓ branch\/pinned:中央區最長連續空白中位數 205ms,比值規則對參考「main\/pinned」的 22ms 判 fail-cap/.test(r.out)],
+        (r) => r.status === 1 && new RegExp(`✗ ${cbLine.source}`).test(r.out) && /缺圖幀數地板/.test(r.out) && /✓ branch\/pinned:中央區最長連續空白中位數 205ms,比值規則對參考「main\/pinned」的 22ms 判 fail-cap/.test(r.out)],
       // 對照組(這一項拿掉 = 不帶 --trace):同一組資料只剩白幀張數地板,判綠 —— 證明擋住 Q2b 量級的是這一項,不是別的
       ['對照組|同一組 Q2b 資料不帶 --trace(這一項不判)→ 綠:只靠白幀張數擋不住', { results: q2bResults, traceTrips: q2bTrace }, TR_ARGS.filter((a) => !a.startsWith('--trace=')),
         (r) => r.status === 0 && !cbLine.test(r.out)],
+      // 2026-12-16(BL-011):判的是「有缺圖的合成幀數」,不是「每層每幀一筆」的事件數。單一捲動盒每列兩個黏住層,同一張幀常十幾層一起缺 ——
+      // 同碼那組張數原封不動、受測那份的舊單位灌成 17 倍(實測單幀最多 15–25 層):張數沒變 → 綠;判定退回舊單位這一格就紅(對照組)。
+      ['每幀多層同時缺(舊單位 17 倍、有缺圖的合成幀數與同碼相同)→ 綠,舊單位並排印', { results: sameResults, traceTrips: [...tr('branch', sameMine, false, 'pinned', {}, 17), ...tr('main', sameRef, false), ...tr('main~aa', sameAA, false)] }, TR_ARGS,
+        (r) => r.status === 0 && new RegExp(`✓ ${cbLine.source}`).test(r.out) && /舊單位\(每層每幀一筆,不進判定\)/.test(r.out)],
+      ['每幀多層同時缺、而且張數也到 Q2b 量級 → 紅(紅的是張數,不是層數)', { results: q2bResults, traceTrips: [...tr('branch', q2bMine, true, 'pinned', {}, 17), ...tr('main', q2bRef, false, 'center'), ...tr('main~aa', q2bAA, false, 'center')] }, TR_ARGS,
+        (r) => r.status === 1 && new RegExp(`✗ ${cbLine.source}`).test(r.out) && /缺圖幀數地板/.test(r.out)],
+      ['追蹤摘要只有舊單位(沒有「有缺圖的合成幀數」)→ 儀器失效,紅(不拿舊單位頂替)', { results: sameResults, traceTrips: [...tr('branch', sameMine, false).map(({ checkerboardFrames: _drop, ...t }) => t), ...tr('main', sameRef, false), ...tr('main~aa', sameAA, false)] }, TR_ARGS,
+        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)——\*\*儀器失效\*\*:受測「branch」3 趟追蹤一趟可用的都沒有/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
       ['帶 --trace 但沒有任何追蹤資料 → 儀器失效,紅(沒量到不當 0)', { results: q2bResults }, TR_ARGS,
-        (r) => r.status === 1 && /✗ main\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:參考「main」0 趟追蹤一趟可用的都沒有\(這一跑沒有任何追蹤資料/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
+        (r) => r.status === 1 && /✗ main\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)——\*\*儀器失效\*\*:參考「main」0 趟追蹤一趟可用的都沒有\(這一跑沒有任何追蹤資料/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
       ['受測那份的追蹤全部沒量到(追蹤摘要拿不到)→ 儀器失效,紅', { results: q2bResults, traceTrips: [...tr('branch', [NaN, NaN, NaN], true, 'pinned', { error: '儀器拿不到:trace 是空的' }), ...tr('main', q2bRef, false, 'center'), ...tr('main~aa', q2bAA, false, 'center')] }, TR_ARGS,
-        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:受測「branch」3 趟追蹤一趟可用的都沒有/.test(r.out) && /追蹤 #1 沒量到\(儀器拿不到:trace 是空的\)/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
+        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)——\*\*儀器失效\*\*:受測「branch」3 趟追蹤一趟可用的都沒有/.test(r.out) && /追蹤 #1 沒量到\(儀器拿不到:trace 是空的\)/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
       // 2026-12-13 PR 192 規格核對非必修 ②:「沒有受測建置」那一行原本沒有任何一格走到,拿掉標記測試仍綠
       ['只有參考與 A/A 的量測與追蹤、沒有受測建置 → 儀器失效,紅(帶 INSTRUMENT-FAIL)', { results: q2bResults.filter((r) => r.build !== 'branch'), traceTrips: [...tr('main', q2bRef, false, 'center'), ...tr('main~aa', q2bAA, false, 'center')] }, TR_ARGS,
-        (r) => r.status === 1 && /✗ \*\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:沒有受測建置的量測或追蹤,判不了\(INSTRUMENT-FAIL\)/.test(r.out)],
+        (r) => r.status === 1 && /✗ \*\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)——\*\*儀器失效\*\*:沒有受測建置的量測或追蹤,判不了\(INSTRUMENT-FAIL\)/.test(r.out)],
       ['追蹤趟的機制與 G-P 不符(參考那份還在釘選欄轉發、受測原生)→ 儀器失效,紅', { results: q2bResults, traceTrips: [...tr('branch', q2bMine, true), ...tr('main', q2bRef, false, 'pinned'), ...tr('main~aa', q2bAA, false, 'center')] }, TR_ARGS,
-        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:追蹤趟的釘選欄滾輪/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
+        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)——\*\*儀器失效\*\*:追蹤趟的釘選欄滾輪/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
     ]
     for (const [name, payload, args, want] of cbCases) {
       const r = runGate(payload, args)
@@ -1165,6 +1175,65 @@ for (const row of CB_TABLE) { const got = cbFinal(row); const ok = got === row[4
   console.log(`${ok2 ? '✓' : '✗'} 加量份數|A/A 修正子不產生、也不吃掉 needs-more(3000 組 × 兩種 capNeedsNoiseSupport,不一致 ${mismatch} 組;R1d 待決 ${nm} 組)`)
 }
 
+// ── 結構換代時的上限(2026-12-18,BL-709 ①;lib `ratioLimitsFor`)──
+// 只有「參考是三容器舊結構(false)、受測是單一捲動盒(true)」的滑鼠滾輪快捲長工合計與推進幀距換成 1.6 / 1.6;其餘一律 1.25 / 1.5。
+// [名稱, [指標, 跑法, 參考各趟結構, 受測各趟結構], 期望「灰區線/硬上限」](true = 釘選面板在共用捲動盒裡;null = 讀不到)
+const SC_STRICT = `${BLANK_RATIO_LIMIT}/${RATIO_HARD_CAP}`
+const SC_WIDE = `${STRUCTURE_CHANGE_RATIO_CAP}/${STRUCTURE_CHANGE_RATIO_CAP}`
+const SC_TABLE = [
+  ['舊結構 → 單一捲動盒|滑鼠滾輪快捲|長工合計 → 換線', ['longSum', 'mouse', [false], [true]], SC_WIDE],
+  ['舊結構 → 單一捲動盒|滑鼠滾輪快捲|推進幀距 → 換線', ['frameGap', 'mouse', [false], [true]], SC_WIDE],
+  ['舊結構 → 單一捲動盒|滑鼠滾輪快捲|中央區最長連續空白 → 照舊(使用者看得到的白不放寬)', ['blank', 'mouse', [false], [true]], SC_STRICT],
+  ['舊結構 → 單一捲動盒|滑鼠滾輪快捲|持續空白 → 照舊', ['checkerboard', 'mouse', [false], [true]], SC_STRICT],
+  ['舊結構 → 單一捲動盒|連續手勢|長工合計 → 照舊(user 看過的代價只有滑鼠滾輪快捲)', ['longSum', 'gesture', [false], [true]], SC_STRICT],
+  ['舊結構 → 單一捲動盒|釘選欄上滾輪|推進幀距 → 照舊', ['frameGap', 'pinned', [false], [true]], SC_STRICT],
+  ['兩邊都是單一捲動盒(上 main 之後分支對 main)→ 照舊', ['longSum', 'mouse', [true], [true]], SC_STRICT],
+  ['兩邊都是舊結構 → 照舊', ['frameGap', 'mouse', [false], [false]], SC_STRICT],
+  ['參考單一捲動盒、受測舊結構(退回結構的 PR)→ 照舊', ['longSum', 'mouse', [true], [false]], SC_STRICT],
+  ['受測結構讀不到 → 照舊(不猜)', ['longSum', 'mouse', [false], [null]], SC_STRICT],
+  ['參考各趟結構不一致 → 照舊', ['longSum', 'mouse', [false, true], [true]], SC_STRICT],
+  ['參考結構讀不到 → 照舊(讀不到不當成舊結構)', ['frameGap', 'mouse', [null], [true]], SC_STRICT],
+  ['受測一趟都沒有 → 照舊', ['longSum', 'mouse', [false], []], SC_STRICT],
+]
+{
+  const got = (a) => (({ limit, cap }) => `${limit}/${cap}`)(ratioLimitsFor({ checkKey: a[0], mode: a[1], refStructure: a[2], mineStructure: a[3] }))
+  for (const [name, a, want] of SC_TABLE) { const g = got(a); const ok = g === want; if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 結構換代|${name} → ${g}(期望 ${want})`) }
+  // 兩面對照(判定式本身不動,只換兩條線):同一組數字在「舊 → 單一捲動盒」與「兩邊同結構」各判一次。
+  // 本機 2026-12-18 同機交錯三輪的長工合計 ms(governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-2):
+  // 單一捲動盒 714 / 753 / 710 對 三容器 586 / 495 / 506 = 1.41×,3 對 3 完全分開。
+  const wide = ratioLimitsFor({ checkKey: 'longSum', mode: 'mouse', refStructure: [false], mineStructure: [true] })
+  const strict = ratioLimitsFor({ checkKey: 'longSum', mode: 'mouse', refStructure: [true], mineStructure: [true] })
+  const judge = (mine, ref, l, canAddMore = false) => refRatioDecision(mine, ref, { capNeedsNoiseSupport: true, canAddMore, limit: l.limit, cap: l.cap }).verdict
+  const rows = [
+    ['舊 → 單一捲動盒 1.41× 完全分開 → 過(在 user 看過的範圍內)', judge([714, 753, 710], [586, 495, 506], wide), 'pass'],
+    ['兩邊同結構、同一組數字 1.41× 完全分開 → 照 1.25 / 1.5 判紅', judge([714, 753, 710], [586, 495, 506], strict), 'fail-separated'],
+    ['舊 → 單一捲動盒 剛好 1.6× → 過(上限含)', judge([800, 810, 790], [500, 505, 495], wide), 'pass'],
+    ['舊 → 單一捲動盒 1.7× 完全分開 → 紅', judge([850, 860, 845], [500, 505, 495], wide), 'fail-cap'],
+    ['舊 → 單一捲動盒 1.7× 但兩邊重疊、不能加量 → 不指控(與原本超過硬上限同一條規則)', judge([850, 300, 900], [500, 880, 495], wide), 'within-noise'],
+    ['舊 → 單一捲動盒 1.7× 但兩邊重疊、能加量 → 加量', judge([850, 300, 900], [500, 880, 495], wide, true), 'needs-more'],
+    ['兩邊同結構 1.7× 完全分開 → 紅(原規則不變)', judge([850, 860, 845], [500, 505, 495], strict), 'fail-cap'],
+    // 雲端 CI 的那一次紅(舊 mp45 4959b069,pixel gates (b) mouse 長工合計中位 1128 對 main 879 = 1.28×,灰區分得開):各趟數字沒有留在待辦裡,
+    // 這裡用同一個中位數與完全分開的三趟重現判定
+    ['CI 1.28× 分得開(1128 對 879)|舊 → 單一捲動盒 → 過', judge([1128, 1140, 1120], [879, 885, 870], wide), 'pass'],
+    ['CI 1.28× 分得開(1128 對 879)|兩邊同結構 → 照舊紅', judge([1128, 1140, 1120], [879, 885, 870], strict), 'fail-separated'],
+  ]
+  for (const [name, g, want] of rows) { const ok = g === want; if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 結構換代|${name} → ${g}(期望 ${want})`) }
+  // A/A 不乾淨時「分支對 ref~aa 再判一次」用的是同兩條線(combineWithAA 的 limit / cap);加量訊息印的也是實際用的線
+  const d = refRatioDecision([850, 860, 845], [500, 505, 495], { capNeedsNoiseSupport: true, limit: wide.limit, cap: wide.cap })
+  const noisyAA = aaNoise([500, 505, 495], [640, 650, 645], { capNeedsNoiseSupport: true })
+  const viaAA = combineWithAA(d, noisyAA, { mineVals: [850, 860, 845], capNeedsNoiseSupport: true, limit: wide.limit, cap: wide.cap })
+  const viaAAStrict = combineWithAA(refRatioDecision([850, 860, 845], [500, 505, 495], { capNeedsNoiseSupport: true }), noisyAA, { mineVals: [850, 860, 845], capNeedsNoiseSupport: true })
+  const zWide = ratioZoneText({ overCapButNoisy: true, limits: wide }), zStrict = ratioZoneText({ overCapButNoisy: true })
+  const sites = countCallSites(gateSrc0, 'ratioLimitsFor')
+  const passesBoth = /refRatioDecision\(mineVals, refVals, \{[^}]*limit: limits\.limit, cap: limits\.cap \}\)/.test(gateSrc0) && /combineWithAA\(d, aaOf\(check, mode, usable\), \{[^}]*limit: limits\.limit, cap: limits\.cap \}\)/.test(gateSrc0)
+  const readsStructure = /structureOf\(REF_LABEL\), mineStructure: structureOf\(label\)/.test(gateSrc0) && /const structureOf = \(b\) => .*r\.setup\?\.pinnedInScroller/.test(gateSrc0)
+  const ok = noisyAA.clean === false && viaAA.verdict === 'aa-noisy' && viaAA.vsAA?.verdict === 'pass' && viaAAStrict.verdict === 'fail-cap' && viaAAStrict.beyondAA === true
+    && zWide === `超過 ${STRUCTURE_CHANGE_RATIO_CAP}× 但兩邊重疊` && zStrict === `超過 ${RATIO_HARD_CAP}× 但兩邊重疊` && sites >= 1 && passesBoth && readsStructure
+  if (!ok) fail++
+  console.log(`${ok ? '✓' : '✗'} 結構換代|A/A 不乾淨(1.29×)時分支 1.70× 對 ref、1.32× 對 ref~aa:換線後對 ref~aa 判 ${viaAA.vsAA?.verdict} → ${viaAA.verdict};同結構照舊 ${viaAAStrict.verdict}${viaAAStrict.beyondAA ? '(兩份都紅)' : ''};加量訊息「${zWide}」/「${zStrict}」;閘呼叫點 ${sites} 個、兩條線都傳給兩支判定 ${passesBoth}、結構讀每趟的 pinnedInScroller ${readsStructure}`)
+}
+
+
 // ── A/A 修正子的判定表(2026-11-16,A28;lib aaNoise / combineWithAA)──────────────────────────────────────
 // 前三列是真實 CI 數字(逐列註明 commit);**A/A 欄是構造的**(當時閘還沒有 A/A):74ac03eb 相對 4f692d17 零個執行期檔案改動
 // (52ec0b6a commit message),分支三趟本來就是同一份程式碼的另一份樣本,拿來當 `main~aa`;8dc9faa7 是 Q2b 退回後那一跑
@@ -1269,11 +1338,11 @@ for (const row of AA_TABLE) {
   const XR_MUT = [
     [['main', 'branch', 'main~aa'], 'main~aa', [{ label: 'main', ms: 8100 }, { label: 'branch', ms: 7900 }, { label: 'main~aa', ms: 39_500 }], 'main,branch|16200'],
   ]
-  const FOOTER = `\nimport { readFileSync as __mutRead } from 'node:fs'\n{\n  const t = JSON.parse(__mutRead(process.argv[2], 'utf8'))\n  const out = {\n    aa: t.aa.map(([, mine, ref, aa, cap, canAddMore]) => combineWithAA(refRatioDecision(mine, ref, { canAddMore, capNeedsNoiseSupport: cap }), aaNoise(ref, aa, { capNeedsNoiseSupport: cap }), { mineVals: mine, capNeedsNoiseSupport: cap, canAddMore }).verdict),\n    bf: t.bf.map(([, mine, ref, aa, , opt]) => blankDecision({ mine, ref, aa, ...(opt ?? {}) }).verdict),\n    lr: t.lr.map(([, series]) => String(longestBlankRun(series))),\n    gp: t.gp.map(([kind, a]) => kind === 'cmp' ? (({ compare, why }) => compare + '/' + why)(pinnedComparable(...a)) : kind === 'ptr' ? gpPointerLabels(...a).join(',') : String(aaMechanismCheck(...a).same)),\n    xr: t.xr.map(([labels, aaLabel, trips]) => (({ run, estRoundMs }) => run.join(',') + '|' + estRoundMs)(extraRoundPlan({ labels, isAA: (l) => l === aaLabel, trips }))),\n    cb: t.cb.map(([, mine, ref, aa, , opt]) => checkerboardDecision({ mine, ref, aa, ...(opt ?? {}) }).verdict),\n  }\n  process.stdout.write(JSON.stringify(out))\n}\n`
+  const FOOTER = `\nimport { readFileSync as __mutRead } from 'node:fs'\n{\n  const t = JSON.parse(__mutRead(process.argv[2], 'utf8'))\n  const out = {\n    aa: t.aa.map(([, mine, ref, aa, cap, canAddMore]) => combineWithAA(refRatioDecision(mine, ref, { canAddMore, capNeedsNoiseSupport: cap }), aaNoise(ref, aa, { capNeedsNoiseSupport: cap }), { mineVals: mine, capNeedsNoiseSupport: cap, canAddMore }).verdict),\n    bf: t.bf.map(([, mine, ref, aa, , opt]) => blankDecision({ mine, ref, aa, ...(opt ?? {}) }).verdict),\n    lr: t.lr.map(([, series]) => String(longestBlankRun(series))),\n    gp: t.gp.map(([kind, a]) => kind === 'cmp' ? (({ compare, why }) => compare + '/' + why)(pinnedComparable(...a)) : kind === 'ptr' ? gpPointerLabels(...a).join(',') : String(aaMechanismCheck(...a).same)),\n    xr: t.xr.map(([labels, aaLabel, trips]) => (({ run, estRoundMs }) => run.join(',') + '|' + estRoundMs)(extraRoundPlan({ labels, isAA: (l) => l === aaLabel, trips }))),\n    cb: t.cb.map(([, mine, ref, aa, , opt]) => checkerboardDecision({ mine, ref, aa, ...(opt ?? {}) }).verdict),\n    sc: t.sc.map(([, a]) => (({ limit, cap }) => limit + '/' + cap)(ratioLimitsFor({ checkKey: a[0], mode: a[1], refStructure: a[2], mineStructure: a[3] }))),\n  }\n  process.stdout.write(JSON.stringify(out))\n}\n`
   // JSON 沒有 NaN:白幀張數「沒量到」的 NaN 寫成 null,突變版讀回來是 null —— 對 blankDecision 等價(都不是有限數)
-  const tables = { aa: AA_TABLE, bf: BLANK_TABLE, lr: RUN_TABLE, gp: GP_MUT, xr: XR_MUT, cb: CB_TABLE }
-  const want = { aa: AA_TABLE.map((r) => r[6]), bf: BLANK_TABLE.map((r) => r[4]), lr: RUN_TABLE.map((r) => String(r[2])), gp: GP_MUT.map((r) => r[2]), xr: XR_MUT.map((r) => r[3]), cb: CB_TABLE.map((r) => r[4]) }
-  const label = { aa: AA_TABLE.map((r) => r[0]), bf: BLANK_TABLE.map((r) => r[0]), lr: RUN_TABLE.map((r) => r[0]), gp: GP_MUT.map((r) => `${r[0]} ${JSON.stringify(r[1])}`), xr: XR_MUT.map(() => '加量份數'), cb: CB_TABLE.map((r) => r[0]) }
+  const tables = { aa: AA_TABLE, bf: BLANK_TABLE, lr: RUN_TABLE, gp: GP_MUT, xr: XR_MUT, cb: CB_TABLE, sc: SC_TABLE }
+  const want = { aa: AA_TABLE.map((r) => r[6]), bf: BLANK_TABLE.map((r) => r[4]), lr: RUN_TABLE.map((r) => String(r[2])), gp: GP_MUT.map((r) => r[2]), xr: XR_MUT.map((r) => r[3]), cb: CB_TABLE.map((r) => r[4]), sc: SC_TABLE.map((r) => r[2]) }
+  const label = { aa: AA_TABLE.map((r) => r[0]), bf: BLANK_TABLE.map((r) => r[0]), lr: RUN_TABLE.map((r) => r[0]), gp: GP_MUT.map((r) => `${r[0]} ${JSON.stringify(r[1])}`), xr: XR_MUT.map(() => '加量份數'), cb: CB_TABLE.map((r) => r[0]), sc: SC_TABLE.map((r) => r[0]) }
   const MUTANTS = [
     // [名稱, 突變, 必須紅的那張表(null = 原樣、全部都必須相符)]
     ['原樣(量具對照:必須全部相符)', (s) => s, null],
@@ -1282,9 +1351,9 @@ for (const row of AA_TABLE) {
     ['A/A|不取中位數(改平均)', (s) => s.replace('const mr = ref.length ? median(ref) : NaN, ma = aa.length ? median(aa) : NaN', 'const mr = ref.length ? ref.reduce((x, y) => x + y, 0) / ref.length : NaN, ma = aa.length ? aa.reduce((x, y) => x + y, 0) / aa.length : NaN'), 'aa'],
     // 突變值用 join 拼(不寫成「常數 = 值」的字面,named-constant-drift 才不會把突變當成第二份常數)
     ['A/A|½ 改成 1(A/A 用掉整個門檻才算不乾淨)', (s) => s.replace(`export const AA_NOISE_SHARE = ${AA_NOISE_SHARE}`, ['export', 'const', 'AA_NOISE_SHARE', '=', 2 * AA_NOISE_SHARE].join(' ')), 'aa'],
-    ['MF1|只對 ref 比(改回第一版 e − |ln A/A| > ln 1.25)', (s) => s.replace("  const vsAA = refRatioDecision(mineVals, aa.aaVals, { limit, canAddMore: false, capNeedsNoiseSupport })\n  if (vsAA.verdict.startsWith('fail')) return { ...out, beyondAA: true, vsAA }", '  const vsAA = null\n  if (Math.log(d.mineMedian / d.refMedian) - aa.a > Math.log(limit)) return { ...out, beyondAA: true, vsAA }'), 'aa'],
+    ['MF1|只對 ref 比(改回第一版 e − |ln A/A| > ln 1.25)', (s) => s.replace("  const vsAA = refRatioDecision(mineVals, aa.aaVals, { limit, cap, canAddMore: false, capNeedsNoiseSupport })\n  if (vsAA.verdict.startsWith('fail')) return { ...out, beyondAA: true, vsAA }", '  const vsAA = null\n  if (Math.log(d.mineMedian / d.refMedian) - aa.a > Math.log(limit)) return { ...out, beyondAA: true, vsAA }'), 'aa'],
     ['MF2|不放寬的那一項也讓 A/A 放寬(拿掉 capBasis 檢查)', (s) => s.replace("  if (d.capBasis === 'no-noise-allowance') return out\n", ''), 'aa'],
-    ['MF4|aa-noisy 能加量時改回 needs-more', (s) => s.replace('export function combineWithAA(d, aa, { mineVals, capNeedsNoiseSupport, limit = BLANK_RATIO_LIMIT } = {}) {', 'export function combineWithAA(d, aa, { mineVals, capNeedsNoiseSupport, limit = BLANK_RATIO_LIMIT, canAddMore = false } = {}) {').replace("  return { ...out, verdict: 'aa-noisy', aaNoisy: true, vsAA }", "  return { ...out, verdict: canAddMore ? 'needs-more' : 'aa-noisy', aaNoisy: true, vsAA }"), 'aa'],
+    ['MF4|aa-noisy 能加量時改回 needs-more', (s) => s.replace('export function combineWithAA(d, aa, { mineVals, capNeedsNoiseSupport, limit = BLANK_RATIO_LIMIT, cap = RATIO_HARD_CAP } = {}) {', 'export function combineWithAA(d, aa, { mineVals, capNeedsNoiseSupport, limit = BLANK_RATIO_LIMIT, cap = RATIO_HARD_CAP, canAddMore = false } = {}) {').replace("  return { ...out, verdict: 'aa-noisy', aaNoisy: true, vsAA }", "  return { ...out, verdict: canAddMore ? 'needs-more' : 'aa-noisy', aaNoisy: true, vsAA }"), 'aa'],
     ['MF4|加量輪三份都重跑(A/A 那份也進加量)', (s) => s.replace('  const run = labels.filter((l) => !isAA(l))', '  const run = labels'), 'xr'],
     // 覆核二 MF-R1 / SF-R2(白幀張數地板):改回舊式子(參考 > 0 只看比值、參考 0 → 毫秒 > 2 × 平均幀距)= 上方 blankDecisionOld 的原始碼原樣換進去
     ['MF-R1|改回舊式子(修補前那一版)', (s) => s.replace(/export function blankDecision\([\s\S]*?\n\}\n/, `export ${blankDecisionOld.toString().replace('function blankDecisionOld(', 'function blankDecision(')}\n`), 'bf'],
@@ -1300,6 +1369,13 @@ for (const row of AA_TABLE) {
     ['持續空白|地板放大 10 倍', (s) => s.replace(`export const CHECKERBOARD_FLOOR = ${CHECKERBOARD_FLOOR}`, ['export', 'const', 'CHECKERBOARD_FLOOR', '=', CHECKERBOARD_FLOOR * 10].join(' ')), 'cb'],
     ['持續空白|次數不進地板(地板單位恆 0)', (s) => s.replace('xs.map((c) => ({ ms: c, run: c }))', 'xs.map((c) => ({ ms: c, run: 0 }))'), 'cb'],
     ['持續空白|A/A 那份不傳(地板只看 ref)', (s) => s.replace('aa: trips(aa), aaBlockedWhy', 'aa: null, aaBlockedWhy'), 'cb'],
+    // 結構換代時的上限(BL-709 ①):不看結構、所有跑法都換、空白也換、讀不到當成舊結構、上限放大 —— 各讓 sc 表紅
+    ['結構換代|不看結構(任何兩份建置都換線)', (s) => s.replace(' && one(refStructure) === false && one(mineStructure) === true', ''), 'sc'],
+    ['結構換代|所有跑法都換線', (s) => s.replace('const structureChange = mode === STRUCTURE_CHANGE_MODE && ', 'const structureChange = '), 'sc'],
+    ['結構換代|空白與持續空白也換線', (s) => s.replace('STRUCTURE_CHANGE_CHECKS.includes(checkKey) && ', ''), 'sc'],
+    ['結構換代|參考結構讀不到當成舊結構', (s) => s.replace('one(refStructure) === false', 'one(refStructure) !== true'), 'sc'],
+    ['結構換代|受測結構讀不到當成單一捲動盒', (s) => s.replace('one(mineStructure) === true', 'one(mineStructure) !== false'), 'sc'],
+    ['結構換代|上限放大一倍', (s) => s.replace(`export const STRUCTURE_CHANGE_RATIO_CAP = ${STRUCTURE_CHANGE_RATIO_CAP}`, ['export', 'const', 'STRUCTURE_CHANGE_RATIO_CAP', '=', 2 * STRUCTURE_CHANGE_RATIO_CAP].join(' ')), 'sc'],
   ]
   const rowsFile = join(mkdtempSync(join(tmpdir(), 'fast-scroll-aa-table-')), 'rows.json')
   writeFileSync(rowsFile, JSON.stringify(tables))

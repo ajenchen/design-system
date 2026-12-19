@@ -3,7 +3,8 @@
 #
 # Merges 3 PreToolUse hooks(原各檔已 retire,合併入此):
 #   E.1 principles canonical(原 check_principles_canonical,P0 BLOCK new file / P1 warn existing)
-#   E.2 L3 primitive import(原 check_l3_primitive_import,P0 BLOCK)
+#   E.2 L3 primitive import(原 check_l3_primitive_import,P0 BLOCK;2026-12-18 起只擋 item-anatomy 標 @internal 的接線零件,
+#       公開的 ItemInlineAction / ItemInlineActionButton / ItemIcon 等放行,名單讀生成的 root barrel 排除列)
 #   E.3 spec-impl default alignment(原 check_spec_impl_default_alignment;2026-12-06 收窄成只判真不一致,P0 BLOCK,見 E.3 段)
 #
 # Why merge:皆 canonical SSOT propagation invariant — principles structure / L3 layer 邊界 /
@@ -22,7 +23,7 @@
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md#Canonical naming 「`Forbidden*` / `Donts` / `Pitfalls` / `Prohibitions` / `NonGoals` / `VisualDonts` | **`WhenNotToUse`**」 sha:f9334387ec2d
-# @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Escape hatch 「視覺一致性 by consumer — 但 **app-code 不可直接 import L3 primitive**」 sha:9bf1d19d62aa
+# @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Escape hatch 「**app-code 不可直接 import 宿主的接線零件**(`RowSizeProvider` 與 `item-anatomy.tsx` 其他標 `@internal` 的符號,root 入口不匯出;生成的排除清單 = `../../index.ts` 的 `patterns/element-anatomy:` 註解列)」 sha:31b29370cc7b
 # @implements AGENTS.md#每次任務前的 6 條 mindset 「**改一處必看三處**——code / spec / story 三方聯動。改 cva `defaultVariants`／variant／token 前先 grep 該元件所有檔案,一次改完。」 sha:bf5d58ccf74c
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
@@ -197,28 +198,69 @@ case "$FILE_PATH" in
           grep -qE '//[[:space:]]*@l3-import-allow:' <<<"$ON_DISK_FIRST" && ALLOW_E2=1
         fi
         if [ "$ALLOW_E2" = "0" ]; then
-          L3_IMPORT_PATTERN='from\s+["'"'"'][^"'"'"']*patterns/element-anatomy/item-anatomy["'"'"']'
+          # 只有寫入內容真的從 item-anatomy(DS 內部別名路徑)或 element-anatomy 子路徑匯入時才判(其餘寫入不讀任何檔)。
+          L3_IMPORT_PATTERN='["'"'"'][^"'"'"']*patterns/element-anatomy(/item-anatomy)?["'"'"']'
           if grep -qE "$L3_IMPORT_PATTERN" <<<"$NEW_CONTENT"; then
-            MATCHED_LINE=$(grep -m 1 -nE "$L3_IMPORT_PATTERN" <<<"$NEW_CONTENT")
-            cat >&2 <<EOF
+            # 哪些符號是接線零件(不給 app code 直接用)= item-anatomy.tsx 標 @internal 的符號;唯一投影 = 生成的 root barrel
+            # 排除清單(packages/design-system/src/index.ts 的「//   - patterns/element-anatomy:<名>」註解列,gen-design-system-barrel.mjs 寫)。
+            # 不在 hook 裡另抄一份名單(M17);讀不到 / 清單空 = 量具失效 → exit 70,不讀成「沒有違規」。
+            # 2026-12-18 前:只要從 item-anatomy 匯入就擋(連公開的 ItemIcon / ItemInlineAction 也擋)。
+            E2_ROOT="${GOVERNANCE_PROJECT_DIR:-}"
+            [ -n "$E2_ROOT" ] || E2_ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel 2>/dev/null) \
+              || { printf 'GOVERNANCE_INTEGRITY: canonical propagation E.2 project root unavailable\n' >&2; exit 70; }
+            E2_BARREL="$E2_ROOT/packages/design-system/src/index.ts"
+            [ -f "$E2_BARREL" ] && [ -r "$E2_BARREL" ] \
+              || { printf 'GOVERNANCE_INTEGRITY: canonical propagation E.2 internal-symbol list unavailable(%s)\n' "$E2_BARREL" >&2; exit 70; }
+            E2_HITS=$(printf '%s' "$NEW_CONTENT" | python3 -c '
+import re, sys
+barrel = open(sys.argv[1], encoding="utf-8").read()
+internal = set(re.findall(r"^//\s+-\s+patterns/element-anatomy:([A-Za-z_$][\w$]*)\s*$", barrel, re.M))
+if not internal:
+    sys.exit(3)
+src = sys.stdin.read()
+lines = src.split("\n")
+def line_of(pos):
+    return src.count("\n", 0, pos) + 1
+mod = r"[\x22\x27][^\x22\x27]*patterns/element-anatomy(?:/item-anatomy)?[\x22\x27]"
+out = []
+# 具名匯入 / 轉出:import { A, type B as C } from ... / import D, { A } from ... / export { A } from ...
+for m in re.finditer(r"\b(?:import|export)\s+(?:type\s+)?(?:[A-Za-z_$][\w$]*\s*,\s*)?\{([^}]*)\}\s*from\s*" + mod, src):
+    for part in m.group(1).split(","):
+        name = re.sub(r"^\s*type\s+", "", part).strip().split(" as ")[0].strip()
+        if name in internal:
+            n = line_of(m.start())
+            out.append("%d\t%s\t%s" % (n, name, lines[n - 1].strip()))
+# 整包匯入 / 整包轉出:看不出用到哪幾個符號 → 照擋(改具名匯入)
+for m in re.finditer(r"\b(?:import\s+(?:type\s+)?\*\s+as\s+[A-Za-z_$][\w$]*|export\s+\*(?:\s+as\s+[A-Za-z_$][\w$]*)?)\s+from\s*" + mod, src):
+    n = line_of(m.start())
+    out.append("%d\t*\t%s" % (n, lines[n - 1].strip()))
+print("\n".join(out))
+' "$E2_BARREL")
+            E2_RC=$?
+            [ "$E2_RC" = "3" ] && { printf 'GOVERNANCE_INTEGRITY: canonical propagation E.2 internal-symbol list empty(%s 沒有 patterns/element-anatomy: 排除列)\n' "$E2_BARREL" >&2; exit 70; }
+            [ "$E2_RC" = "0" ] || { printf 'GOVERNANCE_INTEGRITY: canonical propagation E.2 import analyzer failed\n' >&2; exit 70; }
+            if [ -n "$E2_HITS" ]; then
+              E2_LIST=$(awk -F '\t' '{ if ($2 == "*") why = "整包匯入,看不出用到哪幾個符號"; else why = "`" $2 "` 是接線零件"; printf "  > L%s %s(%s)\n", $1, $3, why }' <<<"$E2_HITS")
+              cat >&2 <<EOF
 
 ┄┄┄ E.2 check_canonical_propagation — L3 primitive import BLOCKER ┄┄┄
 
 [P0] ${FILE_PATH}
-  > ${MATCHED_LINE}
+${E2_LIST}
 
-L3 internal primitives(\`ItemInlineAction\` / \`ItemContent\` / \`RowSizeProvider\` 等)
-是給 DS 作者建 host 元件用的 building block,不是 app code 用的。
+\`RowSizeProvider\` 等標 @internal 的符號是宿主自己的接線零件(root 入口不匯出;清單 = packages/design-system/src/index.ts
+的 patterns/element-anatomy: 排除列),不是 app code 用的。
 
-修法(擇一):
-  (a) host config API(90%):<Input endAction={...} /> / <TreeItem inlineActions={...} />
-  (b) host slot escape(10%):<Input endSlot={<Custom/>} />
-  (c) 獨立 button(非 inline):<Button iconOnly variant="text" />
+修法(擇一;inline-action.spec.md「Escape hatch」):
+  (a) host config API(90%):<Input endAction={{…}} /> 或 endAction={[{…}, {…}]}(多顆)/ <TreeItem inlineActions={[…]} />
+  (b) host slot escape(10%):<Input endSlot={…} /> 裡放公開的 ItemInlineAction / ItemInlineActionButton(不傳 size,宿主給尺寸)
+  (c) 宿主外的獨立按鈕:<Button iconOnly />(inline-action.spec.md「Predicate:Inline Action vs Button iconOnly」)
 
-刻意 import L3:檔首 5 行加 \`// @l3-import-allow: <reason + spec.md anchor>\`
+刻意 import 接線零件:檔首 5 行加 \`// @l3-import-allow: <reason + spec.md anchor>\`
 
 EOF
-            record_worst 2
+              record_worst 2
+            fi
           fi
         fi
         ;;

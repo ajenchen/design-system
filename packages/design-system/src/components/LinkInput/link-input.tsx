@@ -151,7 +151,7 @@ function LinkAnchor({ value, label, stretch, coverBorder, icon }: { value: strin
 interface LinkValueIcon { Icon: LucideIcon; size: number }
 
 /**
- * 值的前綴圖示那一格(連結 / 一般文字 / 停用三處同一支):ItemPrefix(`h-[1lh] shrink-0` —— 跟第一行字置中、截斷時不縮)+ 圖示。
+ * 值的前綴圖示那一格(連結 / 一般文字 / 停用三處同一支):ItemPrefix(一行高格子 `line-slot shrink-0` —— 跟第一行字置中、截斷時不縮)+ 圖示。
  * 顏色不寫:吃外層(連結色 / 一般文字色 / 停用色),跟字永遠同一個顏色。讀屏略過(aria-hidden),連結的名字仍是顯示的字。
  * `data-link-value-icon`:閘用(data-table-link-cell-invariant L11 / link-input-url-display-invariant)。
  */
@@ -480,7 +480,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // Opt-in(showDisplayEndIcon=true,2026-05-08 D-path):Field naked wrapper 包覆 anchor,
     // 與 cell edit (`<Input naked>`) 同 DOM 結構消除像素偏移(沒有型別 icon)。
     // `viewEditAction`(2026-10-28 user「Q4用乙'」):外殼裡的右側槽畫「編輯連結」Button text xs(24、無框),
-    // 吃外殼 `gap-2`(網址 → 鈕 8);24 高的鈕用 data-unbounded 負 margin 收進 `h-[1lh]` 槽,不撐高列(同 FileItem 列尾槽)。出現時機給格(revealGroup: 'cell')時鉛筆浮在字上、不讓位,值那一格掛 `hover-reveal-overlay-content` 讓被蓋住的字淡出(BL-251;row-suffix.spec.md「格內滑過才出現的鈕」)。
+    // 吃外殼 `gap-2`(網址 → 鈕 8);24 高的鈕放在列尾一行高格子(ItemSuffix 的 `line-slot`)裡,置中溢出、不撐高列(同 FileItem 列尾槽)。出現時機給格(revealGroup: 'cell')時鉛筆浮在字上、不讓位,值那一格掛 `hover-reveal-overlay-content` 讓被蓋住的字淡出(BL-251;row-suffix.spec.md「格內滑過才出現的鈕」)。
     if (resolvedMode === 'view') {
       // 值:網址連結(renderLinkValue),或宿主給 viewOpenAction 時「開這一筆的詳情」的按鈕(renderOpenValue;盒子與延伸範圍同一套)
       const renderViewValue = (v: string) => viewOpenAction ? renderOpenValue(v, viewOpenAction, openNameId) : renderLinkValue(v, label, true, valueIcon)
@@ -512,8 +512,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
               {...{ [LINK_INPUT_EDIT_ENTRY_ATTR]: '' }}
               hoverReveal={viewEditAction.revealGroup != null}
               hoverGroup={viewEditAction.revealGroup}
-              // `relative`:Pencil 畫在連結延伸區上面(照樹的順序),點得到 = 滑鼠唯一的編輯入口
-              className="relative [&>[data-unbounded]]:my-[calc((1lh-var(--field-height-xs))/2)]"
+              // `relative`:Pencil 畫在連結延伸區上面(照樹的順序),點得到 = 滑鼠唯一的編輯入口;24 的鈕不另加負外距:ItemSuffix 已是一行高格子,鈕本來就溢出、不撐高(element-anatomy.spec.md「第一行中線」)
+              className="relative"
             >
               <Button
                 variant="text"

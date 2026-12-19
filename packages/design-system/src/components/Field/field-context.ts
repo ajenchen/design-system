@@ -51,8 +51,8 @@ export interface FieldContextValue {
   required: boolean
   invalid: boolean
   size: FieldSize
-  /** `size` 是被決定過的(consumer 顯式傳 / control 宣告偏好)還是 Field 的預設 md。
-   *  預設 md 不得壓過 control 自己宣告的 fallback —— 詳 useResolvedFieldSize 與 field.spec.md。 */
+  /** `size` 是被決定過的(consumer 顯式傳 / 範圍同組偏好 / control 宣告偏好 / 所在區域的預設尺寸,如 PopoverBody / PopoverFooter 的 sm)
+   *  還是 Field 的預設 md。預設 md 不得壓過 control 自己宣告的 fallback —— 詳 useResolvedFieldSize 與 field.spec.md「Control 偏好尺寸」。 */
   sizeExplicit: boolean
   /** Control 於掛載時宣告偏好尺寸(wrapper/HOC 遮蔽靜態 `fieldPreferredSize` 時的補位通道)。 */
   registerPreferredSize?: (preferred: FieldSize) => void
@@ -176,21 +176,48 @@ export function TableScrollProvider({
  * 未來新 cell 漏傳 size prop 也自動繼承 → 字級一致(根治 StringCell/NumberCell 漏傳 size class)。
  *
  * 不放進 FieldSurfaceContext value(避免 string→object identity drift on scroll → 全 cell 重渲,
- * 同 TableScrollContext L119-121 canonical)— 獨立 Context,value = FieldSize primitive(stable when unchanged)。
+ * 同 TableScrollContext L119-121 canonical)— 獨立 Context;value 由 provider 以 useMemo 持有,size / kind / 外層不變時同一個物件(不多觸發重渲)。
  * 絕不污染 FieldContext:不碰 hasFieldWrapper/mode/invalid/disabled,useFieldContext() 在 cell 內仍 null。
+ *
+ * 兩種(`kind`,2026-12-18 產品回報加 region;同一個 context = 最近一層勝,區域裡的表格格子照格子、格子裡打開的浮層的內文照區域):
+ * - `'cell'`(預設,既有):表格格子這種沒有 `<Field>` 的 host —— 只給不在 Field 裡、也沒傳 fallback 的控件;真 `<Field>` 先於它。
+ * - `'region'`:一整塊區域給的預設尺寸(PopoverBody / PopoverFooter 給 sm,overlay-chrome-sizing.spec.md「Size canonical」Popover 列)——
+ *   區裡沒寫 size 的 `<Field>` 收它當自己的尺寸(整欄跟著,field.tsx)、Field 外的控件與 Button 也照它(排在控件的 fallback 之前);
+ *   明寫的 size 永遠先於它。從區域裡打開的另一層浮層不繼承(`FieldSurfaceSizeBoundary`,掛在各浮層內容的根)。
+ *   為什麼不能用 'cell' 的位置:回報的寫法是 `<PopoverBody><Field><Input /></Field></PopoverBody>`,'cell' 排在 Field 預設 md 之後 → 量到 32;
+ *   而 'cell' 的位置是表格的既有契約(rating-field-size-invariant `fieldInSurfaceLg` 格鎖住),不能為了浮層搬。
  */
-const FieldSurfaceSizeContext = React.createContext<FieldSize | null>(null)
+type FieldSurfaceSizeKind = 'cell' | 'region'
+interface FieldSurfaceSizeValue {
+  size: FieldSize
+  kind: FieldSurfaceSizeKind
+  /** 外面那一層(boundary 跳過 region 時要還原的那一個) */
+  outer: FieldSurfaceSizeValue | null
+}
+const FieldSurfaceSizeContext = React.createContext<FieldSurfaceSizeValue | null>(null)
+
+/** 所在區域給的預設尺寸(kind = 'region' 才有);field.tsx 用它當 Field 沒寫 size 時的尺寸。 */
+export function useFieldRegionSize(): FieldSize | null {
+  const surface = React.useContext(FieldSurfaceSizeContext)
+  return surface?.kind === 'region' ? surface.size : null
+}
 
 /**
  * Resolve Field control size — 控件用此 helper 取代散落的 `sizeProp ?? fieldCtx?.size ?? 'md'`。
- * 優先序:prop(caller 顯式)> Field 明確指定的 size(consumer 寫了 size,或 Field 已解析出控件偏好尺寸 = `sizeExplicit`)
- * > 控件傳的 fallback(有傳才有)> Field 預設 md(在 <Field> 裡但沒指定)> 表格 surface size(host 如 cell,沒有 <Field>)> 'md'。
- * 真 <Field> 永遠勝 host surface(安全序);cell 無 Field wrapper(fieldCtx=null)→ 自動接 surface-size,
+ * 優先序:prop(caller 顯式)> Field 明確指定的 size(consumer 寫了 size、Field 已解析出控件偏好尺寸,或 Field 收了所在區域的預設尺寸 = `sizeExplicit`)
+ * > 所在區域的預設尺寸(region;PopoverBody / PopoverFooter —— 控件在那一區的 <Field> 裡時 Field 已先收了它)> 控件傳的 fallback(有傳才有)> Field 預設 md(在 <Field> 裡但沒指定)
+ * > 表格 surface size(cell,沒有 <Field>)> 'md'。
+ * 真 <Field> 永遠勝表格 surface(安全序);cell 無 Field wrapper(fieldCtx=null)→ 自動接 surface-size,
  * 漏傳 size 的新 cell 也字級一致。規格表:field-controls.spec.md「Field context cascade — SSOT」size 列(2026-12-10 BL-381 M-23 照本函式改正)。
+ * region 排在 fallback 之前:Button / Switch / Checkbox / SegmentedControl / Slider 傳的 'md' 是「不接表格尺寸」的預設,不是偏好;
+ * InlineEdit 傳的 'sm' 是偏好,在 Field 外會被區域蓋過 —— 唯一的區域值(Popover 的 sm)與它相同,所以今天不分開;
+ * 新增非 sm 的區域值之前要先把 InlineEdit 的偏好搬出 fallback(M37 三問的第 3 題)。
  */
 export function useResolvedFieldSize<T extends string = FieldSize>(sizeProp?: T | null, fallback?: T): T {
   const fieldCtx = React.useContext(FieldContext)
-  const surfaceSize = React.useContext(FieldSurfaceSizeContext)
+  const surface = React.useContext(FieldSurfaceSizeContext)
+  const regionSize = surface?.kind === 'region' ? surface.size : undefined
+  const surfaceSize = surface?.kind === 'cell' ? surface.size : undefined
   // generic T(預設 FieldSize)讓非-input 控件(SegmentedControl 的 'xs'|'sm'|'md'|'lg' 超集、各自 fallback)
   // 也走同一 SSOT resolution。fieldCtx.size/surfaceSize 為 FieldSize(T 的子集)→ widen cast 安全。
   // fallback 未傳預設 'md'(input-class 控件的預設尺寸;它們要接表格 surface size,所以不傳 fallback【AI 推導 2026-11-16:讀行為推出來的理由,原文只寫了相容】);SegmentedControl / Switch / Checkbox 傳 'md'(它們不接表格 surface size),
@@ -201,7 +228,7 @@ export function useResolvedFieldSize<T extends string = FieldSize>(sizeProp?: T 
   // (`sizeExplicit`)。否則那只是 Field 的預設 md,不該壓過控件自己宣告的 fallback ——
   // 舊行為讓「InlineEdit 被包一層 wrapper」時靜默退回 md(詳 field.spec.md 偏好尺寸 SSOT)。
   const contextSize = fieldCtx && fieldCtx.sizeExplicit ? (fieldCtx.size as T | undefined) : undefined
-  return (sizeProp ?? contextSize ?? fallback ?? (fieldCtx?.size as T | undefined) ?? (surfaceSize as T | undefined) ?? ('md' as T))
+  return (sizeProp ?? contextSize ?? (regionSize as T | undefined) ?? fallback ?? (fieldCtx?.size as T | undefined) ?? (surfaceSize as T | undefined) ?? ('md' as T))
 }
 
 /**
@@ -328,16 +355,33 @@ export function useResolvedFieldInvalid(errorProp?: boolean): boolean {
 
 /**
  * Host(non-Field-wrapper,如 DataTable cell)注 surface density size 給 child Field controls。
- * 僅注 size 視覺訊號,不污染 FieldContext。Usage:cell-registry buildCellWithSurface。
+ * 僅注 size 視覺訊號,不污染 FieldContext。Usage:cell-registry buildCellWithSurface(kind 預設 'cell');
+ * PopoverBody / PopoverFooter(kind="region",popover.tsx)。兩種的差別見上方 FieldSurfaceSizeContext。
  */
 export function FieldSurfaceSizeProvider({
   size,
+  kind = 'cell',
   children,
 }: {
   size: FieldSize
+  kind?: FieldSurfaceSizeKind
   children: React.ReactNode
 }): React.ReactElement {
-  return React.createElement(FieldSurfaceSizeContext.Provider, { value: size }, children)
+  const outer = React.useContext(FieldSurfaceSizeContext)
+  const value = React.useMemo<FieldSurfaceSizeValue>(() => ({ size, kind, outer }), [size, kind, outer])
+  return React.createElement(FieldSurfaceSizeContext.Provider, { value }, children)
+}
+
+/**
+ * 浮層內容的根掛這一層:外面區域(PopoverBody / PopoverFooter)給的預設尺寸不往這一層浮層裡傳 —— 從區域裡打開的下拉、日期面板、
+ * 對話框是另一個表面,用它自己的規格(overlay-chrome-sizing.spec.md「Size canonical」)。只跳過 region,表格格子的 cell 照舊穿過
+ * (格子裡打開的浮層原本就接格子的尺寸,本層不改)。永遠渲染同一個 Provider(不依值換元素類型,外層變了子樹也不重掛)。
+ * 同一種「只管這一層」的先例:popover.tsx 內容根的 `FieldMenuAlignContext.Provider value={false}`。
+ */
+export function FieldSurfaceSizeBoundary({ children }: { children?: React.ReactNode }): React.ReactElement {
+  let value = React.useContext(FieldSurfaceSizeContext)
+  while (value && value.kind === 'region') value = value.outer
+  return React.createElement(FieldSurfaceSizeContext.Provider, { value }, children)
 }
 
 /**

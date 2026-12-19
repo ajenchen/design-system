@@ -18,7 +18,7 @@
 #               每次壓縮後的摘要都被當成 user 本人的新回合:2026-12-13 一晚 14 筆)、掛在工具上的(sourceToolUseID)、system-reminder、`!` 指令的輸入輸出、斜線指令、
 #               本機指令輸出、對話接續摘要、中斷標記、空字串,以及 origin.kind 不是 human 的其他來源。
 #   type 不是 user 的紀錄(例:api-request-blob,API 請求的重放副本,會夾帶更早的訊息)不印。
-#   判斷順序:wake(看 origin 與通知字樣)→ feedback → meta → human;沒有 origin 欄位的舊紀錄照內文判。
+#   判斷順序:wake(看 origin / turnOrigin 與通知字樣)→ feedback → meta → human;沒有來源欄位的舊紀錄照內文判。
 #
 # 各 Mechanism 從哪一種紀錄算起(唯一的選擇表;改這裡要一起改對應測試):
 #   最後一個 human                    = 回合起點(LAST_USER_LINE):M1 驗證證據、M4 / M5 / M7 的本回合紀錄、M8b / M9 的 user 原話、
@@ -31,30 +31,64 @@
 #   最後一筆(任何種類)              = 「這一則回覆」的起點:M1 拿來取代 LAST_ASSISTANT 的回覆文字、M9 例外的「最後一次查證之後的文字」、
 #                                       M10 的交辦管道、check_propose_discipline r1 的中途文字。說出口的話收不回來,被擋之後只看補正那一則,
 #                                       否則被擋的那句永遠留在範圍裡,turn 結束不了。
+# 分類只寫在這一支(stdin = `grep -n` 的輸出);$1 = marks(印「行號 種類」)或 human-text(只印 human 那幾筆的文字)。
+# 來源欄位(2026-12-18,排程提示含「發版」被記成發版同意;M37:role=user ≠ user 打的字):Claude Code 在每筆 prompt 紀錄上寫
+# turnOrigin / promptSource / wakeupSource(對照與白名單同 hooks/lib/approval-evidence.mjs promptRecordOrigin —— 那一支是 node 端的
+# 同一個判斷,兩支要一起改,合併成一份記在待辦)。turnOrigin 只有 human / sdk 是 user 打的;task_notification / peer 叫醒 AI = wake;
+# 排程(scheduled、wakeupSource、promptSource system)、宿主合成(host_synthetic)與其他新值 = meta(先前排程只靠 isMeta 這個代理擋)。
+# AI 忙時 user 送來的訊息(2026-12-18,包 consentappr):紀錄裡是 `{type:"attachment", attachment:{type:"queued_command",
+# commandMode:"prompt", origin:{kind:"human"}, prompt}}`,沒有 role。**只有 human-text 模式**收它($q):attachment.isMeta 不是 true、
+# origin.kind 是 human → human,文字取 attachment.prompt(字串或文字塊陣列);origin.kind 不是 human(別的代理轉進來)、沒有 origin → 不算。
+# 判準同 approval-evidence.mjs promptRecordOrigin 的 attachment 分支(兩支要一起改)。marks 模式刻意不收:它決定每支 Stop hook 的回合切片,
+# 排隊訊息算進來會移動 LAST_USER_LINE(那是另一個決定,不在這次範圍);先前 human-text 也只看 role=user,排隊來的「收到」「不對」整則看不到。
+_governance_turn_classify() {
+  jq -R -r --arg emit "${1:-marks}" '
+      (capture("^(?<n>[0-9]+):(?<j>.*)$")?) as $m
+      | ($m.j | fromjson?) as $r
+      | ($emit == "human-text" and ($r | type) == "object" and $r.type == "attachment"
+          and ($r.attachment? | type) == "object" and $r.attachment.type == "queued_command"
+          and $r.attachment.commandMode == "prompt") as $q
+      | select($q or (($r | type) == "object" and ($r.type == null or $r.type == "user")))
+      | select($q or (($r.message? | type) == "object" and $r.message.role == "user") or $r.role? == "user")
+      | (if $q then $r.attachment else $r end) as $s
+      | (if $q then $s.prompt? else ((($r.message? // {}) | .content?) // $r.content?) end) as $c
+      | ($c | if type == "string" then .
+          elif type == "array" then ([.[]? | select(type == "object" and .type == "text") | (.text? | strings)] | join("\n"))
+          else "" end) as $t
+      | (($s.origin? | if type == "object" then .kind else null end)) as $origin
+      | (if $q then null else (($r.turnOrigin? | strings) // null) end) as $turn
+      | (if $origin == "task-notification" or $origin == "peer" or $turn == "task_notification" or $turn == "peer"
+            or ($t | test("<task-notification>")) or ($t | test("^\\s*\\[SYSTEM NOTIFICATION\\b")) then "wake"
+         elif ($t | test("^\\s*Stop hook feedback")) then "feedback"
+         elif $s.isMeta == true or $s.isCompactSummary == true or $s.isVisibleInTranscriptOnly == true or ($s.sourceToolUseID? | type) == "string" then "meta"
+         elif ($s.wakeupSource? | type) == "string" or $s.promptSource? == "system" then "meta"
+         elif $turn != null and $turn != "human" and $turn != "sdk" then "meta"
+         elif $origin != null and $origin != "human" then "meta"
+         elif $q and $origin != "human" then "meta"
+         elif ($t | test("^\\s*(<system-reminder>|<bash-(input|stdout|stderr)>|<local-command-|<command-(name|message|args)>|This session is being continued|\\[Request interrupted)")) then "meta"
+         elif ($t | test("^\\s*$")) then "meta"
+         else "human" end) as $kind
+      | if $emit == "marks" then "\($m.n) \($kind)" elif $kind == "human" then $t else empty end'
+}
+
 governance_turn_marks() {
   local transcript="${1:-}"
   [ -n "$transcript" ] && [ -f "$transcript" ] || return 0
   # grep 先篩(transcript 可達數百 MB);jq 逐行判。grep 找不到時回 1,不是錯誤。
   { grep -n '"role":"user"' "$transcript" 2>/dev/null || true; } | { grep -v '"type":"tool_result"' || true; } \
-    | jq -R -r '
-      (capture("^(?<n>[0-9]+):(?<j>.*)$")?) as $m
-      | ($m.j | fromjson?) as $r
-      | select(($r | type) == "object" and ($r.type == null or $r.type == "user"))
-      | select((($r.message? | type) == "object" and $r.message.role == "user") or $r.role? == "user")
-      | ((($r.message? // {}) | .content?) // $r.content?) as $c
-      | ($c | if type == "string" then .
-          elif type == "array" then ([.[]? | select(type == "object" and .type == "text") | (.text? | strings)] | join("\n"))
-          else "" end) as $t
-      | (($r.origin? | if type == "object" then .kind else null end)) as $origin
-      | (if $origin == "task-notification" or $origin == "peer"
-            or ($t | test("<task-notification>")) or ($t | test("^\\s*\\[SYSTEM NOTIFICATION\\b")) then "wake"
-         elif ($t | test("^\\s*Stop hook feedback")) then "feedback"
-         elif $r.isMeta == true or $r.isCompactSummary == true or ($r.sourceToolUseID? | type) == "string" then "meta"
-         elif $origin != null and $origin != "human" then "meta"
-         elif ($t | test("^\\s*(<system-reminder>|<bash-(input|stdout|stderr)>|<local-command-|<command-(name|message|args)>|This session is being continued|\\[Request interrupted)")) then "meta"
-         elif ($t | test("^\\s*$")) then "meta"
-         else "human" end) as $kind
-      | "\($m.n) \($kind)"'
+    | _governance_turn_classify marks
+}
+
+# governance_human_texts <transcript> <最後幾行>:transcript 最後幾行裡 user 本人說的話(上表的 human)的文字,依序印出。
+# 給「讀 user 說了什麼」的 hook 用(stop_passive_logging.sh R2 糾正收集、inject_pending_self_audit.sh 確認偵測):
+# 先前各自 `select(.type=="user")` / `select(.message.role=="user")`,把子代理報告、排程提示、背景通知當成 user 說的話(2026-12-18 同族)。
+# 預篩另收含 "queued_command" 的行(AI 忙時 user 送來的訊息沒有 role;判法見 _governance_turn_classify 檔頭)。
+governance_human_texts() {
+  local transcript="${1:-}" window="${2:-500}"
+  [ -n "$transcript" ] && [ -f "$transcript" ] || return 0
+  case "$window" in (''|*[!0-9]*) window=500 ;; esac
+  tail -n "$window" "$transcript" 2>/dev/null | { grep -n -e '"role":"user"' -e '"queued_command"' || true; } | { grep -v '"type":"tool_result"' || true; } \
+    | _governance_turn_classify human-text
 }
 
 # governance_turn_last <marks> <種類…>:印出 marks 裡最後一筆屬於這些種類的行號;沒有就印 0。

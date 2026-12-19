@@ -12,13 +12,14 @@
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「Sub-agent prompt **禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」**等任何縮 scope keyword」 sha:7c53d307c3b7
-# @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)」 sha:4d65f8e43b2e
+# @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)」 sha:4bf51300b546
+# @implements-reviewed 2026-12-16: 「每一包」v21(BL-509 (2))第 1 點加「交件另附逐狀態對照收據」、第 2 點加「有逐狀態對照收據的,逐處差異判原因跟規格對不對得上,對不上 = 做錯」、第 7 點例外加「`scripts/tools/state-compare.mjs` 除外」;本檔引的那句一字未改,判定不用改
 # @implements-reviewed 2026-12-15: 「每一包」v16 只改第 6 點(非必修發現以合回草稿交件、報告標「記追蹤」的每條寫草稿裡的編號;BL-537);本檔宣告的第 1 點那一句沒變,判定不用改
 # @implements-reviewed 2026-12-15: 全盤稽核後第 6 點再加「DS repo 專用;使用端記進待辦一列」(本檔隨套件出貨,使用端沒有合回草稿工具);本檔宣告的第 1 點那一句沒變,判定不用改
 # @implements-reviewed 2026-12-15: 「每一包」v19 第 1 點加「交件草稿另填三欄」(goalAlignment / consumerImpact / basis)、第 2 點逐列判三欄、第 6 點「新項要寫排程」與同族;本 hook 負責的「實作者照該包規格(--brief 輸出)、派工單不另寫摘要」那一句沒變,判定不用改
 #
 # 同族第二條(2026-12-14,BL-502):派工單只准引 --brief 全文 —— 見下方「派工單只准引 --brief 全文」段。
-# 同族第三條(2026-12-15,BL-NEW-3):派工的 effort 要等於 user 說的算力檔(對照表讀 providers.json effortLabels)—— 見下方「派工的 effort」段。
+# 同族第三條(2026-12-15,BL-571):派工的 effort 要等於 user 說的算力檔(對照表讀 providers.json effortLabels)—— 見下方「派工的 effort」段。
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -141,7 +142,7 @@ if [ "${EVENT:-}" != "PostToolUse" ]; then
   fi
 fi
 
-# ── 派工的 effort 要等於 user 說的算力檔(2026-12-15,BL-NEW-3)──────────────────────────────────────────
+# ── 派工的 effort 要等於 user 說的算力檔(2026-12-15,BL-571)──────────────────────────────────────────
 # 錨:user 說「fable 5.2 超高算力」,協調者兩次開成 max(2026-12-01 派工 effort=max;2026-12-15 寫成「最高算力 / effort max」)。
 # user 原話:「我他媽講的是超高算力，你他媽懂超高嗎？要我講幾次？你自己的中文化還認不得？」
 # 判交付物:Agent / Task 派工的 tool_input.effort。prompt 寫到「<檔名>算力」時,effort 必須等於對照表的值,寫錯或沒寫 → 擋並指名。
@@ -181,7 +182,7 @@ if [ "${EVENT:-}" != "PostToolUse" ] && [ "${TOOL:-}" != "Workflow" ] && grep -q
         else empty end' <<<"$INPUT" 2>/dev/null) || EFFORT_HIT=''
     if [ -n "$EFFORT_HIT" ]; then
       EFFORT_MAP=$(jq -r 'to_entries | map("\(.key)=\(.value)") | join("、")' <<<"$EFFORT_TABLE")
-      printf '🚨 派工 effort 跟 user 說的算力檔不符(BL-NEW-3;對照正本 = packages/governance/canonical/providers.json 的 %s.runtime.effortLabels):\n' "$EFFORT_PROVIDER" >&2
+      printf '🚨 派工 effort 跟 user 說的算力檔不符(BL-571;對照正本 = packages/governance/canonical/providers.json 的 %s.runtime.effortLabels):\n' "$EFFORT_PROVIDER" >&2
       printf '   • %s\n' "$EFFORT_HIT" >&2
       printf '\n  介面檔名對照(從正本讀):%s。\n' "$EFFORT_MAP" >&2
       printf '  修法:把這次 Agent 派工的 effort 設成上面那個值;prompt 若只是在描述別次派工,把那段原話改成不帶「算力」的說法。\n' >&2

@@ -17,17 +17,17 @@
  * 接手(meta-patterns M7 子規則「接手不取代」):這份頁原本由 AI 照下面那段規則手寫,改由本檔產生骨架後,那段每一句不是機器擋
  * (本檔 / review-page-guard.mjs 的 @implements 引文)就是 AI 仍要做(failure-class-registry.json textOnlyRules 帶 quote 的列)。
  * @takes-over packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目」 sha:b73bdf882e3f
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目」 sha:b73bdf882e3f
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放」 sha:b73bdf882e3f
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「字型邊緣差異由 AI 逐張自查」 sha:b73bdf882e3f
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每張「之後」圖附量到的數字對規則」 sha:b73bdf882e3f
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「候選與分類由 `node scripts/gates/static/user-review-page.mjs` 從 PR 對上一個發布 tag 的差異機器算出,不給看的理由寫在帳本條目 `reviewPage` 欄、驗得過才不上頁(欄位 → `references/props-naming.md`「相容政策」發版說明登記規則第 6 條)。」 sha:b73bdf882e3f
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「查證頁 / 對照頁 / 研究頁同一條範圍」 sha:b73bdf882e3f
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「基準圖候選也由同一支 `scripts/gates/static/user-review-page.mjs` 算(上一個發布 tag 以來有變的每一張),不給看的理由同樣寫帳本 `reviewPage`。」 sha:b73bdf882e3f
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「禁止只丟代號」 sha:b73bdf882e3f
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「非寫不可的識別碼(檔名、編號、指令)緊跟中文解釋(memory 同檔 Sub-rule 1)。」 sha:b73bdf882e3f
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「檢視頁與決策頁的「要你決定」每一題標目標版本(這一版的改動由它代表 = 這一版;其餘照待辦那一項排程欄的「排 版號」;都沒有 = 沒標目標版本),頁上可以有別版的題目。」 sha:b73bdf882e3f
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目」 sha:d5606223b45e
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目」 sha:d5606223b45e
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放」 sha:d5606223b45e
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「字型邊緣差異由 AI 逐張自查」 sha:d5606223b45e
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每張「之後」圖附量到的數字對規則」 sha:d5606223b45e
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「候選與分類由 `node scripts/gates/static/user-review-page.mjs` 從 PR 對上一個發布 tag 的差異機器算出,不給看的理由寫在帳本條目 `reviewPage` 欄、驗得過才不上頁(欄位 → `references/props-naming.md`「相容政策」發版說明登記規則第 6 條)。」 sha:d5606223b45e
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「查證頁 / 對照頁 / 研究頁同一條範圍」 sha:d5606223b45e
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「基準圖候選也由同一支 `scripts/gates/static/user-review-page.mjs` 算(上一個發布 tag 以來有變的每一張),不給看的理由同樣寫帳本 `reviewPage`。」 sha:d5606223b45e
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「禁止只丟代號」 sha:d5606223b45e
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「非寫不可的識別碼(檔名、編號、指令)緊跟中文解釋(memory 同檔 Sub-rule 1)。」 sha:d5606223b45e
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「檢視頁與決策頁的「要你決定」每一題標目標版本(這一版的改動由它代表 = 這一版;其餘照待辦那一項排程欄的「排 版號」;都沒有 = 沒標目標版本),頁上可以有別版的題目。」 sha:d5606223b45e
  * @implements-reviewed 2026-12-16: 段落第 1 點把目標版本的來源從待辦標題的「目標 版號」改成待辦那一項排程欄的「排 版號」(同一個值只留一種讀法):判定 decisionVersion 與「已定案、下一版做」那一行改讀 scripts/lib/schedule-deferral.mjs scheduledVersionLabel,selftest「預定版本只讀排程欄」對照組(標題寫一版、排程欄寫另一版 → 照排程欄);第 1 點「DS repo 專用」那一句同步改寫法(textOnlyRules quote 同步);其餘引文的判定不用改
  * @implements-reviewed 2026-12-15: 段落第 1 點改成「每一題標目標版本」「頁上可以有別版的題目」(BL-540 依 source[2] 撤回「別版的待決題不放」):判定在 decisionsByVersion / run()(selftest「BL-540」兩面);轉述只答那一版與「它改的規格」由 AI 做(textOnlyRules);同日第 1 點再加一句「DS repo 專用」與使用端替代做法(本產生器只在 DS repo;使用端由 AI 逐題標版本、寫出它改的規格),本檔判定不變;其餘引文的判定不用改
  * @implements-reviewed 2026-12-08: 段落加了第 6 點「頁面要有手機版面」(骨架加 viewport 與長字換行、selftest 兩面)與「整頁的字(產生器寫死的字與 AI 填的說明都算)」(產生器寫死的字還不符,BL-328 待修);原有五條引文的判定不用改
@@ -91,13 +91,13 @@
  *                                                                               同一張圖只放一次,後面的項目寫指向;發布時頁面與 img/ 一起用 publish_files);
  *                                                                               同機量測目錄裡另有 <commit>-repeat(同一份建置再量一次)→ 重拍差超過門檻的圖判「量具不穩」,
  *                                                                               改前改後點到的名字不同的狀態圖判「點的不是同一個」,都不當成畫面改動(BL-446)
- *   node scripts/gates/static/user-review-page.mjs --page --decisions-only --out=<html> [--images=<json>]
+ *   node scripts/gates/static/user-review-page.mjs --page --decisions-only --out=<html> [--images=<json>] [--follows=<user 看過的上一份網址>]
  *                                                                               只出決策頁:正本的決策題(版本中途先問決策時;不限版本,逐題標是不是這一版改動碰到的,BL-540),不放「要你看」與「已定案」,頁首寫要你看的另出一頁
  *   node scripts/gates/static/user-review-page.mjs --verify-page=<html>                      驗頁面:項目 ⊆ 給看集合、骨架沒被改、head 沒過期、要你看的前後圖或「沒有圖:理由」、
  *                                                                               圖檔都在頁面旁且內容雜湊 = 檔名、同一張圖只放一次
  *   node scripts/gates/static/user-review-page.mjs --check                                   CI:帳本 reviewPage 欄形狀 + 印分類結果
  *   node scripts/gates/static/user-review-page.mjs --selftest
- *   node scripts/gates/static/user-review-page.mjs --page --out=<html> --images=<json>       {"<項目 id>": [{ "src", "caption" }]} 補充的圖只能這樣放進骨架(ai-note 不准放圖)
+ *   node scripts/gates/static/user-review-page.mjs --page --out=<html> --images=<json>       {"<項目 id>": [{ "src", "caption", "width"? }]}(width = 顯示寬,兩倍解析度的圖填像素寬的一半) 補充的圖只能這樣放進骨架(ai-note 不准放圖)
  * 寫入當下另有 check_review_page_publish.sh(發布前同一套判定,hooks/lib/review-page-guard.mjs)。
  * 受保護的發布路:claude-artifacts publish_version / publish_files / edit_version、Claude Docs batch / update / create。
  * 不受保護(寫明,不假裝有):聊天回覆裡的圖與連結(回覆文字沒有 PreToolUse 可掛)、推播(只帶一句話與連結)、upload_asset 上傳的素材
@@ -125,7 +125,7 @@ import {
   LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, REVIEW_PAGE_SKIPS, ledgerShapeProblems, parseSpecRef, pathCovers, reviewPageProblems,
 } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import {
-  MANIFEST_RELATIVE, REVIEW_PAGE_FORMAT, REVIEW_PAGE_MAX_BYTES, REVIEW_PAGE_MAX_DATA_URIS, emptyAiNotes, jargonProblems, layoutProblems, pageProblems, parseMarker, sizeProblems, skeletonDigest, themeProblems,
+  MANIFEST_RELATIVE, REVIEW_PAGE_FORMAT, REVIEW_PAGE_MAX_BYTES, REVIEW_PAGE_MAX_DATA_URIS, decisionAskProblems, emptyAiNotes, jargonProblems, layoutProblems, pageProblems, parseMarker, sizeProblems, skeletonDigest, themeProblems,
 } from '../../../packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -1475,6 +1475,14 @@ export function decisionsByVersion(candidates = [], { version, asked = [] } = {}
 // ── 頁面 ─────────────────────────────────────────────────────────────────────────
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const note = (id, hint) => `<div class="note"><!--ai-note:${id}--><p class="hint">${esc(hint)}</p><!--/ai-note:${id}--></div>`
+// 新成品接續哪一份舊頁(feedback_propose_discipline.md Sub-rule 10「頁上寫明是哪一份舊頁的後續」):--follows=<舊頁網址>[,<網址>…]。
+// 產生器印舊頁網址,AI 在 follows 說明區塊寫這次改了什麼;沒帶 = 第一份,不印
+export function followsBlock(follows = []) {
+  const urls = follows.filter(Boolean)
+  if (!urls.length) return ''
+  // 連結字用白話(網址本身是識別碼,頁面正文不放;驗頁的「出處段以外不放路徑」照擋)
+  return `<div class="follows"><p>這一頁接續${urls.map((u, i) => `<a href="${esc(u)}">上一份決策頁${urls.length > 1 ? ` ${i + 1}` : ''}</a>`).join('、')}(舊頁不再改)。</p>\n${note('follows', '請寫:和上一份比,這一頁改了什麼(class="change")')}</div>`
+}
 
 /**
  * 骨架樣式:淺色 / 深色 / 未設(跟系統)三種都讀得清楚 —— artifact 檢視器在根元素設 data-theme="dark" / "light" 或不設
@@ -1482,8 +1490,8 @@ const note = (id, hint) => `<div class="note"><!--ai-note:${id}--><p class="hint
  * 規則一律 var();guard 的 themeProblems 驗頁面帶齊三種情況、沒有寫死色值;selftest 驗每組字色對底色 ≥ 4.5:1。
  */
 export const PAGE_PALETTE = Object.freeze({
-  light: Object.freeze({ bg: '#ffffff', fg: '#1f2328', muted: '#59636e', border: '#d0d7de', link: '#0969da', surface: '#f6f8fa' }),
-  dark: Object.freeze({ bg: '#0d1117', fg: '#e6edf3', muted: '#9198a1', border: '#3d444d', link: '#4493f8', surface: '#151b23' }),
+  light: Object.freeze({ bg: '#ffffff', fg: '#1f2328', muted: '#59636e', border: '#d0d7de', link: '#0969da', surface: '#f6f8fa', attention: '#fff8c5', attentionBorder: '#d4a72c' }),
+  dark: Object.freeze({ bg: '#0d1117', fg: '#e6edf3', muted: '#9198a1', border: '#3d444d', link: '#4493f8', surface: '#151b23', attention: '#4d3a00', attentionBorder: '#d29922' }),
 })
 const vars = (p) => Object.entries(p).map(([k, v]) => `--${k}:${v}`).join(';')
 export const PAGE_STYLE = [
@@ -1491,12 +1499,24 @@ export const PAGE_STYLE = [
   `@media (prefers-color-scheme:dark){:root:not([data-theme=light]){${vars(PAGE_PALETTE.dark)}}}`,
   `:root[data-theme=dark]{color-scheme:dark;${vars(PAGE_PALETTE.dark)}}`,
   `:root[data-theme=light]{color-scheme:light;${vars(PAGE_PALETTE.light)}}`,
-  'body{font:15px/1.6 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;background:var(--bg);color:var(--fg);overflow-wrap:anywhere}',
-  '@media (max-width:600px){body{margin:1rem auto}section{padding:.75rem}dd{margin-left:0}}',
+  // 字級:內文 16、小字 14(SKILL「給 user 的決策頁」第 6 點「字要夠大」;2026-12-19 user 指出 15 / 13 比以前手做的頁小)
+  "body{font:16px/1.7 -apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC',system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;background:var(--bg);color:var(--fg);overflow-wrap:anywhere}",
   'a{color:var(--link)}section{border:1px solid var(--border);border-radius:8px;padding:1rem;margin:1rem 0}dt{font-weight:600;margin-top:.5rem}.hint{color:var(--muted)}',
   '.shot{margin:1rem 0}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.75rem;margin:0}.pair img{display:block;max-width:100%;border:1px solid var(--border);border-radius:4px;background:var(--surface)}',
-  'figcaption{color:var(--muted);font-size:13px;margin-top:.25rem}.no-figure{color:var(--muted)}',
-  '.source{margin-top:.75rem;color:var(--muted);font-size:13px}.source summary{cursor:pointer}.source ul{margin:.25rem 0;padding-left:1.25rem}',
+  // <figure> 預設左右各 40px 邊距,手機上圖只剩約六成寬(2026-12-19 決策頁實測 375 寬時圖 229px)
+  'figure{margin:1rem 0}figure img{display:block;height:auto;border:1px solid var(--border);border-radius:8px}figcaption{color:var(--muted);font-size:14px;margin-top:.25rem}.no-figure{color:var(--muted)}',
+  // 層次(SKILL「給 user 的決策頁」第 6 點「重點要一眼看得到」;2026-12-19 user:以前手做的頁有字體與區塊底色變化,產生器的頁整頁同一種純文字):
+  // 標題分級、段與段之間有分隔線;AI 填的說明用 now(現在,灰底)/ change(改成,左邊色條)/ ask(要你回,黃底)/ why(為什麼不用你選,次要字色)
+  'h1{font-size:24px;line-height:1.4}h2{font-size:21px;line-height:1.4;margin-top:2rem;padding-top:.75rem;border-top:2px solid var(--border)}h3{font-size:18px;line-height:1.5;margin:.25rem 0 .75rem}',
+  '.now{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.5rem .75rem;margin:.5rem 0}.change{border-left:4px solid var(--link);padding:.25rem .75rem;margin:.75rem 0}.ask{background:var(--attention);border:1px solid var(--attentionBorder);border-radius:8px;padding:.5rem .75rem;margin:.75rem 0;font-weight:600}.why{color:var(--muted)}.now p,.change p,.ask p,.why p{margin:.25rem 0}',
+  // 情境表(memory feedback_propose_discipline.md Sub-rule 4「具體情境 → 具體結果」要表、放在規則正上方或正下方):
+  // 2026-12-19 核對代理發現頁面樣式沒有表格,AI 只好寫成清單;灰底「現在」對頁面底色只有 1.06,加框線才分得出。
+  // 格子改回 overflow-wrap:normal:整頁的 overflow-wrap:anywhere 讓格子縮到一字寬,375 寬時答案欄只剩 49、每格拆成三行(同日複查實測);
+  // 短答案的格子加 class="nowrap" 不換行(375 寬實測三欄 62 / 78 / 148、無橫向捲動);word-break:keep-all 會撐出橫向捲動,不用
+  'table{border-collapse:collapse;width:100%;margin:.5rem 0}th,td{border:1px solid var(--border);padding:.35rem .5rem;text-align:left;vertical-align:top;overflow-wrap:normal}.nowrap{white-space:nowrap}th{background:var(--surface);font-weight:600}',
+  '.source{margin-top:.75rem;color:var(--muted);font-size:14px}.source summary{cursor:pointer}.source ul{margin:.25rem 0;padding-left:1.25rem}',
+  // 手機規則放最後:放前面會被後面同權重的 section{padding:1rem} 蓋掉(2026-12-19 實測手機框內留白仍是 16);圖吃掉框內左右留白,手機上 1:1 顯示;圖說留回留白,不貼框邊
+  '@media (max-width:600px){body{margin:1rem auto}section{padding:.75rem}dd{margin-left:0}section figure{margin-left:-.75rem;margin-right:-.75rem}section figcaption{padding:0 .75rem}}',
 ].join('')
 
 // ── 給 user 看的字(白話;SKILL「給 user 的決策頁」第 3、6 點,BL-328)──────────────────────
@@ -1814,14 +1834,14 @@ export function cardProblems(html, manifest) {
  * decisionsOnly = 只出決策題的決策頁(--decisions-only):不放「要你看」與「已定案」兩區,頁首照實寫「要你看的另出一頁」,
  * 免得版本中途先問決策時,頁上的「要你看:沒有」被讀成這一版沒有要看的(2026-12-12,0.1.0-beta.162 第一份決策頁)。
  */
-export function renderPage({ version, base, head, repo, items, decisions, settled = [], preview, images = {}, figures = null, sameMachine = null, decisionsOnly = false }) {
+export function renderPage({ version, base, head, repo, items, decisions, settled = [], preview, images = {}, figures = null, sameMachine = null, decisionsOnly = false, follows = [] }) {
   if (decisionsOnly) { items = []; settled = [] }
   const ids = [...items.map((i) => i.id), ...decisions.map((d) => d.id)]
   // 圖只能經產生器放進骨架(ai-note 不准放圖):只收給看項目的 id,其餘一律拒絕
   const stray = Object.keys(images).filter((id) => !ids.includes(id))
   if (stray.length) throw new Error(`--images 有不在給看集合的項目:${stray.join('、')}`)
   const fig = figures ?? pageFigures(items, { sameMachine: null }).figures
-  const figs = (id) => (images[id] ?? []).map((im) => `<figure><img src="${esc(im.src)}" alt="${esc(im.caption ?? '')}" style="max-width:100%"><figcaption>${esc(im.caption ?? '')}</figcaption></figure>`).join('\n')
+  const figs = (id) => (images[id] ?? []).map((im) => `<figure><img src="${esc(im.src)}" alt="${esc(im.caption ?? '')}"${Number.isFinite(im.width) && im.width > 0 ? ` width="${Math.round(im.width)}"` : ''} style="max-width:100%"><figcaption>${esc(im.caption ?? '')}</figcaption></figure>`).join('\n')
   const titleOfItem = (item) => { const t = (item?.rows ?? []).map((r) => plainTitleOf(r.entry)?.title).filter(Boolean); return t.length ? t.join('、') : '這項改動(改動清單沒寫標題)' }
   const byId = new Map(items.map((i) => [i.id, i]))
   const look = items.map((item) => {
@@ -1859,12 +1879,12 @@ ${sourceBlock(src)}
       : `<dd data-decision-version="unplanned">沒標目標版本(待辦排程欄沒寫「排 版號」)—— 不知道是不是 ${esc(version)} 這一版的</dd>`
   const decide = decisions.map((d) => `<section ${'data-review-item'}="${esc(d.id)}">
 <h3>${esc(d.title)}</h3>
+${note(d.id, '請寫:畫面上現在是什麼問題(class="now")、改成什麼樣子(class="change")、為什麼不用你選(class="why")、要你回什麼(class="ask",必填);先過四道篩:答案推得出來的不當選擇題')}
+${figs(d.id)}
 <dl><dt>你說過的話</dt><dd>${(d.source ?? []).map((s) => `${esc(s.date)}「<span data-user-quote>${esc(s.quote)}</span>」`).join('<br>') || '(待辦裡沒有記到原話)'}</dd>${'targetVersion' in d
     ? `<dt>目標版本</dt>${versionLabel(d)}`
     : ''}</dl>
-${figs(d.id)}
-${note(d.id, '請寫選項:每個選項做了會怎樣、推薦哪一個、為什麼(先確認這題真的需要你決定)')}
-${sourceBlock([`待辦編號:${d.id}(${d.kind}${d.askUser ? ',askUser' : ''})`, ...(d.specs?.length ? [`它改的規格:${d.specs.join('、')}`] : [])])}
+${sourceBlock([`待辦編號:${d.id}(${backlogKindLabel(d)})`, ...(d.specs?.length ? [`它改的規格:${d.specs.join('、')}`] : [])])}
 </section>`).join('\n')
   // 已定案、下一版做:每項一行 = 標題 + user 原話逐字 + 預定版(待辦排程欄的「排 版號」,scheduledVersionLabel;沒寫照實寫);編號進出處
   const done = settled.map((d) => {
@@ -1885,9 +1905,10 @@ ${sourceBlock([`待辦編號:${d.id}(${d.kind}${d.askUser ? ',askUser' : ''})`, 
 </head><body>
 <h1>${esc(version)} ${decisionsOnly ? '決策頁' : '檢視頁'}</h1>
 ${decisionsOnly
-    ? `<p>這一頁只放要你決定的題目(題目都出自待辦正本,不限哪一版;每題標目標版本)。這一版要你用眼睛看的改動不在這一頁,會另外出一頁檢視頁給你。</p>`
+    ? `<p>這一頁只放要你決定的事。每題先寫要你決定什麼,再放改前改後的圖。這一版要你看的畫面改動另外一頁給你。</p>`
     : `<p>這一頁放這一版(和上一版 ${esc(base)} 相比)需要你用眼睛看一下的改動,與待辦裡還沒定的題目(每題標目標版本,${esc(version)} 這一版的排在前面)。不用給你看的,機器已經先濾掉。</p>`}
 ${preview ? `<p><a href="${esc(preview)}">打開預覽站</a></p>` : ''}
+${followsBlock(follows)}
 <h2>要你決定</h2>
 ${decide || '<p>沒有。</p>'}
 ${decisionsOnly ? '' : `<h2>要你看</h2>\n${look || '<p>沒有。</p>'}`}
@@ -2026,6 +2047,23 @@ export function decisionSpecs(id, { candidates = [], rows = [] } = {}) {
 }
 
 // ── selftest(兩面對照:每一種理由各成立一次、各被拿掉 / 改壞一次)──────────────────────
+// 待辦類別給 user 看的中文名:決策頁出處不印類別代碼(2026-12-19 交件前核對抓到「consumer-report,askUser」原樣上頁)。
+// 新類別沒列 → 印「其他類別」,不把代碼漏上頁;selftest 逐一驗每個已知類別與 askUser
+/** 純函式:頁面樣式有沒有表格框線與灰底「現在」的框線(情境表要看得出格子;灰底要分得出來) */
+export function pageStyleTableProblems(css) {
+  const out = []
+  if (!/(?:^|\})th,td\{[^}]*border:1px solid/.test(css)) out.push('頁面樣式沒有表格框線:情境表會變成擠在一起的字')
+  if (!/(?:^|\})th,td\{[^}]*overflow-wrap:normal/.test(css)) out.push('表格格子沒擋掉整頁的任意斷行:手機上答案欄會被擠成一字一行')
+  if (!/\.now\{[^}]*border:1px solid/.test(css)) out.push('灰底「現在」沒有框線:淺色模式下跟頁面底色分不出來')
+  return out
+}
+
+export const BACKLOG_KIND_LABEL = Object.freeze({ 'user-directed': 'user 交辦', engineering: '工程', 'user-decision': '要你決定', 'consumer-report': '產品端回報' })
+export function backlogKindLabel(item) {
+  const kind = BACKLOG_KIND_LABEL[item?.kind] ?? '其他類別'
+  return item?.askUser ? `${kind}、要問你` : kind
+}
+
 function selftest() {
   // 夾具待辦編號用拼的:原始碼裡寫成字面 BL 編號會被 backlog.mjs --check 當成指向待辦正本的引用
   const [B1, B2, B3, B4, B5, B6, B7, B8, B9] = [901, 902, 903, 904, 905, 906, 907, 908, 909].map((n) => `BL-${n}`)
@@ -2230,9 +2268,17 @@ function selftest() {
     // --decisions-only:只放決策題;頁首寫「要你看的另出一頁」,不出「要你看:沒有」(會被讀成這一版沒有要看的)
     const fakeLook = { id: '9.9.9/x', candidates: [], reasons: [], rows: [] }
     const dOnly = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [fakeLook], decisions: [backlog.get(B5)], settled: [backlog.get(B8)], preview: '', decisionsOnly: true })
-    eq([dOnly.ids.join(','), dOnly.html.includes('<h2>要你看</h2>'), dOnly.html.includes('已定案'), dOnly.html.includes('另外出一頁檢視頁'), dOnly.html.includes('9.9.9 決策頁')].join('|'), `${B5}|false|false|true|true`, '只出決策題的頁')
+    eq([dOnly.ids.join(','), dOnly.html.includes('<h2>要你看</h2>'), dOnly.html.includes('已定案'), dOnly.html.includes('另外一頁給你'), dOnly.html.includes('9.9.9 決策頁')].join('|'), `${B5}|false|false|true|true`, '只出決策題的頁')
     const full = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions: [backlog.get(B5)], preview: '' })
-    eq([full.html.includes('<h2>要你看</h2>'), full.html.includes('另外出一頁檢視頁')].join('|'), 'true|false', '對照組:一般頁照舊有「要你看」')
+    // 接續舊頁:帶 --follows → 頁首印舊網址與 follows 說明區塊;不帶 → 不印
+    const withFollows = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions: [backlog.get(B5)], preview: '', decisionsOnly: true, follows: ['https://claude.ai/artifact/old1'] })
+    eq([withFollows.html.includes('這一頁接續<a href="https://claude.ai/artifact/old1">上一份決策頁</a>'), withFollows.html.includes('<!--ai-note:follows-->'), full.html.includes('這一頁接續')].join(','), 'true,true,false', '接續舊頁')
+    // 情境表與灰底框線(兩面:現行樣式沒問題;拿掉表格與框線就指名兩條)
+    eq([pageStyleTableProblems(PAGE_STYLE).length, pageStyleTableProblems(PAGE_STYLE.replace(/th,td\{[^}]*\}/, '').replace('.now{background:var(--surface);border:1px solid var(--border);', '.now{background:var(--surface);')).length, pageStyleTableProblems(PAGE_STYLE.replace(';overflow-wrap:normal}', '}')).length].join(','), '0,3,1', '頁面樣式有表格框線、格子不任意斷行、灰底「現在」有框線;拿掉會被指名')
+    // 出處的類別:印中文、不印代碼;兩面 —— 每個已知類別都有中文名、未知類別不漏代碼
+    eq([full.html.includes('工程、要問你'), /engineering|askUser/.test(full.html.replace(/<script[\s\S]*?<\/script>/g, ''))].join(','), 'true,false', '決策頁出處的類別是中文')
+    eq(['user-directed', 'engineering', 'user-decision', 'consumer-report', 'x-new'].map((kind) => backlogKindLabel({ kind })).join('|'), 'user 交辦|工程|要你決定|產品端回報|其他類別', '類別中文名')
+    eq([full.html.includes('<h2>要你看</h2>'), full.html.includes('另外一頁給你')].join('|'), 'true|false', '對照組:一般頁照舊有「要你看」')
     eq(reviewPageProblems({ skip: 'asked', backlog: B5, quote: 'x' }, 'r').length > 0, true, '多欄位')
   })
   t('BL-540:每題標目標版本(165 的頁上 167 的題看不出是 167 的);頁面照舊放全部,發版閘算這一版 + 沒標的、不算別版的', () => {
@@ -2932,6 +2978,17 @@ function selftest() {
     // 手機版面(SKILL「給 user 的決策頁」第 6 點,BL-328):產生器的頁有 viewport 與長字換行;拿掉任一 → 紅(兩面)
     eq(layoutProblems(page.html), [], '產生器的手機版面')
     if (!probs(restyle(PAGE_STYLE.replace(';overflow-wrap:anywhere', ''))).some((p) => p.includes('沒有手機版面') && p.includes('overflow-wrap'))) throw new Error('拿掉長字換行沒紅')
+    // 層次(第 6 點「重點要一眼看得到」):決策題說明有 ask 區塊 → 綠;拿掉 → 紅(兩面)
+    {
+      const okNote = '<div class="now"><p>現在…</p></div><div class="ask"><p>可以就回「可以」</p></div>'
+      const sec = (n) => `<section data-review-item="BL-9"><h3>t</h3><!--ai-note:BL-9-->${n}<!--/ai-note:BL-9--><dl><dd data-decision-version="this">9</dd></dl></section>`
+      eq(decisionAskProblems(sec(okNote)), [], '決策題有要你回區塊')
+      if (decisionAskProblems(sec(okNote.replace('class="ask"', 'class="why"'))).length !== 1) throw new Error('決策題拿掉要你回區塊沒紅')
+      eq(decisionAskProblems(sec('<p>看圖</p>').replace('data-decision-version', 'data-x')), [], '不是決策題不判')
+    }
+    // 字級(第 6 點「字要夠大」;BL-725):內文改回 15、圖說改回 13 → 各自紅(兩面;產生器現行的樣式上面已判綠)
+    if (!probs(restyle(PAGE_STYLE.replace('body{font:16px/', 'body{font:15px/'))).some((p) => p.includes('字太小') && p.includes('內文'))) throw new Error('內文 15px 沒紅')
+    if (!probs(restyle(PAGE_STYLE.replace('figcaption{color:var(--muted);font-size:14px', 'figcaption{color:var(--muted);font-size:13px'))).some((p) => p.includes('字太小') && p.includes('13px'))) throw new Error('圖說 13px 沒紅')
     {
       const html0 = page.html.replace(/<meta name="viewport"[^>]*>\n/, '').replace(/;digest=[0-9a-f]+"/, ';digest="')
       const dg = skeletonDigest(html0)
@@ -2941,6 +2998,7 @@ function selftest() {
     const lum = (hex) => { const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] }
     const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
     for (const [mode, p] of Object.entries(PAGE_PALETTE)) for (const k of ['fg', 'muted', 'link']) if (ratio(p[k], p.bg) < 4.5) throw new Error(`${mode} ${k} 對比 ${ratio(p[k], p.bg).toFixed(2)} < 4.5`)
+    for (const [mode, p] of Object.entries(PAGE_PALETTE)) for (const [k, b] of [['fg', 'surface'], ['muted', 'surface'], ['fg', 'attention']]) if (ratio(p[k], p[b]) < 4.5) throw new Error(`${mode} ${k} 對 ${b} 對比 ${ratio(p[k], p[b]).toFixed(2)} < 4.5`)
     // 大小與內嵌圖數上限
     eq(sizeProblems(`<img src="data:x">`.repeat(REVIEW_PAGE_MAX_DATA_URIS)), [], '49 個 data: URI')
     eq(sizeProblems(`<img src="data:x">`.repeat(REVIEW_PAGE_MAX_DATA_URIS + 1)).length, 1, '50 個 data: URI')
@@ -3018,7 +3076,7 @@ if (isMain) {
       const { figures, sameMachine } = pageFigures(decisionsOnly ? [] : r.items, r.ctx)
       // BL-540:檢視頁與決策頁都放正本全部的決策題,逐題標目標版本(targetVersion,這一版的在前)。每題帶它改的規格(decisionSpecs)
       const pageDecisions = r.allDecisions.map((d) => ({ ...d, specs: decisionSpecs(d.id, r) }))
-      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: pageDecisions, settled: r.settled, preview: opt('preview') ?? '', images: opt('images') ? JSON.parse(readFileSync(opt('images'), 'utf8')) : {}, figures, sameMachine, decisionsOnly })
+      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: pageDecisions, settled: r.settled, preview: opt('preview') ?? '', images: opt('images') ? JSON.parse(readFileSync(opt('images'), 'utf8')) : {}, figures, sameMachine, decisionsOnly, follows: (opt('follows') ?? '').split(',').map((u) => u.trim()).filter(Boolean) })
       writeFileSync(out, page.html)
       // 圖是頁面旁的獨立檔(BL-446):<頁面目錄>/img/<內容 sha256>.png;發布時頁面與 img/ 一起(publish_files)
       for (const [src, bytes] of page.assets) { const f = join(dirname(resolve(out)), src); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, bytes) }

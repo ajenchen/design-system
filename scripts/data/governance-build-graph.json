@@ -512,7 +512,12 @@
         "scripts/lib/sentence-segments.mjs",
         "scripts/lib/direct-run.mjs",
         "scripts/lib/browser-gate-markers.mjs",
-        "scripts/lib/anchored-ref.mjs"
+        "scripts/lib/anchored-ref.mjs",
+        "scripts/lib/schedule-deferral.mjs",
+        "packages/design-system/ds-canonical/fork/launchers/approval-evidence.mjs",
+        "scripts/lib/user-prompt-quotes.mjs",
+        "scripts/lib/release-consent-language.mjs",
+        "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs"
       ],
       "sourceResolvers": [],
       "scanResolvers": [

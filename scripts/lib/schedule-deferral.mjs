@@ -1,11 +1,12 @@
-// schedule-deferral.mjs —— 「不把該做的往後排」的判定(純函式;BL-NEW-1,目標缺口 G5)。
+// schedule-deferral.mjs —— 「不把該做的往後排」的判定(純函式;BL-555,目標缺口 G5)。
 //
 // @implements AGENTS.md#自主執行 canonical 「**反 pattern**(禁):「省工」「下次再做」「下個 session」」 sha:ca7e5f2b251f
 //
 // @gate-contract
 //   保證: 待辦正本(governance/backlog/items.json)裡某一項「預定版本」往後移、或從這一版拿掉(改成未排)時,
 //         套用後的 orderReason 必須帶一條「延後理由」,而且理由是三種合格的之一:
-//           (a) user 原話:逐字、附出處,逐字出現在套用前的正本 source / governance/memory/*.md / 本 session 逐字稿(DEFER_TRANSCRIPT_FILES);
+//           (a) user 原話:逐字、附出處,逐字出現在套用前的正本 source / governance/memory/*.md 裡「標明是 user 原話的那一行」的引號片段
+//               (userVerbatimQuotes;記憶檔其餘文字是 AI 寫的規則,不算 user 說過)/ 本 session 逐字稿(DEFER_TRANSCRIPT_FILES);
 //           (b) 依賴:指名另一項尚未完成(不是 done / dropped)、不是自己的 BL 編號;
 //           (c) human-only 邊界的 scope id(AGENTS.md#canonical-decision-authority 那一段的集合,見 HUMAN_ONLY_SCOPES)。
 //         理由必須是這一次新寫的(跟套用前 orderReason 裡那一條逐字相同 = 舊理由,不算)。「AI 覺得之後再做」沒有對應格式,等於沒有理由。
@@ -22,7 +23,7 @@
 // 設計依據:AI 推導(kind c),不是業界一手來源的轉述:把「範圍往後移要有權者核可、有理由」套到本 repo 的待辦正本,
 //   三種理由對應 AGENTS.md#canonical-decision-authority(user 拍板 / human-only)與依賴順序。2026-12-15 實讀的 Wikipedia Change control、
 //   Scope creep、Scrum.org Product Backlog 都不是一手規範來源,且 Scrum.org 那句談的是估大小的取捨、不是排順序,不作依據;PMI 403、Atlassian 404 沒讀到。
-//   待辦:BL-NEW-1 evidence 另記「找一手來源(PMBOK / Scrum Guide 原文)再比對」的追蹤。
+//   待辦:BL-556 追蹤「找一手來源(PMBOK / Scrum Guide 原文)再比對」。
 
 // human-only scope id 不在這裡另列:唯一正本 = AGENTS.md#canonical-decision-authority 落成的 approval-evidence.mjs humanOnlyAuthorityScopes()
 // (2026-12-16 合回點:原本這裡自編 5 個 id,其中 4 個不在正本裡,check-agents-bootstrap A8b 抓出,改成直接讀正本)。
@@ -60,17 +61,71 @@ export function reasonOf(item) {
   return m ? { kind: m[1].trim(), body: m[2].trim(), text: m[0] } : null
 }
 
+// 延後理由的種類(判法只寫這一份,deferrals 與 scheduleRequirements 共用 reasonProblems):
+//   user 原話 / 依賴 / human-only:往後移的合格理由(BL-555);
+//   外部依賴 / 發布後:BL-720 (1) 加的兩種「沒排這一版」的例外,往後移也收(同一件事:不是 AI 想晚點做,是做不到)。
+//   外部依賴 = 寫依賴誰與讀回方式(「<依賴誰>;讀回:<怎麼讀回>」);發布後 = 寫要等哪一版發布(0.1.0-beta.N,N ≥ 這一版),而且本項排在 N 之後。
+export const DEFERRAL_KINDS = Object.freeze(['user 原話', '依賴', 'human-only', '外部依賴', '發布後'])
+// BL-720 (1):該做的項沒排這一版時收的例外(另加 userHold 欄位);依賴 / human-only 不是這一題的例外(依賴的那一項自己要排這一版)
+export const SCHEDULE_EXCEPTION_KINDS = Object.freeze(['user 原話', '外部依賴', '發布後'])
+const kindKey = (kind) => (/^user ?原話$/.test(kind) ? 'user 原話' : /^human-?only$/i.test(kind) ? 'human-only' : kind)
+const VERSION_IN_TEXT_RE = /0\.1\.0-beta\.(\d+)/
+
+/**
+ * 一條延後理由合不合格(空陣列 = 合格)。reason = reasonOf(item);ctx:
+ *   afterById(依賴要查那一項)、quoteIsReal(原話是真的嗎)、current(這一版的數字,發布後要比;沒給就不比)、
+ *   kinds(這一題收哪幾種;預設 DEFERRAL_KINDS)。
+ */
+export function reasonProblems(reason, item, { afterById, quoteIsReal, current = null, kinds = DEFERRAL_KINDS }) {
+  const problems = []
+  const kind = kindKey(reason.kind)
+  if (!kinds.includes(kind)) return [`延後理由種類「${reason.kind}」不認得或這裡不收(這裡收:${kinds.join(' / ')})`]
+  if (kind === 'user 原話') {
+    const m = /「([^」]{6,})」\s*[(（]出處[::]\s*([^)）]{2,})[)）]/.exec(reason.body)
+    if (!m) problems.push('user 原話格式應為「…」(出處:…)(原話至少 6 字、出處不可空)')
+    else if (!quoteIsReal(m[1])) problems.push(`原話「${m[1].slice(0, 30)}」不在正本 source(合回點看套用前;CI 另收這個 PR 新記進 source 的)/ 記憶檔 / 本 session 逐字稿裡(假原話)`)
+  } else if (kind === '依賴') {
+    const ids = reason.body.match(/BL-\d{3,}/g) ?? []
+    if (!ids.length) problems.push('依賴要指名是哪一項(BL-###)')
+    for (const id of ids) {
+      const dep = afterById.get(id)
+      if (id === item.id) problems.push('依賴不能指自己')
+      else if (!dep) problems.push(`依賴 ${id} 不存在於正本`)
+      else if (!isOpen(dep)) problems.push(`依賴 ${id} 已經是 ${dep.status},不能當作還沒完成的依賴`)
+    }
+  } else if (kind === 'human-only') {
+    const id = reason.body.split(/[\s,,、;;(（]/)[0]
+    if (!HUMAN_ONLY_SCOPES.includes(id)) problems.push(`scope「${id}」不在 human-only 集合(${HUMAN_ONLY_SCOPES.join('、')})`)
+    else if (!isHumanOnlyItem(item, id)) problems.push(`這一項自己不是 human-only 類:要嘛 kind user-decision 且 scope 等於「${id}」、要嘛 askUser true、要嘛 status blocked 並有 blockedReason —— 只寫 scope id 不算`)
+  } else if (kind === '外部依賴') {
+    const m = /^(.*?)[;;,,。]?\s*讀回[::]\s*(.*)$/.exec(reason.body)
+    if (!m || squash(m[1]).replace(/[;;,,。:]/g, '').length < 2) problems.push('外部依賴要寫依賴誰(「<依賴誰>;讀回:<怎麼讀回>」)')
+    if (!m || squash(m[2]).length < 2) problems.push('外部依賴要寫讀回方式(「讀回:<怎麼確認對方好了>」)')
+  } else if (kind === '發布後') {
+    const m = VERSION_IN_TEXT_RE.exec(reason.body)
+    if (!m) problems.push('發布後要寫等哪一版發布(0.1.0-beta.N)')
+    else {
+      const wait = Number(m[1])
+      const at = scheduledVersion(item)
+      if (current !== null && wait < current) problems.push(`等的 0.1.0-beta.${wait} 已經過去(這一版 ${current})—— 已發布就沒有理由再等`)
+      if (at === null || at <= wait) problems.push(`要等 0.1.0-beta.${wait} 發布後才做,本項要排在它之後(「排 0.1.0-beta.${wait + 1}」或更後;現在 ${at === null ? '未排' : `排 ${at}`})`)
+    }
+  }
+  return problems
+}
+
 /**
  * 套用前後兩份正本 → 每一項「往後移」或「新項沒排版」的(含合格與否)。corpusTexts = 額外的逐字稿 / 記憶檔文字。
  * verifyQuote(quote) → boolean:有給就用它判原話是不是真的(quotes 包的 verifyQuotesAgainstTranscripts 接這裡,P6);沒給用本檔的子字串比對(不再擴充)。
  * 判兩種:(1) 套用前有預定版本、套用後變大或變未排;(2) 套用前沒有這一項(新的未結項)、套用後沒有「排 0.1.0-beta.<N>」(S2)。
- * 套用前就沒排的舊項不判(180 項裡 167 項歷史上沒排,逐項補不是本閘的事)。
+ * 套用前就沒排的舊項不在這裡判(該做的項有沒有排這一版是 scheduleRequirements 的事,BL-720 (1))。
  */
-export function deferrals({ before, after, corpusTexts = [], verifyQuote = null }) {
+export function deferrals({ before, after, corpusTexts = [], verifyQuote = null, version = null }) {
   const beforeById = new Map(before.items.map((i) => [i.id, i]))
   const afterById = new Map(after.items.map((i) => [i.id, i]))
   const corpus = squash([...before.items.flatMap((i) => (i.source ?? []).map((s) => s.quote)), ...corpusTexts].join('\n'))
   const quoteIsReal = verifyQuote ?? ((q) => corpus.includes(squash(q)))
+  const current = versionNumber(version)
   const out = []
   for (const a of after.items) {
     const b = beforeById.get(a.id)
@@ -85,53 +140,199 @@ export function deferrals({ before, after, corpusTexts = [], verifyQuote = null 
     const row = { id: a.id, from, to, isNew: !b, title: a.title, problems: [] }
     const reason = reasonOf(a)
     const old = reasonOf(b)
-    if (!reason) row.problems.push(b ? '沒有「延後理由(…):…」—— 只准 user 原話 / 依賴另一項 / human-only scope 三種,「之後再做」不算' : '新的未結項 orderReason 沒有「排 0.1.0-beta.<N>」,也沒有延後理由(user 原話 / 依賴另一項 / human-only scope)—— 不排版 = 沒人管')
+    if (!reason) row.problems.push(b ? `沒有「延後理由(…):…」—— 只准 ${DEFERRAL_KINDS.join(' / ')} 這幾種,「之後再做」不算` : `新的未結項 orderReason 沒有「排 0.1.0-beta.<N>」,也沒有延後理由(${DEFERRAL_KINDS.join(' / ')})—— 不排版 = 沒人管`)
     else if (old && old.text === reason.text) row.problems.push('延後理由跟套用前一字不差(舊理由不能替這一次的移動背書)')
-    else if (/^user ?原話$/.test(reason.kind)) {
-      const m = /「([^」]{6,})」\s*[(（]出處[::]\s*([^)）]{2,})[)）]/.exec(reason.body)
-      if (!m) row.problems.push('user 原話格式應為「…」(出處:…)(原話至少 6 字、出處不可空)')
-      else if (!quoteIsReal(m[1])) row.problems.push(`原話「${m[1].slice(0, 30)}」不在正本 source(合回點看套用前;CI 另收這個 PR 新記進 source 的)/ 記憶檔 / 本 session 逐字稿裡(假原話)`)
-    } else if (reason.kind === '依賴') {
-      const ids = reason.body.match(/BL-\d{3,}/g) ?? []
-      if (!ids.length) row.problems.push('依賴要指名是哪一項(BL-###)')
-      for (const id of ids) {
-        const dep = afterById.get(id)
-        if (id === a.id) row.problems.push('依賴不能指自己')
-        else if (!dep) row.problems.push(`依賴 ${id} 不存在於正本`)
-        else if (!isOpen(dep)) row.problems.push(`依賴 ${id} 已經是 ${dep.status},不能當作還沒完成的依賴`)
-      }
-    } else if (/^human-?only$/i.test(reason.kind)) {
-      const id = reason.body.split(/[\s,,、;;(（]/)[0]
-      if (!HUMAN_ONLY_SCOPES.includes(id)) row.problems.push(`scope「${id}」不在 human-only 集合(${HUMAN_ONLY_SCOPES.join('、')})`)
-      else if (!isHumanOnlyItem(a, id)) row.problems.push(`這一項自己不是 human-only 類:要嘛 kind user-decision 且 scope 等於「${id}」、要嘛 askUser true、要嘛 status blocked 並有 blockedReason —— 只寫 scope id 不算`)
-    } else row.problems.push(`延後理由種類「${reason.kind}」不認得(user 原話 / 依賴 / human-only)`)
+    else row.problems.push(...reasonProblems(reason, a, { afterById, quoteIsReal, current }))
     out.push(row)
   }
   return out
 }
 
+// ── 該做的項要排這一版(BL-720 (1))────────────────────────────────────────────────────────────────────────
+// 起因:排程閘原本只看「往後移」與「新項沒排」;2026-12-19 協調者全掃,價值閘 ①②③ 或 user 類的未結項有 52 項沒排這一版
+// (版號空白四十多項、還寫排 167 的 2 項),其中 user 叫暫緩的只有 7 項(BL-720 evidence[0])。這一道判「現在的正本」本身,不看差異。
+export const MUST_DO_VALUE_GATES = Object.freeze(['①', '②', '③'])
+/** 該做的項 = 價值閘 ①②③,或 user 交代 / 要 user 拍板的(user 類沒有價值閘欄,schema allOf)。 */
+export const isMustDo = (it) => MUST_DO_VALUE_GATES.includes(it?.valueGate) || it?.kind === 'user-directed' || it?.kind === 'user-decision'
+
+/**
+ * 現在的正本裡每一項未結項對「排這一版」的判定(純函式)。version = 這一版的版號字串(packages/design-system/package.json)。
+ * 回 [{ id, at, kind: 'past' | 'not-this-version', exempt, problems }]:
+ *   past:排在比這一版小的版號(已經過去)—— 一律紅,任何項都一樣(例外不收);
+ *   not-this-version:該做(isMustDo)卻沒排這一版(未排或排別版)—— 例外只收 userHold(user 逐字原話叫暫緩)
+ *     與延後理由 user 原話 / 外部依賴 / 發布後(reasonProblems 判,user 原話用往後移那一份判法);其餘紅。
+ * 合格的例外也列(exempt = 'userHold' 或理由種類,problems 空),給 release:status 印現況數字。
+ */
+export function scheduleRequirements({ doc, version, corpusTexts = [], verifyQuote = null }) {
+  const current = versionNumber(version)
+  if (current === null) return []
+  const byId = new Map(doc.items.map((i) => [i.id, i]))
+  const corpus = squash([...doc.items.flatMap((i) => (i.source ?? []).map((s) => s.quote)), ...corpusTexts].join('\n'))
+  const quoteIsReal = verifyQuote ?? ((q) => corpus.includes(squash(q)))
+  const out = []
+  for (const it of doc.items) {
+    if (!isOpen(it)) continue
+    const at = scheduledVersion(it)
+    if (at !== null && at < current) {
+      out.push({ id: it.id, at, kind: 'past', exempt: null, problems: [`排在已經過去的 0.1.0-beta.${at}(這一版 0.1.0-beta.${current})—— 過去的版號一律不收,改排這一版或帶合格理由排之後`] })
+      continue
+    }
+    if (!isMustDo(it) || at === current) continue
+    const row = { id: it.id, at, kind: 'not-this-version', exempt: null, problems: [] }
+    const reason = reasonOf(it)
+    if (it.userHold?.quote && it.userHold?.ref) row.exempt = 'userHold'
+    else if (reason && SCHEDULE_EXCEPTION_KINDS.includes(kindKey(reason.kind))) {
+      row.problems.push(...reasonProblems(reason, it, { afterById: byId, quoteIsReal, current, kinds: SCHEDULE_EXCEPTION_KINDS }))
+      if (!row.problems.length) row.exempt = kindKey(reason.kind)
+    } else {
+      const gate = it.valueGate ? `價值閘 ${it.valueGate}` : it.kind
+      row.problems.push(`該做(${gate})卻${at === null ? '沒排版本' : `排在 0.1.0-beta.${at}`},不是這一版 0.1.0-beta.${current}${reason ? `(延後理由「${reason.kind}」不是這一題收的例外)` : ''}—— 例外只收 userHold(user 逐字原話叫暫緩)與延後理由(${SCHEDULE_EXCEPTION_KINDS.join(' / ')})`)
+    }
+    out.push(row)
+  }
+  return out
+}
+
+/** scheduleRequirements 只回紅的:每條指名哪一項。 */
+export function scheduleRequirementProblems({ doc, version, corpusTexts = [], verifyQuote = null }) {
+  return scheduleRequirements({ doc, version, corpusTexts, verifyQuote })
+    .filter((r) => r.problems.length)
+    .map((r) => `${r.id} ${r.kind === 'past' ? '排在過去的版號' : '該做沒排這一版'}:${r.problems.join(';')}(BL-720 (1);scripts/lib/schedule-deferral.mjs scheduleRequirements)`)
+}
+
+// ── 原話的未落地列要有人接(BL-720 (2);M7「接手不取代」:要做的句子不准降成待查)────────────────────────────────
+// 起因:登記 user 原話時把「要做」寫成「核對時再找 / 之後開項 / 合回時協調者可補」,沒有任何檢查會紅(BL-720 title)。
+// 判的是有沒有指名接手(交付物上的編號),不是理由用了哪些字(M37 第十三種形狀):
+//   接手 = 理由 / planned 裡寫的 BL-###(未結,而且排這一版或是該做的項 —— 後者的排程由 scheduleRequirements 管;可以是本項自己,
+//          本項沒結就不能收,coverageRequirement 'closed' 擋)或 pkg/b<這一版>-<包名>(這一版的包)。
+//   user 叫暫緩(userHold)的項不判(那幾列等 user 開口)。
+const PACKAGE_RE = /pkg\/b(\d+)-[A-Za-z0-9][\w-]*/g
+/** 一個覆蓋單位(列或 split 的一段)的接手判定:回 { takers, problems }。item = 所在的項;byId 全部項;current = 這一版數字。 */
+export function coverageTakerProblems(unit, item, { byId, current = null }) {
+  const text = [unit.reason ?? '', ...(unit.planned ?? [])].join('\n')
+  const ids = [...new Set(text.match(/BL-\d{3,}/g) ?? [])]
+  const takers = []
+  const stale = []
+  for (const id of ids) {
+    const t = byId.get(id)
+    if (!t) { stale.push(`${id} 不存在`); continue }
+    if (!isOpen(t)) { stale.push(`${id} 已 ${t.status}`); continue }
+    const at = scheduledVersion(t)
+    if (current === null || at === current || isMustDo(t)) takers.push(id)
+    else stale.push(`${id} 只記、沒排這一版(${at === null ? '未排' : `排 ${at}`})`)
+  }
+  for (const m of text.matchAll(PACKAGE_RE)) {
+    if (current === null || Number(m[1]) === current) takers.push(m[0])
+    else stale.push(`${m[0]} 不是這一版的包(這一版 0.1.0-beta.${current})`)
+  }
+  if (takers.length) return { takers, problems: [] }
+  return { takers, problems: [stale.length ? `寫的接手都接不住(${stale.join('、')})` : '沒有指名接手(理由寫 BL-### 或 pkg/b<這一版>-<包名>)'] }
+}
+
+/**
+ * 全部未結項(userHold 除外)的未落地單位(state open)逐一判接手(純函式;只讀正本)。
+ * 回 [{ id, row, part, problems }](每個 open 單位一筆,problems 空 = 有人接),給 quoteCoverageProblems 與 release:status 共用。
+ */
+export function openCoverageUnits(doc, { version = null } = {}) {
+  const byId = new Map(doc.items.map((i) => [i.id, i]))
+  const current = versionNumber(version)
+  const out = []
+  for (const it of doc.items) {
+    if (!isOpen(it) || it.userHold || !it.quoteCoverage) continue
+    it.quoteCoverage.forEach((row, index) => {
+      const units = row.state === 'split' ? row.parts.map((p, k) => [p, k]) : [[row, null]]
+      for (const [unit, part] of units) {
+        if (unit.state !== 'open') continue
+        out.push({ id: it.id, row: index, part, sentence: part === null ? row.sentence : unit.text, ...coverageTakerProblems(unit, it, { byId, current }) })
+      }
+    })
+  }
+  return out
+}
+
+/**
+ * 排程閘的全量那一道(BL-720 (2)):每一個未落地卻沒人接的單位一條紅,指名哪一項第幾列(split 寫第幾段)。
+ * backlog.mjs quoteCoverageProblems 對同一支 coverageTakerProblems 分兩段生效(規則上線後登記的原話先擋、0.1.0-beta.169 起全擋),
+ * 這裡不分新舊 —— 草稿補齊之前的舊資料由這一道在 CI 列出。
+ */
+export function openCoverageProblems({ doc, version }) {
+  if (versionNumber(version) === null) return []
+  return openCoverageUnits(doc, { version })
+    .filter((u) => u.problems.length)
+    .map((u) => `${u.id} 原話未落地列沒人接:第 ${u.row + 1} 列${u.part === null ? '' : `第 ${u.part + 1} 段`}「${u.sentence.length > 24 ? `${u.sentence.slice(0, 24)}…` : u.sentence}」${u.problems.join(';')}(BL-720 (2);scripts/lib/schedule-deferral.mjs coverageTakerProblems)`)
+}
+
 /** 只回紅的:每條指名哪一項。 */
 export function deferralProblems({ before, after, version = null, corpusTexts = [], verifyQuote = null }) {
   const target = versionNumber(version)
-  return deferrals({ before, after, corpusTexts, verifyQuote })
+  return deferrals({ before, after, corpusTexts, verifyQuote, version })
     .filter((r) => r.problems.length)
     .map((r) => `${r.id} ${r.isNew ? '新項' : `預定版本 ${r.from} → ${r.to ?? '未排'}`}${target !== null && r.from === target ? '(從這一版拿掉)' : ''}:${r.problems.join(';')}(排程不得往後移,除非帶合格的延後理由;scripts/lib/schedule-deferral.mjs)`)
 }
 
 /** release:status 用:相對 base 往後移的每一項(含理由是否合格)。 */
-export function deferralStatusLines({ before, after, corpusTexts = [], verifyQuote = null }) {
-  const rows = deferrals({ before, after, corpusTexts, verifyQuote })
+export function deferralStatusLines({ before, after, corpusTexts = [], verifyQuote = null, version = null }) {
+  const rows = deferrals({ before, after, corpusTexts, verifyQuote, version })
   if (!rows.length) return ['   ⓘ 排程往後移:相對 origin/main 沒有任何一項往後移或被拿掉']
   const bad = rows.filter((r) => r.problems.length)
-  const lines = [`   ${bad.length ? '🔴' : 'ⓘ'} 排程往後移:相對 origin/main 有 ${rows.length} 項(理由不合格 ${bad.length};合格 = user 原話 / 依賴未完成項 / human-only scope)`]
+  const lines = [`   ${bad.length ? '🔴' : 'ⓘ'} 排程往後移:相對 origin/main 有 ${rows.length} 項(理由不合格 ${bad.length};合格 = ${DEFERRAL_KINDS.join(' / ')})`]
   for (const r of rows) lines.push(`      ${r.problems.length ? '🔴' : '·'} ${r.id} ${r.isNew ? '新項未排' : `${r.from} → ${r.to ?? '未排'}`}:${r.problems.length ? r.problems.join(';') : `理由 ${reasonOf(after.items.find((i) => i.id === r.id)).kind}`}`)
   return lines
 }
 
-/** 額外的逐字原話來源:governance/memory/*.md(files = merge-point 的 tracked 檔 Map,path → 讀取函式)與環境變數 DEFER_TRANSCRIPT_FILES(逗號分隔的逐字稿檔)。 */
+/**
+ * release:status 防線健康用(BL-720 (4)):現在正本的三類現況數字 —— 該做沒排這一版 / 排在過去的版號 / 原話未落地列沒人接。
+ * 紅的逐項列出;合格例外只計數(userHold / 各種理由各幾項)。
+ */
+export function scheduleHealthLines({ doc, version, corpusTexts = [], verifyQuote = null }) {
+  const current = versionNumber(version)
+  if (current === null) return [`   ⚠️ 排程現況:量不到(讀不到這一版的版號「${version ?? ''}」)`]
+  const req = scheduleRequirements({ doc, version, corpusTexts, verifyQuote })
+  const past = req.filter((r) => r.kind === 'past')
+  const notThis = req.filter((r) => r.kind === 'not-this-version')
+  const notThisBad = notThis.filter((r) => r.problems.length)
+  const exempt = {}
+  for (const r of notThis) if (r.exempt) exempt[r.exempt] = (exempt[r.exempt] ?? 0) + 1
+  const units = openCoverageUnits(doc, { version })
+  const noTaker = units.filter((u) => u.problems.length)
+  const mark = (n) => (n ? '🔴' : 'ⓘ')
+  const lines = [
+    `   ${mark(notThisBad.length)} 該做沒排這一版(0.1.0-beta.${current}):${notThisBad.length} 項紅;合格例外 ${Object.entries(exempt).map(([k, n]) => `${k} ${n}`).join('、') || '0'}`,
+    ...notThisBad.map((r) => `      🔴 ${r.id}:${r.problems.join(';')}`),
+    `   ${mark(past.length)} 排在過去的版號:${past.length} 項`,
+    ...past.map((r) => `      🔴 ${r.id} 排 0.1.0-beta.${r.at}`),
+    `   ${mark(noTaker.length)} 原話未落地列沒人接:${noTaker.length} 列(未落地列共 ${units.length};user 叫暫緩的項不算)`,
+    ...noTaker.slice(0, 20).map((u) => `      🔴 ${u.id} 第 ${u.row + 1} 列${u.part === null ? '' : `第 ${u.part + 1} 段`}:${u.problems.join(';')}`),
+  ]
+  if (noTaker.length > 20) lines.push(`      …其餘 ${noTaker.length - 20} 列(node scripts/gates/static/schedule-deferral-gate.mjs 逐列列出)`)
+  return lines
+}
+
+// 記憶檔裡「這一行引的是 user 原話」的標記(0.1.0-beta.168 包 consentrel ⑥):原話 / 逐字 / verbatim,或 user(可帶日期 / 時間)緊接
+// 說 / 問 / 糾正 / 定 / 拍板 / 抓 / 截圖怒 / directive / 冒號。「交給 user 決定」這種 AI 寫的句子不算標記(user 與動詞中間不准夾別的字)。
+// 改前整份記憶檔都算 user 原話 —— 記憶檔大半是 AI 寫的規則句,抄一句 AI 規則當「user 原話」也會綠。
+const USER_VERBATIM_MARKER = /原話|逐字|verbatim|\b(?:user|使用者|擁有者)\s*(?:\d{4}-\d{2}-\d{2}\s*|\d{1,2}-\d{1,2}\s*|\d{1,2}:\d{2}\s*)?(?:多輪|又|再)?(?:說|問|糾正|定|拍板|抓|截圖怒|directive|[::])/i
+const QUOTED_FRAGMENT = /「([^「」\n]+)」|“([^“”\n]+)”|"([^"\n]+)"/g
+/**
+ * 一份記憶檔裡可當「user 原話」的部分:帶 USER_VERBATIM_MARKER 的行裡,「…」/ “…” / "…" 引號內的片段;沒有標記的行、引號外的字都不算。
+ * 每段包回「…」再交出去(語料去空白後串接,包著才不會讓前一段的尾巴接下一段的開頭拼出一句不存在的話)。
+ */
+export function userVerbatimQuotes(text) {
+  const out = []
+  for (const line of String(text ?? '').split('\n')) {
+    if (!USER_VERBATIM_MARKER.test(line)) continue
+    for (const m of line.matchAll(QUOTED_FRAGMENT)) out.push(`「${m[1] ?? m[2] ?? m[3]}」`)
+  }
+  return out.join('\n')
+}
+
+/**
+ * 額外的逐字原話來源:governance/memory/*.md 裡標明是 user 原話那幾行的引號片段(userVerbatimQuotes;files = merge-point 的 tracked 檔 Map,
+ * path → 讀取函式)與環境變數 DEFER_TRANSCRIPT_FILES(逗號分隔的逐字稿檔,整份都算)。
+ */
 export function corpusTextsFrom({ files = null, readFile = null, env = process.env } = {}) {
   const texts = []
-  if (files) for (const [p, read] of files) if (/^governance\/memory\/.+\.md$/.test(p)) texts.push(read())
+  if (files) for (const [p, read] of files) if (/^governance\/memory\/.+\.md$/.test(p)) texts.push(userVerbatimQuotes(read()))
   for (const f of String(env.DEFER_TRANSCRIPT_FILES ?? '').split(',').map((s) => s.trim()).filter(Boolean)) {
     try { texts.push(readFile(f)) } catch { /* 讀不到 = 不當作證據,假原話會因此紅 */ }
   }

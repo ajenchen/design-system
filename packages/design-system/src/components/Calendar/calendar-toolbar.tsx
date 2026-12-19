@@ -272,7 +272,7 @@ export interface CalendarOverflowMenuProps {
 /**
  * 工具列末端的「…」(2026-12-05 第 12 項;action-bar.spec.md 第六節「末端溢出」:一個溢出按鈕,在操作列絕對末端)。放在 `toolbar` 的最後。
  * 一列只有一顆:放了這一顆,Calendar 就不接自己的那一顆 —— 產品不必再畫自己的「更多」,窄寬也不會出現兩顆(BL-244)。
- * 有固定項目時常駐 = hook `registerTrigger(group, { pinned: true })`(action-bar.spec.md:368「永久的」溢出)。
+ * 有固定項目時常駐 = hook `registerTrigger(group, { pinned: true })`(action-bar.spec.md:370「永久的」溢出)。
  * 圖示 `MoreVertical`、讀屏名稱 `labels.toolbarMore`,由 Calendar 給(ui-development.md「Icon canonical」Overflow)。
  * 命名:同 Tabs 的 `TabsOverflowMenu`(tabs.tsx)。
  */

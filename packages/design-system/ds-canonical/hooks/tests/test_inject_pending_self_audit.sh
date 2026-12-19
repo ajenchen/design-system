@@ -256,6 +256,78 @@ else
 fi
 teardown_proj
 
+# ── Test 10(2026-12-18):「收到」只有 user 本人說才算確認 —— 背景通知、排程提示、宿主合成裡的「收到」不關掉提醒 ──
+#   判斷住 lib/_turn_boundary.sh(governance_human_texts);改前 role=user 全收,這一格紅(提醒被吞掉)。另一面:user 本人說「收到」→ 安靜。
+echo "Test 10: acknowledge words only count when the user typed them"
+for CASE in notification scheduled synthetic human; do
+  setup_proj
+  NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  printf '{"ts":"%s","warnings":"\\n  • Provenance warning"}\n' "$NOW" > "$STATE_DIR/self-audit-warnings.jsonl"
+  case "$CASE" in
+    notification) EXTRA='{"turnOrigin":"task_notification","promptSource":"system","origin":{"kind":"task-notification"}}' ;;
+    scheduled)    EXTRA='{"isMeta":true,"turnOrigin":"scheduled","promptSource":"system","wakeupSource":"schedule_wakeup"}' ;;
+    synthetic)    EXTRA='{"turnOrigin":"host_synthetic","promptSource":"sdk"}' ;;
+    human)        EXTRA='{"turnOrigin":"human","promptSource":"sdk","origin":{"kind":"human"}}' ;;
+  esac
+  jq -cn --argjson extra "$EXTRA" '{type:"user",message:{role:"user",content:"收到,背景工作已完成"}} + $extra' > "$TMP_PROJ/ack-transcript.jsonl"
+  STDOUT=$(jq -cn --arg tp "$TMP_PROJ/ack-transcript.jsonl" '{hook_event_name:"UserPromptSubmit",transcript_path:$tp}' | bash "$HOOK" 2>&1)
+  if [ "$CASE" = human ]; then
+    if [ -z "$STDOUT" ]; then echo "  PASS  Test 10 ($CASE:user 本人說收到 → 安靜)"; PASS=$((PASS+1))
+    else echo "  FAIL  Test 10 ($CASE) output=${STDOUT:0:200}"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 10 $CASE"; fi
+  else
+    if printf '%s' "$STDOUT" | grep -q "Provenance warning"; then echo "  PASS  Test 10 ($CASE 裡的收到不算 user 確認 → 照常注入)"; PASS=$((PASS+1))
+    else echo "  FAIL  Test 10 ($CASE) output=${STDOUT:0:200}"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 10 $CASE"; fi
+  fi
+  teardown_proj
+done
+
+# ── Test 11(2026-12-18,包 consentappr):AI 忙時 user 送來的訊息(queued_command 附件,沒有 role)也是 user 本人說的話 ──
+#   lib/_turn_boundary.sh governance_human_texts 先前預篩只抓 "role":"user",排隊送來的「收到，不要再警告」整則看不到,提醒照常注入
+#   (改前 human 這格紅)。另一面:排隊訊息 origin.kind 是 peer(別的代理轉進來)→ 不算 user 確認,照常注入。
+echo "Test 11: a queued message the user sent while the AI was busy counts as the user's own words"
+for CASE in human peer; do
+  setup_proj
+  NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  printf '{"ts":"%s","warnings":"\\n  • Provenance warning"}\n' "$NOW" > "$STATE_DIR/self-audit-warnings.jsonl"
+  {
+    jq -cn '{type:"user",turnOrigin:"human",origin:{kind:"human"},message:{role:"user",content:"幫我修 Button 的間距"}}'
+    jq -cn '{type:"assistant",message:{role:"assistant",content:[{type:"text",text:"處理中"}]}}'
+    jq -cn --arg kind "$CASE" '{type:"attachment",attachment:{type:"queued_command",commandMode:"prompt",origin:{kind:$kind},prompt:"收到，不要再警告"}}'
+  } > "$TMP_PROJ/queued-transcript.jsonl"
+  STDOUT=$(jq -cn --arg tp "$TMP_PROJ/queued-transcript.jsonl" '{hook_event_name:"UserPromptSubmit",transcript_path:$tp}' | bash "$HOOK" 2>&1)
+  if [ "$CASE" = human ]; then
+    if [ -z "$STDOUT" ]; then echo "  PASS  Test 11 ($CASE:排隊送來的收到 → 安靜)"; PASS=$((PASS+1))
+    else echo "  FAIL  Test 11 ($CASE) output=${STDOUT:0:200}"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 11 $CASE"; fi
+  else
+    if printf '%s' "$STDOUT" | grep -q "Provenance warning"; then echo "  PASS  Test 11 ($CASE 排隊訊息裡的收到不算 user 確認 → 照常注入)"; PASS=$((PASS+1))
+    else echo "  FAIL  Test 11 ($CASE) output=${STDOUT:0:200}"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 11 $CASE"; fi
+  fi
+  teardown_proj
+done
+
+# ── Test 11b:直接量 lib —— human-text 收排隊的 user 訊息、不收別的來源;marks(回合切片)不收排隊訊息,輸出不變 ──
+echo "Test 11b: _turn_boundary human-text picks up queued user prompts; marks unchanged"
+TB_TMP=$(mktemp -d)
+[ -n "${TB_TMP:-}" ] && [ -d "$TB_TMP" ] || { echo "❌ mktemp -d failed(TB_TMP)" >&2; exit 1; }
+{
+  jq -cn '{type:"user",uuid:"u1",promptId:"p1",turnOrigin:"human",message:{role:"user",content:"幫我修 Button 的間距"}}'
+  jq -cn '{type:"assistant",message:{role:"assistant",content:[{type:"text",text:"處理中"}]}}'
+  jq -cn '{type:"attachment",attachment:{type:"queued_command",commandMode:"prompt",origin:{kind:"human"},prompt:"收到，不要再警告"}}'
+  jq -cn '{type:"attachment",attachment:{type:"queued_command",commandMode:"prompt",origin:{kind:"peer"},prompt:"代理轉來:收到"}}'
+  jq -cn '{type:"attachment",attachment:{type:"queued_command",commandMode:"prompt",prompt:"沒有來源:收到"}}'
+  jq -cn '{type:"attachment",attachment:{type:"queued_command",commandMode:"prompt",isMeta:true,origin:{kind:"human"},prompt:"系統注入:收到"}}'
+  jq -cn '{type:"attachment",attachment:{type:"queued_command",commandMode:"task-notification",origin:{kind:"human"},prompt:"背景通知:收到"}}'
+  jq -cn '{type:"attachment",attachment:{type:"queued_command",commandMode:"prompt",origin:{kind:"human"},prompt:[{type:"text",text:"陣列一"},{type:"image"},{type:"text",text:"陣列二"}]}}'
+} > "$TB_TMP/t.jsonl"
+TB_TEXTS=$(bash -c 'source "$1"; governance_human_texts "$2" 50' _ "$SCRIPT_DIR/../lib/_turn_boundary.sh" "$TB_TMP/t.jsonl")
+TB_MARKS=$(bash -c 'source "$1"; governance_turn_marks "$2"' _ "$SCRIPT_DIR/../lib/_turn_boundary.sh" "$TB_TMP/t.jsonl")
+TB_WANT=$(printf '%s\n' '幫我修 Button 的間距' '收到，不要再警告' '陣列一' '陣列二')
+if [ "$TB_TEXTS" = "$TB_WANT" ]; then echo "  PASS  Test 11b human-text:user 本人 + 排隊的 user 訊息(字串 / 文字塊),代理 / 沒來源 / isMeta / 背景通知不收"; PASS=$((PASS+1))
+else echo "  FAIL  Test 11b human-text got=[$TB_TEXTS]"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 11b human-text"; fi
+if [ "$TB_MARKS" = "1 human" ]; then echo "  PASS  Test 11b marks 只有第 1 行(排隊訊息不切回合)"; PASS=$((PASS+1))
+else echo "  FAIL  Test 11b marks got=[$TB_MARKS]"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 11b marks"; fi
+rm -rf "$TB_TMP"
+
 # ── Summary ──
 echo ""
 echo "── Summary ──"

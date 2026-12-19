@@ -1,8 +1,17 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「**Left / Right 區**:寬度 = 該區欄寬總和,**算出來的不是量出來的**」 sha:40bb37b207a8
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「**Left / Right 區**:寬度 = 該區欄寬總和,**算出來的不是量出來的**」 sha:03becbf9630f
+ * @implements-reviewed 2026-12-18: 這段改成 BL-673 的面板結構(標題括號加「2026-12-18 BL-673 起釘選是左 / 右各一整塊黏住的面板,不是 37.0.0 的每列各自黏」,Body viewport 改成列容器裡依序三個面板、每個面板每列一個絕對定位的外層);「Left / Right 區:寬度 = 該區欄寬總和,算出來的不是量出來的」沒變;本檔在面板建置上實跑全綠,判定不用改
+ * @implements-reviewed 2026-12-18: 同日 Center 區一句改成面板的說法(新字「列容器裡 `flex: 1 0 auto` 的中面板」,原本寫每列裡的中間 lane);「Left / Right 區:寬度 = 該區欄寬總和,算出來的不是量出來的」沒變,判定不用改
  * @implements-reviewed 2026-12-14: 這段「三區等高」加了字型載入一句「每次有字型載完就全量重量一次,卸載時移除,不輪詢」(BL-513)與閘 I15 的字型晚到情境,講的是列高;面板寬 = 欄寬總和的規則沒變,本檔拖拉欄寬時面板寬跟著變的判定不用改
  * @implements-reviewed 2026-12-08: 這段在凍結欄 RWD 那句後面加了範例指引「範例自己的拉桿調表格寬,即時寫出可捲動區寬與門檻」(BL-363 新範例),面板寬 = 欄寬總和的規則沒變,本檔拖拉欄寬時面板寬跟著變的判定不用改
+ * @implements-reviewed 2026-12-13: 這段改寫成 BL-011 第 2 步的單一直向捲動盒(Body viewport 一條改寫成「直向:瀏覽器捲整盒,三區同一個位移,沒有 JS 同步」等句,含鍵盤 ← / →、表身滾輪監聽改 passive + overscroll-behavior-x、標題括號、strip 一句、凍結線下端停在水平捲軸上緣、Center 區一句);「Left / Right 區:寬度 = 該區欄寬總和,算出來的不是量出來的」沒變,本檔判定不用改
+ * @implements-reviewed 2026-12-14: 這段改寫成照 AG Grid 37.0.0 的單盒結構(標題括號改成「一個捲動盒、表頭在盒裡黏頂、每列一個列元素分左 / 中 / 右三條 lane」、Body viewport 改成每列一個列元素、釘選 lane 每列 sticky);
+ *   「Left / Right 區:寬度 = 該區欄寬總和,算出來的不是量出來的」沒變;本檔在單盒建置上實跑 R1–R5 全綠、--selftest 對照組照預期紅,判定不用改
+ * @implements-reviewed 2026-12-14: 規格核對 B-8 改了 Header 段兩處 —— 滾輪在表頭上那句改成「BL-011 第 2 步拆出的 A / B 決策題」並附三方實測、表頭實底改成「`--dt-underlay`」(浮層裡是 --surface-raised);
+ *   「Left / Right 區:寬度 = 該區欄寬總和,算出來的不是量出來的」沒變,判定不用改
+ * @implements-reviewed 2026-12-14: 規格核對再驗 M-3 改了 Header 段的表頭實底那句 —— 表格與不透明底之間隔一層 `bg-surface` 時實底補疊那一層(`--dt-underlay-tint`),
+ *   已知限制改成「兩層以上的半透明底只補最近一層」;「Left / Right 區:寬度 = 該區欄寬總和,算出來的不是量出來的」沒變,判定不用改
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「(6) **欄寬只算一次,header 與 body 寫同一個整數**(橫軸)。」 sha:7513414b980f
  * @implements-reviewed 2026-12-13: 六之二段只把指向 AG Grid 升級文件的行號引用改成可點的 release-36.0.0 升級文件網址(owner-claims C6);規則句與寬度表沒動,判定不用改
  * @implements-reviewed 2026-12-13: 六之二這版(2dd56573,BL-011)只改段內「對照基準的版本政策」(新句「2026-12-13 起標竿改成 37.0.0」):v33.3.2 那幾條改成指向本檔「標竿:AG Grid Community 37.0.0」、刪去重複的升級文件引文;欄寬的判定句(一欄寬只算一次、header 與 body 同一個整數、誤差由下一欄吸收)一字未動,本檔判定不用改

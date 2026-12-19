@@ -93,7 +93,8 @@ const HYPOTHETICAL = /未來|future|為什麼不|而非|類自帶|專用|領域|
 const NEGATION = /不叫|不另取|不取名|沒有別處用|不撞名/
 // 段落標題講明是歷史的整段(「### 歷史教訓」「#### 來由」)
 const HISTORY_HEADING = /歷史|沿革|來由|經過/
-const REACT_BUILTINS = new Set(['Profiler', 'Suspense', 'Fragment', 'StrictMode'])
+// React 內建元件(Activity = React 19.2 起內建,https://react.dev/reference/react/Activity)
+const REACT_BUILTINS = new Set(['Profiler', 'Suspense', 'Fragment', 'StrictMode', 'Activity'])
 
 /** DS 程式碼(去掉註解)裡出現過的識別字 */
 export function codeWords(sources) {
@@ -241,6 +242,7 @@ function selftest() {
     { why: '第二條:JSX 元件名不存在(實際叫 TruncatedText)→ 必須紅', text: '內部 wrap `<TruncatedLabel>` 截斷', expectBad: true },
     { why: '第二條:JSX 名字出現在假設句(為什麼用 prop 而非分離元件)→ 放行', text: '為什麼用 prop 而非分離 `<DateTimePicker>` 元件', expectBad: false },
     { why: '第二條:React 內建元件 → 放行', text: '`<Profiler>` 量 commit', expectBad: false },
+    { why: '第二條:React 19.2 內建的 Activity → 放行', text: '`<Activity>` 由藏到顯之後也一樣貼 PopoverAnchor', expectBad: false },
     { why: '第二條:同一句講明是歷史 → 放行', text: '原名 `useOverflowItems`,已拆成兩支', expectBad: false },
     { why: '第二條:裸的元件名不存在(= 起點 field.spec.md 寫「新增 `FileDropzone` 等同模式加」,實際是 FileUpload variant="dropzone")→ 必須紅', text: '新增 `FileDropzone` 等同模式加', expectBad: true },
     { why: '第二條:裸的元件名真的存在 → 放行', text: '拖放區 `FileUpload` 宣告 block', expectBad: false },

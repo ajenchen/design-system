@@ -1,9 +1,9 @@
 {
   "_provenance": {
-    "contractDigest": "sha256:cfd7177287aca3c76ab897f0f0221fea1a21541d0599e4a1ec1a9141729cd15f",
+    "contractDigest": "sha256:1d9915dcc79679059ee47285b8dc2e342203ff269c3e97057b7a76b35083572b",
     "generated": true,
     "generator": "@qijenchen/governance",
-    "generatorVersion": "0.1.0-beta.167",
+    "generatorVersion": "0.1.0-beta.168",
     "manifestId": "qijenchen-provider-neutral-governance",
     "role": "ds-author"
   },
@@ -65,6 +65,7 @@
         "GOVERNANCE_CLOUD_SESSION": "CLAUDE_CODE_REMOTE",
         "GOVERNANCE_PLUGIN_ROOT": "CLAUDE_PLUGIN_ROOT",
         "GOVERNANCE_PROJECT_DIR": "CLAUDE_PROJECT_DIR",
+        "GOVERNANCE_SESSION_ENTRYPOINT": "CLAUDE_CODE_ENTRYPOINT",
         "GOVERNANCE_SESSION_ENV_FILE": "CLAUDE_ENV_FILE",
         "GOVERNANCE_SESSION_ID": "CLAUDE_SESSION_ID",
         "GOVERNANCE_TOOL_INPUT": "CLAUDE_TOOL_INPUT",

@@ -34,6 +34,21 @@ function controlIn(row: Element, slotSelector: string, index: number): HTMLEleme
   return index < 0 ? cell : (cell.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)[index] ?? null)
 }
 
+/**
+ * 與 `row` 同一區(左釘選 / 中間 / 右釘選)的每一列。
+ * 單盒結構(2026-12-14 BL-011;2026-12-18 BL-673 起每一區一個面板 `data-datatable-panel`)下,每一列在面板裡有自己的定位外層,同一區的鄰列不是 DOM 上的兄弟
+ * —— 只看兄弟會找不到下一列、上一列,焦點直接退到表格本身(2026-12-17 增刪改逐項驗證抓到;修前 `row.parentElement.children`)。
+ * 改從列容器(`data-datatable-rows`)找同一區的每一份;別張表的列(展開列裡再放一張表)不算。沒有列容器時退回取兄弟。
+ */
+function sameRegionRows(row: HTMLElement): HTMLElement[] {
+  const container = row.closest<HTMLElement>('[data-datatable-rows]')
+  const region = row.closest<HTMLElement>('[data-datatable-panel]')?.getAttribute('data-datatable-panel')
+  const isRow = (el: Element): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute('data-row-index')
+  if (!container || !region) return Array.from(row.parentElement?.children ?? []).filter(isRow)
+  return Array.from(container.querySelectorAll<HTMLElement>(`[data-datatable-panel="${CSS.escape(region)}"] [data-row-index]`))
+    .filter((el) => el.closest('[data-datatable-rows]') === container)
+}
+
 /** 表格本身:根沒有 tabindex 時這一下補 -1、離開時拿掉(見檔頭) */
 function focusTable(root: HTMLElement) {
   if (!root.hasAttribute('tabindex')) {
@@ -59,8 +74,7 @@ export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement |
   const slotIndex = anchor === cell ? -1 : Array.from(cell.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)).indexOf(anchor)
   if (anchor !== cell && slotIndex < 0) return
   // 同一區的列,照畫面順序(data-row-index);列殼(快速捲動的佔位)沒有控件,照樣佔位、落點是 null
-  const rows = Array.from(row.parentElement?.children ?? [])
-    .filter((el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute('data-row-index'))
+  const rows = sameRegionRows(row)
     .sort((a, b) => Number(a.dataset.rowIndex) - Number(b.dataset.rowIndex))
   const index = rows.indexOf(row)
   if (index < 0) return

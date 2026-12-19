@@ -27,6 +27,7 @@ export function ensurePlaywrightBrowsers({
   runner = spawnSync,
   resolver = resolveProvisionedPlaywrightRuntime,
   registryPolicy,
+  aptSourcePartsDir,
 } = {}) {
   if (args.some((arg) => arg !== '--with-deps') || new Set(args).size !== args.length) {
     throw new Error('Usage: node scripts/gates/static/ensure-playwright-browsers.mjs [--with-deps]')
@@ -40,6 +41,7 @@ export function ensurePlaywrightBrowsers({
     resolver,
     trustArgs: verifiedNodeTrustArgs(),
     registryPolicy: registryPolicy ?? readNpmRegistryPolicy(root),
+    ...(aptSourcePartsDir ? { aptSourcePartsDir } : {}),
   })
 }
 

@@ -89,7 +89,7 @@ benchmark:
 ### 3. Vertical rhythm
 
 - **A 家族**:`py-[var(--layout-space-tight)]`(md=12px / lg=16px)+ `data-unbounded` slot trick → 實際高度對齊 `--chrome-header-height`
-- **B 家族**:`h-[var(--chrome-header-height)]`(md=48px / lg=56px)+ `items-center`
+- **B 家族**:`h-[var(--chrome-header-height)]`(md=48px / lg=56px)+ `items-center`;**總高含 1px 底線**(相鄰頁首 / Sidebar 頂列的底線因此在同一條線上),底線佔掉的 1px 由上方 `pt-px` 抵回 —— 置中的那一格 = 總高 − 2(md 46 / lg 54,偶數),控制項中線離頁首頂 = 總高 ÷ 2,跟 `tabsSlot` 模式第一列同一條線,偶數高的控制項落在整數像素(md 28px 的鈕上緣 = 10;BL-634)。不抵回時置中格是奇數(47 / 55),28px 的鈕落在 9.5,瀏覽器把字與圖示往不同方向吸附,帶字的鈕跟圖示鈕差約 1px。
 
 ### 4. Dismiss icon button(close X)
 
@@ -143,6 +143,8 @@ ChromeHeader 內部用 `<header>` element(非 `<div>`)。HTML5 spec 允許 secti
 
 **不當 banner 的寫法 = `role="none"`**(2026-12-12,BL-382 M-01;稽核實量 AppShell 三則各 2 個 banner):`<header>` 直接在頁面層(外層只有 `<div>`)時瀏覽器一律當 banner,不只頁頂那一條 —— 所以不是頁頂的 chrome header 要明說不當地標。元素不換(本條不變),只加 `role="none"`(ARIA in HTML 允許 `header` 用 `none`;HTML 屬性照常往下傳,不另開 prop)。DS 內建兩處:`SidebarHeader` 一律 `role="none"`;AppShell `primary-header` 版面的頁標頭欄裡的 ChromeHeader 預設 `role="none"`(頁頂是 globalHeader;`../../components/AppShell/app-shell.spec.md`「A11y landmark」)。consumer 明寫 `role` 時以它為準。
 
+**量測記號(不帶樣式;2026-12-19,BL-710)**:ChromeHeader 三種模式的 `<header>` 都帶 `data-slot="chrome-header"`,帶 `tabsSlot` 時固定高的第一列另帶 `data-slot="chrome-header-row"`;AppShell 的頁首欄 / 全域頁首欄外層帶 `data-app-shell-header="page"` / `"global"`。產品端 `npm run verify:consumer` 的 `audit:a11y` 在建置後的頁面靠這幾個記號找到頁首、量總高 = `--chrome-header-height`(上方「3. Vertical rhythm」B 家族;對照表 `packages/design-system/tools/ui-geometry/contract.json` 的 `chrome-header-height` 列)—— 用 `className` 改了高(例 `h-14`)Tailwind 會換掉高度 class,記號不會跟著被換掉,所以量得到。記號改名或拿掉 → 對照表產生器 `scripts/generators/ui-geometry-contract.mjs` 紅。
+
 ---
 
 ## tabsSlot 連動(本 SSOT 最核心契約)
@@ -172,9 +174,9 @@ ChromeHeader 內部用 `<header>` element(非 `<div>`)。HTML5 spec 允許 secti
 
 ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自動 **column mode**:
 - Row 1:children(title + close X / actions)— 跟 single-row 模式同 padding,但 border-b 撤掉
-- Row 2:tabsSlot 包在 `<div className={HEADER_TABS_SLOT_WRAPPER_CLASS}>`(= `[&_[data-tabs-inset]]:px-[var(--layout-space-loose)]`,`chrome-header.tsx` 單一 SSOT const;wrapper 本身**不** inset,只用 CSS arbitrary variant 對契約元素注入內 padding)
+- Row 2:tabsSlot 包在 `<div className={HEADER_TABS_SLOT_WRAPPER_CLASS}>`(= `[&_[data-tabs-inset]]:px-[var(--layout-space-loose)] [&_[data-tabs-inset]]:[--tab-inset:var(--layout-space-loose)]`:注入左右內距,同一值另給 `--tab-inset`(menu 模式捲動容器用它把內距推進捲動內容,v6 BL-632);`chrome-header.tsx` 單一 SSOT const;wrapper 本身**不** inset,只用 CSS arbitrary variant 對契約元素注入內 padding)
   - **選取契約 = `data-tabs-inset` attribute(v5,2026-11-29)**:Tabs 在「要吃容器內距」的那一層自標 `data-tabs-inset`(`tabs.tsx` `TABS_INSET_ATTR`):**none 模式(沒有尾端插槽)= `role=tablist` 元素**(灰線是它的 border、要跨滿,內距只把分頁推進來);**scroll / menu 模式與有尾端插槽時 = 分頁列最外層**(灰線 `TabsOverflowBaseline` 那一層)—— 內距落在捲動區、⌄、尾端插槽、左右箭頭**外面**,灰線 absolute 貼 padding box 照樣跨滿到 header 邊。wrapper 用 descendant selector,不依賴 DOM 深度(beta.86 overlay 包裹層教訓;v1–v5 歷史錨 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。`role=tablist` 元素仍自標 `data-slot="tabs-list"`(對齊 shadcn v4 tabs.tsx `data-slot` idiom,https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/tabs.tsx;閘與量測讀它),只是不再當注入對象
-  - **溢出模式的幾何 = 獨立使用的幾何**(v5)【AI 推導】:⌄ / 尾端插槽 / 右箭頭右緣離 header 邊一份 loose;捲動區停在內容邊(捲到底時分頁字不切在 header 邊上);最後一個分頁的字到 ⌄ = 一份 loose(`tabs.spec.md`「尾端插槽」幾何表);第一個分頁的字對齊 header content row(本條)。閘:`scripts/gates/browser/header-tabs-slot-invariants.mjs` W2-溢出(標準與寬鬆密度,對照組把內距搬回 tablist 必紅)
+  - **溢出模式的幾何 = 獨立使用的幾何**(v5)【AI 推導】:⌄ / 尾端插槽 / 右箭頭右緣離 header 邊一份 loose;**捲動區撐到邊、兩端內距放進捲動內容**(v6 2026-12-17 BL-632,世界級對照與做法 → `../../components/Tabs/tabs.spec.md`「溢出模式的捲動區撐到邊、兩端內距放進捲動內容」):menu 模式左撐到 header 邊、右撐到 ⌄ / 尾端插槽,scroll 模式的左右箭頭就是邊界;最後一個分頁的字到 ⌄ = 一份 loose(`tabs.spec.md`「尾端插槽」幾何表);第一個分頁的字對齊 header content row(本條)。閘:`scripts/gates/browser/header-tabs-slot-invariants.mjs` W2-溢出(標準與寬鬆密度,對照組把內距搬回 tablist、捲動區退回修前必紅)
   - **TabsList 全 dialog 寬 = TabsList 自帶,wrapper 不注入寬度**:none 模式 `w-full`(tabs.tsx 自帶)→ 自身 `border-b border-divider` 延展全 dialog 寬 = W1 視覺一條線;scroll / menu 模式 `min-w-full`(border 列隨溢出內容成長;blanket `w-full` 會把 border 截在可視寬 → **禁**由 wrapper 注入寬度)—— 溢出模式這條 border 只留透明列,看得到的灰線是 Tabs 畫在捲動遮罩外、橫跨整列的那一條(2026-11-17,`tabs.spec.md`「TabsList 容器寬度」)
   - **padding-x = px-loose**(none 模式在 TabsList 內、溢出模式在分頁列外層)→ triggers 從 px-loose 內邊起,對齊 header content row(W2 alignment 達成;三種 overflow 模式同享)
   - Selected trigger 2px primary 真 overlay 1px gray 線(`tabs.spec.md`「Underline 與 TabsList border 的視覺關係」;溢出模式蓋在遮罩外那一條之上)
@@ -292,6 +294,8 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 
 **`contentRowRef` —— 給消費端接收合的那一列**(2026-12-06 BL-253,0.1.0-beta.161;工程,下游回報「帶 tabsSlot 時第一列拿不到 ref」):三種模式都指向 children 的直接父層 —— 單列 = header 本身(與 `ref` 同一個元素)、`tabsSlot` = 第一列、`leadingRail` = rail 右邊那一格。標題列要自己收合按鈕時,把 `useOverflowCollapse` 的 `containerRef` 給它(`../action-bar/action-bar.spec.md` 七「量法」:hook 量容器寬與直接子項);`ref` 在 `tabsSlot` 模式是外層直向的 header,接上去量到的是兩列的外框。ChromeHeader 仍只負責 slot 排版、不自己收合(「只負責 slot 排版」同下方「Action loading / disabled 歸屬」那一句;「不自己收合」是 BL-253 協調者 2026-12-06 判定維持乙(開放第一列 ref)時新加的界線;行事曆工具列那種由元件自己收合的做法住在元件裡,`../../components/Calendar/calendar-toolbar-context.ts`)。命名三重 test:(1) 列的名字照抄本檔既有詞「header content row」(Rule W2 / W4),ref 參數 `<部位>Ref` 同 DataTable `apiRef`、FileUpload `openRef`;(2) 世界級把內部元素的 ref 開成 `<部位>Ref`:MUI InputBase `inputRef`「Pass a ref to the `input` element.」(<https://cdn.jsdelivr.net/npm/@mui/material@7.3.6/InputBase/InputBase.d.ts> L106–L109)、Mantine ScrollArea `viewportRef`「Assigns viewport element (scrollable container) ref」(<https://cdn.jsdelivr.net/npm/@mantine/core@7.17.8/lib/components/ScrollArea/ScrollArea.d.ts> L24–L25);(3) DS 別處沒有同名參數(`../../components/FileItem/file-item.tsx` 的內部變數 `contentRow` 也指放內容的那一列、不公開,同字同義)。閘:`scripts/gates/browser/action-bar-toolbar-invariant.mjs`「標題列」段的 tabs 組(對照組:第一列拿不到這個 ref → 列溢出)。
 
+**`leadingRail` 左格 —— 右邊線從頁首頂畫到底線**(0.1.0-beta.168 補齊):左格寬 = `--sidebar-width-icon`、內容水平置中(跟側欄收合後的圖示同一條垂直線);右邊線來自 user 2026-05-21「toggle button的容器右側應該要有分隔線吧該分隔線在sidebar收合時，會跟sidebar右側的分隔線連成一線」(8329015a1 commit 訊息逐字)—— 線從頁首頂一路畫到底線,底線下面接側欄的右邊線;只畫控制項那一段(左格高 = 鈕高)上下會斷開。畫法:左格撐滿頁首的內容框、往上抵掉頁首的 `pt-px`(否則頁首頂那 1 列沒有線),自己再補 `pt-px` —— 置中格跟右邊那一格同一個(總高 − 2),控制項中線照樣 = 總高 ÷ 2(「3. Vertical rhythm」B 家族)。展開時線一樣是整條(頁首不知道側欄的狀態,也不該隨它變)。閘:`scripts/gates/browser/header-tabs-slot-invariants.mjs` H4(左格上下緣 + 收合後那一欄逐像素連續)。
+
 **不開**:`density?: 'md'|'lg'` 自由 prop(M21 違反 — 任意 density 等於 cva-on-pattern,該由 density context 決定)。原本的 `lockDensity="lg"`(fullscreen viewer escape hatch)**已移除(2026-11-14,AI 建議;user 沒說過要拿掉)**——理由:只鎖標題列會跟內容左緣不對齊,要鎖密度就鎖整塊(`density.spec.md` Anti-patterns「把 density/layout-space lock 設在 header primitive」;做法見同檔「Canonical 情境 3 — 局部覆蓋」)。2026-06-15 FileViewer 改為全 surface 繼承 page density 後就沒有 consumer。ChromeHeader 一律跟所在那一塊的密度,標題列元件上不准直接寫 `data-density` / `data-ui-size` / `data-layout-space`(閘 `scripts/gates/browser/overlay-density-lock-invariant.mjs` L3)。`ChromeHeader` 的抽取依據是 Sidebar 與 FileViewer 曾重複擁有同一份 header contract；目前兩者皆直接消費此 primitive，實作位置見 `sidebar.tsx` / `file-viewer.tsx`，歷史 signature 留在 git history 而非 spec。
 
 ### 空 children / action state 契約(rendering contract)
@@ -364,3 +368,4 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 - `sidebar.spec.md`
 - `tabs.spec.md`
 - `uiSize.spec.md`
+- `width-container.spec.md`

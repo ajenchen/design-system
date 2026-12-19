@@ -127,6 +127,29 @@ else
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - Test 8"
 fi
 
+# Test 8t1–8t5(0.1.0-beta.168 BL-715 (2)):標記的目標要存在 —— 以前「有這行字」就過(M37 代理)
+# 共用 lib/_story_baseline_target.sh(r2 同一份);這支另收 owner 規格錨點 <name>.spec.md「<段落>」(M29 的另一種證據)
+anchor_case() {
+  local name="$1" marker="$2" want="$3" needle="${4:-}"
+  run_hook "/some/apps/product/src/App.tsx" "// @story-baseline: $marker
+$CONTENT" "" 1
+  if { [ "$want" = block ] && [ "$EXIT" = "2" ] && printf '%s' "$STDERR_TEXT" | grep -qF "$needle"; } \
+    || { [ "$want" = pass ] && [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ]; }; then
+    echo "  PASS  $name"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $name (want=$want exit=$EXIT;stderr=${STDERR_TEXT:0:240})"
+    FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $name"
+  fi
+}
+anchor_case "Test 8t1: marker export 不存在 → block" "@qijenchen/design-system/components/Popover/popover.stories.tsx#Default" block "沒有 export Default"
+anchor_case "Test 8t2: marker 檔不存在 → block" "@qijenchen/design-system/components/Sidebarz/sidebar.stories.tsx#IconCollapse" block "沒有這個 story 檔"
+# @deadlink-allow: 測試夾具故意指到不存在的段落,驗 hook 會擋
+anchor_case "Test 8t3: 規格錨點段落不存在 → block" "overlay-surface.spec.md「不存在的段落」" block "這一段"
+# eng32h 修正輪(BL-715 (1) 訊息照實):產品 packages/platform-ui/src/ClassicTitleBar.tsx 的寫法 → 照擋,訊息講寫法(含規格錨點寫法)
+anchor_case "Test 8t3b: 寫法認不出 → block 並給正確寫法" "node_modules/@qijenchen/design-system — patterns/header-canonical \`SingleRow\`(單列:標題 + 動作列)" block "寫法認不出指到哪一個 DS 範例"
+anchor_case "Test 8t4: 規格錨點存在 → pass" "overlay-surface.spec.md「Viewport-aware scroll chain invariant」" pass
+anchor_case "Test 8t5: 完整路徑的 story export / demo helper export → pass" "packages/design-system/src/components/AppShell/_demo-helpers.tsx#GlobalHeader" pass
+
 # Test 8b/8c/8d(2026-11-27 r72):CI 重播的逐檔豁免 @story-baseline-allow —— 附理由放行、空理由照擋、訊息教怎麼豁免
 echo "Test 8b: static replay + reasoned @story-baseline-allow → pass"
 run_hook "/some/apps/product/src/App.tsx" "// @story-baseline-allow: DS 沒有可對照的唯讀側欄範例

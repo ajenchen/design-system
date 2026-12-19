@@ -163,6 +163,8 @@ Chip 的 overflow 處理有三種模式：
 
 **詳見 overflow 段落。**
 
+**`scroll` / `menu` 放進有內距的容器**:容器左右那一份內距改由 ChipGroup 的 `className` 帶 —— `className` 加在被捲的內容上(`chip.tsx` ScrollChipGroup / MenuChipGroup);`menu` 右邊接 ⌄,只搬左邊。容器怎麼讓出那一份、為什麼 → `../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界(留白放進捲動內容)」。
+
 ---
 
 ## Overflow 三種模式
@@ -194,6 +196,7 @@ Chip 的 overflow 處理有三種模式：
 
 - 所有 Chip 永遠渲染在水平 `overflow-x-auto` 容器（保留 Radix ToggleGroup 的 a11y），靠 scroll 顯示而非 hide/show；邊緣用 fade mask 軟化硬邊
 - 不偵測哪些 chip 溢出、不套 `invisible` / `visibility:hidden`——所有 chip 都正常可見可點
+- **捲動區撐到 ⌄**:⌄ 緊接捲動區,捲動中的 chip 一路捲到 ⌄ 左緣才被切;最後一顆 chip 到 ⌄ 的距離 = chip 之間的 `gap-2`(8px),放在捲動內容尾端(通用規則 `../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界(留白放進捲動內容)」)。
 - 容器可捲動時（`canScroll`），右側渲染 canonical `<OverflowMenuTriggerButton />`（= `<Button variant="text" size="sm" iconOnly startIcon={ChevronDown} />`，跟 Tabs menu trigger 共用同一 primitive，見 `horizontal-overflow.spec.md`）
 - 點擊開 DropdownMenu，內容是**全部 chip**:多選(`type="multiple"`)是 `DropdownMenuCheckboxItem` 陣列、checked 跟 ChipGroup 當前 value 同步;單選(`type="single"`,預設)是 `DropdownMenuItem` + `selected`(選中底色、選了就關,同 Tabs 溢出選單)—— 依 `../../patterns/element-anatomy/item-anatomy.spec.md` 規則 B「選擇語意必須對應指示器視覺」(單選 in dropdown 禁方塊勾);2026-11-27 前單選也畫勾選框
 - 點 menu item 時呼叫 ChipGroup 的 `onValueChange` toggle 選取；更新的值同時反映到可見 chips 和 menu checked state

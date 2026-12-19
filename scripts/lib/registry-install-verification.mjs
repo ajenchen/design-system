@@ -20,6 +20,8 @@ import { compareReleaseVersions, withdrawnRelease } from './consumer-control-pla
 // BL-021(另一包)會在 scripts/lib/playwright-runtime.mjs 匯出同名常數;整合時改成 import,這裡不另定義第二份。
 export const PLAYWRIGHT_BROWSER_NOTICE_CODE = 'GOV-PLAYWRIGHT-NOTICE'
 export const DEFAULT_CI_WORKFLOW = '.github/workflows/audit.yml'
+/** 地端 GitLab 的 CI 設定(BL-576 第 5 點;範本根目錄,只呼叫 npm run verify:consumer)。 */
+export const GITLAB_CI_FILE = '.gitlab-ci.yml'
 export const DESIGN_SYSTEM_PACKAGE = '@qijenchen/design-system'
 export const REQUIRED_DESIGN_SYSTEM_PACKAGES = Object.freeze(['@qijenchen/design-system', '@qijenchen/storybook-config'])
 export const ROUNDS = Object.freeze(['fresh', 'upgrade'])
@@ -69,21 +71,18 @@ export const INSTALL_MODES = Object.freeze([
 /** 發布後模式(--published)跑的模式:一般網路那一格對真的 registry.npmjs.org(BL-541)。http 鏡像那一格發布後沒有新東西可驗(候選就是已發布的位元組)。 */
 export const PUBLISHED_MODE_IDS = Object.freeze(INSTALL_MODES.filter((mode) => mode.published).map((mode) => mode.id))
 export const MODE_IDS = Object.freeze(INSTALL_MODES.map((mode) => mode.id))
-/** 退場的模式代號 → 改用哪一個(0.1.0-beta.166,BL-541):產品 workflow 還寫舊代號時,--mode 的錯誤訊息直接說要換成什麼。 */
+/**
+ * 退場的模式代號 → 改用哪一個(0.1.0-beta.166,BL-541):產品 workflow 還寫舊代號時,--mode 的錯誤訊息直接說要換成什麼。
+ * 設計系統自己 release.yml 的退場分兩階段做完(免得受保護基底自鎖,同 verify-privileged-change.mjs 檔頭「retirement is two-phase
+ * to avoid a bootstrap deadlock」):0.1.0-beta.167 matrix 維持上一版四種、帶 --retired-mode-alias 照接手模式跑;0.1.0-beta.168(BL-565)
+ * 縮成 MODE_IDS,上一版模式表(PREVIOUS_MODE_IDS)與 --retired-mode-alias 一起拿掉 —— 帶它 = 不認得的參數。下一次退場照同樣兩階段
+ *(audit-workflow-security.mjs 的 installModes.previous 是那一階段放上一版表的地方)。
+ */
 export const RETIRED_MODE_IDS = Object.freeze({
   'https-auth': 'https-open',
   'official-direct': 'https-open',
   'official-proxy': 'https-open',
 })
-/**
- * 上一版(受保護 main,0.1.0-beta.166)認得的模式表。退場分兩階段,免得受保護基底自鎖(同 verify-privileged-change.mjs 檔頭
- * 「retirement is two-phase to avoid a bootstrap deadlock」):ci.yml verify-authority-candidate 用 **main 的** audit-workflow-security.mjs
- * 驗候選的 release.yml,main 只認得它自己的模式表 —— 候選直接縮成兩種,PR 永遠過不了。
- *   第一階段(0.1.0-beta.167):release.yml 的 matrix 維持這個形狀,兩個指令帶 --retired-mode-alias,退場代號那幾格照 RETIRED_MODE_IDS 的接手模式跑;
- *     audit-workflow-security 收兩種形狀(MODE_IDS,或這一份),這一份裡不在 MODE_IDS 的每一種都要列在 RETIRED_MODE_IDS。
- *   第二階段(0.1.0-beta.168):main 換成收兩種形狀的檢查之後,release.yml 縮成 MODE_IDS、拿掉 --retired-mode-alias,本常數與該參數一起退場。
- */
-export const PREVIOUS_MODE_IDS = Object.freeze(['https-auth', 'http-closed', 'official-direct', 'official-proxy'])
 export const modeById = (id) => INSTALL_MODES.find((mode) => mode.id === id) ?? null
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -104,14 +103,12 @@ const splitList = (value) => value.split(',').map((item) => item.trim()).filter(
  *   --ci-workflow=<路徑>       選填:建出來的 repo 裡「自己的 CI」(預設見 pickCiWorkflow:audit.yml,沒有就找唯一一支 pull_request 觸發的)
  *   --published=<套件>@<版號>  發布後模式:對真的 registry.npmjs.org 驗已發布的那一版(一般網路那一格、全新建立一輪、真簽章)
  *   --isolation-self-check     只做隔離自檢(建命名空間、跑對照組探針、拆掉),不裝任何東西
- *   --retired-mode-alias       只給設計系統發版的第一階段用(見 PREVIOUS_MODE_IDS):--mode 寫退場代號時照 RETIRED_MODE_IDS 的接手模式跑,
- *                              不帶就照常以用法錯誤停下(產品不要帶;0.1.0-beta.168 拿掉)
  *   --keep                     暫存資料夾不刪(預設失敗時也保留)
  */
 export function parseVerifyArgs(argv) {
   const options = {
     candidates: [], previous: null, modes: [...MODE_IDS], rounds: [...ROUNDS], initBin: null, updateBin: null,
-    ciWorkflow: null, keep: false, isolationSelfCheck: false, published: null, firstRelease: false, retiredModeAlias: false, modeAliases: [],
+    ciWorkflow: null, keep: false, isolationSelfCheck: false, published: null, firstRelease: false,
   }
   const seen = new Set()
   for (const arg of argv) {
@@ -135,13 +132,7 @@ export function parseVerifyArgs(argv) {
     else if (key === 'keep' && value === undefined) options.keep = true
     else if (key === 'isolation-self-check' && value === undefined) options.isolationSelfCheck = true
     else if (key === 'first-release' && value === undefined) options.firstRelease = true
-    else if (key === 'retired-mode-alias' && value === undefined) options.retiredModeAlias = true
     else throw new UsageError(`不認得的參數:${arg}`)
-  }
-  if (options.retiredModeAlias) {
-    // 第一階段:退場代號那一格照接手模式跑(真的驗,不是空過);同一格寫了接手模式本身就併成一個
-    options.modeAliases = options.modes.filter((id) => Object.hasOwn(RETIRED_MODE_IDS, id)).map((id) => Object.freeze({ from: id, to: RETIRED_MODE_IDS[id] }))
-    options.modes = [...new Set(options.modes.map((id) => RETIRED_MODE_IDS[id] ?? id))]
   }
   for (const id of options.modes) {
     if (Object.hasOwn(RETIRED_MODE_IDS, id)) throw new UsageError(`--mode=${id} 在 0.1.0-beta.166 退場(BL-541:只驗一般網路與只能經 http registry 網址安裝兩種環境):一般網路改用 --mode=${RETIRED_MODE_IDS[id]},http 斷網用 --mode=http-closed;不寫 --mode = 兩種都跑`)
@@ -395,7 +386,7 @@ export const CLOSED_NETWORK_ITEMS = Object.freeze({
 })
 
 /** 封閉格 a11y 沒跑時,結果摘要列的那一行(TT 六條第 ⑥ 條;一般網路那一格照跑)。 */
-export const A11Y_NOT_RUN_LINE = '這一格沒跑 audit:a11y(原因:封閉網路下載不到 Playwright 瀏覽器;a11y 在一般網路那一格跑)'
+export const A11Y_NOT_RUN_LINE = '這一格的 audit:a11y 沒開瀏覽器(原因:宣告 closedNetwork、封閉網路下載不到 Playwright 瀏覽器;只量靜態規則,瀏覽器量測在一般網路那一格跑)'
 
 /** 封閉格除了 CI 步驟,還要確定跑過的建置 script(package.json 有才跑;CI 步驟已含就不重複)。回要補跑的 script 名。 */
 export function extraBuildScripts(packageJson, plan) {
@@ -439,8 +430,92 @@ function finishBlock(lines) {
 
 /** ciScope = 'install-a11y' 的格不跑的步驟,記在計畫裡的原因(BL-525 第 3 點)。 */
 export const SCOPE_SKIP_REASON = '這一格只驗安裝與 audit:a11y(含 a11y 要量的 build);typecheck / build / Storybook 等其餘步驟在完全斷網那一格(http-closed)跑一次(BL-525)'
-/** 封閉格不跑 audit:a11y 的原因:下載不到瀏覽器(BL-021 由 setup:all 印 GOV-PLAYWRIGHT-NOTICE),a11y 在一般網路那一格跑。 */
-export const CLOSED_A11Y_SKIP_REASON = '封閉網路下載不到 Playwright 瀏覽器:audit:a11y 在一般網路那一格(https-open)跑(BL-525)'
+/** 封閉格不照 CI 那一步跑 audit:a11y 的原因:下載不到瀏覽器(BL-021 由 setup:all 印 GOV-PLAYWRIGHT-NOTICE),瀏覽器量測在一般網路那一格跑;建置之後另照宣告受限的跑法跑一次。 */
+export const CLOSED_A11Y_SKIP_REASON = '封閉網路下載不到 Playwright 瀏覽器:瀏覽器量測的 audit:a11y 在一般網路那一格(https-open)跑(BL-525);這一格在建置之後照宣告受限的跑法跑一次(只量靜態規則,BL-576)'
+
+/**
+ * package.json 的一個 script 是不是只由 `npm run <script>` 以 ` && ` 串起來(BL-576 第 9 點 (a):範本的 verify:consumer =
+ * governance:check && typecheck && lint:imports && build && audit:a11y)。是 → 回那串 script 名(照順序);不是(含其他指令、
+ * 管線、|| 等)→ null(呼叫端照原樣當一步跑,不猜它裡面做什麼)。只展開一層:被串的 script 自己不再展開。
+ */
+export function npmRunChain(packageScripts, name) {
+  const body = packageScripts && typeof packageScripts === 'object' ? packageScripts[name] : undefined
+  if (typeof body !== 'string' || !body.includes('&&')) return null
+  const parts = body.split('&&').map((part) => part.trim())
+  const names = []
+  for (const part of parts) {
+    const match = /^npm run (?:--silent )?([A-Za-z0-9:._-]+)$/.exec(part)
+    if (!match || match[1] === name) return null
+    names.push(match[1])
+  }
+  return Object.freeze(names)
+}
+
+/**
+ * 地端 GitLab 的 .gitlab-ci.yml(BL-576 第 5 點)→ { job, image, steps }:只認範本那個形狀的子集,讀不懂一律丟錯(呼叫端判紅,不默默少跑):
+ *   最上層恰好一個 job(GitLab 的保留鍵 default / include / stages / variables / workflow / image / services / cache / before_script /
+ *   after_script 以外、不以 . 開頭的鍵);job 底下只有 image(一行)與 script(`- 指令` 一行一個);其他鍵(rules、before_script、
+ *   variables、services 等會改變執行方式的)→ 丟錯。steps 與 readCiWorkflowSteps 同形狀([{ name, run }]),交給 planCiSteps。
+ */
+export function readGitlabCiJob(text) {
+  const lines = String(text ?? '').replace(/\r\n/g, '\n').split('\n')
+  const meaningful = (line) => line.trim() !== '' && !line.trimStart().startsWith('#')
+  const RESERVED = new Set(['default', 'include', 'stages', 'variables', 'workflow', 'image', 'services', 'cache', 'before_script', 'after_script'])
+  const top = lines.map((line, index) => ({ line, index })).filter(({ line }) => meaningful(line) && !/^\s/.test(line))
+  for (const { line } of top) {
+    const key = /^([A-Za-z0-9_.-]+):/.exec(line)?.[1]
+    if (!key) throw new Error(`${GITLAB_CI_FILE} 讀不懂這一行:${line.trim()}`)
+    if (RESERVED.has(key)) throw new Error(`${GITLAB_CI_FILE} 最上層有 ${key}:(這裡重現不了它改變的執行方式,不能說跑的是同一組步驟)`)
+  }
+  const jobs = top.filter(({ line }) => !line.startsWith('.'))
+  if (jobs.length !== 1) throw new Error(`${GITLAB_CI_FILE} 的 job 要恰好一個(實際 ${jobs.length} 個)`)
+  const job = /^([A-Za-z0-9_-]+):\s*$/.exec(jobs[0].line.trim())?.[1]
+  if (!job) throw new Error(`讀不懂 job 標頭:${jobs[0].line.trim()}`)
+  const next = top.find(({ index }) => index > jobs[0].index)
+  const body = lines.slice(jobs[0].index + 1, next ? next.index : lines.length).filter(meaningful)
+  let image = null
+  const steps = []
+  let inScript = false
+  let keyIndent = null
+  for (const raw of body) {
+    const indent = raw.length - raw.trimStart().length
+    const text = raw.trim().replace(/\s+#.*$/, '')
+    if (keyIndent === null) keyIndent = indent
+    if (indent === keyIndent) {
+      const pair = /^([A-Za-z0-9_-]+):(?:\s+(.*))?$/.exec(text)
+      if (!pair) throw new Error(`${GITLAB_CI_FILE} job ${job} 讀不懂這一行:${text}`)
+      if (pair[1] === 'image') { image = String(pair[2] ?? '').replace(/^(['"])(.*)\1$/, '$2'); inScript = false; continue }
+      if (pair[1] === 'script') { if (pair[2]) throw new Error('script: 要寫成縮排的 - 清單'); inScript = true; continue }
+      throw new Error(`${GITLAB_CI_FILE} job ${job} 有 ${pair[1]}:(這裡重現不了它改變的執行方式,不能說跑的是同一組步驟)`)
+    }
+    if (!inScript || indent <= keyIndent || !text.startsWith('- ')) throw new Error(`${GITLAB_CI_FILE} job ${job} 讀不懂這一行:${text}`)
+    steps.push(Object.freeze({ name: null, run: text.slice(2).trim().replace(/^(['"])(.*)\1$/, '$2') }))
+  }
+  if (!image) throw new Error(`${GITLAB_CI_FILE} job ${job} 沒有 image`)
+  if (!steps.length) throw new Error(`${GITLAB_CI_FILE} job ${job} 的 script 是空的`)
+  return Object.freeze({ job, image, steps: Object.freeze(steps) })
+}
+
+/**
+ * .gitlab-ci.yml 的 image 用哪一版 Node(BL-576):範本寫 `node:${NODE_VERSION}`(GitLab CI/CD 變數 = scripts/.node-version 那一版,
+ * 同範本 netlify.toml 的作法;前面可以接內部 registry 的路徑)→ 回 { source, version } 讀 scripts/.node-version;
+ * image 寫死版號 → 丟錯(升級只更新 scripts/.node-version,寫死的那一份會漂;node-version-ssot-invariant.mjs 同一條)。
+ */
+export function gitlabNodeVersion(image, readFile) {
+  if (!/(?:^|\/)node:\$(?:\{NODE_VERSION\}|NODE_VERSION)$/.test(String(image ?? ''))) {
+    throw new Error(`${GITLAB_CI_FILE} 的 image 要是 node:\${NODE_VERSION}(CI/CD 變數 = scripts/.node-version),實際 ${image}`)
+  }
+  let content
+  try { content = readFile('scripts/.node-version') } catch (error) { throw new Error(`讀不到 scripts/.node-version:${error.message}`) }
+  const version = String(content).trim().replace(/^v/, '')
+  if (!/^\d+(?:\.\d+){0,2}$/.test(version)) throw new Error(`scripts/.node-version 的內容不是版號:${String(content).trim().slice(0, 40)}`)
+  return Object.freeze({ source: 'scripts/.node-version(.gitlab-ci.yml image node:${NODE_VERSION})', version })
+}
+
+/** 計畫裡的檢查(安裝與裝瀏覽器以外的 npm run,照順序)—— GitHub 與 GitLab 兩份設定要是同一串(BL-576 第 5 點「同一串指令」)。 */
+export function verifyChecksOf(plan) {
+  return plan.filter((step) => step.kind !== 'install' && step.kind !== 'browser-install').map((step) => step.label)
+}
 
 /**
  * workflow 步驟 → 本回合要跑的指令。每一行 run 只認這幾種(其他 → 丟錯,呼叫端判紅並指名那一行):
@@ -449,35 +524,50 @@ export const CLOSED_A11Y_SKIP_REASON = '封閉網路下載不到 Playwright 瀏�
  *   `npm run <script>`                      → 照跑;script = audit:a11y 另標 a11y
  *   `npx --no-install playwright install …` → browser-install:一般網路照跑;宣告封閉網路的回合跳過(瀏覽器照 BL-021 由 setup:all 處理,
  *                                              裝不到時印 GOV-PLAYWRIGHT-NOTICE)
- * a11y:一般網路照跑、失敗就紅;宣告封閉網路的回合不跑(CLOSED_A11Y_SKIP_REASON;setup:all 印 GOV-PLAYWRIGHT-NOTICE 由封閉項目 5 斷言)。
+ * a11y:一般網路照跑、失敗就紅;宣告封閉網路的回合不照 CI 那一步跑(CLOSED_A11Y_SKIP_REASON;setup:all 印 GOV-PLAYWRIGHT-NOTICE 由封閉項目 5 斷言),
+ *       由 registry-install-runner 在建置之後照宣告受限的跑法另跑一次(要結束碼 0、印「沒量到」,BL-576)。
  * scope(模式的 ciScope;BL-525 第 3 點,每種網路形狀只驗安裝 / 升級,建置類只在完全斷網那一格跑一次):
  *   'all'          = 上面全部照跑(封閉格);
  *   'install-a11y' = 只跑 install、governance:check、browser-install、a11y,以及 a11y 要量的 `npm run build`(範本 audit:a11y 量 apps/*\/dist;
  *                    CI 沒有 a11y 就連 build 也不跑);其餘步驟標 skip(SCOPE_SKIP_REASON)。
  * install 必須恰好一個、而且在所有 npm run 之前(順序照 workflow);CI 一定要有 npm run build(它在封閉格跑)。
  */
-export function planCiSteps(steps, { closedNetwork, scope = 'all' }) {
+export function planCiSteps(steps, { closedNetwork, scope = 'all', packageScripts = null }) {
   if (!['all', 'install-a11y'].includes(scope)) throw new Error(`不認得的 CI 範圍 ${scope}`)
   const plan = []
+  // BL-576 第 9 點 (a):`npm run verify:consumer` 這類只由 npm run 串成的 script,照那個 repo 自己 package.json 的定義逐項展開
+  //(npmRunChain),讓 a11y 照模式跳過、governance:check 照收據不重跑;source 記成「CI 的那一行 → script 名」
+  const expanded = []
+  for (const step of steps) {
+    if (step.uses !== undefined) { expanded.push(step); continue }
+    const lines = String(step.run).split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
+    for (const line of lines) {
+      const chain = /^npm run (?:--silent )?([A-Za-z0-9:._-]+)$/.exec(line) ? npmRunChain(packageScripts, /([A-Za-z0-9:._-]+)$/.exec(line)[1]) : null
+      if (chain) for (const name of chain) expanded.push({ run: `npm run ${name}`, via: line })
+      else expanded.push({ run: line })
+    }
+  }
+  steps = expanded
   for (const step of steps) {
     if (step.uses !== undefined) continue
     const commands = String(step.run).split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
     for (const command of commands) {
+      const via = step.via ? `${step.via} → ` : ''
       let match
       if (/^npm ci(?:\s|$)/.test(command)) {
-        plan.push(Object.freeze({ kind: 'install', label: 'npm run setup:all', source: command, args: ['run', 'setup:all'], mustPass: true }))
+        plan.push(Object.freeze({ kind: 'install', label: 'npm run setup:all', source: via + command, args: ['run', 'setup:all'], mustPass: true }))
       } else if ((match = /^npm run (?:--silent )?([A-Za-z0-9:._-]+)$/.exec(command))) {
         const script = match[1]
         if (script === 'setup:all') {
-          plan.push(Object.freeze({ kind: 'install', label: 'npm run setup:all', source: command, args: ['run', 'setup:all'], mustPass: true }))
+          plan.push(Object.freeze({ kind: 'install', label: 'npm run setup:all', source: via + command, args: ['run', 'setup:all'], mustPass: true }))
         } else if (script === 'audit:a11y') {
           // 封閉網路:瀏覽器下載不到 → 這一格不跑 a11y(結果摘要列 A11Y_NOT_RUN_LINE),a11y 在一般網路那一格跑、失敗就紅
-          plan.push(Object.freeze({ kind: 'a11y', label: `npm run ${script}`, source: command, args: ['run', script], mustPass: true, ...(closedNetwork ? { skip: CLOSED_A11Y_SKIP_REASON } : {}) }))
+          plan.push(Object.freeze({ kind: 'a11y', label: `npm run ${script}`, source: via + command, args: ['run', script], mustPass: true, ...(closedNetwork ? { skip: CLOSED_A11Y_SKIP_REASON } : {}) }))
         } else {
-          plan.push(Object.freeze({ kind: 'npm-run', label: `npm run ${script}`, source: command, args: ['run', script], mustPass: true }))
+          plan.push(Object.freeze({ kind: 'npm-run', label: `npm run ${script}`, source: via + command, args: ['run', script], mustPass: true }))
         }
       } else if (/^npx --no-install playwright install(?: --with-deps)?(?: chromium)?$/.test(command)) {
-        plan.push(Object.freeze({ kind: 'browser-install', label: command, source: command, npx: true, mustPass: true, ...(closedNetwork ? { skip: '封閉網路:瀏覽器照 BL-021 由 setup:all 處理' } : {}) }))
+        plan.push(Object.freeze({ kind: 'browser-install', label: command, source: via + command, npx: true, mustPass: true, ...(closedNetwork ? { skip: '封閉網路:瀏覽器照 BL-021 由 setup:all 處理' } : {}) }))
       } else {
         throw new Error(`CI 有一步這裡對不上:「${command}」(只認 npm ci / npm run <script> / npx --no-install playwright install)`)
       }
@@ -822,7 +912,7 @@ export function installedCandidateProblems({ installed, expected, kind = null, i
  * 那一版消費端副本裡**現在放行**的豁免列 = exposure-0,以及有 user 原話、還沒到期的 accepted-risk(與 governance-dependency-bootstrap.mjs
  * judgeTarAdvisory 放行的兩種相同)。拿掉之後依賴檢查必須擋,而且指名的 not-in-allowlist 都在這些列裡。一列都沒有 = 做不出對照組(儀器失效)。
  * 沿革:0.1.0-beta.160 規格核對 N13(accepted-risk 全部到期那天副本一列都沒有 → 對照組做不出來、readback 永遠紅,所以 exposure-0 也算放行列)、
- * BL-194 第二步採「升版時把不再被報出的列移出清單」。原為發布後讀回自己跑的對照組 (f);0.1.0-beta.167 起只剩共用驗證的 (a)(BL-NEW-1)。
+ * BL-194 第二步採「升版時把不再被報出的列移出清單」。原為發布後讀回自己跑的對照組 (f);0.1.0-beta.167 起只剩共用驗證的 (a)(BL-559)。
  */
 export function selectAdvisoryControlRows(rows, today) {
   return (Array.isArray(rows) ? rows : [])
@@ -866,6 +956,50 @@ export function upgradeDryRunProblems(result, { candidate, packed }) {
     }
   }
   return problems
+}
+
+/** 升級回合的 base 不代修的直接相依:設計系統兩個套件跟著升級交易走;npm 是治理認證的執行版本,也只隨設計系統升級換。 */
+export const UPGRADE_BASE_NOT_REMEDIATED = Object.freeze([...REQUIRED_DESIGN_SYSTEM_PACKAGES, 'npm'])
+
+/**
+ * 升級回合的 base 先做產品自己該做的相依修補(0.1.0-beta.168):上一版範本釘的相依事後公布 critical
+ *(例:範本釘 vite 6.4.5,之後公布 https://github.com/advisories/GHSA-p4f5-76q4-ffq7),真的產品不升級設計系統也得自己升 ——
+ * setup 的弱點稽核對產品自己的樹遇到 critical 照擋(governance-dependency-bootstrap.mjs「專案自己的樹(根節點)、critical」照舊紅),
+ * 那一版的升級說明(ds-changes.json)也寫明要產品自己升。不先修,升級後的 CI 紅的是 base 的舊相依、不是候選。
+ * report = base 的 `npm audit --json`(auditReportVersion 2);manifests = { <位置>: package.json },位置 '' = 根目錄、其餘 = workspace 路徑
+ *(上一版範本是 workspace:根目錄與 apps/template 都直接釘 vite,只升一處會留下另一處的舊版,稽核照紅)。
+ * 只修同時符合的:critical、產品自己的直接相依(isDirect、有宣告它的位置、節點只在 node_modules/<名字> 或 <宣告它的 workspace>/node_modules/<名字>、
+ * 每個宣告處寫的都是一般版號範圍)、不在 UPGRADE_BASE_NOT_REMEDIATED、npm 給得出不跨大版的修法。其餘列進 left 附原因,交升級後的 CI 照舊判(不放寬)。
+ * 回 { fixes: [{ name, version(null = 修法在宣告範圍內,用 npm update), targets: [{ location, dev }] }], left: [{ name, reason }] }。
+ */
+export function ownCriticalRemediations(report, manifests) {
+  if (report?.auditReportVersion !== 2 || !report.vulnerabilities || typeof report.vulnerabilities !== 'object') {
+    instrument('升級回合的 base:npm audit 報告不是 auditReportVersion 2,判不了產品自己要先修的 critical')
+  }
+  const fixes = []
+  const left = []
+  for (const [name, finding] of Object.entries(report.vulnerabilities)) {
+    if (finding?.severity !== 'critical') continue
+    const targets = Object.entries(manifests || {}).flatMap(([location, manifest]) => {
+      if (Object.hasOwn(manifest?.devDependencies || {}, name)) return [{ location, dev: true, spec: manifest.devDependencies[name] }]
+      if (Object.hasOwn(manifest?.dependencies || {}, name)) return [{ location, dev: false, spec: manifest.dependencies[name] }]
+      return []
+    })
+    const nodes = new Set([`node_modules/${name}`, ...targets.filter((target) => target.location).map((target) => `${target.location}/node_modules/${name}`)])
+    const odd = targets.find((target) => typeof target.spec !== 'string' || !/^[\^~]?\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(target.spec))
+    const fix = finding.fixAvailable
+    let reason = null
+    if (finding.isDirect !== true || !targets.length) reason = '不是產品自己的直接相依(經由別的套件帶進來,升級後的版本要自己帶修好的)'
+    else if (UPGRADE_BASE_NOT_REMEDIATED.includes(name)) reason = '設計系統的套件 / 治理認證的 npm 只隨升級交易換'
+    else if (!Array.isArray(finding.nodes) || !finding.nodes.length || finding.nodes.some((node) => !nodes.has(node))) reason = `節點不只宣告它的位置(${JSON.stringify(finding.nodes)})`
+    else if (odd) reason = `${odd.location || '根目錄'} 的 package.json 寫的不是一般版號範圍(${JSON.stringify(odd.spec)})`
+    else if (fix === true) { fixes.push({ name, version: null, targets: targets.map(({ location, dev }) => ({ location, dev })) }); continue }
+    else if (!fix || typeof fix !== 'object' || fix.name !== name || typeof fix.version !== 'string') reason = `npm 沒給這個套件自己的修法(fixAvailable ${JSON.stringify(fix)})`
+    else if (fix.isSemVerMajor !== false) reason = `修法要跨大版(${targets[0].spec} → ${fix.version}),產品得自己改程式`
+    else { fixes.push({ name, version: fix.version, targets: targets.map(({ location, dev }) => ({ location, dev })) }); continue }
+    left.push({ name, reason })
+  }
+  return { fixes, left }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

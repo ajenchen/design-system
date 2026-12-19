@@ -6,11 +6,16 @@
  * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#5. AgentThinking 「取值順序 = `labels` → I18nProvider 的 `agent-panel` 那一組(AgentPanel 家族共用的 componentKey;鍵名同上)→ DS 預設「思考中 / 思考過程」」 sha:ca49a9ae33d5
  * @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「取值順序(每個鍵)= `labels` → I18nProvider 的 `agent-panel` 那一組」 sha:752f31e7e515
  * @implements packages/design-system/src/components/Tabs/tabs.spec.md#讀屏名稱 「⌄ 與左右箭頭的讀屏名稱可換:`TabsList labels` → I18nProvider `tabs.scrollLeft` / `tabs.scrollRight` → 預設「向左捲動」/「向右捲動」」 sha:dafbf082d73f
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「念的都是同一個欄名 = `meta.headerName` → 字串的 `header` → 欄 id」 sha:f7625bd1cd95
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「格裡的勾選框 / 開關與各型編輯器以 `meta.ariaLabel` 為名 —— 字串 = 整欄同一個、`(row) => string` = 每一列各自的名字、沒給 = 欄名」 sha:f7625bd1cd95
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「念的都是同一個欄名 = `meta.headerName` → 字串的 `header` → 欄 id」 sha:b7789cbac27c
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「格裡的勾選框 / 開關與各型編輯器以 `meta.ariaLabel` 為名 —— 字串 = 整欄同一個、`(row) => string` = 每一列各自的名字、沒給 = 欄名」 sha:b7789cbac27c
  * @implements-reviewed 2026-12-08: 這段改的是捲動區什麼時候是 Tab 停點(「中間捲動區是 Tab 停點的條件 = 真的捲得動」,BL-360;勾選模式也給、捲不動不給),欄名與格內控件名字的取值順序沒變;捲動區讀屏名經 I18nProvider 換字的 I87-dt-scroll-region 量的是 SSR(量捲動之前當捲得動、照樣有名字),判定不用改;2026-12-09 同段只補 MUI X / AG Grid 的逐家一手來源網址(benchmark-citation),規則字沒變
  * @implements-reviewed 2026-12-10: BL-379 L-09 把 Root 那一條改成程式已經做的樣子(「`spreadsheetMode` 時套 `role="grid"`」),aria-multiselectable 與 APG 完整鍵盤模型兩句跟著改寫;「念的都是同一個欄名」與「格裡的勾選框 / 開關與各型編輯器以 `meta.ariaLabel` 為名」兩句一字未改,本閘量的欄名與格內控件名字取值順序不受影響,判定不用改
  * @implements-reviewed 2026-12-11: BL-408 只在 Cmd/Ctrl+A 那一條補「產品收掉全選(`showSelectAll={false}`,L2 三、全選邏輯末段)時不攔,交還瀏覽器」;欄名與格內控件名字的取值順序兩句一字未改,判定不用改
+ * @implements-reviewed 2026-12-13: BL-011 第 2 步只在 Focus 段補兩句 —— 捲動區聚焦時 ← / → 由元件橫捲、Tab 順序因三區同在一個捲動盒變成「捲動區 → 列勾選框」;欄名與格內控件名字的取值順序兩句一字未改,判定不用改
+ * @implements-reviewed 2026-12-18: BL-673 只把 Focus 一條的結構說法改成面板(新字「DOM 是每一側一整塊」「讀屏的瀏覽順序照 DOM:每一側一整塊」);欄名與格內控件名字的取值順序兩句一字未改,判定不用改
+ * @implements-reviewed 2026-12-14: BL-011 結構照 37.0.0,Focus 段把 Tab 順序改回與 main 相同(新句「三類的先後同 main」「格內控件的 Tab 順序同 main」,由 onBodyTabKey 排);欄名與格內控件名字的取值順序兩句一字未改,判定不用改
+ * @implements-reviewed 2026-12-16: Focus 段「聚焦後方向鍵」那一句改成照單盒結構的實作寫(停點不是捲動盒本身,「這幾個鍵由元件代為捲動盒」,另列空白鍵與步距);欄名與格內控件名字的取值順序兩句一字未改,判定不用改
+ * @implements-reviewed 2026-12-17: 這段這版加「**從表外按 Tab / Shift+Tab 進來的第一站也同 main**」與「**滑鼠點唯讀格交給捲動區的焦點不畫框,之後真的按了鍵才畫**」兩句(BL-011,閘 data-table-invariants I32 步驟 7 / 8);欄名與格內控件名字的取值順序沒變,本閘判定不用改
  * @gate-contract
  *   保證: 照 `packages/design-system/src/lib/i18n/README.md`「Fallback chain」(1 consumer prop → 2 I18nProvider → 3 DS 預設中文)開放換字的元件,
  *         傳進去的字**真的畫到畫面 / 讀屏名稱上**,不傳時是 DS 預設(= 開放前寫死的字,一字未改)。2026-11-26 E10 / E11 開放的三支:
@@ -736,10 +741,14 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /: tableLabels\.emptyState\}/, ": '沒有資料'}") },
   { id: 'datatable-scroll-region-hardcoded', what: 'DataTable 捲動區讀屏名寫死(= 2026-12-01 前)', file: DATA_TABLE,
     expectRed: ['I87-dt-scroll-region'],
-    apply: (src) => replaceOnce(src, /\? undefined : tableLabels\.scrollRegion\}/, "? undefined : '表格內容,可捲動'}") },
+    // 2026-12-17:單盒結構(BL-011)後讀屏名掛在捲動區停點上,寫法是 `aria-label={tableLabels.scrollRegion}`(原本是捲動盒上的三元式);
+    // 替換字串跟著改,不然這個突變打不中、selftest 以「替換沒有命中」紅(整合分支 cc2a6314b 那一輪 control-groups (b) 的紅就是它)。
+    apply: (src) => replaceOnce(src, /aria-label=\{tableLabels\.scrollRegion\}/, "aria-label={'表格內容,可捲動'}") },
   { id: 'datatable-cell-labels-not-provided', what: 'DataTable 沒把解析好的字交給格子(格子永遠用預設)', file: DATA_TABLE,
     expectRed: ['I87-dt-edit-cell'],
-    apply: (src) => replaceOnce(src, /<DataTableCellLabelsContext\.Provider value=\{tableLabels\}>\{content\}<\/DataTableCellLabelsContext\.Provider>/, '<>{content}</>') },
+    // 2026-12-17:「只重畫那一列」(BL-011,12fc00ae1)之後 {content} 外面多包一層 DataTableRowActionsRenderContext.Provider,
+    // 原本「開標籤 + {content} + 關標籤」連在一起的錨點打不中、selftest 以「突變錨點命中 0 次」紅。改成只拿掉字的那一層:開、關標籤各換一次。
+    apply: (src) => replaceOnce(replaceOnce(src, /<DataTableCellLabelsContext\.Provider value=\{tableLabels\}>/, '<>'), /<\/DataTableCellLabelsContext\.Provider>/, '</>') },
   { id: 'cell-edit-default-changed', what: '格子鉛筆讀屏名的 DS 預設改了(「編輯」不見)', file: CELL_REGISTRY,
     expectRed: ['I87-defaults'],
     apply: (src) => replaceOnce(src, /editCell: \(name\) => `編輯\$\{name\}`/, 'editCell: (name) => name') },

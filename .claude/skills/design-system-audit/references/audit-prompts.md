@@ -1118,7 +1118,7 @@ Overlay primitive → SurfaceBody 中間 wrapper 必 `flex flex-col h-full`,斷�
 
 **Type**: Absolute / **Canonical**: `ItemPrefix` / `ItemSuffix` primitive / **Home**: `item-anatomy.spec.md`
 
-禁自刻 `<span h-[1lh] shrink-0 flex items-center>` slot wrapper(item-anatomy / field-wrapper 外),必消費 `<ItemPrefix>` / `<ItemSuffix>`。Hook `check_pattern_invariants.sh`(C.4 row slot handcraft,原 check_row_slot_handcraft.sh folded 已合入)同源。
+禁自刻 `<span h-[1lh] shrink-0 flex items-center>` 或 `<span line-slot shrink-0>`(0.1.0-beta.168 起一行高格子的寫法;`line-slot-[…]` 帶錨線的家族預設、沒有 `shrink-0` 的撐寬格子不算)slot wrapper(item-anatomy / field-wrapper 外;一行高格子正本 = `element-anatomy.spec.md`「第一行中線」),必消費 `<ItemPrefix>` / `<ItemSuffix>`。Hook `check_pattern_invariants.sh`(C.4 row slot handcraft,原 check_row_slot_handcraft.sh folded 已合入)同源。
 
 ## 40. Title 命名 quality(story-rules.md L18-22)
 

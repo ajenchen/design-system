@@ -30,7 +30,7 @@ const FILE_ITEM_OWN_CLICK = 'button, a[href], [data-file-item-actions]'
  * rich: Avatar 48px square 在左（顯示檔案內容縮圖）。右側 content + bar。
  *   多行 description（size / status message）。
  *   有 bar → justify-between（bar 底部對齊 avatar）
- *   無 bar → justify-center（文字垂直置中對齊 avatar）
+ *   無 bar → justify-center（文字垂直置中對齊 avatar;item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」:48 縮圖比兩行字高）
  *   列尾(百分比 / 狀態 / 動作鈕):有說明 → 對「檔名一行 + 間距 + 說明一行」的中間(2026-12-09 user 定);縮圖照舊靠上。
  *
  * status 可選。不傳 = 已上傳檔案（無 bar，可點擊下載）。
@@ -224,8 +224,8 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
 
     // Status slot 幾何(2026-04-23 user 統一):rich + compact 都用 `var(--field-height-xs)`(24)
     // 容器,裡面 Button xs iconOnly variant="text"(auto data-unbounded)。
-    // Compact 不影響 row 高度 = suffix wrapper 的 data-unbounded CSS 讓 Button layout
-    // 收斂到 1lh(同 compact row 內容高),視覺與命中區仍 24(命中 ≡ 可視,見
+    // Compact 不影響 row 高度 = ItemSuffix 是一行高格子(styles/base.css `line-slot`),24 的容器在格子裡
+    // 置中溢出、不撐高列(同 compact row 內容高),視覺與命中區仍 24(命中 ≡ 可視,見
     // ds-canonical/references/hit-area-canonical.md;2026-09-24 把原文的「touch target」正名為命中區)。
     const slotHw = 'var(--field-height-xs)'
 
@@ -275,7 +275,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     ) : null
 
     // 2026-07-16 dim 39/DA3:消費 ItemSuffix primitive(照 Notice 2026-06-15 已遷模式)。
-    // ItemSuffix base geometry(h-[1lh] shrink-0 ml-auto flex items-center gap-2)= 原手刻
+    // ItemSuffix base geometry(一行高格子 line-slot + shrink-0 ml-auto gap-2)= 原手刻
     // div 的 flex items-center gap-2 shrink-0 h-[1lh];多出的 ml-auto 為 no-op(左鄰
     // ItemContent 是 flex-1,已把 suffix 推到右緣)→ 像素相等。hoverReveal 預設 false,
     // 不干擾本檔自有的 statusSlot hover-swap 機制(group-hover/row 系)。
@@ -289,15 +289,8 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           // rich:縮圖在內容外一層(不是排在前面的 `<ItemPrefix align="block">`),ItemSuffix 自己看不到這是大前綴的列 → 由這裡告訴它。
           // 公式仍只住 item-anatomy.tsx(PREFIX_BLOCK_FORMULA);列高不變(說明存在時內容本來就 ≥ 這個高)
           isRich && ROW_END_BLOCK_WHEN_DESCRIBED,
-          // data-unbounded chrome-canonical trick:let Button xs (24) live inside h-[1lh]
-          // wrapper(compact ~18.2 / rich ~18.2 scanning)without pushing row height。
-          // 視覺/hit area 仍 24,layout footprint 收斂到 1lh。同 overlay-surface
-          // 的 SurfaceHeader dismiss canonical(2026-04-22 v5)。
-          // rich + 有說明時對齊盒已是兩行字的高(≥ 24),這段負 margin 不再有擠壓作用,鈕照樣置中在盒子中間 —— 留著是給其餘情形(compact、rich 沒有說明)。
-          // **child selector `[&>[data-unbounded]]`(非 descendant)**:只針對 suffix
-          // wrapper **直接子元素**(statusSlot span、actions Button)套 margin,
-          // 避免 status slot 內部 hover-swap Button(nested)也套造成 layout 跳動。
-          '[&>[data-unbounded]]:my-[calc((1lh-var(--field-height-xs))/2)]',
+          // 24 的鈕(Button xs)不另加負外距:ItemSuffix 已是一行高格子(styles/base.css `line-slot`),鈕置中溢出、不撐高列
+          //(element-anatomy.spec.md「第一行中線」;0.1.0-beta.168 前這裡多寫一份 `my-[calc((1lh-…)/2)]`,拿掉前後實量 0 差)。
           // 緊貼進度條的那一行 → 列尾每一顆鈕的焦點框往內(見上方 rowEndAboveBar;外層元件承擔往內的決定,
           // 鈕本身維持預設往外 —— focus-canonical.md「同一個底層元件被另一個元件放進貼邊的位置」,寫法同 tag.tsx 頭像槽)
           rowEndAboveBar && '[&_*:focus-visible]:focus-ring-inset',
@@ -316,9 +309,9 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
             **只包 `actions`、不包整個 suffix**:suffix 裡的 `{progress}%` 與被動狀態圖示是唯讀
             metadata,item-anatomy「suffix 可以塞什麼」表明寫唯讀 metadata「不搶 row click target」
             = 點它仍該開整列,所以那兩個不進這層。
-            `data-unbounded` 掛在**這一層**:上面那條 `[&>[data-unbounded]]` 只認 ItemSuffix 的
-            **直接**子元素;包一層之後負 margin 的承接者換成本層,否則 24 高的鈕會把 compact 列撐高。
-            實測 compact / rich / upload-manager 三則的列高、suffix 高、鈕的座標與尺寸改前改後逐項相同。 */}
+            這一層的 `data-unbounded` 是 0.1.0-beta.168 前負外距寫法留下的標記(當時 ItemSuffix 的 `[&>[data-unbounded]]` 只認直接子元素,由本層承接負 margin);
+            現在 ItemSuffix 是一行高格子(styles/base.css `line-slot`),24 高的鈕在格子裡置中溢出、不撐高 compact 列,FileItem 這邊已沒有樣式靠這個標記。
+            包這一層時實測 compact / rich / upload-manager 三則的列高、suffix 高、鈕的座標與尺寸改前改後逐項相同。 */}
         {actions && (
           <span
             data-unbounded="true"

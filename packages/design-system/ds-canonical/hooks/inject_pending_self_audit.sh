@@ -25,6 +25,8 @@ set -uo pipefail
 #   3. 不論有無條目,更新 LAST_TS = NOW(避免 stuck on 舊 warnings)
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
+# 確認偵測只認 user 本人說的話:判斷住 lib/_turn_boundary.sh(載不到 → 不認任何確認,照常注入)
+source "$(dirname "$0")/lib/_turn_boundary.sh" 2>/dev/null || governance_human_texts() { return 0; }
 
 set -uo pipefail
 
@@ -61,8 +63,9 @@ if [ -z "$TRANSCRIPT_PATH" ]; then
   TRANSCRIPT_PATH=$(cat 2>/dev/null | jq -r '.transcript_path // ""' 2>/dev/null || echo "")
 fi
 if [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ]; then
-  LAST_USER=$(tail -50 "$TRANSCRIPT_PATH" 2>/dev/null | \
-    jq -r 'select(.message.role=="user") | .message.content // empty | if type=="string" then . else (.[]? | .text // empty) end' 2>/dev/null | tail -3)
+  # 2026-12-18:只認 user 本人說的話(lib/_turn_boundary.sh governance_human_texts)。先前 role=user 全收,
+  # 背景通知、排程提示、子代理報告裡的「收到」「了解」也會被當成 user 確認、關掉這一回合的提醒。
+  LAST_USER=$(governance_human_texts "$TRANSCRIPT_PATH" 50 2>/dev/null | tail -3)
   ACK_RE='(收到|知道了|了解|acknowledged|ok 撤回|不用再 inject|停止 inject|skip warning|不要再警告)'
   if grep -qiE "$ACK_RE" <<<"$LAST_USER"; then
     ACK_DETECTED=1

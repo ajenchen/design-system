@@ -1,13 +1,14 @@
 /**
  * @implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「exact-head-full-ci-green」 sha:ca325e8b8d74
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」 sha:1d2e871d959a
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」 sha:632501408b58
  * @implements-reviewed 2026-12-15: 「合回點」v17 把合併前全套的判法從規則句拿掉、改成只引本檔(全盤稽核 167 P7 / C3);本檔本來就是判定,判法不用改。
  * @implements-reviewed 2026-12-16: 合回 placement(v18)後「合回點」共用檔那一句加「交件前先合整合分支最新 HEAD」與「派工前查各包手寫檔交集(有就串行派或併包)」(BL-322,判定在 merge-point.mjs --overlap);本檔引的「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」一字未改,判定不用改
  * @implements-reviewed 2026-12-15: 「合回點」v19 加了「每個合回點把各包草稿的 `goalAlignment` 彙成一張包 × 目標表」與搬段落的落地處例外(0.1.0-beta.167 quotes 包);本檔引的「怎樣算過只住」那句沒變,判法不用改。
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「合併前 exact head 要過「合併前全套」」 sha:1d2e871d959a
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「合併前 exact head 要過「合併前全套」」 sha:632501408b58
  * @implements-reviewed 2026-12-16: 合回 2ae980dd(著落逐句交代)進已含 quotes v19 的整合分支:「合回點」段因 quotes 加包 × 目標表與搬段落例外而換雜湊,本檔引的「合併前 exact head 要過「合併前全套」」逐字仍在(work-process.md:44),判定不用改
  * @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:「合回點」第一句的「合併前 exact head 要過」合併前全套,就是本檔 classifyFullSuite(release:auto pr-checks 完成條件)與 fullSuiteVerdict(必過的 Full suite)判的那件事,補宣告;判定沒改
  * @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」與「合併前 exact head 要過「合併前全套」」兩句沒變,判法不用改
+ * @implements-reviewed 2026-12-19: 合回點第一句改成「與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工)」(v22,BL-716:合回點本機另跑全庫靜態檢查,由 ci-steps-for-changes.mjs 與 check-placement.mjs 宣告);本檔判的合併前全套兩句字沒變,判定不用改
  * 合併前 exact head 一定要有一次「全套」CI 綠(BL-340,2026-12-09;0.1.0-beta.167 起「全套」= 全部跑過,或合併前那一輪略過的 job
  *   在比較基準 main 那一輪 push CI 都 success 的等價證據,見下「合併前那一輪」)—— release:auto 的 pr-checks 完成條件 exact-head-full-ci-green
  *(infra/governance/release-workflow.json)。
@@ -30,7 +31,7 @@
  *   有一個就 green;沒有而有 run 還在跑 = running;最新那一個完成、沒被取消的 run 裡必過那一組有紅 = red;
  *   其餘(沒有 run、只有依改動略過的綠、被取消、只有提示性 job 紅)= missing → release:auto 觸發全套(草稿轉正式)並等;讀不到 / 展不開 = unreadable。
  *
- * 合併前那一輪(BL-NEW-4 附加,0.1.0-beta.167;user 2026-12-15:「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」):
+ * 合併前那一輪(BL-578 附加,0.1.0-beta.167;user 2026-12-15:「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」):
  *   正式 PR 的 ci-scope 以「這個 PR 在 main 上的全部改動」選 job(mode pre-merge;CI 設定改了 / 分類不到 / 讀不出 → 全套)。
  *   上面「一個 skipped 都不准」因此多一個例外,只准 skippable(skippableJobs)點名的 job 略過 —— 點名的來源是呼叫端**自己重算**的選法
  *  (release-orchestrator readFullSuiteState → ci-steps-for-changes --scope --pre-merge,不信那一輪自己報的;M37:直接比「改到的檔 →
@@ -150,7 +151,7 @@ const isCiRun = (run, ciWorkflowFile) => {
 }
 
 /**
- * BL-NEW-4 附加(0.1.0-beta.167,user 2026-12-15「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」):合併前 exact head 那一輪
+ * BL-578 附加(0.1.0-beta.167,user 2026-12-15「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」):合併前 exact head 那一輪
  * 不再無條件要全套,改成照「這一版相對 main 改了什麼」選 job(ci-steps-for-changes.mjs --scope --pre-merge;選法只有那一份)。
  * 這裡把「可以不跑的 job 鍵」換成 GitHub 上的名字:skipKeys = 選法回的 skip 的鍵;expected = expectedCiJobNames 的回傳。
  * 回 { byKey: { 鍵: { names, skippedName } } };有一個鍵不在這個 head 的 ci.yml、或被略過時叫什麼量不到(skippedName = null)→ null(呼叫端當讀不到)。
@@ -205,7 +206,7 @@ export function runIsFullSuiteGreen({ run, jobs, headSha, expectedNames, gatingN
 }
 
 /**
- * 依改動略過的 job 有沒有等價證據(BL-NEW-4 附加;純函式):那幾個 job 在**比較基準那個 main commit**(baseSha)上那一輪 CI 都 success。
+ * 依改動略過的 job 有沒有等價證據(BL-578 附加;純函式):那幾個 job 在**比較基準那個 main commit**(baseSha)上那一輪 CI 都 success。
  * 「main 已在同一份產品與閘上綠」不准用假設的,要量(M37):選法說它們讀的檔在這一版沒改,所以它們在 base 上的結果就是在這個 head 上的結果 ——
  * 前提是 base 上那一輪真的跑了、而且綠。base = { status: 'read' | 'running' | 'unreadable', sha, runId, jobs, detail }(readBaseCiEvidence 讀)。
  * 回 null(都有證據)或 { status: 'running' | 'unreadable' | 'red', detail }。

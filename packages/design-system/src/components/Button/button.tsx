@@ -373,6 +373,11 @@ export interface ButtonProps
     Omit<VariantProps<typeof buttonVariants>, 'variant' | 'danger'> {
   /**
    * 將樣式套用至子元件（e.g. React Router Link）。
+   * 子元件裡的字照原生包進同一層 label(兩側隱性 4px),字的位置與整顆寬與原生 `<button>` 相同;子元件裡自帶的圖示 / 自訂元件原樣排、吃外層 gap,
+   * 圖示大小要自己設成跟原生相同才等於 startIcon / endIcon 的位置:前面的圖示 xs / sm / md 16、lg 20(`<Download size={16} />`);
+   * 尾端箭頭 xs / sm / md 10、lg 12,線粗 1.17 / lg 1.46 並加 `absoluteStrokeWidth`(lucide 預設 24 會讓字右移、整顆變寬)。
+   * 包在自訂元件裡的字(例:i18n 元件)認不出是字、不包 —— 要對齊原生就把字直接寫成子元件的子節點(`t('…')` 回傳的字串可以);
+   * 字裡夾原生標籤(例 `<strong>`)時只包字串那一段。
    *
    * ⚠️ **icon-only + asChild 警告**:當 `iconOnly={true}` 且 `asChild={true}` 時,內建
    * Tooltip wrapper 不啟動(Radix Slot 不接受多 child)。consumer 必須**自管 child 的 `aria-label`**
@@ -501,6 +506,41 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 // 擋觸發與 consumer handler 的取捨:`lib/focusable-disabled.ts` `blockActivation` / `stripActivationHandlers`。
 /** 可聚焦的停用時拿掉 `aria-disabled:` 那一整組長相(含 `data-[state=on]:aria-disabled:…` 這類疊在後面的),只剩原生停用那一組(見上方「長相」段)。 */
 const withoutAriaDisabledLook = (classes: string) => classes.split(/\s+/).filter((c) => !/(^|:)aria-disabled:/.test(c)).join(' ')
+
+// ── asChild 的 label 層(button.spec.md「間距機制」label 兩側隱性 `px-1`;「選元素」asChild 包 `<a href>`「外觀與三種一致」)──
+// 原生的字包在 `<span className="px-1" data-button-label>`(label 兩側隱性 4px);asChild 時使用端元素的子節點就是原生的 children,
+// 同一層 label 放進**使用端元素裡面**(Slot 仍只收那一個子元素,React.Children.only 不會壞;同 Breadcrumb 把截斷層放進連結元素的作法)。
+// 只包連續的字(字串 / 數字,例 `{count} 個專案` 併成一層):使用端自帶的圖示、自訂元件照原樣當 flex 項目、吃外層 gap。
+// 圖示大小跟原生相同時才等於原生的 startIcon / endIcon(`<a><Download size={16} />下載報表</a>` 與 `startIcon={Download}` 同一個 DOM 形狀、同幾何;
+// 前面的圖示 = 下方 iconSize:xs / sm / md 16、lg 20;尾端箭頭 = DISCLOSURE_INDICATOR_SIZE 10 / 12 + DISCLOSURE_INDICATOR_STROKE_PX + absoluteStrokeWidth)。
+// 大小不同(例 lucide 預設 24)時圖示照它自己的大小排,字跟著右移 —— 本函式不改使用端圖示的大小。
+// 只有空白的那段不包(flex 容器本來就不畫它)。沒有字可包 → 原樣交回同一個值,呼叫端不 clone。
+// 子節點不是 ReactNode 陣列 / 字(例:render-prop 函式)也原樣交回。
+const LABEL_SPAN_CLASS = 'px-1'
+function wrapAsChildLabel(content: React.ReactNode): React.ReactNode {
+  if (typeof content === 'string' || typeof content === 'number') {
+    return String(content).trim() === '' ? content : <span className={LABEL_SPAN_CLASS} data-button-label="">{content}</span>
+  }
+  if (!Array.isArray(content)) return content
+  const flat: React.ReactNode[] = []
+  const flatten = (node: React.ReactNode) => { if (Array.isArray(node)) node.forEach(flatten); else flat.push(node) }
+  flatten(content)
+  const out: React.ReactNode[] = []
+  let run: Array<string | number> = []
+  let wrapped = false
+  const flush = () => {
+    if (run.length === 0) return
+    if (run.join('').trim() === '') out.push(...run)
+    else { out.push(<span key={`button-label-${out.length}`} className={LABEL_SPAN_CLASS} data-button-label="">{run}</span>); wrapped = true }
+    run = []
+  }
+  for (const node of flat) {
+    if (typeof node === 'string' || typeof node === 'number') run.push(node)
+    else { flush(); out.push(node) }
+  }
+  flush()
+  return wrapped ? out : content
+}
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -656,7 +696,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         : { 'aria-pressed': pressed, 'data-state': pressed ? 'on' : 'off' }
 
     // Chrome-unbounded marker(2026-04-22 v5 canonical):button 若無視覺邊界(text variant 或 dismiss),
-    // 標記 data-unbounded="true"。SurfaceHeader 透過 [&_[data-unbounded]]:my-[...] 套負 margin
+    // 標記 data-unbounded="true"。SurfaceHeader 透過 overlay-surface.tsx `CHROME_UNBOUNDED_SLOT`(styles/base.css `line-bleed`)套負外距
     // 讓 layout 佔位縮到 24(chrome-header-height 幾何)— button native size 與命中區不變
     // (命中 ≡ 可視,見 ds-canonical/references/hit-area-canonical.md;2026-09-24 把原文的
     //  「touch target」正名為命中區 —— 本 DS 以滑鼠精度為前提,尺寸不以觸控門檻推導)。
@@ -675,7 +715,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // Native path 內部結構:[loading spinner | startIcon(+overlayBadge)] [label] [badge + endIcon]。
     // asChild 時**不渲染**(2026-07-04 fix):Radix Slot 規範 children 必為單一 element
     // (React.Children.only)— 內部多 expression children 變 array 必 runtime throw;
-    // asChild 分支只 render consumer child,內容由 consumer 自帶。
+    // asChild 分支只 render consumer child,內容由 consumer 自帶 —— 只有 label 層例外:放進 consumer child 裡面(見 wrapAsChildLabel)。
     // 詳 CLAUDE.md 失敗記憶索引「asChild ? Slot : Native 內部 JSX 仍渲染多 children」條。
     // 沒有盒子的連結(inline / standalone):只有字,不包 label 的 px-1、沒有圖示 / 角標槽(字跟前後文同一條流、字的左緣 = 盒的左緣)
     const nativeChildren = textLink ? children : (
@@ -704,7 +744,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             <StartIcon size={iconSize} aria-hidden />
           )
         ) : null}
-        {children != null && <span className="px-1" data-button-label="">{children}</span>}
+        {children != null && <span className={LABEL_SPAN_CLASS} data-button-label="">{children}</span>}
         {hasSuffix && (
           <span className="inline-flex items-center gap-1">
             {badge}
@@ -746,6 +786,15 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // click guard → <a> loading 期間可重複點擊)。補 ARIA(任何 element 合法;aria-disabled 自動點亮
     // cva 既有視覺)+ functional guard(APG aria-disabled 模式:語意+視覺由元件、功能阻斷由 guard)。
     const { onClick: slotConsumerOnClick, ...slotRest } = restProps as typeof restProps & { onClick?: React.MouseEventHandler<HTMLElement> }
+    // asChild 的 label 層放進 consumer child 裡面(wrapAsChildLabel):字的位置、整顆寬與原生相同(button.spec.md「選元素」asChild「外觀與三種一致」)。
+    // 原生不包 label 的兩種這裡也不包:只有圖示(iconOnly / dismiss,ICON_ONLY_BASE 無內距)、沒有盒子的連結(inline / standalone,見上方 nativeChildren)。
+    // 沒有字可包時不 clone,consumer child 原樣交給 Slot。
+    const slotLabel = asChild && !textLink && !resolvedIconOnly && React.isValidElement<{ children?: React.ReactNode }>(children)
+      ? wrapAsChildLabel(children.props.children)
+      : undefined
+    const slotChild = slotLabel !== undefined && React.isValidElement<{ children?: React.ReactNode }>(children) && slotLabel !== children.props.children
+      ? React.cloneElement(children, undefined, ...(Array.isArray(slotLabel) ? slotLabel : [slotLabel]))
+      : children
     const buttonEl = asChild ? (
       // Slot 分支:children 必為單一 consumer element(React.Children.only),
       // 內部 slot(loading/startIcon/badge)不渲染;不硬塞 type/disabled(consumer child 可能是 <a>)。
@@ -763,7 +812,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...framelessActionAttr}
         {...slotRest}
       >
-        {children}
+        {slotChild}
       </Comp>
     ) : (
       <Comp

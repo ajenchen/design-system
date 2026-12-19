@@ -15,6 +15,7 @@ import { ButtonGroup, ButtonDivider } from '@/design-system/components/Button/bu
 import { Alert } from '@/design-system/components/Alert/alert'
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator,
+  DropdownMenuRadioGroup, DropdownMenuRadioItem,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { useOverflowCollapse } from '@/design-system/hooks/use-overflow-items'
 import { Select } from '@/design-system/components/Select/select'
@@ -117,6 +118,40 @@ function HelpPopoverTrigger({ children }: { children: ReactNode }) {
 /** 關閉 ✕:收起所在的操作列 */
 function CloseToolbar({ children }: { children: (close: () => void) => ReactNode }) {
   return <>{children(useContext(CloseToolbarContext))}</>
+}
+
+/**
+ * 段落樣式(富文字編輯器工具列):無框(text)、寫著目前的樣式 + 向下箭頭的下拉鈕,選單單選(RadioItem,選了之後選單保持開啟 =
+ * dropdown-menu.spec.md「Item 類型」RadioItem 列)。寬 = 最長那一項的字寬:各項的字疊在同一格(看不見、讀屏略過),只顯示目前那一項,
+ * 換樣式時按鈕不變寬窄 —— 這個寬度做法(疊放全部選項名)同 Calendar 工具列窄寬時的檢視下拉鈕(calendar-toolbar.tsx CalendarViewSwitch)。
+ * 字靠左、箭頭靠右(text-start):照 action-bar.spec.md 第五節例外寫的「字和箭頭中間會空一段」,同 Select 的值靠左(select.tsx 值那一格
+ * flex-1、field-text-left-edge-invariant 守左緣)。讀屏名稱照「目前值,控件名」(同 Calendar labels.viewSwitchMenu)。
+ * 兩側的分隔線屬 action-bar.spec.md 第五節孤立檢查的「例外」(常見錯誤頁那一則)。
+ */
+const PARAGRAPH_STYLES = ['內文', '標題 1', '標題 2', '標題 3', '引言', '程式碼區塊']
+// @overlay-open-skip: 這一則教的是工具列上段落樣式兩側的分隔線(收起時的樣子);選單預設打開會 portal 蓋住被教的工具列。
+// 單選選單(RadioItem)打開的樣子由 dropdown-menu.stories.tsx 負責。
+function ParagraphStyleMenu() {
+  const [style, setStyle] = useState(PARAGRAPH_STYLES[0])
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="text" size="sm" endIcon={ChevronDown} aria-label={`${style},段落樣式`}>
+          <span className="inline-grid text-start">
+            {PARAGRAPH_STYLES.map((name) => (
+              <span key={name} aria-hidden className={name === style ? 'col-start-1 row-start-1' : 'invisible col-start-1 row-start-1'}>{name}</span>
+            ))}
+          </span>
+        </Button>
+      </DropdownMenuTrigger>
+      {/* 編輯器工具列靠左 → align="start"(同「溢出機制」群組溢出那則) */}
+      <DropdownMenuContent align="start" aria-label="段落樣式">
+        <DropdownMenuRadioGroup value={style} onValueChange={setStyle}>
+          {PARAGRAPH_STYLES.map((name) => <DropdownMenuRadioItem key={name} value={name}>{name}</DropdownMenuRadioItem>)}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
 }
 
 function ConfigurableDemo() {
@@ -704,6 +739,25 @@ export const CommonMistakes: Story = {
             </ButtonGroup>
           </ToolbarFrame>
           <ExampleCaption>✅ 一條分隔線標記角色邊界，工具層內不再加</ExampleCaption>
+      </TutorialRule>
+
+      <TutorialRule
+        title="例外：無框、字寬固定的下拉按鈕，兩側的線都留"
+        note="富文字編輯器的段落樣式是沒有外框的下拉按鈕，寬度照最長的選項「程式碼區塊」固定，換樣式時工具列不跳動。目前是「內文」這種短字時，字和箭頭中間會空一段，箭頭離右邊的粗體可能比離自己的字還近，不畫線就看不出箭頭屬於哪一顆 —— 所以兩側的線都屬理由 2（邊界看不見），不是孤立。縮成只剩圖示時，照上一則的 ⚙ 判"
+      >
+          <ToolbarFrame>
+            <ButtonGroup>
+              <Button variant="text" size="sm" iconOnly startIcon={Undo2} aria-label="復原" />
+              <Button variant="text" size="sm" iconOnly startIcon={Redo2} aria-label="重做" />
+              <ButtonDivider />
+              <ParagraphStyleMenu />
+              <ButtonDivider />
+              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Bold} aria-label="粗體" pressed={on} onClick={flip} />}</Toggle>
+              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Italic} aria-label="斜體" pressed={on} onClick={flip} />}</Toggle>
+              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Underline} aria-label="底線" pressed={on} onClick={flip} />}</Toggle>
+            </ButtonGroup>
+          </ToolbarFrame>
+          <ExampleCaption>✅ 段落樣式兩側各一條線：箭頭可能比自己的字更靠近旁邊的按鈕，兩條線都對得上理由 2</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule

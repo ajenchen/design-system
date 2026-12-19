@@ -27,10 +27,19 @@ import {
   SETUP_GOVERNANCE_SCRIPT,
   assertSupportedSetupPlatform,
   assertSupportedSetupRuntime,
+  installVerifyConsumerPrePush,
   runGovernanceDependencySetup,
   runGovernanceSetup,
 } from '../setup-governance.mjs'
+import {
+  PRE_PUSH_HOOK_TEXT,
+  PRE_PUSH_RECEIPT_GIT_PATH,
+  isGitHubRemoteUrl,
+  isOwnPrePushHook,
+  unverifiedPushNotice,
+} from '../lib/verify-consumer-gate.mjs'
 import { buildCorpus } from '../generators/build-fork-governance.mjs'
+import { selectAdvisoryControlRows } from '../lib/registry-install-verification.mjs'
 import { PLAYWRIGHT_BROWSER_NOTICE_CODE, playwrightExecutableRelativePaths } from '../lib/playwright-runtime.mjs'
 import { mergeRequiredPackageScripts } from '../refresh-fork-launchers.mjs'
 
@@ -51,7 +60,13 @@ import {
 } from '../lib/consumer-control-plane-policy.mjs'
 import {
   compareGovernedVersions,
+  CONSUMER_RELEASE_ADVISORY_CODE,
+  CONSUMER_RELEASE_VULNERABILITY_POLICY,
+  consumerReleaseAdvisoryNotice,
   evaluateVerifiedHighVulnerabilityAudit,
+  governanceNpmRuntimeConfinedFindings,
+  releaseTriagedAdvisoryRows,
+  classifyAdvisoryAgainstRelease,
   judgeSemverAdvisory,
   judgeTarAdvisory,
   metavulnerabilityRangeCovers,
@@ -149,6 +164,7 @@ function fixture({
   copyFileSync('scripts/lib/worktree-fingerprint.mjs', join(root, 'scripts/lib/worktree-fingerprint.mjs'))
   copyFileSync('scripts/lib/provider-lifecycle.mjs', join(root, 'scripts/lib/provider-lifecycle.mjs'))
   copyFileSync('scripts/lib/playwright-runtime.mjs', join(root, 'scripts/lib/playwright-runtime.mjs'))
+  copyFileSync('scripts/lib/verify-consumer-gate.mjs', join(root, 'scripts/lib/verify-consumer-gate.mjs'))
   write(poisonedUserConfig, 'registry=https://attacker.invalid/\nignore-scripts=false\n')
   write(poisonedGlobalConfig, 'registry=https://attacker.invalid/\nstrict-ssl=false\n')
 
@@ -477,7 +493,8 @@ appendFileSync(process.env.FAKE_SETUP_LOG, "TAMPERED-LIVE-CHECKER-WAS-EXECUTED\\
 }
 try {
   const registryPolicy = process.env.FAKE_SETUP_REGISTRY_POLICY ? JSON.parse(process.env.FAKE_SETUP_REGISTRY_POLICY) : undefined
-  const result = await runSetup({ root: process.cwd(), runtimeFactory, runner, registryPolicy })
+  // 系統函式庫的 apt 選來源另在 infra/governance/test/playwright-runtime.test.mjs 驗;這裡指一個空資料夾 = 照 Playwright 原本的 --with-deps(與主機無關)
+  const result = await runSetup({ root: process.cwd(), runtimeFactory, runner, registryPolicy, aptSourcePartsDir: join(process.cwd(), 'no-apt-sources') })
   console.log('SETUP-STEPS ' + JSON.stringify(result?.steps ?? null))
 } catch (error) {
   console.error(error.message)
@@ -637,7 +654,7 @@ test('BL-021 × BL-516 closed network declared: a failed browser download does n
   assert.equal(value.ordered().at(-1), playwrightInstallStep, '仍要試裝(說不定連得到)')
   const notices = result.stderr.split('\n').filter((line) => line.includes(PLAYWRIGHT_BROWSER_NOTICE_CODE))
   assert.equal(notices.length, 1, result.stderr)
-  for (const needle of ['closedNetwork', `revision ${FAKE_PLAYWRIGHT_REVISION}`, 'npm run audit:a11y', 'PLAYWRIGHT_BROWSERS_PATH=0 npx --no-install playwright install chromium']) {
+  for (const needle of ['closedNetwork', `revision ${FAKE_PLAYWRIGHT_REVISION}`, '沒量到:', 'npm run audit:a11y', 'PLAYWRIGHT_BROWSERS_PATH=0 npx --no-install playwright install chromium']) {
     assert.ok(notices[0].includes(needle), `提醒那一行要寫出「${needle}」:\n${notices[0]}`)
   }
   assert.match(result.stdout, /SETUP-STEPS .*"playwright-runtime-unavailable-closed-network"/, result.stdout)
@@ -1840,6 +1857,86 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.equal(judgeTarAdvisory(onlyBundled213, { today: dayOffset(0), dispositions: [] }), null, '預設 replacedVersion = 現行 npm(11.21.3)內建的 7.5.22')
     const r292 = report.vulnerabilities.tar.via.find((entry) => entry.url === 'https://github.com/advisories/GHSA-r292-9mhp-454m')
     assert.match(judgeTarAdvisory(r292, { today: dayOffset(0), dispositions: [] }), /^not-our-version:/, 'r292 打不到 11.21.3 內建的 7.5.22 與修補層 7.5.24')
+
+    // 2026-12-16 rec(workspace 回報 0.1.0-beta.162 / 163 / 166 全新 clone 的 setup:all 全紅):消費端政策 enforce-consumer-release 的兩面對照組。
+    // dec16 = 上游 12-15T21:16:58Z 發 GHSA-rfgr 之後的真實形狀;semverAdvisoryDispositions = [] 重現「發版時還沒有這一則」的舊版(166 以前)。
+    // 收據帶修補層欄位(正式安裝的 receipt 形狀),修補層別名節點才推得出來。
+    const runtimeReceipt = { ...installedOverlayReceipt, package: 'brace-expansion', version: '5.0.12', target: 'node_modules/brace-expansion', secondaryPackage: 'tar', secondaryTarget: 'node_modules/tar' }
+    const consumerEvaluate = (value, mode, options = {}) => evaluateVerifiedHighVulnerabilityAudit({
+      stdout: JSON.stringify(value), exitStatus: 1, npmRuntime, installedOverlayReceipt: options.installedOverlayReceipt ?? runtimeReceipt,
+      tarAdvisoryDispositions: options.tarAdvisoryDispositions ?? decidedDispositions(), semverAdvisoryDispositions: options.semverAdvisoryDispositions ?? [], untriagedRuntimeAdvisories: mode,
+      ...(options.now ? { now: options.now } : {}),
+    })
+    const untriagedNotInAllowlist = /npm audit semver finding has advisories that are not verified:not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6/
+    // 綠面:發版後才登記、只打在治理用 npm 樹 → 設計系統自己(fail)照擋;消費端(report)放行、列進收據、印提醒
+    assert.throws(() => consumerEvaluate(dec16, 'fail'), untriagedNotInAllowlist, '設計系統自己:沒認列的新一則照擋')
+    const consumerReceipt = consumerEvaluate(dec16, 'report')
+    assert.equal(consumerReceipt.status, 'passed-with-untriaged-runtime-advisories')
+    assert.deepEqual(consumerReceipt.untriagedRuntimeFindings.map((item) => item.name), ['semver'], '消費端:只放行打在治理用 npm 樹的那一筆')
+    assert.deepEqual(consumerReceipt.untriagedRuntimeFindings[0].advisories, ['https://github.com/advisories/GHSA-rfgr-cjwv-66j6'])
+    assert.equal(consumerReceipt.effectiveModerate, 1, '收據的有效筆數照實記 1 筆 moderate')
+    const notice = consumerReleaseAdvisoryNotice(consumerReceipt)
+    assert.ok(notice[0].includes(CONSUMER_RELEASE_ADVISORY_CODE) && notice.some((line) => line.includes('GHSA-rfgr-cjwv-66j6')) && notice.some((line) => line.includes('sync-all -- --apply')), '提醒帶代號、通報網址、升級指令')
+    assert.deepEqual(consumerReleaseAdvisoryNotice(consumerEvaluate(dec16, 'report', { semverAdvisoryDispositions: decidedSemverDispositions() })), [], '全部認列過 → 沒有提醒')
+    assert.equal(consumerEvaluate(dec16, 'report', { semverAdvisoryDispositions: decidedSemverDispositions() }).status, 'passed')
+    // 166 那種形狀:npm 內建樹多一個新受影響的套件(ssri)→ npm 那筆的 via 也對不上;兩筆都關在治理用 npm 樹 → 消費端放行、設計系統擋
+    const newBundled = semverMutate((v) => {
+      v.ssri = { name: 'ssri', severity: 'moderate', isDirect: false, via: [{ source: 1299001, name: 'ssri', dependency: 'ssri', title: 'fixture', url: 'https://github.com/advisories/GHSA-ssri-0000-0001', severity: 'moderate', range: '<14.0.0' }],
+        effects: ['npm'], range: '<14.0.0', nodes: ['node_modules/npm/node_modules/ssri'], fixAvailable: false }
+      v.npm.via = [...v.npm.via, 'ssri']
+    })
+    assert.throws(() => consumerEvaluate(newBundled, 'fail', { semverAdvisoryDispositions: decidedSemverDispositions() }), /npm metavulnerability differs|unremediated high\/moderate finding:ssri/, '設計系統自己:npm 內建樹的新一則照擋')
+    assert.deepEqual(consumerEvaluate(newBundled, 'report', { semverAdvisoryDispositions: decidedSemverDispositions() }).untriagedRuntimeFindings.map((item) => item.name), ['npm', 'ssri'], '消費端:npm 與新受影響的內建套件都放行、都列出')
+    // 已認列的那一則被改了 → 消費端照擋(user 同意 semver 認列時原句「嚴重度或範圍改變…都照擋」;12-16 採甲只放「本版沒認列的新一則」)
+    const decided = { semverAdvisoryDispositions: decidedSemverDispositions() }
+    assert.equal(consumerEvaluate(dec16, 'report', decided).status, 'passed', '對照組:已認列、沒被改 → 通過、不提醒')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.semver.via[0].range = '>=7.0.0 <7.9.0' }), 'report', decided), /npm audit semver finding/, '已認列的範圍改變 → 照擋')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.semver.via[0].severity = 'high'; v.semver.severity = 'high' }), 'report', decided), /npm audit semver finding/, '已認列的嚴重度改變 → 照擋')
+    assert.deepEqual(consumerEvaluate(newBundled, 'report', decided).untriagedRuntimeFindings.map((item) => item.name), ['npm', 'ssri'], '同一份報告裡本版沒認列的新一則照舊只提醒')
+    const newPlusChanged = semverMutate((v) => {
+      v.semver.via[0].range = '>=7.0.0 <7.9.0'
+      v.semver.via.push({ source: 1299004, name: 'semver', dependency: 'semver', title: 'fixture', url: 'https://github.com/advisories/GHSA-new0-0000-0004', severity: 'moderate', range: '<7.9.0' })
+    })
+    assert.throws(() => consumerEvaluate(newPlusChanged, 'report', decided), /npm audit semver finding/, '同一筆裡有新一則、也有已認列的被改了 → 照擋')
+    // 2026-12-16(整合分支 2b55fa96b 的 Verify fresh consumer https-open 對照組 (a) 紅):放行的那一筆有很多則沒認列時,提醒要逐則指名每一則
+    // 「為什麼沒過」(not-in-allowlist:<網址>)。原本理由截在 400 字,拿掉 22 列 tar 豁免時只印得出前 4 則,使用端看不到其餘沒認列的、對照組也指名不到。
+    // 選列與 Verify fresh consumer 對照組 (a) 同一支(registry-install-verification.mjs selectAdvisoryControlRows):拿掉現在放行的豁免列 →
+    // 收據的 reason 照原樣、提醒逐列印出 not-in-allowlist:<網址>(對照組 (a) 判的就是這一句)。
+    const allowingRows = selectAdvisoryControlRows(decidedDispositions(), dayOffset(0))
+    assert.ok(allowingRows.length > 4, `現在放行的豁免列要超過 4 列才量得到截斷(實有 ${allowingRows.length})`)
+    const allowingUrls = new Set(allowingRows.map((row) => row.url))
+    const withoutAllowing = consumerEvaluate(dec16, 'report', { ...decided, tarAdvisoryDispositions: decidedDispositions().filter((row) => !allowingUrls.has(row.url)) })
+    assert.ok(withoutAllowing.untriagedRuntimeFindings.some((item) => item.name === 'tar'), '消費端:拿掉放行的豁免列 → tar 那筆列進提醒')
+    const tarNotice = consumerReleaseAdvisoryNotice(withoutAllowing).join('\n')
+    const tarUnnamed = allowingRows.filter((row) => !tarNotice.includes(`not-in-allowlist:${row.url}`)).map((row) => row.url)
+    assert.deepEqual(tarUnnamed, [], `提醒要逐列指名 not-in-allowlist(${allowingRows.length} 列;漏 ${tarUnnamed.length} 列)`)
+    const triagedRows = releaseTriagedAdvisoryRows(decided)
+    const rfgr = dec16.vulnerabilities.semver.via[0]
+    assert.equal(classifyAdvisoryAgainstRelease(rfgr, triagedRows), 'known')
+    assert.equal(classifyAdvisoryAgainstRelease({ ...rfgr, range: '>=7.0.0 <7.9.0' }, triagedRows), 'changed')
+    assert.equal(classifyAdvisoryAgainstRelease({ ...rfgr, severity: 'high' }, triagedRows), 'changed')
+    assert.equal(classifyAdvisoryAgainstRelease({ ...rfgr, source: 1299003, url: 'https://github.com/advisories/GHSA-new0-0000-0003' }, triagedRows), 'new')
+    assert.equal(classifyAdvisoryAgainstRelease(rfgr, releaseTriagedAdvisoryRows({ semverAdvisoryDispositions: [] })), 'new', '166 沒認列這一則 → 新一則')
+    // 紅面(形狀出界 / 竄改 / user 同意過的到期):消費端照擋,每格只動一個條件
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.semver.nodes.push('node_modules/semver') }), 'report'), /npm-bundled semver node/, '專案自己的 semver 也受影響 → 照擋')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.semver.effects.push('eslint') }), 'report'), /npm-bundled semver node/, '影響範圍出了治理用 npm 樹 → 照擋')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.npm.nodes = ['node_modules/npm', 'node_modules/foo/node_modules/npm'] }), 'report'), /npm metavulnerability differs/, 'npm 節點被換 → 照擋')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.npm.via = [...v.npm.via, 'left-pad'] }), 'report'), /npm metavulnerability differs/, 'npm 經由報告裡沒有的套件 → 照擋')
+    assert.throws(() => consumerEvaluate(newBundled, 'report', { semverAdvisoryDispositions: decidedSemverDispositions(), installedOverlayReceipt: { ...runtimeReceipt, npmVersion: '11.20.0' } }), /cannot be judged without the certified/, '裝上的 npm 不是認證版 → 不分流、照擋')
+    assert.throws(() => consumerEvaluate(dec16, 'report', { installedOverlayReceipt: { ...runtimeReceipt, treeDigest: 'd'.repeat(64) } }), /without matching runtime and installed-tree receipts/, '治理用 npm 的樹與收據對不上 → 照擋')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.semver.severity = 'critical'; v.semver.via[0].severity = 'critical' }), 'report'), /unremediated critical finding:semver/, 'critical 照擋')
+    assert.throws(() => consumerEvaluate(dec16, 'report', { semverAdvisoryDispositions: decidedSemverDispositions({ expiresOn: dayOffset(-1) }) }), /accepted-risk-expired:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6/, 'user 同意過、已到期的接受風險照擋')
+    // 根樹的新一則(專案自己改得到)→ 消費端照擋
+    const rootFinding = semverMutate((v) => {
+      v['left-pad'] = { name: 'left-pad', severity: 'moderate', isDirect: true, via: [{ source: 1299002, name: 'left-pad', dependency: 'left-pad', title: 'fixture', url: 'https://github.com/advisories/GHSA-left-0000-0002', severity: 'moderate', range: '<2.0.0' }],
+        effects: [], range: '<2.0.0', nodes: ['node_modules/left-pad'], fixAvailable: true }
+    })
+    assert.throws(() => consumerEvaluate(rootFinding, 'report', { semverAdvisoryDispositions: decidedSemverDispositions() }), /unremediated high\/moderate finding:left-pad/, '專案自己的相依 → 照擋')
+    // 純函式:修補層別名推不出來(收據不完整)= 只認 npm 內建樹,tar(含別名節點)不算,牽連 npm、semver 一起出界
+    assert.deepEqual([...governanceNpmRuntimeConfinedFindings(dec16.vulnerabilities, { aliasNodes: [] })].filter((name) => ['tar', 'npm', 'semver'].includes(name)), [], '別名推不出來 → tar / npm / semver 都不算在裡面')
+    assert.ok(governanceNpmRuntimeConfinedFindings(dec16.vulnerabilities, { aliasNodes: ['node_modules/npm-runtime-tar-patch', 'node_modules/npm-runtime-brace-expansion-patch'] }).has('semver'), '別名已驗 → semver 在裡面')
+    assert.ok(GOVERNANCE_VULNERABILITY_POLICIES.includes(CONSUMER_RELEASE_VULNERABILITY_POLICY) && runVulnerabilityAuditUnderPolicy(CONSUMER_RELEASE_VULNERABILITY_POLICY, () => 'ran') === 'ran', '消費端政策照 enforce 直接跑,錯誤不吞')
+    assert.throws(() => runVulnerabilityAuditUnderPolicy(CONSUMER_RELEASE_VULNERABILITY_POLICY, () => { throw new Error('GOV-X:boom') }), /GOV-X:boom/)
   }
   // 2026-10-06 對照組(M32):http-cache-semantics / postcss-selector-parser 的認列是 exact shape,不是名字白名單。
   // (a) 認列之前的判定 = 這兩筆一律是未處理 finding:把 evaluator 換回「沒有這兩段」等價於把它們改名 —— 必紅且指名。
@@ -2092,7 +2189,7 @@ test('canonical execution runtime is the single machine SSOT for setup, package 
     schemaVersion: 2,
     engine: 'node-posix-toolchain-v2',
     minimumNodeVersion: '22.13.0',
-    exactNpmVersion: '11.19.0',
+    exactNpmVersion: '11.21.3',
     supportedHostPlatforms: ['darwin', 'linux'],
     nativeWindowsPolicy: 'unsupported-fail-closed',
     windowsCompatibilityEnvironments: ['devcontainer-linux', 'wsl2-linux'],
@@ -2100,10 +2197,9 @@ test('canonical execution runtime is the single machine SSOT for setup, package 
     requiredPathClasses: ['plain', 'space-containing'],
   })
   assert.equal(SETUP_GOVERNANCE_MINIMUM_NODE_VERSION, runtime.minimumNodeVersion)
-  // BL-582(0.1.0-beta.167):消費端契約(runtime.exactNpmVersion)與 DS 自己鎖的治理版 npm(SETUP_GOVERNANCE_EXACT_NPM_VERSION)
-  // 可以不同 —— 本版契約仍是歷史認證版 11.19.0(下游 166 → 167 由 166 的程式執行,它不對齊 devDependencies.npm),DS 已是 11.21.3;
-  // 兩者都必須在認證清單裡,消費端的鎖定安裝接受整份清單。
-  assert.ok(SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS.includes(runtime.exactNpmVersion), 'the consumer execution runtime must pin a certified npm')
+  // BL-582:消費端契約(runtime.exactNpmVersion)= DS 自己鎖的治理版 npm(0.1.0-beta.168 起;167 那一版契約曾是歷史認證版 11.19.0,
+  // 因為下游 166 → 167 由 166 的程式執行、它不對齊 devDependencies.npm)。歷史認證版仍在認證清單裡,給還沒升上 168 的下游。
+  assert.equal(runtime.exactNpmVersion, SETUP_GOVERNANCE_EXACT_NPM_VERSION, 'the consumer execution runtime pins the governed npm')
   assert.equal(SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS[0], SETUP_GOVERNANCE_EXACT_NPM_VERSION, 'the governed npm heads the certified list')
   assert.equal(wiringSchema.properties.executionRuntime.properties.minimumNodeVersion.const, runtime.minimumNodeVersion)
   assert.equal(wiringSchema.properties.executionRuntime.properties.exactNpmVersion.const, runtime.exactNpmVersion)
@@ -2208,7 +2304,8 @@ test('consumer governance guide is canonical, protected, exact-hash managed and 
   assert.match(guide, /reviewed full-snapshot bootstrap PR/)
   assert.match(guide, /Product-owned root documentation stays product-owned/)
   assert.match(guide, /Node\.js 22\.13\.0 or newer/)
-  assert.match(guide, /exact npm 11\.19\.0 runtime/)
+  // 指南寫的 npm = 消費端契約 = 治理版 npm(BL-582,0.1.0-beta.168 起);取常數不手寫版號,換版時指南沒跟上就紅
+  assert.ok(guide.includes(`exact npm ${SETUP_GOVERNANCE_EXACT_NPM_VERSION} runtime`), 'the consumer guide names the governed npm')
   assert.match(guide, /scope=local-bootstrap/)
   assert.match(guide, /providerCertification=not-checked/)
   assert.match(guide, /externalActivationRequired=false/)
@@ -2326,8 +2423,11 @@ test('consumer desired state uses one native Verify consumer gate without an App
   const audit = readFileSync('template/ds-product-template/.github/workflows/audit.yml', 'utf8')
   assert.match(audit, /name: Verify consumer/)
   assert.match(audit, /npm ci --ignore-scripts/)
-  // npm run audit:a11y 2026-11-29 回到 Verify consumer(BL-075;順序由 infra/governance/test/governance-data.test.mjs 守)
-  for (const command of ['npm run typecheck', 'npm run lint:imports', 'npm run build', 'npm run audit:a11y']) assert.match(audit, new RegExp(command))
+  // npm run audit:a11y 2026-11-29 回到 Verify consumer(BL-075;順序由 infra/governance/test/governance-data.test.mjs 守)。
+  // 0.1.0-beta.168(BL-576):清單只住 package.json 的 verify:consumer,audit.yml 只呼叫它
+  assert.match(audit, /run: npm run verify:consumer$/m)
+  const verifyConsumer = JSON.parse(readFileSync('template/ds-product-template/package.json', 'utf8')).scripts['verify:consumer']
+  for (const command of ['npm run governance:check', 'npm run typecheck', 'npm run lint:imports', 'npm run build', 'npm run audit:a11y']) assert.ok(verifyConsumer.includes(command), command)
   assert.doesNotMatch(audit, /setup:governance|GOVERNANCE_(?:CHECK|WRITER)_APP/)
 })
 
@@ -2680,8 +2780,8 @@ test('template, cloud, devcontainer, mirror and managed-file wiring share the on
   assert.equal(templatePackage.scripts['setup:governance'], SETUP_GOVERNANCE_SCRIPT)
   assert.equal(templatePackage.scripts['setup:all'], 'node scripts/setup-workspace.mjs')
   assert.equal(templatePackage.scripts['setup:provider-cli'], 'node scripts/setup-provider-cli-toolchain.mjs')
-  // 範本的 npm = 消費端契約(上一題逐字比),只要求在認證清單裡(BL-582:本版仍是 11.19.0,DS 自己是 11.21.3)
-  assert.ok(SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS.includes(templatePackage.devDependencies.npm))
+  // 範本的 npm = 消費端契約 = 治理版 npm(BL-582,0.1.0-beta.168 起)
+  assert.equal(templatePackage.devDependencies.npm, SETUP_GOVERNANCE_EXACT_NPM_VERSION)
   assert.equal(templatePackage.engines.node, `>=${SETUP_GOVERNANCE_MINIMUM_NODE_VERSION}`)
 
   const devcontainer = JSON.parse(readFileSync('template/ds-product-template/.devcontainer/devcontainer.json', 'utf8'))
@@ -2840,7 +2940,7 @@ test('vulnerability policy:enforce 照舊丟錯,render-only 只報告並留 rece
   assert.equal(lines.length, 2)
   assert.match(lines[1], /GOV-PROTECTED-BASE-VERIFIER.*GOV-CANDIDATE-DEPS-002.*baseline-browser-mapping/)
   assert.doesNotMatch(lines[1], /渲染容器|RENDER-ONLY/, 'anchor 的 receipt 不得借用渲染容器的理由')
-  assert.deepEqual([...GOVERNANCE_VULNERABILITY_POLICIES], ['enforce', 'report-render-only-reference', 'report-protected-base-verifier'])
+  assert.deepEqual([...GOVERNANCE_VULNERABILITY_POLICIES], ['enforce', 'enforce-consumer-release', 'report-render-only-reference', 'report-protected-base-verifier'])
   assert.throws(() => runVulnerabilityAuditUnderPolicy('ignore', passing, { report }), /unsupported vulnerability policy:ignore/)
   assert.throws(() => runVulnerabilityAuditUnderPolicy(undefined, passing, { report }), /unsupported vulnerability policy:undefined/)
   assert.throws(() => runVulnerabilityAuditUnderPolicy('enforce', 'not-a-function', { report }), /must be callable/)
@@ -2938,7 +3038,7 @@ test('npm audit 對 advisory 端點的暫時性網路錯誤重試 3 次後仍 fa
 
 // 2026-09-30:只有渲染用參考樹可用歷史認證修補層;判定表逐一走過每個政策(新增政策時這格必須被刻意補上)。
 test('only the render-only reference policy may install a historically certified npm overlay', () => {
-  const table = { enforce: false, 'report-render-only-reference': true, 'report-protected-base-verifier': false }
+  const table = { enforce: false, 'enforce-consumer-release': false, 'report-render-only-reference': true, 'report-protected-base-verifier': false }
   assert.deepEqual(Object.keys(table).sort(), [...GOVERNANCE_VULNERABILITY_POLICIES].sort(), 'every vulnerability policy needs an explicit row')
   for (const [policy, expected] of Object.entries(table)) assert.equal(acceptsHistoricalNpmOverlay(policy), expected, policy)
   assert.equal(acceptsHistoricalNpmOverlay(undefined), false)
@@ -3260,3 +3360,91 @@ test('product workspaces (BL-422): host apps may import apps and shared layers; 
   }
 })
 
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BL-576 第 2、4 點:沒有 GitHub 時的推送前關卡(setup:all 寫 pre-push 跑 npm run verify:consumer;--no-verify 由 governance:check 列出)
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('BL-576 pre-push gate: setup writes it once, keeps a foreign hook, follows core.hooksPath; a failing verify:consumer blocks the push, a passing one records the commit', () => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'verify-consumer-pre-push-')))
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid' }
+  const git = (cwd, ...args) => spawnSync('git', args, { cwd, env, encoding: 'utf8' })
+  const ok = (result, label) => { assert.equal(result.status, 0, `${label}: ${result.stderr}`); return result.stdout.trim() }
+  const runGit = (args, options) => spawnSync('git', args, { cwd: options.cwd, env, encoding: 'utf8' })
+  try {
+    const remote = join(base, 'remote.git')
+    const repo = join(base, 'product')
+    ok(git(base, 'init', '-q', '--bare', remote), 'bare remote')
+    mkdirSync(repo)
+    ok(git(repo, 'init', '-q', '-b', 'main'), 'init')
+    // verify:consumer 的替身:結束碼由環境變數決定(真的 5 項由 CI 的全新消費端格實跑,registry-install-runner.mjs 違規對照組)
+    writeFileSync(join(repo, 'package.json'), JSON.stringify({ name: 'p', private: true, scripts: { 'verify:consumer': 'node -e "process.exit(Number(process.env.VERIFY_EXIT))"' } }, null, 2) + '\n')
+    ok(git(repo, 'add', '-A'), 'add')
+    ok(git(repo, 'commit', '-q', '-m', 'c1'), 'commit')
+    ok(git(repo, 'remote', 'add', 'origin', remote), 'remote')
+
+    // 寫入:第一次寫、第二次不變(同一份),0755,第二行是標記
+    assert.equal(installVerifyConsumerPrePush({ root: repo, git: runGit, report: () => {} }), 'verify-consumer-pre-push')
+    const hookPath = join(repo, '.git/hooks/pre-push')
+    assert.equal(readFileSync(hookPath, 'utf8'), PRE_PUSH_HOOK_TEXT)
+    assert.ok(isOwnPrePushHook(readFileSync(hookPath, 'utf8')))
+    assert.equal(installVerifyConsumerPrePush({ root: repo, git: runGit, report: () => {} }), 'verify-consumer-pre-push')
+
+    // 兩面 ①:verify:consumer 沒過 → 推送被擋、遠端沒有這個 commit、沒有通過紀錄
+    const head = ok(git(repo, 'rev-parse', 'HEAD'), 'head')
+    const blocked = spawnSync('git', ['push', '-q', 'origin', 'main'], { cwd: repo, env: { ...env, VERIFY_EXIT: '1' }, encoding: 'utf8' })
+    assert.notEqual(blocked.status, 0, 'failing verify:consumer must block the push')
+    assert.match(blocked.stderr, /npm run verify:consumer failed, push blocked/)
+    assert.notEqual(git(remote, 'rev-parse', '-q', '--verify', 'refs/heads/main').status, 0, 'the remote did not receive the commit')
+    const receipt = join(repo, '.git', PRE_PUSH_RECEIPT_GIT_PATH)
+    assert.equal(existsSync(receipt), false)
+
+    // 工作樹有改動 → 擋(量到的不會是要推的 commit),連 verify:consumer 都不跑
+    writeFileSync(join(repo, 'scratch.txt'), 'x\n')
+    const dirty = spawnSync('git', ['push', '-q', 'origin', 'main'], { cwd: repo, env: { ...env, VERIFY_EXIT: '0' }, encoding: 'utf8' })
+    assert.notEqual(dirty.status, 0)
+    assert.match(dirty.stderr, /working tree has uncommitted or untracked changes/)
+    rmSync(join(repo, 'scratch.txt'))
+
+    // 兩面 ②:verify:consumer 通過 → 推送成功、通過紀錄記下這個 commit
+    const pushed = spawnSync('git', ['push', '-q', '-u', 'origin', 'main'], { cwd: repo, env: { ...env, VERIFY_EXIT: '0' }, encoding: 'utf8' })
+    assert.equal(pushed.status, 0, pushed.stderr)
+    assert.equal(ok(git(remote, 'rev-parse', 'refs/heads/main'), 'remote head'), head)
+    assert.equal(readFileSync(receipt, 'utf8').trim(), head)
+
+    // GitHub 遠端:hook 直接放行(那裡由 Verify consumer 擋),verify:consumer 會失敗也不跑
+    const github = spawnSync('sh', ['.git/hooks/pre-push', 'origin', 'git@github.com:acme/product.git'], { cwd: repo, env: { ...env, VERIFY_EXIT: '1' }, input: `refs/heads/main ${head} refs/heads/main ${'0'.repeat(40)}\n`, encoding: 'utf8' })
+    assert.equal(github.status, 0, github.stderr)
+
+    // governance:check 的判定(GOV-PRE-PUSH-001,WARNING):有紀錄 → 不列;--no-verify(沒紀錄)→ 列;GitHub → 不列;關卡沒裝 → 列
+    const hookText = readFileSync(hookPath, 'utf8')
+    const passedText = readFileSync(receipt, 'utf8')
+    assert.equal(unverifiedPushNotice({ hookText, upstreamSha: head, upstreamUrl: remote, passedText }), null)
+    assert.match(unverifiedPushNotice({ hookText, upstreamSha: head, upstreamUrl: remote, passedText: null }), /沒有 npm run verify:consumer 通過紀錄/)
+    assert.equal(unverifiedPushNotice({ hookText, upstreamSha: head, upstreamUrl: 'https://github.com/acme/product.git', passedText: null }), null)
+    assert.match(unverifiedPushNotice({ hookText: null, upstreamSha: head, upstreamUrl: remote }), /推送前的關卡沒裝/)
+    assert.equal(unverifiedPushNotice({ hookText, upstreamSha: null, upstreamUrl: remote }), null, '還沒推過:沒有東西可列')
+    assert.ok(isGitHubRemoteUrl('https://github.com/a/b.git') && isGitHubRemoteUrl('git@github.com:a/b.git') && !isGitHubRemoteUrl('https://gitlab.corp.example/a/b.git'))
+    // 已安裝的 checker 真的呼叫這支判定、以 WARNING 列(M37:純函式要有人消費)
+    const checker = readFileSync('scripts/governance-check.mjs', 'utf8')
+    assert.match(checker, /const prePushNotice = unverifiedPushNotice\(/)
+    assert.match(checker, /if \(prePushNotice\) add\(PRE_PUSH_RULE, 'WARNING', prePushNotice\)/)
+
+    // 已有別人的 pre-push → 不覆寫;repo 自己設 core.hooksPath → 寫到那個資料夾
+    writeFileSync(hookPath, '#!/bin/sh\nexit 0\n')
+    const notes = []
+    assert.equal(installVerifyConsumerPrePush({ root: repo, git: runGit, report: (line) => notes.push(line) }), 'pre-push-existing-hook-kept')
+    assert.equal(readFileSync(hookPath, 'utf8'), '#!/bin/sh\nexit 0\n')
+    assert.match(notes.join('\n'), /GOV-PRE-PUSH-001/)
+    ok(git(repo, 'config', 'core.hooksPath', '.husky'), 'hooksPath')
+    assert.equal(installVerifyConsumerPrePush({ root: repo, git: runGit, report: () => {} }), 'verify-consumer-pre-push')
+    assert.equal(readFileSync(join(repo, '.husky/pre-push'), 'utf8'), PRE_PUSH_HOOK_TEXT)
+
+    // 不在 git 工作樹 → 不寫
+    const plain = join(base, 'plain')
+    mkdirSync(plain)
+    assert.equal(installVerifyConsumerPrePush({ root: plain, git: (args, options) => spawnSync('git', args, { cwd: options.cwd, env: { ...env, GIT_CEILING_DIRECTORIES: base }, encoding: 'utf8' }), report: () => {} }), 'pre-push-not-a-git-checkout')
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})

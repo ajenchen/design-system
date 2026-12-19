@@ -87,7 +87,7 @@
 //     · 弱點通報:先問 registry 的 -/npm/v1/security/advisories/bulk(probeMirrorAdvisoryEndpoint)。在 → 照跑、真弱點照擋;不在 → 不擋,提醒「這次沒有查弱點通報」。
 //     · 鎖檔 SHA-512:照比,不放寬。
 //     · Playwright 瀏覽器(setup:all 最後一步,0.1.0-beta.164 起,BL-021):從 Playwright CDN 下載、不經鏡像;下載不到不讓 setup 失敗,
-//       改印一行 GOV-PLAYWRIGHT-NOTICE(這台機器跑不了 audit:a11y、補裝指令)。取捨唯一住處:scripts/lib/playwright-runtime.mjs 檔頭。
+//       改印一行 GOV-PLAYWRIGHT-NOTICE(沒量到:這台機器上 audit:a11y 的瀏覽器量測、補裝指令)。取捨唯一住處:scripts/lib/playwright-runtime.mjs 檔頭。
 //   這次沒做的檢查逐項列進安裝提醒,與明文 http 那幾點同一個區塊(npmRegistryInstallNotices)。
 //
 // ── 只連得到 npm 的環境也能升級(BL-516,0.1.0-beta.164 hotfix)──
@@ -177,7 +177,7 @@ export function normalizeNpmRegistryUrl(value, label = 'npm registry') {
  * 唯一的例外是「直連官方、宣告封閉網路」(BL-516):registry 寫 https://registry.npmjs.org/ 且 closedNetwork: true,不帶 auth。
  */
 export function parseNpmRegistryConfig(value) {
-  exactKeys(value, ['schemaVersion', 'registry'], ['$schema', 'auth', 'closedNetwork'], NPM_REGISTRY_CONFIG_PATH)
+  exactKeys(value, ['schemaVersion', 'registry'], ['$schema', 'auth', 'closedNetwork', 'playwrightBrowserMirror'], NPM_REGISTRY_CONFIG_PATH)
   // 封閉網路宣告(BL-511):只收 true;沒寫 = 現行行為。寫 false 也擋 —— 一個看起來「關掉」卻其實什麼都沒做的鍵只會讓人誤讀。
   if (value.closedNetwork !== undefined && value.closedNetwork !== true) fail(`${NPM_REGISTRY_CONFIG_PATH} closedNetwork must be true (delete the key for the default)`)
   if (value.schemaVersion !== NPM_REGISTRY_CONFIG_SCHEMA_VERSION) fail(`${NPM_REGISTRY_CONFIG_PATH} schemaVersion must be ${NPM_REGISTRY_CONFIG_SCHEMA_VERSION}`)
@@ -204,10 +204,16 @@ export function parseNpmRegistryConfig(value) {
       auth = Object.freeze({ kind: 'user-npmrc' })
     }
   }
-  return Object.freeze({ schemaVersion: NPM_REGISTRY_CONFIG_SCHEMA_VERSION, registry, auth, closedNetwork: value.closedNetwork === true })
+  // 公司內部的 Playwright 瀏覽器鏡像(BL-576 第 6 點):照 Playwright CDN 的路徑排(<網址>/builds/chromium/<revision>/…);
+  // setup 以 PLAYWRIGHT_DOWNLOAD_HOST 交給 Playwright 安裝程式(playwright-core registry _downloadURLs:「${mirror}/${downloadPath}」),
+  // 裝完照舊讀回確切版本(playwright-runtime.mjs verifyPlaywrightBrowserReadback)。網址規則與 registry 相同(不帶帳密 / query / fragment)。
+  const playwrightBrowserMirror = value.playwrightBrowserMirror === undefined
+    ? null
+    : normalizeNpmRegistryUrl(value.playwrightBrowserMirror, `${NPM_REGISTRY_CONFIG_PATH} playwrightBrowserMirror`).replace(/\/$/, '')
+  return Object.freeze({ schemaVersion: NPM_REGISTRY_CONFIG_SCHEMA_VERSION, registry, auth, closedNetwork: value.closedNetwork === true, playwrightBrowserMirror })
 }
 
-function policyFrom(registry, { mirror, configPath = null, auth = null, closedNetwork = false }) {
+function policyFrom(registry, { mirror, configPath = null, auth = null, closedNetwork = false, playwrightBrowserMirror = null }) {
   const url = new URL(registry)
   return Object.freeze({
     mirror,
@@ -222,6 +228,8 @@ function policyFrom(registry, { mirror, configPath = null, auth = null, closedNe
     closedNetwork: Boolean(closedNetwork),
     configPath,
     auth,
+    // 公司內部的 Playwright 瀏覽器鏡像(BL-576;沒宣告 = null,瀏覽器照舊從 Playwright CDN 下載)
+    playwrightBrowserMirror,
   })
 }
 
@@ -254,9 +262,33 @@ export function readNpmRegistryPolicy(repositoryRoot) {
   const config = parseNpmRegistryConfig(parsed)
   // 直連官方、宣告封閉網路(BL-516):不是鏡像(下載、鎖檔網址、憑證與沒有設定檔時相同),只多 closedNetwork
   if (config.registry === CANONICAL_NPM_REGISTRY) {
-    return policyFrom(CANONICAL_NPM_REGISTRY, { mirror: false, configPath: NPM_REGISTRY_CONFIG_PATH, closedNetwork: true })
+    return policyFrom(CANONICAL_NPM_REGISTRY, { mirror: false, configPath: NPM_REGISTRY_CONFIG_PATH, closedNetwork: true, playwrightBrowserMirror: config.playwrightBrowserMirror })
   }
-  return policyFrom(config.registry, { mirror: true, configPath: NPM_REGISTRY_CONFIG_PATH, auth: config.auth, closedNetwork: config.closedNetwork })
+  return policyFrom(config.registry, { mirror: true, configPath: NPM_REGISTRY_CONFIG_PATH, auth: config.auth, closedNetwork: config.closedNetwork, playwrightBrowserMirror: config.playwrightBrowserMirror })
+}
+
+/** a11y 的瀏覽器量測只剩各台機器自己的 Chrome / Edge 時 governance:check 列的那一句的代號(BL-576 第 6、9(d) 點)。 */
+export const A11Y_NOT_MEASURED_RULE = 'GOV-A11Y-COVERAGE-001'
+/**
+ * 宣告受限、瀏覽器量測沒跑時 audit:a11y 印的那一行的開頭(scripts/audit-consumer-a11y.mjs 印、共用安裝驗證比對)。
+ * 住在這支不依賴任何套件的檔:共用安裝驗證(registry-install-runner.mjs)的隔離自檢排在裝依賴之前,
+ * 從 audit-consumer-a11y.mjs 取會連帶載入 playwright → ERR_MODULE_NOT_FOUND(0.1.0-beta.168 整合分支 d9a553ead 的 Verify fresh consumer 四格)。
+ */
+export const DECLARED_UNMEASURED_MARKER = '沒量到:'
+
+/**
+ * a11y 的瀏覽器量測只剩各台機器自己的 Chrome / Edge 嗎(BL-576 第 6 點;governance:check 以 WARNING 列出,不靜默):宣告了封閉網路(連不到 Playwright CDN,
+ * 也連不到 GitHub —— 沒有 GitHub 的 Verify consumer 替它量)、又沒宣告公司內部的瀏覽器鏡像 → 每一台機器的 setup 都裝不到瀏覽器,
+ * npm run audit:a11y(也就是 npm run verify:consumer 的最後一項)只剩那台機器自己裝的 Chrome / Edge 可用(0.1.0-beta.168 系統瀏覽器;都沒有就「沒量到」)。回那一句;量得到回 null。
+ * 一般網路(沒宣告 closedNetwork)不列:任何 CI 或本機都下載得到瀏覽器。
+ */
+export function a11yNotMeasuredNotice(policy) {
+  if (!policy?.closedNetwork || policy.playwrightBrowserMirror) return null
+  return `a11y 的瀏覽器量測只能靠每台機器自己裝好的 Chrome / Edge:${policy.configPath ?? NPM_REGISTRY_CONFIG_PATH} 宣告了 closedNetwork(連不到 Playwright CDN,也沒有 GitHub 的 Verify consumer),`
+    + '又沒有宣告 playwrightBrowserMirror(公司內部的 Playwright 瀏覽器鏡像)—— setup 裝不到瀏覽器;npm run verify:consumer 的 audit:a11y 只能靠那台機器自己裝好的 '
+    + 'Google Chrome / Microsoft Edge(有就用它量 axe 與 DS UI 幾何),都沒有就列一行「沒量到」、'
+    + '只量四條不需瀏覽器的靜態規則(lang / title / viewport),不讓整串紅(其他檢查照擋)。'
+    + '要量:在這個檔加 "playwrightBrowserMirror": "<照 Playwright CDN 路徑排的內部網址>" 後重跑 npm run setup:all(README「Company npm registry mirror」)'
 }
 
 /** 給日誌看的一行(不含任何憑證)。 */

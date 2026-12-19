@@ -173,7 +173,7 @@ const InlineSearchAttendees = () => {
   const [cc, setCc] = React.useState<PersonValue[]>([])
   return (
     // 版面:區塊之間 layout-space-loose;區段標題 → 內容 = loose(共用 ExampleSection,user 2026-10-21 A4 甲);多個欄位走 FieldGroup
-    <ExampleStack className="max-w-xs">
+    <ExampleStack className="max-w-xs">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明);窄寬是為了示範標籤換行 */}
       <ExampleSection title="頭像堆疊(預設)">
         <FieldGroup>
           <Field>
@@ -250,7 +250,7 @@ export const HugWidthMultiStack: Story = {
 export const MultiRemoveFocusContract: Story = {
   name: '移除焦點接力驗證',
   // 示範焦點是本則的主題(story-rules「示範 = 滑鼠使用者」):不放掉 play 造出的鍵盤焦點
-  // @example-basis: packages/design-system/src/components/PeoplePicker/people-picker.spec.md:342「下一個 remove control → 前一個 → owner combobox trigger」「移到只剩 1 位時…焦點回欄位」
+  // @example-basis: packages/design-system/src/components/PeoplePicker/people-picker.spec.md「A11y 預設」移除已選人員後焦點:下一個 remove control → 前一個 → owner combobox trigger;移到只剩 1 位時焦點回欄位
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],
   render: () => <MultiPicker />,

@@ -166,7 +166,7 @@ Field wrapper 透過 context 注入的 key 是 `invalid`(**非 `error`**;`field.
 
 | 流下的狀態 | Resolver hook | Precedence |
 |---|---|---|
-| size | `useResolvedFieldSize(prop, fallback?)` | prop > Field 明確指定的 size(寫了 `size`,或 Field 解析出控件偏好尺寸)> 控件傳的 fallback > Field 預設 md > 表格 surface size(沒有 Field 時)> `'md'`(傳了 fallback 就不接表格尺寸:Switch / Checkbox / SegmentedControl / Slider 傳 `'md'`) |
+| size | `useResolvedFieldSize(prop, fallback?)` | prop > Field 明確指定的 size(寫了 `size`、Field 解析出控件偏好尺寸,或 Field 收了所在區域的預設尺寸)> 所在區域的預設尺寸(PopoverBody / PopoverFooter 給 sm;控件在那一區的 Field 裡時,Field 已先收了它,`../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」)> 控件傳的 fallback > Field 預設 md > 表格 surface size(沒有 Field 時)> `'md'`(傳了 fallback 就不接表格尺寸:Switch / Checkbox / SegmentedControl / Slider 傳 `'md'`;區域排在 fallback 之前,所以 Button 這類傳 `'md'` 的在 Popover 內文 / 底部也是 sm) |
 | disabled | `useResolvedFieldDisabled(prop)` | prop > fieldCtx.disabled > false |
 | mode | `useResolvedFieldMode({ mode, disabled, readOnly })` | 顯式 mode prop > 有效 disabled→`'disabled'` > fieldCtx.mode 是 view / readonly / disabled > readOnly > `'edit'`(Field 的 `edit` 不蓋控件的 readOnly,見「原生屬性與 mode」) |
 | variant | `useResolvedFieldVariant(prop)` | prop > fieldCtx.variant > `'default'` |
@@ -309,7 +309,7 @@ Select / Combobox 的 ChevronDown、DatePicker 的 Calendar、TimePicker 的 Clo
 - clearable 出現 × 時(何時出現、按了怎樣 → `field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」二):clear X 在左，ChevronDown 在右(DatePicker 的 Calendar、TimePicker 的 Clock 同)。**LinkInput** 沒有類型身份 indicator(值的前綴圖示 `icon` 由消費者傳入、DS 不自動依網址判類型 —— 它是值的一部分、在連結裡跟字同色,不是類型身份 indicator,見 `../LinkInput/link-input.spec.md`「值的前綴圖示」):開了 `clearable`、打字狀態框裡有字時 × 在輸入框右側;連結狀態不出 ×(右側照舊是 Pencil),按 × 只清草稿、焦點留在輸入框、照既有規則結算(`../LinkInput/link-input.spec.md`「可清除(clearable)」,2026-11-21)。這幾個元件的 × 是同一顆(`field-clear-button.tsx` `FieldClearButton`:`ItemInlineAction` X + 清空前把焦點交給欄位 —— `field-wrapper.tsx` `keepFieldFocusBeforeUnmount`);PeoplePicker 轉發 Select / Combobox
 - **右側元素(clear / chevron / calendar / clock)右緣水平內距 = `--field-px`(12px,SSOT `tokens/uiSize/uiSize.css`),edit / readonly / disabled / view 全 mode 一致**(跟 Input 一致)。**tag 模式特例**:左側內距用四邊等距公式 `(field-height − 2px − tag-height)/2`(sm 3 / md 3 / lg 5;SSOT `field-wrapper.tsx` `fieldTagInsetX`)貼齊 tags、會吃掉右緣,故 tag 容器(含 readonly/disabled)**必 re-assert `paddingRight: var(--field-px)`** 對齊 edit;漏接 = chevron 右緣偏移 bug(2026-06-27 修 Select:354 / Combobox ReadonlyMultiSelect)
 - **多行(Combobox tag wrap)垂直對齊**:tags 換行、容器動態變高時,右側 chevron **鎖第一行 tag 中線**(非整體置中)——容器 `items-start` + `ItemSuffix self-start` + `style={{ height: tagHeight }}`(sm 20 / md+lg 24)。同 item-anatomy「列後面的東西:三個位置」的列尾(沒有說明的列 → 對第一行);edit / readonly / disabled 全 mode 一致
-- **Tag 自己的 y(2026-09-15 補,像素實測)**:(a) 單行:wrapper `items-center` 把 Tag 置中在內高裡,上隙 = 下隙 = sm 3 / md 3 / lg 5;**Combobox 每個 tag 外的量測 wrapper 必須是 flex 容器**——區塊盒的高度由欄位字型行高(21px)決定,sm 的 Tag(20px)沿基線沉底(上 3.9 / 下 2.1),md/lg 因 Tag 24px ≥ 21 才看不出來(Select 無此 wrapper,一直是正的)。(b) wrap:上下內距 = 同一個公式 `fieldTagInsetY`(3/3/5),**不是**寫死的 `py-1`;第一行 Tag 的 y 恆等於單行的 y,切換 wrap 不位移(舊 `py-1` 差 1px);第二行起以 gap 往下排。這也是 `field.spec.md`「Control area:Inline vs Block」核心原則(「control 第一行內容的中線」都錨在 `field-height/2`)在 tag wrap 上的落地;wrap 總高 = 2px 邊框 + 2×內距 + 列數×Tag 高 + (列數−1)×4px,1 列時 = 尺寸 token(舊 `py-1` 讓 sm/md 多 2px、lg 少 2px)。view(cell 內 showDisplayEndIcon)與 edit/readonly/disabled 同一套。**表格自動行高的格內 Tag 區**(單選標籤 / 多選 / 多人;2026-11-28 BL-045):整區只佔第一行 —— 上下各收 (第一行高 − Tag 高) ÷ 2,檢視的第一行 = 格子的第一行盒 `--table-first-line`、編輯的第一行 = 編輯框框內一行字(盒高 − 2 × 框寬),單列與換行第一列都在第一行中線、列距不變、不把列撐高、進編輯不位移(`field-wrapper.tsx` `nakedCellTagAreaInsetView` / `nakedCellTagAreaInsetEdit`;規則 = `../DataTable/data-table.spec.md`「四、行高模式」第一行規則;閘 `data-table-invariants.mjs` I14 / I1–I4)。閘:`scripts/gates/browser/tag-field-vertical-inset.mjs` I1(單行對稱)/ I2(wrap 第一行 = 單行)/ I3(Tag 內文字對稱)/ I4(四邊等距),含對照組。
+- **Tag 自己的 y(2026-09-15 補,像素實測)**:(a) 單行:wrapper `items-center` 把 Tag 置中在內高裡,上隙 = 下隙 = sm 3 / md 3 / lg 5;**Combobox 每個 tag 外的量測 wrapper 必須是 flex 容器**——區塊盒的高度由欄位字型行高(21px)決定,sm 的 Tag(20px)沿基線沉底(上 3.9 / 下 2.1),md/lg 因 Tag 24px ≥ 21 才看不出來(Select 無此 wrapper,一直是正的)。(b) wrap:上下內距 = 同一個公式 `fieldTagInsetY`(3/3/5),**不是**寫死的 `py-1`;第一行 Tag 的 y 恆等於單行的 y,切換 wrap 不位移(舊 `py-1` 差 1px);第二行起以 gap 往下排。這也是 `field.spec.md`「Control area:Inline vs Block」核心原則(「control 第一行內容的中線」都錨在 `field-height/2`)在 tag wrap 上的落地;wrap 總高 = 2px 邊框 + 2×內距 + 列數×Tag 高 + (列數−1)×4px,1 列時 = 尺寸 token(舊 `py-1` 讓 sm/md 多 2px、lg 少 2px)。view(cell 內 showDisplayEndIcon)與 edit/readonly/disabled 同一套。**表格自動行高的格內 Tag 區**(單選標籤 / 多選 / 多人;2026-11-28 BL-045):整區只佔第一行 —— 上下各收 (第一行高 − Tag 高) ÷ 2,檢視的第一行 = 格子的第一行盒 `--table-first-line`、編輯的第一行 = 編輯框框內一行字(盒高 − 2 × 框寬),單列與換行第一列都在第一行中線、列距不變、不把列撐高、進編輯不位移(`field-wrapper.tsx` `nakedCellTagAreaInsetView` / `nakedCellTagAreaInsetEdit`;規則 = `../DataTable/data-table.spec.md`「四、行高模式」第一行規則;閘 `data-table-invariants.mjs` I14 / I1–I4)。閘:`scripts/gates/browser/tag-field-vertical-inset.mjs` I1(單行對稱)/ I2(wrap 第一行 = 單行)/ I3(Tag 內文字對稱)/ I4(四邊等距),含對照組。原則正本(含兩個例外、程式兩層寫法)= `../../patterns/element-anatomy/element-anatomy.spec.md`「第一行中線」,欄位內 Tag 的上下內距是它的內距版。
 
 ## Select 顯示模式
 
@@ -334,19 +334,20 @@ tagPadding 只在有 Tag 時才套用。Placeholder/空值狀態使用 fieldWrap
 
 右側可互動元素，用於操作動作（清除內容、顯示密碼等）。
 
-使用宣告式 API：
+使用宣告式 API(一顆或陣列;陣列順序 = 畫面左到右,單顆可 `disabled`,規則 `patterns/element-anatomy/inline-action.spec.md`「API 設計」):
 
 ```tsx
 <Input endAction={{ icon: X, label: '清除', onClick: handleClear }} />
+<Input endAction={[{ icon: ChevronUp, label: '上一筆', onClick: prev }, { icon: ChevronDown, label: '下一筆', onClick: next }]} />
 ```
 
 Field 內部用 `<ItemInlineAction>`(`patterns/element-anatomy/item-anatomy.tsx` 共用元件)渲染 — 跟 Sidebar / TreeView / DropdownMenu 的 inline action **完全同一套** canonical 實作,不再有「每個 host 自己複製 18 行 button JSX」的漂移。
 
 - 共用規則見 `patterns/element-anatomy/inline-action.spec.md`(canonical SSOT,2026-04-24 自 item-anatomy 抽出;Field endAction 屬 neutral host 支)
 - Helper 規格與 API 見 `item-anatomy.spec.md` 的「Inline action 共用元件」節
-- Field host 必須傳 `size={size}` 給 `<ItemInlineAction>`(field 不在 `RowSizeContext` 內,需明確覆寫)
+- Field host 自己畫 `endAction` 時必須傳 `size={size}` 給 `<ItemInlineAction>`(field 不在 `RowSizeContext` 內,需明確覆寫);`endSlot` 則由 host 包 `RowSizeProvider value={size}`,slot 裡使用端放的 `ItemInlineAction` / `ItemInlineActionButton` 不傳 `size` 也同一檔(0.1.0-beta.168)
 
-Icon 色彩遵循 Inline Action 統一規則:預設 `fg-muted`,hover 時 `foreground`。
+Icon 色彩遵循 Inline Action 統一規則:預設 `fg-muted`,hover 時 `fg-secondary`(往前一階,`patterns/element-anatomy/inline-action.spec.md`「Icon 色彩」;2026-12-18 更正,原寫 `foreground` 與該段及實作不符)。
 
 - disabled / readonly 模式不渲染 endAction
 - 條件渲染即可——消失後不佔位,input 自然擴展
@@ -501,6 +502,7 @@ Input / Textarea 開 `showCount` 時顯示字數(`../Input/input.spec.md`、`../
 - `link-input.spec.md`
 - `motion.spec.md`
 - `number-input.spec.md`
+- `overlay-chrome-sizing.spec.md`
 - `people-picker.spec.md`
 - `rating.spec.md`
 - `segmented-control.spec.md`

@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「水平溢出那一排「使用者剛動到的那一項」一律**置中**,兩端到底時**夾住**(不留空白)」 sha:fea39c8f93e7
- * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**置中與夾住**:目標捲動量 = 項目中心 − 可視寬 / 2,夾在 `[0, scrollWidth − clientWidth]`。夾住時項目落在靠那一端的半邊,該端沒有箭頭與淡出,因此仍完整可讀。」 sha:fea39c8f93e7
- * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**只捲這個容器**(`scrollTo`),不用 `scrollIntoView`」 sha:fea39c8f93e7
- * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**上一次揭露之後使用者自己捲過 → 不捲**」 sha:fea39c8f93e7
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「水平溢出那一排「使用者剛動到的那一項」一律**置中**,兩端到底時**夾住**(不留空白)」 sha:aa5ccb00ae97
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**置中與夾住**:目標捲動量 = 項目中心 − 可視寬 / 2,夾在 `[0, scrollWidth − clientWidth]`。夾住時項目落在靠那一端的半邊,該端沒有箭頭與淡出,因此仍完整可讀。」 sha:aa5ccb00ae97
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「置中時項目兩側各留出 `reserveArrowWidth + FADE_WIDTH`(scroll 模式 = 箭頭實際寬 + 16,md 44px、lg 48px;menu 模式 16px)以外的空間就完整可讀」 sha:aa5ccb00ae97
+ * @implements-reviewed 2026-12-17: 遮擋那一句改成箭頭實際寬(BL-632 同族,預留寬可為 CSS 長度、揭露時換成 px);判定本來就從捲動容器實際的遮罩讀遮擋寬(maskObstruction),同一個 PR 改成讀瀏覽器算好的值(元素上的字串含 var() / calc()),判定不用改。同一句後半「項目比」「可視寬 − 兩側遮擋」「還寬時改把開頭對齊左側可讀邊(【AI 推導】邊界保護:置中會兩頭都被切,對齊開頭至少讀得到標籤開頭;DS 內目前沒有這麼寬的項目)」一字未改,DS 內沒有這麼寬的項目、本檔不量
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**只捲這個容器**(`scrollTo`),不用 `scrollIntoView`」 sha:aa5ccb00ae97
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**上一次揭露之後使用者自己捲過 → 不捲**」 sha:aa5ccb00ae97
  * @gate-contract
  *   保證: 水平溢出的那一排(Chip scroll / menu、Tabs scroll / menu、FileViewer 縮圖列)「選到就露出來」——
  *         horizontal-overflow.spec.md「選到就露出來」對齊 B(user 2026-11-11「都先B」):四種輸入
@@ -100,12 +102,12 @@ const SOURCES = [
 // 與這裡的像素距離無關、不是同一個值的兩份,改名分開(2026-11-12)。
 // @value-source: packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md:102 「剛動到的那一項中心在容器中心 ±2px」
 const CENTER_TOLERANCE_PX = 2
-// 兩側遮擋最寬的估值(scroll 模式:箭頭 32 + 淡出 16)。只用在「還沒量之前」要先估的兩處 —— 找右側半露的項目、
+// 兩側遮擋最寬的估值(scroll 模式:箭頭實際寬 lg 32 + 淡出 16;md 箭頭 28 → 44)。只用在「還沒量之前」要先估的兩處 —— 找右側半露的項目、
 // 自備幾何的可視寬下限;判定用的遮擋寬度一律從實際的 mask-image 讀(maskObstruction),不用這個數字。
-// @value-source: packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md:98 「(scroll 模式 48px、menu 模式 16px)」
+// @value-source: packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md:98 「md 44px、lg 48px」
 const WIDEST_OBSTRUCTION_PX = 48
 // menu 模式右側淡出的寬度:項目右緣超過「可視寬 − 這個值」= 沒有完整可讀
-// @value-source: packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md:98 「(scroll 模式 48px、menu 模式 16px)」
+// @value-source: packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md:98 「menu 模式 16px」
 const MENU_FADE_PX = 16
 // 「不是兩端夾住」的餘量:置中所需的 scrollLeft 離兩端至少這麼遠,這一格才算量到「真的在中心」。
 // 必須 > CENTER_TOLERANCE_PX:這樣拿掉 primitive(scrollLeft 留在 0)時,項目中心離容器中心至少這麼遠 → 對照組必紅。
@@ -313,7 +315,8 @@ const measureInPage = ([scIndex, itemSel, targetIndex]) => {
     // aria-label 優先(縮圖列的縮圖:圖片版沒有文字、檔案圖示版的文字只有副檔名;Chip / Tab 沒有 aria-label,照舊讀文字)
     label: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24),
     left, right: left + r.width, width: sc.clientWidth, scrollLeft: sc.scrollLeft, maxScroll: sc.scrollWidth - sc.clientWidth,
-    mask: sc.style.maskImage || sc.style.webkitMaskImage || getComputedStyle(sc).maskImage || 'none',
+    // 讀瀏覽器算好的值:元素上寫的字串含 var(--field-height-sm) / calc()(箭頭寬跟著密度,2026-12-17),算好的值已換成 px
+    mask: ((c) => (c.maskImage && c.maskImage !== 'none' ? c.maskImage : c.webkitMaskImage) || 'none')(getComputedStyle(sc)),
     arrowOverlap,
   }
 }
@@ -472,7 +475,8 @@ const edgeStateInPage = ([scIndex, menuLabel, sinceCalls]) => {
   const calls = probe.calls.filter((c) => c.el === sc)
   return {
     scrollLeft: sc.scrollLeft, maxScroll: sc.scrollWidth - sc.clientWidth, width: sc.clientWidth,
-    mask: sc.style.maskImage || sc.style.webkitMaskImage || getComputedStyle(sc).maskImage || 'none',
+    // 讀瀏覽器算好的值:元素上寫的字串含 var(--field-height-sm) / calc()(箭頭寬跟著密度,2026-12-17),算好的值已換成 px
+    mask: ((c) => (c.maskImage && c.maskImage !== 'none' ? c.maskImage : c.webkitMaskImage) || 'none')(getComputedStyle(sc)),
     arrows: { left: Boolean(host?.querySelector('[data-overflow-arrow="left"]')), right: Boolean(host?.querySelector('[data-overflow-arrow="right"]')) },
     menu: menuLabel ? Boolean(host?.querySelector(`button[aria-label^="${menuLabel}"]`)) : null,
     calls: calls.length, lastLeft: calls.length > sinceCalls ? calls[calls.length - 1].left : null,

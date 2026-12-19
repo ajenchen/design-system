@@ -12,7 +12,7 @@
 - **Family 1: Menu item anatomy**(scanning mode,menu 容器內緊湊單列)深度規格
 - **Family 2: List item anatomy**(頁面、對話框裡的單列;字是快速找或閱讀看說明那一行)深度規格
 - **runtime primitive**:`<MenuItem>`(canonical F1 wrapper in `components/Menu/`)+ slot components `<ItemPrefix>` / `<ItemIcon>` / `<ItemAvatar>` / `<ItemLabel>` / `<ItemInlineAction>` / `<ItemSuffix>` + `RowSizeProvider` / `useRowSize` context(實作於 `item-anatomy.tsx`)
-- F1 + F2 共用結構骨架:`[prefix] [content] [suffix]` + `items-start` + `h-[1lh]` wrapper + 24px 閾值 / card header 規則
+- F1 + F2 共用結構骨架:`[prefix] [content] [suffix]` + `items-start` + `h-[1lh]` wrapper + 24px 閾值 / 前綴比兩行字高規則
 
 **不包含**(去其他 SSOT):
 - **4-Family Model taxonomy** → 同 folder `element-anatomy.spec.md`(cross-pattern/cross-component governance doc)
@@ -280,27 +280,29 @@ user 2026-09-24 原始提問:「所以所有可以被點擊且其中提供按鈕
 
 ### Prefix 垂直對齊:`items-start` + `h-[1lh]` wrapper(**永遠這樣**,不要做例外)
 
-所有 row primitives 的 outer flex 用 **`items-start`** + prefix(icon / avatar / checkbox / indicator)包在 **`h-[1lh] shrink-0 flex items-center`** 容器。這是**底層規則,不可跳過**。
+原則正本(含兩個例外、程式兩層寫法)= `element-anatomy.spec.md`「第一行中線」;本節只寫清單列的做法。
+
+所有 row primitives 的 outer flex 用 **`items-start`** + prefix(icon / avatar / checkbox / indicator)包在 **`<ItemPrefix>`**(一行高格子 `line-slot shrink-0`,錨線 = label 一行)。這是**底層規則,不可跳過**。
 
 ```tsx
 // ✅ 正確(TreeItem / SidebarMenuButton / MenuItem 都這樣)
 <div className="flex items-start gap-2">
-  <span className="h-[1lh] shrink-0 flex items-center">
+  <ItemPrefix>
     <Icon size={16} />  {/* 或 Avatar / Checkbox */}
-  </span>
+  </ItemPrefix>
   <span className="min-w-0 flex-1 truncate">{label}</span>
 </div>
 ```
 
 **為什麼**:
-- **單行 label**(`truncate` = `line-clamp-1`,絕大多數情境):prefix 透過 `h-[1lh]` 對齊第一行文字中線 → **視覺效果等同 `items-center`**,垂直置中完美
+- **單行 label**(`truncate` = `line-clamp-1`,絕大多數情境):prefix 透過一行高格子對齊第一行文字中線 → **視覺效果等同 `items-center`**,垂直置中完美
 - **多行 label**(罕見但可能發生):prefix 仍然留在第一行,不隨文字下移
 
 **禁止**:
 - ❌ 用 `items-center` 取代 `items-start`——看似單行簡化,但多行時 prefix 會飄移,且**會讓你之後踩坑**時想不起「為什麼當初沒 follow pattern」
 - ❌ 用 `items-start` 但不包 `h-[1lh]` wrapper——prefix 會對齊 label top 而非第一行 baseline,當 prefix 高度 ≠ 文字 line-height 時(例如 Avatar 24 vs text 18)視覺歪斜
 
-**asChild 的 consumer 也必須遵守**:用 asChild 讓 SidebarMenuButton / TreeItem 接受自訂 children(例如塞 Avatar 而非 LucideIcon)時,consumer 必須**自己**把 prefix 包進 `h-[1lh] shrink-0 flex items-center` 容器,不能省略。
+**asChild 的 consumer 也必須遵守**:用 asChild 讓 SidebarMenuButton / TreeItem 接受自訂 children(例如塞 Avatar 而非 LucideIcon)時,consumer 的 prefix 一樣要在一行高格子裡,不能省略 —— 用 `<ItemAvatar>` / `<ItemIcon>`(內部已包,見下方「asChild pattern 的責任——用 helper 元件免除全部負擔」)或 `<ItemPrefix>`,不手刻 wrapper(2026-12-17 前本句要 consumer 自己包 `h-[1lh] shrink-0 flex items-center`,與下方禁止事項矛盾,BL-599 收成同一句)。
 
 ### 單行截斷 → tooltip(截斷才顯;2026-07-28)
 
@@ -309,11 +311,13 @@ Row label / description 的**單行截斷**(`truncate`,或 `line-clamp-1` 單行
 - **Hover-only**:trigger = label/description span 本身,不可聚焦、**不加 `tabIndex`**——Family 1 menu row 的 roving focus 在宿主 row 上,label 加 tab stop 會破壞 APG menu 鍵盤導航。先例:Tag 帶內建截斷 tooltip 渲染於 SelectMenu option 內(`select.tsx` renderLabel → `tag.tsx` open-controlled),menu 內無任何抑制(Tag 的 tooltip 抑制只存在於 closed-trigger 顯示 `pointer-events-none`,非 menu context)。鍵盤/SR 無損失:row 的 accessible name 本就含完整文字([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/menubar/menu-and-menubar-pattern.html#L60-L65))。
 - **多行 clamp(≥2 行)排除**:`truncated-text.spec.md`「何時不用」(a) 明文排除多行;`descriptionClamp >= 2` / `descMaxLines >= 2` 不顯 tooltip(DS 尚無多行截斷↔補全 canonical,owner 決策前維持排除)——由「可視高度 ≈ 1 行」量測 gate 機械保證,非 prop 判斷(MenuItem clamp 走 className escape,量 DOM 才能全蓋)。
 
-### Card header 大 prefix 對齊（avatar > text block）
+### 前綴比兩行字高:字對前綴置中
 
-Row primitive 的 24px 閾值規則適用於**列表行**（prefix 跟 text block 接近等高）。當 prefix 遠大於 text block 時（如 64px profile avatar 搭配 1-2 行文字），改用 **card header 模式**。
+下方「24px 閾值對齊規則」管前綴不比兩行字高的列 —— 清單列的頭像照「Avatar 尺寸選擇」表選、沒用 `size` 換一欄時，表的第 ① 條保證頭像不超過兩行字高。**前綴比兩行字高**時改用本節：前綴高 > 名字一行 + 間距 + 說明一行(= 同檔「Avatar 尺寸選擇」的「兩行字高」,照這一列名字與說明實際的字級行高算)。例:ProfileCard 64px 頭像、FileItem rich 48px 縮圖、HoverCard repo 卡片範例 40px 圖示方塊(名字 body 一行 21 + 間距 2 + 說明 caption 一行 15.6 = 38.6)。
 
-**為什麼置中**：text block 遠矮於 prefix 時，若沿用列表行的 top-align（`h-[1lh]` 對第一行），文字會頂在 avatar 上緣、下方大片留白，視覺重心偏上失衡；垂直置中讓 text 與大 avatar 形成均衡的 identity pair。實作：
+(2026-12-17 前本節叫「Card header 大 prefix 對齊」:名字照用途取、條件寫「prefix 遠大於 text block」量不到,「大 prefix」在本檔別處又是「> 24px」的意思,已有兩處照名字誤讀成「卡片的標頭」(HoverCard 範例註解、`overlay-chrome-sizing.spec.md` HoverCard 那一格)。BL-608 改成條件 + 行為,新名字是 AI 照待辦建議取的;出處:user 2026-12-16(逐字)「「card header 模式」反而是這個詞用得感覺不夠精確吧」。)
+
+**為什麼置中**：text block 比 prefix 矮時，若沿用列表行的 top-align（`h-[1lh]` 對第一行），文字會頂在 avatar 上緣、下方大片留白，視覺重心偏上失衡；垂直置中讓 text 與大 avatar 形成均衡的 identity pair。實作：
 
 ```tsx
 <div className="flex items-start gap-3">
@@ -332,8 +336,8 @@ Row primitive 的 24px 閾值規則適用於**列表行**（prefix 跟 text bloc
 | 短文字（< prefix 高度） | 文字垂直置中於 prefix 高度 |
 | 長文字（> prefix 高度） | 文字自然撐高，`items-start` 讓 prefix 頂部對齊 |
 
-適用場景：ProfileCard profile header、FileItem rich、未來的 profile page header。
-不適用：row primitives（MenuItem / TreeItem / Sidebar）——那些走 24px 閾值。
+適用場景：ProfileCard 頭像那一列、FileItem rich、HoverCard repo 卡片範例、未來的個人頁頭像那一列 —— 判準只有上面那個高度條件，不看它在不在卡片裡、是不是標頭。
+不適用：清單列（MenuItem / TreeItem / Sidebar）——頭像照「Avatar 尺寸選擇」表選(沒用 `size` 換欄)、不超過兩行字高，走 24px 閾值。
 
 ---
 
@@ -744,7 +748,7 @@ List-as-region 用 `Command` 的 **`gutter="surface"`**(= 在 Command 根寫 `--
 - ❌ asChild consumer 裡出現 `<Avatar size={N} />`(用 `<ItemAvatar>`)
 - ❌ asChild consumer 裡出現 `<Icon size={N} />`(用 `<ItemIcon>`)
 - ❌ asChild consumer 裡出現 `import { AVATAR_SIZE, ICON_SIZE }` 手動查表(helper 已封裝)
-- ❌ asChild consumer 裡手刻 `h-[1lh] shrink-0 flex items-center` wrapper(helper 內部已包)
+- ❌ asChild consumer 裡手刻 `h-[1lh] shrink-0 flex items-center` 或 `line-slot shrink-0` wrapper(helper 內部已包)
 
 Avatar 元件自身的規格(icon 模式、fallback、內部 icon 尺寸)見 `Avatar/avatar.spec.md`。
 
@@ -766,7 +770,7 @@ Label x 位置受 prefix 尺寸影響(icon 16 vs avatar 24,差 8px)。**對齊�
 
 ### Uniform prefix slot
 
-**Row-primitive 全域對齊(opt-in)**。機制:CSS `:has()` selector 在 row-primitive **頂層容器**(`<SidebarProvider uniformPrefix>` / 未來其他 row primitive 的 root)偵測整個子樹同時存在 `data-prefix-type="icon"` 和 `"avatar"` 後代(由 `<ItemIcon>` / `<ItemAvatar>` 自動標記)時,**全域**套用固定 prefix 槽——跨 menu / 跨 group 所有 label x 統一對齊。
+**Row-primitive 全域對齊(opt-in)**。機制:CSS `:has()` selector 在 row-primitive **頂層容器**(`<SidebarProvider uniformPrefix>` / 未來其他 row primitive 的 root)偵測**自己的列**(Sidebar = `SidebarMenuButton`,`data-sidebar="menu-button"`)裡同時存在 `data-prefix-type="icon"` 和 `"avatar"` 後代(由 `<ItemIcon>` / `<ItemAvatar>` 自動標記)時,對自己的每一列套用固定 prefix 槽——跨 menu / 跨 group 所有 label x 統一對齊。同一個容器裡別的 row primitive(例:放在 Sidebar 裡的 `TreeView`,列幾何照 `../../components/TreeView/tree-view.spec.md`「Indent」)與主內容區**不偵測、也不繼承**這個槽(BL-616)。
 
 **世界級兩派,我們把 A 設為預設、B 提供 opt-in**:
 
@@ -788,7 +792,7 @@ Label x 位置受 prefix 尺寸影響(icon 16 vs avatar 24,差 8px)。**對齊�
 - `<ItemIcon>` 渲染的 `<ItemPrefix>` 自動帶 `data-prefix-type="icon"`
 - `<ItemAvatar>` 渲染的 `<ItemPrefix>` 自動帶 `data-prefix-type="avatar"`
 - Row-primitive 頂層容器(`SidebarProvider` 的 wrapper div)**只在 `uniformPrefix={true}`(opt-in,預設 `false`)時**於 inline style 注入 `--item-mixed-prefix-slot` 候選值(= `AVATAR_SIZE.inline[size]`,20/24/24 @ sm/md/lg;`sidebar.tsx` wrapperStyle 三元式,不 opt-in 完全不注入)
-- 同一個 wrapper 用 Tailwind variant `has-[[data-prefix-type=icon]]:has-[[data-prefix-type=avatar]]:[--item-prefix-slot:var(--item-mixed-prefix-slot)]` 條件化把候選值賦給 `--item-prefix-slot`
+- 同一個 wrapper 用 Tailwind variant `has-[[data-sidebar=menu-button]_[data-prefix-type=icon]]:has-[[data-sidebar=menu-button]_[data-prefix-type=avatar]]:[&_[data-sidebar=menu-button]]:[--item-prefix-slot:var(--item-mixed-prefix-slot)]` 條件化把候選值賦給**每一顆選單列**的 `--item-prefix-slot`(寫在選單列上、不寫在 wrapper 上,所以 wrapper 底下的 TreeView 與主內容區繼承不到)
 - `<ItemPrefix>` 讀取 `--item-prefix-slot`(預設 `auto`,有值則套槽 + center),自動套用
 - **`--item-prefix-slot` 是跨元件的設定點**,登記在分類表 `../../tokens/token-registry.json`(本 pattern 的值,產品不直接寫名字,要設定就呼叫公開 helper `getUniformPrefixSlotStyle`)。寫它的有兩處:公開 helper(頭像槽 20 / 24 / 24)、SidebarProvider 混排時的 `:has()`(`../../components/DataTable/data-table-column-visibility-panel.tsx` 原本固定寫 16px = 拖曳把手 / 鎖頭的寬;0.1.0-beta.160 起它的列改用 `SortableListItem`,把手與鎖頭都是 16px,前綴槽 `auto` 就是 16,不再寫)。候選值變數 `--item-mixed-prefix-slot` 是本規格的合約變數、只有注入它的那一層讀,不登記;用本 pattern 的開頭(`../../tokens/token-system.spec.md`「命名」)。(2026-11-15 前未登記與改名的經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 

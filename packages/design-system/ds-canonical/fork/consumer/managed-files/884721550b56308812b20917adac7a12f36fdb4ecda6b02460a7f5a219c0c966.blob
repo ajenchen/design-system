@@ -14,6 +14,10 @@ Node.js version source: CI `setup-node`, the dev container image, and `scripts/c
 Netlify is pinned in its UI as the template README says). Session-start hooks never install or repair
 dependencies.
 
+If `npm run setup:all` stops on an advisory published after your release, follow the template
+`docs/04-ds-upgrade.md`, "Releases that setup no longer accepts" (the only description, including which
+advisories from 0.1.0-beta.168 on print `GOV-CONSUMER-RELEASE-ADVISORY` and let setup complete).
+
 On Claude Code on the web and Codex Cloud, use the Setup script in the template README ("Local,
 cloud, and container setup"; Codex Cloud also as its maintenance script). That section is the only
 description of it (it runs the managed `scripts/cloud-setup.sh`: exact `scripts/.node-version` Node.js,
@@ -65,7 +69,7 @@ protection, apps, secrets, and required checks are activated.
 The locked execution contract requires Node.js 22.13.0 or newer, Bash, Git, `jq`, and Python 3.
 Native Windows is unsupported; use the committed Linux devcontainer or WSL2. The host npm only
 launches the setup script and may be npm 10 or newer. All authoritative npm operations use the
-independently downloaded and lock-verified exact npm 11.19.0 runtime. Unsupported or incomplete
+independently downloaded and lock-verified exact npm 11.21.3 runtime. Unsupported or incomplete
 hosts fail before dependency installation or repository mutation.
 
 ## Provider-neutral behavior
@@ -236,7 +240,8 @@ and `docs/04-ds-upgrade.md`.
 
 `governance/a11y-debt-baseline.json` is product-owned (the template ships it empty; a missing file is the
 same as an empty one). `npm run audit:a11y` (in `Verify consumer`) reads it: each entry is one web app
-× one axe rule × the number of violating nodes. A recorded count does not block; a rule that is not
+× one axe rule (or one DS UI-geometry rule, `ui-geometry-<rule>`, measured at 1440 and 1024 px wide) × the
+number of violating nodes. A recorded count does not block; a rule that is not
 recorded, or more nodes than recorded, blocks; fewer nodes than recorded passes and prints the entries to
 shrink with `npm run audit:a11y -- --prune` (the list only shrinks). An app that could not be measured
 (`INSTRUMENT-FAIL`) blocks whatever the list says, and `--record` / `--prune` refuse to write after an
@@ -338,7 +343,16 @@ What counts as a publish and as "before", what the verification covers, and wher
 
 ## Verification boundary
 
-Use `npm run governance:check -- --hooks-off` before a PR. A local or cloud run proves deterministic
+Use `npm run verify:consumer` before a PR: it runs `governance:check` and the rest of the `Verify consumer`
+checks (typecheck, lint:imports, build, audit:a11y), listed only in that `package.json` script, which
+`audit.yml`, `.gitlab-ci.yml`, and the pre-push hook written by `setup:all` call. Without GitHub, the
+pre-push hook is the gate before a push (`git push --no-verify` skips it once and `governance:check` lists
+the pushed commit as `GOV-PRE-PUSH-001`), and a closed network without a declared Playwright browser
+mirror is listed as `GOV-A11Y-COVERAGE-001` (the browser accessibility measurement runs nowhere); both are
+warnings, not failures (docs/01-first-time-setup.md "Without GitHub"). In that declared closed network,
+`audit:a11y` without a browser prints one `沒量到:` line naming the declaration, checks only the four rules
+that need no browser, and does not fail the chain for the missing browser; every other check still fails on
+errors, and without the declaration a missing browser fails (`INSTRUMENT-FAIL`). A local or cloud run proves deterministic
 repository conformance on that host; it does not by itself prove external GitHub protection or
 provider-runtime certification. Those claims require current target-bound evidence and independent
 external readback.

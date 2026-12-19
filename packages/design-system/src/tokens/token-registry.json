@@ -942,6 +942,17 @@
       "why": "分頁高,隨密度切換:拿掉分頁就沒有意義 → 分頁的值。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名。user 2026-11-10 拍板 token 第 2 題甲:第二階段搬到主人資料夾(分五批,每批畫面零差異),第一批(試搬)2026-11-11 已搬到 components/Tabs/tabs.css,名字與值不變。2026-11-15:lg 改寫成同檔衍生值段的 var(--chrome-header-height)(依定義等於外框標頭高,兩份字面值改一份;值逐格不變,稽核 P04);h-tab-* 轉接名刪除:分頁高產品不讀,轉接名卻會隨對外彙總檔發給產品(收回不該開的口,稽核 P05)"
     },
     {
+      "match": "--tab-inset",
+      "class": "component",
+      "owner": "Tabs",
+      "home": "patterns/header-canonical/chrome-header.tsx",
+      "target": null,
+      "spec": "components/Tabs/tabs.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "why": "分頁列吃容器內距那一層的內距值:ChromeHeader / SurfaceHeader 的 tabsSlot(HEADER_TABS_SLOT_WRAPPER_CLASS)在 [data-tabs-inset] 那一層寫(= --layout-space-loose),Tabs menu 模式的捲動容器讀它把左邊推回頁首邊、內距放進捲動內容(沒設 = 0:單獨使用時沒有容器內距)—— home 是寫入端(執行期才有值,沒有預設宣告)。設計系統裡別的元件要寫它(token-system.spec.md 判斷流程第 0 題 (c));拿掉 Tabs 就沒有意義 → Tabs 的值,開頭照同主人的 --tab-。0.1.0-beta.168 BL-632 新增時叫 --tabs-inset、沒登記(合回後 CI token-creation-invariant C1 / C2 紅),同一版改名登記,值與行為不變。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
+    },
+    {
       "match": "--tag-height-",
       "class": "component",
       "owner": "Tag",
@@ -1039,6 +1050,11 @@
       "match": "--spacing",
       "class": "ignore",
       "why": "Tailwind 自己的間距單位(tailwindcss 主題宣告,設計系統不宣告它);數字間距 class(gap-2、mx-2、pr-4…)編譯出來就是 calc(var(--spacing) * N)。設計系統只在算式裡讀它,讓值跟同一處的數字 class 是同一個來源(DatePicker 區間作用端盒子撐到「gap-2 + 箭頭 mx-2」= calc(var(--spacing) * 4)、「gap-2」= calc(var(--spacing) * 2),date-picker.tsx RANGE_END_BOX_*),不是設計數值"
+    },
+    {
+      "match": "--removed-body-scroll-bar-size",
+      "class": "ignore",
+      "why": "react-remove-scroll-bar(Radix 浮層鎖捲動時用的第三方套件)的變數:鎖上時它寫 body[data-scroll-locked] { --removed-body-scroll-bar-size: <捲軸寬>px },名字與意思都是套件的,不是設計數值。設計系統只在 styles/base.css 的 :root 宣告平常值 0px(2026-12-16,BL-481),讓捲軸不佔寬時鎖上 / 解鎖不改會繼承的值、不讓整頁每個元素重算樣式;量測與理由住 components/Dialog/dialog.spec.md「效能」,閘 scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs 驗一般 modal 鎖上時 body 與根元素的值相同。設計系統沒有人讀它;讀它的人照套件說明自己給預設值,不當設計系統的 token 讀寫"
     }
   ],
   "known": {

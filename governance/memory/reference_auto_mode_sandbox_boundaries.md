@@ -57,6 +57,7 @@ originSessionId: 1920833e-4609-44e2-b985-811901d75155
 | 症狀 | 解(已在 repo) |
 |---|---|
 | gh 說 token invalid | gh 讀自己過期的 OAuth;canonical 憑證 = `~/.config/qijenchen-governance/github-token`,orchestrator 已自動讀取(`release-orchestrator.mjs` governanceGhEnv) |
+| 重跑 CI(`rerun-failed-jobs`)回 403「Resource not accessible by personal access token」 | 發版用的 `github-token` 本來就沒有 Actions 寫入權限,也不該為此放大;重跑專用憑證 = `~/.config/qijenchen-governance/github-actions-rerun-token.txt`(user 2026-12-04 建,只開這個 repo 的 Actions: Read and write;`release-orchestrator.mjs` `ACTIONS_RERUN_TOKEN_PATH`)。`release:auto` 遇到沒有裁決的紅(安裝失敗 / 取消 / 逾時)會自己用它重跑一次並等 —— PR 階段 `planPullRequestCiRerun`(BL-585)、合併後 main `planProtectedMainCiRerun`(BL-121);儀器失效由 `ci-instrument-rerun.yml` 重跑。協調者不自己按重跑、不請 user 改 token 權限:先照 M36(b′) 第 1 問查 canonical credential reference;真正交 user 的邊界只照 `AGENTS.md#canonical-decision-authority`(2026-12-16 PR #199 錨例) |
 | `gh auth status` 失敗 | 帳號級體檢誤殺 repo-scoped token;orchestrator 已改 target-bound(`gh api repos/<repo>`) |
 | gh TLS 憑證錯(Go/OSStatus) | sandbox 代理憑證 Go 不信、curl 信;orchestrator 內建 gh→curl shim(九形狀:api[--input -]/release view/run list/run watch/pr view/pr list/pr checks/pr create/pr merge) |
 | npm CLI 網路不通 | curl 直讀 `registry.npmjs.org`(orchestrator npmPackageReadback 已內建;手查同法) |

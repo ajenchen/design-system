@@ -24,6 +24,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { GIT_OUTPUT_MAX_BYTES } from '../../../lib/git-output-cap.mjs'
 import { renderGeneratedOutputIgnore } from '../../../lib/governance-protected-roots.mjs'
 import { developerHomePathViolations, generatedOutputIgnoreViolations, MAX_DIRECT_FILES, POSIX_USER_HOME, topLevelPurposesFromAreas, validateFutureReservedEntries, WINDOWS_USER_HOME } from '../../../gates/static/repository-hygiene-invariant.mjs'
 
@@ -97,7 +98,10 @@ const authorityProfile = {
   ...policy.profiles.authority,
   topLevelPurposes: topLevelPurposesFromAreas(JSON.parse(readFileSync('infra/governance/protected-root-classification.json', 'utf8')).repositoryAreas),
 }
-const authorityInventory = spawnSync('git', ['ls-files'], { encoding: 'utf8' }).stdout.split('\n').filter(Boolean)
+// 整個 repo 的檔案清單(約 345 KB、隨檔數長):共用緩衝上限 —— 預設 1 MiB 一超過,spawnSync 的 stdout 只剩前 1 MiB、清單靜默變短
+const authorityList = spawnSync('git', ['ls-files'], { encoding: 'utf8', maxBuffer: GIT_OUTPUT_MAX_BYTES })
+if (authorityList.error || authorityList.status !== 0) throw new Error(`git ls-files 失敗:${authorityList.error?.message ?? authorityList.stderr}`)
+const authorityInventory = authorityList.stdout.split('\n').filter(Boolean)
 const validationInput = {
   profileName: 'authority',
   inventoryPaths: authorityInventory,
@@ -143,6 +147,11 @@ for (const [label, text, red] of [
   // 對照:前面接路徑字元 = 別的路徑的一段;按鍵寫法「↑↓/Home/End」不是家目錄(POSIX 段大小寫照實)
   ['前面接路徑字元(別的路徑的一段)', `vendor${home(someone)}`, false],
   ['按鍵寫法 ↑↓/Home/End', '單 tab stop + ↑↓/Home/End = spec', false],
+  // 家目錄換成 ~ 之後仍帶身分的兩種寫法(0.1.0-beta.168;ledger 留了 189 處信箱)
+  ['雲端硬碟資料夾名帶信箱', `"~/Library/${['CloudStorage', 'GoogleDrive-'].join('/')}${someone}@example.com/proj/CLAUDE.md"`, true],
+  ['雲端硬碟資料夾名用佔位 <信箱>', `"~/Library/${['CloudStorage', 'GoogleDrive-'].join('/')}<信箱>/proj/CLAUDE.md"`, false],
+  ['Claude 專案資料夾名帶帳號', `"~/.claude/projects/${['', 'Users', someone, 'Library'].join('-')}-proj/memory/MEMORY.md"`, true],
+  ['Claude 專案資料夾名用佔位', '"~/.claude/projects/<專案>/memory/MEMORY.md"', false],
 ]) {
   const got = homeCase(text)
   if ((got.violations.length > 0) !== red) throw new Error(`R10 判定表「${label}」應${red ? '紅' : '綠'},實得 ${JSON.stringify(got.violations)}(${text})`)

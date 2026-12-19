@@ -217,9 +217,9 @@ export const RepoCard: Story = {
             style={{ width: 320 }}
           >
             <div className="flex flex-col gap-[var(--layout-space-tight)]">
-              {/* 40px 圖示方塊 > 24px 閾值 → item-anatomy「Card header 大 prefix 對齊」(同 ProfileCard 標頭):
+              {/* 40px 圖示方塊比兩行字高(名字 body 一行 21 + 間距 2 + 說明 caption 一行 15.6 = 38.6)→ item-anatomy「前綴比兩行字高:字對前綴置中」(同 ProfileCard 頭像那一列):
                   文字欄 justify-center + minHeight = 圖示高;標題 ↔ 說明的 2px 由 ItemContent 擁有 */}
-              {/* @layout-space-magic-ok: 卡片標頭 大 prefix ↔ 文字欄 12px = item-anatomy.spec.md:319 card header 模式的規格寫法(layoutSpace.spec.md:272 micro) */}
+              {/* @layout-space-magic-ok: 比兩行字高的前綴 ↔ 文字欄 12px = item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」的規格寫法(layoutSpace.spec.md:272 micro) */}
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 shrink-0 rounded-md bg-primary-subtle grid place-content-center text-primary">
                   <FolderGit2 size={18} />
@@ -242,7 +242,8 @@ export const RepoCard: Story = {
                 <span>· 8 contributors</span>
               </div>
               <div>
-                <Button variant="tertiary" onClick={() => toast({ title: '已複製 clone 網址' })}>
+                {/* 卡片裡的按鈕 sm(overlay-chrome-sizing.spec.md「Size canonical」HoverCard 列;HoverCard 不自動給,照表寫) */}
+                <Button variant="tertiary" size="sm" onClick={() => toast({ title: '已複製 clone 網址' })}>
                   複製 clone 網址
                 </Button>
               </div>

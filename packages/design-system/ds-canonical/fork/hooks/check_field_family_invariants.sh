@@ -205,8 +205,16 @@ case "$FILE_PATH" in
     if printf '%s\n' "$A2_HEADER_SOURCE" | awk -v re="$A2_MARK_AWK" 'NR <= 5 && $0 ~ re && $0 ~ /^[[:space:]]*(\/\/|\/\*|\*)/ { found = 1 } END { exit(found ? 0 : 1) }'; then
       A2_HEADER_ALLOW=1
     fi
-    if [ "$A2_HEADER_ALLOW" = 0 ] && grep -q '<FieldControlGroup' <<<"$NEW_CONTENT"; then
-      SUSPECT=$(printf '%s' "$NEW_CONTENT" | awk -v re="$A2_MARK_AWK" '
+    # 行號要對得上檔案(0.1.0-beta.168 eng32h 修正輪,與 check_pattern_invariants.sh C.6、check_story_determinism.sh 同族):
+    # NEW_CONTENT 把 content、new_string、edits 接在一起,消費端 CI 重播的 payload 三欄是同一份整檔(fork/consumer/governance-check.mjs),
+    # 照接起來的位置算會報 3 個行號、2 個在檔尾之後。A.2 只取一份:有 content 用 content,否則 new_string,否則 edits 的 new_string。
+    A2_SRC=$(printf '%s' "$INPUT" | jq -r '
+      if ((.tool_input.content // "") | length) > 0 then .tool_input.content
+      elif ((.tool_input.new_string // "") | length) > 0 then .tool_input.new_string
+      else ([.tool_input.edits[]? | .new_string // ""] | join("\n")) end
+    ' 2>/dev/null) || governance_hook_integrity_fail 'field family A.2 content extraction failed'
+    if [ "$A2_HEADER_ALLOW" = 0 ] && grep -q '<FieldControlGroup' <<<"$A2_SRC"; then
+      SUSPECT=$(printf '%s' "$A2_SRC" | awk -v re="$A2_MARK_AWK" '
         /<FieldControlGroup/ { inFCG=1; prev=$0; next }
         /<\/FieldControlGroup>/ { inFCG=0; prev=$0; next }
         inFCG && /^[[:space:]]*<(div|span)[[:space:]>]/ {

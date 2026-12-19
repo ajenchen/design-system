@@ -26,6 +26,7 @@ import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
@@ -36,7 +37,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { ARROW_BUTTON_WIDTH,
+import { ARROW_BUTTON_WIDTH_CSS,
   useScrollEdges,
   useScrollByPage,
   useRevealSelected,
@@ -56,7 +57,9 @@ import type {
 import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
+import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
+import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
 
 /**
  * FileViewer — 可延伸的網頁檔案 preview shell(modal fullscreen)
@@ -255,7 +258,10 @@ const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels })
           — Input body 可自由打字(chevron 是 Input 內部 element,body 區域 click 不觸發 menu)
           — Chevron 是 inline action,同時是 DropdownMenuTrigger → menu 精確 anchor 在 chevron 下方
           — 靠 Radix asChild + ItemInlineActionButton:視覺是 Input + endAction,行為是 chevron-as-trigger
-          — 完全對齊 user 2026-04-21「應該只有inline aciton 可以觸發選單才對,然後選單要按原則對齊inline action」 */}
+          — 完全對齊 user 2026-04-21「應該只有inline aciton 可以觸發選單才對,然後選單要按原則對齊inline action」
+          — 0.1.0-beta.168:寫法 = 公開的 slot 框內小鈕寫法(inline-action.spec.md「Escape hatch」規則):不傳 size(Input 把 endSlot 包在
+            RowSizeProvider 裡,跟 Input size="sm" 同一檔);補提示(inline-action.spec.md「實作要求」必須有 Tooltip;旁邊 − / + 是 Button iconOnly,本來就有),
+            TooltipTrigger 放最內側(放外側它的 data-state 蓋掉選單開著的 data-state,lib/toggle-under-tooltip.tsx 檔頭;同 TreeView 補的 ⋯) */}
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         {/* maxLength 限縮(2026-07-09 user 要求:找合理最大值避免無限輸入(轉述)):跟內容寬(width="hug")下輸入框寬度隨字數長,
             無上限則可無限打字撐爆 toolbar。max 合法值「400%」= 4 字(對齊 ZOOM_PRESETS / ImageRenderer MAX_SCALE 400;
@@ -278,14 +284,18 @@ const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels })
           }}
           className="text-center tabular-nums"
           endSlot={
-            <DropdownMenuTrigger asChild>
-              <ItemInlineActionButton
-                icon={ChevronDown}
-                aria-label={labels.zoomMenu}
-                size="sm"
-                overlayTrigger
-              />
-            </DropdownMenuTrigger>
+            <Tooltip>
+              <DropdownMenuTrigger asChild>
+                <TooltipTrigger asChild>
+                  <ItemInlineActionButton
+                    icon={ChevronDown}
+                    aria-label={labels.zoomMenu}
+                    overlayTrigger
+                  />
+                </TooltipTrigger>
+              </DropdownMenuTrigger>
+              <TooltipContent>{labels.zoomMenu}</TooltipContent>
+            </Tooltip>
           }
         />
         {/* data-theme="dark":DropdownMenuContent 走 Portal 到 document body 外,
@@ -386,7 +396,7 @@ const Toolbar: React.FC<ToolbarProps> = ({
         // FileViewer 整體是 overlay,chrome 屬其 raised surface(同 DropdownMenuContent line 244)。
         // 不用 bg-surface(dark = white α8 半透明,outer 透明時失去 backdrop 洗白)。
         // 不用 bg-canvas(那是「頁面最底層」semantic,chrome 不是 page)。
-        // ChromeHeader 自帶 flex/items-center/gap-2/shrink-0/h-chrome-header-height/border-b/px-loose
+        // ChromeHeader 自帶 flex/items-center/gap-2/shrink-0/h-chrome-header-height/border-b/pt-px/px-loose
         'bg-surface-raised',
       )}
     >
@@ -604,14 +614,14 @@ const THUMB_SIZE = 64 // px, 固定
 const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, labels }: FilmstripProps) {
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
-  const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: ARROW_BUTTON_WIDTH })  // 2026-07-04:消 SSOT 硬寫(spec 禁止重新定義 ARROW_BUTTON_WIDTH)
+  const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS })  // 箭頭實際寬(跟著密度;horizontal-overflow 單一來源,2026-12-17 起不再寫死 32)
 
   // 目前那張(aria-current)置中:切換檔案(點縮圖 / ← → / 程式改 index)、Tab 鍵焦點、縮放視窗 —— 同一個 primitive
   //(horizontal-overflow.spec.md「選到就露出來」,對齊 B;2026-11-11 前這裡自己寫一份 scrollIntoView,只看 activeIndex)
   useRevealSelected(scrollRef, {
     itemSelector: '[data-thumb-index]',
     selectedAttribute: { name: 'aria-current', value: 'true' },
-    reserveArrowWidth: ARROW_BUTTON_WIDTH,
+    reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS,
   })
 
   return (
@@ -619,8 +629,9 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
       className={cn(
         // Chrome — bg-surface-raised 同 Toolbar / InfoPanel(token semantic「遮蓋型浮層」)
         'relative shrink-0 h-24 bg-surface-raised border-t border-divider',
+        // 左右 loose 不放這一層:捲動區、箭頭(left-0 / right-0)與淡出遮罩都要貼縮圖列左右邊,loose 放進捲動內容(下面的內層群組),
+        // 縮圖捲到一半時一路到邊才被切,捲到最左 / 最右才露出 loose(scroll-area.spec.md「捲動區撐到邊界」,BL-632)
         'flex items-center',
-        'px-[var(--layout-space-loose)]',
       )}
     >
       {canScroll && !atStart && (
@@ -649,7 +660,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
         <div
           role="group"
           aria-label={labels.filmstripLabel}
-          className="flex items-center gap-[var(--layout-space-tight)] mx-auto shrink-0"
+          className="flex items-center gap-[var(--layout-space-tight)] mx-auto shrink-0 px-[var(--layout-space-loose)]"
         >
         {files.map((file, i) => {
           const active = i === activeIndex
@@ -676,6 +687,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
                 //   縱向**不是**理由 —— 縮圖列 `h-full py-2 items-center`,縮圖上下各有 15.5px,往外的 4px 放得下。
                 //   真正的理由是**橫向捲到邊**:視窗窄到膠卷溢出時(實測 420px 寬:scrollWidth 444 > clientWidth 388),
                 //   貼在左緣(或右緣)那張的淨空是 **0.00px**,往外的 4px 會被 `overflow-x-auto`(:605)切掉;
+                //   (BL-632 起左右 loose 在捲動內容裡:捲到最左 / 最右時邊上那張離邊一份 loose,捲到一半時貼邊那張照樣被切;往內畫維持不變,本項不改焦點外觀)
                 //   邊緣另有 48px 漸層遮罩會再淡掉一截。依 focus-canonical「問題二」規格允許的位置裡有貼邊的 → 整個元件往內。
                 // 不可寫 `outline-none`(它把 --tw-outline-style 設成 none,會讓下面三條靜默失效,
                 // 見 steps.tsx 同款事故)。
@@ -1147,6 +1159,8 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
             才語意一致。同 DropdownMenuContent Portal 處理(line 245)。 */}
         {/* @theme-boundary-ok: 遮罩沒有文字,data-theme 只讓 --overlay 解析成深色 */}
         <DialogPrimitive.Overlay
+          // 遮罩擋外部指標,畫在遮罩上面的(Toast、使用端疊在遮罩上的元素)照常可點,同 DialogOverlay(lib/overlay-modal-mask.ts;2026-12-16 BL-481)
+          {...modalMaskProps}
           data-theme="dark"
           className={cn(
             'fixed inset-0 z-50 bg-overlay',
@@ -1161,6 +1175,8 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
           // (lib/overlay-description.ts;獨立驗證 OV-15)。consumer 自己傳了就照 consumer 的(下方 {...props} 蓋過)
           aria-describedby={undefined}
           {...props}
+          // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。並存走上方 coexistGuards
+          {...(isModal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : {})}
           tabIndex={-1}
           className={cn(
             // Edge-to-edge fullscreen,無 inset / 無 radius(與一般 Dialog 差別的所在)
@@ -1190,7 +1206,9 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
               (對齊 Apple Photos / Drive lightbox 派 — chrome opaque vs mask 半透明,
               清楚區分 backdrop click 區 vs 互動區)。
               **不**用 bg-surface — dark mode `--surface = white α8` 半透明,outer 透明時
-              無 dark backdrop 撐 → 視覺洗白。 */}
+              無 dark backdrop 撐 → 視覺洗白。
+              外面區域(PopoverBody / PopoverFooter)給的預設尺寸不往檢視器裡傳(field-context.ts FieldSurfaceSizeBoundary)。 */}
+          <FieldSurfaceSizeBoundary>
           <div
             data-theme="dark"
             className="w-full h-full flex flex-col text-foreground"
@@ -1320,6 +1338,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
               />
             )}
           </div>
+          </FieldSurfaceSizeBoundary>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

@@ -25,8 +25,11 @@
 //
 // git 執行器可注入(呼叫端的測試用假 git):`(args) => ({ ok, stdout, stderr? })`。不給就在 root 用 spawnSync 跑真的 git。
 // 只用 node 內建模組(defense-health.mjs 會 import 這支;hook 測試照抄靜態 import 鏈到沒有 node_modules 的暫存夾跑)。
+//
+// 讀 repo 內容的 git 緩衝上限 GIT_OUTPUT_MAX_BYTES 住 scripts/lib/git-output-cap.mjs(只放常數,淺簽出的 job 也能 import;理由見該檔檔頭)。
 
 import { spawnSync } from 'node:child_process'
+import { GIT_OUTPUT_MAX_BYTES } from './git-output-cap.mjs'
 
 export class GitPathAtRevError extends Error {
   constructor(message) {
@@ -35,10 +38,10 @@ export class GitPathAtRevError extends Error {
   }
 }
 
-/** 在 root 跑真的 git,回 { ok, stdout, stderr }(不丟錯) */
+/** 在 root 跑真的 git,回 { ok, stdout, stderr }(不丟錯;緩衝上限 = GIT_OUTPUT_MAX_BYTES) */
 export function spawnGitRunner(root = process.cwd()) {
   return (args) => {
-    const r = spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
+    const r = spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: GIT_OUTPUT_MAX_BYTES })
     return { ok: !r.error && r.status === 0, stdout: r.stdout ?? '', stderr: String(r.stderr || r.error?.message || '').trim() }
   }
 }

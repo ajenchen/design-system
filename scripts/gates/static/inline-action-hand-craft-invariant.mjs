@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Inline action 共用元件 「**Host 走宣告式 API**(`inlineActions?: InlineActionConfig[]` / `endAction?: InlineActionConfig` prop)— 不自刻 button JSX。」 sha:fb305f2fad61
+ * @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Inline action 共用元件 「**Host 走宣告式 API**(`inlineActions?: InlineActionConfig[]` / `endAction?: InlineActionConfig | InlineActionConfig[]` prop)— 不自刻 button JSX。」 sha:f2ecc08d860c
+ * @implements-reviewed 2026-12-18: 這段改了三處 ——「`endAction?: InlineActionConfig | InlineActionConfig[]` prop」(Field 收一顆或陣列)、「`ItemInlineAction` / `ItemInlineActionButton` 自 0.1.0-beta.168 起公開(root 入口匯出)」、「用途只有一個:使用端在宿主 slot 裡畫框內小鈕」;本閘判的是宿主子樹裡手刻的圖示鈕,宣告式陣列與公開零件都不是手刻(--selftest 7 種合法寫法 0 筆照舊),判定不用改
  * @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Dismiss canonical 「自刻 `<button><X /></button>` — 繞過 `ItemInlineAction` / Button `dismiss` 的 a11y + 尺寸自動化」 sha:2b54525e04c4
  * @gate-contract
  *   保證: DS 原始碼(packages/design-system/src/**\/*.tsx,含 stories)裡沒有「手刻的行內動作鈕」——
@@ -14,7 +15,7 @@
  *       過期的允許清單條目必須紅;primitive 自己那顆 <button>(item-anatomy.tsx)在解除排除後必須被抓到(證明偵測看得到它守護的形狀)。
  *   綠: 現行 DS 原始碼 0 筆違規;selftest 的合法寫法(`ItemInlineActionButton`、工具列裡的 `<Button iconOnly>`、
  *        `SidebarMenuButton asChild` 包的整列 <button>、帶文字的 <button>、`rowActions` / `inlineActionsSlot` 這種
- *        以屬性傳入的 Button(spec「Escape hatch」段的逃生口)、DataTable rowActions)必須 0 筆;
+ *        以屬性傳入的內容(本閘不往屬性裡看;slot 裡放什麼由 spec「Escape hatch」規則管)、DataTable rowActions)必須 0 筆;
  *        掃到 0 個檔或 0 顆按鈕 = 儀器失效(紅),不讀成通過;純靜態分析、不讀時間也不開瀏覽器,重複跑結果相同。
  */
 // ═══════════════════════════════════════════════════════════════════════════
@@ -25,7 +26,9 @@
 //   「Inline action 共用元件」段「Host 走宣告式 API(inlineActions / endAction prop)— 不自刻 button JSX」
 //   「Dismiss canonical — X close only」›「❌ 禁止」「自刻 `<button><X /></button>` — 繞過 ItemInlineAction / Button dismiss 的 a11y + 尺寸自動化」
 //   「Real case 表(所有 DS 用法一覽)」(哪些宿主是 Inline Action、哪些是 Button)/「Same-row consistency rule(防混用)」同列不得混用
-//   「Escape hatch — config 表達不出時的 10% case」app-code 需要視覺一致的行內動作鈕時可用 `<Button iconOnly variant="text" />` **經宿主的 slot 傳入**(逃生口)
+//   「Escape hatch — config 表達不出時的 10% case」宿主 slot 是逃生口;slot 裡的框內小鈕用公開的 ItemInlineAction / ItemInlineActionButton、
+//   `Button` 不放進框內 / 列內 slot(2026-12-18 改寫;之前那段寫「可用 `<Button iconOnly variant="text" />` 經宿主的 slot 傳入」,長相其實不同一套,
+//   workspace 0.1.0-beta.162 尋找列回報)。本閘不往屬性裡看,slot 內容不在判定範圍(見下方 (B))
 // 尺寸 / 命中區的 owner:`ds-canonical/references/hit-area-canonical.md`(滑過底色的形狀 ≡ 命中區;TreeItem 列 18 / lg 22)。
 //
 // 為什麼需要(2026-09-24 → 09-27,待辦總帳 N22):TreeView 的展開箭頭 2026-09-26 之前是一顆手刻的 16×16 `<button>`
@@ -41,7 +44,7 @@
 //       實測 2026-09-27:全 DS 只有 2 顆命中,兩顆都有 spec 明文(ALLOWLIST)。
 //   (B) icon-only 的 `<Button>`(有 `iconOnly`,或沒有子節點但有 startIcon / endIcon)或 (A) 形狀的原生鈕,
 //       往上找祖先 JSX 元素碰到 ROW_HOSTS 之一 —— 這些宿主的行內動作在 spec 是宣告式 API 或內建 primitive。
-//       走到 JSX 屬性就停(以 prop 傳入的是 spec「Escape hatch」段的逃生口,不算子樹);宿主 `asChild` 直接包的那顆不算(那是整列本身)。
+//       走到 JSX 屬性就停(以 prop 傳入的是 spec「Escape hatch」段的逃生口,不算子樹;slot 裡放什麼由該段規則管,本閘不判);宿主 `asChild` 直接包的那顆不算(那是整列本身)。
 //       為何零誤判:ROW_HOSTS 只放 spec Real case 表明寫「Inline Action」的宿主;DataTable rowActions / FileItem actions /
 //       對話框 header actions 這些 spec 明寫「Button」的位置**不在**清單裡。實測 2026-09-27:0 筆。
 //   (C) ALLOWLIST 每筆 `file#icon` 必須對得到至少一筆命中;對不到 = 豁免對象已經不存在 → 紅(過期豁免比沉默貴,M37)。

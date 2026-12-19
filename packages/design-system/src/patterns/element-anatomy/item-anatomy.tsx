@@ -20,6 +20,8 @@ import { ICON_SIZE, type RowSize } from "@/design-system/tokens/uiSize/icon-size
 // 對齊 inline-action.spec.md「API 設計」節。
 //
 // Canonical 實作:`ItemInlineAction`(本檔內)。
+// 宿主收一顆或多顆:Row 家族 `inlineActions?: InlineActionConfig[]`、Field 家族 `endAction?: InlineActionConfig | InlineActionConfig[]`
+//(inline-action.spec.md「Escape hatch」host 表;多顆照「多個 Inline Action 並排」gap-2,陣列順序 = 畫面左到右)。
 export interface InlineActionConfig {
   icon: LucideIcon
   /** aria-label,同時作為 tooltip 來源 */
@@ -29,6 +31,24 @@ export interface InlineActionConfig {
    * 「點外面關閉」會失效);父層不想接到這一下,由父層自己略過(`lib/pointer-press.ts` `pressLandedOnInner`,例:`FIELD_TRIGGER_OWN_CLICK`)。
    */
   onClick: (e?: React.MouseEvent<HTMLButtonElement>) => void
+  /**
+   * 這一顆暫時不能按(宿主仍可用;例:尋找列沒有相符結果時的「上一筆 / 下一筆」)。
+   * 長相照 inline-action.spec.md「互動狀態」表「自身停用」列(圖示 `text-fg-disabled`、游標 not-allowed、滑過 / 按住不變色不出底色,M24 停用 > 弱化);
+   * 走原生 `disabled`(Tab 跳過;滑過仍出提示,同 Button 沒給停用原因的原生停用)。
+   * 宿主停用 / 唯讀時整組本來就不渲染,與這個欄位無關。
+   */
+  disabled?: boolean
+}
+
+/**
+ * @internal 宿主把 `endAction` / `inlineActions` 收成一份清單(一顆或多顆同一套畫法;沒傳 = 空)。
+ * Field 家族的 Input / NumberInput 共用(inline-action.spec.md「Escape hatch」host 表)。
+ */
+export function inlineActionList(
+  action: InlineActionConfig | readonly InlineActionConfig[] | null | undefined,
+): readonly InlineActionConfig[] {
+  if (action == null) return []
+  return Array.isArray(action) ? action : [action as InlineActionConfig]
 }
 
 /**
@@ -104,7 +124,7 @@ export function blockAvatarSize(text: RowTextKind, size: RowSize): number {
  *
  * 用法:Row-primitive 頂層容器(例如 `<SidebarProvider uniformPrefix>` 的 wrapper)
  * 把這個 style 套在 `style` prop 上(預先放在 `--item-mixed-prefix-slot` 候選位置,
- * 由外層 CSS `:has()` 條件化套到 `--item-prefix-slot`),子樹內所有 `<ItemPrefix>` /
+ * 由外層 CSS `:has()` 條件化套到自己每一列的 `--item-prefix-slot`,Sidebar 只套選單列),那些列裡的 `<ItemPrefix>` /
  * `<ItemIcon>` / `<ItemAvatar>` 會自動用固定寬槽對齊。
  *
  * 槽寬 = `AVATAR_SIZE.inline[size]`(20/24/24 @ sm/md/lg)——以最大的 inline
@@ -192,12 +212,12 @@ const PREFIX_BLOCK_FORMULA = {
 } as const
 
 // 以 slot 零件組的列自動選:同一列裡排在後面的兄弟 `<ItemContent>` 有說明時,在自己身上標 `data-item-desc="<mode>[-lg]"`
-//(見 ItemContent);對齊容器用 `:has(~ …)` 看到哪一種就用哪一條。沒看到(沒有說明、或後面不是 ItemContent)= `h-[1lh]`。
+//(見 ItemContent);對齊容器用 `:has(~ …)` 看到哪一種就用哪一條(把格子的錨線從一行換成文字塊高)。沒看到(沒有說明、或後面不是 ItemContent)
+// = 格子本身的一行(套用處另掛 `line-slot`,styles/base.css;這份只寫條件,不另寫一行高)。
 // 用 `:has()` 不用 JS:prefix 與內容是兄弟、列由 consumer 自己組,沒有共同的元件可以傳 context;改成掛上後量 DOM,
 // 首繪會先錯一次、說明動態出現 / 消失還要另外盯 —— CSS 每一幀照當下的 DOM 算(DS 已用 `:has()`:Sidebar uniformPrefix)。
 const PREFIX_BLOCK_AUTO = [
   ...Object.values(PREFIX_BLOCK_FORMULA),
-  "h-[1lh]",
   "[&:has(~[data-item-desc=scanning])]:h-[var(--item-prefix-block-scanning)]",
   "[&:has(~[data-item-desc=scanning-lg])]:h-[var(--item-prefix-block-scanning-lg)]",
   "[&:has(~[data-item-desc=reading])]:h-[var(--item-prefix-block-reading)]",
@@ -212,7 +232,6 @@ const PREFIX_BLOCK_AUTO = [
 // 三者是兄弟(前綴 → 內容 → 列尾),用兄弟選擇器判;不用 JS 的理由同 PREFIX_BLOCK_AUTO。
 const ROW_END_FOLLOW_PREFIX = [
   ...Object.values(PREFIX_BLOCK_FORMULA),
-  "h-[1lh]",
   "[[data-prefix-align=block]~[data-item-desc=scanning]~&]:h-[var(--item-prefix-block-scanning)]",
   "[[data-prefix-align=block]~[data-item-desc=scanning-lg]~&]:h-[var(--item-prefix-block-scanning-lg)]",
   "[[data-prefix-align=block]~[data-item-desc=reading]~&]:h-[var(--item-prefix-block-reading)]",
@@ -327,8 +346,9 @@ export const ItemPrefix = React.forwardRef<
     // 同一列的列尾(`<ItemSuffix>`)靠它知道前綴是大的,跟著對同一條線(ROW_END_FOLLOW_PREFIX)
     data-prefix-align={align === "block" ? "block" : undefined}
     className={cn(
-      align === "block" ? PREFIX_BLOCK_AUTO : "h-[1lh]",
-      "shrink-0 flex items-center",
+      // 一行高格子(styles/base.css `line-slot`,element-anatomy.spec.md「第一行中線」);block = 有說明時錨線換成文字塊高
+      "line-slot shrink-0",
+      align === "block" && PREFIX_BLOCK_AUTO,
       // Uniform prefix slot:讀取 `--item-prefix-slot` CSS variable,
       // fallback `auto`(= 預設行為,不佔額外寬度、不 center)。
       // Row-primitive 頂層容器(例如 `<SidebarProvider uniformPrefix>` 的 wrapper)
@@ -372,11 +392,12 @@ ItemPrefix.displayName = "ItemPrefix"
  */
 // code-quality-allow: long-function — cva variant/styles table — 拆 fn 會失去 type inference + 跨 fn 傳 config 反而難讀
 export const itemPrefixAlignVariants = cva(
-  "flex items-center gap-2 shrink-0",
+  // 一行高格子(styles/base.css `line-slot`);block 變體把錨線換成文字塊高(後寫的單一屬性 h-* 蓋過格子的一行高)
+  "line-slot gap-2 shrink-0",
   {
     variants: {
       align: {
-        inline: "h-[1lh]",
+        inline: "",
         // block-sm / block-md:scanning mode(body + caption 組合,desc 12px × 1.3 = 15.6px)
         "block-sm": [PREFIX_BLOCK_FORMULA.scanning, "h-[var(--item-prefix-block-scanning)]"],
         "block-md": [PREFIX_BLOCK_FORMULA.scanning, "h-[var(--item-prefix-block-scanning)]"],
@@ -584,8 +605,8 @@ export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivEleme
   rowPaddingEnd?: string
 }
 
-// 名字後面 / 行尾的小盒:一行高、不縮、裡面的東西對那一行的中線;比一行高的東西(24 的鈕)溢出、不撐高那一行
-const LINE_SLOT_BOX = "h-[1lh] shrink-0 flex items-center gap-2"
+// 名字後面 / 行尾的小盒:一行高格子(styles/base.css `line-slot`)+ 不縮 + 槽距;比一行高的東西(24 的鈕)溢出、不撐高那一行
+const LINE_SLOT_BOX = "line-slot shrink-0 gap-2"
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
@@ -975,7 +996,7 @@ ItemAvatar.displayName = "ItemAvatar"
 //
 // 接受任何 button props 並 spread(讓 Radix Slot 可以 merge onClick / data-state 等)
 
-/** @internal — ItemInlineActionButton 的 props;隨其元件走子路徑 @qijenchen/design-system/patterns/element-anatomy、不進 root barrel(包裝後可用,見 ItemInlineActionButton)。 */
+/** `ItemInlineActionButton` 的 props(公開,隨元件一起;見 ItemInlineActionButton)。 */
 export interface ItemInlineActionButtonProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
   /** Lucide icon 元件 */
@@ -988,7 +1009,8 @@ export interface ItemInlineActionButtonProps
    *
    * 使用時機:
    * - Row primitive 子樹(Sidebar / TreeView / SelectMenu / DropdownMenu)→ **不傳**,吃 context
-   * - Field / Tag(自有 size 系統,沒包 RowSizeProvider)→ **必傳** `size={hostSize}`
+   * - 放進 Input / NumberInput 的 `endSlot` → **不傳**:宿主把 slot 包在 `RowSizeProvider value={欄位尺寸}` 裡(0.1.0-beta.168)
+   * - 宿主自己畫的 Field / Tag inline action(自有 size 系統,那一處沒包 RowSizeProvider)→ **必傳** `size={hostSize}`
    */
   size?: RowSize
   /**
@@ -1020,7 +1042,14 @@ export interface ItemInlineActionButtonProps
   overlayTrigger?: boolean
 }
 
-/** @internal — L3 inline-action primitive;不進 root barrel,DS 內經 MenuItem/Row endActions 消費;產品經子路徑 @qijenchen/design-system/patterns/element-anatomy 包裝成自己的元件後可用(ds-canonical/rules/ui-development.md「Root barrel front-door 排除」;inline-action.spec.md「Escape hatch — config 表達不出時的 10% case」)。 */
+/**
+ * 框內小鈕(Inline Action)的底層按鈕 —— 公開(0.1.0-beta.168):宿主 slot 裡要接 Radix `asChild` 的那一顆用它
+ *(選單 / 浮層觸發:`<DropdownMenuTrigger asChild><ItemInlineActionButton icon={ChevronDown} aria-label="…" overlayTrigger /></DropdownMenuTrigger>`)。
+ * 放在宿主 slot 裡(Input / NumberInput `endSlot`、TreeItem / SidebarMenuButton `inlineActionsSlot`)尺寸自動跟宿主(宿主給 RowSizeProvider),不傳 `size`;
+ * 根是 `<button>`、沒有提示 —— 提示由使用端包,TooltipTrigger 放最內側(inline-action.spec.md「Escape hatch」規則;同 TreeView 補的 ⋯)。
+ * 不接 asChild 的一般框內小鈕用宿主的宣告式 API(`endAction` / `inlineActions`)或 `ItemInlineAction`。
+ * 不要拿它當宿主外的獨立按鈕(那是 Button iconOnly,inline-action.spec.md「Predicate:Inline Action vs Button iconOnly」)。
+ */
 export const ItemInlineActionButton = React.forwardRef<
   HTMLButtonElement,
   ItemInlineActionButtonProps
@@ -1059,7 +1088,7 @@ export const ItemInlineActionButton = React.forwardRef<
         // 不應 leak 視覺 lock。詳 inline-action.spec.md「Overlay trigger canonical」)
         overlayTrigger && "data-[state=open]:text-fg-secondary",
         // 2026-09-07:刪掉本地 focus-visible:outline-2 + outline-ring —— 與全域
-      // styles/base.css:62-65 逐字等價(同 2px、同 --ring、offset 也吃全域的 2px),
+      // styles/base.css 全域 `:focus-visible` 逐字等價(同 2px、同 --ring、offset 也吃全域的 2px),
       // 且本區塊無 outline-none,全域本來就生效。刪除為零視覺變化。
         className
       )}
@@ -1109,14 +1138,18 @@ ItemInlineActionButton.displayName = "ItemInlineActionButton"
 // 需要接 Radix asChild(例如 collapsible trigger)時改用 `ItemInlineActionButton`,
 // 那層沒有 Tooltip 包裝,Root 就是 button,可直接塞進 Radix Slot。
 
-/** @internal — ItemInlineAction 的 props;隨其元件走子路徑 @qijenchen/design-system/patterns/element-anatomy、不進 root barrel(包裝後可用,見 ItemInlineAction)。 */
+/** `ItemInlineAction` 的 props(公開,隨元件一起;見 ItemInlineAction)。 */
 export interface ItemInlineActionProps {
   action: InlineActionConfig
   /** Size 覆寫(見 `ItemInlineActionButtonProps.size`)——Field Controls / Tag 必傳 */
   size?: RowSize
 }
 
-/** @internal — L3 inline-action primitive;不進 root barrel,DS 內經 row 元件消費;產品經子路徑 @qijenchen/design-system/patterns/element-anatomy 包裝成自己的元件後可用(ds-canonical/rules/ui-development.md「Root barrel front-door 排除」;inline-action.spec.md「Escape hatch — config 表達不出時的 10% case」)。 */
+/**
+ * 框內小鈕(Inline Action)宣告式的一顆 —— 公開(0.1.0-beta.168):`{ icon, label, onClick, disabled? }` → 按鈕 + 提示 + aria-label 全內建。
+ * 宿主自己用它畫 `endAction` / `inlineActions`;使用端只在宿主 slot 裡混放其他東西時直接用(slot 與宣告式 API 互斥,
+ * 例:框裡同時要一顆清除和一顆選單觸發 → 兩顆都放進 `endSlot`,清除用它、選單觸發用 ItemInlineActionButton)。尺寸自動跟宿主,不傳 `size`。
+ */
 export const ItemInlineAction = React.forwardRef<
   HTMLButtonElement,
   ItemInlineActionProps
@@ -1128,6 +1161,7 @@ export const ItemInlineAction = React.forwardRef<
         icon={action.icon}
         aria-label={action.label}
         onClick={action.onClick}
+        disabled={action.disabled}
         size={size}
       />
     </TooltipTrigger>
@@ -1315,9 +1349,10 @@ export const ItemSuffix = React.forwardRef<HTMLSpanElement, ItemSuffixProps>(
         // 位置記號(量測閘認位置用,不帶樣式):列尾;名字後面 / 行尾的記號在 ItemContent
         data-item-slot="row-end"
         className={cn(
+          // 一行高格子(styles/base.css `line-slot`);跟著前綴 / 有說明時錨線換成文字塊高
+          "line-slot shrink-0 ml-auto gap-2",
           ROW_END_FOLLOW_PREFIX,
           tall && ROW_END_BLOCK_WHEN_DESCRIBED,
-          "shrink-0 ml-auto flex items-center gap-2",
           hoverReveal && (hoverGroup === "cell" ? SUFFIX_HOVER_REVEAL_OVERLAY : [SUFFIX_HOVER_REVEAL_BASE, SUFFIX_HOVER_REVEAL_BY_GROUP[hoverGroup]]),
           className
         )}

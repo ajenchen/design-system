@@ -1000,8 +1000,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         // 同層移動後的 1-based 新序數(播報用):移除 source 再插入的模擬;同層總數不變。
         const movedIndex = (targetId: string, position: 'before' | 'after'): number => {
           const order = siblings.map((el) => el.dataset.treeId).filter((id) => id !== sourceId)
-          const tIdx = order.indexOf(targetId)
-          return (position === 'before' ? tIdx : tIdx + 1) + 1
+          const targetIndex = order.indexOf(targetId)
+          return (position === 'before' ? targetIndex : targetIndex + 1) + 1
         }
 
         switch (key) {
@@ -1481,8 +1481,9 @@ export interface TreeItemProps extends Omit<React.HTMLAttributes<HTMLDivElement>
    * (aria-label / 可見文字;缺的話 dev 模式 console.warn)。
    *
    * 規則對齊 Input.endSlot canonical:90% case 用 `inlineActions` 宣告式 API,
-   * 10% config 表達不出時走 slot。視覺一致性由 consumer 負責(可使用 host 內部 helper
-   * — 但禁止 app-code 直接 import L3 primitive,見 `check_canonical_propagation.sh` E.2,原 `check_l3_primitive_import` 已 folded)。
+   * 10% config 表達不出時走 slot。slot 裡的列內小鈕用公開的 `ItemInlineAction` / `ItemInlineActionButton`、不傳 size
+   * (列的 RowSizeProvider 給尺寸,跟宣告式那幾顆同一套);`RowSizeProvider` 等接線零件 app-code 不 import
+   * (`check_canonical_propagation.sh` E.2;規則 inline-action.spec.md「Escape hatch」)。
    */
   inlineActionsSlot?: React.ReactNode
   /**

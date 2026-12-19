@@ -2496,6 +2496,11 @@ if (event === 'Stop') copyOptionalString(normalizedBase, 'last_assistant_message
 // source = SessionStart 的 startup / resume / clear / compact / fork。兩個都只是「少說話」的提示:形狀不對就不轉交
 // (hook 視為協調者、開場,與改前相同),不擋整批。
 if (typeof input.agent_id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(input.agent_id)) normalizedBase.agent_id = input.agent_id
+// prompt_id(2026-12-18,排程提示含「發版」被記成發版同意):UserPromptSubmit 也在排程、背景代理回報、別的 session 傳訊時觸發,
+// stdin 沒有來源欄位;來源只寫在對話紀錄裡 promptId 等於它的那一筆(hook 當下還沒寫進檔)。record_release_consent.sh 記下它,
+// 讀同意時再對那一筆(scripts/lib/user-prompt-quotes.mjs consentPromptProvenance)。共用欄位(hooks.md「Common input fields」);
+// 形狀不對就不轉交 —— 收據沒有它就不算數(fail closed),不會更鬆。
+if (event === 'UserPromptSubmit' && typeof input.prompt_id === 'string' && /^[A-Za-z0-9_-]{8,128}$/.test(input.prompt_id)) normalizedBase.prompt_id = input.prompt_id
 if (event === 'SessionStart' && typeof input.source === 'string' && /^[a-z]{1,32}$/.test(input.source)) normalizedBase.source = input.source
 // N47 ①(2026-10-07 複核):Bash 指令在 provider 延續的工作目錄裡執行,相對路徑要依它解析。原本這裡沒有轉交
 // cwd,hook 只能退回專案根目錄 —— 於是在 packages/design-system 底下下 `sed -i … src/x.tsx` 經正式入口放行、

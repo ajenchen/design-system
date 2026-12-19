@@ -359,7 +359,7 @@ Consumer 自行組合。按 `patterns/element-anatomy/inline-action.spec.md`「P
 | Mode | 實作 | 尺寸 |
 |------|------|------|
 | `rich` | **Button iconOnly `size="xs"`**(24 固定,不隨 row 放大) | 24 |
-| `compact` | **Button iconOnly `size="xs"`**(同 rich;靠 suffix wrapper `[&>[data-unbounded]]:my-[calc((1lh-var(--field-height-xs))/2)]` trick 把 24 footprint 收斂到 1lh,不撐高 row,視覺與命中區仍 24) | 24 |
+| `compact` | **Button iconOnly `size="xs"`**(同 rich;放在列尾一行高格子(ItemSuffix 的 `line-slot`)裡置中溢出,不撐高 row,視覺與命中區仍 24) | 24 |
 
 ```tsx
 // Rich + Compact 統一 → Button xs iconOnly 固定 24(≤ 24 cap)
@@ -370,7 +370,7 @@ Consumer 自行組合。按 `patterns/element-anatomy/inline-action.spec.md`「P
 
 **FileUpload 內建清單也走這個插槽**:`FileUpload` 的 `fileActions(file)`(產品自己的預覽 / 下載 / 複製連結)與移除鈕一起放進這裡,產品動作在前、移除鈕在最尾端,不另畫一份列尾(`../FileUpload/file-upload.spec.md`「檔案列的產品動作」)。
 
-**為什麼 row action 固定 Button xs(24)**:row 放大不代表 action 要放大；row 高度變化只影響資料 padding 與 content，utility action 維持固定的輔助權重。compact row 雖矮,但 Button 24 透過 suffix wrapper 的 data-unbounded margin trick 收斂到 1lh footprint(同 chrome SurfaceHeader dismiss canonical),不會填滿 row。
+**為什麼 row action 固定 Button xs(24)**:row 放大不代表 action 要放大；row 高度變化只影響資料 padding 與 content，utility action 維持固定的輔助權重。compact row 雖矮,但 Button 24 放在 ItemSuffix 的一行高格子裡(`styles/base.css` `line-slot`,`../../patterns/element-anatomy/element-anatomy.spec.md`「第一行中線」)置中溢出,不撐高 row、不會填滿 row。
 
 **Trash/Delete 不是 dismiss 語意**:`dismiss` 嚴格保留給「X close overlay session」(Dialog / Sheet / Popover / Alert close X)。Row 的 Trash/Delete 語意是 `onRemove`(從集合移除一個 item,見 `ds-canonical/rules/ui-development.md`「元件 Props 命名」「onRemove」),**不套 Button `dismiss` prop**:用一般的 Button `variant="text"`,顏色照 Button 規格(`../Button/button.spec.md`),這裡不轉述(兩 mode 同)。
 
@@ -390,7 +390,7 @@ Consumer 自行組合。按 `patterns/element-anatomy/inline-action.spec.md`「P
 
 **幾何一致性(2026-04-23 統一 canonical · row action ≤ 24 cap)**:status slot 容器大小 **= consumer 的 delete action 尺寸**,兩 mode 統一:
 - `mode="rich"` → `var(--field-height-xs)`(24 固定,與 Button xs iconOnly 同)
-- `mode="compact"` → `var(--field-height-xs)`(24,同 rich;compact 靠 status slot wrapper 的 `[&>[data-unbounded]]:my-[calc((1lh-var(--field-height-xs))/2)]` 把 24 footprint 收斂到 1lh,不撐高 row,視覺與命中區仍 24 —— 命中 ≡ 可視,owner = `ds-canonical/references/hit-area-canonical.md`;尺寸不以觸控門檻推導,見同檔「本 DS 不採納觸控尺寸建議」)
+- `mode="compact"` → `var(--field-height-xs)`(24,同 rich;compact 的鈕放在列尾一行高格子(ItemSuffix 的 `line-slot`)裡置中溢出,不撐高 row,視覺與命中區仍 24 —— 命中 ≡ 可視,owner = `ds-canonical/references/hit-area-canonical.md`;尺寸不以觸控門檻推導,見同檔「本 DS 不採納觸控尺寸建議」)
 
 Passive status icon 置中於 action-sized 容器,hover 時 active action 填滿同一容器。這讓 flex gap token 測量的是**兩個同尺寸 action slot 之間的真實 gap**,不被 hover bg overflow 吃掉——status slot 尺寸 = 同 size delete slot,gap token 才能如實呈現;歷史 bug 細節(失敗案例)與放 slot 前的三步檢查見 `ds-canonical/references/ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」。
 

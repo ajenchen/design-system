@@ -56,7 +56,7 @@ jobs:
           # 2026-12-06(BL-055 夜間第一次讀回):browser-4 原 140 < 145(lane 129 + 1 + 15);lane 預算改照實測單支預算的和重算。
           - { part: browser-1, timeout: 171 }
           - { part: browser-2, timeout: 172 }
-          - { part: browser-3, timeout: 174 }
+          - { part: browser-3, timeout: 179 }
           - { part: browser-4, timeout: 174 }
           - { part: browser-5, timeout: 167 }
           - { part: browser-6, timeout: 177 }
@@ -80,6 +80,13 @@ jobs:
 
       - name: Build publishable libraries and declarations
         run: npm run build:lib
+
+      # BL-587 同族:Playwright 的 --with-deps / install-deps 自己叫 apt-get、收不到 -o。這一步讓這個 job 之後的 apt 都只讀 Ubuntu 套件庫金鑰
+      # 簽章的來源,再照 Playwright 自己的清單裝 Chromium 的系統函式庫(做法與判準:scripts/gates/static/ci-apt-ubuntu-signed-only.mjs 檔頭)。
+      # 失敗印 INSTRUMENT-FAIL 只標明是儀器失效:這支 workflow 不在 ci-instrument-rerun 的範圍(它只收 ci.yml),要人手重跑。
+      # 會讓 Playwright 叫 apt 的步驟,同一個 job 前面都要有這一步:infra/governance/test/ci-workflow-scope.test.mjs「BL-587」。
+      - name: Install Chromium's system libraries from Ubuntu's signed archive only
+        run: node scripts/gates/static/ci-apt-ubuntu-signed-only.mjs --temp-dir="$RUNNER_TEMP" playwright-deps
 
       - name: Provision lock-matched Playwright browsers
         run: npm run setup:playwright -- --with-deps

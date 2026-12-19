@@ -367,6 +367,24 @@ function F() { return <span className="h-[1lh] shrink-0 flex items-center"><Icon
 '
 expect_exit "C.4.4 row slot allowlist → silent" 0 ""
 
+# 14-16(BL-612):0.1.0-beta.168 起一行高格子收成 line-slot —— 手刻 `line-slot shrink-0` 也擋;
+# 帶錨線的家族預設 `line-slot-[…] shrink-0` 與沒有 shrink-0 的撐寬格子不擋。
+# 對照組:check_pattern_invariants.sh 拿掉 C4_LINE_SLOT 那一行偵測,C.4.5 必紅(只認舊寫法擋不到)。
+run_hook "/r/packages/design-system/src/components/Bad/bad.tsx" '
+function F() { return <span className="line-slot shrink-0"><Icon/></span> }
+'
+expect_exit "C.4.5 line-slot shrink-0 row slot handcraft → BLOCK" 2 "row slot handcraft"
+
+run_hook "/r/packages/design-system/src/components/Good/good.tsx" '
+function F() { return <span className="line-slot-[var(--table-first-line)] shrink-0"><Icon/></span> }
+'
+expect_exit "C.4.6 line-slot-[anchor] family preset → silent" 0 ""
+
+run_hook "/r/packages/design-system/src/components/Good/good.tsx" '
+function F() { return <span className="line-slot flex-1">{label}</span> }
+'
+expect_exit "C.4.7 line-slot without shrink-0 (stretching cell) → silent" 0 ""
+
 echo ""
 echo ""
 echo "=== C.5 弱化 icon hover 階梯(2026-07-30 user 拍板)==="
@@ -418,8 +436,9 @@ const x = <div className="data-[highlighted]:bg-neutral-selected-hover" />
 expect_exit "C.6.3 data-[highlighted]: 借用 -hover → BLOCK" 2 "selected token 狀態語意"
 
 # 正例:按壓鏈用 -active = 誕生語意 → silent
+# (0.1.0-beta.168 BL-654:選中底要有狀態帶它 —— 沒有 aria-pressed 的按鈕整顆塗選中色由「選取色當一般底」擋,所以 fixture 帶 aria-pressed)
 run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '
-const x = <button className="bg-neutral-selected active:bg-neutral-selected-active" />
+const x = <button aria-pressed={on} className="bg-neutral-selected active:bg-neutral-selected-active" />
 '
 expect_exit "C.6.4 active: 用 -active 合法 → silent" 0 ""
 
@@ -464,6 +483,69 @@ else
   echo "  FAIL  C.6.7 反引號輸入 → BLOCK 且訊息完整 (exit $EXIT)"
   echo "  --- stderr ---"; echo "$STDERR_TEXT" | sed 's/^/    /'; echo "  --- end ---"
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - C.6.7 反引號輸入訊息完整"
+fi
+
+echo ""
+echo "=== C.4 擴:class 不只寫在 className=\"…\"(0.1.0-beta.168 BL-654)==="
+# 以前只抽 className="…";同一串 class 放在 const / cn( / 單引號 / 反引號 / cva( 裡就漏。現在抽遮掉註解後的每個字串字面
+run_hook "/r/packages/design-system/src/components/Bad/bad.tsx" "
+const slot = 'h-[1lh] shrink-0 flex items-center'
+function F() { return <span className={slot}><Icon/></span> }
+"
+expect_exit "C.4.8 row slot class 放在 const(單引號)→ BLOCK" 2 "row slot handcraft"
+run_hook "/r/packages/design-system/src/components/Bad/bad.tsx" '
+function F() { return <span className={cn(`h-[1lh] shrink-0 flex items-center`, x)}><Icon/></span> }
+'
+expect_exit "C.4.9 row slot class 放在 cn( 反引號 → BLOCK" 2 "row slot handcraft"
+run_hook "/r/packages/design-system/src/components/Bad/bad.tsx" '
+// const slot = "h-[1lh] shrink-0 flex items-center"
+function F() { return <span className="flex"><Icon/></span> }
+'
+expect_exit "C.4.10 註解掉的 class 字串 → silent" 0 ""
+
+echo ""
+echo "=== C.6 續:選取色當一般底(0.1.0-beta.168 BL-654;下游 workspace ENG-32 回報 ⑤1)==="
+run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
+export function RuleCard() { return <div className="bg-neutral-selected rounded-md">Notify me when a task is assigned</div> }
+'
+expect_exit "C.6.8 卡片底塗 bg-neutral-selected(沒有狀態條件)→ BLOCK" 2 "選取色當一般底"
+run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
+const v = cva("bg-neutral-selected rounded")
+export const B = () => <div className={cn("rounded-md", "bg-neutral-selected")} />
+'
+expect_exit "C.6.9 cva / cn( 無條件字串 → BLOCK" 2 "選取色當一般底"
+run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
+export const A = ({ on, sel }) => <>
+  <div className="data-[selected=true]:bg-neutral-selected" />
+  <div className={cn("rounded-md", on && "bg-neutral-selected")} />
+  <div aria-selected={on} className="bg-neutral-selected" />
+  <div className={on ? "bg-neutral-selected" : "bg-surface"} />
+  <div className={`row ${sel ? "bg-neutral-selected" : ""}`} />
+  {/* <div className="bg-neutral-selected" /> */}
+</>
+const meta = { bg: ["bg-neutral-hover", "bg-neutral-selected"] }
+const v = cva("rounded", { variants: { selected: { true: "bg-neutral-selected" } } })
+'
+expect_exit "C.6.10 狀態修飾 / 條件式 / aria-selected / 模板插值 / 註解 / token 清單 / cva variants → silent" 0 ""
+run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
+export function RuleCard() { return <div className="bg-neutral-selected rounded-md">x</div> } // @token-state-allow: 示意選中色票
+'
+expect_exit "C.6.11 @token-state-allow: 理由 → silent" 0 ""
+# eng32h 修正輪:產品 CI 重播的 payload 把同一份整檔放在 content、new_string、edits 三欄(fork/consumer/governance-check.mjs),
+# 行號要照檔案算 —— 5 行的檔只能報第 3 行,不能報 8 / 13(接起來之後的位置,在檔尾之後;修正前實報 3 8 13)
+C6_CI_FILE='import { cn } from "@qijenchen/design-system"
+
+export const RuleCard = () => <div className="bg-neutral-selected rounded-md">Notify me</div>
+
+export default RuleCard'
+run_raw "$(jq -n --arg c "$C6_CI_FILE" '{hook_event_name:"PreToolUse", tool_name:"Write", tool_input:{file_path:"/x/proj/apps/web/src/RuleCard.tsx", content:$c, new_string:$c, edits:[{old_string:"", new_string:$c}]}}')"
+expect_exit "C.6.12 CI 重播形狀(三欄同一份)→ BLOCK" 2 "選取色當一般底"
+C6_LINES=$(printf '%s\n' "$STDERR_TEXT" | grep -oE '^[0-9]+: bg-neutral-selected' | cut -d: -f1 | tr '\n' ' ')
+if [ "$C6_LINES" = "3 " ]; then
+  echo "  PASS  C.6.12b 行號只報第 3 行(實際報:$C6_LINES)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  C.6.12b 行號要只報第 3 行,實際報:${C6_LINES:-<無>}"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - C.6.12b C.6 行號對檔案"
 fi
 
 echo ""

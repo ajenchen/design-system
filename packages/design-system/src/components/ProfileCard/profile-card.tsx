@@ -31,7 +31,8 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
  *   <ProfileCard name="..." actions={<ProfileCardDefaultActions />} onViewMore={...} />
  *
  * ── 何時要換成自訂 action ──
- * - Single-action 情境(只要「傳訊息」)→ consumer 傳 `<Button>傳訊息</Button>`
+ * - Single-action 情境(只要「傳訊息」)→ consumer 傳 `<Button size="sm">傳訊息</Button>`(與預設動作同為 sm:卡片在 HoverCard 裡,
+ *   overlay-chrome-sizing.spec.md「Size canonical」HoverCard 列 = sm,這一格由使用端照表寫)
  * - 特定情境的 action(管理員「撤銷邀請」/ HR「離職管理」)→ consumer 自訂
  * - 非人員關係動作(「訂購此商品」)→ 根本不應該用 ProfileCard
  *
@@ -107,7 +108,7 @@ export const ProfileCardDefaultActions = ({
  * (獨立於 success/error/warning,避免語義衝突)。
  *
  * ── Avatar 對齊 ──
- * 跟 FileItem rich 統一:右側 text column 用 justify-center + minHeight=avatar。
+ * 跟 FileItem rich 統一:右側 text column 用 justify-center + minHeight=avatar(item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」:64 頭像比兩行字高)。
  * 短文字置中於 avatar,長文字(多行名字)自然撐高。
  *
  * ── Info fields ──
@@ -379,7 +380,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
 
           {/* Fields section:status defined 才有 border-t separator;無 status section 時去除 border-t(因 ScrollArea 起點已有上方 border-t,不重疊) */}
           <div className={cn('px-4 py-3', status && 'border-t border-divider')}>
-            {/* 欄位值加 break-words:兩欄並排、每欄約 136px(320 − 左右內距 32 − 欄距 16,除以 2)。description-list.spec.md:181 直式的兩條規則同時要守 ——
+            {/* 欄位值加 break-words:兩欄並排、每欄約 136px(320 − 左右內距 32 − 欄距 16,除以 2)。description-list.spec.md「無障礙」長值換行那條,直式的兩條規則同時要守 ——
                 自然流文字依字詞換行(「Engineering / Platform」在空白處斷),沒有空白的長字串(email / URL)由 consumer 讓它能斷、不畫進右邊那一欄。
                 ProfileCard 的欄位值兩種都有,所以用 break-words(overflow-wrap: break-word:一個字放不下才在字中斷,同 item-anatomy.tsx / tooltip.tsx / inline-edit.tsx);
                 break-all 會讓多字值從字中間斷(「Engineering / Platfor」+「m」)。2026-10-20 前沒加 → 設計規格頁的 ada.chen@example.com 疊在「團隊」那欄上。

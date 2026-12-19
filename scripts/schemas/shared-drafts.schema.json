@@ -30,6 +30,20 @@
         "head": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
       }
     },
+    "stateCompare": {
+      "description": "逐狀態對照收據(BL-509 (2);work-process「每一包」第 1 點):改到預覽看得見的元件原始碼(scripts/tools/release-orchestrator.mjs PRODUCT_VISIBLE,範例檔與只改註解的不算)的包必填。receipt = node scripts/tools/state-compare.mjs --diff 寫的收據檔(絕對路徑,或相對草稿所在資料夾);起點建置要拍 changedRange.base、修後建置要拍 changedRange.head 的那幾支檔,收據的範例要涵蓋每一個改到的元件資料夾,每處差異寫原因。merge-point --check-draft 驗(stateCompareProblems)",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["receipt"],
+        "properties": {
+          "receipt": { "type": "string", "minLength": 1 },
+          "note": { "type": "string", "minLength": 1, "description": "這份收據拍了哪些範例、為什麼挑這些(給核對者看)" }
+        }
+      }
+    },
     "dsChanges": {
       "description": "變更帳本這一版那一節要加的條目。entry 的欄位照 packages/design-system/tools/changes/ledger.mjs(條目形狀)與 props-naming.md「相容政策」;backlog 只寫套用後是 done 的編號。",
       "type": "array",
@@ -116,6 +130,20 @@
         }
       }
     },
+    "gapBacklogReplace": {
+      "description": "目標缺口表缺口列的接手待辦整組取代(goal-coverage.json gaps[].backlog,以缺口 id 對;0.1.0-beta.168):這份草稿把缺口指的待辦改成 done、或新開的項要進同一個缺口時用 —— 分支上的缺口表指不到還沒取號的佔號(指了 backlog.mjs 就紅),也不能先改(改了合回前的分支就少一項接手)。gap = 既有缺口 id(只准取代既有的列;新缺口、刪缺口不走這裡);backlog = 套用後的完整清單(不是增減),照缺口表規則只列未結的項,可以寫這份草稿 newItems 的佔號(BL-NEW-n,套用時換成取到的號;別份草稿的佔號不行)。合回點就地換那一列的 backlog,再跑同一套缺口表檢查(done 的項、goalLink 指到這個缺口組成卻不在列都紅)",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["gap", "backlog"],
+        "properties": {
+          "gap": { "type": "string", "pattern": "^G-\\d{2,}$" },
+          "backlog": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^BL-(\\d{3,}|NEW-\\d+)$" } }
+        }
+      }
+    },
     "nonTaskPrompts": {
       "description": "協調者判定不是任務的 user 訊息(BL-314 第 3 列):合回時加進 governance/backlog/items.json 的 nonTaskPrompts(同 session 同原句不重加)。每筆 session(8 碼起頭)、quote(user 訊息逐字,可只取其中一段)、reason;at 選填。merge-point --apply 對 manifest sessions 指名的紀錄,沒登記也沒標在這裡的 user 訊息 → 不收",
       "type": "array",
@@ -131,7 +159,7 @@
       "required": ["tool", "base", "head", "dirty", "files", "steps", "ok", "fails", "skipped", "exitCode", "failed", "skippedSteps", "hookSuites"],
       "properties": {
         "tool": { "const": "ci-steps-for-changes --run" },
-        "mode": { "enum": ["package", "full"], "description": "package = ci-steps-for-changes --run --package(本機 / GitHub 照 scripts/lib/check-placement.mjs 從實測算,判 GitHub 的記成 SKIP「交 PR CI(--package)」;沒有可讀回的 CI 時全部本機);full 或沒寫 = 完整收據" },
+        "mode": { "enum": ["package", "merge-point", "full"], "description": "package = ci-steps-for-changes --run --package(本機 / GitHub 照 scripts/lib/check-placement.mjs 從實測算,判 GitHub 的記成 SKIP「交 PR CI(--package)」;沒有可讀回的 CI 時全部本機);merge-point = --run --merge-point(合回點的整合分支:改到的檔對應的檢查 + 輸入是全庫的行,同一套分工,lineCross 那幾行不因跨包交 CI);full 或沒寫 = 完整收據" },
         "base": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
         "head": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
         "dirty": { "type": "boolean" },
@@ -179,7 +207,7 @@
           }
         },
         "highLoad": {
-          "description": "BL-NEW-7(0.1.0-beta.167):負載超過核心數 2 倍(work-process.md「本機檢查」)的那幾步,各記開始→結束的 1 分鐘平均負載與核心數;這些步驟因逾時紅的,failed 那一筆帶【高負載逾時,低負載單格重跑再判】。沒有高負載的步驟就沒有這一欄(舊收據形狀不變)。",
+          "description": "BL-580(0.1.0-beta.167):負載超過核心數 2 倍(work-process.md「本機檢查」)的那幾步,各記開始→結束的 1 分鐘平均負載與核心數;這些步驟因逾時紅的,failed 那一筆帶【高負載逾時,低負載單格重跑再判】。沒有高負載的步驟就沒有這一欄(舊收據形狀不變)。",
           "type": "array",
           "items": {
             "type": "object",

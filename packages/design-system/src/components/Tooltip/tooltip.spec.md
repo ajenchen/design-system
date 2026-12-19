@@ -69,6 +69,22 @@ Tooltip 是資訊的終點——內容只能是短篇、不可互動且能直接
 
 Tooltip 底色是深色，子元素永遠套用 dark theme token（透過 `data-theme="dark"` wrapper）。元件放進 tooltip 自動適配深色背景，不需要特殊樣式。
 
+## 底色:兩種主題都固定深色(Toast 為什麼反而反色)
+
+**規則**:底色 `--tooltip` 在兩種頁面主題都是深色 —— 淺色頁 `--color-neutral-9-opaque`(黑 85% 疊白 ≈ #262626)、深色頁 `--color-neutral-5-opaque`(白 25% 疊黑 ≈ #404040)(`../../tokens/color/semantic.css` 第 201、490 行),內容固定深色主題(上一段)。不跟著頁面反色;Toast 的 neutral / success 則反色(`../Toast/toast.spec.md`「Variant × Theme 策略」)。兩者分工如下,畫面維持現狀。
+
+**理由**(AI 建議、user 採納:2026-12-15 user 問「所以門檻就是可以跟背後內容區分？」「確保視覺容易分辨但又不刺眼？」,協調者確認合理並建議維持現狀、把理由寫進規格,user 原話「照你建議」;BL-577):
+
+1. **「注意到、知道在說明誰」由位置負責**:提示框是使用者自己滑過或聚焦才叫出來,出現在觸發點旁邊、使用者正在看的地方,顏色不必再搶注意。
+2. **顏色只負責「跟背後內容分得開、不刺眼」**,背後也包含浮起來的面板:淺色頁的面板全白 → 深色底(#262626 對白 15.1:1);深色頁的面板近黑 → 比所有面板亮一階的 #404040(對 canvas #0A0A0A 1.9:1、對 `--surface-raised` #1F1F1F 1.6:1;白字對它 10.4:1,過 WCAG AA 的 4.5:1)。深色頁若也反色成白底,掃過工具列時(「出現時機」的掃描窗口,一個接一個連續出現)會是一連串刺眼的白塊。
+3. **Toast 相反**:由系統從視窗角落冒出(預設右下,`../Toast/toast.spec.md`「落點」),不在使用者正在看的地方,位置解決不了「注意到」,只能靠顏色 → 跟頁面反差最大 = 反色。
+
+**世界級對照**(一手原始碼,2026-12-16 讀):
+- 同一種分法的先例:Fluent 2 的 `inverted` 外觀 —— Tooltip 用 `colorNeutralBackgroundStatic`(淺色 #333333、深色 #3d3d3d,兩種主題都深),Toast 用 `colorNeutralBackgroundInverted`(淺色 #292929、深色變白 #ffffff)([useTooltipStyles.styles.ts#L48-L50](https://github.com/microsoft/fluentui/blob/41c47efe2b07199f9fad2851a73b3dc4d6e40c68/packages/react-components/react-tooltip/library/src/components/Tooltip/useTooltipStyles.styles.ts#L48-L50)、[useToastStyles.styles.ts#L27-L29](https://github.com/microsoft/fluentui/blob/41c47efe2b07199f9fad2851a73b3dc4d6e40c68/packages/react-components/react-toast/library/src/components/Toast/useToastStyles.styles.ts#L27-L29)、[lightColor.ts#L93-L97](https://github.com/microsoft/fluentui/blob/41c47efe2b07199f9fad2851a73b3dc4d6e40c68/packages/tokens/src/alias/lightColor.ts#L93-L97)、[darkColor.ts#L93-L97](https://github.com/microsoft/fluentui/blob/41c47efe2b07199f9fad2851a73b3dc4d6e40c68/packages/tokens/src/alias/darkColor.ts#L93-L97));但這是兩個元件各自要另外選的外觀,預設 `normal` 跟著頁面([Tooltip.types.ts#L54-L60](https://github.com/microsoft/fluentui/blob/41c47efe2b07199f9fad2851a73b3dc4d6e40c68/packages/react-components/react-tooltip/library/src/components/Tooltip/Tooltip.types.ts#L54-L60)、[useToastStyles.styles.ts#L23](https://github.com/microsoft/fluentui/blob/41c47efe2b07199f9fad2851a73b3dc4d6e40c68/packages/react-components/react-toast/library/src/components/Toast/useToastStyles.styles.ts#L23))。
+- 兩者都反色:Material 3 的 PlainTooltip 與 Snackbar 都用 `InverseSurface`,深色主題是淺色 Neutral90([PlainTooltipTokens.kt#L25-L26](https://github.com/androidx/androidx/blob/16cf24c096557e055154012c60c370ff6c218ce6/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PlainTooltipTokens.kt#L25-L26)、[SnackbarTokens.kt#L40-L41](https://github.com/androidx/androidx/blob/16cf24c096557e055154012c60c370ff6c218ce6/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SnackbarTokens.kt#L40-L41)、[ColorDarkTokens.kt#L37-L38](https://github.com/androidx/androidx/blob/16cf24c096557e055154012c60c370ff6c218ce6/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ColorDarkTokens.kt#L37-L38));Carbon 的 Tooltip 預設 `highContrast` 用 `background-inverse`(g100 深色主題是 gray 10),Toast 也用 `background-inverse`([Tooltip.tsx#L131](https://github.com/carbon-design-system/carbon/blob/c7999bc3aef6181325a117f1c84b63fcdc239e69/packages/react/src/components/Tooltip/Tooltip.tsx#L131)、[_popover.scss#L106-L110](https://github.com/carbon-design-system/carbon/blob/c7999bc3aef6181325a117f1c84b63fcdc239e69/packages/styles/scss/components/popover/_popover.scss#L106-L110)、[g100/theme.tokens.json#L115-L117](https://github.com/carbon-design-system/carbon/blob/c7999bc3aef6181325a117f1c84b63fcdc239e69/packages/themes/tokens/themes/g100/theme.tokens.json#L115-L117)、[_toast-notification.scss#L70-L76](https://github.com/carbon-design-system/carbon/blob/c7999bc3aef6181325a117f1c84b63fcdc239e69/packages/styles/scss/components/notification/_toast-notification.scss#L70-L76))。
+- 提示框固定深色:Ant Design 深色主題的提示底(tooltip 樣式的 `tooltipBg`)= 黑底加亮 26%(≈ #424242),通知底 `colorBgElevated` 跟著頁面變深、不反色([dark/colors.ts#L70-L73](https://github.com/ant-design/ant-design/blob/2e65ea2e21643f26f0c78c12a4a29c7a2b04b78b/components/theme/themes/dark/colors.ts#L70-L73)、[tooltip/style/index.ts#L221-L228](https://github.com/ant-design/ant-design/blob/2e65ea2e21643f26f0c78c12a4a29c7a2b04b78b/components/tooltip/style/index.ts#L221-L228)、[notification/style/index.ts#L145](https://github.com/ant-design/ant-design/blob/2e65ea2e21643f26f0c78c12a4a29c7a2b04b78b/components/notification/style/index.ts#L145));Primer 的提示底是 `bgColor.emphasis`「High-emphasis dark background」,深色主題換 neutral.7、仍是深色([tooltip.json5#L4](https://github.com/primer/primitives/blob/f7b4734ec70024f3b558f2757727ec84f761c8c7/src/tokens/component/tooltip.json5#L4)、[bgColor.json5#L87-L102](https://github.com/primer/primitives/blob/f7b4734ec70024f3b558f2757727ec84f761c8c7/src/tokens/functional/color/bgColor.json5#L87-L102))。
+- 「分得開但不刺眼」的反差:Fluent 2 inverted 提示深色 #3d3d3d 對頁面底 `colorNeutralBackground1` #292929 約 1.3:1([darkColor.ts#L67](https://github.com/microsoft/fluentui/blob/41c47efe2b07199f9fad2851a73b3dc4d6e40c68/packages/tokens/src/alias/darkColor.ts#L67))、Ant Design #424242 對容器底 `colorBgContainer` #141414 約 1.8:1([dark/colors.ts#L71](https://github.com/ant-design/ant-design/blob/2e65ea2e21643f26f0c78c12a4a29c7a2b04b78b/components/theme/themes/dark/colors.ts#L71));本 DS 1.6–1.9:1 在同一區間。
+
 ## Align 對齊
 
 **Tooltip 走「輕量浮層」例外**(見 `../../tokens/elevation/elevation.spec.md`「擺放 › 適用範圍」)—— hover 觸發、純文字展示、寬度極窄(max 280px),底層定位採預設 `center` 貼合指標即可。不強制對齊 structured overlay 的 trigger-position canonical。
@@ -101,15 +117,15 @@ Radix idiom passthrough:`open`(受控)/ `defaultOpen`(非受控初始開啟)/ `o
 
 ## 觸發點是停用的控件(2026-11-26,只放指向)
 
-Tooltip 靠觸發點收到指標事件才出現;原生 `disabled` 的元素靠不住 —— Button 的 `aria-disabled` 與原生 `disabled`「差別只在保留指標事件讓 Tooltip 能出現」(`../Button/button.spec.md`「狀態疊加」表;`../Button/button.tsx` `buttonVariants` 基底 class 旁的註解「aria-disabled buttons 必保 pointer events」)。要說明「為什麼停用」時,做法住在各元件自己的規格:
+Tooltip 靠觸發點收到指標事件才出現;原生 `disabled` 的元素靠不住 —— Tab 停不到、聚焦不了,鍵盤與讀屏使用者拿不到說明;Button 的 `aria-disabled` 與原生 `disabled` 的差別在「Tab 停得到、聚焦也出 Tooltip、讀屏念原因」(`../Button/button.spec.md`「狀態疊加」表)。要說明「為什麼停用」時,做法住在各元件自己的規格:
 
-- **按鈕**:改用 `aria-disabled`,保留指標事件讓 Tooltip 能出現 → `../Button/button.spec.md`「狀態疊加」表的 `aria-disabled` 列
+- **按鈕**:改用 `aria-disabled`(Button 的 `disabledReason`),Tab 停得到、滑過或聚焦都出 Tooltip → `../Button/button.spec.md`「狀態疊加」表的 `aria-disabled` 列
 - **欄位**:Tooltip 包住整個 Field(外層 `<div>` 不是停用元素)→ `../Field/field-controls.spec.md`「disabled 的停用原因」
 - **選單項等其他元件**:停用時同樣要說明原因(與按鈕、欄位同一套設計語言;user 2026-11-28 原話「若是變成 disable 狀態按照我們ds的一致設計語言本來就建議要有說明吧？」,問句、協調者確認合理後定案);選單項用 Tooltip 說明、不把原因寫在項目裡(user 2026-11-28 原話「「有些設計是把原因直接寫在選項裡，不用 tooltip。」盡量不要這樣做？如果原因很長沒辦法完整顯示或是得壓縮其他選項的空間？」,問句、協調者同意);Tooltip 出在選項側邊、不蓋住其他選項(user 2026-11-28 原話「盡量不要蓋住其他選項」);配套(鍵盤停得到、讀屏固定念原因、時機、長原因)住 `../DropdownMenu/dropdown-menu.spec.md`「停用項的原因」(`disabledReason`,0.1.0-beta.154,BL-003);Command / SelectMenu 的選項同一套(`../Command/command.spec.md`「邊界案例」Disabled item);分段控制的項目同一套、Tooltip 出在上方(橫排,上下不蓋相鄰選項)→ `../SegmentedControl/segmented-control.spec.md`「狀態 › disabled」(0.1.0-beta.158,BL-096);觸控併 BL-006。滑鼠移過帶來的聚焦(Radix 選單把焦點搬到項目上)當成滑過,照初始延遲走(`tooltip.tsx` `markFocusAsHover`)。產品還沒做的動作(產品 canary 回報 C18 / C20)不改成停用,沒反應就先沒反應(user 2026-11-26 原話「我們應該不用特別處理吧？」)
 
 ## 禁止事項
 
-- ❌ 不要把 Tooltip 直接掛在原生 `disabled` 的元素上——說明出不來;照上一段「觸發點是停用的控件」的做法
+- ❌ 不要把 Tooltip 直接掛在原生 `disabled` 的元素上——鍵盤與讀屏使用者拿不到說明;照上一段「觸發點是停用的控件」的做法
 - ❌ 不要在已有完整 label 的按鈕上加 tooltip 重複同樣的文字
 - ❌ 不要在 tooltip 裡放互動元素——改用 HoverCard
 - ❌ 不要把 tooltip 當作必要資訊的唯一載體——tooltip 要滑過停 0.5 秒才出現、滑開就收,使用者不知道那裡藏著東西〔UD-U1021-27〕
@@ -123,7 +139,7 @@ Tooltip 靠觸發點收到指標事件才出現;原生 `disabled` 的元素靠�
 
 Tooltip 是**單一職責 hover 提示 primitive**(一句話補充),刻意無變體:
 
-- **無 ColorMatrix**:Tooltip 固定一種視覺(`--tooltip` bg + white text,內部 wrapper 強制 `data-theme="dark"`——不隨頁面主題反轉,dark mode 下 `--tooltip` 有自己的深色值),無 variant / severity / hue。若需要有色 hint,那是 Popover / HoverCard 的職責。故無 color matrix。
+- **無 ColorMatrix**:Tooltip 固定一種視覺(`--tooltip` bg + white text,內部 wrapper 強制 `data-theme="dark"`——不隨頁面主題反轉,dark mode 下 `--tooltip` 有自己的深色值;理由見「底色:兩種主題都固定深色」),無 variant / severity / hue。若需要有色 hint,那是 Popover / HoverCard 的職責。故無 color matrix。
 - **無 SizeMatrix**:Tooltip 無 size prop,尺寸由內容 + max-width 常數決定(本 spec「最大寬度」段)。不提供 sm/md/lg tier——短文字 hint 不需要尺寸變體。
 - **無 StateBehavior**:Tooltip 是 passive 出現 / 消失(hover / focus 觸發,見「出現時機」段),無 hover / selected / active / disabled 這類互動元件 state。開 / 關行為由 Radix primitive 處理,寫在 `Overview` 的 usage 說明已足夠。
 

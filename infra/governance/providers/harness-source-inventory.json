@@ -25,9 +25,11 @@
     "entries": [
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-        "sha256": "a7a85f63d09a34c0363b249496dc39872117838d73ce76e3306c09c19dd12350",
+        "sha256": "5c03cd52ba533ef29bd396ab318127e5e7ce66955ffd51272b7177d7e5fb8d9f",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
+          "packages/design-system/ds-canonical/hooks/lib/_turn_boundary.sh",
+          "packages/design-system/ds-canonical/hooks/record_release_consent.sh",
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh"
@@ -35,7 +37,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/ask-route.mjs",
-        "sha256": "e08715c3a0a2a72ca4ce5056db7bb0ff8e877921ec8154e9e2462c9e2cafcd9b",
+        "sha256": "919874020a7cf3c5bb2ce28f4d7b4252a12d4e589b25cde69793e16fb172540f",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh"
@@ -66,7 +68,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs",
-        "sha256": "e8c38ff4ec72bb0085abdebf9d469d60274cbaabe10cd2bee74ce7b78190fcf0",
+        "sha256": "8f225fb4e99f04f83cf1b99625fb369fff796274683873416492cb76073018dc",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh"
@@ -74,7 +76,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
-        "sha256": "116d1fd37df2560eb47902ca346ddc7ddadcd659ad48bca88e770eff065f215b",
+        "sha256": "ba00204e33f22239244f1526a877da8a99be101c22731abad67f6e5b322680e4",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"
@@ -237,6 +239,7 @@
         "packages/design-system/ds-canonical/hooks/tests/test_check_propose_plain_chinese.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_propose_without_benchmark.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh",
+        "packages/design-system/ds-canonical/hooks/tests/test_check_session_message_route.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_sidebar_avatar_canonical.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_solo_workflow.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_spec_class_drift.sh",
@@ -390,6 +393,7 @@
         "scripts/tests/lib/test-registry-install-verification.mjs",
         "scripts/tests/lib/test-replay-path-scope.mjs",
         "scripts/tests/lib/test-repo-scratch.mjs",
+        "scripts/tests/lib/test-scroll-benchmark-target.mjs",
         "scripts/tests/lib/test-static-route-registry.mjs",
         "scripts/tests/lib/test-storybook-static-snapshot.mjs",
         "scripts/tests/lib/test-verified-exact-npm-runtime.mjs",
@@ -410,6 +414,7 @@
         "scripts/tests/test-consumer-pr-merge-evidence.mjs",
         "scripts/tests/test-data-table-column-sorting.mjs",
         "scripts/tests/test-data-table-editing-rows.mjs",
+        "scripts/tests/test-data-table-scroll-outrun.mjs",
         "scripts/tests/test-data-table-sort-cycle.mjs",
         "scripts/tests/test-date-range-format.mjs",
         "scripts/tests/test-deep-audit-evidence-schema-parity.mjs",
@@ -424,6 +429,7 @@
         "scripts/tests/test-governance-build-graph-transaction.mjs",
         "scripts/tests/test-hover-revealed-affordances.mjs",
         "scripts/tests/test-instruction-mirror-safety.mjs",
+        "scripts/tests/test-line-anchor-utilities.mjs",
         "scripts/tests/test-native-custom-renderer-parity.mjs",
         "scripts/tests/test-neutral-audit-evidence.mjs",
         "scripts/tests/test-open-story.mjs",
@@ -584,7 +590,7 @@
             "timeoutMs": 1620000
           }
         ],
-        "totalTimeoutMs": 9480000,
+        "totalTimeoutMs": 9780000,
         "members": [
           "scripts/tests/gates/browser/test-agent-fab-hit-area-invariant.mjs",
           "scripts/tests/gates/browser/test-agent-message-overflow-invariant.mjs",
@@ -593,6 +599,7 @@
           "scripts/tests/gates/browser/test-board-scroll-edge-invariant.mjs",
           "scripts/tests/gates/browser/test-combobox-single-path-invariant.mjs",
           "scripts/tests/gates/browser/test-data-table-header-scroll-sync.mjs",
+          "scripts/tests/gates/browser/test-description-item-first-line-invariant.mjs",
           "scripts/tests/gates/browser/test-field-view-typography-invariant.mjs",
           "scripts/tests/gates/browser/test-link-input-clear-invariant.mjs",
           "scripts/tests/gates/browser/test-link-input-error-text-invariant.mjs",

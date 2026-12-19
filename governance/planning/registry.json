@@ -438,7 +438,7 @@
       "path": "governance/planning/2026-12-15-work-process-evidence-v17.md",
       "status": "reference",
       "executable": false,
-      "reason": "Measured cost behind packages/design-system/ds-canonical/rules/work-process.md v17 (the pre-merge exact-head round selects jobs by the change relative to main; CI config changed, unclassified paths or an unreadable selection fall back to the full suite): the full pre-merge run 49481062699 took 101 jobs, 33.2 wall minutes and 890 machine minutes, of which 73 browser jobs took 804 machine minutes although a governance-only change leaves all their inputs unchanged; replay of the new selection and two-sided tests. Reference only (BL-NEW-4 addition, 0.1.0-beta.167); the rule lives in work-process.md."
+      "reason": "Measured cost behind packages/design-system/ds-canonical/rules/work-process.md v17 (the pre-merge exact-head round selects jobs by the change relative to main; CI config changed, unclassified paths or an unreadable selection fall back to the full suite): the full pre-merge run 49481062699 took 101 jobs, 33.2 wall minutes and 890 machine minutes, of which 73 browser jobs took 804 machine minutes although a governance-only change leaves all their inputs unchanged; replay of the new selection and two-sided tests. Reference only (BL-578 addition, 0.1.0-beta.167); the rule lives in work-process.md."
     },
     {
       "path": "governance/planning/2026-12-15-work-process-evidence-v19.md",
@@ -519,10 +519,52 @@
       "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v20 (merge-point package x goal table: several packages pointing one goal at different items is only flagged, not blocked; one gap opened twice stays blocked by the per-package family check; rows judged partial / violated must point at an open item): the 0.1.0-beta.167 merge-point dry-run where the old rule blocked 8 goals and every pair checked was a different gap (8/8 false blocks, a proxy of goal for gap), the v19 NASA 6.2 citation that only supports pointing each row at an item, the before/after control cases for scripts/gates/static/merge-point.mjs, and the A6 opening-load cap. Reference only; the rule lives in work-process.md."
     },
     {
+      "path": "governance/planning/2026-12-16-work-process-evidence-v21.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v21 (a package that changes preview-visible component source attaches a per-state comparison receipt from scripts/tools/state-compare.mjs — static / hover / click or edit / keyboard focus x light and dark, pixel + accessibility tree + focus target — and scripts/gates/static/merge-point.mjs --check-draft is red when it is missing or has unexplained differences): the 0.1.0-beta.163 cases where every existing gate was green but the per-state comparison found the B-10 / B-11 focus defects, the BL-481 tooltip regression, the local cost readings, and the two-sided control cases. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-19-work-process-evidence-v22.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v22 (at a merge point the local run adds the checks whose input is the whole repository — the lines lineCross marks cross-package — on top of the checks for the newly merged changes, placed local or GitHub by scripts/lib/check-placement.mjs; tool: scripts/gates/static/ci-steps-for-changes.mjs --merge-point): the 0.1.0-beta.168 CI readbacks where a cross-package line shift, a missing change-ledger entry and an unreconciled backlog id each cost one extra CI round, the two-sided control case (old approach misses it, merge-point mode names it, revert is green), and the local cost reading. Reference only; the rule lives in work-process.md."
+    },
+    {
       "path": "governance/planning/2026-12-16-semver-advisory-evidence.md",
       "status": "reference",
       "executable": false,
       "reason": "Evidence home for SEMVER_ADVISORY_DISPOSITIONS and the semver root of the npm metavulnerability (DS PR #199, 0.1.0-beta.167): GHSA-rfgr-cjwv-66j6 per-advisory runs against the governed npm 11.19.0 (local file: tarballs and a loopback mock registry, no exploit generators in the repo), why the 32-name report was an unwritable-cache instrument failure and the CI shape is 14 names + semver, the accepted-risk verdict awaiting the user's quote, why the shared install verification control group (a) stays tar-only, and (BL-582) the npm 11.21.3 switch: why 11.21.3 over 12.2.3 (engines), why the consumer contract stays 11.19.0 for one release (the 166 upgrade program does not align devDependencies.npm), the measured 20-finding shape without semver, and its control cases."
+    },
+    {
+      "path": "governance/planning/2026-12-16-bl573-local-only-dependencies.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "BL-573 inventory (0.1.0-beta.168 eng package): every dependency that only exists on the local machine before moving work to cloud sessions (release GitHub token and its GH_TOKEN path, transcript readers, tmp/ handoff notes, per-clone release-consent and product-candidate receipts, desktop browser preview checks, the CI rerun credential that has no environment-variable path, the rebuildable memory cache), the cloud alternative for each, what is still unmeasured without a cloud session, and the draft deletion list for the user to confirm (including the Google Drive sync caveat). Reference only; the cloud speed comparison is done by the coordinator."
+    },
+    {
+      "path": "governance/planning/2026-12-16-stop-resend-corpus.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Corpus evidence for stop_self_audit.sh Mechanism 16 (line-identical resend after a stop block or push) and Mechanism 17 (after a push or a stop block with no tool work in between, only a short line may follow; a block continuation may not re-tell the blocked reply): 18 local main transcripts, hits and estimated false blocks per shape, how each threshold was chosen, and the full text of the three rescan scripts (m16scan.py, m17scan.py, stats2.py) that extract the same jq from the hook. Reference only (0.1.0-beta.168 eng package)."
+    },
+    {
+      "path": "governance/planning/2026-12-16-ask-route-ds-check-corpus.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Corpus evidence for the Mechanism 13 (ask-route.mjs dsCheckProblem) rule that a product-ui-ux-decision question must list the DS specs already checked (DS 查過:<spec>:<line>, each resolving to a real *.spec.md line): 18 local main transcripts, how many replies carrying the product scope would be newly blocked, the anchor cases (Toast and elements above the dialog mask asked twice although dialog.spec.md and toast.spec.md already answer them), what it cannot see, and the full rescan script. Reference only (0.1.0-beta.168 eng package)."
+    },
+    {
+      "path": "governance/planning/2026-12-16-bl586-form-content-width.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Decision material for BL-586 (user-decision, product-ui-ux-decision): how form content placed in a body (overlay body, side panel, AppShell main) should handle maximum width and horizontal alignment. Inventories the current DS specs and examples with file:line, compares Polaris, Primer, GOV.UK, Atlassian and Carbon primary sources, and lists the three questions for the user (centre vs start alignment, who sets the maximum width, which layer owns it) with AI recommendations. No code or spec changes; rules land only after the user decides."
+    },
+    {
+      "path": "governance/planning/2026-12-17-bl011-scroll-performance-evidence.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for DataTable scroll performance (BL-011). Part 1: history paragraphs moved verbatim out of data-table-scroll-performance.spec.md on 2026-12-17 (rejected experiments from 2026-09-10/11 and the retired row-shell engage criterion) so the spec returns under its line cap. Part 2: the 2026-12-17 same-machine interleaved measurements behind the spec sections on dropping the scroll-direction lead while the scroll outruns the redraw and on benchmark targets (four builds, three scroll modes, on/off experiments, main-thread attribution). Reference only; rules live in the spec."
     }
   ]
 }

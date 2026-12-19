@@ -59,7 +59,9 @@ runtime. Native hook absence never counts as certification and protected CI rema
    npm run storybook
    ```
 
-5. Before a PR, run `npm run governance:check -- --hooks-off`, `npm run typecheck`, `npm run lint:imports`, and `npm run build`.
+5. Before a PR, run `npm run verify:consumer`: the same checks as the `Verify consumer` CI job (governance:check, typecheck,
+   lint:imports, build, audit:a11y; the list lives only in `package.json`). Without GitHub, see docs/01-first-time-setup.md
+   "Without GitHub" (GitLab CI file, pre-push check, manual upgrades).
 
 ### Local, cloud, and container setup
 
@@ -230,9 +232,18 @@ network that can reach only a company mirror commits one file, `governance/npm-r
   `GOV-NPM-REGISTRY-002` or, when npm's own registry-signature audit cannot reach the Sigstore trust
   root, with the failing setup step's own error. With the key, `setup:all` also continues when the
   Playwright Chromium download fails (the browser comes from the Playwright CDN, not the npm mirror): it
-  prints one `GOV-PLAYWRIGHT-NOTICE` line saying this machine cannot run `npm run audit:a11y` and how to
-  install the browser later, and `Verify consumer` still runs the audit in CI (docs/05-troubleshooting.md,
-  "Playwright 瀏覽器").
+  prints one `GOV-PLAYWRIGHT-NOTICE` line saying the browser part of `npm run audit:a11y` is not measured
+  on this machine (`沒量到`) and how to install the browser later (docs/05-troubleshooting.md, "Playwright 瀏覽器"). With GitHub, `Verify consumer`
+  still runs the audit in CI; without GitHub nothing else measures it, so `governance:check` lists
+  `GOV-A11Y-COVERAGE-001` and `audit:a11y` prints one `沒量到:` line (browser measurement not run, reason: this
+  declaration), checks only the four rules that need no browser, and does not fail `npm run verify:consumer` for
+  the missing browser, until you declare the browser mirror below.
+- `"playwrightBrowserMirror": "<url>"` (optional; from 0.1.0-beta.168) names a company-internal copy of the
+  Playwright browser downloads, laid out like the Playwright CDN (`<url>/builds/chromium/<revision>/…`;
+  https://playwright.dev/docs/browsers). `setup:all` downloads the browser from it (Playwright's
+  `PLAYWRIGHT_DOWNLOAD_HOST`, set only from this file; the variable in your environment is still stripped) and
+  still reads back the exact version. The URL follows the same rules as `registry` (no credentials, query, or
+  fragment).
 - Upgrades follow the same key from 0.1.0-beta.164: `sync-all` then needs only the npm registry, not GitHub
   or `tuf-repo-cdn.sigstore.dev`, and a network that reaches only `https://registry.npmjs.org/` itself
   declares the key together with the official registry. The exact file form, what such an upgrade checks
@@ -261,6 +272,8 @@ network that can reach only a company mirror commits one file, `governance/npm-r
   trust root comes from `tuf-repo-cdn.sigstore.dev`, the same host npm's audit reads). When an endpoint
   answers from neither place, or a signature or attestation fails, setup stops and names it
   (`GOV-NPM-REGISTRY-002`); no check is skipped unless the file declares `closedNetwork` (above).
+- `.gitlab-ci.yml` (self-managed GitLab) runs `npm run setup:all`, which reads this file and its token variable
+  (set it as a masked CI/CD variable), then `npm run verify:consumer`.
 - The GitHub-hosted workflows in this template (`Verify consumer` in `audit.yml`, the upgrade receiver
   `sync-design-system.yml`) are given no mirror token: they work through the mirror only when GitHub's
   runners can reach it and it serves reads without a token. With a company-internal mirror, or one that
@@ -289,6 +302,8 @@ npm run sync-all -- --apply --to X.Y.Z
 ```
 
 Upgrade one release at a time: `X.Y.Z` must be the release right after the one you have. Each release is checked against the provider snapshot of the release before it, so a skipped release stops before any change and the message names the release to apply first (`docs/04-ds-upgrade.md`, "One release at a time"). A withdrawn release is skipped: 0.1.0-beta.164 is withdrawn, so a repository on 0.1.0-beta.163 goes straight to 0.1.0-beta.165 (`docs/04-ds-upgrade.md`, "Withdrawn releases").
+
+If `npm run setup:all` stops on an advisory published after your release, follow `docs/04-ds-upgrade.md`, "Releases that setup no longer accepts".
 
 One `sync-all --apply` command authenticates and reconstructs the complete incoming snapshot before mutation. An ordinary upgrade may update exact dependencies plus authenticated non-executable governance data, instructions, and provider views. If the reconstructed release changes `.github/**`, `.npmrc`, `governance/bin/**`, `scripts/**`, or `package.json#scripts`, those changes travel through the same command as data in the upgrade PR diff (`GOV-UPGRADE-BOOTSTRAP-001/002` were retired on 2026-08-12 and now only print an `INFO` line per path): during the transaction only the scripts already on your protected `main` execute, and the incoming control-plane code runs only after the PR merges (`docs/04-ds-upgrade.md`). Its process-crash journal covers every path that the transaction might stage, the common instruction (`AGENTS.md`), and the prior installed tree; a failed install/materialization/check or a later invocation after SIGKILL restores the original snapshot. Run upgrades with editors and other writers quiesced: no filesystem transaction can promise to capture a non-cooperative process that keeps writing through an already-open old file descriptor. Review every permitted diff and merge through a protected PR.
 

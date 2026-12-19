@@ -235,6 +235,12 @@ export type {
   CoachmarkProps,
 } from './components/Coachmark/index'
 export {
+  Columns,
+} from './components/Columns/index'
+export type {
+  ColumnsProps,
+} from './components/Columns/index'
+export {
   Combobox,
 } from './components/Combobox/index'
 export type {
@@ -698,6 +704,12 @@ export type {
   TreeReorderAnnouncements,
   TreeViewProps,
 } from './components/TreeView/index'
+export {
+  WidthContainer,
+} from './components/WidthContainer/index'
+export type {
+  WidthContainerProps,
+} from './components/WidthContainer/index'
 
 // ─── Patterns(named re-exports;/Meta$/ 收窄出 front-door)────────────────
 export {
@@ -707,6 +719,8 @@ export {
   ItemAvatar,
   ItemContent,
   ItemIcon,
+  ItemInlineAction,
+  ItemInlineActionButton,
   ItemLabel,
   ItemPrefix,
   ItemSuffix,
@@ -723,6 +737,8 @@ export type {
   ItemAvatarProps,
   ItemContentProps,
   ItemIconProps,
+  ItemInlineActionButtonProps,
+  ItemInlineActionProps,
   ItemSuffixHoverGroup,
   ItemSuffixProps,
   RowSize,
@@ -820,15 +836,12 @@ export type {
 //   - lib/composite-field-focus.ts:useOwnTreeEvents(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/i18n/i18n-context.tsx:resolveI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/i18n/i18n-context.tsx:useI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
-//   - patterns/element-anatomy:ItemInlineAction
-//   - patterns/element-anatomy:ItemInlineActionButton
-//   - patterns/element-anatomy:ItemInlineActionButtonProps
-//   - patterns/element-anatomy:ItemInlineActionProps
 //   - patterns/element-anatomy:REVEAL_WHILE_POPUP_OPEN
 //   - patterns/element-anatomy:ROW_END_BLOCK_WHEN_DESCRIBED
 //   - patterns/element-anatomy:RowAvatarScope
 //   - patterns/element-anatomy:RowSizeProvider
 //   - patterns/element-anatomy:hoverRevealSelfClassName
+//   - patterns/element-anatomy:inlineActionList
 //   - patterns/element-anatomy:prefixBlockAlign
 //   - patterns/element-anatomy:rowEndSuffixStyle
 //   - patterns/element-anatomy:useRowAvatarScope
@@ -844,6 +857,7 @@ export type {
 //   - tokens/elevation/overlay-geometry.ts:lockedSideOffsets(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:viewportCornerAvailableHeight(subpath 仍有)
 // 出口全部是 @internal 的 tokens / hooks / lib 模組整個不進 front-door(2026-10-07;檔頭標模組層 @internal,或每個出口都標):
+//   - lib/content-block-width.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/date-locale.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/dev-warnings.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/fixed-layer-origin.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -857,6 +871,7 @@ export type {
 //   - lib/overlay-escape.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-focus-return.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-mask-geometry.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-modal-mask.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-nesting.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-placement.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/pointer-focus-guard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
