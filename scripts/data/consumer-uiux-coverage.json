@@ -355,7 +355,7 @@
       ],
       "gaps": [
         {
-          "what": "產品寫死 z-index(z-50 / z-[999] / z-index: 10)沒有出貨檢查;層級表(elevation.spec.md「疊放順序」)只登記 DS 自己的 z-*,沒有寫給產品的規則",
+          "what": "產品寫死 z-index(z-50 / z-[999] / z-index: 10)沒有出貨檢查;層級表(elevation.spec.md「疊放順序」)只登記 packages/design-system/src/ 裡的 z-*,沒有寫給產品的規則",
           "reason": "規格沒有寫給產品的規則,要不要訂(與檢查)是產品 / UI 規格的決定 —— eng32c 草稿 BL-NEW-1(askUser)接手;合回取號後把這裡改寫成 item",
           "defended": "none",
           "screenProbe": "\\b(?:fixed|absolute|sticky)\\b|\\bz-(?:\\d+|\\[)|\\bz-index\\s*:"
@@ -1040,7 +1040,7 @@
       ],
       "gaps": [
         {
-          "what": "產品自寫 transition / duration-[…] / animate-… 沒有出貨檢查;motion.spec.md 的開合動畫與時長只規定 DS 元件(「元件只寫幾何」),沒有寫給產品的規則",
+          "what": "產品自寫 transition / duration-[…] / animate-… 沒有出貨檢查;motion.spec.md「開合動畫:何時播、怎麼收尾」只規定 DS 元件(開合動畫只由三份 SSOT 宣告、元件只寫幾何),沒有寫給產品的規則",
           "reason": "規格沒有寫給產品的規則,要不要訂(與檢查)是產品 / UI 規格的決定 —— eng32c 草稿 BL-NEW-1(askUser)接手;合回取號後把這裡改寫成 item",
           "defended": "none",
           "screenProbe": "\\b(?:duration|ease|delay)-(?:\\d|\\[)|\\banimate-|\\btransition(?:-[a-z]+)?\\b|\\btransition\\s*:"
