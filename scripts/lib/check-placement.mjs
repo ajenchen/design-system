@@ -9,11 +9,14 @@
 //     0.1.0-beta.168 wp21,見檔尾「便宜全庫靜態」段);
 //   scripts/lib/defense-health.mjs classifyMergePoints —— 每個合回點用最新實測重算,分類變了列進 release:status「防線健康」(到期機制:
 //     沒有未結待辦點名就停在合併前);只列出,不改規則文字 —— 下一版照實測落地。
-// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「本機 / GitHub 怎麼分由 `scripts/lib/check-placement.mjs` 從實測算」 sha:70144a2a75b0
+// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「本機 / GitHub 怎麼分由 `scripts/lib/check-placement.mjs` 從實測算」 sha:0a8baf317a8d
 // @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔引的句子一字未改,判定不用改
-// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「慢的、跨包的、要瀏覽器的交唯一 PR 的 GitHub CI 依改動選 job 跑(同一個裁決在哪裡先拿到就放哪裡)」 sha:70144a2a75b0
-// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「本機跑得快」 sha:632501408b58
+// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「慢的、跨包的、要瀏覽器的交唯一 PR 的 GitHub CI 依改動選 job 跑(同一個裁決在哪裡先拿到就放哪裡)」 sha:0a8baf317a8d
+// @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「本機檢查」分工那一句加「輸入是全庫的靜態檢查,本機實測比 CI 最快的 job 還快的是便宜的,包收據本機跑、不因跨包交 CI」、量不到那一條加「儀器自己宣告」「不是被測物」「的也是沒量到:閘印 INSTRUMENT-FAIL、照樣紅,不算過也不默默放行;同一輪 CI 只有這種紅時由 `.github/workflows/ci-instrument-rerun.yml` 在另一台 runner 重跑一次,判準不動」、重檢查排隊加「號主行程不在了的號自動清」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
+// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「(門檻照帳本實測算:`scripts/lib/check-placement.mjs` 的 `cheapStaticThreshold`)」 sha:0a8baf317a8d
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「本機跑得快」 sha:838dccad3ade
 // @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:分工那一句後半「慢的、跨包的、要瀏覽器的交唯一 PR 的 GitHub CI 依改動選 job 跑」就是本檔 classifyStep 的判序(要瀏覽器 / 只在 CI、跨包 → GitHub;其餘本機秒數 ≤ 門檻才本機),補宣告;判定沒改
+// @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「合回點」第一句括號裡加「推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻同」「本機檢查」,CI 紅那一句收尾改成「只推修正、不夾下一包(新紅才不會被延續的紅淹沒)」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
 //
 // 判準(量測報告 (c)「同一個裁決在哪裡先拿到就放哪裡」,協調者 2026-12-15 轉 user 原話「會自動合理判準何時該放入 GitHub 何時本機？未來也會自動？」):
 //   一步的裁決在本機要等「本機秒數」;交 GitHub 要等整合分支推送後那一輪 CI(依改動選 job)的牆鐘,含排隊。

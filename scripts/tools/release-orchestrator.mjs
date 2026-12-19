@@ -8,10 +8,11 @@
 // @implements infra/governance/release-workflow.json#steps.id=merge 「product-verification-missing」 sha:dd9b15a444f0
 // @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證(本檔同一個 commit 改了判定:buildFiveStepStatus merge 的 awaiting-product-verification、合併前印 AWAITING_PRODUCT_CANDIDATE_VERIFICATION、release:candidate 寫收據;配對測試在 infra/governance/test/release-workflow.test.mjs「BL-545」)、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」(本檔 sessionFolderSyncVerdict 早已在判)、公開入口改成「公開入口只有四支」;發版同意那幾句引文一字未改、同意的判定不用改
 // @implements-reviewed 2026-12-18: 公開入口的手動落地改成帶 「--session-id <本 session 對話紀錄檔名>」(來源核對:依原話在那份對話紀錄找 user 打的那一則);本檔引的四句(缺 receipt 停在預覽、候選驗證沒過就停、沒寫明 productAwaiting 就停、session 專案資料夾同步)一字未改;手動落地的來源核對判定在本檔 provenanceDecision / numberedConsentChecks,同一個 PR 已改並由 test-release-consent.mjs 第 15 段量,這四句的判定不用改
-// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「與發版同意」 sha:632501408b58
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「與發版同意」 sha:838dccad3ade
 // @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:「合回點」第一句「合併前 exact head 要過」合併前全套「與發版同意」的發版同意,由本檔合併前檢查發版同意收據擋(缺收據停在 AWAITING_USER_RELEASE_CONSENT,不合併),補宣告;判定沒改。同日再合回 quotes(v19):「合回點」加搬段落例外「例外只有一種」、包 × 目標表「每個合回點把各包草稿的 `goalAlignment` 彙成一張包 × 目標表」,覆蓋核對改成「從同檔 goals[] 的全部目標句往下重拆」,都不碰發版同意;本檔引的那一句一字未改、發版同意收據的判定不用改
 // @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「與發版同意」那句沒變,判定不用改
 // @implements-reviewed 2026-12-19: 合回點第一句改成「與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工)」(v22,BL-716:合回點本機另跑全庫靜態檢查,由 ci-steps-for-changes.mjs 與 check-placement.mjs 宣告);本檔判的合併前全套與發版同意那一句字沒變,判定不用改
+// @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「合回點」第一句括號裡加「推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻同」「本機檢查」,CI 紅那一句收尾改成「只推修正、不夾下一包(新紅才不會被延續的紅淹沒)」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'

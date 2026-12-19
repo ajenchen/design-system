@@ -1,5 +1,5 @@
 # 多包 / 多步工作流程
-> **v22(2026-12-19)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
+> **v23(2026-12-19)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
 
 ## 適用
 
@@ -28,8 +28,8 @@
 
 先判環境:main 有受保護的必過檢查,而且讀得到這個 PR 的檢查結果(`gh pr checks <PR>` 列得出來)= **有 CI**;任一不成立 = **無 CI**。
 
-- **分工**:有 CI → 交件前本機只跑便宜而且只碰本包的(DS repo 專用:改到的測試與 `--selftest`、改到的 hook 測試、`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`、動到 ts 時 `npm run build:lib`、`governance:check`;使用端照下面 5 項),慢的、跨包的、要瀏覽器的交唯一 PR 的 GitHub CI 依改動選 job 跑(同一個裁決在哪裡先拿到就放哪裡)。合回點一次合一包、那一輪 CI 讀完才推下一包時,紅的就是那一包,不另交收據;無 CI → 本機跑完整檢查,用這個 repo 自己的指令。
-- **量不到 ≠ 通過**:儀器失效(缺前置、缺瀏覽器、沙箱、高負載逾時)量不到的,交件列「沒量到」,不算過也不默默略過;有 CI 交 CI 量,無 CI 明列給人看。
+- **分工**:有 CI → 交件前本機只跑便宜而且只碰本包的(DS repo 專用:改到的測試與 `--selftest`、改到的 hook 測試、`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`、動到 ts 時 `npm run build:lib`、`governance:check`;使用端照下面 5 項),慢的、跨包的、要瀏覽器的交唯一 PR 的 GitHub CI 依改動選 job 跑(同一個裁決在哪裡先拿到就放哪裡);輸入是全庫的靜態檢查,本機實測比 CI 最快的 job 還快的是便宜的,包收據本機跑、不因跨包交 CI(門檻照帳本實測算:`scripts/lib/check-placement.mjs` 的 `cheapStaticThreshold`)。合回點一次合一包、那一輪 CI 讀完才推下一包時,紅的就是那一包,不另交收據;無 CI → 本機跑完整檢查,用這個 repo 自己的指令。
+- **量不到 ≠ 通過**:儀器失效(缺前置、缺瀏覽器、沙箱、高負載逾時)量不到的,交件列「沒量到」,不算過也不默默略過;有 CI 交 CI 量,無 CI 明列給人看。儀器自己宣告「不是被測物」的也是沒量到:閘印 INSTRUMENT-FAIL、照樣紅,不算過也不默默放行;同一輪 CI 只有這種紅時由 `.github/workflows/ci-instrument-rerun.yml` 在另一台 runner 重跑一次,判準不動。
 - **使用端**:檢查就是 `npm run governance:check`、`typecheck`、`lint:imports`、`build`、`audit:a11y` 5 項(範本 `.github/workflows/audit.yml` 的 Verify consumer 跑同一組),本機全跑。
 - **收據**(DS repo 專用;使用端照上一條):幾包同一輪 CI 時各包交收據,只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列),跑 `node scripts/gates/static/ci-steps-for-changes.mjs --base=<包基底> --run --package --receipt=<檔>`,本機 / GitHub 怎麼分由 `scripts/lib/check-placement.mjs` 從實測算,前置它自己跑。不帶 `--package` 是退路:無 CI、GitHub 停擺或要在本機重現 CI 紅燈時用。
 - **--selftest**(DS repo 專用):改到閘的腳本、MUTANTS 或突變所改的原始碼才跑;跑它時,印「現行原始碼(selftest 基準」的閘不另跑判定。
@@ -37,11 +37,11 @@
 - **governance:generate**(DS repo 專用):改到治理輸入才跑;其餘與核對、合回只跑 governance:check,有漂移才 generate。
 - **story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。DS repo 專用:axe 違規只由 CI 判(`verify-browser-a11y` 全掃、對照基線),本機不另跑。
 - **Storybook**(DS repo 專用):閘需要才建(腳本寫「這支閘不需要 storybook」的不建);建好後沒改過任何檔(含丟掉的改動)就重用。
-- **重檢查排隊**(DS repo 專用):一台機器同時只跑一張收據加一支其他超過 1 分鐘的檢查,先拿號,排第一而且拿到鎖才跑,跑完鎖與號都還(收據帶 `--lock-dir`,工具自己排);負載超過核心數 2 倍時的逾時記成沒量到。
+- **重檢查排隊**(DS repo 專用):一台機器同時只跑一張收據加一支其他超過 1 分鐘的檢查,先拿號,排第一而且拿到鎖才跑,跑完鎖與號都還(收據帶 `--lock-dir`,工具自己排,號主行程不在了的號自動清);負載超過核心數 2 倍時的逾時記成沒量到。
 
 ## 合回點
 
-本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工)→ 推送 → 讀回 CI。全套只在 CI 跑:草稿 PR 依改動選 job,合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)與發版同意,本機全套抓得到的 CI 都抓得到(見「依據」)。CI 紅:先找根因 → 修 → 再驗 → 再推。推最後一輪前先清空 `npm run release:status` 的 pr-checks(含升版號)。本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)。
+本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻同「本機檢查」)→ 推送 → 讀回 CI。全套只在 CI 跑:草稿 PR 依改動選 job,合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)與發版同意,本機全套抓得到的 CI 都抓得到(見「依據」)。CI 紅:先找根因 → 修 → 再驗 → 只推修正、不夾下一包(新紅才不會被延續的紅淹沒)。推最後一輪前先清空 `npm run release:status` 的 pr-checks(含升版號)。本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)。
 
 發版說明的登記照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。
 
@@ -67,6 +67,8 @@ v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只�
 
 v18:本機一包完整收據 4525.1 秒,依改動選 job 的 CI 一輪 19.2 分;本機收據的紅沒有一筆是 CI 抓不到的。出處:`governance/planning/2026-12-15-work-process-evidence-v18.md`(DS repo 專用;使用端沒有這份出處,照「本機檢查」的結論做)
 
+v23:0.1.0-beta.168 合回點第一次 CI 讀回 34 / 44 輪紅;靜態紅出現在 27 / 34 輪,有兩面對照的 5 支裡 4 支在包自己的 HEAD 就紅;15 輪帶著已知紅推出。出處:`governance/planning/2026-12-19-work-process-evidence-v23.md`
+
 ## 迭代
 
 - 流程只在本檔改。改動必附量測證據(同任務對照,或實測花費 / 品質),證據原文放 `governance/planning/` 新檔並登記在 `governance/planning/registry.json`。
@@ -75,21 +77,8 @@ v18:本機一包完整收據 4525.1 秒,依改動選 job 的 CI 一輪 19.2 分;
 
 ## 版本紀錄
 
-v1–v8 的列逐字搬到 `governance/planning/2026-12-16-work-process-evidence-v21.md` 第 6 節。
+v1–v8 的列逐字搬到 `governance/planning/2026-12-16-work-process-evidence-v21.md` 第 6 節,v9–v22 的列逐字搬到 `governance/planning/2026-12-19-work-process-evidence-v23.md` 第 6 節。
 
 | 版本 | 日期 | 改了什麼 | 證據 |
 |---|---|---|---|
-| v9 | 2026-12-02 | 本機檢查由 ci-steps-for-changes 列;第 7 點除外 | `governance/planning/2026-12-02-work-process-evidence-v9.md` |
-| v10 | 2026-12-07 | 規格 = --brief 輸出,派工單只引編號;報告第一張表逐句判定 | `governance/planning/2026-12-07-work-process-evidence-v10.md` |
-| v11 | 2026-12-07 | 合回點實測指向寫入者檔頭 | `governance/planning/2026-12-07-work-process-evidence-v11.md` |
-| v12 | 2026-12-08 | 合回點:每版推最後一輪前做一次目標覆蓋核對 | `governance/planning/2026-12-08-work-process-evidence-v12.md` |
-| v13 | 2026-12-08 | 合回點工具收進 repo;第 7 點例外 | `governance/planning/2026-12-08-work-process-evidence-v13.md` |
-| v14 | 2026-12-09 | 合回點:草稿 PR 依改動選 job;合併前全套 | `governance/planning/2026-12-09-work-process-evidence-v14.md` |
-| v15 | 2026-12-11 | 目標覆蓋核對逐塊比組成欄 | `governance/planning/2026-12-11-work-process-evidence-v15.md` |
-| v16 | 2026-12-15 | 非必修發現進草稿;版本計畫只住正本 | `governance/planning/2026-12-15-work-process-evidence-v16.md` |
-| v17 | 2026-12-15 | 合回點:合併前全套的判定只引 scripts/lib/ci-full-suite.mjs(相對 main 依改動選 job) | `governance/planning/2026-12-15-work-process-evidence-v17.md` |
-| v18 | 2026-12-15 | 本機檢查先判有無 CI、照實測分工、量不到列沒量到、使用端 5 項;派工前查手寫檔交集 | `governance/planning/2026-12-15-work-process-evidence-v18.md` |
-| v19 | 2026-12-15 | 草稿三欄、新項排程與同族;包 × 目標表、搬段落例外 | `governance/planning/2026-12-15-work-process-evidence-v19.md` |
-| v20 | 2026-12-16 | 同目標不同項只標出、不擋;部分 / 違反要指到未結項 | `governance/planning/2026-12-16-work-process-evidence-v20.md` |
-| v21 | 2026-12-16 | 改到預覽看得見的元件原始碼要附逐狀態對照收據,缺了交件檢查紅;規格核對逐處判差異原因 | `governance/planning/2026-12-16-work-process-evidence-v21.md` |
-| v22 | 2026-12-19 | 合回點本機另跑全庫靜態檢查 | `governance/planning/2026-12-19-work-process-evidence-v22.md` |
+| v23 | 2026-12-19 | 便宜全庫靜態本機跑(包收據、合回點推前);紅了只推修正;儀器宣告不是被測物記沒量到;排隊清死號 | `governance/planning/2026-12-19-work-process-evidence-v23.md` |
