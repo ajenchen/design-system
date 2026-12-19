@@ -2780,15 +2780,15 @@
   },
   {
    "ref": "packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序",
-   "sha": "220cdc2865b7",
+   "sha": "3ee280b62c64",
    "rest": true,
-   "reason": "「畫在遮罩上面的就能操作」那一段 DS 元素的規則句由 layer-order-invariant C3 守(只量 Dialog);使用端疊在遮罩上的元素那一句引 dialog.spec.md「並存」遮罩與 toast.spec.md「落點」〔UD-H31〕正本、沒有閘量;其餘句子是出處(user 2026-12-16 原話)、改動前的漂移紀錄、世界級對照、實作指向與 portalContainer 舞台的例外說明,沒有可判的條件;2026-12-17 重判(BL-510):第 1 列加 AppShell / ScrollArea 兩個成員與「捲動區的焦點框圖層」一句 —— 成員與值由 layer-order-invariant 靜態掃描對,那一句是這兩個 z-[1] 為什麼在表上的說明;框畫不畫得出來由 scroll-area-tab-stop-invariant (C) 量、捲軸與把手誰收由 sidebar-handle-scrollbar-hit-invariant H1 量"
+   "reason": "「畫在遮罩上面的就能操作」那一段 DS 元素的規則句由 layer-order-invariant C3 守(只量 Dialog);使用端疊在遮罩上的元素那一句引 dialog.spec.md「並存」遮罩與 toast.spec.md「落點」〔UD-H31〕正本、沒有閘量;其餘句子是出處(user 2026-12-16 原話)、改動前的漂移紀錄、世界級對照、實作指向與 portalContainer 舞台的例外說明,沒有可判的條件;2026-12-17 重判(BL-510):第 1 列加 AppShell / ScrollArea 兩個成員與「捲動區的焦點框圖層」一句 —— 成員與值由 layer-order-invariant 靜態掃描對,那一句是這兩個 z-[1] 為什麼在表上的說明;框畫不畫得出來由 scroll-area-tab-stop-invariant (C) 量、捲軸與把手誰收由 sidebar-handle-scrollbar-hit-invariant H1 量;2026-12-20 重判(BL-023):第 10 列與兩對沿用列改成拖曳影像經 lib/drag-overlay-portal.tsx portal 到 body —— 「元件不直接寫 <DragOverlay>」由 layer-order-invariant S6 守(@implements 已引),拖影外層在 body 底下、帶原物那一區的 data-theme / data-ui-size / data-layout-space 由 drag-runtime-contract C6 量(DataTable);「就地渲染的成員要寫放進容器時的結果」那條規則句拿掉第 10 列是因為它不再就地渲染;其餘改動是修前經過的說明,沒有新的可判條件"
   },
   {
    "ref": "packages/design-system/src/components/Toast/toast.spec.md#層級",
-   "sha": "a1df0ef8908b",
+   "sha": "51b69bab64fa",
    "rest": true,
-   "reason": "「畫在上面就操作得到」規則句由 layer-order-invariant C3 守;其餘新句是改動前的漂移紀錄、出處原話與指回 elevation.spec.md 的指標,沒有可判的條件"
+   "reason": "「畫在上面就操作得到」規則句由 layer-order-invariant C3 守;其餘新句是改動前的漂移紀錄、出處原話與指回 elevation.spec.md 的指標,沒有可判的條件;2026-12-20 重判(BL-023):拖曳影像那句改成經 portal 到 body、放在 modal / 浮層裡也在 Toast 之上 —— 拖影掛在 body 由 drag-runtime-contract C6 量、元件只經 DragOverlayPortal 畫拖影由 layer-order-invariant S6 守,值的先後由同一支閘的靜態序守;其餘是修前經過,沒有新的可判條件"
   },
   {
    "ref": "packages/design-system/src/components/Dialog/dialog.spec.md#A11y 預設",
@@ -3050,8 +3050,8 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-known-defects.spec.md#六之二之一、兩容器架構的已知缺陷清單(2026-09-03 對抗式稽核)",
-   "sha": "fcf0dae64bf2",
-   "reason": "兩容器架構的缺陷清單是稽核紀錄,每一列的閘寫在該列(例 I58);BL-011 只補單盒結構後的現況註記(角落仍交給瀏覽器、凹槽與讓位邊框退場),沒有新的可判條件"
+   "sha": "a7496b313297",
+   "reason": "兩容器架構的缺陷清單是稽核紀錄,每一列的閘寫在該列(例 I58);BL-011 只補單盒結構後的現況註記(角落仍交給瀏覽器、凹槽與讓位邊框退場),沒有新的可判條件;2026-12-20 重判(BL-264):H / I / K / M / N / O 六列照重跑的閘與探針改狀態(CI 是 15px classic 不是 overlay、K 下限已修只剩 max-width 噪音、M 乾淨解早已做、N fallback 已刪、O 單盒結構起直捲軸在整表最右緣),每一列寫明守它的閘或「沒有閘、這次是探針」;仍是稽核紀錄,沒有新的可判條件"
   },
   {
    "ref": "packages/design-system/src/components/ScrollArea/scroll-area.spec.md#何時用",

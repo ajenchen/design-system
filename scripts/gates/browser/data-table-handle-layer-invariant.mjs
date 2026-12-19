@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「DataTable 列拖曳把手(`z-20`,`position: fixed`,portal 到表格旁的浮層宿主」 sha:220cdc2865b7
+// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「DataTable 列拖曳把手(`z-20`,`position: fixed`,portal 到表格旁的浮層宿主」 sha:3ee280b62c64
 // @implements-reviewed 2026-12-08: 規格只在第 2、3、4 列的成員加「components/AppShell/_mask-paint-probe.tsx」,第 2、3 列說明各補「遮罩挖洞探針裡的入口鈕複製品」「遮罩挖洞探針裡舞台那段遮罩的複製品」,第 4 列說明末補「逐字重現這一組的 DOM 與層級」與拿掉時機(test-only 探針,BL-215);值、順序、規則一字未改,本閘判定不用改;DataTable 把手那一句未動
 // @implements-reviewed 2026-12-09: 規格拿掉第 2、3、4 列的成員「components/AppShell/_mask-paint-probe.tsx」與 2026-12-08 為它補的三句說明(BL-215 定修法、探針拿掉),三列回到加探針之前的原文;值、順序、規則一字未改,本閘判定不用改
 // @implements-reviewed 2026-12-16: 疊放順序段只在逐對裁示表之後加一段「畫在遮罩上面的就能操作,遮罩底下的不能」(BL-481,modal 開著時誰點得到);層級表的值、順序與 DataTable 列拖曳把手那一列一字未改,判定不用改
 // @implements-reviewed 2026-12-17: 疊放順序段只在第 1 列加兩個成員與一句說明(「捲動區的焦點框圖層(ScrollArea 外層與 AppShell 主欄的 `::after`,`z-[1]`,不接指標)」,BL-510);DataTable 列拖曳把手那一列一字未改,判定不用改
+// @implements-reviewed 2026-12-20: 疊放順序段改第 10 列(拖曳影像)的成員與說明、兩條拖曳影像的逐對裁示、怎麼讀與規則的「第 10 列」字樣、閘說明加 S6 / F(BL-023,拖影經 portal 掛到 body);第 2 列(本閘量的把手)一字未動,判定不變
 // ═══════════════════════════════════════════════════════════════════════════
 // DataTable 列拖曳把手的層級:在表格內容之上、在並存遮罩之下(BL-099,2026-12-01)
 // ═══════════════════════════════════════════════════════════════════════════

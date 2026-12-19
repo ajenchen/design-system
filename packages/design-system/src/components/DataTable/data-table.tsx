@@ -42,7 +42,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, ArrowUpDown, Filter as FilterIcon, EyeOff, X as XIcon, GripVertical, type LucideIcon } from 'lucide-react'
 // **v15.0 Path B**(對齊 user:source 留原位 / indicator 為 drop preview / 不 auto-shift(轉述)directive):
 // 砍 useSortable + SortableContext 用 useDraggable + useDroppable 分離 hooks(對齊 DS 內 TreeView SSOT)。
-import { DndContext, DragOverlay, useDraggable, useDroppable, pointerWithin, rectIntersection, useSensor, useSensors, PointerSensor, KeyboardSensor, type DragEndEvent, type DragMoveEvent, type CollisionDetection } from '@dnd-kit/core'
+import { DndContext, useDraggable, useDroppable, pointerWithin, rectIntersection, useSensor, useSensors, PointerSensor, KeyboardSensor, type DragEndEvent, type DragMoveEvent, type CollisionDetection } from '@dnd-kit/core'
 import { cn } from '@/lib/utils'
 import { disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
@@ -52,6 +52,7 @@ import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { dsDevSubjectOf, dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { dragSourceStyle, dragGhostClass, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter, dropIndicatorInside } from '@/design-system/lib/drag-visual'
+import { DragOverlayPortal } from '@/design-system/lib/drag-overlay-portal'
 import { nakedCellEditableDisplayHover, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
 import { cellDrawsNavigateShell, cellHasOpenTarget, cellStartContent, isNavigateValuedType } from './lib/navigate-valued'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
@@ -619,7 +620,7 @@ export interface DataTableProps<TData extends RowData>
   onColumnResize?: (columnId: string, width: number) => void
   /**
    * 啟用全表 column reorder(2026-05-06 v11):
-   * - `true`: 所有 data column header 可拖曳重排,DragOverlay 顯示 ghost(就地渲染在 DndContext 底下,不是 portal)
+   * - `true`: 所有 data column header 可拖曳重排,拖影(ghost)經 `lib/drag-overlay-portal.tsx` portal 到 body(BL-023)
    * - `false`(default): 不啟用
    *
    * 使用 `columnDef.meta.locked = true` 標示鎖定欄(無 grab cursor、不啟動 drag、被拖過不顯
@@ -3105,7 +3106,7 @@ function DataTableInner<TData extends RowData>(
   }, [standardRowHeight, densityEpoch])
   const resolvedEstimate = estimateRowHeight ?? tokenEstimate ?? estimateFallback
   // 2026-05-06 v10 DragOverlay canonical:retire windowed sticky range extractor (v4-v9 workaround)。
-  // 改用 `<DragOverlay>`(就地渲染在 DndContext 底下、不在任何一列裡,不是 portal)把 source row 視覺解耦 — source 即使 unmount(virtual scroll out)
+  // 改用 `<DragOverlay>`(不在任何一列裡;2026-12-20 BL-023 起經 `lib/drag-overlay-portal.tsx` portal 到 body)把 source row 視覺解耦 — source 即使 unmount(virtual scroll out)
   // overlay 仍 render 由 cloned outerHTML 提供視覺。dnd-kit transform / collision 走 active item id
   // (DndContext store 以 active id 追蹤,跟 hook instance mount 狀態無關;v15 無 SortableContext)。
   // 對齊 dnd-kit GitHub #1674 + drag-overlay docs canonical「virtualized list MUST use DragOverlay」。
@@ -7524,7 +7525,7 @@ function DataTableInner<TData extends RowData>(
 
   // 2026-05-06 v10 DragOverlay canonical:drag start 時 snapshot source row outerHTML(strip
   // absolute / transform / opacity / data-* + reset width to natural width)→ render in
-  // DragOverlay(就地渲染,不是 portal)。Source row scroll out-of-viewport unmount 也不影響(canvas 視覺已 detach)。
+  // DragOverlay(經 `lib/drag-overlay-portal.tsx` portal 到 body,BL-023)。Source row scroll out-of-viewport unmount 也不影響(canvas 視覺已 detach)。
   // 移除 windowed sticky range extractor — 不再需要 mount-pin source row,DragOverlay decoupled。
   // Atlassian / dnd-kit canonical:「If your useDraggable items are within a virtualized list,
   // you will absolutely want to use a drag overlay, since the original drag source can unmount
@@ -7915,12 +7916,11 @@ function DataTableInner<TData extends RowData>(
             labels={tableLabels}
           />
         )}
-        {/* DragOverlay 就地渲染(dnd-kit 的 `<DragOverlay>` 不是 portal:@dnd-kit/core `const DragOverlay` 沒有 createPortal)—— row 跟 column
-            都用同一個 overlay state(dragOverlayHtml / dragOverlayWidth),onDragStart 依 type 截不同 source DOM 寫入 state。
-            拖曳影像 `999`(= dnd-kit 預設,寫明;與 TreeView 同一列):全 DS 層級表的「拖曳影像」列。表格的祖先都不形成疊放脈絡時才跟整頁比、
-            在 Tooltip 與 Toast 之上;表格放在 Dialog / Sheet / FileViewer / Popover / AI agent 浮層裡時被那一層封頂,Toast 與 Tooltip 畫在它上面 ——
-            層級表 tokens/elevation/elevation.spec.md「疊放順序」第 10 列。 */}
-        <DragOverlay dropAnimation={null} zIndex={999}>
+        {/* 拖影經 `lib/drag-overlay-portal.tsx` portal 到 body(2026-12-20,BL-023;修前就地渲染,表格在 Dialog 裡時拖影被對話框裁掉、
+            在 Dialog / Sheet / FileViewer / Popover / AI agent 浮層裡被那一層封頂),外層帶這張表所在那一區的主題與密度;層級 `999` 收在那一支
+            (tokens/elevation/elevation.spec.md「疊放順序」第 10 列)。row 跟 column 都用同一個 overlay state(dragOverlayHtml / dragOverlayWidth),
+            onDragStart 依 type 截不同 source DOM 寫入 state。 */}
+        <DragOverlayPortal dropAnimation={null}>
           {dragOverlayHtml ? (
             <div
               // 列的落點判定(rowDropCollisionDetection)靠這個節點認出拖影、略過它;不加任何屬性或樣式,長相不變
@@ -7947,7 +7947,7 @@ function DataTableInner<TData extends RowData>(
               dangerouslySetInnerHTML={{ __html: dragOverlayHtml }}
             />
           ) : null}
-        </DragOverlay>
+        </DragOverlayPortal>
       </DndContext>
     )
   }
