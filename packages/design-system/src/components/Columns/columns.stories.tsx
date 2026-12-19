@@ -29,10 +29,14 @@ const SETTINGS_MAX_WIDTH = 640
 const PROJECT_PANEL_WIDTH = { min: 320, initial: 360, max: 640 }
 const MAIN_MIN_WIDTH = 600
 
-/** 通知規則卡片:Email 通知 / 站內通知兩組勾選,用 Columns 並排(放不下時上下排)。 */
+/**
+ * 通知規則卡片:Email 通知 / 站內通知兩組勾選,用 Columns 並排(放不下時上下排)。
+ * 卡片四邊有框 = 一整塊,根部宣告邊緣 bounded,外面的 WidthContainer(data-layout-body)自己給頂 / 底 loose
+ * (layoutSpace.spec.md 規則 4「容器自己判」;實作只住 layoutSpace.css,這裡不寫上下內距的值)。
+ */
 function NotificationRulesCard({ id, title, defaults }: { id: string; title: string; defaults: { email: string[]; inApp: string[] } }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+    <section aria-labelledby={id} data-layout-region="bounded" className="flex flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
       <h2 id={id} className="text-h6 font-semibold text-foreground">{title}</h2>
       <Columns>
         <Field>
