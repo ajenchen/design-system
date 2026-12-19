@@ -533,6 +533,7 @@ export const EN_US_LABELS = {
     id: 'ID',
     statusAway: 'Away',
     statusBusy: 'Busy',
+    statusDoNotDisturb: 'Do not disturb',
     statusMessage: 'Status message',
     statusOffline: 'Offline',
     statusOnline: 'Online',

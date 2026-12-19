@@ -1,7 +1,8 @@
 // @principles-rationale: UsageGuidance merges WhenToUse + Vs*Rule into single 使用指引 story per refactor task (2026-04-26)
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Settings, Bell, Home } from 'lucide-react'
+import { Settings, Bell, Home, FaceSlightlySmiling, CircleUser } from 'lucide-react'
 import { Avatar } from './avatar'
+import { PresenceDot } from './avatar-presence-dot'
 import { MenuItem, MenuGroup } from '@/design-system/components/Menu/menu-item'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
@@ -21,7 +22,7 @@ const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'ma
 // (或同樣沒有圖)。2026-10-28 前本頁只有「Avatar + ProfileCard 整合」那一顆接了名片(稽核 L001)。
 // 照片一律走照片名冊(stories-helpers/data/people.ts):2026-11-15 前「後備順序」第一顆 Ada Chen 寫死 img=1(兩人同框),
 // 與本檔其他 story 的 Ada Chen(名冊的臉)不是同一張臉(A14)。
-const { ada, alice, alex, ben, bella } = SAMPLE_PEOPLE
+const { ada, alice, alex, ben, bella, dave } = SAMPLE_PEOPLE
 
 // ── Stories ───────────────────────────────────────────────────────────────────
 
@@ -143,16 +144,17 @@ export const WithBadgeOverlayRule: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="Avatar 右下角 status dot — presence(在線 / 忙碌 / 離開 / 離線)"
-        note={<>用 Avatar 的 <code>status</code> prop(不是手刻 <code>&lt;Badge dot&gt;</code>)—— 顏色走 presence semantic token(<code>--status-online</code> 等,獨立於 success / error / warning),位置固定 avatar 右下角,尺寸程式化 28%</>}
+        title="Avatar 右下角 status dot — presence(線上 / 忙碌 / 請勿打擾 / 離開 / 離線)"
+        note={<>用 Avatar 的 <code>status</code> prop(不是手刻 <code>&lt;Badge dot&gt;</code>)—— 五種狀態各一個形狀(綠底白勾 / 實心 / 忙碌的顏色加一條白橫槓 / 黃底深色時鐘 / 灰色空心圈加叉),看不出顏色也分得出來;顏色走 presence semantic token(<code>--status-online</code> 等,獨立於 success / error / warning),位置固定 avatar 右下角,尺寸程式化 28%</>}
       >
         <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Avatar src={ada.avatarSrc} alt={ada.name} size={40} status={ada.status} hoverCard={samplePersonCard(ada)} />
-          <Avatar src={alex.avatarSrc} alt={alex.name} size={40} status={alex.status} hoverCard={samplePersonCard(alex)} />
-          <Avatar src={ben.avatarSrc} alt={ben.name} size={40} status={ben.status} hoverCard={samplePersonCard(ben)} />
-          <Avatar src={bella.avatarSrc} alt={bella.name} size={40} status={bella.status} hoverCard={samplePersonCard(bella)} />
+          <Avatar src={ada.avatarSrc} alt={`${ada.name}(線上)`} size={40} status={ada.status} hoverCard={samplePersonCard(ada)} />
+          <Avatar src={dave.avatarSrc} alt={`${dave.name}(忙碌)`} size={40} status={dave.status} hoverCard={samplePersonCard(dave)} />
+          <Avatar src={alex.avatarSrc} alt={`${alex.name}(請勿打擾)`} size={40} status="do-not-disturb" hoverCard={samplePersonCard({ ...alex, status: 'do-not-disturb' })} />
+          <Avatar src={ben.avatarSrc} alt={`${ben.name}(離開)`} size={40} status={ben.status} hoverCard={samplePersonCard(ben)} />
+          <Avatar src={bella.avatarSrc} alt={`${bella.name}(離線)`} size={40} status={bella.status} hoverCard={samplePersonCard(bella)} />
         </div>
-        <ExampleCaption>↑ online / busy / away / offline ── 狀態點本身不另發語音標籤,在線狀態整合進頭像的 alt 文字(例 alt="Ada(在線)"),避免一長串成員名單同時朗讀造成讀屏洪水</ExampleCaption>
+        <ExampleCaption>↑ Ada 線上 / Dave 客戶會議中(忙碌)/ Alex 專心處理上線問題(請勿打擾)/ Ben 午休(離開)/ Bella 已下班(離線)── 狀態點本身不另發語音標籤,在線狀態整合進頭像的 alt 文字(例 alt="Ada Chen(線上)"),避免一長串成員名單同時朗讀造成讀屏洪水</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
@@ -172,8 +174,8 @@ export const WithBadgeOverlayRule: Story = {
         note="兩者是不同角、不同語義的 slot(presence=這個人的線上狀態,右下;count=此對話未讀量,右上),與 Badge 的「Avatar 可疊狀態點 + 計數」一致——「這個人在不在線」與「這段對話有幾則未讀」是要分開掃視的兩個訊號。signal crowding 只禁「同一角疊兩個同類 indicator」(如右上同時 count + dot),不禁不同角不同語義的兩個訊號"
       >
         <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Avatar src={ada.avatarSrc} alt={ada.name} size={40} status={ada.status} badgeCount={3} hoverCard={samplePersonCard(ada)} />
-          <Avatar src={alex.avatarSrc} alt={alex.name} size={40} status={alex.status} hoverCard={samplePersonCard(alex)} />
+          <Avatar src={ada.avatarSrc} alt={`${ada.name}(線上)`} size={40} status={ada.status} badgeCount={3} hoverCard={samplePersonCard(ada)} />
+          <Avatar src={alex.avatarSrc} alt={`${alex.name}(忙碌)`} size={40} status={alex.status} hoverCard={samplePersonCard(alex)} />
           <Avatar src={ben.avatarSrc} alt={ben.name} size={40} badgeCount={12} hoverCard={samplePersonCard(ben)} />
         </div>
         <ExampleCaption>↑ Ada 同時 presence(右下)+ count(右上)並存;Alex 只 presence;Ben 只 count</ExampleCaption>
@@ -195,6 +197,59 @@ export const HoverCardIntegrationRule: Story = {
       </TutorialRule>
       {/* 2026-10-28 拿掉「❌ 關鍵資訊只靠 hover 顯示(觸控裝置看不到)」這則(D3 甲「D3照你建議」):這條規則只留在 HoverCard,
           理由照 F8 甲換成桌機事實 */}
+    </TutorialPage>
+  ),
+}
+
+// ── 在線狀態點的大小跟著位置(BL-426,user 2026-12-19「共用零件 可以」;avatar.spec.md「PresenceDot(公開零件)」)──
+// 頭像上:Avatar `status`,點 = 頭像 × 0.28 夾 8–16。字前面那一格:PresenceDot,點 = 圖示格 − 2(一般選單 14、大選單 18),
+// 放在圖示格正中間 —— 跟同一欄的圓形圖示(笑臉、個人檔案:lucide 24 格裡 r 10 的圓)外緣同大,字的起點跟有圖示的列對齊。
+// 情境 = 帳號選單裡設定自己的在線狀態;MenuItem 單獨用(不在選單容器裡),所以 PresenceDot 照列的 size 傳。
+const STATUS_OPTIONS = [
+  ['online', '線上'],
+  ['busy', '忙碌'],
+  ['do-not-disturb', '請勿打擾'],
+  ['away', '離開'],
+  ['offline', '顯示為離線'],
+] as const
+
+export const PresenceDotPlacementRule: Story = {
+  name: '在線狀態點:放在哪,大小就照哪裡',
+  render: () => (
+    <TutorialPage>
+      <TutorialRule
+        title="頭像右下角 — 用 Avatar 的 status,點 = 頭像 × 0.28(8–16)"
+        note={<>點跟著頭像走:小頭像不被點蓋住臉、大頭像的點不會大到搶戲。不要在頭像上另外疊 <code>PresenceDot</code> —— 頭像上一律用 <code>status</code></>}
+      >
+        <div className="flex items-end gap-[var(--layout-space-loose)]">
+          {[24, 32, 48, 64].map((size) => (
+            <Avatar key={size} src={ada.avatarSrc} alt={`${ada.name}(線上)`} size={size} status="online" hoverCard={samplePersonCard(ada)} />
+          ))}
+        </div>
+        <ExampleCaption>↑ 24 / 32 / 48 / 64 的頭像,點 8 / 9 / 13 / 16</ExampleCaption>
+      </TutorialRule>
+
+      <TutorialRule
+        title="字前面那一格 — 用 PresenceDot,點 = 圖示格 − 2(一般選單 14、大選單 18)"
+        note={<>點跟同一欄的圓形圖示一樣大,外框就是圖示格,所以有點的列與有圖示的列字的起點對齊。點本身不念,狀態一定寫成旁邊的字。選單項放 <code>startContent</code>;在 DropdownMenu 裡不用傳 <code>size</code>(跟著選單),單獨用 MenuItem 時照它的 <code>size</code> 傳</>}
+      >
+        <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
+          {(['md', 'lg'] as const).map((size) => (
+            <div key={size} className="border border-divider rounded-md bg-surface">
+              <MenuGroup aria-label={size === 'md' ? '設定狀態(一般選單)' : '設定狀態(大選單)'}>
+                {STATUS_OPTIONS.map(([status, label]) => (
+                  <MenuItem key={status} role="presentation" size={size} startContent={<PresenceDot status={status} size={size} />}>{label}</MenuItem>
+                ))}
+              </MenuGroup>
+              <MenuGroup aria-label={size === 'md' ? '帳號(一般選單)' : '帳號(大選單)'}>
+                <MenuItem role="presentation" size={size} startIcon={FaceSlightlySmiling}>設定狀態訊息</MenuItem>
+                <MenuItem role="presentation" size={size} startIcon={CircleUser}>個人檔案</MenuItem>
+              </MenuGroup>
+            </div>
+          ))}
+        </div>
+        <ExampleCaption>↑ 左:一般選單(16 的圖示格,點 14)/ 右:大選單(20 的圖示格,點 18)。點跟「設定狀態訊息」「個人檔案」的圓形圖示同一欄、外緣同大;名片的狀態列也是這一格(跟一般選單同大,點 14)</ExampleCaption>
+      </TutorialRule>
     </TutorialPage>
   ),
 }

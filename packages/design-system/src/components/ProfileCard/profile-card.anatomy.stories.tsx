@@ -35,7 +35,7 @@ function InHoverCardShell({ children }: { children: ReactNode }) {
 type InspectorArgs = {
   name: string
   subtitle: string
-  status: 'none' | 'online' | 'away' | 'busy' | 'offline'
+  status: 'none' | 'online' | 'busy' | 'do-not-disturb' | 'away' | 'offline'
   withStatusMessage: boolean
   withActions: boolean
   withFields: boolean
@@ -98,14 +98,14 @@ export const Overview: Story = {
                 ['name', 'string', '必填', '姓名(profile header)'],
                 ['subtitle', 'string', '—', '職稱 / 位置 / 描述'],
                 ['avatar', 'AvatarData', '—', '{ src?, alt, color?, hoverCard? }(alt 必填;未傳 avatar 時以 name 作 fallback alt);size/status 由 ProfileCard 覆寫,hoverCard 不 forward'],
-                ['status', "'online' | 'away' | 'busy' | 'offline'", '—', '觸發 Status section + Avatar 狀態點'],
+                ['status', "'online' | 'busy' | 'do-not-disturb' | 'away' | 'offline'", '—', '觸發 Status section + Avatar 狀態點(兩處同一份畫法,五種形狀見 Avatar 規格「Status 形狀(五態)」)'],
                 ['statusMessage', 'ReactNode', '—', '狀態說明文字(完整顯示,內容多時 Body 區捲動)'],
                 ['actions', 'ReactNode', '—', 'CTA buttons(通常 2 個 sm Button)'],
                 ['fields', '{ label: string; value: ReactNode }[]', '—', 'Consumer 自訂 info fields(email / phone / 團隊 等),append 在 default 之後,走 DescriptionList cols=2'],
                 ['defaultFieldValues', "Partial<Record<'id' | 'employeeNumber', ReactNode>>", '—', '填 default field(id / 員工編號)真實值的正規入口,缺值顯「-」佔位;優於用 fields 傳同名 label(後者 dev mode 會 console.warn)'],
                 ['onViewMore', '() => void', '—', 'View more callback(有值才顯示該 section)'],
                 ['viewMoreLabel', 'string', "'查看更多'", '查看更多按鈕文字'],
-                ['labels', "Partial<ProfileCardLabels>(status 可只給部分)", '線上 / 離開 / 忙碌 / 離線、狀態訊息、ID / 員工編號', '卡片文案覆寫(狀態四種、狀態訊息欄名、兩個預設欄名),與 DS 預設合併;預設動作的文案在 ProfileCardDefaultActions 的 labels'],
+                ['labels', "Partial<ProfileCardLabels>(status 可只給部分)", '線上 / 忙碌 / 請勿打擾 / 離開 / 離線、狀態訊息、ID / 員工編號', '卡片文案覆寫(狀態五種、狀態訊息欄名、兩個預設欄名),與 DS 預設合併;預設動作的文案在 ProfileCardDefaultActions 的 labels'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -163,7 +163,7 @@ export const Inspector: InspectorStory = {
     subtitle: { control: 'text', description: '職稱 / 描述' },
     status: {
       control: 'select',
-      options: ['none', 'online', 'away', 'busy', 'offline'],
+      options: ['none', 'online', 'busy', 'do-not-disturb', 'away', 'offline'],
       description: 'Avatar presence + Status section(none = 不渲染 status 區)',
     },
     withStatusMessage: { control: 'boolean', description: '是否顯示 status message(需搭配 status)' },
@@ -232,28 +232,30 @@ export const ColorMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>四種狀態對應色彩(Avatar 狀態點 + Status 區)</H3>
+        <H3>五種狀態對應形狀與色彩(Avatar 狀態點 + Status 區)</H3>
         <Desc>
-          狀態點顏色走 presence 專屬 token <code>--status-*</code>,跟 Avatar 狀態點同源、不借用 success / warning / error(在線狀態不是驗證結果)。Status 區的標籤底色一律 <code>bg-muted</code> 保持中性
-          (狀態是展示資訊,不可點擊,避免暗示互動性)。
+          五種狀態各一個形狀,不只靠顏色分辨;Avatar 右下角與 Status 區的點是同一份畫法(形狀與顏色的唯一住處 = Avatar 規格「Status 形狀(五態)」)。
+          狀態點顏色走 presence 專屬 token <code>--status-*</code>,跟 Avatar 狀態點同源、不借用 success / warning / error(在線狀態不是驗證結果);請勿打擾沿用忙碌的顏色,靠白橫槓分辨。
+          Status 區的標籤底色一律 <code>bg-muted</code> 保持中性(狀態是展示資訊,不可點擊,避免暗示互動性);離線的空心圈中間露出這個底。
         </Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
-            <thead><tr><Th>status</Th><Th>顯示文字</Th><Th>Avatar dot 色</Th><Th>Status 區 bg</Th><Th>語意</Th></tr></thead>
+            <thead><tr><Th>status</Th><Th>顯示文字</Th><Th>形狀</Th><Th>Avatar dot 色</Th><Th>Status 區 bg</Th><Th>語意</Th></tr></thead>
             <tbody>
-              <tr><Td mono>online</Td><Td>線上</Td><Td><TokenCell token="--status-online" /></Td><Td><TokenCell token="--muted" /></Td><Td>正常可聯絡</Td></tr>
-              <tr><Td mono>away</Td><Td>離開</Td><Td><TokenCell token="--status-away" /></Td><Td><TokenCell token="--muted" /></Td><Td>暫時離開</Td></tr>
-              <tr><Td mono>busy</Td><Td>忙碌</Td><Td><TokenCell token="--status-busy" /></Td><Td><TokenCell token="--muted" /></Td><Td>勿打擾</Td></tr>
-              <tr><Td mono>offline</Td><Td>離線</Td><Td><TokenCell token="--status-offline" /></Td><Td><TokenCell token="--muted" /></Td><Td>離線</Td></tr>
+              <tr><Td mono>online</Td><Td>線上</Td><Td>綠底白勾</Td><Td><TokenCell token="--status-online" /></Td><Td><TokenCell token="--muted" /></Td><Td>正常可聯絡</Td></tr>
+              <tr><Td mono>busy</Td><Td>忙碌</Td><Td>實心</Td><Td><TokenCell token="--status-busy" /></Td><Td><TokenCell token="--muted" /></Td><Td>會議或通話中,可留言</Td></tr>
+              <tr><Td mono>do-not-disturb</Td><Td>請勿打擾</Td><Td>忙碌的顏色加一條白橫槓</Td><Td><TokenCell token="--status-busy" /></Td><Td><TokenCell token="--muted" /></Td><Td>專注中,不要打擾</Td></tr>
+              <tr><Td mono>away</Td><Td>離開</Td><Td>黃底深色時鐘</Td><Td><TokenCell token="--status-away" /></Td><Td><TokenCell token="--muted" /></Td><Td>暫時離開</Td></tr>
+              <tr><Td mono>offline</Td><Td>離線</Td><Td>灰色空心圈加叉</Td><Td><TokenCell token="--status-offline" /></Td><Td><TokenCell token="--muted" /></Td><Td>離線</Td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
       <div>
-        <H3>四種狀態實際渲染</H3>
+        <H3>五種狀態實際渲染</H3>
         <div className="grid grid-cols-2 gap-4">
-          {(['online', 'away', 'busy', 'offline'] as const).map(s => (
+          {(['online', 'busy', 'do-not-disturb', 'away', 'offline'] as const).map(s => (
             <div key={s}>
               <div className="text-caption text-fg-muted mb-2 font-mono">status="{s}"</div>
               <InHoverCardShell>
@@ -301,8 +303,9 @@ export const HoverCardIntegration: Story = {
         <div className="border border-border rounded-md p-6 flex items-center gap-8">
           {/* 2026-10-28 前這裡手組 HoverCard + 可聚焦 span + ProfileCard(稽核 M078):Avatar hoverCard 已內建同一組
               (可聚焦、外殼、延遲),手組一份就多一個會漂的地方;名片內容走全 DS 同一支建構器 */}
-          {[SAMPLE_PEOPLE.ada, SAMPLE_PEOPLE.alice, SAMPLE_PEOPLE.bob].map((p) => (
-            <Avatar key={p.id} src={p.avatarSrc} alt={p.name} size={40} status={p.status} hoverCard={samplePersonCard(p)} />
+          {/* alt 帶狀態字:狀態點本身 aria-hidden,狀態由 alt 念出(avatar.spec.md「A11y 預設」Status dot SR 處理) */}
+          {([[SAMPLE_PEOPLE.ada, '線上'], [SAMPLE_PEOPLE.alice, '離開'], [SAMPLE_PEOPLE.bob, '忙碌']] as const).map(([p, label]) => (
+            <Avatar key={p.id} src={p.avatarSrc} alt={`${p.name}(${label})`} size={40} status={p.status} hoverCard={samplePersonCard(p)} />
           ))}
         </div>
         <p className="text-footnote text-fg-muted mt-3">

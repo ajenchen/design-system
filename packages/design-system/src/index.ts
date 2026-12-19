@@ -94,10 +94,14 @@ export type {
 } from './components/AspectRatio/index'
 export {
   Avatar,
+  PRESENCE_STATUSES,
+  PresenceDot,
 } from './components/Avatar/index'
 export type {
   AvatarData,
   AvatarProps,
+  PresenceDotProps,
+  PresenceStatus,
 } from './components/Avatar/index'
 export {
   Badge,
@@ -809,10 +813,15 @@ export type {
 //   - components/Avatar:AVATAR_STACK_ITEM_CLASS
 //   - components/Avatar:AVATAR_STACK_OVERLAP_PX
 //   - components/Avatar:AVATAR_STACK_OWN_CUTOUT_CLASS
+//   - components/Avatar:PRESENCE_SOLID_HUE
+//   - components/Avatar:PresenceDotShape
+//   - components/Avatar:PresenceDotShapeProps
 //   - components/Avatar:avatarOverlayCutout
 //   - components/Avatar:avatarStackCutoutImage
 //   - components/Avatar:avatarStackCutoutStyle
 //   - components/Avatar:avatarStackItemStyle
+//   - components/Avatar:presenceDotSizeInIconCell
+//   - components/Avatar:presenceDotSizeOnAvatar
 //   - components/Button:ButtonGroupContext
 //   - components/Combobox:findInlineSearchMirror
 //   - components/DropdownMenu:floatingLayerClass

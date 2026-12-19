@@ -746,7 +746,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 12
+      "units": 11
     },
     "coverage:packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md": {
       "expires": "2027-03-01",
@@ -794,7 +794,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 25
+      "units": 18
     },
     "coverage:packages/design-system/src/components/Badge/badge.spec.md": {
       "expires": "2027-03-01",
@@ -1040,7 +1040,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 23
+      "units": 21
     },
     "coverage:packages/design-system/src/components/Notice/notice.spec.md": {
       "expires": "2027-03-01",
@@ -1070,7 +1070,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 19
+      "units": 18
     },
     "coverage:packages/design-system/src/components/Popover/popover.spec.md": {
       "expires": "2027-03-01",
@@ -1082,7 +1082,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 18
+      "units": 15
     },
     "coverage:packages/design-system/src/components/ProgressBar/progress-bar.spec.md": {
       "expires": "2027-03-01",

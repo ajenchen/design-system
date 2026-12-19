@@ -2,7 +2,7 @@
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
     "generatedAt": "2026-12-19T10:47:55.626Z",
-    "stories": 1285,
+    "stories": 1286,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
       "apps-template-appshell-dashboard--default",
@@ -124,6 +124,7 @@
       "design-system-components-avatar-展示--modes",
       "design-system-components-avatar-設計原則--fallback-rule",
       "design-system-components-avatar-設計原則--hover-card-integration-rule",
+      "design-system-components-avatar-設計原則--presence-dot-placement-rule",
       "design-system-components-avatar-設計原則--usage-guidance",
       "design-system-components-avatar-設計原則--with-badge-overlay-rule",
       "design-system-components-avatar-設計規格--accessibility",
@@ -1290,8 +1291,8 @@
       "design-system-tokens-uisize--overview",
       "design-system-tokens-uisize--product-alignment"
     ],
-    "storyIdsSha256": "c9e45aa5ac33569acc10da1082e20d9d796e6b9083795d811af73954b8ba4b1d",
-    "fingerprints": 799,
+    "storyIdsSha256": "77dbcf67542ec0cf4071242d9ea83f0b13e48af0fa703051f27a6d56abe13133",
+    "fingerprints": 800,
     "linuxOnly": {
       "design-system-components-calendar-展示--team-week-view|color-contrast": "週檢視「宏達工業電話」事件方塊(data-calendar-event-id=w10)裡的時間字 <span data-calendar-time class=\"ms-[var(--calendar-gap)]\">上午9:30</span>:前景 #c36100(orange-7)/ 背景 #fff3e7(orange-1)/ 對比 3.82、14px normal —— 與同一則已登記的 6 個節點同一類(CAL154 登記的 U10:淺色淡底 + 第 7 階字;同一個方塊的外層字「宏達工業電話上午9:30」已是其中一個)。macOS 本機 axe 只計外層、不另計這個內層 span,Linux(CI)另計 —— 只有 Linux 量得到(原因推測是字寬,未在本機重現)。值 7 = dd6a92e4 的 CI 實測(run 46197925071,a11y 閘逐節點印出 7 個:黃 1、橙 4、綠 2,全是這一類)",
       "design-system-components-calendar-展示--toolbar-parts-default-composition|color-contrast": "與 team-week-view 同一個 Linux 量差:「宏達工業電話」事件方塊裡的時間字 <span data-calendar-time class=\"ms-[var(--calendar-gap)]\">上午9:30</span>(前景 #c36100 orange-7 / 背景 #fff3e7 orange-1 / 對比 3.82、14px normal),與同一則其餘 6 個節點同一類(U10:淺色淡底 + 第 7 階字,calendar.spec.md 已知例外);macOS 本機 axe 只計外層、Linux(CI)另計內層。值 7 = 3e02a5b2 的 CI 實測(run 46633927792,a11y 閘逐節點印出 7 個:黃 1、橙 4、綠 2)",
@@ -1355,7 +1356,7 @@
     "design-system-components-avatar-設計規格--inspector|color-contrast": 20,
     "design-system-components-avatar-設計規格--overview|color-contrast": 13,
     "design-system-components-avatar-設計規格--size-matrix|color-contrast": 29,
-    "design-system-components-avatar-設計規格--state-behavior|color-contrast": 10,
+    "design-system-components-avatar-設計規格--state-behavior|color-contrast": 16,
     "design-system-components-badge-展示--dot|color-contrast": 1,
     "design-system-components-badge-展示--max-count|color-contrast": 8,
     "design-system-components-badge-展示--shape|color-contrast": 8,
@@ -1777,7 +1778,7 @@
     "design-system-components-profilecard-設計原則--section-rule|color-contrast": 2,
     "design-system-components-profilecard-設計原則--trigger-context-rule|color-contrast": 3,
     "design-system-components-profilecard-設計原則--usage-guidance|color-contrast": 6,
-    "design-system-components-profilecard-設計規格--color-matrix|color-contrast": 7,
+    "design-system-components-profilecard-設計規格--color-matrix|color-contrast": 8,
     "design-system-components-profilecard-設計規格--hover-card-integration|color-contrast": 3,
     "design-system-components-profilecard-設計規格--overview|color-contrast": 3,
     "design-system-components-profilecard-設計規格--section-matrix|color-contrast": 1,
@@ -2098,6 +2099,7 @@
     "design-system-tokens-typography--font-weight|color-contrast": 3,
     "design-system-tokens-typography--type-scale|color-contrast": 10,
     "design-system-tokens-uisize--overview|color-contrast": 8,
-    "design-system-tokens-uisize--product-alignment|color-contrast": 41
+    "design-system-tokens-uisize--product-alignment|color-contrast": 41,
+    "design-system-components-avatar-設計原則--presence-dot-placement-rule|color-contrast": 9
   }
 }

@@ -85,7 +85,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 
 <!-- i18n-label-catalog:start(scripts/gates/static/i18n-label-catalog.mjs --write 產生,不要手改)-->
 
-共 44 個 componentKey、463 個鍵(其中 74 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
+共 44 個 componentKey、464 個鍵(其中 74 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
 
 | componentKey | 鍵 |
 |---|---|
@@ -120,7 +120,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 | `pagination` | `label` · `next` · `pageSize` · `pageSizeOption()` · `previous` · `range()` |
 | `people-picker` | `emptyText` · `placeholder` · `remove()` · `searchAriaLabel` · `searchPlaceholder` |
 | `popover` | `close` |
-| `profile-card` | `audioCall` · `chat` · `employeeNumber` · `id` · `statusAway` · `statusBusy` · `statusMessage` · `statusOffline` · `statusOnline` · `viewMore` |
+| `profile-card` | `audioCall` · `chat` · `employeeNumber` · `id` · `statusAway` · `statusBusy` · `statusDoNotDisturb` · `statusMessage` · `statusOffline` · `statusOnline` · `viewMore` |
 | `rating` | `valueText()` |
 | `select` | `clear` · `placeholder` · `searchAriaLabel` · `searchPlaceholder` |
 | `select-menu` | `ariaLabel` · `createLabel()` · `deselectAllLabel` · `emptyText` · `listboxLabel` · `loadingText` · `removalAnnouncement()` · `searchAriaLabel` · `searchHintText` · `searchPlaceholder` · `selectAllLabel` · `suggestionsLabel` · `unrestrictedLabel` |
