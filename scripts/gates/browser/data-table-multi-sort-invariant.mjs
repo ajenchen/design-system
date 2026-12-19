@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「**每個被排序的欄顯示「箭頭 + 順位數字」,只有一欄排序時只有箭頭**」 sha:ed780e8d540e
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「循環**兩態** —— 點已排序的欄只在升冪 ↔ 降冪之間切,點表頭永遠不會變成沒排序」 sha:ed780e8d540e
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「**已排序的欄**:一般點擊 = Shift+點擊 = 只翻這一欄的方向,其他欄的排序保留、順位不變」 sha:ed780e8d540e
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「**每個被排序的欄顯示「箭頭 + 順位數字」,只有一欄排序時只有箭頭**」 sha:6fa12b95ca80
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「循環**兩態** —— 點已排序的欄只在升冪 ↔ 降冪之間切,點表頭永遠不會變成沒排序」 sha:6fa12b95ca80
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「**已排序的欄**:一般點擊 = Shift+點擊 = 只翻這一欄的方向,其他欄的排序保留、順位不變」 sha:6fa12b95ca80
+ * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),data-table.spec.md#九之二、Cell action primitive 分類 規範字沒變,判定不用改;改到的字:「| **Sort arrow 顏色(2026-08-18 原記 user 拍板,查無原話;登記簿同日只有 user 質問」「所以sort的icon的顏色要怎麼定義,你跟我討論了沒？？」「〔UD-C06〕,不是拍板 —— 2026-12-19 改標 AI 推導,BL-269)** | **繼承點擊區文字色,與 label 完全連動**:靜止 = header 的 `text-fg-secondary`,hover 隨 `hover:text-foreground` 與 label 同升;**禁**釘 `text-fg-muted`、**禁** primary。」
  * @implements-reviewed 2026-12-12: 「**每個被排序的欄顯示「箭頭 + 順位數字」,只有一欄排序時只有箭頭**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @gate-contract
  *   保證: DataTable 表頭的多重排序(data-table.spec.md「Multi-sort header」列;user 2026-10-30 規格 + 2026-11-11 R16 定案)在真的瀏覽器裡成立 ——
