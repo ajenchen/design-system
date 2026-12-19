@@ -17,7 +17,7 @@ import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { OVERLAY_AVAILABLE_HEIGHT, OVERLAY_LIST_MAX_HEIGHT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { CircularProgress } from "@/design-system/components/CircularProgress/circular-progress"
 import { RowAvatarScope, RowSizeProvider, useRowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
-import { dispatchRelayedKey, markPointerGrab, useCursorMover } from "@/design-system/hooks/use-input-modality"
+import { dispatchRelayedKey, getLastUserInput, isRealPointerMove, markPointerGrab, useCursorMover } from "@/design-system/hooks/use-input-modality"
 import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
 import { isOwnPointerTarget, keepFocusOnPointerPress } from "@/design-system/lib/pointer-press"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
@@ -245,6 +245,38 @@ function restoreLostCursor(root: HTMLElement): boolean {
   return true
 }
 
+// ── 指標移到停用項上:清掉反白(2026-12-19,BL-134)──
+// 與 DropdownMenu(Radix Menu)一致:Radix 的停用項收到 pointermove 就呼叫 `onItemLeave` —— 焦點收回選單本身、清掉反白
+// (本 repo @radix-ui/react-menu 2.2.4 `dist/index.mjs:488-497` `if (disabled) contentContext.onItemLeave(event)`、`:278-283` onItemLeave)。
+// cmdk 只在**可選**的列上掛 onPointerMove → 選這一列(停用列是 undefined,cmdk 1.1.1 `dist/index.mjs` `onPointerMove:A||…?void 0:S`),指標移到停用列時反白留在上一列,
+// 這時按 Enter 會選到指標早已離開的那一列(實測 SelectMenu「選項狀態」:滑過「測試環境」再移到停用的「正式環境」,Enter 選到「測試環境」)。
+// 判準是「指標底下是停用列」:有原因的停用列收得到指標(command-disabled-reason.tsx),看事件目標;一般停用列 `pointer-events-none`,
+// 指標底下的是群組 / 清單,用座標找。只在真的移動(座標變了)時算 —— 捲動後瀏覽器補發的那一下不算。
+// 清掉之後游標不會自己回來:下方 observer 的「游標弄丟放回第一項」在這段期間不補,直到使用者按鍵(方向鍵從第一 / 最後一項開始、打字放回第一項)
+// 或指標移到可選列。所以這裡只認停用列,不認群組標題、列與列之間的空隙 —— 那些地方不清(BL-134 範圍;Radix 連那些地方也清)。
+const DISABLED_OPTION_SELECTOR = '[cmdk-item][aria-disabled="true"]'
+
+function pointerIsOnDisabledOption(root: HTMLElement, event: React.PointerEvent): boolean {
+  const target = event.target instanceof Element ? event.target : null
+  const item = target?.closest('[cmdk-item]')
+  if (item && root.contains(item)) return item.getAttribute('aria-disabled') === 'true'
+  const { clientX: x, clientY: y } = event
+  return Array.from(root.querySelectorAll(DISABLED_OPTION_SELECTOR)).some((el) => {
+    const r = el.getBoundingClientRect()
+    return x >= r.left && x < r.right && y >= r.top && y < r.bottom
+  })
+}
+
+/**
+ * 反白被指標清掉之後,observer 補不補游標:清掉之後使用者還沒按過鍵(只動了指標,或什麼都沒做)→ 不補。
+ * `releasedAt` = 清掉當下的「最近一次使用者輸入」(hooks/use-input-modality.ts `getLastUserInput`,每次 keydown / pointerdown 換一個物件)。
+ */
+function cursorStaysReleased(releasedAt: object | null): boolean {
+  if (releasedAt === null) return false
+  const last = getLastUserInput()
+  return last === releasedAt || last.kind !== 'keyboard'
+}
+
 /**
  * Command 根的 observer —— 列會隨搜尋過濾重掛、列裡的東西(如頭像名片)也可能自己重繪、反白會被滑鼠 / 鍵盤搬動、
  * cmdk 每次重繪都會把自己那份(可能是空的)aria-activedescendant 寫回去,所以用 MutationObserver 收,不靠某一次 render。
@@ -257,6 +289,7 @@ function restoreLostCursor(root: HTMLElement): boolean {
 function useCommandRootObserver(
   rootRef: React.RefObject<HTMLDivElement | null>,
   onActiveOptionChange: ((active: CommandActiveOption | undefined) => void) | undefined,
+  releasedAtRef: React.MutableRefObject<object | null>,
 ) {
   const onActiveOptionChangeRef = React.useRef(onActiveOptionChange)
   onActiveOptionChangeRef.current = onActiveOptionChange
@@ -265,8 +298,11 @@ function useCommandRootObserver(
     if (!root) return
     let reported: CommandActiveOption | undefined
     const syncActiveOption = (repair: boolean) => {
-      if (repair && restoreLostCursor(root)) return // cmdk 搬好游標後 data-selected 會變,observer 會再進來一次
-      const id = getActiveOption(root)?.id || undefined
+      const active = getActiveOption(root)
+      if (active) releasedAtRef.current = null // 指標移回可選列 / 鍵盤搬了游標:清掉的狀態結束
+      // 指標移到停用項清掉的反白不補(BL-134,見 cursorStaysReleased);cmdk 搬好游標後 data-selected 會變,observer 會再進來一次
+      if (repair && !cursorStaysReleased(releasedAtRef.current) && restoreLostCursor(root)) return
+      const id = active?.id || undefined
       root.querySelectorAll('[cmdk-input], [cmdk-list]').forEach((host) => applyActiveDescendant(host, id))
       const listboxId = root.querySelector('[cmdk-list]')?.id || undefined
       if (reported && reported.id === id && reported.listboxId === listboxId) return
@@ -291,6 +327,23 @@ function useCommandRootObserver(
   }, [rootRef])
 }
 
+/**
+ * 沒有反白時按 ↑(含 cmdk 的 Ctrl+P / Ctrl+K)= 跳到最後一項(BL-134)。只在指標清掉反白之後會遇到(其餘時候 observer 保持一列反白)。
+ * cmdk 的 ↑ 在沒有反白時什麼都不做(cmdk 1.1.1 `dist/index.mjs` `function Q(e)`:找不到目前那一列 → 索引 −1 − 1,取不到),要按 ↓ 才回得來;
+ * DropdownMenu(Radix Menu)沒有反白(焦點在選單本身)時 ↑ / End / PageDown 跳到最後一項、↓ / Home / PageUp 跳到第一項
+ *(@radix-ui/react-menu 2.2.4 `dist/index.mjs:38-39` FIRST_KEYS / LAST_KEYS、`:354-359`)。
+ * Alt+↑(cmdk:上一組)、⌘↑(cmdk:第一項)不換。↓ / Home / End cmdk 本來就對;這裡把 ↑ 換成代發 cmdk 自己的 End(與 moveCursorToFirstOption 同一座橋,不記成另一次使用者按鍵 ——
+ * 使用者按的那一下 ↑ 已記過)。有原因的停用項照樣停得到:代發的 End 也經 letNavigationReachExplainedDisabled。
+ */
+function startUpFromLastOption(event: React.KeyboardEvent<HTMLDivElement>, vimBindings: boolean) {
+  if (event.defaultPrevented || isImeComposing(event)) return
+  const up = event.key === 'ArrowUp' || (vimBindings && event.ctrlKey && (event.key === 'p' || event.key === 'k'))
+  const root = event.currentTarget
+  if (!up || event.metaKey || event.altKey || getActiveOption(root)) return
+  event.preventDefault()
+  dispatchRelayedKey(root, 'End')
+}
+
 const Command = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive> & {
@@ -312,7 +365,7 @@ const Command = React.forwardRef<
      */
     gutter?: 'field' | 'surface'
   }
->(({ className, size, gutter, style, children, onKeyDown, onMouseDown, onActiveOptionChange, ...props }, ref) => {
+>(({ className, size, gutter, style, children, onKeyDown, onMouseDown, onPointerMoveCapture, onActiveOptionChange, value, onValueChange, ...props }, ref) => {
   // 列上可聚焦東西的鍵盤路(B9,見上方 routeCommandRowKeys 段):根節點要拿來掛 observer
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const setRootRef = React.useCallback(
@@ -323,8 +376,22 @@ const Command = React.forwardRef<
     },
     [ref],
   )
+  // 指標移到停用項上清掉的反白(BL-134,見 pointerIsOnDisabledOption):清掉的那一刻記下最近一次使用者輸入,observer 據此不補游標
+  const releasedAtRef = React.useRef<object | null>(null)
   // 列上可聚焦東西的 Tab 停靠(B9)+ 游標弄丟時放回第一項 + 反白列 id(見 useCommandRootObserver)
-  useCommandRootObserver(rootRef, onActiveOptionChange)
+  useCommandRootObserver(rootRef, onActiveOptionChange, releasedAtRef)
+  // 清掉 cmdk 的反白:cmdk 沒有公開的「取消反白」,只有受控 `value`(它在 layout effect 裡寫進 state.value:
+  // cmdk 1.1.1 `dist/index.mjs` `k(()=>{if(R!==void 0){let e=R.trim();n.current.value=e,E.emit()}},[R])`)。
+  // 非受控時傳一次 `value=""`,下一次 render 收回(子層 cmdk 的 layout effect 先跑完,才輪到這裡的);受控時交給 consumer 的 onValueChange。
+  const [clearCursor, setClearCursor] = React.useState(false)
+  React.useLayoutEffect(() => {
+    if (clearCursor) setClearCursor(false)
+  }, [clearCursor])
+  const releaseCursor = () => {
+    releasedAtRef.current = getLastUserInput()
+    if (value !== undefined) onValueChange?.('')
+    else setClearCursor(true)
+  }
   const inherited = useRowSize('md')
   // 0 筆結果的讀屏播報住在根(2026-09-09 user 有條件核准這一項:要確保是 SSOT、且不違背世界級的設計):
   // live region 必須一直掛著才會播(新掛上、已帶文字的 live region 讀屏器多半不念;react-select A11yText / Downshift(來源:https://github.com/JedWatson/react-select/blob/4b6948078684bee394e09dd8e7cdc2d7f89e0fad/packages/react-select/src/components/LiveRegion.tsx#L213-L220 https://github.com/downshift-js/downshift/blob/1bb8b75e506fe807a5c5201a103d1bd128e5a5e2/src/utils/setA11yStatus.ts#L10-L32)
@@ -346,8 +413,18 @@ const Command = React.forwardRef<
           onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
             onKeyDown?.(event)
             routeCommandRowKeys(event)
+            startUpFromLastOption(event, props.vimBindings !== false) // 沒有反白時 ↑ 從最後一項開始(BL-134,見該函式)
             letNavigationReachExplainedDisabled(event) // 有原因的停用選項方向鍵停得到(command-disabled-reason.tsx,BL-003)
           }}
+          // 指標移到停用項上 → 清掉反白(BL-134,與 DropdownMenu 一致;見 pointerIsOnDisabledOption)。consumer 的先跑
+          onPointerMoveCapture={(event: React.PointerEvent<HTMLDivElement>) => {
+            onPointerMoveCapture?.(event)
+            const root = rootRef.current
+            if (!root || !isRealPointerMove() || !getActiveOption(root)) return
+            if (pointerIsOnDisabledOption(root, event)) releaseCursor()
+          }}
+          value={clearCursor ? '' : value}
+          onValueChange={onValueChange}
           // @focus-suppress A — 程式游標:SelectMenu 非搜尋模式把 DOM 焦點放在 cmdk 殼上
           // (select-menu.tsx handleNonSearchableAutoFocus),cmdk 之後再把焦點搬到 [cmdk-list];
           // 承擔者:CommandItem 的 data-[selected=true]:focus-ring-inset(下方 CommandItem 的 cursorByKeyboard 分支;原寫行號 331 已過期)畫在游標項上。

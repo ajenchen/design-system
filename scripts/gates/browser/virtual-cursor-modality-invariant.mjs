@@ -33,6 +33,8 @@
  *   (G)  Field 家族關閉觸發器只用邊框轉色、不畫外框(2026-09-10 下午 user:「Combobox 和 select 這兩大類的鍵盤焦點是否設計不一致?」):
  *        Select / SelectMenu / PeoplePicker 選完後輸入框卸載、焦點回觸發器 —— ↓ Enter 選完 → 觸發器**無外框、邊框轉主色**;滑鼠點選項選完 → 同樣無外框、邊框主色
  *   (H)  同一條規則的其他成員:DatePicker / TimePicker / Combobox 的 div 觸發器,Tab 進來(鍵盤模態)→ **無外框、邊框轉主色**
+ *   (I)  滑鼠移到停用項上清掉反白(2026-12-19,BL-134):SelectMenu / Command 從可選列移到停用列(一般 / 有原因)→ 沒有反白、
+ *        上一列底色消失、aria-activedescendant 移除、Enter 不選;接著 ↓ 從第一項、↑ 從最後一項開始。DropdownMenu 兩則是對照組
  * 量 outline 前等 700ms(transition-colors 含 outline-color,立刻量會抓到過渡值)。TreeView 段與 (E) 常駐清單段 2026-09-26 起
  * 改用 lib/launch-browser.mjs 的 settleAfterInteraction(影格靜止 + 沒有進行中的過渡,等不到 = 儀器失效 exit 2);
  * 其餘段仍是固定睡眠(待辦總帳 C5 殘項)。
@@ -52,6 +54,8 @@
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#A11y 預設 「typeable 變體焦點在真 `<input>`(插入點控件)、非 typeable 在 wrapper,兩者同樣只有邊框轉色」 sha:c1d36a85cfca
  * @implements packages/design-system/ds-canonical/references/focus-canonical.md#一句話 「**會搶反白的浮層選單(cmdk / Radix Menu)裡,反白就是唯一的游標:滑鼠與鍵盤搶的是同一個東西,誰最後搬動它就用誰的畫法」 sha:158f2ecf146c
  * @implements packages/design-system/ds-canonical/references/focus-canonical.md#規則二 「游標長什麼樣 —— 一律畫框,不上底色」 sha:9e16c5f7d9ca
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「指標從可選項移到停用項(沒有原因的、帶 `disabledReason` 的都算)→ **沒有任何一項反白**」 sha:deb5ca346231
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「這時 `Enter` 不選任何一項;接著 ↓ / Home 從第一項、↑ / End 從最後一項開始(帶原因的停用項照樣停得到)」 sha:deb5ca346231
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -677,6 +681,128 @@ for (const p of PERSISTENT) {
       ck('TimePicker E 常駐清單:鍵盤動了之後,滑鼠底下那一格的 hover 底色**仍在**、框在選中格(兩個狀態並存)', !!under && !under.selected && under.bg !== pick.idleBg && !under.ring && selRing?.ring === true, `under=「${under?.text}」bg=${under?.bg} idle=${pick.idleBg} selected=${under?.selected} ring=${under?.ring}`, 'new')
     }
   }
+}
+
+// ── (I) 滑鼠移到停用項上:清掉反白(2026-12-19,BL-134)──────────────────────────
+// 規則(command.spec.md「邊界案例」Disabled item):會搶反白的浮層選單裡,指標從可選列移到停用列(一般停用 / 有原因的停用都算)
+// → 沒有任何一列反白、上一列的底色消失、讀屏不指向任何一列(aria-activedescendant 移除)、按 Enter 不選任何一項;
+// 接著 ↓ 從第一項、↑ 從最後一項開始(停得到的項:可選 + 有原因的停用)。與 DropdownMenu(Radix Menu)一致 ——
+// DropdownMenu 兩則是對照組(本來就對,證明量具看得到「清掉」),不標 'new';cmdk 那幾則標 'new'。
+// Radix 有原因的停用項收得到滑過:反白(真焦點)移到停用項本身、不畫底色(dropdown-menu.spec.md「停用項的原因」「滑鼠移過帶來的聚焦算滑過」),
+// 所以那一則只驗「看得見的反白清掉 + Enter 不選」,方向鍵從它往下 / 往上走(`onDisabledOk`);cmdk 的停用項滑過不移游標(command.spec.md 同段),一律從頭 / 尾開始。
+// 修前(cmdk 原樣):反白留在上一列、Enter 選到它(實測 SelectMenu「選項狀態」:滑過「測試環境」→ 停用的「正式環境」→ Enter 選到「測試環境」)。
+// `--selftest` 對照組:在 document 捕獲階段把「指標在 cmdk 停用列上」的 pointermove 擋下(Command 根收不到 = 修前行為),
+// 標 'new' 的幾則必須全紅;等狀態用 waitForFunction(等那個狀態本身,逾時就照當下量),不靠固定睡眠判綠。
+const OLD_BEHAVIOUR_DISABLED_POINTER_JS = `(() => {
+  const onDisabled = (x, y) => [...document.querySelectorAll('[cmdk-item][aria-disabled="true"]')].some((el) => {
+    const r = el.getBoundingClientRect(); return x >= r.left && x < r.right && y >= r.top && y < r.bottom })
+  document.addEventListener('pointermove', (e) => { if (onDisabled(e.clientX, e.clientY)) e.stopPropagation() }, { capture: true })
+})()`
+const CMDK_NAV = '[cmdk-item]:not([aria-disabled="true"]), [cmdk-item][data-disabled-reason]'
+// Radix:一般停用 = Radix disabled(data-disabled、方向鍵跳過);有原因的停用 = DS 掛的 aria-disabled + data-disabled + 原因的 aria-describedby
+//(DropdownMenu/dropdown-menu-disabled-reason.tsx `disabledReasonItemProps`;Radix 層 disabled=false,方向鍵停得到)
+const RADIX_ITEM = '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]'
+const RADIX_NAV = '[role="menuitem"]:not([data-disabled]), [role="menuitemcheckbox"]:not([data-disabled]), [role="menuitemradio"]:not([data-disabled]), [role^="menuitem"][data-disabled][aria-describedby]'
+const DISABLED_TARGETS = [
+  { name: 'SelectMenu 選項狀態(有原因的停用)', id: 'design-system-components-selectmenu-展示--option-states', trigger: COMBOBOX_TRIGGER, cmdk: true,
+    items: '[cmdk-item]', nav: CMDK_NAV, disabled: '[cmdk-item][data-disabled-reason]', cursorAttr: '[data-selected="true"]', truly: CMDK.truly },
+  { name: 'Command 滑到停用項(一般停用)', id: 'design-system-internal-command-展示--disabled-under-pointer', focusFirst: 'input[cmdk-input]', cmdk: true,
+    items: '[cmdk-item]', nav: CMDK_NAV, disabled: '[cmdk-item][aria-disabled="true"]:not([data-disabled-reason])', cursorAttr: '[data-selected="true"]', truly: CMDK.truly },
+  { name: 'Command 滑到停用項(有原因的停用)', id: 'design-system-internal-command-展示--disabled-under-pointer', focusFirst: 'input[cmdk-input]', cmdk: true,
+    items: '[cmdk-item]', nav: CMDK_NAV, disabled: '[cmdk-item][data-disabled-reason]', cursorAttr: '[data-selected="true"]', truly: CMDK.truly },
+  { name: 'DropdownMenu 勾選項(一般停用,對照組)', id: 'design-system-components-dropdownmenu-展示--checkbox-items', trigger: 'button[aria-haspopup="menu"]:not([disabled])',
+    items: RADIX_ITEM, nav: RADIX_NAV, disabled: '[role^="menuitem"][data-disabled]:not([aria-describedby])', cursorAttr: '[data-highlighted]', truly: ':scope[data-never]' },
+  { name: 'DropdownMenu 開關項(有原因的停用,對照組)', id: 'design-system-components-dropdownmenu-展示--switch-items', trigger: 'button[aria-haspopup="menu"]:not([disabled])', onDisabledOk: true,
+    items: RADIX_ITEM, nav: RADIX_NAV, disabled: '[role^="menuitem"][data-disabled][aria-describedby]', cursorAttr: '[data-highlighted]', truly: ':scope[data-never]' },
+]
+/** 停用列與它旁邊(優先前一個)可選、未選中的列 A;回傳兩者中心點與 A 的閒置底色參考(另一列未碰過的可選列) */
+const pickDisabledPair = (t) => page.evaluate(({ items, nav, disabled, truly }) => {
+  const all = [...document.querySelectorAll(items)]
+  const d = all.find((e) => e.matches(disabled)); if (!d) return { error: `找不到停用列 ${disabled}` }
+  const di = all.indexOf(d)
+  const ok = (e) => e && e.matches(nav) && !e.matches('[aria-disabled="true"],[data-disabled]') && !(e.querySelector(truly) || e.matches(truly))
+  const a = [...all.slice(0, di)].reverse().find(ok) || all.slice(di + 1).find(ok); if (!a) return { error: '停用列旁邊找不到可選、未選中的列' }
+  const idleRef = all.find((e) => e !== a && e !== d && ok(e))
+  const c = (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }
+  a.setAttribute('data-vc-a', ''); d.setAttribute('data-vc-d', ''); if (idleRef) idleRef.setAttribute('data-vc-idle', '')
+  return { a: c(a), d: c(d), aText: (a.textContent || '').trim().slice(0, 12), dText: (d.textContent || '').trim().slice(0, 12), hasIdle: !!idleRef }
+}, t)
+const disabledState = (t) => page.evaluate(({ items, nav, cursorAttr }) => {
+  const all = [...document.querySelectorAll(items)]
+  const cur = all.filter((e) => e.matches(cursorAttr))
+  const navs = all.filter((e) => e.matches(nav))
+  const bg = (sel) => { const e = document.querySelector(sel); return e ? getComputedStyle(e).backgroundColor : null }
+  const ad = document.activeElement
+  const list = document.querySelector('[cmdk-list]')
+  return {
+    cursorCount: cur.length, cursorText: cur.map((e) => (e.textContent || '').trim().slice(0, 12)).join('/'),
+    cursorIsFirst: cur.length === 1 && cur[0] === navs[0], cursorIsLast: cur.length === 1 && cur[0] === navs[navs.length - 1],
+    firstText: (navs[0]?.textContent || '').trim().slice(0, 12), lastText: (navs[navs.length - 1]?.textContent || '').trim().slice(0, 12),
+    aCursor: !!document.querySelector('[data-vc-a]')?.matches(cursorAttr), dCursor: !!document.querySelector('[data-vc-d]')?.matches(cursorAttr), aBg: bg('[data-vc-a]'), idleBg: bg('[data-vc-idle]'), dBg: bg('[data-vc-d]'),
+    // 讀屏指向:握焦點的輸入框 / 清單的 aria-activedescendant(cmdk);Radix 是真焦點 —— 焦點在選單本身、不在任何一項
+    activeDesc: ad?.getAttribute('aria-activedescendant') || list?.getAttribute('aria-activedescendant') || null,
+    focusOnItem: !!ad?.matches?.('[role^="menuitem"]'),
+    // Enter 有沒有選到東西:觸發欄位的字、勾選狀態、範例的「最近執行」
+    fingerprint: JSON.stringify([document.querySelector('#storybook-root [role="combobox"]')?.textContent ?? null,
+      [...document.querySelectorAll('[aria-checked]')].map((e) => e.getAttribute('aria-checked')), document.querySelector('[data-vc-log]')?.textContent ?? null]),
+    open: !!document.querySelector(items),
+  }
+}, t)
+const waitDisabledState = (t, pred) => page.waitForFunction(({ items, cursorAttr, pred }) => {
+  const cur = [...document.querySelectorAll(items)].filter((e) => e.matches(cursorAttr)).length
+  return pred === 'none' ? cur === 0 : cur === 1
+}, { ...t, pred }, { timeout: 1500 }).catch(() => {})
+const releaseOnto = async (t, pair) => {
+  await page.mouse.move(pair.a.x, pair.a.y); await waitDisabledState(t, 'one')
+  const before = await disabledState(t)
+  await page.mouse.move(pair.d.x, pair.d.y)
+  // 等「上一列不再反白」本身(逾時就照當下量 —— 修前 / 對照組會逾時,斷言照實紅)
+  await page.waitForFunction(({ cursorAttr }) => !document.querySelector('[data-vc-a]')?.matches(cursorAttr), t, { timeout: 1500 }).catch(() => {})
+  return before
+}
+for (const t of DISABLED_TARGETS) {
+  const n = `${t.name} I`
+  const tag = t.cmdk ? 'new' : ''
+  await openCase(page, t.id, t.trigger || t.focusFirst)
+  if (SELFTEST && t.cmdk) await page.addScriptTag({ content: OLD_BEHAVIOUR_DISABLED_POINTER_JS })
+  if (t.trigger) {
+    const box = await centerOf(page, t.trigger)
+    if (!box) { ck(`${n} 前提:找得到觸發器`, false, t.trigger); continue }
+    await page.mouse.click(box.x, box.y); await page.waitForSelector(t.items, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(500)
+  }
+  if (t.focusFirst) {
+    const box = await centerOf(page, t.focusFirst)
+    if (!box) { ck(`${n} 前提:找得到搜尋列`, false, t.focusFirst); continue }
+    await page.mouse.click(box.x, box.y); await page.waitForTimeout(300)
+  }
+  const pair = await pickDisabledPair(t)
+  if (pair.error) { ck(`${n} 前提:${pair.error}`, false); continue }
+  if (!pair.hasIdle) { ck(`${n} 前提:找得到閒置參考列`, false); continue }
+  // 1. 滑過 A 再移到停用列
+  const before = await releaseOnto(t, pair)
+  if (!before.aCursor) { ck(`${n}1 前提:滑鼠移到「${pair.aText}」後反白跟到它`, false, `cursor=${before.cursorText}`); continue }
+  let s = await disabledState(t)
+  ck(`${n}1 滑過「${pair.aText}」再移到停用的「${pair.dText}」:上一列**不再反白**`, !s.aCursor, `反白=${s.cursorText || '無'}`, tag)
+  ck(`${n}1 上一列「${pair.aText}」的底色**消失**(= 閒置列)`, s.aBg === s.idleBg, `A=${s.aBg} vs 閒置=${s.idleBg}`, tag)
+  ck(t.onDisabledOk ? `${n}1 反白只可能在停用列本身(Radix 收得到滑過)` : `${n}1 **沒有任何一列反白**(停用列滑過不移游標)`,
+    t.onDisabledOk ? s.cursorCount === 0 || (s.cursorCount === 1 && s.dCursor) : s.cursorCount === 0, `反白=${s.cursorText || '無'}`, tag)
+  if (!t.onDisabledOk) ck(`${n}1 讀屏不指向任何一列(aria-activedescendant 移除 / 焦點不在任何一項)`, !s.activeDesc && !s.focusOnItem, `activedescendant=${s.activeDesc} focusOnItem=${s.focusOnItem}`, tag)
+  ck(`${n}1 停用列本身不畫底色(= 閒置列)`, s.dBg === s.idleBg, `停用列=${s.dBg} vs 閒置=${s.idleBg}`)
+  if (!t.onDisabledOk) {
+    // 2. ↓ → 第一個停得到的項
+    await page.keyboard.press('ArrowDown'); await waitDisabledState(t, 'one'); s = await disabledState(t)
+    ck(`${n}2 接著 ↓ → 反白在第一項「${s.firstText}」`, s.cursorIsFirst, `反白=${s.cursorText || '無'}`, tag)
+    // 3. 再滑過 A → 停用列,↑ → 最後一個停得到的項
+    await releaseOnto(t, pair)
+    await page.keyboard.press('ArrowUp'); await waitDisabledState(t, 'one'); s = await disabledState(t)
+    ck(`${n}3 再移到停用列後 ↑ → 反白在最後一項「${s.lastText}」`, s.cursorIsLast, `反白=${s.cursorText || '無'}`, tag)
+  }
+  // 4. 再滑過 A → 停用列,Enter → 不選任何一項(放最後:修前會選到 A、浮層收起)
+  await releaseOnto(t, pair)
+  const fp = (await disabledState(t)).fingerprint
+  await page.keyboard.press('Enter'); await page.waitForTimeout(500); s = await disabledState(t)
+  ck(`${n}4 反白清掉後按 Enter:**不選任何一項**(觸發欄位的字 / 勾選 / 最近執行都不變)`, s.fingerprint === fp, `前=${fp} 後=${s.fingerprint}`, tag)
+  await page.keyboard.press('Escape').catch(() => {})
 }
 
 await browser.close(); await sv.stop()

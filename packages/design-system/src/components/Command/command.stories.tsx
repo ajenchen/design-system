@@ -233,6 +233,40 @@ export const LoadingFirstOpen: Story = {
   ),
 }
 
+// test-only:滑鼠移到停用項上 → 清掉反白(scripts/gates/browser/virtual-cursor-modality-invariant.mjs (I);BL-134,command.spec.md「邊界案例」Disabled item)——
+// 一般停用(「移交擁有權」,沒有原因、指標穿透)與有原因的停用(「封存專案」,收得到指標)各一項;下方的「最近執行」記錄 Enter / 點擊選到了哪一項,
+// 閘據此驗「反白被清掉之後按 Enter 不選任何一項」。
+function DisabledUnderPointerDemo() {
+  const [lastRun, setLastRun] = useState('—')
+  const run = (label: string) => () => setLastRun(label)
+  return (
+    <>
+    <InlineFrame>
+      <Command label="專案動作">
+        <CommandInput placeholder="搜尋動作…" />
+        <CommandList>
+          <CommandGroup>
+            <CommandItem value="rename" startIcon={FileText} onSelect={run('重新命名')}>重新命名</CommandItem>
+            <CommandItem value="copy-link" startIcon={Link} onSelect={run('複製專案連結')}>複製專案連結</CommandItem>
+            <CommandItem value="transfer" startIcon={User} disabled onSelect={run('移交擁有權')}>移交擁有權</CommandItem>
+            <CommandItem value="star" startIcon={Star} onSelect={run('加到我的最愛')}>加到我的最愛</CommandItem>
+            <CommandItem value="archive" startIcon={Archive} disabled disabledReason="只有專案擁有者可以封存" onSelect={run('封存專案')}>封存專案</CommandItem>
+            <CommandItem value="settings" startIcon={Settings} onSelect={run('專案設定')}>專案設定</CommandItem>
+          </CommandGroup>
+        </CommandList>
+      </Command>
+    </InlineFrame>
+    <p className="text-caption text-fg-muted" data-vc-log>最近執行:{lastRun}</p>
+    </>
+  )
+}
+
+export const DisabledUnderPointer: Story = {
+  name: '滑到停用項',
+  tags: ['test-only'],
+  render: () => <DisabledUnderPointerDemo />,
+}
+
 // test-only:停用原因與產品自己的說明並存(scripts/gates/browser/disabled-reason-invariant.mjs CMD-A;BL-096 規格核對 N3)——
 // 「封存專案」停用、給了原因,產品另外用 aria-describedby 指一段常駐說明;讀屏的描述要兩段都在(合併,不互相蓋掉)。
 export const DisabledReasonWithOwnDescription: Story = {
