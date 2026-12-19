@@ -741,7 +741,7 @@
       "invariant": "強調等級照規格選 variant:一個區域最多一個 primary、取消 / 關閉 / 一般輔助用 tertiary、破壞性用 danger",
       "claim": {
         "headings": [
-          "[Vv]ariant|[Ee]mphasis|強調"
+          "[Vv]ariant|[Ee]mphasis|強調|級別使用頻率"
         ],
         "sentences": [
           "\\bvariant\\b|primary|secondary|tertiary|\\bghost\\b|\\boutline\\b|強調|emphasis|CTA|主要按鈕|次要|destructive|\\bdanger\\b"
@@ -1113,7 +1113,7 @@
       "invariant": "元件自己的結構、內部幾何與行為由元件做對,產品用元件就拿到(破壞它的寫法歸 param-size-bypass 與 component-selection 兩族)",
       "claim": {
         "headings": [
-          "結構|API|[Pp]rops|實作|幾何|[Aa]natomy|定位|設計哲學|架構|模式|[Rr]untime|[Pp]erf|效能|預掛|虛擬|[Vv]ariant|[Ss]ize|[Ss]tate|狀態|元件|[Ss]lot|欄位|列|格|頁尾|頁首|工具列|容器|外殼|子元件|組合|內容|決定|user 決定|規則|原則|總則|[Cc]anonical|視覺|呈現|樣式|圖|表|項|區|面板|模型|定義|概念|用途|情境|場景|設定|資料|分類|類型|型別|值|範圍|選項|入口|觸發|浮層|標記|單位|檢視|層|段|架|典範|約束|守則|已知|缺陷|來源|範例|機制|[Rr]egistry|[Rr]enderer|[Mm]ode|議程|週|日|月|解剖|參數|擴展點|[Nn]ode|[Ss]ortable|Agent|[Ff]ilterable|[Cc]olumn|[Pp]rogress|[Aa]ffix|分組|[Gg]roup|primitive|[Tt]oken|目的|這一節|結果|推論|[Cc]onsisten|[Cc]hip|為什麼|v\\d|20\\d\\d"
+          "結構|API|[Pp]rops|實作|幾何|[Aa]natomy|定位|設計哲學|架構|模式|[Rr]untime|[Pp]erf|效能|預掛|虛擬|[Vv]ariant|[Ss]ize|[Ss]tate|狀態|元件|[Ss]lot|欄位|列|格|頁尾|頁首|工具列|容器|外殼|子元件|組合|內容|決定|user 決定|規則|原則|總則|[Cc]anonical|視覺|呈現|樣式|圖|表|項|區|面板|模型|定義|概念|用途|情境|場景|設定|資料|分類|類型|型別|值|範圍|選項|入口|觸發|浮層|標記|單位|檢視|層|段|架|典範|約束|守則|已知|缺陷|來源|範例|機制|[Rr]egistry|[Rr]enderer|[Mm]ode|議程|週|日|月|解剖|參數|擴展點|[Nn]ode|[Ss]ortable|Agent|[Ff]ilterable|[Cc]olumn|[Pp]rogress|[Aa]ffix|分組|[Gg]roup|primitive|[Tt]oken|目的|這一節|結果|推論|[Cc]onsisten|[Cc]hip|為什麼|v\\d|20\\d\\d|方塊|\\bops\\b|落點|連點保護"
         ],
         "sentences": [
           "\\.tsx|cva|元件內|內部|DS 內|實作|data-\\[|data-[a-z]|Radix|useState|forwardRef|[Cc]ontext|\\bhook\\b|\\bref\\b|預設|default|必填|參數|型別層|TypeScript|module 層|^\\|"

@@ -48,8 +48,8 @@ export const DEV_WARNINGS = 'packages/design-system/src/lib/dev-warnings.ts'
 export const REGISTRY = 'packages/design-system/ds-canonical/references/failure-class-registry.json'
 export const BACKLOG = 'governance/backlog/items.json'
 
-/** 規範字眼:有這些字的句子才算「規定」(描述性的句子不算條文)。 */
-export const NORMATIVE = /必|禁|一律|不得|不准|不可|不要|只能|只准|只用|永遠|恆|一定|固定|應該|改用|不用|must|never|always|MUST|NEVER|❌/
+/** 規範字眼:有這些字的句子才算「規定」(描述性的句子不算條文)。上下限寫法(最多 / 至少 / ≤ / ≥ …)也是規定 —— 「每個操作區最多一個」沒有「必 / 禁」也要切得出來。 */
+export const NORMATIVE = /必|禁|一律|不得|不准|不可|不要|只能|只准|只用|永遠|恆|一定|固定|應該|改用|不用|最多|至少|上限|下限|不超過|不少於|≤|≥|must|never|always|MUST|NEVER|❌/
 /** 整段不算條文的段名(出處、世界級對照、變更紀錄、範例 / story 的說明、被引用清單)。 */
 export const META_HEADING = /^(?:相關|世界級|標竿|來源|來由|出處|變更紀錄|版本紀錄|歷史|沿革|機械強制|被引用|參考|References|Benchmark|為何無)|story|Story|stories|Stories/
 /** 問句不是規定(決策紀錄裡引的 user 問句、「這裡要不要分隔線?」這類自問):句尾(去掉收尾引號 / 括號)是問號的句子不算條文。 */
