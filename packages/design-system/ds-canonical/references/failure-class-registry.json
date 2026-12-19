@@ -3098,9 +3098,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛",
-   "sha": "651d8d0256e5",
+   "sha": "15db505e280f",
    "rest": true,
-   "reason": "規則句(進入後捲動方向只掛基本緩衝、反向不掛;位移降到一個可視高度以內或停捲就恢復、停下補回;位置沒變的重畫不算)由 test-data-table-scroll-outrun 判定表與 data-table-overscan-adaptive-invariant A7 引文守;其餘是為什麼、細節的理由、標竿怎麼做的出處、同機量測紀錄、已知限制與閘的說明(2026-12-17 BL-011 判;同日規格核對後只改量測紀錄:掛的列數改成閘 A7 實跑值、已知限制改成五輪的比值與各輪判定,規則句沒動);2026-12-18:已知限制第一條補現況(雲端 CI 讀回、結構換代時上限 1.6 倍與交件建置的倍數),規則句沒動"
+   "reason": "規則句(進入後捲動方向只掛基本緩衝、反向不掛;位移降到一個可視高度以內或停捲就恢復、停下補回;位置沒變的重畫不算)由 test-data-table-scroll-outrun 判定表與 data-table-overscan-adaptive-invariant A7 引文守;其餘是為什麼、細節的理由、標竿怎麼做的出處、同機量測紀錄、已知限制與閘的說明(2026-12-17 BL-011 判;同日規格核對後只改量測紀錄:掛的列數改成閘 A7 實跑值、已知限制改成五輪的比值與各輪判定,規則句沒動);2026-12-18:已知限制第一條補現況(雲端 CI 讀回、結構換代時上限 1.6 倍與交件建置的倍數),規則句沒動;2026-12-19(BL-507 A7):「閘」那一句改寫瀏覽器閘 A7 的走法(快的一面每一步從停住出發、另跑一趟慢重畫、多一個對照組),是閘的說明,規則句沒動"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#重畫落地時整批在畫面外就先不畫",
