@@ -6,8 +6,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 import test from 'node:test'
 import {
   buildMergeEntry, ciHeadVerdict, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
@@ -18,6 +17,9 @@ import {
 } from '../../tools/agent-token-readback.mjs'
 import { classifyMergePoints } from '../../lib/defense-health.mjs'
 import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, stepKey } from '../../lib/check-placement.mjs'
+
+// 子行程只用常數腳本路徑 + `--`:治理的 harness 程式來源盤點(infra/governance/lib/harness-source-inventory.mjs nodePreScriptArgvState)才審得到跑的是哪支
+const READBACK_CLI = resolve(import.meta.dirname, '../../tools/agent-token-readback.mjs')
 
 const usageLine = (id, at, usage, extra = {}) => JSON.stringify({
   type: 'assistant', timestamp: at, message: { id, model: 'claude-opus-5-5', role: 'assistant', usage: { input_tokens: usage[0], output_tokens: usage[1], cache_read_input_tokens: usage[2], cache_creation_input_tokens: usage[3], service_tier: 'standard' } }, ...extra,
@@ -754,7 +756,7 @@ test('BL-706 --fill-sessions:恰好一份紀錄重算得出同樣的四項 token
     ] }
     const ledgerFile = join(dir, 'ledger.json')
     const write = () => writeFileSync(ledgerFile, `${JSON.stringify(ledger, null, 2)}\n`)
-    const run = (...extra) => spawnSync(process.execPath, [fileURLToPath(new URL('../../tools/agent-token-readback.mjs', import.meta.url)), '--fill-sessions', `--ledger=${ledgerFile}`, `--sessions-dir=${sessions}`, ...extra], { encoding: 'utf8' })
+    const run = (...extra) => spawnSync(process.execPath, ['--', READBACK_CLI, '--fill-sessions', `--ledger=${ledgerFile}`, `--sessions-dir=${sessions}`, ...extra], { encoding: 'utf8' })
     const sessionsOf = () => JSON.parse(readFileSync(ledgerFile, 'utf8')).merges.map((merge) => merge.coordinator.session ?? null)
     // 純函式那一半:目標 = 有四項 token、沒有 session 的每一筆;窗尾沒有 until = 記帳時間
     assert.deepEqual(sessionFillTargets(ledger).map((target) => [target.id, target.window.until]), [['m1', '2026-12-18T03:00:00.000Z'], ['m2', '2026-12-18T03:00:00.000Z'], ['m3', '2026-12-18T02:20:00.000Z']])
