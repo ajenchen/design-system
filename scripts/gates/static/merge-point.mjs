@@ -1039,8 +1039,11 @@ export function hookBindingProblems(repo) {
   const configured = git(repo, ['config', '--local', '--get-all', 'core.hooksPath'])
   if (!configured.ok && configured.status !== 1) throw new InstrumentError(`讀不到 ${root} 的 core.hooksPath:${configured.err.trim()}`)
   const values = configured.ok ? configured.out.split('\n').filter(Boolean) : []
-  if (values.length === 1 && resolve(root, values[0]) === join(root, '.husky') && existsSync(join(root, '.husky', 'pre-commit'))) return []
-  return [`這個工作樹沒接上 commit 前檢查(core.hooksPath ${values.length ? `= ${values.join('、')}` : '沒設'},應為 .husky,commit 時不會跑 .husky/pre-commit 的治理重產)—— 在工作樹根目錄跑 ${HOOK_SETUP_COMMAND};之前的 commit 沒經它,跑 npm run governance:generate,有生成檔變動就 commit 補上(之後開副本用 ${OPEN_COPY_COMMAND})`]
+  const pointsAtHusky = values.length === 1 && resolve(root, values[0]) === join(root, '.husky')
+  if (pointsAtHusky && existsSync(join(root, '.husky', 'pre-commit'))) return []
+  // 設定對了、檔不在,要說檔不在:舊版這裡也印「core.hooksPath = .husky,應為 .husky」,值相同卻判沒接上,讀的人找不到原因(0.1.0-beta.168 CI 讀回)
+  const why = pointsAtHusky ? 'core.hooksPath = .husky,但 .husky/pre-commit 不在' : `core.hooksPath ${values.length ? `= ${values.join('、')}` : '沒設'},應為 .husky`
+  return [`這個工作樹沒接上 commit 前檢查(${why},commit 時不會跑 .husky/pre-commit 的治理重產)—— 在工作樹根目錄跑 ${HOOK_SETUP_COMMAND};之前的 commit 沒經它,跑 npm run governance:generate,有生成檔變動就 commit 補上(之後開副本用 ${OPEN_COPY_COMMAND})`]
 }
 
 // ── 開副本(2026-12-15 全盤稽核 S6:166 的 6 個副本、167 的 defer / ssot311 都沒接 commit 前檢查)──────────────
@@ -3451,6 +3454,9 @@ async function selftest() {
   // 工作樹的 commit 前檢查(BL-552):臨時 repo 是 git init 出來的,跟 git clone 開的副本一樣沒有 core.hooksPath
   const hooked = () => hookBindingProblems(dir)
   expect(hooked().length === 1 && hooked()[0].includes('沒設') && hooked()[0].includes(HOOK_SETUP_COMMAND), `沒設 core.hooksPath(git clone 開的副本)→ 紅,給 setup 指令(實得 ${hooked().join(' | ')})`)
+  g('config', 'core.hooksPath', '.husky')
+  expect(!existsSync(join(dir, '.husky', 'pre-commit')) && hooked().length === 1 && hooked()[0].includes('.husky/pre-commit 不在') && !hooked()[0].includes('應為 .husky'), `core.hooksPath = .husky 但 .husky/pre-commit 不在 → 紅並指名檔不在,不印「= .husky,應為 .husky」(實得 ${hooked().join(' | ')})`)
+  g('config', '--unset', 'core.hooksPath')
   write({ '.husky/pre-commit': '#!/usr/bin/env sh\nexit 0\n' })
   g('config', 'core.hooksPath', '/dev/null')
   expect(hooked().length === 1 && hooked()[0].includes('/dev/null'), `core.hooksPath 指到別處(/dev/null)→ 紅並印出現值(實得 ${hooked().join(' | ')})`)
@@ -3481,8 +3487,12 @@ async function selftest() {
     // BL-668 兩面:開副本記下派工時的基底;交件基底 = 它 → 不印;換到之後的 commit → 印提醒並寫在它之後幾個;沒有紀錄 → 量不到那一句
     const recorded = git(oc.target, ['config', '--local', '--get', DISPATCH_BASE_KEY]).out.trim()
     expect(recorded === git(oc.target, ['rev-parse', 'HEAD']).out.trim() && dispatchBaseNotice(oc.target, recorded) === null, `開副本記下派工時的基底(git config ${DISPATCH_BASE_KEY} = ${recorded.slice(0, 9) || '沒有'});交件基底沒換 → 不印`)
-    git(oc.target, ['commit', '-q', '--allow-empty', '-m', 'pkg commit'])
+    // 副本是 git clone 開的,clone 不帶來源的 --local 設定(user.name / user.email):CI runner 沒有全域身分,不帶 -c 這一筆 commit 會失敗、
+    // HEAD 不動,交件基底 = 派工基底而「沒印」(0.1.0-beta.168 CI 225845b50 起紅、本機有全域身分而綠)。身分照本檔其他臨時 repo 用 -c 帶,
+    // 而且 commit 沒成、HEAD 沒動就當量具壞了,不拿來判提醒有沒有印(M37「沒觀察到 ≠ 沒發生」)。
+    const pkgCommit = git(oc.target, ['-c', 'user.name=selftest', '-c', 'user.email=selftest@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-q', '--allow-empty', '-m', 'pkg commit'])
     const laterBase = git(oc.target, ['rev-parse', 'HEAD']).out.trim()
+    expect(pkgCommit.ok && laterBase !== recorded, `量具前提:副本裡多一個 commit(不靠全域 git 身分;實得 ${pkgCommit.ok ? 'commit 成功' : `commit 失敗:${pkgCommit.err.trim().split('\n')[0]}`}、HEAD ${laterBase === recorded ? '沒動' : '動了'})`)
     const moved = dispatchBaseNotice(oc.target, laterBase) ?? ''
     expect(moved.includes(`不是派工時的基底 ${recorded.slice(0, 9)}`) && moved.includes('在它之後 1 個 commit') && moved.includes('由協調者判'), `交件基底換到之後的 commit → 印提醒(實得 ${moved || '沒印'})`)
     expect((dispatchBaseNotice(dir, laterBase) ?? '').includes('沒有派工時基底的紀錄'), '沒有紀錄的工作樹(不是 --open-copy 開的)→ 量不到那一句,不是沒換')

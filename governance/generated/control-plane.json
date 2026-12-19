@@ -66,7 +66,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 4,
-      "hash": "sha256:5b350d3f9583112d10f40128355d1a37267b59abe351e1453110c0470d79afab",
+      "hash": "sha256:0e2a7a93df8d11431cf5491055c32b05038d8a68aaab386a8829af87c01511ef",
       "id": "canonical-adapter-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -203,12 +203,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2bb76106950c4f3df66654c536e512800bd4b32a85b4d2211d949ab3d8944ba5",
+      "hash": "sha256:7a721c9e503c20df9b45b9712a6bf6676d7168f410dd84030531165b299390fe",
       "id": "claude-instruction-adapter",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/adapters/claude-root-instructions.md",
-      "size": 4034,
+      "size": 3845,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1017,
-      "hash": "sha256:2858c430015c1fb919bf0840d23e6dc81c9f40fbbed37b7529d88c1cabfb3405",
+      "hash": "sha256:865df4d820f2a2cf86816304a867eadb959951a3a38a5c5436e1b16c9721d64b",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

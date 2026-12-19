@@ -6,7 +6,7 @@
 // 兩處都找不到 → exit 70,乾淨樣本被當成違規(真的 consumer 裝得到這份檔,hook 沒錯)。
 // 清單只住這裡(M17):A76 只補了 fork 夾具那一份,consumer 夾具手抄的那一份沒跟上,夜間 consumer-clean-room 因此一直紅
 // (GOV-CONTENT-002「layout-space token SSOT unavailable」;2026-11-20 A121-F7)。兩支測試都從這裡取,不准各自再寫一份。
-import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, realpathSync, statSync, symlinkSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, statSync, symlinkSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 export const SHIPPED_TOKEN_FILES = Object.freeze([
@@ -20,6 +20,27 @@ export function installShippedTokenFiles({ sourceDsRoot, installedDsRoot }) {
     mkdirSync(dirname(join(installedDsRoot, relative)), { recursive: true })
     copyFileSync(join(sourceDsRoot, relative), join(installedDsRoot, relative))
   }
+}
+
+// BL-715(2026-12-19):`@story-baseline:` 標記要指到已安裝套件裡真的有的範例 / 規格(check_ds_anchor_preflight.sh 與
+// check_consumer_app_invariants.sh r2 共用 hooks/lib/_story_baseline_target.sh)。它認「已安裝的 DS 套件」的依據是
+// src/components/Button/button.tsx,範例在 src/**/*.stories.tsx(與 demo helper)、規格在 src/**/*.spec.md —— npm 包 files 都有
+//(src/**/*.{tsx,ts,css}、src/**/*.spec.md,排除 *.spec.ts / *.test.ts)。夾具只放 css = 比真的 consumer 弱:範本裡三個標記
+// 量不到 → exit 70 → GOV-CONTENT-002「story-baseline 標記量不到」(0.1.0-beta.168 CI 1720ec267 夜間 1/3 的 consumer clean-room)。
+// 只放套件 files 真的有的:files 少了這兩條 pattern 就丟錯,不讓夾具比真的套件多。
+export const SHIPPED_SOURCE_PATTERNS = Object.freeze(['src/**/*.{tsx,ts,css}', 'src/**/*.spec.md'])
+const SHIPPED_SOURCE_FILE = /(?:\.tsx|\.ts|\.spec\.md)$/
+const UNSHIPPED_SOURCE_FILE = /\.(?:spec|test)\.ts$/
+
+/** 把 npm 包裡 hook 讀得到的 DS 原始碼(tsx / ts / spec.md)放進夾具裡的已安裝套件;css 由 installProductThemeToolchain 放。 */
+export function installShippedDsSources({ sourceDsRoot, installedDsRoot }) {
+  const files = JSON.parse(readFileSync(join(sourceDsRoot, 'package.json'), 'utf8')).files ?? []
+  const missing = SHIPPED_SOURCE_PATTERNS.filter((pattern) => !files.includes(pattern))
+  if (missing.length) throw new Error(`installShippedDsSources: ${sourceDsRoot}/package.json files 沒有 ${missing.join('、')} —— 真的套件不帶這些檔,夾具也不放`)
+  cpSync(join(sourceDsRoot, 'src'), join(installedDsRoot, 'src'), {
+    recursive: true,
+    filter: (source) => statSync(source).isDirectory() || (SHIPPED_SOURCE_FILE.test(source) && !UNSHIPPED_SOURCE_FILE.test(source)),
+  })
 }
 
 // BL-431:產品 governance:check 的 GOV-UNDEFINED-UTILITY-001 用產品 repo 自己裝的 typescript 與 Tailwind v4 編譯器,

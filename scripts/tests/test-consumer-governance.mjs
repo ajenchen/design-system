@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { compareUtf8Bytes } from '../lib/provider-lifecycle.mjs'
 import { compareVersions } from '../../packages/design-system/tools/changes/ledger.mjs'
-import { installProductThemeToolchain, installShippedTokenFiles } from '../lib/shipped-token-files.mjs'
+import { installProductThemeToolchain, installShippedDsSources, installShippedTokenFiles } from '../lib/shipped-token-files.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const PROPOSED_REPLAY_SHELL_FIXTURE = join(
@@ -173,6 +173,8 @@ try {
   // 假 fork 夾具(test-fork-governance.mjs)取同一份(2026-11-20 A121-F7:A76 只補了 fork 夾具,這裡手抄的那份少了 layoutSpace.css →
   // GOV-CONTENT-002「layout-space token SSOT unavailable」,夜間 consumer-clean-room 因此紅;A123 r1 改成單一來源)。
   installShippedTokenFiles({ sourceDsRoot: join(root, 'packages/design-system'), installedDsRoot: dsDest })
+  // 範本裡的 `@story-baseline:` 標記要在已安裝套件裡找得到範例(BL-715;清單與理由同住 scripts/lib/shipped-token-files.mjs)
+  installShippedDsSources({ sourceDsRoot: join(root, 'packages/design-system'), installedDsRoot: dsDest })
   // 變更帳本(npm 包裡的 ds-changes.json):產品端「DS 待辦與暫時做法」檢查讀它的 backlog(2026-12-01,BL-066)。
   // 檢查器只算「≤ 已裝版本」的節;開版前(下一版的節比 package.json 新)把那一節併進已裝版本那一節 —— 出貨的套件兩者同版,
   // 這樣夾具帶到的是真實的補登資料,而不是被略過的一節。
