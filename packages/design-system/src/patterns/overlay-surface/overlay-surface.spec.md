@@ -181,7 +181,7 @@ search 列放 body 外(不跟清單捲),自帶 `px-loose pt-tight`、下方不�
 - 暫存選擇 + Save CTA 才 commit → `Dialog + MenuItem`(本 pattern)
 - 一顆按鈕彈出的清單用 `DropdownMenu`、`SelectMenu` 還是面板(Popover):判準只住 `../../components/Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」
 
-### 預設:浮層的 body 是一份可選清單 → 走選單列(2026-09-17 原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)
+### 預設:浮層的 body 是一份可選清單 → 走選單列(user 拍板;原話(逐字)「我是覺得若 modal 內的內容本質跟 select menu 一樣都是在做類似的事情的話（選擇某個東西的值），那應該預設是選單吧？至於欄位顯示的部分，我覺得也是選單」,2026-09-16 22:37 對話紀錄 b1e3fe19 第 150794 行,回的是「篩選面板要不要換成選單列」;規格原記 2026-09-17)
 
 **判準**:Dialog / Sheet / Popover 的 body **主體就是一份可以選的清單**時,**預設**走 List-as-region + 選單列,
 不要另外用表單控制項(`CheckboxGroup` + 裸 `Checkbox`)自組。

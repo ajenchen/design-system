@@ -3,8 +3,8 @@
  * @implements packages/design-system/src/components/Field/field.spec.md#FieldContext — 子元件如何讀 Field 狀態 「| `id` | FieldLabel 自動 `htmlFor`、Input 自動 `id` |」 sha:9ca9ddf7fea6
  * @implements-reviewed 2026-12-10: 「FieldContext」表的 orientation 列照實作改寫成兩套(inline 與「block = padding-top 公式」,BL-381 M-26);本檔量的 id ↔ htmlFor 接線那一列沒變,判定不用改
  * @implements-reviewed 2026-12-18: 底下「Control 偏好尺寸」小節的解析順序多「所在區域的預設尺寸」一層(PopoverBody / PopoverFooter 給 sm,由 check-field-cascade-resolve 的 REGION_SIZE_TABLE 守);本檔量的 id ↔ htmlFor 接線那一列沒變,判定不用改
- * @implements packages/design-system/src/components/Field/field.spec.md#Field 次要 action 的預留位置 「硬約束：**不得增加 label 行高度**（避免 field 被撐高）。」 sha:9a9df72551f5
- * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),field.spec.md#Field 次要 action 的預留位置 規範字沒變,判定不用改;改到的字:「- 形式：超連結樣文字（link-like text），**字級與行高皆同 FieldLabel**（`text-body` 14px、同 label 的 leading）——同字級同行高即天然等高，這是」「不增高」「的機制核心（原記 user 2026-08-05 確認,repo 只有 commit 2ec2f3fe 的轉述、查無原話 —— 2026-12-19 改標 AI 推導,BL-269）。」
+ * @implements packages/design-system/src/components/Field/field.spec.md#Field 次要 action 的預留位置 「硬約束：**不得增加 label 行高度**（避免 field 被撐高）。」 sha:bc77795cd490
+ * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),field.spec.md#Field 次要 action 的預留位置 規範字沒變,判定不用改;改到的字:「- 形式：超連結樣文字（link-like text），**字級與行高皆同 FieldLabel**（`text-body` 14px、同 label 的 leading）——同字級同行高即天然等高，這是」「不增高」「的機制核心（原記 user 2026-08-05 確認;機制最接近的一句是 user 問句」「其實 label action 字體大小和行高跟label一樣就不會影響label該行高度了？」「(對話紀錄 b1e3fe19 第 15452 行),核准查無 —— 2026-12-19 改標 AI 推導,BL-269;」「不增高」「這條要求本身是 user 同日原話」「且該文字不能影響到 field label 那行的高度,避免 field 被稱高」「(第 15266 行)）。」
  * @implements-reviewed 2026-12-12: 段內「useField…」是把 DS 程式碼裡不存在的 hook 名 useField 改成現行寫法(BL-378 L-05),規則沒改,判定不用改
  * @gate-contract
  *   保證: `<Field>` 內的可編輯控件不得自帶 `id` —— 否則 FieldLabel 的 htmlFor 會指向不存在的元素,

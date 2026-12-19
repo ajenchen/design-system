@@ -107,7 +107,7 @@ Chip 使用單一高度，不暴露 size prop。既有使用場景（filter bar�
 
 ## 長標籤(2026-12-01,BL-146)
 
-標籤**單行**,chip 最寬 = 所在容器(`max-w-full`);放不下時標籤截斷(尾端省略號),**截斷了才**用 Tooltip 補全完整標籤(`../Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容。但只有當文字實際被截斷時才顯示」)。觸發點 = 整顆 chip(滑過與鍵盤聚焦都出)、量測點 = 標籤 —— 同 Tag(觸發 ≠ 量測元素,直接消費 `useTruncated`,`../../patterns/element-anatomy/truncated-text.tsx` 檔頭)。沒截斷時畫面與行為不變。最寬取「所在容器」不另訂數字【AI 推導 2026-12-01:沒有既有的 chip 最寬值;容器寬是「不撐破」這件事本身,不發明新尺寸】。由來:AgentMessage 附件的長檔名撐破使用者泡泡(下游 workspace 回報)。閘 `scripts/gates/browser/agent-message-overflow-invariant.mjs`。**恆包的 Tooltip 不得改到選中樣式**:filter chip 選中那顆仍是 `data-state="on"`、框與字 = primary(user 2026-07-06 定的選中配色)—— Tooltip 觸發點經 Slot 合併進來的 `data-state` 由 `../../lib/toggle-under-tooltip.tsx` 丟掉(Radix Toggle 把 props 展開在自己的記號之後,不丟會被蓋成 `closed`,選中與未選同色;同閘 E 格)。
+標籤**單行**,chip 最寬 = 所在容器(`max-w-full`);放不下時標籤截斷(尾端省略號),**截斷了才**用 Tooltip 補全完整標籤(`../Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容。但只有當文字實際被截斷時才顯示」)。觸發點 = 整顆 chip(滑過與鍵盤聚焦都出)、量測點 = 標籤 —— 同 Tag(觸發 ≠ 量測元素,直接消費 `useTruncated`,`../../patterns/element-anatomy/truncated-text.tsx` 檔頭)。沒截斷時畫面與行為不變。最寬取「所在容器」不另訂數字【AI 推導 2026-12-01:沒有既有的 chip 最寬值;容器寬是「不撐破」這件事本身,不發明新尺寸】。由來:AgentMessage 附件的長檔名撐破使用者泡泡(下游 workspace 回報)。閘 `scripts/gates/browser/agent-message-overflow-invariant.mjs`。**恆包的 Tooltip 不得改到選中樣式**:filter chip 選中那顆仍是 `data-state="on"`、框與字 = primary(2026-07-06 原記 user 定的選中配色〔UD-J25〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)—— Tooltip 觸發點經 Slot 合併進來的 `data-state` 由 `../../lib/toggle-under-tooltip.tsx` 丟掉(Radix Toggle 把 props 展開在自己的記號之後,不丟會被蓋成 `closed`,選中與未選同色;同閘 E 格)。
 
 ---
 
@@ -219,7 +219,7 @@ Chip 的 overflow 處理有三種模式：
 一次給好幾個可點的動作、又不是訊息附件時(例:文件頁上方給智慧代理的快捷建議「摘要這份報告 / 列出待辦事項 / 草擬回覆 / 翻成英文」),一排 assist chip 照附件列同一套寫:
 
 - **會換行的一排**:寬度不夠就換到下一排(`flex flex-wrap`),同附件列;不水平捲動、不收進選單 —— `wrap` / `scroll` / `menu` 是 ChipGroup(filter)的 layout,assist 不進 ChipGroup。
-- **間距 4(`gap-1`),上下左右同值**:與 AgentMessage 附件列同一個值,主人是 `../AgentPanel/agent-panel.spec.md`「4. AgentMessage(訊息)」附件列那一句(2026-09-02 原記拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269),本檔引用、不重述理由;不是 ChipGroup filter 的 `gap-2`。
+- **間距 4(`gap-1`),上下左右同值**:與 AgentMessage 附件列同一個值,主人是 `../AgentPanel/agent-panel.spec.md`「4. AgentMessage(訊息)」附件列那一句(2026-09-02 user 拍板,原話見該句),本檔引用、不重述理由;不是 ChipGroup filter 的 `gap-2`。
 - **語意清單**:`<ul role="list">`,每顆 chip 一個 `<li>`,讀屏先念出這是幾個項目的清單【AI 推導:依 E2 判定建議的做法(乙)】。`role="list"` 要明寫:Tailwind Preflight 拿掉清單符號後,VoiceOver 不把它當清單念(Tailwind 文件「Unstyled lists are not announced as lists by VoiceOver.」[來源](https://tailwindcss.com/docs/preflight#lists-are-unstyled))。
 - **不新增容器元件**:直接寫 `ul` / `li` 包 `<Chip variant="assist">`。
 - **附件列維持現狀**:AgentMessage 附件列的結構不在這次範圍,不改。

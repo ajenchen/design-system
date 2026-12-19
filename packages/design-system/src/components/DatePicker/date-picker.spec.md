@@ -318,7 +318,7 @@ DatePicker 使用**本 DS 自建 DateGrid** + Popover 而非瀏覽器原生 `<in
 - 底部 footer **消費 SurfaceFooter SSOT**(`patterns/overlay-surface`)— border-t + py-tight,**不**自寫 Separator + p-2 + ml-auto wrapper(canonical 2026-05-03 v8)。
   **左右內距覆寫成 12px**(`px-[var(--item-px,var(--field-px))]`,與 `DateGrid` 根同一個運算式):判準 owner 是
   `../../patterns/overlay-surface/overlay-surface.spec.md`「`SurfaceFooter` 的左右內距要對齊誰」——
-  footer 對齊的是**這個浮層的內容左邊界** = **12px**(2026-09-18 原記 user 拍板以原規格的 12 為準,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)。
+  footer 對齊的是**這個浮層的內容左邊界** = **12px**(2026-09-18 user 拍板以原規格的 12 為準;原話(逐字)「我認為就是以原本規格說的12px為主吧?」,對話紀錄 b1e3fe19 第 159724 行)。
   寫法是 `px-[var(--item-px,var(--field-px))]` —— 跟 `DateGrid` 容器**同一個運算式、同一個來源**,
   不是兩個剛好都等於 12 的字面值。實測:chevron 12 = 星期標頭 12 = 日期格 12 = footer 按鈕 12。
   完整脈絡(最外圈 4px 怎麼來的、為何抵銷、上游與同 repo 先例)在

@@ -66,7 +66,7 @@ Field 和 Field Controls（Input / NumberInput / DatePicker / Select / Combobox 
 
 Field 若需要次要 action（如「重設」「全選」「從範本帶入」），**唯一預留位置 = label 行最右端**（label 與 action 兩端對齊）：
 
-- 形式：超連結樣文字（link-like text），**字級與行高皆同 FieldLabel**（`text-body` 14px、同 label 的 leading）——同字級同行高即天然等高，這是「不增高」的機制核心（原記 user 2026-08-05 確認,repo 只有 commit 2ec2f3fe 的轉述、查無原話 —— 2026-12-19 改標 AI 推導,BL-269）。
+- 形式：超連結樣文字（link-like text），**字級與行高皆同 FieldLabel**（`text-body` 14px、同 label 的 leading）——同字級同行高即天然等高，這是「不增高」的機制核心（原記 user 2026-08-05 確認;機制最接近的一句是 user 問句「其實 label action 字體大小和行高跟label一樣就不會影響label該行高度了？」(對話紀錄 b1e3fe19 第 15452 行),核准查無 —— 2026-12-19 改標 AI 推導,BL-269;「不增高」這條要求本身是 user 同日原話「且該文字不能影響到 field label 那行的高度,避免 field 被稱高」(第 15266 行)）。
 - 硬約束：**不得增加 label 行高度**（避免 field 被撐高）。等高機制之外還需三個盒模型條件缺一不可：(1) **零垂直 padding、無固定高度盒**——禁用 DS `Button`（xs 也自帶 `h-field-xs` 固定盒 + 自身 leading，`button.tsx` xs variant），必須是純文字元素；(2) **單行 `whitespace-nowrap`**（換行即行盒 ×2）；(3) **不得用 padding 把盒子撐大**（padding 直接長高 label 行）；也**不得在文字外加一圈看不見的邊**——命中區恆等於可視／懸停回饋的形狀，超連結樣文字的目標就是那行文字本身（owner = `ds-canonical/references/hit-area-canonical.md`）。underline／focus ring 不佔佈局，無礙。經過(2026-09-24 撤回原文的「a11y 觸控目標」依據與外擴處方)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 - 此位置是 field 次要 action 的**專屬 slot**——禁止把次要 action 放在 control 下方、error 位置或 field 外圍（那些位置屬 description/error/表單層動作）。
 - 對齊世界級：Polaris TextField `labelAction`（https://polaris.shopify.com/components/selection-and-input/text-field 的「With label action」example；2026-08-05 WebFetch 驗證 prop 存在）。

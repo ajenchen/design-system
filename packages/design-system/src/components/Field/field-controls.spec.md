@@ -200,7 +200,7 @@ Field wrapper 透過 context 注入的 key 是 `invalid`(**非 `error`**;`field.
 
 ---
 
-## 寬度軸(width: fill / hug)— 正交軸(2026-07-08 原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;2026-11-15 加數字 = 固定寬)
+## 寬度軸(width: fill / hug)— 正交軸(2026-07-08 user 拍板 hug 的寬度定義,原話見本節「定義(user verbatim)」那句〔UD-J03〕—— 2026-07-14 commit `9b7234bdf` 記為逐字,對話原文已查不到;2026-11-15 加數字 = 固定寬)
 
 Field 家族 wrapper 的寬度軸,與 mode / variant / size / error 全部正交:
 
@@ -299,7 +299,7 @@ Field 內的具體套用：
 
 ## 下拉箭頭（Select / Combobox）與類型身份 indicator
 
-Select / Combobox 的 ChevronDown、DatePicker 的 Calendar、TimePicker 的 Clock = **類型身份 indicator**(「這是什麼欄位」)。**edit 顯示(可互動)/ readonly 不顯示 / disabled 顯示(灰示)**(2026-06-26 user 拍板;readonly = 純值顯示、不可開下拉 → 箭頭會誤導故不顯;disabled 保留對齊原生 `<select disabled>` 灰示箭頭 + MUI [#19833](https://github.com/mui/material-ui/issues/19833)「When the Select is disabled the dropdown arrow is not greyed out」(回報後修成灰示)/ Carbon read-only 指引逐字「de-emphasize or remove icon signifiers」([read-only states](https://www.carbondesignsystem.com/building-blocks/core/patterns/read-only-states);講的是唯讀:本 DS 唯讀取 remove、disabled 取 de-emphasize,AI 推導)/ Accordion M24 precedent):
+Select / Combobox 的 ChevronDown、DatePicker 的 Calendar、TimePicker 的 Clock = **類型身份 indicator**(「這是什麼欄位」)。**edit 顯示(可互動)/ readonly 不顯示 / disabled 顯示(灰示)**(2026-06-26 原記 user 拍板〔UD-J04〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;readonly = 純值顯示、不可開下拉 → 箭頭會誤導故不顯;disabled 保留對齊原生 `<select disabled>` 灰示箭頭 + MUI [#19833](https://github.com/mui/material-ui/issues/19833)「When the Select is disabled the dropdown arrow is not greyed out」(回報後修成灰示)/ Carbon read-only 指引逐字「de-emphasize or remove icon signifiers」([read-only states](https://www.carbondesignsystem.com/building-blocks/core/patterns/read-only-states);講的是唯讀:本 DS 唯讀取 remove、disabled 取 de-emphasize,AI 推導)/ Accordion M24 precedent):
 
 - edit:`fg-muted`;**readonly:不顯示 indicator**;**disabled:`fg-disabled`**(對齊上方 Icon 色彩原則)
 - 不可互動(`pointer-events-none`)——下拉由 select 元素本身觸發
