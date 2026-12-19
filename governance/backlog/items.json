@@ -16228,7 +16228,7 @@
       "title": "在線狀態點只用顏色分四種(線上 / 離開 / 忙碌 / 離線):色弱看不出差別(WCAG 1.4.1),下游要的「勿擾」跟「忙碌」同色也沒有外觀可用 —— 要 user 定狀態外觀與要不要加勿擾",
       "kind": "consumer-report",
       "rootCause": "presence-vocabulary-color-only-four-states",
-      "status": "blocked",
+      "status": "in-progress",
       "valueGate": "①",
       "suggestion": "照 triage-tt1211.md「決策題草稿 A」出題,附前後圖:我推丙 —— 照 Teams / Fluent:五種外觀(線上打勾、忙碌實心、勿擾紅底白橫線、離開時鐘、離線打叉),新增 do-not-disturb;下游六個選項對到五種外觀(馬上回來與顯示為離開都用離開,Teams 自己就是同一個圖示),差別靠選單列文字。拍板後跟 BL-426 同一包做:Avatar status、ProfileCard status 與文案、公開狀態點、avatar.spec.md「Status」各段、token、閘(每種狀態兩兩不同形狀 + 拿掉形狀會紅)",
       "evidence": [
@@ -16237,15 +16237,21 @@
         "DS 自己的稽核規則:ds-canonical/skills/product-ui-audit/references/audit-checks.md:226-230 Check 6.3「只用紅色 / 綠色 傳 error / success 無 icon 或 label → 色盲不可辨」P1;tag.spec.md:281 同義",
         "WCAG 2.2 SC 1.4.1「Color is not used as the only visual means of conveying information…」(https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)",
         "世界級:Teams 官方圖示表 —— Busy 實心紅圈、Do not disturb 紅圈白線、Away 與 Be right back 同一個黃時鐘、Appear offline 灰圈打叉(https://learn.microsoft.com/en-us/microsoftteams/presence-admins);Fluent PresenceBadgeStatus 八種、每種各自一組圖示(PresenceBadge.types.ts:5-13、presenceIcons.ts,https://github.com/microsoft/fluentui/tree/master/packages/react-components/react-badge/library/src/components/PresenceBadge);Atlassian Presence = online | busy | focus | offline,8×8 圖形狀各不同:實心、白槓、靶心、空心圈(https://unpkg.com/@atlaskit/avatar/dist/types/types.d.ts、https://unpkg.com/@atlaskit/avatar/dist/es2019/presence.js)",
-        "回報那句「BRB 與 Appear away 會同色(Teams 用圖形分)」部分不實:Teams 這兩個是同一個黃時鐘,只有 Busy / Do not disturb 用形狀分"
+        "回報那句「BRB 與 Appear away 會同色(Teams 用圖形分)」部分不實:Teams 這兩個是同一個黃時鐘,只有 Busy / Do not disturb 用形狀分",
+        "2026-12-19 user 解除暫緩(原話見本項 source,第 63 輪登記);原 userHold:{\"date\":\"2026-12-11\",\"quote\":\"先不管\",\"ref\":\"DS 0.1.0-beta.162 對話(協調者 session;user 引協調者那句「在線狀態點目前只靠顏色分四種,色弱的人分不出來(違反 WCAG 1.4.1)。要不要加形狀,以及要不要多一種「請勿打擾」。公開的在線點元件跟這題同一包,一起做。」後回覆)\"};原 blockedReason:user 2026-12-11 說「先不管」(引的是狀態點加形狀、多一種請勿打擾、公開在線點元件同一包那一句):不主動開工、不出題、不研究,user 自己提起才拿出來"
       ],
-      "userHold": {
-        "date": "2026-12-11",
-        "quote": "先不管",
-        "ref": "DS 0.1.0-beta.162 對話(協調者 session;user 引協調者那句「在線狀態點目前只靠顏色分四種,色弱的人分不出來(違反 WCAG 1.4.1)。要不要加形狀,以及要不要多一種「請勿打擾」。公開的在線點元件跟這題同一包,一起做。」後回覆)"
-      },
-      "blockedReason": "user 2026-12-11 說「先不管」(引的是狀態點加形狀、多一種請勿打擾、公開在線點元件同一包那一句):不主動開工、不出題、不研究,user 自己提起才拿出來",
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(①:user 2026-12-19「bl425可以參考workspace的設計來看要如何符合我們一致的ds設計語言」(本項 source)解除 2026-12-11「先不管」的暫緩;狀態外觀先研究 workspace 現行做法與 ≥3 家一手來源,對齊 DS 既有 status token 與 Avatar / ProfileCard 規格,真取捨進決策頁)",
+      "source": [
+        {
+          "date": "2026-12-19",
+          "quote": "bl425可以參考workspace的設計來看要如何符合我們一致的ds設計語言",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息",
+          "goal": {
+            "notTaken": "單一元件的設計做法,不是長期目標"
+          }
+        }
+      ]
     },
     {
       "id": "BL-426",
@@ -16253,7 +16259,7 @@
       "title": "在線狀態點沒有公開元件:同一個點在 Avatar 與 ProfileCard 各寫一份(色表也兩份),產品放進選單列前綴只能自己拿 --status-* 畫",
       "kind": "consumer-report",
       "rootCause": "presence-dot-not-a-public-primitive",
-      "status": "blocked",
+      "status": "in-progress",
       "valueGate": "③",
       "suggestion": "抽成一個公開的狀態點元件(命名照 naming-conventions 三重測試),Avatar 右下角與 ProfileCard 狀態列都改用它,色表只留一份;選單列照 menu-item.spec.md:39 放進 startContent(節點 16px 對 ICON_SIZE)。外觀照現行(ProfileCard 狀態列 10px 點 / Avatar 依尺寸),BL-425 拍板後只改這一處;最好跟 BL-425 同一包,BL-425 拖久就先照現行外觀單獨做。閘:DS 內除了這個元件不得再寫 var(--status-N)(N∈{online,away,busy,offline})圓點(同族全掃),兩面對照",
       "evidence": [
@@ -16263,15 +16269,21 @@
         "插槽已有:menu-item.spec.md:39 startContent 明列「status 組合點等」,DropdownMenu 四種 item 都有(dropdown-menu.tsx:428-433)",
         "M17:同一個點的寫法 DS 兩處 + 下游一處 = 三處",
         "世界級:Fluent 公開 PresenceBadge(https://github.com/microsoft/fluentui/tree/master/packages/react-components/react-badge/library/src/components/PresenceBadge);Atlassian @atlaskit/avatar 具名匯出 Presence(https://unpkg.com/@atlaskit/avatar/dist/types/index.d.ts)",
-        "價值閘 ③ 照 coord-tt1210-drafts.json BL-422 同一判準(user 2026-12-10 原話)判修-順手"
+        "價值閘 ③ 照 coord-tt1210-drafts.json BL-422 同一判準(user 2026-12-10 原話)判修-順手",
+        "2026-12-19 user 解除暫緩(原話見本項 source,第 63 輪登記);原 userHold:{\"date\":\"2026-12-11\",\"quote\":\"先不管\",\"ref\":\"DS 0.1.0-beta.162 對話(協調者 session;user 引協調者那句「在線狀態點目前只靠顏色分四種,色弱的人分不出來(違反 WCAG 1.4.1)。要不要加形狀,以及要不要多一種「請勿打擾」。公開的在線點元件跟這題同一包,一起做。」後回覆)\"};原 blockedReason:user 2026-12-11 說「先不管」(引的是狀態點加形狀、多一種請勿打擾、公開在線點元件同一包那一句):不主動開工、不出題、不研究,user 自己提起才拿出來"
       ],
-      "userHold": {
-        "date": "2026-12-11",
-        "quote": "先不管",
-        "ref": "DS 0.1.0-beta.162 對話(協調者 session;user 引協調者那句「在線狀態點目前只靠顏色分四種,色弱的人分不出來(違反 WCAG 1.4.1)。要不要加形狀,以及要不要多一種「請勿打擾」。公開的在線點元件跟這題同一包,一起做。」後回覆)"
-      },
-      "blockedReason": "user 2026-12-11 說「先不管」(引的是狀態點加形狀、多一種請勿打擾、公開在線點元件同一包那一句):不主動開工、不出題、不研究,user 自己提起才拿出來",
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「Bl426確保大小與擺放的位置有跡可循，符合ds一致的設計語言,然後再看要如何讓消費者方便使用但又不與現行任何ds設計原則有衝突」(本項 source)解除暫緩;大小與擺放位置從 DS 既有規格推導並附出處,公開元件的接口不得與現行 DS 原則衝突)",
+      "source": [
+        {
+          "date": "2026-12-19",
+          "quote": "Bl426確保大小與擺放的位置有跡可循，符合ds一致的設計語言,然後再看要如何讓消費者方便使用但又不與現行任何ds設計原則有衝突",
+          "ref": "session 93f21afb-8168-4f43-b0fa-72ae3375d4a2 2026-12-19 user 訊息",
+          "goal": {
+            "notTaken": "單一元件的設計做法,不是長期目標"
+          }
+        }
+      ]
     },
     {
       "id": "BL-427",
@@ -28193,7 +28205,8 @@
       "title": "排程閘只擋「往後移」與「新項沒排」,不擋「該做的項根本沒排版本、或排在已經過去的版本」:協調者 2026-12-19 全掃,價值閘 ①②③ 或 user 原話的未結項有 52 項沒排在 0.1.0-beta.168(版號空白四十多項、還寫排 167 的 2 項),其中 user 叫暫緩的只有 7 項;登記 user 原話時把「要做」寫成「核對時再找」也沒有任何檢查會紅",
       "suggestion": "(1) schedule-deferral-gate:未結、價值閘 ①②③ 或 user-directed / user-decision 的項,orderReason 必須是「排 <這一版>」;例外只收三種且都要出處:user 逐字原話叫暫緩(userHold)、外部依賴(寫依賴誰與讀回方式)、要等這一版發布後才做得到(寫依賴的版本);其餘 → 紅並列出項目;已經過去的版號(小於這一版)一律紅;(2) quoteCoverage 的 open 列,理由只寫「核對時再找 / 之後開項」而沒有接手的包或項 → 紅(M7「接手不取代」:要做的句子不准降成待查);(3) 兩面對照:造一項 ② 版號空白、一項排 167、一項理由只寫之後再找 → 各自紅;user 原話暫緩、外部依賴、發布後才做 → 綠;(4) release:status 防線健康列出這三類的現況數字。",
       "evidence": [
-        "2026-12-19 協調者全掃 governance/backlog/items.json(HEAD 6c806ba1c):未結且價值閘 ①②③ 或 user 類、不是排 168 的 52 項 —— user 叫暫緩 BL-004 008 009 010 365 425 426、外部依賴 BL-007、要等 168 發布 BL-591、BL-375 照現行規格待判,其餘 42 項第 61 輪改排 168;user 原話逐句覆蓋表 500 列有 94 列未落地,其中 42 列屬於沒排這一版的 user 項。"
+        "2026-12-19 協調者全掃 governance/backlog/items.json(HEAD 6c806ba1c):未結且價值閘 ①②③ 或 user 類、不是排 168 的 52 項 —— user 叫暫緩 BL-004 008 009 010 365 425 426、外部依賴 BL-007、要等 168 發布 BL-591、BL-375 照現行規格待判,其餘 42 項第 61 輪改排 168;user 原話逐句覆蓋表 500 列有 94 列未落地,其中 42 列屬於沒排這一版的 user 項。",
+        "2026-12-19 協調者第 63 輪:user 解除 BL-425 / BL-426 暫緩時,草稿格式(scripts/schemas/shared-drafts.schema.json)沒有拿掉 userHold / blockedReason 的欄位,只能直接改正本 —— 排程閘要判「暫緩」時,解除暫緩也要走草稿留痕;merge-point.mjs 的套用由 writers 包補"
       ],
       "source": [
         {
@@ -29303,6 +29316,18 @@
       "quote": "在線狀態點兩項\n這是啥",
       "goal": false,
       "reason": "問句:答 BL-425 / BL-426 是什麼與為何暫緩(user 2026-12-11「先不管」)"
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "此外，這些任務應該也會基於之前版本SSOT檢查的成果讓所有檢查與原則漂移的地方自動對齊，確保永遠SSOT，避免改了原則結果檢查漂移，對嗎？",
+      "goal": false,
+      "reason": "問句:答現有 @implements 綁定(原則一字變、宣告它的檢查同 PR 紅)只抓漂移不自動改;存量 8,562 句沒判過,這一版清完(規劃 ssot / takeover / trig 包)"
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "quote": "確保全程包括所有任務包括表格任務按照工程規範，在確保產出品質完整完美為前提盡可能地加速且不浪費token且最有效率",
+      "goal": false,
+      "reason": "重申常設指示,同目標 G1「確保按照工作規範，在以確保產出品質如期完美完整的前提下盡可能地加速且不浪費token且最有效率」;已轉給表格 session"
     }
   ]
 }
