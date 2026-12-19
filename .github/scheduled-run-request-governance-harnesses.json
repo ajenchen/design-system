@@ -1,6 +1,0 @@
-{
-  "schemaVersion": 1,
-  "branch": "pkg/b168-sched",
-  "reason": "sched 包第二輪:run-gate-meta-tests 加紅的指名行後在整合鏈 head 重跑夜間 harness,讀回每支紅的名字與輸出尾段(governance-harnesses.yml)",
-  "requestedAt": "2026-12-19T04:56:38.401Z"
-}
