@@ -623,19 +623,20 @@ export async function runGateMetaTests({
         break
       }
     }
-    const durationMs = Date.now() - started
-    const utilization = durationMs / lane.totalTimeoutMs
-    log(`${prefix} lane 結束:通過 ${pass - skipped.length}、略過 ${skipped.length}、紅 ${failed.length}、沒跑到 ${notRun.length};`
-      + `用時 ${formatDuration(durationMs)} / 預算 ${formatDuration(lane.totalTimeoutMs)}(${Math.round(utilization * 100)}%)`)
     // 逐支用時(只印不判;0.1.0-beta.168 sched 包修正輪必修 2):⏱ 是「預算不夠」還是「卡住」,要有沒被終止時的實際用時才判得出來,
     // 單支預算也照「實測 × 1.5」訂(BL-055 evidence[13])。GitHub Actions 上整條 lane 每一支的用時 / 單支預算 / 狀態印成一則 ::notice,
     // 讀回只讀 check-run 註解(不下載日誌)。由快到慢排、最慢的在最後(註解放不下時裁掉的是最快的那幾支)。
+    // 印在「lane 結束」那一行之前:那一行留在最後(讀者與測試都拿最後一行當 lane 摘要)。
     if (callerEnvironment.GITHUB_ACTIONS === 'true' && timings.length) {
       log(workflowCommand('notice', `gate-meta ${lane.id} 逐支用時(只印不判)`, fitAnnotationMessage(
         `lane ${lane.id} ${timings.length} 支逐支用時(由快到慢,最慢的在最後;用時 / 單支預算 狀態):`,
         memberTimingLines(timings),
       )))
     }
+    const durationMs = Date.now() - started
+    const utilization = durationMs / lane.totalTimeoutMs
+    log(`${prefix} lane 結束:通過 ${pass - skipped.length}、略過 ${skipped.length}、紅 ${failed.length}、沒跑到 ${notRun.length};`
+      + `用時 ${formatDuration(durationMs)} / 預算 ${formatDuration(lane.totalTimeoutMs)}(${Math.round(utilization * 100)}%)`)
     if (utilization >= UTILIZATION_WARNING && !laneDeadlineReached) {
       log(`${prefix} ⚠️  已用掉 lane 預算的 ${Math.round(utilization * 100)}% —— 把幾支搬到別的 lane 或開新 lane(${GATE_META_LANE_DOCUMENT} pairedMeta.lanes),不要只把上限調大`)
     }

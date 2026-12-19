@@ -729,6 +729,7 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
   // 逐支用時(只印不判;0.1.0-beta.168 sched 包修正輪必修 2):GitHub Actions 上整條 lane 一則 ::notice,每一支都在、最慢的在最後
   const timingNotices = lines.filter(line => line.startsWith('::notice title=gate-meta core 逐支用時(只印不判)::'))
   assert.equal(timingNotices.length, 1, lines.join('\n'))
+  assert.match(lines.at(-1), /lane 結束/u, '逐支用時印在「lane 結束」之前:那一行留在最後(GitHub Actions 上別的 lane 測試也拿最後一行當摘要)')
   const timingRows = messageOf(timingNotices[0]).split('\n').slice(1)
   assert.deepEqual(timingRows.map(row => row.replace(/^.* (test-[^ ]+\.mjs)$/u, '$1')).sort(), result.timings.map(({ file }) => file).sort(), '每一支都列')
   assert.ok(timingRows.at(-1).includes('test-a-hang.mjs') && /timed-out/u.test(timingRows.at(-1)), `最慢的(被 ⏱ 那支)在最後:${timingRows.at(-1)}`)
