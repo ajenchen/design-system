@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 232,
-      "hash": "sha256:f19bde806de88f0fe119963c0664f175cee42137e7566046478921e30f8089ad",
+      "hash": "sha256:89e25114303a1a87c217cabefcec08be8802706fb72415b4df6628b54f199900",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:6db30114159d3363489ee352710bdc05c908b81199af6c42fdc37aeba222c0f1",
+      "hash": "sha256:a9e0dee31b559b1bda09e0d77c6e2d69347e3cfd45d5ae6a9d0b9e8ea2c6253e",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 157,
-      "hash": "sha256:60ac3ef38182da5651ceb11971c71007aebf6cb68c78ab8663d176c964819558",
+      "hash": "sha256:ee6d4ef3b8d2ad851b99e8e49c30505ed90aee23ae150fc89366f17888dce25c",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -954,12 +954,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ada9a5fb898c1c0723ce63255ffa22a2cdaae136d05d1b698cca47b6894044e0",
+      "hash": "sha256:2a1a1a0f357334cd3e53b46fe167f859686eebdc44cfca444ac234ed45fb1cc6",
       "id": "exact-fork-governance-builder",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/generators/build-fork-governance.mjs",
-      "size": 161615,
+      "size": 163220,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1017,
-      "hash": "sha256:fd2041ec344db6352cd53cdea9cd4c0c73098cbad8fe60d0195e8d9522a35f4a",
+      "hash": "sha256:2858c430015c1fb919bf0840d23e6dc81c9f40fbbed37b7529d88c1cabfb3405",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3197,12 +3197,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:17860336cccccef85c70a92ce6e66b918b471b13e87057827d2f861d4c557da6",
+      "hash": "sha256:7ccaa6871814fbd4a6c03f588107bcde4b389ee9883cecfa037918109c84578d",
       "id": "standard-release-workflow",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/release-workflow.json",
-      "size": 19203,
+      "size": 19251,
       "type": "file"
     },
     {
@@ -3547,10 +3547,10 @@
           "targetDigest": "sha256:1fe4733081007b37d01502951e84cb36d683d5e0c1b511f996b8afbac1eaadbd"
         },
         {
-          "expectedTargetDigest": "sha256:f19d249724278748bd2f8f8b270a73c74a8c122d2b54965b7beb1ab5468ce2c8",
+          "expectedTargetDigest": "sha256:170d2082568cb5de15eb5edf2758e360405ab9f063fdecbfac7dbc39c73ebcf9",
           "name": "product-ui-audit",
-          "sourceDigest": "sha256:7e6a01c19031750d12a599ded363184ceda1eef7c6346d933dad78f19979daae",
-          "targetDigest": "sha256:f19d249724278748bd2f8f8b270a73c74a8c122d2b54965b7beb1ab5468ce2c8"
+          "sourceDigest": "sha256:e7408ea772194c063a467eb85c4b94a12452746644e79b53063ef5501b60c6d6",
+          "targetDigest": "sha256:170d2082568cb5de15eb5edf2758e360405ab9f063fdecbfac7dbc39c73ebcf9"
         },
         {
           "expectedTargetDigest": "sha256:c7e5aca52d32db04522f522530d6ddcf38983143c22fb17bc4d2a7d53fe879a6",
@@ -3794,10 +3794,10 @@
           "targetDigest": "sha256:9849a8e45a9f02e41704b2570b6fcda776e6a16580a24512ab9ec18d417459e6"
         },
         {
-          "expectedTargetDigest": "sha256:a2ea065f80df398de7849a2264ce9131aa05758687a528b6e57f6a09546911b6",
+          "expectedTargetDigest": "sha256:e00b52869bb63093cf7d24eccd73f01e566b425dc1bd4f0d8536866cc1fb3dc5",
           "name": "product-ui-audit",
-          "sourceDigest": "sha256:7e6a01c19031750d12a599ded363184ceda1eef7c6346d933dad78f19979daae",
-          "targetDigest": "sha256:a2ea065f80df398de7849a2264ce9131aa05758687a528b6e57f6a09546911b6"
+          "sourceDigest": "sha256:e7408ea772194c063a467eb85c4b94a12452746644e79b53063ef5501b60c6d6",
+          "targetDigest": "sha256:e00b52869bb63093cf7d24eccd73f01e566b425dc1bd4f0d8536866cc1fb3dc5"
         },
         {
           "expectedTargetDigest": "sha256:d4fd39c0d811b57d5230ae4ceba842b847985267c79fed28cbb5a152bf20e43f",

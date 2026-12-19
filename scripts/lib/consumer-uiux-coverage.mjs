@@ -142,8 +142,10 @@ export function classify(clauses, families) {
 export function readEnvironment(read) {
   const manifest = JSON.parse(read(FORK_MANIFEST) ?? '{}')
   const hooks = new Map()
+  // 以出貨的檔名認(entry.file;下一行也照它讀出貨檔)。REPLACE 類的 sourceHook 是被取代的 DS hook 名,與出貨檔名不同
+  // (check_fork_product_quality.sh 取代 check_substantive_edit_approval_preflight.sh)—— 用 sourceHook 當鍵會認不到出貨檔、也讀不到它(0.1.0-beta.168 hook 包核對必修 2)
   const note = (entry, key) => {
-    const name = String(entry.sourceHook ?? entry.file ?? '').replace(/^hooks\//, '')
+    const name = String(entry.file ?? entry.sourceHook ?? '').replace(/^hooks\//, '')
     if (!name) return
     const row = hooks.get(name) ?? { native: false, replay: false, text: null }
     row[key] = true

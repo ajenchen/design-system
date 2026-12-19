@@ -182,7 +182,7 @@ P2H(產品／UI／UX SSOT 真取捨):J 項
 P0/P1/P2E 依 frozen scope 自主修；只有 P2H 要 exact target-bound user decision。
 ```
 
-詳見 `references/report-template.md`。
+詳見 `references/report-template.md`。**產品端結束前收據**(2026-12-19 BL-714 (a)):產品 repo 改到畫面檔時,出貨的 the installed immutable governance checker 在結束前擋一次、要綁這次改動的收據(本技能在產品端的機械觸發);範圍、逐類判的判斷類與收據格式 → `references/audit-checks.md`「判斷類逐類判」。
 
 ### Phase 3 — Fix
 
