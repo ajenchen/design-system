@@ -648,19 +648,22 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
       { pid: 300, pgid: 300, ppid: 1, etime: '00:42', rssKiB: 204_800, comm: 'chrome' },
       { pid: 301, pgid: 301, ppid: 1, etime: '00:40', rssKiB: 1024, comm: 'bash' },
     ],
+    disk: () => ({ path: '/tmp', stat: { blocks: 262_144, bavail: 65_536, bsize: 4_096 } }),
     selfPid: () => 200,
   }
-  // 量具本身:摘要指名三項;祖先(100)與同群組不算殘留,群組外的 chrome 算,bash 不是瀏覽器 / node 不列
+  // 量具本身:摘要指名四項;祖先(100)與同群組不算殘留,群組外的 chrome 算,bash 不是瀏覽器 / node 不列
   const [summary, ...rows] = collectMemberDiagnostics(probe)
   assert.match(summary, /\/dev\/shm 已用 48 MiB \/ 64 MiB\(75%\)/u, summary)
   assert.match(summary, /可用記憶體 512 MiB \/ 7168 MiB\(MemAvailable\)/u, summary)
   assert.match(summary, /群組外殘留瀏覽器 \/ node 行程 1 支/u, summary)
+  assert.match(summary, /暫存區磁碟\(\/tmp\)可用 256 MiB \/ 1024 MiB/u, summary)
   assert.deepEqual(rows.map(row => row.replace(/ rss .*/u, '')), ['pid 300 pgid 300 ppid 1 已跑 00:42'])
   // 量不到不印 0(M37):每一項丟錯 → 該項印「量不到」與原因,其他項照印;沒有 /dev/shm 的平台照實說
   const broken = collectMemberDiagnostics({ ...probe, shm: () => { throw new Error('EACCES') }, processes: () => { throw new Error('spawnSync ps EPERM') } })[0]
   assert.match(broken, /\/dev\/shm 量不到\(EACCES\)/u, broken)
   assert.match(broken, /行程表 量不到\(spawnSync ps EPERM\)/u, broken)
   assert.match(broken, /可用記憶體 512 MiB/u, broken)
+  assert.match(collectMemberDiagnostics({ ...probe, disk: () => { throw new Error('ENOENT') } })[0], /暫存區磁碟 量不到\(ENOENT\)/u)
   assert.match(collectMemberDiagnostics({ ...probe, shm: () => null })[0], /\/dev\/shm 不存在/u)
   assert.match(collectMemberDiagnostics({ ...probe, selfPid: () => 999 })[0], /行程表裡沒有本 runner pid 999/u)
   // 觸發判定表

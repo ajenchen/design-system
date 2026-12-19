@@ -30,7 +30,7 @@
  */
 import { execFileSync, spawn } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, statfsSync } from 'node:fs'
-import { freemem, totalmem } from 'node:os'
+import { freemem, tmpdir, totalmem } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ANNOTATION_MESSAGE_LIMIT, escapeData, escapeProperty, messageBytes } from '../gates/static/ci-tail-keep-annotations.mjs'
@@ -111,6 +111,8 @@ export const DEFAULT_DIAGNOSTIC_PROBE = Object.freeze({
   shm: () => (existsSync('/dev/shm') ? statfsSync('/dev/shm') : null),
   memory: readAvailableMemory,
   processes: readProcessTable,
+  // 暫存區所在的檔案系統(快照、Chromium 的使用者資料夾都在這裡;0.1.0-beta.168 sched 包修正輪:瀏覽器起不來那兩次要排除磁碟滿)
+  disk: () => ({ path: tmpdir(), stat: statfsSync(tmpdir()) }),
   selfPid: () => process.pid,
 })
 
@@ -130,6 +132,14 @@ export function collectMemberDiagnostics(probe = DEFAULT_DIAGNOSTIC_PROBE) {
   }
   const memory = measure('可用記憶體', probe.memory)
   parts.push(memory.error ?? `可用記憶體 ${mib(memory.value.availableBytes)} / ${mib(memory.value.totalBytes)}(${memory.value.source})`)
+  if (probe.disk) {
+    const disk = measure('暫存區磁碟', probe.disk)
+    if (disk.error) parts.push(disk.error)
+    else {
+      const { path, stat } = disk.value
+      parts.push(`暫存區磁碟(${path})可用 ${mib(stat.bavail * stat.bsize)} / ${mib(stat.blocks * stat.bsize)}`)
+    }
+  }
   const table = measure('行程表', probe.processes)
   const lines = []
   if (table.error) parts.push(table.error)
