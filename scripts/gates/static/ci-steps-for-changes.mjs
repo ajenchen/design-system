@@ -92,7 +92,8 @@
  *                                                               hook 測試(BL-527;work-process.md「本機檢查」;selectHookSuites):ci.yml 的 npm run hooks:test(全套)本機改成只跑引用改到的檔的那幾支
  *                                                              (npm run hooks:test -- test_x.sh …),其餘記成同一步的另一筆 SKIP;收據的 hookSuites 寫跑了哪幾支、各因哪個檔。
  *                                                               全套:runner 或它用的檔、選測試的程式本身(本檔的 import 閉包)、ci.yml 這一行 / job 環境 / 別名 / 共用設定改了
- *   node scripts/gates/static/ci-steps-for-changes.mjs --base=<合回前的整合分支 HEAD> --merge-point [--run [--receipt=<檔>] [--lock-dir=<dir>]] [--ledger=<檔>]
+ *   node scripts/gates/static/ci-steps-for-changes.mjs --files=<衝突解法、兩包都改到的檔> --merge-point [--run [--receipt=<檔>] [--lock-dir=<dir>]] [--ledger=<檔>]
+ *                                                               (合回新產生的變動是空的就 --base=HEAD;不用 --base=<合回前 HEAD>:那會把整包的改動再算一次,包的收據已經跑過)
  *                                                               合回點(work-process.md「合回點」,0.1.0-beta.168 mpstatic;mergePointPlan):改到的檔對應的檢查之外,另加每一行輸入是全庫的
  *                                                               (lineCross = --package 判跨包的同一支:掃整個 repo / 對不出讀什麼 / 讀共用檔 / 讀 Storybook 建置)——
  *                                                               A 包改檔讓 B 包引用的「檔:行」位移、出貨檔少一筆帳本、commit 訊息的待辦沒回寫,改到的檔對不到、要等 CI 紅一輪才看到的那一型。
