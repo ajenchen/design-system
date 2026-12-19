@@ -596,12 +596,6 @@ export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivEleme
   /**
    * **第二行行尾**:說明那一行的最右邊,對說明的第一行。第一行行尾塞不下時的備案(例:右上時間、右下未讀數)。
    * 要有 `description` 才畫。
-   *
-   * **成組切換**(兩個行尾都是):同一列的列尾是一顆滑過才出現的 `<ItemSuffix hoverReveal>`,而且列尾跟前綴那條線、不在第一行
-   *(大前綴 `<ItemPrefix align="block">` / `<ItemAvatar mode="block">` + 說明,或列尾裡有 > 24px 的東西 + 說明)時,
-   * 列尾出現(滑過 / 鍵盤焦點 / 裡面選單開著)那一刻行尾藏起、不佔位,列尾收起時行尾回來 —— 兩者不同高,不同時看得到。
-   * 不用另傳參數:放進哪個位置就定了。藏起時讀屏照樣念得到(只是看不見),所以這種列的行尾只放狀態(時間、未讀數),操作放列尾。
-   * 規則:row-suffix.spec.md「一條限制:行尾和列尾不以不同的基準同時出現」與「怎麼寫」。
    */
   descriptionLineEndContent?: React.ReactNode
   /**
@@ -613,9 +607,6 @@ export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivEleme
 
 // 名字後面 / 行尾的小盒:一行高格子(styles/base.css `line-slot`)+ 不縮 + 槽距;比一行高的東西(24 的鈕)溢出、不撐高那一行
 const LINE_SLOT_BOX = "line-slot shrink-0 gap-2"
-// 行尾另掛成組切換(styles/base.css `line-end-swap`):同一列滑過才出現的列尾(`<ItemSuffix hoverReveal>`)出現、而且列尾跟前綴那條線
-// 不在第一行(大前綴或列尾裡有 > 24px 的東西 + 說明)時,行尾藏起、不佔位(row-suffix.spec.md「一條限制」「怎麼寫」;2026-12-20 BL-370)
-const LINE_END_BOX = cn(LINE_SLOT_BOX, "line-end-swap ml-auto text-fg-muted")
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
@@ -756,7 +747,7 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
               </span>
             )}
             {hasLabelLineEnd && (
-              <span data-item-slot="label-line-end" className={LINE_END_BOX} style={lineEndStyle}>
+              <span data-item-slot="label-line-end" className={cn(LINE_SLOT_BOX, "ml-auto text-fg-muted")} style={lineEndStyle}>
                 {labelLineEndContent}
               </span>
             )}
@@ -769,7 +760,7 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
             // 第二行:說明 + 行尾(對說明的第一行)
             <div className={cn("flex min-w-0 items-start gap-2", descriptionGapClass, modeClass)}>
               {descriptionNode}
-              <span data-item-slot="description-line-end" className={LINE_END_BOX} style={lineEndStyle}>
+              <span data-item-slot="description-line-end" className={cn(LINE_SLOT_BOX, "ml-auto text-fg-muted")} style={lineEndStyle}>
                 {descriptionLineEndContent}
               </span>
             </div>
@@ -1219,7 +1210,6 @@ export function rowEndSuffixStyle(rowPaddingEnd: string, rowColumnGap: string = 
 //   (2026-12-03 user 逐表面拍板,BL-221;規則 = row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」;
 //   兩態的 CSS 只住 styles/base.css `hover-reveal-collapsed` / `hover-reveal-expanded`)。
 //   **瞬間出現,不淡入**(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 延伸到滑過才出現的按鈕,待辦總帳 L9 / N4(3))
-//   列尾跟前綴那條線、不在第一行的列(大前綴或列尾 > 24px + 說明),它出現時同一列 `<ItemContent>` 的行尾藏起(成組切換,下方 observeRowEndShown)
 //
 // `hoverGroup`(2026-05-05 v8 SSOT 升級):row primitive group selector 參數化。
 //   先前 `/menu-item` hardcode → TreeView(`/tree-item`)/ FileItem(`/row`)/
@@ -1290,29 +1280,6 @@ function hoverRevealSuffixStyle(rowPaddingEnd: string | undefined, rowColumnGap:
     : { marginInlineEnd: `calc(-1 * ${rowColumnGap})` }
 }
 
-/**
- * 成組切換(row-suffix.spec.md「一條限制:行尾和列尾不以不同的基準同時出現」;2026-12-20 BL-370):滑過才出現的列尾量**自己真的寬**,
- * 出現(寬 > 0)時在自己身上標 `data-row-end-shown`,同一列 `<ItemContent>` 的行尾看這個記號藏起(styles/base.css `line-end-swap`)。
- * 量寬、不重寫一份出現條件:出現條件分住各組的 Tailwind 變體(SUFFIX_HOVER_REVEAL_BY_GROUP)、選單開著那一條,還有宿主另加的
- *(AgentPanel / Command 鍵盤反白、TreeView 列本身聚焦)—— 抄一份條件給行尾,宿主加一條就漏一條;看列尾本身出現了沒,一條都不漏。
- * ResizeObserver 在版面算完、畫面畫出來之前通知,記號與行尾藏起落在同一幀,不會先閃一下兩者同時在。全部列尾共用一個觀察者。
- */
-let rowEndShownObserver: ResizeObserver | null = null
-function observeRowEndShown(el: HTMLElement): () => void {
-  if (typeof ResizeObserver === "undefined") return () => {}
-  rowEndShownObserver ??= new ResizeObserver((entries) => {
-    for (const entry of entries) {
-      const width = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width
-      entry.target.toggleAttribute("data-row-end-shown", width > 0)
-    }
-  })
-  rowEndShownObserver.observe(el)
-  return () => {
-    rowEndShownObserver?.unobserve(el)
-    el.removeAttribute("data-row-end-shown")
-  }
-}
-
 /** 出現時截斷讓位的組(列尾 / 表頭);`"cell"` 出現時浮在字上 */
 type ItemSuffixPushGroup = keyof typeof SUFFIX_HOVER_REVEAL_BY_GROUP
 export type ItemSuffixHoverGroup = ItemSuffixPushGroup | "cell"
@@ -1374,19 +1341,11 @@ export const ItemSuffix = React.forwardRef<HTMLSpanElement, ItemSuffixProps>(
     }, [forwardedRef])
     // 列尾裡有 > 24px 的東西 → 有說明時對兩行字中間(useRowEndTall 上方說明);格內浮在字上的鈕不是列尾、不量
     const tall = useRowEndTall(localRef, !(hoverReveal && hoverGroup === "cell"))
-    // 成組切換:滑過才出現的列尾(格內浮在字上的鈕除外)出現時標 data-row-end-shown(上方 observeRowEndShown)
-    const revealsAsRowEnd = hoverReveal && hoverGroup !== "cell"
-    React.useLayoutEffect(() => {
-      const el = localRef.current
-      return revealsAsRowEnd && el ? observeRowEndShown(el) : undefined
-    }, [revealsAsRowEnd])
     return (
       <span
         ref={setRef}
         // 宿主認得出「這是一顆滑過才出現的後綴」(MenuItem 後綴容器只裝它時不再包一層;Sidebar 列鈕的預留跟它的出現條件走)
         data-hover-reveal={hoverReveal ? "" : undefined}
-        // 滑過才出現的列尾裡有 > 24px 的東西(useRowEndTall):成組切換看它判「列尾不在第一行」(styles/base.css `line-end-swap`)
-        data-row-end-tall={revealsAsRowEnd && tall ? "" : undefined}
         // 位置記號(量測閘認位置用,不帶樣式):列尾;名字後面 / 行尾的記號在 ItemContent
         data-item-slot="row-end"
         className={cn(

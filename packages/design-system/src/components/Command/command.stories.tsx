@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState, useEffect, useRef, type ReactNode } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import { fn } from 'storybook/test'
 import {
   Search,
@@ -33,8 +33,6 @@ import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { Badge } from '@/design-system/components/Badge/badge'
 import { demoPersonPhoto, samplePersonCard, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
-import { ItemInlineAction, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { pressLandedOnInner } from '@/design-system/lib/pointer-press'
 
 const meta: Meta = {
   title: 'Design System/Internal/Command/展示',
@@ -199,68 +197,6 @@ export const ConversationSwitcher: Story = {
       </Command>
     </InlineFrame>
   ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   Story 2c:對話列滑過才出現的封存鈕 —— 行尾讓位給列尾(成組切換,BL-370)
-   ═══════════════════════════════════════════════════════════════════════════ */
-// 位置照 row-suffix.spec.md「一條限制:行尾和列尾不以不同的基準同時出現」倒數第二列:大頭像 + 預覽兩行的列,時間 / 未讀數在行尾(對自己那一行),
-// 封存鈕在列尾(跟頭像那條線、在兩行中間)—— 兩者不同高,不同時出現:滑過那一列、或鍵盤 → 走進那一列時封存鈕出現、行尾藏起。
-// 寫法 = endContent 只放一顆 `<ItemSuffix hoverReveal>`,其餘位置照「跳到對話」;切換由 MenuItem / ItemContent 自己做,這裡不另寫。
-// 每一列滑過出現的都是同一顆「封存」(同檔「滑過才出現的列尾後綴」:同一區塊每一列滑過出現的操作要一樣)。
-// 列的 hover 群組 `group/menu-item` 掛在 CommandItem(同 AgentPanel 對話紀錄列);點封存鈕那一下不選列(同 AgentPanel 的 pressLandedOnInner)。
-function ConversationRowWithArchive({ conversation: c, onArchive }: { conversation: (typeof RECENT_CONVERSATIONS)[number]; onArchive: () => void }) {
-  const pressedActionRef = useRef(false)
-  return (
-    <CommandItem
-      value={`${c.name} ${c.preview}`}
-      className="group/menu-item"
-      onClickCapture={(e) => { pressedActionRef.current = pressLandedOnInner(e, '[data-hover-reveal]') }}
-      onSelect={() => { if (pressedActionRef.current) pressedActionRef.current = false; else openPage(`與 ${c.name} 的對話`) }}
-      avatar={{ src: demoPersonPhoto(c.name, 64), alt: c.name, hoverCard: samplePersonCard({ name: c.name, avatarSrc: demoPersonPhoto(c.name, 128) }) }}
-      description={c.preview}
-      labelEndContent={c.external ? <Tag size="sm">外部</Tag> : undefined}
-      tag={<span className="text-fg-muted">{c.time}</span>}
-      descriptionLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
-      endContent={
-        <ItemSuffix hoverReveal hoverGroup="menu-item">
-          <ItemInlineAction action={{ icon: Archive, label: `封存與 ${c.name} 的對話`, onClick: onArchive }} />
-        </ItemSuffix>
-      }
-    >
-      {c.name}
-    </CommandItem>
-  )
-}
-
-function ConversationRowActionsDemo() {
-  const [shown, setShown] = useState(RECENT_CONVERSATIONS)
-  const archive = (name: DemoPersonName) => () => {
-    setShown((list) => list.filter((c) => c.name !== name))
-    toast({ variant: 'success', title: `已封存與 ${name} 的對話`, action: { label: '復原', onClick: () => setShown((list) => RECENT_CONVERSATIONS.filter((x) => x.name === name || list.includes(x))) } })
-  }
-  return (
-    <>
-      <InlineFrame>
-        <Command label="最近的對話">
-          <CommandInput placeholder="搜尋對話…" />
-          <CommandEmpty>沒有符合的對話</CommandEmpty>
-          <CommandList>
-            <CommandGroup heading="最近的對話">
-              {shown.map((c) => <ConversationRowWithArchive key={c.name} conversation={c} onArchive={archive(c.name)} />)}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </InlineFrame>
-      <Toaster />
-    </>
-  )
-}
-
-export const ConversationRowActions: Story = {
-  name: '對話列的封存鈕',
-  parameters: { docs: { description: { story: '收件匣裡的對話清單:時間在第一行最右邊、未讀數在第二行最右邊。滑過一列(或方向鍵反白後按 → 走進那一列:先到頭像的名片、再按一下到封存鈕),封存鈕出現在頭像那條線,時間與未讀數同時藏起;移開就換回來。藏起來的時間與未讀數讀屏照樣念得到。按封存把那段對話移出清單,Toast 可以復原。' } } },
-  render: () => <ConversationRowActionsDemo />,
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

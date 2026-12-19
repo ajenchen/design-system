@@ -35,7 +35,6 @@ import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, ItemContent, ItemSuffix, type 
  *   descriptionLineEndContent → 第二行行尾，對說明的第一行（ItemContent 同名參數；有它時 tag 也排進 ItemContent，兩個行尾的右緣對成一直線）
  *   endContent / 開關   → 列尾，跟 prefix 同一條線（同一個 cva、同一條公式）
  *   大頭像 + 說明的列同時有 tag 與 endContent / 開關 → 後者排在第一行行尾、tag 的右邊，這一列不放列尾（「一翻兩瞪眼:這樣東西放哪」第 1 題）
- *   例外：endContent 只裝一顆滑過才出現的 <ItemSuffix hoverReveal> → 它當列尾（跟頭像那條線），出現時行尾藏起（成組切換，row-suffix.spec.md「一條限制」）
  *
  * ── Size ──
  *   sm / md / lg — 單行高度對齊 field-height token
@@ -283,19 +282,12 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     // 有第二行行尾時右邊一定看得到第 3 題的東西 → 大前綴的列不放列尾、操作排第一行行尾(第 1 題),不論有沒有 `tag`;
     // 這時「要不要列尾」只看前綴、不量列尾 —— 量列尾要先畫出列尾盒,盒畫不畫又取決於量到的結果,會來回跳。
     // 小前綴的列放了比 24 高的列尾又放行尾,是「一條限制」那張表的誤用(比 24 高的控件 + 要比較的東西 → 這一列不放行尾),不另排。
-    // endContent 只裝一顆滑過才出現的後綴(`<ItemSuffix hoverReveal>`;停用的列照舊包容器,吃容器的 opacity-disabled)
-    const revealSuffix = !switchIndicator && !disabled && React.isValidElement<ItemSuffixProps>(endContent)
-      && endContent.type === ItemSuffix && endContent.props.hoverReveal === true && endContent.props.hoverGroup !== 'cell'
-      ? endContent : null
-    // 成組切換(row-suffix.spec.md「一條限制」倒數第二列;2026-12-20 BL-370):大頭像 + 說明的列有行尾(`tag` / 第二行行尾),
-    // 操作又是滑過才出現 → 兩者不同時看得到 → 操作放列尾(跟頭像那條線,第 2 題),出現時行尾藏起(ItemContent 的 line-end-swap)。
-    // 這時 `tag` 也進 ItemContent(第一行行尾);只看前綴、不量列尾,理由同下一段。小前綴的列不走這條:列尾在第一行、和行尾並存。
-    const swapLineEnds = !!revealSuffix && isBlockAlign && (present(tag) || lineEndsInContent)
-    const lineEndsInItemContent = lineEndsInContent || swapLineEnds
-    const hasRowEnd = swapLineEnds || (lineEndsInContent ? hasEndOps && !isBlockAlign : hasEndOps && !(blockRowEnd && !!tag))
+    const hasRowEnd = lineEndsInContent ? hasEndOps && !isBlockAlign : hasEndOps && !(blockRowEnd && !!tag)
 
-    // 列尾只有一顆滑過才出現的後綴(見下方後綴容器處的說明)
-    const hoverRevealEnd = swapLineEnds || (hasRowEnd && !tag) ? revealSuffix : null
+    // 列尾只有一顆滑過才出現的後綴(見下方後綴容器處的說明;停用的列照舊包容器,吃容器的 opacity-disabled)
+    const hoverRevealEnd = hasRowEnd && !tag && !switchIndicator && !disabled && React.isValidElement<ItemSuffixProps>(endContent)
+      && endContent.type === ItemSuffix && endContent.props.hoverReveal === true
+      ? endContent : null
 
     // ── Message variant(沒有結果 / 沒有選項 / 載入中)──
     if (message) {
@@ -464,14 +456,14 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           labelClassName={cn(labelClampClass || 'break-words', disabled && 'text-fg-disabled')}
           descriptionClassName={cn(descClampClass || 'break-words')}
           labelEndContent={dim(labelEndContent)}
-          labelLineEndContent={lineEndsInItemContent ? dim(hasRowEnd ? tag : present(tag) || hasEndOps ? <>{tag}{endContent}{switchIndicator && switchNode}</> : undefined) : undefined}
+          labelLineEndContent={lineEndsInContent ? dim(hasRowEnd ? tag : present(tag) || hasEndOps ? <>{tag}{endContent}{switchIndicator && switchNode}</> : undefined) : undefined}
           descriptionLineEndContent={lineEndsInContent ? dim(descriptionLineEndContent) : undefined}
           // 行尾是這一列最右端的東西(後面沒有常駐的列尾)→ 與字的最小距離 = 本列右內距(同列尾;row-suffix.spec.md「列的右端後綴與內容的最小距離」)
-          rowPaddingEnd={lineEndsInItemContent && (!hasRowEnd || hoverRevealEnd) ? MENU_ITEM_PX : undefined}
+          rowPaddingEnd={lineEndsInContent && (!hasRowEnd || hoverRevealEnd) ? MENU_ITEM_PX : undefined}
         />
 
         {hoverRevealEnd ? (
-          // 列尾只有一顆滑過才出現的後綴(`<ItemSuffix hoverReveal>`,例 AgentPanel 對話列的改名 / 刪除;成組切換的列也是)→ 它直接當本列的右端後綴,不再包下面那層容器:
+          // 列尾只有一顆滑過才出現的後綴(`<ItemSuffix hoverReveal>`,例 AgentPanel 對話列的改名 / 刪除)→ 它直接當本列的右端後綴,不再包下面那層容器:
           // 那層有自己的補距、又吃列的 gap,包著的話後綴收起(寬 0)時那段仍佔位,字提早截斷(BL-221;row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
           // 與內容的最小距離改由它自己的 rowPaddingEnd 給(同一個運算式 MENU_ITEM_PX),只在出現時才佔。
           React.cloneElement(hoverRevealEnd, { rowPaddingEnd: hoverRevealEnd.props.rowPaddingEnd ?? MENU_ITEM_PX })

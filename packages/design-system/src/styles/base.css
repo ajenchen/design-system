@@ -208,33 +208,6 @@
   margin-inline-end: 0 !important;
 }
 
-/* 成組切換:滑過才出現的列尾出現時,同一列的行尾藏起(2026-12-20,BL-370)。
- *
- * SSOT:`patterns/element-anatomy/row-suffix.spec.md`「一條限制:行尾和列尾不以不同的基準同時出現」與「怎麼寫」。
- *   只在列尾跟前綴那條線、不在第一行的列:大前綴(`data-prefix-align="block"`)+ 有說明,或列尾裡有 > 24px 的東西 + 有說明 ——
- *   那種列行尾對自己那一行、列尾對兩行字中間,不同高,不同時看得到。小前綴 / 沒有說明的列列尾就在第一行、和行尾同一條線,兩者並存(同表第一列),不藏。
- *   「列尾出現了沒」不在這裡重寫一份出現條件:`ItemSuffix hoverReveal` 量自己真的寬,> 0 時在自己身上標 `data-row-end-shown`
- *  (`item-anatomy.tsx` observeRowEndShown),宿主另加的出現條件一起跟著。
- *   藏起 = 上面「收起」那一態(寬 0 + 透明 + 裁掉),再把行尾補的距離(元素 style 的 padding-inline-start)與那一行的 gap-2 抵掉
- *   → 名字 / 說明用滿那一行。高度不變(line-slot 的一行高留著),列高不跳。不用 display:none / visibility:hidden:
- *   列聚焦時正是讀屏念這一列的時候,時間、未讀數要念得到。兩態之間不做過渡(同上)。
- * 掛在 `ItemContent` 的兩個行尾上(LINE_END_BOX);閘 scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs 的成組切換表面(對照組 --control-swap)。 */
-@utility line-end-swap {
-  :is(
-      [data-prefix-align="block"] ~ [data-item-desc]:has(~ [data-row-end-shown]),
-      [data-item-desc]:has(~ [data-row-end-shown][data-row-end-tall])
-    )
-    > *
-    > & {
-    width: 0;
-    overflow: hidden;
-    opacity: 0;
-    padding-inline-start: 0 !important;
-    /* 抵掉那一行的 gap-2(ItemContent 的「flex min-w-0 gap-2」);寫成 -2 * spacing,不跟下面格內鈕往回挪那一筆同一個字串(hover-reveal-no-reserve 閘的 parity 讀那一筆) */
-    margin-inline-start: calc(-2 * var(--spacing));
-  }
-}
-
 /* 格內滑過才出現的鈕(`ItemSuffix hoverReveal hoverGroup="cell"`)出現時的樣子:浮在字上,被蓋住的字淡出(2026-12-06,BL-251)。
  *
  * SSOT:`patterns/element-anatomy/row-suffix.spec.md`「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」

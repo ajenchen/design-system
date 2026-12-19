@@ -6,7 +6,7 @@ import { useId, useRef, useState } from 'react'
 import type { MouseEvent, Ref } from 'react'
 import {
   Mail, Bell, Settings, Star, ChevronRight, Globe, Lock,
-  Trash2, MoreVertical, Download, RotateCw, Share2, RefreshCw, X, ChevronDown, Search, SearchX, Hash,
+  Trash2, MoreVertical, Download, RotateCw, Share2, RefreshCw, X, ChevronDown, Search, SearchX,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
@@ -2169,111 +2169,6 @@ export const RowEndPositions = {
       >
         <NotificationSettingsCard />
         <ExampleCaption>下拉在名字與說明兩行的中間;三列的下拉同寬、右緣對齊。</ExampleCaption>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   9. 滑過才出現的操作:行尾讓位給列尾(row-suffix.spec.md「一條限制」倒數第二列;成組切換,BL-370)
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const CONVERSATION_ACTIONS = (name: string) => [
-  { label: '標為已讀', done: `已將與 ${name} 的對話標為已讀`, doneVariant: 'neutral' as const },
-  { label: '靜音這段對話', done: `已靜音與 ${name} 的對話`, doneVariant: 'neutral' as const },
-  { label: '封存', done: `已封存與 ${name} 的對話`, doneVariant: 'neutral' as const },
-]
-
-/** 第一段:訊息中心的對話清單(大頭像 + 預覽兩行;時間、未讀數在行尾;每一列滑過 / 鍵盤走到才出現同一顆「⋯」)。 */
-function ConversationActionsPanel() {
-  return (
-    <div className="w-[360px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
-      <ul aria-label="最近的對話" className="flex flex-col">
-        {CONVERSATIONS.map((c) => (
-          // group/row:列的 hover 群組(ItemSuffix hoverGroup="row")
-          // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
-          <li key={c.id} className={cn('group/row flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
-            <ItemAvatar mode="block" src={avatarSrc(c.name, 64)} alt={c.name} />
-            <ItemContent
-              className="flex-1"
-              label={c.name}
-              labelClassName="font-medium"
-              labelEndContent={c.external ? <Tag size="sm">外部</Tag> : undefined}
-              labelLineEndContent={c.time}
-              description={c.preview}
-              descriptionWrap={false}
-              descriptionLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
-              // 「⋯」收起時行尾就是最右端 → 與字的最小距離 = 面板的 loose(同第一段)
-              rowPaddingEnd="var(--layout-space-loose)"
-            />
-            {/* 只放一顆滑過才出現的列尾:大頭像 + 說明 → 它跟頭像那條線,出現時同一列的行尾藏起(ItemContent 自己做,不另寫);
-                與字的最小距離 = 面板的 loose、列距 12 → 兩個都傳(同第二段成員名單) */}
-            <ItemSuffix hoverReveal hoverGroup="row" rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">
-              <DemoMenu items={CONVERSATION_ACTIONS(c.name)}>
-                <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label={`與 ${c.name} 的對話:更多操作`} />
-              </DemoMenu>
-            </ItemSuffix>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-const CHANNELS: { id: string; name: string; topic: string; unread: number }[] = [
-  { id: 'design', name: 'design-system', topic: '元件規格與設計語言討論', unread: 4 },
-  { id: 'frontend', name: 'frontend', topic: '前端架構、建置與效能', unread: 0 },
-  { id: 'release', name: 'release-train', topic: '每週二發版排程與檢查清單', unread: 12 },
-]
-
-/** 第二段:頻道清單(小圖示 + 名字 + 說明;未讀數在第一行行尾;每一列滑過 / 鍵盤走到才出現同一顆「⋯」)。 */
-function ChannelActionsPanel() {
-  return (
-    <div className="w-[360px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
-      <ul aria-label="頻道" className="flex flex-col">
-        {CHANNELS.map((c) => (
-          // @layout-space-magic-ok: 圖示到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
-          <li key={c.id} className={cn('group/row flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
-            <ItemIcon icon={Hash} />
-            <ItemContent
-              className="flex-1"
-              label={c.name}
-              labelClassName="font-medium"
-              labelLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
-              description={c.topic}
-              descriptionWrap={false}
-              rowPaddingEnd="var(--layout-space-loose)"
-            />
-            <ItemSuffix hoverReveal hoverGroup="row" rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">
-              <DemoMenu items={CONVERSATION_ACTIONS(`#${c.name}`)}>
-                <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label={`#${c.name}:更多操作`} />
-              </DemoMenu>
-            </ItemSuffix>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-export const RowEndRevealSwap = {
-  name: '滑過才出現的操作:行尾讓位給列尾',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="大頭像 + 說明的列:操作出現時行尾藏起"
-        note={<>訊息中心的對話清單每一列都有時間與未讀數(<strong>行尾</strong>),還要一顆「⋯」。這種大頭像 + 預覽兩行的列,列尾跟頭像同一條線、在兩行中間,和時間、未讀數高低不一,不能同時出現 → 「⋯」做成滑過才出現、放<strong>列尾</strong>:平常看時間與未讀數;滑過那一列、或用 Tab 走到「⋯」時,時間與未讀數藏起、「⋯」出現;移開就換回來。每一列滑過出現的都是同一顆「⋯」。藏起來的時間與未讀數讀屏照樣念得到,所以行尾只放狀態、操作都放列尾。「⋯」要一直看得到的話,照「列後面的三個位置」第三段排在第一行行尾。</>}
-      >
-        <ConversationActionsPanel />
-        <ExampleCaption>滑過任一列:時間與未讀數藏起,「⋯」出現在頭像那條線;Tab 走到「⋯」也一樣。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="小圖示的列:行尾與列尾並存"
-        note={<>頻道清單是小圖示 + 名字 + 說明,列尾在第一行、和未讀數同一條線 → 兩者可以同時出現:滑過時「⋯」出現在未讀數右邊,未讀數不藏。只有列尾會和行尾不同高的列(大頭像或比 24 高的列尾,又有說明)才換。</>}
-      >
-        <ChannelActionsPanel />
-        <ExampleCaption>滑過任一列:「⋯」出現在未讀數右邊,兩者都在名字那一行。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),
