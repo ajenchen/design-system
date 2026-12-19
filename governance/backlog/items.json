@@ -3015,7 +3015,7 @@
       "oldIds": [
         "T17"
       ],
-      "title": "夜間 Governance harnesses:第一次讀回(run 47644066896)的紅,0.1.0-beta.161 nightly 包修到根的有 lane 放錯 8、預算 / 分片 10、core 的 build-graph 期待值 1、non-meta 5(含矩陣 browser-4)、判定行被截 1;剩:逾時被終止後下一支紅 2(form-gap-token 7m 逾時、tree-view-step-navigation 啟動 Chromium SIGSEGV)根因未明、讀回時觀察,以及合併後 workflow_dispatch 讀回一次全綠",
+      "title": "夜間 Governance harnesses:合併前已能在分支上用請求檔跑、合併後 repository_dispatch(governance-harnesses-run)立刻讀回、紅了在註解逐支指名、逐支用時進註解;逾時終止連另開群組的子孫(Chromium)一起收;分支請求先在合併基底建參考建置;⏱ 那幾支單支預算照實測 × 1.5 重訂;core 兩支回歸(BL-747 / BL-748)修好 —— 0.1.0-beta.168 sched 包修正輪分支請求 run 50465234538(head ac7f30318)core / browser-3 / browser-6 綠。剩:(1) 讀回修正輪再驗 run 50473159271(head b541fda5e):non-meta 應轉綠(f3fc163c6)、逾時那支的指名行寫明另收了哪個群組、browser-1 表格基準比對在 60 分內的實際用時(照實測 × 1.5 定最後數字) (2) browser-4 test-data-table-invariants 自整合鏈 e2f29ae24 起真紅(157 項,T12–T15 列搬移),不是 sched 造成,交 tblb 包(DataTable 閘) (3) browser-2 / browser-5 各一支瀏覽器起不來(Chromium 一啟動就結束;/dev/shm、記憶體、殘留行程已排除,磁碟這一輪起才量),看再驗那一輪是否重現再判 (4) 合併後在 main 用 dispatch 讀回一次全綠",
       "rootCause": "nightly-all-harness-red-since-2026-08-11",
       "valueGate": "③",
       "suggestion": "根因修法(純工程,不需 user 決定):.github/workflows/governance-harnesses.yml 改成 matrix,每條 pairedMeta lane(infra/governance/providers/harness-source-inventory.json)與非 meta 套件各一個 job、各自 timeout-minutes = 該 lane 外層上限 + 準備;同步改三處契約 —— infra/governance/bin/run-harnesses.mjs 收「只跑第 k 支 registry 指令」的參數(現在只收零參數、整份一次跑)、infra/governance/lib/harness-runner.mjs 的 All-Harness 收據改成各 job 的摘要合起來才寫(現在整份全過才寫)、infra/governance/test/harness-registry.test.mjs:871-880「只准一個 job 上限、≥ lane 合計 + 45、≤ 360」改成每個 job 各自的不等式;再把 test-link-input-clear-invariant / test-link-input-error-text-invariant 宣告到 storybook: lane-build 的 lane。修完讀回下一次排程綠才結案。",
@@ -3043,7 +3043,20 @@
         "2026-12-08 本機讀數(協調者提供,不再查):harness-runner.test.mjs 在 pkg/b162 基準 be31aeff 本機 2 紅 / 14 綠(「all-Harness entrypoint rejects recursive invocation」「a part run executes only that part…(BL-055)」),ci 包 --all 量測同一支 218.7 秒紅,不是 ci 包改動造成",
         "2026-12-10 讀回:main 的 Governance harnesses(nightly)12-08 48076133322、12-09 48343662668 都是 8 個 job 全紅,但全部紅在「Install locked dependencies once」(tar 兩則新公告,BL-212),沒有一支 harness 跑到 —— 本項剩的「逾時後下一支紅 2」與「合併後全綠一次」這兩晚量不到(儀器沒跑,不是通過也不是失敗)。要等 0.1.0-beta.162 合併進 main(帶 tar 限期接受)之後的下一輪排程才讀得到。",
         "BL-292 併入(2026-12-11,同根因):它原本的做法建議 —— 先不修、讀回時觀察,只要「緊接 ⏱ 之後紅」重現就處理;先在 runner 加只印不判的儀器(該支啟動瀏覽器失敗或逾時時印 /dev/shm 用量、可用記憶體、群組外殘留行程)",
-        "2026-12-13 BL-488 研究報告第二版 C9 / T8(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md):排程 workflow 6 支自 08-11 起連續沒全綠,依 relstatus163.log:61–66 分屬 BL-212(a11y-and-size、focus-deep-gates、verify-published-consumer、visual-regression)、BL-055(governance-harnesses)、BL-311(packaging-canary);連續 2 次沒綠又沒有未結待辦點名時 release:auto 合併前停,本項即點名"
+        "2026-12-13 BL-488 研究報告第二版 C9 / T8(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md):排程 workflow 6 支自 08-11 起連續沒全綠,依 relstatus163.log:61–66 分屬 BL-212(a11y-and-size、focus-deep-gates、verify-published-consumer、visual-regression)、BL-055(governance-harnesses)、BL-311(packaging-canary);連續 2 次沒綠又沒有未結待辦點名時 release:auto 合併前停,本項即點名",
+        "2026-12-19 0.1.0-beta.168 sched 包(分支 pkg/b168-sched,基底整合鏈 4417c1935):governance-harnesses.yml 多兩種觸發 —— 非 main 分支改 .github/scheduled-run-request-governance-harnesses.json 推上去(push;檢出被推上去的那個 commit,concurrency 每條分支自成一組、不跟 main 排程搶)、合併後 repository_dispatch governance-harnesses-run;第一格 request-gate 由 scripts/gates/static/scheduled-run-request.mjs --gate 判請求的 branch = 這次推送的分支才跑,其餘 job needs request-gate。harness-registry.test.mjs 的夜間矩陣判定改成只讀 all-harness 那個 job(NIGHTLY_HARNESS_JOB),多一格 request-gate 不影響上限不等式",
+        "2026-12-19 sched 包第一輪(push 觸發 run 50438367257,head 3d40bac50,GitHub API 讀 job 步驟與 check-run 註解,沒讀日誌):request-gate 綠;non-meta(2242 秒)、browser-2(3438 秒)、browser-6(3613 秒)綠;core(3789 秒)、browser-1(3967 秒)、browser-3(4096 秒)、browser-4(4377 秒)、browser-5(4083 秒)紅,都紅在第 9 步跑 harness、沒有撞 job 上限。與 main 排程同型:12-14 run 49363094922 紅 browser-6 / 3 / 5 / core、12-15 run 49666311037 紅 browser-3 / 4、12-16 run 49813939764 紅 browser-4 / 3 / core / 5 —— 不是這一版造成;12-17 / 12-18 紅在安裝(vite critical,整合鏈 471ccfb3e 已升 6.4.6,這一輪安裝全綠)",
+        "2026-12-19 sched 包第一輪 BL-292 儀器讀回(::notice gate-meta 環境,只印不判):⏱ 5 支 —— browser-1 17/22 test-overlay-placement-invariant、browser-3 17/21 test-row-suffix-first-line-invariant、browser-4 17/17 test-i18n-labels-override-invariant、browser-5 6/19 test-data-table-link-cell-invariant 與 16/19 test-radius-usage-invariant;每次 ⏱ 之後 /dev/shm 已用 0 MiB / 約 7.9 GiB、可用記憶體 13.2–14.4 GiB / 15.7–16.0 GiB,群組外殘留瀏覽器 / node 行程 0–3 支。「緊接 ⏱ 之後紅」0 次、「輸出看得出瀏覽器起不來 / 崩潰」0 次(form-gap-token 逾時與 tree-view-step-navigation SIGSEGV 這一輪沒重現);core 沒有 ⏱,紅的是一般 failed。共享記憶體與記憶體都不缺,排除「/dev/shm 滿 / 記憶體不足」這兩個假說",
+        "2026-12-19 sched 包:第一輪的註解只有 harness 摘要 JSON 的最後 40 行(ci-tail-keep-annotations 代印),看不到哪幾支 meta-test 紅 —— 儀器缺口。run-gate-meta-tests.mjs gateMetaFailureAnnotations:GitHub Actions 上讓 lane 結束碼變 1 的每一項各印一行 ::error title=gate-meta <lane> test-<名>.mjs(狀態、用時 / 單支預算、是否緊接 ⏱、輸出最後幾行;沒跑到 / 呼叫端被改 / 快照沒清各一則;超過 10 則併成「另有 N 項」),環境 notice 連殘留行程逐支一起印;61b8e8613 起指名行另帶輸出裡標了 ✗ / INSTRUMENT-FAIL / AssertionError 的行(第二輪 test-hook-test-fixture-guard-invariant 最後 8 行全是 ✓、不符那一項在更前面);判定一字不改。兩面:停用指名行 / 拿掉則數上限 / 不裁長度 / notice 不帶行程 / 不帶 ✗ 行 → test-run-gate-meta-tests-isolation.mjs 各紅,還原後綠;CI 上第二輪(run 50446253409)五條紅 lane 的指名行逐支讀得到",
+        "2026-12-19 sched 包第二輪(push 觸發 run 50446253409,head 2bb21810b,指名行讀回,沒讀日誌):non-meta / browser-2 / browser-6 綠;紅的逐支 —— 儀器失效 3 支(只在分支 push 發生,見下一條):core test-token-creation-invariant「拿不到 origin/main 或 main」、core test-visual-audit「全零 sha 視同沒指定 → 走預設鏈並印出 base(實得:沒印)」、browser-1 test-data-table-baseline-invariant「git merge-base HEAD origin/main:Not a valid object name origin/main」;⏱ 3 支(兩輪都同一支、baseline PASS 後對照組階段跑滿單支預算):browser-1 test-overlay-placement-invariant 5m、browser-3 test-row-suffix-first-line-invariant 5m、browser-5 test-data-table-link-cell-invariant 6m(第一輪另有 browser-5 test-radius-usage-invariant 10m 與 browser-4 test-i18n-labels-override-invariant 5m,第二輪 radius-usage 沒紅);core 另 2 支:test-governance-build-graph(deepStrictEqual 期待 [] 實得 164 項以上)、test-hook-test-fixture-guard-invariant(1 項不符,指名行只帶最後 8 行、不符那一項在更前面)",
+        "2026-12-19 sched 包第二輪根因(分支請求自己造成的假紅;origin/main 這一半已修,browser-1 那支換成缺合併基底參考建置,修正輪補):actions/checkout 在分支 push 時只有那條分支是本機分支、main 只在 origin/main;gate meta-test 的快照用 git clone --local(scripts/lib/disposable-repository-snapshot.mjs),只帶得走本機分支 → 快照裡沒有 main / origin/main。排程簽出的是 main,不會這樣紅。修法 1257bb873:governance-harnesses.yml 只在 push 建 git branch --no-track main refs/remotes/origin/main(跟 PR 一樣拿真的 main 當基準);ci-workflow-scope.test.mjs 斷言那一步在跑 harness 之前、只在 push 跑(兩面:拿掉那一步 / 條件改成永遠跑 → 紅)。本機兩面:照 actions/checkout 的分支簽出法建 checkout,clone --local 後快照沒有 main;建本機 main 後快照的 origin/main = 上游 main",
+        "2026-12-19 sched 包第二輪 BL-292 儀器讀回(環境 notice 現在逐支列群組外行程):三次 ⏱ 之後 /dev/shm 都是 0 MiB、可用記憶體約 13.9–14.0 GiB / 15.6 GiB;群組外殘留都是被終止那一支自己帶起來的 chrome-headless(各自一個行程群組,已跑時間約等於被終止那支的用時,例 browser-5 pid 6404 pgid 6404 rss 444 MiB 已跑 03:25)與一支 esbuild —— 量的當下(終止後約 2 秒)它們還活著:終止整個行程群組收不到 Playwright 另開群組的 Chromium。這是觀察,不是根因;「緊接 ⏱ 之後紅」兩輪 0 次、瀏覽器起不來 / 崩潰兩輪 0 次",
+        "2026-12-19 sched 包第二輪 browser-4(job 155653962428,5181 秒):3/17 test-data-table-invariants 跑滿 26m 被 ⏱ 終止,當下群組外殘留 chrome-headless 3 支 —— pid 5358 pgid 5358 ppid 1(父行程已死、被 init 收養)已跑 12:05 rss 731 MiB;緊接的 4/17 test-data-table-scroll-perception 紅(2m47s / 5m,AssertionError operator fail),儀器標「緊接上一支 ⏱ 之後紅」,量的當下殘留 0 支;17/17 test-i18n-labels-override-invariant ⏱(輸出最後是 page.evaluate: Target page, context or browser has been closed)。BL-292 / 本項 evidence[22] 寫的處理條件「緊接 ⏱ 之後紅」重現,而且這次量到被終止那支的 Chromium 在另一個行程群組裡活過了整群終止。建議修法(AI 推導,未實作):runner 終止逾時成員前先記下它的子孫行程(含另開群組的 Chromium),整群終止後把這些群組一起收;本機沙箱 ps 被擋(spawnSync ps EPERM),只能靠 CI 的 Linux 驗,sched 包預算內沒做",
+        "2026-12-19 sched 包本機重現 core 兩支(副本 /private/tmp/claude-501/ds168-sched,head 5c6a79599,有 origin/main):scripts/tests/gates/static/test-governance-build-graph.mjs exit 1「build-fork runtime reads escaped graph sources」—— 與 CI 同一個紅、與分支請求無關,根因是整合鏈 51e41e6eb(BL-564)的回歸;scripts/tests/gates/static/test-hook-test-fixture-guard-invariant.mjs exit 1 紅在 B1 —— 根因是整合鏈 38c6e99db(BL-639)的回歸,本機量得到(mktemp shim),不是沙箱擋(交件時寫「沙箱擋 mktemp -d、量不到」不實,修正輪更正)。兩支都不是 sched 造成,修正輪併進本包修掉,各記一個新項(BL-747 / BL-748)",
+        "2026-12-19 0.1.0-beta.168 sched 包修正輪 ff53805b9(BL-292 處理,本項 evidence[22] 的條件第二輪已重現):scripts/tools/run-gate-meta-tests.mjs 終止逾時成員前先讀行程表(ps),把成員子孫裡自成一組的行程群組(Playwright 的 Chromium)與跑到別人群組的子孫記下,整群終止時一起送同一個訊號(SIGTERM,寬限後 SIGKILL,結束時再補一次);⏱ 那一行寫明另收了哪些,行程表讀不到照印「量不到」(M37),c35a52339 起指名行的逾時那一則也帶這一句。scripts/tests/test-run-gate-meta-tests-isolation.mjs 判定表 + 實跑兩面:對照組(只對成員群組送 SIGKILL)自成一組的孫行程活下來寫出哨兵 —— 本機實跑通過,夾具真的留得下孤兒;實驗組(經 runner 逾時)要點名孫行程的群組、哨兵不在、孫行程已死 —— 本機 ps 被沙箱擋(EPERM)印沒量到,GitHub Actions 照判。CI:run 50465234538 的 non-meta 在這一格之前就被 f3fc163c6 修的那個錯擋下,這一格沒跑到(沒量到),交再驗 run 50473159271;同一輪 browser-1 test-data-table-baseline-invariant ⏱ 之後環境 notice 列出它的 chrome-headless 三支 rss 0 MiB(已死、待父行程收),前幾輪同一處是活的(444–731 MiB)",
+        "2026-12-19 sched 包修正輪 fbffc235c(第三輪 run 50453773693 browser-1 test-data-table-baseline-invariant MISSING-BUILD):那支閘的基準 = 合併基底的那一份建置、缺了不准略過;main 排程的候選就是合併基底建的,分支請求有之後的提交就缺。補前置:governance-harnesses.yml 只在 push 且 browser 段,照 ci.yml 參考建置那一步在 git merge-base HEAD origin/main 建 tmp/ref-storybook(lock 相同共用 node_modules、不同用 setup-authority-governance --root;build-info 的 commit = 合併基底),run-gate-meta-tests.mjs bringReferenceBuild 把它帶進快照(git clone --local 帶不走 gitignore 的 tmp/);是不是合併基底仍由閘核對 build-info.json。main 排程那一步 skipped、runner 找不到就不動,行為不變。CI run 50465234538:六個 browser 段的參考建置 72–114 秒全綠;browser-1 這支不再 MISSING-BUILD,改成真的做完整比對、在 5 分 ⏱ —— 同一套比對 PR 拆六片、本機不分片實測 29–36.5 分(ci.yml verify-browser-datatable-baseline 檔頭),c35a52339 先給 60 分量 CI 實際用時(只影響分支請求;每次分支請求 browser-1 多約半小時機器時間)",
+        "2026-12-19 sched 包修正輪 ⏱ 逐支判根因:fbffc235c 起 runner 在 GitHub Actions 上每條 lane 印一則逐支用時 notice(只印不判),並把兩輪以上 ⏱ 的幾支單支預算放寬量一輪。run 50465234538 讀回(沒讀日誌):overlay-placement 5m11s(先前 ⏱ 5m)、row-suffix-first-line 5m29s(⏱ 5m)、i18n-labels-override 5m06s(⏱ 5m)、data-table-link-cell 5m50s(⏱ 6m)、radius-usage 6m55s(第一輪 ⏱ 10m)、data-table-invariants 22m33s(第二輪 ⏱ 26m;這一輪跑完但紅,見下一條)—— 全部在放寬後的預算內跑完、沒有卡住 = 預算不夠(實際用時就在舊預算上下,所以時有時無)。c35a52339 單支預算 = 這一輪實測與先前逾時時的預算取大(逾時只給下限)× 1.5、進位到整分:8 / 9 / 8 / 9 / 15 / 39 分;同族、這一輪用到單支預算八成以上(runner lane 警告門檻 0.8)的 searchable-field-keys 12m31s/13m、calendar-toolbar-parts 12m25s/15m、sidebar-standalone-collapse 9m48s/12m、audit-consumer-a11y 3m12s/4m 照同法改 19 / 19 / 15 / 5 分;lane 總預算與 workflow 段上限跟著改(harness-registry.test、harness-source-inventory.test、ci-workflow-scope.test exit 0)。最後的數字交接時還沒在 CI 跑完一輪(再驗 run 50473159271)",
+        "2026-12-19 sched 包修正輪分支請求 run 50465234538(head ac7f30318,整合鏈 e2f29ae24 合進來之後)逐條讀回(check-run 註解,沒讀日誌):request-gate、core(第一次綠:test-governance-build-graph、test-hook-test-fixture-guard-invariant、拿不到 origin/main 那兩支都綠)、browser-3、browser-6 綠。non-meta 紅在 governance-script-remainder —— 本輪自己造成:逐支用時 notice 印在「lane 結束」之後,GitHub Actions 上 isolation 測試拿最後一行當摘要的斷言紅(本機沒設 GITHUB_ACTIONS 量不到),f3fc163c6 修。browser-1 紅 = 上上一條的表格基準比對 ⏱。browser-4 紅 = test-data-table-invariants exit 1(22m33s,157 項,✗ 行是 T12–T15 列搬移:rowMoveActions、getRowName、onRowDropRejected)—— 第三輪(base 4417c1935)同一個 lane 綠,整合鏈 4417c1935..e2f29ae24 動了 DataTable(表格 B 包 e154dab6d、a3d1696da),sched 沒改任何元件或範例,判整合鏈帶進來的真紅,照 plan-goals-168 交 tblb 包。browser-2 test-open-close-motion-invariant(20/20)與 browser-5 test-theme-switch-invariant(18/19)都是 browserType.launch「Target page, context or browser has been closed」(Chromium 一啟動就結束),環境 notice /dev/shm 0 MiB、可用記憶體約 13.9–14.5 GiB、群組外殘留 0 支 —— 這三個假說排除;前三輪 0 次、這一輪兩次、都在 lane 後段,這一輪起 browser 段多了參考建置(磁碟多佔)但磁碟沒量,根因判不出;f64fa0fad 環境 notice 多印暫存區磁碟可用量,看再驗那一輪"
       ],
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-17 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
     },
@@ -6748,7 +6761,7 @@
       "kind": "engineering",
       "status": "in-progress",
       "verifiedAt": "2f991b841",
-      "title": "tar 上游新通報:12-02 晚 xm6h / 9hmx、12-05 9239 與 12-07 5qxq / 343g 都已逐則實跑、照 user 原話限期接受到 2027-01-13;user 條件「可以正常建置不會因此被阻擋」的下游實證已到(workspace 162 全新工作樹 setup:all exit 0、0 vulnerabilities);只剩:DS 自己 main 的 visual-regression 排程 2026-12-16 那一次已過 tar 那一關、跑到 Visual regression diff(scope=all)才紅,紅在哪幾張圖還沒讀;與 2027-01-13 到期處置(BL-193 每週排程 2027-01-11 起紅、到期自動擋;到期前再問 user)",
+      "title": "tar 與排程讀回:只剩 (1) 視覺基準 —— bulkactionbar-overview.png 的差(1.29%)是 0.1.0-beta.162 擴選提示列改動(BL-411 / BL-452)後一直沒重拍,不是這一版的拍板改動,要 user 對這張說「可以改」才能重拍;field-vertical / field-vertical--dark / steps-default 三張是這一版 BL-586 已拍板的範例改動,跟最後分支的重拍審查包一起給 user 看;calendar 兩張沒有基準歸 BL-186 (2) 合併後在 main 讀回 a11y-and-size / focus-deep-gates / verify-published-consumer / visual-regression 排程綠(合併前已在 0.1.0-beta.168 整合鏈 head 上用分支請求跑過:a11y-and-size、focus-deep-gates 全綠,visual-regression 紅在上面那幾張圖) (3) verify-published-consumer.yml 的失敗沒有尾段註解,讀不到紅在哪 —— 0.1.0-beta.168 沒有別包持有、sched 包沒做(改法兩個檔:那支 workflow 的預設 shell 接 ci-tail-keep-annotations、ci-workflow-scope.test.mjs 的 ANNOTATED_WORKFLOWS 加一筆)。2027-01-13 到期處置由 BL-193 持有(packaging-canary 每週排程 2027-01-11 起紅、到期自動擋、到期前再問 user),本項不重複持有",
       "rootCause": "tar-advisories-2026-12-02-evening-unassessed",
       "valueGate": "③",
       "suggestion": "照 governance/planning/2026-12-02-tar-advisories-evidence.md 的方法逐則實跑(經 npm 11.19.0 的 pacote 打不打得到):打不到 → 加 exposure-0 列 + 證據段(工程 AUTO);打得到且 7.x 沒有修正版 → accepted-risk 需要 user 原話(程式要求 userQuote;user 2026-12-02 的同意只涵蓋當時那幾則,BL-193)→ 先備好唯一方案再問 user 一個 exact action。改完本機 npm audit --package-lock-only 與依賴檢查兩面對照(修前紅、修後綠)再推;下游 PR 稽核是差集、目前不受影響;消費端本機 setup:all 是否走全量要先查,會紅就跟 BL-194 修補層遷移一起處理。同族第 4 起(BL-129 glob、cross-spawn、12-02 上午 tar 19 則):評估排程(Bundle Size 每日跑)紅在新公告時主動通知,不要等 PR 撞到。",
@@ -6790,7 +6803,13 @@
         "2026-12-13 下游 main 已升 162(tmp/wip-2026-11-25-backup/notes/b163/consumer-feedback-2026-12-13-tt-162-readback.md 第二則):workspace PR 94「升級設計系統到 0.1.0-beta.162(ENG-20)」merged 2026-12-13T11:47:55Z,merge commit 1931134f98 = workspace main head;main 的 package-lock.json @qijenchen/design-system 與 @qijenchen/storybook-config 都是 0.1.0-beta.162,integrity 與 registry 一致(163 協調者 GitHub 只讀 API + registry 實讀)。TT 說的 PR 頭 99bc5fc 的 Verify consumer / Denylist 綠、root package.json 與 governance/lock.json 釘 exact:無法驗證(治理權杖讀 workspace check-runs / status 回 403)。下游條件「可以正常建置不會因此被阻擋」在下游 main 也成立;本項剩的仍是 DS 自己 main 的 visual-regression 排程讀回與 2027-01-13 到期處置",
         "2026-12-13 BL-488 研究報告第二版 C9 / T8(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md):排程 workflow 6 支自 08-11 起連續沒全綠,依 relstatus163.log:61–66 分屬 BL-212(a11y-and-size、focus-deep-gates、verify-published-consumer、visual-regression)、BL-055(governance-harnesses)、BL-311(packaging-canary);連續 2 次沒綠又沒有未結待辦點名時 release:auto 合併前停,本項即點名",
         "2026-12-16 同族:上游對治理用 npm 11.19.0 內建的 semver 7.8.5 新發 GHSA-rfgr-cjwv-66j6(範圍解析 ReDoS),CI 安裝那一步全紅;比照本項 tar 的逐則清單,新增 SEMVER_ADVISORY_DISPOSITIONS 逐則實跑判 accepted-risk、user 同意限期接受到 2027-01-06(BL-581;證據 governance/planning/2026-12-16-semver-advisory-evidence.md),換 npm 排 0.1.0-beta.168(BL-582)。tar 列的判法與到期日不變(semver 只多一支 judgeSemverAdvisory 與範圍逐字比對,共用的 judgeAdvisoryDisposition 未改)。",
-        "2026-12-18 0.1.0-beta.168 目標覆蓋核對(讀 release:status 排程段,協調者未讀 CI log):2026-12-16 visual-regression 排程 run 49821155498 第一次跑到 Visual regression diff(scope=all)才紅,紅在哪幾張圖還沒讀;標題「只剩」改寫成現況"
+        "2026-12-18 0.1.0-beta.168 目標覆蓋核對(讀 release:status 排程段,協調者未讀 CI log):2026-12-16 visual-regression 排程 run 49821155498 第一次跑到 Visual regression diff(scope=all)才紅,紅在哪幾張圖還沒讀;標題「只剩」改寫成現況",
+        "2026-12-19 0.1.0-beta.168 sched 包(分支 pkg/b168-sched 3d40bac50,基底整合鏈 4417c1935):a11y-and-size / focus-deep-gates / packaging-canary 三支多兩種觸發 —— 非 main 分支改自己的請求檔 .github/scheduled-run-request-<檔名>.json 推上去(push,跑那個 commit 自己的 workflow)、合併後 repository_dispatch(a11y-and-size-run / focus-deep-gates-run / packaging-canary-run)立刻讀回;每支第一格 request-gate 由 scripts/gates/static/scheduled-run-request.mjs --gate 判「請求的 branch = 這次推送的分支」才跑(判法與 visual-regression 的 rebake-gate 同一套:已刪 / 別條分支 → 略過、形狀不合格 → 紅)。CI 兩面:請求檔在(3d40bac50)→ 四支都跑;刪掉請求檔推上去(2bb21810b)→ run 50446253365 / 50446253340 / 50446253363 / 50446253380 都只有 request-gate(或 rebake-gate)綠、其餘 job 全 skipped。visual-regression 原本就有 rebake-request.json 的 push 與 visual-regression-run,不改。infra/governance/test/ci-workflow-scope.test.mjs「排程監看在分支上合併前就跑、合併後立刻讀回」雙向名單:每支排程 workflow 要嘛接上、要嘛在 SCHEDULED_RUN_NOT_APPLICABLE 寫理由(visual-regression、verify-published-consumer),新加的排程 workflow 沒接上也沒寫 → 紅",
+        "2026-12-19 sched 包在整合鏈 head 實跑(push 觸發,head 3d40bac50,GitHub API 讀 check-runs / job 步驟 / 註解,沒讀日誌、沒下載產物):a11y-and-size run 50438367266 全綠(Monitor bundle size drift 56 秒,setup:dependencies 綠);packaging-canary run 50438367260 三格全綠(tar 上游 BL-193、鎖檔落後 BL-233、規則出處到期 BL-311);focus-deep-gates run 50438367286 全綠 —— 焦點幾何 + 選單訊息列 +「+N」溢出(a 格 1042 秒)、DataTable 三支(b 格 970 秒)、滑鼠點出框四格 426 / 653 / 658 / 458 秒(對照組在第 1 格 76 秒);main 上 12-17 / 12-18 a11y-and-size 紅在 setup:dependencies 的 vite critical(GHSA-p4f5-76q4-ffq7)整合鏈 471ccfb3e 已升 6.4.6,這一輪安裝步驟全綠",
+        "2026-12-19 sched 包:focus-deep-gates 12-15 排程 run 49671364996 被取消的根因 = 滑鼠點出框全 DS 掃描單格跑到 45 分上限(job 152996071692 掃描加對照組那一步 2566 秒還沒結束,1279 則 story),不是卡住。拆四格(.github/workflows/focus-deep-gates.yml pointer-focus-ring-sweep,--only 依 story id 前綴 a–c / d–l / m–s / 其餘,取樣鍵 = story title、同一 title 同一格,四格聯集 = 全掃;本機 1279 則實數 361 / 354 / 286 / 278),上限不調;實跑最長一格 658 秒。pointer-focus-ring-inventory.mjs 在 0 筆可用紀錄時 exit 1,四格綠 = 每格都掃到 story",
+        "2026-12-19 sched 包 visual-regression 讀回(push 觸發 run 50438367272,job 155628447144 第 14 步 Visual regression diff(scope=all)紅;註解逐字):field-展示--vertical 1.04%(13,474 px)與深色 0.92%(11,938 px)、steps-展示--default 1.38%(17,866 px)、bulkactionbar-設計規格--overview 1.29%(16,740 px)、calendar-展示--source-strip-week-baseline-probe 與 calendar-展示--sidebar-date-navigator-and-sources baseline-missing。main 12-16 run 49821155498 只有後三張(bulkactionbar 逐字同 16,740 px)。歸因(讀程式差異,AI 推導,沒看圖):field 兩張與 steps = 0.1.0-beta.168 BL-586(17a321147 / 6c9c234b5:範例改包 WidthContainer、layout fullscreen;user 2026-12-16 拍板,BL-586 證據已寫 field-vertical 會變,steps-default 沒列);bulkactionbar = 基準最後在 0.1.0-beta.158 a17339b1c 寫入,0.1.0-beta.162 456852b51 改了設計規格頁用的擴選提示列(BL-411 灰底 + Info 圖示 + 句中連結、BL-452 拿掉「N 個被篩選隱藏」),之後排程一直卡在安裝,這張沒重拍 —— 不是這一版的拍板改動,本包不重拍、不寫核准清單,列給 user;calendar 兩張歸 BL-186。timepicker-meeting(BL-586 證據寫會變)這一輪沒超過 0.5%",
+        "2026-12-19 sched 包讀回 verify-published-consumer:main 12-17 run 50013974623、12-18 run 50259382761 兩格都停在「Install locked dependencies once」,註解只有「Process completed with exit code 1」—— 這支是唯一沒接 scripts/gates/static/ci-tail-keep-annotations.mjs --shell 的排程 workflow(ci-workflow-scope.test.mjs 的 ANNOTATED_WORKFLOWS 沒列它),讀不到尾段;同 head 2f991b841 同一步同兩天,與 governance-harnesses 的 vite critical 同因是推論。修法:預設 shell 改 ci-tail-keep-annotations --shell、ANNOTATED_WORKFLOWS 加這支(只動 verify-published-consumer.yml 與那支測試;0.1.0-beta.168 沒有別包持有,sched 包價值閘判不到 ①②③ 沒做,留在本項 (3);交件時寫「不在 sched 包的檔案邊界」不實,修正輪更正)",
+        "2026-12-19 sched 包評估 suggestion 的「排程紅在新公告時主動通知,不要等 PR 撞到」:不另加通知。理由 —— (a) Bundle Size(a11y-and-size)每天 02:00 UTC 照跑,新公告最晚隔天就在 main 排程紅,release:status「防線健康」連續 2 次沒綠又沒有未結項點名就在合併前停(現行機械面);(b) 這一版起任何分支在合併前都能用請求檔跑同一支,PR 之前就看得到;(c) 再加「紅了開 issue」要給這支 workflow issues 寫入權(verify-published-consumer.yml 已有這種 job),是放寬權限、而且沒有人固定讀 issue —— 價值閘不到 ①②③,不做(AI 推導,不另開項)"
       ],
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-17 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
     },
@@ -13981,11 +14000,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "governance/backlog/items.json:14003",
+              "at": "governance/backlog/items.json:14022",
               "anchor": "\"title\": \"漂移包 1 出貨文件"
             },
             {
-              "at": "governance/backlog/items.json:14493",
+              "at": "governance/backlog/items.json:14512",
               "anchor": "\"title\": \"漂移包 8 Calendar 一帶"
             }
           ],
@@ -22568,7 +22587,7 @@
               "anchor": "只轉述目標是那一版的題目"
             },
             {
-              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:2533",
+              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:2534",
               "anchor": "只轉述目標是那一版的題目"
             },
             {
@@ -30260,6 +30279,63 @@
         "2026-12-19 wp21 規格核對(交接夾 notes/b168/wp21/wp21-review.md 第 7 節):整合鏈 b335bf353 的 audit-spec-deadlinks --check 本來就紅(4 個段落指標,eng32h 帶進來);便宜行在包的 HEAD 跑,這種基底紅會讓每一包收據 FAIL,--check-draft 因 fails 不是 0 拒收。協調者判:照價值閘這版不修,記一項排 0.1.0-beta.169"
       ],
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-746",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "scheduled-monitor-readers-ignore-dispatch-runs",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;現在 G-17 的排程都有 BL-055 / BL-212 點名,release:auto 不會因此停 —— 只在點名項結掉後、下一次排程之前那段期間,合併後 dispatch 的綠不會讓「連續沒綠」歸零)",
+      "title": "release:status 與 defense-health 的排程監看只讀 event=schedule 的 run:合併後用 repository_dispatch 在 main 上跑出來的綠不算數,「連續幾次排程沒綠」要等下一次 cron(週跑的最多一週)才歸零",
+      "suggestion": "scripts/tools/release-orchestrator.mjs readScheduledMonitors 與 scripts/lib/defense-health.mjs 的排程查詢(event=schedule)改成同時收 main 上 event=repository_dispatch 的 run(head_branch = main、head_sha 在 main 上);分支 push 觸發的 run 照舊不算。兩支讀者同一個 commit 改,判定表加「dispatch 綠讓連續沒綠歸零 / 分支 push 綠不算」兩面",
+      "goalLink": {
+        "block": "self-improve",
+        "component": "self-defense"
+      },
+      "evidence": [
+        "2026-12-19 0.1.0-beta.168 sched 包:scripts/tools/release-orchestrator.mjs 排程監看查詢一律帶 event=schedule(檔頭「最近幾次排程 run(`event=schedule`)」、回應每一筆都要 event = schedule),scripts/lib/defense-health.mjs 的排程查詢同樣是 runs?event=schedule&status=completed 而且逐筆驗 event === schedule;sched 包加的 repository_dispatch(<檔名>-run)合併後跑在 main 上,讀者看不到它"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-747",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "build-fork-glob-walks-undeclared-trees",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(價值閘 ②:整合鏈 51e41e6eb 起夜間 core 的 test-governance-build-graph 紅,合併後 main 夜間會紅;sched 包修正輪做完)",
+      "title": "build-fork-governance 的萬用字元比對(BL-564)走進 fork-template 段沒宣告的資料夾讀檔:夜間 core 的 test-governance-build-graph 紅在「build-fork runtime reads escaped graph sources」",
+      "suggestion": "filesUnder 只走 scripts/data/governance-build-graph.json fork-template 段宣告的來源資料夾(sourceExcludes 與各段輸出不走);宣告外的基底退回原本的存在判定",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-nightly"
+      },
+      "evidence": [
+        "2026-12-19 0.1.0-beta.168 sched 包修正輪 0e75660dd:根因 = 整合鏈 51e41e6eb(BL-564)在 scripts/generators/build-fork-governance.mjs 加的萬用字元比對(filesUnder / pathGlobRegExp)從路徑前綴往下 readdirSync,前綴落在 fork-template 段沒宣告的樹(apps、apps/template、packages/design-system/ds-canonical 與它的 fork、packages/design-system/src 底下)共 264 次讀取被 test-governance-build-graph 的讀取封閉測試抓到。觸發的路徑寫法:apps 的萬用字元寫法,以及兩處大括號寫法被 DS_REPO_PATH 在逗號截斷成前綴(rules/self-verify.md、skills/design-system-audit/SKILL.md、rules/ui-development.md)。修法:declaredForkTrees() 讀圖裡 fork-template 段的來源資料夾、sourceExcludes 與全部段的輸出;filesUnder 帶 declaredOnly 時,宣告外的基底回 null(退回原本的存在判定)、被擋的子路徑不走。兩面:修前 test-governance-build-graph.mjs exit 1、修後 exit 0;build-fork-governance.mjs --check exit 0;test-fork-governance.mjs 89 ✓ exit 0。試過先問使用端那一側,會多讀到本段輸出 template/ds-product-template/governance/bin,已退回原順序。另觀察(沒修,沒有誤判實例):DS_REPO_PATH 的字元類不含逗號,大括號寫法在第一個逗號截斷,判定照截斷後的前綴算"
+      ]
+    },
+    {
+      "id": "BL-748",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "hook-fixture-guard-counts-run-all-timing-line",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(價值閘 ②:整合鏈 38c6e99db 起夜間 core 的 test-hook-test-fixture-guard-invariant 紅,合併後 main 夜間會紅;sched 包修正輪做完)",
+      "title": "hook 測試 fixture 守衛的 meta-test 把 run-all.sh 每支之後印的用時行(BL-639)算成那一支的輸出:夜間 core 的 test-hook-test-fixture-guard-invariant B1 判每一支都沒停在被拒的 mktemp -d",
+      "suggestion": "sections() 遇到「⏱ <這一支自己的名字> <秒數> 秒」那一行就結束這一支的段落;suite 自己印的 ⏱ 字樣照舊算輸出",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-nightly"
+      },
+      "evidence": [
+        "2026-12-19 0.1.0-beta.168 sched 包修正輪 0b893c686:根因 = 整合鏈 38c6e99db(BL-639,hook 測試拆三片、逐支計時)讓 run-all.sh 全套模式在每支之後印「⏱ <名字> <秒數> 秒」;scripts/tests/gates/static/test-hook-test-fixture-guard-invariant.mjs 的 sections() 把這一行算進被拒那一支在 mktemp -d 之後的輸出,B1 判 72 / 72 支都「沒停」。修法:只認「這一支自己的名字 + 秒數」那一行為段落結尾。兩面(本機,mktemp shim):修前 exit 1(✗ B1 每一支都停在被拒的那個 mktemp -d)、修後 exit 0(53 ✓);B3(沒守衛的 suite 判沒停)照舊綠。sched 包交件時寫這支本機紅是「沙箱擋 mktemp -d、量不到」不實,本機量得到"
+      ]
     }
   ],
   "nonTaskPrompts": [
