@@ -12,7 +12,7 @@
  * - 面板登記契約:`./app-shell-context.ts`(三個面板怎麼交出設定、拿回顯示方式)
  * - 拖寬把手:`patterns/resize-handle`(Right panel 左緣;Menu 與 AI agent 的把手在各自元件裡)
  * - 細列寬 `--sidebar-width-icon`、浮層另一側留白 `--layout-space-viewport-inset`、Menu 預設初始寬 `--sidebar-width`:量實際寬,不寫死
- *   (Menu 與 Right panel 沒設時的最小寬是本檔常數 `PANEL_WIDTH_MIN_DEFAULT` = 240,不是 token)
+ *   (Menu 與 Right panel 沒設時的最小寬是本檔常數 `PANEL_WIDTH_MIN_DEFAULT` = 240,值住 `lib/content-block-width.ts`,不是 token)
  * - Header:`patterns/header-canonical` ChromeHeader;Aside body:ScrollArea
  *
  * 對齊 Mantine AppShell compound API + Ant Layout slot 模式(per spec.md frontmatter cite)。
@@ -27,6 +27,7 @@ import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-hand
 import { cn } from '@/lib/utils'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { CONTENT_BLOCK_WIDTH_MIN } from '@/design-system/lib/content-block-width'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import {
   PANEL_PLACEMENT_ORDER,
@@ -177,8 +178,9 @@ function useAppShell(): AppShellContextValue {
  * Menu 與 Right panel 沒設時共用的最小寬(px)。2026-05-21 起兩者參照同一個 240(來源與原話見 `../Sidebar/sidebar.spec.md`「尺寸規範」)。
  * 2026-11-13 前是 token `--sidebar-width-min`(由下方探針量實際值):只有本檔在讀、不隨密度變、產品不讀,
  * 不符合開 token 的條件(`../../tokens/token-system.spec.md` 第 0 題)→ 收回成常數,與 ASIDE_WIDTH_* 放在一起(同一個 240,畫面零差異)。
+ * 2026-12-19 起值住 `../../lib/content-block-width.ts`:Columns 每一塊的下限也是它,兩個讀者必須一起變(BL-724;同一個 240,畫面零差異)。
  */
-const PANEL_WIDTH_MIN_DEFAULT = 240
+const PANEL_WIDTH_MIN_DEFAULT = CONTENT_BLOCK_WIDTH_MIN
 /** Right panel 預設初始 / 最大寬(沿用 2026-10-14 前的 ASIDE_WIDTH_DEFAULT / MAX;最小寬預設 = 上面的 PANEL_WIDTH_MIN_DEFAULT)。 */
 const ASIDE_WIDTH_DEFAULT = 320
 const ASIDE_WIDTH_MAX = 640

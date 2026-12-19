@@ -502,6 +502,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 - `calendar-parts.spec.md`
 - `calendar.spec.md`
 - `coachmark.spec.md`
+- `columns.spec.md`
 - `data-table.spec.md`
 - `dialog.spec.md`
 - `file-viewer.spec.md`

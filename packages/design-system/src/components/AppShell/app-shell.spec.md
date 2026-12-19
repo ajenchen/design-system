@@ -230,7 +230,7 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 - 三值皆正數、最小 ≤ 初始 ≤ 最大;同一內容類型的不同資料共用設定(U:6);不合法時開發階段報錯(AI 推導)。DS 不再硬夾任何寬度,產品設的值為準。
 - Main 最小寬由產品給(U:5 只寫「始終保留最小寬度」,沒寫值誰給 → AI 建議:必填、DS 不替產品挑預設;user 兩個例子都用 600,U:13、U:35)。
 - 「視窗寬度」= 視窗內可供 App 排版的寬度(U:7)= AppShell 根節點**看得到**的寬(ResizeObserver 量,不量 `window`;不含水平捲出去的部分,U:27)—— 量法是 AI 推導。
-- 產品沒設時的 DS 預設(沿用既有值,AI 建議):AI agent 360 / 400 / 640(`AGENT_PANEL_WIDTH_MIN / DEFAULT / MAX`)、Right panel 240 / 320 / 640(最小 = `app-shell.tsx` 的常數 `PANEL_WIDTH_MIN_DEFAULT`,與 Menu 同一個;初始 / 最大 = `app-shell.tsx` `ASIDE_WIDTH_DEFAULT / MAX`)、Menu 最小 240 / 初始 240(`PANEL_WIDTH_MIN_DEFAULT` / `--sidebar-width`,出處見 `../Sidebar/sidebar.spec.md`「尺寸規範」);Menu 最大 DS 沒有既有值 → 產品必給。最小寬是常數、不開 token:只有 AppShell 在讀、不隨密度變,不符合開 token 的條件(`../../tokens/token-system.spec.md` 第 0 題;AI 依第 0 題做的工程收斂)。
+- 產品沒設時的 DS 預設(沿用既有值,AI 建議):AI agent 360 / 400 / 640(`AGENT_PANEL_WIDTH_MIN / DEFAULT / MAX`)、Right panel 240 / 320 / 640(最小 = `app-shell.tsx` 的常數 `PANEL_WIDTH_MIN_DEFAULT`,與 Menu 同一個;初始 / 最大 = `app-shell.tsx` `ASIDE_WIDTH_DEFAULT / MAX`)、Menu 最小 240 / 初始 240(`PANEL_WIDTH_MIN_DEFAULT` / `--sidebar-width`,出處見 `../Sidebar/sidebar.spec.md`「尺寸規範」);Menu 最大 DS 沒有既有值 → 產品必給。最小寬不隨密度變、產品不讀不寫;2026-12-19 起多了第二個讀者 Columns(每塊下限,`../Columns/columns.spec.md`),兩者要一起變,值只住 `../../lib/content-block-width.ts` 一處(BL-724)。`../../tokens/token-system.spec.md` 第 0 題 (a) 成立,所以要一個全系統看得到的名字;兩個讀者都在 JS、沒有 CSS 讀者,名字就是 src/lib 這一個 TS 常數,不另開 CSS custom property(開了 = CSS 與 JS 兩個住所,先例 `../../tokens/uiSize/uiSize.css` AgentPanel 面板寬段、`../Sidebar/sidebar.spec.md`「最小寬收回 AppShell 常數」)【AI 推導 2026-12-19】。
 
 ### 2. 開關紀錄、顯示方式、寬度紀錄分開管
 
@@ -290,7 +290,7 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 
 ### 8. 水平捲動
 
-Main 與已決定並排面板的最小寬(+ 細列)合計超過視窗寬 → 各自維持最小寬,**整個殼水平捲動**;捲動延伸出的空間**不**增加判斷並排時的可用寬(U:27)。Main 永遠不被壓到最小寬以下(U:5)。
+Main 與已決定並排面板的最小寬(+ 細列)合計超過視窗寬 → 各自維持最小寬,**整個殼水平捲動**;捲動延伸出的空間**不**增加判斷並排時的可用寬(U:27)。Main 永遠不被壓到最小寬以下(U:5)。殼**裡面**左右並排的兩塊放不下時改上下排,另住 `../Columns/columns.spec.md`(BL-724;看那一區自己的寬,本節只管四區)。
 - 捲動住在 AppShell 根節點裡唯一一層捲動容器(水平可捲、垂直不捲;根節點本身不捲,是浮層與遮罩的定位基準);body 不捲;垂直捲動照舊在各區自己裡面 —— 不會出現兩條垂直捲軸(AI 推導,見下方「Main slot」捲動歸屬)。浮層與遮罩釘在看得到的視窗範圍,不跟著捲走(AI 推導:浮層上限以視窗寬計,U:59)。
 - **使用者要求的 Right 一定端到眼前**(AI 推導,依原則 D:31;user 規格沒寫):Right 放不下仍並排,殼水平捲時新開的 Right 可能落在看得到的範圍右邊、只露出一截(連 × 都看不到)。所以使用者**主動要求** Right 顯示內容(打開它、`requestAside`;第 4 點)之後,若它沒有整個在看得到的範圍裡,AppShell 把自己的捲動容器捲到 Right 整個看得到(右緣對齊看得到的右緣;只捲 AppShell 的捲動容器,不連帶捲頁面)。視窗變化、內容自己變不算要求,不捲。機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` S19(800、只開 Menu,按「顯示詳情」→ Right 右緣 ≤ 視窗右緣)。
 - **消費者指引**(user D:8 原話「消費者在設定各個元素的最小寬度時,其實應該盡量設定得讓水平捲軸在 desktop web 幾乎不會出現」):照本節規則,只有「Right 放不下仍並排」與「視窗比 Main 最小寬(+ 細列)還窄」兩種情況會捲(AI agent、Menu 放不下時變浮層或暫藏,不會撐出捲動),所以只要 **Main 最小寬 + 細列寬 + 每一種 Right 內容的最小寬 ≤ 產品要支援的最窄 desktop 版面寬**,就不會捲(AI 由規則推導)。例:user 例子 Main 600 + Right 250 → 版面寬 < 850 才會捲。
@@ -506,6 +506,7 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 - `agent-panel-fab.spec.md`
 - `agent-panel.spec.md`
 - `calendar.spec.md`
+- `columns.spec.md`
 - `dialog.spec.md`
 - `empty.spec.md`
 - `header-canonical.spec.md`
