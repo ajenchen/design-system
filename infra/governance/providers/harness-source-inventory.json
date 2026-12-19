@@ -891,6 +891,7 @@
           "scripts/tests/gates/static/test-code-pointer-liveness-invariant.mjs",
           "scripts/tests/gates/static/test-compat-policy-invariant.mjs",
           "scripts/tests/gates/static/test-composite-role-keyboard-invariant.mjs",
+          "scripts/tests/gates/static/test-consumer-uiux-coverage-invariant.mjs",
           "scripts/tests/gates/static/test-data-table-row-cache-deps-invariant.mjs",
           "scripts/tests/gates/static/test-data-table-tree-view-doc-invariant.mjs",
           "scripts/tests/gates/static/test-demo-people-roster-invariant.mjs",

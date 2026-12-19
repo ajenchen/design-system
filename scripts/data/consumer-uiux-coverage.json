@@ -73,6 +73,15 @@
           "kind": "hook",
           "ref": "check_layout_space_magic_numbers.sh## .css(2026-12-19,BL-713)",
           "note": ".css 的 @apply 與原生 padding / margin / gap 寫死的值換成同義 utility,走同一條判準;Tailwind 主題入口檔不判(BL-713)"
+        },
+        {
+          "kind": "step",
+          "ref": "audit:a11y",
+          "judge": "measure",
+          "note": "UI 幾何(產品正式建置的入口頁,1440 / 1024 兩種寬):工具列搜尋框、標題到操作群 ≥ --layout-space-loose;量具與對照表讀已安裝的 DS(tools/ui-geometry,BL-710 / BL-737)",
+          "covers": [
+            "action-bar"
+          ]
         }
       ],
       "gaps": [
@@ -81,12 +90,6 @@
           "item": "BL-714",
           "defended": "none",
           "screenProbe": "(?:gap|p[xytblr]?|m[xytblr]?)-\\[var\\(--layout-space-(?:tight|loose)\\)\\]"
-        },
-        {
-          "what": "規格寫明的距離(工具列搜尋框到操作群 ≥ loose)沒有在產品畫面量,DS 的瀏覽器閘只量 DS 範例",
-          "item": "BL-710",
-          "defended": "none",
-          "screenProbe": "<(?:[A-Z][A-Za-z]*Toolbar|BulkActionBar|ActionBar)\\b"
         },
         {
           "what": "產品寫的間距豁免(workspace 回報 @layout-space-magic-ok 182 處、約一半是誤擋)讀數回不到 DS",
@@ -181,16 +184,15 @@
           "kind": "hook",
           "ref": "check_opacity_token_usage.sh## .css 的原生宣告(2026-12-19,BL-713)",
           "note": ".css 的原生 border-radius 寫死的值換成 rounded-[值],交 registry 圓角規則判;@apply rounded-… 照舊全文判;Tailwind 主題入口檔不換算(BL-713)"
-        }
-      ],
-      "gaps": [
+        },
         {
-          "what": "四檔用對但分錯對象(不是浮層的區塊寫 rounded-lg)沒有在產品畫面量",
-          "item": "BL-710",
-          "defended": "none",
-          "screenProbe": "\\brounded-lg\\b"
+          "kind": "step",
+          "ref": "audit:a11y",
+          "judge": "measure",
+          "note": "UI 幾何(同上):圓角照用途,不是浮層外殼不用浮層那一檔(ui-geometry-radius-r0…r3,BL-710)"
         }
       ],
+      "gaps": [],
       "screenProbe": "\\brounded(?:-[a-z0-9]+|-\\[[^\\]]*\\])?"
     },
     {
@@ -996,14 +998,26 @@
         {
           "kind": "registry",
           "ref": "two-pane-dialog"
+        },
+        {
+          "kind": "step",
+          "ref": "audit:a11y",
+          "judge": "measure",
+          "note": "UI 幾何(同上):頁首總高 = --chrome-header-height(ChromeHeader、AppShell 頁首欄與 <header>)、側欄單行列高 = 欄位高(BL-710)"
         }
       ],
       "gaps": [
         {
-          "what": "產品畫面的頁首高 = --chrome-header-height、側欄列高 = 欄位高沒有在產品畫面量(DS 有瀏覽器閘但只量 DS 範例;產品自寫 check-ui-geometry 重複實作)",
-          "item": "BL-710",
+          "what": "產品用 <div> 手刻的頁首量不到頁首高(UI 幾何只認 ChromeHeader、AppShell 頁首欄與 <header>)",
+          "item": "BL-740",
           "defended": "partial",
           "screenProbe": "<(?:AppShell|ChromeHeader|SidebarMenuButton|SidebarHeader|ActionBar)\\b|\\bh-\\[var\\(--chrome-header-height\\)\\]"
+        },
+        {
+          "what": "側欄單行列高接受任一檔欄位高、不是這一列自己那一檔(md 側欄寫 h-9 會放行)",
+          "item": "BL-739",
+          "defended": "partial",
+          "screenProbe": "<(?:SidebarMenuButton|SidebarHeader)\\b"
         }
       ],
       "screenProbe": "<(?:AppShell|ChromeHeader|Sidebar|SurfaceHeader|DialogBody|SheetBody|ActionBar)\\b"
