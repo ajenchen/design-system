@@ -712,7 +712,12 @@ export function lineFacts(line, { functions = new Set(), scripts = pkgScripts, d
   return facts
 }
 
-/** 腳本的本地 import 閉包(相對路徑的 import / import() / require),含自己 */
+/**
+ * 腳本的本地 import 閉包(相對路徑的 import / import() / require),含自己。
+ * 指定字串的查詢 / 片段(`'../x.mjs?probe'` —— 同一個模組另載一份新實例的寫法)先拿掉再找檔(BL-743,0.1.0-beta.168):
+ * test-governance-build-graph 以 `import('../../../generators/build-fork-governance.mjs?runtime-read-closure-probe')` 載入,
+ * 以前照原字找不到檔、閉包停在那裡:51e41e6eb 改了 build-fork-governance.mjs,依改動挑夜間測試(run-nightly-harness-for-changes.mjs)看不出它被碰到,夜間它紅了才知道
+ */
 const closureCache = new Map()
 /**
  * CommonJS 的 `require('./x')` 不寫副檔名(Node 依序試 x、x.js、x.json、x/index.js;packages/eslint-plugin 全是這種寫法,BL-433)——
@@ -732,7 +737,7 @@ export function importClosure(file, seen = new Set()) {
   if (!/\.(?:mjs|cjs|js)$/.test(file)) return seen
   const text = readFileSync(abs, 'utf8')
   for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) {
-    const target = relative(ROOT, resolve(dirname(abs), m[1]))
+    const target = relative(ROOT, resolve(dirname(abs), m[1].replace(/[?#].*$/, '')))
     importClosure(resolveExtensionless(target), seen)
   }
   return seen
