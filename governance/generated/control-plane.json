@@ -1584,21 +1584,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:49b91be5c83a6d609d06ce484507814571f6c28629ace870435c0892b1401449",
+      "hash": "sha256:5be0e19f58beabaeed89cf8a4c7fc1427ecc49989393e4582bd5f630ec8f68fb",
       "id": "gate-meta-test-isolation-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-run-gate-meta-tests-isolation.mjs",
-      "size": 34039,
+      "size": 37460,
       "type": "file"
     },
     {
-      "hash": "sha256:c553a6c041cc63b66ced132be2c1742e376aaeea3ab946d84c2337601bf5bf1a",
+      "hash": "sha256:0c1eaf37702ac0c4b26827006088949f3523a0ff67585d74e6cb57fc9743df3e",
       "id": "gate-meta-test-runner",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/run-gate-meta-tests.mjs",
-      "size": 33031,
+      "size": 37101,
       "type": "file"
     },
     {
@@ -1631,8 +1631,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 20,
-      "hash": "sha256:8ab75dc3061762fa5c05bd04a5884e7c27d4e9ed2cf975f74731d2c8ce71b640",
+      "files": 17,
+      "hash": "sha256:90065063801928091d59a2bcfaff795eadd3c33fc519e793f217a1df4d5a573f",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1669,8 +1669,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 246,
-      "hash": "sha256:086f758b546f9ce19734dc1e4934b546ef43e3dc9ca081f5bab23fc99bb0d420",
+      "files": 245,
+      "hash": "sha256:4d11918ed7731f6e13406c17049026fe0ae6ba408848e118868001f6537deaab",
       "id": "governance-baseline-authority",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1010,
-      "hash": "sha256:3c58770781b4d04291324c0595cd6a305a6743325f5ed7bf359835871a2bd534",
+      "hash": "sha256:d92b1b50a920ef5213a7dd4f6b64a0219326788e7e4832fb9e3e1aec8b638ad8",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

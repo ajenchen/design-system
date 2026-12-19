@@ -2116,7 +2116,7 @@
       "owner": "BL-311"
     }
   },
-  "valueRolesCount": 26,
+  "valueRolesCount": 27,
   "valueRoles": [
     "agent-logo-continuity-invariant.mjs:STALL_MS=control-injection",
     "calendar-detail-viewport-invariant.mjs:PREMISE_MARGIN=fixture",
@@ -2137,6 +2137,7 @@
     "overflow-reveal-selected-invariant.mjs:REVEAL_SHRINK_PX=fixture",
     "overflow-reveal-selected-invariant.mjs:REVEAL_WHEEL_DELTA_PX=fixture",
     "release-self-audit.mjs:MAX_LISTED_PATHS=output-cap",
+    "run-gate-meta-tests.mjs:GATE_META_ANNOTATION_LIMIT=output-cap",
     "lib/anchored-ref.mjs:LOCATE_INDEX_MAX=output-cap",
     "lib/git-output-cap.mjs:GIT_OUTPUT_MAX_BYTES=output-cap",
     "lib/launch-browser.mjs:BROWSER_CLOSE_CAP_MS=output-cap",

@@ -18,7 +18,8 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
-import { collectMemberDiagnostics, laneResultFailed, memberDiagnosticsTrigger, runGateMetaTests } from '../tools/run-gate-meta-tests.mjs'
+import { collectMemberDiagnostics, fitAnnotationMessage, gateMetaFailureAnnotations, laneResultFailed, memberDiagnosticsTrigger, printResult, runGateMetaTests } from '../tools/run-gate-meta-tests.mjs'
+import { ANNOTATION_MESSAGE_LIMIT } from '../gates/static/ci-tail-keep-annotations.mjs'
 import {
   captureFrozenRepositoryManifest,
   createDisposableRepositorySnapshot,
@@ -608,6 +609,7 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
   const notices = lines.filter(line => line.startsWith('::notice title=gate-meta 環境(只印不判)::'))
   assert.equal(notices.length, 3, 'GitHub Actions 上每次印環境都另印一行 ::notice(讀回只讀 check-run 註解)')
   assert.ok(notices.every(line => !line.slice('::notice'.length).includes('\n')), 'notice 是單行')
+  assert.ok(notices.every(line => line.includes('pid 300 pgid 300 ppid 1 已跑 00:42')), '殘留行程逐支也進 notice(讀回不讀日誌也看得到是哪幾支)')
   assert.match(lines.find(line => line.includes('✗ test-b-red-after-timeout.mjs')), / —— 緊接上一支 ⏱ 之後$/u)
   assert.doesNotMatch(lines.find(line => line.includes('✗ test-c-chromium-segv.mjs')), /緊接上一支 ⏱/u, '上一支不是 ⏱ 就不標')
   assert.deepEqual(result.failed.filter(failure => failure.afterTimeout).map(failure => failure.stem), ['b-red-after-timeout'])
@@ -617,6 +619,38 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
   assert.deepEqual(quiet.result.failed.map(({ stem, status }) => [stem, status]), result.failed.map(({ stem, status }) => [stem, status]))
   assert.equal(quiet.lines.filter(line => line.startsWith('::notice')).length, 0, '不在 GitHub Actions 不印 ::notice')
   assert.equal(quiet.lines.filter(line => /🔎 環境.*量不到/u.test(line)).length, 3, '量不到照樣在同三個時點印出「量不到」')
+
+  // 指名行(BL-055,2026-12-19):讓 lane 結束碼變 1 的每一項各一行 ::error,讀回不讀日誌就知道哪幾支紅、紅在哪
+  const unescape = (text) => text.replace(/%0D/g, '\r').replace(/%0A/g, '\n').replace(/%25/g, '%')
+  const messageOf = (line) => unescape(line.slice(line.indexOf('::', 2) + 2))
+  const named = gateMetaFailureAnnotations(result)
+  assert.equal(laneResultFailed(result), true)
+  assert.deepEqual(named.map(line => line.slice(0, line.indexOf('::', 2))), [
+    '::error title=gate-meta core test-a-hang.mjs', '::error title=gate-meta core test-b-red-after-timeout.mjs',
+    '::error title=gate-meta core test-c-chromium-segv.mjs', '::error title=gate-meta core test-d-plain-red.mjs',
+  ], named.join('\n'))
+  assert.match(messageOf(named[0]), /^timed-out\(.* \/ 單支預算 1\.5s\)/u, named[0])
+  assert.match(messageOf(named[1]), /^failed exit 1\(.*;緊接上一支 ⏱ 之後\)\nexpected 3 rows, got 2$/u, named[1])
+  assert.match(messageOf(named[2]), /SIGSEGV/u, '輸出最後幾行進註解')
+  assert.ok(named.every(line => !line.includes('\n')), '指名行是單行')
+  // 兩面:printResult 只在 GitHub Actions 上印指名行;綠的 lane 一行都不印(有指名行 ⇔ laneResultFailed)
+  const printed = (environment, input = result) => { const out = []; printResult(input, { out: line => out.push(line), err: line => out.push(line), environment }); return out.filter(line => line.startsWith('::error')) }
+  assert.deepEqual(printed({ GITHUB_ACTIONS: 'true' }), named)
+  assert.deepEqual(printed({}), [], '本機輸出不變')
+  const green = { ...result, failed: [], notRun: [], callerDrift: [], cleaned: true }
+  assert.equal(laneResultFailed(green), false)
+  assert.deepEqual(printed({ GITHUB_ACTIONS: 'true' }, green), [], '綠的不印')
+  assert.deepEqual(gateMetaFailureAnnotations({ ...green, notRun: ['x.mjs'] }).length, 1, '沒跑到也是讓結束碼變 1 的一項')
+  // 則數上限:GitHub 每步每種最多存 10 則 → 12 項 = 9 則逐支 + 1 則彙總(彙總點名剩下 3 支);每則 ≤ ANNOTATION_MESSAGE_LIMIT 位元組
+  const many = { ...green, failed: Array.from({ length: 12 }, (_, index) => ({ stem: `m${index}`, status: 'failed', code: 1, durationMs: 1000, budgetMs: 60_000, detail: Array.from({ length: 400 }, (__, line) => `第 ${line} 行 輸出 ${'字'.repeat(30)}`).join('\n') })) }
+  const capped = gateMetaFailureAnnotations(many)
+  assert.equal(capped.length, 10)
+  assert.match(capped[9], /^::error title=gate-meta core 另有 3 項::/u)
+  assert.ok(['m9', 'm10', 'm11'].every(stem => messageOf(capped[9]).includes(`test-${stem}.mjs`)), capped[9])
+  assert.ok(capped.every(line => Buffer.byteLength(messageOf(line), 'utf8') <= ANNOTATION_MESSAGE_LIMIT), '每則不超過單則上限')
+  assert.match(messageOf(capped[0]), /…前 \d+ 行沒列\(全文在該步驟日誌\)\n第 \d+ 行/u, '放不下時留最後幾行、前段併成一行')
+  assert.match(messageOf(capped[0]), /第 399 行/u, '最後一行一定在')
+  assert.equal(fitAnnotationMessage('head', ['a', 'b']), 'head\na\nb', '放得下就全放')
 }
 
 console.log('✓ disposable gate meta-test snapshot preserves Git/worktree/dependencies, nested .bin links and crash containment; lanes stream per-test lines, enforce explicit per-test and lane budgets, own the Storybook build and clean read-only residue')

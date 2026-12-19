@@ -33,6 +33,7 @@ import { existsSync, readFileSync, realpathSync, statfsSync } from 'node:fs'
 import { freemem, totalmem } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { ANNOTATION_MESSAGE_LIMIT, escapeData, escapeProperty, messageBytes } from '../gates/static/ci-tail-keep-annotations.mjs'
 import {
   createDisposableRepositorySnapshot,
   captureFrozenRepositoryManifest,
@@ -156,7 +157,28 @@ const DIAGNOSTIC_REASON = {
   'browser-launch': '輸出看得出瀏覽器起不來 / 崩潰',
   'after-timeout': '緊接上一支 ⏱ 之後紅',
 }
-const escapeWorkflowCommand = (text) => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
+/**
+ * 註解訊息裁到 GitHub 的單則上限(ANNOTATION_MESSAGE_LIMIT,UTF-8 位元組;同 ci-tail-keep-annotations)。
+ * head 恆保留;tail 由尾往前挑(輸出最後幾行最有用),放不下的前段併成一行「…前 N 行沒列」。
+ */
+export function fitAnnotationMessage(head, tail = [], limit = ANNOTATION_MESSAGE_LIMIT) {
+  const clipped = messageBytes(head) > limit ? `${Buffer.from(head, 'utf8').subarray(0, limit - 4).toString('utf8').replace(/\uFFFD+$/u, '')}…` : head
+  const kept = []
+  let bytes = messageBytes(clipped)
+  const reserve = 48
+  for (let index = tail.length - 1; index >= 0; index -= 1) {
+    const cost = messageBytes(tail[index]) + 1
+    if (bytes + cost + (index > 0 ? reserve : 0) > limit) {
+      kept.unshift(`…前 ${index + 1} 行沒列(全文在該步驟日誌)`)
+      break
+    }
+    kept.unshift(tail[index])
+    bytes += cost
+  }
+  return [clipped, ...kept].join('\n')
+}
+
+const workflowCommand = (kind, title, message) => `::${kind} title=${escapeProperty(title)}::${escapeData(message)}`
 
 /** 一支結束後印環境(只印不判);GitHub Actions 上同時印一行 ::notice */
 function logMemberDiagnostics({ log, position, file, trigger, probe = DEFAULT_DIAGNOSTIC_PROBE, environment = process.env }) {
@@ -165,7 +187,7 @@ function logMemberDiagnostics({ log, position, file, trigger, probe = DEFAULT_DI
   for (const line of rest) log(`       ${line}`)
   // CLI 的 log 就是 console.log(stdout,harness 以 stdio: 'inherit' 交給 GitHub 解析 workflow command)
   if (environment.GITHUB_ACTIONS === 'true') {
-    log(`::notice title=gate-meta 環境(只印不判)::${escapeWorkflowCommand(`${position} ${file} ${DIAGNOSTIC_REASON[trigger]}:${summary}`)}`)
+    log(workflowCommand('notice', 'gate-meta 環境(只印不判)', fitAnnotationMessage(`${position} ${file} ${DIAGNOSTIC_REASON[trigger]}:${summary}`, rest)))
   }
 }
 
@@ -540,7 +562,37 @@ export async function runGateMetaTests({
   return { ...result, callerDrift, cleaned: snapshot ? !existsSync(snapshot.parent) : true }
 }
 
-function printResult(result) {
+// @value-role: output-cap — GitHub runner 每一步每種註解最多存 10 則(ci-tail-keep-annotations 檔頭「長度與則數」);超過的併成最後一則「另有 N 項」,結束碼不看它
+const GATE_META_ANNOTATION_LIMIT = 10
+
+/**
+ * 讓這條 lane 結束碼變 1 的每一項 → 各一行 `::error title=gate-meta <lane> …`(2026-12-19,0.1.0-beta.168 sched 包;BL-055)。
+ * 為什麼:夜間 harness 一個 job 跑一條 lane,紅了 check-run 註解只剩 harness 摘要 JSON 的最後 40 行(ci-tail-keep-annotations 代印),
+ * 看不到是哪幾支紅、紅在哪 —— 不讀日誌就判不了根因。做法同 scripts/lib/visual-audit-annotations.mjs(結束前每一項印一行指名行):
+ * 每支紅的一則(狀態、用時 / 單支預算、是否緊接 ⏱、輸出最後幾行),沒跑到 / 呼叫端被改 / 快照沒清各一則。
+ * 判準一字不改:哪些算紅照 laneResultFailed 的同一份 result;不變式「有指名行 ⇔ laneResultFailed」,則數 = 項數(超過 10 則時 = 9 + 一則彙總)。
+ */
+export function gateMetaFailureAnnotations(result) {
+  const lane = result.lane?.id ?? '?'
+  const items = result.failed.map((failure) => ({
+    title: `gate-meta ${lane} test-${failure.stem}.mjs`,
+    head: `${failure.status}${failure.status === 'failed' ? ` exit ${failure.code}` : ''}(${formatDuration(failure.durationMs)} / 單支預算 ${formatDuration(failure.budgetMs)}${failure.afterTimeout ? ';緊接上一支 ⏱ 之後' : ''})`,
+    tail: String(failure.detail ?? '').split('\n').filter(line => line.trim()),
+  }))
+  if (result.notRun.length) items.push({ title: `gate-meta ${lane} 沒跑到 ${result.notRun.length} 支`, head: result.notRun.join('、'), tail: [] })
+  if (result.callerDrift.length) items.push({ title: `gate-meta ${lane} 呼叫端被改`, head: `${result.callerDrift.length} 個路徑`, tail: result.callerDrift.slice(0, 20) })
+  if (!result.cleaned) items.push({ title: `gate-meta ${lane} 快照沒清`, head: 'disposable repository cleanup failed', tail: [] })
+  const shown = items.length > GATE_META_ANNOTATION_LIMIT ? items.slice(0, GATE_META_ANNOTATION_LIMIT - 1) : items
+  const lines = shown.map(item => workflowCommand('error', item.title, fitAnnotationMessage(item.head, item.tail)))
+  if (shown.length < items.length) {
+    const rest = items.slice(shown.length)
+    lines.push(workflowCommand('error', `gate-meta ${lane} 另有 ${rest.length} 項`, fitAnnotationMessage(`另有 ${rest.length} 項(全文在該步驟日誌)`, rest.map(item => `${item.title.replace(`gate-meta ${lane} `, '')} ${item.head}`))))
+  }
+  return lines
+}
+
+export function printResult(result, { out = line => console.log(line), err = line => console.error(line), environment = process.env } = {}) {
+  const console = { log: out, error: err }
   const excluded = Object.entries(result.excludedByClass)
     .map(([name, stems]) => `${name}:${stems.length}[${stems.join(',')}]`)
     .join(',')
@@ -562,6 +614,8 @@ function printResult(result) {
   }
   if (result.notRun.length) console.error(`❌ ${result.notRun.length} gate meta-test(s) never ran in lane ${result.lane.id}:${result.notRun.join(', ')}`)
   if (!result.cleaned) console.error('❌ disposable repository cleanup failed')
+  // GitHub Actions 上另印指名行(stdout;runner 解析成 check-run 註解,讀回不用下載日誌)
+  if (environment.GITHUB_ACTIONS === 'true') for (const line of gateMetaFailureAnnotations(result)) out(line)
 }
 
 export function laneResultFailed(result) {
