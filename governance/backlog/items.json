@@ -20209,7 +20209,9 @@
         "2026-12-13 研究報告第二版(規格核對 R1–R10、N1 全數修正)存入 governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md;協調者再驗只看修正:R1 registrations.json 第 3 組 = check_review_page_publish.sh、R2 gate-reachability-invariant.mjs:884 排除 hookActionGuards、R8 workflow 15 / hooks 227 / SKILL.md 27 / bootstrap 207、N1 feedback_push_always_call.md:24 逐字、C4 release-orchestrator.mjs AWAITING_USER_RELEASE_CONSENT、ci.yml:281/569/798/4247/4320 逐行讀回,皆相符;T1–T14 依報告第 8 節另立待辦或併入既有項",
         "2026-12-14 研究交件完成、可派工項登記:T1 BL-493、T2 BL-494、T3 BL-495、T4 BL-496、T5 BL-497、T6 BL-498、T7 BL-499、T10 BL-500、T11 BL-501;T8 併入 BL-212 / BL-055 / BL-311;T9 併入 BL-338;T12(主資料夾 .claude/settings.json)由 BL-492 修自家守門,163 發版、主資料夾更新後寫入時需 user 在平台權限提示核准一次(account-holder-platform-action);T13 prototype / delivery-handoff 不設 disable-model-invocation(只省約 0.3%,會讓 user 的自然語言觸發語失效)、T14 C11 低優先項,價值閘都不是 user 看得到的錯、不是 CI 紅,只記追蹤",
         "2026-12-19 0.1.0-beta.168 skills 包 /governance-health §2e(E-03):CHANGELOG 2.1.348 起 MEMORY.md 不再當成必須照做的指示給 Claude(官方建議嚴格規則放 CLAUDE.md);governance/memory 19 條索引裡 13 條沒有被 AGENTS.md / CLAUDE.md / meta-patterns.md / work-process.md 任何一處引用、只靠索引被讀到(Codex 本來就不讀 MEMORY.md)—— 盤點記憶這一類時要判這 13 份裡的嚴格規則搬到哪個啟動檔或規則檔。E-09:官方 skills 頁的 skillOverrides name-only 同 C10 判不採(自然語言觸發會失效)",
-        "2026-12-19 0.1.0-beta.168 skills 包 /governance-health §2e(E-02,規格核對 M1 修正後重判):hook 延遲 p90 照新門檻是候選 —— 0.1.0-beta.168 有 19 個合回點樣本 20 筆以上,p90 都在 2,487–3,589 ms,前幾版基準中位數 1,506 ms(167 是 388–2,552 ms);原因分不出:168 的合回點多是多代理並行、本機負載 10–13,延遲讀數取自對話紀錄 durationMs、含 CPU 排隊。盤點 hook 成本時要同負載對照(有 / 沒有並行代理各量一次),才判是不是 hook 本身變慢"
+        "2026-12-19 0.1.0-beta.168 skills 包 /governance-health §2e(E-02,規格核對 M1 修正後重判):hook 延遲 p90 照新門檻是候選 —— 0.1.0-beta.168 有 19 個合回點樣本 20 筆以上,p90 都在 2,487–3,589 ms,前幾版基準中位數 1,506 ms(167 是 388–2,552 ms);原因分不出:168 的合回點多是多代理並行、本機負載 10–13,延遲讀數取自對話紀錄 durationMs、含 CPU 排隊。盤點 hook 成本時要同負載對照(有 / 沒有並行代理各量一次),才判是不是 hook 本身變慢",
+        "2026-12-20 0.1.0-beta.168 mem 包(分支 pkg/b168-mem,基底整合鏈 2bd587149;commit 80bd4b172)E-03:13 份只靠索引被讀到的記憶檔逐份判(規則放哪照 rule-placement.md;Claude Code 2.1.348 CHANGELOG「put strict rules in CLAUDE.md」,讀取日 2026-12-19):4 條固定規則沒有啟動檔或規則檔讀得到的正本,搬去 —— (1) 判到違規就擋、不只出聲(feedback_ssot_mechanical_p0…)→ packages/design-system/ds-canonical/hooks/README.md hook 準則第 5 條(Level 7 charter;原記憶檔的 Rule / How to apply / 例外 / 反 pattern 拿掉、換成指標,check_propose_discipline.sh 註解改引新正本;原檔「既存 P1 WARN hooks 升 P0」那一半由規格核對必修 1 補進同一條,現存只出聲的 3 處升成擋開新項 BL-760);(2) 推播在寫正文之前、被擋只補缺的那一步(feedback_push_always_call)→ CLAUDE.md(canonical packages/design-system/ds-canonical/adapters/claude-root-instructions.md;只有 Claude 有推播);(3) 叫 user 去看預覽之前先驗它是不是這個 commit(reference_deploy_targets)→ inject_deploy_url_after_push.sh 推送後注入的提醒,repo 有 scripts/tools/verify-preview-head.mjs 才印(原本這支 hook 只叫 AI 把網址貼給 user,跟記憶檔那條相反;test_inject_deploy_url_after_push.sh 27a / 27b 兩面,把條件改壞 27b 紅);(4) 用既有元件時照它的 spec 選 variant / size / emphasis(feedback_consume_existing 第 6 條)→ packages/design-system/ds-canonical/references/ssot-consultation.md 新一列。其餘 9 份(user_role、project_goal、project_provider_neutral_governance、reference_perf_validation_same_host、project_agent_ui_draft_model、feedback_codex_full_access_standing_auth、feedback_audit_discipline…、feedback_ai_ground_truth…、feedback_storybook_addon_preset_esm)規則本來就有正本(AGENTS.md / meta-patterns.md / 技能 / hook / release-workflow.json / agent-panel.spec.md),檔尾補一行「規則正本」指過去;10 份只在檔尾加一行指標;feedback_ssot_mechanical / feedback_push_always_call / reference_deploy_targets 三份中段有刪改(搬走的規則換成指標),feedback_push_always_call.md 舊第 21、24 行移到第 18、21 行,items.json 與研究報告引它的行號因此位移(舊紀錄,行號只是提示,不改);goal-coverage.json 沒有引這三份。AGENTS.md 不用改。不另加閘:再犯由 /governance-health §2e 每月讀 CHANGELOG 抓",
+        "2026-12-20 0.1.0-beta.168 mem 包 E-02(同負載對照):用各樹自己的 .claude/settings.json 派工命令原樣,0.1.0-beta.167 樹(2f991b841)與 0.1.0-beta.168 整合樹(2bd587149)同一輪交錯跑、每輪輪換先後,6 種事件(PreToolUse / PostToolUse 的 Bash 與 Edit、UserPromptSubmit、Stop)× 8 輪,GOVERNANCE_HOOK_STRICT=1(入口 fail-open 會變失敗;96 筆樣本 fail-open 0,先前送錯事件的對照組 fail-open 2 組 —— 量具看得到 hook 沒跑);check 鎖內、8 核 1 分鐘負載 4.67–6.53。等待時間(同步組並行、取最慢)中位數 167 → 168:PreToolUse:Bash 1110 → 1100 ms、PostToolUse:Bash 713 → 740、PreToolUse:Edit 3740 → 3935、PostToolUse:Edit 2919 → 3118、UserPromptSubmit 1590 → 1613、Stop 4476 → 4674;CPU 時間(user + sys,不含排隊)中位數 PreToolUse:Edit 8610 → 9040 ms、Stop 7820 → 8150,其餘差 0.5–2%;同一輪配對差的中位數等待 0–256 ms、CPU 10–370 ms。判定:168 的 hook 本身最多慢約 5%(Stop 與寫檔前那一組),evidence[5] 那種 p90 從基準中位數 1,506 ms 變成 2,487–3,589 ms(約 1.6–2.4 倍)不是 hook 變慢,主要是合回點多代理並行、負載 10–13 下的 CPU 排隊(對話紀錄的 durationMs 含排隊)。價值閘:不是 user 看得到的錯、不會讓 CI 紅 → 只記,不開新項。沒量到:「沒有並行代理」那一級控制不了(量的時候仍有別包在跑),量具在 scratchpad 的 hook-bench.mjs,要再量照同一支跑"
       ],
       "order": 79,
       "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:你 2026-12-13 說「以上是一個新的待辦研究，你有空就可以開始做」:排在 BL-011 / BL-481 與發版鏈修正(BL-486 / BL-487)之後開始(2026-12-14 已研究交件、可派工項登記為 BL-493–BL-501);本項剩餘範圍:未排版本(剩餘範圍待重讀)",
@@ -20217,26 +20219,66 @@
         {
           "source": 0,
           "sentence": "此外有一個研究事項的待辦，就是現在 AI 推陳出新越來越聰明，就 Claude 的新產品來說，我們整個 ds 整個 repo 所有檔案到底有哪些是可以拿掉的同時也能確保產出品質如期完美同時能加速且確保最有效率且➡️不浪費token ？",
-          "state": "open",
-          "reason": "研究還沒開始(排在 0.1.0-beta.163 的 BL-011 / BL-481 之後);做法見 suggestion (1)–(5)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md:17",
+              "anchor": "最大的省量不在刪檔，在三件事。"
+            },
+            {
+              "at": "governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md:376",
+              "anchor": "建議拆成的可派工待辦"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/hooks/README.md:70",
+              "anchor": "判到違規就擋,不是只出聲"
+            }
+          ],
+          "reason": "原話問「我們整個 ds 整個 repo 所有檔案到底有哪些是可以拿掉的」:研究報告依類別盤點、結論清單與可派工項(BL-493–BL-501)2026-12-14 已交;0.1.0-beta.168 補完記憶這一類(E-03):13 份只靠索引被讀到的記憶檔裡,4 條沒有啟動檔或規則檔讀得到的固定規則搬到正本(hooks/README.md 新 hook 準則第 5 條、CLAUDE.md 推播、推送後的預覽提醒、ssot-consultation.md 一列),其餘 9 份的規則本來就有正本、只補一行指向;記憶檔只留狀態、偏好、決策紀錄與經過"
         },
         {
           "source": 0,
           "sentence": "例如目前我們所有的 harness 都是必要的才能確保產出品質如期完美嗎？",
-          "state": "open",
-          "reason": "研究還沒開始(排在 0.1.0-beta.163 的 BL-011 / BL-481 之後);做法見 suggestion (1)–(5)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md:21",
+              "anchor": "證據分三級。"
+            },
+            {
+              "at": "governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md:282",
+              "anchor": "C12 必須留(及理由)"
+            }
+          ],
+          "reason": "原話問「我們所有的 harness 都是必要的才能確保產出品質如期完美嗎」:研究報告第 2 題把每一類分成證實必要 / 證據不足 / 可拿掉並列出必須留的與理由;0.1.0-beta.168 補量 hook 成本(E-02):同負載下 167 與 168 的 hook 交錯對照,168 的 hook 本身最多慢約 5%,合回點延遲變高主要是多代理並行時的 CPU 排隊,不是 hook 變慢"
         },
         {
           "source": 0,
           "sentence": "以及 AI 瞬息萬變，要如何確保 harness 等都能自動跟得上最佳實務同時確保產出品質如期完整完美又最有效率又不浪費token?",
-          "state": "open",
-          "reason": "研究還沒開始(排在 0.1.0-beta.163 的 BL-011 / BL-481 之後);做法見 suggestion (1)–(5)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md:301",
+              "anchor": "第 3 題：自動跟上機制(接既有的，不新建工具)"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/governance-health/SKILL.md:119",
+              "anchor": "2e. 外部最佳實務 / context 成本 → 候選(BL-500;不靠遙測)"
+            }
+          ],
+          "reason": "原話問「要如何確保 harness 等都能自動跟得上最佳實務」:/governance-health 每月 §2e 讀官方 CHANGELOG 游標與 context 成本讀數產出候選(BL-500 已做);0.1.0-beta.168 那一輪讀到的兩個候選(E-03 MEMORY.md 不再被當成指示、E-02 hook 延遲)這一版照判處理完"
         },
         {
           "source": 1,
           "sentence": "以上是一個新的待辦研究，你有空就可以開始做",
-          "state": "open",
-          "reason": "研究還沒開始(排在 0.1.0-beta.163 的 BL-011 / BL-481 之後);做法見 suggestion (1)–(5)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md:4",
+              "anchor": "BL-488 研究報告：哪些可以拿掉、harness 是否都必要、怎麼自動跟上"
+            }
+          ],
+          "reason": "原話「你有空就可以開始做」:2026-12-13 開始研究、2026-12-14 交件並拆成 BL-493–BL-501;0.1.0-beta.168 收尾 E-03 / E-02"
         }
       ],
       "verifiedAt": "2f991b841"
@@ -23369,7 +23411,7 @@
       "id": "BL-557",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "ci-steps-hook-step-misses-out-of-tree-hook-deps",
       "goalLink": {
@@ -23379,10 +23421,12 @@
       "title": "本機檢查清單只在改到 hook 樹(packages/design-system/ds-canonical/hooks/)時才列 hook 測試那一步:hook 呼叫的 repo 腳本(scripts/run-provider-hook.mjs、scripts/lib/provider-hook-output-transport.mjs 等)單獨改了,本機一支 hook 測試都不跑,要等 CI hooks-linux 才知道",
       "suggestion": "plan() 對 npm run hooks:test 那一行的範圍只有 interpreterRoot(run-all.sh) = hook 樹;BL-527 之後本機只跑引用到改到的檔的那幾支(selectHookSuites),列入的代價變小 —— 讓 plan 在改到的檔落在任一支 suite 的引用閉包時也列這一步(理由寫「hook 測試的引用閉包含 <檔>」,selectHookSuites 照常只挑那幾支)。兩面驗:只改 scripts/lib/provider-hook-output-transport.mjs → 列出並只跑引用它的 suite;只改無關的 scripts 檔 → 不列。",
       "evidence": [
-        "2026-12-15 BL-527 實作(包 cisteps)時查到:node scripts/gates/static/ci-steps-for-changes.mjs --files=scripts/lib/provider-hook-output-transport.mjs --json 的步驟沒有 npm run hooks:test(run-provider-hook.mjs 同),但 selectHookSuites 對同一個檔選到 17 / 83 支(run-provider-hook.mjs 9 / 83)。價值閘判定(rules/work-process.md「每一包」第 6 點):不在 BL-527 規格內、user 看不到、CI hooks-linux 每次跑全套會抓到 → 只記;改的話是擴大本機清單範圍(plan),跟 BL-527 的「列入後只跑幾支」是兩件事。"
+        "2026-12-15 BL-527 實作(包 cisteps)時查到:node scripts/gates/static/ci-steps-for-changes.mjs --files=scripts/lib/provider-hook-output-transport.mjs --json 的步驟沒有 npm run hooks:test(run-provider-hook.mjs 同),但 selectHookSuites 對同一個檔選到 17 / 83 支(run-provider-hook.mjs 9 / 83)。價值閘判定(rules/work-process.md「每一包」第 6 點):不在 BL-527 規格內、user 看不到、CI hooks-linux 每次跑全套會抓到 → 只記;改的話是擴大本機清單範圍(plan),跟 BL-527 的「列入後只跑幾支」是兩件事。",
+        "2026-12-20 0.1.0-beta.168 local-checks 包重驗(基底整合鏈 2bd587149):實作已在 0.1.0-beta.167 合併 commit 2f991b841 落地(scripts/gates/static/ci-steps-for-changes.mjs 的 plan 判 inHookClosure,理由字樣 HOOK_CLOSURE_REASON「hook 測試的引用閉包含 」),當時本項沒收。兩面:--files=scripts/lib/provider-hook-output-transport.mjs 列出 npm run hooks:test(為什麼:hook 測試的引用閉包含 scripts/lib/provider-hook-output-transport.mjs),selectHookSuites 只挑 18 / 84 支;scripts/run-provider-hook.mjs 同樣列出、挑 10 / 84 支;只改無關的 scripts/tools/agent-token-readback.mjs → --json 步驟沒有 hooks:test、selectHookSuites 0 / 84(三次 exit 0)。本包不再改程式"
       ],
       "orderReason": "排 0.1.0-beta.168。延後理由(user 原話):「那些因額度不夠的也不需要再移去下一版，這一版一併處理」(出處:session 52112fe1 2026-12-16);167 已發布、本項沒做(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-09 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 167 版(user 2026-12-15 「除了「表格與元件功能、沒接 GitHub 的使用端相關」之外的項目，我覺得可以收在167就收」;本項是本機檢查工具,不屬那兩類)",
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-558",
@@ -30682,7 +30726,7 @@
       "id": "BL-742",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "precommit-datatable-invariants-needs-fresh-storybook",
       "valueGate": "recordOnly",
       "orderReason": "排 0.1.0-beta.168(recordOnly:協調者派工單指名登記;不是 user 看得到的錯、不會讓 CI 紅,但每次改 DataTable 核心檔的 commit 多約 10 分鐘)",
@@ -30693,15 +30737,17 @@
         "component": "speed-local"
       },
       "evidence": [
-        "2026-12-19 協調者 wp21 派工單:pre-commit 的 DataTable invariants hook 要求本機 storybook 跟上 HEAD,每次約重建 10 分鐘。.husky/pre-commit 在 git diff --cached 命中 DataTable/(data-table.tsx|cell-registry.tsx|column-types.ts) 時跑 npm run test:datatable-invariants;work-process.md「本機檢查」寫「要瀏覽器的交唯一 PR 的 GitHub CI」"
+        "2026-12-19 協調者 wp21 派工單:pre-commit 的 DataTable invariants hook 要求本機 storybook 跟上 HEAD,每次約重建 10 分鐘。.husky/pre-commit 在 git diff --cached 命中 DataTable/(data-table.tsx|cell-registry.tsx|column-types.ts) 時跑 npm run test:datatable-invariants;work-process.md「本機檢查」寫「要瀏覽器的交唯一 PR 的 GitHub CI」",
+        "2026-12-20 0.1.0-beta.168 local-checks 包(分支 pkg/b168-local-checks,基底整合鏈 2bd587149;commit 906ac7eef、ccb275a18):.husky/pre-commit 的 DataTable 段改成只提醒(印改到的檔、交 PR CI 的 verify-browser-datatable、沒有 CI 時本機先跑哪兩個指令),不再在本機跑 test:datatable-invariants。交出去 ≠ 拿掉:scripts/gates/static/ci-steps-for-changes.mjs 的 precommitHandoffProblems 逐條驗 test:datatable-invariants 的 5 條指令都在 ci.yml 會在 pull_request 上跑的步驟(verify-browser-datatable),只改三支觸發檔的任一支時依改動選 job 都會選中它,pre-commit 也不再在本機跑(echo 的提醒文字不算);對照組在 scripts/tests/gates/static/test-ci-steps-for-changes.mjs(九):舊 pre-commit 判 1 筆(仍在本機跑)、新的 0 筆,拿掉 CI 那一行、觸發樣式對不到檔、只改某支觸發檔時不選那個 job 都紅。改前量 commit 牆鐘(同一個已暫存的 DataTable 改動、check 鎖內;負載讀數沒取到(鎖內沙箱擋 sysctl),同時段協調者通報 8 核負載 10–12.5):舊 hook 沒有 storybook-static 時 27 秒 exit 0(靜默跳過,等於沒驗);有 storybook-static 時 30 秒 exit 1(STALE-BUILD:建置寫入的 commit 不是 HEAD → 阻 commit,也就是每筆提交前都要重建);新 hook 23 秒 exit 0。舊 hook 要的那一步(跟上 HEAD 的建置 + 跑一次 test:datatable-invariants)本機量:建置已跟上 HEAD 時跑一次 668 秒(11.1 分,exit 0,check 鎖內、1 分鐘負載 4.8;重建 storybook 那一段沒另量)。規格核對必修 1 修正(commit 2c27747c6):說 pre-commit 會跑它的兩處改成新說法 —— packages/design-system/ds-canonical/references/failure-class-registry.json 防線 husky:pre-commit 的 implementedBy 拿掉 scripts/gates/browser/data-table-invariants.mjs(只留 governance-build-graph.mjs;這份隨 npm 出貨,重跑 governance:generate),data-table-invariants.mjs 檔頭改成「PR CI 的 verify-browser-datatable 跑;pre-commit 只提醒、不跑」;全 repo 另無說 pre-commit 會跑它的 spec 或規則(規格核對 grep)。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-743",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "rootCause": "nightly-only-gate-meta-test-red-invisible-to-pr-ci",
       "valueGate": "②",
       "orderReason": "排 0.1.0-beta.168(價值閘 ②:閘的 meta-test 紅了只在夜間看得到,PR CI 綠著合併;協調者派工單指名登記)",
@@ -30712,7 +30758,8 @@
         "component": "quality-nightly"
       },
       "evidence": [
-        "2026-12-19 協調者 wp21 派工單:test-governance-build-graph 從 51e41e6eb 起紅、fixture-guard B1 從 38c6e99db 起紅,兩者都只在夜間跑,PR CI 看不到;sched 包正在修這兩個實例"
+        "2026-12-19 協調者 wp21 派工單:test-governance-build-graph 從 51e41e6eb 起紅、fixture-guard B1 從 38c6e99db 起紅,兩者都只在夜間跑,PR CI 看不到;sched 包正在修這兩個實例",
+        "2026-12-20 0.1.0-beta.168 local-checks 包(commit 37b9bf2d9):scripts/gates/static/run-nightly-harness-for-changes.mjs —— 夜間才跑、ci.yml 沒點名的 harness 測試,單支預算放得進 PR 的 core lane(coreLaneFitsPr)就成為依改動挑選的候選(core lane 名單外的新成員預設是候選),被改動碰到的判法加上它自己寫名字跑的腳本(spawnedScripts);留夜間的(nightlyOnlyRemainder,理由由 inventory 算出)被改動碰到 → 第 0 格印 ::warning 指名、不改結束碼。scripts/gates/static/ci-steps-for-changes.mjs 的 importClosure 去掉 import 路徑的 ?query(否則 ?raw 這類 import 對不到檔、閉包漏算;突變對照 1 → 0)。回放 main 最近 489 個 commit:候選 85 → 131 支、留夜間 10 支;每個 commit 挑到的支數 p50 / p90 / 最多 0 / 5 / 36 → 0 / 5 / 79;69 個 commit 會印 warning;本項兩個實例:38c6e99db(fixture-guard B1)現在會被挑到、51e41e6eb(test-governance-build-graph)現在印 warning 指名。把新收的 46 支當成改到的檔跑一次(挑到 47 支,check 鎖內共 663 秒):43 支過;4 支紅都不是本包造成 —— test-owner-claims-invariant / test-sizing-props-invariant / test-overlay-placement-ssot-invariant 紅在基準,同一支閘在乾淨整合鏈 2bd587149 上就紅(owner-claims C6 5 處 Avatar / PeoplePicker 範例引 avatar.spec.md 的行號、sizing-props R3 avatar-presence.tsx PresenceDotShapeProps.size、overlay-placement P3 toolbar.tsx 兩處寫死 align + elevation.spec.md 一列過期),PR CI 那幾支閘本來就紅;test-story-layer-drift-invariant 在沙箱 mkdtemp /tmp 被擋(沒量到,由 CI 判)。剩:suggestion 後半「release:status 防線健康列出夜間紅了、PR 沒跑到的閘」,同一版由 pkg/b168-readers 接;ci.yml verify-nightly-harness-for-changes 那段註解的上界(core lane nightlyOnly 33 支約 6 分、回放 25 個 commit 0–70 支)沒算進這次新收的 46 支(本機一次 663 秒),本包邊界不含 ci.yml,交協調者。規格核對必修 2 修正(commit 2c27747c6):瀏覽器 lane 1–6 的成員(121 支,ci.yml 已點名的 5 支除外 = 116 支)以前 PR 不跑、被碰到也不提醒,而檔頭保證寫成全部涵蓋 —— 現在 nightlyOnlyRemainder 把 core 以外每條 lane 的成員列進留夜間清單(理由由 inventory 的 lane 算:storybook: lane-build,夜間先建 Storybook,PR 這一格不建),碰到就在第 0 格印 ::warning,PR 跑的支數不變(候選仍 131 支);留夜間 10 → 126 支;檔頭保證改成照實寫(候選只限 suite 成員 / direct / core lane 放得進的,其餘不是候選就在留夜間清單,兩份都不收的只有整包執行的 hook suite)。對照組(scripts/tests/gates/static/test-ci-steps-for-changes.mjs (五)兩格):合成判定表 —— 瀏覽器 lane 成員不是候選、在留夜間清單附 lane 理由、ci.yml 已點名的不列、改到它閉包裡的檔被點名、改閉包外不點名;修前的留夜間清單(只算 core lane)同一個改動點名不到;真 repo 同一組兩面。規格核對回放(同一段 489 個 commit):96 個 commit 碰到瀏覽器 lane 成員至少一支,每個 commit 中位數 0、九成位數 1、最多 114 支;只改 scripts/lib/launch-browser.mjs 會點名 120 支(本機 --list 實測)。仍挑不到、也不點名的(檔頭「已知漏的方向」):只改 JSON 資料檔而測試靠路徑讀、用變數組檔名跑的腳本、以 ../ 開頭的相對路徑字面(例 test-audit-a11y.mjs 讀 audit-a11y.mjs)。瀏覽器 lane 那一塊 PR 只點名不跑,紅了仍要等夜間 —— release:status 那一半(pkg/b168-readers)要涵蓋它"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -31073,6 +31120,80 @@
       ],
       "goalLink": {
         "none": "下游看得到的預設文案,不屬目標缺口表任一組成"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-760",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "existing-hook-warns-on-ssot-violation-instead-of-blocking",
+      "valueGate": "③",
+      "goalLink": {
+        "block": "ssot",
+        "component": "ssot-half"
+      },
+      "orderReason": "排 0.1.0-beta.168(併 hook2 包;③:user 2026-05-27「那為何不全部 ssot 都要強制吻合?」—— 原話已登記在未結項 BL-311 source[3],同一句不得進兩個未結項,這裡只引用)",
+      "title": "既有 hook 判到 SSOT 違規卻只出聲(exit 0)的還有 3 處:packages/design-system/ds-canonical/hooks/check_naming_and_abstraction.sh D.3、packages/design-system/ds-canonical/hooks/check_story_invariants.sh R4 與 R10 —— 照 packages/design-system/ds-canonical/hooks/README.md 第 5 條升成擋 + 逐行豁免",
+      "suggestion": "三處各自改成照「退出碼約定」exit 2 擋下,豁免照第 5 條給逐行記號(D.3 已有行尾 // @primitive-color-allow:;R4 的 // @story-name-canonical-allow: 與 R10 的 // @link-style-allow: 現在是檔首整檔豁免,改成逐行或寫明為何整檔);偵測不準的照第 5 條改準,改不準就改寫成 spec / rule / skill 的審查指引並拿掉那段偵測。每處補 hook 測試兩面(違規 → exit 2、帶豁免 → exit 0)。開工先在 hooks/ 全掃判到違規卻 exit 0 的段(這次只用「P1 WARN」字樣掃到這 3 處;同字樣的另 5 支是已升過的註記),同族一次修完",
+      "evidence": [
+        "2026-12-20 0.1.0-beta.168 mem 包規格核對(tmp/wip-2026-11-25-backup/notes/b168/mem/mem-review.md 必修 1):記憶檔 feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md 基底第 26–27 行寫「現存 P1 hooks 必審計:既存 P1 WARN hooks 升 P0 + escape mechanism」,搬到 hooks/README.md 第 5 條時只搬了新 hook 那一半;mem 包修正 commit a8cf27ce3 在第 5 條補「本條不只管新 hook」一句。現存只出聲的:packages/design-system/ds-canonical/hooks/check_naming_and_abstraction.sh:150(D.3 primitive color var,「P1 WARN stderr only」)、packages/design-system/ds-canonical/hooks/check_story_invariants.sh:726(R4,印「[P1 WARN]」、:730「P1 warn:not block」)、packages/design-system/ds-canonical/hooks/check_story_invariants.sh:1249(R10 link_canonical,「P1 WARN(story 導覽 style 低風險,不 block)」)"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-761",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "valueGate": "①",
+      "askUser": true,
+      "title": "任務 / 訊息 / 簽核單這類一列一筆紀錄的標題,算不算「名字粗細」的名字(medium)?item-anatomy.spec.md 第一列只寫人 / 檔案 / 專案,DataTable type:'title' 欄畫一般字重,兩邊對不起來 —— 字重語意,要 user 拍板",
+      "rootCause": "name-weight-scope-record-title-unstated",
+      "orderReason": "排 0.1.0-beta.168(①:下游 workspace 三個產品的列表標題字重看得到不一致;出題前先讀一手世界級表格的字重)",
+      "suggestion": "出題(決策頁):甲 = 算,一列一筆紀錄的標題那一格 medium,type:'title' 預設跟著 medium;乙 = 不算,「名字粗細」第一列寫明範圍只到人 / 檔案 / 專案、紀錄標題一般。出題前讀 Polaris IndexTable 主欄、GitHub 議題列表、Jira 議題表、Notion / Airtable 主欄的字重(M26),附前後圖",
+      "evidence": [
+        "2026-12-20 workspace(TT)規格疑問,原文逐字存 tmp/wip-2026-11-25-backup/notes/b168/consumer-2026-12-20-title-weight-raw.md;分流紀錄 consumer-2026-12-20-title-weight-triage.json(W1:item-anatomy.spec.md「名字粗細」第一列範圍逐字只到「這一列代表的人、檔案、專案」,沒寫紀錄標題也沒寫排除;data-table.spec.md「可開啟的文字欄」只寫字色、沒寫字重;外推到另一類物件是新主張(M8),不是套用)。回報轉述的擁有者說法是 workspace 對話的問句,不是本 repo 對話的核准"
+      ],
+      "goalLink": {
+        "none": "下游看得到的字重規則範圍,不屬目標缺口表任一組成"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-762",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "merge-point --check-draft --report 數「記追蹤」只比字面:報告寫「不另記追蹤」也被算成一行記追蹤,條數對不上而擋下套用",
+      "rootCause": "merge-point-report-tracking-count-literal-negation",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求 —— 協調者請核對者改寫成「不進待辦」就過;0.1.0-beta.168 mpwp 試套時發生一次)",
+      "suggestion": "數記追蹤的行改成認「記追蹤」後面接編號的寫法(或要求報告用固定欄位),否定句不算;判定表加「不另記追蹤」該綠的一格",
+      "evidence": [
+        "0.1.0-beta.168 合回點 mpwp(a1bb60abb)試套:wc / popover 兩份核對報告寫「不另記追蹤」,--apply 判記追蹤條數對不上;核對者改寫成「不進待辦」並補「記追蹤 0 條」後過(notes/b168/HANDOFF-168.md「報告檢查誤判」)"
+      ],
+      "goalLink": {
+        "none": "合回工具的誤判,不屬目標缺口表任一組成"
+      },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-763",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "merge-point 判「往前修有沒有補回」逐行比對:整段只有 } 的段會被當成已補回",
+      "rootCause": "merge-point-forward-fix-line-compare-brace-only",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:誤判方向是放行、這一版協調者逐塊人工核對過沒有因此漏修;不是 user 看得到的錯、CI 不紅、user 沒要求)",
+      "suggestion": "比對前略過只有括號 / 空白的行,或改成比整段內容的雜湊;判定表加「只剩 } 的段」該紅的一格",
+      "evidence": [
+        "0.1.0-beta.168 合回時協調者逐塊核對發現(notes/b168/HANDOFF-168.md 記追蹤段)"
+      ],
+      "goalLink": {
+        "none": "合回工具的誤判,不屬目標缺口表任一組成"
       },
       "verifiedAt": "2f991b841"
     }

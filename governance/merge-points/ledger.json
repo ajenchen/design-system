@@ -38146,6 +38146,57 @@
           }
         },
         {
+          "pkg": "coord-lm",
+          "goals": {
+            "G1": "不適用",
+            "G2": "不適用",
+            "G3": "不適用",
+            "G4": "不適用",
+            "G5": "不適用",
+            "G6": "不適用",
+            "G7": "不適用",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 150000,
+            "wallMinutes": 30,
+            "governanceSharePercent": 100,
+            "source": "協調者自己做"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:協調者草稿:登記下游一題、記追蹤兩條,沒有規格項要核對)"
+          },
+          "at": "2026-12-19T20:00:11.860Z"
+        },
+        {
           "pkg": "coord-pc",
           "goals": {
             "G1": "不適用",
@@ -38610,6 +38661,110 @@
           "at": "2026-12-19T19:00:54.302Z"
         },
         {
+          "pkg": "local-checks",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 4,
+            "c": 1
+          },
+          "consumerImpact": {
+            "files": 1,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": 800000,
+            "wallMinutes": 120,
+            "governanceSharePercent": 100,
+            "source": "協調者照派工單抄(2026-12-19T15:12:51Z「local-checks 與 mem 兩包實作」:「派工預算:代理 1、花費約 80 萬 token、牆鐘約 2 小時、治理佔比 100%。」;兩包共用這一份,代理數含之後的核對者 1 位);派工時 budget 還不是必填,交件草稿沒有這欄"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/local-checks/local-checks-review.md:「做多 N 處」寫了 3 行(一份報告只寫一行)"
+          },
+          "at": "2026-12-19T20:00:11.860Z"
+        },
+        {
+          "pkg": "mem",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "部分",
+            "G13": "滿足",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {
+            "G12": "BL-NEW-1"
+          },
+          "basis": {
+            "a": 1,
+            "b": 3,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 5,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": 800000,
+            "wallMinutes": 120,
+            "governanceSharePercent": 100,
+            "source": "協調者照派工單抄(2026-12-19T15:12:51Z「local-checks 與 mem 兩包實作」:「派工預算:代理 1、花費約 80 萬 token、牆鐘約 2 小時、治理佔比 100%。」;兩包共用這一份,代理數含之後的核對者 1 位);派工時 budget 還不是必填,交件草稿沒有這欄"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/mem/mem-review.md:「做多 N 處」寫了 3 行(一份報告只寫一行)"
+          },
+          "at": "2026-12-19T20:00:11.860Z"
+        },
+        {
           "pkg": "page",
           "goals": {
             "G1": "滿足",
@@ -38892,6 +39047,19 @@
             {
               "pkg": "writers",
               "item": "BL-279"
+            }
+          ]
+        },
+        {
+          "goal": "G12",
+          "packages": [
+            {
+              "pkg": "film-style",
+              "item": "BL-216"
+            },
+            {
+              "pkg": "mem",
+              "item": "BL-NEW-1"
             }
           ]
         }

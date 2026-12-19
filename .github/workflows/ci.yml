@@ -4670,16 +4670,17 @@ jobs:
           node scripts/tests/tools/test-verify-deep-audit-coverage.mjs
 
   verify-nightly-harness-for-changes:
-    # 2026-12-08(BL-291):夜間 Governance harnesses 才跑的測試(harness-source-inventory.json 逐支執行的 suite 成員 / direct / core lane 的
-    # nightlyOnly meta-test,減掉本檔已點名的與 NIGHTLY_ONLY 逐支附理由留夜間的)裡,挑「改到的檔落在它的 import 閉包」的那幾支在 PR 上跑 ——
+    # 2026-12-08(BL-291):夜間 Governance harnesses 才跑、本檔沒點名的測試裡,挑「改到的檔落在它的 import 閉包」的那幾支在 PR 上跑 ——
     # 手抄清單 / 夾具 / 釘住清單過期在 PR 就紅,不等合併後夜間(161 讀回 run 47644066896 紅 6 支,觸發全是 160 的改動)。
-    # 候選、挑法、環境、排除清單與已知漏的方向寫在 scripts/gates/static/run-nightly-harness-for-changes.mjs 檔頭。
+    # 候選(逐支執行的 suite 成員、direct、core lane 單支預算放得進 PR 的 meta-test;0.1.0-beta.168 BL-743 起不只 core lane,候選 131 支)、
+    # 留夜間清單(碰到只在第 0 格印 ::warning)、挑法、環境、排除清單與已知漏的方向寫在 scripts/gates/static/run-nightly-harness-for-changes.mjs 檔頭。
     # 界線(協調者判定,2026-12-08):守本檔「快、確定性」的範圍 —— 不裝 provider CLI、不跑 harness 執行器本身;需要 provider CLI 的成員
     # 與名字在 ci-workflow-scope 禁列的成員留夜間(NIGHTLY_ONLY)。需要 Chromium 的成員用瀏覽器 job 同一步安裝。
     # 分格與上限(BL-046 CI 時間餘裕:job 實際用時 ≤ timeout 的 80%):最壞情況是一次挑到全部候選。夜間 non-meta 那一格(含本 job 不跑的
     # hooks 整包與 PR 已跑的成員,是上界)在 CI 量到「跑 harness」那一步 24.5 分(run 47823876954)/ 29.2 分(run 47644066896),
-    # core lane nightlyOnly 33 支另估約 6 分;合計上界約 35 分,三格各約 12 分 + 準備約 4.5 分 ≈ 16.5 分 < 25 × 0.8 = 20 分。
-    # 一般 PR 挑到的少得多(回放 main 最近 25 個 commit:0–70 支)。每格實際秒數待 CI 讀回(本步每支印秒數)。
+    # core lane nightlyOnly 33 支另估約 6 分,BL-743 新收的 46 支本機一次 663 秒(約 11 分,local-checks 交件);合計上界約 46 分,
+    # 三格各約 15.3 分 + 準備約 4.5 分 ≈ 19.8 分,貼著 25 × 0.8 = 20 分(timeout 25 分不會因此紅;CI 讀回超過 20 分就加一格)。
+    # 一般 PR 挑到的少得多(BL-291 回放 main 最近 25 個 commit:0–70 支)。每格實際秒數待 CI 讀回(本步每支印秒數)。
     name: Nightly harness tests touched by this change(${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: 25
