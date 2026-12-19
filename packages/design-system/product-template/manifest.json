@@ -480,7 +480,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/test_story_engine.mjs",
-      "sha256": "8bd8bdeda74cdabec3097e4dd8f4983391f0915cfa645164e5e675f7d1d43086",
+      "sha256": "f6ea270262b2fb78e684b94b72b56dcb38d0c5516968d3baaa7a3c7fd13d4a21",
       "mode": "644"
     },
     {
@@ -1070,7 +1070,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/test_story_engine.mjs",
-      "sha256": "8bd8bdeda74cdabec3097e4dd8f4983391f0915cfa645164e5e675f7d1d43086",
+      "sha256": "f6ea270262b2fb78e684b94b72b56dcb38d0c5516968d3baaa7a3c7fd13d4a21",
       "mode": "644"
     },
     {
@@ -1445,7 +1445,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "37a11004411a1cec4bda9352e0b3bfe00aafa91f68a557bd0daa578f43da8ed0",
+      "sha256": "c647ed514d85646863d676cd53b2aa3b249623f00e14402ae8c9f643253b9392",
       "mode": "644"
     },
     {

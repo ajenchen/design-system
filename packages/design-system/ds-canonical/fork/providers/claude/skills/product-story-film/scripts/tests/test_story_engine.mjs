@@ -99,6 +99,12 @@ const REQUIRED = [
   'motion.tempo', 'motion.damping',
   'liftShadowRgb', 'titleSub', 'vignette', 'connector',
 ]
+// every field of the contract is in this list: the example style has every field (it passes the boot check), so its
+// leaves are the contract; a field added to the style without a line here (and a probe below) turns this red
+const leaves = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' && !Array.isArray(v) ? leaves(v, `${p}${k}.`) : [`${p}${k}`]))
+const contract = leaves(exampleStyle).filter((path) => !path.startsWith('moods.') && !path.startsWith('onlyFor.'))
+const notListed = contract.filter((path) => !REQUIRED.includes(path)), notInStyle = REQUIRED.filter((path) => !contract.includes(path))
+check(notListed.length + notInStyle.length === 0, `style: the required list = the fields of the example style (${contract.length})`, [...notListed.map((p) => `in the style, not in REQUIRED: ${p}`), ...notInStyle.map((p) => `in REQUIRED, not in the style: ${p}`)])
 const unnamed = REQUIRED.filter((path) => !checkStyle(set(clone(exampleStyle), path, undefined), 'probe', moods, example.takes).some((m) => m.includes(` ${path}（`)))
 check(unnamed.length === 0, `style: each of the ${REQUIRED.length} required fields, taken out, stops the boot and is named`, unnamed.map((p) => `not named when missing: ${p}`))
 const wrong = [['card.layout', 'grid'], ['transitions.zoom.kind', 'wipe'], ['type.titleBig.face', 'serif'], ['motion.tempo', 0], ['card.hero', -1], ['card.word', 'yes']]
@@ -129,8 +135,10 @@ const PROBES = [
   ['card.layout', 'stack'], ['card.label', false], ['card.word', false], ['card.dot', false], ['card.hero', 0.8],
   ['transitions.zoom.kind', 'bloom'], ['transitions.zoom.dur', 0.8], ['transitions.bloom.kind', 'zoom'], ['transitions.bloom.dur', 1.0],
   ['motion.tempo', 1.3], ['motion.damping', 0.8],
-  ['cardDot.from', '#ff0000'], ['titleSub', '#ff0000'], ['connector', '#ff0000'], ['liftShadowRgb', '255,0,0'], ['vignette', 'none'],
+  ['cardDot.from', '#ff0000'], ['cardDot.to', '#ff0000'], ['titleSub', '#ff0000'], ['connector', '#ff0000'], ['liftShadowRgb', '255,0,0'], ['vignette', 'none'],
 ]
+const unprobed = REQUIRED.filter((path) => !PROBES.some(([p]) => p === path))
+check(unprobed.length === 0, `style render: every required field has a probe (${PROBES.length})`, unprobed.map((p) => `no probe: ${p}`))
 const req = createRequire(import.meta.url)
 let vite, React, server
 try {
