@@ -36,7 +36,7 @@ import {
   type Column,
 } from '@tanstack/react-table'
 import { dataTableFeatures, type DataTableFeatures } from './lib/table-features'
-import { elementScroll, useVirtualizer, type Virtualizer, type VirtualItem } from '@tanstack/react-virtual'
+import { elementScroll, observeElementOffset, useVirtualizer, type Virtualizer, type VirtualItem } from '@tanstack/react-virtual'
 import { TableScrollProvider, useFieldContext, useTableIsScrolling } from '@/design-system/components/Field/field-context'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, ArrowUpDown, Filter as FilterIcon, EyeOff, X as XIcon, GripVertical, type LucideIcon } from 'lucide-react'
@@ -64,7 +64,8 @@ import { nextSorting, columnMenuSortItems, sortPriorityLabel, sortPriorityDescri
 import { columnMenuGroups, type ColumnMenuItem } from './lib/column-menu'
 import { cellEditId, editingRowIndexesOf } from './lib/editing-rows'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
-import { nextScrollOutrun } from './lib/scroll-outrun'
+import { rowDataSnapshot, rowStructureSignature, sameRowData, sameRowStructure } from './lib/row-cache-key'
+import { drawnRowsOffsetPx, nextScrollOutrun, positionSampleTimeMs, recentRedrawMs, redrawHoldQuietMs, redrawLandsOffscreen, redrawMsForRows, scrollRatePxPerMs, type ScrollPositionSample } from './lib/scroll-outrun'
 import { resolveColumnName } from './lib/column-meta'
 import { sortFnForColumnType } from './lib/column-sorting'
 import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRowVerticalAlign, resolveVerticalAlign, rowHeightVariesWarning, splitExtraContentHits, undeclaredExtraContentRows, undeclaredExtraContentWarning } from './lib/vertical-align'
@@ -1956,17 +1957,18 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
 //  └── body-viewport(凍結邊界線、捲軸厚度探針、代理捲軸、捲動區焦點框掛在這一層,因為它既不裁切也不捲動)
 //      ├── 捲動盒 [data-datatable-hscroll](overflow:auto、原生捲軸藏起來 = AG .ag-grid-viewport)
 //      │   ├── 表頭列群組(position:sticky top 0 = AG .ag-grid-pinned-top-rows;左 / 右表頭 sticky left / right)
-//      │   ├── 列容器 [data-datatable-rows](isolation:isolate)
-//      │   │   └── 每列一個列元素(absolute + top = AG .ag-row-position-absolute + suppressRowTransform 那條路)
-//      │   │       ├── 左 lane(sticky left 0、z 3、不透明底)
-//      │   │       ├── 中 lane(flex 1 0 auto、寬多留直捲軸寬)
-//      │   │       └── 右 lane(sticky right = 直捲軸寬、z 3、不透明底)
+//      │   ├── 列容器 [data-datatable-rows](isolation:isolate、橫向 flex)
+//      │   │   ├── 左面板 [data-datatable-panel="left"](一整塊 sticky left 0、z 3、不透明底)
+//      │   │   ├── 中面板 [data-datatable-panel="center"](flex 1 0 auto、寬多留直捲軸寬)
+//      │   │   └── 右面板 [data-datatable-panel="right"](一整塊 sticky right = 直捲軸寬、z 3、不透明底)
+//      │   │       每個面板裡:每列一個定位用的外層(absolute + top = AG .ag-row-position-absolute + suppressRowTransform 那條路),
+//      │   │       裡面是這一區的列元素(role="row");量高只掛在中面板那一份。釘選是「每一側一整塊黏住」,不是每列各自黏(2026-12-18 BL-673)
 //      │   └── 捲動區停點 [data-datatable-scroll-stop](Tab 停點,放在表頭與列之後 = main 的 Tab 順序)
 //      ├── 橫向代理捲軸 [data-datatable-hscroll-proxy](= AG .ag-body-horizontal-scroll)
 //      ├── 捲軸交會方塊 [data-datatable-scroll-corner](右下角;空的原生捲動元素,瀏覽器畫 = 與軌道同色)
 //      └── 直向代理捲軸 [data-datatable-vscroll-proxy](從表頭下緣開始 = AG .ag-body-vertical-scroll)
 //
-// 兩軸都由瀏覽器原生捲動同一個盒子,釘選 lane 與中間同一幀位移;代理捲軸只是手把,scroll 事件寫回捲動盒。
+// 兩軸都由瀏覽器原生捲動同一個盒子,釘選面板與中間同一幀位移;代理捲軸只是手把,scroll 事件寫回捲動盒。
 // ══════════════════════════════════════════════════════════════════════════════
 
 // ── MemoCellSlot(2026-07-05 D3 perf fix)────────────────────────────────────
@@ -2006,6 +2008,9 @@ function useStableList<T>(list: T[] | undefined): T[] | undefined {
 /**
  * 捲動中才掛上的列先畫輕量版(`TableScrollProvider`:頭像不掛名片外層等),停捲後補完整版;
  * **已經畫過完整版的列不因為開始捲動而降回輕量版**(2026-12-17,BL-011)。
+ * **慢速捲動(這一次重畫只換進一兩列)新掛上的列直接畫完整版,不先輕量再補**(2026-12-18,BL-679;`RowScrollMountFullContext`,掛上時讀一次)——
+ * 輕量版是為了快速捲動時一次掛很多列掛得快;一次只換進一兩列時省不到什麼,停下後卻要把那一列再畫一次
+ *(鍵盤把格游標移出可視範圍,每按一下多一次重畫;慢慢捲一段,停下那一刻整段新列一起補)。
  * 修前整張表共用一個「捲動中」值:一開始捲,掛著的每一列裡的頭像 / 人員格都整棵卸載重掛成輕量版(圖片跟著重掛重載),停下再全部換回來 ——
  * 鍵盤把格游標移出可視範圍時,每按一下就是一次開始加一次結束(60 列的試算表範例實測:每按一下 114 筆節點增刪,真正換進來的只有一列)。
  * 這一層包在列元素快取裡面、每列每段一個:表層的值切換時只有它自己重跑(回同一個值,列的內容不動);連續捲動中沒有任何一層重跑。
@@ -2017,12 +2022,23 @@ function useStableList<T>(list: T[] | undefined): T[] | undefined {
 function RowScrollGate({ rowId, children }: { rowId: string; children: React.ReactNode }) {
   const scrolling = useTableIsScrolling()
   const openCardRowId = React.useContext(RowScrollOpenCardContext)
-  const [everIdle, setEverIdle] = React.useState(!scrolling)
+  const mountFull = React.useContext(RowScrollMountFullContext)
+  const [everIdle, setEverIdle] = React.useState(() => !scrolling || mountFull.current)
   if (!scrolling && !everIdle) setEverIdle(true)
   return <TableScrollProvider isScrolling={scrolling && (!everIdle || openCardRowId === rowId)}>{children}</TableScrollProvider>
 }
 /** 捲動期間名片開著的那一列(列 id;沒有就是 null)。值由表格在「捲動中」翻面的那一次 render 讀一次;捲動途中又有名片打開就換成那一列,停捲時清掉。 */
 const RowScrollOpenCardContext = React.createContext<string | null>(null)
+/**
+ * 「這一次重畫新掛上的列直接畫完整版嗎」(慢速捲動 = 是)。值放在身分固定的物件裡、只在列掛上的那一刻讀一次(RowScrollGate 的初始狀態):
+ * 表格每次重畫寫它,不讓任何已經掛著的列跟著重跑。
+ */
+const RowScrollMountFullContext = React.createContext<{ current: boolean }>({ current: false })
+/**
+ * 「慢速捲動」的門檻:一次重畫換進來的列數不超過這個數,新列就直接畫完整版(BL-679 規格原文「一次只換進一兩列」)。
+ * 60Hz、標準密度(列高約 36px)下,每幀換進 2 列約是每秒 4300px;滑鼠滾輪一格、快速甩動觸控板、拖捲軸都超過它,照舊先畫輕量版。
+ */
+const SLOW_SCROLL_MAX_ENTERING_ROWS = 2
 /** 名片開著的頭像(Avatar 的 hoverCard 外層把 `data-state` 掛在頭像根節點,`data-avatar-size` 在它的下一層;人員格也走它)。輕量版拿掉的就是這一層,見 avatar.tsx「DataTable scrolling 期間跳 HoverCard wrapper」。 */
 const OPEN_NAME_CARD_TRIGGER = '[data-state="open"] > [data-avatar-size]'
 
@@ -3130,11 +3146,15 @@ function DataTableInner<TData extends RowData>(
   // 整個表身 125 → 44(main 30)、釘選欄露白幀 40 → 24;24 列沒有更好(41 / 46 / 23),30 列長工合計 386ms(20 列 113ms)。
   // 反向那一側維持不動:試過縮成 4 列的三個變體都沒有效果(中央區 92 / 101 / 92,與不改的 86–112 相同)。
   const SCROLL_LEAD_ROW_BUFFER = 20
+  // 停止捲動判定(ms):照 AG 37 `SCROLL_END_TIMEOUT` 150(出處見下方 virtualizer 的註解)。虛擬化器的 isScrollingResetDelay 與「先不畫」最久留多久用同一個數
+  const SCROLL_END_MS = 150
+  // 「落地時整批在畫面外就先不畫」的捲動速率看最近多久的淨位移(ms):約 6 個畫面更新,蓋得過相鄰兩筆的抖動、又跟得上減速(見 lib/scroll-outrun.ts `scrollRatePxPerMs`)
+  const REDRAW_HOLD_RATE_WINDOW_MS = 100
   const SHELL_BEHIND_ENTER = 2
   const SHELL_BEHIND_EXIT = 0.5
   const shellRef = React.useRef({
     lastOffset: null as number | null, renderOffset: null as number | null, committedRenderOffset: null as number | null, committedRenderStart: 0, lastRows: null as unknown, renderStart: 0, lastCommitAt: 0, commitCost: 0, pendingBehind: 0, behind: 0, offsetChanged: false, slow: false, scrollCommit: false, aheadRows: 0, scrolling: false,
-    promoted: 0, newFull: 0, costPerRow: 3, costPeak: 0, fixedCost: 2, overscan: 5, promoteLeft: 0, budgetRows: 64, budgeted: false, ahead: false, hasShell: false, wasScrolling: false, aheadDir: 1, lead: 0, trail: 0, outrun: false, outrunNext: false, outran: 0,
+    promoted: 0, newFull: 0, costPerRow: 3, costPeak: 0, fixedCost: 2, overscan: 5, promoteLeft: 0, budgetRows: 64, budgeted: false, ahead: false, hasShell: false, wasScrolling: false, aheadDir: 1, lead: 0, trail: 0, outrun: false, outrunNext: false, outran: 0, holdOk: false, settle: false, rowPx: 40, visibleRows: 1, redrawRowPrev: null as number | null, redrawRowLast: null as number | null, held: 0, holds: 0,
     decided: new Map<string, boolean>(), full: new Set<string>(), fullNow: new Set<string>(), prevShells: new Set<string>(), shellsNow: new Set<string>(), raf: 0,
     needsHeightSync: false, viewportTop: 0, viewportBottom: 0,
   })
@@ -3142,6 +3162,8 @@ function DataTableInner<TData extends RowData>(
   // 虛擬化器實例(useVirtualizer 每次 render 回同一個實例):render 開始時要讀它當下的 isScrolling,實例在下面才建,先用 ref 拿上一輪的
   // (上方密度觀察者也經它拿實例,在切密度那一刻記視窗頂端錨點;BL-180)
   const virtualizerRef = React.useRef<Virtualizer<HTMLDivElement, Element> | null>(null)
+  // 「先不畫」的狀態(observeRowOffset 寫);宣告在這裡是因為下面 render 記「這一次的列是照哪個位置算的」、補殼的下一拍都要讀「是不是正在先不畫」
+  const redrawHoldRef = React.useRef({ recent: [] as ScrollPositionSample[], cadence: null as number | null, held: null as number | null, heldSince: 0, seq: 0, tickSeq: -1, raf: 0, passNext: false })
   {
     const S = shellRef.current
     const now = typeof performance !== 'undefined' ? performance.now() : 0
@@ -3169,6 +3191,10 @@ function DataTableInner<TData extends RowData>(
     // (上面兩組數字是門檻還是 120 時量的;2026-09-12 改 60(見 SHELL_ENGAGE_VIEWPORT_MS),2026-09-16 起列殼整個停用(SHELL_ENGAGE_DISABLED)。)
     const visibleRowCount = Math.max(1, Math.ceil(viewportHeight / Math.max(1, resolvedEstimate)))
     const viewportDrawMs = visibleRowCount * S.costPerRow + S.fixedCost
+    // 「這一次重畫落地時整批在畫面外就先不畫」(observeRowOffset)要用的量:能不能先不畫(拖曳列時每一列都是落點,不能不畫)、列高估計、可視列數
+    S.holdOk = useVirtual && activeDragId == null
+    S.rowPx = Math.max(1, resolvedEstimate)
+    S.visibleRows = visibleRowCount
     // ── 預掛緩衝:機器付得起多少就給多少(2026-09-12)──
     //
     // 為什麼要動它:TanStack 的 `defaultRangeExtractor` 只渲染 `[start−overscan, end+overscan]`
@@ -3210,7 +3236,8 @@ function DataTableInner<TData extends RowData>(
     // 緊急跳轉看「上一次 render 開始」到現在的位移 —— 含上一次 commit 自己花掉的時間。R17 看的是 commit 結束後的位移,慢機器
     // 每次 commit 一結束下一次 render 就開始、中間位移很小,連續慢 commit 永遠觸發不了,整片白到瀏覽器偶然讓出時間為止(6× 節流 1.1s)。
     const renderOffsetPrev = S.committedRenderOffset
-    S.renderOffset = offsetNow
+    // 這一次掛著的列是照哪個位置算的:正在先不畫時列範圍沒變,不是捲動盒當下的位置(lib `drawnRowsOffsetPx`;記成當下的位置,下一筆就被判成「畫面上還有列」而放掉)
+    S.renderOffset = drawnRowsOffsetPx(offsetNow, redrawHoldRef.current.held != null, virtualizerRef.current?.scrollOffset)
     S.ahead = useVirtual && activeDragId == null && cannotDrawViewport && renderOffsetPrev != null && Math.abs(offsetNow - renderOffsetPrev) >= jumpThreshold
     // 只有「這次 commit 是捲動造成的」或「上一輪還有殼要補」才算捲動 commit;初次載入、換頁、靜止時的資料變動一律照舊全畫
     // (Codex R9 反例:第一版把配額套到新列,初次載入 15 列只畫 2 列)。
@@ -3336,11 +3363,17 @@ function DataTableInner<TData extends RowData>(
   // 多掛只讓每一次重畫更長。這個狀態一變(進入 / 退出 / 停捲),範圍要當場重算 —— 所以它是這個函式的依賴,不是只從 ref 讀
   // (TanStack 只在可視範圍、overscan 或這個函式換了的時候重算;只從 ref 讀,停下來之後反向那一側會一直空著)。
   // `S.lead` / `S.trail` 記這一次實際套用的列數,`data-shell-state` 的 lead / trail 欄位讀它(回報的與套用的是同一個數,M37)。
+  // **先不畫之後判定停住才交出去的那一次**(`settleNow`;observeRowOffset)只畫可視範圍加捲動方向 `SLOW_SCROLL_MAX_ENTERING_ROWS` 列、反向不掛:
+  // 這時表身沒有任何掛著的列(先不畫的前提 2),先讓看得到的列到位;其餘緩衝等虛擬化器的停捲回報(最久 150ms 後)那一次補。
+  // 捲動方向留的那幾列是給「判定停住之後還在慢慢移」的尾段(慣性尾端隔幾個畫面更新才動一點):那種移動照定義就是慢速捲動(一次換進一兩列),
+  // 留到這個列數,下一次重畫落地前邊緣不會露白;移得更快的話新位置會接連進來,走一般那條路。
+  // 量到的差別(停住那一次照常掛 10 列 / 只畫可視範圍加這幾列)在證據檔 4-11。跟 outrunNow 一樣是這個函式的依賴(狀態一變範圍要當場重算)。
   const outrunNow = shellRef.current.outrunNext
+  const settleNow = shellRef.current.settle
   const laneRangeExtractor = React.useMemo(() => (range: { startIndex: number; endIndex: number; overscan: number; count: number }) => {
     const S = shellRef.current
-    const lead = !S.scrolling || outrunNow ? range.overscan : Math.max(range.overscan, SCROLL_LEAD_ROW_BUFFER)
-    const trail = S.scrolling && outrunNow ? 0 : range.overscan
+    const lead = settleNow ? Math.min(range.overscan, SLOW_SCROLL_MAX_ENTERING_ROWS) : !S.scrolling || outrunNow ? range.overscan : Math.max(range.overscan, SCROLL_LEAD_ROW_BUFFER)
+    const trail = settleNow || (S.scrolling && outrunNow) ? 0 : range.overscan
     S.lead = lead; S.trail = trail
     const from = Math.max(0, range.startIndex - (S.aheadDir < 0 ? lead : trail))
     const to = Math.min(range.count - 1, range.endIndex + (S.aheadDir >= 0 ? lead : trail))
@@ -3350,7 +3383,7 @@ function DataTableInner<TData extends RowData>(
     for (let i = from; i <= to; i++) out.push(i)
     for (const i of editingRowIndexes) if (i > to && i < range.count) out.push(i)
     return out
-  }, [editingRowIndexes, outrunNow])
+  }, [editingRowIndexes, outrunNow, settleNow])
   React.useLayoutEffect(() => {
     const S = shellRef.current
     const cost = (typeof performance !== 'undefined' ? performance.now() : 0) - S.renderStart
@@ -3371,6 +3404,10 @@ function DataTableInner<TData extends RowData>(
     // 「便宜的預算 commit → 退出 → 一次全畫的長 commit → 進入」之間震盪(多代理審查 P1;退出後的補殼另有 4 幀預算,見 draining)。
     if (S.scrollCommit) {
       S.commitCost = S.commitCost > 0 ? 0.6 * S.commitCost + 0.4 * cost : cost
+      // 每列重畫時間的實測(observeRowOffset「落地時整批在畫面外就先不畫」用)= 這一次的時間 ÷ 新畫的列數;只收新畫了至少半個可視窗的那幾次 —— 只換一兩列的重畫固定成本佔大半。
+      // 留最近兩次,用的時候取小者、再乘上那一次要畫的列數(lib/scroll-outrun.ts `recentRedrawMs` / `redrawMsForRows`;各次新畫的列數不同,不折算會拿半窗的時間當整窗)。
+      // 「停住才交出去、只畫可視範圍」的那一次(S.settle)不收:它不掛緩衝,比照常的重畫短,收了會把預估拉低。
+      if (S.lastOffset != null && !S.settle && painted >= Math.ceil(S.visibleRows / 2)) { S.redrawRowPrev = S.redrawRowLast; S.redrawRowLast = cost / painted }
       // 只拿「scrollTop 真的變了」的 render 當樣本:rAF 補殼 tick 常讀到還沒更新的 scrollTop(位移 0),會把平滑值拖到退出。
       // 單次樣本 > 1 就立刻進入(位移超過緩衝 = 這一段確實白了),退出看平滑值 < 0.5。
       if (S.offsetChanged) {
@@ -3411,9 +3448,82 @@ function DataTableInner<TData extends RowData>(
     if (upgraded) S.needsHeightSync = true
     S.full = S.fullNow
     S.prevShells = S.shellsNow
-    if (S.hasShell && !S.raf) S.raf = requestAnimationFrame(() => { S.raf = 0; bumpShellTick() })
+    // 正在先不畫時不排、排了也不跑補殼的下一拍:掛著的列整批在畫面外(先不畫的前提),補了沒人看得到,還要把整個表格元件重跑一次;交出位置的那一次提交會再排
+    if (S.hasShell && !S.raf && redrawHoldRef.current.held == null) S.raf = requestAnimationFrame(() => { S.raf = 0; if (redrawHoldRef.current.held == null) bumpShellTick() })
   })
   React.useEffect(() => () => { if (shellRef.current.raf) cancelAnimationFrame(shellRef.current.raf) }, [])
+
+  // **這一次重畫落地時整批已在畫面外,就先不畫**(2026-12-19,BL-709;data-table-scroll-performance.spec.md「重畫落地時整批在畫面外就先不畫」;判定 lib/scroll-outrun.ts `redrawLandsOffscreen`)。
+  // 做法:虛擬化器收捲動位置的那一步(`observeElementOffset`)包一層。判定成立時這一筆位置先留著、不交給虛擬化器 —— 虛擬化器不知道位置變了,
+  // 就不會算新的列範圍、不會叫 React 重畫(與「主執行緒忙、瀏覽器把幾筆捲動事件併成一筆」對虛擬化器是同一件事)。
+  // 判定的前提之一是畫面上已經沒有掛著的列,所以這段時間畫面上是骨架底(`[data-row-shell-band]`),跟「畫了但落地時已被捲過去」看到的一樣,只是主執行緒沒被佔住。
+  // 交出去的時機(任一):(1) 新的一筆位置判定不成立(慢下來了、或連續先不畫太久該放一次)→ 當場交這一筆;
+  // (2) 一段時間沒有收到新位置(`redrawHoldQuietMs`:這一段捲動裡位置回報最短間隔的 1.5 倍,連續手勢約兩個畫面更新)→ 交留著的那一筆,
+  //     而且那一次重畫只畫可視範圍加捲動方向 SLOW_SCROLL_MAX_ENTERING_ROWS 列、反向不掛(`S.settle`;照常的緩衝等下一次重畫補)—— 停下來之後先讓看得到的列到位;
+  // (3) 虛擬化器自己的停捲回報(最後一筆捲動事件後 150ms,isScrolling = false)→ 一律交。所以留著的位置最晚 150ms 一定交出去。
+  // 不留的情況:拖曳列中、沒開虛擬捲動(`S.holdOk`)、還沒量過重畫時間、虛擬化器自己剛寫過捲動位置(`passNext`:捲到某一列、列高補償、
+  // 換密度的換算 —— 它在等那一筆位置讀回)。
+  // 為什麼不在列範圍函式(laneRangeExtractor)裡回上一次的範圍:那樣 React 還是每一筆捲動事件把整個表格元件重跑一次(列元素雖然命中快取),
+  // 降速 8 倍時一次約 200ms(同機實測:只多 5 列的那一次重畫 192–286ms),比不畫省不了多少。
+  const observeRowOffset = React.useCallback((instance: Virtualizer<HTMLDivElement, Element>, cb: (offset: number, isScrolling: boolean) => void) => {
+    const H = redrawHoldRef.current
+    // 位置的時間 = 這一個畫面更新的時間,不是處理當下的時間(lib `positionSampleTimeMs`:主執行緒被佔住時兩者差到幾百 ms,速率會算錯);停住判定與連續留多久用同一個鐘
+    const clock = () => positionSampleTimeMs(typeof document !== 'undefined' ? document.timeline?.currentTime : null, typeof performance !== 'undefined' ? performance.now() : 0)
+    const tick = () => {
+      H.raf = 0
+      if (H.held == null) return
+      // 停住了 = 上一個畫面更新之後沒有再收到新位置(序號沒變),而且夠久沒有新位置 → 交出去;還沒 → 下一個畫面更新再看。
+      // 兩個條件都要:鐘讀不到畫面更新的時間、退回處理當下的時間時,機器慢的話「收到位置」到「同一個畫面更新的這個回呼」之間就可能超過那段時間
+      // (降速 6 倍實測:留不住,整段照畫);鐘是畫面更新的時間時,同一個畫面更新內時間差是 0,序號那一條不會擋到。
+      const lastAt = H.recent.length > 0 ? H.recent[H.recent.length - 1].atMs : 0
+      if (H.tickSeq !== H.seq || clock() - lastAt < redrawHoldQuietMs(H.cadence, SCROLL_END_MS)) { H.tickSeq = H.seq; H.raf = requestAnimationFrame(tick); return }
+      const offset = H.held
+      H.held = null
+      // 停住才交出去:這一次只畫可視範圍加捲動方向那幾列(laneRangeExtractor 的 settleNow)
+      shellRef.current.settle = true
+      cb(offset, true)
+    }
+    const stop = observeElementOffset(instance, (offset, isScrolling) => {
+      const S = shellRef.current
+      const now = clock()
+      // 最近幾筆位置回報(只記位置有變的;速率看最近 REDRAW_HOLD_RATE_WINDOW_MS 的淨位移)與這一段捲動裡回報的最短間隔;停捲後都重來
+      const last = H.recent.length > 0 ? H.recent[H.recent.length - 1] : null
+      const here = { atMs: now, offsetPx: offset }
+      const ratePxPerMs = scrollRatePxPerMs(H.recent, here, REDRAW_HOLD_RATE_WINDOW_MS)
+      if (last == null || last.offsetPx !== offset) {
+        if (last != null && now > last.atMs) H.cadence = H.cadence == null ? now - last.atMs : Math.min(H.cadence, now - last.atMs)
+        H.recent.push(here)
+        while (H.recent.length > 2 && now - H.recent[1].atMs > REDRAW_HOLD_RATE_WINDOW_MS) H.recent.shift()
+      }
+      if (!isScrolling) { H.cadence = null; H.recent = [] }
+      const pass = H.passNext
+      H.passNext = false
+      const viewportPx = scrollGeomRef.current.height
+      const jumpPx = Math.abs(offset - (S.committedRenderOffset ?? offset))
+      // 這一次如果重畫,捲動方向那一側會掛多少:跟 render 用同一個判定(nextScrollOutrun)、同一組列數(laneRangeExtractor)
+      const outrun = nextScrollOutrun(S.outrun, { scrolling: true, movedPx: jumpPx, viewportPx, leadPx: SCROLL_LEAD_ROW_BUFFER * S.rowPx })
+      const leadPx = (outrun ? S.overscan : Math.max(S.overscan, SCROLL_LEAD_ROW_BUFFER)) * S.rowPx
+      const sample = {
+        scrolling: isScrolling && !pass && S.holdOk,
+        ratePxPerMs, jumpPx, viewportPx, leadPx,
+        mountedPx: Math.max(S.lead, S.trail) * S.rowPx,
+        redrawMs: redrawMsForRows(recentRedrawMs(S.redrawRowPrev, S.redrawRowLast), (viewportPx + leadPx) / S.rowPx),
+        heldMs: H.held == null ? 0 : now - H.heldSince,
+      }
+      const hold = redrawLandsOffscreen(sample)
+      if (!hold) { H.held = null; S.settle = false; cb(offset, isScrolling); return }
+      if (H.held == null) { H.heldSince = now; S.holds += 1 }
+      S.held += 1
+      H.held = offset
+      H.seq += 1
+      if (!H.raf) H.raf = requestAnimationFrame(tick)
+    })
+    return () => {
+      stop?.()
+      if (H.raf) cancelAnimationFrame(H.raf)
+      H.raf = 0; H.held = null
+    }
+  }, [])
 
   // 2026-12-14 起照 AG Grid 37.0.0:列緩衝總數 = 可視範圍上下各 10 列(`rowBuffer` 預設 10,
   // https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/entities/gridOptions.ts#L1047-L1049、
@@ -3428,19 +3538,22 @@ function DataTableInner<TData extends RowData>(
     estimateSize: () => resolvedEstimate,
     overscan: shellRef.current.overscan,
     enabled: useVirtual, rangeExtractor: laneRangeExtractor,
+    observeElementOffset: observeRowOffset,
     // 表頭在捲動盒裡黏頂(照 AG 37):捲到某一列(scrollToIndex,格游標 / focusCell)時,可視窗下緣要扣掉被表頭佔去的那一段,
     // 否則往下對齊的列會停在可視窗下緣再往下一個表頭高(看不到)。只影響「捲到某一列」的對齊,不影響掛哪些列。
     scrollPaddingEnd: agHeaderH,
     // 預設寫法(react-virtual 的 elementScroll)不變,只多記一件事:這一筆是不是列高補償(帶數字的 adjustments)—— 密度觀察者用(BL-181,見 compensatedSinceScrollRef)
     scrollToFn: (offset, options, instance) => {
       if (options.adjustments !== undefined) compensatedSinceScrollRef.current = true
+      // 虛擬化器自己寫捲動位置:接下來那一筆位置回報一定交給它(見 observeRowOffset)
+      redrawHoldRef.current.passNext = true
       elementScroll(offset, options, instance)
     },
     // 2026-05-14 P3 perf tune(per codex+Layer A 共識,user 拍板「全部做完」+
     // CPU-throttle-reproducible verify infra):150ms → 250ms 減少 scroll
     // start/end flip 次數 → TableScrollContext 重 cascade visible rich cell
     // tree 機會降低。對齊 TanStack Virtual `isScrollingResetDelay` API。
-    isScrollingResetDelay: 150, // 照 AG 37 `SCROLL_END_TIMEOUT` 150(出處見上方 virtualizer 的註解)
+    isScrollingResetDelay: SCROLL_END_MS,
     // **`useFlushSync: false`(2026-12-14 單盒結構上重量後改;規格核對 B-9)**:捲動事件只記位置,重畫交給 React 排程(同 AG 37
     // 捲動事件不提交、rAF 裡才畫,data-table-scroll-performance.spec.md「照搬 AG Grid 參數的前提」排程列)。同機交錯兩輪、各 n=3,
     // CI 參數 `data-table-fast-scroll.mjs --mode=pinned --tick-ms=64 --trace`,負載 4–12(數字原文在待辦 BL-011 evidence):
@@ -3513,6 +3626,21 @@ function DataTableInner<TData extends RowData>(
   // 一次 render 只取一次 virtual items(預排隊 / 列高同步 / 三區 render 共用同一份快照;Codex R20 A3)
   // 非虛擬模式回模組層常數,不寫 `[]`:字面值每次 render 都是新身分,會讓拿它當相依的 effect 每次 render 都跑。
   const rowVirtualItems = useVirtual ? virtualizer.getVirtualItems() : EMPTY_VIRTUAL_ITEMS
+  // 這一次重畫換進來幾列(跟上一次掛著的範圍比):不超過門檻 = 慢速捲動,新掛上的列直接畫完整版(RowScrollGate 掛上時讀;2026-12-18 BL-679)。
+  // 以 virtual items 的身分記「算過了」:同一份範圍重跑(StrictMode 的第二次 render、與捲動無關的重畫)不重算,免得第二次看到 0 列換進來。
+  const rowMountFullRef = React.useRef(true)
+  const mountedRangeRef = React.useRef<{ items: unknown; indexes: Set<number> }>({ items: null, indexes: new Set() })
+  if (mountedRangeRef.current.items !== rowVirtualItems) {
+    const before = mountedRangeRef.current.indexes
+    const indexes = new Set<number>()
+    let entering = 0
+    for (const item of rowVirtualItems) { indexes.add(item.index); if (!before.has(item.index)) entering += 1 }
+    // 閘用開關(scripts/gates/browser/data-table-scroll-cost.mjs S1 對照組三;同 `__dtRowRenderStats` 其他欄位,正常執行沒有這個物件):
+    // 設了 = 慢速捲動也先畫輕量版(= 拿掉這條規則),用來證明那條檢查在規則被拿掉時會紅。
+    const liteOnSlow = typeof window !== 'undefined' && (window as unknown as { __dtRowRenderStats?: { liteOnSlowScroll?: boolean } }).__dtRowRenderStats?.liteOnSlowScroll === true
+    rowMountFullRef.current = !liteOnSlow && entering <= SLOW_SCROLL_MAX_ENTERING_ROWS
+    mountedRangeRef.current = { items: rowVirtualItems, indexes }
+  }
   // 列殼預排隊(每次 render;要在 virtualizer 建好之後、renderBodyRows 之前):把這次會掛的列裡「還不是真列」的,
   /**
    * 指標底下那一列的 id(2026-09-11;user:「游標明明到了,table row 的反應卻要等好一陣子」)。
@@ -3758,7 +3886,7 @@ function DataTableInner<TData extends RowData>(
 
   /**
    * 捲動結構(單盒結構,照 AG Grid 37.0.0;data-table.spec.md「三、三區域架構」):表身與表頭在**同一個**原生捲動盒裡
-   * (`centerBodyRef`,`overflow:auto`、原生捲軸藏起來),直 / 橫都由瀏覽器(合成器)捲整盒;表頭黏頂、釘選 lane 每列各自 sticky,
+   * (`centerBodyRef`,`overflow:auto`、原生捲軸藏起來),直 / 橫都由瀏覽器(合成器)捲整盒;表頭黏頂、左右釘選各一整塊面板 sticky,
    * 所以三區與表頭恆在同一個捲動位移上,沒有任何 JS 同步捲動。使用者看得到的兩條捲軸是原生代理捲動元素(`hProxyRef` / `vProxyRef`,
    * AG `fakeHScrollComp` / `fakeVScrollComp`),捲動盒動了代理跟上、代理被拖了寫回捲動盒 —— 同 AG
    * `gridBodyScrollFeature.ts`(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L320-L338)。
@@ -3818,7 +3946,7 @@ function DataTableInner<TData extends RowData>(
     for (const t of ['pointerup', 'pointercancel', 'pointermove'] as const) window.addEventListener(t, release, true)
   }
   /**
-   * 橫向位置的寫入口(單盒結構,照 AG Grid 37.0.0):捲動盒本身原生橫捲(`overflow:auto`),表頭在盒裡黏頂、釘選 lane 每列各自
+   * 橫向位置的寫入口(單盒結構,照 AG Grid 37.0.0):捲動盒本身原生橫捲(`overflow:auto`),表頭在盒裡黏頂、左右釘選面板各自
    * `position:sticky`,所以橫捲只要寫捲動盒;代理捲軸跟上。鍵盤 ←/→、格游標、代理拖曳都走這一支。
    */
   const applyScrollX = React.useCallback((raw: number) => {
@@ -4071,7 +4199,7 @@ function DataTableInner<TData extends RowData>(
   // 開始捲動那一刻名片開著的那一列(見 RowScrollGate):在「捲動中」翻面的那一次 render 讀一次 —— 這時畫面還是捲動前那一版,名片開著的頭像還在
   const scrollOpenCardRef = React.useRef<{ scrolling: boolean; rowId: string | null }>({ scrolling: false, rowId: null })
   if (scrollOpenCardRef.current.scrolling !== actionsScrollingNow) {
-    const openCardRow = actionsScrollingNow ? rowsContainerRef.current?.querySelector(OPEN_NAME_CARD_TRIGGER)?.closest('[data-datatable-rows] > [role="presentation"]') : null
+    const openCardRow = actionsScrollingNow ? rowsContainerRef.current?.querySelector(OPEN_NAME_CARD_TRIGGER)?.closest('[data-datatable-rows] > [data-datatable-panel] > [role="presentation"]') : null
     scrollOpenCardRef.current = { scrolling: actionsScrollingNow, rowId: rows[Number(openCardRow?.getAttribute('data-index') ?? NaN)]?.id ?? null }
   }
   // 捲動途中才打開的名片:滑到頭像後、名片的開啟延遲還沒到就開始慢慢捲(留著完整版的列,名片外層與它的計時都還在),
@@ -4083,7 +4211,7 @@ function DataTableInner<TData extends RowData>(
     if (!actionsScrollingNow || !box) return
     let found = false
     const check = (sync: boolean) => {
-      const openCardRow = box.querySelector(OPEN_NAME_CARD_TRIGGER)?.closest('[data-datatable-rows] > [role="presentation"]')
+      const openCardRow = box.querySelector(OPEN_NAME_CARD_TRIGGER)?.closest('[data-datatable-rows] > [data-datatable-panel] > [role="presentation"]')
       const id = rowsRef.current[Number(openCardRow?.getAttribute('data-index') ?? NaN)]?.id
       if (id == null) return
       found = true
@@ -4217,8 +4345,9 @@ function DataTableInner<TData extends RowData>(
       if (prev.size) setSharedRowHeights(new Map())
       return
     }
-    // 單盒結構:同一列的三條 lane 在同一個列元素裡,各 lane 的列元素以 data-row-index 歸組取最高(AG autoHeight 同一件事:
-    // 量每一格、列高取最高的那格)。查的範圍是列容器(renderLaneBody 的 rowsContainerRef)。
+    // 單盒結構:同一列在左 / 中 / 右三個面板各有一個列元素,以 data-row-index 歸組取最高(AG autoHeight 同一件事:
+    // 量每一格、列高取最高的那格)。查的範圍是列容器(renderLaneBody 的 rowsContainerRef)。三個面板各自排版,同一列等高只靠這裡
+    // 寫回的 min-height(2026-12-18 BL-673 起不再有「同一列三區包在一個 flex 外層」可以互相撐高)。
     const container = rowsContainerRef.current
     if (!container) {
       if (prev.size) setSharedRowHeights(new Map())
@@ -4691,7 +4820,7 @@ function DataTableInner<TData extends RowData>(
   })
   const inFirstLineSlot = (node: React.ReactNode) => <span className={FIRST_LINE_SLOT}>{node}</span>
   // rowMiddle = 這一列實際置不置中(呼叫端 renderRowFresh 由 rowVerticalAlign 算一次傳進來;格子不另推導)
-  const cellEl = (cell: ReturnType<typeof rows[number]['getVisibleCells']>[number], isLastInRegionCell: boolean, rowMiddle: boolean) => {
+  const cellEl = (cell: ReturnType<typeof rows[number]['getVisibleCells']>[number], isLastInRegionCell: boolean, rowMiddle: boolean, siblingExpand: boolean) => {
     // L2 selection:__select__ 欄自訂 render
     // multi 模式 → Checkbox(可多選)
     // single 模式 → Radio(單選 visual,對齊 Material DataGrid / Polaris IndexTable canonical)
@@ -4934,9 +5063,9 @@ function DataTableInner<TData extends RowData>(
     // 2026-07-08 sibling-aware 佔位(WM root-cause 戰役):spec:382「同層 sibling 有 expandable
     // 時 leaf 也佔位」原本沒實作 — depth-0 leaf(無 children 的頂層列)拿不到 w-4+mr-2 佔位,
     // 與同層有 chevron 的列左緣錯位(PDF「chevron 空間」問題)。同層 = 同 parent 的 subRows;
-    // 頂層 = core rows。只在 isFirstContent 時計算,成本一列一次。
-    const siblingRows = cell.row.getParentRow?.()?.subRows ?? table.getCoreRowModel().rows
-    const siblingHasExpand = isFirstContent && siblingRows.some((r) => r.getCanExpand?.() ?? false)
+    // 頂層 = core rows。同層掃一次的結果由 rowEl 算好傳進來(siblingsCanExpand:每一層每一代算一次,同時是這一列的每列依賴 ——
+    // 同層別列多了 / 少了子列,這一列自己的資料沒變也要重畫;2026-12-18 BL-677)。
+    const siblingHasExpand = isFirstContent && siblingExpand
     const showNestedPrefix = isFirstContent && (depth > 0 || canExpand || siblingHasExpand)
     // Issue 9 cell error(2026-05-10):lookup `${rowId}:${colId}` in cellErrors map
     // editing cell 自動 clear visual error(per spec 「edit-clears-own-cell」)— consumer 走
@@ -5199,12 +5328,6 @@ function DataTableInner<TData extends RowData>(
       : visibleSelectedCount === selectableVisibleIds.length ? true
       : 'indeterminate'
 
-  // visibleIdToRow Map(shift-click 區間選 lookup,避免 O(n) `rows.find()`)
-  const visibleIdToRow = React.useMemo(
-    () => new Map(rows.map(r => [r.id, r])),
-    [rows]
-  )
-
   const toggleHeaderCheckbox = React.useCallback(() => {
     // header tri-state visible-scoped:全可見已選 → 取消可見;否則 → 選全可見。
     // include / all 兩模型由 applySelectIds 處理(all 模式 toggle 改寫 excluded)。
@@ -5212,8 +5335,13 @@ function DataTableInner<TData extends RowData>(
     setSelection(prev => applySelectIds(prev, selectableVisibleIds, willSelect))
   }, [headerCheckedState, selectableVisibleIds, setSelection])
 
+  // 產品的 isRowSelectable 也在事件當下經 ref 讀(2026-12-19):產品多半傳行內函式,列在 useCallback 的依賴裡 = 產品每重畫一次
+  // 這支就換身分,而它是列元素快取的全表依賴。畫面上「這一列能不能選」由 rowEl 的每列依賴比每一列的答案。
+  const isRowSelectableRef = React.useRef(isRowSelectable)
+  React.useLayoutEffect(() => { isRowSelectableRef.current = isRowSelectable })
   const toggleRow = React.useCallback((rowId: string, rowOriginal: TData, opts?: { shiftKey?: boolean }) => {
-    if (isRowSelectable && !isRowSelectable(rowOriginal)) return
+    const selectableNow = isRowSelectableRef.current
+    if (selectableNow && !selectableNow(rowOriginal)) return
     if (mode === 'single') {
       setSelection(isSelectedIdRef.current(rowId) ? { mode: 'include', ids: [] } : { mode: 'include', ids: [rowId] })
       anchorRowIdRef.current = rowId
@@ -5223,15 +5351,14 @@ function DataTableInner<TData extends RowData>(
     const anchor = anchorRowIdRef.current
     if (opts?.shiftKey && anchor && anchor !== rowId) {
       // 區間選:從 anchor 到 rowId(在 visible 順序內),全 toggle 成 willCheck 狀態
-      const visibleIds = rows.map(r => r.id)
-      const a = visibleIds.indexOf(anchor)
-      const b = visibleIds.indexOf(rowId)
+      // 列清單在事件當下經 ref 讀(2026-12-18 BL-677):它只在 Shift+點的那一下才用,不是 render 輸入;修前列在 useCallback 的依賴裡,
+      // 資料一換這支函式就換身分,它又是列元素快取的全表依賴 —— 送出一格編輯,整張表掛著的列全部重算。
+      const liveRows = rowsRef.current
+      const a = liveRows.findIndex(r => r.id === anchor)
+      const b = liveRows.findIndex(r => r.id === rowId)
       if (a !== -1 && b !== -1) {
         const [from, to] = a < b ? [a, b] : [b, a]
-        const rangeIds = visibleIds.slice(from, to + 1).filter(id => {
-          const row = visibleIdToRow.get(id)
-          return row && (!isRowSelectable || isRowSelectable(row.original))
-        })
+        const rangeIds = liveRows.slice(from, to + 1).filter(row => !selectableNow || selectableNow(row.original)).map(row => row.id)
         // Mail / GitHub 慣例:shift-click 把 range 全變「rowId 點擊後該變的狀態」
         const willCheck = !isSelectedIdRef.current(rowId)
         setSelection(prev => applySelectIds(prev, rangeIds, willCheck))
@@ -5242,7 +5369,7 @@ function DataTableInner<TData extends RowData>(
     const willCheck = !isSelectedIdRef.current(rowId)
     setSelection(prev => applySelectIds(prev, [rowId], willCheck))
     anchorRowIdRef.current = rowId
-  }, [isRowSelectable, mode, rows, visibleIdToRow, setSelection])
+  }, [mode, setSelection])
 
   // ── Cmd+A / Esc / Arrow keys 鍵盤 handler(table-level)──
   // code-quality-allow: long-function — single keyboard dispatch covering Cmd+A / Esc / Arrow / Space + selection state mutations,拆 sub-handler 會切散 keyboard mode coherence
@@ -5917,6 +6044,9 @@ function DataTableInner<TData extends RowData>(
   // 沒有任何一種狀態時回空字串(整張表只比一次 null,不逐欄跑)。事件當下才讀的(toggleRow 的選取、Shift+點格的範圍起點)經 ref 讀最新值。
   const cellStateColIds = [...leftIds, ...centerIds, ...rightIds]
   const rowCellStateKey = (rowId: string): string => {
+    // 量測用的對照組開關(scripts/gates/browser/data-table-scroll-cost.mjs R6「把每列依賴拿掉一項」):頁面在診斷物件上設了 dropCellStateDep 時
+    // 這一項恆為空字串 = 等於沒有這一項每列依賴(格游標 / 範圍變了,列不重畫)。只有那支閘會設;沒設時多一次全域屬性讀取。
+    if (typeof window !== 'undefined' && (window as unknown as { __dtRowRenderStats?: { dropCellStateDep?: boolean } }).__dtRowRenderStats?.dropCellStateDep) return ''
     const hasRange = spreadsheetMode && rangeCellIdSet.size > 0
     const hasCursor = spreadsheetMode && selectedCellId != null
     if (editingCellId == null && !hasCursor && !hasRange) return ''
@@ -5929,7 +6059,42 @@ function DataTableInner<TData extends RowData>(
     }
     return key
   }
-  const rowElCacheRef = React.useRef<Map<string, { deps: unknown[]; tick: number; el: React.ReactElement }>>(new Map())
+  // ── 這一列是不是「同一列」(2026-12-18,BL-677;判斷與理由住 lib/row-cache-key.ts)────────────────────────
+  // 資料陣列一換,表格引擎重建全部列物件;列元素快取若拿列物件的身分當鍵,只改一列也是整張表掛著的列全部重算。
+  // 改成比內容:列資料的身分(rowEl 每列依賴第 0 項 row.original)+ 第一層欄位值(下方 sameRowData,防就地改欄位)+ 這一列在樹裡的位置與子孫
+  // (rowStructureKey)+ 同層有沒有可展開的列(siblingsCanExpand;第一個內容格的箭頭佔位讀它)。
+  // 每一代列模型(rows 換身分 = 資料 / 排序 / 篩選 / 展開 / 換頁變了)每列算一次簽章;跟上一代同一列的簽章相同就沿用同一個代號,每列依賴比的是代號。
+  // 只留這一代與上一代:沒掛著的列本來就沒有元素可沿用(下方 prune)。平面表的列(最上層、沒有子列)代號 = 負的序位,不進這張表。
+  const rowStructureRef = React.useRef<{ rows: unknown; cur: Map<string, { sig: number | unknown[]; token: number }>; prev: Map<string, { sig: number | unknown[]; token: number }>; next: number }>({ rows: null, cur: new Map(), prev: new Map(), next: 0 })
+  const rowStructureKey = (row: typeof rows[number]): number => {
+    const S = rowStructureRef.current
+    if (S.rows !== rows) { S.rows = rows; S.prev = S.cur; S.cur = new Map() }
+    const known = S.cur.get(row.id)
+    if (known) return known.token
+    const sig = rowStructureSignature(row)
+    if (typeof sig === 'number') return -1 - sig
+    const before = S.prev.get(row.id)
+    const token = before && sameRowStructure(before.sig, sig) ? before.token : (S.next += 1)
+    S.cur.set(row.id, { sig, token })
+    return token
+  }
+  // 同一層(同一個父列底下;最上層 = 全部最上層的列)有沒有任何一列可以展開:每一層每一代算一次(修前每畫一次第一個內容格就掃一次同層,
+  // 一萬列的平面表每列掃一萬次)。產品的 getRowCanExpand 換身分(tableOptions 不比它的身分,lib/render-input-deps.ts)或全表依賴變了也重算。
+  const siblingExpandRef = React.useRef<{ rows: unknown; epoch: unknown; canExpandFn: unknown; byParent: Map<string, boolean> }>({ rows: null, epoch: null, canExpandFn: null, byParent: new Map() })
+  const siblingsCanExpand = (row: typeof rows[number]): boolean => {
+    const S = siblingExpandRef.current
+    const canExpandFn = tableOptions?.getRowCanExpand
+    if (S.rows !== rows || S.epoch !== rowRenderEpoch || S.canExpandFn !== canExpandFn) { S.rows = rows; S.epoch = rowRenderEpoch; S.canExpandFn = canExpandFn; S.byParent = new Map() }
+    const key = row.parentId ?? ''
+    let known = S.byParent.get(key)
+    if (known === undefined) {
+      const siblings = row.getParentRow?.()?.subRows ?? table.getCoreRowModel().rows
+      known = siblings.some((r) => r.getCanExpand?.() ?? false)
+      S.byParent.set(key, known)
+    }
+    return known
+  }
+  const rowElCacheRef = React.useRef<Map<string, { deps: unknown[]; tick: number; el: React.ReactElement; row: unknown; data: Record<string, unknown> | null }>>(new Map())
   const rowRenderTickRef = React.useRef(0)
   rowRenderTickRef.current += 1
   // 注意:不能拿整份表格狀態當依賴 —— 我們每次 render 都重組 state 物件(columnPinning 等),它永遠是新身分,
@@ -5944,18 +6109,17 @@ function DataTableInner<TData extends RowData>(
     // 都必須在這裡、或在該閘的「已證明穩定/已由 rowEl deps 覆蓋」白名單,否則閘紅(2026-09-08 I2 漏 resolvedWidths 的教訓)。
     // Codex R7(2026-09-08)補:tableStateForEpoch.sorting(consumer 可經 tableOptions.state 覆蓋本地 sorting)、tableOptions(enableSorting /
     // enableHiding / meta 等 table options 都從它來;TanStack 改 options 時 rows / cols / column 身分全不變,快取不會順便失效)、setSelection(只依 isControlled)。
-    rows, cellErrors, onCellCommit, columnSizingState, isResizingColumn, spreadsheetMode, size, bordered, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, toggleRow, getRowAriaLabel, isRowSelectable, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, rowHeight, tableStateForEpoch.sorting, tableOptionsEpoch, setSelection, enableMultiSort,
+    // 2026-12-18 BL-677:列清單(rows)不在這裡 —— 資料一換它就換身分,放這裡 = 送出一格編輯整張表掛著的列全部重算。
+    // 每一列自己的資料、位置與子孫由 rowEl 的每列依賴比(row.original / rowStructureKey / siblingsCanExpand,lib/row-cache-key.ts)。
+    cellErrors, onCellCommit, columnSizingState, isResizingColumn, spreadsheetMode, size, bordered, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, toggleRow, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, rowHeight, tableStateForEpoch.sorting, tableOptionsEpoch, setSelection, enableMultiSort,
     // 2026-11-27(HB2 包尾):F3 起列拖曳把手讀 tableLabels(labels prop → I18nProvider → 預設中文),換字時舊列要重畫
     tableLabels,
     // 2026-12-01 BL-159:整列置中(選取格、內容格、列尾操作、展開箭頭的對齊都讀它)
     middleAligned,
-    // 2026-12-04 BL-168 (9):逐列對齊的產品訊號(rowVerticalAlign 讀它;函式換了 = 宣告可能變了,列要重畫)
-    getRowHasExtraContent,
     // 2026-12-04 BL-084:子列有沒有把手(showDragHandle 讀它)
     enableSubRowDrag,
-    // 2026-12-06 BL-257 (a) / 2026-12-08 BL-316:這一列能不能搬、不能搬的原因(把手停用與 Tooltip 讀它;
-    // 產品的 getRowCanDrag / getRowDragDisabledReason 或 labels 換了 = 規則或字可能變了,列要重畫)
-    rowDragDisabledReasonOf,
+    // 2026-12-19:產品的逐列函式(isRowSelectable / getRowAriaLabel / getRowHasExtraContent / getRowCanDrag / getRowDragDisabledReason)
+    // 不在這裡 —— 產品多半傳行內函式,比身分 = 產品每重畫一次整張表掛著的列全部重算。rowEl 的每列依賴比每一列的答案。
   ]
   // 診斷(閘設 window.__dtRowRenderStats 才計):記 epoch 是被哪一個依賴換掉的
   const prevEpochDepsRef = React.useRef<unknown[] | null>(null)
@@ -6032,17 +6196,21 @@ function DataTableInner<TData extends RowData>(
 
     // code-quality-allow: long-function — virtualizer × sticky panel × drag listeners × hover delegation × per-row state 多 closure capture;拆會破壞 dnd-kit hooks 跟 row idx 的 stable binding
     const regionKey = isCenter ? 'c' : isRight ? 'r' : 'l'
-    // opts(照 AG 37 的 lane 結構):列的定位與量高在外層列元素(renderLaneBody),這裡只收「這一列在虛擬捲動裡」(indexAttr)、
+    // opts:列的定位與量高在各面板裡那一列的外層元素(renderLaneBody),這裡只收「這一列在虛擬捲動裡」(indexAttr)、
     // virtualizer 已知的列高(size,列殼沿用)與「此刻在視窗內」(visible,列殼補齊時可見優先)。
     const rowEl = (row: typeof rows[number], idx: number, opts?: { size?: number; visible?: boolean; isLast?: boolean; indexAttr?: boolean }) => {
       const isThisRowDraggingNow = enableRowDrag && activeDragId === row.id
       const rowDrop = dropIndicator?.type === 'row' && dropIndicator.id === row.id ? dropIndicator.side : null
       const cacheKey = `${regionKey}:${row.id}`
       const shell = decideShell(row.id, opts?.visible === true)
-      const deps: unknown[] = [row, idx, !!opts?.isLast, !!opts?.indexAttr, cols, regionWidth, sharedRowHeights.get(idx), rowDrop, isThisRowDraggingNow, activeDragId != null, rowRenderEpoch, shell, shell ? opts?.size : 0, row.id === radioTabStopId, enabled && isSelectedId(row.id), rowCellStateKey(row.id), row.getCanExpand(), row.getIsExpanded()]
+      const siblingExpand = siblingsCanExpand(row)
+      const deps: unknown[] = [row.original, idx, !!opts?.isLast, !!opts?.indexAttr, cols, regionWidth, sharedRowHeights.get(idx), rowDrop, isThisRowDraggingNow, activeDragId != null, rowRenderEpoch, shell, shell ? opts?.size : 0, row.id === radioTabStopId, enabled && isSelectedId(row.id), rowCellStateKey(row.id), rowStructureKey(row), siblingExpand, enabled && isRowSelectable != null && !isRowSelectable(row.original), enabled && getRowAriaLabel?.(row.original), getRowHasExtraContent?.(row.original) === true, enableRowDrag && ((row.depth ?? 0) === 0 || enableSubRowDrag) && isPrimaryRegion && rowDragDisabledReasonOf(row.id), row.getCanExpand(), row.getIsExpanded()]
       const hit = rowElCacheRef.current.get(cacheKey)
-      if (hit && hit.deps.length === deps.length && hit.deps.every((d, i) => Object.is(d, deps[i]))) {
+      const depsSame = hit != null && hit.deps.length === deps.length && hit.deps.every((d, i) => Object.is(d, deps[i]))
+      // 列物件換了(資料陣列換過)而列資料是同一個物件:再比第一層欄位值 —— 產品就地改欄位再傳新陣列時,這一列照樣重畫(lib/row-cache-key.ts)
+      if (hit && depsSame && (hit.row === row || sameRowData(hit.data, row.original))) {
         hit.tick = rowRenderTickRef.current
+        hit.row = row
         return hit.el
       }
       // 閘用的計數器(scripts/gates/browser/data-table-scroll-cost.mjs 設 window.__dtRowRenderStats 後才計;正常執行零成本)。
@@ -6051,11 +6219,13 @@ function DataTableInner<TData extends RowData>(
       if (stats) {
         stats.fresh += 1
         if (hit) deps.forEach((d, i) => { if (!Object.is(d, hit.deps[i])) stats.missIdx[i] = (stats.missIdx[i] ?? 0) + 1 })
+        // 每列依賴都沒變、只有第一層欄位值變了(就地改欄位)→ 記在第 0 項(列資料)
+        if (hit && depsSame) stats.missIdx[0] = (stats.missIdx[0] ?? 0) + 1
       }
-      const inner = shell ? renderShellRow(row, idx, opts) : renderRowFresh(row, idx, opts)
+      const inner = shell ? renderShellRow(row, idx, opts) : renderRowFresh(row, idx, opts, siblingExpand)
       // 虛擬捲動的列(indexAttr)外面包一層 RowScrollGate:畫過完整版的列不因為開始捲動而降回輕量版(見 RowScrollGate)
       const el = opts?.indexAttr ? <RowScrollGate key={row.id} rowId={row.id}>{inner}</RowScrollGate> : inner
-      rowElCacheRef.current.set(cacheKey, { deps, tick: rowRenderTickRef.current, el })
+      rowElCacheRef.current.set(cacheKey, { deps, tick: rowRenderTickRef.current, el, row, data: rowDataSnapshot(row.original) })
       return el
     }
     // 列殼(快速捲動時的佔位列;見 shellRef 段):跟真列同一個 wrapper 幾何(高度 / 分隔線 / 欄寬),格子裡只有一條 Skeleton。
@@ -6102,7 +6272,8 @@ function DataTableInner<TData extends RowData>(
         </div>
       )
     }
-    const renderRowFresh = (row: typeof rows[number], idx: number, opts?: { isLast?: boolean; indexAttr?: boolean }) => {
+    // siblingExpand = 同層有沒有可展開的列(rowEl 算、同時放進每列依賴;這裡只收結果,不自己掃同層 —— 畫出來的與依賴比的是同一個值)
+    const renderRowFresh = (row: typeof rows[number], idx: number, opts: { isLast?: boolean; indexAttr?: boolean } | undefined, siblingExpand: boolean) => {
       const showBorder = bordered !== false ? !opts?.isLast : true
       // 子列也各自掛 useDraggable/useDroppable;把手只看 showDragHandle(子列要 enableSubRowDrag),
       // 落點由 rowDropCollisionDetection 判:沒有 onRowMove = 只接受同一層,有 = 判斷回呼 + 結構(自己 / 子孫 / 原位)
@@ -6135,14 +6306,14 @@ function DataTableInner<TData extends RowData>(
         <div
           key={row.id}
           ref={(el) => {
-            // 虛擬捲動的量高(measureElement)在外層列元素上(renderLaneBody):被拖的列略過、拖曳中照常量其他列(BL-175,閘 I53 (d)(e))
+            // 虛擬捲動的量高(measureElement)在中面板那一列的外層元素上(renderLaneBody):被拖的列略過、拖曳中照常量其他列(BL-175,閘 I53 (d)(e))
             extra?.ref?.(el)
             // 焦點所在的列被移除後接力(BL-062;data-table-removal-focus.ts):React 18 在拆掉列的節點之前先解 ref(收到 null),
             // 那一刻鄰列都還在 —— 記下這一次掛上的節點,解開時交給接力(只是重畫的話節點還在文件裡,那邊會跳過)
             if (el) attachedRow = el
             else if (attachedRow) relayFocusFromDetachingRow(attachedRow, tableRef.current, () => !table.getCoreRowModel().rowsById[row.id])
           }}
-          // 虛擬捲動時中間那一列帶 data-index(「這是虛擬捲動的列」的既有標記,同 main);單盒結構 的量高另在外層列元素上(它也帶 data-index)
+          // 虛擬捲動時中間那一列帶 data-index(「這是虛擬捲動的列」的既有標記,同 main);單盒結構的定位與量高另在各面板裡那一列的外層元素上(它也帶 data-index;量高只有中面板那一份)
           data-index={isCenter && opts?.indexAttr ? idx : undefined}
           data-row-index={idx}
           data-sortable-row-id={enableRowDrag ? row.id : undefined}
@@ -6195,7 +6366,7 @@ function DataTableInner<TData extends RowData>(
           {dropIndicator?.type === 'row' && dropIndicator.id === row.id && dropIndicator.side === 'before' && (
             <div className={dropIndicatorRow.before} aria-hidden />
           )}
-          {getRegionCells(row, cols).map((cell, ci, arr) => cellEl(cell, isLastInRegion(ci, arr.length, isRight), rowMiddle))}
+          {getRegionCells(row, cols).map((cell, ci, arr) => cellEl(cell, isLastInRegion(ci, arr.length, isRight), rowMiddle, siblingExpand))}
           {isRight && hasRowActions && (
             // 操作鈕放進第一行槽(24px 鈕在一行字 + 2 框寬的盒裡置中、上下各溢出一點,不把列撐高);靠上 / 置中跟著整列。
             // 補字級 = 資料格同一份,盒高裡的「一行字」才不會取到別的行高(lg 修前取到 21 而不是 24)。
@@ -6248,8 +6419,8 @@ function DataTableInner<TData extends RowData>(
     const prune = () => {
       for (const [k, v] of rowElCacheRef.current) if (k.startsWith(regionKey + ':') && v.tick !== rowRenderTickRef.current) rowElCacheRef.current.delete(k)
     }
-    // ── 照 AG 37:每列一個外層列元素、裡面三條 lane(renderLaneBody);這裡只交出每一列這一區的列元素,
-    //    定位(絕對定位 + top)與量高(measureElement)在外層列元素上,所以這裡不帶 virtual 參數 ──
+    // ── 這裡只交出每一列這一區的列元素;定位(絕對定位 + top)與量高(measureElement)在各面板裡那一列的外層元素上
+    //    (renderLaneBody),所以這裡不帶 virtual 參數 ──
     if (!laneOut) return null
     if (useVirtual) {
       const S = shellRef.current
@@ -6260,28 +6431,35 @@ function DataTableInner<TData extends RowData>(
     prune()
     return null
   }
-  // ── 表身的列(單盒結構,照 AG Grid 37.0.0 的 DOM)──
-  // 每列一個外層列元素,裡面依序是左 / 中 / 右三條 lane(AG `rowComp.ts` 依序 append `ag-grid-pinned-left-cells`、`ag-grid-scrolling-cells`、
-  // `ag-grid-pinned-right-cells`:https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/row/rowComp.ts#L94-L108)。
+  // ── 表身的列(單盒結構;捲動盒、黏頂表頭、代理捲軸照 AG Grid 37.0.0,釘選改成每一側一整塊面板)──
+  // 列容器是橫向 flex,裡面依序是左 / 中 / 右三個面板;左右面板各自一整塊 `position:sticky`、z 3、不透明底,中面板 `flex:1 0 auto`、z 0。
+  // 每個面板裡,每列一個定位用的外層元素(絕對定位 + 行內 `top`),裡面是這一區的列元素。
+  // **與 AG 37 的差異(2026-12-18,BL-673)**:AG 是每列一個外層、裡面三段,左右兩段每列各自 sticky(`rowComp.ts` 依序 append
+  // `ag-grid-pinned-left-cells`、`ag-grid-scrolling-cells`、`ag-grid-pinned-right-cells`:
+  // https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/row/rowComp.ts#L94-L108;
+  // sticky 與底色 `_general.css#L345-L364`)。我們 2026-12-14 起照抄過那個形狀,每列左右各一個黏住的合成圖層(掛 50 列 = 100 個),
+  // 合成器先捲、該列還沒畫好就露出底:釘選欄上滾輪快捲釘選區閃白 22–27 張(三容器結構 0 張),捲動中主執行緒每幀要更新一百個圖層。
+  // 改成每側一整塊之後圖層 102 → 22,同機交錯 n=3 釘選區閃白 27 / 22 / 23 → 6 / 7 / 5 張、輸入延遲中位 66.7 → 54.8ms,
+  // 靜止畫面逐像素相同(governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-3;data-table.spec.md「與標竿的差異」)。
   // 列絕對定位(AG `.ag-row-position-absolute`,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/theming/core/css/_general.css#L389-L391)
   // + 行內 `top`:AG 預設寫 `translateY`,`suppressRowTransform` 時寫 `top`(ag-grid-community@37.0.0 dist/package/main.esm.mjs 第 39043–39052、41101 行);
   // 我們走 top,兩面量測(同機 n=3,釘選欄上滾輪)translateY 的中央區最長連續空白 313 / top 175ms、checkerboard 115 / 95 次(data-table.spec.md「與標竿的差異」捲動機制)。
-  // 左右 lane 每列各自 `position:sticky`、z 3、
-  // 不透明底,中間 lane `flex:1 0 auto`、z 0(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/theming/core/css/_general.css#L345-L364);
-  // 右 lane 的 sticky 位移 = 直捲軸寬(AG `updatePinnedColumnStickyOffsets`,ag-grid-community@37.0.0 dist/package/main.esm.mjs 第 13453–13462 行)。
-  // 列容器 `isolation:isolate`:捲動中的列(含 z 3 的釘選 lane)不會蓋過黏頂的表頭(同檔 #L134-L142)。
-  // 中間 lane 多留直捲軸寬:右 lane 讓過直捲軸之後,最後一個中間欄捲到底仍完整露出(AG 37 實測:中間 lane 寬 = 中間欄寬總和 + 直捲軸寬)。
-  // 未掛載區的骨架帶(本 DS 的既有行為,AG 沒有)同樣分三條 lane,左右 sticky,所以快速捲動時釘選欄與中間一樣有骨架而不是白。
-  // 列的 role 不變:每條 lane 裡是原本的列元素(role="row",同 main 三個面板各自的列),外層列元素是 presentation。
+  // 右面板的 sticky 位移 = 直捲軸寬(AG `updatePinnedColumnStickyOffsets`,ag-grid-community@37.0.0 dist/package/main.esm.mjs 第 13453–13462 行)。
+  // 列容器 `isolation:isolate`:捲動中的列(含 z 3 的釘選面板)不會蓋過黏頂的表頭(同檔 #L134-L142)。
+  // 中面板多留直捲軸寬:右面板讓過直捲軸之後,最後一個中間欄捲到底仍完整露出(AG 37 實測:中間那一段寬 = 中間欄寬總和 + 直捲軸寬)。
+  // 未掛載區的骨架帶(本 DS 的既有行為,AG 沒有)每個面板各畫自己那一區,釘選面板的不透明底就是骨架的底,所以快速捲動時釘選欄與中間一樣有骨架而不是白。
+  // 列的 role 不變:每個面板裡是原本的列元素(role="row",同 main 三個面板各自的列),定位用的外層元素是 presentation。
+  // 同一列在三個面板各自排版:等高靠 syncSharedRowHeights 寫回的 min-height(只有會長高的內容才量,同 main);整列滑過的底色靠
+  // data-row-index 對到同一列的三個列元素(markRow);虛擬捲動的量高只掛在中面板那一份。
   // **Tab 順序同 main**:兩個面板的結構裡 DOM 是「表頭 → 左區全部列 → 中間捲動區(停點)與中間全部列 → 右區全部列」,Tab 照這個順序走;
-  // 每列三條 lane 之後 DOM 變成逐列(列 5 勾選框 → 列 5 中間的控件 → 列 6 勾選框),捲動區停點又在所有列之後。
-  // 捲動盒裡按 Tab / Shift+Tab 時改照 main 的順序找下一站:表頭控件 → 左 lane 各列 → 捲動區停點 → 中 lane 各列 → 右 lane 各列
+  // 三個面板的 DOM 已經是「左區全部列 → 中間全部列 → 右區全部列」,只差捲動區停點在所有列之後(main 在左區與中間之間)。
+  // 捲動盒裡按 Tab / Shift+Tab 時照 main 的順序找下一站:表頭控件 → 左面板各列 → 捲動區停點 → 中面板各列 → 右面板各列
   //(判準同瀏覽器,`lib/focus-after-trigger.ts` tabbableOrder)。到頭(第一站往前、最後一站往後)先把焦點放到捲動盒 DOM 的同一頭,
   // 不攔預設動作,由瀏覽器從那裡往外走 —— 出口的鄰居與 main 相同。從表後面 Shift+Tab 進來時另見 onBodyFocusIn。
   // 子元件自己處理 Tab(defaultPrevented)時不攔;焦點不在這幾類停點上(例:浮層編輯器)也不攔。
   const bodyTabOrder = React.useCallback((box: HTMLElement, dom: HTMLElement[]) => {
     const lanes = (side: 'left' | 'center' | 'right') =>
-      [...box.querySelectorAll<HTMLElement>(`[data-datatable-rows] > [role="presentation"] > [data-datatable-panel="${side}"]`)].flatMap((lane) => tabbableOrder(lane))
+      [...box.querySelectorAll<HTMLElement>(`[data-datatable-rows] > [data-datatable-panel="${side}"]`)].flatMap((lane) => tabbableOrder(lane))
     const header = box.querySelector<HTMLElement>('.dtHeaderRowGroup')
     const stop = scrollStopRef.current
     return [...(header ? tabbableOrder(header) : []), ...lanes('left'), ...(stop && dom.includes(stop) ? [stop] : []), ...lanes('center'), ...lanes('right')]
@@ -6346,15 +6524,6 @@ function DataTableInner<TData extends RowData>(
     if (hasRight) renderBodyRows(rightCols, false, true, rightWidth, R)
     const list = useVirtual ? rowVirtualItems : rows.map((_, i) => ({ index: i, start: 0, size: 0 }))
     const vT = vScrollbarSpacer
-    const leftLane = (node: React.ReactNode, style?: React.CSSProperties) => (
-      <div data-datatable-panel="left" className="dtStickyLane" style={{ position: 'sticky', left: 0, zIndex: 3, width: leftWidth, flex: '0 0 auto', ...style }}>{node}</div>
-    )
-    const rightLane = (node: React.ReactNode, style?: React.CSSProperties) => (
-      <div data-datatable-panel="right" className="dtStickyLane" style={{ position: 'sticky', right: vT, zIndex: 3, width: rightWidth, flex: '0 0 auto', ...style }}>{node}</div>
-    )
-    const centerLane = (node: React.ReactNode, style?: React.CSSProperties) => (
-      <div data-datatable-panel="center" style={{ flex: '1 0 auto', minWidth: centerColsWidth + vT, ...style }}>{node}</div>
-    )
     // 骨架帶:已掛載的列是連續一段,上帶 + 已掛載段 + 下帶 = 整個列區(見 unmountedSkeletonStyle 檔頭)
     const bands: { key: string; top: number; height: number }[] = []
     if (useVirtual && rowVirtualItems.length > 0) {
@@ -6365,45 +6534,39 @@ function DataTableInner<TData extends RowData>(
       if (total > last.start + last.size) bands.push({ key: 'after', top: last.start + last.size, height: total - last.start - last.size })
     }
     const pitch = Math.max(1, Math.round(resolvedEstimate))
-    // 釘選 lane 的骨架:色條疊在不透明底上(底 = dtStickyLane 的 surface 層與 `--dt-underlay-tint` 那一層;inline 的 backgroundImage
-    // 會蓋掉 class 的底圖,所以兩層都接回去,順序同 data-table.css `.dtStickyLane`;tint 沒有中間那一層時是 none)
-    const pinnedBand = (cols: typeof leftCols): React.CSSProperties => {
-      const s = unmountedSkeletonStyle(cols, resolvedWidths, pitch)
-      return {
-        ...s,
-        backgroundImage: `${s.backgroundImage},linear-gradient(var(--surface),var(--surface)),var(--dt-underlay-tint, none)`,
-        backgroundSize: `${s.backgroundSize},100% 100%,100% 100%`,
-        backgroundPosition: `${s.backgroundPosition},0 0,0 0`,
-        backgroundRepeat: `${s.backgroundRepeat},no-repeat,no-repeat`,
-      }
-    }
-    const body = (
-      <div ref={rowsContainerRef} role="rowgroup" data-datatable-rows="" className="relative" style={{ isolation: 'isolate', height: useVirtual ? virtualizer.getTotalSize() : undefined }}>
+    // 一個面板的內容:這一區的骨架帶 + 每列一個定位用的外層元素(絕對定位 + top;量高只掛在中間那一份)
+    const panelRows = (side: 'left' | 'center' | 'right', cols: typeof leftCols, out: Map<number, React.ReactNode>) => (
+      <>
         {bands.map((band) => (
-          <div key={band.key} aria-hidden="true" data-row-shell-band={band.key} className="absolute left-0 flex w-full" style={{ top: band.top, height: band.height, pointerEvents: 'none' }}>
-            {hasLeft && leftLane(null, { height: '100%', ...pinnedBand(leftCols) })}
-            {centerLane(null, { height: '100%', ...unmountedSkeletonStyle(centerCols, resolvedWidths, pitch) })}
-            {hasRight && rightLane(null, { height: '100%', ...pinnedBand(rightCols) })}
-          </div>
+          <div key={band.key} aria-hidden="true" data-row-shell-band={band.key} className="absolute left-0 w-full" style={{ top: band.top, height: band.height, pointerEvents: 'none', ...unmountedSkeletonStyle(cols, resolvedWidths, pitch) }} />
         ))}
         {list.map((vr) => (
           <div
             key={rows[vr.index].id}
             role="presentation"
             data-index={useVirtual ? vr.index : undefined}
-            ref={useVirtual && rows[vr.index].id !== activeDragId ? virtualizer.measureElement : undefined}
-            className={cn('flex w-full', useVirtual && 'absolute left-0')}
+            ref={side === 'center' && useVirtual && rows[vr.index].id !== activeDragId ? virtualizer.measureElement : undefined}
+            className={cn('w-full', useVirtual && 'absolute left-0')}
             style={useVirtual ? { top: vr.start } : undefined}
           >
-            {hasLeft && leftLane(L.get(vr.index))}
-            {centerLane(C.get(vr.index))}
-            {hasRight && rightLane(R.get(vr.index))}
+            {out.get(vr.index)}
           </div>
         ))}
+      </>
+    )
+    const body = (
+      <div ref={rowsContainerRef} role="rowgroup" data-datatable-rows="" className="relative flex" style={{ isolation: 'isolate', height: useVirtual ? virtualizer.getTotalSize() : undefined }}>
+        {hasLeft && (
+          <div data-datatable-panel="left" className="dtStickyLane" style={{ position: 'sticky', left: 0, zIndex: 3, width: leftWidth, flex: '0 0 auto' }}>{panelRows('left', leftCols, L)}</div>
+        )}
+        <div data-datatable-panel="center" className="relative" style={{ flex: '1 0 auto', minWidth: centerColsWidth + vT }}>{panelRows('center', centerCols, C)}</div>
+        {hasRight && (
+          <div data-datatable-panel="right" className="dtStickyLane" style={{ position: 'sticky', right: vT, zIndex: 3, width: rightWidth, flex: '0 0 auto' }}>{panelRows('right', rightCols, R)}</div>
+        )}
       </div>
     )
     return useVirtual
-      ? <RowScrollOpenCardContext.Provider value={scrollOpenCardRowId}><TableScrollProvider isScrolling={virtualizer.isScrolling}>{body}</TableScrollProvider></RowScrollOpenCardContext.Provider>
+      ? <RowScrollMountFullContext.Provider value={rowMountFullRef}><RowScrollOpenCardContext.Provider value={scrollOpenCardRowId}><TableScrollProvider isScrolling={virtualizer.isScrolling}>{body}</TableScrollProvider></RowScrollOpenCardContext.Provider></RowScrollMountFullContext.Provider>
       : body
   }
 
@@ -6745,7 +6908,7 @@ function DataTableInner<TData extends RowData>(
       onMouseOut={enterLeaveHandlers.onMouseOut}
       {...props}
     >
-      {/* ══ BODY(單盒結構,照 AG Grid 37.0.0:一個捲動盒,表頭在盒裡黏頂,每列三條 lane)══
+      {/* ══ BODY(單盒結構,照 AG Grid 37.0.0:一個捲動盒,表頭在盒裡黏頂;列分左 / 中 / 右三個面板,左右各一整塊黏住)══
            捲動盒的 maxHeight = 表身上限 + 表頭高(表頭在盒裡);水平捲軸是盒子下方的代理(AR44 的「H scrollbar 落在可視底部」由它保住)。
            isFillHeight 時 body div 加 min-h-0 讓它在 outer flex column 內可被 flex shrink — 捲動盒的 maxHeight 才能 bind 到實際分配的高度。 */}
       {/* body 在 isFillHeight 用 `min-h-0 min-w-0`(**不**用 flex-1)。
@@ -6773,7 +6936,7 @@ function DataTableInner<TData extends RowData>(
           // dark mode 下表身比表頭亮(實測 root 與 body 皆 oklch(1 0 0 / .08),header 為 transparent)。
           // 正解:**三區都不畫,讓 root 既有的那一層透上來** —— 三區與 header 因此完全同層,
           // 接縫消失且不產生新的明暗差。**面板不得再各自宣告底色。**
-          // 2026-12-14 單盒結構(照 AG Grid 37.0.0)的例外:左右釘選 lane 是 sticky、中間 lane 會從它們底下捲過去,所以 lane 必須不透明
+          // 2026-12-14 單盒結構(照 AG Grid 37.0.0)的例外:左右釘選面板是 sticky、中間的列會從它們底下捲過去,所以面板必須不透明
           // (AG 的釘選 lane 同樣有底色,`_general.css#L345-L364`)。`.dtStickyLane` 畫的是「`--dt-underlay` 實底(預設 `--canvas`、浮層裡 `--surface-raised`)
           // + 一層 `--surface` + 中間那層 `bg-surface` 的 `--dt-underlay-tint`(沒有時是 none)」= root 那一層 surface 疊在它底下那些底上的顏色,
           // 不產生明暗差(data-table.css);這一層之外仍不畫。
@@ -6807,7 +6970,7 @@ function DataTableInner<TData extends RowData>(
            * 預設關閉:屬性變動會被 `data-table-scroll-cost.mjs` 的 R1 計數,不能無條件掛。
            */
           {...(typeof window !== 'undefined' && (window as unknown as { __DT_DEBUG_SHELL?: boolean }).__DT_DEBUG_SHELL
-            ? { 'data-shell-state': `slow=${shellRef.current.slow ? 1 : 0} budgeted=${shellRef.current.budgeted ? 1 : 0} ahead=${shellRef.current.ahead ? 1 : 0} behind=${shellRef.current.behind.toFixed(2)} pending=${shellRef.current.pendingBehind.toFixed(2)} engageMs=${SHELL_ENGAGE_VIEWPORT_MS} overscan=${shellRef.current.overscan} lead=${shellRef.current.lead} trail=${shellRef.current.trail} outrun=${shellRef.current.outrunNext ? 1 : 0} outran=${shellRef.current.outran + (shellRef.current.outrunNext && !shellRef.current.outrun ? 1 : 0)} costPeak=${shellRef.current.costPeak.toFixed(1)} commitCost=${shellRef.current.commitCost.toFixed(1)} costPerRow=${shellRef.current.costPerRow.toFixed(1)} fixed=${shellRef.current.fixedCost.toFixed(1)} budgetRows=${shellRef.current.budgetRows} aheadRows=${shellRef.current.aheadRows}` }
+            ? { 'data-shell-state': `slow=${shellRef.current.slow ? 1 : 0} budgeted=${shellRef.current.budgeted ? 1 : 0} ahead=${shellRef.current.ahead ? 1 : 0} behind=${shellRef.current.behind.toFixed(2)} pending=${shellRef.current.pendingBehind.toFixed(2)} engageMs=${SHELL_ENGAGE_VIEWPORT_MS} overscan=${shellRef.current.overscan} lead=${shellRef.current.lead} trail=${shellRef.current.trail} outrun=${shellRef.current.outrunNext ? 1 : 0} outran=${shellRef.current.outran + (shellRef.current.outrunNext && !shellRef.current.outrun ? 1 : 0)} holds=${shellRef.current.holds} held=${shellRef.current.held} settle=${shellRef.current.settle ? 1 : 0} redraw=${(redrawMsForRows(recentRedrawMs(shellRef.current.redrawRowPrev, shellRef.current.redrawRowLast), shellRef.current.visibleRows + shellRef.current.overscan) ?? 0).toFixed(0)} costPeak=${shellRef.current.costPeak.toFixed(1)} commitCost=${shellRef.current.commitCost.toFixed(1)} costPerRow=${shellRef.current.costPerRow.toFixed(1)} fixed=${shellRef.current.fixedCost.toFixed(1)} budgetRows=${shellRef.current.budgetRows} aheadRows=${shellRef.current.aheadRows}` }
             : {})}
           // 捲動區的 Tab 停點不在這個盒子上(盒子裡依序是表頭與列,停點放盒子上會排在表頭控件之前),見下方 scrollStopRef。
           // Chrome 會自己把「裡面沒有可聚焦元素」的捲動盒排進 Tab 順序(https://developer.chrome.com/blog/keyboard-focusable-scrollers);
