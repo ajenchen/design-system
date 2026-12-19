@@ -272,7 +272,7 @@ export const WideDialogPageOpen: Story = {
 // 側滑面板與彈出面板的 body 也自帶兩側 loose(SheetBody / PopoverBody = SurfaceBody),同一條規則 —— 只給閘量(test-only):
 // 兩則的 WidthContainer 都是 body 的直接子層,body 拿掉宣告(--width-container-px)時窄於門檻兩側會變 2 × loose、版心段必紅。
 export const SheetBodyOpen: Story = {
-  name: '側滑面板 body 裡的最大寬:開啟狀態',
+  name: '側滑面板主體裡的最大寬:開啟狀態',
   tags: ['test-only'],
   render: () => (
     <Sheet defaultOpen>
@@ -331,7 +331,7 @@ function QuickIssueForm() {
 }
 
 export const PopoverBodyOpen: Story = {
-  name: '彈出面板 body 裡的最大寬:開啟狀態',
+  name: '彈出面板主體裡的最大寬:開啟狀態',
   tags: ['test-only'],
   render: () => (
     <Popover defaultOpen>
