@@ -110,7 +110,8 @@ compact 為預設——多數 upload 清單是「快速掃視多檔」場景，�
 
 ### Rich Avatar 對齊的明文例外(歸 item-anatomy「前綴比兩行字高」;有進度條是那一節的例外)
 
-rich 的縮圖 48 比兩行字高(檔名一行 + 間距 + 說明一行),歸 `../../patterns/element-anatomy/item-anatomy.spec.md`「前綴比兩行字高:字對前綴置中」,**不**歸「24px 閾值對齊規則」(那一條是前綴不比兩行字高的列,前綴對齊文字塊**中心**):列 `items-start`、縮圖靠上,文字欄 minHeight = 48。沒有進度條 → 照那一節置中(上方「Rich layout invariant」「無 progress bar 時」);有進度條 → 文字欄改 `justify-between`(檔名頂 = 縮圖頂、進度條底 = 縮圖底,2026-04-23 user 校準),**是那一節的例外**(0.1.0-beta.168 BL-620 改寫歸屬;畫面不變)。縮圖靠上(`items-start`)的原因:
+rich 的縮圖 48 比兩行字高(檔名一行 + 間距 + 說明一行),歸 `../../patterns/element-anatomy/item-anatomy.spec.md`「前綴比兩行字高:字對前綴置中」,**不**歸「24px 閾值對齊規則」(那一條是前綴不比兩行字高的列,前綴對齊文字塊**中心**):列 `items-start`、縮圖靠上,文字欄 minHeight = 48。
+沒有進度條 → 照那一節置中(上方「Rich layout invariant」「無 progress bar 時」);有進度條 → 文字欄改 `justify-between`(檔名頂 = 縮圖頂、進度條底 = 縮圖底,2026-04-23 user 校準),**是那一節的例外**(0.1.0-beta.168 BL-620 改寫歸屬;畫面不變)。縮圖靠上(`items-start`)的原因:
 
 > **當 FileItem rich 被放在「檔案上傳管理 box」等 tight-stack 情境**(`surface=upload-manager` 無邊框、縮圖與縮圖相距 `--layout-space-tight` 12px 緊貼時,見「List wrapper canonical」),avatar 作為**每個 item 的視覺邊界引導**——若 avatar 中心對齊,連續 item 的 avatar 會失去「每筆檔案一個 thumbnail」的視覺節奏。top-align 讓 avatar 明確標示每個 item 的起點。
 
