@@ -10,7 +10,7 @@ import * as React from 'react'
 import { MessageCircle, Phone } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Avatar, type AvatarData, type AvatarProps } from '@/design-system/components/Avatar/avatar'
-import { PresenceDot } from '@/design-system/components/Avatar/avatar-presence'
+import { PresenceDot } from '@/design-system/components/Avatar/avatar-presence-dot'
 import { Button, type ButtonProps } from '@/design-system/components/Button/button'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
@@ -106,8 +106,9 @@ export const ProfileCardDefaultActions = ({
  * status type 直接取 Avatar 的 `status`(`online | busy | do-not-disturb | away | offline`)
  * (本 DS 自己的取名;Teams 所用 Fluent 2 的 PresenceBadge 是 available / away / busy / do-not-disturb / offline…,
  * 「在線」叫 available 不叫 online,`do-not-disturb` 照它的寫法:https://github.com/microsoft/fluentui/blob/8830c10bfb2f4c1bdd540287b09713b9679cd1ad/packages/react-components/react-badge/library/src/components/PresenceBadge/PresenceBadge.types.ts#L4-L12 )。
- * 狀態列的點與 Avatar 右下角的點是同一份畫法(`../Avatar/avatar-presence.tsx` PresenceDot:五種形狀、顏色走 `--status-*` semantic token,
- * 獨立於 success/error/warning,避免語義衝突),大小 10(profile-card.spec.md「Status」)。
+ * 狀態列的點用公開零件 PresenceDot(`../Avatar/avatar-presence-dot.tsx`;畫法與 Avatar 右下角同一份 `../Avatar/avatar-presence.tsx`:
+ * 五種形狀、顏色走 `--status-*` semantic token,獨立於 success/error/warning,避免語義衝突),size md = 16 的圖示格、點 14
+ *(profile-card.spec.md「Status 區」;10 → 14 出自 BL-426 決策頁,user 回「共用零件 可以」)。
  *
  * ── Avatar 對齊 ──
  * 跟 FileItem rich 統一:右側 text column 用 justify-center + minHeight=avatar(item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」:64 頭像比兩行字高)。
@@ -121,9 +122,6 @@ export const ProfileCardDefaultActions = ({
 const AVATAR_SIZE = 64
 
 type StatusType = NonNullable<AvatarProps['status']>
-
-/** 狀態列的點直徑(px);profile-card.spec.md「Status」—— 大小不隨 BL-425 改(BL-426 待決) */
-const STATUS_DOT_PX = 10
 
 /** ProfileCard 自己的文案(狀態 / 狀態訊息 / 兩個預設欄位);Partial 傳入、與 DS 預設合併。「查看更多」沿用既有的 `viewMoreLabel`。 */
 export interface ProfileCardLabels {
@@ -363,7 +361,9 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
           {status && (
             <div className="px-4 py-3 flex flex-col gap-3">
               <div className="flex items-center gap-2 px-3 py-2 bg-muted rounded-md">
-                <PresenceDot status={status} size={STATUS_DOT_PX} />
+                {/* 狀態列的字是 text-body = md 列的字級 → 16 的圖示格、點 14(avatar.spec.md「PresenceDot(公開零件)」)。
+                    固定傳 md:名片可能從 lg 列的頭像打開(浮層的 React context 跟著觸發點),不能跟著那一列變 18 */}
+                <PresenceDot status={status} size="md" />
                 <span className="text-body">{labels.status[status]}</span>
               </div>
               {/* Status message — 只在 status defined 才 render(語意配對:status badge + status

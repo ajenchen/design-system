@@ -1,7 +1,8 @@
 // @principles-rationale: UsageGuidance merges WhenToUse + Vs*Rule into single 使用指引 story per refactor task (2026-04-26)
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Settings, Bell, Home } from 'lucide-react'
+import { Settings, Bell, Home, FaceSlightlySmiling, CircleUser } from 'lucide-react'
 import { Avatar } from './avatar'
+import { PresenceDot } from './avatar-presence-dot'
 import { MenuItem, MenuGroup } from '@/design-system/components/Menu/menu-item'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
@@ -196,6 +197,59 @@ export const HoverCardIntegrationRule: Story = {
       </TutorialRule>
       {/* 2026-10-28 拿掉「❌ 關鍵資訊只靠 hover 顯示(觸控裝置看不到)」這則(D3 甲「D3照你建議」):這條規則只留在 HoverCard,
           理由照 F8 甲換成桌機事實 */}
+    </TutorialPage>
+  ),
+}
+
+// ── 在線狀態點的大小跟著位置(BL-426,user 2026-12-19「共用零件 可以」;avatar.spec.md「PresenceDot(公開零件)」)──
+// 頭像上:Avatar `status`,點 = 頭像 × 0.28 夾 8–16。字前面那一格:PresenceDot,點 = 圖示格 − 2(一般選單 14、大選單 18),
+// 放在圖示格正中間 —— 跟同一欄的圓形圖示(笑臉、個人檔案:lucide 24 格裡 r 10 的圓)外緣同大,字的起點跟有圖示的列對齊。
+// 情境 = 帳號選單裡設定自己的在線狀態;MenuItem 單獨用(不在選單容器裡),所以 PresenceDot 照列的 size 傳。
+const STATUS_OPTIONS = [
+  ['online', '線上'],
+  ['busy', '忙碌'],
+  ['do-not-disturb', '請勿打擾'],
+  ['away', '離開'],
+  ['offline', '顯示為離線'],
+] as const
+
+export const PresenceDotPlacementRule: Story = {
+  name: '在線狀態點:放在哪,大小就照哪裡',
+  render: () => (
+    <TutorialPage>
+      <TutorialRule
+        title="頭像右下角 — 用 Avatar 的 status,點 = 頭像 × 0.28(8–16)"
+        note={<>點跟著頭像走:小頭像不被點蓋住臉、大頭像的點不會大到搶戲。不要在頭像上另外疊 <code>PresenceDot</code> —— 頭像上一律用 <code>status</code></>}
+      >
+        <div className="flex items-end gap-[var(--layout-space-loose)]">
+          {[24, 32, 48, 64].map((size) => (
+            <Avatar key={size} src={ada.avatarSrc} alt={`${ada.name}(線上)`} size={size} status="online" hoverCard={samplePersonCard(ada)} />
+          ))}
+        </div>
+        <ExampleCaption>↑ 24 / 32 / 48 / 64 的頭像,點 8 / 9 / 13 / 16</ExampleCaption>
+      </TutorialRule>
+
+      <TutorialRule
+        title="字前面那一格 — 用 PresenceDot,點 = 圖示格 − 2(一般選單 14、大選單 18)"
+        note={<>點跟同一欄的圓形圖示一樣大,外框就是圖示格,所以有點的列與有圖示的列字的起點對齊。點本身不念,狀態一定寫成旁邊的字。選單項放 <code>startContent</code>;在 DropdownMenu 裡不用傳 <code>size</code>(跟著選單),單獨用 MenuItem 時照它的 <code>size</code> 傳</>}
+      >
+        <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
+          {(['md', 'lg'] as const).map((size) => (
+            <div key={size} className="border border-divider rounded-md bg-surface">
+              <MenuGroup aria-label={size === 'md' ? '設定狀態(一般選單)' : '設定狀態(大選單)'}>
+                {STATUS_OPTIONS.map(([status, label]) => (
+                  <MenuItem key={status} role="presentation" size={size} startContent={<PresenceDot status={status} size={size} />}>{label}</MenuItem>
+                ))}
+              </MenuGroup>
+              <MenuGroup aria-label={size === 'md' ? '帳號(一般選單)' : '帳號(大選單)'}>
+                <MenuItem role="presentation" size={size} startIcon={FaceSlightlySmiling}>設定狀態訊息</MenuItem>
+                <MenuItem role="presentation" size={size} startIcon={CircleUser}>個人檔案</MenuItem>
+              </MenuGroup>
+            </div>
+          ))}
+        </div>
+        <ExampleCaption>↑ 左:一般選單(16 的圖示格,點 14)/ 右:大選單(20 的圖示格,點 18)。點跟「設定狀態訊息」「個人檔案」的圓形圖示同一欄、外緣同大;名片的狀態列也是這一格(跟一般選單同大,點 14)</ExampleCaption>
+      </TutorialRule>
     </TutorialPage>
   ),
 }

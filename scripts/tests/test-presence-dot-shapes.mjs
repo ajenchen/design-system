@@ -1,39 +1,53 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「五種狀態各有一個形狀、顏色不變」 sha:67b2e2918dc5
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「畫法只有一份:`avatar-presence.tsx` 的 `PresenceDot`(`@internal`,Avatar 右下角與 ProfileCard 狀態列共用」 sha:67b2e2918dc5
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「取 `CAT_SOLID_TOKENS[色相].text`,色相 = 該 status token 指到的類別色 step-6」 sha:67b2e2918dc5
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「**離線的圈中間不填色**」 sha:67b2e2918dc5
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「**請勿打擾不另開 token**:用的就是忙碌的顏色,兩者靠橫槓分辨」 sha:67b2e2918dc5
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「`dotSize = clamp(8, round(avatarSize × 0.28), 16)`」 sha:7f28ea3b1e40
- * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#Status 區 「**狀態點與 Avatar 右下角的點是同一份畫法**」 sha:642898d0cbf0
- * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#Status 區 「直徑 10px(大小不隨形狀改)」 sha:642898d0cbf0
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Overlay:Status dot + Count badge(可並存,不同角) 「`avatar-presence.tsx` `PresenceDot`,`@internal`;非 Badge」 sha:e6a66bf87eeb
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#A11y 預設 「status dot(`PresenceDot` 的 SVG)`aria-hidden`」 sha:4ba3b3b02761
- * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#Status 區 「狀態點顏色走 `--status-*` presence token(2026-04-20):`online` / `busy` / `do-not-disturb` / `away` / `offline`——跟 Avatar status 同源、獨立於 success/warning/error(presence 不是 validation state)」 sha:642898d0cbf0
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「五種狀態各有一個形狀、顏色不變」 sha:003c40840a68
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「畫法只有一份:`avatar-presence.tsx` 的 `PresenceDotShape`」 sha:003c40840a68
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「取 `CAT_SOLID_TOKENS[色相].text`,色相 = 該 status token 指到的類別色 step-6」 sha:003c40840a68
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「**離線的圈中間不填色**」 sha:003c40840a68
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「**請勿打擾不另開 token**:用的就是忙碌的顏色,兩者靠橫槓分辨」 sha:003c40840a68
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「`dotSize = clamp(8, round(avatarSize × 0.28), 16)`」 sha:2f80462dff3d
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「**`size="fill"` 照同一條**」 sha:2f80462dff3d
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「量到之前(伺服器渲染、第一次 layout 前)照 fill 模式的基準 32 算(= 9)」 sha:2f80462dff3d
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#PresenceDot(公開零件) 「圖示格 `ICON_SIZE[列尺寸]`(16 / 16 / 20)− 2,放在圖示格正中間」 sha:a6a2b2815596
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#PresenceDot(公開零件) 「**外框 = 圖示格**」 sha:a6a2b2815596
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#PresenceDot(公開零件) 「不傳 `size` = 跟所在的列(DropdownMenu / SelectMenu 等選單容器已給);不在選單容器裡 = md」 sha:a6a2b2815596
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#PresenceDot(公開零件) 「ProfileCard 狀態列固定傳 `md`」 sha:a6a2b2815596
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#PresenceDot(公開零件) 「點 `aria-hidden`」 sha:a6a2b2815596
+ * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#Status 區 「**狀態點與 Avatar 右下角的點是同一份畫法**」 sha:d16c0242017a
+ * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#Status 區 「**狀態列用公開零件 `PresenceDot`(`size="md"`):16 的圖示格、點 14 放在格子正中間**」 sha:d16c0242017a
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Overlay:Status dot + Count badge(可並存,不同角) 「`avatar-presence.tsx` `PresenceDotShape`;非 Badge」 sha:57ea7b86da10
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#禁止事項 「不要自己拿 `--status-*` 畫在線狀態點」 sha:6061af5e9a38
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#startIcon vs avatar vs startContent(怎麼選) 「在線狀態點用 `PresenceDot`,外框自帶圖示格大小」 sha:75916d1efcb3
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#A11y 預設 「status dot(`PresenceDotShape` 的 SVG;公開零件 `PresenceDot` 的外框也是)`aria-hidden`」 sha:eea14704a0e1
+ * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#Status 區 「狀態點顏色走 `--status-*` presence token(2026-04-20):`online` / `busy` / `do-not-disturb` / `away` / `offline`——跟 Avatar status 同源、獨立於 success/warning/error(presence 不是 validation state)」 sha:d16c0242017a
  * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#文案(DS 預設 = 中文,全部可覆寫) 「線上 / 忙碌 / 請勿打擾 / 離開 / 離線」 sha:33074ea00616
  * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#文案(DS 預設 = 中文,全部可覆寫) 「`profile-card.statusOnline` / `.statusBusy` / `.statusDoNotDisturb` / `.statusAway` / `.statusOffline`」 sha:33074ea00616
  * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#禁止事項 「❌ Status section 的狀態點不要自訂色或自畫——走 `PresenceDot`(`--status-online/busy/away/offline` presence token,請勿打擾沿用 busy),與 Avatar status 同一份畫法,改色或另畫會跨元件漂移」 sha:cee921218f7b
  * @implements packages/design-system/src/components/AccountMenu/account-menu.spec.md#A11y 預設 「狀態五組字沿用 ProfileCard 的 I18nProvider 鍵(`profile-card.statusOnline` / `.statusBusy` / `.statusDoNotDisturb` / `.statusAway` / `.statusOffline`,換語言時兩處一起換)」 sha:cdca8903e3e3
  * @implements packages/design-system/src/components/AccountMenu/account-menu.spec.md#A11y 預設 「兩段之間的接字 = `account-menu.triggerWithStatus(label, status)`」 sha:cdca8903e3e3
  * @gate-contract
- *   保證: 在線狀態點(`packages/design-system/src/components/Avatar/avatar-presence.tsx` PresenceDot,BL-425)
+ *   保證: 在線狀態點(畫法 `packages/design-system/src/components/Avatar/avatar-presence.tsx` PresenceDotShape,BL-425;
+ *         公開零件 `avatar-presence-dot.tsx` PresenceDot,BL-426)
  *         (1) 五種狀態(PRESENCE_STATUSES)各畫成一個 `<svg data-presence-status aria-hidden viewBox="0 0 13 13">`;
  *         (2) 拿掉顏色只看形狀(元素種類、幾何、填色或描邊「有沒有」),五種兩兩不同 —— 狀態不只靠顏色分辨;
  *         (3) 離線沒有任何填色的元素(空心,露出後面的底);
  *         (4) 實心四種的底 = PRESENCE_SOLID_HUE 的 `--status-*`(請勿打擾 = 忙碌的顏色),上面的記號色 = CAT_SOLID_TOKENS[色相].text,
  *             色相 = tokens/color/semantic.css 裡那個 status token 指到的 `--color-<色相>-6`;離線的圈與叉 = `--status-offline`;
- *         (5) Avatar(24 / 32 / 40 / 48 / 64 / 96 / fill)與 ProfileCard 狀態列畫的是同一份(內容逐字等於 PresenceDot),
- *             點的直徑 = 現行算法(Avatar clamp(8, round(size × 0.28), 16)、fill 10;ProfileCard 狀態列 10);
+ *         (5) Avatar(24 / 32 / 40 / 48 / 64 / 96 / fill)與 ProfileCard 狀態列畫的是同一份(內容逐字等於 PresenceDotShape),
+ *             點的直徑 = 規格兩條算法(Avatar clamp(8, round(size × 0.28), 16),fill 在靜態渲染下照基準 32 = 9;
+ *             ProfileCard 狀態列 = 公開零件 md:16 的外框、點 14);
  *         (6) DS 原始碼(不含範例)裡讀 `var(--status-*)` 畫點的只有 avatar-presence.tsx(沒有第二份畫法)。
+ *         (8) 公開零件 PresenceDot:外框 = 圖示格 ICON_SIZE[列尺寸](sm / md 16、lg 20)、aria-hidden,裡面的點 = 圖示格 − 2(14 / 18)
+ *             且內容逐字等於 PresenceDotShape;不傳 size 跟 RowSizeProvider,沒有 provider = md。
  *         (7) 狀態文字:ProfileCard 狀態列的字 = 規格表那組(線上 / 忙碌 / 請勿打擾 / 離開 / 離線),AccountMenu 觸發鈕名稱 = 「帳號與設定,<那組字>」;
  *             I18nProvider 給 `profile-card.status*` 之後兩處一起換(AccountMenu 沿用 ProfileCard 的鍵,不另開)。
  *   紅: 對照組 —— 改前的畫法(五種都是一個實心圓、只差顏色;Avatar 是 `<span class="rounded-full">` 不是 PresenceDot)必須被 (2)(3)(5) 指名;
  *       請勿打擾拿掉橫槓 / 離線填色 / 時鐘改白色 / semantic.css 把 online 改指 blue-6 / Avatar 點改大小 / 原始碼多一份畫法 /
+ *       名片狀態列仍是 10 / 大選單的點仍是 14 / 公開零件沒跟 RowSizeProvider / fill 仍固定 10 /
  *       請勿打擾沒接上 I18nProvider 鍵 / AccountMenu 觸發鈕名稱漏了狀態 → 各自被指名;
  *       現行原始碼任一條不成立 → 該題失敗、exit 1。
  *   綠: node --test 全過。純靜態(esbuild + react-dom/server 渲染),不開瀏覽器、不讀時間;重跑結果逐字相同。
- *   不涵蓋: 瀏覽器實際畫出來的像素(反鋸齒、深色模式的實際色值)—— 交件的預覽讀回量;顏色值本身由 token 與 categorical-color-invariants I4 守。
+ *   不涵蓋: 瀏覽器實際畫出來的像素(反鋸齒、深色模式的實際色值)、fill 模式量到直徑之後的點大小(要 layout)—— 交件的預覽讀回量;顏色值本身由 token 與 categorical-color-invariants I4 守。
  */
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -49,10 +63,18 @@ const SEMANTIC_CSS = join(ROOT, 'packages/design-system/src/tokens/color/semanti
 const DS_SRC = join(ROOT, 'packages/design-system/src')
 const PRESENCE_FILE = 'packages/design-system/src/components/Avatar/avatar-presence.tsx'
 
-/** Avatar 的尺寸(fill = 'fill')→ 點的直徑:avatar.spec.md「Status dot 尺寸與比例」(fill 模式 10,avatar.tsx dotSize) */
+/** Avatar 的尺寸(fill = 'fill')→ 點的直徑:avatar.spec.md「Status dot 尺寸與比例」(fill 照同一條;靜態渲染量不到直徑 → 基準 32) */
 export const AVATAR_SIZES = [24, 32, 40, 48, 64, 96, 'fill']
-export const expectedAvatarDot = (size) => (size === 'fill' ? 10 : Math.max(8, Math.min(16, Math.round(size * 0.28))))
-export const PROFILE_CARD_DOT = 10
+const FILL_BASE_PX = 32
+export const expectedAvatarDot = (size) => Math.max(8, Math.min(16, Math.round((size === 'fill' ? FILL_BASE_PX : size) * 0.28)))
+/** 字前面那一格:avatar.spec.md「PresenceDot(公開零件)」—— 圖示格 = ICON_SIZE[列尺寸](tokens/uiSize/icon-size.ts),點 = 圖示格 − 2 */
+export const ICON_CELL = { sm: 16, md: 16, lg: 20 }
+export const inlineDot = (row) => ICON_CELL[row] - 2
+/** ProfileCard 狀態列 = 公開零件 md(profile-card.spec.md「Status 區」,BL-426 10 → 14) */
+export const PROFILE_CARD_CELL = ICON_CELL.md
+export const PROFILE_CARD_DOT = inlineDot('md')
+/** 量的公開零件情境 → 預期的列尺寸(none = 不傳、不在 provider 裡 → md;ctx-lg = 不傳、包在 RowSizeProvider lg 裡;ctx-lg-md = provider lg 但明寫 md) */
+export const INLINE_CASES = { sm: 'sm', md: 'md', lg: 'lg', none: 'md', 'ctx-lg': 'lg', 'ctx-lg-md': 'md' }
 /** 狀態文字(DS 預設)與 I18nProvider 鍵:avatar.spec.md「Status 形狀(五態)」表的「文字」欄;AccountMenu 觸發鈕名稱 = 「帳號與設定」+「,」+ 這組字(account-menu.spec.md「A11y 預設」) */
 export const DEFAULT_LABELS = { online: '線上', busy: '忙碌', 'do-not-disturb': '請勿打擾', away: '離開', offline: '離線' }
 export const LABEL_KEYS = { online: 'statusOnline', busy: 'statusBusy', 'do-not-disturb': 'statusDoNotDisturb', away: 'statusAway', offline: 'statusOffline' }
@@ -61,7 +83,9 @@ export const TRIGGER_LABEL = '帳號與設定'
 const PROBE = `
 import * as React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { PresenceDot, PRESENCE_STATUSES, PRESENCE_SOLID_HUE } from '@/design-system/components/Avatar/avatar-presence'
+import { PresenceDotShape, PRESENCE_STATUSES, PRESENCE_SOLID_HUE } from '@/design-system/components/Avatar/avatar-presence'
+import { PresenceDot } from '@/design-system/components/Avatar/avatar-presence-dot'
+import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { ProfileCard } from '@/design-system/components/ProfileCard/profile-card'
 import { CAT_SOLID_TOKENS } from '@/design-system/tokens/categorical-color'
@@ -70,9 +94,17 @@ import { AccountMenu } from '@/design-system/components/AccountMenu/account-menu
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 const I18N = ${JSON.stringify({ 'profile-card': Object.fromEntries(Object.entries(LABEL_KEYS).map(([status, key]) => [key, `P:${status}`])) })}
 const SIZES = ${JSON.stringify(AVATAR_SIZES)}
-const out = { statuses: [...PRESENCE_STATUSES], solid: PRESENCE_SOLID_HUE, catSolid: CAT_SOLID_TOKENS, dot: {}, avatar: {}, profileCard: {}, accountMenu: {}, profileCardI18n: {}, accountMenuI18n: {} }
+const out = { statuses: [...PRESENCE_STATUSES], solid: PRESENCE_SOLID_HUE, catSolid: CAT_SOLID_TOKENS, dot: {}, inline: {}, avatar: {}, profileCard: {}, accountMenu: {}, profileCardI18n: {}, accountMenuI18n: {} }
 for (const s of PRESENCE_STATUSES) {
-  out.dot[s] = renderToStaticMarkup(<PresenceDot status={s} size={13} />)
+  out.dot[s] = renderToStaticMarkup(<PresenceDotShape status={s} size={13} />)
+  out.inline[s] = {
+    sm: renderToStaticMarkup(<PresenceDot status={s} size="sm" />),
+    md: renderToStaticMarkup(<PresenceDot status={s} size="md" />),
+    lg: renderToStaticMarkup(<PresenceDot status={s} size="lg" />),
+    none: renderToStaticMarkup(<PresenceDot status={s} />),
+    'ctx-lg': renderToStaticMarkup(<RowSizeProvider value="lg"><PresenceDot status={s} /></RowSizeProvider>),
+    'ctx-lg-md': renderToStaticMarkup(<RowSizeProvider value="lg"><PresenceDot status={s} size="md" /></RowSizeProvider>),
+  }
   out.avatar[s] = {}
   for (const size of SIZES) {
     const el = <Avatar size={size} alt="Ada Chen" status={s} />
@@ -137,10 +169,17 @@ export function presenceDots(html) {
   return dots
 }
 
-/** ProfileCard 狀態列那個點後面緊接的字(點 → </svg> → <span>字</span>);找不到 = null。 */
+/** ProfileCard 狀態列那個點後面緊接的字(點 → </svg> → 公開零件的 </span> → <span>字</span>);找不到 = null。 */
 export function statusRowText(html) {
-  const m = html.match(new RegExp(`<svg\\b[^>]*width="${PROFILE_CARD_DOT}"[^>]*data-presence-status[^>]*>[\\s\\S]*?</svg>\\s*<span[^>]*>([^<]*)</span>`)) ?? html.match(new RegExp(`<svg\\b[^>]*data-presence-status[^>]*width="${PROFILE_CARD_DOT}"[^>]*>[\\s\\S]*?</svg>\\s*<span[^>]*>([^<]*)</span>`))
+  const m = html.match(new RegExp(`<svg\\b[^>]*width="${PROFILE_CARD_DOT}"[^>]*data-presence-status[^>]*>[\\s\\S]*?</svg>\\s*(?:</span>\\s*)?<span[^>]*>([^<]*)</span>`)) ?? html.match(new RegExp(`<svg\\b[^>]*data-presence-status[^>]*width="${PROFILE_CARD_DOT}"[^>]*>[\\s\\S]*?</svg>\\s*(?:</span>\\s*)?<span[^>]*>([^<]*)</span>`))
   return m ? m[1] : null
+}
+/** 公開零件 PresenceDot 的外框:<span data-presence-dot ...>…</span> → { attrs, style, inner }(全部)。 */
+export function presenceDotFrames(html) {
+  return [...html.matchAll(/<span\b([^>]*\bdata-presence-dot="[^"]*"[^>]*)>([\s\S]*?<\/svg>)\s*<\/span>/g)].map(([, raw, inner]) => {
+    const attrs = attrsOf(raw)
+    return { attrs, style: styleOf(attrs.style), inner }
+  })
 }
 /** AccountMenu 觸發鈕(button[aria-haspopup] 或第一個 button)的 aria-label;找不到 = null。 */
 export function triggerName(html) {
@@ -218,12 +257,30 @@ export function judge(m, { css, sources }) {
       if (dots.length !== 1) { fails.push(`(5) Avatar size=${size} status=${s}:應有恰好一個 PresenceDot,實際 ${dots.length}`); continue }
       if (dots[0].inner !== inner) fails.push(`(5) Avatar size=${size} status=${s}:畫的內容不是 PresenceDot 那一份`)
       const want = expectedAvatarDot(size)
-      if (dots[0].attrs.width !== String(want) || dots[0].attrs.height !== String(want)) fails.push(`(5) Avatar size=${size} status=${s}:點的直徑應為 ${want}(clamp(8, round(size × 0.28), 16);fill 10),實際 ${dots[0].attrs.width}×${dots[0].attrs.height}`)
+      if (dots[0].attrs.width !== String(want) || dots[0].attrs.height !== String(want)) fails.push(`(5) Avatar size=${size} status=${s}:點的直徑應為 ${want}(clamp(8, round(size × 0.28), 16);fill 量不到直徑時照基準 32),實際 ${dots[0].attrs.width}×${dots[0].attrs.height}`)
     }
     const cardDots = presenceDots(m.profileCard?.[s] ?? '')
     const row = cardDots.filter((d) => d.attrs.width === String(PROFILE_CARD_DOT))
-    if (row.length !== 1) fails.push(`(5) ProfileCard status=${s}:狀態列應有恰好一個直徑 ${PROFILE_CARD_DOT} 的 PresenceDot,實際 ${row.length}(全部 ${cardDots.length} 個)`)
-    else if (row[0].inner !== inner || row[0].status !== s) fails.push(`(5) ProfileCard status=${s}:狀態列的點不是 PresenceDot 那一份`)
+    if (row.length !== 1) fails.push(`(5) ProfileCard status=${s}:狀態列應有恰好一個直徑 ${PROFILE_CARD_DOT} 的點(公開零件 PresenceDot md),實際 ${row.length}(全部 ${cardDots.length} 個:${cardDots.map((d) => d.attrs.width).join(' / ')})`)
+    else if (row[0].inner !== inner || row[0].status !== s) fails.push(`(5) ProfileCard status=${s}:狀態列的點不是 PresenceDotShape 那一份`)
+    const frames = presenceDotFrames(m.profileCard?.[s] ?? '')
+    if (frames.length !== 1 || frames[0].style.width !== `${PROFILE_CARD_CELL}px` || frames[0].style.height !== `${PROFILE_CARD_CELL}px`) fails.push(`(5) ProfileCard status=${s}:狀態列的點應放在 ${PROFILE_CARD_CELL}×${PROFILE_CARD_CELL} 的圖示格(公開零件 PresenceDot md),實際 ${frames.length} 個外框${frames[0] ? `(${frames[0].style.width}×${frames[0].style.height})` : ''}`)
+  }
+  // (8) 公開零件 PresenceDot:外框 = 圖示格、點 = 圖示格 − 2、跟列尺寸
+  for (const s of statuses) {
+    const inner = dotOf[s]?.inner
+    for (const [kase, row] of Object.entries(INLINE_CASES)) {
+      const html = m.inline?.[s]?.[kase] ?? ''
+      const frames = presenceDotFrames(html)
+      const dots = presenceDots(html)
+      if (frames.length !== 1 || dots.length !== 1) { fails.push(`(8) PresenceDot ${kase} status=${s}:應有恰好一個外框與一個點,實際外框 ${frames.length}、點 ${dots.length}`); continue }
+      const cell = ICON_CELL[row]
+      const dot = inlineDot(row)
+      if (frames[0].attrs['aria-hidden'] !== 'true') fails.push(`(8) PresenceDot ${kase} status=${s}:外框要 aria-hidden(狀態寫成旁邊的字)`)
+      if (frames[0].style.width !== `${cell}px` || frames[0].style.height !== `${cell}px`) fails.push(`(8) PresenceDot ${kase} status=${s}:外框應為圖示格 ${cell}×${cell}(列尺寸 ${row}),實際 ${frames[0].style.width}×${frames[0].style.height}`)
+      if (dots[0].attrs.width !== String(dot) || dots[0].attrs.height !== String(dot)) fails.push(`(8) PresenceDot ${kase} status=${s}:點應為圖示格 − 2 = ${dot}(列尺寸 ${row}),實際 ${dots[0].attrs.width}×${dots[0].attrs.height}`)
+      if (dots[0].inner !== inner || dots[0].status !== s) fails.push(`(8) PresenceDot ${kase} status=${s}:畫的內容不是 PresenceDotShape 那一份`)
+    }
   }
   // (7) 狀態文字:ProfileCard 狀態列與 AccountMenu 觸發鈕名稱用同一組字、同一組 I18nProvider 鍵
   for (const s of statuses) {
@@ -242,7 +299,7 @@ export function judge(m, { css, sources }) {
   // (6) 沒有第二份畫法
   for (const [file, text] of Object.entries(sources)) {
     if (file === PRESENCE_FILE) continue
-    if (/var\(--status-(?:online|busy|away|offline)\)/.test(text)) fails.push(`(6) ${file} 自己讀 var(--status-*) —— 狀態點只准 ${PRESENCE_FILE} 畫(ProfileCard / Avatar 消費 PresenceDot)`)
+    if (/var\(--status-(?:online|busy|away|offline)\)/.test(text)) fails.push(`(6) ${file} 自己讀 var(--status-*) —— 狀態點只准 ${PRESENCE_FILE} 畫(Avatar 用 PresenceDotShape,字前面那一格用公開零件 PresenceDot)`)
   }
   return fails
 }
@@ -281,6 +338,8 @@ test('儀器有眼睛:量到五種狀態、Avatar 每個尺寸與 ProfileCard �
     assert.equal(presenceDots(measured.dot[s]).length, 1)
     for (const size of AVATAR_SIZES) assert.equal(presenceDots(measured.avatar[s][size]).length, 1, `Avatar ${size} ${s}`)
     assert.ok(presenceDots(measured.profileCard[s]).length >= 2, `ProfileCard ${s}:頭像 + 狀態列兩個點`)
+    assert.equal(presenceDotFrames(measured.profileCard[s]).length, 1, `ProfileCard ${s}:狀態列有公開零件的外框`)
+    for (const kase of Object.keys(INLINE_CASES)) assert.equal(presenceDotFrames(measured.inline[s][kase]).length, 1, `PresenceDot ${kase} ${s}:量到外框`)
     assert.notEqual(statusRowText(measured.profileCard[s]), null, `ProfileCard ${s}:找得到狀態列的字`)
     assert.notEqual(triggerName(measured.accountMenu[s]), null, `AccountMenu ${s}:找得到觸發鈕名稱`)
   }
@@ -319,8 +378,20 @@ test('對照組:各弄壞一處,只指名那一處', () => {
   const menuMissing = { ...measured, accountMenu: { ...measured.accountMenu, 'do-not-disturb': measured.accountMenu['do-not-disturb'].replace(`${TRIGGER_LABEL},請勿打擾`, TRIGGER_LABEL) } }
   assert.notEqual(menuMissing.accountMenu['do-not-disturb'], measured.accountMenu['do-not-disturb'], '對照組前提:觸發鈕名稱含「帳號與設定,請勿打擾」')
   assert.ok(judge(menuMissing, { css, sources }).some((f) => f.startsWith('(7) AccountMenu status=do-not-disturb:觸發鈕名稱')), '觸發鈕名稱漏了狀態應紅')
+  // BL-426:名片仍 10(改前)/ 大選單仍 14(沒照圖示格 − 2)/ 公開零件沒跟 RowSizeProvider / fill 仍固定 10
+  const card10 = { ...measured, profileCard: { ...measured.profileCard, online: measured.profileCard.online.replace(/(<svg\b[^>]*?)width="14" height="14"/, '$1width="10" height="10"') } }
+  assert.notEqual(card10.profileCard.online, measured.profileCard.online, '對照組前提:名片狀態列的點是 14×14')
+  assert.ok(judge(card10, { css, sources }).some((f) => f.startsWith('(5) ProfileCard status=online:狀態列應有恰好一個直徑 14')), '名片狀態列仍是 10 應紅')
+  const lg14 = { ...measured, inline: { ...measured.inline, busy: { ...measured.inline.busy, lg: measured.inline.busy.lg.replace(/(<svg\b[^>]*?)width="18" height="18"/, '$1width="14" height="14"') } } }
+  assert.notEqual(lg14.inline.busy.lg, measured.inline.busy.lg, '對照組前提:大選單的點是 18×18')
+  assert.ok(judge(lg14, { css, sources }).some((f) => f.startsWith('(8) PresenceDot lg status=busy:點應為圖示格 − 2 = 18')), '大選單的點仍是 14 應紅')
+  const noCtx = { ...measured, inline: { ...measured.inline, away: { ...measured.inline.away, 'ctx-lg': measured.inline.away.none } } }
+  assert.ok(judge(noCtx, { css, sources }).some((f) => f.startsWith('(8) PresenceDot ctx-lg status=away:外框應為圖示格 20')), '公開零件沒跟 RowSizeProvider 應紅')
+  const fill10 = { ...measured, avatar: { ...measured.avatar, offline: { ...measured.avatar.offline, fill: measured.avatar.offline.fill.replace(/width="9" height="9"/, 'width="10" height="10"') } } }
+  assert.notEqual(fill10.avatar.offline.fill, measured.avatar.offline.fill, '對照組前提:fill 頭像的點在靜態渲染下是 9×9')
+  assert.ok(judge(fill10, { css, sources }).some((f) => f.startsWith('(5) Avatar size=fill status=offline:點的直徑')), 'fill 仍固定 10 應紅')
   for (const [label, m2, opts] of [['noBar', noBar, { css, sources }], ['filledOffline', filledOffline, { css, sources }]]) {
-    const extra = judge(m2, opts).filter((f) => !f.startsWith('(2)') && !f.startsWith('(3)') && !f.startsWith('(5)'))
+    const extra = judge(m2, opts).filter((f) => !f.startsWith('(2)') && !f.startsWith('(3)') && !f.startsWith('(5)') && !f.startsWith('(8)'))
     assert.deepEqual(extra, [], `${label} 只該指名形狀那一條:\n${extra.join('\n')}`)
   }
 })

@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-16T21:53:46.369Z"
+    "generatedAt": "2026-12-19T07:21:53.401Z"
   },
   "components": {
     "accordion": {
@@ -222,7 +222,8 @@
           "design-system-components-avatar-設計原則--usage-guidance",
           "design-system-components-avatar-設計原則--fallback-rule",
           "design-system-components-avatar-設計原則--with-badge-overlay-rule",
-          "design-system-components-avatar-設計原則--hover-card-integration-rule"
+          "design-system-components-avatar-設計原則--hover-card-integration-rule",
+          "design-system-components-avatar-設計原則--presence-dot-placement-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -2113,5 +2114,5 @@
     }
   },
   "totalComponents": 70,
-  "totalStories": 1207
+  "totalStories": 1208
 }

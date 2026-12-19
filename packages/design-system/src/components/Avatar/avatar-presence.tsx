@@ -1,22 +1,25 @@
 /**
- * PresenceDot — 在線狀態點:五種狀態各一個形狀(Avatar 右下角、ProfileCard 狀態列共用同一份畫法)。
- * @internal DS 內部共用,不進 npm 出口(元件 index 與 root barrel 都不收,檔頭這一行就是排除記號);對外公開的零件待 BL-426。
+ * 在線狀態點的畫法與大小算法(五種狀態各一個形狀;Avatar 右下角、公開零件 `PresenceDot` 共用這一份)。
  *
  * ── 定位 ──
  * 狀態不能只靠顏色分辨(WCAG 1.4.1):五種狀態各有一個形狀,顏色不變(avatar.spec.md「Status 形狀(五態)」;
- * BL-425,user 2026-12-19 在決策頁回「可以」)。畫法以 13 單位為一格(viewBox 0 0 13 13),跟著 `size` 等比縮放 ——
- * 點有多大由消費端決定(Avatar:頭像的 0.28 倍、8–16;ProfileCard:10),本檔不決定大小。
+ * BL-425,user 2026-12-19 在決策頁回「可以」)。畫法以 13 單位為一格(viewBox 0 0 13 13),跟著給的直徑等比縮放,
+ * 任何直徑都畫得出來;點多大只由本檔兩條算法決定(avatar.spec.md「Status dot 尺寸與比例」、「PresenceDot(公開零件)」;
+ * BL-426,user 2026-12-19「共用零件 可以」):頭像上 = 頭像 × 0.28 夾 8–16,字前面那一格 = 圖示格 − 2。
+ * 本檔公開的只有狀態值(`PRESENCE_STATUSES` / `PresenceStatus`);畫法與算法是 DS 內部的,消費端用 Avatar `status` 或 `PresenceDot`。
  *
  * ── 實作基礎 ──
- * 消費:無(純 SVG);被 `./avatar.tsx`(右下狀態點)與 `../ProfileCard/profile-card.tsx`(狀態列)消費。
+ * 消費:無(純 SVG);被 `./avatar.tsx`(右下狀態點)與 `./avatar-presence-dot.tsx`(公開零件 `PresenceDot`)消費。
  * 對應 pattern:無(Avatar 的 overlay;挖空縫由 avatar.tsx `avatarOverlayCutout` 負責,本檔不畫外圈)。
+ * 本檔不 import item-anatomy:avatar.tsx 引用本檔,item-anatomy 又引用 avatar.tsx,讀列尺寸的那一層放在 avatar-presence-dot.tsx。
  *
  * ── 消費的 SSOT ──
  * - tokens:`--status-online` / `--status-busy` / `--status-away` / `--status-offline`(tokens/color/semantic.css「Presence Status」;
  *   請勿打擾沿用 `--status-busy` —— user 核准的是「忙碌的顏色加一條白橫槓」,不另開 token);
  *   實心點上的勾 / 橫槓 / 時鐘 = `CAT_SOLID_TOKENS[色相].text`(tokens/categorical-color.ts「實心底字色原則」:綠、深橘白色,黃深色),
  *   色相 = 該 status token 指到的類別色 step-6(`PRESENCE_SOLID_HUE`;scripts/tests/test-presence-dot-shapes.mjs 逐字比對 semantic.css)。
- * - spec refs:`./avatar.spec.md`「Status 形狀(五態)」「Status dot 尺寸與比例」「Status 顏色 token」;`../ProfileCard/profile-card.spec.md` 狀態列。
+ * - spec refs:`./avatar.spec.md`「Status 形狀(五態)」「Status dot 尺寸與比例」「PresenceDot(公開零件)」「Status 顏色 token」;
+ *   `../ProfileCard/profile-card.spec.md` 狀態列。
  * - 世界級對照:五種外觀與順序同 Teams(https://learn.microsoft.com/en-us/microsoftteams/presence-admins「Presence states in Teams」表);
  *   `do-not-disturb` 這個值照 Fluent(https://github.com/microsoft/fluentui/blob/8830c10bfb2f4c1bdd540287b09713b9679cd1ad/packages/react-components/react-badge/library/src/components/PresenceBadge/PresenceBadge.types.ts#L4-L12);
  *   一個狀態一個小 SVG 形狀同 Atlassian(https://unpkg.com/@atlaskit/avatar@31.0.9/dist/es2019/presence.js 第 32–42 行 getPresence、第 63 行 viewBox 0 0 8 8)。
@@ -26,11 +29,11 @@ import { cn } from '@/lib/utils'
 import { CAT_SOLID_TOKENS } from '@/design-system/tokens/categorical-color'
 
 /**
- * @internal 在線狀態的值,順序 = 由可聯絡到不可聯絡(avatar.spec.md「Status 形狀(五態)」表的列序)。
+ * 在線狀態的值,順序 = 由可聯絡到不可聯絡(avatar.spec.md「Status 形狀(五態)」表的列序;範例、對照表、選項清單都照這個順序)。
  * 多字值用 kebab(DS 多字值同例:Avatar `color="deep-orange"`)。
  */
 export const PRESENCE_STATUSES = ['online', 'busy', 'do-not-disturb', 'away', 'offline'] as const
-/** @internal */
+/** 在線狀態(Avatar `status`、`PresenceDot` `status`、ProfileCard `status` 同一個型別)。 */
 export type PresenceStatus = (typeof PRESENCE_STATUSES)[number]
 
 /**
@@ -44,6 +47,24 @@ export const PRESENCE_SOLID_HUE = {
   'do-not-disturb': { fill: 'var(--status-busy)', hue: 'deep-orange' },
   away: { fill: 'var(--status-away)', hue: 'yellow' },
 } as const satisfies Record<Exclude<PresenceStatus, 'offline'>, { fill: string; hue: keyof typeof CAT_SOLID_TOKENS }>
+
+// ── 大小:兩條算法(點放在哪,就跟那裡的東西同一套算法;avatar.spec.md「Status dot 尺寸與比例」「PresenceDot(公開零件)」)──
+
+/**
+ * @internal 頭像上的點:頭像直徑 × 0.28 四捨五入,夾在 8–16(avatar.spec.md「Status dot 尺寸與比例」)。
+ * `size="fill"` 的頭像量到實際直徑後用同一條(avatar.tsx)。
+ */
+export function presenceDotSizeOnAvatar(avatarPx: number): number {
+  return Math.max(8, Math.min(16, Math.round(avatarPx * 0.28)))
+}
+
+/**
+ * @internal 字前面那一格的點:= 同欄圓形圖示的外緣 = 圖示格 − 2(16 → 14、20 → 18),放在圖示格正中間
+ * (avatar.spec.md「PresenceDot(公開零件)」;BL-426 user 核准)。
+ */
+export function presenceDotSizeInIconCell(iconCellPx: number): number {
+  return iconCellPx - 2
+}
 
 const fg = (status: keyof typeof PRESENCE_SOLID_HUE) => CAT_SOLID_TOKENS[PRESENCE_SOLID_HUE[status].hue].text
 const solid = (status: keyof typeof PRESENCE_SOLID_HUE) => (
@@ -87,17 +108,19 @@ const SHAPES: Record<PresenceStatus, React.ReactNode> = {
 }
 
 /** @internal */
-export interface PresenceDotProps extends Omit<React.SVGProps<SVGSVGElement>, 'children' | 'width' | 'height' | 'viewBox'> {
+export interface PresenceDotShapeProps extends Omit<React.SVGProps<SVGSVGElement>, 'children' | 'width' | 'height' | 'viewBox'> {
   status: PresenceStatus
-  /** 直徑(px)。大小由消費端決定(avatar.spec.md「Status dot 尺寸與比例」;ProfileCard 狀態列 10) */
+  /** 點的直徑(px),任何正數都畫得出來(13 單位的格子等比縮放、線寬跟著縮);多大由上面兩條算法決定,不在呼叫端另算 */
   size: number
 }
 
 /**
- * @internal 狀態點本體。`aria-hidden`:狀態文字由消費端給(ProfileCard 狀態列旁的字、AccountMenu 觸發鈕的讀屏名、
- * Avatar 由 `alt` 帶 —— avatar.spec.md「Status dot a11y」),點本身不念。
+ * @internal 畫法進入點:給狀態與直徑,畫出那個直徑的點(`<svg viewBox="0 0 13 13">`)。
+ * Avatar 右下角直接用它(直徑 = `presenceDotSizeOnAvatar`);字前面那一格用公開零件 `PresenceDot`(包一層圖示格)。
+ * `aria-hidden`:狀態文字由消費端給(ProfileCard 狀態列旁的字、選單列的字、AccountMenu 觸發鈕的讀屏名、
+ * Avatar 由 `alt` 帶 —— avatar.spec.md「A11y 預設」),點本身不念。
  */
-export function PresenceDot({ status, size, className, ...props }: PresenceDotProps) {
+export function PresenceDotShape({ status, size, className, ...props }: PresenceDotShapeProps) {
   return (
     <svg
       viewBox="0 0 13 13"

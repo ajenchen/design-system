@@ -10,7 +10,7 @@ import { Badge } from '@/design-system/components/Badge/badge'
 import { useResolvedFieldDisabled, useTableIsScrolling } from '@/design-system/components/Field/field-context'
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
-import { PresenceDot, type PresenceStatus } from './avatar-presence'
+import { PresenceDotShape, presenceDotSizeOnAvatar, type PresenceStatus } from './avatar-presence'
 
 /**
  * Avatar — 頭像元件
@@ -375,10 +375,22 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
 
     const FallbackIcon = Icon ?? User
 
-    // Status dot 尺寸:avatar 的 28%(Slack / Teams / Discord 世界級平均),
-    // clamp [8, 16] — floor 8 保小 avatar 仍可辨識但不喧賓奪主(10 floor 會讓 24px
-    // avatar 的 dot 占 42% 太大);ceiling 16 防大 avatar dot 過度放大
-    const dotSize = isFill ? 10 : Math.max(8, Math.min(16, Math.round(numSize * 0.28)))
+    // Status dot 尺寸 = 頭像 × 0.28 夾 8–16(avatar.spec.md「Status dot 尺寸與比例」;算法只住 avatar-presence.tsx presenceDotSizeOnAvatar)。
+    // fill 模式的直徑由父容器決定、render 時不知道:量圓那一層的寬再套同一條(同下方計數徽章用 ResizeObserver 量盒子);
+    // 量到之前(伺服器渲染、第一次 layout 前)照 fill 的基準 numSize 算。2026-12-19 前 fill 固定 10 —— 規格沒寫過這個例外(BL-426 判定)。
+    const circleRef = React.useRef<HTMLDivElement>(null)
+    const measureFill = isFill && !!status
+    const [fillPx, setFillPx] = React.useState<number | null>(null)
+    React.useLayoutEffect(() => {
+      const el = circleRef.current
+      if (!measureFill || !el) { setFillPx(null); return }
+      const read = () => setFillPx(el.offsetWidth > 0 ? el.offsetWidth : null)
+      read()
+      const obs = new ResizeObserver(read)
+      obs.observe(el)
+      return () => obs.disconnect()
+    }, [measureFill])
+    const dotSize = presenceDotSizeOnAvatar(isFill ? (fillPx ?? numSize) : numSize)
     // 圓點與頭像之間的縫 = DS 通用縫;dotSize ≥ 12 時多 1px 保持視覺比例(avatar.spec.md「Status dot 尺寸與比例」)。
     // 縫是**挖空**露出真正的底,不是畫一圈(上方「疊在頭像上的東西」段)。
     const dotGap = dotSize >= 12 ? STACK_GAP_PX + 1 : STACK_GAP_PX
@@ -406,6 +418,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
 
     const avatarEl = (
       <div
+        ref={circleRef}
         className={cn(
           'inline-flex items-center justify-center shrink-0 overflow-hidden select-none',
           isFill && 'w-full h-full',
@@ -512,7 +525,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
               a11y:`aria-hidden`,狀態由 consumer 寫進 `alt`(avatar.spec.md「Status dot a11y」),
               避免多 `role="status"` 造成 screen reader 洪水 */}
           {status && (
-            <PresenceDot status={status} size={dotSize} className="absolute bottom-0 right-0" />
+            <PresenceDotShape status={status} size={dotSize} className="absolute bottom-0 right-0" />
           )}
           {/* Count badge:top-right(chat 未讀 / 通知計數 — 世界級對照 iMessage /
               Slack thread / LINE / WhatsApp)。消費 DS Badge(critical variant);
