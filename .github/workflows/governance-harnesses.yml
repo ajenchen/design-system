@@ -119,6 +119,15 @@ jobs:
           node-version-file: .node-version
           cache: npm
 
+      # 分支請求才需要(2026-12-19,0.1.0-beta.168 sched 包;BL-055):排程簽出的是 main,本機分支 main 就在;分支 push 只有那條分支是本機分支,
+      # main 只在 origin/main。gate meta-test 的快照用 git clone --local(scripts/lib/disposable-repository-snapshot.mjs),只帶得走本機分支 ——
+      # 快照裡沒有 main / origin/main,要跟 main 比的閘(token-creation「新增」、visual-audit 預設 base 鏈、build-graph)在分支上一律儀器失效紅
+      #(第二輪 run 50446253409 core:test-token-creation-invariant「拿不到 origin/main 或 main」)。建一個指向 origin/main 的本機 main,快照裡就有
+      # origin/main = 真的 main,跟 PR 一樣拿 main 當比較基準;排程 / 手動 / dispatch 不走這一步(本機 main 已經是被測的那個 commit)。
+      - name: Local main for branch requests(快照要帶得走 main 當比較基準)
+        if: ${{ github.event_name == 'push' }}
+        run: git branch --no-track main refs/remotes/origin/main
+
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 

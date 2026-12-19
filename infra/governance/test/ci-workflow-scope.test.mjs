@@ -2083,6 +2083,16 @@ test('排程監看在分支上合併前就跑、合併後立刻讀回:push 只�
   assert.notEqual(groupOf({ event_name: 'push', ref: 'refs/heads/pkg/a' }), groupOf({ event_name: 'push', ref: 'refs/heads/pkg/b' }), '不同分支的 push 互不影響')
   assert.equal(groupOf({ event_name: 'push', ref: 'refs/heads/pkg/a' }), groupOf({ event_name: 'push', ref: 'refs/heads/pkg/a' }))
   assert.equal(harness.concurrency['cancel-in-progress'], false, '不取消執行中的那一輪(數小時的結果不得被下一次推送丟掉)')
+  // (5b) 分支請求的比較基準:快照(git clone --local)只帶得走本機分支,分支 push 時本機沒有 main → 要跟 main 比的閘全部儀器失效紅
+  //(2026-12-19 第二輪 run 50446253409 core)。harness 那一步之前必須有一步、只在 push 建「指向 origin/main 的本機 main」;排程 / 手動 / dispatch 不走
+  const harnessSteps = loadYaml(readWorkflow('governance-harnesses.yml')).jobs['all-harness'].steps
+  const mainRefIndex = harnessSteps.findIndex((step) => /^git branch --no-track main refs\/remotes\/origin\/main\s*$/u.test(String(step.run ?? '')))
+  const harnessRunIndex = harnessSteps.findIndex((step) => /test:governance-harnesses/u.test(String(step.run ?? '')))
+  assert.ok(mainRefIndex >= 0, 'governance-harnesses all-harness:分支請求要先建指向 origin/main 的本機 main(快照才帶得走比較基準)')
+  assert.ok(harnessRunIndex > mainRefIndex, '建本機 main 那一步要在跑 harness 之前')
+  const mainRefRuns = (event_name) => Boolean(evaluateExpression(harnessSteps[mainRefIndex].if, { github: { event_name } }))
+  assert.equal(mainRefRuns('push'), true, '分支 push 要建本機 main')
+  for (const event_name of ['schedule', 'workflow_dispatch', 'repository_dispatch']) assert.equal(mainRefRuns(event_name), false, `${event_name} 簽出的就是 main,不再建一次`)
 
   // (6) 判定本身:四格判定表(同 scripts/gates/static/scheduled-run-request.mjs --selftest,這裡由 PR CI 直接走一次)+ 實跑 --selftest
   const request = (branch) => parseScheduledRunRequest(JSON.stringify({ schemaVersion: 1, branch, reason: '在整合鏈 head 上跑一輪夜間 harness', requestedAt: '2026-12-19T11:30:00+08:00' }))
