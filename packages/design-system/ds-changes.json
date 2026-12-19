@@ -1842,7 +1842,9 @@
         {"paths":["packages/design-system/README.md"],"reviewPage":{"skip":"text-only"},"reason":"README Quick start 寫 ESLint 外掛「目前還沒發布到 npm」那句後面補一句原因(npm 上第一次建出新套件要擁有者本人登入,DS 的發版只走不帶 token 的 Trusted Publishing)並指向 packages/eslint-plugin/README.md「發布狀態」;只有文字,元件、出口與指令都不變。"},
         {"reason":"DS 自己的 CI:verify-static 加一步跑 packages/eslint-plugin 五條規則的單元測試(規則被改壞成永不回報時 PR 會紅);本機檢查清單工具認得 node --test 的樣式與不寫副檔名的 require。不出貨給產品,元件畫面與 API 不變。","backlog":["BL-433"]},
         {"paths":["scripts/gates/static/merge-point.mjs","scripts/tools/agent-token-readback.mjs","scripts/schemas/shared-drafts.schema.json"],"reason":"只改合回工具、記帳工具與共用檔草稿的 schema(包 × 目標表逐包累加、逐狀態對照摘要、派工預算必填、規格核對做多紀錄、角色與模型、輪數與包名尾行、寫入前 hook 擋下帳、擋下後看交付物、值旗標、開副本補 origin/main、帳本拿掉這一版的條目、派工基底提醒)與它們的測試;這幾支不隨套件發布,元件、畫面、出口都不變。","backlog":["BL-590","BL-668"]},
-        {"paths":["scripts/gates/static/merge-point.mjs","scripts/tools/agent-token-readback.mjs"],"reason":"writers 包核對判做到的三項:擋下後看交付物(BL-595)、值旗標空一格照紅(BL-621)、開副本補 origin/main(BL-622),都只改合回工具與記帳工具,不隨套件發布,元件、畫面、出口都不變","backlog":["BL-595","BL-621","BL-622"]}
+        {"paths":["scripts/gates/static/merge-point.mjs","scripts/tools/agent-token-readback.mjs"],"reason":"writers 包核對判做到的三項:擋下後看交付物(BL-595)、值旗標空一格照紅(BL-621)、開副本補 origin/main(BL-622),都只改合回工具與記帳工具,不隨套件發布,元件、畫面、出口都不變","backlog":["BL-595","BL-621","BL-622"]},
+        {"backlog":["BL-393","BL-645","BL-649"],"reason":"只改量具與說明:harness-runner.test.mjs 子行程逾時判儀器失效、hover-color-pair-invariant.mjs 改判遮罩命中、dialog-focus-trap-poc.mjs 說明;governance-dependency-bootstrap.mjs 只報告政策的失敗理由不再截字(會隨套件發布,但使用端選的政策走不到那一行,行為不變)。沒有元件、畫面或 API 變化"},
+        {"backlog":["BL-462","BL-465"],"reason":"只改 repo 內的成品頁閘 scripts/gates/static/user-review-page.mjs(判哪些候選上頁):規格段只換路徑不再當成內容變更、spec-restored 要引跟候選有關的規則。這支檔不隨套件發布,使用端沒有畫面 / API 變化"}
       ],
       "productAwaiting": [
         {"repository":"ajenchen/workspace","ref":"AI 推導(協調者依各項 source 判,可改成 none 加理由):workspace 2026-12-16 / 2026-12-18 回報的 BL-596(使用端 setup 卡住)、BL-669(Breadcrumb 自訂連結被硬切)、BL-682(Popover 內欄位尺寸)與 TT 轉述擁有者對產品的要求 BL-703(尋找列放進框內)都在這一版做完,workspace 等這一版升級","waitsFor":["BL-596","BL-669","BL-682","BL-703"]}

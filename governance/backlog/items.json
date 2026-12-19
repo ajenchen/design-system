@@ -15692,12 +15692,14 @@
       "id": "BL-393",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "fixed-timeout-under-load",
       "title": "infra/governance/test/harness-runner.test.mjs:423 子行程用固定 5 秒逾時,機器忙時 status=null 誤紅(與被測入口無關)",
       "suggestion": "照 M32 第四問(機器慢還會綠嗎):逾時放寬或改成判「逾時」另報儀器失效,不指控入口;附兩面對照(故意拖慢的入口逾時要報儀器失效、正常入口 exit 2)。",
       "evidence": [
-        "2026-12-09 pkg/b162 0c1c841c 前的本機 ci-steps-for-changes --run:harness-runner.test.mjs:424 actual null expected 2(該測試耗時 292 秒,當時 15 分鐘負載 9.5);同一入口單獨重跑 0.32 秒 exit 2"
+        "2026-12-09 pkg/b162 0c1c841c 前的本機 ci-steps-for-changes --run:harness-runner.test.mjs:424 actual null expected 2(該測試耗時 292 秒,當時 15 分鐘負載 9.5);同一入口單獨重跑 0.32 秒 exit 2",
+        "2026-12-19 premise 包(分支 pkg/b168-premise,未推遠端) 64bcac3ad:infra/governance/test/harness-runner.test.mjs:55 CHILD_RUN_TIMEOUT_MS = 120_000(原 5 秒;正常 0.32 秒的百倍以上),:56 expectEntrypointExit —— status=null(逾時 / 起不來 / signal)印 INSTRUMENT-FAIL「這是量具沒量到,不是入口的判定」照樣紅、不指控入口;:90 遞迴入口與 BL-055 那一題(:475)改用它。同族(M10)4 處執行器探針(:581 / :602 / :635 / :656 / :679 / :687 / :786 / :794)固定 2–5 秒改同一上限,真逾時判儀器失效(:65 expectProbeStatus);故意逾時的探針不受影響",
+        "2026-12-19 premise 包(分支 pkg/b168-premise,未推遠端) 兩面對照 :94「entrypoint child timeout is reported as an instrument failure…(BL-393 two-sided control)」:故意拖慢的入口(300ms 逾時)→ INSTRUMENT-FAIL 而且訊息沒有 expected;結束碼錯(3)的入口 → 照樣紅、actual 3 / expected 2、不是儀器失效;正常入口 --part=core extra → exit 2 過;執行器探針同兩面。b909d030e 上 node --test infra/governance/test/harness-runner.test.mjs:本題 ✔(1999ms),全檔 12 過 6 紅 —— 6 紅全是「Harness source uses forbidden Node dynamic-code flags:scripts/tests/gates/static/test-ci-steps-for-changes.mjs」(wp21 804ebda2c 引入,基底 c789d04f5 同 6 題同一句也紅,協調者 a1486065f 已修,見 notes/b168/ci-fix-2bd587149.md),與本項無關"
       ],
       "source": [
         {
@@ -15713,10 +15715,21 @@
         {
           "source": 0,
           "sentence": "(工程發現,無 user 原話)",
-          "state": "open",
-          "reason": "「(工程發現,無 user 原話)」:這一則不是 user 原話(登記時寫明「工程發現,無 user 原話」),建議協調者把這則 source 從本項拿掉(草稿改不了 source);拿掉之前照規則列一列,接手 BL-393(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "infra/governance/test/harness-runner.test.mjs:59",
+              "anchor": "這是量具沒量到,不是入口的判定"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者 adc4ff18d8ca8c818(work-process 第 2、4 點;沒參與 premise 實作;Opus 5.5 claude-opus-5-5,2026-12-20):依據 tmp/wip-2026-11-25-backup/notes/b168/premise/premise-review.md「user 原話逐句覆蓋表(BL-393)」與末段「再驗」"
+          },
+          "reason": "「(工程發現,無 user 原話)」:這一則不是 user 原話(登記時寫明),草稿拿不掉 source,照規則列一列;項目本身做到 —— 子行程逾時 / 起不來印 INSTRUMENT-FAIL 照樣紅、不指控入口(harness-runner.test.mjs:59),兩面對照在同檔 :94"
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-394",
@@ -19202,7 +19215,7 @@
       "id": "BL-462",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "2f991b841",
       "valueGate": "③",
       "rootCause": "成品頁的 spec-restored 排除只驗「引的那行規格在上一個發布 tag 存在、所在段落沒變」,不驗那行跟被排除的改動有沒有關係 —— 拿無關的一行就能把一處看得見的改動排出成品頁",
@@ -19211,13 +19224,18 @@
       "evidence": [
         "治理包規格核對報告「6. 非必修」b(審查者 e3 實驗:/private/tmp/claude-501/s/162536156518/scratchpad/rv-gov/e3.mjs)",
         "2026-09-02 錨:beta.131 在 user 還在看草稿時被自動發出(AGENTS.md「禁止」段)",
-        "2026-12-13 成品頁候選分類包規格核對(2b312c89d / 7f2043b70 / d719f7907 帳本部分):必修 C 同族實例 —— FileItem.outer-style-merge 引 file-item.spec.md:128(FileItem 自己的內距規則)當 spec-restored,卻同時涵蓋 DataTable / DropdownMenu / Sidebar / Textarea 四個檔,閘對那四個檔判通過;已把四個檔移到 imperceptible 那條(交同機量測)。本項要做的仍是閘本身:spec-restored 要驗引的規格行屬於被排除的那個元件"
+        "2026-12-13 成品頁候選分類包規格核對(2b312c89d / 7f2043b70 / d719f7907 帳本部分):必修 C 同族實例 —— FileItem.outer-style-merge 引 file-item.spec.md:128(FileItem 自己的內距規則)當 spec-restored,卻同時涵蓋 DataTable / DropdownMenu / Sidebar / Textarea 四個檔,閘對那四個檔判通過;已把四個檔移到 imperceptible 那條(交同機量測)。本項要做的仍是閘本身:spec-restored 要驗引的規格行屬於被排除的那個元件",
+        "2026-12-19 page 包(分支 pkg/b168-page,未推遠端) eb63e915f:scripts/gates/static/user-review-page.mjs:483 specRestoredRelation,照 suggestion 兩句都驗 —— (0) 引的那一行要是規則句(:461 specLineKind:frontmatter / 標題 / 程式碼框不算,錨例審查者 e3);(1) 程式 / 範例檔 / 基準圖要引所屬元件的規格(同元件目錄或 @split-from 來源;基準圖照 curated 場景對照);(2) 規則句出現在改動前後 SPEC_NEAR_LINES(8)行內(或寫規格檔名與「段名」)或指名該元件。共用檔沒有所屬元件,只驗 (2) 的附近(AI 推導,見 basis)。放在「規則照舊」驗完之後(:538),規則這版才寫的照舊先指出同機量測那條路",
+        "2026-12-19 page 包(分支 pkg/b168-page,未推遠端) 兩面對照 --selftest「BL-462 spec-restored 引的規則要跟被排除的候選有關」:frontmatter / 標題 / 程式碼框 / 別的元件的規格 / 自己的規格但兩者都沒有 / 寫在 8 行外 / 共用檔改動旁沒寫 / 基準圖沒指名或對不到場景 → 不過;各自的對照面 → 過。突變 8 支(關係判定整支拿掉、拿掉規則句種類、所屬元件、附近或指名、共用檔附近、拆檔來源檔名、基準圖所屬元件、提前到規則檢查之前)全紅。eb63e915f 上 npm run test:review-page exit 0",
+        "2026-12-19 page 包(分支 pkg/b168-page,未推遠端) AI 推導的兩處(不是 suggestion 原文):共用檔只驗「改動附近」、「附近」= 前後 8 行內有規則句或「規格檔名 +「段名」」。兩處都是 repo 自己的閘怎麼判,沒有外部一手來源可補,所以不另開項;改法寫在 scripts/gates/static/user-review-page.mjs 那段說明裡,交規格核對判定",
+        "2026-12-19 page 包(分支 pkg/b168-page,未推遠端) 真實帳本:這一版唯一一條 spec-restored(0.1.0-beta.168/Dialog.content-above-mask-operable,引 dialog.spec.md:298)dialog.tsx、lib/overlay-modal-mask.ts 照舊過。lib/overlay-modal-mask.ts 是真的有關(整檔新增,檔頭 :10 逐字寫著引的那句規則);dialog.tsx 是碰巧判過:條目自己的改動(:92-94 modalMaskProps、:372-374 onPointerDownOutside)前後 8 行沒有那句規則,也沒有 dialog.spec.md 的段名,過的是 :384-385(Popover.body-footer-unsized-sm 條目的 FieldSurfaceSizeBoundary 改動)旁 :389-390 剛好有的舊註解 dialog.spec.md「並存」—— 照規格字面該判不過(規格核對者逐行讀回,notes/b168/page/page-review.md「兩處 AI 推導的判定」第 2 點);這一版 dialog.tsx 被 Popover 條目(沒寫理由)帶上頁、頁面不變,「附近」只認改動本身寫的引用記 BL-756;sheet.tsx、file-viewer.tsx、styles/base.css 改判不過(dialog.spec.md 不是它們的規格 / 共用檔改動旁沒寫;三檔另含不相干的改動,例 file-viewer.tsx 的 Tooltip 補提示),三檔另有沒寫理由的條目本來就上頁,頁面項目數不變(80);舊版本 26 筆裡 16 筆照新判法會上頁(舊版已發布、不重判)。錨例 FileItem.outer-style-merge:file-item.tsx 過、涵蓋的 DataTable 等檔會不過"
       ],
       "goalLink": {
         "block": "takeover",
         "component": "take-page"
       },
-      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-463",
@@ -19261,7 +19279,7 @@
       "id": "BL-465",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "2f991b841",
       "valueGate": "③",
       "rootCause": "成品頁判「這段規格只改了指向別處的路徑」的函式認不出三種寫法 —— 反引號裡帶空格的 node scripts/... 指令、規格開頭欄位的 script: 路徑、太大的段落超過比對上限(每一行單看都只是指標)—— 只改路徑的規格段因此被當成內容變更上頁",
@@ -19269,13 +19287,17 @@
       "suggestion": "scripts/gates/static/user-review-page.mjs 判「只改指標」時把三種寫法正規化(反引號指令裡的路徑、frontmatter script:、大段落逐行比而不是整段截上限),兩面對照:只改路徑 → 離頁、改了路徑以外的字 → 上頁。價值閘 ③:user 原話「最後成品頁只放我沒確認過的」(2026-12-12)",
       "evidence": [
         "2026-12-13 成品頁候選分類包回報第四節第 5 點:5 段規格把新舊腳本路徑還原成同一寫法後逐字相同、只差路徑,仍被判成內容變更(帳本 0.1.0-beta.162 以 BL-315 補登,仍上頁)",
-        "2026-12-13 同一份核對的非必修 1(價值閘:這版 0 例、不屬 ①②③,記追蹤不修):user-review-page.mjs stripComments 遇 JSX 字裡的 // (例如網址)會把那一行後面的字當註解拿掉,後面改了也判 text-only;核對者的兩面對照組證實(scratchpad rv-classify/tools/control.mjs),全部 18 條 text-only 這版沒有實例。與本項同一支「拿掉不影響畫面的部分再比」的判定,一起修"
+        "2026-12-13 同一份核對的非必修 1(價值閘:這版 0 例、不屬 ①②③,記追蹤不修):user-review-page.mjs stripComments 遇 JSX 字裡的 // (例如網址)會把那一行後面的字當註解拿掉,後面改了也判 text-only;核對者的兩面對照組證實(scratchpad rv-classify/tools/control.mjs),全部 18 條 text-only 這版沒有實例。與本項同一支「拿掉不影響畫面的部分再比」的判定,一起修",
+        "2026-12-19 page 包(分支 pkg/b168-page,未推遠端) e109c6525:scripts/gates/static/user-review-page.mjs「只改指標」認得三種寫法 —— ① 反引號指令裡的路徑換成同一個記號再比(:176 PATH_IN_CODE;含 / 而且有副檔名、或單一檔名帶副檔名才算路徑,origin/main、旗標照比);② 檔頭 frontmatter 值整個是 repo 路徑時當指標(:182 pointerForm);③ 字格超過 POINTER_DIFF_CELLS 時改逐行比(:225 lineWisePointerless:拿掉指標後的字對齊行,沒對上的每一塊再照字格比),不再一律算改動。同族(evidence[1]):stripComments 交 TypeScript 剖析器認 JSX 字(:327 jsxTextRanges、:341),三個呼叫端(text-only、interactionOnlyChanges、eventOrStateChanges)一起改",
+        "2026-12-19 page 包(分支 pkg/b168-page,未推遠端) 兩面對照 --selftest「BL-465 只改路徑的三種寫法」「BL-465 同族:JSX 字裡的 //」:只改路徑 → 不是候選、改了旗標 / 別的欄位 / 一個字 / 行搬位置 → 是候選;JSX 字網址後面改字 → 上頁、只改行尾註解 → 不上頁;另兩個呼叫端各一面。突變 7 支(拿掉指令 key、frontmatter、逐行比、JSX 範圍、三個呼叫端各一)全紅。eb63e915f 上 npm run test:review-page exit 0(selftest 37/37 + --check)",
+        "2026-12-19 page 包(分支 pkg/b168-page,未推遠端) 重播 0.1.0-beta.161→162(702 支腳本改名):只改路徑仍是候選的規格段 7 段 → 0(本項標題寫 5 段,實測 7 段:agent-decision-card.spec.md:7、data-table-scroll-performance.spec.md:433、data-table.spec.md:506、orphan-tokens.spec.md:1(檔頭 script:)與 :136、token-system.spec.md:95 與 :131,7 段把改名換回後都與上一版逐字相同);160→HEAD 其餘 7 組版本候選段數不變;這一版 --check 候選與給看清單改前改後逐行相同(303 候選、給看 80 項)"
       ],
       "goalLink": {
         "block": "takeover",
         "component": "take-page"
       },
-      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-466",
@@ -19698,7 +19720,8 @@
         "2026-12-16 閘的盲點(0.1.0-beta.168 comp 包,複驗指出、不另開項):scripts/gates/browser/layer-order-invariant.mjs C3 只用 Dialog(components-dialog-*--with-form)量;Sheet、FileViewer 的遮罩拿掉 data-modal-mask 或內容沒接 withModalMaskOutsidePress 時 CI 抓不到。Sheet / FileViewer 的改前改後只由本包量測頁的逐狀態探針量過(tmp/wip-2026-11-25-backup/notes/b168/comp-perf/round4/esc-focus/d2/d2-probe-p1.json),不在 CI。",
         "2026-12-16 0.1.0-beta.168 comp 包規格核對第 1、2 輪的非必修(tmp/merge168/reports/comp-review-r1.md 第 70 行、comp-review-r2.md 第 42 行起;價值閘都不屬 ①②③,併進本項、不另開):dialog.spec.md:321 狀態數與「20 格」對不上、「整頁截圖」實為視窗截圖;toast.spec.md:145 與 tooltip.spec.md:80 互相重述同一套分工;使用端不帶 fallback 讀 --removed-body-scroll-bar-size 而初值不是 0 時,沒鎖的值由無效變 0px;layer-order C3 只量 Dialog(Sheet、FileViewer 拿掉 modalMaskProps CI 抓不到,另一則 evidence 已記);Toast 仍被 aria-hidden(滑鼠點得到),規格沒寫範圍;base.css noVisibleChange 的 reason 仍寫「整頁截圖」、第三輪 evidence 寫「三家只動根元素」(MUI 不是)",
         "2026-12-16 合回點 mp3(d9a553ead)CI 兩項紅的根因與修正(0.1.0-beta.168 comp 包 a0083f176、e4f8dd5a8):① layer-order C3 第 1 項「打到 div.group/field…」= 量點選錯 —— Dialog 展示 story 是 layout centered、對話框也置中,觸發鈕「建立專案」中心恆在對話框內容底下,只看最上面那一個說明不了遮罩有沒有蓋住;改量那一點的命中堆疊(遮罩排在觸發鈕前面、最上面不是觸發鈕)。本機現況綠(遮罩第 9、觸發鈕第 10);--selftest C3 拿掉遮罩標記 → Toast 三項紅、C3b 遮罩不吃指標 → 第 1 項紅(遮罩第 -1),exit 0。② layout-body-edges 16 則「宣告 fill,量到 hug(modal false)」= 量具拿「body 不收指標」當擋住頁面的代理(M37):D2 後一般 modal 由遮罩本身擋指標、body 計算值保持可點,而 Radix Dialog 本來就不寫 aria-modal(react-dialog dist 0 處);改認「蓋住對話框整個盒子、吃得到指標的一般 modal 遮罩」,--selftest 加 σm(現況 fill 綠;遮罩不吃指標 → hug 紅)。對話框仍是 modal(一次性探針,with-form 開著):Tab 20 次焦點都在對話框內、焦點護欄 2 個、body 其他子層 aria-hidden(只留含 aria-live 的 storybook-root,aria-hidden 套件本來就不藏 live 區)、Radix 仍寫 body 行內 pointer-events:none、視窗角落打到遮罩。本機 --only 那 10 則 + DataTable row-actions 2 則全綠。同族同修 header-content-sides-invariant.mjs(probeSides 同一個代理;一次性兩面對照 Dialog 三格 @md:現況 modal true / fill,遮罩不吃指標 → modal false);它的主跑與 --selftest 本機另紅 template-primary-header-dashboard 沒登記 SIDES(cons 包 e56f8ebc9 帶進來,與本改動無關)。③ token-creation-invariant C1 / C2:--removed-body-scroll-bar-size 在分類表登記成 ignore(react-remove-scroll-bar 的變數,不是設計數值;住處 styles/base.css :root、理由 dialog.spec.md「效能」寫在 why),主跑與 --selftest exit 0。",
-        "2026-12-17 tbl 包(這一項本身的工作沒動,只是合整合分支時碰到它改過的規格段):BL-481 改了 elevation.spec.md 的疊放順序段,表格把手層級閘 scripts/gates/browser/data-table-handle-layer-invariant.mjs 引用那一段的雜湊跟著更新,判定沒改;這一包另在同一段登記捲動區焦點框圖層兩個成員(BL-510)"
+        "2026-12-17 tbl 包(這一項本身的工作沒動,只是合整合分支時碰到它改過的規格段):BL-481 改了 elevation.spec.md 的疊放順序段,表格把手層級閘 scripts/gates/browser/data-table-handle-layer-invariant.mjs 引用那一段的雜湊跟著更新,判定沒改;這一包另在同一段登記捲動區焦點框圖層兩個成員(BL-510)",
+        "2026-12-19 premise 包(分支 pkg/b168-premise,未推遠端) BL-649(9cbf2e6e7 + b909d030e + 56c360519):本項把 modal 擋指標改由遮罩本身擋以後,兩處量具的前提跟上了 —— hover-color-pair-invariant.mjs 改量配對中心那一點的命中堆疊(遮罩排在配對前面 = 指標到不了;與 layer-order-invariant.mjs stackAt 同一種量法),dialog-focus-trap-poc.mjs 說明改成現況;本項其餘內容不變"
       ],
       "order": 78,
       "orderReason": "排 0.1.0-beta.168(表格與元件功能那一版)。延後理由(user 原話):「然後再下個版本才是表格相關，工作流程改善了才能有效率的做表格等其他元件功能」(出處:session ad1ba21e 2026-12-15 user 訊息,0.1.0-beta.167 協調者 session)。原排程:你 2026-12-13 同一句交代(表格升級之後提到),0.1.0-beta.163 起一起做;現行排程:兩處改前改後對照併入 BL-509(原排 0.1.0-beta.167,表格版),DataTable 量法在表格結構(BL-011 第 2 步,原排 167)合回後做,Select 再降 5ms 與真瀏覽器每幀時間未排版本",
@@ -27770,18 +27793,21 @@
       "title": "只報告的弱點稽核把錯誤理由截在 600 字(scripts/lib/governance-dependency-bootstrap.mjs:117):理由是逐則 not-in-allowlist 清單,超過就只看得到前幾則 —— 跟 41635a43a 修掉的使用端收據截 400 字同一種寫法,那次只修了收據那一處",
       "kind": "engineering",
       "rootCause": "advisory-reason-truncated-report-only-policy",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G12/miss-similar:scripts/lib/governance-dependency-bootstrap.mjs:117 仍是 String(...).slice(0, 600) 截理由;41635a43a 修掉的使用端收據 400 字截斷是同一寫法,相似 bug 掃描(simbug-168 族 8)15 處裡判定同族的只剩這一處 —— 一行修法、有現成對照組寫法(test-setup-governance.mjs 兩面)。同族只修一處留一處 = G12)。先前:先前定在 169 版(recordOnly:兩個只報告政策 report-render-only-reference / report-protected-base-verifier 只在 DS 自己的 CI 用 —— ci.yml:1029 / 1237 / 1370 / 4866、visual-regression.yml:319 —— 只報告不擋、使用端看不到;不是看得到的錯、CI 不紅、user 沒要求)",
       "suggestion": "照 41635a43a 的改法：拿掉 :117 的 .slice(0, 600),理由照原樣;收據的 reason 同一個值。對照組照 test-setup-governance.mjs 那兩面(選現在放行的列、拿掉後逐列要指名;把截斷放回去要紅)",
       "evidence": [
-        "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168.md 族 8):rg -uu 找給人看的理由 / 訊息被 .slice(0, N≥10) 截字,scripts/lib、scripts/*.mjs、fork/consumer/lib、hooks/lib 共 15 處;同族只有 :117(同一支稽核的錯誤訊息 = :600 組出的逐則 not-in-allowlist:<網址> 清單);:1580 / :1611 是單一錯誤、run-provider-hook 與 provider-hook-output-transport 是單筆 stderr / 遙測長度上限、其餘是 sha 短碼,不同族"
+        "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168.md 族 8):rg -uu 找給人看的理由 / 訊息被 .slice(0, N≥10) 截字,scripts/lib、scripts/*.mjs、fork/consumer/lib、hooks/lib 共 15 處;同族只有 :117(同一支稽核的錯誤訊息 = :600 組出的逐則 not-in-allowlist:<網址> 清單);:1580 / :1611 是單一錯誤、run-provider-hook 與 provider-hook-output-transport 是單筆 stderr / 遙測長度上限、其餘是 sha 短碼,不同族",
+        "2026-12-19 premise 包(分支 pkg/b168-premise,未推遠端) d55abfc7f:scripts/lib/governance-dependency-bootstrap.mjs:117-119 拿掉 .slice(0, 600),理由照原樣(const reason = String(error?.message || error)),收據 reason 同一個值 —— 照 41635a43a 的改法;只影響只報告的兩種政策(enforce 與 consumer-release 在 :112 直接回 run()),只報告政策只有 DS 自己的 CI 選(ci.yml、visual-regression.yml、governance-harnesses.yml),使用端範本的 workflow 不選",
+        "2026-12-19 premise 包(分支 pkg/b168-premise,未推遠端) 兩面對照 scripts/tests/test-setup-governance.mjs:1913:兩種只報告政策各造一則 > 600 字的理由,逐列指名每一則放行列、收據 reason 等於丟出的理由;把截斷放回去 → 紅(突變實跑)。b909d030e 上 npm run test:setup-governance exit 0(39 秒)"
       ],
       "goalLink": {
         "block": "no-miss",
         "component": "miss-similar"
       },
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-646",
@@ -27846,18 +27872,22 @@
       "title": "BL-481 把 modal 擋指標改由遮罩本身擋以後,兩處量具的前提沒跟上:hover-color-pair-invariant.mjs:123「pointer-events 是 none 就跳過」對遮罩底下的元件不再成立(現在範圍內沒有開著 modal 的 story,所以不會誤紅、但沒量到);dialog-focus-trap-poc.mjs:15 的說明「body 是 pointer-events:none」已不是事實(POC、不在 CI)",
       "kind": "engineering",
       "rootCause": "instrument-premise-stale-after-modal-pointer-change",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G2/ssot-trace:BL-481 把 modal 擋指標改由遮罩本身擋以後,hover-color-pair-invariant.mjs:123 的『pointer-events 是 none 就跳過』前提不再成立(遮罩底下的元件現在不是 none),量具還用舊前提 —— 正是 G2『改過 SSOT,相關檢查不能用舊的去檢查』;現在範圍內沒有開著 modal 的 story,所以是『沒量到』而非誤紅(M37 第八種形狀:沒觀察到 ≠ 沒發生)。)。先前:先前定在 169 版(recordOnly:現在不紅、沒有誤判證據;POC 不在 CI;不是看得到的錯、user 沒要求)",
       "suggestion": "hover-color-pair:下次有瀏覽器時在範圍內放一則開著的 Dialog 跑一次,看會不會誤紅;會紅就改成判「這個點最上面是不是遮罩」(照 a0083f176 layer-order 的改法)。POC 的說明改成現況或標明是 37180ed14 之前的量法",
       "evidence": [
-        "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168-overlay.md A5-4、A5-5;主報告族 5):全庫找 body pointerEvents 與 aria-modal 共 28 行、12 個檔;三支閘(layer-order、layout-body-edges、header-content-sides)已改成量性質本身;escape-and-focus-contract 讀行內樣式判 Radix 收完了沒,仍成立、不同族"
+        "2026-12-18 0.1.0-beta.168 相似 bug 掃描(tmp/merge168/reports/simbug-168-overlay.md A5-4、A5-5;主報告族 5):全庫找 body pointerEvents 與 aria-modal 共 28 行、12 個檔;三支閘(layer-order、layout-body-edges、header-content-sides)已改成量性質本身;escape-and-focus-contract 讀行內樣式判 Radix 收完了沒,仍成立、不同族",
+        "2026-12-19 premise 包(分支 pkg/b168-premise,未推遠端) 先照 suggestion 實測:在 Switch 狀態行為那一則蓋一層與開著的一般 modal 同形的遮罩(body 行內 pointer-events:none、帶 data-modal-mask 的遮罩直接掛在 body 底下;用 --selftest 注入,實驗檔不進 repo)跑舊量法 → 2 組 hover 逾時 3000ms 判 INSTRUMENT-FAIL(誤紅);真的 Dialog 開著時(ListBody「通知設定」)只量了對話框裡的開關排在遮罩前面。所以改判:9cbf2e6e7 + b909d030e + 56c360519 scripts/gates/browser/hover-color-pair-invariant.mjs:95 MODAL_MASK、:104 hitAtCenter —— 量配對元件中心那一點的命中堆疊(:113 document.elementsFromPoint),遮罩(或它的後代)排在配對前面、或配對不在堆疊裡而堆疊裡有遮罩 = 使用者 hover 不到,確定性略過並記數(:183 masked / maskedBelowFold);折線以下先捲到視窗中間再量;與 layer-order-invariant.mjs stackAt(a0083f176 之後 C3 量遮罩底下的觸發鈕)同一種量法。第一版(b909d030e)只看最上面那一個(elementFromPoint),規格核對者重現 modal 本體蓋在背景配對上時照樣 hover 逾時誤紅(notes/b168/premise/premise-review.md「必修」),56c360519 改成命中堆疊",
+        "2026-12-19 premise 包(分支 pkg/b168-premise,未推遠端) --selftest 四面對照(同一頁 setViewportSize 重用):遮罩吃指標 @900、@360(先捲才量到)、遮罩上面再蓋一層吃指標的 modal 本體(:218,最上面是本體、遮罩排第二)→ 記成被遮罩蓋住、不 hover、不記儀器失效;遮罩不吃指標 → 照樣 hover、抓到違規。56c360519 上 GOVERNANCE_BROWSER_REQUIRED=1 hover-color-pair --selftest exit 0(16 秒,四面 ✓)、runGateSelftestMeta exit 0(102 秒);「只看最上面那一個」的突變(拋棄式 clone,不進 repo)exit 1,只紅在第三面(遮罩上面再蓋本體:被遮罩蓋住 0、量了 2 組、沒量到 2 —— hover 逾時),其餘三面照綠。b909d030e 那一版另跑過 3 支突變(拿掉遮罩判定 / 拿掉先捲 / 改回看遮罩存在與否),各自在預期那一面紅;都用 ds168-fix 的 storybook-static(bb4371e96 建置,DS 原始碼與 HEAD 相同)",
+        "2026-12-19 premise 包(分支 pkg/b168-premise,未推遠端) 9cbf2e6e7 scripts/tools/dialog-focus-trap-poc.mjs:15-18 說明改成現況(bb4371e96 建置量到 body pointer-events 是 auto;37180ed14 起由遮罩擋指標),原句標明是「37180ed14 之前的量法」;POC 實跑 exit 0、bodyPointerEvents 兩次都 auto、3 項 ✓"
       ],
       "goalLink": {
         "block": "quality",
         "component": "quality-regress"
       },
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-650",
@@ -30804,6 +30834,26 @@
       "goalLink": {
         "none": "下游看得到的元件 bug,不屬目標缺口表任一組成"
       },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-756",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "spec-restored-near-check-accepts-old-cite-beside-other-entry-change",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:page 包規格核對非必修 N1,這一版頁面不變 —— dialog.tsx 被 Popover 條目帶上頁、頁面 80 項,不是 user 看得到的錯、CI 不紅、user 沒要求;哪天 Popover 條目補了理由才會發作)",
+      "title": "spec-restored 的「附近」只看改動前後 8 行有沒有規則句或「規格檔名「段名」」,同檔別的條目的改動旁剛好有舊引用也算關係成立(0.1.0-beta.168 dialog.tsx:384-385 對 :389-390)",
+      "suggestion": "scripts/gates/static/user-review-page.mjs ruleNearChange 的「附近」只認這一版新增或改到的行裡寫的引用(規則句原文,或規格檔名與「段名」)—— 改動本身引了規則才算;舊註解在範圍內不算。兩面對照:舊註解在 8 行內、改動本身沒引 → 上頁;改動那幾行自己寫了引用 → 排除。改完重跑這一版 --check,Dialog.content-above-mask-operable 那一條的 dialog.tsx 應判不過(條目自己的改動 :92-94、:372-374 沒引那句規則),lib/overlay-modal-mask.ts 照舊過",
+      "goalLink": {
+        "block": "takeover",
+        "component": "take-page"
+      },
+      "evidence": [
+        "2026-12-19 page 包規格核對(notes/b168/page/page-review.md「兩處 AI 推導的判定」第 2 點、「非必修」N1):對 Dialog 條目逐行讀回 dialog.tsx 對 v0.1.0-beta.167 的 10 行改動,只有 :384-385 命中(Popover.body-footer-unsized-sm 條目的 FieldSurfaceSizeBoundary 改動,命中的是 :389-390 的舊註解 dialog.spec.md「並存」maskContainer),條目自己的 :92-94、:372-374 全部 miss",
+        "固定行數視窗誤配的前例:scripts/gates/static/hover-instant-invariant.mjs:55-58(由「上下 8 行」改成「同一個宣告單位」)"
+      ],
       "verifiedAt": "2f991b841"
     }
   ],

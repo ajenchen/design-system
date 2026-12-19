@@ -38095,6 +38095,108 @@
           }
         },
         {
+          "pkg": "coord-pp",
+          "goals": {
+            "G1": "不適用",
+            "G2": "不適用",
+            "G3": "不適用",
+            "G4": "不適用",
+            "G5": "不適用",
+            "G6": "不適用",
+            "G7": "不適用",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 50000,
+            "wallMinutes": 15,
+            "governanceSharePercent": 100,
+            "source": "協調者自己做"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:協調者草稿:只寫 BL-393 一列覆蓋表,沒有規格項要核對)"
+          },
+          "at": "2026-12-19T18:38:51.825Z"
+        },
+        {
+          "pkg": "coord-pp2",
+          "goals": {
+            "G1": "不適用",
+            "G2": "不適用",
+            "G3": "不適用",
+            "G4": "不適用",
+            "G5": "不適用",
+            "G6": "不適用",
+            "G7": "不適用",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 50000,
+            "wallMinutes": 15,
+            "governanceSharePercent": 100,
+            "source": "協調者自己做"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:協調者補正草稿:只改 BL-756 一條證據路徑,沒有規格項要核對)"
+          },
+          "at": "2026-12-19T18:39:19.776Z"
+        },
+        {
           "pkg": "coord-w",
           "goals": {
             "G1": "不適用",
@@ -38248,6 +38350,110 @@
             "reason": "沒有規格核對報告(manifest noReport:CI 紅燈修正協調者草稿:只改 BL-279 一列覆蓋表,沒有規格項要核對)"
           },
           "at": "2026-12-19T18:31:34.673Z"
+        },
+        {
+          "pkg": "page",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "部分",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {
+            "G9": "BL-NEW-1"
+          },
+          "basis": {
+            "a": 0,
+            "b": 3,
+            "c": 2
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": 800000,
+            "wallMinutes": 120,
+            "governanceSharePercent": 100,
+            "source": "協調者照派工單抄(2026-12-19T15:02:23Z「premise 與 page 兩小包實作」:「派工預算:代理 1、花費約 80 萬 token、牆鐘約 2 小時、治理佔比 100%。」;兩包共用這一份,代理數含之後的核對者 1 位);派工時 budget 還不是必填,交件草稿沒有這欄"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "reports/page-review.md:「做多 N 處」寫了 2 行(一份報告只寫一行)"
+          },
+          "at": "2026-12-19T18:38:51.825Z"
+        },
+        {
+          "pkg": "premise",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 3,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 5,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": 800000,
+            "wallMinutes": 120,
+            "governanceSharePercent": 100,
+            "source": "協調者照派工單抄(2026-12-19T15:02:23Z「premise 與 page 兩小包實作」:「派工預算:代理 1、花費約 80 萬 token、牆鐘約 2 小時、治理佔比 100%。」;兩包共用這一份,代理數含之後的核對者 1 位);派工時 budget 還不是必填,交件草稿沒有這欄"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "reports/premise-review.md:「做多 N 處」寫了 2 行(一份報告只寫一行)"
+          },
+          "at": "2026-12-19T18:38:51.825Z"
         },
         {
           "pkg": "writers",
