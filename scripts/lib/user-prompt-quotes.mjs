@@ -52,6 +52,77 @@ export function sessionIdsOfRef(ref) {
   return [...new Set([...String(ref ?? '').matchAll(/(?<![0-9a-f])([0-9a-f]{8})(?:-[0-9a-f]{4}){0,3}(?:-[0-9a-f]{12})?(?![0-9a-f])/giu)].map((m) => m[1].toLowerCase()))]
 }
 
+// ── 原話出處的種類(BL-314 G-28,0.1.0-beta.168)──────────────────────────────────────────────────────
+// source 的 ref 是唯一記出處的欄位(草稿只准改 ref 的字,不准加欄位),種類由 ref 讀出、不另加欄位:
+//   relayed 轉述:ref 寫「轉述」(合回工具 quoteProvenanceProblems 認的同一個字)—— 原話不在這個 repo 的對話紀錄,轉述有沒有走樣沒有東西能對;
+//   data 下游資料:ref 寫「下游資料 / 非 user / 不是 user 原話 / 資料、不是」—— 不是 user 說的話;
+//   local 本機 session:ref 有 8 碼 session 編號(sessionIdsOfRef)—— 合回時對得到逐字;
+//   cloud 雲端 session:ref 只有 session_0… —— 本機對話紀錄對不到;
+//   unanchored:以上都不是 —— 看不出是誰在哪裡說的。
+// 判的順序 = 上面的順序(ref 同時寫了轉述與本機 session 編號 → 轉述:那個 session 收到的是轉進來的訊息,不是 user 親口)。
+export const SOURCE_PROVENANCE_LABEL = Object.freeze({
+  local: '本機 session',
+  relayed: '轉述:原話不在本 repo 的對話紀錄,未逐字驗',
+  data: '下游資料:不是 user 原話',
+  cloud: '雲端 session:本機對話紀錄對不到,未逐字驗',
+  unanchored: '看不出出處:沒有 session 編號,也沒寫轉述 / 下游資料',
+})
+const DOWNSTREAM_DATA_RE = /下游資料|非\s*user|不是\s*user\s*原話|資料、不是|[(（]轉述,資料[)）]/
+const CLOUD_SESSION_RE = /session_0[0-9A-Za-z]{20,}/
+/** 一則 source 的出處種類(SOURCE_PROVENANCE_LABEL 的鍵)。 */
+export function sourceProvenance(ref) {
+  const text = String(ref ?? '')
+  if (/轉述/.test(text)) return 'relayed'
+  if (DOWNSTREAM_DATA_RE.test(text)) return 'data'
+  if (sessionIdsOfRef(text).length) return 'local'
+  if (CLOUD_SESSION_RE.test(text)) return 'cloud'
+  return 'unanchored'
+}
+
+// ── user 追問的預判(BL-314 G-28;governance/backlog/README.md「user 追問才查出」)─────────────────────────
+// 起因:release:status「user 追問才查出」只認手加的 evidence 標記,166–168 三版都印 0 項;追問後才登記根因的(BL-664、BL-668)
+// 與追問本身開的項(BL-720)都沒標。機器只做預判(句型),每一個預判到的未結項由 AI 確認寫進 evidence:
+//   是 → 整條等於 FOLLOWUP_MARKER;不是 → NOT_FOLLOWUP_PREFIX + 理由。兩條都沒有 → backlog.mjs followupProblems 紅。
+// 預判的對象是 user 的輸入(原話),不是 AI 回覆的字(M37 第十三種形狀管的是後者);句型漏抓的(換個說法追問)照實記在 README 靠人那一句。
+export const FOLLOWUP_MARKER = 'found-by/user-followup' // 與 scripts/lib/defense-health.mjs USER_FOLLOWUP_MARKER 同值(backlog.mjs selftest 對照兩份)
+export const NOT_FOLLOWUP_PREFIX = 'found-by/not-user-followup:'
+const FOLLOWUP_RE = /為何|為什麼|為啥|怎麼又|又要我|還要我|要我(?:講|問|提醒|質問|說|催)才|root ?cause|你確定|遺漏|漏掉|漏了|才發現|耳提面命|不是說過|不是有說過|又在|又去|又犯|又沒/i
+/** 這句話的句型像不像 user 追問 / 質問(預判;要 AI 確認)。 */
+export const looksLikeFollowup = (text) => FOLLOWUP_RE.test(String(text ?? ''))
+const NOT_FOLLOWUP_MIN = 4
+/** 一項的確認結果:'followup' / 'not' / null(還沒確認)。 */
+export function followupJudgement(item) {
+  const evidence = item?.evidence ?? []
+  if (evidence.includes(FOLLOWUP_MARKER)) return 'followup'
+  if (evidence.some((e) => typeof e === 'string' && e.startsWith(NOT_FOLLOWUP_PREFIX) && e.slice(NOT_FOLLOWUP_PREFIX.length).trim().length >= NOT_FOLLOWUP_MIN)) return 'not'
+  return null
+}
+/**
+ * 預判到的項(純函式;只讀正本):每一項收到那天的原話(source 最早日期的每一則)句型像追問,或非任務標記(nonTaskPrompts)
+ * 句型像追問而且理由指名這一項(BL-###)。include(item) 決定看哪些項(預設全部)。
+ * 回 [{ id, status, quotes: [{ from, quote, date }], judgement }](date = 那則的 YYYY-MM-DD,分段生效用)(readers 印「user 追問才查出」與還沒確認的件數用同一份)。
+ */
+export function followupCandidates(doc, { include = () => true } = {}) {
+  const out = []
+  const viaNonTask = new Map()
+  for (const [index, mark] of (doc.nonTaskPrompts ?? []).entries()) {
+    if (!looksLikeFollowup(mark.quote)) continue
+    for (const id of new Set(String(mark.reason ?? '').match(/BL-\d{3,}/g) ?? [])) {
+      if (!viaNonTask.has(id)) viaNonTask.set(id, [])
+      viaNonTask.get(id).push({ from: `nonTaskPrompts[${index}]`, quote: mark.quote, date: String(mark.at ?? '').slice(0, 10) })
+    }
+  }
+  for (const item of doc.items ?? []) {
+    if (!include(item)) continue
+    const sources = item.source ?? []
+    const first = sources.map((s) => s.date).filter(Boolean).sort()[0]
+    const quotes = sources.flatMap((s, index) => (s.date === first && looksLikeFollowup(s.quote) ? [{ from: `source[${index}]`, quote: s.quote, date: s.date }] : []))
+    quotes.push(...(viaNonTask.get(item.id) ?? []))
+    if (quotes.length) out.push({ id: item.id, status: item.status, quotes, judgement: followupJudgement(item) })
+  }
+  return out
+}
+
 /** 本機對話紀錄的資料夾(Claude Code)。GOVERNANCE_TRANSCRIPT_ROOTS(冒號分隔)可換成別的資料夾(selftest 用)。 */
 export function transcriptRoots(env = process.env) {
   if (env.GOVERNANCE_TRANSCRIPT_ROOTS) return env.GOVERNANCE_TRANSCRIPT_ROOTS.split(':').filter(Boolean)
