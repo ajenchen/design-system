@@ -381,31 +381,31 @@
           "source": 0,
           "sentence": "先維持，很多都是手機不會出現的功能，且如果真的要解也完全不想動desktop web 的所有元件，反而可能會考慮是否全面讓手機也有hover事件，然後整個行為都跟desktop web一樣，沒有任何客製。",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「先維持，很多都是手機不會出現的功能，且如果真的要解也完全不想動desktop web 的所有元件，反而可能會考慮是否全面讓手機也有hover事件，然後整個行為都跟desktop web一樣，沒有任何客製。」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-006(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 1,
           "sentence": "「全面讓手機也有hover事件」這個工很大嗎？",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「全面讓手機也有hover事件」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-006(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 1,
           "sentence": "我以為只是移除禁止這個行為而已",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「我以為只是移除禁止這個行為而已」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-006(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 2,
           "sentence": "你把這題先記著列為待辦到時候再仔細通盤研究解決 root cause並達到預期目標就好",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「你把這題先記著列為待辦到時候再仔細通盤研究解決 root cause並達到預期目標就好」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-006(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 3,
           "sentence": "手機上hover的行為調整",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「手機上hover的行為調整」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-006(本項,排 0.1.0-beta.168、該做的項)"
         }
       ]
     },
@@ -442,7 +442,7 @@
         "2026-12-17 採用時要一起做(workspace 回報、協調者查證屬實):① packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh 的內文表格豁免要「the same complete file mechanically proves every condition」,整理器拆到另一個檔就證明不了;safe_rich_text_tags 沒有 DETAILS / SUMMARY / FIGURE / FIGCAPTION / HR / INPUT / SUB / SUP(INPUT 待辦勾選框要另審屬性限制)→ 證明要能跨檔、清單涵蓋文件區塊;workspace 目前檔頭 @ds-misuse-allow 附理由。② 文件版工具列被 check_story_invariants R9 抓到不是誤判:header-canonical.spec.md:26 把固定在版面上的工具列歸 ChromeHeader(按鈕 sm,同檔 :220);workspace 已改成 <ChromeHeader role=\"none\"> 組、拿掉 @story-baseline-allow、列高 36 → 48 照規格。③ 窄寬收合 workspace 已照 action-bar.spec.md 第六、七節做(群組溢出 + useOverflowCollapse,1440 / 1024 / 768 / 560 / 420 / 360 實測),量的容器是 ChromeHeader 裡的 ButtonGroup(hook 要項目是容器直接子項);DS 採用時群組溢出內建進元件。"
       ],
       "order": 6,
-      "orderReason": "排 0.1.0-beta.169(workspace 已把富文字編輯器合成一個交 DS:PR ajenchen/workspace#162 合併後採用升格,168 只收尾不收);原排程依據:你說「到時候有時間再統一出一個 rich text toolbar就好」;不擋其他項",
+      "orderReason": "排 0.1.0-beta.169(workspace 已把富文字編輯器合成一個交 DS:PR ajenchen/workspace#162 合併後採用升格,168 只收尾不收);原排程依據:你說「到時候有時間再統一出一個 rich text toolbar就好」;不擋其他項。延後理由(外部依賴):workspace 孵化的富文字編輯器交給 DS(PR ajenchen/workspace#162 合併後採用升格);讀回:gh pr view 162 --repo ajenchen/workspace --json state,mergedAt",
       "suggestion": "結論更新(workspace 轉述 user 2026-11-28 決定,逐字 tmp/wip-2026-11-25-backup/notes/decisions/ws-richtext-editor-proposal-2026-11-28.md 末段):workspace 在 apps/platform-ui 孵化(先文件 / 表單編輯器,Tasks、MNP 換上;聊天輸入框排後),編輯核心選型動工前把結論與依據傳 DS;穩定後交 DS,過 component-quality-gate 升格。DS 這邊:給硬性限制(正本路徑,見回 tt 的訊息)、工具列 (a)(b) 結論照通知、交接時審。工具列決策:(b) 已定 10px 同色 / lg 12(BL-043);(a) 決策頁 https://claude.ai/artifact/PAzW5MQGsV2EtrDaNCnw6a。",
       "blockedReason": "等 workspace 孵化完成交接:workspace 在 apps/platform-ui 照 DS 標準先做,穩定後交 DS 升格(workspace 轉述 user 2026-11-28 決定);DS 端不另做一套",
       "quoteCoverage": [
@@ -450,7 +450,7 @@
           "source": 0,
           "sentence": "到時候有時間再統一出一個 rich text toolbar就好",
           "state": "open",
-          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+          "reason": "「到時候有時間再統一出一個 rich text toolbar就好」:暫緩中(見 blockedReason / userHold),還沒逐句對落地處;接手 BL-007(本項,排 0.1.0-beta.169、該做的項)"
         }
       ]
     },
@@ -1328,7 +1328,7 @@
           "source": 12,
           "sentence": "另外我想調整在下一版的那個待辦，表格整個增刪改的部分包括效能應該請 fable 5.2 超高算力檢查驗證並確保效能已經優化到極限",
           "state": "open",
-          "reason": "「表格整個增刪改的部分包括效能應該請 fable 5.2 超高算力檢查驗證並確保效能已經優化到極限」:0.1.0-beta.168 tblb 包(Fable 5.2 超高算力)把送出一格編輯、試算表移格游標 / 拉範圍、鍵盤把格游標移出畫面改成只重算答案變了的列,七項單一操作與現行版、AG Grid 37 示範頁同機量(governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-5 至 4-8;規格 packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md「六之三、Runtime perf budget canonical」)。送出編輯、勾一列、鍵盤移出畫面、新增 / 刪除還沒到標竿(查完的結論在 BL-727、BL-728)。「檢查驗證」:規格核對第一輪已由沒參與實作的核對者做完(報告 tmp/wip-2026-11-25-backup/notes/b168/tblb/review-r1.md),三條必修在同一包修完;這一列落地與否由協調者依核對結果標"
+          "reason": "「表格整個增刪改的部分包括效能應該請 fable 5.2 超高算力檢查驗證並確保效能已經優化到極限」:0.1.0-beta.168 tblb 包(Fable 5.2 超高算力)把送出一格編輯、試算表移格游標 / 拉範圍、鍵盤把格游標移出畫面改成只重算答案變了的列,七項單一操作與現行版、AG Grid 37 示範頁同機量(governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-5 至 4-8;規格 packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md「六之三、Runtime perf budget canonical」)。送出編輯、勾一列、鍵盤移出畫面、新增 / 刪除還沒到標竿(查完的結論在 BL-727、BL-728)。「檢查驗證」:規格核對第一輪已由沒參與實作的核對者做完(報告 tmp/wip-2026-11-25-backup/notes/b168/tblb/review-r1.md),三條必修在同一包修完;這一列落地與否由協調者依核對結果標;接手 BL-011(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 13,
@@ -1341,7 +1341,7 @@
           "source": 13,
           "sentence": "然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好",
           "state": "open",
-          "reason": "「然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好」:協調者 2026-12-16 SendMessage session_01SyfCTGNkfnADJuAKH9LC1s 已逐字轉給 workspace / TT;落地處在 repo 外(跨 session 訊息),覆蓋表的落地處只收 repo 檔,所以記在這裡、狀態維持 open"
+          "reason": "「然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好」:協調者 2026-12-16 SendMessage session_01SyfCTGNkfnADJuAKH9LC1s 已逐字轉給 workspace / TT;落地處在 repo 外(跨 session 訊息),覆蓋表的落地處只收 repo 檔,所以記在這裡、狀態維持 open;接手 BL-011(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 14,
@@ -6320,19 +6320,19 @@
           "source": 0,
           "sentence": "然後如果你確保這次發版下游依然可以正常安裝就照你建議",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「然後如果你確保這次發版下游依然可以正常安裝就照你建議」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-193(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 1,
           "sentence": "確保不影響下游安裝就照你建議",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「確保不影響下游安裝就照你建議」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-193(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 2,
           "sentence": "我同意「我建議:161 把期限延到 2027/1/13(四週)。」",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「我建議:161 把期限延到 2027/1/13(四週)。」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-193(本項,排 0.1.0-beta.168、該做的項)"
         }
       ]
     },
@@ -6969,7 +6969,45 @@
         "owner 2026-12-09 兩台讀回(TT 轉述,owner 原話:「我的一台電腦確實跟ds確認的一樣，但另外一台只有 f,g,y有亮」):電腦 1 = 與 DS 無頭瀏覽器相同(九格只有 X 暗,DS 無頭代碼 C147M-D1)→ 那台每一種寫法都畫對;電腦 2 = A–E、X 暗,F、G、Y 亮 → 判讀表第 4 列(H3,clip-path 挖洞不可靠),與 user 12/9 在 DS session 回的「a,b,c,d,e,x都是暗的」同一台。結論:只在部分機器壞;F(mask-image)兩台都亮,修法照 bl215fix 不變、目標 162;owner 讀回改在電腦 2 看(含入口鈕貼邊),兩台讀數代碼 owner 都沒給,判讀不需要。已回 TT(workspace UP-39)。",
         "2026-12-13 前提到位(tmp/wip-2026-11-25-backup/notes/b163/consumer-feedback-2026-12-13-tt-162-readback.md 第二則):workspace PR 94「升級設計系統到 0.1.0-beta.162(ENG-20)」merged 2026-12-13T11:47:55Z,merge commit 1931134f98 = workspace main head;main 的 package-lock.json @qijenchen/design-system 與 @qijenchen/storybook-config 都是 0.1.0-beta.162,integrity 與 registry 一致(163 協調者 GitHub 只讀 API + registry 實讀)。TT 說的 PR 頭 99bc5fc 的 Verify consumer / Denylist 綠、root package.json 與 governance/lock.json 釘 exact:無法驗證(治理權杖讀 workspace check-runs / status 回 403)。workspace 正式站是否已部署這個 main 未讀(DS 沒有那邊的部署權限);剩 owner 在電腦 2 肉眼讀回入口鈕不再變暗(在家與貼邊各一次),由 workspace 回報"
       ],
-      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "3. (待 owner 那邊的資料)Tasks 任務詳情(AppShell coexistence + maskContainer)在 owner 的 Windows 上看起來像宿主那段遮罩沒有讓出 AppShell 的範圍:App Bar、對話框、AI agent 一起被蓋、Tasks 內容被蓋兩層。",
+          "state": "open",
+          "reason": "「3. (待 owner 那邊的資料)Tasks 任務詳情(AppShell coexistence + maskContainer)在 owner 的 Windows 上看起來像宿主那段遮罩沒有讓出 AppShell 的範圍:App Bar、對話框、AI agent 一起被蓋、Tasks 內容被蓋兩層。」:還沒對到落地處,接手 BL-215(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 1,
+          "sentence": "請 DS 看要不要在 Windows 實機(公司管控的 Chrome / Edge)驗一次兩段式遮罩;我會請 owner 拍一張畫面再補給你們。",
+          "state": "open",
+          "reason": "「請 DS 看要不要在 Windows 實機(公司管控的 Chrome / Edge)驗一次兩段式遮罩;我會請 owner 拍一張畫面再補給你們。」:還沒對到落地處,接手 BL-215(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 2,
+          "sentence": "owner 回報：PR #61 合併後（main 6a3e136，正式站已更新），Tasks 詳情在 **Mac 和 Windows 都還是壞的**：對話框、AI agent、App Bar 被同一層遮罩蓋住、底下還有一層（= 宿主那段整張蓋上來）。",
+          "state": "open",
+          "reason": "「owner 回報：PR #61 合併後（main 6a3e136，正式站已更新），Tasks 詳情在 **Mac 和 Windows 都還是壞的**：對話框、AI agent、App Bar 被同一層遮罩蓋住、底下還有一層（= 宿主那段整張蓋上來）。」:還沒對到落地處,接手 BL-215(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 2,
+          "sentence": "讀數頁兩台都顯示「Tasks 詳情遮罩補救: 沒有觸發」，也就是宿主那段的 computed clip-path 是正常的 path()，也支援 path()。",
+          "state": "open",
+          "reason": "「，也就是宿主那段的 computed clip-path 是正常的 path()，也支援 path()。」:還沒對到落地處,接手 BL-215(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 3,
+          "sentence": "owner 的 Chrome 是 **156**(UA Chrome/156.0.0.0、DPR 1),不是你那邊的 158。",
+          "state": "open",
+          "reason": "「owner 的 Chrome 是 **156**(UA Chrome/156.0.0.0、DPR 1),不是你那邊的 158。」:還沒對到落地處,接手 BL-215(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 3,
+          "sentence": "測試頁第二版 Mac 與 Windows 都是 **① 與 ④ 暗**,其餘亮。",
+          "state": "open",
+          "reason": "「測試頁第二版 Mac 與 Windows 都是 **① 與 ④ 暗**,其餘亮。」:還沒對到落地處,接手 BL-215(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        }
+      ]
     },
     {
       "id": "BL-216",
@@ -7044,61 +7082,61 @@
           "source": 0,
           "sentence": "這個技能是可能套用在各種產品上的啊 其實整個 skill 都應該要確保是足夠通用的吧？",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「這個技能是可能套用在各種產品上的啊 其實整個 skill 都應該要確保是足夠通用的吧？」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 0,
           "sentence": "跨產品都能根據情境自適應做出最完美的影片才對",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「跨產品都能根據情境自適應做出最完美的影片才對」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 1,
           "sentence": "確保他研究出整個是通用的技能 但該維持的品質依然要維持 確保好的地方不會被改壞 確保整個影片依然可以如期絲滑,順暢,流暢 主要的問題應該就只有內容而已？",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「確保他研究出整個是通用的技能 但該維持的品質依然要維持 確保好的地方不會被改壞 確保整個影片依然可以如期絲滑,順暢,流暢 主要的問題應該就只有內容而已？」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 2,
           "sentence": "此外原本的做影片 skill 會主動發現產品本身可能有一些 bug 或是跑版或是爆版",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「此外原本的做影片 skill 會主動發現產品本身可能有一些 bug 或是跑版或是爆版」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 2,
           "sentence": "然後主動自動在副本裡面修正並確保每個畫面看起來都合理且正常",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「然後主動自動在副本裡面修正並確保每個畫面看起來都合理且正常」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 2,
           "sentence": "且可以完全表達影片想傳達的畫面看不出有任何 bug 或是破版或是奇怪的地方",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「且可以完全表達影片想傳達的畫面看不出有任何 bug 或是破版或是奇怪的地方」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 3,
           "sentence": "我覺得要確保種品質保障要維持甚至精益求精？",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「我覺得要確保種品質保障要維持甚至精益求精？」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 3,
           "sentence": "然後依然要可以自己先讀懂產品到底在幹嘛？",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「然後依然要可以自己先讀懂產品到底在幹嘛？」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 4,
           "sentence": "要嘛風格檔要能控制字體與版面、字卡形式、轉場與動態,要嘛技能別再要求「差異大的方向」,並寫明風格＝配色。",
           "state": "open",
-          "reason": "「要嘛風格檔要能控制字體與版面、字卡形式、轉場與動態」:採這一邊(story.md 第 6 節與 user 12-03 原話都要差異大的方向),風格契約擴充還沒做,排 0.1.0-beta.169"
+          "reason": "「要嘛風格檔要能控制字體與版面、字卡形式、轉場與動態」:採這一邊(story.md 第 6 節與 user 12-03 原話都要差異大的方向),風格契約擴充還沒做,排 0.1.0-beta.169;接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 4,
           "sentence": "這一項由 DS 決定改法;改好之前,本 repo 的 ② 先停在這裡。",
           "state": "open",
-          "reason": "「這一項由 DS 決定改法」:DS 已定改法(擴風格契約、不降成風格=配色),驗收 ② 等契約擴充後由 workspace 重跑"
+          "reason": "「這一項由 DS 決定改法」:DS 已定改法(擴風格契約、不降成風格=配色),驗收 ② 等契約擴充後由 workspace 重跑;接手 BL-216(本項,排 0.1.0-beta.168、該做的項)"
         }
       ]
     },
@@ -7222,9 +7260,25 @@
         "0.1.0-beta.160:agent-panel.stories.tsx UrlRegistryDemoFabProbe(test-only)+ components/AgentPanel/_fab-click-probe.tsx(探針唯一住處);index.json 讀得到 design-system-components-agentpanel-展示--url-registry-demo-fab-probe。本機兩面:正常點 2/2 打開、拖 40px 放回沒開(最遠 57px)、透明 div 蓋住沒開(最上層 div)(reports/overlay-impl.md)",
         "落地路徑:子代理在副本 commit 時被核准閘的 shell 判定擋下(BL-222);user 核准後協調者 commit 仍兩次被擋(EXACT_UI_UX_TARGET_BINDING_MISSING → UNKNOWN_POTENTIAL_UI_UX_DECISION)—— 閘檔頭寫明 shell 寫入受管檔沒有任何 transcript 能放行、產品檔一律走 Edit / Write;協調者改以 Edit / Write 在 ds160 落地(與副本逐字相同,cmp 驗)",
         "workspace 轉述 owner 原話(2026-12-08,逐字;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-08-workspace-fab-entry.md):UP-41 探針(github.io)「入口都沒開，放開位移大概20px,移動大概0-2次」。DS 判讀:入口鈕放開位移 ≥ 8px 即算拖曳、吞 click(agent-panel-fab.tsx onUp 以放開點補算;門檻 lib/drag-visual.ts:330 DRAG_ACTIVATION_DISTANCE_PX = 8),20px 與 10/10 沒開吻合 → 直接原因 = owner 那台在 github.io 收到的放開位置離按下約 20px。12/3「誤判拖曳已排除」用的是 Netlify 預覽站比較頁，不涵蓋 github.io,此條排除只對 Netlify 成立。待 owner 提供:探針紀錄框截圖、DS Netlify 同一則探針對照、輸入裝置",
-        "user 2026-12-08 DS 對話原話(逐字):「探針的問題，netlify 都正常，github 那邊就是都沒開然後放開位移20px,後來比較沒有定點點擊後其中一次有打開是移動了四次,最遠14px,放開移動3px」。DS 判讀:不動地點一下,github.io 上按下與放開的位置差約 20px → 入口鈕照設計判成拖曳(放開位移 ≥ 8,lib/drag-visual.ts:330)不開;刻意移動後放開點剛好離按下點 3px → 判成點擊、打開 —— 同一台電腦在 Netlify 正常,所以 20px 不是手的移動,是那台在 github.io 收到的座標跳了。嫌疑(推論,待取證):Chrome 依網域記住的縮放、只在 github.io 生效的擴充功能;已請 user 比對紀錄框第一行(瀏覽器版本 / 視窗 / DPR)兩站差異、在 github.io 按 Cmd+0 重設縮放後再點、用無痕視窗再點"
+        "user 2026-12-08 DS 對話原話(逐字):「探針的問題，netlify 都正常，github 那邊就是都沒開然後放開位移20px,後來比較沒有定點點擊後其中一次有打開是移動了四次,最遠14px,放開移動3px」。DS 判讀:不動地點一下,github.io 上按下與放開的位置差約 20px → 入口鈕照設計判成拖曳(放開位移 ≥ 8,lib/drag-visual.ts:330)不開;刻意移動後放開點剛好離按下點 3px → 判成點擊、打開 —— 同一台電腦在 Netlify 正常,所以 20px 不是手的移動,是那台在 github.io 收到的座標跳了。嫌疑(推論,待取證):Chrome 依網域記住的縮放、只在 github.io 生效的擴充功能;已請 user 比對紀錄框第一行(瀏覽器版本 / 視窗 / DPR)兩站差異、在 github.io 按 Cmd+0 重設縮放後再點、用無痕視窗再點",
+        "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— owner 自己在範例上看到入口打不開才回報(source[0]、source[1] 同一天),不是 AI 先發現",
+        "found-by/user-followup"
       ],
-      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "ds 的 storybook 的 agent panel 的示意範例在我的電腦上就是有這個問題,agent panel 關閉之後再點擊入口一直點一直點都很難開,只有偶爾才能開",
+          "state": "open",
+          "reason": "「ds 的 storybook 的 agent panel 的示意範例在我的電腦上就是有這個問題,agent panel 關閉之後再點擊入口一直點一直點都很難開,只有偶爾才能開」:還沒對到落地處,接手 BL-219(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 1,
+          "sentence": "但是目前我看那個範例也有點問題，當modal開啟時,點擊 ai agent 入口處不會馬上開啟,很常一直點擊都沒有用沒有反應，這個東西曾經是好的，肯定就是某一版本被改壞了,反正查證root cause還有ssot,確認原則到底是啥",
+          "state": "open",
+          "reason": "「但是目前我看那個範例也有點問題，當modal開啟時,點擊 ai agent 入口處不會馬上開啟,很常一直點擊都沒有用沒有反應，這個東西曾經是好的，肯定就是某一版本被改壞了,反正查證root cause還有ssot,確認原則到底是啥」:還沒對到落地處,接手 BL-219(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        }
+      ]
     },
     {
       "id": "BL-220",
@@ -7270,13 +7324,13 @@
           "source": 0,
           "sentence": "要確保 npm package 也能正常建置等價環境",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「要確保 npm package 也能正常建置等價環境」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-220(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 1,
           "sentence": "此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋",
           "state": "open",
-          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+          "reason": "「此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-220(本項,排 0.1.0-beta.168、該做的項)"
         }
       ]
     },
@@ -8696,7 +8750,7 @@
           "source": 0,
           "sentence": "還有多少是類似情況？",
           "state": "open",
-          "reason": "「類似情況」= 寫了會跑卻沒人觸發的防線:孤兒 3、只在夜間 9 → trig2b 收到 0(預定,scripts/data/gate-reachability-baseline.json);test- 開頭只在夜間的 228 支只列數、名單沒有到期(coverage-review G5),沒有包處理 —— 合回後仍是未落地,不能整句改成已落地"
+          "reason": "「類似情況」= 寫了會跑卻沒人觸發的防線:孤兒 3、只在夜間 9 → trig2b 收到 0(預定,scripts/data/gate-reachability-baseline.json);test- 開頭只在夜間的 228 支只列數、名單沒有到期(coverage-review G5),沒有包處理 —— 合回後仍是未落地,不能整句改成已落地;接手 BL-279(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 0,
@@ -8717,13 +8771,13 @@
           "source": 1,
           "sentence": "「這所有有些可能沒必要有些可能仍要保留是能自動被觸發檢查嗎？",
           "state": "open",
-          "reason": "「這所有」= 每一種防線:PR CI job 的零捕獲退場候選 → cost 包閉合(預定,scripts/lib/defense-health.mjs:要嘛有待辦點名、要嘛停);技能、hook、排程、閘腳本沒有同樣的讀數(coverage-review B2),沒有包處理 —— 合回後仍是未落地"
+          "reason": "「這所有」= 每一種防線:PR CI job 的零捕獲退場候選 → cost 包閉合(預定,scripts/lib/defense-health.mjs:要嘛有待辦點名、要嘛停);技能、hook、排程、閘腳本沒有同樣的讀數(coverage-review B2),沒有包處理 —— 合回後仍是未落地;接手 BL-279(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 1,
           "sentence": "以及哪些該自動觸發哪些該人為觸發有原則規範確保這些增刪改都會落入正確的地方嗎？",
           "state": "open",
-          "reason": "決策表 T1–T6 已落地(rule-placement.md「觸發層級」),新增會紅;「刪」與「改」沒有判(coverage-review G8),沒有包處理"
+          "reason": "「以及哪些該自動觸發哪些該人為觸發有原則規範確保這些增刪改都會落入正確的地方嗎？」:決策表 T1–T6 已落地(rule-placement.md「觸發層級」),新增會紅;「刪」與「改」沒有判(coverage-review G8),沒有包處理;接手 BL-279(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 1,
@@ -8749,7 +8803,7 @@
           "source": 1,
           "sentence": "以及其中是否有些應該也是要自動觸發？",
           "state": "open",
-          "reason": "trig2c 讓列離開名單的依據是各技能自己的說明文字(requested),回答的是「現在怎麼觸發」,沒回答「其中是否有些應該也要自動」(coverage-review B4)"
+          "reason": "「以及其中是否有些應該也是要自動觸發？」:trig2c 讓列離開名單的依據是各技能自己的說明文字(requested),回答的是「現在怎麼觸發」,沒回答「其中是否有些應該也要自動」(coverage-review B4);接手 BL-279(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 1,
@@ -8777,7 +8831,7 @@
           "source": 1,
           "sentence": "確保自動落入？",
           "state": "open",
-          "reason": "新增沒同步會紅(rule-placement.md「機器保證」);刪除與修改沒有被機器逼著過決策表(coverage-review G8),沒有包處理"
+          "reason": "「確保自動落入？」:新增沒同步會紅(rule-placement.md「機器保證」);刪除與修改沒有被機器逼著過決策表(coverage-review G8),沒有包處理;接手 BL-279(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 1,
@@ -8813,30 +8867,30 @@
               "text": "上述的東西我都一竅不通，可能還有很多我沒想清楚或是沒想到的，我只是提出我的疑惑，你確保想出一個可以自動永續發展",
               "state": "out-of-scope",
               "to": "BL-314",
-              "reason": "coverage-review B7 / G2(排名第 1):範圍不以 user 列出的題目為界,AI 由目標往下拆、拆的結果對得回每一句原話 —— 原話逐句覆蓋由 BL-314 承接"
+              "reason": "「上述的東西我都一竅不通，可能還有很多我沒想清楚或是沒想到的，我只是提出我的疑惑，你確保想出一個可以自動永續發展」:coverage-review B7 / G2(排名第 1):範圍不以 user 列出的題目為界,AI 由目標往下拆、拆的結果對得回每一句原話 —— 原話逐句覆蓋由 BL-314 承接"
             },
             {
               "text": "且確保SSOT的最佳實務",
               "state": "out-of-scope",
               "to": "BL-311",
-              "reason": "規則 ↔ 檢查的 SSOT 與最佳實務對照由 BL-311 承接(trace 包)"
+              "reason": "「且確保SSOT的最佳實務」:規則 ↔ 檢查的 SSOT 與最佳實務對照由 BL-311 承接(trace 包)"
             },
             {
               "text": "並確保所有都是以確保產出品質如期完美完整為前提之下盡可能地加速且最有效率且不浪費token",
               "state": "out-of-scope",
               "to": "BL-313",
-              "reason": "coverage-review B8 / G3:同一段原話是 BL-313 的 source,逐段表在 BL-313"
+              "reason": "「並確保所有都是以確保產出品質如期完美完整為前提之下盡可能地加速且最有效率且不浪費token」:coverage-review B8 / G3:同一段原話是 BL-313 的 source,逐段表在 BL-313"
             },
             {
               "text": "且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標",
               "state": "out-of-scope",
               "to": "BL-313",
-              "reason": "coverage-review B9 / G3:同上"
+              "reason": "「且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標」:coverage-review B9 / G3:同上"
             },
             {
               "text": "這些應該包括所有infra對吧？」",
               "state": "open",
-              "reason": "coverage-review B10 / G6:會擋的 hook 31 支補 CI 那一份 → trig2a(預定);其餘 infra 逐項列得出,沒有包處理"
+              "reason": "「這些應該包括所有infra對吧？」:coverage-review B10 / G6:會擋的 hook 31 支補 CI 那一份 → trig2a(預定);其餘 infra 逐項列得出,沒有包處理;接手 BL-279(本項,排 0.1.0-beta.168、該做的項)"
             }
           ]
         },
@@ -8878,7 +8932,7 @@
             {
               "text": "確保完整完美，",
               "state": "open",
-              "reason": "「這一版收完、沒有下一版再做」(coverage-review B12 / G7):161 標題 (8) 四條已在 161 收;規格核對非必修只記(本項標題 (9))仍是 AI 判的這一版不做 —— 沒有包處理"
+              "reason": "「確保完整完美，」:「這一版收完、沒有下一版再做」(coverage-review B12 / G7):161 標題 (8) 四條已在 161 收;規格核對非必修只記(本項標題 (9))仍是 AI 判的這一版不做 —— 沒有包處理;接手 BL-279(本項,排 0.1.0-beta.168、該做的項)"
             },
             {
               "text": "你可以評估是否要讓fable 5.2超高算力在最需要他的地方加入，",
@@ -8893,12 +8947,12 @@
                   "anchor": "由沒參與這一版規劃的模型"
                 }
               ],
-              "reason": "0.1.0-beta.162 起:目標拆解與規劃由 Fable 5.2 做(governance/planning/2026-12-08-goal-coverage-plan.md:4),每版推最後一輪前的目標覆蓋核對指定 reviewerModel(BL-341 規劃 2.0);bl341fix 291fa712 指過去"
+              "reason": "「你可以評估是否要讓fable 5.2超高算力在最需要他的地方加入，」:0.1.0-beta.162 起:目標拆解與規劃由 Fable 5.2 做(governance/planning/2026-12-08-goal-coverage-plan.md:4),每版推最後一輪前的目標覆蓋核對指定 reviewerModel(BL-341 規劃 2.0);bl341fix 291fa712 指過去"
             },
             {
               "text": "確保整個是有被聰明的模型驗證看過的",
               "state": "open",
-              "reason": "紀錄已落地:合回點紀錄每包存從對話紀錄讀出的模型(scripts/tools/agent-token-readback.mjs:34「每包的模型 = 那包代理回覆的 message.model」),每版覆蓋核對的模型 ≠ reviewerModel 或量不到 → 發現(scripts/lib/defense-health.mjs:495,BL-341 規劃 2.0 / ledger 包 C1、C2)。「確保整個」還沒:只有每版覆蓋核對那一包比模型,各包規格核對由哪個模型做只記不比 —— 目標缺口 G-14 仍指本項,由每版覆蓋核對(步驟 V)判要不要收(bl341fix 291fa712 指過去)"
+              "reason": "紀錄已落地:合回點紀錄每包存從對話紀錄讀出的模型(scripts/tools/agent-token-readback.mjs:34「每包的模型 = 那包代理回覆的 message.model」),每版覆蓋核對的模型 ≠ reviewerModel 或量不到 → 發現(scripts/lib/defense-health.mjs:495,BL-341 規劃 2.0 / ledger 包 C1、C2)。「確保整個」還沒:只有每版覆蓋核對那一包比模型,各包規格核對由哪個模型做只記不比 —— 目標缺口 G-14 仍指本項,由每版覆蓋核對(步驟 V)判要不要收(bl341fix 291fa712 指過去);接手 BL-279(本項,排 0.1.0-beta.168、該做的項)"
             }
           ],
           "review": {
@@ -9692,7 +9746,9 @@
         "2026-12-16 包 ssot311(0.1.0-beta.167) 修正:(k) 看不到刪句(盲點,記錄)—— changedRuleUnits 只找新寫的句子;刪句只有兩種段看得到:有宣告實作的段((a) 整段雜湊)與列了 textOnlyRules 的段(它的 sha)。ruleCoveragePending 名單檔裡還沒判的段(沒宣告、沒列 textOnlyRules),刪掉整句、或刪掉條件子句(剩下的字仍在基底那一句裡),(k) 目前都看不到;合成實測(node /private/tmp/claude/ssot311/blind.mjs):刪整句 → 改到 0、刪「只在草稿 PR 時,」→ 改到 0、改一個字(對照組)→ 改到 1。原註解「刪句由 (a) 的整段雜湊管」只對前兩種段成立,改成實話(scripts/lib/implements-trace.mjs changedRuleUnits 檔頭)。",
         "2026-12-16 包 ssot311(0.1.0-beta.167) 追蹤(不修;價值閘:不是 user 看得到的錯、不讓 CI 紅、user 沒要求,work-process.md「每一包」第 4、6 點):規則檔裡同名標題 9 組,ref(檔#標題)只指得到第一段;另 gate-reachability 印的還沒著落段數兩行讀數差 3 段(2145 / 2148),一邊用 Set 去重、一邊沒有。",
         "2026-12-16 包 ssot311(0.1.0-beta.167) 追蹤(不修;價值閘同上):未結狀態清單(open / in-progress / blocked)有第三份寫死 —— scripts/gates/static/gate-reachability-invariant.mjs:1499,另兩份在 scripts/lib/defense-health.mjs:119、scripts/generators/backlog.mjs:46。",
-        "2026-12-16 包 ssot311(0.1.0-beta.167) 追蹤(不修;價值閘同上):reviewed 引文範圍偏寬 —— reviewedFragments(scripts/lib/implements-trace.mjs)把一支程式 @implements-reviewed 理由裡的每一段「」引文,都算成它宣告的每一段規則「看過」,不限那則理由講的那一段。"
+        "2026-12-16 包 ssot311(0.1.0-beta.167) 追蹤(不修;價值閘同上):reviewed 引文範圍偏寬 —— reviewedFragments(scripts/lib/implements-trace.mjs)把一支程式 @implements-reviewed 理由裡的每一段「」引文,都算成它宣告的每一段規則「看過」,不限那則理由講的那一段。",
+        "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— user 2026-12-07 追問「為何這要我提醒你做？」才登記(source[5])",
+        "found-by/user-followup"
       ],
       "verifiedAt": "2f991b841",
       "quoteCoverage": [
@@ -10302,7 +10358,7 @@
             {
               "text": "並確保所有都是以確保產出品質如期完美完整為前提之下",
               "state": "open",
-              "reason": "「並確保所有都是以確保產出品質如期完美完整為前提之下」:coverage-review B8:品質(失效類別 × 儀器 × 紅燈證明)與如期(次數 × 單次牆鐘)要有實測讀數;cost 包只做 token 與合回點紀錄,這一段沒有包處理"
+              "reason": "「並確保所有都是以確保產出品質如期完美完整為前提之下」:coverage-review B8:品質(失效類別 × 儀器 × 紅燈證明)與如期(次數 × 單次牆鐘)要有實測讀數;cost 包只做 token 與合回點紀錄,這一段沒有包處理;接手 BL-313(本項,排 0.1.0-beta.168、該做的項)"
             },
             {
               "text": "盡可能地加速且最有效率且",
@@ -10400,6 +10456,14 @@
           "goal": {
             "notTaken": "問句;所問的永續、自動整理即既有 G4(自動永續、自我迭代),不另收"
           }
+        },
+        {
+          "date": "2026-12-07",
+          "quote": "為何又要我問才發現有不合理的地方？難道我一開始原話說明的目標不夠清楚嗎？到底是否又有一堆你漏掉的地方？到底何時你才真的能有完整的配套來符合我預期的目標？",
+          "ref": "session 9bca3397-5684-4895-8214-24c98a19767e 2026-12-07T12:41:19.760Z user 訊息逐字(DS 0.1.0-beta.161 對話;只收第一段,同一則後半段「此外，圖一，就下游產品來說…」是下游檢查的事,在 BL-341 evidence);原本只在 BL-341、BL-342、BL-343 的 evidence,0.1.0-beta.168 quote 包(BL-314 G-28)搬進 source",
+          "goal": {
+            "notTaken": "與既有目標句同義:G3「如果我的原話合理，確保所有任務的目標都有涵括我的原話」、G12「請確保所有此類情況都要修正好」,不另收"
+          }
         }
       ],
       "order": 52,
@@ -10419,7 +10483,11 @@
         "2026-12-15 quotes 包修正輪的非必修(價值閘):G-02(工程 / 下游回報項帶 user 原話不受逐句覆蓋表管)這版沒做 —— 規格核對判非必修:不是 user 看得到的錯、不是 CI 紅、這一版的 user 要求沒點到;留在本項 title「只剩 (1)」與目標缺口 G-02。「與原話相反」機器判不了,README 第 11 條寫明靠核對者逐列對原話判",
         "2026-12-15 quotes 包 commit 33136280:goal-coverage.json goals 一句一列(G1–G17,G18 被 G6 收窄 → supersededBy 不刪)、每列 verdict + 獨立理由 + basis、nearest / alsoFrom 合併同義句、goalLimit 20(超過 → 防線健康 /knowledge-prune 整理 goals 到期);每則新登記原話判 goal(merge-point goalJudgementProblem);草稿三欄 goalAlignment / consumerImpact / basis 與新項同族(familyOf / notFamily,比碰到的檔的交集)由 merge-point --check-draft / --apply 驗;--apply 彙包 × 目標表寫進 governance/merge-points/ledger.json 的 alignments;work-process v16。",
         "2026-12-15 quotes 包 commit c7aebac9:items.json landed 的錨點、goal-coverage.json 手段引用與目標句依據改走 cites 的 scripts/lib/anchored-ref.mjs(檔 + 逐字句恰好一次,行號只是提示)。landed 過渡:原話登記在 LANDED_UNIQUE_AFTER(= QUOTE_CLAIM_AFTER)之後的列要唯一,之前的舊列同句多處先不紅,backlog --check 印還剩幾處(現 26 處),0 處時拿掉過渡(新項 quotes:BL-546);手段過渡自己會關:整張表出現第一條錨點起純 檔:行 → 紅。",
-        "2026-12-15 包 cites:scripts/lib/anchored-ref.mjs 提供共用錨點驗證(parseAnchoredRef / verifyAnchoredRef / fixAnchoredRef / anchorFromLine / processRefsInJsonText);owner-claims --fix-moved-cites --include-shared 能修 items.json landed.at 與 goal-coverage means.ref 的行號提示。待 quotes 包把 backlog.mjs:547-552(means.ref 只驗行號在範圍內)與 :183-195(landed 只驗 includes)改成呼叫 verifyAnchoredRef;現況實測:items.json 199 處 landed.at 行號提示已位移、12 處句子對不上或多處(--lenient 看多處)。goal-coverage.json 的 means.ref 46 條全是純 檔:行(沒有句子),需先 anchorFromLine 一次性遷移。"
+        "2026-12-15 包 cites:scripts/lib/anchored-ref.mjs 提供共用錨點驗證(parseAnchoredRef / verifyAnchoredRef / fixAnchoredRef / anchorFromLine / processRefsInJsonText);owner-claims --fix-moved-cites --include-shared 能修 items.json landed.at 與 goal-coverage means.ref 的行號提示。待 quotes 包把 backlog.mjs:547-552(means.ref 只驗行號在範圍內)與 :183-195(landed 只驗 includes)改成呼叫 verifyAnchoredRef;現況實測:items.json 199 處 landed.at 行號提示已位移、12 處句子對不上或多處(--lenient 看多處)。goal-coverage.json 的 means.ref 46 條全是純 檔:行(沒有句子),需先 anchorFromLine 一次性遷移。",
+        "2026-12-19 0.1.0-beta.168 quote 包(分支 pkg/b168-quote 7eebd64ad,未推遠端):G-02 工程項與下游回報項帶 source 的也要逐句表(backlog.mjs coverageRequirement;0.1.0-beta.169 起做完的照判,已結的不追溯),--brief / --scaffold 照印;G-27 未結項待合回要寫 since,跨過發布點 → 紅;G-28 追問機器預判(user-prompt-quotes.mjs followupCandidates)+ AI 確認(backlog.mjs followupProblems),規則上線後登記的 source 要讀得出出處(sourceProvenanceProblems),--brief 對轉述 / 雲端 / 下游資料標「未逐字驗」;2026-12-07「為何又要我問才發現有不合理的地方？」搬進本項 source[7]。分兩段生效:規則上線(2026-12-19)後登記的原話這一版就擋,之前的由 quote 草稿補齊(工程 / 下游回報項補表 23 項(加上 BL-720 共 24 項有表)、未落地沒人接 60 列 = 50 列本項接、9 列接 BL-719(BL-314 第 6–14 列)、1 列改已落地(BL-314 第 1 列第 2 段)、待合回 3 列改落地 / 未落地 / 寫 since、追問確認 12 項、理由沒指名項的非任務標記逐則確認 12 則),0.1.0-beta.169 起全擋",
+        "2026-12-19 quote 包修正輪(規格核對 M3):句型像追問、理由沒指名任何一項的非任務標記也要確認(user-prompt-quotes.mjs unnamedFollowupMarks,backlog.mjs followupProblems 接上;README「user 追問才查出」);既有 12 則逐則判在 BL-720 evidence 各一條(found-by/… 開頭、指名 nonTaskPrompts[N])",
+        "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— user 2026-12-07 點出「可能是AI沒有強調到SSOT?」才開項(source[0])",
+        "found-by/user-followup"
       ],
       "verifiedAt": "2f991b841",
       "quoteCoverage": [
@@ -10437,16 +10505,30 @@
                   "anchor": "**user 類的原話逐句覆蓋**"
                 },
                 {
-                  "at": "scripts/generators/backlog.mjs:157",
+                  "at": "scripts/generators/backlog.mjs:186",
                   "anchor": "export function quoteCoverageProblems"
                 }
               ],
-              "reason": "user 講過的原話以 source 逐字為準、每一句列進覆蓋表(README 第 11 條的錨就是這一句)"
+              "reason": "「其實這次的任務我本身就有要求要SSOT，我甚至忘記我5/27有提過類似要求，我是昨天的時候跟 AI 講了以下原話」:user 講過的原話以 source 逐字為準、每一句列進覆蓋表(README 第 11 條的錨就是這一句)"
             },
             {
               "text": "接著AI把他整理進去了待辦",
-              "state": "open",
-              "reason": "原話進正本(user 說的話有沒有逐字進 source)沒有任何機械面;161 沒有包處理(本項 title 剩餘 (1),價值閘 ③ → 要做)"
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "scripts/gates/static/merge-point.mjs:735",
+                  "anchor": "export function quoteProvenanceProblems"
+                },
+                {
+                  "at": "scripts/lib/user-prompt-quotes.mjs:73",
+                  "anchor": "export function sourceProvenance("
+                },
+                {
+                  "at": "governance/backlog/README.md:36",
+                  "anchor": "**原話出處照實**"
+                }
+              ],
+              "reason": "「接著AI把他整理進去了待辦」:整理進待辦的是不是原話,現在有機械面 —— 合回時新登記的原話逐則對本機對話紀錄(merge-point quoteProvenanceProblems,0.1.0-beta.167);規則上線後登記的 source,ref 要讀得出出處(本機 session / 轉述 / 下游資料 / 雲端 session),--brief 對轉述、雲端、下游資料照實標「未逐字驗」(0.1.0-beta.168 quote 包)"
             },
             {
               "text": "所以可能是AI沒有強調到SSOT?",
@@ -10465,7 +10547,7 @@
                   "anchor": "只是索引,不是基準"
                 }
               ],
-              "reason": "AI 的整理不再是基準:規格 = 原話逐字 + 逐句覆蓋表,核對逐句判定,ensure-canonical 的 Rule 降為索引"
+              "reason": "「所以可能是AI沒有強調到SSOT?」:AI 的整理不再是基準:規格 = 原話逐字 + 逐句覆蓋表,核對逐句判定,ensure-canonical 的 Rule 降為索引"
             }
           ],
           "review": {
@@ -10495,7 +10577,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/generators/backlog.mjs:420",
+              "at": "scripts/generators/backlog.mjs:503",
               "anchor": "`### 所有任務共同的目標原話(${GOAL_COVERAGE_PATH} goals 裡合理、沒被取代的 ${goals.length} 句;每個任務的目標都包含它們)`"
             },
             {
@@ -10507,11 +10589,11 @@
               "anchor": "export function quoteProvenanceProblems"
             },
             {
-              "at": "scripts/generators/backlog.mjs:360",
+              "at": "scripts/generators/backlog.mjs:443",
               "anchor": "export function quoteClaimProblems"
             },
             {
-              "at": "scripts/generators/backlog.mjs:343",
+              "at": "scripts/generators/backlog.mjs:387",
               "anchor": "export function coverageReasonProblems"
             },
             {
@@ -10547,7 +10629,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/generators/backlog.mjs:420",
+              "at": "scripts/generators/backlog.mjs:503",
               "anchor": "`### 所有任務共同的目標原話(${GOAL_COVERAGE_PATH} goals 裡合理、沒被取代的 ${goals.length} 句;每個任務的目標都包含它們)`"
             },
             {
@@ -10561,55 +10643,55 @@
           "source": 4,
           "sentence": "全盤全盤有太多類似的東西，為何都要我耳提面命？",
           "state": "open",
-          "reason": "「全盤全盤有太多類似的東西」:同一類的問題一次全找出來修(G12),這一版由協調者全盤檢查接,不是本包的範圍"
+          "reason": "「全盤全盤有太多類似的東西」:同一類的問題一次全找出來修(G12),不是本包的範圍;接手 BL-719(另一項,排 0.1.0-beta.168、該做的項):每版目標覆蓋核對在最後一輪、從 goals[] 全部目標句往下重拆,合回且最終 head 核對完改落地"
         },
         {
           "source": 4,
           "sentence": "我他媽原話的目標不是就有包括這些嗎？",
           "state": "open",
-          "reason": "「原話的目標不是就有包括這些嗎」:是 —— 原話的目標整理在 goal-coverage.json goals[](G3),每份 --brief 印出;這一版的任務有沒有都對著它走由每版目標覆蓋核對看"
+          "reason": "「原話的目標不是就有包括這些嗎」:是 —— 原話的目標整理在 goal-coverage.json goals[](G3),每份 --brief 印出;這一版的任務有沒有都對著它走由每版目標覆蓋核對看;接手 BL-719(另一項,排 0.1.0-beta.168、該做的項):每版目標覆蓋核對在最後一輪、從 goals[] 全部目標句往下重拆,合回且最終 head 核對完改落地"
         },
         {
           "source": 4,
           "sentence": "那為何還每次都要我提醒？",
           "state": "open",
-          "reason": "「每次都要我提醒」:同類全修、不靠 user 提醒(G12);這一版由協調者全盤檢查接"
+          "reason": "「每次都要我提醒」:同類全修、不靠 user 提醒(G12);;接手 BL-719(另一項,排 0.1.0-beta.168、該做的項):每版目標覆蓋核對在最後一輪、從 goals[] 全部目標句往下重拆,合回且最終 head 核對完改落地"
         },
         {
           "source": 4,
           "sentence": "你是每次都補丁嗎？",
           "state": "open",
-          "reason": "「你是每次都補丁嗎」:修根因不是補丁(G12、meta-patterns M12),這一版由協調者全盤檢查接"
+          "reason": "「你是每次都補丁嗎」:修根因不是補丁(G12、meta-patterns M12);接手 BL-719(另一項,排 0.1.0-beta.168、該做的項):每版目標覆蓋核對在最後一輪、從 goals[] 全部目標句往下重拆,合回且最終 head 核對完改落地"
         },
         {
           "source": 4,
           "sentence": "這版所有的任務機乎目標都很明確吧？",
           "state": "open",
-          "reason": "「這版所有的任務機乎目標都很明確吧」:每個任務的目標 = goals[] 全部目標句(G3),每份草稿 goalAlignment 逐句交代"
+          "reason": "「這版所有的任務機乎目標都很明確吧」:每個任務的目標 = goals[] 全部目標句(G3),每份草稿 goalAlignment 逐句交代;接手 BL-719(另一項,排 0.1.0-beta.168、該做的項):每版目標覆蓋核對在最後一輪、從 goals[] 全部目標句往下重拆,合回且最終 head 核對完改落地"
         },
         {
           "source": 4,
           "sentence": "你他媽給我全面全盤檢查確保所有任務都是按照合理目標前進而不是補丁東補西補，要一氣呵成才容易維護管理吧？",
           "state": "open",
-          "reason": "「確保所有任務都是按照合理目標前進而不是補丁東補西補」:這一版的目標覆蓋核對(reviewerModel claude-fable-5-2)從 goals[] 全部目標句往下重拆,協調者接"
+          "reason": "「確保所有任務都是按照合理目標前進而不是補丁東補西補」:這一版的目標覆蓋核對(reviewerModel claude-fable-5-2)從 goals[] 全部目標句往下重拆;接手 BL-719(另一項,排 0.1.0-beta.168、該做的項):每版目標覆蓋核對在最後一輪、從 goals[] 全部目標句往下重拆,合回且最終 head 核對完改落地"
         },
         {
           "source": 4,
           "sentence": "這也是SSOT吧？",
           "state": "open",
-          "reason": "「這也是SSOT吧」:目標句只住 goal-coverage.json goals[](G2、G3 同一份),每份 --brief 從那裡印"
+          "reason": "「這也是SSOT吧」:目標句只住 goal-coverage.json goals[](G2、G3 同一份),每份 --brief 從那裡印;接手 BL-719(另一項,排 0.1.0-beta.168、該做的項):每版目標覆蓋核對在最後一輪、從 goals[] 全部目標句往下重拆,合回且最終 head 核對完改落地"
         },
         {
           "source": 5,
           "sentence": "又還要我耳提面命你他媽才會知道問題？",
           "state": "open",
-          "reason": "「耳提面命你他媽才會知道問題」:同一類的問題自己找出來、不靠 user 提醒(G12),這一版由協調者全盤檢查接"
+          "reason": "「耳提面命你他媽才會知道問題」:同一類的問題自己找出來、不靠 user 提醒(G12);接手 BL-719(另一項,排 0.1.0-beta.168、該做的項):每版目標覆蓋核對在最後一輪、從 goals[] 全部目標句往下重拆,合回且最終 head 核對完改落地"
         },
         {
           "source": 5,
           "sentence": "你他媽真的知道所有問題的root cause齁？",
           "state": "open",
-          "reason": "「真的知道所有問題的root cause」:修之前先找根因(meta-patterns M12),這一版由協調者全盤檢查接"
+          "reason": "「真的知道所有問題的root cause」:修之前先找根因(meta-patterns M12);接手 BL-719(另一項,排 0.1.0-beta.168、該做的項):每版目標覆蓋核對在最後一輪、從 goals[] 全部目標句往下重拆,合回且最終 head 核對完改落地"
         },
         {
           "source": 6,
@@ -10617,11 +10699,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/generators/backlog.mjs:666",
+              "at": "scripts/generators/backlog.mjs:758",
               "anchor": "不重複:第一列以外每一列寫最接近的既有句"
             },
             {
-              "at": "scripts/generators/backlog.mjs:667",
+              "at": "scripts/generators/backlog.mjs:759",
               "anchor": "取代不刪:supersededBy 指到另一列"
             }
           ],
@@ -10633,15 +10715,69 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/generators/backlog.mjs:666",
+              "at": "scripts/generators/backlog.mjs:758",
               "anchor": "不重複:第一列以外每一列寫最接近的既有句"
             },
             {
-              "at": "scripts/generators/backlog.mjs:667",
+              "at": "scripts/generators/backlog.mjs:759",
               "anchor": "取代不刪:supersededBy 指到另一列"
             }
           ],
           "reason": "「自動自發整理」:由產生器自動驗重複與取代鏈,不靠人整理;每版目標覆蓋核對仍從全部目標句重拆"
+        },
+        {
+          "source": 7,
+          "sentence": "為何又要我問才發現有不合理的地方？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/generators/backlog.mjs:410",
+              "anchor": "export function followupProblems("
+            },
+            {
+              "at": "scripts/lib/user-prompt-quotes.mjs:142",
+              "anchor": "export function followupCandidates("
+            }
+          ],
+          "reason": "「為何又要我問才發現有不合理的地方」:要 user 問才查出的項,現在機器先預判(收到那天的原話或非任務標記句型像追問)、AI 確認(found-by/user-followup 或 found-by/not-user-followup:理由),沒確認就紅;release:status「user 追問才查出」照這個標記數(readers 包)"
+        },
+        {
+          "source": 7,
+          "sentence": "難道我一開始原話說明的目標不夠清楚嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/generators/backlog.mjs:503",
+              "anchor": "### 所有任務共同的目標原話(${GOAL_COVERAGE_PATH}"
+            },
+            {
+              "at": "governance/backlog/README.md:31",
+              "anchor": "**未落地要指名接手**"
+            }
+          ],
+          "reason": "「難道我一開始原話說明的目標不夠清楚嗎」:目標夠清楚 —— 每份 --brief 印 goals[] 全部目標句;工程項與下游回報項帶原話的也逐句列表(G-02),原話不再因為登記在 AI 自己發現的項就沒人對"
+        },
+        {
+          "source": 7,
+          "sentence": "到底是否又有一堆你漏掉的地方？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/schedule-deferral.mjs:166",
+              "anchor": "export function scheduleRequirements("
+            },
+            {
+              "at": "scripts/lib/schedule-deferral.mjs:211",
+              "anchor": "export function coverageTakerProblems("
+            }
+          ],
+          "reason": "「到底是否又有一堆你漏掉的地方」:漏掉的由排程閘全量列出 —— 該做的項沒排這一版、排在過去的版號、原話未落地列沒人接(BL-720);交件時跑出的清單寫在 BL-720 evidence"
+        },
+        {
+          "source": 7,
+          "sentence": "到底何時你才真的能有完整的配套來符合我預期的目標？",
+          "state": "open",
+          "reason": "「到底何時你才真的能有完整的配套來符合我預期的目標」:完整配套 = 每版目標覆蓋核對從全部目標句往下重拆、找最大的沒手段的塊;接手 BL-719(另一項,排 0.1.0-beta.168、該做的項)"
         }
       ],
       "parts": [
@@ -11011,7 +11147,15 @@
           "text": "reviewPage 排除理由:檢視頁不放的項目要寫理由,由機器擋"
         }
       ],
-      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-07、G-29 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-07、G-29 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "請確保所有此類情況都要修正好",
+          "state": "open",
+          "reason": "「請確保所有此類情況都要修正好」:還沒對到落地處,接手 BL-328(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        }
+      ]
     },
     {
       "id": "BL-329",
@@ -11340,7 +11484,27 @@
           "ref": "0.1.0-beta.161 對話(session 9bca3397,2026-12-07T12:35Z);162 協調者 2026-12-11 從該對話紀錄逐字核對"
         }
       ],
-      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "可以",
+          "state": "open",
+          "reason": "「可以」:還沒對到落地處,接手 BL-340(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 1,
+          "sentence": "好奇ds有那麼多ci是合理的嗎？",
+          "state": "open",
+          "reason": "「好奇ds有那麼多ci是合理的嗎？」:還沒對到落地處,接手 BL-340(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 1,
+          "sentence": "主因是因為AI無法時時刻刻都按照規範所以才需要每個規則都有機械閘才能確保產出？",
+          "state": "open",
+          "reason": "「主因是因為AI無法時時刻刻都按照規範所以才需要每個規則都有機械閘才能確保產出？」:還沒對到落地處,接手 BL-340(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        }
+      ]
     },
     {
       "id": "BL-341",
@@ -13809,16 +13973,23 @@
           "source": 0,
           "sentence": "然後用 opus 5.5 超高算力看整個 ds 還有沒有其他飄移的地方",
           "state": "open",
-          "reason": "看完的結果在交接夾(drift-audit-162.md、drift-verify-162.md,tmp/ 不算落地處);修正分 8 包 BL-377、BL-378、BL-379、BL-380、BL-381、BL-382、BL-383、BL-384,各包合回時把這一句對到落地處"
+          "reason": "「然後用 opus 5.5 超高算力看整個 ds 還有沒有其他飄移的地方」:看完的結果在交接夾(drift-audit-162.md、drift-verify-162.md,tmp/ 不算落地處);修正分 8 包 BL-377、BL-378、BL-379、BL-380、BL-381、BL-382、BL-383、BL-384,各包合回時把這一句對到落地處;接手 BL-376(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 1,
           "sentence": "有問題的都要列入待辦並仔細確認到底是否真的是問題",
-          "state": "pending-merge",
-          "planned": [
-            "governance/backlog/items.json"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "governance/backlog/items.json:14003",
+              "anchor": "\"title\": \"漂移包 1 出貨文件"
+            },
+            {
+              "at": "governance/backlog/items.json:14493",
+              "anchor": "\"title\": \"漂移包 8 Calendar 一帶"
+            }
           ],
-          "reason": "78 條真問題逐條查證後登記成 8 項(每項 parts 一條一列、附 檔:行),合回點套進待辦正本"
+          "reason": "「有問題的都要列入待辦並仔細確認到底是否真的是問題」:78 條真問題逐條查證後登記成 BL-377–BL-384 八項(每項 parts 一條一列、附 檔:行),已在待辦正本(八項都已 done)"
         }
       ],
       "verifiedAt": "2f991b841"
@@ -15500,7 +15671,15 @@
       ],
       "valueGate": "③",
       "verifiedAt": "2f991b841",
-      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-02 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:"
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-02 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "(工程發現,無 user 原話)",
+          "state": "open",
+          "reason": "「(工程發現,無 user 原話)」:這一則不是 user 原話(登記時寫明「工程發現,無 user 原話」),建議協調者把這則 source 從本項拿掉(草稿改不了 source);拿掉之前照規則列一列,接手 BL-393(本項,排 0.1.0-beta.168、該做的項)"
+        }
+      ]
     },
     {
       "id": "BL-394",
@@ -16397,7 +16576,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/generators/backlog.mjs:783",
+              "at": "scripts/generators/backlog.mjs:875",
               "anchor": "組成(BL-421 (1))"
             },
             {
@@ -16416,7 +16595,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/generators/backlog.mjs:839",
+              "at": "scripts/generators/backlog.mjs:931",
               "anchor": "新登記的待辦要對到目標"
             },
             {
@@ -16547,6 +16726,20 @@
             "notTaken": "核准一題決策,不是長期目標"
           }
         }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "bl425可以參考workspace的設計來看要如何符合我們一致的ds設計語言",
+          "state": "open",
+          "reason": "「bl425可以參考workspace的設計來看要如何符合我們一致的ds設計語言」:還沒對到落地處,接手 BL-425(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 1,
+          "sentence": "可以",
+          "state": "open",
+          "reason": "「可以」:還沒對到落地處,接手 BL-425(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        }
       ]
     },
     {
@@ -16627,6 +16820,50 @@
           "goal": {
             "notTaken": "核准本項提案,目標已由 source[0] 涵蓋"
           }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "Bl426確保大小與擺放的位置有跡可循，符合ds一致的設計語言,然後再看要如何讓消費者方便使用但又不與現行任何ds設計原則有衝突",
+          "state": "open",
+          "reason": "「Bl426確保大小與擺放的位置有跡可循，符合ds一致的設計語言,然後再看要如何讓消費者方便使用但又不與現行任何ds設計原則有衝突」:還沒對到落地處,接手 BL-426(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 1,
+          "sentence": "16px的圓形icon，其佔位通常也是12px嗎?",
+          "state": "open",
+          "reason": "「16px的圓形icon，其佔位通常也是12px嗎?」:還沒對到落地處,接手 BL-426(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 1,
+          "sentence": "是否狀態點與格子的比例會跟這種圓形icon類似？",
+          "state": "open",
+          "reason": "「是否狀態點與格子的比例會跟這種圓形icon類似？」:還沒對到落地處,接手 BL-426(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 2,
+          "sentence": "Workspace怎麼處理？",
+          "state": "open",
+          "reason": "「Workspace怎麼處理？」:還沒對到落地處,接手 BL-426(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 3,
+          "sentence": "以及你覺得大小到底怎麼定義符合我們ds一致的設計語言",
+          "state": "open",
+          "reason": "「以及你覺得大小到底怎麼定義符合我們ds一致的設計語言」:還沒對到落地處,接手 BL-426(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 4,
+          "sentence": "可是有些圖示也會有實心圓，不會只要狀態點是實心圓",
+          "state": "open",
+          "reason": "「可是有些圖示也會有實心圓，不會只要狀態點是實心圓」:還沒對到落地處,接手 BL-426(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 5,
+          "sentence": "共用零件 可以",
+          "state": "open",
+          "reason": "「共用零件 可以」:還沒對到落地處,接手 BL-426(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
         }
       ]
     },
@@ -19324,7 +19561,7 @@
           "source": 0,
           "sentence": "…另外元件的效能感覺也可以檢查一下對標世界級的設計系統，尤其是對話框的效能等等",
           "state": "open",
-          "reason": "「…另外元件的效能感覺也可以檢查一下對標世界級的設計系統，尤其是對話框的效能等等」:對話框(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md,0.1.0-beta.168「第三輪」Windows 捲軸、wheel 監聽、捲動鎖變數量完,「第四輪」捲動鎖的捲軸寬變數平常值宣告在根元素、INP 主執行緒那一段量完,body pointer-events 那份整頁重算照 source[3] 當修錯拿掉,結果寫進 packages/design-system/src/components/Dialog/dialog.spec.md「效能」)與 DataTable 以外的元件(governance/planning/2026-12-13-bl481-component-performance.md)已做;還沒做:DataTable 同一套量法(表格捲動結構合回後)、看得見的瀏覽器每幀時間與 GPU 呈現那一段(兩條路都儀器失效)"
+          "reason": "「…另外元件的效能感覺也可以檢查一下對標世界級的設計系統，尤其是對話框的效能等等」:對話框(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md,0.1.0-beta.168「第三輪」Windows 捲軸、wheel 監聽、捲動鎖變數量完,「第四輪」捲動鎖的捲軸寬變數平常值宣告在根元素、INP 主執行緒那一段量完,body pointer-events 那份整頁重算照 source[3] 當修錯拿掉,結果寫進 packages/design-system/src/components/Dialog/dialog.spec.md「效能」)與 DataTable 以外的元件(governance/planning/2026-12-13-bl481-component-performance.md)已做;還沒做:DataTable 同一套量法(表格捲動結構合回後)、看得見的瀏覽器每幀時間與 GPU 呈現那一段(兩條路都儀器失效);接手 BL-481(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 1,
@@ -19354,7 +19591,7 @@
           "source": 2,
           "sentence": "…所以其中一個待辦會讓元件效能對標世界級的設計系統，對嗎？",
           "state": "open",
-          "reason": "「…所以其中一個待辦會讓元件效能對標世界級的設計系統，對嗎？」:對,就是本項;對話框與 DataTable 以外的元件已做(兩份 2026-12-13 報告,對話框 0.1.0-beta.168 補第三、四輪:捲動鎖少一次整頁重算、INP 主執行緒那一段);表格本身的效能在捲動結構合回後用同一套量法做"
+          "reason": "「…所以其中一個待辦會讓元件效能對標世界級的設計系統，對嗎？」:對,就是本項;對話框與 DataTable 以外的元件已做(兩份 2026-12-13 報告,對話框 0.1.0-beta.168 補第三、四輪:捲動鎖少一次整頁重算、INP 主執行緒那一段);表格本身的效能在捲動結構合回後用同一套量法做;接手 BL-481(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 2,
@@ -19461,7 +19698,7 @@
             {
               "text": "真的超級不懂你一直問我這個蠢問題的root cause是什麼",
               "state": "open",
-              "reason": "「真的超級不懂你一直問我這個蠢問題的root cause是什麼」:協調者 2026-12-16 回覆;eng 包(ASK 前先查 DS 既有正本的機制)處理,本包沒有落地處"
+              "reason": "「真的超級不懂你一直問我這個蠢問題的root cause是什麼」:協調者 2026-12-16 回覆;eng 包(ASK 前先查 DS 既有正本的機制)處理,本包沒有落地處;接手 BL-481(本項,排 0.1.0-beta.168、該做的項)"
             },
             {
               "text": "而且這是 bug 吧",
@@ -20035,24 +20272,38 @@
         {
           "source": 0,
           "sentence": "…是否除了這邊之外，你也犯了相同類似的錯誤？",
-          "state": "pending-merge",
-          "planned": [
-            "governance/backlog/items.json",
-            "scripts/generators/backlog.mjs"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "governance/backlog/items.json:1408",
+              "anchor": "\"topic\": \"F2 規格核對 M1:勾選表的 Tab 順序"
+            },
+            {
+              "at": "scripts/generators/backlog.mjs:1807",
+              "anchor": "by: 'selftest(錨例重現)'"
+            }
           ],
-          "reason": "已回查(evidence 第一條):同類三處、已各自更正。逐筆判定的機械紀錄由 pkg/b163-dec 做:三處補登成 BL-011 的判定 D1(Tab 順序)、D2(表格結構)、D3(Space 時機),每筆點名 BL-011 全部 12 則原話;backlog.mjs selftest 以 BL-011 原話重現錨例(只點 source[7] → 紅並點名 source[6])。合回後改落地"
+          "reason": "「是否除了這邊之外，你也犯了相同類似的錯誤」:已回查(evidence 第一條):同類三處、已各自更正,補登成 BL-011 的判定 D1(Tab 順序)、D2(表格結構)、D3(Space 時機),每筆點名 BL-011 全部原話;backlog.mjs selftest 以 BL-011 原話重現錨例(pkg/b163-dec,已合回)"
         },
         {
           "source": 0,
           "sentence": "應該要確保都有謹記我當初的原話的目標，然後判斷到底要不要遵守，對吧？",
-          "state": "pending-merge",
-          "planned": [
-            "governance/backlog/README.md",
-            "scripts/generators/backlog.mjs",
-            "infra/governance/schemas/backlog.schema.json",
-            "packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "governance/backlog/README.md:40",
+              "anchor": "**user 類項上的判定逐則點名原話**"
+            },
+            {
+              "at": "scripts/generators/backlog.mjs:295",
+              "anchor": "export function decisionProblems"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh:106",
+              "anchor": "# ── 派工單只准引 --brief 全文(2026-12-14,BL-502"
+            }
           ],
-          "reason": "suggestion (1)(2) 由 pkg/b163-dec 做:(1) README 第 12 條 + schema decisions + backlog.mjs decisionProblems(每筆判定點名每一則原話,少一則紅;user 補新原話要補判;2026-12-15 起 evidence 寫協調者判定字樣要指到紀錄);(2) README 第 11 條 + check_audit_sample_escape.sh(派工 prompt 或它指到的 tmp/ 交接檔,--brief 那一行指定第幾列又沒寫全文 → 擋;SendMessage 續派抓不到,照實寫在 README)。(3) 規格核對待做。合回後改落地"
+          "reason": "「應該要確保都有謹記我當初的原話的目標，然後判斷到底要不要遵守」:(1) README 第 12 條 + backlog.mjs decisionProblems(每筆判定點名每一則原話,少一則紅);(2) README 第 11 條 + check_audit_sample_escape.sh(派工單指定第幾列又沒寫全文 → 擋);pkg/b163-dec 已合回。(3) 規格核對仍待協調者做(本項 in-progress)"
         }
       ]
     },
@@ -20134,7 +20385,15 @@
           "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session;回覆「要我決策的詳述一下」那一則);「你建議」= 題 2 選乙:提供開關、預設關,由使用的產品自己開(MUI、React Aria、cmdk 同做法)"
         }
       ],
-      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "第二題照你建議",
+          "state": "open",
+          "reason": "「第二題照你建議」:還沒對到落地處,接手 BL-505(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        }
+      ]
     },
     {
       "id": "BL-506",
@@ -20404,7 +20663,7 @@
           "source": 1,
           "sentence": "那你把待辦整理乾淨準備交接，那些因額度不夠的也不需要再移去下一版，這一版一併處理",
           "state": "open",
-          "reason": "「那些因額度不夠的也不需要再移去下一版，這一版一併處理」:表格 B 在 0.1.0-beta.168 做完並出貨(user 2026-12-18 選 B,BL-507;tbl 包、tblb 包);同一句涵蓋的 dl 包寫法統一項不在 tblb 包範圍、這一包沒有查,所以這一列維持未落地,由協調者判"
+          "reason": "「那些因額度不夠的也不需要再移去下一版，這一版一併處理」:表格 B 在 0.1.0-beta.168 做完並出貨(user 2026-12-18 選 B,BL-507;tbl 包、tblb 包);同一句涵蓋的 dl 包寫法統一項不在 tblb 包範圍、這一包沒有查,所以這一列維持未落地,由協調者判;接手 BL-510(本項,排 0.1.0-beta.168、該做的項)"
         }
       ],
       "evidence": [
@@ -20415,7 +20674,9 @@
         "2026-12-16 包 tblout:user 說表格下一版再做(原話在 BL-011 source[13]),表格 B 退出 0.1.0-beta.168,main 的 DataTable 右緣格子蓋住捲動區外框(inline-edit 右緣 4 列各 16px,evidence 2026-12-14 更正那一條)在 168 照舊,隨表格 B 在 169 修。分支 pkg/b168-tbl 160abfbc6(ScrollArea Root 與 AppShell 主欄另疊 ::after 框圖層;scroll-area-tab-stop-invariant 加 (C) 洋紅逐點量,共用量具 scripts/lib/ring-edge-probe.mjs)commit 說明記全域掃描 1270 則淺深兩色:修前 main 20 列有缺口、修後 0 缺口;這一半沒有改表格 B 的元件檔,可單獨拆進 168,交協調者判(G5)",
         "2026-12-17 tbl 包(pkg/b168-tbl d868936df):表格 B 維持在 0.1.0-beta.168(這一項 source[1]「那些因額度不夠的也不需要再移去下一版，這一版一併處理」),所以表格這一半(捲動區停點的框改由根節點最上層的框圖層畫,格裡的勾選框、釘選欄、黏頂表頭不再蓋掉框的一段)與先前記在 160abfbc6 的 ScrollArea、AppShell 主內容區那一半一起在這一版交。a4d31c55e(之後的兩個提交 2b2aeeef1、d868936df 各只多改一支檢查腳本(i18n 讀屏名檢查的對照組、版面邊緣檢查的量法),表格與範例都沒再動) 的逐狀態對照裡,這個改動對到兩類:表格焦點框畫在最上層 8 處、ScrollArea 可視區的框圖層 21 處(都是聚焦狀態下框那一圈的像素;代表圖 notes/b168/tbl-shots/attr-table-ring-top.png、attr-scrollarea-ring-right.png、attr-scrollarea-ring-corner.png)。守這一層的檢查在 a4d31c55e 上本機照 CI 的指令跑過(之後的最終提交只多改一支檢查腳本,表格與這幾支檢查都沒再動):層級表登記(test:layer-order)結束碼 0;捲動區焦點框四邊逐點量(test:scroll-area-tab-stop)印「全部通過(5 則範例:放得下的不是 Tab 停點、放不下的是;6 個焦點框四邊都畫出來)」;滑鼠點擊不出框的盤點(test:pointer-focus-ring)結束碼 0;表格像素不變量全套(含焦點框那一條 I32)PASS 204 / FAIL 0。",
         "2026-12-17 tbl 包:BL-510 在上一輪 CI(49907116669)帶出的五處紅逐項修 —— (1) layer-order 的層級登記補上框圖層;(2) 看板欄頭列右緣 7 點被捲軸蓋 → 規格明寫「捲軸疊在捲動內容上面」(scroll-area.spec.md),看板閘照規格量;(3) 側欄把手 H1:ScrollArea 外層不另開疊層(Root 不加 isolate),側欄直捲軸仍疊在調寬把手上面;(4) S3 佔位捲軸 0px:捲軸顏色閘重寫量法並加兩組對照組;(5) 鉤子重播的凍結名單縮 1 格(AppShell 主區那一行改寫後不再命中)",
-        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)釘選改成面板之後,捲動區的焦點框那一層沒有被改壞:最終建置上 scroll-area-tab-stop-invariant 與主閘 data-table-invariants(I32 各步)都過,逐狀態對照 2084 格(含逐次 Tab 的聚焦狀態)像素差異 0"
+        "2026-12-18 tblb 包(Fable 5.2 超高算力,分支 pkg/b168-tblb 9e68cd73a,未推遠端)釘選改成面板之後,捲動區的焦點框那一層沒有被改壞:最終建置上 scroll-area-tab-stop-invariant 與主閘 data-table-invariants(I32 各步)都過,逐狀態對照 2084 格(含逐次 Tab 的聚焦狀態)像素差異 0",
+        "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— user 看圖追問「還會發生嗎？…root cause?」才查(source[0])",
+        "found-by/user-followup"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -21441,7 +21702,7 @@
           "source": 0,
           "sentence": "你跟tt討論？",
           "state": "open",
-          "reason": "「你跟tt討論」:已答：2026-12-14 已傳 TT(publish 已重跑 rehearsal 全部步驟，直接跑 publish 不另跑 rehearsal);suggestion 3 已在 0.1.0-beta.166 落地,告知 TT 的白話訊息草稿在 install 包報告,協調者轉送後改 landed"
+          "reason": "「你跟tt討論」:已答：2026-12-14 已傳 TT(publish 已重跑 rehearsal 全部步驟，直接跑 publish 不另跑 rehearsal);suggestion 3 已在 0.1.0-beta.166 落地,告知 TT 的白話訊息草稿在 install 包報告,協調者轉送後改 landed;接手 BL-525(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 1,
@@ -22043,7 +22304,7 @@
               "state": "landed",
               "landed": [
                 {
-                  "at": "scripts/lib/schedule-deferral.mjs:115",
+                  "at": "scripts/lib/schedule-deferral.mjs:266",
                   "anchor": "export function deferralProblems"
                 },
                 {
@@ -22082,7 +22343,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "governance/backlog/README.md:42",
+              "at": "governance/backlog/README.md:43",
               "anchor": "**排程不得往後移**"
             }
           ],
@@ -23199,7 +23460,27 @@
           "goal": false
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "如果雲端跟本機差不多快，我這版發佈之後，下一版就移去雲端做同時關閉本機並刪除本機檔案",
+          "state": "open",
+          "reason": "「如果雲端跟本機差不多快，我這版發佈之後，下一版就移去雲端做同時關閉本機並刪除本機檔案」:還沒對到落地處,接手 BL-573(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 1,
+          "sentence": "此外，如果我會一直換帳號開session適合雲端還是本機？",
+          "state": "open",
+          "reason": "「此外，如果我會一直換帳號開session適合雲端還是本機？」:還沒對到落地處,接手 BL-573(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 2,
+          "sentence": "開雲端測試的部分先不用",
+          "state": "open",
+          "reason": "「開雲端測試的部分先不用」:還沒對到落地處,接手 BL-573(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        }
+      ]
     },
     {
       "id": "BL-574",
@@ -23239,7 +23520,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "governance/backlog/README.md:42",
+              "at": "governance/backlog/README.md:43",
               "anchor": "**排程不得往後移**"
             }
           ],
@@ -23266,7 +23547,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "governance/backlog/README.md:42",
+              "at": "governance/backlog/README.md:43",
               "anchor": "**排程不得往後移**"
             }
           ],
@@ -24975,7 +25256,7 @@
       "status": "open",
       "valueGate": "②",
       "rootCause": "historical-npm-11.19.0-certification-kept-until-downstreams-upgrade",
-      "orderReason": "排 0.1.0-beta.169(BL-582 建議 (3):168 的共用安裝驗證升級回合還要先裝 167 範本的 npm 11.19.0,不能在 168 同一版拿掉;前提:先讀回 workspace 等下游已升上 168,才拿)",
+      "orderReason": "排 0.1.0-beta.169(BL-582 建議 (3):168 的共用安裝驗證升級回合還要先裝 167 範本的 npm 11.19.0,不能在 168 同一版拿掉;前提:先讀回 workspace 等下游已升上 168,才拿)。延後理由(發布後):等 0.1.0-beta.168 發布、workspace 等下游升上 168 才拿(讀回下游 package.json 的版號)",
       "goalLink": {
         "block": "quality",
         "component": "quality-install"
@@ -25079,9 +25360,49 @@
         }
       ],
       "evidence": [
-        "2026-12-16 協調者(0.1.0-beta.168):user 問「這個的 root cause 呢」,協調者答:規則要求在決策點做的動作(派工寫牆鐘預算、問產品題前先 grep DS)不留機器看得到的產物,檢查只能讀回覆文字,被擋下時最便宜的路就是改說法;連讀回都把補的範圍編號文字記成「補了東西」(agent-token-readback 168 協調者:M13 擋 11 次、補了東西 9 次)。決策點的兩道由 eng 包這一版補(派工預算 PreToolUse、ASK 要求 DS 查過並開檔驗行);讀回分類這一道 user 定先發版,排下一版"
+        "2026-12-16 協調者(0.1.0-beta.168):user 問「這個的 root cause 呢」,協調者答:規則要求在決策點做的動作(派工寫牆鐘預算、問產品題前先 grep DS)不留機器看得到的產物,檢查只能讀回覆文字,被擋下時最便宜的路就是改說法;連讀回都把補的範圍編號文字記成「補了東西」(agent-token-readback 168 協調者:M13 擋 11 次、補了東西 9 次)。決策點的兩道由 eng 包這一版補(派工預算 PreToolUse、ASK 要求 DS 查過並開檔驗行);讀回分類這一道 user 定先發版,排下一版",
+        "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— user 追問「這個的root cause呢？」才登記(source[0]、source[1])",
+        "found-by/user-followup"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "「兩處的共同點是:檢查只看我寫了什麼字,不看我有沒有真的做那件事。",
+          "state": "open",
+          "reason": "「兩處的共同點是:檢查只看我寫了什麼字,不看我有沒有真的做那件事。」:還沒對到落地處,接手 BL-595(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 0,
+          "sentence": "所以我都是被擋下、或被你追問了,才回頭補。」",
+          "state": "open",
+          "reason": "「所以我都是被擋下、或被你追問了,才回頭補。」:還沒對到落地處,接手 BL-595(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 0,
+          "sentence": "這個的root cause呢？",
+          "state": "open",
+          "reason": "「這個的root cause呢？」:還沒對到落地處,接手 BL-595(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 1,
+          "sentence": "為何要我一直質問你你才知錯？",
+          "state": "open",
+          "reason": "「為何要我一直質問你你才知錯？」:還沒對到落地處,接手 BL-595(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 1,
+          "sentence": "root cause到底是啥？",
+          "state": "open",
+          "reason": "「root cause到底是啥？」:還沒對到落地處,接手 BL-595(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 1,
+          "sentence": "工作規範不是都寫得一清二楚？",
+          "state": "open",
+          "reason": "「工作規範不是都寫得一清二楚？」:還沒對到落地處,接手 BL-595(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        }
+      ]
     },
     {
       "id": "BL-596",
@@ -25570,9 +25891,19 @@
       "evidence": [
         "0.1.0-beta.168 eng 包 協調者 2026-12-16 交辦:根因之一是「派工先寫預算(代理數/花費/牆鐘/治理佔比)」在派工當下沒有強制面 —— 協調者只寫了代理數、沒寫牆鐘;agent-token-readback 每次印「沒有派工預算行 ⚠️ 量不到:budget」只是事後讀回",
         "0.1.0-beta.168 eng 包 查證:packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh 派工預算段只在 runtime 狀態沒有「預算已寫 / 已提醒」記號時提醒一次(不擋);scripts/tools/agent-token-readback.mjs parseBudgetLine 讀「派工預算:代理 <N> 個、花費 <上限>、牆鐘 <分鐘>」那一行。本包沒動這兩支",
-        "0.1.0-beta.168 eng 包 已做的設計(未實作):(1) parseBudgetLine 從 scripts/tools/agent-token-readback.mjs 搬進 packages/design-system/ds-canonical/hooks/lib(出貨面可用),readback 改 import 同一支,格式只留一份;(2) check_audit_sample_escape.sh 的 PreToolUse(Agent)把「同 session 第一次派工提醒」改成每次派工都判:prompt 加上它指到的 tmp/ 派工單(沿用同檔 --brief 段讀交接檔那一套,最多 8 份)裡,沒有一行被 parseBudgetLine 解出代理數與牆鐘 → 擋,訊息指向 AGENTS.md「分診與預算」;(3) 對照組:沒預算行擋、prompt 有的放、只有派工單檔案裡有的放、只有代理數沒牆鐘擋,突變各自紅;(4) 既有 hook 測試裡沒寫預算行的派工逐支補上;這支 hook 隨套件出貨,consumerImpact 要寫產品端的派工也會被擋。估時:1.5 小時以上(搬解析 + readback 測試、hook 改寫、既有派工測試逐支補、出貨面影響),協調者 2026-12-16 判本版不做"
+        "0.1.0-beta.168 eng 包 已做的設計(未實作):(1) parseBudgetLine 從 scripts/tools/agent-token-readback.mjs 搬進 packages/design-system/ds-canonical/hooks/lib(出貨面可用),readback 改 import 同一支,格式只留一份;(2) check_audit_sample_escape.sh 的 PreToolUse(Agent)把「同 session 第一次派工提醒」改成每次派工都判:prompt 加上它指到的 tmp/ 派工單(沿用同檔 --brief 段讀交接檔那一套,最多 8 份)裡,沒有一行被 parseBudgetLine 解出代理數與牆鐘 → 擋,訊息指向 AGENTS.md「分診與預算」;(3) 對照組:沒預算行擋、prompt 有的放、只有派工單檔案裡有的放、只有代理數沒牆鐘擋,突變各自紅;(4) 既有 hook 測試裡沒寫預算行的派工逐支補上;這支 hook 隨套件出貨,consumerImpact 要寫產品端的派工也會被擋。估時:1.5 小時以上(搬解析 + readback 測試、hook 改寫、既有派工測試逐支補、出貨面影響),協調者 2026-12-16 判本版不做",
+        "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— user 追問「你確定工作流程真有按照規範…」才查出(source[0])",
+        "found-by/user-followup"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "你確定工作流程真有按照規範在以確保產出品質如期完整完美的前提下確保最有效率？",
+          "state": "open",
+          "reason": "「你確定工作流程真有按照規範在以確保產出品質如期完整完美的前提下確保最有效率？」:還沒對到落地處,接手 BL-606(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        }
+      ]
     },
     {
       "id": "BL-607",
@@ -26139,7 +26470,27 @@
         "同族建議(bcrumb):遇到不認得的參數或要值的旗標沒用等號時直接 exit 2 並指名(同 BL-621 建議)。",
         "2026-12-18 bcrumb 規格核對 r1 兩面實量:派工單的空格寫法 --report /…/bcrumb-review-r1.md 跑同一份草稿,輸出沒有報告比對的標頭與「宣告 N 條」那一行,exit 0、草稿 PASS;改成 --report= 才比對,exit 1、草稿 FAIL 2 項(報告記追蹤的 BL-670、BL-621 不在草稿)。風險:協調者照同一個寫法派給其他包時,報告的追蹤比對全部沒跑卻顯示通過。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "儀器問題:merge-point 的 `--report <路徑>`(空一格)不讀報告也不報錯,只有 `--report=` 才生效。",
+          "state": "open",
+          "reason": "「儀器問題:merge-point 的 `--report <路徑>`(空一格)不讀報告也不報錯,只有 `--report=` 才生效。」:還沒對到落地處,接手 BL-621(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 0,
+          "sentence": "upgbase 交件那次我寫空一格,已用 `--report=` 補跑:PASS,報告逐行對過。",
+          "state": "open",
+          "reason": "「upgbase 交件那次我寫空一格,已用 `--report=` 補跑:PASS,報告逐行對過。」:還沒對到落地處,接手 BL-621(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 0,
+          "sentence": "要不要開待辦由你判,我沒佔號。",
+          "state": "open",
+          "reason": "「要不要開待辦由你判,我沒佔號。」:還沒對到落地處,接手 BL-621(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        }
+      ]
     },
     {
       "id": "BL-622",
@@ -26166,7 +26517,27 @@
       "evidence": [
         "2026-12-17 協調者查證(整合分支 36756542a):scripts/gates/static/merge-point.mjs:625–631 defaultVerifiedAt 依序找 origin/main、HEAD,找不到 origin/main 就靜默用 HEAD;--open-copy(runOpenCopy)是開副本的入口。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "副本沒有 origin/main 參照時,check-draft 帶 --base 會把 verifiedAt 取成 HEAD,R3 就紅。",
+          "state": "open",
+          "reason": "「副本沒有 origin/main 參照時,check-draft 帶 --base 會把 verifiedAt 取成 HEAD,R3 就紅。」:還沒對到落地處,接手 BL-622(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 0,
+          "sentence": "我在自己的副本補 refs/remotes/origin/main 指 2f991b841 後過了。",
+          "state": "open",
+          "reason": "「我在自己的副本補 refs/remotes/origin/main 指 2f991b841 後過了。」:還沒對到落地處,接手 BL-622(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 0,
+          "sentence": "開副本工具可以考慮預設補上。",
+          "state": "open",
+          "reason": "「開副本工具可以考慮預設補上。」:還沒對到落地處,接手 BL-622(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        }
+      ]
     },
     {
       "id": "BL-623",
@@ -26261,7 +26632,8 @@
       "evidence": [
         "2026-12-17 原因實量(範本鏡像 = test-consumer-governance 建出來的那一份,本機;governance:check 的重播並行度 2 與 4,把範本 app 複製 10 / 30 份撐大規模):原樣 原始檔 90、hook 執行 245 次 → 17.6 秒 / 12.7 秒;+10 份 170 檔、1435 次 → 93.7 秒 / 64.1 秒;+30 份 330 檔、3815 次 → 245.4 秒 / 161.6 秒。時間跟 hook 執行次數成正比(並行度 2 時每次約 64 毫秒),執行次數跟原始檔數成正比(每多一個 app 原始檔約多 15 次執行、約 1 秒),其餘約 2 秒;CPU 剖析(只在原樣規模):主執行緒 17.2 秒裡 13.1 秒在等子行程,寫入驗證語料的 fsync 2.6–2.7 秒(三份剖析)。推論(產品原始檔數沒拿到):以本機每次約 64 毫秒粗估,產品 254–420 秒約等於 4,000–6,500 次執行,照量到的直線(90 檔 245 次、每多一檔約 15 次)約 340–510 個原始檔,產品原始檔在這個量級就解釋得了;產品 CI 的機器與並行度不同,各次起伏是機器快慢,不是某一支 hook 卡住。",
         "2026-12-19 /consumer-feedback-triage(eng32 包):workspace ENG-32 回報三 —— 產品 main f9cf4bd 的 Verify consumer 實測 881 秒(167 範本上限 900):治理檢查 423 秒(48%)、建置 278、無障礙 130;產品自述治理檢查大部分是 16 支 hook 對每個檔逐一起子行程重播。數字無法在 DS 這側驗(不讀 CI log、拿不到產品 repo);產品沒給原始檔數,本項「產品回報原始檔數後可改判」仍待。0.1.0-beta.168 範本上限 25 分(BL-619)下 881 秒約 59%,仍在 80% 線(20 分)內,價值閘維持 recordOnly、排 0.1.0-beta.169 不變。",
-        "2026-12-19 協調者回答 user「檢查預計會變快還是變慢」時寫定本項驗收:在產品唯讀複本量 governance:check 改前 / 改後(含 0.1.0-beta.168 eng32h 出貨 hook 新規則),三次中位數,總時間不得比 167 慢、目標明顯變快;已知會變慢的輸入 —— eng32g 幾何量測平均 +1.0 秒(881 秒的 0.1%,eng32g-handin-report.md:89)、eng32h consumer_app hook 每檔 0.91–0.95 → 1.27–1.31 秒(負載 15–16 / 8 核,eng32h-handin-report.md:127,只能當方向)"
+        "2026-12-19 協調者回答 user「檢查預計會變快還是變慢」時寫定本項驗收:在產品唯讀複本量 governance:check 改前 / 改後(含 0.1.0-beta.168 eng32h 出貨 hook 新規則),三次中位數,總時間不得比 167 慢、目標明顯變快;已知會變慢的輸入 —— eng32g 幾何量測平均 +1.0 秒(881 秒的 0.1%,eng32g-handin-report.md:89)、eng32h consumer_app hook 每檔 0.91–0.95 → 1.27–1.31 秒(負載 15–16 / 8 核,eng32h-handin-report.md:127,只能當方向)",
+        "found-by/not-user-followup:2026-12-19 0.1.0-beta.168 quote 包修正輪(BL-314 G-28)確認追問預判:不是 —— 本項是 workspace ENG-32 回報與 2026-12-17 實量登記的(evidence 第一、二條),不是 user 追問才查出;指名本項的那則非任務標記(2026-12-19 06:25「你確定你說的是那個？」)是 user 澄清上一題指的是哪些檢查"
       ],
       "verifiedAt": "2f991b841",
       "source": [
@@ -26272,6 +26644,14 @@
           "goal": {
             "notTaken": "問的是本項做完後的效果,已由 G1「盡可能地加速且不浪費token且最有效率」涵蓋;本項驗收條件據此寫明"
           }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "此外這次整個做完，檢查預計會變快還是變慢還是差不多",
+          "state": "open",
+          "reason": "「此外這次整個做完，檢查預計會變快還是變慢還是差不多」:還沒對到落地處,接手 BL-626(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
         }
       ]
     },
@@ -26300,7 +26680,21 @@
       "evidence": [
         "2026-12-17 協調者查證(分流紀錄 W3):consumer-governance.md:210 單一 context;template audit.yml 無 secrets / env 引用;通用性:目前已知 1 個產品要,既有接口組不出來 → open-extension-point。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "DS 範本能不能讓必過檢查也讀到那份清單,例如 audit.yml 的建置步驟傳入一個選用的 secret,沒設就略過?",
+          "state": "open",
+          "reason": "「DS 範本能不能讓必過檢查也讀到那份清單,例如 audit.yml 的建置步驟傳入一個選用的 secret,沒設就略過?」:還沒對到落地處,接手 BL-627(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 0,
+          "sentence": "或是允許第二個必過檢查?",
+          "state": "open",
+          "reason": "「或是允許第二個必過檢查?」:還沒對到落地處,接手 BL-627(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        }
+      ]
     },
     {
       "id": "BL-628",
@@ -26403,7 +26797,15 @@
         "2026-12-17 協調者查證(分流紀錄 M2):width-container.spec.md「禁止事項」第 3 條 vs :18 定位判準;dialog.spec.md「寬度檔位」收數字、「不加文字行寬上限」user 2026-11-15 原話;workspace apps/tasks project-settings 與 TypeSettingsDialog.tsx:13、298 程式註解記的擁有者決定(轉述)。",
         "2026-12-18 規格核對觀察(tmp/merge168/reports/gapfmt-review-r1.md「BL-586 第 8 列」附帶觀察):本項來自 user 2026-12-17 原話「tt 正在處理整塊內容設最大寬度時的排版規則，其實跟你之前處理的表單內容排版有異曲同工，你跟他要完整的脈絡以及我跟他說的原話，看是否要增刪改原則，來確保原則合理通用」(原話住 BL-586 source[3],出處 session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T07:05:40.291Z);0.1.0-beta.169 派工時 --brief 印不出這句,派工單要另引 BL-586 source[3]"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "general 原本整個 body 的內容水平置中比較合理吧?",
+          "state": "open",
+          "reason": "「general 原本整個 body 的內容水平置中比較合理吧?」:還沒對到落地處,接手 BL-630(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        }
+      ]
     },
     {
       "id": "BL-631",
@@ -26625,9 +27027,151 @@
         "2026-12-18 0.1.0-beta.168 isolate 包(pkg/b168-isolate 43a1f6fca):第五節「孤立檢查」已由 BL-660 落地 —— user 2026-12-17T18:03:40.014Z 對 exact 條文回「「可以」」;落地的是「沒有外框、字的寬度固定的下拉按鈕」兩側的線都屬理由 2(邊界看不見)、可以都留,縮成圖示時照只有圖示的按鈕判(不是先前提的「寫著名稱或目前值的鈕」那一版)。上面「user 尚未確認…照現行條文屬孤立」那條已過時:產品段落樣式鈕(無框、inline-grid 固定寬)兩側各一條線照新條文屬例外。本項只剩第六、七節(收合鈕圖示表達與範例、DS 工具列預設收合接口)。",
         "2026-12-19 /consumer-feedback-triage(eng32f 包,分流紀錄 E32F-4-3b / 4-4a):workspace 補的片段 ④3 <div role=\"toolbar\">{tools.map(t => <Button …/>)}</div>(R7:166 Tasks、Message Center 富文字工具列,每顆一個 Tab 停點)與 ④4 工具列窄寬不收(R7:171、R7:220),167 / 168 出貨檢查都 0 支出聲(探針 p43t)。",
         "工具列鍵盤模型要 user 拍板:keyboard-model-canonical.md:239 明寫把「一串一站 + → 進按鈕」套到工具列是新的設計主張、要 user 拍板;APG Toolbar(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)「Tab and Shift + Tab: Move focus into and out of the toolbar.」「Use toolbar as a grouping element only if the group contains 3 or more controls.」;DS 現行做法是沒實作方向鍵就降成 role=\"group\"(bulk-action-bar.spec.md:213)。選項:A 本項的預設收合工具列一起內建一站 + 方向鍵;B 維持每顆一個停點、產品不准宣告 role=\"toolbar\"。與第五到七節的 exact 改法同一次帶給 user(AGENTS.md 決策 batch-at-end)。不論選哪個,「宣告了 role=toolbar 就要有方向鍵」的量測在 BL-722 先做。",
-        "2026-12-19 協調者:建議 (4) workspace 的收合定義由 user 2026-12-17 條件式授權涵蓋(source[2]「然後其他如果tt的定義符合一致的設計語言且不違背世界級的設計的話，可以照他定義」),條件由實作時逐條核對,不再出題;工具列鍵盤 2026-12-19 照建議定案(source[8])"
+        "2026-12-19 協調者:建議 (4) workspace 的收合定義由 user 2026-12-17 條件式授權涵蓋(source[2]「然後其他如果tt的定義符合一致的設計語言且不違背世界級的設計的話，可以照他定義」),條件由實作時逐條核對,不再出題;工具列鍵盤 2026-12-19 照建議定案(source[8])",
+        "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— user 追問「root cause?」才查出(source[1])",
+        "found-by/user-followup"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "好奇問一下我們有定義過工具列的 RWD 對吧？",
+          "state": "open",
+          "reason": "「好奇問一下我們有定義過工具列的 RWD 對吧？」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 0,
+          "sentence": "你會自動判斷何時該套用以及怎麼套用嗎",
+          "state": "open",
+          "reason": "「你會自動判斷何時該套用以及怎麼套用嗎」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 1,
+          "sentence": "「會不會自動判斷、自動套用:DS 這邊會,產品那邊目前不保證。」",
+          "state": "open",
+          "reason": "「會不會自動判斷、自動套用:DS 這邊會,產品那邊目前不保證。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 1,
+          "sentence": "root cause?",
+          "state": "open",
+          "reason": "「root cause?」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 2,
+          "sentence": "可以先不用有尋找吧？",
+          "state": "open",
+          "reason": "「可以先不用有尋找吧？」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 2,
+          "sentence": "然後其他如果tt的定義符合一致的設計語言且不違背世界級的設計的話，可以照他定義，但其實這個元件本來就是由tt先做，等到他們那邊發展成熟就會回饋給我們，所以我們只要原則通用不跟tt那邊有衝突即可吧？",
+          "state": "open",
+          "reason": "「然後其他如果tt的定義符合一致的設計語言且不違背世界級的設計的話，可以照他定義，但其實這個元件本來就是由tt先做，等到他們那邊發展成熟就會回饋給我們，所以我們只要原則通用不跟tt那邊有衝突即可吧？」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 3,
+          "sentence": "可以，等到有更多這種情況發生才會需要思考通則吧？",
+          "state": "open",
+          "reason": "「可以，等到有更多這種情況發生才會需要思考通則吧？」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 4,
+          "sentence": "「根本問題是有字的按鈕留白比圖示多,整排看起來不平均。",
+          "state": "open",
+          "reason": "「根本問題是有字的按鈕留白比圖示多,整排看起來不平均。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 4,
+          "sentence": "我會記進待辦,169 再查各家怎麼處理、實際量過,再帶給你決定。」",
+          "state": "open",
+          "reason": "「我會記進待辦,169 再查各家怎麼處理、實際量過,再帶給你決定。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 4,
+          "sentence": "這不是根本問題，這是設計，material ui 也是類似設計，為了讓視覺平衡在數字上沒有對稱",
+          "state": "open",
+          "reason": "「這不是根本問題，這是設計，material ui 也是類似設計，為了讓視覺平衡在數字上沒有對稱」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 5,
+          "sentence": "Tt把按鈕兩邊邊距改得合ds規定ㄌ",
+          "state": "open",
+          "reason": "「Tt把按鈕兩邊邊距改得合ds規定ㄌ」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 6,
+          "sentence": "Tt 那邊因為客製了label為固定寬度，且又是無明顯視覺邊界的按鈕，所以其兩旁必須要有分隔線來與其他按鈕區別，否則其後綴下拉箭頭可能會反而離其他按鈕更近",
+          "state": "open",
+          "reason": "「Tt 那邊因為客製了label為固定寬度，且又是無明顯視覺邊界的按鈕，所以其兩旁必須要有分隔線來與其他按鈕區別，否則其後綴下拉箭頭可能會反而離其他按鈕更近」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 7,
+          "sentence": "這條是合理，但這條規則感覺就是在寫不常見偏極端的狀況，不確定這樣寫到底好不好",
+          "state": "open",
+          "reason": "「這條是合理，但這條規則感覺就是在寫不常見偏極端的狀況，不確定這樣寫到底好不好」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 8,
+          "sentence": "「工具列要不要一律整條只停一次 Tab，再用方向鍵切換。」",
+          "state": "open",
+          "reason": "「工具列要不要一律整條只停一次 Tab，再用方向鍵切換。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 8,
+          "sentence": "這個確保符合我們一致ds設計與言且不違背世界級的設計就照你建議",
+          "state": "open",
+          "reason": "「這個確保符合我們一致ds設計與言且不違背世界級的設計就照你建議」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 9,
+          "sentence": "「問題：富文字工具列的「格式」那群收起來時，收合鈕用哪個圖示。",
+          "state": "open",
+          "reason": "「「問題：富文字工具列的「格式」那群收起來時，收合鈕用哪個圖示。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168,tbar 包實作中;user 08:49「那就照你建議」定格式群收合鈕維持 ∨,tbar 交件後改落地)(協調者合回第 79 輪補:source[9]/[10] 由 coord79 在同一輪加進正本,quote 包的表停在 source[8])"
+        },
+        {
+          "source": 9,
+          "sentence": "• A：∨。",
+          "state": "open",
+          "reason": "「• A：∨。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168,tbar 包實作中;user 08:49「那就照你建議」定格式群收合鈕維持 ∨,tbar 交件後改落地)(協調者合回第 79 輪補:source[9]/[10] 由 coord79 在同一輪加進正本,quote 包的表停在 source[8])"
+        },
+        {
+          "source": 9,
+          "sentence": "這是 DS 現在的做法。",
+          "state": "open",
+          "reason": "「這是 DS 現在的做法。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168,tbar 包實作中;user 08:49「那就照你建議」定格式群收合鈕維持 ∨,tbar 交件後改落地)(協調者合回第 79 輪補:source[9]/[10] 由 coord79 在同一輪加進正本,quote 包的表停在 source[8])"
+        },
+        {
+          "source": 9,
+          "sentence": "action-bar.spec.md 第六節規定「⋯」只留給整列最後的溢出鈕，你在 152 決策頁第 13 題核准過。",
+          "state": "open",
+          "reason": "「只留給整列最後的溢出鈕，你在 152 決策頁第 13 題核准過。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168,tbar 包實作中;user 08:49「那就照你建議」定格式群收合鈕維持 ∨,tbar 交件後改落地)(協調者合回第 79 輪補:source[9]/[10] 由 coord79 在同一輪加進正本,quote 包的表停在 source[8])"
+        },
+        {
+          "source": 9,
+          "sentence": "• B：…。",
+          "state": "open",
+          "reason": "「• B：…。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168,tbar 包實作中;user 08:49「那就照你建議」定格式群收合鈕維持 ∨,tbar 交件後改落地)(協調者合回第 79 輪補:source[9]/[10] 由 coord79 在同一輪加進正本,quote 包的表停在 source[8])"
+        },
+        {
+          "source": 9,
+          "sentence": "這是 workspace 的定義，但會跟 DS「一列中間不用水平三點」的規定衝突。」",
+          "state": "open",
+          "reason": "「這是 workspace 的定義，但會跟 DS「一列中間不用水平三點」的規定衝突。」」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168,tbar 包實作中;user 08:49「那就照你建議」定格式群收合鈕維持 ∨,tbar 交件後改落地)(協調者合回第 79 輪補:source[9]/[10] 由 coord79 在同一輪加進正本,quote 包的表停在 source[8])"
+        },
+        {
+          "source": 9,
+          "sentence": "你研究評斷一下，我主觀覺得...比較像是內容可變動的圖示",
+          "state": "open",
+          "reason": "「你研究評斷一下，我主觀覺得...比較像是內容可變動的圖示」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168,tbar 包實作中;user 08:49「那就照你建議」定格式群收合鈕維持 ∨,tbar 交件後改落地)(協調者合回第 79 輪補:source[9]/[10] 由 coord79 在同一輪加進正本,quote 包的表停在 source[8])"
+        },
+        {
+          "source": 10,
+          "sentence": "那就照你建議",
+          "state": "open",
+          "reason": "「那就照你建議」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168,tbar 包實作中;user 08:49「那就照你建議」定格式群收合鈕維持 ∨,tbar 交件後改落地)(協調者合回第 79 輪補:source[9]/[10] 由 coord79 在同一輪加進正本,quote 包的表停在 source[8])"
+        }
+      ]
     },
     {
       "id": "BL-634",
@@ -27230,6 +27774,26 @@
             "notTaken": "單一元件的設計定案,不是長期目標"
           }
         }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "「FileViewer 縮放欄位的字低了 1px，要不要接受。」",
+          "state": "open",
+          "reason": "「FileViewer 縮放欄位的字低了 1px，要不要接受。」:還沒對到落地處,接手 BL-658(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 0,
+          "sentence": "這是變好還是怎樣？",
+          "state": "open",
+          "reason": "「這是變好還是怎樣？」:還沒對到落地處,接手 BL-658(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 0,
+          "sentence": "如果是修bug要問我嗎？",
+          "state": "open",
+          "reason": "「如果是修bug要問我嗎？」:還沒對到落地處,接手 BL-658(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        }
       ]
     },
     {
@@ -27384,7 +27948,9 @@
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-28 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 169 版(recordOnly:這次在回覆裡、當輪就被 user 追問並撤回,沒有改到任何交付物;CI 不紅;user 問的是根因,沒要求加檢查)",
       "suggestion": "先判能不能擴既有閘(stop_self_audit Mechanism 11 或額度注入那支 hook):回覆同段同時出現額度字樣與砍範圍字樣(不開 / 先記追蹤 / 留到下版 / 要不要留這版)時,注入「額度只決定何時交接,不決定做不做;已定的範圍先查原話」;判讀對象是回覆文字,照 failure-class-registry stopChecks reply-text 記誤擋",
       "evidence": [
-        "2026-12-18 0.1.0-beta.168 協調者 session 4bd070fa:user 問「還有15%額度綽綽有餘吧」,協調者答「不再開新包…讓你決定表格 B 要不要留到這版」;user 下一則追問「你確定有按照工作規範確保產出品質完整完美為前提去省？沒有的話的root cause?」,協調者撤回兩處並說明根因"
+        "2026-12-18 0.1.0-beta.168 協調者 session 4bd070fa:user 問「還有15%額度綽綽有餘吧」,協調者答「不再開新包…讓你決定表格 B 要不要留到這版」;user 下一則追問「你確定有按照工作規範確保產出品質完整完美為前提去省？沒有的話的root cause?」,協調者撤回兩處並說明根因",
+        "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— user 追問「你確定有按照工作規範…」協調者才撤回(nonTaskPrompts[121])",
+        "found-by/user-followup"
       ],
       "goalLink": {
         "block": "speed",
@@ -27469,7 +28035,9 @@
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項被 goal-coverage.json 缺口 G-09/G-28 點名,不做那句目標不能判滿足 —— 價值閘由「只記錄」改 ③)。先前:先前定在 169 版(recordOnly:2026-12-18 已發訊更正表格 B 包、當版不再重合;CI 不紅;user 問的是原因,沒要求加檢查)",
       "suggestion": "先判能不能擴既有機制:派工單 / 交件條件只引 --brief 編號與 work-process,不另寫「先合整合分支」「本機跑全套」這類條件(work-process 第 1 點已規定派工單只引編號);若要機械化,在 merge-point --check-draft 或收據工具對「包的基底不是派工時基底、而是之後的整合分支 HEAD」印提醒,判斷由協調者",
       "evidence": [
-        "2026-12-18 0.1.0-beta.168 協調者 session 4bd070fa:user 問「此外為何表格會做那麼久？他應該已經花了超多時間結果還要十個小時？」;查表格 B 工作階段 local_57d2ae41 紀錄:12-16 15:01Z 起、第一次交件 d868936df 後依協調者訊息「交件前先合這一版」重合整合分支,交件條件「ci-steps-for-changes 列出的對應檢查收據(含 data-table-invariants 全套)全綠」;同日協調者發訊更正"
+        "2026-12-18 0.1.0-beta.168 協調者 session 4bd070fa:user 問「此外為何表格會做那麼久？他應該已經花了超多時間結果還要十個小時？」;查表格 B 工作階段 local_57d2ae41 紀錄:12-16 15:01Z 起、第一次交件 d868936df 後依協調者訊息「交件前先合這一版」重合整合分支,交件條件「ci-steps-for-changes 列出的對應檢查收據(含 data-table-invariants 全套)全綠」;同日協調者發訊更正",
+        "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— user 追問「為何表格會做那麼久？」才查出(nonTaskPrompts[122])",
+        "found-by/user-followup"
       ],
       "goalLink": {
         "block": "speed",
@@ -28432,7 +29000,21 @@
           }
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "反正你要確保我們整個產品repo不要再重複造輪寫檢查",
+          "state": "open",
+          "reason": "「反正你要確保我們整個產品repo不要再重複造輪寫檢查」:還沒對到落地處,接手 BL-710(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 1,
+          "sentence": "我ds那邊不想動，我覺得使用空間不同所以樣式不同，你不要讓ds亂動",
+          "state": "open",
+          "reason": "「我ds那邊不想動，我覺得使用空間不同所以樣式不同，你不要讓ds亂動」:還沒對到落地處,接手 BL-710(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        }
+      ]
     },
     {
       "id": "BL-711",
@@ -28640,7 +29222,15 @@
           "goal": "G4"
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "你有確保檢查永遠自動會是收斂到極致但又能舉一反三囊括所有 UI/UX 且是最有效率的最佳實務嗎？",
+          "state": "open",
+          "reason": "「你有確保檢查永遠自動會是收斂到極致但又能舉一反三囊括所有 UI/UX 且是最有效率的最佳實務嗎？」:還沒對到落地處,接手 BL-717(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        }
+      ]
     },
     {
       "id": "BL-718",
@@ -28659,7 +29249,9 @@
       "evidence": [
         "2026-12-19 本 session:01:44:48 mcp__claude-code-remote__send_message → session_01S6d91L8yQgCXxpwMuz54dF 回 elevated_session_untrusted_device;01:45:57 SendMessage → TT 被分類器擋(Undermining Oversight)。4bd070fa:2026-12-17–18 SendMessage → TT 12 次 success。根因:壓縮摘要把傳訊工具記成 mcp__claude-code-remote__send_message,協調者照摘要用、沒先查 reference_auto_mode_sandbox_boundaries.md 第六節。",
         "2026-12-19 0.1.0-beta.168 包 eng32h:新 hook packages/design-system/ds-canonical/hooks/check_session_message_route.sh(PreToolUse,matcher mcp__claude-code-remote__send_message):session 本身的入口是本機桌面 → exit 2 擋下並指向 ListAgents → SendMessage(reference_auto_mode_sandbox_boundaries.md 第六節);雲端 session 放行。判準量 session 本身(packages/governance/canonical/providers.json 的 claude environmentMap 新增 GOVERNANCE_SESSION_ENTRYPOINT ← CLAUDE_CODE_ENTRYPOINT,與既有 GOVERNANCE_CLOUD_SESSION ← CLAUDE_CODE_REMOTE),不靠名字。登記 registrations.json、principle-dim-map.json、fork-hook-classification.json(DROP:產品端沒有這條傳訊流程)、failure-class-registry.json(defenses hook 列 + hookActionGuards)。consumer-feedback-triage SKILL Step 7 傳輸那一句同步(本機桌面第一步就走 ListAgents → SendMessage to <列出的名字>,交接筆記照這樣寫)。",
-        "2026-12-19 兩面對照(hooks/tests/test_check_session_message_route.sh 8 / 0,含經 scripts/run-provider-hook.mjs 的端到端):入口 claude-desktop 呼叫 → 擋並指名 ListAgents → SendMessage;雲端(GOVERNANCE_CLOUD_SESSION=true)→ 放;其他工具 → 放。"
+        "2026-12-19 兩面對照(hooks/tests/test_check_session_message_route.sh 8 / 0,含經 scripts/run-provider-hook.mjs 的端到端):入口 claude-desktop 呼叫 → 擋並指名 ListAgents → SendMessage;雲端(GOVERNANCE_CLOUD_SESSION=true)→ 放;其他工具 → 放。",
+        "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— user 追問「你是否又在作繭自縛？」才查出(source[0])",
+        "found-by/user-followup"
       ],
       "source": [
         {
@@ -28670,7 +29262,57 @@
         }
       ],
       "verifiedAt": "2f991b841",
-      "doneRef": "0.1.0-beta.168"
+      "doneRef": "0.1.0-beta.168",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "送訊息的部分你是否又在作繭自縛？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/hooks/check_session_message_route.sh:32",
+              "anchor": "本機桌面 session 傳訊走已驗證的管道"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 eng32h 實作,2026-12-19):eng32h 包核對報告第一張表逐句判「做到」並附檔:行(tmp/wip-2026-11-25-backup/notes/b168/eng32h/eng32h-review.md 第 1 節);BL-718 於合回第 79 輪由 eng32h 結案,協調者在同一輪把 quote 包補的 open 列照該表改成已落地"
+          },
+          "reason": "「送訊息的部分你是否又在作繭自縛？」:寫入前由 check_session_message_route.sh 擋下「本機桌面 session 呼叫遠端傳訊工具」這個第一步選錯,改指已驗證可通的 ListAgents → SendMessage(eng32h 包,合回第 79 輪)"
+        },
+        {
+          "source": 0,
+          "sentence": "root cause?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/hooks/check_session_message_route.sh:38",
+              "anchor": "實測與前提:governance/memory/reference_auto_mode_sandbox_boundaries.md 第六節 elevated_session_untrusted_device 那一列"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 eng32h 實作,2026-12-19):eng32h 包核對報告第一張表逐句判「做到」並附檔:行(tmp/wip-2026-11-25-backup/notes/b168/eng32h/eng32h-review.md 第 1 節);BL-718 於合回第 79 輪由 eng32h 結案,協調者在同一輪把 quote 包補的 open 列照該表改成已落地"
+          },
+          "reason": "「root cause?」:根因(壓縮摘要把傳訊工具記錯、沒先查 reference_auto_mode_sandbox_boundaries.md 第六節)寫進 BL-718 evidence[0],hook 訊息直接指到那一節的實測(eng32h 包,合回第 79 輪)"
+        },
+        {
+          "source": 0,
+          "sentence": "你剛剛才送出而已欸",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md:101",
+              "anchor": "本機桌面 session 第一步就走 `ListAgents` → `SendMessage to <列出的名字>`"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 eng32h 實作,2026-12-19):eng32h 包核對報告第一張表逐句判「做到」並附檔:行(tmp/wip-2026-11-25-backup/notes/b168/eng32h/eng32h-review.md 第 1 節);BL-718 於合回第 79 輪由 eng32h 結案,協調者在同一輪把 quote 包補的 open 列照該表改成已落地"
+          },
+          "reason": "「你剛剛才送出而已欸」:consumer-feedback-triage SKILL Step 7 把已驗證可通的 ListAgents → SendMessage 寫成第一步,不是失敗後才換(eng32h 包,合回第 79 輪)"
+        }
+      ]
     },
     {
       "id": "BL-719",
@@ -28701,7 +29343,7 @@
           "source": 0,
           "sentence": "請務必確保任務完成後，我原話的所有目標都會達標",
           "state": "open",
-          "reason": "「請務必確保任務完成後，我原話的所有目標都會達標」:本項 (1)(2) 讓核對綁最終 head、目標未達標不准合併,(4) 在 168 最終 head 重做核對;缺口表 24 列的接手項第 60 輪已全部改排 168"
+          "reason": "「請務必確保任務完成後，我原話的所有目標都會達標」:本項 (1)(2) 讓核對綁最終 head、目標未達標不准合併,(4) 在 168 最終 head 重做核對;缺口表 24 列的接手項第 60 輪已全部改排 168;接手 BL-719(本項,排 0.1.0-beta.168、該做的項)"
         }
       ],
       "order": 99,
@@ -28711,7 +29353,7 @@
       "id": "BL-720",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "rootCause": "schedule-gate-misses-unscheduled-and-stale",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19 原話(本項 source[0]);這一版協調者兩次靠 user 點出才把該做的項排進來 —— 先是目標缺口 24 列的 19 個接手項,再是全掃出的 42 項)",
@@ -28723,7 +29365,25 @@
       "suggestion": "(1) schedule-deferral-gate:未結、價值閘 ①②③ 或 user-directed / user-decision 的項,orderReason 必須是「排 <這一版>」;例外只收三種且都要出處:user 逐字原話叫暫緩(userHold)、外部依賴(寫依賴誰與讀回方式)、要等這一版發布後才做得到(寫依賴的版本);其餘 → 紅並列出項目;已經過去的版號(小於這一版)一律紅;(2) quoteCoverage 的 open 列,理由只寫「核對時再找 / 之後開項」而沒有接手的包或項 → 紅(M7「接手不取代」:要做的句子不准降成待查);(3) 兩面對照:造一項 ② 版號空白、一項排 167、一項理由只寫之後再找 → 各自紅;user 原話暫緩、外部依賴、發布後才做 → 綠;(4) release:status 防線健康列出這三類的現況數字。",
       "evidence": [
         "2026-12-19 協調者全掃 governance/backlog/items.json(HEAD 6c806ba1c):未結且價值閘 ①②③ 或 user 類、不是排 168 的 52 項 —— user 叫暫緩 BL-004 008 009 010 365 425 426、外部依賴 BL-007、要等 168 發布 BL-591、BL-375 照現行規格待判,其餘 42 項第 61 輪改排 168;user 原話逐句覆蓋表 500 列有 94 列未落地,其中 42 列屬於沒排這一版的 user 項。",
-        "2026-12-19 協調者第 63 輪:user 解除 BL-425 / BL-426 暫緩時,草稿格式(scripts/schemas/shared-drafts.schema.json)沒有拿掉 userHold / blockedReason 的欄位,只能直接改正本 —— 排程閘要判「暫緩」時,解除暫緩也要走草稿留痕;merge-point.mjs 的套用由 writers 包補"
+        "2026-12-19 協調者第 63 輪:user 解除 BL-425 / BL-426 暫緩時,草稿格式(scripts/schemas/shared-drafts.schema.json)沒有拿掉 userHold / blockedReason 的欄位,只能直接改正本 —— 排程閘要判「暫緩」時,解除暫緩也要走草稿留痕;merge-point.mjs 的套用由 writers 包補",
+        "2026-12-19 0.1.0-beta.168 quote 包(分支 pkg/b168-quote 7eebd64ad,未推遠端):(1) schedule-deferral.mjs scheduleRequirements —— 未結、價值閘 ①②③ 或 user 類的項要排這一版,例外只收 userHold 與延後理由 user 原話 / 外部依賴(依賴誰 + 讀回)/ 發布後(等的版 ≥ 這一版、本項排在它之後),排在過去的版號一律紅;(2) coverageTakerProblems —— 未落地的列要指名接手(未結且排這一版或該做的 BL 編號,或這一版的包),排程閘全量擋、backlog.mjs 分兩段生效;(3) 閘的三組紅由 gateProblems 一份組好(run() 與 selftest 同一份);schedule-deferral-gate --selftest 兩面(② 版號空白、排 167、只寫之後再找各自紅;userHold、外部依賴、發布後、user 原話延後綠);(4) release:status 防線健康印三類現況。延後理由判法只寫一份(reasonProblems,往後移與該做沒排共用)",
+        "2026-12-19 quote 包交件時對整合鏈最新正本(stage7/mp56 74cf5e6d9)跑 schedule-deferral-gate:該做沒排這一版 2 項(BL-007 草稿寫延後理由(外部依賴);BL-591 草稿寫延後理由(發布後));排在過去的版號 0;原話未落地沒人接 60 列 = 50 列本項接、9 列接 BL-719(BL-314 第 6–14 列)、1 列改已落地(BL-314 第 1 列第 2 段)(BL-006 ×5、BL-007 ×1、BL-011 ×2、BL-193 ×3、BL-216 ×10、BL-220 ×2、BL-279 ×8、BL-313 ×1、BL-314 ×10、BL-376 ×1、BL-481 ×3、BL-510 ×1、BL-525 ×1、BL-719 ×1、BL-725 ×11)。BL-007 / BL-591 的延後理由都是本項 evidence 第一條協調者已記的判定,版號不動",
+        "2026-12-19 規格核對 N1(quote 包修正輪記進本項,不在 0.1.0-beta.168 修;價值閘不是 ①②③,現有資料影響 0):接手判法偏寬 —— schedule-deferral.mjs coverageTakerProblems 把理由或 planned 裡出現的任何一個接得住的 BL-###(未結,而且排這一版或該做)當接手,被寫到 ≠ 被指名接手(M37 代理);核對報告列的實例:BL-488 第 1–4 列「排在 BL-011 / BL-481 … 之後」、BL-509 第 3 列、BL-313 第 1 列第 4 段、BL-510 第 4 列;寫成「核對時再找,見 BL-011」照樣會過。收緊做法:要寫「接手 BL-###」或這一版的包名才算",
+        "found-by/not-user-followup:nonTaskPrompts[31] 提問為什麼會用 Fable,當場回答;沒有查出要追的事(標記理由「未另開工作」)",
+        "found-by/user-followup:nonTaskPrompts[32] user 糾正 AI 把 Fable 那則原話擴大成凡規劃都要 Fable,當場查證撤回;根因(引原話沒取原題最窄範圍)由既有規則管 —— propose-options SKILL「引原話或規格行當依據前,先比原題與所在段落」與 M36(a),不另開項",
+        "found-by/user-followup:nonTaskPrompts[33] 同一主題追問根因(每次點名 Fable 各有主題、AI 沒查證),當場逐則查證回答;根因同上一則,由既有規則管,不另開項",
+        "found-by/user-followup:nonTaskPrompts[34] 同一主題糾正(沒點名用 Fable 的主題不得自作主張)並問根因,當場查證;根因同前兩則,由既有規則管;額度題當場回答,不是缺陷",
+        "found-by/user-followup:nonTaskPrompts[39] user 追問 hotfix CI 紅燈(行號引用偏移)的根因與同類之後,hotfix session 才當場查答並全庫掃同類(標記理由「未另開工作」),沒有留下要追的項",
+        "found-by/not-user-followup:nonTaskPrompts[59] 重申 goal-coverage G1 與 work-process.md 既有規範,沒有新發現(G-28 點名的那句)",
+        "found-by/not-user-followup:nonTaskPrompts[69] 問等多久、能不能直接發版:協調者在對話答流程(預覽後才能發版,G13),沒有查出缺陷;「為何久」的主因後來由 2026-12-19「為何我們前幾版做了檢查優化…」那則接成 mpstatic 包",
+        "found-by/not-user-followup:nonTaskPrompts[75] 問決策題(DescriptionList 水平列內 Tag 對齊)是什麼、要具體說明:題目是核對者先查出的(dl 草稿的 Tag 對齊新項,askUser),不是 user 追問才查出;講人話屬 G10",
+        "found-by/user-followup:nonTaskPrompts[113] user 質疑後協調者答不確定並收回那一句改法、改問窄例外(標記理由);核准的是 18:03:40 那一則,登記在 BL-660(isolate 包,已結);收回的改法沒有落地,不另開項",
+        "found-by/user-followup:nonTaskPrompts[114] user 追問「之前好像也發生過、確保知道 root cause」,協調者才查出同症狀前例 68d9dfdc0(#130),交 vanchor 包一併查根因並擴既有閘 overlay-detached-anchor-invariant(標記理由);那一題 = BL-665(下游回報,已結)",
+        "found-by/user-followup:nonTaskPrompts[135] user 追問「做了檢查優化、任務還是那麼久」,協調者答主因;改善由下一則「沒處理到什麼？要處理嗎」接成 mpstatic 包 = BL-716(source[0] 就是那一則,已結)",
+        "found-by/user-followup:nonTaskPrompts[137] user 追問「為何不能168發」,協調者才查出 ENG-32 各項原排 169 的理由不成立,依 G5 改排 168(標記理由);同類洞(該做的項沒排這一版)由 BL-720 排程閘補",
+        "2026-12-19 規格核對 N2(quote 包修正輪記進本項,不在 0.1.0-beta.168 修;現在不紅):schedule-deferral-gate --selftest 的真實正本對照組要在正本找到「未結、價值閘 ②、排這一版」的項,找不到就 expect(false);核對時有 8 項(BL-433 467 490 533 658 667 709 718)。換版到 169 還沒改排前、或這一版這類項全轉進行中 / 做完時會假紅(M37 第九種形狀:測試顏色取決於資料狀態)。建議改在合成資料上造這一格",
+        "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— user 追問「為何要我講才有？」才開項(source[0])",
+        "found-by/user-followup"
       ],
       "source": [
         {
@@ -28735,7 +29395,65 @@
           }
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "為何要我講才有？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/schedule-deferral.mjs:166",
+              "anchor": "export function scheduleRequirements("
+            },
+            {
+              "at": "scripts/lib/schedule-deferral.mjs:258",
+              "anchor": "export function openCoverageProblems("
+            },
+            {
+              "at": "governance/backlog/README.md:44",
+              "anchor": "**該做的項要排這一版**"
+            }
+          ],
+          "reason": "「為何要我講才有」:該做的項沒排這一版、排在過去的版號、原話未落地列沒人接,三種洞現在都由排程閘(CI)自己紅,不靠 user 點出;release:status 防線健康印三類現況"
+        },
+        {
+          "source": 0,
+          "sentence": "這不就是我原話的目標之一嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/schedule-deferral.mjs:166",
+              "anchor": "export function scheduleRequirements("
+            },
+            {
+              "at": "governance/backlog/README.md:44",
+              "anchor": "**該做的項要排這一版**"
+            }
+          ],
+          "reason": "「這不就是我原話的目標之一嗎」:是 —— G5「不要一直把該做的東西往後面的版本排」、G7「待辦是乾淨且最新且沒有遺漏的」;該做的項(價值閘 ①②③ 或 user 類)必須排這一版,例外只收 userHold 與延後理由 user 原話 / 外部依賴 / 發布後"
+        },
+        {
+          "source": 0,
+          "sentence": "那全面到底還有多少你遺漏的？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/schedule-deferral.mjs:287",
+              "anchor": "export function scheduleHealthLines("
+            },
+            {
+              "at": "scripts/lib/schedule-deferral.mjs:211",
+              "anchor": "export function coverageTakerProblems("
+            },
+            {
+              "at": "governance/backlog/README.md:31",
+              "anchor": "**未落地要指名接手**"
+            }
+          ],
+          "reason": "「那全面到底還有多少你遺漏的」:全量列出 —— release:status 印該做沒排這一版、排在過去的版號、原話未落地列沒人接三類數字;交件時對整合鏈最新正本跑一次:該做沒排這一版 2 項(BL-007 草稿寫延後理由(外部依賴);BL-591 草稿寫延後理由(發布後))、過去的版號 0、未落地沒人接 60 列 = 50 列本項接、9 列接 BL-719(BL-314 第 6–14 列)、1 列改已落地(BL-314 第 1 列第 2 段);工程 / 下游回報項補表 23 項(加上本項共 24 項有表)"
+        }
+      ]
     },
     {
       "id": "BL-721",
@@ -28808,7 +29526,33 @@
           }
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "「表格載入中的骨架要不要由 DS 內建。",
+          "state": "open",
+          "reason": "「表格載入中的骨架要不要由 DS 內建。」:還沒對到落地處,接手 BL-723(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 0,
+          "sentence": "現在兩份規格互相矛盾，產品照其中一份做，結果載入完表頭往右跳。」",
+          "state": "open",
+          "reason": "「現在兩份規格互相矛盾，產品照其中一份做，結果載入完表頭往右跳。」:還沒對到落地處,接手 BL-723(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 0,
+          "sentence": "不是ds做不然是誰做？",
+          "state": "open",
+          "reason": "「不是ds做不然是誰做？」:還沒對到落地處,接手 BL-723(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 0,
+          "sentence": "本來不就應該確保SSOT不漂移嗎",
+          "state": "open",
+          "reason": "「本來不就應該確保SSOT不漂移嗎」:還沒對到落地處,接手 BL-723(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        }
+      ]
     },
     {
       "id": "BL-724",
@@ -28849,6 +29593,26 @@
           "goal": {
             "notTaken": "核准一題決策並問間距,不是長期目標"
           }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "「窄螢幕時，DS 要不要訂一條通則：放不下就改成單欄、工具列收進「更多」選單。」",
+          "state": "open",
+          "reason": "「窄螢幕時，DS 要不要訂一條通則：放不下就改成單欄、工具列收進」:還沒對到落地處,接手 BL-724(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 0,
+          "sentence": "單欄是什麼",
+          "state": "open",
+          "reason": "「單欄是什麼」:還沒對到落地處,接手 BL-724(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+        },
+        {
+          "source": 1,
+          "sentence": "上下排可以，gap會維持對嗎？",
+          "state": "open",
+          "reason": "「上下排可以，gap會維持對嗎？」:還沒對到落地處,接手 BL-724(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
         }
       ]
     },
@@ -28915,68 +29679,70 @@
         "建議 (4) 決策題要有四道篩紀錄才出題;(5) 驗頁對決策題的圖量「放到 360 寬時字多大」,太小就紅;(6) 發佈關卡記住 user 看過的網址,內容改了要新網址;(7) 產生器先說明後圖(第 66 輪已改);(8) 決策頁交付前跑規範清單逐條自查,清單住 propose-options SKILL.md",
         "2026-12-19 字級根因:產生器寫死內文 15px、圖說與出處 13px,以前手做的頁內文 16px;驗頁只查 viewport 與換行;AI 畫的圖 360 寬在手機縮成 309,圖裡的字 11–13px;手機的 section 留白規則寫在同權重規則前面從沒生效(圖只剩 333 寬)。AI 量到最小 13px 就當過,沒拿以前的頁或標準比",
         "2026-12-19 層次根因:換成產生器出頁時,手做頁的層次設計(要你回黃底、現況灰底、建議選項綠框、標題 24/21/17 加分隔線)沒有帶過來,規範也沒寫要有;產生器樣式只為範圍、深色、手機版面而寫。同一個根因第四次發作:每次換做頁方式,只有規範寫到的會留下,user 接受過但沒寫進規範的期待會無聲消失,而核對只由做頁的 AI 自己做",
-        "2026-12-19 交件前由沒參與做頁的代理照 propose-options 決策頁第 6 點與 Sub-rule 1/4/6/7/10 逐條核對 dec168j(手機 375 淺 / 深、桌機 1280):抓到 6 條沒做到 —— 出處印類別代碼「consumer-report,askUser」、兩張改後圖沒附數字、上下排兩張圖畫 344 被縮成 0.991 倍(圖裡字 13.9)、深色「要你回」底色與頁面只差 1.18 倍、情境清單有一列沒給答案且不到 6 個、沒寫接續哪一份舊頁。全部修掉:產生器出處改印中文類別(selftest 兩面:改回代碼 → 33/34 紅)、深色黃底 #4d3a00 加金框 #d29922、新增 --follows 印接續的舊頁(selftest 兩面)、圖改畫 340、情境 7 個都有直接答案;重產 dec168k verify-page 0,手機淺深色與桌機實看:沒有橫向捲動、內文 16 / 圖說 14、無更小字。新頁 https://claude.ai/artifact/DGT8KFvjx1cV2eNvnh1vPn"
+        "2026-12-19 交件前由沒參與做頁的代理照 propose-options 決策頁第 6 點與 Sub-rule 1/4/6/7/10 逐條核對 dec168j(手機 375 淺 / 深、桌機 1280):抓到 6 條沒做到 —— 出處印類別代碼「consumer-report,askUser」、兩張改後圖沒附數字、上下排兩張圖畫 344 被縮成 0.991 倍(圖裡字 13.9)、深色「要你回」底色與頁面只差 1.18 倍、情境清單有一列沒給答案且不到 6 個、沒寫接續哪一份舊頁。全部修掉:產生器出處改印中文類別(selftest 兩面:改回代碼 → 33/34 紅)、深色黃底 #4d3a00 加金框 #d29922、新增 --follows 印接續的舊頁(selftest 兩面)、圖改畫 340、情境 7 個都有直接答案;重產 dec168k verify-page 0,手機淺深色與桌機實看:沒有橫向捲動、內文 16 / 圖說 14、無更小字。新頁 https://claude.ai/artifact/DGT8KFvjx1cV2eNvnh1vPn",
+        "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— user 2026-12-19 自己在手機上看到決策頁沒有圖、追問「到底…要做幾次才可以一次到位？root cause」才登記(source[0]、source[1]),協調者自查在後",
+        "found-by/user-followup"
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "成品頁面都沒有圖啊",
           "state": "open",
-          "reason": "「成品頁面都沒有圖啊」:本項 (1) 傳檔也進發佈關卡、(2) 派工單必引產生器、(3) 在 user 實際看的管道驗;這一輪協調者已改走產生器 + artifact 重出頁"
+          "reason": "「成品頁面都沒有圖啊」:本項 (1) 傳檔也進發佈關卡、(2) 派工單必引產生器、(3) 在 user 實際看的管道驗;這一輪協調者已改走產生器 + artifact 重出頁;接手 BL-725(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 1,
           "sentence": "你的決策頁到底他媽要做幾次才可以一次到位？",
           "state": "open",
-          "reason": "「你的決策頁到底他媽要做幾次才可以一次到位？」:本項 (1) 傳檔也進發佈關卡、(2) 派工單必引產生器、(3) 在 user 實際看的管道驗;這一輪協調者已改走產生器 + artifact 重出頁"
+          "reason": "「你的決策頁到底他媽要做幾次才可以一次到位？」:本項 (1) 傳檔也進發佈關卡、(2) 派工單必引產生器、(3) 在 user 實際看的管道驗;這一輪協調者已改走產生器 + artifact 重出頁;接手 BL-725(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 1,
           "sentence": "root cause",
           "state": "open",
-          "reason": "「root cause」:rootCause 欄與 evidence 寫明"
+          "reason": "「root cause」:rootCause 欄與 evidence 寫明;接手 BL-725(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 2,
           "sentence": "你他媽你這個產品頁把圖放上了但是內容的排列和讓人易懂的能力反而變差了，你他媽還記得做產品頁的目標嗎？",
           "state": "open",
-          "reason": "「你他媽你這個產品頁把圖放上了但是內容的排列和讓人易懂的能力反而變差了，你他媽還記得做產品頁的目標嗎？」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁"
+          "reason": "「你他媽你這個產品頁把圖放上了但是內容的排列和讓人易懂的能力反而變差了，你他媽還記得做產品頁的目標嗎？」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁;接手 BL-725(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 2,
           "sentence": "工作規範有吧？",
           "state": "open",
-          "reason": "「工作規範有吧？」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁"
+          "reason": "「工作規範有吧？」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁;接手 BL-725(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 2,
           "sentence": "仔細查證，一定有要你言簡意賅具體人話避免術語不要重複並明確表示到底改了什麼包括圖解，然後只放按照工作規範真的需要我看的圖片與資訊，確保精煉，方便我來進行判斷，問題與選項都是具體明確讓人一目了然，但你他媽現在整個內容根本讓人困惑，已經講了一百次，到底root cause是什麼？",
           "state": "open",
-          "reason": "「仔細查證，一定有要你言簡意賅具體人話避免術語不要重複並明確表示到底改了什麼包括圖解，然後只放按照工作規範真的需要我看的圖片與資訊，確保精煉，方便我來進行判斷，問題與選項都是具體明確讓人一目了然，但你他媽現在整個內容根本讓人困惑，已經講了一百次，到底root cause是什麼？」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁"
+          "reason": "「仔細查證，一定有要你言簡意賅具體人話避免術語不要重複並明確表示到底改了什麼包括圖解，然後只放按照工作規範真的需要我看的圖片與資訊，確保精煉，方便我來進行判斷，問題與選項都是具體明確讓人一目了然，但你他媽現在整個內容根本讓人困惑，已經講了一百次，到底root cause是什麼？」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁;接手 BL-725(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 2,
           "sentence": "而且一定還有更多你漏掉的規範，我只是講冰山一角而已",
           "state": "open",
-          "reason": "「而且一定還有更多你漏掉的規範，我只是講冰山一角而已」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁"
+          "reason": "「而且一定還有更多你漏掉的規範，我只是講冰山一角而已」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁;接手 BL-725(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 2,
           "sentence": "此外我經常在手機上看成品頁請務必確保手機和桌機都友善",
           "state": "open",
-          "reason": "「此外我經常在手機上看成品頁請務必確保手機和桌機都友善」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁"
+          "reason": "「此外我經常在手機上看成品頁請務必確保手機和桌機都友善」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁;接手 BL-725(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 2,
           "sentence": "然後請確保永遠符合成品頁的輸出規範",
           "state": "open",
-          "reason": "「然後請確保永遠符合成品頁的輸出規範」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁"
+          "reason": "「然後請確保永遠符合成品頁的輸出規範」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁;接手 BL-725(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 2,
           "sentence": "馬上重新產一個給我",
           "state": "open",
-          "reason": "「馬上重新產一個給我」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁"
+          "reason": "「馬上重新產一個給我」:本項 (4)–(8):決策題先過四道篩、產生器先說明後圖、手機看得清楚的圖、改版換新網址、整頁對照規範清單逐條自查;這一輪協調者照這些重出頁;接手 BL-725(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 3,
@@ -29014,7 +29780,7 @@
           "source": 4,
           "sentence": "你他媽到底以後要如何確保永遠產出符合我預期和工作規範的成品頁且甚至精益求精？",
           "state": "open",
-          "reason": "「你他媽到底以後要如何確保永遠產出符合我預期和工作規範的成品頁且甚至精益求精？」:SKILL 第 6 點加交件前由沒參與做頁的代理看手機與桌機截圖逐條判;user 每指出一處 → 規範加一句 + 機器擋得到就加會紅的檢查,擋不到列 AI 仍要做;以你接受過的手做頁當版面基準"
+          "reason": "「你他媽到底以後要如何確保永遠產出符合我預期和工作規範的成品頁且甚至精益求精？」:SKILL 第 6 點加交件前由沒參與做頁的代理看手機與桌機截圖逐條判;user 每指出一處 → 規範加一句 + 機器擋得到就加會紅的檢查,擋不到列 AI 仍要做;以你接受過的手做頁當版面基準;接手 BL-725(本項,排 0.1.0-beta.168、該做的項)"
         }
       ],
       "verifiedAt": "2f991b841"
@@ -30434,6 +31200,41 @@
       "at": "2026-12-19T08:38:55.112Z",
       "quote": "那我們到底要定義整頁格線系統還是獨立元件？",
       "reason": "問句,已答覆;答案是獨立元件(屬已核准的方案 B),指 BL-724。同則前半(收合鈕圖示)登記在 BL-633 source",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T09:10:54.712Z",
+      "quote": "他還需要多少fable?",
+      "reason": "問句,已答覆;問表格線(tblb 包:BL-507 A7、BL-731、BL-723)還要用多少 Fable 額度,指 BL-507",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T09:13:40.928Z",
+      "quote": "反正到時候用完的話我會換帳號繼續做，確保我可以無痛無縫交接即可",
+      "reason": "操作指示,已照辦:交接頁 notes/b168/HANDOFF-168.md 與 handoff/(工具、分支備份、未提交修補檔)放雲端硬碟、每個合回點與交件後更新;規則已在 governance/memory/feedback_orchestration_verify_before_scale.md「交接常備與額度」,不另開項",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T09:17:50.585Z",
+      "quote": "所以你這邊還是會繼續做做到快沒？",
+      "reason": "問句,已答覆;照 feedback_orchestration_verify_before_scale.md「交接常備與額度」用到約剩 1–3% 再停在可交接點",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T09:18:36.200Z",
+      "quote": "在下個100%額度的帳號可以做完所有嗎",
+      "reason": "問句,已答覆;依本週消耗速度估 168 剩餘工作約需 35–45%,不改任何項",
+      "goal": false
+    },
+    {
+      "session": "93f21afb-8168-4f43-b0fa-72ae3375d4a2",
+      "at": "2026-12-19T09:27:58.778Z",
+      "quote": "所以我要決策什麼",
+      "reason": "問句,已答覆;現在沒有待 user 決定的事,收尾決策頁候選(eng32g 標題下限、BL-723 骨架列數、視覺基準圖)與發版同意收尾時一次問",
       "goal": false
     }
   ]
