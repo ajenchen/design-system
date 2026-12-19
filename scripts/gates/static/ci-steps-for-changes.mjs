@@ -1957,18 +1957,30 @@ export function ticketOwnerAlive(pid, { kill = (p) => process.kill(p, 0) } = {})
 /** 號名 → 號主 pid:<秒數>-<名字>-<pid>(本工具寫 <秒數>-ci-steps-<pid>;別的代理照同一格式手寫)。最後一段不是數字(例 1797669310-bl724)= null(判不了,不清) */
 export const ticketPid = (ticket) => { const m = /^\d+-.+-(\d+)$/.exec(String(ticket)); return m ? Number(m[1]) : null }
 /**
- * 清掉死掉的號(純粹靠注入):queue 裡號主 pid 判得出來而且 alive 回 false 的號 rmdir 掉(自己的號除外)。
+ * 本工具自己取的號(acquireLock 寫的 <秒數>-ci-steps-<pid>):pid 是排隊加執行全程都活著的那支行程,kill -0 回 ESRCH 才真的代表號主不在。
+ * 手寫號(<秒數>-<名字>-<pid>)常在一次 Bash 呼叫裡用 `$$` 取號 —— 那個 shell 馬上結束,持號的代理卻還在排隊或正在跑(wp21 規格核對必修 1,
+ * 現場 check.q 的 tbar-cal 號 pid 早已不在、鎖是它後來才拿的):pid 不在 ≠ 持號人放棄了(M37),所以手寫號只提醒、不清。
+ */
+export const TOOL_TICKET = /^\d+-ci-steps-\d+$/
+export const isToolTicket = (ticket) => TOOL_TICKET.test(String(ticket))
+/**
+ * 清掉死掉的號(純粹靠注入):queue 裡**本工具取的號**(isToolTicket)、號主 pid 的 alive 回 false 的 rmdir 掉(自己的號除外)。
+ * 手寫號的 pid 不在只印一次提醒(warned 跨輪記著)、不清號、不碰鎖 —— 判不了持號人還在不在,回報協調者。
  * 號主拿著鎖時號排第一(拿到鎖的條件);排第一的死號被自己清掉、而且清之前鎖就在、清之後還是同一個鎖(statLock 回的識別相同)
  * → 那把鎖是死掉的號主留下的,一起 rmdir(只有清掉那張號的那一個行程會做,兩個行程同時清不會互拆)。回清掉的號名。
  * 錨:0.1.0-beta.168 號主死了、號還留在 check.q / receipt.q,後面的人一直排不到(協調者 12-19 實測)。
  */
-export function reapDeadTickets(queue, lock, { self = null, list, rmdir, alive = (p) => ticketOwnerAlive(p), statLock = () => null, print = console.log } = {}) {
+export function reapDeadTickets(queue, lock, { self = null, list, rmdir, alive = (p) => ticketOwnerAlive(p), statLock = () => null, print = console.log, warned = new Set() } = {}) {
   const names = [...list(queue)].sort()
   const reaped = []
   for (const ticket of names) {
     if (ticket === self) continue
     const owner = ticketPid(ticket)
     if (owner === null || alive(owner)) continue
+    if (!isToolTicket(ticket)) {
+      if (!warned.has(ticket)) { warned.add(ticket); print(`NOTE ${ticket}:號主 pid ${owner} 不在了,可能是手寫號用了臨時 shell 的 pid —— 不清號、不碰鎖,回報協調者(work-process.md「本機檢查」)`) }
+      continue
+    }
     const lockBefore = ticket === names[0] ? statLock() : null
     try { rmdir(join(queue, ticket)) } catch { continue }  // 別的行程先清了:不碰鎖
     reaped.push(ticket)
@@ -1982,8 +1994,8 @@ export function reapDeadTickets(queue, lock, { self = null, list, rmdir, alive =
 /**
  * 拿收據鎖,先到先拿(協調者 2026-12-15 22:10 起的排號:單純每分鐘試 mkdir 不公平,一包等 check 鎖 70 分鐘、每次被別包搶先)。
  * 先在 <dir>/<name>.q/ 拿一個號(資料夾,名字 = 秒數-ci-steps-<pid>,只拿一次),號碼排第一而且 mkdir <dir>/<name> 成功才算拿到;
- * 否則每 waitMs 再看一次。拿到回 release(冪等;鎖與號都 rmdir 還,不論成敗)。每看一次先清死號(reapDeadTickets:號主 kill -0 回 ESRCH;
- * EPERM 算活著);號主活著的鎖超過 staleMinutes 沒還只印出來、不拆 —— 還在跑的是誰的工作,這支程式不判(協調者判)。
+ * 否則每 waitMs 再看一次。拿到回 release(冪等;鎖與號都 rmdir 還,不論成敗)。每看一次先清死號(reapDeadTickets:只清本工具取的號、號主 kill -0 回 ESRCH;
+ * EPERM 算活著;手寫號只提醒一次);號主活著的鎖超過 staleMinutes 沒還只印出來、不拆 —— 還在跑的是誰的工作,這支程式不判(協調者判)。
  * 純粹靠注入:mkdir / rmdir / list / mtimeMs / sleep / now / print / alive / statLock 都可換,測試不碰真的鎖與行程。
  */
 export function acquireLock(dir, name, { mkdir = (d) => mkdirSync(d), rmdir = (d) => rmdirSync(d), list = (d) => readdirSync(d), mtimeMs = (d) => statSync(d).mtimeMs, sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms), now = Date.now, print = console.log, waitMs = 20_000, staleMinutes = 120, pid = process.pid, alive = (p) => ticketOwnerAlive(p), statLock = (d) => { try { const st = statSync(d); return `${st.dev}:${st.ino}:${st.birthtimeMs}` } catch { return null } } } = {}) {
@@ -1995,8 +2007,9 @@ export function acquireLock(dir, name, { mkdir = (d) => mkdirSync(d), rmdir = (d
   mkdir(ticket)
   let waited = 0
   let warnedStale = false
+  const warned = new Set()
   for (;;) {
-    reapDeadTickets(queue, lock, { self: number, list, rmdir, alive, statLock: () => statLock(lock), print })
+    reapDeadTickets(queue, lock, { self: number, list, rmdir, alive, statLock: () => statLock(lock), print, warned })
     const first = [...list(queue)].sort()[0]
     if (first === number) { try { mkdir(lock); break } catch (err) { if (err?.code !== 'EEXIST') { try { rmdir(ticket) } catch {} throw err } } }
     let heldMin = null

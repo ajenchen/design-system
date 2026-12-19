@@ -70,7 +70,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, receiptPlacement, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut, FOREIGN_TREE_PROGRAM, readsOfLine, mergePointPlan, MERGE_POINT_REASON, MERGE_POINT_TO_CI, PACKAGE_TO_CI, SHELL_LINE, lineCrossKind, CROSS_KIND, MERGE_POINT_KINDS, ciOnlyEnvRefs, mergePointLinesOf, mergePointLineKey, mergePointPart, mergePointSteps, reapDeadTickets, ticketOwnerAlive, ticketPid, CHEAP_ONLY_WHY } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, receiptPlacement, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut, FOREIGN_TREE_PROGRAM, readsOfLine, mergePointPlan, MERGE_POINT_REASON, MERGE_POINT_TO_CI, PACKAGE_TO_CI, SHELL_LINE, lineCrossKind, CROSS_KIND, MERGE_POINT_KINDS, ciOnlyEnvRefs, mergePointLinesOf, mergePointLineKey, mergePointPart, mergePointSteps, reapDeadTickets, ticketOwnerAlive, ticketPid, isToolTicket, CHEAP_ONLY_WHY } from '../../../gates/static/ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { classifyStep, GITHUB, LEDGER_FIELD, ledgerCiRound, LOCAL, localSamples, localSecondsProblems, measurementsOf, PLACEMENT_BLIND, PLACEMENT_LEDGER, PLACEMENT_UNMEASURED_KEY, placementCoverageProblems, placementFindings, receiptSeconds, stepKey, mergePointBudget, mergePointSelection, MERGE_POINT_BUDGET_MIN, MERGE_POINT_BUDGET_WINDOW, cheapStaticThreshold, cheapLineVerdict, cheapStaticSelection, fastestJobSeconds } from '../../../lib/check-placement.mjs'
 import { draftShapeProblems, SHARED_DRAFT_FILES } from '../../../gates/static/merge-point.mjs'
@@ -586,7 +586,7 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
     assert.match(argProblems(['--package', '--run', '--cheap-static']), /--cheap-static 只能跟 --merge-point --run/)
     assert.match(argProblems(['--merge-point', '--run', '--cheap-static', '--measure-lines']), /擇一/)
   })
-  check('重檢查排隊清死號(兩面):號主 kill -0 回 ESRCH → 清;活著或 EPERM → 不清;號名沒有 pid → 判不了、不清;死號排第一而且鎖還是同一把 → 鎖一起還;鎖換過 / 死號不是第一 → 不碰鎖', () => {
+  check('重檢查排隊清死號(兩面):本工具取的號、號主 kill -0 回 ESRCH → 清;活著或 EPERM → 不清;號名沒有 pid → 判不了、不清;手寫號 pid 不在 → 只提醒一次、不清號不碰鎖;死號排第一而且鎖還是同一把 → 鎖一起還;鎖換過 / 死號不是第一 → 不碰鎖', () => {
     assert.deepEqual(['1797667877-tblb-39286', '3000-ci-steps-42', '1797669310-bl724', '0000000001-install'].map(ticketPid), [39286, 42, null, null])
     const err = (code) => () => { const e = new Error(code); e.code = code; throw e }
     assert.deepEqual([ticketOwnerAlive(1, { kill: () => {} }), ticketOwnerAlive(1, { kill: err('EPERM') }), ticketOwnerAlive(1, { kill: err('ESRCH') }), ticketOwnerAlive(1, { kill: err('EINVAL') })], [true, true, false, true], 'EPERM 算活著、只有 ESRCH 算死、判不了當活著')
@@ -618,10 +618,27 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
     const io2 = { ...f.io, rmdir: (d) => { f.io.rmdir(d); if (d !== '/lock') f.io.setLock('L2') } }
     reapDeadTickets('/q', '/lock', { ...io2, alive })
     assert.equal(f.io.lock(), 'L2', '鎖換過 → 不拆')
+    // wp21 核對必修 1(兩面):同樣是 pid 已結束 —— 工具號 → 清;手寫號(一次性 shell 的 $$,持號代理可能還在跑)→ 不清號、不碰鎖,只提醒一次
+    assert.deepEqual(['3000-ci-steps-42', '1797669638-tbar-cal-44450', '1000-bl724'].map(isToolTicket), [true, false, false])
+    const shellPid = Number(spawnSync('sh', ['-c', 'echo $$'], { encoding: 'utf8' }).stdout.trim())
+    assert.equal(ticketOwnerAlive(shellPid), false, `一次性 shell ${shellPid} 已結束(ESRCH)`)
+    const realAlive = (p) => ticketOwnerAlive(p)
+    const notes = []
+    f = fs([`1000-tbar-cal-${shellPid}`, '1001-ci-steps-222'])
+    const warned = new Set()
+    const handIo = { ...f.io, print: (s) => notes.push(s), alive: (p) => (p === 222 ? true : realAlive(p)), warned }
+    assert.deepEqual(reapDeadTickets('/q', '/lock', handIo), [], '手寫號 pid 不在 → 不清')
+    assert.deepEqual([f.dirs.size, f.io.lock()], [2, 'L1'], '手寫號排第一拿著鎖 → 鎖不碰')
+    reapDeadTickets('/q', '/lock', handIo)
+    assert.equal(notes.length, 1, '同一張手寫號跨輪只提醒一次')
+    assert.match(notes[0], /^NOTE 1000-tbar-cal-\d+:號主 pid \d+ 不在了,可能是手寫號用了臨時 shell 的 pid —— 不清號、不碰鎖/)
+    f = fs([`1000-ci-steps-${shellPid}`, '1001-ci-steps-222'])
+    assert.deepEqual(reapDeadTickets('/q', '/lock', { ...f.io, alive: (p) => (p === 222 ? true : realAlive(p)) }), [`1000-ci-steps-${shellPid}`], '對照:同一個已結束的 pid 換成工具號 → 清')
+    assert.equal(f.io.lock(), null, '工具號排第一 → 它留下的鎖一起還')
     // acquireLock:死號排第一佔著鎖 → 清掉後不必等;對照:同一個號主活著 → 要等
     const lockRoot = join(mkdtempSync(join(tmpdir(), 'ci-steps-reap-test-')), 'lock-root2')
-    const runAcquire = (aliveFn) => {
-      const dirs = new Set(['/locks/receipt', '/locks/receipt.q/0000000001-ci-steps-111'])
+    const runAcquire = (aliveFn, held = '0000000001-ci-steps-111') => {
+      const dirs = new Set(['/locks/receipt', `/locks/receipt.q/${held}`])
       const map = (d) => d.replace(lockRoot, '/locks')
       let slept = 0
       const release = acquireLock(lockRoot, 'receipt', {
@@ -629,13 +646,14 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
         rmdir: (d) => { if (!dirs.delete(map(d))) throw new Error('ENOENT') },
         list: (d) => [...dirs].filter((x) => x.startsWith(`${map(d)}/`)).map((x) => x.slice(map(d).length + 1)),
         statLock: (d) => (dirs.has(map(d)) ? 'L1' : null), mtimeMs: () => 0, now: () => 5_000_000, print: () => {}, pid: 42, alive: aliveFn,
-        sleep: () => { slept++; if (slept > 2) { dirs.delete('/locks/receipt'); dirs.delete('/locks/receipt.q/0000000001-ci-steps-111') } },
+        sleep: () => { slept++; if (slept > 2) { dirs.delete('/locks/receipt'); dirs.delete(`/locks/receipt.q/${held}`) } },
       })
       release()
       return slept
     }
     assert.equal(runAcquire((p) => p !== 111), 0, '死號被清、它留下的鎖一起還 → 不必等')
     assert.equal(runAcquire(() => true), 3, '對照:號主活著(或 EPERM)→ 照排隊等它還')
+    assert.equal(runAcquire((p) => p !== 111, '0000000001-tbar-cal-111'), 3, '手寫號 pid 不在、拿著鎖 → 不清、照排隊等它還(必修 1)')
   })
   // 閘:ci.yml 每一步都落在本機或 GitHub 其中一邊(兩邊都沒有 → 紅);真 ci.yml 全部步驟 + 合成的反例
   check('閘:真 ci.yml 每一步(--package、有可讀回的 CI、全部列入)都落在本機或 GitHub 其中一邊;反例:分到 GitHub 卻不在 PR 跑 / 分到本機卻跑不了 / 沒分類 → 紅', () => {
