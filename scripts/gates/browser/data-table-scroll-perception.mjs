@@ -56,7 +56,9 @@ const SETTLE_FRAMES = 10;
 // 冷卻後再一輪(2026-11-17,A26):一輪全部作廢(整窗跳轉、沒有一次擷取有效 → 原本直接 INSTRUMENT-FAIL)時,呼叫端有給截止時刻
 // (DT_PERCEPTION_DEADLINE_EPOCH)而且放得進,就冷卻 30 秒、同一步再跑一輪;沒給 / 放不進照舊紅。判準一格不動。
 // 結束碼契約(與檔頭「儀器失效 … exit 1」一致):表格未過 = 1;儀器失效(story 沒渲染完成 / 沒有本次 summary / 全部作廢)也是 1。
-// 機讀分辨靠印出的 INSTRUMENT-FAIL 標記(story 沒渲染完成與全部作廢兩條會印;lib/launch-browser.mjs INSTRUMENT_FAIL_MARKER 的說明),
+// 機讀分辨靠印出的 INSTRUMENT-FAIL 標記(story 沒渲染完成、全部作廢、每次都送幀缺口三條會印;lib/launch-browser.mjs INSTRUMENT_FAIL_MARKER 的說明),
+// 送幀缺口那條 0.1.0-beta.168 wp21 才補上:原本只寫「(不是表格)」沒有標記,ci-instrument-rerun 不接,5 支 run 的 handles (a) 片直接紅(ci-red-rootcause-168.md);
+// 帶標記後由它在另一台 runner 重跑一次,判準不動、再紅照樣紅(work-process.md「本機檢查」量不到 ≠ 通過;M37 第八個形狀)。
 // 不靠結束碼;對照組另以 summary 的 captureCoverageValid 分辨。
 if (!process.env.DT_PERCEPTION_ATTEMPT) {
   const { spawnSync } = await import("node:child_process");
@@ -166,7 +168,7 @@ if (!process.env.DT_PERCEPTION_ATTEMPT) {
           `(殼 ${attempts.map((x) => x.pixelShellFrames).join(" / ")} 幀與掃過視窗未補齊的列 ${attempts.map((x) => x.unresolved?.length ?? 0).join(" / ")} 是慢機器的「先出殼不留白」,不在判準內)`
       );
       code = slowOk ? 0 : 1;
-    } else if (captureGap) { finalCaptureGap = true; console.log(`✗ ${attempts.length} 次都碰到擷取送幀缺口:這台機器目前擷取不完整(不是表格);各次最長缺口 ${attempts.map((x) => Math.round(x.captureCoverage?.maxActiveGapMs ?? 0)).join(" / ")}ms`); }
+    } else if (captureGap) { finalCaptureGap = true; console.log(`✗ INSTRUMENT-FAIL:${attempts.length} 次都碰到擷取送幀缺口:這台機器目前擷取不完整(不是表格);各次最長缺口 ${attempts.map((x) => Math.round(x.captureCoverage?.maxActiveGapMs ?? 0)).join(" / ")}ms`); }
     break;
   }
   // **送幀缺口紅的時候多跑一趟不計分的追蹤診斷**(2026-11-16,A25;data-table-scroll-performance.spec.md「dpr1 擷取缺口判定表」):

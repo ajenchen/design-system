@@ -5,6 +5,8 @@
 //     CI 那一半 ciCost.after = defense-health ciCostSnapshot 的形狀 { basis, runIds, wallMinutes, machineMinutes, jobs }(+ attempt);
 //     本機那一半 ciCost.local.seconds = 各張收據 stepSeconds 的步驟鍵秒數(localSamples)。帳本的讀數兩半都只有這一份
 //    (holistic-review-167 P5;placement 規格核對必修 1:欄位名只在 LEDGER_FIELD 一處對齊);
+//   scripts/gates/static/ci-steps-for-changes.mjs --package / --merge-point --cheap-static —— 便宜全庫靜態的門檻(cheapStaticThreshold / cheapLineVerdict;
+//     0.1.0-beta.168 wp21,見檔尾「便宜全庫靜態」段);
 //   scripts/lib/defense-health.mjs classifyMergePoints —— 每個合回點用最新實測重算,分類變了列進 release:status「防線健康」(到期機制:
 //     沒有未結待辦點名就停在合併前);只列出,不改規則文字 —— 下一版照實測落地。
 // @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「本機 / GitHub 怎麼分由 `scripts/lib/check-placement.mjs` 從實測算」 sha:70144a2a75b0
@@ -323,6 +325,60 @@ function mergePointDecisions(lines, measurements, budget, { measure }) {
     const next = Number((total + row.seconds).toFixed(1))
     if (next <= budget.budgetSeconds) { total = next; out.set(row.key, { place: LOCAL, why: `合回點預算內:本機 ${row.seconds} 秒(${row.samples} 個樣本中位數),累計 ${next} 秒 ≤ ${budget.why}`, seconds: row.seconds }) }
     else out.set(row.key, { place: GITHUB, why: `超過合回點預算:本機 ${row.seconds} 秒,累計會到 ${next} 秒 > ${budget.why}`, seconds: row.seconds })
+  }
+  return out
+}
+
+// ── 便宜全庫靜態(0.1.0-beta.168 wp21;work-process.md「本機檢查」「合回點」v23)──────────────────────────────────────
+// 錨:0.1.0-beta.168 合回點首輪 34 / 44 輪紅,27 輪有靜態紅;兩面對照的 5 支有 4 支在包自己的 HEAD 就紅(owner-claims、gate-reachability、
+// release-notes-coverage、code-quality-audit P0),包收據 --package 卻把它們一律標「交 PR CI:跨包」(governance/planning/2026-12-19-work-process-evidence-v23.md)。
+// 跨包的理由只說「最後的裁決要等別包合進來才定」;本包自己讓它紅的那一份,在包的 HEAD 上就量得到 —— 便宜的就先在本機量。
+// 「便宜」的門檻(cheapStaticThreshold;不列清單,照帳本實測算):CI 要給任何一個裁決,至少要有一個 job 從開始跑到結束 ——
+//   門檻 = 最近 PLACEMENT_WINDOW 個有合回後第一輪 CI 讀回(firstRound)而且記了各 job 分鐘數(ciCost.after.jobs = 各 job 開始到結束的機器分鐘)
+//   的合回點,各取那一輪最快的 job,取中位數。一行全庫行在本機跑完不超過它 = 便宜(先在本機量,不會比 CI 最快的回應還慢)。
+// 一行的本機秒數 = 帳本逐行樣本(鍵 stepKey(job, step, '全庫行 <那一行>'),measurementsOf 同一套窗)的中位數;樣本來自合回點量測輪
+// (--merge-point --measure-lines)與包收據 / 合回點收據逐行記的秒數(合回點記帳帶 --receipts 才進帳本)。
+// 量不到(帳本沒有 jobs / 這一行沒有逐行樣本)→ 不當便宜,照原判序走(--package 交 PR CI;--cheap-static 交 CI)並印出理由 —— 沒量到 ≠ 便宜。
+// 讀者:scripts/gates/static/ci-steps-for-changes.mjs --package(便宜的全庫行在包收據本機跑)、--merge-point --cheap-static(合回點推前只跑便宜全庫靜態)。
+/** 合回點帳本一筆:合回後第一輪 CI 最快那個 job 的秒數(ciCost.after.jobs 的最小值 × 60);不是第一輪 / 沒有 jobs = null(量不到,不猜) */
+export function fastestJobSeconds(merge) {
+  if (!firstRound(merge)) return null
+  const jobs = merge?.[LEDGER_FIELD]?.after?.jobs
+  if (!jobs || typeof jobs !== 'object' || Array.isArray(jobs)) return null
+  const minutes = Object.values(jobs).filter((v) => Number.isFinite(v) && v > 0)
+  return minutes.length ? Number((Math.min(...minutes) * 60).toFixed(1)) : null
+}
+/**
+ * 純函式:合回點帳本 merges → 便宜門檻 { state: 'measured' | 'unmeasured', seconds, runs: [{ id, seconds }], why }。
+ * 窗 = PLACEMENT_WINDOW 個有合回後第一輪 CI 讀回而且有 jobs 的合回點(跟 classifyStep 門檻同一種「第一輪」)。
+ */
+export function cheapStaticThreshold(merges, { window = PLACEMENT_WINDOW } = {}) {
+  const rows = (Array.isArray(merges) ? merges : []).map((m) => ({ id: m?.id, seconds: fastestJobSeconds(m) })).filter((r) => r.seconds !== null).slice(-window)
+  if (!rows.length) return { state: 'unmeasured', seconds: null, runs: [], why: '帳本沒有合回後第一輪 CI 的各 job 分鐘數(ciCost.after.jobs)' }
+  const seconds = median(rows.map((r) => r.seconds))
+  return { state: 'measured', seconds, runs: rows, why: `便宜門檻 ${seconds} 秒 = 合回後第一輪 CI 最快 job 的中位數(${rows.map((r) => `${r.id} ${r.seconds} 秒`).join('、')})` }
+}
+/**
+ * 純函式:一行全庫行便不便宜 → { cheap: true | false | null(量不到), why, seconds }。key = 那一行的逐行鍵;measurements = measurementsOf;
+ * cheap = cheapStaticThreshold。
+ */
+export function cheapLineVerdict(key, measurements, cheap) {
+  if (cheap?.state !== 'measured') return { cheap: null, seconds: null, why: `便宜門檻量不到(${cheap?.why ?? '沒有算'})—— 不當便宜` }
+  const local = measurements?.local?.get(key) ?? null
+  if (!local || !Number.isFinite(local.seconds)) return { cheap: null, seconds: null, why: '這一行沒有逐行本機樣本(合回點記帳帶 --receipts 才有)—— 量不到便不便宜,不當便宜' }
+  const basis = `本機 ${local.seconds} 秒(${local.samples} 個樣本中位數)`
+  return local.seconds <= cheap.seconds ? { cheap: true, seconds: local.seconds, why: `便宜全庫靜態:${basis} ≤ ${cheap.why}` } : { cheap: false, seconds: local.seconds, why: `不便宜:${basis} > ${cheap.why}` }
+}
+/**
+ * 純函式(--merge-point --cheap-static):合回點收的行 → 每一行放哪邊。便宜的本機,其餘(不便宜 / 量不到)交 CI;
+ * 沒有可讀回的 CI → 全部本機(同 mergePointSelection)。回 Map(key → { place, why, seconds }),照輸入順序。
+ */
+export function cheapStaticSelection(lines, measurements, cheap) {
+  const out = new Map()
+  for (const { key } of lines) {
+    if (!measurements?.ciReadable) { out.set(key, { place: LOCAL, why: '沒有可讀回的 CI(合回點帳本最近沒有整合分支 CI 的讀回)—— 照現行在本機跑完整檢查', seconds: null }); continue }
+    const verdict = cheapLineVerdict(key, measurements, cheap)
+    out.set(key, { place: verdict.cheap === true ? LOCAL : GITHUB, why: verdict.why, seconds: verdict.seconds })
   }
   return out
 }

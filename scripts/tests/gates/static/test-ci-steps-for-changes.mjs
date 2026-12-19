@@ -70,9 +70,9 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, receiptPlacement, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut, FOREIGN_TREE_PROGRAM, readsOfLine, mergePointPlan, MERGE_POINT_REASON, MERGE_POINT_TO_CI, PACKAGE_TO_CI, SHELL_LINE, lineCrossKind, CROSS_KIND, MERGE_POINT_KINDS, ciOnlyEnvRefs, mergePointLinesOf, mergePointLineKey, mergePointPart, mergePointSteps } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, receiptPlacement, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut, FOREIGN_TREE_PROGRAM, readsOfLine, mergePointPlan, MERGE_POINT_REASON, MERGE_POINT_TO_CI, PACKAGE_TO_CI, SHELL_LINE, lineCrossKind, CROSS_KIND, MERGE_POINT_KINDS, ciOnlyEnvRefs, mergePointLinesOf, mergePointLineKey, mergePointPart, mergePointSteps, reapDeadTickets, ticketOwnerAlive, ticketPid, CHEAP_ONLY_WHY } from '../../../gates/static/ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
-import { classifyStep, GITHUB, LEDGER_FIELD, ledgerCiRound, LOCAL, localSamples, localSecondsProblems, measurementsOf, PLACEMENT_BLIND, PLACEMENT_LEDGER, PLACEMENT_UNMEASURED_KEY, placementCoverageProblems, placementFindings, receiptSeconds, stepKey, mergePointBudget, mergePointSelection, MERGE_POINT_BUDGET_MIN, MERGE_POINT_BUDGET_WINDOW } from '../../../lib/check-placement.mjs'
+import { classifyStep, GITHUB, LEDGER_FIELD, ledgerCiRound, LOCAL, localSamples, localSecondsProblems, measurementsOf, PLACEMENT_BLIND, PLACEMENT_LEDGER, PLACEMENT_UNMEASURED_KEY, placementCoverageProblems, placementFindings, receiptSeconds, stepKey, mergePointBudget, mergePointSelection, MERGE_POINT_BUDGET_MIN, MERGE_POINT_BUDGET_WINDOW, cheapStaticThreshold, cheapLineVerdict, cheapStaticSelection, fastestJobSeconds } from '../../../lib/check-placement.mjs'
 import { draftShapeProblems, SHARED_DRAFT_FILES } from '../../../gates/static/merge-point.mjs'
 import { ciCostSnapshot, ciJobCost, MERGE_POINT_LEDGER } from '../../../lib/defense-health.mjs'
 import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, isHookSuiteLine, localCommand, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
@@ -498,6 +498,144 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
     const local = units.filter((u) => !u.skip).map((u) => u.script).join('\n')
     for (const re of [/hook-ci-replay-invariant\.mjs --shard/, /dogfood-prepublish-verify/, /\btsc\b/]) assert.ok(!re.test(local), `不在本機:${re}`)
     assert.ok(units.filter((u) => u.job.startsWith('verify-browser')).every((u) => u.skip), '瀏覽器 job 不在本機')
+  })
+  // 0.1.0-beta.168 wp21:便宜全庫靜態(check-placement cheapStaticThreshold / cheapLineVerdict / cheapStaticSelection)。
+  // 門檻 = 合回後第一輪 CI 最快 job 的中位數;一行的本機秒數 = 帳本逐行樣本。逐行樣本照 0.1.0-beta.168 mpstatic 量測輪(HEAD 3e5761b9e)的實測
+  const cheapRound = (id, fastestMinutes, seconds = {}) => ({ id, [LEDGER_FIELD]: { after: { basis: 'merge-point-run', runIds: ['50393262551'], wallMinutes: 20.85, machineMinutes: 121.23, jobs: { 'container-closed-git': fastestMinutes, 'verify-static': 12 } }, before: null, delta: null, local: Object.keys(seconds).length ? { receipts: 1, heads: [null], seconds, vsCi: null } : null, unmeasured: [] } })
+  // 協調者過渡清單(cheap-static.sh)的 10 支在真 ci.yml 上的那一行與 mpstatic 量測輪的秒數;其餘收行給量測輪最慢的 127.6 秒
+  const TEN = { 'npm run test:owner-claims': 8.2, 'npm run test:gate-reachability': 27.2, 'npm run test:release-notes-coverage': 26.6, 'node scripts/gates/static/code-quality-audit.mjs --scope=all --check': 2.8, 'node scripts/gates/static/backlog-reconcile.mjs auto': 4.4, 'node scripts/gates/static/audit-spec-deadlinks.mjs --check': 3.4, 'npm run test:code-pointer-liveness': 7.6, 'node --test infra/governance/test/ci-workflow-scope.test.mjs': 18.5, 'npm run check:agents-bootstrap': 3.7, [TREE]: 11.3 }
+  const realCheapLedger = (fastest = 1.07) => [cheapRound('a', 1.47), cheapRound('b', 1.05), cheapRound('c', fastest, Object.fromEntries(collected.map(({ line, key }) => [key, [TEN[line] ?? 127.6]])))]
+  check('便宜門檻(判定表):合回後第一輪 CI 最快 job 的中位數;不是第一輪 / 沒有 jobs 不進窗;沒有任何一筆 → 量不到;一行 ≤ 門檻便宜、超過不便宜、沒樣本量不到', () => {
+    assert.equal(fastestJobSeconds(cheapRound('x', 1.07)), 64.2)
+    assert.equal(fastestJobSeconds({ id: 'x', [LEDGER_FIELD]: { after: { ...cheapRound('x', 1).ciCost?.after, ...cheapRound('x', 1)[LEDGER_FIELD].after, attempt: 2 } } }), null, '只重跑紅的那一次(attempt 2)不算第一輪')
+    assert.equal(fastestJobSeconds({ id: 'x', [LEDGER_FIELD]: { after: { ...cheapRound('x', 1)[LEDGER_FIELD].after, jobs: null } } }), null, '沒有 jobs = 量不到(不當 0)')
+    const t = cheapStaticThreshold([cheapRound('a', 1.47), cheapRound('b', 1.05), cheapRound('c', 1.07), { id: 'old' }])
+    assert.deepEqual([t.state, t.seconds, t.runs.map((r) => r.id)], ['measured', 64.2, ['a', 'b', 'c']], '中位數 64.2 秒;沒有 CI 讀數的不進窗')
+    assert.equal(cheapStaticThreshold([cheapRound('z', 9), ...[1.47, 1.05, 1.07].map((m, i) => cheapRound(`w${i}`, m))]).seconds, 64.2, '窗只取最近 3 個(PLACEMENT_WINDOW)')
+    assert.equal(cheapStaticThreshold([{ id: 'old' }]).state, 'unmeasured')
+    const K1 = stepKey('verify-static', 's', '全庫行 a'), K2 = stepKey('verify-static', 's', '全庫行 b'), K3 = stepKey('verify-static', 's', '全庫行 c')
+    const meas = measurementsOf([cheapRound('m', 1.07, { [K1]: [27.2], [K2]: [127.6] })])
+    const cheap = cheapStaticThreshold([cheapRound('m', 1.07)])
+    assert.deepEqual([cheapLineVerdict(K1, meas, cheap).cheap, cheapLineVerdict(K2, meas, cheap).cheap, cheapLineVerdict(K3, meas, cheap).cheap], [true, false, null])
+    assert.equal(cheapLineVerdict(K1, meas, cheapStaticThreshold([])).cheap, null, '門檻量不到 → 不當便宜')
+    // 對照:門檻換小一點,同一個樣本換邊(判定真的看門檻)
+    assert.equal(cheapLineVerdict(K1, meas, cheapStaticThreshold([cheapRound('m', 0.4)])).cheap, false)
+    const sel = cheapStaticSelection([{ key: K1 }, { key: K2 }, { key: K3 }], meas, cheap)
+    assert.deepEqual([...sel.values()].map((v) => v.place), [LOCAL, GITHUB, GITHUB])
+    assert.ok([...cheapStaticSelection([{ key: K2 }, { key: K3 }], measurementsOf([]), cheap).values()].every((v) => v.place === LOCAL), '沒有可讀回的 CI → 全部本機')
+  })
+  check('--package 便宜全庫靜態:全庫行裡便宜的一行一個單位本機跑(鍵 = 合回點逐行鍵),不便宜 / 量不到的照舊判跨包交 PR CI;真 ci.yml 上兩面對照紅過的 4 支(owner-claims、gate-reachability、release-notes-coverage、code-quality-audit)都在本機', () => {
+    const ledger = realCheapLedger()
+    const meas = measurementsOf(ledger)
+    const cheap = cheapStaticThreshold(ledger)
+    assert.equal(cheap.seconds, 64.2, '量具:門檻照帳本算')
+    const FOUR = ['npm run test:owner-claims', 'npm run test:gate-reachability', 'npm run test:release-notes-coverage', 'node scripts/gates/static/code-quality-audit.mjs --scope=all --check']
+    for (const line of FOUR) {
+      const s = steps.find((x) => x.commands.includes(line))
+      const pkgStep = { ...s, reasons: ['掃整個 repo'], wholeReasons: [] }
+      const after = runnerUnits([pkgStep], { ...mpOpts, packageOnly: true, measurements: meas, cheap })
+      const mine = after.find((u) => u.part === mergePointPart(line))
+      assert.ok(mine && !mine.skip, `改後本機跑「${line}」:${mine?.skip}`)
+      assert.equal(stepKey(mine.job, mine.ciStep, mine.part), mergePointLineKey(s, line), '鍵 = 合回點逐行鍵(收據秒數就是下一次的逐行樣本)')
+      assert.equal(mine.script, `${line}\n`)
+      // 對照組(改前):沒有便宜門檻 → 這一行跟著跨包那一筆交 PR CI
+      const before = runnerUnits([pkgStep], { ...mpOpts, packageOnly: true, measurements: meas })
+      const was = before.find((u) => u.script.split('\n').includes(line))
+      assert.ok(was?.skip?.startsWith(PACKAGE_TO_CI) && /跨包/.test(was.skip), `改前交 PR CI(跨包):${was?.skip}`)
+      // 對照組:門檻量不到(帳本沒有 jobs)→ 不當便宜,照舊交 PR CI(沒量到 ≠ 便宜)
+      const blind = runnerUnits([pkgStep], { ...mpOpts, packageOnly: true, measurements: meas, cheap: cheapStaticThreshold([]) })
+      assert.ok(blind.find((u) => u.script.split('\n').includes(line))?.skip?.startsWith(PACKAGE_TO_CI), '門檻量不到 → 交 PR CI')
+    }
+    // 不便宜的(127.6 秒)照舊跨包交 PR CI;沒有可讀回的 CI → 全部本機(完整檢查)
+    const slowLine = 'npm run test:public-surface'
+    const slowStep = steps.find((x) => x.commands.includes(slowLine))
+    const slow = runnerUnits([{ ...slowStep, reasons: ['x'], wholeReasons: [] }], { ...mpOpts, packageOnly: true, measurements: meas, cheap })
+    assert.ok(slow.find((u) => u.script.split('\n').includes(slowLine))?.skip?.startsWith(PACKAGE_TO_CI), '127.6 秒 > 64.2 秒 → 交 PR CI')
+    assert.ok(runnerUnits([{ ...slowStep, reasons: ['x'], wholeReasons: [] }], { ...mpOpts, packageOnly: true, measurements: measurementsOf([]), cheap }).every((u) => !u.skip), '沒有可讀回的 CI → 全部本機')
+  })
+  check('--merge-point --cheap-static:只跑便宜全庫靜態 —— 過渡清單 10 支都在本機;不便宜的全庫行、hook replay、瀏覽器、改到的檔對應的檢查一律交 CI;收據 placement 記門檻', () => {
+    const ledger = realCheapLedger()
+    const meas = measurementsOf(ledger)
+    const cheap = cheapStaticThreshold(ledger)
+    const sel = cheapStaticSelection(collected.map(({ key }) => ({ key })), meas, cheap)
+    // 夾一個「改到的檔對應的檢查」進來(plan 挑到的步驟,沒有收行)
+    const own = step('改到的檔對應的檢查', ['node scripts/gates/static/hover-instant-invariant.mjs --selftest'])
+    const units = runnerUnits([...mp.picked, own], { ...mpOpts, mergePoint: true, measurements: meas, mergePointPlacement: sel, cheap, cheapOnly: true })
+    const unitFor = (line) => units.find((u) => u.part === mergePointPart(line))
+    for (const line of Object.keys(TEN)) {
+      assert.ok(collected.some((c) => c.line === line), `量具:合回點收「${line}」`)
+      assert.equal(unitFor(line)?.skip ?? null, null, `本機跑「${line}」`)
+    }
+    for (const { line } of collected.filter((c) => !(c.line in TEN))) assert.ok(unitFor(line)?.skip?.startsWith(MERGE_POINT_TO_CI), `不便宜交 CI:${line}`)
+    assert.ok(units.find((u) => u.step === '改到的檔對應的檢查')?.skip?.includes(CHEAP_ONLY_WHY), '改到的檔對應的檢查交 CI')
+    const local = units.filter((u) => !u.skip).map((u) => u.script).join('\n')
+    for (const re of [/hook-ci-replay-invariant\.mjs --shard/, /dogfood-prepublish-verify/, /\btsc\b/, /test:public-surface/]) assert.ok(!re.test(local), `不在本機:${re}`)
+    assert.ok(units.filter((u) => u.job.startsWith('verify-browser')).every((u) => u.skip), '瀏覽器 job 不在本機')
+    const sum = Object.values(TEN).reduce((a, b) => a + b, 0)
+    assert.equal(units.filter((u) => !u.skip).length, Object.keys(TEN).length, `本機只有那 10 行(合計 ${sum.toFixed(1)} 秒)`)
+    // 對照組:不帶 --cheap-static(整組預算 B)同一份帳本 → 改到的檔對應的檢查照實測判(不是一律交 CI)
+    const plain = runnerUnits([own], { ...mpOpts, mergePoint: true, measurements: measurementsOf([cheapRound('m', 1.07, { [stepKey('probe', '改到的檔對應的檢查')]: [3] })]) })
+    assert.equal(plain[0].skip, null, '對照:一般 --merge-point 照實測留本機')
+    // 收據 placement 記門檻與模式;形狀過草稿 schema
+    const placement = receiptPlacement({ ledger: 'governance/merge-points/ledger.json', measurements: meas, cheap, cheapOnly: true })
+    assert.deepEqual([placement.cheapSeconds, placement.cheapOnly], [64.2, true])
+    assert.deepEqual(Object.keys(receiptPlacement({ ledger: 'x', measurements: meas })).sort(), ['basis', 'blind', 'ciReadable', 'ledger', 'thresholdSeconds'], '沒帶便宜門檻 → 收據形狀不變')
+    // 參數
+    assert.equal(argProblems(['--merge-point', '--run', '--cheap-static', '--base=HEAD']), null)
+    assert.match(argProblems(['--merge-point', '--cheap-static']), /--cheap-static 只能跟 --merge-point --run/)
+    assert.match(argProblems(['--package', '--run', '--cheap-static']), /--cheap-static 只能跟 --merge-point --run/)
+    assert.match(argProblems(['--merge-point', '--run', '--cheap-static', '--measure-lines']), /擇一/)
+  })
+  check('重檢查排隊清死號(兩面):號主 kill -0 回 ESRCH → 清;活著或 EPERM → 不清;號名沒有 pid → 判不了、不清;死號排第一而且鎖還是同一把 → 鎖一起還;鎖換過 / 死號不是第一 → 不碰鎖', () => {
+    assert.deepEqual(['1797667877-tblb-39286', '3000-ci-steps-42', '1797669310-bl724', '0000000001-install'].map(ticketPid), [39286, 42, null, null])
+    const err = (code) => () => { const e = new Error(code); e.code = code; throw e }
+    assert.deepEqual([ticketOwnerAlive(1, { kill: () => {} }), ticketOwnerAlive(1, { kill: err('EPERM') }), ticketOwnerAlive(1, { kill: err('ESRCH') }), ticketOwnerAlive(1, { kill: err('EINVAL') })], [true, true, false, true], 'EPERM 算活著、只有 ESRCH 算死、判不了當活著')
+    // 真的行程:自己活著;跑完結束的子行程 → ESRCH
+    const child = spawnSync(process.execPath, ['-e', 'process.stdout.write(String(process.pid))'], { encoding: 'utf8' })
+    assert.equal(ticketOwnerAlive(process.pid), true)
+    assert.equal(ticketOwnerAlive(Number(child.stdout)), false, `結束的子行程 ${child.stdout} → ESRCH`)
+    const fs = (names, lock = true) => {
+      const dirs = new Set(names.map((n) => `/q/${n}`))
+      let lockId = lock ? 'L1' : null
+      return { dirs, io: { list: () => [...dirs].map((d) => d.slice(3)), rmdir: (d) => { if (d === '/lock') { if (!lockId) throw new Error('ENOENT'); lockId = null; return } if (!dirs.delete(d)) throw new Error('ENOENT') }, statLock: () => lockId, setLock: (v) => { lockId = v }, lock: () => lockId, print: () => {} } }
+    }
+    const dead = new Set([111])
+    const alive = (p) => !dead.has(p)
+    // 死號排第一、鎖還在(它拿的)→ 號與鎖都清
+    let f = fs(['1000-ci-steps-111', '1001-ci-steps-222', '1002-ci-steps-42'])
+    assert.deepEqual(reapDeadTickets('/q', '/lock', { ...f.io, alive, self: '1002-ci-steps-42' }), ['1000-ci-steps-111'])
+    assert.deepEqual([[...f.dirs].sort(), f.io.lock()], [['/q/1001-ci-steps-222', '/q/1002-ci-steps-42'], null])
+    // 對照:號主活著 → 號與鎖都不清
+    f = fs(['1000-ci-steps-111', '1001-ci-steps-222'])
+    assert.deepEqual(reapDeadTickets('/q', '/lock', { ...f.io, alive: () => true }), [])
+    assert.deepEqual([f.dirs.size, f.io.lock()], [2, 'L1'])
+    // 號名沒有 pid → 不清;死號不是第一 → 清號、不碰鎖
+    f = fs(['1000-bl724', '1001-ci-steps-111'])
+    assert.deepEqual(reapDeadTickets('/q', '/lock', { ...f.io, alive }), ['1001-ci-steps-111'])
+    assert.deepEqual([[...f.dirs], f.io.lock()], [['/q/1000-bl724'], 'L1'])
+    // 清號的同時鎖被換過(別人已經拿到新的一把)→ 不拆
+    f = fs(['1000-ci-steps-111'])
+    const io2 = { ...f.io, rmdir: (d) => { f.io.rmdir(d); if (d !== '/lock') f.io.setLock('L2') } }
+    reapDeadTickets('/q', '/lock', { ...io2, alive })
+    assert.equal(f.io.lock(), 'L2', '鎖換過 → 不拆')
+    // acquireLock:死號排第一佔著鎖 → 清掉後不必等;對照:同一個號主活著 → 要等
+    const lockRoot = join(mkdtempSync(join(tmpdir(), 'ci-steps-reap-test-')), 'lock-root2')
+    const runAcquire = (aliveFn) => {
+      const dirs = new Set(['/locks/receipt', '/locks/receipt.q/0000000001-ci-steps-111'])
+      const map = (d) => d.replace(lockRoot, '/locks')
+      let slept = 0
+      const release = acquireLock(lockRoot, 'receipt', {
+        mkdir: (d) => { d = map(d); if (dirs.has(d)) { const e = new Error('EEXIST'); e.code = 'EEXIST'; throw e } dirs.add(d) },
+        rmdir: (d) => { if (!dirs.delete(map(d))) throw new Error('ENOENT') },
+        list: (d) => [...dirs].filter((x) => x.startsWith(`${map(d)}/`)).map((x) => x.slice(map(d).length + 1)),
+        statLock: (d) => (dirs.has(map(d)) ? 'L1' : null), mtimeMs: () => 0, now: () => 5_000_000, print: () => {}, pid: 42, alive: aliveFn,
+        sleep: () => { slept++; if (slept > 2) { dirs.delete('/locks/receipt'); dirs.delete('/locks/receipt.q/0000000001-ci-steps-111') } },
+      })
+      release()
+      return slept
+    }
+    assert.equal(runAcquire((p) => p !== 111), 0, '死號被清、它留下的鎖一起還 → 不必等')
+    assert.equal(runAcquire(() => true), 3, '對照:號主活著(或 EPERM)→ 照排隊等它還')
   })
   // 閘:ci.yml 每一步都落在本機或 GitHub 其中一邊(兩邊都沒有 → 紅);真 ci.yml 全部步驟 + 合成的反例
   check('閘:真 ci.yml 每一步(--package、有可讀回的 CI、全部列入)都落在本機或 GitHub 其中一邊;反例:分到 GitHub 卻不在 PR 跑 / 分到本機卻跑不了 / 沒分類 → 紅', () => {

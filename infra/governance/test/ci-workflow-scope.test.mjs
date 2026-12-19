@@ -1746,6 +1746,17 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
     // 不該重跑:一個帶標記、另一個是產品紅 / 逾時(cancelled)
     assert.equal(verdict(judge([job(2, 'failure', 'A'), job(3, 'failure', 'B'), fanInFail], { 2: logOf(step(gate, instrumentOut, 2)), 3: logOf(step('node scripts/b.mjs', productOut, 1)) })), 'rerun=false', '每一個失敗 job 都要帶標記')
     assert.equal(verdict(judge([job(2, 'failure', 'A'), job(3, 'cancelled', 'B'), fanInFail], { 2: logOf(step(gate, instrumentOut, 2)) })), 'rerun=false', '逾時 / 取消不是量具說它沒量到')
+    // 0.1.0-beta.168 wp21:感知閘「N 次都碰到擷取送幀缺口(不是表格)」是儀器自己宣告「不是被測物」(work-process.md「本機檢查」量不到 ≠ 通過);
+    // 帶 INSTRUMENT-FAIL 這裡才判重跑 —— rerun-failed-jobs 在另一台 runner 再量一次,判準不動,再紅照樣紅。那一句取自閘的原始碼(誰算的一起測,M37)。
+    // 錨:ci-red-rootcause-168.md 5 支 run(50282532561 等)逐字同一句、datatable-handles (a) 片紅,舊句沒有標記 → rerun 不接
+    const gapLine = readFileSync(resolve(ROOT, 'scripts/gates/browser/data-table-scroll-perception.mjs'), 'utf8').split('\n').find((line) => /else if \(captureGap\)/.test(line))
+    const gapTemplate = /console\.log\(`([^`]*)`\)/.exec(gapLine ?? '')?.[1]
+    assert.ok(gapTemplate, '對照組失效:感知閘找不到「送幀缺口」最後那一句')
+    const gapOut = gapTemplate.replace(/\$\{[^}]*\}/g, '5')
+    const perceptionStep = 'node scripts/gates/browser/data-table-scroll-perception.mjs --dpr=$dpr --peak=4500 --profile=bursts --assert=on --latency-assert=$LAT --out=tmp/datatable-content-bursts-$dpr'
+    const handlesA = job(2, 'failure', 'Verify browser(DataTable handles + dpr1 perception) (a)')
+    assert.equal(verdict(judge([handlesA, fanInFail], { 2: logOf(step(perceptionStep, [gapOut], 1)) })), 'rerun=true', `送幀缺口那一句要帶 INSTRUMENT-FAIL(換一台 runner 重量):${gapOut}`)
+    assert.equal(verdict(judge([handlesA, fanInFail], { 2: logOf(step(perceptionStep, [gapOut.replace(/INSTRUMENT-FAIL:?/, '')], 1)) })), 'rerun=false', '對照組:拿掉標記(= 修前那一句)→ 不重跑')
     // BL-340 選項 B:全套那一輪上游帶標記紅,Verify 與 Full suite 兩個 fan-in 都跟著紅 —— 兩個都是衍生的,照樣重跑;只有兩個 fan-in 紅不重跑
     const fullSuiteFail = job(98, 'failure', fullSuiteFanIn)
     const edges0Full = judge([...edges0Jobs, fullSuiteFail], edges0Logs)
