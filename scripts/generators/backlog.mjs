@@ -1846,13 +1846,17 @@ function selftest(root = ROOT) {
     expect('對照:上線前就有的編號(≤ BL-796)這一版不擋(分兩段生效)', own([eng('700')]), false)
     expect('弄壞:上線前就有的編號,0.1.0-beta.169 起照擋', own([eng('700')], { version: '0.1.0-beta.169' }), true)
     expect('弄壞:上線前就有的編號,合回工具傳 all 照擋(只擋套用後才冒出的)', own([eng('700')], { all: true }), true)
+    // 真實正本(同「時機保留對照組」的寫法):在複本上拿一筆真實未結的工程 / 下游回報項,自己造出違規(改成 ③、拿掉 source)→ 紅並點名;
+    // 同一筆補上這一項自己的原話 → 綠。不依賴正本當下剛好有沒有原話的 ③(重判清乾淨之後這個對照組照樣有樣本)
     const realCov = readJson(root, GOAL_COVERAGE_PATH)
-    const realAll = ownQuoteProblems({ doc, coverage: realCov, all: true })
-    const realHit = doc.items.find((item) => OPEN_STATUSES.has(item.status) && item.valueGate === '③' && !(item.source || []).length && realAll.some((e) => e.startsWith(`${item.id}: `)))
-    if (!realHit) { results.push(false); console.log('FAIL  標 ③ 要有原話真實對照:正本裡找不到沒有 source 的 ③ 未結項(儀器失效:沒有樣本)') } else {
-      const fixed = clone(); fixed.items.find((item) => item.id === realHit.id).source = [{ date: '2026-12-20', quote: 'selftest 這一項 user 自己說過的一句話', ref: 'selftest' }]
-      expect(`對照:真實正本 ${realHit.id} 補上這一項自己的原話 → 那一項不再紅`, ownQuoteProblems({ doc: fixed, coverage: realCov, all: true }).filter((e) => e.startsWith(`${realHit.id}: `)), false)
-      expect(`弄壞:真實正本 ${realHit.id}(沒有原話的 ③)合回工具全擋 → 點名該項`, realAll.filter((e) => e.startsWith(`${realHit.id}: `)), true)
+    const madeDirty = (id) => { const copy = clone(); const target = copy.items.find((item) => item.id === id); target.valueGate = '③'; delete target.source; return copy }
+    const namedIn = (d, id) => ownQuoteProblems({ doc: d, coverage: realCov, all: true }).filter((e) => e.startsWith(`${id}: `))
+    const candidates = doc.items.filter((item) => OPEN_STATUSES.has(item.status) && ['engineering', 'consumer-report'].includes(item.kind)).slice(0, 20)
+    const realHit = candidates.find((item) => namedIn(madeDirty(item.id), item.id).length > 0)
+    if (!realHit) { results.push(false); console.log('FAIL  標 ③ 要有原話真實對照:正本前 20 筆未結的工程 / 下游回報項改成 ③、拿掉 source 都沒紅(儀器失效:沒有樣本)') } else {
+      expect(`弄壞:真實正本 ${realHit.id} 在複本上改成 ③、拿掉 source → 合回工具全擋並點名該項`, namedIn(madeDirty(realHit.id), realHit.id), true)
+      const fixed = madeDirty(realHit.id); fixed.items.find((item) => item.id === realHit.id).source = [{ date: '2026-12-20', quote: 'selftest 這一項 user 自己說過的一句話', ref: 'selftest' }]
+      expect(`對照:同一項(${realHit.id})補上這一項自己的原話 → 那一項不再紅`, namedIn(fixed, realHit.id), false)
     }
   }
   // README 第 11 條「原話進正本」(BL-314 (1)):正本裡宣稱是原話的字要逐字在 source。合成項兩面 + 真實正本兩面
