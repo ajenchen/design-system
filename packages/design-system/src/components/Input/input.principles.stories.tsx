@@ -6,7 +6,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Search, Mail, X, AlertCircle } from 'lucide-react'
 import { Input } from './input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
-import { Field, FieldError } from '@/design-system/components/Field/field'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -106,12 +105,11 @@ export const ErrorRule: Story = {
   name: '錯誤呈現',
   render: () => (
     <TutorialPage>
-      <TutorialRule title="直接說明如何修正" note="紅框標出出錯欄位，文字指出可以採取的下一步。尾端留給可點選的操作。">
-        <Field invalid>
-          <Input defaultValue="q3-report" aria-label="專案代號" />
-          <FieldError>這個代號已有人使用，請改用其他代號，例如 q3-report-tw</FieldError>
-        </Field>
-      </TutorialRule>
+      <TutorialList>
+        <li>指出哪裡錯、下一步怎麼改。像<StoryLink kind="Design System/Components/Input/展示" name="錯誤狀態">信箱少了網域</StoryLink>，就補一個完整地址作參考。</li>
+        <li>格式正確卻無法送出時，寫清楚原因。例如「這個代號已有人使用，請改用其他代號」。</li>
+        <li>修正提示放在欄位下方，保留前面的用途圖示和尾端操作。</li>
+      </TutorialList>
     </TutorialPage>
   ),
 }

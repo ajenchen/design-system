@@ -535,7 +535,7 @@ export const SegmentedControlInField: Story = {
 // ── Block Control: RadioGroup ───────────────────────────────────────────
 
 export const BlockControlRadioGroup: Story = {
-  name: '區塊內控制元件 — RadioGroup',
+  name: '多行單選項目與標籤對齊',
   render: () => (
     <ExampleStack className="max-w-3xl">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明) */}
       <ExampleSection title="標籤在上方" description="單選項目逐項往下排，欄位隨選項數量增高。">
@@ -590,7 +590,7 @@ export const BlockControlRadioGroup: Story = {
 // ── Button as Data Input Affordance ─────────────────────────────────────
 
 export const ButtonAsControl: Story = {
-  name: 'Button 作為控制元件',
+  name: '用按鈕選取附件',
   render: () => {
     // 附件欄位的控件 = FileUpload 的按鈕樣式(file-upload.principles「表單內 inline field — 用 FileUpload variant="button"」):
     // 點「上傳檔案」開檔案選擇器,選好的檔案列在按鈕下方、可移除(同 file-upload.stories 內建 files 清單的接法)
@@ -674,7 +674,7 @@ export const LabelWidth: Story = {
 // ── Slider in Field ──────────────────────────────────────────────────────
 
 export const WithSlider: Story = {
-  name: '包 Slider',
+  name: '用滑桿調整數值或範圍',
   parameters: { layout: 'fullscreen' },
   render: () => {
     const [volume, setVolume] = React.useState([60])
@@ -755,7 +755,7 @@ export const SliderAlignsWithOtherFields: Story = {
 // ── Slider 配 NumberInput(常見雙向綁定 pattern)──────────────────────
 
 export const SliderWithLiveNumberInput: Story = {
-  name: 'Slider + NumberInput 雙向綁定',
+  name: '拖曳或輸入縮放比例',
   render: () => {
     const [value, setValue] = React.useState(50)
     return (
@@ -775,14 +775,13 @@ export const SliderWithLiveNumberInput: Story = {
             <NumberInput
               width={96}
               value={value}
-              onChange={v => setValue(v ?? 0)}
-              min={0}
-              max={200}
+              aria-label="縮放比例（百分比）"
+              onChange={v => setValue(Math.min(200, Math.max(0, v ?? 0)))}
             />
           </div>
           {/* Slider 與 NumberInput 透過 `h-field-md` 對齊高度——實作細節,不進使用者可見文案 */}
           <FieldDescription>
-            拖曳滑桿或直接輸入數字都能即時調整縮放比例,範圍 0–200%。
+            範圍為 0–200%。試著輸入 250 再按 Tab，數字會回到滑桿的上限。
           </FieldDescription>
         </Field>
       </div>
@@ -876,7 +875,7 @@ function CreateProjectForm() {
 }
 
 export const FormValidation: Story = {
-  name: '表單驗證 — useFormValidation 可執行層',
+  name: '建立與更新時的表單驗證',
   // Toast 的 Toaster:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個);兩張表共用這一個
   render: () => (
     <>

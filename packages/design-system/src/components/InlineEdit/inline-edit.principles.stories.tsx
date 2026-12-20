@@ -2,8 +2,6 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { InlineEdit } from './inline-edit'
-import { Field, FieldLabel } from '@/design-system/components/Field/field'
-import { Input } from '@/design-system/components/Input/input'
 import { TutorialPage, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
@@ -53,10 +51,8 @@ export const WhenNotToUse: Story = {
     <TutorialPage>
       <TutorialRule
         title="一次填完多欄再送出"
-        note="註冊或新增聯絡人時，直接顯示整張表單。使用者能先看見所有必填欄位，一次檢查後送出。"
-      >
-        <Field><FieldLabel>Email</FieldLabel><Input placeholder="you@company.com" /></Field>
-      </TutorialRule>
+        note={<>需要一起檢查必填欄位時，直接顯示整張表單。試試<StoryLink kind="Design System/Components/Field/展示" name="建立與更新時的表單驗證">建立專案</StoryLink>，留空送出後會移到第一個錯誤。</>}
+      />
       <TutorialRule
         title="長文或需要明確確認的變更"
         note="離開 InlineEdit 就會提交草稿。若使用者需要來回查資料、排版或審閱後才送出，請提供獨立編輯器和儲存、取消按鈕。"

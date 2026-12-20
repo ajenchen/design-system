@@ -63,9 +63,9 @@ export const Inspector: Story = {
     size: 'md',
     rows: 3,
     error: false,
-    placeholder: '寫下您對這個 PR 的 review 意見…',
+    placeholder: '請填寫審查意見…',
     defaultValue: '',
-    'aria-label': 'PR review 意見（互動檢閱器）',
+    'aria-label': '審查意見',
   },
   argTypes: {
     mode: { control: 'radio', options: ['edit', 'view', 'readonly', 'disabled'] },
@@ -86,16 +86,14 @@ export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack className="max-w-md">
-      <div>
-        <H3>小尺寸與中尺寸（sm、md）</H3>
-        <Desc>兩者都用 <code>text-body</code>（14 px）。上下內距分別讀取 <code>--field-control-py-sm</code> 和 <code>--field-control-py-md</code>。下方是 sm。</Desc>
-        <Textarea size="sm" rows={3} placeholder="寫下您的意見..." aria-label="意見（小尺寸）" />
-      </div>
-      <div>
-        <H3>大尺寸（lg）</H3>
-        <Desc>字級為 <code>text-body-lg</code>（16 px），上下內距用 <code>--field-control-py-lg</code>。各尺寸的左右內距都用 <code>--field-px</code>。</Desc>
-        <Textarea size="lg" rows={3} placeholder="介紹您自己..." aria-label="自我介紹（大尺寸）" />
-      </div>
+      <Desc>固定三行，對照實際內距。左右都用 <code>--field-px</code>，上下依尺寸調整。小和標準尺寸共用字級，輸入高度仍有差異。</Desc>
+      {(['sm', 'md', 'lg'] as const).map((size) => (
+        <div key={size}>
+          <H3>{size} · {size === 'lg' ? 'text-body-lg（16 px）' : 'text-body（14 px）'}</H3>
+          <Desc>上下內距 <code>--field-control-py-{size}</code></Desc>
+          <Textarea size={size} rows={3} placeholder="請填寫審查意見…" aria-label={`審查意見（${size}）`} />
+        </div>
+      ))}
     </ExampleStack>
   ),
 }
@@ -108,7 +106,7 @@ export const ModeMatrix: Story = {
         <H3>編輯（edit，預設）</H3>
         <Textarea
           rows={3}
-          defaultValue="我覺得這個專案非常有潛力,建議加強 onboarding 的引導流程..."
+          defaultValue="建議在第一次登入時，示範如何建立專案。"
           aria-label="專案意見（可編輯）"
         />
       </div>
@@ -118,7 +116,7 @@ export const ModeMatrix: Story = {
         <Textarea
           mode="view"
           rows={3}
-          value="我覺得這個專案非常有潛力,建議加強 onboarding 的引導流程..."
+          value="建議在第一次登入時，示範如何建立專案。"
           aria-label="專案意見（展示）"
         />
       </div>
@@ -128,7 +126,7 @@ export const ModeMatrix: Story = {
         <Textarea
           mode="readonly"
           rows={3}
-          defaultValue="我覺得這個專案非常有潛力,建議加強 onboarding 的引導流程..."
+          defaultValue="建議在第一次登入時，示範如何建立專案。"
           aria-label="專案意見（唯讀）"
         />
       </div>
@@ -137,7 +135,7 @@ export const ModeMatrix: Story = {
         <Textarea
           mode="disabled"
           rows={3}
-          defaultValue="專案已結案:onboarding 引導流程已完成改版。"
+          defaultValue="建議在第一次登入時，示範如何建立專案。"
           aria-label="專案意見（停用）"
         />
       </div>
@@ -233,7 +231,7 @@ export const ColorMatrix: Story = {
           </div>
           <div>
             <div className="text-caption text-fg-muted mb-1 font-mono">disabled</div>
-            <Textarea mode="disabled" rows={2} defaultValue="專案已結案:onboarding 引導流程已完成改版。" aria-label="意見（停用狀態）" />
+            <Textarea mode="disabled" rows={2} defaultValue="建議在第一次登入時，示範如何建立專案。" aria-label="意見（停用狀態）" />
           </div>
           <div>
             <div className="text-caption text-fg-muted mb-1 font-mono">error</div>

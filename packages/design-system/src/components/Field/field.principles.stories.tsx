@@ -1,12 +1,11 @@
 // @principles-rationale: UsageGuidance merges WhenToUse + Vs*Rule into single 使用指引 story per refactor task (2026-04-26)
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Field, FieldLabel, FieldDescription, FieldGroup } from './field'
+import { Field, FieldLabel, FieldGroup } from './field'
 import { Input } from '@/design-system/components/Input/input'
 import { Select } from '@/design-system/components/Select/select'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
-import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -29,58 +28,32 @@ export const UsageGuidance: Story = {
     <TutorialPage>
       <UsageSection kind="when">
         <TutorialList>
-          <li>一個欄位包含標籤、輸入區與說明。<StoryLink kind="Design System/Components/Field/展示" name="表單驗證 — useFormValidation 可執行層">驗證未通過時</StoryLink>，把修正方法寫在該欄下方。</li>
-          <li>需要解釋名詞時，加上<StoryLink kind="Design System/Components/Field/展示" name="標籤旁的說明圖示">說明圖示</StoryLink>。只影響這一欄的操作可放在<StoryLink kind="Design System/Components/Field/展示" name="標籤行的次要動作">標籤列</StoryLink>。</li>
+          <li>一個欄位包含標籤、輸入區與說明。<StoryLink kind="Design System/Components/Field/展示" name="建立與更新時的表單驗證">驗證未通過時</StoryLink>，把修正方法寫在該欄下方。</li>
+          <li>需要解釋名詞時，加上<StoryLink kind="Design System/Components/Field/展示" name="標籤旁的說明圖示">說明圖示</StoryLink>。重設這一欄的操作放在<StoryLink kind="Design System/Components/Field/展示" name="標籤行的次要動作">標籤列</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
 
       <UsageSection kind="whenNot">
-        <TutorialRule title="❌ 把送出按鈕當成一個欄位" note="送出會處理整份表單。把按鈕放到最後一個欄位下方，省去「操作」這個標籤。">
-          <div className="max-w-sm">{/* width-container-allow: 設計原則頁的規則示意框(寬寫在示意框上,示意靠左對齊說明) */}
-            <FieldGroup>
-              <Field required>
-                <FieldLabel>Email</FieldLabel>
-                <Input />
-              </Field>
-              <Field>
-                <FieldLabel>操作</FieldLabel>
-                <Button variant="primary" onClick={() => toast({ variant: 'success', title: '表單已送出' })}>送出表單</Button>
-              </Field>
-            </FieldGroup>
-          </div>
-        </TutorialRule>
+        <TutorialList>
+          <li><StoryLink kind="Design System/Components/Field/設計原則" name="欄位和表單的按鈕怎麼放">儲存和取消</StoryLink>會影響整份表單，放在最後一欄下方。</li>
+          <li>整頁都只供查閱時，用 <StoryLink kind="Design System/Components/DescriptionList/展示" name="使用者個資">DescriptionList</StoryLink> 排列名稱和值。</li>
+        </TutorialList>
       </UsageSection>
 
       <UsageSection kind="siblings">
-        <TutorialRule title="帳號設定用 Field" note="可修改的資料用欄位。暫時鎖定的項目也能留在同一份表單，切成唯讀即可。">
+        <TutorialRule title="只有部分欄位能改" note="電子郵件由公司管理，設為唯讀。時區讓使用者自己選。">
           <div className="max-w-sm">{/* width-container-allow: 設計原則頁的規則示意框(寬寫在示意框上,示意靠左對齊說明) */}
             <FieldGroup>
               <Field>
-                <FieldLabel>Email</FieldLabel>
-                <Input defaultValue="user@example.com" />
+                <FieldLabel>電子郵件</FieldLabel>
+                <Input mode="readonly" defaultValue="user@example.com" />
               </Field>
               <Field>
                 <FieldLabel>時區</FieldLabel>
                 <Select
-                  options={[{ value: 'tw', label: '台北 (UTC+8)' }]}
+                  options={[{ value: 'tw', label: '台北 (UTC+8)' }, { value: 'jp', label: '東京 (UTC+9)' }]}
                   defaultValue="tw"
                 />
-              </Field>
-            </FieldGroup>
-          </div>
-        </TutorialRule>
-
-        <TutorialRule title="❌ 用唯讀欄位列出整頁個資" note={<>只供查閱的資料可用 <StoryLink kind="Design System/Components/DescriptionList/展示" name="使用者個資">DescriptionList</StoryLink>，讓讀者按名稱查找對應的值。</>}>
-          <div className="max-w-sm">{/* width-container-allow: 設計原則頁的規則示意框(寬寫在示意框上,示意靠左對齊說明) */}
-            {/* labelWidth:同表單 horizontal Field 必統一 label 寬(field-group.spec.md「FieldGroup labelWidth cascade」)*/}
-            <FieldGroup labelWidth={120}>
-              <Field orientation="horizontal">
-                <FieldLabel>Email</FieldLabel>
-                <Input mode="readonly" defaultValue="user@example.com" />
-              </Field>
-              <Field orientation="horizontal">
-                <FieldLabel>建立時間</FieldLabel>
-                <Input mode="readonly" defaultValue="2026-04-18" />
               </Field>
             </FieldGroup>
           </div>
@@ -138,7 +111,7 @@ export const OrientationRule: Story = {
 }
 
 export const NotForFormActionsRule: Story = {
-  name: '表單動作不是 Field 的控制元件',
+  name: '欄位和表單的按鈕怎麼放',
   render: () => <NotForFormActionsDemo />,
 }
 
@@ -146,8 +119,6 @@ function NotForFormActionsDemo() {
   // 儲存 = 寫回並跳 Toast;取消 = 還原到上次儲存的值(同 field.stories.tsx 更新表單的接法,只取最小結果)
   const [saved, setSaved] = React.useState({ name: '', desc: '' })
   const [draft, setDraft] = React.useState(saved)
-  // 頭像 = 產生 value 的控件:FileUpload 的按鈕樣式(file-upload.principles「表單內 inline field — 用 FileUpload variant="button"」),選了檔案列在按鈕下方、可移除
-  const [avatar, setAvatar] = React.useState<{ id: string; name: string; size?: number; status?: 'completed' }[]>([])
   return (
     <TutorialPage>
       <TutorialRule title="整份表單一起儲存" note="修改專案名稱和描述後，按「儲存」保留兩欄的變更。再修改任一欄，按「取消」會回到上次儲存的內容。">
@@ -169,24 +140,10 @@ function NotForFormActionsDemo() {
         </div>
       </TutorialRule>
 
-      <TutorialRule title="只改一欄的操作留在欄內" note="上傳圖片只會設定頭像。把選檔按鈕和格式限制放在「頭像」標籤下方。">
-        <div className="max-w-sm">
-          <Field>
-            <FieldLabel>頭像</FieldLabel>
-            <FileUpload
-              variant="button"
-              buttonLabel="上傳圖片"
-              accept="image/jpeg,image/png"
-              maxSize={2_000_000}
-              files={avatar}
-              fileListMode="compact"
-              onRemove={() => setAvatar([])}
-              onUpload={(accepted) => setAvatar(accepted.slice(0, 1).map((f) => ({ id: `avatar-${f.name}`, name: f.name, size: f.size, status: 'completed' as const })))}
-            />
-            <FieldDescription>支援 JPG / PNG,最大 2 MB</FieldDescription>
-          </Field>
-        </div>
-      </TutorialRule>
+      <TutorialList>
+        <li><StoryLink kind="Design System/Components/Field/展示" name="用按鈕選取附件">選取附件</StoryLink>會填入欄位的值，按鈕放在標籤下方。</li>
+        <li><StoryLink kind="Design System/Components/Field/展示" name="標籤行的次要動作">重設提醒</StoryLink>是輔助操作，放在標籤右側。</li>
+      </TutorialList>
     </TutorialPage>
   )
 }
