@@ -82,15 +82,20 @@ beyond the initial screen. Use accessible names from the built app. For a Search
 Run `npm run build` and `npm run audit:a11y` with a browser available. The audit visits a new page
 for each case, activates the named button, search field or tab, and checks the rendered state
 with axe and the installed DS geometry rules. The same page is resized for the geometry checks.
-Axe runs at the initial size and each measured size. A rule on the same target counts once per state.
+Axe runs at the initial size and each measured size. Each rule counts a given DOM node once per state even when its selector changes.
+For frames without a node reference, the audit compares axe target paths.
+When the page reports a visible busy region, the audit allows time for it to finish. A lingering
+`aria-busy` hint means the loaded content still needs verification.
 Findings seen only after resizing use `responsive--` so existing debt cannot cover a new target.
 An entry hint counts eligible popup controls missing from the declared first steps. It never opens
 them automatically. Check which ones expose distinct content or behavior and list safe examples.
 The count cannot cover unmarked, nested or initially hidden controls.
 
 Supported targets are `dialog`, `alertdialog`, `menu`
-and `tabpanel`. Use a unique, stable id for each case. A missing, ambiguous or already visible target
-cannot prove a transition. With no file, the audit measures the entry screen only. Add `"returnFocus": true` only for
+and `tabpanel`. Use a unique, stable id for each case. Match the accessible names of the trigger and the target separately.
+Both must be nonempty. A named button can open a menu with no accessible name. Leave that
+case out of the file and report the missing name. A missing, ambiguous or already visible
+target cannot prove a transition. With no file, the audit measures the entry screen only. Add `"returnFocus": true` only for
 a dialog or alert dialog that promises to return focus to its opener. In that case, the audit
 checks focus entry and presses Escape once after measuring the last viewport. It verifies
 that the dialog closes and focus returns to the original trigger. After focus returns, the audit

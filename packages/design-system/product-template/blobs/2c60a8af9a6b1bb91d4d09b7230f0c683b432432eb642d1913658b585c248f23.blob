@@ -88,7 +88,7 @@ import { chromium } from 'playwright'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolveA11yStaticFile, startA11yStaticServer } from './lib/a11y-static-server.mjs'
-import { INSTRUMENT_FAIL_MARKER, SANDBOX_ARGS, SYSTEM_BROWSER_ARGS, StoryRenderInstrumentError, openStory, settleAfterInteraction } from './lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, PENDING_TIMER_HORIZON_MS, SANDBOX_ARGS, SYSTEM_BROWSER_ARGS, StoryRenderInstrumentError, openStory, settleAfterInteraction } from './lib/launch-browser.mjs'
 import { PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, launchProvisionedChromium, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from './lib/playwright-runtime.mjs'
 import { DECLARED_UNMEASURED_MARKER, readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
 
@@ -783,7 +783,7 @@ function measuredAxe(sample, scope) {
     throw new Error(`沒有量到${scope}的完整寬度`)
   }
   const original = validateAxeViolations(sample.violations)
-  const key = (id, node) => JSON.stringify([id, node.target])
+  const key = (id, node) => JSON.stringify([id, node.elementId ?? node.target])
   const seen = new Set(original.flatMap(({ id, nodes }) => nodes.map((node) => key(id, node))))
   const extra = new Map()
   for (const { viewport, axe } of widths) {
@@ -1117,6 +1117,18 @@ export async function auditUrlWithAxe({
     browser = await launchProvisionedChromium(browserType, auditBrowserLaunchOptions(executablePath), launchContext)
     const context = await browser.newContext(auditStates.length ? { serviceWorkers: 'block' } : {})
     const page = await context.newPage()
+    // 載入列在網路已靜止後仍可能整批換成資料。只等畫面上宣告忙碌的區塊，
+    // 不讓背景輪詢阻塞整頁。刻意展示載入狀態仍可量，但要說明範圍。
+    const loading = []
+    const waitForContent = async (sample, label) => {
+      const busy = sample.locator('[aria-busy="true" i]:visible:not([aria-hidden="true"], [aria-hidden="true"] *)').first()
+      try {
+        await busy.waitFor({ state: 'hidden', timeout: Math.min(healthTimeoutMs, PENDING_TIMER_HORIZON_MS) })
+      } catch (error) {
+        if (error.name !== 'TimeoutError') throw error
+        loading.push(label)
+      }
+    }
     // 共用的「真的渲染完成了」:document 模式 = 根節點(#root / main / body)有內容、document/script/stylesheet
     // 沒有缺檔、沒有頁面例外、渲染期間發出的請求全部結束、版面靜止 —— 任何一項不成立就丟,不量。
     // images: false(2026-10-14):axe 的裁決不看像素,圖片載到或載不到造成的 DOM 變化(<img> 換成縮寫)在 requestsSettled
@@ -1124,6 +1136,7 @@ export async function auditUrlWithAxe({
     try {
       await openStory(page, url, {
         storybook: false,
+        beforeSettle: () => waitForContent(page, '入口頁'),
         label: app,
         notFound,
         requestsSettled: true,
@@ -1142,9 +1155,23 @@ export async function auditUrlWithAxe({
       }
       await sample.addScriptTag({ path: axeBundlePath })
       await assertTarget()
-      const scan = async () => validateAxeViolations(await sample.evaluate(async () => (
-        await window.axe.run({ runOnly: ['wcag2a', 'wcag2aa'], resultTypes: ['violations'] })
-      ).violations))
+      // axe 會因其他元素出現而為同一節點改寫 selector。用頁內物件辨識，不改 DOM；
+      // 跨 frame 沒有 elementRef，保留 axe 的完整 target 路徑。
+      const probe = await sample.evaluateHandle(() => {
+        const ids = new WeakMap()
+        let serial = 0
+        return async () => {
+          const { violations } = await window.axe.run({ runOnly: ['wcag2a', 'wcag2aa'], resultTypes: ['violations'], elementRef: true })
+          for (const { nodes } of violations) for (const node of nodes) {
+            if (!node.element) continue
+            if (!ids.has(node.element)) ids.set(node.element, ++serial)
+            node.elementId = ids.get(node.element)
+            delete node.element
+          }
+          return violations
+        }
+      })
+      const scan = async () => validateAxeViolations(await probe.evaluate((run) => run()))
       const violations = await scan()
       const geometry = uiGeometry ? [] : null
       if (uiGeometry) for (const viewport of uiGeometryViewports) {
@@ -1157,6 +1184,7 @@ export async function auditUrlWithAxe({
         geometry.push({ viewport: { ...viewport }, result, axe: await scan() })
       }
       await assertTarget()
+      await probe.dispose()
       return { violations, geometry }
     }
     const unlisted = await unlistedPopups(page, auditStates)
@@ -1206,6 +1234,7 @@ export async function auditUrlWithAxe({
               }
             }
             opened = await openAuditState(sample, state, healthTimeoutMs, scope)
+            await waitForContent(sample, state.id)
           },
         })
         if (!opened || pending.size || errors.length) throw new Error(errors[0] ?? '未達到目標狀態或尚有請求未完成')
@@ -1251,7 +1280,7 @@ export async function auditUrlWithAxe({
         return Array.isArray(value) ? value.map((record) => ({ code: record?.code, subject: record?.subject ?? null, message: record?.message })) : null
       }, devWarningCollectorKey)
     }
-    return { violations, devWarnings, geometry, states, unlisted, browserVersion: browser.version() }
+    return { violations, devWarnings, geometry, states, unlisted, loading, browserVersion: browser.version() }
   } finally {
     await browser?.close()
   }
@@ -1442,6 +1471,7 @@ export async function runConsumerA11yAudit({
       logger.log(`  UI 幾何量到:${Object.entries(geometryVerdict.counts).map(([rule, perWidth]) => `${rule} ${perWidth.join(' / ')}`).join(';')}`)
       const violations = validateAxeViolations([...entryAxe, ...geometryVerdict.violations])
       if (!auditStates.length) logger.log('  本次只量入口頁，未宣告互動情境 (audit-states.json)')
+      if (measured.loading?.length) logger.log(`  提示 ${measured.loading.join('、')} 等候後仍有 aria-busy，未確認載入後的內容`)
       if (measured.unlisted > 0) logger.log(`  提示 入口原視窗有 ${measured.unlisted} 個浮層觸發器未列為第一步，請確認 audit-states.json 是否涵蓋代表情境`)
       for (const [i, state] of auditStates.entries()) {
         const sample = measured.states?.[i]

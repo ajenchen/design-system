@@ -1107,9 +1107,10 @@ async function runUiGeometryBrowserProbe() {
     }
     // 同一次開窗：只有 1024px 文字太淡，只有 1440px 按鈕少名字；三個寬度都有的錯仍只記一次。
     const responsive = replay(['search'], focusDialog('search', "this.hidden=true;document.getElementById('search-trigger').focus()")
-      .replace('</div>', '<button id="wide"></button><button></button><p id="hint">Details</p></div>')
+      .replace('</div>', '<button id="wide"></button><button id="original" data-test></button><p id="hint">Details</p></div>')
       + '<button type="button" aria-haspopup="menu" onclick="throw new Error()">Options</button>'
       + '<button type="button" aria-haspopup="menu" disabled>Disabled</button>'
+      + '<script>window.onresize=()=>{ document.querySelector("[data-test]").id="same-"+innerWidth }</script>'
       + '<style>#wide{display:none}@media(min-width:1400px){#wide{display:block}}@media(max-width:1100px){#hint{color:#888}}</style>')
     assert.equal(responsive.status, 1, responsive.stdout + responsive.stderr)
     assert.match(responsive.stdout, /1 個浮層觸發器未列為第一步/)
@@ -1118,6 +1119,27 @@ async function runUiGeometryBrowserProbe() {
     assert.match(responsive.stdout + responsive.stderr, /roadmap › state-search--responsive--color-contrast:1 node/)
     assert.match(responsive.stdout + responsive.stderr, /roadmap › state-search--responsive--button-name:1 node/)
     assert.match(responsive.stdout + responsive.stderr, /roadmap › state-search--button-name:1 node/)
+    // 資料列延遲才到，背景輪詢不該擋住量測。一直忙碌則仍量載入畫面、明示範圍。
+    writeFileSync(stateFile, JSON.stringify([SEARCH_STATE]))
+    writeDiv(dialog(32, 'Close') + `<div id="rows" aria-busy="true">Loading</div>
+      <script>
+        function poll(){ setTimeout(poll, 100) }
+        poll()
+        setTimeout(() => {
+          const rows = document.getElementById('rows')
+          rows.innerHTML = '<button type="button" aria-haspopup="menu">Actions</button><button type="button"></button>'
+          rows.removeAttribute('aria-busy')
+        }, 700)
+      </script>`)
+    const loaded = runFixture(appsDir)
+    assert.equal(loaded.status, 1, loaded.stdout + loaded.stderr)
+    assert.match(loaded.stdout, /1 個浮層觸發器未列為第一步/)
+    assert.match(loaded.stdout + loaded.stderr, /roadmap › button-name:1 node/)
+    assert.doesNotMatch(loaded.stdout + loaded.stderr, /INSTRUMENT-FAIL|仍有 aria-busy|responsive--button-name/)
+    writeDiv(dialog(32, 'Close') + '<div aria-busy="true">Loading</div>')
+    const loading = runFixture(appsDir)
+    assert.equal(loading.status, 0, loading.stdout + loading.stderr)
+    assert.match(loading.stdout, /入口頁、search 等候後仍有 aria-busy/)
     const broken = replay(['stuck', 'lost'], focusDialog('stuck', '') + focusDialog('lost', 'this.hidden=true'))
     assert.equal(broken.status, 1, broken.stdout + broken.stderr)
     assert.doesNotMatch(broken.stdout + broken.stderr, /INSTRUMENT-FAIL/)
