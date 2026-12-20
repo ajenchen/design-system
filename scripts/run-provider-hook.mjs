@@ -2443,7 +2443,10 @@ const rawToolInput = input.tool_input && typeof input.tool_input === 'object' &&
   : {}
 const compactToolInput = {}
 if (operation !== 'write') {
-  for (const field of ['command', 'prompt', 'script', 'skill', 'args']) {
+  // effort(BL-750,2026-12-20):派工的算力檔。check_audit_sample_escape.sh(BL-571)比對 prompt 裡「<檔名>算力」與 tool_input.effort,
+  // 改前這裡沒轉 effort → 子 hook 一律讀成「沒寫」,派工寫了 effort 仍被誤擋(錨:0.1.0-beta.168 協調者 2026-12-19T14:25:57Z 派工 effort xhigh,
+  // hook 回「這次派工 effort = 沒寫」)。
+  for (const field of ['command', 'prompt', 'script', 'skill', 'args', 'effort']) {
     if (typeof rawToolInput[field] === 'string') compactToolInput[field] = rawToolInput[field]
   }
 }

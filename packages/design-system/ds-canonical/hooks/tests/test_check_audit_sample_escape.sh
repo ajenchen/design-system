@@ -55,6 +55,10 @@ expect_block() {
 
 echo "=== check_audit_sample_escape tests ==="
 
+# 派工前環境閘(BL-750)量的是跑測試那台機器;其他格不測它,先用測試接縫固定成寬鬆的數字(只換量到的數字,判定同一段)。
+# 環境閘自己的兩面在檔尾 EV1–EV13;EV12 拿掉接縫、用真的量測。
+export GOVERNANCE_DISPATCH_ENV_SAMPLE='{"load1":1,"freeMemGB":64,"cpus":8}'
+
 # 1. Non-Agent tool → skip
 run_hook "Bash" "audit DS-wide sample top 5"
 expect_pass_silent "1. non-Agent tool → skip"
@@ -325,6 +329,66 @@ if jq -e '(.providers[] | select(.id == "claude") | .runtime.effortLabels.labels
 else
   echo "  FAIL  EF10. 正本 claude.runtime.effortLabels 缺少或改錯(超高 / 最高)"; FAIL=$((FAIL+1)); FAILED_TESTS="$FAILED_TESTS EF10"
 fi
+
+# ── 派工前看本機環境(BL-750)──
+# 錨:0.1.0-beta.168 協調者 2026-12-19 15:36Z 實測 8 核、負載 12.5、可用 0.2GB、check 鎖 4 號;門檻照交接 state/schedule.json。
+EV_HAND="$BUDGET_TMP/tmp/ev"
+mkdir -p "$EV_HAND/state" "$EV_HAND/sub" "$BUDGET_TMP/locks/check.q"
+printf '# 派工單\n\n回報用白話中文。\n' >"$EV_HAND/brief.md"
+printf '# 派工單\n\n重檢查照 check 鎖排隊:`ci-steps-for-changes.mjs --run --lock-dir=%s`。\n' "$BUDGET_TMP/locks" >"$EV_HAND/sub/lock-brief.md"
+printf '# 派工單\n\n重檢查照 check 鎖排隊(`bash withlock.sh check <指令>`)。\n' >"$EV_HAND/sub/withlock-brief.md"
+printf '{"dispatchOnlyIf":{"load1Below":8,"freeMemGBAtLeast":2,"checkQueueBelow":3},"dispatchOnlyIfNoLock":{"load1Below":8,"freeMemGBAtLeast":2,"maxConcurrentNew":3}}\n' >"$EV_HAND/state/schedule.json"
+ev_hook() { # ev_hook <prompt> <sample JSON(空 = 真的量)> [event]
+  local payload
+  payload=$(jq -n --arg cwd "$BUDGET_TMP" --arg p "$1" --arg ev "${3:-PreToolUse}" '{hook_event_name:$ev, cwd:$cwd, tool_name:"Agent", tool_input:{prompt:$p}, tool_response:{content:"done"}}')
+  set +e
+  if [ -n "$2" ]; then
+    STDERR_TEXT=$(printf '%s' "$payload" | GOVERNANCE_DISPATCH_ENV_SAMPLE="$2" GOVERNANCE_READ_ONLY=1 bash "$HOOK" 2>&1 >/dev/null)
+  else
+    STDERR_TEXT=$(printf '%s' "$payload" | env -u GOVERNANCE_DISPATCH_ENV_SAMPLE GOVERNANCE_READ_ONLY=1 bash "$HOOK" 2>&1 >/dev/null)
+  fi
+  EXIT=$?
+  set -e
+}
+ev_hook "讀 tmp/ev/brief.md 照做" '{"load1":12.5,"freeMemGB":16,"cpus":8}'
+expect_block "EV1. 錨例負載 12.5、門檻 < 8(交接 schedule.json)→ block 並印實測" "1 分鐘負載 12.5(門檻 < 8;核心 8)"
+ev_hook "讀 tmp/ev/brief.md 照做" '{"load1":2,"freeMemGB":16,"cpus":8}'
+expect_pass_silent "EV2. 同一份門檻、負載 2 → 放行(EV1 的另一面)"
+ev_hook "讀 tmp/ev/brief.md 照做" '{"load1":2,"freeMemGB":0.2,"cpus":8}'
+expect_block "EV3. 錨例可用 0.2GB、門檻 ≥ 2GB → block" "可用記憶體 0.2GB(門檻 ≥ 2GB)"
+mkdir -p "$BUDGET_TMP/locks/check.q/1-a" "$BUDGET_TMP/locks/check.q/2-b" "$BUDGET_TMP/locks/check.q/3-c"
+ev_hook "讀 tmp/ev/sub/lock-brief.md 照做" '{"load1":2,"freeMemGB":16,"cpus":8}'
+expect_block "EV4. 派工單寫了 --lock-dir=、check 鎖排 3 號、門檻 < 3 → block(從 sub/ 往上一層找到 schedule.json)" "check 鎖佇列 3 號(門檻 < 3"
+rmdir "$BUDGET_TMP/locks/check.q/3-c"
+ev_hook "讀 tmp/ev/sub/lock-brief.md 照做" '{"load1":2,"freeMemGB":16,"cpus":8}'
+expect_pass_silent "EV5. 同一份派工、排 2 號 → 放行(EV4 的另一面)"
+mkdir -p "$BUDGET_TMP/locks/check.q/3-c"
+ev_hook "讀 tmp/ev/brief.md 照做" '{"load1":2,"freeMemGB":16,"cpus":8}'
+expect_pass_silent "EV6. 沒寫排鎖指令 → 用 dispatchOnlyIfNoLock(沒有佇列門檻),排 3 號也放行"
+ev_hook "讀 tmp/ev/sub/withlock-brief.md 照做" '{"load1":2,"freeMemGB":16,"cpus":8}'
+expect_block "EV7. 寫了 withlock.sh 卻沒有 --lock-dir=、門檻有 checkQueueBelow → 量具失效擋" "讀不到 check 鎖佇列"
+CI_STEPS_LOCK_DIR="$BUDGET_TMP/locks" ev_hook "讀 tmp/ev/sub/withlock-brief.md 照做" '{"load1":2,"freeMemGB":16,"cpus":8}'
+expect_block "EV7b. 同上、鎖目錄改由 CI_STEPS_LOCK_DIR 給 → 讀得到、排 3 號 → block" "check 鎖佇列 3 號"
+ev_hook "幫我核對 BL-750 的規格,回報用白話中文。" '{"load1":17,"freeMemGB":16,"cpus":8}'
+expect_block "EV8. 找不到 schedule.json → 預設核心數 × 2;負載 17、8 核 → block" "預設:核心數 8 × 2"
+ev_hook "幫我核對 BL-750 的規格,回報用白話中文。" '{"load1":15,"freeMemGB":0.1,"cpus":8}'
+expect_pass_silent "EV9. 找不到 schedule.json、負載 15 < 16 → 放行(預設不看記憶體;EV8 的另一面)"
+ev_hook "讀 tmp/ev/brief.md 照做
+@dispatch-env-allow: 只讀規格核對,不跑任何檢查" '{"load1":12.5,"freeMemGB":0.2,"cpus":8}'
+expect_pass_silent "EV10. 逐次豁免 @dispatch-env-allow: <理由> → 放行"
+ev_hook "讀 tmp/ev/brief.md 照做
+@dispatch-env-allow:" '{"load1":12.5,"freeMemGB":16,"cpus":8}'
+expect_block "EV10b. 豁免沒寫理由 → 照樣擋" "1 分鐘負載 12.5"
+ev_hook "讀 tmp/ev/brief.md 照做" '{"load1":"high","freeMemGB":16,"cpus":8}'
+expect_block "EV11. 量到的不是數字 → 量具失效擋,不當成沒事" "量不到本機負載"
+printf '{"dispatchOnlyIfNoLock":{"load1Below":0}}\n' >"$EV_HAND/state/schedule.json"
+ev_hook "讀 tmp/ev/brief.md 照做" ''
+expect_block "EV12. 拿掉接縫、真的量(node os.loadavg):門檻 < 0 必不合 → block 並印量到的負載" "1 分鐘負載"
+printf '{"dispatchOnlyIfNoLock":{"load1Below":1e9,"freeMemGBAtLeast":0}}\n' >"$EV_HAND/state/schedule.json"
+ev_hook "讀 tmp/ev/brief.md 照做" ''
+expect_pass_silent "EV12b. 拿掉接縫、真的量:門檻寬到必合 → 放行(EV12 的另一面:量具真的回了數字)"
+ev_hook "讀 tmp/ev/brief.md 照做" '{"load1":99,"freeMemGB":0,"cpus":8}' PostToolUse
+expect_pass_silent "EV13. PostToolUse(子代理輸出)不判派工環境"
 
 echo ""
 echo "=== Summary ==="

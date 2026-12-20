@@ -20,6 +20,7 @@
 #
 # 同族第二條(2026-12-14,BL-502):派工單只准引 --brief 全文 —— 見下方「派工單只准引 --brief 全文」段。
 # 同族第三條(2026-12-15,BL-571):派工的 effort 要等於 user 說的算力檔(對照表讀 providers.json effortLabels)—— 見下方「派工的 effort」段。
+# 同族第四條(2026-12-20,BL-750):派工前看本機環境(負載 / 可用記憶體 / check 鎖佇列,門檻讀交接 state/schedule.json)—— 見下方「派工前看本機環境」段。
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -130,12 +131,14 @@ if [ "${EVENT:-}" != "PostToolUse" ]; then
       case "$path" in /*) ;; *) path="${BRIEF_CWD:-.}/$path" ;; esac
       if [ -f "$path" ]; then
         BRIEF_TEXT="${BRIEF_TEXT}"$'\n'"$(head -c 262144 "$path")"
+        BRIEF_FILES="${BRIEF_FILES}${path}"$'\n'
         return 0
       fi
     done
     return 1
   }
   BRIEF_READ=0
+  BRIEF_FILES=''
   while IFS= read -r BRIEF_REF; do
     [ -n "$BRIEF_REF" ] || continue
     [ "$BRIEF_READ" -lt 8 ] || break
@@ -209,6 +212,92 @@ if [ "${EVENT:-}" != "PostToolUse" ] && [ "${TOOL:-}" != "Workflow" ] && grep -q
       exit 2
     fi
   fi
+fi
+
+# ── 派工前看本機環境(2026-12-20,BL-750)──────────────────────────────────────────────────────────────
+# 錨:user「所所以確定本機可以一次做那麼多包齁」(0.1.0-beta.168 協調者 session 9ad80e37,2026-12-19T15:36:40Z);
+# 當時 8 核、負載 12.5、可用 0.2GB、check 鎖排 4 號(最久 44 分)。「看負載再開」原本只住記憶檔文字,同族第三次(BL-750 title)。
+# 判法(PreToolUse 派工,Agent / Task / Workflow):門檻取交接資料夾的 state/schedule.json —— 從 prompt 指到、讀得到的 tmp/ 交接檔
+#   所在資料夾往上找(含本層,最多 4 層)第一份;派工單寫了重檢查的排鎖指令(withlock.sh 或 --lock-dir=)→ 用 dispatchOnlyIf,
+#   否則用 dispatchOnlyIfNoLock(沒有這一組就退回 dispatchOnlyIf)。三個門檻:load1Below(1 分鐘負載)/ freeMemGBAtLeast
+#   (node os.freemem,GB)/ checkQueueBelow(<鎖目錄>/check.q 裡的號數;鎖目錄取派工單的 --lock-dir=,沒有再取 CI_STEPS_LOCK_DIR)。
+#   任一不合 → 擋並印實測與門檻出處。
+#   找不到 schedule.json → 預設只看負載:核心數 × 2(work-process.md「本機檢查」那一句的 2 倍;與 ci-steps-for-changes.mjs HIGH_LOAD_FACTOR 同值)。
+#   量不到(node 失敗、數字不是數)、或有 checkQueueBelow 卻沒有鎖目錄 / 鎖目錄不存在 → 以量具失效擋(看不到不當成沒事)。
+# 放行:prompt 一行 `@dispatch-env-allow: <理由>`(理由不得空白)。
+# 測試接縫:GOVERNANCE_DISPATCH_ENV_SAMPLE='{"load1":…,"freeMemGB":…,"cpus":…}' 只換量到的數字,判定走同一段(hook 測試 EV1–EV12)。
+# 抓不到(照實寫):maxConcurrentNew(一次最多新派幾位)—— 一次派工看不到同一批別的派工;SendMessage 續派(不經本 hook);
+#   schedule.json 不在交接檔往上 4 層內;門檻寫在別的檔名或別的鍵。
+# @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「負載超過核心數 2 倍時的逾時記成沒量到」 sha:fd0b54ecd656
+if [ "${EVENT:-}" != "PostToolUse" ] && ! grep -qE '@dispatch-env-allow:[[:space:]]*[^[:space:]]' <<<"$PROMPT"; then
+  ENV_TEXT="${BRIEF_TEXT:-$PROMPT}"
+  ENV_SCHEDULE=''
+  while IFS= read -r ENV_FILE; do
+    [ -n "$ENV_FILE" ] || continue
+    ENV_DIR=$(dirname "$ENV_FILE")
+    for _ in 1 2 3 4 5; do
+      if [ -f "$ENV_DIR/state/schedule.json" ]; then ENV_SCHEDULE="$ENV_DIR/state/schedule.json"; break; fi
+      ENV_DIR=$(dirname "$ENV_DIR")
+    done
+    [ -z "$ENV_SCHEDULE" ] || break
+  done <<<"${BRIEF_FILES:-}"
+  ENV_USES_LOCK=0
+  grep -qE 'withlock\.sh|--lock-dir=' <<<"$ENV_TEXT" && ENV_USES_LOCK=1
+  ENV_LOCK_DIR=$(grep -oE -- '--lock-dir=[^[:space:]`"'"'"'),;]+' <<<"$ENV_TEXT" | head -1 | sed 's/^--lock-dir=//')
+  [ -n "$ENV_LOCK_DIR" ] || ENV_LOCK_DIR="${CI_STEPS_LOCK_DIR:-}"
+  if [ -n "${GOVERNANCE_DISPATCH_ENV_SAMPLE:-}" ]; then
+    ENV_SAMPLE="$GOVERNANCE_DISPATCH_ENV_SAMPLE"
+  else
+    ENV_SAMPLE=$(node -e 'const os=require("os");process.stdout.write(JSON.stringify({load1:os.loadavg()[0],freeMemGB:os.freemem()/1073741824,cpus:os.cpus().length}))' 2>/dev/null) || ENV_SAMPLE=''
+  fi
+  ENV_QUEUE='null'
+  if [ -n "$ENV_LOCK_DIR" ] && [ -d "$ENV_LOCK_DIR" ]; then
+    ENV_QUEUE=0
+    [ -d "$ENV_LOCK_DIR/check.q" ] && ENV_QUEUE=$(find "$ENV_LOCK_DIR/check.q" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')
+  fi
+  ENV_SCHEDULE_JSON='null'
+  if [ -n "$ENV_SCHEDULE" ]; then
+    ENV_SCHEDULE_JSON=$(jq -c '.' "$ENV_SCHEDULE" 2>/dev/null) || ENV_SCHEDULE_JSON='"unreadable"'
+  fi
+  ENV_VERDICT=$(jq -rn --argjson sample "${ENV_SAMPLE:-null}" --argjson schedule "$ENV_SCHEDULE_JSON" \
+    --argjson queue "$ENV_QUEUE" --arg usesLock "$ENV_USES_LOCK" --arg file "$ENV_SCHEDULE" --arg lockDir "$ENV_LOCK_DIR" '
+    def num: type == "number";
+    if ($sample | type) != "object" or (($sample.load1 | num) and ($sample.freeMemGB | num) and ($sample.cpus | num) | not) then
+      "INSTRUMENT\t量不到本機負載 / 可用記憶體 / 核心數(node os.loadavg / os.freemem / os.cpus 沒有回數字)"
+    elif $schedule == "unreadable" then
+      "INSTRUMENT\t\($file) 讀不成 JSON"
+    else
+      (if $schedule == null then
+         {limits: {load1Below: ($sample.cpus * 2)}, source: "預設:核心數 \($sample.cpus) × 2(找不到交接資料夾的 state/schedule.json)"}
+       elif $usesLock == "1" then
+         {limits: ($schedule.dispatchOnlyIf // {}), source: "\($file) dispatchOnlyIf(派工單寫了排鎖指令)"}
+       else
+         {limits: ($schedule.dispatchOnlyIfNoLock // $schedule.dispatchOnlyIf // {}), source: "\($file) \(if $schedule.dispatchOnlyIfNoLock then "dispatchOnlyIfNoLock" else "dispatchOnlyIf" end)(派工單沒寫排鎖指令)"}
+       end) as $pick
+      | $pick.limits as $l
+      | if ($l.checkQueueBelow | num) and $queue == null then
+          "INSTRUMENT\t門檻有 checkQueueBelow(\($pick.source)),卻讀不到 check 鎖佇列:鎖目錄「\($lockDir)」\(if $lockDir == "" then "沒寫(派工單的 --lock-dir= 或 CI_STEPS_LOCK_DIR)" else "不存在" end)"
+        else
+          ([ (if ($l.load1Below | num) and ($sample.load1 >= $l.load1Below) then "1 分鐘負載 \($sample.load1 * 10 | round / 10)(門檻 < \($l.load1Below);核心 \($sample.cpus))" else empty end),
+             (if ($l.freeMemGBAtLeast | num) and ($sample.freeMemGB < $l.freeMemGBAtLeast) then "可用記憶體 \($sample.freeMemGB * 10 | floor / 10)GB(門檻 ≥ \($l.freeMemGBAtLeast)GB)" else empty end),
+             (if ($l.checkQueueBelow | num) and ($queue >= $l.checkQueueBelow) then "check 鎖佇列 \($queue) 號(門檻 < \($l.checkQueueBelow);\($lockDir)/check.q)" else empty end) ]) as $over
+          | if ($over | length) > 0 then "OVER\t\($pick.source)\t" + ($over | join("\t")) else "OK" end
+        end
+    end' 2>/dev/null) || ENV_VERDICT="INSTRUMENT"$'\t'"判定失敗(jq;樣本「${ENV_SAMPLE:-空}」)"
+  case "$ENV_VERDICT" in
+    OVER*)
+      printf '🚨 本機環境現在不該再派代理(BL-750;門檻出處:%s):\n' "$(cut -f2 <<<"$ENV_VERDICT")" >&2
+      cut -f3- <<<"$ENV_VERDICT" | tr '\t' '\n' | while IFS= read -r over; do printf '   • %s\n' "$over" >&2; done
+      printf '\n  負載、記憶體或排隊已經超過門檻時再派,新代理與排隊中的檢查一起變慢、逾時記成沒量到(錨:0.1.0-beta.168 20 分內派 11 位,負載 12.5、可用 0.2GB、check 鎖等 44 分)。\n' >&2
+      printf '  修法:等負載降下來或佇列清掉再派;這位只跑 1 分鐘內的檢查、不排 check 鎖時,派工單不要寫排鎖指令(改用 dispatchOnlyIfNoLock);確實要現在派,prompt 加一行 @dispatch-env-allow: <理由>。\n' >&2
+      exit 2
+      ;;
+    INSTRUMENT*)
+      printf '🚨 派工前環境量具失效(BL-750):%s\n' "$(cut -f2- <<<"$ENV_VERDICT")" >&2
+      printf '  看不到本機環境就判不了現在能不能再派,不當成沒事。修法:修好量測(node、schedule.json、--lock-dir=),或 prompt 加一行 @dispatch-env-allow: <理由>。\n' >&2
+      exit 2
+      ;;
+  esac
 fi
 
 # Allow escape(極罕見)

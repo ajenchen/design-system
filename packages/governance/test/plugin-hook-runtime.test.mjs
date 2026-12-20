@@ -801,6 +801,31 @@ test('BL-768: a canonical contract that fails at module load is fail-open in the
   assert.match(strict.stderr, /GOVERNANCE_INTEGRITY: provider hook adapter blocked:invalid canonical provider contract/)
 })
 
+// BL-750(2026-12-20):入口對非寫檔工具只轉幾個欄位給子 hook;effort 沒轉時,check_audit_sample_escape.sh(BL-571)把「超高算力」+ effort xhigh
+// 的派工讀成「沒寫」而誤擋(錨:0.1.0-beta.168 協調者 2026-12-19T14:25:57Z)。走正式入口、真的那支 hook,兩面:寫對 → 放行;沒寫 → 擋。
+test('BL-750: Agent effort reaches the dispatch hook through the entry point (no false 算力 block)', async (t) => {
+  const data = await fixture(t)
+  const registrations = JSON.parse(await readFile(resolve(data.plugin, 'packages/design-system/ds-canonical/hooks/registrations.json'), 'utf8'))
+  const group = registrations.hooks.PreToolUse.findIndex((item) => item.hooks.some((descriptor) => descriptor.hook === 'check_audit_sample_escape.sh'))
+  assert.ok(group >= 0, 'the dispatch hook group exists in the registry')
+  // 同一支 hook 另有派工前環境閘(BL-750 另一半):fixture 交接資料夾放一份寬鬆門檻的 state/schedule.json,本格只驗 effort 有沒有轉到,
+  // 不受跑測試那台機器的負載影響(環境閘本身的兩面在 hook 測試 EV1–EV12)。
+  await mkdir(resolve(data.target, 'tmp/notes/bl750/state'), { recursive: true })
+  await writeFile(resolve(data.target, 'tmp/notes/bl750/brief.md'), '# 派工\n\n回報用白話中文。\n')
+  await writeFile(resolve(data.target, 'tmp/notes/bl750/state/schedule.json'), `${JSON.stringify({ dispatchOnlyIfNoLock: { load1Below: 1e9, freeMemGBAtLeast: 0 } })}\n`)
+  const prompt = '先讀 tmp/notes/bl750/brief.md;請用「超高算力」核對 BL-750 的規格,回報用白話中文。'
+  const payload = (toolInput) => ({ hook_event_name: 'PreToolUse', tool_name: 'Agent', session_id: 'bl750-entry', cwd: data.target, tool_input: toolInput })
+  const right = directGroupRun(data, { event: 'PreToolUse', group, payload: payload({ prompt, description: 'BL-750 核對', effort: 'xhigh' }) })
+  assert.equal(right.status, 0, `effort xhigh 配「超高算力」must pass through the entry point:\n${right.stderr}`)
+  assert.doesNotMatch(right.stderr, /effort = 沒寫/)
+  const missing = directGroupRun(data, { event: 'PreToolUse', group, payload: payload({ prompt, description: 'BL-750 核對' }) })
+  assert.equal(missing.status, 2, `no effort must still be blocked (the check is live, not skipped):\n${missing.stderr}`)
+  assert.match(missing.stderr, /沒寫/)
+  const wrong = directGroupRun(data, { event: 'PreToolUse', group, payload: payload({ prompt, description: 'BL-750 核對', effort: 'max' }) })
+  assert.equal(wrong.status, 2, wrong.stderr)
+  assert.match(wrong.stderr, /max/)
+})
+
 // BL-337:一般模式放行(整批沒跑 / 一支降級)要照實記一筆,防線健康讀得到發生幾次 —— 改前只在當次 context 提醒。
 // 兩面:唯讀模式(CI replay / hooks:test)不寫;寫入端與讀取端(scripts/lib/defense-health.mjs readAdapterFailureLog)用同一個目錄名。
 test('BL-337: ordinary-lane skips are recorded for defense health; read-only lanes record nothing', async (t) => {
