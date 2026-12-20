@@ -26,7 +26,11 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>登入者要管理自己的帳號時，從<StoryLink kind="Design System/Components/AccountMenu/展示" name="全域標頭帳號入口">標頭右側的頭像</StoryLink>進入。選單先列出姓名，方便登出前核對身分。</p>
+        <p>登入者從固定入口管理帳號。選單先列姓名，方便登出前核對身分。每個畫面只留一個入口。</p>
+        <TutorialList>
+          <li>以標頭為主時，品牌靠左，<StoryLink kind="Design System/Components/AccountMenu/展示" name="全域標頭帳號入口">頭像靠右</StoryLink>。左側選單蓋住標頭時，把入口移到選單右上角，關閉後回到標頭。</li>
+          <li>以側欄為主時，用<StoryLink kind="Design System/Components/AppShell/展示" name="主側欄佈局 — Linear 式議題追蹤">側欄底部的帳號列</StoryLink>，點整列都能開啟選單。</li>
+        </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
         <p>留言旁的頭像代表留言者。要看他的資料或聯絡他，用 ProfileCard。</p>
@@ -34,19 +38,6 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <p>只需標示身分時用 Avatar。排序和匯出等動作跟著資料走，用 DropdownMenu。</p>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const PlacementRule: Story = {
-  name: '每個畫面只留一個帳號入口',
-  render: () => (
-    <TutorialPage>
-      <TutorialList>
-        <li>以標頭為主時，品牌靠左，帳號頭像靠右。</li>
-        <li>左側選單蓋住標頭時，把入口移到浮層頂排右側，關閉後回到標頭。</li>
-        <li>以側欄為主時，用側欄底部的帳號列，整列都能開啟選單。標頭省去帳號頭像。</li>
-      </TutorialList>
     </TutorialPage>
   ),
 }

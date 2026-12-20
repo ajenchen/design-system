@@ -7,7 +7,6 @@ import {
   AccordionContent,
 } from './accordion'
 import { Field, FieldGroup, FieldLabel } from '@/design-system/components/Field/field'
-import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { Input } from '@/design-system/components/Input/input'
 import { Select } from '@/design-system/components/Select/select'
 import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
@@ -78,41 +77,6 @@ export const FAQ: Story = {
   ),
 }
 
-// ── Settings sections(multiple)—— 專案 / 工作區設定頁類 ──────────
-
-export const SettingsSections: Story = {
-  name: '設定分組',
-  // 每段展開後是「設定名稱 → 目前值」的唯讀摘要 = DescriptionList(story-rules.md「整頁情境」「key/value 用 DescriptionList」),列距由它擁有
-  render: () => (
-    <div className="max-w-[640px]">
-      <Accordion type="multiple" defaultValue={['general', 'notifications']}>
-        <AccordionItem value="general">
-          <AccordionTrigger>一般設定</AccordionTrigger>
-          <AccordionContent>
-            <DescriptionList orientation="horizontal">
-              <DescriptionItem label="工作區名稱">Acme Design Team</DescriptionItem>
-              <DescriptionItem label="時區">台北(UTC+8)</DescriptionItem>
-              <DescriptionItem label="預設語言">繁體中文</DescriptionItem>
-            </DescriptionList>
-          </AccordionContent>
-        </AccordionItem>
-        <AccordionItem value="notifications">
-          <AccordionTrigger>通知偏好</AccordionTrigger>
-          <AccordionContent>
-            <DescriptionList orientation="horizontal">
-              <DescriptionItem label="每日摘要郵件">開啟</DescriptionItem>
-              <DescriptionItem label="桌面即時通知">關閉</DescriptionItem>
-              <DescriptionItem label="有人提及我時">立即通知</DescriptionItem>
-            </DescriptionList>
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
-    </div>
-  ),
-}
-
-// ── 進階選項可隱藏 ───────────────────────────────────────────────
-
 const VIEW_MODE_OPTIONS = [
   { value: 'list', label: '清單' },
   { value: 'board', label: '看板' },
@@ -126,7 +90,10 @@ const NOTIFY_OPTIONS = [
 
 export const AdvancedOptions: Story = {
   name: '進階選項可隱藏',
-  parameters: { layout: 'fullscreen' },
+  parameters: {
+    layout: 'fullscreen',
+    docs: { description: { story: '先填專案名稱。要調整預設檢視和通知對象時，可同時展開兩段，收起其中一段不會影響另一段。' } },
+  },
   render: () => (
     // 表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」):區塊夠寬時置中、窄了兩側固定 loose
     <WidthContainer maxWidth={640} data-layout-body="hug" className="flex flex-col gap-[var(--layout-space-loose)]">
@@ -138,17 +105,14 @@ export const AdvancedOptions: Story = {
         <FieldLabel>專案描述</FieldLabel>
         <Input placeholder="一句話描述此專案" />
       </Field>
-      {/* 2026-07-14 Dim 68 修:原單一 AccordionItem 違反 accordion.spec.md「❌ 單一 item 不用
-          Accordion」(單區塊該用 <details>,見 principles「單一項目不用 Accordion」)。補第二個
-          可獨立收合的低頻設定段(type="multiple" 非互斥),成為合法多段收合場景。 */}
       <Accordion type="multiple">
         <AccordionItem value="advanced">
           <AccordionTrigger>進階選項</AccordionTrigger>
           <AccordionContent>
             <FieldGroup>
               <Field>
-                <FieldLabel>專案識別碼(選填)</FieldLabel>
-                <Input className="font-mono" placeholder="例:Q2-RELEASE" />
+                <FieldLabel>專案識別碼（選填）</FieldLabel>
+                <Input className="font-mono" placeholder="Q2-RELEASE" />
               </Field>
               <Field>
                 <FieldLabel>預設檢視模式</FieldLabel>

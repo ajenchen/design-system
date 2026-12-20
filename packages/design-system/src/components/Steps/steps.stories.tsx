@@ -186,13 +186,7 @@ export const Default: Story = {
   },
 }
 
-// @story-history: AllSizes + AllStates retired per F migration 2026-05-17 —
-//   AllSizes retired 2026-05-15(anatomy SizeMatrix own);AllStates retired 2026-05-17
-//   per Dim 46 audit(anatomy StateBehavior 已 own state matrix,manual trait grid 違反
-//   story-rules.md 三層定位「展示層應為典型使用情境,不是 trait grid」)。
-//   FocusRingCombinations retired 2026-07-17 per Dim 24 audit — ring⊥state 正交規則已由
-//   設計原則 RingIsFocusMarker 同時比較目前位置與完成、錯誤狀態。
-//   互動式聚焦移動於「預設」「非線性」既有 clickable steps 已可見,展示層不重複原則 grid。
+// @story-history: FocusRingCombinations 的完成、錯誤與目前位置互動見設計原則 ParentControlled。
 
 // ── Non-linear ──────────────────────────────────────────────────────────
 

@@ -1,6 +1,4 @@
-// @principles-rationale: Merged WhenToUse + WhenNotToUse + TabsVsSegmentedControl
-// into a single `UsageGuidance` story (3 sections — 何時用 / 何時不用 + 替代 / vs 近親)
-// per 2026-04-26 user mandate. SizeSelection + TriggerSlots kept as separate principles.
+// @principles-rationale: UsageGuidance 說明切換、尺寸與溢出，TriggerSlots 比較圖示和計數。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
@@ -54,7 +52,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>留在同一頁，切換各自有完整內容的區域。分頁放不下時，依讀者尋找內容的方式選擇。</p>
+        <p>留在同一頁，切換各自有完整內容的區域。<StoryLink kind="Design System/Components/Tabs/設計規格" name="尺寸對照表">選擇分頁高度</StoryLink>時，頁首或對話框內用小尺寸，整列取代頁首時用大尺寸。中尺寸留給特殊需求。</p>
         <TutorialList>
           <li>按順序瀏覽相鄰分頁，用<StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — 水平捲動">水平捲動</StoryLink>。</li>
           <li>知道分頁名稱、想直接跳過去，用<StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — ⌄ 導覽選單">導覽選單</StoryLink>。</li>
@@ -138,39 +136,6 @@ export const UsageGuidance: Story = {
     await assertControlledPanelExists('關於我們')
     await assertControlledPanelExists('首頁')
   },
-}
-
-// ── Size ─────────────────────────────────────────────────────────────────────
-
-export const SizeSelection: Story = {
-  name: '尺寸選擇',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="頁首或對話框內預設用小尺寸"
-        note="分頁上方已有標題時，較矮的分頁列能為內容保留更多空間。"
-      >
-        <Tabs defaultValue="a">
-          <TabsList size="sm">
-            <TabsTrigger value="a">一般</TabsTrigger>
-            <TabsTrigger value="b">進階</TabsTrigger>
-          </TabsList>
-          <TabsContent value="a" className="text-body text-fg-secondary">名稱、描述與可見範圍等一般設定</TabsContent>
-          <TabsContent value="b" className="text-body text-fg-secondary">權限繼承、封存與刪除等進階設定</TabsContent>
-        </Tabs>
-      </TutorialRule>
-
-      <TutorialRule
-        title="中尺寸保留給特殊需求"
-        note="目前沒有建議情境。新用途請先與設計系統維護者確認。"
-      />
-
-      <TutorialRule
-        title="分頁列本身就是頁首時，用大尺寸"
-        note="此時分頁列取代整個頁首，兩者高度相同。"
-      />
-    </TutorialPage>
-  ),
 }
 
 // ── Trigger 結構 ──────────────────────────────────────────────────────────────

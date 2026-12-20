@@ -16,7 +16,7 @@ type Story = StoryObj
 export const ProductPhoto4x3: Story = {
   name: '商品縮圖載入前後',
   parameters: {
-    docs: { description: { story: '相機照片還在載入，三款商品的名稱與價格仍然對齊。' } },
+    docs: { description: { story: '縮窄商品列，三個圖片框會一起變矮。相機照片尚未載入，名稱與價格仍和其他商品對齊。' } },
   },
   render: () => (
     <div className="grid max-w-[900px] grid-cols-3 gap-[var(--layout-space-loose)]">
@@ -38,24 +38,6 @@ export const ProductPhoto4x3: Story = {
           <ItemContent label={p.title} description={p.price} mode="scanning" descriptionTone="muted" labelClassName="text-body font-medium" />
         </div>
       ))}
-    </div>
-  ),
-}
-
-export const Ultrawide21x9: Story = {
-  name: '活動公告橫幅',
-  parameters: {
-    docs: { description: { story: '公告橫跨整個儀表板。縮窄畫布，觀察 21:9 的橫幅如何跟著變矮。' } },
-  },
-  render: () => (
-    <div className="max-w-[900px]">
-      <AspectRatio ratio={21 / 9} className="bg-muted rounded-md overflow-hidden">
-        <img
-          src="https://picsum.photos/seed/demo-197/1260/540"
-          alt="季度音樂會現場，觀眾在舞台前舉起雙手"
-          className="w-full h-full object-cover"
-        />
-      </AspectRatio>
     </div>
   ),
 }

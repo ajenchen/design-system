@@ -475,42 +475,25 @@ function ProjectViewTabs({ initialViews, frameClassName, headerTitle }: { initia
   )
 }
 
-export const ProjectViews: Story = {
+export const ProjectViews: StoryObj<{ single: boolean }> = {
   name: '專案檢視分頁',
+  args: { single: false },
+  argTypes: { single: { name: '從單一檢視開始', control: 'boolean' } },
   parameters: {
     docs: {
       description: {
-        story:
-          '按加號新增檢視，拖曳分頁調整順序。空間不足時，打開右側的分頁選單，仍能新增、切換和排序檢視。',
+        story: '按加號新增檢視，拖曳分頁調整順序。只剩一個檢視也能新增。空間不足時，從右側選單新增、切換或排序。',
       },
     },
   },
-  render: () => <ProjectViewTabs initialViews={PROJECT_VIEWS} frameClassName="w-[560px]" />,
-}
-
-export const ProjectViewsSingle: Story = {
-  name: '專案檢視分頁 — 只剩一個檢視',
-  parameters: {
-    docs: {
-      description: {
-        story: '只剩「清單」時仍保留加號，方便建立下一個檢視。',
-      },
-    },
-  },
-  render: () => <ProjectViewTabs initialViews={PROJECT_VIEWS.slice(0, 1)} frameClassName="w-[560px]" />,
-}
-
-export const ProjectViewsInHeader: Story = {
-  name: '專案檢視分頁 — 放在頁首',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '專案名稱固定在第一列。切換下方的檢視時，仍能看出這些任務屬於哪個專案。',
-      },
-    },
-  },
-  render: () => <ProjectViewTabs initialViews={PROJECT_VIEWS} frameClassName="w-[560px]" headerTitle="官網改版" />,
+  render: ({ single }) => (
+    <ProjectViewTabs
+      key={single ? 'single' : 'multiple'}
+      initialViews={single ? PROJECT_VIEWS.slice(0, 1) : PROJECT_VIEWS}
+      frameClassName="w-full max-w-[560px]"
+      headerTitle="官網改版"
+    />
+  ),
 }
 
 export const ProjectViewsOverflow: Story = {

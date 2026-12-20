@@ -1,5 +1,4 @@
 // @principles-rationale: UsageGuidance merges WhenToUse + WhenNotToUse(含近親對照)into single 使用指引 story per refactor task (2026-04-26)
-import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Folder, FileText, Image } from 'lucide-react'
 import { TreeView, TreeItem } from './tree-view'
@@ -24,7 +23,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <p>需要逐層瀏覽資料，又要保留其他已展開的分支時，用 TreeView。</p>
         <TutorialList>
-          <li><StoryLink kind="Design System/Components/TreeView/展示" name="檔案瀏覽">檔案瀏覽</StoryLink>可同時展開兩個資料夾，比對裡面的檔案。</li>
+          <li><StoryLink kind="Design System/Components/TreeView/展示" name="檔案瀏覽">檔案瀏覽</StoryLink>可展開兩個資料夾比對。點箭頭只改變展開狀態，點名稱才會選取。</li>
           <li><StoryLink kind="Design System/Components/TreeView/展示" name="步驟引導">步驟引導</StoryLink>可展開大步驟，直接前往要修改的子步驟。</li>
         </TutorialList>
       </UsageSection>
@@ -42,33 +41,6 @@ export const UsageGuidance: Story = {
       </UsageSection>
     </TutorialPage>
   ),
-}
-
-export const ExpandSelectSeparationRule: Story = {
-  name: '展開資料夾與選取資料夾的差別',
-  render: () => {
-    const [selected, setSelected] = React.useState<Set<string>>(new Set(['resume']))
-    return (
-      <TutorialPage>
-        <TutorialRule
-          title="點箭頭展開資料夾，點名稱選取項目"
-          note="試著收合 Photos，Resume.pdf 仍會保持選取。再點 Photos 的名稱，選取會移到資料夾，資料夾仍然收合。"
-        >
-          {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
-          <div className="border border-border rounded-md py-2 w-80">
-            <TreeView aria-label="展開與選取行為範例" selectedIds={selected} onSelectedChange={setSelected} defaultExpandedIds={['docs', 'photos']}>
-              <TreeItem id="docs" label="Documents" icon={Folder}>
-                <TreeItem id="resume" label="Resume.pdf" icon={FileText} />
-                <TreeItem id="photos" label="Photos" icon={Folder}>
-                  <TreeItem id="beach" label="beach.jpg" icon={Image} />
-                </TreeItem>
-              </TreeItem>
-            </TreeView>
-          </div>
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
 }
 
 export const IndentRule: Story = {

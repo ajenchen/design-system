@@ -1,23 +1,15 @@
-// @story-history: Breadcrumb 是純結構導覽元件,disabled/states 由 BreadcrumbLink 內部 :focus-visible / :hover / :active 處理(spec.md 互動狀態段已 cover),無 element-level disabled mode(spec.md 互動狀態 > Disabled 段「通常 breadcrumb link 不會 disabled」)。互動行為示範由 InteractiveEllipsis story + anatomy StateBehavior 完整覆蓋。AllSizes retired per F migration 2026-05-15(anatomy auto-compile SizeMatrix owns size showcase)。
+// @story-history: hasInteractiveStates 由 Default 與設計規格 StateBehavior 涵蓋，尺寸對照見 SizeMatrix。
+import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { House } from 'lucide-react'
+import { Button } from '@/design-system/components/Button/button'
 import {
   Breadcrumb,
   BreadcrumbList,
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbPage,
-  BreadcrumbSeparator,
-  BreadcrumbEllipsis,
 } from './breadcrumb'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<typeof Breadcrumb> = {
   title: 'Design System/Components/Breadcrumb/展示',
@@ -32,208 +24,56 @@ export default meta
 
 type Story = StoryObj<typeof Breadcrumb>
 
-// ── Default ──────────────────────────────────────────────────────────────────
-
-export const Default: Story = {
-  name: '預設',
-  render: () => (
-    <Breadcrumb>
-      <BreadcrumbList>
-        <BreadcrumbItem>
-          <BreadcrumbLink href="/">首頁</BreadcrumbLink>
-        </BreadcrumbItem>
-        <BreadcrumbSeparator />
-        <BreadcrumbItem>
-          <BreadcrumbLink href="/projects">專案</BreadcrumbLink>
-        </BreadcrumbItem>
-        <BreadcrumbSeparator />
-        <BreadcrumbItem>
-          <BreadcrumbPage>新增專案</BreadcrumbPage>
-        </BreadcrumbItem>
-      </BreadcrumbList>
-    </Breadcrumb>
-  ),
-}
-
-// ── Interactive ellipsis (折疊路徑 → DropdownMenu) ─────────────────────────
-
-export const InteractiveEllipsis: Story = {
-  name: '可互動省略',
-  parameters: {
-    docs: {
-      description: {
-        story: '按省略按鈕，從選單找出收起的上層頁面。',
-      },
-    },
-  },
-  render: () => (
-    <>
-      {/* 內部實作(對 consumer 不可見):BreadcrumbEllipsis 永遠 render 原生 button 元素 + DropdownMenuTrigger
-          asChild 注入 dropdown 行為;hover 走 neutral(fg-muted → fg-secondary + neutral hover bg,消費
-          ItemInlineActionButton),刻意與 BreadcrumbLink 的 primary-hover 語言區隔。
-          畫布只放範例,說明在 docs.description(稽核 L110:展示層畫布只留真實範例)。 */}
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink href="/">首頁</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <BreadcrumbEllipsis />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                <DropdownMenuItem asChild>
-                  <a href="/org" onClick={(e) => e.preventDefault()}>組織</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <a href="/org/team" onClick={(e) => e.preventDefault()}>產品團隊</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <a href="/org/team/members" onClick={(e) => e.preventDefault()}>成員管理</a>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbLink href="/org/team/members/alice">Alice</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>權限設定</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-    </>
-  ),
-}
-
-// @story-history: AllSizes retired per F migration 2026-05-15 — anatomy.stories.tsx SizeMatrix auto-compile owns size showcase。
-// ── Declarative items + auto-collapse(Phase B,2026-05-10)──────────────────
-//
-// @story-history: 此 story 展示 Phase B declarative `items` API + auto-collapse
-// (maxItems=4)+ flex-shrink hierarchy + truncate-on-overflow + tooltip canonical(per
-// `tooltip.principles.stories.tsx#NeedsTooltipRule`)。Disabled / States 仍由 BreadcrumbLink 內部 :hover /
-// :focus-visible / :active 處理(spec.md 互動狀態 > Disabled 段,無 element-level disabled)。
-
-const newsletterPath = [
-  { label: '首頁', href: '/' },
-  { label: '專案', href: '/projects' },
-  { label: 'Q1', href: '/projects/q1' },
-  { label: '行銷活動', href: '/projects/q1/marketing' },
-  { label: '電子報設計' },
+const pages = [
+  { title: '首頁', href: '/' },
+  { title: '專案', href: '/projects' },
+  { title: '官網改版', href: '/projects/website' },
+  { title: '行銷活動', href: '/projects/website/campaigns' },
+  { title: '年度會員專屬回饋活動電子報', href: '/projects/website/campaigns/newsletter' },
 ]
 
-export const DeclarativeAutoCollapse: Story = {
-  name: '宣告式 API + 自動收合',
+export const Default: Story = {
+  name: '用路徑確認目前頁面',
   parameters: {
     docs: {
       description: {
-        story:
-          '路徑超過四層時會自動收起中段。縮窄視窗，查看層級不多但名稱較長時，哪些文字會先截短。',
+        story: '按省略按鈕回到「官網改版」，再逐層進入電子報。超過四層時，保留「行銷活動」方便辨認電子報所屬的分類。',
       },
     },
   },
-  render: () => (
-    <ExampleStack className="max-w-2xl">
-      <ExampleSection title="保留首頁與目前頁面">
-        <Breadcrumb>
-          <BreadcrumbList items={newsletterPath} />
-        </Breadcrumb>
-      </ExampleSection>
-
-      <ExampleSection title="多保留一層，顯示目前頁面的上層">
-        <Breadcrumb>
-          <BreadcrumbList items={newsletterPath} itemsAfterCollapse={2} />
-        </Breadcrumb>
-      </ExampleSection>
-
-      {/* @story-history: 2026-05-14 per user 拍板「拿掉 fixed 320px 讓 resize window 測 RWD」— 不釘寬,縮放視窗即可觀察;
-          原本外圍的虛線框是測試容器,不是產品畫面,拿掉(稽核 L110)。Breadcrumb 是純結構導覽,disabled/states 由 BreadcrumbLink
-          :focus-visible/:hover/:active 處理(spec.md 互動狀態 > Disabled 段),trait check 沿用 file header rationale */}
-      <ExampleSection title="名稱放不下時，移到截短的文字上查看全名">
-        <Breadcrumb>
-          <BreadcrumbList
-            items={[
-              { label: 'Global Platform Infrastructure Group', href: '/org' },
-              { label: 'Product Engineering Team', href: '/team' },
-              { label: 'Design System Component Refactor Sprint 23' },
-            ]}
-          />
-        </Breadcrumb>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-// @story-history: Deep(5 層)+ TwoLevels(2 層)retired 2026-05-30 per earn-existence 2-test —
-// 兩者與 Default(3 層)教的原則完全相同(BreadcrumbLink + Separator + 末項 BreadcrumbPage),差別僅「深度數字」。
-// 路徑深度變化已由 anatomy Inspector `pathLength` control(3/4/5/6/7 即時切換)+ DeclarativeAutoCollapse(5 層 + auto-collapse)涵蓋。
-
-// ── 配對頁面標題(spec.md size canonical:sm→h4 / md→h3 / lg→h2)─────────
-
-export const PairedWithPageTitle: Story = {
-  name: '與頁面標題配對',
-  parameters: {
-    docs: {
-      description: {
-        story: '末項和標題都寫「Q1 行銷活動」，讓讀者確認自己所在的頁面。',
-      },
-    },
+  render: function ProjectPath() {
+    const [current, setCurrent] = useState(pages.length - 1)
+    const next = pages[current + 1]
+    const items = pages.slice(0, current + 1).map(({ title, href }, index) =>
+      index === current
+        ? { label: title }
+        : {
+            asChild: true,
+            label: (
+              <a href={href} onClick={(event) => {
+                event.preventDefault()
+                setCurrent(index)
+              }}>{title}</a>
+            ),
+          },
+    )
+    return (
+      <section className="flex max-w-2xl flex-col items-start gap-[var(--layout-space-tight)]">
+        {current >= 2 && (
+          <Breadcrumb className="w-full">
+            <BreadcrumbList items={items} itemsAfterCollapse={2} />
+          </Breadcrumb>
+        )}
+        {current === 1 && (
+          <Button variant="link" standalone onClick={() => setCurrent(0)}>回到首頁</Button>
+        )}
+        <h3 className="text-h3 text-foreground" aria-live="polite">{pages[current].title}</h3>
+        {next && (
+          <Button variant="link" standalone onClick={() => setCurrent(current + 1)}>查看{next.title}</Button>
+        )}
+      </section>
+    )
   },
-  render: () => (
-    <section>
-      <Breadcrumb>
-        <BreadcrumbList size="md">
-          <BreadcrumbItem><BreadcrumbLink href="/" startIcon={House}>首頁</BreadcrumbLink></BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem><BreadcrumbLink href="/projects">專案</BreadcrumbLink></BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem><BreadcrumbPage>Q1 行銷活動</BreadcrumbPage></BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-      <h3 className="text-h3 text-foreground mt-[var(--layout-space-tight)]">Q1 行銷活動</h3>
-    </section>
-  ),
-}
-
-// ── 整合 React Router / Next.js Link(asChild slot,replace anchor element)──
-
-export const IntegrateRouterLink: Story = {
-  name: '整合 React Router / Next.js Link',
-  parameters: {
-    docs: {
-      description: {
-        story: '用 asChild 把連結樣式套到路由元件。這裡用原生連結示範，點擊時留在範例頁。',
-      },
-    },
-  },
-  render: () => (
-    <>
-      {/* 這裡用原生 <a onClick preventDefault> 模擬 router 的 Link(畫布只放範例,開發說明不放畫面上;稽核 L110 同類) */}
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <a href="/" onClick={(e) => e.preventDefault()}>首頁</a>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <a href="/projects" onClick={(e) => e.preventDefault()}>專案</a>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>詳情</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-    </>
-  ),
 }
 
 // ── Router Link + 自動摺疊(2026-07-19 回歸防線)────────────────────────────
@@ -247,7 +87,6 @@ export const IntegrateRouterLink: Story = {
 //   摺疊進選單的 <a> 本身是 menuitem、點得到(修前點了不導航)。
 export const IntegrateRouterLinkAutoCollapse: Story = {
   name: '整合 Router Link — 自動摺疊保留導航',
-  // 回歸鎖的夾具(play 斷言),不是給讀者看的範例:讀者版只留「整合 React Router / Next.js Link」一則(稽核 M052;story-rules「Technical probe visibility」)
   tags: ['test-only'],
   parameters: {
     // 示範焦點是本則的主題(story-rules「示範 = 滑鼠使用者」):不放掉鍵盤斷言留下的焦點

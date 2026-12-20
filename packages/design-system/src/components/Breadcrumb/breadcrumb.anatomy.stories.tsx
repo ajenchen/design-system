@@ -219,7 +219,7 @@ export const ColorMatrix: Story = {
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                {/* ⋯ 點得開:列出被收起的中間層級(同展示「可互動省略」;稽核 L029)。選單項照元件自己收合時的做法渲染成連結
+                {/* ⋯ 點得開:列出被收起的中間層級(稽核 L029)。選單項照元件自己收合時的做法渲染成連結
                     (breadcrumb.tsx 自動收合的選單項 = `<a href>`、不攔點擊),目的地跟這一則其他節點一樣是 href="#" */}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -336,7 +336,7 @@ export const CollapseMatrix: Story = {
         </Breadcrumb>
         <p className="text-footnote text-fg-muted mt-3">
           可在<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>調整層數。
-          自己組 <code>BreadcrumbEllipsis</code> 時,把它包在 DropdownMenu 的觸發鈕裡,見<StoryLink kind="Design System/Components/Breadcrumb/展示" name="可互動省略">展示「可互動省略」</StoryLink>。
+          在<StoryLink kind="Design System/Components/Breadcrumb/展示" name="用路徑確認目前頁面">專案頁面</StoryLink>試著從選單跳回上層。
         </p>
       </div>
     </div>

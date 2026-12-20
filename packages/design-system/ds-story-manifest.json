@@ -15,7 +15,6 @@
         "展示": [
           "design-system-components-accordion-展示--default",
           "design-system-components-accordion-展示--faq",
-          "design-system-components-accordion-展示--settings-sections",
           "design-system-components-accordion-展示--advanced-options"
         ],
         "設計規格": [
@@ -28,7 +27,6 @@
         ],
         "設計原則": [
           "design-system-components-accordion-設計原則--usage-guidance",
-          "design-system-components-accordion-設計原則--type-rule",
           "design-system-components-accordion-設計原則--no-nesting-rule",
           "design-system-components-accordion-設計原則--content-rule",
           "design-system-components-accordion-設計原則--single-item-rule"
@@ -41,7 +39,6 @@
       "tiers": {
         "展示": [
           "design-system-components-accountmenu-展示--global-header-entry",
-          "design-system-components-accountmenu-展示--with-presence",
           "design-system-components-accountmenu-展示--open-snapshot"
         ],
         "設計規格": [
@@ -52,7 +49,6 @@
         ],
         "設計原則": [
           "design-system-components-accountmenu-設計原則--usage-guidance",
-          "design-system-components-accountmenu-設計原則--placement-rule",
           "design-system-components-accountmenu-設計原則--composition-rule"
         ]
       },
@@ -167,9 +163,7 @@
           "design-system-components-appshell-設計規格--size-matrix"
         ],
         "設計原則": [
-          "design-system-components-appshell-設計原則--usage-guidance",
-          "design-system-components-appshell-設計原則--composition-rules",
-          "design-system-components-appshell-設計原則--layout-mode-rule"
+          "design-system-components-appshell-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [
@@ -183,8 +177,7 @@
     "aspectratio": {
       "tiers": {
         "展示": [
-          "design-system-components-aspectratio-展示--product-photo-4-x-3",
-          "design-system-components-aspectratio-展示--ultrawide-21-x-9"
+          "design-system-components-aspectratio-展示--product-photo-4-x-3"
         ],
         "設計規格": [
           "design-system-components-aspectratio-設計規格--overview",
@@ -194,7 +187,6 @@
         ],
         "設計原則": [
           "design-system-components-aspectratio-設計原則--usage-guidance",
-          "design-system-components-aspectratio-設計原則--ratio-choice",
           "design-system-components-aspectratio-設計原則--children-fill-rule",
           "design-system-components-aspectratio-設計原則--placeholder-and-skeleton"
         ]
@@ -259,10 +251,6 @@
       "tiers": {
         "展示": [
           "design-system-components-breadcrumb-展示--default",
-          "design-system-components-breadcrumb-展示--interactive-ellipsis",
-          "design-system-components-breadcrumb-展示--declarative-auto-collapse",
-          "design-system-components-breadcrumb-展示--paired-with-page-title",
-          "design-system-components-breadcrumb-展示--integrate-router-link",
           "design-system-components-breadcrumb-展示--integrate-router-link-auto-collapse"
         ],
         "設計規格": [
@@ -275,10 +263,7 @@
           "design-system-components-breadcrumb-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-breadcrumb-設計原則--usage-guidance",
-          "design-system-components-breadcrumb-設計原則--last-item-rule",
-          "design-system-components-breadcrumb-設計原則--long-path-rule",
-          "design-system-components-breadcrumb-設計原則--scope-rule"
+          "design-system-components-breadcrumb-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1562,7 +1547,6 @@
       "tiers": {
         "展示": [
           "design-system-components-segmentedcontrol-展示--view-switcher",
-          "design-system-components-segmentedcontrol-展示--disabled-with-reason",
           "design-system-components-segmentedcontrol-展示--disabled-reason-probe"
         ],
         "設計規格": [
@@ -1576,7 +1560,6 @@
         ],
         "設計原則": [
           "design-system-components-segmentedcontrol-設計原則--usage-guidance",
-          "design-system-components-segmentedcontrol-設計原則--size-limits",
           "design-system-components-segmentedcontrol-設計原則--icon-only-rule",
           "design-system-components-segmentedcontrol-設計原則--full-width-rule"
         ]
@@ -1684,8 +1667,7 @@
           "design-system-components-separator-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-separator-設計原則--usage-guidance",
-          "design-system-components-separator-設計原則--decorative-semantic-rule"
+          "design-system-components-separator-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1743,10 +1725,7 @@
         "設計原則": [
           "design-system-components-sidebar-設計原則--usage-guidance",
           "design-system-components-sidebar-設計原則--content-type-choice",
-          "design-system-components-sidebar-設計原則--group-header-rules",
-          "design-system-components-sidebar-設計原則--settings-scenario",
-          "design-system-components-sidebar-設計原則--icon-mode-rules",
-          "design-system-components-sidebar-設計原則--active-state"
+          "design-system-components-sidebar-設計原則--settings-scenario"
         ]
       },
       "openSnapshotIds": [],
@@ -1839,11 +1818,7 @@
         ],
         "設計原則": [
           "design-system-components-steps-設計原則--usage-guidance",
-          "design-system-components-steps-設計原則--parent-controlled",
-          "design-system-components-steps-設計原則--ring-is-focus-marker",
-          "design-system-components-steps-設計原則--blue-connector-logic",
-          "design-system-components-steps-設計原則--column-rhythm",
-          "design-system-components-steps-設計原則--linear-back-click-does-not-mutate"
+          "design-system-components-steps-設計原則--parent-controlled"
         ]
       },
       "openSnapshotIds": [],
@@ -1881,8 +1856,6 @@
           "design-system-components-tabs-展示--overflow-menu",
           "design-system-components-tabs-展示--state-contract",
           "design-system-components-tabs-展示--project-views",
-          "design-system-components-tabs-展示--project-views-single",
-          "design-system-components-tabs-展示--project-views-in-header",
           "design-system-components-tabs-展示--project-views-overflow",
           "design-system-components-tabs-展示--project-views-panel-open",
           "design-system-components-tabs-展示--reorder-contract",
@@ -1900,7 +1873,6 @@
         ],
         "設計原則": [
           "design-system-components-tabs-設計原則--usage-guidance",
-          "design-system-components-tabs-設計原則--size-selection",
           "design-system-components-tabs-設計原則--trigger-slots"
         ]
       },
@@ -2047,7 +2019,6 @@
           "design-system-components-treeview-展示--row-actions-keyboard-contract",
           "design-system-components-treeview-展示--row-actions",
           "design-system-components-treeview-展示--delete-handoff",
-          "design-system-components-treeview-展示--long-label",
           "design-system-components-treeview-展示--drag-and-drop",
           "design-system-components-treeview-展示--move-from-row-menu",
           "design-system-components-treeview-展示--move-from-row-menu-open"
@@ -2064,7 +2035,6 @@
         ],
         "設計原則": [
           "design-system-components-treeview-設計原則--usage-guidance",
-          "design-system-components-treeview-設計原則--expand-select-separation-rule",
           "design-system-components-treeview-設計原則--indent-rule"
         ]
       },
@@ -2101,5 +2071,5 @@
     }
   },
   "totalComponents": 71,
-  "totalStories": 1178
+  "totalStories": 1148
 }

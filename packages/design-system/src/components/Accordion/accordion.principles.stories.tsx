@@ -32,13 +32,13 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>讀者只關心其中幾段，而且看標題就能決定要不要展開。</p>
+        <p>讀者能從標題挑出想看的內容時，依照需要同時閱讀的段數選擇。</p>
         <TutorialList>
-          <li><StoryLink kind="Design System/Components/Accordion/展示" name="FAQ 常見問題">常見問題</StoryLink>讓讀者先找問題，再讀答案。</li>
-          <li><StoryLink kind="Design System/Components/Accordion/展示" name="進階選項可隱藏">建立專案</StoryLink>時，保留主要欄位，收起進階設定與通知選項。</li>
+          <li><StoryLink kind="Design System/Components/Accordion/展示" name="FAQ 常見問題">常見問題</StoryLink>一次看一則，讀完再按標題就能全部收起。</li>
+          <li><StoryLink kind="Design System/Components/Accordion/展示" name="退款方式始終展開一段">核對退款時間</StoryLink>要保留一段，切換方式才收起上一段。</li>
+          <li><StoryLink kind="Design System/Components/Accordion/展示" name="進階選項可隱藏">建立專案</StoryLink>先顯示主要欄位，進階選項和通知設定可同時展開對照。</li>
         </TutorialList>
       </UsageSection>
-
       <UsageSection kind="whenNot">
         <TutorialList>
           <li>只有一段補充說明，改用<StoryLink kind="Design System/Components/Accordion/設計原則" name="單一項目不用 Accordion">原生收合區塊</StoryLink>。清單要逐批顯示，提供「顯示更多」按鈕。</li>
@@ -85,19 +85,6 @@ export const UsageGuidance: Story = {
           </Accordion>
         </TutorialRule>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const TypeRule: Story = {
-  name: '需要同時展開幾段？',
-  render: () => (
-    <TutorialPage>
-      <TutorialList>
-        <li>只看一段，還能全部收起。如<StoryLink kind="Design System/Components/Accordion/展示" name="FAQ 常見問題">常見問題</StoryLink>，讀完再按一次標題即可收起答案。</li>
-        <li>必須保留一段。如<StoryLink kind="Design System/Components/Accordion/展示" name="退款方式始終展開一段">核對退款時間</StoryLink>，切換方式才收起上一段。</li>
-        <li>需要對照。如<StoryLink kind="Design System/Components/Accordion/展示" name="設定分組">核對通知與工作區時區</StoryLink>，讓兩段各自開合。</li>
-      </TutorialList>
     </TutorialPage>
   ),
 }

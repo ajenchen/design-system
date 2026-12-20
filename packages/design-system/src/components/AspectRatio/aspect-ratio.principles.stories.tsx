@@ -24,7 +24,8 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>如果知道欄寬就能算出圖片該有多高，可先用 AspectRatio 留位。商品列表只需固定縮圖的比例，名稱和價格放在框外。</p>
+        <p>欄寬能決定圖片高度時，先用比例框留位。<StoryLink kind="Design System/Components/AspectRatio/展示" name="商品縮圖載入前後">商品列表</StoryLink>的名稱和價格放在框外。輪播的每張圖用相同比例，切換時高度才會固定。</p>
+        <p>先看<StoryLink kind="Design System/Components/AspectRatio/設計規格" name="標準比例視覺對照">五種裁切範圍</StoryLink>，選能保留主體的比例。人像常用 3:4，方格縮圖用 1:1，商品照用 4:3，影片用 16:9。橫幅可用 21:9，先確認上下裁切後還看得清主體。</p>
       </UsageSection>
       <UsageSection kind="whenNot">
         <TutorialList>
@@ -35,21 +36,6 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <p>要提示資料正在載入，可在比例框裡放 <StoryLink kind="Design System/Components/AspectRatio/設計原則" name="灰底占位與 Skeleton 的分界">Skeleton</StoryLink>。確認沒有資料時，用 Empty 說明原因。</p>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const RatioChoice: Story = {
-  name: '如何選長寬比',
-  render: () => (
-    <TutorialPage>
-      <p>先看哪些部分必須入鏡。輪播中每張圖採用相同比例，切換時才不會改變高度。</p>
-      <TutorialList>
-        <li>直式人像或手機畫面選 3:4。要把不同方向的縮圖排成方格，選 1:1。</li>
-        <li>商品照需要保留上下細節，選 4:3。影片和導覽截圖通常沿用原畫面的 16:9。</li>
-        <li>頁首橫幅想多留空間給下方內容，可用 21:9。先確認上下裁切後仍看得到主體。</li>
-      </TutorialList>
-      <StoryLink kind="Design System/Components/AspectRatio/設計規格" name="標準比例視覺對照">比較同一張照片的五種裁切範圍</StoryLink>
     </TutorialPage>
   ),
 }

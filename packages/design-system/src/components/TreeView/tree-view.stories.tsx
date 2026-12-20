@@ -41,6 +41,7 @@ type Story = StoryObj
 
 export const FileBrowser: Story = {
   name: '檔案瀏覽',
+  parameters: { docs: { description: { story: '用左右鍵展開或收起資料夾。滑過截短的檔名可查看全名。' } } },
   render: () => (
     // @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句)
     <div className="w-[300px] border border-divider rounded-md bg-surface overflow-hidden py-2">
@@ -49,7 +50,7 @@ export const FileBrowser: Story = {
           <TreeItem id="components" icon={Folder} label="components">
             <TreeItem id="button" icon={FileCode} label="Button.tsx" />
             <TreeItem id="input" icon={FileCode} label="Input.tsx" />
-            <TreeItem id="dialog" icon={FileCode} label="Dialog.tsx" />
+            <TreeItem id="dialog" icon={FileCode} label="ProjectNotificationSettingsDialog.tsx" />
           </TreeItem>
           <TreeItem id="utils" icon={Folder} label="utils">
             <TreeItem id="cn" icon={FileCode} label="cn.ts" />
@@ -950,29 +951,6 @@ export const DeleteHandoff: Story = {
     // 收尾:焦點放回樹外
     canvas.getByRole('button', { name: '樹狀清單之後' }).focus()
   },
-}
-
-// ── 長標籤 ───────────────────────────────────────────────────────────────
-// 名稱放不下就單行截斷;只有真的被截斷時,滑鼠停在名稱上出現完整名稱(tree-view.tsx 標籤消費 TruncatedText;
-// 依據:user 2026-09-02「所有溢出的地方若hover無其他顯詳情的交互都必須要有tooltip顯示完整溢出內容」)。
-// 2026-10-27 前右半邊示範「移除 truncate 讓 label 換行」—— 那不是 TreeView 的模式(稽核 M062),拿掉。
-
-export const LongLabel: Story = {
-  name: '長標籤',
-  parameters: {
-    docs: { description: { story: '滑過截短的檔名可查看全名。完整顯示的 logo.svg 不會出現提示。' } },
-  },
-  render: () => (
-    // @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句)
-    <div className="w-[220px] border border-divider rounded-md bg-surface overflow-hidden py-2">
-      <TreeView aria-label="產品設計檔案樹" defaultExpandedIds={['proj']}>
-        <TreeItem id="proj" icon={Folder} label="2026 產品品牌識別設計提案">
-          <TreeItem id="f1" icon={FileText} label="首頁主視覺設計稿-桌面版-v3.fig" />
-          <TreeItem id="f2" icon={FileText} label="logo.svg" />
-        </TreeItem>
-      </TreeView>
-    </div>
-  ),
 }
 
 // ── Drag and Drop (functional — items actually move) ────────────────────

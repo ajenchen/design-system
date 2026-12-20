@@ -21,41 +21,18 @@ export default meta
 
 type Story = StoryObj<typeof SegmentedControl>
 
-// 典型「任務管理工具切換檢視(清單 / 看板 / 時間軸)」入口情境(對齊 mindset #4「真實業務場景」)
 export const ViewSwitcher: Story = {
-  name: '視圖切換器',
+  name: '切換任務檢視',
+  parameters: {
+    docs: { description: { story: '切換清單和看板。滑過「時間軸」或用方向鍵移過去可查看升級條件，按下後仍保留原本的檢視。' } },
+  },
   render: () => {
     const [view, setView] = useState('list')
     return (
       <SegmentedControl value={view} onValueChange={setView} aria-label="檢視模式">
         <SegmentedControlItem value="list" startIcon={List}>清單</SegmentedControlItem>
         <SegmentedControlItem value="board" startIcon={LayoutGrid}>看板</SegmentedControlItem>
-        <SegmentedControlItem value="calendar" startIcon={Calendar}>行事曆</SegmentedControlItem>
-      </SegmentedControl>
-    )
-  },
-}
-
-// 停用的選項說明原因(BL-096;segmented-control.spec.md「狀態 › disabled」):營收報表的時間範圍,目前方案沒有季報 ——
-// 「季」照畫、停用,滑過或方向鍵停到出 Tooltip 說原因,按了不切換;讀屏固定念原因。
-export const DisabledWithReason: Story = {
-  name: '停用的選項說明原因',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '滑過「季」或用方向鍵移到這一項，即可查看升級條件。按下後仍會保留原先的報表期間。',
-      },
-    },
-  },
-  render: () => {
-    const [range, setRange] = useState('month')
-    return (
-      <SegmentedControl value={range} onValueChange={setRange} aria-label="時間範圍">
-        <SegmentedControlItem value="day">日</SegmentedControlItem>
-        <SegmentedControlItem value="week">週</SegmentedControlItem>
-        <SegmentedControlItem value="month">月</SegmentedControlItem>
-        <SegmentedControlItem value="quarter" disabled disabledReason="升級到專業版即可查看季報表">季</SegmentedControlItem>
+        <SegmentedControlItem value="timeline" startIcon={GanttChart} disabled disabledReason="升級到專業版即可使用時間軸">時間軸</SegmentedControlItem>
       </SegmentedControl>
     )
   },

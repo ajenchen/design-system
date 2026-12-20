@@ -11,7 +11,6 @@ import {
 } from './carousel'
 import { CITY_PHOTOS, LAPTOP_PHOTOS, demoPhoto } from './_carousel-demo'
 import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -84,20 +83,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="siblings">
-        <TutorialRule title="按名稱切換畫面時用 Tabs" note="讀者可以直接找到成員，不必記住它是第幾頁。">
-          <ExampleGroup className="w-[480px] max-w-full">
-            <Tabs defaultValue="overview">
-              <TabsList>
-                <TabsTrigger value="overview">總覽</TabsTrigger>
-                <TabsTrigger value="members">成員</TabsTrigger>
-                <TabsTrigger value="settings">設定</TabsTrigger>
-              </TabsList>
-              <TabsContent value="overview">結帳流程改版已完成 8 項任務，剩下 3 項待驗收。</TabsContent>
-              <TabsContent value="members">林怡君負責設計，陳冠宇負責開發。</TabsContent>
-              <TabsContent value="settings">每週一寄送專案摘要給全體成員。</TabsContent>
-            </Tabs>
-          </ExampleGroup>
-        </TutorialRule>
+        <p>要直接找到成員名單，用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink> 按名稱切換，省去逐頁翻找。</p>
         <TutorialRule title="分類篩選列用水平捲動" note="使用者需要掃視並勾選多個分類，可讓標籤列在任意位置停下。">
           <div className="w-[480px] max-w-full">
             <CategoryChipScroll />
@@ -116,7 +102,7 @@ export const ArrowHoverOnly: Story = {
         title="讓箭頭避開文字"
         note="箭頭只疊在照片或背景上。把標題放在下緣，切換圖片時就能讀完城市名稱。"
       >
-        <ExampleGroup className="w-[480px]">
+        <ExampleGroup className="w-[480px] max-w-full">
           <Carousel opts={{ loop: true }}>
             <CarouselContent>
               {cityPhotos.map((c) => (
@@ -151,29 +137,8 @@ export const ItemCountLimit: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="超過七張時，改用縮圖總覽"
-        note="首頁主視覺建議最多五張，一般輪播建議最多七張。若讀者需要尋找某個角度，逐張翻找容易錯過。"
-      >
-        <ExampleGroup className="w-[480px]">
-          <Carousel opts={{ loop: true }}>
-            <CarouselContent>
-              {cityPhotos.map((c) => (
-                <CarouselItem key={c.label}>
-                  <PhotoSlide label={c.label} image={c.image} />
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-            <CarouselPrevious />
-            <CarouselNext />
-            <CarouselDots />
-          </Carousel>
-          <ExampleCaption>4 張推薦目的地 · 使用者記得住 · dots 清晰</ExampleCaption>
-        </ExampleGroup>
-      </TutorialRule>
-
-      <TutorialRule
-        title="❌ 不要把 carousel 當 gallery 用"
-        note="超過 7 張,使用者『找不到特定項』——不記得想看的那張在第幾張,要按多次才到。dots 也變得過密難以點擊。應改用 Grid(一眼看全)或 thumbnail + preview pattern。"
+        title="需要比較不同角度時，並排顯示縮圖"
+        note={<>首頁主視覺建議最多五張，一般輪播最多七張。對照<StoryLink kind="Design System/Components/Carousel/展示" name="商品圖片輪播">四張商品照的輪播</StoryLink>，照片多時直接從縮圖找角度更快。</>}
       >
         <ExampleGroup className="w-[600px] max-w-full">
           {/* 8 張商品總覽 = 展示頁「商品圖片輪播」那台筆電的八張照片(同一份資料,./_carousel-demo.ts;輪播只用前四張) */}

@@ -1,6 +1,4 @@
-// @principles-rationale: 使用指引固定三段(何時用 / 何時不用 / 和相近元件怎麼選,2026-10-20 T4);
-// ContentTypeChoice(SidebarMenu vs TreeView 是元件內部的選擇,不屬「和相近元件怎麼選」)/
-// GroupHeaderRules / SettingsScenario / IconModeRules / ActiveState 全保留。
+// @principles-rationale: 收合與選取見 UsageGuidance，導覽層級見 ContentTypeChoice，設定頁分組見 SettingsScenario。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
@@ -80,7 +78,8 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <p>使用者需要在收件匣、團隊和設定等頁面之間來回切換時，把主要入口放在側欄。</p>
         <TutorialList>
-          <li>頻繁切換頁面，收合後仍<StoryLink kind="Design System/Components/Sidebar/展示" name="完整佈局">保留導覽圖示</StoryLink>。</li>
+          <li>頻繁切換頁面，收合後仍<StoryLink kind="Design System/Components/Sidebar/展示" name="完整佈局">保留導覽圖示</StoryLink>。每個圖示直達一頁，滑過或聚焦時只提示名稱。</li>
+          <li>收成圖示時，隱藏群組標題和整棵專案樹。按側欄開關或 Cmd/Ctrl+B 展開後再瀏覽階層。</li>
           <li>需要更大的編輯空間，收合時讓<StoryLink kind="Design System/Components/Sidebar/展示" name="抽屜收合（離畫面外）">整個側欄移出畫面</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
@@ -97,6 +96,7 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li>在同一頁切換平行內容，用 Tabs。</li>
           <li>在側欄瀏覽專案或資料夾，見<StoryLink kind="Design System/Components/Sidebar/設計原則" name="SidebarMenu vs TreeView 的選擇">固定導覽與專案樹的選擇</StoryLink>。</li>
+          <li>在<StoryLink kind="Design System/Components/Sidebar/展示" name="混合內容">混合內容</StoryLink>中，專案樹和固定入口共用 <code>activeId</code>。從專案切到 Inbox，只有 Inbox 仍被選取。</li>
           <li>需要一起安排側欄、主內容和右側面板時，用 AppShell。</li>
         </TutorialList>
       </UsageSection>
@@ -150,48 +150,8 @@ export const ContentTypeChoice: Story = {
 
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const GroupHeaderRules: Story = {
-  name: '群組 / 標籤使用原則',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="標籤跟著項目，分隔線留在群組之間"
-        note="把標籤放在所屬群組裡，緊接第一個項目。相鄰的 SidebarGroup 之間已有分隔線，無須再加間距或分隔線。"
-      >
-        <MiniSidebar>
-          <SidebarContent>
-            <SidebarGroup>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  <SidebarMenuItem><SidebarMenuButton id="inbox" startIcon={Inbox}>Inbox</SidebarMenuButton></SidebarMenuItem>
-                  <SidebarMenuItem><SidebarMenuButton id="team" startIcon={Users}>Team</SidebarMenuButton></SidebarMenuItem>
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-            <SidebarGroup>
-              <SidebarGroupLabel>Settings</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton id="general" startIcon={Settings}>General</SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton id="billing" startIcon={FileText}>Billing</SidebarMenuButton>
-                  </SidebarMenuItem>
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          </SidebarContent>
-        </MiniSidebar>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-
 export const SettingsScenario: Story = {
-  name: '設定類有子頁的頁面',
+  name: '設定子頁放在哪裡？',
   render: () => (
     <TutorialPage>
       <TutorialRule
@@ -201,7 +161,7 @@ export const SettingsScenario: Story = {
 
       <TutorialRule
         title="經常從別頁直達的子頁才放進主側欄"
-        note="若三個子頁都需要一鍵抵達，就讓 Settings 成為群組標籤。General、Team 和 Billing 各自通往一頁。"
+        note="需要一鍵抵達的 General、Team 和 Billing 各自通往一頁。把 Settings 放在群組內，緊接第一個項目。群組之間已有分隔線，無須再加。"
       >
         {/* 導覽項必帶穩定 id(sidebar.spec.md「Single selection › SidebarMenuButton 不傳 `id`」)—
             id 進 SidebarProvider 單一 activeId selection 模型,漏 id = 啞 item 無法 active。 */}
@@ -236,45 +196,3 @@ export const SettingsScenario: Story = {
     </TutorialPage>
   ),
 }
-
-// ═══════════════════════════════════════════════════════════════════════════
-
-export const IconModeRules: Story = {
-  name: '圖示模式的 4 條鐵律',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="每個導覽圖示都能直接前往一頁"
-        note="收合後只剩圖示。每個入口都要有圖示，點一下就到目的地。"
-      />
-      <TutorialRule
-        title="分組標題用 SidebarGroupLabel"
-        note="圖示模式會隱藏標題，保留群組內的導覽項目。"
-      />
-      <TutorialRule
-        title="收合時隱藏整棵專案樹"
-        note="單排圖示無法表達階層。要瀏覽專案時，用側欄開關或 Cmd/Ctrl+B 重新展開。"
-      />
-      <TutorialRule
-        title="提示只顯示入口名稱"
-        note="滑過圖示或用鍵盤聚焦時，讓使用者確認目的地。避免滑過就彈出多層選單。"
-      />
-    </TutorialPage>
-  ),
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-
-export const ActiveState: Story = {
-  name: '啟用狀態跨群組單一',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="主導覽和專案樹共用一個目前位置"
-        note={<>在<StoryLink kind="Design System/Components/Sidebar/展示" name="混合內容">混合內容</StoryLink>中，從專案切到 Inbox，專案的選取底色就會消失。SidebarMenu 會自動同步各群組，TreeView 則要用同一個 <code>activeId</code> 設定選取項目。</>}
-        />
-    </TutorialPage>
-  ),
-}
-
-

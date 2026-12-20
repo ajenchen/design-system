@@ -14,7 +14,11 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>閱讀內容時，哪裡需要停一下？上下兩組設定之間用<StoryLink kind="Design System/Components/Separator/展示" name="水平">水平線</StoryLink>。同一列的作者、頁數和檔案大小之間用<StoryLink kind="Design System/Components/Separator/展示" name="垂直">垂直線</StoryLink>。</p>
+        <p>上下兩組設定之間用<StoryLink kind="Design System/Components/Separator/展示" name="水平">水平線</StoryLink>，同一列的資訊之間用<StoryLink kind="Design System/Components/Separator/展示" name="垂直">垂直線</StoryLink>。把兩邊連著念，還能辨認分組嗎？</p>
+        <TutorialList>
+          <li>「12 頁，2.4 MB」描述同一份文件。保留預設值，讓螢幕閱讀器略過分隔線。</li>
+          <li>從個人資料切換到團隊資訊時，設 <code>decorative=&#123;false&#125;</code>，讓螢幕閱讀器能辨識<StoryLink kind="Design System/Components/Separator/展示" name="在 DescriptionList 區塊之間">兩個區段的分界</StoryLink>。</li>
+        </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
         <p>對話框的標題列、卡片的輪廓都由元件自己畫。MenuGroup 和 SidebarGroup 也會自動分隔相鄰群組，再加一條線就會重複。</p>
@@ -25,19 +29,6 @@ export const UsageGuidance: Story = {
           <li>選單項目之間要手動分隔，用 DropdownMenuSeparator。</li>
         </TutorialList>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const DecorativeSemanticRule: Story = {
-  name: '何時讓螢幕閱讀器讀出分隔線',
-  render: () => (
-    <TutorialPage>
-      <p>試著把兩邊的內容連著念。少了停頓，還聽得出來它們屬於哪一組嗎？</p>
-      <TutorialList>
-        <li>「12 頁，2.4 MB」仍在描述同一份文件。保留預設值，讓螢幕閱讀器略過分隔線。</li>
-        <li>從個人資料切換到團隊資訊時，設 <code>decorative=&#123;false&#125;</code>，讓螢幕閱讀器能辨識<StoryLink kind="Design System/Components/Separator/展示" name="在 DescriptionList 區塊之間">兩個區段的分界</StoryLink>。</li>
-      </TutorialList>
     </TutorialPage>
   ),
 }

@@ -36,7 +36,6 @@ const DEMO_USER = {
 // 結構抄 _demo-helpers.tsx GlobalHeader archetype:ChromeHeader(top-level chrome 自畫 bg-surface,
 // header-canonical.spec.md 規則 6)+ brand 左(raw <Avatar size={24}> per 4.5 canonical)+ flex-1
 // + AccountMenu 右。放置 SSOT → app-shell.spec.md「帳號入口(Account entry)放置 SSOT」。
-// 兩則(一般 / 帶在線狀態)只差 user,共用這一份標頭
 function GlobalHeaderWithAccount({ user }: { user: React.ComponentProps<typeof AccountMenu>['user'] }) {
   return (
     <ChromeHeader className="bg-surface">
@@ -56,21 +55,16 @@ function GlobalHeaderWithAccount({ user }: { user: React.ComponentProps<typeof A
   )
 }
 
-export const GlobalHeaderEntry: StoryObj = {
+export const GlobalHeaderEntry: StoryObj<{ showStatus: boolean }> = {
   name: '全域標頭帳號入口',
-  parameters: { docs: { description: { story: '點開右側頭像即可核對目前帳號。此範例只記錄選到的動作，不會真的登出。' } } },
-  render: () => <GlobalHeaderWithAccount user={DEMO_USER} />,
-}
-
-// ── 頭像帶在線狀態(BL-423)──
-// user.avatar.status 原樣傳給觸發鈕裡的頭像 = Avatar 既有的右下狀態點(24px 頭像 → 8px 點);
-// 讀屏名 = 「帳號與設定,線上」(account-menu.spec.md「A11y 預設」在線狀態那一條)
-export const WithPresence: StoryObj = {
-  name: '頭像帶在線狀態',
+  args: { showStatus: true },
+  argTypes: { showStatus: { name: '顯示線上狀態', control: 'boolean' } },
   parameters: {
-    docs: { description: { story: '頭像右下角顯示線上狀態，讀屏時會連同「帳號與設定」一起讀出。' } },
+    docs: { description: { story: '點右側頭像核對帳號。顯示線上狀態時，讀屏也會讀出「線上」。選單只記錄操作，不會真的登出。' } },
   },
-  render: () => <GlobalHeaderWithAccount user={{ ...DEMO_USER, avatar: { ...DEMO_USER.avatar, status: 'online' } }} />,
+  render: ({ showStatus }) => (
+    <GlobalHeaderWithAccount user={showStatus ? { ...DEMO_USER, avatar: { ...DEMO_USER.avatar, status: 'online' } } : DEMO_USER} />
+  ),
 }
 
 // ── 展開快照(M15 visual-audit coverable:不需真人點擊即可截圖選單內容)──

@@ -4,13 +4,12 @@ import {
   List, LayoutGrid, Calendar,
 } from 'lucide-react'
 import { SegmentedControl, SegmentedControlItem } from './segmented-control'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
 import { Button } from '@/design-system/components/Button/button'
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { Badge } from '@/design-system/components/Badge/badge'
 import { ButtonDivider, ButtonGroup } from '@/design-system/components/Button/button-group'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/SegmentedControl/設計原則',
@@ -96,53 +95,19 @@ export const UsageGuidance: Story = {
           </TriggerRule>
           <TutorialList>
             <li>可同時選多項時用 Checkbox。</li>
-            <li>選項超過五個用 Select，需要逐項閱讀說明用 RadioGroup。</li>
+            <li>四個季度原本能並排，只有工具列變窄時放不下，可改用標出目前季度的選單按鈕。</li>
+            <li>十二個月份這類超過五個的選項用 Select，需要逐項閱讀說明用 RadioGroup。</li>
           </TutorialList>
         </UsageSection>
 
         <UsageSection kind="siblings">
-          <TutorialRule
-            title="切換各有操作工具的子頁，用 Tabs"
-            note="訂單要出貨、顧客要分群、產品要管理庫存。三者各有自己的工作區域。"
-          >
-            <Tabs defaultValue="orders">
-              <TabsList>
-                <TabsTrigger value="orders">訂單</TabsTrigger>
-                <TabsTrigger value="customers">顧客</TabsTrigger>
-                <TabsTrigger value="products">產品</TabsTrigger>
-              </TabsList>
-              <TabsContent value="orders" className="text-body text-fg-muted">今天有 18 筆訂單待出貨。</TabsContent>
-              <TabsContent value="customers" className="text-body text-fg-muted">本週新增 12 位回購顧客。</TabsContent>
-              <TabsContent value="products" className="text-body text-fg-muted">有 4 件商品需要補貨。</TabsContent>
-            </Tabs>
-          </TutorialRule>
+          <p>訂單要出貨、顧客要分群、產品要管理庫存。各有操作工具的子頁用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink> 切換。</p>
         </UsageSection>
       </TutorialPage>
     )
   },
 }
 
-
-// ── 規模限制 ─────────────────────────────────────────────────────────────────
-
-export const SizeLimits: Story = {
-  name: '選項數量規則',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="選項要能並排讀完"
-        note="四個季度能並排，十二個月份改用 Select。如果只在工具列變窄時放不下四季，就換成顯示目前季度的選單按鈕。"
-        >
-          <SegmentedControl defaultValue="q1" aria-label="報表季度">
-            <SegmentedControlItem value="q1">第一季</SegmentedControlItem>
-            <SegmentedControlItem value="q2">第二季</SegmentedControlItem>
-            <SegmentedControlItem value="q3">第三季</SegmentedControlItem>
-            <SegmentedControlItem value="q4">第四季</SegmentedControlItem>
-        </SegmentedControl>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
 
 // ── iconOnly ─────────────────────────────────────────────────────────────────
 
