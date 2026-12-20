@@ -10,7 +10,7 @@ import { Badge } from '@/design-system/components/Badge/badge'
 import { useResolvedFieldDisabled, useTableIsScrolling } from '@/design-system/components/Field/field-context'
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
-import { PresenceDotShape, presenceDotSizeOnAvatar, type PresenceStatus } from './avatar-presence'
+import { PresenceDotShape, presenceDotInsetOnAvatar, presenceDotSizeOnAvatar, type PresenceStatus } from './avatar-presence'
 
 /**
  * Avatar — 頭像元件
@@ -174,19 +174,20 @@ const holeCircle = (cx: string, cy: string, r: string) =>
 /**
  * @internal
  * 算出自己的挖空遮罩。所有座標相對於「圓」那一層(與最外層同大),用 `100%` 表示右 / 下緣,fill 模式也成立。
- *   - 狀態圓點:貼右下角,直徑 dotSize,縫 dotGap。
+ *   - 狀態圓點:洞的中心 = 點的中心,離右 / 下緣各 insetPx + 直徑 / 2(insetPx 只從 avatar-presence.tsx `presenceDotInsetOnAvatar` 來:
+ *     圓形頭像落在圓周 45°、方形貼右下直角;avatar.spec.md「Status dot 尺寸與比例」),直徑 sizePx,縫 gapPx。
  *   - 移除 ×:`AVATAR_DISMISS_OVERLAY_PX`(右上,凸出 4px),縫 = 通用縫;半徑乘 `--avatar-dismiss-on`。
  *   - 計數徽章:`-top-1 -right-1`(各凸出 4px)的膠囊,寬高由 ResizeObserver 量(字數不同寬度不同),縫 = 通用縫。
  * 回 `null` = 沒有任何東西疊在上面,不掛遮罩(照舊)。
  */
 export function avatarOverlayCutout({ dot, dismiss, badge }: {
-  dot?: { sizePx: number; gapPx: number }
+  dot?: { sizePx: number; gapPx: number; insetPx: number }
   dismiss?: boolean
   badge?: { widthPx: number; heightPx: number } | null
 }): { image: string; composite: string } | null {
   const keeps: string[] = []
   if (dot) {
-    const c = `calc(100% - ${dot.sizePx / 2}px)`
+    const c = `calc(100% - ${dot.insetPx + dot.sizePx / 2}px)`
     keeps.push(keepOutsideCircle(c, c, `${dot.sizePx / 2 + dot.gapPx}px`))
   }
   if (dismiss) {
@@ -390,7 +391,11 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
       obs.observe(el)
       return () => obs.disconnect()
     }, [measureFill])
-    const dotSize = presenceDotSizeOnAvatar(isFill ? (fillPx ?? numSize) : numSize)
+    const dotAvatarPx = isFill ? (fillPx ?? numSize) : numSize
+    const dotSize = presenceDotSizeOnAvatar(dotAvatarPx)
+    // 點放在哪(外框離右 / 下緣幾 px):圓形頭像中心在圓周 45°、方形貼右下直角(avatar.spec.md「Status dot 尺寸與比例」**位置**;
+    // 算法只住 avatar-presence.tsx presenceDotInsetOnAvatar)。點與下方挖空遮罩讀同一個值。fill 用量到的直徑(同上)。
+    const dotInset = presenceDotInsetOnAvatar(dotAvatarPx, dotSize, shape)
     // 圓點與頭像之間的縫 = DS 通用縫;dotSize ≥ 12 時多 1px 保持視覺比例(avatar.spec.md「Status dot 尺寸與比例」)。
     // 縫是**挖空**露出真正的底,不是畫一圈(上方「疊在頭像上的東西」段)。
     const dotGap = dotSize >= 12 ? STACK_GAP_PX + 1 : STACK_GAP_PX
@@ -411,7 +416,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
       return () => obs.disconnect()
     }, [showBadge, badgeCount])
     const ownCutout = avatarOverlayCutout({
-      dot: status ? { sizePx: dotSize, gapPx: dotGap } : undefined,
+      dot: status ? { sizePx: dotSize, gapPx: dotGap, insetPx: dotInset } : undefined,
       dismiss: dismissCutout,
       badge: showBadge ? badgeBox : null,
     })
@@ -519,13 +524,14 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
       : (
         <div ref={ref} className={cn('relative inline-flex shrink-0', boxClass, focusableClass, className)} style={style} {...stackAttr} {...focusableProps} {...props}>
           {avatarEl}
-          {/* Status dot:bottom-right,落在 circle avatar 圓周 45° 位置 / square avatar 右下直角;
+          {/* Status dot:bottom-right,中心落在 circle avatar 圓周 45° / square avatar 貼右下直角(right / bottom = dotInset,
+              只從 avatar-presence.tsx presenceDotInsetOnAvatar 來;2026-12-20 前一律 bottom-0 right-0 貼外框角,BL-758);
               五種形狀畫在 `./avatar-presence.tsx`(avatar.spec.md「Status 形狀(五態)」)。
               與頭像之間的縫是從圓上挖出來的(上方「疊在頭像上的東西」段),圓點本身不畫外圈 —— 離線的空心圈中間因此露出真正的頁面底。
               a11y:`aria-hidden`,狀態由 consumer 寫進 `alt`(avatar.spec.md「Status dot a11y」),
               避免多 `role="status"` 造成 screen reader 洪水 */}
           {status && (
-            <PresenceDotShape status={status} sizePx={dotSize} className="absolute bottom-0 right-0" />
+            <PresenceDotShape status={status} sizePx={dotSize} className="absolute" style={{ right: dotInset, bottom: dotInset }} />
           )}
           {/* Count badge:top-right(chat 未讀 / 通知計數 — 世界級對照 iMessage /
               Slack thread / LINE / WhatsApp)。消費 DS Badge(critical variant);

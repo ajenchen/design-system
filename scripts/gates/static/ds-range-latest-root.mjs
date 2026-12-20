@@ -98,6 +98,8 @@ export const NOT_IN_LANE = {
   'check-field-cascade-resolve.mjs': '判的是 DS 自己的 Field context 解析順序(field-context.ts 的 useResolvedFieldMode / useResolvedFieldSize 與各控件有沒有呼叫它),不經任何依賴的版本相依行為;ds-source-harness 只用來把原始碼打包成 node SSR 探針,不開瀏覽器、不認 --root',
   // 2026-12-12(0.1.0-beta.162 pointers 包,BL-394):新閘沒歸類 → 本檔 --check 紅(規格核對 pointers-review.md 必修 2)
   'ds-harness-theme-vars-invariant.mjs': '判的是 ds-source-harness 自己產 CSS 時收不收原始碼 var(--x) 讀到的主題變數(compileDsCss 的候選字),跟依賴版本無關;瀏覽器層拿量測頁對 storybook-static 的同一顆頭像,要先 build-storybook,不認 --root',
+  // 2026-12-20(0.1.0-beta.168 avdot 包,BL-758):新閘歸類
+  'avatar-presence-dot-position-invariant.mjs': '判的是 Avatar 狀態點的定位算式(avatar-presence.tsx presenceDotInsetOnAvatar)與點 / 挖空遮罩在頁面上的落點;絕對定位與遮罩是 DS 自己的 CSS,量的路徑不經任何第三方依賴(Avatar 本體不用 Radix、不開 HoverCard),依賴版本不同量到的一樣',
 }
 
 /** lane 歸類的問題(空陣列 = 齊全) */
