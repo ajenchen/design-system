@@ -336,6 +336,10 @@ if (GATE) {
         }
       }
       if (regressions.length > 30) console.error(`   … +${regressions.length - 30} more`)
+      // 最後再印一次只有指紋與數字的一覽:CI 紅時 check-run 註解只留輸出最後約 4 KB(ci-tail-keep-annotations.mjs 檔頭「長度與則數」),
+      // 上面逐節點的明細一長,前面幾個指紋就被截掉、只讀註解的人看不到全部回歸(2026-12-20 0.1.0-beta.168 run 50602544289 兩片都只剩最後一兩個)
+      console.error(`\n回歸一覽(${regressions.length} 個指紋,基線 → 這次)${corpus.ok ? '' : `;story 清單跟基線不同:基線有、這次沒有 ${corpus.missingStoryIds.length} 則,這次有、基線沒有 ${corpus.unexpectedStoryIds.length} 則`}:`)
+      for (const r of regressions) console.error(`   ${r.key}  ${r.base} → ${r.now}`)
       console.error(`\n修:消除新違規;或若為 documented exception(如 green 綠底白字)+ intentional,跑 --baseline-write 更新 baseline 並在 commit 說明理由。`)
     }
     process.exit(1)

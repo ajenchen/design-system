@@ -17,7 +17,9 @@
 //         閘必須 exit 1 且 Check 1b 指名 Badge(舊正規式只認 'display' / 'readonly',這一格修前是綠的);
 //         (4) 2026-12-10 BL-381 M-02:slider.tsx 改回只看自己的 size prop,閘必須 exit 1 且指名 Slider:fieldSm
 //         (5) 2026-12-18:field-context.ts 的 FieldSurfaceSizeBoundary 不再跳過區域(從 PopoverBody 打開的浮層會吃到 sm),閘必須 exit 1 且指名
-//         region:boundaryProbe;(6) dialog.tsx 拿掉內容根的 <FieldSurfaceSizeBoundary>,閘必須 exit 1 且指名 Dialog/dialog.tsx
+//         region:boundaryProbe;(6) dialog.tsx 拿掉內容根的 <FieldSurfaceSizeBoundary>,閘必須 exit 1 且指名 Dialog/dialog.tsx;
+//         (7) 2026-12-20:chrome-header.tsx 的 HeaderSizeRegion 只回 children,閘必須 exit 1 且指名 header:surfaceProbe;
+//         (8) hover-card.tsx 內容根不再給區域,閘必須 exit 1 且指名 HoverCard/hover-card.tsx
 //   紅: 現況就紅(repo 已有真違規)、任一注入後閘仍 exit 0 或沒指名該指名的格(偵測失效)、突變錨點沒命中剛好一次、或還原後不綠
 //       → 印出是哪一步並 exit 1
 //   綠: 每一步都照預期時 exit 0;注入的檔在 finally 寫回原文,跑完 git status 不變;只讀寫上面那幾個檔,不讀時間,重複跑結果相同
@@ -102,6 +104,9 @@ if (run() !== 0) { console.error('✗ Slider 突變還原後應 PASS'); process.
 const sizeMutants = [
   { file: 'packages/design-system/src/components/Field/field-context.ts', find: "while (value && value.kind === 'region') value = value.outer", replace: '', named: 'region:boundaryProbe', what: 'FieldSurfaceSizeBoundary 不跳過區域' },
   { file: 'packages/design-system/src/components/Dialog/dialog.tsx', find: '<FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary>', replace: '{children}', named: 'Dialog/dialog.tsx', what: 'DialogContent 沒掛邊界' },
+  // 2026-12-20(BL-689 / BL-688):標頭不再給區域 → 判定表的標頭格紅;HoverCard 內容根不再是區域 → 區域處數紅
+  { file: 'packages/design-system/src/patterns/header-canonical/chrome-header.tsx', find: '<FieldSurfaceSizeProvider size={HEADER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>', replace: '<>{children}</>', named: 'header:surfaceProbe', what: 'HeaderSizeRegion 不給預設尺寸' },
+  { file: 'packages/design-system/src/components/HoverCard/hover-card.tsx', find: '<FieldSurfaceSizeProvider size={HOVER_CARD_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>', replace: '{children}', named: 'HoverCard/hover-card.tsx', what: 'HoverCard 內容根不給區域' },
 ]
 for (const m of sizeMutants) {
   const original = readFileSync(m.file, 'utf8')

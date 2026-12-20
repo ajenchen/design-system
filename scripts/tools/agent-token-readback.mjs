@@ -512,6 +512,18 @@ export function homeAgnosticPath(file) {
     .replace(/(\.claude[\\/]+projects[\\/]+)-[^\\/]+/g, '$1<專案>')
 }
 
+// 自由文字裡一條會帶本機身分的路徑:家目錄絕對路徑(macOS 的 Users、Linux 的 home、Windows 磁碟的 Users 底下的帳號資料夾)或已換成 ~ 的路徑,前一個字不是路徑字元
+// (同 repository-hygiene-invariant.mjs R10 的前導判法),一路到空白 / 引號 / 反引號 / ) / ; 為止(冒號之後的說明文字留在同一段,不影響換法)。
+const IDENTITY_PATH_IN_TEXT = /(^|[^A-Za-z0-9._~/-])((?:~|\/(?:Users|home)\/[^/\s"'`);]+|[A-Za-z]:[\\/]+Users[\\/]+[^\\/\s"'`);]+)(?:[\\/][^\s"'`);]*)?)/g
+/**
+ * 自由文字欄(理由、說明)裡每一條路徑都照 homeAgnosticPath 換(路徑不在開頭也換;一段文字可以有好幾條)。
+ * 錨:0.1.0-beta.168 merge-point --apply 把 manifest 寫的規格核對報告絕對路徑當成 overreachRecord 的 label,
+ *     原樣寫進 ledger alignments[].packages[].review.reason(12 處家目錄 + 信箱,R10 紅;寫入器只換了收據路徑那一欄)。
+ */
+export function homeAgnosticText(text) {
+  return String(text).replace(IDENTITY_PATH_IN_TEXT, (_, lead, path) => `${lead}${homeAgnosticPath(path)}`)
+}
+
 export function summarizeContextCost(parts) {
   const rows = (parts || []).filter((part) => part?.contextParts)
   if (!rows.length) return null

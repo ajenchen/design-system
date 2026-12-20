@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「(1) cell width = column width(跟 padding/state/mode 無關)(2) view↔edit cell width 0 delta (3) view↔edit cell height 0 delta(textarea `field-sizing:content`)(4) Field 填滿 cell 高度(1px 容差於 cell.border-r)(5) No-resize column ≥ meta.width。」 sha:3bfec3ed2242
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**這個前提只對載體成立**(文字 / 數字 / 金額 / 網址(可編輯與唯讀)/ 可開啟詳情的文字(標題欄)/ 多行文字 / `DataTableCellContent`;框只有一份 `nakedCellViewBorderY`(`../Field/field-wrapper.tsx`),唯讀網址與可開啟的文字走 LinkInput 不包外殼那一支,表格裡一樣帶這兩條框 —— 0.1.0-beta.168 BL-755 起;修前那一支只畫裸的字,換行的標題兩行時第一行比同列別格高 1px);其餘內容(下拉 / 日期 / 時間 / 人員 / 多人 / 勾選框 / 開關 / 標籤、自訂格、選取格、展開箭頭、列操作鈕)高度各不相同,所以**第一行盒由格子給**(2026-11-28 BL-045):不在編輯的格,內層包裝不撐滿整列、最小高 = `--table-first-line`(一行字 + 2 × `--field-border-width` = 編輯框的第一行;`data-table.css` 註冊成長度、每一格用自己的字級算好)、比它矮的置中、比它高的多行內容從盒頂開始(載體剛好等高,位置不變);選取格的勾選框 / 單選鈕與列操作鈕放進「第一行槽」(高 = 盒高,24px 鈕上下等量溢出、不把列撐高;兩格補資料格同一份字級);巢狀展開箭頭的槽同一個盒;DS 的 Tag 區(單選標籤 / 多選 / 多人)檢視與編輯都只佔一行(`../Field/field-controls.spec.md`「Tag 自己的 y」格內那一條)。」 sha:990884ebc146
+// @implements packages/design-system/src/components/LinkInput/link-input.spec.md#View 模式幾何（不包 wrapper） 「表格格(`variant="naked"`)裡的這一支也帶上下各一條 `--field-border-width` 的透明框(`nakedCellViewBorderY`,與 Field 檢視外殼同一份;左右不畫),表格的第一行盒公式才成立 —— 換行的標題兩行時第一行跟同列別格同高(`../DataTable/data-table.spec.md`「四、行高模式」第一行盒那一段;0.1.0-beta.168 BL-755)。」 sha:18e9bfb25615
 // @implements-reviewed 2026-12-20: 六之二只改第 (8) 條一句 —— 過期的「CI 捲軸 gutter 為 0」前提拿掉(CI 自 2026-10-13 起是 15px classic),改寫成「讓補償分支在任何捲軸幾何下都被走到」;I11b / I12 的透明邊框量法不變,本檔判定與配對測試不需改(BL-264 同族全修,r4 規格核對必修 1)
 // @implements-reviewed 2026-12-13: 六之二段只把指向 AG Grid 升級文件的行號引用改成可點的 release-36.0.0 升級文件網址(owner-claims C6);規則句與寬度表沒動,判定不用改
 // @implements-reviewed 2026-12-13: 六之二這版(2dd56573,BL-011)只改段內「對照基準的版本政策」(新句「2026-12-13 起標竿改成 37.0.0」):v33.3.2 那幾條改成指向本檔「標竿:AG Grid Community 37.0.0」、刪去重複的升級文件引文;欄寬的判定句(一欄寬只算一次、header 與 body 同一個整數、誤差由下一欄吸收)一字未動,本檔判定不用改
@@ -1273,8 +1275,9 @@ for (const size of ['sm', 'md', 'lg']) {
 const FIRST_LINE_STORY = 'design-system-components-datatable-展示--first-line-matrix'
 const FL_TYPED = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_selecttag', 't_multi', 't_person', 't_multiperson', 't_bool', 't_switch', 't_url', 't_title']
 const firstLineCases = (size) => [
-  ['註冊格唯讀(多行列混排)', { size, hug: true, cols: [...FL_TYPED, 't_wrap'], rows: 'mixed', rowCount: 3, width: 2300 }],
-  ['註冊格可編輯(多行列混排)', { size, hug: true, cols: [...FL_TYPED, 't_wrap'], rows: 'mixed', rowCount: 3, width: 2300, editable: true, inlineEdit: true }],
+  // t_titlewrap(BL-755):換行的可開啟標題兩行時第一行跟同列別格同高 —— 唯讀組是缺陷面(修前 LinkInput 不包外殼那一支沒有上下透明框,−1.00)、可編輯組是對照面
+  ['註冊格唯讀(多行列混排)', { size, hug: true, cols: [...FL_TYPED, 't_wrap', 't_titlewrap'], rows: 'mixed', rowCount: 3, width: 2520 }],
+  ['註冊格可編輯(多行列混排)', { size, hug: true, cols: [...FL_TYPED, 't_wrap', 't_titlewrap'], rows: 'mixed', rowCount: 3, width: 2520, editable: true, inlineEdit: true }],
   ['註冊格可編輯(全單行)', { size, hug: true, cols: FL_TYPED, rows: 'single', rowCount: 2, width: 2300, editable: true, inlineEdit: true }, { single: true }],
   ['自訂字 / 圖示 + 字', { size, hug: true, cols: ['c_prim', 'c_span', 'c_flex', 'c_itemprefix', 'c_num', 't_wrap'], rows: 'mixed', rowCount: 3 }],
   ['公開第一行寫法(兩行內容)', { size, hug: true, cols: ['f_assignee', 'f_avatar', 'f_tag', 'f_btn', 'c_span', 't_wrap'], rows: 'mixed', rowCount: 3, width: 1400 }],
@@ -1376,7 +1379,8 @@ const measureFirstLines = async () => { await page.evaluate(installLineBoxProbe)
         if (pt > 0 || pb > 0) { e.padded++; if (Math.abs(pt - pb) > 0.01) e.asym.push(`${cell.getAttribute('data-column-id') ?? '列操作'} ${r2(pt)}/${r2(pb)}`) } }
       const col = cell.getAttribute('data-column-id') ?? '列操作'
       const t = firstText(cell); const c = firstCtl(cell)
-      const textInCtl = t && c && c.el.contains(t.node)
+      // 可開啟的文字 / 網址的按鈕(data-link-stretch)是整段字的外框:字換成兩行時它的中線在兩行中間 —— 那種格量字的第一行行盒,不量按鈕(BL-755)
+      const textInCtl = t && c && c.el.contains(t.node) && !c.el.matches('[data-link-stretch]')
       if (t && !textInCtl) {
         // 行盒中線 = 字面盒中線 − 字型偏移(installLineBoxProbe);量不到 → 這一處記成儀器失效,不當成偏移 0
         const off = lineBox.offsetOf(t.node.parentElement, t.node.textContent)
@@ -2606,6 +2610,62 @@ for (const size of ['sm', 'md', 'lg']) {
       record('I57', `夾具 ${label}:對照組|手寫 24 的頭像 + 兩行字(f_assignee)每一格都被判錯、指名大小與中線`, named,
         ctl.map((j) => `r${j.c.row} ${j.v.errs.join('、') || '沒被判錯'}`).join(' | ') || '一格都沒量到')
     }
+  }
+}
+
+// (d) 靠上的表、使用端自組大頭像(2026-12-20,0.1.0-beta.168 BL-754;workspace TT 的寫法):DataTableCellContent 裡放根匯出的
+//   ItemAvatar mode="block" + ItemContent(同 DataTableCellContent 內部那兩行,不加新參數 —— 回覆「有沒有答應做換大頭像的設定」:使用端用公開零件自組)。
+//   量三件事(量行盒、不量字形範圍:字形範圍固定比行盒差約 0.7px,consumer-2026-12-20-title-wrap-1px-triage.json T2):
+//   名字第一行中線 = 同列 f_person(公開寫法)第一行中線(±0.5);頭像中心 = 名字行盒頂到說明行盒底的整塊中心(±0.25);
+//   格子(DataTableCellContent 的內容框)= 兩行字整塊的高(±0.5,頭像上下等量溢出、不撐高)。
+//   對照組(同一張表就地破壞,量完還原):頭像下移 1px → 頭像中心每一格紅;字塊下移 1px → 第一行中線每一格紅;頭像槽撐到 60px → 撐高每一格紅。
+const measureSelfAvatar = (sabotage) => page.evaluate((sabotage) => {
+  const r2 = (n) => Math.round(n * 100) / 100
+  const px = (el, prop) => parseFloat(getComputedStyle(el)[prop]) || 0
+  const out = []
+  for (const rowEl of document.querySelectorAll('[data-first-line-fixture] [role="row"][data-row-index]')) {
+    const row = Number(rowEl.getAttribute('data-row-index'))
+    const cell = rowEl.querySelector('[data-column-id="f_selfavatar"]'); const ref = rowEl.querySelector('[data-column-id="f_person"]')
+    if (!cell || !ref) continue
+    const av = cell.querySelector('[data-avatar-size]'); const content = cell.querySelector('[data-item-text]'); const refContent = ref.querySelector('[data-item-text]')
+    if (!av || !content || !refContent || content.children.length < 2) { out.push({ row, missing: true }); continue }
+    const restore = []
+    const poke = (el, prop, v) => { restore.push([el, prop, el.style.getPropertyValue(prop)]); el.style.setProperty(prop, v, 'important') }
+    if (sabotage === 'avatar-1px') poke(av, 'translate', '0 1px')
+    if (sabotage === 'text-1px') poke(content, 'translate', '0 1px')
+    if (sabotage === 'stretch') poke(av.parentElement, 'height', '60px')
+    void rowEl.offsetHeight
+    const rt = rowEl.getBoundingClientRect().top
+    const lab = content.firstElementChild.getBoundingClientRect(); const desc = content.lastElementChild.getBoundingClientRect()
+    const refLab = refContent.firstElementChild.getBoundingClientRect(); const a = av.getBoundingClientRect()
+    const box = content.parentElement; const br = box.getBoundingClientRect()
+    const boxInner = br.height - px(box, 'borderTopWidth') - px(box, 'borderBottomWidth') - px(box, 'paddingTop') - px(box, 'paddingBottom')
+    out.push({
+      row, avatarPx: r2(a.height), firstMid: r2((lab.top + lab.bottom) / 2 - rt), refFirstMid: r2((refLab.top + refLab.bottom) / 2 - rt),
+      blockMid: r2((lab.top + desc.bottom) / 2 - rt), avatarMid: r2((a.top + a.bottom) / 2 - rt), blockH: r2(desc.bottom - lab.top), boxInner: r2(boxInner),
+    })
+    for (const [el, prop, v] of restore) { if (v) el.style.setProperty(prop, v); else el.style.removeProperty(prop) }
+  }
+  return out
+}, sabotage)
+const selfAvatarVerdict = (c) => {
+  if (c.missing) return ['這一格找不到頭像 / 兩行字(儀器失效)']
+  const errs = []
+  if (!(Math.abs(c.firstMid - c.refFirstMid) <= 0.5)) errs.push(`名字第一行中線 ${c.firstMid} ≠ 別格第一行 ${c.refFirstMid}`)
+  if (!(Math.abs(c.avatarMid - c.blockMid) <= 0.25)) errs.push(`頭像中心 ${c.avatarMid} ≠ 兩行整塊中心 ${c.blockMid}`)
+  if (!(Math.abs(c.boxInner - c.blockH) <= 0.5)) errs.push(`格子內容高 ${c.boxInner} ≠ 兩行字整塊 ${c.blockH}(被頭像撐高)`)
+  return errs
+}
+for (const size of ['sm', 'md', 'lg']) {
+  await loadStory(firstLineUrl({ size, hug: true, cols: ['f_person', 'f_selfavatar', 'c_span'], rows: 'single', rowCount: 3, verticalAlign: 'top' }), '[data-first-line-fixture] [data-column-id="f_selfavatar"] [data-avatar-size]')
+  const base = await measureSelfAvatar(null)
+  const bad = base.filter((c) => selfAvatarVerdict(c).length)
+  record('I57', `夾具 ${size} 整張表靠上 × 使用端自組大頭像:${base.length} 格名字第一行 = 別格、頭像 = 兩行整塊中心、格子不被撐高`, base.length === 3 && bad.length === 0,
+    base.length !== 3 ? `應 3 格,實得 ${base.length}` : bad.map((c) => `r${c.row} ${selfAvatarVerdict(c).join('、')}`).join(' | '))
+  for (const [sab, name, needle] of [['avatar-1px', '頭像下移 1px', '頭像中心'], ['text-1px', '字塊下移 1px', '名字第一行中線'], ['stretch', '頭像槽撐到 60px', '撐高']]) {
+    const run = await measureSelfAvatar(sab)
+    const named = run.length === 3 && run.every((c) => selfAvatarVerdict(c).some((e) => e.includes(needle)))
+    record('I57', `夾具 ${size} 整張表靠上 × 使用端自組大頭像:對照組|${name} → 每一格紅在「${needle}」`, named, run.map((c) => `r${c.row} ${selfAvatarVerdict(c).join('、') || '沒被判錯'}`).join(' | ') || '一格都沒量到')
   }
 }
 

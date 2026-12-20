@@ -6,8 +6,9 @@
 //   紅: 隔離夾具裡注入不存在的 hook 名、裸 .mjs 檔名指到 scripts / hooks / 根目錄以外(檔名開頭像不像 infra 都一樣)、完整路徑指到不存在的檔、
 //       workflow 呼叫不存在的 .mjs(檔名開頭是不是 check / build 都一樣)、步驟 working-directory 底下退錯層數 / 沒有工作目錄卻 `../` 跑出根 /
 //       裸路徑相對工作目錄不在 → 閘必須 exit 非 0;
+//       fork manifest 登記了但檔案不在、或檔案在 fork/ 卻沒登記的出貨 hook 名 → 閘必須 exit 非 0;
 //       宣告要掃的目錄有檔卻 0 份收進來、整個根目錄 0 份文件、job 層 defaults.run.working-directory → 閘必須以 INSTRUMENT-FAIL 紅;任何一面沒照預期,本測試就紅並指名是哪一面
-//   綠: 呼叫端 repo 與只有一份乾淨文件的夾具必須 exit 0;「完整路徑、檔案在」「workflow 帶簽出前綴、檔案在」「working-directory 底下退對層數、檔案在」必須 exit 0
+//   綠: 呼叫端 repo 與只有一份乾淨文件的夾具必須 exit 0;「fork manifest 登記了、檔案在 fork/ 的出貨 hook 名」「完整路徑、檔案在」「workflow 帶簽出前綴、檔案在」「working-directory 底下退對層數、檔案在」必須 exit 0
 //       (證明閘沒有變成一律紅,也沒有把前綴寫法當成不存在);全程只寫隔離暫存目錄、repo 零寫入,重複跑結果相同
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -133,6 +134,25 @@ try {
     expectFace(label, fixture, expect)
     rmSync(join(fixture, `packages/design-system/ds-canonical/skills/${skill}`), { recursive: true, force: true })
   }
+
+  // 2026-12-20(0.1.0-beta.168):出貨給產品的 hook 只認 fork manifest 登記、而且檔案在 fork/ 底下的(scripts/lib/fork-shipped-hooks.mjs,
+  // 與 hook-citation-liveness-invariant 同一支)。三面:(s1) 登記了、檔案在 → 綠(BL-714 (a) check_fork_product_quality.sh 的形狀;修前紅);
+  // (s2) 登記了、檔案不在(死名)→ 紅;(s3) 檔案在、manifest 沒登記(產品端不會叫到)→ 紅
+  const fork = join(fixture, 'packages/design-system/ds-canonical/fork')
+  const shippedName = 'check_meta_shipped_probe.sh'
+  for (const [label, registered, present, expect] of [
+    ['(s1) 出貨 hook:fork manifest 登記了、檔案在 fork/hooks/', true, true, 'green'],
+    ['(s2) 出貨 hook:登記了、檔案不在(死名)', true, false, 'red'],
+    ['(s3) 出貨 hook:檔案在、manifest 沒登記', false, true, 'red'],
+  ]) {
+    mkdirSync(join(fork, 'hooks'), { recursive: true })
+    writeFileSync(join(fork, 'manifest.json'), JSON.stringify({ hooks: registered ? { Stop: [{ file: `hooks/${shippedName}` }] } : {} }))
+    if (present) writeFileSync(join(fork, 'hooks', shippedName), '#!/bin/sh\n')
+    writeFileSync(target, `# Fixture\n- 出貨的 \`${shippedName}\` 在結束前要收據\n`)
+    expectFace(label, fixture, expect)
+    rmSync(fork, { recursive: true, force: true })
+  }
+  writeFileSync(target, '# Fixture\n')
 
   // 儀器失效兩面:宣告要掃的目錄有檔卻 0 份收進來(.github/workflows 修前的形狀);整個根目錄 0 份文件
   const memory = join(fixture, 'governance/memory')

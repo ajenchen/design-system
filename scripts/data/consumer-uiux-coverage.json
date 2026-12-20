@@ -465,11 +465,18 @@
         {
           "kind": "hook",
           "ref": "check_consumer_app_invariants.sh## C24",
-          "note": "header 內 field-height 控件不是 sm"
+          "note": "header 內 field-height 控件明寫了 sm 以外的 size(沒寫的由標頭給 sm,BL-689)"
         },
         {
           "kind": "ds-api",
           "ref": "浮層與對話框 body 由 SizeContext / density 給預設尺寸(BL-682 起 Popover body / footer 預設 sm)",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "ds-api",
+          "ref": "HoverCard 內容與標頭(ChromeHeader / SurfaceHeader,所有 *Header 都經這兩支根)是區域:沒寫 size 的欄位控件與按鈕預設 sm、明寫的優先(BL-688 / BL-689;區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)",
           "covers": [
             "*"
           ]
@@ -484,12 +491,6 @@
         }
       ],
       "gaps": [
-        {
-          "what": "C24 只看 Surface / Dialog / Sheet / PopoverHeader 的 actions、AppShellAside 與 ChromeHeader 的寫法,其他頁首寫法不擋",
-          "item": "BL-689",
-          "defended": "partial",
-          "screenProbe": "size=[\"'](?:md|lg)[\"']"
-        },
         {
           "what": "產品在浮層上寫 data-density 鎖整包密度(density.spec.md「❌ 用 data-density master switch 鎖浮層」;只准鎖單一軸)沒有出貨檢查",
           "item": "BL-733",
@@ -1027,13 +1028,13 @@
           "kind": "step",
           "ref": "audit:a11y",
           "judge": "measure",
-          "note": "UI 幾何(同上):頁首總高 = --chrome-header-height(ChromeHeader、AppShell 頁首欄與 <header>)、側欄單行列高 = 欄位高(BL-710)"
+          "note": "UI 幾何(同上):頁首總高 = --chrome-header-height(ChromeHeader、AppShell 頁首欄、<header>,與 AppShell 主內容區最上面帶標題的 <div> 頁首,BL-740)、側欄單行列高 = 欄位高(BL-710)"
         }
       ],
       "gaps": [
         {
-          "what": "產品用 <div> 手刻的頁首量不到頁首高(UI 幾何只認 ChromeHeader、AppShell 頁首欄與 <header>)",
-          "item": "BL-740",
+          "what": "沒有標題元素、或不在 AppShell 主內容區最上面(或它包的那一層)的 <div> 手刻頁首量不到頁首高",
+          "reason": "<div> 沒有語意記號:只靠「橫排帶底線」去認會把列表的第一列、分隔線一起量進來(BL-740 evidence[0]),所以只收主內容區最上面、裡面有標題(h1–h6 / role=heading)的那一型;其餘寫法量不到也擋不到(文字 hook 同樣認不出沒有標題的頁首),改用 ChromeHeader 或 AppShell 的 header 就量得到",
           "defended": "partial",
           "screenProbe": "<(?:AppShell|ChromeHeader|SidebarMenuButton|SidebarHeader|ActionBar)\\b|\\bh-\\[var\\(--chrome-header-height\\)\\]"
         },

@@ -319,7 +319,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-story-film/references/edit.md",
-      "sha256": "4ba7bad87a0f37528e647600f1571860b723d38fc78b93f81cb5522570a937f2",
+      "sha256": "aaefcebc57ccdea09da990fde13bdbd35b3da2d22f66c42d73278a5a7b49a55f",
       "source": "providers/codex/skills/product-story-film",
       "classification": null,
       "destination": null
@@ -1575,7 +1575,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "e6f3ba84bc16097db24b1ced0420153cd8192e5e69dce1b71d3660a7b60de908",
+      "sha256": "f99263d6e19013b67d81bc9fe1c4fe7f8a52c926a3ccaa73451b10f52ca2b06b",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1663,7 +1663,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_sidebar_avatar_canonical.sh",
-      "sha256": "6b9124ba735bd1b82ac6a806e01b4216d0de2d739ed54f79720a0486da305bc3",
+      "sha256": "6310c4f77c5e4076757160e56120c4b3bfc59666993689a3beada75a773315ba",
       "source": "check_sidebar_avatar_canonical.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -2191,7 +2191,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-story-film/references/edit.md",
-      "sha256": "4ba7bad87a0f37528e647600f1571860b723d38fc78b93f81cb5522570a937f2",
+      "sha256": "aaefcebc57ccdea09da990fde13bdbd35b3da2d22f66c42d73278a5a7b49a55f",
       "source": "skills/product-story-film/references/edit.md",
       "classification": null,
       "destination": null
@@ -3135,7 +3135,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-story-film/references/edit.md",
-      "sha256": "4ba7bad87a0f37528e647600f1571860b723d38fc78b93f81cb5522570a937f2",
+      "sha256": "aaefcebc57ccdea09da990fde13bdbd35b3da2d22f66c42d73278a5a7b49a55f",
       "source": "skills/product-story-film/references/edit.md",
       "classification": null,
       "destination": null
@@ -4127,7 +4127,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-story-film/references/edit.md",
-      "sha256": "4ba7bad87a0f37528e647600f1571860b723d38fc78b93f81cb5522570a937f2",
+      "sha256": "aaefcebc57ccdea09da990fde13bdbd35b3da2d22f66c42d73278a5a7b49a55f",
       "source": null,
       "classification": null,
       "destination": null

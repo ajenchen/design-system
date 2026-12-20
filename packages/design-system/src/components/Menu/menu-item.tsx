@@ -12,7 +12,7 @@ import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
-import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, ItemContent, ItemSuffix, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemContent, ItemSuffix, LINE_END_TEXT_ATTR, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 /**
  * MenuItem — 所有 menu 類元件的共用視覺佈局層
@@ -152,7 +152,11 @@ export interface MenuItemProps
    * 名字設成可換行(`labelMaxLines="none"`)的選項不放這裡(它會排在名字那一塊的右邊),改放 `tag`。
    */
   labelEndContent?: React.ReactNode
-  /** **第一行行尾**(Tag / Badge / 狀態;使用者會上下比較、每一列同一個位置找的東西),靠右、對第一行 */
+  /**
+   * **第一行行尾**(Tag / Badge / 狀態;使用者會上下比較、每一列同一個位置找的東西),靠右、對第一行。
+   * 純文字(字串 / 數字)預設弱化色(`text-fg-muted`;停用的列照停用字色)、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14,沒有說明的列也照這張表);
+   * 傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己,圖示不改顏色(row-suffix.spec.md「列後面的東西:三個位置」)。
+   */
   tag?: React.ReactNode
   /**
    * **第二行行尾**(要有 `description` 才畫;名稱同 `ItemContent` 的 `descriptionLineEndContent`):說明那一行的最右邊,對說明的第一行。
@@ -276,10 +280,25 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
 
     // 名字後面 / 第二行行尾(BL-370;row-suffix.spec.md「列後面的東西:三個位置」):交給 ItemContent 的同名參數排。
     // 有第二行行尾時,第一行行尾(`tag`,以及第 1 題排在它右邊的操作)也進 ItemContent —— 兩個行尾才在同一欄、右緣對成一直線;
-    // 沒有第二行行尾的列 DOM 與修前相同(`tag` 照舊住下面的後綴容器)。停用時這些位置跟後綴容器一樣吃 opacity-disabled。
+    // 沒有第二行行尾的列 DOM 與修前相同(`tag` 照舊住下面的後綴容器)。停用時這些位置跟後綴容器一樣吃 opacity-disabled,
+    // 字色也照停用(M24 停用 > 弱化:ItemContent 行尾格自帶的弱化色在停用的列讓位,跟後綴容器裡的 `tag` 繼承列的停用字色一致)。
     const dim = (node: React.ReactNode) =>
-      disabled && hasSlotContent(node) ? <span className="inline-flex items-center gap-2 opacity-disabled">{node}</span> : node
+      disabled && hasSlotContent(node) ? <span className="inline-flex items-center gap-2 opacity-disabled text-fg-disabled">{node}</span> : node
     const lineEndsInContent = !!description && hasSlotContent(descriptionLineEndContent)
+    // 第一行行尾的純文字(row-suffix.spec.md「行尾的純文字」那一條;0.1.0-beta.168 BL-754):字級 = 這一列說明的字級、字串 / 數字套弱化色;
+    // 掛在裝字的那一層(元素包 contents、不成盒),所以元素自帶的字級 / 顏色照它自己、圖示不變色。排進 ItemContent 的那一條由 ItemContent 自己包(同一份 descriptionTextClass)
+    const lineEndTextClass = descriptionTextClass(readingMode, sizeKey === 'lg' ? 'lg' : 'md')
+    const lineEndText = (node: React.ReactNode): React.ReactNode => {
+      if (!hasSlotContent(node)) return node
+      // 合成的行尾(DropdownMenuItem 把 `tag` 與 `badge` 合成 `<>{tag}{badge}</>`)逐一判:字串 / 數字那一段一樣是純文字、一樣弱化,
+      // 元素那一段照它自己 —— 不因外面包了一層 fragment 就整段當成元素(0.1.0-beta.168 row 包核對必修 ①)
+      if (React.isValidElement<{ children?: React.ReactNode }>(node) && node.type === React.Fragment) {
+        return React.Children.toArray(node.props.children).map((part, index) => <React.Fragment key={index}>{lineEndText(part)}</React.Fragment>)
+      }
+      const plain = typeof node === 'string' || typeof node === 'number'
+      // 停用的列不套弱化色:照列的停用字色(M24 停用 > 弱化;修前 `tag` 繼承列根的 text-fg-disabled,停用那一態不因本條改變)
+      return <span {...{ [LINE_END_TEXT_ATTR]: '' }} className={cn(plain ? !disabled && 'text-fg-muted' : 'contents', lineEndTextClass)}>{node}</span>
+    }
 
     // 列尾盒裡有 > 24px 的東西(欄位高的下拉等)+ 說明 → 列尾也對兩行字中間,不論前綴(row-suffix.spec.md「列尾對哪裡」;BL-449)
     const rowEndRef = React.useRef<HTMLDivElement | null>(null)
@@ -502,7 +521,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
             )}
             style={rowEndSuffixStyle(MENU_ITEM_PX)}
           >
-            {!lineEndsInContent && tag}
+            {!lineEndsInContent && lineEndText(tag)}
             {endContent}
             {switchIndicator && switchNode}
           </div>

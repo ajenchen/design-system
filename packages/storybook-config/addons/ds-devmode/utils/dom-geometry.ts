@@ -1,69 +1,86 @@
 import type { InspectPayload } from '../constants'
 
-const pxFromStyle = (s: string) => {
-  const n = parseFloat(s)
-  return Number.isFinite(n) ? n : 0
+const px = (value: string) => Number.parseFloat(value) || 0
+type Edges = InspectPayload['padding']
+
+function inset(rect: DOMRect, edges: Edges) {
+  return new DOMRect(
+    rect.left + edges.left,
+    rect.top + edges.top,
+    Math.max(0, rect.width - edges.left - edges.right),
+    Math.max(0, rect.height - edges.top - edges.bottom),
+  )
+}
+
+// clientLeft / clientTop 包含同一側捲軸。offset、client 皆為整數，
+// 差值只用於取捲軸厚度，不可拿來取代含小數的 DOMRect。
+function scrollbarInsets(el: Element, border: Edges): Edges {
+  const start = { top: 0, left: 0, bottom: 0, right: 0 }
+  if (!(el instanceof HTMLElement) || el === document.documentElement) return start
+  if (el.clientWidth === 0 && el.clientHeight === 0 && getComputedStyle(el).display === 'inline') return start
+
+  const horizontal = Math.max(0, el.offsetWidth - el.clientWidth - Math.round(border.left + border.right))
+  const vertical = Math.max(0, el.offsetHeight - el.clientHeight - Math.round(border.top + border.bottom))
+  const left = Math.min(horizontal, Math.max(0, el.clientLeft - Math.round(border.left)))
+  const top = Math.min(vertical, Math.max(0, el.clientTop - Math.round(border.top)))
+  return { top, right: horizontal - left, bottom: vertical - top, left }
+}
+
+// 畫布與面板共用同一份幾何資訊。padding 斜紋從邊框內側開始，
+// 量父層距離時再扣內距。結果會包含 flex/grid 對齊或定位的影響，並非 CSS margin。
+export function measureBox(el: Element) {
+  const cs = getComputedStyle(el)
+  const rect = el.getBoundingClientRect()
+  const padding = {
+    top: px(cs.paddingTop), right: px(cs.paddingRight),
+    bottom: px(cs.paddingBottom), left: px(cs.paddingLeft),
+  }
+  const border = {
+    top: px(cs.borderTopWidth), right: px(cs.borderRightWidth),
+    bottom: px(cs.borderBottomWidth), left: px(cs.borderLeftWidth),
+  }
+  const gutter = scrollbarInsets(el, border)
+  const paddingBox = inset(rect, {
+    top: border.top + gutter.top, right: border.right + gutter.right,
+    bottom: border.bottom + gutter.bottom, left: border.left + gutter.left,
+  })
+  const contentBox = inset(paddingBox, padding)
+  return { rect, padding, border, paddingBox, contentBox }
+}
+
+export function measureParent(el: Element) {
+  let parent = el.parentElement
+  while (parent && getComputedStyle(parent).display === 'contents') parent = parent.parentElement
+  return parent ? measureBox(parent) : null
 }
 
 export function measureElement(el: Element): InspectPayload {
   const cs = getComputedStyle(el)
-  const r = el.getBoundingClientRect()
-  const parent = el.parentElement
-  const pr = parent ? parent.getBoundingClientRect() : null
-  const parentCs = parent ? getComputedStyle(parent) : null
-
-  const padding = {
-    top: pxFromStyle(cs.paddingTop),
-    right: pxFromStyle(cs.paddingRight),
-    bottom: pxFromStyle(cs.paddingBottom),
-    left: pxFromStyle(cs.paddingLeft),
-  }
-  const margin = {
-    top: pxFromStyle(cs.marginTop),
-    right: pxFromStyle(cs.marginRight),
-    bottom: pxFromStyle(cs.marginBottom),
-    left: pxFromStyle(cs.marginLeft),
-  }
-  const border = {
-    top: pxFromStyle(cs.borderTopWidth),
-    right: pxFromStyle(cs.borderRightWidth),
-    bottom: pxFromStyle(cs.borderBottomWidth),
-    left: pxFromStyle(cs.borderLeftWidth),
-  }
-  const position = {
-    type: cs.position,
-    top: cs.top,
-    right: cs.right,
-    bottom: cs.bottom,
-    left: cs.left,
-  }
-
-  // Distance to parent's CONTENT area(2026-04-25 v2 — Figma / Sketch / Zeplin idiom):
-  //   element.boundingRect.left - (parent.boundingRect.left + parent.border-left + parent.padding-left)
-  // 等同元件 CSS 的 margin-left / position-offset-left,redline tool 直接顯 CSS 實際值,
-  // 對齊產品定位「看見 CSS」。原 raw boundingRect(outer-to-outer)是視覺 gap,跟 CSS
-  // 屬性不直接對應,user 看了不知道怎麼複製。
-  const distancesToParent = pr && parentCs
-    ? {
-        top: Math.round(r.top - pr.top - pxFromStyle(parentCs.borderTopWidth) - pxFromStyle(parentCs.paddingTop)),
-        right: Math.round(pr.right - r.right - pxFromStyle(parentCs.borderRightWidth) - pxFromStyle(parentCs.paddingRight)),
-        bottom: Math.round(pr.bottom - r.bottom - pxFromStyle(parentCs.borderBottomWidth) - pxFromStyle(parentCs.paddingBottom)),
-        left: Math.round(r.left - pr.left - pxFromStyle(parentCs.borderLeftWidth) - pxFromStyle(parentCs.paddingLeft)),
-      }
-    : null
-
+  const { rect: r, padding, border, contentBox } = measureBox(el)
+  const parent = measureParent(el)
+  const pr = parent?.rect
+  const content = parent?.contentBox
   return {
     tag: el.tagName.toLowerCase(),
-    className: typeof el.className === 'string' ? el.className : (el as HTMLElement).getAttribute?.('class') ?? '',
-    id: el.id || '',
+    className: el.getAttribute('class') ?? '',
+    id: el.id,
     rect: { x: r.left, y: r.top, width: r.width, height: r.height },
+    contentRect: { width: contentBox.width, height: contentBox.height },
     parentRect: pr ? { x: pr.left, y: pr.top, width: pr.width, height: pr.height } : null,
-    distancesToParent,
+    distancesToParent: content ? {
+      top: r.top - content.top,
+      right: content.right - r.right,
+      bottom: content.bottom - r.bottom,
+      left: r.left - content.left,
+    } : null,
     padding,
-    margin,
+    margin: {
+      top: px(cs.marginTop), right: px(cs.marginRight),
+      bottom: px(cs.marginBottom), left: px(cs.marginLeft),
+    },
     border,
-    position,
-    computed: {}, // filled in Stage 2
-    tokenUsage: [], // filled in Stage 2
+    position: { type: cs.position, top: cs.top, right: cs.right, bottom: cs.bottom, left: cs.left },
+    computed: {},
+    tokenUsage: [],
   }
 }

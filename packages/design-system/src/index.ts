@@ -380,6 +380,7 @@ export {
   FieldLabel,
   FieldLabelAction,
   fieldChromeVariants,
+  useFieldFillHeight,
   useFieldState,
   useFormValidation,
 } from './components/Field/index'
@@ -766,6 +767,7 @@ export type {
   TruncatedTextProps,
 } from './patterns/element-anatomy/index'
 export {
+  CHROME_HEADER_AVATAR_PX,
   ChromeHeader,
   HEADER_TABS_SLOT_WRAPPER_CLASS,
 } from './patterns/header-canonical/index'
@@ -863,10 +865,12 @@ export type {
 //   - lib/composite-field-focus.ts:useOwnTreeEvents(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/i18n/i18n-context.tsx:resolveI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/i18n/i18n-context.tsx:useI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - patterns/element-anatomy:LINE_END_TEXT_ATTR
 //   - patterns/element-anatomy:REVEAL_WHILE_POPUP_OPEN
 //   - patterns/element-anatomy:ROW_END_BLOCK_WHEN_DESCRIBED
 //   - patterns/element-anatomy:RowAvatarScope
 //   - patterns/element-anatomy:RowSizeProvider
+//   - patterns/element-anatomy:descriptionTextClass
 //   - patterns/element-anatomy:hoverRevealSelfClassName
 //   - patterns/element-anatomy:inlineActionList
 //   - patterns/element-anatomy:prefixBlockAlign
@@ -874,6 +878,7 @@ export type {
 //   - patterns/element-anatomy:useRowAvatarScope
 //   - patterns/element-anatomy:useRowEndTall
 //   - patterns/header-canonical:ChromeHeaderDefaultRoleContext
+//   - patterns/header-canonical:HeaderSizeRegion
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_COVER_PLACEMENT(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_POINTER_OFFSET(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_PREFERRED_PLACEMENT(subpath 仍有)

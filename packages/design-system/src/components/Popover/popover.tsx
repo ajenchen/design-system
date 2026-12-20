@@ -267,7 +267,7 @@ function useElementAnchorHandOff<T>(ref: (node: T | null) => void, enabled: bool
     if (enabled) setRound((n) => n + 1)
   }, [enabled])
   // round 只用來換 callback 的身分(換了 React 才拔掉再接上這個 ref);內容與 ref 相同
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 2026-12-20 複查:round 只用來換 callback 的身分(上一行),不是讀到的值,理由成立
   return React.useCallback((node: T | null) => ref(node), [ref, round])
 }
 
@@ -516,7 +516,7 @@ const PopoverContent = React.forwardRef<
           onEscapeKeyDown={withOverlayEscape(onEscapeKeyDown, () => contentRef.current)}
         >
           {/* 欄位類選單的 align 規則只管這一層,不往浮層裡面的浮層傳(lib/overlay-placement.ts FieldMenuAlignScope);
-              外面 PopoverBody / PopoverFooter 給的預設尺寸也不往這一層傳(從 Popover 內文打開的另一個 Popover / 下拉用它自己的規格;field-context.ts FieldSurfaceSizeBoundary) */}
+              外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸也不往這一層傳(從 Popover 內文打開的另一個 Popover / 下拉用它自己的規格;field-context.ts FieldSurfaceSizeBoundary) */}
           <FieldMenuAlignContext.Provider value={false}><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></FieldMenuAlignContext.Provider>
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>

@@ -1,5 +1,10 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { FieldSurfaceSizeProvider } from '@/design-system/components/Field/field-context'
+import type { FieldSize } from '@/design-system/components/Field/field-context'
+
+// 外框標頭頭像尺寸(header-canonical.spec.md「4.5 Chrome header avatar SSOT」;BL-028):跟 ChromeHeader 同一個出口對外匯出,產品讀這個名字、不寫字面值 24
+export { CHROME_HEADER_AVATAR_PX } from './chrome-header-avatar'
 
 /**
  * Header 家族 tabsSlot wrapper className(W2 SSOT,header-canonical.spec.md Rule W2)。
@@ -114,6 +119,19 @@ export interface ChromeHeaderProps
  */
 export const ChromeHeaderDefaultRoleContext = React.createContext<'none' | undefined>(undefined)
 
+const HEADER_REGION_SIZE: FieldSize = 'sm'
+/**
+ * @internal 標頭區域給沒寫 size 的欄位控件與按鈕的預設尺寸 = sm(header-canonical.spec.md「4. Dismiss icon button」:header 內所有 field-height 控件一律 sm;
+ * 2026-12-20 BL-689)。兩個家族的根(本檔 ChromeHeader、overlay-surface.tsx SurfaceHeader)共用這一個,SidebarHeader / DialogHeader / DialogPaneHeader /
+ * SheetHeader / PopoverHeader / AgentPanelHeader 都經它們拿到,各元件不另給。機制與其他區域同一份
+ *(field-context.ts FieldSurfaceSizeProvider kind="region";區域清單與解析順序只住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」):
+ * 明寫的 size 照樣優先,從標頭打開的浮層不繼承(各浮層內容根的 FieldSurfaceSizeBoundary)。Tabs 不讀這一層(自己的 size,header-canonical.spec.md 同段的例外)。
+ * 只給 DS 內部的兩個標頭根用,不進 npm front door(同 ChromeHeaderDefaultRoleContext)。
+ */
+export function HeaderSizeRegion({ children }: { children?: React.ReactNode }): React.ReactElement {
+  return <FieldSurfaceSizeProvider size={HEADER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>
+}
+
 /** 把元素交給一個 ref(物件或函式;LinkInput setRef idiom,link-input.tsx#setRef) */
 function assignRef<T>(ref: React.Ref<T> | undefined, el: T | null) {
   if (typeof ref === 'function') ref(el)
@@ -138,7 +156,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
     // 的 consumer drift)。 對應 header-canonical.spec.md「7. Element contract」段。
     if (tabsSlot != null) {
       return (
-        <header
+        <HeaderSizeRegion><header
           ref={ref}
           role={role}
           data-slot="chrome-header"
@@ -167,7 +185,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
           <div className={HEADER_TABS_SLOT_WRAPPER_CLASS}>
             {tabsSlot}
           </div>
-        </header>
+        </header></HeaderSizeRegion>
       )
     }
 
@@ -177,7 +195,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
     // 透過 sidebar-width-icon 幾何自然居中,跟 sidebar 收合 icon center x 對齊)。
     if (leadingRail != null) {
       return (
-        <header
+        <HeaderSizeRegion><header
           ref={ref}
           role={role}
           data-slot="chrome-header"
@@ -204,13 +222,13 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
           <div ref={contentRowRef as React.Ref<HTMLDivElement>} className="flex flex-1 items-center gap-2 min-w-0 px-[var(--layout-space-loose)]">
             {children}
           </div>
-        </header>
+        </header></HeaderSizeRegion>
       )
     }
 
     // Single-row(預設):沒有 tabsSlot = 沒有 tabs,header 自畫 border-b(W1)
     return (
-      <header
+      <HeaderSizeRegion><header
         ref={singleRowRef}
         role={role}
         data-slot="chrome-header"
@@ -227,7 +245,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
         {...props}
       >
         {children}
-      </header>
+      </header></HeaderSizeRegion>
     )
   },
 )

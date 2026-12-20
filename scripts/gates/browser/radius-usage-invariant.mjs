@@ -20,7 +20,7 @@
  *   頁首高那一列不量頁面裡有框區塊(四邊框或 --elevation-100、四角圓、不浮起來)第一個子項的 <header>(radius.spec.md「不浮起來的容器」)
  * @gate-contract
  *   保證: 建置好的 Storybook 裡,每一則 story 都照 UI 幾何對照表(packages/design-system/tools/ui-geometry/contract.json;產生器
- *         scripts/generators/ui-geometry-contract.mjs 從規格原句與 componentMeta 產生,本檔先驗它沒漂移)量;其中圓角那一列 ——
+ *         scripts/tools/ui-geometry-contract.mjs 從規格原句與 componentMeta 產生,本檔先驗它沒漂移)量;其中圓角那一列 ——
  *         每一個有圓角的元素,圓角都照 radius.spec.md「四檔」表的用途選 ——
  *         規則只讀那張表的「值 / 機器判定」兩欄(scripts/lib/token-allow-sets.mjs parseRadiusScale,經產生器抄進對照表),判定只住
  *         packages/design-system/tools/ui-geometry/index.mjs judgeRadius / judgeUiGeometry。量的是計算後的像素(getComputedStyle + getBoundingClientRect),
@@ -58,7 +58,7 @@ import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-
 import { MAX_INSTRUMENT_FAILURES } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { entryMatch, judgeRadius } from '../../lib/radius-usage.mjs'
 import { UI_GEOMETRY_PROBE, judgeUiGeometry, loadUiGeometryContract } from '../../../packages/design-system/tools/ui-geometry/index.mjs'
-import { contractDrift } from '../../generators/ui-geometry-contract.mjs'
+import { contractDrift } from '../../tools/ui-geometry-contract.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')

@@ -50,7 +50,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, playwrightExecutableRelativePaths, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
-import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift } from '../generators/ui-geometry-contract.mjs'
+import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift } from '../tools/ui-geometry-contract.mjs'
 import { UI_GEOMETRY_PROBE, describeUiGeometryViolation, judgeCompressibleGap, judgeUiGeometry, loadUiGeometryContract, validateUiGeometryContract } from '../../packages/design-system/tools/ui-geometry/index.mjs'
 import {
   A11Y_DEBT_BASELINE_PATH,
@@ -987,11 +987,42 @@ async function runUiGeometryBrowserProbe() {
     write('var(--chrome-header-height)')
     const restored = runFixture(appsDir)
     assert.equal(restored.status, 0, `還原 → 綠\nstdout:\n${restored.stdout}\nstderr:\n${restored.stderr}`)
+    // BL-740:主內容區最上面用 <div> 手刻的頁首(沒有任何 DS 記號)也量 —— 48 綠 / 56 紅並指名;包一層頁面外框也認得;
+    // 對照組:主內容區第一列是列表的一列(橫排帶底線、56px、沒有標題)→ 不量(0 個),不誤擋
+    const writeDiv = (body) => writeFileSync(join(appsDir, 'roadmap', 'dist', 'index.html'), GEOMETRY_PAGE_MAIN(body))
+    writeDiv(DIV_HEADER('var(--chrome-header-height)'))
+    const divClean = runFixture(appsDir)
+    assert.equal(divClean.status, 0, `<div> 頁首 = token → 綠\nstdout:\n${divClean.stdout}\nstderr:\n${divClean.stderr}`)
+    assert.match(divClean.stdout, /chrome-header-height 1440px 1 \/ 1024px 1/, '量到 <div> 頁首(不是 0 個 = 沒量到)')
+    writeDiv(DIV_HEADER('56px'))
+    const divRed = runFixture(appsDir)
+    assert.equal(divRed.status, 1, `<div> 頁首 56px → 紅\nstdout:\n${divRed.stdout}\nstderr:\n${divRed.stderr}`)
+    assert.match(`${divRed.stdout}${divRed.stderr}`, /roadmap › ui-geometry-chrome-header-height:2 node\(s\), not recorded/)
+    assert.match(divRed.stdout, /量到 56px,應為 48px\(--chrome-header-height\)/)
+    writeDiv(`<div class="page">${DIV_HEADER('56px')}</div>`)
+    const wrappedRed = runFixture(appsDir)
+    assert.equal(wrappedRed.status, 1, `頁面外框裡的 <div> 頁首 56px → 紅\nstdout:\n${wrappedRed.stdout}\nstderr:\n${wrappedRed.stderr}`)
+    assert.match(wrappedRed.stdout, /量到 56px,應為 48px\(--chrome-header-height\)/)
+    writeDiv('<div class="bar"><span>Billing migration</span><span>August</span></div><div class="bar"><span>SSO rollout</span><span>September</span></div>')
+    const listRow = runFixture(appsDir)
+    assert.equal(listRow.status, 0, `列表第一列(沒有標題)→ 不量、綠\nstdout:\n${listRow.stdout}\nstderr:\n${listRow.stderr}`)
+    assert.match(listRow.stdout, /chrome-header-height 1440px 0 \/ 1024px 0/, '列表的一列不算頁首(0 個)')
   } finally {
     rmSync(fixtureRoot, { recursive: true, force: true })
   }
-  console.log('✅ consumer UI geometry in a real browser:header = token green / 56px red naming ui-geometry-chrome-header-height / restored green')
+  console.log('✅ consumer UI geometry in a real browser:header = token green / 56px red naming ui-geometry-chrome-header-height / restored green;<div> page header at the top of #app-shell-main 48 green / 56 red (also inside a page wrapper) / list row without a heading not measured')
 }
+
+// BL-740 用:AppShell 主內容區(#app-shell-main)裡放產品自己的內容;頁首是 <div>、沒有任何 DS 記號
+const GEOMETRY_PAGE_MAIN = (body) => {
+  const page = GEOMETRY_PAGE('var(--chrome-header-height)')
+    .replace('<body><header data-slot="chrome-header"><h1>Q3 roadmap</h1></header><main><p>Billing migration ships in August.</p></main></body>',
+    `<body><div data-app-shell-main-column=""><main id="app-shell-main">${body}<p>Billing migration ships in August.</p></main></div></body>`)
+    .replace('</style>', '  .bar { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid #d0d7de; box-sizing: border-box; height: 56px; }\n  </style>')
+  assert.ok(page.includes('id="app-shell-main"') && page.includes('.bar {'), '夾具頁的替換沒成功(GEOMETRY_PAGE 改了,這裡要跟著改)')
+  return page
+}
+const DIV_HEADER = (height) => `<div class="bar" style="height: ${height}"><h1>Q3 roadmap</h1><button type="button">Share</button></div>`
 
 /**
  * 對照頁的真瀏覽器兩面(BL-738;只在完整 meta-test 跑,不在 --decision-table):拿 setup 裝的 chromium-headless-shell 當「這台的瀏覽器」,
@@ -1085,7 +1116,7 @@ async function runDeclaredRestrictedDecisionTable() {
 
 async function runUiGeometryDecisionTable() {
   // ── 對照表:與規格 / componentMeta 重新產生的逐位元組相同(產生器 --check 同一支)+ 產生器兩面 ──
-  assert.equal(contractDrift(), null, 'packages/design-system/tools/ui-geometry/contract.json 跟規格重新產生的不一樣 —— 跑 node scripts/generators/ui-geometry-contract.mjs')
+  assert.equal(contractDrift(), null, 'packages/design-system/tools/ui-geometry/contract.json 跟規格重新產生的不一樣 —— 跑 node scripts/tools/ui-geometry-contract.mjs')
   const header = UI_GEOMETRY_SOURCES.find((source) => source.id === 'chrome-header-height')
   const originalQuote = header.quote
   header.quote = `${originalQuote}(規格沒有這句)`
@@ -1095,6 +1126,13 @@ async function runUiGeometryDecisionTable() {
   header.targets[0].marker.text = 'data-slot="chrome-header-renamed"'
   assert.throws(() => buildUiGeometryContract(), /選擇器靠的記號 data-slot="chrome-header-renamed" 不在 .*chrome-header\.tsx/, '元件拿掉 DOM 記號 → 產生器指名紅')
   header.targets[0].marker.text = originalMarker
+  // BL-740 那一個選擇器靠 AppShell 主內容區的 id(跳到主要內容的目標):AppShell 改名或拿掉 → 產生器指名紅
+  const mainTarget = header.targets.find((target) => target.select.includes('#app-shell-main'))
+  assert.ok(mainTarget?.bar === true, '主內容區 <div> 頁首那一個選擇器在、而且只收橫排帶底線的(bar)')
+  const originalMainMarker = mainTarget.marker.text
+  mainTarget.marker.text = 'id="app-shell-main-renamed"'
+  assert.throws(() => buildUiGeometryContract(), /選擇器靠的記號 id="app-shell-main-renamed" 不在 .*app-shell\.tsx/, 'AppShell 拿掉主內容區 id → 產生器指名紅')
+  mainTarget.marker.text = originalMainMarker
   assert.equal(contractDrift(), null, '還原後綠')
   const sidebar = buildUiGeometryContract().rules.find((rule) => rule.id === 'sidebar-row-height')
   assert.deepEqual(sidebar.tiers.map((tier) => tier.size), ['sm', 'md', 'lg'], '側欄列的尺寸檔來自 sidebarMeta.sizes')

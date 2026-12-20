@@ -16,6 +16,7 @@ import { Tag } from '@/design-system/components/Tag/tag'
 import type { AvatarData } from '@/design-system/components/Avatar/avatar'
 import { samplePersonCard, demoPersonPhoto, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 /** Person avatar hover canonical helper — avatar.spec.md DS-wide rule:
  *  profile-card.spec.md 重要資訊 canonical(status / statusMessage / fields 皆必含)
@@ -185,6 +186,9 @@ const READING_SPECS: Record<SizeKey, TypoSpec> = {
 // 規則外框 = 共用教學頁元件(2026-10-20 T8:原本本檔自抄 H3 / Desc 與 span 小標的教學框;規則之間 loose × 2、
 // 規則標題 h3 text-h6 半粗體、說明 text-caption,由 tutorial-page.tsx 擁有)。規則的內容是一段示範 / 表格,子節點照順序以 tight 排。
 const TutorialRule = createTutorialRule()
+// 本頁的表格欄一律不換行(Th / Td 的 whitespace-nowrap),放不放得下要看內容區多寬(範例頁與說明頁不同寬)。每張表都包在
+// ScrollArea 裡、加一條橫向捲軸:停點由 ScrollArea 量 —— 捲得動才是 Tab 停點,放得下時不掛 tabindex(scroll-area.spec.md「A11y 預設」
+// 鍵盤捲動;BL-656)。不寫死 tabIndex:寫死只在量到的那個寬度成立(修前「實戰情境對照」在說明頁溢出卻沒有停點、決策樹放得下仍多一站)
 const Th = ({ children }: { children: React.ReactNode }) => (
   // @layout-space-magic-ok: 規格表 / 屬性列量測工具(Th / Td / TkVal / PropRow)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
   <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
@@ -1058,7 +1062,7 @@ export const AlignmentThreshold = {
         paragraph={false}
         title="對齊規則總覽"
       >
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse text-caption">
             <thead><tr><Th>對象</Th><Th>條件</Th><Th>對齊容器</Th><Th>對齊目標</Th></tr></thead>
             <tbody>
@@ -1100,7 +1104,8 @@ export const AlignmentThreshold = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
         <p className="text-caption text-fg-muted max-w-[720px]">
           ※ 對齊由 DS 固定,產品只選位置與內容。大 prefix + 說明的列,行尾和列尾的基準不同,不同時出現。
         </p>
@@ -1179,7 +1184,7 @@ export const ReadingModes = {
         paragraph={false}
         title="Typography Token 對照表"
       >
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse text-caption">
             <thead>
               <tr>
@@ -1208,7 +1213,8 @@ export const ReadingModes = {
               })}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </TutorialRule>
     </TutorialPage>
   ),
@@ -1231,7 +1237,7 @@ export const IconColorsAndPresets = {
         paragraph={false}
         title="色彩判斷規則"
       >
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse text-caption">
             <thead><tr><Th>判斷</Th><Th>顏色</Th><Th>範例</Th></tr></thead>
             <tbody>
@@ -1287,7 +1293,8 @@ export const IconColorsAndPresets = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </TutorialRule>
       {/* Visual reference — live examples */}
       <TutorialRule
@@ -1354,7 +1361,7 @@ export const IconColorsAndPresets = {
         note="每個元件自訂間距，但結構和對齊規則不變"
       >
 
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse text-caption">
             <thead>
               <tr>
@@ -1382,7 +1389,8 @@ export const IconColorsAndPresets = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </TutorialRule>
       {/* Live consumer examples */}
       <TutorialRule
@@ -1502,8 +1510,9 @@ export const IconActionPrimitiveDecision = {
         paragraph={false}
         title="決策樹"
       >
-        {/* 表格欄不換行,Q3 那列的例外說明讓表寬超過內容區(CI 的 1440 視窗、本機 1280 視窗都會捲),捲得動的區域要鍵盤到得了(axe scrollable-region-focusable;寫法照 steps.spec.md「StepContent 內的 consumer-owned scroll region」:tabIndex 0 + region + 名稱;四周淨空 ≥ 4px,框用全域外描邊,focus-canonical.md「問題二」) */}
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="圖示動作 3 步決策樹(可橫向捲動)">
+        {/* Q3 那列的例外說明最長,這張表捲不捲得動看內容區多寬(說明頁比範例頁窄)。停點與焦點框交給 ScrollArea(捲得動才是停點、框照 scroll-area.spec.md「A11y 預設」;見 Th / Td 上方說明);
+            這裡另給具名區域(role="region" + 名稱,掛在 ScrollArea 根層 —— 根層包住真正捲動的 Viewport,讀屏進到停點時報得出是哪一張表) */}
+        <ScrollArea role="region" aria-label="圖示動作 3 步決策樹(可橫向捲動)">
           <table className="border-collapse text-caption">
             <thead>
               <tr>
@@ -1541,7 +1550,8 @@ export const IconActionPrimitiveDecision = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
         <p className="text-caption text-fg-muted max-w-[720px]">
           <strong>核心原則:Row dedicated action 永遠 &le; 24px cap</strong>,不隨 row tier 放大——超過 24 的 action
           會搶 content 視覺焦點,違反「資料 &gt; 行動」的視覺階層。
@@ -1552,7 +1562,7 @@ export const IconActionPrimitiveDecision = {
         paragraph={false}
         title="實戰情境對照"
       >
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse text-caption">
             <thead>
               <tr>
@@ -1575,7 +1585,8 @@ export const IconActionPrimitiveDecision = {
               <tr><Td><strong>Popover / Coachmark close</strong></Td><Td>Action group region</Td><Td mono>Button sm iconOnly dismiss</Td><Td>同 Dialog / Sheet(overlay header)</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </TutorialRule>
       {/* Dismiss X canonical */}
       <TutorialRule
@@ -1583,7 +1594,7 @@ export const IconActionPrimitiveDecision = {
         title="Dismiss 嚴格定義 — X close only"
         note={<><code className="font-mono">dismiss</code> prop 僅屬 <strong>X(close)</strong>icon—— 「關閉 surface / 忽略訊息」的語意。Trash / Delete / Clear / Remove 都<strong>不算 dismiss</strong>, 即使視覺上也是 icon-only button,callback 用 <code className="font-mono">onDelete</code> / <code className="font-mono">onRemove</code> / <code className="font-mono">onClear</code>。</>}
       >
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse text-caption">
             <thead>
               <tr>
@@ -1600,7 +1611,8 @@ export const IconActionPrimitiveDecision = {
               <tr><Td>Remove(從集合移除)</Td><Td mono>X / Trash2</Td><Td mono>onRemove</Td><Td>依 Q2/Q3 決策</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </TutorialRule>
       {/* Live case: Alert chrome corner action group */}
       <TutorialRule
@@ -1894,6 +1906,15 @@ export const MenuItemRowEndProbe = {
     <MenuFrame width={360}>
       <MenuItem role="presentation" size="md" startIcon={Bell} description="提及你與指派給你的" descriptionLineEndContent={<Badge count={5} variant="critical" aria-label="5 則未讀" />} endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
         收件匣
+      </MenuItem>
+    </MenuFrame>
+    {/* 純文字的 `tag`(BL-754):字級同這一列的說明(快速找 12)、弱化色;有說明 / 沒有說明各一列(行尾字級段量) */}
+    <MenuFrame width={360}>
+      <MenuItem role="presentation" size="md" startIcon={Hash} description="產品設計組的日常討論" tag="9 人">
+        design-team
+      </MenuItem>
+      <MenuItem role="presentation" size="md" startIcon={Hash} tag="24 人">
+        general
       </MenuItem>
     </MenuFrame>
     </div>

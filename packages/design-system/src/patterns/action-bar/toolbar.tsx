@@ -23,7 +23,7 @@
  *
  * ── 為什麼是獨立元件、不是 ChromeHeader 的一個 prop(M18 / M21 三題,交件報告有全文)──
  * (1) ChromeHeader 加 prop 做不到:工具列也坐在標題列以外的地方(富文字編輯器的工具列、批次操作列、表格工具列的右半),
- *     ChromeHeader 只負責頁首那一列的排版(header-canonical.spec.md:295「ChromeHeader 仍只負責 slot 排版、不自己收合」);
+ *     ChromeHeader 只負責頁首那一列的排版(header-canonical.spec.md:296「ChromeHeader 仍只負責 slot 排版、不自己收合」);
  * (2) 世界級都把工具列做成獨立元件:Fluent UI 的 react-toolbar 套件 `role: 'toolbar'`
  *     (https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-toolbar/library/src/components/Toolbar/useToolbar.ts)、
  *     Radix Toolbar(https://www.radix-ui.com/primitives/docs/components/toolbar)、
@@ -59,12 +59,12 @@ import { ToolbarRadiosContext, useToolbarKeyboard } from '@/design-system/lib/to
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
 // ── i18n ──
-// code-quality-allow: dead-export — public API(consumer i18n override,同 BulkActionBarLabels)
+// code-quality-allow: dead-export — public API(consumer i18n override,同 BulkActionBarLabels);2026-12-20 複查:src/index.ts 仍匯出 ToolbarLabels,理由成立
 export interface ToolbarLabels {
   /** 末端「⋯」的讀屏名稱(預設「更多操作」,同 Calendar `labels.toolbarMore`) */
   more: string
 }
-// code-quality-allow: dead-export — public API(consumer spread + override)
+// code-quality-allow: dead-export — public API(consumer spread + override);2026-12-20 複查:src/index.ts 仍匯出 TOOLBAR_DEFAULT_LABELS,理由成立
 export const TOOLBAR_DEFAULT_LABELS: ToolbarLabels = { more: '更多操作' }
 
 /** 末端溢出用的群組(= useOverflowCollapse 不帶參數的預設群組) */

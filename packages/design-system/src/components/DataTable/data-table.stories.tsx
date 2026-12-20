@@ -39,6 +39,7 @@ import { Slider } from '@/design-system/components/Slider/slider'
 import { UNFREEZE_MIN_SCROLL_AREA_PX } from './lib/pinned-fit'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
+import { Toolbar, ToolbarOverflowMenu } from '@/design-system/patterns/action-bar/toolbar'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 // Issue 3 cleanup(2026-05-10):ScrollArea / ButtonDivider / ItemPrefix / ItemLabel /
 // ItemInlineActionButton / ROW_PADDING_BY_SIZE / cn / DnD / dragSourceStyle imports retired —
@@ -254,17 +255,10 @@ function useProductRowActions(initial: Product[]) {
   return { rows, setRows, editButton, deleteButton, moreMenu, dialogs }
 }
 
-/** 工具列「⋯ 更多」:真的打開選單(匯出 CSV → 跳通知) */
-function ToolbarMoreMenu({ exportCount }: { exportCount: number }) {
+/** 工具列末端「⋯」裡的固定項目:真的會動(匯出 CSV → 跳通知)。「⋯」本身由 `ToolbarOverflowMenu` 畫(末端溢出,action-bar.spec.md 第六節;BL-633) */
+function ToolbarExportItem({ exportCount }: { exportCount: number }) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem startIcon={Download} onClick={() => toast({ title: `已開始匯出 ${exportCount} 筆資料(CSV)` })}>匯出 CSV</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <DropdownMenuItem startIcon={Download} onClick={() => toast({ title: `已開始匯出 ${exportCount} 筆資料(CSV)` })}>匯出 CSV</DropdownMenuItem>
   )
 }
 
@@ -894,7 +888,7 @@ export const EmptyState: Story = {
 export const Loading: Story = {
   name: '載入中',
   render: function LoadingStory() {
-    // @overlay-open-skip: 這一則講的是載入中的版面(⋮ 欄在載入前後都在);列操作選單本身不是這則的主題,選單打開的畫面由列操作那幾則範例涵蓋
+    // @overlay-open-skip: 這一則講的是載入中的版面(⋮ 欄在載入前後都在);列操作選單本身不是這則的主題,選單打開的畫面由列操作那幾則範例涵蓋;2026-12-20 複查:這一則仍是「載入中」,理由成立
     const moreMenu = (row: OrderRow) => (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -2494,66 +2488,74 @@ export const WithBulkActions: Story = {
             />
           }
         >
-          {/* L3 Filter:global panel(ClickUp / Airtable / Notion 派 — flat conditions MVP)
-              pressed prop:套用條件後 trigger 維持 active 視覺(toggle pressed,Button 設計準則) */}
-          <Popover open={filterOpen} onOpenChange={setFilterOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={isFilterTreeActive(filterTree)} />
-            </PopoverTrigger>
-            <PopoverContent align="end" width="hug" className="p-0">
-              <DataTableFilterPanel
-                columns={baseColumns}
-                value={filterTree}
-                onChange={setFilterTree}
-                prefilledColumnId={filterPrefilledId}
-                onPrefillConsumed={() => setFilterPrefilledId(undefined)}
-                onClose={() => setFilterOpen(false)}
-              />
-            </PopoverContent>
-          </Popover>
-          {/* L3 Sort:global panel(Notion-style 多欄條件)
-              pressed prop:套用條件後 trigger 維持 active 視覺 */}
-          <Popover open={sortOpen} onOpenChange={setSortOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="text" size="sm" iconOnly startIcon={ArrowUpDown} aria-label="排序" pressed={sorting.length > 0} />
-            </PopoverTrigger>
-            <PopoverContent align="end" width="hug" className="p-0">
-              {/* 這個後台沒有存預設排序 → 不傳 defaultSorting(標題列不出現「恢復預設」);「清除全部」在加排序那一排最右(clearable 預設開) */}
-              <DataTableSortManager
-                columns={baseColumns}
-                sorting={sorting}
-                onSortingChange={setSorting}
-                onClose={() => setSortOpen(false)}
-              />
-            </PopoverContent>
-          </Popover>
-          {/* L3 column visibility:Popover panel(對齊 Notion / Airtable column-settings panel)
-              標題 / search input / column list with Checkbox / Show all
-              drag-reorder 留 A.4(跟 column reorder 一起做)*/}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="text" size="sm" iconOnly startIcon={Eye} aria-label="欄位顯示" />
-            </PopoverTrigger>
-            <PopoverContent align="end" className="p-0">
-              {/* Issue 3(2026-05-10):從 inline 149-line panel 改用 SSOT primitive
-                  `<DataTableColumnVisibilityPanel>`(搜尋 + DnD reorder 是固定零件、恆在;恢復預設給 defaultVisibility 才有;
-                  columnOrder / onColumnOrderChange 必填)。SKU 永遠鎖在第一位 = `lockedIds=['sku']`。 */}
-              <DataTableColumnVisibilityPanel
-                columns={baseColumns.map((c) => ({
-                  id: ((c as any).accessorKey ?? (c as any).id) as string,
-                  label: typeof (c as any).header === 'string' ? (c as any).header : ((c as any).accessorKey ?? (c as any).id),
-                }))}
-                visibility={columnVisibility}
-                onVisibilityChange={setColumnVisibility}
-                columnOrder={columnOrder}
-                onColumnOrderChange={setColumnOrder}
-                lockedIds={['sku']}
-                defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE}
-              />
-            </PopoverContent>
-          </Popover>
-          <Button variant="primary" size="sm" startIcon={Plus} onClick={() => setCreating(true)}>新增商品</Button>
-          <ToolbarMoreMenu exportCount={filteredData.length} />
+          {/* 操作群 = Toolbar(patterns/action-bar/toolbar.tsx;BL-633):整條一個 Tab 停點、← → / Home / End 在裡面走
+              (ds-canonical/references/keyboard-model-canonical.md「工具列:整條一站 + ← →」),末端「⋯」= ToolbarOverflowMenu。
+              這一列沒有會收的項目(ToolbarItem):篩選 / 排序 / 欄位顯示是只有圖示的工具、主按鈕保留字(action-bar.spec.md 第七節「末端溢出的操作列」第 2、3 條),
+              空間不夠時只有搜尋框縮到下限(同節「搜尋框 / 標題」表「空間連下限都放不下」)。 */}
+          <Toolbar aria-label="商品操作">
+            {/* L3 Filter:global panel(ClickUp / Airtable / Notion 派 — flat conditions MVP)
+                pressed prop:套用條件後 trigger 維持 active 視覺(toggle pressed,Button 設計準則) */}
+            <Popover open={filterOpen} onOpenChange={setFilterOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={isFilterTreeActive(filterTree)} />
+              </PopoverTrigger>
+              <PopoverContent align="end" width="hug" className="p-0">
+                <DataTableFilterPanel
+                  columns={baseColumns}
+                  value={filterTree}
+                  onChange={setFilterTree}
+                  prefilledColumnId={filterPrefilledId}
+                  onPrefillConsumed={() => setFilterPrefilledId(undefined)}
+                  onClose={() => setFilterOpen(false)}
+                />
+              </PopoverContent>
+            </Popover>
+            {/* L3 Sort:global panel(Notion-style 多欄條件)
+                pressed prop:套用條件後 trigger 維持 active 視覺 */}
+            <Popover open={sortOpen} onOpenChange={setSortOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="text" size="sm" iconOnly startIcon={ArrowUpDown} aria-label="排序" pressed={sorting.length > 0} />
+              </PopoverTrigger>
+              <PopoverContent align="end" width="hug" className="p-0">
+                {/* 這個後台沒有存預設排序 → 不傳 defaultSorting(標題列不出現「恢復預設」);「清除全部」在加排序那一排最右(clearable 預設開) */}
+                <DataTableSortManager
+                  columns={baseColumns}
+                  sorting={sorting}
+                  onSortingChange={setSorting}
+                  onClose={() => setSortOpen(false)}
+                />
+              </PopoverContent>
+            </Popover>
+            {/* L3 column visibility:Popover panel(對齊 Notion / Airtable column-settings panel)
+                標題 / search input / column list with Checkbox / Show all
+                drag-reorder 留 A.4(跟 column reorder 一起做)*/}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="text" size="sm" iconOnly startIcon={Eye} aria-label="欄位顯示" />
+              </PopoverTrigger>
+              <PopoverContent align="end" className="p-0">
+                {/* Issue 3(2026-05-10):從 inline 149-line panel 改用 SSOT primitive
+                    `<DataTableColumnVisibilityPanel>`(搜尋 + DnD reorder 是固定零件、恆在;恢復預設給 defaultVisibility 才有;
+                    columnOrder / onColumnOrderChange 必填)。SKU 永遠鎖在第一位 = `lockedIds=['sku']`。 */}
+                <DataTableColumnVisibilityPanel
+                  columns={baseColumns.map((c) => ({
+                    id: ((c as any).accessorKey ?? (c as any).id) as string,
+                    label: typeof (c as any).header === 'string' ? (c as any).header : ((c as any).accessorKey ?? (c as any).id),
+                  }))}
+                  visibility={columnVisibility}
+                  onVisibilityChange={setColumnVisibility}
+                  columnOrder={columnOrder}
+                  onColumnOrderChange={setColumnOrder}
+                  lockedIds={['sku']}
+                  defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE}
+                />
+              </PopoverContent>
+            </Popover>
+            <Button variant="primary" size="sm" startIcon={Plus} onClick={() => setCreating(true)}>新增商品</Button>
+            <ToolbarOverflowMenu>
+              <ToolbarExportItem exportCount={filteredData.length} />
+            </ToolbarOverflowMenu>
+          </Toolbar>
         </DataToolbar>
 
         {/* DataTable — bordered=true(height 約束 = 垂直滾動 trigger,per spec line 150)
@@ -3986,59 +3988,64 @@ export const RoadmapAllInOne: Story = {
             />
           }
         >
-          <Popover open={filterOpen} onOpenChange={setFilterOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={isFilterTreeActive(filterTree)} />
-            </PopoverTrigger>
-            <PopoverContent align="end" width="hug" className="p-0">
-              <DataTableFilterPanel
-                columns={columns}
-                value={filterTree}
-                onChange={setFilterTree}
-                onClose={() => setFilterOpen(false)}
-              />
-            </PopoverContent>
-          </Popover>
-          <Popover open={sortOpen} onOpenChange={setSortOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="text" size="sm" iconOnly startIcon={ArrowUpDown} aria-label="排序" pressed={sorting.length > 0} />
-            </PopoverTrigger>
-            <PopoverContent align="end" width="hug" className="p-0">
-              {/* 沒有存預設排序 → 不傳 defaultSorting;「清除全部」在加排序那一排最右 */}
-              <DataTableSortManager
-                columns={columns}
-                sorting={sorting}
-                onSortingChange={setSorting}
-                onClose={() => setSortOpen(false)}
-              />
-            </PopoverContent>
-          </Popover>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="text" size="sm" iconOnly startIcon={Eye} aria-label="欄位顯示" />
-            </PopoverTrigger>
-            <PopoverContent align="end" className="p-0">
-              {/* Issue 3(2026-05-10)+ F1 fix(2026-05-10):primitive
-                  `<DataTableColumnVisibilityPanel>` + columnOrder/onColumnOrderChange wired
-                  →  panel 內啟 drag handle(per user 抓:為什麼還會有偏移?為什麼沒 drag?(轉述))。
-                  Roadmap 跟 WithBulkActions(L1050+ 設計準則)現在對齊 — panel 內 drag 是
-                  primary reorder UX,DataTable header drag handle 是 secondary parallel
-                  affordance。 */}
-              <DataTableColumnVisibilityPanel
-                columns={columns.map((c) => ({
-                  id: ((c as any).accessorKey ?? (c as any).id) as string,
-                  label: typeof (c as any).header === 'string' ? (c as any).header : ((c as any).accessorKey ?? (c as any).id),
-                }))}
-                visibility={columnVisibility}
-                onVisibilityChange={setColumnVisibility}
-                columnOrder={columnOrder.length > 0 ? columnOrder : columns.map((c) => ((c as any).accessorKey ?? (c as any).id) as string)}
-                onColumnOrderChange={setColumnOrder}
-                defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE}
-              />
-            </PopoverContent>
-          </Popover>
-          <Button variant="primary" size="sm" startIcon={Plus} onClick={() => setCreating(true)}>新增</Button>
-          <ToolbarMoreMenu exportCount={filteredData.length} />
+          {/* 操作群 = Toolbar(同 WithBulkActions;BL-633):整條一站 + ← →、末端「⋯」= ToolbarOverflowMenu,這一列沒有會收的項目 */}
+          <Toolbar aria-label="排程操作">
+            <Popover open={filterOpen} onOpenChange={setFilterOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={isFilterTreeActive(filterTree)} />
+              </PopoverTrigger>
+              <PopoverContent align="end" width="hug" className="p-0">
+                <DataTableFilterPanel
+                  columns={columns}
+                  value={filterTree}
+                  onChange={setFilterTree}
+                  onClose={() => setFilterOpen(false)}
+                />
+              </PopoverContent>
+            </Popover>
+            <Popover open={sortOpen} onOpenChange={setSortOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="text" size="sm" iconOnly startIcon={ArrowUpDown} aria-label="排序" pressed={sorting.length > 0} />
+              </PopoverTrigger>
+              <PopoverContent align="end" width="hug" className="p-0">
+                {/* 沒有存預設排序 → 不傳 defaultSorting;「清除全部」在加排序那一排最右 */}
+                <DataTableSortManager
+                  columns={columns}
+                  sorting={sorting}
+                  onSortingChange={setSorting}
+                  onClose={() => setSortOpen(false)}
+                />
+              </PopoverContent>
+            </Popover>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="text" size="sm" iconOnly startIcon={Eye} aria-label="欄位顯示" />
+              </PopoverTrigger>
+              <PopoverContent align="end" className="p-0">
+                {/* Issue 3(2026-05-10)+ F1 fix(2026-05-10):primitive
+                    `<DataTableColumnVisibilityPanel>` + columnOrder/onColumnOrderChange wired
+                    →  panel 內啟 drag handle(per user 抓:為什麼還會有偏移?為什麼沒 drag?(轉述))。
+                    Roadmap 跟 WithBulkActions(L1050+ 設計準則)現在對齊 — panel 內 drag 是
+                    primary reorder UX,DataTable header drag handle 是 secondary parallel
+                    affordance。 */}
+                <DataTableColumnVisibilityPanel
+                  columns={columns.map((c) => ({
+                    id: ((c as any).accessorKey ?? (c as any).id) as string,
+                    label: typeof (c as any).header === 'string' ? (c as any).header : ((c as any).accessorKey ?? (c as any).id),
+                  }))}
+                  visibility={columnVisibility}
+                  onVisibilityChange={setColumnVisibility}
+                  columnOrder={columnOrder.length > 0 ? columnOrder : columns.map((c) => ((c as any).accessorKey ?? (c as any).id) as string)}
+                  onColumnOrderChange={setColumnOrder}
+                  defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE}
+                />
+              </PopoverContent>
+            </Popover>
+            <Button variant="primary" size="sm" startIcon={Plus} onClick={() => setCreating(true)}>新增</Button>
+            <ToolbarOverflowMenu>
+              <ToolbarExportItem exportCount={filteredData.length} />
+            </ToolbarOverflowMenu>
+          </Toolbar>
         </DataToolbar>
 
         {/* DataTable container — flex-1 min-h-0(撐滿 toolbar 跟 footer 之間 space) */}

@@ -27,7 +27,7 @@ import { Switch } from '@/design-system/components/Switch/switch'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { Select } from '@/design-system/components/Select/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
-import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemAvatar, ItemContent, ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import './column-types'
@@ -210,6 +210,8 @@ function buildColumn(key: string, editable: boolean, opts: { wrapMaxLines?: numb
     case 't_switch': return { id: key, accessorKey: 'flag2', header: 'T switch', meta: { type: 'boolean', control: 'switch', editable: e, width: 100 } }
     case 't_url': return { id: key, accessorKey: 'url', header: 'T url', meta: { type: 'url', editable: e, width: 180 } }
     case 't_title': return { id: key, accessorKey: 'name', header: 'T title', meta: { type: 'title', onRowOpen: () => {}, editable: e, width: W } }
+    // 換行的可開啟標題(BL-755):唯讀時走 LinkInput 不包外殼那一支,兩行時第一行要跟同列別格同高(I14;修前那一支沒有上下透明框,−1.00)
+    case 't_titlewrap': return { id: key, accessorKey: 'note', header: 'T title wrap', meta: { type: 'title', onRowOpen: () => {}, wrap: true, maxLines: 2, editable: e, width: 220 } }
     // ── 自訂格(沒有 meta.type):今天消費端直接放的寫法 ──
     case 'c_prim': return { id: key, accessorKey: 'name', header: 'C prim', meta: { width: W } }
     case 'c_primnum': return { id: key, accessorKey: 'qty', header: 'C primnum', meta: { width: 100, align: 'right' } }
@@ -279,6 +281,14 @@ function buildColumn(key: string, editable: boolean, opts: { wrapMaxLines?: numb
     // f_person1 = 同一個寫法只有一行字(沒有 description):不受影響、恆為 inline
     case 'f_person': return { id: key, header: 'F person', meta: { width: 240 }, cell: ({ row }) => (
       <DataTableCellContent avatar={{ src: row.original.owner.avatarUrl, alt: row.original.owner.name }} description={row.original.email}>{row.original.owner.name}</DataTableCellContent>
+    ) }
+    // 靠上的表、使用端自組大頭像(BL-754 I57;workspace TT 的寫法):不用 avatar / description 參數,改用根匯出的 ItemAvatar mode="block" + ItemContent
+    // (同 DataTableCellContent 內部那兩行)。量名字第一行中線 = 別格第一行、頭像中心 = 兩行整塊中心(量行盒)、格子不被頭像撐高
+    case 'f_selfavatar': return { id: key, header: 'F self avatar', meta: { width: 240 }, cell: ({ row }) => (
+      <DataTableCellContent>
+        <ItemAvatar mode="block" src={row.original.owner.avatarUrl} alt={row.original.owner.name} />
+        <ItemContent mode="scanning" label={row.original.owner.name} description={row.original.email} descriptionWrap={false} />
+      </DataTableCellContent>
     ) }
     case 'f_person1': return { id: key, header: 'F person 1', meta: { width: 170 }, cell: ({ row }) => (
       <DataTableCellContent avatar={{ src: row.original.owner.avatarUrl, alt: row.original.owner.name }}>{row.original.owner.name}</DataTableCellContent>

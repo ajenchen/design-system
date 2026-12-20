@@ -504,3 +504,4 @@ shadcn 2026-06 chat 套件的 Attachment(ui.shadcn.com/docs/components/attachmen
 
 - `file-upload.spec.md`
 - `layoutSpace.spec.md`
+- `row-suffix.spec.md`

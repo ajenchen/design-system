@@ -1,6 +1,6 @@
 // 元件 componentMeta(tsx 的 `export const <name>Meta = { … } as const`)的唯一讀法(2026-12-19,BL-710 從 compile-stories.mjs 抽出)。
 // 呼叫端:scripts/gates/static/compile-stories.mjs(spec frontmatter ↔ componentMeta 一致)、
-//        scripts/generators/ui-geometry-contract.mjs(UI 幾何對照表的尺寸檔由 componentMeta.sizes 產生)。
+//        scripts/tools/ui-geometry-contract.mjs(UI 幾何對照表的尺寸檔由 componentMeta.sizes 產生)。
 // 求值在 vm 空沙箱(沒有 process / require),只給同檔「單行、本身就是純字面值」的頂層常數。
 
 import vm from 'node:vm'

@@ -3,7 +3,7 @@
 //     腳本從已安裝的 DS 讀這支與 contract.json(node_modules/@qijenchen/design-system/tools/ui-geometry/),判準跟著產品裝的那一版 DS 走。
 //   - DS 端:scripts/gates/browser/radius-usage-invariant.mjs 在建置好的 Storybook 每一則 story 量同一份對照表(DS 自己的範例 0 誤擋 = 這一支綠)。
 //
-// 對照表 contract.json 由 scripts/generators/ui-geometry-contract.mjs 從規格原句與元件 componentMeta 機械產生(--check 在 PR CI 驗沒漂移),
+// 對照表 contract.json 由 scripts/tools/ui-geometry-contract.mjs 從規格原句與元件 componentMeta 機械產生(--check 在 PR CI 驗沒漂移),
 // 不手改。新增一條幾何規格 = 產生器的來源表加一列;只有新的「量法」(kind)才要在這裡加一段量具與判定。
 //
 // 量的是數字(getBoundingClientRect / getComputedStyle),不比像素;token 的值一律在元素自己的密度脈絡裡當場讀(放一個看不見的量具量

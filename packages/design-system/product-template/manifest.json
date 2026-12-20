@@ -190,7 +190,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/references/edit.md",
-      "sha256": "4ba7bad87a0f37528e647600f1571860b723d38fc78b93f81cb5522570a937f2",
+      "sha256": "aaefcebc57ccdea09da990fde13bdbd35b3da2d22f66c42d73278a5a7b49a55f",
       "mode": "644"
     },
     {
@@ -780,7 +780,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/references/edit.md",
-      "sha256": "4ba7bad87a0f37528e647600f1571860b723d38fc78b93f81cb5522570a937f2",
+      "sha256": "aaefcebc57ccdea09da990fde13bdbd35b3da2d22f66c42d73278a5a7b49a55f",
       "mode": "644"
     },
     {
@@ -1305,7 +1305,7 @@
     },
     {
       "path": "apps/template/src/App.tsx",
-      "sha256": "a52e5074a6c860668775a86c2d280dcd090d571d2a6fb82bcb9f447ea2e0d995",
+      "sha256": "54a19ea378abfe5ab45c931ef6a6dd7ad2e110497a1a7fb8de1ca975e8371254",
       "mode": "644"
     },
     {
@@ -1325,7 +1325,7 @@
     },
     {
       "path": "apps/template/src/PrimaryHeaderApp.tsx",
-      "sha256": "592d524ad79b43b5556986634bdeba6f7134e6d1fd86c12720db02c4152bac33",
+      "sha256": "4308085d1f8d40f9e0fdec948e1372bf29b6711a03ff7c085110289d4ebfddcb",
       "mode": "644"
     },
     {
@@ -1445,7 +1445,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "5e1eb8bc7e73eda4d885702d7af713d15b76a40c04553b175bb9923325524fa8",
+      "sha256": "9e4e59933410aee4eae144ad6f00e974d6a8f70335124bb5662085e574aa6741",
       "mode": "644"
     },
     {

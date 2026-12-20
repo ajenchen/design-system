@@ -20,6 +20,7 @@ import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input-modality'
+import { treatTouchAsHover } from '@/design-system/lib/touch-hover'
 import { FieldSurfaceSizeBoundary } from '@/design-system/components/Field/field-context'
 // 停用原因的接法(停得到、按了不做事、側邊 Tooltip、讀屏念原因)住在 dropdown-menu-disabled-reason.tsx(2026-12-08 拆檔,見該檔檔頭)
 import { disabledReasonItemProps, explainedDisabledClass, withDisabledReason } from './dropdown-menu-disabled-reason'
@@ -106,8 +107,21 @@ const radixCursorClass = (cursorByKeyboard: boolean) =>
   cursorByKeyboard
     ? 'data-[highlighted]:focus-ring-inset'
     : 'data-[highlighted]:bg-neutral-hover'
-/** 滑鼠(只算 mouse,鏡射 Radix Menu 的 whenMouse —— https://github.com/radix-ui/primitives/blob/main/packages/react/menu/src/menu.tsx)移過項目 = 指標搶走反白;capture 版搶在 Radix 自己的 onPointerMove 之前記來歷。 */
-const radixGrab = (e: React.PointerEvent) => { if (e.pointerType === 'mouse') markPointerGrab(e) }
+/** 滑鼠或觸控移過項目 = 指標搶走反白(鏡射 Radix Menu 的 whenMouse 加上下面的 touchAsHover —— https://github.com/radix-ui/primitives/blob/main/packages/react/menu/src/menu.tsx);capture 版搶在 Radix 自己的 onPointerMove 之前記來歷。
+ *  2026-12-20 前只算 mouse(當時 Radix 不理觸控);觸控一定先有 pointerdown(模組層已記成指標),加進來只是讓鏡射跟 Radix 實際放行的一致。筆照 Radix 不理。 */
+const radixGrab = (e: React.PointerEvent) => { if (e.pointerType === 'mouse' || e.pointerType === 'touch') markPointerGrab(e) }
+
+// ── 觸控也走滑過(2026-12-20,BL-006 通盤盤點補上;機制與依據住 lib/touch-hover.ts)──
+// Radix Menu 的項目反白、子選單「停 100ms 打開」、內容記指標方向都包 `whenMouse`(只放行 mouse);這裡在 Radix 讀 `pointerType` 的那一次報成 mouse,
+// 觸控照滑鼠那條路走(計時、寬限區全照 Radix,不另寫觸控規則);滑鼠 / 筆原樣。consumer 自己的 handler 先跑、看到的仍是真的 touch。
+// 全部 Radix 的觸控略過與 DS 接上的地方由 scripts/tests/test-hover-revealed-affordances.mjs 第 (4) 條對帳。
+type PointerHandler = React.PointerEventHandler<HTMLDivElement> | undefined
+const touchAsHover = (consumer: PointerHandler) => (e: React.PointerEvent<HTMLDivElement>) => { consumer?.(e); treatTouchAsHover(e) }
+// 子選單觸發項補兩次(2026-12-20 tb2 規格核對 M1):Radix 的 MenuSubTrigger 把自己的 whenMouse(開子選單計時)組進 props 再交給 MenuItemImpl,
+// MenuItemImpl 又組一層自己的 whenMouse(反白 + 聚焦)—— 同一顆 move / leave 讀兩次 pointerType(@radix-ui/react-menu 2.2.4 dist/index.mjs
+// MenuSubTrigger 的 onPointerMove / onPointerLeave → MenuItemImpl 的同名 handler)。只補一次 = 只開子選單、不反白;疊兩次照 touch-hover.ts「疊在同一顆事件上」。
+// 每顆事件該補幾次由 test-hover-revealed-affordances.mjs 第 (4) 條從 Radix 原始碼數出來對帳。
+const touchAsHoverTwice = (consumer: PointerHandler) => (e: React.PointerEvent<HTMLDivElement>) => { consumer?.(e); treatTouchAsHover(e); treatTouchAsHover(e) }
 
 // ── 鍵盤:選單開著時按 Tab / 子選單裡按 Esc(2026-09-25 user 拍板,待辦總帳 B10 / B11)──
 // 規則住所 = ds-canonical/references/keyboard-model-canonical.md「彈出框開著時的 Tab 與 Esc」;機械落地 = ./dropdown-menu-keyboard.ts(「從觸發點算下一站」與 SelectMenu 共用 lib/focus-after-trigger.ts)。
@@ -314,6 +328,7 @@ const DropdownMenuContent = React.forwardRef<
         maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight), ...style, // 外面的 style 合併進來(同 Popover / HoverCard / Tooltip 的內容;留在 ...props 會整個取代陰影、最小寬與高度上限)
       }}
       {...props}
+      onPointerMove={touchAsHover(props.onPointerMove)}
       // 選單開著按 Tab = 收起全部、從開啟者往下 / 往上走(B11;蓋掉 Radix 的擋 Tab)
       onKeyDown={menuKeyboard.onKeyDown}
       onCloseAutoFocus={menuKeyboard.onCloseAutoFocus}
@@ -324,7 +339,7 @@ const DropdownMenuContent = React.forwardRef<
         {/* body 恆在 flex-1 ScrollArea 內:超過 clamped 高度即跨-OS 一致捲動(不吃寬度);
             短選單 flex-1 貼內容不塌(同 HoverCard/Popover/DataTable panel 已驗)。py-2 在內層,整 padded 區可捲。
             RowAvatarScope:同一份選單只用一種頭像大小(item-anatomy.spec.md「Avatar 尺寸選擇」)。
-            FieldSurfaceSizeBoundary:外面區域(PopoverBody / PopoverFooter)給的預設尺寸不往選單裡傳(field-context.ts)。 */}
+            FieldSurfaceSizeBoundary:外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸不往選單裡傳(field-context.ts)。 */}
         <RowAvatarScope>
           <ScrollArea className="flex-1 min-h-0" viewportTabIndex={null}>
             <div className="py-2"><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></div>
@@ -383,6 +398,7 @@ const DropdownMenuSubContent = React.forwardRef<
       className={cn(floatingLayerClass, 'flex flex-col min-h-0', className)}
       style={{ boxShadow: 'var(--elevation-200)', minWidth: DROPDOWN_MENU_MIN_WIDTH_PX, maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT), ...style }}
       {...props}
+      onPointerMove={touchAsHover(props.onPointerMove)}
       onKeyDown={subKeyboard.onKeyDown}
       onEscapeKeyDown={subKeyboard.onEscapeKeyDown}
     >
@@ -515,6 +531,8 @@ const DropdownMenuItem = React.forwardRef<
       {...props}
       {...disabledReasonItemProps(disabled, explained, reasonId, props)}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
+      onPointerMove={touchAsHover(props.onPointerMove)}
+      onPointerLeave={touchAsHover(props.onPointerLeave)}
     >
       {ownElement ? React.cloneElement(ownElement, undefined, row) : row}
     </DropdownMenuPrimitive.Item>,
@@ -569,6 +587,8 @@ const DropdownMenuSubTrigger = React.forwardRef<
       )}
       {...props}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
+      onPointerMove={touchAsHoverTwice(props.onPointerMove)}
+      onPointerLeave={touchAsHoverTwice(props.onPointerLeave)}
     >
       <MenuItem
         size={size}
@@ -636,6 +656,8 @@ const DropdownMenuCheckboxItem = React.forwardRef<
       {...props}
       {...disabledReasonItemProps(disabled, explained, reasonId, props)}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
+      onPointerMove={touchAsHover(props.onPointerMove)}
+      onPointerLeave={touchAsHover(props.onPointerLeave)}
     >
       <MenuItem
         size={size}
@@ -739,6 +761,8 @@ const DropdownMenuRadioItem = React.forwardRef<
       {...props}
       {...disabledReasonItemProps(disabled, explained, reasonId, props)}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
+      onPointerMove={touchAsHover(props.onPointerMove)}
+      onPointerLeave={touchAsHover(props.onPointerLeave)}
     >
       <MenuItem
         size={size}

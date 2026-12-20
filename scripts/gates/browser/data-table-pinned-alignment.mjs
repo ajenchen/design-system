@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0(單一標竿,2026-12-13;https://github.com/ag-grid/ag-grid/tree/release-37.0.0) 「37.0.0 的結構是單一捲動盒」 sha:19690cfd361e
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0(單一標竿,2026-12-13;https://github.com/ag-grid/ag-grid/tree/release-37.0.0) 「37.0.0 的結構是單一捲動盒」 sha:7f37620719ad
+ * @implements-reviewed 2026-12-20: 差異表「捲動機制」列最後一格補 r5 最後一輪的結果(新字「2026-12-20 最後一輪(r5)15 格達標 10 格」);「37.0.0 的結構是單一捲動盒」沒動,本檔判定(錯位幀數)不用改
+ * @implements-reviewed 2026-12-20: 同日差異表「捲動機制」那一句再改成「15 格達標 11 格(滑鼠滾輪快捲的表身露白面積已到;它的輸入延遲照輪替重量也到),沒到的 4 格」(規格核對 N2);「37.0.0 的結構是單一捲動盒」沒動,本檔判定(錯位幀數)不用改
  * @implements-reviewed 2026-12-20: 差異表「捲動機制」第 (3) 點改成「2026-12-20 起與 AG 相同,上下對稱 10 列」(BL-709 ③);「37.0.0 的結構是單一捲動盒」沒動,本檔判定(錯位幀數)不用改
  * @implements-reviewed 2026-12-19: 差異表加「欄虛擬化」「列虛擬化的最低列數」兩列與表頭一句(這兩列是讀 37.0.0 原始碼與官方文件判的、沒有實測);「37.0.0 的結構是單一捲動盒」沒動,本檔判定(錯位幀數)不用改
  * @implements-reviewed 2026-12-18: 現況段與差異表「捲動機制」列改成 BL-673 之後的樣子(新字「釘選 2026-12-18 起(BL-673)是每一側一整塊黏住的面板,不照 37.0.0 的每列各自黏」,差異表加第 (5) 點與面板後的四組同機數字);「37.0.0 的結構是單一捲動盒」沒動,本檔判定(錯位幀數)不用改

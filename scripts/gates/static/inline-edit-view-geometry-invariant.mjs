@@ -5,7 +5,8 @@
  * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#幾何典範 「`min-h-[calc(var(--field-height-{size})_-_2_*_var(--field-border-width))]`(扣掉 InlineEdit 外框上下各一條透明邊框 → 外框 = 欄位高 = edit `<Input>` 高,2026-11-25)」 sha:4fd06ce1c89a
  * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),inline-edit.spec.md#幾何典範 規範字沒變,判定不用改;改到的字:「- **edit 態完全繼承原 field**(2026-07-17 記為 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269):edit **不套** field-px 統一,tag 保留 tagPadding 等原生樣式 —— 進入編輯就是那個欄位本人,使用者看到的控件跟表單裡一模一樣。」「**尺寸預設 = `sm`**（2026-07-09 原記 user 拍板〔UD-J12〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269）:view 態無邊框、視覺即純文字,尺寸過大會使版面鬆散;consumer 可傳 `size` 覆寫,標題場景另用 `readClassName` 疊大字級。」「**單行 view 恆一行**(2026-07-28 原記 user 拍板〔UD-J13〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269):`multiline=false` 的 view 態溢出**不換行**,一律 ellipsis,且**截斷才顯 tooltip**顯示完整值(規則 owner:`Tooltip/tooltip.spec.md`」「截斷文字 → 用 tooltip 顯示完整內容。」「**多行 edit 高度隨內容**(2026-07-28 記為 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269):view 態高度由內容決定,edit 態必須同源,否則 read↔edit 跳高。」
  * @implements-reviewed 2026-12-10: 「幾何典範」段把多行 view 的舊寫法 py-2 更正成「Textarea edit 同尺寸的上下內距」(BL-381 M-22)—— 本檔 (1)(2) 早已判兩邊都是 py-[var(--field-control-py-<size>)],規格追上程式,判定不用改
- * @implements packages/design-system/src/components/Textarea/textarea.spec.md#Rows / 高度控制 「**區塊層級(2026-11-27)**:Textarea 一律 `display: block`」 sha:fa5e201463d0
+ * @implements packages/design-system/src/components/Textarea/textarea.spec.md#Rows / 高度控制 「**區塊層級(2026-11-27)**:Textarea 一律 `display: block`」 sha:dc8e245c5306
+ * @implements-reviewed 2026-12-20: textarea.spec.md「Rows / 高度控制」撐滿那一條的登記入口改寫成公開的 useFieldFillHeight、補撐滿欄位在主體最後時底 loose(0.1.0-beta.168 BL-775);新增的是「包在 Field 裡時控件經公開的 `useFieldFillHeight` 宣告撐滿」那一句;本支驗 InlineEdit 檢視幾何,引用句一字未改,判定不用改
  * inline-edit-view-geometry-invariant.mjs — 機械鎖 InlineEdit 多行 view py == Textarea edit py,與 view 高度下限扣掉外框 1px 邊框。
  *
  * 為何存在(2026-07-16 Model A round16 + 對抗稽核 F1):InlineEdit 多行 read↔edit 零跳依賴

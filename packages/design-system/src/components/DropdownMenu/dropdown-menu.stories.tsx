@@ -502,7 +502,9 @@ export const OpenSnapshot: StoryObj = {
 }
 
 // 只給量測閘用(test-only):大頭像 + 說明的選項上的 `badge` 在第一行行尾(跟 `tag` 同一個位置,不跟著列尾落到兩行字中間;BL-370,
-// row-suffix.spec.md「列後面的東西:三個位置」第 3 題)。情境:切換帳號,每個帳號右上是未讀數;最後一列沒有未讀、只有外部連結箭頭 = 列尾
+// row-suffix.spec.md「列後面的東西:三個位置」第 3 題)。情境:切換帳號,每個帳號右上是未讀數;最後一列沒有未讀、只有外部連結箭頭 = 列尾。
+// 團隊那一列同時有 `tag`(成員數,純文字)與 `badge`:兩者合成同一個第一行行尾,成員數照樣是行尾的純文字(弱化色、說明那一級字級;
+// row-suffix.spec.md「怎麼寫」行尾的純文字那一條),給 row-suffix-first-line-invariant 行尾字級段量 tag + badge 那一格
 export const BadgeOnAvatarRowsOpen: StoryObj = {
   name: '大頭像選項的 Badge',
   tags: ['test-only'],
@@ -517,6 +519,9 @@ export const BadgeOnAvatarRowsOpen: StoryObj = {
         </DropdownMenuItem>
         <DropdownMenuItem avatar={{ src: demoPersonPhoto('Bob Wang', 64), alt: 'Bob Wang', hoverCard: samplePersonCard({ name: 'Bob Wang', avatarSrc: demoPersonPhoto('Bob Wang', 128) }) }} description="bob@orion.design" badge={<Badge count={12} variant="critical" aria-label="12 則未讀" />}>
           Bob Wang
+        </DropdownMenuItem>
+        <DropdownMenuItem avatar={{ alt: 'Orion 設計團隊', color: 'blue' }} description="team@orion.design" tag="9 人" badge={<Badge count={5} aria-label="5 則未讀" />}>
+          Orion 設計團隊
         </DropdownMenuItem>
         <DropdownMenuItem avatar={{ src: demoPersonPhoto('Carol Lee', 64), alt: 'Carol Lee', hoverCard: samplePersonCard({ name: 'Carol Lee', avatarSrc: demoPersonPhoto('Carol Lee', 128) }) }} description="carol@partner.studio" endIcon={ExternalLink}>
           Carol Lee

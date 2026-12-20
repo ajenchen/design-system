@@ -11,7 +11,7 @@ import test from 'node:test'
 import {
   buildMergeEntry, ciHeadVerdict, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, draftBudgetsOf, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
   backlogIdsOf, capsProblems, mergeStops, summarizeStops, STOP_WITHDRAWAL_RULES, stopOutcomeFor, followUpStillHits, resendJqProgram,
-  CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, summarizeContextCost,
+  CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, homeAgnosticText, summarizeContextCost,
   ciCostProblems, formatMergePointCiCost, readMergePointCiCost, receiptFilesOf,
   backfillFirstFailures, firstFailedSteps, firstFailuresProblems, readFirstFailures,
   sessionFillPlan, sessionFillTargets, sessionIdOf, withSession,
@@ -760,6 +760,16 @@ test('homeAgnosticPath:寫進 ledger 的固定載入檔案路徑不帶家目錄(
   ]) main.add(parseTranscriptLine(line))
   const cost = summarizeContextCost([{ contextParts: main.result().contextParts, isSubagent: false }])
   assert.deepEqual(cost?.fixedLoad?.files, ['~/p/CLAUDE.md'], 'summarizeContextCost 寫出的檔案清單已換掉家目錄')
+})
+
+test('homeAgnosticText:自由文字裡每一條路徑都照 homeAgnosticPath 換(不在開頭、一段好幾條、冒號後的說明留著);不是家目錄的原樣', () => {
+  // 0.1.0-beta.168:merge-point --apply 把 manifest 的報告絕對路徑寫進 review.reason(R10 12 處)。路徑執行時才拼,本檔不留家目錄字面
+  const drive = ['', 'Users', 'bob', 'Library', 'CloudStorage', 'GoogleDrive-bob@example.com', 'proj'].join('/')
+  assert.equal(homeAgnosticText(`${drive}/a-review.md:沒寫「做多 N 處」;${drive}/b.md:寫了 3 行`),
+    '~/Library/CloudStorage/GoogleDrive-<信箱>/proj/a-review.md:沒寫「做多 N 處」;~/Library/CloudStorage/GoogleDrive-<信箱>/proj/b.md:寫了 3 行')
+  assert.equal(homeAgnosticText(`見 (${['', 'home', 'bob'].join('/')}/x.md) 與 "${['C:', 'Users', 'bob', 'y.md'].join('\\')}"`), '見 (~/x.md) 與 "~\\y.md"')
+  assert.equal(homeAgnosticText('~/Library/CloudStorage/GoogleDrive-<信箱>/proj/a.md'), '~/Library/CloudStorage/GoogleDrive-<信箱>/proj/a.md', '已換過的再換一次不變')
+  for (const same of ['repo/rel/a.md 與 ~/x/y.md', `/private/tmp${['', 'Users', 'bob'].join('/')}/x`, '約 ~5 分', '']) assert.equal(homeAgnosticText(same), same)
 })
 
 // ── BL-706:工作階段識別。--record 記主 session 的 id(不記路徑),讀者 defense-health.mjs countLedgerReadings 靠它判同一份紀錄記了好幾筆;

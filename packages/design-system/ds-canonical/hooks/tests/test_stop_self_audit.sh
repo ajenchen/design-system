@@ -2467,6 +2467,7 @@ ASK_RATING='這張基準圖要你對它說「可以改」才能換，屬於 prod
 ask_case "Test 180a: 語料 9ad80e37 Rating 基準圖(補了 DS 查過、寫不出它改的規格)→ block" 1 "$ASK_RATING"
 ask_case "Test 180b: 同 114 拿掉它改的規格 → block" 1 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}"
 ask_case "Test 180c: 它改的規格寫 spec 檔「段名」(段名逐字在檔裡)→ no block" 0 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}它改的規格:packages/design-system/src/components/Dialog/dialog.spec.md「何時不用」。"
+# @deadlink-allow: Test 180d 的夾具故意指到 dialog.spec.md 沒有的段名,驗「它改的規格的段名不在那個檔 → block」
 ask_case "Test 180d: 它改的規格的段名不在那個檔 → block" 1 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}它改的規格:packages/design-system/src/components/Dialog/dialog.spec.md「並沒有這一段」。"
 ask_case "Test 180e: 它改的規格指到範例檔(不是 *.spec.md)→ block" 1 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}它改的規格:packages/design-system/src/components/Rating/rating.stories.tsx:10。"
 ask_case "Test 180f: 它改的規格寫在下一段(不同段)→ block" 1 "$(printf '%s\n\n%s' "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}" "$ASK_SPEC_CHANGED")"
