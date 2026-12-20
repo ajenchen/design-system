@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#滑過才出現的列尾後綴 「**沒出現時不佔位,內容用滿整列;出現時內容截斷讓位**。」 sha:fd79fa0965da
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#格內滑過才出現的鈕 「**一格最多兩顆**」 sha:f95d7740149e
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **成組切換**(0.1.0-beta.168,BL-370):大前綴 + 說明的列,列尾只放一顆滑過才出現的 `<ItemSuffix hoverReveal>` 時,它出現(滑過 / 鍵盤走到)那一刻同一列的行尾(兩行都是)藏起、不佔位,列高不變;它收起時行尾回來。」 sha:89736edc6abe
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「藏起 = 寬 0 + 透明,讀屏照樣念得到。」 sha:89736edc6abe
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「小前綴或沒有說明的列,列尾在第一行、和行尾並存(「一條限制」第一列),不藏。」 sha:89736edc6abe
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「MenuItem:有 `tag` 或第二行行尾、`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 時(不論前綴),`tag` 進內容欄的行尾、那一顆直接當列尾(第 2 題),不排進第一行行尾 —— 第 1 題只管同時看得到的操作;也不包後綴容器 —— 包著的話它收起時容器的補距與 gap 仍佔位(下一節「沒出現時不佔位」;BL-370 規格核對 B-7)。」 sha:89736edc6abe
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「大前綴 + 說明的列它出現時行尾藏起,小前綴的列並存。」 sha:89736edc6abe
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **行尾怎麼藏**:寬 0 + 透明 + 裁掉,不佔位,名字 / 說明用滿那一行;列高不變。」 sha:89736edc6abe
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **藏哪幾個**:同一列的行尾全藏(第一行、第二行;DropdownMenu 的 `badge` 住第一行行尾,一起藏)。」 sha:89736edc6abe
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **讀屏**:藏起的行尾照樣念得到(不用 `display: none` / `visibility: hidden`)。」 sha:89736edc6abe
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **選單裡的「聚焦」**:選單的聚焦是虛擬游標(cmdk `data-selected`、Radix `data-highlighted`),不是 `:focus-visible` → 宿主照下一節「實作」掛 `group-data-[selected=true]/menu-item:hover-reveal-expanded`,只在鍵盤移動游標時掛(先例 `../../components/AgentPanel/agent-panel.tsx` 對話紀錄列的 `cursorByKeyboard`;範例 `Command`「對話列的封存鈕」)。」 sha:89736edc6abe
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **裡面的選單開著**:列尾照下一節的出現條件(選單開著)出現,行尾跟著藏;藏起看的是列尾真的出現了沒,不另寫條件。」 sha:89736edc6abe
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **適用哪些列**:「一條限制」倒數第二列那種(大前綴或大列尾 + 有說明);小前綴或沒有說明的列照同表第一列並存、不藏(上面)。」 sha:89736edc6abe
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 成組切換(列尾滑過才出現、出現時行尾藏起) | 列尾放一顆 `<ItemSuffix hoverReveal>`,行尾照上面寫;不另傳參數 | `endContent` 只放一顆 `<ItemSuffix hoverReveal>`(0.1.0-beta.168) |」 sha:89736edc6abe
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「例外:`endContent` 只裝一顆滑過才出現的 `<ItemSuffix hoverReveal>` 的大頭像 + 說明列,走下面「成組切換」。」 sha:89736edc6abe
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **成組切換**(0.1.0-beta.168,BL-370):大前綴 + 說明的列,列尾只放一顆滑過才出現的 `<ItemSuffix hoverReveal>` 時,它出現(滑過 / 鍵盤走到)那一刻同一列的行尾(兩行都是)藏起、不佔位,列高不變;它收起時行尾回來。」 sha:162cb82389a1
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「藏起 = 寬 0 + 透明,讀屏照樣念得到。」 sha:162cb82389a1
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「小前綴或沒有說明的列,列尾在第一行、和行尾並存(「一條限制」第一列),不藏。」 sha:162cb82389a1
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「MenuItem:有 `tag` 或第二行行尾、`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 時(不論前綴),`tag` 進內容欄的行尾、那一顆直接當列尾(第 2 題),不排進第一行行尾 —— 第 1 題只管同時看得到的操作;也不包後綴容器 —— 包著的話它收起時容器的補距與 gap 仍佔位(下一節「沒出現時不佔位」;BL-370 規格核對 B-7)。」 sha:162cb82389a1
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「大前綴 + 說明的列它出現時行尾藏起,小前綴的列並存。」 sha:162cb82389a1
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **行尾怎麼藏**:寬 0 + 透明 + 裁掉,不佔位,名字 / 說明用滿那一行;列高不變。」 sha:162cb82389a1
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **藏哪幾個**:同一列的行尾全藏(第一行、第二行)。」 sha:162cb82389a1
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **讀屏**:藏起的行尾照樣念得到(不用 `display: none` / `visibility: hidden`)。」 sha:162cb82389a1
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **選單裡的「聚焦」**:選單的聚焦是虛擬游標(cmdk `data-selected`、Radix `data-highlighted`),不是 `:focus-visible` → 宿主照下一節「實作」掛 `group-data-[selected=true]/menu-item:hover-reveal-expanded`,只在鍵盤移動游標時掛(先例 `../../components/AgentPanel/agent-panel.tsx` 對話紀錄列的 `cursorByKeyboard`;範例 `Command`「對話列的封存鈕」)。」 sha:162cb82389a1
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **裡面的選單開著**:列尾照下一節的出現條件(選單開著)出現,行尾跟著藏;藏起看的是列尾真的出現了沒,不另寫條件。」 sha:162cb82389a1
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **適用哪些列**:「一條限制」倒數第二列那種(大前綴或大列尾 + 有說明);小前綴或沒有說明的列照同表第一列並存、不藏(上面)。」 sha:162cb82389a1
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 成組切換(列尾滑過才出現、出現時行尾藏起) | 列尾放一顆 `<ItemSuffix hoverReveal>`,行尾照上面寫;不另傳參數 | `endContent` 只放一顆 `<ItemSuffix hoverReveal>`(0.1.0-beta.168) |」 sha:162cb82389a1
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「例外:`endContent` 只裝一顆滑過才出現的 `<ItemSuffix hoverReveal>` 的大頭像 + 說明列,走下面「成組切換」。」 sha:162cb82389a1
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#一條限制:行尾和列尾不以不同的基準同時出現 「| 大前綴或大列尾 + 有說明,操作滑過 / 聚焦才出現、出現時行尾藏起 | 兩者沒有同時看得到 → 操作放列尾,它出現時行尾藏起(成組切換,寫法見「怎麼寫」) | 2 |」 sha:ebbe6f998841
 // @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「`endContent` 只裝一顆滑過才出現的 `<ItemSuffix hoverReveal>` 除外(下一條的成組切換)。」 sha:bbda82eb2a34
 // @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「「滑過時用列尾取代行尾」的成組切換(0.1.0-beta.168):有 `tag` 或第二行行尾、`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 時(不論前綴),`tag` 進內容欄的行尾、那一顆直接當列尾,收起時不佔位;大頭像 + 說明的列它跟頭像那條線、出現時行尾藏起、收起時回來,小前綴的列並存;不另傳參數(同上規格「怎麼寫」)。」 sha:bbda82eb2a34
@@ -66,7 +66,7 @@
 //     列尾都要出現;成組切換表面的行尾跟 H / K 一樣藏起(row-suffix.spec.md「怎麼寫」成組切換逐題的「選單裡的「聚焦」」「裡面的選單開著」)。
 //   `--control-swap-opacity`:行尾藏起改成只切透明度(寬照樣佔著)→ 每個 swap 表面必紅;`--control-vcursor`:拔掉宿主掛的鍵盤反白條件 → 每個有 vkeys 的表面 V 必紅。
 //   O 進場前先把頁面歸到乾淨狀態並等元素本身:前一態(K 的鍵盤焦點)開出的提示泡泡在關閉動畫期間會蓋在列尾的鈕上,
-//     按下落在泡泡上、選單打不開(2026-12-20 實測:沒加這兩個等待時 `--control` 跑 8 次失敗 4 次);所以先等頁面沒有 [role=tooltip] / [role=menu],
+//     按下落在泡泡上、選單打不開(2026-12-20 實測:原版 `--control` 跑 8 次失敗 4 次;在指標移到鈕上與按下之間多一次頁面往返的加印版 6 次 0 次失敗);所以先等頁面沒有 [role=tooltip] / [role=menu],
 //     指標移到鈕上後再等「那一點就是鈕」才按,都是等元素,不固定睡。選單沒打開 = 儀器失效(紅),印按下那一刻的狀態與事件。
 //   `--control-menu-dead`:擋掉列尾鈕的按下(鈕的 onPointerDown 收不到)→ 每個有 menu 的表面 O 必紅(選單打不開時閘不能綠)。
 // Run: `node scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs [--selftest | --control | --control-squeeze | --control-mask | --control-swap | --control-swap-opacity | --control-vcursor | --control-menu-dead]`(要 storybook-static)
