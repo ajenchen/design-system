@@ -101,7 +101,7 @@ export const Overview = {
   render: () => (
     <div className="flex flex-col gap-8">
       {/* Anatomy — Trigger -> Content -> Items */}
-      <ExampleSection title="結構（Anatomy）" description="Trigger 觸發浮層 Content，Content 內含各類 Item。浮層由 SizeContext 統一控制所有子項目尺寸。所有 Item 類型內部使用 MenuItem 進行視覺渲染，Radix primitive 只處理行為。">
+      <ExampleSection title="按鈕、浮層與選項" description="Trigger 開啟 Content。所有選項沿用浮層的尺寸，選單列由 MenuItem 排版。">
         <div className="flex gap-8 items-start">
           {/* Trigger -> Content flow */}
           <div className="flex flex-col gap-3">
@@ -172,23 +172,30 @@ export const Overview = {
             <thead><tr><Th>元件</Th><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['Content', 'size', "'sm'|'md'|'lg'", "'md'", '所有子項目尺寸，經 SizeContext 傳遞'],
+                ['Content', 'size', "'sm'|'md'|'lg'", "'md'", '統一設定選單項目的尺寸'],
                 ['Content', 'sideOffset', 'number', '8', '浮層與觸發元件的間距 (px)'],
                 ['Content', 'align', "'start'|'center'|'end'", "'start'", '浮層對齊方式'],
-                ['Content', 'minWidth', 'number', 'max(180px, trigger-width)', '浮層最小寬度 (px)'],
-                ['Content', 'maxHeight', 'number | string', '—', '更低的高度上限:實際上限 = min(可用高, 此值),可用高 = 觸發元件那一側到碰撞邊界的剩餘高度(已扣間距與 collisionPadding);只能往更矮調,超過時捲動'],
-                ['Item', 'startIcon', 'LucideIcon', '—', '左側 icon，與 label 同色'],
-                ['Item', 'avatar', 'AvatarData', '—', '左側頭像資料，與 startIcon 互斥'],
-                ['Item', 'description', 'ReactNode', '—', '次要說明文字'],
-                ['Item', 'tag', 'ReactNode', '—', '後綴 Tag'],
-                ['Item', 'badge', 'ReactNode', '—', '後綴 Badge'],
-                ['Item', 'endIcon', 'LucideIcon', '—', '後綴指示 icon（fg-muted）'],
-                ['Item', 'shortcut', 'string', '—', '鍵盤快捷鍵'],
+                ['Content', 'minWidth', 'number', 'max(180px, trigger-width)', '只能提高下限，至少與觸發按鈕等寬'],
+                ['Content', 'maxHeight', 'number | string', '—', '上限取指定高度和可用高度的較小值。超出時捲動'],
+                ['Item', 'startIcon', 'LucideIcon', '—', '前置圖示，預設與名稱同色'],
+                ['Item', 'startIconClassName', 'string', '—', '調整圖示樣式，例如狀態色'],
+                ['Item', 'avatar', 'AvatarData', '—', '人員頭像，與 startIcon、startContent 三選一'],
+                ['Item', 'startContent', 'ReactNode', '—', '自訂前綴，例如工作類型徽章'],
+                ['Item', 'description', 'ReactNode', '—', '名稱下方的說明'],
+                ['Item', 'labelEndContent', 'ReactNode', '—', '緊接名稱'],
+                ['Item', 'tag', 'ReactNode', '—', '第一行行尾的標記'],
+                ['Item', 'badge', 'ReactNode', '—', '第一行行尾的計數，排在 tag 右側'],
+                ['Item', 'descriptionLineEndContent', 'ReactNode', '—', '說明首行的行尾'],
+                ['Item', 'endIcon', 'LucideIcon', '—', '列尾圖示（fg-muted）'],
+                ['Item', 'shortcut', 'string', '—', '列尾快捷鍵提示，按鍵行為由應用程式處理'],
+                ['Item', 'disabledReason', 'string', '—', '滑過或用方向鍵移到停用項目時顯示原因'],
                 ['Item', 'selected', 'boolean', '—', '單選選中（bg-neutral-selected）'],
                 ['SubTrigger', 'startIcon', 'LucideIcon', '—', '左側 icon'],
                 ['SubTrigger', 'value', 'string', '—', '子選單目前狀態文字（如 "深色"）'],
                 ['SubTrigger', 'badge', 'ReactNode', '—', '子選單狀態 badge'],
-                ['CheckboxItem', 'checked', 'boolean', '—', '勾選狀態'],
+                ['CheckboxItem', 'indicator', "'checkbox' | 'switch'", "'checkbox'", '前置勾選框或列尾開關'],
+                ['CheckboxItem', 'checked', "boolean | 'indeterminate'", '—', '開關只接受 true 或 false'],
+                ['CheckboxItem', 'checkboxColor', 'MenuItemProps["checkboxColor"]', '—', '只用於勾選框，例如行事曆顏色圖例'],
                 ['CheckboxItem', 'startIcon', 'LucideIcon', '—', '左側 icon'],
                 ['CheckboxItem', 'description', 'ReactNode', '—', '次要說明文字'],
               ].map(([comp, p, t, d, desc], i) => (
@@ -479,7 +486,7 @@ const CheckboxPreview = ({ size, label, checked, state }: {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="選擇 size 與 item 類型，即時查看所有 token。Item 的 py 由公式 (field-height − 一行文字高度) / 2 計算，density 切換時自動調整。">
+    <ExampleSection title="元件檢閱器" description="切換尺寸與項目類型，查看對應的 token。上下內距各為欄位高度減去一行文字高度後的一半。">
       <InspectorInner />
     </ExampleSection>
   ),
@@ -494,7 +501,7 @@ export const ColorMatrix = {
   render: () => (
     <div className="flex flex-col gap-8">
       <ExampleStack>
-        <ExampleSection title="Item State 色彩對照" description="不同 item 類型在各狀態下的背景與文字色 token。色塊即時渲染，切 dark mode 自動更新。" />
+        <ExampleSection title="選項的狀態色彩" description="對照各種選項的背景和文字色。切換深色模式時，色塊會一起更新。" />
     {/* Item / Checkbox */}
     <div className="overflow-x-auto">
       <table className="border-collapse">
@@ -607,7 +614,7 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Size Token 對照" description="Content 的 size prop 統一控制所有子項目。開發只需設 token，density 切換由系統自動處理。" />
+      <ExampleSection title="尺寸與間距" description="Content 的 size 統一控制選項尺寸，列高隨密度調整。" />
     {/* Token comparison table */}
     <div className="overflow-x-auto">
       <table className="border-collapse text-caption">
@@ -753,26 +760,20 @@ const StateBehaviorInner = () => {
     <ExampleStack>
       <ExampleSection
       title="狀態行為"
-      description={<>DropdownMenu 層級特有的狀態:浮層開關動畫、子選單展開 / 收起、勾選項多選。單一項目的 default / hover / focused / selected / disabled 色彩見 <StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">色彩對照表</StoryLink>,由 MenuItem 擁有。</>} />
+      description={<>查看浮層開關、子選單和連續勾選。各選項的狀態顏色見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>} />
 
     {/* Overlay open/close animation */}
-    <ExampleSection title="浮層開關動畫(Radix data-state 驅動)" description={<>點觸發鈕打開 → 不是 <code>closed</code> 的狀態套 <code>fade-in-0 zoom-in-95</code>,再依方向套 <code>slide-in-from-*-2</code>。
-        點外面 / Esc / 選了項目 → <code>data-state="closed"</code> → <code>fade-out-0 zoom-out-95</code>。
-        縮放原點 <code>--radix-dropdown-menu-content-transform-origin</code> 跟著觸發鈕的方向與對齊。</>}>
+    <ExampleSection title="開啟與收起" description={<>開啟時淡入，從 95% 放大至原尺寸，依方向滑入 8 px。收起時淡出並縮至 95%。兩者都用 <code>--motion-duration-overlay</code>（150 ms），縮放原點為 <code>--radix-dropdown-menu-content-transform-origin</code>。</>}>
       <div className="flex gap-6 pt-2">
-        <AnimationFrame label='data-state="closed"' state="closed" desc="menu 未渲染(opacity 0 / scale 95% / -8px)" />
-        <AnimationFrame label="opening" state="opening" desc="animate-overlay-enter,~150ms duration" />
-        <AnimationFrame label='data-state="open"' state="open" desc="完全 render(opacity 1 / scale 100%)" />
-        <AnimationFrame label="closing" state="closing" desc="animate-overlay-exit,~150ms duration" />
-      </div>
-      <div className="text-caption text-fg-muted pt-2 border-t border-divider">
-        觸發 <code>close</code> 的路徑:(a) 點擊 item(auto close)/ (b) Esc / (c) 外部點擊(onPointerDownOutside)/ (d) blur / (e) Tab / Shift+Tab。
-        (a)(b) 焦點回到 Trigger,保留鍵盤流程;(c) 焦點留在點的地方;(e) 焦點從 Trigger 往下 / 往上走一站。
+        <AnimationFrame label='data-state="closed"' state="closed" desc="透明度 0，縮放 95%" />
+        <AnimationFrame label="opening" state="opening" desc="淡入並滑入" />
+        <AnimationFrame label='data-state="open"' state="open" desc="透明度 1，縮放 100%" />
+        <AnimationFrame label="closing" state="closing" desc="淡出並縮小" />
       </div>
     </ExampleSection>
 
     {/* Submenu expansion */}
-    <ExampleSection title="子選單展開(hover/focus 延遲 + sideways slide)" description={<>SubTrigger hover 約 100ms 自動展開 submenu 向右側滑入。Submenu 是獨立 floating layer——與 parent 共存,parent 不 close。鍵盤用 ArrowRight 展開 / ArrowLeft 或 Esc 收起這一層(Esc 一次只關一層);本 DS 為 LTR-only。</>}>
+    <ExampleSection title="展開子選單" description="滑過子選單入口約 100 ms 後展開。上一層保持開啟，右箭頭標示還有下一層。">
       <div className="flex gap-6 items-start">
         <div className="flex items-center justify-center px-6 py-8 rounded-md bg-canvas border border-divider min-w-[280px]">
           <DropdownMenu>
@@ -796,19 +797,14 @@ const StateBehaviorInner = () => {
           </DropdownMenu>
         </div>
         <div className="flex flex-col gap-2 text-[11px] text-fg-muted max-w-[280px]">
-          <div>點「檔案操作」打開主選單,hover「匯出為」看 submenu 向右滑入。</div>
-          <div className="pt-1 border-t border-divider">
-            ChevronRight suffix 是 SubTrigger 的視覺 affordance(消費 item-anatomy row 主檔,不自刻)。
-          </div>
-          <div className="pt-1 border-t border-divider">
-            鍵盤:焦點在 SubTrigger 時 ArrowRight 展開;在子選單裡 ArrowLeft 或 Esc 只收這一層、焦點回 SubTrigger。
-          </div>
+          <div>打開「檔案操作」，滑過「匯出為」。</div>
+          <div>用右方向鍵展開，左方向鍵或 Esc 返回「匯出為」。</div>
         </div>
       </div>
     </ExampleSection>
 
     {/* CheckboxItem toggle */}
-    <ExampleSection title="勾選項多選(選了選單不關)" description={<>CheckboxItem 與一般 Item 的關鍵差異:點擊後 menu 保持開啟(保留當前 filter 狀態讓使用者繼續勾 / 取消勾),直到 Esc / 外部點擊才關閉。對比 {'<DropdownMenuItem>'} 點擊即 close。</>}>
+    <ExampleSection title="連續勾選" description="每次勾選都會觸發 onCheckedChange，選單保持開啟。">
       <div className="flex gap-6 items-start">
         <div className="flex items-center justify-center px-6 py-8 rounded-md bg-canvas border border-divider min-w-[280px]">
           <DropdownMenu>
@@ -840,25 +836,13 @@ const StateBehaviorInner = () => {
           </DropdownMenu>
         </div>
         <div className="flex flex-col gap-2 text-[11px] text-fg-muted max-w-[280px]">
-          <div>打開後逐項勾選——menu 不會 close,使用者看得到即時的選擇組合。</div>
-          <div className="pt-1 border-t border-divider">
-            顯示 / 隱藏欄位、篩選條件這類逐項開關都這樣;Select 的單選下拉則是選一項就關(那是確定選值)。
-          </div>
+          <div>連續勾選兩項，觀察「欄位」按鈕上的數字。</div>
         </div>
       </div>
     </ExampleSection>
 
-    {/* Rule notes(一則有標題的段落;區塊之間 = ExampleStack 的 loose × 2,不再手畫上框線 + pt-4) */}
-    <ExampleSection title="行為規則" paragraph>
-      <ul className="text-caption text-fg-secondary space-y-1.5 ml-4 list-disc">
-        <li><code>DropdownMenuItem</code> 點擊即 close——這是「action 觸發即完成」語意。</li>
-        <li><code>DropdownMenuCheckboxItem</code> 點擊不 close——每次勾選即時生效(onCheckedChange 即時 fire),menu 保持開啟只為讓使用者連續多選。</li>
-        <li><code>DropdownMenuSub</code> 永遠右側滑入,parent menu 保持展開——提供 breadcrumb 式認知流,使用者知道自己在哪層。</li>
-        <li>Escape 一次只關焦點所在的那一層:子選單 → 焦點回上一層那一項(與 ArrowLeft 同);主選單 → 焦點回 trigger。每按一次少一層(Radix 預設是一次全關,本元件改成一層一層關)。</li>
-        <li>選單開著按 Tab / Shift+Tab:一次收起全部層,焦點從 trigger 往下 / 往上走一站(Radix 預設會擋掉 Tab)。</li>
-        <li>Portal render 到 body,<code>z-50</code> 確保不被 parent overflow 截斷。</li>
-        <li>焦點不鎖在選單裡(預設非 modal):open 時鍵盤焦點進入 menu;Esc / 選了項目 → 回 trigger,點外面 → 留在點的地方,Tab → 下一站。</li>
-      </ul>
+    <ExampleSection title="選完是否收起" paragraph>
+      <p>執行一般動作後收起選單。勾選、開關和單選都立即生效，選單維持開啟。各種關閉方式的焦點移動見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="無障礙與鍵盤">鍵盤操作</StoryLink>。</p>
     </ExampleSection>
     </ExampleStack>
   )
@@ -876,7 +860,15 @@ export const Accessibility = {
   render: () => (
     <div className="max-w-3xl text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"無障礙能力沿用 Radix 選單元件的內建支援,涵蓋語意角色、選單導覽與焦點管理(Tab 與子選單的 Esc 兩鍵由本元件改寫,見下),設計師與工程師不需額外設定。\n\n鍵盤操作:\n\n- Tab — 將焦點移到觸發按鈕\n- Enter / Space / 向下鍵 — 開啟選單\n- 向上鍵 / 向下鍵 — 在選項之間移動\n- Home / End — 跳到第一項 / 最後一項(PageUp / PageDown 同)\n- 輸入首字 — 跳到標籤符合的選項\n- Enter / Space — 選擇目前的選項\n- Esc — 只關目前所在的那一層:在子選單裡回到上一層打開它的那一項(同左方向鍵),在主選單裡回到觸發按鈕\n- Tab / Shift+Tab(選單開著時)— 一次收起全部層,焦點從觸發按鈕往下 / 往上走一站\n\n焦點管理:選單開啟時焦點會進入選單;按 Esc 或選了項目,焦點回到觸發按鈕;點外面,焦點留在點的地方;按 Tab,焦點到下一站。鍵盤導覽到的選項畫焦點框(滑鼠移過的選項才上底色),鍵盤使用者隨時看得到自己在哪一項。\n\n驗證:鍵盤可完整操作(不需滑鼠),文字對比達 WCAG AA;在 Storybook 無障礙檢查面板上應為零項嚴重問題。"}</p>
+      <ul className="list-disc pl-5">
+        <li>用 Tab 移到觸發按鈕，按 Enter、空白鍵或向下鍵開啟。</li>
+        <li>上下鍵移動，輸入首字跳到相符項目。Home、End 移到第一項或最後一項，PageUp、PageDown 也可以。</li>
+        <li>按 Enter 或空白鍵選擇。執行一般動作後，焦點回到觸發按鈕。</li>
+        <li>向右鍵進入子選單，向左鍵回到上一層的入口。</li>
+        <li>Esc 每次只關閉一層，關閉主選單後焦點回到觸發按鈕。</li>
+        <li>Tab 或 Shift+Tab 一次收起所有層，移到觸發按鈕的下一站或上一站。點選單外部則把焦點留在點擊處。</li>
+      </ul>
+      <p>用鍵盤移動時，焦點框標示目前項目。滑鼠移過時，項目以底色標示。</p>
       <p className="mt-4 text-fg-muted">完整 ARIA 細節參考 <a className="text-primary underline hover:text-primary-hover" href="https://www.radix-ui.com/primitives/docs/components/dropdown-menu#accessibility" target="_blank" rel="noreferrer">Radix Accessibility 文件</a>。</p>
     </div>
   ),

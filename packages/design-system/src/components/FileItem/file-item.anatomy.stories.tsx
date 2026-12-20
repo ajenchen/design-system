@@ -26,8 +26,8 @@ export const Overview: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Anatomy</H3>
-        <Desc>FileItem 是組合元件——Prefix(Avatar 或 Paperclip)+ Content(name + description + 可選 progress bar)+ 可選 Actions suffix。基於 item-layout pattern。</Desc>
+        <H3>檔案列結構</H3>
+        <Desc>左側顯示圖示或縮圖，中間放檔名、說明和進度。右側放狀態與可執行的操作。</Desc>
         <div className="flex flex-col gap-2 max-w-lg">
           <FileItem
             name="Q1-report.pdf"
@@ -46,23 +46,23 @@ export const Overview: Story = {
       </div>
 
       <div>
-        <H3>Props 速查</H3>
+        <H3>屬性速查</H3>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
-            <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
+            <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
                 ['name', 'string', '必填', '檔名'],
-                ['mode', "'compact' | 'rich'", "'compact'", 'compact=Paperclip 16px icon / rich=Avatar 48px 縮圖'],
-                ['surface', "'form' | 'upload-manager'", "'form'", '所在容器 context:form=rich 為 border card / upload-manager=rich 無邊框無 bg(面板自身是容器,avatar 作 item 邊界);upload-manager 的列自帶左右 loose、上下 tight/2,鋪滿面板寬(面板 body 左右 0)。詳 spec「邊框 / 背景」「Padding」表'],
+                ['mode', "'compact' | 'rich'", "'compact'", '緊湊以 16px 迴紋針標示檔案，豐富以 48px 縮圖呈現。'],
+                ['surface', "'form' | 'upload-manager'", "'form'", '表單中的豐富樣式有邊框。上傳管理器由面板提供外框，每列自行留出左右內距。'],
                 ['status', "'uploading' | 'completed' | 'error'", '—', '上傳狀態(不傳=已上傳靜態)'],
-                ['progress', 'number', '0', '上傳進度 0-100(有 status 時顯示 bar;completed 強制 100%)'],
-                ['description', 'ReactNode', '—', 'rich 任意場景 / compact 只有 error 才顯示。ReactNode — 可含 inline clickable link(如錯誤說明後面的「查看紀錄」)'],
+                ['progress', 'number', '0', '範圍 0 到 100。完成時固定為 100。'],
+                ['description', 'ReactNode', '—', '豐富樣式皆可顯示，緊湊樣式僅在失敗時顯示。'],
                 ['thumbnailSrc', 'string', '—', 'rich mode 的縮圖 URL(圖片類檔案)'],
-                ['actions', 'ReactNode', '—', 'suffix actions(例:delete / cancel button)'],
-                ['onDownload', '() => void', '—', "hover-swap:status='completed' 時,滑鼠移上整列,綠勾 ✓ 換成下載 ↓。兩種 mode 都用 Button xs(24)iconOnly,符合列內操作 ≤ 24 上限"],
-                ['onRetry', '() => void', '—', "hover-swap:status='error' 時,滑鼠移上整列,紅叉 ✗ 換成重試 ⟲。幾何同上 — 兩種 mode 都用 Button xs(24)"],
-                ['onClick', '() => void', '—', '傳入後整個 item 變可點擊:cursor-pointer + 滑過底色(卡片疊一層 / 小膠囊換 secondary-hover / 透明列換 neutral-hover);不傳就沒有滑過底色 —— 點了會有反應的才加'],
+                ['actions', 'ReactNode', '—', '列尾操作，例如取消或移除。'],
+                ['onDownload', '() => void', '—', '完成時，移入指標或聚焦後可下載。'],
+                ['onRetry', '() => void', '—', '失敗時，移入指標或聚焦後可重試。'],
+                ['onClick', '() => void', '—', '讓整列可開啟檔案。可點擊的列才會在滑過時改變底色。'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -77,7 +77,7 @@ export const Overview: Story = {
 export const Inspector: Story = {
   name: '元件檢閱器',
   parameters: {
-    docs: { description: { story: '右側 Controls 切 props 即時 render,取代 Figma inspect。調整 `mode` / `status` / `progress` 看 compact vs rich 佈局與狀態 icon/進度條變化。' } },
+    docs: { description: { story: '切換顯示模式和上傳狀態，再調整進度。完成時無論輸入多少，進度條都會填滿。' } },
   },
   args: {
     name: 'Alan Profile.png',
@@ -107,12 +107,8 @@ export const ColorMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Status × 元素 色彩矩陣</H3>
-        <Desc>
-          FileItem 本身無色彩變體——text 走 item-anatomy row primitive 共用 token
-          (<code>--foreground</code> / <code>--fg-secondary</code>);background 依 mode × surface 決定(rich + surface=form = <code>--surface</code> + border / rich + surface=upload-manager = 無邊框無 bg / compact 無 status = <code>--secondary</code> / compact 有 status = transparent);滑過底色只在有 onClick 時出現(見下方 Container background table)。
-          Status 才驅動色彩:progress bar 色(inProgress / success / error)+ status icon 色(check / X)+ description 色(error 時升階)。
-        </Desc>
+        <H3>各狀態的文字與圖示</H3>
+        <Desc>上傳狀態改變進度條與狀態圖示的顏色。失敗時會加強錯誤說明，檔名和整列底色維持原樣。</Desc>
         <div className="overflow-x-auto mb-4">
           <table className="text-caption border-collapse min-w-[720px]">
             <thead>
@@ -159,13 +155,8 @@ export const ColorMatrix: Story = {
       </div>
 
       <div>
-        <H3>Container background(per mode + 有 onClick 時的滑過)</H3>
-        {/* 出處:file-item.spec.md「滑過」段(取代 2026-04-23「永不顯示 hover-bg」);換色配對 = color.spec.md「Hover 換色配對總則」 */}
-        <Desc>
-          只有點了會有反應(傳了 onClick)的 FileItem 才有滑過底色,沒傳就沒有。
-          換上什麼色依平常底色配對:「底」疊一層、自己的填色換下一階、透明換 neutral-hover。
-          列內按鈕的滑過色疊在列的滑過色上;不加按住那一階。
-        </Desc>
+        <H3>列與按鈕的滑過底色</H3>
+        <Desc>只有提供 <code>onClick</code> 的列才會改變底色。指標移到按鈕時，按鈕自己的滑過色疊在列底色上。</Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead>
@@ -194,8 +185,8 @@ export const ModeMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>rich — Avatar 48px square 在左</H3>
-        <Desc>掃描模式(text-body 14px + leading-compact 1.3;兩 mode 統一 scanning),資訊容量較高。適合圖片 / 文件 / 需要縮圖的場景。</Desc>
+        <H3>豐富樣式</H3>
+        <Desc>左側保留縮圖位置，檔名下方可放檔案大小與上傳說明。</Desc>
         <div className="flex flex-col gap-2 max-w-lg">
           <FileItem name="Q1-report.pdf" description="2.4 MB · 已上傳" mode="rich" />
           <FileItem name="Alan Profile.png" description="7.5 MB" mode="rich" thumbnailSrc={ALAN_PROFILE_PNG} />
@@ -204,8 +195,8 @@ export const ModeMatrix: Story = {
       </div>
 
       <div>
-        <H3>compact（預設）— Paperclip 16px icon 在左</H3>
-        <Desc>掃描模式(text-body + leading-compact;desc 為 text-caption,兩 mode 統一),資訊密度高。適合批次上傳的 logs / CSV / JSON。Description 只在 error 才顯示。</Desc>
+        <H3>緊湊樣式（預設）</H3>
+        <Desc>以迴紋針取代縮圖，只在錯誤時顯示說明。</Desc>
         <div className="flex flex-col gap-1 max-w-lg">
           <FileItem name="users.csv" mode="compact" status="completed" progress={100} />
           <FileItem name="orders.json" mode="compact" status="uploading" progress={42} />
@@ -214,18 +205,6 @@ export const ModeMatrix: Story = {
         </div>
       </div>
 
-      <div>
-        <H3>Mode 對照</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead><tr><Th>Mode</Th><Th>Prefix</Th><Th>Typography</Th><Th>Description</Th><Th>使用場景</Th></tr></thead>
-            <tbody>
-              <tr><Td mono>compact（預設）</Td><Td>Paperclip 16px</Td><Td>掃描模式(text-body;兩 mode 統一 scanning)</Td><Td>只有 error 才顯示</Td><Td>批次上傳、一般檔案</Td></tr>
-              <tr><Td mono>rich</Td><Td>Avatar 48px square</Td><Td>掃描模式(text-body;兩 mode 統一 scanning)</Td><Td>任何場景</Td><Td>圖片、文件、需要預覽</Td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
     </div>
   ),
 }
@@ -235,12 +214,8 @@ export const SizeMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Mode 決定 density,不走 size prop</H3>
-        <Desc>
-          FileItem 沒有 size prop——兩種 mode(compact / rich)已經覆蓋所有密度需求。對齊
-          Dropbox / Google Drive / Linear 的檔案清單的分工:compact 是一般系統列表的預設(一屏看多筆),rich 給以縮圖為主、需要看清楚是哪個檔案的場景
-          場景(照片、需要縮圖的場景)。Size tier 的區別在 mode 上已足夠表達。
-        </Desc>
+        <H3>兩種模式的尺寸</H3>
+        <Desc>兩種模式共用檔名字級，差異在縮圖、進度條和內距。</Desc>
         <div className="overflow-x-auto mb-4">
           <table className="text-caption border-collapse">
             <thead>
@@ -263,35 +238,6 @@ export const SizeMatrix: Story = {
         </div>
       </div>
 
-      <div>
-        <H3>同一批 5 個檔案:compact vs rich</H3>
-        <Desc>同樣 5 個檔案,兩種 mode 呈現的視覺密度差異——compact 可一目 5 行掃完,rich 需滾動且視覺重量高。</Desc>
-        <div className="grid grid-cols-2 gap-6">
-          <div>
-            <div className="text-caption text-fg-muted mb-2 font-mono">mode="compact"</div>
-            <div className="flex flex-col gap-1 max-w-sm">
-              <FileItem name="Q1-report.pdf" mode="compact" status="completed" progress={100} />
-              <FileItem name="users.csv" mode="compact" status="completed" progress={100} />
-              <FileItem name="products.xlsx" mode="compact" status="uploading" progress={62} />
-              <FileItem name="logs.txt" mode="compact" status="error" description="檔案格式不支援" />
-              <FileItem name="invoice-2026.pdf" mode="compact" status="completed" progress={100} />
-            </div>
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-2 font-mono">mode="rich"</div>
-            <div className="flex flex-col gap-2 max-w-sm">
-              <FileItem name="Q1-report.pdf" description="2.4 MB · 已上傳" mode="rich" />
-              <FileItem name="users.csv" description="120 KB · 已上傳" mode="rich" />
-              <FileItem name="products.xlsx" description="1.2 MB · 上傳中 62%" mode="rich" status="uploading" progress={62} />
-              <FileItem name="logs.txt" description="檔案格式不支援" mode="rich" status="error" />
-              <FileItem name="invoice-2026.pdf" description="880 KB · 已上傳" mode="rich" />
-            </div>
-          </div>
-        </div>
-        <p className="text-footnote text-fg-muted mt-3">
-          選 mode 的 test:檔案是「資料 row」→ compact;是「內容物件」(圖片 / 附件)→ rich。
-        </p>
-      </div>
     </div>
   ),
 }
@@ -316,11 +262,8 @@ export const StateBehavior: Story = {
         {/* 兩則有標題的範例上下疊 → 範例之間 loose × 2(共用 ExampleStack;user 2026-10-27 Q2「照你建議」①) */}
         <ExampleStack className="max-w-lg">
           <div>
-            <H3>所有狀態對照</H3>
-            <Desc>
-              只有最後一張(static.pdf)傳了 onClick:游標移上去,卡片的白底不換、疊一層淡灰;游標再移到它的下載鈕上,鈕自己的淡灰再疊上去。
-              前三張沒有 onClick,點卡片本身沒反應,所以不上滑過底色。
-            </Desc>
+            <H3>上傳中、完成、失敗與已儲存</H3>
+            <Desc>只有最後一列提供開檔操作。試著把指標從檔名移到下載鈕，觀察整列和按鈕分別如何回應。</Desc>
             <div className="flex flex-col gap-2">
               {demo.files.map((f) => {
                 const base = demo.itemProps(f)
@@ -346,20 +289,6 @@ export const StateBehavior: Story = {
             </div>
           </div>
 
-          <div>
-            <H3>Progress bar 色彩</H3>
-            <div className="overflow-x-auto">
-              <table className="text-caption border-collapse">
-                <thead><tr><Th>Status</Th><Th>Progress bar 色</Th><Th>Status icon</Th></tr></thead>
-                <tbody>
-                  <tr><Td mono>uploading</Td><Td mono>bg-info</Td><Td>—</Td></tr>
-                  <tr><Td mono>completed</Td><Td mono>bg-success(100%)</Td><Td>CircleCheck(text-success)</Td></tr>
-                  <tr><Td mono>error</Td><Td mono>bg-error(寬度 = consumer 傳入 progress)</Td><Td>XCircle(text-error)</Td></tr>
-                  <tr><Td>(無 status)</Td><Td>無 bar</Td><Td>—</Td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
         </ExampleStack>
         {demo.viewer}
       </>
@@ -376,26 +305,10 @@ export const Accessibility = {
       {/* 標題 → 一段文字 / 清單 = tight(內容之間本來就是 tight;A4 甲,寫死 mb-2 改 token、跟著密度) */}
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
       <ul className="flex flex-col gap-2 list-disc pl-5">
-        <li>
-          <strong className="text-foreground">進度條有檔名 context</strong>:上傳進度條會自動帶上「檔名 + 上傳進度」的語音標籤,
-          螢幕報讀軟體唸出進度時使用者知道是哪個檔案。進度條本身為被動指示器,不需鍵盤聚焦。
-        </li>
-        <li>
-          <strong className="text-foreground">狀態 icon 換成按鈕時的語音切換</strong>:滑鼠移上整列時,
-          被動的狀態 icon(綠勾 / 紅叉)會立刻換成操作按鈕(下載 / 重試)。被動 icon 對螢幕報讀軟體隱藏,
-          換上的操作按鈕自帶語音標籤,使用者不會聽到視覺切換的雜訊。
-        </li>
-        <li>
-          <strong className="text-foreground">操作按鈕標籤要帶檔名</strong>:下載 / 重試 / 移除等列內操作,
-          consumer 必須傳語音標籤並帶上檔名(例:「下載 report.pdf」「重試上傳」),
-          只寫「下載」「刪除」缺檔名,螢幕報讀使用者無法分辨是哪一列。
-        </li>
-        <li>
-          <strong className="text-foreground">整列不是一顆按鈕,但鍵盤到得了整列</strong>:為避免與列內操作按鈕互相干擾(巢狀互動),
-          列本身不設成按鈕;傳 onClick 時列裡鋪一顆看不見的整列按鈕(Tab / Enter / Space,名稱「開啟 檔名」),焦點框畫在列上,列內操作按鈕各自一站;滑鼠照樣點整列觸發 onClick。
-          放進 FileUpload 內建清單(有 onRemove)時,整串清單改成一個 Tab 停靠點:列本身拿焦點、↑↓ 換列、→ 進移除鈕。
-          {/* 出處(不給讀者看):file-item.spec.md「A11y 預設」的「Row primary action 鍵盤可達且不 nested-interactive」;FileUpload 那半 = file-upload.spec.md「檔案清單鍵盤(`files` + `onRemove`)= 一個 Tab 停靠點」 */}
-        </li>
+        <li>進度條的語音標籤會包含檔名，不額外取得焦點。</li>
+        <li>狀態圖示不會被朗讀。替換成按鈕後會提供名稱，自訂列內操作也要帶上檔名，例如「下載 report.pdf」。</li>
+        <li>傳入 <code>onClick</code> 後，按 Tab 可聚焦整列，按 Enter 或空白鍵開啟。列內操作按鈕各自取得焦點。</li>
+        <li>放在 FileUpload 可操作的內建清單時，整份清單只占一個 Tab 停靠點。用上下鍵換列，右鍵進入操作區。</li>
       </ul>
     </div>
   ),

@@ -4,9 +4,8 @@
 //     這張表格「需要多緊湊」的結構決策,density 是全域使用者偏好,兩者不同軸,
 //     不套用 compact / cozy / comfortable 等外部密度命名)。lg 同時連動字級放大
 //     (sm/md → text-body / lg → text-body-lg,對齊 Field,SSOT fieldDisplayTextClass)。
-//     @benchmark-unverified: Linear / Notion / Airtable 的 row-density 控件僅為外部近似參照,非 DS 命名依據。
-//   StateBehavior covered by ColorMatrix「Row 狀態色彩」段(default / hover /
-//     selected / disabled)+ Features「排序」段。Row 互動是 row-level
+//   StateBehavior covered by ColorMatrix「資料列」段(default / hover /
+//     selected / disabled)+ Features「單欄與多欄排序」段。Row 互動是 row-level
 //     而非元件 level,集中於 Row 色彩展示更直觀。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { createDataTableColumnHelper } from './data-table'
@@ -14,6 +13,7 @@ import { DataTable } from './data-table'
 import type { SelectOption } from '@/design-system/components/Select/select'
 import './column-types'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { productCatalog, type ProductRow as Product } from '@/design-system/stories-helpers/data/product-catalog'
 
 const meta: Meta = {
@@ -60,28 +60,28 @@ export const Overview: Story = {
     ]
 
     return (
-      <div className="flex flex-col gap-10">
+      <ExampleStack>
         <div>
-          <H3>Anatomy</H3>
-          <Desc>DataTable 基於 TanStack Table,透過 <code>meta.type</code> column type 系統自動套用對應 Field Control 的 view 態渲染 cell。底層用 <code>&lt;div&gt;</code> + ARIA role(不用語義 <code>&lt;table&gt;</code>)——虛擬捲動需要絕對定位 row,frozen column 需要獨立 scroll 區域,table 的佈局模型兩者都不支援。</Desc>
+          <H3>表格結構</H3>
+          <Desc>一列代表一件商品。從左到右可核對品名、分類、庫存、單價、供貨狀態與上架日期。</Desc>
           <DataTable columns={columns} data={SAMPLE_DATA} maxHeight="none" />
         </div>
 
         <div>
-          <H3>層級架構</H3>
+          <H3>各區行為</H3>
           <div className="overflow-x-auto">
             <table className="text-caption border-collapse">
-              <thead><tr><Th>Level</Th><Th>責任</Th><Th>實作</Th></tr></thead>
+              <thead><tr><Th>區域</Th><Th>行為</Th><Th>相關設定</Th></tr></thead>
               <tbody>
-                <tr><Td>L1 Structure</Td><Td>DOM 結構 + 捲動行為</Td><Td mono>&lt;div&gt; + ARIA role="table/row/cell" + useVirtualizer</Td></tr>
-                <tr><Td>L2 Typography / Spacing</Td><Td>Row 高度 / Cell padding / 對齊</Td><Td mono>--table-row-* + --field-height-* token</Td></tr>
-                <tr><Td>L3 Cell Rendering</Td><Td>根據 meta.type 自動選對應 Cell 元件</Td><Td mono>cell-registry.tsx cellRegistry 註冊 11 型:string/number/currency/date/time/select/multiSelect/person/multiPerson/boolean/url(column-types.ts 管 type union + 對齊預設)</Td></tr>
-                <tr><Td>L4 Interactions</Td><Td>排序 / 選取 / 欄位拖動 / frozen column</Td><Td>TanStack Table features + 自訂 state</Td></tr>
+                <tr><Td>表頭</Td><Td>和表身共用捲動區。上下捲動時，表頭固定在頂端。</Td><Td mono>maxHeight</Td></tr>
+                <tr><Td>資料列</Td><Td>以標準列高為起點，內容換行時整列一起長高。</Td><Td mono>size / standardRowHeight</Td></tr>
+                <tr><Td>儲存格</Td><Td>依欄位類型決定格式、對齊方式與編輯器。</Td><Td mono>meta.type / meta.editable</Td></tr>
+                <tr><Td>釘選欄</Td><Td>左右捲動時，保留兩側指定的欄位。空間不足時可自動解除釘選。</Td><Td mono>pinnedLeftColumns / pinnedRightColumns</Td></tr>
               </tbody>
             </table>
           </div>
         </div>
-      </div>
+      </ExampleStack>
     )
   },
 }
@@ -103,7 +103,7 @@ export const Inspector: Story = {
     docs: {
       description: {
         story:
-          '右側 Controls 切 DataTable props 即時 render,取代 Figma inspect。調整 `size` 看 row height tier 差異;`pinnedLeft` / `pinnedRight` 切換 frozen column 切出三區域(left / center / right);`maxHeight` 切換「沒有上限」與固定上限(超過上限才在表身內捲動;資料多於 30 筆才啟用虛擬捲動,本例 5 筆不觸發)。',
+          '在控制面板調整列高與外框。縮窄預覽區再橫向捲動，比較釘選前後哪些欄位會保持可見。',
       },
     },
   },
@@ -120,16 +120,16 @@ export const Inspector: Story = {
       control: 'select',
       options: ['sm', 'md', 'lg'],
       // tier 直接寫 sm / md / lg(元件只有這三個值;compact / cozy / comfortable 是外部密度命名,本檔檔頭與 data-table.spec.md 都說不套用)
-      description: 'sm = 大量資料掃視 / md = 一般業務資料(預設)/ lg = 詳情檢視',
+      description: 'sm 適合快速比對，md 為預設，lg 放大字級與列高。',
     },
-    bordered: { control: 'boolean', description: '外框(嵌入已帶框容器時可設 false 避免雙重邊框)' },
-    pinnedLeft: { control: 'boolean', description: 'Pin 產品名稱欄到左側,橫向捲動時保持可見' },
-    pinnedRight: { control: 'boolean', description: 'Pin 上架日期欄到右側' },
-    inlineEdit: { control: 'boolean', description: 'inline edit 視覺:cell 間加垂直分隔線(dtCellGrid)。view 態零恆顯 chevron(2026-07-08 A 案,editable affordance = hover outline);edit 態才有控件 chrome' },
+    bordered: { control: 'boolean', description: '顯示表格外框。外層容器已有框線時可關閉。' },
+    pinnedLeft: { control: 'boolean', description: '將品名欄固定在左側。' },
+    pinnedRight: { control: 'boolean', description: '將上架日期欄固定在右側。' },
+    inlineEdit: { control: 'boolean', description: '顯示欄間分隔線。範例各欄仍為唯讀，編輯權限由 meta.editable 決定。' },
     maxHeight: {
       control: 'select',
       options: ['none', 300],
-      description: 'none=沒有上限、全渲染 / 數字=高度上限(px),超過才在表身內捲動;資料多於 30 筆(VIRTUAL_THRESHOLD)才啟用 TanStack Virtual,本例 5 筆不觸發',
+      description: 'none 讓表格隨內容長高。選 300 時，表身高於 300px 才會捲動，表頭另計。',
     },
   },
   render: (args) => {
@@ -159,53 +159,55 @@ export const Inspector: Story = {
 }
 
 export const ColumnTypes: Story = {
-  name: '欄類型自動渲染',
+  name: '欄位類型',
   render: () => {
     const col = createDataTableColumnHelper<Product>()
     const columns = [
-      col.accessor('name', { header: 'text', meta: { type: 'string', width: 200 } }),
+      col.accessor('name', { header: 'string', meta: { type: 'string', width: 200 } }),
       col.accessor('price', { header: 'currency', meta: { type: 'currency', prefix: '$', width: 120 } }),
       // display:'tag' opt-in 讓 demo 與 header「select(Tag)」名實相符(SelectCell 預設 plain 純文字)
       col.accessor('stock', { header: 'select(Tag)', meta: { type: 'select', options: STATUS_OPTIONS, width: 140, display: 'tag' } }),
-      col.accessor('available', { header: 'boolean(勾選框)', meta: { type: 'boolean', width: 100 } }),
+      col.accessor('available', { header: 'boolean', meta: { type: 'boolean', width: 100 } }),
       col.accessor('launchDate', { header: 'date', meta: { type: 'date', width: 140 } }),
     ]
 
     return (
-      <div className="flex flex-col gap-8">
+      <ExampleStack>
         <div>
-          <H3>meta.type 系統</H3>
-          <Desc>每個 column 透過 <code>meta.type</code> 宣告資料類型,DataTable 自動選擇對應 Field Control 的 <code>mode="view"</code> 渲染——消費者不需要手寫 cell。</Desc>
+          <H3>同一列的五種格式</H3>
+          <Desc>用 <code>meta.type</code> 指定欄位類型。這裡的庫存欄另設 <code>meta.display="tag"</code>，以顏色區分缺貨與有貨。</Desc>
           <DataTable columns={columns} data={SAMPLE_DATA} maxHeight="none" />
         </div>
 
         <div>
-          <H3>支援的 Column Types</H3>
+          <H3>欄位類型與檢視元件</H3>
           <div className="overflow-x-auto">
             <table className="text-caption border-collapse">
-              <thead><tr><Th>meta.type</Th><Th>view 渲染</Th><Th>對齊</Th><Th>典型場景</Th></tr></thead>
+              <thead><tr><Th>meta.type</Th><Th>檢視元件</Th><Th>預設對齊</Th><Th>用途</Th></tr></thead>
               <tbody>
-                <tr><Td mono>string</Td><Td mono>{`<Input mode="view">`}</Td><Td>left</Td><Td>姓名、title、slug</Td></tr>
-                <tr><Td mono>number</Td><Td mono>{`<NumberInput mode="view">`}</Td><Td>right</Td><Td>數量、年齡</Td></tr>
-                <tr><Td mono>currency</Td><Td mono>{`<NumberInput mode="view">`}(+ prefix)</Td><Td>right</Td><Td>金額、價格</Td></tr>
-                <tr><Td mono>date</Td><Td mono>{`<DatePicker mode="view">`}</Td><Td>left</Td><Td>日期、時間戳</Td></tr>
-                <tr><Td mono>boolean</Td><Td mono>{`<Checkbox mode="view">`}(勾 / 叉 icon)</Td><Td>left</Td><Td>啟用 / 可見</Td></tr>
-                <tr><Td mono>select</Td><Td mono>{`<Select mode="view">`}</Td><Td>left</Td><Td>狀態、類別</Td></tr>
-                <tr><Td mono>multiSelect</Td><Td mono>{`<Combobox mode="view">`}</Td><Td>left</Td><Td>多選 tags</Td></tr>
-                <tr><Td mono>person</Td><Td mono>PersonDisplay / MultiPersonDisplay</Td><Td>left</Td><Td>指派者、reviewer</Td></tr>
-                <tr><Td mono>url</Td><Td mono>{`<LinkInput mode="view">`}</Td><Td>left</Td><Td>URL</Td></tr>
+                <tr><Td mono>string</Td><Td>Input，換行時用 Textarea</Td><Td>靠左</Td><Td>品名、備註</Td></tr>
+                <tr><Td mono>title</Td><Td>可開啟詳情時用 LinkInput，否則同 string</Td><Td>靠左</Td><Td>任務標題</Td></tr>
+                <tr><Td mono>number</Td><Td>NumberInput</Td><Td>靠右</Td><Td>數量</Td></tr>
+                <tr><Td mono>currency</Td><Td>NumberInput，預設加上 $</Td><Td>靠右</Td><Td>單價、金額</Td></tr>
+                <tr><Td mono>date</Td><Td>DatePicker</Td><Td>靠左</Td><Td>上架日期</Td></tr>
+                <tr><Td mono>time</Td><Td>TimePicker</Td><Td>靠左</Td><Td>提醒時間</Td></tr>
+                <tr><Td mono>boolean</Td><Td>Checkbox，唯讀時顯示勾或叉</Td><Td>靠左</Td><Td>是否供貨</Td></tr>
+                <tr><Td mono>select</Td><Td>Select</Td><Td>靠左</Td><Td>庫存狀態</Td></tr>
+                <tr><Td mono>multiSelect</Td><Td>Combobox</Td><Td>靠左</Td><Td>商品標籤</Td></tr>
+                <tr><Td mono>person</Td><Td>PeoplePicker</Td><Td>靠左</Td><Td>負責人</Td></tr>
+                <tr><Td mono>multiPerson</Td><Td>PeoplePicker</Td><Td>靠左</Td><Td>多位審核人</Td></tr>
+                <tr><Td mono>url</Td><Td>LinkInput</Td><Td>靠左</Td><Td>供應商網站</Td></tr>
               </tbody>
             </table>
           </div>
-          <p className="text-footnote text-fg-muted mt-3">擴充新 type:在 <code>cell-registry.tsx</code> 的 <code>cellRegistry</code> map 註冊對應 Cell component(view/edit 渲染 SSOT);<code>column-types.ts</code> 只設 <code>align</code> / default metadata。兩處對齊後自動跟所有 DataTable 整合</p>
         </div>
-      </div>
+      </ExampleStack>
     )
   },
 }
 
 export const RowHeightMatrix: Story = {
-  name: '列高階梯（閱讀 vs 掃描模式）',
+  name: '尺寸與列高',
   render: () => {
     const col = createDataTableColumnHelper<Product>()
     const columns = [
@@ -214,28 +216,26 @@ export const RowHeightMatrix: Story = {
       col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 120 } }),
     ]
     return (
-      <div className="flex flex-col gap-8">
-        <div>
-          <H3>Row Height 三種 tier</H3>
-          <Desc>依資料密度與閱讀需求選擇。高度來自 <code>--table-row-*</code> token。</Desc>
-          <div className="overflow-x-auto mb-4">
-            <table className="text-caption border-collapse">
-              <thead><tr><Th>Tier</Th><Th>高度</Th><Th>字體</Th><Th>適用</Th></tr></thead>
-              <tbody>
-                <tr><Td mono>sm</Td><Td mono>--table-row-sm</Td><Td>text-body</Td><Td>大量資料掃視(log、交易紀錄)</Td></tr>
-                <tr><Td mono>md(預設)</Td><Td mono>--table-row-md</Td><Td>text-body</Td><Td>一般業務資料</Td></tr>
-                <tr><Td mono>lg</Td><Td mono>--table-row-lg</Td><Td>text-body-lg</Td><Td>詳情檢視、avatar 多的場景</Td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div className="flex flex-col gap-6">
-            {(['sm', 'md', 'lg'] as const).map(size => (
-              <div key={size}>
-                <div className="text-caption text-fg-muted mb-2 font-mono">size="{size}"</div>
-                <DataTable size={size} columns={columns} data={SAMPLE_DATA.slice(0, 3)} maxHeight="none" />
-              </div>
-            ))}
-          </div>
+      <div>
+        <H3>標準列高</H3>
+        <Desc><code>size</code> 決定這張表的尺寸。切換全頁密度時，同一尺寸的列高也會改變。</Desc>
+        <div className="overflow-x-auto mb-[var(--layout-space-loose)]">
+          <table className="text-caption border-collapse">
+            <thead><tr><Th>size</Th><Th>列高 token</Th><Th>標準密度</Th><Th>寬鬆密度</Th><Th>字級</Th><Th>用途</Th></tr></thead>
+            <tbody>
+              <tr><Td mono>sm</Td><Td mono>--table-row-sm</Td><Td>32px</Td><Td>40px</Td><Td>text-body</Td><Td>快速比對交易紀錄</Td></tr>
+              <tr><Td mono>md（預設）</Td><Td mono>--table-row-md</Td><Td>40px</Td><Td>48px</Td><Td>text-body</Td><Td>一般商品清單</Td></tr>
+              <tr><Td mono>lg</Td><Td mono>--table-row-lg</Td><Td>48px</Td><Td>56px</Td><Td>text-body-lg</Td><Td>查看詳細資料</Td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div className="flex flex-col gap-[var(--layout-space-loose)]">
+          {(['sm', 'md', 'lg'] as const).map(size => (
+            <div key={size}>
+              <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)] font-mono">size="{size}"</div>
+              <DataTable size={size} columns={columns} data={SAMPLE_DATA.slice(0, 3)} maxHeight="none" />
+            </div>
+          ))}
         </div>
       </div>
     )
@@ -243,39 +243,37 @@ export const RowHeightMatrix: Story = {
 }
 
 export const AlignmentRule: Story = {
-  name: '對齊規則（跨產業共識）',
+  name: '欄位對齊',
   render: () => {
     const col = createDataTableColumnHelper<Product>()
     const columns = [
-      col.accessor('name', { header: 'Product(text)', meta: { type: 'string', width: 200 } }),
+      col.accessor('name', { header: 'Product(string)', meta: { type: 'string', width: 200 } }),
       col.accessor('price', { header: 'Price(currency)', meta: { type: 'currency', prefix: '$', width: 120 } }),
       col.accessor('stock', { header: 'Stock(select)', meta: { type: 'select', options: STATUS_OPTIONS, width: 120 } }),
       col.accessor('available', { header: 'Available(boolean)', meta: { type: 'boolean', width: 100 } }),
     ]
     return (
-      <div className="flex flex-col gap-8">
+      <ExampleStack>
         <div>
-          <H3>Column type 提供對齊預設(column-types.ts 定義),consumer 可用 meta.align 覆寫</H3>
-          <Desc>數字靠右方便縱向比較位數(個位、小數點上下對齊);文字靠左方便閱讀;boolean 靠左跟其他文字欄一致,維持掃視時的左緣節奏。Consumer 通常不需要設 <code>align</code>——column type 已給預設;需要時仍可用 <code>meta.align</code> 在 column 層級覆寫。</Desc>
+          <H3>先看單價，再看品名</H3>
+          <Desc>金額靠右方便逐列比較大小，品名靠左方便從頭閱讀。要調整某一欄時，可用 <code>meta.align</code> 指定對齊方式。</Desc>
           <DataTable columns={columns} data={SAMPLE_DATA} maxHeight="none" />
         </div>
 
         <div>
-          <H3>對齊對照</H3>
+          <H3>預設對齊方式</H3>
           <div className="overflow-x-auto">
             <table className="text-caption border-collapse">
               <thead><tr><Th>資料類型</Th><Th>對齊</Th><Th>理由</Th></tr></thead>
               <tbody>
-                <tr><Td>text / select / person / date / link</Td><Td mono>left</Td><Td>閱讀從左到右</Td></tr>
-                <tr><Td>number / currency</Td><Td mono>right</Td><Td>縱向比較位數(小數點縱向對齊)</Td></tr>
-                <tr><Td>boolean(勾 / 叉 icon)</Td><Td mono>left</Td><Td>跟其他文字欄一致靠左,維持掃視時的左緣節奏</Td></tr>
-                <tr><Td>actions(在 cell 內的按鈕)</Td><Td mono>right</Td><Td>動線尾端,不干擾資料掃視</Td></tr>
+                <tr><Td mono>number / currency</Td><Td mono>right</Td><Td>方便比較數字位數</Td></tr>
+                <tr><Td>其他欄位類型，含勾與叉</Td><Td mono>left</Td><Td>每列從相同位置開始閱讀</Td></tr>
+                <tr><Td mono>rowActions</Td><Td>固定在右側</Td><Td>橫向捲動時仍能操作這一列</Td></tr>
               </tbody>
             </table>
           </div>
-          <p className="text-footnote text-fg-muted mt-3">❌ 不在 column 層級混用對齊策略——會破壞掃視節奏</p>
         </div>
-      </div>
+      </ExampleStack>
     )
   },
 }
@@ -300,22 +298,23 @@ export const Features: Story = {
       launchDate: '2026-04-18',
     }))
     return (
-      <div className="flex flex-col gap-8">
+      <ExampleStack>
         <div>
-          <H3>排序(enableSorting)</H3>
-          <Desc>Column 的 <code>enableSorting: true</code> 啟用排序。點擊沒排序的欄 header = 只用這一欄排序(第一下升冪,其他欄的排序清掉);點已排序的欄只在升冪 / 降冪之間切換,其他欄的排序與順位不動,點不回「沒排序」。標題後顯示向上 / 向下箭頭(ArrowUp / ArrowDown)指示目前排序方向。Shift+點擊沒排序的欄把它加到多重排序最後,被排序的欄在箭頭右側多一個順位數字(第 10 個以後「9+」)。取消某一欄的排序用欄位選單(⌄)的「取消排序」,只拿掉這一欄,後面的順位往前補。</Desc>
+          <H3>單欄與多欄排序</H3>
+          <Desc>
+            開啟 <code>enableSorting</code> 後，點 Product 依品名升冪排列，再按住 Shift 點 Price 加入第二個排序條件。
+            箭頭表示方向，數字表示順位，超過第九順位顯示「9+」。
+            點已排序的欄只會切換方向。要移除該欄，從欄位選單選「取消排序」。直接點未排序的欄則改用該欄單獨排序。
+          </Desc>
           <DataTable columns={columns} data={SAMPLE_DATA} maxHeight="none" />
         </div>
 
         <div>
-          <H3>虛擬捲動(maxHeight 啟用)</H3>
-          <Desc>傳 <code>maxHeight</code> 固定上限、資料又超過 30 筆時自動啟用 TanStack Virtual——只渲染可見 rows。500 筆資料僅渲染 ~20 rows,效能不受資料量影響。</Desc>
-          <div className="border border-border rounded-md">
-            <DataTable columns={columns} data={virtualData} maxHeight={400} />
-          </div>
-          <p className="text-footnote text-fg-muted mt-3">maxHeight="none" 渲染全部 rows(只有幾筆、跟著頁面捲);數字 maxHeight 而且資料超過 30 筆才啟用虛擬(data-table.spec.md「虛擬捲動什麼時候啟用」)</p>
+          <H3>虛擬捲動</H3>
+          <Desc>這張表有 500 筆商品，表身高度上限為 400px。未分頁、有高度上限且超過 30 筆時，表格只繪製畫面內及附近的列。</Desc>
+          <DataTable columns={columns} data={virtualData} maxHeight={400} />
         </div>
-      </div>
+      </ExampleStack>
     )
   },
 }
@@ -323,14 +322,10 @@ export const Features: Story = {
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
+    <ExampleStack>
       <div>
-        <H3>Header 色彩</H3>
-        <Desc>
-          Header 視為「structural UI」——不搶視覺,色調與 row bg 拉開一層區隔,讓使用者一眼辨識欄位名稱
-          位置。Header text 用 fg-secondary(比 row value 淡),為 sticky 時仍清楚可見。
-        </Desc>
-        <div className="overflow-x-auto mb-4">
+        <H3>表頭</H3>
+        <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -341,29 +336,29 @@ export const ColorMatrix: Story = {
             </thead>
             <tbody>
               <tr>
-                <Td>Header bg</Td>
+                <Td>背景</Td>
                 <Td><TokenCell token="--muted" display="muted" /></Td>
-                <Td>比 surface 深一階,跟 row 拉開層次</Td>
+                <Td>區分表頭與資料列</Td>
               </tr>
               <tr>
-                <Td>Header text</Td>
+                <Td>欄位名稱</Td>
                 <Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td>
-                <Td>比 row text 淡,強調「這是標籤不是資料」</Td>
+                <Td>文字顏色比資料列淡</Td>
               </tr>
               <tr>
-                <Td>Header border-bottom</Td>
+                <Td>底線</Td>
                 <Td><TokenCell token="--divider" display="divider" /></Td>
-                <Td>區隔 header 與 body</Td>
+                <Td>分隔表頭與資料列</Td>
               </tr>
               <tr>
-                <Td>Sort icon(排序中)</Td>
+                <Td>排序箭頭與順位</Td>
                 <Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td>
-                <Td>已套排序的欄位顯示升/降冪箭頭;多重排序(≥2 欄)時箭頭右側多一個順位數字,與箭頭同色</Td>
+                <Td>與欄名同色，滑過排序區時一起改用 <TokenCell token="--foreground" /></Td>
               </tr>
               <tr>
-                <Td>欄位選單 ⌄(hover)</Td>
+                <Td>欄位選單</Td>
                 <Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td>
-                <Td>Hover 可排序欄時出現於右區的欄位選單觸發鈕(ItemInlineActionButton,非 sort 箭頭)</Td>
+                <Td>滑過表頭時，右側顯示選單按鈕</Td>
               </tr>
             </tbody>
           </table>
@@ -371,78 +366,66 @@ export const ColorMatrix: Story = {
       </div>
 
       <div>
-        <H3>Row 狀態色彩</H3>
-        <Desc>
-          Row bg 由 default / hover 決定。Hover 用 neutral-hover
-          (全系統互動高亮一致,跟 TreeView / MenuItem 同套 token)。
-          選取狀態不由 row bg 呈現,而是 __select__ 欄的 selection control(checkbox / radio)
-          ——2026-05-31 user 決策:有勾選框就只用勾選框呈現,避免勾選框加底色的雙重指示。
-        </Desc>
-        <div className="overflow-x-auto mb-4">
+        <H3>資料列</H3>
+        <Desc>勾選框或單選鈕表示選取狀態。選取後底色不變，滑過時仍會反白。<code>isRowSelectable</code> 回傳 false 時，只有選取功能停用。</Desc>
+        <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead>
               <tr>
-                <Th>Row 狀態</Th>
-                <Th>Background</Th>
-                <Th>Text</Th>
-                <Th>Border(底部)</Th>
+                <Th>狀態</Th>
+                <Th>背景</Th>
+                <Th>文字</Th>
+                <Th>底線</Th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <Td mono>default</Td>
+                <Td>一般或已選取</Td>
                 <Td><TokenCell token="--surface" display="surface" /></Td>
                 <Td><TokenCell token="--foreground" display="foreground" /></Td>
-                <Td><TokenCell token="--divider" display="divider(cell border)" /></Td>
+                <Td><TokenCell token="--divider" display="divider" /></Td>
               </tr>
               <tr>
-                <Td mono>hover</Td>
+                <Td>滑過</Td>
                 <Td><TokenCell token="--neutral-hover" display="neutral-hover" /></Td>
                 <Td><TokenCell token="--foreground" display="foreground" /></Td>
                 <Td><TokenCell token="--divider" display="divider" /></Td>
               </tr>
               <tr>
-                <Td mono>disabled row(isRowSelectable=false)</Td>
-                <Td><TokenCell token="--surface" display="surface(不灰底)" /></Td>
+                <Td>不可選取</Td>
+                <Td><TokenCell token="--surface" display="surface" /></Td>
                 <Td><TokenCell token="--foreground" display="foreground" /></Td>
                 <Td><TokenCell token="--divider" display="divider" /></Td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p className="text-footnote text-fg-muted mt-3">
-          選取狀態由 __select__ 欄的 checkbox / radio 呈現,不套 row 底色;hover 與 selection 正交
-          (已選 row 仍可有 hover 的 neutral-hover tint,但不疊額外 selected 底色)。
-          isRowSelectable=false 僅 disable checkbox,row 不灰底(spec 禁止事項);
-          （2026-07-16 cell disabled 態已廢除,cell 不再套 --bg-disabled;鎖定改用 editable=false 純 view 態）。
-        </p>
       </div>
 
       <div>
-        <H3>Cell 內 view element 色彩</H3>
-        <Desc>
-          Cell 內的資料元件(Tag / Person / Link / NumberDisplay)各自維持 Field Controls 的 view 色彩。
-          DataTable 不覆寫 cell 內的色彩 token,維持跨元件視覺統一。
-        </Desc>
+        <H3>唯讀儲存格</H3>
+        <Desc>各欄沿用對應元件的檢視色彩。</Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead>
               <tr>
                 <Th>meta.type</Th>
-                <Th>view 色彩</Th>
+                <Th>顏色</Th>
               </tr>
             </thead>
             <tbody>
-              <tr><Td mono>text / date / number / currency</Td><Td><TokenCell token="--foreground" /></Td></tr>
-              <tr><Td mono>select</Td><Td>預設 plain 純文字 foreground;<code>meta.display='tag'</code> opt-in 才走 Tag 的 variant 色(green / yellow / red / blue…)</Td></tr>
-              <tr><Td mono>person</Td><Td>Avatar + foreground 文字</Td></tr>
-              <tr><Td mono>link</Td><Td><TokenCell token="--primary" /></Td></tr>
-              <tr><Td mono>boolean</Td><Td>勾 / 叉圖示(true = Check、false = X),中性 <TokenCell token="--foreground" />;經 Checkbox 的 view 態畫 <code>BooleanValueIcon</code>(<code>SelectionControl/boolean-value.tsx</code>,2026-07-09 起),不是勾選框(欄位可編輯時才是直接切換的控件:Checkbox,或 <code>meta.control='switch'</code> 時的 Switch,<code>cell-registry.tsx</code> boolean)</Td></tr>
+              <tr><Td mono>string / date / time / number / currency</Td><Td><TokenCell token="--foreground" /></Td></tr>
+              <tr><Td mono>select</Td><Td>預設文字用 <TokenCell token="--foreground" />。設 <code>meta.display="tag"</code> 時用標籤色。</Td></tr>
+              <tr><Td mono>multiSelect</Td><Td>沿用 Combobox 的多選標籤色。</Td></tr>
+              <tr><Td mono>person / multiPerson</Td><Td>沿用 PeoplePicker 的人員樣式。</Td></tr>
+              <tr><Td mono>url</Td><Td>有效連結用 <TokenCell token="--primary" />，滑過時用 <TokenCell token="--primary-hover" />。</Td></tr>
+              <tr><Td mono>title</Td><Td>平時用 <TokenCell token="--foreground" />。可開啟詳情時，滑過改用 <TokenCell token="--primary" />。</Td></tr>
+              <tr><Td mono>boolean</Td><Td>勾與叉都用 <TokenCell token="--foreground" />。</Td></tr>
             </tbody>
           </table>
         </div>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -457,8 +440,8 @@ export const EmptyState: Story = {
     ]
     return (
       <div>
-        <H3>無資料時消費 Empty primitive</H3>
-        <Desc>DataTable 的 empty state 走共用 <code>Empty</code> 元件——保持跟其他空狀態(SelectMenu、Combobox、Page section)視覺一致。未傳 <code>emptyState</code> 時顯示下方的標準 fallback;正式產品應傳 <code>emptyState</code> 以業務語言說明「缺什麼資料 + 下一步」,避免抽象的「沒有資料」(對齊 Empty 文案準則)。</Desc>
+        <H3>保留表頭，讓人知道缺少哪種資料</H3>
+        <Desc>預設由 <code>Empty</code> 顯示「沒有資料」。正式頁面可用 <code>emptyState</code> 說明原因和下一步。</Desc>
         <DataTable columns={columns} data={[]} maxHeight="none" />
       </div>
     )
@@ -466,7 +449,7 @@ export const EmptyState: Story = {
 }
 
 export const BorderedProp: Story = {
-  name: 'bordered 屬性（預設 true）',
+  name: '表格外框',
   render: () => {
     const col = createDataTableColumnHelper<Product>()
     const columns = [
@@ -475,27 +458,25 @@ export const BorderedProp: Story = {
       col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 120 } }),
     ]
     return (
-      <div className="flex flex-col gap-8">
-        <div>
-          <H3>bordered(boolean,預設 true)</H3>
-          <Desc>多數場景(虛擬捲動 / frozen column / inline edit)保留預設外框;嵌在已有外框的 Card / Section 內且資料量極少無溢出時,才傳 <code>{'bordered={false}'}</code> 讓最外層視覺收尾,避免雙重外框。</Desc>
-          <div className="overflow-x-auto mb-4">
-            <table className="text-caption border-collapse">
-              <thead><tr><Th>Prop</Th><Th>型別</Th><Th>預設</Th><Th>用途</Th></tr></thead>
-              <tbody>
-                <tr><Td mono>bordered</Td><Td mono>boolean</Td><Td mono>true</Td><Td>外框開關。預設有框(標記內容可能溢出);<code>false</code> 用於嵌套在已帶框容器內的展示場景</Td></tr>
-              </tbody>
-            </table>
+      <div>
+        <H3>何時隱藏外框</H3>
+        <Desc>表格放在已有外框的卡片內，且資料少到不必捲動時，可關閉外框以免出現兩層框線。</Desc>
+        <div className="overflow-x-auto mb-[var(--layout-space-loose)]">
+          <table className="text-caption border-collapse">
+            <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>用途</Th></tr></thead>
+            <tbody>
+              <tr><Td mono>bordered</Td><Td mono>boolean</Td><Td mono>true</Td><Td>控制表格最外圍的框線</Td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div className="flex flex-col gap-[var(--layout-space-loose)]">
+          <div>
+            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)] font-mono">bordered=&#123;true&#125;（預設）</div>
+            <DataTable columns={columns} data={SAMPLE_DATA.slice(0, 3)} maxHeight="none" />
           </div>
-          <div className="flex flex-col gap-6">
-            <div>
-              <div className="text-caption text-fg-muted mb-2 font-mono">bordered=&#123;true&#125;(預設)</div>
-              <DataTable columns={columns} data={SAMPLE_DATA.slice(0, 3)} maxHeight="none" />
-            </div>
-            <div>
-              <div className="text-caption text-fg-muted mb-2 font-mono">bordered=&#123;false&#125;</div>
-              <DataTable bordered={false} columns={columns} data={SAMPLE_DATA.slice(0, 3)} maxHeight="none" />
-            </div>
+          <div>
+            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)] font-mono">bordered=&#123;false&#125;</div>
+            <DataTable bordered={false} columns={columns} data={SAMPLE_DATA.slice(0, 3)} maxHeight="none" />
           </div>
         </div>
       </div>
@@ -508,11 +489,53 @@ export const BorderedProp: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      {/* 標題 → 一段文字 = tight(內容之間本來就是 tight;A4 甲,寫死 mb-2 改 token、跟著密度)。
-          按鍵細節的完整規則在 data-table.spec.md「Keyboard 行為」與「試算表模式」兩段(不給讀者看檔名) */}
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"DataTable 用一般 div 搭配表格語意標記,而非原生 table 元素——因為虛擬捲動需要絕對定位每一列,而 table 的佈局模型做不到。輔助技術(螢幕報讀器)會把它當成表格朗讀。\n\n  表格語意  :最外層標記為表格、每一列標記為列、每一格標記為儲存格,表頭那一格標記為欄位標題。\n\n  排序  :可排序的表頭會標示目前的排序方向(升冪 / 降冪 / 未排序),報讀器讀得出來;多欄排序時另唸出第幾順位。改了排序會唸出這一欄怎麼了,以及目前整串排序(例如「已取消 狀態 的排序,共 2 欄排序:1 標題 升冪,2 優先級 升冪」)。\n\n  選取  :每一列的勾選框都有說明文字(由使用方傳入,沒傳就用「選取此列」),全選框的說明文字是「全選可見列」。\n\n  鍵盤(一般模式)  :用 Tab 進入表格後可操作排序與勾選(排序區按 Enter / 空白鍵 = 點擊,加 Shift = Shift+點擊;排序區的下一站是這一欄的欄位選單,取消排序在裡面);可就地編輯的格本身就是 Tab 停靠點,Enter / F2 進編輯、Enter 存檔、Esc 取消,結束後焦點回到那一格。連結格的格本身不是停靠點:Tab 走格裡的連結(Enter 開連結)與鉛筆(Enter 進編輯),編輯結束焦點回到鉛筆;開關格停在格裡的勾選框(空白鍵切換)。列上的更多操作("}<code>{"rowActions"}</code>{" 為使用方提供的 callback,DataTable 不代管收納)建議在 3 個以上時由使用方自行收進右側的「更多」選單,以確保不用滑鼠也能操作全部動作。\n\n  鍵盤(試算表模式 spreadsheetMode)  :方向鍵在儲存格之間移動、Shift+方向鍵擴大範圍;可編輯的格 Enter / F2 進編輯。連結格與開關格按 Enter / F2,焦點進到格裡的控件(連結格先到連結、Tab 到鉛筆;開關格到勾選框、空白鍵切換),再按 F2 或 Esc 回到格導覽;在格裡的控件上按 Tab 會走到下一個控件(可能在下一格),儲存格游標跟著移過去。放在對話框或側邊面板裡時,Esc 一次只退一層:格裡的控件 → 格導覽 → 清掉游標 → 才關閉面板。\n\n  編輯器名稱  :每一格的編輯器都以欄標題當名字,所以欄標題要寫業務名稱(例如「Qty」),不要寫成型別註記(「Qty (number)」會被念出來)。\n\n  焦點  :一般元件(排序鈕 / 勾選框 / 連結 / 鉛筆)鍵盤聚焦時顯示清楚外框,與設計系統聚焦樣式一致;可拖曳重排的欄頭本身也是 Tab 停靠點(空白鍵提起),它撐滿表頭,框畫在內側。啟用選取 / 試算表模式時,表格本身可被 Tab 聚焦。同一時間只有一個框:試算表模式 Tab 進來會先指到第一格,焦點框畫在被指到的那一格上(表格外層不另畫);點任何一格,框就移到那一格;焦點進到格裡的控件時由控件自己畫框、儲存格的框收起;按 Esc 清掉之後、以及沒有儲存格游標的勾選列模式,改由表格外層內側畫框。\n\n  播報  :拖曳重排列或欄位時,移到哪裡、有沒有真的移動,會透過隱藏的即時播報區域用繁體中文唸出。\n\n  驗證  :Storybook 無障礙檢查面板應該沒有嚴重問題;全程鍵盤可操作,不必用到滑鼠;文字對比度達到無障礙標準。"}</p>
-    </div>
+    <ExampleStack>
+      <div>
+        <H3>一般模式</H3>
+        <Desc>用 Tab 依序走到可操作的表頭、勾選框和可編輯的格子。表身可以捲動時，也可用 Tab 移入捲動區。</Desc>
+        <div className="overflow-x-auto">
+          <table className="text-caption border-collapse">
+            <thead><tr><Th>位置</Th><Th>鍵盤操作</Th></tr></thead>
+            <tbody>
+              <tr><Td>排序區</Td><Td>按 Enter 或空白鍵排序。按住 Shift 再排序可加入另一欄，按 Tab 到欄位選單可取消排序。</Td></tr>
+              <tr><Td>可拖曳的表頭</Td><Td>按空白鍵提起欄位，用方向鍵移動，再按空白鍵放下。</Td></tr>
+              <tr><Td>選取欄</Td><Td>按空白鍵選取。多選且允許全選時，按 Ctrl+A 或 ⌘A 選取可見且能選的列，按 Esc 清除選取。</Td></tr>
+              <tr><Td>可編輯文字格</Td><Td>按 Enter 或 F2 編輯單行文字。Enter 儲存，Esc 取消，結束後焦點回到原格。中文選字期間不會誤存或取消。</Td></tr>
+              <tr><Td>連結</Td><Td>按 Enter 開啟連結。可編輯時，按 Tab 到鉛筆再按 Enter 修改，結束後焦點回到鉛筆。</Td></tr>
+              <tr><Td>勾選框或開關</Td><Td>按 Tab 到控制項，按空白鍵切換。</Td></tr>
+              <tr><Td>列尾操作</Td><Td>透過 <code>rowActions</code> 提供三個以上的動作時，建議將較少用的收進「更多」選單，讓鍵盤也能操作。</Td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <H3>試算表模式</H3>
+        <Desc>開啟 <code>spreadsheetMode</code> 後，焦點框會跟著目前操作的格子或控制項移動，同一時間只顯示一個。</Desc>
+        <div className="overflow-x-auto">
+          <table className="text-caption border-collapse">
+            <thead><tr><Th>目的</Th><Th>鍵盤操作</Th></tr></thead>
+            <tbody>
+              <tr><Td>移動與選取</Td><Td>按方向鍵移到相鄰格，按住 Shift 再按方向鍵調整選取範圍。</Td></tr>
+              <tr><Td>進入儲存格</Td><Td>按 Enter 或 F2 編輯，或將焦點移至格內的連結、勾選框或開關。Tab 依序移至下一個控制項，游標跟著移動。</Td></tr>
+              <tr><Td>回到表格</Td><Td>在格內控制項按 F2 或 Esc 回到格子，再按 Esc 清除游標。若表格放在對話框或側邊面板，繼續按 Esc 才會關閉外層。</Td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <H3>螢幕報讀器</H3>
+        <div className="overflow-x-auto">
+          <table className="text-caption border-collapse">
+            <thead><tr><Th>項目</Th><Th>報讀內容</Th></tr></thead>
+            <tbody>
+              <tr><Td>表格結構</Td><Td>一般模式使用 <code>table</code> 和 <code>cell</code>，試算表模式使用 <code>grid</code> 和 <code>gridcell</code>。兩者都標明列與欄標題。</Td></tr>
+              <tr><Td>編輯器名稱</Td><Td>預設使用欄名，例如「數量」。可用 <code>meta.ariaLabel</code> 依列命名，例如「無線耳機數量」。</Td></tr>
+              <tr><Td>選取</Td><Td>勾選框預設讀作「選取此列」或「全選可見列」。選取狀態由勾選框或單選鈕傳達。</Td></tr>
+              <tr><Td>排序與拖曳</Td><Td>排序變更時播報方向與順位。拖曳列或欄時播報移動位置及結果。</Td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </ExampleStack>
   ),
 }

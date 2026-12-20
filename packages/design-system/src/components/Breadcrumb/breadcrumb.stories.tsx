@@ -25,7 +25,7 @@ const meta: Meta<typeof Breadcrumb> = {
   component: Breadcrumb,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '顯示目前頁面在資訊架構中的階層路徑，並讓使用者返回上層。頁面位於兩層以上導覽結構且需要保留位置感時使用；平行頁面切換改用 Tabs 或側欄。' } },
+    docs: { description: { component: '在三層以上的頁面顯示所在位置，讓讀者直接回到任一上層。同層內容切換用 Tabs。' } },
   },
 }
 export default meta
@@ -62,7 +62,7 @@ export const InteractiveEllipsis: Story = {
   parameters: {
     docs: {
       description: {
-        story: '點 ⋯ 會開選單,列出被折疊起來的中間層級。滑鼠移上去時 ⋯ 用中性灰的高亮(和一般連結的主色高亮刻意分開,讓「展開選單」和「跳到某一層」兩種動作一眼可辨)。',
+        story: '按省略按鈕，從選單找出收起的上層頁面。',
       },
     },
   },
@@ -118,67 +118,42 @@ export const InteractiveEllipsis: Story = {
 // `tooltip.principles.stories.tsx#NeedsTooltipRule`)。Disabled / States 仍由 BreadcrumbLink 內部 :hover /
 // :focus-visible / :active 處理(spec.md 互動狀態 > Disabled 段,無 element-level disabled)。
 
+const newsletterPath = [
+  { label: '首頁', href: '/' },
+  { label: '專案', href: '/projects' },
+  { label: 'Q1', href: '/projects/q1' },
+  { label: '行銷活動', href: '/projects/q1/marketing' },
+  { label: '電子報設計' },
+]
+
 export const DeclarativeAutoCollapse: Story = {
   name: '宣告式 API + 自動收合',
   parameters: {
     docs: {
       description: {
         story:
-          '用 `items` 傳整條路徑,收不收合由元件決定:路徑超過 4 層時,中間層自動收進 ⋯,點開可以選;收合的門檻(`maxItems`)與保留在尾端的層數(`itemsAfterCollapse`)可以改,例如 7 層、門檻 6、尾端保留 2 層 → 首頁 + ⋯ + 最後兩層。空間不夠時,首項最先被壓縮、中段次之、目前這一頁最後才縮;被截斷的項目滑鼠移上去會用 tooltip 顯示完整名稱,沒被截斷就不顯示。縮放瀏覽器寬度可以觀察最後一則。',
+          '路徑超過四層時會自動收起中段。縮窄視窗，查看層級不多但名稱較長時，哪些文字會先截短。',
       },
     },
   },
   render: () => (
-    // 四則有標題的範例上下疊:範例之間 loose × 2(ExampleStack,Q2 ①;標題離上一則比離自己的範例遠);每一則的標題 → 範例由 ExampleSection 給(A4)
     <ExampleStack className="max-w-2xl">
-      <ExampleSection title="3 層:全部顯示">
+      <ExampleSection title="保留首頁與目前頁面">
         <Breadcrumb>
-          <BreadcrumbList
-            items={[
-              { label: '首頁', href: '/' },
-              { label: '專案', href: '/projects' },
-              { label: '我的新專案' },  // 無 href → 自動 BreadcrumbPage(末位)
-            ]}
-          />
+          <BreadcrumbList items={newsletterPath} />
         </Breadcrumb>
       </ExampleSection>
 
-      <ExampleSection title="5 層:中間收進 ⋯">
+      <ExampleSection title="多保留一層，顯示目前頁面的上層">
         <Breadcrumb>
-          <BreadcrumbList
-            items={[
-              { label: '首頁', href: '/' },
-              { label: '專案', href: '/projects' },
-              { label: 'Q1', href: '/projects/q1' },
-              { label: '行銷活動', href: '/projects/q1/marketing' },
-              { label: '電子報設計' },
-            ]}
-          />
-        </Breadcrumb>
-      </ExampleSection>
-
-      <ExampleSection title="7 層:尾端保留兩層">
-        <Breadcrumb>
-          <BreadcrumbList
-            maxItems={6}
-            itemsAfterCollapse={2}
-            items={[
-              { label: '組織', href: '/org' },
-              { label: '產品團隊', href: '/org/team' },
-              { label: '成員', href: '/org/team/members' },
-              { label: 'Alice', href: '/org/team/members/alice' },
-              { label: '權限', href: '/.../permissions' },
-              { label: '角色', href: '/.../roles' },
-              { label: '編輯' },
-            ]}
-          />
+          <BreadcrumbList items={newsletterPath} itemsAfterCollapse={2} />
         </Breadcrumb>
       </ExampleSection>
 
       {/* @story-history: 2026-05-14 per user 拍板「拿掉 fixed 320px 讓 resize window 測 RWD」— 不釘寬,縮放視窗即可觀察;
           原本外圍的虛線框是測試容器,不是產品畫面,拿掉(稽核 L110)。Breadcrumb 是純結構導覽,disabled/states 由 BreadcrumbLink
           :focus-visible/:hover/:active 處理(spec.md 互動狀態 > Disabled 段),trait check 沿用 file header rationale */}
-      <ExampleSection title="名稱很長:放不下時截斷">
+      <ExampleSection title="名稱放不下時，移到截短的文字上查看全名">
         <Breadcrumb>
           <BreadcrumbList
             items={[
@@ -197,10 +172,6 @@ export const DeclarativeAutoCollapse: Story = {
 // 兩者與 Default(3 層)教的原則完全相同(BreadcrumbLink + Separator + 末項 BreadcrumbPage),差別僅「深度數字」。
 // 路徑深度變化已由 anatomy Inspector `pathLength` control(3/4/5/6/7 即時切換)+ DeclarativeAutoCollapse(5 層 + auto-collapse)涵蓋。
 
-// @story-history: WithHomeIcon(首項配首頁圖示)retired 2026-06-11 per earn-existence 2-test —
-// 首項 House icon 慣例 + icon 尺寸隨字級自動(sm/md 16px / lg 20px)已由下方 PairedWithPageTitle 三個
-// size 的首項完整示範(原則層 ScopeRule 另有教學),單獨一則 md 尺寸範例屬重複;LinkTo 全庫 grep 無引用。
-
 // ── 配對頁面標題(spec.md size canonical:sm→h4 / md→h3 / lg→h2)─────────
 
 export const PairedWithPageTitle: Story = {
@@ -208,56 +179,23 @@ export const PairedWithPageTitle: Story = {
   parameters: {
     docs: {
       description: {
-        story: 'Breadcrumb 的字級應對應頁面標題的層級:sm 配 h4(對話框 / 側板),md 配 h3(一般頁面 header,預設),lg 配 h2(詳情頁主視覺)。讓階層視覺維持平衡,麵包屑不搶走標題的視覺權重。首項可配 House icon 讓使用者一眼認出根層級,用 startIcon 傳入即可,圖示尺寸由元件依字級自動決定(sm/md 16px、lg 20px),三個尺寸可對照觀察。',
+        story: '末項和標題都寫「Q1 行銷活動」，讓讀者確認自己所在的頁面。',
       },
     },
   },
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-loose)]">
-      {/* 麵包屑 → 它所在頁的標題 = tight:兩個不同元件,麵包屑替標題提供所在位置(layoutSpace 規則 3「跨範疇 + 直接 functional 交互 / 依賴」,
-          layoutSpace.spec.md:125 / :130 的 context dependency);不是同一個元件內部的 micro */}
-      <section>
-        <Breadcrumb>
-          <BreadcrumbList size="sm">
-            <BreadcrumbItem><BreadcrumbLink href="/" startIcon={House}>首頁</BreadcrumbLink></BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem><BreadcrumbLink href="/settings">設定</BreadcrumbLink></BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem><BreadcrumbPage>個人偏好</BreadcrumbPage></BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-        <h4 className="text-h4 text-foreground mt-[var(--layout-space-tight)]">個人偏好</h4>
-        <p className="text-caption text-fg-muted mt-[var(--layout-space-tight)]">size="sm" 配 text-h4 — Dialog / Panel / Drawer header</p>
-      </section>
-
-      <section>
-        <Breadcrumb>
-          <BreadcrumbList size="md">
-            <BreadcrumbItem><BreadcrumbLink href="/" startIcon={House}>首頁</BreadcrumbLink></BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem><BreadcrumbLink href="/projects">專案</BreadcrumbLink></BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem><BreadcrumbPage>Q1 行銷活動</BreadcrumbPage></BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-        <h3 className="text-h3 text-foreground mt-[var(--layout-space-tight)]">Q1 行銷活動</h3>
-        <p className="text-caption text-fg-muted mt-[var(--layout-space-tight)]">size="md"(預設)配 text-h3 — 一般頁面 header</p>
-      </section>
-
-      <section>
-        <Breadcrumb>
-          <BreadcrumbList size="lg">
-            <BreadcrumbItem><BreadcrumbLink href="/" startIcon={House}>首頁</BreadcrumbLink></BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem><BreadcrumbLink href="/products">產品</BreadcrumbLink></BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem><BreadcrumbPage>2026 春季新品</BreadcrumbPage></BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-        <h2 className="text-h2 text-foreground mt-[var(--layout-space-tight)]">2026 春季新品</h2>
-        <p className="text-caption text-fg-muted mt-[var(--layout-space-tight)]">size="lg" 配 text-h2 — Detail page hero / Landing</p>
-      </section>
-    </div>
+    <section>
+      <Breadcrumb>
+        <BreadcrumbList size="md">
+          <BreadcrumbItem><BreadcrumbLink href="/" startIcon={House}>首頁</BreadcrumbLink></BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem><BreadcrumbLink href="/projects">專案</BreadcrumbLink></BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem><BreadcrumbPage>Q1 行銷活動</BreadcrumbPage></BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+      <h3 className="text-h3 text-foreground mt-[var(--layout-space-tight)]">Q1 行銷活動</h3>
+    </section>
   ),
 }
 
@@ -268,7 +206,7 @@ export const IntegrateRouterLink: Story = {
   parameters: {
     docs: {
       description: {
-        story: '需把 BreadcrumbLink 的樣式與行為套到 router 自帶的 Link 元件(React Router Link / Next.js Link / TanStack Link),用 asChild prop 把 anchor 元素替換成 router Link,樣式 / hover / focus 全自動繼承。常見場景:SPA 不希望 default <a> 觸發整頁 reload。',
+        story: '用 asChild 把連結樣式套到路由元件。這裡用原生連結示範，點擊時留在範例頁。',
       },
     },
   },

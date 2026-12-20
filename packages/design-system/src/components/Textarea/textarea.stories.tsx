@@ -17,7 +17,7 @@ const meta: Meta<typeof Textarea> = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '多行文字輸入控制項，支援不同尺寸、驗證與表單 Field 組合。需要輸入描述、備註或段落內容時使用；短且單行的資料改用 Input。' } },
+    docs: { description: { component: '用 Textarea 填寫多行純文字。按 Enter 換行，拖曳右下角調整高度。' } },
   },
 }
 export default meta
@@ -43,7 +43,7 @@ export const Default: Story = {
 //   展示層保留 typical real-product 情境(Default + InField),避免跟 anatomy trait grid 重複。
 export const InField: Story = {
   name: '在 Field 內',
-  parameters: { layout: 'fullscreen' },
+  parameters: { layout: 'fullscreen', docs: { description: { story: '「專案說明」到達上限就停止輸入。「分享摘要」可以先貼上長文，離開欄位時查看超出幾字，再刪到上限內。' } } },
   render: () => (
     // 表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」;不寫在 FieldGroup 上)
     <WidthContainer maxWidth={448} data-layout-body="hug">
@@ -154,7 +154,7 @@ export const FillDialogHeight: Story = {
   name: '撐滿對話框的高度',
   parameters: {
     docs: {
-      description: { story: '批次匯入成員:貼一整串 Email 的大框寫 `height="fill"`,對話框主體寫 `flex flex-col`。框從標籤下方長到底部按鈕列上方,不留一大片空白 —— 框(含錯誤那一行)到主體底 16,跟左右一樣、不留收尾的 48(撐滿的欄位不收尾);視窗變矮時框縮到最少行數,再矮由對話框主體捲動。產品自己做的控件要同一個行為,在 Field 裡呼叫 `useFieldFillHeight()`。' },
+      description: { story: '貼上多筆 Email，每行一筆。縮短視窗時，輸入區會先縮到最少行數，再由對話框內文捲動。' },
     },
   },
   render: () => (

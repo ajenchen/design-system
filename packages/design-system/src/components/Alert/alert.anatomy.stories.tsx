@@ -6,6 +6,7 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Alert, type AlertProps } from './alert'
+import { ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
@@ -28,15 +29,15 @@ function DismissibleAlert(props: Omit<AlertProps, 'onDismiss'>) {
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
+    <ExampleStack>
       <div>
-        <H3>Anatomy</H3>
-        <Desc>Alert 跟 Toast 共用同一套排版、圖示與主題策略。結構:圖示 + 標題 + 說明文字 + 右側操作區(endContent)+ 右上角關閉鈕(需傳 onDismiss 才渲染)。</Desc>
+        <H3>通知結構</H3>
+        <Desc>標題單行顯示，補充說明可以換行。圖示、操作與關閉按鈕都對齊標題。</Desc>
         {/* 展示含右上角 × 的完整結構(× 只在傳 onDismiss 時渲染) */}
         <DismissibleAlert
           variant="warning"
           title="方案即將到期"
-          description="您的 Pro 方案將在 3 天後到期,請及時續訂以維持服務"
+          description="請在 3 天內續訂，以免專案改為唯讀。"
         />
       </div>
 
@@ -47,15 +48,15 @@ export const Overview: Story = {
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['variant', "'neutral' | 'info' | 'success' | 'warning' | 'error'", "'neutral'", '語意類型(決定 icon + 色彩)'],
-                ['appearance', "'subtle' | 'solid'", "'subtle'", '視覺重量(淺底邊框 vs 飽和底色)'],
-                ['placement', "'inline' | 'fixed'", "'inline'", 'inline 嵌內容 vs fixed 頂部全域警告'],
-                ['icon', 'LucideIcon', '照 variant', '前綴圖示;換掉 variant 給的圖示、顏色仍照 variant(neutral 預設沒有圖示)'],
-                ['title', 'ReactNode', '必填', '主要訊息;動作是句子的一部分時,句中放 Button variant="link" inline'],
+                ['variant', "'neutral' | 'info' | 'success' | 'warning' | 'error'", "'neutral'", '決定圖示、色彩與朗讀優先順序'],
+                ['appearance', "'subtle' | 'solid'", "'subtle'", '淺底或實心底色'],
+                ['placement', "'inline' | 'fixed'", "'inline'", '內嵌或頁首橫幅'],
+                ['icon', 'LucideIcon', '照 variant', '替換預設圖示，保留原色'],
+                ['title', 'ReactNode', '必填', '主要訊息。句中動作用 Button variant="link" inline'],
                 ['description', 'ReactNode', '—', '補充說明'],
-                ['endContent', 'ReactNode', '—', '右側操作區（跟句子分開讀的 CTA 按鈕等）'],
-                ['dismissible', 'boolean', 'true', '搭配 onDismiss 顯示右上角關閉按鈕(兩者同時成立才渲染 X)'],
-                ['onDismiss', '() => void', '—', '按下關閉按鈕時觸發;未傳則不渲染 X(2026-07-05 D4)'],
+                ['endContent', 'ReactNode', '—', '獨立動作放右側，按鈕尺寸用 xs'],
+                ['dismissible', 'boolean', 'true', '設為 false 時隱藏關閉按鈕'],
+                ['onDismiss', '() => void', '—', '按下關閉時呼叫，未提供時隱藏按鈕'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -63,7 +64,7 @@ export const Overview: Story = {
           </table>
         </div>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -72,7 +73,7 @@ export const Inspector: InspectorStory = {
   parameters: {
     docs: {
       description: {
-        story: '在右側 Controls 面板切換 variant / appearance / placement / dismissible,即時查看 render 結果。Controls 面板讓 designer 直接在 Storybook 試出各種組合,不必另開設計檔對照。',
+        story: '切換外觀和位置，觀察邊框與圓角的變化。關閉後調整任一設定即可再顯示。',
       },
     },
   },
@@ -81,28 +82,28 @@ export const Inspector: InspectorStory = {
     appearance: 'subtle',
     placement: 'inline',
     title: '方案即將到期',
-    description: '您的 Pro 方案將在 3 天後到期,請及時續訂以維持服務',
+    description: '請在 3 天內續訂，以免專案改為唯讀。',
     dismissible: true,
   },
   argTypes: {
     variant: {
       control: 'select',
       options: ['neutral', 'info', 'success', 'warning', 'error'],
-      description: '語意類型(決定 icon + 色彩)',
+      description: '決定圖示、色彩與朗讀優先順序',
     },
     appearance: {
       control: 'radio',
       options: ['subtle', 'solid'],
-      description: '視覺重量:subtle(淺底邊框,預設)/ solid(飽和底色,全站警告)',
+      description: '淺底或實心底色',
     },
     placement: {
       control: 'radio',
       options: ['inline', 'fixed'],
-      description: 'inline(預設,圓角嵌入)/ fixed(頂部全域,無圓角無邊框)',
+      description: '內嵌或頁首橫幅',
     },
     title: { control: 'text', description: '主要訊息' },
     description: { control: 'text', description: '補充說明' },
-    dismissible: { control: 'boolean', description: '是否顯示關閉按鈕(需同時傳 onDismiss 才渲染 X)' },
+    dismissible: { control: 'boolean', description: '提供 onDismiss 時可顯示關閉按鈕' },
   },
   // × 只在傳 onDismiss 時渲染;這裡由 DismissibleAlert 接上「按下就移除」,切任何 control 會重新掛上(key)
   render: (args) => <DismissibleAlert key={[args.variant, args.appearance, args.placement, args.title, args.description, String(args.dismissible)].join('|')} {...args} />,
@@ -198,24 +199,14 @@ export const PlacementMatrix: Story = {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       <div>
-        <H3>Dismissible(右側 close icon)</H3>
-        <Desc>
-          Alert 預設 <code>dismissible=true</code>,傳入 <code>onDismiss</code> 時右上角顯示 close button(未傳 handler 不渲染 X——controlled-only,無 handler 的 X 是死按鈕)。按 close 觸發 <code>onDismiss</code> 由 consumer 控制移除(Alert 本身不 own unmount 狀態——inline 通知通常需要 consumer 記住「使用者已關閉」狀態)。
-        </Desc>
-        <div className="flex flex-col gap-3 max-w-xl">
-          <DismissibleAlert variant="info" title="可關閉" description="右上角有 close icon,按下觸發 onDismiss(這裡接上「從畫面移除」)" />
-          <Alert variant="warning" title="不可關閉" description="永久性警告,設 dismissible={false} 隱藏 close icon" dismissible={false} />
-          <Alert variant="neutral" title="靜態通知" description="沒傳 onDismiss 時同樣不渲染 close icon(避免按了沒反應的假 affordance)" />
-        </div>
+        <H3>關閉通知</H3>
+        <Desc>傳入 <code>onDismiss</code> 才有關閉按鈕。按下後由頁面移除通知。需要保留時，省略回呼或將 <code>dismissible</code> 設為 false。</Desc>
+        <DismissibleAlert variant="info" title="新版本已上線，重新整理後即可使用" />
       </div>
-
       <div>
-        <H3>Close button 互動狀態</H3>
-        <Desc>
-          Chrome corner close 用 Button iconOnly <code>dismiss</code> size="xs"(通知橫幅家族的準則)。現行 canonical 為兩分:notification banner family(Notice / Alert / Toast,px-4 py-3 固定)dismiss 用 <code>xs</code>;overlay surface(Dialog / Sheet / Popover)另走 <code>sm</code> + unbounded 負 margin trick。corner 屬 action group region,實務上可與 refresh / share 等 Button 並排(用 ButtonDivider 分群),必須統一 Button primitive + 同 family 全 xs。外觀(variant、顏色、hover)照 Button <code>dismiss</code>(button.spec.md「dismiss prop 規則」),下表是它現在的值。
-        </Desc>
+        <H3>關閉按鈕的狀態</H3>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead><tr><Th>State</Th><Th>視覺</Th><Th>Token</Th></tr></thead>
@@ -229,13 +220,7 @@ export const StateBehavior: Story = {
         </div>
       </div>
 
-      <div>
-        <H3>非互動 Alert(無內建 open/close state)</H3>
-        <Desc>
-          Alert 本身無 open/closed state——它是 inline 容器,「顯示」= consumer 把 Alert render 進 tree,「關閉」= consumer 從 tree 移除。與 Toast(有 open 動畫 + auto-dismiss timer)語意不同。
-        </Desc>
-      </div>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -244,9 +229,13 @@ export const StateBehavior: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"無障礙朗讀行為依 variant 自動切換：\n\n-   一般提示（neutral / info / success）  ： role=\"status\"  +  aria-live=\"polite\" ——螢幕報讀器在使用者空閒時才讀出內容，不打斷目前動作\n-   緊急提示（warning / error）  ： role=\"alert\"  +  aria-live=\"assertive\" ——立即中斷目前朗讀讀出內容，因為使用者必須馬上知道\n-   關閉按鈕  ：必須有  aria-label （如「關閉通知」）\n-   行動按鈕  ：放在 Alert 內的操作按鈕用最小尺寸、低調樣式，文字直接描述動作（「前往設定」「立即更新」）"}</p>
-    </div>
+    <ExampleStack>
+      <H3>通知的朗讀順序</H3>
+      <TutorialList>
+        <li>neutral、info、success 使用 <code>role="status"</code> 和 <code>aria-live="polite"</code>，等目前的內容讀完再通知。</li>
+        <li>warning、error 使用 <code>role="alert"</code> 和 <code>aria-live="assertive"</code>，要求立即朗讀。</li>
+        <li>按 Tab 依序移到句中連結、右側動作及「關閉通知」。用 Enter 或空白鍵執行。純圖示按鈕要用 aria-label 說明動作。</li>
+      </TutorialList>
+    </ExampleStack>
   ),
 }

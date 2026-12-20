@@ -175,79 +175,15 @@ export const Overview = {
   name: '元件總覽',
   render: () => (
     <div className="flex flex-col gap-8">
-      {/* ── Anatomy: text mode ── */}
-      <ExampleSection title="結構（Anatomy）— plain 模式" description={<>display="plain"（預設）。觸發點顯示選中值的純文字 + ChevronDown。可搭配 startIcon 代表 value 的圖示。clearable 有值時出現 clear 按鈕。「plain」表樸素文字呈現,跟 Button variant="text" 區隔(2026-05-01 從 'text' 改名,避免 prop value 跨元件衝突)。</>}>
-        <div className="flex gap-8">
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">基本</span>
-            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
-              {/* 各格名稱還原 b4711ec5(04-26 加序號時把同列各格都覆寫成第一格的名字)之前的原值;magenta 為 primitive(無 --magenta semantic token)→ 顯式 --color-magenta-{6,1,7}(同本頁 tag 模式那列) */}
-              {[
-                { name: '選中值文字', border: 'var(--success)', bg: 'var(--success-subtle)', text: 'var(--success)' },
-                { name: 'chevron', border: 'var(--color-magenta-6)', bg: 'var(--color-magenta-1)', text: 'var(--color-magenta-7)' },
-              ].map((s) => (
-                <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: s.border, backgroundColor: s.bg, color: s.text }}>{s.name}</span>
-              ))}
-            </div>
-          </div>
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">startIcon + clearable</span>
-            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
-              {[
-                { name: 'startIcon', border: 'var(--info)', bg: 'var(--info-subtle)', text: 'var(--info)' },
-                { name: '選中值文字', border: 'var(--success)', bg: 'var(--success-subtle)', text: 'var(--success)' },
-                { name: 'clear', border: 'var(--warning)', bg: 'var(--warning-subtle)', text: 'var(--warning)' },
-                { name: 'chevron', border: 'var(--color-magenta-6)', bg: 'var(--color-magenta-1)', text: 'var(--color-magenta-7)' },
-              ].map((s) => (
-                <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: s.border, backgroundColor: s.bg, color: s.text }}>{s.name}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </ExampleSection>
-
-      {/* ── Anatomy: tag mode ── */}
-      <ExampleSection title="結構（Anatomy）— tag 模式" description={<>display="tag"。用一顆 Tag 元件呈現選中值,Tag 設為 pointer-events-none 讓點擊穿透到觸發點容器去開選單。startIcon 不可用於 tag 模式。</>}>
-        <div className="flex gap-8">
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">edit</span>
-            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
-              {/* turquoise/magenta 為 primitive(無 semantic token)→ 顯式 --color-{hue}-{6,1,7}(ProgressBar 同款修法) */}
-              {[
-                { name: 'Tag', border: 'var(--color-turquoise-6)', bg: 'var(--color-turquoise-1)', text: 'var(--color-turquoise-7)' },
-                { name: 'select (hidden)', border: 'var(--success)', bg: 'var(--success-subtle)', text: 'var(--success)' },
-                { name: 'spacer', border: 'var(--info)', bg: 'var(--info-subtle)', text: 'var(--info)' },
-                { name: 'chevron', border: 'var(--color-magenta-6)', bg: 'var(--color-magenta-1)', text: 'var(--color-magenta-7)' },
-              ].map((s, i) => (
-                <span key={i} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: s.border, backgroundColor: s.bg, color: s.text }}>{s.name}</span>
-              ))}
-            </div>
-            <span className="text-[10px] text-fg-muted font-mono">Tag: pointer-events-none · 點擊穿透到觸發點開選單</span>
-          </div>
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">readonly / disabled</span>
-            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
-              <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                style={{ borderColor: 'var(--color-turquoise-6)', backgroundColor: 'var(--color-turquoise-1)', color: 'var(--color-turquoise-6)' }}>Tag</span>
-            </div>
-            <span className="text-[10px] text-fg-muted font-mono">chevron:readonly 不顯示 / disabled 保留(類型身份 indicator)· 不可開選單 · tagPadding 置中</span>
-          </div>
-        </div>
-      </ExampleSection>
-
-      {/* ── Display prop catalog ── */}
-      <ExampleSection title="display 模式一覽">
+      <ExampleSection title="選取值的顯示方式" description="桌機以 SelectMenu 展開選項。主要指標為觸控時使用原生選擇器，透明的 select 覆蓋在標籤上。">
         <div className="flex flex-col gap-2">
           {([
-            { display: 'plain' as const, desc: '（預設）狀態、類別等純文字選項。桌面使用 custom trigger + SelectMenu；觸控裝置使用 NativeSelect + ChevronDown' },
-            { display: 'tag' as const, desc: '需要視覺標記的選項。桌面以 custom trigger 開 SelectMenu；觸控裝置才在 Tag 上疊 native select overlay' },
+            { display: 'plain' as const, desc: '預設顯示文字。startIcon 代表欄位，option.icon 代表所選的值。' },
+            { display: 'tag' as const, desc: '以 tagVariant 決定標籤顏色，不搭配 startIcon。' },
           ]).map(({ display, desc }) => (
             <div key={display} className="flex items-center gap-4">
               <div className="w-52 shrink-0">
-                <Select aria-label={`狀態(display=${display})`} display={display} options={statusOptions} value="active" size="md" />
+                <Select aria-label={`狀態(display=${display})`} display={display} options={statusOptions} defaultValue="active" size="md" />
               </div>
               <span className="text-caption text-fg-secondary">
                 <span className="font-mono font-medium">display="{display}"</span> — {desc}
@@ -264,8 +200,8 @@ export const Overview = {
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['mode', "'edit'|'view'|'readonly'|'disabled'", "'edit'", 'FieldMode 四模式——edit 可編輯 / view 純展示 / readonly 顯示值不可改 / disabled 灰化'],
-                ['variant', "'default'", "'default'", 'Field chrome variant(預設繼承 context.variant;naked = @internal cell-as-input,2026-07-14 型別收窄至 FieldVariantInternal)'],
+                ['mode', "'edit'|'view'|'readonly'|'disabled'", "'edit'", 'edit 可編輯，view 只顯示值，readonly 可聚焦唯讀，disabled 停用'],
+                ['variant', "'default'", "'default'", '欄位外觀，預設繼承 Field 設定'],
                 ['display', "'plain'|'tag'", "'plain'", '顯示模式——plain 純文字，tag 用 Tag 元件呈現'],
                 ['size', "'sm'|'md'|'lg'", "'md'", '尺寸，與 Button 同 size 並排高度一致'],
                 ['options', 'SelectOption[]', '—', '選項列表 { value, label }'],
@@ -276,21 +212,21 @@ export const Overview = {
                 ['placeholder', 'string', '—', '未選值時的提示文字'],
                 ['clearable', 'boolean', 'false', '有值時顯示 clear 按鈕（僅 edit 模式）'],
                 ['searchable', 'boolean', 'false', '啟用搜尋(desktop 時 field 變 input，打字即篩選)'],
-                ['loading', 'boolean', 'false', '這個值在讀取 / 驗證 / 儲存(Field 家族 SSOT,與 Input loading 同義):觸發點右側、箭頭左邊放列圖示尺寸的轉圈 + aria-busy;選單照常可開,與選項有沒有載入無關'],
-                ['optionsLoading', 'boolean', 'false', '選項清單載入中(2026-09-09 改名自 loading):指示只在選單內 —— 沒有任何可顯示選項時渲一列「載入選項中」訊息列(與一筆結果等高),觸發點不轉圈;本機過濾舊選項保留,遠端搜尋抓資料中舊選項不顯示'],
-                ['filterOption', 'boolean', 'true', '遠端搜尋傳 false:不在本機用搜尋字過濾、伺服器回什麼列什麼;關鍵字空時列建議群組、抓資料中清舊清單'],
-                ['onSearchChange', '(value: string) => void', '—', '搜尋字改變時回呼(含清空);遠端搜尋據此抓資料並切 optionsLoading'],
-                ['suggestions', 'SelectOption[]', '—', '遠端搜尋、關鍵字空時顯示的建議清單(部分選項);DS 自動包成有標題的群組,讓使用者知道選項不只這幾筆'],
+                ['loading', 'boolean', 'false', '讀取、驗證或儲存目前值。在箭頭左側顯示進度並標記 aria-busy，仍可選取'],
+                ['optionsLoading', 'boolean', 'false', '讀取清單。無可顯示的選項時顯示載入列，本機保留舊選項，遠端清空舊結果'],
+                ['filterOption', 'boolean', 'true', '遠端搜尋傳 false，直接列出回傳結果'],
+                ['onSearchChange', '(value: string) => void', '—', '搜尋字變更或清空時呼叫'],
+                ['suggestions', 'SelectOption[]', '—', '遠端搜尋尚未輸入時的建議群組'],
                 ['suggestionsLabel', 'string', "'建議'", '建議群組標題'],
                 ['searchHintText', 'string', "'輸入關鍵字搜尋'", '遠端搜尋、關鍵字空、沒有建議也沒在載入時的提示列文案'],
-                ['emptyText', 'string', "'沒有選項'", '真的沒有任何可選時的訊息列文案(本機過濾無結果 / 打開就沒選項 / 遠端回傳空;一句到底、可覆寫)'],
-                ['startIcon', 'LucideIcon', '—', '左側 field-level 指示 icon（muted，僅 plain 模式；代表 value 的圖示走 option.icon）'],
+                ['emptyText', 'string', "'沒有選項'", '選項為空或搜尋無結果時顯示的文字'],
+                ['startIcon', 'LucideIcon', '—', '固定欄位圖示，限 plain。代表選項的圖示用 option.icon'],
                 ['error', 'boolean', 'false', '紅色邊框 + aria-invalid（僅 edit 模式有視覺效果）'],
-                ['defaultOpen', 'boolean', 'false', 'uncontrolled 初始開啟(DataTable cell click→1 step open)'],
+                ['defaultOpen', 'boolean', 'false', '初次呈現時展開清單'],
                 ['onOpenChange', '(open: boolean) => void', '—', 'open 狀態變更 callback'],
-                ['showDisplayEndIcon', 'boolean', 'false', 'view 模式渲 ChevronDown(opt-in 逃生門;2026-07-08 A 案後 DataTable 預設不傳 — view 態零恆顯 icon)'],
-                ['selectedItemRenderer', '(opt: SelectOption) => ReactNode', '—', '已選項目客製 render;4 mode 共享(edit/view/readonly/disabled,contract (a))— view 態渲值內容無 chrome(PeoplePicker / status 欄用)'],
-                ['disabled', 'boolean', '—', '原生屬性；未傳 mode 時 resolve 為 disabled 樣式（顯式 mode prop 恆優先，見 useResolvedFieldMode）'],
+                ['showDisplayEndIcon', 'boolean', 'false', 'view 模式顯示向下箭頭'],
+                ['selectedItemRenderer', '(opt: SelectOption) => ReactNode', '—', '自訂四種模式的已選內容，view 僅顯示值'],
+                ['disabled', 'boolean', '—', '未指定 mode 時套用停用樣式'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -531,7 +467,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="選擇任意組合，即時查看所有 token。開發只需確認 token 正確——theme / density 的值解析由系統處理。">
+    <ExampleSection title="元件檢閱器" description="切換尺寸、模式與圖示，對照欄位實際使用的外觀和間距。">
       <InspectorInner />
     </ExampleSection>
   ),
@@ -569,7 +505,7 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Mode x State 色彩對照" description="text 和 tag 模式共用同一組 wrapper 色彩 token（來自 fieldWrapperStyles）。差異在 tag 模式的 Tag 元件有自己的色彩（由 Tag variant 決定）。色塊即時渲染，切 dark mode 自動更新。" />
+      <ExampleSection title="各模式的欄位色彩" description="plain 與 tag 共用欄位外框色彩。切換主題可對照實際顏色。" />
 
       {/* ── Normal: mode x state ── */}
       <div className="overflow-x-auto">
@@ -622,10 +558,10 @@ export const ColorMatrix = {
       </ExampleSection>
 
       {/* ── Tag mode color comparison ── */}
-      <ExampleSection title="text vs tag 模式色彩差異" description={<>wrapper 色彩相同，tag 模式的 Tag 元件有自己的底色和文字色（neutral = bg-secondary + text-foreground，tagVariant 時用對應色相）。disabled 時 wrapper 變 bg-disabled，Tag 本身色彩不變（Tag 元件無 disabled 樣式）。</>}>
+      <ExampleSection title="純文字與標籤的色彩差異">
         <div className="overflow-x-auto">
           <table className="border-collapse">
-            <thead><tr><Th>Mode</Th><Th>text 模式</Th><Th>tag 模式</Th><Th>差異說明</Th></tr></thead>
+            <thead><tr><Th>Mode</Th><Th>plain 模式</Th><Th>tag 模式</Th><Th>差異說明</Th></tr></thead>
             <tbody>
               {MODES.map((m) => (
                 <tr key={m}>
@@ -637,9 +573,9 @@ export const ColorMatrix = {
                     <Select aria-label={`狀態(${m} · tag 模式)`} mode={m} display="tag" options={statusOptions} value="active" size="sm" disabled={m === 'disabled'} />
                   </Td>
                   <Td>
-                    {m === 'edit' && 'Wrapper 相同。Tag 用 Tag 元件色彩（neutral = bg-secondary + text-foreground）'}
-                    {m === 'readonly' && 'Wrapper 相同（bg-readonly）。Tag 用 tagPadding 置中'}
-                    {m === 'disabled' && 'Wrapper 變 bg-disabled。Tag 本身色彩不變（Tag 元件無 disabled 樣式）'}
+                    {m === 'edit' && '標籤依 tagVariant 取色'}
+                    {m === 'readonly' && '欄位背景改為 bg-readonly'}
+                    {m === 'disabled' && '欄位背景改為 bg-disabled，標籤維持原色'}
                   </Td>
                 </tr>
               ))}
@@ -649,7 +585,7 @@ export const ColorMatrix = {
       </ExampleSection>
 
       {/* ── tag 模式 × 全部類別色 ── */}
-      <ExampleSection title="tag 模式的選項顏色(全部類別色)" description={<>選項的 <code>tagVariant</code> = Tag 的 <code>color</code>:<code>neutral</code> 或 12 個類別色相(<code>CategoricalColor</code>,<code>tokens/categorical-color.ts</code>)。編輯、唯讀、檢視、手機原生與選單列都從同一個值取色;沒給或認不得的值,欄位上是 neutral Tag、選單列是純文字。底色 = 該色相的淡底(step-1),字 = step-7,neutral = <code>--secondary</code> 底 + <code>--foreground</code> 字。</>}>
+      <ExampleSection title="標籤色票" description="tagVariant 接受 neutral 或 12 種類別色。未指定或無法辨識時，欄位顯示中性標籤，清單顯示純文字。">
         <div className="overflow-x-auto">
           <table className="border-collapse">
             <thead><tr><Th>tagVariant</Th><Th>編輯</Th><Th>唯讀</Th><Th>底色</Th><Th>字色</Th></tr></thead>
@@ -848,20 +784,17 @@ export const Accessibility = {
     <div className="max-w-3xl text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p>無障礙行為依裝置分兩條路徑:</p>
-        <p><b>ARIA / Pattern</b>:桌機(非觸控)觸發點是一個容器,標記  role="combobox"  +  aria-expanded  /  aria-haspopup="listbox" ,選項在浮層的 listbox 裡;searchable 模式時容器內另放一個可打字篩選的  &lt;input&gt; (開啟時焦點在它身上,帶  aria-activedescendant  指向反白的選項;滑鼠點選項與 Enter 相同,收起前焦點不離開它)。手機(觸控)改用瀏覽器原生的  &lt;select&gt;  element,直接取得作業系統內建的無障礙與 picker。Field wrapper 兩邊都補  aria-invalid  /  aria-required  /  aria-describedby  /  aria-errormessage ;手機原生  &lt;select&gt;  另由 FieldLabel 的  htmlFor  關聯取得 accessible name。</p>
-        <p><b>Keyboard 行為</b>:</p>
+        <p><b>桌機</b>　觸發欄位標記 role="combobox"、aria-expanded 與 aria-haspopup="listbox"。可搜尋時焦點留在輸入框，由 aria-activedescendant 指向反白選項。</p>
+        <p><b>觸控</b>　原生 &lt;select&gt; 透過 FieldLabel 的 htmlFor 取得名稱。兩種介面都由 Field 提供 aria-invalid、aria-required、aria-describedby 與 aria-errormessage。</p>
+        <p><b>鍵盤操作（桌機）</b></p>
         <ul className="list-disc pl-5 space-y-1">
-          <li>Tab — 聚焦到觸發點</li>
-          <li>Enter / Space — 展開選單(searchable 模式則直接進入打字篩選)</li>
-          <li>↑ / ↓ — 選單展開後在選項間移動</li>
-          <li>字母鍵 — searchable 模式為打字篩選(焦點在觸發點本身時打字 = 展開選單、字進搜尋框);手機原生 &lt;select&gt; 為平台內建 type-to-jump 逐字定位(桌機非 searchable combobox 無逐字定位)</li>
-          <li>Backspace(clearable、關鍵字空白;不可搜尋時選單關著)— 清掉值,同按右側 clear 按鈕,讀屏念「已移除『X』」</li>
-          <li>Enter — 選定目前 highlight 的選項並關閉</li>
-          <li>Tab / Shift+Tab(選單展開時)— 同樣選定目前 highlight 的選項並關閉,焦點走到觸發點的下一個 / 上一個可 Tab 元素(= 選單關著時按 Tab 會到的同一格)</li>
-          <li>Esc — 關閉選單、不選定(清除值走右側 clear 按鈕或 Backspace,非 Esc)</li>
+          <li>Tab 聚焦欄位，Enter 或空白鍵展開清單，↑ / ↓ 移動反白。</li>
+          <li>可搜尋時直接打字就會展開並篩選。一般桌機清單不支援按字母跳到選項。</li>
+          <li>Enter 選取反白項目並關閉。Tab 或 Shift+Tab 也會選取，再移到下一個或上一個可聚焦元素。</li>
+          <li>Esc 關閉清單，保留原值。</li>
+          <li>啟用 clearable 且搜尋字為空時，Backspace 清除選取並朗讀移除訊息。不可搜尋時須先收起清單。</li>
         </ul>
-        <p><b>Focus</b>:DS focus 藍框( focus-within:!border-primary )由 Field wrapper 提供;手機原生  &lt;select&gt;  另有系統 focus ring。</p>
+        <p><b>焦點</b>　Field 以主色邊框標示聚焦，原生選擇器另有系統焦點框。</p>
         <p><b>驗證</b>:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。</p>
       </div>
     </div>

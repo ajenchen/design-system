@@ -66,7 +66,7 @@ export const Overview = {
   render: () => (
     <div className="flex flex-col gap-8">
       {/* Anatomy */}
-      <ExampleSection title="結構（Anatomy）" description={'Tooltip 由三個部分組成：觸發器（Trigger）、浮動內容區（Content）、以及連接兩者的間距（sideOffset）。Content 內有 data-theme="dark" wrapper，子元素自動適配深色背景。'}>
+      <ExampleSection title="觸發點與提示" description='TooltipTrigger 指定觸發點，sideOffset 控制間距。TooltipContent 以 data-theme="dark" 讓子元素配合深色背景。'>
         <div className="flex gap-8 items-start">
           {/* Anatomy diagram */}
           <div className="flex flex-col items-center gap-0">
@@ -95,13 +95,13 @@ export const Overview = {
 
           {/* Live example */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">Live 範例</span>
+            <span className="text-[11px] text-fg-muted font-medium">即時預覽</span>
             {/* 觸發點是一個真的動作(按了記到 Actions 面板),Tooltip 補一句非必要的說明;只給資訊的 ⓘ 改用 FieldLabel info(tooltip.principles「Tooltip — 純文字」那則) */}
             <Tooltip defaultOpen>
               <TooltipTrigger asChild>
                 <Button variant="tertiary" startIcon={Download} size="sm" onClick={fn().mockName('下載對帳單')}>下載對帳單</Button>
               </TooltipTrigger>
-              <TooltipContent side="top">PDF,含本月全部撥款紀錄</TooltipContent>
+              <TooltipContent side="top">PDF 格式，含本月全部撥款紀錄</TooltipContent>
             </Tooltip>
           </div>
         </div>
@@ -114,9 +114,9 @@ export const Overview = {
             <thead><tr><Th>零件</Th><Th>元素</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['TooltipProvider', '<TooltipPrimitive.Provider>', '全域 Provider，控制 skip window 與共享暖機狀態（全產品一個）；單一 tooltip 的 delay 由 Root 預設 500ms 決定，優先於 Provider'],
-                ['Tooltip', '<TooltipPrimitive.Root>', '單一 tooltip 實例的容器'],
-                ['TooltipTrigger', '<TooltipPrimitive.Trigger>', '觸發器，搭配 asChild 套用至任意子元素'],
+                ['TooltipProvider', '<TooltipPrimitive.Provider>', '全站共用一個，控制連續查看提示時可略過延遲的時間'],
+                ['Tooltip', '<TooltipPrimitive.Root>', '管理單一提示的開關與首次延遲，延遲設定優先於 Provider'],
+                ['TooltipTrigger', '<TooltipPrimitive.Trigger>', '用 asChild 將事件交給可聚焦的子元素'],
                 ['TooltipContent', '<TooltipPrimitive.Content>', '浮動內容區，透過 Portal 渲染'],
               ].map(([part, el, desc]) => (
                 <tr key={part}><Td mono>{part}</Td><Td mono>{el}</Td><Td>{desc}</Td></tr>
@@ -137,7 +137,7 @@ export const Overview = {
                 ['sideOffset', 'number', '8', '與觸發器的間距（px）'],
                 ['align', "'start'|'center'|'end'", "'center'", '沿 side 軸的對齊'],
                 ['className', 'string', '—', '額外 CSS class'],
-                ['children', 'ReactNode', '—', '提示文字內容'],
+                ['children', 'ReactNode', '—', '提示文字，空值時不顯示浮層'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -146,22 +146,8 @@ export const Overview = {
         </div>
       </ExampleSection>
 
-      {/* Warm-up pattern */}
-      <ExampleSection title="Warm-up Pattern（暖機模式）" description="全產品統一一組時間參數，不因 tooltip 類型或位置而異：首次 hover 需停留 500ms 才顯示（確認是刻意停留）；顯示後 300ms 內把游標移到下一個觸發器可即時切換、不用重新等待。">
-        <div className="flex flex-col gap-1.5 text-caption max-w-[600px]">
-          <div className="flex items-start gap-2 py-1.5 border-b border-divider">
-            <span className="text-fg-muted w-5 shrink-0 font-mono">1.</span>
-            <span>首次 hover → 等待 <span className="font-mono text-fg-secondary">delayDuration={500}</span><span className="text-fg-muted"> (500ms)</span>，確認是刻意停留</span>
-          </div>
-          <div className="flex items-start gap-2 py-1.5 border-b border-divider">
-            <span className="text-fg-muted w-5 shrink-0 font-mono">2.</span>
-            <span>出現後移到下一個觸發器 → 在 <span className="font-mono text-fg-secondary">skipDelayDuration={300}</span><span className="text-fg-muted"> (300ms)</span> 窗口內即時切換</span>
-          </div>
-          <div className="flex items-start gap-2 py-1.5 border-b border-divider">
-            <span className="text-fg-muted w-5 shrink-0 font-mono">3.</span>
-            <span>離開所有觸發器超過 300ms → 冷卻，下次 hover 重新等待 500ms</span>
-          </div>
-        </div>
+      <ExampleSection title="連續查看提示" paragraph>
+        <p>首次停留 500ms 後顯示（<code>delayDuration</code>）。關閉後 300ms 內移到下一個觸發點，提示立即出現（<code>skipDelayDuration</code>）。超過這段時間就要重新等待。</p>
       </ExampleSection>
     </div>
   ),
@@ -286,7 +272,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="切換方向查看 tooltip 的 placement。右側面板列出主要 design token 及其對應值。">
+    <ExampleSection title="元件檢閱器" description="切換 side 預覽位置，右側列出顏色和尺寸。">
       <InspectorInner />
     </ExampleSection>
   ),
@@ -308,7 +294,7 @@ export const PlacementReference = {
     }
     return (
     <div className="flex flex-col gap-8">
-      <ExampleSection title="四方向 Placement" description="side 決定浮動方向，sideOffset 控制與觸發器的間距。Radix 自動處理碰撞偵測——空間不足時翻轉到對面。">
+      <ExampleSection title="四個方向" description="side 指定優先方向。預設與視窗邊緣至少相隔 8px，空間不足時自動換邊。">
       <div className="grid grid-cols-2 gap-6 max-w-[600px]">
         {(['top', 'right', 'bottom', 'left'] as const).map((s) => (
           <div key={s} className="flex flex-col gap-2 items-start">
@@ -328,7 +314,7 @@ export const PlacementReference = {
       </ExampleSection>
 
       {/* Animation */}
-      <ExampleSection title="動畫" description="Content 使用 Tailwind animate utilities，根據 side 從對應方向滑入。">
+      <ExampleSection title="動畫" description="依實際顯示方向滑入。">
         {/* 表格與它下方那句說明是 labeling(說明級的字替緊鄰的表格補一句)→ tight(layoutSpace.spec.md「親疏 3 級」Functional 交互的 labeling) */}
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
         <div className="overflow-x-auto">
@@ -347,7 +333,7 @@ export const PlacementReference = {
             </tbody>
           </table>
         </div>
-        <SectionDescription>transform-origin 使用 --radix-tooltip-content-transform-origin，zoom 效果從觸發器方向展開。</SectionDescription>
+        <SectionDescription>縮放原點由 --radix-tooltip-content-transform-origin 決定。</SectionDescription>
         </div>
       </ExampleSection>
     </div>
@@ -360,19 +346,13 @@ export const PlacementReference = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      {/* 原本一整段 whitespace-pre-line 字串(Markdown 連結語法原樣顯示)→ 改成真的段落、清單與連結;段落之間 tight(同一段文字流) */}
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p>ARIA / Pattern:沿用 Radix tooltip 的無障礙預設(role / aria-* / 鍵盤導覽),細節見 <a className="text-primary underline hover:text-primary-hover" href="https://www.radix-ui.com/primitives/docs/components/tooltip#accessibility" target="_blank" rel="noreferrer">Radix Accessibility 文件</a>。</p>
-        <p>鍵盤行為:</p>
-        <ul className="list-disc pl-5">
-          <li>Tab — focus 到觸發器時顯示</li>
-          <li>Esc — 關閉</li>
-        </ul>
-        <p>焦點:hover / focus 浮層,非 modal——focus 開啟浮層但不鎖住焦點,焦點仍留在觸發器,按 Esc 關閉。觸發器的 focus ring 由 asChild 包的可聚焦子元件提供(Tooltip 本身是透傳 Trigger、不加樣式)。</p>
-        <p>驗證:Storybook a11y addon 面板應 0 個 critical 違規;純鍵盤即可完整操作(無需滑鼠)。文字對比 ≥ 4.5:1、UI 元素對比 ≥ 3:1(WCAG AA)。</p>
-      </div>
-    </div>
+    <ExampleSection title="鍵盤與讀屏" paragraph>
+      <ul className="list-disc pl-5">
+        <li>按 Tab 聚焦時顯示提示，焦點和焦點框都留在觸發點。按 Esc 關閉，或按 Tab 移往下一項。</li>
+        <li>觸發點以 <code>aria-describedby</code> 連到 <code>role="tooltip"</code>。若提示與讀屏名稱相同，省略這份描述，保留原有描述。</li>
+        <li>文字對比至少 4.5:1，介面元素至少 3:1（WCAG AA）。</li>
+      </ul>
+      <a className="text-primary underline hover:text-primary-hover" href="https://www.radix-ui.com/primitives/docs/components/tooltip#accessibility" target="_blank" rel="noreferrer">Radix 鍵盤操作說明</a>
+    </ExampleSection>
   ),
 }

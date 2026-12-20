@@ -23,7 +23,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '圓形進度指示，可呈現未知進度的持續載入或已知百分比的 determinate 狀態。適用 inline 小空間；頁面級已知進度改用 ProgressBar。' } },
+    docs: { description: { component: '在按鈕、欄位等小空間顯示工作進度。能算出比例時顯示完成百分比，否則用旋轉表示等待。需要整行呈現進度時用 ProgressBar。' } },
   },
 }
 export default meta
@@ -33,13 +33,8 @@ export const Default: Story = {
   name: '預設',
   render: () => (
     <div className="flex items-center gap-[var(--layout-space-loose)]">
-      {/* CircularProgress 只提供一種預設尺寸(24);其他尺寸由 consumer context 自動縮放
-          (Button loading = iconSize / Input loading = iconSize / Empty = iconSize)。
-          不 parallel 展示多 sizes 因為 DS 不「提供各種 sizes」讓 consumer 挑,而是透過原則
-          在 consumer 端自動決定(見 spec.md「Size canonical」)。 */}
-      <CircularProgress aria-label="載入中" />
-      <CircularProgress value={60} aria-label="進度 60%" />
-      <CircularProgress value={90} affix="value" aria-label="進度 90%" />
+      <CircularProgress label="正在連線" />
+      <CircularProgress value={60} affix="value" label="下載報表" />
     </div>
   ),
 }
@@ -115,9 +110,9 @@ export const FullScreenOverlay: Story = {
       {/* 有框、定高 → placement="framed" 撐滿框、置中(empty.spec.md「垂直定位」有框那一列;不在框上手寫 items-center / justify-center) */}
       <Empty
         placement="framed"
-        icon={<CircularProgress size={48} aria-label="切換 workspace 中" />}
-        title="正在切換 workspace"
-        description="切換到 Acme Inc. workspace,請稍候"
+        icon={<CircularProgress size={48} aria-label="正在切換工作區" />}
+        title="正在切換工作區"
+        description="正在載入 Acme 的專案與成員名單。"
       />
     </div>
   ),

@@ -55,24 +55,13 @@ export const Overview: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Anatomy</H3>
-        <Desc>
-          Coachmark 是 Popover 的 composition pattern——消費 Popover 的浮層外殼 + overlay-surface Body/Footer padding,自己擁有的差異僅四點:(1) Header 可選(kind="tips"/"new-features"/ReactNode;single-step 常無、multi-step tour 建議帶),(2) 有 Media 區,(3) Footer 為 justify-between,(4) Footer 上方不畫分隔線 —— 整張卡只有 Header 底下那一條線(沒有 Header 就一條都沒有)。改 Popover 視覺 Coachmark 自動跟進。
-        </Desc>
-        <div className="flex items-start gap-8">
-          <OverviewCoachmark />
-          <div className="text-caption text-fg-secondary max-w-[280px]">
-            <ul className="list-disc pl-4 space-y-1.5">
-              <li><b>Media</b> — 可選,預設 16:9 比例,邊緣貼齊外殼圓角(Popover 外殼本來就沒有內距,超出圓角的部分裁掉)</li>
-              <li><b>Body</b> — Title(text-body-lg font-medium) + Description(text-body text-fg-secondary)</li>
-              <li><b>Footer</b> — justify-between;左 step 計數 / 右 actions(有上一步時為「上一步 + 下一步」;第一步沒有上一步時為「略過 + 下一步」);上方不畫分隔線</li>
-            </ul>
-          </div>
-        </div>
+        <H3>導覽卡片</H3>
+        <Desc>標題列和圖片可省略。內容超過可用高度時，只有圖片和內文捲動，標題列與頁腳保持可見。</Desc>
+        <OverviewCoachmark />
       </div>
 
       <div>
-        <H3>Structure breakdown</H3>
+        <H3>各區顯示條件</H3>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead><tr><Th>區塊</Th><Th>條件渲染</Th><Th>Padding</Th><Th>說明</Th></tr></thead>
@@ -91,9 +80,9 @@ export const Overview: Story = {
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
-              <tr><Td mono>children</Td><Td mono>ReactElement</Td><Td mono>—</Td><Td>anchor trigger element(Popover asChild Slot 單 element 契約,2026-07-05 型別收緊)</Td></tr>
-              <tr><Td mono>open / onOpenChange</Td><Td mono>boolean / (o) =&gt; void</Td><Td mono>—</Td><Td>controlled 控制(多步 tour 必用)</Td></tr>
-              <tr><Td mono>defaultOpen</Td><Td mono>boolean</Td><Td mono>—</Td><Td>uncontrolled 初始開啟狀態</Td></tr>
+              <tr><Td mono>children</Td><Td mono>ReactElement</Td><Td mono>—</Td><Td>傳入一個觸發元件，省略時卡片固定在視窗右下角</Td></tr>
+              <tr><Td mono>open / onOpenChange</Td><Td mono>boolean / (o) =&gt; void</Td><Td mono>—</Td><Td>由外層控制開關與導覽進度</Td></tr>
+              <tr><Td mono>defaultOpen</Td><Td mono>boolean</Td><Td mono>—</Td><Td>未指定 open 時的初始狀態</Td></tr>
               <tr><Td mono>kind</Td><Td mono>'tips' | 'new-features' | ReactNode</Td><Td mono>—</Td><Td>有值則渲染 Header(tour-level title);'tips'→「使用技巧」、'new-features'→「新功能介紹」、ReactNode→自訂;multi-step tour 建議傳</Td></tr>
               <tr><Td mono>image</Td><Td mono>ReactNode</Td><Td mono>—</Td><Td>頂部 media 區;不傳則不渲染</Td></tr>
               <tr><Td mono>mediaRatio</Td><Td mono>number</Td><Td mono>16/9</Td><Td>media 長寬比(寬/高);可傳 4/3 / 1/1 / 3/4 覆寫</Td></tr>
@@ -104,8 +93,8 @@ export const Overview: Story = {
               <tr><Td mono>onNext</Td><Td mono>() =&gt; void</Td><Td mono>—</Td><Td>推進鍵(下一步 / 完成 / 知道了);不傳則不渲染</Td></tr>
               <tr><Td mono>onPrev</Td><Td mono>() =&gt; void</Td><Td mono>—</Td><Td>上一步(第 2+ 步);不傳則不渲染</Td></tr>
               <tr><Td mono>isLastStep</Td><Td mono>boolean</Td><Td mono>false</Td><Td>true 時「下一步」改「完成」(單步驟改 doneLabel)</Td></tr>
-              <tr><Td mono>doneLabel</Td><Td mono>string</Td><Td mono>'知道了'</Td><Td>single-step 完成 CTA 文字(僅單步驟使用)</Td></tr>
-              <tr><Td mono>labels</Td><Td mono>{'Partial<{ previous; skip; next; finish; step(current, total) }>'}</Td><Td mono>上一步 / 略過 / 下一步 / 完成 / 第 N 步,共 M 步</Td><Td>footer 文案覆寫,與 DS 預設合併(DS 預設文案 = 中文,lib/i18n/README.md「Fallback chain」)</Td></tr>
+              <tr><Td mono>doneLabel</Td><Td mono>string</Td><Td mono>'知道了'</Td><Td>單步介紹的完成按鈕文字</Td></tr>
+              <tr><Td mono>labels</Td><Td mono>{'Partial<{ previous; skip; next; finish; step(current, total) }>'}</Td><Td mono>上一步 / 略過 / 下一步 / 完成 / 第 N 步,共 M 步</Td><Td>逐項自訂按鈕、計數、標題列與朗讀文字</Td></tr>
               <tr><Td mono>side</Td><Td mono>'top' | 'right' | 'bottom' | 'left'</Td><Td mono>'bottom'</Td><Td>對齊 Popover props</Td></tr>
               <tr><Td mono>align</Td><Td mono>'start' | 'center' | 'end'</Td><Td mono>'center'</Td><Td>對齊 Popover props</Td></tr>
               <tr><Td mono>sideOffset</Td><Td mono>number</Td><Td mono>8</Td><Td>跟 Popover 一致的浮層間距(8px)</Td></tr>
@@ -165,7 +154,7 @@ export const Inspector: Story = {
         </div>
 
         <div>
-          <H3>Inspect 面板</H3>
+          <H3>檢閱設定</H3>
           <div className="overflow-x-auto">
             <table className="text-caption border-collapse w-full">
               <thead><tr><Th>類別</Th><Th>Token / 值</Th></tr></thead>
@@ -208,7 +197,7 @@ export const ColorMatrix: Story = {
       <div>
         <H3>區塊色彩對照</H3>
         <Desc>
-          Coachmark 外殼 token 完全繼承 Popover(<code>--surface-raised</code> / <code>--border</code> / <code>--elevation-200</code>);自己擁有的色彩決策僅 Media bg 和 Step 計數。改 Popover 外殼 token 連動,不在此 override。
+          背景、邊框與陰影沿用 Popover。圖片區另有底色，步驟計數採次要文字色。
         </Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
@@ -235,34 +224,18 @@ export const SizeMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>預設 w-80(320px)</H3>
-        <Desc>
-          Coachmark 預設寬 320px,比 Popover 預設 w-72(288px)寬 32px——因為 Coachmark 主動推送,必須容納 media + 多行 description。Popover 多用於篩選 / 設定的短文字所以較窄。Coachmark 無 size variants(不像 Family 3 / 4 的 sm/md/lg)——單一預設寬符合「固定說明密度」的定位;特殊情境 consumer 用 className 覆寫。
-        </Desc>
+        <H3>卡片寬度與圖片高度</H3>
+        <Desc>預設寬度為 <code>w-80</code>（320px）。圖片高度等於可用寬度除以 <code>mediaRatio</code>，超出範圍的部分會裁掉。</Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
-            <thead><tr><Th>元件</Th><Th>預設寬</Th><Th>px</Th><Th>為什麼</Th></tr></thead>
+            <thead><tr><Th>用途</Th><Th>mediaRatio</Th><Th>圖片寬 320px 時的高度</Th></tr></thead>
             <tbody>
-              <tr><Td>Popover</Td><Td mono>w-72</Td><Td mono>288px</Td><Td>篩選 / 設定面板,內容短</Td></tr>
-              <tr><Td>Coachmark</Td><Td mono>w-80</Td><Td mono>320px</Td><Td>需放 media + 多行 description</Td></tr>
-              <tr><Td>Dialog</Td><Td mono>maxWidth 變動</Td><Td mono>400–720px</Td><Td>modal 內容量級別最大</Td></tr>
+              <tr><Td>橫向示意圖（預設）</Td><Td mono>16 / 9</Td><Td>180px</Td></tr>
+              <tr><Td>產品截圖</Td><Td mono>4 / 3</Td><Td>240px</Td></tr>
+              <tr><Td>方形插圖</Td><Td mono>1</Td><Td>320px</Td></tr>
             </tbody>
           </table>
         </div>
-      </div>
-
-      <div>
-        <H3>Media 比例由 mediaRatio 控制(預設 16:9)</H3>
-        <Desc>
-          Media 區高度由寬度 × (1 / mediaRatio) 決定;預設 16:9(w-80 → media 高約 180px),同一段 tour 各步驟維持一致比例,consumer 不需自己算高度。需要時 consumer 可傳 mediaRatio(4/3 產品截圖 / 1/1 方圖 / 3/4 直式)覆寫。若 media 內容比例與設定不符,<code>overflow-hidden</code> 會裁切超出部分。
-        </Desc>
-      </div>
-
-      <div>
-        <H3>固定 width 的理由(無 sm/md/lg variant)</H3>
-        <Desc>
-          Coachmark 定位是「標準化教學卡片」,每個 tour 步驟應該視覺一致,讓使用者學會「Coachmark = 320px 說明卡」的 pattern。提供 size variant 會讓不同步驟大小不一造成視覺跳動,反而降低可用性。特殊情境(寬 media)由 consumer 傳 className 覆寫。
-        </Desc>
       </div>
     </div>
   ),
@@ -284,9 +257,9 @@ export const StateBehavior: Story = {
     return (
       <div className="flex flex-col gap-10">
         <div>
-          <H3>單步 Coachmark(無 step,僅完成 CTA「知道了」)</H3>
+          <H3>單步介紹</H3>
           <Desc>
-            最簡 Coachmark:單一完成 CTA(<code>doneLabel</code>,預設「知道了」),無 step 計數、無略過鍵(單步的略過與關閉是同一件事)。Esc 關閉;點「AI 助理」再打開。
+            設定 <code>isLastStep</code> 並省略 <code>onPrev</code>，只顯示「知道了」。
           </Desc>
           <div className="flex items-start">
             <Coachmark
@@ -294,7 +267,7 @@ export const StateBehavior: Story = {
               onOpenChange={setSingleOpen}
               image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Bot} label="AI 助理" />}
               title="試試 AI 助理"
-              description="單步 Coachmark,僅一個完成 CTA(知道了),無步驟計數 / 略過鍵。"
+              description="選取會議記錄，快速整理決議與待辦事項。"
               isLastStep
               onNext={() => setSingleOpen(false)}
               side="right"
@@ -306,17 +279,17 @@ export const StateBehavior: Story = {
         </div>
 
         <div>
-          <H3>多步 Tour(第 N 步,共 M 步;含上一步)</H3>
+          <H3>多步導覽</H3>
           <Desc>
-            Consumer 管理 <code>step</code> state;每步傳不同 <code>current</code>。第 2+ 步顯示「上一步」,最後步「下一步」變「完成」(<code>isLastStep</code>)。Footer 左側 step 計數使用 <code>tabular-nums</code> 讓數字等寬,切換步驟時不跳動。走完或略過後點錨點再打開。
+            外層更新 <code>step.current</code>。提供 <code>onPrev</code> 時，「上一步」取代「略過」。
           </Desc>
           <div className="flex items-start">
             <Coachmark
               open={tourOpen}
               onOpenChange={setTourOpen}
               image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Users} label={`步驟 ${tourStep + 1}`} />}
-              title={`步驟 ${tourStep + 1}:${['建立 Workspace', '邀請成員', '建立專案'][tourStep]}`}
-              description="多步 tour 由 consumer 管理 current step,每步渲染一個 Coachmark anchor 到對應 feature。"
+              title={['建立工作區', '邀請成員', '建立專案'][tourStep]}
+              description={['輸入團隊名稱，建立共用工作區。', '輸入同事的電子郵件地址，寄送邀請。', '選擇專案範本，開始安排任務。'][tourStep]}
               step={{ current: tourStep + 1, total: tourTotal }}
               onPrev={tourStep > 0 ? () => setTourStep(tourStep - 1) : undefined}
               onSkip={() => setTourOpen(false)}
@@ -331,9 +304,9 @@ export const StateBehavior: Story = {
         </div>
 
         <div>
-          <H3>Footer 按鈕渲染規則</H3>
+          <H3>頁腳按鈕</H3>
           <Desc>
-            每個 callback 有傳才渲染對應按鈕;無任何 footer callback 且無 step 時整個 Footer 不渲染(Body-only Coachmark)。
+            計數靠左，按鈕靠右。沒有計數與可用動作時省略頁腳。
           </Desc>
           <div className="overflow-x-auto">
             <table className="text-caption border-collapse">
@@ -343,18 +316,12 @@ export const StateBehavior: Story = {
                 <tr><Td>只 onNext</Td><Td>Footer 有推進鍵;左側保留 space(justify-between)</Td></tr>
                 <tr><Td>step + onSkip + onNext</Td><Td>左 step 計數 / 右 略過 + 下一步</Td></tr>
                 <tr><Td>step + onPrev + onSkip + onNext</Td><Td>左 step 計數 / 右 上一步 + 下一步(有 onPrev 時略過鍵被抑制,見 CTA 語義表)</Td></tr>
-                <tr><Td>isLastStep + onNext</Td><Td>「下一步」→「完成」</Td></tr>
+                <tr><Td>isLastStep + onNext + onPrev</Td><Td>「上一步」與「完成」</Td></tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        <div>
-          <H3>Focus / Esc / Click-outside(繼承 Popover)</H3>
-          <Desc>
-            Coachmark 大部分互動行為繼承 Popover。開啟時焦點落在內容區、不會自動跳到按鈕,避免你還在讀內容時就誤觸推進——按 Tab 才移到按鈕(單步、無標題列時一下即達推進鍵;有標題列會先到右上的關閉 X,多步則先經「上一步 / 略過」)。關閉後焦點回到觸發元素;按 Esc 關閉(效果等同退出,但不會觸發 <code>onSkip</code>);預設不鎖背景,你可以忽略它繼續原本的操作。
-          </Desc>
-        </div>
       </div>
     )
   },
@@ -369,10 +336,9 @@ export const Accessibility = {
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
       {/* 原本一整段 whitespace-pre-line 字串(反引號原樣顯示、開頭「詳 coachmark.spec.md」是內部代號)→ 改成真的清單 */}
       <ul className="list-disc pl-5">
-        <li><b className="text-foreground">焦點管理</b>:開啟時焦點落在內容區、不自動跳到按鈕,避免你還在讀內容時誤觸;按 Tab 才移到按鈕(單步、無標題列時一下即達推進鍵;有標題列 / 多步會先到關閉 X / 上一步 / 略過);關閉後焦點回到觸發元素</li>
-        <li><b className="text-foreground">Esc 關閉</b>:預設啟用 —— 按 Esc 關閉浮層(效果等同退出),但不觸發 <code>onSkip</code>(Esc 是「關閉浮層」,不是「明確略過」)</li>
-        <li><b className="text-foreground">ARIA</b>:觸發點自動帶 <code>aria-expanded</code> / <code>aria-controls</code>,內容是 <code>role=&quot;dialog&quot;</code></li>
-        <li><b className="text-foreground">步驟計數</b>:<code>tabular-nums</code>,螢幕閱讀器讀「第 2 步,共 3 步」</li>
+        <li>靠近按鈕的卡片開啟時，焦點先移到卡片本身。按 Tab 依序移到關閉按鈕、可捲動的內容和頁腳操作。按 Esc 關閉並返回觸發點，不會呼叫 <code>onSkip</code>。</li>
+        <li>右下角卡片不會自動移動焦點。按 Alt+T（Mac 用 Option+T）進入卡片，再按 Esc 關閉。點擊頁面其他位置時卡片仍保留。</li>
+        <li>卡片使用 <code>role="dialog"</code>，觸發點提供 <code>aria-expanded</code> 和 <code>aria-controls</code>。步驟計數會讀出目前進度與總步數。</li>
       </ul>
     </div>
   ),

@@ -18,7 +18,7 @@ const meta: Meta<typeof ProgressBar> = {
     docs: {
       description: {
         component:
-          '量化 linear 進度(determinate progress)視覺 primitive。0–100% 已知進度、單向推進、可預期終點。未知進度或 inline 小空間改用 CircularProgress。',
+          '能算出完成比例時，用 ProgressBar 顯示批次工作進度或配額使用率。進度未知或只剩圖示空間時，用 CircularProgress。',
       },
     },
   },
@@ -37,8 +37,9 @@ export const Default: Story = {
   name: '預設',
   args: { value: 45, status: 'inProgress', affix: 'value' },
   render: (args) => (
-    <div className="w-[360px]">
-      <ProgressBar {...args} aria-label="進度 45%" />
+    <div className="flex flex-col gap-[var(--layout-space-tight)] w-[360px]">
+      <span className="text-body">匯出季度報表</span>
+      <ProgressBar {...args} aria-label="報表匯出進度" />
     </div>
   ),
 }
@@ -178,4 +179,3 @@ export const InlineTableCell: Story = {
     </ExampleSection>
   ),
 }
-

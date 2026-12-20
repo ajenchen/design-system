@@ -18,7 +18,7 @@ const meta: Meta<typeof FileItem> = {
   component: FileItem,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '以一致列項呈現檔名、類型、進度、狀態與檔案操作，可切換 compact 或 rich 內容。上傳佇列與附件清單需要逐檔回饋時使用。' } },
+    docs: { description: { component: '辨認附件、查看上傳進度或重試失敗的檔案時，用 FileItem。需要選取新檔案時用 FileUpload，要放大檢視內容時用 FileViewer。範例中的下載以通知模擬。' } },
   },
 }
 export default meta
@@ -112,6 +112,7 @@ const COMPACT_FILES: DemoFile[] = [
 
 export const Compact = {
   name: '緊湊樣式',
+  parameters: { docs: { description: { story: '同一份試算表上傳中、失敗和完成時，只有失敗的列會多顯示原因。' } } },
   render: function CompactStory() {
     // compact + status 各狀態展示(uploading / completed / error,永遠有 progress bar)
     const demo = useFileDemo(COMPACT_FILES)
@@ -143,7 +144,7 @@ export const HoverSwap = {
   name: '懸停替換',
   parameters: {
     // 說明放 docs、用人話寫(之前畫布上印著符號串與內部待辦代號)
-    docs: { description: { story: '滑鼠移到列上:已完成的綠色勾換成下載鈕,失敗的紅色叉換成重試鈕。這幾列本身點了不會開檔,所以整列不上滑過底色,只有換上的那顆鈕有自己的滑過色。緊湊樣式也是同一套規則:狀態圖示與刪除鈕的大小、位置一致,垂直置中對齊。' } },
+    docs: { description: { story: '把指標移到已完成或失敗的列，試試下載與重試。這些列只有按鈕能操作，所以整列不會變色。' } },
   },
   render: function HoverSwapStory() {
     const rich = useFileDemo(HOVER_RICH, { clickable: false })
@@ -230,6 +231,7 @@ const COMPACT_MIXED: DemoFile[] = [
 
 export const CompactMixed = {
   name: '緊湊混合清單',
+  parameters: { docs: { description: { story: '草稿裡已儲存的附件和新增的附件並列，只有還在傳送或傳送失敗的檔案顯示進度。' } } },
   render: function CompactMixedStory() {
     const demo = useFileDemo(COMPACT_MIXED)
     return (
@@ -277,6 +279,7 @@ const UPLOAD_MANAGER_COMPACT: DemoFile[] = [
 
 export const UploadManagerCompactSurface = {
   name: '上傳管理器 · 緊湊(無邊框)',
+  parameters: { docs: { description: { story: '批次同步時，以檔名逐列核對進度。試著收合面板，再展開查看結果。' } } },
   render: () => (
     <>
       <Toaster />

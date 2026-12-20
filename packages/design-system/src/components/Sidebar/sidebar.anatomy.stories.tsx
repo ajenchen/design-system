@@ -153,12 +153,8 @@ export const Overview: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>結構（Anatomy）</H3>
-        <Desc>
-          Sidebar 是三段式結構——SidebarHeader（固定高 <code>--chrome-header-height</code>）、SidebarContent（可捲動）、SidebarFooter（高度由內容決定，shrink-0 靠底 + border-t）。
-          Content 內放一或多個 SidebarGroup，每個 group 有 py-2 呼吸空間 + 自動內縮分隔線。
-          Group 內放 SidebarMenu（扁平 row）或 TreeView（階層 row），兩者共用 item-layout row geometry。
-        </Desc>
+        <H3>側欄結構</H3>
+        <Desc>頁首固定高度，頁尾依內容決定高度。中間的 SidebarContent 可捲動，分組放入單層導覽或專案樹。</Desc>
         <div className="flex gap-8 items-start">
           <div className="flex flex-col gap-2">
             <Label>展開狀態</Label>
@@ -186,13 +182,13 @@ export const Overview: Story = {
 
       {/* Primary exports table */}
       <div>
-        <H3>Primary exports</H3>
+        <H3>組成元件</H3>
         <table className="min-w-full text-left border-collapse">
           <thead>
             <tr>
-              <Th>Component</Th>
+              <Th>元件</Th>
               <Th>類別</Th>
-              <Th>Size variant?</Th>
+              <Th>尺寸</Th>
               <Th>作用</Th>
             </tr>
           </thead>
@@ -287,7 +283,7 @@ export const Inspector: Story = {
     docs: {
       description: {
         story:
-          '右側 Controls 切 SidebarProvider props 即時 render,取代 Figma inspect。切 `size` 看 row height tier(sm / md / lg 對齊 item-layout);切 `activeId` 觀察不同 active 位置的 neutral-selected 底色;調 `width` 看寬度調整(min 240px)。',
+          '調整 size 比較列高，切換 activeId 查看目前頁面的底色，再縮小 width 觀察窄側欄的排版。',
       },
     },
   },
@@ -592,8 +588,8 @@ export const VariantMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-6 max-w-md">
       <div>
-        <H3>variant=&quot;default&quot;(導覽 item)</H3>
-        <Desc>正常導覽目的地。文字 <code>text-fg-secondary</code> + <code>font-medium</code>,參與 single-selection,可 active。</Desc>
+        <H3>導覽項目（default）</H3>
+        <Desc>選擇 Dashboard 或 Inbox，底色會移到目前頁面。文字維持相同字重，避免切換時版面跳動。</Desc>
         <div className="border border-border rounded-md p-3 bg-surface">
           <SidebarProvider defaultActiveId="dashboard" style={{ minHeight: 'auto' }}>
             <div className="flex flex-col w-full">
@@ -611,11 +607,8 @@ export const VariantMatrix: Story = {
       </div>
 
       <div>
-        <H3>variant=&quot;meta&quot;(命令 row,非導覽目的地)</H3>
-        <Desc>
-          section 底部的命令(「查看更多 / 載入更多 / + 新增專案」)。文字退到 <code>text-fg-muted</code> + <code>font-normal</code>,
-          視覺重量下沉。<strong>不參與 single-selection</strong>(誤傳 isActive 也不啟動)。固定放在 section 底部 —— 位置本身就是「這是尾巴」的訊號。
-        </Desc>
+        <H3>群組命令（meta）</H3>
+        <Desc>「新增專案」和「查看更多」放在群組末端，文字顏色較淡、字重較輕。執行命令時保留原本的頁面選取。</Desc>
         <div className="border border-border rounded-md p-3 bg-surface">
           <SidebarProvider style={{ minHeight: 'auto' }}>
             <div className="flex flex-col w-full">
@@ -645,52 +638,36 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <div>
-      <H3>狀態行為</H3>
-      <Desc>
-        Sidebar 層級特有的狀態:collapse / expand 三種模式、放不下時(在 AppShell 裡由版面決定並排 / 暫藏 / 左側浮層)、active item single-selection、open state cookie 持久化。
-        Item-level default / hover / active / selected / disabled 色彩由 <code>ColorMatrix</code> 作為 state-driven 矩陣完整呈現(共用 item-anatomy row primitive 主檔);本 story 展示 container 層的結構狀態切換。
-      </Desc>
+      <H3>展開與收合</H3>
       <div className="flex flex-col gap-10">
         {/* Collapse modes */}
         <div className="flex flex-col gap-3">
-          <span className="text-caption font-medium text-fg-secondary">三種收合模式</span>
+          <span className="text-caption font-medium text-fg-secondary">收合後的版面</span>
           <SectionDescription>
-            <code>collapsible</code> prop 控制收合策略:<code>offcanvas</code>(預設)= 整條 sidebar 滑出視窗外 / <code>icon</code> = 收縮到細列只留 icon(<code>--sidebar-width-icon</code>:標準密度 48 / 寬鬆密度 64;<code>size="lg"</code> 的圖示大 4px,各多 4) / <code>none</code> = 永遠展開。選擇依使用情境:使用者常切 section 的高頻導覽用 <code>icon</code>;主內容為主、sidebar 只是低頻啟動器時用 <code>offcanvas</code>。
+            <code>offcanvas</code> 是預設值，收合後整個側欄移出畫面。<code>icon</code> 保留一排圖示。<code>none</code> 固定展開，只能在 AppShell 的選單區以外使用。
           </SectionDescription>
           <div className="flex flex-wrap gap-6">
-            <CollapseModeFrame label='collapsible="icon" · expanded' collapsible="icon" open />
-            <CollapseModeFrame label='collapsible="icon" · collapsed(icon mode)' collapsible="icon" open={false} />
-            <CollapseModeFrame label='collapsible="offcanvas" · collapsed(hidden)' collapsible="offcanvas" open={false} />
+            <CollapseModeFrame label='展開' collapsible="icon" open />
+            <CollapseModeFrame label='保留圖示（icon）' collapsible="icon" open={false} />
+            <CollapseModeFrame label='完全隱藏（offcanvas）' collapsible="offcanvas" open={false} />
           </div>
         </div>
 
         {/* Live toggle demo */}
         <div className="flex flex-col gap-3">
-          <span className="text-caption font-medium text-fg-secondary">用 Cmd/Ctrl+B 或 SidebarTrigger 展開與收合</span>
+          <span className="text-caption font-medium text-fg-secondary">切換側欄</span>
           <SectionDescription>
-            SidebarProvider 內建 Cmd+B (Mac) / Ctrl+B (Win) 全域快捷鍵,同時 SidebarTrigger iconOnly Button 作為視覺 toggle。open state 寫入 cookie(7 天);跨 session 還原需 consumer 讀 cookie 後傳 defaultOpen(詳 spec「持久化與快捷鍵」)。
-            點下方的 SidebarTrigger 或按 Cmd/Ctrl+B,sidebar 縮到細列(icon mode;標準密度 48 / 寬鬆密度 64),再按一次展開。
+            點開關或按 Cmd/Ctrl+B 收成圖示列，再按一次展開。標準密度的圖示列寬 48px，寬鬆密度為 64px。使用 lg 尺寸時各加 4px。
           </SectionDescription>
           <LiveToggleFrame />
         </div>
-
-        {/* Icon mode — tooltip for item labels */}
-        <div className="flex flex-col gap-3">
-          <span className="text-caption font-medium text-fg-secondary">收成細列時用 Tooltip 補上標籤</span>
-          <SectionDescription>
-            collapse 到 icon mode 時 label 文字隱藏,滑鼠 hover menu button(需 per-button 傳 <code>tooltip</code> prop,opt-in)才出現 Tooltip(顯示 label)補償 — 避免 icon-only 狀態讓使用者忘記每個 icon 的含義。SidebarMenuButton 內建此行為(<code>tooltip</code> prop)。
-          </SectionDescription>
-        </div>
-
         {/* Rule notes */}
         <div className="flex flex-col gap-2 pt-4 border-t border-divider">
           <span className="text-caption font-medium text-fg-secondary">行為規則</span>
           <ul className="text-caption text-fg-secondary space-y-1.5 ml-4 list-disc">
-            <li><code>collapsible="offcanvas"</code> 用於主內容為主的 app(sidebar 是啟動器,使用者常關);<code>collapsible="icon"</code> 用於深度導覽 app(sidebar 是常駐工作區)。</li>
-            <li>open state 寫 cookie <code>sidebar_state</code>(7 天 max-age);Provider 只寫不讀,還原由 consumer 讀 cookie 傳 <code>defaultOpen</code>(避免 SSR hydration flash)。</li>
-            <li>放在 AppShell 裡時,Menu 何時並排、何時暫藏(有細列就只剩細列)、何時變左側浮層,全部照 AppShell「版面規則」(用各區最小寬現算,沒有 768 斷點;2026-10-14)。暫藏時按開關(或 Cmd/Ctrl+B)叫出左側浮層,浮層按 Esc 或點外面收回細列。<code>collapsible="none"</code> 不能用在 AppShell 的 Menu 位置;不在 AppShell 裡時 Sidebar 一律並排。</li>
-            <li>Icon mode 下 active item 的 <code>bg-neutral-selected</code> 仍然顯示,但 label 不可見——提供最小視覺指引讓使用者知道「當前在哪」。</li>
-            <li>Cmd+B / Ctrl+B 全域快捷鍵由 SidebarProvider 監聽,但有三道 guard:<code>defaultPrevented</code>(app editor 已處理同鍵時不 double-fire)/ <code>isComposing</code>(IME 組字中不攔)/ 可編輯 target(<code>input</code> / <code>textarea</code> / <code>contentEditable</code> 內按 Cmd/Ctrl+B 不 toggle,讓位給 bold 等編輯語意)。仍無 <code>disableShortcut</code> opt-out。</li>
+            <li>圖示列保留目前頁面的底色。為每個 SidebarMenuButton 設定 <code>tooltip</code>，滑過或聚焦時就能查看名稱。</li>
+            <li>收合狀態會寫入 <code>sidebar_state</code>，保存七天。重新載入時，應用程式讀取這個值並傳給 <code>defaultOpen</code>。</li>
+            <li>AppShell 依各區最小寬度判斷能否並排。空間不足時，開關會叫出左側浮層。單獨使用側欄時，展開後一律與內容並排。</li>
           </ul>
         </div>
       </div>
@@ -707,10 +684,8 @@ export const ChromeTokens: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Sidebar 寬度 tokens</H3>
-        <Desc>
-          產品沒設時的預設值,兩顆。產品沒設時 Menu 與 Right panel 的最小寬 240 不是 token,是 AppShell 內建的預設值(產品用 <code>widthRange</code> 設自己的最小 / 初始 / 最大);收合寬公式裡的圖示寬由 <code>SidebarProvider</code> 依 <code>size</code> 自己帶入,產品不用設定。
-        </Desc>
+        <H3>側欄寬度</H3>
+        <Desc>收合寬度會依圖示尺寸調整。在 AppShell 內，左右面板的最小寬度預設為 240px，可透過 <code>widthRange</code> 調整。</Desc>
         <table className="min-w-full text-left border-collapse">
           <thead>
             <tr>
@@ -735,15 +710,13 @@ export const ChromeTokens: Story = {
       </div>
 
       <div>
-        <H3>Chrome header token(共享)</H3>
-        <Desc>
-          SidebarHeader / 主內容 page header 都用這個 token,確保跨元件同高對齊。Density-responsive。（SidebarFooter 為 content-based，高度由內容決定，不消費此 token。）
-        </Desc>
+        <H3>共用頁首高度</H3>
+        <Desc>側欄與主內容的頁首共用高度，會隨密度一起調整。頁尾高度由內容決定。</Desc>
         <table className="min-w-full text-left border-collapse">
           <thead>
             <tr>
               <Th>Token</Th>
-              <Th>Purpose</Th>
+              <Th>用途</Th>
             </tr>
           </thead>
           <tbody>
@@ -767,7 +740,13 @@ export const Accessibility = {
   render: () => (
     <div className="max-w-3xl text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"-   收合切換鍵：Cmd+B(Mac)/ Ctrl+B(Windows),Sidebar 內建並會攔下這組鍵,避免穿透到瀏覽器書籤列。任何焦點位置都能觸發,但有三道 guard:app 已處理同鍵(defaultPrevented)/ IME 組字中(isComposing)/ 可編輯 target(input / textarea / contentEditable 內讓位給 bold 等編輯語意)時不 toggle。仍無 disableShortcut opt-out。\n\n-   方向鍵與 Tab:每一串 SidebarMenu 只佔一個 Tab 停靠點,Tab 進來落在上次停的那一項(沒停過就是當前頁,再沒有就是第一項),再按一下 Tab 就離開這一串。↑↓ 換項目、Home / End 到第一 / 最後一項;→ 進這一列自己的小按鈕(更多動作、新增等),←→ 在小按鈕之間移動,第一顆按 ← 回到項目;小按鈕上按 ↑↓ 直接換到上下一項。只在滑過時出現的小按鈕,鍵盤焦點在這一列時照樣顯示。側欄捲動區本身不是停靠點。完整按鍵表見 Sidebar 規格「鍵盤:一串 SidebarMenu = 一個 Tab 停靠點」。\n\n-   收合按鈕:SidebarTrigger 內建 aria-label「切換側邊欄」,讓螢幕報讀使用者知道按鈕用途;consumer 可傳 aria-label 覆寫(i18n)。SidebarGroupLabel 的收合 chevron 另有 toggleAriaLabel prop(預設「展開或收合」)。\n\n-   當前項目:選中的 menu item 帶 data-active,呈現選取底色(bg-neutral-selected)作為視覺指引;即使收合成 icon-only 模式,選取底色仍然保留,使用者一眼知道現在在哪一頁。\n\n-   放不下時的左側浮層(2026-10-14 起沒有 768 斷點):放在 AppShell 裡且 Menu 放不下時,按開關(或 Cmd/Ctrl+B)叫出左側浮層,浮層的無障礙名稱是「選單」;焦點進浮層、Tab 只在浮層裡走,Esc 或點浮層外收回細列。SidebarTrigger 直接登記自己為開啟者,快捷鍵則記錄當下焦點,收回後由 onCloseAutoFocus 還給仍掛著的開啟者。展開的 Menu(並排或浮層)看得到字,選單項不掛提示,第一下 Esc 就收回;只有細列的圖示才有提示。單獨使用(不在 AppShell 裡)時一律並排,沒有浮層。"}</p>
+      <div className="flex flex-col gap-[var(--layout-space-tight)]">
+        <p>SidebarTrigger 的預設名稱是「切換側邊欄」，可用 <code>aria-label</code> 更換。群組開關的預設名稱是「展開或收合」，可用 <code>toggleAriaLabel</code> 更換。</p>
+        <p>按 Cmd+B（Mac）或 Ctrl+B（Windows）切換側欄。正在編輯文字、輸入法組字、應用程式已處理按鍵，或背景側欄被對話框遮住時，快捷鍵不會切換側欄。</p>
+        <p>每組 SidebarMenu 只有一個 Tab 停靠點。再次進入會回到上次停留的項目，第一次進入則到目前頁面或第一項。用 ↑↓ 換項目，Home / End 移到首尾。停用項目會略過。</p>
+        <p>按 → 進入該列的動作按鈕，用 ←→ 在按鈕間移動。第一顆按 ← 回到項目，按 ↑↓ 換列。鍵盤焦點進入該列時，原本隱藏的按鈕也會顯示。</p>
+        <p>左側浮層的名稱是「選單」。開啟後，Tab 只在浮層內移動。按 Esc 或點外部關閉，焦點回到開關。若用快捷鍵開啟，則回到先前聚焦且仍在畫面上的元素。</p>
+      </div>
     </div>
   ),
 }

@@ -76,7 +76,7 @@ function Region({ width, maxWidth, children }: { width: string; maxWidth: number
       </div>
       <p className="text-caption text-fg-muted font-mono">
         {children}
-        {g && maxWidth !== null && ` —— 量到:區塊 ${g.region} / 內容 ${g.content} / 左 ${g.left} / 右 ${g.right}(loose ${g.loose},門檻 ${maxWidth + 2 * g.loose})`}
+        {g && maxWidth !== null && ` · 可用 ${g.region}px，內容 ${g.content}px，左側 ${g.left}px，右側 ${g.right}px，置中門檻 ${maxWidth + 2 * g.loose}px`}
       </p>
     </div>
   )
@@ -90,16 +90,16 @@ export const Overview: Story = {
     <ExampleStack>
       <div>
         <H3>結構</H3>
-        <Desc>一層 <code>div</code>:兩側內距 = <code>--layout-space-loose</code>、框寬上限 = maxWidth + 2 × loose、<code>margin-inline: auto</code>。所在區塊寬於門檻時多出來的空間變成兩側相等的外距(置中);窄於門檻時框 = 區塊寬,兩側只剩 loose。</Desc>
-        <Region width="720px" maxWidth={480}>maxWidth=480,區塊 720(寬於門檻)</Region>
+        <Desc>內容寬度取 <code>maxWidth</code> 與扣除兩側內距後的可用寬度兩者中較小的值。每側至少保留 <code>--layout-space-loose</code>，多出的空間左右平分。</Desc>
+        <Region width="720px" maxWidth={480}>工作區設定</Region>
       </div>
       <div>
-        <H3>Props 速查</H3>
+        <H3>屬性速查</H3>
         <table className="text-caption border-collapse">
-          <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
+          <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
           <tbody>
-            <tr><Td mono>maxWidth</Td><Td mono>number(px)</Td><Td mono>—(必填)</Td><Td>內容的最大寬,不含兩側 loose。不需要最大寬就不要包這一層(= 填滿)</Td></tr>
-            <tr><Td mono>其餘 div 屬性</Td><Td mono>HTMLAttributes</Td><Td mono>—</Td><Td>原樣傳下去,例:<code>data-layout-body=&quot;fill&quot;</code>(上下內距由容器自判)、<code>aria-labelledby</code></Td></tr>
+            <tr><Td mono>maxWidth</Td><Td mono>number</Td><Td>必填</Td><Td>內容寬度上限，單位為 px，不含兩側內距。</Td></tr>
+            <tr><Td mono>其餘 div 屬性</Td><Td mono>HTMLAttributes</Td><Td mono>—</Td><Td>套用到容器。例如 <code>data-layout-body="fill"</code> 可交由版面決定上下內距。</Td></tr>
           </tbody>
         </table>
       </div>
@@ -123,7 +123,7 @@ function InspectorDemo() {
       <SegmentedControl size="sm" aria-label="區塊寬" value={preset} onValueChange={setPreset}>
         {REGION_PRESETS.map((p) => <SegmentedControlItem key={p.key} value={p.key}>{p.label}</SegmentedControlItem>)}
       </SegmentedControl>
-      <Region width={current.width} maxWidth={480}>maxWidth=480,{current.label}</Region>
+      <Region width={current.width} maxWidth={480}>{current.label}</Region>
     </div>
   )
 }
@@ -132,8 +132,8 @@ export const Inspector: Story = {
   name: '元件檢閱器',
   render: () => (
     <div>
-      <H3>換區塊寬</H3>
-      <Desc>同一個 maxWidth=480,切換所在區塊的寬:寬於門檻 → 內容停在 480、左右相等;剛好門檻 → 兩側 = loose;窄於門檻 → 內容 = 區塊寬 − 2 × loose。切換頁面密度(標準 / 寬鬆)時 loose 與門檻一起變。</Desc>
+      <H3>切換區塊寬度</H3>
+      <Desc>表單上限為 480px。切到「剛好門檻」後改變密度，觀察兩側內距如何影響容器所需的最小寬度。虛線框左右各占 1px，量測值已扣除框線。</Desc>
       <InspectorDemo />
     </div>
   ),
@@ -147,17 +147,11 @@ export const WidthStates: Story = {
   name: '寬窄對照',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="有最大寬 × 寬於門檻" description="內容停在 maxWidth,左右留白相等、都大於 loose(多出來的是置中的外距)">
-        <Region width="800px" maxWidth={480}>maxWidth=480,區塊 800</Region>
+      <ExampleSection title="設定上限" description="表單最多寬 480px。容器更寬時，額外空間平均分到左右兩側。">
+        <Region width="800px" maxWidth={480}>限制寬度</Region>
       </ExampleSection>
-      <ExampleSection title="有最大寬 × 剛好等於門檻" description="內容 = maxWidth、兩側 = loose:兩條公式在這裡接上,沒有跳動">
-        <Region width="calc(480px + 2 * var(--layout-space-loose) + 2px)" maxWidth={480}>maxWidth=480,區塊 = 480 + 2 × loose</Region>
-      </ExampleSection>
-      <ExampleSection title="有最大寬 × 窄於門檻" description="內容跟著縮,兩側固定 loose(右側面板常見寬度多半落在這一格)">
-        <Region width="360px" maxWidth={480}>maxWidth=480,區塊 360</Region>
-      </ExampleSection>
-      <ExampleSection title="沒有最大寬(不包 WidthContainer)" description="現況:內容填滿區塊,左右由使用端那一層給 loose;DS 不給預設最大寬">
-        <Region width="800px" maxWidth={null}>不包,區塊 800</Region>
+      <ExampleSection title="填滿容器" description="移除 WidthContainer 後，表單用滿兩側內距之間的空間。">
+        <Region width="800px" maxWidth={null}>由外層提供左右內距</Region>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -169,7 +163,7 @@ export const Accessibility: Story = {
   render: () => (
     <div className="max-w-3xl text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{'本元件無互動:不加 role、不加 landmark(它在 <main> 或面板裡面,landmark 由外層給),沒有鍵盤行為。\n需要替一塊表單命名時,在 WidthContainer 或裡面的 <form> 加 aria-labelledby / aria-label(屬性原樣傳下去)。'}</p>
+      <p>容器不新增角色、地標或鍵盤停留點。需要為表單命名時，在 <code>form</code> 上使用 <code>aria-labelledby</code> 指向標題，或用 <code>aria-label</code> 提供名稱。</p>
     </div>
   ),
 }

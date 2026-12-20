@@ -88,8 +88,8 @@ export const Overview = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>結構(Anatomy)</H3>
-        <Desc>DateGrid 由四個區塊組成:月份 caption、‹ › nav 按鈕、星期標頭、日期網格。單月時 caption 靠左、‹ › 兩顆相鄰一起靠右,同一列;多月並排時 ‹ 在第一張左、› 在最後一張右(date-grid.spec.md「Nav button canonical」)。各區塊以 classNames prop 用 DS token 覆寫 react-day-picker 的視覺樣式;元件載入 RDP style.css 作結構基底,未覆寫的結構 key 沿用原生 .rdp-* 預設。</Desc>
+        <H3>月曆結構</H3>
+        <Desc>年月與換月按鈕共用一列，下方依序是星期和日期。單月的兩顆按鈕靠右，多月時分居最外側。</Desc>
 
         <div className="inline-flex flex-col gap-2 border-2 border-dashed border-primary/30 rounded-md p-4 bg-surface">
           {/* 單月標頭(D16):caption 靠左、‹ › 相鄰靠右 —— 與下方「視覺一覽」實際渲染的同一排法 */}
@@ -114,7 +114,7 @@ export const Overview = {
 
       <div>
         <H3>視覺一覽</H3>
-        <Desc>實際渲染 — single mode,已選今日的前一日展示 selected 視覺,today 以數字下方藍色底線標示。</Desc>
+        <Desc>底色標示選取的日期，底線標示今天。</Desc>
         <div className="inline-flex bg-surface-raised border border-border rounded-md w-fit">
           <DateGrid
             mode="single"
@@ -127,7 +127,7 @@ export const Overview = {
       </div>
 
       <div>
-        <H3>Props 速查</H3>
+        <H3>屬性速查</H3>
         <div className="overflow-x-auto">
           <table className="border-collapse text-caption">
             <thead>
@@ -144,10 +144,10 @@ export const Overview = {
                 ['selected', 'Date | Date[] | { from; to? }', '—', '受控值,型別依 mode 決定'],
                 ['onSelect', '(value) => void', '—', '值變動回呼,參數型別依 mode'],
                 ['defaultMonth', 'Date', 'new Date()', '初始可見月份'],
-                ['showOutsideDays', 'boolean', 'true', '單月:顯示前後月的淡字日期補滿格;numberOfMonths ≥ 2 時強制不顯示(同一天不在兩張月曆各出現一次,2026-09-23 user 拍板)'],
+                ['showOutsideDays', 'boolean', 'true', '單月可顯示相鄰月份的日期，多月並排時留空，避免重複。'],
                 ['numberOfMonths', 'number', '1', '同時顯示幾個月(range 建議 2)'],
                 ['disabled', 'Matcher | Matcher[]', '—', '禁用日期(支援 before/after/Date[]/函式)'],
-                ['locale', 'Locale', "'en-US'", "date-fns locale,控制月份與星期標頭語言;週首日由它的語系代碼經 CLDR 推(不讀物件裡寫的週首日:date-fns 的 zhTW 寫週一,CLDR 的台灣是週日)"],
+                ['locale', 'string | DateGridDateFnsLocale', "'zh-TW'", '決定月份與星期標題、讀屏日期及每週第一天。'],
                 ['weekStartsOn', '0 | 1 | 2 | 3 | 4 | 5 | 6', '由 locale 推', '覆寫週首日(0 = 週日);沒傳 = 語系的 CLDR'],
                 ['autoFocus', 'boolean', 'false', '掛載時聚焦到選中日(或今日)'],
                 ['classNames', 'Partial<Record<Part, string>>', '—', '合併至本元件預設 classNames(覆寫而非取代)'],
@@ -239,7 +239,7 @@ export const Inspector = {
                   ))}
                 </div>
               </div>
-              <p className="text-[10px] text-fg-muted">日格 h-field-sm(28×28 md / 32×32 lg),隨 density 縮放。</p>
+              <p className="text-[10px] text-fg-muted">日格以 h-field-sm 決定邊長。</p>
             </div>
           </div>
 
@@ -294,7 +294,7 @@ export const Inspector = {
       )
     }
     return (
-      <ExampleSection title="元件檢閱器" description="DateGrid 的所有 layout token 一覽。theme / density 切換時色彩自動反轉,日格走 h-field-sm 隨 density 縮放(28×28 md / 32×32 lg),與 field 家族保持比例。">
+      <ExampleSection title="元件檢閱器" description="日格的寬高取自 --field-height-sm，會隨欄位密度調整。">
         <InspectorInner />
       </ExampleSection>
     )
@@ -311,7 +311,7 @@ export const ColorMatrix = {
     <div className="flex flex-col gap-8">
       <div>
         <H3>日格狀態 × Token 對照</H3>
-        <Desc>日格的所有狀態對應 token。selected 為實心 primary、today 為數字下方藍色底線 bar(非 ring,避免與 hover/focus ring 混淆),兩者併存時 selected 實心藍底勝出、bar 切白(on-emphasis)保持可見。</Desc>
+        <Desc>選中今天時，實心底色保留，底線改用 on-emphasis。</Desc>
       </div>
       <div className="overflow-x-auto">
         <table className="border-collapse text-caption">
@@ -385,12 +385,9 @@ export const SizeMatrix = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>尺寸對照 — 隨 density 縮放</H3>
+        <H3>月曆與日期格尺寸</H3>
         <Desc>
-          DateGrid 的日格用 h-field-sm w-[var(--field-height-sm)](28×28 md / 32×32 lg),
-          隨 density token 切換而縮放,與 popup 內其他欄位(Input / Button)保持比例。
-          月曆格子靠 table-native border-spacing 確保數字對齊、週間視覺節奏一致,
-          參考 shadcn / Google Calendar / Notion 的共識做法。
+          星期欄與日期欄靠表格對齊。多月並排時，每張月曆保留自身內距，不另加間隔。
         </Desc>
       </div>
 
@@ -499,7 +496,7 @@ export const StateBehavior = {
               />
             </div>
             <p className="text-caption text-fg-muted max-w-[260px]">
-              點擊設定唯一選擇。再次點已選日 = 清除選取(react-day-picker single mode 預設 toggle-off,未傳 required);點新日取代舊選。DatePicker 使用此 mode。
+              選一天回傳 Date。未設 required 時，再按同一天會清空選取。
             </p>
           </div>
 
@@ -516,7 +513,7 @@ export const StateBehavior = {
               />
             </div>
             <p className="text-caption text-fg-muted max-w-[260px]">
-              可勾選多個不連續日期。點已選日 = 取消。值型別為 Date[]。
+              每次加入或移除一天，更新 Date[]。
             </p>
           </div>
 
@@ -533,7 +530,7 @@ export const StateBehavior = {
               />
             </div>
             <p className="text-caption text-fg-muted max-w-[260px]">
-              第一次點設 from、第二次點設 to,中間自動填滿。值型別 {'{ from; to? }'}。
+              DateRange 的 from 是起日，to 是迄日。選取尚未完成時可缺少迄日。
             </p>
           </div>
         </div>
@@ -543,11 +540,8 @@ export const StateBehavior = {
     return (
       <div className="flex flex-col gap-6">
         <div>
-          <H3>三種 selection mode</H3>
-          <Desc>
-            react-day-picker 三種內建模式,對應不同選擇需求。選完 mode 後元件內部會提供對應的鍵盤 / 滑鼠互動,
-            消費端只需提供 selected + onSelect。
-          </Desc>
+          <H3>選取值與回呼</H3>
+          <Desc>用 selected 傳入目前選取，onSelect 收到的值取決於 mode。</Desc>
         </div>
         <ModeDemo />
       </div>
@@ -564,26 +558,26 @@ export const Accessibility = {
   render: () => (
     <ExampleStack className="max-w-3xl text-body">
       <section>
-        <H3 paragraph>ARIA roles(react-day-picker 內建,本 DS 不重寫)</H3>
+        <H3 paragraph>讀屏標記</H3>
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
-          <li><code>role="grid"</code> on day grid root</li>
-          <li><code>role="gridcell"</code> + <code>aria-selected</code> on each day cell（<code>&lt;td&gt;</code>，非內層 button）</li>
-          <li>Today cell：<code>data-today</code>（lib 不設 <code>aria-current</code>；今日靠 data-attr + 視覺底線標示）</li>
-          <li>Disabled cell：button 帶 native <code>disabled</code>（focused 時改 <code>aria-disabled="true"</code>）+ cell <code>data-disabled</code></li>
-          <li>Outside-month cell：<code>data-outside</code>（單月 showOutsideDays 時仍 render 可互動 button，非 aria-hidden 隱藏；兩月以上不渲染 button，格帶 <code>data-hidden</code> 留空）</li>
+          <li><code>role="grid"</code> 標示日期表格</li>
+          <li><code>role="gridcell"</code> + <code>aria-selected</code> 標示日期格和選取狀態</li>
+          <li>今天以 <code>data-today</code> 標示，讀屏名稱另有「今天」前綴。</li>
+          <li>停用日的按鈕使用 <code>disabled</code>（focused 時改 <code>aria-disabled="true"</code>）+ cell <code>data-disabled</code></li>
+          <li>相鄰月份使用 <code>data-outside</code>（單月 showOutsideDays 時仍 render 可互動 button，非 aria-hidden 隱藏；兩月以上不渲染 button，格帶 <code>data-hidden</code> 留空）</li>
         </ul>
       </section>
       <section>
         <H3 paragraph>鍵盤導覽</H3>
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
-          <li><kbd>←</kbd> <kbd>→</kbd> 切日(focus-only,不觸發 select)</li>
+          <li><kbd>←</kbd> <kbd>→</kbd> 移動一天，焦點移動時不會選取</li>
           <li><kbd>↑</kbd> <kbd>↓</kbd> 切週</li>
-          <li><kbd>Shift+←</kbd> <kbd>Shift+→</kbd> 切月(react-day-picker 內建)</li>
-          <li><kbd>Shift+↑</kbd> <kbd>Shift+↓</kbd> 切年(react-day-picker 內建)</li>
+          <li><kbd>Shift+←</kbd> <kbd>Shift+→</kbd> 切月</li>
+          <li><kbd>Shift+↑</kbd> <kbd>Shift+↓</kbd> 切年</li>
           <li><kbd>PgUp</kbd> <kbd>PgDn</kbd> 切月</li>
           <li><kbd>Shift+PgUp</kbd> <kbd>Shift+PgDn</kbd> 切年</li>
           <li><kbd>Home</kbd> <kbd>End</kbd> 行首 / 行尾</li>
-          <li><kbd>Space</kbd> / <kbd>Enter</kbd> select(觸發 onSelect)</li>
+          <li><kbd>Space</kbd> / <kbd>Enter</kbd> 選取日期並觸發 onSelect</li>
         </ul>
       </section>
     </ExampleStack>

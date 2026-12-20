@@ -16,7 +16,7 @@ const meta: Meta<typeof FieldControlGroup> = {
   parameters: {
     docs: {
       description: {
-        component: '用於將同一答案的多個 control 接合成一個視覺輸入框，例如國碼＋電話或幣別＋金額。彼此獨立的表單問題改用 FieldGroup，一題多選項改用 RadioGroup / Checkbox，只有單一 control 時直接用 Field。',
+        component: '兩個欄位合起來才是一個答案時，把它們接成一排。例如國碼加電話號碼，或幣別加金額。',
       },
     },
     layout: 'padded',
@@ -48,12 +48,13 @@ export const PhoneNumber: Story = {
     const [code, setCode] = React.useState('+886')
     const [num, setNum] = React.useState('')
     return (
-      <div className="w-[360px]">
+      <div className="max-w-[360px]">
         <Field>
           <FieldLabel>聯絡電話</FieldLabel>
           {/* 固定寬走 Select 自己的 width(數字 = px;2026-11-15 前要用 `!w-[]` 硬蓋 trigger 的 w-full);120px 容「+886」+ phone icon + chevron */}
           <FieldControlGroup width="fill">
             <Select
+              aria-label="國碼"
               width={120}
               className="flex-shrink-0"
               options={COUNTRY_CODES}
@@ -63,12 +64,13 @@ export const PhoneNumber: Story = {
             />
             <Input
               className="!flex-1 !min-w-0"
+              aria-label="電話號碼"
               value={num}
               onChange={(e) => setNum(e.target.value)}
               placeholder="912 345 678"
             />
           </FieldControlGroup>
-          <FieldDescription>含國碼,例如 +886 912 345 678</FieldDescription>
+          <FieldDescription>選擇 +886 時，請省略手機號碼開頭的 0。</FieldDescription>
         </Field>
       </div>
     )
@@ -82,11 +84,12 @@ export const CurrencyAmount: Story = {
     const [currency, setCurrency] = React.useState('TWD')
     const [amount, setAmount] = React.useState<number | null>(null)
     return (
-      <div className="w-[320px]">
+      <div className="max-w-[320px]">
         <Field>
           <FieldLabel>採購金額</FieldLabel>
           <FieldControlGroup width="fill">
             <Select
+              aria-label="幣別"
               width={88}
               className="flex-shrink-0"
               options={CURRENCIES}
@@ -95,6 +98,7 @@ export const CurrencyAmount: Story = {
             />
             <NumberInput
               className="!flex-1 !min-w-0"
+              aria-label="採購金額"
               value={amount}
               onChange={setAmount}
               placeholder="0"
@@ -110,7 +114,7 @@ export const CurrencyAmount: Story = {
 export const SearchSubmit: Story = {
   name: '搜尋與提交',
   render: () => (
-    <div className="w-[440px]">
+    <div className="max-w-[440px]">
       <ProductSearchDemo />
     </div>
   ),
@@ -129,18 +133,18 @@ const STRING_OPS = OPERATOR_REGISTRY.string
   .map((o) => ({ value: o.op, label: o.label }))
 
 export const FilterRow: Story = {
-  name: '篩選列（資料表進階篩選實例）',
+  name: '資料表篩選條件',
+  parameters: { docs: { description: { story: '由左到右選擇欄位和條件，再填入要比對的值，例如「名稱包含無線滑鼠」。' } } },
   render: () => {
     const [field, setField] = React.useState('name')
     const [op, setOp] = React.useState('contains')
     const [value, setValue] = React.useState('')
     return (
-      <div className="w-[640px]">
-        <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">DataTable 進階篩選 row 是 FieldControlGroup 的典型 consumer。</p>
+      <div className="max-w-[640px]">
         <FieldControlGroup width="fill">
           <Select aria-label="篩選欄位" width={160} className="flex-shrink-0" options={FILTER_FIELDS} value={field} onChange={setField} />
           <Select aria-label="篩選條件" width={120} className="flex-shrink-0" options={STRING_OPS} value={op} onChange={setOp} />
-          <Input className="!flex-1 !min-w-0" value={value} onChange={(e) => setValue(e.target.value)} placeholder="輸入值..." />
+          <Input aria-label="篩選值" className="!flex-1 !min-w-0" value={value} onChange={(e) => setValue(e.target.value)} placeholder="輸入篩選值" />
         </FieldControlGroup>
       </div>
     )
