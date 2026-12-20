@@ -32,7 +32,8 @@ INPUT=$(cat)
 TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null)
 case "${TOOL:-}" in
   mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version) ;;
-  mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create) ;;
+  # Claude Docs:connector 名每個環境不同(BL-467),認形狀 mcp__<任何 server>__batch / update / create(與 review-page-guard.mjs DOCS_TOOL_SHAPE 同義)
+  mcp__?*__batch|mcp__?*__update|mcp__?*__create) ;;
   *) exit 0 ;;
 esac
 

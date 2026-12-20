@@ -182,6 +182,52 @@ if [ -n "$P_GROUP" ]; then
   expect_block "入口:Claude Docs 寫發版前檢視" "Claude Docs"
   run_entry mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "季度目標:三項成果"}')"
   expect_pass "入口:Claude Docs 一般文件"
+  # BL-467:Claude Docs 的 connector 名每個環境不同(本機桌面 app = mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__*,2026-12-20 本 session 工具清單)。
+  # 「實際工具名 → 派到 review-page 守門」兩面:(1)照 Claude Code 的 matcher 規則(只有字母數字 _ - , | 空白 = 全名清單;其他字元 = 不錨定的
+  # JavaScript 正規式,code.claude.com/docs/en/hooks「matcher」)判產生的 .claude/settings.json 那一組 —— 現行要派到、改前(寫死全名)派不到;
+  # (2)照設定檔那一組的命令(帶 --group-id)經入口真的跑,寫像檢視頁的字 → 擋、一般文件 → 放行;(3)同一個 server 的 read 不派。
+  REAL_DOCS=mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c
+  claude_code_matches() { # $1 = matcher;$2 = 工具名(Claude Code 文件的三條規則;正規式用 jq 的 test —— 一樣不錨定,本檔的形狀只用 ^ . + $)
+    jq -en --arg m "$1" --arg t "$2" '
+      if ($m == "" or $m == "*") then true
+      elif ($m | test("^[A-Za-z0-9_|, -]+$")) then ([$m | splits("[|,]") | gsub("^ +| +$"; "")] | index($t)) != null
+      else ($t | test($m)) end' >/dev/null
+  }
+  VIEW_JSON="$REPO_ROOT/.claude/settings.json"
+  VIEW_GROUP=$(jq -c '[.hooks.PreToolUse[] | select(any(.hooks[]; .command | test("--group '"$P_GROUP"'( |$)")))][0]' "$VIEW_JSON")
+  VIEW_MATCHER=$(jq -r '.matcher // ""' <<<"$VIEW_GROUP")
+  VIEW_CMD=$(jq -r '.hooks[0].command // ""' <<<"$VIEW_GROUP")
+  OLD_MATCHER='mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create'
+  for TN in "$REAL_DOCS"__update "$REAL_DOCS"__batch "$REAL_DOCS"__create mcp__claude_ai_Claude_Docs__update mcp__claude-artifacts__publish_version; do
+    if claude_code_matches "$VIEW_MATCHER" "$TN"; then EXIT=2; STDERR_TEXT="派到"; else EXIT=0; STDERR_TEXT="設定檔 matcher 派不到:$VIEW_MATCHER"; fi
+    expect_block "設定檔:$TN → 派到檢視頁發布閘那一組" "派到"
+  done
+  for TN in "$REAL_DOCS"__read "$REAL_DOCS"__query mcp__claude-artifacts__create_from_type mcp__claude-code-remote__create_session; do
+    if claude_code_matches "$VIEW_MATCHER" "$TN"; then EXIT=2; STDERR_TEXT="不該派卻派到"; else EXIT=0; STDERR_TEXT=""; fi
+    expect_pass "設定檔:$TN 不派(只認 batch / update / create 全名結尾)"
+  done
+  if claude_code_matches "$OLD_MATCHER" "$REAL_DOCS"__update; then EXIT=0; STDERR_TEXT="改前寫法竟派得到"; else EXIT=2; STDERR_TEXT="改前派不到"; fi
+  expect_block "對照組:改前寫死全名的 matcher,桌面 app 的 Docs 工具名派不到(BL-467 的病)" "改前派不到"
+  run_view_entry() { # 照設定檔那一組的真實命令跑(帶 --group-id;不是上面的舊式 --group)
+    local payload
+    payload=$(jq -cn --arg tn "$1" --argjson ti "$2" --arg cwd "$REPO_ROOT" \
+      '{hook_event_name: "PreToolUse", tool_name: $tn, tool_input: $ti, session_id: "review-page-entry-test", cwd: $cwd}')
+    STDERR=$(mktemp "$WORK/stderr.XXXXXX")
+    set +e
+    printf '%s' "$payload" | (cd "$REPO_ROOT" && env -i HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" GOVERNANCE_READ_ONLY=1 bash -c "$VIEW_CMD") >"$WORK/entry-stdout" 2>"$STDERR"
+    EXIT=$?
+    set -e
+    STDERR_TEXT="$(cat "$STDERR")$(cat "$WORK/entry-stdout")"; rm -f "$STDERR"
+  }
+  case "$VIEW_CMD" in *--group-id*) ;; *) EXIT=1; STDERR_TEXT="設定檔那一組沒帶 --group-id:$VIEW_CMD"; expect_pass "設定檔命令帶 --group-id" ;; esac
+  run_view_entry "$REAL_DOCS"__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "0.1.0-beta.168 發版前檢視"}')"
+  expect_block "入口(設定檔命令):桌面 app 的 Docs update 寫發版前檢視 → 擋" "Claude Docs"
+  run_view_entry "$REAL_DOCS"__batch "$(jq -n '{batch: [], container: {kind: "project", create: {name: "要你看的項目", doc: {markdown: "# 要你確認"}}}}')"
+  expect_block "入口(設定檔命令):桌面 app 的 Docs batch 建「要你確認」的文件 → 擋" "Claude Docs"
+  run_view_entry "$REAL_DOCS"__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "季度目標:三項成果"}')"
+  expect_pass "入口(設定檔命令):桌面 app 的 Docs 一般文件 → 放行(另一面)"
+  if printf '%s' "$STDERR_TEXT" | grep -q 'mismatch\|沒登記\|fail-open'; then EXIT=2; else EXIT=0; fi
+  expect_pass "入口(設定檔命令):放行那一格是閘判的,不是派工對不上的放行"
 else
   EXIT=1; STDERR_TEXT="registrations.json 找不到 check_review_page_publish.sh 的 PreToolUse 群組"; expect_pass "入口:找得到派工群組"
 fi

@@ -2313,7 +2313,7 @@ if (typeof input.tool_name === 'string' && input.tool_name.startsWith('mcp__')) 
     if (isContainedPath(guardRoot, guardPath) && existsSync(guardPath)) {
       const guard = await import(pathToFileURL(guardPath).href)
       if (Array.isArray(guard.PUBLISH_TOOLS) && guard.PUBLISH_TOOLS.includes(input.tool_name)) publishToolKind = 'artifact'
-      else if (Array.isArray(guard.DOCS_TOOLS) && guard.DOCS_TOOLS.includes(input.tool_name)) publishToolKind = 'docs'
+      else if (typeof guard.isDocsTool === 'function' ? guard.isDocsTool(input.tool_name) : (Array.isArray(guard.DOCS_TOOLS) && guard.DOCS_TOOLS.includes(input.tool_name))) publishToolKind = 'docs'
     }
   } catch {
     publishToolKind = null
@@ -2333,7 +2333,15 @@ if (hookInput.records.length > MAX_PROVIDER_HOOK_CHANGED_FILE_COUNT) {
 }
 const { event, tool, operation } = hookInput.normalized
 failureNoticeEvent = event || failureNoticeEvent
-const matcherMatches = (matcher) => !matcher || matcher.split('|').includes(tool)
+// BL-467:provider 別名裡寫成 `^…$` 的值是「工具名形狀」(例 claude 的 Claude Docs:connector 名每個環境不同,
+// 別名 ^mcp__.+__update$)。provider 設定檔照它派工(Claude Code:matcher 含這類字元就當正規式比),入口這裡用同一份別名判,
+// 不另抄形狀;登記表本身仍只寫全名(registrations.schema.json 的 matcher pattern)。
+const isShapeAlias = (token) => typeof token === 'string' && token.length > 2 && token.startsWith('^') && token.endsWith('$')
+const shapeAliasesFor = (token) => (provider?.adapter?.hookView?.matcherAliases?.[token] || []).filter(isShapeAlias)
+const matchesShape = (token) => shapeAliasesFor(token).some((pattern) => {
+  try { return new RegExp(pattern).test(tool) } catch { return false }
+})
+const matcherMatches = (matcher) => !matcher || matcher.split('|').includes(tool) || matcher.split('|').some(matchesShape)
 let selectedRegistrations
 if (singleHookMode) {
   selectedRegistrations = registeredDescriptors.filter((item) => (
