@@ -1,9 +1,29 @@
 // 2026-05-22 Phase 2 team-distribution-roadmap:dogfood `@qijenchen/storybook-config`
-// 共用 globalTypes + parameters + decorators 從 package import,本檔僅 re-export 給 Storybook
+// 共用設定沿用套件，只有這個 repo 的設計系統文件換版面。
 // 2026-05-26 改 npm package import path(`@qijenchen/storybook-config/preview`),同 consumer code path
 import '../src/globals.css'
-import preview from '@qijenchen/storybook-config/preview'
+import preview, { sharedParameters } from '@qijenchen/storybook-config/preview'
 
 // Keep the default export statically object-shaped so Storybook's config parser can inspect it
 // without emitting a false CSF parsing warning for an imported identifier.
-export default { ...preview }
+export default {
+  ...preview,
+  parameters: {
+    ...preview.parameters,
+    docs: {
+      ...sharedParameters.docs,
+      // 文件與共用 renderer 一起載入，Canvas 不必載入 Docs。首次掛載就要有完整的
+      // 標題與錨點，讓 DocsContainer 能依網址捲動。沿用共用 renderer 的切頁守衛。
+      renderer: async () => {
+        const [renderer, { default: page }] = await Promise.all([
+          sharedParameters.docs.renderer(),
+          import('./docs-page'),
+        ])
+        const render = renderer.render
+        renderer.render = (context, parameters, element) =>
+          render(context, { page, ...parameters }, element)
+        return renderer
+      },
+    },
+  },
+}
