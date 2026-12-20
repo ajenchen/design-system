@@ -1,5 +1,4 @@
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#AlignmentRule
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // @anatomy-rationale:
 //   StateBehavior represented as OrientationBehavior — ScrollArea 是 OS chrome
 //     類功能性 primitive,thumb 唯一狀態(default / hover)已於 ColorMatrix 展示。
@@ -19,7 +18,6 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-// 真實 Notion sidebar 頁面清單 — 垂直捲動 preview 內容(對齊展示頁 NOTION_NAV)
 const NOTION_PAGES = [
   '新手入門', '每日日誌', '閱讀清單', '食譜', '週末小專案',
   '2026 日本旅行', '工程知識庫', '設計系統規格', '會議記錄',

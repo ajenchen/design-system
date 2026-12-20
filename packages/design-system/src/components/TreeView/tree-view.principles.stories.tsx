@@ -45,7 +45,7 @@ export const UsageGuidance: Story = {
 }
 
 export const ExpandSelectSeparationRule: Story = {
-  name: '展開與 Select 語意分離',
+  name: '展開資料夾與選取資料夾的差別',
   render: () => {
     const [selected, setSelected] = React.useState<Set<string>>(new Set(['resume']))
     return (
@@ -72,7 +72,7 @@ export const ExpandSelectSeparationRule: Story = {
 }
 
 export const IndentRule: Story = {
-  name: '縮排與欄位節奏',
+  name: '同一層的檔案和資料夾如何對齊',
   render: () => (
     <TutorialPage>
       <TutorialRule

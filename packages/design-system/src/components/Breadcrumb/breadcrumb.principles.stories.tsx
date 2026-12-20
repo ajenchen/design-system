@@ -88,26 +88,8 @@ export const LastItemRule: Story = {
   name: '最後一項是位置標示，不是連結',
   render: () => (
     <TutorialPage>
-      <TutorialRule
-        title="最後一項和頁面標題同名"
-        note="在「元件庫」頁面，只有「專案」和「設計系統」能帶人回到上層。末項用純文字，避免連回本頁。"
-      >
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink href="#">專案</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbLink href="#">設計系統</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>元件庫</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-      </TutorialRule>
+      <p>最後一項回答「我在哪裡」，和<StoryLink kind="Design System/Components/Breadcrumb/展示" name="與頁面標題配對">頁面標題</StoryLink>同名。只讓上層可以點擊，避免讀者繞回本頁。</p>
+      <p>按 Tab <StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="狀態行為">檢查停留位置</StoryLink>，焦點應略過最後一項。</p>
     </TutorialPage>
   ),
 }

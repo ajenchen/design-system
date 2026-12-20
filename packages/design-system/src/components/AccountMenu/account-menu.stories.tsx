@@ -76,6 +76,7 @@ export const WithPresence: StoryObj = {
 // ── 展開快照(M15 visual-audit coverable:不需真人點擊即可截圖選單內容)──
 export const OpenSnapshot: StoryObj = {
   name: '展開快照',
+  tags: ['test-only'],
   render: () => (
     // @layout-space-magic-ok: 展開快照在下方保留 256px 畫布高度,讓開著的選單落在 story 畫布內 —— 這是截圖畫布的留白,不是兩個元素之間的間距,layoutSpace 規則管不到;規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值
     <div className="flex justify-end pb-64">

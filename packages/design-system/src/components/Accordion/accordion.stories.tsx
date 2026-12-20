@@ -29,24 +29,19 @@ const meta: Meta<typeof Accordion> = {
 export default meta
 type Story = StoryObj<typeof Accordion>
 
-// ── Default — minimal single + collapsible(真實退款 FAQ 雙 item)─────────
-
 export const Default: Story = {
-  name: '預設',
+  name: '退款方式始終展開一段',
+  parameters: { docs: { description: { story: '退款只能走一種管道。切換付款方式後，畫面只保留該方式的入帳時間。' } } },
   render: () => (
     <div className="max-w-[480px]">
-      <Accordion type="single" collapsible defaultValue="refund-window">
-        <AccordionItem value="refund-window">
-          <AccordionTrigger>退款要多久才會入帳？</AccordionTrigger>
-          <AccordionContent>
-            信用卡退款通常在 5 至 10 個工作天內入帳，實際時間依發卡銀行而定。
-          </AccordionContent>
+      <Accordion type="single" defaultValue="card">
+        <AccordionItem value="card">
+          <AccordionTrigger>信用卡退款</AccordionTrigger>
+          <AccordionContent>款項將退回原卡，通常在 5 至 10 個工作天內入帳。</AccordionContent>
         </AccordionItem>
-        <AccordionItem value="refund-fee">
-          <AccordionTrigger>退款會扣手續費嗎？</AccordionTrigger>
-          <AccordionContent>
-            退款不收手續費。跨境付款的退款金額可能因匯率變動而不同。
-          </AccordionContent>
+        <AccordionItem value="transfer">
+          <AccordionTrigger>銀行轉帳退款</AccordionTrigger>
+          <AccordionContent>確認收款帳號後，款項會在 3 個工作天內匯入。</AccordionContent>
         </AccordionItem>
       </Accordion>
     </div>

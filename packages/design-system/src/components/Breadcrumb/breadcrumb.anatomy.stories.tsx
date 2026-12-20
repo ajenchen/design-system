@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { House } from 'lucide-react'
@@ -129,7 +128,6 @@ export const Inspector: InspectorStory = {
   },
   render: (args) => {
     // Inspector 用 BreadcrumbList items API(declarative mode)1:1 暴露 public props。
-    // Consumer 在這頁玩 controls = production 寫 props 體驗一致(對齊 Material UI Storybook canonical)。
     const labels = ['首頁', '專案', 'Q1 行銷活動', '電子報', '圖檔資產', '縮圖', '主視覺.png']
     const items = labels.slice(0, args.pathLength).map((label, i) => {
       const isLast = i === args.pathLength - 1

@@ -90,44 +90,14 @@ export const UsageGuidance: Story = {
 }
 
 export const TypeRule: Story = {
-  name: '單一展開 vs 多重展開',
+  name: '需要同時展開幾段？',
   render: () => (
     <TutorialPage>
-      <TutorialRule
-        title="一次讀一題"
-        note="展開下一題會收起上一題。讀完再按一次標題，就能回到完整的問題清單。"
-      >
-        <Accordion type="single" collapsible defaultValue="q1">
-          <AccordionItem value='q1'>
-            <AccordionTrigger>如何取消訂閱？</AccordionTrigger>
-            <AccordionContent>
-              在帳單設定中選擇「取消訂閱」。目前的方案可用到本期結束。
-            </AccordionContent>
-          </AccordionItem>
-          <AccordionItem value='q2'>
-            <AccordionTrigger>資料可以匯出嗎？</AccordionTrigger>
-            <AccordionContent>
-              可以。取消訂閱後的 90 天內，仍可匯出 CSV 檔。
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
-      </TutorialRule>
-
-      <TutorialRule
-        title="同時比對兩段"
-        note="核對寄送時間時，需要一併查看工作區時區。兩段可以各自展開或收起。"
-      >
-        <Accordion type="multiple" defaultValue={['notifications', 'timezone']}>
-          <AccordionItem value='notifications'>
-            <AccordionTrigger>通知偏好</AccordionTrigger>
-            <AccordionContent>每週一上午 9 點寄出摘要，依工作區時區排程。</AccordionContent>
-          </AccordionItem>
-          <AccordionItem value="timezone">
-            <AccordionTrigger>工作區時區</AccordionTrigger>
-            <AccordionContent>台北（UTC+8）</AccordionContent>
-          </AccordionItem>
-        </Accordion>
-      </TutorialRule>
+      <TutorialList>
+        <li>只看一段，還能全部收起。如<StoryLink kind="Design System/Components/Accordion/展示" name="FAQ 常見問題">常見問題</StoryLink>，讀完再按一次標題即可收起答案。</li>
+        <li>必須保留一段。如<StoryLink kind="Design System/Components/Accordion/展示" name="退款方式始終展開一段">核對退款時間</StoryLink>，切換方式才收起上一段。</li>
+        <li>需要對照。如<StoryLink kind="Design System/Components/Accordion/展示" name="設定分組">核對通知與工作區時區</StoryLink>，讓兩段各自開合。</li>
+      </TutorialList>
     </TutorialPage>
   ),
 }
