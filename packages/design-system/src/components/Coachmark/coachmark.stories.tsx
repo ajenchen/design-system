@@ -145,7 +145,7 @@ const tipSteps = [
     icon: Keyboard,
     media: { from: 'var(--color-purple-6)', to: 'var(--color-indigo-6)', label: 'Cmd + K' },
     title: '用 Cmd + K 叫出全站搜尋',
-    description: '輸入檔名或指令。忘了全名時，輸入幾個字也能搜尋。',
+    description: '輸入檔名、指令或設定名稱。想找「每月銷售報表」時，輸入「銷售」就能縮小範圍，再從搜尋結果開啟檔案。',
   },
   {
     anchor: '快速切換',
