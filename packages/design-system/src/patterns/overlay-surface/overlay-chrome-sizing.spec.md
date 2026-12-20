@@ -87,13 +87,20 @@ Overlay family 的 header title typography 依「modal vs non-modal」分級,**�
 
 **為什麼 Dialog all-md 而非 mix**:Dialog 是 heavy commitment chrome,body 操作往往 form-heavy,md(標準密度 32 / 寬鬆密度 36)是 Field family default(`--field-height-md` SSOT),footer Buttons 同 md commit 視覺重量配得上 modal 結論性。
 
-**沒寫 size 時由區域給(2026-12-18)**:`PopoverBody` / `PopoverFooter` 裡**沒寫 `size`** 的欄位(`<Field>`)、欄位控件與按鈕自動是上表 Popover 列的 **sm**(高度照樣跟觸發點那一區的密度:標準 28、寬鬆 32);**明寫的 `size`(寫在 Field 或控件上)永遠優先** —— 要例外就明寫。表上的值不靠每個使用端記得寫。
-- **機制只有一份**:`../../components/Field/field-context.ts` 的 `FieldSurfaceSizeContext`,表格格子(`cell`)之外多一種「區域給的預設尺寸」(`region`);`PopoverBody` / `PopoverFooter` 各包一層 `FieldSurfaceSizeProvider kind="region"`(值 = 本表 Popover 列,`../../components/Popover/popover.tsx` `POPOVER_REGION_SIZE`)。沒寫 size 的 `<Field>` 收它當自己的尺寸,整欄(標籤列、控件列、控件)一起跟(順序 → `../../components/Field/field.spec.md`「Control 偏好尺寸」);不在 Field 裡的控件與按鈕在控件自己的預設之前收它(順序 → `../../components/Field/field-controls.spec.md`「Field context cascade」表 size 列)。
-- **只到這一層**:從 Popover 內文打開的另一層浮層(Select / DatePicker 的面板、DropdownMenu、HoverCard、Dialog、Sheet、FileViewer、另一個 Popover)不繼承 —— 各浮層內容的根掛 `FieldSurfaceSizeBoundary`,用各自在本表的規格。**表格格子優先**:Popover 內文裡的 DataTable,格子裡的控件照格子(最近一層勝)。**標題列不在內**:× 與標題列的動作鈕照下方「Chrome dismiss size canonical」與 `overlay-surface.spec.md`「SurfaceHeader」。
-- **其他列不用**:Dialog / Sheet 的 md 就是 Field 家族沒寫 size 時的預設,不另給;HoverCard 沒有 body / footer 零件(內容由使用端放),這一格的 sm 由使用端照表寫。
-- **為什麼要機制**:產品回報(workspace,2026-12-18):`<PopoverContent><PopoverBody><Field><FieldLabel>網址</FieldLabel><Input /></Field></PopoverBody></PopoverContent>` 不寫 size → 輸入框 32(md),Tasks 的連結 / 圖片 / 影片表單與 Docs 的尋找取代四處都是,只有每一處手寫 `size="sm"` 才對、沒有檢查抓得到。
+**沒寫 size 時由區域給(2026-12-18;2026-12-20 加 HoverCard 內容與標頭)**:下表每一種區域裡**沒寫 `size`** 的欄位(`<Field>`)、欄位控件與按鈕自動是該區域的預設尺寸(高度照樣跟觸發點那一區的密度:sm 標準 28、寬鬆 32);**明寫的 `size`(寫在 Field 或控件上)永遠優先** —— 要例外就明寫。表上的值不靠每個使用端記得寫。**區域清單只住這張表**:其他規格、程式註解與閘的說明指向本段,不複述清單(每加一個區域只改這裡)。
+
+| 區域 | 沒寫 size 時 | 依據 | 程式 |
+|--|--|--|--|
+| `PopoverBody` / `PopoverFooter` | **sm** | 上表 Popover 列 body / footer | `../../components/Popover/popover.tsx` `POPOVER_REGION_SIZE` |
+| HoverCard 內容(`HoverCardContent` 裡的整張卡,含 ProfileCard 的動作位;2026-12-20 BL-688)| **sm** | 上表 HoverCard 列 body / footer | `../../components/HoverCard/hover-card.tsx` `HOVER_CARD_REGION_SIZE` |
+| 標頭(`ChromeHeader` / `SurfaceHeader`,經它們畫的各種 *Header 的標題欄、動作位、左軌與分頁列;2026-12-20 BL-689)| **sm** | `../header-canonical/header-canonical.spec.md`「4. Dismiss icon button」header 內 field-height 控件一律 sm | `../header-canonical/chrome-header.tsx` `HeaderSizeRegion` |
+
+- **機制只有一份**:`../../components/Field/field-context.ts` 的 `FieldSurfaceSizeContext`,表格格子(`cell`)之外多一種「區域給的預設尺寸」(`region`);上表每一種區域各包一層 `FieldSurfaceSizeProvider kind="region"`(值與程式位置見上表)。沒寫 size 的 `<Field>` 收它當自己的尺寸,整欄(標籤列、控件列、控件)一起跟(順序 → `../../components/Field/field.spec.md`「Control 偏好尺寸」);不在 Field 裡的控件與按鈕在控件自己的預設之前收它(順序 → `../../components/Field/field-controls.spec.md`「Field context cascade」表 size 列)。
+- **只到這一層**:從區域裡打開的另一層浮層(Select / DatePicker 的面板、DropdownMenu、Dialog、Sheet、FileViewer、另一個 Popover)不繼承 —— 各浮層內容的根掛 `FieldSurfaceSizeBoundary`,用各自在本表的規格;HoverCard 內容的根本身就是區域(最近一層勝),外面的區域到不了卡片裡。**表格格子優先**:區域裡的 DataTable,格子裡的控件照格子(最近一層勝);反過來,從格子裡打開的懸浮卡片,卡片裡沒寫 size 的控件 = 卡片的 sm(2026-12-20 起;之前跟格子,DS 內沒有這種寫法)。**內文與標題列各是各的**:`PopoverBody` 的區域不到標題列;標題列是標頭區域(同為 sm),× 照下方「Chrome dismiss size canonical」與 `overlay-surface.spec.md`「SurfaceHeader」。**Tabs 不讀區域**(自己的 `size`;標頭裡的例外照 `../header-canonical/header-canonical.spec.md`「4. Dismiss icon button」)。
+- **其他列不用**:Dialog / Sheet 的 body / footer md 就是 Field 家族沒寫 size 時的預設,不另給(它們的標題列是上表的標頭區域)。
+- **為什麼要機制**:產品回報(workspace,2026-12-18):`<PopoverContent><PopoverBody><Field><FieldLabel>網址</FieldLabel><Input /></Field></PopoverBody></PopoverContent>` 不寫 size → 輸入框 32(md),Tasks 的連結 / 圖片 / 影片表單與 Docs 的尋找取代四處都是,只有每一處手寫 `size="sm"` 才對、沒有檢查抓得到。同一個形狀(規格寫了區域的值、元件沒有機制傳)另有兩處:HoverCard 內容裡沒寫 size 的按鈕量到 32 / 36(2026-12-18 相似問題掃描,BL-688);標頭裡的 sm 只靠使用端每處寫、hook 擋,產品自己寫了瀏覽器量測補位(workspace ENG-32,BL-689)。
 - **世界級同一種做法**(容器給預設、元件自己寫的優先):Ant Design 的 `SizeContext`(Form 把 `size` 經 Provider 往下傳,<https://github.com/ant-design/ant-design/blob/2c7d957cb14d15576c2dd4b773aaa46bb431e122/components/form/Form.tsx#L262>)由 `useSize` 決定 —— 元件自己有 `size` 就用它、沒有才用 context(<https://github.com/ant-design/ant-design/blob/2c7d957cb14d15576c2dd4b773aaa46bb431e122/components/config-provider/hooks/useSize.ts#L7-L24>),Button 的順序是自己寫的 → 群組 → context(<https://github.com/ant-design/ant-design/blob/2c7d957cb14d15576c2dd4b773aaa46bb431e122/components/button/Button.tsx#L341>);MUI 的 `FormControl` 把 `size` 給裡面的輸入框,元件的 prop 是 `undefined` 才用 FormControl 的(<https://github.com/mui/material-ui/blob/99f0a76f57ae68976d0aa974ce74278b8ef157d4/packages/mui-material/src/FormControl/useFormControl.ts#L25-L31>、<https://github.com/mui/material-ui/blob/99f0a76f57ae68976d0aa974ce74278b8ef157d4/packages/mui-material/src/InputBase/InputBase.js#L322-L325>),`ButtonGroup` 給 Button 的值排在 Button 自己的 props 之後(<https://github.com/mui/material-ui/blob/99f0a76f57ae68976d0aa974ce74278b8ef157d4/packages/mui-material/src/Button/Button.js#L502-L505>);Chakra UI v3 的 `ButtonGroup` 以 `ButtonPropsProvider` 把 `size` 等樣式參數給群組裡的 Button(<https://github.com/chakra-ui/chakra-ui/blob/293136e2a890547e88bb65cf7b3edac71842dd07/packages/react/src/components/button/button-group.tsx#L19>),Button 以 `mergeProps(propsContext, inProps)` 讓自己寫的蓋過(<https://github.com/chakra-ui/chakra-ui/blob/293136e2a890547e88bb65cf7b3edac71842dd07/packages/react/src/components/button/button.tsx#L51-L54>)。
-- **閘**:`scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs` 的 Popover 表單四種(不寫 size 的欄位 / 按鈕 = sm、明寫 md 的 = md,乘標準 / 寬鬆密度;`--selftest` 原始碼突變 `region-size-gone` / `field-region-gone` 只紅該紅的那幾列);解析順序與邊界的判定表 = `scripts/gates/static/check-field-cascade-resolve.mjs` 的 `REGION_SIZE_TABLE` / `BOUNDARY_SITES`。
+- **閘**:`scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs` 的 Popover 表單四種(不寫 size 的欄位 / 按鈕 = sm、明寫 md 的 = md,乘標準 / 寬鬆密度)、Popover 標題列一種(不寫 size 的按鈕 = sm)、自組人員卡兩種(HoverCard 內容不寫 size 的按鈕 = sm、明寫 md 的 = md);`--selftest` 原始碼突變 `region-size-gone` / `field-region-gone` / `hover-card-region-gone` / `header-region-gone` 只紅該紅的那幾列。解析順序與邊界的判定表 = `scripts/gates/static/check-field-cascade-resolve.mjs` 的 `REGION_SIZE_TABLE`(含真的 ChromeHeader / SurfaceHeader 裡的格)/ `BOUNDARY_SITES` / `REGION_SITES`(上表每一種區域真的掛了)。
 
 **Drag handle / inline-action sizing**(對齊 `patterns/element-anatomy/inline-action.spec.md`):
 - Field sm/md 同 row → inline action **16 icon / 18 hover bg**
@@ -208,6 +215,7 @@ const CHROME_UNBOUNDED_SLOT = '[&_[data-unbounded]:not([data-slot=surface-header
 - `density.spec.md`
 - `field-controls.spec.md`
 - `field.spec.md`
+- `header-canonical.spec.md`
 - `overlay-surface.spec.md`
 - `popover.spec.md`
 - `sheet.spec.md`

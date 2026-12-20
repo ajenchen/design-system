@@ -313,7 +313,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
       return () => registerToScope(id, null)
     }, [registerToScope, id, ownPreferenceForScope])
     // 解析順序:Field 自己寫的 → 範圍的同組偏好(各列控件偏好,不同時取最小)→ 自己控件的偏好 → 所在區域的預設尺寸 → md
-    //   所在區域(2026-12-18):PopoverBody / PopoverFooter 給 sm(overlay-chrome-sizing.spec.md「Size canonical」Popover 列;
+    //   所在區域(2026-12-18;區域清單與各給哪一檔住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」;
     //   field-context.ts FieldSurfaceSizeContext 的 region)。收了它也算明確(sizeExplicit)→ 欄位裡的控件、按鈕整欄跟著。
     //   不登記給範圍(上方 ownPreferenceForScope 只看控件偏好):區域值是容器給的預設,不是哪一列控件的偏好。
     const regionSize = useFieldRegionSize()

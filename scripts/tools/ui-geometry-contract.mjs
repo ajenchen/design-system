@@ -30,6 +30,10 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 export const CONTRACT_PATH = 'packages/design-system/tools/ui-geometry/contract.json'
 const TOKENS_DIR = 'packages/design-system/src/tokens'
 
+// 主內容區最上面的 <div> 手刻頁首(chrome-header-height 第四個選擇器;BL-740):第一個子項,或它包的那一層裡的第一個
+const PAGE_TOP_DIV = ':not(header):not([data-slot]):not([role="toolbar"]):has(:is(h1, h2, h3, h4, h5, h6, [role="heading"]))'
+const PAGE_TOP_DIV_HEADER = `#app-shell-main > :first-child${PAGE_TOP_DIV}, #app-shell-main > :first-child > :first-child${PAGE_TOP_DIV}`
+
 // ── 來源表:一列 = 一條幾何規格 ──────────────────────────────────────────────────────────────
 export const SOURCES = [
   {
@@ -55,10 +59,15 @@ export const SOURCES = [
       // 不在 AppShell 頁首欄、也沒用 ChromeHeader 的手刻頁首(BL-710 修正輪):B 家族的樣子 = <header> 元素(see[0])、橫排、帶底線(see[1]「總高含 1px 底線」)。
       // 浮層的 A 家族標頭(SurfaceHeader)另有自己的規格,不量;bar = 量具只收「橫排而且有底線」的那幾個
       { select: 'header:not([data-slot="chrome-header"]):not([data-slot="surface-header"]):not(:has([data-slot="chrome-header"])):not([data-app-shell-header] > *)', bar: true },
+      // 主內容區最上面用 <div> 手刻的頁首(BL-740):沒有語意記號,用量得到的性質認 —— AppShell 主內容區(#app-shell-main,see[2])的第一個子項
+      //(或它包的那一層裡的第一個)、不是 <header>(上一列已量)也不是 DS 元件(帶 data-slot / role="toolbar" 的各有自己的高度規格)、
+      // 裡面有標題(h1–h6 / role="heading";列表第一列、分隔線沒有標題,不量)、而且橫排帶底線(bar)。沒有標題元素的 <div> 頁首量不到(記在 BL-740)
+      { select: PAGE_TOP_DIV_HEADER, bar: true, marker: { file: 'packages/design-system/src/components/AppShell/app-shell.tsx', text: 'id="app-shell-main"' } },
     ],
     see: [
       { spec: 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md', section: '7. Element contract', quote: 'ChromeHeader 內部用 `<header>` element(非 `<div>`)' },
       { spec: 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md', section: '3. Vertical rhythm', quote: '**總高含 1px 底線**' },
+      { spec: 'packages/design-system/src/components/AppShell/app-shell.spec.md', section: 'Main slot', quote: 'Main 內塞什麼(table / field / card / page header / list)由產品決定' },
     ],
     // 選擇器靠的其餘記號(header-canonical.spec.md「7. Element contract」量測記號那一段逐個列):第一列、AppShell 兩欄各自的值
     markers: [
