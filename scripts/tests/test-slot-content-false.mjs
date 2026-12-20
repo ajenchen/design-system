@@ -21,14 +21,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { mkdirSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
+import ts from 'typescript'
 import { foreignModulesInMeta } from '../lib/repo-scratch.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
-const require = createRequire(import.meta.url)
 
 // ── (A) 逐元件對照 ────────────────────────────────────────────────────────────
 const PROBE = `
@@ -167,7 +166,6 @@ const OPS = ['ExclamationEqualsToken', 'ExclamationEqualsEqualsToken', 'EqualsEq
 
 /** (B) 掃描:回 { files, hits: [{ file, line, expr, operand, ok, why }] }。`extra` = 額外塞進來的假檔(對照組用){ name, text } */
 export function scanNullishReactNode({ extra } = {}) {
-  const ts = require('typescript')
   const cfgPath = join(ROOT, 'packages/design-system/tsconfig.json')
   const cfg = ts.readConfigFile(cfgPath, ts.sys.readFile)
   const parsed = ts.parseJsonConfigFileContent(cfg.config, ts.sys, dirname(cfgPath))

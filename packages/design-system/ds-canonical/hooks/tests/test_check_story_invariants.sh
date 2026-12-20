@@ -416,6 +416,62 @@ export const Unrelated = () => (
 '
 expect_pass_silent "14. R8 正確多行 ChromeHeader + 遠處無關 flex-1(>160 字)→ 不誤判"
 
+# 14b–14e. BL-760 rule2(2026-12-20):R8 原本 severity warn 的兩條(Sidebar 帳號觸發鏈手刻、DataTable 工具列篩選 / 排序鈕沒包
+#     DataTableFilterPanel / DataTableSortManager)升 block —— 兩面:手刻 → 擋;照 production archetype → 不出聲
+run_hook "PreToolUse" "Write" "$STORIES_R8" '
+// @story-baseline: @qijenchen/design-system/components/Sidebar/sidebar.stories.tsx#IconCollapse
+export const AccountFooter = () => (
+  <Sidebar>
+    <SidebarFooter>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button"><Avatar name="林小美" /></button>
+        </DropdownMenuTrigger>
+      </DropdownMenu>
+    </SidebarFooter>
+  </Sidebar>
+);
+'
+expect_block "14b. R8 Sidebar 帳號入口手刻(DropdownMenuTrigger 直包 <button> 再包 <Avatar>)→ BLOCK(原本只出聲)" "regex: <DropdownMenuTrigger"
+run_hook "PreToolUse" "Write" "$STORIES_R8" '
+// @story-baseline: @qijenchen/design-system/components/Sidebar/sidebar.stories.tsx#IconCollapse
+export const AccountFooter = () => (
+  <Sidebar>
+    <SidebarFooter>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <SidebarMenuButton><Avatar name="林小美" /></SidebarMenuButton>
+        </DropdownMenuTrigger>
+      </DropdownMenu>
+    </SidebarFooter>
+  </Sidebar>
+);
+'
+expect_pass_silent "14c. R8 對照組:帳號入口照 footer canonical(DropdownMenuTrigger > SidebarMenuButton)→ 不出聲"
+run_hook "PreToolUse" "Write" "$STORIES_R8" '
+// @story-baseline: @qijenchen/design-system/components/DataTable/data-table.stories.tsx#Default
+export const IssueTable = () => (
+  <div>
+    <Button size="sm" startIcon={Filter}>篩選</Button>
+    <DataTable columns={columns} data={issues} />
+  </div>
+);
+'
+expect_block "14d. R8 DataTable 工具列篩選鈕沒包 DataTableFilterPanel → BLOCK(原本只出聲)" "regex: startIcon="
+run_hook "PreToolUse" "Write" "$STORIES_R8" '
+// @story-baseline: @qijenchen/design-system/components/DataTable/data-table.stories.tsx#Default
+export const IssueTable = () => (
+  <div>
+    <Popover>
+      <PopoverTrigger asChild><Button size="sm" startIcon={Filter}>篩選</Button></PopoverTrigger>
+      <PopoverContent><DataTableFilterPanel table={table} /></PopoverContent>
+    </Popover>
+    <DataTable columns={columns} data={issues} />
+  </div>
+);
+'
+expect_pass_silent "14e. R8 對照組:篩選鈕包 Popover、內含 DataTableFilterPanel → 不出聲"
+
 # 15. R8 disk @story-baseline-allow 豁免(2026-06-03 回歸防護,fragment-vs-file bug class,對抗稽核抓到):
 #     檔頭有 @story-baseline-allow 的 disk 檔 + Edit 只送無 marker 片段(含 antiPattern)→ R8 不擋
 #     (補查整檔 disk head;修前只查片段 → 編輯有 marker 的 story 任一非 marker 行就被 R8 誤擋)。

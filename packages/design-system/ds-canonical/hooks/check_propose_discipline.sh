@@ -209,7 +209,7 @@ HAS_DECISION=${HAS_DECISION:-0}
 #       且多於漢字數的一半(一個中文詞約兩個字)→ 這段回覆 user 讀不懂,等於白做。
 #   (2) 要 user 拍板的回覆裡,有一行只列內部代號(N4、OE24、G7…)卻沒有中文說明(該行漢字 < 6)
 #       → user 2026-09-25:「這到底在講什麼鬼話？鬼看得懂？」
-# 判斷都在下面這段 python 裡,單一住所;沒有命中才往下走原本的術語密度提醒。
+# 判斷都在下面這段 python 裡,單一住所;沒有命中就放行(原本接著跑的術語密度提醒 2026-12-20 已退場,經過寫在本函式結尾)。
 # 原始碼用 read + quoted heredoc 讀進變數(不包在 $(...) 裡:bash 3.2 在命令替換內仍會掃引號,
 # python 字串裡的單引號會讓整支 hook 語法錯)。
 PLAIN_PY=''
@@ -293,36 +293,11 @@ if [ -n "$PLAIN_ANALYSIS" ]; then
   fi
 fi
 
-[ "$HAS_DECISION" -eq 0 ] && exit 0
-
-# GAP 4 fix(2026-05-18 M34 codify):升級 narrow 17-keyword fixed list 到
-# Python unicode 中英夾雜 density detector(對齊 check_story_invariants.sh R5.5 fix template)。
-# Spec wording「任何沒中譯的縮寫 / 內部代號 / hook 名」廣義,hook 過去窄 keyword list 漏:
-# Earn-existence / compound-component / Polaris-aligned / wrapper-vs-primitive / Anchor preflight
-# / *-canonical-allow / L42-58 / check_xxx.sh 等。
-#
-# 升級邏輯:
-# (a) EXEMPT list:legitimate retained-English(framework/brand/DS API)
-# (b) Density measure:jargon-word count / total Chinese-char count ratio
-# (c) jargon = 英文 token 不在 EXEMPT(任何 alphanumeric word ≥ 3 char)
-JARGON_COUNT=$(python3 -c "
-import re, sys
-text = sys.stdin.read()
-EXEMPT = re.compile(r'\b(cva|Radix|Polaris|Material|Atlassian|Carbon|Ant|Apple|MUI|TanStack|shadcn|Recharts|cmdk|dnd-kit|TypeScript|JavaScript|API|UI|UX|Jira|Stripe|Notion|Figma|Linear|GitHub|Gmail|Dropbox|Slack|Spotify|Discord|Storybook|Tailwind|ARIA|WCAG|FAQ|HSL|CSS|HTML|DOM|DS|F[1-9]|TODO|FIXME|XXX|NOTE|README|MIT|JSON|YAML|TSX|CSS|HTTP|HTTPS|URL|UUID|REST|GraphQL|SDK|CDN|CI|CD|PR|RFC|MR|UI/UX|primary|secondary|tertiary|hover|focus|active|disabled|invalid|readonly|null|true|false|undefined|void)\b', re.I)
-words = re.findall(r'\b[a-zA-Z][a-zA-Z\-_]{2,}\b', text)
-jargon = [w for w in words if not EXEMPT.fullmatch(w)]
-print(len(jargon))
-" <<< "$AI_REPLY_TEXT" 2>/dev/null)
-JARGON_COUNT=${JARGON_COUNT:-0}
-
-# Threshold:含決策 prompt + jargon count ≥ 10 → warn(Python 計數較廣,threshold 提高)
-THRESHOLD=10
-
-if [ "$JARGON_COUNT" -ge "$THRESHOLD" ]; then
-  MESSAGE=$(printf '🟡 check_propose_plain_chinese WARN:本 turn reply 含 user 決策 prompt + jargon 密度 %s(threshold %s)\n\n→ 違反 propose-in-plain-chinese canonical(memory/feedback_propose_discipline.md SSOT)\n→ User 原話「請講具體人話,為何又跟智障一樣講人聽不懂的話」\n→ Rewrite reply:必含 3 段(發生什麼 / 影響什麼 / 各選項 outcome — 全中文具體,禁 jargon)' "$JARGON_COUNT" "$THRESHOLD")
-  printf '{"governanceContext":{"hookEventName":"Stop","message":%s}}\n' "$(printf '%s' "$MESSAGE" | jq -Rs .)"
-fi
-
+# 原本這裡還有一段「術語密度提醒」(2026-05-18 GAP 4:要拍板的回覆裡非豁免英文字 ≥ 10 → 只出聲 🟡 WARN、exit 0)。
+# 2026-12-20 BL-760 rule2 依 hooks/README.md 第 5 條退場(偵測到卻只出聲 = 假裝有擋;偵測不準就不寫成提醒):
+# 本機 26 份主對話紀錄重播,要拍板的回覆 333 則,這段會提醒 108 則(32%),抽讀 8 則都是中文白話夾檔名 / 指令 / 代號說明,
+# 不是 user 讀不懂的回覆;讀不懂的那種由上面 N15 兩道擋。中文語法夾術語、英文不到 30 字的拍板回覆沒有機器擋,
+# 只靠送出前自查:governance/memory/feedback_propose_discipline.md「How to apply」的 4-test「(1) 0 jargon?」(禁用詞與翻譯在同檔 Sub-rule 1)。
 exit 0
 }
 

@@ -1006,7 +1006,8 @@ rule_story_baseline_reference() {
 # R8 — story_archetype_registry(PreToolUse Write/Edit,2026-05-20 codify per M35 + codex Layer B D4)
 # Registry-driven nearest same-purpose canonical enforce。讀
 # canonical `references/story-baseline-registry.json` antiPatterns regex,逐條 scan 寫入內容。
-# Severity=block → record_worst 2;severity=warn → governance context。Allowlist
+# 命中 → record_worst 2(registry 只收 severity block;2026-12-20 BL-760 拿掉只出聲的 warn,原本 Sidebar 帳號觸發鏈、
+# DataTable 工具列篩選 / 排序鈕兩條是 warn,全樹與 2705 筆真實寫入重播 0 筆命中後升 block)。Allowlist
 # `// @story-baseline-allow: <reason>` 整檔豁免。
 # 2026-06-02 升 P0 BLOCKER(block-severity antiPattern):DS + consumer 全掃確認零現有違規後升級。
 
@@ -1047,7 +1048,7 @@ rule_story_archetype_registry() {
           and ($root.components[$component].antiPatterns | type == "array")
           and all($root.components[$component].antiPatterns[];
             type == "object"
-            and (.severity == "block" or .severity == "warn")
+            and .severity == "block"
             and (.regex | type == "string" and length > 0)
             and (.unlessRegex? == null or (.unlessRegex | type == "string"))
           )
@@ -1161,8 +1162,9 @@ rule_story_archetype_registry() {
         echo "   修法:Read baseline story + helpers,抄 production archetype。" >&2
         echo "   或加 \`// @story-baseline-allow: <reason>\` 檔頭豁免(audit-logged)。" >&2
         echo "   詳 ${CANONICAL_RULE_REL}/meta-patterns.md M23(d)(原 M35,2026-05-22 folded)" >&2
-        # 2026-06-02 升 P0 BLOCKER(block-severity record_worst);warn-severity context(2026-07-04 補實作)
-        [ "$SEV" = "block" ] && record_worst 2
+        # 2026-06-02 升 P0 BLOCKER(block-severity record_worst);2026-12-20 BL-760 起 registry 只收 severity block
+        #(形狀檢查同上,產品端 override 同一句),命中一律擋 —— 原本 warn 只出聲 = 假裝有擋(hooks/README.md 第 5 條)
+        record_worst 2
       fi
     done <<< "$PATTERNS"
   done

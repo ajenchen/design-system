@@ -260,7 +260,8 @@ const MUTANTS = [
     what: '浮層內文區不捲(SurfaceBody 拿掉 overflow-y-auto)',
     file: 'patterns/overlay-surface/overlay-surface.tsx',
     expectRed: ['S:R3'],
-    apply: (src) => replaceOnce(src, /'flex-1 min-h-0 overflow-y-auto',/, "'flex-1 min-h-0',"),
+    // 捲動層同一串 class 後面可以接別的(BL-510 起接 isolate),突變只拿掉 overflow-y-auto、其餘照留
+    apply: (src) => replaceOnce(src, /'flex-1 min-h-0 overflow-y-auto((?: [^' ]+)*)',/, "'flex-1 min-h-0$1',"),
   },
 ]
 

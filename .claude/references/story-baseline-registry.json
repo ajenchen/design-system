@@ -9,7 +9,7 @@
       "packages/design-system/ds-canonical/skills/story-writing/SKILL.md#套用寫法"
     ],
     "provider_view_policy": ".claude/.agents/.codex projections are generated discovery adapters only; they are never registry owners or edit targets.",
-    "rollout": "依各項 antiPatterns 的 severity 提醒或攔下不符的寫法。"
+    "rollout": "新條目一律 severity block:先全樹與寫入重播確認 0 筆誤擋才加(2026-12-20 BL-760 起不收 warn —— 判到違規卻只出聲 = 假裝有擋,hooks/README.md 第 5 條;R8 與產品端 override 的形狀檢查都只認 block)"
   },
   "components": {
     "Sidebar": {
@@ -48,8 +48,8 @@
         {
           "id": "sidebar-handbuilt-account-trigger",
           "regex": "<DropdownMenuTrigger[^>]*>[[:space:]]*<button[^>]*>.{0,160}<Avatar\\b",
-          "severity": "warn",
-          "rationale": "手刻帳號觸發鏈(DropdownMenuTrigger 直包 raw <button> 再包 raw <Avatar>)= 帳號入口 hand-mock 簽名 — 帳號選單必消費 AccountMenu reference(AppShell/_demo-helpers.tsx;app-shell.spec.md「帳號入口(Account entry)放置 SSOT」),且帳號入口只能出現一次(primary-sidebar = SidebarFooter / primary-header = globalHeader 右)。WM F9 錨例(2026-07-30 pre-fix 1a26bd1^):SidebarHeader 右上手刻此鏈與 SidebarFooter user 區並存。雙位置 duplicate 的完整 conjunction 不可單條 ERE 表達(unlessRegex 檔級豁免在錨例實測失效 — 錨例檔同時含 ChromeHeader / 浮層判斷字面;2026-10-14 前的浮層判斷是 768 斷點的 isMobile)→ hard P0 BLOCK 由 check_consumer_code_quality.sh 帳號入口 duplicate 段(python block-scope)承擔;本條為 story 層 early-warn。footer canonical(DropdownMenuTrigger > SidebarMenuButton)不直包 raw <button> → 不誤警;stories 全 corpus 實測 0 hit"
+          "severity": "block",
+          "rationale": "手刻帳號觸發鏈(DropdownMenuTrigger 直包 raw <button> 再包 raw <Avatar>)= 帳號入口 hand-mock 簽名 — 帳號選單必消費 AccountMenu reference(AppShell/_demo-helpers.tsx;app-shell.spec.md「帳號入口(Account entry)放置 SSOT」),且帳號入口只能出現一次(primary-sidebar = SidebarFooter / primary-header = globalHeader 右)。WM F9 錨例(2026-07-30 pre-fix 1a26bd1^):SidebarHeader 右上手刻此鏈與 SidebarFooter user 區並存。雙位置 duplicate 的完整 conjunction 不可單條 ERE 表達(unlessRegex 檔級豁免在錨例實測失效 — 錨例檔同時含 ChromeHeader / 浮層判斷字面;2026-10-14 前的浮層判斷是 768 斷點的 isMobile)→ 「只能出現一次」由 check_consumer_code_quality.sh 帳號入口 duplicate 段(python block-scope)擋;本條擋手刻觸發鏈本身(2026-12-20 BL-760 由 warn 升 block:全樹 216 支 story、範本 9 支 tsx、2705 筆真實寫入重播 0 筆命中)。footer canonical(DropdownMenuTrigger > SidebarMenuButton)不直包 raw <button> → 不誤警;stories 全 corpus 實測 0 hit"
         }
       ]
     },
@@ -88,8 +88,8 @@
         {
           "id": "datatable-toolbar-no-popover-wrap",
           "regex": "startIcon=\\{(Filter|ArrowUpDown)\\}",
-          "severity": "warn",
-          "rationale": "DataTable toolbar filter/sort button 必包在 Popover 內,內含真 DataTableFilterPanel / DataTableSortManager primitive(2026-07-04 dim 54:原 PCRE lookahead 在 ERE grep exit 2 永不 fire → 改兩段式 regex+unlessRegex)",
+          "severity": "block",
+          "rationale": "DataTable toolbar filter/sort button 必包在 Popover 內,內含真 DataTableFilterPanel / DataTableSortManager primitive(2026-07-04 dim 54:原 PCRE lookahead 在 ERE grep exit 2 永不 fire → 改兩段式 regex+unlessRegex;2026-12-20 BL-760 由 warn 升 block,同一次重播 0 筆命中)",
           "unlessRegex": "DataTableFilterPanel|DataTableSortManager"
         },
         {

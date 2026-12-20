@@ -1242,7 +1242,7 @@
   ],
   "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/patterns/overlay-surface/overlay-surface.tsx": [
    "4fe74d08509323ba",
-   "f5ee16fd40fbb44d",
+   "55808430cdd739f6",
    "f994f590337c0f76"
   ]
  },
@@ -2420,7 +2420,7 @@
   "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/patterns/overlay-surface/overlay-surface.tsx": [
    "Token hygiene 既有違規(不是這次新增的行,不擋;清單由 /design-system-audit dim # 收):",
    "• 原生 overflow-auto/scroll(跨 OS 跑版)(既有 # 處):",
-   "#: 'flex-# min-h-# overflow-y-auto',"
+   "#: 'flex-# min-h-# overflow-y-auto isolate',"
   ]
  }
 }
