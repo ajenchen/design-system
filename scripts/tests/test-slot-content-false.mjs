@@ -1,0 +1,265 @@
+#!/usr/bin/env node
+/**
+ * @gate-contract
+ *   保證: DS 元件判「這個位置有沒有東西要畫」時,傳 `false` 跟沒傳一樣(`packages/design-system/src/lib/slot-content.ts` hasSlotContent;
+ *         BL-766,0.1.0-beta.168;同一個判準 BL-370 規格核對必修 2 在 menu-item.tsx 先立)。
+ *         (A) 逐元件對照:同一個元件、同一組參數,某個 ReactNode 位置傳 `false` 的靜態渲染 HTML 逐字等於不傳 ——
+ *             Button / Chip / Tabs / SegmentedControl 的 badge 與字、Tabs 的 inlineAction、DataTableCellContent 的 description、
+ *             FileUpload 的 fileActions 回 false、Notice 的 endContent(× 前不畫分隔線)、ChromeHeader / SurfaceHeader 的插槽、
+ *             AppShell 右側面板標頭 actions、行事曆來源列 actions、Command 的 shortcut、Checkbox / Switch / RadioGroup 的 label、
+ *             Switch 的 description、MenuItem 的 tag;另有一格「真的有東西」的對照(badge 傳 <span>)必須跟不傳不同 —— 量具看得到差別。
+ *         (B) 型別掃描:DS 原始碼(不含範例)裡每一個 `x != null` / `x !== undefined` / `x == null` / `x === undefined`,
+ *             x 的型別同時可以是 `false` 與 ReactElement(= ReactNode 位置)的,只准三種:同一串 && / || 裡同一個 x 也排掉了 false / boolean;
+ *             呼叫 hasSlotContent;或列在本檔 ALLOW 表(每格寫為什麼不是「要不要畫這個位置」)。新寫一個沒排掉 false 的 → 紅並指名 檔:行。
+ *   紅: 對照組 —— 把 hasSlotContent 改回 `node != null`(突變 SELFTEST_MUTANT)時 (A) 的 badge / label / 插槽格逐一紅;
+ *       (B) 在掃描輸入多塞一行 `badge != null` 的假檔必紅;ALLOW 裡有一格在原始碼找不到(行被改掉了)→ 紅(表不准放著過期)。
+ *   綠: node --test 全過。純靜態(esbuild + react-dom/server、TypeScript 型別檢查),不開瀏覽器、不讀時間。
+ *   不涵蓋: 渲染在浮層 / 收合區裡、靜態渲染畫不出來的位置(SelectMenu 的 footer、AgentPanel 的 currentStep、AppShell 的 agent 與右側面板
+ *           footer、DropdownMenuItem 的 badge)—— 這幾處只由 (B) 型別掃描守(寫法用 hasSlotContent),DOM 對照交 CI 的瀏覽器範例量。
+ */
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { mkdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
+import { foreignModulesInMeta } from '../lib/repo-scratch.mjs'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
+const require = createRequire(import.meta.url)
+
+// ── (A) 逐元件對照 ────────────────────────────────────────────────────────────
+const PROBE = `
+import * as React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { Star } from 'lucide-react'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Button } from '@/design-system/components/Button/button'
+import { Chip } from '@/design-system/components/Chip/chip'
+import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { DataTableCellContent } from '@/design-system/components/DataTable/data-table'
+import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
+import { Notice } from '@/design-system/components/Notice/notice'
+import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
+import { SurfaceHeader } from '@/design-system/patterns/overlay-surface/overlay-surface'
+import { AppShellAsideHeaderContent } from '@/design-system/components/AppShell/app-shell-aside-header'
+import { CalendarEventSourceItem } from '@/design-system/components/Calendar/calendar-event-source'
+import { Command, CommandList, CommandItem } from '@/design-system/components/Command/command'
+import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { Switch } from '@/design-system/components/Switch/switch'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
+import { MenuItem } from '@/design-system/components/Menu/menu-item'
+
+const wrap = (el) => <TooltipProvider>{el}</TooltipProvider>
+const html = (el) => { try { return renderToStaticMarkup(wrap(el)) } catch (e) { return 'RENDER_ERROR ' + (e && e.message) } }
+const noop = () => {}
+const FILES = [{ id: 'f1', name: '2026 Q4 營收報告.pdf', size: 1048576, status: 'completed' }]
+// 每格:[名字, 不傳, 傳 false]
+const CASES = [
+  ['Button badge', <Button>匯出</Button>, <Button badge={false}>匯出</Button>],
+  ['Button 字(只有圖示)', <Button iconOnly startIcon={Star} aria-label="加星號" />, <Button iconOnly startIcon={Star} aria-label="加星號">{false}</Button>],
+  ['Chip badge', <Chip variant="assist">本週到期</Chip>, <Chip variant="assist" badge={false}>本週到期</Chip>],
+  ['Chip 字', <Chip variant="assist" startIcon={Star} aria-label="收藏" />, <Chip variant="assist" startIcon={Star} aria-label="收藏">{false}</Chip>],
+  ['Tabs badge', <Tabs defaultValue="open"><TabsList aria-label="議題"><TabsTrigger value="open">進行中</TabsTrigger></TabsList></Tabs>, <Tabs defaultValue="open"><TabsList aria-label="議題"><TabsTrigger value="open" badge={false}>進行中</TabsTrigger></TabsList></Tabs>],
+  ['Tabs inlineAction', <Tabs defaultValue="open"><TabsList aria-label="議題"><TabsTrigger value="open">進行中</TabsTrigger></TabsList></Tabs>, <Tabs defaultValue="open"><TabsList aria-label="議題"><TabsTrigger value="open" inlineAction={false}>進行中</TabsTrigger></TabsList></Tabs>],
+  ['Tabs 字', <Tabs defaultValue="open"><TabsList aria-label="議題"><TabsTrigger value="open" startIcon={Star} aria-label="收藏" /></TabsList></Tabs>, <Tabs defaultValue="open"><TabsList aria-label="議題"><TabsTrigger value="open" startIcon={Star} aria-label="收藏">{false}</TabsTrigger></TabsList></Tabs>],
+  ['SegmentedControl badge', <SegmentedControl type="single" defaultValue="list" aria-label="檢視"><SegmentedControlItem value="list">清單</SegmentedControlItem></SegmentedControl>, <SegmentedControl type="single" defaultValue="list" aria-label="檢視"><SegmentedControlItem value="list" badge={false}>清單</SegmentedControlItem></SegmentedControl>],
+  ['SegmentedControl 字', <SegmentedControl type="single" defaultValue="list" aria-label="檢視"><SegmentedControlItem value="list" startIcon={Star} aria-label="清單" /></SegmentedControl>, <SegmentedControl type="single" defaultValue="list" aria-label="檢視"><SegmentedControlItem value="list" startIcon={Star} aria-label="清單">{false}</SegmentedControlItem></SegmentedControl>],
+  ['DataTableCellContent description', <DataTableCellContent>陳雅婷</DataTableCellContent>, <DataTableCellContent description={false}>陳雅婷</DataTableCellContent>],
+  ['FileUpload fileActions 回 false', <FileUpload files={FILES} />, <FileUpload files={FILES} fileActions={() => false} />],
+  ['Notice endContent(× 前的分隔線)', <Notice title="同步完成" dismissible onDismiss={noop} />, <Notice title="同步完成" dismissible onDismiss={noop} endContent={false} />],
+  ['ChromeHeader tabsSlot', <ChromeHeader>專案設定</ChromeHeader>, <ChromeHeader tabsSlot={false}>專案設定</ChromeHeader>],
+  ['ChromeHeader leadingRail', <ChromeHeader>專案設定</ChromeHeader>, <ChromeHeader leadingRail={false}>專案設定</ChromeHeader>],
+  ['SurfaceHeader tabsSlot', <SurfaceHeader>篩選條件</SurfaceHeader>, <SurfaceHeader tabsSlot={false}>篩選條件</SurfaceHeader>],
+  ['SurfaceHeader actions / dismiss / back', <SurfaceHeader>篩選條件</SurfaceHeader>, <SurfaceHeader actions={false} dismiss={false} back={false}>篩選條件</SurfaceHeader>],
+  ['SurfaceHeader actions(有 ×,分隔線)', <SurfaceHeader dismiss={<button type="button">×</button>}>篩選條件</SurfaceHeader>, <SurfaceHeader actions={false} dismiss={<button type="button">×</button>}>篩選條件</SurfaceHeader>],
+  ['AppShell 右側面板標頭 actions', <AppShellAsideHeaderContent title="留言" onClose={noop} panelMinWidth={320} />, <AppShellAsideHeaderContent title="留言" onClose={noop} panelMinWidth={320} actions={false} />],
+  ['行事曆來源列 actions', <CalendarEventSourceItem source={{ id: 'team', name: '產品團隊' }} visible onVisibleChange={noop} />, <CalendarEventSourceItem source={{ id: 'team', name: '產品團隊' }} visible onVisibleChange={noop} actions={false} />],
+  ['Command shortcut', <Command><CommandList><CommandItem>開啟專案</CommandItem></CommandList></Command>, <Command><CommandList><CommandItem shortcut={false}>開啟專案</CommandItem></CommandList></Command>],
+  ['Checkbox label', <Checkbox aria-label="同意條款" />, <Checkbox aria-label="同意條款" label={false} />],
+  ['Switch label', <Switch aria-label="通知" />, <Switch aria-label="通知" label={false} />],
+  ['Switch description', <Switch label="電子郵件通知" />, <Switch label="電子郵件通知" description={false} />],
+  ['RadioGroup label', <RadioGroup aria-label="方案" defaultValue="pro"><RadioGroupItem value="pro" aria-label="專業版" /></RadioGroup>, <RadioGroup aria-label="方案" defaultValue="pro"><RadioGroupItem value="pro" aria-label="專業版" label={false} /></RadioGroup>],
+  ['MenuItem tag', <MenuItem>重新命名</MenuItem>, <MenuItem tag={false}>重新命名</MenuItem>],
+]
+// 量具看得到差別:真的有東西時必須跟不傳不同
+const SENSE = ['Button badge 有東西', <Button>匯出</Button>, <Button badge={<span>3</span>}>匯出</Button>]
+const out = { cases: CASES.map(([name, a, b]) => ({ name, absent: html(a), falsy: html(b) })), sense: { name: SENSE[0], absent: html(SENSE[1]), present: html(SENSE[2]) } }
+export { out }
+`
+
+/** hasSlotContent 改回 `node != null` 的突變(對照組):(A) 應該逐格紅 */
+export const SELFTEST_MUTANT = { file: 'packages/design-system/src/lib/slot-content.ts', from: 'return node != null && node !== false', to: 'return node != null' }
+
+export async function measure({ mutate = false } = {}) {
+  mkdirSync(join(ROOT, 'scripts/.gate-bundles'), { recursive: true })
+  const plugins = mutate ? [{
+    name: 'slot-content-mutant',
+    setup(b) {
+      b.onLoad({ filter: /lib[\\/]slot-content\.ts$/ }, async (args) => {
+        const { readFileSync } = await import('node:fs')
+        const src = readFileSync(args.path, 'utf8')
+        if (!src.includes(SELFTEST_MUTANT.from)) throw new Error('突變點找不到(儀器失效):slot-content.ts 已改寫,更新 SELFTEST_MUTANT')
+        return { contents: src.replace(SELFTEST_MUTANT.from, SELFTEST_MUTANT.to), loader: 'ts' }
+      })
+    },
+  }] : []
+  const outName = mutate ? 'slot-content-false-probe-mutant.mjs' : 'slot-content-false-probe.mjs'
+  let built
+  try {
+    built = await build({
+      stdin: { contents: PROBE, resolveDir: ROOT, loader: 'tsx', sourcefile: 'slot-content-false-probe.tsx' },
+      bundle: true, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'silent',
+      tsconfig: join(ROOT, 'tsconfig.app.json'), loader: { '.css': 'empty' },
+      define: { 'process.env.NODE_ENV': '"production"' },
+      minifyWhitespace: true, legalComments: 'none', metafile: true, plugins,
+      banner: { js: "import { createRequire as __slotProbeRequire } from 'node:module'; const require = __slotProbeRequire(import.meta.url);" },
+      outfile: join(ROOT, 'scripts/.gate-bundles', outName),
+    })
+  } catch (error) {
+    throw new Error(`esbuild 打包失敗:\n${(error.errors ?? []).map((e) => e.text).join('\n') || error.message}`)
+  }
+  const foreign = foreignModulesInMeta(built.metafile, { cwd: ROOT })
+  if (foreign.length) throw new Error(`前提不成立(儀器失效):探針打包進 repo 以外的 node_modules 檔 ${foreign.length} 個(例 ${foreign.slice(0, 3).join('、')})`)
+  // import() 只准字面字串(scripts/.gate-bundles/README.md)
+  const mod = mutate ? await import('../.gate-bundles/slot-content-false-probe-mutant.mjs') : await import('../.gate-bundles/slot-content-false-probe.mjs')
+  if (!mod.out || !Array.isArray(mod.out.cases)) throw new Error('探針沒有輸出(儀器失效)')
+  return JSON.parse(JSON.stringify(mod.out))
+}
+
+/** (A) 判定(純函式):回 [{ name, problem }] */
+export function caseProblems(out) {
+  const problems = []
+  for (const c of out.cases) {
+    if (c.absent.startsWith('RENDER_ERROR') || c.falsy.startsWith('RENDER_ERROR')) problems.push({ name: c.name, problem: `渲染失敗(儀器失效):${c.absent.startsWith('RENDER_ERROR') ? c.absent : c.falsy}` })
+    else if (c.absent !== c.falsy) problems.push({ name: c.name, problem: '傳 false 的 DOM 跟不傳不同' })
+  }
+  return problems
+}
+
+// ── (B) 型別掃描 ──────────────────────────────────────────────────────────────
+/**
+ * 不是「要不要畫這個位置」的 nullish 比較(檔 + 原文 → 理由)。行號會動,所以用原文比;原始碼裡找不到 = 表過期 → 紅。
+ * 同一串 && / || 裡已排掉 false / boolean 的,不必列(自動認)。
+ */
+export const ALLOW = [
+  { file: 'packages/design-system/src/components/Breadcrumb/breadcrumb.tsx', expr: 'node.props.children == null', why: '取連結的純文字(plainTextOf);false 子節點在下一層 plainTextOf 本來就回空字串,不決定畫不畫' },
+  { file: 'packages/design-system/src/components/Breadcrumb/breadcrumb.tsx', expr: 'content == null', why: 'items 寫法的 asChild 項取純文字決定要不要包截斷層;連結一定有字,false 不是可用的連結內容' },
+  { file: 'packages/design-system/src/components/Breadcrumb/breadcrumb.tsx', expr: 'grand != null', why: '收合選單項的文字後備:有值才換,false 照樣畫不出東西,不多包容器' },
+  { file: 'packages/design-system/src/components/Breadcrumb/breadcrumb.tsx', expr: 'c.props.children != null', why: '同上一格(href 連結的文字後備)' },
+  { file: 'packages/design-system/src/components/Button/button.tsx', expr: 'v !== undefined', why: '開發期提醒列出「沒有盒子的連結」會忽略哪些參數,不決定畫面' },
+  { file: 'packages/design-system/src/components/Button/button.tsx', expr: 'v !== null', why: '同上一格' },
+  { file: 'packages/design-system/src/components/Button/button.tsx', expr: 'slotLabel !== undefined', why: 'asChild 有沒有算出要包的字(wrapAsChildLabel 的回傳),不是產品傳的位置' },
+  { file: 'packages/design-system/src/components/ProfileCard/profile-card.tsx', expr: 'value == null', why: '預設欄位的值有沒有填(開發期列出缺漏的鍵),不決定畫不畫位置' },
+  { file: 'packages/design-system/src/components/Tabs/tabs-trailing.tsx', expr: 'endContent === undefined', why: '尾端插槽:沒傳才回 null,傳了再經下一行 typeof boolean 排掉(resolveTabsEndContent)' },
+  { file: 'packages/design-system/src/components/Tabs/tabs-trailing.tsx', expr: 'node === null', why: 'resolveTabsEndContent 的回傳(已排掉 boolean / 空字串)' },
+  { file: 'packages/design-system/src/components/Tabs/tabs.tsx', expr: 'endContent !== undefined', why: '刻意只看「有沒有傳」:外框形狀不隨函式這一次回什麼變(捲動容器不重掛),畫不畫由 resolveTabsEndContent 判(已排掉 boolean)' },
+  { file: 'packages/design-system/src/components/Tabs/tabs.tsx', expr: 'resolveTabsEndContent(endContent, canScroll) !== null', why: '同上(回傳已排掉 boolean)' },
+  { file: 'packages/design-system/src/components/DataTable/data-table.tsx', expr: 'cellStartContent(colType, meta, cell.row.original) != null', why: 'cellStartContent(lib/navigate-valued.ts)已把 false 換成 null' },
+  { file: 'packages/design-system/src/components/FileUpload/file-upload.tsx', expr: 'product != null', why: 'product 只存 isRenderableNode 過的值(file-upload.tsx productActions.set 前已排掉 boolean / 空字串),由 (A)「FileUpload fileActions 回 false」格守' },
+  { file: 'packages/design-system/src/components/Calendar/_calendar-demo.tsx', expr: 'extra == null', why: '範例用的示範資料(不出貨的 demo helper),extraActions 只回 null 或節點' },
+]
+
+const OPS = ['ExclamationEqualsToken', 'ExclamationEqualsEqualsToken', 'EqualsEqualsToken', 'EqualsEqualsEqualsToken']
+
+/** (B) 掃描:回 { files, hits: [{ file, line, expr, operand, ok, why }] }。`extra` = 額外塞進來的假檔(對照組用){ name, text } */
+export function scanNullishReactNode({ extra } = {}) {
+  const ts = require('typescript')
+  const cfgPath = join(ROOT, 'packages/design-system/tsconfig.json')
+  const cfg = ts.readConfigFile(cfgPath, ts.sys.readFile)
+  const parsed = ts.parseJsonConfigFileContent(cfg.config, ts.sys, dirname(cfgPath))
+  const fileNames = [...parsed.fileNames]
+  const host = ts.createCompilerHost({ ...parsed.options, noEmit: true })
+  if (extra) {
+    const abs = join(ROOT, 'packages/design-system/src', extra.name)
+    fileNames.push(abs)
+    const orig = host.getSourceFile.bind(host)
+    host.getSourceFile = (name, lang, ...rest) => name === abs ? ts.createSourceFile(name, extra.text, lang, true, ts.ScriptKind.TSX) : orig(name, lang, ...rest)
+    const origExists = host.fileExists.bind(host)
+    host.fileExists = (name) => name === abs || origExists(name)
+  }
+  const program = ts.createProgram(fileNames, { ...parsed.options, noEmit: true }, host)
+  const checker = program.getTypeChecker()
+  const opKinds = new Set(OPS.map((k) => ts.SyntaxKind[k]))
+  const isNullish = (n) => n.kind === ts.SyntaxKind.NullKeyword || (ts.isIdentifier(n) && n.text === 'undefined')
+  const nodeish = (t) => {
+    const parts = t.isUnion() ? t.types : [t]
+    return parts.some((p) => (p.flags & ts.TypeFlags.BooleanLiteral) && checker.typeToString(p) === 'false') && parts.some((p) => /ReactElement|ReactPortal/.test(checker.typeToString(p)))
+  }
+  const srcRoot = join(ROOT, 'packages/design-system/src')
+  const hits = []
+  let files = 0
+  for (const sf of program.getSourceFiles()) {
+    if (!sf.fileName.startsWith(srcRoot)) continue
+    files++
+    const rel = relative(ROOT, sf.fileName)
+    const visit = (n) => {
+      if (ts.isBinaryExpression(n) && opKinds.has(n.operatorToken.kind)) {
+        const operand = isNullish(n.right) ? n.left : isNullish(n.left) ? n.right : null
+        if (operand && nodeish(checker.getTypeAtLocation(operand))) {
+          const opText = operand.getText(sf)
+          // 同一串 && / || 往上找:同一個 operand 也排掉 false / boolean → 自動算過
+          let top = n
+          while (top.parent && ts.isBinaryExpression(top.parent) && [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken].includes(top.parent.operatorToken.kind)) top = top.parent
+          while (top.parent && ts.isParenthesizedExpression(top.parent)) top = top.parent
+          const chain = top.getText(sf).replace(/\s+/g, ' ')
+          const esc = opText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+          const selfGuard = new RegExp(`${esc} (?:!==|===) false\\b|typeof ${esc} (?:!==|===) 'boolean'`).test(chain)
+          const allow = ALLOW.find((a) => a.file === rel && a.expr === n.getText(sf))
+          const { line } = sf.getLineAndCharacterOfPosition(n.getStart(sf))
+          hits.push({ file: rel, line: line + 1, expr: n.getText(sf), operand: opText, ok: selfGuard || !!allow, why: selfGuard ? '同一串排掉了 false' : allow?.why ?? null })
+        }
+      }
+      ts.forEachChild(n, visit)
+    }
+    visit(sf)
+  }
+  return { files, hits }
+}
+
+/** ALLOW 表裡在掃描結果找不到的格(表過期) */
+export function staleAllow(hits) {
+  return ALLOW.filter((a) => !hits.some((h) => h.file === a.file && h.expr === a.expr))
+}
+
+// ── 測試 ────────────────────────────────────────────────────────────────────
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]
+if (isMain || process.env.NODE_TEST_CONTEXT) {
+  test('(A) 傳 false 的 DOM = 不傳(逐元件)', async () => {
+    const out = await measure()
+    assert.notEqual(out.sense.absent, out.sense.present, '量具沒有眼睛:badge 真的有東西時 HTML 也跟不傳一樣')
+    assert.ok(!out.sense.absent.startsWith('RENDER_ERROR'), out.sense.absent)
+    const problems = caseProblems(out)
+    assert.deepEqual(problems, [], problems.map((p) => `${p.name}:${p.problem}`).join('\n'))
+    assert.ok(out.cases.length >= 25, `格數 ${out.cases.length}`)
+  })
+
+  test('(A) 對照組:hasSlotContent 改回 != null 時 badge / 字 / 插槽格逐一紅', async () => {
+    const out = await measure({ mutate: true })
+    const red = new Set(caseProblems(out).map((p) => p.name))
+    for (const name of ['Button badge', 'Chip badge', 'Tabs badge', 'Tabs inlineAction', 'SegmentedControl badge', 'DataTableCellContent description', 'Notice endContent(× 前的分隔線)', 'ChromeHeader tabsSlot', 'SurfaceHeader actions(有 ×,分隔線)', 'AppShell 右側面板標頭 actions', '行事曆來源列 actions', 'Checkbox label', 'Switch label', 'RadioGroup label']) {
+      assert.ok(red.has(name), `對照組沒紅:${name}(量具看不到差別)`)
+    }
+    // FileUpload 那一格不經 hasSlotContent(isRenderableNode 先排掉),突變後仍綠;MenuItem tag 在沒有說明 / 行尾操作的列不組行尾容器,突變後也不變(那條路徑由 (B) 守)
+    assert.ok(!red.has('FileUpload fileActions 回 false'), 'FileUpload 那一格不該受 hasSlotContent 突變影響')
+  })
+
+  test('(B) DS 原始碼的 ReactNode 位置都排掉 false(型別掃描)', () => {
+    const { files, hits } = scanNullishReactNode()
+    assert.ok(files > 200, `掃到的檔太少(儀器失效):${files}`)
+    assert.ok(hits.length > 10, `命中太少(儀器失效):${hits.length}`)
+    const bad = hits.filter((h) => !h.ok)
+    assert.deepEqual(bad.map((h) => `${h.file}:${h.line} ${h.expr}`), [], '這些位置用 != null / === undefined 判 ReactNode,沒排掉 false:改用 lib/slot-content.ts hasSlotContent,或(不是畫不畫位置的判斷)列進 ALLOW 寫理由')
+    const stale = staleAllow(hits)
+    assert.deepEqual(stale.map((a) => `${a.file} ${a.expr}`), [], 'ALLOW 表有過期的格(原始碼已找不到那一句)')
+  })
+
+  test('(B) 對照組:多塞一行沒排掉 false 的 badge 判斷必紅', () => {
+    const extra = { name: '__slot_probe_fixture__.tsx', text: "import * as React from 'react'\nexport function Probe({ badge }: { badge?: React.ReactNode }) { return badge != null ? <span>{badge}</span> : null }\n" }
+    const { hits } = scanNullishReactNode({ extra })
+    const bad = hits.filter((h) => !h.ok)
+    assert.ok(bad.some((h) => h.file.endsWith('__slot_probe_fixture__.tsx') && h.expr === 'badge != null'), '假檔的 badge != null 沒被指名')
+  })
+}

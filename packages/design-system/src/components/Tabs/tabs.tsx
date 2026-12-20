@@ -32,6 +32,7 @@ import {
   type TabsOverflowMenuRenderProps,
 } from './tabs-trailing'
 import { TabsReorder, TabsReorderContext, useTabsSortableTrigger, type TabsReorderState, type TabsSortableTrigger } from './tabs-reorder'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 // 「選到就露出來」(horizontal-overflow.spec.md):Tabs 的項目與選中屬性。scroll / menu 兩模式共用,只差兩側箭頭預留寬。
 const TABS_REVEAL = { itemSelector: '[role="tab"]', selectedAttribute: { name: 'aria-selected', value: 'true' } } as const
@@ -751,13 +752,13 @@ const TabsTriggerBase = React.forwardRef<
   const overlayEl = React.useContext(TabsActionOverlayContext)
   // 2026-05-18 改 import ICON_SIZE SSOT(per user『做完』approval,消除 M17 違反 7+ 重複 ternary)
   const iconSize = ICON_SIZE[size as 'sm' | 'md' | 'lg']
-  const hasSuffix = badge != null || EndIcon !== undefined
+  const hasSuffix = hasSlotContent(badge) || EndIcon !== undefined
   // inlineAction 幾何:trigger 以 paddingRight 預留 action 空間 — icon 寬 + sibling
   // canonical gap-2(8px)+ 焦點框的位置(2026-11-27)。badge/endIcon 是 trigger 內 suffix，不得壓縮與獨立 action 的間距。2026-07-05 修 button-巢-button
   // (sibling 佈局);2026-07-18 決策1 再進化:action 不再是 tablist DOM 內的 sibling(axe
   // aria-required-children critical),改 portal 到 TabsList 的 overlay 層(tablist 外),以量測座標
   // 定位在 trigger 右緣。trigger 仍在 tablist 內(Radix roving focus 要求)。
-  const hasAction = inlineAction != null
+  const hasAction = hasSlotContent(inlineAction)
   // action 右緣離 trigger 右緣一個焦點框的位置(TABS_FOCUS_ROOM_PX),框不壓 action;字與 action 的位置跟補之前相同
   const actionPaddingRight = getTabsInlineActionPaddingRight(iconSize, hasAction, TABS_FOCUS_ROOM_PX)
 
@@ -849,7 +850,7 @@ const TabsTriggerBase = React.forwardRef<
       style={sortable ? { ...mergeTabsInlineActionStyle(style, actionPaddingRight), ...sortable.style } : mergeTabsInlineActionStyle(style, actionPaddingRight)}
     >
       {StartIcon && <StartIcon size={iconSize} aria-hidden />}
-      {children != null && <span>{children}</span>}
+      {hasSlotContent(children) && <span>{children}</span>}
       {hasSuffix && (
         <span className="inline-flex items-center gap-1">
           {badge}

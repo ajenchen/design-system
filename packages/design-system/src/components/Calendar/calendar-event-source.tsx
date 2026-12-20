@@ -34,6 +34,7 @@ import { selectionItemStyles } from '@/design-system/components/SelectionControl
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { cn } from '@/lib/utils'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 /**
  * 一個來源(某一本行事曆、任務、公司活動…)。事件以 `eventSourceId` 指向它的 `id`。
@@ -101,7 +102,7 @@ export const CalendarEventSourceItem = React.forwardRef<HTMLDivElement, Calendar
         >
           <ItemLabel>{source.name}</ItemLabel>
         </label>
-        {actions != null && <ItemSuffix rowPaddingEnd="var(--layout-space-loose)">{actions}</ItemSuffix>}
+        {hasSlotContent(actions) && <ItemSuffix rowPaddingEnd="var(--layout-space-loose)">{actions}</ItemSuffix>}
       </div>
     )
   },

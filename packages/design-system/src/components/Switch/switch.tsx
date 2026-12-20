@@ -10,6 +10,7 @@ import { useControllable } from '@/design-system/hooks/use-controllable'
 import { fieldRowPaddingY, fieldWrapperStyles } from '@/design-system/components/Field/field-wrapper'
 import { BooleanValueIcon, useBooleanValueLabel } from '@/design-system/components/SelectionControl/boolean-value'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 /**
  * Switch — 開關控件
@@ -202,7 +203,7 @@ const Switch = React.forwardRef<
     // 水平 Field 裡的開關跟其他控件同起點,不自動靠右(2026-10-21 S1 甲;switch.spec.md「設定列 vs 水平 Field」)。
     // 一列一個開關的設定列改用自帶標題的 <Switch label description>(下方 label 分支:標題在左、開關在列尾)。
     // Field 會忽略自帶的 label / description(field.spec.md「Primitive 的 Field-aware 行為」:誤傳時「開發環境可 warn」)。
-    if (process.env.NODE_ENV !== 'production' && insideField && (label != null || description != null) && !warnedLabelInField) {
+    if (process.env.NODE_ENV !== 'production' && insideField && (hasSlotContent(label) || hasSlotContent(description)) && !warnedLabelInField) {
       warnedLabelInField = true
       dsDevWarn('switch/label-inside-field', '[Switch] 在 <Field> 裡傳 label / description 會被忽略(由 FieldLabel / FieldDescription 接管);一列一個開關的設定列請改用不包 Field 的 <Switch label description>。')
     }
@@ -320,8 +321,8 @@ const Switch = React.forwardRef<
         aria-readonly={effectiveReadOnly || undefined}
         data-readonly={effectiveReadOnly || undefined}
         tabIndex={effectiveReadOnly ? -1 : undefined}
-        aria-labelledby={effectiveLabel != null && !consumerNamed ? ownTitleId : undefined}
-        aria-describedby={effectiveLabel != null && effectiveDescription != null ? ownDescId : fieldCtx?.descriptionId}
+        aria-labelledby={hasSlotContent(effectiveLabel) && !consumerNamed ? ownTitleId : undefined}
+        aria-describedby={hasSlotContent(effectiveLabel) && hasSlotContent(effectiveDescription) ? ownDescId : fieldCtx?.descriptionId}
         // 沒有框的值:在 Field 裡掛記號,水平排閱讀情境由 Field 內縮到框內字線(field.spec.md「閱讀情境」)
         {...fieldFramelessValueProps(framelessInField)}
         {...props}
@@ -367,7 +368,7 @@ const Switch = React.forwardRef<
     )
 
     // 無 label → 只渲染 switch 本體
-    if (effectiveLabel == null) return rootEl
+    if (!hasSlotContent(effectiveLabel)) return rootEl
 
     // 有 label → 包 <label> + codified 樣式 = 一列設定列(item anatomy:[content: 標題 + 說明] [suffix: 開關])
     // Switch 慣例：label 在左、switch 在列尾（對齊 iOS / Polaris / Material 標準;2026-10-21 S1 甲)
@@ -412,7 +413,7 @@ const Switch = React.forwardRef<
           >
             {effectiveLabel}
           </span>
-          {effectiveDescription != null && (
+          {hasSlotContent(effectiveDescription) && (
             <span
               id={ownDescId}
               className={cn(

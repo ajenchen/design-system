@@ -52,6 +52,7 @@ import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-contex
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
 import { useCursorMover } from '@/design-system/hooks/use-input-modality'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 /**
  * 停止實心正方:12/24 grid(= Material Symbols `stop` 480/960)→ 8px @ Button icon 16。(來源:https://github.com/google/material-design-icons/blob/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/stop/materialsymbolsoutlined/stop_24px.svg https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/icons/src/svg/32/stop.svg)
@@ -1301,7 +1302,7 @@ const AgentThinking = React.forwardRef<HTMLDivElement, AgentThinkingProps>(
           {/* 完成步驟=fg-secondary(2026-09-02 拍板;原 muted 太淺);微光行基色由 agent-panel.css 自管。 */}
           <div className="mt-2 flex flex-col gap-1 border-l border-divider pl-3 text-fg-secondary">
             {steps?.map((step, index) => <div key={index}>{step}</div>)}
-            {currentStep != null && (
+            {hasSlotContent(currentStep) && (
               <div className={cn(thinking && 'agent-shimmer')}>{currentStep}</div>
             )}
           </div>

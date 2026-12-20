@@ -52,7 +52,7 @@ import {
 } from './app-shell-context'
 import { AppShellAgentHost, AppShellCoexistenceFrame, useAppShellCoexistence, type AppShellCoexistence } from './app-shell-coexistence'
 import { SkipToMain } from './app-shell-skip-link'
-import { AppShellAsideHeaderContent } from './app-shell-aside-header'
+import { AppShellAsideHeaderContent } from './app-shell-aside-header'; import { hasSlotContent } from '@/design-system/lib/slot-content' // 同一行:本檔在凍結名單(行數只准縮)
 
 export type { PanelDisplay, PanelWidthRange, AppShellCoexistence }
 
@@ -710,7 +710,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
         {sidebar}
         {mainColumn}
         {aside}
-        {agent != null && <AppShellAgentHost ref={agentHostRef}>{agent}</AppShellAgentHost>}
+        {hasSlotContent(agent) && <AppShellAgentHost ref={agentHostRef}>{agent}</AppShellAgentHost>}
       </div>
     )
 
@@ -809,7 +809,7 @@ const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
         </ChromeHeader>
         <ScrollArea className="flex-1 min-h-0" data-app-shell-aside-body="">
           {children}
-        </ScrollArea>{footer != null && <div data-app-shell-aside-footer="" className="shrink-0">{footer}</div>}{/* 底部區:捲動區之外、不捲(BL-147) */}
+        </ScrollArea>{hasSlotContent(footer) && <div data-app-shell-aside-footer="" className="shrink-0">{footer}</div>}{/* 底部區:捲動區之外、不捲(BL-147) */}
       </aside>
     )
   }

@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'; import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text' // 同一行:別處以行號引用本檔(見檔尾註)
 // W2 tabsSlot wrapper 契約 SSOT 在 header-canonical(跨家族 W-rule owner);SurfaceHeader 消費同一 const 不 hardcode。
-import { HEADER_TABS_SLOT_WRAPPER_CLASS, HeaderSizeRegion } from '@/design-system/patterns/header-canonical/chrome-header'; import { ButtonDivider } from '@/design-system/components/Button/button-group' // 同一行(見檔尾註)
+import { HEADER_TABS_SLOT_WRAPPER_CLASS, HeaderSizeRegion } from '@/design-system/patterns/header-canonical/chrome-header'; import { ButtonDivider } from '@/design-system/components/Button/button-group'; import { hasSlotContent } from '@/design-system/lib/slot-content' // 同一行(見檔尾註)
 
 /**
  * @internal — DS-internal primitive(2026-05-23 per `packages/design-system/ds-canonical/rules/ui-development.md` Public vs Internal canonical)。
@@ -104,7 +104,7 @@ export const SurfaceHeader = React.forwardRef<
   SurfaceHeaderProps
 >(({ className, tabsSlot, children, actions, dismiss, back, ...props }, ref) => {
   // Column mode(tabsSlot 提供時)— 對應 header-canonical.spec.md W2 + W4
-  if (tabsSlot != null) {
+  if (hasSlotContent(tabsSlot)) {
     return (
       <div
         ref={ref}
@@ -283,16 +283,16 @@ const ACTIONS_GROUP_SLOT = '[&:not(:has(button:not([data-unbounded])))]:line-ble
 // 返回鈕是無框鈕(data-unbounded),由 CHROME_UNBOUNDED_SLOT 縮回標題一行高 → 標題列高度不變(overlay-surface.spec.md「SurfaceHeader」標題前的返回鈕位)。
 // 整列包在標頭區域裡(chrome-header.tsx HeaderSizeRegion;BL-689):沒寫 size 的欄位控件與按鈕 = sm,明寫的優先 —— 分頁那一列(tabsSlot)上面另包一次
 function surfaceHeaderRow(children: React.ReactNode, actions: React.ReactNode, dismiss: React.ReactNode, back?: React.ReactNode) {
-  if (actions == null && dismiss == null && back == null) return <HeaderSizeRegion>{children}</HeaderSizeRegion>
+  if (!hasSlotContent(actions) && !hasSlotContent(dismiss) && !hasSlotContent(back)) return <HeaderSizeRegion>{children}</HeaderSizeRegion>
   return (
     <HeaderSizeRegion>
-      {back != null && <div data-slot="surface-header-back" className="flex shrink-0 self-start">{back}</div>}
+      {hasSlotContent(back) && <div data-slot="surface-header-back" className="flex shrink-0 self-start">{back}</div>}
       <div className="flex-1 min-w-0 mr-[var(--surface-title-bleed,0px)]">{children}</div>{/* 尾端讓位:見檔尾 EDITABLE_TITLE_HEADER_SLOT(預設 0,畫面不變) */}
-      {actions != null ? (
+      {hasSlotContent(actions) ? (
         // @layout-space-magic-ok: gap-2 = packages/design-system/src/patterns/action-bar/action-bar.spec.md:296「自身兩端各 4px 於 `gap-2` 容器」(分隔線兩側 12px 對稱)
         <div data-slot="surface-header-actions" className={cn('flex items-center gap-2 shrink-0 self-start', ACTIONS_GROUP_SLOT)}>
           {actions}
-          {dismiss != null && <ButtonDivider />}
+          {hasSlotContent(dismiss) && <ButtonDivider />}
           {dismiss}
         </div>
       ) : dismiss}

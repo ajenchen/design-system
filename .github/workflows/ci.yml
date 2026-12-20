@@ -359,6 +359,9 @@ jobs:
           # 在線狀態點五種形狀(BL-425,0.1.0-beta.168;avatar.spec.md「Status 形狀(五態)」):拿掉顏色後五種兩兩不同、離線空心、
           # 記號色 = CAT_SOLID_TOKENS、Avatar 與 ProfileCard 畫同一份、點的大小照現行算法。對照組 = 改前只差顏色的實心圓必紅。純靜態,約 1 秒。
           node --test scripts/tests/test-presence-dot-shapes.mjs
+          # ReactNode 位置傳 false = 沒傳(BL-766,0.1.0-beta.168;lib/slot-content.ts hasSlotContent):逐元件靜態渲染對照 + DS 原始碼型別掃描
+          #(沒排掉 false 的 != null 判斷必紅)。對照組 = hasSlotContent 改回 != null 時 23 格紅、假檔 badge != null 必紅。純靜態,約 6 秒。
+          node --test scripts/tests/test-slot-content-false.mjs
           # 「第一行中線」兩份底層寫法(styles/base.css line-slot / line-bleed,BL-599):展開值 = 換寫法前各處的式子、tailwind-merge 登記;
           # 對照組:沒擴充的 tailwind-merge、少除 2 的 line-bleed 必紅。純運算,不開瀏覽器。
           node scripts/tests/test-line-anchor-utilities.mjs

@@ -29,6 +29,7 @@ import {
   OverflowMenuTriggerButton,
   type HorizontalOverflowLabels,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 // 「選到就露出來」(horizontal-overflow.spec.md):Chip 的項目與選中屬性。scroll / menu 兩模式共用,只差兩側箭頭預留寬。
 const CHIP_REVEAL = { itemSelector: '[data-slot="chip"]', selectedAttribute: { name: 'data-state', value: 'on' } } as const
@@ -138,7 +139,7 @@ export type ChipProps = ChipFilterProps | ChipAssistProps
 
 const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
   ({ className, startIcon: StartIcon, badge, endIcon: EndIcon, children, variant, ...props }, ref) => {
-    const hasSuffix = badge != null || EndIcon !== undefined
+    const hasSuffix = hasSlotContent(badge) || EndIcon !== undefined
     // 長標籤(2026-12-01,BL-146):單行、放不下時截斷,截斷了才用 Tooltip 補全(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容」)。
     // 量測點 = 標籤 span、觸發點 = 整顆 chip(滑過與鍵盤聚焦都出)—— 同 Tag(tag.tsx:觸發≠量測元素時直接消費 useTruncated,
     // 不走 TruncatedText;patterns/element-anatomy/truncated-text.tsx 檔頭)。沒截斷時 open={false},畫面與行為不變。
@@ -147,7 +148,7 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
     const inner = (
       <>
         {StartIcon && <StartIcon size={16} aria-hidden className="shrink-0" />}
-        {children != null && <span ref={labelRef} className="px-1 truncate min-w-0">{children}</span>}
+        {hasSlotContent(children) && <span ref={labelRef} className="px-1 truncate min-w-0">{children}</span>}
         {hasSuffix && (
           <span className="inline-flex items-center gap-1">
             {badge}

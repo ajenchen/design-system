@@ -157,7 +157,10 @@ export function FilterRow({
           Select 元件本身沒 destructure `style` prop 所以 inline style flex-basis 行不通,只能用 className。 */}
       <FieldControlGroup width="fill" className="flex-1 min-w-0">
         {/* 欄位下拉 10rem(160px)、條件下拉 7.5rem(120px):flat 與 nested 同寬,值只住這兩行
-            (2026-11-11 token「3全收」:原本的兩顆 token 只有這裡在讀,收回成元件自己的值;rem 跟著使用者字級設定縮放) */}
+            (2026-11-11 token「3全收」:原本的兩顆 token 只有這裡在讀,收回成元件自己的值;rem 跟著使用者字級設定縮放)
+            @size-param-classname-ok: Select 的寬度參數 `width` 只收 'fill' / 'hug' / px 數字(field-types.ts FieldWidth),表達不了 rem;
+            改成 width={160} / {120} 在使用者把瀏覽器預設字級調大時下拉不跟著字變寬(字放大、框不變 → 截得更多),
+            所以這兩顆照舊用 className 給 rem 寬(BL-735 判定:沒有參數可以表達同一個寬,照規格寫明不改) */}
         <Select
           className="!w-[10rem] flex-shrink-0 [&_.text-fg-muted]:!text-fg-secondary"
           size="sm"

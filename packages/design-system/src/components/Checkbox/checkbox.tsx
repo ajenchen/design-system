@@ -16,6 +16,7 @@ import type { LucideIcon } from "lucide-react"
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { CheckboxGroupContext } from "./checkbox-group"
 import { CAT_INTERACT, CAT_SOLID_TOKENS, type CategoricalHue } from "@/design-system/tokens/categorical-color"
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 // ── Variants ────────────────────────────────────────────────────────────────
 // 三種尺寸（sm/md=16px, lg=20px），對齊 icon 系統與 SelectionItem。
@@ -345,7 +346,7 @@ const Checkbox = React.forwardRef<
     // SAP=靜態文字 / Atlassian=readView / Ant Pro=文字)。
     // Scope:僅 Field 內且無 inline label(FieldLabel 接管 label 的表單欄位場景);
     // standalone readOnly(settings list / SelectionItem row)維持原樣鎖互動不變。
-    if (effectiveReadOnly && insideField && effectiveLabel == null) {
+    if (effectiveReadOnly && insideField && !hasSlotContent(effectiveLabel)) {
       const isChecked = resolvedChecked === true
       const boxSize = resolvedBoxSize
       return (
@@ -419,7 +420,7 @@ const Checkbox = React.forwardRef<
     )
 
     // 無 label → 只渲染 checkbox 本體
-    if (effectiveLabel == null) return rootEl
+    if (!hasSlotContent(effectiveLabel)) return rootEl
 
     // 有 label → 透過 SelectionItem 包裝（control 在左、label+description 在右）
     return (

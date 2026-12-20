@@ -87,7 +87,7 @@ Overlay family 的 header title typography 依「modal vs non-modal」分級,**�
 
 **為什麼 Dialog all-md 而非 mix**:Dialog 是 heavy commitment chrome,body 操作往往 form-heavy,md(標準密度 32 / 寬鬆密度 36)是 Field family default(`--field-height-md` SSOT),footer Buttons 同 md commit 視覺重量配得上 modal 結論性。
 
-**沒寫 size 時由區域給(2026-12-18;2026-12-20 加 HoverCard 內容與標頭)**:下表每一種區域裡**沒寫 `size`** 的欄位(`<Field>`)、欄位控件與按鈕自動是該區域的預設尺寸(高度照樣跟觸發點那一區的密度:sm 標準 28、寬鬆 32);**明寫的 `size`(寫在 Field 或控件上)永遠優先** —— 要例外就明寫。表上的值不靠每個使用端記得寫。**區域清單只住這張表**:其他規格、程式註解與閘的說明指向本段,不複述清單(每加一個區域只改這裡)。
+**沒寫 size 時由區域給(2026-12-18;2026-12-20 加 HoverCard 內容與標頭)**:下表每一種區域裡**沒寫 `size`** 的欄位(`<Field>`)、欄位控件與按鈕自動是該區域的預設尺寸(高度照樣跟觸發點那一區的密度:sm 標準 28、寬鬆 32);**明寫的 `size`(寫在 Field 或控件上)永遠優先** —— 要例外就明寫。**寫在控件上的 `size` 只管那個控件**:水平排的 Field(`orientation="horizontal"`)標籤列的高跟 Field 的尺寸(Field 沒寫 = 區域給的那一檔),不跟控件 —— 區域裡只在控件寫 `size="md"`,標籤列是 sm(28)、輸入框是 md(32),兩者中線差 2px;**整欄要 md 就寫在 Field 上**(`<Field orientation="horizontal" size="md">`,標籤列與控件一起 md)(2026-12-20 BL-684)。表上的值不靠每個使用端記得寫。**區域清單只住這張表**:其他規格、程式註解與閘的說明指向本段,不複述清單(每加一個區域只改這裡)。
 
 | 區域 | 沒寫 size 時 | 依據 | 程式 |
 |--|--|--|--|

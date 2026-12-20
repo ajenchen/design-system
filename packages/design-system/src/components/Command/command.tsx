@@ -30,7 +30,7 @@ import {
   removeRovingControlsFromTabOrder,
   resolveRovingKey,
   scopeRovingSelector,
-} from "@/design-system/lib/roving-list-keyboard"
+} from "@/design-system/lib/roving-list-keyboard"; import { hasSlotContent } from '@/design-system/lib/slot-content' // 同一行:本檔貼著 800 行上限
 
 type CommandSize = 'sm' | 'md' | 'lg'
 
@@ -668,7 +668,7 @@ const CommandItem = React.forwardRef<
   const size = sizeProp ?? inherited
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const childIsMenuItem = React.isValidElement(children) && children.type === MenuItem
-  const end = shortcut != null ? <CommandShortcut>{shortcut}</CommandShortcut> : endContent
+  const end = hasSlotContent(shortcut) ? <CommandShortcut>{shortcut}</CommandShortcut> : endContent
   // 有原因的停用選項(BL-003):cmdk 照樣當停用(aria-disabled、不掛選取),方向鍵停得到、Tooltip 與讀屏描述見 command-disabled-reason.tsx
   const reason = useExplainedDisabledOption(Boolean(disabled && disabledReason), disabledReason, ref)
   return reason.wrapRow(
