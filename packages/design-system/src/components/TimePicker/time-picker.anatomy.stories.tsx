@@ -9,6 +9,7 @@
 //     集中於 ColorMatrix + ModeMatrix 比拆 5. 更直觀。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useArgs } from 'storybook/preview-api'
 import { TimePicker } from './time-picker'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -44,7 +45,11 @@ const Swatch = ({ value }: { value: string }) => (
 
 export const Overview: Story = {
   name: '元件總覽',
-  render: () => <LiveTimePicker value="09:00" aria-label="時間選擇器總覽" />,
+  render: () => (
+    <ExampleSection title="時間欄位與選時面板" description="點欄位調整時、分，選項變更後立即更新欄位。「確定」關閉面板。">
+      <LiveTimePicker value="09:00" aria-label="時間選擇器總覽" />
+    </ExampleSection>
+  ),
 }
 
 // ColorMatrix — Trigger(Field family)+ Panel item(MenuItem family) 色彩對照;兩層色彩分別繼承不同 SSOT,本 story 展示整合對照。
@@ -171,13 +176,20 @@ export const SizeMatrix: Story = {
 export const ModeMatrix: Story = {
   name: '模式對照',
   render: () => (
-    <div className="flex flex-col gap-3 w-60">
-      <LiveTimePicker value="09:00" placeholder="edit(預設)" aria-label="edit mode demo" />
-      <LiveTimePicker value="09:00" mode="readonly" aria-label="readonly mode demo" />
-      <LiveTimePicker value="09:00" disabled aria-label="disabled mode demo" />
-      <LiveTimePicker value="" placeholder="空值 → placeholder" aria-label="empty value demo" />
-      <LiveTimePicker value="09:00" error aria-label="error state demo" />
-      <LiveTimePicker value="09:00" clearable aria-label="clearable demo" />
+    <div className="flex flex-col gap-3 w-80">
+      {([
+        ['可編輯', {}],
+        ['唯讀', { mode: 'readonly' }],
+        ['已停用', { disabled: true }],
+        ['尚未選擇', { value: '', placeholder: '請選擇時間' }],
+        ['有錯誤', { error: true }],
+        ['可清除', { clearable: true }],
+      ] as const).map(([label, props]) => (
+        <div key={label} className="flex items-center gap-3">
+          <span className="w-20 shrink-0 text-caption text-fg-muted">{label}</span>
+          <LiveTimePicker value="09:00" {...props} aria-label={label} />
+        </div>
+      ))}
     </div>
   ),
 }
@@ -237,6 +249,9 @@ export const PrecisionMatrix: Story = {
 /** Inspector — live props 調整驗規格 */
 export const Inspector: Story = {
   name: '元件檢閱器',
+  parameters: {
+    docs: { description: { story: '選擇時間後，控制面板的 value 會同步更新。打開 showSeconds，再選一個秒數，比較欄位與 value 的格式。' } },
+  },
   args: {
     value: '09:00',
     size: 'md',
@@ -251,8 +266,9 @@ export const Inspector: Story = {
     size: { control: 'inline-radio', options: ['sm', 'md', 'lg'] },
     minuteStep: { control: 'inline-radio', options: [1, 5, 10, 15, 30] },
   },
-  render: (args) => {
-    return <LiveTimePicker key={args.value} {...args} aria-label="時間選擇器檢閱器" />
+  render: function Render(args) {
+    const [, updateArgs] = useArgs<React.ComponentProps<typeof TimePicker>>()
+    return <TimePicker {...args} onChange={(value) => updateArgs({ value })} aria-label="時間選擇器檢閱器" />
   },
 }
 

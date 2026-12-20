@@ -34,12 +34,12 @@ function LiveDatePickerRange({ value: initial, ...rest }: React.ComponentProps<t
 
 /* ── 基本用法 ── */
 export const Default: Story = {
-  name: '基本用法',
+  name: '設定專案截止日',
   render: () => {
     const [value, setValue] = React.useState('2026-04-02')
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
-        <DatePicker value={value} onChange={setValue} />
+        <DatePicker value={value} onChange={setValue} aria-label="專案截止日" />
       </div>
     )
   },

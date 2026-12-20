@@ -43,12 +43,12 @@ interface PartSpec {
 
 const PARTS: Record<PartKey, PartSpec> = {
   caption:      { label: '月份標題',    bg: 'transparent',     text: '--foreground',  border: 'transparent', extra: 'text-body font-medium' },
-  nav:          { label: 'Nav 按鈕',    bg: 'transparent',     text: '--foreground',  border: 'transparent', extra: 'Button variant=text size=xs iconOnly · hover 藍圈' },
+  nav:          { label: 'Nav 按鈕',    bg: 'transparent',     text: '--foreground',  border: 'transparent', extra: 'Button variant=text size=xs iconOnly' },
   weekday:      { label: '星期標頭',    bg: 'transparent',     text: '--foreground',  border: 'transparent', extra: 'text-body font-medium · h-field-sm(28/32 隨 density)' },
   day:          { label: '日格(default)', bg: 'transparent',   text: '--foreground',  border: 'transparent', extra: 'h-field-sm w-[var(--field-height-sm)] rounded-full' },
-  daySelected:  { label: 'Selected',     bg: '--primary',       text: 'white',         border: 'transparent' },
+  daySelected:  { label: 'Selected',     bg: '--primary',       text: '--on-emphasis',   border: 'transparent' },
   dayToday:     { label: 'Today(未選)', bg: 'transparent',     text: '--foreground',  border: 'transparent', extra: '數字下方藍色底線(underline bar)' },
-  dayHover:     { label: 'Hover',        bg: 'transparent',     text: '--foreground',  border: '--primary',   extra: 'hover 藍圈 1.5px(無填底)' },
+  dayHover:     { label: 'Hover',        bg: 'transparent',     text: '--foreground',  border: '--primary-hover', extra: '未選日外圈 1.5px，背景透明' },
   dayOutside:   { label: 'Outside 月份', bg: 'transparent',     text: '--fg-muted',    border: 'transparent' },
   dayDisabled:  { label: 'Disabled',     bg: '--bg-disabled',   text: '--fg-disabled', border: 'transparent', extra: 'bg-disabled · cursor-not-allowed · native disabled' },
   dayFocus:     { label: 'Focus-visible',bg: 'transparent',     text: '--foreground',  border: '--ring',      extra: 'focus-visible:focus-ring-inset · 內描邊往內 2px;填色格 focus-ring-inset-emphasis(1px 白線退 3px)' },
@@ -83,6 +83,20 @@ const AnatomyBox = ({
   </div>
 )
 
+function SelectableMonth({ initialDay }: { initialDay: number }) {
+  const [selected, setSelected] = useState<Date | undefined>(() => storyDate(initialDay))
+  return (
+    <DateGrid
+      mode="single"
+      selected={selected}
+      onSelect={setSelected}
+      defaultMonth={STORY_TODAY}
+      today={STORY_TODAY}
+      locale={zhTW}
+    />
+  )
+}
+
 export const Overview = {
   name: '元件總覽',
   render: () => (
@@ -116,13 +130,7 @@ export const Overview = {
         <H3>視覺一覽</H3>
         <Desc>底色標示選取的日期，底線標示今天。</Desc>
         <div className="inline-flex bg-surface-raised border border-border rounded-md w-fit">
-          <DateGrid
-            mode="single"
-            selected={storyDate(STORY_TODAY.getDate() - 1)}
-            defaultMonth={STORY_TODAY}
-            today={STORY_TODAY}
-            locale={zhTW}
-          />
+          <SelectableMonth initialDay={STORY_TODAY.getDate() - 1} />
         </div>
       </div>
 
@@ -195,75 +203,59 @@ const PropRow = ({ label, children }: { label: string; children: React.ReactNode
 export const Inspector = {
   name: '元件檢閱器',
   render: () => {
-    const InspectorInner = () => {
-      const [selected] = useState<Date>(storyDate(15))
-
-      return (
-        <div className="flex gap-6 items-start flex-wrap">
-          {/* Left: live preview + blueprint */}
-          <div className="flex flex-col gap-5">
-            <div className="px-6 py-6 rounded-md bg-canvas border border-divider flex items-center justify-center">
-              <div className="bg-surface-raised border border-border rounded-md">
-                <DateGrid
-                  mode="single"
-                  selected={selected}
-                  defaultMonth={selected}
-                  today={STORY_TODAY}
-                  locale={zhTW}
-                />
-              </div>
+    return (
+      <ExampleSection title="元件檢閱器" description="選另一個日期，比較今天的底線與選取底色。切換密度時，日格與星期標頭一起縮放。">
+        <div className="flex flex-wrap items-start gap-6">
+          <div className="flex flex-col items-start gap-5">
+            <div className="bg-surface-raised border border-border rounded-md">
+              <SelectableMonth initialDay={15} />
             </div>
-
             <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-3">
-                <Legend c={Z.pad} label="每張月曆的內距(md 12)" />
-                <Legend c={Z.head} label="月份 caption h-field-xs" />
-                <Legend c={Z.grid} label="日格 h-field-sm" />
-                <Legend c={Z.cell} label="星期標頭 h-field-sm" />
+              <Legend c={Z.pad} label="月曆內距" />
+              <Legend c={Z.head} label="月份標題" />
+              <Legend c={Z.cell} label="星期標頭" />
+              <Legend c={Z.grid} label="日格" />
+            </div>
+            <div
+              aria-hidden
+              className="inline-flex flex-col gap-3 rounded-md px-[var(--item-px,var(--field-px))] py-[var(--field-px)]"
+              style={{ background: Z.pad.bg }}
+            >
+              <div className="flex h-field-xs items-center justify-center text-caption" style={{ background: Z.head.bg, color: Z.head.text }}>
+                2026 年 7 月
               </div>
-
-              <div className="inline-flex flex-col gap-0 rounded-md overflow-hidden" style={{ padding: 12, background: Z.pad.bg, border: `2px solid rgba(0,0,0,0.1)` }}>
-                <div className="flex items-center justify-center font-mono text-[11px] font-bold" style={{ height: 24, background: Z.head.bg, color: Z.head.text, border: `1.5px dashed ${Z.head.border}` }}>
-                  月份 caption · h-field-xs（24px）
-                </div>
-                <div className="grid grid-cols-7 gap-0 mt-2">
-                  {['M','T','W','T','F','S','S'].map((d, i) => (
-                    <div key={i} className="flex items-center justify-center font-mono text-[10px]" style={{ width: 28, height: 28, background: Z.cell.bg, color: Z.cell.text, border: `1px dashed ${Z.cell.border}` }}>
-                      {d}
-                    </div>
-                  ))}
-                  {Array.from({ length: 14 }).map((_, i) => (
-                    <div key={i} className="flex items-center justify-center font-mono text-[10px]" style={{ width: 28, height: 28, background: Z.grid.bg, color: Z.grid.text, border: `1px dashed ${Z.grid.border}` }}>
-                      {i + 1}
-                    </div>
-                  ))}
-                </div>
+              <div className="grid grid-cols-7 gap-1 text-caption">
+                {['日', '一', '二', '三', '四', '五', '六'].map((d) => (
+                  <div key={d} className="grid size-[var(--field-height-sm)] place-items-center" style={{ background: Z.cell.bg, color: Z.cell.text }}>{d}</div>
+                ))}
+                {Array.from({ length: 7 }, (_, i) => (
+                  <div key={i} className="grid size-[var(--field-height-sm)] place-items-center" style={{ background: Z.grid.bg, color: Z.grid.text }}>{12 + i}</div>
+                ))}
               </div>
-              <p className="text-[10px] text-fg-muted">日格以 h-field-sm 決定邊長。</p>
             </div>
           </div>
 
           {/* Right: Inspect panel */}
-          <div className="w-[340px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
+          <div className="w-[340px] max-w-full border border-divider rounded-md bg-surface overflow-hidden">
             <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-              <span className="text-[12px] font-semibold text-foreground">Inspect</span>
+              <span className="text-[12px] font-semibold text-foreground">日期格規格</span>
             </div>
 
             <div className="px-4 py-1">
               <div className="py-2 border-b border-divider">
-                <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Layout</span>
+                <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">尺寸與間距</span>
               </div>
               <PropRow label="每張月曆內距">左右 --item-px、上下 --field-px · md 12</PropRow>
               <PropRow label="月份並排">不設 gap · 兩張各自的內距相加(md 24)</PropRow>
               <PropRow label="日格尺寸">h-field-sm · 28×28 (md) / 32×32 (lg)</PropRow>
-              <PropRow label="星期標頭">h-field-sm · md 28 / lg 32(與 day cell 同 token 同節奏;寬度 table-native 自動)</PropRow>
-              <PropRow label="Nav 按鈕">size=xs iconOnly · 24×24</PropRow>
-              <PropRow label="Cell gap">border-spacing-1 · 4px(H+V)</PropRow>
+              <PropRow label="星期標頭">與日格共用 --field-height-sm</PropRow>
+              <PropRow label="換月按鈕">size=xs iconOnly · 24×24</PropRow>
+              <PropRow label="格距">border-spacing-1 · 水平與垂直各 4px</PropRow>
             </div>
 
             <div className="px-4 py-1">
               <div className="py-2 border-b border-divider">
-                <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Typography</span>
+                <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">字體</span>
               </div>
               <PropRow label="月份標題">text-body · font-medium</PropRow>
               <PropRow label="星期標頭">text-body · font-medium</PropRow>
@@ -272,30 +264,25 @@ export const Inspector = {
 
             <div className="px-4 py-1">
               <div className="py-2 border-b border-divider">
-                <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Color(今日)</span>
+                <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">狀態色</span>
               </div>
-              <PropRow label="Selected bg"><TokenCell token="--primary" /></PropRow>
-              <PropRow label="Selected fg">white</PropRow>
-              <PropRow label="Today bar"><TokenCell token="--primary" /></PropRow>
-              <PropRow label="Hover ring"><TokenCell token="--primary" /></PropRow>
-              <PropRow label="Outside fg"><TokenCell token="--fg-muted" /></PropRow>
+              <PropRow label="選取底色"><TokenCell token={PARTS.daySelected.bg} /></PropRow>
+              <PropRow label="選取文字"><TokenCell token={PARTS.daySelected.text} /></PropRow>
+              <PropRow label="今天底線"><TokenCell token="--primary" /></PropRow>
+              <PropRow label="滑過外圈"><TokenCell token={PARTS.dayHover.border} /></PropRow>
+              <PropRow label="鄰月文字"><TokenCell token={PARTS.dayOutside.text} /></PropRow>
             </div>
 
             <div className="px-4 py-1 pb-3">
               <div className="py-2 border-b border-divider">
-                <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Style</span>
+                <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">外觀</span>
               </div>
-              <PropRow label="日格 Radius">rounded-full · 圓形</PropRow>
-              <PropRow label="Focus">focus-visible:focus-ring-inset · 內描邊往內 2px;填色格 focus-ring-inset-emphasis(1px 白線退 3px)</PropRow>
-              <PropRow label="Transition">transition-colors</PropRow>
+              <PropRow label="日格圓角">rounded-full · 圓形</PropRow>
+              <PropRow label="鍵盤焦點">一般格內描邊 2px，選中格向內 3px 畫 1px 白線</PropRow>
+              <PropRow label="滑過時">立即換色</PropRow>
             </div>
           </div>
         </div>
-      )
-    }
-    return (
-      <ExampleSection title="元件檢閱器" description="日格的寬高取自 --field-height-sm，會隨欄位密度調整。">
-        <InspectorInner />
       </ExampleSection>
     )
   },
@@ -464,79 +451,79 @@ export const SizeMatrix = {
    5. Mode 行為 — single / multiple / range
    ═══════════════════════════════════════════════════════════════════════════ */
 
+const ModeDemo = () => {
+  const [single, setSingle] = useState<Date | undefined>(
+    storyDate(10),
+  )
+  const [multiple, setMultiple] = useState<Date[]>([
+    storyDate(5),
+    storyDate(12),
+    storyDate(20),
+  ])
+  const [range, setRange] = useState<DateRange | undefined>({
+    from: storyDate(8),
+    to: storyDate(18),
+  })
+
+  return (
+    <div className="flex flex-wrap gap-6 items-start">
+      <div className="flex flex-col gap-2 min-w-0">
+        <span className="text-caption font-medium text-fg-secondary">mode="single"</span>
+        <div className="bg-surface-raised border border-border rounded-md">
+          <DateGrid
+            mode="single"
+            selected={single}
+            onSelect={setSingle}
+            defaultMonth={STORY_TODAY}
+            today={STORY_TODAY}
+            locale={zhTW}
+          />
+        </div>
+        <p className="text-caption text-fg-muted max-w-[260px]">
+          選一天回傳 Date。未設 required 時，再按同一天會清空選取。
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-2 min-w-0">
+        <span className="text-caption font-medium text-fg-secondary">mode="multiple"</span>
+        <div className="bg-surface-raised border border-border rounded-md">
+          <DateGrid
+            mode="multiple"
+            selected={multiple}
+            onSelect={(d) => setMultiple(d ?? [])}
+            defaultMonth={STORY_TODAY}
+            today={STORY_TODAY}
+            locale={zhTW}
+          />
+        </div>
+        <p className="text-caption text-fg-muted max-w-[260px]">
+          每次加入或移除一天，更新 Date[]。
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-2 min-w-0">
+        <span className="text-caption font-medium text-fg-secondary">mode="range"</span>
+        <div className="bg-surface-raised border border-border rounded-md">
+          <DateGrid
+            mode="range"
+            selected={range}
+            onSelect={setRange}
+            defaultMonth={STORY_TODAY}
+            today={STORY_TODAY}
+            locale={zhTW}
+          />
+        </div>
+        <p className="text-caption text-fg-muted max-w-[260px]">
+          DateRange 的 from 是起日，to 是迄日。選取尚未完成時可缺少迄日。
+        </p>
+      </div>
+    </div>
+  )
+}
+
 export const StateBehavior = {
   name: '狀態行為',
   render: () => {
-    const ModeDemo = () => {
-      const [single, setSingle] = useState<Date | undefined>(
-        storyDate(10),
-      )
-      const [multiple, setMultiple] = useState<Date[]>([
-        storyDate(5),
-        storyDate(12),
-        storyDate(20),
-      ])
-      const [range, setRange] = useState<DateRange | undefined>({
-        from: storyDate(8),
-        to: storyDate(18),
-      })
-
-      return (
-        <div className="flex flex-wrap gap-6 items-start">
-          <div className="flex flex-col gap-2 min-w-0">
-            <span className="text-caption font-medium text-fg-secondary">mode="single"</span>
-            <div className="bg-surface-raised border border-border rounded-md">
-              <DateGrid
-                mode="single"
-                selected={single}
-                onSelect={setSingle}
-                defaultMonth={STORY_TODAY}
-                today={STORY_TODAY}
-                locale={zhTW}
-              />
-            </div>
-            <p className="text-caption text-fg-muted max-w-[260px]">
-              選一天回傳 Date。未設 required 時，再按同一天會清空選取。
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-2 min-w-0">
-            <span className="text-caption font-medium text-fg-secondary">mode="multiple"</span>
-            <div className="bg-surface-raised border border-border rounded-md">
-              <DateGrid
-                mode="multiple"
-                selected={multiple}
-                onSelect={(d) => setMultiple(d ?? [])}
-                defaultMonth={STORY_TODAY}
-                today={STORY_TODAY}
-                locale={zhTW}
-              />
-            </div>
-            <p className="text-caption text-fg-muted max-w-[260px]">
-              每次加入或移除一天，更新 Date[]。
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-2 min-w-0">
-            <span className="text-caption font-medium text-fg-secondary">mode="range"</span>
-            <div className="bg-surface-raised border border-border rounded-md">
-              <DateGrid
-                mode="range"
-                selected={range}
-                onSelect={setRange}
-                defaultMonth={STORY_TODAY}
-                today={STORY_TODAY}
-                locale={zhTW}
-              />
-            </div>
-            <p className="text-caption text-fg-muted max-w-[260px]">
-              DateRange 的 from 是起日，to 是迄日。選取尚未完成時可缺少迄日。
-            </p>
-          </div>
-        </div>
-      )
-    }
-
     return (
       <div className="flex flex-col gap-6">
         <div>

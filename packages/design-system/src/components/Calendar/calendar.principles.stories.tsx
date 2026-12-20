@@ -16,7 +16,7 @@ import { Select } from '@/design-system/components/Select/select'
 import { toast } from '@/design-system/components/Toast/toast'
 import { demoPersonData } from '@/design-system/stories-helpers/scene/person-card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
-import { TutorialPage, UsageSection, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { TutorialPage, TutorialList, TutorialSection, UsageSection, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Calendar/設計原則',
@@ -106,38 +106,17 @@ export const ColorSemantic: Story = {
   ),
 }
 
-// ── 原則 — 檢視切換(2026-11-28 第二段:週 / 日 / 議程上線,原「僅支援月檢視」MonthViewOnlyRule 的內容已不成立、改寫成這一則;
-//    calendar-views.spec.md「API」views 那條、「工具列」檢視切換條)──────
-// 團隊行事曆的真實用法:同一份事件,主管看整月分布、成員排本週時段、出門前看接下來幾天的議程 → 產品開四種;
-// 只記全天假日的公司假日行事曆沒有時段資料,開週 / 日只會是一片空時間格 → 只開月,工具列不畫切換鈕。
-const viewSwitchEvents: CalendarEvent[] = [
-  { id: 'v1', title: 'v2.0 發布週', start: `${thisMonth}-13`, end: `${thisMonth}-18`, color: 'blue', allDay: true },
-  { id: 'v2', title: '產品週會', start: `${thisMonth}-14T09:00`, end: `${thisMonth}-14T11:00`, color: 'purple' },
-  { id: 'v3', title: '設計審查', start: `${thisMonth}-15T10:00`, end: `${thisMonth}-15T11:00`, color: 'blue' },
-  { id: 'v4', title: '宏達工業季度回顧', start: `${thisMonth}-16T14:00`, end: `${thisMonth}-16T15:30`, color: 'orange' },
-]
 export const ViewSwitchRule: Story = {
   name: '檢視切換',
   render: () => (
     <TutorialPage>
-      <TutorialRule
-        title="按工作需要提供檢視"
-        note="月檢視看分布，週檢視找衝突，日檢視排細節，議程依序列出行程。若只有全天假日，保留月檢視即可，工具列會省去切換鈕。"
-        paragraph={false}
-      >
-        <ExampleFrame>
-          <div className="h-[480px]">
-            <CalendarDemo
-              defaultReferenceDate={now}
-              locale={LOCALE}
-              today={now}
-              events={viewSwitchEvents}
-              views={['day', 'week', 'month', 'agenda']}
-              defaultView="week"
-            />
-          </div>
-        </ExampleFrame>
-      </TutorialRule>
+      <TutorialSection title="要看哪些日期，還是要找時段？">
+        <TutorialList>
+          <li>核對假日或跨週安排，用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆">月檢視</StoryLink>。只有全天事件時，保留這一種即可，工具列會省去切換鈕。</li>
+          <li>找不同天的空檔，用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:週檢視">週檢視</StoryLink>。若同時段的會議太多，切到<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:日檢視">日檢視</StoryLink>並排核對。</li>
+          <li>只想依序讀下一批行程，用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:議程">議程</StoryLink>跳過沒有活動的日期。</li>
+        </TutorialList>
+      </TutorialSection>
     </TutorialPage>
   ),
 }
@@ -233,9 +212,14 @@ const ATTENDEE_POOL = [demoPersonData('張美真', 64), demoPersonData('林伯�
 
 function FullEditExample() {
   const [editing, setEditing] = React.useState<CalendarEvent | null>(null)
-  const [attendees, setAttendees] = React.useState<PersonValue[]>(ATTENDEE_POOL.slice(0, 2))
+  const [settings, setSettings] = React.useState<{ attendees: PersonValue[]; repeat: string }>({
+    attendees: ATTENDEE_POOL.slice(0, 2),
+    repeat: 'quarterly',
+  })
+  const [draft, setDraft] = React.useState(settings)
   // 儲存給真的結果(同示範殼送出新增:成功跳 Toast;form-validation.spec.md「Submit 成功宣告」),不是只把對話框關掉
   const save = () => {
+    setSettings(draft)
     toast({ variant: 'success', title: `已儲存「${editing?.title ?? ''}」` })
     setEditing(null)
   }
@@ -249,7 +233,7 @@ function FullEditExample() {
           { id: 'f1', title: '季度業務檢討', start: `${thisMonth}-21T14:00`, end: `${thisMonth}-21T16:00`, color: 'green', location: '台北辦公室 5F 董事會議室' },
         ] as CalendarEvent[]}
         // 「開完整編輯」放在標題列操作位,「⋯」之前(action-bar.spec.md:121 / :125:可見操作在前、溢出永遠在末端)
-        extraActions={(event) => <Button variant="text" size="sm" onClick={() => setEditing(event)}>開完整編輯</Button>}
+        extraActions={(event) => <Button variant="text" size="sm" onClick={() => { setDraft(settings); setEditing(event) }}>開完整編輯</Button>}
       />
       <Dialog open={editing != null} onOpenChange={(open) => { if (!open) setEditing(null) }}>
         <DialogContent height="hug">
@@ -258,11 +242,11 @@ function FullEditExample() {
             <div className="flex flex-col gap-[var(--layout-space-loose)]">
               <Field>
                 <FieldLabel>與會者</FieldLabel>
-                <PeoplePicker value={attendees} people={ATTENDEE_POOL} onChange={setAttendees} />
+                <PeoplePicker value={draft.attendees} people={ATTENDEE_POOL} onChange={(attendees) => setDraft({ ...draft, attendees })} />
               </Field>
               <Field>
                 <FieldLabel>重複</FieldLabel>
-                <Select options={[{ value: 'none', label: '不重複' }, { value: 'weekly', label: '每週' }, { value: 'quarterly', label: '每季' }]} defaultValue="quarterly" />
+                <Select options={[{ value: 'none', label: '不重複' }, { value: 'weekly', label: '每週' }, { value: 'quarterly', label: '每季' }]} value={draft.repeat} onChange={(repeat) => setDraft({ ...draft, repeat })} />
               </Field>
             </div>
           </DialogBody>
@@ -281,8 +265,8 @@ export const FullEditInDialogRule: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="邀請與會者、設定重複這類要一次填很多欄位的事,不塞進詳情浮層:在標題列放「開完整編輯」,打開對話框"
-        note="詳情浮層是閱讀為主、偶爾改一欄;要一次填寫多個欄位(表單)時改用對話框或側邊面板,不在浮層裡再疊一層表單。產品把「開完整編輯」放在 eventDetail.actions(標題列操作位),點了開自己的 Dialog。"
+        title="多個欄位要一起儲存時，開啟對話框"
+        note="點「季度業務檢討」，再選「開完整編輯」，一起設定與會者和重複週期。只改地點時，留在詳情裡就能完成。"
         paragraph={false}
       >
         <ExampleFrame>

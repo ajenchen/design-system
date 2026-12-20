@@ -56,7 +56,7 @@ export const Single: Story = {
       <div>
         <Card
           title="選擇生日"
-          desc="使用者設定頁填寫個人資料時的生日欄位,對標 Notion / Google Account。單日選擇,點新日取代舊選。"
+          desc="點另一個日期會更換生日，再點同一天可取消選取。"
         >
           <DateGrid
             mode="single"

@@ -21,11 +21,6 @@ const meta: Meta<typeof TimePicker> = {
       },
     },
   },
-  argTypes: {
-    size: { control: 'inline-radio', options: ['sm', 'md', 'lg'] },
-    showSeconds: { control: 'boolean' },
-    minuteStep: { control: 'inline-radio', options: [1, 5, 10, 15, 30] },
-  },
 }
 export default meta
 
@@ -152,10 +147,15 @@ export const EmployeeShiftSchedule: Story = {
 
 export const Disabled: Story = {
   name: '取消面試後停用時段',
-  render: () => (
+  args: { disabled: true },
+  parameters: {
+    controls: { include: ['disabled'] },
+    docs: { description: { story: '關閉 disabled 後改約時間，再開啟它。取消面試會保留時段，但無法再改。' } },
+  },
+  render: ({ disabled }) => (
     <Field>
-      <FieldLabel>面試時段（已取消）</FieldLabel>
-      <LiveTimePicker value="14:00" disabled />
+      <FieldLabel>{disabled ? '面試時段（已取消）' : '面試時段'}</FieldLabel>
+      <LiveTimePicker value="14:00" disabled={disabled} />
     </Field>
   ),
 }
