@@ -20,7 +20,7 @@ const meta: Meta<typeof InlineEdit> = {
   component: InlineEdit,
   tags: ['autodocs'],
   parameters: {
-    docs: { description: { component: '讓既有文字或選擇值在原位置切換為編輯控制項，保留檢視與編輯的版面連續性。適用低風險、可快速儲存的單欄位修改，不取代完整表單。' } },
+    docs: { description: { component: '任務標題或狀態平常以內容呈現，點一下就能修改。每次只改一欄，離開欄位就提交變更。' } },
   },
 }
 export default meta
@@ -37,10 +37,10 @@ function StatefulInlineEdit({ value: initial, ...props }: StatefulProps) {
 export const TaskTitle: Story = {
   name: '任務標題就地編輯',
   parameters: {
-    docs: { description: { story: '標題平常是純文字,滑鼠移入顯示灰底提示可編輯;點擊(或鍵盤 Tab + Enter)切成輸入框,Enter 儲存、Esc 取消。' } },
+    docs: { description: { story: '點選標題，或按 Tab 移到標題後按 Enter。修改後按 Enter 儲存，按 Esc 放棄變更。' } },
   },
   render: () => {
-    const [title, setTitle] = React.useState('修正 Safari 上結帳 e2e 測試偶發失敗')
+    const [title, setTitle] = React.useState('修正 Safari 偶爾無法完成結帳的問題')
     return (
       <div className="w-[560px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
         {/* 議題編號 → 標題 = tight:編號替標題提供所在脈絡(layoutSpace 規則 3,layoutSpace.spec.md:125 / :130 context dependency) */}
@@ -76,8 +76,8 @@ export const MetadataFields: Story = {
           同一張表的水平欄位共用 FieldGroup 的 label 寬(field.spec.md「同一表單的多個 horizontal Field 必經 FieldGroup labelWidth」) */}
       <h2 className="mb-[var(--layout-space-loose)] text-h6 font-medium text-foreground">詳細資訊</h2>
       <FieldGroup labelWidth={128}>
-        <MetaRow label="摘要" value="Q3 上線檢查清單負責人交接" />
-        <MetaRow label="故事點數" value="5" />
+        <MetaRow label="摘要" value="交接第三季上線檢查清單" />
+        <MetaRow label="負責人" value="林怡文" />
         <MetaRow label="外部連結" value="figma.com/file/checkout-flow" placeholder="加上連結…" />
         <MetaRow label="審查備註" value="" placeholder="加上備註…" />
       </FieldGroup>
@@ -151,7 +151,8 @@ const STATUS_OPTIONS: SelectOption[] = [
 // 架構理由(移出 story name,per story-rules.md name 必人話):view 態顯示為 Tag,SSOT = Select
 // 的 view mode —— InlineEdit 委派 Select 控件,view 態消費 Select 的 view 呈現(標籤/色點)。
 export const SelectTagField: Story = {
-  name: '狀態就地編輯(讀取時顯示為標籤)',
+  name: '變更任務狀態',
+  parameters: { docs: { description: { story: '點一下狀態標籤，選取新狀態後立即儲存。標籤的文字和顏色來自同一份選單選項。' } } },
   render: () => {
     const [status, setStatus] = React.useState('in-progress')
     return (
@@ -180,6 +181,7 @@ export const SelectTagField: Story = {
               display="tag"
               size="sm"
               value={p.value}
+              aria-label={p['aria-label']}
               options={STATUS_OPTIONS}
               defaultOpen
               onChange={(next) => {
@@ -221,21 +223,22 @@ export const EmptyDelegatedReadContract: Story = {
 /* ── 真實業務:工作項目 Description 多行就地編輯(任務管理工具的描述欄)──
    multiline:view 態換行顯示、edit 態預設 Textarea(Enter=換行、Cmd/Ctrl+Enter 或 blur 提交)。 */
 export const MultilineDescription: Story = {
-  name: '多行描述就地編輯(Jira 描述欄類)',
+  name: '編輯多行備註',
+  parameters: { docs: { description: { story: '按 Enter 換行，按 Ctrl + Enter 或 ⌘ + Enter 儲存。離開欄位也會儲存。' } } },
   render: () => {
     const [desc, setDesc] = React.useState(
-      'Safari 上點擊結帳時,e2e 測試會間歇性失敗。\n\n重現:連跑測試 5 次,約 2 次失敗;疑似結帳 webhook 的時序問題。',
+      '使用 Safari 結帳時，偶爾收不到訂單確認。\n重試 5 次，其中 2 次未收到通知。',
     )
     return (
       <div className="w-[560px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
         <Field orientation="vertical">
-          <FieldLabel>描述</FieldLabel>
+          <FieldLabel>測試備註</FieldLabel>
           <InlineEdit
             multiline
             value={desc}
             onCommit={setDesc}
-            label="描述"
-            placeholder="加上描述…"
+            label="測試備註"
+            placeholder="新增測試備註…"
           />
         </Field>
       </div>
@@ -246,14 +249,14 @@ export const MultilineDescription: Story = {
 /* ── 真實業務:工作項目詳情面板 —— vertical Field(FieldLabel + control)+ InlineEdit ──
    混合 plain / Tag / 多行欄位,驗證 Tag 值與 FieldLabel + 其他 plain 值的左緣視覺對齊。 */
 export const VerticalFieldForm: Story = {
-  name: '詳情面板:垂直欄位就地編輯',
+  name: '垂直排列的任務詳情',
   render: () => {
     // InlineEdit 是 <Field> 的直接子時，Field 同步讀取靜態 fieldPreferredSize='sm'；若經過
     // wrapper / memo / HOC，InlineEdit 仍會在掛載時註冊偏好，讓 Field 控件槽跟上 sm。
     // Field 或 InlineEdit 顯式 size 永遠優先(對照 anatomy CascadeDemo)。
     const [assignee, setAssignee] = React.useState('Alex Rivera')
     const [status, setStatus] = React.useState('in-progress')
-    const [desc, setDesc] = React.useState('Safari 上點擊結帳時,e2e 測試會間歇性失敗。')
+    const [desc, setDesc] = React.useState('確認 Safari 結帳後是否收到訂單通知。')
     return (
       <div
         data-testid="vfield-form"
@@ -278,6 +281,7 @@ export const VerticalFieldForm: Story = {
                 display="tag"
                 size="sm"
                 value={p.value}
+                aria-label={p['aria-label']}
                 options={STATUS_OPTIONS}
                 defaultOpen
                 onChange={(next) => {

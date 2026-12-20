@@ -1,12 +1,12 @@
 import type { Meta } from '@storybook/react-vite'
 import { useState, useEffect } from 'react'
 import * as React from 'react'
-import { Search, Mail, X, Eye, EyeOff, Globe } from 'lucide-react'
+import { Search, Mail, X } from 'lucide-react'
 import { Input } from './input'
 import { Field, FieldError } from '@/design-system/components/Field/field'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, PropRow, type FieldSizeSpec as SizeSpec, Swatch, TkVal, INPUT_ZONES as Z } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Input/設計規格',
@@ -24,7 +24,7 @@ type SizeKey = 'sm' | 'md' | 'lg'
 type ColorSpec = { bg: string; text: string; border: string; placeholder: string }
 
 const MODES: ModeKey[] = ['edit', 'view', 'readonly', 'disabled']
-const EDIT_STATES: StateKey[] = ['default', 'hover', 'focus', 'error', 'disabled']
+const EDIT_STATES = ['default', 'hover', 'focus', 'error'] as const
 const SIZES: SizeKey[] = ['sm', 'md', 'lg']
 
 const COLOR_MAP: Record<ModeKey, Partial<Record<StateKey, ColorSpec>>> = {
@@ -52,13 +52,6 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
   lg: { heightToken: 'h-field-lg', height: '36px', pxToken: 'px-[var(--field-px)]', px: 12, gapToken: 'gap-2', gap: 8, fontToken: 'text-body-lg', font: '16px', icon: 20, actionHover: 22 },
 }
 
-const MODE_DESC: Record<ModeKey, string> = {
-  edit:     '表單可編輯欄位 — bg-surface + border + hover/focus 回饋',
-  view:     '純展示值（非表單）— edit 幾何減 chrome 與左內距（transparent bg/border，保留高度與右側、左側歸 0 = 值齊標籤）+ 文字正常色，空值顯示半形 -（hyphen，同 value 前景色）。用在 cell / InlineEdit / 詳情',
-  readonly: '不可編輯但可見 — bg-readonly(neutral-2) + 無邊框 + 文字正常色',
-  disabled: '被停用的欄位 — bg-disabled(neutral-2) + 無邊框 + 文字灰化',
-}
-
 /* ═══════════════════════════════════════════════════════════════════════════
    Shared UI Components
 
@@ -78,10 +71,10 @@ const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) =
 
 const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
   <div className="flex flex-col gap-0.5 mt-2">
-    {([['bg', 'bg'], ['text', 'text'], ['border', 'bdr'], ['placeholder', 'plh']] as const).map(([key, label]) => (
+    {([['bg', '背景'], ['text', '文字'], ['border', '邊框'], ['placeholder', '提示']] as const).map(([key, label]) => (
       <span key={key} className="inline-flex items-center gap-1 text-[10px]">
         <Swatch value={colors[key]} size="sm" />
-        <span className="text-fg-muted w-5 shrink-0">{label}</span>
+        <span className="text-fg-muted w-8 shrink-0">{label}</span>
         <span className="font-mono text-fg-secondary">{colors[key]}</span>
       </span>
     ))}
@@ -105,84 +98,34 @@ function ClearableInput({ defaultValue = '', ...rest }: Omit<React.ComponentProp
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
-      {/* Anatomy */}
-      <ExampleSection title="結構（Anatomy）" description="field-wrapper 內含三個 slot：startIcon（靜態指示 icon）、input（flex-1 文字輸入）、endAction（inline action）。wrapper 由 fieldWrapperStyles cva 統一管理模式與尺寸。">
-        <div className="flex gap-8">
-          {/* Full layout */}
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">完整結構</span>
-            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
-              {[
-                { name: 'startIcon', color: 'info' },
-                { name: 'input （flex-1）', color: 'success' },
-                { name: 'endAction', color: 'error' },
-              ].map((s) => (
-                <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color})` }}>{s.name}</span>
-              ))}
-            </div>
-            <span className="text-[10px] text-fg-muted font-mono">fieldWrapperStyles(mode, size) · inline-flex · items-center · gap-2</span>
-          </div>
-          {/* Minimal layout */}
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">最小結構</span>
-            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5">
-              <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success)' }}>input (flex-1)</span>
-            </div>
-            <span className="text-[10px] text-fg-muted font-mono">只有 input · startIcon / endAction 皆可選</span>
-          </div>
-        </div>
+    <ExampleStack>
+      <ExampleSection title="欄位結構" description="前置圖示 startIcon 提示用途，尾端操作 endAction 可以清除內容。文字區使用剩餘寬度。">
+        <ClearableInput width={280} defaultValue="無線耳機" startIcon={Search} aria-label="搜尋商品" />
       </ExampleSection>
-
-      {/* Mode catalog */}
-      <ExampleSection title="FieldMode 一覽">
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2">
-            {MODES.map((m) => (
-              <div key={m} className="flex items-center gap-4">
-                <div className="w-64 shrink-0">
-                  {/* view + readonly 讀 controlled value:兩者「空值」皆走 <span> 顯 '-'(input.tsx:168),
-                      demo 要展示有值狀態故傳 value;edit / disabled 用 defaultValue 保持 uncontrolled */}
-                  {(m === 'view' || m === 'readonly') ? (
-                    <Input mode={m} value="Wireless Bluetooth Headphones" size="md" aria-label={`商品名稱（${m} 模式）`} />
-                  ) : (
-                    <Input mode={m} defaultValue="Wireless Bluetooth Headphones" size="md" aria-label={`商品名稱（${m} 模式）`} />
-                  )}
-                </div>
-                <span className="text-caption text-fg-secondary">{MODE_DESC[m]}</span>
-              </div>
-            ))}
-          </div>
-          <div className="border-t border-divider pt-2 mt-1 flex flex-col gap-2">
-            <span className="text-[11px] text-fg-muted font-medium">+ error prop（僅 edit 模式生效）</span>
-            <div className="flex items-center gap-4">
-              <div className="w-64 shrink-0">
-                <Input error defaultValue="invalid-email@" size="md" aria-label="Email（錯誤狀態）" />
-              </div>
-              <span className="text-caption text-fg-secondary">border-error — 錯誤訊息由 Form help text 提供</span>
-            </div>
-          </div>
-        </div>
+      <ExampleSection title="純文字結果" description="只列出商品名稱時用 view，省去輸入框、圖示和操作。">
+        <Input mode="view" value="無線耳機" aria-label="商品名稱" />
       </ExampleSection>
 
       {/* Props table */}
-      <ExampleSection title="Props">
-        <div className="overflow-x-auto" tabIndex={0} aria-label="Input props 表格">
+      <ExampleSection title="屬性">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Input 屬性表">
           <table className="text-caption border-collapse">
-            <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
+            <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", 'mode 未顯式指定時依序推導：有效 disabled（prop 或 <Field disabled>）→ Field 的 view / readonly → native readOnly → edit（Field 的 edit 不蓋 readOnly）；顯式 mode prop 永遠最優先'],
-                ['variant', "'default'", "'default'", '視覺 chrome（正交於 mode；公開型別僅 default，2026-07-14 收窄）；naked = cell-as-input substrate（@internal）：edit×naked 自畫 border-based state machine（border → hover → focus-within primary → error 紅框），view×naked 才由 host cell 提供視覺邊框；bare 2026-07-09 退役'],
-                ['error', 'boolean', 'false', '紅色邊框僅 edit 模式生效；aria-invalid 不分 mode（readonly / disabled 渲染的 input 同樣帶）'],
-                ['size', "'sm' | 'md' | 'lg'", "'md'", '高度與字體，與 Button 共用 field-height token'],
-                ['startIcon', 'LucideIcon', '—', '左側靜態 icon，fg-muted，pointer-events-none'],
-                ['endAction', 'InlineActionConfig | InlineActionConfig[]', '—', '右側 inline action（宣告式 API，一顆或陣列、單顆可 disabled），僅 edit 模式渲染；loading=true 或傳 endSlot 時被覆蓋'],
-                ['endSlot', 'ReactNode', '—', '右側自訂 slot（escape hatch，如 DropdownMenuTrigger + ItemInlineActionButton，尺寸跟欄位）；與 endAction 互斥，同時傳會優先'],
-                ['loading', 'boolean', 'false', 'async 驗證中：endAction slot 自動塞 CircularProgress + aria-busy，input 仍可編輯'],
-                ['width', "'fill' | 'hug' | number", "'fill'", 'fill 撐滿 / hug 寬度隨內容（field-sizing:content；用於 inline edit，禁用於表單 Field）/ 數字 = 固定寬 px'],
+                ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", '指定模式優先。未指定時依序看停用狀態、Field 的檢視或唯讀模式與 readOnly'],
+                ['variant', "'default'", "'default'", '標準欄位外觀'],
+                ['error', 'boolean', 'false', '編輯時顯示紅框，輸入元素帶 aria-invalid'],
+                ['size', "'sm' | 'md' | 'lg'", "'md'", '與同尺寸按鈕等高'],
+                ['startIcon', 'LucideIcon', '—', '表示欄位用途，優先於 startContent'],
+                ['startContent', 'ReactNode', '—', '補充這筆資料的資訊，編輯時隱藏'],
+                ['endAction', 'InlineActionConfig | InlineActionConfig[]', '—', '編輯時顯示一個或多個操作，可個別停用'],
+                ['endSlot', 'ReactNode', '—', '自訂尾端內容，優先於 endAction'],
+                ['loading', 'boolean', 'false', '載入指示取代尾端操作，仍可輸入文字'],
+                ['width', "'fill' | 'hug' | number", "'fill'", '撐滿、跟隨內容或指定像素寬度'],
+                ['maxLength', 'number', '—', '字數上限，預設達上限就停止輸入'],
+                ['showCount', 'boolean', 'false', '顯示字數，檢視模式隱藏'],
+                ['allowOverLimit', 'boolean', 'false', '允許超過上限，離開欄位或送出時顯示錯誤'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -190,7 +133,7 @@ export const Overview = {
           </table>
         </div>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -205,7 +148,7 @@ const InspectorInner = () => {
   const [hasStartIcon, setHasStartIcon] = useState(true)
   const [hasEndAction, setHasEndAction] = useState(true)
   // 檢閱器的「清除」真的會清空(F-S2):值由這裡持有,各 mode 共用同一份
-  const [inspectValue, setInspectValue] = useState('Wireless Bluetooth Headphones')
+  const [inspectValue, setInspectValue] = useState('無線降噪耳機')
 
   const isEdit = mode === 'edit'
   useEffect(() => { if (!isEdit) setError(false) }, [isEdit])
@@ -222,21 +165,21 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Mode</span>
-          <SegmentedControl size="sm" aria-label="Mode" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
+          <span className="text-[11px] text-fg-muted w-16 shrink-0">模式</span>
+          <SegmentedControl size="sm" aria-label="模式" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
             {MODES.map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Size</span>
-          <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
+          <span className="text-[11px] text-fg-muted w-16 shrink-0">尺寸</span>
+          <SegmentedControl size="sm" aria-label="尺寸" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
             {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Error</span>
+          <span className="text-[11px] text-fg-muted w-16 shrink-0">錯誤</span>
           {/* 停用項用元件自身 disabled(segmented-control.spec.md「disabled」);停用項不得是當前值 → value 取實際生效值 */}
-          <SegmentedControl size="sm" aria-label="Error" value={error && isEdit ? 'on' : 'off'} onValueChange={(v) => setError(v === 'on')}>
+          <SegmentedControl size="sm" aria-label="錯誤" value={error && isEdit ? 'on' : 'off'} onValueChange={(v) => setError(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on" disabled={!isEdit}>on</SegmentedControlItem>
           </SegmentedControl>
@@ -261,7 +204,7 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-6 items-start">
+      <div className="flex flex-wrap gap-6 items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-5 min-w-[380px]">
           <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
@@ -271,7 +214,7 @@ const InspectorInner = () => {
               error={error}
               aria-label="商品名稱（互動檢閱器）"
               startIcon={hasStartIcon ? Search : undefined}
-              endAction={hasEndAction && isEdit ? { icon: X, label: '清除', onClick: () => setInspectValue('') } : undefined}
+              endAction={hasEndAction && isEdit ? { icon: X, label: '清除', disabled: !inspectValue, onClick: () => setInspectValue('') } : undefined}
               value={inspectValue}
               onChange={(e) => setInspectValue(e.target.value)}
               width={288}
@@ -328,16 +271,16 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">Inspect</span>
+            <span className="text-[12px] font-semibold text-foreground">檢閱</span>
           </div>
 
           {/* COLOR */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Color</span></div>
-            <PropRow label="Fill"><TokenValue value={colors.bg} /></PropRow>
-            <PropRow label="Text"><TokenValue value={colors.text} /></PropRow>
-            <PropRow label="Border"><TokenValue value={colors.border} /></PropRow>
-            <PropRow label="Placeholder"><TokenValue value={colors.placeholder} /></PropRow>
+            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">色彩</span></div>
+            <PropRow label="背景"><TokenValue value={colors.bg} /></PropRow>
+            <PropRow label="文字"><TokenValue value={colors.text} /></PropRow>
+            <PropRow label="邊框"><TokenValue value={colors.border} /></PropRow>
+            <PropRow label="提示文字"><TokenValue value={colors.placeholder} /></PropRow>
             {hasStartIcon && (
               <PropRow label="startIcon">
                 <TokenValue value={mode === 'disabled' ? '--fg-disabled' : '--fg-muted'} />
@@ -359,7 +302,7 @@ const InspectorInner = () => {
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Layout</span></div>
+            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">尺寸</span></div>
             <PropRow label="高度" dot={Z.dim.text}><TkVal token={s.heightToken} value={s.height} /></PropRow>
             <PropRow label="左右內距" dot={Z.pad.text}><TkVal token={s.pxToken} value={`${s.px}px（view 只留右側,左側 0）`} /></PropRow>
             <PropRow label="元素間距" dot={Z.gap.text}><TkVal token={s.gapToken} value={`${s.gap}px`} /></PropRow>
@@ -377,17 +320,17 @@ const InspectorInner = () => {
 
           {/* TYPOGRAPHY */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Typography</span></div>
-            <PropRow label="Font"><TkVal token={s.fontToken} value={s.font} /></PropRow>
+            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">文字</span></div>
+            <PropRow label="字級"><TkVal token={s.fontToken} value={s.font} /></PropRow>
             <PropRow label="Inherit">text-[inherit] font-[inherit]</PropRow>
           </div>
 
           {/* STYLE */}
           <div className="px-4 py-1 pb-3">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Style</span></div>
-            <PropRow label="Radius"><TkVal token="rounded-md" value="4px" /></PropRow>
-            <PropRow label="Border"><TkVal token="border" value="1px solid" /></PropRow>
-            <PropRow label="Focus"><TkVal token="border-primary" value="1px — 無外框（readonly 同樣是 1px 邊框轉主色,WCAG 2.4.7）" /></PropRow>
+            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">外觀</span></div>
+            <PropRow label="圓角"><TkVal token="rounded-md" value="4px" /></PropRow>
+            <PropRow label="邊框"><TkVal token="border" value="1px solid" /></PropRow>
+            <PropRow label="聚焦"><TkVal token="border-primary" value="1px — 無外框（readonly 同樣是 1px 邊框轉主色,WCAG 2.4.7）" /></PropRow>
             <PropRow label="Transition"><TkVal token="transition-colors" value="150ms" /></PropRow>
           </div>
         </div>
@@ -399,7 +342,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="選擇任意 mode / size / slot 組合，即時查看所有 token。開發只需確認 token 正確——theme / density 的值解析由系統處理。">
+    <ExampleSection title="元件檢閱器" description="切換模式、尺寸和圖示，對照文字區寬度與欄位色彩。">
       <InspectorInner />
     </ExampleSection>
   ),
@@ -413,24 +356,21 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Mode × State 色彩對照" description="edit 模式有完整的狀態變化（default / hover / focus / error / disabled）。readonly 只有靜止這一種外觀(用鍵盤 Tab 進來時邊框轉主色,同 edit 的 focus;滑鼠點不變),disabled 只有一種。色塊即時渲染，切 dark mode 自動更新。" />
-
-      {/* Edit mode states */}
-      <ExampleSection title="edit 模式 — 狀態變化">
-        <div className="overflow-x-auto">
+      <ExampleSection title="編輯與驗證" description="在 hover 列滑過欄位，在 focus 列聚焦，對照右側的邊框色。">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="編輯與驗證對照表">
           <table className="border-collapse">
-            <thead><tr><Th>State</Th><Th>預覽</Th><Th>色彩 Token</Th></tr></thead>
+            <thead><tr><Th>狀態</Th><Th>預覽</Th><Th>色彩 Token</Th></tr></thead>
             <tbody>
               {EDIT_STATES.map((st) => {
-                const colors = st === 'disabled' ? COLOR_MAP.edit.disabled! : COLOR_MAP.edit[st]!
+                const colors = COLOR_MAP.edit[st]!
                 return (
                   <tr key={st}>
                     <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top w-24">{st}</td>
                     <td className="p-3 border-b border-divider align-top min-w-[240px]">
                       <Input
-                        mode={st === 'disabled' ? 'disabled' : 'edit'}
+                        mode="edit"
                         error={st === 'error'}
-                        defaultValue="Wireless Bluetooth Headphones"
+                        defaultValue="無線降噪耳機"
                         size="md"
                         aria-label={`商品名稱（${st} 狀態）`}
                       />
@@ -447,10 +387,10 @@ export const ColorMatrix = {
       </ExampleSection>
 
       {/* readonly & disabled */}
-      <ExampleSection title="readonly / disabled — 單一視覺狀態">
-        <div className="overflow-x-auto">
+      <ExampleSection title="唯讀與停用" description="下表顯示靜止狀態。唯讀欄位用鍵盤聚焦時，邊框轉為主色。停用欄位無法聚焦。">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="唯讀與停用對照表">
           <table className="border-collapse">
-            <thead><tr><Th>Mode</Th><Th>預覽</Th><Th>色彩 Token</Th></tr></thead>
+            <thead><tr><Th>模式</Th><Th>預覽</Th><Th>色彩 Token</Th></tr></thead>
             <tbody>
               {(['readonly', 'disabled'] as const).map((m) => (
                 <tr key={m}>
@@ -458,7 +398,7 @@ export const ColorMatrix = {
                   <td className="p-3 border-b border-divider align-top min-w-[240px]">
                     <Input
                       mode={m}
-                      defaultValue="Wireless Bluetooth Headphones"
+                      defaultValue="無線降噪耳機"
                       size="md"
                       aria-label={`商品名稱（${m} 模式）`}
                     />
@@ -474,8 +414,8 @@ export const ColorMatrix = {
       </ExampleSection>
 
       {/* Icon color rules */}
-      <ExampleSection title="Icon 色彩規則">
-        <div className="overflow-x-auto">
+      <ExampleSection title="圖示色彩">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="圖示色彩對照表">
           <table className="border-collapse text-caption">
             <thead><tr><Th>元素</Th><Th>角色</Th><Th>default</Th><Th>hover</Th><Th>disabled</Th></tr></thead>
             <tbody>
@@ -488,10 +428,10 @@ export const ColorMatrix = {
               </tr>
               <tr>
                 <Td mono>endAction</Td>
-                <Td>操作動作（如清除）</Td>
+                <Td>操作（如清除）</Td>
                 <Td><span className="inline-flex items-center gap-1"><Swatch value="--fg-muted" size="sm" /><span className="font-mono">--fg-muted</span></span></Td>
                 <Td><span className="inline-flex items-center gap-1"><Swatch value="--fg-secondary" size="sm" /><span className="font-mono">--fg-secondary</span></span></Td>
-                <Td><span className="text-fg-muted">不渲染</span></Td>
+                <Td><span className="text-fg-muted">隱藏</span></Td>
               </tr>
             </tbody>
           </table>
@@ -509,49 +449,48 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Size Token 對照" description="每個 size 對應的 token 一覽。lg 是 icon 尺寸切換點（16px → 20px）。高度與 Button 共用 field-height token，同 size 並排時對齊。" />
-
-      {/* Token comparison table */}
-      <div className="overflow-x-auto">
-        <table className="border-collapse text-caption">
-          <thead><tr>
-            <Th>屬性</Th>
-            {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
-          </tr></thead>
-          <tbody>
-            {([
-              { label: '高度', key: 'heightToken' as const, subKey: 'height' as const },
-              { label: '左右內距', key: 'pxToken' as const, subFn: (s: SizeSpec) => `${s.px}px` },
-              { label: '元素間距', key: 'gapToken' as const, subFn: (s: SizeSpec) => `${s.gap}px` },
-              { label: '字體', key: 'fontToken' as const, subFn: (s: SizeSpec) => s.font },
-              { label: 'Icon 尺寸', subFn: (s: SizeSpec) => `${s.icon}px` },
-              { label: 'Action hover', subFn: (s: SizeSpec) => `${s.actionHover}px (icon+2)` },
-            ] as const).map((row) => (
-              <tr key={row.label}>
-                <Td>{row.label}</Td>
-                {SIZES.map((sz) => {
-                  const spec = SIZE_SPECS[sz]
-                  const token = 'key' in row && row.key ? spec[row.key] as string : undefined
-                  const sub = 'subKey' in row && row.subKey ? spec[row.subKey] as string : 'subFn' in row ? row.subFn?.(spec) : undefined
-                  return (
-                    <Td key={sz} mono>
-                      {token && <div className="text-fg-secondary">{token}</div>}
-                      {sub && <div className="text-fg-muted text-[10px]">{sub}</div>}
-                    </Td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ExampleSection title="高度與圖示" description="欄位和同尺寸的按鈕等高。lg 的圖示由 16px 放大到 20px。">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="尺寸比較">
+          <table className="border-collapse text-caption">
+            <thead><tr>
+              <Th>屬性</Th>
+              {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
+            </tr></thead>
+            <tbody>
+              {([
+                { label: '高度', key: 'heightToken' as const, subKey: 'height' as const },
+                { label: '左右內距', key: 'pxToken' as const, subFn: (s: SizeSpec) => `${s.px}px` },
+                { label: '元素間距', key: 'gapToken' as const, subFn: (s: SizeSpec) => `${s.gap}px` },
+                { label: '字體', key: 'fontToken' as const, subFn: (s: SizeSpec) => s.font },
+                { label: 'Icon 尺寸', subFn: (s: SizeSpec) => `${s.icon}px` },
+                { label: 'Action hover', subFn: (s: SizeSpec) => `${s.actionHover}px (icon+2)` },
+              ] as const).map((row) => (
+                <tr key={row.label}>
+                  <Td>{row.label}</Td>
+                  {SIZES.map((sz) => {
+                    const spec = SIZE_SPECS[sz]
+                    const token = 'key' in row && row.key ? spec[row.key] as string : undefined
+                    const sub = 'subKey' in row && row.subKey ? spec[row.subKey] as string : 'subFn' in row ? row.subFn?.(spec) : undefined
+                    return (
+                      <Td key={sz} mono>
+                        {token && <div className="text-fg-secondary">{token}</div>}
+                        {sub && <div className="text-fg-muted text-[10px]">{sub}</div>}
+                      </Td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </ExampleSection>
 
       {/* Visual preview — all sizes × all modes */}
-      <ExampleSection title="預覽 — Size × Mode">
-        <div className="overflow-x-auto">
+      <ExampleSection title="各尺寸的四種模式">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="各尺寸的四種模式對照表">
           <table className="border-collapse">
             <thead><tr>
-              <Th>Size</Th>
+              <Th>尺寸</Th>
               {MODES.map((m) => <Th key={m}>{m}</Th>)}
               <Th>edit + startIcon + endAction</Th>
             </tr></thead>
@@ -595,108 +534,34 @@ export const SizeMatrix = {
 
 export const StateBehavior = {
   name: '狀態行為',
-  render: () => {
-    const [showPwd, setShowPwd] = useState(false)
-    const [query, setQuery] = useState('Bluetooth')
-
-    return (
-      <ExampleStack>
-        <ExampleSection title="狀態行為" description="Focus、error、disabled 的視覺變化與互動規則。" />
-
-        {/* Focus behavior */}
-        <ExampleSection title="Focus — border-primary（1px），無外框（readonly 同樣是 1px 邊框轉主色，WCAG 2.4.7）">
-          <div className="flex flex-col gap-2 max-w-sm">
-            <span className="text-[11px] text-fg-muted">文字輸入永遠 focus-visible（瀏覽器規範），click 和 Tab 觸發相同效果。點擊下方 input 或用 Tab 切換觀察。</span>
-            <Input placeholder="輸入專案名稱" aria-label="專案名稱" />
-            <Input placeholder="輸入專案代號,例:ACME-2026" aria-label="專案代號" />
-          </div>
-        </ExampleSection>
-
-        {/* Error behavior */}
-        <ExampleSection title="Error — 正交於 mode，只在 edit 模式生效">
-          <div className="flex flex-col gap-3 max-w-sm">
-            <div>
-              <span className="text-[11px] text-fg-muted block mb-1">border-error，hover 時 border-error-hover</span>
-              {/* 錯誤訊息走 Field + FieldError(稽核 M087;不手刻紅字) */}
-              <Field invalid>
-                <Input defaultValue="invalid-email@" aria-label="Email（錯誤狀態）" />
-                <FieldError>請輸入有效的 email 地址</FieldError>
-              </Field>
-            </div>
-            <div>
-              <span className="text-[11px] text-fg-muted block mb-1">focus 時 border-error（不切回 primary）</span>
-              <Input error defaultValue="bad-url" startIcon={Globe} aria-label="網址（錯誤焦點狀態）" />
-            </div>
-          </div>
-        </ExampleSection>
-
-        {/* startIcon pointer-events (non-intercepting) */}
-        <ExampleSection title="startIcon 不攔截點擊 — pointer-events-none">
-          <div className="flex flex-col gap-2 max-w-sm">
-            <span className="text-[11px] text-fg-muted">startIcon（SVG）帶 pointer-events-none，不攔截點擊、不擋文字選取（不成為死區）。注意：點 icon 區域不會 focus input（icon 與 input 為 sibling，無 click-to-focus）。endAction 是互動元素，有自己的點擊行為。</span>
-            <Input
-              startIcon={Search}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="搜尋商品"
-              endAction={query ? { icon: X, label: '清除搜尋', onClick: () => setQuery('') } : undefined}
-            />
-          </div>
-        </ExampleSection>
-
-        {/* endAction conditional rendering */}
-        <ExampleSection title="endAction — 條件渲染，消失不佔位">
-          <div className="flex flex-col gap-3 max-w-sm">
-            <div>
-              <span className="text-[11px] text-fg-muted block mb-1">密碼切換 — icon 隨狀態變化</span>
-              <Input
-                type={showPwd ? 'text' : 'password'}
-                defaultValue="my-secret-123"
-                aria-label="密碼"
-                endAction={{
-                  icon: showPwd ? EyeOff : Eye,
-                  label: showPwd ? '隱藏密碼' : '顯示密碼',
-                  onClick: () => setShowPwd(!showPwd),
-                }}
-              />
-            </div>
-          </div>
-        </ExampleSection>
-
-        {/* Disabled behavior */}
-        <ExampleSection title="Disabled — endAction 不渲染，停用原因由外部承擔">
-          <div className="flex flex-col gap-3 max-w-sm">
-            <div className="flex items-center gap-3">
-              <ClearableInput mode="edit" startIcon={Mail} defaultValue="alice@example.com" aria-label="Email（可編輯）" width={224} />
-              <span className="text-fg-muted text-caption">→</span>
-              <ClearableInput mode="disabled" startIcon={Mail} defaultValue="alice@example.com" aria-label="Email（停用）" width={224} />
-            </div>
-            <span className="text-[11px] text-fg-muted">左：edit（有 endAction）→ 右：disabled（endAction 消失，icon 變 fg-disabled）</span>
-          </div>
-        </ExampleSection>
-      </ExampleStack>
-    )
-  },
+  render: () => (
+    <ExampleStack className="max-w-sm">
+      <ExampleSection title="點擊與聚焦" description="點前置圖示、內距或邊框都會聚焦輸入區，邊框轉為主色。">
+        <ClearableInput startIcon={Mail} defaultValue="alice@example.com" aria-label="電子郵件" />
+      </ExampleSection>
+      <ExampleSection title="錯誤時聚焦" description="還沒聚焦時，滑鼠移過會顯示 border-error-hover。聚焦後維持 border-error。">
+        <Field invalid>
+          <Input defaultValue="lin@" aria-label="Email（錯誤狀態）" />
+          <FieldError>請在 @ 後填入完整網域，例如 lin@example.com</FieldError>
+        </Field>
+      </ExampleSection>
+      <ExampleSection title="停用後隱藏尾端操作" description="前置圖示與值一起變淡，清除按鈕不顯示。">
+        <ClearableInput mode="disabled" startIcon={Mail} defaultValue="alice@example.com" aria-label="電子郵件（停用）" />
+      </ExampleSection>
+      <ExampleSection title="允許超過字數上限" description="繼續輸入到第 9 個字，觀察計數顏色。離開欄位後會顯示超出的字數。">
+        <Input defaultValue="春季優惠活動" aria-label="活動名稱" maxLength={8} allowOverLimit showCount />
+      </ExampleSection>
+    </ExampleStack>
+  ),
 }
 
-// ── Accessibility ─────────────────────────────────────────────────────────
-// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p><b>ARIA / Pattern</b>:採用原生  &lt;input&gt;  元素,自帶基本無障礙。Label 關聯走原生  &lt;label htmlFor={'{'}fieldCtx.id{'}'}&gt;  配 input  id (FieldLabel 提供,非 aria-labelledby)。Input 自身在  &lt;input&gt;  上設  aria-invalid (error 時)/  aria-required  /  aria-describedby (指向 FieldContext descriptionId)/  aria-errormessage (error 時指向 errorId)。</p>
-        <p><b>鍵盤行為</b>:</p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>Tab — 聚焦到欄位</li>
-          <li>字母鍵 — 輸入文字</li>
-          <li>一般文字編輯鍵(方向鍵 / Backspace / Delete / 全選)由瀏覽器原生提供</li>
-        </ul>
-        <p><b>聚焦樣式</b>:原生 input 的外框已被關閉(outline-none);聚焦時的視覺提示由外層 Field 容器的藍色邊框( focus-within 變 border-primary )提供。</p>
-        <p><b>驗證</b>:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA 對比 ≥ 4.5:1(文字)/ 3:1(UI)。</p>
-      </div>
-    </div>
+    <TutorialList>
+      <li>FieldLabel 透過 <code>htmlFor</code> 連結原生輸入框的 <code>id</code>。獨立使用時提供可辨識的名稱。</li>
+      <li><code>aria-required</code> 標示必填，<code>aria-describedby</code> 連結說明。驗證失敗時，<code>aria-invalid</code> 和 <code>aria-errormessage</code> 指出錯誤與訊息。</li>
+      <li>按 Tab 移入欄位，選取、刪除與方向鍵沿用瀏覽器的文字編輯操作。有值的唯讀欄位可聚焦並複製文字。</li>
+    </TutorialList>
   ),
 }

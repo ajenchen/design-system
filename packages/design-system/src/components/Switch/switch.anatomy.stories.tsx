@@ -150,6 +150,8 @@ export const StateBehavior: Story = {
           </table>
         </div>
         <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
+          <Switch defaultChecked label="訂單狀態通知" />
+          <Switch label="到貨提醒" />
           <Switch readOnly defaultChecked label="登入提醒" />
           <Switch readOnly label="行銷通知" />
           <Switch disabled defaultChecked label="安全性通知" />
