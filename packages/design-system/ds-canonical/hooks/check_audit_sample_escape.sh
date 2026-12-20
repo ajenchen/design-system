@@ -113,7 +113,7 @@ allow_exit() {
 # 放行:同一行寫了「全文」(例「規格 = --brief 全文;這包負責第 3 列」)。抓不到(README 第 11 條「靠人」照實寫):SendMessage 續派(不經本 hook)、
 # 第幾列寫在別一行、用「只看 source[6]」之類不寫列號的縮法、改寫成摘要不提 --brief;交接檔不在 tmp/ 底下、不是 .md、路徑含空白、
 # 超過 8 份或超過每份前 256KB 的部分、合計大到超過系統參數上限(macOS 約 1MB,jq 讀不進 → 放行)。
-# 路徑之間用空白、引號、括號或「、,,;;::。」任一個隔開都讀得到(hook 測試 BR9–BR13)。沒有逐行豁免標記:補上「全文」兩字就是正確寫法。
+# 路徑之間用空白、引號、括號或「、,,;;::。」任一個隔開,或用「和」「與」緊貼相連(BL-502 NR1)都讀得到(hook 測試 BR9–BR16)。沒有逐行豁免標記:補上「全文」兩字就是正確寫法。
 if [ "${EVENT:-}" != "PostToolUse" ]; then
   BRIEF_TEXT="$PROMPT"
   BRIEF_CWD=$(jq -r '.cwd // empty' <<<"$INPUT" 2>/dev/null)
@@ -122,15 +122,35 @@ if [ "${EVENT:-}" != "PostToolUse" ]; then
   # 路徑前面緊貼別的字(「先讀tmp/a.md」「'tmp/a.md」「讀/Users/…」)時,讀不到再退一步:從第一個 tmp/ 起算(相對 cwd),或從第一個 / 起算(絕對路徑)。
   BRIEF_REF_JQ='((.tool_input.prompt // "") + "\n" + (.tool_input.script // "")) | [scan("[^\\s`\"()（）,，;；:：、。「」『』【】《》<>|]*tmp/[^\\s`\"()（）,，;；:：、。「」『』【】《》<>|]*?\\.md")] | unique | .[:8][]'
   BRIEF_REFS=$(jq -r "$BRIEF_REF_JQ" <<<"$INPUT" 2>/dev/null)
-  while IFS= read -r BRIEF_REF; do
-    [ -n "$BRIEF_REF" ] || continue
-    for BRIEF_PATH in "$BRIEF_REF" "/${BRIEF_REF#*/}" "tmp/${BRIEF_REF#*tmp/}"; do
-      case "$BRIEF_PATH" in /*) ;; *) BRIEF_PATH="${BRIEF_CWD:-.}/$BRIEF_PATH" ;; esac
-      if [ -f "$BRIEF_PATH" ]; then
-        BRIEF_TEXT="${BRIEF_TEXT}"$'\n'"$(head -c 262144 "$BRIEF_PATH")"
-        break
+  # 兩份路徑用「和」「與」緊貼相連(「tmp/a.md和tmp/b.md」)時,上面整串擷取成一條不存在的路徑(BL-502 NR1,2026-12-14 再驗核對)。
+  # 不把「和」「與」放進分隔字:路徑本身含這兩個字時整條照舊先試;整條讀不到才在「和」「與」切開、每一段各試一次。
+  brief_read_ref() {
+    local ref="$1" path
+    for path in "$ref" "/${ref#*/}" "tmp/${ref#*tmp/}"; do
+      case "$path" in /*) ;; *) path="${BRIEF_CWD:-.}/$path" ;; esac
+      if [ -f "$path" ]; then
+        BRIEF_TEXT="${BRIEF_TEXT}"$'\n'"$(head -c 262144 "$path")"
+        return 0
       fi
     done
+    return 1
+  }
+  BRIEF_READ=0
+  while IFS= read -r BRIEF_REF; do
+    [ -n "$BRIEF_REF" ] || continue
+    [ "$BRIEF_READ" -lt 8 ] || break
+    if brief_read_ref "$BRIEF_REF"; then
+      BRIEF_READ=$((BRIEF_READ + 1))
+      continue
+    fi
+    case "$BRIEF_REF" in *和*|*與*) ;; *) continue ;; esac
+    while IFS= read -r BRIEF_PIECE; do
+      case "$BRIEF_PIECE" in *tmp/*.md) ;; *) continue ;; esac
+      [ "$BRIEF_READ" -lt 8 ] || break
+      brief_read_ref "$BRIEF_PIECE" && BRIEF_READ=$((BRIEF_READ + 1))
+    done <<<"$(printf '%s\n' "$BRIEF_REF" | sed -e 's/和/\
+/g' -e 's/與/\
+/g')"
   done <<<"$BRIEF_REFS"
   BRIEF_HITS=$(jq -rn --arg t "$BRIEF_TEXT" '$t | split("\n")[] | select(test("--brief") and test("第\\s*[0-9]+\\s*(?:(?:[–—~～\\-、,，]|到|至)\\s*[0-9]+\\s*)*列") and (test("全文") | not))')
   if [ -n "$BRIEF_HITS" ]; then

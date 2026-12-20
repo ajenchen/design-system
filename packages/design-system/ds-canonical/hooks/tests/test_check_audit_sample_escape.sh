@@ -258,6 +258,20 @@ br_cwd_hook "讀 tmp/notes/s1.md、tmp/notes/r6.md 照做"
 expect_pass_silent "BR12. 同一串「、」相連、r6 改成「全文」→ 放行(BR9 的另一面)"
 br_cwd_hook "讀 tmp/notes/s1.md,tmp/notes/r6.md 照做"
 expect_pass_silent "BR13. 同一串「,」相連、r6 改成「全文」→ 放行(BR10 的另一面)"
+# BR14-BR16(BL-502 NR1,2026-12-14 再驗核對):兩份路徑用「和」「與」緊貼相連 —— 舊版整串當成一條路徑、兩份都讀不到
+printf '# 派工單\n\n%s\n' "$ANCHOR_LINE" >"$BUDGET_TMP/tmp/notes/r6.md"
+br_cwd_hook "讀 tmp/notes/s1.md和tmp/notes/r6.md 照做"
+expect_block "BR14. 兩份路徑以「和」緊貼相連、第二份是錨例 → block" "派工單只准引 --brief 全文"
+br_cwd_hook "讀 tmp/notes/s1.md與tmp/notes/r6.md 照做"
+expect_block "BR15. 兩份路徑以「與」緊貼相連、第二份是錨例 → block" "派工單只准引 --brief 全文"
+printf '# 派工單\n\n2. 規格基準：在 ds163 跑 `node scripts/generators/backlog.mjs --brief BL-011` 的全文;這包負責第 20–21 列。\n' >"$BUDGET_TMP/tmp/notes/r6.md"
+br_cwd_hook "讀 tmp/notes/s1.md和tmp/notes/r6.md 照做"
+expect_pass_silent "BR16. 同一串「和」相連、r6 改成「全文」→ 放行(BR14 的另一面)"
+# 路徑本身含「和」:整條先試、讀得到就不切
+mkdir -p "$BUDGET_TMP/tmp/notes/和解"
+printf '# 派工單\n\n%s\n' "$ANCHOR_LINE" >"$BUDGET_TMP/tmp/notes/和解/r7.md"
+br_cwd_hook "讀 tmp/notes/和解/r7.md 照做"
+expect_block "BR16b. 路徑本身含「和」(資料夾名)→ 整條先試、讀得到 → block" "派工單只准引 --brief 全文"
 
 # ── 派工 effort 要等於 user 說的算力檔(BL-571)──
 # 對照表只住 packages/governance/canonical/providers.json <provider>.runtime.effortLabels;下面的複本(EF6–EF9)證明 hook 讀的是正本、不是自己帶的清單。
