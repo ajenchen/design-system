@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "branch": "pkg/b168",
+  "update_baseline": true,
+  "reference_ref": "6824384a10c07ee8ba7364ea334970d4913a1243",
+  "reason": "BL-751:分頁列「完整形態」基準圖 pagination-full-bar.png 改成每頁筆數選單依內容寬的修後版(user 2026-12-20 原話登記在 BL-751 source[0]);參考點 = 合回 bl751 前的整合分支,歸因區間只含 BL-751",
+  "requestedAt": "2026-12-20T16:10:31+08:00"
+}

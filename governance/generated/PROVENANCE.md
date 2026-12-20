@@ -194,7 +194,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-audit-coverage-metadata | `generated/governance/audit-coverage-matrix.json` | `sha256:55a769a0e6b60662e8e8065c92ef618cfb46b1eef1cc01d8011d0b7c9ce2ea84` |
 | governance-authority-setup-cli | `scripts/gates/static/setup-authority-governance.mjs` | `sha256:a0f9cf362ff12bf4b0f1ccda99ce98d642a82033ff5f4bf5458e306c064fe05a` |
 | governance-authority-setup-tests | `infra/governance/test/authority-setup.test.mjs` | `sha256:e9a7a2abe1a33cf910f74861897d85358a81c3a88af0eb9bbea97e33c60e1be8` |
-| governance-baseline-authority | `infra/governance/baseline/` | `sha256:c4539dd6b5efda2683767f60c9390069aca74af4788b20d02756a8fe0781f302` |
+| governance-baseline-authority | `infra/governance/baseline/` | `sha256:15d50c20f95a2b3d83b68e76a4ffefc2539a2ff291d2ebd61ac959a5f49add3e` |
 | governance-build-graph-definition | `scripts/data/governance-build-graph.json` | `sha256:04958a809b24816b6285f599dcbd12cfc5469c4dee9d2b1940f54957af115b33` |
 | governance-build-graph-runner | `scripts/gates/static/governance-build-graph.mjs` | `sha256:382ddc164217e9062a31a8fa0b114358fa316f6c6a77649527097b82b4f1553d` |
 | governance-build-graph-schema | `scripts/schemas/governance-build-graph.schema.json` | `sha256:3c48bf6cdeaa28dbdebc1d1c9e85093f5263e863b9a83deb07d16f1d75136598` |
@@ -307,7 +307,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-neutral-benchmark-policy | `governance/benchmarks` | `sha256:62fb2134c963c90c092d23479d043bfa16a8bf29203be138b43b6972ff95ad6a` |
 | provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:7e0444dba1561db617710cea5236d313410035a2e40fd11eb1efab144acc5261` |
 | provider-neutral-memory | `governance/memory` | `sha256:bbcd559ce0c2edfbb95e860b556fac06dc7b81edce2419115cfb8616e3230dd0` |
-| provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:8dab0ed132934a974609decfcb52117b2ee349054cc6043139433f04b61eb245` |
+| provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:967e34495d53483e757f342d86fed1f43a565b4ee4a324785c0975f8faa42b76` |
 | provider-neutral-planning-ledger | `governance/planning` | `sha256:17dfd945a846440d56e64fe52cffa996e3da7dbe6f25eaa543c9514f9d2b0882` |
 | provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:c92e59586dcc424f7f3fcee4c6b7191a0aa90b3bb24af757153f613fcdcbede7` |
 | provider-neutral-residue-guard-tests | `scripts/tests/gates/static/test-check-provider-neutral-ssot-residue.mjs` | `sha256:360f4155127637a3455d13f924a7bf19b7e1f237ba59f252d1d6f62f9946d882` |

@@ -37974,6 +37974,1070 @@
           ]
         }
       }
+    },
+    {
+      "id": "168-mpalign",
+      "at": "2026-12-20T08:11:04.176Z",
+      "version": "0.1.0-beta.168",
+      "head": "e203c5f51de4cc1cba888002ab562d192775ffdc",
+      "covers": [
+        "64c1e9bcd0bf5e7802cf39cbdf97035dbec300cb",
+        "3ede4434de21646c3be88b0ef715df6a7c000928",
+        "9e68cd73aa376478c629707be1bce67553dfabda",
+        "928856e3102765dff8cb91e1626846ac4c836a0c",
+        "6c1cdd9097cc1fac30539481ca8001d77405b7b4",
+        "794789340a4e8e221acdd59abefb5aeb4a895fbc",
+        "0e1cf74c5883c63d72ba298e30610055544a6aa0",
+        "75296dcf18b5e84527be0ea8405e789ba65629c2",
+        "8345b22130afaa06bd2aa48a37c5ecd9c282b8bd",
+        "cbc4d807ce50d18f477f98f69906c1f32b82880b",
+        "95a5e2033781f1fda89e6e917516dc57679bec14",
+        "74d5e69ed9a58586efabef821921e0a39371f542",
+        "0da2d8749a7fbe57e48ccf6069631c3e52437106",
+        "6b3d420a283256b22c96b13fccfa482623afefcb",
+        "9aca4687774a6e6e52f7c46907902761d170b9f8",
+        "2693a76be02a0d07f116ce0fa7d5d4565bfccafe",
+        "862c1468108ecfbc911fd16d431e58d09621b948",
+        "7eebd64ad871b55670e60c5e7e0e22ef8fe79ef4",
+        "a9efb8c57095e23641f78a505baf7f97ee76dbf8",
+        "787059d55500cd54fbbb50133bc099568a2c6254",
+        "947c2d27cf57f961fad41af732aa34d40ab49f1a",
+        "8f36ac526ee25d7cc60779421e6c7ee8c0f8ab87",
+        "cac94df6e331941f238847f8741a40eafd66c749",
+        "dd183f138261f22f95ec6f52c42afd9482127195",
+        "77937f6a8d7680c0bf5c3152e108bb79b60335f9",
+        "ed89473856521461f4540ac2d906b69aceb1b30f",
+        "dc1251db4dd4bbf0a1b79646dc4e75751245d4f8",
+        "5a612e018e9e09e36a487981609aa618ade861fc",
+        "e6d38adaa261d470ac32688c36b989bddc78ffa0",
+        "1dcccb0d0e93067e92a75147a4cb498280a86eef",
+        "a319bf274c34534c6df7b53860f2b6971997bf1f",
+        "e25f80abdcfc7a7d8c0b8900d80f5ca7f50784f5",
+        "bb4371e9684fbd27f45f2cd3f22a0ac3594ec1e8",
+        "2e03f9935ff21eb797ed2ed8776e2ea237fd7e85",
+        "cc5a3274034f622b11dda76a2a419d24e0c1af67",
+        "18e4a001e89d86b9ac62764039581c8be7b55db6",
+        "3436d596ebe653372ba3b12188be1c8e21a202fc",
+        "a3fa073080df06ec6181edbc31221e0012c0733e",
+        "20423910470dbda30bafbf067ceeb6716324c80f",
+        "2592c9e575c7e03a20ff84f07aa09ff82c4ac372",
+        "65a8d437f781c3e241b733325a1e61ca4cbdfb9b",
+        "6b6884f69774988d01a0c3bf25d8013b72503d9c",
+        "73209b49752f1161c44d2a48fcca8fa09df77035",
+        "c3983cc3945710f9a404b61b056a153510d12dd0",
+        "50c302303c42a0945e098a9087b75c0af487c956",
+        "2c0e2985e16305bde1e64573f1e75c5edbe5c979",
+        "92fb022d65ded8cf87b6bd00ab9935965d620bec",
+        "03f7fdd7e7828621fe8f1bd6ca4bc4a415a459c1",
+        "9e8f8ec88a6d6247b4e7ba627a9dc61f86994fb6",
+        "1761054e1255bad1f41246d6c409b155f9d5969d",
+        "4642b58dd872cea2e51eeda49f7392d3db40d1ce",
+        "ab48e5e6f9cb3290ba51e35c5c9c02acd0322a9d",
+        "fedf1f00c24d0186db08e824c90f3b51f67a6b53",
+        "9ed54b2977cc1db11589a0cc20a5bb748b46486b",
+        "5adf4b62553ae44c3953c35988e266e04318eab7",
+        "a77cb6f0a187a5bd1883590fa4b9be3f0431b1e6",
+        "eafe7b307d02cda8864dc52daefd1d0059120b89",
+        "cae68d148dae3cd970b722824867b9c7ca9e5618",
+        "225845b50a6f597448e7253ee9166b05e5d893b7",
+        "663bd61a3bb24862f69605d62f235dde98157aa0",
+        "9e2305a7683163358dfd012f1eef7b57985df203"
+      ],
+      "coversByTrailer": [
+        {
+          "sha": "cae68d148dae3cd970b722824867b9c7ca9e5618",
+          "packages": [
+            "writers"
+          ]
+        },
+        {
+          "sha": "225845b50a6f597448e7253ee9166b05e5d893b7",
+          "packages": [
+            "premise",
+            "page"
+          ]
+        },
+        {
+          "sha": "663bd61a3bb24862f69605d62f235dde98157aa0",
+          "packages": [
+            "coord-rj"
+          ]
+        },
+        {
+          "sha": "9e2305a7683163358dfd012f1eef7b57985df203",
+          "packages": [
+            "coord-close9"
+          ]
+        }
+      ],
+      "packages": [
+        {
+          "name": "align",
+          "agents": [
+            "a26a9b5d81ee8279b",
+            "a4c9e71c788dd3824"
+          ],
+          "tokens": {
+            "input": 444,
+            "output": 214759,
+            "cacheRead": 58040010,
+            "cacheWrite": 1315332,
+            "total": 59570545,
+            "fresh": 1530535
+          },
+          "wallMinutes": 102.35,
+          "roles": {
+            "implement": 1,
+            "review": 1
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 1189069,
+              "total": 41235101,
+              "models": [
+                "claude-opus-5-5"
+              ]
+            },
+            "review": {
+              "fresh": 341466,
+              "total": 18335444,
+              "models": [
+                "claude-opus-5-5"
+              ]
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 0,
+            "readOnly": 1530535
+          },
+          "backlog": [
+            "BL-609",
+            "BL-620",
+            "BL-642",
+            "BL-647"
+          ],
+          "models": [
+            "claude-opus-5-5"
+          ],
+          "stops": {},
+          "preToolStops": {
+            "check_bash_command_shape": {
+              "blocks": 2,
+              "retried": 1,
+              "switched": 0,
+              "acted": 1,
+              "rewordOnly": 0,
+              "noReply": 0,
+              "fresh": 4218
+            }
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": 1200000,
+            "metric": "total",
+            "wallMinutes": 180,
+            "governanceSharePercent": 15,
+            "from": "draft"
+          },
+          "over": [
+            "tokens"
+          ],
+          "unmeasured": [],
+          "requiredFixes": 3
+        },
+        {
+          "name": "fable-scope",
+          "agents": [
+            "a0b79af20de67bcba",
+            "a0f56291ef66b45ae"
+          ],
+          "tokens": {
+            "input": 790,
+            "output": 314154,
+            "cacheRead": 102085951,
+            "cacheWrite": 1746605,
+            "total": 104147500,
+            "fresh": 2061549
+          },
+          "wallMinutes": 127.22,
+          "roles": {
+            "implement": 1,
+            "review": 1
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 884559,
+              "total": 63433326,
+              "models": [
+                "claude-opus-5-5"
+              ]
+            },
+            "review": {
+              "fresh": 1176990,
+              "total": 40714174,
+              "models": [
+                "claude-opus-5-5"
+              ]
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 2061549,
+            "readOnly": 0
+          },
+          "backlog": [
+            "BL-753"
+          ],
+          "models": [
+            "claude-opus-5-5"
+          ],
+          "stops": {},
+          "preToolStops": {
+            "check_bash_command_shape": {
+              "blocks": 1,
+              "retried": 0,
+              "switched": 0,
+              "acted": 1,
+              "rewordOnly": 0,
+              "noReply": 0,
+              "fresh": 2524
+            }
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": 1050000,
+            "metric": "fresh",
+            "wallMinutes": 150,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [
+            "tokens"
+          ],
+          "unmeasured": [],
+          "requiredFixes": 8
+        },
+        {
+          "name": "tblb",
+          "agents": [
+            "a89440ca007958361",
+            "a8bbd36999616de13"
+          ],
+          "tokens": {
+            "input": 690,
+            "output": 420969,
+            "cacheRead": 84401513,
+            "cacheWrite": 2591989,
+            "total": 87415161,
+            "fresh": 3013648
+          },
+          "wallMinutes": 117.68,
+          "roles": {
+            "implement": 0,
+            "review": 2
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 0,
+              "total": 0,
+              "models": []
+            },
+            "review": {
+              "fresh": 3013648,
+              "total": 87415161,
+              "models": [
+                "claude-fable-5-2",
+                "claude-opus-5-5"
+              ]
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 3013648,
+            "readOnly": 0
+          },
+          "backlog": [
+            "BL-264",
+            "BL-731"
+          ],
+          "models": [
+            "claude-fable-5-2",
+            "claude-opus-5-5"
+          ],
+          "stops": {},
+          "preToolStops": {
+            "check_bash_command_shape": {
+              "blocks": 1,
+              "retried": 1,
+              "switched": 0,
+              "acted": 0,
+              "rewordOnly": 0,
+              "noReply": 0,
+              "fresh": 1253
+            }
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 4000000,
+            "metric": "fresh",
+            "wallMinutes": 600,
+            "governanceSharePercent": 30,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [],
+          "requiredFixes": 4
+        },
+        {
+          "name": "coord-mpalign",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 0,
+            "tokens": 400000,
+            "metric": "total",
+            "wallMinutes": 90,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "coord-mpalign2",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 0,
+            "tokens": 50000,
+            "metric": "total",
+            "wallMinutes": 15,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "writers",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 2,
+            "tokens": 4000000,
+            "metric": "fresh",
+            "wallMinutes": 300,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 2
+        },
+        {
+          "name": "premise",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 2,
+            "tokens": 800000,
+            "metric": "fresh",
+            "wallMinutes": 120,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 1
+        },
+        {
+          "name": "page",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 2,
+            "tokens": 800000,
+            "metric": "fresh",
+            "wallMinutes": 120,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 1
+        },
+        {
+          "name": "coord-rj",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 400000,
+            "metric": "total",
+            "wallMinutes": 45,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "coord-close9",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 450000,
+            "metric": "total",
+            "wallMinutes": 75,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 508,
+          "output": 233827,
+          "cacheRead": 65065344,
+          "cacheWrite": 806836,
+          "total": 66106515,
+          "fresh": 1041171
+        },
+        "since": "2026-12-20T01:54:19Z",
+        "until": "2026-12-20T04:07:51Z",
+        "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "stops": {
+          "r2": {
+            "blocks": 2,
+            "amended": 0,
+            "acted": 1,
+            "rewordOnly": 1,
+            "noReply": 0,
+            "fresh": 43528
+          },
+          "M13": {
+            "blocks": 1,
+            "amended": 0,
+            "acted": 1,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 11014
+          },
+          "M6": {
+            "blocks": 2,
+            "amended": 0,
+            "acted": 2,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 647927
+          }
+        },
+        "preToolStops": {
+          "check_audit_sample_escape": {
+            "blocks": 1,
+            "retried": 0,
+            "switched": 0,
+            "acted": 1,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 6914
+          }
+        }
+      },
+      "coordinatorAgents": [
+        "a239d82a863b00b2e"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 2112,
+        "toolCalls": 2159,
+        "contextTokens": 550215260,
+        "over300kTokens": 22884433,
+        "subagentContextTokens": 484342572,
+        "fixedLoad": {
+          "at": "2026-12-20T04:01:13.638Z",
+          "files": [
+            "~/Library/CloudStorage/GoogleDrive-<信箱>/我的雲端硬碟/my-project/CLAUDE.md",
+            "~/Library/CloudStorage/GoogleDrive-<信箱>/我的雲端硬碟/my-project/AGENTS.md",
+            "~/Library/CloudStorage/GoogleDrive-<信箱>/我的雲端硬碟/my-project/.claude/rules/work-process.md",
+            "~/Library/CloudStorage/GoogleDrive-<信箱>/我的雲端硬碟/my-project/.claude/rules/meta-patterns.md",
+            "~/.claude/projects/<專案>/memory/MEMORY.md"
+          ],
+          "instructionsChars": 61907,
+          "instructionsCjk": 14196,
+          "skillListingChars": 28849,
+          "skillListingCjk": 484,
+          "estTokens": 56519
+        },
+        "hookContext": {
+          "count": 35,
+          "chars": 11631
+        },
+        "hookLatency": {
+          "calls": 13,
+          "p50Ms": 465,
+          "p90Ms": 712,
+          "byEvent": {
+            "PreToolUse": {
+              "calls": 13,
+              "p50Ms": 465,
+              "p90Ms": 712
+            }
+          }
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": [
+            "50579184578"
+          ],
+          "wallMinutes": 31.35,
+          "machineMinutes": 910.02,
+          "jobs": {
+            "build-browser-artifact": 1.85,
+            "container-closed-git": 1.87,
+            "governance-control-plane": 4.85,
+            "hooks-ci-replay": 17.33,
+            "hooks-linux": 16.83,
+            "pack-release-candidate": 3.03,
+            "verify-authority-candidate": 1.03,
+            "verify-browser-a11y": 21.38,
+            "verify-browser-agent": 20.75,
+            "verify-browser-calendar-month": 42.5,
+            "verify-browser-control-groups": 20.3,
+            "verify-browser-cursor": 9.13,
+            "verify-browser-datatable": 24.18,
+            "verify-browser-datatable-baseline": 52.45,
+            "verify-browser-datatable-dpr2": 5.63,
+            "verify-browser-datatable-handles": 25.68,
+            "verify-browser-datatable-perception": 14.27,
+            "verify-browser-datatable-pinned": 12.03,
+            "verify-browser-datepicker-range-underline": 15.13,
+            "verify-browser-doc-headings": 18.83,
+            "verify-browser-escape-focus-control": 89.92,
+            "verify-browser-field-dialog-steps": 22.05,
+            "verify-browser-field-edges": 11.52,
+            "verify-browser-film": 11.62,
+            "verify-browser-focus-inputs": 25.3,
+            "verify-browser-footer-gutter": 11.33,
+            "verify-browser-horizontal-overflow": 5.65,
+            "verify-browser-interaction": 20.77,
+            "verify-browser-layout": 33.28,
+            "verify-browser-layout-edges": 41.97,
+            "verify-browser-nested-dismiss": 71.15,
+            "verify-browser-overlay": 21.93,
+            "verify-browser-overlay-rows": 16.2,
+            "verify-browser-overlay-rows-control": 7.47,
+            "verify-browser-range-latest": 10.67,
+            "verify-browser-searchable-fields": 41.3,
+            "verify-browser-searchable-menu-focus": 13.45,
+            "verify-browser-select-all": 12.27,
+            "verify-browser-sidebar-keyboard": 16.78,
+            "verify-browser-sweeps": 26.4,
+            "verify-browser-tree-navigation": 11.67,
+            "verify-fresh-consumer": 13.18,
+            "verify-nightly-harness-for-changes": 37.12,
+            "verify-static": 6.43
+          },
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "runIds": [
+            "50393262551"
+          ],
+          "wallMinutes": 20.85,
+          "machineMinutes": 121.23,
+          "jobs": {
+            "build-browser-artifact": 2.2,
+            "container-closed-git": 1.78,
+            "governance-control-plane": 5.58,
+            "hooks-ci-replay": 16.72,
+            "hooks-linux": 15.85,
+            "pack-release-candidate": 4.07,
+            "verify-authority-candidate": 1.47,
+            "verify-browser-datatable-handles": 28.67,
+            "verify-fresh-consumer": 13.9,
+            "verify-nightly-harness-for-changes": 12.58,
+            "verify-static": 16.97
+          },
+          "from": "168-mp55"
+        },
+        "delta": {
+          "sameJobs": 11,
+          "sameJobsBefore": 119.79,
+          "sameJobsAfter": 129.2,
+          "sameJobsDelta": 9.41,
+          "onlyBefore": [],
+          "onlyAfter": [
+            "verify-browser-a11y",
+            "verify-browser-agent",
+            "verify-browser-calendar-month",
+            "verify-browser-control-groups",
+            "verify-browser-cursor",
+            "verify-browser-datatable",
+            "verify-browser-datatable-baseline",
+            "verify-browser-datatable-dpr2",
+            "verify-browser-datatable-perception",
+            "verify-browser-datatable-pinned",
+            "verify-browser-datepicker-range-underline",
+            "verify-browser-doc-headings",
+            "verify-browser-escape-focus-control",
+            "verify-browser-field-dialog-steps",
+            "verify-browser-field-edges",
+            "verify-browser-film",
+            "verify-browser-focus-inputs",
+            "verify-browser-footer-gutter",
+            "verify-browser-horizontal-overflow",
+            "verify-browser-interaction",
+            "verify-browser-layout",
+            "verify-browser-layout-edges",
+            "verify-browser-nested-dismiss",
+            "verify-browser-overlay",
+            "verify-browser-overlay-rows",
+            "verify-browser-overlay-rows-control",
+            "verify-browser-range-latest",
+            "verify-browser-searchable-fields",
+            "verify-browser-searchable-menu-focus",
+            "verify-browser-select-all",
+            "verify-browser-sidebar-keyboard",
+            "verify-browser-sweeps",
+            "verify-browser-tree-navigation"
+          ],
+          "wallMinutes": 10.5,
+          "jobs": [
+            {
+              "key": "verify-nightly-harness-for-changes",
+              "before": 12.58,
+              "after": 37.12,
+              "delta": 24.54
+            },
+            {
+              "key": "verify-static",
+              "before": 16.97,
+              "after": 6.43,
+              "delta": -10.54
+            },
+            {
+              "key": "verify-browser-datatable-handles",
+              "before": 28.67,
+              "after": 25.68,
+              "delta": -2.99
+            },
+            {
+              "key": "pack-release-candidate",
+              "before": 4.07,
+              "after": 3.03,
+              "delta": -1.04
+            },
+            {
+              "key": "hooks-linux",
+              "before": 15.85,
+              "after": 16.83,
+              "delta": 0.98
+            },
+            {
+              "key": "governance-control-plane",
+              "before": 5.58,
+              "after": 4.85,
+              "delta": -0.73
+            },
+            {
+              "key": "verify-fresh-consumer",
+              "before": 13.9,
+              "after": 13.18,
+              "delta": -0.72
+            },
+            {
+              "key": "hooks-ci-replay",
+              "before": 16.72,
+              "after": 17.33,
+              "delta": 0.61
+            },
+            {
+              "key": "verify-authority-candidate",
+              "before": 1.47,
+              "after": 1.03,
+              "delta": -0.44
+            },
+            {
+              "key": "build-browser-artifact",
+              "before": 2.2,
+              "after": 1.85,
+              "delta": -0.35
+            },
+            {
+              "key": "container-closed-git",
+              "before": 1.78,
+              "after": 1.87,
+              "delta": 0.09
+            },
+            {
+              "key": "verify-browser-a11y",
+              "before": null,
+              "after": 21.38,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-agent",
+              "before": null,
+              "after": 20.75,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-calendar-month",
+              "before": null,
+              "after": 42.5,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-control-groups",
+              "before": null,
+              "after": 20.3,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-cursor",
+              "before": null,
+              "after": 9.13,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-datatable",
+              "before": null,
+              "after": 24.18,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-datatable-baseline",
+              "before": null,
+              "after": 52.45,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-datatable-dpr2",
+              "before": null,
+              "after": 5.63,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-datatable-perception",
+              "before": null,
+              "after": 14.27,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-datatable-pinned",
+              "before": null,
+              "after": 12.03,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-datepicker-range-underline",
+              "before": null,
+              "after": 15.13,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-doc-headings",
+              "before": null,
+              "after": 18.83,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-escape-focus-control",
+              "before": null,
+              "after": 89.92,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-field-dialog-steps",
+              "before": null,
+              "after": 22.05,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-field-edges",
+              "before": null,
+              "after": 11.52,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-film",
+              "before": null,
+              "after": 11.62,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-focus-inputs",
+              "before": null,
+              "after": 25.3,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-footer-gutter",
+              "before": null,
+              "after": 11.33,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-horizontal-overflow",
+              "before": null,
+              "after": 5.65,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-interaction",
+              "before": null,
+              "after": 20.77,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-layout",
+              "before": null,
+              "after": 33.28,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-layout-edges",
+              "before": null,
+              "after": 41.97,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-nested-dismiss",
+              "before": null,
+              "after": 71.15,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-overlay",
+              "before": null,
+              "after": 21.93,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-overlay-rows",
+              "before": null,
+              "after": 16.2,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-overlay-rows-control",
+              "before": null,
+              "after": 7.47,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-range-latest",
+              "before": null,
+              "after": 10.67,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-searchable-fields",
+              "before": null,
+              "after": 41.3,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-searchable-menu-focus",
+              "before": null,
+              "after": 13.45,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-select-all",
+              "before": null,
+              "after": 12.27,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-sidebar-keyboard",
+              "before": null,
+              "after": 16.78,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-sweeps",
+              "before": null,
+              "after": 26.4,
+              "delta": null
+            },
+            {
+              "key": "verify-browser-tree-navigation",
+              "before": null,
+              "after": 11.67,
+              "delta": null
+            }
+          ]
+        },
+        "local": null,
+        "unmeasured": []
+      },
+      "ci": {
+        "runId": "50579184578",
+        "firstReadback": "failure",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "50579184578",
+              "sha": "e203c5f51de4cc1cba888002ab562d192775ffdc",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "e203c5f51de4cc1cba888002ab562d192775ffdc"
+          ],
+          "closed": true
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(3/6)",
+              "step": "Replay blocking hooks over the DS tree(BL-279)"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(0/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(1/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(2/3)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-browser-a11y",
+              "jobName": "Verify browser(a11y axe baseline gate) (0/2)",
+              "step": "Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)"
+            },
+            {
+              "job": "verify-browser-a11y",
+              "jobName": "Verify browser(a11y axe baseline gate) (1/2)",
+              "step": "Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)"
+            },
+            {
+              "job": "verify-browser-datatable-handles",
+              "jobName": "Verify browser(DataTable handles + dpr1 perception) (a)",
+              "step": "DataTable multi-sort + dpr1 perception gates (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Registered test scripts nothing was running"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
+      }
     }
   ],
   "alignments": [
@@ -38179,6 +39243,65 @@
             "overreach": 0
           },
           "at": "2026-12-20T00:28:25.084Z"
+        },
+        {
+          "pkg": "bl751",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 1,
+            "b": 3,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 5,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "bl751-state-compare.json",
+                "diffs": null,
+                "unexplained": null
+              }
+            ],
+            "reason": "1 份收據在合回這台讀不到(差異數量不到)"
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": 400000,
+            "metric": "fresh",
+            "wallMinutes": 60,
+            "governanceSharePercent": 30,
+            "source": "協調者派工單:「BL-751 約 400k token / 60 分」(代理數 = 實作者 1 + 之後派的規格核對者 1);派工單沒寫治理佔比,30% 是實作者開工前的估計(閘 P6、宣告、收據、草稿)"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "reports/bl751-review.md:沒寫「做多 N 處」"
+          },
+          "at": "2026-12-20T08:14:05.455Z"
         },
         {
           "pkg": "ci3",
@@ -38677,6 +39800,58 @@
             "reason": "沒有規格核對報告(manifest noReport:協調者補帳草稿,沒有非必修發現)"
           },
           "at": "2026-12-20T04:06:21.156Z"
+        },
+        {
+          "pkg": "coord-next",
+          "goals": {
+            "G1": "不適用",
+            "G2": "不適用",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 4,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 600000,
+            "metric": "total",
+            "wallMinutes": 120,
+            "governanceSharePercent": 100,
+            "source": "協調者派 mp-bl751 合回點執行者(1 代理、120 分、60 萬 token 上限,協調者派工單);原 BL-761 核對約 15 萬 / 25 分併入"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:協調者草稿:登記待辦(BL-NEW-1..5)、原話與證據;沒有規格核對報告,也沒有要記的非必修發現)"
+          },
+          "at": "2026-12-20T08:14:05.455Z"
         },
         {
           "pkg": "coord-pc",
