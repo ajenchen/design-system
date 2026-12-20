@@ -11,6 +11,7 @@ import { Switch } from '@/design-system/components/Switch/switch'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Field/設計規格',
@@ -22,10 +23,10 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
+    <ExampleStack>
       <div>
-        <H3>Anatomy</H3>
-        <Desc>Field 是表單欄位的佈局容器,由 4 個 slot 組成。Field 本身不擁有資料邏輯,只管 label/control/description/error 的空間關係 + 透過 context 把 mode/disabled/required/invalid/id 傳給子元件。</Desc>
+        <H3>欄位結構</H3>
+        <Desc>每欄有標籤和輸入區，可加上說明或錯誤訊息。Field 負責排列和傳遞狀態，輸入元件負責顯示與格式化值。</Desc>
         <div className="border border-border rounded-md p-6 max-w-xl bg-muted/20">
           <FieldGroup>
             <Field required>
@@ -40,43 +41,23 @@ export const Overview: Story = {
             </Field>
           </FieldGroup>
         </div>
-        <p className="text-footnote text-fg-muted mt-3">FieldLabel(必有)+ Control(必有)+ FieldDescription(選填)+ FieldError(consumer 傳 error 文字時渲染;children 有值即顯、固定 role=alert,非讀 Field.invalid 自動隱藏)</p>
       </div>
-
       <div>
-        <H3>子元件責任邊界</H3>
-        <Desc>Field 只管佈局與狀態傳遞——所有與資料相關的邏輯都在子元件(Field Controls)。</Desc>
+        <H3>Field 屬性</H3>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
-            <thead><tr><Th>責任</Th><Th>Field</Th><Th>Field Controls (Input / NumberInput / etc.)</Th></tr></thead>
-            <tbody>
-              <tr><Td>Layout(label/control/description/error 排版)</Td><Td>✓ 管</Td><Td>—</Td></tr>
-              <tr><Td>Context 傳遞(mode/disabled/required/invalid/id)</Td><Td>✓ 管</Td><Td>從 context 讀</Td></tr>
-              <tr><Td>資料格式化(千分位/貨幣/locale)</Td><Td>—</Td><Td>✓ 管</Td></tr>
-              <tr><Td>驗證邏輯</Td><Td>—</Td><Td>✓ 管(+ zod schema 於 form 層)</Td></tr>
-              <tr><Td>readonly 呈現</Td><Td>—</Td><Td>✓ 管</Td></tr>
-              <tr><Td>DataTable cell 顯示</Td><Td>—</Td><Td>✓ 管(mode="view" 渲染分支)</Td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div>
-        <H3>Field Props 速查</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
+            <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['orientation', "'vertical' | 'horizontal'", "'vertical'", 'label 位置:上方 / 左方'],
-                ['labelWidth', 'number | string', "'auto'", 'horizontal 模式 label 寬度(數字 = px;FieldGroup 用同名 labelWidth 統一整組)'],
-                ['required', 'boolean', 'false', '顯示 * 星號 + context.required'],
-                ['invalid', 'boolean', 'false', 'error 狀態 + context.invalid(觸發 aria-invalid)'],
-                ['disabled', 'boolean', 'false', 'context.disabled 傳給 control'],
-                ['size', "'sm' | 'md' | 'lg'", "'md'", 'context.size 傳給 input-class control(Input / NumberInput / Select);primitive 不讀'],
-                ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", 'context.mode 傳給 Field Controls'],
-                ['variant', "'default'", "'default'", "視覺外殼(公開型別僅 'default',2026-07-14 收窄;naked = @internal FieldVariantInternal):default 含 border+bg / naked = DataTable cell substrate:edit×naked 自畫 border-based state machine(rest/hover/focus/error),view×naked 用 transparent border;2026-07-09 bare 退役"],
-                ['controlLayout', "'inline' | 'block'", '(自動偵測)', '逃生艙:覆寫 control area 佈局(consumer 手寫 JSX 當 control 無法偵測時用)'],
+                ['orientation', "'vertical' | 'horizontal'", "'vertical'", '標籤位置，分別在上方或左側'],
+                ['labelWidth', 'number | string', "'auto'", '水平排列的標籤寬度。數字以 px 計，字串可用百分比。'],
+                ['required', 'boolean', 'false', '標示必填'],
+                ['invalid', 'boolean', 'false', '將錯誤狀態傳給輸入元件'],
+                ['disabled', 'boolean', 'false', '停用整欄'],
+                ['size', "'sm' | 'md' | 'lg'", "'md'", '控制輸入區的最小高度'],
+                ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", '編輯、檢視、唯讀或停用'],
+                ['variant', "'default'", "'default'", '標準欄位外觀'],
+                ['controlLayout', "'inline' | 'block'", '自動', '自訂元件無法自動辨識時，指定單行或區塊排列'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -86,15 +67,15 @@ export const Overview: Story = {
       </div>
 
       <div>
-        <H3>FieldLabel Props 速查</H3>
+        <H3>FieldLabel 屬性</H3>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
-            <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
+            <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['info', 'string', '(無)', 'label 文字後加 info icon(ℹ),hover 出現 tooltip 補充說明'],
-                ['required', 'boolean', '(承 Field context)', '覆寫 Field context.required;預設沿用容器狀態'],
-                ['htmlFor', 'string', '(承 Field context.id)', '覆寫自動綁定的 label htmlFor'],
+                ['info', 'string', '—', '在標籤後加上說明圖示。滑鼠移入或鍵盤聚焦時顯示提示。'],
+                ['required', 'boolean', 'Field.required', '個別設定必填星號'],
+                ['htmlFor', 'string', 'Field.id', '指定標籤對應的輸入元件'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -102,7 +83,7 @@ export const Overview: Story = {
           </table>
         </div>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -124,7 +105,7 @@ export const Inspector: Story = {
     docs: {
       description: {
         story:
-          '右側 Controls 切 Field props 即時 render,取代 Figma inspect。切 `orientation` 看 label 位置切換(vertical → 上方 / horizontal → 左方);切 `mode` 看 edit / readonly / disabled 的控件視覺;切 `invalid` 觀察 error border + FieldError 顯示。',
+          '調整 `orientation` 與 `labelWidth` 比較排列。開啟 `invalid` 查看邊框和錯誤訊息。',
       },
     },
   },
@@ -141,25 +122,25 @@ export const Inspector: Story = {
     orientation: {
       control: 'radio',
       options: ['vertical', 'horizontal'],
-      description: 'vertical=主要表單 / horizontal=settings / 詳情頁',
+      description: '標籤位於上方或左側',
     },
     size: {
       control: 'radio',
       options: ['sm', 'md', 'lg'],
-      description: '對齊 --field-height-* tier,傳給所有 Field Controls',
+      description: '輸入區高度對應 --field-height-*',
     },
     mode: {
       control: 'radio',
       options: ['edit', 'view', 'readonly', 'disabled'],
-      description: 'Context 傳給控制元件:edit 可編輯 / view 純展示 / readonly 鎖定但保留輸入外觀 / disabled 停用',
+      description: '編輯、檢視、唯讀或停用',
     },
-    required: { control: 'boolean', description: 'label 文字前加 * + aria-required' },
-    invalid: { control: 'boolean', description: '觸發 error border + aria-invalid;本例以 FieldError 條件替換 FieldDescription(consumer 慣例,非元件行為)' },
-    disabled: { control: 'boolean', description: 'Field disabled context 傳給 control' },
+    required: { control: 'boolean', description: '在標籤前顯示必填星號' },
+    invalid: { control: 'boolean', description: '這個範例會將欄位說明換成錯誤訊息' },
+    disabled: { control: 'boolean', description: '停用整個欄位' },
     labelWidth: {
       control: 'select',
       options: ['auto', '100px', '140px'],
-      description: 'horizontal mode 下的 label 欄寬',
+      description: '水平排列時的標籤寬度',
     },
   },
   render: (args) => {
@@ -191,11 +172,11 @@ export const Inspector: Story = {
 export const OrientationMatrix: Story = {
   name: '方向與控制元件對照',
   render: () => (
-    <div className="flex flex-col gap-10">
+    <ExampleStack>
       <div>
-        <H3>Vertical(預設)— label 在控件上方</H3>
-        <Desc>主要表單場景。label 與 control 之間 gap = gap-1(4px),垂直堆疊。</Desc>
-        <div className="grid grid-cols-2 gap-6 max-w-4xl">
+        <H3>垂直排列（預設）</H3>
+        <Desc>標籤在輸入區上方，兩者相隔 4 px。</Desc>
+        <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2 max-w-4xl">
           <div className="border border-dashed border-divider rounded-md p-4">
             <FieldGroup>
               <Field required>
@@ -224,8 +205,8 @@ export const OrientationMatrix: Story = {
       </div>
 
       <div>
-        <H3>Horizontal — label 在控件左方</H3>
-        <Desc>Settings / 詳情頁場景。label 寬度(labelWidth,預設 auto 由內容撐開)對齊縱向軸,節省垂直空間。</Desc>
+        <H3>水平排列</H3>
+        <Desc>標籤在輸入區左側，預設依內容決定寬度。用 <code>FieldGroup</code> 的 <code>labelWidth</code> 對齊整組欄位。</Desc>
         <div className="border border-dashed border-divider rounded-md p-4 max-w-2xl">
           <FieldGroup labelWidth={120}>
             <Field orientation="horizontal" required>
@@ -258,18 +239,18 @@ export const OrientationMatrix: Story = {
           </FieldGroup>
         </div>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
+    <ExampleStack>
       <div>
-        <H3>三種 Size — 對齊 field-height 系統</H3>
-        <Desc>Field 的 size 會傳給裡面的輸入類控件(Input / NumberInput / Select / Combobox / DatePicker / TimePicker / PeoplePicker 等),控件高度對齊 <code>--field-height-*</code> 三階。Slider / Switch / Checkbox / Rating 編輯時維持自己的尺寸、不隨 Field size 變高(Switch / Checkbox 的 size 只用在唯讀灰框;Rating 的星跟著 size 變大(20/24/24),但不套容器高;Slider 不讀 size),它們的行高節奏改由 Field 控件區的最小高度 <code>min-h-field-{'{size}'}</code> 提供 —— 同一個 Field 裡的控件因此自動對齊高度。</Desc>
-        <div className="grid grid-cols-3 gap-6">
+        <H3>輸入區最小高度</H3>
+        <Desc><code>--field-height-*</code> 在密度 md 下依序為 28、32、36 px，密度 lg 下為 32、36、40 px。輸入框填滿單行高度，開關和勾選框保留自己的尺寸並垂直置中。</Desc>
+        <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-3">
           {(['sm', 'md', 'lg'] as const).map(size => (
             <div key={size} className="border border-dashed border-divider rounded-md p-4">
               <div className="text-caption text-fg-muted mb-3 font-mono">size="{size}"</div>
@@ -294,17 +275,17 @@ export const SizeMatrix: Story = {
           ))}
         </div>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-10">
+    <ExampleStack>
       <div>
-        <H3>Required — label 前加 * 星號</H3>
-        <Desc>Field 的 required 透過 context 傳遞,FieldLabel 自動在文字前加上星號(僅視覺,對讀屏隱藏);aria-required 由內部的輸入控件(如 Input)負責設定。</Desc>
+        <H3>必填（required）</H3>
+        <Desc>標籤前的星號只供視覺辨識，輸入元件用 <code>aria-required</code> 告知讀屏軟體。</Desc>
         <div className="border border-dashed border-divider rounded-md p-4 max-w-md">
           <Field required>
             <FieldLabel>姓名</FieldLabel>
@@ -315,8 +296,8 @@ export const StateBehavior: Story = {
       </div>
 
       <div>
-        <H3>Invalid — 觸發 error 視覺 + FieldError 顯示</H3>
-        <Desc>Field invalid 傳 context(觸發 aria-invalid + error border),FieldError 顯示錯誤訊息(若與 FieldDescription 並存則兩者並列渲染;條件替換屬 consumer 慣例,非元件行為)。</Desc>
+        <H3>錯誤（invalid）</H3>
+        <Desc>輸入框顯示紅框並設定 <code>aria-invalid</code>。<code>FieldError</code> 有內容時才顯示，可與 <code>FieldDescription</code> 並存。</Desc>
         <div className="border border-dashed border-divider rounded-md p-4 max-w-md">
           <Field invalid>
             <FieldLabel>Email</FieldLabel>
@@ -327,8 +308,8 @@ export const StateBehavior: Story = {
       </div>
 
       <div>
-        <H3>Disabled — 整個 Field 停用</H3>
-        <Desc>Field disabled 傳 context.disabled,control 自動灰化 + cursor-not-allowed。label / description 也降色。</Desc>
+        <H3>停用（disabled）</H3>
+        <Desc>整欄無法修改，標籤、輸入區和說明一起變淡。</Desc>
         <div className="border border-dashed border-divider rounded-md p-4 max-w-md">
           <Field disabled>
             <FieldLabel>方案升級</FieldLabel>
@@ -339,8 +320,8 @@ export const StateBehavior: Story = {
       </div>
 
       <div>
-        <H3>Mode = readonly — 表單 readonly 呈現</H3>
-        <Desc>Field mode='readonly' 傳 context 給 Field Controls,Input 切換為 readonly 視覺(neutral-2 底色 + 無邊框)同高度。</Desc>
+        <H3>唯讀（readonly）</H3>
+        <Desc>輸入框維持原高，底色改為 <code>--bg-readonly</code>。有值時可用鍵盤聚焦並複製。</Desc>
         <div className="border border-dashed border-divider rounded-md p-4 max-w-md">
           <Field mode="readonly">
             <FieldLabel>註冊時間</FieldLabel>
@@ -350,7 +331,7 @@ export const StateBehavior: Story = {
       </div>
 
       <div>
-        <H3>組合:Required + Horizontal + Size=md(settings 典型場景)</H3>
+        <H3>水平排列的必填欄位（md）</H3>
         <div className="border border-dashed border-divider rounded-md p-4 max-w-2xl">
           <FieldGroup labelWidth={120}>
             <Field orientation="horizontal" required size="md">
@@ -369,30 +350,25 @@ export const StateBehavior: Story = {
           </FieldGroup>
         </div>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
+    <ExampleStack>
       <div>
-        <H3>Field 元素色彩 Token</H3>
-        <Desc>
-          Field 本身不擁有 control 邊框色(那由 Field Controls 管),但擁有 label / description /
-          error / required-star 的色彩。這裡列出 Field 容器的所有色彩 token。FieldLabel 的 Default 色是一般表單的樣子;
-          閱讀情境(同一組裡有就地編輯,或 Field 層純顯示 —— mode 設成 view)標籤改用 fg-secondary(field.spec.md「閱讀情境」);
-          有就地編輯的組裡不放停用的列,不能改的值用 editable=false(inline-edit.spec.md「editable 閘」)。
-        </Desc>
+        <H3>表單色彩</H3>
+        <Desc>一般表單的標籤用 <code>--foreground</code>。整組欄位含就地編輯或 Field 設為 <code>mode="view"</code> 時，標籤改用 <code>--fg-secondary</code>。</Desc>
         <div className="overflow-x-auto mb-4">
           <table className="text-caption border-collapse">
             <thead>
               <tr>
                 <Th>元素</Th>
-                <Th>Default 色</Th>
-                <Th>Invalid 色</Th>
-                <Th>Disabled 色</Th>
+                <Th>預設</Th>
+                <Th>錯誤</Th>
+                <Th>停用</Th>
               </tr>
             </thead>
             <tbody>
@@ -403,7 +379,7 @@ export const ColorMatrix: Story = {
                 <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
               </tr>
               <tr>
-                <Td mono>Required 星號(*)</Td>
+                <Td mono>必填星號</Td>
                 <Td><TokenCell token="--fg-muted" display="fg-muted" /></Td>
                 <Td><TokenCell token="--fg-muted" display="fg-muted(不變)" /></Td>
                 <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
@@ -411,39 +387,35 @@ export const ColorMatrix: Story = {
               <tr>
                 <Td mono>FieldDescription</Td>
                 <Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td>
-                <Td>fg-secondary(不變;元件不自動隱藏——本例以 FieldError 條件替換屬 consumer 慣例)</Td>
+                <Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td>
                 <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
               </tr>
               <tr>
                 <Td mono>FieldError</Td>
-                <Td>—(無 error children → 不渲染;children-gated,非 invalid-gated)</Td>
+                <Td>無訊息時隱藏</Td>
                 <Td><TokenCell token="--error-text" display="error-text" /></Td>
-                <Td><TokenCell token="--error-text" display="error-text(不 dim)" /></Td>
+                <Td><TokenCell token="--error-text" display="error-text" /></Td>
               </tr>
               <tr>
-                <Td mono>Control border(傳給 Field Controls)</Td>
+                <Td>輸入框邊框</Td>
                 <Td><TokenCell token="--border" display="border" /></Td>
                 <Td><TokenCell token="--error" display="error(border)" /></Td>
-                <Td>—(border-transparent,無可見邊框)</Td>
+                <Td>透明</Td>
               </tr>
               <tr>
-                <Td mono>Control bg(disabled)</Td>
+                <Td>輸入框底色</Td>
                 <Td><TokenCell token="--surface" display="surface" /></Td>
-                <Td>—</Td>
+                <Td><TokenCell token="--surface" display="surface" /></Td>
                 <Td><TokenCell token="--bg-disabled" display="bg-disabled" /></Td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p className="text-footnote text-fg-muted mt-3">
-          Field 本身不畫這些色——只把狀態(mode / invalid / disabled / required / size)傳給子元件,
-          由 FieldLabel / FieldDescription / FieldError 和裡面的控件(Input / NumberInput 等)各自畫出對應的樣子。
-        </p>
       </div>
 
       <div>
-        <H3>色彩實際並排對照</H3>
-        <div className="grid grid-cols-2 gap-6 max-w-4xl">
+        <H3>欄位對照</H3>
+        <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2 max-w-4xl">
           <div>
             <div className="text-caption text-fg-muted mb-2 font-mono">default</div>
             <Field>
@@ -478,20 +450,20 @@ export const ColorMatrix: Story = {
           </div>
         </div>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 
 export const FieldGroupBehavior: Story = {
   name: 'FieldGroup — 多 Field 堆疊',
   render: () => (
-    <div className="flex flex-col gap-10">
+    <ExampleStack>
       <div>
-        <H3>FieldGroup — 管理多 Field 垂直間距</H3>
-        <Desc>FieldGroup 統一管理欄位垂直間距 —— 單一值 <code>--layout-space-loose</code>(md 16px / lg 24px),隨 density 一起縮放。沒有 per-instance 選檔:表單間距是系統級設定,不需 consumer 手算,也不該每個表單各自挑。</Desc>
-        <div className="grid grid-cols-2 gap-6 max-w-4xl">
+        <H3>欄位間距</H3>
+        <Desc><code>FieldGroup</code> 用 <code>--layout-space-loose</code> 控制欄位間距，密度 md 為 16 px，lg 為 24 px。</Desc>
+        <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2 max-w-4xl">
           <div className="border border-dashed border-divider rounded-md p-4">
-            <div className="text-caption text-fg-muted mb-3 font-mono">vertical orientation</div>
+            <div className="text-caption text-fg-muted mb-3 font-mono">垂直排列</div>
             <FieldGroup>
               <Field required>
                 <FieldLabel>姓名</FieldLabel>
@@ -508,7 +480,7 @@ export const FieldGroupBehavior: Story = {
             </FieldGroup>
           </div>
           <div className="border border-dashed border-divider rounded-md p-4">
-            <div className="text-caption text-fg-muted mb-3 font-mono">horizontal orientation</div>
+            <div className="text-caption text-fg-muted mb-3 font-mono">水平排列</div>
             {/* labelWidth:同表單 horizontal Field 必統一 label 寬(field-group.spec.md「FieldGroup labelWidth cascade」;硬規則在 field.spec.md「horizontal」)*/}
             <FieldGroup labelWidth={120}>
               <Field orientation="horizontal" required>
@@ -530,7 +502,7 @@ export const FieldGroupBehavior: Story = {
           </div>
         </div>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -584,12 +556,8 @@ export const CustomControlWiring: Story = {
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       <div>
-        <H3>DS 沒有的控件,用 useFieldState 接上標籤、說明與錯誤</H3>
-        <Desc>
-          useFieldState() 只給九個值:id、labelId、descriptionId、errorId、invalid、required、disabled、mode、size。
-          可編輯區接上 id、aria-labelledby(labelId)、aria-describedby(descriptionId)、aria-required、aria-invalid,
-          有錯時 aria-errormessage 指向錯誤訊息(errorId)。點進編輯區再離開、不打字,就會看到必填錯誤。
-        </Desc>
+        <H3>自訂編輯器的標籤和錯誤訊息</H3>
+        <Desc>用 <code>useFieldState()</code> 取得欄位狀態與識別碼。將 <code>labelId</code> 和 <code>descriptionId</code> 分別接到 <code>aria-labelledby</code> 和 <code>aria-describedby</code>。留空後離開編輯器，<code>aria-errormessage</code> 會指向 <code>errorId</code>。</Desc>
       </div>
       <CustomControlWiringDemo />
     </div>
@@ -601,9 +569,11 @@ export const CustomControlWiring: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"Field 本身只是排版容器,不接管任何鍵盤事件——它把焦點、鍵盤與互動全都交給裡面的輸入控件(Input / Select / 日期選擇器等)。\n\n  鍵盤操作  :\n\n- Tab 鍵會把焦點移進裡面的輸入控件,使用者直接操作該控件,不需要滑鼠。\n- 取消編輯、按 Esc 收起等行為,由控件本身或放置它的容器(例如表格儲存格)決定,Field 不負責。\n\n  焦點指示  :欄位家族的焦點指示是「欄位邊框轉成主色」(1px),不另外畫一圈外框 —— 不論在裡面打字、還是選單關著時焦點停在欄位本身,都長同一個樣子。唯讀欄位也是同一種邊框轉色,但只在用鍵盤 Tab 進來時出現,滑鼠點下去不變。Field 不另外搶焦點。\n\n  驗證標準  :Storybook 的無障礙檢查面板應該沒有任何嚴重問題;只用鍵盤就能完整操作;文字對比至少 4.5:1、介面元素至少 3:1(WCAG AA)。"}</p>
-    </div>
+    <TutorialList>
+      <li>Tab 依序移到可操作的元件。點標籤可聚焦對應的輸入框，標籤旁的說明與動作可獨立操作。</li>
+      <li>Enter 和 Escape 的行為由輸入元件或表單決定。展開選單時，先按 Escape 收起選單。</li>
+      <li>有外框的輸入元件聚焦時，1 px 邊框轉為主色。唯讀時只在鍵盤聚焦時變色。</li>
+      <li>錯誤訊息用 <code>role="alert"</code> 播報。文字對比至少 4.5:1，介面元素至少 3:1。</li>
+    </TutorialList>
   ),
 }

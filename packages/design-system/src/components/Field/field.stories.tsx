@@ -19,7 +19,7 @@ import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Rating } from '@/design-system/components/Rating/rating'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { InlineSearchYieldWidthProbe, ViewAlignmentProbe } from './_field-contract-probes'
 import { ReadingContextDemo, ReadingContextFixture } from './_demo-reading-context'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -29,7 +29,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '表單欄位的語意與版面容器，統一 label、說明、錯誤、必填狀態和控制項模式。任何需要讓輸入控制項與其說明、驗證建立關係的表單情境都使用 Field。' } },
+    docs: { description: { component: 'Field 把標籤、輸入區、說明與錯誤訊息放在一起。點標籤即可移到對應的欄位。' } },
   },
 }
 export default meta
@@ -172,7 +172,7 @@ export const LabelAction: Story = {
     docs: {
       description: {
         story:
-          '欄位的次要動作(帶入範本、重設、全選)只放在標籤行右端,寫成 `<FieldLabelAction>`:連結樣的字,與標籤同字級同行高,所以標籤行不會因為它變高;點它不會聚焦輸入框,點標籤行的其他空白處照舊聚焦。已經是預設值時「重設」停用;整個欄位停用時它跟著停用。不放在輸入框下面、錯誤訊息的位置或欄位外面。',
+          '按「從範本帶入」填入任務描述，再試著重設提醒。回到預設值後，「重設」會停用。',
       },
     },
   },
@@ -538,9 +538,7 @@ export const BlockControlRadioGroup: Story = {
   name: '區塊內控制元件 — RadioGroup',
   render: () => (
     <ExampleStack className="max-w-3xl">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明) */}
-      <ExampleSection title="Vertical:RadioGroup 在 control area 內堆疊" description={<>單選群組會讓欄位自動切換成「多行區塊」排版——
-          控件區不固定高度,而是把第一個選項的中線對齊到單行控件的中線位置。
-          使用時不需要額外傳任何設定。</>}>
+      <ExampleSection title="標籤在上方" description="單選項目逐項往下排，欄位隨選項數量增高。">
         <div className="max-w-sm">
           <Field>
             <FieldLabel>性別</FieldLabel>
@@ -554,8 +552,7 @@ export const BlockControlRadioGroup: Story = {
         </div>
       </ExampleSection>
 
-      <ExampleSection title="Horizontal:label 第一行對齊第一個 option 中線" description={<>水平排列時,標籤與控件區用同一套對齊方式,讓兩者的「第一行中線」落在同一條基準線上,
-          所以標籤文字會精準對齊第一個單選項的文字中線,後面的選項往下排列。</>}>
+      <ExampleSection title="標籤在左側" description="標籤對齊第一個選項，其他選項往下排。">
         <Field orientation="horizontal" labelWidth="120px">
           <FieldLabel>性別</FieldLabel>
           <RadioGroup defaultValue="female">
@@ -566,9 +563,7 @@ export const BlockControlRadioGroup: Story = {
         </Field>
       </ExampleSection>
 
-      <ExampleSection title="Inline + Block 並排:FieldGroup 韻律不斷" description={<>同一組欄位裡混用單行控件(輸入框)和多行控件(單選群組)時,每個欄位標籤的
-          第一行中線都落在同一條視覺基準上——姓名輸入框的中線、性別第一個選項(男性)的中線、Email 輸入框的中線。
-          這就是整套欄位一致的行高節奏。</>}>
+      <ExampleSection title="穿插單行輸入框" description="比較姓名、性別和 Email 的起點。三個欄位共用相同的標籤寬度。">
         <FieldGroup labelWidth={120}>
           <Field orientation="horizontal" required>
             <FieldLabel>姓名</FieldLabel>
@@ -602,9 +597,7 @@ export const ButtonAsControl: Story = {
     const [files, setFiles] = React.useState<{ id: string; name: string; size?: number; status?: 'completed' }[]>([])
     return (
       <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-3xl">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明) */}
-        <ExampleSection title="Upload Button 作為附件欄位的 control" description={<>Button 是「承載 file value 的輸入介面」——點擊開檔案選擇器,結果寫回 field。
-            Button 高度與 <code>field-height</code> 共用同一組 token,放進 inline control area 自然對齊
-            Input 中線,horizontal label 公式也直接套用,不需要任何特例。</>}>
+        <ExampleSection title="選取附件" description="按「上傳檔案」挑選文件。選取的檔案會列在附件欄。">
           <FieldGroup labelWidth={120}>
             <Field orientation="horizontal" required>
               <FieldLabel>專案名稱</FieldLabel>
@@ -643,36 +636,36 @@ export const LabelWidth: Story = {
   name: '標籤寬度',
   render: () => (
     <ExampleGroup className="max-w-2xl">{/* width-container-allow: 只展示標籤寬度行為的對照欄(每列各一個欄位,不是一張表單) */}
-      <p className="text-caption text-fg-muted">labelWidth 支援任何 CSS length 值(80px / 160px / 240px / 30% 等);同一表單依最長的 label 挑一個固定寬,讓控件起點對齊。</p>
+      <ExampleCaption>比較不同標籤寬度。實際排版時，依最長的標籤決定整組寬度，讓各欄的輸入區靠左對齊。</ExampleCaption>
       <div className="flex flex-col gap-[var(--layout-space-loose)]">
-      <div>
-        <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">labelWidth = 80px</div>
-        <Field orientation="horizontal" labelWidth="80px">
-          <FieldLabel>城市</FieldLabel>
-          <Input placeholder="如:台北市" />
-        </Field>
-      </div>
-      <div>
-        <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">labelWidth = 160px(預設常用)</div>
-        <Field orientation="horizontal" labelWidth="160px">
-          <FieldLabel>公司統一編號</FieldLabel>
-          <Input placeholder="8 碼數字" />
-        </Field>
-      </div>
-      <div>
-        <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">labelWidth = 240px(寬 label 欄)</div>
-        <Field orientation="horizontal" labelWidth="240px">
-          <FieldLabel>發票寄送電子郵件地址</FieldLabel>
-          <Input placeholder="billing@company.com" />
-        </Field>
-      </div>
-      <div>
-        <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">labelWidth = 30%(比例)</div>
-        <Field orientation="horizontal" labelWidth="30%">
-          <FieldLabel>備註</FieldLabel>
-          <Input placeholder="選填" />
-        </Field>
-      </div>
+        <ExampleGroup>
+          <ExampleCaption>固定 80 px</ExampleCaption>
+          <Field orientation="horizontal" labelWidth="80px">
+            <FieldLabel>城市</FieldLabel>
+            <Input placeholder="如:台北市" />
+          </Field>
+        </ExampleGroup>
+        <ExampleGroup>
+          <ExampleCaption>固定 160 px</ExampleCaption>
+          <Field orientation="horizontal" labelWidth="160px">
+            <FieldLabel>公司統一編號</FieldLabel>
+            <Input placeholder="8 碼數字" />
+          </Field>
+        </ExampleGroup>
+        <ExampleGroup>
+          <ExampleCaption>固定 240 px</ExampleCaption>
+          <Field orientation="horizontal" labelWidth="240px">
+            <FieldLabel>發票寄送電子郵件地址</FieldLabel>
+            <Input placeholder="billing@company.com" />
+          </Field>
+        </ExampleGroup>
+        <ExampleGroup>
+          <ExampleCaption>佔欄位寬度的 30%</ExampleCaption>
+          <Field orientation="horizontal" labelWidth="30%">
+            <FieldLabel>備註</FieldLabel>
+            <Input placeholder="選填" />
+          </Field>
+        </ExampleGroup>
       </div>
     </ExampleGroup>
   ),
@@ -891,23 +884,15 @@ export const FormValidation: Story = {
     <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
       <ExampleSection
         className="max-w-80"
-        title="更新:專案設定(disabled-until-dirty)"
-        description={<>
-          按鈕沒改不亮;打字中不報錯(blur 才驗);已出錯欄位一編輯立即清 error;
-          Escape 回復原值;空 submit / 格式錯 → anchor 到第一個錯誤欄位。送出成功跳 Toast,
-          存檔後按鈕再度停用、焦點留在按鈕上、Escape 回到剛存的值。
-          試著把名稱改成「產品路線圖 Q3」再儲存,會觸發「名稱重複」業務驗證。
-        </>}
+        title="更新專案設定"
+        description="修改後才能儲存。試著把名稱改成「產品路線圖 Q3」再儲存，查看名稱重複的提示。按 Escape 回復上次儲存的值。"
       >
         <UpdateProjectSettingsForm />
       </ExampleSection>
       <ExampleSection
         className="max-w-80"
-        title="建立:新專案(不看填了沒、填對沒,一律 enabled)"
-        description={<>
-          Create 按鈕不看填了沒、填對沒,一律可按 —— 點了才驗證全部並 scroll 到第一個錯誤,
-          不讓使用者對著 disabled 按鈕猜原因。
-        </>}
+        title="建立新專案"
+        description="先留空，按「建立專案」找出第一個需要修正的欄位。開始輸入後，該欄的錯誤訊息就會消失。"
       >
         <CreateProjectForm />
       </ExampleSection>

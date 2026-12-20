@@ -1,5 +1,5 @@
 // @anatomy-rationale:
-//   StateBehavior covered by ColorMatrix「四種 mode / state × 色彩 Token」段
+//   StateBehavior covered by ColorMatrix「各狀態色彩」段
 //     (5 state:edit default / edit focus / readonly / disabled / error)
 //     + ModeMatrix(6.)edit / readonly / disabled / error 視覺對照。Textarea
 //     的狀態本質就是 mode × state 的色彩 token 組合,集中於 ColorMatrix 比拆
@@ -7,7 +7,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Textarea } from './textarea'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Textarea/設計規格',
@@ -19,28 +19,32 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
+    <ExampleStack>
       <div>
-        <H3>Anatomy</H3>
-        <Desc>Textarea 是多行 Input——native <code>&lt;textarea&gt;</code> + 橋接 DS token。不同於 Input:沒有 field-height(高度由 rows / min-h 決定)、沒有 startIcon / endAction。</Desc>
+        <H3>多行文字輸入區</H3>
+        <Desc>原生 <code>&lt;textarea&gt;</code> 預留三行。按 Enter 換行，框內不放圖示或操作按鈕。</Desc>
         <div className="border border-border rounded-md p-4 max-w-md">
           <Textarea rows={3} placeholder="請輸入留言..." aria-label="留言" />
         </div>
       </div>
 
       <div>
-        <H3>Props 速查</H3>
+        <H3>常用屬性</H3>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
-            <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
+            <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", 'Field mode(view 渲染純文字 div;readonly 用底色 + padding 標示閱讀區)'],
-                ['size', "'sm' | 'md' | 'lg'", "'md'", 'sm/md text-body,lg text-body-lg'],
-                ['rows', 'number', '3', '預設可見行數'],
+                ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", '編輯、檢視、唯讀或停用'],
+                ['size', "'sm' | 'md' | 'lg'", "'md'", '字級及上下內距'],
+                ['rows', 'number', '3', '初始行數，撐滿時為最少行數'],
+                ['height', "'fill'", '—', '填滿直向容器的剩餘空間'],
+                ['autoSize', 'boolean | { maxRows?: number }', 'false', '依內容增高，超過 maxRows 後捲動'],
+                ['maxLength', 'number', '—', '可輸入的字數上限'],
+                ['showCount', 'boolean', 'false', '在說明列右側顯示字數'],
+                ['allowOverLimit', 'boolean', 'false', '允許超過上限，離開欄位時顯示超出字數'],
                 ['placeholder', 'string', '—', '空值提示'],
-                ['error', 'boolean', 'false', 'error 視覺(border-error + aria-invalid)'],
-                ['...props', 'HTMLTextareaAttributes', '—', 'spread 到 native textarea'],
+                ['error', 'boolean', 'false', '錯誤邊框與 aria-invalid'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -48,31 +52,14 @@ export const Overview: Story = {
           </table>
         </div>
       </div>
-
-      <div>
-        <H3>與 Input 的差異 table</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead><tr><Th></Th><Th>Input</Th><Th>Textarea</Th></tr></thead>
-            <tbody>
-              <tr><Td>行數</Td><Td>單行</Td><Td>多行(rows 控制)</Td></tr>
-              <tr><Td>高度</Td><Td mono>固定 h-field-*</Td><Td>由 rows / min-h 決定 + resize-y</Td></tr>
-              <tr><Td>Padding</Td><Td mono>items-center(垂直置中)</Td><Td mono>上下內距 --field-control-py-N,N∈{'{'}sm,md,lg{'}'}(隨 size;單行時與同 size Input 等高)</Td></tr>
-              <tr><Td>startIcon / endAction</Td><Td>✓ 支援</Td><Td>❌ 不支援(textarea 慣例無 icon)</Td></tr>
-              <tr><Td>Enter 鍵</Td><Td>觸發 form submit</Td><Td>換行</Td></tr>
-              <tr><Td>Readonly 呈現</Td><Td>同高度、緊湊底色</Td><Td>保留 padding，改用底色標示閱讀區(多行需閱讀區)</Td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+    </ExampleStack>
   ),
 }
 
 export const Inspector: Story = {
   name: '元件檢閱器',
   parameters: {
-    docs: { description: { story: '右側 Controls 切 props 即時 render,取代 Figma inspect。切 `mode` 看 edit / readonly / disabled 外觀差異,調 `rows` 看高度、切 `error` 看錯誤邊框。' } },
+    docs: { description: { story: '在 Controls 調整 `rows` 和 `size` 比較行數與內距。切換 `mode` 查看外觀，開啟 `error` 查看錯誤框。' } },
   },
   args: {
     mode: 'edit',
@@ -87,7 +74,7 @@ export const Inspector: Story = {
     mode: { control: 'radio', options: ['edit', 'view', 'readonly', 'disabled'] },
     size: { control: 'radio', options: ['sm', 'md', 'lg'] },
     rows: { control: { type: 'number', min: 1, max: 20 } },
-    error: { control: 'boolean', description: 'error 視覺(border-error + aria-invalid)' },
+    error: { control: 'boolean', description: '顯示錯誤邊框並設定 aria-invalid' },
     placeholder: { control: 'text' },
     defaultValue: { control: 'text' },
   },
@@ -103,13 +90,13 @@ export const SizeMatrix: Story = {
   render: () => (
     <ExampleStack className="max-w-md">
       <div>
-        <H3>Size = sm / md</H3>
-        <Desc><code>text-body</code>(14px)。常見 form / comment 場景。</Desc>
+        <H3>小尺寸與中尺寸（sm、md）</H3>
+        <Desc>兩者都用 <code>text-body</code>（14 px）。上下內距分別讀取 <code>--field-control-py-sm</code> 和 <code>--field-control-py-md</code>。下方是 sm。</Desc>
         <Textarea size="sm" rows={3} placeholder="寫下您的意見..." aria-label="意見（小尺寸）" />
       </div>
       <div>
-        <H3>Size = lg</H3>
-        <Desc><code>text-body-lg</code>(16px)。長篇閱讀場景(bio editor、article body)。</Desc>
+        <H3>大尺寸（lg）</H3>
+        <Desc>字級為 <code>text-body-lg</code>（16 px），上下內距用 <code>--field-control-py-lg</code>。各尺寸的左右內距都用 <code>--field-px</code>。</Desc>
         <Textarea size="lg" rows={3} placeholder="介紹您自己..." aria-label="自我介紹（大尺寸）" />
       </div>
     </ExampleStack>
@@ -121,7 +108,7 @@ export const ModeMatrix: Story = {
   render: () => (
     <ExampleStack className="max-w-md">
       <div>
-        <H3>edit(預設)</H3>
+        <H3>編輯（edit，預設）</H3>
         <Textarea
           rows={3}
           defaultValue="我覺得這個專案非常有潛力,建議加強 onboarding 的引導流程..."
@@ -129,8 +116,8 @@ export const ModeMatrix: Story = {
         />
       </div>
       <div>
-        <H3>view — 純展示(渲 div 取代 textarea,whitespace-pre-wrap 保留多行)</H3>
-        <Desc>唯讀:內容照常顯示、可選取複製,但不能改。常見於檢視已提交的留言 / 評論。</Desc>
+        <H3>檢視（view）</H3>
+        <Desc>顯示純文字，保留換行，高度隨內容調整。</Desc>
         <Textarea
           mode="view"
           rows={3}
@@ -139,8 +126,8 @@ export const ModeMatrix: Story = {
         />
       </div>
       <div>
-        <H3>readonly — 保留 padding，用底色標示閱讀區(多行需閱讀區邊界)</H3>
-        <Desc>不同於 Input 的 readonly(同高度、緊湊底色)。多行內容扁平化會讓使用者誤以為可編輯或混入純文字內容——必須用填色 + 內距標示出明確的閱讀區域。</Desc>
+        <H3>唯讀（readonly）</H3>
+        <Desc>保留底色和內距。文字可以選取、複製。</Desc>
         <Textarea
           mode="readonly"
           rows={3}
@@ -149,7 +136,7 @@ export const ModeMatrix: Story = {
         />
       </div>
       <div>
-        <H3>disabled</H3>
+        <H3>停用（disabled）</H3>
         <Textarea
           mode="disabled"
           rows={3}
@@ -158,7 +145,7 @@ export const ModeMatrix: Story = {
         />
       </div>
       <div>
-        <H3>Error state</H3>
+        <H3>編輯時出錯（error）</H3>
         <Textarea
           error
           rows={3}
@@ -173,23 +160,19 @@ export const ModeMatrix: Story = {
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
+    <ExampleStack>
       <div>
-        <H3>四種 mode / state × 色彩 Token</H3>
-        <Desc>
-          Textarea 作為 Field Control,mode 規則對齊 Input 但 readonly 呈現不同
-          (Textarea readonly 保留 padding,用 bg-readonly 底色標示閱讀區;Input readonly 是緊湊底色)。Error border 跟其他
-          Field Controls 共用 <code>--error</code> 語意色。
-        </Desc>
+        <H3>各狀態色彩</H3>
+        <Desc>聚焦以邊框換色表示。欄位有錯誤時，聚焦仍保留 <code>--error</code> 邊框。</Desc>
         <div className="overflow-x-auto mb-4">
           <table className="text-caption border-collapse">
             <thead>
               <tr>
                 <Th>狀態</Th>
-                <Th>Background</Th>
-                <Th>Border</Th>
-                <Th>Text</Th>
-                <Th>Placeholder</Th>
+                <Th>底色</Th>
+                <Th>邊框</Th>
+                <Th>文字</Th>
+                <Th>空值提示</Th>
               </tr>
             </thead>
             <tbody>
@@ -203,33 +186,33 @@ export const ColorMatrix: Story = {
               <tr>
                 <Td mono>edit focus</Td>
                 <Td><TokenCell token="--surface" display="surface" /></Td>
-                <Td><TokenCell token="--primary" display="primary(邊框換色，非額外 ring)" /></Td>
+                <Td><TokenCell token="--primary" display="primary" /></Td>
                 <Td><TokenCell token="--foreground" display="foreground" /></Td>
                 <Td><TokenCell token="--fg-muted" display="fg-muted" /></Td>
               </tr>
               <tr>
                 <Td mono>view</Td>
-                <Td>透明（zero-chrome，host context 提供邊界）</Td>
-                <Td>透明（無邊框）</Td>
+                <Td>透明</Td>
+                <Td>透明</Td>
                 <Td><TokenCell token="--foreground" display="foreground" /></Td>
-                <Td>—（view 無 placeholder；空值顯半形 -(hyphen)foreground）</Td>
+                <Td>空值顯示「-」</Td>
               </tr>
               <tr>
                 <Td mono>readonly</Td>
-                <Td><TokenCell token="--bg-readonly" display="bg-readonly(填色標示閱讀區)" /></Td>
-                <Td>透明（無可見邊框，靠填色 + padding 區隔）</Td>
+                <Td><TokenCell token="--bg-readonly" display="bg-readonly" /></Td>
+                <Td>透明，鍵盤聚焦用 primary</Td>
                 <Td><TokenCell token="--foreground" display="foreground" /></Td>
                 <Td>—</Td>
               </tr>
               <tr>
                 <Td mono>disabled</Td>
                 <Td><TokenCell token="--bg-disabled" display="bg-disabled" /></Td>
-                <Td>透明（無可見邊框，靠填色區隔）</Td>
+                <Td>透明</Td>
                 <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
                 <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
               </tr>
               <tr>
-                <Td mono>error(invalid)</Td>
+                <Td mono>error</Td>
                 <Td><TokenCell token="--surface" display="surface" /></Td>
                 <Td><TokenCell token="--error" display="error" /></Td>
                 <Td><TokenCell token="--foreground" display="foreground" /></Td>
@@ -241,15 +224,14 @@ export const ColorMatrix: Story = {
       </div>
 
       <div>
-        <H3>所有色彩狀態並排</H3>
-        <Desc>直接對照五種 state 的視覺差異。</Desc>
+        <H3>實際外觀</H3>
         <div className="grid grid-cols-1 gap-4 max-w-md">
           <div>
             <div className="text-caption text-fg-muted mb-1 font-mono">edit default</div>
             <Textarea rows={2} placeholder="開始輸入..." aria-label="意見（預設狀態）" />
           </div>
           <div>
-            <div className="text-caption text-fg-muted mb-1 font-mono">readonly(底色標示閱讀區)</div>
+            <div className="text-caption text-fg-muted mb-1 font-mono">readonly</div>
             <Textarea mode="readonly" rows={2} defaultValue="已送出的意見 — 謝謝您的回饋" aria-label="意見（唯讀狀態）" />
           </div>
           <div>
@@ -257,22 +239,22 @@ export const ColorMatrix: Story = {
             <Textarea mode="disabled" rows={2} defaultValue="專案已結案:onboarding 引導流程已完成改版。" aria-label="意見（停用狀態）" />
           </div>
           <div>
-            <div className="text-caption text-fg-muted mb-1 font-mono">error(invalid)</div>
+            <div className="text-caption text-fg-muted mb-1 font-mono">error</div>
             <Textarea error rows={2} defaultValue="資料不全" aria-label="退件原因（錯誤狀態）" />
           </div>
         </div>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 
 export const RowsResizeMatrix: Story = {
   name: '行數與縮放',
   render: () => (
-    <div className="flex flex-col gap-6 max-w-md">
+    <ExampleStack className="max-w-md">
       <div>
-        <H3>rows 控制預設可見行數</H3>
-        <Desc><code>rows</code> 決定初始高度——使用者可透過右下角 <code>resize-y</code> handle 垂直拖拉調整。</Desc>
+        <H3>初始行數</H3>
+        <Desc><code>rows</code> 決定一開始能看到幾行。一般表單可從右下角垂直調整高度，<code>min-height</code> 可限制最小高度。</Desc>
         <div className="flex flex-col gap-3">
           <div>
             <div className="text-caption text-fg-muted mb-1 font-mono">rows=2</div>
@@ -286,15 +268,13 @@ export const RowsResizeMatrix: Story = {
       </div>
 
       <div>
-        <H3>resize-y 垂直可調,水平禁止</H3>
-        <Desc>永遠 <code>resize-y</code>(使用者可垂直拖大 / 拖小)。禁止 <code>resize-x</code> 或 <code>resize: both</code>——水平 resize 破壞 form 佈局。</Desc>
+        <H3 paragraph>自動調整高度</H3>
+        <TutorialList>
+          <li><code>autoSize</code> 依內容增高。設定 <code>maxRows</code> 後，超過行數就改為捲動。</li>
+          <li><StoryLink kind="Design System/Components/Textarea/展示" name="撐滿對話框的高度">撐滿對話框</StoryLink>用 <code>height="fill"</code>，優先於 <code>autoSize</code>。輸入區最少保留 <code>rows</code> 行，右下角沒有拖曳把手。</li>
+        </TutorialList>
       </div>
-
-      <div>
-        <H3>min-h-* 覆寫最小高度</H3>
-        <Desc>Consumer 可透過 Tailwind utility 覆寫最小高度(如 <code>min-h-[120px]</code>)。</Desc>
-      </div>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -303,9 +283,10 @@ export const RowsResizeMatrix: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"ARIA / 語意:採用原生 <textarea> 元素,自帶完整無障礙語意;搭配 Field 使用時,標籤透過原生 <label for> 與欄位關聯,並補上 aria-invalid / aria-describedby 連到對應的錯誤與說明文字。\n\n鍵盤操作:\n\n- Tab — 聚焦進出欄位\n- 字母鍵 — 輸入文字\n- Enter — 換行(不送出表單,與 Input 不同)\n\n聚焦:聚焦時邊框換成主色,清楚標示目前作用中的欄位。\n\n對比要求:文字對背景對比至少 4.5:1,邊框等介面元素至少 3:1,確保弱視使用者也能辨識。整個欄位不靠滑鼠也能完整操作。"}</p>
-    </div>
+    <TutorialList>
+      <li>用 <code>FieldLabel</code> 連結原生 <code>&lt;textarea&gt;</code>。單獨使用時，另提供可辨識的名稱。</li>
+      <li>按 Tab 進出欄位，按 Enter 換行。唯讀欄位有值時，按 Tab 可聚焦並複製文字。</li>
+      <li>用 <code>aria-describedby</code> 連結說明，<code>aria-invalid</code> 標示錯誤，<code>aria-errormessage</code> 指向修正方法。</li>
+    </TutorialList>
   ),
 }

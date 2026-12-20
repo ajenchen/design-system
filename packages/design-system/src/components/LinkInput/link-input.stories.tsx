@@ -9,6 +9,7 @@ import { FileCheck, FileText } from 'lucide-react'
 import { LinkInput } from './link-input'
 import { Field, FieldLabel, FieldError } from '@/design-system/components/Field/field'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof LinkInput> = {
   title: 'Design System/Components/LinkInput/展示',
@@ -17,7 +18,7 @@ const meta: Meta<typeof LinkInput> = {
   parameters: {
     docs: {
       description: {
-        component: '用於儲存、驗證與直接開啟單一外部 URL，在連結閱讀態與輸入編輯態間切換。Slug、Email 或內部 router path 改用 Input，需同時編輯顯示文字與 URL 時改用連結編輯器。',
+        component: 'LinkInput 可填寫、檢查和開啟一個網址。',
       },
     },
   },
@@ -32,10 +33,10 @@ export const Default: Story = {
   render: () => {
     const [value, setValue] = React.useState('https://github.com')
     return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">
-        <p className="text-caption text-fg-muted">有網址時是藍色連結,只顯示網域。點框裡鉛筆以外的地方,會在新分頁打開這個網址;要改網址,按右邊的鉛筆。</p>
+      <ExampleGroup className="max-w-sm">
+        <ExampleCaption>點網域或旁邊的空白處，在新分頁開啟網站。按鉛筆修改網址。</ExampleCaption>
         <LinkInput value={value} onChange={setValue} aria-label="程式碼倉庫" />
-      </div>
+      </ExampleGroup>
     )
   },
 }
@@ -46,10 +47,10 @@ export const Empty: Story = {
   render: () => {
     const [value, setValue] = React.useState('')
     return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">
-        <p className="text-caption text-fg-muted">還沒有網址時直接是輸入框,不用先按鉛筆。打上網址後按 Tab 或點別處離開,就變成藍色連結;沒寫 https:// 的(例如 acme.com)會自動補上。打的不是網址會怎樣,見「錯誤說明」。</p>
+      <ExampleGroup className="max-w-sm">
+        <ExampleCaption>輸入 acme.com 後按 Tab。欄位會補上 https://，並把網域顯示成連結。</ExampleCaption>
         <LinkInput value={value} onChange={setValue} placeholder="例如 acme.com" aria-label="公司網站" />
-      </div>
+      </ExampleGroup>
     )
   },
 }
@@ -67,13 +68,13 @@ function ErrorTextDemo() {
   const [meetingLink, setMeetingLink] = React.useState('週三下午三點 3F 會議室')
   return (
     <ExampleStack className="max-w-sm">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明) */}
-      <ExampleSection title="預設的錯誤說明" description="這格存的是一句話、不是網址。點進框裡再離開(按 Tab 或點別處),框變紅、下面多一行說明請使用者填網址;一打字就消失,離開時再檢查一次。">
+      <ExampleSection title="提示網址格式" description="點進欄位再按 Tab 查看錯誤。開始輸入就會清除提示，離開時再檢查。">
         <Field>
           <FieldLabel>公司網站</FieldLabel>
           <LinkInput value={website} onChange={setWebsite} />
         </Field>
       </ExampleSection>
-      <ExampleSection title="換成這個欄位的說法" description="欄位要的東西比「網址」更具體時,把那一行換成告訴使用者該貼什麼(errorText)。試法同上。">
+      <ExampleSection title="提示去哪裡找連結" description="同樣按 Tab 離開。這一欄會提醒你從會議邀請複製連結。">
         <Field>
           <FieldLabel>線上會議連結</FieldLabel>
           <LinkInput value={meetingLink} onChange={setMeetingLink} errorText="請貼上會議邀請裡的連結" />
@@ -87,7 +88,7 @@ function ErrorTextDemo() {
 // link-input.spec.md「可清除(clearable)」:選填的網址欄位開 clearable;× 只在打字狀態、框裡有字時出現,連結狀態照舊只有鉛筆。
 export const Clearable: Story = {
   name: '可清除',
-  parameters: { docs: { description: { story: '選填的網址欄位(不填也可以)才需要這顆 ×(clearable):框裡有字時右邊出現,一鍵清掉。' } } },
+  parameters: { docs: { description: { story: '選填的網址可用 × 清空。' } } },
   render: () => <ClearableDemo />,
 }
 
@@ -96,10 +97,10 @@ function ClearableDemo() {
   const [specLink, setSpecLink] = React.useState('結帳流程需求文件 v3')
   return (
     <ExampleStack className="max-w-sm">
-      <ExampleSection title="有連結:沒有 ×" description="右邊照舊只有鉛筆。按鉛筆改網址時,框裡有字才出現 ×。">
+      <ExampleSection title="已有連結" description="按鉛筆進入編輯，框裡有字才會出現 ×。">
         <LinkInput clearable value={designLink} onChange={setDesignLink} aria-label="設計稿連結" />
       </ExampleSection>
-      <ExampleSection title="框裡有字:出現 ×" description="貼錯的字按 × 一鍵清掉,游標留在框裡可以直接重貼;清空後 × 跟著消失。離開欄位或按 Enter 才算數(空白 = 不填),按 Esc 還原。">
+      <ExampleSection title="貼錯內容" description="按 × 清空後可直接重貼。按 Enter 或離開欄位才會儲存，按 Escape 則回復原值。">
         <LinkInput clearable value={specLink} onChange={setSpecLink} aria-label="需求文件連結" />
       </ExampleSection>
     </ExampleStack>
@@ -120,14 +121,14 @@ function SaveErrorDemo() {
   // 示範用:按下儲存後伺服器回報的錯,一進頁就帶著
   const [saveError, setSaveError] = React.useState('這個網址已經登記在「春季檔期」專案')
   return (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">
-      <p className="text-caption text-fg-muted">網址格式沒問題、按下儲存才查出的錯(例如網址已經被別的專案用了),跟其他欄位一樣交給 Field 顯示紅框與一行說明(invalid + FieldError)。使用者一開始修改就收掉:按鉛筆後打字或按 × 都算。LinkInput 要等離開欄位才回報新網址(onChange),所以要在使用者一打字或按 × 的當下就把錯清掉(onInput)。</p>
+    <ExampleGroup className="max-w-sm">
+      <ExampleCaption>這個網址已被其他專案使用。按鉛筆後開始打字或按 ×，儲存時收到的錯誤提示就會消失。</ExampleCaption>
       <Field invalid={!!saveError}>
         <FieldLabel>活動頁網址</FieldLabel>
         <LinkInput clearable value={landingPage} onChange={setLandingPage} onInput={() => setSaveError('')} />
         <FieldError>{saveError}</FieldError>
       </Field>
-    </div>
+    </ExampleGroup>
   )
 }
 
@@ -166,10 +167,10 @@ function ModesDemo() {
 export const CustomLabel: Story = {
   name: '自訂顯示文字',
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">
-      <p className="text-caption text-fg-muted">網址預設只顯示網域(github.com)。同一個網域底下有好幾個連結、光看網域分不出是哪一個時,換成一段名稱(label);點了照樣打開那個網址。</p>
+    <ExampleGroup className="max-w-sm">
+      <ExampleCaption>同一個網站有多份文件時，用名稱區分連結。點名稱即可開啟原網址。</ExampleCaption>
       <LinkInput mode="view" value="https://github.com/acme/storefront" label="前台網站原始碼" />
-    </div>
+    </ExampleGroup>
   ),
 }
 
@@ -183,8 +184,8 @@ export const ValueIcon: Story = {
 function ValueIconDemo() {
   const [contract, setContract] = React.useState('https://drive.acme.com/contracts/PO-2026-0417.pdf')
   return (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">{/* width-container-allow: 只展示單一控件(LinkInput 值前圖示)的窄框,兩格各示範一種狀態,不是一張表單 */}
-      <p className="text-caption text-fg-muted">連結指向的東西有固定的樣子時(核准單、合約檔),在字前面加一個圖示(icon)。圖示跟字一起是連結:一起是藍色、滑過一起變色,點圖示也會打開連結。圖示依值由你決定,DS 不會看網址自動換。</p>
+    <ExampleGroup className="max-w-sm">{/* width-container-allow: 只展示單一控件(LinkInput 值前圖示)的窄框,兩格各示範一種狀態,不是一張表單 */}
+      <ExampleCaption>用圖示區分核准單和合約。點圖示或文字都能開啟文件。</ExampleCaption>
       <Field>
         <FieldLabel>核准紀錄</FieldLabel>
         <LinkInput mode="readonly" value="https://erp.acme.com/approvals/AP-2026-1182" label="AP-2026-1182 採購核准單" icon={FileCheck} />
@@ -193,7 +194,7 @@ function ValueIconDemo() {
         <FieldLabel>合約檔案</FieldLabel>
         <LinkInput value={contract} onChange={setContract} label="採購合約(已簽署)" icon={FileText} />
       </Field>
-    </div>
+    </ExampleGroup>
   )
 }
 
