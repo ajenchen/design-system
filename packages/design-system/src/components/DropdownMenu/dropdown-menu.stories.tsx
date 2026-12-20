@@ -36,14 +36,17 @@ export const Default: StoryObj = {
         <Button variant="tertiary" endIcon={ChevronDown}>操作</Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuItem startIcon={Copy} shortcut="⌘C">
+        <DropdownMenuItem startIcon={Copy} shortcut="⌘C" onSelect={fn().mockName('複製檔案')}>
           複製
         </DropdownMenuItem>
-        <DropdownMenuItem startIcon={Pencil} shortcut="⌘E">
-          編輯
+        <DropdownMenuItem startIcon={Pencil} endIcon={ExternalLink} onSelect={fn().mockName('在雲端硬碟編輯')}>
+          在雲端硬碟編輯
+        </DropdownMenuItem>
+        <DropdownMenuItem startIcon={MessageSquare} badge={<Badge count={3} aria-label="3 則留言" />} onSelect={fn().mockName('開啟留言')}>
+          留言
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem startIcon={Trash2} shortcut="⌘⌫" className="text-error">
+        <DropdownMenuItem startIcon={Trash2} shortcut="⌘⌫" className="text-error" onSelect={fn().mockName('刪除檔案')}>
           刪除
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -79,28 +82,6 @@ export const Groups: StoryObj = {
             排程匯出…
           </DropdownMenuItem>
         </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  ),
-}
-
-// ── Suffix（badge + endIcon）──
-
-export const WithSuffix: StoryObj = {
-  name: '後綴',
-  render: () => (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="tertiary" endIcon={ChevronDown}>檔案操作</Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent>
-        <DropdownMenuItem startIcon={MessageSquare} badge={<Badge count={3} />} onSelect={fn().mockName('開啟留言')}>
-          留言
-        </DropdownMenuItem>
-        <DropdownMenuItem startIcon={FileText} endIcon={ExternalLink} onSelect={fn().mockName('前往 雲端硬碟')}>
-          在雲端硬碟開啟
-        </DropdownMenuItem>
-        {/* disabled state 由 anatomy StateBehavior / Inspector owns(檔頭 trait-rationale),不在後綴 story 重複 */}
       </DropdownMenuContent>
     </DropdownMenu>
   ),

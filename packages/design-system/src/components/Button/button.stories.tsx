@@ -1,13 +1,14 @@
 import { useEffect, useId, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { within } from 'storybook/test'
+import { fn, within } from 'storybook/test'
 import { Plus, Trash2, Search, ChevronDown, Settings, Download, Bell, Maximize2, Save, X } from 'lucide-react'
 import { Button } from './button'
+import { ButtonGroup } from './button-group'
 import { Badge } from '@/design-system/components/Badge/badge'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Toaster } from '@/design-system/components/Toast/toast'
-import { done, DemoToggle, DemoMenu, ConfirmAction, ConfirmDelete } from '@/design-system/stories-helpers/examples/demo-actions'
+import { done, DemoToggle, DemoMenu, ConfirmDelete } from '@/design-system/stories-helpers/examples/demo-actions'
 
 const meta: Meta<typeof Button> = {
   title: 'Design System/Components/Button/展示',
@@ -65,7 +66,7 @@ const meta: Meta<typeof Button> = {
     width: {
       control: 'inline-radio',
       options: ['hug', 'fill'],
-      description: '寬度模式:hug(預設)跟內容 / fill 撐滿父容器。垂直排列的按鈕群組會自動 fill。',
+      description: 'hug 貼合文字，fill 撐滿容器。直排按鈕預設等寬。',
     },
     asChild: {
       control: false,
@@ -79,12 +80,14 @@ type Story = StoryObj<typeof Button>
 
 export const Default: Story = {
   name: '預設',
-  render: () => (
-    <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
+  args: { width: 'hug' },
+  parameters: { controls: { include: ['width'] } },
+  render: ({ width }) => (
+    <ButtonGroup orientation={width === 'fill' ? 'vertical' : 'horizontal'} className="max-w-xs">
       <Button variant="primary" onClick={done('已送出請假申請')}>送出申請</Button>
       <Button variant="tertiary" onClick={done('已儲存草稿')}>儲存草稿</Button>
-      <Button variant="tertiary">取消</Button>
-    </div>
+      <Button variant="tertiary" onClick={fn().mockName('取消填寫')}>取消</Button>
+    </ButtonGroup>
   ),
 }
 
@@ -115,13 +118,6 @@ export const StandaloneLink: Story = {
   render: () => <ReviewComment />,
 }
 
-export const Pressed: Story = {
-  name: '按下狀態',
-  render: () => (
-    <DemoToggle>{(on, flip) => <Button variant="tertiary" pressed={on} onClick={flip}>自動儲存</Button>}</DemoToggle>
-  ),
-}
-
 // 帶計數 / 下拉的按鈕打開的那一串(DemoMenu)
 const NOTIFICATIONS = [
   { label: '張雅婷在「Q3 行銷預算」提到你', description: '10 分鐘前' },
@@ -134,33 +130,21 @@ const TODOS = [
 ]
 const SETTINGS_MENU = ['通知設定', '帳號設定']
 
-// ── danger prop ─────────────────────────────────────────────────
-
-export const Danger: Story = {
-  name: '危險語意',
-  render: () => (
-    <ConfirmAction title="是否移除成員" body="將陳志明移出「官網改版」後，他將無法再查看這個專案。" confirmLabel="移除" doneTitle="已移除陳志明">
-      {(open) => <Button variant="secondary" danger onClick={open}>移除成員</Button>}
-    </ConfirmAction>
-  ),
-}
-
-// ── startIcon / endIcon display retired 2026-04-24 ──
-// `WithStartIcon` retired(Dim 25 earn-existence):同教 principle 已在 `startIconRule`
-// principles story(含視覺 + do/don't + 規則註解),display 層重複教相同原則 = noise。
-// 需要 startIcon / endIcon 的 quick reference → 參考 `.principles.stories.tsx`。
-
-// ── badge slot(獨立 rule,跟 Chip 一致)────────────────────────────────
-
 export const WithBadge: Story = {
-  // badge 是獨立 slot rule(inline 在 pill 內),不合進 WithIcon — 對齊 Chip 一致。
-  // Compound(badge + endIcon)順帶展示 layering 真實情境(教 layering coexistence)。
   name: '顯示通知與待辦數量',
   args: { size: 'sm' },
+  parameters: { controls: { include: ['size'] } },
   render: (args) => (
     <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
       <DemoMenu align="start" title="通知 · 3 則" items={NOTIFICATIONS}>
-        <Button size={args.size} variant="tertiary" startIcon={Bell} badge={<Badge count={3} />}>通知</Button>
+        <Button
+          size={args.size}
+          variant="tertiary"
+          iconOnly
+          startIcon={Bell}
+          aria-label="通知，3 則"
+          overlayBadge={<Badge count={3} variant="critical" />}
+        />
       </DemoMenu>
       <DemoMenu align="start" title="待辦 · 2 件" items={TODOS}>
         <Button size={args.size} variant="tertiary" badge={<Badge count={2} />} endIcon={ChevronDown}>待辦</Button>
@@ -241,17 +225,6 @@ export const Loading: Story = {
   name: '載入中',
   parameters: { docs: { description: { story: '按 Enter 匯出訂單。模擬處理期間，焦點留在按鈕上，再按一次也不會重複匯出。' } } },
   render: () => <ExportOrders />,
-}
-
-export const FullWidth: Story = {
-  name: '全寬',
-  render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-xs">
-      <Button variant="primary" width="fill" onClick={done('已送出訂單')}>確認送出</Button>
-      <Button variant="tertiary" width="fill">取消</Button>
-      <Button variant="primary" danger width="fill" startIcon={Trash2} onClick={done('已永久刪除訂單 #4210')}>永久刪除</Button>
-    </div>
-  ),
 }
 
 // ── Interactive State Pilot(視覺稽核用)─────────────────────────────

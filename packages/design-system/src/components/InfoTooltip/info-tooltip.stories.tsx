@@ -27,21 +27,7 @@ export const SectionHeading: Story = {
         <h3 className="text-body-lg font-medium text-foreground">帳單資訊</h3>
         <InfoTooltip info="每月 1 日結算上個月的用量" />
       </div>
-      <p className="text-body text-fg-secondary">Acme 設計團隊 · 月繳方案 · 下次結算 2026-12-01</p>
-    </div>
-  ),
-}
-
-// 說明圖示可聚焦，放在 Switch 的 label 外。
-export const SettingsGroupHeading: Story = {
-  name: '設定區塊標題旁',
-  render: () => (
-    <div className="flex max-w-md flex-col gap-[var(--layout-space-tight)]">
-      <div className="inline-flex items-center gap-1">
-        <h4 className="text-body font-medium text-foreground">任務封存</h4>
-        <InfoTooltip info="可在「封存區」還原任務" />
-      </div>
-      <Switch label="自動封存已完成任務" description="完成滿 30 天的任務會移到封存區" defaultChecked />
+      <Switch label="自動寄送帳單" description="結算後寄到帳單聯絡人的信箱" defaultChecked />
     </div>
   ),
 }

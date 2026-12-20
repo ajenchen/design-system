@@ -1,9 +1,10 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { Mail, Star, Bell, Settings, Plus, Folder, FileText, BarChart3, Bug, Rocket } from 'lucide-react'
+import { Mail, Bell, Settings, FileText, Bug, Rocket, ChevronDown } from 'lucide-react'
 import { MenuItem, MenuGroup } from './menu-item'
-import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
+import { SelectMenu, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
+import { Avatar, AVATAR_STACK_CLASS, AVATAR_STACK_ITEM_CLASS, avatarStackItemStyle, type AvatarData } from '@/design-system/components/Avatar/avatar'
 import { Button } from '@/design-system/components/Button/button'
 import { TypeBadge } from '@/design-system/stories-helpers/scene/work-item-type'
 import { samplePersonCard, demoPersonPhoto, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
@@ -26,16 +27,9 @@ const meta: Meta<typeof MenuItem> = {
 export default meta
 type Story = StoryObj<typeof MenuItem>
 
-/** Menu 容器 — 模擬浮層外觀的**靜態視覺預覽**,不是真的選單。
- *
- * 2026-09-24:預設 role 從 `'listbox'` 改 `'group'`,裡面的 MenuItem 一律傳 `role="presentation"`。
- * 原本掛 listbox 的理由只是「滿足 MenuItem role='option' 的 parent 要求(axe aria-required-parent)」——
- * 那是拿角色去消 lint,不是描述它真的是什麼:這個容器沒有選取狀態、沒有方向鍵、沒有焦點管理,
- * `listbox` 對螢幕閱讀器是空頭承諾(SSOT:`ds-canonical/references/keyboard-model-canonical.md`「鐵律」)。
- * 兩邊一起拿掉就同時消滅了孤兒 option 與假 composite,axe 仍 0 ARIA violation(2026-09-24 實跑)。
- * `role` prop 保留是為了讓個別 demo 還能顯式標注,但沒有任何 demo 該回去用 listbox。 */
-const MenuContainer = ({ children, width = 320, role = 'group' }: { children: React.ReactNode; width?: number; role?: 'listbox' | 'group' }) => (
-  <div role={role} aria-label="Menu demo items" className="rounded-lg bg-surface-raised border border-border overflow-hidden"
+// 靜態預覽只呈現選項的排版。要勾選與鍵盤操作時，交給 SelectMenu。
+const MenuContainer = ({ children, width = 320 }: { children: React.ReactNode; width?: number }) => (
+  <div role="group" aria-label="選項預覽" className="rounded-lg bg-surface-raised border border-border overflow-hidden"
     style={{ boxShadow: 'var(--elevation-200)', width }}>
     {children}
   </div>
@@ -54,21 +48,20 @@ export const Default: Story = {
   ),
 }
 
-// @story-history: WithStartIcon retired 2026-05-17 per audit Dim 24/25 strict re-run —
-//   違 story-rules.md L42 explicit ban「❌ WithStartIcon+WithEndIcon → ✓ WithIcon grid」。
-//   anatomy.stories.tsx Overview/Inspector/ColorMatrix/SizeMatrix(L218/276/395/572)已 cover startIcon。
-//   WithDescription(下)教 icon+description block layout 是 distinct teaching,保留。
-
-// ── startIcon + description ──
-
 export const WithDescription: Story = {
   name: '前置圖示 + 說明文字',
   render: () => (
-    <MenuContainer><MenuGroup>
-      <MenuItem role="presentation" startIcon={Mail} description="每日摘要信件">電子郵件通知</MenuItem>
-      <MenuItem role="presentation" startIcon={Bell} description="即時推播到裝置">推播通知</MenuItem>
-      <MenuItem role="presentation" startIcon={Settings} description="自訂通知偏好">進階設定</MenuItem>
-    </MenuGroup></MenuContainer>
+    <MenuContainer>
+      <MenuGroup>
+        <MenuItem role="presentation" header>通知方式</MenuItem>
+        <MenuItem role="presentation" startIcon={Mail} description="每天寄送一封摘要">電子郵件</MenuItem>
+        <MenuItem role="presentation" startIcon={Bell} description="即時傳送到手機">推播通知</MenuItem>
+      </MenuGroup>
+      <MenuGroup>
+        <MenuItem role="presentation" header>通知時間</MenuItem>
+        <MenuItem role="presentation" startIcon={Settings} description="設定暫停收信和推播的時段">勿擾時段</MenuItem>
+      </MenuGroup>
+    </MenuContainer>
   ),
 }
 
@@ -119,76 +112,6 @@ export const WithStartContent: Story = {
   ),
 }
 
-// ── 狀態 ──
-
-export const States: Story = {
-  name: '狀態',
-  render: () => (
-    <MenuContainer><MenuGroup>
-      <MenuItem role="presentation" startIcon={Mail}>收件匣</MenuItem>
-      <MenuItem role="presentation" startIcon={Mail} selected>已星標（單選）</MenuItem>
-      <MenuItem role="presentation" startIcon={Mail} disabled>已封存</MenuItem>
-    </MenuGroup></MenuContainer>
-  ),
-}
-
-// ── 多選（checkbox）──
-
-const MultiSelectDemo = () => {
-  const [selected, setSelected] = useState<Record<string, boolean>>({
-    email: true, push: true, slack: false,
-  })
-  const toggle = (key: string) => setSelected((s) => ({ ...s, [key]: !s[key] }))
-  const allKeys = ['email', 'push', 'slack']
-  const checkedCount = allKeys.filter((k) => selected[k]).length
-  const allState = checkedCount === 0 ? false : checkedCount === allKeys.length ? true : ('indeterminate' as const)
-  const toggleAll = () => {
-    const next = allState !== true
-    setSelected(Object.fromEntries(allKeys.map((k) => [k, next])))
-  }
-
-  return (
-    <>
-      <MenuGroup>
-        <MenuItem role="presentation" checkbox checked={selected.email} startIcon={Mail} onClick={() => toggle('email')}>電子郵件</MenuItem>
-        <MenuItem role="presentation" checkbox checked={selected.push} startIcon={Bell} onClick={() => toggle('push')}>推播通知</MenuItem>
-        <MenuItem role="presentation" checkbox checked={selected.slack} startIcon={Settings} onClick={() => toggle('slack')}>Slack</MenuItem>
-        <MenuItem role="presentation" checkbox checked={false} disabled startIcon={Star}>SMS（已停用）</MenuItem>
-      </MenuGroup>
-      {/* 全選與 SelectMenu 同一份:SurfaceFooter + 兩態按鈕(全選 / 取消全選),左緣對齊列(menu-item.spec.md MenuFooter 段:2026-09-17 起不再用於全選) */}
-      <SurfaceFooter className="justify-between px-[var(--item-px,var(--field-px))]">
-        <Button variant="tertiary" size="sm" onClick={toggleAll}>{allState === true ? '取消全選' : '全選'}</Button>
-      </SurfaceFooter>
-    </>
-  )
-}
-
-export const MultiSelect: Story = {
-  name: '多選',
-  render: () => <MenuContainer><MultiSelectDemo /></MenuContainer>,
-}
-
-// ── Group header ──
-
-export const Groups: Story = {
-  name: '群組',
-  render: () => (
-    <MenuContainer>
-      <MenuGroup>
-        <MenuItem role="presentation" header>最近使用</MenuItem>
-        <MenuItem role="presentation" startIcon={FileText}>Q3 產品路線圖.md</MenuItem>
-        <MenuItem role="presentation" startIcon={FileText}>客戶反饋整理</MenuItem>
-      </MenuGroup>
-      <MenuGroup>
-        <MenuItem role="presentation" header>所有專案</MenuItem>
-        <MenuItem role="presentation" startIcon={Folder}>設計系統升級 v2</MenuItem>
-        <MenuItem role="presentation" startIcon={Folder}>行銷活動 2026</MenuItem>
-        <MenuItem role="presentation" startIcon={BarChart3}>業務儀表板</MenuItem>
-      </MenuGroup>
-    </MenuContainer>
-  ),
-}
-
 // ── 訊息列(沒有選項 / 載入中):與 header 同族的非互動列,列幾何同選項、次要色、內容置中 ──
 
 export const Messages: Story = {
@@ -197,59 +120,64 @@ export const Messages: Story = {
     // 工單「指派人員」選單的兩種非選項狀態:名錄回來但沒有人 / 名錄還在載入。
     // 前綴槽放列圖示尺寸(md = ICON_SIZE.md)的轉圈,文字仍可見。
     <div className="flex gap-[var(--layout-space-loose)]">
-      <MenuContainer width={240} role="group"><MenuGroup>
+      <MenuContainer width={240}><MenuGroup>
         <MenuItem role="presentation" message>沒有人員</MenuItem>
       </MenuGroup></MenuContainer>
-      <MenuContainer width={240} role="group"><MenuGroup>
+      <MenuContainer width={240}><MenuGroup>
         <MenuItem role="presentation" message startContent={<CircularProgress size={ICON_SIZE.md} />}>載入選項中</MenuItem>
       </MenuGroup></MenuContainer>
     </div>
   ),
 }
 
-// ── Creatable ──
-
-export const Creatable: Story = {
-  name: '可建立新項',
-  render: () => (
-    <MenuContainer><MenuGroup>
-      <MenuItem role="presentation" startIcon={Plus}>直接使用「新標籤」</MenuItem>
-    </MenuGroup></MenuContainer>
-  ),
+function projectMember(value: string, name: DemoPersonName, department: string, color: AvatarData['color']) {
+  return {
+    value,
+    label: name,
+    description: department,
+    avatar: { src: avatarSrc(name, 64), alt: name, color, hoverCard: personHover(name, department) },
+  }
 }
 
-// @story-history: AllSizes retired per F migration 2026-05-15 — anatomy.stories.tsx SizeMatrix auto-compile owns size showcase。
-// ── 完整範例 ──
+const members = [
+  projectMember('alice', 'Alice Chen', '設計部門', 'indigo'),
+  projectMember('bob', 'Bob Wang', '工程部門', 'magenta'),
+  {
+    ...projectMember('carol', 'Carol Lin', '行銷部門', 'green'),
+    disabled: true, disabledReason: '已離職，無法加入專案',
+  },
+  projectMember('david', 'David Wu', '工程部門', 'blue'),
+  projectMember('emma', 'Emma Yang', '行銷部門', 'yellow'),
+] satisfies SelectMenuOption[]
 
-const FullExampleDemo = () => {
-  const [selected, setSelected] = useState<Record<string, boolean>>({
-    alice: true, bob: false,
-  })
-  const toggle = (key: string) => setSelected((s) => ({ ...s, [key]: !s[key] }))
-  const keys = ['alice', 'bob']
-  const checkedCount = keys.filter((k) => selected[k]).length
-  const allState = checkedCount === 0 ? false : checkedCount === keys.length ? true : ('indeterminate' as const)
-  const toggleAll = () => {
-    const next = allState !== true
-    setSelected(Object.fromEntries(keys.map((k) => [k, next])))
-  }
-
+function MemberSelection() {
+  const [selected, setSelected] = useState(['alice', 'david', 'emma'])
+  const current = members.filter(({ value }) => selected.includes(value))
   return (
-    <MenuContainer>
-      <MenuGroup>
-        <MenuItem role="presentation" header>成員</MenuItem>
-        <MenuItem role="presentation" checkbox checked={selected.alice} onClick={() => toggle('alice')} avatar={{ src: avatarSrc('Alice Chen', 64), alt: "Alice", color: "indigo", hoverCard: personHover('Alice Chen', '設計部門') }} description="設計部門">Alice Chen</MenuItem>
-        <MenuItem role="presentation" checkbox checked={selected.bob} onClick={() => toggle('bob')} avatar={{ src: avatarSrc('Bob Wang', 64), alt: "Bob", color: "magenta", hoverCard: personHover('Bob Wang', '工程部門') }} description="工程部門">Bob Wang</MenuItem>
-        <MenuItem role="presentation" checkbox checked={false} avatar={{ src: avatarSrc('Carol Lin', 64), alt: "Carol", color: "green", hoverCard: personHover('Carol Lin', '行銷部門') }} description="行銷部門" disabled>Carol Lin（已離職）</MenuItem>
-      </MenuGroup>
-      <SurfaceFooter className="justify-between px-[var(--item-px,var(--field-px))]">
-        <Button variant="tertiary" size="sm" onClick={toggleAll}>{allState === true ? '取消全選' : '全選'}</Button>
-      </SurfaceFooter>
-    </MenuContainer>
+    <div className="flex flex-wrap items-center gap-[var(--layout-space-tight)]">
+      <SelectMenu
+        multiple
+        aria-label="專案成員"
+        options={members}
+        value={selected}
+        onValueChange={(value) => setSelected(value as string[])}
+      >
+        <Button variant="tertiary" endIcon={ChevronDown}>專案成員（{selected.length}）</Button>
+      </SelectMenu>
+      {current.length > 0 && (
+        <div role="group" aria-label="已選成員" className={`flex items-center ${AVATAR_STACK_CLASS}`}>
+          {current.map(({ value, avatar }, i) => (
+            <span key={value} className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(i, current.length)}>
+              <Avatar {...avatar} stacked size={24} />
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 
 export const FullExample: Story = {
-  name: '完整範例',
-  render: () => <FullExampleDemo />,
+  name: '多選成員',
+  render: () => <MemberSelection />,
 }

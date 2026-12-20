@@ -312,13 +312,10 @@
         "展示": [
           "design-system-components-button-展示--default",
           "design-system-components-button-展示--standalone-link",
-          "design-system-components-button-展示--pressed",
-          "design-system-components-button-展示--danger",
           "design-system-components-button-展示--with-badge",
           "design-system-components-button-展示--icon-only",
           "design-system-components-button-展示--disabled",
           "design-system-components-button-展示--loading",
-          "design-system-components-button-展示--full-width",
           "design-system-components-button-展示--dismiss-hover-state",
           "design-system-components-button-展示--hover-focus-state",
           "design-system-components-button-展示--tooltip-visible"
@@ -336,8 +333,6 @@
           "design-system-components-button-設計原則--variant-rule",
           "design-system-components-button-設計原則--link-shape-rule",
           "design-system-components-button-設計原則--primary-rule",
-          "design-system-components-button-設計原則--danger-rule",
-          "design-system-components-button-設計原則--icon-rule",
           "design-system-components-button-設計原則--order-rule"
         ]
       },
@@ -645,8 +640,7 @@
           "design-system-internal-command-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-internal-command-設計原則--usage-guidance",
-          "design-system-internal-command-設計原則--composition-rules"
+          "design-system-internal-command-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [
@@ -908,7 +902,6 @@
         ],
         "設計原則": [
           "design-system-components-dialog-設計原則--usage-guidance",
-          "design-system-components-dialog-設計原則--height-behavior-rule",
           "design-system-components-dialog-設計原則--footer-action-rule"
         ]
       },
@@ -925,7 +918,6 @@
         "展示": [
           "design-system-components-dropdownmenu-展示--default",
           "design-system-components-dropdownmenu-展示--groups",
-          "design-system-components-dropdownmenu-展示--with-suffix",
           "design-system-components-dropdownmenu-展示--sub-menu",
           "design-system-components-dropdownmenu-展示--nested-sub-menu",
           "design-system-components-dropdownmenu-展示--checkbox-items",
@@ -946,11 +938,7 @@
           "design-system-components-dropdownmenu-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-dropdownmenu-設計原則--usage-guidance",
-          "design-system-components-dropdownmenu-設計原則--group-vs-separator-rule",
-          "design-system-components-dropdownmenu-設計原則--item-type-rule",
-          "design-system-components-dropdownmenu-設計原則--destructive-rule",
-          "design-system-components-dropdownmenu-設計原則--suffix-rule"
+          "design-system-components-dropdownmenu-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [
@@ -1156,7 +1144,6 @@
           "design-system-internal-hovercard-展示--person-profile-card",
           "design-system-internal-hovercard-展示--link-preview",
           "design-system-internal-hovercard-展示--overflow-list",
-          "design-system-internal-hovercard-展示--repo-card",
           "design-system-internal-hovercard-展示--trigger-showcase"
         ],
         "設計規格": [
@@ -1176,7 +1163,6 @@
       "tiers": {
         "展示": [
           "design-system-components-infotooltip-展示--section-heading",
-          "design-system-components-infotooltip-展示--settings-group-heading",
           "design-system-components-infotooltip-展示--metric-label"
         ],
         "設計規格": [
@@ -1276,11 +1262,7 @@
           "design-system-internal-menu-展示--avatar-inline",
           "design-system-internal-menu-展示--avatar-block",
           "design-system-internal-menu-展示--with-start-content",
-          "design-system-internal-menu-展示--states",
-          "design-system-internal-menu-展示--multi-select",
-          "design-system-internal-menu-展示--groups",
           "design-system-internal-menu-展示--messages",
-          "design-system-internal-menu-展示--creatable",
           "design-system-internal-menu-展示--full-example"
         ],
         "設計規格": [
@@ -1291,8 +1273,7 @@
           "design-system-internal-menu-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-internal-menu-設計原則--usage-guidance",
-          "design-system-internal-menu-設計原則--composition-rules"
+          "design-system-internal-menu-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1729,9 +1710,7 @@
           "design-system-components-sheet-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-sheet-設計原則--usage-guidance",
-          "design-system-components-sheet-設計原則--side-prop-rule",
-          "design-system-components-sheet-設計原則--header-footer-structure-rule"
+          "design-system-components-sheet-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [
@@ -2040,8 +2019,7 @@
       "tiers": {
         "展示": [
           "design-system-components-tooltip-展示--default",
-          "design-system-components-tooltip-展示--non-button-trigger",
-          "design-system-components-tooltip-展示--long-text"
+          "design-system-components-tooltip-展示--non-button-trigger"
         ],
         "設計規格": [
           "design-system-components-tooltip-設計規格--overview",
@@ -2123,5 +2101,5 @@
     }
   },
   "totalComponents": 71,
-  "totalStories": 1200
+  "totalStories": 1178
 }

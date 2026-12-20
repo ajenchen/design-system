@@ -75,7 +75,7 @@ export const UsageGuidance: Story = {
 
       <UsageSection kind="siblings">
         <TutorialList>
-          <li>標題旁缺少觸發點時，用 InfoTooltip。欄位標籤則用 <StoryLink kind="Design System/Components/Tooltip/展示" name="長文字">FieldLabel 的 info</StoryLink>。</li>
+          <li>標題旁用 <StoryLink kind="Design System/Components/InfoTooltip/展示" name="區塊標題旁">InfoTooltip</StoryLink>，欄位直接用<StoryLink kind="Design System/Components/Field/展示" name="標籤旁的說明圖示">標籤內建的說明圖示</StoryLink>。</li>
           <li>滑過姓名要看名片或開啟連結，用 <StoryLink kind="Design System/Internal/HoverCard/設計原則" name="使用指引">HoverCard</StoryLink>。要按一下再調整設定，用 Popover。</li>
         </TutorialList>
       </UsageSection>

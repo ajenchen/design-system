@@ -6,15 +6,13 @@
 //   各有自己的 Default 範例)。
 // @story-trait-allow: missing-default missing-opensnapshot
 import type { Meta, StoryObj } from '@storybook/react-vite'
-// 儲存庫圖示用 FolderGit2:lucide-react 1.x 移除了品牌圖示(Github;BL-195 升 1.x)
-import { ExternalLink, FolderGit2, Calendar } from 'lucide-react'
+import { ExternalLink, Calendar } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from './hover-card'
 import { Avatar, AVATAR_STACK_CLASS, AVATAR_STACK_ITEM_CLASS, avatarStackItemStyle } from '@/design-system/components/Avatar/avatar'
 import { Button } from '@/design-system/components/Button/button'
 import { OverflowIndicator } from '@/design-system/components/OverflowIndicator/overflow-indicator'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { ItemContent } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { demoNavigate } from '@/design-system/stories-helpers/scene/demo-actions'
 
@@ -64,10 +62,22 @@ export const PersonProfileCard: Story = {
    Story 2:連結預覽(亮色樣式 + 自訂內容)
    ═══════════════════════════════════════════════════════════════════════════ */
 
+const documentUrl = 'https://wiki.example.com/platform-team/q2-okr-roadmap'
+
+async function copyDocumentLink() {
+  try {
+    await navigator.clipboard.writeText(documentUrl)
+    toast({ variant: 'neutral', title: '已複製文件連結' })
+  } catch {
+    toast({ variant: 'error', title: '無法存取剪貼簿，請在文件連結上按右鍵複製' })
+  }
+}
+
 export const LinkPreview: Story = {
   name: '連結預覽卡',
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xl">
+      <Toaster />
       <p className="text-body">
         請平台團隊在週五前確認
         <HoverCard>
@@ -75,7 +85,7 @@ export const LinkPreview: Story = {
             {/* 句子裡的連結:平常有底線、滑過換色(color.spec.md「連結 hover = 換色(text-primary-hover),不用底線」講的是滑過狀態,不是拿掉平常的底線;corrections E;PE6);
                 點下去 = 前往文件(範例裡記到 Actions 面板,demoNavigate) */}
             <a
-              href="#q2-okr-roadmap"
+              href={documentUrl}
               onClick={demoNavigate('第二季目標與時程')}
               // @layout-space-magic-ok: 句子裡的行內連結左右 4px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d))
               className="text-primary underline underline-offset-2 hover:text-primary-hover mx-1"
@@ -87,13 +97,13 @@ export const LinkPreview: Story = {
             className={cn(HOVER_CARD_SURFACE_CLASS, 'p-[var(--layout-space-loose)]')}
             style={{ width: 320 }}
           >
-            {/* 預覽卡三段(來源 / 標題 + 摘要 / meta)之間 = tight(layoutSpace 規則 3:來源與 meta 都在說明同一則標題);
+            {/* 預覽卡各段之間 = tight(layoutSpace 規則 3:來源與 meta 都在說明同一則標題);
                 標題 ↔ 摘要是同一個文字塊 = --item-gap-label-desc-scanning(item-anatomy.spec.md「兩種閱讀模式」;body 14 + caption 12 = scanning) */}
             <div className="flex flex-col gap-[var(--layout-space-tight)]">
               {/* @layout-space-magic-ok: 圖示 ↔ 來源文字 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
               <div className="flex items-center gap-2 text-footnote text-fg-muted">
                 <ExternalLink size={12} />
-                <span>notion.so / platform-team</span>
+                <span>wiki.example.com / platform-team</span>
               </div>
               <div className="flex flex-col gap-[var(--item-gap-label-desc-scanning)]">
                 <h3 className="text-h6 font-medium text-foreground">第二季目標與時程</h3>
@@ -107,6 +117,9 @@ export const LinkPreview: Story = {
                   <Calendar size={12} /> 更新於 2 天前
                 </span>
                 <span>· 閱讀約 5 分鐘</span>
+              </div>
+              <div>
+                <Button variant="tertiary" size="sm" onClick={copyDocumentLink}>複製文件連結</Button>
               </div>
             </div>
           </HoverCardContent>
@@ -180,75 +193,7 @@ export const OverflowList: Story = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Story 4:倉庫卡(亮色 + 多 action)
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-// 儲存庫資訊卡:卡內只留在原地做得完的動作 —— 「複製儲存庫網址」跳 Toast(複製類 neutral);「Open in IDE」在範例裡沒有去處,拿掉
-// (稽核 L050:2026-10-28 前兩顆都是 xs、點了沒反應;按鈕回到預設尺寸,登記簿 A27「沒有特殊具體理由都應該先用預設尺寸」)
-export const RepoCard: Story = {
-  name: '儲存庫資訊卡',
-  render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xl">
-      <Toaster />
-      <p className="text-body">
-        部署完成，請到
-        <HoverCard>
-          <HoverCardTrigger asChild>
-            <a
-              href="#platform-monitoring"
-              onClick={demoNavigate('platform/monitoring 儲存庫')}
-              // @layout-space-magic-ok: 句子裡的行內連結左右 4px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d))
-              className="text-primary underline underline-offset-2 hover:text-primary-hover mx-1 font-mono"
-            >
-              platform/monitoring
-            </a>
-          </HoverCardTrigger>
-          <HoverCardContent
-            className={cn(HOVER_CARD_SURFACE_CLASS, 'p-[var(--layout-space-loose)]')}
-            style={{ width: 320 }}
-          >
-            <div className="flex flex-col gap-[var(--layout-space-tight)]">
-              {/* 40px 圖示方塊比兩行字高(名字 body 一行 21 + 間距 2 + 說明 caption 一行 15.6 = 38.6)→ item-anatomy「前綴比兩行字高:字對前綴置中」(同 ProfileCard 頭像那一列):
-                  文字欄 justify-center + minHeight = 圖示高;標題 ↔ 說明的 2px 由 ItemContent 擁有 */}
-              {/* @layout-space-magic-ok: 比兩行字高的前綴 ↔ 文字欄 12px = item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」的規格寫法(layoutSpace.spec.md:272 micro) */}
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 shrink-0 rounded-md bg-primary-subtle grid place-content-center text-primary">
-                  <FolderGit2 size={18} />
-                </div>
-                <ItemContent
-                  label="platform/monitoring"
-                  description="監控指標、警示與服務目標"
-                  mode="scanning"
-                  descriptionTone="muted"
-                  descriptionWrap={false}
-                  labelClassName="text-body font-medium text-foreground"
-                  className="justify-center"
-                  style={{ minHeight: 40 }}
-                />
-              </div>
-              {/* @layout-space-magic-ok: meta 行內三段(語言 · stars · contributors)16px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
-              <div className="flex items-center gap-4 text-footnote text-fg-muted">
-                <span>TypeScript</span>
-                <span>· 42 人收藏</span>
-                <span>· 8 位貢獻者</span>
-              </div>
-              <div>
-                {/* 卡片裡的按鈕 sm(overlay-chrome-sizing.spec.md「Size canonical」HoverCard 列;HoverCard 不自動給,照表寫) */}
-                <Button variant="tertiary" size="sm" onClick={() => toast({ title: '已複製儲存庫網址' })}>
-                  複製儲存庫網址
-                </Button>
-              </div>
-            </div>
-          </HoverCardContent>
-        </HoverCard>
-        查看最新版本。
-      </p>
-    </div>
-  ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   Story 5:開啟 / 關閉延遲
+   Story 4:開啟 / 關閉延遲
    ═══════════════════════════════════════════════════════════════════════════ */
 
 // 2026-10-28(稽核 M017):原本三格(頭像 / 按鈕「查看位置」/ 連結「PR #1,234」)—— 後兩格的內容沒有 DS 元件或規格依據,拿掉,只留頭像與延遲說明;

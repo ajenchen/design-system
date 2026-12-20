@@ -1,17 +1,12 @@
 import type * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import {
-  Plus, Trash2, Settings,
-  MoreVertical, Maximize2, Share2,
-  ChevronDown, Download, Bell,
-} from 'lucide-react'
+import { Plus, Settings, Maximize2, Download } from 'lucide-react'
 import { Button } from './button'
 import { ButtonGroup } from './button-group'
-import { Badge } from '@/design-system/components/Badge/badge'
 import { Toaster } from '@/design-system/components/Toast/toast'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { done, DemoToggle, DemoMenu, ConfirmAction, ConfirmDelete } from '@/design-system/stories-helpers/examples/demo-actions'
+import { done, DemoToggle, DemoMenu, ConfirmAction } from '@/design-system/stories-helpers/examples/demo-actions'
 
 const meta: Meta = {
   title: 'Design System/Components/Button/設計原則',
@@ -30,11 +25,6 @@ const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap', exampl
 // 一次性動作(送出 / 儲存 / 匯出…)跳 Toast、開關切 pressed、帶下拉 / 溢出的打開選單、後面還有確認的危險動作先開確認框
 // (button.spec.md「danger prop — 語意意圖」表)。結果應該出現在畫面上、這裡卻沒有那個畫面的(取消、開啟、前往、預覽、查看更多)
 // 不接,不替它編一句「已…」(登記簿 A13;要不要有反應等 user 決定,見 demo-actions.tsx 檔頭)。
-const NOTIFICATIONS = [
-  { label: '張雅婷在「Q3 行銷預算」提到你', description: '10 分鐘前' },
-  { label: '「官網改版」的截止日改為 11/15', description: '1 小時前' },
-  { label: '李建宏把「首頁輪播圖更新」指派給你', description: '昨天' },
-]
 const SETTINGS_MENU = ['通知設定', '帳號設定']
 
 /** secondary + danger「放棄變更」= 後面還有一層確認(button.spec.md「danger prop — 語意意圖」表);按鈕本身寫在原位(變體閘看得到配對) */
@@ -67,7 +57,8 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <TutorialList>
           <li><StoryLink kind="Design System/Components/Button/展示" name="預設">送出申請或儲存草稿</StoryLink>時，先決定哪個動作最重要。</li>
-          <li>空間有限且圖示容易辨識，可用<StoryLink kind="Design System/Components/Button/展示" name="純圖示">純圖示按鈕</StoryLink>，並提供讀屏名稱。</li>
+          <li>動作圖示放文字前，展開箭頭放最後。<StoryLink kind="Design System/Components/Button/展示" name="純圖示">純圖示按鈕</StoryLink>省略箭頭，另給讀屏名稱。<StoryLink kind="Design System/Components/Button/展示" name="顯示通知與待辦數量">計數</StoryLink>放文字旁，沒有文字才疊在圖示右上角。</li>
+          <li>刪除按鈕加 <code>danger</code>。還要確認時用 <code>secondary</code>，工具列用 <code>text</code>。<StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">確認後無法復原</StoryLink>才用 <code>primary</code>。</li>
           <li>尚未符合條件時<StoryLink kind="Design System/Components/Button/展示" name="停用">說明原因</StoryLink>。送出後仍在處理時，顯示<StoryLink kind="Design System/Components/Button/展示" name="載入中">載入進度</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
@@ -219,96 +210,6 @@ export const PrimaryRule: Story = {
   ),
 }
 
-export const DangerRule: Story = {
-  name: '危險時機',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="確認後立即生效且無法復原"
-        note="最後一步才使用 primary 搭配 danger。"
-      >
-        <ButtonGroup>
-          <Button variant="primary" danger startIcon={Trash2} onClick={done('已永久刪除「舊版官網素材」')}>永久刪除</Button>
-          <Button variant="tertiary">取消</Button>
-        </ButtonGroup>
-      </TutorialRule>
-
-      <TutorialRule
-        title="按下後還要再確認"
-        note="用 secondary 搭配 danger。試著按「放棄變更」，仍可在確認框取消。"
-      >
-        <ButtonGroup>
-          <Button variant="secondary" onClick={done('已儲存草稿')}>儲存草稿</Button>
-          <ConfirmAction {...DISCARD}>{(open) => <Button variant="secondary" danger onClick={open}>放棄變更</Button>}</ConfirmAction>
-        </ButtonGroup>
-      </TutorialRule>
-
-      <TutorialRule
-        title="工具列裡的刪除"
-        note="用 text 搭配 danger，保留後續確認。"
-      >
-        <ConfirmDelete noun="檔案" target="「舊版官網素材」">{(open) => <Button variant="text" danger size="sm" iconOnly startIcon={Trash2} aria-label="刪除" onClick={open} />}</ConfirmDelete>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const IconRule: Story = {
-  name: '圖示語意',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="動作圖示放在文字前方"
-        note="用 startIcon 表示「匯出」這個動作。"
-      >
-        <Button variant="tertiary" startIcon={Download} onClick={done('已匯出「Q3 訂單.csv」')}>匯出</Button>
-      </TutorialRule>
-
-      <TutorialRule
-        title="展開箭頭放在文字後方"
-        note="用 endIcon 表示按下後會有更多選項。"
-      >
-        <DemoMenu align="start" items={['只看我負責的', '只看未完成']}><Button variant="tertiary" endIcon={ChevronDown}>篩選條件</Button></DemoMenu>
-      </TutorialRule>
-
-      <TutorialRule
-        title="純圖示選單省略箭頭"
-        note="用 aria-label 說明用途，滑過或聚焦時自動顯示提示。"
-      >
-        <DemoMenu align="start" items={SETTINGS_MENU}><Button variant="tertiary" iconOnly startIcon={Settings} aria-label="設定選項" /></DemoMenu>
-      </TutorialRule>
-
-      <TutorialRule
-        title="純圖示按鈕把計數疊在圖示右上角"
-        note="使用 overlayBadge。若按鈕有文字，改用 badge 把數字排在文字旁。"
-      >
-        <DemoMenu align="start" title="通知 · 3 則" items={NOTIFICATIONS}>
-          <Button
-            variant="tertiary"
-            size="sm"
-            iconOnly
-            startIcon={Bell}
-            aria-label="通知 (3)"
-            overlayBadge={<Badge count={3} variant="critical" />}
-          />
-        </DemoMenu>
-      </TutorialRule>
-
-      <TutorialRule
-        title="更多操作放在群組末端"
-        note={<>使用 MoreVertical，左側不加分隔線。哪些動作要收進選單，見<StoryLink kind="Design System/Patterns/Action Bar" name="溢出機制">操作列的溢出機制</StoryLink>。</>}
-      >
-        <ButtonGroup>
-          <Button variant="text" size="sm" iconOnly startIcon={Download} aria-label="匯出" onClick={done('已匯出「Q3 訂單.csv」')} />
-          <Button variant="text" size="sm" iconOnly startIcon={Share2} aria-label="分享" onClick={done('已複製分享連結', 'neutral')} />
-          {/* 群組在範例區靠左 → 溢出選單 align="start"(預設 end 時選單往左伸出畫面、被推回 8px,左緣對不齊觸發鈕) */}
-          <DemoMenu align="start" items={['移動到資料夾', { label: '複製一份', done: '已複製一份' }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
-        </ButtonGroup>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
 export const OrderRule: Story = {
   name: '排序與對齊',
   render: () => (
@@ -351,19 +252,13 @@ export const OrderRule: Story = {
       </TutorialRule>
 
       <TutorialRule
-        title="垂直排列時，主要動作放最上方" note="整組按鈕撐滿容器，方便從上往下操作。"
-      >
-        <div className="w-[200px]">
-          <ButtonGroup orientation="vertical">
-            <Button variant="primary" onClick={done('已確認送出')}>確認送出</Button>
-            <Button variant="tertiary">取消</Button>
-          </ButtonGroup>
-        </div>
-      </TutorialRule>
+        title="垂直排列時，主要動作放最上方"
+        note={<>把<StoryLink kind="Design System/Components/Button/展示" name="預設">申請表按鈕</StoryLink>的寬度切到 <code>fill</code>，比較整組按鈕的排列。</>}
+      />
 
       <TutorialRule
         title="工具列的分組與排序"
-        note={<>分隔線與更多操作的位置見 <StoryLink kind="Design System/Patterns/Action Bar" name="排列與結構">操作列的排列與結構</StoryLink></>}
+        note={<>「更多操作」放在群組末端，前面不加分隔線。哪些動作該收進去，見<StoryLink kind="Design System/Patterns/Action Bar" name="溢出機制">操作列的溢出機制</StoryLink>。</>}
       />
     </TutorialPage>
   ),

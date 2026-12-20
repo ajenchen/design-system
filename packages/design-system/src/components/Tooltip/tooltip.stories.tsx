@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Palette } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 import { Button } from '../Button/button'
-import { FieldLabel } from '@/design-system/components/Field/field'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 
@@ -35,7 +34,7 @@ type Story = StoryObj<typeof TooltipContent>
 export const Default: Story = {
   name: '基本用法',
   render: () => (
-    // 觸發點是真的動作(按了套用並跳 Toast),Tooltip 只補一句非必要的說明;只給資訊的 ⓘ 用 FieldLabel info(見「長文字」)
+    // 觸發點是真的動作(按了套用並跳 Toast),Tooltip 只補一句非必要的說明
     <>
       <Tooltip defaultOpen>
         <TooltipTrigger asChild>
@@ -61,16 +60,7 @@ export const NonButtonTrigger: Story = {
       <TooltipTrigger asChild>
         <Tag color="red" tabIndex={0}>停權中</Tag>
       </TooltipTrigger>
-      <TooltipContent>管理員於 2026/12/01 暫停此帳號</TooltipContent>
+      <TooltipContent>管理員於 2026/12/01 暫停此帳號，確認身分後即可恢復使用。</TooltipContent>
     </Tooltip>
-  ),
-}
-
-/* ── 長文字（測試換行） ── */
-export const LongText: Story = {
-  name: '長文字',
-  render: () => (
-    // 只給資訊的 ⓘ 用 FieldLabel info(不用 Button:Button 有底色與手形,點了也沒事做);長文字超過 280px 自動換行
-    <FieldLabel info="你可以在工作區的「開發者設定」查看每把金鑰的建立日期與上次使用時間。">API 金鑰</FieldLabel>
   ),
 }
