@@ -3148,6 +3148,36 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
   assert.deepEqual(rules(`const {ref} = useTruncated(); col.display({cell: row => <div ref={ref}>${cell}</div>})`), [])
   assert.deepEqual(rules('<InlineEdit renderRead={v => new Intl.DateTimeFormat().resolvedOptions().timeZone} />'), [])
   assert.deepEqual(rules('<InlineEdit renderRead={v => new Intl.DateTimeFormat().format(v)} />'), ['inline-date'])
+  // Date checks apply to the visible read value in each branch, not to the entire callback.
+  const read = value => rules(`import { formatDate as showDate } from '@qijenchen/design-system'
+    const row = <InlineEdit renderRead={v => ${value}} />`)
+  const view = '<DatePicker mode="view" value={v} />'
+  for (const value of [
+    `ok ? ${view} : v.toLocaleDateString()`, `ok ? showDate(v) : ${view}`,
+    `{ if (ok) return ${view}; return new Intl.DateTimeFormat().format(v) }`,
+    'v.toLocaleDateString() || "—"', 'v?.toLocaleDateString() ?? "—"', 'v.toLocaleDateString() as string',
+    '{ const label = v.toLocaleDateString(); return label }',
+    'new Intl.DateTimeFormat("en", {timeZone:"UTC"}).format(v)',
+    '<span>{/*view*/}{v.toLocaleDateString()}</span>',
+    '`${v.toLocaleDateString()}`',
+    '{ const text=v.toLocaleDateString(); return <span>{text}</span> }',
+    '{ const f=new Intl.DateTimeFormat(); return f.format(v) }',
+    'new Intl.DateTimeFormat("en",{weekday:"long"}).format(v)',
+    '<span>{v.start.toLocaleDateString()} – {v.end.toLocaleDateString()}</span>',
+    'showDate(v.start) + "〜" + showDate(v.end)', '`${showDate(v.start)} – ${showDate(v.end)}`',
+  ]) assert.deepEqual(read(value), ['inline-date'], value)
+  for (const value of [
+    `ok ? ${view} : null`, '<DatePicker.Range mode="view" formatRange value={v} />',
+    '{ log(v.toLocaleDateString()); return v.title }', '<span title={showDate(v)}>{v.name}</span>',
+    '<AuditOnly>{showDate(v)}</AuditOnly>', 'new Intl.DateTimeFormat("en", {timeStyle:"short"}).format(v)',
+    'v.min + " – " + v.max', 'new Intl.DateTimeFormat().resolvedOptions().timeZone',
+    '{ const f=new Intl.DateTimeFormat("en",{hour:"numeric"}); return f.format(v) }',
+    '{ const text=v.title; return <span>{text}</span> }',
+    'new Intl.DateTimeFormat("en", config).format(v)',
+    '{ const f=new Intl.DateTimeFormat(); return v.title }',
+    'new Intl.DateTimeFormat("en",{timeZone:"UTC",hour:"numeric",minute:"2-digit"}).format(v)',
+  ]) assert.deepEqual(read(value), [], value)
+  assert.deepEqual(rules("import { formatDate } from './other'; const el = <InlineEdit renderRead={v => formatDate(v)} />"), [])
   const review = issues('<section className="z-[999] transition-opacity" />')
   assert.deepEqual(review.map(x => x.rule), ['layer-review', 'motion-review'])
   assert.ok(review.every(x => x.advisory))

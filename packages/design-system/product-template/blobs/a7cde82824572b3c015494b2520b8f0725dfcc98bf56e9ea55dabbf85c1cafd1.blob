@@ -134,6 +134,77 @@ export function findConsumerUiIssues(file, content) {
     const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1
     findings.push({ file, line, rule, fix, advisory })
   }
+  // Inspect only the value rendered in read mode. A valid DatePicker in one
+  // branch says nothing about another branch, or about its event handlers.
+  function localReadValue(id) {
+    if (!ts.isIdentifier(id)) return id
+    // Resolve a single const in the block containing this return. Never cross a callback.
+    let ret = id.parent
+    while (ret && !ts.isReturnStatement(ret)) {
+      if (ts.isFunctionLike(ret) || ts.isBlock(ret)) return id
+      ret = ret.parent
+    }
+    if (!ret || !ts.isBlock(ret.parent)) return id
+    for (const statement of ret.parent.statements) {
+      if (statement === ret) break
+      if (!ts.isVariableStatement(statement) || !(statement.declarationList.flags & ts.NodeFlags.Const)) continue
+      const local = statement.declarationList.declarations.find(d => ts.isIdentifier(d.name) && d.name.text === id.text)
+      if (local?.initializer) return local.initializer
+    }
+    return id
+  }
+  function dateCall(x) {
+    if (!ts.isCallExpression(x)) return false
+    const callee = x.expression
+    if (imported(callee) === 'formatDate') return true
+    if (!ts.isPropertyAccessExpression(callee)) return false
+    if (callee.name.text === 'toLocaleDateString') return true
+    if (locals.has('Intl') || !['format', 'formatRange'].includes(callee.name.text)) return false
+    const fmt = localReadValue(callee.expression)
+    if (!(ts.isNewExpression(fmt) || ts.isCallExpression(fmt)) || fmt.expression.getText(source) !== 'Intl.DateTimeFormat') return false
+    const options = fmt.arguments?.[1]
+    if (!options) return true
+    if (!ts.isObjectLiteralExpression(options)) return false
+    // Locale and time zone alone leave Intl's default date fields in place.
+    return options.properties.every(p => ts.isPropertyAssignment(p) &&
+      ['timeZone', 'calendar', 'numberingSystem', 'localeMatcher', 'formatMatcher', 'hourCycle', 'hour12'].includes(p.name.text)) ||
+      options.properties.some(p => ts.isPropertyAssignment(p) && ['year', 'month', 'day', 'dateStyle', 'weekday', 'era'].includes(p.name.text) && str(p.initializer))
+  }
+  const plus = x => ts.isBinaryExpression(x) && x.operatorToken.kind === ts.SyntaxKind.PlusToken
+  function readDate(x) {
+    if (!x) return
+    if (ts.isParenthesizedExpression(x) || ts.isJsxExpression(x) || ts.isAsExpression(x) ||
+        ts.isNonNullExpression(x) || ts.isSatisfiesExpression(x)) return readDate(x.expression)
+    if (ts.isIdentifier(x)) {
+      const value = localReadValue(x)
+      if (value !== x) return readDate(value)
+    }
+    if (ts.isTemplateExpression(x) && !x.head.text && x.templateSpans.length === 1 && !x.templateSpans[0].literal.text) {
+      return readDate(x.templateSpans[0].expression)
+    }
+    if (ts.isConditionalExpression(x)) return readDate(x.whenTrue) ?? readDate(x.whenFalse)
+    if (ts.isBinaryExpression(x) && x.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return readDate(x.right)
+    if (ts.isBinaryExpression(x) && [ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(x.operatorToken.kind)) {
+      return readDate(x.left) ?? readDate(x.right)
+    }
+    if (opening(x) && !/^[a-z]/.test(opening(x).tagName.text ?? '')) return
+    if (ts.isJsxElement(x) || ts.isJsxFragment(x)) {
+      const children = x.children.filter(c => ts.isJsxText(c) ? c.text.trim() : !ts.isJsxExpression(c) || c.expression)
+      if (children.length === 1) return readDate(children[0])
+      if (children.length === 3 && ts.isJsxText(children[1]) && readDate(children[0]) && readDate(children[2])) return x
+      if (children.length) return
+    }
+    if (opening(x)) return readDate(prop(x, 'children'))
+    if (dateCall(x)) return x
+    // Two identifiable dates form a range. A separator or a caption alone is insufficient.
+    if (plus(x) && plus(x.left) && str(x.left.right) !== null && dateCall(x.left.left) && dateCall(x.right)) return x
+    if (ts.isTemplateExpression(x) && !x.head.text && x.templateSpans.length === 2 &&
+        !x.templateSpans[1].literal.text && x.templateSpans.every(s => dateCall(s.expression))) return x
+  }
+  function returnedDate(n) {
+    if (ts.isReturnStatement(n)) return readDate(n.expression)
+    if (!ts.isFunctionLike(n)) return ts.forEachChild(n, returnedDate)
+  }
   function primaryButtons(n) {
     // Shorthand fragments are transparent. Never merge conditional branches.
     return n.children.flatMap(c => {
@@ -183,17 +254,8 @@ export function findConsumerUiIssues(file, content) {
       if (tag === 'InlineEdit') {
         const render = prop(n, 'renderRead')
         if (render && (ts.isArrowFunction(render) || ts.isFunctionExpression(render))) {
-          let date, view = false
-          function inspect(x) {
-            if (ts.isJsxAttribute(x) && /^on[A-Z]/.test(x.name.text)) return // event handler, not read text
-            if (ts.isCallExpression(x) && ts.isPropertyAccessExpression(x.expression) && x.expression.name.text === 'toLocaleDateString') date = x
-            if (ts.isNewExpression(x) && x.expression.getText(source) === 'Intl.DateTimeFormat' &&
-                !(ts.isPropertyAccessExpression(x.parent) && x.parent.name.text === 'resolvedOptions')) date = x
-            if (name(x) === 'DatePicker' && str(prop(x, 'mode')) === 'view') view = true
-            ts.forEachChild(x, inspect)
-          }
-          inspect(render.body)
-          if (date && !view) add(date, 'inline-date', '日期檢視沿用 DatePicker 的 mode="view"。')
+          const date = ts.isBlock(render.body) ? returnedDate(render.body) : readDate(render.body)
+          if (date) add(date, 'inline-date', '日期檢視沿用 DatePicker 的 mode="view"。')
         }
       }
     }

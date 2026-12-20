@@ -581,7 +581,7 @@
           "screenProbe": "\\btruncate\\b|\\bline-clamp-\\d"
         },
         {
-          "what": "已檢查 InlineEdit renderRead 直接呼叫 toLocaleDateString 或建立 Intl.DateTimeFormat。自組區間、包裝函式與條件分支仍需驗證。",
+          "what": "已檢查 InlineEdit 的 renderRead 直接回傳原生日期、Intl 日期或 DS formatDate 的文字，含可辨認的條件分支及兩端日期區間。外部回呼、動態選項、複雜組合與實際畫面仍需驗證。",
           "item": "BL-733",
           "defended": "partial",
           "screenProbe": "\\btoLocale(?:Date|Time)?String\\(|Intl\\.(?:DateTimeFormat|NumberFormat)"
