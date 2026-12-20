@@ -4,7 +4,7 @@
 # Merges 3 PreToolUse hooks(原各檔已 retire,合併入此):
 #   D.1 premature abstraction(原 check_premature_abstraction,P0 BLOCK)
 #   D.2 internal namespace consistency(原 check_internal_namespace_consistency,P0 BLOCK)
-#   D.3 primitive color var in tsx(原 check_primitive_color_var_in_tsx,P1 WARN stderr)
+#   D.3 primitive color var in tsx(原 check_primitive_color_var_in_tsx,2026-12-20 由 P1 WARN 升 P0 BLOCK,BL-760)
 #
 # Why merge:皆 命名 / 抽象 / token 消費紀律 invariant,共用 INPUT parsing 模式。
 # 散裝是 M17 違反(同一份 SSOT 散在多支 hook)。
@@ -147,7 +147,15 @@ EOF
     ;;
 esac
 
-# ── D.3 primitive color var in tsx(P1 WARN stderr only)──────────────────────
+# ── D.3 primitive color var in tsx(P0 BLOCK exit 2,2026-12-20 由 P1 WARN 升級,BL-760)──────────
+# hooks/README.md 第 5 條:SSOT 寫明的規則(ui-development.md「Tailwind 5 條核心」禁 primitive 色名;Token 命名 rule 4)偵測到就擋,
+# 逐行豁免 = 該行寫 `@primitive-color-allow: <理由>`(JS 行尾 `// …`;JSX 子節點裡用 `{/* … */}`),整檔 = `primitive-color-allow-blanket`。
+# 只擋這次寫進去的行:Edit 有 old_string → new_string 裡、old_string 沒有的行;Write(或沒有 old_string)→ 寫入前磁碟檔沒有的行。
+# 已經在檔裡的命中(2026-12-20 全樹 32 行、9 支 story 檔,Coachmark 漸層示意圖 / anatomy 標註框色)不是這次寫入造成的,
+# 寫入當下不出聲(同 lib/_added_lines.sh governance_emit_verdict 的既有違規規則,BL-497);
+# CI 靜態重播(GOVERNANCE_STATIC_REPLAY=1)照舊整份判、原文輸出 —— 那一份的違規行指紋凍結在 scripts/data/hook-ci-replay-baseline.json,
+# 訊息字不改,基準不必重產;新加的違規行在 CI 照樣多出指紋而紅。
+# 抓不到(照實列):Write 把一行既有違規複製成第二行(兩行同字,判成既有)。
 case "$FILE_PATH" in
   *.tsx)
     case "$FILE_PATH" in
@@ -155,7 +163,7 @@ case "$FILE_PATH" in
       *)
         if ! grep -q 'primitive-color-allow-blanket' <<<"$NEW_CONTENT"; then
           VIOLATIONS_D3=$(printf '%s' "$NEW_CONTENT" | grep -nE 'var\(--color-[a-z][a-z-]*-[0-9]{1,2}(-opaque)?\)' | grep -v 'primitive-color-allow' || true)
-          if [ -n "$VIOLATIONS_D3" ]; then
+          if [ -n "$VIOLATIONS_D3" ] && [ "${GOVERNANCE_STATIC_REPLAY:-0}" = "1" ]; then
             CONTEXT_MESSAGE=$(cat <<EOF
 
 ┄┄┄ D.3 check_naming_and_abstraction — primitive color var WARN ┄┄┄
@@ -174,6 +182,44 @@ ${VIOLATIONS_D3}
 
 EOF
 )
+          elif [ -n "$VIOLATIONS_D3" ]; then
+            D3_OLD=$(jq -r '.tool_input.old_string // ""' <<<"$INPUT" 2>/dev/null || true)
+            D3_NEW_HITS=$(D3_HITS="$VIOLATIONS_D3" D3_OLD="$D3_OLD" D3_TOOL="$TOOL" python3 -c '
+import os, sys
+hits = os.environ["D3_HITS"].split("\n")
+old = os.environ["D3_OLD"]
+before = None
+if os.environ["D3_TOOL"] != "Write" and old:
+    before = old
+elif os.path.isfile(sys.argv[1]):
+    try:
+        before = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+    except OSError:
+        sys.exit(3)
+seen = set(line.strip() for line in before.split("\n")) if before is not None else set()
+out = [h for h in hits if h and h.split(":", 1)[-1].strip() not in seen]
+sys.stdout.write("\n".join(out))
+' "$FILE_PATH") || { printf 'GOVERNANCE_INTEGRITY: D.3 before-image comparison failed\n' >&2; exit 70; }
+            if [ -n "$D3_NEW_HITS" ]; then
+              cat >&2 <<EOF
+
+┄┄┄ D.3 check_naming_and_abstraction — primitive color var BLOCKER ┄┄┄
+
+[P0] ${FILE_PATH}
+這次寫進去的行直接消費 primitive token \`var(--color-*-N)\`(行號 = 這次寫入的內容裡的第幾行):
+${D3_NEW_HITS}
+
+Token 命名 rule 4 / ui-development.md「Tailwind 5 條核心」:禁 primitive 色名作 utility,依用途選語意色。
+修法 3 擇 1:
+  1. 既有 semantic 已存在 → \`var(--border)\` / \`var(--bg-disabled)\` 等
+  2. 沒有 → 先在 tokens/color/semantic.css 加 semantic alias(走 token-system.spec.md 判斷流程)
+  3. 真的是例外(示意圖的裝飾色、anatomy 標註框色等)→ 該行寫 \`// @primitive-color-allow: <理由>\`(JSX 子節點用 \`{/* @primitive-color-allow: <理由> */}\`)
+
+詳 tokens/color/color.spec.md「架構流派定位」+「Primitive 色票與 Tag / Avatar 的消費」。
+
+EOF
+              record_worst 2
+            fi
           fi
         fi
         ;;

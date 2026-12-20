@@ -6,14 +6,14 @@
 #   R1 anatomy(PreToolUse;raw hand-craft item/table/loading/overlay/dismiss → exit 2)
 #   R2 slot_split(PreToolUse;WithStartIcon+WithEndIcon / Default+AllVariants 拆 → exit 2)
 #   R3 category(PreToolUse;trait-based — spec/frontmatter cases由 companion focused test cover)
-#   R4 title_canonical(PreToolUse;non-canonical English name: → P1 neutral context)
+#   R4 title_canonical(PreToolUse;story name 不是中文人話 → block,BL-760)
 #   R5 name_jargon(PostToolUse;reads disk;L<n> layer / canonical / 中英夾雜 jargon)
 #   R6 description_jargon(PostToolUse;TS generic in description: → neutral context)
 #   R7 story_baseline_reference(PreToolUse;wrap Sidebar/ChromeHeader/DataTable 無 baseline marker → context)
 #   R8 story_archetype_registry(PreToolUse;讀 canonical references/story-baseline-registry.json;
 #      block-severity antiPattern → P0 record_worst 2,2026-06-02 升 P0)
 #   R9 handcraft_overlay_header(PreToolUse;手刻浮層/header chrome → exit 2)
-#   R10 link_canonical(PreToolUse;link hover drift → neutral context)
+#   R10 link_canonical(PreToolUse;link hover drift → block,BL-760)
 #
 # Test 重點:silent skip / 各 rule fire / allowlist marker escape。
 # R3 spec/frontmatter 與 trusted after-image stale-disk 回歸在 test_check_story_category.sh。
@@ -289,15 +289,58 @@ EOF
 run_hook "PostToolUse" "Edit" "$STORIES_DISK" "(any update marker)"
 expect_warn "8. R5 PostToolUse L<n> layer name → exact context" "L<n>"
 
-# 9. R4 title_canonical: prop-leak syntax in name → P1 stderr warn (exit 0)
-# Use prop/parameter leak pattern `(prop)` which matches `\([a-zA-Z]+\)` branch — robust on macOS BSD grep
-# (pure English non-whitelisted depends on `[^\x00-\x7F]` regex semantics which vary)
+# 9. R4 title_canonical: prop-leak syntax in name → 擋(2026-12-20 BL-760 由只提醒升級)
 run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
 export const Default = {
   name: 'Default (size=md)',
 };
 "
-expect_warn "9. R4 prop-leak syntax in name → P1 warn" "R4 title_canonical"
+expect_block "9. R4 prop-leak syntax in name → block" "R4 title_canonical"
+
+# 9b-9g(BL-760):判準改準 —— 只看 story 物件那一層的 name;純英文真的判得出來;豁免逐行
+run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
+export const Pressed: Story = {
+  name: 'Pressed',
+  render: () => null,
+};
+"
+expect_block "9b. R4 純英文 story name(舊白名單裡的 Pressed)→ block,指名那一行" 'L3 "Pressed"  [pure English]'
+run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
+const DEMO_USER = { name: 'Alan Chen' }
+export const Default: Story = {
+  name: '帳號入口',
+  args: { user: { name: 'Alan Chen' }, files: [{ name: 'q1-report.pdf' }] },
+};
+"
+expect_pass_silent "9c. R4 示範資料的人名 / 檔名(巢狀物件與非 export 物件)→ silent(舊判準誤判 25 支)"
+run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
+export const Default: Story = {
+  // @story-name-canonical-allow: 對外 API 名稱就是英文,讀者以這個字搜尋
+  name: 'onValueChange',
+};
+"
+expect_pass_silent "9d. R4 上一行帶豁免(冒號後有理由)→ silent"
+run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
+export const Default: Story = {
+  name: 'Overview', // @story-name-canonical-allow:
+};
+"
+expect_block "9e. R4 豁免沒寫理由 → 照擋" "R4 title_canonical"
+run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "// @story-name-canonical-allow: 整檔舊豁免
+export const A: Story = { name: '預設' };
+
+export const B: Story = {
+  name: 'Overview',
+};
+"
+expect_block "9f. R4 檔首整檔豁免不再放行別行 → block" 'L5 "Overview"'
+run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
+export const Default: Story = {
+  name: 'FAQ 常見問題',
+  parameters: { docs: { description: { story: 'name: \"English\"' } } },
+};
+"
+expect_pass_silent "9g. R4 中文名含專有名詞 / 字串裡的 name: 字樣 → silent"
 
 # 10. R7 baseline reference: wrap <Sidebar> without baseline marker → stderr warn
 # Use a path NOT in skip list (Sidebar/, DataTable/, etc are skipped self-family)
@@ -514,11 +557,11 @@ export const InPopover = () => (
 '
 expect_block "23d. R9 有框區塊寫成同檔元件再放進 PopoverContent → 照擋" "R9 hand-craft overlay"
 
-# 24. R10 link_canonical: text-primary hover:underline → P1 warn(非 block)
+# 24. R10 link_canonical: text-primary hover:underline → 擋(2026-12-20 BL-760 由只提醒升級)
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.principles.stories.tsx" '
 <span className="text-primary hover:underline font-medium cursor-pointer">查看詳情</span>
 '
-expect_warn "24. R10 text-primary hover:underline → P1 warn" "R10 link_canonical"
+expect_block "24. R10 text-primary hover:underline → block,指名那一行" "L2: <span className=\"text-primary hover:underline"
 
 # 25. R10 canonical(hover:text-primary-hover 換色)→ silent
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.principles.stories.tsx" '
@@ -526,17 +569,33 @@ run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/compone
 '
 expect_pass_silent "25. R10 canonical hover:text-primary-hover → silent"
 
-# 26. R10 escape marker @link-style-allow → silent
+# 26. R10 escape marker @link-style-allow(緊接在上一行)→ silent
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.principles.stories.tsx" '// @link-style-allow: legacy doc-nav underline
 <span className="text-primary hover:underline">查看詳情</span>
 '
 expect_pass_silent "26. R10 @link-style-allow 豁免 → silent"
 
+# 26b-26d(BL-760):豁免逐行;註解裡的字不算
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.principles.stories.tsx" '// @link-style-allow: legacy doc-nav underline
+<span className="text-primary hover:text-primary-hover">首頁</span>
+<span className="text-primary hover:underline">查看詳情</span>
+'
+expect_block "26b. R10 豁免寫在別行(不是該行或上一行)→ 照擋" "L3:"
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.principles.stories.tsx" '
+<span className="text-primary hover:underline">查看詳情</span> {/* @link-style-allow: 外部文件站的連結樣式示意 */}
+'
+expect_pass_silent "26c. R10 同一行 JSX 註解豁免 → silent"
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.principles.stories.tsx" '
+// 舊寫法 text-primary hover:underline 已全部改成換色
+{/* 不要寫 text-primary hover:underline */}
+'
+expect_pass_silent "26d. R10 註解裡提到舊寫法 → silent"
+
 # 27. R10 broadened: class-separated(cursor-pointer 隔開)text-primary … hover:underline → warn
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.anatomy.stories.tsx" '
 <button className="text-caption text-primary cursor-pointer hover:underline">重設</button>
 '
-expect_warn "27. R10 class-separated text-primary…hover:underline → warn" "R10 link_canonical"
+expect_block "27. R10 class-separated text-primary…hover:underline → block" "R10 link_canonical"
 
 # 28. R10 不誤判描述 label「text-primary · hover:underline」(· 非 class-char,如 LinkInput anatomy 註解)→ silent
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.anatomy.stories.tsx" '
@@ -1070,7 +1129,7 @@ MARKER_PAYLOAD=$(jq -cn \
     }
   }')
 run_raw_trusted "$MARKER_PAYLOAD"
-expect_warn "47. removing @story-name-canonical-allow → R4 warns immediately" "R4 title_canonical"
+expect_block "47. removing @story-name-canonical-allow → R4 blocks immediately" "R4 title_canonical"
 
 printf '%s\n' \
   '// @story-baseline: old citation being removed' \
