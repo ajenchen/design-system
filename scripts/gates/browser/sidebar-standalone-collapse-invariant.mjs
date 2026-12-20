@@ -85,7 +85,7 @@
  * 那顆變數自己算錯時這條照樣綠(M37:拿「等於那顆 token」代替「圖示不動」)。
  * R8a 量性質本身;R8d 另把規格寫的數字釘在量到的寬上(2026-07-14 的稽核把規格的 64 改成 68 去遷就程式,沒有任何東西會紅)。
  *
- * Run: `node scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs [--static=<dir>] [--selftest]`(預設讀 `storybook-static`)
+ * Run: `node scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs [--static=<dir>] [--selftest | --with-selftest]`(預設讀 `storybook-static`)
  */
 import ts from 'typescript'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
@@ -105,7 +105,10 @@ import {
 const ROOT = process.cwd()
 const staticArg = process.argv.find((a) => a.startsWith('--static='))?.slice('--static='.length)
 const S = staticArg ? (staticArg.startsWith('/') ? staticArg : join(ROOT, staticArg)) : join(ROOT, 'storybook-static')
-const SELFTEST = process.argv.includes('--selftest')
+// --selftest 獨立檢驗量具。npm 的合併入口同時驗現況，只共用同一次程序內的未破壞頁面。
+const BOTH = process.argv.includes('--with-selftest')
+const SELFTEST = BOTH || process.argv.includes('--selftest')
+const CHECK = BOTH || !SELFTEST
 const TOL = 0.75
 const SETTLE_FRAMES = 10
 // 浮層與觸發元件的間距 SSOT(tokens/elevation/overlay-geometry.ts);讀原始碼,不在閘裡另寫一份 8
@@ -1010,7 +1013,7 @@ async function runPages(page, sv, sabotage, only = null) {
       for (const step of ['收起', '展開']) {
         await page.click('[data-sidebar="trigger"]')
         const settled = await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
-        if (!settled.ok) { results.push({ ok: false, label: `${story.id} ${step}`, detail: '等不到版面靜止(儀器失效)' }); break }
+        if (!settled.ok) throw new RailInstrumentError(`${story.id} ${step}` + ' 等不到版面靜止')
         await page.mouse.move(0, 0)
         results.push(...judge(story, step, await page.evaluate(measure)))
         if (step === '收起' && story.mode === 'icon') results.push(...await railCells(page, 'standalone', `${short(story.id)} 收起`, story.tooltip))
@@ -1021,7 +1024,7 @@ async function runPages(page, sv, sabotage, only = null) {
       if (!(await open(rail.id))) return { instrumentFail: true, results }
       await page.click('[data-sidebar="trigger"]')
       const settled = await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
-      if (!settled.ok) { results.push({ ok: false, label: `${short(rail.id)} 收起`, detail: '等不到版面靜止(儀器失效)' }); continue }
+      if (!settled.ok) throw new RailInstrumentError(`${short(rail.id)} 收起` + ' 等不到版面靜止')
       await parkPointer(page)
       results.push(...await railCells(page, 'shell', `${short(rail.id)} 收起`, rail.tooltip))
     }
@@ -1031,7 +1034,7 @@ async function runPages(page, sv, sabotage, only = null) {
       await page.click('[data-sidebar="trigger"]')
       const settled = await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
       const prefix = `${short(rail.id)} ${densityName(rail.density)}密度 收起`
-      if (!settled.ok) { results.push({ ok: false, label: prefix, detail: '等不到版面靜止(儀器失效)' }); continue }
+      if (!settled.ok) throw new RailInstrumentError(prefix + ' 等不到版面靜止')
       await parkPointer(page)
       results.push(...await railCells(page, rail.kind, prefix, rail.tooltip))
     }
@@ -1040,12 +1043,12 @@ async function runPages(page, sv, sabotage, only = null) {
       if (!(await open(c.id, densityQuery(c.density)))) return { instrumentFail: true, results }
       await page.click('[data-sidebar="trigger"]')
       const prefix = `${short(c.id)} ${densityName(c.density)}密度 收起 + ${STRESSORS[c.stressor]}`
-      if (!(await settleAfterInteraction(page, { frames: SETTLE_FRAMES })).ok) { results.push({ ok: false, label: prefix, detail: '等不到版面靜止(儀器失效)' }); continue }
+      if (!(await settleAfterInteraction(page, { frames: SETTLE_FRAMES })).ok) throw new RailInstrumentError(prefix + ' 等不到版面靜止')
       const inj = await page.evaluate(injectStressor, { stressor: c.stressor })
       if (inj.err) throw new RailInstrumentError(`${prefix}:${inj.err}`)
       if (!(inj.size > inj.visible + TOL)) throw new RailInstrumentError(`${prefix}:${inj.what} ${inj.size} 沒有比細列看得到的 ${inj.visible} 寬,量不到列鈕會不會被撐寬`)
       const settled = await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
-      if (!settled.ok) { results.push({ ok: false, label: prefix, detail: '等不到版面靜止(儀器失效)' }); continue }
+      if (!settled.ok) throw new RailInstrumentError(prefix + ' 等不到版面靜止')
       await parkPointer(page)
       results.push(...await railCells(page, 'standalone', `${prefix}(${inj.what} ${inj.size} > 細列看得到的 ${inj.visible})`, true))
     }
@@ -1067,7 +1070,7 @@ async function runPages(page, sv, sabotage, only = null) {
       if (!c.expanded) await page.click('[data-sidebar="trigger"]')
       const settled = await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
       const prefix = scrollPrefix(c)
-      if (!settled.ok) { results.push({ ok: false, label: prefix, detail: '等不到版面靜止(儀器失效)' }); continue }
+      if (!settled.ok) throw new RailInstrumentError(prefix + ' 等不到版面靜止')
       await parkPointer(page)
       results.push(...await scrollCells(page, c.kind, prefix, { expanded: !!c.expanded, tooltip: true }))
     }
@@ -1175,6 +1178,11 @@ const PAGE_SABOTAGE = [
 
 // ── 跑 ──
 const problems = []
+if (CHECK) {
+  const st = staticScan()
+  console.log(`${st.bad.length ? '✗' : '✓'} 靜態:元素自己帶 group / peer 又用 group-* / peer-* 變體(掃 ${st.files} 檔)${st.bad.length ? '\n    ' + st.bad.join('\n    ') : ''}`)
+  if (st.bad.length) problems.push(`靜態段 ${st.bad.length} 處`)
+}
 if (SELFTEST) {
   const pre = selfGroupVariantSites(PRE_FIX_SNIPPET)
   if (pre.length === 1) console.log(`✓ 對照組 (a):2026-10-14 的 Sidebar 寫法被抓到(${pre[0].tokens.join(' ')})`)
@@ -1195,10 +1203,6 @@ if (SELFTEST) {
     if (red.join(',') === [...mustRed].sort().join(',')) console.log(`✓ R8 判定表:${name} → ${red.length ? `${red.join('、')} 紅` : '全綠'}`)
     else problems.push(`R8 判定表「${name}」:該紅 ${mustRed.join('、') || '無'},實際紅 ${red.join('、') || '無'}`)
   }
-} else {
-  const st = staticScan()
-  console.log(`${st.bad.length ? '✗' : '✓'} 靜態:元素自己帶 group / peer 又用 group-* / peer-* 變體(掃 ${st.files} 檔)${st.bad.length ? '\n    ' + st.bad.join('\n    ') : ''}`)
-  if (st.bad.length) problems.push(`靜態段 ${st.bad.length} 處`)
 }
 
 requireFreshStorybookBuild(S, [
@@ -1233,21 +1237,21 @@ const page = await br.newPage({ viewport: DEFAULT_VIEWPORT })
 /** R8 量不到的格:結尾另印標記(meta-test 靠它分辨「量不到」與「被抓到」) */
 const unmeasured = (results) => results.filter((r) => r.instrument)
 
-if (!SELFTEST) {
-  const run = await runPages(page, sv, null)
-  if (run.instrumentFail) { await br.close(); await stopServers(); process.exit(1) }
+const base = await runPages(page, sv, null)
+if (base.instrumentFail) { await br.close(); await stopServers(); process.exit(1) }
+const baseBad = base.results.filter((r) => !r.ok)
+const blindBase = unmeasured(base.results)
+if (CHECK) {
   // 綠的格也印量到的值(R1–R8 的數字是證據,不只是勾)
-  for (const r of run.results) console.log(`${r.ok ? '✓' : '✗'} ${r.label}${r.ok && !/:R\d[a-z]? /.test(r.label) ? '' : ` | ${r.detail}`}`)
-  const failed = run.results.filter((r) => !r.ok).length
+  for (const r of base.results) console.log(`${r.ok ? '✓' : '✗'} ${r.label}${r.ok && !/:R\d[a-z]? /.test(r.label) ? '' : ` | ${r.detail}`}`)
+  const failed = baseBad.length
   if (failed) problems.push(`頁面段 ${failed} 格不符`)
-  const blind = unmeasured(run.results)
-  if (blind.length) console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:R8 有 ${blind.length} 格量不到(${blind.map((r) => r.center).join('、')})—— 量不到不等於沒問題`)
-} else {
-  // 前提:未破壞的頁面本身全綠(否則對照組紅了也不代表什麼)
-  const base = await runPages(page, sv, null)
-  if (base.instrumentFail) { await br.close(); await stopServers(); process.exit(1) }
-  const baseBad = base.results.filter((r) => !r.ok)
-  if (baseBad.length) problems.push(`前提不成立:未破壞的頁面就有 ${baseBad.length} 格不符(${baseBad[0].label})`)
+} else if (baseBad.length) {
+  problems.push(`前提不成立:未破壞的頁面就有 ${baseBad.length} 格不符(${baseBad[0].label})`)
+}
+// 量不到不能當作正常，也不能當作破壞成功。
+if (blindBase.length) problems.push(`${INSTRUMENT_FAIL_MARKER}:R8 有 ${blindBase.length} 格量不到(${blindBase.map((r) => r.center).join('、')})—— 量不到不等於沒問題`)
+if (SELFTEST && !problems.length) {
   for (const [name, sabotage, only, isRed] of PAGE_SABOTAGE) {
     const run = await runPages(page, sv, sabotage, only)
     if (run.instrumentFail) { await br.close(); await stopServers(); process.exit(1) }
@@ -1259,7 +1263,6 @@ if (!SELFTEST) {
 }
 await br.close(); await stopServers()
 if (problems.length) { console.log(`\n✗ ${SELFTEST ? 'selftest' : '單獨使用的 Sidebar 收合'}:\n  ${problems.join('\n  ')}`); process.exit(1) }
-console.log(SELFTEST
-  ? `\n✓ selftest:靜態對照組、R8 判定表 ${RAIL_CENTER_TABLE.length} 列與 ${PAGE_SABOTAGE.length} 種頁面破壞各自讓閘紅 —— 量具會紅`
-  : `\n✅ 單獨使用的 Sidebar:${STORIES.length} 則 story 收起 / 展開的寬度與可操作性、細列(含 AppShell ${SHELL_RAILS.length} 則、寬鬆密度 ${DENSITY_RAILS.length} 則、放骨架列 / 搜尋框 / 預留動作內距 ${STRESS_RAILS.length} 格)的列鈕版面 / Tooltip 間距 / 焦點框四邊、收合前後圖示中心與細列寬(${RAIL_CENTER_CASES.length} 格:兩種密度 × 側欄 size md / lg、區塊密度、AppShell)、真按 Tab 到細列的 Tooltip(${TAB_CASES.length} 格)、捲軸(${SCROLL_CASES.length} 種組合,含 AppShell;細列捲軸蓋到的那段列鈕點得到,只量細列)都符合、靜態段 0 違規`)
+if (CHECK) console.log(`\n✅ 單獨使用的 Sidebar:${STORIES.length} 則 story 收起 / 展開的寬度與可操作性、細列(含 AppShell ${SHELL_RAILS.length} 則、寬鬆密度 ${DENSITY_RAILS.length} 則、放骨架列 / 搜尋框 / 預留動作內距 ${STRESS_RAILS.length} 格)的列鈕版面 / Tooltip 間距 / 焦點框四邊、收合前後圖示中心與細列寬(${RAIL_CENTER_CASES.length} 格:兩種密度 × 側欄 size md / lg、區塊密度、AppShell)、真按 Tab 到細列的 Tooltip(${TAB_CASES.length} 格)、捲軸(${SCROLL_CASES.length} 種組合,含 AppShell;細列捲軸蓋到的那段列鈕點得到,只量細列)都符合、靜態段 0 違規`)
+if (SELFTEST) console.log(`\n✓ selftest:靜態對照組、R8 判定表 ${RAIL_CENTER_TABLE.length} 列與 ${PAGE_SABOTAGE.length} 種頁面破壞各自讓閘紅 —— 量具會紅`)
 process.exit(0)

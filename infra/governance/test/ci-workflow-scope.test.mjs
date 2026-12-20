@@ -2656,12 +2656,13 @@ test('BL-276 量字幾何的瀏覽器閘:呼叫 probeCjkFont 或宣告 @font-ind
 const ANNOTATE_SCRIPT = 'scripts/gates/static/ci-tail-keep-annotations.mjs'
 const ANNOTATE_SHELL = `node ${ANNOTATE_SCRIPT} --shell {0}`
 const PLAIN_SHELL = 'bash -eo pipefail {0}'
-// 前 6 支原本就是 bash -eo pipefail {0}(換成註解 shell 語意不變);後 2 支原本沒寫 shell(bash -e),每一步都是單一指令、沒有管線
-const ANNOTATED_WORKFLOWS = ['ci.yml', 'focus-deep-gates.yml', 'story-screenshots.yml', 'composition-fidelity.yml', 'a11y-and-size.yml', 'visual-regression.yml', 'governance-harnesses.yml', 'packaging-canary.yml']
+// 前 6 支原本就是 bash -eo pipefail {0}(換成註解 shell 語意不變);第 7、8 支原本沒寫 shell(bash -e),每一步都是單一指令、沒有管線
+// 發布後的兩個驗證 job 都簽出根目錄。只有不簽出程式碼的回報 job 使用 bash。
+const ANNOTATED_WORKFLOWS = ['ci.yml', 'focus-deep-gates.yml', 'story-screenshots.yml', 'composition-fidelity.yml', 'a11y-and-size.yml', 'visual-regression.yml', 'governance-harnesses.yml', 'packaging-canary.yml', 'verify-published-consumer.yml']
 // 退回 bash 的 job(理由寫在各 job 的註解;下面的判定也驗「理由仍成立」—— 簽到完整 repo 根了就得拿掉)
 // BL-340(2026-12-09):verify 改成簽出 repo 跑 --fan-in,不再退回 bash(走預設的註解 shell)
 // 2026-12-19(0.1.0-beta.168 sched 包):四支排程 workflow 的 request-gate 同 rebake-gate,只稀疏簽出請求檔與判定腳本
-const PLAIN_SHELL_JOBS = { 'ci.yml': ['verify-authority-candidate'], 'visual-regression.yml': ['rebake-gate'], ...Object.fromEntries(SCHEDULED_RUN_WORKFLOWS.map((file) => [file, [REQUEST_GATE_JOB]])) }
+const PLAIN_SHELL_JOBS = { 'verify-published-consumer.yml': ['report-scheduled-failure'], 'ci.yml': ['verify-authority-candidate'], 'visual-regression.yml': ['rebake-gate'], ...Object.fromEntries(SCHEDULED_RUN_WORKFLOWS.map((file) => [file, [REQUEST_GATE_JOB]])) }
 
 function annotateShellProblems(file, doc, plainJobs = []) {
   const problems = []

@@ -18,6 +18,8 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { load as loadYaml } from 'js-yaml'
+import { stripCommentLines } from './script-placement.mjs'
+export { stripCommentLines, stripCodeCommentLines } from './script-placement.mjs'
 
 // 腳本住 scripts/ 第一層或分類子資料夾(gates/browser、tools、tests/gates/static…;scripts/lib/script-placement.mjs);身分 = 檔名(同名不准重複),只取檔名
 export const SCRIPT_PATH_SOURCE = String.raw`scripts\/(?:(?:gates|tools|generators|data|tests)(?:\/[a-z]+)*\/)?([A-Za-z0-9._-]+\.mjs)\b`
@@ -27,24 +29,6 @@ const NPM_RUN = /\bnpm\s+(?:run|run-script)\s+((?:--?[A-Za-z0-9-]+(?:=\S+)?\s+)*
 // `npm -w pkg run x` / `npm --workspace pkg run x` / `npm -w pkg test`
 const NPM_WORKSPACE = /\bnpm\s+(?:-w|--workspace)[=\s]+(\S+)\s+(?:run\s+)?([A-Za-z0-9:_.-]+)/g
 const NPM_TEST = /\bnpm\s+test\b/g
-
-/** 去掉 YAML / shell 的整行註解(只剔「整行是註解」的行,不碰行內 `#`,免得誤傷 `${{ }}` 之類)。 */
-export function stripCommentLines(text) {
-  return String(text ?? '').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
-}
-
-/**
- * 同上,再加 JS 的整行註解(`//`、`/*`、block 註解續行的 `*`)—— 給 hook / 腳本原文用(2026-11-18,D10-02)。
- * gate-reachability 分「PR 可達 / 只在夜間可達」時,hook 與腳本裡**註解提到**的檔名不算有人跑它:
- * 實測 check_story_invariants.sh 只在 `#` 註解提到 category-classification-invariant.mjs、
- * hooks/lib/benchmark-citation.mjs 只在 `//` 註解提到 exemption-expiry-invariant.mjs,兩支都不會在 PR 上被跑。
- * 同樣只剔整行,行尾註解不動(偏向多算可達,不會把真的呼叫剔掉)。
- * 剔註解只擋得住註解;assert / 資料 / 訊息裡的檔名擋不住 —— 窄口徑的遞移展開與 hook / infra 根面已改用下方的
- * execShapedText(WP-18 反駁 #2),這支現在只給「test-<stem>.mjs 原文有沒有提到 <stem>.mjs」那條配對規則用。
- */
-export function stripCodeCommentLines(text) {
-  return String(text ?? '').split('\n').filter((line) => !/^\s*(?:#|\/\/|\/\*|\*)/.test(line)).join('\n')
-}
 
 // ── 執行形狀(2026-11-18,WP-18 反駁 #2)──────────────────────────────────────────────
 // 剔掉註解還不夠:腳本原文裡出現檔名,多半是**資料**——assert 的期望值、複製清單、說明字串、

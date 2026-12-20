@@ -113,7 +113,7 @@
  * 印出來的「本機指令」照 CI 原文(--run 的 hook 測試例外,見上一段);帶 matrix 變數($SHARD 等)的行另外給一行不分片的跑法(本機一次跑完同一份判定)。
  */
 import { gateMetaSelftestTargets } from '../../lib/gate-meta-test-inventory.mjs'
-import { stripCodeCommentLines } from '../../lib/workflow-invocation-surface.mjs'
+import { stripCodeCommentLines } from '../../lib/script-placement.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmdirSync, statSync, writeFileSync } from 'node:fs'

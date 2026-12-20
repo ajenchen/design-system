@@ -95,7 +95,17 @@ export function workflowTriggers(text) {
   return [...block[1].matchAll(/^ {2}([a-z_]+):?/gm)].map((m) => m[1])
 }
 
-const stripShellComments = (text) => text.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
+/** 去掉 YAML / shell 的整行註解(只剔「整行是註解」的行,不碰行內 `#`,免得誤傷 `${{ }}` 之類)。 */
+export function stripCommentLines(text) {
+  return String(text ?? '').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
+}
+
+// CI 的 Verify 不安裝套件。判讀腳本名和自測入口的共用過濾必須能在未載入 YAML 解析器時獨立使用。
+// 只剔除整行註解，行尾仍可能有真正的呼叫。是否執行另由各入口判定。
+export function stripCodeCommentLines(text) {
+  return String(text ?? '').split('\n').filter((line) => !/^\s*(?:#|\/\/|\/\*|\*)/.test(line)).join('\n')
+}
+
 const SCRIPT_MENTION = /(?:^|[^A-Za-z0-9_.@-])scripts\/(?:[A-Za-z0-9_.@-]+\/)*([A-Za-z0-9_.@-]+\.(?:mjs|js|cjs|sh|py))(?![A-Za-z0-9_.@-])/g
 const NPM_RUN = /\bnpm\s+run(?:-script)?\s+(?:(?:--silent|-s|--if-present)\s+)*([A-Za-z0-9:_.@/-]+)/g
 
@@ -162,8 +172,9 @@ export function placementIndex({ files, libNames = [], browserLibs = [], workflo
   const manualOnly = new Set()
   for (const wf of workflows) {
     const triggers = workflowTriggers(wf.text)
-    const names = mentionedScriptNames(stripShellComments(wf.text))
-    for (const m of stripShellComments(wf.text).matchAll(NPM_RUN)) for (const n of namesOfPackageScript(m[1], pkgScripts, memo)) names.add(n)
+    const body = stripCommentLines(wf.text)
+    const names = mentionedScriptNames(body)
+    for (const m of body.matchAll(NPM_RUN)) for (const n of namesOfPackageScript(m[1], pkgScripts, memo)) names.add(n)
     const target = triggers.some((t) => AUTOMATIC_TRIGGERS.has(t)) ? automatic : manualOnly
     for (const n of names) target.add(n)
   }

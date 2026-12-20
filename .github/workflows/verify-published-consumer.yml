@@ -43,6 +43,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: node scripts/gates/static/ci-tail-keep-annotations.mjs --shell {0}
+
 concurrency:
   group: verify-published-consumer-${{ inputs.version || github.event.client_payload.version || 'scheduled' }}
   cancel-in-progress: false
@@ -84,7 +88,6 @@ jobs:
       # 三個套件那一版在 npm 讀得到、tarball 拿得到且位元組 = registry 公布的 integrity(等傳播;期限到仍讀不到 = exit 3 not-propagated)
       - name: Wait until the published npm version is readable(propagation)
         id: verify
-        shell: bash
         env:
           REQUESTED_VERSION: ${{ inputs.version || github.event.client_payload.version }}
         run: |
@@ -99,7 +102,6 @@ jobs:
       # --published 只跑一般網路那一格(scripts/lib/registry-install-verification.mjs PUBLISHED_MODE_IDS),不另寫 --mode;
       # 對照組 offline / (c) / (a) / (e)(INSTALL_MODES https-open controls.published)
       - name: Fresh consumer from the published npm version(shared install verification)
-        shell: bash
         env:
           PUBLISHED_VERSION: ${{ steps.verify.outputs.version }}
         run: |
@@ -149,9 +151,12 @@ jobs:
     timeout-minutes: 5
     permissions:
       issues: write
+    # 只透過 gh 回報，不簽出程式碼，無法載入儲存庫裡的註解腳本。
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
     steps:
       - name: Open or update the issue
-        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
