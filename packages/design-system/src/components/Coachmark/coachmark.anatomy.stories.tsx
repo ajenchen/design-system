@@ -26,7 +26,7 @@ const Toggle = ({ label, value, onChange }: { label: string; value: boolean; onC
   <Checkbox size="sm" label={<span className="font-mono">{label}</span>} checked={value} onCheckedChange={(v) => onChange(v === true)} />
 )
 
-// 元件總覽的卡片接上元件本來的行為(2026-10-28;錨點是單獨的觸發鈕 → tertiary,story-rules.md「按鈕 variant:單獨的按鈕一律 tertiary」):上一步 / 下一步換步、最後一步按「完成」關閉,點「AI 助理」再打開
+// 元件總覽的卡片接上元件本來的行為(2026-10-28;錨點是單獨的觸發鈕 → tertiary,story-rules.md「按鈕 variant 的選擇」):上一步 / 下一步換步、最後一步按「完成」關閉,點「AI 助理」再打開
 const OverviewCoachmark = () => {
   const [current, setCurrent] = React.useState(2)
   const [open, setOpen] = React.useState(true)

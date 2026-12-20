@@ -1,4 +1,4 @@
-// @story-baseline: none — primitive 用 minimal scenario showcase visual + cursor + 鍵盤
+// @story-baseline: components/DataTable/data-table.stories.tsx#ColumnResize — 對照欄頭右緣把手的實際用法。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { ResizeHandle } from './resize-handle'

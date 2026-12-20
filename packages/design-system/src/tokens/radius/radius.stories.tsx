@@ -47,7 +47,7 @@ export const Overview: Story = {
         <div className="flex flex-wrap gap-[var(--layout-space-loose)] items-center">
           {/* 2026-10-01:Input / Tag 原為手刻仿製(自帶 12px / 8px 水平內距),改消費真元件 —— 圓角樣本必須就是元件本身,
               元件改了這裡跟著變,不會出現「token 頁的 Tag 與真 Tag 長得不一樣」的漂移。
-              樣本字用真實情境(story-rules.md「❌ 佔位符」);DS 沒有 Card 元件,原本那個手畫的「Card」框拿掉(登記簿 B01 不亂造 DS 沒有的元件)。
+              樣本字用真實情境(example-selection.md「把理由寫給讀者」);DS 沒有 Card 元件,原本那個手畫的「Card」框拿掉(登記簿 B01 不亂造 DS 沒有的元件)。
               「新增任務」是圓角樣本、這頁沒有任務清單:按了跳「已新增任務」會宣稱一件畫面上沒發生的事(登記簿 A13),先不接;
               點了要不要有反應,跟「純比外觀的按鈕格」併成同一題等 user 決定(在那之前不替它編結果) */}
           <Button variant="primary" startIcon={Plus}>新增任務</Button>

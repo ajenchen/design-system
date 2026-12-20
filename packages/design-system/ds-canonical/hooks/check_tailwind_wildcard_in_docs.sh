@@ -28,18 +28,16 @@ source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
 
 set -uo pipefail
 
-governance_hook_load_input
+governance_hook_load_input write
 governance_hook_require_commands grep perl python3 sed sort
-TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'Tailwind wildcard tool extraction failed'
+TOOL=$HOOK_KEY
 
 case "${TOOL:-}" in
   Edit|Write|MultiEdit) ;;
   *) exit 0 ;;
 esac
 
-FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'Tailwind wildcard path extraction failed'
+FILE=$HOOK_FILE
 # Self-exemption:本 hook help-text 合法含 anti-pattern literal 作為文件範例(且 .sh 不被 Tailwind
 # vite plugin 掃,無 build 風險)→ 不掃自己,避免 self-trigger false-positive(2026-05-30 test-surfaced)。
 case "$FILE" in */check_tailwind_wildcard_in_docs.sh) exit 0 ;; esac
@@ -49,8 +47,7 @@ case "$FILE" in */check_tailwind_wildcard_in_docs.sh) exit 0 ;; esac
 # @replay-path-suffixes: .md .sh .ts .tsx .css .json
 case "$FILE" in *.md|*.sh|*.ts|*.tsx|*.css|*.json) ;; *) exit 0 ;; esac
 
-CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'Tailwind wildcard content extraction failed'
+CONTENT=$HOOK_CONTENT
 [ -z "$CONTENT" ] && exit 0
 # 豁免標記一律對原文判(CSS 的標記寫在註解裡,下面遮掉註解後就看不到了)
 ORIGINAL_CONTENT="$CONTENT"

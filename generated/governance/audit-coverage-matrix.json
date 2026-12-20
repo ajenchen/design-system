@@ -3,17 +3,17 @@
   "expected_dims": 91,
   "classified": 91,
   "tier_counts": {
-    "DETERMINISTIC": 27,
-    "HOOK-ENFORCED": 37,
-    "PURE-JUDGMENT": 25,
+    "DETERMINISTIC": 28,
+    "HOOK-ENFORCED": 35,
+    "PURE-JUDGMENT": 26,
     "UNKNOWN": 0,
     "CI-ENFORCED": 2
   },
   "hook_enforcement_counts": {
-    "block": 27,
+    "block": 25,
     "block-and-warn": 8,
     "warn": 2,
-    "prevents_landing": 16
+    "prevents_landing": 14
   },
   "gaps": [],
   "coverage_by_dim": {
@@ -90,15 +90,8 @@
       "critical": false
     },
     "11": {
-      "tier": "HOOK-ENFORCED",
-      "mechanism": "check_story_invariants.sh R1 anatomy(原 check_story_anatomy.sh)+ category-aware story 層 file existence DS-wide grep(各 category 要的層照 story-governance/category-matrix.json requiredStories)",
-      "enforcement": "block",
-      "enforcement_source": "rule:check_story_invariants.sh R1 anatomy(PreToolUse,record_worst 2)",
-      "hook_events": [
-        "PostToolUse",
-        "PreToolUse"
-      ],
-      "prevents_landing": true,
+      "tier": "DETERMINISTIC",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 11(argv/capability/coverage SSOT)，元件三層、內部參考與分類一致性。",
       "id": "DS-DIM-011",
       "critical": true
     },
@@ -109,15 +102,8 @@
       "critical": false
     },
     "13": {
-      "tier": "HOOK-ENFORCED",
-      "mechanism": "check_story_invariants.sh R1 anatomy 5-section structural enforce(原 check_story_anatomy.sh)",
-      "enforcement": "block",
-      "enforcement_source": "rule:check_story_invariants.sh R1 anatomy(PreToolUse,record_worst 2)",
-      "hook_events": [
-        "PostToolUse",
-        "PreToolUse"
-      ],
-      "prevents_landing": true,
+      "tier": "PURE-JUDGMENT",
+      "mechanism": "DS-wide 逐頁切換檢閱器部位並與實際樣式及幾何比對。第 15 項 scripts/gates/static/audit-content-quality.mjs 的章節、顯示名與缺章理由只作結構證據。",
       "id": "DS-DIM-013",
       "critical": true
     },

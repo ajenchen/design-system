@@ -92,7 +92,8 @@ export const SOURCES = [
     sizesFrom: { file: 'packages/design-system/src/components/Sidebar/sidebar.tsx', exportName: 'sidebarMeta' },
     tierTokenFamily: 'field-height',
     minTokenFrom: 2, // see[1] 原句裡的 token
-    markers: [{ file: 'packages/design-system/src/components/Sidebar/sidebar.tsx', text: 'data-sidebar="menu-button"' }, { file: 'packages/design-system/src/components/Sidebar/sidebar.tsx', text: 'data-sidebar="menu-item"' }],
+    markers: ['data-sidebar="menu-button"', 'data-sidebar="menu-item"', 'data-sidebar-size={size}']
+      .map((text) => ({ file: 'packages/design-system/src/components/Sidebar/sidebar.tsx', text })),
   },
   {
     id: 'compressible-action-gap',
@@ -107,6 +108,7 @@ export const SOURCES = [
       { spec: 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md', section: '5. Title typography', quote: 'B 家族標題列(標題 + 右側操作)空間不足時標題怎麼縮、怎麼截斷、按鈕怎麼收、兩者間距多少 → 只住 `../action-bar/action-bar.spec.md`「搜尋框 / 標題」' },
       { spec: 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md', section: '4. Dismiss icon button', quote: '**右側操作區**(兩個家族同一套規則):〔操作 …〕〔分隔線〕〔×〕,× 永遠最右' },
     ],
+    surface: { spec: 'packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md', section: 'SurfaceHeader', quote: '`flex items-center gap-2 shrink-0`' },
     // 可壓縮的項目 = 能打字的欄位與下拉(role=combobox;DS 欄位的外框 = [data-field-mode]);操作 = 按鈕 / 連結。
     // 判的是「項目行尾 → 後面第一個看得見的操作行首」這段距離,操作有沒有包一層、是單一顆還是一組都不影響。
     fieldSelect: 'input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], [role="searchbox"], [role="combobox"]',
@@ -116,6 +118,8 @@ export const SOURCES = [
     actionSelect: 'button, [role="button"], a[href]',
     markers: [
       { file: 'packages/design-system/src/components/Input/input.tsx', text: 'data-field-mode=' },
+      { file: 'packages/design-system/src/patterns/overlay-surface/overlay-surface.tsx', text: 'data-slot="surface-header"' },
+      { file: 'packages/design-system/src/components/Dialog/dialog.tsx', text: '<Button data-dismiss' },
       { file: 'packages/design-system/src/patterns/header-canonical/chrome-header.tsx', text: 'data-slot="chrome-header"' },
       { file: 'packages/design-system/src/components/AppShell/app-shell.tsx', text: 'data-app-shell-header=' },
     ],
@@ -200,9 +204,12 @@ export function buildUiGeometryContract() {
       return { ...base, select: src.select, tiers, minToken, sizesFrom: `${src.sizesFrom.file} ${src.sizesFrom.exportName}.sizes` }
     }
     if (src.kind === 'compressible-action-gap') {
+      const units = Number(src.surface.quote.match(/\bgap-(\d+)\b/)?.[1])
+      if (!(units > 0)) throw new ContractSourceError(`${where}:SurfaceHeader 原句讀不到 gap 刻度`)
+      const surface = { spec: citeOf(src.surface), quote: src.surface.quote, units }
       const token = oneToken(src.quote, where)
       requireTokenDefined(token, where)
-      return { ...base, token, fieldSelect: src.fieldSelect, fieldRootSelect: src.fieldRootSelect, ...(src.titleSelect ? { titleSelect: src.titleSelect } : {}), actionSelect: src.actionSelect }
+      return { ...base, token, surface, fieldSelect: src.fieldSelect, fieldRootSelect: src.fieldRootSelect, ...(src.titleSelect ? { titleSelect: src.titleSelect } : {}), actionSelect: src.actionSelect }
     }
     throw new ContractSourceError(`${where}:kind ${src.kind} 不認得`)
   })

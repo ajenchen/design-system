@@ -290,6 +290,14 @@ test('每個合回點都要有一筆(classifyMergePoints;一筆 = 一個合回�
   assert.equal(gap.ok, false)
   assert.match(gap.reason, /2 個合回 merge commit 不在任何一筆的涵蓋範圍:dddddddd「合回 vis 包」、eeeeeeee「合回點 CI 紅修正」/)
   assert.equal(gap.reading, 'e'.repeat(12))
+  assert.equal(gap.trend.length, 1, '漏記仍顯示已量到的點')
+  const partial = classifyMergePoints(perCommit, { branchMerges: later })
+  assert.ok(partial.partialFindings.some((item) => item.key.endsWith('ci-first-red')), '漏記仍顯示已記錄的首輪失敗')
+  assert.deepEqual(partial.findings, [], '缺資料不能斷言連續失敗')
+  const states = [false, true].map((green) => ({ ...once.merges[0], covers: [String(green)], ci: { rounds: 2, roundsRead: { state: 'measured', green } } }))
+  const trend = classifyMergePoints({ merges: states }, { branchMerges: [] })
+  const lines = formatDefenseHealthLines(fullHealth({ mergePoints: trend })).join('\n')
+  assert.match(lines, /2 輪仍未綠.*2 輪到綠/)
   assert.deepEqual(stopOf(fullHealth({ mergePoints: gap })).findings.map((item) => item.key), [`defense-health/unmeasured/merge-points/${'e'.repeat(12)}`])
   // 點名一次之後再缺:讀數變了 → 舊的點名對不上、再停一次(再驗 B:不帶讀數的鍵點一次就永遠不停)
   const tracked = [...items, { id: 'BL-9', status: 'open', evidence: [`defense-health/unmeasured/merge-points/${'e'.repeat(12)}`] }]
@@ -358,9 +366,11 @@ test('readDefenseHealth(BL-313 接線):合回點紀錄、凍結名單(git show o
   const B = 'b'.repeat(40)
   const gitMerges = (args) => {
     if (args[0] === 'show') return { ok: true, stdout: JSON.stringify(head) }
-    if (args[0] === 'rev-list') return { ok: true, stdout: `${A} p1 ${'c'.repeat(40)}\n${B} p1 ${'d'.repeat(40)}\n` }
-    if (args[0] === 'merge-base') return { ok: args[2] === 'd'.repeat(40) }
-    if (args[0] === 'log' && args[1] === '-1') return { ok: true, stdout: `合回 ${args[3].slice(0, 1)} 包\n` }
+    if (args[0] === 'rev-list') return { ok: true, stdout: [
+      ['c'.repeat(40), 'p1', '包分支'],
+      [A, `p1 ${'c'.repeat(40)}`, '合回 a 包'],
+      [B, `p1 ${'d'.repeat(40)}`, '合進 main'],
+    ].map((row) => row.join('\x00')).join('\n') }
     return { ok: true, stdout: '' }
   }
   const entryOf = (merge) => ({ id: `m-${merge.slice(0, 1)}`, at: '2026-12-07T00:00:00Z', version: '0.1.0-beta.161', head: merge, covers: [merge], packages: [], ci: { runId: '1', firstReadback: 'success' } })

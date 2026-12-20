@@ -79,13 +79,13 @@
 //     [--receipt=<一張收據;等於只給一張的 --receipts,兩個擇一>]
 //   CI 成本(0.1.0-beta.167 S5;readMergePointCiCost):--ci-run 那一輪每個 job 的機器分鐘(合回後)、上一個合回點記的那一輪(合回前;
 //   這一版第一個合回點 = main 最近綠的幾輪中位數)、兩者每個 job 的差,與 lib/defense-health.mjs readCiCost 同一支 ciJobCost 算;
-//   合回後那一輪另記第幾次跑(attempt;只重跑紅的那一次 ≥ 2)。給了 --receipts 另記本機那一半 ciCost.local(帳本裡本機秒數只住這裡):
+//   合回後那一輪另記第幾次跑(attempt;只重跑紅的那一次 ≥ 2)。自動取本工作樹 --apply 與合回點收據的計時，另可用 --receipts 補上 ciCost.local(帳本裡本機秒數只住這裡):
 //   seconds = 各步驟鍵的秒數(每張收據一個樣本,check-placement localSamples)、vsCi = 本機與 CI 同一步的秒數(localVsCiSteps;
 //   幾張收據時每一步取各張的中位數)。唯讀 GET(release-orchestrator.mjs curlGitHubParallel);讀不到的那一段記進
 //   ciCost.unmeasured、照樣寫這一筆(量不到 ≠ 0、也不擋記帳)。讀者:classifyMergePoints 趨勢印「CI 機器分鐘」,各包規劃讀 ledger 原值;
 //   本機 / GitHub 分工(判準與門檻住 scripts/lib/check-placement.mjs)讀同一欄的兩半:ci-steps-for-changes --run --package 判分工,
 //   lib/defense-health.mjs 每個合回點重算一次,換邊的列成 defense-health/check-placement/<合回點代號>(沒有未結待辦點名 → release:auto 停);
-//   有 CI 讀數、但帳本裡一筆 ciCost.local 都沒有(每個合回點都沒帶 --receipts)→ 只看秒數的步驟留本機、列 defense-health/check-placement/unmeasured,
+//   有 CI 讀數、但帳本裡一筆 ciCost.local 都沒有(未取得可用收據)→ 只看秒數的步驟留本機、列 defense-health/check-placement/unmeasured,
 //   任一個合回點帶一張有 stepSeconds 的收據就補上(本機樣本每一步各取最近幾個有它的合回點,只記 CI 的合回點不擠掉它);
 //   補上的那一點是初次量測(判不了 → 判得了),讀數照印、不列 defense-health/check-placement/<合回點代號>。
 //     [--ci-head=<--ci-run 那一輪跑的 commit;省略 = head>]
@@ -116,7 +116,7 @@
 //   `Merge-Package: <包名>`(packageTrailersOf;一個 commit 合回幾包寫幾行),--record 把第一父鏈上帶這一行的非 merge commit
 //   也算進 covers(packageTrailerCommits → mergePointCoverage),並另記 coversByTrailer = [{ sha, packages }](讀者據此分得出哪幾個
 //   不是 merge commit、合回的是哪幾包;尾行點名的包不在 --packages → 不寫)。讀者那一半(lib/defense-health.mjs classifyMergePoints
-//   把帶尾行的 commit 也當成要被涵蓋的合回)由 readers 包接;在那之前讀者只對 merge commit,帶尾行的多記在 covers 裡不會被判錯。
+//   與寫入者共用 branchMergeCommits / packageTrailerCommits,帶尾行的 commit 也要被涵蓋)。
 //   技能一次執行的花費:node scripts/tools/agent-token-readback.mjs --session=<…> --skills
 //   工作階段識別(BL-706):--record 把讀的主 session 的 id(檔名去掉 .jsonl,不記路徑)寫進 coordinator.session;讀者
 //   lib/defense-health.mjs countLedgerReadings 靠它判「同一份紀錄記了好幾筆」(累計讀數只算最後一筆、各工作階段相加),花費與擋下數同一支判斷。
@@ -138,9 +138,10 @@ import { createReadStream, existsSync, readdirSync, readFileSync, realpathSync, 
 import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-import { branchMergeCommits, ciCostDelta, ciCostSnapshot, jobListProblem, localVsCiSteps, mergePointCovers, readCiCost, readCiDocsAtSha, readJobPages, readRunJobCost } from '../lib/defense-health.mjs'
+import { MERGE_PACKAGE_TRAILER, packageTrailersOf, branchIntegrations, ciCostDelta, ciCostSnapshot, jobListProblem, localVsCiSteps, mergePointCovers, readCiCost, readCiDocsAtSha, readJobPages, readRunJobCost } from '../lib/defense-health.mjs'
 import { ciJobKeys } from '../lib/defense-overlap.mjs'
-import { localSamples, localSecondsProblems, placementMedian, receiptSeconds } from '../lib/check-placement.mjs'
+import { localSamples, localSecondsProblems, measuredReceiptStep, placementMedian, readReceiptTiming, receiptSeconds } from '../lib/check-placement.mjs'
+import { registeredHookNames } from '../lib/hook-fire-observability.mjs'
 import { detectConsentRequest } from './release-self-audit.mjs'
 import { draftProblems, readAskRouteSsot } from '../../packages/design-system/ds-canonical/hooks/lib/ask-route.mjs'
 import { promptRecordOrigin } from '../../packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs'
@@ -339,12 +340,7 @@ export function preToolHookCatalog(root = resolve(dirname(fileURLToPath(import.m
   if (preToolHooks && root === resolve(dirname(fileURLToPath(import.meta.url)), '../..')) return preToolHooks
   const dir = join(root, 'packages/design-system/ds-canonical/hooks')
   const registrations = JSON.parse(readFileSync(join(dir, 'registrations.json'), 'utf8'))
-  const files = new Set()
-  for (const [event, groups] of Object.entries(registrations.hooks ?? {})) {
-    if (event !== 'PreToolUse') continue
-    for (const group of groups ?? []) for (const hook of group?.hooks ?? []) if (typeof hook?.hook === 'string') files.add(hook.hook)
-  }
-  const catalog = [...files].sort().map((file) => ({ name: file.replace(/\.(?:sh|mjs|js|py)$/, ''), source: (() => { try { return readFileSync(join(dir, file), 'utf8') } catch { return '' } })() }))
+  const catalog = registeredHookNames(registrations, 'PreToolUse').map((file) => ({ name: file.replace(/\.(?:sh|mjs|js|py)$/, ''), source: (() => { try { return readFileSync(join(dir, file), 'utf8') } catch { return '' } })() }))
   if (root === resolve(dirname(fileURLToPath(import.meta.url)), '../..')) preToolHooks = catalog
   return catalog
 }
@@ -980,46 +976,19 @@ export function subagentFiles(sessionFile) {
     .map((file) => ({ file, depth: depth(file) })).sort((a, b) => a.depth - b.depth || a.file.localeCompare(b.file)).map((item) => item.file)
 }
 
-/**
- * 不經 merge commit 的合回(直接帶入、套補丁、cherry-pick;G-31)在 commit 訊息裡獨立一行 `Merge-Package: <包名>`
- *(寫法同 Similar-Bugs-Scan:行首、冒號後接包名;一個 commit 合回幾包就寫幾行)。純函式:訊息 → 包名陣列(去重、照出現順序);
- * 包名形狀同 --packages(英數開頭、只含英數 . _ -),不合的那一行不算。
- */
-export const MERGE_PACKAGE_TRAILER = 'Merge-Package'
-const MERGE_PACKAGE_LINE_RE = new RegExp(String.raw`^${MERGE_PACKAGE_TRAILER}:[ \t]*([A-Za-z0-9][\w.-]*)[ \t]*$`, 'gm')
-export function packageTrailersOf(message) {
-  return [...new Set([...String(message ?? '').matchAll(MERGE_PACKAGE_LINE_RE)].map((match) => match[1]))]
-}
-
-/**
- * 這條分支上帶包名尾行的合回 commit(origin/main..<tip> 第一父鏈上的非 merge commit、訊息有 `Merge-Package:` 行的;由舊到新)。
- * 只看第一父鏈:包分支自己的 commit 經 merge commit 合回時已由那個 merge commit 涵蓋(branchMergeCommits),不重算。
- * trackFrom 和它之前的不算(同 branchMergeCommits)。git 失敗 = null(量不到)。回 [{ sha, subject, packages }]。
- */
-export function packageTrailerCommits(git, trackFrom = null, tip = 'HEAD') {
-  const range = [`origin/main..${tip}`, ...(trackFrom ? [`^${trackFrom}`] : [])]
-  const log = git(['log', '--no-merges', '--first-parent', '--reverse', '--format=%H%x00%s%x00%B%x1e', ...range])
-  if (!log?.ok) return null
-  const out = []
-  for (const record of log.stdout.split('\x1e')) {
-    const [sha, subject, body] = record.replace(/^\n+/, '').split('\x00')
-    if (!/^[0-9a-f]{40}$/.test(sha ?? '')) continue
-    const packages = packageTrailersOf(body)
-    if (packages.length) out.push({ sha, subject: subject ?? '', packages })
-  }
-  return out
-}
+export { MERGE_PACKAGE_TRAILER, packageTrailersOf, packageTrailerCommits } from '../lib/defense-health.mjs'
 
 /**
  * 一個合回點涵蓋的合回(純函式;--record 用):merge commit(branchMergeCommits)+ 帶包名尾行的 commit(packageTrailerCommits),
  * 交給 lib/defense-health.mjs mergePointCovers 去掉前面已記過的。任一份讀不到 = covers null(量不到,不寫)。
  * byTrailer = 這一筆裡靠尾行涵蓋的那幾個 [{ sha, packages }](讀者據此知道哪幾個不是 merge commit、合回的是哪幾包)。
  */
-export function mergePointCoverage(ledger, merges, trailers) {
+export function mergePointCoverage(ledger, merges, trailers = []) {
   if (!Array.isArray(merges) || !Array.isArray(trailers)) return { covers: null, byTrailer: [] }
-  const covers = mergePointCovers(ledger, [...merges, ...trailers])
+  const integrations = [...merges, ...trailers]
+  const covers = mergePointCovers(ledger, integrations)
   const fresh = new Set(covers)
-  return { covers, byTrailer: trailers.filter((commit) => fresh.has(commit.sha)).map(({ sha, packages }) => ({ sha, packages })) }
+  return { covers, byTrailer: integrations.filter((commit) => commit.packages?.length && fresh.has(commit.sha)).map(({ sha, packages }) => ({ sha, packages })) }
 }
 
 /** 合回點紀錄的形狀(純函式):錯誤字串陣列,空 = 對。release:status 讀之前也用它驗。 */
@@ -1126,6 +1095,29 @@ export function ciCostLocalProblems(local, where = 'ciCost.local') {
   return errors
 }
 
+// 只取這版、這批、已合入這個 head 的收據。明列的檔案優先，舊合回點已採用的不再自動採樣。
+export function collectReceiptTimings({ ledger, version, packageNames, head, receipts, git, repoRoot = process.cwd() }) {
+  const aligned = ledger.alignments?.findLast((row) => row.version === version)?.packages ?? []
+  const heads = new Set(aligned.filter((row) => packageNames.includes(row.pkg) && row.timingHead).map((row) => row.timingHead))
+  heads.add(head)
+  for (const merge of ledger.merges) for (const prior of merge.ciCost?.local?.heads ?? []) heads.delete(prior)
+  for (const receipt of receipts) heads.delete((receipt?.localChecks ?? receipt)?.head)
+  const collected = [...receipts]
+  const missing = []
+  for (const sha of heads) {
+    if (!/^[0-9a-f]{40}$/.test(sha) || (sha !== head && !git(['merge-base', '--is-ancestor', sha, head]).ok)) {
+      missing.push('本機:草稿的計時不屬於這次合回的 commit')
+      continue
+    }
+    try { collected.push(readReceiptTiming(repoRoot, sha)) }
+    catch (error) {
+      // 合回點不一定另跑本機檢查；有草稿指名的計時卻讀不到才列漏收。
+      if (error.code !== 'ENOENT' || aligned.some((row) => row.timingHead === sha)) missing.push(`本機:收據計時 ${sha.slice(0, 12)} 讀不到，請以 --receipts 補上`)
+    }
+  }
+  return { receipts: collected, missing }
+}
+
 /**
  * 合回點的 CI 成本(0.1.0-beta.167 S5;--record 用,I/O 注入)。ledger = 寫入前的合回點紀錄;runId = --ci-run;receipts = --receipts 讀進來的收據陣列(可空)。
  * after = runId 那一輪(readRunJobCost;另記 attempt = GitHub run_attempt,check-placement 的門檻只取第 1 次跑的那一輪);
@@ -1159,9 +1151,12 @@ export function readMergePointCiCost({ ledger, runId, receipts = [], repository,
   }
   let local = null
   const usable = []
+  if (!receipts?.length) unmeasured.push('本機:沒有取到本次的檢查收據，無法計算本機花費')
   ;(receipts || []).forEach((receipt, index) => {
     const lc = receipt?.localChecks ?? receipt
-    if (receiptSeconds(lc) === null) unmeasured.push(`本機:第 ${index + 1} 張收據沒有 stepSeconds(0.1.0-beta.167 之前的 ci-steps-for-changes 寫的)`)
+    const seconds = receiptSeconds(lc)
+    if (seconds === null) unmeasured.push(`本機:第 ${index + 1} 張收據沒有 stepSeconds(0.1.0-beta.167 之前的 ci-steps-for-changes 寫的)`)
+    else if (lc.dirty || !Object.keys(seconds).length) unmeasured.push(`本機:第 ${index + 1} 張收據工作樹有變或沒有有效的逐步秒數`)
     else usable.push(lc)
   })
   if (usable.length) {
@@ -1169,7 +1164,7 @@ export function readMergePointCiCost({ ledger, runId, receipts = [], repository,
     const perPair = new Map()
     for (const lc of usable) {
       const sums = new Map()
-      for (const row of lc.stepSeconds) if (['OK', 'FAIL'].includes(row?.status) && Number.isFinite(row?.seconds)) sums.set(JSON.stringify([row.job, row.step]), (sums.get(JSON.stringify([row.job, row.step])) ?? 0) + row.seconds)
+      for (const row of lc.stepSeconds) if (measuredReceiptStep(row)) sums.set(JSON.stringify([row.job, row.step]), (sums.get(JSON.stringify([row.job, row.step])) ?? 0) + row.seconds)
       for (const [pair, seconds] of sums) perPair.set(pair, [...(perPair.get(pair) ?? []), seconds])
     }
     const merged = [...perPair].map(([pair, list]) => { const [job, step] = JSON.parse(pair); return { job, step, seconds: placementMedian(list), status: 'OK' } })
@@ -1514,7 +1509,8 @@ export function roundRangeOf(git, { head, ciHead = null, tip = 'HEAD' }) {
   for (const record of log.stdout.split('\x1e')) {
     const [sha, parents, body] = record.replace(/^\n+/, '').split('\x00')
     if (!/^[0-9a-f]{40}$/.test(sha ?? '')) continue
-    const second = String(parents ?? '').trim().split(/\s+/)[1]
+    const [first, second] = String(parents ?? '').trim().split(/\s+/)
+    if (first !== shas.at(-1)) return null
     const packageMerge = second && !git(['merge-base', '--is-ancestor', second, 'origin/main'])?.ok
     if (packageMerge || packageTrailersOf(body).length) return { shas, closed: true }
     shas.push(sha)
@@ -1747,7 +1743,7 @@ async function main() {
     const ledgerFile = resolve(args.ledger || LEDGER_PATH)
     const ledger = JSON.parse(readFileSync(ledgerFile, 'utf8'))
     // covers = merge commit + 帶包名尾行的 commit(G-31:直接帶入 / 套補丁的合回也記得到)
-    const { covers, byTrailer: coversByTrailer } = mergePointCoverage(ledger, branchMergeCommits(git, ledger.trackFrom ?? null, headSha), packageTrailerCommits(git, ledger.trackFrom ?? null, headSha))
+    const { covers, byTrailer: coversByTrailer } = mergePointCoverage(ledger, branchIntegrations(git, ledger.trackFrom ?? null, headSha))
     if (covers === null) { console.error('✗ 合回點紀錄不寫:讀不到 origin/main..head 的 merge commit 或帶包名尾行的 commit(要有 origin/main)'); process.exit(1) }
     const trailerOnly = [...new Set(coversByTrailer.flatMap((row) => row.packages))].filter((name) => !packageNames.includes(name))
     if (trailerOnly.length) { console.error(`✗ 合回點紀錄不寫:${MERGE_PACKAGE_TRAILER} 尾行合回了 ${trailerOnly.join('、')},不在 --packages 裡(那幾包的花費會漏記);加進 --packages 再記`); process.exit(1) }
@@ -1764,6 +1760,7 @@ async function main() {
     for (const file of receiptArgs.files) {
       try { receipts.push(JSON.parse(readFileSync(resolve(file), 'utf8'))) } catch (error) { console.error(`✗ 合回點紀錄不寫:收據 ${file} 讀不到(${error.message})`); process.exit(1) }
     }
+    const timing = collectReceiptTimings({ ledger, version: args.version, packageNames, head: headSha, receipts, git })
     let ciCost = null
     let ciFirstFailures = null
     let ciRoundsRead = null
@@ -1771,7 +1768,7 @@ async function main() {
     if (/^\d+$/.test(String(args['ci-run'] ?? ''))) {
       const automation = (() => { try { return JSON.parse(readFileSync(resolve('infra/governance/release-workflow.json'), 'utf8')).automation } catch { return null } })()
       const { curlGitHubParallel } = await import('./release-orchestrator.mjs')
-      ciCost = readMergePointCiCost({ ledger, runId: String(args['ci-run']), receipts, repository: automation?.repository ?? null, ciWorkflowFile: automation?.ciWorkflow?.file ?? 'ci.yml', githubBatch: (paths) => curlGitHubParallel(paths), git })
+      ciCost = readMergePointCiCost({ ledger, runId: String(args['ci-run']), receipts: timing.receipts, repository: automation?.repository ?? null, ciWorkflowFile: automation?.ciWorkflow?.file ?? 'ci.yml', githubBatch: (paths) => curlGitHubParallel(paths), git })
       // CI 到綠的輪數(G-22;檔頭「CI 到綠的輪數」):這一筆自己算;前面還沒收(pending)的筆一起重讀。--ci-rounds 只在算不出來時當退路
       const readRounds = (merge) => readCiRounds({ repository: automation?.repository ?? null, runId: merge.ci.runId, range: roundRangeOf(git, { head: merge.head, ciHead: merge.ci.head ?? null }), ciWorkflowFile: automation?.ciWorkflow?.file ?? 'ci.yml', githubBatch: (paths) => curlGitHubParallel(paths) })
       ciRoundsRead = readRounds({ head: headSha, ci: { runId: String(args['ci-run']), head: ciHeadCheck.ciHead ?? null } })
@@ -1779,6 +1776,7 @@ async function main() {
       pendingFill = fillPendingRounds(ledger, readRounds)
       // 首輪紅的步驟(檔頭「首輪紅的步驟」;讀不到照樣記這一筆,欄位寫 unmeasured)
       ciFirstFailures = readFirstFailures({ repository: automation?.repository ?? null, runId: String(args['ci-run']), firstReadback: typeof args['ci-first'] === 'string' ? args['ci-first'] : null, ciWorkflowFile: automation?.ciWorkflow?.file ?? 'ci.yml', githubBatch: (paths) => curlGitHubParallel(paths), git })
+      ciCost.unmeasured.push(...timing.missing)
     }
     const { entry, missing } = buildMergeEntry({
       id: String(args.record), at: new Date().toISOString(), version: args.version || null, head: headSha, covers, coversByTrailer, groups, packageNames, requiredFixes,

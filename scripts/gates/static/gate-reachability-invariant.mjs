@@ -121,7 +121,7 @@ import { execFileSync } from 'node:child_process'
 import { join, dirname, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseWorkflowSemantics } from '../../../infra/governance/lib/workflow-trust.mjs'
-import { discoverGateMetaTestPairs } from '../../lib/gate-meta-test-inventory.mjs'
+import { discoverGateMetaTestPairs, gateBaselineCommands } from '../../lib/gate-meta-test-inventory.mjs'
 import { scriptPathsByName } from '../../lib/script-placement.mjs'
 import {
   execShapedText,
@@ -470,12 +470,22 @@ try { plan = JSON.parse(read(join(ROOT, 'scripts/data/deep-audit-deterministic-p
 const roundLines = {}
 const expandNpmAlias = (line) => line.replace(/npm run(?: --silent)? ([\w:.-]+)(?: --(?=\s|$))?/g, (whole, alias) => (typeof packageScripts[alias] === 'string' ? packageScripts[alias] : whole))
 const linesOfRound = (lane) => (roundLines[lane] ??= String(ROUNDS[lane].invocation.corpus ?? '').replace(/\\\r?\n[ \t]*/g, ' ').split('\n').map(expandNpmAlias))
+// 手寫反例以參數陣列跑現況。限可達的配對檢查，且整條參數與待驗命令相同。
+const exactBaselines = new Map()
+const hasPairedBaseline = (lane, argv) => {
+  if (!exactBaselines.has(lane)) {
+    const commands = [...ROUNDS[lane].reachable].filter((file) => pathOf(file).startsWith('scripts/tests/gates/'))
+      .flatMap((file) => gateBaselineCommands(strippedSource[file] ?? ''))
+    exactBaselines.set(lane, new Set(commands.map((args) => JSON.stringify(['node', ...args]))))
+  }
+  return exactBaselines.get(lane).has(JSON.stringify(argv))
+}
 const commandLanes = (argv) => {
   const probe = probeOf(argv)
   const base = reachOf(probe)
   const flags = argv.slice(2).filter((token) => token.startsWith('--'))
   if (!base || argv[0] !== 'node' || probe !== argv[1] || !flags.length) return base
-  return Object.fromEntries(Object.entries(base).map(([lane, reached]) => [lane, reached && linesOfRound(lane).some((line) => line.includes(argv[1]) && flags.every((flag) => line.includes(flag)))]))
+  return Object.fromEntries(Object.entries(base).map(([lane, reached]) => [lane, reached && (hasPairedBaseline(lane, argv) || linesOfRound(lane).some((line) => line.includes(argv[1]) && flags.every((flag) => line.includes(flag))))]))
 }
 const checks = Object.fromEntries((plan.commands ?? []).map((command) => {
   const argv = command.argv ?? []

@@ -13,6 +13,7 @@ import {
   cpSync,
   existsSync,
   fstatSync,
+  fchmodSync,
   fsyncSync,
   linkSync,
   lstatSync,
@@ -423,6 +424,29 @@ const releaseJournalPointer = ({ expectedIdentity, transactionRoot, label }) => 
     throw new Error(`${label} changed before release; substituted bytes were preserved`)
   }
   return capturedPath
+}
+// cpSync creates directories under the current umask. Before-images and recovery copies
+// need the original modes. Replacing a managed tree must also keep existing private directories
+// private, even when the disposable sandbox was materialized with a different umask.
+const copyManagedImage = (source, destination, live = null) => {
+  const info = lstatSync(source)
+  if (info.isFile() && info.nlink === 1) {
+    cpSync(source, destination, { force: false, errorOnExist: true, verbatimSymlinks: true })
+    return
+  }
+  if (!info.isDirectory()) throw new Error(`unsupported managed copy source:${source}`)
+  const previous = live && lstatSync(live, { throwIfNoEntry: false })
+  if (previous?.isSymbolicLink()) throw new Error(`symlink in managed destination:${live}`)
+  mkdirSync(destination, { mode: 0o700 })
+  const dir = openSync(destination, fsConstants.O_RDONLY | fsConstants.O_DIRECTORY | fsConstants.O_NOFOLLOW)
+  try {
+    for (const name of readdirSync(source)) {
+      copyManagedImage(join(source, name), join(destination, name), previous?.isDirectory() ? join(live, name) : null)
+    }
+    fchmodSync(dir, (previous?.isDirectory() ? previous.mode : info.mode) & 0o777)
+  } finally {
+    closeSync(dir)
+  }
 }
 const pathFingerprint = (path, label, { allowHardlinks = false } = {}) => {
   if (!pathEntryExists(path)) return null
@@ -913,7 +937,7 @@ const restoreEntryAtomically = ({ entry, transactionRoot, category, index, label
   if (entry.present) {
     if (pathEntryExists(restoreTemporary)) rmSync(restoreTemporary, { recursive: true, force: true })
     if (!pathEntryExists(restorePath)) {
-      cpSync(entry.backup, restoreTemporary, { recursive: true, verbatimSymlinks: true })
+      copyManagedImage(entry.backup, restoreTemporary)
       if (pathFingerprint(restoreTemporary, `${label} complete temporary recovery copy`) !== entry.beforeFingerprint) {
         throw new Error(`recovery copy differs from before-image:${entry.path}`)
       }
@@ -1988,7 +2012,7 @@ try {
     const backup = join(transactionRoot, String(index))
     const present = pathEntryExists(source)
     assertNoSymlinkPath(transactionRoot, backup, `transaction backup:${path}`)
-    if (present) cpSync(source, backup, { recursive: true })
+    if (present) copyManagedImage(source, backup)
     return attachBeforeState({ path, source, backup, present }, `fixed transaction target:${path}`)
   })
   // Repeat after every before-image is complete. An ignored file created during a recursive copy
@@ -2274,7 +2298,8 @@ const copyClosedCandidatePath = (sandbox, relativePath) => {
   if (!pathEntryExists(source)) return
   assertSafeTree(sandbox, source, `candidate materialization source:${normalized}`)
   mkdirSync(dirname(destination), { recursive: true })
-  cpSync(source, destination, { recursive: true })
+  const live = assertNoSymlinkPath(repoRoot, join(repoRoot, normalized), `candidate live destination:${normalized}`)
+  copyManagedImage(source, destination, live)
 }
 
 const captureDisposableCandidate = async ({ sandbox, incomingCorpus, providerTransition, provenance, toolchain, authority, operations }) => {
@@ -2562,7 +2587,7 @@ try {
         throw new Error(`provider transaction source kind mismatch:${record.path}:${record.kind}`)
       }
       assertSafeTree(repoRoot, source, `provider transaction source:${record.path}`)
-      cpSync(source, backup, { recursive: true })
+      copyManagedImage(source, backup)
     }
     return captureCandidateState(
       attachBeforeState({ path: record.path, source, backup, present }, `provider transaction target:${record.path}`),

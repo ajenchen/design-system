@@ -191,7 +191,7 @@ export const GmailAttachmentPreview: Story = {
 
     return (
       <>
-        {/* 單獨的觸發鈕一律 tertiary(story-rules.md「單獨的觸發鈕 / 取消 / 一般輔助動作一律 tertiary」;之前是 primary,同頁其他觸發鈕都是 tertiary) */}
+        {/* 單獨的觸發鈕一律 tertiary(story-rules.md「按鈕 variant 的選擇」;之前是 primary,同頁其他觸發鈕都是 tertiary) */}
         <Button variant="tertiary" startIcon={Paperclip} onClick={() => setOpen(true)}>
           預覽來信的 2 張樣片
         </Button>

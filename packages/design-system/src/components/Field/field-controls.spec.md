@@ -466,10 +466,18 @@ Input / Textarea 開 `showCount` 時顯示字數(`../Input/input.spec.md`、`../
 
 ## 選值控件的狀態 API 共同理由(Dim 26)
 
-各選值控件「Controlled-only rationale」/「Open-pair rationale」段的**共同理由**只住本段;各元件只寫自己的內部狀態、已知需求與例外,並指回本段。
+**分開判斷誰保存選值、誰控制浮層。** 需要把值交給表單，並不表示表單也要接管開關。先分辨外層要持續指定狀態、只給初始值，還是只需要收到通知。收到變更通知本身不代表擁有狀態。
 
-- **value 軸 controlled-only**(Combobox / DatePicker / TimePicker / SelectMenu):Consumer 幾乎一定有外部 state(form library / app state),強制 controlled 消除 ambiguity
-- **open 軸不開 controlled `open`**(Select / Combobox / DatePicker / TimePicker)的世界級對照:Radix Popover([radix-ui.com/primitives/docs/components/popover](https://www.radix-ui.com/primitives/docs/components/popover))/ Ant Select([ant.design/components/select](https://ant.design/components/select))/ MUI Select([mui.com/material-ui/api/select](https://mui.com/material-ui/api/select/))皆提供 controlled `open` — 它們是泛用 primitive / library,必須支援任意 orchestration;本 DS 是 opinionated form control,無真實 consumer 需求前不為「可能性」付受控成本(Rule-of-3)
+| 情境 | 選值 `value` | 浮層 `open` |
+|---|---|---|
+| Combobox、DatePicker 單日、TimePicker | 外層持有，編輯時成對傳 `value` 與 `onChange` | 控件管理，`defaultOpen` 設初始值，`onOpenChange` 通知 |
+| DatePicker.Range | 同上 | 只收 `defaultOpen`，兩端焦點與開關由控件協調 |
+| Select | 可由外層持有，也可用 `defaultValue` 初始化 | 自建選單同第一列，原生選單由系統管理 |
+| SelectMenu | 外層持有，回呼名為 `onValueChange` | 可傳 `open` 控制，也可只給 `defaultOpen`，兩種都能接 `onOpenChange` |
+
+- **誰保存選值？** 只有外層持有時（controlled-only），表單或應用程式保存唯一的選取結果，控件只需管理搜尋、草稿等暫態，不用跟第二份選值雙向同步。這幾個控件的 `value` 與回呼在型別上都能省略，省略時仍然不提供 `defaultValue` 後備值。Select 的例外及兩種值同傳時的優先順序見 `../Select/select.spec.md`「Controlled / Uncontrolled dual-mode」。
+- **何時只要收到開關通知？** 只要初始展開（Storybook OpenSnapshot、visual-audit M15）就用 `defaultOpen`。DataTable 在進入編輯時掛載編輯器並直接展開，再用 `onOpenChange(false)` 退出編輯（`../DataTable/cell-registry.tsx`），不用自己重演鍵盤、取消與確認流程。搜尋或草稿如何重設，見各欄位的「Open-pair」段。
+- **何時擴充狀態 API？** Radix Popover([radix-ui.com/primitives/docs/components/popover](https://www.radix-ui.com/primitives/docs/components/popover))/ Ant Select([ant.design/components/select](https://ant.design/components/select))/ MUI Select([mui.com/material-ui/api/select](https://mui.com/material-ui/api/select/))都提供受控 `open` 供外部協調。DS 欄位依實際需求決定是否開放控制權（Rule-of-3）。將上述任一單一模式擴為雙模式是重大 API 擴充。確有此需求時，沿用 `hooks/use-controllable.ts` 的 `useControllable`（Select 的值、SelectMenu 的開關已有先例），並驗證受控與非受控之間的切換。
 
 ## 禁止事項
 

@@ -51,7 +51,7 @@ function TaskListPreview() {
 
 export const TaskListLoading: Story = {
   name: '任務列表載入',
-  parameters: { docs: { description: { story: '查詢時，工時欄的骨架跟表頭一樣靠右。查詢結束後才顯示空白狀態。' } } },
+  parameters: { docs: { description: { story: '查詢時，工時欄的表頭靠左，骨架依數值欄設定靠右。查詢結束後才顯示空白狀態。' } } },
   render: () => <TaskListPreview />,
 }
 

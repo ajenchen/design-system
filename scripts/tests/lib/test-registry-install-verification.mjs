@@ -22,6 +22,7 @@ import {
   ADVANCE_MODULE,
   A11Y_NOT_RUN_LINE,
   a11ySystemBrowserLine,
+  consumerA11yCoverage,
   judgeClosedCellA11y,
   BLOCKED_HOSTS,
   CLOSED_A11Y_SKIP_REASON,
@@ -110,6 +111,20 @@ test('兩格(BL-541):一般網路 https 不登入 / http 封閉要登入;發布�
   assert.equal(A11Y_NOT_RUN_LINE, '這一格的 audit:a11y 沒開瀏覽器(原因:宣告 closedNetwork、封閉網路下載不到 Playwright 瀏覽器;只量靜態規則,瀏覽器量測在一般網路那一格跑)')
   assert.doesNotMatch(leafCertificateExtensions(INSTALL_MODES), /registry\.npmjs\.org/, '鏡像不再假扮官方')
   assert.match(leafCertificateExtensions(INSTALL_MODES), /IP:127\.0\.0\.1/)
+})
+
+test('安裝通過與瀏覽器實測分列，受限的靜態結果不得記成實測', () => {
+  const classify = (output, status = 0) => consumerA11yCoverage({ status, output })
+  const limited = '⚠️  沒量到:audit:a11y 的瀏覽器量測\n✅ 4 static a11y rules pass in 1 web app(s)'
+  const measured = ['Apps to audit: template', '  瀏覽器:setup 裝的鎖定版 Playwright Chromium 161.0.8219.4',
+    '  UI 幾何量到:chrome-header-height 1440px 2 / 1024px 2', '✅ All apps pass WCAG 2 A + AA and the DS UI-geometry rules'].join('\n')
+  assert.equal(classify(limited), 'static-only')
+  assert.equal(classify(measured), 'browser')
+  assert.equal(classify(measured, 1), 'unconfirmed')
+  assert.equal(classify(limited + '\n' + measured), 'unconfirmed')
+  assert.equal(classify(measured.replace('template', 'template, admin')), 'unconfirmed')
+  assert.equal(classify(measured.split('✅')[0]), 'unconfirmed')
+  assert.equal(classify(''), 'unconfirmed')
 })
 
 test('封閉格 audit:a11y 的判定照輸出裡實際發生的寫(BL-738):主機有 Chrome / Edge 就要用它量到,沒有才要「沒量到」', () => {

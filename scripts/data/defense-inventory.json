@@ -103,7 +103,7 @@
         "quality-install",
         "worth-newonly"
       ],
-      "why": "打包、安裝、供應鏈、發布步驟與發布後讀回;只保證新出的版本"
+      "why": "打包、授權聲明、安裝、供應鏈、發布步驟與發布後讀回;只保證新出的版本"
     },
     "downstream": {
       "invariant": "出貨給產品的治理(hook、範本、檢視)讓下游的 AI 照原則用元件",
@@ -133,7 +133,7 @@
       "components": [
         "quality-nightly"
       ],
-      "why": "只在排程跑的 workflow 與 PR 上依改動挑夜間 harness 的那一步"
+      "why": "夜間測試的選取與執行。排程內有特定防護目的的檢查按其目的歸族"
     },
     "ai-audit": {
       "invariant": "靠 AI 稽核的那幾類,觸發是機械條件、稽核真的跑",
@@ -184,6 +184,8 @@
     "check:deep-audit/compile-stories": "ui-source",
     "check:deep-audit/composition-fidelity": "ui-render",
     "check:deep-audit/consumer-setup-governance": "release-install",
+    "check:deep-audit/three-layer-stories": "ui-source",
+    "check:deep-audit/story-classification": "ui-source",
     "check:deep-audit/content-quality": "ui-source",
     "check:deep-audit/dangling-infrastructure-references": "spec-links",
     "check:deep-audit/data-table-row-mode": "ui-source",
@@ -432,7 +434,7 @@
     "gate:scripts/gates/browser/steps-content-follows-current-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/story-demo-focus-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/storybook-docs-race-invariant.mjs": "ui-render",
-    "gate:scripts/gates/browser/storybook-third-party-notices-invariant.mjs": "ui-render",
+    "gate:scripts/gates/browser/storybook-third-party-notices-invariant.mjs": "release-install",
     "gate:scripts/gates/browser/switch-thumb-ring-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/tabs-reorder-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/tag-field-vertical-inset.mjs": "ui-render",
@@ -547,7 +549,7 @@
     "gate:scripts/gates/static/release-notes-coverage-invariant.mjs": "release-install",
     "gate:scripts/gates/static/repository-hygiene-invariant.mjs": "gov-ssot",
     "gate:scripts/gates/static/rsync-checksum-invariant.mjs": "release-install",
-    "gate:scripts/gates/static/run-nightly-harness-for-changes.mjs": "gov-reach",
+    "gate:scripts/gates/static/run-nightly-harness-for-changes.mjs": "nightly",
     "gate:scripts/gates/static/schedule-deferral-gate.mjs": "backlog-flow",
     "gate:scripts/gates/static/scheduled-run-request.mjs": "backlog-flow",
     "gate:scripts/gates/static/script-placement-invariant.mjs": "gov-ssot",
@@ -562,7 +564,7 @@
     "gate:scripts/gates/static/token-creation-invariant.mjs": "ui-source",
     "gate:scripts/gates/static/tutorial-page-invariant.mjs": "ui-source",
     "gate:scripts/gates/static/user-review-page.mjs": "backlog-flow",
-    "gate:scripts/gates/static/validate-knowledge-prune-run.mjs": "backlog-flow",
+    "gate:scripts/gates/static/validate-knowledge-prune-run.mjs": "prune",
     "gate:scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs": "release-install",
     "gate:scripts/gates/static/verify-privileged-change.mjs": "release-install",
     "gate:scripts/gates/static/visual-approved-baselines.mjs": "visual-baseline",
@@ -607,7 +609,7 @@
     "hook:check_ssot_header_declaration.sh": "write-time-design",
     "hook:check_story_determinism.sh": "write-time-design",
     "hook:check_story_invariants.sh": "write-time-design",
-    "hook:check_storybook_addon_packaging.sh": "write-time-design",
+    "hook:check_storybook_addon_packaging.sh": "release-install",
     "hook:check_substantive_edit_approval_preflight.sh": "ai-discipline",
     "hook:check_tabs_content_chrome_body_double_gap.sh": "write-time-design",
     "hook:check_tailwind_wildcard_in_docs.sh": "write-time-design",

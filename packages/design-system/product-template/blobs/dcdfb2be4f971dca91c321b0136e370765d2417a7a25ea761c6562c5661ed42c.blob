@@ -385,6 +385,21 @@ export const CLOSED_NETWORK_ITEMS = Object.freeze({
   5: `印出 Playwright 提醒 ${PLAYWRIGHT_BROWSER_NOTICE_CODE},而且 setup:all 沒有因此失敗`,
 })
 
+// 安裝格的成功只代表按該環境的契約跑完。另報實際量測範圍，不改消費端結束碼或新增發版門檻。
+export function consumerA11yCoverage({ status, output }) {
+  const text = String(output ?? '')
+  if (status !== 0 || text.includes('INSTRUMENT-FAIL')) return 'unconfirmed'
+  const browser = /^  瀏覽器:.+/m.test(text)
+  const geometry = text.match(/^  UI 幾何量到:.+/gm)?.length ?? 0
+  const staticOnly = /^✅ \d+ static a11y rules pass in /m.test(text)
+  if (text.includes(`${DECLARED_UNMEASURED_MARKER}audit:a11y 的瀏覽器量測`)) {
+    return staticOnly && !browser && !geometry ? 'static-only' : 'unconfirmed'
+  }
+  const apps = text.match(/^Apps to audit: (.+)$/m)?.[1].split(', ')
+  const completed = /^✅ (?:All (?:apps|\d+ web app\(s\)) pass WCAG |No WCAG .*recordedA11yDebt=)/m.test(text)
+  return browser && !staticOnly && completed && geometry === apps?.length ? 'browser' : 'unconfirmed'
+}
+
 /** 封閉格 a11y 沒開瀏覽器時(這台沒有 Chrome / Edge、audit:a11y 印了「沒量到」),結果摘要列的那一行(TT 六條第 ⑥ 條;一般網路那一格照跑)。 */
 export const A11Y_NOT_RUN_LINE = '這一格的 audit:a11y 沒開瀏覽器(原因:宣告 closedNetwork、封閉網路下載不到 Playwright 瀏覽器;只量靜態規則,瀏覽器量測在一般網路那一格跑)'
 

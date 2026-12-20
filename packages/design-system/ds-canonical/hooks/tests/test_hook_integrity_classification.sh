@@ -88,6 +88,31 @@ expect_integrity 'NUL-bearing strings are rejected before shell extraction → 7
   '{"tool_name":"Write","tool_input":{"file_path":"apps/demo/src/App.tsx\u0000escape"}}' \
   env GOVERNANCE_PROJECT_DIR="$REPO_ROOT" bash "$HOOK_DIR/check_dynamic_tailwind_class.sh"
 
+# BL-626: one pass through the complete envelope, including aliases we do not project.
+# The Write projection intentionally prefers a present empty new_string to content.
+projection_check='
+  source "$1" || exit 1
+  governance_hook_load_input "$2"
+  [[ "$HOOK_KEY" == "$3" && "$HOOK_FILE" == "$4" && "$HOOK_CONTENT" == "$5" ]]
+'
+expect_silent 'write projection preserves escaped content, multiline text and alias precedence' \
+  '{"tool_name":"Edit","tool_input":{"file_path":"apps/a b/文件.tsx","new_string":"  \\x\n\t2\n\n","content":"wrong"}}' \
+  bash -c "$projection_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" write Edit 'apps/a b/文件.tsx' $'  \\x\n\t2'
+expect_silent 'empty new_string does not fall back to content' \
+  '{"tool_name":"Write","tool_input":{"file_path":"x.md","new_string":"","content":"wrong"}}' \
+  bash -c "$projection_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" write Write x.md ''
+expect_silent 'quality projection preserves fallback event and path' \
+  '{"event":"PostToolUse","path":"x.md","tool_input":{"content":"not projected"}}' \
+  bash -c "$projection_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" event-path PostToolUse x.md ''
+for mode in write event-path; do
+  expect_integrity "$mode projection rejects malformed nested alias" \
+    '{"tool_input":{"file_path":"x.ts","edits":[{"new_string":7}]}}' \
+    bash -c "$projection_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" "$mode" '' '' ''
+  expect_integrity "$mode projection rejects embedded NUL before splitting" \
+    '{"tool_name":"Write","tool_input":{"content":"x\u0000y"}}' \
+    bash -c "$projection_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" "$mode" '' '' ''
+done
+
 POISON_BIN="$TMP_ROOT/poison-bin"
 mkdir -p "$POISON_BIN"
 printf '#!/bin/sh\nexit 2\n' > "$POISON_BIN/grep"

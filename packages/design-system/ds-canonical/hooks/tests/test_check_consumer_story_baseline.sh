@@ -143,6 +143,12 @@ export const Basic = () => <DS.Dialog defaultOpen><DS.Dialog.Content>hi</DS.Dial
 run_hook "Write" "$CONSUMER_STORY" "$CONTENT_OK"
 expect_pass_silent "N1. <DS.Dialog> + valid marker → silent"
 
+for blank in '// @story-baseline-allow:  ' '/* @story-baseline-allow: */'; do
+  run_hook "Write" "$CONSUMER_STORY" "$blank
+import * as DS from '@qijenchen/design-system'
+const Case = () => <DS.Dialog />"
+  expect_block "N2a. 空白例外理由會擋下，$blank" "請說明無適用範例的原因"
+done
 # N2. escape clause @story-baseline-allow: → silent(即使無 marker)
 CONTENT_ALLOW='// @story-baseline-allow: pure behavior test, no visual baseline needed
 import * as DS from "@qijenchen/design-system";
@@ -251,6 +257,17 @@ run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: packages/design-system/s
 import * as DS from "@qijenchen/design-system";
 export const A = () => <DS.Dialog defaultOpen><DS.DialogContent>hi</DS.DialogContent></DS.Dialog>;'
 expect_pass_silent "T5b. 標記後接括號 / 逗號說明 → silent"
+# 同行多筆引用，不能只核對第一個。色碼和下個標記仍是不同資料。
+for suffix in ' + #Retired' '，另見 components/Tabs/tabs.stories.tsx#Retired。'; do
+  run_hook "Write" "$CONSUMER_STORY" "// @story-baseline: components/Tabs/tabs.stories.tsx#OverflowScroll${suffix}
+import * as DS from \"@qijenchen/design-system\";
+export const A = () => <DS.Dialog defaultOpen><DS.DialogContent>hi</DS.DialogContent></DS.Dialog>;"
+  expect_block "T5c. 同行第二筆舊匯出被抓 $suffix" "Retired"
+done
+run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: components/Tabs/tabs.stories.tsx#OverflowScroll + #OverflowMenu — 色碼 #abcdef
+import * as DS from "@qijenchen/design-system";
+export const A = () => <DS.Dialog defaultOpen><DS.DialogContent>hi</DS.DialogContent></DS.Dialog>;'
+expect_pass_silent "T5d. 同檔兩筆有效、色碼不是引用"
 # T6. 訊息照實:不再宣稱「CI 對 DS canonical story 做 visual diff」(composition-fidelity.md 層 1:marker 不做截圖比對)
 run_hook "Write" "$CONSUMER_STORY" 'import * as DS from "@qijenchen/design-system";
 export const A = () => <DS.Dialog defaultOpen><DS.DialogContent>hi</DS.DialogContent></DS.Dialog>;'

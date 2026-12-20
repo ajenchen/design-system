@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { compareUtf8Bytes } from './provider-lifecycle.mjs'
-import { scriptPathsByName } from './script-placement.mjs'
+import { gateMetaTargetPaths, scriptPathsByName } from './script-placement.mjs'
 
 export const GATE_META_TEST_EXCLUSIONS = 'scripts/data/gate-meta-test-exclusions.json'
 export const GATE_META_TEST_EXECUTION_CLASSES = Object.freeze([
@@ -356,15 +356,9 @@ function validateGateMetaLaneShapes(pairedMeta) {
 // 判定式看不到它跑的是哪支閘 → 只認 meta 自己的原始碼;這幾支放錯 lane 仍只由夜間 runner 抓。
 // 不擴成「meta 原始碼提到任何會讀建置的閘」:test-hover-reveal-uniform-actions-invariant 刻意跑在 core,那樣會誤判它。
 const STORYBOOK_BUILD_ENTRYPOINT = /\b(?:requireStorybookBuild|requireFreshStorybookBuild|startA11yStaticServer)\s*\(/u
-const SELFTEST_META_TARGET = /\brunGateSelftestMeta\(\s*(?:['"]([^'"]+)['"]|([A-Za-z_$][\w$]*)\b)/gu
-const STRING_CONSTANT = /\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*['"]([^'"]+\.mjs)['"]/gu
-
-/** meta-test 原始碼經 runGateSelftestMeta 跑的閘路徑(字面字串,或 `const <名字> = '<路徑>.mjs'` 定義的名字)。 */
+export { gateBaselineCommands } from './script-placement.mjs'
 export function gateMetaSelftestTargets(source) {
-  const constants = new Map([...source.matchAll(STRING_CONSTANT)].map(([, name, path]) => [name, path]))
-  return sortedUnique([...source.matchAll(SELFTEST_META_TARGET)]
-    .map(([, literal, name]) => literal ?? constants.get(name))
-    .filter(Boolean))
+  return sortedUnique(gateMetaTargetPaths(source))
 }
 
 /** 這支 meta-test(`scripts/test-*.mjs`)跑起來是否需要 storybook-static(靜態判定,定義見上)。 */

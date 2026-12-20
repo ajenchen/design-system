@@ -118,7 +118,7 @@ export const Inspector: Story = {
 }
 
 // 「定位(方向 × 對齊)」12 格矩陣 2026-11-29 併入「元件檢閱器」:12 顆一樣的「依狀態篩選」都是關著的、點了才看得到,
-// 與檢閱器切 side / align 教的是同一件事(story-rules.md「Earn-existence 2 test」兩題皆否);撞牆翻轉的說明移到檢閱器的說明。
+// 與檢閱器切 side / align 教的是同一件事(story-rules.md「範例最高準則」);撞牆翻轉的說明移到檢閱器的說明。
 
 export const ColorMatrix: Story = {
   name: '色彩對照表',

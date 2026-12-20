@@ -63,9 +63,9 @@ const COVERAGE = {
   9: { tier: 'PURE-JUDGMENT', mechanism: 'shadcn passthrough 完整度 — dispatch agent DS-wide 全掃 components/*.tsx 驗 forwardRef/displayName/asChild/...props/data-state 齊;無 write-time hook(2026-05-31 infra-audit 修:原誤標 HOOK-ENFORCED 且 cite 無關的 check_codex_collab_5step.sh(codex hook+soft-warn),實際是 audit-time grep)' },
   10: { tier: 'PURE-JUDGMENT', mechanism: 'a11y aria-label DS-wide AI judgment + scripts/gates/browser/audit-a11y.mjs(axe-core deterministic);dispatch 必 全 components grep aria-label coverage' },
   // Group D — Story layer
-  11: { tier: 'HOOK-ENFORCED', mechanism: 'check_story_invariants.sh R1 anatomy(原 check_story_anatomy.sh)+ category-aware story 層 file existence DS-wide grep(各 category 要的層照 story-governance/category-matrix.json requiredStories)' },
+  11: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(11) + '，元件三層、內部參考與分類一致性。' },
   12: { tier: 'PURE-JUDGMENT', mechanism: 'Story 人話 AI judgment;dispatch 必 DS-wide 全 stories 過 placeholder/jargon test' },
-  13: { tier: 'HOOK-ENFORCED', mechanism: 'check_story_invariants.sh R1 anatomy 5-section structural enforce(原 check_story_anatomy.sh)' },
+  13: { tier: 'PURE-JUDGMENT', mechanism: 'DS-wide 逐頁切換檢閱器部位並與實際樣式及幾何比對。第 15 項 scripts/gates/static/audit-content-quality.mjs 的章節、顯示名與缺章理由只作結構證據。' },
   // Group E — System
   14: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(14) + ';mechanical repository-wide naming/topology/transient/symlink/exact-duplicate closure，另保留 home/file purpose AI judgment layer' },
   15: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(15) },
@@ -168,8 +168,6 @@ const COVERAGE = {
 const HOOK_RULE_ENFORCEMENT = {
   1: { enforcement: 'block-and-warn', rule: 'post_edit_dispatcher.sh → lib/_story_compile_drift.sh:這次編輯的元件 compile-stories --all --check 有 drift → exit 2(別的元件的 drift 只列 context)' },
   4: { enforcement: 'block', rule: 'check_opacity_token_usage.sh 硬違規 → exit 2;micro-gap / fraction soft note 不屬本維度' },
-  11: { enforcement: 'block', rule: 'check_story_invariants.sh R1 anatomy(PreToolUse,record_worst 2)' },
-  13: { enforcement: 'block', rule: 'check_story_invariants.sh R1 anatomy(PreToolUse,record_worst 2)' },
   18: { enforcement: 'block-and-warn', rule: 'post_edit_dispatcher.sh → lib/_token_hygiene.sh Check 1:這次新增的行有 shadcn alias → exit 2;既有行只列 governanceContext' },
   29: { enforcement: 'block-and-warn', rule: 'check_story_invariants.sh R3 category:[P0] trait 缺口 record_worst 2;其餘只印 R3 trait warn' },
   30: { enforcement: 'block-and-warn', rule: 'check_canonical_propagation.sh E.1:[P0] 新檔擋;[P1] 既有檔只提醒' },
@@ -421,7 +419,8 @@ const report = {
 //   〔DETERMINISTIC/HOOK-ENFORCED〕,PURE-JUDGMENT 初始 non-critical — 後續逐 dim 細化只升不降)。
 for (const [n, d] of Object.entries(COVERAGE)) {
   d.id = 'DS-DIM-' + String(n).padStart(3, '0')
-  if (d.critical === undefined) d.critical = d.tier !== 'PURE-JUDGMENT'
+  // 第 13 項改正取證方式後仍是關鍵項目，檢閱器畫面不能由章節掃描代判。
+  if (d.critical === undefined) d.critical = d.tier !== 'PURE-JUDGMENT' || Number(n) === 13
 }
 
 const OUTPUT_DIR = path.join(ROOT, 'generated/governance')

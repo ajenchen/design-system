@@ -37,6 +37,7 @@
  */
 import fs from 'fs'
 import path from 'node:path'
+import ts from 'typescript'
 import {
   INSTRUMENT_FAIL_MARKER,
   StoryRenderInstrumentError,
@@ -44,6 +45,63 @@ import {
   openStory,
 } from '../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
+
+/** 儀器失效:沒量到(story / manager / 目標元素 / 伺服器),不是 addon 的問題。 */
+class InstrumentStepError extends Error {}
+
+// 小面板可省略「DS Devmode」標題，短內容也可以不溢出。直接量實際的面板根節點。
+async function measurePanel(page) {
+  const result = await page.evaluate(() => {
+    const panels = [...document.querySelectorAll('.ds-devmode-root')].filter(el =>
+      el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.clientWidth && el.clientHeight,
+    )
+    if (panels.length !== 1) return { ok: false, count: panels.length }
+    const [panel] = panels
+    const { x, y, width: w, height: h } = panel.getBoundingClientRect()
+    if (!w || !h) return { ok: false, count: 0 }
+    return { ok: true, rect: { x, y, w, h }, scrollHeight: panel.scrollHeight }
+  })
+  if (!result.ok) throw new InstrumentStepError(`DS Devmode 可量測面板應為 1 個，實得 ${result.count} 個`)
+  return result
+}
+
+// 只讀產品原始碼的頂層常數。留言、字串或無法靜態判讀的算式不能充當分界。
+function readMaxLine(source) {
+  const file = ts.createSourceFile('overlay.ts', source, ts.ScriptTarget.Latest)
+  const matches = file.statements.filter(ts.isVariableStatement)
+    .filter(s => s.declarationList.flags & ts.NodeFlags.Const)
+    .flatMap(s => s.declarationList.declarations)
+    .filter(d => ts.isIdentifier(d.name) && d.name.text === 'MAX_LINE')
+  const value = matches[0]?.initializer
+  const limit = value && ts.isNumericLiteral(value) ? Number(value.text) : NaN
+  if (file.parseDiagnostics.length || matches.length !== 1 || !Number.isFinite(limit) || limit <= 0) {
+    throw new InstrumentStepError('無法確認 overlay.ts 的 MAX_LINE')
+  }
+  return limit
+}
+
+if (process.argv.includes('--selftest-panel')) {
+  const { default: assert } = await import('node:assert/strict')
+  assert.equal(readMaxLine('const MAX_LINE = 123'), 123)
+  for (const code of ['// const MAX_LINE = 123', 'const MAX_LINE = getLimit()', 'const MAX_LINE = 0', 'const MAX_LINE = 1; const MAX_LINE = 2']) {
+    assert.throws(() => readMaxLine(code), InstrumentStepError)
+  }
+  const browser = await launchBrowserOrSkip()
+  try {
+    const page = await browser.newPage()
+    const panel = '<div class="ds-devmode-root" style="width:200px;height:80px;overflow:auto">Layer properties</div>'
+    await page.setContent('<div class="ds-devmode-root" hidden></div>' + panel)
+    assert.equal((await measurePanel(page)).scrollHeight, 80)
+    await page.setContent(panel.replace('Layer properties', '<div style="height:300px"></div>'))
+    assert.equal((await measurePanel(page)).scrollHeight, 300)
+    for (const html of ['<div>DS Devmode</div>', panel.replace('80px', '0px'), '<div style="opacity:0">' + panel + '</div>', panel + panel]) {
+      await page.setContent(html)
+      await assert.rejects(measurePanel(page), InstrumentStepError)
+    }
+    console.log('DS Devmode 面板與分界自測通過（3 正例、8 反例）')
+  } finally { await browser.close() }
+  process.exit(0)
+}
 
 // 2026-09-29(待辦總帳 N33 接進 CI 時抓到):舊寫法預設 `http://localhost:6006`,本機剛好有人開著 dev server 就綠、
 // CI 沒有就 ECONNREFUSED —— 綠燈是「別人剛好開著」的代理(M37)。現在:明給 SB_URL / SB_PORT 才用外部的;
@@ -101,25 +159,23 @@ const tests = [
     name: 'far-sibling',
     storyId: 'design-system-components-button-設計原則--variant-rule',
     targetSelector: 'button:has-text("新增")',
-    // 遠的 sibling = 同一則 story 裡離「新增」超過 200px 的鈕。2026-12-11 前是 link 那一條的「前往設定」(BL-432 後那一條不再放範例),
-    // 改用 text 那一條的「查看更多」(同樣沒有框,距離在 sibling-distance 的「取消」196px 之下再隔一條規則)
-    desc: 'Pin 新增 + hover 查看更多(far sibling,超過 MAX_LINE 200px)— check sibling MAX_LINE 一致性',
-    siblingHover: 'button:has-text("查看更多")',
+    // Button「變體選擇」整理後，text 只留圖示按鈕。仍測同頁、同欄、超過紅線上限的目標。
+    desc: '釘選新增，移到工具列的設定按鈕（遠距離）',
+    siblingHover: 'button[aria-label="設定"]',
+    far: true,
   },
   {
     name: 'sibling-distance',
     storyId: 'design-system-components-button-設計原則--variant-rule',
     targetSelector: 'button:has-text("新增")',
-    desc: 'pin 新增 button + hover 取消 button → 元件↔元件 distance(只截 canvas)',
-    siblingHover: 'button:has-text("取消")',
+    desc: '釘選新增，移到下一列的儲存草稿（近距離，只截 canvas）',
+    siblingHover: 'button:has-text("儲存草稿")',
     canvasOnly: true,
   },
 ]
 
 const firstLine = (value) => String(value?.message ?? value).split('\n')[0]
 
-/** 儀器失效:沒量到(story / manager / 目標元素 / 伺服器),不是 addon 的問題。 */
-class InstrumentStepError extends Error {}
 /** 產品失敗:story 與目標都在,是 addon 自己沒有反應。 */
 class AddonStepError extends Error {}
 
@@ -232,6 +288,14 @@ async function runCase(t) {
       if (!t.siblingHover) return
       const sibling = iframe.locator(t.siblingHover).first()
       await instrumentStep(`預覽 iframe 裡等不到 sibling ${t.siblingHover}`, sibling.waitFor({ state: 'attached', timeout: STEP_TIMEOUT_MS }))
+      // 量最後一次排版的實際邊距，避免換標籤或挪位置後，兩案只剩同一側。見 ds-devmode/utils/overlay.ts 的 MAX_LINE。
+      const [a, b] = await Promise.all([target.boundingBox(), sibling.boundingBox()])
+      if (!a || !b || a.x + a.width <= b.x || b.x + b.width <= a.x) throw new InstrumentStepError('兩個可見按鈕必須同欄')
+      const gap = b.y - (a.y + a.height)
+      const overlay = new URL('../../packages/storybook-config/addons/ds-devmode/utils/overlay.ts', import.meta.url)
+      const limit = readMaxLine(await instrumentStep('無法讀取 overlay.ts', fs.promises.readFile(overlay, 'utf8')))
+      console.log(`  Sibling gap: ${gap}px (MAX_LINE ${limit}px)`)
+      if (gap < 1 || (gap > limit) !== Boolean(t.far)) throw new InstrumentStepError(`按鈕邊距 ${gap}px 不符${t.far ? '遠' : '近'}距離案例`)
       await sibling.evaluate((el) => el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, cancelable: true })))
       const distance = page.getByText('Sibling distance', { exact: true }).first()
       await addonStep('hover sibling 後面板沒有出現 Sibling distance', distance.waitFor({ state: 'visible', timeout: STEP_TIMEOUT_MS }))
@@ -256,18 +320,7 @@ async function runCase(t) {
       return shots
     }
 
-    const panelScrollResult = await page.evaluate(() => {
-      // The DS Devmode panel root is inside [role="tabpanel"] — find scrollable parent
-      const heads = Array.from(document.querySelectorAll('div')).filter(d =>
-        d.textContent?.startsWith('DS Devmode') && d.children.length >= 2,
-      )
-      if (heads.length === 0) return { ok: false, reason: 'no DS Devmode heading' }
-      let cur = heads[heads.length - 1]
-      while (cur && cur.scrollHeight <= cur.clientHeight + 5) cur = cur.parentElement
-      if (!cur) return { ok: false, reason: 'no scrollable parent' }
-      const rect = cur.getBoundingClientRect()
-      return { ok: true, rect: { x: rect.left, y: rect.top, w: rect.width, h: rect.height }, scrollHeight: cur.scrollHeight }
-    })
+    const panelScrollResult = await measurePanel(page)
     console.log(`  Panel scroll info: ${JSON.stringify(panelScrollResult)}`)
 
     // 視窗拉高截完整面板:等兩個影格讓版面跟上新視窗(影格不是毫秒,慢的機器只會等久一點)

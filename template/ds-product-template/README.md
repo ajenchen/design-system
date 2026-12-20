@@ -16,6 +16,12 @@ The repository snapshot already contains the provider-neutral bootstrap and gene
 - `npm run governance:check` — invokes the exact installed read-only hard gate at
   `node_modules/@qijenchen/design-system/ds-canonical/fork/consumer/governance-check.mjs`; it
   remains authoritative with native hooks disabled.
+- For local feedback on a small edit under an app’s `src/`, run `npm run governance:check -- --preview-changes`.
+  Exit 3 means the preview found no blockers. It produces no attestation. Ambiguous changes trigger a full run.
+- `npm run lint:imports` also checks literal DS component usage. Layer and motion hints are advisory.
+  For delivery, set `DS_REQUIRE_BROWSER=1` in the environment running `npm run verify:consumer`.
+  This fails if only static checks ran. In a closed network, point `PLAYWRIGHT_BROWSERS_PATH` at
+  the approved directory containing both matching Chromium and headless shell installations.
 
 No Claude plugin is required. Session startup never installs packages, resolves `@beta`/`latest`, or rewrites the checkout. Native hooks provide fast feedback; the provider-neutral check supplies the deterministic decision. Merge enforcement comes from protected `main` requiring that check.
 
@@ -62,6 +68,73 @@ runtime. Native hook absence never counts as certification and protected CI rema
 5. Before a PR, run `npm run verify:consumer`: the same checks as the `Verify consumer` CI job (governance:check, typecheck,
    lint:imports, build, audit:a11y; the list lives only in `package.json`). Without GitHub, see docs/01-first-time-setup.md
    "Without GitHub" (GitLab CI file, pre-push check, manual upgrades).
+
+### Check UI states that appear after interaction
+
+In `apps/<app>/audit-states.json`, list representative read-only actions that expose content
+beyond the initial screen. Use accessible names from the built app. For a Search button with
+`aria-haspopup="dialog"` that opens a dialog also named Search and restores focus on Escape, use
+
+```json
+[{"id":"search","trigger":"Search","role":"dialog","name":"Search","returnFocus":true}]
+```
+
+Run `npm run build` and `npm run audit:a11y` with a browser available. The audit visits a new page
+for each case, activates the named button, search field or tab, and checks the rendered state
+with axe and the installed DS geometry rules. Supported targets are `dialog`, `alertdialog`, `menu`
+and `tabpanel`. Use a unique, stable id for each case. A missing, ambiguous or already visible target
+cannot prove a transition. With no file, the audit measures the entry screen only. Add `"returnFocus": true` only for
+a dialog or alert dialog that promises to return focus to its opener. In that case, the audit
+checks focus entry and presses Escape once after measuring the last viewport. It verifies
+that the dialog closes and focus returns to the original trigger.
+
+Use `via` when reaching a state requires earlier actions. This example opens Tools, selects
+Advanced in that dialog, and checks the Format toolbar in that panel.
+
+```json
+[{
+  "id": "format",
+  "via": [
+    { "trigger": "Tools", "role": "dialog", "name": "Tools" },
+    { "trigger": "Advanced", "role": "tabpanel", "name": "Advanced" }
+  ],
+  "role": "toolbar", "name": "Format", "trigger": "Bold", "next": "Italic"
+}]
+```
+
+Each step uses the same safe controls. Its trigger must be inside the previous target. The
+opened content itself can be in a portal. The audit waits for each target and measures the
+final state. To check an intermediate screen with axe and geometry, list it as its own case.
+Use only local read-only flows. Scripts, selectors, links and form submissions are unsupported.
+
+For a persistent horizontal `toolbar`, choose two visible, enabled buttons by accessible name.
+`trigger` must be the initial Tab stop and `next` the expected destination of ArrowRight.
+After measuring the last viewport, the audit starts from the first button for each key. It
+checks that Tab and Shift+Tab leave the toolbar and that ArrowRight moves to `next`. It never
+activates the toolbar buttons. Omit `via` to check a toolbar on the entry screen.
+Keep separate tests for shortcuts, other arrow directions and the rest of the focus order.
+
+### Check a legacy header or sidebar row
+
+Prefer `ChromeHeader`, the `AppShell` header slot and `SidebarMenuButton`. For a hand-built
+header the audit cannot identify, or a single-line row that predates the DS size marker,
+add entries to the same `audit-states.json` array. Use each element's existing DOM id.
+
+```json
+[
+  { "id": "inbox-title", "layout": "header" },
+  { "id": "tasks-row", "layout": "sidebar-row", "size": "md" }
+]
+```
+
+These entries measure the initial screen without actions or extra pages. Each id must be
+unique across cases, start with a lowercase letter, and use lowercase words or digits
+separated by single hyphens. Each element must be visible exactly once at both audited
+widths. The header uses `--chrome-header-height`. The row uses the installed DS field height
+for its size and density, including the avatar minimum. Conflicting size markers, missing
+elements and multi-line rows make the declared measurement inconclusive and fail the audit.
+Without a declaration, automatic checks still apply. An unmarked row can only be compared
+with the set of allowed heights.
 
 ### Local, cloud, and container setup
 

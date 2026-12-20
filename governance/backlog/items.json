@@ -16703,7 +16703,7 @@
                 },
                 {
                   "at": ".github/workflows/ci.yml:744",
-                  "anchor": "node scripts/gates/static/bulk-select-hint-invariant.mjs"
+                  "anchor": "node scripts/tests/gates/static/test-bulk-select-hint-invariant.mjs"
                 }
               ],
               "reason": "「反正給我確保最SSOT」:本項只負責提示列這一半:一個住處(BulkActionBar 規格)、DataTable 規格只放指向、四個範例住處同一種寫法,由 scripts/gates/static/bulk-select-hint-invariant.mjs(CI verify-static)守;表格那一半在下一段(BL-409)"

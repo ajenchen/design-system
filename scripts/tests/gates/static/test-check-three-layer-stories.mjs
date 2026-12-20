@@ -5,26 +5,32 @@
 //   綠: 全庫與正反例都得到預期結果，exit 0。
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const gate = fileURLToPath(new URL('../../../gates/static/check-three-layer-stories.mjs', import.meta.url))
 function check(cwd, missing = '') {
-  const r = spawnSync(process.execPath, [gate, '--check'], { cwd, encoding: 'utf8' })
+  const r = spawnSync(process.execPath, ['--', gate, '--check'], { cwd, encoding: 'utf8' })
   assert.ifError(r.error)
   assert.equal(r.status, missing ? 1 : 0, r.stdout + r.stderr)
   if (missing) assert.ok(r.stderr.includes(missing), r.stderr)
 }
 
 check(process.cwd())
+const matrixFile = 'packages/design-system/src/story-governance/category-matrix.json'
+const real = JSON.parse(readFileSync(matrixFile, 'utf8'))
 const temp = mkdtempSync(join(tmpdir(), 'three-layers-'))
 try {
-  function sample(key, files, missing, internal = false) {
+  function sample(key, files, missing, internal = false, adjust = () => {}) {
     const cwd = join(temp, key)
     const dir = join(cwd, 'packages/design-system/src/components/Panel')
     mkdirSync(dir, { recursive: true })
+    const fixture = structuredClone(real)
+    adjust(fixture.categories)
+    mkdirSync(join(cwd, 'packages/design-system/src/story-governance'), { recursive: true })
+    writeFileSync(join(cwd, matrixFile), JSON.stringify(fixture))
     for (const f of files) {
       const md = ['---', 'component: Panel', 'internal: ' + internal, '---', '內文的例子不能改變分類', 'internal: true'].join('\n')
       writeFileSync(join(dir, f), f === 'panel.spec.md' ? md : '')
@@ -35,6 +41,11 @@ try {
   const all = ['panel.spec.md', ...stories]
   sample('complete', ['detail.spec.md', ...all])
   sample('internal', all.slice(0, 2), '', true)
+  sample('missing-reference', [all[0], stories[2]], 'panel.stories.tsx', true)
+  sample('matrix-controls-internal', all.slice(0, 2), 'panel.anatomy.stories.tsx', true, c => { c.internal.requiredStories = 'three-layer' })
+  sample('missing-mode', all, 'component.requiredStories', false, c => { delete c.component.requiredStories })
+  sample('unexpected-mode', all, 'internal.requiredStories', true, c => { c.internal.requiredStories = 'typo' })
+  sample('public-cannot-bypass', all, 'component.requiredStories', false, c => { c.component.requiredStories = 'reference' })
   sample('no-spec', stories, '主規格')
   sample('ambiguous', ['notes.spec.md', 'info.spec.md', ...stories], '主規格不明')
   sample('only-spec', all.slice(0, 1), 'panel.stories.tsx')

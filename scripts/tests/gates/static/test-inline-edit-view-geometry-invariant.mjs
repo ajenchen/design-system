@@ -14,14 +14,16 @@
 //         注入前與還原後閘都必須 exit 0
 //   紅: 現況就紅、注入點不存在、任一注入後閘仍 exit 0、或還原後不綠 → 印出是哪一步並 exit 非 0
 //   綠: 都照預期時 exit 0;被注入的檔在 finally 寫回原文,不讀時間,重複跑結果相同
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const run = () => spawnSync(process.execPath, ['--', 'scripts/gates/static/inline-edit-view-geometry-invariant.mjs'], { stdio: 'pipe' }).status ?? 1
+const GATE_ARGS = ['scripts/gates/static/inline-edit-view-geometry-invariant.mjs']
+const run = () => spawnSync(process.execPath, ['--', ...GATE_ARGS], { stdio: 'pipe' }).status ?? 1
 let ok = true
 
 // 1) 現況必 PASS
-if (run() !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL'); process.exit(1) }
+runGateBaseline(GATE_ARGS.slice())
 
 // 2) 注入違規 → 必 FAIL → 還原
 const MUTATIONS = [

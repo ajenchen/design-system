@@ -191,10 +191,13 @@ export function cssImportPackages(file: string, resolvePackage: (name: string, f
 // ── 授權全文的備援(licenses/index.json;DS 的閘讀同一份)──
 
 interface LicenseDataIndex {
+  noticeLicenses: string[]
   upstream: { packages: string[]; version: string; file: string; source: string; retrieved: string }[]
   spdx: Record<string, { file: string; source: string; retrieved: string }>
 }
 export interface LicenseData {
+  /** 既有聲明程序有處理的套件授權表示式。特殊義務另驗(如 axe-core)。 */
+  noticeLicenses: ReadonlySet<string>
   /** `name@version` → 上游同版 git tag 的授權檔 */
   upstream: Map<string, { text: string; source: string; retrieved: string }>
   /** SPDX id → 標準全文 */
@@ -219,7 +222,7 @@ export function loadLicenseData(dir = licenseDataDir()): LicenseData {
     for (const name of entry.packages) upstream.set(`${name}@${entry.version}`, { text, source: entry.source, retrieved: entry.retrieved })
   }
   const spdx = new Map(Object.entries(index.spdx).map(([id, entry]) => [id, { text: read(entry.file), source: entry.source, retrieved: entry.retrieved }]))
-  return { upstream, spdx }
+  return { noticeLicenses: new Set(index.noticeLicenses), upstream, spdx }
 }
 
 export interface LicenseFile { file: string; text: string }
@@ -238,7 +241,7 @@ export interface PackageNotice {
 }
 
 const LICENSE_NAME = /^(?:licen[cs]e|copying)(?:[.\-_].*)?$/i
-const NOTICE_NAME = /^notice(?:[.\-_].*)?$/i
+const NOTICE_NAME = /^(?:notice|third[._ -]?party[._ -]?notices?)(?:[.\-_].*)?$/i
 /** 授權範本裡的空白欄位(Apache-2.0 附錄的「Copyright [yyyy] [name of copyright owner]」、SPDX 的 <year>)不是真的版權行。 */
 const TEMPLATE_COPYRIGHT = /\[yyyy\]|\{yyyy\}|<year>|\[year\]|<dates>/i
 /** 版權行:「Copyright」後面接 (c) / © / 年份 / 大寫開頭的名字;授權條文裡的「copyright notice …」「copyright license …」不算。 */
@@ -284,6 +287,10 @@ export function readPackageNotice(dir: string, licenseData: LicenseData): Packag
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as { name?: string; version?: string; license?: unknown; licenses?: unknown; repository?: unknown; author?: unknown }
   if (!pkg.name || !pkg.version) throw new Error(`${pkgPath} 沒有 name / version`)
   const license = licenseOf(pkg)
+  // 只判實際進入產物的套件。個別授權的特別處理不能外推給別的套件或任意複合表示式。
+  if (!licenseData.noticeLicenses.has(license) && !(pkg.name === 'axe-core' && license === EXPECTED_AXE_LICENSE)) {
+    throw new Error(`${pkg.name}@${pkg.version} (${license}) 的散布義務超出目前可自動核對的範圍，請先確認權利及義務或替換相依`)
+  }
   const licenseFiles = rootFiles(dir, LICENSE_NAME)
   const noticeFiles = rootFiles(dir, NOTICE_NAME)
   let substitute: SubstituteLicense | null = null
@@ -299,6 +306,12 @@ export function readPackageNotice(dir: string, licenseData: LicenseData): Packag
       const author = authorNameOf(pkg.author)
       if (author) copyrights = [...new Set([`Copyright (c) ${author} (from package.json author)`, ...copyrights])]
     }
+  }
+  if (licenseFiles.some((f) => !f.text.trim()) || (!licenseFiles.length && !substitute?.text.trim())) {
+    throw new Error(`${pkg.name}@${pkg.version} 缺少授權全文，請提供同版上游授權檔`)
+  }
+  if (substitute?.kind === 'spdx' && !authorNameOf(pkg.author)) {
+    throw new Error(`${pkg.name}@${pkg.version} 用 SPDX 全文但缺少 author 版權行，請提供同版上游授權檔`)
   }
   const repo = repositoryUrl(pkg.repository)
   return {
@@ -485,11 +498,11 @@ export function renderNotices(entries: NoticeEntry[], fonts: FontNotice[] = [], 
   const parts = [
     'THIRD-PARTY SOFTWARE NOTICES',
     '',
-    'This Storybook build contains third-party software in Executable Form (bundled and minified',
+    'This build contains third-party software in Executable Form (bundled and minified',
     'JavaScript and CSS) and third-party fonts. This file was generated at build time by',
     '@qijenchen/storybook-config (addons/third-party-notices) as follows: every JavaScript module,',
     'stylesheet and asset that the build emitted is traced to the installed package it came from',
-    '(stylesheets also through their @import statements); the Storybook manager UI is attributed to',
+    '(stylesheets also through their @import statements); the Storybook manager UI, when present, is attributed to',
     'the storybook package and to each addon that provides a manager entry; fonts are identified from',
     'their own name tables; notices that the project passes to the plugin are included as given.',
     'Each entry gives the version, license, copyright notices, the build files that contain it, where',
@@ -590,6 +603,7 @@ export interface ThirdPartyNoticesPlugin {
   configResolved(config: ResolvedConfigLike): void
   augmentChunkHash(this: PluginContextLike, chunk: RenderedChunkLike): string | undefined
   generateBundle(this: PluginContextLike, options: unknown, bundle: Record<string, ChunkLike | AssetLike>): void
+  writeBundle(this: PluginContextLike, options: { dir?: string }): void
 }
 
 export interface ThirdPartyNoticesOptions {
@@ -622,6 +636,7 @@ function fontFilesUnder(dir: string): string[] {
 export function thirdPartyNoticesPlugin(options: ThirdPartyNoticesOptions = {}): ThirdPartyNoticesPlugin {
   let root = process.cwd()
   let outDir = resolve(root, 'storybook-static')
+  let expectedNotices: string | undefined
   let licenseData: LicenseData | null = null
   const notices = new Map<string, PackageNotice>()
   const axeNotices = new Map<string, AxeNotice>()
@@ -744,7 +759,7 @@ export function thirdPartyNoticesPlugin(options: ThirdPartyNoticesOptions = {}):
       // 管理介面:storybook 本體出 sb-manager/,每個 manager 入口所屬的套件出 sb-addons/(第一方的入口不在 node_modules,不列)
       const managerPaths = (options.managerEntries ?? []).map(toPath)
       inventory.managerEntries = managerPaths.map((path) => (isAbsolute(path) ? posixRelative(root, path) : path)).sort()
-      const core = resolvePackage('storybook')
+      const core = options.managerEntries === undefined ? null : resolvePackage('storybook')
       if (core) {
         add(core, MANAGER_FILES)
         // storybook 套件 assets/ 底下的字型:Storybook 自己複製進建置(根目錄與 sb-common-assets/),不經 Vite
@@ -762,6 +777,10 @@ export function thirdPartyNoticesPlugin(options: ThirdPartyNoticesOptions = {}):
         const notice = noticeFor(this, dir)
         const key = `${notice.name}@${notice.version}`
         const entry = byKey.get(key) ?? { notice, files: [] }
+        if (entry.notice !== notice && (entry.notice.license !== notice.license ||
+          JSON.stringify([entry.notice.licenseFiles, entry.notice.noticeFiles]) !== JSON.stringify([notice.licenseFiles, notice.noticeFiles]))) {
+          this.error(`${key} 在不同安裝位置的授權或聲明不一致，請先核對來源`)
+        }
         entry.files = [...new Set([...entry.files, ...files])]
         if (notice.name === 'axe-core') entry.axe = axeFor(this, dir)
         byKey.set(key, entry)
@@ -771,6 +790,9 @@ export function thirdPartyNoticesPlugin(options: ThirdPartyNoticesOptions = {}):
       const fonts: FontNotice[] = [...fontGroups.values()].map(({ names, files, origins }) => {
         const license = fontLicenseOf(names)
         const spdx = license ? licenses(this).spdx.get(license) : undefined
+        if (!license || !spdx?.text.trim() || !names.copyright.trim()) {
+          this.error(`字型 ${names.family} ${names.version} 的授權全文或版權行未能核對`)
+        }
         return {
           family: names.family,
           version: names.version,
@@ -790,12 +812,20 @@ export function thirdPartyNoticesPlugin(options: ThirdPartyNoticesOptions = {}):
         })
         return { title, path: posixRelative(root, abs), text }
       })
-      this.emitFile({ type: 'asset', fileName: THIRD_PARTY_NOTICES_FILE, source: renderNotices(entries, fonts, extras) })
+      expectedNotices = renderNotices(entries, fonts, extras)
+      this.emitFile({ type: 'asset', fileName: THIRD_PARTY_NOTICES_FILE, source: expectedNotices })
       guard(this, () => {
         const dir = join(root, INVENTORY_DIR)
         mkdirSync(dir, { recursive: true })
         writeFileSync(join(dir, `${createHash('sha256').update(outDir).digest('hex').slice(0, 16)}.json`), `${JSON.stringify(inventory)}\n`)
       })
+    },
+    // 下游不需 DS repo 或第二次建置。從輸出目錄讀回，防止後續外掛漏帶、截短或換掉聲明。
+    writeBundle(output) {
+      const file = join(output.dir ?? outDir, THIRD_PARTY_NOTICES_FILE)
+      if (!expectedNotices || !isFile(file) || readFileSync(file, 'utf8') !== expectedNotices) {
+        this.error(`[third-party-notices] ${file} 缺漏或與本次建置產生的授權聲明不符`)
+      }
     },
   }
 }

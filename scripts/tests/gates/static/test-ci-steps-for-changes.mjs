@@ -225,6 +225,10 @@ check('runnerUnits:讀到只在 CI 那一步產物的後一步一起 skip,同 jo
     refJob('別的 job 讀同名路徑', ['node scripts/gate.mjs tmp/ref-storybook'], 'elsewhere'),
   ])
   assert.deepEqual(chain.map((u) => Boolean(u.skip)), [true, true, false, false])
+  const blocked = [refJob('建參考', ['git worktree add tmp/ref-src "$REF_SHA"', 'node "$GITHUB_WORKSPACE/scripts/setup.mjs" --root=tmp/ref-src']), refJob('讀參考', ['node scripts/gate.mjs tmp/ref-src'])]
+  const offline = runnerUnits(blocked, { measurements: { ciReadable: false } })
+  assert.deepEqual(offline.map((u) => u.unmeasured), [true, true], '無 CI 時，必需的簽出與其下游都要列缺測')
+  assert.ok(runnerUnits(blocked, { measurements: { ciReadable: true } }).every((u) => u.skip && !u.unmeasured), '有 CI 才能交接')
   assert.match(chain[1].skip, /讀 tmp\/ref-storybook,它由同一個 job 只在 CI 跑的前一步「建參考 Storybook」產出/)
 })
 // 本機 / GitHub 分工(0.1.0-beta.167;判準住 scripts/lib/check-placement.mjs,取代 v18 第一版寫死的交 CI 名單):判定表 + 對照組
@@ -252,7 +256,9 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
     assert.equal(classifyStep({ key: stepKey('verify-static', '新加的步驟') }, m).place, GITHUB, '新步驟沒有實測 → GitHub(不會兩邊都不跑)')
     assert.equal(classifyStep({ key: K }, measurementsOf([merge('m1', { [K]: [1300] })])).place, GITHUB, '對照:同一步實測 1300 秒 > 門檻 1200 → GitHub')
     // 無 CI:帳本空、或有本機實測但沒有任何 CI 讀回 → 每一種輸入都本機(沒接 GitHub 的使用端也是這一格)
-    for (const none of [measurementsOf([]), measurementsOf([merge('m1', { [K]: [30] }, null)]), null]) {
+    const offline = measurementsOf([merge('m1', { [K]: [30] })], { noCi: true })
+    assert.deepEqual([offline.ciReadable, offline.threshold, offline.local.get(K).seconds], [false, null, 30], '--no-ci 優先於帳本既有遠端讀數，保留本機讀數')
+    for (const none of [offline, measurementsOf([]), measurementsOf([merge('m1', { [K]: [30] }, null)]), null]) {
       for (const input of [{ key: K }, { key: K, crossPackage: 'x' }, { key: K, ciOnly: 'y' }, { key: 'new' }]) assert.equal(classifyStep(input, none).place, LOCAL, `無 CI → 本機:${JSON.stringify(input)}`)
     }
     // 門檻只取合回後第一次跑的那一輪:只重跑紅的那一次不算;真實兩輪 1155 / 1270 秒 → 1212.6(快照記到 0.01 分 = 0.6 秒:1270 → 21.17 分 → 1270.2 秒;
@@ -1157,6 +1163,10 @@ for (const [list, bad] of [
   [['--run', '--package'], false],
   [['--package'], true],
   [['--run', '--package', '--ledger=/tmp/l.json'], false],
+  [['--run', '--no-ci'], false],
+  [['--run', '--no-ci', '--merge-point', '--cheap-static'], false],
+  [['--no-ci'], true],
+  [['--no-ci', '--scope', '--ci'], true],
   [['--run', '--ledger=/tmp/l.json'], true],
   [['--scope', '--pre-merge'], false],
   [['--pre-merge'], true],
@@ -2121,6 +2131,8 @@ for (const [list, bad] of [
     assert.equal(u[0].hookSuites.mode, 'subset')
     assert.match(u[1].skip, /^本機沒跑:改到的檔沒有引用這 \d+ 支 hook 測試;照 work-process\.md「本機檢查」/)
     assert.deepEqual(u.map((x) => x.index), [1, 2])
+    const offline = unitsFor([f], true, { packageOnly: true, measurements: measurementsOf([]) })
+    assert.deepEqual([offline.length, offline[0].script, offline[0].skip, offline[0].hookSuites.mode], [1, `${HOOK_SUITE_LINE}\n`, null, 'full'], '沒有 CI 能跑剩餘 hooks → 同一入口本機全套')
     const before = unitsFor([f], false)
     assert.deepEqual([before.length, before[0].script], [1, `${HOOK_SUITE_LINE}\n`], '修前:照 ci.yml 原文跑全套')
   })

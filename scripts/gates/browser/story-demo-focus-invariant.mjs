@@ -1,13 +1,20 @@
 #!/usr/bin/env node
+// @implements-reviewed 2026-12-20: 「共用預覽的 `settleDemoFocus` 處理初始焦點，使用者第一次操作後停止。」由 preview.tsx 的 watchScriptFocusUntilUserInput 監聽。現有真鍵盤 Tab 對照組驗證操作後仍畫出焦點框。
+// @implements-reviewed 2026-12-20: 「不要在個別範例移除焦點框。」須保留鍵盤輸入的回饋。一般靜態樣式無法斷言對鍵盤使用者的效果，仍以預覽與鍵盤對照驗證。
+// @implements-reviewed 2026-12-20: 「需要示範鍵盤焦點或焦點移轉時（滑鼠移過 / 鍵盤聚焦、焦點鎖、焦點接力、play 裡明寫 `.focus()` 或 `userEvent.keyboard`），設 `parameters: { demoFocus: 'keep' }`。」預覽依 keep 保留焦點。僅為收起選單按 Escape 不代表示範鍵盤焦點，示範目的須看實際任務。
+// @implements-reviewed 2026-12-20: 「直接開 `iframe.html` 量測時，`?demoFocus=on` 模擬預覽，`off` 關閉收尾。」既有閘明設 on；off 為預覽試驗模式，不得作為此閘的通過證據。
 /**
- * @implements packages/design-system/ds-canonical/rules/story-rules.md#示範時的焦點 「以滑鼠看範例時，不應先看見鍵盤焦點框。」 sha:05f5699fb911
+ * @implements-reviewed 2026-12-20: 焦點示範補回「play 裡明寫 `.focus()` 或 `userEvent.keyboard`」的適用範例，預覽仍依 demoFocus 保留鍵盤焦點。
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#示範時的焦點 「等 `data-demo-focus-settled` 對應到當前範例再量測。」 sha:561e4416f6ea
+ * @implements-reviewed 2026-12-20: inspectStory 把當前 id 傳給 settledStamp，openStory 等候它吻合才讀焦點。
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#示範時的焦點 「以滑鼠看範例時，不應先看見鍵盤焦點框。」 sha:561e4416f6ea
  * @implements-reviewed 2026-12-20: 舊節「示範 = 滑鼠使用者」改為「以滑鼠看範例時」說明操作結果，保留鍵盤示範與收尾等待條件。
  * @gate-contract
  *   保證: 每一支 story 載入(含 play)之後,若沒有宣告 `parameters.demoFocus = 'keep'`,畫面上不會留著一個被瀏覽器判成
  *        鍵盤焦點(`:focus-visible`)而且真的畫出 outline 的元素 —— 示範 = 滑鼠使用者(user 2026-09-23:「我不要用滑鼠看
  *        範例結果直接就看到鍵盤焦點,我當下明明就沒有用鍵盤操作」)。放掉焦點的事由 storybook-config preview.tsx
  *        `settleDemoFocus` 做,本閘只驗它有做到;它會把當次模式寫在 `<html data-demo-focus>`(mouse | keep),
- *        沒有這個屬性 = 預覽層沒跑到,以儀器失效紅,不當綠燈。SSOT ds-canonical/rules/story-rules.md「示範 = 滑鼠使用者」。
+ *        沒有這個屬性 = 預覽層沒跑到,以儀器失效紅,不當綠燈。SSOT ds-canonical/rules/story-rules.md「示範時的焦點」。
  *   紅: 任一支非 keep 的 story 留著畫得出線的 :focus-visible → exit 1,逐支列出 story id / 焦點元素 / outline;
  *        任一支載入後沒有 data-demo-focus → exit 1(儀器失效);任一支沒渲染完成(共用 openStory 丟 StoryRenderInstrumentError:
  *        story 檔 404 / play 丟錯 / 收尾章等不到 / 版面不靜止)→ 印 INSTRUMENT-FAIL、點名 story、附同源 404 帳本、exit 1

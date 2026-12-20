@@ -138,7 +138,7 @@ export const MenuMode: Story = {
 export const ArrowUnmountHandsOffFocus: Story = {
   name: '到底時焦點交給另一側箭頭',
   tags: ['test-only'],
-  // @example-basis: packages/design-system/ds-canonical/rules/story-rules.md「示範 = 滑鼠使用者」段:「滑鼠移過 / 鍵盤聚焦、焦點鎖、焦點接力、play 裡明寫 `.focus()` 或 `userEvent.keyboard`」
+  // @example-basis: packages/design-system/ds-canonical/rules/story-rules.md「示範時的焦點」段:「滑鼠移過 / 鍵盤聚焦、焦點鎖、焦點接力、play 裡明寫 `.focus()` 或 `userEvent.keyboard`」
   parameters: { demoFocus: 'keep' },
   render: () => <FilmstripScrollDemo />,
   play: async ({ canvasElement }) => {

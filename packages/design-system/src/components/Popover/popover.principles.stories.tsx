@@ -32,7 +32,7 @@ const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap' })
 /**
  * 進階篩選 = DS 的進階篩選面板(DataTableFilterPanel;data-table.spec.md「L4:Advanced Filter」):條件列是「一串同樣的條目」、
  * 「加篩選」那一排算最後一筆,頂 = 筆與筆之間 = 底(layoutSpace.spec.md 規則 2「一串同樣的條目」,user 2026-11-14 原話在該段)。
- * 2026-11-28 前這裡手寫勾選群組 + 清除 / 套用 footer,沒消費 DS 元件(story-rules.md「Production-grade composition fidelity」),
+ * 2026-11-28 前這裡手寫勾選群組 + 清除 / 套用 footer,沒消費 DS 元件(story-rules.md「整頁情境」),
  * 2026-11-27 留白改版時被當成一般元素 + footer、底被改成 48(user 2026-11-28:「進階篩選,欄位顯示早就定好了…」)。
  */
 type TaskRow = { status: string; assignee: string; dueDate: string }

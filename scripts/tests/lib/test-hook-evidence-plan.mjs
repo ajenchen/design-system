@@ -9,7 +9,7 @@ import {
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const loaded = loadHookEvidencePlan({ repoRoot: ROOT })
-assert.equal(loaded.plan.dimensions.length, 37)
+assert.equal(loaded.plan.dimensions.length, 35)
 assert.deepEqual(
   loaded.plan.dimensions.map(dimension => dimension.dim),
   loaded.hookDimensions.map(dimension => dimension.dim),
@@ -50,4 +50,4 @@ assert.throws(mutate(plan => {
 assert.throws(mutate(plan => { plan.inventory.minimumFiles = 0 }), /schema failure/)
 assert.throws(mutate(plan => { plan.enforcementSuite.command = ['bash', 'other.sh'] }), /canonical full suite/)
 
-console.log('✓ hook evidence plan closes 37 dims, mechanism/test/registration bindings, behavioral contracts, and poison gaps')
+console.log('✓ hook evidence plan closes 35 dims, mechanism/test/registration bindings, behavioral contracts, and poison gaps')

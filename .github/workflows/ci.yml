@@ -407,7 +407,6 @@ jobs:
           # (B) DS 內(含範例與夾具)手寫的名字 + 說明兩行字,沒用 ItemContent、也沒用 --item-gap-label-desc-* 間距 token 就紅並印 檔:行;
           # (A) 套 leading-compact 的 ItemContent 必傳 mode="scanning"。selftest = 合成兩面;meta-test = 在真檔注入修前寫法必紅、還原必綠(純靜態,約 3 秒)。
           node scripts/gates/static/item-content-leading-coherence.mjs --selftest
-          node scripts/gates/static/item-content-leading-coherence.mjs
           node scripts/tests/gates/static/test-item-content-leading-coherence.mjs
           # 教學頁共用元件(2026-10-14,user 2026-10-07 拍板段落層級 ②;待辦總帳 P7):設計原則頁與 Patterns 教學框一律由
           # stories-helpers/examples/tutorial-page.tsx 組成 —— 自抄 Rule / Section、手寫 <h2> / <section>、規則被別的容器包著、
@@ -501,16 +500,14 @@ jobs:
           # 英文產品默默出現中文(workspace 回報「為何思考過程是中文?」)。兩支共用 scripts/lib/i18n-catalog.mjs(TypeScript 型別檢查器讀 t() / useI18nLabels 呼叫):
           # (b) 出貨原始碼裡寫死、不在任何鍵預設位置的中文 → 紅(stories / demo / console / Error / componentMeta 不算);
           # (a) 「全部可換的鍵」型別 I18nLabelCatalog 與 README 鍵清單跟原始碼不一致 → 紅(跑 --write 重產)。meta-test 各跑 --selftest(合成樹上該紅的紅、該綠的綠)。約 15 秒。
-          node scripts/gates/static/i18n-hardcoded-cjk-invariant.mjs
-          node scripts/tests/gates/static/test-i18n-hardcoded-cjk-invariant.mjs
-          node scripts/gates/static/i18n-label-catalog.mjs
-          node scripts/tests/gates/static/test-i18n-label-catalog.mjs
+          # 這三個 meta-test 都執行現況與對照組，限這三行把缺建置或環境略過視為失敗。
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-i18n-hardcoded-cjk-invariant.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-i18n-label-catalog.mjs
           # DS 提供的英文字表 EN_US_LABELS(2026-12-01 BL-128;lib/i18n/en-us.ts):每個鍵都有英文;篩選運算子 = 覆蓋表 lib/i18n/en-us-filter-operators.json
           # = 記錄的 AG Grid release-36.3.0 advancedFilter 原文(user 定整套照一家),AG Grid 沒有、DS 自補的只准兩個鍵;字串與函式樣本呼叫都沒有中文、
           # 包 <I18nProvider labels={EN_US_LABELS}> SSR 一批元件畫面與讀屏屬性沒有中文(對照組:不包 provider 每個場景都看得到中文);
           # meta-test 跑 --selftest(值改中文 / 少鍵 / 多鍵 / 運算子改一個字 / 多一個沒列的例外 / 覆蓋表與 AG Grid 原文不符 / 寫死不經 t() 各自紅)。
-          node scripts/gates/browser/i18n-en-us-labels-invariant.mjs
-          node scripts/tests/gates/browser/test-i18n-en-us-labels-invariant.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/browser/test-i18n-en-us-labels-invariant.mjs
 
       - name: Registered test scripts nothing was running
         if: matrix.part == 'a'
@@ -694,7 +691,6 @@ jobs:
         run: |
           # Field 控件的 size / mode / disabled 一律經 resolver hook 解析(field-controls.spec.md「Field context cascade — SSOT」)。
           # 規格那一段寫「機械強制」,2026-11-17 對帳時它其實只在夜間跑(8f824bc7 把規格改成照實寫);這裡讓那句話成真。純靜態,約 1 秒。
-          node scripts/gates/static/check-field-cascade-resolve.mjs
           node scripts/tests/gates/static/test-check-field-cascade-resolve.mjs
           # 以下 17 支同一批接上(2026-11-20 逐支在 HEAD 上跑過,主判定與紅面都 exit 0;本機主判定逐支 0–1 秒、紅面逐支 0–2 秒)。
           # 會暫時改 repo 檔的紅面都在 finally 寫回;最慢的兩支(audit-orphan-tokens 與它的紅面)在平行的 governance-control-plane job。
@@ -713,13 +709,11 @@ jobs:
           # registry defenses 與 stopChecks、出貨 hook、範本 verify:consumer 每一步都登記到一族(根不變式)與守的目標組成,三個讀數(花費 / 真擋 / 誤擋)
           # 有值或寫量不到。--selftest 第 0 格就是一趟完整判定;對照組:新閘沒登記 / 登記的檢查被刪 / 組成不存在 / 新種類沒接讀數 各自必紅。純靜態,約 1 秒。
           # 配對 meta-test 在 PR 面跑(同 test-audit-hook-test-coverage 的接法;沒接這一行它只在夜間 harness 跑,gate-reachability 紅)。
-          node scripts/gates/static/defense-inventory-invariant.mjs --selftest
-          node scripts/tests/gates/static/test-defense-inventory-invariant.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-defense-inventory-invariant.mjs
           # 含擋下邏輯的 hook 都有 hooks/tests/test_<name>.sh(只驗檔在;測試內容由 hooks-linux job 實跑)。
           node scripts/gates/static/audit-hook-test-coverage.mjs --check
           node scripts/tests/gates/static/test-audit-hook-test-coverage.mjs
           # 每個元件 / pattern 的主 spec 都宣告 Layout Family(AGENTS.md「# 4-Family Layout Model」)。
-          node scripts/gates/static/audit-layout-family-frontmatter.mjs --check
           node scripts/tests/gates/static/test-audit-layout-family-frontmatter.mjs
           # story 裡的 <LinkTo> / <StoryLink> 都指得到存在的 title 與 story 名(story 改名 / 退場後漏改的斷鏈;2026-11-20 前只認 <LinkTo>,恆綠)。
           node scripts/gates/static/audit-linkto-integrity.mjs --check
@@ -731,7 +725,6 @@ jobs:
           node scripts/gates/static/audit-spec-deadlinks.mjs --check
           node scripts/tests/gates/static/test-audit-spec-deadlinks.mjs
           # 資料夾 / story 標題 / 主 spec 的 isInternal 三個分類訊號一致、Autodocs 照分類、側欄順序照 story-governance/category-matrix.json。
-          node scripts/gates/static/category-classification-invariant.mjs
           node scripts/tests/gates/static/test-category-classification-invariant.mjs
           # 隨 npm 出貨的兩個套件沒有 preinstall / install / postinstall(consumer 用 --ignore-scripts 或離線安裝 = 普通安裝)。
           node scripts/gates/static/check-clean-install-safety.mjs --check
@@ -739,8 +732,7 @@ jobs:
           # 治理文件不寫「CLAUDE.md 第 N 行」、不引用已改名的章節,產品 spec 不提 CLAUDE.md(原本只在每週一的 packaging-canary 跑)。
           node scripts/gates/static/check-skill-deadref.mjs --check
           node scripts/tests/gates/static/test-check-skill-deadref.mjs
-          # 帶 name 的 story 連結,name 要對得到該 title 底下 story 的 name: 或 export 推出的顯示名(同一件事的另一支,判法較嚴)。
-          node scripts/gates/static/check-story-linkto-targets.mjs --check
+          # 舊指令已共用上方連結掃描，保留相容入口的測試。
           node scripts/tests/gates/static/test-check-story-linkto-targets.mjs
           # 每個公開元件都有展示 / 設計規格 / 設計原則三層 story(--check 不寫報告檔)。
           node scripts/gates/static/check-three-layer-stories.mjs --check
@@ -749,26 +741,21 @@ jobs:
           node scripts/gates/static/inline-action-hand-craft-invariant.mjs
           node scripts/gates/static/inline-action-hand-craft-invariant.mjs --selftest
           # InlineEdit 多行 view 與 Textarea edit 逐尺寸同一個 py token、uiSize.css 公式含 −1px 邊框修正(read↔edit 零跳)。
-          node scripts/gates/static/inline-edit-view-geometry-invariant.mjs
           node scripts/tests/gates/static/test-inline-edit-view-geometry-invariant.mjs
           # className 不寫裸 px-loose / py-tight 等(Tailwind 沒註冊、產不出 CSS),一律 [var(--layout-space-*)]。
-          node scripts/gates/static/layout-space-utility-invariant.mjs
           node scripts/tests/gates/static/test-layout-space-utility-invariant.mjs
           # 元件內建的 ChromeHeader / SurfaceHeader 不自畫底色(header-canonical.spec.md「6. Background ownership」nested = transparent;
           # BL-200:AgentPanel 標頭自畫 bg-surface,dark 下疊兩層半透明 → 比內容亮)。純原始碼掃描,不需 storybook,本機 < 1 秒。
-          node scripts/gates/static/nested-header-background-invariant.mjs
-          node scripts/tests/gates/static/test-nested-header-background-invariant.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-nested-header-background-invariant.mjs
           # 擴選提示列只有一種寫法、只住一處(bulk-action-bar.spec.md「擴選提示列(唯一住處)」,BL-411):同時渲染 <Alert 與 <BulkActionBar 的檔裡,
           # 標題提到「選取」的 Alert 必須是 neutral + icon={Info} + placement="fixed" + dismissible={false}、句中用 <Button variant="link" inline>、
           # 不用 endContent / 原生 <button>;四個範例住處都要找得到;data-table.spec.md 第七節只放指向。純靜態(TypeScript AST),本機 < 1 秒。
-          node scripts/gates/static/bulk-select-hint-invariant.mjs
-          node scripts/tests/gates/static/test-bulk-select-hint-invariant.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-bulk-select-hint-invariant.mjs
           # 工作樹沒有暫存殘留、頂層目錄都有宣告用途、symlink 只有宣告過的、相同內容的檔有宣告(repository-hygiene-policy.json);
           # future-reserved 的複查日期一到就紅(現行唯一一筆是 2027-02-20),這是那條規則的用意 —— 2026-11-02 那次到期時它只在夜間跑,PR 沒擋(A121-F8)。
           # BL-315 資訊架構(同一支閘):全 repo 第一、二層封閉分類與 charter(protected-root-classification.json repositoryAreas)、孤兒 / 混住
           # 登記帳、重複群組複查日;未分類 / 沒登記 / 過期都紅並指名。scripts/ 已在 0.1.0-beta.162 分子資料夾,R9「一層超過 200 檔」不再豁免。
           # 配對測試一輪合成未分類 + 孤兒 + 重複 + 暫存、--now 釘到期日兩面;全 repo 引用索引讓這兩行合計多約 25 秒 CPU(本機量)。
-          node scripts/gates/static/repository-hygiene-invariant.mjs --profile=authority --check
           node scripts/tests/gates/static/test-repository-hygiene-invariant.mjs
           # scripts/ 子資料夾分類(BL-315 ①):每支檔住在「它自己是什麼」推出的子資料夾(閘 gates/browser|static、測試 tests/<受測檔的子資料夾>、
           # 產生器 generators、工具 tools、資料 data;判定只住 scripts/lib/script-placement.mjs,寫入當下的 hook enforce_home_charter.sh 用同一支),
@@ -776,7 +763,6 @@ jobs:
           node scripts/gates/static/script-placement-invariant.mjs
           node scripts/tests/gates/static/test-script-placement-invariant.mjs
           # 四個狀態元件的進度 / 步驟填色用 --info,不混 --primary(color.spec.md「Status」段)。
-          node scripts/gates/static/status-color-invariant.mjs
           node scripts/tests/gates/static/test-status-color-invariant.mjs
           # Calendar 格內不寫死尺寸(calendar.spec.md「間距」【SPACING(定)】、「禁止事項」第 7 條):元件檔 class 字串不寫數字型內距 / 間距 / 寬高 / 邊框寬
           # 與 [Npx],列高常數 = TAG_HEIGHT_PX.md,讀到的 --calendar-* 都有設值;有時段事件的色條寬 = 4 且「色條 + 間隔 = 文字內距」、寬只從常數來,
@@ -4624,7 +4610,6 @@ jobs:
         run: |
           # 每個 token 要嘛有人用、要嘛落在分類表 token-registry.json 的保留類別且在 baseline 裡(tokens/orphan-tokens.spec.md)。
           # 本機主判定約 13 秒;紅面約 66 秒(注入真孤兒 / 只被自訂屬性讀的名字 / 拿掉分類表一類,各自必紅)。
-          node scripts/gates/static/audit-orphan-tokens.mjs --check
           node scripts/tests/gates/static/test-audit-orphan-tokens.mjs
 
       # 2026-12-06(BL-279;規則 = rule-placement.md「觸發層級」T4 與補充 1、2):只隨 commit 變的確定性檢查,原本只在

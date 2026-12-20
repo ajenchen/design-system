@@ -49,6 +49,14 @@ try {
   const deterministicPlan = JSON.parse(readFileSync(CANONICAL_PLAN, 'utf8'))
   const registrations = JSON.parse(readFileSync(CANONICAL_REGISTRATIONS, 'utf8'))
   assert.equal(canonical.expected_dims, 91, 'fixture must exercise the complete canonical dimension map')
+  assert.equal(canonical.coverage_by_dim[11].tier, 'DETERMINISTIC')
+  assert.equal(canonical.coverage_by_dim[13].tier, 'PURE-JUDGMENT')
+  for (const dim of [11, 13]) {
+    const entry = canonical.coverage_by_dim[dim]
+    assert.equal(entry.critical, true)
+    assert.equal(Object.hasOwn(entry, 'prevents_landing'), false)
+    assert.doesNotMatch(entry.mechanism, /check_story_invariants\.sh/)
+  }
   const canonicalSkillPath = write(
     'packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md',
     `${Array.from({ length: canonical.expected_dims }, (_, index) => `| ${index + 1} | **Fixture dimension** |`).join('\n')}\n`,

@@ -625,8 +625,14 @@ class RailInstrumentError extends Error {}
  */
 async function leaveAndWaitTipClosed(page, prefix, role) {
   const spot = await parkPointer(page)
-  await page.mouse.move(spot.x + 1, spot.y + 1)
-  const closed = await page.waitForFunction(tipState, { role, open: false }, { timeout: 5000 }).then(() => true, () => false)
+  // Radix 在 pointerleave 之後才由 effect 監聽下一次 pointermove。立刻補送會早於監聽器。
+  // 等兩幀再送真實移動，保留原本的五秒總預算，仍須看到提示卸載。
+  const started = Date.now()
+  const timeoutMs = 5000
+  const ready = await settleAfterInteraction(page, { frames: 2, capMs: timeoutMs })
+  if (ready.ok) await page.mouse.move(spot.x + 1, spot.y + 1)
+  const timeout = timeoutMs - (Date.now() - started)
+  const closed = ready.ok && timeout > 0 && await page.waitForFunction(tipState, { role, open: false }, { timeout }).then(() => true, () => false)
   if (!closed) throw new RailInstrumentError(`${prefix}:${role}的 Tooltip 指標離開 5 秒後仍開著`)
   await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
 }

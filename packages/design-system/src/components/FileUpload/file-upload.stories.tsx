@@ -255,7 +255,7 @@ export const OpenAndFileActionsContract = {
 // 2026-08-05 anchor;story-rules「Technical probe visibility」canonical)。
 export const FileListRemoveFocusContract = {
   name: '移除焦點接力驗證',
-  // 示範焦點是本則的主題(story-rules「示範 = 滑鼠使用者」):不放掉 play 造出的鍵盤焦點
+  // 示範焦點是本則的主題(story-rules.md「示範時的焦點」):不放掉 play 造出的鍵盤焦點
   // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:118「移除焦點:在 callback 前把 focus 交給下一項 remove button」
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],
@@ -273,7 +273,7 @@ export const FileListRemoveFocusContract = {
 // → 依序走過產品動作再到移除鈕,按產品動作不移除、焦點留在原地(file-upload.spec.md「檔案列的產品動作」)。
 export const FileListKeyboardContract = {
   name: '檔案清單鍵盤走法驗證',
-  // 示範焦點是本則的主題(story-rules「示範 = 滑鼠使用者」):不放掉 play 造出的鍵盤焦點
+  // 示範焦點是本則的主題(story-rules.md「示範時的焦點」):不放掉 play 造出的鍵盤焦點
   // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:225「上 / 下一列,不繞回」
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],

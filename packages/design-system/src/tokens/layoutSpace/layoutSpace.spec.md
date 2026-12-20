@@ -141,7 +141,7 @@ owner spec = `components/Dialog/dialog.spec.md`「高度」段。
 | **B. 父層管**(consumer 或 wrapper) | 父層 div | 純 layout primitive 無邊界:Table / DescriptionList / DataTable(naked structure)|
 | **C. Item 自帶**(每一列自帶左右內距,清單本身 0)| 每個 item | List with hover row,hover bg 需 flush 容器邊界:Command `gutter="surface"`(Cmd+K 這類浮層清單)/ SortableList / Calendar 日期導覽 / Sidebar nav —— 列吃 `--item-px`(預設 `--field-px` 12 = 裸選單,例 DropdownMenu),這幾個容器把它設成 `loose`(Sidebar 的列直接寫 `loose`);值與客製方式只住 `../../patterns/element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」 |
 
-任何內容左右 padding 最終 = `loose`(對齊 inline 元件邊緣);**寫哪看元件本質**,不是 either-or。**內容要最大寬時**(表單、設定頁放在主區或右側面板;BL-586,user 2026-12-16 採納決策頁甲 / A / 一):左右內距那一層改用 `WidthContainer`(`../../components/WidthContainer/width-container.spec.md`)—— 內容寬 = min(最大寬, 區塊寬 − 2 × `loose`),區塊寬於「最大寬 + 2 × `loose`」時水平置中、多出來的空白是置中的外距,不是本規則的內距;窄了兩側固定 `loose`。浮層 body(`DialogBody` / `SheetBody` / `SurfaceBody`)本身就是左右內距那一層:浮層裡比浮層窄很多的一頁要最大寬時,`WidthContainer` 放進 body、不再加自己的 `loose`(BL-630,`../../components/WidthContainer/width-container.spec.md`「版面規則」浮層 body 那一條)。不在 FieldGroup 或外層 div 寫 `max-w-*`。
+**左右內距由哪一層給，取決於哪一層要貼邊。** 讓內容對齊 `loose`，同一側只給一次。先看上表選擇元件、父層或每列。**內容要最大寬時**(表單、設定頁放在主區或右側面板等情境)，用 `WidthContainer` 置中，寬度公式和窄區塊的行為見 `../../components/WidthContainer/width-container.spec.md`「版面規則」。主區或右側面板原本由父層給左右內距時，改由 `WidthContainer` 給（BL-586，user 2026-12-16 採納甲 / A / 一）。浮層中較窄的一頁若需限寬，`DialogBody`、`SheetBody` 或 `SurfaceBody` 已給左右內距，裡面的 `WidthContainer` 不再加一層（BL-630）。不在 FieldGroup 或外層 div 寫 `max-w-*`。
 
 Pattern C 的視覺邏輯見 `overlay-surface.spec.md`「List-as-region in overlay body」的「3 條 invariant」(hover bg 0 gutter 貼邊 + content 由 item-px 推進)。
 

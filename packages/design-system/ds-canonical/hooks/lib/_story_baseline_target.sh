@@ -37,11 +37,30 @@ governance_story_baseline_bad_targets() {
     fi
   done
   [ -n "$pkg" ] || return 70
-  STORY_BASELINE_PKG="$pkg" STORY_BASELINE_SPEC="$spec_mode" python3 -c '
-import os, re, sys
+  local refs
+  refs="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../../references" 2>/dev/null && pwd -P)" || return 70
+  STORY_BASELINE_REFS="$refs/story-baseline-registry.json" STORY_BASELINE_PKG="$pkg" STORY_BASELINE_SPEC="$spec_mode" python3 -c '
+import json, os, re, sys
 pkg = os.environ["STORY_BASELINE_PKG"]
 spec_ok = os.environ.get("STORY_BASELINE_SPEC") == "spec-ok"
 text = sys.stdin.read()
+with open(os.environ["STORY_BASELINE_REFS"], encoding="utf-8") as f:
+    additional = re.compile(json.load(f)["additionalStoryReference"])
+
+
+def unfold(line):
+    head = re.search(r"@story-baseline:[ \t]*([^#\s]+)#[a-zA-Z_$][a-zA-Z0-9_$]*", line)
+    if not head:
+        return line
+    path = head.group(1)
+    extra = []
+    for match in additional.finditer(line[head.end():]):
+        path = match.group(1) or path
+        extra.append("@story-baseline: %s#%s" % (path, match.group(2) or match.group(3)))
+    return "\n".join([line, *extra])
+
+
+text = "\n".join(unfold(line) if "@story-baseline:" in line else line for line in text.splitlines())
 bad = []
 EXAMPLE = re.compile(r"(\.stories\.tsx?|(^|/)_?[a-z-]*demo[a-z-]*\.tsx?|story-helpers\.tsx?)$|(^|/)stories-helpers/")
 
@@ -72,6 +91,9 @@ for m in re.finditer(r"@story-baseline:[ \t]*([^\s*\u300c(\uff08,\uff0c]+)(\u300
     ident = re.match(r"[A-Za-z_$][\w$]*", export)
     export = ident.group(0) if ident else export
     rel = re.sub(r"^(?:node_modules/)?@qijenchen/design-system/|^(?:\./)?packages/design-system/", "", path)
+    if os.path.isabs(rel) or ".." in rel.split("/"):
+        bad.append("F\t%s → 請使用 DS 內的範例路徑" % shown)
+        continue
     if rel.endswith(".spec.md"):
         if not spec_ok:
             bad.append("F\t%s → 這裡要指到 DS 範例(<name>.stories.tsx#<Export>),不是規格" % shown)

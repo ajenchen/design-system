@@ -17,6 +17,7 @@
 //   3. 產生器(governance-build-graph.json 某個 stage 的 generate 入口)→ generators/
 //   4. 閘(自動觸發的 workflow —— push / pull_request / pull_request_target / merge_group / schedule —— 的步驟提到它,
 //      或根 package.json 名字是 test / test:* / check / check:* 的指令呼叫它;npm run 逐層展開)
+//      這兩條入口跑配對測試時，共用入口明指的閘也算。只在未接線的測試提到不算。
 //      → 直接 import playwright(或直接 import「本身 import playwright 的 lib」)= gates/browser/,其餘 gates/static/
 //   5. 其餘(人或代理手動跑、被別的腳本呼叫、只在手動 / 發布 workflow 跑)→ tools/
 //
@@ -27,7 +28,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { basename, extname, join } from 'node:path'
+import { basename, extname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from './direct-run.mjs'
 
@@ -103,6 +104,36 @@ export function mentionedScriptNames(text) {
   return new Set([...text.matchAll(SCRIPT_MENTION)].map((m) => m[1]))
 }
 
+const SELFTEST_META_TARGET = /^[ \t]*runGateSelftestMeta\(\s*(?:['"]([^'"]+)['"]|([A-Za-z_$][\w$]*)\b)/gmu
+// 只採用實際傳給共用入口的整行字面陣列。變數、展開式、注釋或僅有檔名均不足以證明有帶旗標。
+// .slice() 無參數才保證完整複製。共用入口收到副本，反例所用的原陣列可由 harness 靜態驗證。
+const BASELINE_CALL = /^[ \t]*runGateBaseline\(\s*([A-Za-z_$][\w$]*)(?:\.slice\(\))?\s*\)[ \t]*;?[ \t]*$/gmu
+const ARGV_CONSTANT = /^[ \t]*const\s+([A-Za-z_$][\w$]*)\s*=\s*\[(\s*'scripts\/gates\/[a-zA-Z0-9_./-]+\.mjs'(?:\s*,\s*'--[a-zA-Z0-9_=.-]+')*\s*)\][ \t]*;?[ \t]*$/gmu
+export function gateBaselineCommands(source) {
+  const argv = new Map([...source.matchAll(ARGV_CONSTANT)].map(([, name, args]) =>
+    [name, [...args.matchAll(/'([^']+)'/gu)].map(([, arg]) => arg)]))
+  return [...source.matchAll(BASELINE_CALL)].map(([, name]) => argv.get(name)).filter(Boolean)
+}
+const STRING_CONSTANT = /^[ \t]*const\s+([A-Za-z_$][\w$]*)\s*=\s*['"]([^'"]+\.mjs)['"]/gmu
+
+/** meta-test 原始碼經 runGateSelftestMeta 或 runGateBaseline(參數陣列常數的首項)跑的閘路徑(字面字串,或 `const <名字> = '<路徑>.mjs'` 定義的名字)。 */
+export function gateMetaTargetPaths(source) {
+  const constants = new Map([...source.matchAll(STRING_CONSTANT)].map(([, name, path]) => [name, path]))
+  return [...source.matchAll(SELFTEST_META_TARGET)]
+    .map(([, literal, name]) => literal ?? constants.get(name))
+    .concat(gateBaselineCommands(source).map(([path]) => path))
+    .filter(Boolean)
+}
+
+// 測試也可能只在暫存 repo 執行相容入口。此處只判檔案分類，不把夾具當成全庫的現況檢查。
+// 必須有從測試位置解析出的靜態相對路徑，且同一變數確實是 node -- 後的腳本。
+function fixtureGatePaths({ rel, text }) {
+  const urls = new Map([...text.matchAll(/^[ \t]*const (\w+) = fileURLToPath\(new URL\(['"](\.[./\w-]+\.mjs)['"], import\.meta\.url\)\)[ \t]*;?$/gmu)]
+    .map(([, name, path]) => [name, posix.join(posix.dirname(rel), path)]))
+  return [...text.matchAll(/^[ \t]*(?:const (?:\w+|\{[^}\n]+\}) = )?spawnSync\(process\.execPath, \[['"]--['"], (\w+)[,\]]/gmu)]
+    .map(([, name]) => urls.get(name)).filter(Boolean)
+}
+
 /** package.json 某個指令(npm run 逐層展開)呼叫到的腳本檔名 */
 function namesOfPackageScript(key, pkgScripts, memo, seen = new Set()) {
   if (memo.has(key)) return memo.get(key)
@@ -148,6 +179,16 @@ export function placementIndex({ files, libNames = [], browserLibs = [], workflo
   }
   const byName = new Map()
   for (const f of files) byName.set(f.name, f)
+  // 與 gate-meta-test-inventory 共用同一份解析，避免把已由配對測試執行的閘誤歸為手動工具。
+  for (const entrypoints of [automatic, checkScripts]) {
+    for (const name of entrypoints) {
+      const file = byName.get(name)
+      if (!file?.rel?.startsWith('scripts/tests/gates/')) continue
+      for (const path of [...gateMetaTargetPaths(file.text), ...fixtureGatePaths(file)]) {
+        if (path.startsWith('scripts/gates/') && byName.get(basename(path))?.rel === path) entrypoints.add(basename(path))
+      }
+    }
+  }
   return { files, byName, libNames: new Set(libNames), browserLibs: new Set(browserLibs), automatic, manualOnly, checkScripts, generators, consumerShipped: new Set(consumerShipped), hookEntrypoints: new Set(hookEntrypoints) }
 }
 

@@ -1,15 +1,16 @@
 {
   "$schema": "./story-baseline-registry.schema.json",
   "schemaVersion": 1,
+  "additionalStoryReference": "(?:^|[\\s+\uff08(\u3001\uff0c,:\uff1a])([@a-zA-Z0-9_./-]+\\.stories\\.tsx)#([A-Za-z_$][a-zA-Z0-9_$]*)|\\+\\s*#([A-Za-z_$][a-zA-Z0-9_$]*)",
   "_meta": {
-    "purpose": "Anti-drift registry for stories wrap既有 primitive(Sidebar / ChromeHeader / DataTable / Dialog / Sheet / Popover)— machine-readable canonical archetype。Hook `check_story_invariants.sh R8` reads this(not grep spec.md / not憑 Claude judgment)to enforce nearest same-purpose canonical usage(per codex Layer B D4 2026-05-20)。新增 primitive entry 必先寫 baseline + helper list + antiPatterns regex + buttonCanonical。",
+    "purpose": "組合既有元件時，從同用途的完整範例確認結構和共用工具。規則由 check_story_invariants.sh 的 R8 讀取。",
     "owner": "packages/design-system/ds-canonical/references/story-baseline-registry.json",
     "consumed_by": [
       "packages/design-system/ds-canonical/hooks/check_story_invariants.sh#R8(story_archetype_registry)",
-      "packages/design-system/ds-canonical/skills/story-writing/SKILL.md#Phase-0.0(load registry + read baseline + produce diff table)"
+      "packages/design-system/ds-canonical/skills/story-writing/SKILL.md#套用寫法"
     ],
     "provider_view_policy": ".claude/.agents/.codex projections are generated discovery adapters only; they are never registry owners or edit targets.",
-    "rollout": "ship as warn mode first;確認 zero existing violation → 升 P0 BLOCKER"
+    "rollout": "依各項 antiPatterns 的 severity 提醒或攔下不符的寫法。"
   },
   "components": {
     "Sidebar": {

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story 「截圖、無障礙和互動測試需要的開啟快照集中在 `test-only` 的 `OpenSnapshot`，避免同頁的遮罩和焦點互相干擾。」 sha:c0754e7953a1
+// @implements-reviewed 2026-12-20: 按既有 expected 名單逐個確認 Dialog、Sheet、Popover、DropdownMenu 和 FileViewer 的 OpenSnapshot 保留 test-only；其他浮層另有 docs 隔離檢查。
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「側欄與文件頁不顯示，清單、直接網址、無障礙與互動測試仍保留。」 sha:a5be2a4f78e9
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「不得以 `!autodocs` 取代，也不得搭配 `!dev` 或 `!test`。」 sha:a5be2a4f78e9
 // @implements-reviewed 2026-12-20: 「側欄與文件頁不顯示」保留原索引與測試行為，繼續核對兩個入口。

@@ -14,7 +14,8 @@ const ENFORCEMENT_OUTPUT_MODES = new Set(['blocking', 'governance-context', 'gov
 // 刻意寫死(fail closed):任何維度悄悄換 tier,這裡就紅,逼人同步 hook evidence plan 與測試。
 // 2026-11-21 39 → 37:dims 58 / 75 原本掛的 check_plugin_fork_health.sh 退場(它在每一種部署情境都提早結束),
 // 兩維改成 DETERMINISTIC(scripts/data/deep-audit-deterministic-plan.json)。
-const EXPECTED_HOOK_ENFORCED_DIMENSIONS = 37
+// 11 與 13 分別歸類到執行計畫及畫面檢閱。R1 不檢查三層或規格章節。
+const EXPECTED_HOOK_ENFORCED_DIMENSIONS = 35
 
 function fail(message) {
   throw new Error(`hook evidence plan blocked:${message}`)

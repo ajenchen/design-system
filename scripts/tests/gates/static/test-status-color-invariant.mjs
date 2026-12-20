@@ -9,14 +9,16 @@
 //   保證: status-color-invariant.mjs 在該紅的時候會紅 —— 在 components/ProgressBar/progress-bar.tsx 末尾加一行含 bg-primary 的註解,閘必須 exit 非 0;注入前與還原後同一支閘都必須 exit 0
 //   紅: 現況就紅(repo 已有真違規)、注入後閘仍 exit 0(偵測失效)、或還原後不綠 → 印出是哪一步並 exit 1
 //   綠: 三步都照預期時 exit 0;progress-bar.tsx 在 finally 寫回原文,不讀時間,重複跑結果相同
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const run = () => spawnSync(process.execPath, ['--', 'scripts/gates/static/status-color-invariant.mjs'], { stdio: 'pipe' }).status ?? 1
+const GATE_ARGS = ['scripts/gates/static/status-color-invariant.mjs']
+const run = () => spawnSync(process.execPath, ['--', ...GATE_ARGS], { stdio: 'pipe' }).status ?? 1
 let ok = true
 
 // 1) 現況必 PASS
-if (run() !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL(repo 已有真違規)'); process.exit(1) }
+runGateBaseline(GATE_ARGS.slice())
 console.log('✓ baseline PASS(4 status 元件全用 --info)')
 
 // 2) 注入違規 → 必 FAIL → 還原

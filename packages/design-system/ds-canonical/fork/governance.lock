@@ -815,7 +815,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "c1e57e188affb85ff7767ddbb6cda4bff5d74cc4a61d035eb9ecfc8518836a84",
+      "sha256": "042193f58a05a7af458cd7560ab66f17c9202821f08283e31078d1af2e2f61ac",
       "source": "providers/codex/skills/product-ui-audit",
       "classification": null,
       "destination": null
@@ -983,7 +983,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "d9717620dab48e33bd2517faf60265945f65f3d96cf62ce9ebbf9d2399e368b4",
+      "sha256": "5e656ad9db0bed199097843f6616214a9aede23d4e7e458b790e42d1ec88827d",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1175,7 +1175,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/5af0a46760af338d51fd0f7950675f8e97f7d2f09386b8818fcd7a58e6654e75.blob",
-      "sha256": "616bb79fc4b84c3d25ecebcbfdcafe82e39f2dea418f399e34f4fb3c6aab9307",
+      "sha256": "9daf9c108d567028babf8115a4afe2ca2cbf2213aea08b2591f5bee703c00049",
       "source": "scripts/lib/launch-browser.mjs",
       "classification": null,
       "destination": "scripts/lib/launch-browser.mjs"
@@ -1239,7 +1239,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7937321877e5c34c27dae36c0d507d21cd42fa3f46a8f11a284b8b4a52b6faa4.blob",
-      "sha256": "7b59b6c8e139a25baceb593e136de12a6cdf69724edb5a42eee649ed07507ca2",
+      "sha256": "f81e1473fdbe745bce592554c249c7311c603a85df4998e4215d4699e46eb2bb",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": "scripts/lint-ds-internal-imports.mjs"
@@ -1375,7 +1375,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/ab072e7f2eca51f0e18a5e18c4b333260ee5d219a12cc6df5bb2d683f0b2734d.blob",
-      "sha256": "70b3258bae905ea402cd5e35faa7f739cc99457c7bcf7e200d4417f81ed3f2e6",
+      "sha256": "19154ce2880afd426c5715640bc0c8d59a908156ba51ecb6274b35dd8f0cca3f",
       "source": "scripts/sync-all.mjs",
       "classification": null,
       "destination": "scripts/sync-all.mjs"
@@ -1383,7 +1383,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/ad079d8ec3ae0e9397fdd58ee4bb4520f88816bd9b3079a6bd26e4eb01e9ab0f.blob",
-      "sha256": "05289300c5a2ee64d57d05404d74164b08a0b718477fc1463a2ad0d17813829b",
+      "sha256": "dcdfb2be4f971dca91c321b0136e370765d2417a7a25ea761c6562c5661ed42c",
       "source": "scripts/lib/registry-install-verification.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-verification.mjs"
@@ -1479,7 +1479,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "f3bcb6d1bca360cda057ac8be205e68f4ef0c1355996ba8bdb71fbc9cf5395c6",
+      "sha256": "7c7690960632595885bbb79a6dfaa1ec5a095160dfc384afdcd126e5410867dd",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"
@@ -1543,7 +1543,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/fd421afcc55cead7ffd70bd214db278a2c6cbd2609f67887925e656be09d31af.blob",
-      "sha256": "6a0575295f67b3d9731bf1bf6bc40f97251b3df38b60a20cb4272c12770e6e85",
+      "sha256": "4ba1aa306976f27918594fadafaa21f869a3270969ad1debab731ce3b3579514",
       "source": "scripts/lib/registry-install-runner.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-runner.mjs"
@@ -1575,7 +1575,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "f99263d6e19013b67d81bc9fe1c4fe7f8a52c926a3ccaa73451b10f52ca2b06b",
+      "sha256": "71cb061f73c1026a7675f7aebe2674e5f3c73387414a7790b87523a106baea12",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1583,7 +1583,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_code_quality.sh",
-      "sha256": "b327cd53ceaef7ab691002a67e9f2ef1f177b9185a681115b87221b8365675da",
+      "sha256": "3cd46739c8f74dec1c84d81fb6e9bec0f6a94970ff4ad04246eb98bef98069f1",
       "source": "check_consumer_code_quality.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1591,7 +1591,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_ds_anchor_preflight.sh",
-      "sha256": "3894545927c0821cff67f3ab7bef48b2a1e8a57866be59c9aab5e0fdb274e225",
+      "sha256": "30a851e31400fcf9a8070281c93804f215e141d2643f03e27336ce2b0193a1c7",
       "source": "check_ds_anchor_preflight.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1695,7 +1695,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_tailwind_wildcard_in_docs.sh",
-      "sha256": "8342f88a79dcc72332a7a4ddb8a4a61825b8bfebb9b6b77e238a8cb2e1c17ee7",
+      "sha256": "81c582d4ac97aebf23233af2486684336aeae17b8d8ef41b9085e7dae255563c",
       "source": "check_tailwind_wildcard_in_docs.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1719,7 +1719,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_css_utility_view.sh",
-      "sha256": "661bbd8a95fe5cb0bc5ef7b57e0a2c6a13782af5701ff6c0a059dbfe7ab367ac",
+      "sha256": "51f34a25d01d06f93e684f5513490c2b598eab89c1d8aead72ab7b5dfcfbf6db",
       "source": "lib/_css_utility_view.sh",
       "classification": "HELPER",
       "destination": null
@@ -1735,7 +1735,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_hook_integrity.sh",
-      "sha256": "59043fe211ca17e0fe0e8f2712b273678bfd6fcc9c30944c6677731ff08877ed",
+      "sha256": "ba889674deb1fe90c7283e445b6323b9928ae4c343e70abc7e414a362c0d900f",
       "source": "lib/_hook_integrity.sh",
       "classification": "HELPER",
       "destination": null
@@ -1759,7 +1759,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_story_baseline_target.sh",
-      "sha256": "88b4425570480dd82f37ae9c103cbf53435094dee1c4bb1447e05dbc31261f35",
+      "sha256": "db8cbe5bc36a8e80ad98871c19bc777277af9bfd60da079e5145d17eb92ff45e",
       "source": "lib/_story_baseline_target.sh",
       "classification": "HELPER",
       "destination": null
@@ -2687,7 +2687,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "c1e57e188affb85ff7767ddbb6cda4bff5d74cc4a61d035eb9ecfc8518836a84",
+      "sha256": "042193f58a05a7af458cd7560ab66f17c9202821f08283e31078d1af2e2f61ac",
       "source": "skills/product-ui-audit/references/audit-checks.md",
       "classification": null,
       "destination": null
@@ -3631,7 +3631,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "c1e57e188affb85ff7767ddbb6cda4bff5d74cc4a61d035eb9ecfc8518836a84",
+      "sha256": "042193f58a05a7af458cd7560ab66f17c9202821f08283e31078d1af2e2f61ac",
       "source": "skills/product-ui-audit/references/audit-checks.md",
       "classification": null,
       "destination": null
@@ -3783,7 +3783,7 @@
     {
       "schemaVersion": 1,
       "file": "references/story-baseline-registry.json",
-      "sha256": "6ed6c78fd3367791ad158de27c28c316954d69a65b4813a7a3b7e835db580f4c",
+      "sha256": "7e24cfc747fa9cd644058dc3702a823aa6fc3c22ea06d53fe5b709e492e5bc9b",
       "source": "packages/design-system/ds-canonical/references/story-baseline-registry.json",
       "classification": null,
       "destination": null
@@ -3791,7 +3791,7 @@
     {
       "schemaVersion": 1,
       "file": "references/story-baseline-registry.schema.json",
-      "sha256": "0935f8b93ee3109ec7b054b1716d7323a37556cd88069c4e9dbde6edd6b5060e",
+      "sha256": "e828f5a419a672e1fbc73eadb6d730cf94fb0f5c6c680d6244026d8666cad02d",
       "source": "packages/design-system/ds-canonical/references/story-baseline-registry.schema.json",
       "classification": null,
       "destination": null
@@ -4623,7 +4623,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "c1e57e188affb85ff7767ddbb6cda4bff5d74cc4a61d035eb9ecfc8518836a84",
+      "sha256": "042193f58a05a7af458cd7560ab66f17c9202821f08283e31078d1af2e2f61ac",
       "source": null,
       "classification": null,
       "destination": null

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「內部元件、模式與設計代碼依所屬分類檢查。」 sha:fa386ca790bf
+// @implements-reviewed 2026-12-20: 「內部元件、模式與設計代碼依所屬分類檢查」的分類訊號、標題與文件可見性由這支檢查核對，頁面內的實例另需檢閱。
 // category-classification-invariant.mjs — 「放對地方了嗎」機械檢查(2026-06-05 RFC P1)。
 //
 // Why(上一輪稽核抓到 5/68 borderline,且**沒有任何稽核在檢查分類一致性**):

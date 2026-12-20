@@ -161,19 +161,16 @@
   ],
   "implementsMissingCount": 0,
   "implementsMissing": [],
-  "gatesWithoutImplementsCount": 103,
+  "gatesWithoutImplementsCount": 100,
   "gatesWithoutImplements": [
-    "audit-linkto-integrity.mjs",
     "audit-workflow-security.mjs",
     "backlog-reconcile.mjs",
     "build-fork-governance.mjs",
     "build-release-bom.mjs",
     "calc-self-audit-baseline.mjs",
-    "category-classification-invariant.mjs",
     "check-clean-install-safety.mjs",
     "check-codex-freshness.mjs",
     "check-lockfile-lag.mjs",
-    "check-story-linkto-targets.mjs",
     "check-tar-upstream.mjs",
     "ci-install-cjk-font.mjs",
     "ci-tail-keep-annotations.mjs",
@@ -267,7 +264,7 @@
     "visual-rebake-request.mjs",
     "workflow-static-validation.mjs"
   ],
-  "ruleCoveragePendingCount": 131,
+  "ruleCoveragePendingCount": 130,
   "ruleCoveragePending": [
     "packages/design-system/ds-canonical/references/spec-rules.md",
     "packages/design-system/ds-canonical/references/ui-dev-rules.md",
@@ -294,7 +291,6 @@
     "packages/design-system/ds-canonical/skills/propose-options/SKILL.md",
     "packages/design-system/ds-canonical/skills/prototype/SKILL.md",
     "packages/design-system/ds-canonical/skills/scan-similar-bugs/SKILL.md",
-    "packages/design-system/ds-canonical/skills/story-writing/SKILL.md",
     "packages/design-system/ds-canonical/skills/ux-audit/SKILL.md",
     "packages/design-system/ds-canonical/skills/visual-audit/SKILL.md",
     "packages/design-system/src/components/Accordion/accordion.spec.md",
@@ -472,11 +468,6 @@
     "scripts/tools/open-close-motion-invariant.mjs"
   ],
   "implementsDue": {
-    "audit-linkto-integrity.mjs": {
-      "expires": "2027-02-28",
-      "why": "story 之間的連結必須指得到,canonical 沒有規則句 —— 先補進 story-rules.md 再宣告(與 check-story-linkto-targets.mjs 同族,補句後只留一支)",
-      "owner": "BL-311"
-    },
     "audit-workflow-security.mjs": {
       "expires": "2027-02-28",
       "why": "固定 SHA / persist-credentials / 必要 PR workflow 清單只住程式常數 —— 先寫成 infra/governance 的 workflow 信任政策 contract,程式改讀它,再宣告",
@@ -485,11 +476,6 @@
     "calc-self-audit-baseline.mjs": {
       "expires": "2027-01-31",
       "why": "是 stop_self_audit.sh Mechanism 3 的門檻計算子程式,不是獨立防線 —— 判 T6 併入:出處由 hook 宣告,本檔移出閘命名空間或標為 hook 的子程式",
-      "owner": "BL-311"
-    },
-    "category-classification-invariant.mjs": {
-      "expires": "2027-02-28",
-      "why": "規則住 src/story-governance/category-matrix.json(不在 canonical 範圍)與 memory —— 先把規則句搬進 canonical(或把該 JSON 納入 CANONICAL_PATTERNS)再宣告",
       "owner": "BL-311"
     },
     "check-clean-install-safety.mjs": {
@@ -505,11 +491,6 @@
     "check-lockfile-lag.mjs": {
       "expires": "2027-02-28",
       "why": "「鎖檔落後範圍內最新超過寬限天數就紅」只住程式 —— 先寫進 canonical(依賴維護政策)再宣告,寬限天數改讀正本",
-      "owner": "BL-311"
-    },
-    "check-story-linkto-targets.mjs": {
-      "expires": "2027-01-31",
-      "why": "與 audit-linkto-integrity.mjs 同族兩份平行實作 —— 判 T6 併入 audit-linkto-integrity.mjs",
       "owner": "BL-311"
     },
     "check-tar-upstream.mjs": {
@@ -619,13 +600,13 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 17
+      "units": 16
     },
     "coverage:packages/design-system/ds-canonical/skills/component-quality-gate/SKILL.md": {
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 11
+      "units": 9
     },
     "coverage:packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md": {
       "expires": "2027-03-01",
@@ -649,7 +630,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 21
+      "units": 20
     },
     "coverage:packages/design-system/ds-canonical/skills/governance-health/SKILL.md": {
       "expires": "2027-03-01",
@@ -679,7 +660,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 13
+      "units": 11
     },
     "coverage:packages/design-system/ds-canonical/skills/performance-audit/SKILL.md": {
       "expires": "2027-03-01",
@@ -712,12 +693,6 @@
       "units": 19
     },
     "coverage:packages/design-system/ds-canonical/skills/scan-similar-bugs/SKILL.md": {
-      "expires": "2027-03-01",
-      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
-      "owner": "BL-311",
-      "units": 13
-    },
-    "coverage:packages/design-system/ds-canonical/skills/story-writing/SKILL.md": {
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
@@ -883,7 +858,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 19
+      "units": 17
     },
     "coverage:packages/design-system/src/components/Command/command.spec.md": {
       "expires": "2027-03-01",
@@ -931,7 +906,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 24
+      "units": 22
     },
     "coverage:packages/design-system/src/components/DescriptionList/description-list.spec.md": {
       "expires": "2027-03-01",
@@ -961,7 +936,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 21
+      "units": 20
     },
     "coverage:packages/design-system/src/components/Field/field-group.spec.md": {
       "expires": "2027-03-01",
@@ -1117,7 +1092,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 34
+      "units": 33
     },
     "coverage:packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md": {
       "expires": "2027-03-01",
@@ -1129,7 +1104,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 14
+      "units": 13
     },
     "coverage:packages/design-system/src/components/SelectionControl/selection-item.spec.md": {
       "expires": "2027-03-01",
@@ -1213,7 +1188,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 27
+      "units": 25
     },
     "coverage:packages/design-system/src/components/Toast/toast.spec.md": {
       "expires": "2027-03-01",

@@ -31,10 +31,12 @@
 # @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M23 「R8 **+ R9 hand_craft_overlay_header(零誤判 px-loose+border-divider 簽名,BLOCKER)**」 sha:c47a80dba104
 # @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
 # @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」 sha:3de9e8b6b0cf
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「展示層使用設計系統控制項。禁用原生 `<button>`、`<input>`、`<textarea>`、`<select>`，僅限 Radix `asChild` 觸發外殼、`sr-only` 測試輔助或 `@anatomy-exempt-next` 標記的情形例外。」 sha:21521f44b080
+# @implements-reviewed 2026-12-20: A.5 的四種標籤與三種例外沿用原檢查。asChild 依上下文判斷，不推測任意封裝的元件身分。
+# @implements-reviewed 2026-12-20: 「依 `components/Button/button.spec.md` 選擇強調程度。」「單獨觸發、取消與一般輔助動作用 `tertiary`。」「按鈕本身的樣式對照依規格呈現。」R12 按原規格保留 Button 自身對照及可反悔的 danger 選項，擋未成對的 secondary。操作意圖仍由範例作者按對應負面選項覆核。
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#元件一律定義在 module 層 「輔助元件定義在 `render()` 外，避免每次更新都卸載重建。」 sha:8082a8fc9bca
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#按鈕 variant 「`secondary` 只代表正負選項並存時的正面選項，用 `// @secondary-pair:` 註明對應的負面選項。」 sha:1d3831189c58
 # @implements-reviewed 2026-12-11: 「按鈕 variant」這版只把出處的檔名加行號改成「`button.tsx` `buttonVariants` 的 `defaultVariants`」(舊行號早已指錯行,BL-411 位移後改宣告名);規則句與本檔 R 判定不變
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止 「禁用原生 `<button>`、`<input>`、`<textarea>`、`<select>`」 sha:21521f44b080
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
@@ -475,12 +477,7 @@ story_reader_exports() {
   if [[ "$source" == *test-only* ]]; then
     reader="$(cd "$(dirname "$0")/../../../.." && pwd -P)/scripts/lib"
     if [ -f "$reader/reader-visible-story.mjs" ]; then
-      hidden=$(cd "$reader" && node --input-type=module -e '
-        import { readFileSync } from "node:fs"
-        import { readerVisibleStorySource } from "./reader-visible-story.mjs"
-        const result = readerVisibleStorySource(readFileSync(0, "utf8"))
-        console.log(result?.hidden ? "*" : (result?.testOnlyStories ?? []).join(" "))
-      ' <<< "$source") || return 1
+      hidden=$(cd "$reader" && printf '%s\n' "$source" | node -- story-hook-input.mjs hidden-exports) || return 1
       [ "$hidden" = "*" ] && return 0
     fi
   fi
@@ -556,47 +553,11 @@ DisabledState / DisabledGroup 請用 Disabled。"
 # 浮層可由測試專用的 OpenSnapshot 打開，也可用初值打開。
 # 說明文字、註解、關閉的初值和其他開關的 useState(true) 都不算。
 story_open_snapshot() {
-  cd "$(dirname "$0")/../../../.." && node --input-type=module -e '
-    import { readFileSync } from "node:fs"
-    import ts from "typescript"
-    const file = ts.createSourceFile("story.tsx", readFileSync(0, "utf8"), ts.ScriptTarget.Latest, true)
-    const exported = n => n.modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)
-    const isTrue = n => n?.kind === ts.SyntaxKind.TrueKeyword
-    const opening = n => ["open", "defaultOpen"].includes(n.name.text)
-    function visit(n, states = new Set()) {
-      if (ts.isFunctionLike(n)) states = new Set()
-      if (ts.isFunctionDeclaration(n) && exported(n) && n.name?.text === "OpenSnapshot") return true
-      if (ts.isVariableDeclaration(n)) {
-        if (n.name.text === "OpenSnapshot" && exported(n.parent.parent)) return true
-        const init = n.initializer
-        if (ts.isArrayBindingPattern(n.name) && init && ts.isCallExpression(init)
-          && (init.expression.name ?? init.expression).text === "useState" && isTrue(init.arguments[0])) {
-          const key = n.name.elements[0]?.name?.text
-          if (key) states.add(key)
-        }
-      }
-      if (ts.isJsxAttribute(n) && opening(n)) {
-        const value = n.initializer?.expression
-        if (!n.initializer || isTrue(value) || (value && ts.isIdentifier(value) && states.has(value.text))) return true
-      }
-      if (ts.isPropertyAssignment(n) && opening(n) && isTrue(n.initializer)
-        && ts.isPropertyAssignment(n.parent.parent) && n.parent.parent.name.text === "args") return true
-      return ts.forEachChild(n, child => visit(child, states))
-    }
-    if (visit(file)) console.log("open")
-  '
+  cd "$(dirname "$0")/../../../.." && node -- scripts/lib/story-hook-input.mjs open-snapshot
 }
 
 story_spec_traits() {
-  cd "$(dirname "$0")/../../../.." && node --input-type=module -e '
-    import { readFileSync } from "node:fs"
-    import { load } from "js-yaml"
-    const header = readFileSync(0, "utf8").match(/^---[ \t]*\r?\n([\s\S]*?)\n---[ \t]*\r?(?:\n|$)/)?.[1]
-    const spec = load(header ?? "") ?? {}
-    const traits = spec.traits ?? []
-    if (!Array.isArray(traits) || traits.some(t => typeof t !== "string")) throw new Error("traits 必須是字串清單")
-    console.log(spec.internal === true ? "isInternal" : traits.join(" "))
-  '
+  cd "$(dirname "$0")/../../../.." && node -- scripts/lib/story-hook-input.mjs spec-traits
 }
 
 rule_category() {

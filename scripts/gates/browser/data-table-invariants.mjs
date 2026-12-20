@@ -13,8 +13,9 @@
 // @implements-reviewed 2026-12-17: 上面四條是這一版新宣告 —— I32 步驟 8 量「從表外按 Tab / Shift+Tab 進來的第一站」、步驟 7 量「滑鼠點唯讀格交給捲動區的焦點不畫框」、I53 量拖曳中新掛上的列與「捲動的位置沒有被拉回去」(各附對照組);判定在 4f1ff7c15 同一批加的
 // @implements-reviewed 2026-12-18: A11y 預設 Focus 一條把結構的說法改成 BL-673 的面板(新字「DOM 是每一側一整塊」「勾選欄在黏住的左面板」「讀屏的瀏覽順序照 DOM:每一側一整塊」);「從表外按 Tab / Shift+Tab 進來的第一站也同 main」與「滑鼠點唯讀格交給捲動區的焦點不畫框,之後真的按了鍵才畫」兩句一字未改,I32 步驟 7、8 在面板建置上實跑全綠,判定不用改
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#八、a11y 預設 「兩者都是**放開才切換**、按住不放不切換」 sha:daf63ca81e73
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「cell 回傳字串 / 數字 = 純文字,DataTable 照上面單行截斷 + 截斷才出提示」 sha:eaec1e5c177b
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「截斷必顯 `...`(禁硬裁無 ellipsis」 sha:eaec1e5c177b
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「cell 回傳字串 / 數字 = 純文字,DataTable 照上面單行截斷 + 截斷才出提示」 sha:5bde9dd067c2
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「截斷必顯 `...`(禁硬裁無 ellipsis」 sha:5bde9dd067c2
+// @implements-reviewed 2026-12-20: 「**使用端自訂 cell**:沒設 `meta.type` 的欄,cell 回傳字串 / 數字 = 純文字,DataTable 照上面單行截斷 + 截斷才出提示(閘 I60:cell 寫成函式、回傳字串 / 數字的欄在較寬的字型下單行 + 省略號、滑過出完整值,BL-512);回傳 JSX 的,DataTable 不替它截斷(上一節」「bypass」「;回傳 JSX = 使用端自己排版),要截斷就三選一 —— 設 `meta.type`(交給該型別的 view 態元件)、用 root 匯出的 `useTruncated` hook 自組截斷 + 提示,或從 `@qijenchen/design-system` 匯入 `TruncatedText`。」已核對根出口。此次只修訂 TruncatedText 的匯入說明，I60 的純文字與 JSX 分流、截斷和提示判準不變。
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一帶只能有一個 `<svg>`、線自己不帶 `transform`」 sha:e40000e154e3
 // @implements-reviewed 2026-12-20: 六之三只改三處說明 —— 色條群組改成「每種對齊一個群組位移」(對齊 data-table.tsx 的 2–4 組)、兩處 AG 數字補「自建的同內容對照頁」與示範頁的套件出處;預算、判準與數字都沒動,本檔判定不用改
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」 sha:6176fe88b1f8
@@ -25,6 +26,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「不出 Empty、不畫分頁列(筆數還不知道)、表格根節點 `aria-busy`、骨架 `aria-hidden`」 sha:2a43e7684e96
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「骨架高度 = 有分頁:每頁筆數那麼多列」 sha:2a43e7684e96
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「有高度上限:剛好填滿」 sha:2a43e7684e96
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「都沒有:10 列」 value:I61_UNBOUNDED_ROWS sha:2a43e7684e96
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、互動 「多選但產品收掉全選(三、全選邏輯末段,2026-12-11 BL-408)也一樣,表頭選取格與「可選的列為 0」時一樣停用、不畫勾選框」 sha:a136b55e2b65
 // @implements-reviewed 2026-12-20: 新宣告(0.1.0-beta.168 BL-269「改到就要判」):本檔 I59 早已量這一句(多選但 showSelectAll={false}:表頭沒有全選勾選框、點表頭選取格不選任何一列;對照組選了類別、全選回來後點得到),只補宣告;同段「**表頭全選格只在有全選時可點(多選、且沒有 `showSelectAll={false}`)**」裡 `single` 模式那一半本檔不量(本次查過 data-table-header-scroll-sync、inner-click-outside-dismiss-invariant 與 scripts 裡讀 selectAllEnabled / isHeaderDisabled 的地方,都沒量;沒做弄壞驗證),「可選的列為 0」那個狀態本檔也不量,由 AI 照做、列 textOnlyRules rest;判定與測試不用改
 // @implements-reviewed 2026-12-20: 合進整合分支 4b5b1e7c6 後重蓋 sha:data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 相對整合分支只多了 BL-269 的出處標示(例:「2026-09-12 原話(逐字)」;其餘改到的字引在 data-table-fast-scroll.mjs 同段 2026-12-19 那行 reviewed),本檔引的字沒變,判定不用改
@@ -6124,6 +6126,7 @@ for (const [label, r, c, kind] of [
 // 載入中每一根資料欄色條對到載入完那一格同一欄格子的內容那一側(靠左欄左緣 = 格左緣 + 格內距、置右欄右緣 = 格右緣 − 格內距、置中欄中心 = 格中心),
 // 差 ≤ 0.5px;這則的金額欄是 currency(置右),靠左與置右都量不到就紅。對照組:改版前的建置(色條一律靠左)必須只紅這一條;
 // 置右群組的位移正負號寫反(+0.4 × 格內距)也必須紅。
+const I61_UNBOUNDED_ROWS = 10
 function i61HeaderDiff(a, b) {
   if (!a?.length || !b?.length) return { ok: false, why: `表頭量不到(載入中 ${a?.length ?? 0} 格、載入完 ${b?.length ?? 0} 格)` }
   if (a.length !== b.length) return { ok: false, why: `表頭格數不同(載入中 ${a.length}:${a.map((c) => c.key).join('|')};載入完 ${b.length}:${b.map((c) => c.key).join('|')})` }
@@ -6131,8 +6134,8 @@ function i61HeaderDiff(a, b) {
     .filter((d) => d.key !== d.keyB || d.lane !== d.laneB || Math.abs(d.dx) > 0.5 || Math.abs(d.dw) > 0.5)
   return bad.length ? { ok: false, why: `位置不同 ${bad.length} 格:${JSON.stringify(bad.slice(0, 4))}` } : { ok: true, why: `${a.length} 格位置相同` }
 }
-/** 頁面裡執行(不得引用外層變數):三張表的表頭格與表身狀態。 */
-function i61Measure() {
+/** 頁面裡執行(不得引用外層變數):載入範例的三張表，或第一行夾具的無上限表。 */
+function i61Measure(scope) {
   const outerOf = (sel) => document.querySelector(`${sel} [data-data-table-outer]`)
   const vTOf = (root) => parseFloat(root?.querySelector('[style*="--table-vscroll-w"]')?.style.getPropertyValue('--table-vscroll-w') ?? 'NaN')
   const header = (root) => {
@@ -6204,6 +6207,7 @@ function i61Measure() {
     }
     return out
   }
+  if (scope === 'unbounded') return body(outerOf('[data-first-line-fixture]'))
   const loading = outerOf('[data-datatable-loading-pair="loading"]')
   const loaded = outerOf('[data-datatable-loading-pair="loaded"]')
   const paged = [...document.querySelectorAll('[data-data-table-outer]')].find((r) => !r.closest('[data-datatable-loading-pair]')) ?? null
@@ -6253,6 +6257,15 @@ function i61Measure() {
     const rowH = m.loaded.rowH
     record('I61', `分頁的表格載入中:骨架 = 每頁 10 筆那麼高(帶 ${m.paged.bandH[0]}px = 10 × 列高 ${rowH}px,差 ≤ 1)、沒有分頁列、沒有空狀態`,
       m.paged.bands === 1 && rowH > 0 && Math.abs(m.paged.bandH[0] - 10 * rowH) <= 1 && m.paged.pagerBars === 0 && m.paged.empty === 0, JSON.stringify({ ...m.paged, rowH }))
+
+    // 分頁範例的 10 來自 pageSize。用既有量測頁獨立驗證沒有分頁、也沒有高度上限的預設值。
+    await loadStory(firstLineUrl({ cols: ['t_string', 'c_primnum'], rowCount: 0, loading: true }), '[data-first-line-fixture] [data-data-table-outer]')
+    const free = await page.evaluate(i61Measure, 'unbounded')
+    const expectedHeight = I61_UNBOUNDED_ROWS * rowH
+    const count = free?.bands === 1 && rowH > 0 ? free.bandH[0] / rowH : null
+    record('I61', `無分頁且無高度上限的骨架應有 ${I61_UNBOUNDED_ROWS} 列，實測 ${count ?? '無法量到'} 列`,
+      count !== null && Math.abs(free.bandH[0] - expectedHeight) <= 1 && Math.abs(free.rowsH - expectedHeight) <= 1 &&
+      free.busy === 'true' && free.rowsBusy === 'true' && free.bandsHidden && free.dataRows === 0 && free.empty === 0 && free.pagerBars === 0, JSON.stringify({ free, rowH }))
   }
 }
 

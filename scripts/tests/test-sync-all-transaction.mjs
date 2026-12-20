@@ -1025,7 +1025,7 @@ try {
         ...(state.providerSnapshot?.entries || []),
         ...(state.commonSnapshot ? [state.commonSnapshot] : []),
       ]
-      if (!records.some((entry) => entry.replacementStarted === true)) return
+      if (!records.some((entry) => entry.path === 'governance' && entry.replacementCompleted)) return
       const stagedImages = [
         ...(state.entries || []).map((entry, index) => join(state.transactionRoot, 'live-staging', 'fixed', String(index))),
         ...(state.providerSnapshot?.entries || []).map((entry, index) => join(state.transactionRoot, 'live-staging', 'provider', String(index))),
@@ -1514,11 +1514,22 @@ try {
   assertSnapshotEqual(snapshot(), nodeModulesCommitBefore, 'node_modules commit race recovery')
   console.log('✅ node_modules CAS: post-verification mutation blocks commit, remains preserved, and is recoverable after reconciliation')
 
+  // Old private trees may be upgraded by a writer with a permissive umask and recovered
+  // by another process with a restrictive one. Include a nested mode neither would create.
+  const modePaths = [join(repo, 'governance'), join(repo, 'governance/backlog')]
+  const directoryModes = () => modePaths.map((path) => lstatSync(path).mode & 0o777)
+  const resetModes = directoryModes()
+  const setModes = (modes) => modePaths.forEach((path, index) => chmodSync(path, modes[index]))
+  const initialMask = process.umask(0o022)
+  setModes([0o700, 0o750])
+  const treeBeforeKill = pathFingerprint(modePaths[0])
   const beforeRealSigkill = snapshot()
   await killAfterJournaledReplacementStarts({ ...baseEnv, FAKE_NPM_MODE: 'success' })
   if (!existsSync(join(repo, '.governance-upgrade-journal.json'))) {
     throw new Error('real SIGKILL phase harness lost its recovery pointer')
   }
+  if (directoryModes().join() !== [0o700, 0o750].join()) throw new Error('live replacement widened private directory modes')
+  process.umask(0o077)
   const sigkillRecovery = run(process.execPath, [join(repo, 'scripts/sync-all.mjs'), '--json'])
   const sigkillRecoveryReport = parseReport(sigkillRecovery, 'real SIGKILL recovery')
   if (
@@ -1528,6 +1539,9 @@ try {
     || run('git', ['status', '--porcelain']).stdout.trim()
   ) throw new Error(`real SIGKILL recovery did not converge:${sigkillRecovery.stdout}\n${sigkillRecovery.stderr}`)
   assertSnapshotEqual(snapshot(), beforeRealSigkill, 'real SIGKILL recovery')
+  if (pathFingerprint(modePaths[0]) !== treeBeforeKill) throw new Error('recovery changed managed tree modes or contents')
+  process.umask(initialMask)
+  setModes(resetModes)
   console.log('✅ recovery: real SIGKILL after a live rename converges to the exact predecessor')
 
   const providerCliStaticFailureBefore = snapshot()
@@ -1570,6 +1584,8 @@ try {
   )
   console.log('✅ provider CLI lifecycle: corrupt static candidate rolls back with zero provider execution')
 
+  setModes([0o755, 0o750])
+  process.umask(0o077)
   const success = run(process.execPath, [
     join(repo, 'scripts/sync-all.mjs'),
     '--apply',
@@ -1580,6 +1596,7 @@ try {
   ], {
     env: { ...baseEnv, NODE_ENV: 'test', FAKE_NPM_MODE: 'success' },
   })
+  process.umask(initialMask)
   const successReport = parseReport(success, 'success transaction')
   if (
     success.status !== 0
@@ -1599,6 +1616,8 @@ try {
   ) {
     throw new Error(`success transaction not certified:${success.stdout}\n${success.stderr}`)
   }
+  if (directoryModes().join() !== [0o755, 0o750].join()) throw new Error('upgrade narrowed existing directory modes')
+  setModes(resetModes)
   rmSync(successReport.transactionGarbageCollection.retainedPath, { recursive: true, force: true })
   const expectedProviderCliReportKeys = [
     'authorityDigest',

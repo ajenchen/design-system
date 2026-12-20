@@ -138,7 +138,7 @@ Sibling stories 不一致:
 ${INCONSISTENT}
 3 stories(展示 / anatomy / principles)title namespace 必全 Components/ 或全 Internal/。
 
-決策:照 packages/design-system/ds-canonical/rules/story-rules.md「Internal vs Components 判準」→ 把全 3 檔統一。
+決策:照 packages/design-system/ds-canonical/rules/ui-development.md「Public component vs Internal primitive canonical」→ 把全 3 檔統一。
 
 EOF
         record_worst 2

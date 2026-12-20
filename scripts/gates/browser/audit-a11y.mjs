@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「只顯示圖示的按鈕須有可及名稱。」 sha:21521f44b080
+// @implements-reviewed 2026-12-20: 沿用 axe WCAG A 的 button-name、aria-command-name 檢查可見按鈕的可及名稱，包括僅有圖示的按鈕。名稱是否恰當仍要對照實際動作。
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「headless axe 對每 story 跑 wcag2a/wcag2aa 含 color-contrast AA + baseline-diff gate)」 sha:61b53138e52e
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「WCAG AA contrast ≥ 4.5:1(text)/ 3:1(large text / UI)」 sha:61b53138e52e
 // @implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改

@@ -251,7 +251,7 @@ export const HugWidthMultiStack: Story = {
 // visibility」canonical:標 test-only,自 sidebar/Autodocs 排除,test runner 照跑。
 export const MultiRemoveFocusContract: Story = {
   name: '移除焦點接力驗證',
-  // 示範焦點是本則的主題(story-rules「示範 = 滑鼠使用者」):不放掉 play 造出的鍵盤焦點
+  // 示範焦點是本則的主題(story-rules.md「示範時的焦點」):不放掉 play 造出的鍵盤焦點
   // @example-basis: packages/design-system/src/components/PeoplePicker/people-picker.spec.md「A11y 預設」移除已選人員後焦點:下一個 remove control → 前一個 → owner combobox trigger;移到只剩 1 位時焦點回欄位
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],
@@ -275,7 +275,7 @@ export const MultiRemoveFocusContract: Story = {
 // 無 hover 能力,以 keyboard focus 觸發 group-focus-within 顯示 overlay。
 export const StackRemoveOverlayProbe: Story = {
   name: '移除鈕完整性驗證',
-  // 示範焦點是本則的主題(story-rules「示範 = 滑鼠使用者」):不放掉 play 造出的鍵盤焦點
+  // 示範焦點是本則的主題(story-rules.md「示範時的焦點」):不放掉 play 造出的鍵盤焦點
   // @example-basis: packages/design-system/src/components/Avatar/avatar.spec.md「Count badge 實作」段:「在標籤被滑過 / 焦點在標籤內時(與 × 顯示的條件相同)才打開那個洞」
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],

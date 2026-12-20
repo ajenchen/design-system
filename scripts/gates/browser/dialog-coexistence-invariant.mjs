@@ -1,11 +1,19 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story 「會在窄畫布變成浮層的 `AgentPanelDock` 也適用。」 sha:c0754e7953a1
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story 「必須在文件頁預先開啟的既有範例，用 `parameters.docs.story = openOverlayDocsStory(高度)` 隔離。」 sha:c0754e7953a1
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story 「置中版面改用 `parameters: openOverlayParameters(高度)`。」 sha:c0754e7953a1
+// @implements-reviewed 2026-12-20: D-static 追查同檔轉傳與 AppShell 中的預開 AgentPanelDock，兩種 helper 及等效 inline: false 都須實際隔離。既有靜態檢查判斷隔離，不推定高度足夠。
+// @implements-reviewed 2026-12-20: 「DS repo 專用的」說明此閘的執行範圍。路徑指向及實測條件各已有對應宣告。
 /**
+ * @implements-reviewed 2026-12-20: 模態浮層 story 補回「截圖、無障礙和互動測試需要的開啟快照」用途。讀者操作才開、測試快照及文件頁隔離的條件不變。
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「有自己 URL 的內容開著時,指定的常駐區域(代理面板、評論側欄)要**仍然可用**;它對宿主其餘部分仍然是 modal。」 sha:b8e5c55a43a6
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「**遮罩不得用 clip-path 挖洞**(2026-12-09,BL-215)」 sha:b8e5c55a43a6
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#動畫 「**Canonical = 從中心淡入 + 輕微縮放,不位移**」 sha:0f8eb31ba829
- * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「讀者操作後才開啟模態浮層。」 sha:29840246cd3f
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「已從文件頁排除的測試範例免設。」 sha:c0754e7953a1
+ * @implements-reviewed 2026-12-20: docsIsolationViolations 對 test-only 跳過隔離參數要求，原有 D 組傳遞預設開啟的測試已含兩種情況。
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「讀者操作後才開啟模態浮層。」 sha:c0754e7953a1
  * @implements-reviewed 2026-12-15: 「預設開啟的模態浮層」段的「閘」那一行加了「(DS repo 專用;使用端沒有這支閘,照本段規則自查 story)」(0.1.0-beta.167 S1,出貨文件標 DS repo 專用);按了才開的規則沒改,本檔判定不用改
- * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「檢查初始開啟與隔離設定，並實測文件頁的遮罩、焦點和可操作範圍。」 sha:29840246cd3f
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「檢查初始開啟與隔離設定，並實測文件頁的遮罩、焦點和可操作範圍。」 sha:c0754e7953a1
  * @implements-reviewed 2026-12-20: 「讀者操作後才開啟模態浮層」及隔離條件不變，文件頁與開啟快照仍分開量測。
  * @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:「閘」那一行加「(DS repo 專用;使用端沒有這支閘,照本段規則自查 story)」後整句算改到;句子後半寫的就是本檔 D 靜態(docsIsolationViolations,selftest 對照組)與 D-browser(可見 dialog 0、iframe ≥ 600px、OpenSnapshot、1440 / 1180 的 inert 與焦點)量的東西,補宣告;判定沒改
  * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#1. AgentPanel(容器) 「平台 App Bar 在 AppShell 外(左側)時一起蓋住、點它同樣關閉面板」 sha:f47084f2dcd0

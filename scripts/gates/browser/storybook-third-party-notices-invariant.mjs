@@ -3,7 +3,7 @@
 /**
  * @gate-contract
  *   保證: 對外散布的 Storybook 建置(storybook-static)打包進去的每一個第三方套件與字型,THIRD_PARTY_NOTICES.txt 都有它的一節,
- *         而且附了授權全文:
+ *         而且授權屬於已有核對方式的表示式(其他先確認散布權利與額外義務)，並附了授權全文:
  *         · 套件:名稱、版本、授權(= 已安裝套件 package.json 的 license)、在建置裡的檔(JS、CSS、其他資產),
  *           已安裝套件根目錄的授權檔(LICENSE / LICENCE / COPYING…)與 NOTICE 檔逐字全文;套件沒附授權檔的,
  *           要有 licenses/index.json 登記的上游同版 git tag 授權檔全文,沒有同版的就要有 package.json 授權欄的 SPDX 標準全文
@@ -76,7 +76,7 @@ const TAILWIND_BANNER = /\/\*! tailwindcss v/
 const FONT_FILE = /\.(?:woff2?|ttf|otf)$/i
 /** 授權檔 / NOTICE 檔:套件根目錄的檔名(本閘自己的認法,不讀外掛的)。 */
 const LICENSE_NAME = /^(?:licen[cs]e|copying)(?:[.\-_].*)?$/i
-const NOTICE_NAME = /^notice(?:[.\-_].*)?$/i
+const NOTICE_NAME = /^(?:notice|third[._ -]?party[._ -]?notices?)(?:[.\-_].*)?$/i
 /** 聲明檔不得宣稱「沒列的都是作者自己的」(做法只能保證列到的,證明不了沒列到的)。 */
 const OWN_CODE_CLAIM = /not listed here is (?:the )?[^\n]*\bown\b/i
 /** 沒有實體路徑的注入程式 → 出那段程式的套件。 */
@@ -216,7 +216,7 @@ const PACKAGE_KEY = /^\S+ \S+$/
 const hasBlock = (body, key, label, text) => {
   const header = `----- ${key}: ${label} -----\n`
   const at = body.indexOf(header)
-  return at >= 0 && body.slice(at + header.length).startsWith(normalize(text))
+  return text.trim().length > 0 && at >= 0 && body.slice(at + header.length).startsWith(normalize(text))
 }
 
 /** 那一節的 Copyright 行(第一行 `Copyright: …`,後續縮排續行)。 */
@@ -238,12 +238,12 @@ const copyrightsOf = (body) => {
  * @param {(dir: string) => { name: string, version: string, license: string, author: string|null, licenseFiles: {file: string, text: string}[], noticeFiles: {file: string, text: string}[] }} installed
  *        讀已安裝套件(dir 相對專案根目錄);讀不到要丟 InstrumentError
  * @param {(name: string) => string|null} resolveOwner 注入程式與 Tailwind 的主人裝在哪(相對專案根目錄)
- * @param {{ cssPackagesOf?: (path: string) => string[], licenseData?: { upstream: Map<string, {text: string, source: string}>, spdx: Map<string, {text: string, source: string}> } }} [deps]
+ * @param {{ cssPackagesOf?: (path: string) => string[], licenseData?: { noticeLicenses: Set<string>, upstream: Map<string, {text: string, source: string}>, spdx: Map<string, {text: string, source: string}> } }} [deps]
  *        cssPackagesOf:專案自己的 CSS 檔 → 沿 @import / @plugin 找到的第三方套件資料夾(找不到要丟 InstrumentError);licenseData:授權全文備援
  * @returns {{ problems: string[], expected: Map<string, { files: Set<string>, info: object }>, noLicenseFile: string[] }}
  */
 export function judgePackages(inventory, notices, build, installed, resolveOwner, deps = {}) {
-  const { cssPackagesOf = () => [], licenseData = { upstream: new Map(), spdx: new Map() } } = deps
+  const { cssPackagesOf = () => [], licenseData = loadLicenseData(ROOT) } = deps
   const problems = []
   const byDir = new Map()
   const add = (dir, file) => { const set = byDir.get(dir) ?? new Set(); set.add(file); byDir.set(dir, set) }
@@ -280,6 +280,10 @@ export function judgePackages(inventory, notices, build, installed, resolveOwner
   for (const [dir, files] of byDir) {
     const info = installed(dir)
     const key = `${info.name} ${info.version}`
+    // 逐安裝目錄查，避免同名同版的另一份相依帶不同授權，合併成一節後隱沒。
+    if (!licenseData.noticeLicenses.has(info.license) && !(info.name === 'axe-core' && info.license === 'MPL-2.0')) {
+      problems.push(`${key}:授權「${info.license}」超出已能核對的散布義務範圍(${[...files][0]})，先查散布權與額外義務或替換相依`)
+    }
     const entry = expected.get(key) ?? { files: new Set(), info }
     for (const f of files) entry.files.add(f)
     expected.set(key, entry)
@@ -565,7 +569,7 @@ function loadLicenseData(root) {
   const upstream = new Map()
   for (const entry of index.upstream) for (const name of entry.packages) upstream.set(`${name}@${entry.version}`, { text: read(entry.file), source: entry.source })
   const spdx = new Map(Object.entries(index.spdx).map(([id, entry]) => [id, { text: read(entry.file), source: entry.source }]))
-  return { upstream, spdx }
+  return { noticeLicenses: new Set(index.noticeLicenses), upstream, spdx }
 }
 
 /** 已安裝、而且是 Storybook 打包時會用的那一份 axe-core:從 @storybook/addon-a11y 的位置解析(它 import axe-core)。 */
@@ -674,6 +678,7 @@ function selftest() {
   const SPDX_MIT = 'MIT License\n\nCopyright (c) <year> <copyright holders>\n\nPermission is hereby granted…\n'
   const OFL = 'SIL OPEN FONT LICENSE\n\nVersion 1.1 - 26 February 2007\n…\n'
   const LICENSE_DATA = {
+    noticeLicenses: loadLicenseData(ROOT).noticeLicenses,
     upstream: new Map([['embla-carousel@8.6.0', { text: EMBLA_UP, source: 'https://github.com/davidjerleke/embla-carousel/blob/v8.6.0/LICENSE' }]]),
     spdx: new Map([
       ['MIT', { text: SPDX_MIT, source: 'https://github.com/spdx/license-list-data/blob/cc4f/text/MIT.txt' }],
@@ -737,6 +742,17 @@ function selftest() {
   const green = pk(INV, NOTICES)
   expect(green.problems.length === 0 && green.expected.size === 9 && green.noLicenseFile.join() === 'embla-carousel 8.6.0(上游同版),react-remove-scroll-bar 2.3.8(SPDX MIT)',
     `全部附齊 → 綠、9 個套件、指名沒附授權檔的兩個與全文來源,實得 ${JSON.stringify({ p: green.problems, n: green.expected.size, no: green.noLicenseFile })}`)
+  // 已附完整授權檔，但聲明程序不知道如何核對的情境仍須擋下。
+  const bundled = (license, name = 'test-license') => {
+    const info = pkg(name, '1.0.0', license, [{ file: 'LICENSE', text: 'fixture text' }])
+    return judgePackages({ chunks: { 'test.js': [`node_modules/${name}/index.js`] }, managerEntries: [] },
+      'THIRD-PARTY SOFTWARE NOTICES\n' + section(info, ['test.js']), { hasManager: false }, () => info, owner, { licenseData: LICENSE_DATA })
+  }
+  for (const license of ['AGPL-3.0-only', 'GPL-3.0-or-later', 'LGPL-2.1-only', 'MPL-2.0', 'UNKNOWN', 'MIT AND GPL-3.0-only']) {
+    expect(only(bundled(license), `test-license 1.0.0:授權「${license}」`), `缺散布義務判定卻放行 ${license}`)
+  }
+  expect(only(bundled('GPL-3.0-only', 'axe-core'), 'axe-core 1.0.0:授權'), 'axe-core 改授權時不沿用既有處理')
+  expect(bundled('MIT').problems.length === 0 && bundled('MIT AND ISC AND BSD-3-Clause').problems.length === 0, '現有套件授權及複合授權附齊 → 綠')
   const dropReact = pk(INV, NOTICES.replace(SECTIONS.react, ''))
   expect(only(dropReact, 'react 19.1.0:打包進去了'), `聲明檔拿掉 react 那一節 → 指名 react 紅,實得 ${JSON.stringify(dropReact.problems)}`)
   const dropTwa = pk(INV, NOTICES.replace(SECTIONS.twa, ''))
@@ -770,7 +786,7 @@ function selftest() {
   expect(only(noSpdx, 'react-remove-scroll-bar 2.3.8:套件沒附授權檔、沒有同版上游授權檔,聲明檔沒有逐字附上 MIT 的 SPDX'), `SPDX 備援全文缺 → 紅,實得 ${JSON.stringify(noSpdx.problems)}`)
   const noAuthor = pk(INV, NOTICES.replace('Copyright: Copyright (c) Anton Korzunov (from package.json author)\n', ''))
   expect(only(noAuthor, 'react-remove-scroll-bar 2.3.8:用 SPDX 全文代替時要寫 package.json author'), `SPDX 備援缺 author 版權行 → 紅,實得 ${JSON.stringify(noAuthor.problems)}`)
-  const noText = pk(INV, NOTICES, BUILD, { upstream: new Map(), spdx: new Map([['OFL-1.1', LICENSE_DATA.spdx.get('OFL-1.1')]]) })
+  const noText = pk(INV, NOTICES, BUILD, { ...LICENSE_DATA, upstream: new Map(), spdx: new Map([['OFL-1.1', LICENSE_DATA.spdx.get('OFL-1.1')]]) })
   expect(noText.problems.some((p) => p.startsWith('embla-carousel 8.6.0:已安裝的套件沒有授權檔,licenses/index.json 也沒有')) && noText.problems.some((p) => p.startsWith('react-remove-scroll-bar 2.3.8:已安裝的套件沒有授權檔,licenses/index.json 也沒有')),
     `沒有任何授權全文可用 → 兩個都紅(缺全文必紅),實得 ${JSON.stringify(noText.problems)}`)
   const wrongLicense = pk(INV, NOTICES.replace('License: Apache-2.0', 'License: MIT'))
@@ -902,7 +918,7 @@ function main() {
     }
     problems.push(...judgeFonts(fonts, notices, licenseData.spdx), ...judgeProjectNotices(projectNotices, notices))
     if (problems.length) {
-      console.error(`✗ storybook-third-party-notices:建置打包的第三方程式沒有附齊授權聲明(${problems.length} 條):`)
+      console.error(`✗ storybook-third-party-notices:第三方授權義務或聲明未能核對(${problems.length} 條):`)
       for (const p of problems) console.error(`  - ${p}`)
       console.error('修:確認共用 preset 的 sharedAddons 有 @qijenchen/storybook-config/addons/third-party-notices/preset,重跑 `npm run build-storybook`;規則見 packages/design-system/ds-canonical/references/third-party-licenses.md。')
       process.exit(1)

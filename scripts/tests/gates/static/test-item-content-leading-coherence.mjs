@@ -18,14 +18,16 @@
 // 注入標的 = ProfileCard(乾淨 target:有 <ItemContent>、無 leading-compact、無 mode="scanning"),
 // 在一個真 className 加 `leading-compact` → 觸發 gate ACTUAL detection(ItemContent + leading-compact
 // + 無 mode="scanning" = violation)。還原後必回 PASS。
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const run = () => spawnSync(process.execPath, ['--', 'scripts/gates/static/item-content-leading-coherence.mjs'], { stdio: 'pipe' }).status ?? 1
+const GATE_ARGS = ['scripts/gates/static/item-content-leading-coherence.mjs']
+const run = () => spawnSync(process.execPath, ['--', ...GATE_ARGS], { stdio: 'pipe' }).status ?? 1
 let ok = true
 
 // 1) 現況必 PASS
-if (run() !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL(repo 已有真違規,請先修 ItemContent leading-coherence)'); process.exit(1) }
+runGateBaseline(GATE_ARGS.slice())
 console.log('✓ baseline PASS')
 
 // 2) 注入違規 → 必 FAIL → 還原
@@ -51,7 +53,7 @@ const anchorB = '<span className="mt-[var(--item-gap-label-desc-scanning)] text-
 if (!origB.includes(anchorB)) { console.error('✗ (B) 注入 anchor 不存在,test 需更新 anchor:' + anchorB); process.exit(1) }
 try {
   writeFileSync(targetB, origB.replace(anchorB, '<span className="text-caption text-fg-secondary">目前是'))
-  const r = spawnSync(process.execPath, ['--', 'scripts/gates/static/item-content-leading-coherence.mjs'], { stdio: 'pipe', encoding: 'utf8' })
+  const r = spawnSync(process.execPath, ['--', ...GATE_ARGS], { stdio: 'pipe', encoding: 'utf8' })
   if (r.status === 0) { console.error('✗ (B) 拿掉間距 token 後 gate 未 FAIL(detection 失效)'); ok = false }
   else if (!r.stderr.includes('data-table.stories.tsx:')) { console.error('✗ (B) gate 紅了但沒指名 data-table.stories.tsx:' + r.stderr.slice(0, 400)); ok = false }
   else console.log('✓ (B) 拿掉間距 token 被抓並指名檔:行(exit ' + r.status + ')')

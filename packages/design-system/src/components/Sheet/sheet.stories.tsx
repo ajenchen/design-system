@@ -56,7 +56,7 @@ function CreateProjectSheet() {
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetTrigger asChild>
-        {/* 單獨的觸發鈕一律 tertiary(story-rules.md「按鈕 variant:單獨的按鈕一律 tertiary」;主要動作在側板 footer) */}
+        {/* 單獨的觸發鈕一律 tertiary(story-rules.md「按鈕 variant 的選擇」;主要動作在側板 footer) */}
         <Button variant="tertiary">建立新專案</Button>
       </SheetTrigger>
       <SheetContent side="right" width={512} className="flex flex-col">

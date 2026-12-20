@@ -12,7 +12,18 @@
 2. 字型(例:Storybook 介面用的 Nunito Sans)讀字型自己的 name 表,列出版權行、授權與檔名,附 OFL-1.1 全文。
 3. axe-core 的檔最前面加一行原始碼位置(GitHub 對應版本的 tag 與 npm 該版頁面),原檔頭一字不動。
 
-清單、版本與授權檔都從建置當下實際打包進去的那一份套件讀,不寫死;升級或新增相依不用改任何東西(新增的相依沒附授權檔、也不在 `licenses/` 裡時,那一節會照實寫明沒有全文)。`THIRD_PARTY_NOTICES.txt` 要跟著其他檔一起部署。用 `{ ...preset }` 或 `sharedAddons` 就會自動帶到;自己另列 `addons` 時要把這個 preset 一起列進去。外掛另外把建置的模組清單寫在 `node_modules/.cache/qijenchen-third-party-notices/`(不進建置產物),給檢查用。
+清單、版本與授權檔都從建置當下實際打包進去的那一份套件讀,不寫死。若缺少授權全文、無法核對散布義務或寫入後讀回的聲明不符，建置會停止並指出原因。`THIRD_PARTY_NOTICES.txt` 要跟著其他檔一起部署。用 `{ ...preset }` 或 `sharedAddons` 就會自動帶到;自己另列 `addons` 時要把這個 preset 一起列進去。外掛另外把建置的模組清單寫在 `node_modules/.cache/qijenchen-third-party-notices/`(不進建置產物),給檢查用。
+
+一般 Vite 網站要隨建置附上聲明時，在 `vite.config.ts` 加入同一個外掛。既有 Storybook preset 已載入，不要再加一次。
+
+```ts
+import { thirdPartyNoticesPlugin } from '@qijenchen/storybook-config/addons/third-party-notices/preset'
+import { defineConfig } from 'vite'
+
+export default defineConfig({ plugins: [thirdPartyNoticesPlugin()] })
+```
+
+這項檢查讀取本次建置的模組和素材。自行放在 `public/` 的檔案、手動改寫的程式及部署後另外加入的內容，仍需核對來源與再散布權。產品自己的額外授權限制仍適用。
 
 專案自己的原始碼裡照抄或改寫了第三方程式時,把那份聲明檔交給外掛,它會逐字併進 `THIRD_PARTY_NOTICES.txt`(沒傳就不併):
 

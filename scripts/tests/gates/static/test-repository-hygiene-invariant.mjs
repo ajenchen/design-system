@@ -20,6 +20,7 @@
 //         生成樹排除的子路徑不是生成輸出 → renderGeneratedOutputIgnore 丟例外(.ignore 不得連正本一起藏);現況 repo 根 .ignore 由閘本體比對(上面「現況 exit 0」)
 //   綠: 都照預期時 exit 0 並印出 ✅;寫進 repo 的檔在 finally 刪掉、夾具在 finally 刪掉(開始前那些路徑已存在就拒跑),
 //       判定表用固定時鐘,重複跑結果相同
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -28,14 +29,15 @@ import { GIT_OUTPUT_MAX_BYTES } from '../../../lib/git-output-cap.mjs'
 import { renderGeneratedOutputIgnore } from '../../../lib/governance-protected-roots.mjs'
 import { developerHomePathViolations, generatedOutputIgnoreViolations, MAX_DIRECT_FILES, POSIX_USER_HOME, topLevelPurposesFromAreas, validateFutureReservedEntries, WINDOWS_USER_HOME } from '../../../gates/static/repository-hygiene-invariant.mjs'
 
-const runFull = (...extra) => spawnSync(process.execPath, ['--', 'scripts/gates/static/repository-hygiene-invariant.mjs', '--profile=authority', '--check', ...extra], {
+const GATE_ARGS = ['scripts/gates/static/repository-hygiene-invariant.mjs', '--profile=authority', '--check']
+const runFull = (...extra) => spawnSync(process.execPath, ['--', ...GATE_ARGS, ...extra], {
   encoding: 'utf8',
   maxBuffer: 64 * 1024 * 1024,
 })
 const run = (...extra) => runFull(...extra).status ?? 1
 
 const runFixture = (root) => spawnSync(process.execPath, [
-  '--', 'scripts/gates/static/repository-hygiene-invariant.mjs', '--profile=authority', '--check', '--root', root,
+  '--', ...GATE_ARGS, '--root', root,
 ], { encoding: 'utf8' })
 
 function makeSymlinkFixture({ missing = null, broken = null } = {}) {
@@ -90,7 +92,7 @@ for (const path of [transient, duplicateA, duplicateB, unclassifiedDir, orphanFi
   if (existsSync(path)) throw new Error(`refusing to overwrite meta-test path:${path}`)
 }
 
-if (run() !== 0) throw new Error('repository hygiene baseline must pass')
+runGateBaseline(GATE_ARGS.slice())
 
 const policy = JSON.parse(readFileSync('packages/design-system/ds-canonical/references/repository-hygiene-policy.json', 'utf8'))
 // authority 的頂層用途只住分類檔 repositoryAreas(BL-315),驗證 future-reserved 前照閘的做法推回來

@@ -21,7 +21,7 @@ governance_hook_load_input() {
   if ! INPUT=$(cat); then
     governance_hook_integrity_fail 'hook input could not be read'
   fi
-  if ! printf '%s' "$INPUT" | jq -s -e '
+  local valid='
     length == 1
     and (
     .[0]
@@ -73,9 +73,33 @@ governance_hook_load_input() {
       )
     )
     )
-  ' >/dev/null 2>&1; then
+  '
+  # BL-626: extract common fields during the same full validation pass. INPUT is unchanged.
+  # The projection is fixed by the calling hook, never supplied by the input.
+  local projection
+  case "${1-}" in
+    '')
+      printf '%s' "$INPUT" | jq -s -e "$valid" >/dev/null 2>&1 \
+        || governance_hook_integrity_fail 'invalid input envelope'
+      return 0 ;;
+    event-path)
+      projection='(.hook_event_name // .event // ""), "\u0000", (.tool_input.file_path // .file_path // .path // ""), "\u0000", ""' ;;
+    write)
+      projection='(.tool_name // ""), "\u0000", (.tool_input.file_path // ""), "\u0000", (.tool_input.new_string // .tool_input.content // "")' ;;
+    *) governance_hook_integrity_fail 'invalid input projection' ;;
+  esac
+  # The validator rejects embedded NUL. Only successful jq completion supplies the final
+  # delimiter, so truncated output or a failing parser cannot look like an empty field.
+  local first path body
+  if ! {
+    IFS= read -r -d '' first && IFS= read -r -d '' path && IFS= read -r -d '' body
+  } < <(printf '%s' "$INPUT" | jq -sej "if ($valid) then .[0] | ($projection) else empty end" 2>/dev/null && printf '\0'); then
     governance_hook_integrity_fail 'invalid input envelope'
   fi
+  # Match the trailing LF handling of the previous individual $(jq -r ...) calls.
+  HOOK_KEY=$(printf '%s' "$first")
+  HOOK_FILE=$(printf '%s' "$path")
+  HOOK_CONTENT=$(printf '%s' "$body")
 }
 
 governance_hook_project_file_path() {

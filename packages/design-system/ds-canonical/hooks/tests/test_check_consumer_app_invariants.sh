@@ -18,6 +18,7 @@ trap 'rm -rf -- "$FAULT_DIR"' EXIT
 mkdir -p "$FAULT_DIR/lib" && cp "$DIR/../lib/_comment_mask.sh" "$FAULT_DIR/lib/_comment_mask.sh"
 # 2026-12-06(BL-153):hook 開頭也 source lib/_provider_paths.sh(共用層範圍判斷),同理放一份
 cp "$DIR/../lib/_provider_paths.sh" "$FAULT_DIR/lib/_provider_paths.sh"
+cp "$DIR/../lib/_hook_integrity.sh" "$FAULT_DIR/lib/_hook_integrity.sh"
 awk '
   { print }
   $0 == "r1_no_ds_catalog() {" { print "return 1" }

@@ -235,6 +235,7 @@ import { GOAL_COVERAGE_PATH, GOAL_COVERAGE_SCHEMA_PATH, ITEMS_PATH, SCHEMA_PATH,
 import { ledgerShapeProblems, pathCovers } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import { LEDGER_PATH, formatLedgerText, lastReleaseLayoutProblems, replaceLastRelease } from '../../lib/ledger-layout.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { saveReceiptTiming } from '../../lib/check-placement.mjs'
 import { askSpans, readAskRouteSsot } from '../../../packages/design-system/ds-canonical/hooks/lib/ask-route.mjs'
 import { parseAnchoredRef, squashSpace, verifyAnchoredRef } from '../../lib/anchored-ref.mjs'
 import { corpusTextsFrom, deferralProblems, scheduledVersion, versionNumber } from '../../lib/schedule-deferral.mjs'
@@ -2185,6 +2186,26 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = nu
   return 0
 }
 
+// BL-773：只看同名遠端分支已在本機的推送邊界。尚未推送的這一批由下一次讀回處理。
+export async function priorPushCoverage(repo, ledger) {
+  const branch = git(repo, ['symbolic-ref', '--quiet', '--short', 'HEAD']).out.trim()
+  if (!branch || branch === 'main') return null
+  const tip = git(repo, ['rev-parse', '--verify', `refs/remotes/origin/${branch}^{commit}`]).out.trim()
+  if (!tip || !git(repo, ['merge-base', '--is-ancestor', tip, 'HEAD']).ok) return null
+  const { branchIntegrations, mergePointCovers } = await import('../../lib/defense-health.mjs')
+  const readGit = (args) => { const r = git(repo, args); return { ok: r.ok, stdout: r.out } }
+  const missing = mergePointCovers(ledger, branchIntegrations(readGit, ledger.trackFrom, tip))
+  return { tip, missing }
+}
+
+// 提早指出漏記，讓修正包仍可套用。發版前的涵蓋檢查不變。
+export function priorPushNotice(pushed, version) {
+  if (!pushed?.missing) return '⚠ 量不到前次推送的範圍，合回紀錄仍由發版前防線健康核對'
+  if (!pushed.missing.length) return null
+  const commits = pushed.missing.slice(-5).map((sha) => sha.slice(0, 12))
+  return `⚠ 截至 ${pushed.tip.slice(0, 12)} 有 ${pushed.missing.length} 個合回未記帳（${commits.join('、')}）。請依各次實測補記，缺少的證據保留缺測。指令範本 node scripts/tools/agent-token-readback.mjs --record="$ID" --session="$SESSION" --version=${version} --head="$PUSH_SHA" --packages="$PACKAGES" --required-fixes="$FIXES" --ci-run="$RUN_ID" --ci-first="$RESULT"`
+}
+
 export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun = false, generate = true, verifiedAt = null, messageFile = null, transcripts = [], transcriptRoots = undefined, out = console.log, err = console.error }) {
   let manifest
   try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) } catch (e) { err(`讀不到 manifest ${manifestPath}:${e.message}`); return 2 }
@@ -2267,7 +2288,10 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   // 包 × 目標表(holistic §5「合回點」):印出來,寫進合回點帳本的 alignments(防線健康讀)
   const goalIds = (appliedCoverage?.goals ?? []).filter(goalIsActive).map((goal) => goal.id)
   // 同一版逐包累加(BL-707):每一次套都讀帳本同一版那一筆,這一次的包換新、別包的列留著(不只 --only)
-  const priorAlignment = priorAlignmentOf(JSON.parse(readText(repo, MERGE_POINT_LEDGER_PATH)), manifest.version)
+  const mergeLedger = JSON.parse(readText(repo, MERGE_POINT_LEDGER_PATH))
+  const priorAlignment = priorAlignmentOf(mergeLedger, manifest.version)
+  const notice = priorPushNotice(await priorPushCoverage(repo, mergeLedger), manifest.version)
+  if (notice) out(notice)
   // 逐狀態對照摘要(BL-708):每包交了沒、幾處差異、收據路徑,寫進這一包的列(讀不到的照實記量不到)
   for (const d of drafts) d.stateCompare = await stateCompareSummary({ repo, raw: d.raw, draftDir: d.dir })
   // 規格核對判「做多」幾處(G-33 前半):從 manifest 指的報告讀「做多 N 處」那一行,寫進這一包的列(沒寫 = 量不到,不擋)
@@ -2298,7 +2322,12 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   writeFileSync(join(repo, ITEMS_PATH), JSON.stringify(res.doc, null, 2) + '\n')
   writeFileSync(join(repo, LEDGER_PATH), res.ledgerText)
   {
-    const mergeLedger = JSON.parse(readText(repo, MERGE_POINT_LEDGER_PATH))
+    for (const { pkg, raw, waiver } of drafts) {
+      if (waiver || !raw.localChecks) continue
+      try {
+        if (saveReceiptTiming(repo, raw.localChecks)) table.packages.find((entry) => entry.pkg === pkg).timingHead = raw.localChecks.head
+      } catch { out(`⚠ ${pkg} 無法暫存計時，記帳時請帶 --receipts=<收據>`) }
+    }
     const { homeAgnosticText } = await import('../../tools/agent-token-readback.mjs')
     mergeLedger.alignments = withAlignmentEntry(mergeLedger.alignments, ledgerAlignmentEntry({ version: manifest.version, goals: goalIds, table }, homeAgnosticText))
     writeFileSync(join(repo, MERGE_POINT_LEDGER_PATH), `${JSON.stringify(mergeLedger, null, 2)}\n`)

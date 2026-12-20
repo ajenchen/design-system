@@ -1,6 +1,7 @@
 {
   "$schema": "./story-baseline-registry.schema.json",
   "schemaVersion": 1,
+  "additionalStoryReference": "(?:^|[\\s+\uff08(\u3001\uff0c,:\uff1a])([@a-zA-Z0-9_./-]+\\.stories\\.tsx)#([A-Za-z_$][a-zA-Z0-9_$]*)|\\+\\s*#([A-Za-z_$][a-zA-Z0-9_$]*)",
   "_meta": {
     "purpose": "組合既有元件時，從同用途的完整範例確認結構和共用工具。規則由 check_story_invariants.sh 的 R8 讀取。",
     "owner": "packages/design-system/ds-canonical/references/story-baseline-registry.json",

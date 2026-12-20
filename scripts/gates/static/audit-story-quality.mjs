@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 40 | **Title 命名 quality**」 sha:1f0a2cde1edf
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補) 「| 40 | **Title 命名 quality** | 依 `story-rules.md`「Title 命名」區分類別。」 sha:1f0a2cde1edf
+// @implements-reviewed 2026-12-20: 「區分類別」由各類 title 格式判定。名稱和佔位範例僅核對可辨認的模式，能否辨認真實任務仍需盲評。
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 41 | **Story name jargon**」 sha:1f0a2cde1edf
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 42 | **範例佔位符 / 抽象代號**」 sha:1f0a2cde1edf
 // @implements-reviewed 2026-12-20: 「依 `story-rules.md`」收回命名分工，檢查仍涵蓋分類、術語和佔位文字。

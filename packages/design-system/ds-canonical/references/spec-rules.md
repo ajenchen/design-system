@@ -24,22 +24,18 @@ Canonical `packages/design-system/ds-canonical/rules/spec-rules.md` 的詳表。
 **執行規則**:
 - Own 方寫深度 section;被指方寫一行 pointer(**reciprocal 必須存在,不可單向**)
 - Pointer 必須明確指出 anchor spec + section 名稱
-- 本專案目前的 SSOT anchors:
-  - Tabs vs SegmentedControl → `tabs.spec.md`「Tabs 與 SegmentedControl 的分界」
-  - Select vs RadioGroup → `select.spec.md`「與 RadioGroup 的分界」
-  - Checkbox vs Switch → `checkbox.spec.md`「與 Switch 的分界」
-  - HoverCard vs Tooltip → `hover-card.spec.md`「與 Tooltip 的分界」
-  - ProgressBar vs CircularProgress → `progress-bar.spec.md`「與 CircularProgress 的分界(SSOT)」
-  - Carousel vs Tabs → `carousel.spec.md`「與 Tabs 的分界(SSOT)」
-  - (新增分界 SSOT 時同步本清單;機械查法 = grep `*.spec.md` 標題含「的分界」)
-  - Row primitives 共用 → `patterns/element-anatomy/item-anatomy.spec.md`
-  - Field Controls 共用 → `components/Field/field-controls.spec.md`
 
 **禁止事項**:
 - ❌ 兩 spec 都寫完整對照(保證漂移)
 - ❌ 建孤立 `xxx-selection.spec.md` / `xxx-comparison.spec.md` 承載比較 — 世界級 DS 都把比較放元件 spec 內
 - ❌ 單向指向(A → B,B 沒指回 A)
 - ❌ Pointer 只說「見 X spec」不說 section 名稱
+
+## 分界查法及既有原則整理
+
+在 DS 根目錄執行 `git grep -nE '^#{2,} .*的分界' -- 'packages/design-system/src/*.spec.md'`，或在已安裝的 DS 搜尋相同標題。命中有雙向引用時，讀有完整判準的那一側。例如 `tabs.spec.md` 的「Tabs 與 SegmentedControl 的分界」。共用結構見 `patterns/element-anatomy/item-anatomy.spec.md`、`components/Field/field-controls.spec.md`。不另外手抄清單。
+
+整理既有原則時先查已核准決策、實作與範例，合併相同的判準，保留改變結論的條件與例外。用原案例、反例及換情境的例子核對。例如同為起訖欄位，先分清是移動整個事件還是調整單側界線（見 `calendar.spec.md` 與 `date-picker.spec.md`）。只整理規格時維持已核准的畫面和操作。檢查與規格不同步時追查實際行為，不以重拍基準消除差異。
 
 ## 邊界案例覆蓋(Scope 預設 — 減少重複)
 

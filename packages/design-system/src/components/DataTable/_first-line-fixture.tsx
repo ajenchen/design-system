@@ -71,6 +71,8 @@ export interface FirstLineFixtureConfig {
   actions?: 0 | 1 | 2 | 3
   rows?: 'single' | 'mixed' | 'multi'
   rowCount?: number
+  /** I61 搭配 rowCount: 0，量沒有分頁也沒有高度上限的載入狀態。 */
+  loading?: boolean
   /** 第一列的多行文字留空(空的多行文字格不得塌成比單行列矮) */
   emptyNote?: boolean
   errors?: boolean
@@ -421,6 +423,7 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
         aria-label={cfg.label}
         columns={columns}
         data={data}
+        loading={cfg.loading}
         size={size}
         maxHeight={cfg.maxHeight ?? 'none'}
         standardRowHeight={cfg.standardRowHeight}

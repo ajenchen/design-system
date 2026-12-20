@@ -25,9 +25,10 @@
  *
  * 三個讀數(只讀紀錄、不現場計時 —— 結果與機器快慢無關):
  *   花費  ci-job = 合回點帳本 ciCost.after.jobs 那個 job 的分鐘中位(consumer-uiux-coverage.mjs ciJobMinutes,同一支);
- *         gate = ci.yml 哪幾個 job 的 run 原文(含 npm run 展開)點名它 → 那幾個 job 裡最便宜的分鐘中位,單位標「所在 job 上限」
+ *         skill = 合回點技能紀錄依 skill + at 去重後的秒數與新處理 token 中位,無實測才用 registry 粗估;
+ *         gate = 先讀本機收據的對應步驟秒數(步驟共用時不當作單支成本),沒有才用 ci.yml 哪幾個 job 的 run 原文(含 npm run 展開)點名它 → 那幾個 job 裡最便宜的分鐘中位,單位標「所在 job 上限」
  *         (同 job 其他步驟共用,不是這支單獨的秒數);workflow:ci.yml = 帳本 ciCost.after.machineMinutes 中位;
- *         DS hook / 出貨 hook = consumer-uiux-coverage.json costs.hooks 的單次毫秒;registry 有 costSeconds 的列 = 那個值(registry 自己標了 AI 推導);
+ *         DS hook / 出貨 hook = consumer-uiux-coverage.json costs.hooks 的出貨版產品語料單次毫秒;registry 有 costSeconds 的列 = 那個值(registry 自己標了 AI 推導);
  *         結束前檢查 = 這一版帳本擋下多出的新處理 token(defense-health.mjs checkLedger,同一支);範本步驟 = 範本那一串共用的 job 分鐘。
  *   真擋  結束前檢查 = 這一版擋下後交付物有改的次數(補了東西 amended + 別的工具 acted);ci-job = defense-verdicts/verdicts.json
  *         判過的零捕獲窗(那一窗 0 次);其餘量不到 —— CI 歷史只有 release:status 防線健康(defense-health.mjs zeroCatch)現讀,靜態表讀不到。
@@ -42,7 +43,7 @@
  *          要第二段逐族拆;方向:列數偏少(一列可能是很多條規則)。
  *       b. 族的組成是人(初次是 AI)判的,機器只驗「組成存在」不驗「真的守這個」;cited 只認 ref 的檔名,引到 lib 不算引到用它的閘。方向:可能歸錯族,
  *          由第二段與每版目標覆蓋核對 (C) 題讀表判。
- *       c. gate 的花費是「所在 job 上限」:同 job 的其他步驟一起算進去;只在夜間 / hook / 工具裡跑的閘量不到。方向:偏高或量不到,不會偏低。
+ *       c. gate 沒有本機秒數時退回「所在 job 上限」:同 job 的其他步驟一起算進去;只在夜間 / hook / 工具裡跑的閘量不到。方向:偏高或量不到,不會偏低。
  *       d. ci.yml 的 run 原文用執行形狀比對(node / bash / npm run 那一行提到路徑),註解行剔除;被 job if: 略過的步驟仍算。方向:可能多算所在 job。
  */
 import { execFileSync } from 'node:child_process'
@@ -52,7 +53,11 @@ import { join } from 'node:path'
 import { load as loadYaml } from 'js-yaml'
 
 import { ciJobMinutes, FORK_MANIFEST, LEDGER, REGISTRY, TEMPLATE_PACKAGE, DATA_PATH as UIUX_DATA_PATH } from './consumer-uiux-coverage.mjs'
-import { checkLedger } from './defense-health.mjs'
+import { checkLedger, uniqueSkillRuns } from './defense-health.mjs'
+import { measurementsOf, mergePointPart, stepKey } from './check-placement.mjs'
+import { gateMetaSelftestTargets } from './gate-meta-test-inventory.mjs'
+import { stripCodeCommentLines } from './workflow-invocation-surface.mjs'
+import { registeredHookNames } from './hook-fire-observability.mjs'
 
 export const DATA_PATH = 'scripts/data/defense-inventory.json'
 export const GOAL_COVERAGE = 'governance/backlog/goal-coverage.json'
@@ -155,13 +160,31 @@ export function scriptsMentioned(text, packageScripts = {}, depth = 0, seen = ne
 }
 
 /** 純函式:ci.yml(已 parse)→ Map<檔路徑, Set<job>>:哪幾個 job 的步驟 run 點名它。 */
-export function ciInvocations(ciDoc, packageScripts = {}) {
+export function ciInvocations(ciDoc, packageScripts = {}, local = new Map(), read = () => null) {
   const out = new Map()
   for (const [job, spec] of Object.entries(ciDoc?.jobs ?? {})) {
     for (const step of spec?.steps ?? []) {
-      for (const path of scriptsMentioned(String(step?.run ?? '').replace(/&&/g, '\n'), packageScripts)) {
-        if (!out.has(path)) out.set(path, new Set())
-        out.get(path).add(job)
+      const name = step.name ?? '(沒有名字)'
+      const lines = execLines(String(step.run ?? '').replace(/&&/g, '\n'))
+      for (const line of lines) {
+        const lineKey = stepKey(job, name, mergePointPart(line))
+        const key = local.has(lineKey) ? lineKey : stepKey(job, name)
+        const paths = scriptsMentioned(line, packageScripts)
+        // 配對測試由共用 runner 執行現況和反例。保留原步驟成本，兩次呼叫只計一次。
+        for (const file of [...paths]) {
+          if (!file.startsWith('scripts/tests/gates/') || !file.endsWith('.mjs') || file.includes('..')) continue
+          const source = read(file)
+          if (!source) continue
+          for (const target of gateMetaSelftestTargets(stripCodeCommentLines(source))) {
+            if (target.startsWith('scripts/gates/')) paths.add(target)
+          }
+        }
+        for (const path of paths) {
+          if (!out.has(path)) out.set(path, { jobs: new Set(), samples: new Map() })
+          const entry = out.get(path)
+          entry.jobs.add(job)
+          if (local.has(key)) entry.samples.set(key, local.get(key))
+        }
       }
     }
   }
@@ -217,7 +240,14 @@ export function readingsOf(row, env) {
   const noFalseBlock = unmeasured('誤擋(重跑就綠 / 擋下後只改說法)沒有這一種的帳')
   switch (row.kind) {
     case 'gate': {
-      const jobs = [...(env.invocations?.get(row.path) ?? [])].sort()
+      const entry = env.invocations?.get(row.path)
+      const jobs = [...(entry?.jobs ?? [])].sort()
+      // 不同指令、不同參數不混算。只有單一對應讀數時展示本機成本。
+      if (entry?.samples.size === 1) {
+        const [[key, sample]] = entry.samples
+        const cost = measured(sample.seconds, '本機秒(所在步驟中位，非單支)', `${LEDGER} ciCost.local.seconds ${key}（${sample.samples} 筆，${sample.from.join('、')}）`)
+        return { cost, catches: noCiHistory, falseBlocks: noFalseBlock }
+      }
       const costs = jobs.map((job) => [job, env.ciJobs?.get(job)]).filter(([, m]) => m)
       const cheapest = costs.sort((a, b) => a[1].median - b[1].median)[0]
       const cost = cheapest
@@ -238,12 +268,17 @@ export function readingsOf(row, env) {
       const name = rest.join(':')
       let cost = null
       if (row.id === 'workflow:ci.yml' && env.machineMinutes) cost = measured(env.machineMinutes.median, '整趟 PR CI 機器分鐘(中位)', `${LEDGER} ciCost.after.machineMinutes(${env.machineMinutes.n} 個合回點)`)
-      else if (prefix === 'hook' && env.hookMs?.has(name)) cost = measured(env.hookMs.get(name), '毫秒(寫入一次)', `${UIUX_DATA_PATH} costs.hooks.${name}`)
+      else if (prefix === 'skill' && env.skillCosts?.has(name)) cost = env.skillCosts.get(name)
+      else if (prefix === 'hook' && env.hookMs?.has(name)) cost = measured(env.hookMs.get(name), '毫秒(出貨版、產品語料，單次)', `${UIUX_DATA_PATH} costs.hooks.${name}`)
       else if (typeof row.defense?.costSeconds === 'number') cost = measured(row.defense.costSeconds, '秒(registry 粗估)', `${REGISTRY} defenses[${row.id}].costSeconds`)
       if (prefix === 'hook') {
+        if (!env.preToolNames.has(name)) {
+          const reason = unmeasured(`preToolStops 只記寫入前(PreToolUse)，${name} 不在該事件的登記內`)
+          return { cost: cost ?? reason, catches: reason, falseBlocks: reason }
+        }
         // 寫入前 hook:帳本有擋下帳(preToolStops),判讀(真擋 / 誤擋、去重)由 readers 包接(BL-501)—— 理由照帳本實況寫,不寫「沒有帳」
         // registry 的 id 帶副檔名(hook:check_x.sh),帳本 preToolStops 的鍵是 hook 名不帶 .sh(agent-token-readback identifyPreToolHook)
-        const stopKey = [name, name.replace(/\.sh$/, '')].find((key) => env.preToolStops?.has(key)) ?? name.replace(/\.sh$/, '')
+        const stopKey = [name, name.replace(/\.(?:sh|mjs|js|py)$/, '')].find((key) => env.preToolStops?.has(key)) ?? name.replace(/\.(?:sh|mjs|js|py)$/, '')
         const ledgerNote = env.preToolStops === null || env.preToolStops === undefined
           ? `${LEDGER} 這一版(${env.version ?? '?'})沒有任何一筆帶 preToolStops(舊筆沒有 = 量不到)`
           : env.preToolStops.has(stopKey)
@@ -277,7 +312,7 @@ export function readingsOf(row, env) {
     }
     case 'fork-hook':
       return {
-        cost: env.hookMs?.has(row.hook) ? measured(env.hookMs.get(row.hook), '毫秒(寫入一次)', `${UIUX_DATA_PATH} costs.hooks.${row.hook}`) : unmeasured(`${UIUX_DATA_PATH} costs.hooks 沒量這支`),
+        cost: env.hookMs?.has(row.hook) ? measured(env.hookMs.get(row.hook), '毫秒(出貨版、產品語料，單次)', `${UIUX_DATA_PATH} costs.hooks.${row.hook}`) : unmeasured(`${UIUX_DATA_PATH} costs.hooks 沒量這支`),
         catches: unmeasured('產品端擋下的帳回到 DS 之前量不到(BL-711)'),
         falseBlocks: unmeasured('產品端誤擋的帳回到 DS 之前量不到(BL-711)'),
       }
@@ -350,6 +385,20 @@ export function judgeInventory({ rows, data, components, env }) {
   return { problems, rows: out, families: famStats, counts }
 }
 
+export function skillCostsOf(merges) {
+  const samples = new Map()
+  for (const run of uniqueSkillRuns(merges)) {
+    if (!run?.skill || !run.at || ![run.seconds, run.fresh].every(n => Number.isFinite(n) && n >= 0)) continue
+    if (!samples.has(run.skill)) samples.set(run.skill, [])
+    samples.get(run.skill).push(run)
+  }
+  return new Map([...samples].map(([name, runs]) => [name, measured(
+    round(median(runs.map(r => r.seconds))),
+    `秒(歷史中位，新處理 token 中位 ${median(runs.map(r => r.fresh))})`,
+    `${LEDGER} skills.${name}（按執行時間去重，${runs.length} 次）`,
+  )]))
+}
+
 /** 讀 repo → 判定需要的全部輸入。讀不到的來源回 error(量不到,不是通過)。 */
 export function readInventoryInputs(root) {
   const read = repoReader(root)
@@ -366,11 +415,15 @@ export function readInventoryInputs(root) {
   const version = parseJson(need(DS_PACKAGE))?.version ?? null
   const rows = collectChecks({ gateFiles: gateFilesOf(root), ciDoc, registry, forkHooks: forkHooksOf(parseJson(need(FORK_MANIFEST))), verifySteps: verifyStepsOf(parseJson(need(TEMPLATE_PACKAGE))) })
   const ledgerRead = checkLedger({ ledger, version, stopChecks: registry?.stopChecks ?? null })
+  const registrations = parseJson(need(`${DS_HOOKS_DIR}/registrations.json`))
+  const preToolNames = new Set(registeredHookNames(registrations, 'PreToolUse'))
+  if (!preToolNames.size) throw new Error('讀不到任何 PreToolUse 登記')
   const env = {
-    version,
+    version, preToolNames,
+    skillCosts: skillCostsOf(ledger?.merges),
     ciJobs: ciJobMinutes(ledgerText),
     machineMinutes: ciMachineMinutes(ledger),
-    invocations: ciInvocations(ciDoc, rootPackage?.scripts ?? {}),
+    invocations: ciInvocations(ciDoc, rootPackage?.scripts ?? {}, measurementsOf(ledger?.merges).local, read),
     verdicts: verdictsByJob(parseJson(read(VERDICTS))),
     hookMs: new Map(Object.entries(uiux?.costs?.hooks ?? {}).filter(([, v]) => typeof v?.ms === 'number').map(([k, v]) => [k, v.ms])),
     prCiJob: uiux?.costs?.prCi?.job ?? null,

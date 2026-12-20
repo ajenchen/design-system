@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#整頁情境 「確無適用範例才用 `@story-baseline-allow:` 寫明原因。」 sha:b463157415b8
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#整頁情境 「沿用真實結構，在檔頭標明 `// @story-baseline: <path>#<StoryName>`。」 sha:b463157415b8
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「公開範例只能連到讀者可見的頁面或範例，改名、刪除或改為測試專用時一併更新所有連結。」 sha:98de739f1fe9
 // @gate-contract
 //   保證: 用 Storybook 的索引核對 DS 和 apps 的 LinkTo、StoryLink。公開來源不可指向 test-only 或 !dev。標頭量測及本輪畫面比對可使用測試範例，但 ID 必須存在。
@@ -8,6 +10,8 @@ import { existsSync, globSync, readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { readFileAtRev } from '../../lib/git-path-at-rev.mjs'
 import { activeDeclarations, parseDeclarations } from '../../lib/data-table-baseline-judge.mjs'
+import { basename } from 'node:path'
+import referenceRules from '../../../packages/design-system/ds-canonical/references/story-baseline-registry.json' with { type: 'json' }
 import { combineTags } from 'storybook/internal/csf'
 import { loadCsf } from 'storybook/internal/csf-tools'
 
@@ -18,19 +22,37 @@ if (files.length === 0) throw new Error('找不到 *.stories.tsx，請在專案�
 const pages = new Map()
 const ids = new Set()
 const links = []
+const broken = []
+if (typeof referenceRules.additionalStoryReference !== 'string' || !referenceRules.additionalStoryReference.trim()) {
+  throw new Error('story-baseline-registry 缺少 additionalStoryReference')
+}
+const additional = new RegExp(referenceRules.additionalStoryReference, 'g')
 const baselines = []
+const filesByName = new Map()
 const exportsByFile = new Map()
 const root = 'packages/design-system/src/'
 const registry = 'packages/design-system/ds-canonical/references/story-baseline-registry.json'
 
 // 範例原始碼的引用依匯出名定位，介面連結依顯示名定位。註解可在 ID 後另寫用途。
-function baseline(at, ref) {
-  const match = ref.match(/^(\S+\.stories\.tsx)#([\w$]*)/)
-  if (!match) return // 也允許引用非 story 的共用工具。
-  const [, refPath, key] = match
-  const path = refPath.replace(/^@qijenchen\/design-system\//, root)
-  const file = /^(?:components|patterns|tokens)\//.test(path) ? root + path : path
+function record(at, refPath, key) {
+  const path = refPath.replace(/^(?:node_modules\/)?@qijenchen\/design-system\//, root)
+  const file = /^(?:components|patterns|tokens)\//.test(path) ? root + path : path.startsWith('src/') ? 'packages/design-system/' + path : path
   baselines.push({ at, file, key })
+}
+function baseline(at, ref) {
+  const match = ref.match(/^([^#\s]+)#([A-Za-z_$][\w$]*)/)
+  const helper = /(?:^|\/)_[a-z-]*demo[a-z-]*\.tsx?$|story-helpers\.tsx?$|(?:^|\/)stories-helpers\//
+  if (!match || (!match[1].endsWith('.stories.tsx') && !helper.test(match[1]))) {
+    broken.push(`${at}  請標明範例路徑及匯出名 path#Export`)
+    return
+  }
+  let [, refPath, key] = match
+  if (refPath.endsWith('.stories.tsx')) record(at, refPath, key)
+  // 與使用端同一份語法，處理後續完整路徑及同檔「+ #匯出名」。色碼和一般註解不當成引用。
+  for (const [, path, name, sibling] of ref.slice(match[0].length).matchAll(additional)) {
+    refPath = path ?? refPath
+    if (refPath.endsWith('.stories.tsx')) record(at, refPath, name ?? sibling)
+  }
 }
 if (existsSync(registry)) {
   for (const [name, entry] of Object.entries(JSON.parse(readFileSync(registry, 'utf8')).components)) {
@@ -55,9 +77,16 @@ for (const fileName of files) {
   const hidden = new Set()
   const exports = new Set()
   exportsByFile.set(fileName, exports)
+  if (fileName.startsWith(root)) {
+    const name = basename(fileName)
+    filesByName.set(name, filesByName.has(name) ? null : fileName)
+  }
   for (const comment of csf._file.path.node.body[0]?.leadingComments ?? []) {
-    const marker = comment.value.trim().match(/^@story-baseline:\s*(.+)/)
-    if (marker) baseline(fileName + ':' + comment.loc.start.line, marker[1])
+    const marker = comment.value.trim().match(/^@story-baseline(-allow)?:[ \t]*(.*)/)
+    if (!marker) continue
+    const at = fileName + ':' + comment.loc.start.line
+    if (!marker[1]) baseline(at, marker[2])
+    else if (!marker[2].trim()) broken.push(`${at}  請說明無適用範例的原因`)
   }
   for (const { title, name, exportName, tags, __id } of csf.indexInputs) {
     ids.add(__id)
@@ -100,7 +129,6 @@ for (const fileName of files) {
   })
 }
 
-const broken = []
 for (const { tag, at, kind, name, visible } of links) {
   const page = pages.get(kind)
   const label = `${at}  ${tag} name="${name ?? '?'}" kind="${kind ?? '?'}"`
@@ -113,7 +141,8 @@ for (const { tag, at, kind, name, visible } of links) {
 }
 
 for (const { at, file, key } of baselines) {
-  if (!exportsByFile.get(file)?.has(key)) broken.push(`${at}  找不到引用的範例 ${file}#${key}`)
+  const target = file.includes('/') ? file : filesByName.get(file)
+  if (!exportsByFile.get(target)?.has(key)) broken.push(`${at}  找不到引用的範例 ${file}#${key}`)
 }
 // 只看本輪使用的畫面。過去驗收過的宣告可留在帳本，測試也可以使用不公開的範例。
 function missingStoryTargets(ids, cases, declarations, previous) {

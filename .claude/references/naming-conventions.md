@@ -42,7 +42,7 @@
 | Spec 章節標題 | 繁體中文(約定俗成英文術語例外) | 「何時用」、「禁止事項」;例外:Props / API / Token / CSS |
 | Spec H1 標題 | `# {元件名} 設計原則` | `# Button 設計原則` |
 | Story 標題 path | `Design System/Components/{ComponentName}/{中文子頁}` | `Design System/Components/Button/設計原則` |
-| Story 變數名 | principles 預設一份完整 `UsageGuidance`(`rules/story-rules.md`「Principles canonical」),拆分式才用 `{Concept}Rule` / 簡短名詞(showcase) | `UsageGuidance`、`VariantRule`、`Modes` |
+| Story 變數名 | principles 預設一份完整 `UsageGuidance`(`rules/story-rules.md`「三層定位」),拆分式才用 `{Concept}Rule` / 簡短名詞(showcase) | `UsageGuidance`、`VariantRule`、`Modes` |
 
 ## 語言一致性
 

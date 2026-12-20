@@ -52,6 +52,7 @@ const runCheck = ({
   replayConcurrency = null,
   countReplayConcurrency = false,
   replayReference = false,
+  previewChanges = false,
 } = {}) => {
   const before = snapshot(mirror)
   const useWrapper = (
@@ -85,11 +86,13 @@ const runCheck = ({
     ...(countReplayConcurrency ? ['--test-count-replay-concurrency'] : []),
     ...(replayConcurrency === null ? [] : ['--replay-concurrency', String(replayConcurrency)]),
     ...(replayReference ? ['--replay-reference'] : []),
+    ...(previewChanges ? ['--preview-changes'] : []),
   ], {
     cwd: useWrapper ? mirror : root,
     encoding: 'utf8',
     env: {
       ...process.env,
+      ...(previewChanges ? { CI: '', GITHUB_ACTIONS: '', GITLAB_CI: '' } : {}),
       TEST_LIVE_SWAP_RECORD: liveSwapRecord,
       TEST_REPLAY_CONCURRENCY_RECORD: concurrencyRecord,
     },
@@ -187,7 +190,7 @@ const expectFailure = (ruleId) => {
   console.log(`✅ control: fixture DS sources follow package.json files(${placed.length} 檔;多一條 !src/**/*.stories.tsx → ${narrowed.length},少 ${stories.length} 個範例檔;判讀不了的寫法丟錯)`)
 }
 
-try {
+suite: try {
   const build = spawnSync(process.execPath, ['--', join(root, 'scripts/tools/build-published-template-mirror.mjs'), `--out=${mirror}`], { cwd: root, encoding: 'utf8' })
   if (build.status !== 0) throw new Error(`mirror build failed:${build.stdout}\n${build.stderr}`)
 
@@ -261,6 +264,67 @@ try {
   installProductThemeToolchain({ sourceRepoRoot: root, productRoot: mirror, installedDsRoot: dsDest })
 
   // 2026-11-27(上游判定 B2(a) / B3):Verify consumer 的 timeout-minutes 要依一次 hooks-off 全量重播的實測秒數定,這裡印出來(template 規模)。
+  // Opt-in local replay regression. Uses the same isolated template, shipped checker,
+  // manifest and purity check as the full suite, without another release-gate run.
+  if (process.argv.includes('--preview-smoke')) {
+    const { default: assert } = await import('node:assert/strict')
+    const { runClosedGit } = await import('../lib/closed-tool-execution.mjs')
+    const { replayPathInScope } = await import('../lib/replay-path-scope.mjs')
+    const git = (...argv) => {
+      const result = runClosedGit(argv, {
+        cwd: mirror,
+        gitIdentity: {
+          authorName: 'Template', committerName: 'Template',
+          authorEmail: 'fixture@example.invalid', committerEmail: 'fixture@example.invalid',
+          authorDate: '2026-01-01T00:00:00Z', committerDate: '2026-01-01T00:00:00Z',
+        },
+      })
+      assert.equal(result.status, 0, result.stderr)
+      return result.stdout.trim()
+    }
+    assert(!existsSync(join(mirror, '.git')))
+    git('init', '-q')
+    git('add', '-A')
+    const head = git('commit-tree', git('write-tree'), '-m', 'disposable fixture')
+    git('update-ref', 'HEAD', head)
+    const app = 'apps/template/src/App.tsx'
+    const extra = 'apps/template/src/試驗 檔案.tsx'
+    writeFileSync(join(mirror, app), '\n// Local preview fixture.\n', { flag: 'a' })
+    const check = () => runCheck({ previewChanges: true })
+    const clean = check()
+    assert.equal(clean.status, 3)
+    assert.equal(clean.report.previewClean, true)
+    assert.equal(clean.report.complete, false)
+    assert.equal(clean.report.ok, false)
+    assert.equal(clean.report.attestationDigest, null)
+    assert.deepEqual(clean.report.files, [app])
+    const manifest = JSON.parse(readFileSync(join(dsDest, 'ds-canonical/fork/manifest.json'), 'utf8'))
+    const expected = manifest.ciReplay.filter(hook => replayPathInScope(app, hook.pathSuffixes))
+      .map(hook => `${hook.event}:${hook.sourceHook || hook.file}`).sort()
+    assert(expected.length > 0)
+    assert.equal(clean.report.hookExecutions, expected.length)
+    assert.deepEqual(clean.report.timing.replay.hooks.map(item => item.hook).sort(), expected)
+    git('add', '--', app)
+    writeFileSync(join(mirror, extra), 'export const bad: any = 42\n')
+    const bad = check()
+    assert.equal(bad.status, 1)
+    assert.equal(bad.report.attestationDigest, null)
+    assert.deepEqual(bad.report.files, [app, extra])
+    assert(bad.report.diagnostics.some(d => d.severity === 'BLOCKER' && d.message.includes(extra)))
+    // Unknown input invalidates the selection. The full report must match the
+    // standard invocation even when it fails, with no preview receipt.
+    writeFileSync(join(mirror, 'preview-probe.txt'), 'unscoped change\n')
+    const fallback = check()
+    const standard = runCheck()
+    assert.equal(fallback.status, 1)
+    assert.equal(fallback.status, standard.status)
+    assert(standard.report.attestationDigest)
+    assert.equal(fallback.report.attestationDigest, standard.report.attestationDigest)
+    assert.deepEqual(fallback.report.diagnostics, standard.report.diagnostics)
+    assert.deepEqual(fallback.report.evidence.staticReplay, standard.report.evidence.staticReplay)
+    console.log(`✅ consumer preview: ${expected.length} hook runs, staged + untracked violation, full fallback parity`)
+    break suite
+  }
   const positiveStarted = Date.now()
   const positive = runCheck()
   const positiveSeconds = ((Date.now() - positiveStarted) / 1000).toFixed(1)

@@ -27,25 +27,25 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 
 ## Controlled-only rationale(Dim 26)
 
-本元件刻意採 **controlled-only** 模式:`value` + `onChange` 為唯一狀態來源(canonical 用法必同傳;型別 optional、無 runtime 強制),不支援 `defaultValue` uncontrolled fallback。
+多選結果採 controlled-only。搜尋與選值可以同時改變，但各自代表不同的資料。
 
-**為什麼**:
-- 內部狀態複雜(search filter / range / menu open state)跟 `value` 雙向 sync 會產生 race condition
-- 家族共同理由(value 軸)只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」
-- 本 API 目前採 controlled-only；query、value 與 async options 的 ownership 由 consumer 明確持有，避免元件內外同時維護來源不明的選取狀態
+| 資料 | 由誰更新 |
+|---|---|
+| 選取結果 | 外層依 `onChange` 更新 `value` |
+| 搜尋字串 | 元件維護，透過 `onSearchChange` 通知外層 |
+| 遠端選項 | 外層回傳候選清單，不覆寫已選結果 |
 
-**若未來要改 dual-mode**:需引入 `useControllable` helper(`hooks/use-controllable.ts`) + 測試 controlled↔uncontrolled switch 場景,屬 major API 擴充,目前不在 scope。
+家族狀態分工與擴充條件見 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」。
 
 ### Open-pair rationale:defaultOpen + onOpenChange,無 controlled open(2026-06-12 deep-audit R2 補)
 
-value 軸 controlled-only;open 軸方向相反 — **uncontrolled-only**:`defaultOpen`(初始開)+ `onOpenChange`(通知 callback),無 controlled `open` prop。
+初始展開、關閉通知依上述家族規則。由控件協調開關，才能一併處理搜尋與鍵盤操作。
 
-**為什麼**:
-- 已知需求只要「初始開 + 知道何時關」:(1) 視覺快照 — Storybook OpenSnapshot / visual-audit(M15)`defaultOpen` 一行達成;(2) DataTable cell-as-input(`DataTable/cell-registry.tsx`)— `defaultOpen` 1-step 開選單,`onOpenChange(false)` → cell exit edit mode
-- open 綁內部行為:關閉自動清 search(`../SelectMenu/select-menu.tsx`「浮層關閉 → 清空搜尋關鍵字」,經 `onSearchChange('')` 叫本元件清;`searchIn='trigger'` 另在清單裡每選 / 取消一項時清,規則 `../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」)/ Enter / Space / ArrowDown opener + Esc dismiss / trigger 內 inline input click 開啟、關著時在裡面打字也開啟。controlled `open` 要 consumer 忠實 echo 每一條內部 intent,漏接任一 → 卡開 / 卡關 / search 殘留
-- 世界級對照與家族共同理由(open 軸)只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」
+- 觸發欄位可用 Enter、Space、ArrowDown 開啟。欄位內搜尋也能點擊或直接輸入來開啟。標籤移除鈕等子按鈕的 Enter 和 Space 只啟動該按鈕。
+- Esc 關閉選單，已由上層浮層處理的按鍵除外。
+- 關閉時由 SelectMenu 透過 `onSearchChange('')` 清空搜尋。`searchIn='trigger'` 時每次選取或取消也會清空。
 
-**若未來要開 controlled open**:同 value 軸引入 `useControllable` helper(`hooks/use-controllable.ts`) + 測 controlled↔uncontrolled switch,屬 major API 擴充,目前不在 scope。
+清空與保留的判準見 `../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」。
 
 ---
 

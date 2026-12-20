@@ -549,6 +549,11 @@ const describeUnit = (unit) => {
   return [where, unit.reason].filter(Boolean).join(':')
 }
 
+// 一次指令是一份派工資料。每項仍印原話、證據與逐句表，共同目標只在整份最後印一次。
+function renderBriefBatch(items, goals) {
+  return items.map((item, index) => renderBrief(item, { goals: index === items.length - 1 ? goals : null })).join('\n')
+}
+
 /**
  * --brief:派工 / 核對用的規格基準(markdown)。user 類 = 原話逐字 + 逐句覆蓋表(核對者把判定欄填上,就是核對報告的第一張表);
  * engineering / consumer-report = 該項全文(source 原話 / title / suggestion / evidence / parts 逐字),派工單只引編號 + 這份,不另寫摘要。
@@ -1882,6 +1887,9 @@ function selftest(root = ROOT) {
     const engBrief = renderBrief(eng({ source: [{ date: '2026-12-15', quote: '工程項帶的一句原話', ref: 'selftest' }] }), { goals })
     expect('對照:工程項帶 source → --brief 逐字印出原話、也印目標原話', engBrief.includes(`source[0](2026-12-15,selftest)【${SOURCE_PROVENANCE_LABEL.unanchored}】:「工程項帶的一句原話」`) && engBrief.includes(`「${said}」`) ? [] : ['--brief 漏印原話或目標'], false)
     expect('對照:user 類 --brief 也印目標原話', renderBrief(holder, { goals }).includes('### 所有任務共同的目標原話') ? [] : ['user 類漏印目標'], false)
+    const pair = [eng({}), holder]
+    expect('對照:多項保留各項全文，共同目標只印一次', renderBriefBatch(pair, goals) === [renderBrief(pair[0]), renderBrief(holder, { goals })].join('\n') ? [] : ['有遺漏或重複'], false)
+    expect('對照:單項與缺目標時維持原輸出', renderBriefBatch([holder], goals) === renderBrief(holder, { goals }) && renderBriefBatch(pair, null) === pair.map(item => renderBrief(item)).join('\n') ? [] : ['單項或缺目標的內容改變'], false)
     // brief 教的欄位名 = 交件草稿 schema 的欄位(0.1.0-beta.167 規格核對 M4:曾教 how / notApplicable,schema 收的是 goal / verdict / ref / item)
     const alignmentFields = (() => { try { return Object.keys(readJson(root, 'scripts/schemas/shared-drafts.schema.json').properties.goalAlignment.items.properties) } catch { return [] } })()
     const briefText = renderBrief(holder, { goals })
@@ -2044,12 +2052,14 @@ if (isMain) {
       }
       const ids = process.argv.slice(3).filter(arg => /^BL-\d{3}$/.test(arg))
       if (!ids.length) throw new Error(`${mode} 要給至少一個 BL 編號`)
-      for (const id of ids) {
+      const selected = ids.map(id => {
         const item = doc.items.find(entry => entry.id === id)
         if (!item) throw new Error(`${id} 不在 ${ITEMS_PATH}`)
         if (mode === '--scaffold' && !(item.source || []).length) throw new Error(`${id} 沒有 user 原話(source),沒有逐句覆蓋表可列(--brief 可以印它的全文)`)
-        console.log(mode === '--scaffold' ? JSON.stringify(scaffoldCoverage(item), null, 2) : renderBrief(item, { goals }))
-      }
+        return item
+      })
+      if (mode === '--brief') console.log(renderBriefBatch(selected, goals))
+      else for (const item of selected) console.log(JSON.stringify(scaffoldCoverage(item), null, 2))
     } else if (mode === '--decisions') {
       const doc = readJson(root, ITEMS_PATH)
       const errors = validateBacklog(doc, readJson(root, SCHEMA_PATH))

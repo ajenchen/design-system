@@ -1,7 +1,31 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「| 只供截圖、量測或自動測試 | 標為測試專用，保留直接網址。 |」 sha:98de739f1fe9
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「檢閱器的值須與所選條件及實際顯示的部位一致。」 sha:fa386ca790bf
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「改名、調整程式排版或改寫文件介紹，不能讓同一示範算兩次。」 sha:fa386ca790bf
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「同頁公開範例應有不同名稱與內容。」 sha:98de739f1fe9
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「至少一例，不指定 `Default`。」 sha:056ed8b2f4ab
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「總覽必備，其餘依適用性逐章檢閱。」 sha:056ed8b2f4ab
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「一則完整的 `UsageGuidance` 即可。既有分篇須回答至少兩種不同的判斷問題。」 sha:056ed8b2f4ab
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story 「初始狀態由範例明確傳入。」 sha:c0754e7953a1
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「若父層已透過原生選單處理，`role="option"` 不重複綁定。」 sha:21521f44b080
+// @implements-reviewed 2026-12-20: 「鍵盤事件由實際負責導覽的元件處理。」靜態檢查只判定明確的原生 select 祖先，獨立 listbox 的鍵盤處理依互動路徑審查。
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「| 公開元件與內部零件 | `Design System/{Components 或 Internal}/{Name}/{展示、設計規格或設計原則}` |」 sha:a5be2a4f78e9
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「| 設計代碼與模式 | `Design System/{Tokens、Patterns 或 Internal Patterns}/{Name}` |」 sha:a5be2a4f78e9
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「元件用 PascalCase，子頁不重複元件名。」 sha:a5be2a4f78e9
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「模式的英文單字以空格分開，如 `Action Bar`。」 sha:a5be2a4f78e9
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「設計代碼沿用資料夾的構詞，如 `LayoutSpace`。」 sha:a5be2a4f78e9
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「保留英文 PascalCase 匯出名稱」 sha:a5be2a4f78e9
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「在單一測試範例標 `tags: ['test-only']`。」 sha:a5be2a4f78e9
+// @implements-reviewed 2026-12-20: 「| 來源 | `title` |」是欄名。「公開與內部的界線見 `ui-development.md`。」列的是分類依據，檢查核對格式，是否應公開由對外 API 規則決定。
+// @implements-reviewed 2026-12-20: 「`name` 用簡短的繁體中文寫出任務或章名，不加序號。」「必要的專有名詞可保留原文。」既有檢查核對名稱缺漏、重複及序號，作者仍需判斷是否清楚表達任務與專有名詞是否必要。
+// @implements-reviewed 2026-12-20: 「說明只補畫面看不出的原因、操作或限制。」需比對畫面與導讀判讀重複資訊，句數檢查不代替此判斷。
+// @implements-reviewed 2026-12-20: 「測試範例的可見性」「Technical probe visibility」標明下列檢查主題。
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「版本跟隨根目錄 `package.json` 的 `storybook`，相關套件統一精確版號。」 sha:5f08a2cc1ce9
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「主設定與附加套件預設檔使用 ESM，初值用 `initialGlobals`，收尾用 `afterEach`。」 sha:5f08a2cc1ce9
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「型別從 `@storybook/react-vite` 匯入。」 sha:5f08a2cc1ce9
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「測試工具在檔頭從 `storybook/test` 靜態匯入，動態匯入可能讓 `play` 失敗。」 sha:5f08a2cc1ce9
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「每個 `title` 只屬於一個檔案。」 sha:a5be2a4f78e9
+// @implements-reviewed 2026-12-20: 「每個 `title` 只屬於一個檔案。」由 filesByTitle 核對。「至少一例，不指定 `Default`。」沿用 readerExports，並核對總覽和分篇面向。名稱與匯出結構不足以證實讀者理解，仍由範例檢閱判斷。
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「除設計規格頁外，啟用 `autodocs` 的頁面須在 `parameters.docs.description.component` 用一至三句說明用途與選用條件。」 sha:a5be2a4f78e9
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「公開範例不可用 `!dev` 或 `test-only` 隱藏。」 sha:a5be2a4f78e9
 // @implements-reviewed 2026-12-08: Title 命名段加了共用層一列「`Packages/{name}/{Page Purpose}`」與它的出處句(BL-153 r4);本檔實作的是同段 Autodocs 導讀與 test-only 兩句,不讀 story title 的命名空間,判定不用改
@@ -45,7 +69,7 @@
 //
 // Usage from Stop hook: `node scripts/gates/static/audit-content-quality.mjs --check` (silent if OK, warn if drift).
 
-import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
+import { globSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import ts from 'typescript';
 
@@ -271,6 +295,8 @@ function* walkTsx(dir) {
   }
 }
 
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group D — Story layer (designer-facing, P1 priority) 「核對章節、顯示名、略過理由」 sha:936ea98426d1
+// @implements-reviewed 2026-12-20: 「核對章節、顯示名、略過理由」由 anatomyCanonicalDisplayNames、逐章理由與公開匯出判定，檢閱器與畫面是否一致仍需實測。
 const anatomyCanonicalDisplayNames = Object.freeze({
   Overview: '元件總覽',
   Inspector: '元件檢閱器',
@@ -519,6 +545,7 @@ const violations = {
   abstractName: [],         // story name 抽象代號(無描述性)
   literalMarkdownEmphasis: [], // JSX canvas 會原樣顯示 **星號**,不是 Markdown renderer
   literalMarkdownCode: [],  // 教學頁 JSX canvas 會原樣顯示 `反引號`(2026-10-20 T12)
+  storyContract: [],
   storyVisibility: [],     // technical probes 必保留 index/test 但退出 sidebar + Autodocs
   copyToastSuccess: [],    // 複製到剪貼簿的 Toast 用了 success(Detects 7,2026-11-26)
   retiredDensityWording: [], // 「一般密度 / 大密度」舊用字(Detects 8,2026-12-11 BL-165)
@@ -547,11 +574,13 @@ function checkStoryVisibility(file, meta, exportedStories) {
 // probe 元件要搬出 story 檔時,搬到非 story 的 `_*.tsx`(AppShell/_demo-helpers.tsx 慣例),story 匯出留在原檔。
 const filesByTitle = new Map(); // title → file[]
 /** CSF 預設匯出(meta)的 title —— 讀語法樹,不靠排版(`export default meta` 或 `export default { … }`) */
-function csfMeta(sourceFile) {
+function defaultObject(sourceFile) {
   let metaNode = null;
   for (const statement of sourceFile.statements) {
-    if (!ts.isExportAssignment(statement) || statement.isExportEquals) continue;
-    const expr = unwrapExpression(statement.expression);
+    const alias = ts.isExportDeclaration(statement) && !statement.moduleSpecifier && statement.exportClause
+      && ts.isNamedExports(statement.exportClause) && statement.exportClause.elements.find(e => e.name.text === 'default');
+    const expr = alias ? alias.propertyName ?? alias.name
+      : ts.isExportAssignment(statement) && !statement.isExportEquals ? unwrapExpression(statement.expression) : null;
     if (expr && ts.isObjectLiteralExpression(expr)) metaNode = expr;
     else if (expr && ts.isIdentifier(expr)) {
       for (const st of sourceFile.statements) {
@@ -563,6 +592,10 @@ function csfMeta(sourceFile) {
       }
     }
   }
+  return metaNode;
+}
+function csfMeta(sourceFile) {
+  const metaNode = defaultObject(sourceFile);
   const field = (...keys) => keys.reduce((node, key) =>
     node && ts.isObjectLiteralExpression(node) ? unwrapExpression(objectProperty(node, key)) : undefined, metaNode);
   const text = node => node && ts.isStringLiteralLike(node) ? node.text : undefined;
@@ -574,6 +607,126 @@ function csfMeta(sourceFile) {
   };
 }
 
+// Use the CSF tree already parsed for visibility. Data titles, comments and strings are not imports or page titles.
+function checkStoryContract(file, source, meta, names, hasDefault) {
+  const fail = issue => violations.storyContract.push({ file, issue });
+  const [group, ...path] = file.slice(STORIES_DIR.length + 1).split('/');
+  const tokenNames = [path[0], path.at(-2)].filter(Boolean).map(dir => dir[0].toUpperCase() + dir.slice(1));
+  if (hasDefault) {
+    const [root, kind, label, layer, ...extra] = (meta.title ?? '').split('/');
+    const page = file.endsWith('.anatomy.stories.tsx') ? '設計規格' : file.endsWith('.principles.stories.tsx') ? '設計原則' : '展示';
+    const valid = group === 'components'
+      ? ['Components', 'Internal'].includes(kind) && /^[A-Z][A-Za-z0-9]*$/.test(label ?? '') && layer === page
+      : group === 'tokens'
+        ? kind === 'Tokens' && tokenNames.includes(label) && layer === undefined
+        : group === 'patterns' && ['Patterns', 'Internal Patterns'].includes(kind) && layer === undefined
+          && /^[A-Z][A-Za-z0-9]*(?: [A-Za-z0-9]+)*$/.test(label ?? '') && !/[a-z][A-Z]/.test(label);
+    if (root !== 'Design System' || extra.length || !valid) fail('Story title 與來源或子頁不符：' + meta.title);
+  }
+  for (const name of names) {
+    if (!/^[A-Z][a-zA-Z0-9]*$/.test(name)) fail('Story 匯出須用 PascalCase：' + name);
+  }
+  // Bind only files that need lexical identity. Resolve local aliases and shadowing without loading dependencies.
+  let checker;
+  function declaration(node) {
+    if (!checker) {
+      const opts = { noLib: true, noResolve: true, jsx: ts.JsxEmit.Preserve };
+      const host = { ...ts.createCompilerHost(opts), getSourceFile: f => f === file ? source : undefined,
+        fileExists: f => f === file, readFile: () => undefined, directoryExists: () => false };
+      checker = ts.createProgram([file], opts, host).getTypeChecker();
+    }
+    return checker.getSymbolAtLocation(node)?.declarations?.[0];
+  }
+  function staticValue(node, seen = new Set()) {
+    const n = unwrapExpression(node && ts.isJsxExpression(node) ? node.expression : node);
+    if (!n || !ts.isIdentifier(n)) return n;
+    const d = declaration(n);
+    if (!d || !ts.isVariableDeclaration(d) || !(d.parent.flags & ts.NodeFlags.Const) || seen.has(d)) return n;
+    seen.add(d);
+    return staticValue(d.initializer, seen);
+  }
+  const stringValue = node => {
+    const n = staticValue(node);
+    return n && ts.isStringLiteralLike(n) ? n.text : null;
+  };
+  const docks = new Set();
+  for (const s of source.statements) {
+    if (!ts.isImportDeclaration(s) || !/(?:^@qijenchen\/design-system$|^@\/design-system$|\/agent-panel-fab(?:\.tsx?)?$)/.test(s.moduleSpecifier.text)) continue;
+    const bindings = s.importClause?.namedBindings;
+    if (!bindings) continue;
+    if (ts.isNamespaceImport(bindings)) docks.add(bindings);
+    else for (const e of bindings.elements) if ((e.propertyName ?? e.name).text === 'AgentPanelDock') docks.add(e);
+  }
+  function isDock(tag) {
+    if (!docks.size) return false;
+    tag = staticValue(tag);
+    if (!tag) return false;
+    const member = ts.isPropertyAccessExpression(tag);
+    if (member && tag.name.text !== 'AgentPanelDock') return false;
+    const binding = declaration(member ? tag.expression : tag);
+    return docks.has(binding) && member === ts.isNamespaceImport(binding);
+  }
+  function visit(node) {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const attr = name => node.attributes.properties.find(a => ts.isJsxAttribute(a) && a.name.getText(source) === name);
+      if (isDock(node.tagName) && !attr('open') && !attr('defaultOpen') && !node.attributes.properties.some(a => {
+        if (!ts.isJsxSpreadAttribute(a)) return false;
+        const props = staticValue(a.expression);
+        return !props || !ts.isObjectLiteralExpression(props) || props.properties.some(p =>
+          ts.isSpreadAssignment(p) || !propertyName(p) || ['open', 'defaultOpen'].includes(propertyName(p)));
+      })) {
+        fail('AgentPanelDock 須明確傳入 open 或 defaultOpen');
+      }
+      if (stringValue(attr('role')?.initializer) === 'option' && (attr('onKeyDown') || attr('onKeyUp'))) {
+        for (let p = node.parent; p; p = p.parent) {
+          if (ts.isJsxElement(p) && p.openingElement.tagName.getText(source) === 'select') {
+            fail('原生選單內的 option 不應重複綁定鍵盤事件');
+            break;
+          }
+        }
+      }
+    }
+    if (ts.isImportDeclaration(node)) {
+      const from = node.moduleSpecifier.text;
+      const names = node.importClause?.namedBindings;
+      if (from === '@storybook/test' || from === '@storybook/testing-library') fail('測試工具須從 storybook/test 靜態匯入');
+      if (from.startsWith('@storybook/') && from !== '@storybook/react-vite' && names && ts.isNamedImports(names)
+          && names.elements.some(e => ['Meta', 'StoryObj', 'StoryFn'].includes((e.propertyName ?? e.name).text))) {
+        fail('Story 型別須從 @storybook/react-vite 匯入');
+      }
+    }
+    if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword
+        || (ts.isIdentifier(node.expression) && node.expression.text === 'require' && !declaration(node.expression)))
+        && ['storybook/test', '@storybook/test', '@storybook/testing-library'].includes(stringValue(node.arguments[0]))) {
+      fail('測試工具須從 storybook/test 靜態匯入');
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+}
+
+function checkStorybookConfig(preview) {
+  const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
+  const owner = 'packages/storybook-config/preview.tsx';
+  const config = defaultObject(ts.createSourceFile(owner, preview, ts.ScriptTarget.Latest, true));
+  for (const key of ['initialGlobals', 'afterEach']) {
+    if (!config || !config.properties.some(p => propertyName(p) === key)) violations.storyContract.push({ file: owner, issue: '共用預覽缺少 ' + key });
+  }
+  const deps = { ...manifest.dependencies, ...manifest.devDependencies };
+  const fail = (file, issue) => violations.storyContract.push({ file, issue });
+  if (!/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(deps.storybook ?? '')) fail('package.json', 'storybook 須指定精確版號');
+  for (const [name, version] of Object.entries(deps)) {
+    if (name.startsWith('@storybook/') && version !== deps.storybook) fail('package.json', name + ' 應與 storybook 版號一致');
+  }
+  for (const file of ['.storybook/main.ts', 'packages/storybook-config/addons-preset.ts', ...globSync('packages/storybook-config/addons/*/preset.ts')]) {
+    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    const esm = source.statements.some(s => ts.isExportDeclaration(s) || (ts.isExportAssignment(s) && !s.isExportEquals)
+      || s.modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword));
+    if (!esm) fail(file, 'Storybook 設定須使用 ESM 匯出');
+  }
+}
+
+
 for (const file of walk(STORIES_DIR)) {
   const isAnatomy = file.endsWith('.anatomy.stories.tsx');
   const isPrinciples = file.endsWith('.principles.stories.tsx');
@@ -582,13 +735,21 @@ for (const file of walk(STORIES_DIR)) {
   const sourceFile = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const exportedStories = exportedStoryDefinitions(sourceFile);
   const meta = csfMeta(sourceFile);
-  if (meta.filtersExports) {
+  const hasDefault = sourceFile.statements.some(s => ts.isExportAssignment(s)
+    || (ts.isExportDeclaration(s) && s.exportClause && ts.isNamedExports(s.exportClause)
+      && s.exportClause.elements.some(e => e.name.text === 'default')));
+  let names = exportedStories.keys();
+  if (meta.filtersExports || (hasDefault && (!meta.title || sourceFile.statements.some(s =>
+    ts.isExportDeclaration(s) || (ts.isFunctionDeclaration(s) && s.modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)))))) {
     // 匯出的範例資料也可能有 name 欄位。由 Storybook 決定哪些匯出會出現在清單。
     const { loadCsf } = await import('storybook/internal/csf-tools');
     const csf = loadCsf(content, { fileName: file, makeTitle: title => title }).parse();
+    meta.title ??= csf.meta.title;
     const included = new Set(csf.indexInputs.map(story => story.exportName));
+    names = included;
     for (const name of exportedStories.keys()) if (!included.has(name)) exportedStories.delete(name);
   }
+  checkStoryContract(file, sourceFile, meta, names, hasDefault);
   checkStoryVisibility(file, meta, exportedStories);
   const readerStories = new Map([...exportedStories].filter(([name, story]) =>
     /^[A-Z]/.test(name) && !story.tags.includes('test-only')
@@ -909,6 +1070,7 @@ for (const file of walk('apps/template/src')) {
 }
 
 const sharedPreview = readFileSync('packages/storybook-config/preview.tsx', 'utf-8');
+checkStorybookConfig(sharedPreview);
 if (!/stories:\s*\{[\s\S]*filter:[\s\S]*!story\.tags\?\.includes\('test-only'\)/.test(sharedPreview)) {
   violations.storyVisibility.push({
     file: 'packages/storybook-config/preview.tsx',
@@ -1035,6 +1197,7 @@ if (violations.literalMarkdownCode.length > 0) {
   }
 }
 
+for (const { file, issue } of violations.storyContract) console.log('  • ' + file + ': ' + issue);
 if (violations.storyVisibility.length > 0) {
   console.log(`\n[P0] Storybook technical-probe visibility drift: ${violations.storyVisibility.length}`);
   violations.storyVisibility.slice(0, 10).forEach(v => console.log(`  • ${v.file}: ${v.issue}`));

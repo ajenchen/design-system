@@ -21,7 +21,7 @@
 //     (origin/main..HEAD、trackFrom 之後、第二個 parent 不在 origin/main 上)每一個合回 merge commit 恰好落在一筆的 covers 裡、
 //     每一筆至少涵蓋一個、同一個 merge commit 不記兩次;分支上有合回時這一版至少一筆。趨勢一筆算一點 = 一個合回點。
 // (3) 兩者何時分開:(a) 兩個合回點只記成一筆(推兩次、讀兩次 CI、只記最後一次)—— git 看不出推過幾次,讀者抓不到;
-//     (b) 合回不用 merge commit(cherry-pick / rebase / fast-forward)—— 分支上沒有東西可對,讀者看不到那個合回點;
+//     (b) 非 merge 合回且沒寫 Merge-Package 尾行 —— 分支上沒有東西可對,讀者看不到那個合回點;
 //     (c) head 記了但沒推、CI 沒讀它 —— 讀者不讀 GitHub,ci.runId 只驗是數字。三種都要協調者照 work-process 記才成立。
 //     缺紀錄的發現鍵帶讀數(最新一個沒被涵蓋的 merge commit / 這一版版號 / 讀不到時帶 HEAD):點名一次之後再缺,讀數就變、再停一次。
 //
@@ -309,7 +309,7 @@ export const FROZEN_LIST_EXEMPT = { [GOAL_COVERAGE_FILE]: ['goals'] }
  * 發現:最新一個合回點有包超預算 → over-budget;有包預算或花費讀不到 → unmeasured;各合回點必修數合計最近 3 點連續上升
  * → required-fixes-rising;CI 第一次讀回連續 DEFENSE_ESCALATE_NON_GREEN_STREAK 次沒綠 → ci-first-red(與排程升級同一個「連續 2 次」,
  * 出處 rule-placement.md T3;「3 點 = 連續上升兩次」是同一個 2 的 AI 換算)。分支上有合回而 0 筆 = 量不到;分支上沒有合回 = 沒有要記的(不拆包的版)。
- * 一筆 = 一個合回點(檔頭「合回點紀錄的 M37 三問」);branchMerges = branchMergeCommits 的結果(讀不到 = null);head = HEAD 的 sha。
+ * 一筆 = 一個合回點(檔頭「合回點紀錄的 M37 三問」);branchMerges = branchIntegrations 的結果(讀不到 = null);head = HEAD 的 sha。
  * 缺紀錄時回 reading(鍵 defense-health/unmeasured/merge-points/<reading> 的讀數):最新一個沒被涵蓋的 merge commit、這一版版號、
  * 讀不到時帶 HEAD —— 點名一次之後再缺,讀數就變、再停一次(2026-12-07 再驗 B:不帶讀數的鍵點一次就永遠不停)。
  */
@@ -341,12 +341,14 @@ export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREE
   // 「這一版至少一筆」只在分支上有合回 merge commit 時才要求(2026-12-07 再驗 2 B)。M37 三問:
   // (1) 要保證的性質:這一版的每個合回點都有一筆;(2) 拿來判的值:分支上有合回 merge commit 時,這一版至少一筆;
   // (3) 何時分開:不拆包的版本來就沒有合回點(work-process.md「適用」),寫入者也記不進去(covers 空不寫)—— 若照樣要求一筆,
-  // 這一版會永遠停在這一格;反過來,合回不用 merge commit 的那種(檔頭 (3)(b))在 0 個 merge commit 時就少了這一道後備,讀者抓不到。
+  // 這一版會永遠停在這一格;反過來,合回不用 merge commit 又沒有尾行的那種(檔頭 (3)(b))在 0 個 merge commit 時就少了這一道後備,讀者抓不到。
   // 0 筆的 ledger 同理:分支上沒有合回 = 沒有要記的,不算缺;有合回而沒記,由上面「不在任何一筆的涵蓋範圍」指名。
   const hasMerges = Array.isArray(branchMerges) && branchMerges.length > 0
   if (hasMerges && version && !ledger.merges.some((merge) => merge?.version === version)) { gaps.push(`這一版 ${version} 沒有任何合回點紀錄`); readings.push(`version-${version}`) }
   if (!ledger.merges.length && gaps.length) gaps.unshift(`${MERGE_POINT_LEDGER} 0 筆`)
-  if (gaps.length) return { ok: false, reason: `${gaps.join(';')}(work-process.md「合回點」:每個合回點記一次)`, reading: readings.join('+'), findings: [], trend: [] }
+  // 漏記仍是缺測，但不能讓已有的讀數、預算與重跑次數在 release:status 消失。
+  const partial = gaps.length ? { ok: false, reason: `${gaps.join(';')}(work-process.md「合回點」:每個合回點記一次)`, reading: readings.join('+') } : null
+  if (partial && (!ledger.merges.length || ledger.merges.some((merge) => !merge || !Array.isArray(merge.packages)))) return { ...partial, findings: [], trend: [] }
   if (!ledger.merges.length) return { ok: true, findings: [], trend: [] }
   const sumOf = (merge, pick) => { const values = (merge.packages || []).map(pick); return values.every(Number.isFinite) ? values.reduce((a, b) => a + b, 0) : null }
   const trend = ledger.merges.map((merge) => ({
@@ -354,6 +356,7 @@ export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREE
     fresh: sumOf(merge, (pkg) => (pkg.tokens ? pkg.tokens.input + pkg.tokens.output + pkg.tokens.cacheWrite : NaN)),
     total: sumOf(merge, (pkg) => (pkg.tokens ? pkg.tokens.input + pkg.tokens.output + pkg.tokens.cacheRead + pkg.tokens.cacheWrite : NaN)),
     requiredFixes: sumOf(merge, (pkg) => (Number.isInteger(pkg.requiredFixes) ? pkg.requiredFixes : NaN)),
+    ciRoundsState: merge.ci?.roundsRead?.state ?? null, ciGreen: merge.ci?.roundsRead?.green ?? null,
     ciFirst: merge.ci?.firstReadback ?? null, runId: merge.ci?.runId ?? null, ciRounds: Number.isInteger(merge.ci?.rounds) ? merge.ci.rounds : null,
     // 0.1.0-beta.167(S5):合回後那一輪 CI 的機器分鐘與兩邊都跑的 job 的差(agent-token-readback readMergePointCiCost;舊紀錄沒有 = null)
     ciMachine: Number.isFinite(merge.ciCost?.after?.machineMinutes) ? merge.ciCost.after.machineMinutes : null,
@@ -380,7 +383,8 @@ export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREE
   //(defense-health/check-placement/unmeasured;只看秒數的步驟那段時間留本機,規格核對必修 5);從判不了變判得了的那一點是初次量測,只印不列
   const placement = placementFindings(ledger.merges)
   findings.push(...placement.findings)
-  return { ok: true, findings, trend: trend.slice(-5), placement: { latest: placement.latest, changes: placement.changes, firstMeasured: placement.firstMeasured, ciReadable: placement.now.ciReadable, threshold: placement.now.threshold?.seconds ?? null, local: placement.now.local.size, blind: placement.now.blind.map((code) => PLACEMENT_BLIND[code]?.label ?? code) } }
+  // 缺口之間不一定連續，候選趨勢僅供診斷，不當成已連續超標而另外阻擋。
+  return { ...(partial ? { ...partial, partialFindings: findings, findings: [] } : { ok: true, findings }), trend: trend.slice(-5), placement: { latest: placement.latest, changes: placement.changes, firstMeasured: placement.firstMeasured, ciReadable: placement.now.ciReadable, threshold: placement.now.threshold?.seconds ?? null, local: placement.now.local.size, blind: placement.now.blind.map((code) => PLACEMENT_BLIND[code]?.label ?? code) } }
 }
 
 /**
@@ -929,10 +933,14 @@ export function pooledStopReadings({ versions, stopsOf, judgesOf = () => null, r
  * 一版的技能執行(純函式;BL-706 同族)。每筆合回點的 skills 是 --record 從整個時間窗讀的,同一份紀錄記好幾筆時同一次執行會重複出現 ——
  * 同一支技能、同一個開始時間(at)= 同一次執行,取最後記到的那一筆(它的花費是最新的累計)。
  */
-export function versionSkills(merges) {
+export function uniqueSkillRuns(merges) {
   const runs = new Map()
   for (const merge of merges || []) for (const run of merge?.skills || []) runs.set(`${run?.skill}\u0000${run?.at}`, run)
-  return [...runs.values()].reduce((sum, run) => ({ runs: sum.runs + 1, fresh: sum.fresh + (Number.isFinite(run?.fresh) ? run.fresh : 0) }), { runs: 0, fresh: 0 })
+  return [...runs.values()]
+}
+
+export function versionSkills(merges) {
+  return uniqueSkillRuns(merges).reduce((sum, run) => ({ runs: sum.runs + 1, fresh: sum.fresh + (Number.isFinite(run?.fresh) ? run.fresh : 0) }), { runs: 0, fresh: 0 })
 }
 
 /**
@@ -1568,12 +1576,15 @@ export function formatDefenseHealthLines(health) {
   }
   const merges = health?.mergePoints
   if (!merges?.ok) lines.push(`   ⚠️ 合回點趨勢:量不到(${merges?.reason || '沒有讀回'})`)
-  else {
+  if (merges?.ok || merges?.trend?.length) {
+    const rounds = (p) => p.ciRounds === null ? (p.ciRoundsState === 'pending' ? '(尚未結束)' : '(輪數量不到)')
+      : `(${p.ciRounds} 輪${p.ciRoundsState === 'measured' ? p.ciGreen ? '到綠' : '仍未綠' : '，未核實終態'})`
+    if (!merges.ok) lines.push(`   ⚠️ 僅列已記錄的合回點，區間不完整${merges.partialFindings?.length ? '。觀察到 ' + merges.partialFindings.map((f) => f.key).join('、') : ''}`)
     const fmt = (value) => (Number.isFinite(value) ? value.toLocaleString('en-US') : '量不到')
     lines.push(`   ⓘ 合回點趨勢(${MERGE_POINT_LEDGER},最近 ${merges.trend.length} 個;token = 新處理的 / 四項合計):` +
-      merges.trend.map((point) => `${point.id} ${fmt(point.fresh)} / ${fmt(point.total)}、產品類 ${point.productShare === null ? '量不到' : `${point.productShare}%`}、必修 ${fmt(point.requiredFixes)}、CI 首讀 ${point.ciFirst ?? '量不到'}${point.ciRounds === null ? '' : `(到綠 ${point.ciRounds} 輪)`}${point.ciMachine === null ? '' : `、CI 機器 ${point.ciMachine} 分${point.ciSameJobsDelta === null ? '' : `(同 job 比合回前 ${point.ciSameJobsDelta >= 0 ? '+' : ''}${point.ciSameJobsDelta})`}`}`).join(' → '))
+      merges.trend.map((point) => `${point.id} ${fmt(point.fresh)} / ${fmt(point.total)}、產品類 ${point.productShare === null ? '量不到' : `${point.productShare}%`}、必修 ${fmt(point.requiredFixes)}、CI 首讀 ${point.ciFirst ?? '量不到'}${rounds(point)}${point.ciMachine === null ? '' : `、CI 機器 ${point.ciMachine} 分${point.ciSameJobsDelta === null ? '' : `(同 job 比合回前 ${point.ciSameJobsDelta >= 0 ? '+' : ''}${point.ciSameJobsDelta})`}`}`).join(' → '))
   }
-  const place = merges?.ok ? merges.placement : null
+  const place = merges?.placement
   if (place) {
     lines.push(`   ${place.changes.length || place.blind?.length ? '🔴' : 'ⓘ'} 本機 / GitHub 分工(lib/check-placement.mjs):${place.ciReadable ? `門檻 ${place.threshold ?? '量不到'} 秒、有本機實測的 ${place.local} 步` : '帳本沒有可讀回的 CI → 全部本機'}` +
       (place.blind?.length ? `;秒數判不了(${place.blind.join('、')})→ 只看秒數的步驟留本機、列一項量不到` : '') +
@@ -1908,7 +1919,7 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   }
   health.alignment = alignmentReadings({ ledger, version, backlogItems })
   const headSha = git(['rev-parse', 'HEAD'])
-  health.mergePoints = classifyMergePoints(ledger, { version, branchMerges: branchMergeCommits(git, ledger?.trackFrom ?? null), head: headSha?.ok ? headSha.stdout.trim() || null : null })
+  health.mergePoints = classifyMergePoints(ledger, { version, branchMerges: branchIntegrations(git, ledger?.trackFrom ?? null), head: headSha?.ok ? headSha.stdout.trim() || null : null })
   if (ciHeadroom !== undefined) health.ciHeadroom = ciHeadroom
   let debtBaseline = null
   try { debtBaseline = readImplementsDebt() } catch { debtBaseline = null }
@@ -1960,18 +1971,68 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
  * 讀者用 tip = HEAD;寫入者(agent-token-readback.mjs --record)用 tip = 這個合回點推到 PR 的 head,再交給 mergePointCovers。
  */
 export function branchMergeCommits(git, trackFrom = null, tip = 'HEAD') {
-  const list = git(['rev-list', '--merges', '--reverse', '--parents', `origin/main..${tip}`])
+  return branchCommitRows(git, trackFrom, tip, [])
+}
+
+function branchCommitRows(git, trackFrom, tip, trailers) {
+  // 範圍內的 commit 一次讀完。第二個 parent 一定可由 tip 到達，故其不在範圍內恰好表示已在 main。
+  // trackFrom 另算，不能先排除舊 commit，否則舊包合回時會誤判已在 main。
+  const list = git(['rev-list', '--reverse', '--no-commit-header', '--format=%H%x00%P%x00%s', `origin/main..${tip}`])
   if (!list?.ok) return null
-  const merges = []
-  for (const line of list.stdout.split('\n').filter(Boolean)) {
-    const [sha, , second] = line.trim().split(/\s+/)
-    if (!second) continue
-    if (git(['merge-base', '--is-ancestor', second, 'origin/main'])?.ok) continue
-    if (trackFrom && git(['merge-base', '--is-ancestor', sha, trackFrom])?.ok) continue
-    const subject = git(['log', '-1', '--format=%s', sha])
-    merges.push({ sha, subject: subject?.ok ? subject.stdout.trim() : '' })
+  const rows = list.stdout.split('\n').filter(Boolean).map((line) => line.split('\x00'))
+  if (rows.some(([sha, parents, subject]) => !/^[0-9a-f]{40}$/.test(sha) || parents === undefined || subject === undefined)) return null
+  const branch = new Set(rows.map(([sha]) => sha))
+  let tracked = null
+  if (trackFrom) {
+    const active = git(['rev-list', '--merges', `origin/main..${tip}`, `^${trackFrom}`])
+    if (!active?.ok) return null
+    tracked = new Set(active.stdout.split('\n'))
   }
-  return merges
+  // 依 git 原順序插入非 merge 的合回，確保缺測鍵永遠取最後一個漏記的 commit。
+  const bySha = new Map(trailers.map((row) => [row.sha, row]))
+  if (trailers.some(({ sha }) => !branch.has(sha))) return null
+  const out = []
+  for (const [sha, parents, subject] of rows) {
+    if (bySha.has(sha)) out.push(bySha.get(sha))
+    else if ((!tracked || tracked.has(sha)) && branch.has(parents.split(' ')[1])) out.push({ sha, subject: subject.trim() })
+  }
+  return out
+}
+
+/**
+ * 不經 merge commit 的合回(直接帶入、套補丁、cherry-pick;G-31)在 commit 訊息裡獨立一行 `Merge-Package: <包名>`
+ *(寫法同 Similar-Bugs-Scan:行首、冒號後接包名;一個 commit 合回幾包就寫幾行)。純函式:訊息 → 包名陣列(去重、照出現順序);
+ * 包名形狀同 --packages(英數開頭、只含英數 . _ -),不合的那一行不算。
+ */
+export const MERGE_PACKAGE_TRAILER = 'Merge-Package'
+const MERGE_PACKAGE_LINE_RE = new RegExp(String.raw`^${MERGE_PACKAGE_TRAILER}:[ \t]*([A-Za-z0-9][\w.-]*)[ \t]*$`, 'gm')
+export function packageTrailersOf(message) {
+  return [...new Set([...String(message ?? '').matchAll(MERGE_PACKAGE_LINE_RE)].map((match) => match[1]))]
+}
+
+/**
+ * 這條分支上帶包名尾行的合回 commit(origin/main..<tip> 第一父鏈上的非 merge commit、訊息有 `Merge-Package:` 行的;由舊到新)。
+ * 只看第一父鏈:包分支自己的 commit 經 merge commit 合回時已由那個 merge commit 涵蓋(branchMergeCommits),不重算。
+ * trackFrom 和它之前的不算(同 branchMergeCommits)。git 失敗 = null(量不到)。回 [{ sha, subject, packages }]。
+ */
+export function packageTrailerCommits(git, trackFrom = null, tip = 'HEAD') {
+  const range = [`origin/main..${tip}`, ...(trackFrom ? [`^${trackFrom}`] : [])]
+  const log = git(['log', '--no-merges', '--first-parent', '--reverse', '--format=%H%x00%s%x00%B%x1e', ...range])
+  if (!log?.ok) return null
+  const out = []
+  for (const record of log.stdout.split('\x1e')) {
+    const [sha, subject, body] = record.replace(/^\n+/, '').split('\x00')
+    if (!/^[0-9a-f]{40}$/.test(sha ?? '')) continue
+    const packages = packageTrailersOf(body)
+    if (packages.length) out.push({ sha, subject: subject ?? '', packages })
+  }
+  return out
+}
+
+// 與 --record 共用兩種合回來源，任一讀不到都不得當成沒合回。
+export function branchIntegrations(git, trackFrom = null, tip = 'HEAD') {
+  const trailers = packageTrailerCommits(git, trackFrom, tip)
+  return trailers && branchCommitRows(git, trackFrom, tip, trailers)
 }
 
 /**

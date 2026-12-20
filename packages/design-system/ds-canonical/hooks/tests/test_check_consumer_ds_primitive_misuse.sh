@@ -885,6 +885,35 @@ run_hook "$PROD_CSS" '.scroll-hover { font-size: 13px; }'
 expect_block "88d. 一般 .css 同一行 font-size: 13px → BLOCK" '硬寫色值/字級/shadow'
 
 echo ""
+# 同一個 r3 Pattern 8，原生色彩只接完整 CSS 的單值宣告。
+run_hook "$PROD_CSS" '.doc { color: #34a; }'
+expect_block "89a. 文字單色 hex" '硬寫色值/字級/shadow'
+run_hook "$PROD_CSS" '.doc { background: rgb(27 34 48 / 72%) }'
+expect_block "89b. 背景 rgb 空白與透明度" '硬寫色值/字級/shadow'
+run_hook "$PROD_CSS" '.doc { border-color: RGBA(1, 2, 3, .5) !important; }'
+expect_block "89c. 框色舊式 rgba 與 important" '硬寫色值/字級/shadow'
+run_hook "$PROD_CSS" '.doc { content: "ok"; BACKGROUND-COLOR:
+  /* accent */ #aBcDeF88 }'
+expect_block "89d. 多行背景色、大小寫與八位 hex" '硬寫色值/字級/shadow'
+run_hook "$PROD_CSS" '.doc { fill: #abc1; }'
+expect_block "89e. fill 四位 hex" '硬寫色值/字級/shadow'
+run_hook "$PROD_CSS" '.doc { stroke: rgb(1,2,3); }'
+expect_block "89f. stroke 三色通道" '硬寫色值/字級/shadow'
+run_hook "$PROD_CSS" '/* .a { color: #fff; } */ .doc { --color: #bbb; --x: rgb(1,2,3); color: var(--ink, #222); background: color-mix(in srgb, #fff 50%, var(--bg)); }'
+expect_silent "89g. 註解、自訂屬性、var 的後備值、混色"
+run_hook "$PROD_CSS" '.emoji { color: rgb(from currentColor r g b / 1); fill: currentColor; stroke: url(#abc); background: rgb(var(--rgb) / .5); }'
+expect_silent "89h. 相對色、參照、變數"
+run_hook "$PROD_CSS" '.demo::after { content: ".doc { color: #00f; }"; background: url("data:image/svg+xml;fill:#abc;"); } @supports (color: #abc) { .x { color: inherit; } }'
+expect_silent "89i. 內容字串、圖片資料與支援度條件"
+run_hook "$PROD_CSS" '@theme { --color-ink: #222; } .doc { color: #111; }'
+expect_silent "89j. 主題入口內的一般規則"
+run_hook "$PROD_CSS" '/* @ds-misuse-allow: external print palette */ .doc { color: #111; }'
+expect_silent "89k. 既有檔案豁免"
+run_hook "$PROD_CSS" '.doc { color: #111; }' Edit
+expect_silent "89l. 獨立片段可能在字串或註解中，留待整檔驗"
+run_hook "$PROD_CSS" '.doc { --theme-map: { color: #abc; }; background: linear-gradient(#fff,#000); color: #12345; }'
+expect_silent "89m. 變數內區塊、複合漸層與非法 hex"
+
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"
 if [ "$FAIL" -gt 0 ]; then

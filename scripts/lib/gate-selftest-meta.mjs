@@ -132,6 +132,13 @@ function failWith(verdictLine, text) {
   console.error(`${verdictLine}\n${text}${text.endsWith('\n') ? '' : '\n'}↑ ${verdictLine}`)
 }
 
+// 手寫反例仍由原測試負責。只把注入前的第一次檢查和 CI 直接入口合併，原樣保留診斷與失敗碼。
+export function runGateBaseline(args) {
+  const run = spawnSync(process.execPath, ['--', ...args], { cwd: new URL('../../', import.meta.url), stdio: 'inherit' })
+  if (run.error) throw run.error
+  if (run.status !== 0) process.exit(run.status ?? 1)
+}
+
 export function runGateSelftestMeta(gate, { baseArgs = [], selftestArgs = ['--selftest'] } = {}) {
   const run = (args) => {
     const r = spawnSync(process.execPath, [gate, ...args], { stdio: 'pipe', encoding: 'utf8' })

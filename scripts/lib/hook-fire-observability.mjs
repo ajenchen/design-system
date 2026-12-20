@@ -121,9 +121,10 @@ export function assessObservation({
 // ── 哪些名字算 hook(2026-11-18)─────────────────────────────────────────────────
 
 /** 從已驗證的 hooks/registrations.json 取出註冊的 hook 名(同一支掛在多個事件只算一次),排序後回傳。 */
-export function registeredHookNames(registrations) {
+export function registeredHookNames(registrations, event = null) {
   const names = new Set()
-  for (const groups of Object.values(registrations?.hooks ?? {})) {
+  const hooks = registrations?.hooks ?? {}
+  for (const groups of event ? [hooks[event]] : Object.values(hooks)) {
     for (const group of groups ?? []) {
       for (const descriptor of group?.hooks ?? []) {
         if (descriptor?.kind === 'hook' && typeof descriptor.hook === 'string') names.add(descriptor.hook)

@@ -84,13 +84,9 @@ Select 是**單選下拉的表單 control**——從 3+ 選項中挑恰好一個
 
 ### Open-pair 例外:open 軸維持 uncontrolled-only(2026-06-12 deep-audit R2 補)
 
-value 軸 dual-mode,open 軸**刻意只有** `defaultOpen`(初始開)+ `onOpenChange`(通知 callback),無 controlled `open` prop:
+初始展開與關閉通知的家族規則見 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」。
 
-- **已知需求只要「初始開 + 知道何時關」**:(1) 視覺快照 — Storybook OpenSnapshot / visual-audit(M15)需「免互動即開」state,`defaultOpen` 一行達成;(2) DataTable cell-as-input(`DataTable/cell-registry.tsx`)— click → 1-step 開選單靠 `defaultOpen`,dismiss 後 `onOpenChange(false)` → cell exit edit mode
-- **受控成本高**:open 是內部 interaction state machine 的一環 — 關閉自動清 search(`../SelectMenu/select-menu.tsx`「浮層關閉 → 清空搜尋關鍵字」,經 `onSearchChange('')` 叫本元件清;規則 `../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」)/ searchable trigger 在 open 時切 input 顯示模式 / Enter / Space / ArrowDown opener + Esc dismiss 全是內部 intent。controlled `open` 要 consumer 忠實 echo 每一條,漏接任一 → 卡開 / 卡關 / search 殘留
-- **世界級對照與家族共同理由**:只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」open 軸那一條
-
-**若未來要開 controlled open**:同 value 軸走既有 `useControllable` hook(M17 SSOT)+ 測 controlled↔uncontrolled switch,屬 major API 擴充,目前不在 scope。
+自建選單由元件協調觸發欄位與選單。開啟時，可搜尋欄位切換為輸入模式。關閉時，SelectMenu 透過 `onSearchChange('')` 通知欄位清空搜尋（`../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」）。Enter、Space、ArrowDown 展開與 Esc 收起都必須完成這些切換，交由外層逐一回應容易遺漏。
 
 ---
 

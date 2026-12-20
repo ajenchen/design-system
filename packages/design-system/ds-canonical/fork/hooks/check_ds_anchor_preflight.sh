@@ -231,7 +231,7 @@ cat >&2 <<EOF
 ⚠️ 過去 ~30 turns 無 Grep/Read 對 \`node_modules/@qijenchen/design-system/src/**/spec.md\` 或
    \`*.stories.tsx\` baseline 的 trace,且未見 \`@story-baseline:\` marker 或 3-column owner table。
 
-→ 這違反 M29 anchor preflight invariant + story-rules.md「Production-grade composition fidelity」。
+→ 這違反 M29 anchor preflight invariant + story-rules.md「整頁情境」。
 → 對 fork-user 後果:憑記憶寫 simplified mock(像 2026-05-26 App.tsx SidebarTrigger 漏 / collapsible 漏 / startIcon 漏)。
 
 修法 — 3 選 1(對齊 check_substantive_edit_approval_preflight.sh hybrid):

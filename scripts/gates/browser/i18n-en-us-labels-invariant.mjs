@@ -386,8 +386,7 @@ const ROWS = {
   'R-en': '包 <I18nProvider labels={EN_US_LABELS}> 渲染一批元件(英文資料)→ 畫面字與 aria-* / title / placeholder / alt 沒有中文(對照組不包 → 每個場景都有中文)',
 }
 
-async function runOnce(root, mutate) {
-  const table = sourceCatalog(root)
+async function runOnce(root, { table = sourceCatalog(root), mutate } = {}) {
   const en = await loadEnUs(root, mutate)
   const c = checkLabels(table, en)
   const op = checkOperators(table, en.labels, loadOpTable(root, mutate), operatorDefaultKeys(root))
@@ -437,14 +436,17 @@ const newReds = (base, mutant) => {
 }
 
 async function selftest() {
-  const base = await runOnce(SOURCE_ROOT)
+  // 突變只在打包或讀取英文字表與運算子時套用，原始碼的鍵與型別在這趟自測內相同。
+  // 只共用這份唯讀字表。每個案例仍重打包與渲染，下次執行重新讀取原始碼。
+  const table = sourceCatalog(SOURCE_ROOT)
+  const base = await runOnce(SOURCE_ROOT, { table })
   const baseRed = Object.keys(base.red)
   if (baseRed.length) console.log(`(基準有紅:${baseRed.join(' / ')} —— 判定那一趟會紅;以下只看每個突變新增的紅)\n`)
   let ok = true
   const covered = new Set()
   for (const m of MUTANTS) {
     const mutate = m.make(SOURCE_ROOT)
-    const { red } = await runOnce(SOURCE_ROOT, mutate)
+    const { red } = await runOnce(SOURCE_ROOT, { table, mutate })
     mutate.assertApplied?.()
     const fresh = newReds(base.red, red)
     const got = Object.keys(fresh).sort()

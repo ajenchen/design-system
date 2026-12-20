@@ -197,6 +197,18 @@
  ],
  "defenses": [
   {
+   "id": "check:deep-audit/three-layer-stories",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/story-classification",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
    "id": "workflow:ci.yml",
    "trigger": "pr-ci",
    "reason": "T4",
@@ -2148,6 +2160,68 @@
   }
  },
  "textOnlyRules": [
+  {
+   "ref": "packages/design-system/ds-canonical/rules/spec-rules.md#與 Storybook 交叉檢閱",
+   "sha": "fbce94df3cc7",
+   "quote": "規格保留判斷條件與結果，指向可操作的範例。不要把示範資料、全部排列或即時計算值複製回規格。",
+   "reason": "交件時以一組新輸入和一組條件翻轉驗證判斷。區分可推論的規則與示範資料，逐項確認連到能操作的情境。"
+  },
+  {"ref":"packages/design-system/ds-canonical/skills/codify-principle/SKILL.md#Phase 4 — Auto-generate scaffold update","sha":"c952a0d07f6c","reason":"流程編輯時由作者沿新元件第五階段走到範例編寫，判斷此次是否改到操作順序。改條件但步驟不變時保留單一指向。"},
+  {"ref":"packages/design-system/ds-canonical/skills/component-quality-gate/SKILL.md#Phase 2 — Code 審查","sha":"1e604021addc","reason":"審查者比較預設值變更前後的程式、註解、主規格及畫面。公開面差異檢查只能指出預設值變動，無法證明說明及畫面符合預期。"},
+  {"ref":"packages/design-system/ds-canonical/skills/component-quality-gate/SKILL.md#Phase 3 — Stories 審查","sha":"34059e3c1f32","reason":"審查者依 checklist 第三階段選取適用頁面，實際使用後決定是否深入複核。檔案存在與命名另由三層檢查及內容稽核處理。"},
+  {"ref":"packages/design-system/ds-canonical/skills/ensure-canonical/SKILL.md#Phase 4 — 5-Layer enforcement plan(必跑)","sha":"fa5316af0218","reason":"此段要求決定對當前案例適用的治理層與落地理由。以編寫、合併及移除情境走一次工作流程，不能用提到三個名稱代替實際執行。"},
+  {"ref":"packages/design-system/ds-canonical/skills/new-component/SKILL.md#Phase 3 — 寫 spec.md 7 維度(先 spec 後 code,spec 是 judgment home)","sha":"710492089ea9","reason":"作者以一組同條件異任務與一組改變選擇條件的例子說明七個面向，審查者以規格及使用證據判適用性。此處只指導撰寫，既有規格結構檢查仍適用。"},
+  {"ref":"packages/design-system/ds-canonical/skills/new-component/SKILL.md#Phase 5 — 建立 Storybook 文件","sha":"dded8247175a","quote":"1. 從元件行為與 `cva` 定義確認能力。依 `story-writing/references/category-templates.md` 在主規格檔頭宣告適用的 `traits`。只在適用範圍容易誤判時補充邊界。","reason":"能力的適用條件須由元件行為、變體與操作驗證。宣告的 traits 格式與對應出口另由 check_story_invariants.sh R3 核對。"},
+  {"ref":"packages/design-system/ds-canonical/skills/new-component/SKILL.md#Phase 5 — 建立 Storybook 文件","sha":"dded8247175a","quote":"2. 執行 `/story-writing`。公開元件按 `rules/story-rules.md`「三層定位」分工。","reason":"分派撰寫工作時要辨別公開讀者的操作、規格與選用問題。三層檔案是否存在另由 check-three-layer-stories 核對。"},
+  {"ref":"packages/design-system/ds-canonical/skills/new-component/SKILL.md#Phase 5 — 建立 Storybook 文件","sha":"dded8247175a","quote":"3. 用新問題驗證讀者能判斷何時用、完成操作、找到結果的依據。缺什麼就補回對應頁面，無須把每個條件各寫一例。","reason":"讓沒看過原解的讀者回答新情境，對照操作、預測與結果，缺證據就回到對應頁補足。"},
+  {"ref":"packages/design-system/ds-canonical/skills/story-writing/SKILL.md#整理 Storybook 範例","sha":"2801fae61597","reason":"入口依任務選讀唯一的規則及必要參考資料。是否留例取決於刪除後能否完成原決定。"},
+  {"ref":"packages/design-system/ds-canonical/skills/story-writing/SKILL.md#找出讀者的問題","sha":"e2c618404220","reason":"審查者用實作、主規格、可重現畫面及已核定的選擇分辨差異，不能由檔案比對替產品決策。"},
+  {"ref":"packages/design-system/ds-canonical/skills/story-writing/SKILL.md#決定怎麼改","sha":"c1569cec4755","reason":"由讀者重做原任務及只改一個條件的新任務。連結檢查可發現死連結，不能證明被移除的操作仍可完成。"},
+  {"ref":"packages/design-system/ds-canonical/skills/story-writing/SKILL.md#套用寫法","sha":"54365c958021","reason":"對照可操作的實例與實作，解釋差異並逐一重做實際部位的檢閱。名稱與規格章節另有內容稽核。"},
+  {"ref":"packages/design-system/ds-canonical/skills/story-writing/SKILL.md#驗收","sha":"0d78a848f9db","reason":"交件者交代刪除影響、新問題預測、實測及其限制。審查者須能從現有規格重現，不以複製一份清單代替。"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group D — Story layer (designer-facing, P1 priority)","sha":"936ea98426d1","quote":"| 12 | **Story 人話範例** | 檢查讀者能否看懂範例的任務，找出佔位文字、內部代號和不切實際的情境。 |","reason":"遮住說明讓新讀者說出任務，再以替換真實資料作對照。佔位樣式另有 audit-story-quality，不能據此證明讀者看懂。"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group D — Story layer (designer-facing, P1 priority)","sha":"936ea98426d1","quote":"| 13 | **Anatomy Figma-inspect 完整度** | 依 `story-writing/references/anatomy-standard.md` 核對章節、顯示名、略過理由與檢閱器的實際結果。 |","reason":"審查者實際切換部位，以樣式和量測核對讀數。標題、章節與略過理由有結構檢查，無法證明讀數對應目前選擇。"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group I — Story auto-compile drift(2026-04-24 新增 C Phase 4)","sha":"2f2588c26081","quote":"| 24 | **Story 範例重複性** | 逐一比較同元件三層的讀者任務，找出操作、結果與判斷全部重複的例子。 |","reason":"對照同元件三層的操作、結果和選擇條件，暫時移除其中一例重做任務。文字長得像不足以判定重複。"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group I — Story auto-compile drift(2026-04-24 新增 C Phase 4)","sha":"2f2588c26081","quote":"| 25 | **Story 必要性 grounding** | 依 `rules/story-rules.md`「規格與範例雙向檢閱」驗證各例的規格依據、移除影響及新情境。 |","reason":"交付時需實證少了範例後失去的能力，並用新問題驗證推論。單一引用只能表示可找到規格。"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group L — Story splitting principle(2026-04-26 新增)","sha":"e62cbab6e0b5","quote":"| 28 | **Manual story 拆分原則 alignment** | 依 `rules/story-rules.md`「範例最高準則」檢查同一操作是否拆散，及樣式、尺寸和狀態對照是否放錯頁。 |","reason":"用同一互動換方向與改變鍵盤操作兩個情境，核對哪些能藉控制項完成，哪些需另留示範。"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group L — Story splitting principle(2026-04-26 新增)","sha":"e62cbab6e0b5","quote":"| 29 | **Trait-based展示 stories compliance** | 對照規格宣告的 `traits` 與 `story-writing/references/category-templates.md`，核實對應頁面和可操作的情境。 |","reason":"由檢閱者在成品上操作並驗證能力。R3 能驗 traits 及匯出名，無法判定按下控制項後是否呈現應有狀態。"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group L — Story splitting principle(2026-04-26 新增)","sha":"e62cbab6e0b5","quote":"| 30 | **Principles canonical compliance** | 依 `story-writing/references/category-templates.md` 查使用指引、分篇與命名，再確認讀者能據此選用元件。 |","reason":"請讀者依新情境選用元件，確認分篇真的對應不同決定。audit-content-quality 另檢查使用指引與名稱。"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補)","sha":"1f0a2cde1edf","quote":"第 40 至 42 項必跑 `node scripts/gates/static/audit-story-quality.mjs --check` 全量檢查，不以抽樣替代。 |","reason":"稽核者須驗全量輸出及未掃項目，不能拿抽樣的綠燈當作完整的稽核。實際標題、名稱及佔位樣式另由該命令掃描。"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補)","sha":"1f0a2cde1edf","quote":"| 41 | **Story name jargon** | 依 `story-rules.md`「Title 命名與顯示」檢查讀者看見的名稱，排除內部代號、參數及樣式類別。 |","reason":"機械稽核已查已知術語及抽象編號，再逐例判讀未列入規則的內部代稱是否妨礙讀者。"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補)","sha":"1f0a2cde1edf","quote":"| 42 | **範例佔位符 / 抽象代號** | 依 `story-writing/references/example-selection.md` 檢查示範資料和文案，確認能辨認任務。 |","reason":"機械稽核只擷取已知佔位模式，由讀者在遮住說明時辨識任務，防止看似真實的無意義文案漏過。"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補)","sha":"1f0a2cde1edf","quote":"| 43 | **Reader-facing guidance + technical-probe classification** | 逐頁核對 Autodocs 導讀與使用指引，再逐例確認 `test-only` 只保留測試用途。 |","reason":"查公開用途與測試目的是否仍獨立成立。僅有標籤或說明欄位無法證明一項任務不應再公開。"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補)","sha":"1f0a2cde1edf","quote":"| 45 | **Mechanical output structural validation** | 依第 23 項的編譯結果核對變體列、尺寸列、無障礙與三層互連段落。","reason":"編譯工具檢查變體及尺寸鍵集。審查者仍須對照編譯結果，驗無障礙與互連段落的內容和實際連結目的。"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補)","sha":"1f0a2cde1edf","quote":"實際頁面由第 13 項檢閱。 |","reason":"這是實際畫面複核的工作分派。須從第十三項驗證部位與讀數，不能將編譯通過當成畫面已測。"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補)","sha":"1f0a2cde1edf","quote":"| 46 | **Manual vs Mechanical boundary** | 查手寫範例有沒有重抄規格矩陣，逐項核實 `@story-trait-rationale:` 指向的操作。 |","reason":"R3 查理由格式與匯出存在，檢閱者仍須重做理由中聲稱的操作，核對是否只重複了矩陣。"},
+  {"ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md#區間預覽(2026-09-23 user 拍板)","sha":"ac4f2dc4298a","quote":"(bug 回報,根因 4px 縫隙,解法由 AI 定);「我不要用滑鼠看範例結果直接就看到鍵盤焦點,我當下明明就沒有用鍵盤操作」(示範層規則,owner `ds-canonical/rules/story-rules.md`「示範時的焦點」)。","reason":"該句保留原提報、使用者原話與決策歸屬。實作規則只在 story-rules.md 的示範時的焦點，機械面由 story-demo-focus-invariant 與 datepicker-range-preview 分別驗證。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則","sha":"98de739f1fe9","quote":"先問「刪掉這則，讀者會少懂什麼？」說不出具體差異就合併。","reason":"刪除前以相同輸入重做原任務，作者在交付檢查記下失去的能力。相同 AST 只能證明部分重複。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則","sha":"98de739f1fe9","quote":"| 變動 | 怎麼呈現 |","reason":"取捨表欄名，下列各列才提出判準。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則","sha":"98de739f1fe9","quote":"| 只換文案、資料、圖示位置或初值 | 沿用同一例。要讓讀者試不同設定，用 Controls。 |","reason":"以現例切換後還原設定，確認讀者能操作，初值也可能改變步驟。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則","sha":"98de739f1fe9","quote":"| 需要同時看出尺寸、顏色或狀態的差異 | 在設計規格並排一次。各項能獨立變動就分開比較，只有互相影響的組合才一起呈現。 |","reason":"檢閱器實測一個條件，再交叉改第二項，依相依性取捨對照組。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則","sha":"98de739f1fe9","quote":"| 改變操作順序、鍵盤行為、失敗後的復原方式或組合限制 | 先在現有範例重現。做不到才新增最短可操作情境。 |","reason":"用鍵盤在保留例重做復原步驟，若少一步就記錄缺口。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則","sha":"98de739f1fe9","quote":"| 改變選用條件 | 在設計原則補上分界與原因，連到可操作的範例。 |","reason":"以相近元件的反例檢閱是否要更換元件，連結是否有效另由連結檢查處理。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則","sha":"98de739f1fe9","quote":"合併後，規格要求的操作仍須在公開範例中做得到，引用的範例也要找得到。","reason":"依交付檢查重做原操作。audit-linkto-integrity 另驗路徑及範例匯出，不能證明任務可完成。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#三層定位","sha":"056ed8b2f4ab","quote":"| 讀者要看哪一層 | 檔案 | 這一頁回答的問題 |","reason":"三層對照表的欄名，沒有獨立的執行條件。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#三層定位","sha":"056ed8b2f4ab","quote":"依主規格的 `traits` 提供可操作的真實情境。","reason":"依 traits 在展示頁重做一次任務。R3 能核對對應的匯出，情境的真實性由作者驗收。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#三層定位","sha":"056ed8b2f4ab","quote":"在元件上查部位、尺寸、色彩、token、狀態與鍵盤行為。","reason":"按 anatomy-standard 的檢閱器步驟實查部位與鍵盤。檔案及章節齊全不能證明讀數正確。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#三層定位","sha":"056ed8b2f4ab","quote":"同一個問題只在一處講完整。相近元件互相連結，將操作留在真的能完成任務的頁面。","reason":"從相近元件沿連結走完一次原操作，以相同問題有幾處完整解說決定保留位置。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱","sha":"fa386ca790bf","quote":"純實作細節由程式測試驗證。","reason":"作者按可觀察性選擇程式測試或公開示範，於交件報告附對應測試。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱","sha":"fa386ca790bf","quote":"若三者矛盾，查明原因再修正，不能把偶然觀察寫成規格。","reason":"核對同一部位的規格、預設與實測。衝突時先列出差異和重現路徑，不能從一幅圖推定原意。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱","sha":"fa386ca790bf","quote":"3. **換情境驗證。** 先換成沒示範過的任務，預測並驗證結果。再只改一個關鍵條件，說明何時要改用別的做法。若推不出來，補上缺少的判斷依據。驗收題不用逐題發表。","reason":"交付檢查先寫下新任務的預測再操作，單獨翻轉關鍵條件。答案靠操作與觀察判定，不增列展示。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱","sha":"fa386ca790bf","quote":"靜態檢查能找出結構缺漏與明確的重複，理解與推論仍要用實例檢閱。","reason":"由交付者用未見任務複核推論，結構檢查的通過僅代表可機判的部分。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#整頁情境","sha":"b463157415b8","quote":"- 整頁搭配浮層或常駐面板時使用 `SimulatedBrowser`，四周留 `--layout-space-loose`。上方工具列負責導覽，畫布只放產品內容。說明放在文件頁，畫布內外和代理面板都不貼備註。","reason":"依交付檢查核對工具列、外距及畫布內容。app-shell-layout 的 S27、S28 僅量已列案例的畫布幾何。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#整頁情境","sha":"b463157415b8","quote":"常駐面板直接放在畫布的彈性容器下，撐滿高度。","reason":"改畫布高度，檢閱常駐面板與父層的配置及捲動。這一行沒有涵蓋其他浮層。"},
+  {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#整頁情境","sha":"b463157415b8","quote":"- 清單用簡單的 `DataTable` 或設計系統清單，不自行縮排。顯示資料用 `DescriptionList`，編輯資料用 `Field` 搭配輸入元件。對話框用 `DialogHeader` 和單行 `DialogTitle`，欄位間留 `--layout-space-loose`。記錄操作放在標頭的圖示按鈕，破壞性動作用不帶網址的確認框。","reason":"依操作目的核對展示或編輯狀態，檢查標題、間距、破壞性動作及確認內容。依賴載入情境的判斷由作者重播。"},
+  {"ref":"packages/design-system/ds-canonical/references/spec-rules.md#分界查法及既有原則整理","sha":"e799ff6be3c4","reason":"判斷兩個情境能否採用相同原則，需要核對使用者決策、互動目的和實際畫面。雙向連結的自動檢查仍依 SSOT 結構規則執行。"},
+  {"ref":"packages/design-system/src/components/Field/field-controls.spec.md#選值控件的狀態 API 共同理由","sha":"3175068acbbe","reason":"Dim 26 的設計判準。哪些狀態需要外部控制由人核對用例，通知與控制權分開判。"},
+  {"ref":"packages/design-system/src/components/Combobox/combobox.spec.md#Controlled-only rationale","sha":"c75d62b883ff","reason":"Dim 26 的選值理由。搜尋字串、候選清單和選取結果的責任分工須對照使用情境。"},
+  {"ref":"packages/design-system/src/components/Combobox/combobox.spec.md#Open-pair rationale","sha":"8987dab1ed6a","reason":"Dim 26 的開關理由。說明觸發與清空搜尋為何交由同一元件協調，詳情仍見 SelectMenu 的搜尋規則。"},
+  {"ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md#Controlled-only rationale","sha":"a12ac19d5b14","reason":"Dim 26 的選值理由。解釋編輯用法和型別選填的差別，型別無法判斷使用端是否負責保存已選日期。"},
+  {"ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md#Open-pair rationale","sha":"f661838054ce","reason":"Dim 26 的開關理由。以草稿提交與範圍作用端解釋 API 差別，保留就地編輯的需求出處。"},
+  {"ref":"packages/design-system/src/components/TimePicker/time-picker.spec.md#Controlled-only rationale","sha":"f7afc3566b5e","reason":"Dim 26 的選值理由。與其他選值控件的比較及時間草稿的責任歸屬。"},
+  {"ref":"packages/design-system/src/components/TimePicker/time-picker.spec.md#Open-pair rationale","sha":"3b63804beb35","reason":"Dim 26 的開關理由。以即時提交說明面板關閉時機為何由元件管理。"},
+  {"ref":"packages/design-system/src/components/Select/select.spec.md#Open-pair 例外","sha":"881c688dbbbb","reason":"Dim 26 的開關理由。選值能受控並不推得觸發欄位的開關也應交由外層管理。"},
+  {"ref":"packages/design-system/src/components/SelectMenu/select-menu.spec.md#Controlled-only rationale","sha":"eb439fe2f34d","reason":"Dim 26 的選值理由。說明複合欄位與按鈕直接觸發的角色差異、開關雙模式的由來。"},
   {"ref":"packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 8 — 紀錄","sha":"27c9fe7dca91","rest":true,"reason":"引文以外的句子判過、不必另加檢查(0.1.0-beta.168 prod 包合回,協調者逐句判):escapedDrift 欄必填與 drift / shouldHaveBlocked / why 三欄、沒有這一欄印「漏了幾次沒量到」不印 0、收據資料夾的存法與 release:status 的讀法,由 scripts/tests/lib/test-consumer-exemptions.mjs「分流紀錄:沒有 escapedDrift 欄 = 漏了幾次沒量到」「收據形狀」「release:status 的那幾行」三題守(讀取器 scripts/lib/consumer-exemptions.mjs);這幾句含巢狀引號、@implements 引文寫不出整句,所以登記在這裡。JSON 範例與 class / options / generality 等其餘欄位照本段原文「其餘欄位目前沒有驗證腳本」只靠文字,由寫分流紀錄的 AI 照填"},
   {"ref":"packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態)","sha":"003c40840a68","rest":true,"reason":"引文以外的句子判過、不必另加檢查:scripts/tests/test-presence-dot-shapes.mjs 的引文守「五種各一個形狀、顏色不變」「畫法只有一份」「記號色 = CAT_SOLID_TOKENS[色相].text」「離線不填色」「請勿打擾不另開 token」;表格五列的形狀由同一支 (2)(拿掉顏色後兩兩不同)判、底與記號色由 (4) 判、文字與 I18nProvider 鍵由 (7) 判(ProfileCard 狀態列與 AccountMenu 觸發鈕名稱,I18nProvider 換字兩處一起換),viewBox 由 (1) 判;順序那句由同一支「儀器有眼睛」逐字比 PRESENCE_STATUSES;其餘是 WCAG 出處、世界級對照的網址與行號、機械指向,沒有可判的條件。0.1.0-beta.168 BL-425(在線狀態點五種形狀,user 2026-12-19 決策頁回「可以」)改這段時判;0.1.0-beta.168 BL-426(在線狀態點做成公開共用零件、名片狀態列 10 → 14,user 2026-12-19 決策頁回「共用零件 可以」)把「畫法只有一份」那句的名稱改成 PresenceDotShape、句尾加指向公開零件時重判:畫法只有一份仍由引文守((5)(8) 逐字比 PresenceDotShape 那一份),句尾括號是指向,沒有另外可判的條件"},
   {"ref":"packages/design-system/src/components/ProfileCard/profile-card.spec.md#Status 區","sha":"d16c0242017a","quote":"**狀態點與 Avatar 右下角的點是同一份畫法**(2026-12-19 起,BL-425):畫法 = `../Avatar/avatar-presence.tsx`,五種狀態各一個形狀(綠底白勾 / 實心 / 忙碌的顏色加一條白橫槓 / 黃底深色時鐘 / 灰色空心圈加叉;形狀與顏色的唯一住處 = `../Avatar/avatar.spec.md`「Status 形狀(五態)」)。**狀態列用公開零件 `PresenceDot`(`size=\"md\"`):16 的圖示格、點 14 放在格子正中間**(狀態列的字是 text-body,跟 md 列的圖示同一格;10 → 14 出自 2026-12-19 BL-426 決策頁「選單和名片上的狀態點都定為 14、做成一個共用零件」,user 回「共用零件 可以」;算法住 `../Avatar/avatar.spec.md`「PresenceDot(公開零件)」);離線的空心圈中間露出狀態列的 `bg-muted`。訊息必須包在 `<DescriptionList>` 內以 `<DescriptionItem>` 呈現(不可孤立 dt/dd),**完整顯示不截斷**——內容過長時由 Body 區 `<ScrollArea>` 在固定高度內捲動,不 clamp 行數。","reason":"這兩句裡「與 Avatar 右下角同一份畫法」與「狀態列用公開零件 PresenceDot md:16 的圖示格、點 14」由 scripts/tests/test-presence-dot-shapes.mjs (5) 守(本段的 @implements:名片狀態列恰好一個直徑 14 的點、外框 16×16、內容逐字等於 PresenceDotShape),五種形狀與顏色由同一支 (2)(4) 守(宣告在 avatar.spec.md「Status 形狀(五態)」,本句只列名稱並指回那裡);「離線的空心圈中間露出 bg-muted」是 (3) 離線不填色的結果;「字是 text-body,跟 md 列的圖示同一格」是選 md 的理由,算法住 avatar.spec.md「PresenceDot(公開零件)」(那段的 @implements 由 (8) 守);日期、BL 編號、決策頁那句與 user 原話是出處。0.1.0-beta.168 BL-425 寫這段時判,0.1.0-beta.168 BL-426(在線狀態點做成公開共用零件、名片狀態列 10 → 14,user 2026-12-19 決策頁回「共用零件 可以」)改這段時重判"},
@@ -2383,7 +2457,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/spec-rules.md#SSOT + 邊界案例覆蓋 + 職責分離",
-   "sha": "11808208b281",
+   "sha": "829e225582d6",
    "reason": "只放指向 references/spec-rules.md 的一行,本段沒有自己的條件"
   },
   {
@@ -2408,8 +2482,8 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/story-rules.md#Story 規則(path-scoped)",
-   "sha": "03c9089531ac",
-   "reason": "載入範圍說明與指向 /story-writing;實際範圍由同檔 frontmatter paths 決定"
+   "sha": "e3d385cfa805",
+   "reason": "說明適用於新增、修改、刪除故事並連到 story-writing。載入範圍仍由同檔 frontmatter 的 paths 決定。"
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/self-verify.md#Self-verify canonical(path-scoped)",
@@ -2988,9 +3062,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則",
-   "sha": "eaec1e5c177b",
-   "rest": true,
-   "reason": "引文以外是回傳 JSX 時的三種自組做法(使用端選)與 internal 匯入的說明;回傳 JSX 不替它截斷是「bypass」那一節的行為,由同一支閘的 I60 一併量"
+   "sha": "5bde9dd067c2",
+   "reason": "本次只更正 TruncatedText 的公開匯入和用法連結，已核對根匯出及目的規格。I54、I60 仍驗實際截斷及自訂格行為。回傳 JSX 時如何在三個做法中選擇由使用端依內容判斷。",
+   "quote": "用法和例外見 [TruncatedText 公開與用法](../../patterns/element-anatomy/truncated-text.spec.md)。"
   },
   {
    "ref": "packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設",
@@ -3123,9 +3197,9 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/story-rules.md#範例小工具只有一個住所",
-   "sha": "eb0ba8257792",
+   "sha": "da1a586b4184",
    "rest": true,
-   "reason": "「為什麼」是事故出處、「閘」是指向閘的指標;規則句由 story-helper-duplication-invariant 宣告實作"
+   "reason": "story-helper-duplication-invariant 比對跨檔六行以上相同頂層宣告與既有重複數。共用目錄位置是重用指引，使用端自行選擇其目錄。"
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/ui-development.md#消費端 CSS 入口三片段",
@@ -3338,8 +3412,8 @@
   "reason": "AI 仍要做:使用端的 AI 升級 DS 版本時照套件的 ds-changes.json 跑 ds:migrate(在自己 repo 的升級 PR 裡)。DS repo 的閘只量 DS 自己的元件與帳本,不量使用端"
  },
  {
-  "ref": "packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story(2026-09-09 user 抓到 docs 頁疊框)",
-  "sha": "cf46424c612a",
+  "ref": "packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story",
+  "sha": "c0754e7953a1",
   "quote": "`scripts/gates/browser/dialog-coexistence-invariant.mjs`「docs 隔離」段",
   "reason": "指向句:指出量這一段的閘與段名;閘量什麼由同一句後半(dialog-coexistence-invariant.mjs 宣告)守,指標本身沒有可判的條件"
  },
@@ -3692,7 +3766,7 @@
  },
  {
   "ref": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding",
-  "sha": "1d7a3b4ff631",
+  "sha": "a155122bb0f3",
   "quote": "不在 FieldGroup 或外層 div 寫 `max-w-*`。",
   "reason": "AI 仍要做:範例與產品頁限表單寬時照這句改用 WidthContainer;機器分不出一個 max-w-* 是不是在限表單寬(單一欄位窄框、示意框、模擬窄區塊也用 max-w-*)"
  },

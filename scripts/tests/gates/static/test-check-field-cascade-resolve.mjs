@@ -23,18 +23,20 @@
 //   紅: 現況就紅(repo 已有真違規)、任一注入後閘仍 exit 0 或沒指名該指名的格(偵測失效)、突變錨點沒命中剛好一次、或還原後不綠
 //       → 印出是哪一步並 exit 1
 //   綠: 每一步都照預期時 exit 0;注入的檔在 finally 寫回原文,跑完 git status 不變;只讀寫上面那幾個檔,不讀時間,重複跑結果相同
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 
+const GATE_ARGS = ['scripts/gates/static/check-field-cascade-resolve.mjs']
 const runFull = () => {
-  const r = spawnSync(process.execPath, ['--', 'scripts/gates/static/check-field-cascade-resolve.mjs'], { stdio: 'pipe', encoding: 'utf8' })
+  const r = spawnSync(process.execPath, ['--', ...GATE_ARGS], { stdio: 'pipe', encoding: 'utf8' })
   return { status: r.status ?? 1, output: `${r.stdout}${r.stderr}` }
 }
 const run = () => runFull().status
 let ok = true
 
 // 1) 現況必 PASS
-if (run() !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL(repo 已有真實 cascade-resolve 違規)'); process.exit(1) }
+runGateBaseline(GATE_ARGS.slice())
 
 // 2) 注入違規 → 必 FAIL → 還原
 //    target = 乾淨的非-Field 控件(Badge:0 fieldCtx 引用);注入一行 code 直讀 fieldCtx.size 觸發 Check 2a scatteredSize。

@@ -25,7 +25,7 @@ export const UsageGuidance = {
     ${links.join('\n')}
   </>,
 }`)
-  const { status, stdout, stderr } = spawnSync(process.execPath, [gate, '--check'], { cwd, encoding: 'utf8' })
+  const { status, stdout, stderr } = spawnSync(process.execPath, ['--', gate, '--check'], { cwd, encoding: 'utf8' })
   const diagnostics = cases.map(([, reason]) => reason).filter(Boolean)
   assert.equal(status, diagnostics.length ? 1 : 0, stderr + stdout)
   assert.ok(stdout.includes(`links: ${links.length} | 斷鏈: ${2 * diagnostics.length}`), stdout)

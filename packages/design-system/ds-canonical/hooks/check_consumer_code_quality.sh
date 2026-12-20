@@ -34,12 +34,10 @@ source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null || {
   exit 70
 }
 
-governance_hook_load_input
+governance_hook_load_input event-path
 governance_hook_require_commands grep head perl python3 tr wc
-EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // .event // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'consumer quality event extraction failed'
-FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // .file_path // .path // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'consumer quality path extraction failed'
+EVENT=$HOOK_KEY
+FILE_PATH=$HOOK_FILE
 
 [ "$EVENT" != "PostToolUse" ] && exit 0
 # 重播預篩宣告(BL-152,scripts/lib/replay-path-scope.mjs):下面兩種範圍的副檔名聯集 ——

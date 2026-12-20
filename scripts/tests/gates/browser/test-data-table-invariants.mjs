@@ -351,12 +351,15 @@ try {
     + 'document.addEventListener("focusin",function(){setTimeout(kb10,0)},true);'
     + 'new MutationObserver(kb10).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:["data-hovered"]})}'
     + '})()</script>'
-  writeFileSync(iframeHtml, readFileSync(iframeHtml, 'utf8').replace('<head>', '<head>' + INJECT_28))
+  // I61 只縮短第一行夾具的骨架帶，分頁與限高範例不受影響。共用這次反例執行。
+  const shortLoading = '<style>[data-first-line-fixture] [data-row-shell-band="loading"]{height:90%!important}</style>'
+  writeFileSync(iframeHtml, readFileSync(iframeHtml, 'utf8').replace('<head>', '<head>' + INJECT_28 + shortLoading))
   resignBuildManifest(copy)
   const { status: code, text } = runGate([`--build=${copy}`])
   if (code === 0) { console.error('✗ 注入違規後 gate 未 FAIL(I6 font detection 失效)'); ok = false }
   else if (/INSTRUMENT-FAIL/.test(text)) { console.error('✗ 注入違規後的紅是儀器失效(沒量到),不是偵測到違規 —— 不能算被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I6 \|/.test(text)) { console.error('✗ 注入違規後有紅,但不是 I6 抓到的 —— 不能證明 I6 會紅\n' + text.slice(-1500)); ok = false }
+  else if (!text.includes('✗ I61 | 無分頁且無高度上限的骨架應有 10 列，實測 9 列')) { console.error('✗ 縮短骨架後 I61 沒有量到 9 列'); ok = false }
   else if (!/✗ I34 \| 勾選格空白處/.test(text)) { console.error('✗ 勾選格容器不接指標後 I34「空白處點下去」那條沒有紅 —— 不能證明 I34 會紅\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I35 \| Shift\+↓ 一下/.test(text)) { console.error('✗ 吞掉 Shift+方向鍵後 I35「Shift+↓ 一下」那條沒有紅 —— 不能證明 I35 會紅\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I36 \| 編輯中再按 F2:編輯器關閉/.test(text)) { console.error('✗ 吞掉輸入框裡的 F2 後 I36「編輯器關閉」那條沒有紅 —— 不能證明 I36 會紅\n' + text.slice(-1500)); ok = false }

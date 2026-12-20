@@ -12,15 +12,16 @@ import {
   buildMergeEntry, ciHeadVerdict, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, draftBudgetsOf, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
   backlogIdsOf, capsProblems, mergeStops, summarizeStops, STOP_WITHDRAWAL_RULES, stopOutcomeFor, followUpStillHits, resendJqProgram,
   CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, homeAgnosticText, summarizeContextCost,
-  ciCostProblems, formatMergePointCiCost, readMergePointCiCost, receiptFilesOf,
+  ciCostProblems, collectReceiptTimings, formatMergePointCiCost, readMergePointCiCost, receiptFilesOf,
   backfillFirstFailures, firstFailedSteps, firstFailuresProblems, readFirstFailures,
   sessionFillPlan, sessionFillTargets, sessionIdOf, withSession,
   MERGE_PACKAGE_TRAILER, mergePointCoverage, packageTrailerCommits, packageTrailersOf,
   countCiRounds, fillPendingRounds, formatRounds, readCiRounds, roundRangeOf, roundsReadProblems,
   citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK,
 } from '../../tools/agent-token-readback.mjs'
-import { branchMergeCommits, classifyMergePoints } from '../../lib/defense-health.mjs'
-import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, stepKey } from '../../lib/check-placement.mjs'
+import { priorPushCoverage, priorPushNotice } from '../../gates/static/merge-point.mjs'
+import { branchMergeCommits, branchIntegrations, classifyMergePoints } from '../../lib/defense-health.mjs'
+import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
 
 // 子行程只用常數腳本路徑 + `--`:治理的 harness 程式來源盤點(infra/governance/lib/harness-source-inventory.mjs nodePreScriptArgvState)才審得到跑的是哪支
 const READBACK_CLI = resolve(import.meta.dirname, '../../tools/agent-token-readback.mjs')
@@ -299,6 +300,13 @@ test('S5 合回點的 CI 成本:合回前 = 上一個合回點記的那一輪,�
   assert.deepEqual([first.local.receipts, first.local.heads, first.local.seconds], [1, [sha], { [stepKey('lint', 'Run lint')]: [90] }])
   assert.deepEqual([first.local.vsCi.matched, first.local.vsCi.localSeconds, first.local.vsCi.ciSeconds, first.local.vsCi.ratio], [1, 90, 120, 0.75])
   assert.deepEqual(ciCostProblems(first), [])
+  const timed = { job: 'lint', step: 'Run lint', seconds: 90, status: 'OK' }
+  const mixed = readMergePointCiCost({ ledger: { merges: [] }, runId: '9', receipts: [
+    { head: sha, stepSeconds: [timed, { ...timed, seconds: -6 }, { ...timed, status: 'UNMEASURED' }, null] },
+    { head: sha, dirty: true, stepSeconds: [timed] },
+  ], repository: 'o/r', githubBatch, git })
+  assert.deepEqual(mixed.local, first.local, '無效秒數、缺測、工作樹已變的收據都不進對比與分工')
+  assert.match(mixed.unmeasured.join(' '), /工作樹有變/)
   // 幾張收據:seconds 每張一個樣本;vsCi 每一步先各張加總(拆成本包 / 跨包兩筆的合回一步)再取中位數 —— 不是把各包秒數相加
   const two = readMergePointCiCost({ ledger: { merges: [] }, runId: '9', receipts: [
     { head: sha, stepSeconds: [{ job: 'lint', step: 'Run lint', seconds: 60, status: 'OK' }, { job: 'lint', step: 'Run lint', part: 'cross', seconds: 40, status: 'OK' }] },
@@ -320,6 +328,7 @@ test('S5 合回點的 CI 成本:合回前 = 上一個合回點記的那一輪,�
   assert.deepEqual([second.before.basis, second.before.from, second.before.runIds], ['previous-merge-point', 'r1', ['9']])
   assert.ok(!requested.some((path) => path.includes('branch=main')), '有上一個合回點就不讀 main')
   assert.equal(second.local, null, '沒給收據 = 不比')
+  assert.match(second.unmeasured.join(' '), /沒有取到本次的檢查收據/)
   // 讀不到:run 不存在 → after null、照樣回(寫入者照記這一筆);舊收據沒有 stepSeconds → 量不到
   const missing = readMergePointCiCost({ ledger: { merges: [] }, runId: '404', receipts: [{ head: sha }], repository: 'o/r', githubBatch, git })
   assert.equal(missing.after, null)
@@ -898,7 +907,7 @@ test('首輪紅的步驟(0.1.0-beta.168 mpstatic;check-placement mergePointBudge
   assert.deepEqual(backfillFirstFailures(ledger, counted, { version: '0.1.0-beta.167' }).filled, ['a'], '--version 只補那一版')
 })
 
-test('G-31 包名尾行:不經 merge commit 的合回(直接帶入 / 套補丁)訊息寫 Merge-Package 行 → 算進 covers、另記 coversByTrailer;沒寫那一行 → 照舊看不到(對照組);真 git', () => {
+test('G-31 包名尾行:不經 merge commit 的合回(直接帶入 / 套補丁)訊息寫 Merge-Package 行 → 算進 covers、另記 coversByTrailer;沒寫那一行 → 照舊看不到(對照組);真 git', async () => {
   assert.deepEqual(packageTrailersOf(`合 writers 包\n\n${MERGE_PACKAGE_TRAILER}: writers\n${MERGE_PACKAGE_TRAILER}:\treaders \n說明:${MERGE_PACKAGE_TRAILER}: x 不在行首\n${MERGE_PACKAGE_TRAILER}: 兩 個字\n${MERGE_PACKAGE_TRAILER}: writers`), ['writers', 'readers'], '行首、包名形狀同 --packages、去重;不在行首與形狀不合的不算')
   assert.deepEqual(packageTrailersOf('沒有尾行'), [])
   const repo = mkdtempSync(join(tmpdir(), 'token-readback-trailer-'))
@@ -923,7 +932,47 @@ test('G-31 包名尾行:不經 merge commit 的合回(直接帶入 / 套補丁)�
     assert.deepEqual(merges.map((row) => row.sha), [mergeSha])
     assert.deepEqual(trailers.map((row) => [row.sha, row.packages]), [[applied, ['b']]], '只認第一父鏈上的非 merge commit:包分支自己的 commit(已由 merge commit 涵蓋)與沒有尾行的都不算')
     assert.ok(!trailers.some((row) => row.sha === inPkg || row.sha === plain))
-    const first = mergePointCoverage({ merges: [] }, merges, trailers)
+    const ledger = { merges: [{ covers: [mergeSha] }] }
+    assert.equal(await priorPushCoverage(repo, ledger), null, '沒有可用的推送邊界，不猜哪次已推')
+    assert.equal(run('update-ref', 'refs/remotes/origin/stage', mergeSha).status, 0)
+    assert.deepEqual((await priorPushCoverage(repo, ledger)).missing, [], '本輪尚未推送的套補丁不算前一次漏記')
+    assert.equal(run('update-ref', 'refs/remotes/origin/stage', plain).status, 0)
+    const prior = await priorPushCoverage(repo, ledger)
+    assert.deepEqual(prior.missing, [applied])
+    const notice = priorPushNotice(prior, '0.1.0-beta.168')
+    assert.ok(notice.includes(applied.slice(0, 12)) && notice.includes('--record=') && notice.includes('--ci-run='), '一次告知漏記的 commit 與補記指令')
+    assert.match(priorPushNotice(null, 'v'), /量不到/)
+    const branchMerges = branchIntegrations(git)
+    assert.deepEqual(branchMerges.map((row) => row.sha), [mergeSha, applied])
+    assert.equal(classifyMergePoints(ledger, { branchMerges }).ok, false)
+    ledger.merges.push({ covers: [applied] })
+    assert.deepEqual((await priorPushCoverage(repo, ledger)).missing, [], '補上後即解除')
+    assert.equal(priorPushNotice(await priorPushCoverage(repo, ledger), 'v'), null, '已補上的不再提示')
+    assert.equal(classifyMergePoints(ledger, { branchMerges }).ok, true)
+    assert.deepEqual(branchIntegrations(git, mergeSha).map((row) => row.sha), [applied], '起算點之前不追溯')
+    assert.equal(branchIntegrations((args) => args[0] === 'log' ? { ok: false } : git(args)), null, '尾行量不到不當作零')
+    assert.equal(roundRangeOf(git, { head: inPkg }), null, '包內 commit 並非第一父鏈的合回點，不可混進本輪')
+    const sample = { head: inPkg, dirty: false, stepSeconds: [{ status: 'OK', job: 'lint', step: 'lint', seconds: 7 }] }
+    const opts = { repoRoot: repo, version: 'v', packageNames: ['a'], ledger: { merges: [], alignments: [{ version: 'v', packages: [{ pkg: 'a', timingHead: inPkg }] }] }, head: plain, receipts: [], git }
+    assert.equal(saveReceiptTiming(repo, { ...sample, dirty: true }), false)
+    assert.equal(saveReceiptTiming(repo, { ...sample, stepSeconds: [] }), false)
+    assert.equal(collectReceiptTimings(opts).missing.length, 1, '缺少已交件收據時明列')
+    assert.equal(saveReceiptTiming(repo, sample), true)
+    const collected = collectReceiptTimings(opts)
+    assert.equal(collected.missing.length, 0)
+    const cost = readMergePointCiCost({ ledger: opts.ledger, receipts: collected.receipts })
+    assert.deepEqual(cost.local.seconds, { [stepKey('lint', 'lint')]: [7] }, '沒帶 --receipts 且無 GitHub 也能採樣')
+    assert.equal(cost.after, null)
+    assert.equal(measurementsOf([{ ciCost: cost }]).ciReadable, false, '有本機讀數不可推論 CI 可用')
+    assert.equal(collectReceiptTimings({ ...opts, receipts: [sample] }).receipts.length, 1, '同一張明列檔和快取只記一筆')
+    assert.equal(collectReceiptTimings({ ...opts, version: 'w' }).receipts.length, 0, '不拿別版的同名包')
+    assert.equal(collectReceiptTimings({ ...opts, head: 'a'.repeat(40) }).receipts.length, 0, '不拿未合入的包')
+    opts.ledger.merges.push({ ciCost: cost })
+    assert.equal(collectReceiptTimings(opts).receipts.length, 0, '同一包已記過不重算')
+    assert.equal(saveReceiptTiming(repo, { ...sample, head: plain }), true)
+    assert.deepEqual(collectReceiptTimings(opts).receipts.map((r) => r.head), [plain], '合回點本機檢查直接用精確提交取樣')
+    const first = mergePointCoverage({ merges: [] }, branchMerges)
+    assert.deepEqual(first, mergePointCoverage({ merges: [] }, merges, trailers), '合回與讀回的兩種來源一致')
     assert.deepEqual(first, { covers: [mergeSha, applied], byTrailer: [{ sha: applied, packages: ['b'] }] }, '套補丁合回的那一包記得到')
     // 對照組(還原 = 舊寫法):只看 merge commit → 套補丁的 b 包不在 covers(G-31 原症狀)
     assert.deepEqual(mergePointCoverage({ merges: [] }, merges, []).covers, [mergeSha])
@@ -933,6 +982,15 @@ test('G-31 包名尾行:不經 merge commit 的合回(直接帶入 / 套補丁)�
     assert.deepEqual(packageTrailerCommits(git, applied, 'HEAD'), [], 'trackFrom 和它之前的不算')
     assert.deepEqual(mergePointCoverage({ merges: [] }, null, trailers).covers, null, '讀不到 merge commit = 量不到')
     assert.equal(packageTrailerCommits(() => ({ ok: false, stdout: '' }), null, 'HEAD'), null, 'git 失敗 = null(量不到,不是 0 筆)')
+    assert.equal(run('switch', '-qc', 'pkg/d').status, 0)
+    commit('d.txt', 'd 包自己的 commit')
+    assert.equal(run('switch', '-q', 'stage').status, 0)
+    assert.equal(run('merge', '-q', '--no-ff', '-m', '合 d 包', 'pkg/d').status, 0)
+    const latest = run('rev-parse', 'HEAD').stdout.trim()
+    const interleaved = branchIntegrations(git)
+    assert.deepEqual(interleaved.map((row) => row.sha), [mergeSha, applied, latest], 'merge 與帶尾行的合回依提交順序交錯')
+    assert.ok(classifyMergePoints({ merges: [] }, { branchMerges: interleaved }).reading.includes(latest.slice(0, 12)), '最近漏記的識別鍵要更新')
+    assert.deepEqual(branchIntegrations(git, applied).map((row) => row.sha), [latest], '起算點之後的 merge 仍要驗')
     // 寫進帳本的形狀:coversByTrailer 兩面
     const groups = [{ name: 'b', agents: ['x'], errors: [], tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1, total: 4, fresh: 3 }, wallMinutes: 1, budget: null, judgement: { over: [], unmeasured: ['budget'] } }]
     const { entry } = buildMergeEntry({ id: 't1', at: '2026-12-19T03:00:00Z', version: 'v', head: plain, covers: first.covers, coversByTrailer: first.byTrailer, groups, packageNames: ['a', 'b'], requiredFixes: { a: 0, b: 0 }, ciRunId: '1', ciFirst: 'success' })

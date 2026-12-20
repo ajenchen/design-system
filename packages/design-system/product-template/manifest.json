@@ -500,7 +500,7 @@
     },
     {
       "path": ".agents/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "c1e57e188affb85ff7767ddbb6cda4bff5d74cc4a61d035eb9ecfc8518836a84",
+      "sha256": "042193f58a05a7af458cd7560ab66f17c9202821f08283e31078d1af2e2f61ac",
       "mode": "644"
     },
     {
@@ -1090,7 +1090,7 @@
     },
     {
       "path": ".claude/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "c1e57e188affb85ff7767ddbb6cda4bff5d74cc4a61d035eb9ecfc8518836a84",
+      "sha256": "042193f58a05a7af458cd7560ab66f17c9202821f08283e31078d1af2e2f61ac",
       "mode": "644"
     },
     {
@@ -1285,7 +1285,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "de7a21d57ccfab9b8bd77debf5153d8368f8e78fa6619479af10f65dac362e9b",
+      "sha256": "932822b89b43b4733c44f79d31322fbac05003cb905a582d77ce8b24281a1fdb",
       "mode": "644"
     },
     {
@@ -1305,7 +1305,7 @@
     },
     {
       "path": "apps/template/src/App.tsx",
-      "sha256": "54a19ea378abfe5ab45c931ef6a6dd7ad2e110497a1a7fb8de1ca975e8371254",
+      "sha256": "40aac6dc07f83c9e0a1ca2aa3ec63aa43303a196e272988df3e065e62339bfff",
       "mode": "644"
     },
     {
@@ -1345,7 +1345,7 @@
     },
     {
       "path": "apps/template/vite.config.ts",
-      "sha256": "7b2f3df3a3c90bec9f60a7eeb43d316fda4646976376bba81a90e9ba340292c0",
+      "sha256": "d3e11b8aa23960fffb12b0529bb778ca8faa394a8f212f592d21aabd9c958efa",
       "mode": "644"
     },
     {
@@ -1445,7 +1445,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "5063c5377cb9c0e03e0d1678fa82c0c0c57caf2a0994262566d53a28307ff2b1",
+      "sha256": "81c398f0175611da07b87da9ff85320e1d07e8410ac0e38f67a6f2e0b9a870ec",
       "mode": "644"
     },
     {
@@ -1515,7 +1515,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "f3bcb6d1bca360cda057ac8be205e68f4ef0c1355996ba8bdb71fbc9cf5395c6",
+      "sha256": "7c7690960632595885bbb79a6dfaa1ec5a095160dfc384afdcd126e5410867dd",
       "mode": "755"
     },
     {
@@ -1535,7 +1535,7 @@
     },
     {
       "path": "scripts/create-app.mjs",
-      "sha256": "1c05fbb8bb9ed2d1aa4553742e34b4837f4e6feb73b44ac79fe88f16b1a10b33",
+      "sha256": "5b37df0e9e648c505d022fa7416860692784ef1aa7ad3083d85b7614020676e6",
       "mode": "644"
     },
     {
@@ -1545,7 +1545,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "d9717620dab48e33bd2517faf60265945f65f3d96cf62ce9ebbf9d2399e368b4",
+      "sha256": "5e656ad9db0bed199097843f6616214a9aede23d4e7e458b790e42d1ec88827d",
       "mode": "755"
     },
     {
@@ -1595,7 +1595,7 @@
     },
     {
       "path": "scripts/lib/launch-browser.mjs",
-      "sha256": "616bb79fc4b84c3d25ecebcbfdcafe82e39f2dea418f399e34f4fb3c6aab9307",
+      "sha256": "9daf9c108d567028babf8115a4afe2ca2cbf2213aea08b2591f5bee703c00049",
       "mode": "644"
     },
     {
@@ -1625,12 +1625,12 @@
     },
     {
       "path": "scripts/lib/registry-install-runner.mjs",
-      "sha256": "6a0575295f67b3d9731bf1bf6bc40f97251b3df38b60a20cb4272c12770e6e85",
+      "sha256": "4ba1aa306976f27918594fadafaa21f869a3270969ad1debab731ce3b3579514",
       "mode": "644"
     },
     {
       "path": "scripts/lib/registry-install-verification.mjs",
-      "sha256": "05289300c5a2ee64d57d05404d74164b08a0b718477fc1463a2ad0d17813829b",
+      "sha256": "dcdfb2be4f971dca91c321b0136e370765d2417a7a25ea761c6562c5661ed42c",
       "mode": "644"
     },
     {
@@ -1680,7 +1680,7 @@
     },
     {
       "path": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "7b59b6c8e139a25baceb593e136de12a6cdf69724edb5a42eee649ed07507ca2",
+      "sha256": "f81e1473fdbe745bce592554c249c7311c603a85df4998e4215d4699e46eb2bb",
       "mode": "644"
     },
     {
@@ -1735,7 +1735,7 @@
     },
     {
       "path": "scripts/sync-all.mjs",
-      "sha256": "70b3258bae905ea402cd5e35faa7f739cc99457c7bcf7e200d4417f81ed3f2e6",
+      "sha256": "19154ce2880afd426c5715640bc0c8d59a908156ba51ecb6274b35dd8f0cca3f",
       "mode": "644"
     },
     {

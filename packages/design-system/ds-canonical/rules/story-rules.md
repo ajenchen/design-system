@@ -66,9 +66,9 @@ paths:
 - Dialog / FileViewer 用 `portalContainer={canvas}` 傳送進畫布。常駐面板直接放在畫布的彈性容器下，撐滿高度。
 - 清單用簡單的 `DataTable` 或設計系統清單，不自行縮排。顯示資料用 `DescriptionList`，編輯資料用 `Field` 搭配輸入元件。對話框用 `DialogHeader` 和單行 `DialogTitle`，欄位間留 `--layout-space-loose`。記錄操作放在標頭的圖示按鈕，破壞性動作用不帶網址的確認框。
 
-## 預設開啟的模態浮層
+## 預設開啟的模態浮層 story
 
-讀者操作後才開啟模態浮層。需要開啟狀態的快照時，集中在 `test-only` 的 `OpenSnapshot`，避免同頁的遮罩和焦點互相干擾。
+讀者操作後才開啟模態浮層。截圖、無障礙和互動測試需要的開啟快照集中在 `test-only` 的 `OpenSnapshot`，避免同頁的遮罩和焦點互相干擾。
 
 - 會在窄畫布變成浮層的 `AgentPanelDock` 也適用。初始狀態由範例明確傳入。
 - 必須在文件頁預先開啟的既有範例，用 `parameters.docs.story = openOverlayDocsStory(高度)` 隔離。置中版面改用 `parameters: openOverlayParameters(高度)`。已從文件頁排除的測試範例免設。
@@ -77,7 +77,7 @@ paths:
 ## 示範時的焦點
 
 以滑鼠看範例時，不應先看見鍵盤焦點框。共用預覽的 `settleDemoFocus` 處理初始焦點，使用者第一次操作後停止。不要在個別範例移除焦點框。
-需要示範鍵盤焦點或焦點移轉時設 `parameters: { demoFocus: 'keep' }`。直接開 `iframe.html` 量測時，`?demoFocus=on` 模擬預覽，`off` 關閉收尾。等 `data-demo-focus-settled` 對應到當前範例再量測。
+需要示範鍵盤焦點或焦點移轉時（滑鼠移過 / 鍵盤聚焦、焦點鎖、焦點接力、play 裡明寫 `.focus()` 或 `userEvent.keyboard`），設 `parameters: { demoFocus: 'keep' }`。直接開 `iframe.html` 量測時，`?demoFocus=on` 模擬預覽，`off` 關閉收尾。等 `data-demo-focus-settled` 對應到當前範例再量測。
 
 ## 禁止自製控制項
 

@@ -61,8 +61,11 @@ export const PLACEMENT_WINDOW = 3
 export const PLACEMENT_LEDGER = 'governance/merge-points/ledger.json'
 export const LOCAL = 'local'
 export const GITHUB = 'github'
+export const NO_CI_REASON = '沒有可讀回的 CI，改由本機跑完整檢查'
 export const PLACE_LABEL = Object.freeze({ [LOCAL]: '本機', [GITHUB]: 'GitHub' })
 
+import { readFileSync, writeFileSync } from 'node:fs'
+import { prepareRuntimeEvidenceFile, resolveRuntimeEvidencePath } from './governance-runtime-evidence.mjs'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB } from './ci-job-names.mjs'
 
 const median = (values) => {
@@ -78,6 +81,7 @@ const PART_SUFFIX = Object.freeze({ cross: '(跨包)', full: '(全套)' })
  * 一步的鍵:ci.yml 的 job 鍵 › 步驟名(跟 defense-health localVsCiSteps 配 CI 同一步的鍵同一套:job 鍵 + ci.yml 原步驟名)。
  * 跨包那幾行與 hook 測試全套另成一鍵 —— 全套與只跑幾支的秒數差一個量級,不混進同一個中位數;跨包那幾行 --package 交 CI,不看秒數。
  */
+export const mergePointPart = (line) => `全庫行 ${line}`
 export const stepKey = (job, step, part = null) => `${job} › ${step}${part ? PART_SUFFIX[part] ?? `(${part})` : ''}`
 
 /** 合回點帳本一筆裡本機 / CI 兩半的讀數住哪個欄位(cost 包 S5 寫、本檔只讀)。合回時欄位名對不上就只改這一處。 */
@@ -97,6 +101,11 @@ export function ledgerCiRound(merge) {
   return { runId: String(r.runIds[0]), attempt: r.attempt ?? null, wallSeconds: Number((r.wallMinutes * 60).toFixed(1)) }
 }
 
+/** 合回點與 CI 對比、逐行分工與暫存都只取實際跑過、可比的計時。 */
+export const measuredReceiptStep = (row) => ['OK', 'FAIL'].includes(row?.status) && Number.isFinite(row.seconds) && row.seconds >= 0
+  && typeof row.job === 'string' && Boolean(row.job) && typeof row.step === 'string' && Boolean(row.step)
+  && (row.part == null || typeof row.part === 'string')
+
 /**
  * 純函式:收據(ci-steps-for-changes --receipt 的 JSON;草稿就取 localChecks)→ { 步驟鍵: 秒數 }。讀唯一的逐步秒數欄 stepSeconds,
  * 只算真的跑了的(OK / FAIL);同一個鍵拆成幾筆(--package 本包那幾行、hook 測試只跑幾支)就加總。沒有 stepSeconds(舊收據)→ null(量不到)。
@@ -106,11 +115,33 @@ export function receiptSeconds(receipt) {
   if (!Array.isArray(lc?.stepSeconds)) return null
   const out = {}
   for (const row of lc.stepSeconds) {
-    if (!['OK', 'FAIL'].includes(row?.status) || !Number.isFinite(row?.seconds) || typeof row?.job !== 'string' || typeof row?.step !== 'string') continue
+    if (!measuredReceiptStep(row)) continue
     const key = stepKey(row.job, row.step, row.part ?? null)
     out[key] = Number(((out[key] ?? 0) + row.seconds).toFixed(1))
   }
   return out
+}
+
+// BL-313：把已驗收據中可用的計時交給同一工作樹的 --record。不快取通過裁決、報告路徑或對話。
+// 這是傳遞用的資料，分工仍只讀帳本 ciCost.local。按 commit 分開，換分支不會撿到同名包的舊秒數。
+function timingPath(repoRoot, head) {
+  if (!/^[0-9a-f]{40}$/.test(head)) throw new Error('收據 head 必須是完整 commit')
+  return { repoRoot, relativePath: `check-placement/${head}.json` }
+}
+
+export function saveReceiptTiming(repoRoot, receipt) {
+  if (receipt?.dirty !== false || !Array.isArray(receipt.stepSeconds)) return false
+  const { head, stepSeconds } = receipt
+  const rows = stepSeconds.filter(measuredReceiptStep).map(({ job, step, part, status, seconds }) => ({ job, step, part, status, seconds }))
+  if (!rows.length) return false
+  writeFileSync(prepareRuntimeEvidenceFile(timingPath(repoRoot, head)), JSON.stringify({ head, stepSeconds: rows }), { mode: 0o600 })
+  return true
+}
+
+export function readReceiptTiming(repoRoot, head) {
+  const timing = JSON.parse(readFileSync(resolveRuntimeEvidencePath(timingPath(repoRoot, head)), 'utf8'))
+  if (timing?.head !== head || !Array.isArray(timing.stepSeconds) || !timing.stepSeconds.length || !timing.stepSeconds.every(measuredReceiptStep)) throw new Error('快取的收據識別或秒數不符')
+  return timing
 }
 
 /**
@@ -149,7 +180,7 @@ const measured = (m) => Boolean((localOf(m) && Object.keys(localOf(m)).length) |
  */
 export const PLACEMENT_BLIND = Object.freeze({
   threshold: { label: '門檻量不到', detail: '帳本裡有 CI 讀回的合回點都只記到重跑紅的那一輪(attempt ≥ 2),沒有合回後第一次跑的那一輪', fix: '下一個合回點記到合回後第一次跑的那一輪(agent-token-readback --record --ci-run)' },
-  local: { label: '本機那一半沒有實測', detail: '合回點帳本沒有任何一筆 ciCost.local.seconds(記合回點都沒帶 --receipts,或帶的收據沒有 stepSeconds)', fix: '任一個合回點記帳時帶 --receipts=<ci-steps-for-changes --run --receipt 寫的收據>(有 stepSeconds 的;不帶 --package 的完整收據記得最全)' },
+  local: { label: '本機那一半沒有實測', detail: '合回點帳本沒有任何一筆 ciCost.local.seconds(未取得有逐步秒數的收據)', fix: '任一個合回點記帳時帶 --receipts=<ci-steps-for-changes --run --receipt 寫的收據>(有 stepSeconds 的;不帶 --package 的完整收據記得最全)' },
 })
 /**
  * 純函式:合回點帳本的 merges → 現行實測。兩半各自取窗(本機樣本不被只有 CI 讀數的合回點擠出窗,反之亦然):
@@ -158,11 +189,12 @@ export const PLACEMENT_BLIND = Object.freeze({
  *   local       每一步各取最近 window 個有這一步本機實測的合回點的樣本中位數(Map 鍵 → { seconds, samples, from: [合回點代號] })
  *   blind       有可讀回的 CI 但秒數判不了的原因代號(PLACEMENT_BLIND 的鍵;沒有可讀回的 CI 時恆為空 —— 那時全部本機,不靠秒數)
  * 沒有任何一筆 → threshold null、local 空、ciReadable false、blind 空。
+ * 明示 --no-ci 時，帳本裡的歷史讀數不能證明本次有人接手。保留本機讀數，不啟用 CI。
  */
-export function measurementsOf(merges, { window = PLACEMENT_WINDOW } = {}) {
+export function measurementsOf(merges, { window = PLACEMENT_WINDOW, noCi = false } = {}) {
   const all = Array.isArray(merges) ? merges : []
   const recent = all.filter(measured).slice(-window)
-  const ciReadable = recent.some((m) => ledgerCiRound(m) !== null)
+  const ciReadable = !noCi && recent.some((m) => ledgerCiRound(m) !== null)
   const rounds = all.map((m) => ({ id: m.id, ci: firstRound(m) })).filter(({ ci }) => ci).slice(-window)
   const perStep = new Map()
   for (const m of all) for (const [key, list] of Object.entries(localOf(m) ?? {})) perStep.set(key, [...(perStep.get(key) ?? []), { id: m.id, list }])
@@ -171,7 +203,7 @@ export function measurementsOf(merges, { window = PLACEMENT_WINDOW } = {}) {
     const samples = last.flatMap((row) => row.list)
     return [key, { seconds: median(samples), samples: samples.length, from: last.map((row) => row.id) }]
   }))
-  const threshold = rounds.length ? { seconds: median(rounds.map(({ ci }) => ci.wallSeconds)), runs: rounds.map(({ id, ci }) => ({ id, runId: ci.runId, wallSeconds: ci.wallSeconds })) } : null
+  const threshold = !noCi && rounds.length ? { seconds: median(rounds.map(({ ci }) => ci.wallSeconds)), runs: rounds.map(({ id, ci }) => ({ id, runId: ci.runId, wallSeconds: ci.wallSeconds })) } : null
   const blind = ciReadable ? [...(threshold ? [] : ['threshold']), ...(local.size ? [] : ['local'])] : []
   return { basis: recent.map((m) => m.id), ciReadable, threshold, local, blind }
 }
@@ -191,7 +223,7 @@ export const PLACEMENT_UNMEASURED_KEY = `${PLACEMENT_FINDING_PREFIX}unmeasured`
  * 回 { place, why }(why 寫明依據的數字)。
  */
 export function classifyStep({ key, ciOnly = null, crossPackage = null }, measurements) {
-  if (!measurements?.ciReadable) return { place: LOCAL, why: '沒有可讀回的 CI(合回點帳本最近沒有整合分支 CI 的讀回)—— 照現行在本機跑完整檢查' }
+  if (!measurements?.ciReadable) return { place: LOCAL, why: NO_CI_REASON }
   if (ciOnly) return { place: GITHUB, why: `要瀏覽器或只在 CI 才有:${ciOnly}` }
   if (crossPackage) return { place: GITHUB, why: `跨包(輸入超出本包改動):${crossPackage}` }
   const threshold = measurements.threshold
@@ -333,7 +365,7 @@ export function mergePointSelection(lines, measurements, budget, { measure = fal
 }
 function mergePointDecisions(lines, measurements, budget, { measure = false, priority = null, label = '合回點預算' } = {}) {
   const out = new Map()
-  if (!measurements?.ciReadable) { for (const { key } of lines) out.set(key, { place: LOCAL, why: '沒有可讀回的 CI(合回點帳本最近沒有整合分支 CI 的讀回)—— 照現行在本機跑完整檢查', seconds: null }); return out }
+  if (!measurements?.ciReadable) { for (const { key } of lines) out.set(key, { place: LOCAL, why: NO_CI_REASON, seconds: null }); return out }
   if (measure) { for (const { key } of lines) out.set(key, { place: LOCAL, why: '量測模式:合回點收的行逐行跑一遍,收據逐行記秒數(帶去 agent-token-readback --record --receipts 才成為逐行樣本)', seconds: measurements.local?.get(key)?.seconds ?? null }); return out }
   const sampled = []
   for (const { key, step = null } of lines) {
@@ -409,7 +441,7 @@ export function cheapLineVerdict(key, measurements, cheap) {
 export function cheapStaticSelection(lines, measurements, cheap, cap) {
   const out = new Map()
   if (!measurements?.ciReadable) {
-    for (const { key } of lines) out.set(key, { place: LOCAL, why: '沒有可讀回的 CI(合回點帳本最近沒有整合分支 CI 的讀回)—— 照現行在本機跑完整檢查', seconds: null })
+    for (const { key } of lines) out.set(key, { place: LOCAL, why: NO_CI_REASON, seconds: null })
     return out
   }
   const passed = []

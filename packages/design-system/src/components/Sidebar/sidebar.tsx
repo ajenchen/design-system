@@ -1896,6 +1896,7 @@ const SidebarMenuButton = React.forwardRef<
         }}
         onClick={handleClick}
         {...props}
+        data-sidebar-size={size}
       >
         {content}
       </Comp>

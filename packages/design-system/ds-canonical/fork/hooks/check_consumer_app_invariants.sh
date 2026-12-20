@@ -7,7 +7,7 @@
 #   r3_ds_primitive_misuse = 原 check_consumer_ds_primitive_misuse.sh(規則逐字搬入,BLOCKER 級別與 escape 標記不變)
 #   r4_app_story_title = 原 check_consumer_app_story_title.sh(規則逐字搬入,BLOCKER 級別與 escape 標記不變)
 # 原檔 → packages/design-system/ds-canonical/hooks/retired/2026-06-11-prune-merge/
-# 各規則跑在 pipeline 子 shell:規則內 exit 不中斷其他規則;任一 exit 2 → 整體 exit 2。
+# 各規則跑在獨立子 shell:規則內 exit 不中斷其他規則;任一 exit 2 → 整體 exit 2。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/references/build-ui-canonicals.md#既有 DS 元件 / primitive 優先消費 「任何視覺 / 行為命中既有元件 → 必消費,不 hand-craft raw HTML 繞過」 sha:6cf42f97ab27
@@ -18,8 +18,12 @@
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「也不再用 `<Separator>` 畫 action region 群組線」 sha:3e3b9b6e0abe
 # @implements packages/design-system/src/components/Separator/separator.spec.md#Consumer 手動放 → Separator 元件 「旁邊是按鈕的 action region 群組線不在此列,用 `<ButtonDivider />`」 sha:e792911cd32f
 # @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#兩欄 dialog 組合 canonical 「**各欄自帶 `<ScrollArea>` 獨立捲動**——禁兩欄共用單一 ScrollArea / 共用一條捲軸」 sha:0caba9cfe7f6
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Consumer apps**(template / fork repos)`apps/**/*.stories.tsx` | `Apps/{app-kebab-name}/{Page Purpose}`」 sha:c12ec3c674a5
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Shared layers**(只在產品 repo 登記過的共用層,`governance/shared-workspaces.json`)`packages/**/*.stories.tsx` | `Packages/{name}/{Page Purpose}`」 sha:c12ec3c674a5
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「產品頁的第一層依資料夾區分。」 sha:a5be2a4f78e9
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「產品的共用層依 `governance/shared-workspaces.json` 登記，名稱取自 `packages/` 下第一層目錄。」 sha:a5be2a4f78e9
+# @implements-reviewed 2026-12-20: r4 由 repository root 取 apps 或已登記 packages 的第一層名稱，核對 Apps/、Packages/ 對應前綴，未變更判準。
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「| 應用程式 `apps/` | `Apps/{app-kebab-name}/{Page Purpose}` |」 sha:a5be2a4f78e9
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「| 已登記的共用層 `packages/` | `Packages/{name}/{Page Purpose}` |」 sha:a5be2a4f78e9
+# @implements-reviewed 2026-12-20: 「已登記的共用層」和應用程式仍使用各自目錄名稱，檢查範圍相同。
 # @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「header 內**所有 field-height 控件**(Button / Input / Select / SegmentedControl / Combobox 等)一律 `sm`,禁混雜不同 field height」 sha:e1ec3c6ef750
 # @implements-reviewed 2026-12-20: 4 段加一條 sm 由標頭給、不靠每處寫(BL-689):標頭兩個根是區域,沒寫 size 的欄位控件與按鈕自動 sm、明寫的優先;本檔 C24 跟著改判定 —— 只擋明寫了 sm 以外的字面值(沒寫 size、運算式不擋),配對測試 test_check_consumer_ds_primitive_misuse.sh 65 / 65b–65d / 68a / 76 / 76b / 77b / 78 / 80a / 80b 改成新判法
 # @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「分組標題帶總數時 = **標題靠左、純數字靠右**(space-between,即 suffix slot 位置 `ml-auto`)」 sha:fcd863ce786f
@@ -44,14 +48,10 @@ source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
 }
 
 set -uo pipefail
-INPUT=$(cat 2>/dev/null) || {
-  printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: 無法讀取 canonical input\n' >&2
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: hook integrity helper unavailable\n' >&2
   exit 70
 }
-if ! printf '%s' "$INPUT" | jq -e 'type == "object"' >/dev/null 2>&1; then
-  printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: invalid input envelope\n' >&2
-  exit 70
-fi
 
 # ── Shared: 中和 consumer 自有 local 元件的裸 tag(named-import 除鏽的反向保護,2026-07-10 N6 根治)──
 # 多數 r2/r3 pattern 用 `<(DS\.)?X`(named-import 除鏽,抓 fork 用 named import `<Dialog>` 繞過
@@ -81,22 +81,12 @@ neutralize_local_tags() {
 r1_no_ds_catalog() {
 set -uo pipefail
 
-INPUT=$(cat 2>/dev/null || echo "{}")
-TOOL=$(echo "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null)
-
-case "${TOOL:-}" in
-  Edit|Write|MultiEdit) ;;
-  *) exit 0 ;;
-esac
-
-FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null)
 # Only check consumer storybook files
 if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$' \
   && ! { case "$FILE" in *.stories.tsx) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
 # Skip DS source
 if echo "$FILE" | grep -qE 'packages/design-system/src/'; then exit 0; fi
 
-CONTENT=$(echo "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null)
 [ -z "$CONTENT" ] && exit 0
 
 # Escape clause — 2026-06-03 修(同 R8 fragment-vs-file bug class):Edit 只送 new_string 片段,
@@ -160,21 +150,11 @@ exit 0
 r2_story_baseline() {
 set -uo pipefail
 
-INPUT=$(cat 2>/dev/null || echo "{}")
-TOOL=$(echo "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null)
-
-case "${TOOL:-}" in
-  Edit|Write|MultiEdit) ;;
-  *) exit 0 ;;
-esac
-
-FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null)
 # Only check consumer storybook files
 if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$' \
   && ! { case "$FILE" in *.stories.tsx) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
 if echo "$FILE" | grep -qE 'packages/design-system/src/'; then exit 0; fi
 
-CONTENT=$(echo "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null)
 [ -z "$CONTENT" ] && exit 0
 
 # 標記的目標要存在(2026-12-19,BL-715):檔裡只要有 @story-baseline:,不論有沒有用到高風險元件、有沒有豁免,
@@ -200,7 +180,11 @@ if grep -qE '@story-baseline:[[:space:]]*\S' <<<"$CONTENT"; then
   fi
 fi
 
-# Escape clauses
+# 理由不可空白。註解結尾不算理由。
+if grep -qE '@story-baseline-allow:[[:space:]]*(\*/\}?)?[[:space:]]*$' <<<"$CONTENT"; then
+  printf 'CONSUMER-STORY-BASELINE BLOCKER: @story-baseline-allow 請說明無適用範例的原因，%s\n' "$FILE" >&2
+  exit 2
+fi
 if grep -qE '@story-baseline-allow:|@consumer-catalog-allow:' <<<"$CONTENT"; then exit 0; fi
 
 # 中和 consumer 自有 local 元件的裸 tag(N6 over-broad guard;shared helper SSOT)
@@ -246,22 +230,12 @@ exit 2
 r3_ds_primitive_misuse() {
 set -uo pipefail
 
-INPUT=$(cat 2>/dev/null || echo "{}")
-TOOL=$(echo "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null)
-
-case "${TOOL:-}" in
-  Edit|Write|MultiEdit) ;;
-  *) exit 0 ;;
-esac
-
-FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null)
 # Cover BOTH stories AND production .tsx in consumer apps;.css 只跑 Pattern 8(字級 / 色值 / shadow,BL-713,下方 R3_CSS 段)
 if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.(tsx|ts|css)$' \
   && ! { case "$FILE" in *.tsx|*.ts|*.css) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
 case "$FILE" in *.css) R3_CSS=1 ;; *) R3_CSS=0 ;; esac
 if echo "$FILE" | grep -qE 'packages/design-system/src/|node_modules/'; then exit 0; fi
 
-CONTENT=$(echo "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null)
 [ -z "$CONTENT" ] && exit 0
 
 # PostToolUse Edit payloads contain only the changed fragment. Native table classification needs
@@ -343,7 +317,10 @@ if [ "$R3_CSS" = 1 ]; then
     exit 70
   }
   if printf '%s' "$LINE_CONTENT" | governance_mask_comments | governance_css_theme_entry "$TOOL" "$FILE"; then exit 0; fi
-  R3_CSS_VIEW=$(printf '%s' "$LINE_CONTENT" | governance_mask_comments | governance_css_utility_view) || {
+  # 整檔才有完整的註解、字串、豁免與主題上下文。片段留待整檔重播判原生色值。
+  R3_CSS_MODE=""
+  if [ "$TOOL" = Write ] || [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" = runner-v1 ]; then R3_CSS_MODE=--colors; fi
+  R3_CSS_VIEW=$(printf '%s' "$LINE_CONTENT" | governance_mask_comments | governance_css_utility_view "$R3_CSS_MODE") || {
     printf '🚨 GOVERNANCE_INTEGRITY: consumer css utility view failed:%s\n' "$FILE" >&2
     exit 70
   }
@@ -1592,19 +1569,9 @@ SHARED_STORY_TITLE_PREFIX='Packages/{name}/'
 r4_app_story_title() {
 set -uo pipefail
 
-INPUT=$(cat 2>/dev/null || echo "{}")
-TOOL=$(echo "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null)
-
-case "${TOOL:-}" in
-  Edit|Write|MultiEdit) ;;
-  *) exit 0 ;;
-esac
-
-FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null)
 # Scope:apps/<name>/**/*.stories.(tsx|ts|mdx);以及登記過的共用層 packages/<name>/**/*.stories.(tsx|ts|mdx)(BL-153,下方判定)
 if ! echo "$FILE" | grep -qE '(^|/)(apps|packages)/[^/]+/.+\.stories\.(tsx|ts|mdx)$'; then exit 0; fi
 
-CONTENT=$(echo "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null)
 [ -z "$CONTENT" ] && exit 0
 
 # Escape clause
@@ -1690,32 +1657,29 @@ exit 0
 
 # 重播預篩宣告(BL-152;格式與檢查住 scripts/lib/replay-path-scope.mjs):四條規則看的副檔名的聯集 ——
 # r1 / r2 *.stories.tsx、r3 *.tsx / *.ts / *.css(.css 只跑 Pattern 8,BL-713)、r4 *.stories.tsx / *.stories.ts / *.stories.mdx。其他副檔名四條規則都不看。
-REPLAY_SCOPE_FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) || {
-  printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: path extraction failed\n' >&2
-  exit 70
-}
+# BL-626:四條規則共用一次驗證與解析。每條規則在子殼層裡改 CONTENT 或 exit，
+# 都不會影響其他規則。來源仍是同一份完整封包，保留 Edit 片段優先於 content 的判準。
+governance_hook_load_input write
+TOOL=$HOOK_KEY
+FILE=$HOOK_FILE
+CONTENT=$HOOK_CONTENT
 # @replay-path-suffixes: .ts .tsx .stories.mdx .css
-case "$REPLAY_SCOPE_FILE" in *.ts|*.tsx|*.stories.mdx|*.css) ;; *) exit 0 ;; esac
+case "$FILE" in *.ts|*.tsx|*.stories.mdx|*.css) ;; *) exit 0 ;; esac
+case "$TOOL" in Edit|Write|MultiEdit) ;; *) exit 0 ;; esac
 
 _CAPTURE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/check-consumer-app-invariants.XXXXXX") || {
   printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: output capture unavailable\n' >&2
   exit 70
 }
 trap 'rm -rf -- "$_CAPTURE_DIR"' EXIT
-# 輸入先落檔再餵給每條規則,不用 `printf | rule`(2026-09-25):規則若沒讀 stdin 就先退出
-# (例如非 Claude provider 時 r2 直接 exit 0),寫端 printf 會收到 SIGPIPE,pipefail 讓整條管線回 141,
-# 被誤判成「規則回傳未定義 exit code」—— 時序決定紅不紅,CI Linux 偶發紅過(21ca94e2)。
-# 規則一定要跑在子殼層 `( "$_rule" )`:規則裡的 `exit` 只能結束它自己;原本是管線替它開了子殼層,
-# 拿掉管線卻不補子殼層,r1 的 `exit 0` 會直接結束整支 hook,後面的規則全部沒跑(本次改法第一版就犯了)。
-_INPUT_FILE="$_CAPTURE_DIR/input"
-printf '%s' "$INPUT" >"$_INPUT_FILE"
+# 禁用管線傳輸大檔，避免不讀 stdin 的規則提早結束造成 SIGPIPE。
 _RULE_INDEX=0
 
 for _rule in r1_no_ds_catalog r2_story_baseline r3_ds_primitive_misuse r4_app_story_title; do
   _RULE_INDEX=$((_RULE_INDEX + 1))
   _stdout="$_CAPTURE_DIR/$_RULE_INDEX.stdout"
   _stderr="$_CAPTURE_DIR/$_RULE_INDEX.stderr"
-  ( "$_rule" ) <"$_INPUT_FILE" >"$_stdout" 2>"$_stderr"
+  ( "$_rule" ) </dev/null >"$_stdout" 2>"$_stderr"
   _rc=$?
   case "$_rc" in
     0)

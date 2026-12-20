@@ -247,15 +247,18 @@ grep -nE '<(div|span)[^>]*onClick='
 
 | 類別 | 看什麼 | 規格(判準正本) |
 |---|---|---|
+| (元件選擇) | 依本次改動的任務、選取結果與後續操作，核對元件及最接近替代項。引用已存在的 story 只證明找到範例。 | 對應元件規格的「何時用」「何時不用」「禁止事項」與同版 Storybook |
 | `handcraft-header-tabs` | 頁內手刻標頭 + TabsList,沒走標頭的 tabsSlot | `header-canonical.spec.md`「tabsSlot 連動」 |
 | `spacing-tier-semantic` | 合法的 layout-space token 選錯親疏級(含工具列間距) | `layoutSpace.spec.md`「親疏 3 級」「規則 3:元素間 gap」 |
 | `field-width-misuse` | Field 家族該 hug 卻 fill(或反過來) | `field-controls.spec.md`「寬度軸(width: fill / hug)」 |
 | `avatar-anatomy-misuse` | 列裡的頭像沒走 ItemAvatar / PersonValue(固定寫法另由 `check_sidebar_avatar_canonical.sh` r3 擋) | `item-anatomy.spec.md`「Avatar 尺寸選擇」「Prefix 垂直對齊」 |
 | `datatable-density-structure` | DataTable 密度(size)、tree 佔位、inline-create idle 沒消費 | `data-table.spec.md`「一、Table Size」「Inline create row」 |
 | `always-edit-cell` | 表格格子在顯示態就渲染編輯控件 | `data-table.spec.md`「九之二、Cell action primitive 分類」 |
-| `color-semantic-misuse` | 合法顏色 / 字重 token 用在錯的語意(選取色當一般底、`bg-muted` 用在不是退化 / 佔位 / 鎖定的區塊) | `color.spec.md`「active vs selected」與 `bg-muted` 那一列 |
+| `color-semantic-misuse` | 先說明動作後果或狀態，再核對選取色、`bg-muted`、危險動作及元件狀態色。 | `color.spec.md` 及本次元件的狀態和 variant 規格 |
 | `toast-usage-misuse` | Toast 用錯場合(使用者自己能處理的錯誤用 Toast 擋、找不到時跳通知) | `toast.spec.md`「何時用」「何時不用」 |
 | (字級層級) | 合法字級 token 用錯層級(頁面標題用 text-body、內文用 text-h3) | `typography.spec.md`「同尺寸但不同角色的選法」與 Token 表 |
+
+同一種操作只判一次。對有歧義的選擇，沿用本次報告，寫出實際情境、規格定位，以及改變哪個條件就該換做法。遇到覆蓋或動效提示，重播開啟、關閉、再次操作與減少動態效果偏好，確認焦點和點擊都能到達目標。缺實測或規格衝突時列待確認，不以引用存在推定畫面正確。
 
 ## 合法例外(documented)
 

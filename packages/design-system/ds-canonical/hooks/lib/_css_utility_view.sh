@@ -5,7 +5,7 @@
 # 把 .css 的宣告換成同義的 utility 寫法,接在同一行後面,交給原本判 .tsx 的同一組判準(layout-space 正規式、
 # r3 Pattern 8、utility-registry 的 block 規則)判 —— 規則改了,.css 跟著改。
 #
-# governance_css_utility_view < text
+# governance_css_utility_view [--colors] < text
 #   每一行原樣輸出,後面接兩個空白 + 這一行宣告的 utility 等價(沒有就不接)→ 行號不變、原文不變(豁免標記照舊對原文判)。
 #   先遮註解再呼叫(註解掉的宣告不算)。
 #   @apply 那一行本身就是 utility,原樣交給判準,這裡不動。
@@ -15,6 +15,7 @@
 #   換法(Tailwind v4 的同義寫法):
 #     padding* → p-…;margin* → m-…;gap / row-gap / column-gap / grid-gap → gap-…(每個值各一個)
 #       rem:值 × 4 是整數或 .5 → 間距級數 p-N(Tailwind v4 間距一格 = 0.25rem;p-4 = 1rem);其他單位 → p-[值]
+#     --colors 供 r3 Pattern 8 整檔判讀，將明文 hex / rgb(a) 單色轉成對應 utility。
 #     font-size → text-[值];border-radius / border-*-radius → rounded-[值](每個值各一個)
 #
 # governance_css_theme_entry <tool> <file_path> < text(2026-12-19 eng32h 修正輪,BL-713「Tailwind 主題入口檔 … 不擋」「主題入口檔不紅」)
@@ -62,9 +63,40 @@ def literal(value):
     return "%g%s" % (float(m.group(1)), m.group(2) or "")
 
 
+def color_tokens(text):
+    # 僅整個值為一個固定色才轉。保留相對色、變數、混色與複合背景。
+    prefixes = {"color": "text", "background": "bg", "background-color": "bg",
+                "border-color": "border", "fill": "fill", "stroke": "stroke"}
+    n = r"[+-]?(?:[0-9]*\.)?[0-9]+%?"
+    rgb = rf"(?:{n}\s*,\s*{n}\s*,\s*{n}(?:\s*,\s*{n})?|{n}\s+{n}\s+{n}(?:\s*/\s*{n})?)"
+    color = rf"(?:#(?:[a-f0-9]{{3,4}}|[a-f0-9]{{6}}|[a-f0-9]{{8}})|rgba?\(\s*{rgb}\s*\))"
+    decl = re.compile(rf"\s*([a-z-]+)\s*:\s*({color})\s*(?:!\s*important\s*)?", re.I | re.ASCII)
+    # 只在宣告邊界分段。字串、函式、屬性選擇器及自訂屬性內的區塊不另起宣告。
+    delimiters = re.compile(r"\"(?:[^\"\\]|\\.)*(?:\"|$)|\x27(?:[^\x27\\]|\\.)*(?:\x27|$)|\\.|[()\[\]{};]|\Z", re.S)
+    stack = []
+    tokens = {}
+    start = line = 0
+    for match in delimiters.finditer(text):
+        mark = match[0]
+        if mark in ("(", "[") or (mark == "{" and (stack or re.match(r"\s*--", text[start:match.start()]))):
+            stack.append({"(": ")", "[": "]", "{": "}"}[mark])
+        elif stack and mark == stack[-1]:
+            stack.pop()
+        elif not stack and mark in ("{", "}", ";", ""):
+            d = decl.fullmatch(text, start, match.start()) if mark != "{" else None
+            if d and d[1].lower() in prefixes:
+                index = line + text.count("\n", start, d.start(1))
+                value = re.sub(r"\s+", "_", d[2].lower())
+                tokens.setdefault(index, []).append("%s-[%s]" % (prefixes[d[1].lower()], value))
+            line += text.count("\n", start, match.end())
+            start = match.end()
+    return tokens
+
+
+colors = color_tokens(text) if "--colors" in sys.argv else {}
 out = []
-for line in text.split("\n"):
-    tokens = []
+for index, line in enumerate(text.split("\n")):
+    tokens = colors.get(index, [])
     for d in DECL.finditer(line):
         prop, raw = d.group(1), re.sub(r"\s*!important\s*$", "", d.group(2).strip())
         if re.search(r"\b(?:var|theme|calc|env|min|max|clamp)\(", raw):
@@ -86,5 +118,5 @@ for line in text.split("\n"):
                 tokens.append(t)
     out.append(line + ("  " + " ".join(tokens) if tokens else ""))
 sys.stdout.write("\n".join(out))
-'
+' "$@"
 }

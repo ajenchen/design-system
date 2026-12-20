@@ -175,6 +175,7 @@ import {
   REQUIRED_DESIGN_SYSTEM_PACKAGES,
   UsageError,
   inNamespaceArgv,
+  consumerA11yCoverage,
   judgeClosedCellA11y,
   isolationPlan,
   isolationProbeTargets,
@@ -286,6 +287,7 @@ class Cell {
     this.items = []
     // 封閉格 audit:a11y 實際怎麼量的那一行(judgeClosedCellA11y 照輸出寫;BL-738 前是看到 skip 就寫「沒開瀏覽器」)
     this.a11ySummary = null
+    this.a11yCoverage = new Set()
   }
 
   /** 封閉格的五項逐項斷言(CLOSED_NETWORK_ITEMS);失敗訊息指名第幾項。一般網路那一格不記。 */
@@ -708,6 +710,7 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
     const before = mirror ? mirror.requests().length : 0
     const argv = step.npx ? ['npx', ...step.source.split(/\s+/).slice(1)] : ['npm', ...step.args]
     const result = cell.consumer(`${label} ${step.label}`, argv, { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE })
+    if (step.kind === 'a11y') cell.a11yCoverage.add(consumerA11yCoverage(result))
     if (step.kind === 'install') {
       setup = result
       const finished = result.status === 0 && result.output.includes('scope=local-bootstrap')
@@ -763,6 +766,7 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
     const hostSystemBrowser = findSystemChromium()
     for (const step of ci.plan.filter((item) => item.kind === 'a11y' && item.skip)) {
       const a11y = cell.consumer(`${label} ${step.label}(宣告受限)`, ['npm', ...step.args], { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE })
+      cell.a11yCoverage.add(consumerA11yCoverage(a11y))
       const verdict = judgeClosedCellA11y({ status: a11y.status, output: a11y.output, hostSystemBrowser })
       if (verdict.ok) {
         cell.a11ySummary = verdict.summary
@@ -1519,6 +1523,8 @@ export function summarize(cells) {
     cell: cell.label, result: cell.skipped ? 'skipped' : cell.failures.length ? 'red' : 'green', failures: cell.failures.length, checks: cell.notes.length,
     ...(cell.skipped ? { why: cell.skipped } : {}),
     ...(cell.items.length ? { items: itemsOf(cell) } : {}),
+    // 同一格可驗數個專案。不可讓最後一次有量到蓋掉前面缺量的結果。
+    a11yCoverage: !cell.a11yCoverage?.size ? 'not-run' : cell.a11yCoverage.size > 1 ? 'mixed' : [...cell.a11yCoverage][0],
     ...(cell.a11ySummary ? { a11y: cell.a11ySummary } : {}),
   }))
   for (const row of rows) {
@@ -1527,7 +1533,7 @@ export function summarize(cells) {
   }
   console.log(`${RESULT_MARKER}${JSON.stringify(rows)}`)
   if (process.env.GITHUB_STEP_SUMMARY) {
-    const table = ['| 格 | 結論 | 失敗 | 通過的斷言 / 對照組 | 封閉項目 1–5 | 備註 |', '|---|---|---|---|---|---|', ...rows.map((row) => `| ${row.cell} | ${row.result} | ${row.failures} | ${row.checks} | ${row.items ? Object.entries(row.items).map(([number, value]) => `${number}${value === 'pass' ? '✓' : '✗'}`).join(' ') : '—'} | ${[row.why, row.a11y].filter(Boolean).join(';') || ''} |`)].join('\n')
+    const table = ['| 格 | 安裝驗證 | UI 量測 | 失敗 | 通過的斷言 / 對照組 | 封閉項目 1–5 | 備註 |', '|---|---|---|---|---|---|---|', ...rows.map((row) => `| ${row.cell} | ${row.result} | ${row.a11yCoverage} | ${row.failures} | ${row.checks} | ${row.items ? Object.entries(row.items).map(([number, value]) => `${number}${value === 'pass' ? '✓' : '✗'}`).join(' ') : '—'} | ${[row.why, row.a11y].filter(Boolean).join(';') || ''} |`)].join('\n')
     writeFileSync(process.env.GITHUB_STEP_SUMMARY, `### 共用安裝驗證\n\n${table}\n\n封閉項目:${Object.entries(CLOSED_NETWORK_ITEMS).map(([number, text]) => `${number} = ${text}`).join(';')}\n`, { flag: 'a' })
   }
   return rows
@@ -1544,7 +1550,7 @@ export async function runCli(argv = process.argv.slice(2)) {
       return 1
     }
     const skipped = rows.filter((row) => row.result === 'skipped')
-    console.log(`\n✓ ${rows.length - skipped.length} 格全過${skipped.length ? `;${skipped.length} 格 SKIPPED(${skipped.map((row) => row.cell).join('、')},不算通過)` : ''}`)
+    console.log(`\n✓ 安裝驗證 ${rows.length - skipped.length} 格通過，實際完成瀏覽器量測 ${rows.filter((row) => row.result === 'green' && row.a11yCoverage === 'browser').length} 格${skipped.length ? `;${skipped.length} 格 SKIPPED(${skipped.map((row) => row.cell).join('、')},不算通過)` : ''}`)
     return 0
   } catch (error) {
     removeTestCa()

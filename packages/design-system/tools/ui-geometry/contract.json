@@ -138,6 +138,11 @@
         }
       ],
       "token": "--layout-space-loose",
+      "surface": {
+        "spec": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceHeader",
+        "quote": "`flex items-center gap-2 shrink-0`",
+        "units": 2
+      },
       "fieldSelect": "input:not([type]), input[type=\"text\"], input[type=\"search\"], input[type=\"email\"], input[type=\"url\"], input[type=\"tel\"], input[type=\"number\"], [role=\"searchbox\"], [role=\"combobox\"]",
       "fieldRootSelect": "[data-field-mode]",
       "titleSelect": ":is([data-slot=\"chrome-header\"], [data-app-shell-header]) :is(h1, h2, h3, h4, h5, h6, [role=\"heading\"])",

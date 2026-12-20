@@ -66,6 +66,7 @@ import {
   evaluateConsumerA11yDebt,
   evaluateDsDevWarnings,
   loadDsDevWarningRegistry,
+  loadAuditStates,
   parseA11yDebtBaseline,
   parseConsumerA11yArgs,
   parseDsDevWarningClaims,
@@ -957,7 +958,7 @@ const GEOMETRY_PAGE = (headerHeight) => `<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Roadmap — UI geometry fixture</title>
   <style>
-    :root { --chrome-header-height: 48px; --field-height-sm: 28px; --field-height-md: 32px; --field-height-lg: 36px; --layout-space-loose: 16px;
+    :root { --spacing: 4px; --chrome-header-height: 48px; --field-height-sm: 28px; --field-height-md: 32px; --field-height-lg: 36px; --layout-space-loose: 16px;
       --elevation-200: 0 1px 3px rgb(0 0 0 / 0.2); --elevation-200-hover: 0 2px 6px rgb(0 0 0 / 0.2); }
     body { margin: 0; font: 14px/20px sans-serif; color: #1f2328; background: #fff; }
     header { display: flex; align-items: center; padding: 0 16px; height: ${headerHeight}; border-bottom: 1px solid #d0d7de; box-sizing: border-box; }
@@ -967,6 +968,12 @@ const GEOMETRY_PAGE = (headerHeight) => `<!doctype html>
 <body><header data-slot="chrome-header"><h1>Q3 roadmap</h1></header><main><p>Billing migration ships in August.</p></main></body>
 </html>
 `
+
+const SEARCH_STATE = { id: 'search', trigger: 'Search', role: 'dialog', name: 'Search' }
+const FORMAT_STATE = {
+  id: 'format', role: 'toolbar', name: 'Format', trigger: 'Bold', next: 'Italic',
+  via: [{ trigger: 'Tools', role: 'dialog', name: 'Tools' }, { trigger: 'Advanced', role: 'tabpanel', name: 'Advanced' }],
+}
 
 async function runUiGeometryBrowserProbe() {
   const fixtureRoot = mkdtempSync(join(tmpdir(), 'consumer-geometry-browser-'))
@@ -1007,6 +1014,127 @@ async function runUiGeometryBrowserProbe() {
     const listRow = runFixture(appsDir)
     assert.equal(listRow.status, 0, `列表第一列(沒有標題)→ 不量、綠\nstdout:\n${listRow.stdout}\nstderr:\n${listRow.stderr}`)
     assert.match(listRow.stdout, /chrome-header-height 1440px 0 \/ 1024px 0/, '列表的一列不算頁首(0 個)')
+    // BL-734 / BL-739：入口看不見的對話框裡才有無名按鈕與套錯高度的 md 列。
+    // 同一個對話框，A 家族原生關閉鈕與巢狀工具列適用不同間距。分頁版標頭一樣量。
+    const gaps = (native, nested) => {
+      const controls = '<div data-field-mode><input aria-label="Type here"></div><button type="button" data-dismiss>Close</button>'
+      return `<div>
+        <div data-slot="surface-header" style="display:flex; gap:${native}px">${controls}</div>
+        <div data-slot="surface-header" style="display:flex; flex-direction:column">
+          <div style="display:flex; gap:${native}px">${controls}</div><div>Tabs</div>
+        </div>
+        <div data-slot="surface-header" style="display:flex"><div style="display:flex; gap:${nested}px">${controls}</div></div>
+      </div>`
+    }
+    const dialog = (height, label, headers = '', trigger = 'type="button"') => `
+      <button ${trigger} aria-haspopup="dialog" onclick="document.getElementById('panel').hidden=false">Search</button>
+      <div id="panel" hidden role="dialog" aria-label="Search">
+        <button type="button" data-sidebar="menu-button" data-sidebar-size="md" style="height:${height}px">Tasks</button>
+        <button type="button">${label}</button>
+        ${headers}
+      </div>`
+    // BL-739 / BL-740：同頁、同兩寬。未宣告維持舊列三檔與無語意頁首不猜，明列後用所在密度的 token。
+    const layout = [{ id: 'legacy-title', layout: 'header' }, { id: 'legacy-row', layout: 'sidebar-row', size: 'md' }]
+    const legacy = (title, row) => `
+      <div class="bar" id="legacy-title" style="height:${title}">Inbox</div>
+      <div data-density="custom" style="--field-height-md:34px">
+        <button type="button" id="legacy-row" data-sidebar="menu-button" style="height:${row}">Tasks</button>
+      </div>`
+    writeDiv(dialog(36, '', gaps(4, 8)) + legacy('56px', '36px'))
+    const entry = runFixture(appsDir)
+    assert.equal(entry.status, 0, entry.stdout + entry.stderr)
+    assert.match(entry.stdout, /只量入口頁/)
+    assert.match(entry.stdout, /chrome-header-height 1440px 0 \/ 1024px 0/)
+    assert.match(entry.stdout, /sidebar-row-height-unmarked 1440px 1 \/ 1024px 1/)
+    const stateFile = join(appsDir, 'roadmap', 'audit-states.json')
+    writeFileSync(stateFile, JSON.stringify([...layout, { ...SEARCH_STATE, returnFocus: true }]))
+    const state = runFixture(appsDir)
+    assert.equal(state.status, 1, state.stdout + state.stderr)
+    assert.match(state.stdout, /量到 56px,應為 48px.*#legacy-title/)
+    assert.match(state.stdout, /量到 36px,應為 md 34px.*#legacy-row/)
+    assert.match(state.stdout, /sidebar-row-height 1440px 1 \/ 1024px 1/)
+    assert.match(state.stdout + state.stderr, /roadmap › state-search--button-name:1 node/)
+    assert.match(state.stdout + state.stderr, /roadmap › state-search--dialog-focus-entry:1 node/)
+    assert.match(state.stdout + state.stderr, /roadmap › state-search--ui-geometry-sidebar-row-height:2 node/)
+    assert.match(state.stdout + state.stderr, /roadmap › state-search--ui-geometry-compressible-action-gap:6 node/)
+    assert.match(state.stdout, /量到 4px,應為 ≥ 8px\(gap-2\)/)
+    assert.match(state.stdout, /量到 8px,應為 ≥ 16px\(--layout-space-loose\)/)
+    writeFileSync(stateFile, JSON.stringify([...layout, SEARCH_STATE])) // 沒有承諾回焦時，維持舊版行為
+    writeDiv(dialog(32, 'Close', gaps(8, 16)) + legacy('var(--chrome-header-height)', 'var(--field-height-md)'))
+    const fixed = runFixture(appsDir)
+    assert.equal(fixed.status, 0, fixed.stdout + fixed.stderr)
+    assert.match(fixed.stdout, /狀態 search .*0 條違規/)
+    assert.match(fixed.stdout, /chrome-header-height 1440px 1 \/ 1024px 1/)
+    writeFileSync(stateFile, JSON.stringify([SEARCH_STATE]))
+    writeDiv(dialog(32, 'Close', '', 'type="submit"'))
+    const unsafe = runFixture(appsDir)
+    assert.equal(unsafe.status, 1, unsafe.stdout + unsafe.stderr)
+    assert.match(unsafe.stdout + unsafe.stderr, /INSTRUMENT-FAIL.*狀態 search .*可安全開啟/s)
+    // 點擊時才建立的 WebSocket 也要攔住。即使回歸，夾具也只會連到這次擁有的 loopback 伺服器。
+    writeDiv(dialog(32, 'Close').replace('hidden=false', "hidden=false;new WebSocket('ws://' + location.host)"))
+    const socket = runFixture(appsDir)
+    assert.equal(socket.status, 1, socket.stdout + socket.stderr)
+    assert.match(socket.stdout + socket.stderr, /INSTRUMENT-FAIL.*狀態 search .*WebSocket/s)
+
+    // ESC 沒關窗、關窗但掉焦都屬產品違規。正常情況允許動畫結束後才歸還焦點。
+    const focusDialog = (id, close) => `
+      <input id="${id}-trigger" aria-label="${id}" aria-haspopup="dialog"
+        onclick="const d=document.getElementById('${id}'); d.hidden=false; d.firstElementChild.focus()">
+      <div hidden role="dialog" id="${id}" aria-label="${id}"
+        onkeydown="if(event.key==='Escape'){${close}}"><button type="button">Item</button></div>`
+    const replay = (ids, body) => {
+      writeFileSync(stateFile, JSON.stringify(ids.map((id) => ({ id, name: id, trigger: id, role: 'dialog', returnFocus: true }))))
+      writeDiv(body)
+      return runFixture(appsDir)
+    }
+    const broken = replay(['stuck', 'lost'], focusDialog('stuck', '') + focusDialog('lost', 'this.hidden=true'))
+    assert.equal(broken.status, 1, broken.stdout + broken.stderr)
+    assert.doesNotMatch(broken.stdout + broken.stderr, /INSTRUMENT-FAIL/)
+    assert.match(broken.stdout + broken.stderr, /roadmap › state-stuck--dialog-focus-escape:1 node/)
+    assert.match(broken.stdout + broken.stderr, /roadmap › state-lost--dialog-focus-return:1 node/)
+    const restoredFocus = replay(['search'], focusDialog('search',
+      "this.animate([{opacity:1},{opacity:0}], 120).finished.then(() => { this.hidden=true; requestAnimationFrame(() => document.getElementById('search-trigger').focus()) })"))
+    assert.equal(restoredFocus.status, 0, restoredFocus.stdout + restoredFocus.stderr)
+    assert.match(restoredFocus.stdout, /狀態 search .*焦點與 Escape.*0 條違規/)
+
+    // BL-722 / 734：對話框內切分頁才看得到的工具列。點工具列的產品按鈕會丟錯，僅能移動焦點。
+    const reveal = (fixed, tab = 'type="button"') => `
+      <button type="button" aria-haspopup="dialog" onclick="document.getElementById('tools').hidden=false">Tools</button>
+      <div id="tools" role="dialog" aria-label="Tools" hidden>
+        <div role="tablist"><button ${tab} role="tab" aria-controls="advanced" aria-selected="false"
+          onclick="document.getElementById('advanced').hidden=false;this.setAttribute('aria-selected','true')">Advanced</button></div>
+        <div role="tabpanel" aria-label="Advanced" id="advanced" hidden>
+          <div role="toolbar" aria-label="Format" onclick="throw new Error('toolbar was clicked')">
+            <button type="button" ${fixed ? `onkeydown="if(event.key==='ArrowRight')this.nextElementSibling.focus()"` : ''}>Bold</button>
+            <button type="button" ${fixed ? 'tabindex="-1"' : ''}>Italic</button>
+            <button type="button" tabindex="-1">${fixed ? 'Undo' : ''}</button>
+          </div>
+          <button type="button" id="details-opener" aria-haspopup="dialog" onclick="const d=document.getElementById('details');d.hidden=false;d.focus()">Details</button>
+        </div>
+      </div>
+      <div id="details" tabindex="-1" role="dialog" aria-label="Details" hidden
+        onkeydown="if(event.key==='Escape'){this.hidden=true;document.getElementById('details-opener').focus()}">Current document</div>`
+    writeFileSync(stateFile, JSON.stringify([FORMAT_STATE]))
+    writeDiv(reveal(false))
+    const toolbar = runFixture(appsDir)
+    assert.equal(toolbar.status, 1, toolbar.stdout + toolbar.stderr)
+    assert.doesNotMatch(toolbar.stdout + toolbar.stderr, /INSTRUMENT-FAIL/)
+    for (const id of ['button-name', 'toolbar-tab', 'toolbar-arrow']) {
+      assert.ok((toolbar.stdout + toolbar.stderr).includes(`roadmap › state-format--${id}:1 node`), toolbar.stdout + toolbar.stderr)
+    }
+    // 最後一步也能開到外層的 portal，關窗後焦點回到分頁內的觸發器。
+    const details = { ...SEARCH_STATE, id: 'details', name: 'Details', trigger: 'Details', via: FORMAT_STATE.via, returnFocus: true }
+    writeFileSync(stateFile, JSON.stringify([FORMAT_STATE, details]))
+    writeDiv(reveal(true))
+    const working = runFixture(appsDir)
+    assert.equal(working.status, 0, working.stdout + working.stderr)
+    assert.match(working.stdout, /狀態 format .*前置 2 步.*Tab、Shift\+Tab 與 ArrowRight.*0 條違規/)
+    assert.match(working.stdout, /狀態 details .*前置 2 步.*焦點與 Escape.*0 條違規/)
+    // 背景另有同名的可用控制項也不能改點它；作用範圍必須是前一步打開的對話框。
+    writeDiv(reveal(true, 'type="submit"') + '<button type="button" role="tab">Advanced</button>')
+    const wrongScope = runFixture(appsDir)
+    assert.equal(wrongScope.status, 1, wrongScope.stdout + wrongScope.stderr)
+    assert.match(wrongScope.stdout + wrongScope.stderr, /INSTRUMENT-FAIL.*前置第 2 步.*可安全開啟/s)
   } finally {
     rmSync(fixtureRoot, { recursive: true, force: true })
   }
@@ -1085,6 +1213,10 @@ async function runDeclaredRestrictedDecisionTable() {
     }
     // ① 宣告 closedNetwork(真的設定檔,經 readNpmRegistryPolicy)+ 沒瀏覽器 → 0、印沒量到、不碰瀏覽器
     writeFileSync(configPath, JSON.stringify({ schemaVersion: 1, registry: 'http://10.0.0.5:8081/repository/npm/', closedNetwork: true }))
+    const strict = await run({ requireBrowser: true })
+    assert.equal(strict.status, 1, strict.text)
+    assert.equal(strict.measured, 0)
+    assert.match(strict.text, /DS_REQUIRE_BROWSER=1/)
     const declaredRun = await run({})
     assert.equal(declaredRun.status, 0, declaredRun.text)
     assert.equal(declaredRun.measured, 0, '宣告受限時不開瀏覽器')
@@ -1145,6 +1277,7 @@ async function runUiGeometryDecisionTable() {
   assert.throws(broken((c) => { c.rules[1].kind = 'pixel-diff' }), /kind 不認得/)
   assert.throws(broken((c) => { c.rules.push({ ...c.rules[0], id: 'radius-two' }) }), /radius 那一列必須正好一列/)
   assert.throws(broken((c) => { delete c.rules.find((rule) => rule.kind === 'compressible-action-gap').token }), /token 不對/)
+  assert.throws(broken((c) => { delete c.rules.find((rule) => rule.kind === 'compressible-action-gap').surface }), /surface 不對/)
   assert.throws(broken((c) => { c.rules.find((rule) => rule.kind === 'compressible-action-gap').titleSelect = ' ' }), /titleSelect 是空的/)
 
   // ── 判定表 ──
@@ -1156,9 +1289,17 @@ async function runUiGeometryDecisionTable() {
   assert.deepEqual(ids(header48(56)), ['chrome-header-height'], '頁首 56(h-14)≠ 48 → 紅')
   assert.deepEqual(ids(header48(56, 56)), [], 'lg 密度 token 56 → 56 綠(token 在元素脈絡裡讀)')
   const tiers = [{ size: 'sm', px: 28 }, { size: 'md', px: 32 }, { size: 'lg', px: 36 }]
-  const row = (height, over = {}) => ({ 'sidebar-row-height': [{ ...el({ tag: 'button', h: height }), height, multiLine: false, allowedPx: tiers, ...over }] })
+  const row = (height, over = {}) => ({ 'sidebar-row-height': [{ ...el({ tag: 'button', h: height }), height, multiLine: false, size: 'md', allowedPx: tiers, ...over }] })
   assert.deepEqual(ids(row(32)), [], '側欄列 32 = md 欄位高 → 綠')
-  assert.deepEqual(ids(row(28)), [], 'sm 也是一檔 → 綠')
+  assert.deepEqual(ids(row(28, { size: 'sm' })), [], 'sm 列 28 → 綠')
+  assert.deepEqual(ids(row(36)), ['sidebar-row-height'], 'md 列誤用 lg 高 36 → 紅')
+  assert.deepEqual(ids(row(36, { size: 'lg' })), [], 'lg 列 36 → 綠')
+  assert.deepEqual(ids(row(36, { size: null })), [], '手刻列沒有指定尺寸,保留原有三檔判準')
+  assert.equal(judgeUiGeometry(geometryResult(row(36, { size: undefined })), contract).counts['sidebar-row-height-unmarked'], 1)
+  assert.deepEqual(ids(row(40, { size: null })), ['sidebar-row-height'], '無尺寸記號的舊版列仍然會檢查高度')
+  for (const size of ['', 'invalid']) {
+    assert.match(judgeUiGeometry(geometryResult(row(36, { size })), contract).instrument.join(), /data-sidebar-size/)
+  }
   assert.deepEqual(ids(row(40)), ['sidebar-row-height'], '側欄列 40(h-10)不是任何一檔 → 紅')
   assert.deepEqual(ids(row(52, { multiLine: true })), [], '有說明 / 折行的列不在這一條')
   assert.deepEqual(ids(row(40, { allowedPx: tiers.map((tier) => ({ ...tier, px: Math.max(tier.px, 40) })) })), [], '大頭像把列撐到 40(--item-row-min-h)→ 綠')
@@ -1253,6 +1394,67 @@ async function runUiGeometryDecisionTable() {
     assert.equal(recorded.status, 0, recorded.text)
     const covered = await run({ auditUrl: async () => auditResult([], [], geometryAt(header48(56))) })
     assert.equal(covered.status, 0, covered.text)
+    // 欠債按狀態分開；無宣告不操作，宣告後量不到不得當作通過。
+    const appDir = join(appsDir, 'web')
+    const path = join(appDir, 'audit-states.json')
+    assert.deepEqual(loadAuditStates(appDir), [])
+    for (const invalid of [[], [SEARCH_STATE, SEARCH_STATE], [{ ...SEARCH_STATE, role: 'link' }], [{ ...SEARCH_STATE, trigger: '' }], [{ ...SEARCH_STATE, selector: '*' }], [{ ...SEARCH_STATE, id: 'a--b' }]]) {
+      writeFileSync(path, JSON.stringify(invalid))
+      assert.throws(() => loadAuditStates(appDir), /audit-states.json/)
+    }
+    for (const invalid of [{ id: '#x', layout: 'header' }, { id: 'x', layout: 'sidebar-row' }, { id: 'x', layout: 'header', size: 48 }, { ...SEARCH_STATE, layout: 'header' }]) {
+      writeFileSync(path, JSON.stringify([invalid]))
+      assert.throws(() => loadAuditStates(appDir), /audit-states.json/)
+    }
+    writeFileSync(path, JSON.stringify([{ id: 'row', layout: 'sidebar-row', size: '32px' }]))
+    assert.match((await run({})).text, /INSTRUMENT-FAIL.*size 不在 DS 側欄尺寸中/s)
+    writeFileSync(path, JSON.stringify([{ id: 'title', layout: 'header' }, SEARCH_STATE]))
+    const absent = await run({})
+    assert.deepEqual(absent.seen[0].auditStates, [SEARCH_STATE])
+    assert.match(absent.text, /INSTRUMENT-FAIL.*#title.*唯一可見/s)
+    writeFileSync(path, JSON.stringify([{ id: 'legacy-row', layout: 'sidebar-row', size: 'md' }]))
+    for (const rows of [[{}, {}], [{ multiLine: true }], [{ size: 'lg' }]]) {
+      const conflict = await run({ auditUrl: async () => auditResult([], [], geometryAt({ 'entry-legacy-row': rows })) })
+      assert.match(conflict.text, /INSTRUMENT-FAIL.*#legacy-row.*(唯一可見|data-sidebar-size)/s)
+    }
+    for (const extra of [{ role: 'menu', returnFocus: true }, { returnFocus: 'true' }, { returnFocus: false }]) {
+      writeFileSync(path, JSON.stringify([{ ...SEARCH_STATE, ...extra }]))
+      assert.throws(() => loadAuditStates(appDir), /returnFocus/)
+    }
+    for (const extra of [
+      { via: [] }, { via: [null] }, { via: [{ ...FORMAT_STATE.via[0], selector: '*' }] }, { via: [FORMAT_STATE] },
+      { next: 'Bold' }, { next: ' Bold ' }, { next: null }, { returnFocus: true }, { key: 'Enter' },
+    ]) {
+      writeFileSync(path, JSON.stringify([{ ...FORMAT_STATE, ...extra }]))
+      assert.throws(() => loadAuditStates(appDir), /audit-states.json/)
+    }
+    const states = Array.from({ length: 9 }, (_, index) => ({ ...SEARCH_STATE, id: 'search-' + index }))
+    writeFileSync(path, JSON.stringify(states))
+    assert.deepEqual(loadAuditStates(appDir), states)
+    writeFileSync(path, JSON.stringify([SEARCH_STATE]))
+    const missing = await run({})
+    assert.deepEqual(missing.seen[0].auditStates, [SEARCH_STATE])
+    assert.equal(missing.status, 1, missing.text)
+    assert.match(missing.text, /INSTRUMENT-FAIL.*狀態 search/s)
+    const replay = (geometry) => run({ auditUrl: async () => ({ ...auditResult([]), states: [{ id: 'search', violations: [], geometry }] }) })
+    const duplicate = await replay([geometryAt()[0], geometryAt()[0]])
+    assert.equal(duplicate.status, 1, duplicate.text)
+    assert.match(duplicate.text, /INSTRUMENT-FAIL.*狀態 search/s)
+    const hidden = await replay(geometryAt(header48(56)))
+    assert.equal(hidden.status, 1, hidden.text)
+    assert.match(hidden.text, /web › state-search--ui-geometry-chrome-header-height:2 node\(s\), not recorded/)
+    writeFileSync(path, JSON.stringify([{ ...SEARCH_STATE, role: 'alertdialog', returnFocus: true }]))
+    const focusMissing = await replay(geometryAt())
+    assert.equal(focusMissing.status, 1, focusMissing.text)
+    assert.match(focusMissing.text, /INSTRUMENT-FAIL.*沒有量到狀態 search 的焦點/s)
+    writeFileSync(path, JSON.stringify([FORMAT_STATE]))
+    const keyboard = (more) => run({ auditUrl: async () => ({
+      ...auditResult([]), states: [{ id: FORMAT_STATE.id, violations: [], geometry: geometryAt(), ...more }],
+    }) })
+    assert.match((await keyboard({ focus: [] })).text, /INSTRUMENT-FAIL.*完整前置步驟/s)
+    assert.match((await keyboard({ via: 2 })).text, /INSTRUMENT-FAIL.*沒有量到狀態 format 的焦點/s)
+    assert.equal((await keyboard({ via: 2, focus: [] })).status, 0)
+    rmSync(path)
     rmSync(join(root, A11Y_DEBT_BASELINE_PATH))
     // ② 缺 geometry / 讀不到量具 = INSTRUMENT-FAIL
     const blind = await run({ auditUrl: async () => ({ violations: [], devWarnings: [], browserVersion: 'x' }) })

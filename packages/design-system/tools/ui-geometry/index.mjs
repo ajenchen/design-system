@@ -104,6 +104,7 @@ export function validateUiGeometryContract(contract) {
     }
     if (rule.kind === 'compressible-action-gap') {
       if (!TOKEN.test(rule.token ?? '')) fail(`${rule.id} 的 token 不對`)
+      if (!nonEmpty(rule.surface?.spec) || !Number.isInteger(rule.surface.units) || rule.surface.units < 1) fail(`${rule.id} 的 surface 不對`)
       for (const key of ['fieldSelect', 'fieldRootSelect', 'actionSelect']) if (!nonEmpty(rule[key])) fail(`${rule.id} 缺 ${key}`)
       if ('titleSelect' in rule && !nonEmpty(rule.titleSelect)) fail(`${rule.id} 的 titleSelect 是空的(不量標題就不要寫這個欄位)`)
     }
@@ -278,7 +279,7 @@ export const UI_GEOMETRY_PROBE = (contract) => {
         }
       }
     } else if (rule.kind === 'row-height-tier') {
-      // 單行的列:外框高 = 任一尺寸的欄位高(與 --item-row-min-h 取大);多行(有說明、字折行)的列不在這一條,計數另列
+      // SidebarMenuButton 已解析個別 size 與 Provider 的優先序。舊版與手刻列無記號時保留原三檔檢查，另列數量。
       for (const el of document.querySelectorAll(rule.select)) {
         if (chrome(el)) continue
         const r = shown(el)
@@ -298,10 +299,12 @@ export const UI_GEOMETRY_PROBE = (contract) => {
         const multiLine = leaves.some((a) => a.text && a.h > lineH * 1.5)
           || leaves.some((a) => leaves.some((b) => b.top >= a.bottom - 0.5))
         const rowMin = parseFloat(cs.getPropertyValue(rule.minToken)) || 0
+        const size = el.getAttribute('data-sidebar') === 'menu-button' ? el.getAttribute('data-sidebar-size') : null
         out.push({
           ...describe(el, r),
           height: round(r.height),
           multiLine,
+          size,
           allowedPx: rule.tiers.map((t) => ({ size: t.size, px: round(Math.max(tokenPx(el, t.token), rowMin)) })),
         })
       }
@@ -411,6 +414,12 @@ export const UI_GEOMETRY_PROBE = (contract) => {
           }
           if (action) {
             const [el, b] = action
+            // 浮層 A 家族標頭原生 × 的間距依 SurfaceHeader。只認直屬按鈕，含 tabsSlot 的首列；
+            // 內嵌工具列與 B 家族 ChromeHeader 仍依 action-bar。見 header-canonical.spec.md §5。
+            const surface = kind === 'field' && el.parentElement === row && el.matches('button[data-dismiss]') && (
+              row.matches('[data-slot="surface-header"]') ||
+              (row.matches('[data-slot="surface-header"] > div:first-child') && getComputedStyle(row.parentElement).flexDirection === 'column')
+            )
             const gap = round(rtl ? a.left - b.right : b.left - a.right)
             const scs = getComputedStyle(start)
             const ecs = getComputedStyle(el)
@@ -425,7 +434,8 @@ export const UI_GEOMETRY_PROBE = (contract) => {
               field: describe(start, a),
               group: describe(el, b),
               gap,
-              minPx: round(tokenPx(row, rule.token)),
+              surface,
+              minPx: round(surface ? tokenPx(row, '--spacing') * rule.surface.units : tokenPx(row, rule.token)),
               framed: borderedAll(rcs) && !borderedAny(scs),
               attached: gap <= 0.5 && borderedAny(scs) && borderedAny(ecs) && near.every((c) => String(c).trim() === '0px'),
               submits: el.matches('button[type="submit"], input[type="submit"]') && !!el.form && start.closest('form') === el.form,
@@ -494,11 +504,21 @@ export function judgeUiGeometry(result, contract) {
         if (Math.abs(m.height - m.expectedPx) > TOLERANCE) violations.push({ rule: rule.id, id: rule.id, text: rule.text, spec: rule.spec, element: m, expected: `${fmt(m.expectedPx)}(${rule.token})`, got: fmt(m.height) })
       } else if (rule.kind === 'row-height-tier') {
         if (m.multiLine) continue
-        if (!m.allowedPx.some((t) => Math.abs(m.height - t.px) <= TOLERANCE)) {
-          violations.push({ rule: rule.id, id: rule.id, text: rule.text, spec: rule.spec, element: m, expected: m.allowedPx.map((t) => `${t.size} ${fmt(t.px)}`).join(' / '), got: fmt(m.height) })
+        if (m.size == null) counts[`${rule.id}-unmarked`] = (counts[`${rule.id}-unmarked`] ?? 0) + 1
+        const tiers = m.size == null ? m.allowedPx : m.allowedPx.filter((t) => t.size === m.size)
+        if (tiers.length === 0) {
+          instrument.push(`${rule.id} 讀不到列尺寸 data-sidebar-size (${m.size || '缺少記號'})`)
+        } else if (!tiers.some((t) => Math.abs(m.height - t.px) <= TOLERANCE)) {
+          violations.push({ rule: rule.id, id: rule.id, text: rule.text, spec: rule.spec, element: m, expected: tiers.map((t) => `${t.size} ${fmt(t.px)}`).join(' / '), got: fmt(m.height) })
         }
       } else if (rule.kind === 'compressible-action-gap') {
-        if (judgeCompressibleGap(m)) violations.push({ rule: rule.id, id: rule.id, text: rule.text, spec: rule.spec, element: m.field, group: m.group, expected: `≥ ${fmt(m.minPx)}(${rule.token})`, got: fmt(m.gap) })
+        if (!judgeCompressibleGap(m)) continue
+        const token = m.surface ? `gap-${rule.surface.units}` : rule.token
+        violations.push({
+          rule: rule.id, id: rule.id, text: m.surface ? '浮層標頭的欄位與關閉鈕需保留標頭間距' : rule.text,
+          spec: m.surface ? rule.surface.spec : rule.spec, element: m.field, group: m.group,
+          expected: `≥ ${fmt(m.minPx)}(${token})`, got: fmt(m.gap),
+        })
       }
     }
   }

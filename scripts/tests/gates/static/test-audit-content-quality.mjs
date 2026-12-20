@@ -44,11 +44,65 @@ const anatomyTarget = fixtureFile('packages/design-system/src/components/Button/
 const principlesTarget = fixtureFile('packages/design-system/src/components/Button/button.principles.stories.tsx')
 const teachingTarget = fixtureFile('packages/design-system/src/components/Tabs/tabs.principles.stories.tsx')
 const specTarget = fixtureFile('packages/design-system/src/components/Select/select.anatomy.stories.tsx')
+const pkg = fixtureFile('package.json')
+fixtureFile('.storybook/main.ts')
+fixtureFile('packages/storybook-config/addons-preset.ts')
+const preset = fixtureFile('packages/storybook-config/addons/ds-devmode/preset.ts')
+const tokenTitle = fixtureFile('packages/design-system/src/tokens/layoutSpace/layoutSpace.stories.tsx')
+const patternTitle = fixtureFile('packages/design-system/src/patterns/action-bar/action-bar.stories.tsx')
 const run = () => runOut(fixtureRoot).status
 if (run() !== 0) throw new Error('注入前的暫存樣本應通過檢查')
 
 // 2) 注入違規 → 必 FAIL → 還原
 const orig = readFileSync(target, 'utf8')
+// Let CSF resolve a local title constant. Same-named local components, a shadowed import,
+// lexical require and explicitly controlled docks are valid.
+try {
+  writeFileSync(target, `import { AgentPanelDock as Dock } from '@qijenchen/design-system'
+import * as DS from '@qijenchen/design-system'
+const title = 'Design System/Components/Button/展示'
+const state = { defaultOpen: false }
+const AgentPanelDock = () => null
+function local(Dock, require) { require('storybook/test'); return <Dock /> }
+const valid = <><AgentPanelDock /><Dock {...state} /><DS.AgentPanelDock open={shown} />
+  <div role="listbox"><div role={'option'} onKeyDown={move} /></div></>
+` + orig.replace("title: 'Design System/Components/Button/展示'", 'title').replace('export default meta', 'export {meta as default}'))
+  const result = runOut(fixtureRoot)
+  if (result.status !== 0) throw new Error('合法的標題常數、匯入別名或區域同名被誤判\n' + result.stdout + result.stderr)
+  console.log('✓ 同檔 title 常數、default 別名及同名區域變數均可用')
+} finally { writeFileSync(target, orig) }
+// One process for independent negative controls. Require each diagnostic specifically.
+const contractEdits = [
+  [target, s => s.replace('/Button/展示', '/Button/Button 展示').replace('@storybook/react-vite', '@storybook/react')
+    + "\nconst tools = 'storybook/test'\nexport function bad_name() {return import(tools)}\n",
+    ['Story title 與來源或子頁不符', 'Story 匯出須用 PascalCase', 'Story 型別須從 @storybook/react-vite 匯入', '測試工具須從 storybook/test 靜態匯入']],
+  [previewTarget, s => s.replace('initialGlobals: sharedInitialGlobals', 'oldGlobals: sharedInitialGlobals').replace('afterEach: sharedAfterEach', 'oldCleanup: sharedAfterEach'),
+    ['共用預覽缺少 initialGlobals', '共用預覽缺少 afterEach']],
+  [anatomyTarget, s => s + `
+import { AgentPanelDock as Dock } from '@qijenchen/design-system'
+const props = { logoState: 'still' }
+const role = 'option'
+const probe = <><Dock {...props} /><select><option role={role} onKeyDown={move} /></select></>
+`,
+    ['AgentPanelDock 須明確傳入', '原生選單內的 option 不應重複綁定']],
+  [tokenTitle, s => s.replace('/Tokens/LayoutSpace', '/Tokens/Layout Space'), ['/Tokens/Layout Space']],
+  [patternTitle, s => s.replace('/Patterns/Action Bar', '/Patterns/ActionBar')
+    .replace('export default meta', 'export {meta as default}').replace("tags: ['autodocs']", "tags: ['test-only']"),
+    ['/Patterns/ActionBar', 'test-only 只能標在個別測試範例']],
+  [pkg, s => s.replace(/"storybook": "(\d+\.\d+\.\d+)"/, '"storybook": "^$1"'), ['storybook 須指定精確版號', '@storybook/react-vite 應與 storybook 版號一致']],
+  [preset, () => 'module.exports = {}', ['Storybook 設定須使用 ESM 匯出']],
+]
+const contractBefore = contractEdits.map(([file]) => readFileSync(file, 'utf8'))
+try {
+  contractEdits.forEach(([file, change], i) => writeFileSync(file, change(contractBefore[i])))
+  const r = runOut(fixtureRoot)
+  if (r.status !== 1 || !contractEdits.every(([, , messages]) => messages.every(msg => r.stdout.includes(msg)))) {
+    throw new Error('Storybook 設定、匯入或命名反例未命中\n' + r.stdout + r.stderr)
+  }
+  console.log('✓ Storybook 標題、匯出、匯入、精確版號及 ESM 均命中對應反例')
+} finally {
+  contractEdits.forEach(([file], i) => writeFileSync(file, contractBefore[i]))
+}
 try {
   // deprecated 2026-04-26:非 anatomy stories 不該有序號 name(Check 4a nonAnatomyNumbering)
   const injected = orig + `\nexport const InjectedNumberingViolation = {\n  name: '1. 注入序號違規測試',\n};\n`

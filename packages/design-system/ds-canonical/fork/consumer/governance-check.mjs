@@ -134,7 +134,7 @@ if (
   || (contentDebtProposalMode !== undefined && !asJson)
   || (args.includes('--npm-publish-verification') && contentDebtProposalMode !== undefined)
 ) {
-  console.error('usage: governance-check.mjs [--repo <dir>] [--hooks-off] [--replay-concurrency <1-64>] [--replay-reference] [--json [--content-debt-proposal (list | prune | record --by <who> --reason <why> | amend --registration <id> --reason <new reason>)]]\n       governance-check.mjs [--repo <dir>] --npm-publish-verification [--json]   (only GOV-NPM-PUBLISH-001; exits before the full check)')
+  console.error('usage: governance-check.mjs [--repo <dir>] [--hooks-off] [--preview-changes] [--replay-concurrency <1-64>] [--replay-reference] [--json [--content-debt-proposal (list | prune | record --by <who> --reason <why> | amend --registration <id> --reason <new reason>)]]\n       governance-check.mjs [--repo <dir>] --npm-publish-verification [--json]   (only GOV-NPM-PUBLISH-001; exits before the full check)')
   process.exit(64)
 }
 // ── 發布到 npm 之前先跑共用安裝驗證(GOV-NPM-PUBLISH-001;BL-514,0.1.0-beta.164)──────────────────────────
@@ -1155,6 +1155,12 @@ if (args.includes('--npm-publish-verification')) {
   await new Promise((resolveWrite) => process.stdout.write(output, resolveWrite))
   process.exit(ok ? 0 : 1)
 }
+// A local preview is never a release receipt. Re-enter once with fresh state and
+// the complete plan if the worktree changes under a preview. No shell or mutable
+// child checker is launched to decide what counts as a complete check.
+const localPreview = args.includes('--preview-changes') && !replayReference
+  && contentDebtProposalMode === undefined && !process.env.CI && !process.env.GITHUB_ACTIONS && !process.env.GITLAB_CI
+for (let tryPreview = localPreview; ; tryPreview = false) {
 const canonicalOutputRoots = new Set()
 const canonicalReplayExcludedRoots = new Set()
 const canonicalReplayExcludedFiles = new Set()
@@ -4287,6 +4293,47 @@ const contentViolationDiagnostics = new Set()
 
 const replaySkippedForPreexistingBlocker = diagnostics.some((diagnostic) => diagnostic.severity === 'BLOCKER')
 let verifiedReplayCorpus = null
+const UNDEFINED_UTILITY_SOURCE = /\.(?:[cm]?[jt]sx?)$/
+// Git provides candidates, never the release inventory. Only ordinary edits under
+// app source trees can narrow replay. Unknown paths, deletions, renames,
+// hidden index entries, missing Git or a clean tree select the normal full run.
+const previewScope = () => {
+  if (!closedRepositoryGitReady || replaySkippedForPreexistingBlocker) return null
+  const git = (...argv) => {
+    const result = runClosedGit(argv, { cwd: repo, output: 'buffer' })
+    if (result.status !== 0 || result.error) throw new Error('unavailable Git inventory')
+    return strictUtf8.decode(result.stdout)
+  }
+  try {
+    const head = git('rev-parse', '--verify', 'HEAD')
+    const index = git('ls-files', '-v', '-z')
+    const status = git('status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames', '--ignore-submodules=none')
+    if (!head.trim() || !index.endsWith('\0') || !status.endsWith('\0')) return null
+    const tracked = new Set()
+    for (const row of index.slice(0, -1).split('\0')) {
+      if (!row.startsWith('H ')) return null
+      tracked.add(row.slice(2))
+    }
+    const changed = new Set()
+    for (const row of status.slice(0, -1).split('\0')) {
+      const path = row.slice(3)
+      if (!/^(?: M|M |MM|A |AM|\?\?) /.test(row) || !canonicalManagedRepositoryPath(path)
+        || !/^apps\/[^/]+\/src\//.test(path) || !UNDEFINED_UTILITY_SOURCE.test(path)) return null
+      changed.add(path)
+    }
+    const files = []
+    for (const file of sourceFiles) {
+      const path = relative(repo, file).replaceAll('\\', '/')
+      if (changed.has(path)) files.push(file)
+      else if (!tracked.has(path)) return null
+    }
+    if (!files.length || files.length !== changed.size || files.length === sourceFiles.length) return null
+    return { files, key: sha256(JSON.stringify([head, index, status])) }
+  } catch { return null }
+}
+const preview = tryPreview ? previewScope() : null
+if (tryPreview && !preview) console.error('Preview scope unavailable or ambiguous. Running the complete governance check.')
+const replayFiles = preview?.files ?? sourceFiles
 const replaySourceCaptures = new Map()
 const replaySourceChangeDiagnostics = new Set()
 const addReplaySourceChange = (file, message, evidence = undefined) => {
@@ -4533,7 +4580,7 @@ if (
       while (
         !replayLaunchesStopped
         && replayLaunchFailure === null
-        && nextReplayLaunch < sourceFiles.length * replayHookCount
+        && nextReplayLaunch < replayFiles.length * replayHookCount
         && runningReplayChildren < replayConcurrency
         && replayJobs.size < replayConcurrency * 2
       ) {
@@ -4542,7 +4589,7 @@ if (
         const hookIndex = index % replayHookCount
         // 處理端會在第一支前提不成立的 hook 停下,那支與之後的 hook 不啟動。
         if (firstReplayPlanFailure !== -1 && hookIndex >= firstReplayPlanFailure) continue
-        const file = sourceFiles[Math.floor(index / replayHookCount)]
+        const file = replayFiles[Math.floor(index / replayHookCount)]
         if (!replayPairInScope(file, replayHooks[hookIndex])) continue
         const record = readReplaySource(file)
         if (record.error) continue
@@ -4558,8 +4605,8 @@ if (
     replayJobs.clear()
   }
   const replayStartedAt = process.hrtime.bigint()
-  outer: for (let fileIndex = 0; fileIndex < sourceFiles.length; fileIndex += 1) {
-    const file = sourceFiles[fileIndex]
+  outer: for (let fileIndex = 0; fileIndex < replayFiles.length; fileIndex += 1) {
+    const file = replayFiles[fileIndex]
     const repositoryFile = relative(repo, file).replaceAll('\\', '/')
     const record = readReplaySource(file)
     if (record.captured) replaySourceCaptures.set(file, record.captured)
@@ -4705,7 +4752,6 @@ if (verifiedReplayCorpus) {
 // - 欠債的一格 = 規則 + 檔 + hook(undefined-tailwind-utility)+ event(governance:check);一行 = `"class" at 行:欄`,
 //   比對時數字正規化(行號變動不算新發現),同名多處照數量比。儀器失效不算完整掃描:--record / --list 照拒絕。
 // 位置:必須在「內容欠債收尾」之前(收尾要看到這裡的發現,才算得出待移除與未登記)。
-const UNDEFINED_UTILITY_SOURCE = /\.(?:[cm]?[jt]sx?)$/
 const TAILWIND_ENTRY_IMPORT = /@import\s+(?:url\(\s*)?['"]tailwindcss['"]/
 const undefinedUtilityEvidence = { files: 0, findings: 0, themes: [], unavailable: [] }
 let undefinedUtilityComplete = true
@@ -5369,7 +5415,7 @@ const ok = !diagnostics.some((diagnostic) => diagnostic.severity === 'BLOCKER')
 // Content-address the complete compliance input, not merely the package version. Two products at
 // the same release therefore cannot share an attestation digest unless their source snapshot,
 // checker/BOM/corpus, provider projections, and replay plan are all identical.
-const attestationDigest = sha256(JSON.stringify({
+const attestationDigest = preview ? null : sha256(JSON.stringify({
   role: bom?.role || null,
   ok,
   bomSha256: evidence.bomSha256 || null,
@@ -5398,6 +5444,24 @@ const timing = {
       .sort((a, b) => b.totalMs - a.totalMs || compareUtf8Bytes(a.hook, b.hook)),
   },
 }
+if (preview) {
+  if (replaySourceChangeDiagnostics.size || previewScope()?.key !== preview.key) {
+    console.error('Preview inputs changed. Restarting the complete governance check.')
+    continue
+  }
+  const files = preview.files.map((file) => relative(repo, file).replaceAll('\\', '/'))
+  const report = {
+    schemaVersion: 1, kind: 'governance-preview', complete: false, ok: false, attestationDigest: null,
+    previewClean: ok, files, sourceFiles: sourceFiles.length, hookExecutions: replayExecutionCount, diagnostics, timing,
+  }
+  if (asJson) process.stdout.write(JSON.stringify(report, null, 2) + '\n')
+  else {
+    console.log(`PREVIEW ONLY — ${files.length}/${sourceFiles.length} files, ${replayExecutionCount} hook runs. ${ok ? 'No blockers observed in this preview.' : 'Blockers found.'} Run npm run governance:check before delivery.`)
+    for (const item of diagnostics) if (item.severity !== 'INFO') console.log(`   ${item.severity} ${item.ruleId}: ${item.message}${item.evidence ? ` (${item.evidence})` : ''}`)
+  }
+  process.exitCode = ok ? 3 : 1 // 0 remains reserved for a complete pass
+  break
+}
 const report = { schemaVersion: 1, ok, role: bom?.role || null, hooksRequired: false, attestationDigest, evidence, diagnostics, timing }
 
 if (asJson) process.stdout.write(JSON.stringify(report, null, 2) + '\n')
@@ -5417,3 +5481,5 @@ else {
 // JSON.parse 失敗,--list / --record 都做不了。改成只設結束碼、讓程式自然結束:本檔到這裡已沒有計時器、子行程或
 // 其他會讓程式掛住的東西(子行程全是同步呼叫),自然結束前 Node 會把 stdout 寫完。對照組在 scripts/tests/test-consumer-governance.mjs。
 process.exitCode = ok ? 0 : 1
+break
+}

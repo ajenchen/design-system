@@ -3082,6 +3082,76 @@ test('template import smoke ships as DsImportSmoke with zero countable escape ma
   assert.deepEqual(run.stdout.split('\n').filter(Boolean), [], 'DsImportSmoke.stories.tsx must carry zero countable escape markers')
 })
 
+test('consumer UI rules use the DS binding and leave review hints nonblocking', async () => {
+  const { findConsumerUiIssues } = await import('../lint-ds-internal-imports.mjs')
+  const head = `import { Button as B, DialogFooter, DialogTitle, PopoverContent, SidebarMenuButton, ItemIcon, TruncatedText, InlineEdit, DatePicker, createDataTableColumnHelper } from '@qijenchen/design-system'
+    import { Check as Mark } from 'lucide-react'
+    const col = createDataTableColumnHelper();
+  `
+  const issues = body => findConsumerUiIssues('src/demo.tsx', head + body)
+  const rules = body => issues(body).map(x => x.rule)
+  const primary = '<B variant="primary" />'
+  assert.deepEqual(rules(`<DialogFooter>${primary}${primary}</DialogFooter>`), ['primary-per-action'])
+  assert.deepEqual(rules(`<DialogFooter>{ok ? ${primary} : ${primary}}</DialogFooter>`), [])
+  assert.deepEqual(rules(`function Demo({ B }) { return <DialogFooter>${primary}${primary}</DialogFooter> }`), [])
+  assert.deepEqual(rules(`<DialogFooter>${primary}<B variant="primary" {...props} /></DialogFooter>`), [])
+  assert.deepEqual(rules('<PopoverContent data-density="lg"/>'), ['overlay-density'])
+  assert.deepEqual(rules('<PopoverContent data-size="lg"/>'), [])
+  assert.deepEqual(rules('<SidebarMenuButton asChild><a><Mark size={16}/></a></SidebarMenuButton>'), ['row-icon'])
+  assert.deepEqual(rules('<SidebarMenuButton asChild><a><ItemIcon><Mark size={16}/></ItemIcon></a></SidebarMenuButton>'), [])
+  assert.deepEqual(rules('<B startIcon={<Mark size={16} />} />'), [])
+  assert.deepEqual(rules('<InlineEdit renderRead={v => v.toLocaleDateString()} />'), ['inline-date'])
+  assert.deepEqual(rules('<InlineEdit renderRead={v => <DatePicker value={v} mode="view" />} />'), [])
+  const cell = '<span className="truncate">{row.label}</span>'
+  assert.deepEqual(rules(`col.display({ cell: row => ${cell} })`), ['truncated-label'])
+  assert.deepEqual(rules(`col.display({ cell: row => <TruncatedText>${cell}</TruncatedText> })`), [])
+  assert.deepEqual(rules(`col.display({ meta: {wrap: true}, cell: row => ${cell} })`), [])
+  assert.deepEqual(rules(`other.display({ cell: row => ${cell} })`), [])
+  assert.deepEqual(rules('<DialogTitle className="truncate">{label}</DialogTitle>'), [])
+  assert.deepEqual(rules(`<DialogFooter><>${primary}${primary}</></DialogFooter>`), ['primary-per-action'], 'footer fragment')
+  assert.deepEqual(rules(`<DialogFooter>{ok ? <>${primary}</> : <>${primary}</>}</DialogFooter>`), [])
+  // A later literal wins over earlier spreads. A later spread can still override it.
+  assert.deepEqual(rules('<PopoverContent {...props} data-density="md" />'), ['overlay-density'], 'literal after spread')
+  assert.deepEqual(rules('<PopoverContent data-density="md" {...props} />'), [])
+  // A JSX prop is independent of its host row but still has its own DS contracts.
+  assert.deepEqual(rules('<Panel content={<PopoverContent data-density="md" />} />'), ['overlay-density'], 'JSX prop contains overlay')
+  assert.deepEqual(rules('<SidebarMenuButton asChild><a><Link icon={<Mark size={16} />} /></a></SidebarMenuButton>'), [])
+  assert.deepEqual(rules('<SidebarMenuButton {...row} asChild><a><Mark size={16} /></a></SidebarMenuButton>'), ['row-icon'], 'row slot after spread')
+  assert.deepEqual(rules('<SidebarMenuButton asChild {...row}><a><Mark size={16} /></a></SidebarMenuButton>'), [])
+  assert.deepEqual(rules('<InlineEdit renderRead={v => <span onClick={() => log(new Date().toLocaleDateString())}>{v}</span>} />'), [], 'event date is not read text')
+  assert.deepEqual(rules('<InlineEdit renderRead={v => <span>{v.toLocaleDateString()}</span>} />'), ['inline-date'])
+  assert.deepEqual(rules(`col.display({ cell(row) { return ${cell} } })`), ['truncated-label'], 'cell method')
+  assert.deepEqual(rules(`col.display({ meta: {wrap: false}, cell: row => ${cell} })`), ['truncated-label'], 'explicit single line')
+  assert.deepEqual(rules(`col.display({ cell: function(row) { return ${cell} } })`), ['truncated-label'], 'function cell')
+  assert.deepEqual(rules(`col.display({ meta: {wrap: flag}, cell: function(row) { return ${cell} } })`), [])
+  assert.deepEqual(rules(`col.display({ meta: {wrap: true}, cell(row) { return ${cell} } })`), [])
+  assert.deepEqual(rules(`col.display({ [key]: options, cell: row => ${cell} })`), [], 'unknown metadata')
+  assert.deepEqual(rules('<InlineEdit renderRead={v => <span children={v.toLocaleDateString()} />} />'), ['inline-date'])
+  const publicPaths = `import { Button as Save } from '@qijenchen/design-system/components/Button'
+    import { DialogFooter as Footer } from '@qijenchen/design-system/components/Dialog'
+    import { TruncatedText as Full } from '@qijenchen/design-system/patterns/element-anatomy'
+  `
+  assert.deepEqual(rules(publicPaths + '<Footer><Save variant="primary"/><Save variant="primary"/></Footer>'), ['primary-per-action'], 'public subpath')
+  assert.deepEqual(rules(publicPaths + `col.display({cell: row => <Full>${cell}</Full>})`), [], 'public subpath exemption')
+  assert.deepEqual(rules(`import { Button as Local } from 'other/components/Button'
+    <DialogFooter><Local variant="primary"/><Local variant="primary"/></DialogFooter>`), [])
+  const ns = `import * as DS from '@qijenchen/design-system'
+    import * as Icons from 'lucide-react'
+  `
+  assert.deepEqual(rules(ns + '<DS.DialogFooter><DS.Button variant="primary"/><DS.Button variant="primary"/></DS.DialogFooter>'), ['primary-per-action'])
+  assert.deepEqual(rules(ns + '<DS.SidebarMenuButton asChild><a><Icons.Check size={16}/></a></DS.SidebarMenuButton>'), ['row-icon'])
+  assert.deepEqual(rules(ns + 'function Demo(DS) { return <DS.PopoverContent data-density="lg" /> }'), [])
+  assert.deepEqual(rules(ns + `const columns = DS.createDataTableColumnHelper(); columns.display({cell: row => ${cell}})`), ['truncated-label'])
+  assert.deepEqual(rules(`// useTruncated is not called here\ncol.display({cell: row => ${cell}})`), ['truncated-label'])
+  assert.deepEqual(rules(`const {ref} = useTruncated(); col.display({cell: row => <div ref={ref}>${cell}</div>})`), [])
+  assert.deepEqual(rules('<InlineEdit renderRead={v => new Intl.DateTimeFormat().resolvedOptions().timeZone} />'), [])
+  assert.deepEqual(rules('<InlineEdit renderRead={v => new Intl.DateTimeFormat().format(v)} />'), ['inline-date'])
+  const review = issues('<section className="z-[999] transition-opacity" />')
+  assert.deepEqual(review.map(x => x.rule), ['layer-review', 'motion-review'])
+  assert.ok(review.every(x => x.advisory))
+  assert.deepEqual(rules('const sample = \'<B variant="primary" />\''), [])
+})
+
 // 2026-11-27(上游判定 B4):規範位置的建置輸出清單只住 scripts/lib/consumer-output-roots.mjs。
 // lint-ds-internal-imports / consumer-source-harness import 它;governance-check.mjs(單一檔出貨)與 hook 端 _micro_geometry.sh
 // 不能 import,寫成字面值 —— 這裡守兩處字面值與正本逐字相同(漂移就紅),並兩面驗 lint 只在規範位置略過。

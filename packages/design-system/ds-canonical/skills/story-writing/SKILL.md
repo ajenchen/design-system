@@ -2,7 +2,11 @@
 name: story-writing
 description: 新增、修改、合併、刪除或檢閱 Storybook 範例（*.stories.tsx）時使用。從讀者的問題選擇展示、設計規格或設計原則，核對元件、主規格和實際操作。
 ---
+<!-- @implements packages/design-system/ds-canonical/rules/story-rules.md#整頁情境 「- 組合既有元件時，先讀 `references/story-baseline-registry.json` 指向的完整範例與共用工具。」 sha:b463157415b8 -->
+<!-- @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「2. **從畫面核對來源。** 用同一組條件比較規格、實作與畫面。」 sha:fa386ca790bf -->
+<!-- @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「1. **從規格找證據。** 看使用者能否找出預設、選擇條件、會改變結果的邊界，以及出錯後怎麼恢復。」 sha:fa386ca790bf -->
 <!-- @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「每則公開範例都要讓讀者多做一個決定，或看懂一個原本無法驗證的結果。」 sha:98de739f1fe9 -->
+<!-- @implements packages/design-system/ds-canonical/rules/spec-rules.md#與 Storybook 交叉檢閱 「新增、修改或審查規格時，依 [規格與範例雙向檢閱](story-rules.md#規格與範例雙向檢閱) 從來源和畫面各走一次。」 sha:fbce94df3cc7 -->
 <!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「**範例必真實業務場景**——Jira / Stripe / Notion / Figma 可辨識情境」 sha:bf5d58ccf74c -->
 
 # 整理 Storybook 範例

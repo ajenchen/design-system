@@ -78,7 +78,7 @@
           "kind": "step",
           "ref": "audit:a11y",
           "judge": "measure",
-          "note": "UI 幾何(產品正式建置的入口頁,1440 / 1024 兩種寬):工具列搜尋框、標題到操作群 ≥ --layout-space-loose;量具與對照表讀已安裝的 DS(tools/ui-geometry,BL-710 / BL-737)",
+          "note": "產品正式建置的入口頁與明列狀態各量 1440、1024 兩種寬。一般工具列間距讀 --layout-space-loose，浮層標頭直屬關閉鈕用 SurfaceHeader 規格。量具與對照表讀已安裝的 DS (tools/ui-geometry)",
           "covers": [
             "action-bar"
           ]
@@ -94,7 +94,7 @@
       ],
       "gaps": [
         {
-          "what": "產品寫的間距豁免(workspace 回報 @layout-space-magic-ok 182 處、約一半是誤擋)讀數回不到 DS",
+          "what": "既有收據可回傳豁免。仍需取得實際產品的完整收據及候選執行紀錄，逐項判讀理由。182 個間距標記是出現次數。",
           "item": "BL-711",
           "defended": "partial",
           "screenProbe": "@layout-space-magic-ok"
@@ -225,7 +225,7 @@
         {
           "kind": "hook",
           "ref": "check_consumer_app_invariants.sh## Pattern 8",
-          "note": "bg-[#hex] / rgb(…)",
+          "note": "bg-[#hex] / rgb(…)，含整檔重播時對等的 CSS 單色宣告",
           "covers": [
             "*"
           ]
@@ -259,7 +259,7 @@
       ],
       "gaps": [
         {
-          "what": ".css 檔的 color: #hex / background: rgb(…) 不擋(@apply 的 opacity / shadow 已擋)",
+          "what": "已檢查完整 CSS 宣告中的單一 hex、rgb、rgba。複合背景、其他色彩語法、主題入口與變數來源仍需驗證。",
           "reason": "BL-713 照標題範圍(間距 / 字級 / 圓角)在 0.1.0-beta.168 結案,不含色值:packages/design-system/ds-canonical/hooks/lib/_css_utility_view.sh 只把 padding / margin / gap / font-size / border-radius 換成 utility,原生 color / background 寫死的色值照舊不擋;@apply bg-[#hex] 這一型 0.1.0-beta.168 起由 check_consumer_app_invariants.sh Pattern 8 判 .css 擋。接手項待協調者定(合回第 79 輪記在回報)",
           "defended": "partial",
           "screenProbe": "\\b(?:color|background(?:-color)?|border-color|fill|stroke)\\s*:",
@@ -312,7 +312,7 @@
       ],
       "gaps": [
         {
-          "what": "結束前收據的逐類判只看 color.spec.md 的選取色與 bg-muted;其他規格寫的語意色規則(danger 只給破壞性動作、各元件自己的狀態色)用在錯的語意要判斷,出貨 hook 只擋 C.5 / C.6 / A.3 / A.4 幾種固定寫法",
+          "what": "已要求按元件規格對照狀態與動作。目的和後果仍需檢視，合法色彩用在錯誤語意並非都能自動判別。",
           "item": "BL-717",
           "defended": "partial"
         }
@@ -361,7 +361,7 @@
       ],
       "gaps": [
         {
-          "what": "產品寫死 z-index(z-50 / z-[999] / z-index: 10)沒有出貨檢查;層級表(elevation.spec.md「疊放順序」)只登記 packages/design-system/src/ 裡的 z-*,沒有寫給產品的規則",
+          "what": "JSX 中部分固定 z-index 僅提示。產品可用範圍尚待確認，需實測堆疊順序與遮擋。",
           "item": "BL-732",
           "defended": "none",
           "screenProbe": "\\b(?:fixed|absolute|sticky)\\b|\\bz-(?:\\d+|\\[)|\\bz-index\\s*:"
@@ -488,13 +488,22 @@
           "covers": [
             "data-table"
           ]
+        },
+        {
+          "kind": "step",
+          "ref": "lint:imports",
+          "judge": "text",
+          "note": "浮層內容直接指定固定 data-density",
+          "covers": [
+            "density"
+          ]
         }
       ],
       "gaps": [
         {
-          "what": "產品在浮層上寫 data-density 鎖整包密度(density.spec.md「❌ 用 data-density master switch 鎖浮層」;只准鎖單一軸)沒有出貨檢查",
+          "what": "已檢查直接匯入的浮層內容固定寫死 data-density。自訂包裝、props 轉傳及動態密度仍需驗證。",
           "item": "BL-733",
-          "defended": "none",
+          "defended": "partial",
           "screenProbe": "\\bdata-density="
         }
       ],
@@ -550,19 +559,31 @@
           "kind": "hook",
           "ref": "check_consumer_app_invariants.sh##   C28 空值自己寫",
           "note": "空值自己寫 N/A / — / – 蓋掉元件給的「-」(field-controls.spec.md 三種 + DescriptionList;一般內文不擋;BL-712)"
+        },
+        {
+          "kind": "step",
+          "ref": "lint:imports",
+          "judge": "text",
+          "note": "欄位輔助函式中直接截斷的自訂 cell 與 InlineEdit 檢視態的日期格式化",
+          "covers": [
+            "truncated-text",
+            "data-table",
+            "inline-edit",
+            "date-picker"
+          ]
         }
       ],
       "gaps": [
         {
-          "what": "DataTable 自訂格與產品標題列的單行截斷自寫 truncate、沒用 TruncatedText(截斷時的完整文字提示;truncated-text.spec.md「公開與用法」指到 data-table.spec.md「十一」與 action-bar.spec.md「搜尋框 / 標題」)沒有出貨檢查",
+          "what": "已檢查 DS 欄位輔助函式中直接寫 truncate 的自訂格。自組標題、其他欄位寫法及實際截斷後能否讀取全文仍需驗證。",
           "item": "BL-733",
-          "defended": "none",
+          "defended": "partial",
           "screenProbe": "\\btruncate\\b|\\bline-clamp-\\d"
         },
         {
-          "what": "就地編輯(InlineEdit renderRead)的檢視文字自組日期字串(toLocaleDateString、自組區間),沒渲染 DatePicker 自己的 mode=\"view\"(date-picker.spec.md「禁止自刻」那句)沒有出貨檢查",
+          "what": "已檢查 InlineEdit renderRead 直接呼叫 toLocaleDateString 或建立 Intl.DateTimeFormat。自組區間、包裝函式與條件分支仍需驗證。",
           "item": "BL-733",
-          "defended": "none",
+          "defended": "partial",
           "screenProbe": "\\btoLocale(?:Date|Time)?String\\(|Intl\\.(?:DateTimeFormat|NumberFormat)"
         }
       ],
@@ -735,17 +756,22 @@
             "header-canonical",
             "toast"
           ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh#lib/_story_baseline_target.sh",
+          "note": "核對已標記的 Storybook 檔案和匯出名稱"
         }
       ],
       "gaps": [
         {
-          "what": "結束前收據的逐類判只含 handcraft-header-tabs 與 toast-usage-misuse;其他元件規格「何時用 / 何時不用 / 禁止事項」選錯元件(近親互換)要判斷,不在逐類範圍、也沒有出貨檢查",
+          "what": "逐類判已要求對照使用情境與近似元件。報告的檔案範圍可核對，選擇是否正確仍需檢視實際任務和行為。",
           "item": "BL-717",
           "defended": "partial",
           "screenProbe": "<(?:DS\\.)?[A-Z][A-Za-z]+[\\s/>]"
         },
         {
-          "what": "出貨 hook 要求產品用到 DS 元件的檔寫 @story-baseline,訊息說由 CI 對 canonical story 做 visual diff,但產品 CI 沒有 visual diff、標記指的 story 存不存在也沒驗(防線內容不實)",
+          "what": "已驗證 @story-baseline 的檔案和匯出存在。引用適切性、要求標記的範圍與實際畫面是否相符仍需判讀。",
           "item": "BL-715",
           "defended": "partial",
           "screenProbe": "@story-baseline"
@@ -793,13 +819,22 @@
           "kind": "hook",
           "ref": "check_consumer_app_invariants.sh##   C26 對話框",
           "note": "對話框 / 側板 / 浮層頁尾的取消、返回、關閉鈕明寫 tertiary 以外的 variant(沒寫 variant 不擋;BL-712)"
+        },
+        {
+          "kind": "step",
+          "ref": "lint:imports",
+          "judge": "text",
+          "note": "同一 DS 動作區直接並列兩顆明寫 primary 的 Button",
+          "covers": [
+            "button"
+          ]
         }
       ],
       "gaps": [
         {
-          "what": "同一區域放兩個以上 primary 沒有出貨檢查",
+          "what": "已檢查同一 DS 頁尾和批次動作列直接並列的 primary。自組標題列、包裝元件、條件共存和動態參數仍需驗證。",
           "item": "BL-733",
-          "defended": "none",
+          "defended": "partial",
           "screenProbe": "variant=[\"']primary[\"']"
         }
       ],
@@ -868,13 +903,23 @@
           "covers": [
             "data-table"
           ]
+        },
+        {
+          "kind": "step",
+          "ref": "audit:a11y",
+          "judge": "measure",
+          "note": "在宣告的對話框量焦點移入、Escape 與焦點歸還，工具列量 Tab 離開及方向鍵移焦",
+          "covers": [
+            "dialog",
+            "toolbar"
+          ]
         }
       ],
       "gaps": [
         {
-          "what": "產品自己接的鍵盤與焦點(onKeyDown、tabIndex、手寫 Esc 關閉)沒有量,DS 的鍵盤 / 焦點閘只量 DS 範例",
+          "what": "已量 returnFocus 的對話框與明列工具列的 Tab、Shift+Tab、ArrowRight。跨元件鍵序、其他方向和未宣告的捷徑仍需驗證。",
           "item": "BL-722",
-          "defended": "none",
+          "defended": "partial",
           "screenProbe": "\\bonKeyDown=|\\btabIndex=|addEventListener\\(\\s*['\"]key"
         }
       ],
@@ -897,7 +942,7 @@
           "kind": "step",
           "ref": "audit:a11y",
           "judge": "measure",
-          "note": "axe WCAG 2 A + AA,建置後的入口頁",
+          "note": "axe WCAG 2 A + AA，量建置後入口頁及該 app 的 audit-states.json 所列狀態",
           "covers": [
             "*"
           ]
@@ -938,7 +983,7 @@
       ],
       "gaps": [
         {
-          "what": "audit:a11y 只量建置後的入口頁,對話框 / 側板 / 選單打開後與分頁切換後的狀態不量",
+          "what": "已可重播 audit-states.json 明列的單步與巢狀路徑。未宣告的狀態、跨區域流程及缺少相容瀏覽器的環境不算實測。",
           "item": "BL-734",
           "defended": "partial",
           "screenProbe": "<(?:Dialog|Sheet|Popover|DropdownMenu|Tabs|Drawer|HoverCard)\\b"
@@ -1028,18 +1073,18 @@
           "kind": "step",
           "ref": "audit:a11y",
           "judge": "measure",
-          "note": "UI 幾何(同上):頁首總高 = --chrome-header-height(ChromeHeader、AppShell 頁首欄、<header>,與 AppShell 主內容區最上面帶標題的 <div> 頁首,BL-740)、側欄單行列高 = 欄位高(BL-710)"
+          "note": "UI 幾何(同上):頁首總高 = --chrome-header-height(ChromeHeader、AppShell 頁首欄、<header>,與 AppShell 主內容區最上面帶標題的 <div> 頁首,BL-740)、側欄單行列高按 data-sidebar-size 讀對應欄位高 (BL-710、BL-739)"
         }
       ],
       "gaps": [
         {
-          "what": "沒有標題元素、或不在 AppShell 主內容區最上面(或它包的那一層)的 <div> 手刻頁首量不到頁首高",
+          "what": "入口頁可用 audit-states.json 明列手刻頁首的 DOM id。未宣告且沒有可辨識語意的 div，仍無法判定是否為頁首。",
           "reason": "<div> 沒有語意記號:只靠「橫排帶底線」去認會把列表的第一列、分隔線一起量進來(BL-740 evidence[0]),所以只收主內容區最上面、裡面有標題(h1–h6 / role=heading)的那一型;其餘寫法量不到也擋不到(文字 hook 同樣認不出沒有標題的頁首),改用 ChromeHeader 或 AppShell 的 header 就量得到",
           "defended": "partial",
           "screenProbe": "<(?:AppShell|ChromeHeader|SidebarMenuButton|SidebarHeader|ActionBar)\\b|\\bh-\\[var\\(--chrome-header-height\\)\\]"
         },
         {
-          "what": "側欄單行列高接受任一檔欄位高、不是這一列自己那一檔(md 側欄寫 h-9 會放行)",
+          "what": "舊版或自組列可明列 DOM id 和尺寸。沒有 data-sidebar-size 也未宣告的列只能比對三種合法列高。",
           "item": "BL-739",
           "defended": "partial",
           "screenProbe": "<(?:SidebarMenuButton|SidebarHeader)\\b"
@@ -1073,7 +1118,7 @@
       ],
       "gaps": [
         {
-          "what": "產品自寫 transition / duration-[…] / animate-… 沒有出貨檢查;motion.spec.md「開合動畫:何時播、怎麼收尾」只規定 DS 元件(開合動畫只由三份 SSOT 宣告、元件只寫幾何),沒有寫給產品的規則",
+          "what": "JSX 中部分動效常值僅提示。產品可用範圍尚待確認，需實測動效結束後可操作及減少動態效果偏好。",
           "item": "BL-732",
           "defended": "none",
           "screenProbe": "\\b(?:duration|ease|delay)-(?:\\d|\\[)|\\banimate-|\\btransition(?:-[a-z]+)?\\b|\\btransition\\s*:"
@@ -1136,13 +1181,22 @@
           "kind": "hook",
           "ref": "check_sidebar_avatar_canonical.sh#r3_row_raw_avatar",
           "note": "清單元件的列(SidebarMenuButton asChild / TreeItem / MenuItem / DropdownMenu*Item / CommandItem / ContextMenuItem)與 <ItemPrefix> 自組的列裡直接寫 <Avatar → 擋(BL-714 (a),failure-class-registry.json 缺口 row-raw-avatar 的機械半邊)"
+        },
+        {
+          "kind": "step",
+          "ref": "lint:imports",
+          "judge": "text",
+          "note": "SidebarMenuButton / TreeItem asChild 以數字或 size-N 指定圖示尺寸",
+          "covers": [
+            "item-anatomy"
+          ]
         }
       ],
       "gaps": [
         {
-          "what": "自組列(asChild)裡的 icon 寫數字尺寸、沒用 ItemIcon(item-anatomy.spec.md「❌ asChild consumer 裡出現 <Icon size={N} />」;經 startIcon / icon 參數交給元件的不算,元件會配尺寸)沒有出貨檢查",
+          "what": "已檢查部分 asChild 列的明確圖示尺寸。產品自組列、動態尺寸和其他圖示來源仍需驗證。",
           "item": "BL-733",
-          "defended": "none",
+          "defended": "partial",
           "screenProbe": "<(?!Avatar|ItemAvatar|CircularProgress)[A-Z][A-Za-z]*\\b[^>]*(?:\\bsize=\\{\\d+\\}|className=[\"'][^\"']*\\bsize-\\d)"
         }
       ],

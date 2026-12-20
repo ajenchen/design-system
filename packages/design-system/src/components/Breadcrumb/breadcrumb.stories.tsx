@@ -89,8 +89,8 @@ export const IntegrateRouterLinkAutoCollapse: Story = {
   name: '整合 Router Link — 自動摺疊保留導航',
   tags: ['test-only'],
   parameters: {
-    // 示範焦點是本則的主題(story-rules「示範 = 滑鼠使用者」):不放掉鍵盤斷言留下的焦點
-    // @example-basis: packages/design-system/ds-canonical/rules/story-rules.md「play 裡明寫 .focus() 或 userEvent.keyboard」
+    // 示範焦點是本則的主題(story-rules.md「示範時的焦點」):不放掉鍵盤斷言留下的焦點
+    // @example-basis: packages/design-system/ds-canonical/rules/story-rules.md「示範時的焦點」
     demoFocus: 'keep',
     docs: {
       description: {

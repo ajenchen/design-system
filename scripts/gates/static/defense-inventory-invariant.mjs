@@ -24,8 +24,9 @@
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { gateBaselineCommands } from '../../lib/gate-meta-test-inventory.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
-import { DATA_PATH, formatInventoryTable, judgeInventory, preToolStopsOf, readInventoryInputs, readingsOf, scriptsMentioned } from '../../lib/defense-inventory.mjs'
+import { DATA_PATH, ciInvocations, skillCostsOf, formatInventoryTable, judgeInventory, preToolStopsOf, readInventoryInputs, readingsOf, scriptsMentioned } from '../../lib/defense-inventory.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 
@@ -116,7 +117,7 @@ function selftest() {
   const said = scriptsMentioned('# node scripts/a.mjs\nnpm run foo\nnode scripts/b.mjs --check', { foo: 'node scripts/c.mjs && npm run bar', bar: 'bash scripts/d.sh' })
   check('註解行不算有人跑、npm run 遞移展開', !said.has('scripts/a.mjs') && ['scripts/b.mjs', 'scripts/c.mjs', 'scripts/d.sh'].every((p) => said.has(p)), [...said].join(','))
   // 12. 寫入前 hook:帳本有 preToolStops 就照實寫「記了幾次、讀者由 readers 包接」,不寫「沒有帳」;鍵照帳本格式(不帶 .sh)對到 registry 的 hook:<名>.sh
-  const hookRow = rows.find((row) => row.kind === 'defense' && /^hook:.+\.sh$/.test(row.id) && !env.hookMs?.has(row.id.slice(5)))
+  const hookRow = rows.find((row) => row.kind === 'defense' && /^hook:.+\.sh$/.test(row.id) && env.preToolNames.has(row.id.slice(5)) && !env.hookMs?.has(row.id.slice(5)))
   const hookKey = hookRow.id.slice(5).replace(/\.sh$/, '')
   const ledgerFake = { merges: [
     { id: 'mp-a', version: 'v-now', packages: [{ preToolStops: { [hookKey]: { blocks: 2, retried: 1, switched: 0, acted: 1, rewordOnly: 0, noReply: 0, fresh: 30 } } }] },
@@ -133,6 +134,37 @@ function selftest() {
   check('hook 這一版沒被記到 → 理由寫「沒觀察到擋下 ≠ 量到 0」', ['catches', 'falseBlocks'].every((f) => read12b[f]?.unmeasured?.includes(`preToolStops 沒有 ${hookKey}`) && read12b[f].unmeasured.includes('≠ 量到 0')), JSON.stringify(read12b.catches))
   const read12c = readingsOf(hookRow, { ...env, preToolStops: null })
   check('帳本這一版沒有 preToolStops → 理由照實寫沒有那一欄', ['catches', 'falseBlocks'].every((f) => read12c[f]?.unmeasured?.includes('沒有任何一筆帶 preToolStops')), JSON.stringify(read12c.catches))
+  const post = rows.find(r => r.id.startsWith('hook:') && !env.preToolNames.has(r.id.slice(5)))
+  check('寫入後等其他事件不歸帳到 PreToolUse', readingsOf(post, env).catches.unmeasured.includes('不在該事件'))
+  const run = { skill: 'sample', at: '2026-12-01T00:00:00Z', seconds: 5, fresh: 23 }
+  const skillCosts = skillCostsOf([{ skills: [run] }, { skills: [{ ...run, seconds: 10 }, { ...run, at: '2026-12-02T00:00:00Z', seconds: 20 }] }])
+  const skill = { kind: 'defense', id: 'skill:sample', defense: { costSeconds: 99 } }
+  const actual = readingsOf(skill, { skillCosts }).cost
+  check('技能依起點去重、實測優先且附 token，缺測才用粗估', actual.value === 15 && actual.unit.includes('23') && readingsOf(skill, {}).cost.value === 99)
+  const workflow = { jobs: { verify: { steps: [{ name: 'test', run: 'node scripts/gates/static/sample.mjs' }] } } }
+  const local = new Map([['verify › test', { seconds: 12, samples: 1, from: ['mp'] }]])
+  const localGate = { kind: 'gate', path: 'scripts/gates/static/sample.mjs' }
+  const time = readingsOf(localGate, { invocations: ciInvocations(workflow, {}, local) }).cost
+  check('命中本機秒數須標實際步驟範圍', time.value === 12 && time.unit.includes('非單支') && time.source.includes('verify › test'))
+  const wrapper = 'scripts/tests/gates/static/test-sample.mjs'
+  const paired = { jobs: { verify: { steps: [{ name: 'test', run: 'env GOVERNANCE_BROWSER_REQUIRED=1 node ' + wrapper }] } } }
+  const source = `// runGateSelftestMeta('scripts/gates/static/unused.mjs')
+runGateSelftestMeta('${localGate.path}')`
+  const indirect = ciInvocations(paired, {}, local, path => path === wrapper ? source : null)
+  check('成對測試保留原步驟的成本', JSON.stringify(readingsOf(localGate, { invocations: indirect }).cost) === JSON.stringify(time))
+  const args = [localGate.path, '--profile=authority', '--check']
+  const declaration = "const ARGS = ['" + args.join("', '") + "']"
+  const invoked = declaration + '\nrunGateBaseline(ARGS)'
+  check('手寫反例保留現況檢查的原步驟', ciInvocations(paired, {}, local, () => invoked).has(localGate.path))
+  check('完整保留順序與參數值', JSON.stringify(gateBaselineCommands(invoked)) === JSON.stringify([args]))
+  const copy = invoked.replace('(ARGS)', '(ARGS.slice())')
+  check('完整複製給現況檢查仍保留全部參數', JSON.stringify(gateBaselineCommands(copy)) === JSON.stringify([args]))
+  check('截短或改寫的副本不採計', ['slice(1)', 'slice(0, 1)', 'reverse()', 'slice().pop()'].every(op =>
+    gateBaselineCommands(copy.replace('slice()', op)).length === 0))
+  check('沒有實際呼叫不採計', gateBaselineCommands(declaration).length === 0 && gateBaselineCommands(declaration + '\n// runGateBaseline(ARGS)').length === 0)
+  check('不把動態旗標視作已知', gateBaselineCommands(invoked.replace("'--check'", 'flag')).length === 0)
+  check('不能靠另一個變數取得旗標', gateBaselineCommands(invoked.replace('(ARGS)', '(other)')).length === 0)
+  check('只有註解或讀不到的來源不算', !indirect.has('scripts/gates/static/unused.mjs') && !ciInvocations(paired, {}, local).has(localGate.path))
   for (const line of lines) console.log(line)
   console.log(failed ? `✗ selftest:${failed} 格失敗` : `✓ selftest:${lines.length} 格全過(現行原始碼(selftest 基準)綠、每種漂移各自紅)`)
   return failed ? 1 : 0

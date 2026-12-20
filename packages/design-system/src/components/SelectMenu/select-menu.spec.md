@@ -30,14 +30,14 @@ SelectMenu 是 **Popover + Command 組成的完整下拉選單浮層**——提�
 
 ## Controlled-only rationale(Dim 26)
 
-本元件刻意採 **controlled-only** 模式——**scope 限 value 軸**:value 軸走 `value` + `onValueChange`(型別宣告 optional、無 runtime 強制,但 internal 消費者 Select / Combobox / PeoplePicker 一律傳入),不支援 `defaultValue` uncontrolled fallback。open 軸自 2026-06-11 R2 起走 `useControllable` dual-mode(`open` + `defaultOpen` + `onOpenChange`,`select-menu.tsx#SelectMenuProps`),不在 controlled-only 範圍。
+只有選值採 controlled-only。誰需要保存選取結果，就由誰接收 `onValueChange`。
 
-**為什麼**:
-- 內部狀態複雜(search filter / range / menu open state)跟 `value` 雙向 sync 會產生 race condition
-- 家族共同理由(value 軸)只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」
-- value 軸由外層選值元件持有；SelectMenu 不再建立第二份可漂移的 selection state，因此刻意不開 uncontrolled fallback
+- 透過欄位開選單，Select、Combobox 或 PeoplePicker 持有選值。
+- 直接用按鈕開清單，使用端自己持有選值。
 
-**若未來 value 軸要改 dual-mode**:DS 已有 `useControllable` helper(open 軸與 Select 皆已消費),另需測試 controlled↔uncontrolled switch 場景,屬 major API 擴充。
+開關自 2026-06-11 R2 起支援雙模式（`select-menu.tsx#SelectMenuProps`）。只傳 `onOpenChange` 時，通知不能取代內部狀態更新，否則選單將無法開啟。
+
+家族狀態分工與擴充條件見 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」。
 
 ---
 

@@ -1846,7 +1846,7 @@ function ShareMembersDialog({ defaultOpen = false, initialMembers = PROJECT_MEMB
 
 export const RowRemovalFocus = {
   name: '分享名單:角色選擇器與移除確認',
-  // 示範焦點接力:保留程式搬來的焦點框(story-rules.md「示範 = 滑鼠使用者」)
+  // 示範焦點接力:保留程式搬來的焦點框(story-rules.md「示範時的焦點」)
   parameters: { demoFocus: 'keep' },
   render: () => (
     <TutorialPage>

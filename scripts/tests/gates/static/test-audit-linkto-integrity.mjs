@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 const gate = fileURLToPath(new URL('../../../gates/static/audit-linkto-integrity.mjs', import.meta.url))
 const cwd = mkdtempSync(join(tmpdir(), 'story-navigation-'))
 function check(diagnostic, count = diagnostic ? 2 : 0, extra = []) {
-  const { status, stdout, stderr } = spawnSync(process.execPath, [gate, '--check', ...extra], { cwd, encoding: 'utf8' })
+  const { status, stdout, stderr } = spawnSync(process.execPath, ['--', gate, '--check', ...extra], { cwd, encoding: 'utf8' })
   assert.equal(status, diagnostic ? 1 : 0, stderr + stdout)
   assert.ok(stdout.includes(`links: 2 | 斷鏈: ${count}`), stdout)
   if (diagnostic) {
@@ -56,6 +56,18 @@ export const Instructions = { render: () => <>
   check(/找不到頁面/)
   example('搜尋成員')
   check()
+  for (const [marker, diagnostic] of [
+    ['baseline: none', /path#Export/],
+    ['baseline: example.stories.tsx', /path#Export/],
+    ['baseline:', /path#Export/],
+    ['baseline-allow:  ', /請說明無適用範例/],
+    ['baseline-allow: 原子控制項沒有可引用的組合'],
+  ]) {
+    writeFileSync(join(app, 'reference.stories.tsx'), `// @story-${marker}
+export default { title: 'Apps/Guide/Reference' }
+export const Case = {}`)
+    check(diagnostic, diagnostic ? 1 : 0)
+  }
   // 元件的基準範例使用匯出名定位，更改顯示文字不應誤判。
   function cite(key, prefix = "packages/design-system/src") {
     writeFileSync(join(app, 'reference.stories.tsx'), `// @story-baseline: ${prefix}/example.stories.tsx#${key} (既有範例)
@@ -67,6 +79,15 @@ export const Case = { name: '搜尋範例' }`)
   cite('Retired')
   check(/找不到引用的範例 .*#Retired/, 1)
   cite('Search', '@qijenchen/design-system')
+  check()
+  // 減少範例時只移除第二個匯出，第一個仍有效，色碼不當成引用。
+  cite('Search + #Retired')
+  check(/找不到引用的範例 .*#Retired/, 1)
+  cite('Search — 另見 example.stories.tsx#Retired。')
+  check(/找不到引用的範例 .*#Retired/, 1)
+  cite('Search + #Search — 另見 example.stories.tsx#Search，背景色 #3bd')
+  check()
+  cite('Search + #Search — 字色 #abcdef')
   check()
 } finally {
   rmSync(cwd, { recursive: true, force: true })
