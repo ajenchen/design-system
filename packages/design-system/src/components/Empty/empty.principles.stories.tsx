@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // @principles-rationale: Merged WhenToUse + WhenNotToUse + NotLoadingNotErrorRule
 // into a single `UsageGuidance` story (3 sections — 何時用 / 何時不用 + 替代 / vs 近親)
 // per 2026-04-26 user mandate. NextActionRule / StructureRule / CopyRule kept as

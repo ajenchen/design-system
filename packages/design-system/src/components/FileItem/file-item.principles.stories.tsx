@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { X, Download, RotateCw } from 'lucide-react'
@@ -56,7 +55,7 @@ const downloadButton = (f: DemoFile, demo: FileDemo) => (
 
 // ── WhenToUse — 何時使用 FileItem ──────────────────────
 
-// ── UsageGuidance — 整合何時用 / 何時不用 / vs 近親(Polaris/Material/Ant 共識)
+// ── UsageGuidance — 整合何時用 / 何時不用 / vs 近親
 // 合併自舊 WhenToUse / WhenNotToUse(2026-04-26 v3 canonical)
 
 export const UsageGuidance: Story = {

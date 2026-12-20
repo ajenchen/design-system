@@ -1,4 +1,4 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — 本檔 brand 引用(Jira/Linear/Notion)為真實業務場景示意(mindset #4),非 URL-citable 的 DS 行為 benchmark claim。
+// 範例中的品牌只用來示意實際工作情境，不代表採用該品牌的設計規則。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { InlineEdit } from './inline-edit'

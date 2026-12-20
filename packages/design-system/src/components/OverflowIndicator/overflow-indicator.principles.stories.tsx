@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -15,7 +14,7 @@ const TutorialRule = createTutorialRule()
 // ── WhenToUse — 何時使用 OverflowIndicator ──────────────────────
 
 
-// ── UsageGuidance — 整合何時用 / 何時不用 / vs 近親(Polaris/Material/Ant 共識)
+// ── UsageGuidance — 整合何時用 / 何時不用 / vs 近親
 // 合併自舊 WhenToUse / VsScrollAreaRule(2026-04-26 v3 canonical)
 
 export const UsageGuidance: Story = {
