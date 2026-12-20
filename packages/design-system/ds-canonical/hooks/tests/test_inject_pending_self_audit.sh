@@ -328,6 +328,39 @@ if [ "$TB_MARKS" = "1 human" ]; then echo "  PASS  Test 11b marks 只有第 1 �
 else echo "  FAIL  Test 11b marks got=[$TB_MARKS]"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 11b marks"; fi
 rm -rf "$TB_TMP"
 
+# ── Test 12(2026-12-20,BL-694 選 (1)):確認只讀對話紀錄,不讀 stdin 的 prompt ──
+#   12a 本則 stdin 說「收到」、紀錄還沒寫進這一則 → 照常注入(stdin 不算確認;改成讀 stdin 這格紅);
+#   12b 下一則紀錄看得到 user 本人的「收到」、又有新提醒 → 安靜;
+#   12c 對照組:同 12b 但紀錄裡沒有「收到」→ 注入(證明 12b 安靜是因為確認,不是因為游標或時間)。
+echo "Test 12: acknowledgement is read from the transcript only (stdin prompt ignored)"
+future_ts() { date -u -v+"$1"S +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d "+$1 seconds" +%Y-%m-%dT%H:%M:%SZ; }
+for CASE in ack control; do
+  setup_proj
+  NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  printf '{"ts":"%s","warnings":"\\n  • Provenance warning"}\n' "$NOW" > "$STATE_DIR/self-audit-warnings.jsonl"
+  jq -cn '{type:"user",turnOrigin:"human",origin:{kind:"human"},message:{role:"user",content:"幫我修 Button 的間距"}}' > "$TMP_PROJ/t12.jsonl"
+  jq -cn '{type:"assistant",message:{role:"assistant",content:[{type:"text",text:"處理中"}]}}' >> "$TMP_PROJ/t12.jsonl"
+  STDOUT=$(jq -cn --arg tp "$TMP_PROJ/t12.jsonl" '{hook_event_name:"UserPromptSubmit",transcript_path:$tp,prompt:"收到,不要再警告"}' | bash "$HOOK" 2>&1)
+  if [ "$CASE" = ack ]; then
+    if printf '%s' "$STDOUT" | grep -q "Provenance warning"; then echo "  PASS  Test 12a(stdin 的收到不算確認 → 本則照常注入)"; PASS=$((PASS+1))
+    else echo "  FAIL  Test 12a output=${STDOUT:0:200}"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 12a"; fi
+  fi
+  # 下一則:新提醒(時間戳晚於游標)+ 紀錄寫進(ack:user 本人說收到;control:別的話)
+  printf '{"ts":"%s","warnings":"\\n  • Scope warning"}\n' "$(future_ts 5)" >> "$STATE_DIR/self-audit-warnings.jsonl"
+  if [ "$CASE" = ack ]; then SAID="收到,不要再警告"; else SAID="繼續做下一項"; fi
+  jq -cn --arg c "$SAID" '{type:"user",turnOrigin:"human",origin:{kind:"human"},message:{role:"user",content:$c}}' >> "$TMP_PROJ/t12.jsonl"
+  STDOUT=$(jq -cn --arg tp "$TMP_PROJ/t12.jsonl" '{hook_event_name:"UserPromptSubmit",transcript_path:$tp,prompt:"下一則"}' | bash "$HOOK" 2>&1)
+  if [ "$CASE" = ack ]; then
+    if [ -z "$STDOUT" ]; then echo "  PASS  Test 12b(紀錄看得到 user 的收到 → 下一則安靜)"; PASS=$((PASS+1))
+    else echo "  FAIL  Test 12b output=${STDOUT:0:200}"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 12b"; fi
+  else
+    if printf '%s' "$STDOUT" | grep -q "Scope warning" && ! printf '%s' "$STDOUT" | grep -q "Provenance warning"; then
+      echo "  PASS  Test 12c(對照:紀錄沒有收到 → 新提醒照常注入、上一則已送的不重送)"; PASS=$((PASS+1))
+    else echo "  FAIL  Test 12c output=${STDOUT:0:200}"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 12c"; fi
+  fi
+  teardown_proj
+done
+
 # ── Summary ──
 echo ""
 echo "── Summary ──"
