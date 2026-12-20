@@ -215,6 +215,7 @@ const CHROME_UNBOUNDED_SLOT = '[&_[data-unbounded]:not([data-slot=surface-header
 - `density.spec.md`
 - `field-controls.spec.md`
 - `field.spec.md`
+- `header-canonical.spec.md`
 - `overlay-surface.spec.md`
 - `popover.spec.md`
 - `sheet.spec.md`
