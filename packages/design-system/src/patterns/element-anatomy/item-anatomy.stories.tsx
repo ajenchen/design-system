@@ -1634,7 +1634,7 @@ export const IconActionPrimitiveDecision = {
       >
         {/* 稽核 L061:三列改成真實列 + 真實內容(檔案列 FileItem;精簡列 = item-anatomy 的 ItemContent + ItemSuffix),✅ / ❌ 說明移到列下方的 ExampleCaption
             (A15:說明不放進畫面元素裡);列尾動作都接上本來的行為(demo-actions.tsx) */}
-        <div className="max-w-xl">
+        <div data-example-actions="file" className="max-w-xl">
           <FileItem
             mode="rich"
             name="2026 Q3 營收報告.pdf"
@@ -1648,10 +1648,10 @@ export const IconActionPrimitiveDecision = {
             }
           />
         </div>
-        <ExampleCaption>一般列的兩個圖示按鈕都是 24px。</ExampleCaption>
+        <ExampleCaption>✅ 都用 Button xs iconOnly。三個操作都用 24px 按鈕。</ExampleCaption>
         {/* 精簡列 = 以零件自組的頁面列表列(item-anatomy.spec.md「頁面列表」):左右 16(px-4,本身有框、外面沒有左右留白)、列距 12(gap-3);
             上下 = ROW_TEXT_PADDING(同檔「列的上下留白」);內容 ↔ 動作群 = 右內距 16,由 ItemSuffix 的 rowPaddingEnd + rowColumnGap 補(row-suffix.spec.md「列的右端後綴與內容的最小距離」);2026-12-12 前左右借欄位的 --field-px(12),BL-456 */}
-        <div className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-4', ROW_TEXT_PADDING.scanning.md)}>
+        <div data-example-actions="compact" className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-4', ROW_TEXT_PADDING.scanning.md)}>
           <ItemContent className="flex-1" label="季度預算.xlsx" description="陳志明 · 昨天更新" mode="scanning" />
           {/* 列尾動作群消費 suffix 槽 primitive(ItemSuffix 自帶 8px 槽距、跟名字第一行對齊) */}
           <ItemSuffix rowPaddingEnd="1rem" rowColumnGap="0.75rem">
@@ -1660,17 +1660,17 @@ export const IconActionPrimitiveDecision = {
             <DemoMenu items={['重新命名', '移動到資料夾']}><ItemInlineActionButton icon={MoreVertical} size="sm" aria-label="更多" /></DemoMenu>
           </ItemSuffix>
         </div>
-        <ExampleCaption>緊湊的列統一使用行內操作，圖示 16px，滑過的底色範圍 18px。</ExampleCaption>
+        <ExampleCaption>✅ 精簡列統一用行內操作，圖示 16px，滑過時底色範圍 18px。</ExampleCaption>
         {/* 精簡列 = 以零件自組的頁面列表列(item-anatomy.spec.md「頁面列表」):左右 16(px-4,本身有框、外面沒有左右留白)、列距 12(gap-3);
             上下 = ROW_TEXT_PADDING(同檔「列的上下留白」);內容 ↔ 動作群 = 右內距 16,由 ItemSuffix 的 rowPaddingEnd + rowColumnGap 補(row-suffix.spec.md「列的右端後綴與內容的最小距離」);2026-12-12 前左右借欄位的 --field-px(12),BL-456 */}
-        <div className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-4', ROW_TEXT_PADDING.scanning.md)}>
+        <div data-example-actions="mixed" className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-4', ROW_TEXT_PADDING.scanning.md)}>
           <ItemContent className="flex-1" label="季度預算.xlsx" description="陳志明 · 昨天更新" mode="scanning" />
           <ItemSuffix rowPaddingEnd="1rem" rowColumnGap="0.75rem">
             <ItemInlineActionButton icon={RotateCw} size="sm" aria-label="重新整理" onClick={done('已重新整理「季度預算.xlsx」')} />
             <Button variant="text" size="xs" iconOnly startIcon={Download} aria-label="下載" onClick={done('已下載「季度預算.xlsx」')} />
           </ItemSuffix>
         </div>
-        <ExampleCaption warn>混用兩種操作時，按鈕大小和圖示顏色都不一致。</ExampleCaption>
+        <ExampleCaption warn>❌ 禁止混 Inline Action 和 Button，按鈕大小和圖示顏色會不一致。</ExampleCaption>
       </TutorialRule>
       {/* Overflow menu icon canonical */}
       <TutorialRule
