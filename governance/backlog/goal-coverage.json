@@ -23,7 +23,6 @@
     {"id":"G18","from":"BL-220 source[1]","text":"每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋","verdict":"部分合理","reason":"下游拿到新版就要能裝、能建、跟 DS 自己的環境等價,這是發套件的基本責任;「每次發版」(不是挑版本驗)、「如期」(不因下游裝不起來拖版)、「不會壞掉不會被阻擋」(升級與安裝不壞、不被擋)三段 G6 沒有說到,照收。只有「哪些環境」後來被 user 收窄成兩種(G6),受限那一種盡力等價就好,所以判部分合理、環境範圍以 G6 為準。","basis":["governance/memory/feedback_solo_dev_workflow.md:16 「發版要確保下游建得起等價環境(BL-220)」","BL-220 source[1]"],"nearest":{"goal":"G6","diff":"G6 定環境範圍(兩種);這句多了每次發版、如期、不會壞掉不會被阻擋三段"},"alsoFrom":[{"from":"BL-220 source[0]","text":"要確保 npm package 也能正常建置等價環境","same":"同一句的前一天版本"}],"scope":"環境以 G6 兩種為準(一般沒有限制的、只能經終端機 http registry 裝套件又斷外網的);每次發版、如期、不會壞掉不會被阻擋三段照收"}
   ],
   "goalLimit": 20,
-  "reviewerModel": "claude-fable-5-2",
   "blocks": [
     {
       "id": "ssot",

@@ -38062,6 +38062,68 @@
       ],
       "packages": [
         {
+          "pkg": "align",
+          "goals": {
+            "G1": "滿足",
+            "G2": "部分",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "滿足",
+            "G9": "部分",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {
+            "G2": "BL-NEW-1",
+            "G9": "BL-657"
+          },
+          "basis": {
+            "a": 0,
+            "b": 4,
+            "c": 1
+          },
+          "consumerImpact": {
+            "files": 17,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "align-state-compare.json",
+                "diffs": null,
+                "unexplained": null
+              }
+            ],
+            "reason": "1 份收據在合回這台讀不到(差異數量不到)"
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": 1200000,
+            "metric": "total",
+            "wallMinutes": 180,
+            "governanceSharePercent": 15,
+            "source": "照開工時的兩張派工單抄:實作者 Agent 2026-12-19T15:02:17Z「代理 1、花費約 80 萬 token、牆鐘約 2 小時、治理佔比約 15%」+ 規格核對者 Agent 2026-12-20T01:32:30Z「代理 1 位，約 40 萬 token,約 60 分」(治理佔比取實作者的 15)。之後修正一次(約 20 萬 / 45 分)、只驗修正(約 20 萬 / 40 分)、報告補編號(約 5 萬 / 15 分)是重工，不加進派工預算，實際花費由讀回照包名算"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "reports/align-review.md:沒寫「做多 N 處」"
+          },
+          "at": "2026-12-20T04:04:16.787Z"
+        },
+        {
           "pkg": "avdot",
           "goals": {
             "G1": "滿足",
@@ -38509,6 +38571,112 @@
             "reason": "沒有規格核對報告(manifest noReport:協調者草稿:登記下游一題、記追蹤兩條,沒有規格項要核對)"
           },
           "at": "2026-12-19T20:00:11.860Z"
+        },
+        {
+          "pkg": "coord-mpalign",
+          "goals": {
+            "G1": "部分",
+            "G2": "不適用",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {
+            "G1": "BL-NEW-1"
+          },
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 2,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 400000,
+            "metric": "total",
+            "wallMinutes": 90,
+            "governanceSharePercent": 100,
+            "source": "協調者自己做(代理 0):寫草稿、BL-761 規格句、避免重讀記憶、三包合回與合回點檢查;花費上限約 40 萬 token、牆鐘約 90 分(實際花費由 --record 讀回)"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:協調者草稿:BL-761 規格句等規格核對再改 done,沒有要記的非必修發現)"
+          },
+          "at": "2026-12-20T04:04:16.787Z"
+        },
+        {
+          "pkg": "coord-mpalign2",
+          "goals": {
+            "G1": "不適用",
+            "G2": "不適用",
+            "G3": "不適用",
+            "G4": "不適用",
+            "G5": "不適用",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 50000,
+            "metric": "total",
+            "wallMinutes": 15,
+            "governanceSharePercent": 100,
+            "source": "協調者自己做(代理 0):補兩條帳,約 5 萬 token、15 分"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:協調者補帳草稿,沒有非必修發現)"
+          },
+          "at": "2026-12-20T04:06:21.156Z"
         },
         {
           "pkg": "coord-pc",
@@ -39024,6 +39192,58 @@
           "at": "2026-12-19T19:11:08.879Z"
         },
         {
+          "pkg": "fable-scope",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "滿足",
+            "G11": "滿足",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 4,
+            "c": 1
+          },
+          "consumerImpact": {
+            "files": 5,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": 1050000,
+            "metric": "fresh",
+            "wallMinutes": 150,
+            "governanceSharePercent": 100,
+            "source": "派工單:代理 1 位(之後另派 1 位規格核對者)、約 60 萬 token、牆鐘約 90 分、治理約 100%;BL-756 加約 15 萬 token、30 分;BL-720 (a) 加約 15 萬 token、30 分"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "reports/fable-scope-review.md:沒寫「做多 N 處」"
+          },
+          "at": "2026-12-20T04:04:16.787Z"
+        },
+        {
           "pkg": "film-style",
           "goals": {
             "G1": "滿足",
@@ -39510,6 +39730,77 @@
           "at": "2026-12-19T20:47:41.478Z"
         },
         {
+          "pkg": "tblb",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "滿足",
+            "G5": "部分",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "滿足",
+            "G11": "滿足",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {
+            "G5": "BL-709"
+          },
+          "basis": {
+            "a": 0,
+            "b": 5,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 14,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "tblb-r4-sc-dt.json",
+                "diffs": null,
+                "unexplained": null
+              },
+              {
+                "path": "tblb-r4-sc-tv.json",
+                "diffs": null,
+                "unexplained": null
+              },
+              {
+                "path": "tblb-r4-sc-ab.json",
+                "diffs": null,
+                "unexplained": null
+              }
+            ],
+            "reason": "3 份收據在合回這台讀不到(差異數量不到)"
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 4000000,
+            "metric": "fresh",
+            "wallMinutes": 600,
+            "governanceSharePercent": 30,
+            "source": "brief-tblb.md:6 原寫『Fable 週額度約 40% 以內』;repo 沒有週額度換 token 的算法，這個數字不是換算。協調者 2026-12-20 定上限為 4,000,000 fresh token(新處理 = input + output + 快取寫入),依據是 tblb 跨 r1–r4 四輪、每輪約 100 萬。實際花費以 agent-token-readback 讀回為準，超過照實登記，不改寫預算。"
+          },
+          "review": {
+            "reports": 2,
+            "overreach": null,
+            "reason": "reports/tblb-review-r4-perf.md:沒寫「做多 N 處」"
+          },
+          "at": "2026-12-20T04:04:16.787Z"
+        },
+        {
           "pkg": "tblb-r3",
           "goals": {
             "G1": "滿足",
@@ -39684,6 +39975,48 @@
       ],
       "conflicts": [
         {
+          "goal": "G9",
+          "packages": [
+            {
+              "pkg": "align",
+              "item": "BL-657"
+            },
+            {
+              "pkg": "page",
+              "item": "BL-NEW-1"
+            },
+            {
+              "pkg": "prod",
+              "item": "BL-711"
+            },
+            {
+              "pkg": "tblb-r3",
+              "item": "BL-731"
+            }
+          ]
+        },
+        {
+          "goal": "G1",
+          "packages": [
+            {
+              "pkg": "coord-mpalign",
+              "item": "BL-NEW-1"
+            },
+            {
+              "pkg": "menus",
+              "item": "BL-NEW-2"
+            },
+            {
+              "pkg": "prod",
+              "item": "BL-626"
+            },
+            {
+              "pkg": "wc",
+              "item": "BL-NEW-1"
+            }
+          ]
+        },
+        {
           "goal": "G11",
           "packages": [
             {
@@ -39718,45 +40051,15 @@
           ]
         },
         {
-          "goal": "G1",
-          "packages": [
-            {
-              "pkg": "menus",
-              "item": "BL-NEW-2"
-            },
-            {
-              "pkg": "prod",
-              "item": "BL-626"
-            },
-            {
-              "pkg": "wc",
-              "item": "BL-NEW-1"
-            }
-          ]
-        },
-        {
-          "goal": "G9",
-          "packages": [
-            {
-              "pkg": "page",
-              "item": "BL-NEW-1"
-            },
-            {
-              "pkg": "prod",
-              "item": "BL-711"
-            },
-            {
-              "pkg": "tblb-r3",
-              "item": "BL-731"
-            }
-          ]
-        },
-        {
           "goal": "G5",
           "packages": [
             {
               "pkg": "prod",
               "item": "BL-626"
+            },
+            {
+              "pkg": "tblb",
+              "item": "BL-709"
             },
             {
               "pkg": "tblb-r3",
