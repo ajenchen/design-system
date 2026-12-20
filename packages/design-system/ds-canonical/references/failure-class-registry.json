@@ -2736,9 +2736,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API",
-   "sha": "7513414b980f",
+   "sha": "3bfec3ed2242",
    "rest": true,
-   "reason": "對照基準的版本政策與 AG Grid 出處(說明);欄寬判定句由 data-table-invariants 等守,判定沒動"
+   "reason": "對照基準的版本政策與 AG Grid 出處(說明);欄寬判定句由 data-table-invariants 等守,判定沒動;2026-12-20 重判(BL-264 同族全修):第 (8) 條拿掉過期的 CI gutter 為 0 前提,I11b / I12 透明邊框量法不變,仍無新的可判條件"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical",
@@ -3048,8 +3048,8 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-known-defects.spec.md#六之二之一、兩容器架構的已知缺陷清單(2026-09-03 對抗式稽核)",
-   "sha": "a7496b313297",
-   "reason": "兩容器架構的缺陷清單是稽核紀錄,每一列的閘寫在該列(例 I58);BL-011 只補單盒結構後的現況註記(角落仍交給瀏覽器、凹槽與讓位邊框退場),沒有新的可判條件;2026-12-20 重判(BL-264):H / I / K / M / N / O 六列照重跑的閘與探針改狀態(CI 是 15px classic 不是 overlay、K 下限已修只剩 max-width 噪音、M 乾淨解早已做、N fallback 已刪、O 單盒結構起直捲軸在整表最右緣),每一列寫明守它的閘或「沒有閘、這次是探針」;仍是稽核紀錄,沒有新的可判條件"
+   "sha": "928b01d6d41e",
+   "reason": "兩容器架構的缺陷清單是稽核紀錄,每一列的閘寫在該列(例 I58);BL-011 只補單盒結構後的現況註記(角落仍交給瀏覽器、凹槽與讓位邊框退場),沒有新的可判條件;2026-12-20 重判(BL-264):H / I / K / M / N / O 六列照重跑的閘與探針改狀態(CI 是 15px classic 不是 overlay、K 下限已修只剩 max-width 噪音、M 乾淨解早已做、N fallback 已刪、O 單盒結構起直捲軸在整表最右緣),每一列寫明守它的閘或「沒有閘、這次是探針」;同族的 S 列一句(I16 不依賴真捲軸)同樣拿掉 CI 是 overlay 的過期前提;I 列對 I11b 的描述照單盒結構下的現行斷言校正(讓位條寬、header 內層不含讓位);仍是稽核紀錄,沒有新的可判條件"
   },
   {
    "ref": "packages/design-system/src/components/ScrollArea/scroll-area.spec.md#何時用",
@@ -3099,7 +3099,7 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標",
-   "sha": "419d2fbf84c6",
+   "sha": "c4ba1a3b5368",
    "rest": true,
    "reason": "目標怎麼取、達標判定與沒量到不算達標三句由 test-scroll-benchmark-target 判定表引文守;地板由 data-table-fast-scroll 的比值閘守(上方「比值閘的 A/A 修正子與雜訊底」);其餘是 user 原話、停止條件、為什麼目標判定不進 CI、同機量測結果與沒到項目的根因(量測紀錄,不是可機械判的條件;2026-12-17 BL-011 判;同日規格核對後只改結果表滑鼠滾輪快捲那一列的根因數字,規則句沒動;2026-12-18 BL-709:「地板」那一條後面加「結構換代時的地板」,可判的那一句(兩項的灰區線與硬上限改成 1.6 倍)由 fast-scroll-gate-policy 的引文帶值守、判定表在 test-fast-scroll-gate-policy「結構換代」,其餘是適用範圍的說明與 user 原話出處);同日 BL-673 之後:結果段換成 2026-12-18 那一輪(15 格達標 9 格、沒到的 6 格與根因),是量測紀錄,規則句沒動 2026-12-19(BL-731)重判:這版只改最後一列「連續手勢 / 有缺圖的合成幀」的現況與根因敘述(同機量測數字),仍只有文字。"
   },

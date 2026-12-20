@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「(1) cell width = column width(跟 padding/state/mode 無關)(2) view↔edit cell width 0 delta (3) view↔edit cell height 0 delta(textarea `field-sizing:content`)(4) Field 填滿 cell 高度(1px 容差於 cell.border-r)(5) No-resize column ≥ meta.width。」 sha:7513414b980f
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「(1) cell width = column width(跟 padding/state/mode 無關)(2) view↔edit cell width 0 delta (3) view↔edit cell height 0 delta(textarea `field-sizing:content`)(4) Field 填滿 cell 高度(1px 容差於 cell.border-r)(5) No-resize column ≥ meta.width。」 sha:3bfec3ed2242
+// @implements-reviewed 2026-12-20: 六之二只改第 (8) 條一句 —— 過期的「CI 捲軸 gutter 為 0」前提拿掉(CI 自 2026-10-13 起是 15px classic),改寫成「讓補償分支在任何捲軸幾何下都被走到」;I11b / I12 的透明邊框量法不變,本檔判定與配對測試不需改(BL-264 同族全修,r4 規格核對必修 1)
 // @implements-reviewed 2026-12-13: 六之二段只把指向 AG Grid 升級文件的行號引用改成可點的 release-36.0.0 升級文件網址(owner-claims C6);規則句與寬度表沒動,判定不用改
 // @implements-reviewed 2026-12-13: 六之二這版(2dd56573,BL-011)只改段內「對照基準的版本政策」(新句「2026-12-13 起標竿改成 37.0.0」):v33.3.2 那幾條改成指向本檔「標竿:AG Grid Community 37.0.0」、刪去重複的升級文件引文;欄寬的判定句(一欄寬只算一次、header 與 body 同一個整數、誤差由下一欄吸收)一字未動,本檔判定不用改
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**從表外按 Tab / Shift+Tab 進來的第一站也同 main**(2026-12-17,【AI 推導,工程修正】):瀏覽器落在捲動盒 DOM 的第一站 / 最後一站,與 main 的那一站不同時元件轉過去 —— 往前進來,表頭與左 lane 都沒有控件的表第一站是捲動區(不是第一列中間的控件;表身不因此橫捲);往回進來,第一站是右 / 中 lane 最後一個控件(不是排在 DOM 最後的捲動區停點)。」 sha:b7789cbac27c
@@ -840,7 +841,8 @@ const simulated = await page.evaluate(async (border) => {
   const baseline = gutterNow()
   // 缺陷 I 的橫軸 spacer:元件量的是 `header.clientWidth − body.clientWidth`,寫進 header 內層 wrapper 的
   // `minWidth = centerColsWidth + vScrollbarSpacer`;body 內層 wrapper 的 `minWidth = centerColsWidth`。
-  // 兩個 inline 值相減就是 spacer 本身,注入後必須恰好長出 `border`。
+  // 兩個 inline 值相減就是 spacer 本身,注入後必須恰好長出 `border`。(以上是兩容器時代的寫法;單盒結構(BL-011)下
+  // header 內層 = centerColsWidth、讓位改由讓位條承擔,見下方 I11b 最後兩條斷言。)
   const headInner = hp.firstElementChild
   const bodyInner = bp.querySelector(':scope > div:not([role="presentation"])')
   const spacerBefore = hp.clientWidth - bp.clientWidth
@@ -927,8 +929,8 @@ if (!simulated) {
   // 邊框造成的變化,所以元件不可能重量、這兩條恆為 false」而刻意不斷言;那個理由在缺陷 S 的寬度哨兵
   // (`width:100%`、0 高,I16 實測會跟著內容盒縮)進來之後已不成立 —— 哨兵的 border-box 真的變了,
   // RO 一定響,元件會重量、重繪。所以現在可以、也必須斷言:注入後 header 與 body 的水平捲動範圍仍相等
-  // (缺陷 I 的橫軸 spacer 在 CI 終於有真閘;拿掉 `+ vScrollbarSpacer` 這裡就紅),且 header 內層 minWidth
-  // 比 body 內層恰好多出「注入前的 spacer + 注入量」。
+  // (缺陷 I 的橫軸 spacer 在 CI 終於有真閘;兩容器時代拿掉 `+ vScrollbarSpacer` 這裡就紅,單盒結構下沒有重量),
+  // 且讓位恰好是「注入前的讓位 + 注入量」(兩容器時代量 header / body 內層 minWidth 之差,單盒結構改量讓位條寬)。
   record(
     'I11b',
     `注入 ${SIM_BORDER}px 後 header 與 body 的水平捲動範圍仍相等(缺陷 I 橫軸 spacer 真閘)`,
@@ -4383,8 +4385,8 @@ if (!placeholderReport || !placeholderReport.placeholder || !placeholderReport.a
  * 實例讀取(centerWidthFeature.ts#L33-L57,header 端 addSpacer=true:
  * https://raw.githubusercontent.com/ag-grid/ag-grid/v33.3.2/packages/ag-grid-community/src/gridBodyComp/centerWidthFeature.ts)
  * —— 兩個實例、一個資料欄位,與這裡「兩個 wrapper、一個 `centerColsWidth`」同構。
- * I11 只比 scrollWidth − clientWidth(整體捲動範圍),`renderBodyRows` 內若再長出第二份公式而且在 CI(spacer=0)
- * 下數值巧合相同,I11 不會紅;這裡直接讀兩個 wrapper 的 computed `min-width`,並在水平溢出的 story 上
+ * I11 只比 scrollWidth − clientWidth(整體捲動範圍),`renderBodyRows` 內若再長出第二份公式而且在 spacer = 0 時
+ * (捲軸不佔版面的機器、或沒有垂直捲軸的表;CI 自 2026-10-13 起是 15px classic 捲軸,不在此列)數值巧合相同,I11 不會紅;這裡直接讀兩個 wrapper 的 computed `min-width`,並在水平溢出的 story 上
  * 驗它就是 Σ 欄寬(溢出時 Σ resolved = Σ base,column-widths.ts:36-37)。
  */
 const measureCenterMinWidth = () => {
@@ -4400,7 +4402,7 @@ const measureCenterMinWidth = () => {
     const hInner = inB ? hp : hp.firstElementChild
     const bInner = inB ? bp : [...bp.children].find((c) => c.getAttribute('role') !== 'presentation' && c.style.minWidth)
     if (!hInner || !bInner) { out.push({ missing: true }); continue }
-    const spacer = inB ? (vP ? vP.offsetWidth : 0) : bp.offsetWidth - bp.clientWidth // 垂直捲軸 gutter(CI overlay 捲軸 = 0)
+    const spacer = inB ? (vP ? vP.offsetWidth : 0) : bp.offsetWidth - bp.clientWidth // 垂直捲軸 gutter(overlay 捲軸 = 0;CI 自 2026-10-13 起是 15px classic 捲軸)
     const heads = [...hp.querySelectorAll('[role="columnheader"]')]
     const sumHeads = heads.reduce((a, h) => a + h.getBoundingClientRect().width, 0)
     out.push({
