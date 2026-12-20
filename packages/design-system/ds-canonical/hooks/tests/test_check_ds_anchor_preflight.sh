@@ -178,18 +178,18 @@ else
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - Test 8d"
 fi
 
-# Test 9:soft handcraft warning must use the neutral model-visible context channel, never stderr.
-echo "Test 9: handcraft soft warning → governanceContext JSON"
+# Test 9(2026-12-20 BL-760 hook3b 改寫):「第一期 WARN 純手刻嫌疑」拿掉,改由 product-ui-audit Dim 2 判讀 ——
+#   同一段手刻內容(沒有 DS primitive)寫入當下不出聲、不擋(另一面:有 DS primitive 的 Test 1 / 8 照擋)。
+echo "Test 9: 沒有 DS primitive 的手刻內容 → 不出聲(WARN 已退場)"
 HANDCRAFT_CONTENT='<div className="flex border px-2">
   <div className="flex rounded py-2">A</div>
   <div className="absolute shadow gap-2">B</div>
 </div>'
 run_hook "/some/apps/product/src/Handcraft.tsx" "$HANDCRAFT_CONTENT" ""
-if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ] \
-   && echo "$STDOUT_TEXT" | jq -e '.governanceContext.hookEventName == "PreToolUse" and (.governanceContext.message | contains("純手刻嫌疑"))' >/dev/null; then
+if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ] && [ -z "$STDOUT_TEXT" ]; then
   echo "  PASS  Test 9"; PASS=$((PASS+1))
 else
-  echo "  FAIL  Test 9 (warning was not model-visible JSON)"
+  echo "  FAIL  Test 9 (exit=$EXIT, stdout=${STDOUT_TEXT:0:120})"
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - Test 9"
 fi
 

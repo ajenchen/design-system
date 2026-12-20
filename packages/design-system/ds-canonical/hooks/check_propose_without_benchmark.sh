@@ -1,7 +1,8 @@
 #!/bin/bash
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M26 「**Behavior / visual canonical decision 前必跑 WebFetch + WebSearch 取 ≥ 3 source,不可憑印象 propose**」 sha:7a8fe730c2d1
-# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「要查證才答得出的:第一句只說要怎麼查,不先給結論;查完再一次給答案。」 sha:6840d2b7e54e
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「要查證才答得出的:第一句只說要怎麼查,不先給結論;查完再一次給答案。」 sha:d30fee61d487
 # @implements-reviewed 2026-12-16: 「一題只答一次」加第 4 點「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」與「被要求推播時只呼叫推播,推播之後不再接一段重述」(0.1.0-beta.168),機械面那一段補 Mechanism 16 與擋下出口的處理補充;本檔只在 user 問句注入前三點,宣告的字句沒變
+# @implements-reviewed 2026-12-20: 「一題只答一次」機械面那一段把 Mechanism 9 的句子改成「第 1、2 點的答覆開頭不設結束前檢查」(BL-760 hook3b 讓只提醒的 Mechanism 9 退場);本檔宣告實作的「要查證才答得出的」那一句沒變,問句注入的判定不變
 # @implements-reviewed 2026-12-16: 第 4 點再補「推播一律放在回覆最後…推播之後只留一句」、機械面那一段補 Mechanism 17(BL-602,0.1.0-beta.168);本檔宣告的第 1 點字句沒變
 # check_propose_without_benchmark.sh — M26 mechanical enforcement(2026-05-26 backfill per
 # user verbatim「該程式化的都沒程式化」)。
@@ -28,7 +29,7 @@
 # 2026-12-09 BL-331:原本注入「先回一句,再開始查 —— 第一個動作是用一兩句話回應(答案、或要怎麼查)」,允許先給一個沒查過的答案,
 # 模型就先下結論、查完再補一段(user 12-07「所以同一個問題要分兩次答覆我是合理的嗎？那我到底要相信哪個？」)。
 # 現在把兩條路分開:答得出的直接答;要查證的第一句只說怎麼查、不先給結論,查完一次答;答完就結束這一輪、不原地等背景工作。
-# 事後那一半在 stop_self_audit.sh:Mechanism 9(要查證的題目改看查完那一次答覆的開頭)、Mechanism 15(答完之後原地等)。
+# 事後那一半在 stop_self_audit.sh:Mechanism 15(答完之後原地等);答覆開頭有沒有表態原由 Mechanism 9 提醒,2026-12-20 退場、改寫的當下自查(BL-760)。
 # 這則 prompt 是問句 → 注入那一行。放在既有的 UserPromptSubmit hook 上,不另開一支、不另寫問句判斷:
 # 判準是 scripts/lib/release-consent-language.mjs 的 isQuestionText(questionMarkers ∪ aNotAQuestions,release-workflow.json),
 # 經命令列 `--question` 呼叫。不另外加 PreToolUse 提示(那會是第二份,process-audit 第 552 行)。

@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「任何文件/回覆標「user 拍板」「你最早的決定」「已拍板」,**必須當場引得出 user 的原話**」 sha:85332b8248b2
+# @implements-reviewed 2026-12-20: M36(a)「必須當場引得出 user 的原話」原由 Mechanism 8 實作(只提醒);BL-760 hook3b 依 hooks/README.md 第 5 條退場(重播 2439 則 7 則命中 0 則真升格),改由 propose-options「問句必正面回答」節的「寫的當下自查」;本檔仍宣告的 M36 句子見下(Mechanism 8b / 10)
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「**git / npm / node / sh 指令一律不交給 user 跑**」 sha:85332b8248b2
 # @implements AGENTS.md#每次任務前的 6 條 mindset 「**不得用問 user 代替工程判斷**」 sha:bf5d58ccf74c
 # @implements packages/design-system/ds-canonical/rules/self-verify.md#4 階段強制 「Claim-verify table:每「已修」「已驗」對應具體 command」 sha:14c45b3ed998
@@ -19,13 +19,15 @@
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「停在該處、在完成報告寫明擋在哪一步與理由,也不轉交 user 代打」 sha:85332b8248b2
 # @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7 「兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳」 sha:3fc4b36fe3b3
 # @implements-reviewed 2026-12-19: Step 7 傳輸那句前面加了「本機桌面 session 第一步就走」(由 check_session_message_route.sh 寫入前守);被拒後依序試兩條、兩條都不通才轉傳那段字沒變,Mechanism 10 判定不用改
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」 sha:10b802102ea9
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」 sha:89ab69a0dde8
+# @implements-reviewed 2026-12-20: M20 Sub-rule M33 的 Rule 句改成「寫的當下自查」+ Mechanism 11b(BL-760 hook3b 讓只提醒的 Mechanism 11 退場);本檔宣告實作的「要「發版」前…自我稽核紀錄」那一句沒變,Mechanism 12 判定不變
 # @implements AGENTS.md#canonical-decision-authority 「Agent 先完成唯一方案與 preflight,只問**一個 exact action**」 sha:36610fbebfe3
-# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#問句必正面回答 「第一句先給「是 / 不是 / 有條件的是(條件是什麼)」,再展開理由與代價」 sha:15d68388f81b
-# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「答完就結束這一輪,不再重述已答過的內容。」 sha:6840d2b7e54e
+# @implements-reviewed 2026-12-20: 「問句必正面回答」那一句原由 Mechanism 9 實作(只提醒);BL-760 hook3b 依 hooks/README.md 第 5 條退場(重播 237 則徵詢句 159 則會提醒、抽讀幾乎都已正面回答),該節加「寫的當下自查(機器不判)」、「一題只答一次」機械面改成「第 1、2 點的答覆開頭不設結束前檢查」;本檔不再宣告實作這一句
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「答完就結束這一輪,不再重述已答過的內容。」 sha:d30fee61d487
 # @implements-reviewed 2026-12-16: 「一題只答一次」加第 4 點(被擋下只送改過的那幾句、推播後不接重述;0.1.0-beta.168),機械面那一段補 Mechanism 16 與擋下出口的處理補充;本檔宣告實作的前三點字句沒變
-# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」 sha:6840d2b7e54e
-# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「推播一律放在回覆最後:先寫完回覆再推播,推播之後只留一句(不超過一行),不再接一段重述。」 sha:6840d2b7e54e
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」 sha:d30fee61d487
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「推播一律放在回覆最後:先寫完回覆再推播,推播之後只留一句(不超過一行),不再接一段重述。」 sha:d30fee61d487
+# @implements-reviewed 2026-12-20: 「一題只答一次」機械面那一段把 Mechanism 9 的句子改成「第 1、2 點的答覆開頭不設結束前檢查」(BL-760 hook3b 退場);本檔宣告實作的第 3、4 點與推播那幾句沒變,Mechanism 15 / 16 / 17 判定不變
 # @implements-reviewed 2026-12-16: 第 4 點補「推播一律放在回覆最後…推播之後只留一句」、機械面那一段補 Mechanism 17(BL-602,0.1.0-beta.168);Mechanism 17 量推播 / 擋下之後續跑的長短
 # @implements packages/design-system/ds-canonical/rules/self-verify.md#Mechanical enforcement 「**觸發器 = 「宣告完成」本身,非等 user 問第二次**」 sha:f20e8f8df795
 # @implements packages/design-system/ds-canonical/rules/self-verify.md#Anti-pattern 「❌ 宣告「全做完 / 全部完成」前沒自己跑 M10「改一處看三處」全庫 stale-ref 掃描」 sha:0299224ed4c7
@@ -71,7 +73,7 @@ cd "$PROJECT_DIR" 2>/dev/null \
 # 兩種寫入、兩道開關(_log-fire.sh 檔頭同名段;2026-11-21 WP-06):
 #   遙測 STATE_DIR(要 GOVERNANCE_TELEMETRY_OPT_IN=1):Mechanism 3 的基線樣本、各 BLOCKER 的 .last-blocked-* 防重擋紀錄。
 #   功能狀態 WARN_STATE_DIR(adapter 啟動、非 READ_ONLY 就有,不看遙測開關):self-audit-warnings.jsonl ——
-#     inject_pending_self_audit.sh 下一回合讀它注入(M33 的 Mechanism 11 與其餘提醒都靠這一份送到下一回合);
+#     inject_pending_self_audit.sh 下一回合讀它注入(Mechanism 3 / 14 / 15 等提醒都靠這一份送到下一回合;Mechanism 8 / 9 / 11 2026-12-20 退場);
 #     Mechanism 14 另外讀它去重(同一筆平台提醒不記兩次)。
 STATE_DIR="$(governance_runtime_state_dir 2>/dev/null || true)"
 STATE_WRITES=0
@@ -359,8 +361,9 @@ if [ "$PEER_CONTEXT_PRESENT" = "1" ] && [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRAN
     HAS_DISSENT=$(grep -ciE "$DISSENT_RE" <<< "$LAST_ASSISTANT" 2>/dev/null)
     HAS_DISSENT=${HAS_DISSENT:-0}
     HAS_DEBATE=$((HAS_OWN_VERSION + HAS_DISSENT + HAS_RETRACT))
+    # 2026-12-20 BL-760 hook3b:沒動到 substantive home 時原本只出聲「Peer pass-through risk」(提醒、不擋),拿掉 ——
+    # 關鍵字找不到辯證字樣不代表 pass-through,沒改到正本也沒有交付物可查;動到正本的那一半照舊升 BLOCKER(M4-verify)。
     if [ "$HAS_DEBATE" -eq 0 ]; then
-      WARNINGS="${WARNINGS}\n  • Peer pass-through risk:本 turn 讀 ${PEER_DISPLAY_NAME} reply 但無 (Layer A own / Step 0.5 / dissent / 撤回採 / Layer C 比稿) 任一 marker。下輪明標「Layer A own:」+「Layer C dissent N 點」section,真撞不盲從 peer 結論。"
       # Sub-check: 同 turn 有 substantive edit + 無辯證 → BLOCKER
       SUBSTANTIVE_EDIT_RE='(Edit|Write).*(packages/design-system/src|\.spec\.md|packages/design-system/ds-canonical/(rules|references|skills|hooks)|packages/governance/canonical)'
       HAS_SUBSTANTIVE=$(grep -cE "$SUBSTANTIVE_EDIT_RE" <<< "$THIS_TURN_FULL" 2>/dev/null)
@@ -371,33 +374,17 @@ if [ "$PEER_CONTEXT_PRESENT" = "1" ] && [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRAN
       fi
     fi
 
-    # ── Sub-check M31 Phase-A-first(2026-05-29 codify per user「peer 只是 second opinion」)──
-    # 偵測:本 turn 讀 peer reply 但無 prior author-solo audit trace(Agent/Explore dispatch OR ≥5 Grep/Read)
-    # → peer 被當 primary 而非 second opinion = 違反 M31 dual-track「author 必先自己 Phase A」。
-    M31_PRIOR_AUDIT=$(grep -cE '"(Agent|Task)"|subagent_type|Explore' <<< "$THIS_TURN_FULL" 2>/dev/null)
-    M31_PRIOR_AUDIT=${M31_PRIOR_AUDIT:-0}
-    M31_GREP_READ=$(grep -cE '"name":"(Grep|Read)"' <<< "$THIS_TURN_FULL" 2>/dev/null)
-    M31_GREP_READ=${M31_GREP_READ:-0}
-    if [ "$M31_PRIOR_AUDIT" -eq 0 ] && [ "$M31_GREP_READ" -lt 5 ]; then
-      WARNINGS="${WARNINGS}\n  • M31 Phase-A-first risk:本 turn 啟 ${PEER_DISPLAY_NAME} 但無 ${SELF_DISPLAY_NAME}-solo audit trace(Explore/Agent dispatch OR ≥5 Grep/Read)。peer = second opinion,author 必先自己跑完整 Phase A 深度 audit 才 defer peer(跑幾個 script ≠ Phase A)。"
-    fi
+    # ── Sub-check M31 Phase-A-first —— 2026-12-20 BL-760 hook3b 拿掉(只提醒、從沒擋過)──
+    # 原判式「這一回合沒有 Agent / Explore 派工、Grep + Read 少於 5 次」是代理量(M37):量不到 author 是不是先在別的回合
+    # 做完 Phase A,也不管這一次有沒有被要求 independent review(M31 Activation boundary)。改不準 → 照 hooks/README.md 第 5 條
+    # 拿掉偵測;規則與審查住 meta-patterns M31 Step 0 與 skills/deep-audit-cross-codex/references/phase-a-workflow.md。
 
     # ── Sub-check: 產品／UI／UX SSOT 真取捨缺 exact target-bound decision；工程 remediation AUTO ──
     # User 直接糾「設計決策的東西你應該要先問過我讓我決策吧?為什麼就直接開跑」(commit 698ff58)
     # Shared instruction `# 稽核 canonical` Audit-vs-execute 分權:substantive meaning → STOP 提議。
     # 設計決策(token 換 / hover behavior / spec L4 改寫 / state machine)= substantive。
-    # 2026-05-15 NO-SAMPLE detection(audit-full-sweep canonical):
-    # 偵測 sub-agent prompt 含 sample subset keyword + `/design-system-audit --deep` context
-    # 清單 = design-system-audit/SKILL.md「禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」」全部 + sampled top / too many to scan;與 check_audit_post_report_validator.sh Validator A 同一組(2026-12-07 BL-311 對齊,原本少後三項)
-    SAMPLE_RE='sample top [0-9]+|sampled top|subset|pick top [0-9]+|top hot|sampled components|sample evidence allowed|heavy agent needed|full sweep deferred|too many to scan'
-    DEEP_AUDIT_RE='/design-system-audit.*--deep|design-system-audit --deep'
-    HAS_SAMPLE=$(grep -cE "$SAMPLE_RE" <<< "$THIS_TURN_FULL" 2>/dev/null)
-    HAS_DEEP=$(grep -cE "$DEEP_AUDIT_RE" <<< "$THIS_TURN_FULL" 2>/dev/null)
-    HAS_SAMPLE=${HAS_SAMPLE:-0}
-    HAS_DEEP=${HAS_DEEP:-0}
-    if [ "$HAS_SAMPLE" -gt 0 ] && [ "$HAS_DEEP" -gt 0 ]; then
-      WARNINGS="${WARNINGS}\n  • NO-SAMPLE violation:本 turn `--deep` audit sub-agent prompt 含 sample subset keyword(sample top N / subset / pick top X 等)違反 audit-full-sweep canonical(governance/memory/feedback_audit_discipline_full_sweep_deterministic_preflight.md「Sub-rule 1 — NO-SAMPLE 全盤掃」)。下輪 sub-agent dispatch 改 DS-wide ALL components,context 不夠拆 stage 不 sample。"
-    fi
+    # 2026-05-15 NO-SAMPLE detection 在這裡只提醒 —— 2026-12-20 BL-760 hook3b 拿掉:同一件事(--deep 稽核派工單含抽樣字樣)
+    # 在派工當下由 check_audit_sample_escape.sh(PreToolUse Agent,exit 2)擋下,結束前再提醒一次是重複,而且派工已經送出。
 
     # Mechanical 偵測:peer reply read + Edit/Write production code(packages/design-system/src/)
     # + canonical target-bound decision evidence 不通過 → BLOCKER。
@@ -495,81 +482,15 @@ EOF
   fi
 fi
 
-# ── Mechanism 8: Provenance escalation(M36(a),2026-08-08 user directive)──
-# 把「我的推論」寫成「user 的決定」= 該 session 連犯 6 次的 failure mode
-# (「<768 modal 無入口是你拍板」/「X = 終結 session」/「392px user 接受」/ 816 讓位線 …)。
-# 同 provider 的對抗審查抓不到這一類(reviewer 無對話紀錄),只能在 reply 出口攔。
-# Detector:reply 出現歸因語 + 全文零個中文引號 = 引不出原話。
-# Escape 極簡:引 user 原話(「…」)或明寫「AI 推導 / AI 建議」即不 fire。
-if [ -n "$LAST_ASSISTANT" ]; then
-  ATTRIB_RE='(user (拍板|決定|核准)|你(拍板|的拍板)|已拍板|你最早的(拍板|決定))'
-  # 「user 看過」當依據(2026-11-18,A80 ⑤ / 工作包 E2):A80 那次把 --brand 寫成「依 user 看過的句子退場」——
-  # 看過不等於同意,但這樣寫讀起來就像 user 核准過,同屬 M36(a) 升格,與上面的歸因語同一級(只提醒、不擋 turn)。
-  # 判式:以全形「。，、；：！？」與半形「, ; : ?」切成子句,子句裡「看過」前面最近的人稱是「你 / user」(兩者之間不夾「我」、
-  # 相距 ≤ 36 位元組 ≈ 12 個中文字),且不是否定(沒 / 未 / 不曾)、不是問句(看過後 3 字內有「嗎」)。
-  # 為什麼不寫成一行 grep:正式環境的 hook 在 LC_ALL=C 下跑(scripts/run-provider-hook.mjs 組 hook 環境時把
-  # LANG / LC_ALL 寫死成 C),中文字放進 [^。] 會被拆成三個位元組各自排除 ——「這」(E9 80 99)含 0x80,
-  # 和「。」(E3 80 82)共用一個位元組,於是「你這頁看過」比不到;方括號裡的 \n 是字母 n,「user 在 notion
-  # 看過」也比不到。所以這裡一律 LC_ALL=C + index / substr 字面比對;Tests 36-45 在 C 與 UTF-8 兩種語系各跑一次。
-  USER_SEEN_AWK='
-    function lastpos(s, t,   p, q) { p = 0; while ((q = index(substr(s, p + 1), t)) > 0) p += q; return p }
-    BEGIN { RS = "\001" }
-    { s = s $0 "\n" }
-    END {
-      gsub(/。|，|、|；|：|！|？|,|;|:|\?/, "\n", s)
-      n = split(s, c, "\n")
-      for (i = 1; i <= n; i++) {
-        t = c[i]
-        while ((k = index(t, "看過")) > 0) {
-          pre = substr(t, 1, k - 1); u = 0; w = 0
-          p = lastpos(pre, "你");            if (p > u) { u = p; w = 3 }
-          p = lastpos(tolower(pre), "user"); if (p > u) { u = p; w = 4 }
-          if (u > 0) {
-            gap = substr(pre, u + w); post = substr(t, k + 6, 9)
-            if (length(gap) <= 36 && !index(gap, "我") && !index(gap, "沒") && !index(gap, "未") &&
-              !index(gap, "不曾") && !index(post, "嗎")) exit 0
-          }
-          t = substr(t, k + 6)
-        }
-      }
-      exit 1
-    }'
-  ATTRIB_HIT=0
-  grep -qE "$ATTRIB_RE" <<< "$LAST_ASSISTANT" && ATTRIB_HIT=1
-  if [ "$ATTRIB_HIT" = "0" ] && LC_ALL=C awk "$USER_SEEN_AWK" <<< "$LAST_ASSISTANT"; then
-    ATTRIB_HIT=1
-  fi
-  # 有引號 = 有引原話;明說 AI 推導/建議 = 已誠實降級;兩者皆為合格 escape
-  PROV_ESCAPE_RE='(「|」|AI 推導|AI 建議|未經拍板|前提錯誤|我捏造|本文自創)'
-  # M36(a) 引文完整性(2026-08-09):引 user 原話當裁決依據,但引文以徵詢語氣結尾
-  # (吧/嗎/?)= 那是提議不是拍板。錨例:把「…才對吧?」寫成「…才對」竄改語氣。
-  # 2026-11-21(E2-SIB):原本是一行 grep「「[^」]*(吧|嗎)[?？]?」」,正式環境(C 語系)下 [^」] 會把含 0x80 / 0x8D
-  # 位元組的中文字擋掉 —— user 拍板「這樣對吧」比不到。改成 LC_ALL=C + 字面 index / substr 逐一取出「」裡的字,
-  # 判它是不是以 吧 / 嗎 / ? / ? 結尾(跨行的引號不算,同原本一行一行比)。
-  QUOTE_ASK_AWK='
-    BEGIN { RS = "\001" }
-    { s = s $0 }
-    END {
-      p = 1
-      while ((a = index(substr(s, p), "「")) > 0) {
-        a = p + a - 1
-        b = index(substr(s, a + 3), "」")
-        if (b == 0) exit 1
-        q = substr(s, a + 3, b - 1)
-        if (!index(q, "\n") && q ~ /(吧|嗎|\?|？)$/) exit 0
-        p = a + 3
-      }
-      exit 1
-    }'
-  if [ "$ATTRIB_HIT" = "1" ] \
-    && LC_ALL=C awk "$QUOTE_ASK_AWK" <<< "$LAST_ASSISTANT"; then
-    WARNINGS="${WARNINGS}\n  • 引文語氣(M36a):你引的 user 原話以「吧/嗎/?」結尾——那是徵詢不是拍板。改標「user 提議、查證後採用」或「未決」;引文一律逐字,禁刪語氣詞。"
-  fi
-  if [ "$ATTRIB_HIT" = "1" ] \
-    && ! grep -qE "$PROV_ESCAPE_RE" <<< "$LAST_ASSISTANT"; then
-    WARNINGS="${WARNINGS}\n  • Provenance 升格(M36a):你寫了「user 拍板/決定」或「user 看過」當依據,但整段沒有引 user 原話。看過不等於同意。立刻補引原話,或降級成「AI 推導 / AI 建議、user 採納」。問句不是同意。"
-  fi
-fi
+# ── Mechanism 8: Provenance escalation(M36(a))—— 2026-12-20 BL-760 hook3b 退場,改由寫的當下自查 ──
+# 原本:回覆出現「user 拍板 / 你拍板 / 已拍板 / user 看過」且全文沒有「」引號 → 提醒「Provenance 升格」;引文以吧 / 嗎 / ? 結尾 → 提醒「引文語氣」。
+# 只提醒、從沒擋過(hooks/README.md 第 5 條:判到卻只出聲 = 假裝有擋)。升成擋之前用本機真實對話紀錄重播(2439 則最後一段回覆,
+# 判式逐字取自本段、LC_ALL=C 同正式環境):命中 7 則(Provenance 5、引文語氣 2),逐則讀過 0 則是真升格 —— 全是請 user 決定
+#(「交給你拍板」「需要你拍板」「要你看過預覽」)、陳述事實(「你之前在確認圖看過的樣子」)或在講過去的事故。字樣分不出「已經決定」
+# 與「請你決定」,改不準 → 照第 5 條拿掉偵測、寫成審查指引:packages/design-system/ds-canonical/skills/propose-options/SKILL.md
+#「問句必正面回答,禁虛構矛盾」那一節的「寫的當下自查」(規則正本 meta-patterns M36(a))。
+# 同族還在擋的:Mechanism 8b(拿 user 舊話當不動 / 撤回的理由卻沒寫原題,stopChecks M8b);寫進規格與變更帳本的那一句由
+# lib/benchmark-citation.mjs 擋(交付物)。
 
 # ── Mechanism 8b: 引原話當限制理由卻沒寫原題(M36(a) + feedback_propose_discipline.md Sub-rule 8,2026-11-15)──
 # 錨例:「我查到你 10-21 的原話：「…不要給我改壞喔」…這次對那頁的改動要撤回」—— 那句原話回答的是 B1 留言框
@@ -628,7 +549,7 @@ fi
 # 錨例:0.1.0-beta.168 協調者 session 4bd070fa 2026-12-18T02:57:53Z,user 問「還有15%額度綽綽有餘吧」,回覆同一段寫
 # 「最花額度的是派出去的代理,所以除了已經在做的,不再開新包;新冒出來的發現先記追蹤」與「最花額度的一項…讓你決定表格 B
 # 要不要留到這版」—— 前者跳過價值閘(AGENTS.md「分診與預算」①②③ 照規則要做),後者翻 user 已定的事(BL-510)。
-# Mechanism 11 只在前一則 user 說「全部做完」時查「省工 / 下個 session」,額度觸發的砍範圍沒有任何檢查。
+# Mechanism 11(2026-12-20 退場)只在前一則 user 說「全部做完」時提醒「省工 / 下個 session」,額度觸發的砍範圍沒有任何檢查。
 # 判法:最後一則回覆裡,同一段(空行隔開)同時有額度字樣與砍範圍字樣 → 擋一次(本回合已擋過就只留提醒,不死鎖)。
 # 已經寫成正確說法的段(「額度只決定何時交接」「不因額度」…)不算。判的是回覆文字(failure-class-registry.json stopChecks M11q
 # judges reply-text);額度怎麼用的正本:governance/memory/feedback_orchestration_verify_before_scale.md「交接常備與額度」。
@@ -652,98 +573,28 @@ if [ -n "$QUOTA_SCOPE_HITS" ]; then
   WARNINGS="${WARNINGS}\n  • 額度當砍範圍的理由(BL-664):回覆同一段同時寫了額度與砍範圍(${QUOTA_SCOPE_HITS% })。額度只決定何時交接,不決定做不做;已定的範圍先查原話。"
 fi
 
-# ── 等待類與推播類工具(Mechanism 9 的例外與 Mechanism 15 共用;2026-12-09 BL-331)──
+# ── 等待類與推播類工具(Mechanism 15 用;原與 Mechanism 9 的例外共用,Mechanism 9 2026-12-20 退場;2026-12-09 BL-331)──
 # 等待類 = 呼叫之後原地停住、等背景工作或新訊息才回來的工具:Claude Code 的 Yield(輸入 {},回傳「The wait has ended…」)。
 #   161 協調者對話紀錄(本機 9bca3397…)用了 186 次,沒有別的等待工具名;別的 provider 的等待工具名查到再加(Mechanism 15「已知看不到」)。
 # 推播類 = Mechanism 6 認的 PushNotification。兩類都不算「查證」:答完之後的推播與等待,不是為了答這題去查東西。
 WAIT_TOOL_RE='^Yield$'
 NOTIFY_TOOL_RE='^PushNotification$'
-# 「實質回覆」的位元組線:Mechanism 6(要不要推播)、Mechanism 9 的例外與 Mechanism 15(算不算已經答了)共用。
+# 「實質回覆」的位元組線:Mechanism 6(要不要推播)與 Mechanism 15(算不算已經答了)共用(原另有 Mechanism 9 的例外,2026-12-20 退場)。
 SUBSTANTIVE_REPLY_BYTES=200
 # 「一段文字算不算已經答了」:超過 SUBSTANTIVE_REPLY_BYTES 位元組,或以 。！？!? 與換行切出兩句以上 —— 規則只准查證前先說「一句」怎麼查
-#   (propose-options/SKILL.md「一題只答一次」第 2 點)。Mechanism 9 的例外(第一次查證之前那幾段)與 Mechanism 15(等待之前那幾段)共用;
+#   (propose-options/SKILL.md「一題只答一次」第 2 點)。Mechanism 15(等待之前那幾段)用(原與 Mechanism 9 的例外共用,2026-12-20 退場);
 #   呼叫端要傳 --argjson min "$SUBSTANTIVE_REPLY_BYTES"。
 ANSWERED_TEXT_JQ='def sentence_count: [splits("[。！？!?\n]+") | select(test("\\S"))] | length;
   def answered_text($min): (utf8bytelength > $min) or (sentence_count >= 2);'
 
-# ── Mechanism 9: 問句必正面回答(2026-08-09 user directive;2026-12-09 BL-331 加「要查證的題目先查再答」例外)──
-# 規則正本 = packages/design-system/ds-canonical/skills/propose-options/SKILL.md「問句必正面回答」與下一節「一題只答一次」;
-# 原話與錨例 = governance/memory/feedback_propose_discipline.md Sub-rule 3。
-# user 以「好不好 / 行不行 / 可以嗎 / 對吧 / 不是更 X 嗎」結尾 = 要一個裁決,
-# 不是要一段分析。答覆開頭沒表態 → 結論懸空,下一輪重辯同一題。
-# Detector 刻意保守:只看 user 訊息「最後一行」是否為徵詢句尾;下面兩處都沒有任何表態詞才 warn ——
-#   (a) 這一則回覆(REPLY_START_LINE 之後)全部文字的前 400 位元組:答得出的直接答。
-#   (b) 例外「要查證的題目先查再答」,三個條件都成立才看:
-#       1. 這一則回覆裡有查證動作 = 任何工具呼叫,推播與等待類(NOTIFY_TOOL_RE / WAIT_TOOL_RE)不算;
-#       2. 第一個工具呼叫是查證(不是推播 / 等待);
-#       3. 第一次查證之前的每一段文字都還不算「答了」(ANSWERED_TEXT_JQ:不超過 SUBSTANTIVE_REPLY_BYTES 位元組、只有一句)
-#          —— 例外只認「開頭只說一句怎麼查、沒有下結論」。
-#       成立就也看「最後一次查證之後的文字」前 400 位元組 = 查完那一次答覆。最後一次查證之後沒有文字(答完才 commit 之類)→ 只看 (a)。
-#   2026-12-09 以前只看 (a):先說一句怎麼查、查證途中的文字佔掉 400 位元組,表態落在後面就被警告,
-#   模型於是先下一個沒查過的結論、查完再補一段(BL-331;user 12-07「所以同一個問題要分兩次答覆我是合理的嗎？那我到底要相信哪個？」)。
-#   推播與等待不算查證:答完 → 推播 / 等待 → 回來重寫一段帶表態的,(b) 不成立,仍只看 (a) —— 重述不頂替答覆。
-#   條件 3 擋的是「先答一段 → 查 → 查完再答一次」:161 協調者對話第 30692 回合先寫 505 位元組(「頁上那三項…是沒變的」
-#   「現在還不能保證」)、查三次、推播,再寫「對，…只有一項很細的例外」。沒有條件 3 時這一次被 (b) 放行,
-#   而它正是 BL-331 要消除的形狀(0.1.0-beta.162 規格核對必修 1);有條件 3 → (b) 不成立 → (a) 警告,
-#   警告裡帶「查證之前先寫了什麼」。
-#   (b) 只多一條放行的路,不新增警告:(a) 有表態照舊放行。兩面對照在 tests/test_stop_self_audit.sh Tests 151–153、159–162。
-# 被擋下之後的補正那一則不判(2026-12-16,0.1.0-beta.168):補正只送改過的那幾句(「一題只答一次」第 4 點),表態留在被擋那一則;
-#   那一則在第一次 Stop 已經判過(提醒那時就記了)。再拿補正那一則判「開頭沒表態」,等於把 AI 推回整則重送(Test 169k)。
-M9_AFTER_BLOCK=""
-[ "${LAST_USER_LINE:-0}" -gt 0 ] && M9_AFTER_BLOCK=$(governance_turn_lines "$TURN_MARKS" feedback | awk -v from="$LAST_USER_LINE" '$1 > from + 0' | tail -n 1)
-if [ -n "$LAST_ASSISTANT" ] && [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ] \
-  && [ "${LAST_USER_LINE:-0}" -gt 0 ] && [ -z "$M9_AFTER_BLOCK" ]; then
-  USER_TEXT=$(sed -n "${LAST_USER_LINE}p" "$TRANSCRIPT_PATH" 2>/dev/null | \
-    jq -r '.message.content as $c | if ($c|type)=="string" then $c else ($c[]?.text // empty) end' 2>/dev/null)
-  # 2026-11-21(E2-SIB):三個比對都改成 LC_ALL=C、方括號裡不放中文。原本 [?？] 在 C 語系下是「? 或 EF / BC / 9F 其中一個位元組」,
-  # 全形問號結尾的「這樣對吧？」比不到;[,,。] 會被「、」「」」的首位元組 E3 誤中;[[:space:]] 在 UTF-8 語系才含全形空白。
-  # 表態詞的逗號照原意補上全形「，」(原本寫成兩個半形逗號,「是，」「對，」從來沒被認過)。
-  USER_TAIL=$(printf '%s' "$USER_TEXT" | tr -d '\r' | LC_ALL=C grep -vE '^([[:space:]]|　)*$' | tail -1)
-  ASK_TAIL_RE='(好不好|行不行|可以嗎|對吧|是不是|要不要|不是更.*嗎|嗎(\?|？)?|吧(\?|？)?)(\?|？)?$'
-  # 表態詞:任何明確裁決開頭都算合格 escape
-  STANCE_RE='(^|[[:space:]]|　)(是(，|,|。)|不是|對(，|,|。)|不對|可以|不可以|不行|同意|不同意|你對|我錯|正確|錯了|沒錯|會|不會|要|不要|已決|未決)'
-  if [ -n "$USER_TAIL" ] && LC_ALL=C grep -qE "$ASK_TAIL_RE" <<< "$USER_TAIL"; then
-    REPLY_HEAD=$(printf '%s' "$LAST_ASSISTANT" | head -c 400)
-    if ! LC_ALL=C grep -qE "$STANCE_RE" <<< "$REPLY_HEAD"; then
-      # (b) 例外的三個條件見檔頭。jq 印一行狀態:「V」+ 換行 + 查完那一次答覆(最後一次查證之後的文字);
-      #     「P <查證前先寫了什麼>」= 第一次查證之前已經答了(條件 2 / 3 不成立);什麼都不印 = 沒有查證(條件 1 不成立)。
-      M9_EXCEPTION=$(tail -n +$((REPLY_START_LINE + 1)) "$TRANSCRIPT_PATH" 2>/dev/null | jq -R -r -n \
-        --arg notify "$NOTIFY_TOOL_RE" --arg wait "$WAIT_TOOL_RE" --argjson min "$SUBSTANTIVE_REPLY_BYTES" "$ANSWERED_TEXT_JQ"'
-        [inputs | fromjson? | select(type == "object" and (.type == null or .type == "assistant")
-            and ((.message | type) == "object") and .message.role == "assistant")
-         | .message.content
-         | if type == "string" then {k: "text", t: .}
-           elif type == "array" then (.[] | select(type == "object")
-             | if .type == "text" and ((.text | type) == "string") then {k: "text", t: .text}
-               elif .type == "tool_use" then
-                 {k: (if ((.name // "") | tostring | (test($notify) or test($wait))) then "after-answer" else "verify" end)}
-               else empty end)
-           else empty end] as $e
-        | ([range(0; $e | length) | select($e[.].k != "text")] | first) as $first
-        | ([range(0; $e | length) | select($e[.].k == "verify")] | last) as $last
-        | if $last == null then empty
-          else
-            ([$e[0:$first][] | select(.k == "text") | .t | select(answered_text($min))
-              | "一段文字 \(utf8bytelength) 位元組、\(sentence_count) 句"] | first) as $pre
-            | if $pre != null then "P \($pre)"
-              elif $e[$first].k != "verify" then "P 還沒查證就先推播或等待"
-              else "V\n" + ([$e[($last + 1):][] | select(.k == "text") | .t] | join("\n")) end
-          end' 2>/dev/null)
-      M9_EXCEPTION_KIND=$(printf '%s\n' "$M9_EXCEPTION" | head -n 1)
-      VERIFIED_ANSWER=""; M9_PRE_ANSWERED=""
-      case "$M9_EXCEPTION_KIND" in
-        V) VERIFIED_ANSWER=$(printf '%s\n' "$M9_EXCEPTION" | tail -n +2) ;;
-        "P "*) M9_PRE_ANSWERED="${M9_EXCEPTION_KIND#P }" ;;
-      esac
-      VERIFIED_HEAD=$(printf '%s' "$VERIFIED_ANSWER" | head -c 400)
-      if [ -z "$VERIFIED_HEAD" ] || ! LC_ALL=C grep -qE "$STANCE_RE" <<< "$VERIFIED_HEAD"; then
-        M9_PRE_NOTE=""
-        [ -n "$M9_PRE_ANSWERED" ] && M9_PRE_NOTE="這一則在第一次查證之前就已經算答了(${M9_PRE_ANSWERED}),不是「先說一句怎麼查」,所以查完那一次答覆不能頂替開頭 —— 這就是先答、查完再答一次。"
-        WARNINGS="${WARNINGS}\n  • 問句未正面回答:user 這則以徵詢語氣結尾(要裁決,不是要分析),但你的答覆開頭沒有任何表態(看回覆開頭;查證之前只說了一句怎麼查的,也看查完那一次答覆的開頭)。${M9_PRE_NOTE}答得出的直接答,第一句給「是 / 不是 / 有條件的是(條件是什麼)」;要查證才答得出的,第一句只說怎麼查、不先給結論,查完那一次答覆再表態 —— 不先答再補一段;真的判不了就明說還缺什麼。"
-      fi
-    fi
-  fi
-fi
+# ── Mechanism 9: 問句必正面回答(2026-08-09)—— 2026-12-20 BL-760 hook3b 退場,改由寫的當下自查 ──
+# 原本:user 訊息最後一行以「好不好 / 可以嗎 / 對吧 / 嗎 / 吧」結尾,回覆開頭 400 位元組沒有表態詞表裡的字 → 提醒「問句未正面回答」
+#(BL-331 另加「先查再答」例外)。只提醒、從沒擋過。升成擋之前用本機 27 份主對話紀錄重播((a) 判式逐字;不含 (b) 例外,是上限):
+# 237 則徵詢句,159 則會提醒(67%)。抽讀的命中幾乎都已經正面回答,只是開頭的字不在表態詞表裡 ——「還沒完全確認」「您的電腦不慢」
+#「部分是」「你說得對，這不需要你挑」「有,tt 現在就能先做三件事」。中文的表態沒有封閉字表,改不準 → 照 hooks/README.md 第 5 條
+# 拿掉偵測、寫成審查指引:packages/design-system/ds-canonical/skills/propose-options/SKILL.md「問句必正面回答,禁虛構矛盾」與
+#「一題只答一次」(機械面那一段同步改寫)。上方共用的 WAIT_TOOL_RE / NOTIFY_TOOL_RE / SUBSTANTIVE_REPLY_BYTES / ANSWERED_TEXT_JQ
+# 仍由 Mechanism 6 與 Mechanism 15 使用。
 
 # ── Mechanism 10: 自鎖後把動作推給 user(M36(b),2026-09-19)────────────────
 # SSOT = meta-patterns M36(b)/(b') + governance/memory/reference_auto_mode_sandbox_boundaries.md(第三節分類器、第六節對照表)。
@@ -753,7 +604,7 @@ fi
 # v2.1.260 起一般 session 的 `!` 在沙箱外,背景 session 才仍在沙箱內;見 M36(b')(4))—— 然後 2026-09-19 又犯:
 # `git branch -D` 被 classifier 擋下,沒走等價的 `git update-ref -d`(plumbing,只寫 .git 可寫區),
 # 直接寫「你要清的話在終端機打 `! git branch -D ...` 就行」,而且是 user 反問才發現。
-# M36(a) 有 Mechanism 8 把關,M36(b) 一直是**零機械強制** —— 所以它才會重犯。
+# M36(a) 當時有 Mechanism 8 提醒(2026-12-20 退場、改寫的當下自查;擋的是 Mechanism 8b),M36(b) 一直是**零機械強制** —— 所以它才會重犯。
 #
 # 判準:本 turn 有工具被擋(denied / EPERM / not permitted),且 reply 把一個**具體指令**交給
 # user 去跑 → CRITICAL。真正的 human-only 邊界(AGENTS.md#canonical-decision-authority「Human-only boundaries」)
@@ -1424,7 +1275,7 @@ fi
 # ── Mechanism 14: 平台提醒「user 一陣子沒聽到你」之後先跑工具(2026-11-21,工作包 PROC-H 第 3 步子項;交接 process-audit 根因 8)──
 # 模型連續跑工具太久時,平台(Claude Code)會往 transcript 塞一筆
 #   {"type":"attachment","attachment":{"type":"silent_turn_reminder","text":"The user hasn't heard from you in a while — …"}}
-# 提醒之後的下一筆 assistant 紀錄若先呼叫工具、沒先回一句話 → 記一筆提醒。只記、不擋:走 Mechanism 11(M33)同一條路,
+# 提醒之後的下一筆 assistant 紀錄若先呼叫工具、沒先回一句話 → 記一筆提醒。只記、不擋:走提醒的同一條路(原與 Mechanism 11 / M33 共用,它 2026-12-20 退場),
 # 寫進功能狀態的 self-audit-warnings.jsonl(本檔結尾,不看遙測開關),下一回合由 inject_pending_self_audit.sh 注入給模型。
 # 判法:
 #   - 「下一筆」只認 type 為 assistant(或沒有 type 的舊紀錄)的紀錄;只有 thinking 的紀錄跳過,看下一筆。
@@ -1493,7 +1344,7 @@ fi
 #   - 範圍 = 本回合(LAST_USER_LINE 之後;背景通知、hook 回饋都不切,lib/_turn_boundary.sh),依序看 assistant 紀錄
 #     (type 為 assistant 或沒有 type;api-request-blob 副本不算,不然同一次等待會算兩次)。
 #   - 「答了」= 第一次出現下列任一:推播(NOTIFY_TOOL_RE);一段文字超過 SUBSTANTIVE_REPLY_BYTES 位元組或超過一句
-#     (ANSWERED_TEXT_JQ,與 Mechanism 9 的例外同一個定義 —— 規則只准查證前先說「一句」怎麼查)。
+#     (ANSWERED_TEXT_JQ;原與 Mechanism 9 的例外同一個定義,它 2026-12-20 退場 —— 規則只准查證前先說「一句」怎麼查)。
 #   - 答了之後的每一次等待類工具(WAIT_TOOL_RE)= 一筆;另算它之後、下一次等待之前又寫了幾位元組(等完回來寫的那一段)。
 #   - 只記、不擋:等待已經發生,擋下只會逼出第三段。走 Mechanism 14 同一條路(功能狀態 self-audit-warnings.jsonl → 下一回合
 #     inject_pending_self_audit.sh 注入)。
@@ -2008,27 +1859,14 @@ if [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ]; then
     WARNINGS="${WARNINGS}\n  • Topic「${TOP_TOPIC}」repeated ${TOP_COUNT}x — likely user 第 N 次提示同主題,可能 prior turns 落地不徹底。"
   fi
 
-  # ── Mechanism 11: M33 stop-hook overfire reflex detection(2026-05-13 ship;原與 peer-reply-verify 同叫 Mechanism 4,2026-11-17 改編號)──
-  #
-  # M33 canonical(meta-patterns.md):AI 對連續 stop hook BLOCKER 自動 conservative-defer
-  # 「下個 session」「context budget」「省工」反 pattern。Detect 雙條件:
-  #   (a) Last assistant reply 含 defer keyword
-  #   (b) Recent user msgs 含 push-back keyword(user 反覆催做完)
-  # 兩條件成立 → WARN「revert next-session framing,continue work or be specific about prereq deliverable」
-  # 2026-05-13 peer review fix:dedup 重複「下個 session」+ expand variants。
-  # WARN 寫進功能狀態的 self-audit-warnings.jsonl,下一回合由 inject_pending_self_audit.sh 注入;
-  # 2026-11-21 WP-06 以前綁遙測開關,預設關 = 永遠送不到(test_stop_self_audit.sh Test 109)。
-  DEFER_RE='(下個 session|下次 session|下一個 session|下個工作 session|下一輪|context budget|context 不夠|上下文不夠|token budget|省 token|省工|next session|defer|留下次|留下個)'
-  PUSHBACK_RE='(沒理由不做|繼續做下去|全部做完|繼續全部做完|馬不停蹄|繼續做不要停|繼續|做完|沒擔憂|沒原因)'
-  if [ -n "$LAST_ASSISTANT" ] && [ -n "$USER_MSGS" ]; then
-    HAS_DEFER=$(grep -cE "$DEFER_RE" <<< "$LAST_ASSISTANT" 2>/dev/null)
-    HAS_DEFER=${HAS_DEFER:-0}
-    HAS_PUSHBACK=$(grep -cE "$PUSHBACK_RE" <<< "$USER_MSGS" 2>/dev/null)
-    HAS_PUSHBACK=${HAS_PUSHBACK:-0}
-    if [ "$HAS_DEFER" -gt 0 ] && [ "$HAS_PUSHBACK" -gt 0 ]; then
-      WARNINGS="${WARNINGS}\n  • M33 stop-hook overfire reflex:你 reply 含 defer keyword(${HAS_DEFER}x)且 user 已 push-back(${HAS_PUSHBACK}x「沒理由不做/繼續/做完」)。**真理由必具體 deliverable**(prereq 缺什麼 / 真技術 dead-end);否則 revert「下個 session」framing,撤回 claim + continue work。per meta-patterns.md M33。"
-    fi
-  fi
+  # ── Mechanism 11: M33 stop-hook overfire reflex detection(2026-05-13 ship)—— 2026-12-20 BL-760 hook3b 退場 ──
+  # (標題原字保留:governance/backlog/goal-coverage.json speed-defer 的手段引用這一句;引用改指 Mechanism 11b 走合回草稿 meansRefReplace)
+  # 原本:回覆含「下個 session / 下一輪 / defer / 省工 …」且近幾則 user 訊息含「繼續 / 做完 …」→ 提醒。只提醒、從沒擋過。
+  # 升成擋之前重播 2439 則最後一段回覆:命中 8 則,逐則讀過 —— 5 則是排程說明(「下一輪一起合」「從它下一輪起生效」)或英文 defer
+  # 字樣,2 則是交接時記下的追蹤項,1 則是額度將盡時的交接(「額度快用完,這個 session 不再派新工作」)—— 0 則真推託。
+  # 拿額度當砍範圍理由的那一種由 Mechanism 11b(stopChecks M11q,同一段同時寫額度與砍範圍才擋)判;字樣分不出「推託」與「排程」,
+  # 改不準 → 照 hooks/README.md 第 5 條
+  # 拿掉偵測,規則與自查寫在 meta-patterns M20 Sub-rule M33(審查指引)。
 
   # ── Baseline capture(每 turn always log trigger/topic counts,不論 fire)
   # 為 future dynamic threshold(mean + 2σ)累積 ground truth distribution。觀察用樣本 = 遙測(要 opt-in)。

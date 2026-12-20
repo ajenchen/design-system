@@ -384,6 +384,7 @@ Flag:
 - Extreme unrealistic: single Button with destructive 3-line text, 50-item filter, 5-level dialog
 - Visual symbols: `│─ 業務 ─│`, ASCII art
 - spec 代號: `符合 Rule 3.2`
+- Story `parameters.docs.description` 寫的是內部代號 / 英文術語而不是業務情境(原 hook `check_story_invariants.sh` R6,2026-12-20 BL-760 退場、改由本維判;反引號寫 prop 名說明怎麼設定不算)
 - Variant names as visible labels (e.g., literal `<Button>Primary</Button>`)
 
 DON'T flag:
@@ -1189,6 +1190,8 @@ Per-file grep `packages/design-system/src/**/*.{tsx,css}` + consumer code,對 `u
 - primitive class:`bg-neutral-1` / `text-blue-6` 等
 
 對齊 Atlassian `@atlaskit/tokens` + Carbon `@carbon/themes` + Ant ConfigProvider + Polaris `polaris-tokens` registry + lint enforcement。Hook `check_opacity_token_usage.sh`(reads tokens/utility-registry.json;原 doc 稱 check_tailwind_token_registry.sh 之 rename 未實作,SSOT 仍為此 hook)同源,本 dim DS-wide batch。
+
+**人工判讀(registry `enforcement.warn`,2026-12-20 BL-760 起只住本維)**:`spacing.warn.micro_gap`(`gap-px` / `gap-0.5` / `gap-1.5`)與 `sizing.warn.fraction`(`w-1/3` 等)registry 自己寫「Allow exception in spec.md … but flag for human review」。逐處判:該元件 spec 有沒有寫明這個例外(例:Skeleton bone、inline action、Field labelWidth 比例)—— 有 → 合規,報告寫 spec 檔:行;沒有 → 違規,改用間距 / 版面 token 或在 spec 補例外與理由。`check_opacity_token_usage.sh` 只驗這兩份清單的形狀,不掃、不出聲(原「Dim 47 soft flag」判不了 spec 例外,已拿掉)。
 
 ## 48. Unused / orphan token detector(2026-05-17 新增,codex Q5 verdict)
 

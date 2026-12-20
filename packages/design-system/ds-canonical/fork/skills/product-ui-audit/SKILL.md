@@ -73,6 +73,8 @@ canonical 手動分類。未掛載的 registered repo 是 unobserved，不可寫
 
 掃是否正確消費既有 layout primitives(非自 roll):
 
+「該用 primitive 卻整段手刻」只在本維判讀(2026-12-20 BL-760:the installed immutable governance checker 原本數 className 的「第一期 WARN 純手刻嫌疑」判不出有沒有現成 primitive,已拿掉):逐段對下表,寫出「對應哪個 primitive、為什麼沒用」;真的沒有 primitive 可用 → 記成 pattern 缺口,不算違規。
+
 | 視覺 pattern | 應消費 | 違規 signal |
 |------|---------|---------|
 | icon+title+desc 垂直居中 | `<Empty>` | 自己寫 flex flex-col items-center 3-layer text |

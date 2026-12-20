@@ -4,8 +4,8 @@
 # Hook (PreToolUse Edit/Write/MultiEdit) on packages/design-system/src/components/**/*.tsx:
 #   (a) NEW content declares `export interface XxxOption { ... }` + same name declared
 #       in OTHER component file + no `extends <Other>Option` → exit 2 BLOCKER
-#   (b) imports SelectMenuOption + has `menuOptions: SelectMenuOption[]` mapping that
-#       drops avatar/description/disabled → neutral governance context(exit 0)
+#   (b) 手寫 X → SelectMenuOption 轉換(`): SelectMenuOption => ({` / `: SelectMenuOption[] = xs.map(` / `): SelectMenuOption {`)
+#       沒經 toSelectMenuOption → exit 2 BLOCKER(2026-12-20 BL-760 hook3b 由只出聲升為擋;逐行豁免 @wrapper-schema-allow)
 #   Allow escape:檔頭 `// @wrapper-schema-allow: <reason>` 整檔豁免
 #   Out-of-scope file / 非 Edit|Write|MultiEdit → silent exit 0
 #
@@ -165,7 +165,7 @@ export const PeoplePicker = ({ options }: { options: any[] }) => {
 };'
 mkdir -p "$COMPONENTS_DIR/PeoplePicker"
 run_hook "$COMPONENTS_DIR/PeoplePicker/people-picker.tsx" "Write" "$MAP_DROPS_FIELDS"
-expect_warn_exit0 "6. menuOptions mapping drops fields → governance context" "M30 schema partial-forward"
+expect_block "6. menuOptions mapping drops fields → 擋" "M30 schema partial-forward"
 
 # 7.(2026-11-26 紅案,workspace F 組 F4-2)toMenuOption 漏 iconClassName:轉發了 avatar / description / disabled
 # (舊 Check 2「三欄有一欄就放行」會放過),也沒宣告任何 Option interface(舊版在 Check 1 前就提早 exit 0)→ 必須提醒
@@ -180,7 +180,7 @@ const toMenuOption = (opt: ComboboxOption): SelectMenuOption => ({
   group: opt.group,
 })'
 run_hook "$COMBOBOX_TSX" "Write" "$TOMENU_DROPS_ICONCLASS"
-expect_warn_exit0 "7. hand-written toMenuOption (drops iconClassName) → governance context" "toSelectMenuOption"
+expect_block "7. hand-written toMenuOption (drops iconClassName) → 擋" "toSelectMenuOption"
 
 # 8. 經共用 toSelectMenuOption → 不提醒
 TOMENU_SHARED='import { SelectMenu, toSelectMenuOption, type SelectMenuOption } from "@/design-system/components/SelectMenu/select-menu"
@@ -196,7 +196,52 @@ EDIT_SNIPPET='    const toMenuOption = React.useCallback((opt: SelectOption): Se
       label: opt.label,
     }), [])'
 run_hook "$COMPONENTS_DIR/Select/select.tsx" "Edit" "$EDIT_SNIPPET"
-expect_warn_exit0 "9. Edit snippet + on-disk import → governance context" "toSelectMenuOption"
+expect_block "9. Edit 片段裡的手寫轉換 → 擋" "toSelectMenuOption"
+
+# ── BL-760 hook3b(2026-12-20):Check 2 改準 + 升為擋 —— 兩面對照(本段獨立)──
+# 舊判式的兩筆誤中(本機對話紀錄重播):select-menu.tsx 的 renderOption 型別參數、dropdown-menu.tsx 的註解 → 現在不判
+RENDER_PARAM='import { SelectMenu, type SelectMenuOption } from "@/design-system/components/SelectMenu/select-menu"
+const renderOption = (opt: SelectMenuOption, row?: VirtualRowProps) => (
+  <Tag size={size} color={color}>{opt.label}</Tag>
+)'
+run_hook "$COMBOBOX_TSX" "Write" "$RENDER_PARAM"
+expect_pass_silent "H3B-W1. 參數型別是 SelectMenuOption、JSX 屬性 ={…} → 不是轉換,不判(舊判式誤中)"
+COMMENT_ONLY='import { SelectMenu, type SelectMenuOption } from "@/design-system/components/SelectMenu/select-menu"
+// CommandItem / SelectMenuOption 同一個欄位,M30 不平行宣告 —— 例:(o): SelectMenuOption => ({ … })
+export const X = { a: 1 }'
+run_hook "$COMBOBOX_TSX" "Write" "$COMMENT_ONLY"
+expect_pass_silent "H3B-W2. 註解裡的轉換字樣 → 不判"
+DATA_LITERAL='import type { SelectMenuOption } from "@/design-system/components/SelectMenu/select-menu"
+const OPTIONS: SelectMenuOption[] = [{ value: "todo", label: "待辦" }]'
+run_hook "$COMBOBOX_TSX" "Write" "$DATA_LITERAL"
+expect_pass_silent "H3B-W3. 資料字面值(不是從別的物件轉過來)→ 不判"
+STORY_MAP='const toMenuOption = (opt: ComboboxOption): SelectMenuOption => ({ value: opt.value, label: opt.label })'
+mkdir -p "$COMPONENTS_DIR/Combobox"
+run_hook "$COMPONENTS_DIR/Combobox/combobox.stories.tsx" "Write" "$STORY_MAP"
+expect_pass_silent "H3B-W4. stories 是使用端示範 → 不判"
+LINE_ALLOW='const toMenuOption = (opt: LegacyOption): SelectMenuOption => ({ // @wrapper-schema-allow: 舊資料只有兩欄,遷移完成前保留
+  value: opt.id,
+  label: opt.name,
+})'
+run_hook "$COMBOBOX_TSX" "Write" "$LINE_ALLOW"
+expect_pass_silent "H3B-W5. 同一行 @wrapper-schema-allow → 放行"
+FUNC_BODY='function toMenuOption(opt: PickerOption): SelectMenuOption {
+  return { value: opt.id, label: opt.name }
+}'
+run_hook "$COMBOBOX_TSX" "Write" "$FUNC_BODY"
+expect_block "H3B-W6. 函式本體寫法 `): SelectMenuOption {` → 擋" "M30 schema partial-forward"
+# 只擋這次新增:old_string 裡早就有同一行轉換 → 不擋
+EXISTING_MAP='const toMenuOption = (opt: ComboboxOption): SelectMenuOption => ({ value: opt.value, label: opt.label })'
+EDIT_PAYLOAD=$(jq -cn --arg fp "$COMBOBOX_TSX" --arg o "$EXISTING_MAP
+// 舊註解" --arg n "$EXISTING_MAP
+// 新註解" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:$o,new_string:$n}}')
+STDOUT=$(mktemp); STDERR=$(mktemp)
+set +e
+printf '%s' "$EDIT_PAYLOAD" | GOVERNANCE_PROJECT_DIR="$TMPROOT" bash "$SANDBOX_HOOK" >"$STDOUT" 2>"$STDERR"
+EXIT=$?
+set -e
+STDOUT_TEXT=$(cat "$STDOUT"); STDERR_TEXT=$(cat "$STDERR"); rm -f "$STDOUT" "$STDERR"
+expect_pass_silent "H3B-W7. 既有的轉換不是這次寫的(只改旁邊的註解)→ 寫入當下不擋"
 
 echo ""
 echo "=== Summary ==="

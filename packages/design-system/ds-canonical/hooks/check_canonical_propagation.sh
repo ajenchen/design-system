@@ -115,58 +115,72 @@ WORST=0
 record_worst() { local lvl=$1; [ "$lvl" -gt "$WORST" ] && WORST=$lvl; }
 
 # ── E.1 principles canonical(*.principles.stories.tsx)──────────────────────
+# 2026-12-20 BL-760 hook3b:既有檔也擋(原本既有檔只出 [P1] 提醒、新檔才擋)。2026-12-20 全樹 71 支 principles stories 0 筆違規,
+# 既有檔升擋不會誤擋現況。判的對象改成「寫完的整份檔」(Write = content;Edit / 原生 MultiEdit = 磁碟檔逐筆把 old_string 換成
+# new_string;拼不出來才退回舊做法「磁碟檔 + 新內容」),只擋「這次才出現」的違規:淘汰命名這次才出現、或核心這次才掉到 < 2
+#(寫入前的磁碟檔已經違規的,寫入當下不擋,CI 靜態重播整份判)。以前把磁碟檔與新內容接起來算,改名修正
+#(Forbidden → WhenNotToUse)時舊名還在磁碟檔裡,修正本身會被算成違規。豁免照舊:`// @principles-rationale: <reason>`。
 case "$FILE_PATH" in
   *.principles.stories.tsx)
     if ! grep -q "@principles-rationale:" <<<"$NEW_CONTENT"; then
-      EXISTING_CONTENT=""
-      [ -f "$FILE_PATH" ] && EXISTING_CONTENT=$(cat "$FILE_PATH" 2>/dev/null || echo "")
-      FULL_CONTENT="${EXISTING_CONTENT}
-${NEW_CONTENT}"
-      STORY_EXPORTS=$(grep -oE "^export const [A-Z][a-zA-Z]+" <<<"$FULL_CONTENT" | awk '{print $3}' | sort -u)
-
-      VIOLATIONS_E1=""
-      WARNINGS_E1=""
-
-      DEPRECATED_NAMES=("Forbidden" "Donts" "Pitfalls" "Prohibitions" "NonGoals" "VisualDonts")
-      for deprecated in "${DEPRECATED_NAMES[@]}"; do
-        if grep -qE "^${deprecated}" <<<"$STORY_EXPORTS"; then
-          if [ -z "$EXISTING_CONTENT" ]; then
-            VIOLATIONS_E1="${VIOLATIONS_E1}\n  • [P0] Deprecated naming '${deprecated}*' — rename to 'WhenNotToUse'"
-          else
-            WARNINGS_E1="${WARNINGS_E1}\n  • [P1] Deprecated '${deprecated}*' — migrate to 'WhenNotToUse'"
-          fi
-        fi
-      done
-
-      HAS_WHEN_TO_USE=0; HAS_WHEN_NOT_TO_USE=0; HAS_VS_RULE=0; HAS_CONTENT_GUIDELINES=0; HAS_USAGE_GUIDANCE=0
-      grep -qE "^WhenToUse$" <<<"$STORY_EXPORTS" && HAS_WHEN_TO_USE=1
-      grep -qE "^WhenNotToUse$" <<<"$STORY_EXPORTS" && HAS_WHEN_NOT_TO_USE=1
-      grep -qE "^Vs[A-Z].*Rule$|^.+Vs.+Rule$" <<<"$STORY_EXPORTS" && HAS_VS_RULE=1
-      grep -qE "^ContentGuidelines$" <<<"$STORY_EXPORTS" && HAS_CONTENT_GUIDELINES=1
-      grep -qE "^(UsageScenarioRule|WhatItIs)$" <<<"$STORY_EXPORTS" && HAS_WHEN_TO_USE=1
-      for deprecated in "${DEPRECATED_NAMES[@]}"; do
-        grep -qE "^${deprecated}" <<<"$STORY_EXPORTS" && HAS_WHEN_NOT_TO_USE=1
-      done
-      grep -qE "^UsageGuidance$" <<<"$STORY_EXPORTS" && HAS_USAGE_GUIDANCE=1
-
-      CORE_COUNT=$((HAS_WHEN_TO_USE + HAS_WHEN_NOT_TO_USE + HAS_VS_RULE + HAS_CONTENT_GUIDELINES))
-      [ "$HAS_USAGE_GUIDANCE" -eq 1 ] && CORE_COUNT=2
-
-      if [ "$CORE_COUNT" -lt 2 ]; then
-        if [ -z "$EXISTING_CONTENT" ]; then
-          VIOLATIONS_E1="${VIOLATIONS_E1}\n  • [P0] Need ONE complete UsageGuidance or ≥ 2 split decision dimensions; have ${CORE_COUNT}/2"
-        else
-          WARNINGS_E1="${WARNINGS_E1}\n  • [P1] Universal core ${CORE_COUNT}/2 — add WhenToUse / WhenNotToUse / Vs*Rule / ContentGuidelines"
-        fi
-      fi
-
-      if [ -n "$VIOLATIONS_E1" ]; then
+      E1_RESULT=$(E1_INPUT="$INPUT" E1_FILE="$FILE_PATH" E1_STATIC="${GOVERNANCE_STATIC_REPLAY:-0}" python3 -c '
+import json, os, re
+event = json.loads(os.environ["E1_INPUT"])
+tool = event.get("tool_name") or ""
+ti = event.get("tool_input") or {}
+path = os.environ["E1_FILE"]
+static = os.environ.get("E1_STATIC") == "1"
+disk = ""
+if os.path.isfile(path):
+    with open(path, encoding="utf-8", errors="surrogateescape") as fh:
+        disk = fh.read()
+def after_image():
+    if tool == "Write" and isinstance(ti.get("content"), str):
+        return ti["content"], True
+    edits = ti.get("edits") if isinstance(ti.get("edits"), list) else None
+    pairs = [(e.get("old_string") or "", e.get("new_string") or "") for e in edits] if edits else \
+        [(ti.get("old_string") or "", ti.get("new_string") if isinstance(ti.get("new_string"), str) else (ti.get("content") or ""))]
+    text = disk
+    for old, new in pairs:
+        if not old or old not in text:
+            return None, False
+        text = text.replace(old, new, 1)
+    return text, True
+DEPRECATED = ["Forbidden", "Donts", "Pitfalls", "Prohibitions", "NonGoals", "VisualDonts"]
+def judge(text):
+    exports = sorted(set(re.findall(r"^export const ([A-Z][a-zA-Z]+)", text, re.M)))
+    deprecated = sorted({d for d in DEPRECATED for e in exports if e.startswith(d)})
+    when, when_not, vs, content, usage = 0, 0, 0, 0, 0
+    for e in exports:
+        if e in ("WhenToUse", "UsageScenarioRule", "WhatItIs"): when = 1
+        if e == "WhenNotToUse" or any(e.startswith(d) for d in DEPRECATED): when_not = 1
+        if re.fullmatch(r"Vs[A-Z].*Rule|.+Vs.+Rule", e): vs = 1
+        if e == "ContentGuidelines": content = 1
+        if e == "UsageGuidance": usage = 1
+    core = 2 if usage else when + when_not + vs + content
+    return deprecated, core
+after, exact = after_image()
+if after is None:
+    after = disk + "\n" + (ti.get("content") or ti.get("new_string") or "\n".join((e.get("new_string") or "") for e in (ti.get("edits") or [])))
+dep_after, core_after = judge(after)
+if static or not disk:
+    dep_before, core_before = [], 99
+else:
+    dep_before, core_before = judge(disk)
+for d in dep_after:
+    if d not in dep_before:
+        print(f"  • [P0] Deprecated naming \x27{d}*\x27 — rename to \x27WhenNotToUse\x27")
+if core_after < 2 and core_before >= 2:
+    print(f"  • [P0] Need ONE complete UsageGuidance or ≥ 2 split decision dimensions; have {core_after}/2")
+') || { printf 'GOVERNANCE_INTEGRITY: canonical propagation E.1 analyzer failed\n' >&2; exit 70; }
+      if [ -n "$E1_RESULT" ]; then
         cat >&2 <<EOF
 
 ┄┄┄ E.1 check_canonical_propagation — principles canonical BLOCKER ┄┄┄
 
 [P0] ${FILE_PATH}
-Violations:$(echo -e "$VIOLATIONS_E1")
+Violations:
+${E1_RESULT}
 
 Per category-templates.md「Principles canonical」:
   ‣ ONE complete UsageGuidance is sufficient
@@ -178,7 +192,6 @@ Per category-templates.md「Principles canonical」:
 EOF
         record_worst 2
       fi
-      [ -n "$WARNINGS_E1" ] && echo "⚠️  E.1 principles canonical warning:$(echo -e "$WARNINGS_E1")" >&2
     fi
     ;;
 esac

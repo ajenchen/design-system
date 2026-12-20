@@ -302,11 +302,35 @@ git init -q "$E3_MONO" && mkdir -p "$E3_MONO/node_modules" "$E3_MONO/apps/web" \
 GOVERNANCE_PROJECT_DIR="$E3_MONO/apps/web" run_hook "$E3_SPEC" '`size` 預設 `md`' Write
 expect_exit "E.3.11 TypeScript 提升到 repository 根(monorepo 子資料夾)→ 找得到,照常擋" 2 "\`size\`:spec 寫預設 \`md\`,tsx 的預設是 \`sm\`"
 
+# ── BL-760 hook3b(2026-12-20):E.1 既有檔也擋、只擋這次才出現的違規 —— 兩面對照(本段獨立)──
+echo ""
+echo "=== H3B E.1 既有檔 ==="
+H3B_E1="$E3_DIR/components/Foo/h3b.principles.stories.tsx"
+printf '%s\n' "const meta = { title: 'Design System/Components/Foo/設計原則' }" 'export default meta' 'export const WhenToUse = () => <div />' 'export const WhenNotToUse = () => <div />' > "$H3B_E1"
+run_raw "$(jq -cn --arg fp "$H3B_E1" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"export const WhenNotToUse = () => <div />",new_string:"export const DontsList = () => <div />"}}')"
+expect_exit "H3B-E1. 既有檔這次把 WhenNotToUse 改成 Donts* → 擋(以前既有檔只提醒)" 2 "Deprecated naming 'Donts*'"
+run_raw "$(jq -cn --arg fp "$H3B_E1" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"export const WhenNotToUse = () => <div />",new_string:"export const Example = () => <div />"}}')"
+expect_exit "H3B-E2. 既有檔這次讓核心掉到 1/2 → 擋" 2 "have 1/2"
+printf '%s\n' "const meta = { title: 'Design System/Components/Foo/設計原則' }" 'export default meta' 'export const WhenToUse = () => <div />' 'export const ForbiddenPatterns = () => <div />' > "$H3B_E1"
+run_raw "$(jq -cn --arg fp "$H3B_E1" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"export const ForbiddenPatterns",new_string:"export const WhenNotToUse"}}')"
+expect_exit "H3B-E3. 改名修正 Forbidden* → WhenNotToUse 不被舊名擋(以前磁碟檔 + 新內容接起來算,修正本身會中)" 0 ""
+run_raw "$(jq -cn --arg fp "$H3B_E1" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"export const WhenToUse = () => <div />",new_string:"export const WhenToUse = () => <section />"}}')"
+expect_exit "H3B-E4. 寫入前就有的 Forbidden*,這次只改別處 → 寫入當下不擋" 0 ""
+STDOUT=$(mktemp); STDERR=$(mktemp)
+set +e
+jq -cn --arg fp "$H3B_E1" --rawfile c "$H3B_E1" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:$fp,content:$c,new_string:$c}}' \
+  | GOVERNANCE_STATIC_REPLAY=1 bash "$HOOK" >"$STDOUT" 2>"$STDERR"
+EXIT=$?
+set -e
+STDOUT_TEXT=$(cat "$STDOUT"); STDERR_TEXT=$(cat "$STDERR"); rm -f "$STDOUT" "$STDERR"
+expect_exit "H3B-E5. CI 靜態重播整份判:既有的 Forbidden* 照擋" 2 "Deprecated naming 'Forbidden*'"
+
 echo ""
 echo "=== Output contract ==="
 
-# Quotes/newlines in warning data must remain one safely encoded compact JSON document.
-# 2026-12-06 起 E.3 不再只提醒;唯一還會出 context 的是 E.1 的既有檔提醒,改用它(檔名與內容都帶引號)。
+# Quotes/newlines in diagnostic data must survive the output contract.
+# 2026-12-06 起 E.3 不再只提醒;2026-12-20 BL-760 hook3b 起 E.1 的既有檔也擋 —— 本 hook 已沒有只出聲的規則,
+# 改驗擋下訊息(stderr-only exit 2)帶得出含引號 / 換行的檔名與內容。
 O1_FILE="$E3_DIR/components/Foo/\"quoted\".principles.stories.tsx"
 printf 'export const WhenToUse = () => null\n' > "$O1_FILE"
 run_hook "$O1_FILE" '
@@ -314,7 +338,7 @@ const meta = { title: "Design System/Components/Foo/\"設計原則\"" }
 export default meta
 export const ForbiddenPatterns = () => <div />
 ' Edit
-expect_exit "O.1 adversarial quotes/newlines → exact encoded context" 0 "E.1 principles canonical warning"
+expect_exit "O.1 adversarial quotes/newlines → stderr-only block(既有檔這次才出現淘汰命名)" 2 "Deprecated naming 'Forbidden*'"
 
 run_raw '{'
 expect_exit "O.2 malformed input → stderr-only integrity failure" 70 "GOVERNANCE_INTEGRITY:"

@@ -345,6 +345,11 @@ for level in ("block", "warn"):
                 raise ValueError("duplicate token-list enforcement rule")
             actual_pointers.add(pointer)
             tokens = token_list(pointer)
+            if level == "warn":
+                # 2026-12-20 BL-760 hook3b:warn 清單(micro gap / fraction width)registry 自己寫「flag for human review」——
+                # 要看元件 spec 有沒有寫明這個例外,hook 判不了;只驗清單形狀(封閉性照舊),不掃、不出聲,
+                # 改由 /design-system-audit Dim 47 人工判讀(audit-prompts.md「47. Tailwind utility registry compliance」)。
+                continue
             matcher = re.compile(
                 r"(?<![A-Za-z0-9_-])(?:" + "|".join(re.escape(token) for token in sorted(tokens, key=len, reverse=True)) + r")(?![A-Za-z0-9_-])"
             )
@@ -356,6 +361,9 @@ for level in ("block", "warn"):
             pattern = rule["pattern"]
             if not isinstance(pattern, str) or not pattern:
                 raise ValueError("empty enforcement pattern")
+            if level == "warn":
+                re.compile(pattern)
+                continue
             matcher = re.compile(pattern)
             excluded = set(token_list(rule["excludeTokenListPointer"])) if "excludeTokenListPointer" in rule else set()
             hits = set() if identifier in exempt_rules else {match.group(0) for match in matcher.finditer(content) if match.group(0) not in excluded}
@@ -388,10 +396,7 @@ fi
 
 VIOLATIONS=$(jq -r '.block[] | "   [\(.label)] \(.hits | join(" "))"' <<<"$SCAN_RESULT" 2>/dev/null) \
   || governance_hook_integrity_fail 'canonical utility block result could not be decoded'
-SOFT_NOTES=$(jq -r '.warn[] | "   [\(.label)] \(.hits | join(" "))"' <<<"$SCAN_RESULT" 2>/dev/null) \
-  || governance_hook_integrity_fail 'canonical utility warning result could not be decoded'
 [ -n "$VIOLATIONS" ] && VIOLATIONS=$'\n'"$VIOLATIONS"
-[ -n "$SOFT_NOTES" ] && SOFT_NOTES=$'\n'"$SOFT_NOTES"
 
 if [ -n "$VIOLATIONS" ]; then
   cat >&2 <<'EOF_HEAD'
@@ -415,17 +420,12 @@ EOF_HEAD
 EOF_BODY
   # P0 BLOCKER(2026-07-07 治理進化方向 2:對齊 user 2026-05-27「SSOT canonical 必 P0」doctrine;
   # 檔級豁免(anatomy/principles stories / token 自家)+ 行級 escape 已備,升級不增誤殺)
-  # micro-gap/fraction soft note 附在硬 block 訊息尾(一起讓 AI 看到,但不影響 exit code 判定)
-  [ -n "$SOFT_NOTES" ] && { echo "" >&2; echo "   （另有 soft flag,非 block 原因）:" >&2; echo -e "$SOFT_NOTES" >&2; }
   exit 2
 fi
 
-# 只有 micro-gap / fraction soft note(無硬 violation)→ WARN 非 block(registry rationale「flag for human review」)
-if [ -n "$SOFT_NOTES" ]; then
-  echo "" >&2
-  echo "⚠️  Dim 47 soft flag(registry micro_gap / fraction「flag for human review」— 非 block,#71 接線):" >&2
-  echo -e "$SOFT_NOTES" >&2
-  echo "   <4px gap / registry fraction width 常違反 item-anatomy slot 幾何 / layout SSOT → 人工 review。合理則行尾 @token-registry-ok: <rationale>。" >&2
-fi
-
+# 2026-12-20 BL-760 hook3b:原本這裡在「只有 micro-gap / fraction」時印「Dim 47 soft flag」只出聲 —— 退場
+# (hooks/README.md 第 5 條:判不準就不寫 hook,寫進審查指引)。registry 對這兩條的 rationale 是「Allow exception in spec.md …
+# but flag for human review」:對不對要看元件 spec 有沒有寫明例外,hook 讀不到;CI 靜態重播全樹 6 支檔有命中
+# (carousel / chart / data-table / file-viewer / sheet / anatomy-utils),寫入當下天天出聲卻沒人能據以判定。
+# 判讀改住 /design-system-audit Dim 47(audit-prompts.md「47.」末段)。
 exit 0

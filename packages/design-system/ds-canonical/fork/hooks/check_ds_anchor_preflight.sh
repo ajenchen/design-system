@@ -107,24 +107,15 @@ fi
 _PATTERN_PRIMITIVES='MenuItem|ItemAvatar|ItemLabel|ItemIcon|TabsList|TabsTrigger|ChromeHeader|SurfaceHeader|SurfaceBody|SurfaceFooter|OverlaySurface|ActionBar'
 DS_PRIMITIVES_RE="<(${_COMP_NAMES}|${_PATTERN_PRIMITIVES})\b"
 
-# 沒 wrap DS primitive → 檢「純手刻」洞(2026-07-07 治理進化方向 3 洞 b:原本此分支直接放行,
-# 「該用 primitive 卻整個手刻」反而抓不到 — 內部盤點 file:line 證據見 planning/2026-07-07-governance-evolution-roadmap.md)
+# 沒 wrap DS primitive → 放行。
+# 2026-12-20 BL-760 hook3b 拿掉「第一期 WARN 純手刻嫌疑」(hooks/README.md 第 5 條:改不準就不寫 hook,寫進審查指引)。
+#   它數「同一行 className 有 flex/absolute/fixed 又有 border/rounded/shadow/px-/py-/gap-」≥ 3 處就出聲,判不出「有沒有現成
+#   primitive」這件事本身:本機對話紀錄 4590 筆 production tsx 寫入 0 筆命中(DS 寫法多用 cn() / 多行 className,
+#   這條式子幾乎看不到),CI 靜態重播全樹唯一命中 stories-helpers/anatomy/anatomy-utils.tsx(畫解剖圖的說明用輔助,
+#   不是該換 primitive 的地方)。「該用 primitive 卻手刻」改由 product-ui-audit Dim 2「Layout primitive 消費」判讀
+#   (清單 SSOT = references/build-ui-canonicals.md「Layout primitive 特別子集」);浮層 / chrome header 手刻另有
+#   check_story_invariants.sh R9 與 lib/_overlay_handcraft.sh 擋。
 if ! governance_hook_grep_q 'DS primitive registry matcher failed' "$NEW_CONTENT" -qE "$DS_PRIMITIVES_RE"; then
-  # 視覺簽名:row/浮層/chrome 手刻特徵(flex row + padding/border/rounded/shadow 組合)
-  governance_hook_grep_capture HANDCRAFT_SIG 'DS handcraft signature matcher failed' \
-    "$NEW_CONTENT" -cE 'className="[^"]*\b(flex|absolute|fixed)\b[^"]*\b(border|rounded|shadow|px-|py-|gap-)'
-  HANDCRAFT_SIG=${HANDCRAFT_SIG:-0}
-  if [ "$HANDCRAFT_SIG" -ge 3 ] \
-    && ! governance_hook_grep_q 'DS handcraft escape matcher failed' "$NEW_CONTENT" -q '@handcraft-ok:'; then
-    MESSAGE=$(cat <<'EOF_HC'
-⚠️ [第一期 WARN] M23(d)/mindset #2 純手刻嫌疑:本段 production tsx 有 ≥3 處視覺結構 className
-   但零 DS primitive 消費。先查 patterns/(item-anatomy / overlay-surface / ChromeHeader /
-   horizontal-overflow)有無現成 primitive;真需自建 → 行內 `@handcraft-ok: <rationale>` +
-   spec「自建 + 理由」宣告。誤殺率驗證期後升 P0(roadmap 方向 3)。
-EOF_HC
-    )
-    printf '{"governanceContext":{"hookEventName":"PreToolUse","message":%s}}\n' "$(printf '%s' "$MESSAGE" | jq -Rs .)"
-  fi
   exit 0
 fi
 

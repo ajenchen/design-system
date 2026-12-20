@@ -121,8 +121,7 @@ const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
  * 使用者:classifyConsentPrompt 第 6 步(走到第 6 步時 A-不-A + 同意詞已在第 2 步返回,所以結果跟改前只比 questionMarkers 相同),
  * 以及 check_propose_without_benchmark.sh 的問句提醒「一題只答一次」(經下方命令列 `--question`;2026-12-09 BL-331 前叫「先回一句,再開始查」)。
  * 不是 repo 裡唯一的問句判斷(照實列,尚未合併):packages/design-system/ds-canonical/hooks/lib/ask-route.mjs 的 isQuestion
- *(逐句看句尾 ?/嗎/呢),以及 packages/design-system/ds-canonical/hooks/stop_self_audit.sh Mechanism 9 的 ASK_TAIL_RE
- *(user 訊息最後一行是不是徵詢句尾)。三份判的範圍不同,合併要另外對過各自的判定。
+ *(逐句看句尾 ?/嗎/呢)。兩份判的範圍不同,合併要另外對過各自的判定(原另有 stop_self_audit.sh Mechanism 9 的 ASK_TAIL_RE,2026-12-20 退場)。
  * 疑問詞(多久 / 什麼時候 / 何時 / 幾時 / 怎麼 / 為什麼)2026-12-12 起也在 questionMarkers(BL-455 第三例:user 問「還要多久才能發版」
  * 沒有問號、被記成同意),所以「大概還要多久」這類沒有問號的問句兩邊都認得到;代價照實寫:陳述句裡帶這些詞(「不管怎麼樣」)也算問句 ——
  * 發版同意那一側是保守側(不記錄也不撤回、hook 會出聲),問句提醒那一側是多提醒一次。仍認不到的:沒有問號也沒有這些詞的問句。

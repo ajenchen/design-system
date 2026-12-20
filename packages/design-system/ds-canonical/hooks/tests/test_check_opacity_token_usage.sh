@@ -89,13 +89,13 @@ expect_warn() {
   fi
 }
 
-# #71 soft WARN tier(micro_gap / fraction):exit 0 + exact governance context
+# #71 soft WARN tier(micro_gap / fraction):2026-12-20 BL-760 hook3b 退場 → 改由 Dim 47 人工判讀,hook 不出聲(exit 0、無輸出)
 expect_soft_flag() {
   local name="$1"
-  if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ] && is_exact_context "soft flag"; then
+  if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ] && [ -z "$STDOUT_TEXT" ]; then
     echo "  PASS  $name"; PASS=$((PASS+1))
   else
-    echo "  FAIL  $name (expected exact PreToolUse governance context containing 'soft flag', got exit=$EXIT)"
+    echo "  FAIL  $name (expected silent:soft flag 已退場,got exit=$EXIT)"
     echo "  --- stdout ---"; echo "$STDOUT_TEXT" | sed 's/^/    /'; echo "  --- end ---"
     echo "  --- stderr ---"; echo "$STDERR_TEXT" | sed 's/^/    /'; echo "  --- end ---"
     FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $name"
@@ -150,13 +150,13 @@ expect_warn "7. multi opacity-N values → warn" "opacity-25"
 # ── #71 micro_gap / fraction soft WARN tier(2026-07-11 接線)──────────────────
 FP71="/repo/packages/design-system/src/components/Calendar/calendar.tsx"
 
-# 8. gap-0.5(micro gap)→ soft flag(exit 0,非 block)
+# 8. gap-0.5(micro gap)→ 不出聲(soft flag 退場,Dim 47 人工判讀)
 run_hook "$FP71" 'const a = <div className="gap-0.5" />'
-expect_soft_flag "8. gap-0.5 micro gap → soft WARN(非 block)"
+expect_soft_flag "8. gap-0.5 micro gap → 不出聲(Dim 47 判)"
 
-# 9. w-1/3(registry fraction)→ soft flag(exit 0)
+# 9. w-1/3(registry fraction)→ 不出聲
 run_hook "$FP71" 'const a = <div className="w-1/3" />'
-expect_soft_flag "9. w-1/3 registry fraction → soft WARN"
+expect_soft_flag "9. w-1/3 registry fraction → 不出聲(Dim 47 判)"
 
 # 10. w-1/2(合法,不在 registry 14 條)→ silent(不誤殺)
 run_hook "$FP71" 'const a = <div className="w-1/2" />'
@@ -166,7 +166,7 @@ expect_pass_silent "10. w-1/2(合法留白)→ silent 不誤殺"
 run_hook "$FP71" 'const a = <div className="gap-2" />'
 expect_pass_silent "11. gap-2(合法)→ silent"
 
-# 12. 硬 violation + gap-0.5 → exit 2(hard block 不被 soft tier 弱化)
+# 12. 硬 violation + gap-0.5 → exit 2(硬違規照擋;訊息不再附 soft flag)
 run_hook "$FP71" 'const a = <div className="text-muted-foreground gap-0.5" />'
 expect_warn "12. 硬 violation + gap-0.5 → exit 2 block" "shadcn alias"
 
@@ -174,17 +174,14 @@ expect_warn "12. 硬 violation + gap-0.5 → exit 2 block" "shadcn alias"
 run_hook "$FP71" 'const a = <div className="gap-0.5" /> // @token-registry-ok: skeleton bone'
 expect_pass_silent "13. gap-0.5 + escape → silent"
 
-# Multiple soft flags remain one compact envelope and retain both messages.
+# 14.(2026-12-20 BL-760 hook3b 改寫)兩條 soft 都命中 → 仍不出聲;硬違規的擋下訊息也不附「soft flag」段
 run_hook "$FP71" 'const a = <div className="gap-0.5 w-1/3" />'
-if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ] \
-  && is_exact_context "micro gap <4px" \
-  && printf '%s' "$STDOUT_TEXT" | jq -e \
-    '.governanceContext.message | contains("fraction width")' >/dev/null; then
-  echo "  PASS  14. two soft flags → one exact PreToolUse context"
-  PASS=$((PASS+1))
+expect_soft_flag "14. gap-0.5 + w-1/3 → 不出聲"
+run_hook "$FP71" 'const a = <div className="text-muted-foreground gap-0.5 w-1/3" />'
+if [ "$EXIT" = "2" ] && grep -qF "shadcn alias" <<< "$STDERR_TEXT" && ! grep -qF "soft flag" <<< "$STDERR_TEXT"; then
+  echo "  PASS  14b. 硬違規照擋、不附 soft flag 段"; PASS=$((PASS+1))
 else
-  echo "  FAIL  14. soft-flag aggregation contract"
-  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 14. soft aggregation"
+  echo "  FAIL  14b. 硬違規照擋、不附 soft flag 段 (exit=$EXIT)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 14b"
 fi
 
 # Every explicit registry token must be behaviorally consumed. This is deliberately data-driven:
@@ -206,7 +203,7 @@ done < <(jq -r '
 
 while IFS=$'\t' read -r RULE_ID TOKEN; do
   run_hook "$FP71" "const a = <div className=\"$TOKEN\" />"
-  expect_soft_flag "registry warn closure: $RULE_ID → $TOKEN"
+  expect_soft_flag "registry warn 清單照驗形狀、不出聲: $RULE_ID → $TOKEN"
 done < <(jq -r '
   . as $registry
   | .enforcement.warn[]
