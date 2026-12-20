@@ -25,7 +25,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { isDirectRun } from '../../lib/direct-run.mjs'
-import { DATA_PATH, formatInventoryTable, judgeInventory, readInventoryInputs, readingsOf, scriptsMentioned } from '../../lib/defense-inventory.mjs'
+import { DATA_PATH, formatInventoryTable, judgeInventory, preToolStopsOf, readInventoryInputs, readingsOf, scriptsMentioned } from '../../lib/defense-inventory.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 
@@ -115,6 +115,24 @@ function selftest() {
   // 11. ci.yml run 原文:註解行不算、npm run 遞移展開
   const said = scriptsMentioned('# node scripts/a.mjs\nnpm run foo\nnode scripts/b.mjs --check', { foo: 'node scripts/c.mjs && npm run bar', bar: 'bash scripts/d.sh' })
   check('註解行不算有人跑、npm run 遞移展開', !said.has('scripts/a.mjs') && ['scripts/b.mjs', 'scripts/c.mjs', 'scripts/d.sh'].every((p) => said.has(p)), [...said].join(','))
+  // 12. 寫入前 hook:帳本有 preToolStops 就照實寫「記了幾次、讀者由 readers 包接」,不寫「沒有帳」;鍵照帳本格式(不帶 .sh)對到 registry 的 hook:<名>.sh
+  const hookRow = rows.find((row) => row.kind === 'defense' && /^hook:.+\.sh$/.test(row.id) && !env.hookMs?.has(row.id.slice(5)))
+  const hookKey = hookRow.id.slice(5).replace(/\.sh$/, '')
+  const ledgerFake = { merges: [
+    { id: 'mp-a', version: 'v-now', packages: [{ preToolStops: { [hookKey]: { blocks: 2, retried: 1, switched: 0, acted: 1, rewordOnly: 0, noReply: 0, fresh: 30 } } }] },
+    { id: 'mp-b', version: 'v-now', coordinator: { preToolStops: { [hookKey]: { blocks: 1, retried: 0, switched: 0, acted: 0, rewordOnly: 1, noReply: 0, fresh: 5 } } } },
+    { id: 'mp-old', version: 'v-old', packages: [{ preToolStops: { [hookKey]: { blocks: 99, retried: 0, switched: 0, acted: 0, rewordOnly: 0, noReply: 0, fresh: 1 } } }] },
+  ] }
+  const pts = preToolStopsOf(ledgerFake, 'v-now')
+  check('preToolStopsOf:只算這一版、逐筆相加(擋下 3、只改說法 1、多出 35 token)', pts?.get(hookKey)?.blocks === 3 && pts.get(hookKey).rewordOnly === 1 && pts.get(hookKey).fresh === 35 && pts.get(hookKey).merges.size === 2, JSON.stringify(pts && { ...pts.get(hookKey), merges: [...(pts.get(hookKey)?.merges ?? [])] }))
+  check('preToolStopsOf:這一版沒有任何一筆帶 preToolStops → null(量不到,不是空表)', preToolStopsOf({ merges: [{ id: 'x', version: 'v-now', packages: [{}] }] }, 'v-now') === null, 'not null')
+  const read12 = readingsOf(hookRow, { ...env, preToolStops: pts })
+  const said12 = ['cost', 'catches', 'falseBlocks'].map((f) => read12[f]?.unmeasured ?? '')
+  check('hook 有擋下帳 → 三個理由都寫記了擋下 3 次、讀者由 readers 包接,不寫「沒有帳」', said12.every((r) => r.includes('記了擋下 3 次') && r.includes('readers 包') && !/沒有真擋的帳|沒有這一種的帳/.test(r)), said12.join(' | '))
+  const read12b = readingsOf(hookRow, { ...env, preToolStops: new Map() })
+  check('hook 這一版沒被記到 → 理由寫「沒觀察到擋下 ≠ 量到 0」', ['catches', 'falseBlocks'].every((f) => read12b[f]?.unmeasured?.includes(`preToolStops 沒有 ${hookKey}`) && read12b[f].unmeasured.includes('≠ 量到 0')), JSON.stringify(read12b.catches))
+  const read12c = readingsOf(hookRow, { ...env, preToolStops: null })
+  check('帳本這一版沒有 preToolStops → 理由照實寫沒有那一欄', ['catches', 'falseBlocks'].every((f) => read12c[f]?.unmeasured?.includes('沒有任何一筆帶 preToolStops')), JSON.stringify(read12c.catches))
   for (const line of lines) console.log(line)
   console.log(failed ? `✗ selftest:${failed} 格失敗` : `✓ selftest:${lines.length} 格全過(現行原始碼(selftest 基準)綠、每種漂移各自紅)`)
   return failed ? 1 : 0

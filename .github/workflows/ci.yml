@@ -709,7 +709,9 @@ jobs:
           # 全部既有檢查的盤點表(BL-279 source[3] 第一段,0.1.0-beta.168;表 = scripts/data/defense-inventory.json):每支閘、ci.yml 每個 job、
           # registry defenses 與 stopChecks、出貨 hook、範本 verify:consumer 每一步都登記到一族(根不變式)與守的目標組成,三個讀數(花費 / 真擋 / 誤擋)
           # 有值或寫量不到。--selftest 第 0 格就是一趟完整判定;對照組:新閘沒登記 / 登記的檢查被刪 / 組成不存在 / 新種類沒接讀數 各自必紅。純靜態,約 1 秒。
+          # 配對 meta-test 在 PR 面跑(同 test-audit-hook-test-coverage 的接法;沒接這一行它只在夜間 harness 跑,gate-reachability 紅)。
           node scripts/gates/static/defense-inventory-invariant.mjs --selftest
+          node scripts/tests/gates/static/test-defense-inventory-invariant.mjs
           # 含擋下邏輯的 hook 都有 hooks/tests/test_<name>.sh(只驗檔在;測試內容由 hooks-linux job 實跑)。
           node scripts/gates/static/audit-hook-test-coverage.mjs --check
           node scripts/tests/gates/static/test-audit-hook-test-coverage.mjs

@@ -186,6 +186,28 @@ export function verdictsByJob(verdicts) {
 }
 
 /**
+ * 純函式:合回點帳本這一版的寫入前 hook 擋下帳(packages[].preToolStops 與 coordinator.preToolStops,BL-501 寫入那一半;
+ * 形狀與判法住 scripts/tools/agent-token-readback.mjs 檔頭)。回 null = 這一版沒有任何一筆帶 preToolStops(舊筆 / 沒記 = 量不到);
+ * 否則回 Map(hook → { blocks, acted, retried, switched, rewordOnly, noReply, fresh, merges })。各合回點逐筆相加、沒去重 ——
+ * 同一份紀錄可能被兩個合回點的時間窗都算到(BL-706 同族),所以這裡只拿來寫「帳本有記、還沒讀成讀數」的理由,不當讀數。
+ */
+export function preToolStopsOf(ledger, version) {
+  const merges = Array.isArray(ledger?.merges) ? ledger.merges.filter((merge) => merge?.version === version) : []
+  const tables = merges.flatMap((merge) => [...(merge.packages ?? []).map((pkg) => pkg?.preToolStops), merge.coordinator?.preToolStops].filter((t) => t && typeof t === 'object').map((t) => [merge.id, t]))
+  if (!tables.length) return null
+  const out = new Map()
+  for (const [id, table] of tables) {
+    for (const [hook, r] of Object.entries(table)) {
+      const acc = out.get(hook) ?? { blocks: 0, acted: 0, retried: 0, switched: 0, rewordOnly: 0, noReply: 0, fresh: 0, merges: new Set() }
+      for (const f of ['blocks', 'acted', 'retried', 'switched', 'rewordOnly', 'noReply', 'fresh']) if (Number.isFinite(r?.[f])) acc[f] += r[f]
+      acc.merges.add(id)
+      out.set(hook, acc)
+    }
+  }
+  return out
+}
+
+/**
  * 純函式:一列 → 三個讀數。env = readEnvironment 的結果(或 selftest 合成的)。
  * 每個讀數只有兩種形狀:measured(value, unit, source)或 unmeasured(理由);種類沒有讀法 → 回 undefined,judgeInventory 紅(新種類忘了接讀數)。
  */
@@ -218,10 +240,23 @@ export function readingsOf(row, env) {
       if (row.id === 'workflow:ci.yml' && env.machineMinutes) cost = measured(env.machineMinutes.median, '整趟 PR CI 機器分鐘(中位)', `${LEDGER} ciCost.after.machineMinutes(${env.machineMinutes.n} 個合回點)`)
       else if (prefix === 'hook' && env.hookMs?.has(name)) cost = measured(env.hookMs.get(name), '毫秒(寫入一次)', `${UIUX_DATA_PATH} costs.hooks.${name}`)
       else if (typeof row.defense?.costSeconds === 'number') cost = measured(row.defense.costSeconds, '秒(registry 粗估)', `${REGISTRY} defenses[${row.id}].costSeconds`)
+      if (prefix === 'hook') {
+        // 寫入前 hook:帳本有擋下帳(preToolStops),判讀(真擋 / 誤擋、去重)由 readers 包接(BL-501)—— 理由照帳本實況寫,不寫「沒有帳」
+        // registry 的 id 帶副檔名(hook:check_x.sh),帳本 preToolStops 的鍵是 hook 名不帶 .sh(agent-token-readback identifyPreToolHook)
+        const stopKey = [name, name.replace(/\.sh$/, '')].find((key) => env.preToolStops?.has(key)) ?? name.replace(/\.sh$/, '')
+        const ledgerNote = env.preToolStops === null || env.preToolStops === undefined
+          ? `${LEDGER} 這一版(${env.version ?? '?'})沒有任何一筆帶 preToolStops(舊筆沒有 = 量不到)`
+          : env.preToolStops.has(stopKey)
+            ? (() => { const r = env.preToolStops.get(stopKey); return `${LEDGER} 這一版 preToolStops.${stopKey} 記了擋下 ${r.blocks} 次(acted ${r.acted} / retried ${r.retried} / switched ${r.switched} / rewordOnly ${r.rewordOnly} / noReply ${r.noReply}、被擋多出 ${r.fresh} token;${[...r.merges].join('、')} 逐筆相加、沒去重)` })()
+            : `${LEDGER} 這一版的 preToolStops 沒有 ${stopKey}(沒觀察到擋下 ≠ 量到 0:記帳只認得出擋下文字寫了登記名、或第一行對得上恰好一支 hook 原始碼的那幾次)`
+        const notRead = `${ledgerNote};把它讀成真擋 / 誤擋 / 花費的讀者由 readers 包接(BL-501;scripts/tools/agent-token-readback.mjs 檔頭),本表還沒讀`
+        return { cost: cost ?? unmeasured(`registry 沒寫 costSeconds、${UIUX_DATA_PATH} costs.hooks 沒量這支;${notRead}`), catches: unmeasured(notRead), falseBlocks: unmeasured(notRead) }
+      }
+      const noLedger = `${LEDGER} 沒有 ${prefix} 這一種的擋下紀錄(合回點帳本記的擋下只有結束前檢查 stops 與寫入前 hook preToolStops)`
       return {
-        cost: cost ?? unmeasured(`${prefix} 這一種沒有花費紀錄(registry 沒寫 costSeconds${prefix === 'hook' ? `、${UIUX_DATA_PATH} costs.hooks 沒量這支` : ''})`),
-        catches: prefix === 'workflow' || prefix === 'check' ? noCiHistory : unmeasured(`${prefix} 這一種沒有真擋的帳(rule-placement.md「檢查的帳」目前只記 CI job 與結束前檢查)`),
-        falseBlocks: noFalseBlock,
+        cost: cost ?? unmeasured(`${prefix} 這一種沒有花費紀錄(registry 沒寫 costSeconds)`),
+        catches: prefix === 'workflow' || prefix === 'check' ? noCiHistory : unmeasured(noLedger),
+        falseBlocks: prefix === 'workflow' ? unmeasured('CI 誤擋 = 重跑就綠,由 ci-instrument-rerun.yml 與防線健康讀,靜態表讀不到') : prefix === 'check' ? noFalseBlock : unmeasured(noLedger),
       }
     }
     case 'stop-check': {
@@ -340,6 +375,7 @@ export function readInventoryInputs(root) {
     hookMs: new Map(Object.entries(uiux?.costs?.hooks ?? {}).filter(([, v]) => typeof v?.ms === 'number').map(([k, v]) => [k, v.ms])),
     prCiJob: uiux?.costs?.prCi?.job ?? null,
     stops: ledgerRead?.ok === false ? null : (ledgerRead?.stops ?? null),
+    preToolStops: preToolStopsOf(ledger, version),
   }
   return { data, rows, components: goalComponents(goalCoverage), env }
 }
