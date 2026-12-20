@@ -913,6 +913,7 @@
           "scripts/tests/gates/static/test-consumer-uiux-coverage-invariant.mjs",
           "scripts/tests/gates/static/test-data-table-row-cache-deps-invariant.mjs",
           "scripts/tests/gates/static/test-data-table-tree-view-doc-invariant.mjs",
+          "scripts/tests/gates/static/test-defense-inventory-invariant.mjs",
           "scripts/tests/gates/static/test-demo-people-roster-invariant.mjs",
           "scripts/tests/gates/static/test-ds-dev-warning-invariant.mjs",
           "scripts/tests/gates/static/test-field-label-binding-invariant.mjs",
