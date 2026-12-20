@@ -27,7 +27,7 @@ const meta: Meta<typeof Steps> = {
   component: Steps,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '呈現有固定順序的多步驟流程、目前位置與完成狀態，可搭配逐步內容。使用者必須依序完成設定、申請或結帳時使用；平行內容切換改用 Tabs。' } },
+    docs: { description: { component: '流程有固定步驟，而且需要指出目前位置時，用 Steps。可以依序填寫，也可以分別儲存各步。只有分段說明時，用 Accordion。' } },
   },
 }
 export default meta
@@ -175,7 +175,6 @@ export const Default: Story = {
 
             <StepItem value="review">
               <StepLabel>確認並送出</StepLabel>
-              <StepDescription>送出前最後檢查</StepDescription>
               <StepContent>
                 <ReviewStep draft={draft} onSubmit={submit} />
               </StepContent>
@@ -374,15 +373,15 @@ export const Horizontal: Story = {
         >
           <StepItem value="cart">
             <StepLabel>購物車</StepLabel>
-            <StepDescription>已確認</StepDescription>
+            <StepDescription>共 3 件商品</StepDescription>
           </StepItem>
           <StepItem value="address">
             <StepLabel>寄送地址</StepLabel>
-            <StepDescription>已填寫</StepDescription>
+            <StepDescription>台北市信義區</StepDescription>
           </StepItem>
           <StepItem value="shipping">
             <StepLabel>運送方式</StepLabel>
-            <StepDescription>選擇配送</StepDescription>
+            <StepDescription>宅配或超商取貨</StepDescription>
           </StepItem>
           <StepItem value="payment">
             <StepLabel>付款</StepLabel>
