@@ -446,7 +446,10 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
   const byId = new Map(doc.items.map((it) => [it.id, it]))
   const ledger0 = JSON.parse(ledgerText)
   const coverage0 = coverageText ? JSON.parse(coverageText) : null
-  const before = new Set(allProblems({ doc: itemsDoc, ledger: ledger0, coverage: coverage0, backlogSchema, coverageSchema, files }))
+  // 套用前的判定讀傳進來的那份缺口表、不讀磁碟(同下面 filesAfter 讀套用後那份):正式流程兩者是同一份;傳進的與磁碟不同時,
+  // 讀磁碟會把套用後才有的問題當成套用前就有而不報(0.1.0-beta.168 合回點 e203c5f51 拿掉 reviewerModel 後,selftest「錨在拿掉的那一欄 → 紅」實得綠)
+  const filesBefore = files && coverageText != null ? withFileText(files, GOAL_COVERAGE_PATH, coverageText) : files
+  const before = new Set(allProblems({ doc: itemsDoc, ledger: ledger0, coverage: coverage0, backlogSchema, coverageSchema, files: filesBefore }))
 
   // 形狀(全部草稿一次列完);形狀錯的那幾份不套,其餘照套,讓一次就看到全部問題(有任何問題都不寫檔)
   const shapeBad = new Set()
@@ -782,7 +785,8 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
   const coverage = newCoverageText ? JSON.parse(newCoverageText) : null
   // 錨點等讀檔的判定在套用後要讀套用後的 goal-coverage.json(coverageFieldRemove / gapBacklogReplace 就地改它;磁碟上還是舊的):
   // 不然拿掉欄位弄丟別項的落地錨點也看不到(0.1.0-beta.168 規格核對必修 2:BL-279 第 16 列錨「reviewerModel」)
-  const filesAfter = files && newCoverageText !== coverageText ? withFileText(files, GOAL_COVERAGE_PATH, newCoverageText) : files
+  // 沒改到缺口表也讀傳進來的那份(與 filesBefore 同一份),不退回磁碟:兩邊讀不同來源時,套用前後的差就不是草稿造成的
+  const filesAfter = files && newCoverageText != null ? withFileText(files, GOAL_COVERAGE_PATH, newCoverageText) : files
 
   // 正式檢查同一套判定:只擋「套用前沒有、套用後才有」的問題
   const after = allProblems({ doc, ledger, ledgerText: newLedgerText, coverage, backlogSchema, coverageSchema, files: filesAfter })
