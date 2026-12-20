@@ -1615,7 +1615,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_field_family_invariants.sh",
-      "sha256": "f40233480ef0f55fa64456f8185627189628ad94c954935a14868a4fc84cd17a",
+      "sha256": "663bda7c964a98ad5e29c7643019524d57a57f0114902e9a11a153dfc28f4474",
       "source": "check_field_family_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1663,7 +1663,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_sidebar_avatar_canonical.sh",
-      "sha256": "ab49c79cd181891dfa0a00f95daa430d7c658fbdeb3150dbe943463b577f0493",
+      "sha256": "6b9124ba735bd1b82ac6a806e01b4216d0de2d739ed54f79720a0486da305bc3",
       "source": "check_sidebar_avatar_canonical.sh",
       "classification": "SHIP_AS_IS",
       "destination": null

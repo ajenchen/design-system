@@ -21,8 +21,8 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「不出 Empty、不畫分頁列(筆數還不知道)、表格根節點 `aria-busy`、骨架 `aria-hidden`」 sha:2a43e7684e96
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「骨架高度 = 有分頁:每頁筆數那麼多列」 sha:2a43e7684e96
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「有高度上限:剛好填滿」 sha:2a43e7684e96
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、互動 「**表頭全選格只在有全選時可點(多選、且沒有 `showSelectAll={false}`)**」 sha:a136b55e2b65
-// @implements-reviewed 2026-12-20: 新宣告(0.1.0-beta.168 BL-269「改到就要判」):本檔早已量這一句(I59),只補宣告;判定與測試不用改
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、互動 「多選但產品收掉全選(三、全選邏輯末段,2026-12-11 BL-408)也一樣,表頭選取格與「可選的列為 0」時一樣停用、不畫勾選框」 sha:a136b55e2b65
+// @implements-reviewed 2026-12-20: 新宣告(0.1.0-beta.168 BL-269「改到就要判」):本檔 I59 早已量這一句(多選但 showSelectAll={false}:表頭沒有全選勾選框、點表頭選取格不選任何一列;對照組選了類別、全選回來後點得到),只補宣告;同段「**表頭全選格只在有全選時可點(多選、且沒有 `showSelectAll={false}`)**」裡 `single` 模式那一半本檔不量(本次查過 data-table-header-scroll-sync、inner-click-outside-dismiss-invariant 與 scripts 裡讀 selectAllEnabled / isHeaderDisabled 的地方,都沒量;沒做弄壞驗證),「可選的列為 0」那個狀態本檔也不量,由 AI 照做、列 textOnlyRules rest;判定與測試不用改
 // @implements-reviewed 2026-12-20: 合進整合分支 4b5b1e7c6 後重蓋 sha:data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 相對整合分支只多了 BL-269 的出處標示(例:「2026-09-12 原話(逐字)」;其餘改到的字引在 data-table-fast-scroll.mjs 同段 2026-12-19 那行 reviewed),本檔引的字沒變,判定不用改
 // DataTable invariants test — 守 spec.md L4「不變條件」5 條:
 //   (1) cell width = column width(跟 padding/state/mode 無關)

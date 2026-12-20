@@ -40,14 +40,15 @@
 #   - node_modules/@qijenchen/design-system/**(禁改 — block_prototype_imports 已攔)
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4.5 Chrome header avatar SSOT 「chrome header 內 avatar 用 **raw `<Avatar size={24}>`**,**不用 `<ItemAvatar>`**」 sha:4832b7eb38ef
+# @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4.5 Chrome header avatar SSOT 「**禁用 `<ItemAvatar>`**(會誤啟動 row anatomy lookup)」 sha:4832b7eb38ef
 # @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Avatar 尺寸選擇 「更不要硬寫 `<Avatar size={N} />`」 sha:e208d5314028
+# @implements-reviewed 2026-12-20: header-canonical.spec.md 4.5 那條宣告的引文縮成本檔真正擋的那句「**禁用 `<ItemAvatar>`**(會誤啟動 row anatomy lookup)」(r1:SidebarHeader 內出現 ItemAvatar → exit 2);原引文「chrome header 內 avatar 用 **raw `<Avatar size={24}>`**,**不用 `<ItemAvatar>`**」裡的尺寸 24 本檔不看(SidebarHeader 內放 `<Avatar size={32}>` 也 exit 0,2026-12-20 規格核對再驗實測),由 AI 在 chrome header 放頭像時照做;段落沒變,判定與測試不用改
 # @implements-reviewed 2026-12-19: 這段只改「**列裡怎麼放頭像和圖示**(Sidebar / SelectMenu / TreeView / Combobox / Menu 這些清單元件裡面,以及以零件自組的列):用 `<ItemAvatar>` / `<ItemIcon>`,**不要** `import { AVATAR_SIZE }` 自己查表,更不要硬寫 `<Avatar size={N} />`(列元素裡直接寫 `<Avatar` 的固定寫法由 `check_sidebar_avatar_canonical.sh` r3 擋,範例與使用端都查;其餘要看情境的由 `/product-ui-audit` 判)。」的括號(機械面從「現無機械閘,靠 review」改成指本 hook r3 與 /product-ui-audit),規則本身沒變;r3 就是本 PR 為這句加的判定
 # @implements-reviewed 2026-12-12: 段內「列裡怎麼放頭像和圖示」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
 # @implements-reviewed 2026-12-09: 4.5 段改了出處(舊版「per user directive」改成「AI 建議、user 採納」)與世界級對照(換成有原始碼出處的三家),並記 user 2026-12-08 定兩種密度都維持 24(新加「頭像不跟:兩種密度都是 24」;規格核對後 :81 再補判讀「讀為定案」、看過的對照收窄成「三家帳號頭像尺寸的對照」,BL-361);本 hook 判的是 SidebarHeader 內不准 ItemAvatar(該用 raw Avatar size={24}),尺寸與規則都沒變,判定不用改
 # @implements-reviewed 2026-12-09: 4.5 段「Sync invariant」讀常數的清單加了 AccountMenu「觸發鈕寬高與裡面的 Avatar」與「AgentPanel 標頭左側的 AgentLogo」(稽核 L-39,drift6;兩處改讀 CHROME_HEADER_AVATAR_PX,值仍 24);本 hook 判的是 SidebarHeader 內不准 ItemAvatar,尺寸與規則都沒變,判定不用改
-# @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#Chrome 內容的約束 「consumer 用 **raw `<Avatar size={24}>`**」 sha:6ba9f41fec2b
-# @implements-reviewed 2026-12-20: 新宣告(0.1.0-beta.168 BL-269「改到就要判」):本檔早已量這一句(chrome header raw Avatar size 24),只補宣告;判定與測試不用改
+# @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#Chrome 內容的約束 「chrome header 不是 row context → 不該用 `<ItemAvatar>`」 sha:6ba9f41fec2b
+# @implements-reviewed 2026-12-20: 新宣告(0.1.0-beta.168 BL-269「改到就要判」):本檔 r1 早已擋這一句(SidebarHeader 內出現 `<ItemAvatar` → exit 2),只補宣告;同段「consumer 用 **raw `<Avatar size={24}>`**」的尺寸 24 本檔不看(SidebarHeader 內放 `<Avatar size={32}>` 也 exit 0,2026-12-20 規格核對再驗實測),由 AI 照做、列 textOnlyRules rest;判定與測試不用改
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
