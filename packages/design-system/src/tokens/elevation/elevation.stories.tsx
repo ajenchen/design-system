@@ -21,7 +21,7 @@ function ShadowSamples({ raised }: { raised: boolean }) {
   const token = raised ? '--elevation-200' : '--elevation-100'
   const surface = raised ? 'rounded-lg bg-surface-raised' : 'rounded-md bg-surface'
   return (
-    // @layout-space-magic-ok: 並列樣本間留 32px，避免第二層陰影重疊。
+    // @layout-space-magic-ok: 依 layoutSpace.spec.md「刻意固定」的視覺平衡原則，樣本間留 32px 避免陰影重疊。比較的陰影見 elevation.spec.md「層級」。
     <div className="flex flex-wrap gap-8">
       {[
         { name: token, label: '一般' },

@@ -1,10 +1,6 @@
 // @anatomy-rationale:
-//   ColorMatrix represented as ModeMatrix — SelectMenu 是 composite
-//     primitive(Popover + Command + MenuItem),本身無色彩變體——容器色彩
-//     固定(surface-raised + border + elevation-200 + divider),items 色彩由
-//     消費的 MenuItem 決定(見 menu-item.anatomy「State 色彩對照」)。實際決策
-//     面向是 4 個功能 flag 的組合(multiple / searchable / creatable / groups)
-//     × consumer 場景,由 ModeMatrix(3.)6 種模式對照涵蓋。
+//   ColorMatrix 以 ModeMatrix 的功能組合對照取代，見 select-menu.spec.md「為何無 ColorMatrix」。
+//   選項反白和選取底色由 CommandItem 處理，內層 MenuItem 只負責排版。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { Mail, MessageSquare, Smartphone } from 'lucide-react'

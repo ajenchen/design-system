@@ -1,9 +1,6 @@
 // @anatomy-rationale:
-//   StateBehavior covered by ColorMatrix「各狀態色彩」段
-//     (5 state:edit default / edit focus / readonly / disabled / error)
-//     + ModeMatrix(6.)edit / readonly / disabled / error 視覺對照。Textarea
-//     的狀態本質就是 mode × state 的色彩 token 組合,集中於 ColorMatrix 比拆
-//     5. 更直觀。
+//   StateBehavior 集中在 ColorMatrix 的狀態用色與 ModeMatrix 的編輯、檢視、唯讀、停用和輸入錯誤範例。
+//   共用欄位狀態見 textarea.spec.md「為何無 StateBehavior」。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Textarea } from './textarea'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'

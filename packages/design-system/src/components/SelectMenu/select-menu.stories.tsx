@@ -1,4 +1,4 @@
-// @story-trait-rationale: isInputLike -> SingleSelect — 單選範例用 Select 開啟清單。欄位錯誤由觸發器顯示，見 Select 和 Combobox 的 WithError。
+// @story-trait-rationale: isInputLike -> SingleSelect — 單選範例用 Select 開啟清單。欄位錯誤由觸發器顯示，見 ../Select/select.stories.tsx 與 ../Combobox/combobox.stories.tsx 的 WithError。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import React, { useState } from 'react'
 import { Select } from '@/design-system/components/Select/select'

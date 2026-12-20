@@ -114,7 +114,7 @@ export const DocumentLoading: Story = {
           <Skeleton className="h-3 w-32" />
         </div>
       </div>
-      {/* @layout-space-magic-ok: 同一段的骨架文字行之間 8px，沿用既有段落間距。 */}
+      {/* @layout-space-magic-ok: 依 layoutSpace.spec.md「刻意固定」的元件內部間距原則，同一段骨架文字的行距固定為 8px，模擬正文行距。 */}
       <div className="flex flex-col gap-2">
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-full" />
