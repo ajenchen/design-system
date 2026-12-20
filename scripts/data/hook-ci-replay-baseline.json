@@ -1,6 +1,6 @@
 {
  "note": "scripts/gates/static/hook-ci-replay-invariant.mjs 的既有違規凍結名單:每格(hook \\t event \\t 檔)記違規行的指紋(正規化同 governance-check.mjs contentDebtItems:去掉根目錄、數字換 #),只准縮;texts 只給人讀。改動只經 --update-baseline,新增的格會出現在 PR diff。",
- "cellCount": 133,
+ "cellCount": 132,
  "cells": {
   "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AccountMenu/account-menu.tsx": [
    "391e7049c97695a8",
@@ -1240,10 +1240,6 @@
    "4fe74d08509323ba",
    "f994f590337c0f76"
   ],
-  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/DropdownMenu/dropdown-menu.tsx": [
-   "16717fffbcba4bc4",
-   "5a0ffa6ec870c91b"
-  ],
   "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/patterns/overlay-surface/overlay-surface.tsx": [
    "4fe74d08509323ba",
    "f5ee16fd40fbb44d",
@@ -2420,10 +2416,6 @@
    "Token hygiene 既有違規(不是這次新增的行,不擋;清單由 /design-system-audit dim # 收):",
    "• 原生 overflow-auto/scroll(跨 OS 跑版)(既有 # 處):",
    "#: owner spec: overlay-surface.spec.md「SurfaceBody」+ overlay-chrome-sizing.spec.md「為什麼 SurfaceHeader 是 padding-based」(#-#-# 拆檔前 = overlay-surface.spec.md:#/#/#-#)—— 「浮層 body 永遠 flex-# min-h-# overflow-y-auto;"
-  ],
-  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/DropdownMenu/dropdown-menu.tsx": [
-   "Code quality 既有違規(不是這次新增的,不擋;清單由 /design-system-audit dim # 收):",
-   "• tsx file-size:# 行 > # transition cap,沒有 `code-quality-allow: file-size` 檔頭豁免(既有;沒有比 git HEAD 版本長)"
   ],
   "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/patterns/overlay-surface/overlay-surface.tsx": [
    "Token hygiene 既有違規(不是這次新增的行,不擋;清單由 /design-system-audit dim # 收):",

@@ -485,12 +485,9 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
       // 值:網址連結(renderLinkValue),或宿主給 viewOpenAction 時「開這一筆的詳情」的按鈕(renderOpenValue;盒子與延伸範圍同一套)
       const renderViewValue = (v: string) => viewOpenAction ? renderOpenValue(v, viewOpenAction, openNameId) : renderLinkValue(v, label, true, valueIcon)
       if (!showDisplayEndIcon && !viewEditAction) {
-        // 2026-05-14 I2 fix(spec contract (e) view typography canonical):非 D-path bare
-        // anchor / span 必套 `fieldDisplayTextClass(size)`(sm/md→text-body,lg→text-body-lg)
-        // — 對齊跨 Field family view 視覺尺寸統一。原無 font-size class → 用 browser default
-        // 字體 → 跟其他 Field view 不一致(user 抓 I2)。truncate 同需,長 URL ellipsis(I1)。
-        // 表格格(naked)裡也帶上下透明框(nakedCellViewBorderY;2026-12-20 BL-755):跟 Field 檢視外殼同一份幾何,
-        // 換行的標題兩行時第一行才落在第一行盒(data-table.spec.md「四、行高模式」第一行盒那一段)。單行時盒高 = 1lh + 2 × 框寬 = 第一行盒,位置不變
+        // 2026-05-14 I2 fix(spec contract (e) view typography canonical):非 D-path bare anchor / span 必套 `fieldDisplayTextClass(size)`(sm/md→text-body,lg→text-body-lg)
+        // — 對齊跨 Field family view 視覺尺寸統一。原無 font-size class → 用 browser default 字體 → 跟其他 Field view 不一致(user 抓 I2)。truncate 同需,長 URL ellipsis(I1)。
+        // 表格格(naked)裡也帶上下透明框(nakedCellViewBorderY;2026-12-20 BL-755):跟 Field 檢視外殼同一份幾何,換行的標題兩行時第一行才落在第一行盒(data-table.spec.md「四、行高模式」第一行盒那一段)。單行時盒高 = 1lh + 2 × 框寬 = 第一行盒,位置不變
         const cellBorder = resolvedVariant === 'naked' && nakedCellViewBorderY
         if (!value) return <span className={cn(fieldDisplayTextClass(size), fieldEmptyColorClass(resolvedMode), 'block truncate', cellBorder)}>{emptyDisplay}</span>
         // 外層不裁:截斷由裡面的連結 / TruncatedText 自己做(見 LINK_HOST_CLASS)

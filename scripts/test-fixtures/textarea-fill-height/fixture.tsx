@@ -44,7 +44,8 @@ function TagImportBox() {
       aria-labelledby={field?.labelId}
       tabIndex={0}
       data-tf="control"
-      style={{ flexGrow: 1, minHeight: 96, boxSizing: 'border-box', border: 'var(--field-border-width) solid var(--border)', borderRadius: 'var(--radius-md)' }}
+      className="rounded-md"
+      style={{ flexGrow: 1, minHeight: 96, boxSizing: 'border-box', border: 'var(--field-border-width) solid var(--border)' }}
     />
   )
 }

@@ -7,13 +7,7 @@ import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { MenuItem, hasSlotContent, type MenuItemProps } from "@/design-system/components/Menu/menu-item"
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
-import {
-  RowSizeProvider,
-  RowAvatarScope,
-  useRowSize,
-  ICON_SIZE,
-  type RowSize,
-} from "@/design-system/patterns/element-anatomy/item-anatomy"
+import { RowSizeProvider, RowAvatarScope, useRowSize, ICON_SIZE, type RowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
@@ -25,16 +19,8 @@ import { FieldSurfaceSizeBoundary } from '@/design-system/components/Field/field
 // 停用原因的接法(停得到、按了不做事、側邊 Tooltip、讀屏念原因)住在 dropdown-menu-disabled-reason.tsx(2026-12-08 拆檔,見該檔檔頭)
 import { disabledReasonItemProps, explainedDisabledClass, withDisabledReason } from './dropdown-menu-disabled-reason'
 // 鍵盤接線(開關狀態 / Tab 離開 / 子選單 Esc)住在 dropdown-menu-keyboard.ts —— 本檔只留視覺層(2026-09-26 拆檔,見該檔檔頭)
-import {
-  DropdownMenuKeyboardProvider, DropdownMenuLevelProvider,
-  useDropdownMenuRootKeyboard, useDropdownMenuSubKeyboard,
-  useDropdownMenuOpenState,
-  useMenuContentKeyboard,
-  useMenuTriggerRef,
-  triggerPointerFocusHandlers,
-  useSubMenuContentKeyboard,
-  useSubMenuTriggerRef,
-} from './dropdown-menu-keyboard'
+import { DropdownMenuKeyboardProvider, DropdownMenuLevelProvider, useDropdownMenuRootKeyboard, useDropdownMenuSubKeyboard, useDropdownMenuOpenState,
+  useMenuContentKeyboard, useMenuTriggerRef, triggerPointerFocusHandlers, useSubMenuContentKeyboard, useSubMenuTriggerRef } from './dropdown-menu-keyboard'
 
 /**
  * DropdownMenu — Radix DropdownMenu + MenuItem visual layer
@@ -107,20 +93,16 @@ const radixCursorClass = (cursorByKeyboard: boolean) =>
   cursorByKeyboard
     ? 'data-[highlighted]:focus-ring-inset'
     : 'data-[highlighted]:bg-neutral-hover'
-/** 滑鼠或觸控移過項目 = 指標搶走反白(鏡射 Radix Menu 的 whenMouse 加上下面的 touchAsHover —— https://github.com/radix-ui/primitives/blob/main/packages/react/menu/src/menu.tsx);capture 版搶在 Radix 自己的 onPointerMove 之前記來歷。
- *  2026-12-20 前只算 mouse(當時 Radix 不理觸控);觸控一定先有 pointerdown(模組層已記成指標),加進來只是讓鏡射跟 Radix 實際放行的一致。筆照 Radix 不理。 */
+/** 滑鼠或觸控移過項目 = 指標搶走反白(鏡射 Radix Menu 的 whenMouse 加上下面的 touchAsHover —— https://github.com/radix-ui/primitives/blob/main/packages/react/menu/src/menu.tsx);capture 版搶在 Radix 自己的 onPointerMove 之前記來歷。2026-12-20 前只算 mouse(當時 Radix 不理觸控);觸控一定先有 pointerdown(模組層已記成指標),加進來只是讓鏡射跟 Radix 實際放行的一致。筆照 Radix 不理。 */
 const radixGrab = (e: React.PointerEvent) => { if (e.pointerType === 'mouse' || e.pointerType === 'touch') markPointerGrab(e) }
 
 // ── 觸控也走滑過(2026-12-20,BL-006 通盤盤點補上;機制與依據住 lib/touch-hover.ts)──
 // Radix Menu 的項目反白、子選單「停 100ms 打開」、內容記指標方向都包 `whenMouse`(只放行 mouse);這裡在 Radix 讀 `pointerType` 的那一次報成 mouse,
-// 觸控照滑鼠那條路走(計時、寬限區全照 Radix,不另寫觸控規則);滑鼠 / 筆原樣。consumer 自己的 handler 先跑、看到的仍是真的 touch。
-// 全部 Radix 的觸控略過與 DS 接上的地方由 scripts/tests/test-hover-revealed-affordances.mjs 第 (4) 條對帳。
+// 觸控照滑鼠那條路走(計時、寬限區全照 Radix,不另寫觸控規則);滑鼠 / 筆原樣。consumer 自己的 handler 先跑、看到的仍是真的 touch。全部 Radix 的觸控略過與 DS 接上的地方由 scripts/tests/test-hover-revealed-affordances.mjs 第 (4) 條對帳。
 type PointerHandler = React.PointerEventHandler<HTMLDivElement> | undefined
 const touchAsHover = (consumer: PointerHandler) => (e: React.PointerEvent<HTMLDivElement>) => { consumer?.(e); treatTouchAsHover(e) }
-// 子選單觸發項補兩次(2026-12-20 tb2 規格核對 M1):Radix 的 MenuSubTrigger 把自己的 whenMouse(開子選單計時)組進 props 再交給 MenuItemImpl,
-// MenuItemImpl 又組一層自己的 whenMouse(反白 + 聚焦)—— 同一顆 move / leave 讀兩次 pointerType(@radix-ui/react-menu 2.2.4 dist/index.mjs
-// MenuSubTrigger 的 onPointerMove / onPointerLeave → MenuItemImpl 的同名 handler)。只補一次 = 只開子選單、不反白;疊兩次照 touch-hover.ts「疊在同一顆事件上」。
-// 每顆事件該補幾次由 test-hover-revealed-affordances.mjs 第 (4) 條從 Radix 原始碼數出來對帳。
+// 子選單觸發項補兩次(2026-12-20 tb2 規格核對 M1):Radix 的 MenuSubTrigger 把自己的 whenMouse(開子選單計時)組進 props 再交給 MenuItemImpl,MenuItemImpl 又組一層自己的 whenMouse(反白 + 聚焦)—— 同一顆 move / leave 讀兩次 pointerType(@radix-ui/react-menu 2.2.4 dist/index.mjs
+// MenuSubTrigger 的 onPointerMove / onPointerLeave → MenuItemImpl 的同名 handler)。只補一次 = 只開子選單、不反白;疊兩次照 touch-hover.ts「疊在同一顆事件上」。每顆事件該補幾次由 test-hover-revealed-affordances.mjs 第 (4) 條從 Radix 原始碼數出來對帳。
 const touchAsHoverTwice = (consumer: PointerHandler) => (e: React.PointerEvent<HTMLDivElement>) => { consumer?.(e); treatTouchAsHover(e); treatTouchAsHover(e) }
 
 // ── 鍵盤:選單開著時按 Tab / 子選單裡按 Esc(2026-09-25 user 拍板,待辦總帳 B10 / B11)──
@@ -152,12 +134,7 @@ const DropdownMenu = ({
     <DropdownMenuKeyboardProvider keyboard={keyboard} level={level} openState={openState}>
       {/* 觸發點登記處:Content 從觸發點那一區讀密度(lib/overlay-density.tsx;density.spec.md「浮層跟觸發點」) */}
       <OverlayAnchorScope family="dropdown-menu">
-        <DropdownMenuPrimitive.Root
-          open={resolvedOpen}
-          onOpenChange={handleOpenChange}
-          modal={modal}
-          {...props}
-        />
+        <DropdownMenuPrimitive.Root open={resolvedOpen} onOpenChange={handleOpenChange} modal={modal} {...props} />
       </OverlayAnchorScope>
     </DropdownMenuKeyboardProvider>
   )
@@ -179,15 +156,10 @@ const DropdownMenuTrigger = React.forwardRef<
       ref={setRef}
       // 滑鼠點觸發鈕收起選單不畫鍵盤焦點框(BL-444;接法與理由住 dropdown-menu-keyboard.ts triggerPointerFocusHandlers)
       {...triggerPointerFocusHandlers({ onPointerDown, onFocus, onKeyDown, onBlur })}
-      // modal open 時 trigger 位於 Radix aria-hidden subtree：移出 sequential focus order；
-      // 關閉時仍由 Radix programmatically focus，且恢復 consumer 原 tabIndex。
+      // modal open 時 trigger 位於 Radix aria-hidden subtree：移出 sequential focus order；關閉時仍由 Radix programmatically focus，且恢復 consumer 原 tabIndex。
       tabIndex={modalOpen ? -1 : tabIndex}
-      // 2026-07-05:非 asChild 裸用需可見 focus 指示(WCAG 2.4.7)——原 `outline-none` 讓裸 Trigger
-      // 完全無 focus ring。消費 Button focus canonical(button.tsx buttonVariants base)。
-      // asChild+Button 場景同名 class 重複,無影響。
-      className={cn(
-        className,
-      )}
+      // 2026-07-05:非 asChild 裸用需可見 focus 指示(WCAG 2.4.7)——原 `outline-none` 讓裸 Trigger 完全無 focus ring。消費 Button focus canonical(button.tsx buttonVariants base)。asChild+Button 場景同名 class 重複,無影響。
+      className={cn(className)}
       {...props}
     />
   )

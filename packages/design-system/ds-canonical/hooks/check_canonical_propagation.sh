@@ -123,9 +123,10 @@ record_worst() { local lvl=$1; [ "$lvl" -gt "$WORST" ] && WORST=$lvl; }
 case "$FILE_PATH" in
   *.principles.stories.tsx)
     if ! grep -q "@principles-rationale:" <<<"$NEW_CONTENT"; then
-      E1_RESULT=$(E1_INPUT="$INPUT" E1_FILE="$FILE_PATH" E1_STATIC="${GOVERNANCE_STATIC_REPLAY:-0}" python3 -c '
-import json, os, re
-event = json.loads(os.environ["E1_INPUT"])
+      # hook 輸入走 stdin(here-string),不放環境變數:Linux 單一環境字串上限 128 KiB(同 check_wrapper_primitive_schema_drift.sh,0.1.0-beta.168)
+      E1_RESULT=$(E1_FILE="$FILE_PATH" E1_STATIC="${GOVERNANCE_STATIC_REPLAY:-0}" python3 -c '
+import json, os, re, sys
+event = json.loads(sys.stdin.read())
 tool = event.get("tool_name") or ""
 ti = event.get("tool_input") or {}
 path = os.environ["E1_FILE"]
@@ -172,7 +173,7 @@ for d in dep_after:
         print(f"  • [P0] Deprecated naming \x27{d}*\x27 — rename to \x27WhenNotToUse\x27")
 if core_after < 2 and core_before >= 2:
     print(f"  • [P0] Need ONE complete UsageGuidance or ≥ 2 split decision dimensions; have {core_after}/2")
-') || { printf 'GOVERNANCE_INTEGRITY: canonical propagation E.1 analyzer failed\n' >&2; exit 70; }
+' <<<"$INPUT") || { printf 'GOVERNANCE_INTEGRITY: canonical propagation E.1 analyzer failed\n' >&2; exit 70; }
       if [ -n "$E1_RESULT" ]; then
         cat >&2 <<EOF
 

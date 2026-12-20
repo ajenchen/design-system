@@ -377,7 +377,8 @@
         "2026-12-20 tb2 包實作(d766a32a2):dropdown-menu.tsx 的 Content / SubContent onPointerMove、Item / SubTrigger / CheckboxItem / RadioItem onPointerMove 與 onPointerLeave 接 treatTouchAsHover(先跑產品給的 handler 再補;Radix 的延遲與收起照舊),滑鼠與筆的事件不動;lib/touch-hover.ts 改成同一顆事件被兩個包裝處各補一次(選單項外面包停用原因的 Tooltip)時接著兩次讀取都報 mouse、第三次還原 touch;dropdown-menu.spec.md 新增「觸控」一段(事件順序是讀原始碼推得的【AI 推導】,真機手感待 user)。test-hover-revealed-affordances.mjs 第 (4) 條:每個 Radix 套件略過觸控的處數要等於表、DS 包裝處接上的屬性數要等於表、treatTouchAsHover 判定表 4 格;兩面實跑:拿掉 dropdown-menu.tsx 一處 onPointerLeave → 結束碼 1、helper 拿掉疊加 → 結束碼 1、還原 → 0。",
         "2026-12-20 tb2 包研究另記(手機預覽時一起看,不另開項):滑過才出現、平時以透明藏起來的按鈕(PeoplePicker 頭像疊(表單、表格格與工具列;表單那一處 2026-12-20 起才是頭像疊,見下一條)的移除 ×、DataTable 連結格的鉛筆、Carousel / FileViewer 左右箭頭、Sidebar showOnHover 的列尾鈕)在觸控上點到那個位置時,按鈕現身與動作同時發生 —— 跟 R94 第三題「提示閃現 + 動作同時發生」同一類,是「行為跟桌機一樣、不客製」(source[0];BL-125 userHold 原話「我們有說過要特別為手機客製化嗎？沒有吧？」)的直接結果,DS 立場已定、不另問。DateGrid 縫與角只算滑鼠(12-04 核對過理由仍成立)、Select 原生下拉(不是滑過)不在本項。本機沒有觸控瀏覽器閘量選單:沒量到,交 user 真機看預覽。",
         "2026-12-20 tb2 包修正(aea392384,規格核對 M1):Radix react-menu 2.2.4 的子選單觸發項把自己的開子選單計時那層(whenMouse)交給項目共用的 MenuItemImpl,那層又自己判一次(反白 + 聚焦)—— 同一顆 move / leave 判兩次 pointerType;d766a32a2 只補一次,觸控上只開子選單、不反白。dropdown-menu.tsx 加 touchAsHoverTwice,子選單觸發項的 move / leave 改用它;test-hover-revealed-affordances.mjs 第 (4) 條加 (d):從 Radix 原始碼數出每顆事件判幾次(子選單觸發項 2、其他項目 1),DS 補的次數要相同;兩面實跑:move 改回補一次 → 結束碼 1、leave 改回補一次 → 結束碼 1、還原 → 0。dropdown-menu.spec.md「觸控」照實改寫。觸控本身的限制【AI 推論,沒讀過 W3C Pointer Events 原文】:觸控按下時指標可能被按下的那一顆抓住,手指移到別顆時移動事件仍送給原來那顆,所以反白不一定會跟著手指換到別顆;選單可以捲動時手指一動,瀏覽器可能把它當成捲動、取消這次指標;手指按住完全不動就沒有移動事件,開子選單的計時不會起 —— 真機看預覽時照這幾種手勢驗。",
-        "2026-12-20 tb2 包(6545d8dc9):user 2026-12-20 對協調者選項題選乙,原話「改成跟桌機一樣」(BL-783)—— people-picker.tsx 拿掉「觸控 + 多選 + 表單欄位 → 換成 pill」(不再讀 useIsTouchDevice),程式裡已沒有觸控分支;本項 source[0]「沒有任何客製」的最後一處觸控客製拿掉。已知代價:移除 × 平時透明,手指點到 × 的位置時 × 現身與移除同時發生,比 pill 容易誤刪 —— user 選的時候選項裡寫明、已接受。"
+        "2026-12-20 tb2 包(6545d8dc9):user 2026-12-20 對協調者選項題選乙,原話「改成跟桌機一樣」(BL-783)—— people-picker.tsx 拿掉「觸控 + 多選 + 表單欄位 → 換成 pill」(不再讀 useIsTouchDevice),程式裡已沒有觸控分支;本項 source[0]「沒有任何客製」的最後一處觸控客製拿掉。已知代價:移除 × 平時透明,手指點到 × 的位置時 × 現身與移除同時發生,比 pill 容易誤刪 —— user 選的時候選項裡寫明、已接受。",
+        "2026-12-20 0.1.0-beta.168 ci5 包(29d4ace22):tb2 包 d766a32a2 / aea392384 接上觸控的那幾處讓 components/DropdownMenu/dropdown-menu.tsx 800 → 824 行,整合分支 CI(head e355d12f8)code-quality-audit --scope=all --check 判 P0(800 行過渡上限,不在凍結名單)。照 c8b67f595 前例不改行為,只併註解、import 與屬性行 → 796 行;touchAsHover / touchAsHoverTwice 仍是同一個檔裡一行定義(觸控對帳只認這種)。本機 test-hover-revealed-affordances.mjs 0(DropdownMenuSubTrigger 2/2、其餘 1/1)、build:lib 0、code-quality-audit --check 0、hook-ci-replay-invariant --shard=3/6 0。本項狀態不變(仍等 user 用手機看預覽)"
       ],
       "order": 5,
       "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:你說「你把這題先記著列為待辦到時候再仔細通盤研究解決 root cause並達到預期目標就好」;起點是 R94 根因方案:兩個源頭各在共用層改一次、不逐元件、約 7 處",
@@ -9127,7 +9128,8 @@
         "2026-12-20 checks1 包(分支 pkg/b168-checks1,起點 6824384a1,提交 ebd483d88 + 合整合分支 911675e5a):BL-279 source[3] 第一段 = 由全部檢查往下的盤點表。scripts/lib/defense-inventory.mjs 現算母體 524 道(scripts/gates/** 閘 279、ci.yml job 47、failure-class-registry.json defenses 156 與 stopChecks 19、出貨 hook 18、範本 verify:consumer 步驟 5;每一種讀不到任何一列 = 儀器失效、紅),每一道登記到 scripts/data/defense-inventory.json 的 21 族之一(族 = 根不變式 + 守的 goal-coverage.json 組成 + 理由;user 叫才跑的服務與工具標 notDefense),組成另併 goal-coverage 手段 ref 直接引到的檔(機械)。三個讀數只讀紀錄:花費 403 道有值(ci job = 合回點帳本 ciCost 中位、閘 = 所在 job 上限、hook = eng32c 單次毫秒、結束前檢查 = 擋下多出的 token)、真擋 38、誤擋 19,其餘寫量不到與理由(CI 歷史只由 release:status 防線健康現讀;寫入前 hook 的擋下帳在合回點帳本 preToolStops 有記,讀成讀數的讀者由 readers 包接(BL-501),本表還沒讀;產品端的帳回到 DS 之前量不到(BL-711))。",
         "2026-12-20 checks1 閘:scripts/gates/static/defense-inventory-invariant.mjs(@implements rule-placement.md「檢查的帳」兩句,sha 510710efeb16)接進 ci.yml verify-static 靜態閘段(--selftest,第 0 格 = 真實 repo 完整判定);--selftest 18 格全過(修正輪加到 23 格,見下一筆):新閘沒登記 / 登記的 ci job 被刪 / 族引到不存在的組成 / notDefense 族寫了組成 / 防線族沒寫組成 / 空族 / 登記到不存在的族 / 新種類沒接讀數 / job 分鐘數 NaN / 出貨 hook 一列都讀不到 各自紅並指名;配對 meta-test scripts/tests/gates/static/test-defense-inventory-invariant.mjs 結束碼 0;--table 印全表(每種讀數涵蓋、每族、每一道)、--json 印整份計算。讀數現算不進版控(同 consumer-uiux-coverage 的理由:每個合回點寫 ledger 就變)。",
         "2026-12-20 checks1 修正輪(規格核對必修 2 條;提交 1326f4f6c 合整合分支 e355d12f8、77589c1e6 修正):A ci.yml 靜態閘段在 defense-inventory-invariant --selftest 後面加一行跑配對 meta-test(同 test-audit-hook-test-coverage 接法)—— 沒這一行 gate-reachability-invariant 紅「scripts/test-defense-inventory-invariant.mjs 只在夜間跑(harness),清單沒有」、加上後 npm run test:gate-reachability 結束碼 0(兩面都跑過);B registry hook: 53 列裡,寫入前 hook 29 支(記到擋下 3 支、沒觀察到 26 支);另 24 支不是寫入前 hook(寫入後 16、結束前 4、送出訊息時 3、開場 1),帳本 preToolStops 看不到它們(agent-token-readback.mjs:304、:343)。這些 hook 三個讀數的理由原本寫「沒有花費紀錄 / 沒有真擋的帳 / 沒有這一種的帳」不實,改成照合回點帳本 preToolStops 實況寫(新純函式 preToolStopsOf:只算這一版、逐筆相加、沒去重;帳本鍵不帶 .sh 對到 registry 的 hook:<名>.sh):這一版有 3 支被記到(check_bash_command_shape 擋下 5 次、check_substantive_edit_approval_preflight 3 次、check_audit_sample_escape 2 次),其餘 50 支程式都寫「沒觀察到擋下 ≠ 量到 0」(其中不是寫入前 hook 的 24 支這樣寫不對,記追蹤 BL-795),讀成讀數的讀者由 readers 包接(BL-501);其他種類拿掉「rule-placement.md 目前只記 CI job 與結束前檢查」這句不實的括號。--selftest 23 格全過;把 B 改回原句 → 3 格紅、還原後全綠",
-        "2026-12-20 checks1 沒做(第二段,仍掛本項):同族真的併成一道、放錯階段的搬、零真擋又有花費的退場;初次歸族與組成是 AI 推導(表 _meta.basis),要逐族判。plan-goals 第 5 點「把 eng32c 列格式抽成共用核心」本包沒做:只 import consumer-uiux-coverage.mjs 既有的 ciJobMinutes / 常數,沒改它(派工的包總表 checks1 列沒列這個檔,範圍取最窄)。"
+        "2026-12-20 checks1 沒做(第二段,仍掛本項):同族真的併成一道、放錯階段的搬、零真擋又有花費的退場;初次歸族與組成是 AI 推導(表 _meta.basis),要逐族判。plan-goals 第 5 點「把 eng32c 列格式抽成共用核心」本包沒做:只 import consumer-uiux-coverage.mjs 既有的 ciJobMinutes / 常數,沒改它(派工的包總表 checks1 列沒列這個檔,範圍取最窄)。",
+        "2026-12-20 0.1.0-beta.168 ci5 包(b38c8b7c0、29d4ace22):整合分支 CI(head e355d12f8)Governance control plane 裡 code-quality-audit --scope=all --check 的 P0 file-size 2 筆 —— link-input.tsx 803(row 包 BL-755)與 dropdown-menu.tsx 824(tb2 包 BL-006)—— 照 c8b67f595 前例不改行為併行,各縮回 800 / 796;本機 code-quality-audit --check P0 2 → 0。閘不放寬、凍結名單不動。本項狀態不變"
       ],
       "quoteCoverage": [
         {
@@ -32296,19 +32298,20 @@
     },
     {
       "id": "BL-754",
-      "title": "行尾純文字(時間、人數、狀態這類)字級改成跟這一列的說明同一級(user 2026-12-19 定案)+ MenuItem tag 純文字沒套弱化色 + 靠上的表使用端自組大頭像第一次實量",
+      "title": "行尾純文字(時間、人數、狀態這類)字級改成跟這一列的說明同一級(user 2026-12-19 定案)+ MenuItem tag 純文字沒套弱化色 + 靠上的表使用端自組大頭像第一次實量(I57 那一段 ci5 撤回)",
       "kind": "consumer-report",
       "rootCause": "row-suffix-plain-text-scale-follows-row-label-not-description",
       "status": "done",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19 對 exact 一句回「可以，這是預設值，消費者可以再客製化對吧？」;R2 是 ①:下游看得到的弱化色漏套)",
-      "suggestion": "R1:row-suffix.spec.md:95 改成 user 核准的那一句 —— 行尾純文字字級 = 這一列說明的字級(快速找的列 12、閱讀的列 14、大尺寸的列 14,沒有說明的列也照這張表),子選單列尾的目前的值(主題 › 深色)照舊跟名字一樣大;ItemContent / MenuItem tag 純文字那層換字級,字級掛在包純文字那層、不掛盒子,消費者傳入的元素自帶字級要蓋得過(兩面驗)。R2:MenuItem tag 純文字套弱化色(menu-item.tsx:432-441 違 row-suffix.spec.md:95;只套純文字、不套圖示)。I57:加夾具「靠上的表使用端自組大頭像」(DataTableCellContent children 放 ItemAvatar mode=\"block\" + ItemContent,同 data-table.tsx:872-877),兩面量名字第一行中線 = 別格第一行、頭像中心 = 兩行整塊中心(量行盒,不量字形範圍 —— 字形範圍固定差 0.7px,見 consumer-2026-12-20-title-wrap-1px-triage.json T2)、列高不被撐高。驗 row-suffix-first-line-invariant 與 200% 放大。定案後回 workspace TT 編號與版本;位置照 row-suffix.spec.md:63 / :64:只部分列有的(「外部」)放名字後面(BL-370),每列都有且要上下比較的(「9 人」)放行尾",
+      "suggestion": "R1:row-suffix.spec.md:95 改成 user 核准的那一句 —— 行尾純文字字級 = 這一列說明的字級(快速找的列 12、閱讀的列 14、大尺寸的列 14,沒有說明的列也照這張表),子選單列尾的目前的值(主題 › 深色)照舊跟名字一樣大;ItemContent / MenuItem tag 純文字那層換字級,字級掛在包純文字那層、不掛盒子,消費者傳入的元素自帶字級要蓋得過(兩面驗)。R2:MenuItem tag 純文字套弱化色(menu-item.tsx:432-441 違 row-suffix.spec.md:95;只套純文字、不套圖示)。I57:加夾具「靠上的表使用端自組大頭像」(DataTableCellContent children 放 ItemAvatar mode=\"block\" + ItemContent,同 data-table.tsx:872-877),兩面量名字第一行中線 = 別格第一行、頭像中心 = 兩行整塊中心(量行盒,不量字形範圍 —— 字形範圍固定差 0.7px,見 consumer-2026-12-20-title-wrap-1px-triage.json T2)、列高不被撐高。I57 這一段已撤回(0.1.0-beta.168 ci5 包),理由見 evidence。驗 row-suffix-first-line-invariant 與 200% 放大。定案後回 workspace TT 編號與版本;位置照 row-suffix.spec.md:63 / :64:只部分列有的(「外部」)放名字後面(BL-370),每列都有且要上下比較的(「9 人」)放行尾",
       "evidence": [
         "分流紀錄 tmp/wip-2026-11-25-backup/notes/b168/consumer-2026-12-20-row-suffix-triage.json(R1 推甲、R2 bug;decision 欄記 user 原話與核准句)",
         "2026-12-19 協調者查 fe86e1c2 2026-12-04 原文:AI 說的是「使用端兩個方向都能改，技術上都做得到」(04:39:56Z,依 item-anatomy.spec.md:645-649),沒答應做換頭像大小的設定;使用端用根匯出的 ItemAvatar / ItemContent 自組,不加新參數(consumer-feedback-triage 通用性一關)",
         "found-by/consumer",
         "2026-12-20 0.1.0-beta.168 包 row(7d4008ea3):R1 行尾純文字字級 = 這一列說明的字級,字級表只住 item-anatomy.tsx descriptionTextClass(說明那一行共用),掛在格子裡裝字的那一層 display:contents(LINE_END_TEXT_ATTR),列高與對中線不變;MenuItem 的 lineEndText 同一份(純文字字串 / 數字另套弱化色 = R2,元素照它自己);子選單列尾的目前的值不變。規格 row-suffix.spec.md「怎麼寫」那一條與世界級對照「行尾字級」、item-anatomy.spec.md「兩種閱讀模式」指標、menu-item.spec.md「後綴的位置與對齊」同步。閘:row-suffix-first-line-invariant 加字級一段(measureLineEndFont / judgeLineEndFont,對照組 t / u / v 與判定表 w)、item-anatomy.stories.tsx MenuItemRowEndProbe(test-only)第三個 MenuFrame;I57 (d) 靠上的表使用端自組大頭像(夾具 f_selfavatar,sm / md / lg × 頭像下移 1px / 字塊下移 1px / 頭像槽撐到 60px 三個對照組)。瀏覽器量測沒在本機跑,交 CI(verify-browser-* 與 DataTable pixel invariants)",
-        "2026-12-20 0.1.0-beta.168 包 row 核對必修(6e80c3cba):① DropdownMenuItem 同時傳字串 tag 與 badge 時合成 <>{tag}{badge}</>,MenuItem lineEndText 修前整段當元素、tag 沒弱化;改成逐一判合成的 fragment(字串 / 數字那一段一樣弱化、元素照它自己)。dropdown-menu.stories.tsx BadgeOnAvatarRowsOpen(test-only)加團隊列(tag 9 人 + 未讀 Badge),row-suffix-first-line-invariant 字級段逐層量(每格每一層)、加合成行尾樣本下限,判定表 w 多 tag + badge 修前紅 / 修後綠兩列(本機 --selftest 實跑過),對照組 x(拿掉合成行尾那一層的弱化色 → 紅)要瀏覽器,交 CI。② 規格要的 200% 放大:同一支閘加 200% 放大段(頁面寬 640 = 1280 寬的 200% 版面),量行尾不溢出列框、不壓名字、對第一行中線;判定表 zt 四列是純函式、本機 --selftest 實跑過(兩面);對照組 y(行尾推出列框)/ z(行尾下移 4px)與全 story 實量要瀏覽器,本機沒量到,交 CI"
+        "2026-12-20 0.1.0-beta.168 包 row 核對必修(6e80c3cba):① DropdownMenuItem 同時傳字串 tag 與 badge 時合成 <>{tag}{badge}</>,MenuItem lineEndText 修前整段當元素、tag 沒弱化;改成逐一判合成的 fragment(字串 / 數字那一段一樣弱化、元素照它自己)。dropdown-menu.stories.tsx BadgeOnAvatarRowsOpen(test-only)加團隊列(tag 9 人 + 未讀 Badge),row-suffix-first-line-invariant 字級段逐層量(每格每一層)、加合成行尾樣本下限,判定表 w 多 tag + badge 修前紅 / 修後綠兩列(本機 --selftest 實跑過),對照組 x(拿掉合成行尾那一層的弱化色 → 紅)要瀏覽器,交 CI。② 規格要的 200% 放大:同一支閘加 200% 放大段(頁面寬 640 = 1280 寬的 200% 版面),量行尾不溢出列框、不壓名字、對第一行中線;判定表 zt 四列是純函式、本機 --selftest 實跑過(兩面);對照組 y(行尾推出列框)/ z(行尾下移 4px)與全 story 實量要瀏覽器,本機沒量到,交 CI",
+        "2026-12-20 0.1.0-beta.168 ci5 包(8f81478b7):撤回 evidence[1] 後半與覆蓋表第 7 列原本的說法「使用端用根匯出的 ItemAvatar / ItemContent 自組,不加新參數」—— 那是 AI 推導,與 user 2026-12-04 採納的 data-table.spec.md「十一之一」(頭像 + 兩行字用 avatar + description,頭像大小跟整張表的對齊;靠上的表用小頭像)相反,也踩 reading-context-invariant S5(DataTableCellContent 裡不准用 ItemContent)。協調者判定維持 user 採納的規格。拿掉夾具 f_selfavatar 與 data-table-invariants I57 (d)(reading-context S5 與 DataTable pixel gates 兩紅是同一個根因);「沒有答應做設定」那一半不變。同一個說法曾由協調者經 SendMessage 回給 workspace TT(repo 外的管道),本包沒有送任何東西,要更正的內容寫在 ci5 交件報告"
       ],
       "source": [
         {
@@ -32465,18 +32468,22 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/gates/browser/data-table-invariants.mjs:2617",
-              "anchor": "不加新參數"
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:348",
+              "anchor": "頭像 + 兩行字(名字 + email)用 `avatar`(`AvatarData`)+ `description`,頭像大小跟整張表的對齊"
             },
             {
-              "at": "packages/design-system/src/components/DataTable/_first-line-fixture.tsx:289",
-              "anchor": "<ItemAvatar mode=\"block\""
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:642",
+              "anchor": "置中用大頭像(快速找那一列)、靠上用小頭像,不看有沒有說明"
+            },
+            {
+              "at": "scripts/gates/browser/reading-context-invariant.mjs:209",
+              "anchor": "不在格裡另放 item-anatomy 的 ItemContent"
             }
           ],
-          "reason": "「有沒有答應做config讓消費者可以換成大頭像」:沒有答應做設定(BL-754 evidence[1]:2026-12-04 的原文是說使用端兩個方向都能改、技術上都做得到);使用端用根匯出的 ItemAvatar mode=block + ItemContent 在 DataTableCellContent 裡自組,不加新參數;這一版第一次實量這種寫法(I57 (d),sm / md / lg × 三個對照組,瀏覽器,交 CI)",
+          "reason": "「有沒有答應做config讓消費者可以換成大頭像」:沒有答應做設定(evidence[1])。表格格子裡的頭像大小照 user 2026-12-04 採納的 data-table.spec.md「十一之一」跟整張表的對齊走 —— 置中的表用大頭像、靠上的表用小頭像(item-anatomy.spec.md「Avatar 尺寸選擇」同一句),使用端不另外換成大頭像;格子裡另放 ItemContent 由 reading-context-invariant S5 擋。0.1.0-beta.168 row 包這一列原本寫的「使用端用根匯出的 ItemAvatar mode=block + ItemContent 在 DataTableCellContent 裡自組」是 AI 推導、與該規格相反,ci5 包(8f81478b7)撤回,並拿掉夾具 f_selfavatar 與 data-table-invariants I57 (d)",
           "review": {
             "verdict": "做到",
-            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-754 第 7 列判「做到」;修正再驗者(work-process「每一包」第 4 點;沒參與 row 實作,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-b-review.md「一、要協調者寫回的 13 列 review」BL-754 第 7 列只換行號(data-table-invariants.mjs:2617,修前 :2615)"
+            "by": "ci5 規格核對者(work-process「每一包」第 2 點;Claude Opus 5.5 子代理,協調者 9ad80e37 派工;沒參與 ci5 實作;2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/ci5/ci5-review.md「一、BL-754 第 7 列逐句判定」判「做到」——新 reason 六段逐段屬實;landed 三個錨點(data-table.spec.md:348 / item-anatomy.spec.md:642 / reading-context-invariant.mjs:209)在 8f81478b7 逐字找得到"
           }
         }
       ]
@@ -32960,7 +32967,8 @@
         "none": "本機檢查的假紅,不屬目標缺口表任一組成"
       },
       "evidence": [
-        "2026-12-20 fable-scope 包:node scripts/lib/implements-trace.mjs --check-files 帶 governance/backlog/items.json → exit 1,紅在 :13161 一句舊證據裡的 @implements 字樣;那一行在 4b5b1e7c6 逐字相同(md5 同),起點就紅;扣掉 items.json 其餘改到的檔 exit 0。規格核對者同判:CI 不掃 items.json"
+        "2026-12-20 fable-scope 包:node scripts/lib/implements-trace.mjs --check-files 帶 governance/backlog/items.json → exit 1,紅在 :13161 一句舊證據裡的 @implements 字樣;那一行在 4b5b1e7c6 逐字相同(md5 同),起點就紅;扣掉 items.json 其餘改到的檔 exit 0。規格核對者同判:CI 不掃 items.json",
+        "2026-12-20 合回點 mp-ci5(整合分支 6c8cf94e6):node scripts/lib/implements-trace.mjs --check-files=governance/backlog/items.json → exit 1,紅在 :13409 一句證據裡的 @implements 字樣(「@implements 指的 的檔 不是 canonical 檔」);同一件 mp-nv1 合回者也記過(HANDOFF-168.md「mp-nv1 完成」轉給協調者第 ⑤ 條),併進本項、不另開"
       ],
       "oldIds": [],
       "verifiedAt": "2f991b841"
@@ -33889,10 +33897,11 @@
         "component": "quality-regress"
       },
       "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在 CI 不紅、不是 user 看得到的錯、user 沒要求;0.1.0-beta.168 CI 修補第一輪量體積時新冒出的發現,協調者 2026-12-20 分診只記錄)",
-      "title": "Combobox 打包離 size-limit 上限只剩 207 B(packages/design-system/bundle-budget.json「Combobox(input + listbox + filter)」那一條),下一個改到 Combobox 或它依賴的元件的包很可能讓 check:bundle-size 紅",
+      "title": "Combobox 體積：0.1.0-beta.168 依前例把上限放寬到 115.5 kB(現值 104,952 B),先量各段、能拿掉的先拿再談上限",
       "suggestion": "先量 Combobox 打包(packages/design-system/dist/components/Combobox/combobox.js)裡各段的大小,找有沒有可以拿掉或延後載入的(例:只有部分模式用到的程式);拿不掉才照既有放寬做法調上限並寫理由(前例:同一版 FileViewer 預算 126.8 → 139.5,d4217aa6a)。不要等到某一包碰到才在那一包裡臨時放寬",
       "evidence": [
-        "2026-12-20 CI 修補第一輪(0.1.0-beta.168)回報:Combobox 離 size-limit 上限只剩 207 B(FileViewer 同一輪已超過、照前例放寬到 139.5);協調者記追蹤、排 169"
+        "2026-12-20 CI 修補第一輪(0.1.0-beta.168)回報:Combobox 離 size-limit 上限只剩 207 B(FileViewer 同一輪已超過、照前例放寬到 139.5);協調者記追蹤、排 169",
+        "2026-12-20 0.1.0-beta.168 ci5 包(b38c8b7c0):整合分支 CI(head e355d12f8)Combobox 104,952 B 超過上限 104.9 kB 52 B —— 正是本項預測的情況(row 包 +216 B、tb2 包 +43 B)。b38c8b7c0 依 b8a855391 前例(FileViewer 126.8 → 139.5,同一種算法:現值 × 1.1、無條件進位到 0.1 kB)把上限放寬到 115.5 kB,原標題的「只剩 207 B」已不成立(餘量約 10.5 kB),標題改寫成現況。本項建議的「先量各段、能拿掉的先拿再談上限」這一版沒做,維持 open、排 0.1.0-beta.169(協調者 2026-12-20 判定)"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -33989,6 +33998,82 @@
       "evidence": [
         "2026-12-20 合回點 mp-nv1(整合分支 stage7/mp56,takeover 合併 cc3695189 之後):在整合副本根目錄跑 git apply --3way tmp/wip-2026-11-25-backup/notes/b168/takeover/takeover-three-files.diff(只改 governance/backlog/README.md、failure-class-registry.json、propose-options SKILL.md、scripts/generators/backlog.mjs),寫入前 hook check_substantive_edit_approval_preflight 回 BLOCKER:目標 apps/__bulk_target__.tsx、domain=unknown、reason=UNKNOWN_POTENTIAL_UI_UX_DECISION;照規定停下,協調者選這一版不套三檔",
         "2026-12-20 合回點 mp-nv1 推送前檢查(整合分支 stage7/mp56,HEAD 54ceb0b24):一則 Bash 呼叫裡只有唯讀檢查(governance:check、schedule-deferral、release-notes-coverage、gate-reachability、backlog --check、owner-claims、test:reciprocal-pointers、audit-spec-deadlinks --check、exemption-expiry、defense-inventory --selftest、implements-trace --check-files、git grep 找衝突標記),輸出全導到 scratchpad,用一個 shell 函式包 \"$@\" 逐支呼叫,git grep 帶 `-- .` 路徑;寫入前 hook 回同樣的 BLOCKER(目標 apps/__bulk_target__.tsx、domain=unknown、reason=UNKNOWN_POTENTIAL_UI_UX_DECISION),指令沒執行。照協調者指示改成一支一行、不包函式、git grep 不帶 `.` 後,同一批檢查逐一跑都沒被擋、全部 exit 0(衝突標記 grep exit 1 = 沒找到)。哪一段觸發沒有拆開驗證;approval-evidence.mjs 整批寫入那一段的註解記過同類誤擋(2026-12-15 tokens 包唯讀 grep 帶 `.`,判成寫 apps/__bulk_target__.tsx)"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-797",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "unreleased-novisiblechange-no-correction-path",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在 CI 不紅、不是 user 看得到的錯、user 沒要求;0.1.0-beta.168 ci5 包規格核對時記下,這一版那一句由合回點直接改)",
+      "title": "變更帳本還沒發布那一節的 noVisibleChange 條目,包的草稿沒有任何更正途徑(沒有 id 不能取代、dsChangesRemove 不收)",
+      "suggestion": "讓草稿能更正或拿掉還沒發布那一節的 noVisibleChange:例如給 noVisibleChange 條目加 id(scripts/generators/ledger.mjs),merge-point.mjs 的取代與 dsChangesRemove(scripts/schemas/shared-drafts.schema.json 的 section enum)一起收;改完用 0.1.0-beta.168 那一句(多 f_selfavatar、t_titlewrap 兩欄)當對照組",
+      "evidence": [
+        "2026-12-20 0.1.0-beta.168 ci5 包(8f81478b7)拿掉夾具 f_selfavatar 後,packages/design-system/ds-changes.json 0.1.0-beta.168 noVisibleChange 那一句仍寫「_first-line-fixture.tsx 是表格閘的量測夾具(多 f_selfavatar、t_titlewrap 兩欄)」;草稿改不到:取代只認 id(merge-point.mjs:656),noVisibleChange 沒有 id,dsChangesRemove 的 section 只收 changes / added / updated(shared-drafts.schema.json:60)。ci5 規格核對報告 tmp/wip-2026-11-25-backup/notes/b168/ci5/ci5-review.md 記追蹤"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-798",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "sibling-checkout-defers-ds-anchor-preflight",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "self-improve",
+        "component": "self-defense"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:CI 不紅、不是 user 看得到的錯、user 沒要求;0.1.0-beta.168 ci5 包實作時讀到,協調者 2026-12-20 分診只記錄)",
+      "title": "子代理在副本裡寫檔時,check_ds_anchor_preflight 回 SIBLING_CHECKOUT_CONVERSATION_EVIDENCE_NOT_CARRIED、整支不執行,那一次寫入等於沒做 DS 規格錨點檢查;只在通知裡講一次,沒有任何地方補判",
+      "suggestion": "scripts/run-provider-hook.mjs 副本寫檔延後那一段(siblingDeferredHooks)把讀對話紀錄的 hook 整支拿掉;check_ds_anchor_preflight.sh 的判定裡,不靠對話紀錄就能判的部分(改到哪個元件、有沒有對應的 *.spec.md)拆出來在副本照跑,只延後要讀授權證據的那一段;或在合回點 / 規格核對對副本那一包改到的檔補跑同一支判定。兩面驗:副本裡改 DS 元件沒查規格錨點 → 紅;查了 → 綠",
+      "evidence": [
+        "2026-12-20 0.1.0-beta.168 ci5 包實作時,寫入前 hook 回 check_ds_anchor_preflight.sh:SIBLING_CHECKOUT_CONVERSATION_EVIDENCE_NOT_CARRIED(scripts/run-provider-hook.mjs:2422 寫這個代號;:2399 把讀對話紀錄的 hook 從副本寫檔的那一批拿掉),那一次 DS 規格錨點檢查沒跑;協調者 2026-12-20 判記追蹤(HANDOFF-168.md「ci5 第二輪」記追蹤那一行)"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-799",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "dead-export-count-local-vs-ci-mismatch",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "self-improve",
+        "component": "self-defense"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:CI 不紅、不是 user 看得到的錯、user 沒要求;0.1.0-beta.168 ci5 包實作時讀到,協調者 2026-12-20 分診只記錄)",
+      "title": "code-quality-audit 的 dead-export 本機與 CI 數出來的筆數不一致(CI 145 筆、本機 4 筆),本機跑出來的數不能拿來預測 CI;量法哪裡不同還沒查",
+      "suggestion": "先在同一個 commit 本機與 CI 各印 dead-export 的清單逐筆比,找出差在哪(讀的檔集合、tsconfig、建置產物有沒有、git ls-files 與工作樹);照實查出的那一處改成兩邊同一套量法,並加一格對照組:同一個 commit 本機與 CI 的筆數相等",
+      "evidence": [
+        "2026-12-20 0.1.0-beta.168 ci5 包實作時:scripts/gates/static/code-quality-audit.mjs 的 dead-export 在 CI 數 145 筆、本機數 4 筆;協調者 2026-12-20 判記追蹤(HANDOFF-168.md「ci5 第二輪」記追蹤那一行)。這一版的 P0 不受影響(ci5 核對者 8f81478b7 本機 --scope=all --check P0 0)"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-800",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "calendar-bundle-budget-headroom-near-zero",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在 CI 不紅、不是 user 看得到的錯、user 沒要求;0.1.0-beta.168 ci5 包實作時讀到,協調者 2026-12-20 分診只記錄)",
+      "title": "Calendar 打包已用到 size-limit 上限的 98.5%(packages/design-system/bundle-budget.json「Calendar(date grid + a11y)」那一條),下一個改到 Calendar 或它依賴的元件的包很可能讓 check:bundle-size 紅",
+      "suggestion": "跟 BL-791(Combobox)同一種做法、可以一起做:先量 Calendar 打包(packages/design-system/dist/components/Calendar/calendar.js)裡各段的大小,找能拿掉或延後載入的;拿不掉才照既有放寬做法(現值 × 1.1)調上限並寫理由,不要等到某一包碰到才臨時放寬",
+      "evidence": [
+        "2026-12-20 0.1.0-beta.168 ci5 包實作時量 size-limit:Calendar 已用到上限的 98.5%;協調者 2026-12-20 判記追蹤(HANDOFF-168.md「ci5 第二輪」記追蹤那一行)"
       ],
       "verifiedAt": "2f991b841"
     }
@@ -35627,6 +35712,45 @@
       "at": "2026-12-20T09:36:52.953Z",
       "quote": "表格好了嗎",
       "reason": "問進度:表格做好了沒;協調者 09:37 答還沒全部好(表格捲動效能已合進整合分支、15 格 11 格達標;row 包還在做、CI 還沒綠、perf2 排在畫面類之後);不新增要求",
+      "goal": false
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-20T12:43:46.911Z",
+      "quote": "他還沒做完，慢慢等他",
+      "reason": "指示等 Codex 把範例整理完(BL-789)交件、不催:協調者 12:44 答不催,交件後再合,其餘工作照常;BL-789 的範圍不變,不新增要求",
+      "goal": false
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-20T12:47:52.762Z",
+      "quote": "但他說他實際上有找到一些問題不確定真的假的",
+      "reason": "問句:Codex 回報的範例問題是真是假;協調者 12:49 讀原始碼答 TimePicker 真、Pagination 與 DataTable「容器高度」很可能真、ProgressBar 沒查到,都是範例怎麼展示的問題,照 BL-789 由 Codex 修、合回後逐項核對;不新增要求",
+      "goal": false
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-20T12:55:25.295Z",
+      "quote": "剩下16%應該綽綽有餘吧",
+      "reason": "問句:剩下的額度夠不夠;協調者 12:55 答夠用但不到綽綽有餘(本週已用 84%、剩 16%,估還要 5–9%,AI 推估),41 項重新分診後、派工前再讀一次額度;不新增要求",
+      "goal": {
+        "notTaken": "G1 已收(不浪費token且最有效率)"
+      }
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-20T12:56:24.740Z",
+      "quote": "所以168該做的都綽綽有餘吧",
+      "reason": "問句:這一版該做的額度夠不夠;協調者 12:56 答有條件夠用(該做的範圍要等排程根因修好、41 項重新分診後才確定,推估 5–9%),12-22 換帳號接手是後備;不新增要求",
+      "goal": {
+        "notTaken": "G1 已收(不浪費token且最有效率)"
+      }
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-20T13:01:05.466Z",
+      "quote": "跟畫面相關的部分還會有變動嗎",
+      "reason": "問句:跟畫面相關的部分還會不會變動;協調者 13:01 答先查待辦正本裡排在這一版、還沒結、會改到畫面的項再回答;不新增要求",
       "goal": false
     }
   ]

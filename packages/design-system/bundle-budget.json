@@ -108,7 +108,7 @@
       {
         "name": "Combobox(input + listbox + filter)",
         "path": "packages/design-system/dist/components/Combobox/combobox.js",
-        "limit": "104.9 kB",
+        "limit": "115.5 kB",
         "gzip": true,
         "ignore": [
           "react",

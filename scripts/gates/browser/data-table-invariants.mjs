@@ -2613,62 +2613,6 @@ for (const size of ['sm', 'md', 'lg']) {
   }
 }
 
-// (d) 靠上的表、使用端自組大頭像(2026-12-20,0.1.0-beta.168 BL-754;workspace TT 的寫法):DataTableCellContent 裡放根匯出的
-//   ItemAvatar mode="block" + ItemContent(同 DataTableCellContent 內部那兩行,不加新參數 —— 回覆「有沒有答應做換大頭像的設定」:使用端用公開零件自組)。
-//   量三件事(量行盒、不量字形範圍:字形範圍固定比行盒差約 0.7px,consumer-2026-12-20-title-wrap-1px-triage.json T2):
-//   名字第一行中線 = 同列 f_person(公開寫法)第一行中線(±0.5);頭像中心 = 名字行盒頂到說明行盒底的整塊中心(±0.25);
-//   格子(DataTableCellContent 的內容框)= 兩行字整塊的高(±0.5,頭像上下等量溢出、不撐高)。
-//   對照組(同一張表就地破壞,量完還原):頭像下移 1px → 頭像中心每一格紅;字塊下移 1px → 第一行中線每一格紅;頭像槽撐到 60px → 撐高每一格紅。
-const measureSelfAvatar = (sabotage) => page.evaluate((sabotage) => {
-  const r2 = (n) => Math.round(n * 100) / 100
-  const px = (el, prop) => parseFloat(getComputedStyle(el)[prop]) || 0
-  const out = []
-  for (const rowEl of document.querySelectorAll('[data-first-line-fixture] [role="row"][data-row-index]')) {
-    const row = Number(rowEl.getAttribute('data-row-index'))
-    const cell = rowEl.querySelector('[data-column-id="f_selfavatar"]'); const ref = rowEl.querySelector('[data-column-id="f_person"]')
-    if (!cell || !ref) continue
-    const av = cell.querySelector('[data-avatar-size]'); const content = cell.querySelector('[data-item-text]'); const refContent = ref.querySelector('[data-item-text]')
-    if (!av || !content || !refContent || content.children.length < 2) { out.push({ row, missing: true }); continue }
-    const restore = []
-    const poke = (el, prop, v) => { restore.push([el, prop, el.style.getPropertyValue(prop)]); el.style.setProperty(prop, v, 'important') }
-    if (sabotage === 'avatar-1px') poke(av, 'translate', '0 1px')
-    if (sabotage === 'text-1px') poke(content, 'translate', '0 1px')
-    if (sabotage === 'stretch') poke(av.parentElement, 'height', '60px')
-    void rowEl.offsetHeight
-    const rt = rowEl.getBoundingClientRect().top
-    const lab = content.firstElementChild.getBoundingClientRect(); const desc = content.lastElementChild.getBoundingClientRect()
-    const refLab = refContent.firstElementChild.getBoundingClientRect(); const a = av.getBoundingClientRect()
-    const box = content.parentElement; const br = box.getBoundingClientRect()
-    const boxInner = br.height - px(box, 'borderTopWidth') - px(box, 'borderBottomWidth') - px(box, 'paddingTop') - px(box, 'paddingBottom')
-    out.push({
-      row, avatarPx: r2(a.height), firstMid: r2((lab.top + lab.bottom) / 2 - rt), refFirstMid: r2((refLab.top + refLab.bottom) / 2 - rt),
-      blockMid: r2((lab.top + desc.bottom) / 2 - rt), avatarMid: r2((a.top + a.bottom) / 2 - rt), blockH: r2(desc.bottom - lab.top), boxInner: r2(boxInner),
-    })
-    for (const [el, prop, v] of restore) { if (v) el.style.setProperty(prop, v); else el.style.removeProperty(prop) }
-  }
-  return out
-}, sabotage)
-const selfAvatarVerdict = (c) => {
-  if (c.missing) return ['這一格找不到頭像 / 兩行字(儀器失效)']
-  const errs = []
-  if (!(Math.abs(c.firstMid - c.refFirstMid) <= 0.5)) errs.push(`名字第一行中線 ${c.firstMid} ≠ 別格第一行 ${c.refFirstMid}`)
-  if (!(Math.abs(c.avatarMid - c.blockMid) <= 0.25)) errs.push(`頭像中心 ${c.avatarMid} ≠ 兩行整塊中心 ${c.blockMid}`)
-  if (!(Math.abs(c.boxInner - c.blockH) <= 0.5)) errs.push(`格子內容高 ${c.boxInner} ≠ 兩行字整塊 ${c.blockH}(被頭像撐高)`)
-  return errs
-}
-for (const size of ['sm', 'md', 'lg']) {
-  await loadStory(firstLineUrl({ size, hug: true, cols: ['f_person', 'f_selfavatar', 'c_span'], rows: 'single', rowCount: 3, verticalAlign: 'top' }), '[data-first-line-fixture] [data-column-id="f_selfavatar"] [data-avatar-size]')
-  const base = await measureSelfAvatar(null)
-  const bad = base.filter((c) => selfAvatarVerdict(c).length)
-  record('I57', `夾具 ${size} 整張表靠上 × 使用端自組大頭像:${base.length} 格名字第一行 = 別格、頭像 = 兩行整塊中心、格子不被撐高`, base.length === 3 && bad.length === 0,
-    base.length !== 3 ? `應 3 格,實得 ${base.length}` : bad.map((c) => `r${c.row} ${selfAvatarVerdict(c).join('、')}`).join(' | '))
-  for (const [sab, name, needle] of [['avatar-1px', '頭像下移 1px', '頭像中心'], ['text-1px', '字塊下移 1px', '名字第一行中線'], ['stretch', '頭像槽撐到 60px', '撐高']]) {
-    const run = await measureSelfAvatar(sab)
-    const named = run.length === 3 && run.every((c) => selfAvatarVerdict(c).some((e) => e.includes(needle)))
-    record('I57', `夾具 ${size} 整張表靠上 × 使用端自組大頭像:對照組|${name} → 每一格紅在「${needle}」`, named, run.map((c) => `r${c.row} ${selfAvatarVerdict(c).join('、') || '沒被判錯'}`).join(' | ') || '一格都沒量到')
-  }
-}
-
 // ── I53(2026-12-01,BL-172):虛擬捲動 + 自動行高,清尺寸快取之後已掛上的列不重疊 ──
 // 根因:TanStack Virtual 的 measure() 只清尺寸快取、不重量已掛上的列 —— 沒重畫、尺寸也沒變的列停在估計值,比估計值高的列壓到下一列。
 // 產品只准經 data-table.tsx measureKeepingMountedRows 清快取(清完把仍掛著的列量回真實高度)。

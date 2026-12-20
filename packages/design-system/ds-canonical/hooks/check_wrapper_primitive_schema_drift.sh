@@ -59,14 +59,16 @@ NEW_CONTENT=$(echo "$INPUT" | jq -r '
 #   「磁碟檔 + 新片段」對「磁碟檔 + 舊片段」(與 check_canonical_propagation.sh E.1 同一個拼法)。
 #   第一行印 FILE_EXEMPT(檔頭整檔豁免)或 JUDGE;其後每行一個這次新增、沒有逐行豁免的 Check 2 命中。
 #   Check 2 只擋這次新增的命中(寫入前那份檔已有的同一行不算);CI 靜態重播整份判。
+#   hook 輸入走 stdin(here-string),不放環境變數:Linux 單一環境字串上限 128 KiB、macOS 參數加環境合計 1 MiB,
+#   放環境變數時大檔的 Write 整份內容讓 python3 起不來(Argument list too long → exit 70;0.1.0-beta.168 CI hook 重播 6 片全儀器失效)。
 WRAP_CHECK2=1
 case "$FILE_PATH" in
   *.stories.tsx|*/components/SelectMenu/*) WRAP_CHECK2=0 ;;
 esac
-WRAP_SCAN=$(WRAP_INPUT="$INPUT" WRAP_FILE="$FILE_PATH" WRAP_STATIC="${GOVERNANCE_STATIC_REPLAY:-0}" WRAP_CHECK2="$WRAP_CHECK2" python3 -c '
-import json, os, re
+WRAP_SCAN=$(WRAP_FILE="$FILE_PATH" WRAP_STATIC="${GOVERNANCE_STATIC_REPLAY:-0}" WRAP_CHECK2="$WRAP_CHECK2" python3 -c '
+import json, os, re, sys
 from collections import Counter
-event = json.loads(os.environ["WRAP_INPUT"])
+event = json.loads(sys.stdin.read())
 tool = event.get("tool_name") or ""
 ti = event.get("tool_input") or {}
 path = os.environ["WRAP_FILE"]
@@ -165,7 +167,7 @@ for ln, t in hits(after):
     if seen[t] > 0:
         seen[t] -= 1; continue
     print(f"L{ln}: {t[:160]}")
-') || { printf '🚨 GOVERNANCE_INTEGRITY: M30 wrapper scan failed\n' >&2; exit 70; }
+' <<<"$INPUT") || { printf '🚨 GOVERNANCE_INTEGRITY: M30 wrapper scan failed\n' >&2; exit 70; }
 if [ "$(sed -n 1p <<<"$WRAP_SCAN")" = "FILE_EXEMPT" ]; then
   exit 0
 fi
