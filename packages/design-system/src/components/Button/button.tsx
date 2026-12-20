@@ -13,6 +13,7 @@ import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/des
 import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useLinkPlacementCheck } from './link-placement-measure'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 /**
  * `link` 的底、框與字色和互動狀態 —— 連結的三種樣子(button.spec.md「連結的三種樣子」)共用這一組,只寫一次:
@@ -599,7 +600,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // Spec SSOT:button.spec.md「iconOnly 的邊界」(只有一個 icon、正方形,不可與 endIcon 或 badge 並用)。
     // 例外:overlayBadge 跟 iconOnly 並用 canonical(上方 overlayBadge 反向 warn 已 cover;相對指法,免行號漂移)。
     // 沒有 iconOnly 卻「沒有字 + endIcon」的那一型(2026-11-28 退役,下拉箭頭只畫在有字的鈕上)由下一段警告管,不在這裡。
-    if (process.env.NODE_ENV !== 'production' && iconOnly && (EndIcon !== undefined || badge != null)) {
+    if (process.env.NODE_ENV !== 'production' && iconOnly && (EndIcon !== undefined || hasSlotContent(badge))) {
       dsDevWarn(
         'button/icon-only-with-end-icon-or-badge',
         '[DS Button] `iconOnly` 嚴格定義為「只有一個 icon,正方形」,不可與 `endIcon` 或 `badge` 並用。只有圖示、會開選單的鈕 → iconOnly + aria-label,不畫下拉箭頭;若需 icon + 角標 → iconOnly + overlayBadge。SSOT:button.spec.md `iconOnly 的邊界` 節 + `badge.spec.md` Overlay 適用元件 canonical。'
@@ -679,7 +680,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // loading 行為：spinner 永遠在 prefix 位置
     //   有 prefix icon → icon 換成 spinner（同位置，零 layout shift）
     //   無 prefix icon → spinner 加在文字左邊（按鈕略微變寬，可接受）
-    const hasSuffix = badge != null || EndIcon !== undefined
+    const hasSuffix = hasSlotContent(badge) || EndIcon !== undefined
 
     // icon-only 自動 tooltip：從 props 提取 aria-label，同時保留在 DOM
     const { 'aria-label': ariaLabel, ...restProps } = props
@@ -744,7 +745,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             <StartIcon size={iconSize} aria-hidden />
           )
         ) : null}
-        {children != null && <span className={LABEL_SPAN_CLASS} data-button-label="">{children}</span>}
+        {hasSlotContent(children) && <span className={LABEL_SPAN_CLASS} data-button-label="">{children}</span>}
         {hasSuffix && (
           <span className="inline-flex items-center gap-1">
             {badge}

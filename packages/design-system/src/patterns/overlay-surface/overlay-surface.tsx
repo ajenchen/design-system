@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'; import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text' // 同一行:別處以行號引用本檔(見檔尾註)
 // W2 tabsSlot wrapper 契約 SSOT 在 header-canonical(跨家族 W-rule owner);SurfaceHeader 消費同一 const 不 hardcode。
-import { HEADER_TABS_SLOT_WRAPPER_CLASS, HeaderSizeRegion } from '@/design-system/patterns/header-canonical/chrome-header'; import { ButtonDivider } from '@/design-system/components/Button/button-group' // 同一行(見檔尾註)
+import { HEADER_TABS_SLOT_WRAPPER_CLASS, HeaderSizeRegion } from '@/design-system/patterns/header-canonical/chrome-header'; import { ButtonDivider } from '@/design-system/components/Button/button-group'; import { hasSlotContent } from '@/design-system/lib/slot-content' // 同一行(見檔尾註)
 
 /**
  * @internal — DS-internal primitive(2026-05-23 per `packages/design-system/ds-canonical/rules/ui-development.md` Public vs Internal canonical)。
@@ -104,7 +104,7 @@ export const SurfaceHeader = React.forwardRef<
   SurfaceHeaderProps
 >(({ className, tabsSlot, children, actions, dismiss, back, ...props }, ref) => {
   // Column mode(tabsSlot 提供時)— 對應 header-canonical.spec.md W2 + W4
-  if (tabsSlot != null) {
+  if (hasSlotContent(tabsSlot)) {
     return (
       <div
         ref={ref}
@@ -181,19 +181,34 @@ export const SurfaceBody = React.forwardRef<
   // 上下內距由容器自己給(2026-11-17 A102):data-layout-body="hug" = 不擋頁面、高度貼內容(layoutSpace.spec.md 規則 4 第 4 列),
   //   上依第一個東西的邊緣(一般元素 tight、有框的一塊 loose、清單 0,規則 2);底依最後一個東西的邊緣與後面接不接 SurfaceFooter(2026-11-27 起接 footer 的一般元素 = bottom 48),值只住規則 4 表。
   //   實作 tokens/layoutSpace/layoutSpace.css(本檔不寫上下內距的值);consumer 的 !py-* / !pb-0 照樣蓋得過。
+  // 焦點框圖層(2026-12-20,BL-510;focus-canonical.md「框怎麼畫」捲動區列,同 ScrollArea Root 的 ::after):捲動層被聚焦(使用端照
+  //   overlay-surface.spec.md「Focus ownership」在放不下時傳 tabIndex={0})時,外層在捲動層上面疊一層同形同大的 ::after 再畫一次 `focus-ring-inset`。
+  //   框只畫在捲動層自己身上時,捲到上下緣的有定位的內容(勾選框、relative 的列)畫在它上面、框缺一段;捲動層 `isolate` 把內容收成一層,這一層 z 1 恆在它上面。
+  //   外層只畫框:使用端的 ref / className / tabIndex / role / aria-* / data-*、data-slot / data-layout-body 全部留在捲動層(使用端約定不變);
+  //   外層把 flex 鏈接下去(flex-1 min-h-0 + flex-col,M25),不接指標;捲動層自己的框照舊留著(兩者同位置)。
+  //   外層帶 data-surface-body-frame:layoutSpace.css「後面接 footer」認這一層的兄弟(主體不再是 footer 的同層兄弟)。
   <div
-    ref={ref}
-    data-slot="surface-body"
-    data-layout-body="hug"
+    data-surface-body-frame=""
     className={cn(
-      'flex-1 min-h-0 overflow-y-auto',
-      'focus-visible:focus-ring-inset',
-      // 這一層已給兩側 loose → 裡面的 WidthContainer 不再加自己的一層(width-container.spec.md「版面規則」,BL-630;PopoverBody 等包 SurfaceBody 的一併生效)
-      'px-[var(--layout-space-loose)] [--width-container-px:0px]',
-      className,
+      'relative flex min-h-0 flex-1 flex-col',
+      'after:pointer-events-none after:absolute after:inset-0 after:z-[1]',
+      'has-[>[data-slot=surface-body]:focus-visible]:after:focus-ring-inset',
     )}
-    {...props}
-  />
+  >
+    <div
+      ref={ref}
+      data-slot="surface-body"
+      data-layout-body="hug"
+      className={cn(
+        'flex-1 min-h-0 overflow-y-auto isolate',
+        'focus-visible:focus-ring-inset',
+        // 這一層已給兩側 loose → 裡面的 WidthContainer 不再加自己的一層(width-container.spec.md「版面規則」,BL-630;PopoverBody 等包 SurfaceBody 的一併生效)
+        'px-[var(--layout-space-loose)] [--width-container-px:0px]',
+        className,
+      )}
+      {...props}
+    />
+  </div>
 ))
 SurfaceBody.displayName = 'SurfaceBody'
 
@@ -283,16 +298,16 @@ const ACTIONS_GROUP_SLOT = '[&:not(:has(button:not([data-unbounded])))]:line-ble
 // 返回鈕是無框鈕(data-unbounded),由 CHROME_UNBOUNDED_SLOT 縮回標題一行高 → 標題列高度不變(overlay-surface.spec.md「SurfaceHeader」標題前的返回鈕位)。
 // 整列包在標頭區域裡(chrome-header.tsx HeaderSizeRegion;BL-689):沒寫 size 的欄位控件與按鈕 = sm,明寫的優先 —— 分頁那一列(tabsSlot)上面另包一次
 function surfaceHeaderRow(children: React.ReactNode, actions: React.ReactNode, dismiss: React.ReactNode, back?: React.ReactNode) {
-  if (actions == null && dismiss == null && back == null) return <HeaderSizeRegion>{children}</HeaderSizeRegion>
+  if (!hasSlotContent(actions) && !hasSlotContent(dismiss) && !hasSlotContent(back)) return <HeaderSizeRegion>{children}</HeaderSizeRegion>
   return (
     <HeaderSizeRegion>
-      {back != null && <div data-slot="surface-header-back" className="flex shrink-0 self-start">{back}</div>}
+      {hasSlotContent(back) && <div data-slot="surface-header-back" className="flex shrink-0 self-start">{back}</div>}
       <div className="flex-1 min-w-0 mr-[var(--surface-title-bleed,0px)]">{children}</div>{/* 尾端讓位:見檔尾 EDITABLE_TITLE_HEADER_SLOT(預設 0,畫面不變) */}
-      {actions != null ? (
+      {hasSlotContent(actions) ? (
         // @layout-space-magic-ok: gap-2 = packages/design-system/src/patterns/action-bar/action-bar.spec.md:296「自身兩端各 4px 於 `gap-2` 容器」(分隔線兩側 12px 對稱)
         <div data-slot="surface-header-actions" className={cn('flex items-center gap-2 shrink-0 self-start', ACTIONS_GROUP_SLOT)}>
           {actions}
-          {dismiss != null && <ButtonDivider />}
+          {hasSlotContent(dismiss) && <ButtonDivider />}
           {dismiss}
         </div>
       ) : dismiss}

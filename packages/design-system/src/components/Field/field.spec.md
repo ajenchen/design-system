@@ -162,6 +162,7 @@ Horizontal 模式下 label 的欄寬由 `labelWidth` prop 控制(數字 = px;也
 - label ≤ field-height → 第一行中線對齊 control 中線(視覺置中)
 - label > field-height → 齊頂對齊 control top
 - 實作:`min-h-field-{size} flex flex-col justify-center`(內容 < min-h → justify-center 置中;內容 > min-h → 容器被撐大,top 對齊)
+- `{size}` 是 **Field 的尺寸**(Field 寫的 → 同組偏好 → 控件型別的偏好 → 所在區域 → md;`field.tsx` 解析順序),不是控件上單獨寫的 `size`:控件寫的尺寸跟 Field 不同時,標籤列照 Field、中線會差(例:區域給 sm、只在 Input 寫 md → 差 2px)—— 要標籤列與控件同一個尺寸,寫在 Field 上(`../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」;2026-12-20 BL-684)
 
 **B. Block control**(RadioGroup/CheckboxGroup)— 多行群組無整體中線,錨點 = 第一個 item 第一行中線在 `field-height/2`(SelectionItem `py = calc((field-height - 1lh)/2)` 維持)。
 - label 第一行永遠對齊第一個 item 第一行

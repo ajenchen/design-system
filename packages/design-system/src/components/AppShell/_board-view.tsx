@@ -242,7 +242,9 @@ export function BoardView({
             variant="text"
             size="xs"
             startIcon={Plus}
-            className="w-full shrink-0"
+            // 撐滿欄寬用寬度參數(button.spec.md「橫排裡不被擠」:fill = `w-full`);shrink-0 = 欄內卡片多到要捲時這顆不被壓扁(fill 不帶 shrink-0,只有 hug 帶)
+            width="fill"
+            className="shrink-0"
             aria-label={`Create work item in ${label}${lane.taskGroup ? `, ${lane.taskGroup.title}` : ''}`}
             onClick={() => requestCreate(label, lane)}
           >

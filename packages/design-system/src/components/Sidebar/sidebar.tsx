@@ -821,7 +821,8 @@ const SidebarTrigger = React.forwardRef<
 })
 SidebarTrigger.displayName = "SidebarTrigger"
 
-// SidebarInput — 用 Input 元件原生高度(跟 density 自動走),不 override
+// SidebarInput — 用 Input 元件原生高度(跟 density 自動走),不 override;寬度照 Input 的寬度參數(預設 fill = 撐滿側欄,field-controls.spec.md「寬度軸(width: fill / hug)」),
+// 不另用 className 寫 w-full(BL-735:修前的 w-full 與預設 fill 同一個 class,沒有作用)
 const SidebarInput = React.forwardRef<
   React.ElementRef<typeof Input>,
   React.ComponentProps<typeof Input>
@@ -830,7 +831,7 @@ const SidebarInput = React.forwardRef<
     <Input
       ref={ref}
       data-sidebar="input"
-      className={cn("w-full", className)}
+      className={className}
       {...props}
     />
   )

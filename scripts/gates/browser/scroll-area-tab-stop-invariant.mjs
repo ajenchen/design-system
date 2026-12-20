@@ -14,6 +14,7 @@
 //   C. 框畫出來(BL-510,2026-12-16):捲動區(ScrollArea viewport、AppShell 主內容區)鍵盤聚焦後,焦點框四邊每一點都真的畫在畫面上
 //      (lib/ring-edge-probe.mjs:`--ring` 換洋紅、沿四邊逐點判)。修前:捲動區裡放 DataTable 時,有定位的格 / 表頭畫在 Viewport 的 outline
 //      上面,淺色整圈被蓋(0 點畫出)、深色頂邊與左緣缺段;0.1.0-beta.167 main 上 AppShell 主內容區底邊也被有定位的字蓋掉幾段。
+//      2026-12-20 加 SurfaceBody(overlay-surface.tsx 外層 data-surface-body-frame 的 ::after;test-only 範例「內文捲動(焦點框量測)」列是 relative、壓在底緣)。
 //
 // 判定是純函式 judge;`--selftest` 只跑判定表(三格:修前形狀必紅、放不下卻沒停點必紅、正確形狀必綠),不開瀏覽器。
 // 量測一律等「被量的元素本身」出現(lib/launch-browser.mjs openStory),等不到 = 儀器失效 exit 1,不是產品裁決。
@@ -24,6 +25,7 @@
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**放得下時不掛 tabindex、不多一個 Tab 停點**」 sha:0dcc15d85780
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**Focus 可見**:聚焦的 Viewport 顯示 DS 焦點框(`focus-visible:focus-ring-inset`,往內 2px),非瀏覽器原生 focus ring(`scroll-area.tsx` Viewport 的 class)。」 sha:0dcc15d85780
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「框另在 Root 上疊一層與 Viewport 同形同大的框圖層(Root 的 `::after`,疊在捲動內容上面;Viewport `isolate` 把捲動內容收成一層),四邊每一點都畫得出來 —— 框只畫在 Viewport 自己身上時,捲動內容裡有定位的東西(DataTable 的格與黏頂表頭、`relative` 的列)畫在它上面,框缺一段(2026-12-16 BL-510;幾何不變,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」)。」 sha:0dcc15d85780
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「框另由外層框圖層再畫一次:SurfaceBody 自己多一層不捲動的外層 `data-surface-body-frame`,用 `::after` 疊在捲動內容上面、與捲動層同形同大(捲動層 `isolate`),捲到上下緣的有定位的內容(勾選框、`relative` 的列)不再蓋掉框的一段(2026-12-20 BL-510;同 ScrollArea Root 的框圖層,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」捲動區那一列)。」 sha:fd93cd3e6d41
 // @implements-reviewed 2026-12-17: 「A11y 預設」Pointer 支援那一條之後加一條「捲軸疊在捲動內容上面」(「捲軸浮出時畫在所有捲動內容上面」與「Root 自己不自成疊放脈絡:捲軸的 z 值要能跟 Root 外面的鄰居比」兩句)(BL-510 的連帶結果;Root 拿掉 isolate、Viewport 的照舊);本檔守的停點、Focus 可見、框圖層四句一字未改,(C) 框畫出來的判定不用改
 // @gate-contract
 //   保證: (C)捲動區鍵盤聚焦時焦點框四邊每一點都畫在畫面上(量畫面,不讀 class);
@@ -92,6 +94,9 @@ const RING_SELFTEST_TABLE = [
   ['量不到 = 紅(不准當通過)', [{ name: '橫向產品表', instrument: ['受測元素沒命中 :focus-visible'] }], false],
   ['一則都沒量 = 紅', [], false],
   ['正確:整圈畫出', [{ name: '橫向產品表', instrument: [], total: 0, segs: [] }], true],
+  // SurfaceBody(BL-510):修前形狀 = 框只畫在捲動層自己身上,壓在底緣的 relative 列蓋掉底邊一段;修後外層框圖層整圈畫出
+  ['SurfaceBody 修前形狀:底緣的列蓋住捲動層的框', [{ name: 'SurfaceBody「內文捲動(焦點框量測)」', instrument: [], total: 320, segs: ['bottom 2–321(320px,div(relative))'] }], false],
+  ['SurfaceBody 正確:整圈畫出', [{ name: 'SurfaceBody「內文捲動(焦點框量測)」', instrument: [], total: 0, segs: [] }], true],
 ]
 
 function selftest() {
@@ -165,6 +170,8 @@ const RING_STORIES = [
   ['ScrollArea「橫向產品表」(捲動區裡放 DataTable)', 'design-system-components-scrollarea-展示--horizontal-product-table', `${VP}[tabindex="0"]`],
   ['對話框「長內容:開啟狀態」主體', 'design-system-components-dialog-展示--long-content-open', `${VP}[tabindex="0"]`],
   ['AppShell 主內容區(行事曆:側欄日期導覽)', 'design-system-components-calendar-展示--sidebar-date-navigator-and-sources', '#app-shell-main'],
+  // SurfaceBody(2026-12-20,BL-510):放不下時使用端傳 tabIndex 0 的捲動層;列是 relative、壓在底緣,外層框圖層(data-surface-body-frame 的 ::after)要畫在列上面
+  ['SurfaceBody「內文捲動(焦點框量測)」', 'design-system-internal-patterns-overlay-surface--body-scroll-ring', '[data-slot="surface-body"][tabindex="0"]'],
 ]
 const ringRows = []
 const settle = async () => (await settleAfterInteraction(pg, { frames: 6 })).ok

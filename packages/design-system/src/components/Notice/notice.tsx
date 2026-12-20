@@ -10,6 +10,7 @@ import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { ICON_SIZE, ItemContent, ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 /**
  * Notice — Toast / Alert 共用的視覺佈局層
@@ -176,7 +177,7 @@ const Notice = React.forwardRef<HTMLDivElement, NoticeProps>(
                 只有關閉鈕(無 endContent)時不加 —— 沒有東西需要被隔開。
                 Alert 與 Toast 共用本基座,因此兩者行為由結構保證一致(2026-08-06 codify:
                 先前只有 Alert 規範寫了分隔線、Toast 未定義,同基座同 layout 卻行為分歧)。 */}
-            {endContent != null && showDismiss && <ButtonDivider />}
+            {hasSlotContent(endContent) && showDismiss && <ButtonDivider />}
             {showDismiss && (
               <Button
                 data-dismiss

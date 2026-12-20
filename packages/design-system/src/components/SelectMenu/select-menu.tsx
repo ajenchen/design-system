@@ -22,6 +22,7 @@ import { isPointerOnTrigger, useSelectMenuPopupKeys, useTriggerSearch } from '@/
 import { useSelectMenuText } from '@/design-system/components/SelectMenu/select-menu-text'
 // 「不限」列的出現條件與開發模式警告住在 select-menu-unrestricted.ts(2026-12-08 拆檔,見該檔檔頭)
 import { showUnrestrictedRow, warnUnrestrictedMisuse } from '@/design-system/components/SelectMenu/select-menu-unrestricted'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 /**
  * SelectMenu — Popover + Command 組成的完整下拉選單
@@ -738,7 +739,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
               (提交類不進來,見 footer prop)。為什麼是按鈕列、內距寫成列的 `--item-px`(本元件沒有 header,內容左邊界是列):
               `patterns/overlay-surface/overlay-surface.spec.md`「底部區域」「要對齊誰」,機械閘 `scripts/gates/browser/overlay-footer-gutter-invariant.mjs`。
               全選鈕是普通命令按鈕、標籤會變、不加 `aria-pressed`:`select-menu.spec.md`「A11y」ARIA 段(W3C 按鈕規範原文在那裡)。 */}
-          {((showSelectAll && multiple && !isRemote && selectableOptions.length > 0 && !search) || footer != null) && (
+          {((showSelectAll && multiple && !isRemote && selectableOptions.length > 0 && !search) || hasSlotContent(footer)) && (
             <SurfaceFooter className="justify-start px-[var(--item-px,var(--field-px))]">
               {showSelectAll && multiple && !isRemote && selectableOptions.length > 0 && !search && (
                 <Button variant="tertiary" size="sm" onClick={handleSelectAll}>

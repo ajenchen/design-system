@@ -4,12 +4,13 @@
  * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M3 「**禁用 `data-density` master switch 鎖浮層**」 sha:016c5756fbb0
  * @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M3 「機械 = `scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs`」 sha:6c55b6325003
  * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「下表每一種區域裡**沒寫 `size`** 的欄位(`<Field>`)、欄位控件與按鈕自動是該區域的預設尺寸」 sha:e74225361ad2
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「下表每一種區域裡**沒寫 `size`** 的欄位(`<Field>`)、欄位控件與按鈕自動是該區域的預設尺寸」 sha:0f222a81caf9
  * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「`PopoverBody` / `PopoverFooter` 裡沒寫 size 的會自動拿到那一檔、明寫的優先」 sha:29e666c91394
  * @implements-reviewed 2026-12-18: 合回時「定位」段另有 vanchor 包加的句子(例「所以 consumer 把 `virtualRef` 改指另一個元素時,交給 Radix 的包裝也跟著換一個」,講換錨點時浮層跟過去,由 overlay-cover-anchor-invariant.mjs 量);本閘宣告的「沒寫 size 的會自動拿到那一檔、明寫的優先」一字未改,判定不用改
  * @implements-reviewed 2026-12-20: 「沒寫 size 時由區域給」由只講 PopoverBody / PopoverFooter 改成一張區域表(加 HoverCard 內容與標頭,BL-688 / BL-689),別處的區域清單改成指向這一段;本閘跟著改判定 —— 種類表加 Popover 標題列與自組人員卡三種(不寫 size = sm、明寫 md = md),破法加 hover-card-region-gone / header-region-gone,region-size-gone 只紅 Popover 那兩種
+ * @implements-reviewed 2026-12-20(BL-684): 「沒寫 size 時由區域給」那句「明寫的 size 永遠優先」後補「寫在控件上的 size 只管那個控件:水平排的 Field 標籤列跟 Field 的尺寸、整欄要 md 就寫在 Field 上」—— 記現行解析順序(field.tsx 的 Field 尺寸不看控件上單獨寫的 size),行為沒變;本支判的區域預設與明寫優先都沒變,判定不動
  * @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「裡面**沒寫 `size`** 的欄位控件與按鈕自動是 sm,**明寫的 `size` 照樣優先**」 sha:e1ec3c6ef750
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「**明寫的 `size`(寫在 Field 或控件上)永遠優先**」 sha:e74225361ad2
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「**明寫的 `size`(寫在 Field 或控件上)永遠優先**」 sha:0f222a81caf9
  * @gate-contract
  *   保證: 從「密度和整頁不同的區塊」打開的小浮層,用觸發點那一區的密度。
  *        (user 2026-11-11 決策頁「浮層密度」答「跟按鈕」—— 記在 tokens/density/density.spec.md:55;「哪幾種浮層、各自鎖不鎖」是同檔 :66-71 那張表。
