@@ -69,27 +69,18 @@ export function captureGeometryDiagnostic(targetEl?: Element | null): GeometryDi
   const htmlCs = window.getComputedStyle(html)
   const bodyCs = window.getComputedStyle(body)
 
-  // 2026-05-13 codex V3 fix:diagnostic 必量真正 outline child rect(addon overlay 內的紫色 outline div)
-  // 而非 overlay root(fixed inset:0 = viewport,delta 永遠 0,毫無意義)。
-  // outline child 是 overlay root 的第一個 absolute-positioned <div>(per `overlay.ts:338-343`
-  // `position:absolute;left:${rect.left-1}px;top:${rect.top-1}px;width:${rect.width}px;height:${rect.height}px`)。
-  const overlayRoot = (document.getElementById(OVERLAY_ID) as HTMLElement | null)
-  const outlineEl = overlayRoot
-    ? overlayRoot.querySelector<HTMLDivElement>(':scope > div[style*="border"]')
-    : null
+  // 直接量選取框的 DOMRect，避免補償寫死的邊框厚度後誤判為對齊。
+  const outlineEl = document.getElementById(OVERLAY_ID)?.querySelector(':scope > [data-ds-selection]')
   const overlayRect = outlineEl ? outlineEl.getBoundingClientRect() : null
   const targetRect = targetEl ? targetEl.getBoundingClientRect() : null
 
   let deltaTopLeft: GeometryDiagnostic['deltaTopLeft'] = null
   if (overlayRect && targetRect) {
-    // Outline 視覺 2px border + offset -1 →在 width/height 比 target 多 4px
-    // (per overlay.ts left/top: rect.left-1, width: rect.width, box-sizing:content-box)。
-    // 對齊判斷:overlay.left ≈ target.left - 1,overlay.width ≈ target.width + 4,所以 delta 算「rectified」。
     deltaTopLeft = {
-      top: Math.abs(targetRect.top - (overlayRect.top + 1)),
-      left: Math.abs(targetRect.left - (overlayRect.left + 1)),
-      width: Math.abs(targetRect.width - (overlayRect.width - 4)),
-      height: Math.abs(targetRect.height - (overlayRect.height - 4)),
+      top: Math.abs(targetRect.top - overlayRect.top),
+      left: Math.abs(targetRect.left - overlayRect.left),
+      width: Math.abs(targetRect.width - overlayRect.width),
+      height: Math.abs(targetRect.height - overlayRect.height),
     }
   }
 
