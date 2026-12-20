@@ -473,8 +473,7 @@ const DropdownMenuItem = React.forwardRef<
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const size = useRowSize()
   const endContent = buildEndContent(size, endIcon, shortcut)
-  // badge 跟 tag 同在第一行行尾、排在它右邊(BL-370)。「有沒有東西」跟 MenuItem 同一個判準(hasSlotContent:false 也算沒有)——
-  // 只有一邊有東西就原樣傳那一邊,兩邊都沒有就不組:`badge={n > 0 && <Badge/>}` 傳進 false 時 DOM 與沒傳相同(規格核對必修 2)
+  // badge 跟 tag 同在第一行行尾、排在它右邊(BL-370)。「有沒有東西」跟 MenuItem 同一個判準(hasSlotContent:false 也算沒有)—— 只有一邊有東西就原樣傳那一邊,兩邊都沒有就不組:`badge={n > 0 && <Badge/>}` 傳進 false 時 DOM 與沒傳相同(規格核對必修 2)
   const lineEnd = hasSlotContent(badge) ? (hasSlotContent(tag) ? <>{tag}{badge}</> : badge) : tag
   const reasonId = React.useId()
   const explained = Boolean(disabled && disabledReason)
@@ -483,8 +482,7 @@ const DropdownMenuItem = React.forwardRef<
   const ownElement = asChild && React.isValidElement<{ children?: React.ReactNode }>(children) ? children : null
   const row = <MenuItem
       size={size} startIcon={startIcon} startIconClassName={startIconClassName}
-      startContent={startContent} avatar={avatar}
-      description={description} readingMode={readingMode}
+      startContent={startContent} avatar={avatar} description={description} readingMode={readingMode}
       labelEndContent={labelEndContent} tag={lineEnd} descriptionLineEndContent={descriptionLineEndContent} endContent={endContent} disabled={disabled}
       // Pure visual — Radix parent handles role/aria/interaction
       role="presentation"
