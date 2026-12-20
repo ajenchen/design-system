@@ -61,7 +61,9 @@ export GOVERNANCE_DISPATCH_ENV_SAMPLE='{"load1":1,"freeMemGB":64,"cpus":8}'
 # 每次派工都要有四項齊全的預算行(BL-606 + BL-760):其他格不測它,helper 一律在 prompt 前補一行(B 段與 BG 段自己寫)。
 FULL_BUDGET='派工預算:代理 1 個、花費 10 萬 token、牆鐘 30 分鐘、治理佔比 0%'
 TWO_BUDGET='派工預算:代理 1 個、牆鐘 20 分鐘'
-with_budget() { case "$1" in Agent|Task|Workflow) printf '%s\n%s' "$FULL_BUDGET" "$2" ;; *) printf '%s' "$2" ;; esac; }
+# 每次派工也要帶共用規則一行(BL-782 (4);work-process.md「派工單」):其他格不測它,helper 一起補;DR 段自己寫。
+RULES_LINE='共用規則:work-process.md「派工單」'
+with_budget() { case "$1" in Agent|Task|Workflow) printf '%s\n%s\n%s' "$FULL_BUDGET" "$RULES_LINE" "$2" ;; *) printf '%s' "$2" ;; esac; }
 
 # 1. Non-Agent tool → skip
 run_hook "Bash" "audit DS-wide sample top 5"
@@ -108,7 +110,7 @@ git -C "$BUDGET_TMP" init -q
 BUDGET_GIT_DIR="$(cd "$(git -C "$BUDGET_TMP" rev-parse --absolute-git-dir)" && pwd -P)"
 run_budget() { # run_budget <session> <prompt> [READ_ONLY 值,預設 0 = adapter 啟動的一般 session]:同時收 stdout
   local payload
-  payload=$(jq -n --arg s "$1" --arg p "$2" '{hook_event_name:"PreToolUse", session_id:$s, tool_name:"Agent", tool_input:{prompt:$p}}')
+  payload=$(jq -n --arg s "$1" --arg p "$2"$'\n'"$RULES_LINE" '{hook_event_name:"PreToolUse", session_id:$s, tool_name:"Agent", tool_input:{prompt:$p}}')
   set +e
   BUDGET_OUT=$(printf '%s' "$payload" | GOVERNANCE_READ_ONLY="${3:-0}" GOVERNANCE_PROJECT_DIR="$BUDGET_TMP" GOVERNANCE_RUNTIME_ROOT="$BUDGET_GIT_DIR/governance-runtime" \
     GOVERNANCE_STATE_DIR="$BUDGET_GIT_DIR/governance-runtime" GOVERNANCE_TELEMETRY_OPT_IN=0 bash "$HOOK" 2>"$BUDGET_TMP/stderr")
@@ -470,7 +472,7 @@ write_real_schedule
 # ── 派工預算要寫出代理數與牆鐘(BL-606;四項的另一半 BL-760 在上方 B 段)── helper 不補預算行,直接組 payload
 bg_hook() { # bg_hook <prompt>
   local payload
-  payload=$(jq -n --arg cwd "$BUDGET_TMP" --arg p "$1" '{hook_event_name:"PreToolUse", cwd:$cwd, tool_name:"Agent", tool_input:{prompt:$p}}')
+  payload=$(jq -n --arg cwd "$BUDGET_TMP" --arg p "$1"$'\n'"$RULES_LINE" '{hook_event_name:"PreToolUse", cwd:$cwd, tool_name:"Agent", tool_input:{prompt:$p}}')
   set +e
   STDERR_TEXT=$(printf '%s' "$payload" | GOVERNANCE_READ_ONLY=1 bash "$HOOK" 2>&1 >/dev/null)
   EXIT=$?
@@ -546,6 +548,50 @@ four|派工預算:代理 1 個、花費 1.5M、牆鐘 75 分鐘。
 four|派工預算:代理 1 個(你自己,不再派子代理)、花費中等(以截圖與一個小 Vite 頁為限)、牆鐘 90 分鐘。用滿就交出已完成的與剩餘清單。
 two|派工預算:代理兩個、花費 10 萬 token、牆鐘半小時、治理佔比 0%
 BG_REAL
+
+# ── 派工單要帶共用規則(BL-782 (4);work-process.md「派工單」)── helper 不補共用規則行,直接組 payload(預算行照補,只測這一條)
+dr_hook() { # dr_hook <tool> <prompt> [欄位:prompt | script]
+  local payload
+  payload=$(jq -n --arg cwd "$BUDGET_TMP" --arg tn "$1" --arg p "$FULL_BUDGET"$'\n'"$2" --arg f "${3:-prompt}" '{hook_event_name:"PreToolUse", cwd:$cwd, tool_name:$tn, tool_input:{($f):$p}}')
+  set +e
+  STDERR_TEXT=$(printf '%s' "$payload" | GOVERNANCE_READ_ONLY=1 bash "$HOOK" 2>&1 >/dev/null)
+  EXIT=$?
+  set -e
+}
+mkdir -p "$BUDGET_TMP/tmp/dr"
+printf '# 派工共用\n\n%s\n\n這一批的整合分支:pkg/b168。\n' "$RULES_LINE" >"$BUDGET_TMP/tmp/dr/common.md"
+printf '# 派工共用\n\n不用 rm、寫完整路徑(舊寫法:規則抄在交接檔)。\n' >"$BUDGET_TMP/tmp/dr/old-common.md"
+dr_hook Agent "讀 Tag 的 spec"
+expect_block "DR1. prompt 沒有共用規則一行、也沒指到派工檔 → 擋" "派工單沒帶共用規則(BL-782 (4)"
+dr_hook Agent "$RULES_LINE
+讀 Tag 的 spec"
+expect_pass_silent "DR2. prompt 寫了共用規則一行 → 放行(DR1 的另一面)"
+dr_hook Agent "先讀 tmp/dr/common.md 再開工"
+expect_pass_silent "DR3. 共用規則一行只寫在 prompt 指到的派工檔裡 → 放行"
+dr_hook Agent "先讀 tmp/dr/old-common.md 再開工"
+expect_block "DR4. 指到的派工檔把規則抄在交接檔、沒有共用規則一行 → 擋(DR3 的另一面)" "派工單沒帶共用規則(BL-782 (4)"
+expect_block "DR4b. 同一格:訊息列出讀過的派工檔" "tmp/dr/old-common.md"
+dr_hook Workflow "agent('讀 Tag 的 spec')" script
+expect_block "DR5. Workflow 的 script 沒有共用規則一行 → 擋(不分代理種類)" "派工單沒帶共用規則(BL-782 (4)"
+dr_hook Workflow "// $RULES_LINE
+agent('讀 Tag 的 spec')" script
+expect_pass_silent "DR6. Workflow 的 script 寫了共用規則一行 → 放行(DR5 的另一面)"
+dr_hook Agent "共用規則:work-process.md 派工單
+讀 Tag 的 spec"
+expect_block "DR7. 少了「」(寫法不是那一串字)→ 擋(只認一種寫法,好搜)" "派工單沒帶共用規則(BL-782 (4)"
+DR_POST=$(jq -n '{hook_event_name:"PostToolUse", tool_name:"Agent", tool_input:{prompt:"讀 Tag 的 spec"}, tool_response:{content:"done"}}')
+set +e
+STDERR_TEXT=$(printf '%s' "$DR_POST" | GOVERNANCE_READ_ONLY=1 bash "$HOOK" 2>&1 >/dev/null)
+EXIT=$?
+set -e
+expect_pass_silent "DR8. PostToolUse(子代理輸出)不判共用規則"
+# DR9:共用規則一行指到的那一段真的在正本裡(段名改了而 hook 沒跟著改 = 指到不存在的段,一起紅)
+DR_RULES="$SCRIPT_DIR/../../rules/work-process.md"
+if grep -q '^## 派工單$' "$DR_RULES" && grep -qF "$RULES_LINE" "$DR_RULES"; then
+  echo "  PASS  DR9. work-process.md 有「## 派工單」段、段裡寫的那一行跟 hook 認的同一串"; PASS=$((PASS+1))
+else
+  echo "  FAIL  DR9. work-process.md 沒有「## 派工單」段或那一行($DR_RULES)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - DR9"
+fi
 
 echo ""
 echo "=== Summary ==="

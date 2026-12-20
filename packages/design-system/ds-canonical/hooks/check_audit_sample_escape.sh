@@ -13,6 +13,7 @@
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「Sub-agent prompt **禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」**等任何縮 scope keyword」 sha:7c53d307c3b7
 # @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)」 sha:4bf51300b546
+# @implements packages/design-system/ds-canonical/rules/work-process.md#派工單 「每次派工的 prompt 或它指到的派工檔寫一行「共用規則:work-process.md「派工單」」(`check_audit_sample_escape.sh` 擋)」 sha:1e1725c6ca6f
 # @implements-reviewed 2026-12-16: 「每一包」v21(BL-509 (2))第 1 點加「交件另附逐狀態對照收據」、第 2 點加「有逐狀態對照收據的,逐處差異判原因跟規格對不對得上,對不上 = 做錯」、第 7 點例外加「`scripts/tools/state-compare.mjs` 除外」;本檔引的那句一字未改,判定不用改
 # @implements-reviewed 2026-12-15: 「每一包」v16 只改第 6 點(非必修發現以合回草稿交件、報告標「記追蹤」的每條寫草稿裡的編號;BL-537);本檔宣告的第 1 點那一句沒變,判定不用改
 # @implements-reviewed 2026-12-15: 全盤稽核後第 6 點再加「DS repo 專用;使用端記進待辦一列」(本檔隨套件出貨,使用端沒有合回草稿工具);本檔宣告的第 1 點那一句沒變,判定不用改
@@ -21,6 +22,7 @@
 # 同族第二條(2026-12-14,BL-502):派工單只准引 --brief 全文 —— 見下方「派工單只准引 --brief 全文」段。
 # 同族第三條(2026-12-15,BL-571):派工的 effort 要等於 user 說的算力檔(對照表讀 providers.json effortLabels)—— 見下方「派工的 effort」段。
 # 同族第五條(2026-12-20,BL-606 + BL-760):派工預算要寫齊四項(代理數 / 花費 / 牆鐘 / 治理佔比;每次派工判,讀 prompt 與交接檔)—— 見下方「派工預算要寫齊四項」段。
+# 同族第六條(2026-12-20,BL-782 (4)):派工單要帶共用規則一行「共用規則:work-process.md「派工單」」—— 見下方「派工單要帶共用規則」段。
 # 同族第四條(2026-12-20,BL-750):派工前看本機環境(負載 / 可用記憶體 / check 鎖佇列,門檻讀交接 state/schedule.json)—— 見下方「派工前看本機環境」段。
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
@@ -208,6 +210,28 @@ if [ "${EVENT:-}" != "PostToolUse" ]; then
     budget_show_lines
     printf '\n  代理數與牆鐘有寫,花費或治理佔比沒寫出數字:花費沒上限就判不了這包超支沒有,治理佔比沒寫就對不了治理花了多少。\n' >&2
     printf '  %s確實不適用時,在那一行加 @dispatch-budget-skip: <理由>(只管花費 / 治理佔比)。%s\n' "$BUDGET_HOWTO" "$BUDGET_QUALITY_CLAUSE" >&2
+    exit 2
+  fi
+fi
+
+# ── 派工單要帶共用規則(2026-12-20,BL-782 (4);rules/work-process.md「派工單」)─────────────────────────────────────
+# 錨:0.1.0-beta.168 協調者派工單每次手寫,教訓只記在交接檔與協調者自己的 context —— user 問完根因後又叫代理在本機跑瀏覽器、
+#   派工單沒寫「不用 rm / 完整路徑」一天被擋 4 次(user:「為何他媽每次都要我耳提面命？」)。共用規則原本住交接夾 tmp/ 的
+#   brief-common.md,work-process.md「適用」卻規定交接夾不另寫流程規則 → 正本改住 work-process.md「派工單」,這裡擋沒指到它的派工。
+# 判法(PreToolUse 派工 Agent / Task / Workflow,每次都判;同上方預算段不分代理種類):prompt 加上它指到、讀得到的 tmp/ 交接檔
+#   (同 --brief 段那一套讀法)裡要有「work-process.md「派工單」」這串字;沒有 → 擋(exit 2),訊息指名缺的那一行與讀過哪幾份派工檔。
+# 沒有逐行豁免(hooks/README.md 第 5 條「另給逐行豁免註記」,這裡不給的理由):寫一行指向永遠做得到;豁掉就回到每張手寫、漏寫的錨例。
+# 抓不到(照實寫):代理有沒有真的照做(由規格核對與各條自己的閘看);指向寫在不在 tmp/ 的檔、超過讀取上限的部分 → 讀不到 → 擋
+#   (訊息教寫進 prompt);SendMessage 續派不經本 hook。
+if [ "${EVENT:-}" != "PostToolUse" ]; then
+  DISPATCH_RULES_MARK='work-process.md「派工單」'
+  if ! printf '%s\n' "${BRIEF_TEXT:-$PROMPT}" | LC_ALL=C grep -qF "$DISPATCH_RULES_MARK"; then
+    printf '🚨 派工單沒帶共用規則(BL-782 (4);packages/design-system/ds-canonical/rules/work-process.md「派工單」):\n' >&2
+    printf '   prompt 與它指到的 tmp/ 交接檔裡沒有「%s」這一行。\n' "$DISPATCH_RULES_MARK" >&2
+    if [ -n "${BRIEF_FILES:-}" ]; then printf '   讀過的派工檔:%s\n' "$(printf '%s' "$BRIEF_FILES" | tr '\n' ' ')" >&2; fi
+    printf '\n  共用規則(本機只跑「本機檢查」列的、不用 rm 與寫完整路徑、途中新發現預設只記錄、衝突先回報)只住那一段;派工單每次手寫就會漏\n' >&2
+    printf '  (錨:0.1.0-beta.168 問完根因後又叫代理在本機跑瀏覽器)。寫法:prompt 或它指到的派工檔加一行「共用規則:work-process.md「派工單」」,\n' >&2
+    printf '  這一批的狀態(整合分支、副本、編號)另寫在交接檔。\n' >&2
     exit 2
   fi
 fi
