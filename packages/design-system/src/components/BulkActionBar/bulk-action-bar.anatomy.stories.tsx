@@ -1,6 +1,6 @@
 // @anatomy-rationale:
-//   ColorMatrix N/A — BulkActionBar 無 contrast 底色 / 無顏色變體(spec「無底色 contrast」)。
-//   SizeMatrix N/A — 高度 padding-based(`px-loose py-tight`)+ md Buttons 自然撐高,本元件無 size prop。
+//   ColorMatrix N/A — 工具列沿用頁面底色，沒有色彩變體，見 bulk-action-bar.spec.md「視覺與動畫」。
+//   SizeMatrix N/A — 高度由按鈕和內距撐開，見 bulk-action-bar.spec.md「為何無 SizeMatrix」。
 //   StateBehavior 集中在 Overview 的顯示條件與 Inspector 的互動範例。
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'

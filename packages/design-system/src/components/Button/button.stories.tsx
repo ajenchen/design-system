@@ -233,7 +233,7 @@ export const Disabled: Story = {
 export const Loading: Story = {
   name: '載入中',
   render: () => (
-    // @layout-space-magic-ok: 行為對照表欄距 24px、列距 12px 沿用已發布值(F-S7)
+    // @layout-space-magic-ok: 依 layoutSpace.spec.md「刻意固定」的視覺平衡原則，載入前後對照表固定欄距 24px、列距 12px，方便逐欄比較（F-S7）。
     <div className="grid grid-cols-[auto_auto_1fr] items-center gap-x-6 gap-y-3">
       <span className="text-caption text-fg-muted">操作前</span>
       <span className="text-caption text-fg-muted">載入中</span>

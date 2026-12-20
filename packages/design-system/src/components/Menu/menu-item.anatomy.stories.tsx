@@ -1,8 +1,6 @@
 // @anatomy-rationale:
-//   StateBehavior covered by ColorMatrix「狀態色彩」段(default / hover /
-//     selected / disabled,單選 × 多選 = 8 組合)+ Header 子段。Menu item
-//     狀態本身就是色彩變化(bg / text / icon / desc 四 token),分到獨立 5.
-//     會與 ColorMatrix 重複。
+//   StateBehavior 集中在 ColorMatrix「狀態色彩」，並列單選和多選的預設、游標移入、選中與停用狀態。
+//   另開一頁會重複這組對照，見 menu-item.spec.md「為何無獨立 StateBehavior story」。
 import type { Meta } from '@storybook/react-vite'
 import { useState, useEffect } from 'react'
 import { Mail, Bell, FileText } from 'lucide-react'

@@ -4,7 +4,6 @@
 //     這張表格「需要多緊湊」的結構決策,density 是全域使用者偏好,兩者不同軸,
 //     不套用 compact / cozy / comfortable 等外部密度命名)。lg 同時連動字級放大
 //     (sm/md → text-body / lg → text-body-lg,對齊 Field,SSOT fieldDisplayTextClass)。
-//     @benchmark-unverified: Linear / Notion / Airtable 的 row-density 控件僅為外部近似參照,非 DS 命名依據。
 //   StateBehavior covered by ColorMatrix「資料列」段(default / hover /
 //     selected / disabled)+ Features「單欄與多欄排序」段。Row 互動是 row-level
 //     而非元件 level,集中於 Row 色彩展示更直觀。

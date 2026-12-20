@@ -1,8 +1,6 @@
 // @anatomy-rationale:
-//   StateBehavior covered by Overview「互動流程」段
-//     + ColorMatrix「edit mode 三狀態 / readonly / disabled / hover 狀態」段。
-//     LinkInput 的核心狀態是 edit 模式內的 link ↔ input ↔ error 三態切換以及
-//     mode(edit / readonly / disabled)組合,集中於 ColorMatrix 比拆 5. 更直觀。
+//   StateBehavior 集中在 Overview「互動流程」與 ColorMatrix。前者說明開啟網址、編輯和驗證，
+//   後者對照各狀態的用色。共用欄位狀態見 link-input.spec.md「為何無 StateBehavior」。
 import type { Meta } from '@storybook/react-vite'
 import { useState, useEffect, type ComponentProps } from 'react'
 import { LinkInput } from './link-input'
