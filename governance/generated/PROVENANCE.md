@@ -306,7 +306,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-lifecycle-validator | `scripts/lib/provider-lifecycle.mjs` | `sha256:9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7` |
 | provider-neutral-benchmark-policy | `governance/benchmarks` | `sha256:62fb2134c963c90c092d23479d043bfa16a8bf29203be138b43b6972ff95ad6a` |
 | provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:7e0444dba1561db617710cea5236d313410035a2e40fd11eb1efab144acc5261` |
-| provider-neutral-memory | `governance/memory` | `sha256:a77590ca6c7ac386844205be182153e2e56a07726d37b17c89608d13e915068a` |
+| provider-neutral-memory | `governance/memory` | `sha256:bd74d9572ee3f126635cbe870bcaf5a446500a07c29d617fb47db3ab3d0aa4d9` |
 | provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:fd0ef19d5df2a4c6ef564fd759fad5e03c130f60431f39768fb6eea96622f9b5` |
 | provider-neutral-planning-ledger | `governance/planning` | `sha256:e70b0e92c5cf8374c61e1286597bd2be678dca16177b2a0d485866f61c5ad301` |
 | provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:c92e59586dcc424f7f3fcee4c6b7191a0aa90b3bb24af757153f613fcdcbede7` |
