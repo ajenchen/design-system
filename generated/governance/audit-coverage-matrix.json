@@ -10,10 +10,10 @@
     "CI-ENFORCED": 2
   },
   "hook_enforcement_counts": {
-    "block": 27,
-    "block-and-warn": 8,
+    "block": 28,
+    "block-and-warn": 7,
     "warn": 2,
-    "prevents_landing": 16
+    "prevents_landing": 17
   },
   "gaps": [],
   "coverage_by_dim": {
@@ -437,13 +437,13 @@
     "54": {
       "tier": "HOOK-ENFORCED",
       "mechanism": "check_story_invariants.sh R8 story_archetype_registry + packages/design-system/ds-canonical/references/story-baseline-registry.json",
-      "enforcement": "block-and-warn",
-      "enforcement_source": "rule:check_story_invariants.sh R8:registry severity=block → record_worst 2;severity=warn → governance context",
+      "enforcement": "block",
+      "enforcement_source": "rule:check_story_invariants.sh R8:registry antiPattern 命中 → record_worst 2(2026-12-20 BL-760 起 registry 只收 severity block,沒有只出聲的路徑)",
       "hook_events": [
         "PostToolUse",
         "PreToolUse"
       ],
-      "prevents_landing": false,
+      "prevents_landing": true,
       "id": "DS-DIM-054",
       "critical": true
     },
