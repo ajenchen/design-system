@@ -243,6 +243,75 @@ set -e
 STDOUT_TEXT=$(cat "$STDOUT"); STDERR_TEXT=$(cat "$STDERR"); rm -f "$STDOUT" "$STDERR"
 expect_pass_silent "H3B-W7. 既有的轉換不是這次寫的(只改旁邊的註解)→ 寫入當下不擋"
 
+# ── BL-760 hook3b 規格核對必修 1(2026-12-20):豁免分兩種 —— 檔頭 = 整檔、逐行 = 只放過那一行(本段獨立)──
+# 以前寫入內容裡任何一處有記號就整支放行,H3B-W5 分不出是逐行還是整份。這段每格都要分得出來。
+run_edit() {
+  # args: file_path old_string new_string
+  local payload
+  payload=$(jq -cn --arg fp "$1" --arg o "$2" --arg n "$3" \
+    '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:$o,new_string:$n}}')
+  STDOUT=$(mktemp); STDERR=$(mktemp)
+  set +e
+  printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$TMPROOT" bash "$SANDBOX_HOOK" >"$STDOUT" 2>"$STDERR"
+  EXIT=$?
+  set -e
+  STDOUT_TEXT=$(cat "$STDOUT"); STDERR_TEXT=$(cat "$STDERR"); rm -f "$STDOUT" "$STDERR"
+}
+expect_block_naming() {
+  # args: name needle must-not-contain
+  local name="$1"; local needle="$2"; local absent="$3"
+  if [ "$EXIT" = "2" ] && printf '%s' "$STDERR_TEXT" | grep -qF "$needle" && ! printf '%s' "$STDERR_TEXT" | grep -qF "$absent"; then
+    echo "  PASS  $name"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $name (expected exit 2 naming '$needle' and not '$absent', got exit $EXIT)"
+    echo "  --- stderr ---"; echo "$STDERR_TEXT" | sed 's/^/    /'; echo "  --- end ---"
+    FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $name"
+  fi
+}
+TWO_MAPS='import { SelectMenu, type SelectMenuOption } from "@/design-system/components/SelectMenu/select-menu"
+// @wrapper-schema-allow: 舊資料只有兩欄,遷移完成前保留
+const toLegacyOption = (opt: LegacyOption): SelectMenuOption => ({ value: opt.id, label: opt.name })
+const toPersonOption = (person: Person): SelectMenuOption => ({ value: person.id, label: person.displayName })'
+run_hook "$COMBOBOX_TSX" "Write" "$TWO_MAPS"
+expect_block_naming "H3B-FX1. 一個轉換有逐行豁免、另一個沒有 → 擋,只點名沒豁免的那一個" "toPersonOption" "toLegacyOption"
+HEADER_ALLOW='// @wrapper-schema-allow: PeoplePicker 舊 API 遷移中,整檔過渡
+import { SelectMenu, type SelectMenuOption } from "@/design-system/components/SelectMenu/select-menu"
+const toPersonOption = (person: Person): SelectMenuOption => ({ value: person.id, label: person.displayName })'
+run_hook "$COMBOBOX_TSX" "Write" "$HEADER_ALLOW"
+expect_pass_silent "H3B-FX2. 只有檔頭豁免 → 整檔放行"
+BODY_MARK_NOT_HEADER='import { SelectMenu, type SelectMenuOption } from "@/design-system/components/SelectMenu/select-menu"
+export interface SelectMenuOption {
+  value: string;
+  label: string;
+}
+// @wrapper-schema-allow: 這行下面不是轉換
+export const PAGE_SIZE = 20
+
+const toPersonOption = (person: Person): SelectMenuOption => ({ value: person.id, label: person.displayName })'
+run_hook "$COMBOBOX_TSX" "Write" "$BODY_MARK_NOT_HEADER"
+expect_block "H3B-FX3a. 記號在檔身(不在檔頭)→ 不是整檔豁免:Check 2 照擋" "M30 schema partial-forward"
+expect_block "H3B-FX3b. 同上:Check 1 的平行宣告也照擋" "M30 schema drift"
+# Edit 只帶片段:檔頭在磁碟檔裡,判的是寫完的整份檔
+PICKER_TSX="$COMPONENTS_DIR/Select/people-picker.tsx"
+printf '%s\n' '// @wrapper-schema-allow: PeoplePicker 舊 API 遷移中,整檔過渡' \
+  'import { SelectMenu, type SelectMenuOption } from "@/design-system/components/SelectMenu/select-menu"' \
+  'export const PAGE_SIZE = 20' > "$PICKER_TSX"
+run_edit "$PICKER_TSX" 'export const PAGE_SIZE = 20' 'const toPersonOption = (person: Person): SelectMenuOption => ({ value: person.id, label: person.displayName })'
+expect_pass_silent "H3B-FX4. Edit 片段沒有檔頭、磁碟檔的檔頭有豁免 → 放行"
+printf '%s\n' 'import { SelectMenu, type SelectMenuOption } from "@/design-system/components/SelectMenu/select-menu"' \
+  'export const PAGE_SIZE = 20' > "$PICKER_TSX"
+run_edit "$PICKER_TSX" 'export const PAGE_SIZE = 20' 'const toPersonOption = (person: Person): SelectMenuOption => ({ value: person.id, label: person.displayName })'
+expect_block "H3B-FX4b. 對照:同一個 Edit、磁碟檔沒有豁免 → 擋" "M30 schema partial-forward"
+# 逐行豁免寫在片段外的上一行(磁碟檔裡):寫完的檔看得到 → 只放過那一行
+printf '%s\n' 'import { SelectMenu, type SelectMenuOption } from "@/design-system/components/SelectMenu/select-menu"' \
+  '// @wrapper-schema-allow: 舊資料只有兩欄,遷移完成前保留' \
+  'export const PAGE_SIZE = 20' \
+  'export const MAX = 50' > "$PICKER_TSX"
+run_edit "$PICKER_TSX" 'export const PAGE_SIZE = 20' 'const toLegacyOption = (opt: LegacyOption): SelectMenuOption => ({ value: opt.id, label: opt.name })'
+expect_pass_silent "H3B-FX5. 逐行豁免在片段外的上一行 → 寫完的檔看得到,放行"
+run_edit "$PICKER_TSX" 'export const MAX = 50' 'const toPersonOption = (person: Person): SelectMenuOption => ({ value: person.id, label: person.displayName })'
+expect_block "H3B-FX5b. 對照:同一份檔、離豁免兩行以外的新轉換 → 擋(豁免只管那一行)" "M30 schema partial-forward"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

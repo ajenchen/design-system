@@ -21,8 +21,10 @@ set -uo pipefail
 #   是同名 weak schema `{ value, label }`。TypeScript 不抓(不同 file 同名各 export);consumer
 #   import 哪個版本看 import path 決定 → drift。PeoplePicker multi-mode dropdown 漏 avatar。
 #
-# Allow escape:
-#   檔頭 `// @wrapper-schema-allow: <reason>` 整檔豁免(legacy migration 過渡期)。
+# Allow escape(兩種,同一個記號;2026-12-20 BL-760 hook3b 規格核對必修 1 改準):
+#   ① 整檔:寫完那份檔的檔頭(第一行程式碼之前的註解 / 空行)有 `// @wrapper-schema-allow: <reason>` → Check 1、Check 2 都不判
+#      (legacy migration 過渡期)。以前寫入內容裡任何一處有記號就整支放行,一行豁免會連同其他沒豁免的轉換與 Check 1 一起放過。
+#   ② 逐行(只管 Check 2):寫完那份檔裡,轉換那一行或上一行有記號 → 只放過那一行。
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -52,10 +54,122 @@ NEW_CONTENT=$(echo "$INPUT" | jq -r '
   else "" end
 ')
 
-# Allow escape
-if grep -qE '@wrapper-schema-allow:' <<<"$NEW_CONTENT"; then
+# 寫完那份檔 + 豁免 + Check 2 命中,一次算(2026-12-20 BL-760 hook3b 規格核對必修 1):
+#   寫完的樣子:Write = content;Edit / 原生 MultiEdit = 磁碟檔逐筆把 old_string 換成 new_string;拼不出來才退回
+#   「磁碟檔 + 新片段」對「磁碟檔 + 舊片段」(與 check_canonical_propagation.sh E.1 同一個拼法)。
+#   第一行印 FILE_EXEMPT(檔頭整檔豁免)或 JUDGE;其後每行一個這次新增、沒有逐行豁免的 Check 2 命中。
+#   Check 2 只擋這次新增的命中(寫入前那份檔已有的同一行不算);CI 靜態重播整份判。
+WRAP_CHECK2=1
+case "$FILE_PATH" in
+  *.stories.tsx|*/components/SelectMenu/*) WRAP_CHECK2=0 ;;
+esac
+WRAP_SCAN=$(WRAP_INPUT="$INPUT" WRAP_FILE="$FILE_PATH" WRAP_STATIC="${GOVERNANCE_STATIC_REPLAY:-0}" WRAP_CHECK2="$WRAP_CHECK2" python3 -c '
+import json, os, re
+from collections import Counter
+event = json.loads(os.environ["WRAP_INPUT"])
+tool = event.get("tool_name") or ""
+ti = event.get("tool_input") or {}
+path = os.environ["WRAP_FILE"]
+static = os.environ.get("WRAP_STATIC") == "1"
+check2 = os.environ.get("WRAP_CHECK2") == "1"
+MARK = "@wrapper-schema-allow:"
+disk = ""
+if os.path.isfile(path):
+    with open(path, encoding="utf-8", errors="surrogateescape") as fh:
+        disk = fh.read()
+edits = ti.get("edits") if isinstance(ti.get("edits"), list) else None
+pairs = [(e.get("old_string") or "", e.get("new_string") or "") for e in edits] if edits else \
+    [(ti.get("old_string") or "", ti.get("new_string") if isinstance(ti.get("new_string"), str) else (ti.get("content") or ""))]
+def after_image():
+    if tool == "Write" and isinstance(ti.get("content"), str):
+        return ti["content"]
+    text = disk
+    for old, new in pairs:
+        if not old or old not in text:
+            return None
+        text = text.replace(old, new, 1)
+    return text
+after = after_image()
+if after is not None:
+    before = disk
+else:
+    lead = disk + "\n" if disk else ""
+    after = lead + "\n".join(n for _, n in pairs)
+    before = lead + "\n".join(o for o, _ in pairs)
+if static:
+    before = ""
+def header(text):
+    out, in_block = [], False
+    for line in text.split("\n"):
+        s = line.strip()
+        if in_block:
+            out.append(line)
+            if "*/" in s:
+                in_block = False
+            continue
+        if not s or s.startswith("//"):
+            out.append(line); continue
+        if s.startswith("/*"):
+            out.append(line)
+            if "*/" not in s[2:]:
+                in_block = True
+            continue
+        break
+    return out
+if any(MARK in line for line in header(after)):
+    print("FILE_EXEMPT")
+    raise SystemExit(0)
+print("JUDGE")
+if not check2:
+    raise SystemExit(0)
+def mask(text):
+    out, i, n, quote = [], 0, len(text), ""
+    while i < n:
+        c = text[i]
+        if quote:
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(text[i + 1]); i += 2; continue
+            if c == quote or (c == "\n" and quote != "`"):
+                quote = ""
+            i += 1; continue
+        if text.startswith("//", i) and (i == 0 or text[i - 1] in " \t\n;,)}>({["):
+            j = text.find("\n", i); j = n if j < 0 else j
+            out.append(" " * (j - i)); i = j; continue
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2); j = n if j < 0 else j + 2
+            out.append(re.sub(r"[^\n]", " ", text[i:j])); i = j; continue
+        if c in "\"\x27`" and not (c == "\x27" and i > 0 and text[i - 1].isalnum()):
+            quote = c
+        out.append(c); i += 1
+    return "".join(out)
+PATTERNS = [
+    re.compile(r"\)\s*:\s*SelectMenuOption\s*=>\s*\(\s*\{"),
+    re.compile(r"SelectMenuOption\s*(?:\[\])?\s*=\s*[A-Za-z_$][\w$.?]*\.map\s*\("),
+    re.compile(r"\)\s*:\s*SelectMenuOption\s*\{"),
+]
+def hits(text):
+    orig, masked = text.split("\n"), mask(text).split("\n")
+    out = []
+    for k, line in enumerate(masked):
+        if not any(p.search(line) for p in PATTERNS):
+            continue
+        if any("toSelectMenuOption" in x for x in masked[k:k + 4]):
+            continue
+        if any(MARK in orig[j] for j in (k, k - 1) if 0 <= j < len(orig)):
+            continue
+        out.append((k + 1, orig[k].strip()))
+    return out
+seen = Counter(t for _, t in hits(before))
+for ln, t in hits(after):
+    if seen[t] > 0:
+        seen[t] -= 1; continue
+    print(f"L{ln}: {t[:160]}")
+') || { printf '🚨 GOVERNANCE_INTEGRITY: M30 wrapper scan failed\n' >&2; exit 70; }
+if [ "$(sed -n 1p <<<"$WRAP_SCAN")" = "FILE_EXEMPT" ]; then
   exit 0
 fi
+SMO_HITS=$(sed '1d' <<<"$WRAP_SCAN")
 
 # Check 1: new file declares `export interface XxxOption {` ?
 # (2026-11-26:沒有宣告時不再整支提早結束 —— Check 2 不需要宣告也要跑;沒宣告時 Check 1 的迴圈讀空字串、什麼都不做)
@@ -92,73 +206,16 @@ done <<< "$DECLARES"
 #     ①`(o: Foo): SelectMenuOption => ({`  ②`: SelectMenuOption[] = xs.map(`  ③`(o: Foo): SelectMenuOption {`(函式本體)
 #   2026-11-26 那兩份漏轉 iconClassName 的轉換(select.tsx `toMenuOption`、combobox.tsx `toMenuOption`,eb985952a 之前)都是 ①。
 #   該行起 3 行內呼叫 toSelectMenuOption → 不算;stories 是使用端示範(資料字面值不是轉換),不判;SelectMenu/ 是 primitive 本身,不判。
-#   只擋這次新增的命中(Edit 比 old_string、Write 比磁碟上的檔);CI 靜態重播整份判。
-#   逐行豁免:該行或上一行 `// @wrapper-schema-allow: <理由>`(與檔頭整檔豁免同一個記號)。
+#   判的是寫完的整份檔(拼法見上方 WRAP_SCAN),只擋這次新增的命中(寫入前那份檔已有的同一行不算);CI 靜態重播整份判。
+#   逐行豁免:寫完的檔裡,該行或上一行 `// @wrapper-schema-allow: <理由>`,只放過那一行(檔頭的同一個記號才是整檔豁免)。
+#   命中由上方 WRAP_SCAN 一次算好(SMO_HITS);stories 與 SelectMenu/ 不判(WRAP_CHECK2=0)。
 # 主防線仍是型別鍵表(select-menu-option 的 toSelectMenuOption 鍵表 + 型別斷言,`npm run build:lib`);這裡擋的是繞過它的手寫轉換。
-case "$FILE_PATH" in
-  *.stories.tsx|*/components/SelectMenu/*) ;;
-  *)
-    SMO_OLD=""
-    if [ "${GOVERNANCE_STATIC_REPLAY:-0}" != "1" ]; then
-      if [ "$TOOL" = "Write" ]; then
-        [ -f "$FILE_PATH" ] && SMO_OLD=$(cat "$FILE_PATH" 2>/dev/null || true)
-      else
-        SMO_OLD=$(echo "$INPUT" | jq -r '.tool_input.old_string // ""')
-      fi
-    fi
-    SMO_HITS=$(SMO_NEW="$NEW_CONTENT" SMO_OLD="$SMO_OLD" python3 -c '
-import os, re
-from collections import Counter
-def mask(text):
-    out, i, n, quote = [], 0, len(text), ""
-    while i < n:
-        c = text[i]
-        if quote:
-            out.append(c)
-            if c == "\\" and i + 1 < n:
-                out.append(text[i + 1]); i += 2; continue
-            if c == quote or (c == "\n" and quote != "`"):
-                quote = ""
-            i += 1; continue
-        if text.startswith("//", i) and (i == 0 or text[i - 1] in " \t\n;,)}>({["):
-            j = text.find("\n", i); j = n if j < 0 else j
-            out.append(" " * (j - i)); i = j; continue
-        if text.startswith("/*", i):
-            j = text.find("*/", i + 2); j = n if j < 0 else j + 2
-            out.append(re.sub(r"[^\n]", " ", text[i:j])); i = j; continue
-        if c in "\"\x27`" and not (c == "\x27" and i > 0 and text[i - 1].isalnum()):
-            quote = c
-        out.append(c); i += 1
-    return "".join(out)
-PATTERNS = [
-    re.compile(r"\)\s*:\s*SelectMenuOption\s*=>\s*\(\s*\{"),
-    re.compile(r"SelectMenuOption\s*(?:\[\])?\s*=\s*[A-Za-z_$][\w$.?]*\.map\s*\("),
-    re.compile(r"\)\s*:\s*SelectMenuOption\s*\{"),
-]
-def hits(text):
-    orig, masked = text.split("\n"), mask(text).split("\n")
-    out = []
-    for k, line in enumerate(masked):
-        if not any(p.search(line) for p in PATTERNS):
-            continue
-        if any("toSelectMenuOption" in x for x in masked[k:k + 4]):
-            continue
-        if any("@wrapper-schema-allow:" in orig[j] for j in (k, k - 1) if 0 <= j < len(orig)):
-            continue
-        out.append((k + 1, orig[k].strip()))
-    return out
-before = Counter(t for _, t in hits(os.environ.get("SMO_OLD", "")))
-for ln, t in hits(os.environ.get("SMO_NEW", "")):
-    if before[t] > 0:
-        before[t] -= 1; continue
-    print(f"L{ln}: {t[:160]}")
-') || { printf '🚨 GOVERNANCE_INTEGRITY: M30 Check 2 scan failed\n' >&2; exit 70; }
-    if [ -n "$SMO_HITS" ]; then
-      BLOCKERS+=("M30 schema partial-forward:手寫 X → SelectMenuOption 轉換、沒經 \`toSelectMenuOption\` —— 逐欄手抄會在底層加欄位時漏轉(2026-11-26 前 Select / Combobox 的轉換都漏 iconClassName)。改呼叫 select-menu.tsx 的 \`toSelectMenuOption\`(鍵表 + 型別斷言,漏轉 build:lib 紅);真例外在該行或上一行寫 \`// @wrapper-schema-allow: <理由>\`。
+if [ "$WRAP_CHECK2" = "1" ]; then
+  if [ -n "$SMO_HITS" ]; then
+    BLOCKERS+=("M30 schema partial-forward:手寫 X → SelectMenuOption 轉換、沒經 \`toSelectMenuOption\` —— 逐欄手抄會在底層加欄位時漏轉(2026-11-26 前 Select / Combobox 的轉換都漏 iconClassName)。改呼叫 select-menu.tsx 的 \`toSelectMenuOption\`(鍵表 + 型別斷言,漏轉 build:lib 紅);真例外在該行或上一行寫 \`// @wrapper-schema-allow: <理由>\`。
 $(printf '%s\n' "$SMO_HITS" | sed 's/^/      /')")
-    fi
-    ;;
-esac
+  fi
+fi
 
 # Output
 if [ ${#BLOCKERS[@]} -gt 0 ]; then
