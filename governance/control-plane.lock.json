@@ -10,7 +10,7 @@
   "contractDigest": "sha256:1d9915dcc79679059ee47285b8dc2e342203ff269c3e97057b7a76b35083572b",
   "files": [
     {
-      "hash": "sha256:9c9376a9f68dc3553482d5c30c59a05bd8d0b93c54aa04fdd275a30853910b82",
+      "hash": "sha256:1e3a64d6c0e8e52cb46baf604899605188c77863c335c0d5c49c871d4a61a420",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:33048e73e2303d28b28ac454dfe4929baf1eb1a6d224178af76379f41a0184bd",
+      "hash": "sha256:3c5f52ad23735235bce8185c747363e3688c606e5c33002eb277939b20569d82",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 143844,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:b83cb0ead81d1b13609bac5b485bc64170676e671e948aa54493f78f20d4d487",
+  "inputDigest": "sha256:762fb293eb87959dfcdb67da32b71ea694ba4953870ea6e0e0a3efa570535b06",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -566,7 +566,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:0f70b1cf4d448e177cac43e31c5bccfb7b42b8973dff88c8c763d762509e64c8",
+  "snapshotDigest": "sha256:0362a3755537a04fd837b8074f768b325617e6b017be227c0a59fbe68b92fb96",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -702,7 +702,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 232,
-      "hash": "sha256:37a5e7d41676d032050d5f4b1fc1080dd16d5249f017c027603f8f6776aa1640",
+      "hash": "sha256:c140e362b2a06c7346d2392701f25273b3cbc18538036eea71fd1fef5f85cddd",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2563,7 +2563,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 18,
-      "hash": "sha256:169a351d485953bc857582348b4945d60042c59d62f9c00a2f2b125d228aef6d",
+      "hash": "sha256:653b94435d14a73431085c854271c0a69991b7e43567a4aef8c4459b80c8dc41",
       "id": "governance-package-test-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

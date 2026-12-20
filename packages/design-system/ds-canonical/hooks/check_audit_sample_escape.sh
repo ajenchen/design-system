@@ -199,6 +199,10 @@ fi
 # 同一層裡點到兩個不同的值(例:在描述這次錯誤本身,「超高」與「最高」都引了)→ 分不出這次要哪一個,不判。
 # 只認「<檔名>算力」:2026-12-15 對本機 852 次派工實掃,單獨的「最高」約 35 次都是「範例最高準則」、引號裡單獨的「超高」1 次在講之後交給誰,
 # 兩種都認會誤擋;含「算力」的 3 次派工裡 1 次是錨例(配 max → 擋)、1 次配 xhigh(放行)、1 次派 Fable 沒寫 effort(擋)。
+# 那次實掃讀的是對話紀錄裡模型送出的工具輸入(沒有 effort 欄 = 真的沒寫)。hook 收到的是入口轉過的那一份:2026-12-20 前入口只轉
+# command / prompt / script / skill / args,effort 一律到不了這裡 → 寫了 xhigh 也判「沒寫」(BL-750;協調者 2026-12-19T14:25:57Z、
+# 2026-12-20T02:06:00Z 兩次派工的工具輸入都有 effort "xhigh" 與 model "fable",仍被擋)。入口現在轉 effort,
+# packages/governance/test/plugin-hook-runtime.test.mjs「BL-750」照平台實際送的欄位(description / effort / model / prompt / run_in_background)走正式入口守著。
 # 抓不到(照實寫):Workflow 腳本裡的 agent(工具輸入沒有 effort 欄)、SendMessage 續派、prompt 只寫「超高」沒寫「算力」。
 if [ "${EVENT:-}" != "PostToolUse" ] && [ "${TOOL:-}" != "Workflow" ] && grep -q '算力' <<<"$PROMPT"; then
   source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || true
@@ -225,7 +229,7 @@ if [ "${EVENT:-}" != "PostToolUse" ] && [ "${TOOL:-}" != "Workflow" ] && grep -q
       | ($named | map($labels[.]) | unique) as $want
       | (.tool_input.effort // "") as $got
       | if ($want | length) == 1 and $got != $want[0]
-        then "\($named | map("「\(.)算力」") | join("、")) = \($want[0]);這次派工 effort = \(if $got == "" then "沒寫(會照模型預設跑)" else $got end)"
+        then "\($named | map("「\(.)算力」") | join("、")) = \($want[0]);這次派工 effort = \(if $got == "" then "沒寫(會照模型預設跑;確定有帶 effort 仍看到這句 = 入口沒把欄位轉給 hook,屬量具失效,見 BL-750)" else $got end)"
         else empty end' <<<"$INPUT" 2>/dev/null) || EFFORT_HIT=''
     if [ -n "$EFFORT_HIT" ]; then
       EFFORT_MAP=$(jq -r 'to_entries | map("\(.key)=\(.value)") | join("、")' <<<"$EFFORT_TABLE")
