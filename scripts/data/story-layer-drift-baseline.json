@@ -16,7 +16,7 @@
     "div-heading": 0,
     "unknown-typography": 0,
     "story-counter-example": 0,
-    "layout-space-magic-ok": 210
+    "layout-space-magic-ok": 204
   },
   "files": {
     "packages/design-system/src/components/AgentPanel/agent-panel.stories.tsx": {
@@ -345,7 +345,7 @@
     },
     "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 74,
+        "count": 68,
         "hits": [
           "087d8635074b",
           "0bce48f677f7",
@@ -354,13 +354,11 @@
           "132136dc17cc",
           "132136dc17cc",
           "163e399b1fc2",
-          "18236c69184a",
           "186e7289ebd6",
           "1b22ed8af2bc",
           "21f8de3b3fe9",
           "21f8de3b3fe9",
           "22a60365bbc9",
-          "2b7b89e7ff87",
           "2e3c2e58903e",
           "2f1a2914a90a",
           "310b5226d5ae",
@@ -369,7 +367,6 @@
           "38736cc147ab",
           "38e8bb3f474d",
           "3afc979b91e2",
-          "443a934d38a1",
           "460a98b2b7ba",
           "46ac55d9736d",
           "47c5cec26ff6",
@@ -390,7 +387,6 @@
           "8017d9c053be",
           "807e7d3bb026",
           "87d3fc7f3287",
-          "8bcb5bbf71d8",
           "8f5ade646a85",
           "9fc991968666",
           "b0c50982df04",
@@ -399,8 +395,6 @@
           "b1de465fd4df",
           "b2473fd3df70",
           "b7e78e4373a5",
-          "bbf02e3ab1b1",
-          "bbf02e3ab1b1",
           "be9d42a4668a",
           "cd14379aab33",
           "d81ee35a4d6b",

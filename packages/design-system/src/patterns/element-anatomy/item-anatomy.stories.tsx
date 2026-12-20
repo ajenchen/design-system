@@ -1936,7 +1936,6 @@ export const MixedDescriptionRowsProbe = {
       {(['scanning', 'reading'] as const).map((mode) => (
         <ul key={mode} aria-label={`值班聯絡人(${mode === 'scanning' ? '快速找' : '閱讀'})`} className="flex w-[320px] flex-col rounded-md border border-border bg-surface px-[var(--layout-space-loose)]">
           {ON_CALL_CONTACTS.map((p) => (
-            // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0
             <li key={p.name} className={cn('flex items-start gap-3', ROW_TEXT_PADDING[mode].md)}>
               <ItemAvatar mode="block" src={avatarSrc(p.name, 64)} alt={p.name} />
               <ItemContent mode={mode} className="flex-1" label={p.name} labelClassName="font-medium" description={p.note} />
@@ -1989,7 +1988,6 @@ function MemberListPanel() {
       <InviteRow inputRef={inviteRef} placeholder="輸入 Email 邀請" />
       <ul ref={listRef} aria-label="專案成員" className="flex flex-col">
         {members.map((member) => (
-          // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
           <li key={member.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>
             <ItemAvatar mode="block" src={avatarSrc(member.name, 64)} alt={member.name} />
             <ItemContent mode="scanning" className="flex-1" label={member.name} labelClassName="font-medium" labelEndContent={externalTag(member)} description={memberDescription(member)} />
@@ -2027,7 +2025,6 @@ function ConversationPanel() {
         {shown.length > 0 && (
           <ul aria-label="最近的對話" className="flex flex-col">
             {shown.map((c) => (
-              // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
               <li key={c.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
                 <ItemAvatar mode="block" src={avatarSrc(c.name, 64)} alt={c.name} />
                 <ItemContent
@@ -2081,7 +2078,6 @@ function NotificationPanel() {
         {shown.length > 0 && (
           <ul aria-label="通知" className="flex flex-col">
             {shown.map((n) => (
-              // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
               <li key={n.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
                 <ItemAvatar mode="block" src={avatarSrc(n.name, 64)} alt={n.name} />
                 <ItemContent
@@ -2136,7 +2132,6 @@ function NotificationSettingsCard() {
       <ul aria-label="通知方式" className="flex flex-col">
         {NOTIFY_SETTINGS.map((s) => (
           // 說明是要讀的句子 → 閱讀,上下 = 閱讀那一排的共用寫法
-          // @layout-space-magic-ok: 內容到列尾 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的卡片裡 → 左右 0(同表 padding-x 那一列)
           <li key={s.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
             <ItemContent className="flex-1" label={s.label} description={s.description} />
             {/* 列尾 = 欄位高的下拉(> 24px)+ 有說明 → 對兩行字的中間(row-suffix.spec.md「列尾對哪裡」第二列);三列同寬,右緣對齊。
@@ -2211,7 +2206,6 @@ function ConversationActionsPanel() {
       <ul aria-label="最近的對話" className="flex flex-col">
         {CONVERSATIONS.map((c) => (
           // group/row:列的 hover 群組(ItemSuffix hoverGroup="row")
-          // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
           <li key={c.id} className={cn('group/row flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
             <ItemAvatar mode="block" src={avatarSrc(c.name, 64)} alt={c.name} />
             <ItemContent
@@ -2252,7 +2246,6 @@ function ChannelActionsPanel() {
     <div className="w-[360px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
       <ul aria-label="頻道" className="flex flex-col">
         {CHANNELS.map((c) => (
-          // @layout-space-magic-ok: 圖示到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
           <li key={c.id} className={cn('group/row flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
             <ItemIcon icon={Hash} />
             <ItemContent

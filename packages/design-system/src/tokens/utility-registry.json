@@ -455,10 +455,11 @@
           "utilities": ["flex"],
           "utilities_any": ["items-start", "items-center"],
           "magic_tokens_exact": ["gap-3"],
-          "subtree_components": ["Avatar", "ItemAvatar", "ItemLabel", "ItemContent"],
-          "subtree_min": 1,
-          "ancestor_any": ["DialogBody", "SheetBody", "SurfaceBody"],
-          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「頁面列表（以 slot 零件組）」padding-x 那一列:列沒有整列底色、放在已經有左右留白的容器裡 → 左右 0(prefix ↔ content gap-3 不變;上下消費 ROW_TEXT_PADDING;證據 = 這一列自己的子樹裡有頭像或 Item 零件,而且祖先鏈有 DialogBody / SheetBody / SurfaceBody)"
+          "utilities_none": ["flex-col"],
+          "item_components": ["Avatar", "ItemAvatar", "ItemLabel", "ItemContent"],
+          "item_min": 1,
+          "padded_by": ["DialogBody", "SheetBody", "SurfaceBody"],
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「頁面列表（以 slot 零件組）」左右內距只由一方給。列不可點、無整列底色，直屬有頭像或 Item 零件，祖先為帶左右留白的主體或明寫 layout-space 左右留白的容器。列本身不再加左右內距，保留前綴與內容的間距。"
         },
         {
           "id": "overlay-list-region",
@@ -491,8 +492,8 @@
           "utilities": ["flex", "items-start"],
           "utilities_none": ["flex-col"],
           "magic_tokens_exact": ["gap-3"],
-          "subtree_text_all": ["justify-center", "minHeight"],
-          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」(前綴高 > 名字一行 + 間距 + 說明一行時:列 flex items-start gap-3,文字欄 justify-center + minHeight = 前綴高;判準只看高度,不看在不在卡片裡、是不是標頭;證據 = 帶 gap-3 的元素本身是橫排 flex items-start、gap-3 是它唯一的寫死間距,而且它的內容有 justify-center 與 minHeight —— 只看得到內容裡有這兩個字,看不到它們是不是寫在直屬的文字欄上;2026-12-19 BL-711 (3):產品帳號選單第一列照這段寫仍被擋)"
+          "prefix_above": { "scanning": 35.8, "scanning-lg": 41, "reading": 44, "reading-lg": 47, "body-caption": 38.6 },
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」。前綴高度必須大於名字、間距與說明的總高。下一個直屬文字欄置中，minHeight 等於前綴高度。高度由 token-twin-invariant 依字級、行高與間距重算。只判可辨識的寫法，實際字級及換行仍需畫面驗證。"
         }
       ]
     },

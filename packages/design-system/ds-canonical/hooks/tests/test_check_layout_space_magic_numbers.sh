@@ -1234,6 +1234,25 @@ expect_block "LPX3. 前綴列另帶 py-1 → BLOCK"
 # LPX4. 直排(flex-col gap-3)裡面剛好有 justify-center / minHeight → 照擋
 run_hook "Write" "$APP_TSX" "content" "${LARGE_PREFIX_CARD/flex items-start gap-3/flex flex-col items-start gap-3}"
 expect_block "LPX4. flex-col gap-3 → BLOCK"
+# BL-711. 同一列只有容器或列自己帶左右留白，動作按鈕的樣式不屬於文字欄。
+PAGE_ROW='<li className="flex items-start gap-3"><ItemAvatar mode="block" /><ItemContent label={name} /></li>'
+PADDED_LIST='<article className="border p-[var(--layout-space-loose)]"><ul>'"$PAGE_ROW"'</ul></article>'
+run_hook "Write" "$APP_TSX" "content" "$PADDED_LIST"
+expect_silent "P1. 自組卡片已給左右留白 → silent"
+run_hook "Write" "$APP_TSX" "content" "${PADDED_LIST/ p-/ py-}"
+expect_block "P2. 只有上下留白 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${PADDED_LIST/gap-3/gap-3 hover:bg-surface}"
+expect_block "P3. 滑過時有整列底色 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${PADDED_LIST/<li /<li onClick=\{select\} }"
+expect_block "P4. 整列可點 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" '<div className="flex items-start gap-3"><Icon size={16}/><span>{name}</span><Button className="justify-center" style={{minHeight: 40}}/></div>'
+expect_block "P8. 16px 圖示旁的按鈕有置中與高度，不能替文字欄作證 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${LARGE_PREFIX_ROW/minHeight: 64/minHeight: 48}"
+expect_block "P9. 文字欄沒有撐到前綴高度 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${LARGE_PREFIX_ROW//64/47}"
+expect_block "P10. 47px 只等於閱讀 lg 兩行字高 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${LARGE_PREFIX_ROW//64/48}"
+expect_silent "P11. 超過閱讀 lg 兩行字高且文字欄對齊 → silent"
 # ── BL-158(2026-12-01,BL-157 同族):其餘各條的證據也改看 JSX 結構(帶間距的元素自己的開標籤、直屬子元素、子樹、祖先鏈),
 # 不看「往下 16 行 / 往上 24 行」,也不借同一行別的元素。每一格兩面:
 #   放行 = 證據在舊範圍外(屬性寫很長 / 開標籤拆行);照擋 = 舊範圍內看得到、但結構上不是它的(元素關掉以後才出現 / 不是祖先 /

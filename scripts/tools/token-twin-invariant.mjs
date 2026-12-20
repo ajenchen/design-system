@@ -224,6 +224,7 @@ export function judge(pairs, readText) {
 // @value-source: packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:619 「② 標準密度下,上下兩列的頭像相隔 > 12」
 const AVATAR_TEXT_GAP_PX = 12
 export const AVATAR_TABLE_SOURCES = {
+  registry: 'packages/design-system/src/tokens/utility-registry.json',
   table: 'packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx',
   typography: 'packages/design-system/src/tokens/typography/typography.css',
   layoutSpace: 'packages/design-system/src/tokens/layoutSpace/layoutSpace.css',
@@ -240,7 +241,8 @@ function readAvatarRow(text, key) {
   return m ? { sm: +m[1], md: +m[2], lg: +m[3] } : null
 }
 /** 純函式:從 token 數字推六格表 → { scanning: {sm,md,lg}, reading: {sm,md,lg} } */
-export function deriveBlockAvatarTable(t) {
+function deriveRowGeometry(t) {
+  const heights = {}
   const out = { scanning: {}, reading: {} }
   for (const kind of ['scanning', 'reading']) {
     const lh = kind === 'scanning' ? t.compact : t.body
@@ -250,13 +252,18 @@ export function deriveBlockAvatarTable(t) {
       const desc = kind === 'scanning' ? (lg ? t.bodySize : t.captionSize) * t.compact : t.bodySize * t.body
       const gap = t.gap[`${kind}${lg ? '-lg' : ''}`]
       const block = label + gap + desc
+      heights[kind + (lg ? '-lg' : '')] = block
       const row = t.field[size] + gap + desc
       let a = Math.floor((block + 1e-9) / 4) * 4
       while (a > 0 && !(row - a > AVATAR_TEXT_GAP_PX + 1e-9)) a -= 4
       out[kind][size] = a
     }
   }
-  return out
+  heights['body-caption'] = t.bodySize * t.body + t.gap.reading + t.captionSize * t.compact
+  return { avatars: out, heights }
+}
+export function deriveBlockAvatarTable(t) {
+  return deriveRowGeometry(t).avatars
 }
 /** 判定(純函式):讀 token 與程式表,重算後逐格比;讀不到 = 儀器失效 */
 export function judgeAvatarTable(readText) {
@@ -279,7 +286,18 @@ export function judgeAvatarTable(readText) {
   if (!have.scanning) problems.push(`INSTRUMENT-FAIL 讀不到 ${src.table} 的 AVATAR_SIZE.block`)
   if (!have.reading) problems.push(`INSTRUMENT-FAIL 讀不到 ${src.table} 的 AVATAR_SIZE.blockReading`)
   if (problems.length) return { ok: false, problems }
-  const want = deriveBlockAvatarTable(t)
+  const { avatars: want, heights } = deriveRowGeometry(t)
+  // The consumer hook cannot import DS sources. Check its table in the existing token pass.
+  const registry = readText(src.registry)
+  let rules
+  try { rules = JSON.parse(registry)?.spacing?.canonical_micro_geometry?.spec_registered_patterns } catch {}
+  const pairs = Array.isArray(rules) ? rules.filter(p => p?.id === 'large-prefix-row') : []
+  const thresholds = pairs.length === 1 && pairs[0].prefix_above
+  for (const [kind, px] of Object.entries(heights)) {
+    if (!Number.isFinite(thresholds?.[kind]) || Math.abs(px - thresholds[kind]) > 1e-9) {
+      problems.push(`large-prefix-row ${kind} 兩行字高應為 ${px}px，請核對 ${src.registry} 的 prefix_above`)
+    }
+  }
   const label = { scanning: '快速找(AVATAR_SIZE.block)', reading: '閱讀(AVATAR_SIZE.blockReading)' }
   for (const kind of ['scanning', 'reading']) for (const s of ['sm', 'md', 'lg']) {
     if (have[kind][s] !== want[kind][s]) problems.push(`大頭像表 ${label[kind]} ${s} = ${have[kind][s]},從 token 重算 = ${want[kind][s]}(item-anatomy.spec.md「Avatar 尺寸選擇」)—— 表或 token 要一起改`)
@@ -354,8 +372,13 @@ function selftest() {
   const avLs = ':root { --item-gap-label-desc-reading: 2px; --item-gap-label-desc-reading-lg: 2px; --item-gap-label-desc-scanning: 2px; --item-gap-label-desc-scanning-lg: 2px; }\n'
   const avUi = ':root { --field-height-sm: 1.75rem; --field-height-md: 2rem; --field-height-lg: 2.25rem; }\n[data-density="lg"] { --field-height-sm: 2rem; }\n'
   const avTb = 'export const AVATAR_SIZE = {\n  inline: { sm: 20, md: 24, lg: 24 },\n  block:  { sm: 32, md: 32, lg: 40 },\n  blockReading: { sm: 36, md: 40, lg: 44 },\n} as const\n'
-  const avFiles = (o = {}) => { const f = { [AVATAR_TABLE_SOURCES.typography]: avTy, [AVATAR_TABLE_SOURCES.layoutSpace]: avLs, [AVATAR_TABLE_SOURCES.uiSize]: avUi, [AVATAR_TABLE_SOURCES.table]: avTb, ...o }; return (k) => f[k] ?? null }
+  const prefixRule = (reading = 44) => JSON.stringify({ spacing: { canonical_micro_geometry: { spec_registered_patterns: [
+    { id: 'large-prefix-row', prefix_above: { scanning: 35.8, 'scanning-lg': 41, reading, 'reading-lg': 47, 'body-caption': 38.6 } },
+  ] } } })
+  const avFiles = (o = {}) => { const f = { [AVATAR_TABLE_SOURCES.registry]: prefixRule(), [AVATAR_TABLE_SOURCES.typography]: avTy, [AVATAR_TABLE_SOURCES.layoutSpace]: avLs, [AVATAR_TABLE_SOURCES.uiSize]: avUi, [AVATAR_TABLE_SOURCES.table]: avTb, ...o }; return (k) => f[k] ?? null }
   const avCases = [
+    ['注入:出貨 hook 的閱讀兩行字高少 1px → 紅', avFiles({ [AVATAR_TABLE_SOURCES.registry]: prefixRule(43) }), false],
+    ['注入:出貨 hook 沒有前綴登記 → 紅', avFiles({ [AVATAR_TABLE_SOURCES.registry]: '{}' }), false],
     ['大頭像表:現行六格 = token 重算(32/32/40、36/40/44)→ 綠', avFiles(), true],
     ['注入:閱讀 md 改成 44(上下兩列頭像只隔 11)→ 紅', avFiles({ [AVATAR_TABLE_SOURCES.table]: avTb.replace('md: 40, lg: 44', 'md: 44, lg: 44') }), false],
     ['注入:快速找 lg 改成 36 → 紅', avFiles({ [AVATAR_TABLE_SOURCES.table]: avTb.replace('md: 32, lg: 40', 'md: 32, lg: 36') }), false],

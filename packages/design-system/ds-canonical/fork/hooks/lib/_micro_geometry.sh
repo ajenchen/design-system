@@ -92,11 +92,12 @@ if not isinstance(policy, dict) or set(policy) != expected_keys:
 #     且另有一個直屬子元素(可在 {cond && …} 裡)本身就是這筆登記的清單(同一組條件、不含 item_companions,只接一層);
 #     file-item.spec.md「List wrapper 本身不加視覺」:上傳控件到它的清單同包一層 flex-col gap-N(BL-166 規格核對必修 1)。
 #   ancestor_any —— owner 的祖先鏈(parent 一路往上)有這些元件之一(取代 ancestor_line_limit 的「往上 24 行」);
+#   padded_by —— 不可點、無底色的頁面列，左右留白歸祖先容器。prefix_above —— 前綴比兩行字高，直屬文字欄對前綴置中。
 #   direct_children_all + direct_children_min、field_children_min —— 見上。
 SPEC_PATTERN_KEYS = {
     "id", "utilities", "utilities_any", "utilities_none", "magic_tokens_exact", "magic_tokens_subset", "owner_any",
     "subtree_text_all", "subtree_components", "subtree_min", "item_components", "item_min", "item_companions", "ancestor_any",
-    "direct_children_all", "direct_children_min", "field_children_min", "source",
+    "direct_children_all", "direct_children_min", "field_children_min", "padded_by", "prefix_above", "source",
 }
 # 整數鍵的 (下限, 上限);field_children_min 下限 2:規則 5 是「並列」,一個欄位不成列
 SPEC_PATTERN_INT_KEYS = {"subtree_min": (1, 8), "item_min": (1, 8), "direct_children_min": (1, 8), "field_children_min": (2, 8)}
@@ -108,6 +109,9 @@ for pattern in spec_patterns:
         not isinstance(pattern, dict)
         or set(pattern) - SPEC_PATTERN_KEYS
         or not {"id", "utilities", "source"} <= set(pattern)
+        or (pattern["id"] == "large-prefix-row") != ("prefix_above" in pattern)
+        or (pattern["id"] == "page-list-row-contained") != ("padded_by" in pattern)
+        or ("padded_by" in pattern and not {"item_components", "utilities_any"} <= set(pattern))
         or ("magic_tokens_exact" in pattern) == ("magic_tokens_subset" in pattern)
         or ("subtree_components" in pattern) != ("subtree_min" in pattern)
         or ("item_components" in pattern) != ("item_min" in pattern)
@@ -115,7 +119,12 @@ for pattern in spec_patterns:
         or ("direct_children_all" in pattern) != ("direct_children_min" in pattern)
     ):
         raise ValueError("canonical micro-geometry spec pattern shape is invalid")
-    for key in SPEC_PATTERN_KEYS - {"id", "source"} - set(SPEC_PATTERN_INT_KEYS):
+    if "prefix_above" in pattern:
+        heights = pattern["prefix_above"]
+        if (not isinstance(heights, dict) or set(heights) != {"scanning", "scanning-lg", "reading", "reading-lg", "body-caption"}
+                or any(type(x) not in (int, float) or not x > 0 for x in heights.values())):
+            raise ValueError("canonical micro-geometry prefix heights are invalid")
+    for key in SPEC_PATTERN_KEYS - {"id", "source", "prefix_above"} - set(SPEC_PATTERN_INT_KEYS):
         if key in pattern and (
             not isinstance(pattern[key], list) or not pattern[key]
             or any(not isinstance(item, str) or not item for item in pattern[key])
@@ -1182,6 +1191,128 @@ def companion_list_ok(lines, node, pattern):
     return any(kid["name"] not in companions and spec_pattern_owner_ok(lines, kid, inner) for kid in kids)
 
 
+def row_props(node):
+    """只採這個元素上可確定的屬性。展開、重複或動態 class 可能覆蓋幾何。"""
+    attrs = jsx_attributes(node["attrs"])
+    props = dict(attrs)
+    kind, cls = jsx_prop(node, "className")
+    if kind == "expr":
+        # Item Anatomy 的標準列用 cn 加上依模式選出的垂直留白。
+        m = re.fullmatch(r"""\{\s*cn\(\s*(['"])([^'"]*)\1\s*,\s*ROW_TEXT_PADDING(?:\.\w+|\[\w+\]){2}\s*\)\s*\}""", props["className"])
+        if not m:
+            # 自組卡片的搜尋空狀態可以只移除底部留白。條件改到左右就不採信。
+            m = re.fullmatch(r"""\{\s*cn\(\s*(['"])([^'"]*)\1\s*,\s*[\w. =!]+&&\s*(['"])p[tby]-0\3\s*\)\s*\}""", props["className"])
+        if m:
+            kind, cls = "literal", m[2]
+    if len(attrs) != len(props) or "..." in props or kind not in ("absent", "literal"):
+        return None, set()
+    return props, set((cls or "").split())
+
+
+def passive_row(node, attrs, classes):
+    if attrs is None:
+        return False
+    return not ({"onClick", "onDoubleClick", "onPointerDown", "onMouseDown", "onKeyDown", "href"} & attrs.keys()
+                or ("role" in attrs and jsx_prop(node, "role")[1] not in ("listitem", "row"))
+                or any(c.split(":")[-1].lstrip("!").startswith(("cursor-pointer", "bg-")) for c in classes))
+
+
+def padded_row(node, pattern, tokens):
+    """頁面列用容器的左右留白。跨過浮層、另一個框或抵消留白的寫法就不能借用。"""
+    props, classes = row_props(node)
+    bodies = pattern["padded_by"]
+    if (node["name"] not in ("li", "div", "section", "article") or not passive_row(node, props, classes)
+            or not tokens <= classes or not classes.intersection(pattern["utilities_any"]) or "style" in props):
+        return False
+    horizontal = re.compile(r"(?:^|:)[!-]*(?:p[xslre]?|m[xslre]?)-")
+    if any(horizontal.search(c) or c.split(":")[-1].lstrip("!").startswith("flex-col") for c in classes):
+        return False
+    kids = dom_children(node)
+    if len(kids) < 2 or kids[0][1] or kids[1][1]:
+        return False
+    # NotificationSettingsCard 沒有前綴，保留內容接列尾的同一種頁面列。
+    first, second = [kid["name"].removeprefix("DS.") for kid, _ in kids[:2]]
+    content = ("ItemLabel", "ItemContent")
+    if not ((first in content and second == "ItemSuffix") or second in (*content, "div", "span")):
+        return False
+    parent = node["parent"]
+    while parent and parent["name"] is not None:
+        if any(node is slot for slot in parent.get("props", [])):
+            return False
+        name = parent["name"].removeprefix("DS.")
+        attrs, classes = row_props(parent)
+        if attrs is None or (name not in bodies and name not in FRAGMENT_NAMES
+                             and name not in ("article", "aside", "div", "li", "main", "ol", "section", "ul")):
+            return False
+        edges = [c for c in classes if horizontal.search(c)]
+        if "style" in attrs:
+            return not edges and bool(re.fullmatch(
+                r"""\{\s*\{\s*padding(?:Inline)?\s*:\s*(['"])var\(--layout-space-(?:loose|tight)\)\1\s*,?\s*\}\s*\}""",
+                attrs["style"] or ""))
+        if edges:
+            return len(edges) == 1 and bool(re.fullmatch(r"px?-\[var\(--layout-space-(?:loose|tight)\)\]", edges[0]))
+        if name in bodies:
+            return True
+        if any(c.split(":")[-1].startswith(("bg-", "border", "shadow", "absolute", "fixed")) for c in classes):
+            return False
+        node, parent = parent, parent["parent"]
+    return False
+
+
+def tall_prefix_row(lines, node, heights, tokens):
+    """只認前綴與同列直屬文字欄。第三顆按鈕或巢狀內容的樣式不能替文字欄作證。"""
+    kids = dom_children(node)
+    props, classes = row_props(node)
+    if (props is None or not tokens <= classes or len(kids) < 2
+            or kids[0][1] or kids[1][1]):
+        return False
+    prefix, column = kids[0][0], kids[1][0]
+    icon, prefix_classes = row_props(prefix)
+    if (not re.fullmatch(r"(?:DS\.)?(?:Avatar|ItemAvatar|[A-Z]\w*Icon|Icon)", prefix["name"])
+            or not passive_row(prefix, icon, prefix_classes) or "style" in icon
+            or any(re.search(r"(?:^|:)!?(?:size|h|min-h|max-h)-", c) for c in prefix_classes)):
+        return False
+    text, cls = row_props(column)
+    if (not passive_row(column, text, cls)
+            or "justify-center" not in cls or not text.get("style")):
+        return False
+    kind = column["name"].removeprefix("DS.")
+    if kind == "ItemContent":
+        mode = jsx_prop(column, "mode")[1] if "mode" in text else "reading"
+        size = jsx_prop(column, "size")[1] if "size" in text else "md"
+        if mode not in ("reading", "scanning") or size not in ("sm", "md", "lg") or "label" not in text:
+            return False
+        threshold = heights[mode + ("-lg" if size == "lg" else "")]
+    elif kind in ("div", "span") and {"flex", "flex-col"} <= cls:
+        labels = [row_props(child)[1] for child, _ in dom_children(column)]
+        if not labels:
+            return False
+        threshold = heights["body-caption"] if (len(labels) == 2 and "text-body" in labels[0]
+                                                and "text-caption" in labels[1]) else max(heights.values())
+    else:
+        return False
+    # 只讀無展開、無計算鍵的行內物件。前綴與文字欄要共用高度。
+    ident = r"(?:[1-9][0-9]*|[A-Z_][A-Z_0-9]*)"
+    size = re.fullmatch(r"\{\s*(" + ident + r")\s*\}", icon.get("size") or "")
+    style = re.fullmatch(r"\{\s*\{\s*((?:[\w$]+\s*:\s*[\w$.]+\s*,\s*)*[\w$]+\s*:\s*[\w$.]+\s*,?)\s*\}\s*\}", text["style"])
+    if not size or not style:
+        return False
+    values = re.findall(r"\bminHeight\s*:\s*([\w$.]+)", style[1])
+    if values != [size[1]]:
+        return False
+    px = size[1]
+    if not px.isdigit():
+        before = jsx_tree(lines)["text"][:node["start_offset"]]
+        if len(re.findall(r"(?<![\w$])" + re.escape(px) + r"(?![\w$])", before)) != 1:
+            return False
+        found = re.findall(r"^const\s+" + re.escape(px) + r"\s*=\s*([1-9][0-9]*)\s*;?\s*$",
+                           before, re.M)
+        if len(found) != 1:
+            return False
+        px = found[0]
+    return int(px) > threshold
+
+
 def spec_pattern_owner_ok(lines, node, pattern):
     """一個 owner 符合一筆規格登記的寫法:每個條件都對 owner 自己(開標籤、子樹、祖先鏈)判,見檔頭 SPEC_PATTERN_KEYS 的說明。"""
     attrs = node["attrs"]
@@ -1206,8 +1337,14 @@ def spec_pattern_owner_ok(lines, node, pattern):
         wanted = set(pattern["subtree_components"])
         if sum(1 for child in iter_subtree(node) if child["name"] in wanted) < pattern["subtree_min"]:
             return False
+    if "padded_by" in pattern and not padded_row(node, pattern, own | set(pattern["utilities"])):
+        return False
+    if "prefix_above" in pattern and not tall_prefix_row(lines, node, pattern["prefix_above"], own | set(pattern["utilities"])):
+        return False
     if "item_components" in pattern:
         wanted = set(pattern["item_components"])
+        if "padded_by" in pattern:
+            wanted.update(["DS." + name for name in wanted])
         items = [kid for kid, expr in dom_children(node) if kid["name"] in wanted and (not expr or map_item(lines, node, kid))]
         if len(items) < pattern["item_min"] and not companion_list_ok(lines, node, pattern):
             return False
