@@ -92,21 +92,25 @@ else
 fi
 teardown_proj
 
-# ── Test 3: hasSizes trait + AllSizes present → pass ─────────────────────────
-echo "Test 3: hasSizes + AllSizes present → pass"
+# ── Test 3: 展示情境搭配設計規格矩陣 → pass ─────────────────────────
+echo "Test 3: showcase scenario + anatomy matrices → pass"
 setup_proj
 cat > "$TMP_PROJ/src/design-system/components/Foo/foo.spec.md" <<EOF
 ---
 component: Foo
 traits:
+  - hasVariants
   - hasSizes
   - hasInteractiveStates
 ---
 # Foo
 EOF
-run_hook "export const Default = {};
-export const AllSizes = {};
-export const Disabled = {};" "$TMP_PROJ/src/design-system/components/Foo/foo.stories.tsx"
+cat > "$TMP_PROJ/src/design-system/components/Foo/foo.anatomy.stories.tsx" <<EOF
+export const ColorMatrix = {};
+export const SizeMatrix = {};
+export const StateBehavior = {};
+EOF
+run_hook "export const ShareReport = {};" "$TMP_PROJ/src/design-system/components/Foo/foo.stories.tsx"
 if [ "$EXIT" = "0" ] && [ -z "$STDOUT" ]; then
   echo "  PASS  Test 3"; PASS=$((PASS+1))
 else
@@ -215,17 +219,17 @@ setup_proj
 cat > "$TMP_PROJ/src/design-system/components/Foo/foo.spec.md" <<EOF
 ---
 traits:
-  - hasSizes
+  - isInputLike
 ---
 EOF
 STORY_REL="src/design-system/components/Foo/foo.stories.tsx"
 STORY_PATH="$TMP_PROJ/$STORY_REL"
 cat > "$STORY_PATH" <<EOF
 export const Default = {};
-export const AllSizes = {};
+export const WithError = {};
 EOF
 run_proposed_hook "export const Default = {};" "$STORY_PATH" "$STORY_REL"
-if [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q "missing AllSizes"; then
+if [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q "missing WithError"; then
   echo "  PASS  Test 9 old-disk export gives no proposed-state credit"; PASS=$((PASS+1))
 else
   echo "  FAIL  Test 9 (exit=$EXIT, output=${STDOUT:0:200})"
@@ -239,17 +243,17 @@ setup_proj
 cat > "$TMP_PROJ/src/design-system/components/Foo/foo.spec.md" <<EOF
 ---
 traits:
-  - hasSizes
+  - isInputLike
 ---
 EOF
 STORY_REL="src/design-system/components/Foo/foo.stories.tsx"
 STORY_PATH="$TMP_PROJ/$STORY_REL"
 cat > "$STORY_PATH" <<EOF
-// @story-trait-rationale: hasSizes -> Baseline — Baseline renders the complete size comparison in one reader-facing scenario.
+// @story-trait-rationale: isInputLike -> Baseline — Baseline renders the invalid field and its recovery in one reader-facing scenario.
 export const Baseline = {};
 EOF
 run_proposed_hook "export const Baseline = {};" "$STORY_PATH" "$STORY_REL"
-if [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q "missing AllSizes"; then
+if [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q "missing WithError"; then
   echo "  PASS  Test 10 stale disk marker gives no proposed-state exemption"; PASS=$((PASS+1))
 else
   echo "  FAIL  Test 10 (exit=$EXIT, output=${STDOUT:0:200})"
@@ -286,8 +290,7 @@ traits:
 ---
 EOF
 run_hook "// @story-trait-rationale: isInputLike -> Validation — Validation already renders the resolved invalid state.
-export const Validation = {};
-export const AllSizes = {};" "$TMP_PROJ/src/design-system/components/Foo/foo.stories.tsx"
+export const Validation = {};" "$TMP_PROJ/src/design-system/components/Foo/foo.stories.tsx"
 if [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q "trait not declared in spec"; then
   echo "  PASS  Test 12 undeclared trait blocked"; PASS=$((PASS+1))
 else
@@ -340,13 +343,13 @@ setup_proj
 cat > "$TMP_PROJ/src/design-system/components/Foo/foo.spec.md" <<EOF
 ---
 traits:
-  - hasSizes
+  - isSelectionMulti
   - isInputLike
 ---
 EOF
-run_hook "// @story-trait-rationale: hasSizes -> Baseline — Baseline renders every supported size in one comparison.
+run_hook "// @story-trait-rationale: isSelectionMulti -> Baseline — Baseline demonstrates how to select multiple options.
 export const Baseline = {};" "$TMP_PROJ/src/design-system/components/Foo/foo.stories.tsx"
-if [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q "isInputLike → missing WithError" && ! echo "$STDOUT" | grep -q "hasSizes → missing"; then
+if [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q "isInputLike → missing WithError" && ! echo "$STDOUT" | grep -q "isSelectionMulti → missing"; then
   echo "  PASS  Test 15 exact-trait scope enforced"; PASS=$((PASS+1))
 else
   echo "  FAIL  Test 15 (exit=$EXIT, output=${STDOUT:0:260})"
@@ -398,6 +401,58 @@ if [ "$EXIT" = "0" ] && [ -z "$STDOUT" ]; then
 else
   echo "  FAIL  Test 17 (exit=$EXIT, output=${STDOUT:0:240})"
   FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 17"
+fi
+teardown_proj
+
+# 18) 同目錄的其他規格、原則頁及展示頁同名矩陣均不得補足本元件的設計規格。
+setup_proj
+DIR="$TMP_PROJ/src/design-system/components/Foo"
+echo "# supplementary spec" > "$DIR/a.spec.md"
+cat > "$DIR/foo.spec.md" <<EOF
+---
+traits:
+  - hasVariants
+  - hasSizes
+  - hasInteractiveStates
+---
+EOF
+cat > "$DIR/foo.principles.stories.tsx" <<EOF
+export const ColorMatrix = {};
+export const SizeMatrix = {};
+export const StateBehavior = {};
+EOF
+cp "$DIR/foo.principles.stories.tsx" "$DIR/other.anatomy.stories.tsx"
+run_hook "export const AllSizes = {};
+export const Disabled = {};" "$DIR/foo.stories.tsx"
+if [ "$EXIT" = 2 ] && [[ "$STDOUT" == *"hasSizes → 請在同名"* && "$STDOUT" == *"hasVariants → 請在同名"* && "$STDOUT" == *"hasInteractiveStates → 請在同名"* ]]; then
+  echo "  PASS  Test 18 原則頁、展示頁、其他元件不得替代規格頁"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 18 (exit=$EXIT, output=$STDOUT)"; FAIL=$((FAIL+1)); FAILED="${FAILED}\\n  - Test 18"
+fi
+teardown_proj
+
+# 19) OpenSnapshot 可隱藏，展示頁仍要有一個看得到的情境。
+setup_proj
+DIR="$TMP_PROJ/src/design-system/components/Foo"
+cat > "$DIR/foo.spec.md" <<EOF
+---
+traits:
+  - isOverlay
+---
+EOF
+probe="export const OpenSnapshot = { tags: ['test-only'] };"
+run_hook "$probe" "$DIR/foo.stories.tsx"
+if [ "$EXIT" = 2 ] && [[ "$STDOUT" == *"展示頁至少需要一則"* ]]; then
+  echo "  PASS  Test 19a 隱藏測試無法充當公開情境"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 19a (exit=$EXIT, output=$STDOUT)"; FAIL=$((FAIL+1)); FAILED="${FAILED}\\n  - Test 19a"
+fi
+run_hook "export const ShareReport = {};
+${probe}" "$DIR/foo.stories.tsx"
+if [ "$EXIT" = 0 ] && [ -z "$STDOUT" ]; then
+  echo "  PASS  Test 19b 公開情境搭配隱藏快照"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 19b (exit=$EXIT, output=$STDOUT)"; FAIL=$((FAIL+1)); FAILED="${FAILED}\\n  - Test 19b"
 fi
 teardown_proj
 

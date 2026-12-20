@@ -4,7 +4,7 @@ description: Guide for writing Storybook stories (.stories.tsx / .principles.sto
 ---
 
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/story-writing/SKILL.md; provider: codex; do not edit this adapter view. -->
-<!-- @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「**Earn-existence 2 test**:(a) 教別 story 沒教的原則?(b) 移除後 spec 理解 degrade?兩題皆 NO → retire」 sha:208d1cfe642d -->
+<!-- @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「**Earn-existence 2 test**:(a) 教別 story 沒教的原則?(b) 移除後 spec 理解 degrade?兩題皆 NO → retire」 sha:11a72c587d8c -->
 <!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「**範例必真實業務場景**——Jira / Stripe / Notion / Figma 可辨識情境」 sha:bf5d58ccf74c -->
 
 # Story Writing
@@ -15,7 +15,7 @@ Purpose: Storybook 是公開文件,範例 = 設計系統品質。本 skill 把�
 
 - User 說「寫 story」「新增範例」「補 anatomy」「principles story」「審 story」
 - AI 即將建立 / 編輯任一 `.stories.tsx` / `.principles.stories.tsx` / `.anatomy.stories.tsx`
-- Review 其他 contributor 的 story PR
+- 審查元件規格、檢閱器、範例或它們的變更
 
 ## Preconditions
 
@@ -27,7 +27,7 @@ Purpose: Storybook 是公開文件,範例 = 設計系統品質。本 skill 把�
 
 ### Phase 0.0 — Registry-driven baseline grep(2026-05-20 升級 per independent review Layer B D4)
 
-**MUST 在 Phase 0 / 0.5 / 1+ 之前先跑**:
+組合既有元件前，先查實際用法。
 
 1. **Load registry**:Read `packages/design-system/ds-canonical/references/story-baseline-registry.json`。檔內列每個 primitive(Sidebar / DataTable / ChromeHeader / etc.)的:
    - `baseline`:production-grade canonical story path#StoryName
@@ -39,25 +39,11 @@ Purpose: Storybook 是公開文件,範例 = 設計系統品質。本 skill 把�
 4. **No registry entry?**:STOP,先 add registry entry 才能寫 story。不能憑直覺寫 simplified mock。
 5. **Marker required**:story 檔頭標 `// @story-baseline: <path>#<StoryName>` cite。
 
-### Phase 0 — Baseline grep(legacy,2026-05-20 由 Phase 0.0 registry 取代)
-
-(per M23(d)(原 M35)升 registry-driven,Phase 0 內容由 Phase 0.0 自動 cover。保留段供 legacy reference。)
-
 ### Phase 0.5 — 展示層拆分原則 mapping(展示 stories 必走)
 
-對 `{name}.stories.tsx`(展示)層,寫前必走 4 步(對齊 `packages/design-system/ds-canonical/references/ssot-consultation.md`「視覺決策 → 必查清單(完整)」+「強制 Checklist — 新 tsx 檔 top-of-file 註解」— 若寫 stories 時消費其他元件 tsx,該層也適用):
-
-1. **對 category**(see `references/category-templates.md`)— 元件宣告哪些 traits(v2 trait-based,取代舊 A-G category),對應的 required core stories 是什麼?
-2. **讀 spec.md** 列該元件 distinct rules(每 variant / prop / state 一條)+ 對照 category core list 補缺
-3. **產 mapping table** rule → story(對齊 Polaris / Carbon / Storybook 官方,2026-04-26 verified):
-   - 同 affordance 同 rule 的 prop variations → **1 story + Controls 切**(❌ `WithStartIcon`+`WithEndIcon` → ✓ `WithIcon` 對照 grid)
-   - 不同 affordance → 必分(`IconOnly` / `FullWidth` / `Disclosure`)
-   - AllVariants / AllSizes 對照各 1,放在設計規格層(`ColorMatrix` / `SizeMatrix`;狀態放 `StateBehavior`),展示層不放
-   - Compound 有 new constraint(prop 名變 + 必某 affordance)→ 必分(`OverlayBadgeOnIconOnly`)
-   - 真實業務情境 → 1 場景 1 故事
-4. **authority classify + apply**:mapping 若只是把既有 spec/code mechanically 投影成 story，依 Standing Authorization AUTO 寫入；只有 mapping 會新增或改變產品／UI／UX SSOT，且證據收斂後仍有真實選擇／取捨，才將 exact target-bound decision batch 給 user。反 pattern 在 step 3 即可避免。
-
-Hook `check_story_invariants.sh` R2 slot_split write-time block 同源反 pattern。Audit `/design-system-audit` Dim 28 後驗。
+1. 查 `references/category-templates.md` 與元件規格的 `traits`，盤點既有範例、使用情境與測試。
+2. 依 `rules/story-rules.md`「範例最高準則」把每個使用問題對應到既有範例、Controls 或新情境。說不出多教了什麼就合併或改用連結。
+3. 只呈現已有的規格與行為。若發現規格和實作不符，先按 Phase 4 查證。修改產品決策要走相應的授權流程。
 
 ### Phase 1 — 定位(決定寫哪層 story)
 
@@ -65,8 +51,8 @@ Hook `check_story_invariants.sh` R2 slot_split write-time block 同源反 patter
 
 | 目的 | 寫哪 | 職責 |
 |------|------|------|
-| 掃視 variant × size × state 渲染結果 | `{name}.stories.tsx`(展示) | 視覺目錄 |
-| 查 token / 尺寸 / Inspect 面板取代 Figma | `{name}.anatomy.stories.tsx`(設計規格) | 技術查閱 |
+| 想試一個具體操作、看結果 | `{name}.stories.tsx`（展示） | 真實情境與 Controls |
+| 查變體、尺寸、狀態、token 或圖層 | `{name}.anatomy.stories.tsx`（設計規格） | 比較矩陣與檢閱器 |
 | 學「何時用哪個 variant」的判斷 | `{name}.principles.stories.tsx`(設計原則) | 使用判斷 |
 
 混層 = 污染(principles 放 anatomy 資料 / 展示塞 do/don't)。走錯層 → 重選。
@@ -75,12 +61,9 @@ Hook `check_story_invariants.sh` R2 slot_split write-time block 同源反 patter
 
 **參考 `references/example-selection.md`**——完整合法來源 / 禁止清單 / 2 個 test / 正確範例對照 / Rule note 品質 / 視覺品質。
 
-核心三問:
-1. 範例來源是真實 SaaS / 常見業務(Jira / Stripe / Notion / Figma 付款 / Slack 通知)?
-2. 遮掉 title / label,5 秒看懂情境?(「人」test)
-3. 讀者能推出自己產品怎麼用?(「舉一反三」test)
+依 `rules/story-rules.md`「規格與範例雙向檢閱」執行，從同元件三層找起，再看用途相近的元件。先嘗試移除候選範例，說出因此無法回答的問題。若只是初值不同，先試同一例的 Controls。若操作路徑、鍵盤、失敗復原或組合限制不同，保留最短可重現的例子。
 
-任一不過 → 改範例,不是補說明文字。
+用一個未示範的新問題，先預測、再操作、再改關鍵條件。缺判斷依據才補充。檢閱後把合併理由、保留的測試依賴和未實測項目放進交件報告。
 
 ### Phase 3 — anatomy 6-story 結構(僅 anatomy 適用)
 
@@ -103,25 +86,14 @@ Checkpoint: 寫完後必驗:
 
 改 `.tsx` 或 `.spec.md` 後寫 story:
 - **高風險漂移點:cva `defaultVariants`** → grep `star 預設 default` 該元件所有檔案,一次改完
-- spec 新加 rule → principles stories 必有對應 do/don't 範例
+- 新規則若會改變使用者的選擇，先補入既有 `UsageGuidance`。只改尺寸或狀態時更新規格頁。
 - 元件改 variant/size → anatomy TOKEN_MAP / SIZE_SPECS 同步
 
 **STOP 條件**:若三方(code / spec / story)任一有矛盾且原因不清楚 → 先以 canonical owner、repo evidence 與 tests 分類；只有 task／deliverable 明確要求時才加 independent review。可唯一推導的工程 drift 自主修復；只有涉及產品／UI／UX SSOT 真取捨才交 user；仍無法分類則 fail closed，不默默選邊。
 
 ### Phase 5 — 自我檢查 checklist
 
-**參考 `references/self-check.md`**——checklist(撰寫 9 項 + 交付前 4 項)全部打勾才算完成,撰寫項包含:範例真實性 / 「人」test / 舉一反三 / 無極端案例 / 無代號 / Rule note 原則>結論 / 無中英夾雜。
-
-若 meta 使用 `tags: ['autodocs']`，另確認 `parameters.docs.description.component` 已用人話說清
-用途與何時用／近親分界；這是 Docs 首屏導讀，不是貼 component 名或 API 摘要。最後跑
-`node scripts/gates/static/audit-content-quality.mjs --check`，缺導讀、stub、抽象名稱、可見符號圖或 raw Markdown
-任一項都不得交付。
-
-若 story 只供 automation probe(hover/focus/open snapshot、效能量測、import smoke)，在 story-level
-標 `tags: ['test-only']`：shared runtime 只把它從 sidebar + Autodocs 隱藏，仍保留 direct URL、index
-與 a11y/interaction runner。不得用 `!autodocs`，也不得搭配 `!dev` / `!test`；reader-facing scenario
-不得為了縮短目錄而誤標 test-only。語意與 regression 由 `story-rules.md` +
-`scripts/tests/test-storybook-test-only-semantics.mjs` 看守。
+依 `references/self-check.md` 驗收。導讀、拆分與 `test-only` 的判準見 `rules/story-rules.md`。
 
 ## References
 

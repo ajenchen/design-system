@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「改名、調整程式排版或改寫文件介紹，不能讓同一示範算兩次。」 sha:ed0ff4485f35
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「同頁公開範例應有不同名稱與內容。」 sha:11a72c587d8c
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Autodocs component 導讀必寫**:reader-facing、非 anatomy 的 meta 只要標」 sha:c12ec3c674a5
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「reader-facing 的 scenario 不得標 `test-only`。」 sha:c12ec3c674a5
 // @implements-reviewed 2026-12-08: Title 命名段加了共用層一列「`Packages/{name}/{Page Purpose}`」與它的出處句(BL-153 r4);本檔實作的是同段 Autodocs 導讀與 test-only 兩句,不讀 story title 的命名空間,判定不用改
@@ -23,8 +25,9 @@
 //   1. Anatomy stories with extras lacking number prefix(violates anatomy-standard.md)
 //   2. Principles cross-references in plain text without LinkTo(對照X頁 / 見X / 跳X)
 //   3. Auto-generated stub patterns(`<X> 場景` CamelCase split without real content)
-//   4. Missing `name:` zh-CN on stories(showcase / principles)
+//   4. Missing `name:` zh-TW on stories(showcase / principles)
 //   5. Storybook technical-probe visibility drift(`test-only` semantics)
+//      同頁範例同名或僅改名複製、展示頁重放規格矩陣、以隱藏測試充當公開範例。
 //   6. Literal Markdown in JSX canvas: **emphasis** everywhere; `code` backticks on every story page
 //      (teaching pages = principles + Tokens / Patterns doc pages: always 0, 2026-10-20 teaching audit T12;
 //       design-spec / showcase pages since 2026-10-21 r1b fields F8, ratcheted by scripts/data/content-quality-backtick-baseline.json —— the canvas shows the backticks as-is)
@@ -291,9 +294,27 @@ function unwrapExpression(node) {
   return current;
 }
 
+function storyTags(node) {
+  const array = unwrapExpression(node);
+  return array && ts.isArrayLiteralExpression(array)
+    ? array.elements.filter(ts.isStringLiteralLike).map(element => element.text)
+    : [];
+}
+
 function exportedStoryDefinitions(sourceFile) {
   const stories = new Map();
   for (const statement of sourceFile.statements) {
+    // CSF2 以函式匯出，再指派 storyName（例如 Header Anatomy）。
+    if (ts.isExpressionStatement(statement) && ts.isBinaryExpression(statement.expression)) {
+      const { left, right, operatorToken } = statement.expression;
+      if (operatorToken.kind !== ts.SyntaxKind.EqualsToken || !ts.isPropertyAccessExpression(left) || !ts.isIdentifier(left.expression)) continue;
+      const story = stories.get(left.expression.text);
+      if (!story) continue;
+      if (left.name.text === 'storyName' && ts.isStringLiteralLike(right)) story.displayName = right.text;
+      if (left.name.text === 'tags') story.tags = storyTags(right);
+      story.definition = null; // 有外部指派，僅比較物件本身不足以確認重複。
+      continue;
+    }
     if (
       !ts.isVariableStatement(statement)
       || !statement.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword)
@@ -301,31 +322,68 @@ function exportedStoryDefinitions(sourceFile) {
     for (const declaration of statement.declarationList.declarations) {
       if (!ts.isIdentifier(declaration.name)) continue;
       const initializer = unwrapExpression(declaration.initializer);
-      let displayName = null;
-      let tags = [];
-      if (initializer && ts.isObjectLiteralExpression(initializer)) {
-        const nameProperty = initializer.properties.find(property =>
-          ts.isPropertyAssignment(property) && propertyName(property) === 'name'
-        );
-        const nameInitializer = nameProperty && unwrapExpression(nameProperty.initializer);
-        if (
-          nameInitializer
-          && (ts.isStringLiteral(nameInitializer) || ts.isNoSubstitutionTemplateLiteral(nameInitializer))
-        ) displayName = nameInitializer.text;
-        const tagsProperty = initializer.properties.find(property =>
-          ts.isPropertyAssignment(property) && propertyName(property) === 'tags'
-        );
-        const tagsInitializer = tagsProperty && unwrapExpression(tagsProperty.initializer);
-        if (tagsInitializer && ts.isArrayLiteralExpression(tagsInitializer)) {
-          tags = tagsInitializer.elements
-            .filter(element => ts.isStringLiteral(element) || ts.isNoSubstitutionTemplateLiteral(element))
-            .map(element => element.text);
-        }
-      }
-      stories.set(declaration.name.text, { displayName, tags });
+      const definition = initializer && ts.isObjectLiteralExpression(initializer) ? initializer : null;
+      const name = definition && unwrapExpression(objectProperty(definition, 'name'));
+      stories.set(declaration.name.text, {
+        displayName: name && ts.isStringLiteralLike(name) ? name.text : null,
+        tags: definition ? storyTags(objectProperty(definition, 'tags')) : [],
+        definition,
+      });
     }
   }
   return stories;
+}
+
+// 只移除文件介紹。保留 play、裝飾器、佈局、控制項等可能改變行為的內容。
+// 用 TypeScript 輸出正規排版，避免移除字串或 JSX 子節點中有意義的空白。
+const printer = ts.createPrinter({ removeComments: true, newLine: ts.NewLineKind.LineFeed });
+function exampleKey(definition) {
+  const props = definition?.properties;
+  if (!props || props.some(p => !propertyName(p)) || !props.some(p => ['args', 'render'].includes(propertyName(p)))) return null;
+  const source = definition.getSourceFile();
+  const visible = [];
+  for (const p of props) {
+    if (propertyName(p) === 'name') continue;
+    if (propertyName(p) === 'parameters' && ts.isPropertyAssignment(p)) {
+      const params = unwrapExpression(p.initializer);
+      // 不猜函式、展開物件或自訂 docs 頁的用途。
+      if (ts.isObjectLiteralExpression(params) && params.properties.every(ts.isPropertyAssignment)) {
+        const keep = params.properties.filter(entry => {
+          if (propertyName(entry) !== 'docs') return true;
+          const docs = unwrapExpression(entry.initializer);
+          if (!ts.isObjectLiteralExpression(docs) || docs.properties.length !== 1) return true;
+          const description = objectProperty(docs, 'description');
+          if (!description || !ts.isObjectLiteralExpression(description) || description.properties.length !== 1) return true;
+          const story = objectProperty(description, 'story');
+          return !story || !ts.isStringLiteralLike(story);
+        });
+        if (keep.length === 0) continue;
+        visible.push(ts.factory.updatePropertyAssignment(p, p.name, ts.factory.updateObjectLiteralExpression(params, keep)));
+        continue;
+      }
+    }
+    visible.push(p);
+  }
+  return JSON.stringify(visible.map(p => printer.printNode(ts.EmitHint.Unspecified, p, source)));
+}
+
+// 一個 CSF 一頁（跨檔 title 重複另查）。只抓可直接確認的複製，不猜語意相近程度。
+function checkReaderStories(file, stories) {
+  const names = new Map();
+  const examples = new Map();
+  for (const [exportName, { displayName, definition }] of stories) {
+    const label = displayName?.normalize('NFC').trim().replace(/\s+/gu, ' ');
+    if (!label) continue;
+    if (names.has(label)) {
+      violations.duplicateStories.push({ file, issue: `${names.get(label)} 與 ${exportName} 同名「${label}」，請說清兩者的用途` });
+    } else names.set(label, exportName);
+
+    const body = exampleKey(definition);
+    if (!body) continue;
+    if (examples.has(body)) {
+      violations.duplicateStories.push({ file, issue: `${examples.get(body)} 與 ${exportName} 除名稱外完全相同，請合併或示範不同情境` });
+    } else examples.set(body, exportName);
+  }
 }
 
 function anatomyRationaleHeader(content) {
@@ -335,21 +393,42 @@ function anatomyRationaleHeader(content) {
   return marker < 0 ? '' : header.slice(marker);
 }
 
+// 只讀有明確分隔符的同一行。支援多章共用同一理由，不能向下一章借理由。
 function hasScopedAnatomyRationale(rationaleHeader, section) {
-  const sectionIndex = rationaleHeader.indexOf(section);
-  if (sectionIndex < 0) return false;
-  const afterSection = rationaleHeader.slice(sectionIndex);
-  const separators = ['—', ' covered by ', ' represented as ', ' 集中在 ', ' 以 '];
-  const separator = separators
-    .map(value => ({ value, index: afterSection.indexOf(value) }))
-    .filter(candidate => candidate.index >= 0)
-    .sort((a, b) => a.index - b.index)[0];
-  if (!separator) return false;
-  const reason = afterSection
-    .slice(separator.index + separator.value.length)
-    .replace(/^[/\s*]+/gm, '')
-    .trim();
-  return reason.length >= 8;
+  return rationaleHeader.split(/\r?\n/).some(line => {
+    const text = line.replace(/^\s*(?:\/\/|\/\*+|\*)?\s*(?:@anatomy-rationale:\s*)?/, '');
+    const match = text.match(/^([A-Z]\w*(?:\s*[/+,、]\s*[A-Z]\w*)*)(?:\s+N\/A)?\s+(?:—+|covered by|represented (?:as|by)|集中在|以)\s*(.+)$/);
+    return match && match[1].split(/\s*[/+,、]\s*/).includes(section)
+      && match[2].replace(/\*\/$/, '').trim().length >= 8;
+  });
+}
+
+// 檢閱器既可用內嵌控制項，也可用 Storybook args。只檢查可直接證明的失配。
+function checkInspector(file, definition) {
+  if (!definition) return;
+  const fail = issue => violations.anatomyCanonicalName.push({ file: basename(file), issue: 'Inspector ' + issue });
+  const render = unwrapExpression(objectProperty(definition, 'render'));
+  if (render && (ts.isArrowFunction(render) || ts.isFunctionExpression(render))) {
+    const value = unwrapExpression(render.body);
+    if (value.kind === ts.SyntaxKind.NullKeyword || value.kind === ts.SyntaxKind.FalseKeyword
+      || (ts.isJsxFragment(value) && value.children.length === 0)) fail('不能只有空預覽');
+  }
+  // 不強迫使用 args。若兩份控制宣告都在，靜態選單必須能表示其初始值。
+  const args = unwrapExpression(objectProperty(definition, 'args'));
+  const types = unwrapExpression(objectProperty(definition, 'argTypes'));
+  if (!args || !types || !ts.isObjectLiteralExpression(args) || !ts.isObjectLiteralExpression(types)) return;
+  const literal = v => ts.isStringLiteralLike(v) || ts.isNumericLiteral(v)
+    || v.kind === ts.SyntaxKind.TrueKeyword || v.kind === ts.SyntaxKind.FalseKeyword;
+  const key = v => JSON.stringify([ts.isStringLiteralLike(v) ? 'string' : v.kind, v.text]);
+  for (const p of types.properties) {
+    if (!ts.isPropertyAssignment(p) || !ts.isObjectLiteralExpression(p.initializer)) continue;
+    const opts = objectProperty(p.initializer, 'options');
+    const value = objectProperty(args, propertyName(p));
+    if (opts && value && ts.isArrayLiteralExpression(opts) && literal(value)
+        && opts.elements.every(literal) && !opts.elements.some(o => key(value) === key(o))) {
+      fail(propertyName(p) + ' 的初始值不在可選項內');
+    }
+  }
 }
 
 const violations = {
@@ -365,7 +444,9 @@ const violations = {
   anatomyCanonicalName: [], // anatomy 6-canonical export / 中文顯示名 / omission rationale 漂移
   anatomyNumberingGap: [],  // anatomy 編號跳號(6 後面是 8)
   showcaseRepresentative: [], // showcase 缺任何 reader-facing representative story
-  perSizeSplit: [],         // hasSizes 卻拆 Small/Medium/Large(該 AllSizes grid)
+  duplicateStories: [],     // 同頁同名或僅改名複製
+  showcaseMatrix: [],       // 規格對照表錯放在展示頁
+  perSizeSplit: [],         // hasSizes 卻拆 Small/Medium/Large(該放設計規格 SizeMatrix)
   principlesCore: [],       // principles 缺完整 integrated 或 split decision core
   asciiArt: [],             // 視覺符號(│─└┤ box drawing / ASCII arrow flow)
   // === 「人話」 proxies(2026-04-26 補)===
@@ -430,6 +511,11 @@ for (const file of walk(STORIES_DIR)) {
   const sourceFile = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const exportedStories = exportedStoryDefinitions(sourceFile);
   checkStoryVisibility(file, content, exportedStories);
+  const readerStories = new Map([...exportedStories].filter(([name, story]) =>
+    /^[A-Z]/.test(name) && !story.tags.includes('test-only')
+  ));
+  const readerExports = [...readerStories.keys()];
+  checkReaderStories(file, readerStories);
   for (const hit of findCopyToastSuccess(file, content)) violations.copyToastSuccess.push({ file, ...hit });
   const csfTitle = csfMetaTitle(sourceFile);
   if (csfTitle) filesByTitle.set(csfTitle, [...(filesByTitle.get(csfTitle) ?? []), file]);
@@ -573,9 +659,14 @@ for (const file of walk(STORIES_DIR)) {
   // must be named in the file-header @anatomy-rationale block with a non-empty reason;
   // a broad file-level marker never exempts unrelated sections.
   if (isAnatomy) {
+    checkInspector(file, readerStories.get('Inspector')?.definition);
     const rationaleHeader = anatomyRationaleHeader(content);
     for (const [exportName, expectedDisplayName] of Object.entries(anatomyCanonicalDisplayNames)) {
-      const story = exportedStories.get(exportName);
+      const story = readerStories.get(exportName);
+      if (!story && exportedStories.has(exportName)) {
+        violations.anatomyCanonicalName.push({ file: basename(file), issue: `${exportName} 不可用 test-only 隱藏規格` });
+        continue;
+      }
       if (story) {
         if (story.displayName !== expectedDisplayName) {
           violations.anatomyCanonicalName.push({
@@ -618,24 +709,21 @@ for (const file of walk(STORIES_DIR)) {
     }
   }
 
-  // === Check 5c: Showcase 缺 stories ===
-  // Per category-templates.md L29: universal Default 必有 — but scenario-driven
-  // components(Calendar/Chart/Carousel)的 first scenario 即 Default。實際只需 ≥ 1 export。
-  if (!isAnatomy && !file.endsWith('.principles.stories.tsx')) {
-    const exportMatches = [...content.matchAll(/^export const ([A-Z]\w+)/gm)].map(m => m[1]);
-    const readerFacingExports = exportMatches.filter(exportName =>
-      !exportedStories.get(exportName)?.tags.includes('test-only')
-    );
-    if (readerFacingExports.length === 0) {
+  // === Check 5c: 至少一則公開情境，不限 Default。元件展示頁不重放設計規格的整軸對照表。 ===
+  if (!isAnatomy && !isPrinciples) {
+    if (readerExports.length === 0) {
       violations.showcaseRepresentative.push({ file: basename(file) });
+    }
+    if (file.startsWith(`${STORIES_DIR}/components/`)) {
+      const matrices = readerExports.filter(name => /^(AllVariants|AllSizes|AllStates|ColorMatrix|SizeMatrix|StateBehavior|VariantMatrix|StateMatrix)$/.test(name));
+      if (matrices.length) violations.showcaseMatrix.push({ file, matrices });
     }
   }
 
-  // === Check 5d: Per-size split anti-pattern(hasSizes → AllSizes 不該拆)===
+  // === Check 5d: Per-size split anti-pattern ===
   // Per category-templates.md L38: ❌ 禁止 per-size 拆 `Small`+`Medium`+`Large`
   if (!isAnatomy) {
-    const exportMatches = [...content.matchAll(/^export const ([A-Z]\w+)/gm)].map(m => m[1]);
-    const sizesSplit = exportMatches.filter(e => /^(Small|Medium|Large|SizeSm|SizeMd|SizeLg|XSmall|XLarge)$/.test(e));
+    const sizesSplit = readerExports.filter(e => /^(Small|Medium|Large|SizeSm|SizeMd|SizeLg|XSmall|XLarge)$/.test(e));
     if (sizesSplit.length >= 2) {
       violations.perSizeSplit.push({
         file: basename(file),
@@ -648,22 +736,21 @@ for (const file of walk(STORIES_DIR)) {
   // ONE complete integrated `UsageGuidance` is sufficient. Split style needs at
   // least two distinct decision dimensions; arbitrary extra stories do not earn
   // compliance merely by increasing the export count.
-  if (file.endsWith('.principles.stories.tsx')) {
-    const exportMatches = [...content.matchAll(/^export const ([A-Z]\w+)/gm)].map(m => m[1]);
-    const hasIntegrated = exportMatches.includes('UsageGuidance');
+  if (isPrinciples) {
+    const hasIntegrated = readerExports.includes('UsageGuidance');
     const decisionDimensions = new Set();
-    for (const exportName of exportMatches) {
+    for (const exportName of readerExports) {
       if (exportName === 'WhenToUse' || exportName === 'WhatItIs' || exportName === 'UsageScenarioRule') decisionDimensions.add('when-to-use');
       if (exportName === 'WhenNotToUse' || /^(Forbidden|Donts|Pitfalls|Prohibitions|NonGoals|VisualDonts)/.test(exportName)) decisionDimensions.add('when-not-to-use');
       if (/^Vs[A-Z]/.test(exportName) || /[A-Z][a-z]+Vs[A-Z]/.test(exportName)) decisionDimensions.add('sibling-boundary');
       if (exportName === 'ContentGuidelines') decisionDimensions.add('content-guidelines');
     }
     const valid = hasIntegrated || decisionDimensions.size >= 2;
-    if (!valid && exportMatches.length > 0) {
+    if (!valid) {
       violations.principlesCore.push({
         file: basename(file),
         coreCount: decisionDimensions.size,
-        exports: exportMatches
+        exports: readerExports
       });
     }
   }
@@ -731,7 +818,7 @@ for (const file of walk(STORIES_DIR)) {
     }
   }
 
-  // === Check 6: Missing `name:` zh-CN(showcase + principles)===
+  // === Check 6: Missing `name:` zh-TW(showcase + principles)===
   if (!isAnatomy) {
     const exportMatches = [...content.matchAll(/^export const ([A-Z]\w+)(?:\s*:\s*Story)?\s*=\s*\{/gm)];
     let missingNames = 0;
@@ -845,8 +932,18 @@ if (violations.showcaseRepresentative.length > 0) {
   violations.showcaseRepresentative.slice(0, 10).forEach(v => console.log(`  • ${v.file}`));
 }
 
+if (violations.duplicateStories.length > 0) {
+  console.log(`\n[P0] 同頁公開範例重複: ${violations.duplicateStories.length}`);
+  violations.duplicateStories.slice(0, 10).forEach(v => console.log(`  • ${v.file}: ${v.issue}`));
+}
+
+if (violations.showcaseMatrix.length > 0) {
+  console.log(`\n[P0] 元件展示頁的完整對照表請移到設計規格（ColorMatrix / SizeMatrix / StateBehavior）: ${violations.showcaseMatrix.length}`);
+  violations.showcaseMatrix.slice(0, 10).forEach(v => console.log(`  • ${v.file}: [${v.matrices.join(', ')}]`));
+}
+
 if (violations.perSizeSplit.length > 0) {
-  console.log(`\n[P0] Per-size split anti-pattern(should AllSizes grid): ${violations.perSizeSplit.length}`);
+  console.log(`\n[P0] Per-size split anti-pattern(use SizeMatrix in design specs): ${violations.perSizeSplit.length}`);
   violations.perSizeSplit.slice(0, 10).forEach(v => console.log(`  • ${v.file}: [${v.sizes.join(', ')}]`));
 }
 

@@ -237,11 +237,8 @@ function measurePage({ kinds, sabotage, threshold }) {
     'menu-action': () => [...document.querySelectorAll('[data-sidebar="menu-action"]')],
     'switch-label': () => [...document.querySelectorAll('label button[role="switch"]')],
     'hover-target': () => [...document.querySelectorAll('[data-visual-hover-target]')],
-    // 「同一列只放同一類圖示動作」那三列(✅ / ✅ / ❌):2026-10-28 稽核 L061 把說明移到列下方的 ExampleCaption(<p>),
-    // 列 = 那段說明的前一個兄弟元素(檔案列 FileItem / 精簡列 ItemContent + ItemSuffix)
-    'item-suffix-row': () => [...document.querySelectorAll('p')]
-      .filter((p) => /^(✅ 都用 Button xs iconOnly|✅ 精簡列|❌ 禁止混 Inline Action)/.test(p.textContent.trim()))
-      .map((p) => p.previousElementSibling)
+    // 三種操作列直接標在範例上。說明可以改寫或移動，不影響按鈕定位。
+    'item-suffix-row': () => [...document.querySelectorAll('[data-example-actions]')]
       // 第一列是 FileItem 大縮圖版(48 縮圖 + 說明):2026-12-09 起它的列尾對兩行字的中間、不是第一行 → 由位置段量(同一則在 S_TARGETS),這裡不量。
       // 2026-12-09 實測:不濾掉的話這一列三顆鈕各低 8.79px(照新規則是對的,本段的「對第一行」不適用)
       .filter((row) => row && !([...row.querySelectorAll('[data-avatar-size]')].some((A) => A.getBoundingClientRect().height > threshold) && row.querySelector('[data-item-desc]')))
@@ -376,7 +373,7 @@ const WAIT_FOR = {
   'group-action': ['[data-sidebar="group-action"]'], 'group-chevron': ['[data-sidebar="group-label"] button[aria-expanded]'],
   'menu-inline-action': ['[data-sidebar="menu-inline-actions"]'], 'menu-action': ['[data-sidebar="menu-action"]'],
   'switch-label': ['label button[role="switch"]'], 'hover-target': ['[data-visual-hover-target]'],
-  'item-suffix-row': ['p', '✅ 精簡列'], 'row-spinner': ['[aria-label="驗證信用卡中"]'],
+  'item-suffix-row': ['[data-example-actions="compact"] button'], 'row-spinner': ['[aria-label="驗證信用卡中"]'],
   'state-switch': ['button[role="switch"][aria-label^="啟用（"]'], 'month-nav': ['button[aria-label="下一個月"]'],
   'menu-shortcut': ['span', '⌘'],
   'notice-prefix': ['[role="status"]:not(.sr-only) svg, [role="alert"]:not(.sr-only) svg'],

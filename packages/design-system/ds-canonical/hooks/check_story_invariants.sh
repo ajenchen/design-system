@@ -31,7 +31,7 @@
 # @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M23 「R8 **+ R9 hand_craft_overlay_header(零誤判 px-loose+border-divider 簽名,BLOCKER)**」 sha:c47a80dba104
 # @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
 # @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」 sha:3de9e8b6b0cf
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#元件一律定義在 module 層 「story 需要小元件(`Section` / `Toggle` / `Swatch` / `Page` 這種),**定義在檔案 module 層**,不要寫在 `render()` 內」 sha:4bf0dc562bdb
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#元件一律定義在 module 層 「story 需要小元件(`Section` / `Toggle` / `Swatch` / `Page` 這種),**定義在檔案 module 層**,不要寫在 `render()` 內」 sha:0f85c180961e
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#按鈕 variant 「`secondary` **只用在正面與負面選項並存時代表正面那個**(儲存草稿 vs 放棄變更);單獨的觸發鈕 / 取消 / 一般輔助動作一律 `tertiary`」 sha:9701ba0ff94b
 # @implements-reviewed 2026-12-11: 「按鈕 variant」這版只把出處的檔名加行號改成「`button.tsx` `buttonVariants` 的 `defaultVariants`」(舊行號早已指錯行,BL-411 位移後改宣告名);規則句與本檔 R 判定不變
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止 「**展示層 story 禁原生 `<button>` / `<input>` / `<textarea>` / `<select>`**」 sha:7378aa910603
@@ -469,52 +469,74 @@ PY
 # ─────────────────────────────────────────────────────────────────────────────
 # R2 — slot_split(PreToolUse,manual story 拆分原則)
 # ─────────────────────────────────────────────────────────────────────────────
+# R2、R3 共用同一份公開匯出清單。只有含 test-only 的檔案才需要 R5 使用的解析器。
+story_reader_exports() {
+  local source="$1" hidden="" reader
+  if [[ "$source" == *test-only* ]]; then
+    reader="$(cd "$(dirname "$0")/../../../.." && pwd -P)/scripts/lib"
+    if [ -f "$reader/reader-visible-story.mjs" ]; then
+      hidden=$(cd "$reader" && node --input-type=module -e '
+        import { readFileSync } from "node:fs"
+        import { readerVisibleStorySource } from "./reader-visible-story.mjs"
+        const result = readerVisibleStorySource(readFileSync(0, "utf8"))
+        console.log(result?.hidden ? "*" : (result?.testOnlyStories ?? []).join(" "))
+      ' <<< "$source") || return 1
+      [ "$hidden" = "*" ] && return 0
+    fi
+  fi
+  governance_mask_comments <<< "$source" | awk -v hidden="$hidden" '
+    BEGIN { n = split(hidden, names); for (i=1; i<=n; i++) skip[names[i]]=1 }
+    /^[[:space:]]*export[[:space:]]+(const|function)[[:space:]]+[A-Z]/ {
+      sub(/[^A-Za-z0-9_$].*$/, "", $3)
+      if (!skip[$3] && !seen[$3]++) print $3
+    }'
+}
+
 rule_slot_split() {
   [ "$EVENT" = "PostToolUse" ] && return 0
   case "$FILE_PATH" in *anatomy.stories.tsx|*principles.stories.tsx) return 0 ;; esac
+  READER_EXPORTS=$(story_reader_exports "$NEW_CONTENT") || governance_hook_integrity_fail 'R2 story exports unavailable'
 
-  # Allowlist
-  FIRST_LINES=$(sed -n '1,5p;5q' <<< "$NEW_CONTENT")
-  grep -qE '//[[:space:]]*@story-split-rationale:' <<< "$FIRST_LINES" && return 0
-  if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ -f "$FILE_PATH" ]; then
-    DISK=$(sed -n '1,5p' "$FILE_PATH" 2>/dev/null || true)
-    grep -qE '//[[:space:]]*@story-split-rationale:' <<< "$DISK" && return 0
-  fi
+  # 展示頁只留讀者要操作的情境。矩陣分層與情境拆分是兩件事，拆分理由不會改變矩陣的歸屬。
+  local violations="" split_allowed=0
+  case "$FILE_PATH" in
+    */patterns/*|*/tokens/*) ;;
+    *)
+      if grep -qxE 'Variants|AllVariants|ColorMatrix|VariantMatrix' <<< "$READER_EXPORTS"; then
+        violations="樣式對照請放在設計規格 ColorMatrix，展示頁保留有不同用途的情境。"
+      fi
+      if grep -qxE 'SizeVariants|AllSizes|SizeMatrix' <<< "$READER_EXPORTS"; then
+        violations="${violations}
+尺寸對照請放在設計規格 SizeMatrix，展示頁用 Controls 切換尺寸。"
+      fi
+      if grep -qxE 'AllStates|StateMatrix|StateBehavior' <<< "$READER_EXPORTS"; then
+        violations="${violations}
+狀態對照請放在設計規格 StateBehavior，展示頁保留實際操作。"
+      fi ;;
+  esac
 
-  local violations=""
-  local FULL="$NEW_CONTENT"
-  HAS_START=$(grep -cE 'export const WithStartIcon\b' <<< "$FULL" || true)
-  HAS_END=$(grep -cE 'export const WithEndIcon\b' <<< "$FULL" || true)
-  if [ "${HAS_START:-0}" -gt 0 ] && [ "${HAS_END:-0}" -gt 0 ]; then
-    violations="${violations}
-[反 pattern] WithStartIcon + WithEndIcon 拆兩 story → 合併 WithIcon"
+  if grep -qE '//[[:space:]]*@story-split-rationale:' <<< "$(sed -n '1,5p;5q' <<< "$NEW_CONTENT")"; then
+    split_allowed=1
+  elif [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ "$TOOL" != "Write" ] && [ -f "$FILE_PATH" ]; then
+    grep -qE '//[[:space:]]*@story-split-rationale:' <<< "$(sed -n '1,5p;5q' "$FILE_PATH")" && split_allowed=1
   fi
-  HAS_DEFAULT=$(grep -cE 'export const Default\b' <<< "$FULL" || true)
-  HAS_ALL_VAR=$(grep -cE 'export const AllVariants\b' <<< "$FULL" || true)
-  if [ "${HAS_DEFAULT:-0}" -gt 0 ] && [ "${HAS_ALL_VAR:-0}" -gt 0 ]; then
-    violations="${violations}
-[反 pattern] Default + AllVariants 同檔 → AllVariants 已 cover default"
-  fi
-  PRIM=$(grep -cE 'export const (Primary|Secondary|Tertiary)\b' <<< "$FULL" || true)
-  if [ "${PRIM:-0}" -ge 2 ]; then
-    violations="${violations}
-[反 pattern] 多 variant stories 拆細 → 合併 AllVariants 對照 grid"
-  fi
-  if grep -qE '^export const Variants(\b|:|\s|=)' <<< "$FULL"; then
-    violations="${violations}
-[命名漂移] Variants → AllVariants"
-  fi
-  if grep -qE '^export const (DisabledState|DisabledGroup)(\b|:|\s|=)' <<< "$FULL"; then
-    violations="${violations}
-[命名漂移] DisabledState/Group → Disabled"
-  fi
-  if grep -qE '^export const SizeVariants(\b|:|\s|=)' <<< "$FULL"; then
-    violations="${violations}
-[命名漂移] SizeVariants → AllSizes"
-  fi
-  if grep -qE '^export const [^a-zA-Z_$]' <<< "$FULL"; then
-    violations="${violations}
-[命名漂移] export const 中文名 → 用 PascalCase 英文,中文寫 \`name: '...'\`"
+  if [ "$split_allowed" = 0 ]; then
+    if grep -qx WithStartIcon <<< "$READER_EXPORTS" && grep -qx WithEndIcon <<< "$READER_EXPORTS"; then
+      violations="${violations}
+WithStartIcon + WithEndIcon 只差圖示位置，請合併為 WithIcon。"
+    fi
+    if [ "$(grep -cxE 'Primary|Secondary|Tertiary' <<< "$READER_EXPORTS")" -ge 2 ]; then
+      violations="${violations}
+單一用途不必拆細，樣式對照請放在設計規格 ColorMatrix。"
+    fi
+    if grep -qxE 'DisabledState|DisabledGroup' <<< "$READER_EXPORTS"; then
+      violations="${violations}
+DisabledState / DisabledGroup 請用 Disabled。"
+    fi
+    if grep -qE '^export const [^a-zA-Z_$]' <<< "$NEW_CONTENT"; then
+      violations="${violations}
+匯出識別字用英文 PascalCase，中文顯示名稱放在 name 欄位。"
+    fi
   fi
 
   if [ -n "$violations" ]; then
@@ -522,7 +544,7 @@ rule_slot_split() {
       echo ""
       echo "╔═══ R2 slot_split — manual story 拆分違規 ═══"
       printf '%s\n' "$violations"
-      echo "豁免:檔首 // @story-split-rationale: <reason>"
+      echo "只有情境拆分可在檔首用 // @story-split-rationale: 說明原因。"
     } >&2
     record_worst 2
   fi
@@ -536,11 +558,9 @@ rule_category() {
   case "$FILE_PATH" in *anatomy.stories.tsx|*principles.stories.tsx) return 0 ;; esac
 
   COMP_DIR=$(dirname "$FILE_PATH")
-  SPEC_FILE=""
-  for c in "$COMP_DIR"/*.spec.md; do
-    [ -f "$c" ] && SPEC_FILE="$c" && break
-  done
-  [ -z "$SPEC_FILE" ] && return 0
+  # 同一資料夾可能另有子元件或操作細節的規格。只讀與本範例同名的主規格。
+  local SPEC_FILE="${FILE_PATH%.stories.tsx}.spec.md"
+  [ -f "$SPEC_FILE" ] || return 0
 
   # 2026-06-11 deep-audit R2(n=37):traits 改 parse 整段 YAML frontmatter(首尾 --- 之間),
   # 取代 head -30 固定 window — Tag traits 在 tag.spec.md:54(13 個 categorical variant 表前置)
@@ -568,18 +588,13 @@ rule_category() {
     [ "$TRAIT_SHAPE" != "true" ] && return 0
   fi
 
-  if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" = "runner-v1" ] || [ "$TOOL" = "Write" ]; then
-    FULL="$NEW_CONTENT"
-  else
-    EXISTING=""
-    [ -f "$FILE_PATH" ] && EXISTING=$(cat "$FILE_PATH" 2>/dev/null || echo "")
-    FULL="${EXISTING}
+  local FULL="$NEW_CONTENT" EXPORTS="$READER_EXPORTS"
+  if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ "$TOOL" != "Write" ] && [ -f "$FILE_PATH" ]; then
+    FULL="$(cat "$FILE_PATH")
 ${NEW_CONTENT}"
+    EXPORTS=$(story_reader_exports "$FULL") || governance_hook_integrity_fail 'R3 story exports unavailable'
   fi
-  EXPORTS=$(grep -oE "^export const [A-Z][a-zA-Z0-9]*" <<< "$FULL" | awk '{print $3}' | sort -u)
-
-  has_present() { grep -qE "^${1}$" <<< "$EXPORTS"; }
-  has_contains() { grep -qE "${1}" <<< "$EXPORTS"; }
+  has_present() { grep -qxF "$1" <<< "$EXPORTS"; }
 
   # A trait rationale is a scoped, mechanically validated exception rather than a
   # file-wide escape. It can only satisfy the named trait and must point at a real
@@ -626,48 +641,40 @@ ${rationale_trait}"
 
   has_trait_rationale() { grep -qx "$1" <<< "$valid_rationale_traits"; }
 
-  # 2026-06-11 deep-audit R2(n=36):anatomy 分層 credit — 矩陣類 showcase 的 home 在 anatomy 層
-  # (category-matrix stateComboMatrix/anatomyDiagram + dim 11 三層分工)。Drift 證據:12 個 hasSizes
-  # 元件 SizeMatrix 全在 anatomy 檔,展示檔無 AllSizes;button.stories.tsx:1 等 16 檔被迫用
-  # 舊 file-wide @story-trait-rationale 曾繞過整個 hook(marker hack = required-exports
-  # 集合與分層 convention 漂移)。現在只接受上方 scoped grammar。
-  # Credit 對照:hasSizes ← SizeMatrix / hasInteractiveStates ← StateBehavior。
-  # 情境類 trait(isInputLike WithError / isSelectionMulti Group / isOverlay OpenSnapshot)仍 owned by
-  # 展示層,不 credit(真保護不削弱)。
-  ANATOMY_EXPORTS=""
-  ANATOMY_HEADERS=""
-  for af in "$COMP_DIR"/*.anatomy.stories.tsx "$COMP_DIR"/*.principles.stories.tsx; do
-    [ -f "$af" ] || continue
-    ANATOMY_EXPORTS="${ANATOMY_EXPORTS}
-$(grep -oE '^export const [A-Z][a-zA-Z0-9]*' "$af" 2>/dev/null | awk '{print $3}')"
-    ANATOMY_HEADERS="${ANATOMY_HEADERS}
-$(awk '/^import[[:space:]]/{exit} {print}' "$af" 2>/dev/null)"
-  done
-  anatomy_has() { grep -qE "^${1}$" <<< "$ANATOMY_EXPORTS"; }
+  # 整軸對照須由同一元件的設計規格負責。原則頁、其他元件、展示情境都不能補足。
+  local anatomy="${FILE_PATH%.stories.tsx}.anatomy.stories.tsx" anatomy_exports="" anatomy_header=""
+  if [ -f "$anatomy" ]; then
+    anatomy_exports=$(story_reader_exports "$(cat "$anatomy")") || governance_hook_integrity_fail 'R3 anatomy exports unavailable'
+    anatomy_header=$(awk '/^import[[:space:]]/{exit} /@anatomy-rationale:/{scope=1} scope{print}' "$anatomy")
+  fi
   anatomy_has_or_rationale() {
-    anatomy_has "$1" && return 0
-    grep -q '@anatomy-rationale:' <<< "$ANATOMY_HEADERS" \
-      && grep -qE "(^|[^A-Za-z0-9])${1}([^A-Za-z0-9]|$)" <<< "$ANATOMY_HEADERS"
+    grep -qxF "$1" <<< "$anatomy_exports" ||
+      grep -qE "(^|[^A-Za-z0-9])${1}([[:space:]]+N/A)?[[:space:]]+(—|covered by|represented (as|by)|集中在|以)[[:space:]]+[^[:space:]]" <<< "$anatomy_header"
   }
 
   local violations="$rationale_errors"
+  if [ -z "$EXPORTS" ] && { [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" = "runner-v1" ] || [ "$TOOL" = "Write" ]; }; then
+    violations="${violations}
+  • [P0] 展示頁至少需要一則讀者看得到的操作情境，隱藏測試不計。"
+  fi
   for trait in $TRAITS; do
     case "$trait" in
+      hasVariants)
+        anatomy_has_or_rationale ColorMatrix || violations="${violations}
+  • [P0] hasVariants → 請在同名設計規格頁提供 ColorMatrix。" ;;
       hasSizes)
-        if ! has_present "AllSizes" && ! has_trait_rationale "hasSizes"; then
-          if grep -qE "^(Small|Medium|Large|SizeSm|SizeMd|SizeLg)$" <<< "$EXPORTS"; then
-            violations="${violations}
-  • [P0] hasSizes → per-size split,merge AllSizes(或遷 anatomy SizeMatrix)"
-          elif ! anatomy_has_or_rationale "SizeMatrix"; then
-            violations="${violations}
-  • [P0] hasSizes → missing AllSizes(展示層)/ SizeMatrix(anatomy 層)"
-          fi
-        fi ;;
+        if [ "$(grep -cxE 'Small|Medium|Large|SizeSm|SizeMd|SizeLg|XSmall|XLarge' <<< "$EXPORTS")" -ge 2 ]; then
+          violations="${violations}
+  • [P0] hasSizes → per-size split，尺寸請集中在設計規格 SizeMatrix。"
+        fi
+        anatomy_has_or_rationale SizeMatrix || violations="${violations}
+  • [P0] hasSizes → 請在同名設計規格頁提供 SizeMatrix。" ;;
       hasInteractiveStates)
-        has_contains "(Disabled|States|Modes)" || anatomy_has_or_rationale "StateBehavior" || has_trait_rationale "hasInteractiveStates" || violations="${violations}
-  • [P0] hasInteractiveStates → missing Disabled/States/Modes(展示層)/ StateBehavior(anatomy 層)" ;;
+        anatomy_has_or_rationale StateBehavior || violations="${violations}
+  • [P0] hasInteractiveStates → 請在同名設計規格頁提供 StateBehavior。" ;;
       isOverlay)
-        if ! has_present "OpenSnapshot" && ! grep -qE "(defaultOpen|useState\(true\))" <<< "$FULL" && ! has_trait_rationale "isOverlay"; then
+        # 浮層開啟快照特意給測試跑，這一項可讀 test-only。
+        if ! grep -qE '(^export const OpenSnapshot\b|defaultOpen|useState\(true\))' <<< "$FULL" && ! has_trait_rationale "isOverlay"; then
           violations="${violations}
   • [P0] isOverlay → missing OpenSnapshot/defaultOpen"
         fi ;;
@@ -689,7 +696,7 @@ $(awk '/^import[[:space:]]/{exit} {print}' "$af" 2>/dev/null)"
       echo "  Component: $(basename "$COMP_DIR") / Traits: $TRAITS"
       printf '%s' "$violations"
       echo ""
-      echo "Scoped exception: // @story-trait-rationale: <declared-trait> -> <existing-story-export> — <non-deferred reason>"
+      echo "規格段落不適用時，用 @anatomy-rationale: 逐段說明。情境已涵蓋其他需求時，用 // @story-trait-rationale: <trait> -> <公開範例> — <原因>。"
     } >&2
     record_worst 2
   fi

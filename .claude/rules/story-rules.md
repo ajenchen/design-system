@@ -13,8 +13,23 @@ paths:
 | 層 | 檔案 | Canonical | Hook | Audit Dim |
 |---|------|-----------|------|-----------|
 | 1 展示 | `*.stories.tsx` | trait-based v2 | `check_story_invariants.sh` R3 category | 29 |
-| 2 設計規格 | `*.anatomy.stories.tsx` | 6-canonical(Overview / Inspector / ColorMatrix / SizeMatrix / StateBehavior / Accessibility)| —(6-canonical 由 Dim 13 batch verify + `compile-stories.mjs --check` 兜底;`check_story_invariants.sh` R1 = 展示層 hand-craft 偵測,2026-06-11 起豁免 anatomy 檔)| 13 |
+| 2 設計規格 | `*.anatomy.stories.tsx` | 6-canonical(Overview / Inspector / ColorMatrix / SizeMatrix / StateBehavior / Accessibility)| `audit-content-quality.mjs --check` 核對六段名稱與省略理由。規格值另與實作對照。| 13 |
 | 3 設計原則 | `*.principles.stories.tsx` | ONE complete `UsageGuidance` sufficient；split style 才需 ≥ 2 個 distinct decision dimensions；額外 story 必須 earn existence；版面一律用 `src/stories-helpers/examples/tutorial-page.tsx`(category-templates.md「教學框的間距與標題」,閘 `scripts/gates/static/tutorial-page-invariant.mjs`) | `check_canonical_propagation.sh` E.1 principles | 30 |
+
+## 規格與範例雙向檢閱
+
+公開元件的展示、設計規格、設計原則與主規格使用相同檔名前綴。先讀主規格及實作，再從讀者的問題檢查三層。內部零件、模式、設計代碼沿用分類表適用的層級。
+
+| 檢閱方向 | 必須能回答 | 無法回答時 |
+|---|---|---|
+| 規格 → 範例 | 選擇條件、預設、會改變結果的邊界、失敗與復原，在哪裡能看見或操作？ | 優先調整現有情境或控制項。純實作契約留給程式測試。 |
+| 範例 → 規格 | 這個結果由哪條規格或哪個公開行為支持？規格、實作、畫面一致嗎？ | 記下實際差異與來源。確認意圖前不把觀察到的結果升格為規則。 |
+| 範例 ↔ 範例 | 移除這一則，哪個決定、結果或可驗證的例外會消失？ | 沒有損失就合併。只換資料或措辭不算新情境。相近元件互連到真正完成操作的一頁。 |
+| 讀者 → 新情境 | 換一個業務場景，讀者能預測結果嗎？再改一個關鍵條件，何時應改用別的做法？ | 補能改變選擇的差異，再到展示或檢閱器驗證。不要把驗收題全變成新範例。 |
+
+只在交件報告保留依據、取捨與新情境的預測和驗證結果。不要再維護一份規格表。展示負責操作，設計原則負責選擇，設計規格負責量值、狀態與鍵盤。檢閱器的值須與所選條件及實際顯示的部位一致。僅供測試的樣本保留直接網址和測試能力。
+
+檢查以內容與行為為準。改名、調整程式排版或改寫文件介紹，不能讓同一示範算兩次。靜態檢查只判定可證明的重複與缺漏。文字含義與新情境的可推導性要用上述問題檢閱。
 
 ## Title 命名
 
@@ -59,8 +74,7 @@ reader-facing 的 scenario 不得標 `test-only`。機械 gate=`scripts/gates/st
 
 ## 範例最高準則
 
-精簡幹練、0 重複、每 story earn its existence；Autodocs 先有用途/選擇導讀，再讓各 story
-各教一件新事(audit Dim 24/25/28/29/30/43 抓)。
+每個公開範例只教一件事。文件開頭說明用途與選擇條件。標題寫使用者要做的事，說明只補畫面看不出的原因、操作或限制。使用產品用語，API、token 與尺寸留給規格查閱。
 
 **Earn-existence 2 test**:(a) 教別 story 沒教的原則?(b) 移除後 spec 理解 degrade?兩題皆 NO → retire。
 
@@ -69,11 +83,11 @@ reader-facing 的 scenario 不得標 `test-only`。機械 gate=`scripts/gates/st
 - 禁直接寫 simplified mock(`<SidebarHeader><span>name</span>` / `<SidebarMenuButton><Icon className="size-4">` / `<ChromeHeader><span flex-1>title</span>`)= drift
 - 標 `// @story-baseline: <path>#<StoryName>` 在 stories.tsx 檔頭,reference 哪個 baseline。Hook `check_story_invariants.sh R7` 攔 drift(2026-05-20 ship)。
 
-**拆分原則**(對齊 Polaris / Carbon / Storybook):
-- 不同 affordance 必分(IconOnly / FullWidth)
-- AllVariants & AllSizes 對照各 1,放在設計規格層(`ColorMatrix` / `SizeMatrix`;狀態放 `StateBehavior`),展示層不放(2026-10-21 確認頁 D17 選甲)
-- 同 affordance 內 prop variations 用 Controls 不另開(❌ `WithStartIcon`+`WithEndIcon` → ✓ `WithIcon` grid)
-- Compound 有 new constraint 才分
+**拆分原則**
+- 展示頁用可操作的情境。只換圖示位置、顏色或尺寸時，用同一例的 Controls 或並排比較。操作、結果或組合限制改變時才需要另一例。
+- 全部變體、尺寸和狀態各在設計規格的 `ColorMatrix`、`SizeMatrix`、`StateBehavior` 比較一次。原則頁說明選擇依據，重用既有範例連結。
+- 合併前先查直接連結、測試與量測。不要為了減少數量隱藏有用的例子，也不要為每條規格複製一例。
+- 同頁公開範例應有不同名稱與內容。`node scripts/gates/static/audit-content-quality.mjs --check` 檢查同名、僅改名的相同物件、放錯頁的矩陣和測試可見性。讀者能否舉一反三仍須看實例。
 
 **展示 v2 trait-based**:spec.md frontmatter `traits:` array → required core stories 衍生 + hook `check_story_invariants.sh` R3 category 攔。
 
@@ -90,8 +104,7 @@ reader-facing 的 scenario 不得標 `test-only`。機械 gate=`scripts/gates/st
 ## 預設開啟的模態浮層 story(2026-09-09 user 抓到 docs 頁疊框)
 
 - **規則**:`Dialog` / `Sheet` / `FileViewer` / `CommandDialog` 這類 `position: fixed` 模態浮層,讀者看的 story 一律按了才開(不寫 `defaultOpen`、`open={true}`、`useState(true)` 餵 `open`;2026-10-21 確認頁 D2 選甲);截圖 / a11y / 互動閘要的開啟畫面集中在標 `tags: ['test-only']` 的「開啟狀態」那則。仍會一渲染就開著的 story,**必**帶 `parameters: { docs: { story: openOverlayDocsStory('<iframe 高度>') } }`(helper:`stories-helpers/overlay/open-overlay-docs.ts` = Storybook 官方 `docs.story.inline: false` + `height`,<https://storybook.js.org/docs/api/doc-blocks/doc-block-story>)。標 `tags: ['test-only']` 的 probe 已被 shared preview 的 `docs.stories.filter` 排除在 Autodocs 外,免帶。**AppShell 裡預設開著的 AI agent 也算**(`agent` 放 `AgentPanelDock defaultOpen`):放不下時它就是浮層(遮罩 + 宿主 inert + 焦點進面板,`components/AppShell/app-shell.spec.md`「版面規則」§9),docs 畫布約 1000px 寬一定放不下 —— 2026-10-15 r1b 複驗 F3:AppShell 展示 docs 兩則互相 inert、× 與遮罩都按不到、整頁卡死。story body 只放一個 module 層元件時,「預設開著」要寫在 story 上看得到(例:由 story 傳 `agent`),閘才追得到。
-- **為什麼是這個機制**(三案對照後選最乾淨的一個):(a) `docs.story.inline:false` —— docs 每個 story 各自 iframe,不疊;canvas 一個位元不變,截圖 / a11y / 互動閘照跑;只加一行 parameter;(b) preview decorator 在 `viewMode==='docs'` 關掉 defaultOpen —— decorator 碰不到 story render 內部的 prop,要 DS 元件另讀 Storybook 專用 context 才做得到,把測試工具語意塞進元件;(c) 改 `play()` 開啟 + docs 不 autoplay(Storybook 預設 docs 不跑 play)—— 要改寫 30+ 檔的開啟方式,且截圖閘全部要改成「等 play 跑完」,還違背 `visual-audit` skill `references/audit-architecture.md`「Layer A interactive state coverage canonical」已 codify 的「Radix defaultOpen 對 Portal 自動生效」(M15 的開啟快照靠它)。
-- **meta 是 `layout: 'centered'` 的檔案改用 `parameters: openOverlayParameters('<高度>')`**(= `layout: 'padded'` + 同一組 docs 參數):SB 8.6 Canvas block 的 layout 取值順序是 `parameters.layout` 先於 `docs.canvas.layout`,docs 專用參數蓋不過 meta;centered 的 docs 畫布是 flex 置中、iframe 縮成內建 300px(對話框被擠到 204px,2026-09-09 實測)。canvas 只差觸發鈕從置中變左上,對話框本來就 fixed 置中。
+- 同頁有多個預設開啟的模態層時，遮罩和焦點會互相干擾。需要隔離時用上面的 iframe helper。若 meta 是 `layout: 'centered'`，改用 `parameters: openOverlayParameters('<高度>')`，避免置中版面壓窄預覽。
 - **開著的快照只放 test-only「開啟狀態」**:M15 規定 stakeholder flow 必須有開著的快照 story,由那一則承接;讀者看的 story 不靠一進頁就開著來滿足 M15。
 - **錨點錄**(Dialog docs 頁,1280×800):修前 4 個可見 `[role=dialog]` + 7 個 fixed 開啟節點疊在同一份文件;修後 0 個(各自進 iframe)。
 - **閘**:`scripts/gates/browser/dialog-coexistence-invariant.mjs`「docs 隔離」段(DS repo 專用;使用端沒有這支閘,照本段規則自查 story)—— 靜態掃全部 `*.stories.tsx`(模態浮層 + 預設開啟 + 非 test-only 卻缺 `openOverlayDocsStory(` / `openOverlayParameters(` / `inline: false` → 紅;追進 story 用到的同檔 module 層元件;AppShell 裡 `AgentPanelDock defaultOpen` 算預設開啟)+ 瀏覽器量 Dialog docs 頁 `[role=dialog]` 可見數必 0、每個隔離 iframe ≥ 600px 寬、canvas OpenSnapshot 仍開著;AppShell / AgentPanel 展示 docs 頁在 1440 與 1180 視窗頂層 `[inert]` = 0、焦點不在 story 裡。
@@ -100,8 +113,7 @@ reader-facing 的 scenario 不得標 `test-only`。機械 gate=`scripts/gates/st
 
 - **規則**:story 需要小元件(`Section` / `Toggle` / `Swatch` / `Page` 這種),**定義在檔案 module 層**,不要寫在 `render()` 內。
 - **為什麼**:React 用「元件函式的身分」判斷是不是同一棵樹。寫在 `render()` 裡的話,外層每次 `setState` 都會建立一個新的函式 → React 視為換了元件 → **底下整棵樹卸載重掛**。輕則焦點掉,重則整個開著的浮層消失。
-- **錨**:`data-table.stories.tsx`「進階篩選 — 各種狀態」的 `Section` 包住 DataTable,篩選面板一開著,**點任何一個選項**(不是只有新加的全選按鈕)整個面板就不見。對照實測:點 `Electronics` 跟點全選,`[data-radix-popper-content-wrapper]` 都是 1 → 0,兩者一模一樣 —— 證明跟按鈕無關,是重掛。同日全 DS 掃出同一寫法五處(DataTable / Coachmark / FileViewer / TimePicker / density),一起搬出 `render()`。
-- **哪種形狀不算**:`const X = () => { ...useState... }` 且**外層 render 沒有 state**、只渲染一次(Rating / DateGrid / Dialog 共 7 處)。外層不會重跑就不會重掛。判準是「外層 render 有沒有 state」,不是「有沒有寫在裡面」。
+- 驗證時，在開著的浮層內更新選項。除非操作本來就要關閉，焦點和浮層都應保留。只有外層不會重新渲染、狀態只在子元件內更新時，才沒有上述重掛問題。
 - 對齊 React 官方文件「Do not define a component during rendering」(<https://react.dev/reference/rules/components-and-hooks-must-be-pure#do-not-define-a-component-during-rendering>)。
 
 ## 範例小工具只有一個住所(2026-10-20)

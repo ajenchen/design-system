@@ -34,7 +34,7 @@ v1 7 categories(A 視覺 variant / B field control / C selection / D structural 
 
 | Trait | 何時宣告 | Required stories(traits 觸發後必有) |
 |-------|---------|----------------------------------|
-| `hasVariants` | ≥ 2 visual variants(primary/secondary/danger 等) | variant 對照格放設計規格層 `ColorMatrix`(展示層不放),**或** ≥ 2 個 per-variant exports |
+| `hasVariants` | 至少兩種視覺變體 | 規格頁的 `ColorMatrix` 統一比較。展示頁按操作或選擇條件拆分，見 `story-rules.md`「範例最高準則」 |
 | `hasSizes` | ≥ 2 sizes(sm/md/lg 等) | 尺寸對照格放設計規格層 `SizeMatrix`(展示層不放;❌ 禁止 per-size 拆 `Small`+`Medium`+`Large`) |
 | `hasInteractiveStates` | hover / focus / disabled / loading 任一可見 | `Disabled` own story(`Loading` 視 prop / `Error` 視 validation 而定) |
 | `isOverlay` | Dialog / Sheet / Popover / Tooltip / Drawer 類 portal-rendered | `OpenSnapshot` story(`defaultOpen` / `useState(true)` 對齊 M15;Dialog / Sheet 類模態浮層這則標 `test-only`、讀者看的範例按了才開,見 `packages/design-system/ds-canonical/rules/story-rules.md`「預設開啟的模態浮層 story」)+ ≥ 3 業務 scenarios |

@@ -1,22 +1,8 @@
 # anatomy Story 標準(`{name}.anatomy.stories.tsx`)
 
-以 `Button/button.anatomy.stories.tsx` 為範本。每個元件的設計規格必須包含以下 6 個 story(6 件套,見下表)。
-
 ## 為什麼有「設計規格」(anatomy.stories.tsx 的目的)
 
-設計規格取代 Figma inspect,是**元件的技術規格表**。滿足兩個 audience:
-
-1. **設計師 / PM 讀 spec**:詳盡解剖學(anatomy 圖標示每個 slot)、每個數值的 token 來源、每個 variant × state 的色彩組合、每個 size 的尺寸藍圖 — **檢閱方便性必須超越 Figma**,不需切工具,一頁看完
-2. **工程師讀 code**:依規格資訊能直接開發出一模一樣的 tsx,不靠設計師協助 — token name / Tailwind class / padding / gap / typography 全部在規格上,Inspect 面板即時 resolve 出 px 值
-
-因此 6-canonical / 6 件套 story(含 Accessibility 第 6 章,2026-04-24+)不是裝飾,是**兩個 audience 各自需要的資訊分層**:
-- `Overview` = anatomy 圖 + variant 一覽 + props 速查(「這元件長什麼樣」)
-- `Inspector` = 即時預覽 + inspect 面板(「各 prop 切換時 token 怎麼變」,超越 Figma 的互動檢閱)
-- `ColorMatrix` = variant × state 色彩矩陣(「每格色彩 token 是哪個」)
-- `SizeMatrix` = size × variant 尺寸藍圖(「每格尺寸 token 是哪個」)
-- `StateBehavior` = 互動狀態前後對照(「hover / active / disabled 怎麼變」)
-
-任一分層缺口 = 規格不完整 = Figma inspect 的替代目標沒達到。這就是為什麼 6-canonical(含 Accessibility)不是 N 個 random story,而是「足以 100% 還原元件 + 對齊世界級 a11y 章程」的最小必要切片。
+設計師和工程師需要從同一個實例核對部位、互動、尺寸、顏色與鍵盤操作。先看元件總覽，再操作檢閱器。跨狀態或尺寸的完整對照只保留一份。如何選用由設計原則說明，完整操作留在展示。與主規格交叉檢查時依 `rules/story-rules.md`「規格與範例雙向檢閱」。
 
 ## Canonical `export const` 名稱 + 中文顯示名(6 件套)
 
@@ -45,18 +31,9 @@ export const Overview = {
 - **不加序號**(2026-04-26 起 user 反饋):序號無價值且容易跳號(N/A skip 後 1 2 3 5 視覺破碎)。Sidebar 排序由 `export` 順序決定(Storybook 預設 `storySort: 'function'` 已對應 export 順序;若依字母排,本系統元件數有限,人工順序可接受)
 - **世界級對照**:Polaris(Anatomy / Variants / States)/ Material(Anatomy / Guidelines)/ Atlassian(Examples / Code) 的 Storybook 皆為每個 story 明確標題,**無一使用序號前綴**
 
-### Canonical 是**預設 6 section 都要建**(含 Accessibility),N/A 是嚴格例外
+### 適用範圍
 
-**6-canonical section = 每個 Components/(public)元件預設都該有**(Accessibility 第 6 章 2026-04-24+ 加入,對齊 Material / Polaris / Atlassian)。N/A 不是「省工豁免」,是嚴格例外 — 必須是「建了毫無意義 / 反而有害」才算 N/A。下方判斷標準**從嚴**。
-
-**判斷預設 applicable**(採 Polaris / Material / Atlassian 世界級 baseline):
-- **Inspector**:**幾乎所有 public 元件都 applicable**。只要元件有 ≥ 2 props,就該有 Inspector 讓 designer 切 props 看 render + token 對照。拒絕 Inspector 的唯一理由 = 元件 props < 2(極罕見,例 Separator / Skeleton 無互動 prop)
-- **ColorMatrix**:applicable 如元件有 variant / hue / severity / theme。N/A 僅當元件色彩完全繼承 context(例 HoverCard 繼承 page theme 無自己 palette)
-- **SizeMatrix**:applicable 如元件有 size prop(sm/md/lg)。固定尺寸才 N/A(Notice / Chip / Avatar 的特定固定場合)
-- **StateBehavior**:applicable 如元件有任何互動 state(hover / selected / disabled / loading / error / focus)。純靜態 indicator(Badge / Tag)才 N/A
-- **Accessibility**(2026-04-24 加,對齊 Material / Polaris / Atlassian 專章):applicable 如元件有任何鍵盤互動 / ARIA / focus 管理。內含:ARIA props 對照表 / Keyboard map(Tab/Enter/Esc/arrow)/ Focus order 圖 / WCAG AA 對比 snapshot。純視覺 indicator(Badge / Tag / Separator)才 N/A。**Migration strategy**(歷史):當時 existing 元件**不 retroactively backfill**;新元件 / 重大修改時建。現行 `scripts/gates/static/audit-content-quality.mjs` Check 5a(CI `test:content-quality`)已對每個 anatomy 檔要求 Accessibility 或 `@anatomy-rationale` 理由
-
-**嚴格警告**:曾經被誤用「applicable-where-meaningful」放行大量元件跳 Inspector,造成 anatomy 紙本文件不如世界級。**2026-04-21 audit 重修:policy 改回「6-canonical 預設全建(含 Accessibility),N/A 要硬 rationale」**。N/A 不是省工通行證。
+元件總覽必備。其餘五章預設提供。只有確實不適用或已有同等可查的內容時才能省略，逐章標明原因與替代位置。例如沒有獨立色彩的容器不另造配色，固定尺寸不用假造尺寸級距。具有移除按鈕的 Tag 仍有鍵盤行為。沒有公開互動的元素也要交代讀屏語意或裝飾用途。
 
 ### 允許的偏離(design-system-audit Dim 13 + `scripts/gates/static/audit-content-quality.mjs` Check 5a enforce)
 
@@ -105,10 +82,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 
 ## 元件檢閱器(Inspector,取代 Figma inspect)
 
-- 控制項:variant / danger / state / size / iconOnly(依元件調整)
-- 左側:即時預覽 + 尺寸藍圖
-- 右側:Inspect 面板,分區顯示 Color / Layout / Typography / Style
-- **State 使用開發術語**:default / hover / active / disabled(不用 rest)
+| 操作 | 驗收 |
+|---|---|
+| 開啟 | 預設值和真實元件相符。能辨識目前選的是元件、容器或哪個子部位。 |
+| 改一項 | 預覽和對應規格同時更新。區分配置值與量到的值，能查到使用的 token、解析值與單位。條件不成立的部位不得仍被寫成存在。 |
+| 反向操作 | 若控制項表示目前選值，直接操作預覽也要回寫。只用來設定初始值時標明用途。還原後預覽、控制項與規格一致。 |
+| 改變環境 | 依適用性切換深淺、密度、長文或禁用。在同一狀態核對元件、子部位和實際間距。只影響焦點或讀屏的差異需用鍵盤或可及名稱驗證。 |
+
+沿用共用檢閱版面。能在此切換的單一尺寸或圖示不另開展示頁。無法直接量測的狀態要說明觸發方式，連回能驗證的展示或狀態頁。
 
 ## 色彩對照表(ColorMatrix)
 
