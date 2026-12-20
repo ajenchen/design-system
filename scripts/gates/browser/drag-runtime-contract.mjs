@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**無意圖不得 commit**：沒有合法 target、仍在 source、等價相鄰位置或未跨越 column midpoint」 sha:ec297f4eaf51
-// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**讀屏播報念名稱 + 位置;沒有名稱只念種類 + 位置;永不念內部 id**」 sha:ec297f4eaf51
+// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「外層帶原物那一區的主題與密度兩軸,拖影長相與修前就地渲染時相同」 sha:b1a09cc5f017
+// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**無意圖不得 commit**：沒有合法 target、仍在 source、等價相鄰位置或未跨越 column midpoint」 sha:b1a09cc5f017
+// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**讀屏播報念名稱 + 位置;沒有名稱只念種類 + 位置;永不念內部 id**」 sha:b1a09cc5f017
 // ═══════════════════════════════════════════════════════════════════════════
 // 拖曳的執行期契約 —— 真滑鼠、真播報
 // ═══════════════════════════════════════════════════════════════════════════
@@ -21,6 +22,15 @@
 //
 //   (C5) **拖曳中的 ghost 不得進無障礙樹**。overlay 是 source 的 outerHTML 完整複製,
 //        連 role 一起複製 → 7 欄的表格在拖曳中會查到 8 個 columnheader。
+//
+//   (C6) **拖影掛到 body 之後長相跟原物一樣**(2026-12-20,BL-023;drag-canonical.md「共同 invariant」第 1 條):
+//        拖影經 lib/drag-overlay-portal.tsx portal 到 body,CSS 繼承改從 <html> 起算,原物那一區的主題與密度拿不到 ——
+//        那一支在外層補上 data-theme / data-ui-size / data-layout-space。量法:對話框那一區設成深色 + 寬鬆(兩軸),
+//        表格重排後拖起一列,拖影外層帶著三個屬性、拖影列高與字色等於被拖那一列,三個密度變數(--table-row-md 跟 data-ui-size、
+//        --field-height-md 跟 data-ui-size、--layout-space-tight 跟 data-layout-space)也等於被拖那一列。
+//        同一趟兩面對照:把外層的屬性拿掉,字色與三個密度變數都必須跟著變(否則量具看不出有沒有帶,綠燈是零證據),量完還原。
+//        對照組不比列高:拖影那一列的高是表格在 JS 裡量好寫進去的,同一幀拿掉屬性不會變(2026-12-20 第一次跑時讀到 61 → 61);
+//        列高照舊比「拖影 = 被拖那一列」。
 //
 //   (C3) **鍵盤一次按鍵跨一格**,而且**播報要跟真實順序一致**。
 //        dnd-kit 預設每按一次只移 25px,欄寬 100–240px → 移一格要按 11 次。
@@ -54,6 +64,7 @@ const S=join(process.cwd(),'storybook-static')
 // stale-build 守衛:量到舊 DOM = 假綠
 // 建置存在、且不比被驗的原始碼舊:lib/launch-browser.mjs requireFreshStorybookBuild(全部瀏覽器閘同一份;2026-09-27,待辦總帳 C5)
 requireFreshStorybookBuild(S, ['packages/design-system/src/lib/drag-announcements.ts','packages/design-system/src/lib/drag-visual.ts',
+                               'packages/design-system/src/lib/drag-overlay-portal.tsx', // C6 拖影的住處(2026-12-20,BL-023)
                                'packages/design-system/src/lib/drag-sortable-list.ts', // 面板的感測器與把手接線(2026-11-29 收成一份)
                                'packages/design-system/src/components/SortableList/sortable-list.tsx', // 面板的清單本身(0.1.0-beta.160 收成元件,BL-078)
                                'packages/design-system/src/components/DataTable/data-table.tsx',
@@ -147,6 +158,74 @@ try {
     ck('C5 前提:拖曳真的啟動了(否則以下數字是假綠)', during.started, JSON.stringify(during))
     ck('C5 ghost 掛了 aria-hidden', during.ah==='true', String(during.ah))
     ck('C5 AT 看得見的 columnheader 數量不變', during.at===beforeN, `平常 ${beforeN} / 拖曳中 AT 可見 ${during.at}(DOM 含 ghost ${during.dom})`)
+  }
+
+  // ── C6:拖影帶原物那一區的主題與密度(見檔頭)──
+  {
+    const ROW_SEL = '[role="dialog"] [data-datatable-hscroll] [role="row"]'
+    await open('design-system-components-datatable-展示--row-drag-in-dialog', ROW_SEL)
+    // 被拖那一列(第二個資料列)的列高與第二格的字色
+    const sourceLook = () => pg.evaluate((sel) => {
+      const rows = [...document.querySelectorAll(sel)].filter((x) => x.querySelector('[role="gridcell"],[role="cell"]'))
+      const r = rows[1]; if (!r) return null
+      const cell = r.querySelectorAll('[role="gridcell"],[role="cell"]')[1] ?? r
+      const b = r.getBoundingClientRect()
+      const cs = getComputedStyle(cell)
+      return { h: Math.round(b.height), color: cs.color, vars: ['--table-row-md', '--field-height-md', '--layout-space-tight'].map((v) => cs.getPropertyValue(v).trim()), x: b.x, y: b.y, w: b.width }
+    }, ROW_SEL)
+    const before = await sourceLook()
+    await pg.evaluate(() => { const d = document.querySelector('[role="dialog"][data-state="open"]'); d.setAttribute('data-theme', 'dark'); d.setAttribute('data-ui-size', 'lg'); d.setAttribute('data-layout-space', 'lg') })
+    // 等表格照新密度重排(列高變了才往下;等不到 = 這一區的密度沒影響列高,量不到「有沒有帶密度」)
+    const relaid = await pg.waitForFunction(({ sel, h }) => {
+      const rows = [...document.querySelectorAll(sel)].filter((x) => x.querySelector('[role="gridcell"],[role="cell"]'))
+      return rows[1] && Math.round(rows[1].getBoundingClientRect().height) !== h
+    }, { sel: ROW_SEL, h: before?.h }, { timeout: 10_000, polling: 'raf' }).then(() => true, () => false)
+    await pg.waitForTimeout(150)
+    const src = await sourceLook()
+    ck('C6 前提:對話框那一區改成深色 + 寬鬆後,被拖那一列的列高與字色都變了', !!(before && src && relaid && src.color !== before.color), `列高 ${before?.h} → ${src?.h};字色 ${before?.color} → ${src?.color}`)
+    if (src) {
+      await pg.mouse.move(src.x + Math.min(src.w, 600) / 2, src.y + src.h / 2)
+      const handle = await pg.waitForSelector('[data-row-drag-handle]', { state: 'visible', timeout: 10_000 }).then((h) => h.boundingBox(), () => null)
+      if (!handle) ck('C6 找得到列拖曳把手', false)
+      else {
+        const sx = handle.x + handle.width / 2, sy = handle.y + handle.height / 2
+        await pg.mouse.move(sx, sy); await pg.mouse.down()
+        for (const [dx, dy] of [[0, 4], [0, 12], [10, 30], [40, 60]]) { await pg.mouse.move(sx + dx, sy + dy, { steps: 3 }); await pg.waitForTimeout(60) }
+        const look = await pg.evaluate(() => {
+          const ghost = document.querySelector('.lifted-item[aria-hidden="true"]')
+          const portal = ghost?.closest('[data-drag-overlay-portal]')
+          if (!ghost || !portal) return { ghost: !!ghost, portal: !!portal }
+          const read = () => {
+            const row = ghost.querySelector('[role="row"]') ?? ghost
+            const cell = row.querySelectorAll('[role="gridcell"],[role="cell"]')[1] ?? row
+            const cs = getComputedStyle(cell)
+            return { h: Math.round(row.getBoundingClientRect().height), color: cs.color, vars: ['--table-row-md', '--field-height-md', '--layout-space-tight'].map((v) => cs.getPropertyValue(v).trim()) }
+          }
+          const attrs = Object.fromEntries(['data-theme', 'data-ui-size', 'data-layout-space'].map((a) => [a, portal.getAttribute(a)]))
+          const withAttrs = read()
+          // 兩面對照:拿掉外層補上的屬性(與跟著主題重新解析的字色)→ 列高與字色都必須跟著變;量完還原
+          const cls = portal.className
+          for (const a of Object.keys(attrs)) portal.removeAttribute(a)
+          portal.className = 'contents'
+          const without = read()
+          for (const [a, v] of Object.entries(attrs)) if (v != null) portal.setAttribute(a, v)
+          portal.className = cls
+          return { ghost: true, portal: true, underBody: portal.parentElement === document.body, attrs, withAttrs, without }
+        })
+        await pg.mouse.up(); await pg.waitForTimeout(200)
+        ck('C6 前提:拖曳真的啟動、拖影外層 [data-drag-overlay-portal] 在', !!(look.ghost && look.portal), JSON.stringify(look).slice(0, 160))
+        if (look.portal) {
+          ck('C6 拖影外層掛在 body 底下', look.underBody, '')
+          ck('C6 拖影外層帶原物那一區的 data-theme / data-ui-size / data-layout-space', look.attrs['data-theme'] === 'dark' && look.attrs['data-ui-size'] === 'lg' && look.attrs['data-layout-space'] === 'lg', JSON.stringify(look.attrs))
+          ck('C6 拖影列高 = 被拖那一列', Math.abs(look.withAttrs.h - src.h) <= 1, `拖影 ${look.withAttrs.h} / 原列 ${src.h}`)
+          ck('C6 拖影字色 = 被拖那一列', look.withAttrs.color === src.color, `拖影 ${look.withAttrs.color} / 原列 ${src.color}`)
+          ck('C6 拖影的三個密度變數 = 被拖那一列(--table-row-md / --field-height-md / --layout-space-tight)', look.withAttrs.vars.join('|') === src.vars.join('|') && src.vars.every(Boolean), `拖影 ${look.withAttrs.vars.join(' / ')};原列 ${src.vars.join(' / ')}`)
+          ck('C6 對照組:拿掉外層屬性時拖影的字色與三個密度變數都跟著變(量具看得出每一個屬性有沒有帶)',
+            look.without.color !== src.color && look.without.vars.every((v, i) => v !== src.vars[i]),
+            `拿掉後 字色 ${look.without.color}、密度變數 ${look.without.vars.join(' / ')}(原列 ${src.vars.join(' / ')});列高 ${look.without.h}(不比,見檔頭)`)
+        }
+      }
+    }
   }
 
   // ── C3:鍵盤重排 —— 一次一格,而且播報要跟真實順序一致 ──

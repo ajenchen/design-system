@@ -52,6 +52,11 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
 
 1. **原 source 留位、overlay 跟 cursor**：overlay 不可讓 source DOM 自動位移；
    `snapToCursorModifier` 與 overlay reconstruction 由 `drag-visual.ts` owning。
+   **overlay 一律經 `lib/drag-overlay-portal.tsx` `DragOverlayPortal` 掛到 `body`**【AI 推導,工程修正,2026-12-20,BL-023】:
+   元件不直接寫 `<DragOverlay>`;外層帶原物那一區的主題與密度兩軸,拖影長相與修前就地渲染時相同。
+   修前就地渲染,樹或表格放進 Dialog / Sheet / Popover 時拖影被那一層裁切、壓在 Toast 與 Tooltip 底下。
+   層級見 `../../src/tokens/elevation/elevation.spec.md`「疊放順序」第 10 列;閘 `scripts/gates/browser/layer-order-invariant.mjs` S6 / F、
+   `scripts/gates/browser/drag-runtime-contract.mjs` C6。
 2. **無意圖不得 commit**：沒有合法 target、仍在 source、等價相鄰位置或未跨越 column midpoint
    都是 no-op；禁止「一拉起就必換位置」。
 3. **Target 先過語意過濾**：row/column/tree droppable 不可互撞；same-parent、locked、disabled、

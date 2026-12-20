@@ -19,7 +19,7 @@
 //   - 欄頭 / 泳道的數字緊跟在名稱後、0 也顯示(DS item-anatomy.spec.md「Row header 計數 suffix」是數字靠右、0 不顯示)
 //   - 泳道收合鈕在最前面(DS item-anatomy.spec.md「可收合 section header」是標題後面)
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { DndContext, DragOverlay, MeasuringStrategy } from '@dnd-kit/core'
+import { DndContext, MeasuringStrategy } from '@dnd-kit/core'
 import type { SortingState } from '@tanstack/react-table'
 import { ChevronRight, Plus, SearchX, type LucideProps } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
@@ -28,6 +28,7 @@ import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scr
 import { createEmptyFilterTree, isFilterTreeActive, type FilterTree } from '@/design-system/components/DataTable/data-table-filter-panel'
 import { disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
 import { useDragAccessibility } from '@/design-system/lib/drag-announcements'
+import { DragOverlayPortal } from '@/design-system/lib/drag-overlay-portal'
 import { cn } from '@/lib/utils'
 import { BOARD_ITEMS, BOARD_MEMBERS, BOARD_STATUSES, BOARD_TYPES, type StatusCategory, type WorkItem } from './_board-data'
 import { STATUS_CATEGORIES, statusCategoryVisual, toPersonValue, TypeIcon } from './_board-meta'
@@ -478,8 +479,9 @@ export function BoardView({
               {board}
             </div>
             {dragA11y.liveRegion}
-            {/* 拖曳影像:黏在指標上的那張卡;就地渲染、zIndex 999(elevation.spec.md 疊放順序第 10 列) */}
-            <DragOverlay zIndex={999}>
+            {/* 拖曳影像:黏在指標上的那張卡;經 lib/drag-overlay-portal.tsx portal 到 body、帶看板所在那一區的主題與密度(BL-023),
+                層級 999 收在那一支(elevation.spec.md 疊放順序第 10 列);放下的飛回動畫照 dnd-kit 預設(修前就是預設) */}
+            <DragOverlayPortal>
               {drag.activeItem ? (
                 <BoardCard
                   overlay
@@ -490,7 +492,7 @@ export function BoardView({
                   style={drag.activeSize ? { width: drag.activeSize.width } : undefined}
                 />
               ) : null}
-            </DragOverlay>
+            </DragOverlayPortal>
           </DndContext>
         )}
       </div>

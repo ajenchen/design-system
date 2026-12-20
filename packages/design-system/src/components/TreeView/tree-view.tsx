@@ -7,7 +7,6 @@ import { radixTriggerOf, replaceRemovedOpener } from '@/design-system/lib/overla
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import {
   DndContext,
-  DragOverlay,
   useDraggable,
   useDroppable,
   PointerSensor,
@@ -21,6 +20,7 @@ import { ChevronRight, MoreVertical } from 'lucide-react'
 import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { dragSourceClass, dragGhostClass, dropIndicatorRow, dropIndicatorInside, DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
+import { DragOverlayPortal } from '@/design-system/lib/drag-overlay-portal'
 import { DRAG_ANNOUNCEMENT_DEFAULT_LABELS, type DragItemInfo, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { cn } from '@/lib/utils'
 import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
@@ -1368,10 +1368,10 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
             </>
           )}
           {draggable && (
-            // 拖曳影像 `999`(= dnd-kit 預設,寫明):全 DS 層級表的「拖曳影像」列。`<DragOverlay>` 就地渲染、不是 portal ——
-            // 樹的祖先都不形成疊放脈絡時才跟整頁比、在 Tooltip 與 Toast 之上;樹放在 Dialog / Sheet / FileViewer / Popover / AI agent 浮層裡時
-            // 被那一層封頂,Toast 與 Tooltip 畫在它上面 —— 層級表 tokens/elevation/elevation.spec.md「疊放順序」第 10 列。
-            <DragOverlay dropAnimation={null} zIndex={999}>
+            // 拖影經 `lib/drag-overlay-portal.tsx` portal 到 body(2026-12-20,BL-023;修前就地渲染,樹放在 Dialog / Sheet / FileViewer /
+            // Popover / AI agent 浮層裡時被那一層封頂),外層帶這棵樹所在那一區的主題與密度;層級 `999` 收在那一支
+            // (tokens/elevation/elevation.spec.md「疊放順序」第 10 列)。
+            <DragOverlayPortal dropAnimation={null}>
               {draggingId ? (() => {
                 const info = getNodeInfo(draggingId)
                 const IconComp = info?.icon
@@ -1387,7 +1387,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
                   </div>
                 )
               })() : null}
-            </DragOverlay>
+            </DragOverlayPortal>
           )}
         </DndContext>
         </RowSizeProvider>

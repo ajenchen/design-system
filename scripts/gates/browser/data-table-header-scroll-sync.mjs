@@ -5,7 +5,8 @@
  * @implements-reviewed 2026-12-18: 捲軸段第一句的每列三條 lane 改成面板(新字「表頭與表身的三個面板(left-pinned / center / right-pinned)」;BL-673 釘選改成每側一整塊黏住的面板);同一個捲動盒、scrollLeft 只有一個沒變,本檔在面板建置上實跑全綠,判定不用改
  * @implements-reviewed 2026-12-14: 捲軸段改寫成單盒結構(BL-011,照 AG Grid 37.0.0:表頭與每列三條 lane 在同一個 overflow:auto 捲動盒裡),引文換成新句;本檔判的「每一個畫出來的影格表頭與表身每欄左緣 |Δ| ≤ 0.5px」在新結構下仍是同一個性質(表頭在盒裡時「表頭 scrollLeft」讀盒子的 scrollLeft,量測框從表頭下緣起算、表頭框裁到盒子可視範圍)。對照組兩處改法:A1 表頭中間區另設固定寬讓它真的溢出(表頭在盒裡時寬度跟著欄寬總和、不會自己溢出);H1 在右釘選 lane 蓋住凸出把手時印「對照組不適用」不判;A5 的 block 對照組在表頭在盒裡時另攔盒內方向鍵 / Page / Home / End 的預設動作(原生捲動盒裡任何控件按方向鍵都會捲盒子)
  * @implements-reviewed 2026-12-13: 捲軸段改寫成 BL-011 第 2 步的單一直向捲動盒 + 原生代理水平捲軸,引文換成新句;本檔判的「表頭 scrollLeft = 表身 scrollLeft、每欄左緣 |Δ| ≤ 0.5px」在新結構下仍是同一個性質(表頭與表身捲動盒由 applyScrollX 同一個工作寫入),判定不用改;選擇器由中間面板改成表身捲動盒 [data-datatable-hscroll](面板不再是捲動盒)
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**同一個理由適用於每一個「量出來、寫回 CSS 長度」的地方**」 sha:7513414b980f
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**同一個理由適用於每一個「量出來、寫回 CSS 長度」的地方**」 sha:3bfec3ed2242
+ * @implements-reviewed 2026-12-20: 六之二只改第 (8) 條一句 —— 過期的「CI 捲軸 gutter 為 0」前提拿掉(CI 自 2026-10-13 起是 15px classic),改寫成「讓補償分支在任何捲軸幾何下都被走到」;I11b / I12 的透明邊框量法不變,本檔判定與配對測試不需改(BL-264 同族全修,r4 規格核對必修 1)
  * @implements-reviewed 2026-12-13: 六之二段只把指向 AG Grid 升級文件的行號引用改成可點的 release-36.0.0 升級文件網址(owner-claims C6);規則句與寬度表沒動,判定不用改
  * @implements-reviewed 2026-12-13: 六之二這版(2dd56573,BL-011)只改段內「對照基準的版本政策」(新句「2026-12-13 起標竿改成 37.0.0」):v33.3.2 那幾條改成指向本檔「標竿:AG Grid Community 37.0.0」、刪去重複的升級文件引文;欄寬的判定句(一欄寬只算一次、header 與 body 同一個整數、誤差由下一欄吸收)一字未動,本檔判定不用改
  * @gate-contract
