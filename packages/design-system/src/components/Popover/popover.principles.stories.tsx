@@ -1,9 +1,9 @@
-// @overlay-open-skip: 本檔為 usage-guidance(設計原則)story——每個 Rule 卡片以「關閉的 trigger 按鈕」並排比較 Popover / Dialog / DropdownMenu / Tooltip 何時用;全部 defaultOpen 會讓多個 portal 疊在一起、視覺全毀。overlay 開啟狀態的視覺覆蓋由 popover.stories.tsx(展示)+ popover.anatomy.stories.tsx(Inspector defaultOpen)負責。
-// @story-baseline: components/DataTable/data-table.stories.tsx#FilterPanelStates —「進階篩選」直接消費 DataTableFilterPanel(放在 PopoverContent width="hug" p-0,同 DataTable 展示工具列的篩選鈕);components/Popover/popover.stories.tsx#OpenSnapshot —「依狀態篩選」就是展示那一份(stories-helpers/scene/status-filter-popover.tsx),「欄位顯示」的選項用同一種 Command 勾選清單(gutter="surface"、主體只撤左右內距)
+// @overlay-open-skip: 進階篩選與欄位顯示按下才開，展示層 OpenSnapshot 保留開啟狀態。
+// @story-baseline: components/DataTable/data-table.stories.tsx#FilterPanelStates — 進階篩選使用 DataTableFilterPanel。欄位顯示沿用 components/Popover/popover.stories.tsx#OpenSnapshot 的勾選列。
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
-import { Copy, Edit, Trash2, ChevronDown } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import {
   Popover,
   PopoverTrigger,
@@ -13,35 +13,15 @@ import {
   PopoverFooter,
   PopoverTitle,
 } from './popover'
-import {
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogBody,
-  DialogFooter,
-  DialogClose,
-} from '@/design-system/components/Dialog/dialog'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Command, CommandList, CommandGroup, CommandItem } from '@/design-system/components/Command/command'
 import { DataTableFilterPanel, type FilterTree } from '@/design-system/components/DataTable/data-table-filter-panel'
 import '@/design-system/components/DataTable/column-types' // ColumnMeta declaration merging(type / options / filterable)
 import { Button } from '@/design-system/components/Button/button'
-import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { StatusFilterPopover } from '@/design-system/stories-helpers/scene/status-filter-popover'
 
 const meta: Meta = {
   title: 'Design System/Components/Popover/設計原則',
   parameters: { layout: 'padded' },
-  // 範例按鈕都要能動(登記簿 A16);確認框的「永久刪除」做完跳 Toast。Toaster 放 story 外層(同 toast.principles.stories.tsx)
-  decorators: [(Story) => (<><Story /><Toaster /></>)],
 }
 export default meta
 type Story = StoryObj
@@ -92,7 +72,7 @@ const COLUMN_OPTIONS = ['狀態', '負責人', '到期日'] as const
 const COLUMN_DEFAULTS: string[] = ['狀態', '負責人']
 
 /**
- * 「欄位顯示」浮層:重設 = 回到預設欄位、套用 = 收起(2026-10-28 前兩顆都沒有作用)。
+ * 「欄位顯示」只在按下「套用」時保留這次的勾選。
  * 選項 = DS 自帶上下內距的清單(Command 勾選列,同 Popover 展示「篩選面板」):清單外框自己帶 data-layout-region="unbounded",
  * 主體頂 / 底由容器自判 = 0(layoutSpace.spec.md 規則 2 開頭、規則 4 表「unbounded region → 0」);主體只撤左右內距(列的左右由 gutter="surface" 給 loose)。
  * 2026-11-28 前手寫勾選群組,2026-11-27 留白改版時被當成一般元素 + footer、底被改成 48(同上方進階篩選)。
@@ -102,9 +82,13 @@ const COLUMN_DEFAULTS: string[] = ['狀態', '負責人']
  */
 function ColumnVisibilityPopover() {
   const [open, setOpen] = useState(false)
-  const [columns, setColumns] = useState<string[]>(COLUMN_DEFAULTS)
+  const [applied, setApplied] = useState<string[]>(COLUMN_DEFAULTS)
+  const [columns, setColumns] = useState<string[]>(applied)
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={(next) => {
+      if (next) setColumns(applied)
+      setOpen(next)
+    }}>
       <PopoverTrigger asChild>
         <Button variant="tertiary">欄位顯示</Button>
       </PopoverTrigger>
@@ -126,7 +110,7 @@ function ColumnVisibilityPopover() {
         {/* 選取類浮層的 footer:操作選取(重設)靠左、提交(套用)靠右(overlay-surface.spec.md「選取類浮層的 footer 內容順序」UD-H15) */}
         <PopoverFooter className="justify-between">
           <Button variant="tertiary" size="sm" onClick={() => setColumns(COLUMN_DEFAULTS)}>重設</Button>
-          <Button variant="primary" size="sm" onClick={() => setOpen(false)}>套用</Button>
+          <Button variant="primary" size="sm" onClick={() => { setApplied(columns); setOpen(false) }}>套用</Button>
         </PopoverFooter>
       </PopoverContent>
     </Popover>
@@ -145,9 +129,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <TutorialRule title="先調整一組條件，再一起套用" note="試著勾選不同狀態。使用者可以先比較選項，也能關閉面板保留原條件。">
-          <StatusFilterPopover />
-        </TutorialRule>
+        <p>多個條件要一起生效，用<StoryLink kind="Design System/Components/Popover/展示" name="篩選面板">篩選面板</StoryLink>。按「套用」才更新，直接關閉則保留原條件。</p>
         <TutorialRule title="條件需要多種控制項" note="即使每次修改都立即生效，若要組合欄位、運算條件與輸入值，仍需要面板。">
           <AdvancedFilterPopover />
         </TutorialRule>
@@ -161,48 +143,17 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="siblings">
-        <TutorialRule title="必須先做決定時用 Dialog" note={<>永久刪除前要先確認或取消，避免誤觸背景。可與<StoryLink kind="Design System/Components/Popover/展示" name="篩選面板">篩選面板</StoryLink>比較。</>}>
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="secondary" danger startIcon={Trash2}>永久刪除專案</Button>
-            </DialogTrigger>
-            <DialogContent height="hug" width="sm">
-              <DialogHeader>
-                <DialogTitle>是否永久刪除專案</DialogTitle>
-              </DialogHeader>
-              <DialogBody>
-                <p className="text-body">此動作無法復原,所有相關任務、評論、附件都會一併刪除。</p>
-              </DialogBody>
-              <DialogFooter>
-                <DialogClose asChild>
-                  <Button variant="tertiary">取消</Button>
-                </DialogClose>
-                <DialogClose asChild>
-                  <Button variant="primary" danger onClick={() => toast({ variant: 'success', title: '專案已永久刪除' })}>永久刪除</Button>
-                </DialogClose>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </TutorialRule>
-        <TutorialRule title="直接執行一項動作用 DropdownMenu" note="檔案操作可用方向鍵選取、Enter 執行。若要從一組值勾選後立即生效，還需要搜尋框或底部按鈕，用 SelectMenu。">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="tertiary" endIcon={ChevronDown}>檔案操作</Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuItem startIcon={Copy}>複製連結</DropdownMenuItem>
-              <DropdownMenuItem startIcon={Edit}>重新命名</DropdownMenuItem>
-              <DropdownMenuItem startIcon={Trash2}>刪除</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </TutorialRule>
+        <TutorialList>
+          <li>必須先<StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">確認刪除</StoryLink>或取消才能繼續，用 Dialog。</li>
+          <li><StoryLink kind="Design System/Components/DropdownMenu/展示" name="基本">選一個動作立即執行</StoryLink>，用 DropdownMenu。選項清單還需要搜尋或底部按鈕時，用 SelectMenu。</li>
+        </TutorialList>
       </UsageSection>
     </TutorialPage>
   ),
 }
 
 export const VisualAlignmentRule: Story = {
-  name: '視覺對齊 Dialog（浮層視覺語言共用）',
+  name: '和對話框比較遮罩與間距',
   render: () => (
     <TutorialPage>
       <TutorialRule

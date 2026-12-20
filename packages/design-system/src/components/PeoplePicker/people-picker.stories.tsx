@@ -69,17 +69,17 @@ const SinglePicker = () => {
   const [val, setVal] = React.useState<PersonValue | null>(samplePeople[0])
   return (
     <ExampleStack className="max-w-xs">
-      <ExampleSection title="edit（可互動）">
+      <ExampleSection title="重新指派負責人">
         <PeoplePicker value={val} people={samplePeople} onChange={(v) => setVal(v[0] ?? null)} aria-label="負責人(edit mode demo)" />
       </ExampleSection>
-      <ExampleSection title="view">
-        <PeoplePicker mode="view" value={samplePeople[0]} />
+      <ExampleSection title="任務清單">
+        <PeoplePicker mode="view" value={val} />
       </ExampleSection>
-      <ExampleSection title="readonly">
-        <PeoplePicker mode="readonly" value={samplePeople[0]} />
+      <ExampleSection title="唯讀欄位">
+        <PeoplePicker mode="readonly" value={val} />
       </ExampleSection>
-      <ExampleSection title="disabled">
-        <PeoplePicker mode="disabled" value={samplePeople[0]} />
+      <ExampleSection title="停用欄位">
+        <PeoplePicker mode="disabled" value={val} />
       </ExampleSection>
     </ExampleStack>
   )
@@ -87,6 +87,7 @@ const SinglePicker = () => {
 
 export const Single: Story = {
   name: '單人',
+  parameters: { docs: { description: { story: '改選負責人，查看同一筆指派在清單、唯讀欄位與停用欄位中的顯示方式。' } } },
   render: () => <SinglePicker />,
 }
 
@@ -142,14 +143,13 @@ export const DisabledPerson: Story = {
 /* ── 多人（互動） ── */
 const MultiPicker = () => {
   const [val, setVal] = React.useState<PersonValue[]>(samplePeople.slice(0, 4))
-  const readonlyVal = samplePeople.slice(0, 4)
   return (
     <ExampleStack className="max-w-xs">
-      <ExampleSection title="edit（可互動,多選）">
+      <ExampleSection title="編輯協作者">
         <PeoplePicker value={val} people={samplePeople} onChange={setVal} aria-label="專案協作者(edit multi demo)" />
       </ExampleSection>
-      <ExampleSection title="readonly">
-        <PeoplePicker mode="readonly" value={readonlyVal} />
+      <ExampleSection title="唯讀名單">
+        <PeoplePicker mode="readonly" value={val} />
       </ExampleSection>
     </ExampleStack>
   )
@@ -157,6 +157,7 @@ const MultiPicker = () => {
 
 export const Multi: Story = {
   name: '多人',
+  parameters: { docs: { description: { story: '逐一移除協作者，觀察名單從多個頭像縮成一人，再變成空值。' } } },
   render: () => <MultiPicker />,
 }
 

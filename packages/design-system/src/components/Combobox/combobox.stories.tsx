@@ -42,19 +42,19 @@ export const Modes: Story = {
     const [value, setValue] = React.useState(['electronics', 'food', 'lifestyle'])
     return (
       <ExampleStack className="max-w-sm">
-        <ExampleSection title="edit">
+        <ExampleSection title="編輯分類">
           <Combobox options={categoryOptions} value={value} onChange={setValue} aria-label="類別(edit mode demo)" />
         </ExampleSection>
-        <ExampleSection title="view">
+        <ExampleSection title="清單顯示">
           <Combobox mode="view" options={categoryOptions} value={value} aria-label="類別(view 模式示範)" />
         </ExampleSection>
-        <ExampleSection title="readonly">
+        <ExampleSection title="唯讀欄位">
           <Combobox mode="readonly" options={categoryOptions} value={value} aria-label="類別(readonly mode demo)" />
         </ExampleSection>
-        <ExampleSection title="disabled">
+        <ExampleSection title="停用欄位">
           <Combobox mode="disabled" options={categoryOptions} value={value} aria-label="類別(disabled mode demo)" />
         </ExampleSection>
-        <ExampleSection title="readonly(空值)">
+        <ExampleSection title="尚未分類的唯讀欄位">
           <Combobox mode="readonly" options={categoryOptions} value={[]} aria-label="類別(readonly empty demo)" />
         </ExampleSection>
       </ExampleStack>
@@ -114,31 +114,21 @@ export const WithError: Story = {
   render: () => <ComboboxErrorExample />,
 }
 
-/* ── 尺寸與 Button 對齊 ── */
 const SIZE_NAME = { sm: '小', md: '標準', lg: '大' } as const
 export const SizeAlignment: Story = {
-  name: '三種尺寸',
-  // 只留欄位本身(稽核 L101 / M100:拿掉三顆 primary 送出與程式碼標籤);尺寸說明放 docs
-  parameters: { docs: { description: { story: '由上到下是小、標準、大三種尺寸，與同尺寸的按鈕等高。' } } },
+  name: '相同寬度能放幾個標籤',
+  parameters: { docs: { description: { story: '任選一欄增減分類，三欄同步更新。由上到下依序是小、標準、大，觀察哪些標籤會收進 +N。' } } },
   render: () => {
-    const [sm, setSm] = React.useState(['electronics', 'food', 'lifestyle'])
-    const [md, setMd] = React.useState(['electronics', 'food', 'lifestyle'])
-    const [lg, setLg] = React.useState(['electronics', 'food', 'lifestyle'])
-    const states: Record<string, [string[], (v: string[]) => void]> = { sm: [sm, setSm], md: [md, setMd], lg: [lg, setLg] }
+    const [value, setValue] = React.useState(['electronics', 'food', 'lifestyle'])
     return (
       <div className="flex flex-col gap-[var(--layout-space-loose)]">
         {(['sm', 'md', 'lg'] as const).map(size => (
-          <Combobox key={size} size={size} options={categoryOptions} value={states[size][0]} onChange={states[size][1]} className="max-w-xs" aria-label={`商品分類(${SIZE_NAME[size]}尺寸)`} />
+          <Combobox key={size} size={size} options={categoryOptions} value={value} onChange={setValue} className="max-w-xs" aria-label={`商品分類(${SIZE_NAME[size]}尺寸)`} />
         ))}
       </div>
     )
   },
 }
-
-// @story-history: 原 WrapModes(單行 vs 換行)retired 2026-07-17(Dim 24 earn-existence)—
-//   單行/wrap × edit/readonly 矩陣已由 anatomy「狀態行為」(單行溢出 + readonly 溢出 + edit/readonly wrap)
-//   完整覆蓋機制,wrap 選擇原則由 principles「Wrap 模式選擇」(WrapRule)owns。展示層不重演矩陣(三層定位);
-//   principles 使用指引頁對應 LinkTo(單行 vs 換行)同步移除。
 
 /* ── 搜尋 ── */
 // 兩格都用下方內容後台的文章標籤(articleTagOptions,中文);2026-11-18 前用共用的英文商品類別(Electronics / Food…),
@@ -659,7 +649,7 @@ const workItemStatusOptions = WORK_ITEM_STATUSES.map((s) => ({ value: s.value, l
 
 export const OptionPrefix: Story = {
   name: '選項前綴:工作項類型',
-  parameters: { docs: { description: { story: '看板篩選:勾要看的工作項類型與狀態。類型選項前面是類型方塊(選項的 `startContent`),狀態選項是圖示加語意色(`icon` + `iconClassName`)。' } } },
+  parameters: { docs: { description: { story: '篩選看板時，用彩色方塊辨識工作項目類型，用不同的圖示辨識進度。' } } },
   render: () => (
     <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
       <Field className="w-72">
@@ -700,7 +690,7 @@ export const OptionPrefix: Story = {
 }
 
 export const InDataTable: Story = {
-  name: 'DataTable 整合',
+  name: '在表格顯示多個分類',
   render: () => {
     interface Product {
       name: string
@@ -727,7 +717,7 @@ export const InDataTable: Story = {
 
     return (
       <div>
-        <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">multiSelect 欄位自動用多個 Tag 渲染</p>
+        <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">同一欄可同時顯示多個分類，每個分類各有一個標籤。</p>
         <DataTable columns={columns} data={data} maxHeight="none" />
       </div>
     )

@@ -1,5 +1,4 @@
-// @story-history: hasSizes 由 anatomy.stories.tsx SizeMatrix auto-compile owns size showcase(2026-05-15 F-migration);Default scenario 由 Pressed / IconOnly / 各 variant 真實業務情境 story 覆蓋。
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within } from 'storybook/test'
 import { Plus, Trash2, Search, ChevronDown, Settings, Download, Bell, Maximize2, Save, X } from 'lucide-react'
@@ -78,15 +77,6 @@ const meta: Meta<typeof Button> = {
 export default meta
 type Story = StoryObj<typeof Button>
 
-// 間距(layoutSpace.spec.md 規則 3;category-templates.md「教學框的間距與標題」):本檔是變體樣本的對照列 ——
-// 並列的樣本之間 loose、說明 ↔ 它標的那一列樣本 tight(ExampleGroup)、一組一組的對照之間 loose。
-// 2026-05-18 加(user 指出頁面開頭就是按下狀態;原話已不可考,此為轉述):Default story 放最頂,
-// 入口顯預設 variant 五連發(primary / secondary / tertiary / text / link),
-// 讓 user 第一眼看到按鈕長什麼樣 — 而非 transient state demo。
-// 2026-10-28 BA-specimen:按鈕接上按鈕本來的行為(stories-helpers/examples/demo-actions.tsx):結果本來就不在畫面上的一次性動作
-// (送出 / 儲存 / 匯出 / 下載 / 刪除…)跳 Toast、開關切 pressed、帶下拉的打開選單、後面還有確認的危險動作先開確認框
-// (button.spec.md「danger prop — 語意意圖」表)。結果應該出現在畫面上、這裡卻沒有那個畫面的(取消、重設表單、查看、開啟、搜尋…)
-// 不接 —— Toast 說「已…」會宣稱沒發生的事(登記簿 A13);點了要不要有反應併進「純比外觀的按鈕格」那題給 user 決定。
 export const Default: Story = {
   name: '預設',
   render: () => (
@@ -110,7 +100,7 @@ function ReviewComment() {
       <div>
         <p className="text-caption text-fg-muted">林怡君 · 財務部 · 第 2 關審核</p>
         <p id={bodyId} className={open ? 'text-body' : 'text-body line-clamp-2'}>
-          {'差旅費比上季多了 18%,請補上出差行程與核銷單據。另外廠商報價只附了一家,依採購辦法需要三家比價;補齊後我再簽核,若時程趕不上月底結帳,請先在備註寫明預計補件日期,我會通知會計保留這筆預算。'}
+          {'差旅費比上季多了 18%，請補上出差行程與核銷單據。依採購辦法需要三家比價，目前只收到一家廠商的報價。請補齊後再送審。若趕不上月底結帳，請先在備註寫明預計補件日期，我會通知會計保留這筆預算。'}
         </p>
       </div>
       <Button variant="link" standalone aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((v) => !v)}>
@@ -165,7 +155,7 @@ export const Danger: Story = {
 export const WithBadge: Story = {
   // badge 是獨立 slot rule(inline 在 pill 內),不合進 WithIcon — 對齊 Chip 一致。
   // Compound(badge + endIcon)順帶展示 layering 真實情境(教 layering coexistence)。
-  name: 'Badge 槽位',
+  name: '顯示通知與待辦數量',
   args: { size: 'sm' },
   render: (args) => (
     <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
@@ -230,25 +220,27 @@ export const Disabled: Story = {
   ),
 }
 
+function ExportOrders() {
+  const [pending, setPending] = useState(false)
+  useEffect(() => {
+    if (!pending) return
+    const timer = window.setTimeout(() => {
+      setPending(false)
+      done('已匯出「Q3 訂單.csv」')()
+    }, 1500)
+    return () => window.clearTimeout(timer)
+  }, [pending])
+  return (
+    <Button variant="primary" startIcon={Download} loading={pending} onClick={() => setPending(true)}>
+      匯出訂單
+    </Button>
+  )
+}
+
 export const Loading: Story = {
   name: '載入中',
-  render: () => (
-    // @layout-space-magic-ok: 依 layoutSpace.spec.md「刻意固定」的視覺平衡原則，載入前後對照表固定欄距 24px、列距 12px，方便逐欄比較（F-S7）。
-    <div className="grid grid-cols-[auto_auto_1fr] items-center gap-x-6 gap-y-3">
-      <span className="text-caption text-fg-muted">操作前</span>
-      <span className="text-caption text-fg-muted">載入中</span>
-      <span />
-      <Button variant="primary" startIcon={Download} onClick={done('已匯出「Q3 訂單.csv」')}>匯出</Button>
-      <Button variant="primary" startIcon={Download} loading>匯出中</Button>
-      <span className="text-caption text-fg-muted">前面的圖示換成轉圈，位置不變</span>
-      <Button variant="primary" onClick={done('已儲存變更')}>儲存</Button>
-      <Button variant="primary" loading>儲存中</Button>
-      <span className="text-caption text-fg-muted">轉圈出現在文字左側，按鈕略寬</span>
-      <Button size="sm" iconOnly startIcon={Download} aria-label="下載" onClick={done('已下載「Q3 訂單.csv」')} />
-      <Button size="sm" iconOnly startIcon={Download} loading aria-label="下載中" />
-      <span className="text-caption text-fg-muted">純圖示：圖示換成轉圈</span>
-    </div>
-  ),
+  parameters: { docs: { description: { story: '按 Enter 匯出訂單。模擬處理期間，焦點留在按鈕上，再按一次也不會重複匯出。' } } },
+  render: () => <ExportOrders />,
 }
 
 export const FullWidth: Story = {

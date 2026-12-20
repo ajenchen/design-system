@@ -108,7 +108,7 @@ export const UsageGuidance: Story = {
 }
 
 export const WrapRule: Story = {
-  name: 'Wrap 模式選擇',
+  name: '何時讓標籤換行',
   render: () => {
     const [categories, setCategories] = React.useState(['electronics', 'food', 'lifestyle', 'clothing', 'books'])
     return (
@@ -125,14 +125,13 @@ export const WrapRule: Story = {
         </TutorialRule>
 
         <TutorialRule
-          title="表格儲存格:用單行 + +N(表格欄位預設不換行)"
-          note="表格欄位預設單行,每一列同高,放不下的 Tag 收成 +N,滑過看完整清單 —— 掃視節奏不被打斷。只有欄定義標了 wrap: true(給描述 / 備註這類要完整顯示的欄位)時,那一欄才會換行撐高該列"
+          title="表格要方便逐列掃讀，保留單行"
+          note="滑過 +N 可查看收起的分類。若每項都要直接看見，只讓該欄換行，列高會隨內容增加。"
         >
           {/* 表格寬 = 窄欄位(DataTable 預設各欄均分剩餘寬度;max-w-sm 讓 Categories 欄放不下三個 Tag → 看得到 +N) */}
           <div className="w-full max-w-sm">
             <DataTable columns={WRAP_COLUMNS} data={WRAP_ROWS} getRowId={(r) => r.name} maxHeight="none" />
           </div>
-          <ExampleCaption>↑ 每列同高,放不下的 Tag 收成 +N</ExampleCaption>
         </TutorialRule>
       </TutorialPage>
     )
@@ -140,7 +139,7 @@ export const WrapRule: Story = {
 }
 
 export const TagOperationRule: Story = {
-  name: 'Tag 操作規則',
+  name: '移除一項或清空全部',
   render: () => (
     <TutorialPage>
       <TutorialRule title="改一項時，移除對應的標籤" note="按 Food 旁的 ×，或展開清單取消勾選。兩者都會保留其他分類。標籤無法直接改名或拖曳排序。">
@@ -154,7 +153,7 @@ export const TagOperationRule: Story = {
 }
 
 export const OverflowRule: Story = {
-  name: '溢出指示必須存在',
+  name: '查看收起的分類',
   render: () => {
     const [value, setValue] = React.useState(['electronics', 'food', 'lifestyle', 'clothing', 'books', 'sports'])
     return (
