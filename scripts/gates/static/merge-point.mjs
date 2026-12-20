@@ -3330,7 +3330,15 @@ async function selftest() {
       return { code, said: said.join('\n') }
     }
     let gr = await applyPkgs([{ pkg: 'syn', raw: withAlign({ goalAlignment: partialTo(engOpen.id) }) }, { pkg: 'syn2', raw: withAlign({ goalAlignment: partialTo(otherOpen.id) }) }])
-    expect(gr.code === 0 && gr.said.includes(`⚠ ${first}:syn→${engOpen.id}、syn2→${otherOpen.id}`) && gr.said.includes('只標出、不擋'), `合回:兩包同一個目標 ${first} 指到不同的未結項 → 表上標 ⚠、不擋(改前 exit 1;實得 exit ${gr.code})`)
+    // 預期的 ⚠ 那一行從真帳本推,逐字比整行:端到端 --apply 會把真帳本同一版已套過的包一起累加(BL-707,下一格驗),真帳本裡同一個目標
+    // 已有別包指到項時,那幾包也在同一行、照包名排序(accumulateAlignment)。錨:0.1.0-beta.168 合回點 mpprod 起真帳本 prod→BL-626、
+    // wc→BL-NEW-1 都判 G1 部分,舊寫法要 syn 緊接在「⚠ G1:」後面 → CI ce3dfad60 紅,被驗的性質沒壞(M37:拿「帳本這一版剛好沒有別包」代替性質)。
+    const priorOnFirst = (priorAlignmentOf(JSON.parse(readText(ROOT, MERGE_POINT_LEDGER_PATH)), version)?.packages ?? [])
+      .filter((entry) => entry.pkg !== 'syn' && entry.pkg !== 'syn2' && typeof entry.items?.[first] === 'string')
+      .map((entry) => ({ pkg: entry.pkg, item: entry.items[first] }))
+    const wantFlag = `⚠ ${first}:${[...priorOnFirst, { pkg: 'syn', item: engOpen.id }, { pkg: 'syn2', item: otherOpen.id }].sort((a, b) => (a.pkg < b.pkg ? -1 : a.pkg > b.pkg ? 1 : 0)).map((x) => `${x.pkg}→${x.item}`).join('、')} —— `
+    const flagLine = gr.said.split('\n').find((line) => line.trimStart().startsWith(`⚠ ${first}:`)) ?? ''
+    expect(gr.code === 0 && flagLine.trimStart().startsWith(wantFlag) && flagLine.includes('只標出、不擋'), `合回:兩包同一個目標 ${first} 指到不同的未結項 → 表上標 ⚠、不擋(真帳本這一版已指到 ${first} 的包 ${priorOnFirst.length} 個;改前 exit 1;實得 exit ${gr.code}、${flagLine.trim().slice(0, 160) || '沒有 ⚠ 那一行'})`)
     gr = await applyPkgs([{ pkg: 'syn', raw: withAlign({ goalAlignment: partialTo(doneItem.id) }) }])
     expect(gr.code === 1 && gr.said.includes(`指到 ${doneItem.id},套上草稿後是 done`), `合回:部分指到 done 項 → 拒收並指名(改前 exit 0;實得 exit ${gr.code})`)
     gr = await applyPkgs([{ pkg: 'syn', raw: withAlign({ goalAlignment: partialTo(droppedItem.id, '違反') }) }])
