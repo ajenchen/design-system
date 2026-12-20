@@ -341,7 +341,7 @@ write_real_schedule() {
       "freeMemGBAtLeast": 2,
       "checkQueueBelow": 3
     },
-    "heavyChecks": "一台機器同時一張收據 + 一支其他超過 1 分鐘的指令(work-process.md:40「重檢查排隊」);build-storybook、build:lib、瀏覽器閘、hook 全套、量測腳本都算,一律經 check 鎖(withlock.sh check …),鎖外只跑 1 分鐘內的;等鎖用背景指令等通知,不輪詢",
+    "heavyChecks": "一台機器同時一張收據 + 一支其他超過 1 分鐘的指令(work-process.md:49「重檢查排隊」);build-storybook、build:lib、瀏覽器閘、hook 全套、量測腳本都算,一律經 check 鎖(withlock.sh check …),鎖外只跑 1 分鐘內的;等鎖用背景指令等通知,不輪詢",
     "storybook": "量測重用整合分支既有建置;要自己建前先確認被量元件在那個建置之後有沒有改",
     "pushCadence": "合回點照 work-process:本機只跑合回新產生的變動在 CI 對應的檢查 → 推送 → 讀回 CI;不另加整庫靜態檢查排鎖(2026-12-19 推送前檢查排鎖 30+ 分,本身只要約 106 秒,改交 CI)",
     "dispatchOnlyIfNoLock": {

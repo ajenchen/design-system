@@ -20,7 +20,7 @@
  * @implements-reviewed 2026-12-16: 合回 quotes(v19)進已含 placement(v18)的整合分支:「合回點」共用檔那一句兩包的話並存 —— quotes 的搬段落例外接在本檔引的「…(形狀與用法見檔頭)。」之後、placement 的「DS repo 專用」與使用端做法留在句尾;本檔引的那句一字未改,判定不用改
  * @implements-reviewed 2026-12-15: 「合回點」v19 在共用檔那一段後加「本包搬動被引用的段落時,同一個 commit 更新正本裡指向它的落地處」的例外,並加包 × 目標表(規格核對後細節改指向本檔頭,要求沒變);本檔同一個 PR 改了判定(itemsDirectEditProblems 分得出搬段落那一種、--apply-landing 只套搬過的、--apply 印並寫包 × 目標表)與配對測試(--selftest (g) 段兩面)
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「並標明價值閘判定(修或不修、依據哪一條)」 sha:4bf51300b546
- * @implements-reviewed 2026-12-16: 合回 2ae980dd(著落逐句交代)進已含 quotes v19 的整合分支:「每一包」段因 quotes 改第 6 點以外的句子而換雜湊,本檔引的「並標明價值閘判定(修或不修、依據哪一條)」逐字仍在(work-process.md:23),判定不用改
+ * @implements-reviewed 2026-12-16: 合回 2ae980dd(著落逐句交代)進已含 quotes v19 的整合分支:「每一包」段因 quotes 改第 6 點以外的句子而換雜湊,本檔引的「並標明價值閘判定(修或不修、依據哪一條)」逐字仍在(work-process.md:32),判定不用改
  * @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:第 6 點改成「以合回草稿交件」後,「並標明價值閘判定(修或不修、依據哪一條)」由本檔 --check-draft 套草稿後跑 validateBacklog 擋(engineering 項缺 valueGate 紅;①②③ = 修與依據哪一條、recordOnly = 不修),補宣告;非必修發現有沒有進草稿本檔看不到(列 textOnlyRules);判定沒改
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「交件草稿另填三欄 `goalAlignment` / `consumerImpact` / `basis`」 sha:4bf51300b546
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「`merge-point.mjs --check-draft` 驗」 sha:4bf51300b546
@@ -122,7 +122,7 @@
 //       localChecksWaiver = "<理由>" 這一份不驗本機檢查收據(合回點一次合一包、收據由那一輪 PR CI 取代 —— 理由寫那一輪的 run id;協調者自己的草稿;BL-385 之前派工的包),照印出來)。
 //       其餘每一份草稿的 localChecks 要 fails 0、dirty false,head 已合進來(BL-385(2));沒量到的照上一段。
 //       reviewChecks = 核對者的收據(BL-385(2)「核對者的報告必附」;reviewChecksProblems),兩種寫法:
-//         { "reviewedHead": "<核對者看的 commit>" } —— 同一個 commit 引用實作者收據、不重跑(work-process.md:17),reviewedHead 要等於草稿 localChecks.head;
+//         { "reviewedHead": "<核對者看的 commit>" } —— 同一個 commit 引用實作者收據、不重跑(work-process.md:26),reviewedHead 要等於草稿 localChecks.head;
 //         { "reviewedHead": "<sha>", "receipt": "<核對者自己跑的收據檔,相對 manifest>" } —— 收據同一套驗法、head = reviewedHead,且等於實作者收據的 head 或在它之後。
 //       localChecksWaiver 同時略過兩半。
 //       report / noReport(每份要套的草稿二擇一,都沒寫 → 紅並指名那份;manifestReportProblems):report = 該包規格核對報告的路徑
@@ -889,18 +889,18 @@ function printResult(res, { out, err }) {
 // 量不到(缺前置、沙箱、高負載逾時)記成沒量到,不算紅(0.1.0-beta.167 holistic-review C2:不再每包各寫 localChecksWaiver)。
 export const RECEIPT_COMMAND = 'node scripts/gates/static/ci-steps-for-changes.mjs --base=<包基底> --run --package --receipt=<檔>'
 /**
- * 核對者那一半(BL-385(2)「實作者與核對者的報告必附」;work-process.md:17「同一個 commit 有紀錄的引用、不重跑」)。
+ * 核對者那一半(BL-385(2)「實作者與核對者的報告必附」;work-process.md:26「同一個 commit 有紀錄的引用、不重跑」)。
  * @param {object|undefined} rc  manifest 這一列的 reviewChecks
  * @param {object|undefined} lc  實作者草稿的 localChecks
  * @param {{ repo: string, baseDir: string }} opts
  * @returns {string[]} 問題(空 = 收)
  */
 export function reviewChecksProblems(rc, lc, { repo, baseDir }) {
-  if (rc == null) return ['manifest 這一列沒有 reviewChecks(核對者收據)—— 同一個 commit 引用實作者收據寫 { "reviewedHead": "<sha>" }(work-process.md:17);核對者自己有跑就再加 "receipt": "<收據檔>"']
+  if (rc == null) return ['manifest 這一列沒有 reviewChecks(核對者收據)—— 同一個 commit 引用實作者收據寫 { "reviewedHead": "<sha>" }(work-process.md:26);核對者自己有跑就再加 "receipt": "<收據檔>"']
   if (typeof rc !== 'object' || Array.isArray(rc) || !/^[0-9a-f]{40}$/.test(rc.reviewedHead ?? '') || Object.keys(rc).some((k) => !['reviewedHead', 'receipt'].includes(k))) return ['reviewChecks 形狀不對(只有 reviewedHead(完整 SHA)與選填的 receipt)']
   const short = (sha) => String(sha).slice(0, 8)
   if (rc.receipt == null) {
-    return rc.reviewedHead === lc?.head ? [] : [`核對者看的是 ${short(rc.reviewedHead)},實作者收據跑在 ${short(lc?.head ?? '(沒有)')}:不是同一個 commit 不能引用(work-process.md:17)—— 核對者在那個 commit 跑收據,寫進 receipt`]
+    return rc.reviewedHead === lc?.head ? [] : [`核對者看的是 ${short(rc.reviewedHead)},實作者收據跑在 ${short(lc?.head ?? '(沒有)')}:不是同一個 commit 不能引用(work-process.md:26)—— 核對者在那個 commit 跑收據,寫進 receipt`]
   }
   let own
   try { own = JSON.parse(readFileSync(resolve(baseDir, String(rc.receipt)), 'utf8')) } catch (e) { return [`讀不到核對者收據 ${rc.receipt}:${e.message}`] }
@@ -3087,7 +3087,7 @@ async function selftest() {
   const rcp = (rc, lc = receipt()) => reviewChecksProblems(rc, lc, { repo: dir, baseDir: mdir })
   const writeOwn = (name, r) => { writeFileSync(join(mdir, name), JSON.stringify(r)); return name }
   expect(hasP(rcp(undefined), '沒有 reviewChecks'), '核對者:manifest 沒寫 reviewChecks → 紅,訊息給兩種寫法')
-  expect(rcp({ reviewedHead: mainHead }).length === 0, '核對者:同一個 commit 引用實作者收據(work-process.md:17)→ 收')
+  expect(rcp({ reviewedHead: mainHead }).length === 0, '核對者:同一個 commit 引用實作者收據(work-process.md:26)→ 收')
   expect(hasP(rcp({ reviewedHead: prevHead }), '不是同一個 commit 不能引用'), '核對者:看的 commit ≠ 實作者收據的 head 卻只引用 → 紅')
   expect(rcp({ reviewedHead: mainHead, receipt: writeOwn('rv-ok.json', receipt()) }).length === 0, '核對者:自己的收據(同 head、0 紅)→ 收')
   expect(hasP(rcp({ reviewedHead: mainHead, receipt: writeOwn('rv-red.json', receipt({}, redRun)) }), 'fails=1'), '核對者:自己的收據有紅 → 紅,指名哪一步')
