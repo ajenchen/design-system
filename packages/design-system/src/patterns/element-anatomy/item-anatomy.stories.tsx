@@ -50,7 +50,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '清單、選單與樹狀列項目的共用 anatomy，定義前綴、標籤、說明、suffix 與 inline action 的排列。組合任何可掃視 row 時先依此選槽位。' } },
+    docs: { description: { component: '先看整列的內容，再決定時間、標籤和操作要放在哪裡。切換情境可比較選單、選項和清單的間距。' } },
   },
   // Toaster 是 app 層 Provider(toast.spec.md:consumer 在 app root 放一次)—— 放在 story 外層
   decorators: [(Story) => (<><Story /><Toaster /></>)],
@@ -926,8 +926,8 @@ export const Inspector = {
     <TutorialPage>
       <TutorialRule
         paragraph={false}
-        title="Item Layout 檢閱器"
-        note="Item Layout 是抽象對齊系統，不是固定元件。每個消費元件提供自己的間距（padding、gap）， 但共用相同的三區域結構和對齊規則。切換 Consumer 可看到不同元件的預設值。"
+        title="切換情境，比較同一列的排法"
+        note="先選情境，再加上圖示或說明。各元件的間距不同，但都按同一套規則對齊。"
       >
         <InspectorInner />
       </TutorialRule>
@@ -944,8 +944,8 @@ export const AlignmentThreshold = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="對齊規則 — 屬於某一行的對那一行,屬於整列的對 Prefix 那條線"
-        note={<><strong>Prefix</strong> 對齊容器由 prefix 內容物大小決定:&le; 24px → 一行文字高度(inline); &gt; 24px(avatar + desc)→ label行高 + 2px + desc行高(block,對齊文字塊中心)。 <br /> <strong>字後面的東西</strong>分三個位置:名字後面與行尾(Tag、時間、未讀數)對自己那一行;列尾(×、⋯、開關、箭頭)跟 prefix 同一條線。放哪個位置見下方「列後面的三個位置」。</>}
+        title="先看操作屬於哪一行"
+        note="標籤跟著名字，時間和未讀數各自對齊所在行。整列的操作則跟前方圖示或頭像對齊。"
       />
       {/* 並排兩個有標題的區段放在規則之後(不在規則的範例區裡):規則說明 → 區段小標 = 規則 ↔ 規則 = loose × 2(TutorialPage 的間距),
           小標離上方的規則說明比離自己的內容(loose)遠,看得出屬於下面(A42【AI 推導】,依 user 2026-10-27「Q2照你建議」的同一理由推;
@@ -954,7 +954,7 @@ export const AlignmentThreshold = {
         <div className="flex gap-[var(--layout-space-loose)] items-start">
           {/* Inline: <= 24px */}
           {/* A4:小標 ↔ 說明 2px、小標區 → 底下的藍圖與範例 loose(ExampleSection);藍圖 ↔ 範例維持 tight */}
-          <ExampleSection title={<>&le; 24px — Inline 對齊</>} description="icon (16/20px), checkbox (16/20px)">
+          <ExampleSection title="24px 以下，對齊第一行" description="圖示和核取方塊常用 16 或 20px">
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             {/* Blueprint diagram — LARGE */}
             <div className="flex flex-col gap-[var(--layout-space-tight)]">
@@ -1003,7 +1003,7 @@ export const AlignmentThreshold = {
           </ExampleSection>
 
           {/* Block: > 24px */}
-          <ExampleSection title={<>&gt; 24px — Block 對齊</>} description="avatar (32/40px) with description">
+          <ExampleSection title="超過 24px，對齊兩行中間" description="32 或 40px 頭像搭配名字和說明">
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             {/* Blueprint diagram — LARGE */}
             <div className="flex flex-col gap-[var(--layout-space-tight)]">
@@ -1123,15 +1123,15 @@ export const ReadingModes = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="掃描模式 vs 閱讀模式"
-        note="同一套佈局結構，typography 策略依閱讀場景調整。掃描模式用於選單類浮層（下拉、指令面板，一掃而過），閱讀模式用於頁面 / 表單 / 對話框裡的展示列（仔細閱讀）。差異在行高和 description 字級。"
+        title="快速找選項，或仔細讀內容"
+        note="選單和指令面板讓人快速掃過選項。表單和對話框常需要讀完說明，行高和說明字級會跟著調整。"
       />
       {/* 並排兩個有標題的區段放在規則之後:規則說明 → 區段小標 = loose × 2(同上方「對齊容器」那則,A42) */}
         {/* Side-by-side at all sizes */}
         <div className="flex gap-[var(--layout-space-loose)] items-start">
           {/* Scanning */}
           {/* A4:小標 ↔ 說明 2px、小標區 → 底下的三列 loose(ExampleSection);列 ↔ 列、列 ↔ 註記維持 tight */}
-          <ExampleSection title="掃描模式（Scanning）" description="選單類浮層 — MenuItem, ComboboxItem">
+          <ExampleSection title="快速找選項" description="選單與下拉選項">
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             {SIZES.map((sz) => (
               <div key={sz} className="flex items-start gap-[var(--layout-space-tight)]">
@@ -1154,7 +1154,7 @@ export const ReadingModes = {
           </ExampleSection>
 
           {/* Reading */}
-          <ExampleSection title="閱讀模式（Reading）" description="頁面 / 表單 / 對話框裡的展示列 — SelectionItem (Checkbox/RadioGroup)">
+          <ExampleSection title="仔細讀內容" description="頁面、表單與對話框中的選項">
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             {SIZES.map((sz) => (
               <div key={sz} className="flex items-start gap-[var(--layout-space-tight)]">
@@ -1182,7 +1182,7 @@ export const ReadingModes = {
       {/* Token comparison table */}
       <TutorialRule
         paragraph={false}
-        title="Typography Token 對照表"
+        title="字級與行高對照"
       >
         <ScrollArea>
           <table className="border-collapse text-caption">
@@ -1229,13 +1229,13 @@ export const IconColorsAndPresets = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="Icon 色彩原則"
-        note="一條統一規則：icon 代表 label 內容或類別時，與 label 同色（foreground）。 icon 純粹指示方向/展開/導覽時，fg-muted。Suffix value 文字與 label 同字體大小，只降色不降級。"
+        title="圖示何時要淡化"
+        note="代表內容的圖示跟文字同色。只用來指示方向或展開時，改用較淡的顏色。"
       />
       {/* Color rule table */}
       <TutorialRule
         paragraph={false}
-        title="色彩判斷規則"
+        title="顏色與用途"
       >
         <ScrollArea>
           <table className="border-collapse text-caption">
@@ -1256,10 +1256,10 @@ export const IconColorsAndPresets = {
                 <Td>
                   <span className="inline-flex items-center gap-2">
                     <Swatch value="--error" size="md" />
-                    <span className="font-mono">text-error（與 label 同色）</span>
+                    <span className="font-mono">text-error（與文字同色）</span>
                   </span>
                 </Td>
-                <Td>Trash2 + 紅色 label</Td>
+                <Td>Trash2 + 紅字</Td>
               </tr>
               <tr>
                 <Td>指示方向/展開</Td>
@@ -1272,14 +1272,14 @@ export const IconColorsAndPresets = {
                 <Td>ChevronRight, ChevronDown, ExternalLink</Td>
               </tr>
               <tr>
-                <Td>suffix value 文字</Td>
+                <Td>子選單目前的值</Td>
                 <Td>
                   <span className="inline-flex items-center gap-2">
                     <Swatch value="--fg-muted" size="md" />
-                    <span className="font-mono">fg-muted, 同 label 字體大小</span>
+                    <span className="font-mono">fg-muted，字級與名稱相同</span>
                   </span>
                 </Td>
-                <Td>&quot;深色&quot;、&quot;已啟用&quot;</Td>
+                <Td>「深色」</Td>
               </tr>
               <tr>
                 <Td>disabled</Td>
@@ -1345,7 +1345,7 @@ export const IconColorsAndPresets = {
 
           {/* Danger: same color as label */}
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <span className="text-caption text-fg-muted font-medium">危險操作 = 與 label 同色（text-error）</span>
+            <span className="text-caption text-fg-muted font-medium">危險操作 = 與文字同色（text-error）</span>
             <MenuFrame width={260}>
               <MenuItem role="presentation" size="md" startIcon={Trash2} className="text-error">
                 刪除專案
@@ -1357,8 +1357,8 @@ export const IconColorsAndPresets = {
       {/* Consumer preset comparison */}
       <TutorialRule
         paragraph={false}
-        title="消費元件預設比較"
-        note="每個元件自訂間距，但結構和對齊規則不變"
+        title="各種清單的預設間距"
+        note="比較列內留白，以及圖示與文字之間的距離。"
       >
 
         <ScrollArea>
@@ -1395,7 +1395,7 @@ export const IconColorsAndPresets = {
       {/* Live consumer examples */}
       <TutorialRule
         paragraph={false}
-        title="消費元件即時範例（md size）"
+        title="中尺寸實例"
       >
         <div className="flex gap-[var(--layout-space-loose)] items-start">
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
@@ -1502,13 +1502,13 @@ export const IconActionPrimitiveDecision = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="Icon 相關動作用哪個 primitive?(3 步決策)"
-        note={<>DS 跨元件 icon action 的設計準則。接到「要放一個 icon 可點擊」的需求,跑下方 3 步決策樹—— 不要直覺寫 <code className="font-mono">&lt;button&gt;&lt;X /&gt;&lt;/button&gt;</code>。Primitive 選錯會造成 same-row 幾何不一致、gap token 被吃掉、 或 chrome corner close 無法跟 refresh / share 並排分群。</>}
+        title="圖示可以點嗎？"
+        note="先確認用途，再看圖示的位置和列高，決定要放行內操作還是獨立按鈕。"
       />
       {/* Decision tree visual */}
       <TutorialRule
         paragraph={false}
-        title="決策樹"
+        title="三步選出合適的操作"
       >
         {/* Q3 那列的例外說明最長,這張表捲不捲得動看內容區多寬(說明頁比範例頁窄)。停點與焦點框交給 ScrollArea(捲得動才是停點、框照 scroll-area.spec.md「A11y 預設」;見 Th / Td 上方說明);
             這裡另給具名區域(role="region" + 名稱,掛在 ScrollArea 根層 —— 根層包住真正捲動的 Viewport,讀屏進到停點時報得出是哪一張表) */}
@@ -1524,28 +1524,28 @@ export const IconActionPrimitiveDecision = {
             <tbody>
               <tr>
                 <Td mono>Q1</Td>
-                <Td>Icon 點了要做事嗎?</Td>
+                <Td>能點擊嗎？</Td>
                 <Td>
-                  <strong>否</strong> → Decorative indicator(<code className="font-mono">&lt;Icon aria-hidden pointer-events-none /&gt;</code>)
+                  <strong>否</strong> → 裝飾圖示（<code className="font-mono">&lt;Icon aria-hidden pointer-events-none /&gt;</code>）
                   <br /><strong>是</strong> → 繼續 Q2
                 </Td>
               </tr>
               <tr>
                 <Td mono>Q2</Td>
-                <Td>位置在哪?</Td>
+                <Td>放在哪裡？</Td>
                 <Td>
-                  Host 內部(chrome padding / content flow / row inline suffix)→ <strong>Inline Action</strong>
-                  <br />Row 獨立 action slot → 看 Q3
-                  <br />Action group region(toolbar / chrome corner / standalone)→ <strong>Button</strong>
+                  欄位內或文字旁 → <strong>Inline Action</strong>
+                  <br />列尾有獨立操作區  → 看 Q3
+                  <br />工具列、視窗角落或獨立操作 → <strong>Button</strong>
                 </Td>
               </tr>
               <tr>
                 <Td mono>Q3</Td>
-                <Td>Row 多大?</Td>
+                <Td>列高是多少？</Td>
                 <Td>
-                  &le; 24(compact / xs row)→ <strong>Inline Action</strong>(Button xs 24 會填滿 row,失去呼吸)
-                  <br />&ge; 28(sm / md / lg row)→ <strong>Button iconOnly size="xs"(24 固定,不放大)</strong>
-                  <br /><span className="text-fg-muted">例外:FileItem compact(row 24)用 Button xs iconOnly — 2026-04-23 user 拍板 rich + compact 同 primitive 統一(field-height-xs 容器,放在列尾一行高格子 line-slot 裡置中溢出;見下表 FileItem 兩列),不套本則 &le;24 規則</span>
+                  24px 以下 → <strong>Inline Action</strong>（24px 的按鈕會填滿整列）
+                  <br />28px 以上 → <strong>Button iconOnly size="xs"（固定 24px）</strong>
+                  <br /><span className="text-fg-muted">FileItem 是例外，兩種列高都用 24px 圖示按鈕。</span>
                 </Td>
               </tr>
             </tbody>
@@ -1560,7 +1560,7 @@ export const IconActionPrimitiveDecision = {
       {/* Real case table */}
       <TutorialRule
         paragraph={false}
-        title="實戰情境對照"
+        title="常見操作對照"
       >
         <ScrollArea>
           <table className="border-collapse text-caption">
@@ -1568,21 +1568,21 @@ export const IconActionPrimitiveDecision = {
               <tr>
                 <Th>情境</Th>
                 <Th>位置</Th>
-                <Th>Primitive</Th>
+                <Th>使用元件</Th>
                 <Th>理由</Th>
               </tr>
             </thead>
             <tbody>
-              <tr><Td>Input / NumberInput / Combobox clear X</Td><Td>Field chrome padding</Td><Td mono>Inline Action</Td><Td>Embedded in host(Input / NumberInput 由使用端經 <code className="font-mono">endAction</code> 傳入;其餘元件內建 <code className="font-mono">clearable</code>)</Td></tr>
-              <tr><Td>Tag dismiss X</Td><Td>Pill body</Td><Td mono>Inline Action</Td><Td>Colored host,繼承顏色</Td></tr>
-              <tr><Td>Menu / TreeView suffix action</Td><Td>Row inline flow</Td><Td mono>Inline Action</Td><Td>Inline with content</Td></tr>
-              <tr><Td>SidebarGroup header chevron</Td><Td>Aux toggle</Td><Td mono>Inline Action</Td><Td>Inline header toggle</Td></tr>
-              <tr><Td><strong>FileItem compact</strong>(row 24)</Td><Td>Row slot</Td><Td mono>Button xs iconOnly</Td><Td>2026-04-23 user 統一 rich + compact 同 primitive(field-height-xs 容器,放在列尾一行高格子 line-slot 裡置中溢出)</Td></tr>
-              <tr><Td><strong>FileItem rich</strong>(row 56)</Td><Td>Row slot</Td><Td mono>Button xs iconOnly</Td><Td>&le; 24 cap,不放大</Td></tr>
-              <tr><Td><strong>DataTable row action</strong></Td><Td>Row dedicated column</Td><Td mono>Button xs iconOnly</Td><Td>&le; 24 cap(跨 tier 固定)</Td></tr>
-              <tr><Td><strong>Dialog / Sheet chrome corner close</strong></Td><Td>Action group region</Td><Td mono>Button sm iconOnly dismiss</Td><Td>corner 屬 action group,可與 refresh / share 並排</Td></tr>
-              <tr><Td><strong>Alert / Toast close</strong></Td><Td>Action group region</Td><Td mono>Button xs iconOnly dismiss</Td><Td>notification banner 家族(Alert / Toast)的關閉鈕固定 xs,refresh / share 同列也統一 xs</Td></tr>
-              <tr><Td><strong>Popover / Coachmark close</strong></Td><Td>Action group region</Td><Td mono>Button sm iconOnly dismiss</Td><Td>同 Dialog / Sheet(overlay header)</Td></tr>
+              <tr><Td>清空 Input、NumberInput 或 Combobox</Td><Td>輸入框內</Td><Td mono>Inline Action</Td><Td>前兩者傳入 endAction，Combobox 用 clearable</Td></tr>
+              <tr><Td>移除 Tag</Td><Td>標籤內</Td><Td mono>Inline Action</Td><Td>沿用標籤顏色</Td></tr>
+              <tr><Td>Menu 或 TreeView 的行內操作</Td><Td>文字旁</Td><Td mono>Inline Action</Td><Td>跟著文字排列</Td></tr>
+              <tr><Td>展開 SidebarGroup</Td><Td>標題旁</Td><Td mono>Inline Action</Td><Td>在標題內切換</Td></tr>
+              <tr><Td>FileItem 緊湊列（24px）</Td><Td>列尾</Td><Td mono>Button xs iconOnly</Td><Td>與一般列共用同一種按鈕</Td></tr>
+              <tr><Td>FileItem 一般列（56px）</Td><Td>列尾</Td><Td mono>Button xs iconOnly</Td><Td>列高增加，按鈕仍為 24px</Td></tr>
+              <tr><Td>DataTable 的單列操作</Td><Td>操作欄</Td><Td mono>Button xs iconOnly</Td><Td>不同列高都用 24px</Td></tr>
+              <tr><Td>關閉 Dialog 或 Sheet</Td><Td>右上角</Td><Td mono>Button sm iconOnly dismiss</Td><Td>可與重新整理或分享並排</Td></tr>
+              <tr><Td>關閉 Alert 或 Toast</Td><Td>操作區</Td><Td mono>Button xs iconOnly dismiss</Td><Td>同一排的按鈕都用 xs</Td></tr>
+              <tr><Td>關閉 Popover 或 Coachmark</Td><Td>標題列</Td><Td mono>Button sm iconOnly dismiss</Td><Td>與對話框相同</Td></tr>
             </tbody>
           </table>
           <ScrollBar orientation="horizontal" />
@@ -1591,24 +1591,24 @@ export const IconActionPrimitiveDecision = {
       {/* Dismiss X canonical */}
       <TutorialRule
         paragraph={false}
-        title="Dismiss 嚴格定義 — X close only"
-        note={<><code className="font-mono">dismiss</code> prop 僅屬 <strong>X(close)</strong>icon—— 「關閉 surface / 忽略訊息」的語意。Trash / Delete / Clear / Remove 都<strong>不算 dismiss</strong>, 即使視覺上也是 icon-only button,callback 用 <code className="font-mono">onDelete</code> / <code className="font-mono">onRemove</code> / <code className="font-mono">onClear</code>。</>}
+        title="關閉、刪除和清空有什麼差別？"
+        note="關閉視窗或忽略訊息才用 dismiss。即使同樣畫成 ×，清空欄位和移除項目仍要用各自的操作。"
       >
         <ScrollArea>
           <table className="border-collapse text-caption">
             <thead>
               <tr>
                 <Th>語意</Th>
-                <Th>Icon</Th>
-                <Th>Callback</Th>
-                <Th>Primitive</Th>
+                <Th>圖示</Th>
+                <Th>事件</Th>
+                <Th>使用元件</Th>
               </tr>
             </thead>
             <tbody>
-              <tr><Td>Dismiss(關閉 surface)</Td><Td mono>X</Td><Td mono>onClose / onDismiss</Td><Td>Button <code>dismiss</code> prop(chrome corner)或 Inline Action(chrome padding)</Td></tr>
-              <tr><Td>Delete(刪除資料)</Td><Td mono>Trash2</Td><Td mono>onDelete</Td><Td>依 Q2/Q3 決策,<strong>不套 dismiss prop</strong></Td></tr>
-              <tr><Td>Clear(清空欄位)</Td><Td mono>X</Td><Td mono>onClear</Td><Td>Inline Action(Field chrome padding)</Td></tr>
-              <tr><Td>Remove(從集合移除)</Td><Td mono>X / Trash2</Td><Td mono>onRemove</Td><Td>依 Q2/Q3 決策</Td></tr>
+              <tr><Td>關閉視窗</Td><Td mono>X</Td><Td mono>onClose / onDismiss</Td><Td>Button <code>dismiss</code>（角落）或行內操作（內容區）</Td></tr>
+              <tr><Td>刪除資料</Td><Td mono>Trash2</Td><Td mono>onDelete</Td><Td>依位置和列高選擇，<strong>不加 dismiss</strong></Td></tr>
+              <tr><Td>清空欄位</Td><Td mono>X</Td><Td mono>onClear</Td><Td>欄位內的行內操作</Td></tr>
+              <tr><Td>移除項目</Td><Td mono>X / Trash2</Td><Td mono>onRemove</Td><Td>依位置和列高選擇</Td></tr>
             </tbody>
           </table>
           <ScrollBar orientation="horizontal" />
@@ -1617,20 +1617,20 @@ export const IconActionPrimitiveDecision = {
       {/* Live case: Alert chrome corner action group */}
       <TutorialRule
         paragraph={false}
-        title="Live case — Alert chrome corner action group 佈局"
-        note={<>Chrome corner close 屬 <strong>action group region</strong>——實務上 close 左側可加 refresh / share 等 輔助動作(ButtonDivider 分群,由 Alert 自動放),所以必須用 Button iconOnly(與群內其他 action 同 primitive),不可用 Inline Action。</>}
+        title="把重新整理和關閉放在一起"
+        note="Alert 會替這兩個按鈕加上分隔線。同一組用相同大小的按鈕，間距才會一致。"
       >
         {/* 稽核 L036:「分享」對「新版本可用」說不通 → 拿掉;重新整理與 × 真的有作用(重新整理 = 載入最新版、通知收起;× = 收起通知) */}
         <NewVersionAlert />
         {/* 2026-10-20 T6:原本是手寫的 <p>(caption 字級 + 720 限寬,長得像規則說明)把 ✅ / ❌ 兩句用 <br /> 接在一起;範例的說明一律 ExampleCaption */}
-        <ExampleCaption>↑ ✅ refresh / close 都是 Button xs iconOnly(notification banner 家族固定 xs),ButtonDivider 分群(action 群 vs dismiss 群,由 Alert 自動放,consumer 不自刻)。close 套 <code className="font-mono">dismiss</code> prop 自動弱化(icon fg-muted → hover fg-secondary)。</ExampleCaption>
-        <ExampleCaption warn>❌ 禁止把 close 改寫成 Inline Action(會造成 same-row primitive 混用,gap 視覺斷裂)。</ExampleCaption>
+        <ExampleCaption>兩個操作都用 xs 圖示按鈕。</ExampleCaption>
+        <ExampleCaption warn>如果只把關閉換成行內操作，兩個按鈕的間距會不一致。</ExampleCaption>
       </TutorialRule>
       {/* Same-row consistency */}
       <TutorialRule
         paragraph={false}
-        title="Same-row consistency — 同 row 所有 icon action 必同一類"
-        note={<>同一 action row(suffix slot / chrome corner)<strong>所有 icon action 必用相同 primitive</strong>—— 不混 Inline Action + Button iconOnly。混用會造成 box 尺寸不一致,gap token 視覺被吃掉(同一個 flex 列裡的互動槽位幾何必須一致)。</>}
+        title="同一排操作選用同一種按鈕"
+        note="比較下面三列的圖示顏色、可點範圍和間距。"
       >
         {/* 稽核 L061:三列改成真實列 + 真實內容(檔案列 FileItem;精簡列 = item-anatomy 的 ItemContent + ItemSuffix),✅ / ❌ 說明移到列下方的 ExampleCaption
             (A15:說明不放進畫面元素裡);列尾動作都接上本來的行為(demo-actions.tsx) */}
@@ -1648,7 +1648,7 @@ export const IconActionPrimitiveDecision = {
             }
           />
         </div>
-        <ExampleCaption>✅ 都用 Button xs iconOnly(24 固定,同一個列尾槽)</ExampleCaption>
+        <ExampleCaption>一般列的兩個圖示按鈕都是 24px。</ExampleCaption>
         {/* 精簡列 = 以零件自組的頁面列表列(item-anatomy.spec.md「頁面列表」):左右 16(px-4,本身有框、外面沒有左右留白)、列距 12(gap-3);
             上下 = ROW_TEXT_PADDING(同檔「列的上下留白」);內容 ↔ 動作群 = 右內距 16,由 ItemSuffix 的 rowPaddingEnd + rowColumnGap 補(row-suffix.spec.md「列的右端後綴與內容的最小距離」);2026-12-12 前左右借欄位的 --field-px(12),BL-456 */}
         <div className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-4', ROW_TEXT_PADDING.scanning.md)}>
@@ -1660,7 +1660,7 @@ export const IconActionPrimitiveDecision = {
             <DemoMenu items={['重新命名', '移動到資料夾']}><ItemInlineActionButton icon={MoreVertical} size="sm" aria-label="更多" /></DemoMenu>
           </ItemSuffix>
         </div>
-        <ExampleCaption>✅ 精簡列:都用 Inline Action(icon 16,hover-bg 18,size="sm",同一個列尾槽)</ExampleCaption>
+        <ExampleCaption>緊湊的列統一使用行內操作，圖示 16px，滑過的底色範圍 18px。</ExampleCaption>
         {/* 精簡列 = 以零件自組的頁面列表列(item-anatomy.spec.md「頁面列表」):左右 16(px-4,本身有框、外面沒有左右留白)、列距 12(gap-3);
             上下 = ROW_TEXT_PADDING(同檔「列的上下留白」);內容 ↔ 動作群 = 右內距 16,由 ItemSuffix 的 rowPaddingEnd + rowColumnGap 補(row-suffix.spec.md「列的右端後綴與內容的最小距離」);2026-12-12 前左右借欄位的 --field-px(12),BL-456 */}
         <div className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-4', ROW_TEXT_PADDING.scanning.md)}>
@@ -1670,12 +1670,12 @@ export const IconActionPrimitiveDecision = {
             <Button variant="text" size="xs" iconOnly startIcon={Download} aria-label="下載" onClick={done('已下載「季度預算.xlsx」')} />
           </ItemSuffix>
         </div>
-        <ExampleCaption warn>❌ 禁止混 Inline Action + Button(box 尺寸與圖示顏色都不一致)</ExampleCaption>
+        <ExampleCaption warn>混用兩種操作時，按鈕大小和圖示顏色都不一致。</ExampleCaption>
       </TutorialRule>
       {/* Overflow menu icon canonical */}
       <TutorialRule
-        title={<>Overflow menu icon — <code className="font-mono">MoreVertical</code>,禁用 <code className="font-mono">MoreHorizontal</code></>}
-        note={<>Overflow menu(「更多動作」下拉)一律用 <strong>MoreVertical</strong>(縱向三點)。 <code className="font-mono"> MoreHorizontal</code>(橫向三點)只保留給 Breadcrumb path ellipsis 語意 (「沿路徑省略中間項」),不得用於 overflow menu。</>}
+        title="「更多」用直排三點"
+        note="更多操作用 MoreVertical。橫排的 MoreHorizontal 留給麵包屑，表示中間省略了一段路徑。"
       />
     </TutorialPage>
   ),
@@ -1852,8 +1852,8 @@ export const RowRemovalFocus = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="改權限用角色選擇器,移除放在選單最下面、先確認"
-        note={<>分享名單每一列的列尾是<strong>角色選擇器</strong>(檢視者 / 編輯者);「移除」放在同一個選單的最下面,隔一條線、紅字。這裡改了就生效、沒有草稿可以反悔,所以按「移除」會<strong>先疊一層確認框</strong>,說清楚後果,按「移除」才真的移出。<br />確認移除後焦點接到下一列的角色選擇器(沒有下一列 → 上一列 → 清單清空回上方的邀請欄);按「取消」或 Esc,焦點回到剛才那一列的角色選擇器。<br />名單的說明是職稱、信箱這類辨認用的短資料 → 快速找的字(名字中等粗細、說明 12px),頭像 32;邀請欄和名單都在對話框裡,名單外不再另外包框。頁面上要排序、篩選的成員管理改用表格(DataTable「自動行高 × 整列置中:專案成員」)。</>}
+        title="在角色選單改權限或移除成員"
+        note="移除前先確認。取消或按 Esc 會回到原來的角色選單按鈕。確認後焦點移到下一位，若移除最後一位就回到上一位。清空名單後，焦點回到邀請欄。"
       >
         <ShareMembersDialog />
       </TutorialRule>
@@ -2157,39 +2157,39 @@ export const RowEndPositions = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="行尾:對自己那一行,每一列右緣對齊"
-        note={<>聊天列表每一列都有時間與未讀數,使用者會上下比較 → 放<strong>行尾</strong>:時間在第一行行尾(主要位置);未讀數再擠進第一行會壓到名字,放第二行行尾(塞不下時的備案)。兩者各對自己那一行,右緣對成一直線。「外部」只有部分列才有、補充這個名字 → 緊跟在<strong>名字後面</strong>;名字太長時名字先截斷,標籤留著。這種大頭像的列不放列尾:列尾要跟頭像對同一條線,會落在兩行之間,和行尾高低不一。要放操作,照第三段。</>}
+        title="跟著名字的標籤靠左，要逐列比較的資料靠右"
+        note="「外部」緊跟名字，空間不足時先縮短名字。時間和未讀數分別靠第一行與第二行的右緣，方便上下比較。"
       >
         {/* 搜尋與名單放在同一個有框的面板(示意用的訊息欄),名單本身不另外包框(只框一份清單,看起來會像選單)。
             列照「頁面列表(以 slot 零件組)」:面板已留左右 → 列左右 0、頭像到文字 12;
             預覽是要讀的句子 → 閱讀,上下 = 閱讀那一排的共用寫法、頭像查表 40、名字 medium */}
         <ConversationPanel />
-        <ExampleCaption>時間對名字那一行、未讀數對預覽那一行;頭像在兩行中間。沒有未讀的列,第二行行尾留空。</ExampleCaption>
+        <ExampleCaption>沒有未讀訊息時，第二行右邊留空，時間仍排在同一欄。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="列尾:整列的操作,跟頭像同一條線"
-        note={<>成員名單每一列的 × 是對<strong>整列</strong>做事 → 放<strong>列尾</strong>。列尾跟頭像同一條線:頭像對「名字 + 說明」兩行的中間,× 也在那裡。按 × 不會直接移除:這裡沒有草稿可以反悔,先跳確認框說清楚後果,按「移除」才移出,焦點接到下一列的 ×。邀請欄和名單放在同一個有框的面板裡,名單本身不另外包框(只框一份清單,看起來會像選單)。這種列的右邊只有操作,所以用列尾;每一列還要放時間這類要上下比較的東西時,右邊改成全部用行尾(下一段)。</>}
+        title="整列的操作跟頭像對齊"
+        note="移除會影響整位成員，所以把 × 放在列尾，對齊頭像中心。"
       >
         <MemberListPanel />
-        <ExampleCaption>× 和頭像同一條線;按 × 先確認。</ExampleCaption>
+        <ExampleCaption>按 × 會先開啟確認視窗。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="又有時間又有操作:操作排在第一行行尾"
-        note={<>通知列表每一列都有時間,使用者會上下比較 → <strong>第一行行尾</strong>。每一列還要一顆「更多」:這種大頭像 + 說明的列,列尾會落在兩行之間,和時間高低不一 → 操作不放列尾,排在<strong>第一行行尾</strong>、時間的右邊,兩樣同一個高度。鈕是 24,不撐高那一行。</>}
+        title="時間和操作都要顯示時，放在同一行"
+        note="把 24px 的「更多」按鈕放在時間右邊。即使說明換行，按鈕也不會移到兩行中間。"
       >
         {/* 面板同第一段(示意用的通知欄:搜尋與名單一個框);列同第一段(通知內容是要讀的句子 → 閱讀)。時間包一層 span:行尾盒裡每一樣東西各是一個元素(量測閘逐樣量) */}
         <NotificationPanel />
-        <ExampleCaption>時間和「更多」都對名字那一行;頭像在兩行中間。第二列的說明換成兩行,兩樣仍留在第一行。</ExampleCaption>
+        <ExampleCaption>比較第二列與其他列的時間和按鈕位置。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="列尾比 24 高:對兩行字的中間"
-        note={<>通知設定每一列右邊是一個欄位高的下拉,比 24 高 → 有說明時列尾對<strong>名字 + 說明兩行的中間</strong>,跟大頭像那一盒同一條線;沒有前綴也一樣。對第一行的話,下拉會貼到列頂、下面空一大截。沒有前綴、列尾又都 ≤ 24(箭頭、開關、24 的鈕)才對第一行。目前的值直接寫在下拉上,這種列不另放行尾。</>}
+        title="超過 24px 的選單對齊兩行中間"
+        note="即使沒有頭像，高於 24px 的選單也要對齊名字與說明的中間。較小的箭頭或開關則對齊第一行。"
       >
         <NotificationSettingsCard />
-        <ExampleCaption>下拉在名字與說明兩行的中間;三列的下拉同寬、右緣對齊。</ExampleCaption>
+        <ExampleCaption>目前的值直接顯示在選單上。各列選單同寬、靠右對齊。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),
@@ -2282,19 +2282,19 @@ export const RowEndRevealSwap = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="大頭像 + 說明的列:操作出現時行尾藏起"
-        note={<>訊息中心的對話清單每一列都有時間與未讀數(<strong>行尾</strong>),還要一顆「⋯」。這種大頭像 + 預覽兩行的列,列尾跟頭像同一條線、在兩行中間,和時間、未讀數高低不一,不能同時出現 → 「⋯」做成滑過才出現、放<strong>列尾</strong>:平常看時間與未讀數;滑過那一列、或用 Tab 走到「⋯」時,時間與未讀數藏起、「⋯」出現;移開就換回來。每一列滑過出現的都是同一顆「⋯」。藏起來的時間與未讀數讀屏照樣念得到,所以行尾只放狀態、操作都放列尾。「⋯」要一直看得到的話,照「列後面的三個位置」第三段排在第一行行尾。</>}
+        title="操作和時間不同高時，交替顯示"
+        note="滑過對話或用 Tab 移到「更多」，時間與未讀數會暫時隱藏，讀屏軟體仍可讀出。若操作必須常駐，請把它放在時間右邊。"
       >
         <ConversationActionsPanel />
-        <ExampleCaption>滑過任一列:時間與未讀數藏起,「⋯」出現在頭像那條線;Tab 走到「⋯」也一樣。</ExampleCaption>
+        <ExampleCaption>移開游標和鍵盤焦點，時間和未讀數就會再出現。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="小圖示的列:行尾與列尾並存"
-        note={<>頻道清單是小圖示 + 名字 + 說明,列尾在第一行、和未讀數同一條線 → 兩者可以同時出現:滑過時「⋯」出現在未讀數右邊,未讀數不藏。只有列尾會和行尾不同高的列(大頭像或比 24 高的列尾,又有說明)才換。</>}
+        title="操作和未讀數同高時，可以並排"
+        note="頻道的小圖示和操作都對齊第一行。滑過時可以直接在未讀數旁顯示「更多」。"
       >
         <ChannelActionsPanel />
-        <ExampleCaption>滑過任一列:「⋯」出現在未讀數右邊,兩者都在名字那一行。</ExampleCaption>
+        <ExampleCaption>滑過不同頻道，確認未讀數一直可見。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),
