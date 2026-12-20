@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // @principles-rationale: 使用指引固定三段(何時用 / 何時不用 / 和相近元件怎麼選,2026-10-20 T4);
 // ContentTypeChoice(SidebarMenu vs TreeView 是元件內部的選擇,不屬「和相近元件怎麼選」)/
 // GroupHeaderRules / SettingsScenario / IconModeRules / ActiveState 全保留。
