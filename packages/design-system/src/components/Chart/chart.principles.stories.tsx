@@ -1,12 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
   Pie,
   PieChart,
-  XAxis,
-  YAxis,
 } from 'recharts'
 import {
   ChartContainer,
@@ -17,7 +12,7 @@ import {
   type ChartConfig,
 } from './chart'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, TutorialSection, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { PIE_ANIMATION_BEGIN } from './_chart-style'
 
 const meta: Meta = {
@@ -31,18 +26,6 @@ type Story = StoryObj
 const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap' })
 
 // ── Sample data (reused across rules) ────────────────────────────────────────
-
-// Bar = 類別對比(各國銷量)
-const countrySalesData = [
-  { country: '美國', sales: 1240 },
-  { country: '日本', sales: 892 },
-  { country: '德國', sales: 684 },
-  { country: '英國', sales: 512 },
-  { country: '法國', sales: 428 },
-]
-const countrySalesConfig = {
-  sales: { label: '銷量', color: 'var(--chart-1)' },
-} satisfies ChartConfig
 
 // 超過 5 類(違規示範)
 const tooManyCategoriesData = [
@@ -81,80 +64,25 @@ const groupedCategoriesConfig = {
   other: { label: '其他', color: 'var(--chart-5)' },
 } satisfies ChartConfig
 
-// Stories ─────────────────────────────────────────────────────────────────────
-
-// ── WhenToUse — 何時使用 Chart ──────────────────────
-
-// ── UsageGuidance — 整合何時用 / 何時不用 / vs 近親
-// 合併自舊 WhenToUse / WhenNotToUse(2026-04-26 v3 canonical)
-
 export const UsageGuidance: Story = {
   name: '使用指引',
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>要知道哪個月份營收最高、回應時間有沒有變慢，或訪客主要從哪裡來時，用圖表呈現數字之間的關係。</p>
+        <TutorialList>
+          <li><StoryLink kind="Design System/Components/Chart/展示" name="長條圖看月營收">比較每月營收</StoryLink>用長條圖，同一指標維持<StoryLink kind="Design System/Components/Chart/設計規格" name="類別配色設計變數">同一個顏色</StoryLink>。</li>
+          <li><StoryLink kind="Design System/Components/Chart/展示" name="折線圖看回應時間">追蹤回應時間</StoryLink>用折線圖，以實線、虛線和文字標明系列，黑白列印也能區分。</li>
+          <li><StoryLink kind="Design System/Components/Chart/展示" name="環圈圖看流量來源">比較流量占比</StoryLink>用環圈圖，各類不能重疊，旁邊列出數值讓讀者免用滑鼠核對。</li>
+          <li><StoryLink kind="Design System/Components/Chart/展示" name="堆疊面積 — 部門支出">同時看總支出與部門組成</StoryLink>用堆疊面積圖。</li>
+          <li>讓圖表隨容器縮放，把篩選放在圖外。指向資料點可查看數值，多個系列再加圖例。</li>
+        </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>只需知道今天有幾張訂單時，直接顯示數字。要核對每張訂單或依金額排序時，用 DataTable。</p>
+        <p>只看今天的訂單總數就直接顯示數字。要逐筆核對或排序時用 DataTable。</p>
       </UsageSection>
       <UsageSection kind="siblings">
-        <p>如果問題是「這次匯入完成多少」，改用 ProgressBar 或 CircularProgress 顯示單一工作的完成程度。</p>
+        <p>要顯示單一工作的完成程度，用 ProgressBar 或 CircularProgress。</p>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const ImplementationRule: Story = {
-  name: '實作準則',
-  render: () => (
-    <TutorialPage>
-      <TutorialList>
-        <li>讓圖表跟著容器寬度縮放。ChartContainer 預設為 16:9，若版面已指定高度，再改用固定高度。</li>
-        <li>用 ChartTooltipContent 顯示指向的數值。多個系列需要對照時，加上 ChartLegendContent。單一營收數列已有標題，可省略圖例。</li>
-        <li>日期範圍與部門篩選放在圖表外的工具列，避免擋住資料點或提示內容。</li>
-      </TutorialList>
-    </TutorialPage>
-  ),
-}
-
-export const ChartTypeRule: Story = {
-  name: '依問題選擇圖表',
-  render: () => (
-    <TutorialPage>
-      <TutorialList>
-        <li>哪個月比上個月少？用<StoryLink kind="Design System/Components/Chart/展示" name="長條圖看月營收">長條圖</StoryLink>從同一條基準線比較高度。</li>
-        <li>回應時間何時開始變長？用<StoryLink kind="Design System/Components/Chart/展示" name="折線圖看回應時間">折線圖</StoryLink>追蹤變化。</li>
-        <li>自然搜尋占多少？來源彼此不重疊、合計為整體時，用<StoryLink kind="Design System/Components/Chart/展示" name="環圈圖看流量來源">環圈圖</StoryLink>。</li>
-        <li>哪些部門帶動支出增加？用<StoryLink kind="Design System/Components/Chart/展示" name="堆疊面積 — 部門支出">堆疊面積圖</StoryLink>同時觀察總額和組成。</li>
-      </TutorialList>
-    </TutorialPage>
-  ),
-}
-
-export const CategoryTokenRule: Story = {
-  name: '讓同一個指標維持同色',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="各地區的銷量共用一個顏色"
-        note="橫軸已標明地區，所有長條都表示銷量，使用同一個顏色就夠了。將顏色集中在 ChartConfig，切換主題時能維持系列的對應關係。"
-      >
-        <ExampleGroup className="w-full max-w-xl">
-          <ChartContainer config={countrySalesConfig}>
-            <BarChart accessibilityLayer data={countrySalesData}>
-              <CartesianGrid vertical={false} />
-              <XAxis dataKey="country" tickLine={false} axisLine={false} tickMargin={8} />
-              <YAxis tickLine={false} axisLine={false} />
-              <ChartTooltip content={<ChartTooltipContent indicator="dashed" />} />
-              <Bar dataKey="sales" fill="var(--color-sales)" radius={4} />
-            </BarChart>
-          </ChartContainer>
-          <ExampleCaption>
-            在 <code>ChartConfig</code> 將 <code>sales</code> 設為 <code>var(--chart-1)</code>，再讓長條使用 <code>fill="var(--color-sales)"</code>。
-          </ExampleCaption>
-        </ExampleGroup>
-      </TutorialRule>
     </TutorialPage>
   ),
 }
@@ -202,20 +130,6 @@ export const FiveCategoryLimitRule: Story = {
           <ExampleCaption>產品、客服與人資合計 36 人，歸為「其他」。總人數不變。</ExampleCaption>
         </ExampleGroup>
       </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const A11yRule: Story = {
-  name: '顏色不是區分類別的唯一手段',
-  render: () => (
-    <TutorialPage>
-      <TutorialSection title="看不到顏色時，還能讀出差異嗎？">
-        <TutorialList>
-          <li>黑白列印<StoryLink kind="Design System/Components/Chart/展示" name="折線圖看回應時間">回應時間</StoryLink>時，實線與虛線仍能分辨兩組數據。用文字說明每條線代表什麼。</li>
-          <li>讀者無法逐一指向色塊時，在<StoryLink kind="Design System/Components/Chart/展示" name="環圈圖看流量來源">流量來源</StoryLink>旁列出各類人數，讓人不用滑鼠也能核對數值。</li>
-        </TutorialList>
-      </TutorialSection>
     </TutorialPage>
   ),
 }

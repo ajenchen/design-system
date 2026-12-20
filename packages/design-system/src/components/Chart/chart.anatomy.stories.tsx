@@ -272,7 +272,7 @@ export const Accessibility = {
       {/* 標題 → 一段文字 = tight(內容之間本來就是 tight;A4 甲,寫死 mb-2 改 token、跟著密度) */}
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
       <p>按 Tab 聚焦圖表後，用左右方向鍵逐點查看長條、折線或面積圖。Recharts 3 預設啟用 <code>accessibilityLayer</code>，提示以 <code>role="status"</code> 通知螢幕閱讀器目前的系列與數值。</p>
-      <p>圓餅圖與環圈圖可聚焦，但方向鍵無法逐片瀏覽。請在圖旁提供數值摘要或資料表。多系列圖可用<StoryLink kind="Design System/Components/Chart/設計原則" name="顏色不是區分類別的唯一手段">實線與虛線</StoryLink>補足色彩差異。</p>
+      <p>圓餅圖與環圈圖可聚焦，但方向鍵無法逐片瀏覽。請在圖旁提供數值摘要或資料表。多系列圖可用<StoryLink kind="Design System/Components/Chart/展示" name="折線圖看回應時間">實線與虛線</StoryLink>補足色彩差異。</p>
     </div>
   ),
 }

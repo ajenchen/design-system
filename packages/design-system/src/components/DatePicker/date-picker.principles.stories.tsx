@@ -3,7 +3,6 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { DatePicker } from './date-picker'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/DatePicker/設計原則',
@@ -12,7 +11,6 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-// 規格頁 / 原則頁 / 展示頁的樣本也要能操作(F-S2「畫面上看得到的按鈕都要能動」):受控元件自帶一份 state,改值會真的改
 function LiveDatePicker({ value: initial, ...rest }: React.ComponentProps<typeof DatePicker>) {
   const [value, setValue] = React.useState(initial)
   return <DatePicker {...rest} value={value} onChange={setValue} />
@@ -20,41 +18,23 @@ function LiveDatePicker({ value: initial, ...rest }: React.ComponentProps<typeof
 
 const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'max-w-xs' })
 
-// ── Stories ───────────────────────────────────────────────────────────────────
-
 export const UsageGuidance: Story = {
   name: '使用指引',
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>表單要記錄哪一天，用 DatePicker。訂房的入住和退房日彼此有先後關係，用 <StoryLink kind="Design System/Components/DatePicker/展示" name="訂機票與住宿的起訖日期">DatePicker.Range</StoryLink> 在同一張月曆選起訖。</p>
-      </UsageSection>
-      <UsageSection kind="whenNot">
-        <p>要安排一整週的會議，用 Calendar 瀏覽事件。只要原樣輸入日期字串，例如測試 API 的輸入格式，用 Input。</p>
-      </UsageSection>
-      <UsageSection kind="siblings">
         <TutorialList>
-          <li>每天下午三點提醒，用 TimePicker 選時間。</li>
-          <li>只在 5 月 15 日下午三點提醒，開啟 DatePicker 的 <code>showTime</code>，一次指定日期和時間。</li>
+          <li>填寫<StoryLink kind="Design System/Components/DatePicker/展示" name="設定專案截止日">截止日</StoryLink>可選完就套用。只有能留空且可編輯的日期才提供清除。</li>
+          <li><StoryLink kind="Design System/Components/DatePicker/展示" name="確認合約生效日">合約生效日</StoryLink>會影響計費，讓使用者核對後再按「確定」。</li>
+          <li>入住與退房要一起選<StoryLink kind="Design System/Components/DatePicker/展示" name="訂機票與住宿的起訖日期">起訖日期</StoryLink>。還要指定幾點時，改選<StoryLink kind="Design System/Components/DatePicker/展示" name="選擇活動起訖時間">起訖時間</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const CalendarRule: Story = {
-  name: '選完就套用或再確認',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="依改錯日期的影響決定是否確認"
-        note="容易更改的查詢條件，選完即可套用。會影響計費的合約日期，先讓使用者核對。"
-      >
-        <LiveDatePicker value="2026-05-15" aria-label="訂單查詢日" />
-        <ExampleCaption>訂單查詢日，選好就關閉月曆。</ExampleCaption>
-        <LiveDatePicker needConfirm value="2026-05-15" aria-label="合約生效日" />
-        <ExampleCaption>合約生效日，按「確定」才套用。</ExampleCaption>
-      </TutorialRule>
+      <UsageSection kind="whenNot">
+        <p>要安排一整週的會議，用 Calendar 瀏覽事件。只要原樣保留日期字串時，用 Input。</p>
+      </UsageSection>
+      <UsageSection kind="siblings">
+        <p>每天固定時間提醒，用 TimePicker。只在某一天提醒，用 DatePicker <StoryLink kind="Design System/Components/DatePicker/展示" name="選擇會議開始時間">同時設定日期和時間</StoryLink>。</p>
+      </UsageSection>
     </TutorialPage>
   ),
 }
@@ -85,16 +65,26 @@ export const FormattingRule: Story = {
   },
 }
 
-export const ClearableRule: Story = {
-  name: '何時可清空',
+// 量測依據 field-text-left-edge-inventory.json
+export const CalendarRule: Story = {
+  name: '選完就套用或再確認',
+  tags: ['test-only'],
   render: () => (
     <TutorialPage>
-      <TutorialRule title="只有可留空、可編輯的日期才提供清除" note="提醒日可以取消。送審後只能查閱日期，便不再顯示清除按鈕。">
-        <LiveDatePicker value="2026-05-15" clearable aria-label="提醒日" />
-        <ExampleCaption>草稿可清除提醒日，重新選取後清除按鈕會再出現。</ExampleCaption>
-        <DatePicker mode="readonly" value="2026-05-15" clearable aria-label="送審後的提醒日" />
-        <ExampleCaption>送審後保留日期，不能清除。</ExampleCaption>
-      </TutorialRule>
+      <LiveDatePicker value="2026-05-15" aria-label="訂單查詢日" />
+      <LiveDatePicker needConfirm value="2026-05-15" aria-label="合約生效日" />
+    </TutorialPage>
+  ),
+}
+
+// 量測依據 field-text-left-edge-inventory.json
+export const ClearableRule: Story = {
+  name: '何時可清空',
+  tags: ['test-only'],
+  render: () => (
+    <TutorialPage>
+      <LiveDatePicker value="2026-05-15" clearable aria-label="提醒日" />
+      <DatePicker mode="readonly" value="2026-05-15" clearable aria-label="送審後的提醒日" />
     </TutorialPage>
   ),
 }

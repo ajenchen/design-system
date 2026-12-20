@@ -654,26 +654,23 @@ export const FillMainAreaBorderless: Story = {
  * 新增入口在頁首 — 頁面標頭已有整個產品共用的主按鈕「建立」,月曆工具列就不畫「新事件」(`hideCreate`;calendar.spec.md「日期格與事件方塊:可點或唯讀」
  * 「新事件」那條【維持 U1】)。同一畫面不放兩顆主按鈕;頁首的「建立」打開同一個新增對話框,點日子新增照舊。
  */
-function CreateFromPageHeaderDemo() {
+function CreateFromPageHeaderDemo({ readOnlyDates }: { readOnlyDates?: boolean }) {
   const createRef = React.useRef<(() => void) | null>(null)
   return (
     // 不貼邊(預設、有框):主區左右下 loose、上 tight(calendar.spec.md「外殼」四周距離)
     <CalendarPage flush={false} headerActions={<Button variant="primary" size="sm" startIcon={Plus} onClick={() => createRef.current?.()}>建立</Button>}>
-      {() => <CalendarDemo defaultReferenceDate={now} today={now} events={launchEvents} locale={LOCALE} hideCreate createRef={createRef} />}
+      {() => <CalendarDemo defaultReferenceDate={now} today={now} events={[]} locale={LOCALE} hideCreate createRef={createRef} readOnlyDates={readOnlyDates} />}
     </CalendarPage>
   )
 }
 export const CreateFromPageHeader: Story = {
-  name: '新增入口在頁首(工具列不畫「新事件」)',
+  name: '從頁首建立第一筆事件',
+  args: { readOnlyDates: false },
   parameters: {
-    docs: {
-      description: {
-        story:
-          '頁首已有「建立」，工具列便省去「新事件」。試著從頁首新增，再點指定日期新增，比較預填的日期。',
-      },
-    },
+    controls: { include: ['readOnlyDates'] },
+    docs: { description: { story: '空月曆可從頁首「建立」或點日期新增，工具列不再重複提供入口。開啟 readOnlyDates 後只能從頁首新增，仍可點事件查看詳情。' } },
   },
-  render: () => <CreateFromPageHeaderDemo />,
+  render: ({ readOnlyDates }) => <CreateFromPageHeaderDemo readOnlyDates={readOnlyDates} />,
 }
 
 /**
@@ -1719,19 +1716,6 @@ export const EnglishLabelsOverride: Story = {
   },
 }
 
-/**
- * 空行事曆 — 整月沒有事件時月曆就是空白的畫布,不另外放空狀態提示(calendar.spec.md「狀態與邊界案例」沒有事件那條)
- * 第一個事件從右上角「新事件」建立,日子本身不能點來新增 → `readOnlyDates`;之後排進來的事件點了開內建詳情(`eventDetail`)。
- */
-export const EmptyCalendar: Story = {
-  name: '空行事曆',
-  render: () => (
-    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
-      <CalendarDemo events={[]} defaultReferenceDate={now} today={now} locale={LOCALE} readOnlyDates />
-    </div>
-  ),
-}
-
 // 點格內空白也帶鍵盤位置(calendar.spec.md「Cell 規則 › 命中區」):
 // 滑鼠點日期格的空白處(不是日期數字鈕、不是事件方塊)後,鍵盤停靠點與焦點都搬到這一天的日期鈕 ——
 // 之後方向鍵從這一格出發,而不是從上一次鍵盤停的那一格。test-only:以 play 當閘
@@ -1765,4 +1749,15 @@ export const CellBlankClickMovesKeyboardStop: Story = {
     await expect(dateButton).toHaveAttribute('tabindex', '0')
     await expect(otherButton).toHaveAttribute('tabindex', '-1')
   },
+}
+
+// 量測依據 visual-assertions.json
+export const EmptyCalendar: Story = {
+  name: '空行事曆',
+  tags: ['test-only'],
+  render: () => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <CalendarDemo events={[]} defaultReferenceDate={now} today={now} locale={LOCALE} readOnlyDates />
+    </div>
+  ),
 }

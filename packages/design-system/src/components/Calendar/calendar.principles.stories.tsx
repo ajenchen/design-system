@@ -1,13 +1,9 @@
-// @principles-rationale: Merged WhenToUse + WhenNotToUse + VsDatePicker into a single
-// `UsageGuidance` story (3 sections) per 2026-04-26 user mandate to consolidate
-// decision-related stories. ColorSemantic + ViewSwitchRule(2026-11-28 前是 MonthViewOnlyRule)+ ReadOnlyRule kept as separate principles.
-// 2026-11-26 加三則事件詳情的原則(DetailReadingFirstRule / DetailBesideListRule / FullEditInDialogRule;calendar.spec.md「事件詳情浮層」)。
+import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { type CalendarEvent } from './calendar'
 import { CalendarDemo } from './_calendar-demo'
-import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { Button } from '@/design-system/components/Button/button'
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
@@ -16,7 +12,7 @@ import { Select } from '@/design-system/components/Select/select'
 import { toast } from '@/design-system/components/Toast/toast'
 import { demoPersonData } from '@/design-system/stories-helpers/scene/person-card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
-import { TutorialPage, TutorialList, TutorialSection, UsageSection, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { TutorialPage, TutorialList, UsageSection, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Calendar/設計原則',
@@ -50,10 +46,14 @@ export const UsageGuidance: Story = {
     return (
       <TutorialPage>
         <UsageSection kind="when">
-          <p>日期之間的關係會影響安排時，把行事曆放在主畫面。例如在<StoryLink kind="Design System/Components/Calendar/展示" name="產品上線週">產品上線週</StoryLink>核對凍結期、發版日和客服輪值有沒有重疊。</p>
+          <TutorialList>
+            <li>核對<StoryLink kind="Design System/Components/Calendar/展示" name="產品上線週">發版與輪值</StoryLink>有沒有重疊，用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆">月檢視</StoryLink>。只有全天事件時保留月檢視即可。</li>
+            <li>跨天找空檔用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:週檢視">週檢視</StoryLink>，同時段會議太多時切到<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:日檢視">日檢視</StoryLink>並排核對。</li>
+            <li>只需依序讀接下來的行程，用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:議程">議程</StoryLink>跳過沒有活動的日子。</li>
+          </TutorialList>
         </UsageSection>
         <UsageSection kind="whenNot">
-          <p>要依負責人排序、篩選和批次處理任務，用 DataTable。若只需要依序讀近期的行程，行事曆可切到議程檢視。</p>
+          <p>要依負責人排序、篩選或批次處理任務，用 DataTable。</p>
         </UsageSection>
         <UsageSection kind="siblings">
           <TutorialRule
@@ -102,21 +102,6 @@ export const ColorSemantic: Story = {
           </div>
         </ExampleFrame>
       </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const ViewSwitchRule: Story = {
-  name: '檢視切換',
-  render: () => (
-    <TutorialPage>
-      <TutorialSection title="要看哪些日期，還是要找時段？">
-        <TutorialList>
-          <li>核對假日或跨週安排，用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆">月檢視</StoryLink>。只有全天事件時，保留這一種即可，工具列會省去切換鈕。</li>
-          <li>找不同天的空檔，用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:週檢視">週檢視</StoryLink>。若同時段的會議太多，切到<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:日檢視">日檢視</StoryLink>並排核對。</li>
-          <li>只想依序讀下一批行程，用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:議程">議程</StoryLink>跳過沒有活動的日期。</li>
-        </TutorialList>
-      </TutorialSection>
     </TutorialPage>
   ),
 }

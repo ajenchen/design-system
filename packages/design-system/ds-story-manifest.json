@@ -346,8 +346,8 @@
           "design-system-components-calendar-展示--detail-view-only",
           "design-system-components-calendar-展示--detail-change-log",
           "design-system-components-calendar-展示--english-labels-override",
-          "design-system-components-calendar-展示--empty-calendar",
-          "design-system-components-calendar-展示--cell-blank-click-moves-keyboard-stop"
+          "design-system-components-calendar-展示--cell-blank-click-moves-keyboard-stop",
+          "design-system-components-calendar-展示--empty-calendar"
         ],
         "設計規格": [
           "design-system-components-calendar-設計規格--overview",
@@ -363,7 +363,6 @@
         "設計原則": [
           "design-system-components-calendar-設計原則--usage-guidance",
           "design-system-components-calendar-設計原則--color-semantic",
-          "design-system-components-calendar-設計原則--view-switch-rule",
           "design-system-components-calendar-設計原則--detail-reading-first-rule",
           "design-system-components-calendar-設計原則--detail-beside-list-rule",
           "design-system-components-calendar-設計原則--full-edit-in-dialog-rule",
@@ -417,11 +416,7 @@
         ],
         "設計原則": [
           "design-system-components-chart-設計原則--usage-guidance",
-          "design-system-components-chart-設計原則--implementation-rule",
-          "design-system-components-chart-設計原則--chart-type-rule",
-          "design-system-components-chart-設計原則--category-token-rule",
-          "design-system-components-chart-設計原則--five-category-limit-rule",
-          "design-system-components-chart-設計原則--a-11-y-rule"
+          "design-system-components-chart-設計原則--five-category-limit-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -660,9 +655,8 @@
           "design-system-components-datatable-展示--inline-edit",
           "design-system-components-datatable-展示--boolean-control",
           "design-system-components-datatable-展示--boolean-control-spreadsheet",
-          "design-system-components-datatable-展示--openable-title",
           "design-system-components-datatable-展示--openable-title-probe",
-          "design-system-components-datatable-展示--title-start-content",
+          "design-system-components-datatable-展示--openable-title",
           "design-system-components-datatable-展示--title-start-content-probe",
           "design-system-components-datatable-展示--focus-cell",
           "design-system-components-datatable-展示--focus-cell-probe",
@@ -670,7 +664,6 @@
           "design-system-components-datatable-展示--inline-edit-with-spreadsheet-overlay",
           "design-system-components-datatable-展示--spreadsheet-cursor-contract",
           "design-system-components-datatable-展示--cell-errors",
-          "design-system-components-datatable-展示--cell-errors-fixed-row-override",
           "design-system-components-datatable-展示--nested-rows",
           "design-system-components-datatable-展示--nested-rows-expander-hover-state",
           "design-system-components-datatable-展示--nested-rows-with-drag",
@@ -683,7 +676,6 @@
           "design-system-components-datatable-展示--virtual-scroll",
           "design-system-components-datatable-展示--with-bulk-actions",
           "design-system-components-datatable-展示--selection-keyboard-and-shift",
-          "design-system-components-datatable-展示--selection-single-mode",
           "design-system-components-datatable-展示--selection-without-select-all",
           "design-system-components-datatable-展示--selection-disabled-rows",
           "design-system-components-datatable-展示--filter-panel-empty",
@@ -702,7 +694,8 @@
           "design-system-components-datatable-展示--with-pagination",
           "design-system-components-datatable-展示--header-actions-fixture",
           "design-system-components-datatable-展示--first-line-matrix",
-          "design-system-components-datatable-展示--in-field-width-contract"
+          "design-system-components-datatable-展示--in-field-width-contract",
+          "design-system-components-datatable-展示--selection-single-mode"
         ],
         "設計規格": [
           "design-system-components-datatable-設計規格--overview",
@@ -718,15 +711,12 @@
         ],
         "設計原則": [
           "design-system-components-datatable-設計原則--usage-guidance",
-          "design-system-components-datatable-設計原則--column-type-rule",
-          "design-system-components-datatable-設計原則--virtual-scroll-rule",
-          "design-system-components-datatable-設計原則--empty-state-rule",
-          "design-system-components-datatable-設計原則--not-spreadsheet-rule"
+          "design-system-components-datatable-設計原則--virtual-scroll-rule"
         ]
       },
       "openSnapshotIds": [
-        "design-system-components-datatable-展示--openable-title",
         "design-system-components-datatable-展示--openable-title-probe",
+        "design-system-components-datatable-展示--openable-title",
         "design-system-components-datatable-展示--subtask-move-dialog-open",
         "design-system-components-datatable-展示--tree-openable-title-probe"
       ],
@@ -750,7 +740,6 @@
         ],
         "設計原則": [
           "design-system-internal-dategrid-設計原則--usage-guidance",
-          "design-system-internal-dategrid-設計原則--mode-rule",
           "design-system-internal-dategrid-設計原則--visual-token-rule",
           "design-system-internal-dategrid-設計原則--locale-rule"
         ]
@@ -764,12 +753,9 @@
           "design-system-components-datepicker-展示--default",
           "design-system-components-datepicker-展示--typed-input",
           "design-system-components-datepicker-展示--modes",
-          "design-system-components-datepicker-展示--clearable",
           "design-system-components-datepicker-展示--typed-clearable",
-          "design-system-components-datepicker-展示--size-alignment",
           "design-system-components-datepicker-展示--range-picker",
           "design-system-components-datepicker-展示--with-error",
-          "design-system-components-datepicker-展示--show-time",
           "design-system-components-datepicker-展示--range-popover-open",
           "design-system-components-datepicker-展示--show-time-popover-open",
           "design-system-components-datepicker-展示--need-confirm-date-only-open",
@@ -779,8 +765,11 @@
           "design-system-components-datepicker-展示--range-preview-extend",
           "design-system-components-datepicker-展示--range-preview-shrink",
           "design-system-components-datepicker-展示--range-preview-start",
-          "design-system-components-datepicker-展示--show-time-range",
-          "design-system-components-datepicker-展示--view"
+          "design-system-components-datepicker-展示--view",
+          "design-system-components-datepicker-展示--clearable",
+          "design-system-components-datepicker-展示--size-alignment",
+          "design-system-components-datepicker-展示--show-time",
+          "design-system-components-datepicker-展示--show-time-range"
         ],
         "設計規格": [
           "design-system-components-datepicker-設計規格--overview",
@@ -793,8 +782,8 @@
         ],
         "設計原則": [
           "design-system-components-datepicker-設計原則--usage-guidance",
-          "design-system-components-datepicker-設計原則--calendar-rule",
           "design-system-components-datepicker-設計原則--formatting-rule",
+          "design-system-components-datepicker-設計原則--calendar-rule",
           "design-system-components-datepicker-設計原則--clearable-rule"
         ]
       },
@@ -1299,11 +1288,9 @@
       "tiers": {
         "展示": [
           "design-system-components-pagination-展示--default",
-          "design-system-components-pagination-展示--full-bar",
           "design-system-components-pagination-展示--localized-page-size",
           "design-system-components-pagination-展示--narrow-ladder",
-          "design-system-components-pagination-展示--many-pages",
-          "design-system-components-pagination-展示--states"
+          "design-system-components-pagination-展示--full-bar"
         ],
         "設計規格": [
           "design-system-components-pagination-設計規格--overview",
@@ -1893,12 +1880,12 @@
         "展示": [
           "design-system-components-timepicker-展示--modes",
           "design-system-components-timepicker-展示--meeting-slot",
-          "design-system-components-timepicker-展示--flight-departure-time",
           "design-system-components-timepicker-展示--shop-business-hours",
           "design-system-components-timepicker-展示--event-timestamp",
           "design-system-components-timepicker-展示--employee-shift-schedule",
-          "design-system-components-timepicker-展示--disabled",
-          "design-system-components-timepicker-展示--with-error"
+          "design-system-components-timepicker-展示--with-error",
+          "design-system-components-timepicker-展示--flight-departure-time",
+          "design-system-components-timepicker-展示--disabled"
         ],
         "設計規格": [
           "design-system-components-timepicker-設計規格--overview",
@@ -2025,5 +2012,5 @@
     }
   },
   "totalComponents": 71,
-  "totalStories": 1102
+  "totalStories": 1089
 }

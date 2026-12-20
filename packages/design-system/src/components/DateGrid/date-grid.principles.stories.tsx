@@ -1,12 +1,9 @@
-// @principles-rationale: Merged WhenToUse + CalendarVsDatePickerRule + NotAnEventViewRule
-// into a single `UsageGuidance` story (3 sections) per 2026-04-26 user mandate to
-// consolidate decision-related stories. ModeRule / VisualTokenRule / LocaleRule kept.
+import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { zhTW } from 'date-fns/locale/zh-TW'
 import { enGB } from 'date-fns/locale/en-GB'
 import { DateGrid } from './date-grid'
-import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -43,10 +40,13 @@ export const UsageGuidance: Story = {
     return (
       <TutorialPage>
         <UsageSection kind="when">
-          <p>DateGrid 是 DatePicker 內部的月曆。排班時要一直對照整月，可把月曆留在<StoryLink kind="Design System/Internal/DateGrid/展示" name="行內 — 儀表板小卡">儀表板小卡</StoryLink>中。</p>
+          <TutorialList>
+            <li>排班時要一直對照整月，把月曆留在<StoryLink kind="Design System/Internal/DateGrid/展示" name="行內 — 儀表板小卡">儀表板小卡</StoryLink>裡。</li>
+            <li><StoryLink kind="Design System/Internal/DateGrid/展示" name="單日 — 生日 / 到期日">生日</StoryLink>只選一天。<StoryLink kind="Design System/Internal/DateGrid/展示" name="多日 — 活動可參加日期">可出席的日子</StoryLink>可跳著選，<StoryLink kind="Design System/Internal/DateGrid/展示" name="範圍 — 分析時段 / 訂單範圍">報表期間</StoryLink>則選兩端並包含中間每一天。</li>
+          </TutorialList>
         </UsageSection>
         <UsageSection kind="whenNot">
-          <p>要看同一天有哪些會議，用 Calendar 呈現事件。行事曆側欄若只負責跳到某天，用 CalendarDateNavigator。</p>
+          <p>要瀏覽會議用 Calendar，行事曆側欄只負責跳到某天時用 CalendarDateNavigator。</p>
         </UsageSection>
         <UsageSection kind="siblings">
           <TutorialRule title="表單只需顯示一個日期" note="用 DatePicker 讓使用者在修改時才展開月曆。只讀日期可直接顯示文字。">
@@ -60,19 +60,6 @@ export const UsageGuidance: Story = {
       </TutorialPage>
     )
   },
-}
-
-export const ModeRule: Story = {
-  name: '單日、多日或連續範圍',
-  render: () => (
-    <TutorialPage>
-      <TutorialList>
-        <li>只存一天，用 <code>single</code>。更改<StoryLink kind="Design System/Internal/DateGrid/展示" name="單日 — 生日 / 到期日">生日</StoryLink>會取代舊值。</li>
-        <li>中間可以跳過幾天，用 <code>multiple</code>。例如只在週三有空，逐一選出<StoryLink kind="Design System/Internal/DateGrid/展示" name="多日 — 活動可參加日期">能參加活動的日子</StoryLink>。</li>
-        <li>中間每天都算，用 <code>range</code>。選<StoryLink kind="Design System/Internal/DateGrid/展示" name="範圍 — 分析時段 / 訂單範圍">報表期間</StoryLink>只需指定兩端。</li>
-      </TutorialList>
-    </TutorialPage>
-  ),
 }
 
 export const VisualTokenRule: Story = {

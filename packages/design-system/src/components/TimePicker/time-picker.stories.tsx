@@ -77,19 +77,6 @@ export const MeetingSlot: Story = {
   },
 }
 
-export const FlightDepartureTime: Story = {
-  name: '航班起飛時間',
-  render: () => {
-    const [time, setTime] = React.useState<string>('14:35')
-    return (
-      <Field>
-        <FieldLabel>起飛時間</FieldLabel>
-        <TimePicker value={time} onChange={setTime} placeholder="請選擇起飛時間" />
-      </Field>
-    )
-  },
-}
-
 export const ShopBusinessHours: Story = {
   name: '店家營業時間',
   render: () => {
@@ -126,36 +113,21 @@ export const EventTimestamp: Story = {
 }
 
 export const EmployeeShiftSchedule: Story = {
-  name: '員工上班時段設定',
-  render: () => {
-    const [clockIn, setClockIn] = React.useState<string>('09:00')
-    return (
-      <Field>
-        <FieldLabel>上班時間（最早 06:00）</FieldLabel>
-        <TimePicker
-          value={clockIn}
-          onChange={setClockIn}
-          minuteStep={5}
-          disabledTime={() => ({
-            disabledHours: [0, 1, 2, 3, 4, 5],
-          })}
-        />
-      </Field>
-    )
-  },
-}
-
-export const Disabled: Story = {
-  name: '取消面試後停用時段',
-  args: { disabled: true },
+  name: '調整或取消班次',
+  args: { disabled: false },
   parameters: {
     controls: { include: ['disabled'] },
-    docs: { description: { story: '關閉 disabled 後改約時間，再開啟它。取消面試會保留時段，但無法再改。' } },
+    docs: { description: { story: '最早可選 06:00，每次調整 5 分鐘。選好後開啟 disabled 模擬取消班次，時間會保留。' } },
   },
   render: ({ disabled }) => (
     <Field>
-      <FieldLabel>{disabled ? '面試時段（已取消）' : '面試時段'}</FieldLabel>
-      <LiveTimePicker value="14:00" disabled={disabled} />
+      <FieldLabel>{disabled ? '上班時間（班次已取消）' : '上班時間'}</FieldLabel>
+      <LiveTimePicker
+        value="09:00"
+        disabled={disabled}
+        minuteStep={5}
+        disabledTime={() => ({ disabledHours: [0, 1, 2, 3, 4, 5] })}
+      />
     </Field>
   ),
 }
@@ -174,4 +146,28 @@ export const WithError: Story = {
       </Field>
     )
   },
+}
+
+// 量測依據 field-text-left-edge-inventory.json, visual-assertions.json
+export const FlightDepartureTime: Story = {
+  name: '航班起飛時間',
+  tags: ['test-only'],
+  render: () => (
+    <Field>
+      <FieldLabel>起飛時間</FieldLabel>
+      <LiveTimePicker value="14:35" placeholder="請選擇起飛時間" />
+    </Field>
+  ),
+}
+
+// 量測依據 field-text-left-edge-inventory.json
+export const Disabled: Story = {
+  name: '取消面試後停用時段',
+  tags: ['test-only'],
+  render: () => (
+    <Field>
+      <FieldLabel>面試時段（已取消）</FieldLabel>
+      <LiveTimePicker value="14:00" disabled />
+    </Field>
+  ),
 }

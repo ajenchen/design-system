@@ -1361,7 +1361,7 @@ const TASK_ROWS: OpsTaskRow[] = [
 ]
 const taskCol = createDataTableColumnHelper<OpsTaskRow>()
 /** 這一筆詳情的站內網址(範例用的示意路徑):有網址 = 標題是真連結,中鍵 / Cmd·Ctrl+點開新分頁 */
-const taskHref = (row: OpsTaskRow) => `/ops/tasks/${row.id}`
+const taskHref = (row: { id: string }) => `/ops/tasks/${row.id}`
 const taskColumns = (onRowOpen: (row: OpsTaskRow) => void, getRowHref?: (row: OpsTaskRow) => string) => [
   taskCol.accessor('title', { header: '任務', meta: { type: 'title', onRowOpen, getRowHref, editable: true, width: 260 } }),
   taskCol.accessor('status', { header: '狀態', meta: { type: 'select', options: TASK_STATUS_OPTIONS, editable: true, width: 140 } }),
@@ -1369,40 +1369,6 @@ const taskColumns = (onRowOpen: (row: OpsTaskRow) => void, getRowHref?: (row: Op
 ]
 const commitTask = (setData: React.Dispatch<React.SetStateAction<OpsTaskRow[]>>) => (rowId: string, colId: string, value: unknown) =>
   setData((prev) => prev.map((row) => (row.id === rowId ? { ...row, [colId]: value } : row)))
-
-function OpenableTitleDemo() {
-  const [data, setData] = React.useState(TASK_ROWS)
-  const [openId, setOpenId] = React.useState<string | null>(null)
-  const columns = React.useMemo(() => taskColumns((row) => setOpenId(row.id), taskHref), [])
-  const task = data.find((row) => row.id === openId)
-  return (
-    <>
-      <DataTable columns={columns} data={data} maxHeight="none" inlineEdit tableOptions={{ getRowId: (row) => row.id }} getRowId={(row) => row.id} onCellCommit={commitTask(setData)} />
-      <Dialog open={task != null} onOpenChange={(open) => { if (!open) setOpenId(null) }}>
-        <DialogContent width="sm">
-          <DialogHeader>
-            <DialogTitle>{task?.title}</DialogTitle>
-          </DialogHeader>
-          <DialogBody>
-            <p className="text-body text-foreground">{task?.summary}</p>
-          </DialogBody>
-        </DialogContent>
-      </Dialog>
-    </>
-  )
-}
-
-export const OpenableTitle: Story = {
-  name: '可開啟的文字欄',
-  parameters: {
-    docs: {
-      description: {
-        story: '點任務標題開啟詳情，滑過後按鉛筆修改標題。提供 `meta.getRowHref` 時，也能按住 ⌘ 或 Ctrl 點標題開新分頁。本例的網址僅供示意。',
-      },
-    },
-  },
-  render: () => <OpenableTitleDemo />,
-}
 
 /** 量測頁:試算表模式的同一欄 + 沒有 onRowOpen 的 title 欄與空標題列(一般模式);開了哪一筆寫在 data-title-open-log */
 function OpenableTitleProbeTables() {
@@ -1471,12 +1437,12 @@ const backlogKindIcon = (row: BacklogItem) => {
   return <KindIcon size={ICON_SIZE.md} role="img" aria-label={label} />
 }
 const backlogColumns = (onRowOpen?: (row: BacklogItem) => void) => [
-  backlogCol.accessor('title', { header: '標題', meta: { type: 'title', onRowOpen, getRowStartContent: backlogKindIcon, editable: true, width: 360 } }),
+  backlogCol.accessor('title', { header: '標題', meta: { type: 'title', onRowOpen, getRowHref: taskHref, getRowStartContent: backlogKindIcon, editable: true, wrap: true, width: 260 } }),
   backlogCol.accessor('status', { header: '狀態', meta: { type: 'select', options: TASK_STATUS_OPTIONS, editable: true, width: 140 } }),
   backlogCol.accessor('id', { header: '編號', meta: { type: 'string', width: 120 } }),
 ]
 
-function TitleStartContentDemo() {
+function OpenableTitleDemo() {
   const [data, setData] = React.useState(BACKLOG_ROWS)
   const [openId, setOpenId] = React.useState<string | null>(null)
   const columns = React.useMemo(() => backlogColumns((row) => setOpenId(row.id)), [])
@@ -1498,16 +1464,12 @@ function TitleStartContentDemo() {
   )
 }
 
-export const TitleStartContent: Story = {
-  name: '標題前的類型圖示',
+export const OpenableTitle: Story = {
+  name: '可開啟的文字欄',
   parameters: {
-    docs: {
-      description: {
-        story: '點類型圖示或標題都能開啟詳情。換行時圖示對齊第一行，編輯時只顯示文字。透過 `meta.getRowStartContent` 加入的圖示若代表分類，記得提供替代文字。',
-      },
-    },
+    docs: { description: { story: '點標題或類型圖示開啟詳情，按鉛筆只改標題。圖示有替代文字，換行時對齊第一行。提供網址時可按住 ⌘ 或 Ctrl 點標題開新分頁，這裡的網址僅供示意。' } },
   },
-  render: () => <TitleStartContentDemo />,
+  render: () => <OpenableTitleDemo />,
 }
 
 /**
@@ -1746,7 +1708,7 @@ export const SpreadsheetCursorContract: Story = {
 // 對齊 AG Grid `cellClassRules='ag-cell-error'` + Material X-DataGrid `errorMessage` cell prop +
 // Airtable record validation idiom。
 // 錯誤訊息要跟那一格的資料對得上(之前 PRD-001 名稱明明有值卻報「不可為空白」、PRD-002 數量 112 卻報「必須 ≥ 0 / 目前小數」):
-// 這兩則用的資料把對應的格子改成真的會出錯的值 —— PRD-001 名稱空白、PRD-002 數量 -2.5
+// 資料使用會出錯的值 —— PRD-001 名稱空白、PRD-002 數量 -2.5
 const CELL_ERROR_SAMPLE: EditableProduct[] = editableSampleData.map((p) =>
   p.sku === 'PRD-001' ? { ...p, name: '' } : p.sku === 'PRD-002' ? { ...p, qty: -2.5 } : p,
 )
@@ -1783,62 +1745,10 @@ export const CellErrors: Story = {
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
         <p className="text-caption text-fg-muted">
-          同一格的錯誤會分行列在內容下方。編輯時暫時隱藏，這裡儲存後會清除該格的訊息。
+          只有出錯的列會加高。試著把 PRD-002 的數量改成正整數，兩則提示會在編輯時隱藏，儲存後清除。
         </p>
         {/* 2026-05-10 fix(user 第二次糾正):restore 全表自動行高 — error row 自然撐高 + 其他 row 跟內容長。
             0.1.0-beta.160 起列高只有這一種(BL-168 (3)),不必再寫 rowHeight="hug"。 */}
-        <DataTable
-          columns={editableColumns}
-          data={data}
-          maxHeight="none"
-          inlineEdit
-          getRowId={(row) => row.sku}
-          tableOptions={{ getRowId: (row) => row.sku }}
-          onCellCommit={handleCommit}
-          cellErrors={cellErrors}
-        />
-      </div>
-    )
-  },
-}
-
-// (開發備忘,用一般註解:不進 Autodocs 的說明)
-// 原本是「固定行高表格遇到欄位錯誤時的特殊行為」(2026-05-10 per user 確認 ask):整表固定行高、出錯的那一列切成自動。
-// 0.1.0-beta.160 列高合成一套(BL-168 (3)(7);規劃檔 5.6 (7)「範例改寫」):每一列本來就跟內容長,這個特例退場;
-// 這一則改成示範「每一格都一行的表,只有出錯的那幾列變高」—— 畫面與行為照舊(錯誤那一列往下長、第一行對齊、進編輯就清掉)。
-// 匯出名(CellErrorsFixedRowOverride)不改:範例 id 是視覺基準與 a11y 基線的鍵。
-export const CellErrorsFixedRowOverride: Story = {
-  name: '欄位錯誤訊息（只有出錯的列變高）',
-  render: () => {
-    // 這一則只有 PRD-001 / PRD-003 報錯:只把 PRD-001 的名稱改成空白(PRD-002 維持原數量,不報錯也不該錯)
-    const [data, setData] = React.useState(() => editableSampleData.map((p) => (p.sku === 'PRD-001' ? { ...p, name: '' } : p)))
-    const editCol = createDataTableColumnHelper<EditableProduct>()
-    const editableColumns = React.useMemo(
-      () => [
-        editCol.accessor('sku', { header: 'SKU', meta: { type: 'string', width: 110 } }),
-        editCol.accessor('name', { header: 'Product', meta: { type: 'string', editable: true, width: 240 } }),
-        editCol.accessor('qty', { header: 'Qty', meta: { type: 'number', editable: true, width: 110 } }),
-        editCol.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, editable: true, width: 160 } }),
-      ],
-      []
-    )
-    const [cellErrors, setCellErrors] = React.useState<Record<string, string | string[]>>({
-      'PRD-001:name': '商品名稱必填',
-      'PRD-003:category': '這個分類已停用,請改選其他分類',
-    })
-    const handleCommit = (rowId: string, colId: string, value: unknown) => {
-      setData((prev) => prev.map((row) => row.sku === rowId ? { ...row, [colId]: value } : row))
-      setCellErrors((prev) => {
-        const next = { ...prev }
-        delete next[`${rowId}:${colId}`]
-        return next
-      })
-    }
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
-        <p className="text-caption text-fg-muted">
-          只有 PRD-001 和 PRD-003 會加高以容納錯誤訊息。比較相鄰兩列，其他欄的第一行依然對齊。
-        </p>
         <DataTable
           columns={editableColumns}
           data={data}
@@ -2630,54 +2540,38 @@ export const WithBulkActions: Story = {
   },
 }
 
-/* ── L2 Selection — Shift-click + 鍵盤(Cmd+A / Esc)── */
-export const SelectionKeyboardAndShift: Story = {
-  name: '範圍選取與鍵盤',
-  render: () => {
-    const [selection, setSelection] = React.useState<DataTableSelection>({ mode: 'include', ids: [] })
-    const data = generateLargeData(15)
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
-        <p className="text-caption text-fg-muted">
-          勾選第一列，按住 <kbd>Shift</kbd> 勾選第五列，即可一次選取前五列。用鍵盤時，移到第五列勾選框後按 <kbd>Shift</kbd> 加空白鍵也可以。
-          按 <kbd>Ctrl+A</kbd> 或 <kbd>⌘A</kbd> 全選，按 <kbd>Esc</kbd> 清除選取。
-        </p>
-        <DataTable
-          columns={baseColumns}
-          data={data}
-          maxHeight={400}
-          selectable
-          selection={selection}
-          onSelectionChange={setSelection}
-          getRowId={(row) => row.sku}
-        />
-      </div>
-    )
-  },
+function ProductSelection({ mode }: { mode: 'single' | 'multi' }) {
+  const [selection, setSelection] = React.useState<DataTableSelection>({ mode: 'include', ids: [] })
+  const data = React.useMemo(() => mode === 'single' ? sampleData : generateLargeData(15), [mode])
+  return (
+    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
+      <p className="text-caption text-fg-muted">
+        {mode === 'single' ? '點另一列的單選鈕，原先的選取會自動取消。' : (
+          <>
+            勾選第一列，按住 <kbd>Shift</kbd> 勾選第五列，或移到第五列勾選框後按 <kbd>Shift</kbd> 加空白鍵，即可選取前五列。
+            按 <kbd>Ctrl+A</kbd> 或 <kbd>⌘A</kbd> 全選，按 <kbd>Esc</kbd> 清除選取。
+          </>
+        )}
+      </p>
+      <DataTable
+        columns={baseColumns}
+        data={data}
+        maxHeight={mode === 'single' ? 'none' : 400}
+        selectable={mode}
+        selection={selection}
+        onSelectionChange={setSelection}
+        getRowId={(row) => row.sku}
+      />
+    </div>
+  )
 }
 
-/* ── L2 Selection — Single mode(每次只選一個)── */
-export const SelectionSingleMode: Story = {
-  name: '單選模式',
-  render: () => {
-    const [selection, setSelection] = React.useState<DataTableSelection>({ mode: 'include', ids: [] })
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
-        <p className="text-caption text-fg-muted">
-          點另一列的單選鈕，原先的選取會自動取消。
-        </p>
-        <DataTable
-          columns={baseColumns}
-          data={sampleData}
-          maxHeight="none"
-          selectable="single"
-          selection={selection}
-          onSelectionChange={setSelection}
-          getRowId={(row) => row.sku}
-        />
-      </div>
-    )
-  },
+export const SelectionKeyboardAndShift: StoryObj<{ selectable: 'single' | 'multi' }> = {
+  name: '單選、範圍選取與鍵盤',
+  args: { selectable: 'multi' },
+  argTypes: { selectable: { options: ['single', 'multi'], control: 'inline-radio' } },
+  parameters: { controls: { include: ['selectable'] } },
+  render: ({ selectable }) => <ProductSelection key={selectable} mode={selectable} />,
 }
 
 /* ── L2 Selection — 多選但不給全選(showSelectAll,2026-12-11 BL-408)──
@@ -4239,4 +4133,11 @@ export const InFieldWidthContract: Story = {
   name: '放進 Field 的寬度驗證',
   tags: ['test-only'],
   render: () => <InFieldWidthFixture />,
+}
+
+// 量測依據 avatar-anchor-box-inventory.json, data-table-scrollbar-visibility-inventory.json
+export const SelectionSingleMode: Story = {
+  name: '單選模式',
+  tags: ['test-only'],
+  render: () => <ProductSelection mode="single" />,
 }

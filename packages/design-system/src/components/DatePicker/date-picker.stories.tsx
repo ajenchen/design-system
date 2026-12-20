@@ -35,17 +35,20 @@ function LiveDatePickerRange({ value: initial, ...rest }: React.ComponentProps<t
 /* ── 基本用法 ── */
 export const Default: Story = {
   name: '設定專案截止日',
-  render: () => {
-    const [value, setValue] = React.useState('2026-04-02')
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
-        <DatePicker value={value} onChange={setValue} aria-label="專案截止日" />
-      </div>
-    )
+  args: { clearable: false, size: 'md' },
+  argTypes: { size: { options: ['sm', 'md', 'lg'], control: 'inline-radio' } },
+  parameters: {
+    controls: { include: ['clearable', 'size'] },
+    docs: { description: { story: '在 Controls 開啟 clearable 可清除期限，切換 size 可比較欄位大小。' } },
   },
+  render: ({ clearable, size }) => (
+    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
+      <LiveDatePicker value="2026-04-02" size={size} clearable={clearable} aria-label="專案截止日" />
+    </div>
+  ),
 }
 
-// typeable(2026-05-10 Issue 10):trigger 內渲染真正的文字輸入框接使用者自由輸入,Enter / Blur 解析 commit、Esc reset;不合法輸入標 aria-invalid。Calendar icon 仍開 popover。
+/* ── 可直接輸入日期 ── */
 export const TypedInput: Story = {
   name: '可直接輸入日期',
   parameters: { docs: { description: { story: '按 Enter 或離開欄位時檢查格式。也可點月曆圖示選日期。' } } },
@@ -109,20 +112,6 @@ export const Modes: Story = {
   ),
 }
 
-/* ── 可清除 ── */
-export const Clearable: Story = {
-  name: '可清除',
-  render: () => {
-    const [value, setValue] = React.useState('2026-04-02')
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
-        <p className="text-caption text-fg-muted">結案日（清除即可取消日期篩選）</p>
-        <DatePicker value={value} onChange={setValue} clearable />
-      </div>
-    )
-  },
-}
-
 // test-only(2026-12-09 dptype):scripts/gates/browser/datepicker-typeable-open.mjs G5 / G7 量「可打字 + 可清除」的 ×
 //(規則住 ../Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」二)。
 export const TypedClearable: Story = {
@@ -139,30 +128,10 @@ export const TypedClearable: Story = {
   },
 }
 
-/* ── 尺寸與 Button 對齊 ── */
-const SIZE_NAME = { sm: '小', md: '標準', lg: '大' } as const
-export const SizeAlignment: Story = {
-  name: '尺寸',
-  // 只留欄位本身、補上欄位名稱(稽核 L101:拿掉三顆 primary 送出與程式碼標籤);尺寸說明放 docs
-  parameters: { docs: { description: { story: '由上而下為小、標準和大尺寸，可與同尺寸按鈕對齊。' } } },
-  render: () => {
-    const [sm, setSm] = React.useState('2026-04-02')
-    const [md, setMd] = React.useState('2026-04-02')
-    const [lg, setLg] = React.useState('2026-04-02')
-    const states: Record<string, [string, (v: string) => void]> = { sm: [sm, setSm], md: [md, setMd], lg: [lg, setLg] }
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-loose)]">
-        {(['sm', 'md', 'lg'] as const).map(size => (
-          <DatePicker key={size} size={size} value={states[size][0]} onChange={states[size][1]} className="max-w-xs" aria-label={`到期日(${SIZE_NAME[size]}尺寸)`} />
-        ))}
-      </div>
-    )
-  },
-}
-
 /* ── DatePicker.Range — Ant-style 區間選擇(2026-04-21 新增)── */
 export const RangePicker: Story = {
   name: '訂機票與住宿的起訖日期',
+  parameters: { docs: { description: { story: '點出發日查看灰底連起的已選日期。住宿日期從空白開始，先選入住日再選退房日。' } } },
   render: () => {
     const [range, setRange] = React.useState<[string | null, string | null]>(['2026-04-15', '2026-04-20'])
     return (
@@ -209,63 +178,35 @@ export const WithError: Story = {
   ),
 }
 
-/* ── showTime:datetime 模式(2026-05-02 新增,合併原 DateTimePicker)── */
-export const ShowTime: Story = {
-  name: '日期加時間:會議排程',
-  render: () => {
-    const [single, setSingle] = React.useState<string>('2026-04-15T14:35:00')
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-xs">
-        <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <p className="text-caption text-fg-muted">
-            會議開始時間（可選到分鐘）
-          </p>
-          <DatePicker showTime value={single} onChange={setSingle} clearable aria-label="會議開始時間" />
-        </div>
-        <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <p className="text-caption text-fg-muted">會議室預約（每 15 分鐘一格）</p>
-          <LiveDatePicker showTime minuteStep={15} value="2026-04-15T14:30:00" aria-label="會議室預約時間" />
-        </div>
-      </div>
-    )
-  },
-}
-
 /* ── OpenSnapshot stories(M15 visual-audit):共用 play helper 點開 trigger 讓 popover 留在畫面上 ── */
 const openPopoverPlay = (selector: string) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
   canvasElement.querySelector<HTMLElement>(selector)?.click()
   await new Promise((r) => setTimeout(r, 200))
 }
 
-/* ── OpenSnapshot:Range popover 內 range track 視覺驗證(M15)── */
+// 供 layout-body-edges-invariant 和 pointer-focus-ring-inventory 量測未懸停的起訖欄位。
 export const RangePopoverOpen: Story = {
   name: '範圍:浮層展開狀態',
-  parameters: { docs: { description: { story: '灰底連起已選的日期，兩端標出入住日和退房日。' } } },
-  render: () => {
-    const [range, setRange] = React.useState<[string | null, string | null]>(['2026-05-04', '2026-05-12'])
-    return (
-      // @layout-space-magic-ok: 展開快照在欄位下方保留 480px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(ec7466f5 同值,原寫法 style paddingBottom: 480)
-      <div className="pb-[480px]">
-        <DatePicker.Range value={range} onChange={setRange} className="max-w-md" />
-      </div>
-    )
-  },
+  tags: ['test-only'],
+  render: () => <RangePreviewCanvas />,
   play: openPopoverPlay('button[aria-haspopup="dialog"]'),
 }
 
 /* ── OpenSnapshot:showTime popover 內 TimePicker side panel(M15)── */
 export const ShowTimePopoverOpen: Story = {
-  name: '日期加時間:浮層展開狀態',
-  parameters: { docs: { description: { story: '右側時間欄與月曆並排。按「此刻」選現在的時間，或調整時、分後按「確定」。' } } },
-  render: () => {
-    const [v, setV] = React.useState<string>('2026-04-15T14:30:00')
-    return (
-      // @layout-space-magic-ok: 展開快照在欄位下方保留 480px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(ec7466f5 同值,原寫法 style paddingBottom: 480)
-      <div className="pb-[480px]">
-        <DatePicker showTime value={v} onChange={setV} className="max-w-xs" />
-      </div>
-    )
+  name: '選擇會議開始時間',
+  args: { minuteStep: 1, clearable: false },
+  argTypes: { minuteStep: { options: [1, 15], control: 'inline-radio' } },
+  parameters: {
+    controls: { include: ['minuteStep', 'clearable'] },
+    docs: { description: { story: '選日期和時間後按「確定」，也可以按「此刻」。若每 15 分鐘接受一次預約，把 minuteStep 設為 15。' } },
   },
+  render: ({ minuteStep, clearable }) => (
+    // @layout-space-magic-ok: 畫布預留 480px，讓展開的月曆下緣留在畫面內。
+    <div className="pb-[480px]">
+      <LiveDatePicker key={minuteStep} showTime minuteStep={minuteStep} value="2026-04-15T14:30:00" clearable={clearable} aria-label="會議開始時間" className="max-w-xs" />
+    </div>
+  ),
   play: openPopoverPlay('[role="combobox"]'),
 }
 
@@ -371,9 +312,14 @@ export const NowUnavailable: Story = {
 
 /* ── OpenSnapshot:showTime Range popover(activeEnd='start')── */
 export const ShowTimeRangePopoverOpen: Story = {
-  name: '日期加時間範圍:浮層展開狀態',
-  parameters: { docs: { description: { story: '每次編輯一端，面板只顯示一個月，右側留給時間欄。按「確定」套用區間。' } } },
-  render: () => {
+  name: '選擇活動起訖時間',
+  args: { minuteStep: 1, clearable: false },
+  argTypes: { minuteStep: { options: [1, 15], control: 'inline-radio' } },
+  parameters: {
+    controls: { include: ['minuteStep', 'clearable'] },
+    docs: { description: { story: '依序選擇活動開始和結束時間，按「確定」套用。將 minuteStep 設為 15 可改為每 15 分鐘一格。' } },
+  },
+  render: ({ minuteStep, clearable }) => {
     const [range, setRange] = React.useState<[string | null, string | null]>([
       '2026-04-15T09:00:00',
       '2026-04-20T18:00:00',
@@ -381,7 +327,15 @@ export const ShowTimeRangePopoverOpen: Story = {
     return (
       // @layout-space-magic-ok: 展開快照在欄位下方保留 480px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(ec7466f5 同值,原寫法 style paddingBottom: 480)
       <div className="pb-[480px]">
-        <DatePicker.Range showTime value={range} onChange={setRange} className="max-w-md" />
+        <DatePicker.Range
+          showTime
+          minuteStep={minuteStep}
+          value={range}
+          onChange={setRange}
+          placeholder={['活動開始', '活動結束']}
+          clearable={clearable}
+          className="max-w-md"
+        />
       </div>
     )
   },
@@ -445,35 +399,9 @@ export const RangePreviewStart: Story = {
   play: rangePreviewPlay('start', '2026-05-01'),
 }
 
-/* ── showTime + Range:活動時段 ── */
-export const ShowTimeRange: Story = {
-  name: '日期加時間範圍:活動時段',
-  render: () => {
-    const [range, setRange] = React.useState<[string | null, string | null]>([
-      '2026-04-15T09:00:00',
-      '2026-04-15T18:00:00',
-    ])
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-lg">
-        <p className="text-caption text-fg-muted">
-          活動起訖時間（每 15 分鐘一格）
-        </p>
-        <DatePicker.Range
-          showTime
-          minuteStep={15}
-          value={range}
-          onChange={setRange}
-          placeholder={['活動開始', '活動結束']}
-          clearable
-        />
-      </div>
-    )
-  },
-}
-
 /* ── View（DataTable cell 用）── */
 export const View: Story = {
-  name: '檢視樣式',
+  name: '不同語系的日期格式',
   render: () => (
     // 「標籤 → 唯讀值」一列一組 = DescriptionList(story-rules.md「整頁情境」「key/value 用 DescriptionList」);列距與標籤 ↔ 值的距離都由它擁有
     <DescriptionList orientation="horizontal" className="max-w-sm">
@@ -491,5 +419,61 @@ export const View: Story = {
         <DatePicker mode="view" value={null} />
       </DescriptionItem>
     </DescriptionList>
+  ),
+}
+
+// 量測依據 field-text-left-edge-inventory.json
+export const Clearable: Story = {
+  name: '可清除',
+  tags: ['test-only'],
+  render: () => <LiveDatePicker value="2026-04-02" className="max-w-xs" aria-label="結案日" clearable />,
+}
+
+// 量測依據 field-text-left-edge-inventory.json, visual-assertions.json
+export const SizeAlignment: Story = {
+  name: '尺寸',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      <LiveDatePicker size="sm" value="2026-04-02" className="max-w-xs" aria-label="到期日(小尺寸)" />
+      <LiveDatePicker size="md" value="2026-04-02" className="max-w-xs" aria-label="到期日(標準尺寸)" />
+      <LiveDatePicker size="lg" value="2026-04-02" className="max-w-xs" aria-label="到期日(大尺寸)" />
+    </div>
+  ),
+}
+
+// 量測依據 field-text-left-edge-inventory.json, visual-assertions.json
+export const ShowTime: Story = {
+  name: '日期加時間:會議排程',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-xs">
+      <div className="flex flex-col gap-[var(--layout-space-tight)]">
+        <p className="text-caption text-fg-muted">會議開始時間（可選到分鐘）</p>
+        <LiveDatePicker showTime value="2026-04-15T14:35:00" clearable aria-label="會議開始時間" />
+      </div>
+      <div className="flex flex-col gap-[var(--layout-space-tight)]">
+        <p className="text-caption text-fg-muted">會議室預約（每 15 分鐘一格）</p>
+        <LiveDatePicker showTime minuteStep={15} value="2026-04-15T14:30:00" aria-label="會議室預約時間" />
+      </div>
+    </div>
+  ),
+}
+
+// 量測依據 field-text-left-edge-inventory.json, visual-assertions.json
+export const ShowTimeRange: Story = {
+  name: '日期加時間範圍:活動時段',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-lg">
+      <p className="text-caption text-fg-muted">活動起訖時間（每 15 分鐘一格）</p>
+      <LiveDatePickerRange
+        showTime
+        minuteStep={15}
+        value={['2026-04-15T09:00:00', '2026-04-15T18:00:00']}
+        placeholder={['活動開始', '活動結束']}
+        clearable
+      />
+    </div>
   ),
 }

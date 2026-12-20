@@ -1,4 +1,3 @@
-import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Pagination } from './pagination'
 import { I18nProvider, type I18nLabels } from '@/design-system/lib/i18n/i18n-context'
@@ -16,21 +15,15 @@ type Story = StoryObj<typeof Pagination>
 
 export const Default: Story = {
   name: '客服工單翻頁',
-  render: () => {
-    const [page, setPage] = React.useState(3)
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p className="text-caption text-fg-muted">待處理工單 · 第 {(page - 1) * 20 + 1}–{Math.min(page * 20, 128)} 筆</p>
-        <Pagination total={128} page={page} onPageChange={setPage} />
-      </div>
-    )
+  args: { total: 128 },
+  argTypes: { total: { name: '工單總筆數', options: [15, 128, 10000], control: 'select' } },
+  parameters: {
+    controls: { include: ['total'] },
+    docs: { description: { story: '改成每頁 50 筆，確認頁碼回到第一頁。在 Controls 選 15 筆看單頁結果，或選 10,000 筆試著跳到末頁。' } },
   },
-}
-
-export const FullBar: Story = {
-  name: '調整每頁筆數',
-  parameters: { docs: { description: { story: '把每頁筆數改為 50，搜尋結果會從第一筆重新顯示。' } } },
-  render: () => <Pagination total={85} defaultPage={3} showTotal pageSizeOptions={[10, 20, 50]} />,
+  render: ({ total }) => (
+    <Pagination key={total} total={total} defaultPage={total === 10000 ? 42 : total > 20 ? 3 : 1} showTotal pageSizeOptions={[10, 20, 50]} />
+  ),
 }
 
 // 產品自帶字表:I18nProvider 的 pagination 那一組(lib/i18n/README.md「Fallback chain」;range / pageSizeOption 是帶數字的函式)。
@@ -91,18 +84,9 @@ export const NarrowLadder: Story = {
   },
 }
 
-export const ManyPages: Story = {
-  name: '在 500 頁商品中跳頁',
-  parameters: { docs: { description: { story: '從第 42 頁跳到最後一頁，看看省略號如何移到一側。只有數字和箭頭能翻頁。' } } },
-  render: () => <Pagination total={10000} defaultPage={42} />,
-}
-
-export const States: Story = {
-  name: '最後一頁與單頁結果',
-  render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-loose)]">
-      <Pagination total={128} defaultPage={7} showTotal />
-      <Pagination total={15} showTotal />
-    </div>
-  ),
+// 量測依據 field-text-left-edge-inventory.json, visual-assertions.json
+export const FullBar: Story = {
+  name: '調整每頁筆數',
+  tags: ['test-only'],
+  render: () => <Pagination total={85} defaultPage={3} showTotal pageSizeOptions={[10, 20, 50]} />,
 }
