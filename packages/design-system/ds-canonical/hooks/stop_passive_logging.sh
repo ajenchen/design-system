@@ -1,6 +1,7 @@
 #!/bin/bash
 # stop_passive_logging.sh — Cluster B partial merge(2026-05-10,extended 2026-05-13)
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「Stop hook `rule_infra_best_practice_score`(R5 in `stop_passive_logging.sh`,2026-05-13 folded from retired `stop_meta_self_audit.sh`)每 turn 跑 score → < 80 / regression ≥ 5 log to `score-history.jsonl`」 sha:10b802102ea9
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「Stop hook `rule_infra_best_practice_score`(R5 in `stop_passive_logging.sh`,2026-05-13 folded from retired `stop_meta_self_audit.sh`)每 turn 跑 score → < 80 / regression ≥ 5 log to `score-history.jsonl`」 sha:89ab69a0dde8
+# @implements-reviewed 2026-12-20: M20 這版只改 Sub-rule M33 的 Rule 句:「WARN + next-turn inject(stop_self_audit.sh Mechanism 11;提醒寫在功能狀態、下一回合注入,不需遙測)」改成「寫的當下自查:真 prereq 寫出缺的 deliverable,否則照做」,機器只擋拿額度當砍範圍理由的 Mechanism 11b(0.1.0-beta.168 hook3b,BL-760);本檔宣告實作的 R5 分數那一句沒變,判定不用改
 # Per codex mega review Q-16 + Layer A own scope decision:
 #   Merges 5 stop hooks into 1 mega dispatcher with 5 internal functions:
 #     R1 tsc_sanity(原 lib/stop_tsc_sanity.sh)— 2026-10-07 退役,原因見下方 R1 段

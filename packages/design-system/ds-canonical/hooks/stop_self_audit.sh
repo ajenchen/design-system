@@ -21,6 +21,7 @@
 # @implements-reviewed 2026-12-19: Step 7 傳輸那句前面加了「本機桌面 session 第一步就走」(由 check_session_message_route.sh 寫入前守);被拒後依序試兩條、兩條都不通才轉傳那段字沒變,Mechanism 10 判定不用改
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」 sha:89ab69a0dde8
 # @implements-reviewed 2026-12-20: M20 Sub-rule M33 的 Rule 句改成「寫的當下自查」+ Mechanism 11b(BL-760 hook3b 讓只提醒的 Mechanism 11 退場);本檔宣告實作的「要「發版」前…自我稽核紀錄」那一句沒變,Mechanism 12 判定不變
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「機器只擋拿額度當砍範圍理由的那一種(stop_self_audit.sh Mechanism 11b)」 sha:89ab69a0dde8
 # @implements AGENTS.md#canonical-decision-authority 「Agent 先完成唯一方案與 preflight,只問**一個 exact action**」 sha:36610fbebfe3
 # @implements-reviewed 2026-12-20: 「問句必正面回答」那一句原由 Mechanism 9 實作(只提醒);BL-760 hook3b 依 hooks/README.md 第 5 條退場(重播 237 則徵詢句 159 則會提醒、抽讀幾乎都已正面回答),該節加「寫的當下自查(機器不判)」、「一題只答一次」機械面改成「第 1、2 點的答覆開頭不設結束前檢查」;本檔不再宣告實作這一句
 # @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「答完就結束這一輪,不再重述已答過的內容。」 sha:d30fee61d487

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」 sha:10b802102ea9
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」 sha:89ab69a0dde8
+ * @implements-reviewed 2026-12-20: M20 這版只改 Sub-rule M33 的 Rule 句:「WARN + next-turn inject(stop_self_audit.sh Mechanism 11;提醒寫在功能狀態、下一回合注入,不需遙測)」改成「寫的當下自查:真 prereq 寫出缺的 deliverable,否則照做」,機器只擋拿額度當砍範圍理由的 Mechanism 11b(0.1.0-beta.168 hook3b,BL-760);本檔宣告實作的「要「發版」前…自我稽核紀錄」那一句沒變,判定不用改
  * @gate-contract
  *   保證: AI 向 user 要發版同意之前,手上有一份「機器可讀項目自我稽核」紀錄,而且這份紀錄
  *         (a) 綁的是現在這一份:產品指紋 = 現在 HEAD 的產品指紋(preview-binding),工作樹與 CI 讀回量的是現在的 HEAD

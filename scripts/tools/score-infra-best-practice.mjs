@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「每 turn 跑 score → < 80 / regression ≥ 5 log to `score-history.jsonl`」 sha:10b802102ea9
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「每 turn 跑 score → < 80 / regression ≥ 5 log to `score-history.jsonl`」 sha:89ab69a0dde8
+// @implements-reviewed 2026-12-20: M20 這版只改 Sub-rule M33 的 Rule 句:「WARN + next-turn inject(stop_self_audit.sh Mechanism 11;提醒寫在功能狀態、下一回合注入,不需遙測)」改成「寫的當下自查:真 prereq 寫出缺的 deliverable,否則照做」,機器只擋拿額度當砍範圍理由的 Mechanism 11b(0.1.0-beta.168 hook3b,BL-760);本檔宣告實作的分數門檻那一句沒變,判定不用改
 // Compute provider-neutral governance infra best-practice score (0-100).
 // This command is a pure observer: callers own any runtime history it feeds.
 //

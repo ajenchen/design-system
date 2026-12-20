@@ -1117,9 +1117,9 @@
   },
   {
    "id": "hook:check_datatable_invariants.sh",
-   "trigger": "ai-mechanical",
-   "reason": "T5",
-   "retire": "規則改由會擋的閘(有 CI 那一份)守,或零捕獲且病根已被 data-table-invariants 涵蓋時,交 /knowledge-prune 判退"
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
   },
   {
    "id": "hook:check_ds_anchor_preflight.sh",
@@ -2736,9 +2736,9 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次",
-   "sha": "6840d2b7e54e",
+   "sha": "d30fee61d487",
    "rest": true,
-   "reason": "第 4 點(0.1.0-beta.168):開頭「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」由 stop_self_audit.sh Mechanism 16 守(整行重複 ≥ 3 行或過半才擋;換句話說的重述機器看不到,AI 寫的當下自查),「被要求推播時只呼叫推播。」由 hooks/lib/_stop_block.sh 的處理補充帶到每一則擋下;「推播一律放在回覆最後…推播之後只留一句(不超過一行)」與被擋下之後整則換句話重講,由 Mechanism 17 量長短(BL-602:推播之後沒做事就接超過一行或 40 字、擋下之後 3 行以上且超過 600 字或長到被擋那一則七成就擋;門檻出處 governance/planning/2026-12-16-stop-resend-corpus.md);推播之後做了事再重講、被擋那一則很短時的重講機器看不到,AI 寫的當下自查;其餘(「沒有要更正的,只寫「同上一則。」」、日期標記、機械面那一段)是說明,AI 照做"
+   "reason": "第 4 點(0.1.0-beta.168):開頭「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」由 stop_self_audit.sh Mechanism 16 守(整行重複 ≥ 3 行或過半才擋;換句話說的重述機器看不到,AI 寫的當下自查),「被要求推播時只呼叫推播。」由 hooks/lib/_stop_block.sh 的處理補充帶到每一則擋下;「推播一律放在回覆最後…推播之後只留一句(不超過一行)」與被擋下之後整則換句話重講,由 Mechanism 17 量長短(BL-602:推播之後沒做事就接超過一行或 40 字、擋下之後 3 行以上且超過 600 字或長到被擋那一則七成就擋;門檻出處 governance/planning/2026-12-16-stop-resend-corpus.md);推播之後做了事再重講、被擋那一則很短時的重講機器看不到,AI 寫的當下自查;其餘(「沒有要更正的,只寫「同上一則。」」、日期標記、機械面那一段)是說明,AI 照做;2026-12-20 重判(0.1.0-beta.168 hook3b,BL-760):機械面那一段把 Mechanism 9 改成「第 1、2 點的答覆開頭不設結束前檢查」,仍是說明"
   },
   {
    "ref": "packages/design-system/src/tokens/motion/motion.spec.md#開合動畫",
@@ -4074,7 +4074,11 @@
   {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則:一段話 + 五條","sha":"e486f9a4e260","quote":"撐滿剩下高度的欄位不收尾(底 `loose`,修前 48)【AI 推導,依本條「為什麼」;0.1.0-beta.168 BL-775,起因是產品回報撐滿的名單框底下留 48】:不收尾清單原本漏列這一格,是落地缺口、不是新取捨;user 2026-12-20 的話是問句,逐字:「但其實就是用撐滿高度的表格去推敲吧？」","reason":"只有文字:出處與 user 原話的紀錄(誰在哪天說了什麼、修前長怎樣),沒有可判的條件;引文逐字由 backlog 逐句覆蓋與 M36 規格核對靠人(0.1.0-beta.168 row 包,2026-12-20)"},
   {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則:一段話 + 五條","sha":"e486f9a4e260","quote":"「而且如果實際上是撐滿的邏輯但下方又留48px反而在視覺上會讓人不明白為何要留一塊空白吧」「好奇問一下，所以自定義撐滿的元件也是類似邏輯嗎」「所以其實就是如果知道元件是撐滿的，就會套用規則的意思」;要這一版修好(逐字節錄)「我想要這版修好，…我預期應該是小修即可達到吧？」。","reason":"只有文字:出處與 user 原話的紀錄(誰在哪天說了什麼、修前長怎樣),沒有可判的條件;引文逐字由 backlog 逐句覆蓋與 M36 規格核對靠人(0.1.0-beta.168 row 包,2026-12-20)"},
   {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#判斷 3 題(scope-relative)","sha":"dd8d421d8007","quote":"(包括產品自己用 `grow` / `h-full` 撐高、沒呼叫的)","reason":"只有文字:沒呼叫就不算撐滿,自己用 grow / h-full 撐高的照一般欄位 —— 判定只看有沒有登記(textarea-fill-height F8 量沒登記的那一面),grow / h-full 寫法本身沒有另一格量(0.1.0-beta.168 row 包,2026-12-20)"},
-  {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#判斷 3 題(scope-relative)","sha":"dd8d421d8007","quote":"Field 以外自己撐滿的大區塊不在這一條,照 ③ 判。","reason":"只有文字:範圍說明(Field 以外的大區塊照總原則 ③ 判,layout-body-edges 量),本句沒有另外的條件(0.1.0-beta.168 row 包,2026-12-20)"}
+  {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#判斷 3 題(scope-relative)","sha":"dd8d421d8007","quote":"Field 以外自己撐滿的大區塊不在這一條,照 ③ 判。","reason":"只有文字:範圍說明(Field 以外的大區塊照總原則 ③ 判,layout-body-edges 量),本句沒有另外的條件(0.1.0-beta.168 row 包,2026-12-20)"},
+  {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M20","sha":"89ab69a0dde8","quote":"**Rule**:AI reply 含「下個 session」「context budget」「省工」且前 1 turn user 已說「全部做完」/「繼續」/「沒理由不做」→ 寫的當下自查:真 prereq 寫出缺的 deliverable,否則照做。","reason":"只有文字:AI 寫的當下自查(本句明寫);原本只提醒的 stop_self_audit.sh Mechanism 11 重播 8 則 0 則真推託,依 hooks/README.md 第 5 條退場(0.1.0-beta.168 hook3b,BL-760);拿額度當砍範圍理由的那一種由下一句的 Mechanism 11b 擋"},
+  {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M20","sha":"89ab69a0dde8","quote":"字樣提醒 Mechanism 11 重播 8 則 0 則真推託,2026-12-20 退場(BL-760)。","reason":"沿革說明(退場的量測與日期),本句沒有另外的要求;同句前半「機器只擋…Mechanism 11b」由 stop_self_audit.sh 宣告實作"},
+  {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#問句必正面回答,禁虛構矛盾(原 Sub-rule 3)","sha":"7b22e09a7710","reason":"只有文字:答覆開頭表態與歸因引原話由 AI 寫的當下自查(本節明寫「機器不判」);原本只提醒的 stop_self_audit.sh Mechanism 8 / 9 依 hooks/README.md 第 5 條退場(Mechanism 9 重播 237 則徵詢句 159 則會提醒、Mechanism 8 的 7 則命中 0 則真升格;0.1.0-beta.168 hook3b,BL-760)"},
+  {"ref":"packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md#Dim 2 — Layout primitive 消費(清單 SSOT = `packages/design-system/ds-canonical/references/build-ui-canonicals.md`「Layout primitive 特別子集」)","sha":"cbed98a761ed","reason":"只有文字:本維由 product-ui-audit 稽核時 AI 逐段對表判讀(對應哪個 primitive、為什麼沒用;沒有 primitive 可用記成 pattern 缺口);寫入當下 check_ds_anchor_preflight.sh 的「第一期 WARN 純手刻嫌疑」判不出有沒有現成 primitive,已拿掉(4590 筆寫入 0 筆命中;0.1.0-beta.168 hook3b,BL-760)"}
  ],
  "frozenListDue": {
   "infra/governance/baseline/a11y-baseline.json#fingerprints": {
