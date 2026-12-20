@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「受測值 ≤ 目標 + 解析度就算達標」 sha:7fe7c14def2f
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「受測值 ≤ 目標 + 解析度就算達標」 sha:40203fdfc269
  * @implements-reviewed 2026-12-19: 標竿與目標這版(BL-731)只改表格最後一列「連續手勢 / 有缺圖的合成幀」的現況與根因說明(新句「2026-12-19 根因與兩面實驗」);目標怎麼取、達標判定與沒量到不算達標的句子沒變,本檔判定不用改
  * @implements-reviewed 2026-12-18: 同一天這一段最後的結果換成面板(BL-673)之後那一輪(新字「15 格達標 9 格(同一輪面板前 8 格;2026-12-17 五輪 10 / 8 / 10 / 10 / 8)」,沒到的格由 5 格變 6 格並改寫根因);目標怎麼取、達標判定、停止條件一字未改,本檔判定不用改
  * @implements-reviewed 2026-12-18: 這一段的「地板」那一條後面加了「結構換代時的地板」(參考舊結構、受測單一捲動盒時滑鼠滾輪快捲兩項改以 1.6 倍為上限,BL-709);本檔引的達標判定那一句字沒變,出表與判定不用改
  * @implements-reviewed 2026-12-20: 標竿與目標段只改「沒到的 6 格」第一列(釘選欄上滾輪 / 輸入延遲)的現值、目標出處與根因說明,新字「51.3ms(2026-12-20 重量;2026-12-18 是 55.9ms)」;判定規則(目標取兩者較好、解析度、停止條件)一字未改,本檔判定與判定表不需改(BL-709 ③ 規格核對 M1)
  * @implements-reviewed 2026-12-20: 標竿與目標段在「停止條件」後加「根因查到哪裡算夠」一條,並把 2026-12-18 的結果表換成 r5 這一輪的表(新字「2026-12-20 結果(r5,最後一輪效能輪」);達標判定那一句字沒變,出表與判定不用改
  * @implements-reviewed 2026-12-20: 同日標竿與目標段結果表「滑鼠滾輪快捲 / 輸入延遲」與「連續手勢 / 有缺圖的合成幀」兩列照規格核對必修 1 改字(新字「探針 A 55.1ms(各趟 55.1 / 83.2 / 49.1,3 對 3 分開,也達標)」「已知取捨,預設不收」);達標判定那一句字沒變,出表與判定不用改
+ * @implements-reviewed 2026-12-20: 同日標竿與目標段再次結果表照規格核對 N2 輪替重量改寫(「滑鼠滾輪快捲 / 輸入延遲」判達標、移出,新字「「滑鼠滾輪快捲 / 輸入延遲」照輪替重量判達標、移出」「沒到的 3 列(4 格)」「15 格達標 11 格」);達標判定那一句字沒變,出表與判定不用改
  * DataTable 捲動效能對照表:把快速捲動閘(scripts/gates/browser/data-table-fast-scroll.mjs)同一輪交錯量測的
  * `--json` 與 `--trace` 輸出排成「每份建置 × 五項指標」,並照規格判受測建置每一項有沒有到標竿目標。
  * 規格:packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md「標竿與目標」;
