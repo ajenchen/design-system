@@ -13,6 +13,7 @@ import {
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { Badge } from '@/design-system/components/Badge/badge'
+import { demoPersonPhoto, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 
 const meta: Meta = {
@@ -494,6 +495,31 @@ export const OpenSnapshot: StoryObj = {
         <DropdownMenuSeparator />
         <DropdownMenuItem startIcon={Trash2} shortcut="⌘⌫" className="text-error">
           刪除
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ),
+}
+
+// 只給量測閘用(test-only):大頭像 + 說明的選項上的 `badge` 在第一行行尾(跟 `tag` 同一個位置,不跟著列尾落到兩行字中間;BL-370,
+// row-suffix.spec.md「列後面的東西:三個位置」第 3 題)。情境:切換帳號,每個帳號右上是未讀數;最後一列沒有未讀、只有外部連結箭頭 = 列尾
+export const BadgeOnAvatarRowsOpen: StoryObj = {
+  name: '大頭像選項的 Badge',
+  tags: ['test-only'],
+  render: () => (
+    <DropdownMenu defaultOpen>
+      <DropdownMenuTrigger asChild>
+        <Button variant="tertiary" endIcon={ChevronDown}>切換帳號</Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuItem avatar={{ src: demoPersonPhoto('Ada Chen', 64), alt: 'Ada Chen', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) }} description="ada@orion.design" badge={<Badge count={3} variant="critical" aria-label="3 則未讀" />}>
+          Ada Chen
+        </DropdownMenuItem>
+        <DropdownMenuItem avatar={{ src: demoPersonPhoto('Bob Wang', 64), alt: 'Bob Wang', hoverCard: samplePersonCard({ name: 'Bob Wang', avatarSrc: demoPersonPhoto('Bob Wang', 128) }) }} description="bob@orion.design" badge={<Badge count={12} variant="critical" aria-label="12 則未讀" />}>
+          Bob Wang
+        </DropdownMenuItem>
+        <DropdownMenuItem avatar={{ src: demoPersonPhoto('Carol Lee', 64), alt: 'Carol Lee', hoverCard: samplePersonCard({ name: 'Carol Lee', avatarSrc: demoPersonPhoto('Carol Lee', 128) }) }} description="carol@partner.studio" endIcon={ExternalLink}>
+          Carol Lee
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

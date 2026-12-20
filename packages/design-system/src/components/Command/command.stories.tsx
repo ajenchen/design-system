@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState, useEffect, type ReactNode } from 'react'
+import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { fn } from 'storybook/test'
 import {
   Search,
@@ -16,6 +16,7 @@ import {
   Terminal,
   Hash,
   Link,
+  BellOff,
 } from 'lucide-react'
 import {
   Command,
@@ -30,6 +31,12 @@ import {
 } from './command'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { Tag } from '@/design-system/components/Tag/tag'
+import { Badge } from '@/design-system/components/Badge/badge'
+import { demoPersonPhoto, samplePersonCard, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
+import { ItemInlineAction, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { useCursorMover } from '@/design-system/hooks/use-input-modality'
 
 const meta: Meta = {
   title: 'Design System/Internal/Command/展示',
@@ -150,6 +157,166 @@ export const InlineCommand: Story = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
+   Story 2b:跳到對話 —— 選項的名字後面與第二行行尾(BL-370)
+   ═══════════════════════════════════════════════════════════════════════════ */
+// 位置照 row-suffix.spec.md「列後面的東西:三個位置」「一翻兩瞪眼:這樣東西放哪」:時間每一列都有、要上下比較 → 第一行行尾(`tag`,第 3 題);
+// 未讀數第一行塞不下 → 第二行行尾(`descriptionLineEndContent`,同題);「外部」只有部分人有、補充這個名字 → 名字後面(`labelEndContent`,第 4 題)。
+// 這幾列右邊沒有操作 → 沒有列尾;選了就開那段對話。資料同「列後面的三個位置」的聊天列表(item-anatomy.stories.tsx CONVERSATIONS),這裡是可以打字找、方向鍵選的版本。
+const RECENT_CONVERSATIONS: { name: DemoPersonName; preview: string; time: string; unread: number; external?: boolean }[] = [
+  { name: 'Ada Chen', preview: '首頁主視覺我改了第三版,你有空幫我看一下配色', time: '10:42', unread: 3 },
+  { name: 'Carol Lee', preview: '合約已經回簽,掃描檔放在共用資料夾', time: '09:15', unread: 12, external: true },
+  { name: 'Bob Wang', preview: 'API 文件更新好了', time: '昨天', unread: 0 },
+  { name: 'Dave Lin', preview: '回歸測試全數通過,可以排上線時間了', time: '週一', unread: 0 },
+  { name: 'Fiona Lee', preview: '下週二的客戶簡報我先排了大綱', time: '11/28', unread: 1, external: true },
+]
+
+export const ConversationSwitcher: Story = {
+  name: '跳到對話',
+  parameters: { docs: { description: { story: 'Slack「跳到…」:打名字或對話內容找到那段對話,選了就開。時間放第一行最右邊、未讀數放第二行最右邊,「外部」標籤緊接在名字後面;選項的朗讀順序 = 名字、外部、時間、內容、未讀數。' } } },
+  render: () => (
+    <InlineFrame>
+      <Command label="跳到對話">
+        <CommandInput placeholder="搜尋對話…" />
+        <CommandEmpty>沒有符合的對話</CommandEmpty>
+        <CommandList>
+          <CommandGroup heading="最近的對話">
+            {RECENT_CONVERSATIONS.map((c) => (
+              <CommandItem
+                key={c.name}
+                value={`${c.name} ${c.preview}`}
+                // 人員頭像滑過出名片(avatar.spec.md「Avatar HoverCard 原則」適用範圍含 chat 頭像)
+                avatar={{ src: demoPersonPhoto(c.name, 64), alt: c.name, hoverCard: samplePersonCard({ name: c.name, avatarSrc: demoPersonPhoto(c.name, 128) }) }}
+                description={c.preview}
+                labelEndContent={c.external ? <Tag size="sm">外部</Tag> : undefined}
+                // 行尾的純文字用弱化色、字級同那一行(row-suffix.spec.md「怎麼寫」);有沒有第二行行尾的列都寫同一個樣子
+                tag={<span className="text-fg-muted">{c.time}</span>}
+                descriptionLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
+                onSelect={() => openPage(`與 ${c.name} 的對話`)}
+              >
+                {c.name}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        </CommandList>
+      </Command>
+    </InlineFrame>
+  ),
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Story 2c:對話列滑過才出現的封存鈕 —— 行尾讓位給列尾(成組切換,BL-370)
+   ═══════════════════════════════════════════════════════════════════════════ */
+// 位置照 row-suffix.spec.md「一條限制:行尾和列尾不以不同的基準同時出現」倒數第二列:大頭像 + 預覽兩行的列,時間 / 未讀數在行尾(對自己那一行),
+// 封存鈕在列尾(跟頭像那條線、在兩行中間)—— 兩者不同高,不同時出現:滑過那一列、或鍵盤 → 走進那一列時封存鈕出現、行尾藏起。
+// 寫法 = endContent 只放一顆 `<ItemSuffix hoverReveal>`,其餘位置照「跳到對話」;切換由 MenuItem / ItemContent 自己做,這裡不另寫。
+// 每一列滑過出現的都是同一顆「封存」(同檔「滑過才出現的列尾後綴」:同一區塊每一列滑過出現的操作要一樣)。
+// 列的 hover 群組 `group/menu-item` 掛在 CommandItem(同 AgentPanel 對話紀錄列);點封存鈕那一下不選列(同 AgentPanel 的 pressLandedOnInner)。
+// 選單的聚焦是虛擬游標(反白 = `data-selected`,不是 :focus-visible)→ 方向鍵反白這一列時封存鈕也出現:宿主只掛 `<條件>:hover-reveal-expanded`、
+// 只在鍵盤移動游標時掛(滑鼠滑過已由 hover 出現;row-suffix.spec.md「滑過才出現的列尾後綴」實作段;先例 AgentPanel 對話紀錄列 cursorByKeyboard)。
+function ConversationRowWithArchive({ conversation: c, onArchive }: { conversation: (typeof RECENT_CONVERSATIONS)[number]; onArchive: () => void }) {
+  const pressedActionRef = useRef(false)
+  const cursorByKeyboard = useCursorMover() === 'keyboard'
+  return (
+    <CommandItem
+      value={`${c.name} ${c.preview}`}
+      className="group/menu-item"
+      onClickCapture={(e) => { pressedActionRef.current = pressLandedOnInner(e, '[data-hover-reveal]') }}
+      onSelect={() => { if (pressedActionRef.current) pressedActionRef.current = false; else openPage(`與 ${c.name} 的對話`) }}
+      avatar={{ src: demoPersonPhoto(c.name, 64), alt: c.name, hoverCard: samplePersonCard({ name: c.name, avatarSrc: demoPersonPhoto(c.name, 128) }) }}
+      description={c.preview}
+      labelEndContent={c.external ? <Tag size="sm">外部</Tag> : undefined}
+      tag={<span className="text-fg-muted">{c.time}</span>}
+      descriptionLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
+      endContent={
+        <ItemSuffix hoverReveal hoverGroup="menu-item" className={cursorByKeyboard ? 'group-data-[selected=true]/menu-item:hover-reveal-expanded' : undefined}>
+          <ItemInlineAction action={{ icon: Archive, label: `封存與 ${c.name} 的對話`, onClick: onArchive }} />
+        </ItemSuffix>
+      }
+    >
+      {c.name}
+    </CommandItem>
+  )
+}
+
+function ConversationRowActionsDemo() {
+  const [shown, setShown] = useState(RECENT_CONVERSATIONS)
+  const archive = (name: DemoPersonName) => () => {
+    setShown((list) => list.filter((c) => c.name !== name))
+    toast({ variant: 'success', title: `已封存與 ${name} 的對話`, action: { label: '復原', onClick: () => setShown((list) => RECENT_CONVERSATIONS.filter((x) => x.name === name || list.includes(x))) } })
+  }
+  return (
+    <>
+      <InlineFrame>
+        <Command label="最近的對話">
+          <CommandInput placeholder="搜尋對話…" />
+          <CommandEmpty>沒有符合的對話</CommandEmpty>
+          <CommandList>
+            <CommandGroup heading="最近的對話">
+              {shown.map((c) => <ConversationRowWithArchive key={c.name} conversation={c} onArchive={archive(c.name)} />)}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </InlineFrame>
+      <Toaster />
+    </>
+  )
+}
+
+export const ConversationRowActions: Story = {
+  name: '對話列的封存鈕',
+  parameters: { docs: { description: { story: '收件匣裡的對話清單:時間在第一行最右邊、未讀數在第二行最右邊。滑過一列、或用方向鍵反白一列,封存鈕出現在頭像那條線,時間與未讀數同時藏起;移開就換回來。反白後按 → 走進那一列:先到頭像的名片、再按一下到封存鈕。藏起來的時間與未讀數讀屏照樣念得到。按封存把那段對話移出清單,Toast 可以復原。' } } },
+  render: () => <ConversationRowActionsDemo />,
+}
+
+// 只給量測閘用(test-only):小圖示的選項有 `tag`(未讀數,第一行行尾)、列尾又是一顆滑過才出現的鈕 —— 列尾在第一行、和行尾並存,不藏行尾;
+// 鈕收起時不佔位(row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」;MenuItem 把 `tag` 排進內容欄行尾、那顆鈕直接當列尾,BL-370 B-7)。
+// 情境:Slack 的頻道切換,每個頻道右邊是未讀數,滑過出現「靜音」
+const UNREAD_CHANNELS = [
+  { name: 'design-system', unread: 4 },
+  { name: 'release-train', unread: 12 },
+  { name: 'frontend', unread: 1 },
+]
+function ChannelRowWithMute({ channel: c }: { channel: (typeof UNREAD_CHANNELS)[number] }) {
+  const cursorByKeyboard = useCursorMover() === 'keyboard'
+  return (
+    <CommandItem
+      value={c.name}
+      className="group/menu-item"
+      startIcon={Hash}
+      onSelect={() => openPage(`#${c.name}`)}
+      tag={<Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} />}
+      endContent={
+        <ItemSuffix hoverReveal hoverGroup="menu-item" className={cursorByKeyboard ? 'group-data-[selected=true]/menu-item:hover-reveal-expanded' : undefined}>
+          <ItemInlineAction action={{ icon: BellOff, label: `靜音 #${c.name}`, onClick: () => toast({ title: `已靜音 #${c.name}` }) }} />
+        </ItemSuffix>
+      }
+    >
+      {c.name}
+    </CommandItem>
+  )
+}
+export const ChannelRowActionsProbe: Story = {
+  name: '小圖示頻道列的靜音鈕',
+  tags: ['test-only'],
+  render: () => (
+    <>
+      <InlineFrame>
+        <Command label="有未讀的頻道">
+          <CommandInput placeholder="搜尋頻道…" />
+          <CommandEmpty>沒有符合的頻道</CommandEmpty>
+          <CommandList>
+            <CommandGroup heading="有未讀的頻道">
+              {UNREAD_CHANNELS.map((c) => <ChannelRowWithMute key={c.name} channel={c} />)}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </InlineFrame>
+      <Toaster />
+    </>
+  ),
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
    Story 3:純動作指令(選中立即執行,不保留 form value)
    ═══════════════════════════════════════════════════════════════════════════ */
 // 每一項選了都有看得到的結果:做完的事跳 Toast、要換頁的記到 Actions 面板;不在畫面上另寫「已執行」字樣
@@ -231,6 +398,40 @@ export const LoadingFirstOpen: Story = {
       </Command>
     </InlineFrame>
   ),
+}
+
+// test-only:滑鼠移到停用項上 → 清掉反白(scripts/gates/browser/virtual-cursor-modality-invariant.mjs (I);BL-134,command.spec.md「邊界案例」Disabled item)——
+// 一般停用(「移交擁有權」,沒有原因、指標穿透)與有原因的停用(「封存專案」,收得到指標)各一項;下方的「最近執行」記錄 Enter / 點擊選到了哪一項,
+// 閘據此驗「反白被清掉之後按 Enter 不選任何一項」。
+function DisabledUnderPointerDemo() {
+  const [lastRun, setLastRun] = useState('—')
+  const run = (label: string) => () => setLastRun(label)
+  return (
+    <>
+    <InlineFrame>
+      <Command label="專案動作">
+        <CommandInput placeholder="搜尋動作…" />
+        <CommandList>
+          <CommandGroup>
+            <CommandItem value="rename" startIcon={FileText} onSelect={run('重新命名')}>重新命名</CommandItem>
+            <CommandItem value="copy-link" startIcon={Link} onSelect={run('複製專案連結')}>複製專案連結</CommandItem>
+            <CommandItem value="transfer" startIcon={User} disabled onSelect={run('移交擁有權')}>移交擁有權</CommandItem>
+            <CommandItem value="star" startIcon={Star} onSelect={run('加到我的最愛')}>加到我的最愛</CommandItem>
+            <CommandItem value="archive" startIcon={Archive} disabled disabledReason="只有專案擁有者可以封存" onSelect={run('封存專案')}>封存專案</CommandItem>
+            <CommandItem value="settings" startIcon={Settings} onSelect={run('專案設定')}>專案設定</CommandItem>
+          </CommandGroup>
+        </CommandList>
+      </Command>
+    </InlineFrame>
+    <p className="text-caption text-fg-muted" data-vc-log>最近執行:{lastRun}</p>
+    </>
+  )
+}
+
+export const DisabledUnderPointer: Story = {
+  name: '滑到停用項',
+  tags: ['test-only'],
+  render: () => <DisabledUnderPointerDemo />,
 }
 
 // test-only:停用原因與產品自己的說明並存(scripts/gates/browser/disabled-reason-invariant.mjs CMD-A;BL-096 規格核對 N3)——

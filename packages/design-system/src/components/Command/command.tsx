@@ -19,6 +19,7 @@ import { CircularProgress } from "@/design-system/components/CircularProgress/ci
 import { RowAvatarScope, RowSizeProvider, useRowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { dispatchRelayedKey, markPointerGrab, useCursorMover } from "@/design-system/hooks/use-input-modality"
 import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
+import { cursorStaysReleased, startUpFromLastOption, useCursorReleaseOnDisabledPointer } from "./command-pointer-release"
 import { isOwnPointerTarget, keepFocusOnPointerPress } from "@/design-system/lib/pointer-press"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
@@ -250,13 +251,14 @@ function restoreLostCursor(root: HTMLElement): boolean {
  * cmdk 每次重繪都會把自己那份(可能是空的)aria-activedescendant 寫回去,所以用 MutationObserver 收,不靠某一次 render。
  * 同一個 observer 管三件事:
  *   (1) 列上可聚焦東西不在 Tab 路上(B9,syncCommandRowTabStops)
- *   (2) 游標弄丟時放回第一項(restoreLostCursor)
+ *   (2) 游標弄丟時放回第一項(restoreLostCursor;指標移到停用項清掉的反白在下一次鍵盤輸入前不補,BL-134 ./command-pointer-release.ts)
  *   (3) 反白列 id → 寫上本 Command 的搜尋框與清單,並連同清單 id 回報給觸發欄位內握著焦點的輸入框
  *       (onActiveOptionChange;卸載時回報 undefined)
  */
 function useCommandRootObserver(
   rootRef: React.RefObject<HTMLDivElement | null>,
   onActiveOptionChange: ((active: CommandActiveOption | undefined) => void) | undefined,
+  releasedAtRef: React.MutableRefObject<object | null>, // 指標清掉反白的那一刻(BL-134);null = 沒在清掉的狀態
 ) {
   const onActiveOptionChangeRef = React.useRef(onActiveOptionChange)
   onActiveOptionChangeRef.current = onActiveOptionChange
@@ -265,8 +267,10 @@ function useCommandRootObserver(
     if (!root) return
     let reported: CommandActiveOption | undefined
     const syncActiveOption = (repair: boolean) => {
-      if (repair && restoreLostCursor(root)) return // cmdk 搬好游標後 data-selected 會變,observer 會再進來一次
-      const id = getActiveOption(root)?.id || undefined
+      const active = getActiveOption(root)
+      if (active) releasedAtRef.current = null // 指標移回可選列 / 鍵盤搬了游標:清掉的狀態結束
+      if (repair && !cursorStaysReleased(releasedAtRef.current) && restoreLostCursor(root)) return
+      const id = active?.id || undefined
       root.querySelectorAll('[cmdk-input], [cmdk-list]').forEach((host) => applyActiveDescendant(host, id))
       const listboxId = root.querySelector('[cmdk-list]')?.id || undefined
       if (reported && reported.id === id && reported.listboxId === listboxId) return
@@ -288,7 +292,7 @@ function useCommandRootObserver(
       observer.disconnect()
       if (reported !== undefined) onActiveOptionChangeRef.current?.(undefined)
     }
-  }, [rootRef])
+  }, [rootRef, releasedAtRef]) // releasedAtRef = 上層的 useRef,同一個物件,不會讓 effect 多跑(列進來只為 react-hooks/exhaustive-deps)
 }
 
 const Command = React.forwardRef<
@@ -312,7 +316,7 @@ const Command = React.forwardRef<
      */
     gutter?: 'field' | 'surface'
   }
->(({ className, size, gutter, style, children, onKeyDown, onMouseDown, onActiveOptionChange, ...props }, ref) => {
+>(({ className, size, gutter, style, children, onKeyDown, onMouseDown, onPointerMoveCapture, onActiveOptionChange, value, onValueChange, ...props }, ref) => {
   // 列上可聚焦東西的鍵盤路(B9,見上方 routeCommandRowKeys 段):根節點要拿來掛 observer
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const setRootRef = React.useCallback(
@@ -323,8 +327,9 @@ const Command = React.forwardRef<
     },
     [ref],
   )
+  const release = useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChange, onPointerMoveCapture, hasActiveOption: (root) => getActiveOption(root) !== null })
   // 列上可聚焦東西的 Tab 停靠(B9)+ 游標弄丟時放回第一項 + 反白列 id(見 useCommandRootObserver)
-  useCommandRootObserver(rootRef, onActiveOptionChange)
+  useCommandRootObserver(rootRef, onActiveOptionChange, release.releasedAtRef)
   const inherited = useRowSize('md')
   // 0 筆結果的讀屏播報住在根(2026-09-09 user 有條件核准這一項:要確保是 SSOT、且不違背世界級的設計):
   // live region 必須一直掛著才會播(新掛上、已帶文字的 live region 讀屏器多半不念;react-select A11yText / Downshift(來源:https://github.com/JedWatson/react-select/blob/4b6948078684bee394e09dd8e7cdc2d7f89e0fad/packages/react-select/src/components/LiveRegion.tsx#L213-L220 https://github.com/downshift-js/downshift/blob/1bb8b75e506fe807a5c5201a103d1bd128e5a5e2/src/utils/setA11yStatus.ts#L10-L32)
@@ -346,8 +351,12 @@ const Command = React.forwardRef<
           onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
             onKeyDown?.(event)
             routeCommandRowKeys(event)
+            startUpFromLastOption(event, props.vimBindings !== false, getActiveOption(event.currentTarget) !== null) // 沒有反白時 ↑ 從最後一項開始(BL-134)
             letNavigationReachExplainedDisabled(event) // 有原因的停用選項方向鍵停得到(command-disabled-reason.tsx,BL-003)
           }}
+          onPointerMoveCapture={release.onPointerMoveCapture}
+          value={release.value}
+          onValueChange={onValueChange}
           // @focus-suppress A — 程式游標:SelectMenu 非搜尋模式把 DOM 焦點放在 cmdk 殼上
           // (select-menu.tsx handleNonSearchableAutoFocus),cmdk 之後再把焦點搬到 [cmdk-list];
           // 承擔者:CommandItem 的 data-[selected=true]:focus-ring-inset(下方 CommandItem 的 cursorByKeyboard 分支;原寫行號 331 已過期)畫在游標項上。
@@ -636,7 +645,7 @@ const CommandSeparator = React.forwardRef<
 CommandSeparator.displayName = CommandPrimitive.Separator.displayName
 
 type CommandItemMenuProps = Pick<MenuItemProps,
-  'size' | 'startIcon' | 'startIconClassName' | 'avatar' | 'startContent' | 'description' | 'readingMode' | 'tag' | 'endContent' | 'selected' | 'checkbox' | 'checkboxColor' | 'checked'>
+  'size' | 'startIcon' | 'startIconClassName' | 'avatar' | 'startContent' | 'description' | 'readingMode' | 'labelEndContent' | 'tag' | 'descriptionLineEndContent' | 'endContent' | 'selected' | 'checkbox' | 'checkboxColor' | 'checked'>
 export type CommandItemProps = React.ComponentPropsWithoutRef<typeof CommandPrimitive.Item> & CommandItemMenuProps & {
   /** 尾端快捷鍵提示(`⌘K`);跟 DropdownMenuItem 的 `shortcut` 同名同樣式(text-caption + tracking-shortcut + fg-muted)。 */
   shortcut?: React.ReactNode
@@ -654,7 +663,7 @@ export type CommandItemProps = React.ComponentPropsWithoutRef<typeof CommandPrim
 const CommandItem = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Item>,
   CommandItemProps
->(({ className, children, size: sizeProp, startIcon, startIconClassName, avatar, startContent, description, readingMode, tag, endContent, shortcut, selected, checkbox, checkboxColor, checked, disabled, disabledReason, ...props }, ref) => {
+>(({ className, children, size: sizeProp, startIcon, startIconClassName, avatar, startContent, description, readingMode, labelEndContent, tag, descriptionLineEndContent, endContent, shortcut, selected, checkbox, checkboxColor, checked, disabled, disabledReason, ...props }, ref) => {
   const inherited = useRowSize('md')
   const size = sizeProp ?? inherited
   const cursorByKeyboard = useCursorMover() === 'keyboard'
@@ -723,7 +732,7 @@ const CommandItem = React.forwardRef<
           startContent={startContent}
           description={description}
           readingMode={readingMode}
-          tag={tag}
+          labelEndContent={labelEndContent} tag={tag} descriptionLineEndContent={descriptionLineEndContent}
           endContent={end}
           selected={selected}
           checkbox={checkbox}

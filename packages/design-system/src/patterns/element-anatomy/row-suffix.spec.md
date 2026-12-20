@@ -51,7 +51,7 @@
 | 大前綴 + 有說明,右邊有要上下比較的東西 | 列尾會落在兩行之間,和行尾不同高 → 只用行尾:操作排在第一行行尾的最右邊(例:通知列「10:42 ⋯」) | 1、3 |
 | 大前綴或大列尾 + 有說明,右邊只有操作 | 只用列尾,對兩行字中間(例:成員名單的 ×、通知設定列的頻率下拉) | 2 |
 | 大列尾 + 有說明,右邊還有要上下比較的東西 | 比 24 高的控件放不進行尾(行尾限 24px)→ 這一列不放行尾,要比較的值就寫在控件上(下拉顯示目前的值)【AI 推導:由上面兩列與 `item-anatomy.spec.md`「名字後面與行尾限 24px 高」推出】 | 2 |
-| 大前綴或大列尾 + 有說明,操作滑過 / 聚焦才出現、出現時行尾藏起 | 兩者沒有同時看得到 → 操作放列尾(這種成組切換尚未提供,見「怎麼寫」) | 2 |
+| 大前綴或大列尾 + 有說明,操作滑過 / 聚焦才出現、出現時行尾藏起 | 兩者沒有同時看得到 → 操作放列尾,它出現時行尾藏起(成組切換,寫法見「怎麼寫」) | 2 |
 | 第一行行尾 + 第二行行尾 | 各跟各的行,可以並存(例:聊天列表右上時間、右下未讀數) | 3 |
 
 ### 一翻兩瞪眼:這樣東西放哪
@@ -59,7 +59,7 @@
 | 從上往下問,第一個「是」就是答案 | 是 → 放 | 例 |
 |---|---|---|
 | 1. 它是對整列做事的操作或控制,而且這一列的列尾會和行尾不同高嗎?(= 大前綴 + 有說明的列,右邊又同時看得到第 3 題的東西;操作本身比 24 高 → 上表「大列尾 + 有說明」那一列) | **第一行行尾**,排在最右邊;這一列不放列尾。鈕 ≤ 24px,不撐高那一行 | 通知列時間右邊的「⋯」;大頭像 + 說明的選單項,標籤右邊的箭頭 |
-| 2. 它是對整列做事的操作或控制嗎?(緊貼操作、或滑過會換成操作的狀態,算同一組) | **列尾** | ×、⋯、開關、勾選、下拉、前往箭頭、快捷鍵;FileItem 的百分比與 ✓ / ✗ |
+| 2. 它是對整列做事的操作或控制嗎?(緊貼操作、或滑過會換成操作的狀態,算同一組 —— 「換成操作的狀態」= 狀態本身就是這個操作的前一態,滑過換成它自己的下一步,如 FileItem 的 ✓ → 下載、✗ → 重試;時間、未讀數滑過被整列的操作取代不算,它們是第 3 題、照「一條限制」倒數第二列成組切換【AI 推導,2026-12-20 BL-370,出處四條:本表第 3 題那一列的例子欄點名「時間、狀態、未讀數」,答案第一行行尾 / 第二行行尾;本檔「一條限制」表倒數第二列專講操作出現時行尾藏起、操作放列尾;`governance/backlog/items.json` BL-370 suggestion「「滑過 / 聚焦時行尾藏起、列尾出現」做成一組開關」、title「滑過時用列尾取代行尾」;FileItem 的互換是「狀態 icon 自動換成「相應的操作」」(`../../components/FileItem/file-item.spec.md`「Status ↔ Action hover-swap」)】) | **列尾** | ×、⋯、開關、勾選、下拉、前往箭頭、快捷鍵;FileItem 的百分比與 ✓ / ✗ |
 | 3. 使用者會上下比較它、每一列都到同一個位置找它嗎? | **第一行行尾**;第一行行尾塞不下 → **第二行行尾** | 時間、狀態、未讀數、金額、目前的值;每一列都有的標籤、釘選圖示 |
 | 4. 它是補充這個名字、只有部分列才有嗎? | **名字後面**;名字設成可換行的列 → **第一行行尾** | 「外部」「你」「新」、已驗證、靜音;只有部分列才有的標籤、釘選圖示、狀態文字 |
 
@@ -84,23 +84,31 @@
 
 | 位置 | 以零件組的列 | `MenuItem`(DropdownMenu / Command / SelectMenu 的選項都經它) |
 |---|---|---|
-| 名字後面 | `<ItemContent labelEndContent>` | 尚未提供 |
-| 第一行行尾 | `<ItemContent labelLineEndContent>` | `tag` |
-| 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | 尚未提供 |
-| 列尾 | `<ItemSuffix>` | `endContent`、`switchIndicator`(DropdownMenu 的 `badge` / `endIcon` / `shortcut` 都組進 `endContent`) |
+| 名字後面 | `<ItemContent labelEndContent>` | `labelEndContent`(同名轉給 ItemContent;0.1.0-beta.168) |
+| 第一行行尾 | `<ItemContent labelLineEndContent>` | `tag`(DropdownMenu 的 `badge` 也在這裡、`tag` 右邊) |
+| 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | `descriptionLineEndContent`(同名轉給 ItemContent,要有 `description`;0.1.0-beta.168) |
+| 列尾 | `<ItemSuffix>` | `endContent`、`switchIndicator`(DropdownMenu 的 `endIcon` / `shortcut` 組進 `endContent`) |
+| 成組切換(列尾滑過才出現、出現時行尾藏起) | 列尾放一顆 `<ItemSuffix hoverReveal>`,行尾照上面寫;不另傳參數 | `endContent` 只放一顆 `<ItemSuffix hoverReveal>`(0.1.0-beta.168) |
 
-- **MenuItem**:`tag` 是第 3 題的東西(第一行行尾),`endContent` / `switchIndicator` 是整列的操作或控制(第 2 題 → 列尾)。小前綴或沒有說明的列,列尾就在第一行,所以「值 + 箭頭」一起放 `endContent` 與分開放畫面相同。大頭像 + 說明的列:沒有 `tag` → `endContent` 是列尾,跟頭像同一條線;有 `tag` → `endContent` 排在第一行行尾、`tag` 的右邊(第 1 題)。`endContent` 裡有比 24 高的東西 + 說明(不論前綴):沒有 `tag` → 列尾對兩行字中間;有 `tag` → 同上排在第一行行尾(行尾限 24,這是誤用,見「一條限制」)。
+- **MenuItem**:`tag` 是第 3 題的東西(第一行行尾),`endContent` / `switchIndicator` 是整列的操作或控制(第 2 題 → 列尾)。小前綴或沒有說明的列,列尾就在第一行,所以「值 + 箭頭」一起放 `endContent` 與分開放畫面相同。大頭像 + 說明的列:沒有 `tag` → `endContent` 是列尾,跟頭像同一條線;有 `tag` → `endContent` 排在第一行行尾、`tag` 的右邊(第 1 題)。`endContent` 裡有比 24 高的東西 + 說明(不論前綴):沒有 `tag` → 列尾對兩行字中間;有 `tag` → 同上排在第一行行尾(行尾限 24,這是誤用,見「一條限制」)。**有第二行行尾(`descriptionLineEndContent`)的列**:右邊一定看得到第 3 題的東西 → 大頭像 + 說明的列 `endContent` / 開關排在第一行行尾的最右邊、不放列尾(不論有沒有 `tag`,第 1 題);小前綴的列列尾照舊在第一行,和兩個行尾並存。這種列的第一行行尾(`tag` 與排在它右邊的操作)跟第二行行尾一起由 `ItemContent` 排,右緣對成一直線、與字的最小距離照下一條;沒有第二行行尾的列,`tag` 照舊住 MenuItem 自己的後綴容器(畫面相同)。例外:`endContent` 只裝一顆滑過才出現的 `<ItemSuffix hoverReveal>` 的大頭像 + 說明列,走下面「成組切換」。
 - 行尾是這一列最右端的東西(後面沒有列尾)時,`ItemContent` 傳 `rowPaddingEnd`(同 `ItemSuffix`):它與字的最小距離 = 列的右內距(「列的右端後綴與內容的最小距離」)。
 - 名字設成可換行(`labelTruncate={false}`)的列不放名字後面(它會排在名字那一塊的右邊,不是最後一個字後面),改放行尾。
 - 行尾的純文字預設弱化色(`text-fg-muted`),字級同那一行。照第 1 題排在第一行行尾的操作,寫在 `labelLineEndContent` 裡、放最後一個(例:`<><span>10:42</span><Button size="xs" iconOnly … /></>`)。
 - 既有先例不變:區段標題的展開箭頭(名字後面)、分組標題的計數(行尾)—— 見 `item-anatomy.spec.md`「Row primitives 必須共用的規格」。
-- **尚未提供**(要用先回本節補規則再動元件;不要在產品端手排):MenuItem 的名字後面與第二行行尾;「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換;DropdownMenu 的 `badge` 單獨放第一行行尾(現在組進 `endContent`:小前綴的列畫面相同,大頭像 + 說明的列它跟著 `endContent` 走)。
+- **成組切換**(0.1.0-beta.168,BL-370):大前綴 + 說明的列,列尾只放一顆滑過才出現的 `<ItemSuffix hoverReveal>` 時,它出現(滑過 / 鍵盤走到)那一刻同一列的行尾(兩行都是)藏起、不佔位,列高不變;它收起時行尾回來。列尾裡有 > 24px 的東西 + 說明的列(列尾也跟前綴那條線、不在第一行)一樣;出現的條件不另寫,跟著列尾有沒有出現走(裡面選單開著、宿主另加的出現條件也算)。不另傳參數,放進哪個位置就定了。藏起 = 寬 0 + 透明,讀屏照樣念得到。所以這種列的行尾只放狀態(時間、未讀數),操作都放列尾。小前綴或沒有說明的列,列尾在第一行、和行尾並存(「一條限制」第一列),不藏。MenuItem:有 `tag` 或第二行行尾、`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 時(不論前綴),`tag` 進內容欄的行尾、那一顆直接當列尾(第 2 題),不排進第一行行尾 —— 第 1 題只管同時看得到的操作;也不包後綴容器 —— 包著的話它收起時容器的補距與 gap 仍佔位(下一節「沒出現時不佔位」;BL-370 規格核對 B-7)。大前綴 + 說明的列它出現時行尾藏起,小前綴的列並存。實作:`ItemSuffix` 量自己的寬、出現時在自己身上標 `data-row-end-shown`,行尾的藏起只住 `../../styles/base.css` `line-end-swap`。範例:`Patterns/Item Anatomy`「滑過才出現的操作:行尾讓位給列尾」、`Command`「對話列的封存鈕」。
+  - **行尾怎麼藏**:寬 0 + 透明 + 裁掉,不佔位,名字 / 說明用滿那一行;列高不變。【AI 推導,2026-12-20:三家藏起的那一格都不留位置 —— Fluent Northstar 藏起的 header media 套 `screenReaderContainerStyles`(1px、`position: 'absolute'`)、content media `display: 'none'`([來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/themes/teams/components/List/listItemStyles.ts#L21-L29);[樣式來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/utils/accessibility/Styles/accessibilityStyles.ts#L3-L13));Fluent 2 Tree 動作出現時不畫 `aside` 那一格(`useTreeItemLayout` 只在 `isActionsVisible` 為 false 時給 `aside` slot,[來源](https://github.com/microsoft/fluentui/blob/f16a9bb9a30ef8c648e4c38056d0fcf810078b92/packages/react-components/react-tree/library/src/components/TreeItemLayout/useTreeItemLayout.tsx));Atlassian 側欄列滑過 / 焦點時 `elemAfter` 改 `display: none`,原註解「remove elemAfter to make more space for actionsOnHover」([來源](https://bitbucket.org/atlassian/atlassian-frontend-mirror/src/baca770d717216f68e5636da40c1113b09319cf0/navigation/side-nav-items/src/ui/menu-item/menu-item.tsx));下一節「沒出現時不佔位」寫的是動作鈕,行尾這一條另有上面的依據,不是外推】
+  - **藏哪幾個**:同一列的行尾全藏(第一行、第二行)。DropdownMenuItem 沒有放滑過才出現列尾的位置(它的列尾只組 `endIcon` 與 `shortcut`),不會發生成組切換,它的 `badge` 照常顯示。【AI 推導:只藏一個,留下的那一個對自己那一行、列尾對兩行中間,又是本節開頭「兩者都在右邊,一個對某一行、一個對前綴;高低不同,畫面就亂」;Northstar 兩個都藏(同上)】
+  - **讀屏**:藏起的行尾照樣念得到(不用 `display: none` / `visibility: hidden`)。【AI 推導:DS 既有 `../../components/FileItem/file-item.spec.md`「hover-swap 不改變 SR 語意」;鍵盤反白這一列就會藏起,拿掉的話讀屏走到這一列時正好念不到時間與未讀數;外部各家不一(Northstar 時間照念、`screenReaderContainerStyles` 註解「Visually hides elements which remain visible for screen reader」;它的 content media、Fluent 2、Atlassian 拿掉),DS 既有立場優先(`../../../ds-canonical/rules/meta-patterns.md` M23)】
+  - **選單裡的「聚焦」**:選單的聚焦是虛擬游標(cmdk `data-selected`、Radix `data-highlighted`),不是 `:focus-visible` → 宿主照下一節「實作」掛 `group-data-[selected=true]/menu-item:hover-reveal-expanded`,只在鍵盤移動游標時掛(先例 `../../components/AgentPanel/agent-panel.tsx` 對話紀錄列的 `cursorByKeyboard`;範例 `Command`「對話列的封存鈕」)。
+  - **裡面的選單開著**:列尾照下一節的出現條件(選單開著)出現,行尾跟著藏;藏起看的是列尾真的出現了沒,不另寫條件。【一手:Atlassian「If there is a nested open popup, and both `actionsOnHover` and `elemAfter` exist, we want to hide the `elemAfter`.」(同上來源)】
+  - **適用哪些列**:「一條限制」倒數第二列那種(大前綴或大列尾 + 有說明);小前綴或沒有說明的列照同表第一列並存、不藏(上面)。
+- 0.1.0-beta.168(BL-370)起提供:MenuItem 的名字後面(`labelEndContent`)與第二行行尾(`descriptionLineEndContent`),DropdownMenu / Command 的選項同名轉給它;DropdownMenu 的 `badge` 改放第一行行尾、`tag` 的右邊(之前組進 `endContent`:小前綴的列畫面相同,大頭像 + 說明的列它跟著列尾落到兩行字中間);「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換(上一條)。讀屏念選項的順序照畫面由左而右、由上而下:名字、名字後面、第一行行尾、說明、第二行行尾(有第二行行尾的列;沒有的列第一行行尾住後綴容器,念在說明後面)。
 
 ### 世界級對照
 
 - **每一行各自的行尾**:Fluent 2 iOS TableViewCell 的 title / subtitle / footer 各有一個 trailing accessory([來源](https://github.com/microsoft/fluentui-apple/blob/010867421d5a909e56bb12c233e11df54d31374d/Sources/FluentUI_iOS/Components/TableView/TableViewCell.swift#L114-L122));Fluent Northstar ListItem(Teams 那一代)的 `headerMedia` / `contentMedia` 加列尾 `endMedia`([來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/components/List/ListItem.tsx#L42-L51));SAP UI5 ObjectListItem 每一行右邊一個狀態([來源](https://github.com/SAP/openui5/blob/c586680fda4fa2c4b0bdc055a00ea39ff51e30c2/src/sap.m/src/sap/m/ObjectListItem.js#L182-L195));Signal Desktop 對話清單第一行名字 + 時間、第二行預覽 + 未讀數([來源](https://github.com/signalapp/Signal-Desktop/blob/c1bd1e308ca5339577d55b7380f183ab3040bdcc/ts/components/conversationList/BaseConversationListItem.dom.tsx#L212-L237))。
 - **名字後面**:Primer ActionList 的說明預設「rendered inline (next to the label) by default」([來源](https://github.com/primer/design/blob/87f799f202ec95df15c99f473c9c0c803da8e6b3/content/components/action-list.mdx#L342));Fluent 2 web TreeItemLayout 的 `iconAfter`「Icon slot that renders right after main content」([來源](https://github.com/microsoft/fluentui/blob/9a73c452efb72738fade544c1317137c7cdc891e/packages/react-components/react-tree/library/src/components/TreeItemLayout/TreeItemLayout.types.ts#L40-L63))。
-- **行尾和列尾不同時出現**:Fluent Northstar「hide the header media and content media on hover」「show the end media on hover」([來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/themes/teams/components/List/listItemStyles.ts#L21-L29));Fluent 2 web「`actions` and `aside` slots are positioned on the exact same spot」(同上 TreeItemLayout 來源);Atlassian 側邊導覽項的 `actionsOnHover`「will replace `elemAfter` on hover or focus」([來源](https://bitbucket.org/atlassian/atlassian-frontend-mirror/src/baca770d717216f68e5636da40c1113b09319cf0/navigation/side-nav-items/src/ui/menu-item/types.tsx#lines-97:145))。
+- **行尾和列尾不同時出現**:Fluent Northstar「hide the header media and content media on hover」「show the end media on hover」([來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/themes/teams/components/List/listItemStyles.ts#L21-L29));Fluent 2 web「`actions` and `aside` slots are positioned on the exact same spot」(同上 TreeItemLayout 來源);Atlassian 側邊導覽項的 `actionsOnHover`「will replace `elemAfter` on hover or focus」([來源](https://bitbucket.org/atlassian/atlassian-frontend-mirror/src/baca770d717216f68e5636da40c1113b09319cf0/navigation/side-nav-items/src/ui/menu-item/types.tsx#lines-97:145))。藏起的方式:Northstar 滑過時第一行尾改成讀屏可讀的隱藏(`...screenReaderContainerStyles`)、第二行尾 `display: 'none'`(同上 listItemStyles 來源第 22–26 行);本 DS 兩行都用「看不見、讀屏念得到」那一種(寬 0 + 透明),列聚焦時讀屏念得到時間與未讀數。
 - **列尾跟前面的圖同一條線**:Fluent Northstar 的列尾與前面的媒體都置中([來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/themes/teams/components/List/listItemStyles.ts#L45));Material Web 整個項目 `align-items: center`([來源](https://github.com/material-components/material-web/blob/96dc665cea8e0e03e888b10c2c7d12f9d972399e/labs/item/internal/_item.scss#L36))。本 DS 的前綴只對前兩行(說明多行時不跟著往下),所以列尾跟的是「前綴的對齊盒」,不是整列中間。
 - **位置決定對齊**:上面各家的槽都沒有「這一顆要對哪一行」的參數;放進哪個槽,對齊就定了。
 
@@ -195,6 +203,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `data-table.spec.md`
+- `dropdown-menu.spec.md`
 - `element-anatomy.spec.md`
 - `item-anatomy.spec.md`
 - `link-input.spec.md`
