@@ -172,7 +172,7 @@ const RECENT_CONVERSATIONS: { name: DemoPersonName; preview: string; time: strin
 
 export const ConversationSwitcher: Story = {
   name: '跳到對話',
-  parameters: { docs: { description: { story: 'Slack「跳到…」:打名字或對話內容找到那段對話,選了就開。時間放第一行最右邊、未讀數放第二行最右邊,「外部」標籤緊接在名字後面;選項的朗讀順序 = 名字、外部、時間、內容、未讀數。' } } },
+  parameters: { docs: { description: { story: '輸入姓名或訊息內容找到對話。按 Enter 開啟，選項右側分別顯示時間和未讀數。' } } },
   render: () => (
     <InlineFrame>
       <Command label="跳到對話">
@@ -264,7 +264,7 @@ function ConversationRowActionsDemo() {
 
 export const ConversationRowActions: Story = {
   name: '對話列的封存鈕',
-  parameters: { docs: { description: { story: '收件匣裡的對話清單:時間在第一行最右邊、未讀數在第二行最右邊。滑過一列、或用方向鍵反白一列,封存鈕出現在頭像那條線,時間與未讀數同時藏起;移開就換回來。反白後按 → 走進那一列:先到頭像的名片、再按一下到封存鈕。藏起來的時間與未讀數讀屏照樣念得到。按封存把那段對話移出清單,Toast 可以復原。' } } },
+  parameters: { docs: { description: { story: '反白一列後，按兩次右方向鍵，依序移到頭像名片和封存鈕。滑過也會顯示封存鈕，暫時隱藏的時間和未讀數仍可朗讀。封存後可在通知中復原。' } } },
   render: () => <ConversationRowActionsDemo />,
 }
 

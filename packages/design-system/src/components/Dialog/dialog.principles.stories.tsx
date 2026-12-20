@@ -1,35 +1,15 @@
-// @overlay-open-skip: 2026-12-11 BL-026 —— 本檔為設計原則頁,每則規則並排一顆關著的觸發鈕(按了才開);對話框是模態浮層,讀者看的 story 一律按了才開、
-// 開著的畫面集中在 test-only「開啟狀態」(story-rules.md「預設開啟的模態浮層 story」),同一頁多個對話框預設打開會互相遮住(同 popover / sheet 設計原則頁)。
-// 這裡的對話框與展示頁同一套 DialogHeader / DialogBody / DialogFooter 組合:開著的 sm 確認框由 dialog.stories.tsx 的 test-only「開啟狀態」拍,長內容 / 清單主體由同檔「長內容:開啟狀態」「主體放清單:開啟狀態」拍。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Trash2 } from 'lucide-react'
-import {
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogBody,
-  DialogFooter,
-  DialogClose,
-} from './dialog'
-import { Button } from '@/design-system/components/Button/button'
-import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Dialog/設計原則',
   parameters: { layout: 'padded' },
-  // 範例裡的按鈕都要能動(登記簿 A16):取消包 DialogClose、主要動作完成後跳 Toast 再關閉(同展示層寫法)。
-  // Toaster 是 app 層 Provider,放在 story 外層、不當教學頁裡的一塊(同 toast.principles.stories.tsx)
-  decorators: [(Story) => (<><Story /><Toaster /></>)],
 }
 export default meta
 type Story = StoryObj
 
 
-// 範例多半是一顆打開對話框的按鈕:範例維持自然寬度(naturalWidth),不再逐顆寫 self-start(T15)
-const TutorialRule = createTutorialRule({ examples: true, naturalWidth: true, examplesClassName: 'max-w-md' })
+const TutorialRule = createTutorialRule()
 
 export const UsageGuidance: Story = {
   name: '使用指引',
@@ -76,59 +56,11 @@ export const FooterActionRule: Story = {
   name: '頁尾按鈕配對',
   render: () => (
     <TutorialPage>
-      <TutorialRule
-        title="把主要動作放在最右邊"
-        note="「儲存」用主要按鈕，左側放較不醒目的「取消」。"
-      >
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button variant="tertiary">儲存變更</Button>
-          </DialogTrigger>
-          <DialogContent height="hug" width="sm">
-            <DialogHeader>
-              <DialogTitle>儲存變更</DialogTitle>
-            </DialogHeader>
-            <DialogBody>
-              <p className="text-body">變更將儲存到雲端，其他協作者將看到更新。</p>
-            </DialogBody>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="tertiary">取消</Button>
-              </DialogClose>
-              <DialogClose asChild>
-                <Button variant="primary" onClick={() => toast({ variant: 'success', title: '變更已儲存' })}>儲存</Button>
-              </DialogClose>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </TutorialRule>
-
-      <TutorialRule
-        title="不可復原時，寫明會發生什麼"
-        note="列出會一起刪除的內容。用紅色的「永久刪除」清楚標示後果，保留「取消」讓人反悔。"
-      >
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button variant="secondary" danger startIcon={Trash2}>刪除任務</Button>
-          </DialogTrigger>
-          <DialogContent height="hug" width="sm">
-            <DialogHeader>
-              <DialogTitle>是否刪除任務</DialogTitle>
-            </DialogHeader>
-            <DialogBody>
-              <p className="text-body">「首頁改版驗收」與它的留言都會一併刪除,此動作無法復原。</p>
-            </DialogBody>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="tertiary">取消</Button>
-              </DialogClose>
-              <DialogClose asChild>
-                <Button variant="primary" danger startIcon={Trash2} onClick={() => toast({ variant: 'success', title: '任務已刪除' })}>永久刪除</Button>
-              </DialogClose>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </TutorialRule>
+      <p>主要動作放最右邊，左側保留「取消」。按鈕文字寫出按下去的結果。</p>
+      <TutorialList>
+        <li><StoryLink kind="Design System/Components/Dialog/展示" name="表單">建立專案</StoryLink>用「建立」。若名稱沒填，送出後在欄位旁說明原因。</li>
+        <li><StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">刪除專案</StoryLink>用紅色的「刪除」，內文寫出專案名稱和無法復原的後果。</li>
+      </TutorialList>
     </TutorialPage>
   ),
 }

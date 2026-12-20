@@ -1,33 +1,18 @@
 // @principles-rationale: UsageGuidance merges WhenToUse + WhenNotToUse + Vs*Rule into single 使用指引 story per refactor task (2026-04-26)
-// @anatomy-exempt: Dialog footer Cancel/Delete buttons are action cancel (not overlay dismiss); preserved verbatim from pre-refactor structure
 // @overlay-open-skip: 本檔為設計原則頁 —— 範例的 Coachmark 卡片不預設打開、點錨點才出現(與 Popover / Sheet / HoverCard / DropdownMenu 設計原則頁同一個慣例)。打開的卡片 portal 到 body、320 寬約 300 高,畫在範例框外,靜止時就蓋住相鄰規則的標題與說明,捲動時還會翻到另一側蓋住別段(待辦總帳 P7b,2026-10-14 量到 6 張卡片在 18 個捲動位置全部蓋字);開著的樣子由 coachmark.stories.tsx(單步驟新功能介紹 / 多步新手導覽 / 多步提示,useState(true))與 coachmark.anatomy.stories.tsx Overview 負責。
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Bot, Sparkles, Users, FolderPlus, Trash2 } from 'lucide-react'
+import { Bot, Sparkles, Users, FolderPlus } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Coachmark } from './coachmark'
 import { MediaGradient } from './coachmark-story-helpers'
-import {
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogBody,
-  DialogFooter,
-  DialogClose,
-} from '@/design-system/components/Dialog/dialog'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
-import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { StatusFilterPopover } from '@/design-system/stories-helpers/scene/status-filter-popover'
 
 const meta: Meta = {
   title: 'Design System/Components/Coachmark/設計原則',
   parameters: { layout: 'padded' },
-  // 確認框的「永久刪除」做完跳 Toast(同 Dialog / Sheet 設計原則頁);Toaster 放 story 外層(同 toast.principles.stories.tsx)
-  decorators: [(Story) => (<><Story /><Toaster /></>)],
 }
 export default meta
 type Story = StoryObj
@@ -153,25 +138,10 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="siblings">
-        <TutorialRule title="使用者主動開啟工具時，用 Popover" note="按下篩選後就能直接選擇條件。">
-          <StatusFilterPopover />
-        </TutorialRule>
-        <TutorialRule title="需要明確確認時，用 Dialog" note="永久刪除前先讓使用者確認或取消。">
-          <Dialog>
-            <DialogTrigger asChild>
-              {/* secondary + danger:點下去還有一層確認(button.spec.md「danger prop — 語意意圖」);確認框裡的「永久刪除」才是 primary + danger */}
-              <Button variant="secondary" danger startIcon={Trash2}>永久刪除專案</Button>
-            </DialogTrigger>
-            <DialogContent height="hug" width="sm">
-              <DialogHeader><DialogTitle>是否永久刪除專案</DialogTitle></DialogHeader>
-              <DialogBody><p className="text-body">此動作無法復原,所有相關任務、評論、附件都會一併刪除。</p></DialogBody>
-              <DialogFooter>
-                <DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose>
-                <DialogClose asChild><Button variant="primary" danger onClick={() => toast({ variant: 'success', title: '專案已永久刪除' })}>永久刪除</Button></DialogClose>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </TutorialRule>
+        <TutorialList>
+          <li>使用者主動開啟工具，用 Popover，例如<StoryLink kind="Design System/Components/Popover/展示" name="篩選面板">設定篩選條件</StoryLink>。</li>
+          <li>必須先做選擇才能繼續，用 Dialog，例如<StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">確認刪除專案</StoryLink>。</li>
+        </TutorialList>
       </UsageSection>
     </TutorialPage>
   ),
