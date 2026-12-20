@@ -21,7 +21,7 @@ Chip 是 **Material Design Chips** 的實作(M3 taxonomy:https://m3.material.io/
 
 - **filter(預設)**:從多個選項裡**選取任意數量(多選)或單一選項(單選)**,視覺上是一排
   獨立的 pill。基於 Radix ToggleGroup,必須在 ChipGroup 內。
-- **assist(`variant="assist"`,2026-09-02 加;AgentPanel 附件拍板消費)**:**按鈕語意**——
+- **assist(`variant="assist"`,2026-09-02 加;AgentPanel 附件消費,user「我就是要用chip在此」(登記簿 UD-I08,對話紀錄 b1e3fe19 訊息 0d77450b))**:**按鈕語意**——
   點擊觸發動作,無 toggle、無 selected 態(M3「Assist chips」同上 URL);渲染 plain button,
   **可獨立使用**。視覺與 filter 同款(單一 cva;差異是結構分支非視覺 variant)。
 
@@ -107,7 +107,7 @@ Chip 使用單一高度，不暴露 size prop。既有使用場景（filter bar�
 
 ## 長標籤(2026-12-01,BL-146)
 
-標籤**單行**,chip 最寬 = 所在容器(`max-w-full`);放不下時標籤截斷(尾端省略號),**截斷了才**用 Tooltip 補全完整標籤(`../Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容。但只有當文字實際被截斷時才顯示」)。觸發點 = 整顆 chip(滑過與鍵盤聚焦都出)、量測點 = 標籤 —— 同 Tag(觸發 ≠ 量測元素,直接消費 `useTruncated`,`../../patterns/element-anatomy/truncated-text.tsx` 檔頭)。沒截斷時畫面與行為不變。最寬取「所在容器」不另訂數字【AI 推導 2026-12-01:沒有既有的 chip 最寬值;容器寬是「不撐破」這件事本身,不發明新尺寸】。由來:AgentMessage 附件的長檔名撐破使用者泡泡(下游 workspace 回報)。閘 `scripts/gates/browser/agent-message-overflow-invariant.mjs`。**恆包的 Tooltip 不得改到選中樣式**:filter chip 選中那顆仍是 `data-state="on"`、框與字 = primary(user 2026-07-06 定的選中配色)—— Tooltip 觸發點經 Slot 合併進來的 `data-state` 由 `../../lib/toggle-under-tooltip.tsx` 丟掉(Radix Toggle 把 props 展開在自己的記號之後,不丟會被蓋成 `closed`,選中與未選同色;同閘 E 格)。
+標籤**單行**,chip 最寬 = 所在容器(`max-w-full`);放不下時標籤截斷(尾端省略號),**截斷了才**用 Tooltip 補全完整標籤(`../Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容。但只有當文字實際被截斷時才顯示」)。觸發點 = 整顆 chip(滑過與鍵盤聚焦都出)、量測點 = 標籤 —— 同 Tag(觸發 ≠ 量測元素,直接消費 `useTruncated`,`../../patterns/element-anatomy/truncated-text.tsx` 檔頭)。沒截斷時畫面與行為不變。最寬取「所在容器」不另訂數字【AI 推導 2026-12-01:沒有既有的 chip 最寬值;容器寬是「不撐破」這件事本身,不發明新尺寸】。由來:AgentMessage 附件的長檔名撐破使用者泡泡(下游 workspace 回報)。閘 `scripts/gates/browser/agent-message-overflow-invariant.mjs`。**恆包的 Tooltip 不得改到選中樣式**:filter chip 選中那顆仍是 `data-state="on"`、框與字 = primary(2026-07-06 原記 user 定的選中配色〔UD-J25〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)—— Tooltip 觸發點經 Slot 合併進來的 `data-state` 由 `../../lib/toggle-under-tooltip.tsx` 丟掉(Radix Toggle 把 props 展開在自己的記號之後,不丟會被蓋成 `closed`,選中與未選同色;同閘 E 格)。
 
 ---
 
@@ -120,12 +120,12 @@ Chip 使用單一高度，不暴露 size prop。既有使用場景（filter bar�
 | **Default** | `bg-surface border-border text-fg-secondary`（未選文字用 neutral-8，對齊 SegmentedControl / Tabs 未選狀態；hover 才轉 `text-foreground`）|
 | **Hover**（未選）| `hover:border-border-hover`（對齊 Input / SegmentedControl hover 的 border 加深一階）|
 | **Selected** | `border-primary text-primary`，底色維持 `bg-surface` 不變（primary base 同時染 border + text，不染底色，跟 SegmentedControl 一致）|
-| **Hover（選中之上）** | `border-primary-hover text-primary-hover`——選中元素的 hover = 同色相升 hover 階（2026-07-06 拍板；Button pressed hover 家族 + Ant active hover 同派），**不用** neutral 灰底([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tag/style/index.ts#L99-L104)) |
+| **Hover（選中之上）** | `border-primary-hover text-primary-hover`——選中元素的 hover = 同色相升 hover 階（2026-07-06 原記拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269；Button pressed hover 家族 + Ant active hover 同派），**不用** neutral 灰底([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tag/style/index.ts#L99-L104)) |
 | **Disabled** | `cursor-not-allowed text-fg-disabled`，border 維持 `border-border` 不變色 |
 | **Disabled × Selected** | disabled 全滅（primary 描邊/染字一併退場 → `border-border text-fg-disabled`）——M24 state > emphasis，Checkbox checked+disabled 全滅同族（2026-07-07 補明文，原 code 只滅字不滅框 = 半滅已修） |
 | **Disabled + 原因**(assist,`disabledReason`;2026-12-04,BL-185) | 長相同 Disabled(`data-disabled-focusable`,`styles/base.css` 的 `disabled:` 變體);不轉原生 `disabled`:Tab 停得到、按了不做事、滑過或聚焦出 Tooltip 說原因(標籤截斷時完整標籤一行、原因一行)、讀屏念原因。規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「單獨的按鈕與 assist chip」;filter 分支不適用 |
 
-選中色對齊系統選中 canonical（semantic.css「選中狀態」段 SSOT），跟 SegmentedControl / Tabs underline 使用同一套 **primary base** token——2026-07-06 user 拍板自 primary-hover 改 base(hover 階專屬瞬時態,持續選中站 base)。**❌ 選中態不得用 primary-hover**（那是瞬時 hover 專用階）([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tag/style/index.ts#L99-L104))。
+選中色對齊系統選中 canonical（semantic.css「選中狀態」段 SSOT），跟 SegmentedControl / Tabs underline 使用同一套 **primary base** token——2026-07-06 自 primary-hover 改 base(原記 user 拍板〔UD-J25〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)(hover 階專屬瞬時態,持續選中站 base)。**❌ 選中態不得用 primary-hover**（那是瞬時 hover 專用階）([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tag/style/index.ts#L99-L104))。
 
 ---
 
@@ -219,7 +219,7 @@ Chip 的 overflow 處理有三種模式：
 一次給好幾個可點的動作、又不是訊息附件時(例:文件頁上方給智慧代理的快捷建議「摘要這份報告 / 列出待辦事項 / 草擬回覆 / 翻成英文」),一排 assist chip 照附件列同一套寫:
 
 - **會換行的一排**:寬度不夠就換到下一排(`flex flex-wrap`),同附件列;不水平捲動、不收進選單 —— `wrap` / `scroll` / `menu` 是 ChipGroup(filter)的 layout,assist 不進 ChipGroup。
-- **間距 4(`gap-1`),上下左右同值**:與 AgentMessage 附件列同一個值,主人是 `../AgentPanel/agent-panel.spec.md`「4. AgentMessage(訊息)」附件列那一句(2026-09-02 拍板),本檔引用、不重述理由;不是 ChipGroup filter 的 `gap-2`。
+- **間距 4(`gap-1`),上下左右同值**:與 AgentMessage 附件列同一個值,主人是 `../AgentPanel/agent-panel.spec.md`「4. AgentMessage(訊息)」附件列那一句(2026-09-02 user 拍板,原話見該句),本檔引用、不重述理由;不是 ChipGroup filter 的 `gap-2`。
 - **語意清單**:`<ul role="list">`,每顆 chip 一個 `<li>`,讀屏先念出這是幾個項目的清單【AI 推導:依 E2 判定建議的做法(乙)】。`role="list"` 要明寫:Tailwind Preflight 拿掉清單符號後,VoiceOver 不把它當清單念(Tailwind 文件「Unstyled lists are not announced as lists by VoiceOver.」[來源](https://tailwindcss.com/docs/preflight#lists-are-unstyled))。
 - **不新增容器元件**:直接寫 `ul` / `li` 包 `<Chip variant="assist">`。
 - **附件列維持現狀**:AgentMessage 附件列的結構不在這次範圍,不改。

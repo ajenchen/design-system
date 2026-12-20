@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「**互動階梯(2026-09-07 起單調遞增,處處不撞)**」 sha:f671eec6925f
+ * @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「**互動階梯(2026-09-07 起單調遞增,處處不撞)**」 sha:016c73aa2646
+ * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),color.spec.md#Selected state family 規範字沒變,判定不用改;改到的字:「原用途是」「鍵盤焦點停在選中列 → 底色深一階」「；user 拍板改為**畫框**(原話(逐字)」「A5畫框」「,2026-09-07 對話紀錄 b1e3fe19 第 89040 行,回的是 A5」「選中的列被鍵盤停在上面,用深一階底色還是畫框?」「;同 `patterns/element-anatomy/item-anatomy.spec.md`、`components/Menu/menu-item.spec.md` 的記載)（`focus-ring-inset`），底色通道不再承載第二個意義。」
  * @implements packages/design-system/src/tokens/color/color.spec.md#Hover 換色配對總則 「換成**它自己的配對** —— 同一條色階的下一階」 sha:52f467f2596a
  * @implements-reviewed 2026-12-12: 段內「命名 › Tailwind 轉接不改名」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
  * @gate-contract

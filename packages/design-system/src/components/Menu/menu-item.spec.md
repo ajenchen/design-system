@@ -187,7 +187,7 @@ disabled 時：文字（label / description）與 `startIcon` 套 `fg-disabled`�
 - 不可選、不可 hover
 - 尺寸與一般 item 相同
 
-### Message row(訊息列,2026-09-08 user 拍板)
+### Message row(訊息列,2026-09-08 AI 建議、user 採納:原話(逐字)「沒有結果的高度可以跟只有一列選項的時候一樣，我沒意見」「那就照empty 的文字」,登記簿 UD-H11 / UD-H12)
 
 `message` prop(`menu-item.tsx` 的 `message` 分支)讓 item 變為選單裡「不是選項」的提示列——沒有結果 / 沒有選項 / 載入中:
 - **用途**:搜尋無結果、打開就沒選項、清單為空時的載入中。owner:`../SelectMenu/select-menu.spec.md`「Empty state」「Loading」
@@ -208,7 +208,7 @@ disabled 時：文字（label / description）與 `startIcon` 套 `fg-disabled`�
 （`--item-px`）；底部放的是**按鈕**時改用 `SurfaceFooter`,而且那顆 `SurfaceFooter` 要覆寫成同一行 `px-[var(--item-px,var(--field-px))]` —— 選單沒有 header,footer 的左緣要對齊的是列(判準 owner:`../../patterns/overlay-surface/overlay-surface.spec.md`「要對齊誰」)。同配方的另一個住所是 `components/Sidebar/sidebar.tsx`
 的 `SidebarFooter`（放帳號入口那一列），兩者都正確，要改配方兩邊要一起改。
 
-**2026-09-17 起不再用於「全選」**：SelectMenu 的多選全選已依 user 拍板改成 `SurfaceFooter` + 兩態按鈕
+**2026-09-17 起不再用於「全選」**：SelectMenu 的多選全選已依 user 選 A 案(原話(逐字)「選A,然後不用計數，因為field control 內可以一目了然數目」,登記簿 UD-H15)改成 `SurfaceFooter` + 兩態按鈕
 （底部放的是按鈕不是列），見 `../SelectMenu/select-menu.spec.md`。
 
 典型用途：需要永遠置底、且**整條要鋪滿**的常駐列（Sidebar 帳號入口是同配方的代表）。

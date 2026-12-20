@@ -221,7 +221,7 @@ Slider 是**同步輸入 primitive**,thumb 上不加 spinner。值本身即為�
 
 ### Readonly(僅 Field cascade,無獨立 prop)
 
-Slider 無獨立 `readOnly` prop;但在 `<Field mode="readonly">` 內(2026-06-12 拍板)= **鎖互動、保留正常視覺**(pointer-events-none + thumb tabIndex=-1 + aria-readonly on thumb;值仍可讀、不降色——readonly ≠ disabled)。理由:readonly 表單中 Slider 的值(thumb 位置 + range 長度)本身就是 value 呈現。若要在非表單情境顯示「歷史值」,用純文字或另一個 display 元件。
+Slider 無獨立 `readOnly` prop;但在 `<Field mode="readonly">` 內(2026-06-12 原記拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)= **鎖互動、保留正常視覺**(pointer-events-none + thumb tabIndex=-1 + aria-readonly on thumb;值仍可讀、不降色——readonly ≠ disabled)。理由:readonly 表單中 Slider 的值(thumb 位置 + range 長度)本身就是 value 呈現。若要在非表單情境顯示「歷史值」,用純文字或另一個 display 元件。
 
 ---
 

@@ -124,7 +124,7 @@
 | `is_set` | 已設定 | is set | `none` | ✓ | ✓ |
 | `is_not_set` | 未設定 | is not set | `none` | ✓ | ✓ |
 
-**default op**:`has_any_of`。**`is_exactly` 已砍**(user 確認 v1 不需,實務 edge case)。
+**default op**:`has_any_of`。**`is_exactly` 已砍**(原記 user 確認 v1 不需,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;實務 edge case)。
 
 ### `select` vs `multiSelect` op set 為何不同(根源 cell 資料形狀)
 

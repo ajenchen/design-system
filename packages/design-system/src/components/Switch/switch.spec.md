@@ -117,7 +117,7 @@ sm 和 md 視覺相同（純粹命名 mapping，讓消費者可直接傳同一�
 | ON · hover | `bg-primary-hover` | 同上 | primary check |
 | Disabled | 套 `opacity-disabled`（整體透明度降級）;**hover 不升階** | 同 ON/OFF | 同 ON/OFF |
 | Readonly(standalone)| 視覺同一般態;**hover 不升階**(指標停在 label 上也一樣:ON 釘 `bg-primary`、OFF 釘 `bg-border`) | 但 `pointer-events-none` + click guard + `aria-readonly` | — |
-| Readonly(Field 內,2026-06-12 user 拍板〔UD-J05〕)| 不渲染 toggle — 改渲染 `fieldWrapperStyles` readonly 灰框(= Input readonly 同源)+ 勾/叉 icon(view 同款值語言) | role="switch" + aria-checked + aria-readonly + 可 focus | — |
+| Readonly(Field 內,2026-06-12 原記 user 拍板〔UD-J05〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)| 不渲染 toggle — 改渲染 `fieldWrapperStyles` readonly 灰框(= Input readonly 同源)+ 勾/叉 icon(view 同款值語言) | role="switch" + aria-checked + aria-readonly + 可 focus | — |
 
 ### Disabled 用 `opacity`
 
@@ -142,7 +142,7 @@ sm 和 md 視覺相同（純粹命名 mapping，讓消費者可直接傳同一�
 | Tab 焦點 | 不在 tab order | 不在 tab order |
 | 用途 | settings list 鎖定呈現 | 外部條件造成不可操作 |
 
-表單 readonly 呈現 = Field 內灰框 + 勾/叉 icon(2026-06-12 拍板);DataTable cell 非編輯態 = `mode="view"`(勾/叉 icon),皆非本表 standalone readonly。
+表單 readonly 呈現 = Field 內灰框 + 勾/叉 icon(2026-06-12 原記拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269);DataTable cell 非編輯態 = `mode="view"`(勾/叉 icon),皆非本表 standalone readonly。
 
 ### `mode` prop(Field mode,正交於 size)
 
@@ -176,7 +176,7 @@ Switch 可透過 `label` / `description` props 內部直接渲染一整列設定
 
 一列一個開關的設定列(有沒有說明都一樣)用上方自帶標題的 `<Switch label description>`,**toggle 在列尾、標題左對齊**，讓列與列對齊並加快掃描;列與列之間照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 3「跨範疇 + parallel」= `loose`(每列各管一件事)。`<Field orientation="horizontal">` 裡的 Switch 跟其他控件同起點,**不自動靠右,不需要 consumer 傳 className**。
 
-**混合表單**(同表單有 Input / SegmentedControl 等其他控件)= Form-edit 情境 → Switch 與其他控件**左對齊**(預設即是,不用再傳 `className="ml-0"`)。錨例:`field.stories.tsx`「SegmentedControl 作為 Field 控制元件」混合表單段(2026-06-10 記為 user 拍板修正,來源不明:登記簿查無原話)。
+**混合表單**(同表單有 Input / SegmentedControl 等其他控件)= Form-edit 情境 → Switch 與其他控件**左對齊**(預設即是,不用再傳 `className="ml-0"`)。錨例:`field.stories.tsx`「SegmentedControl 作為 Field 控制元件」混合表單段(2026-06-10 記為 user 拍板修正,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)。
 
 **閱讀情境**(同一組裡有就地編輯,例:詳情面板):標籤在左時開關往右內縮到同一欄就地編輯框內的字線(`--field-bleed`),跟看得見的值在同一條線;標籤在上時不動。規則、範圍與理由住 `../Field/field.spec.md`「閱讀情境」(唯一住所,本段不重述);Switch 只負責在 Field 裡掛「沒有框的值」記號(`switch.tsx`,`fieldFramelessValueProps`)。
 

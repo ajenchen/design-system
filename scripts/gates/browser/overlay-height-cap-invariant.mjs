@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#浮層高度上限 「全 DS 只有一條公式 `capHeight(可用高, maxHeight)`:有 `maxHeight` 取兩者小的、沒有就是可用高」 sha:ca1d78f16557
- * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「**上限讓最後一列切在半列**」 sha:1c21a59cbbeb
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「**上限讓最後一列切在半列**」 sha:0aca9e75886d
  * @implements-reviewed 2026-12-19: 邊界案例只多了「滑鼠移到停用項上:清掉反白」一條與「保持一列反白」的例外(BL-134),與清單捲動上限無關;本檔引的「上限讓最後一列切在半列」字沒變,判定不用改
+ * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),command.spec.md#邊界案例 規範字沒變,判定不用改;改到的字:「async option fetch 由 consumer(SelectMenu / Cmd+K palette)在外層處理,指示**只有一處**(2026-09-09 原記 user 拍板;最接近的一句是 user 問句提案」「那乾脆選單的讀取狀態就只會出現在選單內，field control 右側的circular progress留給該field control 的value讀取與驗證，這樣不是更乾淨嗎？」「(對話紀錄 b1e3fe19 第 105815 行),核准查無 —— 2026-12-19 改標 AI 推導,BL-269;2026-09-08 的 `<CommandInput loading>` 搜尋列轉圈已退役、prop 已移除):在 `<CommandEmpty>` slot 內放 `<CommandLoading label="載入選項中" />`(`command.tsx` `CommandLoading`)= 與」「沒有結果」「同一種 `MenuItem message` 訊息列,前綴槽放列圖示尺寸轉圈(`ICON_SIZE[size]`:sm/md 16、lg 20)+ 可見文字,`role="status"` 直接播報,**不經 Empty**;只在清單裡沒有任何可顯示的選項時才看得到。」
  * @gate-contract
  *   保證: 開著的錨定浮層,computed `max-height` = 規格那條公式的結果(`packages/design-system/src/tokens/elevation/elevation.spec.md`
  *         「浮層高度上限」:上限 = 有 maxHeight ? min(可用高, maxHeight) : 可用高;可用高 = Radix popper 在定位外殼上寫的

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「**每次進入狀態從靜止起跑**」 sha:5dfbc2ee0da5
-// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「**起跑鍵必含 exit 段**」 sha:5dfbc2ee0da5
-// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「**轉心 = 外輪廓圓心 (634.671, 604.106),不是 viewBox 中心 (627, 627)**」 sha:5dfbc2ee0da5
-// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「ω 必須由 `BREATH_S / SPIN_TURNS_PER_BREATH` 推出」 sha:5dfbc2ee0da5
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「**每次進入狀態從靜止起跑**」 sha:347fe8f14fa4
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「**起跑鍵必含 exit 段**」 sha:347fe8f14fa4
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「**轉心 = 外輪廓圓心 (634.671, 604.106),不是 viewBox 中心 (627, 627)**」 sha:347fe8f14fa4
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「ω 必須由 `BREATH_S / SPIN_TURNS_PER_BREATH` 推出」 sha:347fe8f14fa4
+// @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 規範字沒變,判定不用改;改到的字:「產品用尺寸 16-48(展示 story 放大到 72 以便逐格檢視動畫,不是新的產品級距);**所有尺寸同一造型**(4 層:面 + 底面陰影 + 面 + 提亮;2026-09-02 user 拍板,原話(逐字)」「另外我覺得 ai agent logo 不需要多一個簡化的版本，目前的形狀其實很規則」「,對話紀錄 b1e3fe19 第 58347 行:」「2026-09-02 user 原話(逐字)」「我認為 ai agent logo的待機狀態的動畫一律改成靜止」「(登記簿 UD-I09,對話紀錄 b1e3fe19 訊息 908de128);不另立呼吸態、狀態分類收斂為三態是 AI 推導。」「速度訊號維持由 2026-09-02 user 拍板(原話(逐字)」「此外之前應該也有定義過中間的負空間會有形變的效果從原本的橢圓變成圓形之類的,我認為這個很適合用在速度很快的時候」「,對話紀錄 b1e3fe19 第 60848 行)的」
 /**
  * agent-logo-continuity-invariant — AgentLogo 思考動畫「有始有終、一氣呵成」機械驗證(spec「AgentLogo」節)。
  *

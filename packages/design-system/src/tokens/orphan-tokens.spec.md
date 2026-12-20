@@ -12,7 +12,7 @@ benchmark:
 
 # Orphan Token 分類設計原則(retire vs structural-keep SSOT)
 
-> **Foundational context**(2026-05-21 codify:user 要求把該退役的是否真的該退役、還是應該結構性保留全盤確認一次、做到好,之後不要再拿同一題回來問,尤其是 Palette tier —— 轉述;那段對話紀錄已不存在、登記簿查無原話):**永久解決**「audit 每次抓 X 個 orphan tokens」噪音。本 spec 明文哪些 token 結構性保留 + 自動 audit script 識別,user 不需重複確認同一題。
+> **Foundational context**(2026-05-21 codify:原記 user 要求(查無原話 —— 2026-12-19 改標 AI 推導,BL-269)把該退役的是否真的該退役、還是應該結構性保留全盤確認一次、做到好,之後不要再拿同一題回來問,尤其是 Palette tier —— 轉述;那段對話紀錄已不存在、登記簿查無原話):**永久解決**「audit 每次抓 X 個 orphan tokens」噪音。本 spec 明文哪些 token 結構性保留 + 自動 audit script 識別,user 不需重複確認同一題。
 
 > **保留 / 退場分類只住這裡**(2026-11-15 收編):原 `packages/design-system/ds-canonical/references/structural-token-retention.md` 的 6 類併入本檔,那份檔只剩一行指標。給機器讀的只有分類表 `token-registry.json` 兩處 —— `retention`(每一類的鍵與按名字歸類的規則)與各列的 `retain`(單顆名字屬哪一類,例:`--brand`);本檔寫每一類的理由,不再寫識別規則(規則只住分類表,兩份必然漂移)。本檔每類標題裡的反引號字 = 分類表 `retention` 的鍵,兩邊由閘 `scripts/gates/static/token-creation-invariant.mjs` C1 比對;`audit-orphan-tokens.mjs` 直接讀分類表,不內建第二份。
 > **為什麼收編【AI 推導 2026-11-15】**:2026-11-15 `--brand` 被誤刪,其中一環就是保留規則住兩處 —— 本檔沒列 `--brand`,只有那份參考檔第 2 類寫「預留給 consumer-layer(`src/app` / product UI)消費的品牌色 token」;稽核只對本檔,於是把它當成沒人保護的孤兒(經過見下方 §9)。

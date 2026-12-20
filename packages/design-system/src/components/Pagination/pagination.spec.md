@@ -24,11 +24,11 @@ Pagination 是「大量資料切成多頁後的位置導覽」——顯示當前
 
 基於 shadcn/ui Pagination 的 DOM 骨架(`nav >(操作群 div)> ul > li` + 當前頁 `aria-current="page"`;shadcn 是 `nav > ul > li > a`,[pagination.tsx#L11-L53](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/pagination.tsx#L11-L53),操作群 div 是本 DS 加的),但**按鈕消費 DS `Button`、事件驅動、資料模型 = `total`(總筆數)+ `pageSize`(Ant Pagination 同款,總頁數內部推導;Ant `total`「Total number of data items」,[index.en-US.md#L65](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/pagination/index.en-US.md#L65)),非 shadcn 原生的 `<a href>` 連結型**——本 DS 服務 app 產品場景;需要 URL 同步時由 consumer 在 `onPageChange` 接 router,不是把按鈕換成連結。`page` / `pageSize` 皆 dual-mode(傳值 = controlled,不傳 = uncontrolled)。
 
-**本元件是分頁的完整功能 SSOT**(2026-07-06 user 拍板〔UD-J18〕):頁碼、總筆數資訊(`showTotal`)、每頁筆數選單(`pageSizeOptions`)全部 own 在此——Ant(showTotal / showSizeChanger 內建於 Pagination,[index.en-US.md#L59-L61](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/pagination/index.en-US.md#L59-L61))/ Carbon(page-size select 內建,`pageSizes` [Pagination.tsx#L150](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/react/src/components/Pagination/Pagination.tsx#L150))/ MUI TablePagination(rows-per-page + range 內建,[TablePagination.js#L140-L141](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/TablePagination/TablePagination.js#L140-L141))同派。DataTable 等 consumer **轉發 config 消費本元件**,不自拼分頁列。
+**本元件是分頁的完整功能 SSOT**(2026-07-06 原記 user 拍板〔UD-J18〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269):頁碼、總筆數資訊(`showTotal`)、每頁筆數選單(`pageSizeOptions`)全部 own 在此——Ant(showTotal / showSizeChanger 內建於 Pagination,[index.en-US.md#L59-L61](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/pagination/index.en-US.md#L59-L61))/ Carbon(page-size select 內建,`pageSizes` [Pagination.tsx#L150](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/react/src/components/Pagination/Pagination.tsx#L150))/ MUI TablePagination(rows-per-page + range 內建,[TablePagination.js#L140-L141](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/TablePagination/TablePagination.js#L140-L141))同派。DataTable 等 consumer **轉發 config 消費本元件**,不自拼分頁列。
 
 **Layout Family**:非 4-family — self-contained composite(nav 橫排 control row);個別按鈕消費 Family 3(Button Pill)。
 
-**樣式派系**(2026-07-05 user 拍板〔UD-J17〕):本系統採數字頁碼列(上下頁箭頭 + 數字 + ellipsis 摺疊)，使用者可同時看見目前位置、鄰近頁與頭尾邊界。純上下頁或 page Select 是不同導覽模式，不在此元件內並存。
+**樣式派系**(2026-07-05 原記 user 拍板〔UD-J17〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269):本系統採數字頁碼列(上下頁箭頭 + 數字 + ellipsis 摺疊)，使用者可同時看見目前位置、鄰近頁與頭尾邊界。純上下頁或 page Select 是不同導覽模式，不在此元件內並存。
 
 ---
 
@@ -99,7 +99,7 @@ Ant Pagination 的 `responsive`(`useBreakpoint`,[Pagination.tsx#L99-L120](https:
 用兩套機制守同一條階梯只會讓它們有機會不同步。
 
 **每一階砍掉的都不是導覽模型本身**,所以數字頁碼一路活到最窄 —— 這條線是 2026-09-04 user 定的
-(「rwd 確實要保持固定的瀏覽模式」);Carbon 窄式(容器 < 42rem)藏掉頁碼與每頁筆數選單、只留筆數範圍文字與 ◀▶([_pagination.scss#L60-L72](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/pagination/_pagination.scss#L60-L72))、Ant `simple` 把數字換成(rc-pagination [#L423-L424](https://github.com/react-component/pagination/blob/f71d381edfabb6047ff5f1f3d8a82651f1377fcd/src/Pagination.tsx#L423-L424))
+(原話(逐字)「pagination rwd確實要保持固定的瀏覽模式」,對話紀錄 b1e3fe19 第 78369 行,回的是「分頁窄容器策略 —— 上面推導出來的混合方案採不採?」);Carbon 窄式(容器 < 42rem)藏掉頁碼與每頁筆數選單、只留筆數範圍文字與 ◀▶([_pagination.scss#L60-L72](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/pagination/_pagination.scss#L60-L72))、Ant `simple` 把數字換成(rc-pagination [#L423-L424](https://github.com/react-component/pagination/blob/f71d381edfabb6047ff5f1f3d8a82651f1377fcd/src/Pagination.tsx#L423-L424))
 `n / N`,兩者都會在窄寬下切換成本規格「樣式派系」段明文排除的另一種導覽模式,故不採。
 
 | 階 | 砍掉什麼 | 性質 |
@@ -111,7 +111,7 @@ Ant Pagination 的 `responsive`(`useBreakpoint`,[Pagination.tsx#L99-L120](https:
 | 4 | **頭尾頁碼**(`boundary` 1 → 0;剩 上一頁 · … · 現在頁 · … · 下一頁) | **同一模式,再省一次**(2026-09-10 user 拍板「我覺得可以砍頭砍尾」)|
 | 再窄 | — | 沒有下一階,也**不捲** —— 見下方「為什麼不捲」 |
 
-- **資訊文字永遠不超過一行**(user 要求):`whitespace-nowrap` + `shrink-0`;階梯在它需要換行之前
+- **資訊文字永遠不超過一行**(user 要求;原話(逐字)「反正我希望rwd可以讓 資訊文字幾乎完全不會超過一行」,2026-09-04 對話紀錄 b1e3fe19 第 78391 行〔UD-H21〕;原話是「幾乎完全不會」,寫成「永遠」是 AI 收成硬規則):`whitespace-nowrap` + `shrink-0`;階梯在它需要換行之前
   就先砍別的,砍到最後是整段拿掉,不會有半行。沒有這兩個 class 時實測 440px 容器下分頁列高度
   由 28px 爆成 147px(逐字斷行)。
 - **門檻不寫死**:總筆數變六位數、頁數變四位數時任何固定 px 都會錯。改成量各階的自然寬

@@ -135,7 +135,7 @@ Tag 是 inline label，用於分類標籤、狀態標記、多選已選值。不
 
 `solid` boolean prop，預設 false。開啟後使用 step-6 全色背景 + on-emphasis 配對前景（yellow / amber / lime 用深字，詳下「Solid 文字色規則」），適合需要更強視覺權重的場景（狀態標記、重點標籤）。
 
-### Subtle vs Solid 選用準則(2026-06-11 user 拍板補,M8 benchmark)
+### Subtle vs Solid 選用準則(2026-06-11 原記 user 拍板補,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;M8 benchmark)
 
 | 場景 | 用 | 理由 |
 |---|---|---|
@@ -170,7 +170,7 @@ Dismiss 是 Inline Action，icon 色**依宿主是否有色彩分兩支**(判斷
 
 | 模式 | Icon 色 | Hover 背景 | Active 背景 |
 |---|---|---|---|
-| **neutral subtle**(預設) | `fg-muted` → hover `fg-secondary`(中性宿主走 inline-action 預設分支,**不** override primitive;2026-07-30 user 拍板〔UD-J08〕) | `--neutral-hover` | `--neutral-active` |
+| **neutral subtle**(預設) | `fg-muted` → hover `fg-secondary`(中性宿主走 inline-action 預設分支,**不** override primitive;2026-07-30 原記 user 拍板〔UD-J08〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269) | `--neutral-hover` | `--neutral-active` |
 | 有色 subtle(categorical step-1 淺底) | 繼承 Tag 文字色 | `--neutral-hover` | `--neutral-active` |
 | solid（有色） | 繼承 Tag 文字色 | `--{hue}-hover`（如 `--blue-hover`） | `--{hue}-active` |
 | solid neutral | `--inverse-fg` | `--inverse-neutral-hover` | `--inverse-neutral-active` |

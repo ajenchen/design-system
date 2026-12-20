@@ -85,7 +85,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
   與 DataTable 欄寬把手同一顆 primitive,2026-09-02 起兩邊同元件);**並排與浮層都可拖**(user 2026-10-14 規格 U:4、U:55)。寬度 = 這種內容類型的最小 / 初始 / 最大(`contentType` + `widthRange={{ min, initial, max }}`),預設 360 / 400 / 640(`AGENT_PANEL_WIDTH_MIN / DEFAULT / MAX`,只住 `agent-panel.tsx`;CSS 沒有面板寬 token);
   可拉範圍、寬度紀錄與實際顯示寬的規則只住 `../AppShell/app-shell.spec.md`「版面規則」§5、§7、§9(本檔不重述)。受控 `width` +`onWidthChange`(拖曳中每格都發,
   受控端才有即時回饋)/ `onWidthCommit`(一次調整結束發一次:拖曳放開且有位移、鍵盤每按一下;只點一下不發 —— 「版面規則」§7;要落地儲存接這個);或
-  非受控 `defaultWidth`。**無雙擊重設**(2026-09-02 拍板)。
+  非受控 `defaultWidth`。**無雙擊重設**(2026-09-02 user 拍板;原話(逐字)「第四題,我認為最小寬度設360px,不用做雙擊」,對話紀錄 b1e3fe19 第 55337 行)。
   鍵盤:把手為 `role="separator"`(`aria-orientation="vertical"` + valuemin/max/now),
   ←/→ 每步 16、Home=最窄、End=最寬(DataTable 欄寬把手同語意:箭頭往哪、邊緣就往哪);
   聚焦可見=DataTable 同款 outline;減動作不影響(無動畫)。
@@ -114,7 +114,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
   其單純只是用來讓使用者知道 agent panel 底下還有東西」。三個值全部借既有 SSOT、不新造:
   - **另一側留白** = Dialog 的 `--layout-space-viewport-inset`(`../Dialog/dialog.spec.md`「Viewport Inset」是 owner);2026-10-14 起語意是「浮層另一側至少留 48px」(user U:55),寬度不再是「版面寬 − 48」撐滿,而是照紀錄(「版面規則」§9);
   - **遮罩點擊行為改動(2026-09-17 user 裁示)**:原裁示(2026-09-16,逐字保留在上方)是「若點擊到該遮罩不會有任何反應故點擊遮罩
-    不會關閉 agent panel」;2026-09-17 user 改裁示為**點擊遮罩關閉面板**。**後者取代前者**,舊句不刪(M36:兩條裁示都是 user 的,
+    不會關閉 agent panel」;2026-09-17 user 改裁示為**點擊遮罩關閉面板**(原話逐字見 `governance/planning/2026-09-06-agent-principles-v14.md`「來源總帳(2026-09-17)」)。**後者取代前者**,舊句不刪(M36:兩條裁示都是 user 的,
     保留才看得出演變)。改動理由與 DS 既有語言一致 —— `../Dialog/dialog.spec.md`「Overlay click:點擊 overlay 關閉」、
     「洞外點下去是外部點擊 → 關閉(modal 語意)」,先前的「點了不關」反而是那條線上的例外。
     **並存 modal 時只關面板、modal 留著**(2026-09-17 user 在 a / b 兩案中選 a):遮罩在面板的保留集合裡,並存 modal 的
@@ -226,7 +226,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
   進場=淡入+下滑 8、0.15s。代理:無氣泡、全寬、text-body;內文連結由代理層樣式提供(`text-primary` / hover `text-primary-hover` + 底線,長文閱讀需要底線可掃描),**不是** Button link variant。
 - 附件列(氣泡內文字上方):**`<Chip variant="assist">`**(按鈕語意;位置距氣泡緣左 12/
   上 8、與文字距 8;**chip 相互垂直/水平間距 4**=與 Combobox 內 Tag 區間距一致
-  (combobox.tsx Tag area gap 預設 4;2026-09-02 拍板,非 ChipGroup filter 的 gap-2))。A11y:`aria-label="附件:{檔名}"`。
+  (combobox.tsx Tag area gap 預設 4;2026-09-02 user 拍板,原話(逐字)「我認為bubble內的附件chip之間的垂直與水平間距可以改成4px」「跟 combobox 內的 tag 的間距一致」(原文兩行),對話紀錄 b1e3fe19 第 54454 行;非 ChipGroup filter 的 gap-2))。A11y:`aria-label="附件:{檔名}"`。
 - **長內容不撐破**(2026-12-01,BL-146;下游 workspace 回報):氣泡與代理回覆內文 `break-words`(長網址 / 長字串在最寬處斷行,同 InlineEdit 多行 view);附件長檔名照 Chip 的「長標籤」:chip 最寬 = 附件列(= 氣泡內寬)、標籤截斷、截斷了才用 Tooltip 補全(`../Chip/chip.spec.md`「長標籤」)。閘 `scripts/gates/browser/agent-message-overflow-invariant.mjs`(test-only 範例「長網址與長檔名:泡泡不撐破」)。
 - **代理回覆的內文**(2026-11-26 立):產品把回覆直接放成**不加 class** 的 `p` / `ul` / `ol` / `blockquote`(markdown 轉出來的樣子),當代理那一則的**直接子節點**;間距、項目符號、引用線由代理那一側給,產品不自己加。由來:user 2026-11-26 第六輪決策卡 E1 選「A:AgentMessage 代理那一側自帶內文樣式,產品直接放不加 class 的 p / ul / ol / blockquot」(回覆紀錄只存到這裡;選項文字由 AI 撰寫),附意見(逐字)「要確認樣式符合 ds 一致的設計語言且不違背世界級的設計」。下表的值是 AI 依這句意見查 DS 既有值與世界級對照後定的【AI 推導 2026-11-26】,對照與判讀見下一條。
 
@@ -258,7 +258,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
   同家族的 AgentDecisionCard 同一套三層(`./agent-decision-card.spec.md`「字」條);閘 `scripts/tools/i18n-labels-override-invariant.mjs`(T 列)。
 - Chevron=accordion 慣例(Suffix 位、rotate-180、減少動態下不轉);旋轉跟下方思考內容同一份時長與曲線 —— `disclosureIndicatorMotion`,`--motion-duration-disclosure` 200ms、`ease-out`(本檔「動畫總表」;owner = `tokens/motion/motion.spec.md「展開箭頭跟它打開的東西同步」`);色=`text-fg-muted`
   恆定(同 Select/Combobox 觸發器 chevron:select.tsx `text-fg-muted`),**不吃微光、不隨懸停變色**
-  (Accordion 亦僅 chevron 靜色;2026-09-02 拍板)。
+  (Accordion 亦僅 chevron 靜色;改成 accordion 慣例是 user 2026-09-02 原話(逐字)「我覺得“思考 chevron“還是改為accordion的慣例確保一致好了」,對話紀錄 b1e3fe19 第 50965 行;顏色與不吃微光那半,最接近的一句是 user 同日問句「若你這樣說,那是否shimmer 動畫要延伸到 chevron?仔細研究查查,若不應該延伸,其預設顏色也應該跟 select 內最右邊的那個chevron是相同color?」(第 55337 行),核准查無 —— 2026-12-19 改標 AI 推導,BL-269)。
 - 微光:**僅文字**(標題字+正在寫入的最新一行);shadcn shimmer 參數(帶寬 3ch+40px、斜 20°([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/content/docs/utils/shimmer.mdx#L93)、[來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/content/docs/utils/shimmer.mdx#L109)、[來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/content/docs/utils/shimmer.mdx#L29))、
   一輪 2s linear,值住 `agent-panel.css`);色階=基 fg-muted、亮帶 neutral-6(同一條中性階梯);
   reduced-motion 自停。**完成步驟靜態、色 `text-fg-secondary`**(次要層級,非 muted)。
@@ -284,7 +284,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
 - 附件列=**Tag md 恆帶 ×**(`onRemoveAttachment` 必填;相互間距 4、距內緣 4);單列不換行,
   超寬=`../OverflowIndicator/overflow-tag-list.tsx` `OverflowTagList`(+N,浮層列出被藏 Tag)—— 與 Combobox 多選的 Tag 列同一份量測
   (規則 `../Combobox/combobox.spec.md`「單行溢出」:「+N」寬量真的、全部放得下就不留「+N」的位)。
-  分工:輸入中 Tag(可 dismiss)、送出後 Chip assist 視覺(2026-09-01 拍板之本家族分工)。
+  分工:輸入中 Tag(可 dismiss)、送出後 Chip assist 視覺(2026-09-01 原記拍板之本家族分工;最接近的是 user 問句「Bubble 內的附件是chip component你應該有認出來吧？」(2026-09-01,對話紀錄 b1e3fe19 第 49667 行)與「prompt input的附件tag都應該要有x吧?」(2026-09-02,第 55233 行),核准查無 —— 2026-12-19 改標 AI 推導,BL-269;送出後用 Chip 這一半有 user 2026-09-02 原話「我就是要用chip在此」,登記簿 UD-I08)。
 - 鍵盤:`Enter` 送出、`Shift+Enter` 換行;**輸入法組字中的 `Enter` 是選字,不送出**(判準全 DS 一支 `../../lib/ime-composition.ts` `isImeComposing`;2026-09-30 前只看 `isComposing`,Safari 用注音按 Enter 選字的那一顆 `isComposing` 已是 false、只剩 `keyCode` 229,訊息會被直接送出)。
 - 工具列高 40、鈕 xs、內距 8;`+`(`onAddAttachment` 必填)恆渲染;送出=Button primary xs;
   **送出↔停止**:代理進行中同鈕同位換實心正方,0.15s 淡切;停止態 `aria-label="停止生成"`。

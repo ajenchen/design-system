@@ -55,11 +55,12 @@
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#A11y 預設 「typeable 變體焦點在真 `<input>`(插入點控件)、非 typeable 在 wrapper,兩者同樣只有邊框轉色」 sha:c1d36a85cfca
  * @implements packages/design-system/ds-canonical/references/focus-canonical.md#一句話 「**會搶反白的浮層選單(cmdk / Radix Menu)裡,反白就是唯一的游標:滑鼠與鍵盤搶的是同一個東西,誰最後搬動它就用誰的畫法」 sha:158f2ecf146c
  * @implements packages/design-system/ds-canonical/references/focus-canonical.md#規則二 「游標長什麼樣 —— 一律畫框,不上底色」 sha:9e16c5f7d9ca
- * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「**滑鼠移到停用項上:清掉反白**(0.1.0-beta.168,BL-134):指標從可選項移到停用項(沒有原因的、帶 `disabledReason` 的都算)→ **沒有任何一項反白**:上一項的滑過底色消失、搜尋框與清單(以及觸發欄位內的搜尋框)的 `aria-activedescendant` 移除,這時 `Enter` 不選任何一項;接著 ↓ / Home 從第一項、↑ / End 從最後一項開始(帶原因的停用項照樣停得到),」 sha:1c21a59cbbeb
- * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「指標移回可選項就跟到那一項。」 sha:1c21a59cbbeb
- * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「停用項本身照上一條:滑過不移游標、不畫底色。」 sha:1c21a59cbbeb
- * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「清掉的反白不補,直到使用者按鍵(指標移回可選項則由 cmdk 自己選那一項)」 sha:1c21a59cbbeb
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「**滑鼠移到停用項上:清掉反白**(0.1.0-beta.168,BL-134):指標從可選項移到停用項(沒有原因的、帶 `disabledReason` 的都算)→ **沒有任何一項反白**:上一項的滑過底色消失、搜尋框與清單(以及觸發欄位內的搜尋框)的 `aria-activedescendant` 移除,這時 `Enter` 不選任何一項;接著 ↓ / Home 從第一項、↑ / End 從最後一項開始(帶原因的停用項照樣停得到),」 sha:0aca9e75886d
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「指標移回可選項就跟到那一項。」 sha:0aca9e75886d
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「停用項本身照上一條:滑過不移游標、不畫底色。」 sha:0aca9e75886d
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「清掉的反白不補,直到使用者按鍵(指標移回可選項則由 cmdk 自己選那一項)」 sha:0aca9e75886d
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#邊界案例 「滑鼠從可選項移到停用項(兩種都算)→ 沒有任何一項反白、`Enter` 不選」 sha:6fd24bb4fedb
+ * @implements-reviewed 2026-12-20: 合進整合分支 4b5b1e7c6 後重蓋 sha:command.spec.md#邊界案例 相對整合分支只多了 BL-269 的出處標示(Loading 那一條改成「核准查無 —— 2026-12-19 改標 AI 推導」;其餘改到的字引在 disabled-reason-invariant.mjs 同段 2026-12-19 那行 reviewed),本檔引的字沒變,判定不用改
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
