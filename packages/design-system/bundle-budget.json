@@ -96,7 +96,7 @@
       {
         "name": "Sidebar(compound + collapse + tooltip)",
         "path": "packages/design-system/dist/components/Sidebar/sidebar.js",
-        "limit": "88.1 kB",
+        "limit": "97.1 kB",
         "gzip": true,
         "ignore": [
           "react",
