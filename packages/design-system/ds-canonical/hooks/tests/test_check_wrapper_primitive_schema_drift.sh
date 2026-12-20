@@ -312,6 +312,33 @@ expect_pass_silent "H3B-FX5. 逐行豁免在片段外的上一行 → 寫完的�
 run_edit "$PICKER_TSX" 'export const MAX = 50' 'const toPersonOption = (person: Person): SelectMenuOption => ({ value: person.id, label: person.displayName })'
 expect_block "H3B-FX5b. 對照:同一份檔、離豁免兩行以外的新轉換 → 擋(豁免只管那一行)" "M30 schema partial-forward"
 
+# 大檔:hook 輸入超過 1 MiB(Linux 單一環境字串上限 128 KiB、macOS 參數加環境合計 1 MiB)。
+# 0.1.0-beta.168 hook3b 把整份輸入放環境變數給 python3,CI 重播 6 片因 Argument list too long 全儀器失效;改走 stdin 後兩面照判。
+# payload 用 jq --rawfile 從檔案讀,免得測試自己也撞上參數上限
+run_hook_big() {
+  # args: file_path content_file
+  local payload_file="$TMPROOT/big-payload.json"
+  jq -n --arg fp "$1" --rawfile v "$2" '{tool_name: "Write", tool_input: {file_path: $fp, content: $v}}' > "$payload_file"
+  STDOUT=$(mktemp); STDERR=$(mktemp)
+  set +e
+  GOVERNANCE_PROJECT_DIR="$TMPROOT" bash "$SANDBOX_HOOK" < "$payload_file" >"$STDOUT" 2>"$STDERR"
+  EXIT=$?
+  set -e
+  STDOUT_TEXT=$(cat "$STDOUT")
+  STDERR_TEXT=$(cat "$STDERR")
+  rm -f "$STDOUT" "$STDERR"
+}
+BIG_TSX="$COMPONENTS_DIR/Select/big-select.tsx"
+BIG_CLEAN="$TMPROOT/big-clean.txt"
+BIG_BAD="$TMPROOT/big-bad.txt"
+{ printf '%s\n' 'export const PAGE_SIZE = 20'; yes '// filler line for a large write' | head -n 40000; } > "$BIG_CLEAN"
+{ printf '%s\n' 'import { SelectMenu, type SelectMenuOption } from "@/design-system/components/SelectMenu/select-menu"' \
+  'const toPersonOption = (person: Person): SelectMenuOption => ({ value: person.id, label: person.displayName })'; cat "$BIG_CLEAN"; } > "$BIG_BAD"
+run_hook_big "$BIG_TSX" "$BIG_CLEAN"
+expect_pass_silent "H3B-BIG1. Write 超過 1 MiB、沒有違規 → 放行(不是儀器失效 exit 70)"
+run_hook_big "$BIG_TSX" "$BIG_BAD"
+expect_block "H3B-BIG1b. 對照:同一份大檔多一行手寫轉換 → 擋(大檔真的有判,不是跳過)" "M30 schema partial-forward"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

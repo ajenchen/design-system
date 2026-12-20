@@ -318,7 +318,7 @@ if [ "${EVENT:-}" != "PostToolUse" ] && ! grep -qE '@dispatch-env-allow:[[:space
     ENV_SAMPLE="$GOVERNANCE_DISPATCH_ENV_SAMPLE"
   else
     # 負載與核心數的量法與 node os.loadavg / os.cpus 同源(Linux 讀 /proc/loadavg,macOS 讀 vm.loadavg、讀不到退 uptime;getconf);
-    # 可用記憶體 Linux 讀 /proc/meminfo MemAvailable、macOS 讀 vm_stat(見檔頭這一段)。hook 不准 node -e(tests/registration-output-contracts.mjs),所以用 shell 直接讀。
+    # 可用記憶體 Linux 讀 /proc/meminfo MemAvailable、macOS 讀 vm_stat(見檔頭這一段)。hook 不准 node -e(輸出契約測試 tests/test_registration_output_contracts.sh 擋),所以用 shell 直接讀。
     ENV_CPUS=$(getconf _NPROCESSORS_ONLN 2>/dev/null) || ENV_CPUS=''
     if [ -r /proc/loadavg ]; then
       ENV_LOAD1=$(cut -d' ' -f1 /proc/loadavg 2>/dev/null)

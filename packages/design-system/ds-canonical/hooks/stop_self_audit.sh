@@ -19,9 +19,9 @@
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「停在該處、在完成報告寫明擋在哪一步與理由,也不轉交 user 代打」 sha:85332b8248b2
 # @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7 「兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳」 sha:3fc4b36fe3b3
 # @implements-reviewed 2026-12-19: Step 7 傳輸那句前面加了「本機桌面 session 第一步就走」(由 check_session_message_route.sh 寫入前守);被拒後依序試兩條、兩條都不通才轉傳那段字沒變,Mechanism 10 判定不用改
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」 sha:89ab69a0dde8
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」 sha:92ada94b52ab
 # @implements-reviewed 2026-12-20: M20 Sub-rule M33 的 Rule 句改成「寫的當下自查」+ Mechanism 11b(BL-760 hook3b 讓只提醒的 Mechanism 11 退場);本檔宣告實作的「要「發版」前…自我稽核紀錄」那一句沒變,Mechanism 12 判定不變
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「機器只擋拿額度當砍範圍理由的那一種(stop_self_audit.sh Mechanism 11b)」 sha:89ab69a0dde8
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「機器只擋拿額度當砍範圍理由的那一種(stop_self_audit.sh Mechanism 11b)」 sha:92ada94b52ab
 # @implements AGENTS.md#canonical-decision-authority 「Agent 先完成唯一方案與 preflight,只問**一個 exact action**」 sha:36610fbebfe3
 # @implements-reviewed 2026-12-20: 「問句必正面回答」那一句原由 Mechanism 9 實作(只提醒);BL-760 hook3b 依 hooks/README.md 第 5 條退場(重播 237 則徵詢句 159 則會提醒、抽讀幾乎都已正面回答),該節加「寫的當下自查(機器不判)」、「一題只答一次」機械面改成「第 1、2 點的答覆開頭不設結束前檢查」;本檔不再宣告實作這一句
 # @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「答完就結束這一輪,不再重述已答過的內容。」 sha:d30fee61d487
@@ -491,7 +491,7 @@ fi
 # 與「請你決定」,改不準 → 照第 5 條拿掉偵測、寫成審查指引:packages/design-system/ds-canonical/skills/propose-options/SKILL.md
 #「問句必正面回答,禁虛構矛盾」那一節的「寫的當下自查」(規則正本 meta-patterns M36(a))。
 # 同族還在擋的:Mechanism 8b(拿 user 舊話當不動 / 撤回的理由卻沒寫原題,stopChecks M8b);寫進規格與變更帳本的那一句由
-# lib/benchmark-citation.mjs 擋(交付物)。
+# check_benchmark_citation.sh 的 provenance 判式擋(交付物)。
 
 # ── Mechanism 8b: 引原話當限制理由卻沒寫原題(M36(a) + feedback_propose_discipline.md Sub-rule 8,2026-11-15)──
 # 錨例:「我查到你 10-21 的原話：「…不要給我改壞喔」…這次對那頁的改動要撤回」—— 那句原話回答的是 B1 留言框
