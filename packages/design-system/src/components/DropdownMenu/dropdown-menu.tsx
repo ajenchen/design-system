@@ -117,6 +117,11 @@ const radixGrab = (e: React.PointerEvent) => { if (e.pointerType === 'mouse' || 
 // 全部 Radix 的觸控略過與 DS 接上的地方由 scripts/tests/test-hover-revealed-affordances.mjs 第 (4) 條對帳。
 type PointerHandler = React.PointerEventHandler<HTMLDivElement> | undefined
 const touchAsHover = (consumer: PointerHandler) => (e: React.PointerEvent<HTMLDivElement>) => { consumer?.(e); treatTouchAsHover(e) }
+// 子選單觸發項補兩次(2026-12-20 tb2 規格核對 M1):Radix 的 MenuSubTrigger 把自己的 whenMouse(開子選單計時)組進 props 再交給 MenuItemImpl,
+// MenuItemImpl 又組一層自己的 whenMouse(反白 + 聚焦)—— 同一顆 move / leave 讀兩次 pointerType(@radix-ui/react-menu 2.2.4 dist/index.mjs
+// MenuSubTrigger 的 onPointerMove / onPointerLeave → MenuItemImpl 的同名 handler)。只補一次 = 只開子選單、不反白;疊兩次照 touch-hover.ts「疊在同一顆事件上」。
+// 每顆事件該補幾次由 test-hover-revealed-affordances.mjs 第 (4) 條從 Radix 原始碼數出來對帳。
+const touchAsHoverTwice = (consumer: PointerHandler) => (e: React.PointerEvent<HTMLDivElement>) => { consumer?.(e); treatTouchAsHover(e); treatTouchAsHover(e) }
 
 // ── 鍵盤:選單開著時按 Tab / 子選單裡按 Esc(2026-09-25 user 拍板,待辦總帳 B10 / B11)──
 // 規則住所 = ds-canonical/references/keyboard-model-canonical.md「彈出框開著時的 Tab 與 Esc」;機械落地 = ./dropdown-menu-keyboard.ts(「從觸發點算下一站」與 SelectMenu 共用 lib/focus-after-trigger.ts)。
@@ -582,8 +587,8 @@ const DropdownMenuSubTrigger = React.forwardRef<
       )}
       {...props}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
-      onPointerMove={touchAsHover(props.onPointerMove)}
-      onPointerLeave={touchAsHover(props.onPointerLeave)}
+      onPointerMove={touchAsHoverTwice(props.onPointerMove)}
+      onPointerLeave={touchAsHoverTwice(props.onPointerLeave)}
     >
       <MenuItem
         size={size}

@@ -3948,9 +3948,9 @@
  },
  {
   "ref": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#觸控",
-  "sha": "b8f4ff177d60",
+  "sha": "6b7855ca86df",
   "rest": true,
-  "reason": "引文以外的句子判過、不必另加檢查:手指按著移動 / 停在子選單項 / 抬起各對應滑鼠的哪一種、點一下照舊選取,是讀 Radix Menu 原始碼推得的事件順序(AI 推導,真機手感由 user 看預覽),本機沒有觸控瀏覽器閘可以量;實作出處與升版對帳的指向是給 AI 改 DropdownMenu 時照著讀的文字。保證句「手機 / 觸控走跟滑鼠同一條路,不另寫觸控規則」由 test-hover-revealed-affordances 第 (4) 條守(同句 @implements)(0.1.0-beta.168 BL-006 加段時判)"
+  "reason": "引文以外的句子判過、不必另加檢查:手指按著移動 / 停在子選單項 / 抬起各對應滑鼠的哪一種、點一下照舊選取,是讀 Radix Menu 原始碼推得的事件順序(AI 推導,真機手感由 user 看預覽),本機沒有觸控瀏覽器閘可以量;實作出處與升版對帳的指向是給 AI 改 DropdownMenu 時照著讀的文字。保證句「手機 / 觸控走跟滑鼠同一條路,不另寫觸控規則」由 test-hover-revealed-affordances 第 (4) 條守(同句 @implements)(0.1.0-beta.168 BL-006 加段時判);2026-12-20 tb2 規格核對 M1 修正時重判:子選單觸發項一顆事件判兩次、補兩次那一句由 test-hover-revealed-affordances.mjs 第 (4) 條每顆事件次數對帳擋;觸控本身的限制(被按下那顆抓住、可捲時變捲動、不動沒有移動事件)標 AI 推論,真機驗"
  },
  {
   "ref": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#上下固定、中間一段捲動",

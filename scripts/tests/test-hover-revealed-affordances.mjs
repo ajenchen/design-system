@@ -5,7 +5,7 @@
  * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),data-table.spec.md#九之二、Cell action primitive 分類 規範字沒變,判定不用改;改到的字:「| **Sort arrow 顏色(2026-08-18 原記 user 拍板,查無原話;同日最接近的是 user 問句」「到底要寫死muted,還是應該要跟label一樣被hover變9,離開hover時也跟label一樣變8?」「(對話紀錄 b1e3fe19 第 41098 行)與質問」「所以sort的icon的顏色要怎麼定義,你跟我討論了沒？？」「〔UD-C06〕,核准查無 —— 2026-12-19 改標 AI 推導,BL-269)** | **繼承點擊區文字色,與 label 完全連動**:靜止 = header 的 `text-fg-secondary`,hover 隨 `hover:text-foreground` 與 label 同升;**禁**釘 `text-fg-muted`、**禁** primary。」
  * @implements-reviewed 2026-12-12: 「收起 = 寬 0 + 透明 + 裁掉,節點留在版面與焦點順序裡(鍵盤 Tab 得到、Tab 到就出現」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-12: 「DS 非 story 原始碼不得出現「不能滑過的裝置」的媒體條件(`(hover: none)` / `(any-hover: none)` / 同一條件的否定寫法,大小寫不分;註解裡提到不算)」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#觸控 「手機 / 觸控走跟滑鼠同一條路,不另寫觸控規則」 sha:b8f4ff177d60
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#觸控 「手機 / 觸控走跟滑鼠同一條路,不另寫觸控規則」 sha:6b7855ca86df
  * test-hover-revealed-affordances.mjs — hover-reveal 可見性 gating 的機械防線。
  *
  * @gate-contract
@@ -525,6 +525,8 @@ for (const entry of REGISTRY) {
 //       (認不出的 = 升版後多了新的判斷,紅;同一個套件的處數與表不同 = 多了 / 少了,紅 —— 兩種都要人重判 DS 包裝處要不要跟著接);
 //   (b) 表上每個套件,DS 包裝處接上 treatTouchAsHover 的 handler 屬性數 = 表上的數(少了 = 有一處又被 Radix 擋掉觸控;多了 = 表過期)。
 //   (c) treatTouchAsHover 本身:同一顆事件兩個包裝處各補一次時,接著兩次讀取都要讀到 mouse、第三次讀到 touch(對照組 = 2026-12-04 那一版只留一次)。
+//   (d) 每顆事件讀幾次(2026-12-20 tb2 規格核對 M1):Radix 元件把自己略過觸控的那層 handler 交給它渲染的 Radix 元件、那一層又自己再判一次時,
+//       同一顆事件讀兩次 pointerType(子選單觸發項 = 開子選單計時 + 反白聚焦);DS 包裝處每顆事件補的次數要等於從 Radix 原始碼數出來的次數(少補 = 後面那層照樣略過觸控)。
 // 為什麼不是瀏覽器閘:這裡要擋的是「升版或改包裝處後,某一處又擋掉觸控」—— 讀原始碼就判得出,不用起 Storybook;觸控實際手感由 user 看預覽(BL-006)。
 const RADIX_TOUCH_GATES = [
   {
@@ -542,6 +544,13 @@ const RADIX_TOUCH_GATES = [
     wrapper: 'packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx', ds: { onPointerMove: 6, onPointerLeave: 4 },
     why: 'whenMouse 包在內容的 move、項目的 move / leave、子選單觸發項的 move / leave;Radix 的項目一份實作給 Item / CheckboxItem / RadioItem 共用、'
       + '內容一份給 Content / SubContent 共用,所以 DS 是 move 6 處(Content、SubContent、Item、SubTrigger、CheckboxItem、RadioItem)、leave 4 處(四種項目);右鍵選單用 DS DropdownMenu 的零件,一起涵蓋',
+    // (d):子選單觸發項自己包一層 whenMouse 再交給 MenuItemImpl(又一層)= 每顆 move / leave 讀 2 次;其餘項目只經 MenuItemImpl 一層 = 1 次
+    perEvent: [
+      { radix: 'MenuSubTrigger', ds: 'DropdownMenuSubTrigger', reads: { onPointerMove: 2, onPointerLeave: 2 } },
+      { radix: 'MenuItem', ds: 'DropdownMenuItem', reads: { onPointerMove: 1, onPointerLeave: 1 } },
+      { radix: 'MenuCheckboxItem', ds: 'DropdownMenuCheckboxItem', reads: { onPointerMove: 1, onPointerLeave: 1 } },
+      { radix: 'MenuRadioItem', ds: 'DropdownMenuRadioItem', reads: { onPointerMove: 1, onPointerLeave: 1 } },
+    ],
   },
 ]
 
@@ -578,6 +587,46 @@ function patchedHandlerCount(source, handler) {
     if (calls.test(code.slice(m.index, end + 1))) count += 1
   }
   return count
+}
+
+/** (d)Radix:元件的一顆事件裡,handler 略過觸控的判斷讀幾次 = 自己組的那一層 + 它渲染的 Radix 元件同名 handler 的層數(遞迴;
+ *  假設 handler 經 props 往下傳,Radix Menu 的組法就是這樣)。元件不在這份 dist(例:Provider、Primitive.div)= 0。純函式。 */
+function radixReadsPerEvent(source, component, handler, seen = new Set()) {
+  if (seen.has(component)) return 0
+  seen.add(component)
+  const start = source.indexOf(`var ${component} = /* @__PURE__ */ React.forwardRef(`)
+  if (start < 0) return 0
+  const next = source.slice(start + 1).search(/\nvar \w+ = \/\* @__PURE__ \*\/ React\.forwardRef\(/)
+  const segment = next < 0 ? source.slice(start) : source.slice(start, start + 1 + next)
+  const helpers = [...source.matchAll(/function (\w+)\((\w+)\) \{\s*return \(event\) => event\.pointerType === "(?:touch|mouse)" \?/g)].map((m) => m[1])
+  let reads = 0
+  for (const name of helpers) reads += [...segment.matchAll(new RegExp(String.raw`${handler}: composeEventHandlers\(\s*props\.${handler},\s*${name}\(`, 'g'))].length
+  reads += [...segment.matchAll(new RegExp(String.raw`${handler}: composeEventHandlers\(props\.${handler}, \(event\) => \{\s*if \(event\.pointerType === "touch"\) return;`, 'g'))].length
+  for (const m of segment.matchAll(/jsxs?\(\s*(\w+),/g)) if (m[1] !== component) reads += radixReadsPerEvent(source, m[1], handler, seen)
+  return reads
+}
+
+/** (d)DS:包裝元件某個 handler 屬性的值,每顆事件呼叫 treatTouchAsHover 幾次(直接呼叫 + 經同檔一行小工具,小工具裡呼叫幾次就算幾次)。
+ *  找不到元件 = null(表過期)。純函式(註解先剝掉)。 */
+function dsReadsPerEvent(source, component, handler) {
+  const { code } = blankComments(source)
+  const start = code.indexOf(`const ${component} = React.forwardRef<`)
+  if (start < 0) return null
+  const end = code.indexOf(`${component}.displayName`, start)
+  const segment = code.slice(start, end < 0 ? undefined : end)
+  const helperCalls = [...code.matchAll(/const (\w+) = ([^\n]*\btreatTouchAsHover\([^\n]*)/g)].map((m) => [m[1], (m[2].match(/\btreatTouchAsHover\(/g) ?? []).length])
+  const m = new RegExp(String.raw`\b${handler}=\{`).exec(segment)
+  if (!m) return 0
+  let depth = 0
+  let end2 = m.index + m[0].length - 1
+  for (; end2 < segment.length; end2 += 1) {
+    if (segment[end2] === '{') depth += 1
+    else if (segment[end2] === '}') { depth -= 1; if (depth === 0) break }
+  }
+  const block = segment.slice(m.index, end2 + 1)
+  let reads = (block.match(/\btreatTouchAsHover\(/g) ?? []).length
+  for (const [name, calls] of helperCalls) reads += (block.match(new RegExp(String.raw`\b${name}\(`, 'g')) ?? []).length * calls
+  return reads
 }
 
 const sameCounts = (a, b) => {
@@ -642,6 +691,25 @@ function treatTouchAsHoverBefore20261220(event) {
   // 對照組(c):改前那一版必須被判錯、而且錯在「疊兩次」那一格
   const before = touchHoverTable(treatTouchAsHoverBefore20261220)
   if (before.length !== 1 || !before[0].startsWith('同一顆事件兩個包裝處')) instrument.push(`改前那一版應只錯「疊兩次」一格,實得 ${JSON.stringify(before)}`)
+  // 對照組(d):假的 dist —— 外層自己包一層再交給內層(內層又一層)= 2、只轉交給內層 = 1、內層自己 = 1;假的包裝處 —— 經「補兩次」小工具 = 2、經「補一次」= 1
+  const fakeNested = [
+    'function whenMouse(handler) {\n  return (event) => event.pointerType === "mouse" ? handler(event) : void 0;\n}',
+    'var Inner = /* @__PURE__ */ React.forwardRef(\n  function Inner2(props) { return jsx(Primitive.div, { onPointerMove: composeEventHandlers(props.onPointerMove, whenMouse(() => {})) }) })',
+    'var Outer = /* @__PURE__ */ React.forwardRef(\n  function Outer2(props) { return jsx(\n    Inner,\n    { ...props, onPointerMove: composeEventHandlers(\n      props.onPointerMove,\n      whenMouse(() => {})\n    ) }) })',
+    'var Plain = /* @__PURE__ */ React.forwardRef(\n  function Plain2(props) { return jsx(Provider, { children: jsx(\n    Inner,\n    { ...props }) }) })',
+  ].join('\n')
+  const nested = ['Outer', 'Plain', 'Inner'].map((c) => radixReadsPerEvent(fakeNested, c, 'onPointerMove'))
+  if (nested.join() !== '2,1,1') instrument.push(`假 dist 每顆事件讀幾次應是 Outer 2、Plain 1、Inner 1,實得 ${nested.join('、')}`)
+  const fakePerEvent = [
+    'const once = (c) => (e) => { c?.(e); treatTouchAsHover(e) }',
+    'const twice = (c) => (e) => { c?.(e); treatTouchAsHover(e); treatTouchAsHover(e) }',
+    'const A = React.forwardRef<X>((props) => <P onPointerMoveCapture={once(props.x)} onPointerMove={twice(props.onPointerMove)} />)',
+    "A.displayName = 'A'",
+    'const B = React.forwardRef<X>((props) => <P onPointerMove={once(props.onPointerMove)} />)',
+    "B.displayName = 'B'",
+  ].join('\n')
+  const perEvent = ['A', 'B'].map((c) => dsReadsPerEvent(fakePerEvent, c, 'onPointerMove'))
+  if (perEvent.join() !== '2,1') instrument.push(`假包裝處每顆事件補幾次應是 A 2、B 1,實得 ${perEvent.join('、')}`)
   // 真資料讀得到:套件目錄存在、表上每個套件都在
   const radixDir = join(ROOT, 'node_modules/@radix-ui')
   let pkgs = []
@@ -666,6 +734,15 @@ function treatTouchAsHoverBefore20261220(event) {
     const source = readFileSync(join(ROOT, g.wrapper), 'utf8')
     const ds = Object.fromEntries(Object.keys(g.ds).map((h) => [h, patchedHandlerCount(source, h)]))
     if (!sameCounts(ds, g.ds)) problems.push(`${g.wrapper} 接上 treatTouchAsHover 的屬性:表 ${showCounts(g.ds)},實得 ${showCounts(ds)}(${g.why})—— 少了 = 那一處觸控又被 Radix 擋掉;多了 = 表過期`)
+    const dist = g.perEvent ? readFileSync(join(radixDir, g.pkg.replace('@radix-ui/', ''), 'dist/index.mjs'), 'utf8') : ''
+    for (const row of g.perEvent ?? []) {
+      for (const [handler, want] of Object.entries(row.reads)) {
+        const radixReads = radixReadsPerEvent(dist, row.radix, handler)
+        const dsReads = dsReadsPerEvent(source, row.ds, handler)
+        if (radixReads !== want) problems.push(`${g.pkg} ${row.radix} 的 ${handler} 每顆事件讀 pointerType:表 ${want} 次,原始碼數出 ${radixReads} 次 —— 升版後組法變了,重判 ${row.ds} 要補幾次,改表`)
+        if (dsReads !== radixReads) problems.push(`${g.wrapper} ${row.ds} 的 ${handler} 每顆事件補 ${dsReads ?? '(找不到元件)'} 次,Radix ${row.radix} 讀 ${radixReads} 次 —— 少補 = 後面那層照樣略過觸控(子選單觸發項少補一次 = 只開子選單、不反白);用 dropdown-menu.tsx 的 touchAsHoverTwice`)
+      }
+    }
   }
   const real = touchHoverTable(treatTouchAsHover)
   if (real.length) problems.push(`lib/touch-hover.ts treatTouchAsHover 判定表答錯:${real.join(';')}`)
@@ -673,7 +750,7 @@ function treatTouchAsHoverBefore20261220(event) {
     console.error(`✗ 觸控也走滑過(BL-006):\n    - ${problems.join('\n    - ')}`)
     failures += 1
   } else {
-    console.log(`✓ 觸控也走滑過:node_modules/@radix-ui ${pkgs.length} 個套件讀 pointerType 的地方都認得出,${RADIX_TOUCH_GATES.length} 個有略過觸控的套件在 DS 包裝處都接上(${RADIX_TOUCH_GATES.map((g) => `${g.pkg.replace('@radix-ui/react-', '')} ${showCounts(g.ds)}`).join(';')});treatTouchAsHover 判定表 4 格全對、改前那一版錯在疊兩次`)
+    console.log(`✓ 觸控也走滑過:node_modules/@radix-ui ${pkgs.length} 個套件讀 pointerType 的地方都認得出,${RADIX_TOUCH_GATES.length} 個有略過觸控的套件在 DS 包裝處都接上(${RADIX_TOUCH_GATES.map((g) => `${g.pkg.replace('@radix-ui/react-', '')} ${showCounts(g.ds)}`).join(';')});每顆事件補的次數 = Radix 判的次數(${RADIX_TOUCH_GATES.flatMap((g) => (g.perEvent ?? []).map((r) => `${r.ds} ${Object.values(r.reads).join('/')}`)).join('、')});treatTouchAsHover 判定表 4 格全對、改前那一版錯在疊兩次`)
   }
 }
 
