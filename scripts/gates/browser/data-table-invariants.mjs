@@ -11,12 +11,15 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#八、a11y 預設 「兩者都是**放開才切換**、按住不放不切換」 sha:daf63ca81e73
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「cell 回傳字串 / 數字 = 純文字,DataTable 照上面單行截斷 + 截斷才出提示」 sha:eaec1e5c177b
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「截斷必顯 `...`(禁硬裁無 ellipsis」 sha:eaec1e5c177b
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一帶只能有一個 `<svg>`、線自己不帶 `transform`」 sha:a57ec1121be8
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一帶只能有一個 `<svg>`、線自己不帶 `transform`」 sha:f72a740f8649
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」 sha:6176fe88b1f8
 // @implements-reviewed 2026-12-19: 上面兩條是這一版(BL-731)新宣告 —— S1 讀原始碼(函式體的 transform 只有兩個群組位移、<line> 不帶 transform)並量畫面(一帶一個 <svg>、線的 computed transform 是 none、每根色條的位置與寬對得上欄),守「一帶只能有一個 `<svg>`、線自己不帶 `transform`」;I28 量列區釘選面板的 background-image 是 none、實底上面疊的層數與顏色與表頭相同,守「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「表頭照 columns 照常畫(勾選欄、操作欄、釘選、欄寬與載入完相同,載入前後每一欄的位置不變;資料多到長出佔版面的直捲軸時照常讓出捲軸寬,同任何一張表長出捲軸)、表身畫骨架(未掛載區那一套圖案,`data-table.tsx` `unmountedSkeletonStyle`;照 `Skeleton` 脈動)、不出 Empty、不畫分頁列(筆數還不知道)、表格根節點 `aria-busy`、骨架 `aria-hidden`」 sha:fce088f0649c
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「骨架高度 = 有分頁:每頁筆數那麼多列」 sha:fce088f0649c
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「有高度上限:剛好填滿」 sha:fce088f0649c
+// @implements-reviewed 2026-12-20: 六之三這版(BL-723 規格核對 N1)只在「做法」骨架帶節點數那句補「有置右 / 置中欄時各多一個群組」;S1 跟著改判定(函式體 transform 三處 = 靠左 / 系統欄 / 置右三個群組、帶裡有 transform 的元素最多三個、每根色條照群組的對齊量)
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「表頭照 columns 照常畫(勾選欄、操作欄、釘選、欄寬與載入完相同,載入前後每一欄的位置不變;資料多到長出佔版面的直捲軸時照常讓出捲軸寬,同任何一張表長出捲軸)」 sha:2a43e7684e96
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「每一欄的色條照該欄的對齊,與資料到了之後的內容同一側」 sha:2a43e7684e96
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「不出 Empty、不畫分頁列(筆數還不知道)、表格根節點 `aria-busy`、骨架 `aria-hidden`」 sha:2a43e7684e96
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「骨架高度 = 有分頁:每頁筆數那麼多列」 sha:2a43e7684e96
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「有高度上限:剛好填滿」 sha:2a43e7684e96
 // DataTable invariants test — 守 spec.md L4「不變條件」5 條:
 //   (1) cell width = column width(跟 padding/state/mode 無關)
 //   (2) display↔edit cell width 0 delta
@@ -216,15 +219,16 @@ async function devStorybook() {
     body.includes("strokeWidth: '100cqw'") && /data-row-shell-band=\{band\.key\}[\s\S]{0,400}containerType: 'inline-size'/u.test(src),
     "缺 strokeWidth: '100cqw',或 [data-row-shell-band] 那個元素沒有宣告 containerType: 'inline-size'")
   // 結構(2026-12-19,BL-731;data-table.tsx 骨架底檔頭「結構上有三件事不能改」第 1 點):一帶只有一個 <svg>、線自己不帶 transform,
-  // 隨格內距 token 變的位移只放在兩個群組上。每條線各帶一個 transform、或每欄一個 <svg>,畫面一樣,但大步距捲動時每隔幾步整帶重畫
-  //(同機逐步量:每趟重畫的磚數是這個結構的兩倍多,證據「4-14」)。「一帶只有一個 <svg>」字串檢查分不出來,由下方 S1(畫面)量 DOM。
+  // 隨格內距 token 變的位移只放在群組上(2026-12-20 起每種對齊一組:靠左 / 置右 / 系統欄有位移,置中沒有)。每條線各帶一個 transform、
+  // 或每欄一個 <svg>,畫面一樣,但大步距捲動時每隔幾步整帶重畫(同機逐步量:每趟重畫的磚數是這個結構的兩倍多,證據「4-14」)。
+  // 「一帶只有一個 <svg>」字串檢查分不出來,由下方 S1(畫面)量 DOM。
   const bandMarkup = (src.match(/data-row-shell-band=\{band\.key\}[\s\S]*?<\/svg>/u) ?? [''])[0]
   const lineTags = bandMarkup.match(/<line\b[^>]*>/gu) ?? []
   const shifts = body.match(/transform:/gu) ?? []
-  record('S1', '骨架帶的線自己不帶 transform:位移只有兩個群組(函式體的 transform 剛好兩處 = dataShift / systemShift;標記裡的 <line> 沒有 transform)',
-    lineTags.length > 0 && lineTags.every((t) => !/transform/u.test(t)) && shifts.length === 2
-      && /dataShift: \{ transform:/u.test(body) && /systemShift: \{ transform:/u.test(body),
-    `<line> ${lineTags.length} 個、其中帶 transform ${lineTags.filter((t) => /transform/u.test(t)).length} 個;函式體 transform ${shifts.length} 處`)
+  const shiftGroups = ['data-left', 'system', 'data-right'].filter((k) => new RegExp(`key: '${k}', shift: \\{ transform:`, 'u').test(body))
+  record('S1', '骨架帶的線自己不帶 transform:位移只放在群組上(函式體的 transform 剛好三處 = 靠左 / 系統欄 / 置右三個群組;標記裡的 <line> 沒有 transform)',
+    lineTags.length > 0 && lineTags.every((t) => !/transform/u.test(t)) && shifts.length === 3 && shiftGroups.length === 3,
+    `<line> ${lineTags.length} 個、其中帶 transform ${lineTags.filter((t) => /transform/u.test(t)).length} 個;函式體 transform ${shifts.length} 處、帶位移的群組 [${shiftGroups.join(',')}]`)
   // 幾何:骨架底的色條尺寸「抄」列殼 <Skeleton> 的 class(h-3 w-3/5 / 系統欄 h-4 w-4)。虛線的樣式只能吃數字、Tailwind class 只能吃
   // 靜態字串,兩邊沒辦法共用同一個常數,所以在這裡把兩份對起來:列殼 class 改了、骨架底沒跟 → 紅。
   const shell = src.match(/isSystemColumn\(cell\.column\.id\) \? 'h-(\d+) w-(\d+)' : 'h-(\d+) w-(\d+)\/(\d+)'/u)
@@ -238,18 +242,20 @@ async function devStorybook() {
 
 // ── S1(畫面):骨架帶畫出來的結構與位置(2026-12-19,BL-731)──
 // 上面 S1 讀的是原始碼;這裡量畫出來的東西(掛在已經載入的虛擬捲動範例上,不另開頁):
-//   (1) 一帶只有一個 <svg>、線自己不帶 transform、帶裡有 transform 的元素最多兩個(兩個群組)。每條線各帶一個 transform、
-//       或每欄一個 <svg>,畫面一樣,但大步距捲動時每隔幾步整帶重畫(同機逐步量:每趟重畫的磚數兩倍多,BL-011 證據「4-14」);
+//   (1) 一帶只有一個 <svg>、線自己不帶 transform、帶裡有 transform 的元素最多三個(靠左 / 置右 / 系統欄三個群組)。每條線各帶一個
+//       transform、或每欄一個 <svg>,畫面一樣,但大步距捲動時每隔幾步整帶重畫(同機逐步量:每趟重畫的磚數兩倍多,BL-011 證據「4-14」);
 //       原始碼的字串檢查分不出「迴圈裡的 <svg>」,所以這一條量 DOM。
-//   (2) 每根色條的左緣 = 該欄左緣 + 格內距、寬 = 列殼 Skeleton 的寬(系統欄固定寬、其餘 (欄寬 − 2 × 格內距) × 寬比)。
-//       位置裡隨格內距變的那一段是兩個群組位移湊出來的(unmountedSkeletonStyle 裡的算式),算式或 token 改了沒跟上 → 紅。
+//   (2) 每根色條照它所在群組的對齊(`data-skeleton-group`):靠左 / 系統欄 = 左緣在「欄左緣 + 格內距」、置右 = 右緣在「欄右緣 − 格內距」、
+//       置中 = 中心在欄中心;寬 = 列殼 Skeleton 的寬(系統欄固定寬、其餘 (欄寬 − 2 × 格內距) × 寬比)。
+//       位置裡隨格內距變的那一段是群組位移湊出來的(unmountedSkeletonStyle 裡的算式),算式或 token 改了沒跟上 → 紅。
+//       「群組的對齊 = 那一欄格子的對齊」不在這裡量(這裡沒有載入完的格子可比),由 I61 對載入完那一格量。
 // 沒有骨架帶、或一根色條都沒量到 → 紅(量不到不算過)。
 async function recordSkeletonBandDom(storyLabel) {
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
   const shell = src.match(/isSystemColumn\(cell\.column\.id\) \? 'h-(\d+) w-(\d+)' : 'h-(\d+) w-(\d+)\/(\d+)'/u)
   const geom = shell ? { sysW: Number(shell[2]) * 4, ratio: Number(shell[4]) / Number(shell[5]) } : null
   const dom = await page.evaluate((geom) => {
-    const out = { bands: 0, svgs: [], lineTransforms: 0, transformed: [], bars: 0, sysBars: 0, worstLeft: 0, worstWidth: 0, notes: [] }
+    const out = { bands: 0, svgs: [], lineTransforms: 0, transformed: [], bars: 0, sysBars: 0, byAlign: {}, worstLeft: 0, worstWidth: 0, notes: [] }
     for (const band of document.querySelectorAll('[data-row-shell-band]')) {
       out.bands++
       out.svgs.push(band.querySelectorAll('svg').length)
@@ -261,25 +267,29 @@ async function recordSkeletonBandDom(storyLabel) {
       const cell = panel?.querySelector(':is([role="cell"], [role="gridcell"])')
       const pad = cell ? parseFloat(getComputedStyle(cell).paddingLeft) : NaN
       ;[...band.querySelectorAll('svg > g')].forEach((g, gi) => {
+        const key = g.getAttribute('data-skeleton-group')
+        const sys = key === 'system'
+        if (!['data-left', 'data-right', 'data-center', 'system'].includes(key)) { out.notes.push(`${side} 第 ${gi + 1} 組沒有可認的 data-skeleton-group(${key})`); return }
         for (const l of g.querySelectorAll('line')) {
           const r = l.getBoundingClientRect(); const sw = parseFloat(getComputedStyle(l).strokeWidth)
           const cx = r.left + r.width / 2
           const h = heads.find((x) => cx >= x.left && cx < x.right)
-          if (!h || !Number.isFinite(pad) || !Number.isFinite(sw) || !geom) { out.notes.push(`${side} 第 ${gi + 1} 組有一條線對不到欄(中心 ${cx.toFixed(1)}、格內距 ${pad})`); continue }
-          out.bars++; if (gi === 1) out.sysBars++
-          out.worstLeft = Math.max(out.worstLeft, Math.abs((cx - sw / 2) - (h.left + pad)))
-          out.worstWidth = Math.max(out.worstWidth, Math.abs(sw - (gi === 1 ? geom.sysW : (h.width - 2 * pad) * geom.ratio)))
+          if (!h || !Number.isFinite(pad) || !Number.isFinite(sw) || !geom) { out.notes.push(`${side} ${key} 組有一條線對不到欄(中心 ${cx.toFixed(1)}、格內距 ${pad})`); continue }
+          out.bars++; if (sys) out.sysBars++; else out.byAlign[key] = (out.byAlign[key] ?? 0) + 1
+          const off = key === 'data-right' ? (cx + sw / 2) - (h.right - pad) : key === 'data-center' ? cx - (h.left + h.width / 2) : (cx - sw / 2) - (h.left + pad)
+          out.worstLeft = Math.max(out.worstLeft, Math.abs(off))
+          out.worstWidth = Math.max(out.worstWidth, Math.abs(sw - (sys ? geom.sysW : (h.width - 2 * pad) * geom.ratio)))
         }
       })
     }
     return out
   }, geom)
-  record('S1', `${storyLabel}:骨架帶一帶只有一個 <svg>、線自己不帶 transform、帶裡有 transform 的元素最多兩個(兩個群組)`,
-    dom.bands > 0 && dom.svgs.every((n) => n === 1) && dom.lineTransforms === 0 && dom.transformed.every((n) => n <= 2),
+  record('S1', `${storyLabel}:骨架帶一帶只有一個 <svg>、線自己不帶 transform、帶裡有 transform 的元素最多三個(靠左 / 置右 / 系統欄三個群組)`,
+    dom.bands > 0 && dom.svgs.every((n) => n === 1) && dom.lineTransforms === 0 && dom.transformed.every((n) => n <= 3),
     `帶 ${dom.bands} 條、每帶 <svg> 數 [${dom.svgs.join(',')}]、帶 transform 的線 ${dom.lineTransforms} 條、每帶有 transform 的元素 [${dom.transformed.join(',')}]`)
-  record('S1', `${storyLabel}:骨架帶每根色條的左緣 = 欄左緣 + 格內距、寬 = 列殼 Skeleton 的寬(差 ≤ 0.5px)`,
+  record('S1', `${storyLabel}:骨架帶每根色條照所在群組的對齊落在欄裡(靠左 / 系統欄:左緣 = 欄左緣 + 格內距;置右:右緣 = 欄右緣 − 格內距;置中:中心 = 欄中心)、寬 = 列殼 Skeleton 的寬(差 ≤ 0.5px)`,
     !!geom && dom.bars > 0 && dom.notes.length === 0 && dom.worstLeft <= 0.5 && dom.worstWidth <= 0.5,
-    `量到 ${dom.bars} 根(系統欄 ${dom.sysBars} 根)、左緣最大差 ${dom.worstLeft.toFixed(2)}px、寬最大差 ${dom.worstWidth.toFixed(2)}px${dom.notes.length ? ';' + dom.notes.slice(0, 3).join(';') : ''}`)
+    `量到 ${dom.bars} 根(系統欄 ${dom.sysBars} 根;資料欄 ${JSON.stringify(dom.byAlign)})、對齊邊最大差 ${dom.worstLeft.toFixed(2)}px、寬最大差 ${dom.worstWidth.toFixed(2)}px${dom.notes.length ? ';' + dom.notes.slice(0, 3).join(';') : ''}`)
   return dom
 }
 
@@ -6099,6 +6109,10 @@ for (const [label, r, c, kind] of [
 // 這是任何一張表長出捲軸都會有的位移(AG Grid 37 `updatePinnedColumnStickyOffsets` 同),不是載入中造成的,不得混進比較。
 // 前置會驗兩格的直捲軸寬都是 0(注入真的生效),否則比較不公平 → 紅(儀器失效,不是放行)。其餘各條在預設(傳統捲軸)幾何下量。
 // 比對函式 `i61HeaderDiff` 獨立成具名函式;對照組直接抽本段原文跑(把載入中那一格的勾選欄拿掉 = 產品端自畫骨架少了系統欄,必須紅;交接夾 bl723/i61-harness.mjs)。
+// 骨架色條的對齊(2026-12-20,BL-723 規格核對 N1;data-table.spec.md「十三」「每一欄的色條照該欄的對齊」):也在「捲軸不佔版面」的幾何下量,
+// 載入中每一根資料欄色條對到載入完那一格同一欄格子的內容那一側(靠左欄左緣 = 格左緣 + 格內距、置右欄右緣 = 格右緣 − 格內距、置中欄中心 = 格中心),
+// 差 ≤ 0.5px;這則的金額欄是 currency(置右),靠左與置右都量不到就紅。對照組:改版前的建置(色條一律靠左)必須只紅這一條;
+// 置右群組的位移正負號寫反(+0.4 × 格內距)也必須紅。
 function i61HeaderDiff(a, b) {
   if (!a?.length || !b?.length) return { ok: false, why: `表頭量不到(載入中 ${a?.length ?? 0} 格、載入完 ${b?.length ?? 0} 格)` }
   if (a.length !== b.length) return { ok: false, why: `表頭格數不同(載入中 ${a.length}:${a.map((c) => c.key).join('|')};載入完 ${b.length}:${b.map((c) => c.key).join('|')})` }
@@ -6150,10 +6164,39 @@ function i61Measure() {
       rowH: root.querySelector('[data-datatable-panel="center"] [role="row"][data-row-index]')?.getBoundingClientRect().height ?? null,
     }
   }
+  // 骨架色條的對齊 vs 載入完那一格同一欄格子的對齊:兩格欄位位置相同(表頭逐格比過),所以拿「量到表格外框左緣的距離」直接對。
+  // 只認畫出來的線(`svg > g > line`,不靠群組名,改版前的建置也量得到),系統欄(格子的 data-column-id 是 __ 開頭)略過。
+  const skeletonAlign = (ld, ok) => {
+    if (!ld || !ok) return null
+    const oL = ld.getBoundingClientRect().left, oK = ok.getBoundingClientRect().left
+    const out = { bars: 0, sys: 0, byAlign: {}, worst: 0, bad: [], notes: [] }
+    for (const band of ld.querySelectorAll('[data-row-shell-band="loading"]')) {
+      const lane = band.closest('[data-datatable-panel]')?.getAttribute('data-datatable-panel')
+      const cells = [...ok.querySelectorAll(`[data-datatable-panel="${lane}"] [role="row"][data-row-index="0"] :is([role="cell"], [role="gridcell"])`)]
+        .map((c) => ({ c, r: c.getBoundingClientRect() }))
+      for (const l of band.querySelectorAll('svg > g > line')) {
+        const r = l.getBoundingClientRect(); const sw = parseFloat(getComputedStyle(l).strokeWidth)
+        const cx = r.left + r.width / 2 - oL
+        const hit = cells.find(({ r: b }) => cx >= b.left - oK && cx < b.right - oK)
+        if (!hit || !Number.isFinite(sw)) { out.notes.push(`${lane} 有一根色條對不到載入完那一格的格子(中心 ${cx.toFixed(1)})`); continue }
+        const col = hit.c.getAttribute('data-column-id')
+        if (!col || col.startsWith('__')) { out.sys++; continue }
+        const cs = getComputedStyle(hit.c)
+        const align = cs.textAlign === 'right' || cs.textAlign === 'end' ? 'right' : cs.textAlign === 'center' ? 'center' : 'left'
+        const L = hit.r.left - oK, R = hit.r.right - oK
+        const off = align === 'right' ? (cx + sw / 2) - (R - parseFloat(cs.paddingRight))
+          : align === 'center' ? cx - (L + R) / 2 : (cx - sw / 2) - (L + parseFloat(cs.paddingLeft))
+        out.bars++; out.byAlign[align] = (out.byAlign[align] ?? 0) + 1
+        out.worst = Math.max(out.worst, Math.abs(off))
+        if (Math.abs(off) > 0.5) out.bad.push({ col, align, off: Math.round(off * 100) / 100 })
+      }
+    }
+    return out
+  }
   const loading = outerOf('[data-datatable-loading-pair="loading"]')
   const loaded = outerOf('[data-datatable-loading-pair="loaded"]')
   const paged = [...document.querySelectorAll('[data-data-table-outer]')].find((r) => !r.closest('[data-datatable-loading-pair]')) ?? null
-  return { headLoading: header(loading), headLoaded: header(loaded), loading: body(loading), loaded: body(loaded), paged: body(paged) }
+  return { headLoading: header(loading), headLoaded: header(loaded), loading: body(loading), loaded: body(loaded), paged: body(paged), align: skeletonAlign(loading, loaded) }
 }
 {
   const STORY_LOADING = `${BASE}/iframe.html?id=design-system-components-datatable-展示--loading&viewMode=story`
@@ -6183,6 +6226,11 @@ function i61Measure() {
       o.loaded.dataRows > 0 && o.headLoaded.some((c) => c.key === 'select') && o.headLoaded.some((c) => c.key === 'panel:left') && rightW(o.headLoaded) > 0 && o.loading.vT === 0 && o.loaded.vT === 0,
       JSON.stringify({ head: o.headLoaded.map((c) => `${c.key}@${c.lane}:${Math.round(c.w)}`), vT: [o.loading.vT, o.loaded.vT] }))
     record('I61', `載入中與載入完,表頭每一格與三個表頭面板的寬與位置相同(含勾選欄、左釘選欄、右側 ⋮ 操作欄;${d.why})`, d.ok, d.why)
+    const al = o.align
+    record('I61', `載入中:骨架色條的對齊 = 載入完那一格同一欄格子的對齊(靠左欄對左緣、置右欄對右緣、置中欄對中心;${al ? `資料欄 ${al.bars} 根 ${JSON.stringify(al.byAlign)}、系統欄略過 ${al.sys} 根、最大差 ${al.worst.toFixed(2)}px` : '量不到'};靠左與置右都要量到,否則空轉)`,
+      // 兩格欄位位置相同才比得了:直捲軸寬不是 0(捲軸不佔版面的注入沒生效)= 比較不公平 → 紅(儀器失效,不是放行)
+      !!al && o.loading.vT === 0 && o.loaded.vT === 0 && al.notes.length === 0 && (al.byAlign.left ?? 0) > 0 && (al.byAlign.right ?? 0) > 0 && al.bad.length === 0,
+      al ? `直捲軸寬 ${o.loading.vT} / ${o.loaded.vT};${JSON.stringify(al.bad.slice(0, 4))}${al.notes.length ? ';' + al.notes.slice(0, 3).join(';') : ''}` : '')
     const keysA = (m.headLoading ?? []).map((c) => `${c.key}@${c.lane}`).join('|'), keysB = (m.headLoaded ?? []).map((c) => `${c.key}@${c.lane}`).join('|')
     record('I61', `傳統捲軸幾何下,載入中與載入完的表頭欄位與順序相同(直捲軸寬 ${m.loading.vT} / ${m.loaded.vT}px)`, keysA !== '' && keysA === keysB, `${keysA} ≠ ${keysB}`)
     record('I61', '載入中:沒有空狀態、沒有資料列,根節點與列容器都標 aria-busy', m.loading.empty === 0 && m.loading.dataRows === 0 && m.loading.busy === 'true' && m.loading.rowsBusy === 'true', JSON.stringify(m.loading))

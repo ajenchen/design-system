@@ -1061,6 +1061,14 @@ function measureNaturalWidth(els: HTMLElement[], host: HTMLElement, cap: number)
 const SYSTEM_COL_IDS = new Set([SELECT_COL_ID, '__drag__', '__actions__'])
 const isSystemColumn = (colId: string) => SYSTEM_COL_IDS.has(colId)
 
+/** 欄位內容的水平對齊:`meta.align` 優先,否則照欄型預設(`column-types.ts` `columnTypeDefaults`)。
+ *  表身的格子與骨架的色條(`unmountedSkeletonStyle`)讀這同一份,骨架才會跟資料到了之後的內容同一側(BL-723 規格核對 N1)。 */
+const resolveColumnAlign = (meta: unknown): 'left' | 'right' | 'center' | undefined => {
+  const m = meta as { align?: 'left' | 'right' | 'center'; type?: unknown } | undefined
+  const colType = m?.type as ColumnType | undefined
+  return m?.align ?? (colType ? columnTypeDefaults[colType].align : undefined)
+}
+
 /** 表頭 ⌄ 欄位選單每一項的圖示(項目清單 = lib/column-menu.ts `columnMenuGroups`;圖示與 2026-11-27 前逐項寫死的那一份相同) */
 const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
   sortAscending: ArrowUp,
@@ -1130,11 +1138,17 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 // + 每欄一條直的虛線(實段 = 色條)。** 2026-12-19 以前是每欄一層漸層色條 + 一層列底線漸層,畫的是同一份圖案
 //(逐像素對照的結果:governance/planning/2026-12-17-bl011-scroll-performance-evidence.md「4-14」)。
 // 覆蓋 = 上帶 ∪ 已掛載段 ∪ 下帶 = 整個捲動區,**恆真,與時序無關**。逐幀路徑上只有兩帶各自的
-// `top` / `height`;節點數 = 欄數 + 4,不隨高度增加(與上面被拆掉的 DOM 骨架不同)。
+// `top` / `height`;節點數 = 欄數 + 4(有置右 / 置中欄時各多一個群組),不隨高度增加(與上面被拆掉的 DOM 骨架不同)。
 // 視覺消費既有 SSOT,不自創:bar 用 `--muted`(= `Skeleton` 的 `bg-muted`)、幾何抄 `renderShellRow`
 // 的 `h-3 w-3/5`(系統欄 `h-4 w-4`)、列底線用 `--divider`(同真列的下分隔線:data-table.css `[role="row"][data-row-divider]`)、
-// 已知落差:虛線的實段是直角,沒有 `Skeleton` 的 `rounded-md` 圓角 —— 12px 高的 bar 在快速捲動下看不出來,而且這一層只出現在
-// 「本來會是全白」的地方。
+// 色條照欄的對齊(`resolveColumnAlign`,與表身格子同一份):靠左欄從「欄左緣 + 格內距」起、置右欄收在「欄右緣 − 格內距」、置中欄置中,
+// 跟資料到了之後的內容同一側(`skeleton.spec.md`「用灰色色塊模擬真實內容的形狀與排版」;BL-723 規格核對 N1)。
+// 已知落差:虛線的實段是直角,沒有 `Skeleton` 的 `rounded-md` 圓角。快速捲動時這一層只出現在「本來會是全白」的地方、
+// 只活幾十到幾百毫秒,看不出來;但載入中(`loading`,BL-723)用的也是這一層,畫面是停住的(只有整帶脈動),直角看得到。
+// 留直角的理由:兩種情境共用同一套畫法(一欄一條虛線,實段 = 色條),而 SVG 虛線的每一段只能是直角,或 `stroke-linecap: round`
+// 的半圓 —— 半圓的直徑等於線寬,這裡的線寬就是色條寬(數十 px),畫出來是兩端整個圓掉的膠囊,不是 `rounded-md` 那種小圓角。
+// 規格沒有定表格骨架要圓角:`skeleton.spec.md`「為何無 Inspector」寫「Skeleton 唯一變因是「形狀」(w / h / rounded),由 consumer
+// 透過 className 決定」—— 圓角是使用處的選擇,不是 Skeleton 的固定外觀。
 //
 // **為什麼從漸層換成虛線(2026-12-19;同機數字與量法:同一份證據檔「4-14」)**:
 // 下方 2026-09-15 結案寫「光柵成本已知且接受」,針對的是 hover 那個症狀;這裡是另一個症狀 —— 慢機器(或降速)快捲時
@@ -1145,8 +1159,9 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 //   1. **一帶只有一個 `<svg>`,線自己不帶 `transform`。** 色條的位置有一段隨格內距 token(`--table-cell-px`)變,JS 拿不到它的 px,
 //      所以那一段只能交給 CSS。試過「每條線各帶一個 CSS transform」與「每欄一個用 CSS `left` 定位的小 `<svg>`」:畫面一樣,
 //      但大步距捲動(每步 280px)時每隔幾步整帶重畫,重畫的磚數是下面這個寫法的兩倍多。現行寫法把隨 token 變的那一段
-//      收成**兩個群組位移**(資料欄一組、系統欄一組,見 `unmountedSkeletonStyle` 裡的算式),線自己的 x 只有 px ——
-//      重畫的磚數與「位置全用 px」的對照組相同。
+//      收成**每種對齊一個群組位移**(資料欄靠左 / 置右 / 置中各一組、系統欄一組;靠左與系統欄兩組恆畫,置右 / 置中只在有那種欄時畫;
+//      見 `unmountedSkeletonStyle` 裡的算式),線自己的 x 只有 px —— 重畫的磚數與「位置全用 px」的對照組相同(量的是 2026-12-19
+//      只有兩組的版本;2026-12-20 依對齊拆組後線數不變、多的只是位移固定的群組,重畫的磚數沒有重量)。
 //   2. **列底線那條線的線寬要剛好等於帶寬**(帶宣告成容器、線寬 `100cqw`)。線寬寫成固定大值(20 萬 px)、列區 1,600 萬 px 高時
 //      每塊磚的光柵時間比漸層還貴。
 //   3. 「帶只當裁切窗、圖案放在位置不動的內層」沒有量得到的好處(重畫的磚數相同),所以用單純的結構(`<svg>` 直接鋪滿帶)。
@@ -1174,23 +1189,21 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
  */
 const LOADING_SKELETON_ROWS = 10
 
+type SkeletonLine = { x: number; style: React.CSSProperties }
+type SkeletonGroup = { key: 'data-left' | 'data-right' | 'data-center' | 'system'; shift: React.CSSProperties | undefined; lines: SkeletonLine[] }
 const unmountedSkeletonStyle = (
-  cols: { id: string; getSize: () => number }[],
+  cols: { id: string; getSize: () => number; columnDef?: { meta?: unknown } }[],
   resolvedWidths: Map<string, number>,
   pitch: number,
 ): {
   divider: React.CSSProperties
-  data: { x: number; style: React.CSSProperties }[]
-  system: { x: number; style: React.CSSProperties }[]
-  dataShift: React.CSSProperties
-  systemShift: React.CSSProperties
+  groups: SkeletonGroup[]
 } => {
   // 列分隔線:少了它整片 bar 讀不出「這是一列一列」。用真列同一條 token。
   // 一條跟帶同寬的直線(帶是容器,`100cqw` = 帶寬;線放在正中),實段只有 1px、落在每一列的最後 1px。畫在最前面 = 墊在色條底下。
   const line = Math.max(0, pitch - 1)
   const divider: React.CSSProperties = { stroke: 'var(--divider)', strokeWidth: '100cqw', strokeDasharray: `1 ${line}`, strokeDashoffset: -line }
-  const data: { x: number; style: React.CSSProperties }[] = []
-  const system: { x: number; style: React.CSSProperties }[] = []
+  const lines: Record<SkeletonGroup['key'], SkeletonLine[]> = { 'data-left': [], 'data-right': [], 'data-center': [], system: [] }
   let x = 0
   for (const c of cols) {
     const w = resolvedWidths.get(c.id) ?? c.getSize()
@@ -1199,18 +1212,27 @@ const unmountedSkeletonStyle = (
     const top = Math.max(0, Math.round((pitch - bh) / 2))
     // 每欄一條直線:畫在色條的水平中心、線寬 = 色條寬;實段 = 色條高,往下錯開 top 讓實段落在色條的位置。
     const bar: React.CSSProperties = { stroke: 'var(--muted)', strokeDasharray: `${bh} ${Math.max(0, pitch - bh)}`, strokeDashoffset: -top }
-    // 色條 = 從「欄左緣 + 格內距」起、寬 bw 的一段。中心裡隨格內距變的那一段放在群組位移(下方 dataShift / systemShift),線自己的 x 只有 px:
-    //   系統欄  bw = 16px                       中心 = x + 格內距 + 8      = (x + 8)       + 1 × 格內距
-    //   資料欄  bw = (w − 2 × 格內距) × 0.6      中心 = x + 格內距 + bw / 2 = (x + w × 0.3) + 0.4 × 格內距
-    if (sys) system.push({ x: x + 8, style: { ...bar, strokeWidth: '16px' } })
-    else data.push({ x: x + w * 0.3, style: { ...bar, strokeWidth: `calc((${w}px - 2 * var(--table-cell-px)) * 0.6)` } })
+    // 色條寬 bw、照欄的對齊放(與表身格子同一份 resolveColumnAlign)。中心裡隨格內距變的那一段放在群組位移(下方 groups 的 shift),
+    // 線自己的 x 只有 px:
+    //   系統欄          bw = 16px                     中心 = x + 格內距 + 8          = (x + 8)       + 1 × 格內距
+    //   資料欄 靠左     bw = (w − 2 × 格內距) × 0.6    中心 = x + 格內距 + bw / 2     = (x + w × 0.3) + 0.4 × 格內距
+    //   資料欄 置右                                    中心 = x + w − 格內距 − bw / 2 = (x + w × 0.7) − 0.4 × 格內距
+    //   資料欄 置中                                    中心 = x + w / 2(與格內距無關)
+    if (sys) { lines.system.push({ x: x + 8, style: { ...bar, strokeWidth: '16px' } }); x += w; continue }
+    const align = resolveColumnAlign(c.columnDef?.meta) ?? 'left'
+    const style = { ...bar, strokeWidth: `calc((${w}px - 2 * var(--table-cell-px)) * 0.6)` }
+    lines[`data-${align}`].push({ x: x + w * (align === 'right' ? 0.7 : align === 'center' ? 0.5 : 0.3), style })
     x += w
   }
-  return {
-    divider, data, system,
-    dataShift: { transform: 'translateX(calc(0.4 * var(--table-cell-px)))' },
-    systemShift: { transform: 'translateX(var(--table-cell-px))' },
-  }
+  // 靠左與系統欄兩組恆畫、順序在前(與 2026-12-19 只有這兩組時的 DOM 相同:只有靠左欄的表一個元素都不變,
+  // DataTable 逐像素基準閘比的是每個元素的位置與 class / style);置右 / 置中兩組只在有那種欄時才畫,接在後面。
+  const all: SkeletonGroup[] = [
+    { key: 'data-left', shift: { transform: 'translateX(calc(0.4 * var(--table-cell-px)))' }, lines: lines['data-left'] },
+    { key: 'system', shift: { transform: 'translateX(var(--table-cell-px))' }, lines: lines.system },
+    { key: 'data-right', shift: { transform: 'translateX(calc(-0.4 * var(--table-cell-px)))' }, lines: lines['data-right'] },
+    { key: 'data-center', shift: undefined, lines: lines['data-center'] },
+  ]
+  return { divider, groups: all.filter((g) => g.key === 'data-left' || g.key === 'system' || g.lines.length > 0) }
 }
 
 // ── TruncatedText ── 2026-07-19:truncate+tooltip 引擎 + presentation 已抽成 SSOT primitive
@@ -4998,7 +5020,7 @@ function DataTableInner<TData extends RowData>(
     }
     const meta = cell.column.columnDef.meta
     const colType = meta?.type as ColumnType | undefined
-    const align = meta?.align ?? (colType ? columnTypeDefaults[colType].align : undefined)
+    const align = resolveColumnAlign(meta)
     // L4 inline edit 整合
     const cellRowId = cell.row.id
     const cellColId = cell.column.id
@@ -6611,12 +6633,11 @@ function DataTableInner<TData extends RowData>(
         >
           <svg className="absolute inset-0 size-full" shapeRendering="crispEdges">
             <line x1="50%" x2="50%" y1="0" y2="100%" style={skeleton.divider} />
-            <g style={skeleton.dataShift}>
-              {skeleton.data.map((l, i) => <line key={i} x1={l.x} x2={l.x} y1="0" y2="100%" style={l.style} />)}
-            </g>
-            <g style={skeleton.systemShift}>
-              {skeleton.system.map((l, i) => <line key={i} x1={l.x} x2={l.x} y1="0" y2="100%" style={l.style} />)}
-            </g>
+            {skeleton.groups.map((g) => (
+              <g key={g.key} data-skeleton-group={g.key} style={g.shift}>
+                {g.lines.map((l, i) => <line key={i} x1={l.x} x2={l.x} y1="0" y2="100%" style={l.style} />)}
+              </g>
+            ))}
           </svg>
         </div>
       ))

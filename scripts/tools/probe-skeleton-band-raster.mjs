@@ -4,7 +4,8 @@
  * 同一塊 1680×4900(視窗 + 預繪區)DPR2、同樣的視覺結果,五種畫法各量三次取中位:
  *   空層(null control,必須接近 0)/ 純色 / 13 層漸層(2026-12-19 以前的畫法)/ 實心 <div> 色條(兩種節點數)/
  *   SVG 虛線(2026-12-19 起的現行畫法:一個 <svg> 裡一條跟帶同寬的虛線當列底線 + 每欄一條直的虛線;線自己不帶 transform,
- *   位移放在群組上,結構同 data-table.tsx unmountedSkeletonStyle)。
+ *   位移放在群組上,結構同 data-table.tsx unmountedSkeletonStyle 在只有靠左欄時的樣子:資料欄、系統欄兩個群組;
+ *   2026-12-20 起有置右 / 置中欄的表多一個群組(色條照欄的對齊,BL-723 規格核對 N1),本探針沒量那種)。
  * 量法:CDP LayerTree.makeSnapshot + profileSnapshot 重放同一份 display list。
  * 這是決策紀錄的可重跑依據,不是 CI 閘;數字會隨 Chromium 版本浮動,看的是倍數關係。
  * 用法:node scripts/tools/probe-skeleton-band-raster.mjs
