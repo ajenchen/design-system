@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import test from 'node:test'
-import { buildClaudePluginHookView } from '../../../scripts/tools/gen-codex-adapter.mjs'
+import { buildClaudePluginHookView, projectMatcherForProvider } from '../../../scripts/tools/gen-codex-adapter.mjs'
 import { buildProviderRuntimeValidator } from '../../../scripts/tools/gen-provider-runtime-validator.mjs'
 import {
   buildProviderHookLaunchArgv,
@@ -164,7 +164,9 @@ function projectedGroupSpecs(view) {
       const eligible = group.hooks.some((descriptor) =>
         projected.has(`${event}\0${descriptor.hook || descriptor.command}`))
       if (!eligible) continue
-      specs.push({ event, groupIndex, matcher: group.matcher || '' })
+      // 期待值 = 產生器同一支投影(claude adapter 的 matcherAliases),不另抄一份別名規則;
+      // 拿登記表原字串當期待值,在 BL-467 加 Docs 工具形狀別名之後就對不上(0.1.0-beta.168 規格核對必修 2)。
+      specs.push({ event, groupIndex, matcher: projectMatcherForProvider(group.matcher || '', 'claude') })
     }
   }
   return specs

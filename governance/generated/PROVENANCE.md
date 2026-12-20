@@ -229,7 +229,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-package-contract | `packages/governance/package.json` | `sha256:c1131ef2e52a5f34e17d380c43a2dbf81a695212aa30ffb6ddac1692439830c9` |
 | governance-package-readme | `packages/governance/README.md` | `sha256:fd2091ae09c309a074435010161f5eab859c2d0e42a4587c1995e8805413f4fb` |
 | governance-package-runtime-corpus | `packages/governance/src/` | `sha256:9c4c359a623f602b8173b11180617237f9f357f46942e64e052ac14abd2f225b` |
-| governance-package-test-corpus | `packages/governance/test/` | `sha256:ec05ac4a12813a0656fbc5f81d39c284c2eb6e6fc71870f876d27b118fb4c6a2` |
+| governance-package-test-corpus | `packages/governance/test/` | `sha256:7802dbe55a6de80272b6fefbfedb17109a6e5b257931ff8fef25280c503d8864` |
 | governance-playwright-runtime-library | `scripts/lib/playwright-runtime.mjs` | `sha256:10d771452697e7fb1a6e6b883b6a4b161a6f067df118fff6eb85eec9fe257395` |
 | governance-playwright-runtime-tests | `infra/governance/test/playwright-runtime.test.mjs` | `sha256:5178a3906b064f96897d10a45d24d96d3f5237ba50153511a413c4f5a4564328` |
 | governance-playwright-setup-cli | `scripts/gates/static/ensure-playwright-browsers.mjs` | `sha256:20e7cff1288d897d0ebd7ec2bb6a2c7c8b4e8821c258b32fd6045678f4ad864d` |
