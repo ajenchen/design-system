@@ -32,7 +32,7 @@ Purpose: Storybook 是公開文件,範例 = 設計系統品質。本 skill 把�
 1. **Load registry**:Read `packages/design-system/ds-canonical/references/story-baseline-registry.json`。檔內列每個 primitive(Sidebar / DataTable / ChromeHeader / etc.)的:
    - `baseline`:production-grade canonical story path#StoryName
    - `requiredHelpers`:必 import 的 helper list(WorkspaceBrand / MAIN_NAV / etc.)
-   - `antiPatterns`:regex + severity(block / warn)+ rationale
+   - `antiPatterns`:regex + severity(一律 block;2026-12-20 BL-760 起不收 warn,判到就擋)+ rationale
    - per-primitive 補充欄(欄名依 primitive):`toolbar.buttonCanonical`(DataTable — variant + size + prop combo canonical,eg. toolbar = text + sm + iconOnly + pressed)/ `requiredStructure`(ChromeHeader)
 2. **Read baseline + helpers**:跑 grep + Read 取真實 production canonical 用法,Read 對應 helper source code
 3. **Produce diff table**:`primitive → baseline path → copied structure → deviations(if any with rationale)`

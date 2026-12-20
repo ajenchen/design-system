@@ -1975,6 +1975,59 @@ export function branchMergeCommits(git, trackFrom = null, tip = 'HEAD') {
 }
 
 /**
+ * 這條分支最後一次推上去的 commit(BL-773;合回當下擋漏記用)。= tip 的第一父鏈(origin/main..tip,新到舊)上,第一個被
+ * refs/remotes/<remote>/*(main、HEAD 除外)指到的 commit。只認第一父鏈:合進來的包分支(另一條 remote ref,如 pkg/b168-devmode)
+ * 在第二父鏈上,它推過不等於這條分支推過;`refs/remotes/<非 origin>`(本機取來的包 bundle、別的副本)不是推到 GitHub 的,不認。
+ * 回 { ok: true, sha, refs }(推過)/ { ok: true, sha: null, refs: [] }(第一父鏈上沒有任何 remote ref = 還沒推過)/ { ok: false, reason }(git 讀不到,
+ * 或 remote 指到本機路徑)。
+ * M37 三問:(1) 要的性質 = 「這個合回點之前、已經推上去讀過 CI 的合回點」;(2) 拿來判的值 = 本機 remote-tracking ref 在第一父鏈上的位置;
+ * (3) 何時分開:(a) 別的副本推的、本機沒 fetch → ref 停在舊的位置,少判(不會誤擋);(b) 推了但 CI 還沒讀完 → 判成已推送,要等第一次讀回、記完再套
+ *(work-process.md「合回點」那一輪 CI 讀完才推下一包;記帳要 CI 結論,agent-token-readback.mjs --ci-first);(c) 這個副本是從另一份本機副本 clone 的
+ *(origin = 本機路徑,0.1.0-beta.168 各包副本都是)→ refs/remotes/origin/* 是那份副本當時的分支、不是推上去的,判成量不到(不讀成推過、也不讀成沒推)。
+ * remote 網址只判形狀、不印(可能帶憑證)。
+ */
+export function isLocalRemoteUrl(url) {
+  return /^(\/|\.{1,2}\/|file:\/\/|[A-Za-z]:[\\/])/.test(String(url ?? '').trim())
+}
+export function pushedMergeTip(git, { remote = 'origin', tip = 'HEAD' } = {}) {
+  const url = git(['remote', 'get-url', remote])
+  if (!url?.ok) return { ok: false, reason: `讀不到 remote「${remote}」的網址(git remote get-url 失敗;沒有這個 remote 就判不了推過沒)` }
+  if (isLocalRemoteUrl(url.stdout)) return { ok: false, reason: `remote「${remote}」指到本機路徑(這個副本是從另一份副本 clone 的),refs/remotes/${remote}/* 不代表推上去過 —— 在推送用的那一份整合副本跑` }
+  const chain = git(['rev-list', '--first-parent', `${remote}/main..${tip}`])
+  if (!chain?.ok) return { ok: false, reason: `讀不到 ${remote}/main..${tip} 的第一父鏈(git rev-list 失敗)` }
+  const refs = git(['for-each-ref', '--format=%(objectname) %(refname)', `refs/remotes/${remote}/`])
+  if (!refs?.ok) return { ok: false, reason: `讀不到 refs/remotes/${remote}/(git for-each-ref 失敗)` }
+  const byCommit = new Map()
+  for (const line of refs.stdout.split('\n').filter(Boolean)) {
+    const [sha, ref] = line.trim().split(/\s+/)
+    if (!sha || !ref || ref === `refs/remotes/${remote}/HEAD` || ref === `refs/remotes/${remote}/main`) continue
+    byCommit.set(sha, [...(byCommit.get(sha) ?? []), ref])
+  }
+  for (const sha of chain.stdout.split('\n').map((line) => line.trim()).filter(Boolean)) {
+    if (byCommit.has(sha)) return { ok: true, sha, refs: byCommit.get(sha) }
+  }
+  return { ok: true, sha: null, refs: [] }
+}
+
+/**
+ * 合回當下擋漏記(BL-773;寫入者之外唯一的即時讀者,呼叫端 scripts/gates/static/merge-point.mjs --apply):已經推上去的合回 merge commit
+ * 每一個都要在合回點帳本某一筆的 covers 裡 —— 判法就是 classifyMergePoints(release:status 防線健康那一支),只把範圍從 HEAD 換成
+ * 上一次推送的 commit(pushedMergeTip):這一輪新合、還沒推的 merge commit 還沒讀 CI、記不了,不算漏。
+ * 為什麼一定要在這裡擋、不能等 release:status:--record 一次把 head 之前所有沒涵蓋的 merge commit 收進同一筆(mergePointCovers),
+ * 漏記一個合回點之後下一次記帳就把兩個合回點併成一筆(檔頭 M37 三問 (3)(a)),事後讀者再也看不出漏過 —— 只有下一個合回點開始前看得到。
+ * 回 { ok, pushed, merges, reason?, reading?, instrument? }:instrument = 量不到(git / 帳本讀不到),呼叫端照儀器失效處理,不當成通過。
+ */
+export function pushedMergePointGap({ ledger, git, version = null, tip = 'HEAD', remote = 'origin' }) {
+  const pushed = pushedMergeTip(git, { remote, tip })
+  if (!pushed.ok) return { ok: false, instrument: true, pushed, merges: null, reason: pushed.reason }
+  if (!pushed.sha) return { ok: true, pushed, merges: [] }
+  const merges = branchMergeCommits(git, ledger?.trackFrom ?? null, pushed.sha)
+  const verdict = classifyMergePoints(ledger, { version, branchMerges: merges, head: pushed.sha })
+  if (verdict.ok) return { ok: true, pushed, merges }
+  return { ok: false, instrument: merges === null || !Array.isArray(ledger?.merges), pushed, merges, reason: verdict.reason, reading: verdict.reading }
+}
+
+/**
  * 本機 deep audit 證據的最新時間(寫入端 = deep-audit-evidence-contract 經 governance-runtime-evidence 寫在
  * `<git rev-parse --absolute-git-dir>/governance-runtime/evidence/deep-audit` 底下)。沒有 = null。
  * gitDirectory 必須是寫入端用的同一個(--absolute-git-dir,不是 --git-common-dir:linked worktree 兩者不同)。

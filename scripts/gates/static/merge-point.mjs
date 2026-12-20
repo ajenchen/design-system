@@ -29,6 +29,7 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅(DS repo 專用)」 sha:4bf51300b546
  * @implements-reviewed 2026-12-16: 「每一包」v21 第 1 點加逐狀態對照收據(BL-509 (2))、第 2 點規格核對逐處判差異原因、第 7 點流程工具例外加 scripts/tools/state-compare.mjs;本檔引的其他句(記追蹤、價值閘、三欄、`merge-point.mjs --check-draft` 驗、新項排程)一字未改。本檔同一個 PR 加判定 stateCompareProblems(只在 --check-draft;觸發 = 改到的 PRODUCT_VISIBLE 檔扣掉範例檔與只改註解的,收據過 state-compare.mjs receiptProblems、起點 / 修後建置的觸發檔 = changedRange.base / head 那一版、改到的元件資料夾要有範例)與 --selftest (i) 段兩面、runCheckDraft 接線一格;另修 --selftest 形狀 3 的夾具(帳本最後一節剛開、全空時兩種寫法逐字相同,對照組量不到 —— 先放一條合成條目)
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「例外只有一種:本包搬動被引用的段落時」 sha:3a69dde4e80f
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果」 sha:3a69dde4e80f
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「更新正本裡指向它的落地處(只限覆蓋表已落地列的 at / anchor,`--apply-landing`);其餘直接改正本 → 紅」 sha:3a69dde4e80f
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點把各包草稿的 `goalAlignment` 彙成包 × 目標表(`--apply` 印出並寫進合回點帳本),同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」 sha:3a69dde4e80f
  * @implements-reviewed 2026-12-16: 合回 quotes(v19)後 gate-reachability「改到的句子要有著落」逐句交代,本檔真的在量的補宣告:三欄 = draftAlignmentProblems(goalAlignmentProblems 缺 goalAlignment 就紅、basisProblems 缺 basis 就紅、consumerImpactProblems 碰到會發布的檔沒寫就紅),--check-draft 與 --apply 同一套;新項排程 = scheduleProblems 交 deferralProblems(新的未結項沒排又沒合格理由 → 紅),同族 = familyProblems(沒寫 familyOf / notFamily → 紅);搬段落例外 = itemsDirectEditProblems 逐處過 landingMoveProblems(落地處以外的欄位、新增落地處、舊句還在原檔 → 紅),--apply-landing 只套 at / anchor;包 × 目標表 = --apply 的 alignmentTable 印出並寫進合回點帳本 alignments,alignmentConflicts(同一個目標兩包指到不同項)→ 一個檔都不寫。沒宣告的兩處:「各欄怎麼填只寫在」是指向句、「同一個 commit」本檔只按這一包的改動區間判不分 commit,兩處登 textOnlyRules
@@ -75,6 +76,11 @@
  *         (i) 逐狀態對照收據(BL-509 (2);stateCompareProblems,只在交件 --check-draft):這一包改到預覽看得見的元件原始碼
  *         (PRODUCT_VISIBLE 扣掉範例檔與只改註解的)→ 草稿 stateCompare 至少一份收據,每份過 state-compare.mjs receiptProblems、
  *         起點 / 修後建置裡觸發的檔 = changedRange.base / head 那一版、改到的元件資料夾有範例 —— 任一不成立 → 紅並指名;寫了就照驗
+ *         (j) 上一個合回點記了沒(BL-773;mergePointRecordCheck,--apply 與 --apply --dry-run 寫任何檔前):這條分支上一次推送的 commit
+ *         (第一父鏈上第一個被 refs/remotes/origin/* 指到的,main 除外)以前的合回 merge commit,每一個都在 governance/merge-points/ledger.json
+ *         某一筆的 covers 裡、這一版至少一筆 —— 判法 = scripts/lib/defense-health.mjs classifyMergePoints(release:status 防線健康同一支);
+ *         漏記 → 紅、一個檔都不寫,印該跑的 agent-token-readback --record … --head=<上一次推送的 commit>;這一輪新合、還沒推的不算;
+ *         git / 帳本讀不到、origin 指到本機路徑(從別的副本 clone 的,refs/remotes 不是推送)→ 儀器失效 exit 2;還沒推送過 → 綠並印一行
  *   紅: --selftest 對真實正本與合成草稿、臨時 git repo 逐一造出 b162 合回點實際踩到的形狀(askUser: false、帳本寫未結的編號、
  *       noVisibleChange 只剩 reason、不認得的欄位、整份 JSON.stringify 重寫帳本)與 b161 的整份取 :2(5555f083 那一型),每一種都必須紅並指名;
  *       合成的本機對話紀錄:原話改一個字 / 只在 AI 回覆裡 / 只在子代理派工單裡 / 轉述沒寫明 / 量不到又沒寫理由 / 短句只是長訊息的子字串 → 紅並指名那一項;
@@ -88,11 +94,14 @@
  *       報告宣告的「記追蹤 N 條」跟標記行數不同或寫兩次 → 紅;報告沒寫宣告行(現行寫法不標、一行都比不到)→ 儀器失效 exit 2(交件與合回都是)
  *       (i) 臨時 git repo:元件原始碼改了沒收據 / 收據有沒寫原因的差異 / 收據之後又改了看得見的檔 / 起點建置不是開工前那一版 /
  *       範例沒出自改到的元件資料夾 / 修後 commit 不在 repo / 收據檔讀不到 → 紅並指名;runCheckDraft 寫了讀不到的收據 → exit 1
+ *       (j) 臨時 git repo(refs/remotes 用 update-ref 造):推上去的合回點帳本沒有 → 紅並印 --head=<那個 commit>;推了第二個、只記了第一個 → 只指名第二個;
+ *       記在別的版號 → 紅;git / 帳本讀不到、origin 指到本機路徑(從別的副本 clone 的)→ exit 2;runApply 端到端:漏記 → exit 1 一個檔都不寫、量不到 → exit 2
  *   綠: 合格草稿套用後各檢查與套用前相同、重跑不再改動;目標缺口表的佔號跟著換;逐塊解衝突、生成檔整份取一邊、另一邊只改在衝突塊裡、
  *       整份取蓋掉後由後續 commit 全部補回(印補回訊息;只補回一部分 → 紅並指名缺的行;突變「一律放行」讓這一格紅)都必須照判;原話逐字在 user 親口那一則(換行寫成 ⏎ 也算)、轉述有寫明、量不到有理由 → 綠;familyOf 併進那一項不另開、
  *       別包佔號取號後併進去、doneRef「這一版」換成版號、搬段落一起改的落地處不算違規、同一個目標兩包指到不同的未結項(表上標 ⚠)、
  *       合回 report 寫了「記追蹤 N 條」、N = 標記行數、每個「記追蹤」行寫了這份草稿的編號(沒有要記的寫 0 條)、noReport 寫了理由(照印)、只改註解與範例不用逐狀態收據、
- *       收據拍了 base 與改動那一版且之後只改看不見的檔 → 綠。判定只讀 repo 檔案、git 物件與
+ *       收據拍了 base 與改動那一版且之後只改看不見的檔 → 綠;(j) 補上那一筆 → 綠、這一輪新合還沒推的 merge commit 不算漏、只有包分支
+ *       (第二父鏈)或非 origin 的 ref(本機取來的 bundle)指到 = 還沒推送 → 綠(兩個突變:--apply 不收這項、範圍改回 HEAD,各讓對應格紅)。判定只讀 repo 檔案、git 物件與
  *       (d) 指名的本機對話紀錄,不看時間與網路,重跑結果相同
  */
 // merge-point.mjs —— 多包工作「合回點」的工具(packages/design-system/ds-canonical/rules/work-process.md「合回點」;BL-321)。
@@ -139,6 +148,8 @@
 //       套完逐包印「包內 repo 檔殘留佔號」:changedRange 新增的行(共用檔、tmp/、生成檔除外)還寫著 BL-NEW-<n> 的位置與要換成的號(只印、不擋;
 //       合回只換共用檔,實作者寫進規格 / 註解 / 閘檔頭 / registry reason 的要照表手換;0.1.0-beta.168 包 placeholder)。
 //       --message:合回 commit 的說明先對套用後的正本跑 backlog-reconcile 的 R1 / R2(BL-321(c)),紅了不寫檔。
+//       寫任何檔前先判上一個合回點記了沒(BL-773;gate-contract (j)):上一次推送以前的合回 merge commit 不在合回點帳本 → 紅並印該跑的
+//       agent-token-readback --record 指令(讀完那一輪 CI 第一次讀回再記;還沒讀完就等);這一輪新合、還沒推的不算。--dry-run 也判。
 //   node scripts/gates/static/merge-point.mjs --apply-landing <草稿.json> [--no-generate]
 //       實作者搬動 user 項已落地的錨點(BL-547):pre-commit 讀工作樹的 items.json,錨點對不到就擋,只交草稿過不了 commit。
 //       把草稿 quoteCoverage 裡「正本與草稿同一列(同一段)都是 landed」的 landed(只有 at / anchor)套進工作樹的 items.json,
@@ -2185,7 +2196,42 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = nu
   return 0
 }
 
-export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun = false, generate = true, verifiedAt = null, messageFile = null, transcripts = [], transcriptRoots = undefined, out = console.log, err = console.error }) {
+/**
+ * 上一個合回點記了沒(BL-773;--apply 與 --apply --dry-run 在寫任何檔之前呼叫)。
+ * work-process.md「合回點」:「每個合回點記一次實測」—— 寫入者 scripts/tools/agent-token-readback.mjs --record,原本唯一的讀者是
+ * release:status 的防線健康(發版前才列),中間幾十個合回點漏記也不會被發現(0.1.0-beta.168 接手後 mpmenus / mpci4 / mp3rec / mprj / mpclose 都沒記)。
+ * 判法不另寫:scripts/lib/defense-health.mjs pushedMergePointGap = classifyMergePoints(同一支)× 範圍取上一次推送的 commit;
+ * 這一輪新合、還沒推的 merge commit 不算漏(還沒讀 CI、記不了)。帳本讀工作樹那一份(--record 寫完還沒 commit 也算記了)。
+ * 回 { problems, logs, instrument }:漏記 → problems 一條,帶該跑的 --record 指令;git / 帳本讀不到 → instrument(exit 2,不當成通過)。
+ * 依賴可注入(--selftest 用 deps.git / deps.ledgerText)。
+ */
+export async function mergePointRecordCheck({ repo = ROOT, version = null, deps = {} } = {}) {
+  const { pushedMergePointGap } = await import('../../lib/defense-health.mjs')
+  const gitAt = deps.git ?? ((args) => { const r = git(repo, args); return { ok: r.ok, stdout: r.out } })
+  let ledger = null
+  try { ledger = JSON.parse(deps.ledgerText ?? readText(repo, MERGE_POINT_LEDGER_PATH)) } catch (e) {
+    return { problems: [`合回點紀錄:讀不到 ${MERGE_POINT_LEDGER_PATH}(${e.message})—— 證明不了上一個合回點有記(量不到不是通過)`], logs: [], instrument: true }
+  }
+  const gap = pushedMergePointGap({ ledger, git: gitAt, version })
+  const at = gap.pushed?.sha ? `${(gap.pushed.refs ?? []).map((ref) => ref.replace(/^refs\/remotes\//, '')).join('、')} = ${gap.pushed.sha.slice(0, 9)}` : null
+  if (gap.ok) {
+    return { problems: [], instrument: false, logs: [at
+      ? `合回點紀錄:上一次推送(${at})以前的 ${gap.merges.length} 個合回 merge commit 都在帳本某一筆的涵蓋範圍(這一輪還沒推的不算)`
+      : '合回點紀錄:這條分支的第一父鏈上沒有 refs/remotes/origin/* 指到的 commit(還沒推送過),沒有已推送的合回點要記'] }
+  }
+  if (gap.instrument) return { problems: [`合回點紀錄:量不到 —— ${gap.reason}(沒量到不是通過)`], logs: [], instrument: true }
+  const head = gap.pushed.sha
+  return {
+    instrument: false, logs: [],
+    problems: [[
+      `合回點紀錄:上一次推送(${at})帶上去的合回點還沒記 —— ${gap.reason}`,
+      '  讀完那一輪 CI 第一次讀回之後先記一筆,再重跑這次 --apply(這一輪新合、還沒推的 merge commit 不算漏;CI 還沒讀完就等它讀完):',
+      `  node scripts/tools/agent-token-readback.mjs --session=<主 session .jsonl> --record=<合回點代號> --version=${version ?? '<版號>'} --packages=<包,包> --required-fixes=<包:數,包:數> --ci-run=<run id> --ci-first=<success|failure|…> --head=${head}`,
+    ].join('\n')],
+  }
+}
+
+export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun = false, generate = true, verifiedAt = null, messageFile = null, transcripts = [], transcriptRoots = undefined, recordCheck = mergePointRecordCheck, out = console.log, err = console.error }) {
   let manifest
   try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) } catch (e) { err(`讀不到 manifest ${manifestPath}:${e.message}`); return 2 }
   const mProblems = []
@@ -2224,6 +2270,10 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   if (!/^[0-9a-f]{7,40}$/.test(va.sha)) { err(`verifiedAt「${va.sha}」不是 commit 短碼`); return 2 }
   const res = applyDrafts({ version: manifest.version, drafts, ...inputs, verifiedAt: va.sha })
   out(`=== 合回點套共用檔草稿(版本 ${manifest.version};verifiedAt = ${va.sha}(${va.ref});${drafts.length} 份)===`)
+  // 上一個合回點記了沒(BL-773;work-process.md「合回點」每個合回點記一次實測):在寫任何檔之前判,紅了一個檔都不寫
+  const recorded = await recordCheck({ repo, version: manifest.version })
+  for (const line of recorded.logs) out(line)
+  res.problems.push(...recorded.problems)
   if (only) out(`--only=${only}:只套這一包(其餘 ${manifest.drafts.length - 1} 列不動)`)
   for (const d of manifest.drafts.filter((x) => x.pending && (!only || x.pkg === only))) out(`待補 ${d.pkg}:${d.pending}(這一列沒有套)`)
   const appliedCoverage = res.coverageText ? JSON.parse(res.coverageText) : null
@@ -2293,7 +2343,7 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
     if (errors.length) for (const e of errors) err(`  ✗ 合回 commit 說明:${e}`)
     else out(`合回 commit 說明:接在 ${label} 之後、對套用後的正本,backlog-reconcile 整套判定綠`)
   }
-  if (res.problems.length) { err(`套用 FAIL:${res.problems.length} 項 —— 一個檔都沒寫${reportInstrument ? ';報告比對儀器失效(沒比到不是通過)' : ''}`); return reportInstrument ? 2 : 1 }
+  if (res.problems.length) { err(`套用 FAIL:${res.problems.length} 項 —— 一個檔都沒寫${reportInstrument ? ';報告比對儀器失效(沒比到不是通過)' : ''}${recorded.instrument ? ';合回點紀錄量不到(沒量到不是通過)' : ''}`); return reportInstrument || recorded.instrument ? 2 : 1 }
   if (dryRun) { out('--dry-run:沒有寫檔'); return 0 }
   writeFileSync(join(repo, ITEMS_PATH), JSON.stringify(res.doc, null, 2) + '\n')
   writeFileSync(join(repo, LEDGER_PATH), res.ledgerText)
@@ -2599,6 +2649,9 @@ export async function runResolutions({ repo = ROOT, spec = 'auto', env = process
 async function selftest() {
   const fails = []
   const expect = (cond, label) => { console.log(`${cond ? '✓' : '✗'} ${label}`); if (!cond) fails.push(label) }
+  // 合回點紀錄的替身(BL-773):端到端的 runApply 用 ROOT,真的 mergePointRecordCheck 會讀這個副本當下的推送狀態與帳本,自測結果就隨時間變;
+  // 真的那支由下面「合回當下擋漏記」那一段用暫存 repo 兩面驗
+  const RECORDED_STUB = async () => ({ problems: [], logs: ['合回點紀錄:selftest 替身(真的判法在「合回當下擋漏記」那一段驗)'], instrument: false })
   const inputs = repoInputs(ROOT)
   const version = dsVersion(ROOT)
   const base = { version, ...inputs, verifiedAt: '0000000' }
@@ -3095,10 +3148,10 @@ async function selftest() {
   expect(hasP(rcp({ reviewedHead: mainHead, receipt: 'nope.json' }), '讀不到核對者收據'), '核對者:收據檔不存在 → 紅')
   expect(hasP(rcp({ reviewedHead: mainHead, extra: 1 }), '形狀不對'), '核對者:不認得的欄位 → 紅')
   writeFileSync(join(mdir, 'syn.json'), JSON.stringify(good))
-  const applyWith = async (entry) => {
+  const applyWith = async (entry, recordCheck = RECORDED_STUB) => {
     writeFileSync(join(mdir, 'm.json'), JSON.stringify({ version, sessions: [{ session: 'ffffffff', quotesUnverified: 'selftest:這一段只驗本機檢查收據' }], drafts: [{ pkg: 'syn', path: 'syn.json', noReport: 'selftest:這一段只驗本機檢查收據', ...entry }] }))
     const said = []
-    const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'm.json'), dryRun: true, generate: false, verifiedAt: '0000000', transcriptRoots: [], out: (m) => said.push(m), err: (m) => said.push(m) })
+    const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'm.json'), dryRun: true, generate: false, verifiedAt: '0000000', recordCheck, transcriptRoots: [], out: (m) => said.push(m), err: (m) => said.push(m) })
     return { code, said: said.join('\n') }
   }
   let ar = await applyWith({})
@@ -3108,6 +3161,14 @@ async function selftest() {
   expect(/包內 repo 檔殘留佔號 syn:/.test(ar.said), `合回:--apply 真的逐包印殘留佔號那一行(有沒有接上執行面;實得 ${ar.said.split('\n').filter((l) => l.includes('殘留')).join(' / ') || '沒印'})`)
   ar = await applyWith({ localChecksWaiver: '略' })
   expect(ar.code === 2 && ar.said.includes('localChecksWaiver 要寫理由'), 'localChecksWaiver 沒寫理由 → 用法錯(exit 2)')
+  // BL-773 接上執行面:同一份會綠的草稿,上一個合回點漏記 → 一個檔都不寫(exit 1)、量不到 → exit 2(不當成通過);替身照印的那一行 = 真的有呼叫
+  const waived = { localChecksWaiver: '協調者自己的草稿,沒有分包實作' }
+  ar = await applyWith(waived, async () => ({ problems: ['合回點紀錄:selftest 漏記一個合回點'], logs: [], instrument: false }))
+  expect(ar.code === 1 && ar.said.includes('selftest 漏記一個合回點') && ar.said.includes('一個檔都沒寫'), `合回:上一個合回點漏記 → --apply 拒收、一個檔都不寫(實得 exit ${ar.code})`)
+  ar = await applyWith(waived, async () => ({ problems: ['合回點紀錄:量不到 —— selftest'], logs: [], instrument: true }))
+  expect(ar.code === 2 && ar.said.includes('合回點紀錄量不到'), `合回:合回點紀錄量不到 → exit 2,不當成通過(實得 exit ${ar.code})`)
+  ar = await applyWith(waived)
+  expect(ar.code === 0 && ar.said.includes('selftest 替身'), `合回對照組:合回點都記了 → 照原本收(exit 0),而且 --apply 真的呼叫了紀錄檢查(實得 exit ${ar.code})`)
   // 合回點的報告關端到端(真正本、--dry-run;work-process.md「每一包」第 6 點的強制點):沒寫 → 紅、報告漏編號 → 紅、寫了 → 綠、noReport 有理由 → 綠
   {
     const waived = { localChecksWaiver: 'selftest:只驗報告關', noReport: undefined }
@@ -3207,7 +3268,7 @@ async function selftest() {
     writeFileSync(join(mdir, 'q.json'), JSON.stringify(qd(sources)))
     writeFileSync(join(mdir, 'qm.json'), JSON.stringify({ version, sessions: [{ session: 'ffffffff', quotesUnverified: 'selftest:這一段只驗原話登記' }], drafts: [{ pkg: 'qt', path: 'q.json', localChecksWaiver: 'selftest:只驗原話這一關', noReport: 'selftest:只驗原話這一關', ...entry }] }))
     const said = []
-    const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'qm.json'), dryRun: true, generate: false, verifiedAt: '0000000', transcriptRoots: [troot], out: (m) => said.push(m), err: (m) => said.push(m) })
+    const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'qm.json'), dryRun: true, generate: false, verifiedAt: '0000000', recordCheck: RECORDED_STUB, transcriptRoots: [troot], out: (m) => said.push(m), err: (m) => said.push(m) })
     return { code, said: said.join('\n') }
   }
   let qr = await quoteApply([{ date: '2026-12-15', quote: '此外，如果我的原話合理，確保所有任務的目標都有涵括我的原話', ref: qref() }])
@@ -3298,7 +3359,7 @@ async function selftest() {
     writeFileSync(join(mdir, 's.json'), JSON.stringify(withAlign(draft)))
     writeFileSync(join(mdir, 'sm.json'), JSON.stringify({ version, ...(sessions ? { sessions } : {}), drafts: [{ pkg: 'st', path: 's.json', localChecksWaiver: 'selftest:只驗 user 訊息有沒有判過', noReport: 'selftest:只驗 user 訊息有沒有判過' }] }))
     const said = []
-    const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'sm.json'), dryRun: true, generate: false, verifiedAt: '0000000', transcriptRoots: [troot], out: (m) => said.push(m), err: (m) => said.push(m) })
+    const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'sm.json'), dryRun: true, generate: false, verifiedAt: '0000000', recordCheck: RECORDED_STUB, transcriptRoots: [troot], out: (m) => said.push(m), err: (m) => said.push(m) })
     return { code, said: said.join('\n') }
   }
   let sr = await sessionApply({}, ['fedcba98'])
@@ -3737,7 +3798,7 @@ async function selftest() {
       pkgs.forEach((entry, i) => writeFileSync(join(mdir, `ga${i}.json`), JSON.stringify(entry.raw)))
       writeFileSync(join(mdir, 'gam.json'), JSON.stringify({ version, sessions: [{ session: 'ffffffff', quotesUnverified: 'selftest:這一段只驗包 × 目標表' }], drafts: pkgs.map((entry, i) => ({ pkg: entry.pkg, path: `ga${i}.json`, localChecksWaiver: 'selftest:只驗包 × 目標表', noReport: 'selftest:只驗包 × 目標表' })) }))
       const said = []
-      const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'gam.json'), dryRun: true, generate: false, verifiedAt: '0000000', transcriptRoots: [], out: (m) => said.push(m), err: (m) => said.push(m) })
+      const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'gam.json'), dryRun: true, generate: false, verifiedAt: '0000000', recordCheck: RECORDED_STUB, transcriptRoots: [], out: (m) => said.push(m), err: (m) => said.push(m) })
       return { code, said: said.join('\n') }
     }
     let gr = await applyPkgs([{ pkg: 'syn', raw: withAlign({ goalAlignment: partialTo(engOpen.id) }) }, { pkg: 'syn2', raw: withAlign({ goalAlignment: partialTo(otherOpen.id) }) }])
@@ -4063,6 +4124,50 @@ async function selftest() {
     expect(spaced.status === 2 && /--report 要寫成 --report=<值>/.test(spaced.stderr) && !/PASS/.test(spaced.stdout), `命令列:--report 空一格 → exit 2、指名 --report、不印 PASS(實得 exit ${spaced.status})`)
     const joined = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--check-draft', join(tdir, 'd.json'), `--report=${join(tdir, 'r.md')}`], { cwd: ROOT, encoding: 'utf8' })
     expect(joined.status === 1 && /r\.md:5 /.test(`${joined.stdout}${joined.stderr}`), `命令列對照組:--report=<值> → 照比報告(r.md:5 那一行紅,exit 1;實得 exit ${joined.status})`)
+  }
+
+  {
+    // BL-773 合回當下擋漏記(mergePointRecordCheck → scripts/lib/defense-health.mjs pushedMergePointGap;暫存 repo、refs/remotes 用 update-ref 造)
+    const kdir = mkdtempSync(join(tmpdir(), 'merge-point-record-'))
+    if (!kdir || !existsSync(kdir)) throw new Error('mktemp 失敗')
+    const kg = (...a) => { const r = git(kdir, ['-c', 'user.name=selftest', '-c', 'user.email=selftest@example.invalid', '-c', 'commit.gpgsign=false', ...a]); if (!r.ok) throw new Error(`git ${a.join(' ')}:${r.err}`); return r.out.trim() }
+    const commitFile = (name) => { writeFileSync(join(kdir, name), `${name}\n`); kg('add', name); kg('commit', '-q', '-m', name); return kg('rev-parse', 'HEAD') }
+    kg('init', '-q', '-b', 'main')
+    kg('remote', 'add', 'origin', 'https://example.invalid/selftest/ds.git') // 只看網址形狀,不連線
+    const base0 = commitFile('base.txt')
+    kg('update-ref', 'refs/remotes/origin/main', base0)
+    kg('checkout', '-q', '-b', 'pkg1'); const p1 = commitFile('p1.txt')
+    kg('checkout', '-q', '-b', 'stage', base0); kg('merge', '-q', '--no-ff', '-m', 'Merge pkg1', 'pkg1'); const m1 = kg('rev-parse', 'HEAD')
+    const check = (ledger, extra = {}) => mergePointRecordCheck({ repo: kdir, version: '9.9.9', deps: { ledgerText: typeof ledger === 'string' ? ledger : JSON.stringify(ledger), ...extra } })
+    const empty = { trackFrom: null, merges: [] }
+    // 還沒推送:包分支推過(origin/pkg1 = p1,在第二父鏈上)、本機取來的 bundle(refs/remotes/local/stage = m1,不是 origin)都不算這條分支推過
+    kg('update-ref', 'refs/remotes/origin/pkg1', p1); kg('update-ref', 'refs/remotes/local/stage', m1)
+    let rc = await check(empty)
+    expect(rc.problems.length === 0 && !rc.instrument && rc.logs.some((l) => l.includes('還沒推送過')), `合回點紀錄:只有包分支(第二父鏈)與非 origin 的 ref 指到 → 判還沒推送、不擋(實得 ${rc.problems.join(' | ') || rc.logs.join(' | ')})`)
+    // 推上去了(origin/pkg/b = m1),之後這一輪又合了一包(m2,還沒推)
+    kg('update-ref', 'refs/remotes/origin/pkg/b', m1)
+    kg('checkout', '-q', '-b', 'pkg2', base0); commitFile('p2.txt'); kg('checkout', '-q', 'stage'); kg('merge', '-q', '--no-ff', '-m', 'Merge pkg2', 'pkg2'); const m2 = kg('rev-parse', 'HEAD')
+    rc = await check(empty)
+    const gapText = rc.problems.join('\n')
+    expect(!rc.instrument && rc.problems.length === 1 && gapText.includes(m1.slice(0, 8)) && gapText.includes(`--head=${m1}`) && gapText.includes('--record=') && !gapText.includes(m2.slice(0, 8)),
+      `合回點紀錄:帳本少一筆 → 紅,指名已推送的 ${m1.slice(0, 8)} 並印 --record … --head=<那個 commit>;這一輪還沒推的 ${m2.slice(0, 8)} 不算漏(實得 ${gapText.slice(0, 200)})`)
+    rc = await check({ trackFrom: null, merges: [{ id: 'mp1', version: '9.9.9', covers: [m1], packages: [] }] })
+    expect(rc.problems.length === 0 && !rc.instrument && rc.logs.some((l) => l.includes('pkg/b') && l.includes('1 個合回 merge commit')), `合回點紀錄對照組:補上那一筆(covers = ${m1.slice(0, 8)})→ 綠;還沒推的 ${m2.slice(0, 8)} 照樣不算(實得 ${rc.problems.join(' | ') || rc.logs.join(' | ')})`)
+    rc = await check({ trackFrom: null, merges: [{ id: 'old', version: '9.9.8', covers: [m1], packages: [] }] })
+    expect(rc.problems.some((p) => p.includes('這一版 9.9.9 沒有任何合回點紀錄')), '合回點紀錄:涵蓋了但記在別的版號 → 紅(同一支 classifyMergePoints 判「這一版至少一筆」)')
+    // 推到第二個合回點之後,只記了第一個 → 指名第二個
+    kg('update-ref', 'refs/remotes/origin/pkg/b', m2)
+    rc = await check({ trackFrom: null, merges: [{ id: 'mp1', version: '9.9.9', covers: [m1], packages: [] }] })
+    expect(rc.problems.length === 1 && rc.problems[0].includes(m2.slice(0, 8)) && rc.problems[0].includes(`--head=${m2}`) && !rc.problems[0].includes(`${m1.slice(0, 8)}「`), `合回點紀錄:推了第二個合回點、只記了第一個 → 只指名第二個(實得 ${rc.problems.join(' | ').slice(0, 200)})`)
+    // 量不到:git 讀不到、帳本不是 JSON → instrument(exit 2),不當成通過
+    rc = await check(empty, { git: () => ({ ok: false, stdout: '' }) })
+    expect(rc.instrument && rc.problems.some((p) => p.includes('量不到')), '合回點紀錄:git 讀不到 → 儀器失效,不放行')
+    rc = await check('{ 不是 JSON')
+    expect(rc.instrument && rc.problems.some((p) => p.includes('讀不到 governance/merge-points/ledger.json')), '合回點紀錄:帳本讀不到 → 儀器失效,不放行')
+    // 從另一份本機副本 clone 的(origin = 本機路徑):refs/remotes/origin/* 是那份副本的分支、不是推上去的 → 量不到,就算帳本齊全也不讀成推過
+    kg('remote', 'set-url', 'origin', kdir)
+    rc = await check({ trackFrom: null, merges: [{ id: 'mp1', version: '9.9.9', covers: [m1, m2], packages: [] }] })
+    expect(rc.instrument && rc.problems.some((p) => p.includes('指到本機路徑') && !p.includes(kdir)), `合回點紀錄:origin 指到本機路徑 → 儀器失效、不印網址(實得 ${rc.problems.join(' | ').slice(0, 160) || rc.logs.join(' | ')})`)
   }
 
   // 紅的那幾組在總結行之後再印一次:CI 註記只收最後幾行(ci-tail-keep-annotations),自測紅時要讀得到是哪一組,不必讀步驟日誌
