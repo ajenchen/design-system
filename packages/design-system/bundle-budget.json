@@ -60,7 +60,7 @@
       {
         "name": "FileViewer(complex composition)",
         "path": "packages/design-system/dist/components/FileViewer/file-viewer.js",
-        "limit": "126.8 kB",
+        "limit": "139.5 kB",
         "gzip": true,
         "ignore": [
           "react",

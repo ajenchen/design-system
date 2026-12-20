@@ -1670,7 +1670,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 246,
-      "hash": "sha256:090aba1c804effd9b1b44394f826876b47a89fe2cd31b31cf7b89b18f913ca0c",
+      "hash": "sha256:f834765be8f3b9073fb5436ad9b3aaf766bc61b95e94d8be925aee993f477bea",
       "id": "governance-baseline-authority",
       "mode": "0755",
       "ownerRepo": "design-system",
