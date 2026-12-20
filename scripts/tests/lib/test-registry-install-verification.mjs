@@ -44,6 +44,7 @@ import {
   SCOPE_SKIP_REASON,
   UsageError,
   advanceProblems,
+  upgradeAuditSummary,
   npmCacheHoldsIntegrity,
   advanceRuns,
   extraBuildScripts,
@@ -592,9 +593,13 @@ test('前進(BL-525 suggestion 1 括號「用候選版升到模擬的下一版�
   assert.deepEqual(planCandidates({ manifests: train }).advance, { kind: 'transaction', module: ADVANCE_MODULE })
 
   const simulated = [{ name: DS, version: '0.1.0-beta.167', integrity: 'sha512-NEXT-DS' }, { name: SB, version: '0.1.0-beta.167', integrity: 'sha512-NEXT-SB' }]
-  const result = { dryRun: 'dependency-audit', version: '0.1.0-beta.167', packages: simulated.map(({ name, version, integrity }) => ({ name, version, integrity })) }
+  const result = { dryRun: 'dependency-audit', baseFindings: 1, candidateFindings: 1, candidateCritical: 0, version: '0.1.0-beta.167', packages: simulated.map(({ name, version, integrity }) => ({ name, version, integrity })) }
   const green = { kind: 'design-system', from: '0.1.0-beta.166', to: '0.1.0-beta.167', program: ADVANCE_MODULE, step: { status: 0 }, served: true, result, simulated }
   assert.deepEqual(advanceProblems(green), [])
+  assert.equal(upgradeAuditSummary(result), '弱點套件 1 → 1，候選 critical 0')
+  assert.equal(upgradeAuditSummary({ ...result, candidateCritical: null }), null)
+  assert.match(advanceProblems({ ...green, result: { ...result, candidateCritical: 1 } }).join(), /候選 critical 1/)
+  assert.match(advanceProblems({ ...green, result: { ...result, candidateFindings: null } }).join(), /計數/)
   assert.match(advanceProblems({ ...green, step: { status: 1 } }).join(), /scripts\/verify-upgrade-evidence\.mjs.*0\.1\.0-beta\.166.*模擬的下一版 0\.1\.0-beta\.167:結束碼 1/)
   assert.match(advanceProblems({ ...green, served: false }).join(), /鏡像沒有送出模擬的下一版 0\.1\.0-beta\.167/)
   const stale = { ...result, version: '0.1.0-beta.166', packages: result.packages.map((item) => ({ ...item, version: '0.1.0-beta.166', integrity: 'sha512-CANDIDATE' })) }

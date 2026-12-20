@@ -45,6 +45,7 @@ import {
   assertNoIntroducedAuditFindings,
   diagnoseNpmAttestationFailure,
   diffAuditFindings,
+  isCriticalAuditFinding,
   runAuditFindingsJson,
   probeMirrorAdvisoryEndpoint,
   runPolicyRegistrySignatureAudit,
@@ -773,6 +774,21 @@ function temporaryRefreshCapability(projectDir, verifiedCorpus, providerTransiti
   })
 }
 
+// 一般網路的發版演練不跑升級後的 CI。沿用 setup 對候選鎖檔的 critical 判定，
+// 不能把差集沒有新增、修補層抵銷差異或端點沒跑當成零。不再發出稽核請求。
+export function upgradeAuditCounts(base, candidate) {
+  let critical = null
+  if (candidate instanceof Map) {
+    critical = 0
+    for (const [name, finding] of candidate) {
+      if (isCriticalAuditFinding(finding)) critical += 1
+      else invariant(['info', 'low', 'moderate', 'high'].includes(finding?.severity),
+        `GOV-UPGRADE-DEPENDENCY-001:candidate npm audit has unknown severity:${name}`)
+    }
+  }
+  return { baseFindings: base?.size ?? null, candidateFindings: candidate?.size ?? null, candidateCritical: critical }
+}
+
 export async function reconstructExpectedUpgrade({
   repository,
   expectedBaseSha,
@@ -979,8 +995,7 @@ export async function reconstructExpectedUpgrade({
         version: expectedVersion,
         packages: Object.freeze(packages.map((item) => Object.freeze({ ...item }))),
         securityPinChanges: Object.freeze(securityPins.changes.map((change) => Object.freeze({ ...change }))),
-        baseFindings: baseVulnerabilityAudit.findings?.size ?? null,
-        candidateFindings: candidateVulnerabilityAudit.findings?.size ?? null,
+        ...upgradeAuditCounts(baseVulnerabilityAudit.findings, candidateVulnerabilityAudit.findings),
       })
     }
     const provenance = closedNetwork

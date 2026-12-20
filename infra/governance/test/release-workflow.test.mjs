@@ -560,6 +560,7 @@ test('BL-197:發布前的下游升級實證裝的是本 commit 打包的候選(-
   ]
   const result = {
     dryRun: 'dependency-audit',
+    baseFindings: 2, candidateFindings: 1, candidateCritical: 0,
     version: '0.1.0-beta.160',
     packages: [
       { name: '@qijenchen/design-system', version: '0.1.0-beta.160', integrity: 'sha512-packedDS' },
@@ -568,6 +569,15 @@ test('BL-197:發布前的下游升級實證裝的是本 commit 打包的候選(-
   }
   const context = { candidate: '0.1.0-beta.160', packed }
   assert.deepEqual(verifier.upgradeDryRunProblems(result, context), [])
+  const check = (patch) => verifier.upgradeDryRunProblems({ ...result, ...patch }, context)
+  assert.deepEqual(check({ baseFindings: 0, candidateFindings: 0 }), [])
+  assert.match(check({ candidateCritical: 1 }).join(), /候選 critical 1/)
+  for (const patch of [{ baseFindings: null }, { candidateFindings: -1 }, { candidateCritical: undefined },
+    { candidateCritical: '0' }, { candidateCritical: 0.5 }, { candidateCritical: 2 }]) {
+    assert.match(check(patch).join(), /計數/)
+  }
+  assert.match(check({ packages: {} }).join(), /重建鎖檔沒有/)
+  assert.match(check({ packages: [...result.packages, result.packages[0]] }).join(), /重複列出/)
   const registryBytes = { ...result, packages: [{ ...result.packages[0], integrity: 'sha512-registryDS' }, result.packages[1]] }
   assert.match(verifier.upgradeDryRunProblems(registryBytes, context).join('\n'), /@qijenchen\/design-system.*不是本 commit 打包的位元組/)
   assert.match(verifier.upgradeDryRunProblems({ ...result, dryRun: undefined }, context).join('\n'), /沒有停在差集那一步/)

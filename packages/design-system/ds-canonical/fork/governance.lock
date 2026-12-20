@@ -1135,7 +1135,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/46f10bc55cdfdf834d0749eebff42ea0bb8576f361b36d2b6ba1851354c50150.blob",
-      "sha256": "4e372823790a703d202a5f775ad5c91eb2f535b3a35aeea838fb34804755fc80",
+      "sha256": "5f452e6f42b7a136f88f3d7350e65270153647f398dfb741c6cfcaf88c6915c1",
       "source": "scripts/lib/governance-dependency-bootstrap.mjs",
       "classification": null,
       "destination": "scripts/lib/governance-dependency-bootstrap.mjs"
@@ -1343,7 +1343,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/9791c85388d2e2e2bd564e2550fadc3351c4c960a47ce838098afcba7544eb90.blob",
-      "sha256": "0d63dbd58a37fc74b218e4beea71d73268d0d3475002b12f65acc0c2ca975519",
+      "sha256": "f03e06804b74c5c3615419b3c7167fb9af657534f2eefd2f97148fddcf037f0f",
       "source": "scripts/verify-upgrade-evidence.mjs",
       "classification": null,
       "destination": "scripts/verify-upgrade-evidence.mjs"
@@ -1383,7 +1383,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/ad079d8ec3ae0e9397fdd58ee4bb4520f88816bd9b3079a6bd26e4eb01e9ab0f.blob",
-      "sha256": "3dedd91e4abfec127922c128d1f668d929a4bfae7cb95f78a2fa5c229c8cc53b",
+      "sha256": "d1be859921c237b1d112281946dec09ca7fde008b16663de7c47e094f7db45e5",
       "source": "scripts/lib/registry-install-verification.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-verification.mjs"
@@ -1543,7 +1543,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/fd421afcc55cead7ffd70bd214db278a2c6cbd2609f67887925e656be09d31af.blob",
-      "sha256": "4ba1aa306976f27918594fadafaa21f869a3270969ad1debab731ce3b3579514",
+      "sha256": "53714f158f88bb176e05375103b7266e6bc197c81ba782d2422b3fb5b8f1b432",
       "source": "scripts/lib/registry-install-runner.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-runner.mjs"

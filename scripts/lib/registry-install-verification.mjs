@@ -993,17 +993,30 @@ export function withoutDispositionRows(text, rows, control = '(f)') {
   return next
 }
 
+// 舊版少欄、封網略過(null)或不可能的數字都不是一般網路演練的證據。只讓已驗證的數字進摘要。
+export function upgradeAuditSummary(result) {
+  const { baseFindings, candidateFindings, candidateCritical } = result ?? {}
+  if (![baseFindings, candidateFindings, candidateCritical].every((n) => Number.isSafeInteger(n) && n >= 0)
+    || candidateCritical > candidateFindings) return null
+  return `弱點套件 ${baseFindings} → ${candidateFindings}，候選 critical ${candidateCritical}`
+}
+
 /**
- * 設計系統升級 dry-run(一般網路那一格;出處驗證要已發布,發版前停在弱點差集)的結論:裝進去的必須是候選的位元組、差集跑完。
+ * 設計系統升級 dry-run(一般網路那一格;出處驗證要已發布,發版前停在弱點差集)的結論:裝進去的必須是候選的位元組、差集跑完且候選沒有 critical。
  * result = reconstructExpectedUpgrade({ stopAfterDependencyAudit: true }) 的回傳;packed = 候選 [{ name, version, integrity }]。回 [問題字串]。
  */
 export function upgradeDryRunProblems(result, { candidate, packed }) {
   if (!result || typeof result !== 'object') return ['升級 dry-run 沒有回傳結論']
   const problems = []
+  const audit = upgradeAuditSummary(result)
+  if (!audit) problems.push('升級 dry-run 缺少有效的雙邊弱點與候選 critical 計數')
+  else if (result.candidateCritical) problems.push(`升級 dry-run ${audit}，無法通過安裝檢查`)
   if (result.dryRun !== 'dependency-audit') problems.push(`升級 dry-run 沒有停在差集那一步(dryRun=${JSON.stringify(result.dryRun)})`)
   if (result.version !== candidate) problems.push(`升級 dry-run 的目標版號 ${result.version} ≠ 候選 ${candidate}`)
   for (const name of REQUIRED_DESIGN_SYSTEM_PACKAGES) {
-    const installed = (result.packages || []).find((item) => item?.name === name)
+    const matches = Array.isArray(result.packages) ? result.packages.filter((item) => item?.name === name) : []
+    const [installed] = matches
+    if (matches.length > 1) problems.push(`升級 dry-run 的重建鎖檔重複列出 ${name}`)
     const expected = packed.find((item) => item.name === name)
     if (!installed) problems.push(`升級 dry-run 的重建鎖檔沒有 ${name}`)
     else if (!expected) problems.push(`打包結果沒有 ${name}`)

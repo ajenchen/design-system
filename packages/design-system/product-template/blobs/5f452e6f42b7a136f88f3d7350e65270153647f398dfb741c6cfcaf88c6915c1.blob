@@ -103,6 +103,11 @@ export const CONSUMER_RELEASE_VULNERABILITY_POLICY = 'enforce-consumer-release'
 export const CONSUMER_RELEASE_ADVISORY_CODE = 'GOV-CONSUMER-RELEASE-ADVISORY'
 export const GOVERNANCE_VULNERABILITY_POLICIES = Object.freeze(['enforce', CONSUMER_RELEASE_VULNERABILITY_POLICY, ...Object.keys(REPORT_ONLY_VULNERABILITY_POLICIES)])
 
+// setup 與發版前的 HTTPS 升級演練共用。產品的一般升級仍只裁決差集。
+export function isCriticalAuditFinding(finding) {
+  return finding?.severity === 'critical'
+}
+
 export function runVulnerabilityAuditUnderPolicy(policy, run, {
   errorPrefix = 'GOV-DEPENDENCY-BOOTSTRAP-001',
   report = (line) => console.error(line),
@@ -1337,7 +1342,7 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   const untriaged = []
   const failures = []
   for (const [name, finding] of entries) {
-    if (finding?.severity === 'critical') {
+    if (isCriticalAuditFinding(finding)) {
       counted.critical += 1
       invariant(false, `npm audit contains an unremediated critical finding:${name}`)
     }

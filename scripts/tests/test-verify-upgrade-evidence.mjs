@@ -29,6 +29,7 @@ import {
   requiresReviewedBootstrap,
   stagedUpgradeOperations,
   stagedWorkspaceDependencyManifests,
+  upgradeAuditCounts,
   upgradeAuthoritySha256,
   upgradeVerificationSha256,
   validateUpgradeOperations,
@@ -486,6 +487,22 @@ test('protected-base reconstruction uses the independent lock-digested npm runti
     /^assertNoIntroducedAuditFindings\(diffAuditFindings\(baseVulnerabilityAudit\.findings, candidateVulnerabilityAudit\.findings, \{\s*installedOverlayReceipt,\s*\}\)/,
     'the upgrade differential must compare npm bundled overlay slots with the verified installed overlay receipt',
   )
+})
+
+test('release dry-run tracks critical even when the advisory is inherited, without changing the upgrade diff', () => {
+  const report = (severity) => parseAuditFindings(JSON.stringify({ auditReportVersion: 2,
+    vulnerabilities: { widget: { name: 'widget', severity, via: [{ source: 1 }] } },
+  }))
+  const base = report('high')
+  const critical = report('critical')
+  for (const before of [base, critical]) {
+    assert.doesNotThrow(() => assertNoIntroducedAuditFindings(diffAuditFindings(before, critical), { report: () => {} }))
+    assert.deepEqual(upgradeAuditCounts(before, critical), { baseFindings: 1, candidateFindings: 1, candidateCritical: 1 })
+  }
+  assert.equal(upgradeAuditCounts(critical, base).candidateCritical, 0)
+  assert.equal(upgradeAuditCounts(critical, new Map()).candidateCritical, 0)
+  assert.equal(upgradeAuditCounts(undefined, undefined).candidateCritical, null)
+  assert.throws(() => upgradeAuditCounts(base, report(undefined)), /unknown severity:widget/)
 })
 
 test('upgrade transaction blocks only findings the upgrade introduces and reports inherited ones', async () => {

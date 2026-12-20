@@ -213,6 +213,7 @@ import {
   selectAdvisoryControlRows,
   simulateNextManifests,
   unnamedInReverseIsolation,
+  upgradeAuditSummary,
   upgradeDryRunProblems,
   verifyChecksOf,
   withoutDispositionRows,
@@ -1103,6 +1104,7 @@ async function advanceToSimulatedNext(cell, ctx, envs, repo, state) {
   }
   const file = tarballPath(target, to)
   const served = state.mirror.requests().some((record) => record.method === 'GET' && record.status === 200 && decodePath(record.path) === file)
+  if (designSystem) cell.upgradeAudit = upgradeAuditSummary(result)
   const problems = advanceProblems({ kind: ctx.plan.kind, from, to, program, step, served, result, simulated })
   for (const problem of problems) cell.fail(`前進:${problem}`)
   if (problems.length && step.status !== 0) cell.fail(`前進的升級程式輸出(最後幾行):\n${tail(step.output)}`)
@@ -1164,7 +1166,7 @@ export function remediateBaseOwnCritical(cell, envs, state, base) {
   const locations = ['', ...Object.keys(lock.packages || {}).filter((key) => key && !key.split('/').includes('node_modules'))]
   const manifests = Object.fromEntries(locations.map((location) => [location, JSON.parse(readFileSync(join(base.dir, location, 'package.json'), 'utf8'))]))
   const { fixes, left } = ownCriticalRemediations(before, manifests)
-  for (const item of left) cell.note(`upgrade base 不代修 critical ${item.name}:${item.reason}(交升級後的 CI 照舊判)`)
+  for (const item of left) cell.note(`upgrade base 不代修 critical ${item.name}:${item.reason}(由升級演練或升級後的 CI 核對候選)`)
   if (!fixes.length) { cell.note('upgrade base 沒有產品自己要先修的 critical'); return true }
   const common = ['--package-lock-only', '--no-audit', '--no-fund', '--ignore-scripts', `--registry=${state.registry}`]
   const groups = new Map()
@@ -1259,6 +1261,7 @@ async function designSystemDryRun(cell, ctx, state, envs, base) {
   const candidate = ctx.plan.init.version
   const green = runUpgradeTransaction(cell, 'upgrade dry-run', { dir: base.dir, baseSha: base.sha, candidate, env: envs.setup })
   if (!cell.requireSuccess(green, `升級 dry-run(${ctx.previousVersion} → ${candidate})`)) return
+  cell.upgradeAudit = upgradeAuditSummary(green.result)
   for (const problem of upgradeDryRunProblems(green.result, { candidate, packed: ctx.candidates })) cell.fail(problem)
   if (cell.failures.length) return
   cell.note(`升級 dry-run:${ctx.previousVersion} → ${candidate}(候選位元組、弱點差集沒有新引入;一般網路沒宣告封閉網路,出處驗證要已發布的 Release,停在差集 —— 這一格升級後不跑 CI 步驟)`)
@@ -1525,6 +1528,7 @@ export function summarize(cells) {
     ...(cell.items.length ? { items: itemsOf(cell) } : {}),
     // 同一格可驗數個專案。不可讓最後一次有量到蓋掉前面缺量的結果。
     a11yCoverage: !cell.a11yCoverage?.size ? 'not-run' : cell.a11yCoverage.size > 1 ? 'mixed' : [...cell.a11yCoverage][0],
+    ...(cell.upgradeAudit ? { upgradeAudit: cell.upgradeAudit } : {}),
     ...(cell.a11ySummary ? { a11y: cell.a11ySummary } : {}),
   }))
   for (const row of rows) {
@@ -1533,7 +1537,7 @@ export function summarize(cells) {
   }
   console.log(`${RESULT_MARKER}${JSON.stringify(rows)}`)
   if (process.env.GITHUB_STEP_SUMMARY) {
-    const table = ['| 格 | 安裝驗證 | UI 量測 | 失敗 | 通過的斷言 / 對照組 | 封閉項目 1–5 | 備註 |', '|---|---|---|---|---|---|---|', ...rows.map((row) => `| ${row.cell} | ${row.result} | ${row.a11yCoverage} | ${row.failures} | ${row.checks} | ${row.items ? Object.entries(row.items).map(([number, value]) => `${number}${value === 'pass' ? '✓' : '✗'}`).join(' ') : '—'} | ${[row.why, row.a11y].filter(Boolean).join(';') || ''} |`)].join('\n')
+    const table = ['| 格 | 安裝驗證 | UI 量測 | 失敗 | 通過的斷言 / 對照組 | 封閉項目 1–5 | 備註 |', '|---|---|---|---|---|---|---|', ...rows.map((row) => `| ${row.cell} | ${row.result} | ${row.a11yCoverage} | ${row.failures} | ${row.checks} | ${row.items ? Object.entries(row.items).map(([number, value]) => `${number}${value === 'pass' ? '✓' : '✗'}`).join(' ') : '—'} | ${[row.why, row.a11y, row.upgradeAudit].filter(Boolean).join(';') || ''} |`)].join('\n')
     writeFileSync(process.env.GITHUB_STEP_SUMMARY, `### 共用安裝驗證\n\n${table}\n\n封閉項目:${Object.entries(CLOSED_NETWORK_ITEMS).map(([number, text]) => `${number} = ${text}`).join(';')}\n`, { flag: 'a' })
   }
   return rows
