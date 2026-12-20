@@ -1092,6 +1092,15 @@ export function runOpenCopy({ dir, from, branch, base, nodeModulesFrom = null, s
   if (!dir || !from || !branch || !base) { err(`用法:${OPEN_COPY_COMMAND}(--node-modules-from 可省)`); return 2 }
   const target = resolve(dir)
   if (existsSync(target)) { err(`${target} 已存在 —— 不覆蓋既有副本`); return 2 }
+  // 照搬來源先驗、再 clone(BL-726):舊版 clone、switch 之後才找 node_modules,來源給錯時留下一份沒接 hook 的半成品副本,
+  // 改對參數重跑又被上面「已存在」擋下。來源不存在、或底下一份 node_modules 都沒有 → 一個資料夾都不建
+  const source = nodeModulesFrom ? resolve(nodeModulesFrom) : null
+  let found = []
+  if (source) {
+    try { found = nodeModulesDirs(source) } catch (e) { throw new InstrumentError(`--node-modules-from=${nodeModulesFrom} 讀不到(${e.code || e.message})—— 沒建副本;來源給錯就改,真的不要照搬就拿掉這個參數`) }
+    // 一份都找不到 = 照搬這一步沒做到(來源給錯、或又是一種認不得的形狀):明確報錯,不默默開一個沒有 node_modules 的副本
+    if (!found.length) throw new InstrumentError(`--node-modules-from=${nodeModulesFrom} 底下(4 層內)找不到任何 node_modules(資料夾或連結)—— 一份都沒搬、沒建副本;來源給錯就改,真的不要照搬就拿掉這個參數`)
+  }
   mkdirSync(dirname(target), { recursive: true })
   const cloned = git(dirname(target), ['clone', '-q', resolve(from), target])
   if (!cloned.ok) throw new InstrumentError(`git clone ${from} 失敗:${cloned.err.trim()}`)
@@ -1101,11 +1110,7 @@ export function runOpenCopy({ dir, from, branch, base, nodeModulesFrom = null, s
   const dispatchSha = git(target, ['rev-parse', 'HEAD']).out.trim()
   if (!git(target, ['config', '--local', DISPATCH_BASE_KEY, dispatchSha]).ok) throw new InstrumentError(`副本記派工基底(git config ${DISPATCH_BASE_KEY})失敗`)
   const copied = []
-  if (nodeModulesFrom) {
-    const source = resolve(nodeModulesFrom)
-    const found = nodeModulesDirs(source)
-    // 一份都找不到 = 照搬這一步沒做到(來源給錯、或又是一種認不得的形狀):明確報錯,不默默開一個沒有 node_modules 的副本
-    if (!found.length) throw new InstrumentError(`--node-modules-from=${nodeModulesFrom} 底下(4 層內)找不到任何 node_modules(資料夾或連結)—— 一份都沒搬;來源給錯就改,真的不要照搬就拿掉這個參數`)
+  if (source) {
     for (const path of found) {
       if (existsSync(join(target, path)) || !existsSync(dirname(join(target, path)))) continue
       let from = join(source, path)
@@ -3552,6 +3557,12 @@ async function selftest() {
   expect(oc.code === 'throw' && oc.said.includes('指到的地方不存在'), `開副本:來源 node_modules 連結斷了 → 明確報錯(實得 ${oc.code}:${oc.said})`)
   oc = openFrom('none', mkdtempSync(join(tmpdir(), 'merge-point-nm-none-')))
   expect(oc.code === 'throw' && oc.said.includes('找不到任何 node_modules'), `開副本:--node-modules-from 底下一份 node_modules 都沒有 → 明確報錯,不默默開沒有依賴的副本(實得 ${oc.code}:${oc.said})`)
+  // BL-726:來源給錯 → 結束碼非 0 而且目標資料夾不存在(先驗來源、再 clone;舊版先 clone 留下半成品,重跑被「已存在」擋)
+  expect(oc.code !== 0 && !existsSync(oc.target), `開副本:來源一份 node_modules 都沒有 → 不建副本(目標資料夾不存在;實得 exit ${oc.code}、${existsSync(oc.target) ? '目標已建' : '目標不在'})`)
+  oc = openFrom('missing', join(tmpdir(), `merge-point-nm-missing-${process.pid}-${Date.now()}`))
+  expect(oc.code !== 0 && oc.said.includes('讀不到') && !existsSync(oc.target), `開副本:--node-modules-from 指到不存在的資料夾 → 明確報錯、不建副本(實得 exit ${oc.code}:${oc.said}、${existsSync(oc.target) ? '目標已建' : '目標不在'})`)
+  const rerun = openFrom('rerun', nmLinked)
+  expect(rerun.code === 0, `開副本:同一個目標在來源給錯之後改對重跑 → 開得起來(BL-726 舊版會被「已存在」擋;實得 exit ${rerun.code}:${rerun.said})`)
 
   // ── 回寫(item 3):677f4612 R1 BL-527 那一型 —— 包的 commit 提到未結項、待辦正本沒回寫 → 整合分支 CI 紅;交件時套上草稿再判(兩面)
   {
