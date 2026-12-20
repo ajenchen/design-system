@@ -270,7 +270,7 @@ export const ConversationRowActions: Story = {
 
 // 只給量測閘用(test-only):小圖示的選項有 `tag`(未讀數,第一行行尾)、列尾又是一顆滑過才出現的鈕 —— 列尾在第一行、和行尾並存,不藏行尾;
 // 鈕收起時不佔位(row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」;MenuItem 把 `tag` 排進內容欄行尾、那顆鈕直接當列尾,BL-370 B-7)。
-// 情境:Slack 的頻道切換,每個頻道右邊是未讀數,滑過出現「靜音」
+// 情境:團隊聊天工具的頻道切換,每個頻道右邊是未讀數,滑過出現「靜音」
 const UNREAD_CHANNELS = [
   { name: 'design-system', unread: 4 },
   { name: 'release-train', unread: 12 },
