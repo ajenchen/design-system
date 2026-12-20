@@ -31364,28 +31364,76 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "rootCause": "slot-presence-check-not-false-aware",
       "title": "選單以外的元件判「這個位置有沒有東西」用 `!= null`,沒排掉 false:Button / Chip / Tabs 的 badge、DataTable 格子的 description、FileUpload 的產品動作,傳 `badge={n > 0 && <Badge/>}` 這種寫法時會多包一個空的容器",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:DS 與 apps 裡沒有任何呼叫傳 false(grep `badge={…&&` 0 筆),使用者現在看不到、CI 不紅、user 沒要求;下一版跟選單項同一個判準一起收)",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-20「為何不這一版做一做？？？？」「我指的是那三項為何不一起做一做」—— 三項由 0.1.0-beta.168 的包新發現、原判只記錄排 169,user 要求這一版一起做;併進元件包(Button / Chip / Tabs / DataTable / FileUpload 共用有無判準;DataTable 那一處排在表格工作階段合回之後))",
       "goalLink": {
         "none": "元件程式的同族缺陷(ReactNode 位置的有無判準),不屬目標缺口表任一組成"
       },
       "suggestion": "把 menu-item.tsx 的 `hasSlotContent`(null / undefined / false 都算沒有)搬到共用的 lib,Button `hasSuffix`、Chip `hasSuffix`、Tabs `hasSuffix`、DataTableCellContent `composed`、FileUpload `actions` 五處與 MenuItem / DropdownMenu 都用它;每處補一格對照(傳 false 的 DOM = 沒傳)",
       "evidence": [
-        "2026-12-20 menus 包規格核對必修 2 的同族掃描(grep -rnuu `!= null ||` 與 `!= null ? <>`,packages/design-system/src 與 apps,11 處全看):badge 型別都是 React.ReactNode —— button.tsx:682 / chip.tsx:141 / tabs.tsx:754 `const hasSuffix = badge != null || EndIcon !== undefined`,true 時包 `<span className=\"inline-flex items-center gap-1\">`(button.tsx:748-749);data-table.tsx:861 `const composed = avatar != null || description != null`;file-upload.tsx:345 `actions={product != null || remove ? <>{product}{remove}</> : undefined}`(product 來自 `fileActions?: (file) => React.ReactNode`,file-upload.tsx:126)。其餘 6 處判的是 id / 字串 / 開發期警告,不是畫面位置。空容器在 Button sm / md(gap-1)會不會多出一格間距:沒量到"
+        "2026-12-20 menus 包規格核對必修 2 的同族掃描(grep -rnuu `!= null ||` 與 `!= null ? <>`,packages/design-system/src 與 apps,11 處全看):badge 型別都是 React.ReactNode —— button.tsx:682 / chip.tsx:141 / tabs.tsx:754 `const hasSuffix = badge != null || EndIcon !== undefined`,true 時包 `<span className=\"inline-flex items-center gap-1\">`(button.tsx:748-749);data-table.tsx:861 `const composed = avatar != null || description != null`;file-upload.tsx:345 `actions={product != null || remove ? <>{product}{remove}</> : undefined}`(product 來自 `fileActions?: (file) => React.ReactNode`,file-upload.tsx:126)。其餘 6 處判的是 id / 字串 / 開發期警告,不是畫面位置。空容器在 Button sm / md(gap-1)會不會多出一格間距:沒量到",
+        "found-by/user-followup",
+        "2026-12-20 協調者原把三項照 work-process.md「每一包」第 6 點價值閘判只記錄、排 169,回覆 user 後 user 追問「為何不這一版做一做？？？？」「我指的是那三項為何不一起做一做」,三項改排 0.1.0-beta.168(BL-767 / BL-768 的排程引本項 source[0]、source[1])"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "source": [
+        {
+          "date": "2026-12-20",
+          "quote": "為何不這一版做一做？？？？",
+          "ref": "session 9ad80e37-9dca-438e-80cf-9e27f5846606 2026-12-20 user 訊息(協調者回覆三項只記錄排 169 之後)",
+          "goal": {
+            "notTaken": "對這三項的本版要求;長期目標 G5「不要一直把該做的東西往後面的版本排」已登記"
+          }
+        },
+        {
+          "date": "2026-12-20",
+          "quote": "我指的是那三項為何不一起做一做",
+          "ref": "session 9ad80e37-9dca-438e-80cf-9e27f5846606 2026-12-20 user 訊息(協調者回覆三項只記錄排 169 之後)",
+          "goal": {
+            "notTaken": "澄清上一則指的是 BL-766 / 767 / 768 三項"
+          }
+        },
+        {
+          "date": "2026-12-20",
+          "quote": "168該做的都沒有排到下一版，對吧",
+          "ref": "session 9ad80e37-9dca-438e-80cf-9e27f5846606 2026-12-20 user 訊息(協調者報告漏派與重排之後,早於 source[0])",
+          "goal": {
+            "notTaken": "對長期目標 G5「不要一直把該做的東西往後面的版本排」的查證追問"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "為何不這一版做一做？？？？",
+          "state": "open",
+          "reason": "「為何不這一版做一做」:三項(BL-766 / 767 / 768)從 169 改排 0.1.0-beta.168,各自併進包裡做;三項都落地後這一列改指落地處"
+        },
+        {
+          "source": 1,
+          "sentence": "我指的是那三項為何不一起做一做",
+          "state": "open",
+          "reason": "「我指的是那三項為何不一起做一做」:指的是 BL-766 / 767 / 768 三項,三項一起在 0.1.0-beta.168 做;落地後這一列改指落地處"
+        },
+        {
+          "source": 2,
+          "sentence": "168該做的都沒有排到下一版，對吧",
+          "state": "open",
+          "reason": "「168該做的都沒有排到下一版」:協調者逐項比對 main 與整合分支的排程,0 項從 168 改排 169;排 169 的 34 項新發現另派只讀核對者重判價值閘(notes/b168/recordonly-169-recheck.md),其中本項與 BL-767 / 768 依 user 追問改回 168;重判結果落地後這一列改指落地處"
+        }
+      ]
     },
     {
       "id": "BL-767",
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "rootCause": "ask-user-without-ds-stance-grep",
       "title": "包的合回草稿標 askUser 時,merge-point --check-draft 不要求附「已查 DS 既有立場、為什麼收斂不了」:menus 包第三棒把 DS 原文三處就收斂得了的 B-1 標成要問 user,停下一整棒",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:user 看不到、CI 不紅、user 沒要求;同一條規則已住 feedback_propose_discipline.md Sub-rule 8,這次是重犯 —— meta-patterns「同一條規則重犯 → 補強制面」,擴既有的 --check-draft,不另開閘。goalLink 對 quality-derive:錯在「誰定的」判錯 —— DS 原文已定的標成要 user 定,與那個組成的現有手段(basis 三分類、--check-draft)同一套機制;它多花的一棒屬 speed-rounds 的後果,那個組成沒有手段(缺口 G-22 管的是次數沒有讀數),本項不是量次數的手段,不掛 G-22)",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-20「為何不這一版做一做？？？？」「我指的是那三項為何不一起做一做」(BL-766 source[0]、source[1])—— 三項由 0.1.0-beta.168 的包新發現、原判只記錄排 169,user 要求這一版一起做;併進 fable-scope 包(同族:merge-point 合回 / check-draft 列出子代理寫的「要 user 決定」))",
       "goalLink": {
         "block": "quality",
         "component": "quality-derive"
@@ -31401,10 +31449,10 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "rootCause": "tdz-let-declared-after-early-fail-path",
       "title": "run-provider-hook.mjs 載入 canonical 契約失敗時,一般模式(GOVERNANCE_HOOK_STRICT 不是 1)本該「警告 + 放行 exit 0」,卻撞 TDZ 變成「警告 + 堆疊 + exit 1」:模組頂層 try(:455-526)在 :525 呼叫 failIntegrity → fail(:592 → :560 起),這時 :554 `let failureNoticeEvent`、:555 `let providerStdoutCommitted` 還沒執行,:577 讀 failureNoticeEvent 拋 ReferenceError",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:CI 不紅、user 平常看不到 —— 只在 canonical 契約壞掉或依賴殘缺時才走到;不是 0.1.0-beta.168 任一包引入,ci4 包規格核對時發現)",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-20「為何不這一版做一做？？？？」「我指的是那三項為何不一起做一做」(BL-766 source[0]、source[1])—— 三項由 0.1.0-beta.168 的包新發現、原判只記錄排 169,user 要求這一版一起做;併進 hook2 包(hook 入口))",
       "goalLink": {
         "none": "hook 入口的一般模式放行路徑缺陷,不屬目標缺口表任一組成"
       },
