@@ -143,11 +143,18 @@ const cls = "border-[var(--color-neutral-5)] // @primitive-color-allow: legacy m
 ' Write
 expect_exit "D.3.4 allowlist line → silent" 0 ""
 
-# 12. blanket allowlist → silent
+# 12. 舊的檔頭整檔記號不再放行(2026-12-20 BL-760 rule2:同 R4 / R10 改逐行;全樹 0 個檔用它)→ 照擋
 run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '// primitive-color-allow-blanket
 const cls = "var(--color-neutral-5)"
 ' Write
-expect_exit "D.3.5 blanket allowlist → silent" 0 ""
+expect_exit "D.3.5 檔頭舊整檔記號不再放行別行 → exit 2,指名那一行" 2 '2:const cls = "var(--color-neutral-5)"'
+
+# 12b. 逐行豁免沒寫理由(冒號後沒字 / JSX 註解裡只有記號)→ 照擋(hooks/README.md 第 5 條 `// @<rule>-skip: <理由>`)
+run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '
+const cls = "border-[var(--color-neutral-5)]" // @primitive-color-allow:
+const ring = <span style={{ color: "var(--color-red-6)" }} /> {/* @primitive-color-allow: */}
+' Write
+expect_exit "D.3.5b 豁免記號沒寫理由 → exit 2(兩行都指名)" 2 '3:const ring'
 
 # 13-17(BL-760):只擋這次寫進去的行;既有的不擋;CI 靜態重播照舊整份輸出原訊息(基準指紋不變)
 run_hook_edit() {

@@ -132,6 +132,11 @@
 //    (讀數 = 最新一個沒被涵蓋的 merge commit 前 12 碼 / version-<版號> / 讀不到時帶 HEAD;點名之後又缺,讀數變了、再停);
 //   - 最新一筆有包超預算 → defense-health/merge-point/over-budget;最新一筆有包量不到 → defense-health/unmeasured/merge-point;
 //   - 必修數連續上升 → defense-health/merge-point/required-fixes-rising;CI 第一次讀回連續沒綠 → defense-health/merge-point/ci-first-red。
+// 合回當下的讀者(2026-12-20,BL-773):scripts/gates/static/merge-point.mjs --apply(與 --apply --dry-run)在寫任何檔前呼叫
+//   lib/defense-health.mjs pushedMergePointGap(= 同一支 classifyMergePoints,範圍只取這條分支上一次推送的 commit;這一輪新合、還沒推的不算)
+//   → 上一個合回點沒記就紅、一個檔都不寫,印該跑的 --record … --head=<上一次推送的 commit>;讀不到 git 或帳本 = 量不到(exit 2)。
+//   為什麼要在合回當下、不能只靠 release:status:--record 把 head 之前所有沒涵蓋的 merge commit 收進同一筆(mergePointCovers),
+//   漏記一次就跟下一個合回點併成一筆,事後讀者看不出漏過;只有下一個合回點開始前看得到。
 
 import { spawnSync } from 'node:child_process'
 import { createReadStream, existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'

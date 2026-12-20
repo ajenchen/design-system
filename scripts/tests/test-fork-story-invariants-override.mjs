@@ -199,21 +199,6 @@ function assertIntegrity(result, name, needle) {
   mark(name)
 }
 
-function assertContext(result, name, needle) {
-  assert.equal(result.timedOut, false, `${name}: timed out`)
-  assert.equal(result.status, 0, `${name}: exit ${result.status}\n${result.stderr}`)
-  assert.equal(result.stderr, '', `${name}: warning context must not use stderr`)
-  assert.equal(result.stdout.endsWith('\n'), true, `${name}: JSON context needs one record newline`)
-  const lines = result.stdout.trimEnd().split('\n')
-  assert.equal(lines.length, 1, `${name}: warning must be one JSON record`)
-  const parsed = JSON.parse(lines[0])
-  assert.deepEqual(Object.keys(parsed), ['governanceContext'])
-  assert.deepEqual(Object.keys(parsed.governanceContext).sort(), ['hookEventName', 'message'])
-  assert.equal(parsed.governanceContext.hookEventName, 'PreToolUse')
-  assert.match(parsed.governanceContext.message, new RegExp(needle))
-  mark(name)
-}
-
 function writeRegistry(components) {
   writeFileSync(REGISTRY, `${JSON.stringify({
     ...SOURCE_REGISTRY_DOCUMENT,
@@ -253,17 +238,28 @@ try {
     'R8 story_archetype_registry',
   )
 
-  const dataTableWarning = '<DataTable><Button startIcon={Filter} /></DataTable>'
-  assertContext(
-    await runHook(eventPayload({ content: dataTableWarning })),
-    'R8 warn severity → one exact governance context',
-    'severity: warn',
+  // 2026-12-20 BL-760:registry 原本 severity warn 的兩條(DataTable 工具列篩選鈕、Sidebar 帳號觸發鏈)升 block,只出聲的路徑拿掉
+  const dataTableToolbar = '<DataTable><Button startIcon={Filter} /></DataTable>'
+  assertBlock(
+    await runHook(eventPayload({ content: dataTableToolbar })),
+    'R8 DataTable toolbar filter button without DataTableFilterPanel → block (was warn-only)',
+    'R8 story_archetype_registry',
   )
   assertSilent(
     await runHook(eventPayload({
-      content: `${dataTableWarning}<DataTableFilterPanel />`,
+      content: `${dataTableToolbar}<DataTableFilterPanel />`,
     })),
     'R8 unlessRegex match → silent',
+  )
+  const accountTrigger = '<Sidebar><DropdownMenuTrigger asChild><button type="button"><Avatar name="林小美" /></button></DropdownMenuTrigger></Sidebar>'
+  assertBlock(
+    await runHook(eventPayload({ content: accountTrigger })),
+    'R8 hand-built Sidebar account trigger → block (was warn-only)',
+    'R8 story_archetype_registry',
+  )
+  assertSilent(
+    await runHook(eventPayload({ content: accountTrigger.replace(/<button type="button">(.*)<\/button>/, '<SidebarMenuButton>$1</SidebarMenuButton>') })),
+    'R8 account trigger through SidebarMenuButton (footer canonical) → silent',
   )
 
   const r9Violation = [
@@ -442,6 +438,17 @@ try {
   assertIntegrity(
     await runHook(eventPayload({ content: sidebarViolation })),
     'empty required registry pattern set → fail closed',
+    'registry is invalid',
+  )
+
+  writeRegistry({
+    Sidebar: { antiPatterns: [pattern('NEVER_MATCH_SIDEBAR_8642', 'warn')] },
+    DataTable: { antiPatterns: [pattern('SAFE')] },
+    ChromeHeader: { antiPatterns: [pattern('SAFE')] },
+  })
+  assertIntegrity(
+    await runHook(eventPayload({ content: sidebarViolation })),
+    'registry severity warn (only block is accepted since BL-760) → fail closed',
     'registry is invalid',
   )
 

@@ -142,7 +142,7 @@
         "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
         "regex": { "$ref": "#/$defs/nonEmptyString" },
         "unlessRegex": { "$ref": "#/$defs/nonEmptyString" },
-        "severity": { "enum": ["block", "warn"] },
+        "severity": { "enum": ["block"] },
         "rationale": { "$ref": "#/$defs/nonEmptyString" }
       }
     }

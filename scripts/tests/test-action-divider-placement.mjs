@@ -43,6 +43,9 @@ const NOTICE = 'packages/design-system/src/components/Notice/notice.tsx'
 const ALERT = 'packages/design-system/src/components/Alert/alert.tsx'
 
 // ── (1) 兩個基座都要「有條件地」自動放分隔線 ─────────────────────────────
+// 「這個位置有東西」兩種寫法都認:舊的 `x != null`,與 BL-766(0.1.0-beta.168)起插槽一律用的 `hasSlotContent(x)`
+//(ui-development.md「元件 Props 命名」;傳 false 也算沒有)。只認舊寫法時,vis3 把兩個基座改成 hasSlotContent 就被誤判成「沒有條件」。
+const present = (name) => `(?:${name}\\s*!=\\s*null|hasSlotContent\\(\\s*${name}\\s*\\))`
 const AUTO_PLACERS = [
   {
     // 2026-11-10 自 dialog.tsx#DialogHeader 搬到 SurfaceHeader 的右側按鈕位,Dialog / Sheet / Popover / DataTable 面板共用
@@ -50,13 +53,13 @@ const AUTO_PLACERS = [
     label: '浮層標題列(SurfaceHeader 右側按鈕位)',
     file: 'packages/design-system/src/patterns/overlay-surface/overlay-surface.tsx',
     // actions 與 × 同時存在才渲染
-    condition: /actions\s*!=\s*null\s*\?[\s\S]*?dismiss\s*!=\s*null\s*&&\s*<ButtonDivider\s*\/>/,
+    condition: new RegExp(`${present('actions')}\\s*\\?[\\s\\S]*?${present('dismiss')}\\s*&&\\s*<ButtonDivider\\s*\\/>`),
   },
   {
     label: 'Notice 家族(Alert / Toast 共用)',
     file: NOTICE,
     // endContent 與關閉鈕同時存在才渲染
-    condition: /endContent\s*!=\s*null\s*&&\s*showDismiss\s*&&\s*<ButtonDivider\s*\/>/,
+    condition: new RegExp(`${present('endContent')}\\s*&&\\s*showDismiss\\s*&&\\s*<ButtonDivider\\s*\\/>`),
   },
 ]
 
@@ -171,7 +174,8 @@ function selftest() {
     ['inset 改成 0.75rem', inject(BUTTON_GROUP, '[--button-divider-inset:0.5rem]', '[--button-divider-inset:0.75rem]'), '0.75rem'],
     ['inset 宣告兩次', inject(BUTTON_GROUP, "'bg-divider [--button-divider-inset:0.5rem]'", "'bg-divider [--button-divider-inset:0.5rem] [--button-divider-inset:0.5rem]'"), '恰好宣告一次'],
     ['垂直線地板寫死 16px', inject(BUTTON_GROUP, 'min-h-[calc(var(--field-height-xs)-var(--button-divider-inset))]', 'min-h-[16px]'), '地板必須由'],
-    ['Notice 拿掉「有其他操作才畫」的條件', inject(NOTICE, /endContent\s*!=\s*null\s*&&\s*showDismiss\s*&&\s*<ButtonDivider/, 'showDismiss && <ButtonDivider'), '有其他操作才畫'],
+    ['Notice 拿掉「有其他操作才畫」的條件', inject(NOTICE, new RegExp(`${present('endContent')}\\s*&&\\s*showDismiss\\s*&&\\s*<ButtonDivider`), 'showDismiss && <ButtonDivider'), '有其他操作才畫'],
+    ['SurfaceHeader 拿掉「有其他操作才畫」的條件', inject(AUTO_PLACERS[0].file, new RegExp(`${present('dismiss')}\\s*&&\\s*<ButtonDivider`), '<ButtonDivider'), '有其他操作才畫'],
     ['Alert 自己再放一條', inject(ALERT, /(return\s*\(?\s*)/, '$1<><ButtonDivider />'), ALERT],
   ]
   // 2026-11-28(GOV154,C12 同族):SEPARATOR_HEIGHT 只認 class 開頭的 h-N;min-h-0 不是寫高度

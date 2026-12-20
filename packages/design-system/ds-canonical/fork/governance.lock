@@ -1679,7 +1679,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_story_invariants.sh",
-      "sha256": "028ed9e55e2103c880081bc880e525e8def55a1206b236989a2a2bb490a1189e",
+      "sha256": "ba5b97e2fd77c8efc63c0a679202fc79969547b836f1a5f03a2b0dceaa6e97e0",
       "source": "check_story_invariants.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -3783,7 +3783,7 @@
     {
       "schemaVersion": 1,
       "file": "references/story-baseline-registry.json",
-      "sha256": "7e24cfc747fa9cd644058dc3702a823aa6fc3c22ea06d53fe5b709e492e5bc9b",
+      "sha256": "8ec405ed38286dd7dd5514d92fd5434c925c824909d814023ac96a3901bba00b",
       "source": "packages/design-system/ds-canonical/references/story-baseline-registry.json",
       "classification": null,
       "destination": null
@@ -3791,7 +3791,7 @@
     {
       "schemaVersion": 1,
       "file": "references/story-baseline-registry.schema.json",
-      "sha256": "e828f5a419a672e1fbc73eadb6d730cf94fb0f5c6c680d6244026d8666cad02d",
+      "sha256": "5bd24dfd4989c3e7ac8a6d74bf1ddcadba16251d34a8cc409109534e3fe56f0c",
       "source": "packages/design-system/ds-canonical/references/story-baseline-registry.schema.json",
       "classification": null,
       "destination": null

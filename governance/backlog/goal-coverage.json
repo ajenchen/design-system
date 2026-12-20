@@ -378,7 +378,7 @@
       "quotes": [{"goal":"G4","text":"完美完整"}, {"goal":"G8","text":"我要你給我當版的內容你他媽就給我當版的內容不要給我其他版的"}, {"goal":"G10","text":"任何要我決策的東西請講具體人話"}, {"goal":"G13","text":"你要先把我們討論的東西部署到 netlify"}, {"goal":"G13","text":"等我確認後認為都沒問題"}, {"goal":"G13","text":"主動說要發版"}, {"goal":"G13","text":"你才會 push 到 GitHub main"}],
       "plain": "機器接手後不能少做(給你看的東西)",
       "components": [
-        {"id":"take-plain","plain":"要你決定的回覆講具體人話、問句正面回答","quote":"已經跟你說過任何要我決策的東西請講具體人話","from":"governance/memory/feedback_propose_discipline.md:13","means":[{"what":"要 user 決策的回覆英文術語太多 → 結束前提醒","ref":"packages/design-system/ds-canonical/hooks/check_propose_discipline.sh:2 「# check_propose_discipline.sh — Stop ×3 — propose 紀律(中文人話 + file:line cite;SSOT memory/feedback_propose_discipline.md)」"}]},
+        {"id":"take-plain","plain":"要你決定的回覆講具體人話、問句正面回答","quote":"已經跟你說過任何要我決策的東西請講具體人話","from":"governance/memory/feedback_propose_discipline.md:13","means":[{"what":"回覆以英文為主、拍板項只列代號 → 結束前擋(N15);中文語法夾術語、英文不到 30 字 → 只靠送出前自查(缺口 BL-806)","ref":"packages/design-system/ds-canonical/hooks/check_propose_discipline.sh 「(1) 以英文為主:剝掉程式碼區塊、行內程式碼、網址、檔案路徑、雜湊之後,非豁免英文字數 ≥ 30」"}]},
         {"id":"take-consent","plain":"發版前你看過、說了發版才合併","quote":"你要先把我們討論的東西部署到 netlify,等我確認後認為都沒問題,主動說要發版,你才會 push 到 GitHub main","from":"infra/governance/release-workflow.json:197","means":[{"what":"沒有發版同意收據(或內容變了沒重看)就停在預覽,不合併","ref":"scripts/tools/release-orchestrator.mjs:78 「export function consentCoversHead({ receipt, branch, headSha」"},{"what":"排程提示、背景通知、別的工作階段送來的訊息不是你打的字,裡面的「發版」不記成同意、也不撤回你的同意(0.1.0-beta.168,BL-692 起的六項)","ref":"packages/design-system/ds-canonical/hooks/record_release_consent.sh 「其中的發版字眼**不記錄為同意、也不撤回**」"}],"gaps":["G-21"]},
         {
           "id": "take-page",

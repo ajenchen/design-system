@@ -284,6 +284,7 @@ async function runCase(t) {
     await page.mouse.move(1, 1)
 
     // sibling 測距:hover 另一個元素,等面板出現 Sibling distance。放在最後一個版面變動(拉高視窗)之後、截圖之前
+    let siblingBottom = null
     const hoverSibling = async () => {
       if (!t.siblingHover) return
       const sibling = iframe.locator(t.siblingHover).first()
@@ -291,6 +292,7 @@ async function runCase(t) {
       // 量最後一次排版的實際邊距，避免換標籤或挪位置後，兩案只剩同一側。見 ds-devmode/utils/overlay.ts 的 MAX_LINE。
       const [a, b] = await Promise.all([target.boundingBox(), sibling.boundingBox()])
       if (!a || !b || a.x + a.width <= b.x || b.x + b.width <= a.x) throw new InstrumentStepError('兩個可見按鈕必須同欄')
+      siblingBottom = b.y + b.height
       const gap = b.y - (a.y + a.height)
       const overlay = new URL('../../packages/storybook-config/addons/ds-devmode/utils/overlay.ts', import.meta.url)
       const limit = readMaxLine(await instrumentStep('無法讀取 overlay.ts', fs.promises.readFile(overlay, 'utf8')))
@@ -305,6 +307,8 @@ async function runCase(t) {
     const canvasShot = async (name, height) => {
       const iframeRect = await page.locator('#storybook-preview-iframe').boundingBox()
       if (!iframeRect) throw new InstrumentStepError('量不到預覽 iframe 的位置,canvas 截圖沒有產出')
+      // 保留原裁切範圍，若第二個按鈕較低，納入整顆按鈕和外框。
+      if (siblingBottom !== null) height = Math.max(height, Math.ceil(siblingBottom - iframeRect.y) + 4)
       const path = `${OUT_DIR}/visual-${name}-canvas.png`
       await page.screenshot({
         path,

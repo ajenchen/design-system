@@ -266,7 +266,7 @@ if ! jq -e --arg owner "packages/design-system/ds-canonical/references/story-bas
         and ($root.components[$component].antiPatterns | type == "array" and length > 0)
         and all($root.components[$component].antiPatterns[];
           type == "object"
-          and (.severity == "block" or .severity == "warn")
+          and .severity == "block"
           and (
             .regex
             | type == "string"
@@ -365,7 +365,8 @@ for COMP in Sidebar DataTable ChromeHeader; do
         echo "   Canonical:product AGENTS 的 consume-before-inventing；nearest same-purpose canonical wins。"
         echo "   豁免:檔頭加 // @story-baseline-allow: <reason>(audit-logged)。"
       } >&2
-      [ "$SEV" = "block" ] && record_worst 2
+      # 2026-12-20 BL-760:registry 只收 severity block(形狀檢查同上),命中一律擋;原本 warn 只出聲 = 假裝有擋(hooks/README.md 第 5 條)
+      record_worst 2
     fi
   done <<< "$PATTERNS"
 done

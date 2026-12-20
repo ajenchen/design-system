@@ -10321,7 +10321,7 @@
           "source": 3,
           "sentence": "那為何不全部 ssot 都要強制吻合?",
           "state": "landed",
-          "reason": "包 ssot311(0.1.0-beta.167):「全部」= 新的必過、改到的必判、舊的每筆有到期日(過期 → 合併前停)、每版印進度直到清到 0;不一次全接的理由是花費(實測與估計寫在同節「花費」)。;仍只出聲、沒升成擋的 3 處(check_naming_and_abstraction.sh D.3、check_story_invariants.sh R4 與 R10)由 BL-760 接手(2026-12-20 重判)",
+          "reason": "包 ssot311(0.1.0-beta.167):「全部」= 新的必過、改到的必判、舊的每筆有到期日(過期 → 合併前停)、每版印進度直到清到 0;不一次全接的理由是花費(實測與估計寫在同節「花費」)。;判到 SSOT 違規卻只出聲的 hook 段由 BL-760 接手、0.1.0-beta.168 收完(D.3 / R4 / R10 在 hook2 d0f577c94 升擋,同族其餘在 hook3a / hook3b / rule2 升擋或退場)",
           "landed": [
             {
               "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:189",
@@ -10331,7 +10331,11 @@
               "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:192",
               "anchor": "配額 = 合併基底那一份每一筆照自己的到期日線性攤到今天"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "rule2 規格核對者(work-process 第 2、4 點再驗 a1830ce5d;沒參與 rule2 包實作;2026-12-21):依據見 tmp/wip-2026-11-25-backup/notes/b168/rule2/rule2-review.md「再驗」覆蓋表改判"
+          }
         },
         {
           "source": 4,
@@ -32651,7 +32655,7 @@
       "id": "BL-760",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "existing-hook-warns-on-ssot-violation-instead-of-blocking",
       "valueGate": "③",
       "goalLink": {
@@ -32659,7 +32663,7 @@
         "component": "ssot-half"
       },
       "orderReason": "排 0.1.0-beta.168(併 hook2 包;③:user 2026-05-27「那為何不全部 ssot 都要強制吻合?」—— 原話已登記在未結項 BL-311 source[3],同一句不得進兩個未結項,這裡只引用)",
-      "title": "既有 hook 判到 SSOT 違規卻只出聲(exit 0)的還有 3 處:packages/design-system/ds-canonical/hooks/check_naming_and_abstraction.sh D.3、packages/design-system/ds-canonical/hooks/check_story_invariants.sh R4 與 R10 —— 照 packages/design-system/ds-canonical/hooks/README.md 第 5 條升成擋 + 逐行豁免",
+      "title": "既有 hook 判到 SSOT 違規卻只出聲(exit 0)的段全數改成擋或退場:D.3 / R4 / R10(hook2)、hook3a / hook3b 全掃的各支、rule2 補的 D.3 整檔豁免、r1 術語密度提醒(退場)與 R8 warn 兩條(升擋)",
       "suggestion": "三處各自改成照「退出碼約定」exit 2 擋下,豁免照第 5 條給逐行記號(D.3 已有行尾 // @primitive-color-allow:;R4 的 // @story-name-canonical-allow: 與 R10 的 // @link-style-allow: 現在是檔首整檔豁免,改成逐行或寫明為何整檔);偵測不準的照第 5 條改準,改不準就改寫成 spec / rule / skill 的審查指引並拿掉那段偵測。每處補 hook 測試兩面(違規 → exit 2、帶豁免 → exit 0)。開工先在 hooks/ 全掃判到違規卻 exit 0 的段(這次只用「P1 WARN」字樣掃到這 3 處;同字樣的另 5 支是已升過的註記),同族一次修完",
       "evidence": [
         "2026-12-20 0.1.0-beta.168 mem 包規格核對(tmp/wip-2026-11-25-backup/notes/b168/mem/mem-review.md 必修 1):記憶檔 feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md 基底第 26–27 行寫「現存 P1 hooks 必審計:既存 P1 WARN hooks 升 P0 + escape mechanism」,搬到 hooks/README.md 第 5 條時只搬了新 hook 那一半;mem 包修正 commit a8cf27ce3 在第 5 條補「本條不只管新 hook」一句。現存只出聲的:packages/design-system/ds-canonical/hooks/check_naming_and_abstraction.sh:150(D.3 primitive color var,「P1 WARN stderr only」)、packages/design-system/ds-canonical/hooks/check_story_invariants.sh:726(R4,印「[P1 WARN]」、:730「P1 warn:not block」)、packages/design-system/ds-canonical/hooks/check_story_invariants.sh:1249(R10 link_canonical,「P1 WARN(story 導覽 style 低風險,不 block)」)",
@@ -32669,9 +32673,21 @@
         "0.1.0-beta.168 hook3b 包(接手 hook2 交棒清單,check_audit_sample_escape.sh 含 :93 由 hook3a 做、本包沒碰)逐處判定:check_story_invariants.sh R3 刪走不到的提醒分支;R5 name_jargon 改成擋、只看這次新增的行、逐行豁免 // @story-name-canonical-allow:(1706 筆真實 story 寫入重播 0 筆會擋);R6 description_jargon 拿掉偵測、改由 audit-prompts.md「12. Story 人話範例」判(全樹 4 筆命中 3 筆是 render 裡的 Record<string,…>);R7 story_baseline_reference 改成擋、與 R8 共用 @story-baseline-allow:,補 empty / overflow-indicator 兩支檔頭(32 筆寫入補檔頭後 0 筆會擋)",
         "0.1.0-beta.168 hook3b 包:check_datatable_invariants.sh B.1 getRowId / B.2 欄定義 size: <數字> 改準(遮註解、只認欄定義第一層、只算這次新出現的)後擋,逐行豁免 @datatable-row-drag-skip: / @datatable-column-size-skip:,registrations.json outputMode 改 governance-context-or-block、failure-class-registry.json hookCiCopies 加這支(全樹 441 支 tsx 靜態重播 0 筆、6435 筆真實 tsx 寫入 0 筆;B.3 提醒在 CI 靜態重播時不出,免得基線多凍 3 格提醒,寫入當下照提醒,H3B-DT10 / DT10b 兩面);check_wrapper_primitive_schema_drift.sh Check 2 改準(三種 mapping 寫法、3 行內有 toSelectMenuOption 不算)後擋;豁免 @wrapper-schema-allow: 分兩種:寫完那份檔的檔頭 = 整檔(Check 1、Check 2 都不判),轉換那一行或上一行 = 只放過那一行(判寫完的整份檔;規格核對必修 1 改正:原本寫入內容裡任何一處有記號就整支放行,逐行判斷是死碼;H3B-FX1–FX5b 兩面)(舊判式 2 筆都是誤判、新判式 0 筆,歷史真案 select / combobox 的 toMenuOption 會中)",
         "0.1.0-beta.168 hook3b 包:check_ds_anchor_preflight.sh 手刻「第一期 WARN」拿掉、改由 product-ui-audit Dim 2 判讀(4590 筆真實寫入 0 筆命中);check_opacity_token_usage.sh soft flag 拿掉輸出、warn 清單只驗形狀,改由 audit-prompts.md「47.」人工判讀;check_canonical_propagation.sh E.1 既有檔也擋、判寫完的整份檔、只擋這次才出現的違規(71 支 principles stories 0 筆、185 筆真實寫入 0 筆)",
-        "0.1.0-beta.168 hook3b 包:stop_self_audit.sh 只出聲的 Mechanism 8(Provenance / 引文語氣;2439 則重播 7 則命中 0 則真升格)、9(問句未正面回答;237 則徵詢句 159 則會提醒、抽讀幾乎都已正面回答)、11(M33;8 則命中 0 則真推託)與 Mechanism 4 的 pass-through 提醒(沒動正本那一半)、M31 Phase-A-first、NO-SAMPLE(與 check_audit_sample_escape.sh 重複)照 hooks/README.md 第 5 條退場,審查指引寫進 propose-options SKILL「問句必正面回答」「寫的當下自查」、meta-patterns M20 Sub-rule M33;Mechanism 2 / 3 / 14 / 15 屬第 5 條例外不改;測試 Test 190a–190f。合回點另要改 goal-coverage.json speed-defer means[0] 的 what(草稿只能換 ref)"
+        "0.1.0-beta.168 hook3b 包:stop_self_audit.sh 只出聲的 Mechanism 8(Provenance / 引文語氣;2439 則重播 7 則命中 0 則真升格)、9(問句未正面回答;237 則徵詢句 159 則會提醒、抽讀幾乎都已正面回答)、11(M33;8 則命中 0 則真推託)與 Mechanism 4 的 pass-through 提醒(沒動正本那一半)、M31 Phase-A-first、NO-SAMPLE(與 check_audit_sample_escape.sh 重複)照 hooks/README.md 第 5 條退場,審查指引寫進 propose-options SKILL「問句必正面回答」「寫的當下自查」、meta-patterns M20 Sub-rule M33;Mechanism 2 / 3 / 14 / 15 屬第 5 條例外不改;測試 Test 190a–190f。合回點另要改 goal-coverage.json speed-defer means[0] 的 what(草稿只能換 ref)",
+        "2026-12-20 rule2 包(提交 a8f43ce08,基底 34fc0bb2d)重判:標題點名的三處(D.3 / R4 / R10)在 hook2 包 d0f577c94 已升成擋 + 逐行豁免(基底 check_story_invariants.sh R4、R10 都 exit 2、豁免要寫理由),標題「還有 3 處」與 BL-311 逐句表第 9 列(source[3])「仍只出聲…3 處」已過時(規格核對必修 1 後本包改 done,標題由本草稿整句取代、那一列由本草稿的 quoteCoverage 改寫)。本包全掃 hooks/*.sh 找同族還沒收的,補兩處:",
+        "(1) check_naming_and_abstraction.sh D.3:檔頭整檔豁免 primitive-color-allow-blanket 拿掉(全樹 0 人用;同 R4 / R10 的修法),逐行豁免改成「@primitive-color-allow:」冒號後要寫理由(唯一真實使用處 coachmark.stories.tsx:194 有理由,靜態重播基線不變)。測試 D.3.5 改成「檔頭舊記號不再放行別行 → exit 2」、加 D.3.5b「豁免沒寫理由 → exit 2」:新版 20/20;舊版 hook 跑同一份測試 18 過 2 紅(就是這兩格)。",
+        "(2) check_propose_discipline.sh r1:「要拍板的回覆、非豁免英文字 ≥ 10 → 只出聲 🟡 WARN、exit 0」那一段照 hooks/README.md 第 5 條退場(改不準就不寫成提醒)。本機 26 份主對話紀錄重播:要拍板的回覆 333 則,這段會提醒 108 則(32%),抽讀 8 則都是中文白話夾檔名 / 指令 / 代號說明;讀不懂的那種由同一支 N15 兩道擋(原寫「同一次重播擋 23 則」是全部回覆的數、不是要拍板的回覆,核對者另一種切法沒重現,不再引用),判讀改由 feedback_propose_discipline.md Sub-rule 1 的送出前 4-test。test_check_propose_plain_chinese.sh 第 1 格改驗不出聲,24/24。",
+        "其餘只出聲的路徑逐處判:hooks/README.md 第 5 條明列例外(UserPromptSubmit、check_file_size_budget.sh)、check_bash_command_shape.sh 指令形狀提示、stop_self_audit 只記錄 / 第 5 條例外的 Mechanism 2 / 3 / 14 / 15、datatable B.3 —— 都是 hook2 / hook3b 已判過的;_field_controls_contracts.sh 的 C_WARN 只是變數名,併進 VIOLATIONS 照 exit 2。兩支改到的 hook 都是 fork 分類 DROP(DS 作者專用),使用端不註冊,不用登記帳本 changes、不用跑產品夾具。",
+        "本機檢查(rule2):npm run hooks:test -- test_check_naming_and_abstraction.sh test_check_propose_plain_chinese.sh test_check_propose_discipline.sh test_check_propose_cite_required.sh → Suites 4/4、exit 0。",
+        "2026-12-20 rule2 包規格核對必修 1 修正(提交 a1830ce5d):check_story_invariants.sh R8 的 warn 級兩條(story-baseline-registry.json Sidebar antiPatterns[4] 手刻帳號觸發鏈、DataTable antiPatterns[2] 工具列篩選 / 排序鈕沒包 DataTableFilterPanel / DataTableSortManager)判到違規只寫 stderr、exit 0 —— 照 hooks/README.md 第 5 條升擋:registry 兩條改 severity block,R8 與產品端 override(scripts/fork-hook-overrides/check_story_invariants.sh)的形狀檢查都改成只收 block、命中一律 record_worst 2(registry _meta.rollout 寫明新條目一律 block)。升擋前重播:DS 216 支 story(R8 範圍內)、產品範本 9 支 tsx、apps/ 7 支 tsx、本機對話紀錄 2705 筆 .stories.tsx / apps tsx 真實寫入 —— 兩條都 0 筆命中;CI 靜態重播基線 scripts/data/hook-ci-replay-baseline.json 沒有任何「severity: warn」指紋,凍住的格不會因此變紅。",
+        "R8 兩面測試:test_check_story_invariants.sh 14b–14e(帳號觸發鏈手刻 → 擋、照 footer canonical 經 SidebarMenuButton → 不出聲;篩選鈕沒包 DataTableFilterPanel → 擋、包 Popover + DataTableFilterPanel → 不出聲)—— 新版全過,同一份測試跑基底 hook + 基底 registry,14b / 14d 兩格紅(exit 0)、14c / 14e 照過;scripts/tests/test-fork-story-invariants-override.mjs 原本「warn → governance context」那格改成擋,補帳號觸發鏈兩面與「registry 寫 warn → fail closed」一格,40/40。跟著改說法的:story-writing SKILL「severity(一律 block)」、design-system-audit SKILL 第 54 維、scripts/tools/audit-coverage-matrix.mjs 第 54 維 enforcement block。",
+        "同族再掃一次(核對者指出原本的全掃漏了「⚠️」字樣):hooks/*.sh 與 hooks/lib/*.sh 每一處印「⚠」的地方逐處看後面走不走 exit 2 / record_worst 2 —— 會擋:check_field_family_invariants.sh :172(→ :181)/ :560(→ :568)、check_pattern_invariants.sh :375(→ :383)/ :471(→ :477)/ :603(→ :613)、check_opacity_token_usage.sh :404(→ :423)、check_sidebar_avatar_canonical.sh :203(→ :227 BLOCKED=1)、check_ds_anchor_preflight.sh :231(→ :256)、check_naming_and_abstraction.sh :176(本包 D.3)。不是「判到這次寫入違規」:check_audit_post_report_validator.sh [B] :165 維度數不足與 [D] :192 全庫 benchmark 欠帳計數只觸發 /knowledge-prune 鏈(同檔 :371「Validator L enforces deep-final closure」—— 結案報告的覆蓋由 [L] 擋);check_bash_command_shape.sh :78、check_propose_without_benchmark.sh :116 是儀器沒跑成的告知;stop_passive_logging.sh :281 是 M20 自評分數(下一則訊息注入);check_file_size_budget.sh 是 hooks/README.md 第 5 條明列的例外(「硬上限以下只提醒、超過而且變長才擋」);其餘是 session / 推送網址 / 發版同意的狀態訊息。同族至此全收。",
+        "協調者合回點要改(草稿改不了的那一半):governance/backlog/goal-coverage.json takeover / take-plain 的 means[0].what 現在寫「要 user 決策的回覆英文術語太多 → 結束前提醒」,那段提醒本包已退場 —— 改成「回覆以英文為主、拍板項只列代號 → 結束前擋(N15);中文語法夾術語、英文不到 30 字 → 只靠送出前自查(缺口 BL-806)」;ref 由本草稿 meansRefReplace 換到 check_propose_discipline.sh N15 那一句。",
+        "BL-311 source[3] 那一列 reason 的半句「仍只出聲、沒升成擋的 3 處 … 由 BL-760 接手」自 hook2 d0f577c94 起就不成立(規格核對特別判 4):本草稿 BL-311 quoteCoverage 整張照抄、只把那半句改成實際狀況。",
+        "帳本:本包改 done,登記一條 changes(產品寫入當下的 R8 多擋兩種寫法);D.3 豁免收緊與 r1 提醒退場是 DS 作者專用 hook(fork DROP),併在同一條的 paths 外不另登記。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-761",
@@ -33068,14 +33084,21 @@
       "id": "BL-773",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "in-progress",
       "title": "合回點沒跑 agent-token-readback --record 時,合回當下沒有任何東西擋:work-process.md「合回點」要每個合回點記一次實測,現在只有 release:status 防線健康在發版前列「不在任何一筆的涵蓋範圍」,中間幾十個合回點漏記也不會被發現",
       "rootCause": "merge-point-apply-does-not-check-ledger-record",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-20「你確定你目前真的有全程按照工作規範有效率不浪費地利用token?」「到底為何每次都這樣？root cause?」追問後才查出;併進第二波 checks1 包;G5「不要一直把該做的東西往後面的版本排」)",
       "suggestion": "擴既有、不新寫閘:merge-point.mjs --apply(與 --apply --dry-run)在寫任何檔前,呼叫 scripts/lib/defense-health.mjs 判「合回 merge commit 不在任何一筆涵蓋範圍」的同一支函式,範圍只取上一個已推送合回點之前的 merge commit(這一輪的還沒讀 CI,記不了);有漏記 → 紅並印該跑的 --record 指令。兩面對照:帳本少一筆 → 紅;補上 → 綠;這一輪新合的 merge commit 不算漏",
       "evidence": [
         "found-by/user-followup",
-        "2026-12-20 協調者自查:governance/merge-points/ledger.json 最後一筆 168-mp55(2026-12-19T01:18Z);本帳號 2026-12-19 14:00Z 接手後的合回點(mpmenus、mpci4、mp3rec、mprj、mpclose 等)一筆都沒跑 --record,花費讀數只能事後用 agent-token-readback --session 補算(notes/b168/HANDOFF-168.md);defense-health.mjs 只在 release:status 才列漏記"
+        "2026-12-20 協調者自查:governance/merge-points/ledger.json 最後一筆 168-mp55(2026-12-19T01:18Z);本帳號 2026-12-19 14:00Z 接手後的合回點(mpmenus、mpci4、mp3rec、mprj、mpclose 等)一筆都沒跑 --record,花費讀數只能事後用 agent-token-readback --session 補算(notes/b168/HANDOFF-168.md);defense-health.mjs 只在 release:status 才列漏記",
+        "2026-12-20 rule2 包(提交 a8f43ce08):擴既有、不新寫閘(AGENTS.md「小修不新寫閘,能擴既有閘就擴」)。merge-point.mjs --apply(含 --dry-run)寫任何檔前呼叫 mergePointRecordCheck → defense-health.mjs pushedMergePointGap = release:status 防線健康同一支 classifyMergePoints,範圍只取這條分支上一次推送的 commit(pushedMergeTip:第一父鏈上第一個被 refs/remotes/origin/* 指到的,main 除外)。漏記 → 紅、一個檔都不寫(exit 1),印 agent-token-readback --record … --head=<上一次推送的 commit>;這一輪新合、還沒推的不算;git / 帳本讀不到、origin 指到本機路徑(從別的副本 clone 的,refs/remotes 不是推送)→ exit 2;還沒推送過 → 綠並印一行。",
+        "merge-point --selftest 兩面(暫存 repo,refs/remotes 用 update-ref 造):帳本少一筆 → 紅並印 --head=<那個 commit>、補上 → 綠、新合未推的 merge commit 不算漏、只有包分支(第二父鏈)與非 origin 的 ref 指到 = 還沒推送、推了第二個只記第一個 → 只指名第二個、記在別的版號 → 紅、git / 帳本讀不到 / origin 本機路徑 → 儀器失效;runApply 端到端:漏記 → exit 1 一個檔都不寫、量不到 → exit 2、記了 → exit 0 且真的有呼叫。突變三支各讓對應格紅、還原全過:--apply 不收這項(2 格紅)、範圍改回 HEAD(2 格紅)、拿掉本機路徑判斷(1 格紅)。",
+        "實跑基底(34fc0bb2d,整合副本推到 origin/pkg/b168 的那一點):mp-v3b 的 5 個合回 merge commit(172807373、d20b4a77d、856c6b47c、9f11a8dc2、2a0c60316)不在帳本 —— 那一輪 CI 讀完記一筆(--head=34fc0bb2d…)後,下一次 --apply 才綠;更早的合回 merge commit 都已涵蓋,沒有歷史欠帳。",
+        "origin 指到本機路徑判量不到是 AI 推導(M37 三問 (3)(c)),不另找外部來源:這是本 repo 自己的副本佈局(各包副本 clone 自整合副本、origin = 本機路徑,本包副本實跑就判成量不到),沒有可對照的一手來源;判錯的代價是在包副本跑 --apply 得到 exit 2,合回只在推送用的整合副本(origin = GitHub)跑。",
+        "agent-token-readback.mjs 檔頭「誰讀合回點紀錄」加「合回當下的讀者」一段(work-process.md「合回點」的「怎麼記、住哪、誰讀、何時停」指到這裡,正本不用改)。",
+        "本機檢查(rule2):node scripts/gates/static/merge-point.mjs --selftest → PASS、exit 0;node scripts/tests/lib/test-defense-health.mjs → exit 0;implements-trace --check-files(改到的 7 支)→ exit 0;npm run governance:check → exit 0(先 governance:generate 重產 control-plane 三檔)。",
+        "本項 user-directed,交件留 in-progress:改 done 要規格核對逐列判「做到」(README 第 11 條),由協調者寫回 review 時一起改 done + doneRef,並在帳本 noVisibleChange 加 { backlog: [\"BL-773\"], reason: \"DS repo 自己的合回工具:合回點漏記花費時,合回當下就擋(DS 作者專用,使用端沒有這支工具);元件畫面、API 與使用端行為不變。\" }。"
       ],
       "goalLink": {
         "block": "worth-it",
@@ -33103,20 +33126,50 @@
         {
           "source": 0,
           "sentence": "你確定你目前真的有全程按照工作規範有效率不浪費地利用token?",
-          "state": "open",
-          "reason": "「你確定你目前真的有全程按照工作規範有效率不浪費地利用token?」:沒有 —— 查出接手後每個合回點都沒記花費(work-process.md「合回點」每個合回點記一次實測);協調者自 0.1.0-beta.168 mpalign 起每個合回點都跑 --record,時間窗從上一筆算起補進接手後全部花費;擋住漏記的機制接手 pkg/b168-rule2(bl782 合回後派)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/static/merge-point.mjs:2208",
+              "anchor": "export async function mergePointRecordCheck("
+            }
+          ],
+          "reason": "「你確定你目前真的有全程按照工作規範有效率不浪費地利用token?」:沒有 —— 合回點沒記花費(work-process.md「合回點」每個合回點記一次實測),浪費沒有讀數;合回工具 --apply 在寫任何檔前擋住上一個合回點漏記,每一輪都有花費讀數",
+          "review": {
+            "verdict": "做到",
+            "by": "rule2 規格核對者(work-process 第 2 點;沒參與 rule2 包實作;2026-12-20):依據見 tmp/wip-2026-11-25-backup/notes/b168/rule2/rule2-review.md 表一(兩項覆蓋表逐列判定)"
+          }
         },
         {
           "source": 1,
           "sentence": "為何我每次問你有沒有按照工作規範，你總是說沒有，然後就又列出一堆浪費的事蹟，到底為何每次都這樣？",
-          "state": "open",
-          "reason": "「到底為何每次都這樣」:根因 = 合回點沒有記花費,浪費沒有讀數,只有被問才回頭查;由合回當下擋住漏記(本項)讓讀數每輪都有,接手 pkg/b168-rule2(bl782 合回後派)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/tools/agent-token-readback.mjs:139",
+              "anchor": "漏記一次就跟下一個合回點併成一筆"
+            }
+          ],
+          "reason": "「到底為何每次都這樣」:根因 = 合回點漏記沒有人擋,--record 又會把漏掉的併進下一筆,事後看不出漏過,只有被問才回頭查;改成合回當下就擋,讀數每輪都有",
+          "review": {
+            "verdict": "做到",
+            "by": "rule2 規格核對者(work-process 第 2 點;沒參與 rule2 包實作;2026-12-20):依據見 tmp/wip-2026-11-25-backup/notes/b168/rule2/rule2-review.md 表一(兩項覆蓋表逐列判定)"
+          }
         },
         {
           "source": 1,
           "sentence": "root cause?",
-          "state": "open",
-          "reason": "「root cause?」:同上一列,根因寫在本項 rootCause 與 evidence[1];擋住漏記的機制接手 pkg/b168-rule2(bl782 合回後派)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/defense-health.mjs:2016",
+              "anchor": "為什麼一定要在這裡擋、不能等 release:status"
+            }
+          ],
+          "reason": "「root cause?」:根因寫進 defense-health.mjs pushedMergePointGap 檔頭(原本唯一的讀者在發版前才列、漏記會被下一筆吞掉)與本項 rootCause",
+          "review": {
+            "verdict": "做到",
+            "by": "rule2 規格核對者(work-process 第 2 點;沒參與 rule2 包實作;2026-12-20):依據見 tmp/wip-2026-11-25-backup/notes/b168/rule2/rule2-review.md 表一(兩項覆蓋表逐列判定)"
+          }
         }
       ],
       "order": 101,
@@ -34449,6 +34502,25 @@
       },
       "evidence": [
         "scripts/generators/backlog.mjs ownQuoteProblems:specificTakers 只用 isGoalTagged(holder.source[row.source]) 排除點名列,goalCopy 只用在 (a) 本項自己的 source;governance/backlog/items.json BL-313 source[0] goal 沒寫、內容是 G4 目標句,其覆蓋表點名 BL-338 → BL-338 不在 37 項裡(2026-12-20 重判準備,notes/b168/rejudge/rejudge-table.md)"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-806",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "plain-chinese-jargon-mixed-decision-reply-no-block",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:既有缺口,不是這一版改壞的 —— 規格核對特別判 1 兩版實跑,術語密度提醒退場前後會擋的範圍完全相同;沒有 user 看得到的新錯、CI 不紅)",
+      "goalLink": {
+        "block": "takeover",
+        "component": "take-plain"
+      },
+      "title": "要 user 拍板的回覆用中文語法夾大量術語、英文不到 30 字時,寫入當下與結束前都沒有會擋的機器,只靠送出前自查",
+      "suggestion": "判能不能改準:用 governance/memory/feedback_propose_discipline.md Sub-rule 1 的禁用詞清單逐字比,附對話紀錄重播的誤擋數(核對者實測 254 則要拍板的回覆中 96 則,抽到的一則中的是必寫的範圍代號);改不準就維持只靠「How to apply」4-test 第 (1) 題自查,並在 goal-coverage.json take-plain 寫明這一塊沒有機器手段",
+      "evidence": [
+        "2026-12-20 rule2 包規格核對特別判 1:滿是英文術語的拍板回覆,英文 ≥ 30 且多於漢字一半時 N15(r1-reply)擋;測試第 1 格那則(英文 16、漢字 9)與「schema extends primitive … canonical … SSOT drift」那則(英文 12)基底只出聲、本包不出聲,兩版都沒擋。決策頁發布檢查(hooks/lib/review-page-guard.mjs)只管發布的頁,清單 12 個字,不管聊天回覆。"
       ],
       "verifiedAt": "2f991b841"
     }

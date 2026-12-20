@@ -19,7 +19,7 @@ import {
   countCiRounds, fillPendingRounds, formatRounds, readCiRounds, roundRangeOf, roundsReadProblems,
   citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK,
 } from '../../tools/agent-token-readback.mjs'
-import { priorPushCoverage, priorPushNotice } from '../../gates/static/merge-point.mjs'
+import { mergePointRecordCheck } from '../../gates/static/merge-point.mjs'
 import { branchMergeCommits, branchIntegrations, classifyMergePoints } from '../../lib/defense-health.mjs'
 import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
 
@@ -932,22 +932,26 @@ test('G-31 包名尾行:不經 merge commit 的合回(直接帶入 / 套補丁)�
     assert.deepEqual(merges.map((row) => row.sha), [mergeSha])
     assert.deepEqual(trailers.map((row) => [row.sha, row.packages]), [[applied, ['b']]], '只認第一父鏈上的非 merge commit:包分支自己的 commit(已由 merge commit 涵蓋)與沒有尾行的都不算')
     assert.ok(!trailers.some((row) => row.sha === inPkg || row.sha === plain))
-    const ledger = { merges: [{ covers: [mergeSha] }] }
-    assert.equal(await priorPushCoverage(repo, ledger), null, '沒有可用的推送邊界，不猜哪次已推')
+    const version = '0.1.0-beta.168'
+    const ledger = { merges: [{ version, covers: [mergeSha] }] }
+    const check = (readGit = git) => mergePointRecordCheck({ repo, version, deps: { ledgerText: JSON.stringify(ledger), git: readGit } })
+    assert.equal((await check()).instrument, true, '沒有可用的推送邊界，量不到不得通過')
+    assert.equal(run('remote', 'add', 'origin', 'https://example.invalid/selftest/ds.git').status, 0)
     assert.equal(run('update-ref', 'refs/remotes/origin/stage', mergeSha).status, 0)
-    assert.deepEqual((await priorPushCoverage(repo, ledger)).missing, [], '本輪尚未推送的套補丁不算前一次漏記')
+    assert.deepEqual((await check()).problems, [], '本輪尚未推送的套補丁不算前一次漏記')
     assert.equal(run('update-ref', 'refs/remotes/origin/stage', plain).status, 0)
-    const prior = await priorPushCoverage(repo, ledger)
-    assert.deepEqual(prior.missing, [applied])
-    const notice = priorPushNotice(prior, '0.1.0-beta.168')
-    assert.ok(notice.includes(applied.slice(0, 12)) && notice.includes('--record=') && notice.includes('--ci-run='), '一次告知漏記的 commit 與補記指令')
-    assert.match(priorPushNotice(null, 'v'), /量不到/)
+    const prior = await check()
+    assert.equal(prior.instrument, false)
+    assert.equal(prior.problems.length, 1)
+    const [notice] = prior.problems
+    assert.ok(notice.includes(applied.slice(0, 8)) && notice.includes('--record=') && notice.includes('--ci-run=') && notice.includes('--head=' + plain), '阻擋漏記的套補丁，補記指令使用推送邊界')
+    const failed = await check(args => args[0] === 'log' ? { ok: false } : git(args))
+    assert.ok(failed.instrument && failed.problems.length, '尾行讀不到時同樣要擋下')
     const branchMerges = branchIntegrations(git)
     assert.deepEqual(branchMerges.map((row) => row.sha), [mergeSha, applied])
     assert.equal(classifyMergePoints(ledger, { branchMerges }).ok, false)
-    ledger.merges.push({ covers: [applied] })
-    assert.deepEqual((await priorPushCoverage(repo, ledger)).missing, [], '補上後即解除')
-    assert.equal(priorPushNotice(await priorPushCoverage(repo, ledger), 'v'), null, '已補上的不再提示')
+    ledger.merges.push({ version, covers: [applied] })
+    assert.deepEqual((await check()).problems, [], '補上後即解除')
     assert.equal(classifyMergePoints(ledger, { branchMerges }).ok, true)
     assert.deepEqual(branchIntegrations(git, mergeSha).map((row) => row.sha), [applied], '起算點之前不追溯')
     assert.equal(branchIntegrations((args) => args[0] === 'log' ? { ok: false } : git(args)), null, '尾行量不到不當作零')
