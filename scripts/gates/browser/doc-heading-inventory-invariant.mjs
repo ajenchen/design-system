@@ -31,10 +31,10 @@
  *       兩種密度讀到同一個 loose(密度沒套上);完整掃描(沒有 --limit)時有判定的標題區 0 個、H3 / Desc / ExampleSection / TutorialRule 任一種 0 個、
  *       一塊 / 兩塊以上任一種 0 個、A4 適用的標題區 0 個。
  *       --selftest(同一支量法、同一個判定函式):判定表(不開瀏覽器);真頁面 Avatar 設計原則「使用指引」—— 現況三條全綠(前提);
- *       α 文件一開始就把標準密度的 tight 改成 8px → 紅的集合必須正好是 A1「Avatar 代表身份…」md one / lg many + A2 lg「Avatar 代表身份…」首次 one / 重判 many,
+ *       α 文件一開始就把標準密度的 tight 改成 8px → 紅的集合必須正好是 A1「人員與組織用頭像…」md one / lg many + A2 lg「人員與組織用頭像…」首次 one / 重判 many,
  *       同時印「只比首次標記:md one / lg one(看不到)」當量法的兩面對照;β 首次量完才把兩種密度的 tight 都改成 8px → 正好 A2 md、lg 各一筆
- *       「Avatar 代表身份…」首次 many / 重判 one,A1 必綠;γ 重判之後把每個 ExampleSection 的內容下推 4px → 正好那一頁每個有內容的標題區 A3 紅、
- *       數字正好多 4,A1 / A2 必綠;δ(A4)RadioGroup 設計規格「狀態行為」(ExampleStack 段落標題 + 有自帶標題的區塊)現況 A4 綠,
+ *       「人員與組織用頭像…」首次 many / 重判 one,A1 必綠;γ 重判之後把每個 ExampleSection 的內容下推 4px → 正好那一頁每個有內容的標題區 A3 紅、
+ *       數字正好多 4,A1 / A2 必綠;δ(A4)Button 設計規格「狀態行為」(ExampleStack 段落標題 + 有自帶標題的區塊)現況 A4 綠,
  *       重判後把段落標題下方拉近 16px(= 修前「標題 → 第一塊比塊與塊之間近」的寫法)→ 紅的集合必須正好是那一個標題區 md、lg 兩筆 A4、每格正好差 16;
  *       channel 的 emit 換成空函式 → 重判丟儀器失效;不存在的 story → 儀器失效;假建置子行程 → 結束碼 2 + 標記;
  *       經符號連結叫自己、給不存在的建置 → 缺建置標記 + 結束碼 2(「是不是被直接執行」比真實路徑,lib/direct-run.mjs;只比字串時這裡 0 行、exit 0)。
@@ -48,6 +48,7 @@
  *   --static       指定建置(例:拿修前建置證明會紅);指定時不跑新鮮度守衛(呼叫端自己說明那是哪一份建置)
  */
 import { spawnSync } from 'node:child_process'
+import { CASES as SECTION_GAP_CASES } from './section-gap-invariant.mjs'
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -309,22 +310,22 @@ function printResult(result, { prefix = '' } = {}) {
 // --selftest
 // ═══════════════════════════════════════════════════════════════════════════
 
-const CONTROL_STORY = 'design-system-components-avatar-設計原則--usage-guidance'
+// 同一個間距案例共用範例與標題定位。兩支檢查各自判斷幾何和重測結果。
+const { story: CONTROL_STORY, text: CONTROL_TITLE } = SECTION_GAP_CASES.find(c => c.id === 'heading-rule-many-tight-demos')
 /**
- * 對照組 α、β 指名的那個標題:Avatar 設計原則「Avatar 代表身份,Icon 代表概念」—— 底下是一個只負責排版的容器,裡面兩塊(有框的選單、一排圖例)
+ * 對照組 α、β 指名的那個標題:Avatar 設計原則「人員與組織用頭像，功能用圖示」—— 底下是一個只負責排版的容器,裡面兩塊(有框的選單、一排圖例)
  * 彼此隔 --layout-space-tight、中間沒有說明文字,所以「兩塊以上」只靠 tight ≥ 門檻 12 成立,tight 改成 8 就翻成一塊。
  * 2026-11-14 前是 Chip 設計原則「互斥單選…」(兩則示範各帶一段說明):tutorial-page.tsx `headingContentOf` 改成只量扣掉說明文字之後的那幾塊以後,
  * 那兩則示範之間夾著說明文字,塊與塊的距離不再跟 tight 一起變 → α / β 打不到它(該紅沒紅)。換之前用 α 的注入跑過 --limit=400:
  * 修後仍會翻面的只剩這一則與 DataTable 展示「分頁」的兩個 ExampleSection。
  */
-const CONTROL_TITLE = 'Avatar 代表身份'
 const ALPHA_CSS = 'html:not([data-density="lg"]) { --layout-space-tight: 8px !important; }'
 const BETA_CSS = 'html { --layout-space-tight: 8px !important; }'
 // @value-role: control-injection — γ 對照組注入的位移(把第二塊往下推),驗閘抓得到「每格正好差這麼多」
 const GAMMA_PUSH_PX = 4
 const GAMMA_CSS = `[data-example-section] > :nth-child(2) { margin-top: ${GAMMA_PUSH_PX}px !important; }`
 /** δ(A4):ExampleStack 的段落標題 + 有自帶標題的區塊;把段落標題下方拉近 = 修前寫法(標題 → 第一塊 16、塊之間 32)。 */
-const A4_STORY = 'design-system-components-radiogroup-設計規格--state-behavior'
+const A4_STORY = 'design-system-components-button-設計規格--state-behavior'
 const A4_TITLE = '狀態行為'
 // @value-role: control-injection — δ 對照組注入的位移(把段落標題下方拉近 = 修前寫法),驗閘抓得到
 const DELTA_PULL_PX = 16
@@ -452,14 +453,17 @@ async function runSelftest(firstBrowser, server) {
     for (const d of DENSITIES) s[d] = await measureStory(page, server, CONTROL_STORY, d, hooks[d] ?? hooks.all ?? {})
     return s
   }
-  const titleOf = (s) => s.md.rejudged.find((z) => z.title.startsWith(CONTROL_TITLE))?.title ?? null
+  const titleOf = (s) => {
+    const matches = s.md.rejudged.filter((z) => z.kind === 'rule' && z.title.startsWith(CONTROL_TITLE))
+    return matches.length === 1 ? matches[0].title : null
+  }
 
   // 現況(前提)+ β + γ + channel 換空函式 + 不存在的 story:同一個瀏覽器、同一個分頁(每次都重新導覽,注入的樣式 / 改掉的函式跟著舊文件消失)
   const page = await firstBrowser.newPage({ viewport: VIEWPORT })
   const base = await both(page)
   const target = titleOf(base)
   const baseResult = judgeInventory([base], { enforceGap: true })
-  if (!target) return { problems: [`對照組頁面 ${CONTROL_STORY} 上找不到「${CONTROL_TITLE}…」這個標題區 —— 對照組不成立`] }
+  if (!target) return { problems: [`對照組頁面 ${CONTROL_STORY} 上無法唯一定位「${CONTROL_TITLE}」的規則標題區 —— 對照組不成立`] }
   if (verdictOf(baseResult) !== 'green') return { problems: [`前提不成立:未破壞的 ${CONTROL_STORY} 就不綠(A3 計入):${[...baseResult.findings.A1, ...baseResult.findings.A2, ...baseResult.findings.A3].map(describeFinding).join(' ; ')}${baseResult.instrument.join(' ; ')}`] }
   const mdTarget = base.md.rejudged.find((z) => z.title === target)
   out(`✓ 現況:${CONTROL_STORY} ${base.md.rejudged.length} 個標題區,A1 / A2 / A3 全綠(前提成立;「${target.slice(0, 20)}…」md ${mdTarget.mark} 距離 ${mdTarget.gap})`)

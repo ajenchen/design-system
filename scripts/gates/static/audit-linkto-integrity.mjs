@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「公開範例只能連到讀者可見的頁面或範例，改名、刪除或改為測試專用時一併更新所有連結。」 sha:98de739f1fe9
 // @gate-contract
-//   保證: 用 Storybook 的索引核對 DS 和 apps 的 LinkTo、StoryLink。公開來源不可指向 test-only 或 !dev。
+//   保證: 用 Storybook 的索引核對 DS 和 apps 的 LinkTo、StoryLink。公開來源不可指向 test-only 或 !dev。標頭量測及本輪畫面比對可使用測試範例，但 ID 必須存在。
 //   紅: --check 遇到連結不完整、不能解析、目標消失或被隱藏，列出來源行號並 exit 1。
 //   綠: 每個目標都能解析時 exit 0。內部頁面之間可互連，仍須指向實際範例。
 import { existsSync, globSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { readFileAtRev } from '../../lib/git-path-at-rev.mjs'
+import { activeDeclarations, parseDeclarations } from '../../lib/data-table-baseline-judge.mjs'
 import { combineTags } from 'storybook/internal/csf'
 import { loadCsf } from 'storybook/internal/csf-tools'
 
@@ -13,6 +16,7 @@ const files = globSync(['packages/design-system/src/**/*.stories.tsx', 'apps/**/
 })
 if (files.length === 0) throw new Error('找不到 *.stories.tsx，請在專案根目錄執行')
 const pages = new Map()
+const ids = new Set()
 const links = []
 const baselines = []
 const exportsByFile = new Map()
@@ -55,7 +59,8 @@ for (const fileName of files) {
     const marker = comment.value.trim().match(/^@story-baseline:\s*(.+)/)
     if (marker) baseline(fileName + ':' + comment.loc.start.line, marker[1])
   }
-  for (const { title, name, exportName, tags } of csf.indexInputs) {
+  for (const { title, name, exportName, tags, __id } of csf.indexInputs) {
+    ids.add(__id)
     exports.add(exportName)
     const effective = combineTags('dev', ...tags)
     const visible = effective.includes('dev') && !effective.includes('test-only')
@@ -109,6 +114,50 @@ for (const { tag, at, kind, name, visible } of links) {
 
 for (const { at, file, key } of baselines) {
   if (!exportsByFile.get(file)?.has(key)) broken.push(`${at}  找不到引用的範例 ${file}#${key}`)
+}
+// 只看本輪使用的畫面。過去驗收過的宣告可留在帳本，測試也可以使用不公開的範例。
+function missingStoryTargets(ids, cases, declarations, previous) {
+  const errors = []
+  for (const { id, story } of cases) {
+    if (!ids.has(story)) errors.push(`標頭量測 ${id} 找不到範例 ${story}`)
+  }
+  for (const [key, declaration] of activeDeclarations(declarations, previous)) {
+    const match = /^stories(?:-lg)?\|(.+)$/.exec(key)
+    if (match && !ids.has(match[1])) errors.push(`畫面比對 ${declaration.change} 找不到範例 ${key}`)
+  }
+  return errors
+}
+
+if (process.argv.includes('--selftest')) {
+  const { default: assert } = await import('node:assert/strict')
+  // 由檢查程式組成的 ID 必須指到一個 story，與是否在側欄公開無關。
+  const prefix = 'components-chat-'
+  const cases = [{ id: 'user-first', story: prefix + 'demo--first' }]
+  const retired = { key: 'stories|retired', change: 'past', reason: 'archived' }
+  const current = [retired, ...['stories|view', 'stories-lg|view', 'matrix|fixture'].map(key => ({
+    key, change: 'now', reason: 'changed',
+  }))]
+  function verify(ids) {
+    return missingStoryTargets(new Set(ids), cases, current, [retired])
+  }
+  assert.deepEqual(verify(['components-chat-demo--first', 'view']), [])
+  assert.deepEqual(verify(['view']), ['標頭量測 user-first 找不到範例 components-chat-demo--first'])
+  assert.deepEqual(verify([cases[0].story]), [
+    '畫面比對 now 找不到範例 stories|view',
+    '畫面比對 now 找不到範例 stories-lg|view',
+  ])
+  console.log('✓ 量測入口與生效中的畫面比對目標存在，歷史記錄及非範例夾具不誤判')
+}
+
+// 完整 DS 專案另核對量測程式實際組成的 ID。局部範例或連結測試不需帶整份 DS 歷史。
+if (existsSync(registry)) {
+  const { CASES, BELOW_CONTENT_CASES } = await import('../browser/header-first-gap-invariant.mjs')
+  const file = 'scripts/data/data-table-baseline-declared.json'
+  const base = execFileSync('git', ['merge-base', 'HEAD', 'origin/main'], { encoding: 'utf8' }).trim()
+  const prior = readFileAtRev(base, file)
+  const previous = prior ? parseDeclarations(JSON.parse(prior.text), prior.path) : null
+  const current = parseDeclarations(JSON.parse(readFileSync(file, 'utf8')), file)
+  broken.push(...missingStoryTargets(ids, [...CASES, ...BELOW_CONTENT_CASES], current, previous))
 }
 console.log(`baselines: ${baselines.length}`)
 console.log(`stories scanned: ${files.length} | titles: ${pages.size} | links: ${links.length} | 斷鏈: ${broken.length}`)

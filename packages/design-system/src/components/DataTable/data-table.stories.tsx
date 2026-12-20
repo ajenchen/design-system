@@ -1436,16 +1436,22 @@ const backlogKindIcon = (row: BacklogItem) => {
   const { icon: KindIcon, label } = BACKLOG_KIND[row.kind]
   return <KindIcon size={ICON_SIZE.md} role="img" aria-label={label} />
 }
-const backlogColumns = (onRowOpen?: (row: BacklogItem) => void) => [
-  backlogCol.accessor('title', { header: '標題', meta: { type: 'title', onRowOpen, getRowHref: taskHref, getRowStartContent: backlogKindIcon, editable: true, wrap: true, width: 260 } }),
+const backlogColumns = (onRowOpen: (row: BacklogItem) => void, singleLine: boolean) => [
+  backlogCol.accessor('title', {
+    header: '標題',
+    meta: {
+      type: 'title', onRowOpen, getRowStartContent: backlogKindIcon, editable: true,
+      ...(singleLine ? { width: 360 } : { getRowHref: taskHref, wrap: true, width: 260 }),
+    },
+  }),
   backlogCol.accessor('status', { header: '狀態', meta: { type: 'select', options: TASK_STATUS_OPTIONS, editable: true, width: 140 } }),
   backlogCol.accessor('id', { header: '編號', meta: { type: 'string', width: 120 } }),
 ]
 
-function OpenableTitleDemo() {
+function OpenableTitleDemo({ singleLine = false }: { singleLine?: boolean }) {
   const [data, setData] = React.useState(BACKLOG_ROWS)
   const [openId, setOpenId] = React.useState<string | null>(null)
-  const columns = React.useMemo(() => backlogColumns((row) => setOpenId(row.id)), [])
+  const columns = React.useMemo(() => backlogColumns((row) => setOpenId(row.id), singleLine), [singleLine])
   const item = data.find((row) => row.id === openId)
   return (
     <>
@@ -1470,6 +1476,13 @@ export const OpenableTitle: Story = {
     docs: { description: { story: '點標題或類型圖示開啟詳情，按鉛筆只改標題。圖示有替代文字，換行時對齊第一行。提供網址時可按住 ⌘ 或 Ctrl 點標題開新分頁，這裡的網址僅供示意。' } },
   },
   render: () => <OpenableTitleDemo />,
+}
+
+// DataTable 像素基準保留 360px 單行標題，點圖示開啟詳情，不導向網址。
+export const TitleStartContent: Story = {
+  name: '標題欄:字前的類型圖示',
+  tags: ['test-only'],
+  render: () => <OpenableTitleDemo singleLine />,
 }
 
 /**
@@ -1713,55 +1726,75 @@ const CELL_ERROR_SAMPLE: EditableProduct[] = editableSampleData.map((p) =>
   p.sku === 'PRD-001' ? { ...p, name: '' } : p.sku === 'PRD-002' ? { ...p, qty: -2.5 } : p,
 )
 
+function CellErrorsDemo({ singleLine = false, children }: { singleLine?: boolean; children: React.ReactNode }) {
+  const [data, setData] = React.useState(() =>
+    singleLine ? editableSampleData.map((p) => (p.sku === 'PRD-001' ? { ...p, name: '' } : p)) : CELL_ERROR_SAMPLE,
+  )
+  const editCol = createDataTableColumnHelper<EditableProduct>()
+  const editableColumns = React.useMemo(
+    () => [
+      editCol.accessor('sku', { header: 'SKU', meta: { type: 'string', ...(!singleLine && { wrap: true }), width: 110 } }),
+      editCol.accessor('name', { header: 'Product', meta: { type: 'string', ...(!singleLine && { wrap: true }), editable: true, width: 240 } }),
+      editCol.accessor('qty', { header: 'Qty', meta: { type: 'number', editable: true, width: 110 } }),
+      editCol.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, editable: true, width: 160 } }),
+    ],
+    [singleLine]
+  )
+  // Demo cellErrors map(consumer 自管 state;edit commit 後可清 / 加 error)
+  const [cellErrors, setCellErrors] = React.useState<Record<string, string | string[]>>({
+    'PRD-001:name': '商品名稱必填',
+    ...(!singleLine && { 'PRD-002:qty': ['數量不可小於 0', '數量必須是整數'] }),
+    'PRD-003:category': '這個分類已停用,請改選其他分類',
+  })
+  const handleCommit = (rowId: string, colId: string, value: unknown) => {
+    setData((prev) => prev.map((row) => row.sku === rowId ? { ...row, [colId]: value } : row))
+    // 範例:commit 後 clear 該 cell error
+    setCellErrors((prev) => {
+      const next = { ...prev }
+      delete next[`${rowId}:${colId}`]
+      return next
+    })
+  }
+  return (
+    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
+      {children}
+      <DataTable
+        columns={editableColumns}
+        data={data}
+        maxHeight="none"
+        inlineEdit
+        getRowId={(row) => row.sku}
+        tableOptions={{ getRowId: (row) => row.sku }}
+        onCellCommit={handleCommit}
+        cellErrors={cellErrors}
+      />
+    </div>
+  )
+}
+
 export const CellErrors: Story = {
   name: '欄位錯誤訊息',
-  render: () => {
-    const [data, setData] = React.useState(CELL_ERROR_SAMPLE)
-    const editCol = createDataTableColumnHelper<EditableProduct>()
-    const editableColumns = React.useMemo(
-      () => [
-        editCol.accessor('sku', { header: 'SKU', meta: { type: 'string', wrap: true, width: 110 } }),
-        editCol.accessor('name', { header: 'Product', meta: { type: 'string', wrap: true, editable: true, width: 240 } }),
-        editCol.accessor('qty', { header: 'Qty', meta: { type: 'number', editable: true, width: 110 } }),
-        editCol.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, editable: true, width: 160 } }),
-      ],
-      []
-    )
-    // Demo cellErrors map(consumer 自管 state;edit commit 後可清 / 加 error)
-    const [cellErrors, setCellErrors] = React.useState<Record<string, string | string[]>>({
-      'PRD-001:name': '商品名稱必填',
-      'PRD-002:qty': ['數量不可小於 0', '數量必須是整數'],
-      'PRD-003:category': '這個分類已停用,請改選其他分類',
-    })
-    const handleCommit = (rowId: string, colId: string, value: unknown) => {
-      setData((prev) => prev.map((row) => row.sku === rowId ? { ...row, [colId]: value } : row))
-      // 範例:commit 後 clear 該 cell error
-      setCellErrors((prev) => {
-        const next = { ...prev }
-        delete next[`${rowId}:${colId}`]
-        return next
-      })
-    }
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
-        <p className="text-caption text-fg-muted">
-          只有出錯的列會加高。試著把 PRD-002 的數量改成正整數，兩則提示會在編輯時隱藏，儲存後清除。
-        </p>
-        {/* 2026-05-10 fix(user 第二次糾正):restore 全表自動行高 — error row 自然撐高 + 其他 row 跟內容長。
-            0.1.0-beta.160 起列高只有這一種(BL-168 (3)),不必再寫 rowHeight="hug"。 */}
-        <DataTable
-          columns={editableColumns}
-          data={data}
-          maxHeight="none"
-          inlineEdit
-          getRowId={(row) => row.sku}
-          tableOptions={{ getRowId: (row) => row.sku }}
-          onCellCommit={handleCommit}
-          cellErrors={cellErrors}
-        />
-      </div>
-    )
-  },
+  render: () => (
+    <CellErrorsDemo>
+      <p className="text-caption text-fg-muted">
+        只有出錯的列會加高。試著把 PRD-002 的數量改成正整數，兩則提示會在編輯時隱藏，儲存後清除。
+      </p>
+    </CellErrorsDemo>
+  ),
+}
+
+// DataTable 像素基準量測只有 PRD-001 與 PRD-003 有錯誤時的列高。
+export const CellErrorsFixedRowOverride: Story = {
+  name: '欄位錯誤訊息（只有出錯的列變高）',
+  tags: ['test-only'],
+  render: () => (
+    <CellErrorsDemo singleLine>
+      <p className="text-caption text-fg-muted">
+        每一格都只有一行,但 PRD-001 跟 PRD-003 有錯誤訊息 → 這兩列往下長顯示訊息;PRD-002、PRD-004 沒錯誤,
+        列高 = 標準列高。觀察列之間的高度差,以及同一列每一格的第一行對在同一條線上。
+      </p>
+    </CellErrorsDemo>
+  ),
 }
 
 /* ── Nested rows (tree-table) ── */

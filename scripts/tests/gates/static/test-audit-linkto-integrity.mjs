@@ -12,8 +12,8 @@ import { fileURLToPath } from 'node:url'
 
 const gate = fileURLToPath(new URL('../../../gates/static/audit-linkto-integrity.mjs', import.meta.url))
 const cwd = mkdtempSync(join(tmpdir(), 'story-navigation-'))
-function check(diagnostic, count = diagnostic ? 2 : 0) {
-  const { status, stdout, stderr } = spawnSync(process.execPath, [gate, '--check'], { cwd, encoding: 'utf8' })
+function check(diagnostic, count = diagnostic ? 2 : 0, extra = []) {
+  const { status, stdout, stderr } = spawnSync(process.execPath, [gate, '--check', ...extra], { cwd, encoding: 'utf8' })
   assert.equal(status, diagnostic ? 1 : 0, stderr + stdout)
   assert.ok(stdout.includes(`links: 2 | 斷鏈: ${count}`), stdout)
   if (diagnostic) {
@@ -45,7 +45,7 @@ export const Instructions = { render: () => <>
   }
   example('搜尋')
   link('搜尋')
-  check()
+  check(null, 0, ['--selftest'])
   example('搜尋成員')
   check(/找不到範例/)
   link('搜尋成員')

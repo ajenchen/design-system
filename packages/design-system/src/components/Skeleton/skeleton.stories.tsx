@@ -100,3 +100,29 @@ export const CardGridLoading: Story = {
     </div>
   ),
 }
+
+// DataTable 像素基準使用未限制高度的交易列表。
+interface TransactionRow {
+  id: string
+  txn: string
+  amount: number
+  customer: string
+  date: string
+}
+
+const transactionColumns: DataTableColumnDef<TransactionRow>[] = [
+  { accessorKey: 'txn', header: '交易編號', meta: { width: 160 } },
+  { accessorKey: 'amount', header: '金額', meta: { width: 110, align: 'right' } },
+  { accessorKey: 'customer', header: '客戶', meta: { width: 200 } },
+  { accessorKey: 'date', header: '日期', meta: { width: 130 } },
+]
+
+export const TableRowLoading: Story = {
+  name: '表格列載入',
+  tags: ['test-only'],
+  render: () => (
+    <div className="max-w-3xl">
+      <DataTable columns={transactionColumns} data={[]} loading getRowId={(r) => r.id} maxHeight="none" />
+    </div>
+  ),
+}

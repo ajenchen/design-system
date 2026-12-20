@@ -17,6 +17,7 @@ import {
   AgentThinking,
   AgentPromptInput,
   AgentDecisionCard,
+  AgentDecisionSummary,
   AgentMessage,
   AgentToolbar,
   type AgentDecisionQuestion,
@@ -1414,4 +1415,77 @@ export const UnsavedChangesGuard: Story = {
       }}
     />
   ),
+}
+
+// header-first-gap-invariant.mjs 量測兩種開頭在對話捲動前後的間距。
+const COMPLAINT_SUMMARY = '摘要草稿:8 月 12–18 日北倉出貨延遲客訴 214 件,佔全季物流客訴 62%;建議颱風週啟動備援出貨與主動通知。'
+
+export const MultipleReplies: Story = {
+  name: '多則回覆:工具列常駐與懸停',
+  tags: ['test-only'],
+  render: function MultipleRepliesStory() {
+    const demo = useAgentDemo({
+      ...demoScene('c3', {
+        messages: [
+          { role: 'user', content: '把 Q3 的客訴按原因分類,各給我前三名。' },
+          { role: 'agent', content: '分成物流、品質、客服態度三類:物流延遲 41%、商品瑕疵 27%、回覆過慢 18%,其餘 14% 為零星原因。', copyText: '分成物流、品質、客服態度三類:物流延遲 41%、商品瑕疵 27%、回覆過慢 18%,其餘 14% 為零星原因。' },
+          { role: 'user', content: '物流那一類再細分,看是哪個倉。' },
+          { role: 'agent', content: '物流延遲主要來自北倉(62%),多集中在 8 月中旬颱風週;南倉 23%、外包倉 15%。', copyText: '物流延遲主要來自北倉(62%),多集中在 8 月中旬颱風週;南倉 23%、外包倉 15%。' },
+          { role: 'user', content: '好,幫我寫一段給北倉主管的摘要。' },
+          { role: 'agent', content: COMPLAINT_SUMMARY, copyText: COMPLAINT_SUMMARY },
+        ],
+      }),
+    })
+    return (
+      <PanelFrame>
+        {({ close }) => (
+          <AgentPanel onClose={close}>
+            <AgentPanelHeader {...demo.header} onClose={close} />
+            <DemoConversation messages={demo.messages} />
+            <AgentPromptInput {...demo.prompt} />
+          </AgentPanel>
+        )}
+      </PanelFrame>
+    )
+  },
+}
+
+export const DecisionSummaryInFlow: Story = {
+  name: '決策回執',
+  tags: ['test-only'],
+  render: function DecisionSummaryInFlowStory() {
+    const demo = useAgentDemo({
+      ...demoScene('c2', {
+        messages: [
+          {
+            role: 'agent',
+            content: (
+              <>
+                <p>已按你的選擇繼續:</p>
+                <AgentDecisionSummary
+                  entries={[
+                    { question: '公告要用哪種語氣?', answer: '正式版' },
+                    { question: '什麼時候發布?', answer: '今晚 20:00' },
+                  ]}
+                />
+              </>
+            ),
+          },
+          { role: 'agent', content: '公告排在今晚 20:00 用正式版發出。還差封面圖,需要你決定用哪一張。' },
+          decisionCancelReceipt(),
+        ],
+      }),
+    })
+    return (
+      <PanelFrame>
+        {({ close }) => (
+          <AgentPanel onClose={close}>
+            <AgentPanelHeader {...demo.header} onClose={close} />
+            <DemoConversation messages={demo.messages} />
+            <AgentPromptInput {...demo.prompt} />
+          </AgentPanel>
+        )}
+      </PanelFrame>
+    )
+  },
 }

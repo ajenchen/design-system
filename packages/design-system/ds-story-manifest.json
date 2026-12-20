@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-20T13:44:09.923Z"
+    "generatedAt": "2026-12-20T16:13:18.875Z"
   },
   "components": {
     "accordion": {
@@ -79,7 +79,9 @@
           "design-system-components-agentpanel-展示--url-registry-demo",
           "design-system-components-agentpanel-展示--url-registry-demo-fab-probe",
           "design-system-components-agentpanel-展示--toolbar-i-18-n",
-          "design-system-components-agentpanel-展示--unsaved-changes-guard"
+          "design-system-components-agentpanel-展示--unsaved-changes-guard",
+          "design-system-components-agentpanel-展示--multiple-replies",
+          "design-system-components-agentpanel-展示--decision-summary-in-flow"
         ],
         "設計規格": [
           "design-system-components-agentpanel-設計規格--overview",
@@ -657,6 +659,7 @@
           "design-system-components-datatable-展示--boolean-control-spreadsheet",
           "design-system-components-datatable-展示--openable-title-probe",
           "design-system-components-datatable-展示--openable-title",
+          "design-system-components-datatable-展示--title-start-content",
           "design-system-components-datatable-展示--title-start-content-probe",
           "design-system-components-datatable-展示--focus-cell",
           "design-system-components-datatable-展示--focus-cell-probe",
@@ -664,6 +667,7 @@
           "design-system-components-datatable-展示--inline-edit-with-spreadsheet-overlay",
           "design-system-components-datatable-展示--spreadsheet-cursor-contract",
           "design-system-components-datatable-展示--cell-errors",
+          "design-system-components-datatable-展示--cell-errors-fixed-row-override",
           "design-system-components-datatable-展示--nested-rows",
           "design-system-components-datatable-展示--nested-rows-expander-hover-state",
           "design-system-components-datatable-展示--nested-rows-with-drag",
@@ -711,7 +715,9 @@
         ],
         "設計原則": [
           "design-system-components-datatable-設計原則--usage-guidance",
-          "design-system-components-datatable-設計原則--virtual-scroll-rule"
+          "design-system-components-datatable-設計原則--virtual-scroll-rule",
+          "design-system-components-datatable-設計原則--column-type-rule",
+          "design-system-components-datatable-設計原則--empty-state-rule"
         ]
       },
       "openSnapshotIds": [
@@ -1257,7 +1263,8 @@
         ],
         "設計原則": [
           "design-system-components-numberinput-設計原則--usage-guidance",
-          "design-system-components-numberinput-設計原則--format-options-rule"
+          "design-system-components-numberinput-設計原則--format-options-rule",
+          "design-system-components-numberinput-設計原則--alignment-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -1683,7 +1690,8 @@
         "展示": [
           "design-system-components-skeleton-展示--task-list-loading",
           "design-system-components-skeleton-展示--document-loading",
-          "design-system-components-skeleton-展示--card-grid-loading"
+          "design-system-components-skeleton-展示--card-grid-loading",
+          "design-system-components-skeleton-展示--table-row-loading"
         ],
         "設計規格": [
           "design-system-components-skeleton-設計規格--overview",
@@ -2012,5 +2020,5 @@
     }
   },
   "totalComponents": 71,
-  "totalStories": 1089
+  "totalStories": 1097
 }

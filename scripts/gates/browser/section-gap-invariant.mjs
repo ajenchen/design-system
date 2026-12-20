@@ -22,7 +22,7 @@
  *           `LAYOUT_WRAPPER_ATTRS` 認 `data-field-group` 才往裡數,另一列 —— 2026-11-17 補)。歷史紅燈:3d7f8ae6 建置一塊的也是 md 16 / lg 24。
  *           好幾個示範塊彼此只隔 tight 也算兩塊以上(user 2026-11-12「第四批成品的問題都照你建議，但清除全部的按鈕用TERTIARY」,第四批成品頁
  *           「多塊緊排」題標「建議」的選項 =「乙：有兩塊以上就維持遠的距離」):三種共用元件各挑一頁「彼此只隔 tight 的好幾塊」量 = loose
- *           (H3:ProgressBar「Status 一覽」三列;ExampleSection:Checkbox「尺寸一覽」三列;TutorialRule:Avatar「Avatar 代表身份…」選單框 + 圖例列兩塊 ——
+ *           (H3:ProgressBar「Status 一覽」三列;ExampleSection:Checkbox「尺寸一覽」三列;TutorialRule:Avatar「人員與組織用頭像…」選單框 + 圖例列兩塊 ——
  *           2026-11-14 前 TutorialRule 那一格是 Chip「互斥單選…」,數法修正後它的兩則示範中間隔著說明文字、已不是這種幾何,換掉);
  *           「一則示範 + 一段說明它的文字」= 一塊 = tight、一個元件(一個 Field)= 一塊(這兩條與上面各條路的數法都是【AI 推導】,見 tutorial-page.tsx
  *           `headingContentOf`、layoutSpace.spec.md「幾塊怎麼數」)。歷史紅燈:ada83612 建置(2026-11-11 那版數法)翻面的四格是反過來的 ——
@@ -100,6 +100,7 @@ const SELFTEST = process.argv.includes('--selftest')
 // 量到的間距與規則值的容許差(subpixel)只住 lib/doc-heading-zones.mjs 那一份(同一個理由,BL-279 同值只留一份)
 const TOL = DOC_HEADING_GAP_TOL_PX
 const DENSITIES = ['md', 'lg']
+const AVATAR_RULE_TITLE = '人員與組織用頭像，功能用圖示'
 /** 表單 / 分隔線 / FileViewer 資訊面板:被量的元素出現之後再等這麼多格靜止才量。 */
 const SECTION_GAP_SETTLE_FRAMES = 5
 
@@ -131,7 +132,7 @@ export const CASES = [
   // ExampleCaption(<p>,算說明文字),量到的是 ChipGroup ↔ SegmentedControl、遠超過 12 —— 已經不是「彼此只隔 tight」的幾何(審查 A)。
   // 換成 Avatar:TutorialRule 裡一個 flex-col gap-tight 容器放兩塊(有框的選單、圖例列),兩塊正好隔 tight;
   // 2026-11-11 那版數法(a20d5a3b tutorial-page.tsx headingContentOf:兩塊隔得比 loose 近 → one)判一塊 → flippedFrom = heading-one。
-  { id: 'heading-rule-many-tight-demos', kind: 'heading-many', flippedFrom: 'heading-one', story: 'design-system-components-avatar-設計原則--usage-guidance', at: 'rule', text: 'Avatar 代表身份', label: 'Avatar 設計原則「Avatar 代表身份,Icon 代表概念」→ 彼此只隔 tight 的兩塊(有框的選單 + 圖例列)' },
+  { id: 'heading-rule-many-tight-demos', kind: 'heading-many', flippedFrom: 'heading-one', story: 'design-system-components-avatar-設計原則--usage-guidance', at: 'rule', text: AVATAR_RULE_TITLE, label: `Avatar 設計原則「${AVATAR_RULE_TITLE}」→ 彼此只隔 tight 的兩塊(有框的選單 + 圖例列)` },
   // 一則示範 + 一段說明它的文字 = 一塊 → tight(說明文字不算一塊;【AI 推導】;2026-11-11 那版因為兩者隔 16 判成兩塊)。
   { id: 'heading-h3-one-demo-prose', kind: 'heading-one', flippedFrom: 'heading-many', story: 'design-system-components-tabs-設計規格--color-matrix', at: 'h3+desc', text: 'TabsTrigger 四態色彩', label: 'Tabs 設計規格「TabsTrigger 四態色彩」→ 一張表 + 一段說明' },
   // 一個元件 = 一塊(元件裡面怎麼排是元件自己的事,不往裡數);好幾個欄位 = 兩塊以上。【AI 推導】的「只負責排版的容器」判斷;

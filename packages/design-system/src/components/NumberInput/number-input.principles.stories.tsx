@@ -1,3 +1,8 @@
+// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#AlignmentRule
+import React from 'react'
+import { createDataTableColumnHelper, DataTable } from '@/design-system/components/DataTable/data-table'
+import '@/design-system/components/DataTable/column-types'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { NumberInput } from './number-input'
@@ -73,4 +78,60 @@ export const FormatOptionsRule: Story = {
       </TutorialRule>
     </TutorialPage>
   ),
+}
+
+// DataTable 像素基準比對輸入框和表格的數字對齊。
+export const AlignmentRule: Story = {
+  name: '對齊原則',
+  tags: ['test-only'],
+  render: () => {
+    const [value, setValue] = React.useState<number | null>(2490)
+    interface Row { product: string; price: number; stock: number }
+    const data: Row[] = [
+      { product: 'Headphones', price: 2490, stock: 12 },
+      { product: 'Chair', price: 890, stock: 3 },
+      { product: 'Green Tea', price: 35, stock: 120 },
+      { product: 'USB Hub', price: 1290, stock: 0 },
+    ]
+    const col = createDataTableColumnHelper<Row>()
+    const columns = [
+      col.accessor('product', { header: 'Product', meta: { type: 'string', width: 160 } }),
+      col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 120 } }),
+      col.accessor('stock', { header: 'Stock', meta: { type: 'number', width: 100 } }),
+    ]
+    return (
+      <TutorialPage>
+        <TutorialRule
+          title="Edit 模式 — 靠左(input 打字由左往右)"
+          note="使用者打字是由左到右的連續動作,數字從左邊出現最自然。Edit 模式不需要比較位數"
+        >
+          <NumberInput value={value} onChange={setValue} prefix="$" aria-label="價格" />
+        </TutorialRule>
+
+        <TutorialRule
+          title="Table cell — 靠右(縱向比較位數)"
+          note="表格中同欄的數字需要對齊小數點/個位數,右對齊讓使用者一眼比較大小。由 DataTable 的 column meta type=number / currency 自動套用,不需要手動設對齊"
+        >
+          <div className="w-full max-w-lg">
+            <DataTable columns={columns} data={data} maxHeight="none" />
+          </div>
+          <ExampleCaption>↑ price 和 stock 欄自動右對齊,小數點縱向對齊</ExampleCaption>
+        </TutorialRule>
+
+        <TutorialRule
+          title="❌ 不要手動改動對齊方向"
+          note="edit 左:輸入時視線跟著游標從左往右;table 右:欄內數字個位對齊,上下比大小一眼看完。手動反向會讓這兩種掃視都被打斷"
+        >
+          <NumberInput
+            value={value}
+            onChange={setValue}
+            prefix="$"
+            aria-label="價格（錯誤右對齊示範）"
+            className="text-right"
+          />
+          <ExampleCaption warn>↑ Edit input 強制右對齊 → 打字時游標位置感變怪</ExampleCaption>
+        </TutorialRule>
+      </TutorialPage>
+    )
+  },
 }
