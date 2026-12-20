@@ -5,7 +5,7 @@
  *   保證: 同一套動作在「起點」與「修後」兩份 Storybook 建置上各做一次(靜止 / 逐格滑過 / 逐格點擊或進編輯後 Esc / 從頁首按 Tab 的焦點落點;
  *         淺色與深色),每一格記整頁截圖、讀屏樹(Playwright ariaSnapshot)與焦點落點;--diff 逐格比三種(逐像素 / 讀屏樹文字 / 焦點落點),
  *         每一處差異要嘛在 --explain 寫了原因、要嘛算「沒寫原因」;收據寫兩份建置的 commit(build-info.json)、格數與每一處差異。
- *         收據只描述量到的事:拍不到的格(元素不見、開不了範例)記在 missing,不算相同。
+ *         收據只描述量到的事:拍不到的格、讀屏樹讀取失敗或焦點紀錄缺失都記在 missing,不算相同。
  *   紅: --selftest 兩面對照 —— (1) 純函式:兩份輸出完全相同 → 0 差異;改一張圖的一個像素 / 讀屏樹一個字 / 焦點落點一個欄位 → 各報一處、
  *       沒寫原因;寫了原因 → 0 處沒寫原因;一邊少一格 → missing;(2) 有 --storybook 時:同一份建置拍兩次 → 0 差異(儀器穩定);
  *       第二次注入「滑過時底色變」的 CSS → 只有滑過那幾格紅、靜止格不紅;注入改 aria-label → 讀屏樹紅;拿掉第一個停點 → 焦點落點紅。
@@ -33,7 +33,7 @@ import { tmpdir } from 'node:os'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const req = createRequire(join(ROOT, 'package.json'))
 export const RECEIPT_TOOL = 'state-compare'
-export const RECEIPT_VERSION = 1
+export const RECEIPT_VERSION = 2
 export const STATE_KINDS = ['static', 'hover', 'click', 'tab']
 
 const args = process.argv.slice(2)
@@ -42,6 +42,16 @@ const arg = (n, d = '') => { const hit = args.find((a) => a.startsWith(`--${n}=`
 
 /** 格的 key → 狀態種類(static / hover / click / tab)。 */
 export const stateKindOf = (state) => (state === 'static' ? 'static' : state.split('-')[0])
+
+function measurementProblem(state) {
+  if (!state) return '沒有這一格'
+  if (state.error) return `拍不到:${state.error}`
+  if (typeof state.shot !== 'string' || !state.shot.trim()) return '缺少截圖檔名'
+  // 成功讀到的空樹也是有效結果。舊版把讀取錯誤存進 aria，重播時也要攔下。
+  if (typeof state.aria !== 'string' || state.aria.startsWith('(讀不到:')) return '讀屏樹讀取失敗或未記錄'
+  if (typeof state.focus !== 'string' || !state.focus.trim()) return '缺少焦點落點'
+  return null
+}
 
 /** 兩份 --shoot 輸出的 states.json(加上圖的像素差函式)比成收據內容。純函式:pixelDiff(base 檔, head 檔) → 不同的像素數。 */
 export function compareShoots(baseStates, headStates, { pixelDiff, explain = {} }) {
@@ -57,7 +67,12 @@ export function compareShoots(baseStates, headStates, { pixelDiff, explain = {} 
   for (const key of [...keys].sort()) {
     const a = baseStates[key]
     const b = headStates[key]
-    if (!a || !b || a.error || b.error) { missing.push({ key, why: !a ? '起點沒有這一格' : !b ? '修後沒有這一格' : `拍不到:${a.error ?? b.error}` }); continue }
+    const before = measurementProblem(a)
+    const after = measurementProblem(b)
+    if (before || after) {
+      missing.push({ key, why: [before && `起點${before}`, after && `修後${after}`].filter(Boolean).join('、') })
+      continue
+    }
     counts.shots++
     counts.byKind[stateKindOf(key.split('|')[2])] = (counts.byKind[stateKindOf(key.split('|')[2])] ?? 0) + 1
     const px = pixelDiff(a.shot, b.shot)
@@ -81,6 +96,9 @@ function firstLineDiff(a = '', b = '') {
 /** 收據的形狀與內容判定(merge-point.mjs --check-draft 也呼叫這一支;純函式)。 */
 export function receiptProblems(receipt) {
   const problems = []
+  if (receipt?.tool === RECEIPT_TOOL && receipt.version === 1) {
+    return ['state-compare v1 可能把缺測算成相同。請保留兩側的 states.json 和 PNG，用目前的 --diff 重算收據。缺少原始量測時再補拍。']
+  }
   if (!receipt || receipt.tool !== RECEIPT_TOOL || receipt.version !== RECEIPT_VERSION) return [`不是 ${RECEIPT_TOOL} v${RECEIPT_VERSION} 的收據`]
   for (const side of ['base', 'head']) {
     if (!/^[0-9a-f]{40}$/.test(receipt[side]?.commit ?? '')) problems.push(`${side === 'base' ? '起點' : '修後'}建置沒有 commit(build-info.json 讀不到)`)
@@ -118,7 +136,13 @@ export async function shoot({ storybook, out, filter = [], themes = ['light', 'd
   const settle = (frames = 6) => settleAfterInteraction(page, { frames })
   const record = async (key, file) => {
     await page.screenshot({ path: join(out, file) })
-    const aria = await page.locator('body').ariaSnapshot({ timeout: 5000 }).catch((e) => `(讀不到:${String(e.message).slice(0, 60)})`)
+    let aria
+    try {
+      aria = await page.locator('body').ariaSnapshot({ timeout: 5000 })
+    } catch (e) {
+      states[key] = { shot: file, error: `讀屏樹讀取失敗:${String(e.message).slice(0, 60)}` }
+      return
+    }
     const focus = await page.evaluate(() => {
       const a = document.activeElement
       if (!a || a === document.body) return 'body'
@@ -239,6 +263,23 @@ async function selftest() {
   expect(r.missing.length === 1 && r.counts.shots === 3, '修後少一格 → missing,不算相同')
   const rc = (over = {}) => ({ tool: RECEIPT_TOOL, version: RECEIPT_VERSION, base: { commit: 'a'.repeat(40), dirty: [] }, head: { commit: 'b'.repeat(40), dirty: [] }, themes: ['light', 'dark'], stories: ['s'], storyFiles: { s: 'packages/design-system/src/components/S/s.stories.tsx' }, counts: { byKind: { static: 1, hover: 1, click: 1, tab: 1 } }, diffs: [], missing: [], unexplained: 0, ...over })
   expect(receiptProblems(rc()).length === 0, '合格收據 → 0 問題')
+  expect(receiptProblems(rc({ version: 1 })).some((p) => p.includes('--diff')), '舊收據需用原始量測重算')
+  const key = 's|light|static'
+  const sample = (fields) => st({ [key]: { ...st()[key], ...fields } })
+  for (const [label, fields] of [
+    ['讀屏樹失敗', { error: '讀屏樹讀取失敗' }], ['舊版讀取錯誤', { aria: '(讀不到:timeout)' }],
+    ['讀屏樹', { aria: undefined }], ['焦點', { focus: undefined }], ['截圖', { shot: '' }],
+  ]) {
+    const bad = sample(fields)
+    const blocked = [[bad, bad], [bad, st()], [st(), bad]].every(([base, head]) => {
+      const result = compareShoots(base, head, { pixelDiff: same, explain: { '*': '已說明差異' } })
+      return result.missing.length === 1 && result.missing[0].key === key && result.counts.shots === 3 &&
+        result.counts.aria.same === 3 && result.counts.focus.same === 3 && receiptProblems(rc({ missing: result.missing })).length > 0
+    })
+    expect(blocked, `${label} 單邊或雙邊缺測，寫了差異說明仍要攔下`)
+  }
+  r = compareShoots(sample({ aria: '' }), sample({ aria: '' }), { pixelDiff: same })
+  expect(r.missing.length === 0 && r.counts.aria.same === 4, '成功讀到相同的空樹仍可比較')
   expect(receiptProblems(rc({ themes: ['light'] })).some((p) => p.includes('深色')), '只拍淺色 → 紅')
   expect(receiptProblems(rc({ counts: { byKind: { static: 1, hover: 0, click: 1, tab: 1 } } })).some((p) => p.includes('hover')), '沒有滑過格 → 紅')
   expect(receiptProblems(rc({ unexplained: 1, diffs: [{ key: 'k', detail: 'd', reason: null }] })).some((p) => p.includes('沒寫原因')), '有沒寫原因的差異 → 紅')
