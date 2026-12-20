@@ -72,7 +72,7 @@ export const DurationRule: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule title="按鈕需要多留操作時間" note="純訊息預設停留 4 秒。附上重試、復原或查看時，會自動延長至 10 秒，讓鍵盤使用者有時間移到按鈕。">
-        <StoryLink kind="Design System/Components/Toast/展示" name="點擊觸發通知">比較複製連結與同步失敗的停留時間</StoryLink>
+        <StoryLink kind="Design System/Components/Toast/展示" name="點擊觸發通知">比較複製檔案與同步失敗的停留時間</StoryLink>
       </TutorialRule>
       <p>延長時間仍可能錯過通知。畫面最多顯示最近 3 則，重要狀態要留在頁面上。</p>
     </TutorialPage>

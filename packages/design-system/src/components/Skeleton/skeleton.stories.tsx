@@ -1,5 +1,7 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#AlignmentRule
+import { useState } from 'react'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Skeleton } from './skeleton'
 import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
@@ -63,13 +65,25 @@ const taskColumns: DataTableColumnDef<TaskRow>[] = [
   { accessorKey: 'assignee', header: '負責人', meta: { width: 100 } },
 ]
 
+function TaskListPreview() {
+  const [phase, setPhase] = useState('loading')
+  return (
+    <div className="flex flex-col items-start gap-[var(--layout-space-loose)] max-w-2xl">
+      <SegmentedControl aria-label="任務查詢狀態" value={phase} onValueChange={setPhase}>
+        <SegmentedControlItem value="loading">查詢中</SegmentedControlItem>
+        <SegmentedControlItem value="empty">查無任務</SegmentedControlItem>
+      </SegmentedControl>
+      <div className="w-full">
+        <DataTable columns={taskColumns} data={[]} loading={phase === 'loading'} getRowId={(r) => r.id} maxHeight={240} />
+      </div>
+    </div>
+  )
+}
+
 export const TaskListLoading: Story = {
   name: '任務列表載入',
-  render: () => (
-    <div className="max-w-2xl">
-      <DataTable columns={taskColumns} data={[]} loading getRowId={(r) => r.id} maxHeight="none" />
-    </div>
-  ),
+  parameters: { docs: { description: { story: '兩種狀態都沒有資料列。只有查詢結束後，才顯示沒有任務。' } } },
+  render: () => <TaskListPreview />,
 }
 
 /* ── 表格列載入 ──
@@ -92,6 +106,7 @@ const transactionColumns: DataTableColumnDef<TransactionRow>[] = [
 
 export const TableRowLoading: Story = {
   name: '表格列載入',
+  parameters: { docs: { description: { story: '比較交易編號與金額。靠右的金額欄在載入時也靠右，與表頭對齊。' } } },
   render: () => (
     <div className="max-w-3xl">
       <DataTable columns={transactionColumns} data={[]} loading getRowId={(r) => r.id} maxHeight="none" />

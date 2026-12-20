@@ -11,7 +11,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { CircularProgress } from './circular-progress'
 import { Button } from '@/design-system/components/Button/button'
-import { Input } from '@/design-system/components/Input/input'
 import { ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
@@ -89,29 +88,11 @@ export const UsageInline: Story = {
   render: () => (
     <ExampleStack>
       <div>
-        <H3 paragraph>Cell / Table row 局部 loading</H3>
-        {/* 2026-10-27 前這裡是手刻的有框列(稽核 L057);放進真的 DataTable 儲存格的樣子只住展示頁那一則 */}
+        <H3 paragraph>儲存格與輸入欄</H3>
         <p className="text-body text-fg-secondary">
-          放在 DataTable 儲存格裡的樣子見{' '}
-          <StoryLink kind="Design System/Components/CircularProgress/展示" name="儲存格局部載入">儲存格局部載入</StoryLink>:
-          16px 轉圈 + 狀態文字,跟著儲存格垂直置中。
+          <StoryLink kind="Design System/Components/CircularProgress/展示" name="儲存格局部載入">同步中的檔案</StoryLink>用 16px 圓環搭配文字。
+          <StoryLink kind="Design System/Components/CircularProgress/展示" name="欄位內載入">搜尋欄</StoryLink>設定 <code>loading</code> 後，圓環會自動靠右，取代尾端操作。欄位尺寸 sm、md 用 16px，lg 用 20px。
         </p>
-      </div>
-
-      <div>
-        <H3>Field loading state(Input <code>loading</code> prop)</H3>
-        <Desc>
-          Input 的 <span className="font-mono">loading</span> prop 內部自動在 endAction slot 塞
-          CircularProgress,size 對齊 field iconSize(sm/md=16,lg=20)。consumer 不手刻 absolute 對齊。
-        </Desc>
-        <Input
-          startIcon={undefined}
-          loading
-          defaultValue="cq@example.com"
-          placeholder="驗證 email 中..."
-          aria-label="Email"
-          className="max-w-sm"
-        />
       </div>
 
       <div>

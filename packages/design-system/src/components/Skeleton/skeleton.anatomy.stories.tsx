@@ -64,8 +64,12 @@ export const DesignPrinciple: Story = {
   name: '載入區域的尺寸與動畫',
   render: () => (
     <div>
-      <H3>跟著內容保留空間</H3>
-      <Desc>Skeleton 沒有預設寬高。只需要一個圖示位置顯示等待狀態時，用 CircularProgress。大量儲存格快速捲動時，可用 <code>animate-none</code> 停止脈動以減少重繪。</Desc>
+      <H3>快速捲動時省去脈動</H3>
+      <Desc>大量儲存格只在快速捲動時短暫出現，用 <code>animate-none</code> 停止脈動。下方兩個色塊尺寸相同，第二個不播放動畫。</Desc>
+      <div className="flex flex-wrap gap-[var(--layout-space-loose)]" aria-hidden="true">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-4 w-32 animate-none" />
+      </div>
     </div>
   ),
 }

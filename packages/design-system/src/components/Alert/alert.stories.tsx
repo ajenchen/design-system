@@ -36,7 +36,7 @@ export const WithDescription = {
   name: '含說明文字',
   render: () => (
     <div className="max-w-xl">
-      <Alert variant="error" title="付款失敗" description="這個月的訂閱扣款沒有成功,請檢查卡號或改用其他付款方式。" />
+      <Alert variant="error" title="付款失敗" description="請檢查卡號或改用其他付款方式。" />
     </div>
   ),
 }
@@ -66,7 +66,7 @@ function DeployCommitAlert() {
 
 export const CornerActionGroup = {
   name: '右上角操作群組',
-  parameters: { docs: { description: { story: 'Alert 右上角是操作按鈕群組:關閉鈕左側可以並排重新整理、分享等按鈕,全部用同一種最小尺寸的純圖示按鈕;關閉鈕左邊有其他操作時,分隔線由 DS 自動放。' } } },
+  parameters: { docs: { description: { story: '分享後保留通知，重新整理後收起通知。關閉按鈕旁的分隔線會自動出現。' } } },
   render: () => (
     <div className="max-w-lg">
       <Toaster />

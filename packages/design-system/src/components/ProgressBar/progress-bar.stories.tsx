@@ -112,7 +112,7 @@ export const BatchTask: Story = {
       <Toaster />
       <ExampleSection
         title="批次匯入"
-        description="匯入 1,250 筆客戶資料:進度放在對話框裡,只顯示百分比;跑完關閉對話框並跳通知。"
+        description="試著在匯入途中關閉視窗。匯入會在背景繼續，完成後再通知你。"
       >
         <div>
           <CustomerImport />
@@ -129,15 +129,16 @@ export const BatchTask: Story = {
 interface QuotaRow {
   name: string
   quota: number
-  status: 'inProgress' | 'success' | 'error'
 }
 
+const QUOTA_LIMIT = 95
+
 const quotaRows: QuotaRow[] = [
-  { name: 'Acme Corp 專案', quota: 45, status: 'inProgress' },
-  { name: 'Globex 整合', quota: 78, status: 'inProgress' },
-  { name: 'Initech 改版', quota: 100, status: 'success' },
-  { name: 'Umbrella 導入', quota: 12, status: 'inProgress' },
-  { name: 'Wonka 客製化', quota: 95, status: 'error' },
+  { name: 'Acme Corp 專案', quota: 45 },
+  { name: 'Globex 整合', quota: 78 },
+  { name: 'Initech 改版', quota: 100 },
+  { name: 'Umbrella 導入', quota: 12 },
+  { name: 'Wonka 客製化', quota: 95 },
 ]
 
 const quotaColumns: DataTableColumnDef<QuotaRow>[] = [
@@ -159,7 +160,7 @@ const quotaColumns: DataTableColumnDef<QuotaRow>[] = [
     cell: ({ row }) => (
       <ProgressBar
         value={row.original.quota}
-        status={row.original.status}
+        status={row.original.quota >= QUOTA_LIMIT ? 'error' : 'inProgress'}
         affix="value"
         aria-label={`${row.original.name} 配額使用率`}
       />
@@ -172,8 +173,8 @@ export const InlineTableCell: Story = {
   render: () => (
     <ExampleSection
       className="w-[560px]"
-      title="配額使用率(DataTable inline)"
-      description="Table cell 內顯示配額使用率(4px 細線不搶走主要欄位的閱讀重量)。value affix 讓使用者快速讀數字。"
+      title="各專案的配額使用率"
+      description={`使用率達到 ${QUOTA_LIMIT}% 就顯示警示，100% 表示額度已用盡。`}
     >
       <DataTable columns={quotaColumns} data={quotaRows} getRowId={(r) => r.name} maxHeight="none" />
     </ExampleSection>

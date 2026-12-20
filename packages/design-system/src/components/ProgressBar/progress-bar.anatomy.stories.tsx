@@ -115,6 +115,8 @@ const InspectorInner = () => {
   const [value, setValue] = useState(45)
 
   const sTok = STATUS_TOKEN[status]
+  const hasIcon = affix === 'status-icon' && status !== 'inProgress'
+  const hasAffix = affix === 'value' || hasIcon
   const trackHeightPx = 4  // 固定(無 size prop)
   const affixNode =
     affix === 'value' ? ('value' as const) :
@@ -127,95 +129,87 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Status</span>
-          <SegmentedControl size="sm" aria-label="Status" value={status} onValueChange={(v) => setStatus(v as StatusKey)}>
+          <span className="text-[11px] text-fg-muted w-16 shrink-0">狀態</span>
+          <SegmentedControl size="sm" aria-label="狀態" value={status} onValueChange={(v) => setStatus(v as StatusKey)}>
             {STATUSES.map((s) => <SegmentedControlItem key={s} value={s}>{s}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Affix</span>
-          <SegmentedControl size="sm" aria-label="Affix" value={affix} onValueChange={(v) => setAffix(v as AffixKey)}>
+          <span className="text-[11px] text-fg-muted w-16 shrink-0">右側內容</span>
+          <SegmentedControl size="sm" aria-label="右側內容" value={affix} onValueChange={(v) => setAffix(v as AffixKey)}>
             <SegmentedControlItem value="none">none</SegmentedControlItem>
             <SegmentedControlItem value="value">value</SegmentedControlItem>
             <SegmentedControlItem value="status-icon">status-icon</SegmentedControlItem>
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Value</span>
+          <span className="text-[11px] text-fg-muted w-16 shrink-0">進度</span>
           {/* 原生 range 換 DS Slider(稽核 E1 native-control:story 不用原生控件) */}
-          <Slider min={0} max={100} value={[value]} onValueChange={([v]) => setValue(v ?? 0)} className="w-[240px]" aria-label="調整進度值" />
+          <Slider min={0} max={100} value={[value]} onValueChange={([v]) => setValue(v ?? 0)} className="w-[240px] min-w-0" aria-label="調整進度值" />
           <span className="text-[11px] font-mono text-fg-secondary tabular-nums w-10">{value}%</span>
         </div>
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-6 items-start">
+      <div className="flex flex-wrap gap-6 items-start">
         {/* Left: preview */}
-        <div className="flex flex-col gap-5 min-w-[360px]">
+        <div className="flex flex-col gap-5 w-[360px] max-w-full">
           <div className="px-6 py-10 rounded-md bg-canvas border border-divider">
             <ProgressBar value={value} status={status} affix={affixNode} aria-label="即時預覽進度" />
           </div>
 
-          {/* Blueprint:顯示 track 高度 + fill 寬度 */}
-          <div className="flex flex-col gap-2">
-            <span className="text-[10px] text-fg-muted font-medium">Blueprint</span>
-            <div className="relative rounded-md overflow-hidden bg-[rgba(253,218,158,0.3)] border-2 border-dashed border-[rgba(218,165,60,0.6)] px-2 py-3">
-              <div className="relative">
-                <div className="rounded-full bg-secondary overflow-hidden" style={{ height: trackHeightPx }}>
-                  <div className="h-full rounded-full transition-all duration-300"
-                    style={{ width: `${value}%`, backgroundColor: `var(${sTok.fill})` }} />
-                </div>
-                <span className="absolute left-0 -bottom-5 text-[10px] font-mono text-fg-muted">
-                  track h={trackHeightPx}px · fill {value}%
-                </span>
-              </div>
-            </div>
-          </div>
+          <p className="text-caption text-fg-secondary">
+            {hasAffix
+              ? '先扣除右側內容和間距，再依剩餘寬度計算進度。'
+              : affix === 'status-icon'
+                ? '進行中沒有狀態圖示，軌道會占滿整行。'
+                : '軌道占滿整行。'}
+          </p>
         </div>
 
         {/* Right: inspect panel */}
-        <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
+        <div className="w-[300px] max-w-full border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">Inspect</span>
+            <span className="text-[12px] font-semibold text-foreground">目前規格</span>
           </div>
 
           <div className="px-4 py-1">
             <div className="py-2 border-b border-divider">
-              <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Color</span>
+              <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">色彩</span>
             </div>
-            <PropRow label="Fill"><TokenCell token={sTok.fill} /></PropRow>
-            <PropRow label="Track"><TokenCell token="--secondary" /></PropRow>
-            {affix === 'status-icon' && status !== 'inProgress' && (
-              <PropRow label="Affix"><TokenCell token={sTok.affixIcon!} /></PropRow>
+            <PropRow label="填色"><TokenCell token={sTok.fill} /></PropRow>
+            <PropRow label="軌道"><TokenCell token="--secondary" /></PropRow>
+            {hasIcon && (
+              <PropRow label="圖示色"><TokenCell token={sTok.affixIcon!} /></PropRow>
             )}
           </div>
 
           <div className="px-4 py-1">
             <div className="py-2 border-b border-divider">
-              <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Layout</span>
+              <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">尺寸與間距</span>
             </div>
-            <PropRow label="高度">{trackHeightPx}px(固定,無 size prop)</PropRow>
-            <PropRow label="Fill width">{`${value}%`}</PropRow>
-            {affix !== 'none' && (
+            <PropRow label="軌道高度">{trackHeightPx}px（固定）</PropRow>
+            <PropRow label="填色寬度">{`${value}%`}</PropRow>
+            {hasAffix && (
               <>
-                <PropRow label="Wrapper">flex items-center gap-2</PropRow>
-                <PropRow label="Bar container">flex-1 min-w-0</PropRow>
+                <PropRow label="右側間距">gap-2（8px）</PropRow>
+                <PropRow label="軌道寬度">flex-1 min-w-0</PropRow>
               </>
             )}
           </div>
 
           <div className="px-4 py-1 pb-3">
             <div className="py-2 border-b border-divider">
-              <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Style</span>
+              <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">樣式與朗讀</span>
             </div>
-            <PropRow label="Radius">rounded-full(track & fill)</PropRow>
-            <PropRow label="Transition">all 300ms(fill width + status color)</PropRow>
-            <PropRow label="A11y">role=progressbar · aria-valuenow=value</PropRow>
+            <PropRow label="圓角">rounded-full（軌道與填色）</PropRow>
+            <PropRow label="過渡動畫">寬度與顏色 300ms，偏好減少動態效果時取消</PropRow>
+            <PropRow label="朗讀">role=progressbar · aria-valuenow={value}</PropRow>
             {affix === 'value' && (
-              <PropRow label="Value text">text-caption · tabular-nums · text-foreground</PropRow>
+              <PropRow label="百分比">text-caption · tabular-nums · text-foreground</PropRow>
             )}
-            {affix === 'status-icon' && (
-              <PropRow label="Icon">16px · shrink-0</PropRow>
+            {hasIcon && (
+              <PropRow label="圖示">16px · shrink-0</PropRow>
             )}
           </div>
         </div>

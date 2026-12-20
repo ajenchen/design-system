@@ -51,12 +51,24 @@ export const BillingFailed: Story = {
   ),
 }
 
+function StorageAlert() {
+  const [failed, setFailed] = useState(false)
+  return failed ? (
+    <Alert variant="error" title="上傳失敗" description="剩餘 20 MB，請至少再清出 10 MB 後重試。" />
+  ) : (
+    <Alert
+      variant="warning"
+      title="只剩下 20 MB 可用空間"
+      endContent={<Button variant="tertiary" size="xs" onClick={() => setFailed(true)}>上傳 30 MB 檔案</Button>}
+    />
+  )
+}
+
 export const InlineVariants: Story = {
   name: '同一服務的兩種狀態',
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-2xl">
-      <Alert variant="warning" title="儲存空間剩下不到 10%" />
-      <Alert variant="error" title="儲存空間已滿，無法上傳" />
+    <div className="max-w-2xl">
+      <StorageAlert />
     </div>
   ),
 }

@@ -70,12 +70,12 @@ function DraftArchiveNotice({
   variant = 'info', withDescription = true, withAction = true, dismissible = true,
 }: { variant?: NoticeVariant; withDescription?: boolean; withAction?: boolean; dismissible?: boolean }) {
   const [shown, setShown] = useState(true)
-  if (!shown) return null
+  if (!shown) return <Button variant="tertiary" onClick={() => setShown(true)}>重新顯示通知</Button>
   return (
     <Alert
       variant={variant}
       title="3 份草稿超過 30 天沒有更新"
-      description={withDescription ? '封存後仍可在「已封存」找回,不會刪除內容。' : undefined}
+      description={withDescription ? '封存後仍可在「已封存」找回，不會刪除內容。' : undefined}
       endContent={withAction ? (
         <Button variant="tertiary" size="xs" onClick={() => { setShown(false); toast({ variant: 'success', title: '已封存 3 份草稿' }) }}>
           封存草稿
@@ -236,7 +236,7 @@ function NoticeInspector() {
   const [dismissible, setDismissible] = useState(true)
 
   return (
-    <div className="grid grid-cols-[1fr_320px] gap-8 max-w-5xl">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-8 max-w-5xl">
       {/* Left: live preview */}
       <ExampleStack>
         <div>
@@ -252,19 +252,36 @@ function NoticeInspector() {
         </div>
 
         <div>
-          <H3>尺寸藍圖</H3>
+          <H3>目前規格</H3>
           <div className="border border-divider rounded-md p-4 bg-muted text-footnote text-fg-secondary">
             <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2">
-              <dt className="font-medium text-foreground">Container</dt>
-              <dd><code>px-4</code>（16px）、<code>py-3</code>（12px）、<code>gap-2</code>（8px）</dd>
-              <dt className="font-medium text-foreground">Prefix icon</dt>
-              <dd>16px，包在 <code>h-[1lh]</code> 對齊容器中</dd>
-              <dt className="font-medium text-foreground">Content</dt>
-              <dd><code>min-w-0 flex-1</code>；title 使用 medium、description 使用 regular，兩者皆為 14px <code>text-body</code></dd>
-              <dt className="font-medium text-foreground">Actions</dt>
-              <dd>可選的 <code>Button size="xs"</code> 與 16px dismiss icon，共用 suffix row</dd>
-              <dt className="font-medium text-foreground">行高與密度</dt>
-              <dd>Reading 行高 1.5（Family 2 reading-md）；固定 md tier，不隨 density 改變</dd>
+              <dt className="font-medium text-foreground">內距</dt>
+              <dd>左右 <code>--notice-px</code>（16px），上下 <code>py-3</code>（12px）</dd>
+              {VARIANT_ICON[variant] && (
+                <>
+                  <dt className="font-medium text-foreground">前置圖示</dt>
+                  <dd>16px，<code>{SUBTLE_ICON_COLOR[variant]}</code>，距標題 <code>gap-2</code>（8px）</dd>
+                </>
+              )}
+              <dt className="font-medium text-foreground">標題</dt>
+              <dd><code>text-body</code>（14px），行高 1.5，{hasDescription ? <code>font-medium</code> : '一般字重'}</dd>
+              {hasDescription && (
+                <>
+                  <dt className="font-medium text-foreground">說明</dt>
+                  <dd><code>text-body</code>、<code>text-fg-secondary</code>，與標題間距用 <code>--item-gap-label-desc-reading</code></dd>
+                </>
+              )}
+              {(hasEndContent || dismissible) && (
+                <>
+                  <dt className="font-medium text-foreground">右側操作</dt>
+                  <dd>
+                    {hasEndContent && <span>封存按鈕 <code>xs</code>。</span>}
+                    {hasEndContent && dismissible && '兩個按鈕之間有分隔線。'}
+                    {dismissible && '關閉按鈕 24px，圖示 16px。'}
+                    與文字至少隔 <code>--notice-px</code>（16px）。
+                  </dd>
+                </>
+              )}
             </dl>
           </div>
         </div>
@@ -273,61 +290,25 @@ function NoticeInspector() {
       {/* Right: inspect panel */}
       <ExampleStack>
         <div>
-          <H3>Variant</H3>
+          <H3>通知類型</H3>
           {/* 5 個互斥選項放在 320px 右欄:SegmentedControl 連體不換行、放不下(segmented-control.spec.md「不支援 overflow…
               若選項可能超出容器寬度,代表選錯元件了」)→ ChipGroup 單選 wrap(chip.spec.md「與 SegmentedControl 的差異」)。
               取代手刻 pill:它靜止借 neutral-hover、hover 借 neutral-active(color.spec.md 成對 token 錯配)。
               Radix 單選再點已選項回傳空字串 → 忽略,維持恆有一值 */}
-          <ChipGroup type="single" aria-label="Variant" value={variant} onValueChange={(v) => { if (v) setVariant(v as NoticeVariant) }}>
+          <ChipGroup type="single" aria-label="通知類型" value={variant} onValueChange={(v) => { if (v) setVariant(v as NoticeVariant) }}>
             {VARIANTS.map((v) => <Chip key={v} value={v}>{v}</Chip>)}
           </ChipGroup>
         </div>
 
         <div>
-          <H3>Props</H3>
+          <H3>顯示內容</H3>
           {/* 檢閱器的開關用 DS Checkbox(原生 <input type="checkbox"> 換掉 —— 範例只用 DS 元件,登記簿 B01 / B13);
               三個開關是同一組選項 → <CheckboxGroup>,列距由 SelectionItem py 給(checkbox.spec.md「Canonical 鐵律:零外部 gap」) */}
-          <CheckboxGroup aria-label="Props">
+          <CheckboxGroup aria-label="顯示內容">
             <Checkbox size="sm" label={<span className="font-mono">description</span>} checked={hasDescription} onCheckedChange={(v) => setHasDescription(v === true)} />
             <Checkbox size="sm" label={<span className="font-mono">endContent</span>} checked={hasEndContent} onCheckedChange={(v) => setHasEndContent(v === true)} />
             <Checkbox size="sm" label={<span className="font-mono">dismissible</span>} checked={dismissible} onCheckedChange={(v) => setDismissible(v === true)} />
           </CheckboxGroup>
-        </div>
-
-        <div>
-          <H3>Layout tokens</H3>
-          <table className="text-caption border-collapse w-full">
-            <tbody>
-              <tr>
-                <Td mono>px</Td>
-                <Td mono>px-4 / 16px</Td>
-              </tr>
-              <tr>
-                <Td mono>py</Td>
-                <Td mono>py-3 / 12px</Td>
-              </tr>
-              <tr>
-                <Td mono>gap</Td>
-                <Td mono>gap-2 / 8px</Td>
-              </tr>
-              <tr>
-                <Td mono>icon size</Td>
-                <Td mono>16px</Td>
-              </tr>
-              <tr>
-                <Td mono>dismiss hover bg</Td>
-                <Td mono>24px(Button iconOnly xs)· rounded-md</Td>
-              </tr>
-              <tr>
-                <Td mono>title font</Td>
-                <Td mono>text-body · reading 1.5 · font-medium</Td>
-              </tr>
-              <tr>
-                <Td mono>desc font</Td>
-                <Td mono>text-body · text-fg-secondary</Td>
-              </tr>
-            </tbody>
-          </table>
         </div>
       </ExampleStack>
     </div>
@@ -396,7 +377,7 @@ export const VariantIconMap: Story = {
                           info: '未來事件、功能說明、進階方案提示',
                           success: '操作成功回饋(儲存、部署)',
                           warning: '尚可繼續但需要注意(配額、期限)',
-                          error: '阻斷性失敗(付款、上傳、權限)',
+                          error: '操作失敗（付款、上傳、權限）',
                         }[v]
                       }
                     </Td>

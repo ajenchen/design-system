@@ -114,34 +114,34 @@ export const ColorMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>Subtle(淺底 + 邊框,預設)</H3>
-        <Desc>視覺重量適中,99% 的 Alert 用 subtle。不搶頁面焦點,使用者注意但可繼續主要任務。</Desc>
+        <H3>淺底（subtle，預設）</H3>
+        <Desc>淺底跟隨頁面主題。除了中性通知，內嵌通知的邊框與圖示同色。</Desc>
         <div className="flex flex-col gap-3 max-w-xl">
-          <Alert variant="neutral" title="新功能上線" description="我們推出了 Dark Mode,請前往設定啟用" />
-          <Alert variant="info" title="系統維護中" description="部分功能暫停服務,預計 30 分鐘內恢復" />
-          <Alert variant="success" title="驗證通過" description="您的電子郵件已成功驗證" />
-          <Alert variant="warning" title="額度即將用完" description="您本月 API 額度已使用 90%" />
-          <Alert variant="error" title="付款失敗" description="您上次的訂閱付款失敗,請更新付款方式" />
+          <Alert variant="neutral" title="新功能上線" description="可在設定開啟深色模式。" />
+          <Alert variant="info" title="系統維護中" description="部分功能暫停，預計 30 分鐘內恢復。" />
+          <Alert variant="success" title="驗證通過" description="電子郵件已驗證。" />
+          <Alert variant="warning" title="額度即將用完" description="本月 API 額度已使用 90%。" />
+          <Alert variant="error" title="付款失敗" description="請更新付款方式後重試。" />
         </div>
       </div>
 
       <div>
-        <H3>Solid(飽和底色)</H3>
-        <Desc>視覺重量高,用於真的很重要的全站警告。一個頁面最多一個 solid Alert。</Desc>
+        <H3>實心底色（solid）</H3>
+        <Desc>下方列出不同配色。同一頁最多用一則實心通知。</Desc>
         <div className="flex flex-col gap-3 max-w-xl">
           <Alert variant="info" appearance="solid" title="系統升級" description="本站將於 02:00 進行升級" />
           <Alert variant="warning" appearance="solid" title="配額用盡" description="請立即升級方案以繼續使用" />
-          <Alert variant="error" appearance="solid" title="服務中斷" description="API 服務暫時不可用,工程團隊正在修復" />
+          <Alert variant="error" appearance="solid" title="服務中斷" description="工程團隊正在修復 API 服務。" />
         </div>
       </div>
 
       <div>
-        <H3>Variant × Theme 策略</H3>
+        <H3>底色、邊框與內容主題</H3>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead><tr><Th>Variant</Th><Th>Subtle</Th><Th>Solid</Th></tr></thead>
             <tbody>
-              <tr><Td mono>neutral</Td><Td mono>bg-muted + border-border;無 status icon(VARIANT_ICON.neutral = null)</Td><Td>bg-surface-raised + data-theme inverse(跟頁面反)</Td></tr>
+              <tr><Td mono>neutral</Td><Td mono>bg-muted + border-border（預設無圖示）</Td><Td>bg-surface-raised + data-theme（與頁面相反）</Td></tr>
               <tr><Td mono>info</Td><Td mono>bg-info-subtle + border-[var(--info-text)] + text-info-text</Td><Td mono>bg-info + data-theme="dark"(藍底白字)</Td></tr>
               <tr><Td mono>success</Td><Td mono>bg-success-subtle + border-[var(--success-text)] + text-success-text</Td><Td mono>bg-success + data-theme="dark"(綠底白字)</Td></tr>
               <tr><Td mono>warning</Td><Td mono>bg-warning-subtle + border-[var(--warning-text)] + text-warning-text</Td><Td mono>bg-warning + data-theme="light"(黃底深字)</Td></tr>
@@ -157,42 +157,18 @@ export const ColorMatrix: Story = {
 export const PlacementMatrix: Story = {
   name: '出現位置（內嵌 vs 固定）',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       <div>
-        <H3>Inline(預設) — 嵌入頁面內容</H3>
-        <Desc><code>rounded-md</code>(4px)圓角 + 邊框,像一張 card 嵌在內容區塊裡。Settings 頁的方案提示、表單內的注意事項。</Desc>
-        <Alert
-          variant="warning"
-          title="即將到期"
-          description="您的方案將在 3 天後到期"
-        />
+        <H3>內嵌（inline，預設）</H3>
+        <Desc>圓角 <code>rounded-md</code>（4px），淺底有 1px 邊框。左右內距 <code>--notice-px</code> 固定為 16px。</Desc>
+        <Alert variant="warning" title="方案將在 3 天後到期" />
       </div>
-
       <div>
-        <H3>Fixed — 頂部全域警告</H3>
-        <Desc>無圓角無邊框,頁面寬度橫條。系統維護、服務降級、全站重要公告。</Desc>
-        <Alert
-          variant="info"
-          placement="fixed"
-          title="系統維護中"
-          description="2026-04-20 02:00-04:00 進行系統升級,部分功能暫停"
-        />
+        <H3>頁首橫幅（fixed）</H3>
+        <Desc>無圓角、無邊框，左右內距改用 <code>--layout-space-loose</code>。切換密度即可比較。橫幅跟著頁面捲動。</Desc>
+        <Alert variant="info" placement="fixed" title="系統維護中，部分功能暫停至凌晨 4 點" />
       </div>
-
-      <div>
-        <H3>Placement 對照</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead><tr><Th>Placement</Th><Th>圓角</Th><Th>Border</Th><Th>用途</Th></tr></thead>
-            <tbody>
-              <tr><Td mono>inline ★default</Td><Td mono>rounded-md(4px)</Td><Td>有</Td><Td>頁面內嵌</Td></tr>
-              <tr><Td mono>fixed</Td><Td>無(rounded-none)</Td><Td>無</Td><Td>header 底下全域警告</Td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p className="text-footnote text-fg-muted mt-3">Alert 是 inline 容器(不是浮層),用 <code>rounded-md</code>(4px)。Toast 是浮層用 <code>rounded-lg</code>(8px)。</p>
-      </div>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -211,10 +187,10 @@ export const StateBehavior: Story = {
           <table className="text-caption border-collapse">
             <thead><tr><Th>State</Th><Th>視覺</Th><Th>Token</Th></tr></thead>
             <tbody>
-              <tr><Td>default</Td><Td>Button xs iconOnly(24×24),X icon 16,fg-muted</Td><Td mono>text-fg-muted(<code>dismiss</code> override)</Td></tr>
-              <tr><Td>hover</Td><Td>Button bg 套 neutral-hover,icon 往前一階到 fg-secondary</Td><Td mono>bg-neutral-hover / text-fg-secondary</Td></tr>
-              <tr><Td>focus</Td><Td>2px 外描邊(鍵盤導航;全域 <code>:focus-visible</code> 規則,Button 不寫任何 class)</Td><Td mono>outline: 2px solid var(--ring) / outline-offset: 2px(全域規則,無 class)</Td></tr>
-              <tr><Td>solid appearance</Td><Td>icon 隨 variant 的 data-theme:info / success / error(dark theme)白字,warning(light theme)深字</Td><Td mono>text-fg-muted → hover text-fg-secondary(隨 data-theme 翻轉)</Td></tr>
+              <tr><Td>default</Td><Td>關閉按鈕 24 × 24px，圖示 16px</Td><Td mono>text-fg-muted</Td></tr>
+              <tr><Td>hover</Td><Td>顯示底色並加深圖示</Td><Td mono>bg-neutral-hover / text-fg-secondary</Td></tr>
+              <tr><Td>focus</Td><Td>鍵盤聚焦時顯示外框</Td><Td mono>outline: 2px solid var(--ring) / outline-offset: 2px</Td></tr>
+              <tr><Td>solid</Td><Td>圖示顏色依通知的內容主題切換</Td><Td mono>text-fg-muted → text-fg-secondary</Td></tr>
             </tbody>
           </table>
         </div>

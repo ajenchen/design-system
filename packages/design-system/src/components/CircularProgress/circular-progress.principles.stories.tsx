@@ -3,10 +3,8 @@
 // mandate. IndeterminateVsDeterminateRule / ConsumptionScenarioRule / SizeMatchContextRule
 // kept as separate principles.
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Mail, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { CircularProgress } from './circular-progress'
-import { Button } from '@/design-system/components/Button/button'
-import { Input } from '@/design-system/components/Input/input'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -52,7 +50,7 @@ export const UsageGuidance: Story = {
         <TutorialRule title="完成後換成結果" note="滿圈和接近完成的圓弧很難區分。工作結束後，直接顯示內容或完成標記。">
           {/* 兩組「範例在上、說明在下」並排:靠下對齊,兩則說明才在同一條線(範例高度不同:圓環 24px、Check + 文字一行;
               2026-10-20 前 items-center → 兩則說明差 1.5px,同 HoverCard 原則「判斷法」那一列,獨立驗證 OV-13 同族) */}
-          <div className="flex items-end gap-[var(--layout-space-loose)]">
+          <div data-example-completion className="flex items-end gap-[var(--layout-space-loose)]">
             <ExampleGroup align="center">
               <CircularProgress value={100} size={24} aria-label="進度 100%（穩態誤用）" />
               <ExampleCaption warn>穩態停留 100%，難辨是否結束</ExampleCaption>
@@ -80,9 +78,8 @@ export const IndeterminateVsDeterminateRule: Story = {
   name: '能算出完成比例嗎',
   render: () => (
     <TutorialPage>
-      <TutorialRule title="有總量才顯示百分比" note="等待銀行回覆時無法預估進度。檔案下載有總大小與已下載量，才算得出比例。">
-        <CircularProgress label="等待銀行驗證" />
-        <CircularProgress value={65} affix="value" label="下載對帳單" />
+      <TutorialRule title="有總量才顯示百分比" note="等待銀行回覆時無法預估進度。下載檔案時，知道總大小和已下載量，才能算出比例。">
+        <StoryLink kind="Design System/Components/CircularProgress/展示" name="預設">比較等待連線與下載報表</StoryLink>
       </TutorialRule>
     </TutorialPage>
   ),
@@ -92,19 +89,10 @@ export const ConsumptionScenarioRule: Story = {
   name: '等候時還能做什麼',
   render: () => (
     <TutorialPage>
-      <TutorialRule title="送出後避免重複操作" note="送出訂單後，讓按鈕顯示處理狀態，避免使用者重複送出。">
-        <Button variant="primary" loading>送出訂單</Button>
-      </TutorialRule>
-      <TutorialRule title="等待驗證時仍可修改" note="電子郵件驗證期間，讓使用者直接修正地址。">
-        <Input
-          startIcon={Mail}
-          loading
-          defaultValue="lin.yating@acme.com"
-          placeholder="name@company.com"
-          aria-label="Email"
-          width={288}
-        />
-      </TutorialRule>
+      <TutorialList>
+        <li>重複送出會多下一筆訂單。讓<StoryLink kind="Design System/Components/CircularProgress/設計規格" name="按鈕載入狀態">送出按鈕</StoryLink>暫時無法再次點擊。</li>
+        <li>搜尋時可以繼續輸入。讓<StoryLink kind="Design System/Components/CircularProgress/展示" name="欄位內載入">搜尋欄</StoryLink>保持可編輯，方便修正關鍵字。</li>
+      </TutorialList>
     </TutorialPage>
   ),
 }
