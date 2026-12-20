@@ -30,6 +30,9 @@ import {
 } from '../../lib/npm-registry-mirror.mjs'
 import {
   GOVERNANCE_DEPENDENCY_NPM_STEPS,
+  NPM_ATTESTATION_NON_JSON_RULE,
+  attestationResponseDiagnosis,
+  attestationUrlFromNpmError,
   checkNpmAttestationBundles,
   createIsolatedGovernanceNpmEnvironment,
   npmPackagePurl,
@@ -39,6 +42,7 @@ import {
   registryLockedPackages,
   runPolicyRegistrySignatureAudit,
   runPolicyVulnerabilityAudit,
+  runSignatureAuditWithDiagnosis,
   verifyLockRegistryAttestations,
   verifyLockRegistrySignatures,
   verifyRegistrySignature,
@@ -438,6 +442,67 @@ test('attestation verification: mirror first, official when the mirror does not 
   await assert.rejects(verifyLockRegistryAttestations({ ...common, request: request({ mirror: false, official: false }) }), /attestations unavailable from the mirror and from https:\/\/registry\.npmjs\.org\/ \(mirror .*; official .*\)/s)
   // 紅:Sigstore 信任根取不到 → fail closed,不當成驗過
   await assert.rejects(verifyLockRegistryAttestations({ ...common, childEnvironment: { ...process.env, STUB_TUF_DOWN: '1' }, request: request() }), /Sigstore trusted root is unavailable.*never skipped/s)
+  // 紅(BL-485):兩邊都回 CDN 快取的「OK」→ 訊息具名並列出狀態碼、內容型別與 cf 欄位,不只是 JSON.parse 的原文
+  const cachedOk = async (url) => { urls.push(url); return { status: 200, headers: { 'content-type': 'text/plain', 'cf-ray': 'a6cd2f774fba8285-TPE', 'cf-cache-status': 'HIT', age: '2280069' }, body: Buffer.from('OK\r\n') } }
+  await assert.rejects(verifyLockRegistryAttestations({ ...common, request: cachedOk }), (error) => {
+    assert.match(error.message, /GOV-NPM-REGISTRY-002:npm attestation verification failed/)
+    assert.match(error.message, /mirror .*GOV-NPM-REGISTRY-003: instrument failure, not a broken package.*HTTP 200, content-type text\/plain, 4 bytes starting "OK\\r\\n", cf-ray a6cd2f774fba8285-TPE \(node TPE\), cf-cache-status HIT, age 2280069/s)
+    return true
+  })
+})
+
+// BL-485:npm audit signatures 讀 attestations 端點讀不成 JSON(2026-12-13 台北節點把 esbuild@0.28.2 快取成「OK」)→ DS 讀回那個網址、具名說明;照舊不跳過。
+// 夾具的標頭與內容 = 2026-12-20 經 sandbox 代理實讀 https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2 的回應(對照組 0.28.1 回 14KB JSON)。
+const NPM_ATTESTATION_FETCH_ERROR = 'npm error code FETCH_ERROR\nnpm error errno FETCH_ERROR\nnpm error invalid json response body at https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2 reason: Unexpected token \'O\', "OK\r\n" is not valid JSON\n'
+const CACHED_OK_RESPONSE = { status: 200, headers: { 'content-type': 'text/plain', 'cf-ray': 'a6cd2f774fba8285-TPE', 'cf-cache-status': 'HIT', age: '2280069' }, body: Buffer.from('OK\r\n') }
+
+test('BL-485: an attestations URL npm could not parse is named from npm\'s own output; other npm errors are not', () => {
+  assert.equal(attestationUrlFromNpmError(NPM_ATTESTATION_FETCH_ERROR), 'https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2')
+  assert.equal(attestationUrlFromNpmError(`npm error invalid json response body at ${MIRROR}-/npm/v1/attestations/@s%2fb@2.0.0 reason: x`), `${MIRROR}-/npm/v1/attestations/@s%2fb@2.0.0`)
+  assert.equal(attestationUrlFromNpmError('npm error invalid json response body at https://registry.npmjs.org/esbuild reason: x'), null, 'a packument, not the attestations endpoint')
+  assert.equal(attestationUrlFromNpmError('npm error code EINTEGRITY'), null)
+  assert.equal(attestationUrlFromNpmError(undefined), null)
+})
+
+test('BL-485: a cached non-JSON attestations response is a named instrument failure listing status, type, size, cf-ray node, cache status and age; JSON is not', () => {
+  const url = 'https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2'
+  const message = attestationResponseDiagnosis({ url, ...CACHED_OK_RESPONSE })
+  assert.match(message, new RegExp(`^${NPM_ATTESTATION_NON_JSON_RULE}: instrument failure, not a broken package`))
+  for (const part of ['HTTP 200', 'content-type text/plain', '4 bytes starting "OK\\r\\n"', 'cf-ray a6cd2f774fba8285-TPE (node TPE)', 'cf-cache-status HIT', 'age 2280069', 'never skipped', 'another network', 'npm purges']) {
+    assert.ok(message.includes(part), `missing ${part}: ${message}`)
+  }
+  // 沒有 cf 標頭(公司鏡像)→ 照實寫 (none),不編節點
+  assert.match(attestationResponseDiagnosis({ url, status: 502, headers: {}, body: Buffer.from('<html>bad gateway</html>') }), /HTTP 502, content-type \(none\), 24 bytes starting "<html>bad gateway<\/html>", cf-ray \(none\), cf-cache-status \(none\), age \(none\)\./)
+  // 對照組:讀得成 JSON 的回應(同一節點的 esbuild@0.28.1)→ null
+  assert.equal(attestationResponseDiagnosis({ url, status: 200, headers: { 'content-type': 'application/json' }, body: Buffer.from('{"attestations":[]}') }), null)
+})
+
+test('BL-485: a failed npm audit signatures is re-read and named only when npm pointed at an unparsable attestations URL; success and other failures are untouched', async () => {
+  const original = new Error('GOV-DEPENDENCY-BOOTSTRAP-001:node npm-cli.js audit signatures failed with exit 1')
+  const failing = (stderr) => (onResult) => { onResult({ status: 1, stderr }); throw original }
+  const reads = []
+  const request = (response) => async (url, options) => { reads.push({ url, options }); if (response instanceof Error) throw response; return response }
+  // 紅:快取的「OK」→ 具名、附原錯誤,讀回的是 npm 指名的那個網址、沒帶憑證
+  await assert.rejects(runSignatureAuditWithDiagnosis(failing(NPM_ATTESTATION_FETCH_ERROR), { request: request(CACHED_OK_RESPONSE) }), (error) => {
+    assert.match(error.message, /^GOV-NPM-REGISTRY-003: instrument failure.*node TPE.*\n {2}\(GOV-DEPENDENCY-BOOTSTRAP-001:.*audit signatures failed with exit 1\)$/s)
+    return true
+  })
+  assert.deepEqual(reads.splice(0).map(({ url, options }) => [url, options.authorization, options.accept]), [['https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2', null, 'application/json']])
+  // 重讀回 JSON(快取已清)→ 照 npm 原文丟
+  await assert.rejects(runSignatureAuditWithDiagnosis(failing(NPM_ATTESTATION_FETCH_ERROR), { request: request({ status: 200, headers: {}, body: Buffer.from('{"attestations":[]}') }) }), (error) => error === original)
+  // 重讀本身失敗 → 具名但照實說重讀也失敗,不猜原因
+  await assert.rejects(runSignatureAuditWithDiagnosis(failing(NPM_ATTESTATION_FETCH_ERROR), { request: request(new Error('getaddrinfo ENOTFOUND registry.npmjs.org')) }), /GOV-NPM-REGISTRY-003: npm could not read .*esbuild@0\.28\.2 as JSON, and re-reading it .* also failed \(getaddrinfo ENOTFOUND registry\.npmjs\.org\); verification is not skipped/s)
+  reads.splice(0)
+  // 別種失敗(簽章不符)→ 不讀網路、原錯誤照丟
+  await assert.rejects(runSignatureAuditWithDiagnosis(failing('npm error 1 package has an invalid registry signature'), { request: request(CACHED_OK_RESPONSE) }), (error) => error === original)
+  assert.equal(reads.length, 0)
+  // 鏡像底下的網址才送憑證
+  const mirrorError = `npm error invalid json response body at ${MIRROR}-/npm/v1/attestations/b@2.0.0 reason: x`
+  await assert.rejects(runSignatureAuditWithDiagnosis(failing(mirrorError), { request: request(CACHED_OK_RESPONSE), registryPolicy: mirrorPolicy(), authorization: 'Bearer t' }), /GOV-NPM-REGISTRY-003/)
+  assert.equal(reads.splice(0)[0].options.authorization, 'Bearer t')
+  // 綠:成功照回結果
+  assert.deepEqual(await runSignatureAuditWithDiagnosis((onResult) => { onResult({ status: 0 }); return { status: 0 } }, { request: request(CACHED_OK_RESPONSE) }), { status: 0 })
+  assert.equal(reads.length, 0)
 })
 
 test('lock verification never drops attestations: attested packages go to the verifier, and without one it fails closed', async () => {

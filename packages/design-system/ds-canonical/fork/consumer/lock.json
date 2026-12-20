@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "a40bd78e9e86dc04ef24d8a837700eb3f7480dc38bccc898390ac36b6e78338c",
+    "forkCorpusLockSha256": "b20ef3e29c911ddd3f18438bd5d8ca7c0514ac2736b9835d4e63e2e12ce11806",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -118,7 +118,7 @@
       "scripts/lib/consumer-output-roots.mjs": "ea76bcb30d0d569d7e45e8da1a2811cfdc95518724ecc8d629a8f619b52d2696",
       "scripts/lib/exact-workspace-dependencies.mjs": "40161bac07da3ce65b59f6d1e5439c1c43f398b4305c1ad5a0e1309d287c812f",
       "scripts/lib/fake-npm-mirror.mjs": "063c9a0358dfdcd4f8f2af58222ad616f7c349cdb8aa92582548aed910fd9cdb",
-      "scripts/lib/governance-dependency-bootstrap.mjs": "967fa3827c5be17f61a565c8bee85067027dd9fca3d6e9a8e264f22d7c55b220",
+      "scripts/lib/governance-dependency-bootstrap.mjs": "4e372823790a703d202a5f775ad5c91eb2f535b3a35aeea838fb34804755fc80",
       "scripts/lib/launch-browser.mjs": "616bb79fc4b84c3d25ecebcbfdcafe82e39f2dea418f399e34f4fb3c6aab9307",
       "scripts/lib/npm-registry-mirror.mjs": "8b10757e5fe35d360ea5b4f3d022ebdd19400bf854cacb63a56c7eede4da2e09",
       "scripts/lib/playwright-runtime.mjs": "10d771452697e7fb1a6e6b883b6a4b161a6f067df118fff6eb85eec9fe257395",
@@ -150,7 +150,7 @@
       "scripts/sync-exact-workspace-dependencies.mjs": "29ce6aaab16fd7a939eff6e556e8548291fad28df88d578627153c9508bf6e31",
       "scripts/verify-consumer-css-entry.mjs": "6c5b009bda6fa4da85e96d67fbab63fce5351e27e728ba776d782ce557039bc6",
       "scripts/verify-registry-install.mjs": "44166d6dbc23318dde110048bc2a9567440c0ef6928eb1cf4d456c8998996627",
-      "scripts/verify-upgrade-evidence.mjs": "6ccff2e6c3731f9fdc93a2103293bfc8015d18f7bf74fbbe1901a118cea2ddf4",
+      "scripts/verify-upgrade-evidence.mjs": "0d63dbd58a37fc74b218e4beea71d73268d0d3475002b12f65acc0c2ca975519",
       "scripts/verify-upgrade-provenance.mjs": "2a13100733227233d30ba4e8cc80d8665216819978d118c16c254ae1eafc6f6b",
       "scripts/workflow-static-validation.mjs": "8e12bf2d73fc5e1200ddc6cc8437b27433fcd71f7d85d79b56756dcaac667305"
     }

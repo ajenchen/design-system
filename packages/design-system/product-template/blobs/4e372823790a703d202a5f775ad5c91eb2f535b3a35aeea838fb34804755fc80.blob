@@ -1736,6 +1736,90 @@ export async function verifyLockRegistrySignatures({
 // 前面幾條是純資料比對,在本行程做;sigstore 那一步在子行程用已驗證的 npm runtime 內附的 sigstore 跑,環境用隔離的那一份。
 const NPM_ATTESTATIONS_PATH_PREFIX = '/-/npm/v1/attestations/'
 
+// ── 簽章證明端點回了快取的非 JSON(BL-485,0.1.0-beta.168)──
+// 2026-12-13 消費端回報:台灣網路跑全新專案的 setup:all,npm audit signatures 停在
+// 「invalid json response body at https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2 reason: Unexpected token 'O', "OK" is not valid JSON」。
+// 163 session 同一台機器重讀:HTTP 200 text/plain 4 bytes「OK」、cf-ray …-TPE、cf-cache-status HIT、一年期快取 —— 壞的是 npm 那家 CDN
+// 在這個網路節點的快取,不是套件(同一版在別的節點回 14KB JSON)。要保證的仍是「每個帶來源證明的套件都驗過」,所以不跳過(fail closed);
+// DS 能做的是說清楚壞在哪一層、能做什麼:npm 的失敗訊息指到某個 attestations 網址讀不成 JSON 時,DS 自己再讀一次那個網址,
+// 把狀態碼、內容型別、大小與開頭、cf-ray(節點)、cf-cache-status、age 印出來,歸成具名的儀器失效 NPM_ATTESTATION_NON_JSON_RULE。
+// 鏡像沒轉送公鑰、DS 自己讀來源證明的那條路(verifyLockRegistryAttestations)同一支判定(attestationResponseDiagnosis)。
+// 不鎖 esbuild:為了單一 CDN 節點的快取去改所有消費端的依賴不通用,下一個被快取壞的版本照樣卡。
+export const NPM_ATTESTATION_NON_JSON_RULE = 'GOV-NPM-REGISTRY-003'
+const NPM_INVALID_JSON_ATTESTATION = /invalid json response body at (\S+?\/-\/npm\/v1\/attestations\/\S+?)(?=\s|$)/
+
+/** npm 的錯誤輸出裡「讀不成 JSON」的 attestations 網址;沒有 → null。 */
+export function attestationUrlFromNpmError(text) {
+  return NPM_INVALID_JSON_ATTESTATION.exec(String(text ?? ''))?.[1] ?? null
+}
+
+/**
+ * 純函式:attestations 端點的一份回應 → 讀得成 JSON 就 null;讀不成 → 具名的儀器失效訊息(狀態碼、內容型別、大小與開頭、
+ * cf-ray 與節點、cf-cache-status、age,以及可做的事)。headers 是 Node 的小寫鍵。
+ */
+export function attestationResponseDiagnosis({ url, status, headers = {}, body }) {
+  const bytes = Buffer.isBuffer(body) ? body : Buffer.from(String(body ?? ''), 'utf8')
+  try { JSON.parse(bytes.toString('utf8')); return null } catch { /* 下面說明 */ }
+  const header = (name) => {
+    const value = headers?.[name]
+    return Array.isArray(value) ? value.join(', ') : value === undefined || value === null || value === '' ? '(none)' : String(value)
+  }
+  const ray = header('cf-ray')
+  const pop = /-([A-Z]{3})$/.exec(ray)?.[1] ?? null
+  const preview = JSON.stringify(bytes.subarray(0, 40).toString('utf8'))
+  return `${NPM_ATTESTATION_NON_JSON_RULE}: instrument failure, not a broken package — the provenance endpoint ${url} answered`
+    + ` this network's CDN node with a response that is not JSON: HTTP ${status}, content-type ${header('content-type')},`
+    + ` ${bytes.length} bytes starting ${preview}, cf-ray ${ray}${pop ? ` (node ${pop})` : ''}, cf-cache-status ${header('cf-cache-status')},`
+    + ` age ${header('age')}. Signature and provenance verification are never skipped. What you can do: run setup again from another`
+    + ' network (it reaches another CDN node), or wait until npm purges this cached response.'
+}
+
+/**
+ * npm audit signatures 失敗之後:輸出指到某個 attestations 網址讀不成 JSON → 再讀一次那個網址並判定(attestationResponseDiagnosis)。
+ * 回具名訊息;輸出不是這一種、或這次重讀回的是 JSON → null(照 npm 原文);重讀本身失敗 → 說明重讀失敗的訊息(不猜原因)。
+ * authorization 只在網址落在設定的鏡像底下時送(同 verifiedRegistryRequest 的規則:憑證只送往鏡像本身)。
+ */
+export async function diagnoseNpmAttestationFailure(npmOutput, {
+  request = verifiedRegistryRequest,
+  environment = process.env,
+  registryPolicy = null,
+  authorization = null,
+} = {}) {
+  const url = attestationUrlFromNpmError(npmOutput)
+  if (!url) return null
+  const underMirror = Boolean(registryPolicy?.mirror && url.startsWith(registryPolicy.registry))
+  let response
+  try {
+    response = await request(url, {
+      label: 'attestations endpoint re-read',
+      accept: 'application/json',
+      allowStatuses: Array.from({ length: 500 }, (_, index) => index + 100),
+      authorization: underMirror ? authorization : null,
+      environment,
+      registryPolicy: underMirror ? registryPolicy : null,
+    })
+  } catch (error) {
+    return `${NPM_ATTESTATION_NON_JSON_RULE}: npm could not read ${url} as JSON, and re-reading it to see which layer failed also failed`
+      + ` (${String(error?.message || error).replace(/^GOV-NPM-RUNTIME-001:/, '').slice(0, 200)}); verification is not skipped`
+  }
+  return attestationResponseDiagnosis({ url, status: response.status, headers: response.headers, body: response.body })
+}
+
+/**
+ * 跑一次 npm audit signatures(run(onResult) = 呼叫端那一支 runClosedBootstrapStep,要帶 captureStderr 與 onResult);
+ * 失敗時照 diagnoseNpmAttestationFailure 換成具名訊息,其餘照原錯誤丟。
+ */
+export async function runSignatureAuditWithDiagnosis(run, options = {}) {
+  let last = null
+  try {
+    return run((result) => { last = result })
+  } catch (error) {
+    const diagnosis = await diagnoseNpmAttestationFailure(`${last?.stderr ?? ''}\n${last?.stdout ?? ''}`, options)
+    if (!diagnosis) throw error
+    throw new Error(`${diagnosis}\n  (${String(error?.message || error)})`)
+  }
+}
+
 export function npmPackagePurl(name, version) {
   // npm-package-arg toPurl:scope 開頭的 @ 編成 %40
   return `pkg:npm/${String(name).replace(/^@/, '%40')}@${version}`
@@ -1846,10 +1930,14 @@ export async function verifyLockRegistryAttestations({
       if (source === 'official' && policy.registry === GOVERNANCE_DEPENDENCY_REGISTRY) break
       try {
         const response = await request(url, { label: `${item.name}@${item.version} attestations (${source})`, accept: 'application/json', authorization: auth, environment, registryPolicy: source === 'mirror' ? policy : null })
+        // 讀不成 JSON → 具名的儀器失效(BL-485:CDN 節點快取了非 JSON),換下一個來源;都不通時訊息照實列出
+        const diagnosis = attestationResponseDiagnosis({ url, status: response.status, headers: response.headers, body: response.body })
+        if (diagnosis) throw new Error(diagnosis)
         body = JSON.parse(response.body.toString('utf8'))
         break
       } catch (error) {
-        tried.push(`${source} ${url}: ${String(error?.message || error).replace(/^GOV-NPM-RUNTIME-001:/, '').slice(0, 160)}`)
+        const message = String(error?.message || error).replace(/^GOV-NPM-RUNTIME-001:/, '')
+        tried.push(`${source} ${url}: ${message.startsWith(NPM_ATTESTATION_NON_JSON_RULE) ? message : message.slice(0, 160)}`)
       }
     }
     if (!body) {
@@ -1921,13 +2009,17 @@ export async function runPolicyRegistrySignatureAudit({
   allowClosedNetworkSkips = false,
 }) {
   const step = { root, environment, runner, errorPrefix, ...(timeoutMs === undefined ? {} : { timeoutMs }) }
+  // 預設那一支失敗時照 runSignatureAuditWithDiagnosis 換成具名訊息(BL-485);呼叫端自己給的照它的
   const runNpm = runSignatureAudit
-    ?? ((registry) => runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(cli, governanceDependencyNpmSteps(registry)[1]), step))
+    ?? ((registry) => runSignatureAuditWithDiagnosis(
+      (onResult) => runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(cli, governanceDependencyNpmSteps(registry)[1]), { ...step, captureStderr: true, onResult }),
+      { environment: baseEnvironment, registryPolicy, authorization: registryCredential?.header ?? null },
+    ))
   // 直連官方也能宣告封閉網路(BL-516):政策是 mirror:false + closedNetwork:true,要先於「沒有鏡像 → npm audit signatures」那條分出來 ——
   // npm audit signatures 一律先取 Sigstore 信任根,只開 npm 的環境必失敗。
   const closedNetwork = Boolean(allowClosedNetworkSkips && registryPolicy.closedNetwork)
   if (!registryPolicy.mirror && !closedNetwork) {
-    return { source: 'official', mode: 'npm-audit-signatures', result: runNpm(registryPolicy.registry) }
+    return { source: 'official', mode: 'npm-audit-signatures', result: await runNpm(registryPolicy.registry) }
   }
   const authorization = registryCredential?.header ?? null
   const mirrorKeys = await readKeys(registryPolicy.registry, {
@@ -1971,7 +2063,7 @@ export async function runPolicyRegistrySignatureAudit({
     })
   }
   if (mirrorKeys.ok) {
-    return { source: 'mirror', mode: 'npm-audit-signatures', result: runNpm(registryPolicy.registry) }
+    return { source: 'mirror', mode: 'npm-audit-signatures', result: await runNpm(registryPolicy.registry) }
   }
   report(`ℹ️  GOV-NPM-REGISTRY-002:鏡像沒有轉送 ${NPM_REGISTRY_KEYS_PATH}(${redactNpmRegistryCredential(mirrorKeys.reason, registryCredential)});改直連官方只讀公鑰`)
   const officialKeys = await readKeys(GOVERNANCE_DEPENDENCY_REGISTRY, { environment: baseEnvironment })
@@ -2152,6 +2244,12 @@ export async function runVerifiedGovernanceDependencyBootstrap({
         // npm ci:暫時性網路錯誤重試(BL-121;判法見 isTransientInstallFailure)
         runClosedInstallStepWithTransientRetry(process.execPath, verifiedNpmNodeArgv(npmRuntime.cli, args), { root, environment: isolated.env, runner, errorPrefix })
         installedOverlayReceipt = npmRuntime.applyInstalledSecurityOverlay(root)
+      } else if (index === 1) {
+        // 官方 registry 的 npm audit signatures:失敗時讀回 attestations 端點、換成具名訊息(BL-485);照舊不跳過
+        await runSignatureAuditWithDiagnosis(
+          (onResult) => runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(npmRuntime.cli, args), { root, environment: isolated.env, runner, errorPrefix, captureStderr: true, onResult }),
+          { environment: baseEnvironment },
+        )
       } else {
         runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(npmRuntime.cli, args), { root, environment: isolated.env, runner, errorPrefix })
       }
