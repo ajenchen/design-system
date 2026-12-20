@@ -932,11 +932,15 @@ export function loadAuditStates(appDir) {
     if ('returnFocus' in state && (state.returnFocus !== true || !['dialog', 'alertdialog'].includes(state.role))) {
       throw new Error(`${path} ${state.id} 僅 dialog / alertdialog 能宣告 returnFocus: true`)
     }
+    if ('menuDialog' in state && (state.menuDialog !== true || state.role !== 'dialog'
+      || state.via?.length !== 1 || state.via[0]?.role !== 'menu')) {
+      throw new Error(`${path} ${state.id} 的 menuDialog 僅支援明列一個 menu 再開 dialog`)
+    }
     // 前置操作只能開原有的四種唯讀狀態。工具列只驗指定按鈕的鍵盤行為，不點擊。
     for (const step of [...(state.via ?? []), state]) {
       const toolbar = step === state && state.role === 'toolbar'
       const allowed = ['trigger', 'role', 'name']
-      if (step === state) allowed.push('id', 'via', toolbar ? 'next' : 'returnFocus')
+      if (step === state) allowed.push('id', 'via', 'menuDialog', toolbar ? 'next' : 'returnFocus')
       if (!isRecord(step) || Object.keys(step).some((key) => !allowed.includes(key))
         || (!toolbar && !['dialog', 'alertdialog', 'menu', 'tabpanel'].includes(step.role))) throw new Error(`${path} ${state.id} 操作欄位或 role 不合法`)
       for (const key of toolbar ? ['trigger', 'name', 'next'] : ['trigger', 'name']) {
@@ -949,8 +953,31 @@ export function loadAuditStates(appDir) {
   return states
 }
 
-function auditOpener(page, scope, { trigger, role }) {
+// 選單關閉時項目會卸載。只有產品明列的雙步驟路徑才用原選單按鈕驗證還焦。
+function firstAuditStep(state) {
+  const first = state.via?.[0] ?? state
+  if (!state.menuDialog) return first
+  return { ...first, menuFor: state.id, returnFocus: state.returnFocus }
+}
+
+function auditOpener(page, scope, { trigger, role, menuDialog, menuFor, id }) {
   const named = (type) => scope.getByRole(type, trigger ? { name: trigger, exact: true } : { disabled: false })
+  if (menuDialog || menuFor) {
+    const key = menuDialog ? id : menuFor
+    if (typeof key !== 'string' || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(key)) throw new Error('無效的選單路徑識別碼')
+    // 兩個控制項都須明列同一個狀態。只接受非提交按鈕和前一步選單內的純項目，不從位置或文案猜。
+    if (!trigger || (menuDialog && (scope === page || role !== 'dialog')) || (menuFor && role !== 'menu')) {
+      throw new Error('選單路徑需經過具名選單才能開啟對話框')
+    }
+    const blocked = 'a, form, label, summary, [contenteditable], [inert], [aria-disabled="true" i], [disabled], [data-disabled]'
+    const controls = 'button, input, select, textarea, [role="link"], [role="button"], [role="menuitem"]'
+    const unsafe = `${blocked}, ${controls}`
+    const marked = `[data-audit-opens="${key}"]:not(:is(${blocked})):not(:is(${unsafe}) *):not(:has(${unsafe}))`
+    if (menuFor) {
+      return named('button').and(page.locator(`button[type="button"]${marked}:not([form]):is([aria-haspopup="menu"], [aria-haspopup="true"])`))
+    }
+    return named('menuitem').and(page.locator(`div[role="menuitem"]${marked}:not([aria-haspopup]:not([aria-haspopup="dialog"]))`))
+  }
   const tab = role === 'tabpanel'
   const popup = role === 'menu' ? '[aria-haspopup="menu"], [aria-haspopup="true"]' : '[aria-haspopup="dialog"]'
   // 必須是真正宣告能開此類浮層的按鈕 / 搜尋欄，或分頁。排除超連結及提交 / 重設表單。
@@ -962,7 +989,7 @@ function auditOpener(page, scope, { trigger, role }) {
 async function unlistedPopups(page, states) {
   const eligible = (step) => auditOpener(page, page, step)
   const all = eligible({ role: 'menu' }).or(eligible({ role: 'dialog' })).filter({ visible: true })
-  const first = states.map((state) => state.via?.[0] ?? state).filter(({ role }) => ['menu', 'dialog', 'alertdialog'].includes(role))
+  const first = states.map(firstAuditStep).filter(({ role }) => ['menu', 'dialog', 'alertdialog'].includes(role))
   const covered = first.map(eligible).reduce((union, next) => union ? union.or(next) : next, null)
   return await all.count() - (covered ? await all.and(covered).count() : 0)
 }
@@ -977,9 +1004,10 @@ async function openAuditState(page, state, timeout, scope = page) {
   // 浮層可能透過 portal 開在別處；下一個觸發點仍須在前一步剛打開的範圍裡。
   const target = page.getByRole(role, { name, exact: true })
   if (await target.count()) throw new Error('操作前目標已出現，無法證明切換成功')
+  if (state.menuDialog && await scope.getByRole('menu').count()) throw new Error('選單內另有選單，無法確定操作範圍')
   const eligible = auditOpener(page, scope, state)
   if (await eligible.count() !== 1) throw new Error('需有唯一、可安全開啟的控制項')
-  const original = state.returnFocus ? await eligible.elementHandle({ timeout }) : null
+  const original = state.returnFocus && !state.menuDialog ? await eligible.elementHandle({ timeout }) : null
   await eligible.click({ timeout })
   await target.waitFor({ state: 'visible', timeout })
   return { target, original }
@@ -1009,7 +1037,7 @@ async function checkDialogFocus(page, state, { target, original, entered }, time
     const active = await page.evaluate(() => document.activeElement?.tagName ?? '無')
     return [{
       id: `dialog-focus-${phase}`, description,
-      nodes: [{ html: `<${active}>`, target: [state.trigger], failureSummary: `${description}，目前焦點在 ${active}` }],
+      nodes: [{ html: `<${active}>`, target: [state.menuDialog ? state.via[0].trigger : state.trigger], failureSummary: `${description}，目前焦點在 ${active}` }],
     }]
   }
   const panel = await target.elementHandle({ timeout })
@@ -1238,9 +1266,11 @@ export async function auditUrlWithAxe({
               if (r.status() >= 400) errors.push(`操作需要的資源讀取失敗 (${r.status()})`)
             })
             let scope = sample
-            for (const step of state.via ?? []) {
+            let menuButton
+            for (const step of (state.menuDialog ? [firstAuditStep(state)] : state.via ?? [])) {
               try {
-                const { target } = await openAuditState(sample, step, healthTimeoutMs, scope)
+                const { target, original } = await openAuditState(sample, step, healthTimeoutMs, scope)
+                if (state.menuDialog) menuButton = original
                 const settled = await settleAfterInteraction(sample, { frames: Math.max(1, settleFrames), capMs: healthTimeoutMs })
                 if (errors.length || pending.size || !settled.ok || !await target.isVisible()) throw new Error(errors[0] ?? '前置畫面未穩定或請求尚未完成')
                 scope = target
@@ -1250,6 +1280,7 @@ export async function auditUrlWithAxe({
               }
             }
             opened = await openAuditState(sample, state, healthTimeoutMs, scope)
+            if (state.menuDialog) opened.original = menuButton
             await waitForContent(sample, state.id)
           },
         })

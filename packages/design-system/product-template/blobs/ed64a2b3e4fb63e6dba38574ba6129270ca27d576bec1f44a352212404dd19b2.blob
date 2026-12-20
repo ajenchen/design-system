@@ -124,6 +124,22 @@ opened content itself can be in a portal. The audit waits for each target and me
 final state. To check an intermediate screen with axe and geometry, list it as its own case.
 Use only local read-only flows. Scripts, selectors, links and form submissions are unsupported.
 
+For a read-only dialog opened by a menu item that disappears, use one explicit menu step.
+
+```json
+[{
+  "id": "inspect", "menuDialog": true,
+  "via": [{ "trigger": "More", "role": "menu", "name": "More" }],
+  "trigger": "Inspect", "role": "dialog", "name": "Inspect", "returnFocus": true
+}]
+```
+
+Add `data-audit-opens="inspect"` to both the menu button (`type="button"`, `aria-haspopup="menu"`)
+and the specific `div[role="menuitem"]` inside that menu. Use the case id as the value. Each step
+must match a single marked control by accessible name. Keep nested controls and forms out of this
+path. With `returnFocus`, Escape must restore focus to the same menu button. Review both handlers
+before opting in. Never mark actions that change data, such as marking messages as read.
+
 For a persistent horizontal `toolbar`, choose two visible, enabled buttons by accessible name.
 `trigger` must be the initial Tab stop and `next` the expected destination of ArrowRight.
 At the last viewport, the audit starts each Tab, Shift+Tab and ArrowRight check at `trigger`.

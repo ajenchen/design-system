@@ -1285,7 +1285,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "53a630e3bc4fabd548c232110b2f82a03fbe268d12d5093471c627c008620aab",
+      "sha256": "ed64a2b3e4fb63e6dba38574ba6129270ca27d576bec1f44a352212404dd19b2",
       "mode": "644"
     },
     {
@@ -1445,7 +1445,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "815ead0301a441107f32408887d76ca8f5333b1400b97918163788e17b9c7eee",
+      "sha256": "8932cd4a5cea5fc4f55aaa6d4d07da6935c39afee4d55c2e2cf67a5f995cad9e",
       "mode": "644"
     },
     {
@@ -1515,7 +1515,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "1120230b762cb2fbfb527bbe4650f5bd2757f65f1598da897869ebc68895882d",
+      "sha256": "c760096d787ab8777942cf60746f9a67a3a7d118c340bfe3f0ff46d48cd9c0f5",
       "mode": "755"
     },
     {

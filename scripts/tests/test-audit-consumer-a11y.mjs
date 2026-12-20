@@ -986,6 +986,10 @@ const GEOMETRY_PAGE = (headerHeight) => `<!doctype html>
 `
 
 const SEARCH_STATE = { id: 'search', trigger: 'Search', role: 'dialog', name: 'Search' }
+const MENU_DIALOG_STATE = {
+  id: 'inspect', menuDialog: true, via: [{ trigger: 'More', role: 'menu', name: 'More' }],
+  trigger: 'Inspect', role: 'dialog', name: 'Inspect', returnFocus: true,
+}
 const FORMAT_STATE = {
   id: 'format', role: 'toolbar', name: 'Format', trigger: 'Bold', next: 'Italic',
   via: [{ trigger: 'Tools', role: 'dialog', name: 'Tools' }, { trigger: 'Advanced', role: 'tabpanel', name: 'Advanced' }],
@@ -1205,12 +1209,25 @@ async function runUiGeometryBrowserProbe() {
     assert.match(oneWay.stdout, /從「Italic」按 ← 後焦點應回到「Bold」/)
     // 最後一步也能開到外層的 portal，關窗後焦點回到分頁內的觸發器。
     const details = { ...SEARCH_STATE, id: 'details', name: 'Details', trigger: 'Details', via: FORMAT_STATE.via, returnFocus: true }
-    writeFileSync(stateFile, JSON.stringify([FORMAT_STATE, details]))
-    writeDiv(reveal(true))
+    // 同名按鈕只點明列的那一顆。選單項目卸載後，Escape 要還焦給原按鈕。
+    const menuDialog = `
+      <button type="button" aria-haspopup="menu" onclick="throw new Error('wrong button')">More</button>
+      <button type="button" aria-haspopup="menu" data-audit-opens="inspect" id="more"
+        onclick="document.getElementById('actions').hidden=false">More</button>
+      <div role="menu" aria-label="More" id="actions" hidden>
+        <div role="menuitem" tabindex="-1" onclick="throw new Error('wrong action')">Mark as read</div>
+        <div role="menuitem" tabindex="-1" data-audit-opens="inspect"
+          onclick="const d=document.getElementById('inspect');this.parentElement.remove();d.hidden=false;d.focus()">Inspect</div>
+      </div>
+      <div role="dialog" aria-label="Inspect" tabindex="-1" hidden id="inspect"
+        onkeydown="if(event.key==='Escape'){this.hidden=true;document.getElementById('more').focus()}">Document</div>`
+    writeFileSync(stateFile, JSON.stringify([FORMAT_STATE, details, MENU_DIALOG_STATE]))
+    writeDiv(reveal(true) + menuDialog)
     const working = runFixture(appsDir)
     assert.equal(working.status, 0, working.stdout + working.stderr)
     assert.match(working.stdout, /狀態 format .*前置 2 步.*Tab、Shift\+Tab、ArrowRight、ArrowLeft.*0 條違規/)
     assert.match(working.stdout, /狀態 details .*前置 2 步.*焦點與 Escape.*0 條違規/)
+    assert.match(working.stdout, /狀態 inspect .*前置 1 步.*焦點與 Escape.*0 條違規/)
     // 最後一項是另一條工具列，方向鍵歸它。第一條可以進去，不能要求從裡面按 ← 回到外層。
     writeFileSync(stateFile, JSON.stringify([{ ...FORMAT_STATE, via: undefined }]))
     writeDiv(`<button type="button">Back</button>
@@ -1539,6 +1556,17 @@ async function runUiGeometryDecisionTable() {
       writeFileSync(path, JSON.stringify([{ ...FORMAT_STATE, ...extra }]))
       assert.throws(() => loadAuditStates(appDir), /audit-states.json/)
     }
+    const [menu] = MENU_DIALOG_STATE.via
+    for (const extra of [
+      { menuDialog: false }, { menuDialog: 'true' }, { via: undefined }, { via: [menu, menu] },
+      { via: [{ ...menu, role: 'dialog' }] }, { via: [{ ...menu, menuFor: 'other' }] },
+      { role: 'alertdialog' }, { id: 'x"]' }, { selector: 'div' },
+    ]) {
+      writeFileSync(path, JSON.stringify([{ ...MENU_DIALOG_STATE, ...extra }]))
+      assert.throws(() => loadAuditStates(appDir), /audit-states.json/)
+    }
+    writeFileSync(path, JSON.stringify([MENU_DIALOG_STATE]))
+    assert.deepEqual(loadAuditStates(appDir), [MENU_DIALOG_STATE])
     const states = Array.from({ length: 9 }, (_, index) => ({ ...SEARCH_STATE, id: 'search-' + index }))
     writeFileSync(path, JSON.stringify(states))
     assert.deepEqual(loadAuditStates(appDir), states)
