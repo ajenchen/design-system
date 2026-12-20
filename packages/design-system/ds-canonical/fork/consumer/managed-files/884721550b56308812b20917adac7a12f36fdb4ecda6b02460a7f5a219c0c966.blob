@@ -50,9 +50,7 @@ compared; README "Company npm registry mirror"). From 0.1.0-beta.164 the same ke
 `sync-all` then reads neither GitHub nor Sigstore and accepts the two design-system packages by npm's
 registry signature against npm public keys shipped in the design-system scripts (receipt lane
 `npm-registry-signature`); a network that reaches only `https://registry.npmjs.org/` declares it by
-naming that registry with `"closedNetwork": true`. A repository on 0.1.0-beta.163 or earlier makes its
-next upgrade (to 0.1.0-beta.165 from 0.1.0-beta.163; 0.1.0-beta.164 is withdrawn) where GitHub and Sigstore
-are reachable (docs/04-ds-upgrade.md).
+naming that registry with `"closedNetwork": true`.
 Without the file the official registry is used and nothing changes.
 
 On Claude Code on the web the registry signature audit (`audit signatures`) also reaches the
