@@ -166,10 +166,10 @@ export const SIZE_TABLE = {
 }
 
 /**
- * size 列的「所在區域」(2026-12-18):PopoverBody / PopoverFooter 給沒寫 size 的欄位與控件 sm(overlay-chrome-sizing.spec.md「Size canonical」
- * 「沒寫 size 時由區域給」),明寫的優先;表格格子(cell)與浮層邊界(FieldSurfaceSizeBoundary)的邊。探針 = 只呼叫 useResolvedFieldSize(size, fallback)
- * 的元件(Button 傳 fallback 'md' = probeFallbackMd 那幾格),外面包真的 PopoverBody / PopoverFooter / Field / FieldSurfaceSizeProvider(量規則本身,M37);
- * 真的 Input / Button 在 PopoverBody / PopoverFooter 裡量到的像素由瀏覽器閘 overlay-density-follows-trigger-invariant.mjs 的 Popover 表單四種量。
+ * size 列的「所在區域」(2026-12-18;2026-12-20 加標頭):所在區域給沒寫 size 的欄位與控件 sm(有哪幾種區域只住 overlay-chrome-sizing.spec.md「Size canonical」
+ * 「沒寫 size 時由區域給」那張表),明寫的優先;表格格子(cell)與浮層邊界(FieldSurfaceSizeBoundary)的邊。探針 = 只呼叫 useResolvedFieldSize(size, fallback)
+ * 的元件(Button 傳 fallback 'md' = probeFallbackMd 那幾格),外面包真的 PopoverBody / PopoverFooter / ChromeHeader / SurfaceHeader / Field / FieldSurfaceSizeProvider
+ * (量規則本身,M37);HoverCard 內容走傳送門、靜態畫不出來,只在 REGION_SITES 數掛點。真的 Input / Button 量到的像素由瀏覽器閘 overlay-density-follows-trigger-invariant.mjs 量。
  */
 export const REGION_SIZE_TABLE = {
   'region:probe': 'sm',                       // <PopoverBody> 裡沒寫 size、不在 Field 裡
