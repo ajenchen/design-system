@@ -112,22 +112,36 @@ export const Inspector: InspectorStory = {
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <ExampleStack>
+    <div className="flex flex-col gap-8">
       <div>
-        <H3>同一則警告的兩種外觀</H3>
+        <H3>Subtle(淺底 + 邊框,預設)</H3>
+        <Desc>視覺重量適中,99% 的 Alert 用 subtle。不搶頁面焦點,使用者注意但可繼續主要任務。</Desc>
         <div className="flex flex-col gap-3 max-w-xl">
-          <Alert variant="warning" title="本月已用掉 90% 的 API 額度" />
-          <Alert variant="warning" appearance="solid" title="本月已用掉 90% 的 API 額度" />
+          <Alert variant="neutral" title="新功能上線" description="我們推出了 Dark Mode,請前往設定啟用" />
+          <Alert variant="info" title="系統維護中" description="部分功能暫停服務,預計 30 分鐘內恢復" />
+          <Alert variant="success" title="驗證通過" description="您的電子郵件已成功驗證" />
+          <Alert variant="warning" title="額度即將用完" description="您本月 API 額度已使用 90%" />
+          <Alert variant="error" title="付款失敗" description="您上次的訂閱付款失敗,請更新付款方式" />
         </div>
       </div>
+
       <div>
-        <H3>淺底與實心底色</H3>
-        <Desc>實心底色依背景切換內容主題，警告採深色文字。</Desc>
+        <H3>Solid(飽和底色)</H3>
+        <Desc>視覺重量高,用於真的很重要的全站警告。一個頁面最多一個 solid Alert。</Desc>
+        <div className="flex flex-col gap-3 max-w-xl">
+          <Alert variant="info" appearance="solid" title="系統升級" description="本站將於 02:00 進行升級" />
+          <Alert variant="warning" appearance="solid" title="配額用盡" description="請立即升級方案以繼續使用" />
+          <Alert variant="error" appearance="solid" title="服務中斷" description="API 服務暫時不可用,工程團隊正在修復" />
+        </div>
+      </div>
+
+      <div>
+        <H3>Variant × Theme 策略</H3>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
-            <thead><tr><Th>Variant</Th><Th>淺底（subtle）</Th><Th>實心（solid）</Th></tr></thead>
+            <thead><tr><Th>Variant</Th><Th>Subtle</Th><Th>Solid</Th></tr></thead>
             <tbody>
-              <tr><Td mono>neutral</Td><Td mono>bg-muted + border-border（預設無圖示）</Td><Td>bg-surface-raised（與頁面主題相反）</Td></tr>
+              <tr><Td mono>neutral</Td><Td mono>bg-muted + border-border;無 status icon(VARIANT_ICON.neutral = null)</Td><Td>bg-surface-raised + data-theme inverse(跟頁面反)</Td></tr>
               <tr><Td mono>info</Td><Td mono>bg-info-subtle + border-[var(--info-text)] + text-info-text</Td><Td mono>bg-info + data-theme="dark"(藍底白字)</Td></tr>
               <tr><Td mono>success</Td><Td mono>bg-success-subtle + border-[var(--success-text)] + text-success-text</Td><Td mono>bg-success + data-theme="dark"(綠底白字)</Td></tr>
               <tr><Td mono>warning</Td><Td mono>bg-warning-subtle + border-[var(--warning-text)] + text-warning-text</Td><Td mono>bg-warning + data-theme="light"(黃底深字)</Td></tr>
@@ -136,25 +150,49 @@ export const ColorMatrix: Story = {
           </table>
         </div>
       </div>
-    </ExampleStack>
+    </div>
   ),
 }
 
 export const PlacementMatrix: Story = {
-  name: '內嵌與頁首橫幅',
+  name: '出現位置（內嵌 vs 固定）',
   render: () => (
-    <ExampleStack>
+    <div className="flex flex-col gap-8">
       <div>
-        <H3>內嵌（inline，預設）</H3>
-        <Desc>圓角用 <code>rounded-md</code>，淺底有 1px 邊框。</Desc>
-        <Alert variant="info" title="維護期間無法變更設定" />
+        <H3>Inline(預設) — 嵌入頁面內容</H3>
+        <Desc><code>rounded-md</code>(4px)圓角 + 邊框,像一張 card 嵌在內容區塊裡。Settings 頁的方案提示、表單內的注意事項。</Desc>
+        <Alert
+          variant="warning"
+          title="即將到期"
+          description="您的方案將在 3 天後到期"
+        />
       </div>
+
       <div>
-        <H3>頁首橫幅（fixed）</H3>
-        <Desc>移除圓角與邊框，左右內距改用 <code>--layout-space-loose</code>。頁面負責放置橫幅，元件本身不會固定在視窗上。</Desc>
-        <Alert variant="info" placement="fixed" title="維護期間無法變更設定" />
+        <H3>Fixed — 頂部全域警告</H3>
+        <Desc>無圓角無邊框,頁面寬度橫條。系統維護、服務降級、全站重要公告。</Desc>
+        <Alert
+          variant="info"
+          placement="fixed"
+          title="系統維護中"
+          description="2026-04-20 02:00-04:00 進行系統升級,部分功能暫停"
+        />
       </div>
-    </ExampleStack>
+
+      <div>
+        <H3>Placement 對照</H3>
+        <div className="overflow-x-auto">
+          <table className="text-caption border-collapse">
+            <thead><tr><Th>Placement</Th><Th>圓角</Th><Th>Border</Th><Th>用途</Th></tr></thead>
+            <tbody>
+              <tr><Td mono>inline ★default</Td><Td mono>rounded-md(4px)</Td><Td>有</Td><Td>頁面內嵌</Td></tr>
+              <tr><Td mono>fixed</Td><Td>無(rounded-none)</Td><Td>無</Td><Td>header 底下全域警告</Td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="text-footnote text-fg-muted mt-3">Alert 是 inline 容器(不是浮層),用 <code>rounded-md</code>(4px)。Toast 是浮層用 <code>rounded-lg</code>(8px)。</p>
+      </div>
+    </div>
   ),
 }
 

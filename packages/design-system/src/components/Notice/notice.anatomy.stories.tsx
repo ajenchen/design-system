@@ -102,7 +102,7 @@ export const Overview: Story = {
       </div>
 
       <div>
-        <H3>各區尺寸與對齊</H3>
+        <H3>Slot 對照</H3>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead>

@@ -54,19 +54,21 @@ export const Single: Story = {
   render: () => {
     const [date, setDate] = useState<Date | undefined>(new Date(1995, 5, 12))
     return (
-      <Card
-        title="選擇生日"
-        desc="選擇新的日期會取代原本的生日。"
-      >
-        <DateGrid
-          mode="single"
-          selected={date}
-          onSelect={setDate}
-          defaultMonth={date}
-          today={STORY_TODAY}
-          locale={zhTW}
-        />
-      </Card>
+      <div>
+        <Card
+          title="選擇生日"
+          desc="使用者設定頁填寫個人資料時的生日欄位,對標 Notion / Google Account。單日選擇,點新日取代舊選。"
+        >
+          <DateGrid
+            mode="single"
+            selected={date}
+            onSelect={setDate}
+            defaultMonth={date}
+            today={STORY_TODAY}
+            locale={zhTW}
+          />
+        </Card>
+      </div>
     )
   },
 }

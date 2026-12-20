@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Meta } from '@storybook/react-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
@@ -54,14 +54,16 @@ export const WithDescription = {
 export const Interactive = {
   name: '點擊觸發通知',
   render: () => (
-    <>
+    <ExampleGroup>
+      <span className="text-caption text-fg-muted">點按鈕觸發 Toast</span>
       <ButtonGroup>
-        <Button variant="tertiary" onClick={() => toast({ title: '已複製連結' })}>複製連結</Button>
-        <Button variant="tertiary" onClick={() => toast({ variant: 'warning', title: '已匯入 120 筆資料', description: '略過 3 筆缺少電子郵件的資料' })}>匯入資料</Button>
-        <Button variant="tertiary" onClick={() => toast({ variant: 'error', title: '同步失敗', description: '無法連線到伺服器', action: { label: '重試', onClick: () => toast({ variant: 'success', title: '資料已同步' }) } })}>同步資料</Button>
+        <Button variant="tertiary" onClick={() => toast({ title: '檔案已複製到剪貼簿' })}>複製檔案</Button>
+        <Button variant="tertiary" onClick={() => toast({ variant: 'success', title: '專案已儲存', description: '變更已同步到所有成員', action: { label: '查看', onClick: fn().mockName('查看專案') } })}>儲存專案</Button>
+        <Button variant="tertiary" onClick={() => toast({ variant: 'warning', title: '匯入部分完成', description: '120 筆已匯入,3 筆格式錯誤被略過', action: { label: '查看', onClick: fn().mockName('查看匯入結果') } })}>匯入資料</Button>
+        <Button variant="tertiary" onClick={() => toast({ variant: 'error', title: '無法連線伺服器', description: '請檢查網路後再試一次', action: { label: '重試', onClick: () => toast({ variant: 'success', title: '已重新連線' }) } })}>同步資料</Button>
       </ButtonGroup>
       <Toaster />
-    </>
+    </ExampleGroup>
   ),
 }
 
