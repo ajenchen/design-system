@@ -26,7 +26,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-provider-marker-regex-helper | `packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs` | `sha256:7395275574a3d3c1b65b6e6fc58aedbbd95caf157e0cd5cf07d0107a4531bd65` |
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:3a39a0dac168d766ee1a5c3c08785783247d10d8657f10620b5e258de0be0ec3` |
-| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:b7fef45a34c753c9d234c50e0493d0e2312f47477b55c6bea92efe637b1d66ae` |
+| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:76c95d7b33efd884d59168cf18b93b2c884a6bb9cd1f34521aea132cd38c3654` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:11d1d62792da10183783c243857cda747f0cf1260830306f30b1b62e371dd7a9` |
 | canonical-references | `packages/design-system/ds-canonical/references` | `sha256:26fde7c82832c04c7df579acd43936b391afaf06bef2499bae3c61e23bf14139` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:d3657156a17978df5eb8d1481702de69c291a91f82f006f7398a0a164b408b06` |
@@ -306,7 +306,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-lifecycle-validator | `scripts/lib/provider-lifecycle.mjs` | `sha256:9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7` |
 | provider-neutral-benchmark-policy | `governance/benchmarks` | `sha256:62fb2134c963c90c092d23479d043bfa16a8bf29203be138b43b6972ff95ad6a` |
 | provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:7e0444dba1561db617710cea5236d313410035a2e40fd11eb1efab144acc5261` |
-| provider-neutral-memory | `governance/memory` | `sha256:bd74d9572ee3f126635cbe870bcaf5a446500a07c29d617fb47db3ab3d0aa4d9` |
+| provider-neutral-memory | `governance/memory` | `sha256:0b1587f5dcb02a4deffa8126903dda8bc14bd7a6b2cc9db4280949d1b7554c02` |
 | provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:064134659cfff5625d3139a3b87d1bbca545cdf4121f08418979aa1d0d038b50` |
 | provider-neutral-planning-ledger | `governance/planning` | `sha256:e70b0e92c5cf8374c61e1286597bd2be678dca16177b2a0d485866f61c5ad301` |
 | provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:c92e59586dcc424f7f3fcee4c6b7191a0aa90b3bb24af757153f613fcdcbede7` |
@@ -349,7 +349,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:2dfbc04327ab04993bd680009b64c470e877d206defb384290ce501e2381a1f1` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:c8d612af44248007b4f6f3871cc78f6b077f3e83d9c5afd032960c7fe6c7c369` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:5f8cc4754e5dfb4fba223cf925cfafa040e800e015326549a4d27b50cf0338f7` |
-| repository-automation-corpus | `scripts` | `sha256:38c1abd7dc12c8b8ce3e43081155cbe607069be9086fc3a17f98fce1f9669642` |
+| repository-automation-corpus | `scripts` | `sha256:a4b78fe94093bd1ecffbe80e9987349ffa9592fde476ce14f5368600418306cb` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

@@ -1254,7 +1254,7 @@ ask_case() {
 ask_case "Test 113: 「要你決定」沒有 scope id 與出處 → block" 1 '這兩種做法要你決定。'
 # 產品取捨的 scope 另要「DS 查過:<spec 檔>:<行>」(0.1.0-beta.168,BL-605;Tests 171a-171h)
 ASK_DS_CHECKED='DS 查過:packages/design-system/src/components/Dialog/dialog.spec.md:298、toast.spec.md:91,都沒有寫這件事。'
-# 同段另要「它改的規格:」(0.1.0-beta.168,BL-753 ⑤;Tests 172a-172h)
+# 同段另要「它改的規格:」(0.1.0-beta.168,BL-753 ⑤;Tests 180a-180h)
 ASK_SPEC_CHANGED='它改的規格:packages/design-system/src/components/Dialog/dialog.spec.md:298。'
 ask_case "Test 114: 同一句寫出 scope id 與出處(同段列了 DS 查過與它改的規格)→ no block" 0 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}${ASK_SPEC_CHANGED}"
 ask_case "Test 115: 否定句(目前沒有需要你決定的事)→ no block" 0 '目前沒有需要你決定的事,我照規格做完了。'
@@ -2459,20 +2459,20 @@ if [ -n "$ASK_DS_MUT" ]; then
 else
   echo "  FAIL  Test 171h: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
-# ── Tests 172a-172h:Mechanism 13 產品取捨題同段要寫它改的規格(2026-12-20,0.1.0-beta.168,BL-753 ⑤)──
+# ── Tests 180a-180h:Mechanism 13 產品取捨題同段要寫它改的規格(2026-12-20,0.1.0-beta.168,BL-753 ⑤)──
 # 錨例 = 0.1.0-beta.168 協調者 9ad80e37 2026-12-19T16:59:57Z 把 Rating 規格頁的尺寸對照基準圖當成 product-ui-ux-decision 轉問 user
 #(propose-options 技能第 5 點:規格頁間距圖由 AI 同機自查);user 原話「這是什麼東西？確定按照工作規範是要問我的？沒有圖？」。
-# 舊版(BL-605)只要「DS 查過:」指得到就放行:172a / 172b 放行(紅)。
+# 舊版(BL-605)只要「DS 查過:」指得到就放行:180a / 180b 放行(紅)。
 ASK_RATING='這張基準圖要你對它說「可以改」才能換，屬於 product-ui-ux-decision,依據是 AGENTS.md#canonical-decision-authority 底下的「Visual baseline」段。DS 查過:packages/design-system/src/components/Rating/rating.spec.md:1,沒有寫這張圖。'
-ask_case "Test 172a: 語料 9ad80e37 Rating 基準圖(補了 DS 查過、寫不出它改的規格)→ block" 1 "$ASK_RATING"
-ask_case "Test 172b: 同 114 拿掉它改的規格 → block" 1 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}"
-ask_case "Test 172c: 它改的規格寫 spec 檔「段名」(段名逐字在檔裡)→ no block" 0 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}它改的規格:packages/design-system/src/components/Dialog/dialog.spec.md「何時不用」。"
-ask_case "Test 172d: 它改的規格的段名不在那個檔 → block" 1 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}它改的規格:packages/design-system/src/components/Dialog/dialog.spec.md「並沒有這一段」。"
-ask_case "Test 172e: 它改的規格指到範例檔(不是 *.spec.md)→ block" 1 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}它改的規格:packages/design-system/src/components/Rating/rating.stories.tsx:10。"
-ask_case "Test 172f: 它改的規格寫在下一段(不同段)→ block" 1 "$(printf '%s\n\n%s' "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}" "$ASK_SPEC_CHANGED")"
+ask_case "Test 180a: 語料 9ad80e37 Rating 基準圖(補了 DS 查過、寫不出它改的規格)→ block" 1 "$ASK_RATING"
+ask_case "Test 180b: 同 114 拿掉它改的規格 → block" 1 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}"
+ask_case "Test 180c: 它改的規格寫 spec 檔「段名」(段名逐字在檔裡)→ no block" 0 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}它改的規格:packages/design-system/src/components/Dialog/dialog.spec.md「何時不用」。"
+ask_case "Test 180d: 它改的規格的段名不在那個檔 → block" 1 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}它改的規格:packages/design-system/src/components/Dialog/dialog.spec.md「並沒有這一段」。"
+ask_case "Test 180e: 它改的規格指到範例檔(不是 *.spec.md)→ block" 1 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}它改的規格:packages/design-system/src/components/Rating/rating.stories.tsx:10。"
+ask_case "Test 180f: 它改的規格寫在下一段(不同段)→ block" 1 "$(printf '%s\n\n%s' "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}" "$ASK_SPEC_CHANGED")"
 ASK_SPEC_WHY=$(printf '%s' "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}" | node -- "$ASK_ROUTE" --root "$REPO_ROOT" 2>/dev/null || true)
-if printf '%s' "$ASK_SPEC_WHY" | grep -qF '改由 AI 自查'; then echo "  PASS  Test 172g: 擋下的原因提示改 AI 自查"; PASS=$((PASS+1)); else echo "  FAIL  Test 172g: 擋下的原因沒提示改 AI 自查(${ASK_SPEC_WHY:0:160})"; FAIL=$((FAIL+1)); fi
-# 172h:對照組 —— 複本拿掉「它改的規格」那一行 → 172b 放行
+if printf '%s' "$ASK_SPEC_WHY" | grep -qF '改由 AI 自查'; then echo "  PASS  Test 180g: 擋下的原因提示改 AI 自查"; PASS=$((PASS+1)); else echo "  FAIL  Test 180g: 擋下的原因沒提示改 AI 自查(${ASK_SPEC_WHY:0:160})"; FAIL=$((FAIL+1)); fi
+# 180h:對照組 —— 複本拿掉「它改的規格」那一行 → 180b 放行
 ASK_SPEC_MUT=$(bl330_mutant "$TMPDIR/ask-spec" lib/ask-route.mjs '/^  return changedSpecProblem(text, root)$/d' '  return changedSpecProblem(text, root)')
 # 複本沒有規格檔:把「DS 查過:」指的兩份帶進去,不然複本擋的是 DS 查過指不到、不是這條判定(對照組要只差那一行)
 ssot_copy "$TMPDIR/ask-spec-plain"
@@ -2482,10 +2482,10 @@ for copy in "$TMPDIR/ask-spec" "$TMPDIR/ask-spec-plain"; do
   done
 done
 if [ -n "$ASK_SPEC_MUT" ]; then
-  ask_case "Test 172h0: 複本(帶了規格檔、沒突變)仍擋 172b(對照組的對照)" 1 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}" "$TMPDIR/ask-spec-plain/packages/design-system/ds-canonical/hooks/stop_self_audit.sh"
-  ask_case "Test 172h: 複本拿掉它改的規格的判定 → 172b 不再擋(對照組)" 0 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}" "$ASK_SPEC_MUT"
+  ask_case "Test 180h0: 複本(帶了規格檔、沒突變)仍擋 180b(對照組的對照)" 1 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}" "$TMPDIR/ask-spec-plain/packages/design-system/ds-canonical/hooks/stop_self_audit.sh"
+  ask_case "Test 180h: 複本拿掉它改的規格的判定 → 180b 不再擋(對照組)" 0 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}" "$ASK_SPEC_MUT"
 else
-  echo "  FAIL  Test 172h: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+  echo "  FAIL  Test 180h: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

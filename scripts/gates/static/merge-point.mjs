@@ -581,10 +581,12 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
       const mark = typeof raw?.reason === 'string' ? { ...raw, reason: replaceIds(raw.reason, d.idMap) } : raw
       const judge = goalJudgementProblem(mark)
       if (judge) problems.push(`${d.pkg} nonTaskPrompts[${i}]「${String(mark.quote).slice(0, 30)}…」:${judge}`)
+      doc.nonTaskPrompts ??= []
+      // 正本已有同 session 同原句(早一輪合回的)= 不是這次新加的:不重加,④ 也不追溯(0.1.0-beta.168 規格核對必修 6:tblb r4 的 [5] = 正本 [185])
+      if (doc.nonTaskPrompts.some((x) => x.session === mark.session && x.quote === mark.quote)) continue
       const landing = nonTaskLandingProblem(mark, files)
       if (landing) problems.push(`${d.pkg} nonTaskPrompts[${i}]「${String(mark.quote).slice(0, 30)}…」:${landing}`)
-      doc.nonTaskPrompts ??= []
-      if (!doc.nonTaskPrompts.some((x) => x.session === mark.session && x.quote === mark.quote)) doc.nonTaskPrompts.push(mark)
+      doc.nonTaskPrompts.push(mark)
     }
   }
   // 非任務標記改登記成某一項的 source(BL-753 ③):先在那一項 sourceAdd 同一句,再移掉標記;其後標記的號碼跟著改,
@@ -778,9 +780,12 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
     }
   }
   const coverage = newCoverageText ? JSON.parse(newCoverageText) : null
+  // 錨點等讀檔的判定在套用後要讀套用後的 goal-coverage.json(coverageFieldRemove / gapBacklogReplace 就地改它;磁碟上還是舊的):
+  // 不然拿掉欄位弄丟別項的落地錨點也看不到(0.1.0-beta.168 規格核對必修 2:BL-279 第 16 列錨「reviewerModel」)
+  const filesAfter = files && newCoverageText !== coverageText ? withFileText(files, GOAL_COVERAGE_PATH, newCoverageText) : files
 
   // 正式檢查同一套判定:只擋「套用前沒有、套用後才有」的問題
-  const after = allProblems({ doc, ledger, ledgerText: newLedgerText, coverage, backlogSchema, coverageSchema, files })
+  const after = allProblems({ doc, ledger, ledgerText: newLedgerText, coverage, backlogSchema, coverageSchema, files: filesAfter })
   // 逐條判過的(帳本寫了未結的編號)不再由整份檢查重報一次
   const perEntryIds = new Set(problems.flatMap((p) => [...p.matchAll(/backlog 寫了 (BL-\d{3})/g)].map((m) => m[1])))
   const fresh = after.filter((p) => !before.has(p) && ![...perEntryIds].some((id) => p.includes(`寫 ${id} 已解掉`)))
@@ -797,6 +802,12 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
 }
 
 // ── 讀 repo ───────────────────────────────────────────────────────────────────
+/** 讀檔表(trackedFileReaders 的形狀)換掉一個檔的內容(純函式):套用後的判定讀記憶體裡改好的那份,不讀磁碟。 */
+export function withFileText(files, path, text) {
+  const out = new Map(files)
+  out.set(path, () => text)
+  return out
+}
 function trackedFileReaders(repo) {
   const r = git(repo, ['ls-files', '-z'])
   if (!r.ok) throw new InstrumentError(`git ls-files 失敗:${r.err.trim().slice(0, 160)}`)
@@ -1783,8 +1794,9 @@ function planningPlaceholderProblems(repo, changed, head) {
 }
 
 /** 錨點驗證 = cites 的 scripts/lib/anchored-ref.mjs verifyAnchoredRef(唯一定位法;檔 + 逐字句恰好一次),對這個 repo 追蹤的檔。 */
-function anchorChecker(repo) {
-  const files = trackedFileReaders(repo)
+function anchorChecker(repo, { coverageText = null } = {}) {
+  const tracked = trackedFileReaders(repo)
+  const files = coverageText === null ? tracked : withFileText(tracked, GOAL_COVERAGE_PATH, coverageText)
   return (ref) => { const result = verifyAnchoredRef(ref, (path) => (files.has(path) ? files.get(path)() : null)); return result.ok ? null : result.problem }
 }
 
@@ -1799,13 +1811,13 @@ export function budgetProblems(budget) {
 }
 
 /** 一份草稿的三欄、新項同族與計畫檔待填字樣(交件與合回同一套)。回問題字串陣列(已帶包名)與紀錄。 */
-async function draftAlignmentProblems({ repo, pkg, raw, coverage, itemsDoc, others = [], waived = false, apply = false, ledgerSection = {} }) {
+async function draftAlignmentProblems({ repo, pkg, raw, coverage, coverageText = null, itemsDoc, others = [], waived = false, apply = false, ledgerSection = {} }) {
   if (!coverage) return { problems: [`${pkg} goalAlignment:讀不到 ${GOAL_COVERAGE_PATH} —— 量不到,不是不用對齊`], logs: [] }
   const problems = []
   const logs = []
   const itemIds = new Set(itemsDoc.items.map((item) => item.id))
   const newIds = new Set((raw.newItems ?? []).map((item) => item.id))
-  const anchorProblem = anchorChecker(repo)
+  const anchorProblem = anchorChecker(repo, { coverageText })
   problems.push(...goalAlignmentProblems(raw.goalAlignment, coverage, { itemIds, newIds, anchorProblem }).map((p) => `${pkg} ${p}`))
   problems.push(...basisProblems(raw.basis, { itemIds, newIds, anchorProblem }).map((p) => `${pkg} ${p}`))
   problems.push(...budgetProblems(raw.budget).map((p) => `${pkg} ${p}`))
@@ -2094,7 +2106,7 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = nu
   if (res.doc) for (const p of scheduleProblems({ before: inputs.itemsDoc, after: res.doc, version, files: inputs.files, transcripts, transcriptRoots })) res.problems.push(`${pkg ?? file} 排程:${p}`)
   // 套用後的目標句(草稿的 goalRowReplace 可能改了列;與 --apply 同一份)
   const coverageText = res.coverageText ?? inputs.coverageText
-  const aligned = await draftAlignmentProblems({ repo, pkg: pkg ?? file, raw, coverage: coverageText ? JSON.parse(coverageText) : null, itemsDoc: inputs.itemsDoc, others: otherDrafts, ledgerSection: JSON.parse(inputs.ledgerText).releases?.[version] ?? {} })
+  const aligned = await draftAlignmentProblems({ repo, pkg: pkg ?? file, raw, coverage: coverageText ? JSON.parse(coverageText) : null, coverageText: res.coverageText ?? null, itemsDoc: inputs.itemsDoc, others: otherDrafts, ledgerSection: JSON.parse(inputs.ledgerText).releases?.[version] ?? {} })
   res.problems.push(...aligned.problems)
   if (res.doc) res.problems.push(...alignmentOpenItemProblems([{ pkg: pkg ?? file, raw }], res.doc, res.idMaps))
   res.logs.push(...aligned.logs)
@@ -2175,7 +2187,7 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   const appliedCoverage = res.coverageText ? JSON.parse(res.coverageText) : null
   let reportInstrument = false
   for (const d of drafts) {
-    const aligned = await draftAlignmentProblems({ repo, pkg: d.pkg, raw: d.raw, coverage: appliedCoverage, itemsDoc: inputs.itemsDoc, others: drafts.filter((x) => x !== d), waived: Boolean(d.waiver), apply: true, ledgerSection: JSON.parse(inputs.ledgerText).releases?.[manifest.version] ?? {} })
+    const aligned = await draftAlignmentProblems({ repo, pkg: d.pkg, raw: d.raw, coverage: appliedCoverage, coverageText: res.coverageText ?? null, itemsDoc: inputs.itemsDoc, others: drafts.filter((x) => x !== d), waived: Boolean(d.waiver), apply: true, ledgerSection: JSON.parse(inputs.ledgerText).releases?.[manifest.version] ?? {} })
     res.problems.push(...aligned.problems)
     res.logs.push(...aligned.logs)
     // 報告「記追蹤」逐行對草稿的強制點(work-process.md「每一包」第 6 點;交件時核對報告還不存在)
@@ -2647,17 +2659,26 @@ async function selftest() {
     const hp = (r) => r.problems.filter((p) => p.includes('userHold'))
     const cloud = { id: 'BL-573', status: 'blocked', blockedReason: 'user 2026-12-16 說開雲端測試的部分先不用(selftest)' }
     const cloudSaid = inputs.itemsDoc.items.find((x) => x.id === 'BL-573')?.source?.[2]?.quote
+    // 加暫緩這幾格用複本:BL-573 設回還沒暫緩的樣子再判 —— 不讀正本現在的狀態(協調者合回後真的替它加上暫緩,這幾格照樣成立;M37 第九種形狀,規格核對必修 8)
+    const fresh573 = structuredClone(inputs.itemsDoc)
+    const c573 = fresh573.items.find((x) => x.id === 'BL-573')
+    if (c573) { c573.status = 'in-progress'; delete c573.userHold; delete c573.blockedReason; c573.evidence = (c573.evidence ?? []).filter((e) => !String(e).includes('暫緩(userHold)')) }
+    const holdAdd = (raw, itemsDoc = fresh573) => holdOf(raw, itemsDoc)
     if (cloudSaid === '開雲端測試的部分先不用') {
-      let r = holdOf({ ...cloud, userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } })
+      let r = holdAdd({ ...cloud, userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } })
       const held = r.doc.items.find((x) => x.id === 'BL-573')
       expect(!hp(r).length && held.userHold?.quote === '開雲端測試的部分先不用' && held.userHold.date === '2026-12-16' && held.evidence.some((e) => e.includes('加上暫緩(userHold):依 source[2] user 原話「開雲端測試的部分先不用」')), `暫緩(BL-720 (a) 用例 BL-573):引 source[2] 原話逐字 → 加上、留一條證據(實得 ${hp(r).join(' | ') || JSON.stringify(held.userHold)})`)
-      expect(hp(holdOf({ ...cloud, userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } }, r.doc)).length === 0 && holdOf({ ...cloud, userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } }, r.doc).logs.some((l) => l.includes('userHoldAdd 已套過')), '暫緩:重跑同一句 → 已套過')
-      expect(hp(holdOf({ ...cloud, userHoldAdd: { source: 2, quote: '' } })).some((p) => p.includes('userHoldAdd.quote')), '暫緩:沒引原話(空字串)→ 草稿 schema 紅')
-      expect(hp(holdOf({ ...cloud, userHoldAdd: { source: 2, quote: '    ' } })).some((p) => p.includes('沒引 user 原話')), '暫緩:沒引原話(只有空白,schema 量不到)→ 紅')
-      expect(hp(holdOf({ ...cloud, userHoldAdd: { source: 2, quote: '開雲端測試先不用' } })).some((p) => p.includes('不在 source[2] 的原話裡')), '暫緩:引錯(不是逐字)→ 紅')
-      expect(hp(holdOf({ ...cloud, userHoldAdd: { source: 0, quote: '開雲端測試的部分先不用' } })).some((p) => p.includes('不在 source[0] 的原話裡')), '暫緩:指錯那一則 → 紅')
-      expect(hp(holdOf({ ...cloud, userHoldAdd: { source: 99, quote: '開雲端測試的部分先不用' } })).some((p) => p.includes('source[99] 不存在')), '暫緩:那一則不存在 → 紅')
-      expect(hp(holdOf({ id: 'BL-573', userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } })).some((p) => p.includes('狀態要同時改成 blocked')), '暫緩:狀態沒改成 blocked / dropped → 紅')
+      expect(hp(holdAdd({ ...cloud, userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } }, r.doc)).length === 0 && holdAdd({ ...cloud, userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } }, r.doc).logs.some((l) => l.includes('userHoldAdd 已套過')), '暫緩:重跑同一句 → 已套過')
+      expect(hp(holdAdd({ ...cloud, userHoldAdd: { source: 2, quote: '' } })).some((p) => p.includes('userHoldAdd.quote')), '暫緩:沒引原話(空字串)→ 草稿 schema 紅')
+      expect(hp(holdAdd({ ...cloud, userHoldAdd: { source: 2, quote: '    ' } })).some((p) => p.includes('沒引 user 原話')), '暫緩:沒引原話(只有空白,schema 量不到)→ 紅')
+      expect(hp(holdAdd({ ...cloud, userHoldAdd: { source: 2, quote: '開雲端測試先不用' } })).some((p) => p.includes('不在 source[2] 的原話裡')), '暫緩:引錯(不是逐字)→ 紅')
+      expect(hp(holdAdd({ ...cloud, userHoldAdd: { source: 0, quote: '開雲端測試的部分先不用' } })).some((p) => p.includes('不在 source[0] 的原話裡')), '暫緩:指錯那一則 → 紅')
+      expect(hp(holdAdd({ ...cloud, userHoldAdd: { source: 99, quote: '開雲端測試的部分先不用' } })).some((p) => p.includes('source[99] 不存在')), '暫緩:那一則不存在 → 紅')
+      expect(hp(holdAdd({ id: 'BL-573', userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } })).some((p) => p.includes('狀態要同時改成 blocked')), '暫緩:狀態沒改成 blocked / dropped → 紅')
+      // 對照組:正本的 BL-573 已經被協調者暫緩(blocked + userHold)時,上面幾格用的複本照樣是還沒暫緩的樣子 → 結果不變
+      const heldDoc = holdAdd({ ...cloud, userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } }).doc
+      const onHeld = (raw) => { const again = structuredClone(heldDoc); const x = again.items.find((it) => it.id === 'BL-573'); x.status = 'in-progress'; delete x.userHold; delete x.blockedReason; x.evidence = x.evidence.filter((e) => !String(e).includes('暫緩(userHold)')); return holdOf(raw, again) }
+      expect(hp(onHeld({ id: 'BL-573', userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } })).some((p) => p.includes('狀態要同時改成 blocked')) && hp(holdOf({ id: 'BL-573', userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } }, heldDoc)).every((p) => !p.includes('狀態要同時改成 blocked')), '暫緩(必修 8 兩面):正本 BL-573 已暫緩 → 直接讀正本那一格不再出現「狀態要同時改成 blocked」(舊寫法會紅);照複本設回再判 → 照樣出現')
     } else expect(false, `暫緩:BL-573 source[2] 不是「開雲端測試的部分先不用」(實得 ${cloudSaid})—— 換一個用例`)
     const heldNow = inputs.itemsDoc.items.find((x) => x.userHold && x.source?.length)
     if (heldNow) {
@@ -2686,6 +2707,12 @@ async function selftest() {
     expect(nt({ quote: 'selftest:所以 root cause 是什麼?', landing: 'nope/not-here.md:3' }).some((p) => p.includes('landing 指不到')), '非任務標記:landing 的檔不存在 → 紅')
     expect(nt({ quote: 'selftest:所以 root cause 是什麼?', landing: `governance/backlog/README.md:${10 ** 6}` }).some((p) => p.includes('超出檔案')), '非任務標記:landing 行號超出檔案 → 紅')
     expect(!nt({ quote: 'selftest:還要多久才能發版?' }).length, '對照組:原話沒問根因 → 不要求 landing')
+    // 只判這次新加的(規格核對必修 6):正本已有同 session 同原句、沒寫 landing 的舊標記重交 → 不追溯;同一句換 session(新標記)→ 照擋
+    const oldMark = { session: 'fedcba98', quote: 'selftest:早一輪合回的,確保知道 root cause', reason: '夾具:當場回答,未另開工作', goal: false }
+    const withOld = structuredClone(inputs.itemsDoc); withOld.nonTaskPrompts.push(oldMark)
+    const ntOn = (itemsDoc, mark) => applyDrafts({ ...base, itemsDoc, drafts: [{ pkg: 'nt', raw: { nonTaskPrompts: [mark] } }] }).problems.filter((p) => p.includes('landing'))
+    expect(!ntOn(withOld, oldMark).length, '非任務標記:正本已有的標記(沒寫 landing)重交 → 不追溯、不擋')
+    expect(ntOn(withOld, { ...oldMark, session: 'abcdef12' }).length === 1, '對照組:同一句、不同 session(這次新加的)沒寫 landing → 擋')
     // ③:夾具三則接在正本後面,第二則移到某一項;指名後面那則的確認跟著改號,指名被移走那則的改指 <項> source[n]
     const doc0 = structuredClone(inputs.itemsDoc)
     const L = doc0.nonTaskPrompts.length
@@ -3714,7 +3741,11 @@ async function selftest() {
     {
       const lines = inputs.coverageText.split('\n')
       const withField = 'reviewerModel' in coverageNow ? inputs.coverageText : [lines[0], '  "reviewerModel": "selftest-model",', ...lines.slice(1)].join('\n')
-      const rmOn = (coverageText, raw, coverageSchema = base.coverageSchema) => applyDrafts({ ...base, coverageText, coverageSchema, drafts: [{ pkg: 'syn', raw: structuredClone(withAlign(raw)) }] })
+      // 正本裡錨在 goal-coverage.json「reviewerModel」的落地先拿掉(這幾格只驗就地刪欄;錨點那一面在下面另做兩面,不綁正本現在有沒有人錨它)
+      const unanchored = structuredClone(inputs.itemsDoc)
+      const unitsOf = (doc) => doc.items.flatMap((it) => (it.quoteCoverage ?? []).flatMap((row) => [row, ...(row.parts ?? [])]))
+      for (const u of unitsOf(unanchored)) if (Array.isArray(u.landed)) u.landed = u.landed.filter((l) => !(String(l.at).startsWith(`${GOAL_COVERAGE_PATH}:`) && String(l.anchor).includes('reviewerModel')))
+      const rmOn = (coverageText, raw, coverageSchema = base.coverageSchema, itemsDoc = unanchored) => applyDrafts({ ...base, itemsDoc, coverageText, coverageSchema, drafts: [{ pkg: 'syn', raw: structuredClone(withAlign(raw)) }] })
       const removed = rmOn(withField, { coverageFieldRemove: ['reviewerModel'] })
       const want = JSON.parse(withField); delete want.reviewerModel
       expect(!removed.problems.length && isDeepStrictEqual(JSON.parse(removed.coverageText), want) && removed.coverageText.split('\n').length === withField.split('\n').length - 1, `coverageFieldRemove:已退場的 reviewerModel → 就地刪那一行、其餘不變、綠(實得 ${removed.problems.slice(0, 1).join('') || '綠'})`)
@@ -3722,7 +3753,19 @@ async function selftest() {
       expect(has(rmOn(withField, { coverageFieldRemove: ['goalLimit'] }), '沒把這一欄標 deprecated'), 'coverageFieldRemove:還在 required 的欄(goalLimit)→ 紅,不准拿掉')
       const notRetired = structuredClone(base.coverageSchema); delete notRetired.properties.reviewerModel.deprecated
       expect(has(rmOn(withField, { coverageFieldRemove: ['reviewerModel'] }, notRetired), '沒把這一欄標 deprecated'), 'coverageFieldRemove:schema 沒標 deprecated → 紅(兩面:同一欄標了才准)')
-      expect(rmOn(inputs.coverageText, {}).problems.length === run(withAlign({})).problems.length, 'coverageFieldRemove:沒寫這個操作 → 正本不動(對照組)')
+      expect(rmOn(inputs.coverageText, {}, base.coverageSchema, inputs.itemsDoc).problems.length === run(withAlign({})).problems.length, 'coverageFieldRemove:沒寫這個操作 → 正本不動(對照組)')
+      // 套用後的錨點讀套用後的缺口表(規格核對必修 2):某一列錨在被拿掉的那一欄 → 紅;同一列錨在別處 → 綠
+      const anchoredDoc = structuredClone(unanchored)
+      const row = unitsOf(anchoredDoc).find((u) => u.state === 'landed' && Array.isArray(u.landed) && u.landed.length)
+      expect(Boolean(row), '對照組前提:正本有一段已落地的覆蓋列')
+      if (row) {
+        row.landed.push({ at: `${GOAL_COVERAGE_PATH}:2`, anchor: 'reviewerModel' })
+        const lost = rmOn(withField, { coverageFieldRemove: ['reviewerModel'] }, base.coverageSchema, anchoredDoc)
+        expect(lost.problems.some((p) => p.includes('套用後才有的問題') && p.includes('錨點「reviewerModel」')), `coverageFieldRemove:有一列錨在拿掉的那一欄 → 紅(實得 ${lost.problems.slice(0, 1).join('') || '綠'})`)
+        expect(!rmOn(withField, {}, base.coverageSchema, anchoredDoc).problems.some((p) => p.includes('錨點「reviewerModel」')), '對照組:同一份(有那個錨點)、不拿掉欄位 → 不紅')
+        row.landed[row.landed.length - 1] = { at: `${GOAL_COVERAGE_PATH}:2`, anchor: '"goals"' }
+        expect(!rmOn(withField, { coverageFieldRemove: ['reviewerModel'] }, base.coverageSchema, anchoredDoc).problems.length, '對照組:錨點不在拿掉的那一欄 → 綠')
+      }
     }
     // 目標句整列取代 / 塊引文整組取代(goalRowReplace / blockQuotesReplace;0.1.0-beta.167 quotes 包):也出自指到這份草稿才登記的原話 → 只能同一次合回套
     const holder =items.find((it) => (it.kind === 'consumer-report' || it.kind === 'engineering') && OPEN.has(it.status) && (it.source ?? []).length)
