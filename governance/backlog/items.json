@@ -4940,7 +4940,7 @@
       "id": "BL-134",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "2f991b841",
       "title": "SelectMenu / Command(cmdk)滑鼠移到停用項上時,反白還停在上一個滑過的項目;DropdownMenu(Radix)同一動作會清掉反白 —— 兩種選單行為不一致(交接說要記,沒進正本)",
       "rootCause": "cmdk-hover-highlight-stays-on-disabled",
@@ -4949,9 +4949,12 @@
       "evidence": [
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Command/command.tsx:664 停用項 `data-[disabled=true]:pointer-events-none`;:667-669 反白只在 cmdk Item 的 onPointerMove → select() 時搬",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Command/command-disabled-reason.tsx:45「cmdk 對停用項把 onPointerMove 設成 undefined」;Command 全檔沒有離開清單 / 停用項時清反白的處理(grep pointerleave 0 筆)",
-        "2026-12-01 遺漏掃描(reconcile-158/missing.json):讀碼推論;要在建好的 storybook 滑過 SelectMenu「選項狀態」範例的停用項實測一次再定修不修"
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):讀碼推論;要在建好的 storybook 滑過 SelectMenu「選項狀態」範例的停用項實測一次再定修不修",
+        "0.1.0-beta.168 menus 包 ad5bca554 + ac876a979:修前在整合分支的 storybook 建置(選單檔與起點相同)實測屬實:SelectMenu「選項狀態」滑過「測試環境」再移到停用的「正式環境」→ 反白留在「測試環境」、Enter 選到它;DropdownMenu 兩種停用項都清掉反白。同一個修前行為由 virtual-cursor-modality-invariant --selftest 的對照組在真建置上重現(擋下停用項上的 pointermove = 修前,必紅)。修法:Command 根節點 onPointerMoveCapture 判「真的滑鼠移動 + 有反白 + 指標在停用項上」→ 清掉 cmdk 的 value(受控時呼叫 onValueChange(\"\")),清掉的狀態在下一次鍵盤輸入前不被「保持一列反白」補回;↑ 在沒有反白時從最後一項開始(packages/design-system/src/components/Command/command-pointer-release.ts)。規格 command.spec.md「邊界案例」「滑鼠移到停用項上:清掉反白」+「保持一列反白」的例外、select-menu.spec.md「Disabled option」。",
+        "量測:scripts/gates/browser/virtual-cursor-modality-invariant.mjs 段 (I)(Command 兩種停用項、SelectMenu 選項狀態、DropdownMenu 兩則對照組):清掉反白、activedescendant 移除、Enter 不選、指標移回可選列跟到它、↓ / ↑ 從頭 / 尾,Command 另量 Home / End;--selftest 對照組擋下停用項上的 pointermove 必紅。結果見交件報告與收據。"
       ],
-      "orderReason": "排 0.1.0-beta.168(①:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G9/quality-design:SelectMenu / Command(cmdk)滑到停用項反白不清、DropdownMenu 會清:兩種選單行為不一致(command.tsx:664-669 讀碼推論)。尚未實測,實測屬實則違反『一致的 DS 設計語言』;缺:瀏覽器實測一次。)。先前:"
+      "orderReason": "排 0.1.0-beta.168(①:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G9/quality-design:SelectMenu / Command(cmdk)滑到停用項反白不清、DropdownMenu 會清:兩種選單行為不一致(command.tsx:664-669 讀碼推論)。尚未實測,實測屬實則違反『一致的 DS 設計語言』;缺:瀏覽器實測一次。)。先前:",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-135",
@@ -13082,16 +13085,19 @@
       "id": "BL-370",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "menu-item-missing-label-end-and-second-line-end",
       "valueGate": "③",
       "title": "MenuItem 還沒有「名字後面」「第二行行尾」兩個位置,也還沒有「滑過時用列尾取代行尾」",
       "suggestion": "三個位置在以零件組的列已經齊全(ItemContent labelEndContent / labelLineEndContent / descriptionLineEndContent + ItemSuffix);MenuItem(DropdownMenu / Command / SelectMenu 的選項都經它)只有第一行行尾(tag)與列尾(endContent / 開關)。有產品要在選單項或可點的列放名字後面的標籤、第二行行尾的未讀數時再做:MenuItem 把同名參數轉給 ItemContent(名稱照 props-naming.md「列後面的位置」),選單列的讀屏朗讀順序與鍵盤焦點一併驗;「滑過 / 聚焦時行尾藏起、列尾出現」做成一組開關(沿用 ItemSuffix hoverReveal 的兩態),量測閘補對照。DropdownMenu 的 badge 現在組進 endContent,大頭像 + 說明的列還不能單獨放第一行行尾,一併處理。做之前可點的聊天列表只能用靜態列示範(範例「列後面的三個位置」)。規格兩處已寫「尚未提供」。",
       "evidence": [
-        "wip/rowrules 0a89df51:item-anatomy.spec.md「列後面的東西:三個位置」的「怎麼寫」表 MenuItem 欄兩格寫「尚未提供」,同段最後一條列出「MenuItem 的名字後面與第二行行尾;「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換;DropdownMenu 的 badge 單獨放第一行行尾」;menu-item.spec.md「後綴的位置與對齊」同。DS 內目前沒有需要這兩個位置的選單範例。"
+        "wip/rowrules 0a89df51:item-anatomy.spec.md「列後面的東西:三個位置」的「怎麼寫」表 MenuItem 欄兩格寫「尚未提供」,同段最後一條列出「MenuItem 的名字後面與第二行行尾;「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換;DropdownMenu 的 badge 單獨放第一行行尾」;menu-item.spec.md「後綴的位置與對齊」同。DS 內目前沒有需要這兩個位置的選單範例。",
+        "0.1.0-beta.168 menus 包 3bd2da1d6 + c8ebb1b52 + 21e1063ed:MenuItem 新增 labelEndContent(名字後面)與 descriptionLineEndContent(第二行行尾),DropdownMenuItem / CommandItem 同名轉給它(名稱照 props-naming.md「列後面的位置」);有第二行行尾的列,tag 也由 ItemContent 排、兩個行尾右緣對成一直線,沒有第二行行尾的列 DOM 與畫面照舊;DropdownMenu 的 badge 改放第一行行尾、tag 右邊(大頭像 + 說明的列不再跟著列尾落到兩行字中間),tag / badge 傳 false 與沒傳相同(21e1063ed,伺服器端算 HTML 讀回與起點逐字相同)。範例 Command「跳到對話」。讀屏順序與焦點:row-suffix-first-line-invariant 讀屏順序段 + 對照組 (r)(s)。",
+        "0.1.0-beta.168 menus 包 04ff17906 + 1ce4221eb(成組切換):大前綴 + 說明的列,列尾只放一顆滑過才出現的 <ItemSuffix hoverReveal> 時,它出現(滑過 / 鍵盤焦點 / 選單的方向鍵反白 / 列尾裡的選單開著)那一刻同一列的行尾(兩行都是)藏起、不佔位,收起時回來;小前綴或沒有說明的列並存、不藏。實作:ItemSuffix 量自己真的寬、出現時標 data-row-end-shown(item-anatomy.tsx observeRowEndShown,共用一個 ResizeObserver),行尾的 line-end-swap(styles/base.css)只看這個記號與列尾高不高,不另抄出現條件;MenuItem 不另傳參數。B-1(第 54 行與第 62 行第 2 題括號是否衝突)協調者 2026-12-20 判甲(AI 推導,三處 DS 原文收斂:row-suffix.spec.md 第 3 題例欄點名「時間、狀態、未讀數」、「一條限制」倒數第二列專講操作出現時行尾藏起、本項 suggestion「滑過 / 聚焦時行尾藏起、列尾出現」),第 62 行括號補範圍並標 AI 推導;B-2~B-7(怎麼藏、藏哪幾個、讀屏、選單裡的聚焦、選單開著、適用哪些列、MenuItem 小前綴 + tag)逐題附 DS 原文與一手出處寫進同檔「怎麼寫」成組切換。範例:item-anatomy「成組切換」兩組列(對話列 / 頻道列,列尾帶選單)、Command「對話列的封存鈕」(鍵盤反白也出現)、test-only「小圖示頻道列的靜音鈕」。量測:hover-reveal-no-reserve-invariant 的 swap 表面量 C 收起 / H 滑過 / K 鍵盤 / V 方向鍵反白 / O 選單開著,對照組 --control-swap(拿掉記號)、--control-swap-opacity(行尾只切透明度)、--control-vcursor(拔掉鍵盤反白條件)、--control-menu-dead(列尾鈕按不下、選單打不開)在真建置上必紅;O 態進場先等頁面沒有提示泡泡 / 選單、等按下那一點就是鈕(等元素,不固定睡),--control 在鎖下連跑 5 次;結果見交件報告與收據。"
       ],
       "verifiedAt": "2f991b841",
-      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-371",
@@ -20217,7 +20223,8 @@
         "2026-12-19 0.1.0-beta.168 skills 包 /governance-health §2e(E-02,規格核對 M1 修正後重判):hook 延遲 p90 照新門檻是候選 —— 0.1.0-beta.168 有 19 個合回點樣本 20 筆以上,p90 都在 2,487–3,589 ms,前幾版基準中位數 1,506 ms(167 是 388–2,552 ms);原因分不出:168 的合回點多是多代理並行、本機負載 10–13,延遲讀數取自對話紀錄 durationMs、含 CPU 排隊。盤點 hook 成本時要同負載對照(有 / 沒有並行代理各量一次),才判是不是 hook 本身變慢",
         "2026-12-20 0.1.0-beta.168 mem 包(分支 pkg/b168-mem,基底整合鏈 2bd587149;commit 80bd4b172)E-03:13 份只靠索引被讀到的記憶檔逐份判(規則放哪照 rule-placement.md;Claude Code 2.1.348 CHANGELOG「put strict rules in CLAUDE.md」,讀取日 2026-12-19):4 條固定規則沒有啟動檔或規則檔讀得到的正本,搬去 —— (1) 判到違規就擋、不只出聲(feedback_ssot_mechanical_p0…)→ packages/design-system/ds-canonical/hooks/README.md hook 準則第 5 條(Level 7 charter;原記憶檔的 Rule / How to apply / 例外 / 反 pattern 拿掉、換成指標,check_propose_discipline.sh 註解改引新正本;原檔「既存 P1 WARN hooks 升 P0」那一半由規格核對必修 1 補進同一條,現存只出聲的 3 處升成擋開新項 BL-760);(2) 推播在寫正文之前、被擋只補缺的那一步(feedback_push_always_call)→ CLAUDE.md(canonical packages/design-system/ds-canonical/adapters/claude-root-instructions.md;只有 Claude 有推播);(3) 叫 user 去看預覽之前先驗它是不是這個 commit(reference_deploy_targets)→ inject_deploy_url_after_push.sh 推送後注入的提醒,repo 有 scripts/tools/verify-preview-head.mjs 才印(原本這支 hook 只叫 AI 把網址貼給 user,跟記憶檔那條相反;test_inject_deploy_url_after_push.sh 27a / 27b 兩面,把條件改壞 27b 紅);(4) 用既有元件時照它的 spec 選 variant / size / emphasis(feedback_consume_existing 第 6 條)→ packages/design-system/ds-canonical/references/ssot-consultation.md 新一列。其餘 9 份(user_role、project_goal、project_provider_neutral_governance、reference_perf_validation_same_host、project_agent_ui_draft_model、feedback_codex_full_access_standing_auth、feedback_audit_discipline…、feedback_ai_ground_truth…、feedback_storybook_addon_preset_esm)規則本來就有正本(AGENTS.md / meta-patterns.md / 技能 / hook / release-workflow.json / agent-panel.spec.md),檔尾補一行「規則正本」指過去;10 份只在檔尾加一行指標;feedback_ssot_mechanical / feedback_push_always_call / reference_deploy_targets 三份中段有刪改(搬走的規則換成指標),feedback_push_always_call.md 舊第 21、24 行移到第 18、21 行,items.json 與研究報告引它的行號因此位移(舊紀錄,行號只是提示,不改);goal-coverage.json 沒有引這三份。AGENTS.md 不用改。不另加閘:再犯由 /governance-health §2e 每月讀 CHANGELOG 抓",
         "2026-12-20 0.1.0-beta.168 mem 包 E-02(同負載對照):用各樹自己的 .claude/settings.json 派工命令原樣,0.1.0-beta.167 樹(2f991b841)與 0.1.0-beta.168 整合樹(2bd587149)同一輪交錯跑、每輪輪換先後,6 種事件(PreToolUse / PostToolUse 的 Bash 與 Edit、UserPromptSubmit、Stop)× 8 輪,GOVERNANCE_HOOK_STRICT=1(入口 fail-open 會變失敗;96 筆樣本 fail-open 0,先前送錯事件的對照組 fail-open 2 組 —— 量具看得到 hook 沒跑);check 鎖內、8 核 1 分鐘負載 4.67–6.53。等待時間(同步組並行、取最慢)中位數 167 → 168:PreToolUse:Bash 1110 → 1100 ms、PostToolUse:Bash 713 → 740、PreToolUse:Edit 3740 → 3935、PostToolUse:Edit 2919 → 3118、UserPromptSubmit 1590 → 1613、Stop 4476 → 4674;CPU 時間(user + sys,不含排隊)中位數 PreToolUse:Edit 8610 → 9040 ms、Stop 7820 → 8150,其餘差 0.5–2%;同一輪配對差的中位數等待 0–256 ms、CPU 10–370 ms。判定:168 的 hook 本身最多慢約 5%(Stop 與寫檔前那一組),evidence[5] 那種 p90 從基準中位數 1,506 ms 變成 2,487–3,589 ms(約 1.6–2.4 倍)不是 hook 變慢,主要是合回點多代理並行、負載 10–13 下的 CPU 排隊(對話紀錄的 durationMs 含排隊)。價值閘:不是 user 看得到的錯、不會讓 CI 紅 → 只記,不開新項。沒量到:「沒有並行代理」那一級控制不了(量的時候仍有別包在跑),量具在 scratchpad 的 hook-bench.mjs,要再量照同一支跑",
-        "2026-12-20 0.1.0-beta.168 ci3 包(commit c41161550):本版 E-03 在 CLAUDE.md 加推播與 Memory 兩段(+855 bytes),開場固定載入 83772 > 上限 83595(check-agents-bootstrap A6,夜間 test-check-agents-bootstrap.mjs 與 PR 的 check:agents-bootstrap 會紅)。照閘「先瘦身」改 canonical packages/design-system/ds-canonical/adapters/claude-root-instructions.md:推播段的 user 原話改指到 governance/memory/feedback_push_always_call.md(原話整句已在那裡)、Memory 段「放哪個正本」的清單交給 rule-placement.md Level 6;規則句與 2.1.348 出處引文都留著,上限不動。修後 83583 / 83595。"
+        "2026-12-20 0.1.0-beta.168 ci3 包(commit c41161550):本版 E-03 在 CLAUDE.md 加推播與 Memory 兩段(+855 bytes),開場固定載入 83772 > 上限 83595(check-agents-bootstrap A6,夜間 test-check-agents-bootstrap.mjs 與 PR 的 check:agents-bootstrap 會紅)。照閘「先瘦身」改 canonical packages/design-system/ds-canonical/adapters/claude-root-instructions.md:推播段的 user 原話改指到 governance/memory/feedback_push_always_call.md(原話整句已在那裡)、Memory 段「放哪個正本」的清單交給 rule-placement.md Level 6;規則句與 2.1.348 出處引文都留著,上限不動。修後 83583 / 83595。",
+        "2026-12-20 0.1.0-beta.168 ci4 包(commit 38f9c0a8e):E-03(80bd4b172)在 governance/memory/feedback_push_always_call.md 第 17、23 行把 CLAUDE.md 寫成「做法的正本 / 規則正本」指標,行內有 canonical 等權威字、沒有 generated adapter / provider-specific 等揭露字,provider-neutral 殘留閘(check-provider-neutral-ssot-residue.mjs)判紅;夾具照 MEMORY.md 索引複製這份記憶檔,整合分支 ce3dfad60 的 Governance control plane 紅在 test-check-provider-neutral-ssot-residue.mjs「clean canonical fixture must pass」。閘不動,兩行改寫成「Claude 專屬的 provider-specific generated adapter `CLAUDE.md`」、不增刪行;夾具的 principle governedBy 改由 principleGovernedFiles() 推導,加對照組(拿掉一份索引到的記憶檔 → 閘指名那一份而紅)。測試修前 exit 1、修後 exit 0;閘對整個 repo 修前 exit 1(兩行)、修後 exit 0。"
       ],
       "order": 79,
       "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:你 2026-12-13 說「以上是一個新的待辦研究，你有空就可以開始做」:排在 BL-011 / BL-481 與發版鏈修正(BL-486 / BL-487)之後開始(2026-12-14 已研究交件、可派工項登記為 BL-493–BL-501);本項剩餘範圍:未排版本(剩餘範圍待重讀)",
@@ -27151,7 +27158,8 @@
         "2026-12-19 /consumer-feedback-triage(eng32 包):workspace ENG-32 回報三 —— 產品 main f9cf4bd 的 Verify consumer 實測 881 秒(167 範本上限 900):治理檢查 423 秒(48%)、建置 278、無障礙 130;產品自述治理檢查大部分是 16 支 hook 對每個檔逐一起子行程重播。數字無法在 DS 這側驗(不讀 CI log、拿不到產品 repo);產品沒給原始檔數,本項「產品回報原始檔數後可改判」仍待。0.1.0-beta.168 範本上限 25 分(BL-619)下 881 秒約 59%,仍在 80% 線(20 分)內,價值閘維持 recordOnly、排 0.1.0-beta.169 不變。",
         "2026-12-19 協調者回答 user「檢查預計會變快還是變慢」時寫定本項驗收:在產品唯讀複本量 governance:check 改前 / 改後(含 0.1.0-beta.168 eng32h 出貨 hook 新規則),三次中位數,總時間不得比 167 慢、目標明顯變快;已知會變慢的輸入 —— eng32g 幾何量測平均 +1.0 秒(881 秒的 0.1%,eng32g-handin-report.md:89)、eng32h consumer_app hook 每檔 0.91–0.95 → 1.27–1.31 秒(負載 15–16 / 8 核,eng32h-handin-report.md:127,只能當方向)",
         "found-by/not-user-followup:2026-12-19 0.1.0-beta.168 quote 包修正輪(BL-314 G-28)確認追問預判:不是 —— 本項是 workspace ENG-32 回報與 2026-12-17 實量登記的(evidence 第一、二條),不是 user 追問才查出;指名本項的那則非任務標記(2026-12-19 06:25「你確定你說的是那個？」)是 user 澄清上一題指的是哪些檢查",
-        "2026-12-19 0.1.0-beta.168 prod 包:先量每支重播 hook 的單次成本(167 對整合鏈 HEAD 同批檔 A/B,負載 8.5–10):consumer_app 785 → 1186 ms/檔最貴,多出來的是 C24 標頭名單每檔重掃 DS 原始碼約 0.22 秒、C27 尺寸參數表約 0.45 秒;ds_anchor 每次 71 個 basename 子行程。做法(ed2aaa863):兩份 DS 推導值在一次重播內共用(GOVERNANCE_REPLAY_MEMO_DIR,只在 GOVERNANCE_STATIC_REPLAY=1;hooks/lib/_provider_paths.sh GOVERNANCE_REPLAY_MEMO_PY,私有 0700 目錄、O_EXCL 寫入、讀回驗形狀,不合格 exit 70)、ds_anchor 改一支 sed;兩面測試 83M1–83M6;A/B 同批檔輸出差 0 筆,consumer_app 477 → 421 ms、ds_anchor 199 → 79 ms。報告多 timing 欄(b666fd5b0),之後每次都看得到哪支最貴。速度驗收沒量完(這是包分支的 head、不是合回後的最終 head;三次 × 兩邊、負載 ≤ 2 × 核心數的有效次數:167 0、最終 head 鏡像 0;改後鏡像不是最終 head 建的(沒有 ds-head.txt ≠ 6e07d5e8e24254ae4e92edc6ff6afcb5c08b2c8b);沒有量測檔)—— 沒量到,不算通過,也不宣稱變快。沒用 BL-152 排除的兩種做法(只查改到的檔、沿用別次結果)。"
+        "2026-12-19 0.1.0-beta.168 prod 包:先量每支重播 hook 的單次成本(167 對整合鏈 HEAD 同批檔 A/B,負載 8.5–10):consumer_app 785 → 1186 ms/檔最貴,多出來的是 C24 標頭名單每檔重掃 DS 原始碼約 0.22 秒、C27 尺寸參數表約 0.45 秒;ds_anchor 每次 71 個 basename 子行程。做法(ed2aaa863):兩份 DS 推導值在一次重播內共用(GOVERNANCE_REPLAY_MEMO_DIR,只在 GOVERNANCE_STATIC_REPLAY=1;hooks/lib/_provider_paths.sh GOVERNANCE_REPLAY_MEMO_PY,私有 0700 目錄、O_EXCL 寫入、讀回驗形狀,不合格 exit 70)、ds_anchor 改一支 sed;兩面測試 83M1–83M6;A/B 同批檔輸出差 0 筆,consumer_app 477 → 421 ms、ds_anchor 199 → 79 ms。報告多 timing 欄(b666fd5b0),之後每次都看得到哪支最貴。速度驗收沒量完(這是包分支的 head、不是合回後的最終 head;三次 × 兩邊、負載 ≤ 2 × 核心數的有效次數:167 0、最終 head 鏡像 0;改後鏡像不是最終 head 建的(沒有 ds-head.txt ≠ 6e07d5e8e24254ae4e92edc6ff6afcb5c08b2c8b);沒有量測檔)—— 沒量到,不算通過,也不宣稱變快。沒用 BL-152 排除的兩種做法(只查改到的檔、沿用別次結果)。",
+        "2026-12-20 0.1.0-beta.168 ci4 包(commit 67678a4c8)的訊息提到 BL-626,只是說明真帳本 0.1.0-beta.168 那一筆裡 prod 包把 G1 判部分、指到本項(合回點 mpprod 301691e22 寫入),那一列讓 merge-point --selftest 一格的固定預期失準;本包沒有做本項的工作,本項狀態與剩下的事不變。"
       ],
       "verifiedAt": "2f991b841",
       "source": [
@@ -29463,7 +29471,9 @@
       "evidence": [
         "2026-12-18 0.1.0-beta.168 目標覆蓋核對交件第 6a 點(依據 scripts/gates/static/merge-point.mjs:1842、:1819);goal-coverage.json G-07 同一件",
         "2026-12-18 協調者實際撞到:合回點 168-mp45(表格 B)與 mp44 修正輪各自整筆換了 168 那一筆,合併時衝突,整份取一邊被合回解衝突檢查判紅(4959b069),重做合併後才過",
-        "2026-12-19 0.1.0-beta.168 writers 包(commit bbadf9180):merge-point.mjs accumulateAlignment —— --apply 每一次都讀帳本同一版那一筆,這一次套的包換成這一次的列、別包的列留著,列照包名排序、每列帶 at,整筆 at 沿用第一次、withAlignmentEntry 就地換不搬位置;舊的 withPriorAlignment(只在 --only 用)拿掉。--selftest 兩面:同版三包分三次套 → 三列;同一包重套 → 換成新的那列;兩條分支各套一次再 git merge-file → 自動合、沒有衝突(舊寫法同一情境整筆衝突)。真帳本只有 0.1.0-beta.167 / 168 兩筆舊表,不追溯改寫(舊列沒有 at = 讀者記量不到)。讀者那一半(release:status、目標覆蓋核對讀累加後的表)接手 = readers 包 pkg/b168-readers"
+        "2026-12-19 0.1.0-beta.168 writers 包(commit bbadf9180):merge-point.mjs accumulateAlignment —— --apply 每一次都讀帳本同一版那一筆,這一次套的包換成這一次的列、別包的列留著,列照包名排序、每列帶 at,整筆 at 沿用第一次、withAlignmentEntry 就地換不搬位置;舊的 withPriorAlignment(只在 --only 用)拿掉。--selftest 兩面:同版三包分三次套 → 三列;同一包重套 → 換成新的那列;兩條分支各套一次再 git merge-file → 自動合、沒有衝突(舊寫法同一情境整筆衝突)。真帳本只有 0.1.0-beta.167 / 168 兩筆舊表,不追溯改寫(舊列沒有 at = 讀者記量不到)。讀者那一半(release:status、目標覆蓋核對讀累加後的表)接手 = readers 包 pkg/b168-readers",
+        "2026-12-20 0.1.0-beta.168 ci4 包(commit 67678a4c8):寫入那一半(--apply 每次同版逐包累加)讓 merge-point --selftest「合回:兩包同一個目標指到不同的未結項 → 表上標 ⚠、不擋」那一格的端到端 --apply 也累加真帳本同一版的列;合回點 mpprod(301691e22)起真帳本 prod 包(指到 BL-626)與 wc 包(指到它自己草稿的佔號)都判 G1 部分,⚠ G1 那一行照包名排成 prod、syn、syn2、wc,舊預期寫死 syn 緊接在「⚠ G1:」後面 → 整合分支 CI ce3dfad60 Verify static (b) test:focus-suppression 紅。預期改從真帳本同一版的列推、逐字比整行(與下一格累加檢查同一個讀法),不放寬。讀者那一半(release:status 與目標覆蓋核對)不在本包範圍,照舊未結。",
+        "2026-12-20 0.1.0-beta.168 ci4 包規格核對(notes/b168/ci4/ci4-review.md 第八節記追蹤 4):真帳本 governance/merge-points/ledger.json 0.1.0-beta.168 那一筆裡,coord-w、mem、page、wc 四包(之後還有 menus)的包 × 目標表列 items 存的是草稿裡的佔號(新項第一號 / 第二號那種寫法),不是取到的號 —— merge-point.mjs:2012 呼叫 alignmentTable 時沒傳 res.idMaps(取號後的對照在 :2017 才用)。讀者那一半讀到的項對不回正本;兩包都用新項第一號的佔號指不同新項時,alignmentConflicts(:1679-1683)會當成同一項而不標(2026-12-20 合回點 mpmenus 的 --apply 也印出 menus、wc 兩包指到佔號)。讀者那一半動手前先修寫入端把佔號換成取到的號,帳本既有幾列一併改正"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -31187,20 +31197,27 @@
     {
       "id": "BL-758",
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "title": "Avatar 狀態點貼盒子右下角、沒照規格落在圓周 45°:64px 以上的圓形頭像點往外偏(64 偏 1.4px、96 偏 6.1px、128 偏 10.7px),名片上看起來浮在頭像旁邊",
       "rootCause": "avatar-status-dot-corner-proxy-not-45deg",
       "orderReason": "排 0.1.0-beta.168(①:下游 workspace 名片(ProfileCard 預設 64px)看得到點浮在圓外;DS 建構器畫的,產品寫法不改)",
       "suggestion": "點與挖空遮罩的中心都從 45° 那一點算:算法放 avatar-presence.tsx 一支純函式(圓形 right = bottom = D·(1 − cos45°)/2 − dot/2;方形照舊 0 = 右下直角;size=\"fill\" 用量到的直徑),avatar.tsx 的點與 avatarOverlayCutout 都讀它、不另寫數字;規格 avatar.spec.md「Status dot 尺寸與比例」補一條位置算法的住處。加量位置的檢查:純函式判定表(24 / 32 / 48 / 56 / 64 / 80 / 96 / 128 × 圓 / 方)+ 瀏覽器量點中心到圓心距離 = D/2 ± 0.5,對照組 = 換回貼角時 64 以上的格紅",
       "evidence": [
-        "2026-12-20 workspace(TT)回報,原文逐字存 tmp/wip-2026-11-25-backup/notes/b168/consumer-2026-12-20-avatar-status-dot-raw.md;分流紀錄 consumer-2026-12-20-avatar-status-dot-triage.json(A1 bug,六句事實全屬實):avatar.tsx:528 `absolute bottom-0 right-0`、avatar.spec.md:209「右下角(circle avatar 圓周 45°)」、avatar-presence.tsx:58 dot = clamp(8, round(0.28·D), 16)、avatar.tsx:186-187 遮罩中心跟著點;協調者重算偏差 64 → 1.37、80 → 3.72、96 → 6.06、128 → 10.75 px/軸(48 → 0.53);沒有任何檢查量點的位置(test-presence-dot-shapes.mjs 只驗形狀、avatar-anchor-box-invariant.mjs 只量觸發點外框)"
+        "2026-12-20 workspace(TT)回報,原文逐字存 tmp/wip-2026-11-25-backup/notes/b168/consumer-2026-12-20-avatar-status-dot-raw.md;分流紀錄 consumer-2026-12-20-avatar-status-dot-triage.json(A1 bug,六句事實全屬實):avatar.tsx:528 `absolute bottom-0 right-0`、avatar.spec.md:209「右下角(circle avatar 圓周 45°)」、avatar-presence.tsx:58 dot = clamp(8, round(0.28·D), 16)、avatar.tsx:186-187 遮罩中心跟著點;協調者重算偏差 64 → 1.37、80 → 3.72、96 → 6.06、128 → 10.75 px/軸(48 → 0.53);沒有任何檢查量點的位置(test-presence-dot-shapes.mjs 只驗形狀、avatar-anchor-box-invariant.mjs 只量觸發點外框)",
+        "2026-12-20 avdot 包(分支 pkg/b168-avdot,基底 73209b497,提交 6c81b076d):avatar-presence.tsx 新增 presenceDotInsetOnAvatar(@internal;圓形 = D × (1 − cos45°) / 2 − dot / 2、方形 = 0),avatar.tsx 的點(right / bottom)與 avatarOverlayCutout 挖空的洞中心都只讀它,size=\"fill\" 用量到的直徑;avatar.spec.md「Status dot 尺寸與比例」補「位置」一條(算法、程式住處、修前經過、機械)。修後每格點的外框離右 / 下緣:24 −0.49、32 0.19、48 0.53、56 0.20、64 1.37、80 3.72、96 6.06、128 10.75px(方形 0)",
+        "2026-12-20 avdot 閘:scripts/gates/browser/avatar-presence-dot-position-invariant.mjs(DS 原始碼 harness,不需 storybook;CI verify-browser-sweeps 第 b 格 npm run test:avatar-presence-dot-position)—— A 算式判定表 24 / 32 / 48 / 56 / 64 / 80 / 96 / 128 × 圓 / 方 16 格、B 瀏覽器 18 個頭像(16 格 + fill 96 + 名片 64)× 點 / 洞,現行 52 格全綠(點中心到圓心 = D / 2,誤差 ≤ 0.02px);--selftest 6 個單一根因突變各自剛好紅該紅的格、52 格全被覆蓋;換回貼角(corner)紅 A 表圓形 8 格 + B 表圓形 24 / 48 / 64 / 80 / 96 / 128 + fill 96 + 名片 64 的點(64 量到 33.94、應 32;128 量到 79.20、應 64);天然對照組 --root=修改前的整棵原始碼(73209b497)紅同一組點、A 表 16 格量不到",
+        "2026-12-20 avdot 同族掃描:頭像上的點只有 Avatar 一處畫(avatar.tsx 唯一的 PresenceDotShape 絕對定位),名片 64 / 帳號選單 24 / PersonDisplay 名片都經 Avatar,一起修好;名片狀態列與選單列的 PresenceDot(放圖示格正中間)、計數徽章(右上 -top-1 -right-1)、移除 ×(右上凸出 4px)規格都不是圓周 45°,不同族不改;DS 其他元件沒有「圓上 45°」的定位(grep 45° / cos45 / 圓周 0 筆)",
+        "2026-12-20 avdot 畫面:既有建置(bb4371e96)掃 718 則(VR 核准清單 140 則全在 + DataTable 像素基準候選 + apps + people-picker / cell-picker),載入時有圓形頭像狀態點的 9 則:VR 只有 profilecard-basic.png(名片 64,點每軸移 1.37px)會變、其他 144 張不變(VR 清單 145 張基準圖;140 是則數不是張數,規格核對更正),那一張要走 user 逐張「可以改」;DataTable 像素基準候選 0 則有點(表格人員格的 Avatar 不帶 status,person-display.tsx 只把 status 傳進名片)。前後圖在 tmp/wip-2026-11-25-backup/notes/b168/avdot/",
+        "2026-12-20 avdot 第二棒(提交 6c81b076d):規格核對必修 1 —— avatar.spec.md「Status dot 尺寸與比例」位置那一條與 avatar-presence.tsx 註解把正負號方向寫反,改成點「大於」約 0.293 × D 時是負數(24px:點 8 > 7.03 → −0.49;32px:點 9 < 9.37 → +0.19);只改字,程式不動,閘引文逐字跟著改、重蓋雜湊",
+        "2026-12-20 avdot 第二棒逐狀態對照:起點 73209b497 / 修後 6c81b076d 兩份 Storybook 各拍 30 則 712 格(Avatar、ProfileCard 全部範例 + AccountMenu with-presence + tokens-motion delay-feel;淺深色 × 靜止 / 滑過 / 點擊 / 鍵盤焦點),差異 324 處全寫原因、沒寫原因 0、拍不到 0:像素 240 格 pixelmatch 判出的差異全在狀態點與挖空的洞;讀屏樹 84 格只差本機伺服器埠號;焦點落點 0 處不同;逐位元剩下的門檻下色差在同一份建置拍兩次時同一處也出現(光柵化雜訊)—— 會變的只有圓形頭像狀態點的位置"
       ],
       "goalLink": {
         "none": "下游看得到的元件 bug,不屬目標缺口表任一組成"
       },
       "oldIds": [],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-759",
@@ -31340,6 +31357,109 @@
       "goalLink": {
         "none": "本機收據的環境假紅,不屬目標缺口表任一組成"
       },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-766",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "slot-presence-check-not-false-aware",
+      "title": "選單以外的元件判「這個位置有沒有東西」用 `!= null`,沒排掉 false:Button / Chip / Tabs 的 badge、DataTable 格子的 description、FileUpload 的產品動作,傳 `badge={n > 0 && <Badge/>}` 這種寫法時會多包一個空的容器",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-20「為何不這一版做一做？？？？」「我指的是那三項為何不一起做一做」—— 三項由 0.1.0-beta.168 的包新發現、原判只記錄排 169,user 要求這一版一起做;併進元件包(Button / Chip / Tabs / DataTable / FileUpload 共用有無判準;DataTable 那一處排在表格工作階段合回之後))",
+      "goalLink": {
+        "none": "元件程式的同族缺陷(ReactNode 位置的有無判準),不屬目標缺口表任一組成"
+      },
+      "suggestion": "把 menu-item.tsx 的 `hasSlotContent`(null / undefined / false 都算沒有)搬到共用的 lib,Button `hasSuffix`、Chip `hasSuffix`、Tabs `hasSuffix`、DataTableCellContent `composed`、FileUpload `actions` 五處與 MenuItem / DropdownMenu 都用它;每處補一格對照(傳 false 的 DOM = 沒傳)",
+      "evidence": [
+        "2026-12-20 menus 包規格核對必修 2 的同族掃描(grep -rnuu `!= null ||` 與 `!= null ? <>`,packages/design-system/src 與 apps,11 處全看):badge 型別都是 React.ReactNode —— button.tsx:682 / chip.tsx:141 / tabs.tsx:754 `const hasSuffix = badge != null || EndIcon !== undefined`,true 時包 `<span className=\"inline-flex items-center gap-1\">`(button.tsx:748-749);data-table.tsx:861 `const composed = avatar != null || description != null`;file-upload.tsx:345 `actions={product != null || remove ? <>{product}{remove}</> : undefined}`(product 來自 `fileActions?: (file) => React.ReactNode`,file-upload.tsx:126)。其餘 6 處判的是 id / 字串 / 開發期警告,不是畫面位置。空容器在 Button sm / md(gap-1)會不會多出一格間距:沒量到",
+        "found-by/user-followup",
+        "2026-12-20 協調者原把三項照 work-process.md「每一包」第 6 點價值閘判只記錄、排 169,回覆 user 後 user 追問「為何不這一版做一做？？？？」「我指的是那三項為何不一起做一做」,三項改排 0.1.0-beta.168(BL-767 / BL-768 的排程引本項 source[0]、source[1])"
+      ],
+      "verifiedAt": "2f991b841",
+      "source": [
+        {
+          "date": "2026-12-20",
+          "quote": "為何不這一版做一做？？？？",
+          "ref": "session 9ad80e37-9dca-438e-80cf-9e27f5846606 2026-12-20 user 訊息(協調者回覆三項只記錄排 169 之後)",
+          "goal": {
+            "notTaken": "對這三項的本版要求;長期目標 G5「不要一直把該做的東西往後面的版本排」已登記"
+          }
+        },
+        {
+          "date": "2026-12-20",
+          "quote": "我指的是那三項為何不一起做一做",
+          "ref": "session 9ad80e37-9dca-438e-80cf-9e27f5846606 2026-12-20 user 訊息(協調者回覆三項只記錄排 169 之後)",
+          "goal": {
+            "notTaken": "澄清上一則指的是 BL-766 / 767 / 768 三項"
+          }
+        },
+        {
+          "date": "2026-12-20",
+          "quote": "168該做的都沒有排到下一版，對吧",
+          "ref": "session 9ad80e37-9dca-438e-80cf-9e27f5846606 2026-12-20 user 訊息(協調者報告漏派與重排之後,早於 source[0])",
+          "goal": {
+            "notTaken": "對長期目標 G5「不要一直把該做的東西往後面的版本排」的查證追問"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "為何不這一版做一做？？？？",
+          "state": "open",
+          "reason": "「為何不這一版做一做」:三項(BL-766 / 767 / 768)從 169 改排 0.1.0-beta.168,各自併進包裡做;三項都落地後這一列改指落地處"
+        },
+        {
+          "source": 1,
+          "sentence": "我指的是那三項為何不一起做一做",
+          "state": "open",
+          "reason": "「我指的是那三項為何不一起做一做」:指的是 BL-766 / 767 / 768 三項,三項一起在 0.1.0-beta.168 做;落地後這一列改指落地處"
+        },
+        {
+          "source": 2,
+          "sentence": "168該做的都沒有排到下一版，對吧",
+          "state": "open",
+          "reason": "「168該做的都沒有排到下一版」:協調者逐項比對 main 與整合分支的排程,0 項從 168 改排 169;排 169 的 34 項新發現另派只讀核對者重判價值閘(notes/b168/recordonly-169-recheck.md),其中本項與 BL-767 / 768 依 user 追問改回 168;重判結果落地後這一列改指落地處"
+        }
+      ]
+    },
+    {
+      "id": "BL-767",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "ask-user-without-ds-stance-grep",
+      "title": "包的合回草稿標 askUser 時,merge-point --check-draft 不要求附「已查 DS 既有立場、為什麼收斂不了」:menus 包第三棒把 DS 原文三處就收斂得了的 B-1 標成要問 user,停下一整棒",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-20「為何不這一版做一做？？？？」「我指的是那三項為何不一起做一做」(BL-766 source[0]、source[1])—— 三項由 0.1.0-beta.168 的包新發現、原判只記錄排 169,user 要求這一版一起做;併進 fable-scope 包(同族:merge-point 合回 / check-draft 列出子代理寫的「要 user 決定」))",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-derive"
+      },
+      "suggestion": "merge-point.mjs --check-draft:草稿 backlog 或 newItems 有 askUser: true 時,evidenceAdd / evidence 至少一句帶「DS 既有立場」的 檔:行 與「為什麼收斂不了」(真取捨的兩邊各自畫面變化);沒有就紅並指名那一項。對照組:menus 包第三棒那份草稿(BL-370 askUser,證據沒引第 3 題例欄與 BL-370 suggestion)必紅",
+      "evidence": [
+        "2026-12-20 menus 包:第三棒草稿 BL-370 askUser(題目:時間 / 未讀數平常放行尾還是列尾);協調者第四棒「B-1 不問 user,判甲。這是 AI 推導,三處 DS 既有原文收斂出同一個答案(Sub-rule 8:先 grep DS 既有立場,立場內就不問)」,三處 = row-suffix.spec.md 第 3 題例欄、「一條限制」倒數第二列、BL-370 suggestion / title;多花一棒(交件報告「預算」)"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-768",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "tdz-let-declared-after-early-fail-path",
+      "title": "run-provider-hook.mjs 載入 canonical 契約失敗時,一般模式(GOVERNANCE_HOOK_STRICT 不是 1)本該「警告 + 放行 exit 0」,卻撞 TDZ 變成「警告 + 堆疊 + exit 1」:模組頂層 try(:455-526)在 :525 呼叫 failIntegrity → fail(:592 → :560 起),這時 :554 `let failureNoticeEvent`、:555 `let providerStdoutCommitted` 還沒執行,:577 讀 failureNoticeEvent 拋 ReferenceError",
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-20「為何不這一版做一做？？？？」「我指的是那三項為何不一起做一做」(BL-766 source[0]、source[1])—— 三項由 0.1.0-beta.168 的包新發現、原判只記錄排 169,user 要求這一版一起做;併進 hook2 包(hook 入口))",
+      "goalLink": {
+        "none": "hook 入口的一般模式放行路徑缺陷,不屬目標缺口表任一組成"
+      },
+      "suggestion": "把 :554、:555 兩個 let 搬到模組頂層 try(:455)之前,跟 :558 payloadStopHookActive 同一處理;加一格對照:最小樹把 packages/governance/canonical/providers.json 換成 {},一般模式要 exit 0 且 stderr 沒有 ReferenceError、嚴格模式 exit 70,原樣 exit 0",
+      "evidence": [
+        "2026-12-20 ci4 包規格核對(notes/b168/ci4/ci4-review.md 第七節,審查副本 67678a4c8):最小樹把 providers.json 換成 {} —— 原樣 exit 0(印 hooks skipped (fail-open): … exactly one provider is required,走到後面才失敗);弄壞、一般模式先印 GOVERNANCE_WARNING: hooks skipped (fail-open): … invalid canonical provider contract …,接著 ReferenceError: Cannot access failureNoticeEvent before initialization at fail (run-provider-hook.mjs:577:5) … at failIntegrity (:592:3) … at :525:3,exit 1;嚴格模式 exit 70,不經 :577。recordAdapterFailure 在 :625 已用 try 包住讀它"
+      ],
       "verifiedAt": "2f991b841"
     }
   ],

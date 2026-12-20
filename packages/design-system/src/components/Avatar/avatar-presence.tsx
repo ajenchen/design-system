@@ -6,6 +6,7 @@
  * BL-425,user 2026-12-19 在決策頁回「可以」)。畫法以 13 單位為一格(viewBox 0 0 13 13),跟著給的直徑等比縮放,
  * 任何直徑都畫得出來;點多大只由本檔兩條算法決定(avatar.spec.md「Status dot 尺寸與比例」、「PresenceDot(公開零件)」;
  * BL-426,user 2026-12-19「共用零件 可以」):頭像上 = 頭像 × 0.28 夾 8–16,字前面那一格 = 圖示格 − 2。
+ * 頭像上的點放在哪也只由本檔一支算(`presenceDotInsetOnAvatar`:圓形頭像中心在圓周 45°、方形貼右下直角;avatar.spec.md「Status dot 尺寸與比例」,BL-758)。
  * 本檔公開的只有狀態值(`PRESENCE_STATUSES` / `PresenceStatus`);畫法與算法是 DS 內部的,消費端用 Avatar `status` 或 `PresenceDot`。
  *
  * ── 實作基礎 ──
@@ -56,6 +57,21 @@ export const PRESENCE_SOLID_HUE = {
  */
 export function presenceDotSizeOnAvatar(avatarPx: number): number {
   return Math.max(8, Math.min(16, Math.round(avatarPx * 0.28)))
+}
+
+/**
+ * @internal 頭像上的點放在哪:點的外框離頭像右緣、下緣各幾 px(兩軸相同;avatar.spec.md「Status dot 尺寸與比例」**位置** 那一條)。
+ *   - 圓形:點的中心落在圓周 45°(右下)—— 圓心往右、往下各 D/2 · cos45°,外框離右 / 下緣 = D · (1 − cos45°) / 2 − dot / 2。
+ *     點比約 0.293 · D 大時是負數 =點稍微凸出外框(24px 頭像 −0.49);不取整、不夾 0(取整後點中心離 45° 最多偏 0.7px)。
+ *   - 方形:0 = 貼右下直角。
+ * avatarPx = 頭像直徑;`size="fill"` 傳量到的直徑(量到之前照 fill 的基準 32,同 `presenceDotSizeOnAvatar`)。
+ * Avatar 的點(right / bottom)與挖空遮罩的洞中心(avatar.tsx `avatarOverlayCutout`)都只讀這支,不另寫數字。
+ * 2026-12-20 前點一律貼外框右下角(BL-758):只有 dot ≈ 0.293 · D 時兩者重合,點的上限 16 讓 64px 以上的圓形頭像點往外偏
+ *(64 偏 1.4px、96 偏 6.1px、128 偏 10.7px / 軸)。
+ */
+export function presenceDotInsetOnAvatar(avatarPx: number, dotPx: number, shape: 'circle' | 'square'): number {
+  if (shape === 'square') return 0
+  return (avatarPx * (1 - Math.SQRT1_2)) / 2 - dotPx / 2
 }
 
 /**

@@ -38,7 +38,13 @@ function indexedMemoryFiles(root = ROOT) {
     .map((match) => `governance/memory/${match[1]}`)
 }
 
-const required = [
+// 閘把 principle map 的 governedBy 逐項當成 canonical 檔驗存在(canonicalReference),夾具跟著它推導,不另抄一份。
+function principleGovernedFiles(root = ROOT) {
+  const governedBy = JSON.parse(readFileSync(join(root, PRINCIPLE), 'utf8'))?._meta?.governedBy
+  return Array.isArray(governedBy) ? governedBy.map((source) => String(source).split('#')[0]) : []
+}
+
+const required = [...new Set([
   AGENTS,
   STORY,
   UTILITY,
@@ -51,10 +57,10 @@ const required = [
   'packages/design-system/ds-canonical/hooks/check_consumer_code_quality.sh',
   'packages/design-system/ds-canonical/hooks/lib/_token_hygiene.sh',
   'packages/design-system/ds-canonical/skills/story-writing/SKILL.md',
-  'packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md',
   'packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md',
   MEMORY,
   ...indexedMemoryFiles(),
+  ...principleGovernedFiles(),
   'packages/design-system/ds-canonical/skills/codex-collab/SKILL.md',
   'scripts/tests/test-2-scenario-architecture.mjs',
   'scripts/gates/static/plugin-structure-validate.mjs',
@@ -64,7 +70,7 @@ const required = [
   'packages/governance/canonical/plugin-aliases.json',
   HOOK_CLASSIFICATION,
   GRAPH,
-]
+])]
 
 function activateMemory(root, filename, body) {
   const relativePath = `governance/memory/${filename}`
@@ -109,6 +115,15 @@ const fixture = mkdtempSync(join(tmpdir(), 'provider-neutral-ssot-residue-'))
 try {
   install(fixture)
   assert.equal(run(fixture).status, 0, 'clean canonical fixture must pass')
+
+  // 對照組:夾具的記憶檔是從 MEMORY.md 推導來的;拿掉其中一份,閘必須指名那一份而紅(證明上面那格綠不是因為閘沒在看)。
+  const [droppedMemory] = indexedMemoryFiles()
+  assert.ok(droppedMemory, 'MEMORY.md must index at least one memory file for the control case')
+  rmSync(join(fixture, droppedMemory))
+  const missingMemory = run(fixture)
+  assert.notEqual(missingMemory.status, 0, `removing indexed memory ${droppedMemory} must fail the gate`)
+  assert.ok(missingMemory.stderr.includes(`active-memory link missing or outside repository:${droppedMemory}`), `gate must name the removed memory ${droppedMemory}`)
+  install(fixture)
 
   // Arbitrary provider-view bytes never affect a canonical verdict.
   mkdirSync(join(fixture, '.claude/references'), { recursive: true })

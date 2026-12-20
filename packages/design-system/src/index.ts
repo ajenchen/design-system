@@ -820,6 +820,7 @@ export type {
 //   - components/Avatar:avatarStackCutoutImage
 //   - components/Avatar:avatarStackCutoutStyle
 //   - components/Avatar:avatarStackItemStyle
+//   - components/Avatar:presenceDotInsetOnAvatar
 //   - components/Avatar:presenceDotSizeInIconCell
 //   - components/Avatar:presenceDotSizeOnAvatar
 //   - components/Button:ButtonGroupContext
@@ -846,6 +847,7 @@ export type {
 //   - hooks/use-input-modality.ts:dispatchRelayedKey(subpath 仍有)
 //   - hooks/use-input-modality.ts:getCursorMover(subpath 仍有)
 //   - hooks/use-input-modality.ts:getLastUserInput(subpath 仍有)
+//   - hooks/use-input-modality.ts:isRealPointerMove(subpath 仍有)
 //   - hooks/use-input-modality.ts:isRelayedKey(subpath 仍有)
 //   - hooks/use-overflow-items.ts:FIT_EPSILON_PX(subpath 仍有)
 //   - hooks/use-overflow-items.ts:decideCollapsedCount(subpath 仍有)
