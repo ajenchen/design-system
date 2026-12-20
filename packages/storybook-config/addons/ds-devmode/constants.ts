@@ -6,6 +6,9 @@ export const PARAM_KEY = 'dsDevmode'
 export const EVENTS = {
   TOGGLE: `${ADDON_ID}/toggle`,
   INSPECT: `${ADDON_ID}/inspect`,
+  SELECT_ANCESTOR: `${ADDON_ID}/select-ancestor`,
+  LAYER: `${ADDON_ID}/layer`,
+  PICK_MODE: `${ADDON_ID}/pick-mode`,
   CLEAR: `${ADDON_ID}/clear`,
   /** Panel → preview:set forced pseudo-class state on pinned element */
   FORCE_STATE: `${ADDON_ID}/force-state`,
@@ -20,13 +23,42 @@ export type DevmodeMode = 'off' | 'live' | 'pin'
 /** Pseudo-class force-state(對齊 Chrome / Firefox / Safari Inspector idiom) */
 export type ForceState = 'none' | 'hover' | 'focus' | 'active'
 
+export const LAYER_PAGE_SIZE = 4
+export type PickMode = 'component' | 'dom'
+export type LayerCommand = {
+  owner: number
+} & ({ action: 'select' | 'preview'; key: number | null } | { action: 'page'; page: number } | { action: 'back' })
+
+export interface Layer {
+  key: number
+  name: string
+  tag: string
+  box: { width: number; height: number } | null
+}
+
+export interface LayerContext {
+  path: Layer[]
+  children: Layer[]
+  peers: Layer[]
+  page: number
+  more: boolean
+}
+
 export interface InspectPayload {
+  layers?: LayerContext
   tag: string
   className: string
   id: string
   rect: { x: number; y: number; width: number; height: number }
+  forceState?: ForceState
+  contentRect?: { width: number; height: number }
   parentRect: { x: number; y: number; width: number; height: number } | null
-  distancesToParent: { top: number; right: number; bottom: number; left: number } | null
+  distancesToParent: {
+    top: number
+    right: number
+    bottom: number
+    left: number
+  } | null
   padding: { top: number; right: number; bottom: number; left: number }
   margin: { top: number; right: number; bottom: number; left: number }
   border: { top: number; right: number; bottom: number; left: number }
@@ -40,7 +72,9 @@ export interface InspectPayload {
     left: string
   }
   computed: Record<string, string>
+  drift?: ReturnType<typeof import('./utils/token-drift-detector').detectDrift>
   tokenUsage: Array<{
+    inheritedFrom?: { tag: string; levels: number }
     property: string
     /** Author 在 stylesheet 寫的 raw expression(可能含 calc / 多個 var)。Source-first 用此 for full formula display。 */
     raw: string
@@ -75,7 +109,10 @@ export interface InspectPayload {
   /** Sibling-to-sibling 距離(pin mode hover 另一元素時填)— 對齊 Panel canonical
    * invariant:canvas 小距離 hide label 時,user 仍能在 panel 讀數。null = 無 sibling
    * hover OR 兩元素 overlap / contain(不適用測距)。 */
-  siblingDistance?: { horizontal: number | null; vertical: number | null } | null
+  siblingDistance?: {
+    horizontal: number | null
+    vertical: number | null
+  } | null
   /** Auto-layout context — element 是 flex / grid container 時填,讓 inspector 顯示 layout intent(對齊 Figma Inspect / Chrome layout panel idiom)。 */
   autoLayout?: {
     display: 'flex' | 'grid' | null
