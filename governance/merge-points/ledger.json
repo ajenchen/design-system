@@ -39351,7 +39351,7 @@
           "review": {
             "reports": 1,
             "overreach": null,
-            "reason": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/ci3/ci3-review.md:沒寫「做多 N 處」"
+            "reason": "~/Library/CloudStorage/GoogleDrive-<信箱>/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/ci3/ci3-review.md:沒寫「做多 N 處」"
           },
           "at": "2026-12-19T22:28:26.291Z"
         },
@@ -40683,7 +40683,7 @@
           "review": {
             "reports": 2,
             "overreach": null,
-            "reason": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/hook/hook-review.md:沒寫「做多 N 處」;/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/hook/hook-recheck.md:沒寫「做多 N 處」"
+            "reason": "~/Library/CloudStorage/GoogleDrive-<信箱>/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/hook/hook-review.md:沒寫「做多 N 處」;~/Library/CloudStorage/GoogleDrive-<信箱>/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/hook/hook-recheck.md:沒寫「做多 N 處」"
           },
           "at": "2026-12-19T20:22:12.674Z"
         },
@@ -40789,7 +40789,7 @@
           "review": {
             "reports": 1,
             "overreach": null,
-            "reason": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/local-checks/local-checks-review.md:「做多 N 處」寫了 3 行(一份報告只寫一行)"
+            "reason": "~/Library/CloudStorage/GoogleDrive-<信箱>/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/local-checks/local-checks-review.md:「做多 N 處」寫了 3 行(一份報告只寫一行)"
           },
           "at": "2026-12-19T20:00:11.860Z"
         },
@@ -40842,7 +40842,7 @@
           "review": {
             "reports": 1,
             "overreach": null,
-            "reason": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/mem/mem-review.md:「做多 N 處」寫了 3 行(一份報告只寫一行)"
+            "reason": "~/Library/CloudStorage/GoogleDrive-<信箱>/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/mem/mem-review.md:「做多 N 處」寫了 3 行(一份報告只寫一行)"
           },
           "at": "2026-12-19T20:00:11.860Z"
         },
@@ -41119,7 +41119,7 @@
           "review": {
             "reports": 1,
             "overreach": null,
-            "reason": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/prod/prod-review.md:沒寫「做多 N 處」"
+            "reason": "~/Library/CloudStorage/GoogleDrive-<信箱>/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/prod/prod-review.md:沒寫「做多 N 處」"
           },
           "at": "2026-12-19T20:47:41.478Z"
         },

@@ -1925,6 +1925,19 @@ export function withAlignmentEntry(alignments, entry) {
   if (index < 0) return [...list, entry]
   return list.flatMap((item, i) => (i === index ? [entry] : item?.version === entry.version ? [] : [item]))
 }
+/**
+ * --apply 寫進合回點帳本 alignments 的這一筆(純函式)。性質(逐字):寫進 governance/merge-points/ledger.json 的 alignments 不帶本機家目錄字面
+ *(repository-hygiene-invariant.mjs R10)。toText = agent-token-readback.mjs homeAgnosticText(呼叫端載入傳進來)。
+ * 換在寫入邊界、整筆每個字串欄都換,不逐欄換:這一筆的自由文字來自 manifest 與草稿(review.reason 帶規格核對報告路徑、noReport 理由,
+ * budget.source,stateCompare 的收據路徑與 reason),逐欄換會漏掉下一個新欄 —— 0.1.0-beta.168 bbadf9180 只換了 stateCompare 收據路徑,
+ * review.reason 把 manifest 寫的報告絕對路徑原樣寫進帳本(12 處家目錄 + 信箱,R10 紅)。同一版先合進來的包那幾列(累加留著的)一起換。
+ */
+export function ledgerAlignmentEntry({ version, goals, table }, toText) {
+  const deep = (value) => (typeof value === 'string' ? toText(value)
+    : Array.isArray(value) ? value.map(deep)
+      : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, deep(inner)])) : value)
+  return deep({ version, at: table.at, goals, packages: table.packages, conflicts: table.conflicts })
+}
 /** 帳本 alignments 裡同一版的那一筆(讀者同一個取法:最後一筆;沒有 = null)。 */
 export const priorAlignmentOf = (ledger, version) => (Array.isArray(ledger?.alignments) ? ledger.alignments.filter((entry) => entry?.version === version).at(-1) ?? null : null)
 /**
@@ -2261,7 +2274,8 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   writeFileSync(join(repo, LEDGER_PATH), res.ledgerText)
   {
     const mergeLedger = JSON.parse(readText(repo, MERGE_POINT_LEDGER_PATH))
-    mergeLedger.alignments = withAlignmentEntry(mergeLedger.alignments, { version: manifest.version, at: table.at, goals: goalIds, packages: table.packages, conflicts: table.conflicts })
+    const { homeAgnosticText } = await import('../../tools/agent-token-readback.mjs')
+    mergeLedger.alignments = withAlignmentEntry(mergeLedger.alignments, ledgerAlignmentEntry({ version: manifest.version, goals: goalIds, table }, homeAgnosticText))
     writeFileSync(join(repo, MERGE_POINT_LEDGER_PATH), `${JSON.stringify(mergeLedger, null, 2)}\n`)
   }
   if (res.coverageText !== inputs.coverageText) writeFileSync(join(repo, GOAL_COVERAGE_PATH), res.coverageText)
@@ -2821,6 +2835,21 @@ async function selftest() {
     expect(o.reports === 0 && o.overreach === null && o.reason.includes('協調者自己做'), `做多紀錄:沒有報告 → 量不到、帶 manifest 理由(實得 ${JSON.stringify(o)})`)
     const rt = alignmentTable([{ pkg: 'p', raw: {}, review: o }, { pkg: 'q', raw: {} }]).packages
     expect(rt[0].review === o && !('review' in rt[1]), '包 × 目標表:有算做多紀錄的列帶 review;沒算的不寫這一欄')
+    // 寫進帳本的這一筆不帶本機家目錄(ledgerAlignmentEntry;R10 判定用 repository-hygiene-invariant 同一支;兩面):
+    // manifest 的報告寫絕對路徑(0.1.0-beta.168 實況)→ 漏換(toText 原樣回傳)R10 必抓到;經 homeAgnosticText → 0 處、檔名留著
+    const { homeAgnosticText } = await import('../../tools/agent-token-readback.mjs')
+    const { developerHomePathViolations } = await import('./repository-hygiene-invariant.mjs')
+    const home = ['', 'Users', 'selftest-acct'].join('/') // 執行時才拼:本檔不留家目錄字面(R10 也掃本檔)
+    const drive = `${home}/Library/CloudStorage/${['GoogleDrive', 'acct@example.test'].join('-')}/proj`
+    const leakReview = overreachRecord({ reports: [R('做多:沒有。', `${drive}/a-review.md`), R('做多 1 處\n做多 2 處', `${drive}/b-review.md`)] })
+    const leakTable = accumulateAlignment(null, alignmentTable([{ pkg: 'p', raw: { budget: { source: `派工單 ${drive}/brief.md` } }, review: leakReview, stateCompare: { required: null, submitted: false, receipts: [], reason: `讀不到這一包改了哪些檔:${home}/repo 不是 git repo` } }]), '2026-01-01T00:00:00.000Z')
+    const r10 = (entry) => developerHomePathViolations({ files: [{ rel: 'ledger.json', text: `${JSON.stringify(entry, null, 2)}\n` }], config: { reason: 'selftest', placeholderUsers: ['x'], pendingRemovals: [] }, ledger: false }).violations.length
+    const leaked = r10(ledgerAlignmentEntry({ version: '0.0.0-selftest', goals: ['G1'], table: leakTable }, (text) => text))
+    const safe = ledgerAlignmentEntry({ version: '0.0.0-selftest', goals: ['G1'], table: leakTable }, homeAgnosticText)
+    expect(leaked >= 5 && r10(safe) === 0 && safe.packages[0].review.reason.includes('~/Library/CloudStorage/GoogleDrive-<信箱>/proj/a-review.md:沒寫「做多 N 處」')
+      && safe.packages[0].review.reason.includes(';~/Library/CloudStorage/GoogleDrive-<信箱>/proj/b-review.md:') && safe.packages[0].budget.source === '派工單 ~/Library/CloudStorage/GoogleDrive-<信箱>/proj/brief.md'
+      && safe.packages[0].stateCompare.reason.endsWith('~/repo 不是 git repo') && safe.version === '0.0.0-selftest' && safe.at === leakTable.at,
+    `帳本這一筆:報告 / 派工單 / reason 帶家目錄 → 漏換 R10 抓到 ${leaked} 處;經 homeAgnosticText 寫 → ${r10(safe)} 處、路徑換成 ~ 與 <信箱>、其餘欄不變`)
   }
   // 合回點的報告關(manifestReportProblems;--apply 與這裡同一支):report / noReport 二擇一,有報告逐份跑 reportTrackingCheck(兩面)
   {
