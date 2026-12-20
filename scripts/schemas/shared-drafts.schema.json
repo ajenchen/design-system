@@ -158,6 +158,13 @@
         }
       }
     },
+    "coverageFieldRemove": {
+      "description": "目標缺口表(goal-coverage.json)拿掉頂層欄位(0.1.0-beta.168 BL-753 ①):只准 infra/governance/schemas/goal-coverage.schema.json 標 deprecated、不在 required 的欄位;合回點就地刪那一行,刪完解析要等於預期,再跑同一套 goalCoverageProblems。正本已經沒有這一欄 = 已套過。",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$" }
+    },
     "gapBacklogReplace": {
       "description": "目標缺口表缺口列的接手待辦整組取代(goal-coverage.json gaps[].backlog,以缺口 id 對;0.1.0-beta.168):這份草稿把缺口指的待辦改成 done、或新開的項要進同一個缺口時用 —— 分支上的缺口表指不到還沒取號的佔號(指了 backlog.mjs 就紅),也不能先改(改了合回前的分支就少一項接手)。gap = 既有缺口 id(只准取代既有的列;新缺口、刪缺口不走這裡);backlog = 套用後的完整清單(不是增減),照缺口表規則只列未結的項,可以寫這份草稿 newItems 的佔號(BL-NEW-n,套用時換成取到的號;別份草稿的佔號不行)。合回點就地換那一列的 backlog,再跑同一套缺口表檢查(done 的項、goalLink 指到這個缺口組成卻不在列都紅)",
       "type": "array",

@@ -5,7 +5,7 @@
   "description": "governance/backlog/goal-coverage.json 的欄位規格。規則與驗法:governance/backlog/README.md「目標缺口表」與 scripts/generators/backlog.mjs goalCoverageProblems(目標逐句、組成、原話覆蓋、新待辦 goalLink:BL-421);缺口數只准縮(scripts/lib/defense-health.mjs FROZEN_LIST_FILES);目標句數有上限 goalLimit、刪掉目標句與調高上限都要點名(defense-health.mjs goalCoverageHealth)。",
   "type": "object",
   "additionalProperties": false,
-  "required": ["$schema", "schemaVersion", "_authority", "goals", "goalLimit", "reviewerModel", "blocks", "gaps", "review"],
+  "required": ["$schema", "schemaVersion", "_authority", "goals", "goalLimit", "blocks", "gaps", "review"],
   "properties": {
     "$schema": { "const": "../../infra/governance/schemas/goal-coverage.schema.json" },
     "schemaVersion": { "const": 3 },
@@ -17,7 +17,7 @@
       "items": { "$ref": "#/$defs/goal" }
     },
     "goalLimit": { "type": "integer", "minimum": 1, "description": "合理與部分合理、沒被取代的目標句數上限;超過 → release:status 防線健康列 /knowledge-prune 到期(整理 goals:併同義、標取代),scripts/lib/defense-health.mjs dueAiSkills。調高要點名(goal-limit-raised)。" },
-    "reviewerModel": { "description": "每版覆蓋核對由哪個模型跑(換模型只改這一欄);合回點紀錄 goal-review 那一包讀出的模型要等於它。", "type": "string", "pattern": "^[a-z][a-z0-9.-]+$" },
+    "reviewerModel": { "description": "已退場(work-process v24,BL-753 ①):每版覆蓋核對不指定模型,由沒參與這一版規劃的模型做。正本這一欄由合回點草稿 coverageFieldRemove 拿掉;拿掉後下一個改這份 schema 的包把本條一起刪。", "deprecated": true, "type": "string" },
     "blocks": { "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/block"} },
     "gaps": { "type": "array", "items": {"$ref": "#/$defs/gap"} },
     "review": { "$ref": "#/$defs/review" }

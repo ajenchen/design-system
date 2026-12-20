@@ -100,7 +100,7 @@ const FINDING_CASES = [
   ['CI 時間餘裕', { ciHeadroom: { ok: true, near: [{ name: 'Verify static' }], trend: { flagged: [] } } }, 'defense-health/ci-headroom'],
   ['量不到(CI 時間餘裕)', { ciHeadroom: { ok: false, reason: 'HTTP 502' } }, 'defense-health/unmeasured/ci-headroom'],
   ['目標缺口變多(BL-341 G2)', { frozenLists: [{ ok: true, file: 'governance/backlog/goal-coverage.json', grew: [{ file: 'governance/backlog/goal-coverage.json', list: 'gaps', before: 18, now: 19 }] }] }, 'defense-health/list-growth/gaps/19'],
-  ['這一版沒有覆蓋核對(BL-341 G2)', { goalCoverage: { ok: true, gaps: 18, baseGaps: 18, baseState: 'read', top: null, reviewerModel: 'claude-fable-5-2', reviewVersion: '0.1.0-beta.162', reviewModel: 'claude-fable-5-2', version: '0.1.0-beta.163', reviewDue: true } }, 'defense-health/goal-review/version-0.1.0-beta.163'],
+  ['這一版沒有覆蓋核對(BL-341 G2)', { goalCoverage: { ok: true, gaps: 18, baseGaps: 18, baseState: 'read', top: null, reviewVersion: '0.1.0-beta.162', reviewModel: 'claude-fable-5-2', version: '0.1.0-beta.163', reviewDue: true } }, 'defense-health/goal-review/version-0.1.0-beta.163'],
   ['量不到(目標缺口表)', { goalCoverage: { ok: false, reason: '讀不到' } }, 'defense-health/unmeasured/goal-coverage'],
   ['檢查重疊候選(BL-420)', { overlap: { state: 'measured', candidates: [{ a: 'Verify static › Focus (static)', b: 'Verify browser (a) › Overlay', together: 2, onlyA: 0, onlyB: 1, blind: 0, mutantSource: { state: 'unmeasured', reason: '沒有匯出 MUTANTS' } }], scheduledUnread: [] } }, 'defense-health/overlap/Verify static › Focus (static)'],
   ['量不到(檢查重疊)', { overlap: { state: 'unmeasured', reason: '沒有任何一步「抓到東西時另一步也有跑完」達 2 次', candidates: [] } }, 'defense-health/unmeasured/overlap'],
@@ -948,7 +948,6 @@ test('readDefenseHealth 實際順序(G5 / G8):失效類別與凍結名單在算 
 test('目標缺口表(BL-341 G2):缺口 18 → 19 沒點名 → 停、點名 → 過;這一版沒有覆蓋核對 → 發現、有 → 無、檔讀不到 → 量不到;release:status 那一行', () => {
   assert.ok(FROZEN_LIST_FILES.includes(GOAL_COVERAGE_FILE), '目標缺口表在只准縮的名單檔裡')
   const table = (gaps, reviewVersion = '0.1.0-beta.162') => ({
-    reviewerModel: 'claude-fable-5-2',
     goals: [{ id: 'G1', verdict: '合理' }], goalLimit: 20,
     blocks: [{ id: 'speed', rank: 4, plain: '快、如期' }, { id: 'no-miss', rank: 1, plain: '不用你追問' }],
     gaps: Array.from({ length: gaps }, (_, index) => ({ id: `G-${String(index + 1).padStart(2, '0')}`, block: index < 3 ? 'no-miss' : 'speed' })),
@@ -979,7 +978,7 @@ test('目標缺口表(BL-341 G2):缺口 18 → 19 沒點名 → 停、點名 →
 
 test('目標句自己整理(2026-12-15):goals 不算凍結名單;超過 goalLimit → /knowledge-prune 到期;拿掉一列、調高上限 → 要點名;讀數那一行', () => {
   const goal = (id, extra = {}) => ({ id, verdict: '合理', ...extra })
-  const sheet = (goals, goalLimit = 3, extra = {}) => ({ reviewerModel: 'm', blocks: [], gaps: [], review: { version: '0.1.0-beta.167' }, goals, goalLimit, ...extra })
+  const sheet = (goals, goalLimit = 3, extra = {}) => ({ blocks: [], gaps: [], review: { version: '0.1.0-beta.167' }, goals, goalLimit, ...extra })
   const three = [goal('G1'), goal('G2'), goal('G3')]
   // goals 變長不是凍結名單的發現(由 goalLimit 管);gaps 照舊
   assert.deepEqual(frozenListGrowth({ file: GOAL_COVERAGE_FILE, base: sheet(three.slice(0, 1)), head: sheet(three) }).grew, [], 'goals 1 → 3:不算變長')
@@ -1323,15 +1322,17 @@ test('BL-706 空檔只跟窗尾最晚的那一筆比:增量鏈接得上就不是
   assert.match(m10Of(cross)[2], /包住別版量不到的讀數\(0\.1\.0-beta\.167 合回點 b:同一份紀錄/, '168 包住 167 的空檔 → 168 那一筆也量不到')
 })
 
-test('核對模型比對(BL-341 規劃 2.0 第 4 列):goal-review 那一包的模型不符 → 發現;相符 → 無;這一版沒有那一包 → 量不到;review 版號不符時只出版號那一項', () => {
+test('核對跑過的證據(BL-341 規劃 2.0 第 4 列;BL-753 ① 不再比模型):goal-review 那一包在帳本 → 無(不論模型);這一版沒有那一包 → 量不到;review 版號不符時只出版號那一項', () => {
   const ver = '0.1.0-beta.162'
-  const table = { reviewerModel: 'claude-fable-5-2', blocks: [], gaps: [], goals: [{ id: 'G1', verdict: '合理' }], goalLimit: 20, review: { version: ver, model: 'claude-fable-5-2' } }
+  const table = { blocks: [], gaps: [], goals: [{ id: 'G1', verdict: '合理' }], goalLimit: 20, review: { version: ver, model: 'claude-fable-5-2' } }
   const withReview = (models) => ({ schemaVersion: 1, merges: [ledgerMerge('m1', ver, [ledgerPkg('goal-review', { models })])] })
-  const keys = (ledger, version = ver) => defenseFindings(fullHealth({ goalCoverage: goalCoverageHealth({ head: table, base: table, version, ledger }) }), items).map((item) => item.key)
-  assert.deepEqual(keys(withReview(['claude-fable-5-2'])), [], '相符 → 無')
-  assert.deepEqual(keys(withReview(['claude-opus-5-5'])), ['defense-health/goal-review/model-0.1.0-beta.162'])
-  assert.deepEqual(keys(withReview(['claude-fable-5-2', 'claude-opus-5-5'])), ['defense-health/goal-review/model-0.1.0-beta.162'], '混了別的模型 → 不等於')
-  assert.deepEqual(keys(withReview([])), ['defense-health/goal-review/model-0.1.0-beta.162'], '模型讀不到 → 不當成相符')
+  const keys = (ledger, version = ver, head = table) => defenseFindings(fullHealth({ goalCoverage: goalCoverageHealth({ head, base: head, version, ledger }) }), items).map((item) => item.key)
+  assert.deepEqual(keys(withReview(['claude-fable-5-2'])), [], '帳本有那一包 → 無')
+  // 兩面對照(BL-753 ①):舊版這一格是 goal-review/model-<版號>(模型不等於 reviewerModel);沒參與規劃的別的模型跑的,不再是發現
+  assert.deepEqual(keys(withReview(['claude-opus-5-5'])), [], '別的模型跑的 → 無(不指定模型)')
+  assert.deepEqual(keys(withReview(['claude-opus-5-5']), ver, { ...table, reviewerModel: 'claude-fable-5-2' }), [], '舊表還帶 reviewerModel(合回點拿掉之前)→ 也不拿它比')
+  assert.deepEqual(keys(withReview([])), [], '模型讀不到 → 不比模型,只看那一包在不在')
+  assert.ok(!('reviewerModel' in goalCoverageHealth({ head: { ...table, reviewerModel: 'x' }, version: ver })), '讀數不再帶 reviewerModel')
   assert.deepEqual(keys({ schemaVersion: 1, merges: [ledgerMerge('m1', ver, [ledgerPkg('ledger')])] }), ['defense-health/unmeasured/goal-review-model/0.1.0-beta.162'], '這一版沒有 goal-review 那一包 → 量不到')
   assert.deepEqual(keys(null), ['defense-health/unmeasured/goal-review-model/0.1.0-beta.162'], 'ledger 讀不到 → 量不到')
   assert.deepEqual(keys(withReview(['claude-opus-5-5']), '0.1.0-beta.163'), ['defense-health/goal-review/version-0.1.0-beta.163'], '版號不符時只出版號那一項')

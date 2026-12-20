@@ -43,12 +43,13 @@
 // BL-706:同一份對話紀錄記了好幾筆的讀數只算一次(countLedgerReadings);判不出是哪一份紀錄的帶值讀數記量不到,不當成 0
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由 `scripts/tools/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0」 sha:510710efeb16
 // @implements-reviewed 2026-12-16: 合回 hooks 後 gate-reachability「改到的句子要有著落」逐句交代:「檢查的帳」第二條整句算改到(過半那一項加「這一版不滿 10 次就往前逐版加總到滿 10 次再判」),第三條加 retiredIn 一句。本檔真的在量的補宣告:checkLedger 的三種發現(stop-reword / zero-true-block / governance-share)進 findings,defenseMergeStop 對沒有未結待辦點名的發現一律停;governance-share 量的就是「其餘」= 不是 user 點名的治理那一份的佔比;stopChecks 有 retiredIn 的那一支在 pooledStopReadings 與連續零真擋兩處都跳過、不再點名。「在 `stopChecks` 記 `retiredIn`」是放寬或移除時 AI 要寫的欄位,沒寫的照判回覆文字算(fail-closed),沒有閘量有沒有寫,登 textOnlyRules
-// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」 sha:12a54105ce80
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「沒有這一版的紀錄 → `release:auto` 合併前停」 sha:3879648f64be
 // @implements-reviewed 2026-12-16: 合回 quotes(v19)後「合回點」每版目標覆蓋核對那一句改成「從同檔 goals[] 的全部目標句往下重拆」並加包 × 目標表,整句算改到。本檔真的在量的只有核對模型:goalReviewRun 從合回點紀錄裡包名 goal-review 那一包讀出對話紀錄的模型,不等於 reviewerModel → goal-review/model-<版號> 發現(合併前停)。沒參與這一版規劃、推最後一輪前派、怎麼重拆與三題的內容本檔量不到(review.answers 有 A / B / C 三欄只是 goal-coverage.schema.json 的形狀),登 textOnlyRules
 // @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」那句沒變;alignmentReadings 讀合回點帳本 alignments 的 conflicts 只印「同目標不同項 N 個」讀數、不出發現,帳本形狀沒變,判定不用改
 // @implements-reviewed 2026-12-19: 合回點第一句改成「與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工)」(v22,BL-716:合回點本機另跑全庫靜態檢查,由 ci-steps-for-changes.mjs 與 check-placement.mjs 宣告);本檔量的目標覆蓋核對紀錄與 reviewerModel 那一句字沒變,判定不用改
 // @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「合回點」第一句括號裡加「推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻同」「本機檢查」,CI 紅那一句收尾改成「只推修正、不夾下一包(新紅才不會被延續的紅淹沒)」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
 // @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 2(0.1.0-beta.168 wp21)「合回點」第一句括號裡改成「便宜的門檻與總量上限同」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
+// @implements-reviewed 2026-12-20: 住處「v24(2026-12-20)」只改「合回點」每版目標覆蓋核對那一句(拿掉「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」,改「由沒參與這一版規劃的模型做(不指定是哪一個)」、「從同檔 goals[]」改「從 `governance/backlog/goal-coverage.json` goals[]」,BL-753 ①);本檔拿掉核對模型比對(goal-review/model-<版號>),宣告改指「沒有這一版的紀錄」那一句;核對跑過的證據(帳本有 goal-review 那一包)照舊,配對測試 test-defense-health.mjs「核對跑過的證據」
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -403,10 +404,10 @@ export function goalCoverageHealth({ head, base = null, baseState = 'read', vers
   return {
     ok: true, gaps: head.gaps.length, baseGaps, baseState: baseGaps === null ? 'unreadable' : baseState,
     top: top ? { id: top.id, plain: top.plain ?? top.id, gaps: head.gaps.filter((gap) => gap?.block === top.id).length } : null,
-    reviewerModel: typeof head.reviewerModel === 'string' ? head.reviewerModel : null,
     reviewVersion, reviewModel: typeof head.review?.model === 'string' ? head.review.model : null,
     version, reviewDue: version ? reviewVersion !== version : null,
-    // 核對的模型不是自己填的(規劃 2.0「檢查」第 4 列):合回點紀錄裡這一版包名 goal-review 那一包,從對話紀錄讀出的模型要等於 reviewerModel
+    // 核對真的跑過(規劃 2.0「檢查」第 4 列):review 欄是自己填的,合回點紀錄裡要有這一版包名 goal-review 的那一包。
+    // 不再比模型(BL-753 ①:原本比 reviewerModel,那是 AI 在 work-process v12 寫死的指定,user 原話只是「你可以評估」;v24 改成「由沒參與這一版規劃的模型做」)
     reviewerRun: ledger === undefined ? undefined : goalReviewRun(ledger, version),
     goals,
   }
@@ -839,13 +840,12 @@ export function defenseFindings(health, backlogItems) {
     if (goal !== undefined) {
       if (!goal?.ok) push('unmeasured', U('goal-coverage'), `目標缺口表:${goal?.reason || '沒有讀回'}`)
       else if (!goal.version) push('unmeasured', U('goal-review'), '這一版的版號讀不到,判不了每版覆蓋核對做了沒(不當成有做)')
-      else if (goal.reviewDue) push('goal-review', `${FINDING_KEY_PREFIX}goal-review/version-${goal.version}`, `目標缺口表最近一次覆蓋核對是 ${goal.reviewVersion ?? '(沒有)'},這一版 ${goal.version} 還沒做 —— 推最後一輪前派 reviewerModel(${goal.reviewerModel ?? '沒寫'})跑,包名 goal-review,結果寫回 review 與 gaps`)
+      else if (goal.reviewDue) push('goal-review', `${FINDING_KEY_PREFIX}goal-review/version-${goal.version}`, `目標缺口表最近一次覆蓋核對是 ${goal.reviewVersion ?? '(沒有)'},這一版 ${goal.version} 還沒做 —— 推最後一輪前派一位沒參與這一版規劃的模型跑,包名 goal-review,結果寫回 review 與 gaps`)
       else if (goal.reviewerRun !== undefined) {
-        // 核對模型比對(BL-341 規劃 2.0 第 4 列;C2):review 欄是自己填的,模型要從合回點紀錄(對話紀錄讀出)對
+        // 核對跑過的證據(BL-341 規劃 2.0 第 4 列;C2):review 欄是自己填的,要對得到合回點紀錄裡那一包;模型不比(BL-753 ①)
         const run = goal.reviewerRun
-        if (!run) push('unmeasured', U(`goal-review-model/${goal.version}`), `每版覆蓋核對的模型:讀不到 ${MERGE_POINT_LEDGER}`)
-        else if (!run.found) push('unmeasured', U(`goal-review-model/${goal.version}`), `每版覆蓋核對的模型:${MERGE_POINT_LEDGER} 這一版沒有包名 ${GOAL_REVIEW_PACKAGE} 的一包(核對跑完照合回點記一筆,--packages 帶 ${GOAL_REVIEW_PACKAGE})—— review 欄是自己填的,證明不了是 ${goal.reviewerModel} 跑的`)
-        else if (!run.measured || run.models.length !== 1 || run.models[0] !== goal.reviewerModel) push('goal-review', `${FINDING_KEY_PREFIX}goal-review/model-${goal.version}`, `每版覆蓋核對的模型:對話紀錄讀出 ${run.models.join('、') || '量不到'},應為 reviewerModel ${goal.reviewerModel}`)
+        if (!run) push('unmeasured', U(`goal-review-model/${goal.version}`), `每版覆蓋核對跑過的證據:讀不到 ${MERGE_POINT_LEDGER}`)
+        else if (!run.found) push('unmeasured', U(`goal-review-model/${goal.version}`), `每版覆蓋核對跑過的證據:${MERGE_POINT_LEDGER} 這一版沒有包名 ${GOAL_REVIEW_PACKAGE} 的一包(核對跑完照合回點記一筆,--packages 帶 ${GOAL_REVIEW_PACKAGE})—— review 欄是自己填的,證明不了核對真的跑過`)
       }
     }
     // 目標句自己整理(2026-12-15):超過上限 → /knowledge-prune 整理 goals 到期;拿掉一列 / 調高上限 → 要點名

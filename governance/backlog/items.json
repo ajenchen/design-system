@@ -10238,7 +10238,7 @@
           "landed": [
             {
               "at": "packages/design-system/ds-canonical/rules/work-process.md:54",
-              "anchor": "從同檔 goals[] 的全部目標句往下重拆"
+              "anchor": "goals[] 的全部目標句往下重拆"
             }
           ],
           "reason": "「還是其實是你漏掉？」:包 ssot311(0.1.0-beta.167):是漏掉;每版目標覆蓋核對(work-process 合回點)把漏掉的登進 goal-coverage 缺口表,這一版收 G-10 / G-11 / G-12 / G-20 的讀數與機制。"
@@ -10569,7 +10569,7 @@
                 },
                 {
                   "at": "packages/design-system/ds-canonical/rules/work-process.md:54",
-                  "anchor": "每版推最後一輪前做一次目標覆蓋核對:由沒參與這一版規劃的模型(現行"
+                  "anchor": "每版推最後一輪前做一次目標覆蓋核對:由沒參與這一版規劃的模型做"
                 }
               ],
               "reason": "「且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標」:防線健康的發現閉合(cost 包,161)+ 每版由 reviewerModel 從目標原話往下重拆一次、沒做就合併前停(BL-341 規劃 2.0,162);第一次每版核對(步驟 V)在 162 收尾;bl341fix 291fa712 翻段"

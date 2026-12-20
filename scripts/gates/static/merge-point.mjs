@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「派工前查各包手寫檔交集(有就串行派或併包)、交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」 sha:12a54105ce80
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「派工前查各包手寫檔交集(有就串行派或併包)、交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」 sha:3879648f64be
  * @implements-reviewed 2026-12-09: 「合回點」v14 把「CI 每個 PR 都跑全套」改成「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」(BL-340);本檔負責的共用檔草稿那一段沒變,判定不用改
  * @implements-reviewed 2026-12-11: 「合回點」v15 只在每版目標覆蓋核對那一段加「另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一」(BL-421);本檔負責的共用檔草稿那一段沒變,判定不改。
  * @implements-reviewed 2026-12-16: 「合回點」共用檔那一句後面加「DS repo 專用;使用端沒有這支工具」與使用端改法(各包直接改待辦正本那一列、合回時逐塊解衝突再跑 governance:check;w3 §3,placement 規格核對必修 3);本檔引的句子一字未改,判定不用改
@@ -27,14 +27,15 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔與只改註解的不算)時,交件另附逐狀態對照收據」 sha:4bf51300b546
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅(DS repo 專用)」 sha:4bf51300b546
  * @implements-reviewed 2026-12-16: 「每一包」v21 第 1 點加逐狀態對照收據(BL-509 (2))、第 2 點規格核對逐處判差異原因、第 7 點流程工具例外加 scripts/tools/state-compare.mjs;本檔引的其他句(記追蹤、價值閘、三欄、`merge-point.mjs --check-draft` 驗、新項排程)一字未改。本檔同一個 PR 加判定 stateCompareProblems(只在 --check-draft;觸發 = 改到的 PRODUCT_VISIBLE 檔扣掉範例檔與只改註解的,收據過 state-compare.mjs receiptProblems、起點 / 修後建置的觸發檔 = changedRange.base / head 那一版、改到的元件資料夾要有範例)與 --selftest (i) 段兩面、runCheckDraft 接線一格;另修 --selftest 形狀 3 的夾具(帳本最後一節剛開、全空時兩種寫法逐字相同,對照組量不到 —— 先放一條合成條目)
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「例外只有一種:本包搬動被引用的段落時」 sha:12a54105ce80
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「更新正本裡指向它的落地處(只限覆蓋表已落地列的 at / anchor,`--apply-landing`);其餘直接改正本 → 紅」 sha:12a54105ce80
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點把各包草稿的 `goalAlignment` 彙成包 × 目標表(`--apply` 印出並寫進合回點帳本),同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」 sha:12a54105ce80
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「例外只有一種:本包搬動被引用的段落時」 sha:3879648f64be
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「更新正本裡指向它的落地處(只限覆蓋表已落地列的 at / anchor,`--apply-landing`);其餘直接改正本 → 紅」 sha:3879648f64be
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點把各包草稿的 `goalAlignment` 彙成包 × 目標表(`--apply` 印出並寫進合回點帳本),同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」 sha:3879648f64be
  * @implements-reviewed 2026-12-16: 合回 quotes(v19)後 gate-reachability「改到的句子要有著落」逐句交代,本檔真的在量的補宣告:三欄 = draftAlignmentProblems(goalAlignmentProblems 缺 goalAlignment 就紅、basisProblems 缺 basis 就紅、consumerImpactProblems 碰到會發布的檔沒寫就紅),--check-draft 與 --apply 同一套;新項排程 = scheduleProblems 交 deferralProblems(新的未結項沒排又沒合格理由 → 紅),同族 = familyProblems(沒寫 familyOf / notFamily → 紅);搬段落例外 = itemsDirectEditProblems 逐處過 landingMoveProblems(落地處以外的欄位、新增落地處、舊句還在原檔 → 紅),--apply-landing 只套 at / anchor;包 × 目標表 = --apply 的 alignmentTable 印出並寫進合回點帳本 alignments,alignmentConflicts(同一個目標兩包指到不同項)→ 一個檔都不寫。沒宣告的兩處:「各欄怎麼填只寫在」是指向句、「同一個 commit」本檔只按這一包的改動區間判不分 commit,兩處登 textOnlyRules
  * @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(G1–G18 是大目標,底下本來就有多個不同缺口;0.1.0-beta.167 合回點 8 個目標 8/8 誤擋)。本檔同一個 PR 改了判定:alignmentConflicts 只在表上標 ⚠、照舊寫進合回點帳本,不再進 problems、不再擋 --apply;新判定 alignmentOpenItemProblems(判部分 / 違反的列指到的項套上草稿後是 done / dropped,佔號取號後也一樣 → 紅),--check-draft 與 --apply 同一套;上一行「alignmentConflicts(同一個目標兩包指到不同項)→ 一個檔都不寫」自本行起不成立。配對測試 --selftest (g) 段兩面
  * @implements-reviewed 2026-12-19: 合回點第一句改成「與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工)」(v22,BL-716:合回點本機另跑全庫靜態檢查,由 ci-steps-for-changes.mjs 與 check-placement.mjs 宣告);本檔守的派工前查交集、搬段落例外、包 × 目標表幾句字沒變,判定不用改
  * @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「合回點」第一句括號裡加「推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻同」「本機檢查」,CI 紅那一句收尾改成「只推修正、不夾下一包(新紅才不會被延續的紅淹沒)」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
  * @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 2(0.1.0-beta.168 wp21)「合回點」第一句括號裡改成「便宜的門檻與總量上限同」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
+ * @implements-reviewed 2026-12-20: 住處「v24(2026-12-20)」只改「合回點」每版目標覆蓋核對那一句(拿掉「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」,改「由沒參與這一版規劃的模型做(不指定是哪一個)」、「從同檔 goals[]」改「從 `governance/backlog/goal-coverage.json` goals[]」,BL-753 ①);本檔宣告的派工前查交集、搬段落例外、包 × 目標表幾句字沒變、意思沒變,判定不用改(本包另加的 coverageFieldRemove 是套目標缺口表草稿的操作,不是這一句的判定)
  * @gate-contract
  *   保證: (a) 各包的共用檔草稿只收 scripts/schemas/shared-drafts.schema.json 那一套形狀,不認得的欄位在實作者交件時(--check-draft)就拒收;
  *         套用前在記憶體裡套完、跑過與正式檢查同一套判定(待辦正本 schema 與規則、帳本形狀、帳本 backlog ↔ 正本、目標缺口表、逐句覆蓋),
@@ -650,6 +651,23 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
       gap.backlog = want
       if (!isDeepStrictEqual(JSON.parse(newCoverageText), table)) problems.push(`${where}:就地換接手待辦後解析結果跟預期不同`)
       else logs.push(`${where}:接手待辦 → ${want.join('、')}`)
+    }
+    // 拿掉頂層的已退場欄位(coverageFieldRemove;0.1.0-beta.168 BL-753 ①:reviewerModel):只准 schema 標 deprecated、不在 required 的;
+    // 就地刪那一行(缺口表頂層一欄一行),刪完解析要等於預期,再由下面同一套 goalCoverageProblems 判
+    for (const [i, key] of (d.raw.coverageFieldRemove ?? []).entries()) {
+      const where = `${d.pkg} coverageFieldRemove[${i}](${key})`
+      const table = JSON.parse(newCoverageText)
+      const spec = coverageSchema?.properties?.[key]
+      if (!spec?.deprecated || (coverageSchema.required ?? []).includes(key)) { problems.push(`${where}:${GOAL_COVERAGE_SCHEMA_PATH} 沒把這一欄標 deprecated(或還在 required)—— 只准拿掉已退場的欄位,先在 schema 退場`); continue }
+      if (!(key in table)) { logs.push(`${where}:已套過`); continue }
+      const lines = newCoverageText.split('\n')
+      const at = lines.flatMap((line, index) => (new RegExp(`^ {2}${JSON.stringify(key).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:`).test(line) ? [index] : []))
+      if (at.length !== 1) { problems.push(`${where}:這一欄在 ${GOAL_COVERAGE_PATH} 不是頂層一行的排版,不就地刪`); continue }
+      lines.splice(at[0], 1)
+      newCoverageText = lines.join('\n')
+      delete table[key]
+      if (!isDeepStrictEqual(JSON.parse(newCoverageText), table)) problems.push(`${where}:就地刪欄後解析結果跟預期不同`)
+      else logs.push(`${where}:拿掉頂層欄位 ${key}`)
     }
   }
   const coverage = newCoverageText ? JSON.parse(newCoverageText) : null
@@ -3406,8 +3424,22 @@ async function selftest() {
     expect(has(run(withAlign({ meansRefReplace: [{ from: 'nope.md:1', to: 'nope.md:1 「x」' }] })), '不是任何手段的 ref') && has(run(withAlign({ meansRefReplace: [{ from: firstMean.ref, to: `other/${meanPath} 「x」` }] })), '同一個檔'), 'meansRefReplace:from 不存在 → 紅;to 換了檔 → 紅')
     const nested = run(withAlign({ meansRefReplace: [{ from: firstMean.ref, to: `${firstMean.ref} 「句子裡有「巢狀」引號」` }] }))
     expect(nested.coverageText.includes('句子裡有「巢狀」引號') && !nested.problems.some((p) => p.includes('meansRefReplace')) && has(run(withAlign({ meansRefReplace: [{ from: firstMean.ref, to: `${meanPath}.bak 「x」` }] })), '同一個檔'), 'meansRefReplace:句子裡有巢狀「」照收(同 parseAnchoredRef);檔名只是前綴相同 → 紅')
+    // 拿掉頂層已退場欄位(coverageFieldRemove;0.1.0-beta.168 BL-753 ①):正本合回前後都要能跑 —— 正本沒有那一欄時先塞回一行再判
+    {
+      const lines = inputs.coverageText.split('\n')
+      const withField = 'reviewerModel' in coverageNow ? inputs.coverageText : [lines[0], '  "reviewerModel": "selftest-model",', ...lines.slice(1)].join('\n')
+      const rmOn = (coverageText, raw, coverageSchema = base.coverageSchema) => applyDrafts({ ...base, coverageText, coverageSchema, drafts: [{ pkg: 'syn', raw: structuredClone(withAlign(raw)) }] })
+      const removed = rmOn(withField, { coverageFieldRemove: ['reviewerModel'] })
+      const want = JSON.parse(withField); delete want.reviewerModel
+      expect(!removed.problems.length && isDeepStrictEqual(JSON.parse(removed.coverageText), want) && removed.coverageText.split('\n').length === withField.split('\n').length - 1, `coverageFieldRemove:已退場的 reviewerModel → 就地刪那一行、其餘不變、綠(實得 ${removed.problems.slice(0, 1).join('') || '綠'})`)
+      expect(rmOn(removed.coverageText, { coverageFieldRemove: ['reviewerModel'] }).logs.some((line) => line.includes('已套過')), 'coverageFieldRemove:正本已經沒有那一欄 → 已套過')
+      expect(has(rmOn(withField, { coverageFieldRemove: ['goalLimit'] }), '沒把這一欄標 deprecated'), 'coverageFieldRemove:還在 required 的欄(goalLimit)→ 紅,不准拿掉')
+      const notRetired = structuredClone(base.coverageSchema); delete notRetired.properties.reviewerModel.deprecated
+      expect(has(rmOn(withField, { coverageFieldRemove: ['reviewerModel'] }, notRetired), '沒把這一欄標 deprecated'), 'coverageFieldRemove:schema 沒標 deprecated → 紅(兩面:同一欄標了才准)')
+      expect(rmOn(inputs.coverageText, {}).problems.length === run(withAlign({})).problems.length, 'coverageFieldRemove:沒寫這個操作 → 正本不動(對照組)')
+    }
     // 目標句整列取代 / 塊引文整組取代(goalRowReplace / blockQuotesReplace;0.1.0-beta.167 quotes 包):也出自指到這份草稿才登記的原話 → 只能同一次合回套
-    const holder = items.find((it) => (it.kind === 'consumer-report' || it.kind === 'engineering') && OPEN.has(it.status) && (it.source ?? []).length)
+    const holder =items.find((it) => (it.kind === 'consumer-report' || it.kind === 'engineering') && OPEN.has(it.status) && (it.source ?? []).length)
     const g1 = coverageNow.goals.find((goal) => goal.id === 'G1')
     expect(Boolean(holder && g1), `對照組前提:正本有帶 source 的未結工程 / 下游回報項(${holder?.id})、goals 有 G1`)
     if (holder && g1) {
