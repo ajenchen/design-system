@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「每一項的目標 = 標竿頁與 main 兩者同一項較好的值」 sha:c4ba1a3b5368
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「每一項的目標 = 標竿頁與 main 兩者同一項較好的值」 sha:20e71baec5dc
  * @implements-reviewed 2026-12-19: 標竿與目標這版(BL-731)只改表格最後一列「連續手勢 / 有缺圖的合成幀」的現況與根因說明(新句「2026-12-19 根因與兩面實驗」);目標怎麼取、達標判定與沒量到不算達標的句子沒變,本檔判定不用改
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「受測值 ≤ 目標 + 解析度就算達標」 sha:c4ba1a3b5368
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「受測值沒量到、或標竿全部沒量到 = 沒量到,不算達標」 sha:c4ba1a3b5368
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「受測值 ≤ 目標 + 解析度就算達標」 sha:20e71baec5dc
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「受測值沒量到、或標竿全部沒量到 = 沒量到,不算達標」 sha:20e71baec5dc
  * @implements-reviewed 2026-12-18: 同一天這一段最後的結果換成面板(BL-673)之後那一輪(新字「15 格達標 9 格(同一輪面板前 8 格;2026-12-17 五輪 10 / 8 / 10 / 10 / 8)」,沒到的格由 5 格變 6 格並改寫根因);目標怎麼取、達標判定、停止條件一字未改,本檔判定不用改
  * @implements-reviewed 2026-12-18: 這一段的「地板」那一條後面加了「結構換代時的地板」(BL-709,判定在 fast-scroll-gate-policy 的 ratioLimitsFor,判定表在 test-fast-scroll-gate-policy);本檔引的目標怎麼取、達標判定、沒量到不算達標三句字沒變,判定表不用改
  * @implements-reviewed 2026-12-20: 標竿與目標段只改「沒到的 6 格」第一列(釘選欄上滾輪 / 輸入延遲)的現值、目標出處與根因說明,新字「51.3ms(2026-12-20 重量;2026-12-18 是 55.9ms)」;判定規則(目標取兩者較好、解析度、停止條件)一字未改,本檔判定與判定表不需改(BL-709 ③ 規格核對 M1)
+ * @implements-reviewed 2026-12-20: 標竿與目標段在「停止條件」後加「根因查到哪裡算夠」一條,並把 2026-12-18 的結果表換成 r5 這一輪的表(新字「2026-12-20 結果(r5,最後一輪效能輪」);目標怎麼取、達標判定、沒量到不算達標三句字沒變,判定表不用改
  * @gate-contract
  *   保證: DataTable 捲動效能「標竿目標」的判定(scripts/lib/scroll-benchmark-target.mjs `judgeBenchmarkTarget`)照規格走:
  *        目標 = 各標竿同一項指標較好(較小)的值;受測值 ≤ 目標 + 解析度才算達標;解析度 = 同一份建置跑兩次的差,不小於這一項的最小單位;

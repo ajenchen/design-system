@@ -140,9 +140,10 @@ export const RATIO_ALPHA = 0.05
  * 分支對 main 都是單一捲動盒)、結構讀不到或同一份建置各趟不一致 → 全部照 1.25 / 1.5 判。A/A(同一份參考建置自己比)永遠是同結構,照 1.25。
  * 規格:data-table-scroll-performance.spec.md「結構換代時的地板」。判定表與突變:scripts/tests/lib/test-fast-scroll-gate-policy.mjs「結構換代」。
  */
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「滑鼠滾輪快捲的主執行緒長工合計與畫面推進幀距,這兩項的灰區線與硬上限都改成 1.6 倍」 value:STRUCTURE_CHANGE_RATIO_CAP sha:c4ba1a3b5368
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「滑鼠滾輪快捲的主執行緒長工合計與畫面推進幀距,這兩項的灰區線與硬上限都改成 1.6 倍」 value:STRUCTURE_CHANGE_RATIO_CAP sha:20e71baec5dc
 // @implements-reviewed 2026-12-19: 標竿與目標這版(BL-731)只改表格最後一列「連續手勢 / 有缺圖的合成幀」的現況與根因說明(新句「2026-12-19 根因與兩面實驗」);目標怎麼取、達標判定與沒量到不算達標的句子沒變,本檔判定不用改
 // @implements-reviewed 2026-12-20: 標竿與目標段只改「沒到的 6 格」第一列(釘選欄上滾輪 / 輸入延遲)的現值、目標出處與根因說明,新字「51.3ms(2026-12-20 重量;2026-12-18 是 55.9ms)」;判定規則(目標取兩者較好、解析度、停止條件)一字未改,本檔判定與判定表不需改(BL-709 ③ 規格核對 M1)
+// @implements-reviewed 2026-12-20: 標竿與目標段在「停止條件」後加「根因查到哪裡算夠」一條,並把 2026-12-18 的結果表換成 r5 這一輪的表(新字「2026-12-20 結果(r5,最後一輪效能輪」);地板、結構換代時的地板、目標怎麼取、達標判定一字未改,本檔判定不用改
 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「這兩項的灰區線與硬上限都改成 1.6 倍」
 export const STRUCTURE_CHANGE_RATIO_CAP = 1.6
 export const STRUCTURE_CHANGE_MODE = 'mouse'
