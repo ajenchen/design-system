@@ -31,7 +31,7 @@ description: 新增、修改、合併、刪除或檢閱 Storybook 範例（*.sto
 
 ## 套用寫法
 
-- **展示與設計原則**　查[能力對照與使用指引](references/category-templates.md)。組合既有元件時，從 `ds-canonical/references/story-baseline-registry.json` 找到同用途的實例和工具，讀原始碼，核對結構並說明必要差異。
+- **展示與設計原則**　查[能力對照與使用指引](references/category-templates.md)。組合既有元件時，從 `ds-canonical/references/story-baseline-registry.json` 找到同用途的實例和工具，讀原始碼，核對結構並說明必要差異。命中 `antiPatterns` 一律攔下。
 - **設計規格**　依[設計規格頁](references/anatomy-standard.md)逐章檢閱。從實作核對預設、尺寸與 token，再用真實部位驗證。
 
 ## 驗收

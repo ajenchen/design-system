@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 232,
-      "hash": "sha256:032646d43982bd6fa91804e45ff8132d80fdfa354766e6113e3180682d5fdc97",
+      "hash": "sha256:aafc133a2ab94651bf79adfe256c64dd271d840da3d2d9c10f8ae3884f723f66",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:b005a416e9557d81154c69fe139dd59b3124d0a7c56c44ed513d1c6322be7f9f",
+      "hash": "sha256:a8f72899a963c722ec809b636269343e6fcaf8027235f68c14403de1970f4aad",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 157,
-      "hash": "sha256:b425b90d7e4815ffbfea74a9e65308ae5cf991edd261ce6afc6bdd2600289d61",
+      "hash": "sha256:c20dfb8dad8dec1731eb36278579cf89a7aaec5af664a78776aba149cf114832",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3583,10 +3583,10 @@
           "targetDigest": "sha256:b3eb59eb126f567d110e05f32ca091d66612c95a86e319e20da5f21ae25f7f37"
         },
         {
-          "expectedTargetDigest": "sha256:80bcb93d1727eaa18d487cb37d0bbc685087521dfcf21f9a6e06bea68a7c3fe7",
+          "expectedTargetDigest": "sha256:7c8bbfb84f356929668ee08143be6f300453bf54157f86e86369cb512f69e3ea",
           "name": "story-writing",
-          "sourceDigest": "sha256:7097450d5536a2f87ac93fb041da8e51d5da00a559dada73ba4320e58b07c026",
-          "targetDigest": "sha256:80bcb93d1727eaa18d487cb37d0bbc685087521dfcf21f9a6e06bea68a7c3fe7"
+          "sourceDigest": "sha256:c1dbeb4ed251a978ca02f4069d8b841aac9e19f30540f5ab669d6fae035bed3b",
+          "targetDigest": "sha256:7c8bbfb84f356929668ee08143be6f300453bf54157f86e86369cb512f69e3ea"
         },
         {
           "expectedTargetDigest": "sha256:fc8cffb1bfb706e11b3149a9ab8ba7e1dd3a6510d4f166a3d7b4435facfdd3f6",
@@ -3830,10 +3830,10 @@
           "targetDigest": "sha256:2c1a1bebbc52fa960791ebb925a64a25cc459e4ee55339bb8b5bc8f92dc23818"
         },
         {
-          "expectedTargetDigest": "sha256:f1c7028083901528f72e2b00d5ec210fa2cef311c1cea6134ab1dbe9a9bab02c",
+          "expectedTargetDigest": "sha256:c2cccac2cb74396f8ffa6af647c39abd1be73f4f9a2daac2c5ecf06e5761e416",
           "name": "story-writing",
-          "sourceDigest": "sha256:7097450d5536a2f87ac93fb041da8e51d5da00a559dada73ba4320e58b07c026",
-          "targetDigest": "sha256:f1c7028083901528f72e2b00d5ec210fa2cef311c1cea6134ab1dbe9a9bab02c"
+          "sourceDigest": "sha256:c1dbeb4ed251a978ca02f4069d8b841aac9e19f30540f5ab669d6fae035bed3b",
+          "targetDigest": "sha256:c2cccac2cb74396f8ffa6af647c39abd1be73f4f9a2daac2c5ecf06e5761e416"
         },
         {
           "expectedTargetDigest": "sha256:7e4e9952c6a4a9e3ed40a6ef73116b753eb47c894cf4be45f843d1c16b7273a9",

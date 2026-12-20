@@ -26,11 +26,11 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-provider-marker-regex-helper | `packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs` | `sha256:7395275574a3d3c1b65b6e6fc58aedbbd95caf157e0cd5cf07d0107a4531bd65` |
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:3a39a0dac168d766ee1a5c3c08785783247d10d8657f10620b5e258de0be0ec3` |
-| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:032646d43982bd6fa91804e45ff8132d80fdfa354766e6113e3180682d5fdc97` |
+| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:aafc133a2ab94651bf79adfe256c64dd271d840da3d2d9c10f8ae3884f723f66` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:ab4736c60f4a9a76a0e94445bd6bfd95e002af2388a8b3d4cdd10dd79d665de7` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:b005a416e9557d81154c69fe139dd59b3124d0a7c56c44ed513d1c6322be7f9f` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:a8f72899a963c722ec809b636269343e6fcaf8027235f68c14403de1970f4aad` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:01807e63f68275d37f83680e6beb07ba3ce3f7d9135ca3cfc9ec1d62f8e9ef04` |
-| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:b425b90d7e4815ffbfea74a9e65308ae5cf991edd261ce6afc6bdd2600289d61` |
+| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:c20dfb8dad8dec1731eb36278579cf89a7aaec5af664a78776aba149cf114832` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
 | claude-instruction-adapter | `packages/design-system/ds-canonical/adapters/claude-root-instructions.md` | `sha256:7a721c9e503c20df9b45b9712a6bf6676d7168f410dd84030531165b299390fe` |
 | claude-managed-plugin-manifest | `.claude-plugin/plugin.json` | `sha256:eb676342b6c049ae51d3647581fb41145aaed7437568a7b0d2763f4a690ba067` |

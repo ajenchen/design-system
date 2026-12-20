@@ -2180,7 +2180,7 @@
   {"ref":"packages/design-system/ds-canonical/skills/story-writing/SKILL.md#整理 Storybook 範例","sha":"2801fae61597","reason":"入口依任務選讀唯一的規則及必要參考資料。是否留例取決於刪除後能否完成原決定。"},
   {"ref":"packages/design-system/ds-canonical/skills/story-writing/SKILL.md#找出讀者的問題","sha":"e2c618404220","reason":"審查者用實作、主規格、可重現畫面及已核定的選擇分辨差異，不能由檔案比對替產品決策。"},
   {"ref":"packages/design-system/ds-canonical/skills/story-writing/SKILL.md#決定怎麼改","sha":"c1569cec4755","reason":"由讀者重做原任務及只改一個條件的新任務。連結檢查可發現死連結，不能證明被移除的操作仍可完成。"},
-  {"ref":"packages/design-system/ds-canonical/skills/story-writing/SKILL.md#套用寫法","sha":"54365c958021","reason":"對照可操作的實例與實作，解釋差異並逐一重做實際部位的檢閱。名稱與規格章節另有內容稽核。"},
+  {"ref":"packages/design-system/ds-canonical/skills/story-writing/SKILL.md#套用寫法","sha":"5e5101d49dae","rest":true,"reason":"命中 antiPatterns 的攔截由 R8 驗證。其餘部分由檢閱者對照可操作的實例與實作，解釋差異並逐一重做實際部位的檢閱。名稱與規格章節另有內容稽核。"},
   {"ref":"packages/design-system/ds-canonical/skills/story-writing/SKILL.md#驗收","sha":"0d78a848f9db","reason":"交件者交代刪除影響、新問題預測、實測及其限制。審查者須能從現有規格重現，不以複製一份清單代替。"},
   {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group D — Story layer (designer-facing, P1 priority)","sha":"936ea98426d1","quote":"| 12 | **Story 人話範例** | 檢查讀者能否看懂範例的任務，找出佔位文字、內部代號和不切實際的情境。 |","reason":"遮住說明讓新讀者說出任務，再以替換真實資料作對照。佔位樣式另有 audit-story-quality，不能據此證明讀者看懂。"},
   {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group D — Story layer (designer-facing, P1 priority)","sha":"936ea98426d1","quote":"| 13 | **Anatomy Figma-inspect 完整度** | 依 `story-writing/references/anatomy-standard.md` 核對章節、顯示名、略過理由與檢閱器的實際結果。 |","reason":"審查者實際切換部位，以樣式和量測核對讀數。標題、章節與略過理由有結構檢查，無法證明讀數對應目前選擇。"},
