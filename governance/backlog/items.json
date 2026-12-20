@@ -31187,20 +31187,27 @@
     {
       "id": "BL-758",
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "title": "Avatar 狀態點貼盒子右下角、沒照規格落在圓周 45°:64px 以上的圓形頭像點往外偏(64 偏 1.4px、96 偏 6.1px、128 偏 10.7px),名片上看起來浮在頭像旁邊",
       "rootCause": "avatar-status-dot-corner-proxy-not-45deg",
       "orderReason": "排 0.1.0-beta.168(①:下游 workspace 名片(ProfileCard 預設 64px)看得到點浮在圓外;DS 建構器畫的,產品寫法不改)",
       "suggestion": "點與挖空遮罩的中心都從 45° 那一點算:算法放 avatar-presence.tsx 一支純函式(圓形 right = bottom = D·(1 − cos45°)/2 − dot/2;方形照舊 0 = 右下直角;size=\"fill\" 用量到的直徑),avatar.tsx 的點與 avatarOverlayCutout 都讀它、不另寫數字;規格 avatar.spec.md「Status dot 尺寸與比例」補一條位置算法的住處。加量位置的檢查:純函式判定表(24 / 32 / 48 / 56 / 64 / 80 / 96 / 128 × 圓 / 方)+ 瀏覽器量點中心到圓心距離 = D/2 ± 0.5,對照組 = 換回貼角時 64 以上的格紅",
       "evidence": [
-        "2026-12-20 workspace(TT)回報,原文逐字存 tmp/wip-2026-11-25-backup/notes/b168/consumer-2026-12-20-avatar-status-dot-raw.md;分流紀錄 consumer-2026-12-20-avatar-status-dot-triage.json(A1 bug,六句事實全屬實):avatar.tsx:528 `absolute bottom-0 right-0`、avatar.spec.md:209「右下角(circle avatar 圓周 45°)」、avatar-presence.tsx:58 dot = clamp(8, round(0.28·D), 16)、avatar.tsx:186-187 遮罩中心跟著點;協調者重算偏差 64 → 1.37、80 → 3.72、96 → 6.06、128 → 10.75 px/軸(48 → 0.53);沒有任何檢查量點的位置(test-presence-dot-shapes.mjs 只驗形狀、avatar-anchor-box-invariant.mjs 只量觸發點外框)"
+        "2026-12-20 workspace(TT)回報,原文逐字存 tmp/wip-2026-11-25-backup/notes/b168/consumer-2026-12-20-avatar-status-dot-raw.md;分流紀錄 consumer-2026-12-20-avatar-status-dot-triage.json(A1 bug,六句事實全屬實):avatar.tsx:528 `absolute bottom-0 right-0`、avatar.spec.md:209「右下角(circle avatar 圓周 45°)」、avatar-presence.tsx:58 dot = clamp(8, round(0.28·D), 16)、avatar.tsx:186-187 遮罩中心跟著點;協調者重算偏差 64 → 1.37、80 → 3.72、96 → 6.06、128 → 10.75 px/軸(48 → 0.53);沒有任何檢查量點的位置(test-presence-dot-shapes.mjs 只驗形狀、avatar-anchor-box-invariant.mjs 只量觸發點外框)",
+        "2026-12-20 avdot 包(分支 pkg/b168-avdot,基底 73209b497,提交 6c81b076d):avatar-presence.tsx 新增 presenceDotInsetOnAvatar(@internal;圓形 = D × (1 − cos45°) / 2 − dot / 2、方形 = 0),avatar.tsx 的點(right / bottom)與 avatarOverlayCutout 挖空的洞中心都只讀它,size=\"fill\" 用量到的直徑;avatar.spec.md「Status dot 尺寸與比例」補「位置」一條(算法、程式住處、修前經過、機械)。修後每格點的外框離右 / 下緣:24 −0.49、32 0.19、48 0.53、56 0.20、64 1.37、80 3.72、96 6.06、128 10.75px(方形 0)",
+        "2026-12-20 avdot 閘:scripts/gates/browser/avatar-presence-dot-position-invariant.mjs(DS 原始碼 harness,不需 storybook;CI verify-browser-sweeps 第 b 格 npm run test:avatar-presence-dot-position)—— A 算式判定表 24 / 32 / 48 / 56 / 64 / 80 / 96 / 128 × 圓 / 方 16 格、B 瀏覽器 18 個頭像(16 格 + fill 96 + 名片 64)× 點 / 洞,現行 52 格全綠(點中心到圓心 = D / 2,誤差 ≤ 0.02px);--selftest 6 個單一根因突變各自剛好紅該紅的格、52 格全被覆蓋;換回貼角(corner)紅 A 表圓形 8 格 + B 表圓形 24 / 48 / 64 / 80 / 96 / 128 + fill 96 + 名片 64 的點(64 量到 33.94、應 32;128 量到 79.20、應 64);天然對照組 --root=修改前的整棵原始碼(73209b497)紅同一組點、A 表 16 格量不到",
+        "2026-12-20 avdot 同族掃描:頭像上的點只有 Avatar 一處畫(avatar.tsx 唯一的 PresenceDotShape 絕對定位),名片 64 / 帳號選單 24 / PersonDisplay 名片都經 Avatar,一起修好;名片狀態列與選單列的 PresenceDot(放圖示格正中間)、計數徽章(右上 -top-1 -right-1)、移除 ×(右上凸出 4px)規格都不是圓周 45°,不同族不改;DS 其他元件沒有「圓上 45°」的定位(grep 45° / cos45 / 圓周 0 筆)",
+        "2026-12-20 avdot 畫面:既有建置(bb4371e96)掃 718 則(VR 核准清單 140 則全在 + DataTable 像素基準候選 + apps + people-picker / cell-picker),載入時有圓形頭像狀態點的 9 則:VR 只有 profilecard-basic.png(名片 64,點每軸移 1.37px)會變、其他 144 張不變(VR 清單 145 張基準圖;140 是則數不是張數,規格核對更正),那一張要走 user 逐張「可以改」;DataTable 像素基準候選 0 則有點(表格人員格的 Avatar 不帶 status,person-display.tsx 只把 status 傳進名片)。前後圖在 tmp/wip-2026-11-25-backup/notes/b168/avdot/",
+        "2026-12-20 avdot 第二棒(提交 6c81b076d):規格核對必修 1 —— avatar.spec.md「Status dot 尺寸與比例」位置那一條與 avatar-presence.tsx 註解把正負號方向寫反,改成點「大於」約 0.293 × D 時是負數(24px:點 8 > 7.03 → −0.49;32px:點 9 < 9.37 → +0.19);只改字,程式不動,閘引文逐字跟著改、重蓋雜湊",
+        "2026-12-20 avdot 第二棒逐狀態對照:起點 73209b497 / 修後 6c81b076d 兩份 Storybook 各拍 30 則 712 格(Avatar、ProfileCard 全部範例 + AccountMenu with-presence + tokens-motion delay-feel;淺深色 × 靜止 / 滑過 / 點擊 / 鍵盤焦點),差異 324 處全寫原因、沒寫原因 0、拍不到 0:像素 240 格 pixelmatch 判出的差異全在狀態點與挖空的洞;讀屏樹 84 格只差本機伺服器埠號;焦點落點 0 處不同;逐位元剩下的門檻下色差在同一份建置拍兩次時同一處也出現(光柵化雜訊)—— 會變的只有圓形頭像狀態點的位置"
       ],
       "goalLink": {
         "none": "下游看得到的元件 bug,不屬目標缺口表任一組成"
       },
       "oldIds": [],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-759",
