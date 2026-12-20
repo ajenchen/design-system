@@ -303,7 +303,7 @@ const meta: Meta<typeof DataTable> = {
   parameters: {
     docs: {
       description: {
-        component: '用於對齊掃視多筆同結構資料，並在需要時加上排序、篩選、選取或列內編輯。單一實體的唯讀屬性改用 DescriptionList，深層階層改用 TreeView，少量圖文資料則用自訂 list / grid。',
+        component: '比較多筆商品、訂單或任務，並在原處排序、選取或修改資料時，用 DataTable。只看一筆資料的屬性用 DescriptionList，逐層瀏覽資料夾用 TreeView。',
       },
     },
   },
@@ -328,10 +328,7 @@ export const ColumnResize: Story = {
   render: () => {
     return (
       <ExampleStack className="max-w-5xl">
-        <ExampleSection title="基本 — 全 data column 可拖" description={<>
-            拖 header 右側分隔線可調整欄寬。滑到分隔線上會變色提示,拖動時會跟著游標即時調整。
-            勾選欄等系統欄位寬度固定,不可調整。
-          </>}>
+        <ExampleSection title="調整欄寬" description="拖曳表頭右側的分隔線，讓較長的商品名稱完整顯示。">
           <DataTable
             columns={columnsWithPrice}
             data={sampleData}
@@ -339,7 +336,7 @@ export const ColumnResize: Story = {
             enableColumnResize
           />
         </ExampleSection>
-        <ExampleSection title="欄位釘選與欄寬調整並存" description="把 SKU 跟產品名稱固定在左側,依然可以拖動分隔線調整這兩欄的寬度。">
+        <ExampleSection title="調整釘選欄" description="SKU 和品名固定在左側，仍可拖曳分隔線調整寬度。">
           <DataTable
             columns={columnsWithPrice}
             data={sampleData}
@@ -385,13 +382,7 @@ export const ColumnReorder: Story = {
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-5xl">
         <p className="text-caption text-fg-muted">
-          開啟欄位重排(enableColumnReorder)後,拖住欄標題即可移動整欄:拖曳中欄位以半透明
-          浮影跟著游標,目標欄的左或右邊緣會出現落點提示線(依游標位置判定放在前或後)。
-          <br />
-          - <strong>SKU 鎖定</strong>(<code>meta.locked=true</code>):不可拖曳,也不會成為落點
-          (對照 Notion 的主欄固定做法)
-          <br />
-          - System columns(__select__)永遠鎖
+          拖曳欄名，等指示線出現在目標欄左側或右側再放開。<strong>SKU 鎖定</strong>在第一欄，無法移動，也不能當作落點。
         </p>
         <DataTable
           columns={lockedCols}
@@ -410,7 +401,7 @@ export const ColumnReorder: Story = {
 export const RowAutoHeightInlineEdit: Story = {
   name: '自動行高 × 就地編輯',
   parameters: {
-    docs: { description: { story: '備註欄標了換行(meta.wrap),長文字會把那一列撐高,同一列其他單行的格子靠上對齊。點任一格進編輯時,文字位置不跳動,編輯框填滿整格。' } },
+    docs: { description: { story: '點備註欄修改長文。文字換行時，整列會長高，其他欄仍對齊第一行。SKU 保持唯讀。' } },
   },
   render: () => {
     // 2026-05-14 I7 fix(per codex verdict):note 初始化進 state 一次,commit 寫同一 state。
@@ -455,10 +446,10 @@ export const RowAutoHeightModes: Story = {
   name: '自動行高',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="每一格都是一行" description="列高 = 標準列高，內容整列置中，放不下截斷">
+      <ExampleSection title="每一格都是一行" description="整列內容垂直置中，太長的文字會截斷。">
         <DataTable columns={baseColumns} data={sampleData} maxHeight="none" />
       </ExampleSection>
-      <ExampleSection title="有換行欄（meta.wrap）" description="換行欄撐高那一列，其他格的第一行對齊列頂">
+      <ExampleSection title="備註可換行" description="長備註會撐高該列，其他欄靠上對齊第一行。">
         <DataTable columns={columnsWithNote} data={dataWithNotes} maxHeight="none" />
       </ExampleSection>
     </ExampleStack>
@@ -477,7 +468,7 @@ const ISSUES: Issue[] = [
 export const RowAutoHeightCustomCells: Story = {
   name: '自動行高 × 自訂儲存格',
   parameters: {
-    docs: { description: { story: '指派人(頭像 + 名字 + email)與標籤是自訂儲存格,用 `DataTableCellContent` 包起來:指派人用 `avatar` + `description`(這張表有換行欄、整張靠上,頭像是一行字高、對齊第一行),比一行字高的 Tag 放進 `ItemPrefix`。這一列代表議題,指派人只是它的一個屬性,名字用一般粗細(item-anatomy「名字粗細」)。第一行跟標題、狀態對在同一條線;標題換行把列撐高時,第一行(含頭像)位置不變,多的高度往下長。' } },
+    docs: { description: { story: '議題標題換行時，指派人的頭像、姓名和標籤仍對齊第一行，信箱排在姓名下方。用 `DataTableCellContent` 組合這些內容。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<Issue>[] = [
@@ -537,9 +528,9 @@ function CellHoverActionsDemo() {
   )
 }
 export const CellHoverActions: Story = {
-  name: '自訂儲存格 × 滑過才出現的鈕',
+  name: '滑過或聚焦時顯示操作',
   parameters: {
-    docs: { description: { story: '標題格滑過(或鍵盤走到格裡的鈕)才出現「在側邊預覽」「複製連結」:鈕用 `ItemSuffix hoverReveal hoverGroup="cell"` 包,前面那一格內容掛 `hover-reveal-overlay-content`。鈕出現時浮在字上 —— 字不讓位、不重新換行、列高不變,被蓋住的第一行字尾淡出。一格最多兩顆,第三顆起收進「⋯」選單。' } },
+    docs: { description: { story: '滑過文件名稱或用 Tab 移到按鈕，即可看見「在側邊預覽」和「複製連結」。按鈕蓋在文字尾端，列高和換行位置不變。這裡只記錄按下的動作。' } },
   },
   render: () => <CellHoverActionsDemo />,
 }
@@ -561,9 +552,9 @@ const PROJECT_MEMBERS: ProjectMember[] = [
   { id: 'm4', person: SELLERS[4], email: 'david.wu@sonic.example.com', role: 'viewer', joinedAt: '2025/03/21' },
 ]
 export const RowHeightMiddleMembers: Story = {
-  name: '自動行高 × 整列置中:專案成員',
+  name: '專案成員（整列置中）',
   parameters: {
-    docs: { description: { story: '內容高度可以預期的表(不能就地編輯、沒有換行欄)不寫 `verticalAlign` 就整列置中:列照樣跟著最高的內容長(這裡是 32 的角色下拉),每一格、勾選框與列尾操作都對在列的中線。成員格用 `DataTableCellContent` 的 `avatar` + `description`:置中的表裡頭像是大一號(`block`)、對齊名字 + email 整塊的中心;這一列代表那位成員,名字用 medium(item-anatomy「名字粗細」)。有可編輯欄或換行欄的表,不寫時自動靠上(第一行規則);想一律靠上就寫 `verticalAlign="top"`。' } },
+    docs: { description: { story: '每列都顯示頭像、姓名與信箱。更換成員角色時，可對照下拉選單、勾選框和列尾操作如何沿整列中線對齊。' } },
   },
   render: function ProjectMembersStory() {
     const [roles, setRoles] = React.useState<Record<string, string>>(() => Object.fromEntries(PROJECT_MEMBERS.map((m) => [m.id, m.role])))
@@ -610,9 +601,9 @@ const IMPORT_PREVIEW_ERRORS: Record<string, string | string[]> = {
   '4:department': ['找不到部門「行銷二部」', '請改成組織裡已有的部門,或先建立這個部門'],
 }
 export const CellErrorsImportPreview: Story = {
-  name: '逐列齊頂 × 整列置中:匯入名單預覽',
+  name: '匯入名單（有提示的列靠上對齊）',
   parameters: {
-    docs: { description: { story: '內容高度可以預期、不能就地編輯的表照樣整列置中;此刻會比一行高的那幾列照第一行規則齊頂(多的往下長),其他列不動。錯誤由產品逐列檢查後用 `cellErrors` 傳進來(鍵 = `列 id:欄 id`,DS 畫紅字);產品自己的提示(第 5 行「目前是…」)由產品畫,並用 `getRowHasExtraContent` 宣告那一列此刻有額外內容 —— 表格不量內容,沒宣告的話那一列會照置中長高。成員格的頭像跟整張表的對齊(置中 = 大一號、對齊名字 + email 整塊的中心),齊頂的那幾列不換大小。' } },
+    docs: { description: { story: '第 3、4 行有匯入錯誤，第 5 行提示角色即將更新。只有這三列靠上對齊，其他列仍置中。錯誤由 `cellErrors` 提供，自訂提示用 `getRowHasExtraContent` 標記。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<ImportPreviewRow>[] = [
@@ -663,9 +654,9 @@ const EXPENSE_CLAIMS: ExpenseClaim[] = [
   { id: 'EXP-2025-0322', person: SELLERS[5], department: '業務三部', reason: '雪梨出差住宿兩晚', amount: 15800, submittedAt: '2025/03/22' },
 ]
 export const RowHeightMiddleWrapExpenses: Story = {
-  name: '明寫置中 × 換行欄:費用報銷核准',
+  name: '費用報銷（換行後仍置中）',
   parameters: {
-    docs: { description: { story: '有換行欄的表,不寫 `verticalAlign` 會自動靠上(換行欄可能撐高某幾列)。這張表的報銷事由最多兩行(`meta.maxLines: 2`),申請人格每一列都是三行,事由怎麼換行都撐不過它 —— 不管資料怎麼變,每一列都一樣高,所以產品明寫 `verticalAlign="middle"`,DS 照做整列置中。判斷只有一句:不管資料怎麼變,每一列都一樣高嗎?是 → 可以寫 `middle`;不是 → 不寫或寫 `top`;仍要置中 → 寫 `middle` 並在消費端認領提醒。DS 開發時會實量,有一列比其他置中列高就提醒並指名那一列與撐高它的欄(規則見規格「四、行高模式」垂直對齊)。' } },
+    docs: { description: { story: '報銷事由最多兩行，申請人資料固定三行，所以每列一樣高。這時可設 `verticalAlign="middle"` 置中。若換行使列高不一，保留預設的靠上對齊。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<ExpenseClaim>[] = [
@@ -718,9 +709,9 @@ const VIDEO_ASSETS: VideoAsset[] = [
   { id: 'v4', title: '黑膠唱盤保養:唱針與唱臂的清潔', summary: '客服常見問題影片,先給門市人員內部試看', photoSeed: 'demo-558', status: { text: '草稿', color: 'neutral' }, views: 0, uploadedAt: '2025/03/20' }, // Picsum 39:唱盤與唱臂
 ]
 export const RowHeightStandardThumbnails: Story = {
-  name: '自訂標準列高:影片素材庫',
+  name: '影片素材庫（自訂標準列高）',
   parameters: {
-    docs: { description: { story: '想讓每一列都高一點時傳 `standardRowHeight`:這裡傳 48(中尺寸預設 40),每一列多 8px,縮圖上下的空白也跟著變多;表頭維持該尺寸那一檔。縮圖很高,每一列從同一條線開始比較好讀,所以寫 `verticalAlign="top"`。' } },
+    docs: { description: { story: '這裡用 `standardRowHeight` 將標準列高設為 48px，為縮圖多留空間。表頭高度不變，縮圖與其他欄靠上對齊。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<VideoAsset>[] = [
@@ -847,7 +838,7 @@ export const EmptyState: Story = {
           </ExampleSection>
           {/* 2026-11-26(產品 canary 回報 C2):釘選左右欄 + 列操作 + 欄寬總和(1000)比容器(640)寬的空表 ——
               左釘選 100、右釘選 Updated 120 + 操作欄,兩邊不等寬。data-table-invariants.mjs I41 量這一格:Empty 對可見寬置中(捲到最右也是)、表身沒有凍結線與釘選面板。 */}
-          <ExampleSection title="釘選欄的空表" description="商品清單篩選後沒有符合的結果:SKU 釘在左側、更新日期與操作欄釘在右側,欄位總寬比容器寬。空狀態跨全部欄位、在看得到的範圍內置中,左右凍結線只畫在表頭。">
+          <ExampleSection title="釘選欄的空表" description="篩選後找不到商品。左右捲動時，提示仍在可見區域置中，釘選欄的分隔線只留在表頭。">
             <div style={{ maxWidth: 640 }}>
               <DataTable
                 columns={columnsWithPrice}
@@ -915,13 +906,13 @@ export const Loading: Story = {
       <>
         <Toaster />
         <ExampleStack>
-          <ExampleSection title="訂單列表初次載入" description="表頭照欄位照常畫:勾選欄、訂單編號(釘在左側)、⋮ 操作欄都在;表身是骨架,剛好填滿表格的高度上限。">
+          <ExampleSection title="訂單列表初次載入" description="表頭保留選取欄、釘選的訂單編號與操作欄。骨架列填滿表身。">
             <div data-datatable-loading-pair="loading">{orders([], true)}</div>
           </ExampleSection>
-          <ExampleSection title="資料到了之後" description="同一張表,資料到了列直接換進來:每一欄的寬與位置都跟上面相同,表頭不重排(捲軸佔版面的系統上,列多到出現直捲軸時讓出捲軸寬,跟任何一張表一樣)。">
+          <ExampleSection title="資料到了之後" description="訂單取代骨架列，表頭維持原位。若系統捲軸會占用空間，表格會讓出相應寬度。">
             <div data-datatable-loading-pair="loaded">{orders(ORDER_ROWS.slice(0, 12), false)}</div>
           </ExampleSection>
-          <ExampleSection title="分頁的表格" description="每頁 10 筆:骨架畫 10 列,跟資料到了之後的那一頁一樣高。分頁列等資料到了、知道筆數才出現。">
+          <ExampleSection title="分頁的表格" description="每頁 10 筆就顯示 10 列骨架，取得總筆數後才出現頁碼。">
             <DataTable columns={orderColumns} data={[]} loading pagination={{ pageSize: 10 }} getRowId={(row) => row.id} />
           </ExampleSection>
         </ExampleStack>
@@ -938,11 +929,11 @@ export const ContainerHeight: Story = {
     const manyRows = React.useMemo(() => generateLargeData(50), [])
     return (
       <ExampleStack>
-        <ExampleSection title="無約束" description={<>maxHeight="none"，table 高度完全取決於內容，不出現捲軸</>}>
+        <ExampleSection title="跟著頁面捲動" description="表格隨內容長高，所有資料列一次展開。">
           <DataTable columns={baseColumns} data={sampleData} maxHeight="none" />
         </ExampleSection>
 
-        <ExampleSection title="有約束" description={<>maxHeight 給 300(px)，兩張 table 在同樣的高度上限內。資料少時只佔內容高度，資料多時撐到上限後出現捲軸</>}>
+        <ExampleSection title="在表格內捲動" description="表身上限為 300px。比較下方兩張表，只有資料超出上限時才出現垂直捲軸。">
           <div className="grid grid-cols-2 gap-[var(--layout-space-loose)]">
             <div className="bg-muted rounded-md p-[var(--layout-space-loose)]">
               <p className="text-footnote text-fg-muted mb-[var(--layout-space-tight)]">3 筆資料</p>
@@ -970,7 +961,7 @@ export const RowActions: Story = {
       <>
         <Toaster />
         <ExampleStack>
-          <ExampleSection title="Row Actions（常駐）" description="actions 在獨立的右側固定欄位，常駐顯示。full-height 分隔線標示 frozen 邊界。">
+          <ExampleSection title="直接顯示常用操作" description="編輯與刪除固定在每列右側，橫向捲動後仍可使用。">
             <DataTable
               columns={baseColumns}
               data={inline.rows}
@@ -979,7 +970,7 @@ export const RowActions: Story = {
               rowActions={(row) => <>{inline.editButton(row)}{inline.deleteButton(row)}</>}
             />
           </ExampleSection>
-          <ExampleSection title="3+ actions：MoreVertical 收納" description="前 1-2 個高頻 action inline + MoreVertical dropdown">
+          <ExampleSection title="把次要操作放進選單" description="保留編輯按鈕，從「更多操作」複製 SKU 或刪除商品。">
             <DataTable
               columns={baseColumns}
               data={more.rows}
@@ -1008,7 +999,7 @@ export const PinnedColumns: Story = {
       <>
         <Toaster />
         <ExampleStack>
-          <ExampleSection title="Left pinned + Row Actions（水平捲動）" description="SKU 固定左側，actions 固定右側，中間水平捲動。">
+          <ExampleSection title="橫向捲動" description="左右捲動查看其他欄，SKU 留在左側，列操作留在右側。">
             <div style={{ maxWidth: 700 }}>
               <DataTable
                 columns={columnsWithPrice}
@@ -1019,7 +1010,7 @@ export const PinnedColumns: Story = {
               />
             </div>
           </ExampleSection>
-          <ExampleSection title="垂直捲動 + Pinned + Row Actions" description="header 固定頂部，SKU 固定左側，actions 固定右側，50 筆資料垂直捲動。">
+          <ExampleSection title="同時上下與左右捲動" description="這張表有 50 筆商品。往下捲時表頭固定，左右移動時仍看得到 SKU 和列操作。">
             <div style={{ maxWidth: 700 }}>
               <DataTable
                 columns={columnsWithPrice}
@@ -1072,8 +1063,8 @@ function PinnedAutoUnfreezeDemo() {
     <>
       <Toaster />
       <ExampleStack>
-        <ExampleSection title="拖窄表格,看凍結欄逐欄解凍"
-          description="SKU 與 Product 凍結在左側、列操作固定在右側。可捲動區小於門檻時,從最靠捲動區(最右邊)的凍結欄開始解凍,一欄不夠再解下一欄;拉寬到同一個門檻就恢復凍結。右側的列操作不會解凍。">
+        <ExampleSection title="縮窄表格，觀察釘選欄"
+          description="向左拖曳滑桿。空間不足時，先解除品名欄的釘選，再解除 SKU。拉寬後會恢復，右側列操作始終固定。">
           <Field>
             <FieldLabel>表格寬度</FieldLabel>
             <Slider value={[width]} onValueChange={(v) => setWidth(v[0] ?? UNFREEZE_DEMO_MAX)} min={UNFREEZE_DEMO_MIN} max={UNFREEZE_DEMO_MAX} step={1} />
@@ -1100,11 +1091,11 @@ function PinnedAutoUnfreezeDemo() {
   )
 }
 export const PinnedAutoUnfreeze: Story = {
-  name: '凍結欄自動解凍',
+  name: '空間不足時解除釘選',
   parameters: {
     docs: {
       description: {
-        story: '窄螢幕上凍結欄會吃掉可捲動的空間。DataTable 會在可捲動區不到門檻時自動把凍結欄逐欄解凍,寬度回來再恢復;產品傳的 pinnedLeftColumns 不用改。拉桿與讀數是這則範例自己的,不是 DataTable 的參數。',
+        story: '縮窄表格，觀察哪些欄位會暫時解除釘選。滑桿和寬度讀數只供這個範例使用。',
       },
     },
   },
@@ -1226,11 +1217,8 @@ export const InlineEdit: Story = {
   parameters: {
     docs: {
       description: {
-        // 各欄的資料型別放在這裡,不寫進欄標題 —— 欄標題就是格內編輯器的名字(data-table.spec.md 鍵盤段「格內編輯器的 accessible name = 欄標題」),
-        // 寫成「Product (string)」讀屏就念出型別(2026-10-21 前,r1b DT-07)
-        story:
-          '每一欄對應一種 `meta.type`:Product = `string`、Qty = `number`、Category / Stock = `select`、Tags = `multiSelect`、' +
-          'Owner = `person`、Reviewers = `multiPerson`、Available = `boolean`、Supplier = `url`、Price = `currency`、Release = `date`、Reminder = `time`;SKU 唯讀。',
+        // 欄名預設也是編輯器名稱。型別說明放在設計規格「欄位類型」，以免報讀器逐欄唸出型別。
+        story: '在同一列試用不同編輯方式。Qty 輸入數量，Stock 選一個狀態，Tags 可選多個標籤，Owner 和 Reviewers 分別選一位或多位成員。',
       },
     },
   },
@@ -1262,10 +1250,8 @@ export const InlineEdit: Story = {
     return (
       <div>
         <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">
-          所有資料型別都能就地編輯:文字、數字、金額、日期、時間、單/多選、人員、人員列表、開關、連結。
-          SKU 是唯讀的;PRD-004 的供應商網址由採購部維護、不能在這裡改,整格點了開連結;
-          開關欄位格裡任何地方點了就切換;連結欄位滑過跟其他可編輯欄位一樣出淺框,格裡鉛筆以外點了開連結,按鉛筆才編輯;
-          其他點一下進編輯,Enter 或失焦存檔,Esc 取消。
+          點品名或單價開始修改，按 Enter 儲存，按 Esc 取消。SKU 唯讀。
+          點 Available 切換供貨狀態。點 Supplier 會開啟連結，按鉛筆才會修改網址。PRD-004 的網址由採購部維護，只能開啟。
         </p>
         <DataTable
           columns={editableColumns}
@@ -1305,15 +1291,11 @@ const SUBSCRIPTION_COLUMNS = [
 ]
 
 export const BooleanControl: Story = {
-  name: '布林欄:開關與勾選',
+  name: '開關與勾選框',
   parameters: {
     docs: {
       description: {
-        story:
-          '布林欄可編輯時畫哪一種控件由 `meta.control` 決定:「已付款」是這一筆的資料屬性,用預設的勾選框;「自動續約」是這一筆的一個功能開不開,用 `control: \'switch\'`。' +
-          '兩種都是格裡任何地方點了就切換、立刻存(滑過整格,控件跟著變色);合約客戶的續約由業務管理、這裡不能改,唯讀格兩種欄都畫 ✓ / ✗。' +
-          '兩欄都用 `meta.ariaLabel: (row) => …` 依列命名(例:「青田設計工作室 已付款」)—— 用 Tab 走到控件時讀屏只念控件自己的名字,不給的話每一列都叫欄名。' +
-          '能不能切換只看 `meta.editable`;這張表開 `inlineEdit` 只是為了畫格線,單一欄可編輯不必開。情境不適合整格點擊時,改用自訂格自己放勾選框或開關(點擊範圍就是控件本身)。',
+        story: '「已付款」用勾選框記錄事實，「自動續約」用開關啟用功能。點格內任一處立即切換並儲存。合約客戶的續約由業務管理，唯讀時顯示勾或叉。用 `meta.ariaLabel` 加上客戶名稱，方便報讀器區分各列。',
       },
     },
   },
@@ -1334,13 +1316,11 @@ export const BooleanControl: Story = {
 }
 
 export const BooleanControlSpreadsheet: Story = {
-  name: '布林欄:試算表模式',
+  name: '開關與勾選框（試算表模式）',
   parameters: {
     docs: {
       description: {
-        story:
-          '同一份訂閱資料改用試算表模式、可勾選列(要批次寄續約通知)。點勾選框或開關本身一下就切換;點格裡空白處第一下只選格(藍框),' +
-          '已選的格再點一下才切換(選中後滑過整格,控件跟著變色)—— 第一下要留給「只選這一格」去複製或框選。最前面的選取欄點了就勾選這一列,不先選格。',
+        story: '點勾選框或開關會立即切換。點同格空白處則先選取儲存格，再點一次才切換。最左側的勾選框用來選取整列。',
       },
     },
   },
@@ -1417,11 +1397,7 @@ export const OpenableTitle: Story = {
   parameters: {
     docs: {
       description: {
-        story:
-          '「任務」欄用 `type: \'title\'` 加 `meta.onRowOpen`:點標題(格裡鉛筆以外的地方)開這一筆的詳情,怎麼開由產品決定(這裡是對話框);' +
-          '再給 `meta.getRowHref`(這一筆的網址)時標題是真連結,中鍵或 Cmd / Ctrl + 點照瀏覽器開新分頁(範例的網址是示意路徑);' +
-          '能編輯時滑過出現鉛筆,按鉛筆才改標題。因為詳情是站內的,標題平常是主文字色,滑過整格才換成連結色。' +
-          '不開詳情的標題欄照舊用 `type: \'string\'`。',
+        story: '點任務標題開啟詳情，滑過後按鉛筆修改標題。提供 `meta.getRowHref` 時，也能按住 ⌘ 或 Ctrl 點標題開新分頁。本例的網址僅供示意。',
       },
     },
   },
@@ -1523,15 +1499,11 @@ function TitleStartContentDemo() {
 }
 
 export const TitleStartContent: Story = {
-  name: '標題欄:字前的類型圖示',
+  name: '標題前的類型圖示',
   parameters: {
     docs: {
       description: {
-        story:
-          '`type: \'title\'` 的欄再給 `meta.getRowStartContent(row)`:回傳的節點(這裡是工作項類型圖示)畫在這一列標題字的前面、同一格。' +
-          '它在開詳情的連結裡:點它跟點標題字一樣開詳情,單色圖示跟著字色(滑過一起變連結色),自帶顏色的類型方塊照原樣。' +
-          '按鉛筆進編輯時不畫它 —— 框裡是正在改的完整標題。尺寸對齊表格的圖示尺寸;類型有意義時給讀屏替代文字(會進連結的名字)。' +
-          '標題欄預設一行截斷,欄定義寫 `meta.wrap: true` 才換行,換行時圖示對第一行。',
+        story: '點類型圖示或標題都能開啟詳情。換行時圖示對齊第一行，編輯時只顯示文字。透過 `meta.getRowStartContent` 加入的圖示若代表分類，記得提供替代文字。',
       },
     },
   },
@@ -1620,14 +1592,11 @@ function FocusCellDemo({ spreadsheet = true }: { spreadsheet?: boolean }) {
 }
 
 export const FocusCell: Story = {
-  name: '程式指定焦點格',
+  name: '搜尋商品並跳到單價',
   parameters: {
     docs: {
       description: {
-        story:
-          '產品要把焦點放到某一格(例:搜尋 SKU 後跳到它的價格、存檔失敗後跳到第一個錯的格)時,用 `apiRef` 拿到 `focusCell(rowId, columnId)`,' +
-          '不要自己用 `data-cell-id` 查 DOM:它跟表格自己的格游標同一套(試算表模式藍框跟過去、之後方向鍵從那一格走),看不到的列先捲過去。' +
-          '列被篩掉、在別頁或欄被隱藏時回 `false`,這裡用來顯示「找不到」。',
+        story: '輸入 SKU 後按「前往」，表格會捲到該商品的單價，接著可用方向鍵移動。若該列已被篩除、在別頁或欄位已隱藏，`focusCell` 會回傳 `false`。',
       },
     },
   },
@@ -1701,11 +1670,9 @@ export const InlineEditWithSpreadsheetOverlay: Story = {
     return (
       <div>
         <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">
-          試算表式操作:點任何格都會選取(藍框移過去),可編輯的格第二次點才進編輯。Shift+點另一格選範圍,
-          方向鍵移動。Hover 可編輯的 cell 會出現淺邊框提示;唯讀 / 開關欄位沒有 hover 提示
-          (這兩種格子點第二次也不進編輯:開關直接點勾選框切換)。連結欄位滑過一樣出淺框,第一下選格,選中後點格裡鉛筆以外開連結,按鉛筆才編輯;
-          PRD-004 的供應商網址由採購部維護、不能在這裡改:第一下選格,選中後點格裡任何地方開連結。
-          格游標停在連結或開關格時按 Enter / F2,焦點進到格裡的連結或勾選框;再按 F2 或 Esc 回到格導覽。
+          點品名選取儲存格，再點一次編輯。用方向鍵移動，按住 Shift 點另一格選取範圍。
+          直接點勾選框或連結會立即操作，點格內空白處則先選格。按鉛筆修改網址，PRD-004 的網址唯讀。
+          選到連結或勾選框時，按 Enter 或 F2 移入，按 F2 或 Esc 回到儲存格。
         </p>
         <DataTable
           columns={editableColumns}
@@ -1816,8 +1783,7 @@ export const CellErrors: Story = {
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
         <p className="text-caption text-fg-muted">
-          欄位驗證錯誤直接顯示在內容下方,不蓋住資料。一格多個錯誤分行條列。點進該格編輯時暫時隱藏錯誤,
-          交給使用者修正;改完確認後由 app 端決定是否還要顯示。
+          同一格的錯誤會分行列在內容下方。編輯時暫時隱藏，這裡儲存後會清除該格的訊息。
         </p>
         {/* 2026-05-10 fix(user 第二次糾正):restore 全表自動行高 — error row 自然撐高 + 其他 row 跟內容長。
             0.1.0-beta.160 起列高只有這一種(BL-168 (3)),不必再寫 rowHeight="hug"。 */}
@@ -1871,8 +1837,7 @@ export const CellErrorsFixedRowOverride: Story = {
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
         <p className="text-caption text-fg-muted">
-          每一格都只有一行,但 PRD-001 跟 PRD-003 有錯誤訊息 → 這兩列往下長顯示訊息;PRD-002、PRD-004 沒錯誤,
-          列高 = 標準列高。觀察列之間的高度差,以及同一列每一格的第一行對在同一條線上。
+          只有 PRD-001 和 PRD-003 會加高以容納錯誤訊息。比較相鄰兩列，其他欄的第一行依然對齊。
         </p>
         <DataTable
           columns={editableColumns}
@@ -1952,8 +1917,7 @@ export const NestedRows: Story = {
         {/* 實作:forward TanStack getSubRows;縮排共用 --tree-indent-{sm,md,lg} token(跨 TreeView
             設計語言);chevron click stopPropagation 不觸發 row select。 */}
         <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">
-          樹狀表格:點列首的三角形展開 / 收合子任務,子任務逐層縮排(與 TreeView 同一套縮排節奏);
-          點三角形只切換展開,不會順帶選取整列。
+          點列首的三角形展開或收合子任務。要選取整列，請勾選左側方框。
         </p>
         <DataTable
           columns={NESTED_COLUMNS}
@@ -2018,7 +1982,7 @@ export const NestedRowsExpanderHoverState: Story = {
 export const NestedRowsWithDrag: Story = {
   name: '巢狀列 × 拖曳重排',
   parameters: {
-    docs: { description: { story: '只有最上層的列能拖(滑過列時左緣浮出把手),子任務沒有把手、不能拖,也不能拖到別的父任務底下;放下的位置用一條 2px 的主色線標出,跟 TreeView 同一種。' } },
+    docs: { description: { story: '滑過最上層任務，拖曳左側把手調整順序。指示線標出放開後的位置。子任務會跟著父任務移動，無法單獨拖曳。' } },
   },
   render: () => {
     const [expanded, setExpanded] = React.useState<Record<string, boolean>>({ 'task-1': true })
@@ -2279,9 +2243,7 @@ export const SubtaskMove: Story = {
   parameters: {
     docs: {
       description: {
-        story: 'Sprint 待辦的任務和子任務都能拖:拖到一列的上緣 / 下緣 = 放在它前 / 後,中段 = 放進那個任務底下(整列染上落點底色)。'
-          + '這個團隊的規則是「子任務底下不能再有子任務」,不能放的位置不畫落點。'
-          + '不想拖的人用每一列的 ⋯:「上移 / 下移」在同一層換位置,「移到…」選上層與位置;不能用的項目滑過會說明原因。',
+        story: '拖到任務上緣或下緣可調整順序，拖到中間可改成子任務。這個團隊只允許一層子任務，無法放置時不顯示落點。也可從每列的選單選「上移」、「下移」或「移到…」。',
       },
     },
   },
@@ -2677,9 +2639,8 @@ export const SelectionKeyboardAndShift: Story = {
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
         <p className="text-caption text-fg-muted">
-          試試:點第一 row checkbox → <kbd>Shift</kbd>+點第五 row → 1-5 全選 ·
-          整 table 點任意 row 後按 <kbd>Cmd/Ctrl+A</kbd> 全選 · 按 <kbd>Esc</kbd> 清除 ·
-          checkbox focus 時按 <kbd>Space</kbd> 帶 <kbd>Shift</kbd> 也能擴選。
+          勾選第一列，按住 <kbd>Shift</kbd> 勾選第五列，即可一次選取前五列。用鍵盤時，移到第五列勾選框後按 <kbd>Shift</kbd> 加空白鍵也可以。
+          按 <kbd>Ctrl+A</kbd> 或 <kbd>⌘A</kbd> 全選，按 <kbd>Esc</kbd> 清除選取。
         </p>
         <DataTable
           columns={baseColumns}
@@ -2703,9 +2664,7 @@ export const SelectionSingleMode: Story = {
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
         <p className="text-caption text-fg-muted">
-          <code>selectable=&quot;single&quot;</code>:每次只選一個,點新 row 自動清舊 row。
-          視覺用 <strong>Radio</strong>(對齊 Material DataGrid / Polaris IndexTable 共識),
-          header checkbox 抑制(single 沒「全選」概念)。
+          點另一列的單選鈕，原先的選取會自動取消。
         </p>
         <DataTable
           columns={baseColumns}
@@ -2753,8 +2712,7 @@ export const SelectionWithoutSelectAll: Story = {
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
         <p className="text-caption text-fg-muted">
-          待簽核單據:不同類別的核准流程不同,選「全部」時只能逐列勾 —— 表頭不給全選、<kbd>Cmd/Ctrl+A</kbd> 也不全選
-          (<code>showSelectAll={'{false}'}</code>);選了類別之後全選才出現。逐列勾選、<kbd>Shift</kbd> 區間選、<kbd>Esc</kbd> 清除兩種情況都照舊。
+          不同類別的單據有不同簽核流程。選「全部」時，可逐列勾選或按住 <kbd>Shift</kbd> 選一段。先選定類別，才能用表頭或快捷鍵全選。
         </p>
         <SegmentedControl
           size="sm"
@@ -2792,7 +2750,7 @@ export const SelectionDisabledRows: Story = {
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
         <p className="text-caption text-fg-muted">
-          Out of stock 商品不可選 — 只 disable checkbox,row 內容正常 render(對齊 spec L2 五)。
+          缺貨商品（Out of stock）的勾選框會停用。試著全選，這些列仍會保留在清單中，但不會被選取。
         </p>
         <DataTable
           columns={baseColumns}
@@ -3060,11 +3018,11 @@ export const FilterPanelStates: Story = {
           <Popover><DataTableFilterPanel columns={[...FILTER_COLUMNS]} value={nested} onChange={setNested} /></Popover>
         </ExampleSection>
 
-        <ExampleSection title="相對時間" className={FILTER_SECTION_WIDTH} description="時間下拉分 過去 / 目前 / 未來 三組（Linear/Notion 共識）。">
+        <ExampleSection title="相對時間" className={FILTER_SECTION_WIDTH} description="選擇「過去 7 天」後，日期範圍會隨查詢日移動。">
           <Popover><DataTableFilterPanel columns={[...FILTER_COLUMNS]} value={relative} onChange={setRelative} /></Popover>
         </ExampleSection>
 
-        <ExampleSection title="已改動" className={FILTER_SECTION_WIDTH} description="商品後台存的預設篩選是「類別 = Electronics」,這次改成 Furniture:標題列出現「恢復預設」,按下回到存的那一份;加篩選那一排最右的「清除全部」則是清掉全部條件。">
+        <ExampleSection title="已改動" className={FILTER_SECTION_WIDTH} description="按「恢復預設」把類別從 Furniture 改回 Electronics。按「清除全部」則移除所有條件。">
           <Popover><DataTableFilterPanel
             columns={[...FILTER_COLUMNS]}
             value={modified}
@@ -3073,7 +3031,7 @@ export const FilterPanelStates: Story = {
           /></Popover>
         </ExampleSection>
 
-        <ExampleSection title="長標籤溢出" className={FILTER_SECTION_WIDTH} description="產品分類名稱很長(製造業 ERP 常見)時,已選的多個標籤超出單行寬度,Combobox 自動收斂為 +N 摘要。">
+        <ExampleSection title="長標籤溢出" className={FILTER_SECTION_WIDTH} description="分類名稱太長時，畫面以「+數量」顯示放不下的標籤。">
           <Popover><DataTableFilterPanel columns={[...longLabelColumns]} value={longLabel} onChange={setLongLabel} /></Popover>
         </ExampleSection>
       </ExampleStack>
@@ -3108,16 +3066,16 @@ export const SortPanelStates: Story = {
     return (
       <ExampleStack>
         <ExampleSection
-          title="產品存了預設排序"
+          title="已變更排序"
           className={SORT_SECTION_WIDTH}
-          description="Jira 篩選器「我的未解決問題」存檔時排的是 優先級 降冪 → 到期日 升冪,這次改成先看最近更新的。標題列的「恢復預設」回到存檔那一份;「清除全部」是不排序。"
+          description="按「恢復預設」回到先排優先級、再排到期日。按「清除全部」移除所有排序條件。"
         >
           <Popover><DataTableSortManager columns={ISSUE_SORT_COLUMNS} sorting={saved} onSortingChange={setSaved} defaultSorting={SAVED_FILTER_SORTING} /></Popover>
         </ExampleSection>
-        <ExampleSection title="沒有預設排序" className={SORT_SECTION_WIDTH} description="產品沒有存排序(不傳 defaultSorting):標題列沒有「恢復預設」,只剩加排序那一排最右的「清除全部」。">
+        <ExampleSection title="沒有預設排序" className={SORT_SECTION_WIDTH} description="可按「清除全部」移除排序。沒有儲存過排序時，標題列不顯示「恢復預設」。">
           <Popover><DataTableSortManager columns={ISSUE_SORT_COLUMNS} sorting={plain} onSortingChange={setPlain} /></Popover>
         </ExampleSection>
-        <ExampleSection title="不提供清除全部" className={SORT_SECTION_WIDTH} description="產品決定不給一鍵清除(clearable={false}):每一列的刪除鈕照舊可以逐條拿掉。">
+        <ExampleSection title="不提供清除全部" className={SORT_SECTION_WIDTH} description="按每個條件旁的刪除鈕，逐一移除排序條件。">
           <Popover><DataTableSortManager columns={ISSUE_SORT_COLUMNS} sorting={noClear} onSortingChange={setNoClear} clearable={false} /></Popover>
         </ExampleSection>
       </ExampleStack>
@@ -3155,8 +3113,8 @@ export const ColumnVisibilityPanelStates: Story = {
     return (
       <ExampleStack>
         <ExampleSection
-          title="產品設了預設欄位"
-          description="Jira 專案管理員設的議題清單預設不顯示「更新時間」、欄位照原本的排法;這次打開了「更新時間」、收起了「優先級」,還把「到期日」拖到「摘要」前面。標題列出現「恢復預設」,按下連順序一起回到管理員設的那一份:「更新時間」收起、「優先級」顯示、「到期日」回到「狀態」後面 —— 不是全部顯示,也不會只回顯示、留下拖過的順序。"
+          title="已變更顯示欄位與順序"
+          description="按「恢復預設」會同時還原欄位和順序。更新時間會隱藏，優先級會重新顯示，到期日回到狀態後方。"
         >
           <Popover>
             <DataTableColumnVisibilityPanel
@@ -3171,7 +3129,7 @@ export const ColumnVisibilityPanelStates: Story = {
             />
           </Popover>
         </ExampleSection>
-        <ExampleSection title="跟預設一樣" description="同一份預設、這次顯示和順序都沒有改過:按下去不會改變任何東西,所以標題列沒有「恢復預設」。拖一欄或切一欄,它就會出現。">
+        <ExampleSection title="跟預設一樣" description="試著拖動或隱藏一欄。當設定和預設值不同時，才會出現「恢復預設」。">
           <Popover>
             <DataTableColumnVisibilityPanel
               className="w-72"
@@ -3185,7 +3143,7 @@ export const ColumnVisibilityPanelStates: Story = {
             />
           </Popover>
         </ExampleSection>
-        <ExampleSection title="沒有預設欄位" description="產品沒有設預設欄位(不傳 defaultVisibility,也不傳 defaultColumnOrder):收起了「到期日」「更新時間」、把「狀態」拖到「摘要」前面,標題列也沒有「恢復預設」;底部「顯示全部」照舊可以一次打開。">
+        <ExampleSection title="沒有預設欄位" description="按「顯示全部」可重新顯示到期日和更新時間，狀態仍排在摘要前面。">
           <Popover>
             <DataTableColumnVisibilityPanel
               className="w-72"
@@ -3417,9 +3375,7 @@ export const RowDragInteractive: Story = {
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-3xl">
         <p className="text-caption text-fg-muted">
-          handle 浮在 row 左緣（不佔 column 空間，Jira 設計準則）。pinned-left（SKU）+ pinned-right（Updated）+
-          center 中段欄。拖曳時 source 列留在原位（半透明壓住視覺），2px 主色落點提示線在左固定欄、
-          中段、右固定欄三區同步標出，其他列不會先行讓位。
+          拖曳列左側的把手。指示線會橫跨 SKU 到 Updated，標出這一列的新位置。放開後，其他列才會移動。
         </p>
         <DataTable
           columns={columnsWithPrice}
@@ -3695,7 +3651,7 @@ export const RowDragWithVirtualization: Story = {
         {/* 實作:enableRowDrag 自動拉高 overscan ≥ 5;被拖的那一列不量列高、其他列拖曳中照常量(2026-12-02 BL-175 撤掉 v3 的
             「drag 期間 freeze measureElement」);snapToCursorModifier 讓 ghost 對齊游標(不鎖軸)。 */}
         <p className="text-caption text-fg-muted">
-          200 列 + 虛擬捲動:拖住一列往下捲動,浮影一路跟著游標,落點在長清單任何位置都能正確對齊。
+          這裡有 200 筆商品。拖住一列移到表格下緣，等清單捲到目標位置，看到指示線後放開。
         </p>
         <DataTable
           columns={baseColumns}
@@ -3711,7 +3667,7 @@ export const RowDragWithVirtualization: Story = {
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
- * RoadmapInteractive — Slice A RFC §Demo deliverable(per S5 codex feedback +
+ * RoadmapInteractive — Slice A RFC `Demo deliverable(per S5 codex feedback +
  * USER #50 verbatim「DataTable demo 就可以開始做了啊」+ codex 2026-05-10 review red-light fixes)。
  *
  * 場景:Product Initiative Roadmap(Q2 2026 PM OKR)。13 column 全 cell type 覆蓋。
@@ -4205,7 +4161,7 @@ export const WithPagination: Story = {
   name: '分頁',
   parameters: {
     // 參數說明放 docs、用人話寫(之前兩段 prop 名稱與實作術語印在畫布上)
-    docs: { description: { story: '上面是預設形態:128 筆訂單、每頁 20 筆共 7 頁,頁碼列靠右。下面是完整形態:左邊顯示「第幾筆到第幾筆、共幾筆」,右邊可以換每頁筆數;換每頁筆數會回到第 1 頁。分頁時不會同時開虛擬捲動。' } },
+    docs: { description: { story: '128 筆訂單每頁顯示 20 筆，共 7 頁。下方的表格可調整每頁筆數，調整後會回到第一頁。' } },
   },
   render: () => (
     <div className="mx-[var(--layout-space-loose)] my-[var(--layout-space-loose)]">
@@ -4213,7 +4169,7 @@ export const WithPagination: Story = {
         <ExampleSection title="預設形態">
           <DataTable columns={orderColumns} data={ORDER_ROWS} pagination getRowId={(row) => row.id} />
         </ExampleSection>
-        <ExampleSection title="完整形態" description="顯示總筆數,並可切換每頁筆數">
+        <ExampleSection title="完整形態" description="可查看總筆數和目前範圍，也能調整每頁筆數。">
           <DataTable
             columns={orderColumns}
             data={ORDER_ROWS}
