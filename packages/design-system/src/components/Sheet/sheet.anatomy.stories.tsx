@@ -39,10 +39,10 @@ function TaskDetailSheet({ width, showFooter = true }: { width?: number; showFoo
       </SheetTrigger>
       <SheetContent side="right" width={width}>
         <SheetHeader>
-          <SheetTitle>修復付款流程 bug</SheetTitle>
+          <SheetTitle>修正結帳逾時</SheetTitle>
         </SheetHeader>
         <SheetBody className="text-body">
-          <p className="mb-3 text-fg-secondary">使用者於結帳最後一步點選「完成付款」後,頁面卡在轉圈動畫超過 30 秒,最終回到購物車且訂單未成立。重現率約 1/5,僅出現在 Safari 17。</p>
+          <p className="mb-3 text-fg-secondary">在 Safari 17 按「完成付款」後，等候超過 30 秒便回到購物車，訂單未成立。約每五次會發生一次。</p>
           <p className="text-caption text-fg-muted">優先級 P1 · 影響 230 筆訂單 · 截止 2026-04-25</p>
         </SheetBody>
         {showFooter && (
@@ -65,22 +65,20 @@ export const Overview: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Anatomy</H3>
-        <Desc>Sheet 基於 Radix Dialog 的 side variant——從畫面邊緣滑入的浮層面板。結構跟 Dialog 同（Header + Content + Footer），差異在位置與動畫。消費者 API 僅 side=&quot;right&quot;（detail panel、filter drawer）；top / bottom / left 為 DS 內部基建變體（見「Side 方向」）。</Desc>
-        <div className="flex items-center gap-3 flex-wrap">
-          <TaskDetailSheet />
-        </div>
+        <H3>側滑面板結構</H3>
+        <Desc>SheetHeader 放標題與關閉按鈕，SheetBody 處理捲動，SheetFooter 放固定操作。</Desc>
+        <TaskDetailSheet />
       </div>
-
       <div>
-        <H3>Props 速查</H3>
-        <Desc>Sheet / SheetTrigger / SheetClose / SheetPortal 是 Radix Dialog 的薄 re-export;SheetHeader / SheetBody / SheetFooter 不是 re-export——它們各自組合了關閉 X 按鈕、捲動區域與底部分隔，並消費共用的浮層 padding；SheetTitle / SheetDescription 則在 Radix 基底上再加上字級與間距樣式。</Desc>
+        <H3>屬性速查</H3>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
-            <thead><tr><Th>Prop (SheetContent)</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
+            <thead><tr><Th>屬性</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
-              <tr><Td mono>side</Td><Td mono>'right'</Td><Td mono>'right'</Td><Td>滑入方向,決定浮層位置 + 動畫(消費者只用 right;其他方向是 DS 內部基建)</Td></tr>
-              <tr><Td mono>open / onOpenChange</Td><Td mono>boolean / (o) =&gt; void</Td><Td mono>—</Td><Td>controlled 開關(選用)——掛在 root <code>Sheet</code> 非 SheetContent</Td></tr>
+              <tr><Td mono>side</Td><Td mono>'right'</Td><Td mono>'right'</Td><Td>預設從右側滑入，產品可直接省略</Td></tr>
+              <tr><Td mono>width</Td><Td mono>number</Td><Td>依畫布寬度</Td><Td>面板寬度，單位為像素</Td></tr>
+              <tr><Td mono>portalContainer</Td><Td mono>HTMLElement | null</Td><Td mono>document.body</Td><Td>掛載面板與遮罩的容器</Td></tr>
+              <tr><Td mono>open / onOpenChange</Td><Td mono>boolean / (o) =&gt; void</Td><Td mono>—</Td><Td>在 <code>Sheet</code> 上控制開關</Td></tr>
               <tr><Td mono>onEscapeKeyDown</Td><Td mono>(e) =&gt; void</Td><Td mono>—</Td><Td>Esc 鍵 callback,preventDefault 阻止關閉</Td></tr>
               <tr><Td mono>onPointerDownOutside</Td><Td mono>(e) =&gt; void</Td><Td mono>—</Td><Td>點擊外部 callback,preventDefault 阻止關閉</Td></tr>
             </tbody>
@@ -104,7 +102,7 @@ export const Inspector: Story = {
     docs: {
       description: {
         story:
-          '右側 Controls 切 SheetContent props 即時 render,取代 Figma inspect。切 `width` 看自訂寬度覆寫;切 `showFooter` 看有沒有底部按鈕列(消費者只用 `side="right"`,不在這裡切方向)。點 trigger 觸發 Sheet,Esc 或點遮罩關閉。',
+          '切換寬度或底部操作列，再按「開啟任務詳情」比較面板。',
       },
     },
   },
@@ -127,27 +125,22 @@ export const Inspector: Story = {
 }
 
 export const SideMatrix: Story = {
-  name: 'Side 方向',
+  name: '滑入方向',
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>Side 方向</H3>
-        <Desc>消費者只用 side=&quot;right&quot;(detail panel、編輯、filter panel)。top / bottom / left 是 DS 內部基建(例:AppShell 的 Menu 放不下時從左側滑入的浮層),消費者不傳。</Desc>
-      </div>
-
-      <div>
-        <H3>實際範例（右側 detail drawer）</H3>
-        <Desc>最常見用法：列表項點擊後從右側滑入 detail panel，使用者可在 panel 內編輯同時看到背景列表。</Desc>
+        <H3>從右側滑入</H3>
+        <Desc><code>side</code> 預設為 right。產品的詳情與編輯面板都沿用此方向。</Desc>
         <Sheet>
           <SheetTrigger asChild>
-            <Button variant="tertiary">開啟 detail panel</Button>
+            <Button variant="tertiary">查看第一季財報</Button>
           </SheetTrigger>
           <SheetContent side="right">
             <SheetHeader>
               <SheetTitle>Q1 財報</SheetTitle>
             </SheetHeader>
             <SheetBody>
-              <p className="text-body text-fg-secondary">本季營收 NT$4,820 萬,較上季成長 12%;毛利率 38.5%。下方附完整損益表與部門別明細,可直接在此面板註記後送交財務複核。</p>
+              <p className="text-body text-fg-secondary">本季營收新臺幣 4,820 萬元，較上季成長 12%，毛利率為 38.5%。</p>
             </SheetBody>
             <SheetFooter>
               <SheetClose asChild>
@@ -166,8 +159,7 @@ export const ColorMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>Sheet 視覺 token（與 Dialog 共用基底）</H3>
-        <Desc>Sheet 和 Dialog 共用 <code>bg-surface-raised</code> + elevation-200——改其中一個必須連動另一個,不讓 modal 家族視覺漂移。容器邊框各自不同:Sheet 用較淡的 <code>border-divider</code>,Dialog 用 <code>border-border</code>。</Desc>
+        <H3>遮罩與面板色彩</H3>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead><tr><Th>層</Th><Th>Token</Th><Th>說明</Th></tr></thead>
@@ -192,22 +184,17 @@ export const SizeMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>預設尺寸</H3>
-        <Desc>Sheet 大小依 <code>side</code> 變化：左/右 sheet 有預設寬度（響應式限制 max-w），上/下 sheet 有預設高度。consumer 可透過 className 自訂。</Desc>
+        <H3>面板寬度</H3>
+        <Desc>右側面板占滿可用高度。調整寬度時，畫布至少保留四分之一給遮罩。</Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
-            <thead><tr><Th>Side</Th><Th>預設尺寸</Th><Th>響應式</Th></tr></thead>
+            <thead><tr><Th>設定</Th><Th>實際寬度</Th></tr></thead>
             <tbody>
-              <tr><Td mono>right / left</Td><Td mono>w-3/4（視窗窄於 640px 時佔 75% 寬）</Td><Td>sm:max-w-md（640px 以上最寬 448px）</Td></tr>
-              <tr><Td mono>top / bottom</Td><Td>auto（依內容）</Td><Td>—</Td></tr>
+              <tr><Td>預設</Td><Td>畫布的 75%。視窗寬 640px 起，上限為 28rem。</Td></tr>
+              <tr><Td mono>{'width={512}'}</Td><Td>取 512px 和畫布寬度 75% 之中較小的值，不受 28rem 限制。</Td></tr>
             </tbody>
           </table>
         </div>
-      </div>
-
-      <div>
-        <H3>覆寫寬度 / 高度</H3>
-        <Desc>consumer 透過 className 覆寫。例:<code>{'<SheetContent className="w-full sm:max-w-lg">'}</code> 用更寬的側板。</Desc>
       </div>
     </div>
   ),
@@ -218,20 +205,12 @@ export const StateBehavior: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3 paragraph>開啟 / 關閉</H3>
-        <Desc>Radix 提供 data-state 切換 + DS Tailwind animate 驅動進離場動畫（panel slide-in-from-側邊、overlay fade，兩者都 consume surfaceMotion / --motion-duration-surface 250ms，與 Dialog 遮罩同一份；sheet.tsx sheetVariants），離場鏡像；系統設定「減少動態」時不播。Modal 狀態鎖 body scroll。</Desc>
-        <ul className="text-caption text-fg-muted list-disc pl-5 space-y-1">
-          <li>點擊 trigger → 開啟（slide-in from <code>side</code>）</li>
-          <li>點擊 overlay → 關閉（default；可用 onPointerDownOutside preventDefault 阻止）</li>
-          <li>按 Esc → 關閉（default；可用 onEscapeKeyDown preventDefault 阻止）</li>
-          <li>點擊 X close button → 關閉</li>
-          <li>Focus trap 限制 Tab 循環在 Sheet 內</li>
-        </ul>
+        <H3>進場與離場</H3>
+        <Desc>面板滑入時遮罩淡入，關閉時反向播放。兩者使用 <code>--motion-duration-surface</code>（250ms），偏好減少動態效果時停用。開啟期間背景無法捲動。</Desc>
       </div>
-
       <div>
-        <H3>Disabled / loading / empty / error 的職責邊界</H3>
-        <Desc>Sheet 是容器,無整體狀態——內容層負責。trigger 的 disabled 由 trigger 自己管;內容的 loading / empty / error 由 consumer 在 <code>SheetContent</code> 內渲染對應 primitive（Skeleton / Empty / Alert）。</Desc>
+        <H3>內容狀態</H3>
+        <Desc>在 SheetBody 內依情況顯示 Skeleton、Empty 或 Alert。只有空狀態時，由面板決定上下位置。沒有底部列時靠上，有底部列時置中。</Desc>
       </div>
     </div>
   ),
@@ -244,7 +223,9 @@ export const Accessibility = {
   render: () => (
     <div className="max-w-3xl text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"Sheet 沿用 Radix 對話框的無障礙預設,開啟後會自動標記為對話框、把標題念給螢幕報讀器聽,並把鍵盤焦點鎖在面板內。\n\n鍵盤操作:\n\n- Tab — 焦點只在面板內循環,不會跑到背景頁面\n- Shift + Tab — 反向循環焦點\n- Esc — 關閉面板\n\n焦點:開啟時自動把焦點移進面板,關閉後還回原本的觸發按鈕;鍵盤聚焦的元素會顯示清楚的外框。\n\n驗證標準:Storybook 無障礙檢查面板不應出現嚴重問題,且全程僅用鍵盤即可操作,不需滑鼠。文字對比至少 4.5:1、介面元素對比至少 3:1(WCAG AA)。"}</p>
+      <p>面板使用對話框語意，請用 SheetTitle 提供可見的標題。開啟時焦點移入面板，Tab 和 Shift+Tab 在面板內循環。</p>
+      <p>按 Esc 一次只關閉最上層。也可按關閉按鈕或點擊遮罩。關閉後焦點回到觸發按鈕。</p>
+      <p>文字對比至少 4.5:1，介面元素至少 3:1。</p>
     </div>
   ),
 }
