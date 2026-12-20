@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/ds-canonical/references/props-naming.md#尺寸參數 「寬度一律叫 width,可以填 "fill"(撐滿)、"hug"(跟內容)或數字;高度同理;上下限叫 minWidth / maxWidth;大小檔位叫 size。」 sha:54ae99176a24
- * @implements packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名 「禁 `fullWidth` / `block` / `autoWidth` 這類同義名」 sha:abfad9a006e7
+ * @implements packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名 「禁 `fullWidth` / `block` / `autoWidth` 這類同義名」 sha:11f7f84fe58c
  * @implements-reviewed 2026-12-20: 「元件 Props 命名」段加一條 ReactNode 插槽判有沒有東西用 hasSlotContent(BL-766,由 scripts/tests/test-slot-content-false.mjs 守);本支判的是尺寸類參數的名字,禁同義名那一句沒變,判定不動
  * @implements-reviewed 2026-12-15: 「元件 Props 命名」段在閘名後加了「(DS repo 專用,只量 DS 公開元件;使用端用到已移除的舊名由 `npm run typecheck` 報錯)」與相容政策那一列的使用端升級做法(0.1.0-beta.167 S1,出貨文件標 DS repo 專用);禁同義名的規則沒改,本檔判定不用改
  * @implements-reviewed 2026-12-10: 「尺寸參數」表 standardRowHeight 那一列由「內距、第一行位置、表頭跟著它算」改成「內距、第一行位置跟著它算(表頭不跟」(0.1.0-beta.162);本檔判的是尺寸類參數的名字與型別(standardRowHeight 收數字、舊名不回流),不管表頭,判定不用改

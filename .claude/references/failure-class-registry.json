@@ -2790,7 +2790,7 @@
   },
   {
    "ref": "packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序",
-   "sha": "3ee280b62c64",
+   "sha": "1dc9626de22c",
    "rest": true,
    "reason": "「畫在遮罩上面的就能操作」那一段 DS 元素的規則句由 layer-order-invariant C3 守(只量 Dialog);使用端疊在遮罩上的元素那一句引 dialog.spec.md「並存」遮罩與 toast.spec.md「落點」〔UD-H31〕正本、沒有閘量;其餘句子是出處(user 2026-12-16 原話)、改動前的漂移紀錄、世界級對照、實作指向與 portalContainer 舞台的例外說明,沒有可判的條件;2026-12-17 重判(BL-510):第 1 列加 AppShell / ScrollArea 兩個成員與「捲動區的焦點框圖層」一句 —— 成員與值由 layer-order-invariant 靜態掃描對,那一句是這兩個 z-[1] 為什麼在表上的說明;框畫不畫得出來由 scroll-area-tab-stop-invariant (C) 量、捲軸與把手誰收由 sidebar-handle-scrollbar-hit-invariant H1 量;2026-12-20 重判(BL-023):第 10 列與兩對沿用列改成拖曳影像經 lib/drag-overlay-portal.tsx portal 到 body —— 「元件不直接寫 <DragOverlay>」由 layer-order-invariant S6 守(@implements 已引),拖影外層在 body 底下、帶原物那一區的 data-theme / data-ui-size / data-layout-space 由 drag-runtime-contract C6 量(DataTable);「就地渲染的成員要寫放進容器時的結果」那條規則句拿掉第 10 列是因為它不再就地渲染;其餘改動是修前經過的說明,沒有新的可判條件"
   },
@@ -3303,13 +3303,13 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名",
-  "sha": "63d8a4b95e77",
+  "sha": "11f7f84fe58c",
   "quote": "詳 `packages/design-system/ds-canonical/references/props-naming.md`「尺寸參數」(唯一住處),閘 `scripts/gates/static/sizing-props-invariant.mjs`",
   "reason": "指向句:指出尺寸參數的唯一住處與量它的閘;閘腳本在不在由 check-dangling-infra-ref.mjs 查,閘量什麼由 sizing-props-invariant.mjs 自己宣告,句子本身沒有可判的條件"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名",
-  "sha": "63d8a4b95e77",
+  "sha": "11f7f84fe58c",
   "quote": "這些閘與帳本寫法是 DS repo 專用;使用端升級時照套件的 `ds-changes.json` 跑 `npm run ds:migrate`(做法見範本 `docs/04-ds-upgrade.md`)",
   "reason": "AI 仍要做:使用端的 AI 升級 DS 版本時照套件的 ds-changes.json 跑 ds:migrate(在自己 repo 的升級 PR 裡)。DS repo 的閘只量 DS 自己的元件與帳本,不量使用端"
  },
@@ -3674,15 +3674,32 @@
  },
  {
   "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody",
-  "sha": "3f3f269b97c5",
+  "sha": "fd93cd3e6d41",
   "quote": "**裡面要最大寬時**(BL-630)",
   "reason": "條目名與待辦編號(出處標記),不是要求;同句後半由 header-content-sides-invariant.mjs 宣告、版心 region 量"
  },
  {
   "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody",
-  "sha": "3f3f269b97c5",
+  "sha": "fd93cd3e6d41",
   "quote": "何時包、公式與量法只住 `../../components/WidthContainer/width-container.spec.md`「版面規則」浮層 body 那一條,本檔不重述。",
   "reason": "指向唯一住處,不是要求"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody",
+  "sha": "fd93cd3e6d41",
+  "quote": "外層只畫框:ref / className / tabIndex / role / `aria-*` / `data-*`、`data-slot=\"surface-body\"` / `data-layout-body` 都在捲動層,使用端寫法不變;外層把 flex 鏈接下去(`flex-1 min-h-0 flex-col`)。",
+  "reason": "AI 仍要做:改 SurfaceBody 的人不得把使用端的 props 搬到外層框圖層(在 overlay-surface.tsx 的 SurfaceBody 裡)。可量的部分已有機械面:props 型別仍是捲動層的 HTMLAttributes、ref 轉給捲動層(build:lib 型別層);scroll-area-tab-stop-invariant.mjs (C) 用 `[data-slot=\"surface-body\"][tabindex=\"0\"]` 找到並聚焦的就是捲動層、外層的框要在它聚焦時畫出來;flex 鏈斷掉時主體不捲,由 overlay 高度與 layout-body-edges 的量測量到。這一句本身沒有另外的判定(BL-510,2026-12-20)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody",
+  "sha": "fd93cd3e6d41",
+  "quote": "閘 `scroll-area-tab-stop-invariant.mjs` (C) 量 test-only 範例「內文捲動(焦點框量測)」四邊。",
+  "reason": "指向句:指出量它的閘與 test-only 範例,不是要求;閘腳本在不在由 check-dangling-infra-ref.mjs 查(BL-510,2026-12-20)"
+ },
+ {
+  "ref": "packages/design-system/src/components/Field/field.spec.md#Horizontal 模式 label 垂直對齊",
+  "sha": "bf639620c654",
+  "reason": "這一段描述 horizontal 標籤列的對齊機制(inline 控件中線 / block 控件第一行錨點、各自的 CSS 寫法),目前沒有量標籤列中線的閘,只有文字;2026-12-20 BL-684 加的那一句說明 `{size}` 指 Field 的尺寸(解析順序由 check-field-cascade-resolve.mjs 守,field-controls.spec.md「Field context cascade」)。AI 仍要做:寫範例或表單時,要標籤列與控件同一個尺寸就寫在 Field 上。這段再改就要重判"
  },
  {
   "ref": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#Notes",
@@ -3739,7 +3756,7 @@
  },
  {
   "ref": "packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical(per-overlay default size SSOT,2026-05-04)",
-  "sha": "e74225361ad2",
+  "sha": "0f222a81caf9",
   "rest": true,
   "reason": "引文以外的句子判過、不必另加檢查:區域表上每一種區域沒寫 size = 該區域的預設尺寸、明寫優先、各浮層內容根掛邊界(HoverCard 內容根本身是區域)三件由 overlay-density-follows-trigger-invariant(Popover 表單四種、Popover 標題列、自組人員卡兩種 × 標準 / 寬鬆密度)與 check-field-cascade-resolve(REGION_SIZE_TABLE / BOUNDARY_SITES / REGION_SITES)守(本段的 @implements 引文);其餘是各浮層標頭、內容控件、行內動作、底部按鈕的預設尺寸表與為什麼(表上其他格由各元件的 cva 預設與使用端照表寫,沒有程式量)、機制住處、產品回報經過、世界級出處與閘的指向(0.1.0-beta.168 BL-608 把 HoverCard 那一格的指向改成 item-anatomy 的 24px 閾值與「前綴比兩行字高」;同版 Popover 內文 / 底部沒寫 size 由區域給 sm 新寫「沒寫 size 時由區域給」時判;同版 BL-688 / BL-689 那一段改成區域表、加 HoverCard 內容與標頭兩種時重判)"
  },
