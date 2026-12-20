@@ -95,6 +95,24 @@ export function discoverRuleFiles(root, listFiles = (dir) => { try { return read
   return out
 }
 
+/**
+ * (j)絆線掃的檔(BL-328 / G-29「明寫了、但那份規則檔不在檢查掃的名單裡」「規則住在記憶檔或待辦 README」):
+ * 規則檔(discoverRuleFiles)之外,AGENTS.md、ds-canonical 的 rules / references / skills 底下所有 .md(含子資料夾)、
+ * 待辦 README、記憶檔也掃 ——「由 scripts/x 產生」寫在哪一份都算接手;寫在非 canonical 檔的,要先把規則搬進 canonical。
+ * JSON 不掃(例:principle-dim-map.json 的 note 是改動紀錄,規則住在它指的 SKILL)。
+ */
+export function tripwireFiles(root, listFiles = (dir) => { try { return readdirSync(join(root, dir), { recursive: true }).map(String) } catch { return [] } }) {
+  const out = discoverRuleFiles(root, listFiles)
+  const found = new Set(out.filter((entry) => !entry.section).map((entry) => entry.file))
+  const add = (file) => { if (!found.has(file)) { found.add(file); out.push({ file }) } }
+  const DSC = 'packages/design-system/ds-canonical'
+  add('AGENTS.md')
+  for (const dir of ['rules', 'references', 'skills']) for (const f of listFiles(`${DSC}/${dir}`).filter((f) => /\.md$/.test(f)).sort()) add(`${DSC}/${dir}/${f}`)
+  add('governance/backlog/README.md')
+  for (const f of listFiles('governance/memory').filter((f) => /^[^/]+\.md$/.test(f)).sort()) add(`governance/memory/${f}`)
+  return out
+}
+
 const DECL = /@implements\s+([^\s#「]+)#([^「\n]+?)\s*「(.*)」(?:\s+value:([A-Za-z_$][\w$]*))?(?:\s+sha:([0-9a-f]{12}))?/
 const REVIEWED = /@implements-reviewed\s+(\d{4}-\d{2}-\d{2})\s*[:：]\s*(\S.*)$/
 export const squash = (text) => String(text ?? '').replace(/\s+/g, '')
@@ -692,7 +710,8 @@ export function generatorTripwires(ruleFiles, read, takesByProgram) {
           const range = markdownRange(text, t.anchor)
           return range && range.start <= i && i < range.end
         })
-        if (!ok) errors.add(`接手不取代(絆線):${file}:${i + 1} 寫「${clip(m[0], 60)}」,但 ${program} 沒有 @takes-over 指到這一行所在的段 —— 在 ${program} 檔頭寫 @takes-over ${file}#<段>,並把那段逐句標成機器擋(@implements)或 AI 仍要做(textOnlyRules quote)`)
+        if (!ok && !isCanonicalPath(file)) errors.add(`接手不取代(絆線):${file}:${i + 1} 寫「${clip(m[0], 60)}」,但這份檔不是 canonical(記憶檔 / 待辦 README)—— 管 ${program} 產出的規則要先搬進 canonical(AGENTS.md / ds-canonical rules|references|skills / *.spec.md),這裡只留指向;${program} 再 @takes-over 那一段、逐句標成機器擋或 AI 仍要做`)
+        else if (!ok) errors.add(`接手不取代(絆線):${file}:${i + 1} 寫「${clip(m[0], 60)}」,但 ${program} 沒有 @takes-over 指到這一行所在的段 —— 在 ${program} 檔頭寫 @takes-over ${file}#<段>,並把那段逐句標成機器擋(@implements)或 AI 仍要做(textOnlyRules quote)`)
       }
     }
   }
