@@ -10652,6 +10652,14 @@
           "goal": {
             "notTaken": "與既有目標句同義:G3「如果我的原話合理，確保所有任務的目標都有涵括我的原話」、G12「請確保所有此類情況都要修正好」,不另收"
           }
+        },
+        {
+          "date": "2026-12-20",
+          "quote": "全部做完還要多久？確認有按照工作規範在確保產出品質如期完整完美為前提盡可能地加速且不浪費時間且不浪費token且最有效率？？？",
+          "ref": "session 9ad80e37-9dca-438e-80cf-9e27f5846606 2026-12-20 user 訊息(協調者落地 34 項重判途中)",
+          "goal": {
+            "notTaken": "同一要求已是長期目標 G1「確保按照工作規範，在以確保產出品質如期完美完整的前提下盡可能地加速且不浪費token且最有效率」;「還要多久」是進度查詢"
+          }
         }
       ],
       "order": 52,
@@ -10966,6 +10974,18 @@
           "sentence": "到底何時你才真的能有完整的配套來符合我預期的目標？",
           "state": "open",
           "reason": "「到底何時你才真的能有完整的配套來符合我預期的目標」:完整配套 = 每版目標覆蓋核對從全部目標句往下重拆、找最大的沒手段的塊;接手 BL-719(另一項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 8,
+          "sentence": "全部做完還要多久？",
+          "state": "open",
+          "reason": "「全部做完還要多久」:協調者以 notes/b168/replan-168.md 包總表各包預估加總、照五波先後與 check 鎖排隊估剩餘牆鐘並回覆;接手 pkg/b168-goal(本版目標覆蓋核對,notes/b168/replan-168.md 第 3 節 goal 包)"
+        },
+        {
+          "source": 8,
+          "sentence": "確認有按照工作規範在確保產出品質如期完整完美為前提盡可能地加速且不浪費時間且不浪費token且最有效率？？？",
+          "state": "open",
+          "reason": "「確認有按照工作規範在確保產出品質如期完整完美為前提盡可能地加速且不浪費時間且不浪費token且最有效率」:同長期目標 G1,由本版目標覆蓋核對(work-process.md「合回點」)逐塊對手段、合回點帳本記花費;接手 pkg/b168-goal(本版目標覆蓋核對,notes/b168/replan-168.md 第 3 節 goal 包)"
         }
       ],
       "parts": [
@@ -25709,7 +25729,7 @@
       "id": "BL-594",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "recordOnly",
       "rootCause": "playwright-runtime-behavior-test-nightly-only",
       "orderReason": "排 0.1.0-beta.169(recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;cons 包規格核對第 1 輪非必修 1、2,協調者合回時登記)",
@@ -25720,9 +25740,11 @@
       "title": "BL-589 的 apt 簽章來源與宣告的瀏覽器鏡像:行為兩面測試(playwright-runtime.test)只在夜間 harness 跑,PR CI 只查名字;鏡像傳給安裝程式那一段(playwright-runtime.mjs:536)沒有正向測試,拿掉它 CI 照綠",
       "suggestion": "把 playwright-runtime.test 併進 ci.yml「Focused governance」那一步;補一題:宣告了鏡像 → 安裝程式拿到的環境變數含該網址(拿掉傳遞那一行 → 紅)",
       "evidence": [
-        "2026-12-16 0.1.0-beta.168 cons 包規格核對第 1 輪(tmp/merge168/reports/cons-review-r1.md 第 65、66 行)非必修 1、2;價值閘 recordOnly"
+        "2026-12-16 0.1.0-beta.168 cons 包規格核對第 1 輪(tmp/merge168/reports/cons-review-r1.md 第 65、66 行)非必修 1、2;價值閘 recordOnly",
+        "2026-12-20 notes/b168/recordonly-169-recheck.md(只讀核對者 2026-12-20 重判 34 項):c99487fbe(本版、不在 main)已做完建議 —— .github/workflows/ci.yml:866 在 PR CI 跑 node --test infra/governance/test/playwright-runtime.test.mjs;鏡像傳給安裝程式的正向題在 playwright-runtime.test.mjs:299 起、:323-324(宣告 playwrightBrowserMirror → PLAYWRIGHT_DOWNLOAD_HOST = 鏡像;沒宣告不帶)。協調者在整合分支 4b5b1e7c6 逐行讀過"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-595",
@@ -28263,11 +28285,12 @@
       "kind": "engineering",
       "rootCause": "static-tabindex-on-width-dependent-overflow",
       "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:改字前的舊字實量 1146px 也溢出,不是本版造成;CI 不紅(axe 只掃 story 不掃 docs);user 沒要求)",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168(①:DS 預覽上用鍵盤碰得到的錯 —— item-anatomy 說明頁隨 Storybook 出版(item-anatomy.stories.tsx:49 autodocs),「實戰情境對照」表在說明頁內容區 938px 下溢出、捲動區沒有停點,鍵盤使用者捲不到右邊「理由」欄;重判見 notes/b168/recordonly-169-recheck.md;去處 layout-gates 包,與 BL-510 捲動區焦點同族)",
       "suggestion": "先查 DS 既有的「溢出才掛停點」做法(scroll-area.spec.md;ScrollArea 元件是否已有依 scrollWidth > clientWidth 切換 tabindex 的機制),範例頁的表格捲動區改用同一機制,讓 story 與 docs 兩種寬度都成立;同時判 audit-a11y.mjs:101 只掃 story 是否該把 docs 頁也納入",
       "evidence": [
-        "2026-12-18 mp37fix 規格核對(reports/mp37fix-review.md「非必修」N1):本機 storybook-static 實量 docs 內容區 938px、「實戰情境對照」表 1235px(改字前舊字 1146px)、決策樹在 1440 / 1920 不溢出仍有 tabIndex={0};audit-a11y.mjs:101 只掃 type === story"
+        "2026-12-18 mp37fix 規格核對(reports/mp37fix-review.md「非必修」N1):本機 storybook-static 實量 docs 內容區 938px、「實戰情境對照」表 1235px(改字前舊字 1146px)、決策樹在 1440 / 1920 不溢出仍有 tabIndex={0};audit-a11y.mjs:101 只掃 type === story",
+        "2026-12-20 notes/b168/recordonly-169-recheck.md(只讀核對者 2026-12-20 重判 34 項):item-anatomy.stories.tsx:1555「實戰情境對照」外層只有 overflow-x-auto、沒有停點、表內沒有可聚焦元素,說明頁內容區 938px、表寬 1235px;決策樹 :1506 固定掛 tabIndex={0},放得下時多一個空停點,跟 scroll-area.spec.md:121 不一致;:1505 註解說 1440 也會捲、evidence 說 1440 放得下,要一起對清。最小改法:改用 ScrollArea「捲得動才掛停點」(scroll-area.tsx:61、:124),938 / 1440 各量一次;同頁另 5 個 overflow-x-auto 表在 938 下溢不溢出沒量到。原 orderReason「不是本版造成」不是價值閘判準"
       ],
       "goalLink": {
         "block": "no-miss",
@@ -28849,13 +28872,14 @@
       "rootCause": "ci-steps-footprint-follows-ignored-gate-bundle-left-on-disk",
       "title": "收據工具算「這個 job 讀哪些檔」時會順著 import 讀進工作副本裡殘留的打包檔(scripts/.gate-bundles/*.mjs,被 .gitignore 忽略、由閘執行時產生):跑過拖曳單元測試的工作副本上,它自己的測試 test-ci-steps-for-changes.mjs 會紅,本機選 job 也會多選",
       "suggestion": "擴既有的 scripts/gates/static/ci-steps-for-changes.mjs 的 importClosure:被 .gitignore 忽略的檔(或 scripts/.gate-bundles/ 底下)不進讀檔範圍;對照組放進既有的 scripts/tests/gates/static/test-ci-steps-for-changes.mjs(先造一個含路徑字面的殘留打包檔,證明修前會多選、修後不會)",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:CI 每個 job 都是全新簽出、沒有殘留檔,CI 不紅;不是 user 看得到的錯;只影響本機在跑過瀏覽器閘的工作副本上重跑靜態檢查的人)",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:CI 現在不紅,真正原因是 verify-static 不在可選 job 裡(ci-steps-for-changes.mjs:945-948);原寫的「CI 每個 job 全新簽出、沒有殘留檔」不成立 —— 本版 a1486065f 在 verify-static 的 ci.yml:361 先產生 scripts/.gate-bundles/presence-dot-probe.mjs(檔裡有字面 \"template\"),同一個 job 在 :928 才跑選 job 的測試;不是 user 看得到的錯;哪天 verify-static 進可選 job 就會發作)",
       "goalLink": {
         "block": "speed",
         "component": "speed-local"
       },
       "evidence": [
-        "2026-12-18 tbl 包實測:scripts/tests/test-agent-fab-drag-zones.mjs:40 把打包結果寫到 scripts/.gate-bundles/agent-panel-fab.mjs、:41 再 import 它;打包檔裡有 8 處引號包住的 template 字面。同一支測試 node scripts/tests/gates/static/test-ci-steps-for-changes.mjs 在 12-17 23:46(打包檔還不存在)結束碼 0,在 12-18 03:09(打包檔 01:39 由完整收據第 41 步產生之後)結束碼 1:「template/ds-product-template/package.json 選到了 verify-browser-interaction(原始碼寫到的路徑 template)」;兩次之間改到的只有一支不相干的檢查腳本與三個治理快照檔"
+        "2026-12-18 tbl 包實測:scripts/tests/test-agent-fab-drag-zones.mjs:40 把打包結果寫到 scripts/.gate-bundles/agent-panel-fab.mjs、:41 再 import 它;打包檔裡有 8 處引號包住的 template 字面。同一支測試 node scripts/tests/gates/static/test-ci-steps-for-changes.mjs 在 12-17 23:46(打包檔還不存在)結束碼 0,在 12-18 03:09(打包檔 01:39 由完整收據第 41 步產生之後)結束碼 1:「template/ds-product-template/package.json 選到了 verify-browser-interaction(原始碼寫到的路徑 template)」;兩次之間改到的只有一支不相干的檢查腳本與三個治理快照檔",
+        "2026-12-20 notes/b168/recordonly-169-recheck.md(只讀核對者 2026-12-20 重判 34 項):結論維持只記錄,改正延後理由的前提(見 orderReason)"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -28950,9 +28974,9 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "recordOnly",
+      "valueGate": "②",
       "rootCause": "horizontal-field-label-row-follows-region-while-control-explicit-md",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:DS 內 0 處這種寫法、沒有人回報、CI 不紅、user 沒要求;規格核對 r1 非必修 N1)",
+      "orderReason": "排 0.1.0-beta.168(②:本版改壞既有的寫法 —— 本版 ovsize 之前水平 Field 只在控件寫 size=\"md\" 時標籤與控件都是 md、對齊,之後標籤收區域的 sm、差 2px;DS 內 0 處、產品端沒量到;重判見 notes/b168/recordonly-169-recheck.md;去處 hdr 包,與 BL-688 同一份 overlay-chrome-sizing.spec.md)",
       "goalLink": {
         "block": "quality",
         "component": "quality-design"
@@ -28960,7 +28984,8 @@
       "title": "PopoverBody 裡水平排的 Field 沒寫 size、只在控件寫 size=\"md\":Field 收區域的 sm,標籤列 min-h-field-sm(28)對 md 輸入框(32),中線差 2px(改版前兩者都是 md、對齊);DS 內 0 處",
       "suggestion": "overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」補一句「整欄要 md 就寫在 Field 上」(控件上的 size 只管控件);若要讓水平 Field 在控件明寫 size 時標籤列跟控件,屬新的畫面主張,先查 ≥ 3 家再定",
       "evidence": [
-        "2026-12-18 規格核對 r1 非必修 N1(ovsize-review-r1.md 第四節):核對者以靜態渲染探針(scripts/lib/ds-source-harness.mjs,臨時量具)量 <PopoverBody><Field orientation=\"horizontal\"><FieldLabel/><Input size=\"md\"/></Field></PopoverBody>:區域內標籤列與控件槽是 min-h-field-sm、Input 是 h-field-md;同一段放在區域外兩者都是 md。overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」寫「明寫的 size(寫在 Field 或控件上)永遠優先」,對控件本身成立,沒說標籤列不跟;overlay-density-follows-trigger-invariant 只測 Field 層明寫 md。DS 內 PopoverBody 裡沒有水平 Field(水平 Field 只在 InlineEdit 範例、不在 PopoverBody 裡)。"
+        "2026-12-18 規格核對 r1 非必修 N1(ovsize-review-r1.md 第四節):核對者以靜態渲染探針(scripts/lib/ds-source-harness.mjs,臨時量具)量 <PopoverBody><Field orientation=\"horizontal\"><FieldLabel/><Input size=\"md\"/></Field></PopoverBody>:區域內標籤列與控件槽是 min-h-field-sm、Input 是 h-field-md;同一段放在區域外兩者都是 md。overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」寫「明寫的 size(寫在 Field 或控件上)永遠優先」,對控件本身成立,沒說標籤列不跟;overlay-density-follows-trigger-invariant 只測 Field 層明寫 md。DS 內 PopoverBody 裡沒有水平 Field(水平 Field 只在 InlineEdit 範例、不在 PopoverBody 裡)。",
+        "2026-12-20 notes/b168/recordonly-169-recheck.md(只讀核對者 2026-12-20 重判 34 項):本版 ovsize 造成的寫法退步,不是「新舊一樣」;DS / apps / template 0 處這種寫法,workspace 沒有本機副本、沒量到。改法若要讓標籤列跟控件明寫的 size,屬新的畫面主張,照 suggestion 先查 ≥ 3 家;只補規格句則是記下現行行為"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -31160,8 +31185,8 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "spec-restored-near-check-accepts-old-cite-beside-other-entry-change",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169(recordOnly:page 包規格核對非必修 N1,這一版頁面不變 —— dialog.tsx 被 Popover 條目帶上頁、頁面 80 項,不是 user 看得到的錯、CI 不紅、user 沒要求;哪天 Popover 條目補了理由才會發作)",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.168(③:BL-462 標題寫的缺陷「引的規格行跟被排除的改動無關也能過」本項是同一個缺陷的另一種形狀,BL-462 只做到 suggestion 字面的「改動附近」,標題的缺陷沒收完 = 規格內漏做(work-process.md「每一包」第 5 點);BL-462 的價值閘依據是 user 原話「最後成品頁只放我沒確認過的」(BL-458 source[0]);去處併進 fable-scope 包)",
       "title": "spec-restored 的「附近」只看改動前後 8 行有沒有規則句或「規格檔名「段名」」,同檔別的條目的改動旁剛好有舊引用也算關係成立(0.1.0-beta.168 dialog.tsx:384-385 對 :389-390)",
       "suggestion": "scripts/gates/static/user-review-page.mjs ruleNearChange 的「附近」只認這一版新增或改到的行裡寫的引用(規則句原文,或規格檔名與「段名」)—— 改動本身引了規則才算;舊註解在範圍內不算。兩面對照:舊註解在 8 行內、改動本身沒引 → 上頁;改動那幾行自己寫了引用 → 排除。改完重跑這一版 --check,Dialog.content-above-mask-operable 那一條的 dialog.tsx 應判不過(條目自己的改動 :92-94、:372-374 沒引那句規則),lib/overlay-modal-mask.ts 照舊過",
       "goalLink": {
@@ -31170,7 +31195,8 @@
       },
       "evidence": [
         "2026-12-19 page 包規格核對(notes/b168/page/page-review.md「兩處 AI 推導的判定」第 2 點、「非必修」N1):對 Dialog 條目逐行讀回 dialog.tsx 對 v0.1.0-beta.167 的 10 行改動,只有 :384-385 命中(Popover.body-footer-unsized-sm 條目的 FieldSurfaceSizeBoundary 改動,命中的是 :389-390 的舊註解 dialog.spec.md「並存」maskContainer),條目自己的 :92-94、:372-374 全部 miss",
-        "固定行數視窗誤配的前例:scripts/gates/static/hover-instant-invariant.mjs:55-58(由「上下 8 行」改成「同一個宣告單位」)"
+        "固定行數視窗誤配的前例:scripts/gates/static/hover-instant-invariant.mjs:55-58(由「上下 8 行」改成「同一個宣告單位」)",
+        "2026-12-20 notes/b168/recordonly-169-recheck.md(只讀核對者 2026-12-20 重判 34 項):跟 BL-462 標題所說的缺陷同形 —— 同檔別的條目改動旁剛好有舊引用也算關係成立(0.1.0-beta.168 dialog.tsx:384-385 對 :389-390);核對者判 suggestion 字面做到、不判做錯,協調者以標題當規格範圍改判為 BL-462 漏做的一半,排回本版"
       ],
       "verifiedAt": "2f991b841"
     },

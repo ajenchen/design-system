@@ -38663,6 +38663,58 @@
           "at": "2026-12-19T20:47:41.478Z"
         },
         {
+          "pkg": "coord-rj",
+          "goals": {
+            "G1": "不適用",
+            "G2": "不適用",
+            "G3": "不適用",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "不適用",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 400000,
+            "metric": "total",
+            "wallMinutes": 45,
+            "governanceSharePercent": 100,
+            "source": "重判:只讀核對者 1 位(派工單約 10 萬 token / 30 分,實際約 29 萬 / 12 分,代理讀回);協調者落地約 10 萬"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:協調者草稿:落地只讀核對者的重判(notes/b168/recordonly-169-recheck.md),不是規格核對報告)"
+          },
+          "at": "2026-12-20T01:14:09.455Z"
+        },
+        {
           "pkg": "coord-w",
           "goals": {
             "G1": "不適用",
