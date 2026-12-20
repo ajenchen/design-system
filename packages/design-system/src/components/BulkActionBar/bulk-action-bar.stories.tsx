@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import { Trash2, Archive, Tag as TagIcon, MoveRight, Download, Info } from 'lucide-react'
+import { Archive, Download, Info } from 'lucide-react'
 import { BulkActionBar } from './bulk-action-bar'
 import { Button } from '@/design-system/components/Button/button'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { Alert } from '@/design-system/components/Alert/alert'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 
@@ -13,40 +14,42 @@ const meta: Meta<typeof BulkActionBar> = {
   component: BulkActionBar,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '在清單或表格中勾選資料後，顯示選取總數和可用的批次動作。搜尋與排序不依賴選取，留在常駐工具列。' } },
+    docs: { description: { component: '在清單或表格中勾選資料後，顯示選取總數和可用的批次動作。搜尋與排序留在常駐工具列。範例用通知模擬操作結果。' } },
   },
 }
 export default meta
 type Story = StoryObj<typeof BulkActionBar>
 
-// 真實業務 scenario:Email inbox 多選後的批次操作
+const READ_MAIL = ['mail-1', 'mail-2', 'mail-3']
+
+// BL-452 已把 hiddenByFilter / labels.hiddenSuffix 整個拿掉。選取數量一律用總數，篩選結果不另計。
 export const Default: Story = {
-  name: '基本',
+  name: '選取與清除郵件',
   render: () => {
-    const [selection, setSelection] = useState<string[]>(['mail-1', 'mail-2', 'mail-3'])
+    const [selected, setSelected] = useState(true)
+    const clear = () => setSelected(false)
+    const archive = () => {
+      clear()
+      toast({ variant: 'success', title: `已封存 ${READ_MAIL.length} 封郵件` })
+    }
     return (
-      <BulkActionBar
-        selection={selection}
-        onClearSelection={() => setSelection([])}
-        actions={
-          <>
-            <Button variant="tertiary" size="md" startIcon={Archive}>封存</Button>
-            <Button variant="tertiary" size="md" startIcon={TagIcon}>加標籤</Button>
-            <Button variant="tertiary" size="md" startIcon={MoveRight}>移動</Button>
-            <Button variant="tertiary" size="md" startIcon={Trash2}>刪除</Button>
-          </>
-        }
-      />
+      <div className="flex flex-col gap-[var(--layout-space-tight)]">
+        <Checkbox checked={selected} onCheckedChange={(checked) => setSelected(checked === true)} label="選取所有已讀郵件（3 封）" />
+        <BulkActionBar
+          selection={selected ? READ_MAIL : []}
+          onClearSelection={clear}
+          actions={
+            <>
+              <Button variant="tertiary" size="md" startIcon={Download} onClick={() => toast({ title: `正在下載 ${READ_MAIL.length} 封郵件` })}>下載</Button>
+              <Button variant="tertiary" size="md" startIcon={Archive} onClick={archive}>封存</Button>
+            </>
+          }
+        />
+        <Toaster />
+      </div>
     )
   },
 }
-
-// @story-history: WithFilterHidden(selection=3 + hiddenByFilter=2)retired 2026-07-17 per audit Dim 24 —
-//   principles.stories.tsx HintBannerRule 第三 Rule 已用同情境(selection 3 + hiddenByFilter=2)且多教「filter hidden
-//   inline 進 count 區、不開 hint banner」規則;展示版無新增約束(earn-existence 2-test 雙 NO)→ retire。
-//   hiddenByFilter inline 呈現 canonical home = principles HintBannerRule。
-//   2026-12-12(0.1.0-beta.162,BL-452):hiddenByFilter / labels.hiddenSuffix 整個拿掉(user 原話與依據 → spec「API」),
-//   principles HintBannerRule 那一則同時刪除;count 一律顯示選取總數。
 
 // 擴選提示列(bulk-action-bar.spec.md「擴選提示列」是唯一住處;DataTable「選取 + 批次操作」同一種寫法,閘 scripts/gates/static/bulk-select-hint-invariant.mjs):
 // 灰底 Alert(neutral)+ 前綴 Info 圖示 + 句中的動作連結 Button variant="link" inline(user 2026-12-10「提示改成灰底加句中連結，然後提示要有前綴 info icon」)。
@@ -56,66 +59,46 @@ export const WithExtendDatasetHint: Story = {
   render: () => {
     const TOTAL = 5370
     const VISIBLE = 50
-    const [selection, setSelection] = useState<string[]>(
-      Array.from({ length: VISIBLE }, (_, i) => `file-${i}`)
-    )
+    const [selected, setSelected] = useState(true)
     const [allSelected, setAllSelected] = useState(false)
-    // **NEW fix(2026-05-04)**:Alert 必跟著 selection.length 一起 hide,否則「清除選取項目」
-    // 後 selection=0 但 Alert 仍 render → 怪 state「已選取本頁全部 0 個」
+    const selection = selected ? Array.from({ length: VISIBLE }, (_, i) => `file-${i}`) : []
+    const clear = () => { setSelected(false); setAllSelected(false) }
+    const count = allSelected ? TOTAL : selection.length
     return (
       <div className="flex flex-col">
-        {selection.length > 0 && (
-        <Alert
-          variant="neutral"
-          icon={Info}
-          placement="fixed"
-          dismissible={false}
-          title={
-            allSelected ? (
-              <>
-                已選取全部 {TOTAL} 個項目。{' '}
-                <Button variant="link" inline onClick={() => { setSelection([]); setAllSelected(false) }}>清除選取項目</Button>
-              </>
-            ) : (
-              <>
-                已選取本頁全部 {selection.length} 個。{' '}
-                <Button variant="link" inline onClick={() => setAllSelected(true)}>點此選取全部 {TOTAL} 個項目</Button>
-              </>
-            )
-          }
-        />
+        {!selected && <Button variant="tertiary" onClick={() => setSelected(true)}>選取本頁 {VISIBLE} 個項目</Button>}
+        {selected && (
+          <Alert
+            variant="neutral"
+            icon={Info}
+            placement="fixed"
+            dismissible={false}
+            title={
+              allSelected ? (
+                <>
+                  已選取全部 {TOTAL} 個項目。{' '}
+                  <Button variant="link" inline onClick={clear}>清除選取項目</Button>
+                </>
+              ) : (
+                <>
+                  已選取本頁全部 {selection.length} 個。{' '}
+                  <Button variant="link" inline onClick={() => setAllSelected(true)}>點此選取全部 {TOTAL} 個項目</Button>
+                </>
+              )
+            }
+          />
         )}
         {/* 2026-05-13 fix(user 抓 Alert「已選 5370」但 BulkActionBar 顯「已選 50」):
             allSelected 時 totalSelected={TOTAL} 同步 count = 5370,標準 extend-dataset 慣用組合 */}
         <BulkActionBar
           selection={selection}
           totalSelected={allSelected ? TOTAL : undefined}
-          onClearSelection={() => { setSelection([]); setAllSelected(false) }}
+          onClearSelection={clear}
           actions={
-            <>
-              <Button variant="tertiary" size="md" startIcon={Download}>下載</Button>
-              <Button variant="tertiary" size="md" startIcon={Trash2}>刪除</Button>
-            </>
+            <Button variant="tertiary" size="md" startIcon={Download} onClick={() => toast({ title: `正在下載 ${count} 個項目` })}>下載</Button>
           }
         />
-      </div>
-    )
-  },
-}
-
-// 空 selection:回傳 null,不佔 layout
-export const EmptySelectionHidden: Story = {
-  name: '無選取時自動藏',
-  render: () => {
-    const [selected, setSelected] = useState(false)
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <Checkbox checked={selected} onCheckedChange={(checked) => setSelected(checked === true)} label="選取所有已讀郵件（3 封）" />
-        <BulkActionBar
-          selection={selected ? ['mail-1', 'mail-2', 'mail-3'] : []}
-          onClearSelection={() => setSelected(false)}
-          actions={<Button variant="tertiary" size="md" startIcon={Archive} onClick={() => setSelected(false)}>封存</Button>}
-        />
+        <Toaster />
       </div>
     )
   },

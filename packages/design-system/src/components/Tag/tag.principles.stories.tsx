@@ -13,7 +13,6 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-
 const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'max-w-md' })
 
 // ── Stories ───────────────────────────────────────────────────────────────────
@@ -24,7 +23,7 @@ export const UsageGuidance: Story = {
     <TutorialPage>
       <UsageSection kind="when">
         <TutorialList>
-          <li>標示文章分類、工單狀態，或在多選欄位裡顯示<StoryLink kind="Design System/Components/Tag/展示" name="可移除">已選的項目</StoryLink>。</li>
+          <li>用文字標示文章分類或工單狀態。只有能變更的項目才提供<StoryLink kind="Design System/Components/Tag/展示" name="可移除">移除鈕</StoryLink>，按鈕名稱要包含項目名稱。</li>
           <li>已選成員可以<StoryLink kind="Design System/Components/Tag/展示" name="頭像">在姓名前加頭像</StoryLink>。長名稱<StoryLink kind="Design System/Components/Tag/展示" name="截斷 + Tooltip">截斷後可查看全文</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
@@ -104,18 +103,6 @@ export const SubtleVsSolidRule: Story = {
           <Tag color="neutral">客服信箱</Tag>
         </div>
       </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const DismissRule: Story = {
-  name: '移除按鈕的行為',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="只讓使用者移除自己能改的項目"
-        note={<>商品原有的分類只供查閱。篩選時，讓使用者<StoryLink kind="Design System/Components/Tag/展示" name="可移除">逐一移除已選項目</StoryLink>。傳入 <code>onRemove</code> 即可顯示移除鈕，按鈕名稱應包含要移除的項目。</>}
-      />
     </TutorialPage>
   ),
 }

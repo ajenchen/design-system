@@ -109,7 +109,7 @@ export const NotionGallery: Story = {
               key={f.id}
               mode="rich"
               name={f.name}
-              description={`${Math.round((f.size ?? 0) / 1000)} KB`}
+              description={`${((f.size ?? 0) / 1024).toFixed(1)} KB`}
               thumbnailSrc={f.url}
               onClick={() => {
                 setIndex(i)

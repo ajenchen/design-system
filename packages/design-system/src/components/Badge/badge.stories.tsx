@@ -17,42 +17,20 @@ const meta: Meta<typeof Badge> = {
 export default meta
 type Story = StoryObj<typeof Badge>
 
-/* ── 形狀：正圓 vs 膠囊 ── */
-export const Shape: Story = {
-  name: '正圓 vs 膠囊',
-  render: () => (
-    <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
-      <span className="inline-flex items-center gap-[var(--layout-space-tight)]">草稿<Badge count={9} /></span>
-      <span className="inline-flex items-center gap-[var(--layout-space-tight)]">已寄出<Badge count={10} /></span>
-    </div>
-  ),
-}
-
-/* ── Dot 模式 ── */
-export const Dot: Story = {
-  name: '圓點模式',
-  render: () => (
-    <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
-      <span className="inline-flex items-center gap-[var(--layout-space-tight)]">
-        <Badge dot variant="high" aria-label="有新功能" />功能更新
-      </span>
-      <span className="inline-flex items-center gap-[var(--layout-space-tight)]">
-        <Badge dot variant="critical" aria-label="有未讀私訊" />私訊
-      </span>
-    </div>
-  ),
-}
-
-/* ── Max 上限 ── */
 export const MaxCount: Story = {
-  name: '數量上限',
-  parameters: { docs: { description: { story: '同樣有 128 筆資料。通知只需提醒未讀很多，報表則要保留精確筆數。' } } },
-  render: () => (
+  name: '數量上限與更新提醒',
+  args: { count: 128 },
+  argTypes: { count: { name: '未讀數量', control: { type: 'number', min: 1, step: 1 } } },
+  parameters: { docs: { description: { story: '側欄最多顯示 99+，報表保留確切數量。把未讀數量從 9 改成 10，可看到正圓變成膠囊。' } } },
+  render: ({ count = 128 }) => (
     <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
       <span className="inline-flex items-center gap-[var(--layout-space-tight)]">
-        未讀通知<Badge count={128} max={99} variant="high" aria-label="128 則未讀通知" />
+        未讀通知<Badge count={count} max={99} variant="high" aria-label={`${count} 則未讀通知`} />
       </span>
-      <span className="inline-flex items-center gap-[var(--layout-space-tight)]">報表筆數<Badge count={128} /></span>
+      <span className="inline-flex items-center gap-[var(--layout-space-tight)]">報表筆數<Badge count={count} /></span>
+      <span className="inline-flex items-center gap-[var(--layout-space-tight)]">
+        功能更新<Badge dot variant="high" aria-label="有新功能" />
+      </span>
     </div>
   ),
 }

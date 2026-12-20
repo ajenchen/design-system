@@ -1,8 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { Archive, Info } from 'lucide-react'
-import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { BulkActionBar } from './bulk-action-bar'
+import { Info } from 'lucide-react'
 import { Alert } from '@/design-system/components/Alert/alert'
 import { Button } from '@/design-system/components/Button/button'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -14,7 +12,6 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-
 const TutorialRule = createTutorialRule({ examples: true })
 
 export const UsageGuidance: Story = {
@@ -24,8 +21,8 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <p>清除選取後就不再適用的動作，才放進批次操作列。</p>
         <TutorialList>
-          <li>在<StoryLink kind="Design System/Components/BulkActionBar/展示" name="基本">收件匣</StoryLink>勾選郵件，一次封存多封信。</li>
-          <li>跨頁操作前，讓使用者明確確認是否<StoryLink kind="Design System/Components/BulkActionBar/展示" name="提示擴選整個資料集">選取所有頁面</StoryLink>。</li>
+          <li>在<StoryLink kind="Design System/Components/BulkActionBar/展示" name="選取與清除郵件">收件匣</StoryLink>勾選郵件，一次封存多封信。成功後用 Toast 回報並清除選取，失敗時保留選取供重試。</li>
+          <li>各項動作用同等強調的按鈕。刪除先開啟確認視窗，最後確認刪除的按鈕才用紅色。</li>
         </TutorialList>
       </UsageSection>
 
@@ -41,54 +38,13 @@ export const UsageGuidance: Story = {
   ),
 }
 
-export const VsToastRule: Story = {
-  name: '執行動作與回報結果',
-  decorators: [(Story) => (<><Story /><Toaster /></>)],
-  render: () => {
-    const [selected, setSelected] = useState(true)
-    return (
-      <TutorialPage>
-        <TutorialRule
-          title="在操作列封存郵件，用 Toast 回報結果"
-          note="封存成功就清除選取。若操作失敗，保留選取，方便重試。"
-        >
-          {selected ? (
-            <BulkActionBar
-              selection={['mail-1', 'mail-2', 'mail-3']}
-              onClearSelection={() => setSelected(false)}
-              actions={
-                <Button variant="tertiary" size="md" startIcon={Archive} onClick={() => {
-                  setSelected(false)
-                  toast({ variant: 'success', title: '已封存 3 封郵件' })
-                }}>封存</Button>
-              }
-            />
-          ) : <Button variant="tertiary" onClick={() => setSelected(true)}>重新選取 3 封郵件</Button>}
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
-}
-
-export const ActionVariantRule: Story = {
-  name: '批次動作的強調程度',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="批次動作保持相同的強調程度"
-        note="封存和刪除都用一般按鈕，以圖示和文字區分。刪除要先開啟確認視窗，最後確定刪除的按鈕才用紅色。"
-      />
-    </TutorialPage>
-  ),
-}
-
 export const HintBannerRule: Story = {
   name: '如何提示跨頁選取',
   render: () => (
     <TutorialPage>
       <TutorialRule
         title="先選取本頁，再讓使用者決定是否跨頁"
-        note="本頁全選且還有其他資料時，才在操作列上方用 Alert 提示總數。提示跟著選取範圍改變，不另設關閉鈕。"
+        note={<>本頁全選且還有其他資料時，才用 Alert 提示總數。請試著<StoryLink kind="Design System/Components/BulkActionBar/展示" name="提示擴選整個資料集">選取所有頁面</StoryLink>，核對操作列的數量。</>}
       >
         <ScopeHint />
       </TutorialRule>

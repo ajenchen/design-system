@@ -13,8 +13,9 @@ export const UsageGuidance: StoryObj = {
     <TutorialPage>
       <UsageSection kind="when">
         <TutorialList>
-          <li>使用者需要邊看資料邊追問，例如先找出延遲出貨的原因，再請代理分倉統計、草擬回覆。</li>
-          <li>處理到一半需要人決定下一步，就在對話底部顯示決策卡。送出後把答案留在對話裡，方便回頭查。</li>
+          <li>需要邊看資料邊追問時，例如先查出貨延遲原因，再請代理分倉統計。</li>
+          <li>需要決定下一步時，在對話底部顯示決策卡，送出後保留答案。</li>
+          <li>面板收起後，<StoryLink kind="Design System/Components/AgentPanel/展示" name="入口鈕">入口鈕</StoryLink>在處理中旋轉，有新回覆時顯示光圈。啟用「減少動態效果」後，保留進度文字。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
@@ -44,19 +45,6 @@ export const ContentGuidelines: StoryObj = {
         <li>可以同時採用多個答案時才用 <code>multiSelect</code>，例如同步到多個管道。複選不預選。</li>
         <li>不回答也能繼續才設為 <code>optional</code>。<StoryLink kind="Design System/Components/AgentPanel/展示" name="決策卡選填題">清除封面選擇</StoryLink>可保留原稿。選「其他」就要填寫內容。</li>
         <li>按 × 或在卡內按 Esc 會取消整張卡，前面答過的題目也不送出。記錄取消後，等使用者傳來下一則訊息再繼續。</li>
-      </TutorialList>
-    </TutorialPage>
-  ),
-}
-
-export const MotionRule: StoryObj = {
-  name: '動態規則',
-  render: () => (
-    <TutorialPage>
-      <TutorialList>
-        <li>待機時標誌靜止。代理處理問題時才旋轉，回覆完成後減速停下。</li>
-        <li>關閉面板後，<StoryLink kind="Design System/Components/AgentPanel/展示" name="入口鈕">入口鈕</StoryLink>延續同一個狀態。回覆中仍然旋轉，有新訊息時改用光圈提醒使用者回來看。</li>
-        <li>啟用「減少動態效果」時，標誌和光圈停止循環。保留「思考中」文字，讓人能辨識進度。</li>
       </TutorialList>
     </TutorialPage>
   ),

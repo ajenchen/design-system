@@ -104,30 +104,30 @@ export const RichRowKeyboardContract = {
   },
 }
 
-const COMPACT_FILES: DemoFile[] = [
-  { uid: 'compact-uploading', name: 'UXP T-Phone.csv', mimeType: 'text/csv', status: 'uploading', progress: 60, size: '48 KB' },
-  { uid: 'compact-error', name: 'UXP T-Phone.csv', mimeType: 'text/csv', status: 'error', size: '48 KB' },
-  { uid: 'compact-completed', name: 'UXP T-Phone.csv', mimeType: 'text/csv', status: 'completed', size: '48 KB' },
-]
+function CompactList({ saved }: { saved: boolean }) {
+  const demo = useFileDemo([
+    { uid: 'compact-uploading', name: '本月訂單.csv', mimeType: 'text/csv', status: 'uploading', progress: 60, size: '48 KB' },
+    { uid: 'compact-error', name: '客戶名單.csv', mimeType: 'text/csv', status: 'error', errorText: '網路連線逾時。', size: '96 KB' },
+    { uid: 'compact-report', name: '上月訂單.csv', mimeType: 'text/csv', status: saved ? undefined : 'completed', size: '52 KB' },
+  ])
+  return (
+    <>
+      <Toaster />
+      {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:272 多 item 間距表 Compact + surface=form 那一列 gap-1) */}
+      <div className="flex flex-col gap-1 max-w-md">
+        {demo.files.map((f) => <FileItem key={f.uid} mode="compact" {...demo.itemProps(f)} />)}
+      </div>
+      {demo.viewer}
+    </>
+  )
+}
 
 export const Compact = {
   name: '緊湊樣式',
-  parameters: { docs: { description: { story: '同一份試算表上傳中、失敗和完成時，只有失敗的列會多顯示原因。' } } },
-  render: function CompactStory() {
-    // compact + status 各狀態展示(uploading / completed / error,永遠有 progress bar)
-    const demo = useFileDemo(COMPACT_FILES)
-    return (
-      <>
-        <Toaster />
-        {/* list wrapper gap 4px 簡化 canonical — compact list 統一 4px,不論純/混合(2026-04-23) */}
-        {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:272 多 item 間距表 Compact + surface=form 那一列 gap-1) */}
-        <div className="flex flex-col gap-1 max-w-md">
-          {demo.files.map((f) => <FileItem key={f.uid} mode="compact" {...demo.itemProps(f)} />)}
-        </div>
-        {demo.viewer}
-      </>
-    )
-  },
+  args: { saved: false },
+  argTypes: { saved: { name: '上月訂單已存入草稿', control: 'boolean' } },
+  parameters: { docs: { description: { story: '試著重傳「客戶名單」。開啟「上月訂單已存入草稿」後，已儲存的檔案不再顯示進度。' } } },
+  render: ({ saved }: { saved: boolean }) => <CompactList key={saved ? 'draft' : 'upload'} saved={saved} />,
 }
 
 // 懸停替換:試算表與 PDF 沒有圖片縮圖,不放人臉照片 —— 走 FileItem 自己的檔案類型退回呈現
@@ -212,36 +212,6 @@ export const Clickable = {
         </div>
         {images.viewer}
         {documents.viewer}
-      </>
-    )
-  },
-}
-
-// Real-world:email 草稿 — 新上傳中(status=uploading/error)+ 舊已存附件(無 status 靜態)混在同 list
-// 重要 invariant:upload-manager 的 completed(bar 100% + ✓)跟靜態(無 bar)不共存
-// —— completed-保留 是「剛完成的 upload session」,無 status 是「已存 attachment」,
-//    業務語義互斥(表單情境完成後 consumer 會清掉 status 轉靜態)。
-// 這 mixed 情境只含:上傳中(uploading/error)+ 已存附件(saved attachments,無 status)
-const COMPACT_MIXED: DemoFile[] = [
-  { uid: 'mixed-uploading', name: '圖片草稿.png', mimeType: 'image/png', status: 'uploading', progress: 40, size: '1.8 MB' },
-  { uid: 'mixed-reply', name: '回覆範本.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', size: '64 KB' },
-  { uid: 'mixed-error', name: 'backup-failed.json', mimeType: 'application/json', status: 'error', size: '320 KB', errorText: '網路連線逾時。' },
-  { uid: 'mixed-cover', name: '附件封面.pdf', mimeType: 'application/pdf', size: '220 KB' },
-]
-
-export const CompactMixed = {
-  name: '緊湊混合清單',
-  parameters: { docs: { description: { story: '草稿裡已儲存的附件和新增的附件並列，只有還在傳送或傳送失敗的檔案顯示進度。' } } },
-  render: function CompactMixedStory() {
-    const demo = useFileDemo(COMPACT_MIXED)
-    return (
-      <>
-        <Toaster />
-        {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:272 多 item 間距表 Compact + surface=form 那一列 gap-1) */}
-        <div className="flex flex-col gap-1 max-w-md">
-          {demo.files.map((f) => <FileItem key={f.uid} mode="compact" {...demo.itemProps(f)} />)}
-        </div>
-        {demo.viewer}
       </>
     )
   },

@@ -16,9 +16,7 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-
 const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'max-w-lg' })
-
 
 // ── Stories ───────────────────────────────────────────────────────────────────
 
@@ -32,7 +30,12 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>需要從裝置選檔或接收拖放時，用 FileUpload。先看上傳是頁面的主要工作，還是表單中的附帶步驟。</p>
+        <p>從裝置選檔或接收拖放時，先決定一次收幾個檔案，再決定下一批如何處理。</p>
+        <TutorialList>
+          <li><StoryLink kind="Design System/Components/FileUpload/展示" name="單檔上傳">履歷</StoryLink>只取第一個合格檔案，新檔取代舊檔。</li>
+          <li><StoryLink kind="Design System/Components/FileUpload/展示" name="批次上傳">相簿</StoryLink>允許多選，每批照片接在原有清單後。要換拖放區圖示也可參考此例。</li>
+          <li>拒收時用 <code>onReject</code> 指出檔名和原因。試著分別把 JPG 和超過 5 MB 的 PDF 拖進履歷欄位，對照格式與大小限制。</li>
+        </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
         <p>已有附件只需要查看時，用 FileViewer。只需列出檔名、進度或提供移除操作時，用 FileItem。</p>
@@ -40,7 +43,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <TutorialRule
           title="匯入整批素材時，留出拖放區"
-          note="拖放範圍清楚，使用者可以直接把多個檔案拖進頁面。"
+          note="虛線標出放開檔案的範圍。拖入時邊框換色，區塊維持原位。"
         >
           <LiveFileUpload
             multiple
@@ -69,41 +72,6 @@ export const UsageGuidance: Story = {
           </FieldGroup>
         </TutorialRule>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const DropzoneVisualRule: Story = {
-  name: '拖放區外觀',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="讓虛線標出可以放開檔案的範圍"
-        note="試著把一張圖片拖入再移出。邊框會換色，區塊維持原位，方便確認放開滑鼠的位置。"
-      >
-        <LiveFileUpload title="加入專案封面" accept="image/*" description="選取一張圖片，或直接拖到這裡" />
-      </TutorialRule>
-      <TutorialList>
-        <li>保留虛線，讓拖放區和一般實線外框容易區分。拖入時不放大，也不加陰影。</li>
-        <li>只改文案時使用 <code>title</code> 和 <code>description</code>。需要換圖示時，見<StoryLink kind="Design System/Components/FileUpload/展示" name="自訂內容">自訂內容</StoryLink>。</li>
-      </TutorialList>
-    </TutorialPage>
-  ),
-}
-
-export const MultipleRule: Story = {
-  name: '多選',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="再選一次時，舊檔要留下嗎？"
-        note="單選或多選決定每批可收到幾個檔案。下一批要替換還是追加，由頁面管理清單。"
-      >
-        <TutorialList>
-          <li>只保留一份<StoryLink kind="Design System/Components/FileUpload/展示" name="單檔上傳">履歷</StoryLink>時，新檔取代舊檔。一次拖入多檔，只接收第一個合格檔案。</li>
-          <li><StoryLink kind="Design System/Components/FileUpload/展示" name="批次上傳">相簿</StoryLink>可以分批加入。第二批通過檢查的照片會接在第一批後面。</li>
-        </TutorialList>
-      </TutorialRule>
     </TutorialPage>
   ),
 }
@@ -160,16 +128,4 @@ export const DivisionOfLaborRule: Story = {
       </TutorialPage>
     )
   },
-}
-
-export const ErrorFeedbackRule: Story = {
-  name: '檔案不合規格時如何提示',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="指出哪個檔案被拒絕，以及如何修正"
-        note={<>拖一張 JPG 到<StoryLink kind="Design System/Components/FileUpload/展示" name="單檔上傳">履歷上傳區</StoryLink>，再試一份超過 5 MB 的 PDF。前者需要換格式，後者需要縮小檔案。用 <code>onReject</code> 取得檔名和原因。</>}
-      />
-    </TutorialPage>
-  ),
 }

@@ -2,7 +2,6 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Chip, ChipGroup } from './chip'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { Badge } from '@/design-system/components/Badge/badge'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -11,7 +10,6 @@ const meta: Meta = {
 }
 export default meta
 type Story = StoryObj
-
 
 const TutorialRule = createTutorialRule({ examples: true })
 
@@ -23,8 +21,8 @@ export const UsageGuidance: Story = {
       <TutorialPage>
         <UsageSection kind="when">
           <TutorialList>
-            <li>文章可同時符合多個分類，用<StoryLink kind="Design System/Components/Chip/展示" name="預設">多選篩選</StoryLink>。再按一次就能取消，不需要移除鈕。</li>
-            <li>每次只顯示一種語言的範例，用<StoryLink kind="Design System/Components/Chip/展示" name="單選">單選</StoryLink>。篩選用的 Chip 要放在 ChipGroup 裡，讓鍵盤能在選項間移動。</li>
+            <li>文章可同時符合多個分類，用<StoryLink kind="Design System/Components/Chip/展示" name="預設">多選篩選</StoryLink>。再按一次即可取消。將選項放在 ChipGroup 內，讓鍵盤能在選項間移動。</li>
+            <li>任務一次只看一種狀態，用<StoryLink kind="Design System/Components/Chip/展示" name="單選">單選</StoryLink>。選中時改變文字與邊框顏色，保留底色與筆數。</li>
             <li>訊息裡的附件可用 <StoryLink kind="Design System/Components/Chip/展示" name="按鈕語意附件">assist</StoryLink>，直接開啟檔案。</li>
           </TutorialList>
         </UsageSection>
@@ -49,7 +47,6 @@ export const UsageGuidance: Story = {
     )
   },
 }
-
 
 // ── Layout ────────────────────────────────────────────────────────────────
 
@@ -103,21 +100,4 @@ export const LayoutRule: Story = {
       </TutorialPage>
     )
   },
-}
-
-// ── 選中視覺 ─────────────────────────────────────────────────────────────
-
-export const SelectedStyleRule: Story = {
-  name: '選中狀態：文字與邊框同染，不用背景強調',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule title="同時選取多個條件，仍看得清每項的筆數" note="試著勾選 Vue。選取後文字與邊框變色，底色維持不變。末端的數字表示符合條件的文章數。">
-        <ChipGroup type="multiple" defaultValue={['react']}>
-          <Chip value="react" badge={<Badge count={24} />}>React</Chip>
-          <Chip value="vue" badge={<Badge count={8} />}>Vue</Chip>
-          <Chip value="svelte" badge={<Badge count={3} />}>Svelte</Chip>
-        </ChipGroup>
-      </TutorialRule>
-    </TutorialPage>
-  ),
 }

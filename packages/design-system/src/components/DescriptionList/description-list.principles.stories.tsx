@@ -6,7 +6,7 @@ import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/
 import { Button } from '@/design-system/components/Button/button'
 import { DataTable, createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import '@/design-system/components/DataTable/column-types' // ColumnMeta declaration merging
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { TutorialPage, UsageSection, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -15,7 +15,6 @@ const meta: Meta = {
 }
 export default meta
 type Story = StoryObj
-
 
 const TutorialRule = createTutorialRule({ examples: true })
 
@@ -94,14 +93,14 @@ export const LayoutRule: Story = {
   name: '直式與橫式怎麼選',
   render: () => (
     <TutorialPage>
-      <TutorialRule title="先看最長的一個值" note="寄送地址可能換行，直式讓地址使用整行寬度。">
+      <TutorialRule title="先看最長的一個值" note={<>直式讓長地址使用整行寬度。若要像<StoryLink kind="Design System/Components/DescriptionList/展示" name="費用申請單">費用申請單</StoryLink>分成兩欄，先確認最長的值仍讀得完。</>}>
         <div className="max-w-xs">
           <DescriptionList>
             <DescriptionItem label="收件地址">台北市信義區忠孝東路五段 68 號 18 樓</DescriptionItem>
           </DescriptionList>
         </div>
       </TutorialRule>
-      <TutorialRule title="數值短、需要逐列核對時用橫式" note="把標籤留在左側，右側金額就能依位數對齊。長清單可加分隔線，減少看錯列的機會。">
+      <TutorialRule title="數值短、需要逐列核對時用橫式" note={<>金額靠右方便比較。內容換行或含頭像時，標籤仍對齊第一行，見<StoryLink kind="Design System/Components/DescriptionList/展示" name="工單詳情">工單詳情</StoryLink>。</>}>
         <div className="max-w-xs">
           <DescriptionList orientation="horizontal">
             <DescriptionItem label="商品金額">NT$ 1,280</DescriptionItem>
@@ -110,19 +109,6 @@ export const LayoutRule: Story = {
           </DescriptionList>
         </div>
       </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const LabelAlignmentRule: Story = {
-  name: '標籤對齊與換行',
-  render: () => (
-    <TutorialPage>
-      <p>值換到第二行時，讀者仍要能從第一行找到配對的標籤。</p>
-      <TutorialList>
-        <li>直式的標籤和值從同一條左邊界開始。加欄前先確認最長的值還讀得完，可參考<StoryLink kind="Design System/Components/DescriptionList/展示" name="產品規格">兩欄產品規格</StoryLink>。</li>
-        <li>橫式的標籤對齊值的第一行。即使值以頭像或標籤開頭，也不需要手動調整高度，見<StoryLink kind="Design System/Components/DescriptionList/展示" name="工單詳情">工單詳情</StoryLink>。</li>
-      </TutorialList>
     </TutorialPage>
   ),
 }

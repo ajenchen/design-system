@@ -57,12 +57,9 @@ export const BulkImageUpload = {
   name: '批次上傳',
   render: () => (
     <div className="max-w-lg">
-      <LiveFileUpload
-        multiple
-        accept="image/*"
-        title="加入相簿"
-        description="拖曳或選取多張圖片，可分批加入"
-      />
+      <LiveFileUpload multiple accept="image/*">
+        <Empty icon={ImageIcon} title="加入相簿" description="拖曳或選取多張圖片，可分批加入" />
+      </LiveFileUpload>
     </div>
   ),
 }
@@ -358,22 +355,6 @@ export const RemoveHoverState = {
     const remove = await canvas.findByRole('button', { name: '移除 2026-Q2-季度報告.pdf' })
     remove.setAttribute('data-visual-hover-target', '')
   },
-}
-
-// children 覆寫:設計資產匯入的客製文案 / 品牌 logo
-export const CustomChildren = {
-  name: '自訂內容',
-  render: () => (
-    <div className="max-w-lg">
-      <LiveFileUpload accept="image/*,.svg,.fig" multiple>
-        <Empty
-          icon={ImageIcon}
-          title="匯入設計素材"
-          description="可一次加入多張圖片或 .fig 檔案"
-        />
-      </LiveFileUpload>
-    </div>
-  ),
 }
 
 // variant="button":表單內緊湊上傳(*試算表檔案欄位場景)— 大 dropzone 太重時用按鈕觸發,

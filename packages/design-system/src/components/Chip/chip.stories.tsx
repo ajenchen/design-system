@@ -37,37 +37,16 @@ export const Default: Story = {
   },
 }
 
-// @story-history: States(狀態)退役 2026-10-28 —— 狀態只放設計規格「狀態行為」、尺寸只放「尺寸對照表」(D17 甲「d17照你建議」;F-S10 精簡不重複)。
-// @story-history: WithIcon retired per F migration 2026-05-15 — anatomy.stories.tsx auto-compile owns icon slot showcase。
-// ── With badge ──────────────────────────────────────────────────────────────
-
-export const WithBadge: Story = {
-  name: '帶 Badge',
+export const SingleSelection: Story = {
+  name: '單選',
+  parameters: { docs: { description: { story: '任務一次只看一種狀態。切換到「進行中」時，「全部」會取消選取。數字表示各組的任務數。' } } },
   render: () => {
-    // 全部 / 進行中 / 已完成 三者互斥(選「全部」就不會同時是「進行中」)→ 單選(chip.spec.md single = 從群裡選唯一)
     const [value, setValue] = useState('all')
     return (
       <ChipGroup type="single" value={value} onValueChange={(v) => v && setValue(v as string)}>
         <Chip value="all" badge={<Badge count={24} />}>全部</Chip>
         <Chip value="active" badge={<Badge count={3} />}>進行中</Chip>
         <Chip value="done" badge={<Badge count={21} />}>已完成</Chip>
-      </ChipGroup>
-    )
-  },
-}
-
-// ── Single type ─────────────────────────────────────────────────────────────
-
-export const SingleSelection: Story = {
-  name: '單選',
-  parameters: { docs: { description: { story: '選擇程式碼範例的語言。切換到 Python 時，原先的 TypeScript 會取消選取。' } } },
-  render: () => {
-    const [value, setValue] = useState('typescript')
-    return (
-      <ChipGroup type="single" value={value} onValueChange={(v) => v && setValue(v as string)}>
-        <Chip value="javascript">JavaScript</Chip>
-        <Chip value="typescript">TypeScript</Chip>
-        <Chip value="python">Python</Chip>
       </ChipGroup>
     )
   },
@@ -95,11 +74,6 @@ export const SingleSelectionMenu: Story = {
     )
   },
 }
-
-// @story-history: LayoutWrap / LayoutScroll / LayoutMenu retired 2026-05-17 per audit Dim 24 —
-//   anatomy.stories.tsx LayoutMatrix(3 layout values side-by-side)+ principles.stories.tsx LayoutRule
-//   已 cover layout 機制比較與業務情境。展示層保留 typical 情境(Default / WithBadge / SingleSelection)。
-//   注意:Chip 是 filter chip,不提供 dismiss / 可移除態(spec「禁止事項」),故無 Removable story。
 
 // assist 分支(2026-09-02):按鈕語意、可獨立使用——智慧代理訊息內的附件開啟(真實消費場景)。
 // 直接渲染消費端 AgentMessage(使用者訊息氣泡 + 附件列),不手抄它的內距 / 附件列間距(那兩個值的主人是 agent-panel.tsx 的 AgentMessage)。

@@ -64,17 +64,14 @@
           "design-system-components-agentpanel-展示--long-content-contract",
           "design-system-components-agentpanel-展示--attachments",
           "design-system-components-agentpanel-展示--disabled-with-reason",
-          "design-system-components-agentpanel-展示--multiple-replies",
           "design-system-components-agentpanel-展示--reply-prose",
           "design-system-components-agentpanel-展示--history-open",
           "design-system-components-agentpanel-展示--new-conversation",
           "design-system-components-agentpanel-展示--decision-card-open",
-          "design-system-components-agentpanel-展示--title-truncated",
           "design-system-components-agentpanel-展示--decision-card-single",
           "design-system-components-agentpanel-展示--decision-card-optional",
           "design-system-components-agentpanel-展示--decision-card-errors",
           "design-system-components-agentpanel-展示--decision-card-no-default",
-          "design-system-components-agentpanel-展示--decision-summary-in-flow",
           "design-system-components-agentpanel-展示--resizable-width",
           "design-system-components-agentpanel-展示--fab",
           "design-system-components-agentpanel-展示--logo-states",
@@ -95,8 +92,7 @@
         ],
         "設計原則": [
           "design-system-components-agentpanel-設計原則--usage-guidance",
-          "design-system-components-agentpanel-設計原則--content-guidelines",
-          "design-system-components-agentpanel-設計原則--motion-rule"
+          "design-system-components-agentpanel-設計原則--content-guidelines"
         ]
       },
       "openSnapshotIds": [
@@ -221,8 +217,6 @@
     "badge": {
       "tiers": {
         "展示": [
-          "design-system-components-badge-展示--shape",
-          "design-system-components-badge-展示--dot",
           "design-system-components-badge-展示--max-count"
         ],
         "設計規格": [
@@ -234,7 +228,6 @@
         ],
         "設計原則": [
           "design-system-components-badge-設計原則--usage-guidance",
-          "design-system-components-badge-設計原則--dot-vs-count-rule",
           "design-system-components-badge-設計原則--default-low-rule",
           "design-system-components-badge-設計原則--contrast-floor-rule",
           "design-system-components-badge-設計原則--accessibility-rule",
@@ -271,7 +264,6 @@
         "展示": [
           "design-system-components-bulkactionbar-展示--default",
           "design-system-components-bulkactionbar-展示--with-extend-dataset-hint",
-          "design-system-components-bulkactionbar-展示--empty-selection-hidden",
           "design-system-components-bulkactionbar-展示--focus-returns-after-clear"
         ],
         "設計規格": [
@@ -281,8 +273,6 @@
         ],
         "設計原則": [
           "design-system-components-bulkactionbar-設計原則--usage-guidance",
-          "design-system-components-bulkactionbar-設計原則--vs-toast-rule",
-          "design-system-components-bulkactionbar-設計原則--action-variant-rule",
           "design-system-components-bulkactionbar-設計原則--hint-banner-rule"
         ]
       },
@@ -466,7 +456,6 @@
       "tiers": {
         "展示": [
           "design-system-components-chip-展示--default",
-          "design-system-components-chip-展示--with-badge",
           "design-system-components-chip-展示--single-selection",
           "design-system-components-chip-展示--single-selection-menu",
           "design-system-components-chip-展示--assist-attachments"
@@ -483,8 +472,7 @@
         ],
         "設計原則": [
           "design-system-components-chip-設計原則--usage-guidance",
-          "design-system-components-chip-設計原則--layout-rule",
-          "design-system-components-chip-設計原則--selected-style-rule"
+          "design-system-components-chip-設計原則--layout-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -822,10 +810,7 @@
       "tiers": {
         "展示": [
           "design-system-components-descriptionlist-展示--user-profile",
-          "design-system-components-descriptionlist-展示--product-spec",
-          "design-system-components-descriptionlist-展示--order-summary",
           "design-system-components-descriptionlist-展示--detail-panel",
-          "design-system-components-descriptionlist-展示--horizontal",
           "design-system-components-descriptionlist-展示--ticket-detail",
           "design-system-components-descriptionlist-展示--expense-approval"
         ],
@@ -839,7 +824,6 @@
         "設計原則": [
           "design-system-components-descriptionlist-設計原則--usage-guidance",
           "design-system-components-descriptionlist-設計原則--layout-rule",
-          "design-system-components-descriptionlist-設計原則--label-alignment-rule",
           "design-system-components-descriptionlist-設計原則--no-interaction-rule"
         ]
       },
@@ -942,9 +926,7 @@
         ],
         "設計原則": [
           "design-system-components-empty-設計原則--usage-guidance",
-          "design-system-components-empty-設計原則--next-action-rule",
-          "design-system-components-empty-設計原則--structure-rule",
-          "design-system-components-empty-設計原則--copy-rule"
+          "design-system-components-empty-設計原則--structure-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -1021,7 +1003,6 @@
           "design-system-components-fileitem-展示--compact",
           "design-system-components-fileitem-展示--hover-swap",
           "design-system-components-fileitem-展示--clickable",
-          "design-system-components-fileitem-展示--compact-mixed",
           "design-system-components-fileitem-展示--upload-manager-surface",
           "design-system-components-fileitem-展示--upload-manager-compact-surface"
         ],
@@ -1036,7 +1017,6 @@
         ],
         "設計原則": [
           "design-system-components-fileitem-設計原則--usage-guidance",
-          "design-system-components-fileitem-設計原則--mode-rule",
           "design-system-components-fileitem-設計原則--status-progress-rule",
           "design-system-components-fileitem-設計原則--actions-rule"
         ]
@@ -1055,7 +1035,6 @@
           "design-system-components-fileupload-展示--file-list-remove-focus-contract",
           "design-system-components-fileupload-展示--file-list-keyboard-contract",
           "design-system-components-fileupload-展示--remove-hover-state",
-          "design-system-components-fileupload-展示--custom-children",
           "design-system-components-fileupload-展示--button-variant"
         ],
         "設計規格": [
@@ -1068,10 +1047,7 @@
         ],
         "設計原則": [
           "design-system-components-fileupload-設計原則--usage-guidance",
-          "design-system-components-fileupload-設計原則--dropzone-visual-rule",
-          "design-system-components-fileupload-設計原則--multiple-rule",
-          "design-system-components-fileupload-設計原則--division-of-labor-rule",
-          "design-system-components-fileupload-設計原則--error-feedback-rule"
+          "design-system-components-fileupload-設計原則--division-of-labor-rule"
         ]
       },
       "openSnapshotIds": [
@@ -1103,13 +1079,8 @@
         ],
         "設計原則": [
           "design-system-components-fileviewer-設計原則--usage-guidance",
-          "design-system-components-fileviewer-設計原則--info-panel-default-rule",
-          "design-system-components-fileviewer-設計原則--close-button-position-rule",
           "design-system-components-fileviewer-設計原則--filmstrip-rule",
-          "design-system-components-fileviewer-設計原則--read-only-rule",
-          "design-system-components-fileviewer-設計原則--no-nested-overlay-rule",
-          "design-system-components-fileviewer-設計原則--dark-mode-locked-rule",
-          "design-system-components-fileviewer-設計原則--keyboard-shortcut-rule"
+          "design-system-components-fileviewer-設計原則--read-only-rule"
         ]
       },
       "openSnapshotIds": [
@@ -1318,8 +1289,7 @@
           "design-system-internal-overflowindicator-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-internal-overflowindicator-設計原則--usage-guidance",
-          "design-system-internal-overflowindicator-設計原則--composition-rules"
+          "design-system-internal-overflowindicator-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1887,7 +1857,6 @@
           "design-system-components-tag-設計原則--usage-guidance",
           "design-system-components-tag-設計原則--variant-not-semantic-rule",
           "design-system-components-tag-設計原則--subtle-vs-solid-rule",
-          "design-system-components-tag-設計原則--dismiss-rule",
           "design-system-components-tag-設計原則--icon-rule"
         ]
       },
@@ -2056,5 +2025,5 @@
     }
   },
   "totalComponents": 71,
-  "totalStories": 1133
+  "totalStories": 1102
 }

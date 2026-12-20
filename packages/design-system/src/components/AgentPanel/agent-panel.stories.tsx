@@ -17,7 +17,6 @@ import {
   AgentThinking,
   AgentPromptInput,
   AgentDecisionCard,
-  AgentDecisionSummary,
   AgentMessage,
   AgentToolbar,
   type AgentDecisionQuestion,
@@ -343,39 +342,6 @@ export const DisabledWithReason: Story = {
   },
 }
 
-const COMPLAINT_SUMMARY = '北倉第三季收到 214 件出貨延遲客訴，占全公司同類客訴的 62%。建議颱風來臨前先安排其他倉庫支援出貨，並主動通知受影響的客戶。'
-
-// 底部 48 的出處(開發用,不進文件頁):--layout-space-bottom;user 2026-09-02 23:14 原話,見 agent-panel.spec.md「3. AgentConversation」(SH-pa8)
-/** 最新回覆的工具列會留在畫面上。將滑鼠移到較早的回覆，或按 Tab 聚焦到工具列，便可複製或評分。 */
-export const MultipleReplies: Story = {
-  name: '多則回覆:工具列常駐與懸停',
-  render: function MultipleRepliesStory() {
-    const demo = useAgentDemo({
-      ...demoScene('c3', {
-        messages: [
-          { role: 'user', content: '第三季最常見的三個客訴原因是什麼？' },
-          { role: 'agent', content: '物流延遲占 41%，其次是商品瑕疵（27%）和回覆過慢（18%）。', copyText: '物流延遲占 41%，其次是商品瑕疵（27%）和回覆過慢（18%）。' },
-          { role: 'user', content: '哪個倉庫的物流延遲最多？' },
-          { role: 'agent', content: '北倉有 214 件，占 62%，集中在 8 月中旬颱風那週。南倉占 23%，外包倉占 15%。', copyText: '北倉有 214 件，占 62%，集中在 8 月中旬颱風那週。南倉占 23%，外包倉占 15%。' },
-          { role: 'user', content: '幫我寫一段給北倉主管的摘要。' },
-          { role: 'agent', content: COMPLAINT_SUMMARY, copyText: COMPLAINT_SUMMARY },
-        ],
-      }),
-    })
-    return (
-      <PanelFrame>
-        {({ close }) => (
-          <AgentPanel onClose={close}>
-            <AgentPanelHeader {...demo.header} onClose={close} />
-            <DemoConversation messages={demo.messages} />
-            <AgentPromptInput {...demo.prompt} />
-          </AgentPanel>
-        )}
-      </PanelFrame>
-    )
-  },
-}
-
 /** 「回覆內文」那一則複製時放進剪貼簿的字(段落、清單、引用照順序換行) */
 const RELEASE_CHECK_REPLY = [
   '週四 20:00 可以如期發出，但得先調整內容。',
@@ -390,14 +356,17 @@ const RELEASE_CHECK_REPLY = [
   '要我先移出離線模式那一段嗎？',
 ].join('\n')
 
-/** 用項目清單盤點現況，編號列出處理順序，引用原文交代判斷依據。 */
+/** 最新回覆可直接複製。要複製上一則，移到那則回覆或按 Tab 聚焦。標題若被截斷，滑過可讀全文。 */
 export const ReplyProse: Story = {
   name: '回覆內文:段落、清單與引用',
   render: function ReplyProseStory() {
     const demo = useAgentDemo({
       ...demoScene('c2', {
+        title: 'Sprint 24 發布公告與翻譯時程確認（含離線模式測試與封面選擇）',
         messages: [
-          { role: 'user', content: 'Sprint 24 公告能如期發出嗎？' },
+          { role: 'user', content: 'Sprint 24 公告預計何時發布？' },
+          { role: 'agent', content: '週四晚上八點。', copyText: '週四晚上八點。' },
+          { role: 'user', content: '能如期發出嗎？' },
           {
             role: 'agent',
             content: (
@@ -544,37 +513,10 @@ function DecisionCardScene({ questions, intro }: { questions: AgentDecisionQuest
   )
 }
 
-/** 試著回上一題修改答案。送出後，對話會保留三題的答案。按 × 或在卡內按 Esc 則取消整次作答。 */
+/** 回上一題修改答案，再送出核對三題的回執。按 × 或在卡內按 Esc 則只會記錄取消。 */
 export const DecisionCardOpen: Story = {
   name: '決策卡三題步進',
   render: () => <DecisionCardScene questions={THREE_QUESTIONS} intro="公告有兩版。請選擇語氣、發布時間和管道，我再排程。" />,
-}
-
-const LONG_TITLE = '2026 Q3 北區客訴分類與回覆範本整理(含 Zendesk 匯出與主管審核)'
-
-/** 長標題:標題單行截斷,只有實際被截斷時滑鼠移上去才顯示完整名稱的 tooltip。 */
-// tooltip 規則見 tooltip.spec.md「何時用」;引擎 `<TruncatedText>`
-export const TitleTruncated: Story = {
-  name: '長標題截斷與 Tooltip',
-  render: function TitleTruncatedStory() {
-    const demo = useAgentDemo({
-      ...demoScene('c3', {
-        title: LONG_TITLE,
-        messages: [{ role: 'agent', content: '已整理北區第三季客訴，並為物流延遲和商品瑕疵各寫了一份回覆範本。' }],
-      }),
-    })
-    return (
-      <PanelFrame>
-        {({ close }) => (
-          <AgentPanel onClose={close}>
-            <AgentPanelHeader {...demo.header} onClose={close} />
-            <DemoConversation messages={demo.messages} />
-            <AgentPromptInput {...demo.prompt} />
-          </AgentPanel>
-        )}
-      </PanelFrame>
-    )
-  },
 }
 
 /** 只有一題時，選好答案就能直接送出。 */
@@ -684,46 +626,6 @@ export const DecisionCardNoDefault: Story = {
       intro="公告已經定稿。請確認要由誰署名負責。"
     />
   ),
-}
-
-/** 第一次送出語氣和發布時間，第二次取消封面選擇。只有送出的答案會列在回執裡。 */
-export const DecisionSummaryInFlow: Story = {
-  name: '決策回執',
-  render: function DecisionSummaryInFlowStory() {
-    const demo = useAgentDemo({
-      ...demoScene('c2', {
-        messages: [
-          {
-            role: 'agent',
-            content: (
-              <>
-                <p>已按你的選擇繼續:</p>
-                <AgentDecisionSummary
-                  entries={[
-                    { question: '公告要用哪種語氣?', answer: '正式版' },
-                    { question: '公告什麼時候發布?', answer: '今晚 20:00' },
-                  ]}
-                />
-              </>
-            ),
-          },
-          { role: 'agent', content: '正式版排在今晚 20:00 發出。要搭配哪張封面圖？' },
-          decisionCancelReceipt(),
-        ],
-      }),
-    })
-    return (
-      <PanelFrame>
-        {({ close }) => (
-          <AgentPanel onClose={close}>
-            <AgentPanelHeader {...demo.header} onClose={close} />
-            <DemoConversation messages={demo.messages} />
-            <AgentPromptInput {...demo.prompt} />
-          </AgentPanel>
-        )}
-      </PanelFrame>
-    )
-  },
 }
 
 // 拖拉寬度:user 2026-09-02 23:14「我覺得你可以把 AI agent 拖拉寬度的範例刪掉」→ 讀者版不放(稽核 H09;原本 2026-09-04 AI 以

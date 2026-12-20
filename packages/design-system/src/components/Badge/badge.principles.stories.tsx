@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Bell, Inbox, Archive, FileText, MessageSquare, Settings } from 'lucide-react'
+import { Bell, Inbox, Archive, FileText, MessageSquare } from 'lucide-react'
 import { Badge } from './badge'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster } from '@/design-system/components/Toast/toast'
@@ -16,7 +16,6 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-
 // naturalWidth 讓 direct children 保持自然寬度(避免 iconOnly Button 等在 flex-col 被 stretch 撐滿 max-w-md 的 bug)。需要 full-width row 的 child 自己 w-full / self-stretch
 const TutorialRule = createTutorialRule({ examples: true, naturalWidth: true, examplesClassName: 'max-w-md' })
 
@@ -25,11 +24,6 @@ const TutorialRule = createTutorialRule({ examples: true, naturalWidth: true, ex
    選單 = stories-helpers/examples/demo-actions.tsx 的 DemoMenu(Action Bar / Button 頁同一份)。 */
 type CountEntry = DemoMenuEntry
 
-const MESSAGES: CountEntry[] = [
-  { label: '林佳穎', description: '週五的設計評審改到下午 3 點,會議室不變' },
-  { label: '陳志明', description: 'Q3 預算表我更新了第二頁,麻煩再看一次' },
-  { label: '王小美', description: '客戶回覆了報價單,他們想把交期提前一週' },
-]
 const NOTIFICATIONS: CountEntry[] = [
   { label: '張雅婷在「Q3 行銷預算」提到你', description: '10 分鐘前' },
   { label: '「官網改版」的截止日改為 11/15', description: '1 小時前' },
@@ -45,19 +39,10 @@ const ARCHIVED: CountEntry[] = [
   { label: '舊版官網素材', description: '6 月 28 日封存' },
   { label: '春季促銷活動', description: '6 月 15 日封存' },
 ]
-const NEW_IN_SETTINGS: CountEntry[] = [
-  { label: '自動封存', description: '新功能:30 天沒有更新的專案會自動移到封存' },
-]
-
 /** 帶計數的入口:按下打開它計的那一串 */
 const CountMenu = ({ title, entries, children }: { title: string; entries: CountEntry[]; children: React.ReactElement }) => (
   <DemoMenu title={title} items={entries} align="start">{children}</DemoMenu>
 )
-
-// ── WhenToUse — 何時使用 Badge ──────────────────────
-
-// ── UsageGuidance — 整合何時用 / 何時不用 / vs 近親
-// 合併自舊 WhenToUse / DotVsCountRule(2026-04-26 v3 canonical)
 
 export const UsageGuidance: Story = {
   name: '使用指引',
@@ -65,8 +50,8 @@ export const UsageGuidance: Story = {
     <TutorialPage>
       <UsageSection kind="when">
         <TutorialList>
-          <li>收件匣或待辦清單需要顯示數量時，數字會依位數<StoryLink kind="Design System/Components/Badge/展示" name="正圓 vs 膠囊">自動調整形狀</StoryLink>。</li>
-          <li>只想告知有更新，用<StoryLink kind="Design System/Components/Badge/展示" name="圓點模式">圓點</StoryLink>。若仍需要區分數量，設定<StoryLink kind="Design System/Components/Badge/展示" name="數量上限">顯示上限</StoryLink>。</li>
+          <li>需要估算工作量時寫出筆數。只需知道有更新時用圓點。</li>
+          <li>收件匣可限制顯示位數，報表保留確切數字。試著調整<StoryLink kind="Design System/Components/Badge/展示" name="數量上限與更新提醒">未讀數量</StoryLink>，觀察形狀和上限。若常超過上限，考慮提高上限或改用圓點。</li>
         </TutorialList>
       </UsageSection>
 
@@ -83,55 +68,6 @@ export const UsageGuidance: Story = {
           <li>點一下就能切換篩選條件時，用 Chip，可在文字旁加 Badge 顯示筆數。</li>
         </TutorialList>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const DotVsCountRule: Story = {
-  name: '數字 vs 圓點',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="需要估計工作量時顯示數字"
-        note="三則未讀可以順手看完，四十二則可能要留出時間處理。若經常超過上限，考慮提高上限或改用圓點。"
-      >
-            <CountMenu title="訊息 · 3 則未讀" entries={MESSAGES}>
-              <Button
-                variant="tertiary"
-                size="sm"
-                iconOnly
-                startIcon={MessageSquare}
-                aria-label="訊息 (3)"
-                overlayBadge={<Badge count={3} variant="critical" />}
-              />
-            </CountMenu>
-            <CountMenu title="訊息 · 42 則未讀" entries={MESSAGES}>
-              <Button
-                variant="tertiary"
-                size="sm"
-                iconOnly
-                startIcon={MessageSquare}
-                aria-label="訊息 (42)"
-                overlayBadge={<Badge count={42} variant="critical" />}
-              />
-            </CountMenu>
-      </TutorialRule>
-
-      <TutorialRule
-        title="只要提醒有新內容時顯示圓點"
-        note="設定裡有新功能。知道有更新就夠了，無須計算功能數量。"
-      >
-          <CountMenu title="設定 · 新功能" entries={NEW_IN_SETTINGS}>
-            <Button
-              variant="tertiary"
-              size="sm"
-              iconOnly
-              startIcon={Settings}
-              aria-label="設定(有新功能)"
-              overlayBadge={<Badge dot variant="high" aria-label="有新功能" />}
-            />
-          </CountMenu>
-      </TutorialRule>
     </TutorialPage>
   ),
 }

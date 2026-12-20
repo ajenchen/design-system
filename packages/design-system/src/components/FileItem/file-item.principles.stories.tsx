@@ -15,7 +15,6 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-
 const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'max-w-lg' })
 
 type FileDemo = ReturnType<typeof useFileDemo>
@@ -63,7 +62,12 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>一列代表一個檔案。郵件草稿裡的既有附件和新上傳的檔案可以放在同一份清單，讓寄件人一次核對。</p>
+        <p>一列代表一個檔案，先看讀者靠什麼辨認。</p>
+        <TutorialList>
+          <li>看檔名和進度就能核對報表，用<StoryLink kind="Design System/Components/FileItem/展示" name="緊湊樣式">緊湊樣式</StoryLink>，失敗時再說明原因。</li>
+          <li>照片要靠縮圖區分，用<StoryLink kind="Design System/Components/FileItem/展示" name="豐富樣式">豐富樣式</StoryLink>。</li>
+          <li>同一份<StoryLink kind="Design System/Components/FileItem/展示" name="已上傳">工單附件</StoryLink>若兩種都需要，把圖片與文件分組，組內維持相同列高。</li>
+        </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
         <p>要找照片時，用縮圖總覽或 Carousel。要展開資料夾層級時，用 TreeView。</p>
@@ -71,20 +75,6 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <p>用 FileUpload 接收新檔案，用 FileItem 列出結果。若需要預覽，點擊檔案列後再開啟 FileViewer。</p>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const ModeRule: Story = {
-  name: '模式選擇（緊湊 vs 豐富）',
-  render: () => (
-    <TutorialPage>
-      <p>讀者靠什麼認出檔案？</p>
-      <TutorialList>
-        <li>匯入報表時，檔名和進度通常足夠。用<StoryLink kind="Design System/Components/FileItem/展示" name="緊湊樣式">緊湊樣式</StoryLink>，失敗時再顯示原因。</li>
-        <li>挑選照片或設計稿時，縮圖有助於辨識內容。用<StoryLink kind="Design System/Components/FileItem/展示" name="豐富樣式">豐富樣式</StoryLink>，也能顯示檔案大小。</li>
-        <li>一組清單維持相同列高。兩種閱讀方式都需要時，像<StoryLink kind="Design System/Components/FileItem/展示" name="已上傳">工單附件</StoryLink>一樣分成圖片與文件兩組。</li>
-      </TutorialList>
     </TutorialPage>
   ),
 }

@@ -28,7 +28,11 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>需要看清檔案內容時，用 FileViewer <StoryLink kind="Design System/Components/FileViewer/展示" name="放大單張封面">放大細節</StoryLink>或<StoryLink kind="Design System/Components/FileViewer/展示" name="從清單開啟指定配圖">比對多張圖片</StoryLink>。</p>
+        <TutorialList>
+          <li><StoryLink kind="Design System/Components/FileViewer/展示" name="放大單張封面">放大細節</StoryLink>時，深色背景讓淺色圖片的邊緣清楚可見。</li>
+          <li>先收起資訊面板，把空間留給圖片。要<StoryLink kind="Design System/Components/FileViewer/展示" name="核對工單附件與回報人">核對回報人</StoryLink>時，按 I 或點資訊按鈕。</li>
+          <li>從<StoryLink kind="Design System/Components/FileViewer/展示" name="從清單開啟指定配圖">配圖清單</StoryLink>開啟第二張，按 I 顯示資訊，再點另一張縮圖。檔名和大小會在原面板更新。按 Esc 回到清單。</li>
+        </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
         <p>裁切或標註會改變原圖，請另開編輯器。檢視器只能修改檔案說明。</p>
@@ -43,44 +47,6 @@ export const UsageGuidance: Story = {
   ),
 }
 
-export const InfoPanelDefaultRule: Story = {
-  name: '檔案資訊面板預設關閉',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="先讓圖片占滿檢視區"
-        note={<>第一次開啟時先收起資訊面板，把空間留給圖片。需要<StoryLink kind="Design System/Components/FileViewer/展示" name="核對工單附件與回報人">核對回報人</StoryLink>時，再按 I 或點資訊按鈕。</>}
-      />
-    </TutorialPage>
-  ),
-}
-
-export const CloseButtonPositionRule: Story = {
-  name: '工具列按鈕順序（關閉永遠最右）',
-  render: () => {
-    const [open, setOpen] = React.useState(false)
-    return (
-      <TutorialPage>
-        <TutorialRule
-          title="讓使用者在固定位置離開"
-          note="從左到右依序是縮放、資訊、下載與關閉。即使檔案不支援縮放或未提供下載，關閉仍在工具列最右側。"
-        >
-          <Button variant="tertiary" startIcon={FolderOpen} onClick={() => setOpen(true)}>
-            預覽不提供下載按鈕的封面
-          </Button>
-          <FileViewer
-            files={cover}
-            allowDownload={false}
-            open={open}
-            onOpenChange={setOpen}
-            readOnly
-          />
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
-}
-
 export const FilmstripRule: Story = {
   name: '何時顯示縮圖列',
   render: () => {
@@ -90,13 +56,14 @@ export const FilmstripRule: Story = {
       <TutorialPage>
         <TutorialRule
           title="看單張圖片的細節時，保留完整高度"
-          note="只有一個檔案時，檢視器會自動隱藏縮圖列。"
+          note="只有一個檔案就會隱藏縮圖列。即使未提供下載，關閉按鈕仍在工具列最右側。"
         >
           <Button variant="tertiary" startIcon={FolderOpen} onClick={() => setFocusOpen(true)}>
             檢視秋季封面
           </Button>
           <FileViewer
             files={cover}
+            allowDownload={false}
             open={focusOpen}
             onOpenChange={setFocusOpen}
             readOnly
@@ -105,7 +72,7 @@ export const FilmstripRule: Story = {
 
         <TutorialRule
           title="需要看總覽或跳著比對時，顯示縮圖列"
-          note={<>傳入多個檔案並開啟 <code>showFilmstrip</code>，就能從第一張直接跳到第三張。關閉縮圖列時仍能用方向鍵逐張瀏覽。</>}
+          note={<>點縮圖可以從第一張跳到第三張。關閉縮圖列時仍能按方向鍵逐張瀏覽，其他<StoryLink kind="Design System/Components/FileViewer/設計規格" name="狀態行為">快捷鍵與按鈕</StoryLink>可在規格中對照。</>}
         >
           <Button variant="tertiary" startIcon={FolderOpen} onClick={() => setBrowseOpen(true)}>
             比對三季封面
@@ -162,40 +129,4 @@ export const ReadOnlyRule: Story = {
       </TutorialPage>
     )
   },
-}
-
-export const NoNestedOverlayRule: Story = {
-  name: '資訊面板與換檔不另開浮層',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="切換檔案時，沿用同一個資訊面板"
-        note={<>在<StoryLink kind="Design System/Components/FileViewer/展示" name="從清單開啟指定配圖">配圖清單</StoryLink>打開第二張，按 I 再換一張縮圖。檔名和說明一起更新，按一次 Esc 就能回到清單。</>}
-      />
-    </TutorialPage>
-  ),
-}
-
-export const DarkModeLockedRule: Story = {
-  name: '檢視器框架鎖暗色（不隨頁面主題）',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="讓淺色圖片的邊緣清楚可見"
-        note={<>把頁面切成淺色，再<StoryLink kind="Design System/Components/FileViewer/展示" name="放大單張封面">開啟封面</StoryLink>。工具列和圖片周圍仍維持深色，白色邊緣不會和背景融在一起。</>}
-      />
-    </TutorialPage>
-  ),
-}
-
-export const KeyboardShortcutRule: Story = {
-  name: '快捷鍵與畫面按鈕',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="常用操作都要能點按"
-        note={<>觸控裝置可能沒有鍵盤。試著在<StoryLink kind="Design System/Components/FileViewer/展示" name="從清單開啟指定配圖">配圖清單</StoryLink>按左右鍵換檔，再點縮圖回到第一張。其他快捷鍵和按鈕見<StoryLink kind="Design System/Components/FileViewer/設計規格" name="狀態行為">狀態行為</StoryLink>。</>}
-      />
-    </TutorialPage>
-  ),
 }
