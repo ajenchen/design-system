@@ -153,7 +153,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:11d1d62792da10183783c243857cda747f0cf1260830306f30b1b62e371dd7a9",
+      "hash": "sha256:60fc62b3a847068057f756db35209a36745d56d64bc1b40f88c314b2cc544e9f",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
