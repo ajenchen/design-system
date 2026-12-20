@@ -353,6 +353,13 @@ export const AllRows = { name: '完整預覽', args: { rows: 3 } }
 export const AllSizes = { name: '附加文件', tags: ['test-only'] }
 export const Small = { name: '窄版', tags: ['test-only'] }
 export const Large = { name: '寬版', tags: ['test-only'] }
+const upload = { ...WithFile } as const
+export const Retry = { ...upload, name: '上傳重試', play: retry }
+export const Centered = { ...upload, name: '置中上傳', parameters: { layout: 'centered' } }
+export const InDrawer = { ...upload, name: '抽屜上傳', decorators: [drawer] }
+export const Dynamic = { ...upload, ...fromContext(), name: '依權限上傳' }
+export const Replace = { ...upload, name: '替換附件' }
+Replace.play = replaceFile
 `
 try {
   writeFileSync(target, publicExamples)
@@ -368,6 +375,11 @@ export const WhenNotToUse = { name: '何時改貼連結' }
 export const Attach = () => <Upload />
 Attach.storyName = '附加文件'
 export const Copy = { name: '加入附件', render: renderUpload, play: attachFile } satisfies Story
+export const Rewrite = { ...WithFile, name: '選擇附件', parameters: { docs: { description: { story: '選擇文件後上傳' } } } }
+export const Chained = { ...upload, name: '上傳檔案' }
+export const Renamed = { ...Chained }
+Renamed.storyName = '加入檔案'
+export const LastWins = { play: retry, ...upload, name: '上傳到這裡' }
 export const AllVariants = { name: '全部樣式' }
 export const SizeMatrix = { name: '全部尺寸' }
 export const StateBehavior = { name: '全部狀態' }
@@ -381,6 +393,8 @@ export const WhenNotToUse = { name: '何時改貼連結', tags: ['test-only'] }
   const red = runOut(fixtureRoot)
   for (const diagnostic of [
     'WithFile 與 Attach 同名', 'WithFile 與 Copy 除名稱外完全相同',
+    'WithFile 與 Rewrite 除名稱外完全相同', 'WithFile 與 Chained 除名稱外完全相同',
+    'WithFile 與 Renamed 除名稱外完全相同', 'WithFile 與 LastWins 除名稱外完全相同',
     'button.stories.tsx: [AllVariants, SizeMatrix, StateBehavior]',
     'button.principles.stories.tsx: decision dimensions=1/2 exports=[WhenToUse]',
     'button.anatomy.stories.tsx: Overview 不可用 test-only 隱藏規格',

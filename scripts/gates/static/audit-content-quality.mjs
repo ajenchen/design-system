@@ -302,33 +302,63 @@ function storyTags(node) {
     : [];
 }
 
+// 只展開同檔已宣告的常數和物件字面量。依宣告順序存結果，連續複製不必反覆走訪，
+// 尚未宣告或循環參照的來源也不會被當成已知物件。後寫的欄位依 JS 規則取代前值。
+function exampleProperties(node, known) {
+  const expr = unwrapExpression(node);
+  if (!expr) return null;
+  if (ts.isIdentifier(expr)) return known.get(expr.text) ?? null;
+  if (!ts.isObjectLiteralExpression(expr)) return null;
+  if (!expr.properties.some(ts.isSpreadAssignment)) return expr.properties;
+  const merged = new Map();
+  for (const prop of expr.properties) {
+    const entries = ts.isSpreadAssignment(prop) ? exampleProperties(prop.expression, known) : [prop];
+    if (!entries) return null;
+    for (const entry of entries) {
+      const key = propertyName(entry);
+      if (!key || ts.isGetAccessorDeclaration(entry) || ts.isSetAccessorDeclaration(entry)) return null;
+      merged.set(key, entry);
+    }
+  }
+  return [...merged.values()];
+}
+
 function exportedStoryDefinitions(sourceFile) {
   const stories = new Map();
+  const known = new Map();
   for (const statement of sourceFile.statements) {
     // CSF2 以函式匯出，再指派 storyName（例如 Header Anatomy）。
     if (ts.isExpressionStatement(statement) && ts.isBinaryExpression(statement.expression)) {
       const { left, right, operatorToken } = statement.expression;
       if (operatorToken.kind !== ts.SyntaxKind.EqualsToken || !ts.isPropertyAccessExpression(left) || !ts.isIdentifier(left.expression)) continue;
       const story = stories.get(left.expression.text);
+      if (left.name.text === 'storyName' && ts.isStringLiteralLike(right)) {
+        if (story) story.displayName = right.text;
+        continue;
+      }
+      // play、參數等在物件外被改寫，不能再以初始化時的內容判定相同。
+      known.delete(left.expression.text);
       if (!story) continue;
-      if (left.name.text === 'storyName' && ts.isStringLiteralLike(right)) story.displayName = right.text;
       if (left.name.text === 'tags') story.tags = storyTags(right);
-      story.definition = null; // 有外部指派，僅比較物件本身不足以確認重複。
+      story.definition = null;
+      story.example = null;
       continue;
     }
-    if (
-      !ts.isVariableStatement(statement)
-      || !statement.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword)
-    ) continue;
+    if (!ts.isVariableStatement(statement)) continue;
+    const exported = statement.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword);
     for (const declaration of statement.declarationList.declarations) {
       if (!ts.isIdentifier(declaration.name)) continue;
       const initializer = unwrapExpression(declaration.initializer);
+      const example = exampleProperties(initializer, known);
+      if (example && (statement.declarationList.flags & ts.NodeFlags.Const)) known.set(declaration.name.text, example);
+      if (!exported) continue;
       const definition = initializer && ts.isObjectLiteralExpression(initializer) ? initializer : null;
       const name = definition && unwrapExpression(objectProperty(definition, 'name'));
       stories.set(declaration.name.text, {
         displayName: name && ts.isStringLiteralLike(name) ? name.text : null,
         tags: definition ? storyTags(objectProperty(definition, 'tags')) : [],
         definition,
+        example,
       });
     }
   }
@@ -338,10 +368,9 @@ function exportedStoryDefinitions(sourceFile) {
 // 只移除文件介紹。保留 play、裝飾器、佈局、控制項等可能改變行為的內容。
 // 用 TypeScript 輸出正規排版，避免移除字串或 JSX 子節點中有意義的空白。
 const printer = ts.createPrinter({ removeComments: true, newLine: ts.NewLineKind.LineFeed });
-function exampleKey(definition) {
-  const props = definition?.properties;
+function exampleKey(props) {
   if (!props || props.some(p => !propertyName(p)) || !props.some(p => ['args', 'render'].includes(propertyName(p)))) return null;
-  const source = definition.getSourceFile();
+  const source = props[0].getSourceFile();
   const visible = [];
   for (const p of props) {
     if (propertyName(p) === 'name') continue;
@@ -365,26 +394,22 @@ function exampleKey(definition) {
     }
     visible.push(p);
   }
-  return JSON.stringify(visible.map(p => printer.printNode(ts.EmitHint.Unspecified, p, source)));
+  // CSF 按欄名讀取設定。只排序最外層，保留 args、裝飾器與 JSX 內容的順序。
+  return JSON.stringify(visible.map(p => printer.printNode(ts.EmitHint.Unspecified, p, source)).sort());
 }
 
 // 一個 CSF 一頁（跨檔 title 重複另查）。只抓可直接確認的複製，不猜語意相近程度。
 function checkReaderStories(file, stories) {
   const names = new Map();
   const examples = new Map();
-  for (const [exportName, { displayName, definition }] of stories) {
+  for (const [exportName, { displayName, example }] of stories) {
     const label = displayName?.normalize('NFC').trim().replace(/\s+/gu, ' ');
     if (!label) continue;
     if (names.has(label)) {
       violations.duplicateStories.push({ file, issue: `${names.get(label)} 與 ${exportName} 同名「${label}」，請說清兩者的用途` });
     } else names.set(label, exportName);
 
-    // 只展開同檔中已知的純複製。覆寫 args、play、參數等都有可能改變操作。
-    const [base, ...overrides] = definition?.properties ?? [];
-    const copy = base && ts.isSpreadAssignment(base) && ts.isIdentifier(base.expression)
-      && overrides.every(p => propertyName(p) === 'name');
-    const original = copy ? stories.get(base.expression.text)?.definition : definition;
-    const body = exampleKey(original);
+    const body = exampleKey(example);
     if (!body) continue;
     if (examples.has(body)) {
       violations.duplicateStories.push({ file, issue: `${examples.get(body)} 與 ${exportName} 除名稱外完全相同，請合併或示範不同情境` });
