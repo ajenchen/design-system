@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Pagination/pagination.spec.md#完整形態 「`labels?: Partial<PaginationLabels>`,只給要換的鍵、其餘用 DS 預設」 sha:109ef83c7546
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#完整形態 「`labels?: Partial<PaginationLabels>`,只給要換的鍵、其餘用 DS 預設」 sha:7926b0bb9860
+ * @implements-reviewed 2026-12-20: 「完整形態」這版只在 `pageSizeOptions` 那一條底下加「每頁筆數選單依內容寬」(BL-751,寬度軸 hug,閘 pagination-narrow-ladder P6);本檔守的「傳進去的字真的畫到畫面上」與取值順序那幾句一字未改,判定不用改
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#L5:分頁 「`DataTablePaginationOptions` 的 `labels?: Partial<PaginationLabels>`(range 資訊與「N 筆/頁」兩段帶數字的字)、`prevAriaLabel?` / `nextAriaLabel?` 原樣轉發 `<Pagination>` 的同名參數」 sha:1fc59b6caef9
  * @implements-reviewed 2026-12-13: L5 這版(BL-011 第 1 步)只把 TanStack 分頁列模型的名字改寫成 v9(新字「v9 `createPaginatedRowModel()`,v8 名 `getPaginationRowModel()`」);分頁 labels 的取值順序沒變,本檔判定不用改
  * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#5. AgentThinking 「取值順序 = `labels` → I18nProvider 的 `agent-panel` 那一組(AgentPanel 家族共用的 componentKey;鍵名同上)→ DS 預設「思考中 / 思考過程」」 sha:ca49a9ae33d5

@@ -16,11 +16,20 @@
  *   P4 階梯真的有動:五個容器至少要走過 3 個不同的階,否則這條閘是空轉
  *      (全部同一階時 P1/P2/P3 恆真,測不到東西)。
  *   P5 收斂不抖:同一份量兩次(中間隔一個 rAF)結果必須相同 —— 抓「量測 → setState → 再量 → 又改」的來回跳。
+ *   P6 每頁筆數選單依內容寬、不截字(pagination.spec.md「完整形態」,2026-12-20 BL-751):「換字(多語介面)」story 的英 / 德 / 日三份
+ *      與「窄容器階梯」裡還帶每頁筆數選單的那幾份(預設字「N 筆/頁」),觸發鈕裡會裁字的元素(overflow 不是 visible)
+ *      `scrollWidth` 都不得大於 `clientWidth`、觸發鈕本身也不得溢出 —— 量的是字被裁掉沒有,不是「有沒有 hug class」。
+ *      量不到(換字那一份不到 3 個選單、或某個選單裡沒有會裁字的元素)= 這格沒有能力看到截字,紅並寫明是量不到。
+ *      修前寫死 `w-28`(7rem = 112px):英文「20 per page」、德文「20 Einträge pro Seite」、日文「20 件 / ページ」被省略號吃掉。
+ *
+ * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
  *
  * 沙箱起不了 Chromium → SKIPPED-ENV(exit 0),請在可開瀏覽器的環境(CI)補驗。
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**量的是容器不是視窗。**」 sha:f921c0477c39
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**每一階砍掉的都不是導覽模型本身**,所以數字頁碼一路活到最窄」 sha:f921c0477c39
  * @implements-reviewed 2026-12-12: 段內「Ant 的 `useBreakpoint`」是把 DS 程式碼裡沒有的 hook 名標明是外部來源(BL-378 L-05),規則沒改,判定不用改
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#完整形態 「**每頁筆數選單依內容寬**」 sha:7926b0bb9860
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#完整形態 「經下方「換字」換成英 / 德 / 日等較長的字也不截斷、不出省略號」 sha:7926b0bb9860
  */
 import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
@@ -35,6 +44,29 @@ const staticDirArg = process.argv.find((a) => a.startsWith('--static-dir='))?.sl
   ?? (process.argv.includes('--static-dir') ? process.argv[process.argv.indexOf('--static-dir') + 1] : null)
 const STATIC = resolve(staticDirArg ?? join(ROOT, 'storybook-static'))
 const STORY_ID = 'design-system-components-pagination-展示--narrow-ladder'
+// P6 的換字範例(英 / 德 / 日三份產品字表,每份都帶每頁筆數選單)
+const LOCALIZED_STORY_ID = 'design-system-components-pagination-展示--localized-page-size'
+// P6 對照組 = 修前的寫死寬 `w-28`(Tailwind 的 7rem);選單根 = 分頁列裡第一個帶 data-field-mode 的欄位外框
+const SELFTEST_FIXED_WIDTH_CSS = 'nav [data-field-mode] { width: 7rem !important; }'
+
+/**
+ * 量每個分頁列的每頁筆數選單有沒有裁字(在頁面裡跑)。回傳每一份 { sizer, clippers, clipped: [{ text, scroll, client }], overflow }:
+ * clippers = 選單裡 overflow 不是 visible 的元素數(= 這一份有沒有能力看到截字);clipped = 內容比可見寬多的那幾個。
+ */
+const measureSizers = (page, navSelector) => page.evaluate((sel) => {
+  return [...document.querySelectorAll(sel)].map((nav) => {
+    const root = nav.querySelector('[data-field-mode]')
+    if (!root) return { sizer: false, clippers: 0, clipped: [], overflow: 0 }
+    const els = [root, ...root.querySelectorAll('*')]
+    const clippers = els.filter((el) => getComputedStyle(el).overflowX !== 'visible')
+    const clipped = clippers
+      .filter((el) => el.scrollWidth > el.clientWidth + 0.5)
+      .map((el) => ({ text: (el.textContent || '').trim().slice(0, 40), scroll: el.scrollWidth, client: el.clientWidth }))
+    const r = root.getBoundingClientRect()
+    const navR = nav.getBoundingClientRect()
+    return { sizer: true, label: (root.textContent || '').trim().slice(0, 40), clippers: clippers.length, clipped, overflow: +Math.max(0, r.right - navR.right).toFixed(1) }
+  })
+}, navSelector)
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記與退出碼,2026-09-25 統一寫法,待辦總帳 C5)
 requireStorybookBuild(join(STATIC, 'index.json'))
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
@@ -124,6 +156,27 @@ try {
 
   const unstable = first.map((f, i) => JSON.stringify(rank(f)) !== JSON.stringify(rank(second[i])) ? f.container : null).filter(Boolean)
   record('P5', '收斂不抖(隔一個 rAF 再量結果相同)', unstable.length === 0, unstable.length ? `容器 ${unstable.join('/')} 在兩次量測間改變` : 'stable')
+
+  // P6:先量階梯裡還帶選單的那幾份(預設字),再開換字範例量英 / 德 / 日
+  const ladderSizers = (await measureSizers(page, 'nav[aria-label="分頁"]')).filter((s) => s.sizer)
+  await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(LOCALIZED_STORY_ID)}&viewMode=story`, {
+    waitFor: 'nav [data-field-mode]', notFound: server.notFound,
+  })
+  if (SELFTEST) {
+    await page.addStyleTag({ content: SELFTEST_FIXED_WIDTH_CSS })
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+  }
+  const localizedSizers = (await measureSizers(page, 'nav')).filter((s) => s.sizer)
+  const sizers = [...ladderSizers, ...localizedSizers]
+  const blind = sizers.filter((s) => s.clippers === 0)
+  const cut = sizers.filter((s) => s.clipped.length > 0 || s.overflow > 0.5)
+  const p6Blind = localizedSizers.length < 3 || blind.length > 0
+  record('P6', '每頁筆數選單依內容寬、不截字(預設字 + 英 / 德 / 日)', !p6Blind && cut.length === 0,
+    p6Blind
+      ? `量不到:換字範例找到 ${localizedSizers.length} 個選單(應有 3 個)、${blind.length} 個選單裡沒有會裁字的元素 —— 這次看不到截字,不算通過`
+      : cut.length
+        ? cut.map((s) => `「${s.label}」${s.clipped.map((c) => `內容 ${c.scroll}px > 可見 ${c.client}px`).join('、')}${s.overflow > 0.5 ? ` 溢出分頁列 ${s.overflow}px` : ''}`).join(' / ')
+        : `${sizers.length} 個選單都沒裁字(${sizers.map((s) => s.label).join(' / ')})`)
 } catch (error) {
   if (error instanceof StoryRenderInstrumentError) {
     // 沒量到 ≠ 沒問題:story 開不起來是儀器失效(exit 2),點名 story、列同源 404,不是產品裁決,也絕不算通過(selftest 亦同)
@@ -143,11 +196,11 @@ try {
 const failed = findings.filter((f) => !f.pass)
 
 if (SELFTEST) {
-  // 合成違規只該打到 P1;其餘條目仍應維持原判,否則注入的形狀不對。
-  const caught = failed.some((f) => f.id === 'P1')
+  // 兩個合成違規:P1 = 強制換行的資訊文字、P6 = 選單寬蓋回修前的 7rem;兩格都要紅,否則注入的形狀不對或量具是假綠。
+  const caught = failed.some((f) => f.id === 'P1') && failed.some((f) => f.id === 'P6')
   console.log(caught
-    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到,量具會紅'
-    : `\n✗ selftest:P1 沒抓到強制換行 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
+    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到,量具會紅'
+    : `\n✗ selftest:P1 / P6 沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
   if (!caught) report404()
   process.exit(caught ? 0 : 1)
 }
