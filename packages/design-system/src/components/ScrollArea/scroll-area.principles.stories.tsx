@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ScrollArea, ScrollBar } from './scroll-area'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'

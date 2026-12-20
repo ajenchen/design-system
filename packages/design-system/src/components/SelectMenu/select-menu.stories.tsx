@@ -1,4 +1,4 @@
-// @story-history: isInputLike trait — SelectMenu(internal,Select/Combobox 觸發)的 error state 由 Select.stories.tsx + Combobox.stories.tsx WithError 覆蓋(SelectMenu 是 internal popover surface,不直接 own input state)。AllSizes 同理 retired(anatomy auto-compile SizeMatrix owns)per F migration 2026-05-15。
+// @story-trait-rationale: isInputLike -> SingleSelect — 單選範例用 Select 開啟清單。欄位錯誤由觸發器顯示，見 Select 和 Combobox 的 WithError。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import React, { useState } from 'react'
 import { Select } from '@/design-system/components/Select/select'

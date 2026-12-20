@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // @overlay-open-skip: 本檔為 usage-guidance(設計原則)story——每個 Rule 卡片以「關閉的 trigger 按鈕」並排比較 Sheet / Dialog / Popover 何時用;全部 defaultOpen 會讓多個 portal 疊在一起、視覺全毀。overlay 開啟狀態的視覺覆蓋由 sheet.stories.tsx 的 test-only「開啟狀態」(defaultOpen)負責(2026-12-11 BL-026 更正:原寫「+ sheet.anatomy.stories.tsx(Inspector defaultOpen)」,該頁早已改成按了才開)。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Trash2 } from 'lucide-react'
@@ -48,7 +47,7 @@ const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap' })
 
 // ── WhenToUse — 何時使用 Sheet ──────────────────────
 
-// ── UsageGuidance — 整合何時用 / 何時不用 / vs 近親(Polaris/Material/Ant 共識)
+// ── UsageGuidance — 整合何時用 / 何時不用 / vs 近親
 // 合併自舊 WhenToUse / VsDialogRule(2026-04-26 v3 canonical)
 
 export const UsageGuidance: Story = {
