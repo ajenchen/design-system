@@ -126,9 +126,11 @@ export const PureBehaviorPrimitiveRule: Story = {
   name: '純行為元件——視覺由使用方決定',
   render: () => (
     <TutorialPage>
-      <TutorialRule title="先找出誰負責顯示內容" note="HoverCard 處理開關、定位與動畫。內容的外觀取決於用途。" />
+      <TutorialRule title="人員預覽沿用名片的寬度與內距" note={<>把 ProfileCard 傳給 Avatar 的 <code>hoverCard</code>，不用另設外框。滑過頭像查看效果。</>}>
+        <Avatar src={SAMPLE_PEOPLE.ada.avatarSrc} alt={SAMPLE_PEOPLE.ada.name} size={40} hoverCard={samplePersonCard(SAMPLE_PEOPLE.ada)} />
+      </TutorialRule>
       <TutorialList>
-        <li>人員頭像直接把 ProfileCard 傳給 <code>Avatar</code> 的 <code>hoverCard</code>，沿用名片的寬度與內距。</li>
+        <li>HoverCard 處理開關、定位與動畫。內容的外觀取決於用途。</li>
         <li>要展開疊放頭像末端的 <StoryLink kind="Design System/Internal/HoverCard/展示" name="溢出清單">+N 人員清單</StoryLink>，用 OverflowIndicator 的深色底。</li>
       </TutorialList>
       <StoryLink kind="Design System/Internal/HoverCard/設計規格" name="使用方的兩種常見視覺">比較名片與清單的樣式</StoryLink>

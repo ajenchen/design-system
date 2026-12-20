@@ -36,6 +36,7 @@ export const Default = {
     <div className="p-16 flex flex-col gap-[var(--layout-space-loose)]">
       <ProfileCardHover person={SAMPLE_PEOPLE.ada} />
       <ProfileCardHover person={SAMPLE_PEOPLE.alice} />
+      <ProfileCardHover person={SAMPLE_PEOPLE.bob} />
     </div>
   ),
 }

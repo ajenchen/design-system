@@ -37,9 +37,9 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <TutorialList>
-          <li>在留言或審查清單裡確認協作者的部門和聯絡狀態，再決定要留言或通話。</li>
-        </TutorialList>
+        <TutorialRule title="回覆留言前先確認協作者的狀態" note="滑過 Alice 的頭像，看看現在適合通話還是留言。">
+          <InlineHoverExample />
+        </TutorialRule>
       </UsageSection>
 
       <UsageSection kind="whenNot">
@@ -105,9 +105,11 @@ export const SectionRule: Story = {
   name: '區段的出現規則',
   render: () => (
     <TutorialPage>
+      <TutorialRule title="狀態尚未載入時，先隱藏狀態區" note="滑過 Ada 的頭像。狀態未知時不顯示離線，仍可查看她的部門和員工編號。">
+        <PersonDisplay value={{ ...samplePersonData(SAMPLE_PEOPLE.ada), status: undefined, statusMessage: undefined }} />
+      </TutorialRule>
       <TutorialList>
-        <li>辨識人員的資料要留在原位。頭像、姓名、ID 和員工編號一律顯示，缺值的欄位以「-」表示。</li>
-        <li>狀態尚未載入時，先隱藏狀態區，避免被誤認為離線。</li>
+        <li>頭像、姓名、ID 和員工編號一律顯示，缺值的欄位以「-」表示。</li>
         <li>保留「傳訊息」、「語音通話」及「查看更多」。只有一項暫時不可用時，<StoryLink kind="Design System/Components/ProfileCard/展示" name="暫時不能通話(說明原因)">只停用該項並說明原因</StoryLink>。</li>
       </TutorialList>
     </TutorialPage>
