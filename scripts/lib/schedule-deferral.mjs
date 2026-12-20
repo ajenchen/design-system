@@ -20,10 +20,39 @@
 //   schedule-deferral-gate.mjs selftest 改真實正本的預定版本用 withScheduledVersion(只改 scheduledVersion 讀到的那一處)。
 //   待辦標題的「目標 <版號>」不讀(2026-12-16 起;改前 user-review-page.mjs 另讀標題,同一個值兩種讀法)。
 // 近親:G-32 / BL-537 管「版本計畫與實際版號對不對得上」(登記);本檔管「該不該排到後面」(理由)。
-// 設計依據:AI 推導(kind c),不是業界一手來源的轉述:把「範圍往後移要有權者核可、有理由」套到本 repo 的待辦正本,
-//   三種理由對應 AGENTS.md#canonical-decision-authority(user 拍板 / human-only)與依賴順序。2026-12-15 實讀的 Wikipedia Change control、
-//   Scope creep、Scrum.org Product Backlog 都不是一手規範來源,且 Scrum.org 那句談的是估大小的取捨、不是排順序,不作依據;PMI 403、Atlassian 404 沒讀到。
-//   待辦:BL-556 追蹤「找一手來源(PMBOK / Scrum Guide 原文)再比對」。
+// 設計依據(BL-556,2026-12-20):三種合格理由逐句比對下面三份一手原文,沒有一句跟原文說法相反 → 閘不改,依據改成引文。
+//   引文都是 WebFetch 實讀的原文,逐字照抄,範圍修飾語一起抄;原文怎麼對到本 repo 的人與待辦,每處都標「AI 推導」。
+//   [S] Scrum Guide 2020 https://scrumguides.org/scrum-guide.html(Product Owner 那段):
+//       「The Product Owner is also accountable for effective Product Backlog management, which includes:」其中一項「Ordering Product Backlog items; and,」;
+//       「The Product Owner may do the above work or may delegate the responsibility to others.」「Regardless, the Product Owner remains accountable.」;
+//       「For Product Owners to succeed, the entire organization must respect their decisions.」;
+//       「Those wanting to change the Product Backlog can do so by trying to convince the Product Owner.」
+//   [G] 英國政府 GovS 002 Project delivery,適用範圍「The standard sets expectations for the direction and management of portfolios, programmes,
+//       and projects in government.」(https://www.gov.uk/government/publications/project-delivery-functional-standard);全文
+//       https://projectdelivery.gov.uk/library-products/government-functional-standard-govs-002-project-delivery/ :
+//       7.7「Change control ensures only beneficial or necessary changes to a baseline are implemented.」;7.7「Criteria should be defined to:」其中一項
+//       「direct which individuals or groups have the authority to authorise changes (see 4.3)」;7.7「Change requests should be accepted, rejected or further direction given」;
+//       7.2.4「Dependencies between activities and other work components (such as programmes and projects) should be defined.」;
+//       7.2.5「Changes to a baselined plan shall be undertaken in a controlled way (see 7.7) and be traceable (see 7.8).」;
+//       6.4.4「The senior responsible owner shall refer decisions above their delegated authority to the sponsoring body (see 4.4.7)」(這句後半段沒讀到)。
+//   [N] NASA Systems Engineering Handbook 6.5 Configuration Management https://www.nasa.gov/reference/6-5-configuration-management/ :
+//       6.5.1.1「Engineering change proposals: These are the requests for changes to the established baselines」;
+//       6.5.1.2.3 講 CCB 的那句「which is chaired by someone with program/project change authority」;6.5.1.3 產出「change requests and their disposition and accompanying rationale」。
+//   三種理由逐條比:
+//     (a) user 原話:[S] 排序「Ordering Product Backlog items」歸 Product Owner,其他人要改 backlog 只能「trying to convince the Product Owner」;
+//         [G] 7.7 改基準要由「the authority to authorise changes」的人核可;[N] CCB 由有「change authority」的人主持。三份都說改順序 / 改基準由有權的人決定 → 一致。
+//         「user 對到 Product Owner / 有權核可的人」這一句是 AI 推導(依 AGENTS.md#canonical-decision-authority),原文沒有寫。
+//         [S] 允許 Product Owner「delegate the responsibility to others」;本 repo 的 user 原話 G5「不要一直把該做的東西往後面的版本排」,
+//         把它讀成「往後排不在交給 AI 的範圍內」也是 AI 推導。
+//     (b) 依賴:[G] 7.2.4 依賴要「should be defined」,7.2.5 改已定案的計畫要「be traceable」;本閘要理由指名一項還沒完成的 BL-### → 一致(對應是 AI 推導)。
+//         三份原文都沒說因依賴改期要另外經誰核可,也沒說不准 → 不相反。
+//     (c) human-only:[G] 6.4.4 超出「their delegated authority」的決定要往上交;human-only scope 就是 AI 授權以外的那一類,本項只能等人 → 一致(對應是 AI 推導)。
+//     另外,每次往後移都要新寫一條理由:[N] 每個 change request 都留「disposition and accompanying rationale」→ 一致(對應是 AI 推導)。
+//   這次只比上面三種;「外部依賴」「發布後」兩種(BL-720 (1) 加的)不在這次比對裡。
+//   沒讀到:PMBOK —— https://www.pmi.org/pmbok-guide-standards/lexicon 與 https://www.pmi.org/pmbok-guide-standards/foundational/pmbok 都回 403;
+//     PRINCE2 官方 —— https://publications.axelos.com/PRINCE2Agile2016/content.aspx?page=pra_89&showNav=true&expandNav=true 與同站 page=pra_91
+//     都解析不到網域(ENOTFOUND);搜尋結果裡的第三方抄本與 PDF 不是一手來源,沒讀。2026-12-15 讀過的 Wikipedia / Scrum.org 頁不是一手來源,不當依據。
+//   待辦:BL-556 繼續追 PMBOK / PRINCE2 官方原文(上面兩項沒讀到)。
 
 // human-only scope id 不在這裡另列:唯一正本 = AGENTS.md#canonical-decision-authority 落成的 approval-evidence.mjs humanOnlyAuthorityScopes()
 // (2026-12-16 合回點:原本這裡自編 5 個 id,其中 4 個不在正本裡,check-agents-bootstrap A8b 抓出,改成直接讀正本)。
