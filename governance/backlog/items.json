@@ -4940,7 +4940,7 @@
       "id": "BL-134",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "2f991b841",
       "title": "SelectMenu / Command(cmdk)滑鼠移到停用項上時,反白還停在上一個滑過的項目;DropdownMenu(Radix)同一動作會清掉反白 —— 兩種選單行為不一致(交接說要記,沒進正本)",
       "rootCause": "cmdk-hover-highlight-stays-on-disabled",
@@ -4949,9 +4949,12 @@
       "evidence": [
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Command/command.tsx:664 停用項 `data-[disabled=true]:pointer-events-none`;:667-669 反白只在 cmdk Item 的 onPointerMove → select() 時搬",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Command/command-disabled-reason.tsx:45「cmdk 對停用項把 onPointerMove 設成 undefined」;Command 全檔沒有離開清單 / 停用項時清反白的處理(grep pointerleave 0 筆)",
-        "2026-12-01 遺漏掃描(reconcile-158/missing.json):讀碼推論;要在建好的 storybook 滑過 SelectMenu「選項狀態」範例的停用項實測一次再定修不修"
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):讀碼推論;要在建好的 storybook 滑過 SelectMenu「選項狀態」範例的停用項實測一次再定修不修",
+        "0.1.0-beta.168 menus 包 ad5bca554 + ac876a979:修前在整合分支的 storybook 建置(選單檔與起點相同)實測屬實:SelectMenu「選項狀態」滑過「測試環境」再移到停用的「正式環境」→ 反白留在「測試環境」、Enter 選到它;DropdownMenu 兩種停用項都清掉反白。同一個修前行為由 virtual-cursor-modality-invariant --selftest 的對照組在真建置上重現(擋下停用項上的 pointermove = 修前,必紅)。修法:Command 根節點 onPointerMoveCapture 判「真的滑鼠移動 + 有反白 + 指標在停用項上」→ 清掉 cmdk 的 value(受控時呼叫 onValueChange(\"\")),清掉的狀態在下一次鍵盤輸入前不被「保持一列反白」補回;↑ 在沒有反白時從最後一項開始(packages/design-system/src/components/Command/command-pointer-release.ts)。規格 command.spec.md「邊界案例」「滑鼠移到停用項上:清掉反白」+「保持一列反白」的例外、select-menu.spec.md「Disabled option」。",
+        "量測:scripts/gates/browser/virtual-cursor-modality-invariant.mjs 段 (I)(Command 兩種停用項、SelectMenu 選項狀態、DropdownMenu 兩則對照組):清掉反白、activedescendant 移除、Enter 不選、指標移回可選列跟到它、↓ / ↑ 從頭 / 尾,Command 另量 Home / End;--selftest 對照組擋下停用項上的 pointermove 必紅。結果見交件報告與收據。"
       ],
-      "orderReason": "排 0.1.0-beta.168(①:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G9/quality-design:SelectMenu / Command(cmdk)滑到停用項反白不清、DropdownMenu 會清:兩種選單行為不一致(command.tsx:664-669 讀碼推論)。尚未實測,實測屬實則違反『一致的 DS 設計語言』;缺:瀏覽器實測一次。)。先前:"
+      "orderReason": "排 0.1.0-beta.168(①:user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);協調者對只記錄 95 項逐項對 18 句目標重判(notes/b168/recordonly-rejudge-168.json),擋目標 G9/quality-design:SelectMenu / Command(cmdk)滑到停用項反白不清、DropdownMenu 會清:兩種選單行為不一致(command.tsx:664-669 讀碼推論)。尚未實測,實測屬實則違反『一致的 DS 設計語言』;缺:瀏覽器實測一次。)。先前:",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-135",
@@ -13082,16 +13085,19 @@
       "id": "BL-370",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "menu-item-missing-label-end-and-second-line-end",
       "valueGate": "③",
       "title": "MenuItem 還沒有「名字後面」「第二行行尾」兩個位置,也還沒有「滑過時用列尾取代行尾」",
       "suggestion": "三個位置在以零件組的列已經齊全(ItemContent labelEndContent / labelLineEndContent / descriptionLineEndContent + ItemSuffix);MenuItem(DropdownMenu / Command / SelectMenu 的選項都經它)只有第一行行尾(tag)與列尾(endContent / 開關)。有產品要在選單項或可點的列放名字後面的標籤、第二行行尾的未讀數時再做:MenuItem 把同名參數轉給 ItemContent(名稱照 props-naming.md「列後面的位置」),選單列的讀屏朗讀順序與鍵盤焦點一併驗;「滑過 / 聚焦時行尾藏起、列尾出現」做成一組開關(沿用 ItemSuffix hoverReveal 的兩態),量測閘補對照。DropdownMenu 的 badge 現在組進 endContent,大頭像 + 說明的列還不能單獨放第一行行尾,一併處理。做之前可點的聊天列表只能用靜態列示範(範例「列後面的三個位置」)。規格兩處已寫「尚未提供」。",
       "evidence": [
-        "wip/rowrules 0a89df51:item-anatomy.spec.md「列後面的東西:三個位置」的「怎麼寫」表 MenuItem 欄兩格寫「尚未提供」,同段最後一條列出「MenuItem 的名字後面與第二行行尾;「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換;DropdownMenu 的 badge 單獨放第一行行尾」;menu-item.spec.md「後綴的位置與對齊」同。DS 內目前沒有需要這兩個位置的選單範例。"
+        "wip/rowrules 0a89df51:item-anatomy.spec.md「列後面的東西:三個位置」的「怎麼寫」表 MenuItem 欄兩格寫「尚未提供」,同段最後一條列出「MenuItem 的名字後面與第二行行尾;「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換;DropdownMenu 的 badge 單獨放第一行行尾」;menu-item.spec.md「後綴的位置與對齊」同。DS 內目前沒有需要這兩個位置的選單範例。",
+        "0.1.0-beta.168 menus 包 3bd2da1d6 + c8ebb1b52 + 21e1063ed:MenuItem 新增 labelEndContent(名字後面)與 descriptionLineEndContent(第二行行尾),DropdownMenuItem / CommandItem 同名轉給它(名稱照 props-naming.md「列後面的位置」);有第二行行尾的列,tag 也由 ItemContent 排、兩個行尾右緣對成一直線,沒有第二行行尾的列 DOM 與畫面照舊;DropdownMenu 的 badge 改放第一行行尾、tag 右邊(大頭像 + 說明的列不再跟著列尾落到兩行字中間),tag / badge 傳 false 與沒傳相同(21e1063ed,伺服器端算 HTML 讀回與起點逐字相同)。範例 Command「跳到對話」。讀屏順序與焦點:row-suffix-first-line-invariant 讀屏順序段 + 對照組 (r)(s)。",
+        "0.1.0-beta.168 menus 包 04ff17906 + 1ce4221eb(成組切換):大前綴 + 說明的列,列尾只放一顆滑過才出現的 <ItemSuffix hoverReveal> 時,它出現(滑過 / 鍵盤焦點 / 選單的方向鍵反白 / 列尾裡的選單開著)那一刻同一列的行尾(兩行都是)藏起、不佔位,收起時回來;小前綴或沒有說明的列並存、不藏。實作:ItemSuffix 量自己真的寬、出現時標 data-row-end-shown(item-anatomy.tsx observeRowEndShown,共用一個 ResizeObserver),行尾的 line-end-swap(styles/base.css)只看這個記號與列尾高不高,不另抄出現條件;MenuItem 不另傳參數。B-1(第 54 行與第 62 行第 2 題括號是否衝突)協調者 2026-12-20 判甲(AI 推導,三處 DS 原文收斂:row-suffix.spec.md 第 3 題例欄點名「時間、狀態、未讀數」、「一條限制」倒數第二列專講操作出現時行尾藏起、本項 suggestion「滑過 / 聚焦時行尾藏起、列尾出現」),第 62 行括號補範圍並標 AI 推導;B-2~B-7(怎麼藏、藏哪幾個、讀屏、選單裡的聚焦、選單開著、適用哪些列、MenuItem 小前綴 + tag)逐題附 DS 原文與一手出處寫進同檔「怎麼寫」成組切換。範例:item-anatomy「成組切換」兩組列(對話列 / 頻道列,列尾帶選單)、Command「對話列的封存鈕」(鍵盤反白也出現)、test-only「小圖示頻道列的靜音鈕」。量測:hover-reveal-no-reserve-invariant 的 swap 表面量 C 收起 / H 滑過 / K 鍵盤 / V 方向鍵反白 / O 選單開著,對照組 --control-swap(拿掉記號)、--control-swap-opacity(行尾只切透明度)、--control-vcursor(拔掉鍵盤反白條件)、--control-menu-dead(列尾鈕按不下、選單打不開)在真建置上必紅;O 態進場先等頁面沒有提示泡泡 / 選單、等按下那一點就是鈕(等元素,不固定睡),--control 在鎖下連跑 5 次;結果見交件報告與收據。"
       ],
       "verifiedAt": "2f991b841",
-      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-371",
@@ -31347,6 +31353,43 @@
       "goalLink": {
         "none": "本機收據的環境假紅,不屬目標缺口表任一組成"
       },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-766",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "slot-presence-check-not-false-aware",
+      "title": "選單以外的元件判「這個位置有沒有東西」用 `!= null`,沒排掉 false:Button / Chip / Tabs 的 badge、DataTable 格子的 description、FileUpload 的產品動作,傳 `badge={n > 0 && <Badge/>}` 這種寫法時會多包一個空的容器",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:DS 與 apps 裡沒有任何呼叫傳 false(grep `badge={…&&` 0 筆),使用者現在看不到、CI 不紅、user 沒要求;下一版跟選單項同一個判準一起收)",
+      "goalLink": {
+        "none": "元件程式的同族缺陷(ReactNode 位置的有無判準),不屬目標缺口表任一組成"
+      },
+      "suggestion": "把 menu-item.tsx 的 `hasSlotContent`(null / undefined / false 都算沒有)搬到共用的 lib,Button `hasSuffix`、Chip `hasSuffix`、Tabs `hasSuffix`、DataTableCellContent `composed`、FileUpload `actions` 五處與 MenuItem / DropdownMenu 都用它;每處補一格對照(傳 false 的 DOM = 沒傳)",
+      "evidence": [
+        "2026-12-20 menus 包規格核對必修 2 的同族掃描(grep -rnuu `!= null ||` 與 `!= null ? <>`,packages/design-system/src 與 apps,11 處全看):badge 型別都是 React.ReactNode —— button.tsx:682 / chip.tsx:141 / tabs.tsx:754 `const hasSuffix = badge != null || EndIcon !== undefined`,true 時包 `<span className=\"inline-flex items-center gap-1\">`(button.tsx:748-749);data-table.tsx:861 `const composed = avatar != null || description != null`;file-upload.tsx:345 `actions={product != null || remove ? <>{product}{remove}</> : undefined}`(product 來自 `fileActions?: (file) => React.ReactNode`,file-upload.tsx:126)。其餘 6 處判的是 id / 字串 / 開發期警告,不是畫面位置。空容器在 Button sm / md(gap-1)會不會多出一格間距:沒量到"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-767",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "ask-user-without-ds-stance-grep",
+      "title": "包的合回草稿標 askUser 時,merge-point --check-draft 不要求附「已查 DS 既有立場、為什麼收斂不了」:menus 包第三棒把 DS 原文三處就收斂得了的 B-1 標成要問 user,停下一整棒",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:user 看不到、CI 不紅、user 沒要求;同一條規則已住 feedback_propose_discipline.md Sub-rule 8,這次是重犯 —— meta-patterns「同一條規則重犯 → 補強制面」,擴既有的 --check-draft,不另開閘。goalLink 對 quality-derive:錯在「誰定的」判錯 —— DS 原文已定的標成要 user 定,與那個組成的現有手段(basis 三分類、--check-draft)同一套機制;它多花的一棒屬 speed-rounds 的後果,那個組成沒有手段(缺口 G-22 管的是次數沒有讀數),本項不是量次數的手段,不掛 G-22)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-derive"
+      },
+      "suggestion": "merge-point.mjs --check-draft:草稿 backlog 或 newItems 有 askUser: true 時,evidenceAdd / evidence 至少一句帶「DS 既有立場」的 檔:行 與「為什麼收斂不了」(真取捨的兩邊各自畫面變化);沒有就紅並指名那一項。對照組:menus 包第三棒那份草稿(BL-370 askUser,證據沒引第 3 題例欄與 BL-370 suggestion)必紅",
+      "evidence": [
+        "2026-12-20 menus 包:第三棒草稿 BL-370 askUser(題目:時間 / 未讀數平常放行尾還是列尾);協調者第四棒「B-1 不問 user,判甲。這是 AI 推導,三處 DS 既有原文收斂出同一個答案(Sub-rule 8:先 grep DS 既有立場,立場內就不問)」,三處 = row-suffix.spec.md 第 3 題例欄、「一條限制」倒數第二列、BL-370 suggestion / title;多花一棒(交件報告「預算」)"
+      ],
       "verifiedAt": "2f991b841"
     }
   ],

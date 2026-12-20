@@ -39027,6 +39027,65 @@
           "at": "2026-12-19T20:00:11.860Z"
         },
         {
+          "pkg": "menus",
+          "goals": {
+            "G1": "部分",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {
+            "G1": "BL-NEW-2"
+          },
+          "basis": {
+            "a": 0,
+            "b": 10,
+            "c": 2
+          },
+          "consumerImpact": {
+            "files": 20,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "menus-state-compare.json",
+                "diffs": 364,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": 1400000,
+            "metric": "total",
+            "wallMinutes": 210,
+            "governanceSharePercent": 15,
+            "source": "照開工時的兩張派工單抄:實作者 Agent 2026-12-19T15:02:11Z「代理 1、花費約 100 萬 token、牆鐘約 2 小時、治理佔比約 15%」+ 規格核對者 Agent 2026-12-19T20:16:15Z「代理 1、約 40 萬 token、牆鐘約 1.5 小時、治理佔比約 20%」(治理佔比取實作者的 15)。之後第二到六棒另給的預算(40 萬 + 20 萬、30 萬、25 萬、6 萬,核對 12 萬、5 萬)是重工,不加進派工預算,實際花費由讀回照包名算"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": 0
+          },
+          "at": "2026-12-20T00:36:01.680Z"
+        },
+        {
           "pkg": "page",
           "goals": {
             "G1": "滿足",
@@ -39453,6 +39512,23 @@
           ]
         },
         {
+          "goal": "G1",
+          "packages": [
+            {
+              "pkg": "menus",
+              "item": "BL-NEW-2"
+            },
+            {
+              "pkg": "prod",
+              "item": "BL-626"
+            },
+            {
+              "pkg": "wc",
+              "item": "BL-NEW-1"
+            }
+          ]
+        },
+        {
           "goal": "G9",
           "packages": [
             {
@@ -39466,19 +39542,6 @@
             {
               "pkg": "tblb-r3",
               "item": "BL-731"
-            }
-          ]
-        },
-        {
-          "goal": "G1",
-          "packages": [
-            {
-              "pkg": "prod",
-              "item": "BL-626"
-            },
-            {
-              "pkg": "wc",
-              "item": "BL-NEW-1"
             }
           ]
         },
