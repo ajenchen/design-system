@@ -40110,6 +40110,60 @@
           "at": "2026-12-20T01:14:09.455Z"
         },
         {
+          "pkg": "coord-vis1",
+          "goals": {
+            "G1": "不適用",
+            "G2": "不適用",
+            "G3": "滿足",
+            "G4": "部分",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {
+            "G4": "BL-NEW-1"
+          },
+          "basis": {
+            "a": 0,
+            "b": 4,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 500000,
+            "metric": "total",
+            "wallMinutes": 90,
+            "governanceSharePercent": 100,
+            "source": "協調者派 mp-vis1 合回點執行者(1 代理、90 分鐘,協調者派工單);token 上限派工單沒寫,照 mp-bl751 同型估 50 萬"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:協調者草稿:登記 2026-12-20 08:16–08:29 的 user 原話(新項 BL-NEW-1、BL-556 補證據、4 則非任務);沒有規格核對報)"
+          },
+          "at": "2026-12-20T09:05:57.519Z"
+        },
+        {
           "pkg": "coord-w",
           "goals": {
             "G1": "不適用",
@@ -40473,6 +40527,64 @@
           "at": "2026-12-19T19:00:54.302Z"
         },
         {
+          "pkg": "hdr",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "滿足",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 5,
+            "c": 1
+          },
+          "consumerImpact": {
+            "files": 14,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "hdr-state-compare.json",
+                "diffs": 453,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 1500000,
+            "metric": "total",
+            "wallMinutes": 180,
+            "governanceSharePercent": 40,
+            "source": "派工單:1 位代理、180 分鐘、1.5M token;治理佔比派工單沒寫,照本包性質(規格與閘的同步佔一半上下)估 40"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "reports/hdr-review.md:沒寫「做多 N 處」"
+          },
+          "at": "2026-12-20T09:05:57.519Z"
+        },
+        {
           "pkg": "hook",
           "goals": {
             "G1": "滿足",
@@ -40522,6 +40634,61 @@
             "reason": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/hook/hook-review.md:沒寫「做多 N 處」;/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/b168/hook/hook-recheck.md:沒寫「做多 N 處」"
           },
           "at": "2026-12-19T20:22:12.674Z"
+        },
+        {
+          "pkg": "lg2",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "滿足",
+            "G5": "部分",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "部分",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {
+            "G5": "BL-656",
+            "G12": "BL-NEW-1"
+          },
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 2
+          },
+          "consumerImpact": {
+            "files": 1,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 500000,
+            "metric": "fresh",
+            "wallMinutes": 90,
+            "governanceSharePercent": 40,
+            "source": "協調者派工單:「1 代理、90 分鐘、50 萬 token」(代理數 = 實作者 1;派工單沒寫治理佔比,40% 是實作者的估計:草稿、同族盤點、檢查、交件)"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "reports/lg2-review.md:沒寫「做多 N 處」"
+          },
+          "at": "2026-12-20T09:05:57.519Z"
         },
         {
           "pkg": "local-checks",
@@ -41192,6 +41359,19 @@
           ]
         },
         {
+          "goal": "G4",
+          "packages": [
+            {
+              "pkg": "coord-vis1",
+              "item": "BL-NEW-1"
+            },
+            {
+              "pkg": "prod",
+              "item": "BL-711"
+            }
+          ]
+        },
+        {
           "goal": "G11",
           "packages": [
             {
@@ -41212,6 +41392,10 @@
               "item": "BL-216"
             },
             {
+              "pkg": "lg2",
+              "item": "BL-NEW-1"
+            },
+            {
               "pkg": "mem",
               "item": "BL-NEW-1"
             },
@@ -41228,6 +41412,10 @@
         {
           "goal": "G5",
           "packages": [
+            {
+              "pkg": "lg2",
+              "item": "BL-656"
+            },
             {
               "pkg": "prod",
               "item": "BL-626"
