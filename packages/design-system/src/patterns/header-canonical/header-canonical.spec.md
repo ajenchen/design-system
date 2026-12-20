@@ -95,6 +95,7 @@ benchmark:
 
 - **Token**:`<Button iconOnly size="sm" dismiss />`(28px @ md / 32px @ lg)
 - **永遠 size="sm"**(不論家族 / density):chrome / overlay header 內 button 一律 sm。**廣化(2026-06-12 user 拍板)**:header 內**所有 field-height 控件**(Button / Input / Select / SegmentedControl / Combobox 等)一律 `sm`,禁混雜不同 field height(Tabs 跟齊 chrome 高度,唯一例外 = 「Tabs 取代整個 header」的 standalone `size="lg"`,見上方表)
+- **sm 由標頭給、不靠每處寫(2026-12-20,BL-689)**:兩個家族的根(`ChromeHeader`、`SurfaceHeader`;SidebarHeader / AgentPanelHeader / AppShell 頁首 / DialogHeader / DialogPaneHeader / SheetHeader / PopoverHeader 都經它們畫)本身就是一個區域:裡面**沒寫 `size`** 的欄位控件與按鈕自動是 sm,**明寫的 `size` 照樣優先**;從標頭打開的浮層不繼承。機制與區域清單只住 `../overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」,本段不重述。Tabs 不讀這一層(自己的 `size`,照上一條的例外)。使用端在標頭裡不必寫 `size="sm"`;明寫 md / lg 由出貨的 hook 擋(`check_consumer_app_invariants.sh` C24)
 - **右側操作區**(兩個家族同一套規則):〔操作 …〕〔分隔線〕〔×〕,× 永遠最右;排序與 variant 照 `../action-bar/action-bar.spec.md` 二、三節,兩者都有時必加分隔線(同 spec 五 第 3 條 + 「分隔線幾何」)。寫法分兩個家族:
   - **A 家族(SurfaceHeader)**:走 SurfaceHeader 的右側按鈕位(`actions`;Dialog / Sheet / Popover 已內建 ×),分隔線由 DS 放,consumer 禁止在 children 自刻 —— 規則住 `../overlay-surface/overlay-surface.spec.md`「SurfaceHeader」右側按鈕位。
   - **B 家族(ChromeHeader)**:右側放 `<ButtonGroup>`(操作 + `ButtonDivider` + 關閉),照本 pattern 的 canonical 範例 `header-canonical.stories.tsx` SingleRow(ButtonDivider 要住在自動高度的 ButtonGroup 裡,`action-bar.spec.md`「分隔線幾何」前提)。
@@ -109,15 +110,15 @@ benchmark:
 
 **程式表達**(local pattern token,對齊 `data-table.css` 既有 local-token 先例):
 - CSS:`--chrome-header-avatar-size: 1.5rem`(`header-canonical.css`)— 供 SidebarHeader 收合對齊公式消費
-- JS 端:設計系統內部讀程式對照常數 `CHROME_HEADER_AVATAR_PX = 24`(`chrome-header-avatar.ts`,`@internal`、不經 pattern index 對外匯出;Avatar API `size: number | 'fill'` 不接 CSS var)。CSS 值與這個常數由 `scripts/tools/token-twin-invariant.mjs` 機器鎖住相等(2026-11-15 起;之前的做法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。產品端(含 `apps/template`)仍寫字面值 `size={24}`:要給產品一個名字讀,是對外 API 命名,待定(BL-028)
+- JS 端:程式對照常數 `CHROME_HEADER_AVATAR_PX = 24`(`chrome-header-avatar.ts`;Avatar API `size: number | 'fill'` 不接 CSS var)。CSS 值與這個常數由 `scripts/tools/token-twin-invariant.mjs` 機器鎖住相等(2026-11-15 起;之前的做法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。2026-12-20 起對外匯出(`import { CHROME_HEADER_AVATAR_PX } from '@qijenchen/design-system'`,BL-028;名字照 `ds-canonical/references/naming-conventions.md`「三重 test」沿用原名:`_PX` = 一個像素數字,同對外的 `TAG_HEIGHT_PX`;`_SIZE` 在對外 API 已是依尺寸查的表(`AVATAR_SIZE`)或尺寸檔名,換成它會撞義),產品端(含 `apps/template`)讀這個名字、不寫字面值 24
 
 **Consumer rule**:
-- 在 chrome header 內放 avatar → **必用 raw `<Avatar size={24}>`**,**禁用 `<ItemAvatar>`**(會誤啟動 row anatomy lookup)
+- 在 chrome header 內放 avatar → **必用 raw `<Avatar size={CHROME_HEADER_AVATAR_PX}>`**(= 24),**禁用 `<ItemAvatar>`**(會誤啟動 row anatomy lookup)
 - SidebarHeader 收合對齊公式必消費 `var(--chrome-header-avatar-size)`,**禁** hardcode 24
 - WorkspaceBrand demo 即此 pattern 的 reference implementation(`components/AppShell/_demo-helpers.tsx:WorkspaceBrand`)
-- **帳號入口(account entry)同規則**:primary-header globalHeader 右側的個人設定 avatar 也用 raw `<Avatar size={24}>`(reference:`components/AccountMenu/account-menu.tsx`,2026-07-30 F9 升 public 元件;demo wrapper 在 `_demo-helpers.tsx`)。放置 / 開帳號選單 / 邊距對稱 canonical 見 `../../components/AppShell/app-shell.spec.md`「帳號入口(Account entry)放置 SSOT」段。
+- **帳號入口(account entry)同規則**:primary-header globalHeader 右側的個人設定 avatar 也用 raw `<Avatar size={CHROME_HEADER_AVATAR_PX}>`(reference:`components/AccountMenu/account-menu.tsx`,2026-07-30 F9 升 public 元件;demo wrapper 在 `_demo-helpers.tsx`)。放置 / 開帳號選單 / 邊距對稱 canonical 見 `../../components/AppShell/app-shell.spec.md`「帳號入口(Account entry)放置 SSOT」段。
 
-**Sync invariant**:`--chrome-header-avatar-size` CSS 值 + `CHROME_HEADER_AVATAR_PX`(WorkspaceBrand `_demo-helpers.tsx` + AccountMenu `components/AccountMenu/account-menu.tsx`(觸發鈕寬高與裡面的 Avatar)+ AgentPanel 標頭左側的 AgentLogo `components/AgentPanel/agent-panel.tsx`(品牌標誌,屬上面 Canonical 的 (a))三處讀它;AccountMenu 觸發鈕的 `size-6` 與 AgentLogo 的 `size={24}` 在 2026-12-09 前寫死、不在本清單,稽核 L-39;CSS 值與常數相等由 `scripts/tools/token-twin-invariant.mjs` 擋)+ 產品範本 `apps/template` 的字面值 `size={24}` + `AVATAR_SIZE.inline.md = 24`(`item-anatomy.tsx` 的 `export const AVATAR_SIZE`)必同 24px 值。改 spec canonical 時 grep `--chrome-header-avatar-size` + `chrome header avatar canonical` keyword 找全 sync 點。
+**Sync invariant**:`--chrome-header-avatar-size` CSS 值 + `CHROME_HEADER_AVATAR_PX`(WorkspaceBrand `_demo-helpers.tsx` + AccountMenu `components/AccountMenu/account-menu.tsx`(觸發鈕寬高與裡面的 Avatar)+ AgentPanel 標頭左側的 AgentLogo `components/AgentPanel/agent-panel.tsx`(品牌標誌,屬上面 Canonical 的 (a))三處讀它;AccountMenu 觸發鈕的 `size-6` 與 AgentLogo 的 `size={24}` 在 2026-12-09 前寫死、不在本清單,稽核 L-39;CSS 值與常數相等由 `scripts/tools/token-twin-invariant.mjs` 擋)+ 產品範本 `apps/template` 的品牌圖(2026-12-20 起也讀 `CHROME_HEADER_AVATAR_PX`,BL-028)+ `AVATAR_SIZE.inline.md = 24`(`item-anatomy.tsx` 的 `export const AVATAR_SIZE`)必同 24px 值。改 spec canonical 時 grep `--chrome-header-avatar-size` + `chrome header avatar canonical` keyword 找全 sync 點。
 
 ### 5. Title typography
 

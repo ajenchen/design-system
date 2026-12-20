@@ -1,14 +1,17 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade — SSOT（2026-06-08） 「控件**不可各自手刻解析邏輯**，一律消費 `field-context.ts` 的 resolver hook」 sha:f60cfad01acb
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade — SSOT（2026-06-08） 「控件**不可各自手刻解析邏輯**，一律消費 `field-context.ts` 的 resolver hook」 sha:25159822fd83
 // @implements-reviewed 2026-12-10: 表 size 列照 useResolvedFieldSize 更正成「控件傳的 fallback > Field 預設 md」(BL-381 M-23);本檔的 size 判定只查「有沒有呼叫 resolver / 有沒有直讀 fieldCtx.size」,不判優先序,不用改;mode 列的改動由 Check 3 判定表量(BL-364)
 // @implements-reviewed 2026-12-18: 表 size 列加「所在區域的預設尺寸」一層(PopoverBody / PopoverFooter 給 sm,排在控件的 fallback 之前);本檔 Check 3 加 REGION_SIZE_TABLE 量這一層的順序與邊界、BOUNDARY_SITES 量各浮層真的掛了邊界,判定跟著改了
-// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「區域排在 fallback 之前,所以 Button 這類傳 `'md'` 的在 Popover 內文 / 底部也是 sm」 sha:f60cfad01acb
-// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「Field 收了所在區域的預設尺寸)> 所在區域的預設尺寸(PopoverBody / PopoverFooter 給 sm;控件在那一區的 Field 裡時,Field 已先收了它,`../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」)> 控件傳的 fallback」 sha:f60cfad01acb
-// @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「`PopoverBody` / `PopoverFooter` 給 sm,收了也算明確指定、控件跟著」 sha:3ab9073df6ef
-// @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「所在區域的預設尺寸 → md」 sha:3ab9073df6ef
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「區域排在 fallback 之前,所以 Button 這類傳 `'md'` 的在區域裡也收區域給的那一檔」 sha:25159822fd83
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「Field 收了所在區域的預設尺寸)> 所在區域的預設尺寸(哪幾種區域、各給哪一檔只住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」;控件在那一區的 Field 裡時,Field 已先收了它)> 控件傳的 fallback」 sha:25159822fd83
+// @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「收了也算明確指定、控件跟著」 sha:68b335de9575
+// @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「所在區域的預設尺寸 → md」 sha:68b335de9575
 // @implements-reviewed 2026-12-18: 兩份 Field 規格的這次改動只有「所在區域」那一層由上面的引文守(REGION_SIZE_TABLE);同句其餘沒變的部分看過、判定不用改 ——「prop > Field 明確指定的 size(寫了 `size`、Field 解析出控件偏好尺寸,或」「> Field 預設 md > 表格 surface size(沒有 Field 時)> `'md'`(傳了 fallback 就不接表格尺寸:Switch / Checkbox / SegmentedControl / Slider 傳 `'md'`;」「在 FieldGroup 裡、自己沒寫 `size` 的 Field 再把控件偏好登記給範圍(最外層 FieldGroup),整組沒寫 `size` 的列共用範圍的偏好 —— 解析順序是 **Field 自己寫的 → 範圍的同組偏好 → 自己控件的偏好 →」「規則與理由住下方」「閱讀情境」「效果第 3 條;所在區域(2026-12-18:」「)住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`」「沒寫 size 時由區域給」「,不登記給範圍(它是容器給的預設,不是哪一列控件的偏好)。」
 // @implements-reviewed 2026-12-18: 規格核對必修 4 —— field.spec.md「Control 偏好尺寸」同段第一句改成與段末一致(多範圍同組偏好與所在區域兩層、改指向 field-controls.spec.md size 列);所在區域那一層由上面的引文與 REGION_SIZE_TABLE 守,範圍同組偏好與 control 偏好的順序照舊,本檔判定不用改 ——「Field 的 `size` 依序取 **顯式 prop → 範圍的同組偏好 → control 宣告的 `fieldPreferredSize` → 所在區域的預設尺寸 → `md`**(`field.tsx`;control 偏好由 `detectPreferredSize` 讀,範圍與所在區域見本段末;Field 裡外的控件自己怎麼解析 → `field-controls.spec.md`」「Field context cascade」「表 size 列)。」
-// @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「各浮層內容的根掛 `FieldSurfaceSizeBoundary`,用各自在本表的規格」 sha:cd77d4b033be
+// @implements-reviewed 2026-12-20: 三份規格的區域清單(field-controls.spec.md size 列、field.spec.md「Control 偏好尺寸」、overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)改成只住 overlay-chrome-sizing.spec.md 那張表,並加 HoverCard 內容與標頭兩種區域(BL-688 / BL-689),解析順序一字未改;本檔跟著改判定 —— REGION_SIZE_TABLE 加真的 ChromeHeader / SurfaceHeader 九格、BOUNDARY_SITES 拿掉 HoverCard(內容根改成區域)、新增 REGION_SITES 數每一種區域真的掛了,配對測試多兩個突變
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「HoverCard 內容的根本身就是區域(最近一層勝),外面的區域到不了卡片裡」 sha:e74225361ad2
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「從標頭打開的浮層不繼承」 sha:e1ec3c6ef750
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「各浮層內容的根掛 `FieldSurfaceSizeBoundary`,用各自在本表的規格」 sha:e74225361ad2
 // check-field-cascade-resolve.mjs — 機械防複發:Field 控件必經 resolver hook 解析 cascade(size / mode / disabled)
 //
 // 2026-06-08(取代舊 check-field-size-resolve.mjs,擴 size → size+mode+disabled cascade SSOT):
@@ -42,12 +45,16 @@
 //         size 列的「所在區域的預設尺寸」一層(REGION_SIZE_TABLE 12 格,2026-12-18:真的 PopoverBody / PopoverFooter 與
 //         kind="region" 的 FieldSurfaceSizeProvider 裡掛 useResolvedFieldSize 的探針 —— 沒寫 = sm、排在控件 fallback 之前、prop / Field 明寫優先、
 //         表格格子最近一層勝、FieldSurfaceSizeBoundary 擋得住 region 但放行 cell);各浮層內容根真的掛了邊界(BOUNDARY_SITES:
-//         Popover 2 / Dialog 1 / Sheet 1 / DropdownMenu 2 / HoverCard 1 / FileViewer 1,註解剝掉後數 <FieldSurfaceSizeBoundary>)
+//         Popover 2 / Dialog 1 / Sheet 1 / DropdownMenu 2 / FileViewer 1,註解剝掉後數 <FieldSurfaceSizeBoundary>);
+//         2026-12-20 標頭區域(REGION_SIZE_TABLE 的 header: 9 格,真的 ChromeHeader 三種排法與 SurfaceHeader 標題欄 / 動作位 / 分頁列裡的探針:
+//         沒寫 = sm、明寫 md 優先、從標頭打開的浮層不繼承)與給區域的地方都在(REGION_SITES:Popover 2 / HoverCard 1 / ChromeHeader 3 / SurfaceHeader 3;
+//         HoverCard 內容根 2026-12-20 起是區域,用 Portal 靜態渲染量不到,像素由 overlay-density-follows-trigger-invariant.mjs 的自組人員卡兩種量)
 //   紅: Check 1 / 1b / 2 任一有命中 → 印出「檔案: 該行 / 缺哪個 hook」並 exit 1;Check 3 任一格不符 → 指名那一格(期望 / 實際)並 exit 1;
 //       打包不起來、探針沒輸出、某格沒量到 = 儀器失效,印 INSTRUMENT-FAIL 並 exit 2(不讀成通過)。
 //       配對測試兩個突變:Badge 末尾注入一行 `fieldCtx.size` 直讀 → 必須非 0;field-context.ts 第 3 步改回收 Field 的 'edit'(BL-364 前)→
 //       必須 exit 1 且指名 fieldDefaultReadOnly 那幾格;Badge 注入 'view' 分支 → Check 1b 指名 Badge;Slider 改回只看 prop → 指名 Slider:fieldSm;
-//       邊界的 while 迴圈拿掉 → 指名 region:boundaryProbe;Dialog 的邊界拿掉 → 指名 Dialog/dialog.tsx
+//       邊界的 while 迴圈拿掉 → 指名 region:boundaryProbe;Dialog 的邊界拿掉 → 指名 Dialog/dialog.tsx;
+//       HeaderSizeRegion 只回 children → 指名 header:surfaceProbe;HoverCard 內容根不給區域 → 指名 HoverCard/hover-card.tsx
 //   綠: 現行原始碼 0 筆、判定表全符合時 exit 0,印出檢查了幾個 fieldWrapperStyles 控件與幾格;只讀檔、正規表示式與靜態渲染,
 //       不讀時間、不開瀏覽器,重複跑結果相同
 
@@ -177,6 +184,16 @@ export const REGION_SIZE_TABLE = {
   'region:boundaryProbeFallbackMd': 'md',
   'region:boundaryFieldProbe': 'md',
   'region:cellLgBoundaryProbe': 'lg',         // 邊界只跳過區域,格子照舊穿過(格子裡打開的浮層原本就接格子的尺寸)
+  // 標頭區域(2026-12-20 BL-689;header-canonical.spec.md「4. Dismiss icon button」header 內 field-height 控件一律 sm):真的 ChromeHeader / SurfaceHeader
+  'header:chromeProbeFallbackMd': 'sm',       // ChromeHeader 單列裡沒寫 size 的按鈕(Button 傳 fallback 'md')
+  'header:chromeLeadingRailProbe': 'sm',      // 左軌那一格(收合的 Sidebar 標頭)
+  'header:chromeTabsSlotProbe': 'sm',         // 分頁那一列(column mode)的尾端控件
+  'header:chromeExplicitMdProbe': 'md',       // 明寫的 size 優先
+  'header:chromeFieldProbe': 'sm',            // 標頭裡沒寫 size 的 <Field> 收區域的值
+  'header:surfaceProbe': 'sm',                // SurfaceHeader 標題欄(Dialog / Sheet / Popover 標題列)
+  'header:surfaceActionsProbeFallbackMd': 'sm', // 右側動作位
+  'header:surfaceTabsSlotProbe': 'sm',
+  'header:surfaceBoundaryProbe': 'md',        // 從標頭打開的浮層(內容根掛邊界):不繼承
 }
 
 /**
@@ -188,8 +205,30 @@ export const BOUNDARY_SITES = {
   'Dialog/dialog.tsx': 1,
   'Sheet/sheet.tsx': 1,
   'DropdownMenu/dropdown-menu.tsx': 2, // Content + SubContent
-  'HoverCard/hover-card.tsx': 1,
   'FileViewer/file-viewer.tsx': 1,
+}
+
+/**
+ * 給區域預設尺寸的地方(kind="region" 的 FieldSurfaceSizeProvider,與標頭共用的 HeaderSizeRegion)的檔與處數(2026-12-20 BL-688 / BL-689;
+ * 區域清單只住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」):少一處 = 那一區沒寫 size 的控件退回 md。
+ * HoverCard 內容根是區域(最近一層勝,本身就擋掉外面的區域),所以不在 BOUNDARY_SITES。路徑相對 components/。
+ */
+export const REGION_SITES = {
+  'Popover/popover.tsx': { tag: '<FieldSurfaceSizeProvider size={POPOVER_REGION_SIZE} kind="region">', want: 2 }, // PopoverBody + PopoverFooter
+  'HoverCard/hover-card.tsx': { tag: '<FieldSurfaceSizeProvider size={HOVER_CARD_REGION_SIZE} kind="region">', want: 1 },
+  '../patterns/header-canonical/chrome-header.tsx': { tag: '<HeaderSizeRegion>', want: 3 },  // ChromeHeader 三種排法(分頁列 / 左軌 / 單列)
+  '../patterns/overlay-surface/overlay-surface.tsx': { tag: '<HeaderSizeRegion>', want: 3 }, // SurfaceHeader 分頁那一列 + 標題列兩種
+}
+
+/** 純函式:各檔(註解已剝)裡區域標籤的處數 → 不符的檔 */
+export function judgeRegionSites(counts) {
+  const failures = []
+  for (const [file, { want }] of Object.entries(REGION_SITES)) {
+    const got = counts?.[file]
+    if (typeof got !== 'number') { failures.push(`${file}: 沒讀到(儀器)`); continue }
+    if (got !== want) failures.push(`${file}: 給區域預設尺寸的標籤應 ${want} 處,實際 ${got} 處(少了 = 那一區沒寫 size 的控件退回 md)`)
+  }
+  return failures
 }
 
 /** 純函式:各檔(註解已剝)裡 `<FieldSurfaceSizeBoundary>` 的處數 → 不符的檔 */
@@ -238,6 +277,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { useResolvedFieldMode, useResolvedFieldSize, FieldSurfaceSizeProvider, FieldSurfaceSizeBoundary } from '@/design-system/components/Field/field-context'
 import { PopoverBody, PopoverFooter } from '@/design-system/components/Popover/popover'
+import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
+import { SurfaceHeader } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'
@@ -304,6 +345,16 @@ const sizeCases: Record<string, React.ReactNode> = {
   'region:boundaryProbeFallbackMd': body(<FieldSurfaceSizeBoundary><SizeProbe fallback="md" /></FieldSurfaceSizeBoundary>),
   'region:boundaryFieldProbe': body(<FieldSurfaceSizeBoundary>{url({}, <SizeProbe />)}</FieldSurfaceSizeBoundary>),
   'region:cellLgBoundaryProbe': body(cell(<FieldSurfaceSizeBoundary><SizeProbe /></FieldSurfaceSizeBoundary>)),
+  // 標頭區域(情境:專案頁頁首的「分享」、對話框標題列的「複製連結」)
+  'header:chromeProbeFallbackMd': <ChromeHeader>專案總覽<SizeProbe fallback="md" /></ChromeHeader>,
+  'header:chromeLeadingRailProbe': <ChromeHeader leadingRail={<SizeProbe fallback="md" />}>專案總覽</ChromeHeader>,
+  'header:chromeTabsSlotProbe': <ChromeHeader tabsSlot={<SizeProbe fallback="md" />}>專案總覽</ChromeHeader>,
+  'header:chromeExplicitMdProbe': <ChromeHeader>專案總覽<SizeProbe size="md" /></ChromeHeader>,
+  'header:chromeFieldProbe': <ChromeHeader>{url({}, <SizeProbe />)}</ChromeHeader>,
+  'header:surfaceProbe': <SurfaceHeader><SizeProbe /></SurfaceHeader>,
+  'header:surfaceActionsProbeFallbackMd': <SurfaceHeader actions={<SizeProbe fallback="md" />}>分享專案</SurfaceHeader>,
+  'header:surfaceTabsSlotProbe': <SurfaceHeader tabsSlot={<SizeProbe fallback="md" />}>分享專案</SurfaceHeader>,
+  'header:surfaceBoundaryProbe': <SurfaceHeader><FieldSurfaceSizeBoundary><SizeProbe /></FieldSurfaceSizeBoundary></SurfaceHeader>,
 }
 for (const [name, C] of Object.entries(controls)) {
   cases[name + ':fieldDefault'] = field({}, C({}))
@@ -337,6 +388,18 @@ function countBoundarySites() {
   return counts
 }
 
+/** 各檔(註解剝掉)裡 REGION_SITES 那個標籤的處數;讀不到的檔不放(判定記成儀器) */
+function countRegionSites() {
+  const counts = {}
+  for (const [file, { tag }] of Object.entries(REGION_SITES)) {
+    const fp = join(COMPONENTS, file)
+    if (!existsSync(fp)) continue
+    const code = codeOnly(readFileSync(fp, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''))
+    counts[file] = code.split(tag).length - 1
+  }
+  return counts
+}
+
 /** 打包 → node 執行 → { 格: { mode, nativeReadonly } };任何一步失敗 = 儀器失效 */
 async function measureModeTable() {
   const code = await bundleDsHarness({ root: REPO_ROOT, harness: MODE_PROBE, harnessName: 'field-mode-table-probe.tsx', platform: 'node', format: 'cjs' })
@@ -355,7 +418,7 @@ let modeFailures = []
 let modeInstrument = null
 try {
   const measured = await measureModeTable()
-  const judged = [...judgeModeTable(measured), ...judgeSizeTable(measured), ...judgeBoundarySites(countBoundarySites())]
+  const judged = [...judgeModeTable(measured), ...judgeSizeTable(measured), ...judgeBoundarySites(countBoundarySites()), ...judgeRegionSites(countRegionSites())]
   const gaps = judged.filter((f) => f.endsWith('(儀器)'))
   if (gaps.length) modeInstrument = `有格沒量到:${gaps.join(';')}`
   else modeFailures = judged
@@ -378,4 +441,4 @@ if (fail) {
   console.error('   SSOT:components/Field/field-context.ts + field-controls.spec.md「Field context cascade — SSOT」。')
   process.exit(1)
 }
-console.log(`✓ Field cascade-resolve gate:${checked} 個 fieldWrapperStyles 控件全呼叫 size+mode resolver;view/readonly-branch 控件全走 useResolvedFieldMode;0 散落 fieldCtx.size/mode/disabled(cascade SSOT 統一);mode 判定表 ${Object.keys(MODE_TABLE).length} 格 + Slider size ${Object.keys(SIZE_TABLE).length} 格 + 所在區域 size ${Object.keys(REGION_SIZE_TABLE).length} 格 + 浮層邊界 ${Object.keys(BOUNDARY_SITES).length} 檔全符合`)
+console.log(`✓ Field cascade-resolve gate:${checked} 個 fieldWrapperStyles 控件全呼叫 size+mode resolver;view/readonly-branch 控件全走 useResolvedFieldMode;0 散落 fieldCtx.size/mode/disabled(cascade SSOT 統一);mode 判定表 ${Object.keys(MODE_TABLE).length} 格 + Slider size ${Object.keys(SIZE_TABLE).length} 格 + 所在區域 size ${Object.keys(REGION_SIZE_TABLE).length} 格 + 浮層邊界 ${Object.keys(BOUNDARY_SITES).length} 檔 + 區域 ${Object.keys(REGION_SITES).length} 檔全符合`)

@@ -50,7 +50,7 @@ Rating 是**離散 1–5 分評分元件**——使用者對商品、服務、�
 | `defaultValue` | `number` | `0` | uncontrolled 預設值 |
 | `onChange` | `(value: number) => void` | — | 評分改變 callback（滑鼠點星或在縫裡確認預覽都給整數；鍵盤從目前值 ±1） |
 | `max` | `number` | `5` | 滿分星數（世界級慣例 = 5，超過 7 會讓使用者無法快速掃視） |
-| `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | 尺寸。預設 md、元件只有內容高(同 Switch / Checkbox);解析序同 Input 類,住 `../Field/field-controls.spec.md`「Field context cascade」表 size 列(Rating 不傳 fallback:接表格 surface size,也接 PopoverBody / PopoverFooter 給的 sm;Switch / Checkbox 自帶 fallback 'md',不接 surface size)。沒有 xs(2026-09-27 退役,見「Size」)。可以點的星與唯讀精簡版的星、字各有一張表 |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | 尺寸。預設 md、元件只有內容高(同 Switch / Checkbox);解析序同 Input 類,住 `../Field/field-controls.spec.md`「Field context cascade」表 size 列(Rating 不傳 fallback:接表格 surface size,也接所在區域給的那一檔(區域清單 → `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」);Switch / Checkbox 自帶 fallback 'md',不接 surface size)。沒有 xs(2026-09-27 退役,見「Size」)。可以點的星與唯讀精簡版的星、字各有一張表 |
 | `readOnly` | `boolean` | `false` | 唯讀：一律顯示精簡版（一顆實心星 + 數值 + 選填 `count`），不響應 hover / click / 鍵盤。`<Field mode="readonly">` 內自動成立 |
 | `count` | `number` | — | 唯讀時接在數值後、括號內的評論數，加千分位（`12843` → `(12,843)`）。可以點的評分不顯示 |
 | `disabled` | `boolean` | `false` | 完全停用 |

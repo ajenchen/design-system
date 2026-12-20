@@ -20,7 +20,8 @@
 # @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#兩欄 dialog 組合 canonical 「**各欄自帶 `<ScrollArea>` 獨立捲動**——禁兩欄共用單一 ScrollArea / 共用一條捲軸」 sha:0caba9cfe7f6
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Consumer apps**(template / fork repos)`apps/**/*.stories.tsx` | `Apps/{app-kebab-name}/{Page Purpose}`」 sha:c12ec3c674a5
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Shared layers**(只在產品 repo 登記過的共用層,`governance/shared-workspaces.json`)`packages/**/*.stories.tsx` | `Packages/{name}/{Page Purpose}`」 sha:c12ec3c674a5
-# @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「header 內**所有 field-height 控件**(Button / Input / Select / SegmentedControl / Combobox 等)一律 `sm`,禁混雜不同 field height」 sha:7dabef4767ab
+# @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「header 內**所有 field-height 控件**(Button / Input / Select / SegmentedControl / Combobox 等)一律 `sm`,禁混雜不同 field height」 sha:e1ec3c6ef750
+# @implements-reviewed 2026-12-20: 4 段加一條 sm 由標頭給、不靠每處寫(BL-689):標頭兩個根是區域,沒寫 size 的欄位控件與按鈕自動 sm、明寫的優先;本檔 C24 跟著改判定 —— 只擋明寫了 sm 以外的字面值(沒寫 size、運算式不擋),配對測試 test_check_consumer_ds_primitive_misuse.sh 65 / 65b–65d / 68a / 76 / 76b / 77b / 78 / 80a / 80b 改成新判法
 # @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「分組標題帶總數時 = **標題靠左、純數字靠右**(space-between,即 suffix slot 位置 `ml-auto`)」 sha:af88783506c4
 # @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「(1) chevron = **title 後的 suffix inline action**(非 prefix、非獨立按鈕群)」 sha:af88783506c4
 # @implements-reviewed 2026-12-10: 「Row primitives 必須共用的規格」只改兩處文字(BL-383 漂移包 7):水平 padding 改指 `--item-px` 那一節(不再寫 px-3 / sidebar 字面值)、permanent transparent 改成「底色只在 state 出現,不圓」(列本來就不圓,畫面不變);本檔引用的分組標題 / chevron 兩句一字未改,判定不用改
@@ -937,8 +938,10 @@ PY
 fi
 [ -n "$R3_HEADER_NAMES" ] || R3_HEADER_NAMES='ChromeHeader|SurfaceHeader'
 # C24(2026-11-27,上游判定 E21):header 內的 field-height 控件一律 size="sm"
-# (patterns/header-canonical/header-canonical.spec.md「4. Dismiss icon button(close X)」:「永遠 size="sm"」,header 內「所有 field-height 控件」一律 sm;
-# Button 預設 md,沒寫 size 就違規)。範圍 = Surface/Dialog/Sheet/PopoverHeader 的 actions={…}、AppShellAside 的 actions={…} 那一段
+# (patterns/header-canonical/header-canonical.spec.md「4. Dismiss icon button(close X)」:「永遠 size="sm"」,header 內「所有 field-height 控件」一律 sm)。
+# 2026-12-20(BL-689):沒寫 size 的由標頭給 sm(ChromeHeader / SurfaceHeader 是區域,同段「sm 由標頭給、不靠每處寫」;
+# 區域清單住 overlay-surface/overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)→ 本條只擋**明寫了 sm 以外**的字面值(md / lg …);
+# 沒寫 size 或寫成運算式(size={density})的不擋 —— 前者元件給 sm,後者看不出值。範圍 = Surface/Dialog/Sheet/PopoverHeader 的 actions={…}、AppShellAside 的 actions={…} 那一段
 # (2026-12-11 BL-427 右側面板標頭開了 actions;同一個開標籤的 footer={…} 是底部區、不歸這條)與 <ChromeHeader> 子樹裡的
 # Button / Input / Select / SegmentedControl / Combobox;唯一例外「Tabs 取代整個 header 的 standalone size="lg"」不是這幾種控件。
 # 開標籤以大括號深度判結尾(actions={<Button>…</Button>} 裡的 > 不算)。
@@ -985,7 +988,9 @@ HEADER_SIZE_HITS=$(printf '%s' "$CODE_CONTENT" | R3_HEADER_NAMES="$R3_HEADER_NAM
   for my $r (@regions) {
     while ($r =~ /<(?:DS\.)?(Button|Input|Select|SegmentedControl|Combobox)\b/g) {
       my ($name, $q) = ($1, $-[0]); my $e = $tag_end->($r, $q); my $tag = substr($r, $q, $e - $q + 1);
-      next if $tag =~ /\bsize=(?:"sm"|\x27sm\x27|\{\s*["\x27]sm["\x27]\s*\})/;
+      # 只擋明寫的字面值、而且不是 sm(沒寫的由標頭給 sm,BL-689;運算式看不出值,不擋)
+      next unless $tag =~ /(?<![A-Za-z0-9_])size=(?:"(\w+)"|\x27(\w+)\x27|\{\s*["\x27](\w+)["\x27]\s*\})/;
+      next if (($1 // $2 // $3) eq "sm");
       # 截斷按字元、不按位元組(2026-11-27 r72:CI 重播 LC_ALL=C,按位元組切會把「釘選」切成半個字 → 輸出不是合法 UTF-8
       # → governance-check 判成 GOV-CONTENT-002)。先以 UTF-8 解碼(不合法的位元組換成替代字)再切,印前編回 UTF-8。
       (my $show = $tag) =~ s/\s+/ /g;
@@ -1000,7 +1005,7 @@ if [ "$HEADER_SIZE_HITS" = '__PARSE_FAILED__' ]; then
   exit 70
 fi
 if [ -n "$HEADER_SIZE_HITS" ] && ! grep -q '@header-control-size-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - header 內 field-height 控件沒寫 size=\"sm\"(或寫了 md / lg)→ 一律 size=\"sm\"(header-canonical.spec.md:97;Button 預設 md):$(printf '%s' "$HEADER_SIZE_HITS" | tr '\n' ';')。特例 → @header-control-size-ok: <rationale>\n"
+  VIOLATIONS="${VIOLATIONS}  - header 內 field-height 控件明寫了 sm 以外的 size(md / lg …)→ 拿掉 size(標頭自動給 sm)或寫 size=\"sm\"(header-canonical.spec.md「4. Dismiss icon button」:header 內 field-height 控件一律 sm):$(printf '%s' "$HEADER_SIZE_HITS" | tr '\n' ';')。特例 → @header-control-size-ok: <rationale>\n"
 fi
 # C25(2026-11-27,上游判定 E24 (b)):<DropdownMenuItem> 的 badge= / tag= 或子元素裡放 <Switch> / <Checkbox>
 # → 選單裡的開關用 DropdownMenuCheckboxItem(dropdown-menu.spec.md「Item 類型」CheckboxItem 列;「禁止事項」

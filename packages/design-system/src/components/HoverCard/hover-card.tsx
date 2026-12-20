@@ -14,7 +14,7 @@ import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
-import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
+import { FieldSurfaceSizeProvider, type FieldSize } from "@/design-system/components/Field/field-context"
 
 /**
  * HoverCard — hover 顯示可互動內容的浮層（行為 primitive）
@@ -154,13 +154,16 @@ const HoverCardContent = React.forwardRef<
       onPointerEnter={(event) => { onPointerEnter?.(event); treatTouchAsHover(event) }}
       onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}
     >
-      {/* 外面區域(PopoverBody / PopoverFooter)給的預設尺寸不往卡片裡傳(field-context.ts FieldSurfaceSizeBoundary) */}
-      <FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary>
+      {/* 卡片內容是一個區域:沒寫 size 的欄位控件與按鈕 = 表上 HoverCard 列的 sm、明寫的優先;最近一層勝,外面的區域本身就擋掉(BL-688;規則只住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」) */}
+      <FieldSurfaceSizeProvider size={HOVER_CARD_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>
     </HoverCardPrimitive.Content>
   </HoverCardPrimitive.Portal>
   )
 })
 HoverCardContent.displayName = HoverCardPrimitive.Content.displayName
+
+/** 懸浮卡片內容給沒寫 size 的欄位控件與按鈕的預設尺寸 = overlay-chrome-sizing.spec.md「Size canonical」表 HoverCard 列(body sm / footer sm);同 popover.tsx POPOVER_REGION_SIZE 一套 */
+const HOVER_CARD_REGION_SIZE: FieldSize = "sm"
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs

@@ -1575,7 +1575,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "58452c90314aff72f0885f23d8be0eb64f7d9344425ed5d4d723438170ed0253",
+      "sha256": "508eac1d6e2c1f4de3454454a178ef9b72d21622a2b767bd3adc1997bc2d9ce5",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1663,7 +1663,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_sidebar_avatar_canonical.sh",
-      "sha256": "386edc5f23420024048c0bef34cd7b9e58e01721613ef0a4170cbcee9785dc9d",
+      "sha256": "c5167bb0dff3ecb8d774aa4ae4d74045793913862f4c9481864ae562099e11f9",
       "source": "check_sidebar_avatar_canonical.sh",
       "classification": "SHIP_AS_IS",
       "destination": null

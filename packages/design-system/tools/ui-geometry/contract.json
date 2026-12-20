@@ -58,6 +58,10 @@
         {
           "spec": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm",
           "quote": "**總高含 1px 底線**"
+        },
+        {
+          "spec": "packages/design-system/src/components/AppShell/app-shell.spec.md#Main slot",
+          "quote": "Main 內塞什麼(table / field / card / page header / list)由產品決定"
         }
       ],
       "token": "--chrome-header-height",
@@ -71,6 +75,10 @@
         },
         {
           "select": "header:not([data-slot=\"chrome-header\"]):not([data-slot=\"surface-header\"]):not(:has([data-slot=\"chrome-header\"])):not([data-app-shell-header] > *)",
+          "bar": true
+        },
+        {
+          "select": "#app-shell-main > :first-child:not(header):not([data-slot]):not([role=\"toolbar\"]):has(:is(h1, h2, h3, h4, h5, h6, [role=\"heading\"])), #app-shell-main > :first-child > :first-child:not(header):not([data-slot]):not([role=\"toolbar\"]):has(:is(h1, h2, h3, h4, h5, h6, [role=\"heading\"]))",
           "bar": true
         }
       ]

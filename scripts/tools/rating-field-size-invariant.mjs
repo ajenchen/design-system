@@ -9,7 +9,7 @@
  *   保證: Rating 的尺寸模型逐字符合 rating.spec.md「Size」——(1) 元件只有內容高:根節點**沒有** `h-field-*` / `min-h-field-*` 容器 class,
  *         列高交給所在的列(Field 槽 / 表格 / 列);(2) 尺寸解析序:consumer 明傳 size 最優先 → Field 明確指定的 size → 表格 surface size →
  *         預設 md(Field 內外同一個預設,同 Switch / Checkbox;全序住 field-controls.spec.md「Field context cascade」表 size 列,
- *         其中 PopoverBody / PopoverFooter 給的「所在區域」那一層由 check-field-cascade-resolve 的 REGION_SIZE_TABLE 量,本閘不量);(3) 沒有 xs:型別不收(2026-09-27 退役;執行期轉 sm 的相容映射
+ *         其中「所在區域」那一層(區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)由 check-field-cascade-resolve 的 REGION_SIZE_TABLE 量,本閘不量);(3) 沒有 xs:型別不收(2026-09-27 退役;執行期轉 sm 的相容映射
  *         2026-11-15 拿掉,0.x 相容政策 —— 這一格隨之移除);(4) 放進一段文字的行框裡(BL-609):可以點的評分(role=slider)根節點帶 `align-top`,
  *         唯讀精簡版(role=img、有字)不帶。
  *   紅: 任一格的 `data-size` 與判定表不符、根節點帶容器高度 class、或缺 data-size、可以點的評分沒有 align-top、唯讀精簡版帶了 align-top → exit 1,指名那一格。

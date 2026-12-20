@@ -381,7 +381,7 @@ const DialogContent = React.forwardRef<
           「Missing `Description`」(誤報;2026-11-27 overlay-story-contract R7 實量到)。放一個 hidden 的空 Description 佔住那個 id:不被任何 aria-describedby
           指到(consumer 的值蓋過 Radix 的預設)、hidden 不佔版面也不進無障礙樹;consumer 沒指定時不放(那時照 lib/overlay-description.ts 的判斷) */}
       {props['aria-describedby'] != null && <DialogPrimitive.Description hidden />}
-      {/* 外面區域(PopoverBody / PopoverFooter)給的預設尺寸不往對話框裡傳:對話框是 md(overlay-chrome-sizing.spec.md「Size canonical」;field-context.ts FieldSurfaceSizeBoundary) */}
+      {/* 外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸不往對話框裡傳:對話框是 md(overlay-chrome-sizing.spec.md「Size canonical」;field-context.ts FieldSurfaceSizeBoundary) */}
       <DescriptionPresenceContext.Provider value={descriptionPresence.register}><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></DescriptionPresenceContext.Provider>
     </DialogPrimitive.Content>
   )
