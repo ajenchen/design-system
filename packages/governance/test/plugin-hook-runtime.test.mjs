@@ -808,12 +808,11 @@ test('BL-750: Agent effort reaches the dispatch hook through the entry point (no
   const registrations = JSON.parse(await readFile(resolve(data.plugin, 'packages/design-system/ds-canonical/hooks/registrations.json'), 'utf8'))
   const group = registrations.hooks.PreToolUse.findIndex((item) => item.hooks.some((descriptor) => descriptor.hook === 'check_audit_sample_escape.sh'))
   assert.ok(group >= 0, 'the dispatch hook group exists in the registry')
-  // 同一支 hook 另有派工前環境閘(BL-750 另一半):fixture 交接資料夾放一份寬鬆門檻的 state/schedule.json,本格只驗 effort 有沒有轉到,
-  // 不受跑測試那台機器的負載影響(環境閘本身的兩面在 hook 測試 EV1–EV12)。
+  // 同一支 hook 另有派工前環境閘(BL-750 另一半):fixture 交接資料夾放一份寬鬆門檻的 state/schedule.json(門檻放在 settings 底下,
+  // 跟真實交接檔同一個形狀),本格只驗 effort 有沒有轉到,不受跑測試那台機器的負載影響(環境閘本身的兩面在 hook 測試 EV1–EV18)。
   await mkdir(resolve(data.target, 'tmp/notes/bl750/state'), { recursive: true })
-  await writeFile(resolve(data.target, 'tmp/notes/bl750/brief.md'), '# 派工\n\n回報用白話中文。\n')
-  await writeFile(resolve(data.target, 'tmp/notes/bl750/state/schedule.json'), `${JSON.stringify({ dispatchOnlyIfNoLock: { load1Below: 1e9, freeMemGBAtLeast: 0 } })}\n`)
-  // 每次派工都要有預算行(BL-606),寫在派工單裡
+  await writeFile(resolve(data.target, 'tmp/notes/bl750/state/schedule.json'), `${JSON.stringify({ settings: { dispatchOnlyIfNoLock: { load1Below: 1e9, freeMemGBAtLeast: 0 } } })}\n`)
+  // 每次派工都要有四項齊全的預算行(BL-606 + BL-760),寫在派工單裡
   await writeFile(resolve(data.target, 'tmp/notes/bl750/brief.md'), '# 派工\n\n派工預算:代理 1 個、花費 10 萬 token、牆鐘 30 分鐘、治理佔比 0%\n\n回報用白話中文。\n')
   const prompt = '先讀 tmp/notes/bl750/brief.md;請用「超高算力」核對 BL-750 的規格,回報用白話中文。'
   const payload = (toolInput) => ({ hook_event_name: 'PreToolUse', tool_name: 'Agent', session_id: 'bl750-entry', cwd: data.target, tool_input: toolInput })
@@ -823,7 +822,7 @@ test('BL-750: Agent effort reaches the dispatch hook through the entry point (no
   assert.doesNotMatch(right.stderr, /effort = 沒寫/)
   const missing = directGroupRun(data, { event: 'PreToolUse', group, payload: payload({ description: 'BL-750 核對', model: 'fable', prompt, run_in_background: true }) })
   assert.equal(missing.status, 2, `no effort must still be blocked (the check is live, not skipped):\n${missing.stderr}`)
-  assert.match(missing.stderr, /沒寫/)
+  assert.match(missing.stderr, /effort = 沒寫/)
   const wrong = directGroupRun(data, { event: 'PreToolUse', group, payload: payload({ description: 'BL-750 核對', effort: 'max', model: 'fable', prompt, run_in_background: true }) })
   assert.equal(wrong.status, 2, wrong.stderr)
   assert.match(wrong.stderr, /max/)
