@@ -17,7 +17,7 @@
 # Per-rule allowlist:
 #   D.1: 檔頭 10 行內 `// @separate-component-rationale: <world-class refs + 3-test 通過理由>`
 #   D.2: (無 allowlist,但若 file 沒 title namespace 自動 skip)
-#   D.3: 行尾 `// @primitive-color-allow: <reason>` OR 檔頭 `// primitive-color-allow-blanket`
+#   D.3: 該行寫 `// @primitive-color-allow: <理由>`(冒號後要有字;2026-12-20 BL-760 rule2 起沒有檔頭整檔豁免)
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M18 「**新元件 / 新 sub-component 抽象前必過 prop variant test**」 sha:aa7a00c0bbfa
@@ -149,7 +149,9 @@ esac
 
 # ── D.3 primitive color var in tsx(P0 BLOCK exit 2,2026-12-20 由 P1 WARN 升級,BL-760)──────────
 # hooks/README.md 第 5 條:SSOT 寫明的規則(ui-development.md「Tailwind 5 條核心」禁 primitive 色名;Token 命名 rule 4)偵測到就擋,
-# 逐行豁免 = 該行寫 `@primitive-color-allow: <理由>`(JS 行尾 `// …`;JSX 子節點裡用 `{/* … */}`),整檔 = `primitive-color-allow-blanket`。
+# 逐行豁免 = 該行寫 `@primitive-color-allow: <理由>`(JS 行尾 `// …`;JSX 子節點裡用 `{/* … */}`;冒號後沒寫理由照擋,同 R4 / R10)。
+# 整檔豁免 `primitive-color-allow-blanket` 2026-12-20 拿掉(BL-760 rule2,同 R4 / R10 的檔首整檔豁免改逐行):全樹 0 個檔用它,
+# 留著只會讓一個記號放行整份檔的新違規;寫了它的檔現在照逐行判。
 # 只擋這次寫進去的行:Edit 有 old_string → new_string 裡、old_string 沒有的行;Write(或沒有 old_string)→ 寫入前磁碟檔沒有的行。
 # 已經在檔裡的命中(2026-12-20 全樹 32 行、9 支 story 檔,Coachmark 漸層示意圖 / anatomy 標註框色)不是這次寫入造成的,
 # 寫入當下不出聲(同 lib/_added_lines.sh governance_emit_verdict 的既有違規規則,BL-497);
@@ -161,8 +163,7 @@ case "$FILE_PATH" in
     case "$FILE_PATH" in
       */components/Tag/*|*/components/Avatar/*|*/components/Chart/*|*/tokens/*) ;; # codified primitive-consumer skip
       *)
-        if ! grep -q 'primitive-color-allow-blanket' <<<"$NEW_CONTENT"; then
-          VIOLATIONS_D3=$(printf '%s' "$NEW_CONTENT" | grep -nE 'var\(--color-[a-z][a-z-]*-[0-9]{1,2}(-opaque)?\)' | grep -v 'primitive-color-allow' || true)
+          VIOLATIONS_D3=$(printf '%s' "$NEW_CONTENT" | grep -nE 'var\(--color-[a-z][a-z-]*-[0-9]{1,2}(-opaque)?\)' | grep -vE '@primitive-color-allow:[[:space:]]*[^[:space:]*]' || true)
           if [ -n "$VIOLATIONS_D3" ] && [ "${GOVERNANCE_STATIC_REPLAY:-0}" = "1" ]; then
             CONTEXT_MESSAGE=$(cat <<EOF
 
@@ -221,7 +222,6 @@ EOF
               record_worst 2
             fi
           fi
-        fi
         ;;
     esac
     ;;
