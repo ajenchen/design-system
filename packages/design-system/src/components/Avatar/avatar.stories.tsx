@@ -30,14 +30,14 @@ const meta: Meta = {
 export default meta
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   1. 四模式
+   1. 頭像內容
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const Modes = {
-  name: '四模式',
+  name: '頭像內容與缺少資料時的顯示',
   render: () => (
     // 標題 ↔ 說明 2px、標題區 → 範例 loose(ExampleSection;2026-10-28 A4,之前兩層 tight 疊 12 / 16)
-    <ExampleSection title="四種內容模式" description="滑過人員照片或姓名首字即可查看名片。">
+    <ExampleSection title="照片、圖示與姓名首字" description="滑過照片或首字即可查看名片。缺少身分資料時只顯示通用人像。">
       <div className="flex items-center gap-[var(--layout-space-loose)]">
         {/* 刻意示範內容模式優先序:姓名首字 / 預設 User icon 兩項**必須**無 src(fallback 行為
             示範 story,2026-07-08 demo 人像真實化 sweep 豁免保留) */}
@@ -93,12 +93,12 @@ export const Fallback = {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const InContext = {
-  name: '情境用例',
+  name: '成員選單',
   render: () => (
-    <ExampleSection title="成員選單" description="MenuItem 會根據姓名下方有沒有職稱，自動調整頭像大小。">
+    <ExampleSection title="成員選單" description="選單會依文字行數自動調整頭像大小。">
       <div className="flex gap-[var(--layout-space-loose)]">
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <span className="text-caption font-medium text-fg-secondary">無 description（inline）</span>
+          <span className="text-caption font-medium text-fg-secondary">只列姓名</span>
           <div className="w-[280px] border border-divider rounded-md bg-surface">
             <MenuGroup aria-label="無說明文字的成員選單">
               <MenuItem role="presentation" avatar={{ src: demoPersonPhoto('Alice Chen', 48), alt: alice.name, hoverCard: samplePersonCard(alice) }}>
@@ -114,7 +114,7 @@ export const InContext = {
           </div>
         </div>
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <span className="text-caption font-medium text-fg-secondary">有 description（block）</span>
+          <span className="text-caption font-medium text-fg-secondary">姓名與職稱</span>
           <div className="w-[320px] border border-divider rounded-md bg-surface">
             <MenuGroup aria-label="含職稱說明的成員選單">
               <MenuItem role="presentation"

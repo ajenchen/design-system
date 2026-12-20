@@ -1,13 +1,15 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
+import { useArgs } from 'storybook/preview-api'
 import { Star, Tag as TagIcon } from 'lucide-react'
 import { Chip, ChipGroup } from './chip'
-import { H3, Desc, Td, Th, TokenCell, Swatch } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 type InspectorArgs = {
   type: 'single' | 'multiple'
-  selected: boolean
+  singleValue: string
+  multiValue: string[]
   disabled: boolean
   withStartIcon: boolean
   layout: 'wrap' | 'scroll' | 'menu'
@@ -68,75 +70,77 @@ export const Overview: Story = {
   ),
 }
 
+const FILTERS = {
+  featured: '精選', new: '新品', sale: '特價', limited: '限量',
+  preorder: '預購', restocked: '補貨到店', discontinued: '下架',
+}
+const filterOptions = Object.keys(FILTERS)
+
 export const Inspector: InspectorStory = {
   name: '元件檢閱器',
   parameters: {
-    docs: {
-      description: {
-        story: '在右側 Controls 面板切換 type / selected / disabled / startIcon / layout,即時查看 Chip 狀態,取代 Figma inspect。',
-      },
-    },
+    docs: { description: { story: '切換單選與多選，再從範例或 Controls 選取商品條件。兩種模式各自保留選取結果。' } },
   },
   args: {
     type: 'multiple',
-    selected: true,
+    singleValue: 'featured',
+    multiValue: ['featured'],
     disabled: false,
     withStartIcon: false,
     layout: 'wrap',
   },
   argTypes: {
     type: {
-      control: 'radio',
+      name: '選取方式',
+      control: { type: 'radio', labels: { single: '單選', multiple: '多選' } },
       options: ['single', 'multiple'],
-      description: 'ToggleGroup 選擇模式(必填,Radix 要求):multiple(多選)/ single(單選互斥)',
     },
-    selected: {
-      control: 'boolean',
-      description: '「精選」chip 是否選中(預覽選中態視覺)',
+    singleValue: {
+      name: '單選條件',
+      if: { arg: 'type', eq: 'single' },
+      control: { type: 'radio', labels: FILTERS },
+      options: filterOptions,
     },
-    disabled: {
-      control: 'boolean',
-      description: '「下架」chip 是否停用',
+    multiValue: {
+      name: '多選條件',
+      if: { arg: 'type', eq: 'multiple' },
+      control: { type: 'check', labels: FILTERS },
+      options: filterOptions,
     },
-    withStartIcon: {
-      control: 'boolean',
-      description: '是否在 chip 加 startIcon(Tag / Star)',
-    },
+    disabled: { name: '停用「下架」', control: 'boolean' },
+    withStartIcon: { name: '顯示圖示', control: 'boolean' },
     layout: {
-      control: 'radio',
+      name: '空間不足時',
+      control: { type: 'radio', labels: { wrap: '換行', scroll: '橫向捲動', menu: '選單' } },
       options: ['wrap', 'scroll', 'menu'],
-      description: 'overflow 行為:wrap(換行,預設)/ scroll(fade mask)/ menu(收入 Dropdown)',
     },
   },
-  // 2026-07-14 dim-26 修:原 mount-only defaultValue — Controls 切 selected 不生效,且
-  // layout=menu 違反 chip.spec.md「menu 模式需要 controlled ChipGroup」
-  // (chip.tsx#MenuChipGroup 的 toggleFromMenu runtime warn)。改 controlled inner(repo anatomy 慣例 useState Inner)+
-  // key remount 讓 Controls 切換 type / selected 即時反映。
-  render: (args) => <InspectorControlled key={`${args.type}-${args.selected}`} {...args} />,
-}
-
-const InspectorControlled = (args: InspectorArgs) => {
-  const [multiValue, setMultiValue] = useState<string[]>(args.selected ? ['featured'] : [])
-  const [singleValue, setSingleValue] = useState<string>(args.selected ? 'featured' : '')
-  const groupProps =
-    args.type === 'multiple'
-      ? ({ type: 'multiple' as const, value: multiValue, onValueChange: setMultiValue })
-      : ({ type: 'single' as const, value: singleValue, onValueChange: setSingleValue })
-  // 捲動區撐到框線(scroll / menu;組法同下方排版對照表,scroll-area.spec.md「捲動區撐到邊界」):框只留上下(menu 加右邊 ⌄ 外側)內距,
-  // 左右那一份由 ChipGroup 的 className 帶(加在被捲的內容上);wrap 沒有捲動區,框照舊四邊內距
-  const frameInset = args.layout === 'wrap' ? 'p-3' : args.layout === 'menu' ? 'py-3 pr-3' : 'py-3'
-  const groupInset = args.layout === 'scroll' ? 'px-3' : args.layout === 'menu' ? 'pl-3' : undefined
-  return (
-    <div className={`max-w-md border border-border rounded-md ${frameInset}`}>
-      <ChipGroup layout={args.layout} className={groupInset} {...groupProps}>
-        <Chip value="featured" startIcon={args.withStartIcon ? Star : undefined}>精選</Chip>
-        <Chip value="new" startIcon={args.withStartIcon ? TagIcon : undefined}>新品</Chip>
-        <Chip value="sale">特價</Chip>
-        <Chip value="limited">限量</Chip>
-        <Chip value="discontinued" disabled={args.disabled}>下架</Chip>
-      </ChipGroup>
-    </div>
-  )
+  render: function InspectorPreview(args) {
+    const [, updateArgs] = useArgs<InspectorArgs>()
+    const groupProps = args.type === 'multiple'
+      ? { type: 'multiple' as const, value: args.multiValue, onValueChange: (multiValue: string[]) => updateArgs({ multiValue }) }
+      : { type: 'single' as const, value: args.singleValue, onValueChange: (singleValue: string) => updateArgs({ singleValue }) }
+    // 捲動區撐到框線(scroll / menu;組法同下方排版對照表,scroll-area.spec.md「捲動區撐到邊界」):框只留上下(menu 加右邊 ⌄ 外側)內距,
+    // 左右那一份由 ChipGroup 的 className 帶(加在被捲的內容上);wrap 沒有捲動區,框照舊四邊內距
+    const frameInset = args.layout === 'wrap' ? 'p-3' : args.layout === 'menu' ? 'py-3 pr-3' : 'py-3'
+    const groupInset = args.layout === 'scroll' ? 'px-3' : args.layout === 'menu' ? 'pl-3' : undefined
+    return (
+      <div className={`max-w-md border border-border rounded-md ${frameInset}`}>
+        <ChipGroup aria-label="商品篩選" layout={args.layout} className={groupInset} {...groupProps}>
+          {Object.entries(FILTERS).map(([value, label]) => (
+            <Chip
+              key={value}
+              value={value}
+              startIcon={args.withStartIcon ? (value === 'featured' ? Star : TagIcon) : undefined}
+              disabled={value === 'discontinued' && args.disabled}
+            >
+              {label}
+            </Chip>
+          ))}
+        </ChipGroup>
+      </div>
+    )
+  },
 }
 
 export const ColorMatrix: Story = {
@@ -144,48 +148,26 @@ export const ColorMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>狀態 × 色彩 Token 矩陣</H3>
-        <Desc>選取後，邊框和文字改用 <code>--primary</code>，底色沿用 <code>--surface</code>。</Desc>
-        <div className="overflow-x-auto mb-4">
-          <table className="text-caption border-collapse min-w-[640px]">
-            <thead>
-              <tr>
-                <Th>狀態</Th>
-                <Th>Background</Th>
-                <Th>Border</Th>
-                <Th>Text</Th>
-                <Th>Icon</Th>
-              </tr>
-            </thead>
+        <H3>各狀態的色彩</H3>
+        <Desc>底色固定為 <code>--surface</code>，圖示跟隨文字變色。停用時即使已選取，也會移除選取色。</Desc>
+        <div className="overflow-x-auto">
+          <table className="text-caption border-collapse">
+            <thead><tr><Th>狀態</Th><Th>底色</Th><Th>邊框</Th><Th>文字與圖示</Th></tr></thead>
             <tbody>
-              <tr>
-                <Td mono>default(unselected)</Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--surface" size="sm" /><span className="font-mono">--surface</span></span></Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--border" size="sm" /><span className="font-mono">--border</span></span></Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--fg-secondary" size="sm" /><span className="font-mono">--fg-secondary</span></span></Td>
-                <Td mono>currentColor</Td>
-              </tr>
-              <tr>
-                <Td mono>hover(unselected)</Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--surface" size="sm" /><span className="font-mono">--surface</span></span></Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--border-hover" size="sm" /><span className="font-mono">--border-hover</span></span></Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--foreground" size="sm" /><span className="font-mono">--foreground</span></span></Td>
-                <Td mono>currentColor</Td>
-              </tr>
-              <tr>
-                <Td mono>selected</Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--surface" size="sm" /><span className="font-mono">--surface(不變)</span></span></Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--primary" size="sm" /><span className="font-mono">--primary</span></span></Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--primary" size="sm" /><span className="font-mono">--primary</span></span></Td>
-                <Td mono>currentColor</Td>
-              </tr>
-              <tr>
-                <Td mono>disabled</Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--surface" size="sm" /><span className="font-mono">--surface</span></span></Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--border" size="sm" /><span className="font-mono">--border(不升階)</span></span></Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--fg-disabled" size="sm" /><span className="font-mono">--fg-disabled</span></span></Td>
-                <Td mono>currentColor</Td>
-              </tr>
+              {[
+                ['未選取', '--border', '--fg-secondary'],
+                ['滑過未選取項目', '--border-hover', '--foreground'],
+                ['已選取', '--primary', '--primary'],
+                ['滑過已選取項目', '--primary-hover', '--primary-hover'],
+                ['停用', '--border', '--fg-disabled'],
+              ].map(([state, border, text]) => (
+                <tr key={state}>
+                  <Td>{state}</Td>
+                  <Td><TokenCell token="--surface" /></Td>
+                  <Td><TokenCell token={border} /></Td>
+                  <Td><TokenCell token={text} /></Td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -194,7 +176,7 @@ export const ColorMatrix: Story = {
       <div>
         <H3>視覺並列對照</H3>
         <Desc>比較一般、已選、停用與已選後停用的差異。</Desc>
-        <div className="flex items-center gap-8 px-6 py-5 rounded-md bg-canvas border border-divider">
+        <div className="flex flex-wrap items-center gap-8 px-6 py-5 rounded-md bg-canvas border border-divider">
           <div className="flex flex-col gap-2 items-start">
             <span className="text-footnote text-fg-muted font-mono">default</span>
             <ChipGroup type="multiple" defaultValue={[]}>
@@ -289,48 +271,18 @@ export const StateBehavior: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>四種狀態 × 色彩 Token</H3>
-        <div className="overflow-x-auto mb-4">
-          <table className="text-caption border-collapse">
-            <thead><tr><Th>狀態</Th><Th>Background</Th><Th>Border</Th><Th>Text</Th></tr></thead>
-            <tbody>
-              <tr>
-                <Td mono>default</Td>
-                <Td><TokenCell token="--surface" /></Td>
-                <Td><TokenCell token="--border" /></Td>
-                <Td><TokenCell token="--fg-secondary" /></Td>
-              </tr>
-              <tr>
-                <Td mono>hover(未選)</Td>
-                <Td><TokenCell token="--surface" /></Td>
-                <Td><TokenCell token="--border-hover" display="border-hover" /></Td>
-                <Td><TokenCell token="--foreground" /></Td>
-              </tr>
-              <tr>
-                <Td mono>selected (data-state=on)</Td>
-                <Td><TokenCell token="--surface" /></Td>
-                <Td><TokenCell token="--primary" display="primary" /></Td>
-                <Td><TokenCell token="--primary" display="primary" /></Td>
-              </tr>
-              <tr>
-                <Td mono>disabled</Td>
-                <Td><TokenCell token="--surface" /></Td>
-                <Td><TokenCell token="--border" /></Td>
-                <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div>
-          <div className="text-caption text-fg-muted mb-2">四種狀態並存(hover 可在 Storybook 上試)</div>
-          <ChipGroup type="multiple" defaultValue={['selected']}>
-            <Chip value="default">Default(未選)</Chip>
-            <Chip value="hover">Hover 我 ↓</Chip>
-            <Chip value="selected">Selected</Chip>
-            <Chip value="disabled" disabled>Disabled</Chip>
-          </ChipGroup>
-        </div>
+        <H3>篩選條件</H3>
+        <Desc>滑過「新品」和已選取的「精選」，再按一下切換選取。停用的「下架」不會跟著變色，也不能選取。</Desc>
+        <ChipGroup type="multiple" aria-label="商品狀態" defaultValue={['featured']}>
+          <Chip value="new">新品</Chip>
+          <Chip value="featured">精選</Chip>
+          <Chip value="discontinued" disabled>下架</Chip>
+        </ChipGroup>
+      </div>
+      <div>
+        <H3>失效的附件</H3>
+        <Desc>附件不能開啟時，滑過或按 Tab 聚焦仍能讀到原因。</Desc>
+        <Chip variant="assist" disabled disabledReason="寄件人已移除這份附件">商品報價單.pdf</Chip>
       </div>
     </div>
   ),

@@ -32,8 +32,8 @@ export const UsageGuidance: Story = {
     <TutorialPage>
       <UsageSection kind="when">
         <TutorialList>
-          <li>在<StoryLink kind="Design System/Components/Avatar/展示" name="情境用例">成員選單</StoryLink>或留言旁用圓形頭像，方便認出同事。</li>
-          <li>辨識組織或專案時，改用<StoryLink kind="Design System/Components/Avatar/展示" name="四模式">方形標誌</StoryLink>。</li>
+          <li>在<StoryLink kind="Design System/Components/Avatar/展示" name="成員選單">成員選單</StoryLink>或留言旁用圓形頭像，方便認出同事。</li>
+          <li>辨識組織或專案時，改用<StoryLink kind="Design System/Components/Avatar/展示" name="頭像內容與缺少資料時的顯示">方形標誌</StoryLink>。</li>
           <li>沒有照片或<StoryLink kind="Design System/Components/Avatar/展示" name="備援顯示">圖片失效</StoryLink>時，保留姓名讓頭像顯示首字。</li>
         </TutorialList>
       </UsageSection>
@@ -61,7 +61,7 @@ export const UsageGuidance: Story = {
 
       <UsageSection kind="siblings">
         <TutorialRule
-          title="Avatar 代表身份,Icon 代表概念"
+          title="人員與組織用頭像，功能用圖示"
           note="同一個選單可以同時出現人員、團隊和功能。"
         >
           {/* 選單 → 解讀它的圖例 = labeling(tight);兩者成一組,與 Rule 內其他範例並列(loose 由 Rule 擁有) */}

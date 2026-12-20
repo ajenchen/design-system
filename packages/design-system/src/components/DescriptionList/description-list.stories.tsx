@@ -76,19 +76,32 @@ export const OrderSummary: Story = {
   ),
 }
 
-/* ── Detail panel(三欄 dense)────────────────────────────────────── */
+// description-list.spec.md「Section heading 模式」：同一筆訂單分成兩組，各有自己的標題與清單。
 export const DetailPanel: Story = {
-  name: '詳情面板',
+  name: '按用途分組的訂單詳情',
+  parameters: {
+    docs: { description: { story: '客服查配送時先看第一組，核對款項時看第二組。標題到清單的距離和清單內的列距相同。' } },
+  },
   render: () => (
-    <div className="max-w-3xl">
-      <DescriptionList cols={3}>
-        <DescriptionItem label="訂單狀態">已出貨</DescriptionItem>
-        <DescriptionItem label="建立時間">2026-04-18 10:35</DescriptionItem>
-        <DescriptionItem label="預計送達">2026-04-20</DescriptionItem>
-        <DescriptionItem label="配送方式">宅配</DescriptionItem>
-        <DescriptionItem label="付款方式">信用卡</DescriptionItem>
-        <DescriptionItem label="追蹤編號">FX-1234567890</DescriptionItem>
-      </DescriptionList>
+    <div className="flex max-w-xl flex-col gap-[var(--layout-space-loose)]">
+      <section>
+        <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">配送進度</h3>
+        <DescriptionList cols={2}>
+          <DescriptionItem label="狀態">已出貨</DescriptionItem>
+          <DescriptionItem label="配送方式">宅配</DescriptionItem>
+          <DescriptionItem label="預計送達">2026-04-20</DescriptionItem>
+          <DescriptionItem label="追蹤編號">FX-1234567890</DescriptionItem>
+        </DescriptionList>
+      </section>
+      <section>
+        <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">付款紀錄</h3>
+        <DescriptionList cols={2}>
+          <DescriptionItem label="狀態">已付款</DescriptionItem>
+          <DescriptionItem label="付款方式">信用卡</DescriptionItem>
+          <DescriptionItem label="付款時間">2026-04-18 10:35</DescriptionItem>
+          <DescriptionItem label="實付金額">NT$ 1,280</DescriptionItem>
+        </DescriptionList>
+      </section>
     </div>
   ),
 }

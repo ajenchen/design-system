@@ -25,7 +25,7 @@ export const UsageGuidance: Story = {
         <p>清除選取後就不再適用的動作，才放進批次操作列。</p>
         <TutorialList>
           <li>在<StoryLink kind="Design System/Components/BulkActionBar/展示" name="基本">收件匣</StoryLink>勾選郵件，一次封存多封信。</li>
-          <li>本頁已全選且其他頁還有資料時，讓使用者決定是否<StoryLink kind="Design System/Components/BulkActionBar/展示" name="提示擴選整個資料集">選取所有頁面</StoryLink>。</li>
+          <li>跨頁操作前，讓使用者明確確認是否<StoryLink kind="Design System/Components/BulkActionBar/展示" name="提示擴選整個資料集">選取所有頁面</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
 
@@ -42,7 +42,7 @@ export const UsageGuidance: Story = {
 }
 
 export const VsToastRule: Story = {
-  name: 'BulkActionBar vs Toast — 角色區分',
+  name: '執行動作與回報結果',
   decorators: [(Story) => (<><Story /><Toaster /></>)],
   render: () => {
     const [selected, setSelected] = useState(true)
@@ -71,7 +71,7 @@ export const VsToastRule: Story = {
 }
 
 export const ActionVariantRule: Story = {
-  name: '動作變體規則（不用主要）',
+  name: '批次動作的強調程度',
   render: () => (
     <TutorialPage>
       <TutorialRule
@@ -83,12 +83,12 @@ export const ActionVariantRule: Story = {
 }
 
 export const HintBannerRule: Story = {
-  name: '提示橫幅 — 用 Alert 不自刻',
+  name: '如何提示跨頁選取',
   render: () => (
     <TutorialPage>
       <TutorialRule
         title="先選取本頁，再讓使用者決定是否跨頁"
-        note="使用者可能只想處理眼前的 50 筆資料。提示要明確列出擴選後的總數，並讓人能清除選取。"
+        note="本頁全選且還有其他資料時，才在操作列上方用 Alert 提示總數。提示跟著選取範圍改變，不另設關閉鈕。"
       >
         <ScopeHint />
       </TutorialRule>
