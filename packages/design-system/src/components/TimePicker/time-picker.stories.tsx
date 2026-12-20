@@ -43,16 +43,16 @@ export const Modes: Story = {
   name: '四模式',
   render: () => (
     <ExampleStack className="w-80">
-      <ExampleSection title="預約中，可調整">
+      <ExampleSection title="edit" description="預約中，可調整">
         <LiveTimePicker value="14:30" aria-label="會議開始時間" />
       </ExampleSection>
-      <ExampleSection title="行程摘要">
+      <ExampleSection title="view" description="行程摘要">
         <TimePicker mode="view" value="14:30" aria-label="會議開始時間" />
       </ExampleSection>
-      <ExampleSection title="已確認，僅供查閱">
+      <ExampleSection title="readonly" description="已確認，僅供查閱">
         <TimePicker mode="readonly" value="14:30" aria-label="會議開始時間" />
       </ExampleSection>
-      <ExampleSection title="已取消，停用">
+      <ExampleSection title="disabled" description="已取消，停用">
         <TimePicker mode="disabled" value="14:30" aria-label="會議開始時間" />
       </ExampleSection>
     </ExampleStack>

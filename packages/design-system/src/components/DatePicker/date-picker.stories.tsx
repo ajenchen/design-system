@@ -92,16 +92,16 @@ export const Modes: Story = {
   name: '四模式',
   render: () => (
     <ExampleStack className="max-w-xs">
-      <ExampleSection title="申請中，可改假期">
+      <ExampleSection title="edit" description="申請中，可改假期">
         <LiveDatePicker value="2026-04-02" />
       </ExampleSection>
-      <ExampleSection title="請假紀錄">
+      <ExampleSection title="view" description="請假紀錄">
         <DatePicker mode="view" value="2026-04-02" />
       </ExampleSection>
-      <ExampleSection title="送審後唯讀">
+      <ExampleSection title="readonly" description="送審後唯讀">
         <DatePicker mode="readonly" value="2026-04-02" />
       </ExampleSection>
-      <ExampleSection title="撤回後停用">
+      <ExampleSection title="disabled" description="撤回後停用">
         <DatePicker mode="disabled" value="2026-04-02" />
       </ExampleSection>
       {/* 空值(null)與完整 state 矩陣由 anatomy 的 StateBehavior / ColorMatrix 擁有,不在此重複 */}
