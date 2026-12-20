@@ -77,6 +77,7 @@ import { DataTableInteractionLayer } from './data-table-interaction-layer'
 import { relayFocusFromDetachingRow } from './data-table-removal-focus'
 import { DEFAULT_ROW_MOVE_ACTIONS, ROW_TREE_ROOT, buildRowTree, createRowWriteTrips, isRowMoveNoop, isRowMoveStructurallyValid, rowDropZone, rowMoveLanding, rowSiblingStep, type DataTableRowMoveAction, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
 import { DataTableAutoRowMoveMenu, DataTableRowIdContext, DataTableRowMoveControllerContext, DataTableRowMoveDialog, rowMoveParentCandidates, type RowMoveController, type RowMoveDialogLabels, type RowMoveItemState, type RowMoveMenuLabels } from './data-table-row-move-dialog'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 export type { DataTableRowMoveAction, DataTableRowMovePosition } from './lib/row-move'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
@@ -865,8 +866,8 @@ export const DataTableCellContent = React.forwardRef<HTMLSpanElement, DataTableC
   function DataTableCellContent({ className, avatar, description, children, ...props }, ref) {
     const layout = React.useContext(DataTableCellLayoutContext)
     // 表格外(沒有情境)= 靠上、尺寸照外層的列(useRowSize 的預設):跟加這兩個參數之前一樣
-    const blockAvatar = avatar != null && description != null && layout?.tableAlign === 'middle'
-    const composed = avatar != null || description != null
+    const blockAvatar = avatar != null && hasSlotContent(description) && layout?.tableAlign === 'middle'
+    const composed = avatar != null || hasSlotContent(description)
     const body = (
       <span
         ref={ref}

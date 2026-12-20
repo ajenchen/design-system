@@ -2,6 +2,7 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { FieldSurfaceSizeProvider } from '@/design-system/components/Field/field-context'
 import type { FieldSize } from '@/design-system/components/Field/field-context'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 // 外框標頭頭像尺寸(header-canonical.spec.md「4.5 Chrome header avatar SSOT」;BL-028):跟 ChromeHeader 同一個出口對外匯出,產品讀這個名字、不寫字面值 24
 export { CHROME_HEADER_AVATAR_PX } from './chrome-header-avatar'
@@ -154,7 +155,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
     // 2026-05-20:`<div>` → `<header>`(HTML5 sectional content 允許 multiple `<header>`,
     // page-level / sectional 都 a11y safe;統一 element contract 消除「何時用 header / 何時用 div」
     // 的 consumer drift)。 對應 header-canonical.spec.md「7. Element contract」段。
-    if (tabsSlot != null) {
+    if (hasSlotContent(tabsSlot)) {
       return (
         <HeaderSizeRegion><header
           ref={ref}
@@ -193,7 +194,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
     // [leadingRail (width=sidebar-width-icon, justify-center)] [children (flex-1 px-loose)]
     // 整 header 仍 fixed-height chrome-header-height + border-b。Rail 容器左右無 padding(內元素
     // 透過 sidebar-width-icon 幾何自然居中,跟 sidebar 收合 icon center x 對齊)。
-    if (leadingRail != null) {
+    if (hasSlotContent(leadingRail)) {
       return (
         <HeaderSizeRegion><header
           ref={ref}

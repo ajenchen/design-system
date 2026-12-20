@@ -305,8 +305,9 @@ const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels })
         <DropdownMenuContent
           align="end"
           sideOffset={OVERLAY_SIDE_OFFSET}  // 2026-07-04:M17 — elevation.spec「primitive default 必 import 該 const」
-          // minWidth 對齊 trigger(Input width="hug"),menu 寬度 fit-content 更貼近觸發點視覺中心
-          className="min-w-[9rem] w-auto bg-surface-raised text-foreground border-divider"
+          // 最小寬照 DropdownMenuContent 自己的規則(行內 max(180px, 觸發元件寬);dropdown-menu.spec.md「浮層規格」最小寬度列)—— 修前這裡的 min-w-[9rem] 被行內 minWidth 蓋掉、
+          // 沒有作用(BL-735,已拿掉);w-auto 照舊讓選單依內容寬
+          className="w-auto bg-surface-raised text-foreground border-divider"
           data-theme="dark"
         >
           {/* 內層 data-theme 再覆蓋一次 — 確保 DropdownMenuItem children 都 resolve dark token */}

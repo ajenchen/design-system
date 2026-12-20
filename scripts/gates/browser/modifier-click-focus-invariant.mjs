@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/ds-canonical/references/focus-canonical.md#規則二 「**按著修飾鍵點(Shift / ⌘ / Ctrl+點擊)也是滑鼠點**,單獨按下的修飾鍵不算鍵盤操作」 sha:9e16c5f7d9ca
- * @implements packages/design-system/ds-canonical/references/focus-canonical.md#框怎麼畫 「瀏覽器 `:focus-visible`,**只修正瀏覽器跟本規則不一樣的地方**(第一個:單獨按下的修飾鍵不算鍵盤操作)」 sha:38f3f63fbe52
+ * @implements packages/design-system/ds-canonical/references/focus-canonical.md#框怎麼畫 「瀏覽器 `:focus-visible`,**只修正瀏覽器跟本規則不一樣的地方**(第一個:單獨按下的修飾鍵不算鍵盤操作)」 sha:0a1fcce00e98
  * @implements-reviewed 2026-12-12: focus-canonical.md「框怎麼畫」第三個差異那列補「DropdownMenu 觸發鈕也掛」(BL-444)與 PR 閘量的範圍「DropdownMenu 觸發鈕的兩條收起路徑」;本檔量 DataTable 的修飾鍵+點擊,觸發鈕不在成員裡,判定不用改(DropdownMenu 觸發鈕由 scripts/gates/browser/pointer-focus-ring-inventory.mjs 的選單兩條量)
  * @implements-reviewed 2026-12-16: focus-canonical.md「框怎麼畫」加一列捲動區被有定位的內容蓋住的情況(BL-510):「另在捲動區外層畫一層與捲動區同形同大、疊在捲動內容上面的框圖層」:只改框畫在哪一層,沒動什麼時候畫;本檔量 DataTable 修飾鍵+點擊何時出框,判定不用改
+ * @implements-reviewed 2026-12-20: focus-canonical.md「框怎麼畫」捲動區那一列的「目前」加 SurfaceBody(BL-510);本檔量的「只修正瀏覽器」修飾鍵點擊那一句沒變,判定不用改
  * @gate-contract
  *   保證: 按著修飾鍵點下去之後不畫焦點框(focus-canonical.md「按鈕不屬於例外列」+「什麼時候畫(真焦點)」;lib/pointer-focus-guard.ts)——
  *        DataTable 專案排程(roadmap-all-in-one)的三種「修飾鍵+點擊」控件:排序區(Shift+點擊加進多重排序)、列勾選框與表格根節點

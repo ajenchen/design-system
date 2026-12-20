@@ -11,6 +11,7 @@ import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-to
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-keyboard'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 /**
  * SegmentedControl — 互斥多選一的 value 選擇器
@@ -285,7 +286,7 @@ const SegmentedControlItem = React.forwardRef<
   // 2026-05-18 改 import ICON_SIZE SSOT(per user『做完』approval,消除 M17 違反 7+ 重複 ternary)
   // 2026-05-31 #14:ICON_SIZE 只有 sm/md/lg key,size='xs' 會落 undefined → 對齊上方註解「xs/sm/md 統一 16」讓 xs 取 sm(16px)。
   const iconSize = size === 'xs' ? ICON_SIZE.sm : ICON_SIZE[size as 'sm' | 'md' | 'lg']
-  const hasSuffix = badge != null
+  const hasSuffix = hasSlotContent(badge)
 
   // Dev-mode 語意契約檢查：group iconOnly = true 時，item 必須有 startIcon + aria-label
   if (process.env.NODE_ENV !== 'production' && groupIconOnly) {
@@ -324,7 +325,7 @@ const SegmentedControlItem = React.forwardRef<
       {...(explained ? { 'aria-disabled': true, 'data-disabled': '' } : {})}
     >
       {StartIcon && <StartIcon size={iconSize} aria-hidden />}
-      {!effectiveIconOnly && children != null && <span className="px-1">{children}</span>}
+      {!effectiveIconOnly && hasSlotContent(children) && <span className="px-1">{children}</span>}
       {/* suffix wrapper：即使目前只有 badge，wrapper 從第一天就存在，
           未來若開放 endIcon，直接加入此 span 內 gap-1 自動生效 */}
       {hasSuffix && !effectiveIconOnly && (
