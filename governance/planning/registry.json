@@ -577,6 +577,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Evidence for DataTable scroll performance (BL-011). Part 1: history paragraphs moved verbatim out of data-table-scroll-performance.spec.md on 2026-12-17 (rejected experiments from 2026-09-10/11 and the retired row-shell engage criterion) so the spec returns under its line cap. Part 2: the 2026-12-17 same-machine interleaved measurements behind the spec sections on dropping the scroll-direction lead while the scroll outruns the redraw and on benchmark targets (four builds, three scroll modes, on/off experiments, main-thread attribution). Reference only; rules live in the spec."
+    },
+    {
+      "path": "governance/planning/2026-12-19-work-process-evidence-bl719.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v22 (BL-719): the per-release goal coverage review must be done after the last package merge and every current goal must be judged met. Measures 0.1.0-beta.168 itself (review base 921df5f5 is not on the integration chain; 12 package merges, 20 coordinator commits and 62 changed files after the tree-identical d8df264a3; 26 gap handover items, none done), lists the keys the new defense-health judgement stops on at 271e76117, the two-sided controls and five mutants, the M37 three questions, and the opening-files byte cap measurement."
     }
   ]
 }
