@@ -3430,7 +3430,7 @@
  },
  {
   "ref": "packages/design-system/src/components/Rating/rating.spec.md#Size",
-  "sha": "2c0b38376fdb",
+  "sha": "49b8246763d6",
   "rest": true,
   "reason": "引文以外的句子判過、不必另加檢查(0.1.0-beta.168 BL-609 補「放進一段文字的行框裡」那一段時判):可以點的評分靠行頂、唯讀精簡版不加兩句由 rating-field-size-invariant 引文守(讀根節點 class,--selftest 拿掉 align-top 紅每個可以點的格、精簡版加上只紅 fieldReadonly);其餘是為什麼(星列沒有字、照基線放多出下伸那一截)、修前實量數字(設計規格表格格子 sm 22.59 → 21.09、md 26.59 → 23、lg 26.59 → 24.59,交件實量)、flex 列與 Field 槽裡不起作用的範圍句、同 Avatar 的出處;既有的「元件只有內容高」「尺寸解析序」兩段本來就由同一支閘量,句子沒改。規格核對必修 1 補的「比一行字高的星列…由那一行的主人收」與星列的標記 / 星高兩句由 description-item-first-line-invariant 引文守(水平插星列 sm / md 兩格量中線與列高,--selftest ⑪ 拿掉收法只紅 md;收法原始碼對照讀 rating.tsx 的 data-rating-stars 與 --rating-star-size);Field 槽與 flex 列由列置中是導航句"
  },
@@ -3691,6 +3691,18 @@
   "ref": "packages/design-system/src/components/Tag/tag.spec.md#尺寸",
   "sha": "b6a53a6d9c6c",
   "reason": "尺寸表、Tag 內 icon 尺寸、盒高 token 與寬度上限的住處與讀者清單;目前沒有程式宣告實作這一段(欄位內 Tag 的上下內距由 tag-field-vertical-inset 依「圓角與間距」量;0.1.0-beta.168 BL-598 在讀者清單加 DescriptionList 值裡的 Tag 時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#名字粗細",
+  "sha": "88a2bf07747f",
+  "quote": "**一列一筆紀錄的標題不在本節範圍**:任務、訊息、簽核單這類一列一筆紀錄的標題,維持現行的一般字重,產品需要時自己加粗。",
+  "reason": "AI 仍要做:消費端(產品頁、DataTable 的 type:'title' 欄、ItemContent 列)寫任務 / 訊息 / 簽核單這類一列一筆紀錄的標題時,由寫畫面的 AI 照這句選字重(預設一般、不加 font-medium;產品要加粗自己加)。DS 內沒有「這一列是不是一筆紀錄」的可量欄位,程式分不出紀錄標題與名單名字,所以沒有機械面(0.1.0-beta.168 BL-761 結案時判;user 2026-12-20「可以，BL-761 照這樣結案」)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#名字粗細",
+  "sha": "88a2bf07747f",
+  "quote": "出處:user 2026-12-20 對 BL-761 提案(逐字)「可以，BL-761 照這樣結案」;提案原句(逐字)「任務、訊息、簽核單這類一列一筆紀錄的標題，維持現行的一般字重，產品需要時自己加粗。」",
+  "reason": "出處句:引 user 原話與提案原句,是這條範圍句的依據,沒有可量的規則(0.1.0-beta.168 BL-761 結案時判)"
  },
  {
   "ref": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Prefix 垂直對齊",
