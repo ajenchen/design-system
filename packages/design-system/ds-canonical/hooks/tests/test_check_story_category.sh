@@ -456,6 +456,44 @@ else
 fi
 teardown_proj
 
+# 20) 合併或刪除之後，保留下來的情境必須仍能承接原本的用途。
+setup_proj
+DIR="$TMP_PROJ/src/design-system/components/Foo"
+check_coverage() {
+  local label=$1 traits=$2 content=$3 expected=${4:-}
+  printf '%s\n' '---' "traits: [$traits]" '---' > "$DIR/foo.spec.md"
+  run_hook "$content" "$DIR/foo.stories.tsx"
+  if { [ -z "$expected" ] && [ "$EXIT" = 0 ] && [ -z "$STDOUT" ]; } ||
+     { [ -n "$expected" ] && [ "$EXIT" = 2 ] && [[ "$STDOUT" == *"$expected"* ]]; }; then
+    echo "  PASS  $label"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $label (exit=$EXIT, output=$STDOUT)"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - $label"
+  fi
+}
+check_coverage "20a 刪快照後剩下說明和關閉初值" isOverlay '
+  // 右鍵選單沒有 defaultOpen
+  export const Menu = { args: { defaultOpen: false }, render: () => <MenuDemo defaultOpen={false} /> }
+' "isOverlay → missing"
+check_coverage "20b 其他控制項的狀態不能代替開啟" isOverlay '
+  export const Menu = { render: () => {
+    const [checked, setChecked] = useState(true)
+    return <MenuDemo checked={checked} />
+  } }
+' "isOverlay → missing"
+check_coverage "20c 開啟狀態可由控制項傳入" isOverlay '
+  export const Menu = { render: () => {
+    const [shown, setShown] = React.useState<boolean>(true)
+    return <MenuDemo open={shown} />
+  } }
+'
+reason="// @story-trait-rationale: isInputLike -> InField — 表單內已示範如何更正輸入"
+check_coverage "20d 引用的範例轉為隱藏" isInputLike "$reason
+export const Basic = {}
+export const InField = { tags: ['test-only'] }" "target export missing: InField"
+check_coverage "20e 移除最後一個 trait 後還留著舊理由" "" "$reason
+export const InField = {}" "trait not declared in spec: isInputLike"
+teardown_proj
+
 # ── Summary ─────────────────────────────────────────────────────────────────
 echo ""
 echo "════════════════════════════════════════"

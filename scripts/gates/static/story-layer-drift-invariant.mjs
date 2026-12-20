@@ -6,7 +6,7 @@
  * @implements-reviewed 2026-12-10: 同段最後一句「列跟著頭像長高」把「目前只有 MenuItem 內建」改成「以零件自組的列由 ItemAvatar 設」(BL-390);本檔引用的「字級 + 上下留白一起給」一字未改,(e) 列留白的判定不用改
  * @implements-reviewed 2026-12-12: 同段最後一句「列跟著頭像長高」的設值者補上 CheckboxGroup / RadioGroup 裡的 SelectionItem(BL-441,寫入者清單照實補齊);本檔引用的「字級 + 上下留白一起給,以零件自組的列一律用它」一字未改,(e) 列留白的判定不用改
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#可以調的地方 「裸的 `var(--field-px)` 是欄位控件的左右,不是列的」 sha:2321740e7d8e
- * @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 3 設計原則 | `*.principles.stories.tsx` |」 sha:3c96163b459b
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 3 設計原則 | `*.principles.stories.tsx` |」 sha:056ed8b2f4ab
  * @gate-contract
  *   保證: DS 的 story 三層(展示 / 設計規格 / 設計原則,不含 test-only 夾具)不會「新增」四種範例層漂移 ——
  *         (a) 新建表單停用主送出鈕、(b) 寫死間距、(c) 用 div / p 做標題、(d) DS 沒有的字級 / 顏色 class(含任意字級 text-[Npx]);
@@ -78,19 +78,19 @@
 //   不存在的字級 class(text-body-sm)不會產生 CSS,畫面上靜默變成繼承字級。
 //
 // 範圍 = story 三層(story-rules.md「三層定位」)裡給人看的 story,各層收的規則不同(層由檔名決定,見 LAYERS):
-//   · 展示層(*.stories.tsx,:15)四條全收:展示層是「真實業務場景的產品範例」—— 消費者照抄的是這一層
-//     (story-rules.md「範例最高準則」「Production-grade composition fidelity」)。
-//   · 設計原則層(*.principles.stories.tsx,:17)四條全收(2026-10-01 起;第一版不收):一則 UsageGuidance 的 ✅ / ❌ 範例組合
+//   · 展示層(*.stories.tsx)四條全收:展示層是「真實業務場景的產品範例」—— 消費者照抄的是這一層
+//     (story-rules.md「範例最高準則」「整頁情境」)。
+//   · 設計原則層(*.principles.stories.tsx)四條全收(2026-10-01 起;第一版不收):一則 UsageGuidance 的 ✅ / ❌ 範例組合
 //     本身就是產品樣貌、同樣會被照抄;外框的 Rule / Section / Label 教學框跟展示層 patterns/action-bar.stories.tsx 的同一個 helper,
 //     原則層不收就等於同一個 helper 有兩套間距語言。第一版不收的理由是「❌ 反例本身就可能是寫死的間距 / 停用的送出鈕」——
 //     那種情形改由 `@story-counter-example: 理由` 逐行放行(只在本層有效),不再整層豁免:2026-10-01 掃除時原則層 906 筆命中裡
 //     只有 4 筆是真正的反例本身,其餘全是教材外框與 ✅ 範例裡的漂移。
-//   · 設計規格層(*.anatomy.stories.tsx,:16)收 (a)(c)(d)、不收 (b):這一層是 6-canonical 版面(Overview 藍圖 / Inspector /
+//   · 設計規格層(*.anatomy.stories.tsx)收 (a)(c)(d)、不收 (b):這一層是 6-canonical 版面(Overview 藍圖 / Inspector /
 //     Color-Size-State 矩陣 / A11y),2026-10-01 逐筆盤過 2517 筆 (b) 命中全落在這些量測版面或 spec helper(Th / Td / TkVal / PropRow),
 //     子節點有 ≥ 2 個 DS 元件的 36 行全是變體 / 狀態 / 尺寸矩陣列 —— 量測鷹架的固定幾何,不是產品組合;同一個切法已有先例:
 //     check_story_invariants.sh R1(含 A.5 原生控件)2026-06-11 起豁免 anatomy。但「用 div 當標題」「不存在的字級」
 //     「新建表單停用送出鈕」在規格頁一樣是錯的(盤到 hover-card.anatomy :38 :96、time-picker.anatomy :60 :121 四筆 div 標題)。
-//   · Tokens / Patterns 只有單檔展示(story-rules.md「Title canonical 4-part exemption」),它們就是展示層,在範圍內。
+//   · Tokens / Patterns 只有單檔展示(story-rules.md「Title 命名與顯示」),它們就是展示層,在範圍內。
 //   · 標 tags:['test-only'] 的 story 不在範圍(連同只被它們用到的模組層小元件):story-rules.md「Technical probe visibility」
 //     說它們只服務自動化、不進側欄與 Autodocs —— 讀者看不到、消費者不會照抄,掃進來只會逼閘的夾具去貼豁免(2026-10-01 收斂)。
 //   · `@story-counter-example:` 為什麼只在設計原則層有效:只有原則層的本分是對照「❌ 錯的寫法」;展示層與規格層的範例會被照抄,
@@ -260,8 +260,8 @@ export const COUNTER_EXAMPLE_SOURCES = Object.freeze([
   },
   {
     spec: 'packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md',
-    quote: "do/don't 對照放 showcase(屬 principles)",
-    meaning: '✅ / ❌ 對照只住在設計原則層,不放展示層(「跟 anatomy / showcase 分權」段的「禁止」句)',
+    quote: "正反例只在設計原則頁並列",
+    meaning: '✅ / ❌ 對照只住在設計原則層,不放展示層(「正反例放在哪裡」)',
   },
 ])
 

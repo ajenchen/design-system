@@ -412,7 +412,24 @@ const missingSize = anatomyOrig.replace('export const SizeMatrix', 'export const
 const tableOnly = emptyInspector.replace('=> null', '=> <div><table><tbody><tr><td>屬性</td></tr></tbody></table></div>')
 const localRow = tableOnly.replace('<tr><td>屬性</td></tr>', '<Attribute label="名稱" />')
 const rowRenderer = 'function Attribute({ label }) { return <tr><td>{label}</td></tr> }\n'
+// 新增、修改、刪除都看實際匯出的欄位。註解、資料列和鄰近的 story 不能替代它。
+const page = (tags, body = first) => `export default { title: 'Design System/Components/Checkout/展示', tags: [${tags}] } as const\n${body}`
+const copy = "export const Backup = { ...Save, name: '另存' }"
+const excluded = page('', first + copy).replace('tags: []', "excludeStories: ['Backup']")
 const checks = [
+  [target, page('', first + copy), 'Save 與 Backup 除名稱外完全相同'],
+  [target, page('', first + copy.replace('...Save', '...Save, play: submit')), ''],
+  [target, excluded, ''],
+  [target, excluded.replace("['Backup']", "/^Backup$/"), ''],
+  [target, excluded.replace("excludeStories: ['Backup']", "includeStories: ['Save']"), ''],
+  [target, page("'test-only'"), 'test-only 只能標在個別測試範例'],
+  [target, page("'!dev'"), 'meta 不可用 !dev 隱藏公開範例'],
+  [target, page('', first.replace('render:', "tags: ['!dev'], render:")), 'Save 不可用 !dev 隱藏公開範例'],
+  [target, page("'!test'", first + "export const Probe = { name: '截圖', tags: ['test-only'] }"), 'Probe 測試範例須保留直接網址與測試能力'],
+  [target, page("'!dev'").replace('/Components/', '/Internal/'), ''],
+  [target, page('', first + "// tags: ['!autodocs']"), ''],
+  [target, page("'autodocs'", first + "const data = { description: { component: '這段示意資料並非整頁元件的導讀，不可借來補缺。' } }"), '[missing Autodocs component description]'],
+  [target, page('', "export const Lost = { args: { name: '借用資料列' } }\n" + first), 'button.stories.tsx: Lost'],
   [anatomyTarget, rowRenderer + replaceInspector(localRow), 'Inspector 只有屬性表'],
   [anatomyTarget, rowRenderer.replace('{label}', '<input value={label} />') + replaceInspector(localRow), ''],
   [anatomyTarget, replaceInspector(tableOnly), 'Inspector 只有屬性表'],

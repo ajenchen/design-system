@@ -31,10 +31,10 @@
 # @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M23 「R8 **+ R9 hand_craft_overlay_header(零誤判 px-loose+border-divider 簽名,BLOCKER)**」 sha:c47a80dba104
 # @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
 # @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」 sha:3de9e8b6b0cf
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#元件一律定義在 module 層 「story 需要小元件(`Section` / `Toggle` / `Swatch` / `Page` 這種),**定義在檔案 module 層**,不要寫在 `render()` 內」 sha:0f85c180961e
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#按鈕 variant 「`secondary` **只用在正面與負面選項並存時代表正面那個**(儲存草稿 vs 放棄變更);單獨的觸發鈕 / 取消 / 一般輔助動作一律 `tertiary`」 sha:9701ba0ff94b
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#元件一律定義在 module 層 「輔助元件定義在 `render()` 外，避免每次更新都卸載重建。」 sha:8082a8fc9bca
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#按鈕 variant 「`secondary` 只代表正負選項並存時的正面選項，用 `// @secondary-pair:` 註明對應的負面選項。」 sha:1d3831189c58
 # @implements-reviewed 2026-12-11: 「按鈕 variant」這版只把出處的檔名加行號改成「`button.tsx` `buttonVariants` 的 `defaultVariants`」(舊行號早已指錯行,BL-411 位移後改宣告名);規則句與本檔 R 判定不變
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止 「**展示層 story 禁原生 `<button>` / `<input>` / `<textarea>` / `<select>`**」 sha:7378aa910603
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止 「禁用原生 `<button>`、`<input>`、`<textarea>`、`<select>`」 sha:21521f44b080
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
@@ -515,10 +515,10 @@ rule_slot_split() {
       fi ;;
   esac
 
-  if grep -qE '//[[:space:]]*@story-split-rationale:' <<< "$(sed -n '1,5p;5q' <<< "$NEW_CONTENT")"; then
+  if grep -qE '^[[:space:]]*//[[:space:]]*@story-split-rationale:[[:space:]]*[^[:space:]]' <<< "$(sed -n '1,5p;5q' <<< "$NEW_CONTENT")"; then
     split_allowed=1
   elif [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ "$TOOL" != "Write" ] && [ -f "$FILE_PATH" ]; then
-    grep -qE '//[[:space:]]*@story-split-rationale:' <<< "$(sed -n '1,5p;5q' "$FILE_PATH")" && split_allowed=1
+    grep -qE '^[[:space:]]*//[[:space:]]*@story-split-rationale:[[:space:]]*[^[:space:]]' <<< "$(sed -n '1,5p;5q' "$FILE_PATH")" && split_allowed=1
   fi
   if [ "$split_allowed" = 0 ]; then
     if grep -qx WithStartIcon <<< "$READER_EXPORTS" && grep -qx WithEndIcon <<< "$READER_EXPORTS"; then
@@ -553,38 +553,69 @@ DisabledState / DisabledGroup 請用 Disabled。"
 # ─────────────────────────────────────────────────────────────────────────────
 # R3 — category(trait-based check from spec.md frontmatter)
 # ─────────────────────────────────────────────────────────────────────────────
+# 浮層可由測試專用的 OpenSnapshot 打開，也可用初值打開。
+# 說明文字、註解、關閉的初值和其他開關的 useState(true) 都不算。
+story_open_snapshot() {
+  cd "$(dirname "$0")/../../../.." && node --input-type=module -e '
+    import { readFileSync } from "node:fs"
+    import ts from "typescript"
+    const file = ts.createSourceFile("story.tsx", readFileSync(0, "utf8"), ts.ScriptTarget.Latest, true)
+    const exported = n => n.modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)
+    const isTrue = n => n?.kind === ts.SyntaxKind.TrueKeyword
+    const opening = n => ["open", "defaultOpen"].includes(n.name.text)
+    function visit(n, states = new Set()) {
+      if (ts.isFunctionLike(n)) states = new Set()
+      if (ts.isFunctionDeclaration(n) && exported(n) && n.name?.text === "OpenSnapshot") return true
+      if (ts.isVariableDeclaration(n)) {
+        if (n.name.text === "OpenSnapshot" && exported(n.parent.parent)) return true
+        const init = n.initializer
+        if (ts.isArrayBindingPattern(n.name) && init && ts.isCallExpression(init)
+          && (init.expression.name ?? init.expression).text === "useState" && isTrue(init.arguments[0])) {
+          const key = n.name.elements[0]?.name?.text
+          if (key) states.add(key)
+        }
+      }
+      if (ts.isJsxAttribute(n) && opening(n)) {
+        const value = n.initializer?.expression
+        if (!n.initializer || isTrue(value) || (value && ts.isIdentifier(value) && states.has(value.text))) return true
+      }
+      if (ts.isPropertyAssignment(n) && opening(n) && isTrue(n.initializer)
+        && ts.isPropertyAssignment(n.parent.parent) && n.parent.parent.name.text === "args") return true
+      return ts.forEachChild(n, child => visit(child, states))
+    }
+    if (visit(file)) console.log("open")
+  '
+}
+
+story_spec_traits() {
+  cd "$(dirname "$0")/../../../.." && node --input-type=module -e '
+    import { readFileSync } from "node:fs"
+    import { load } from "js-yaml"
+    const header = readFileSync(0, "utf8").match(/^---[ \t]*\r?\n([\s\S]*?)\n---[ \t]*\r?(?:\n|$)/)?.[1]
+    const spec = load(header ?? "") ?? {}
+    const traits = spec.traits ?? []
+    if (!Array.isArray(traits) || traits.some(t => typeof t !== "string")) throw new Error("traits 必須是字串清單")
+    console.log(spec.internal === true ? "isInternal" : traits.join(" "))
+  '
+}
+
 rule_category() {
   [ "$EVENT" = "PostToolUse" ] && return 0
   case "$FILE_PATH" in *anatomy.stories.tsx|*principles.stories.tsx) return 0 ;; esac
 
-  COMP_DIR=$(dirname "$FILE_PATH")
-  # 同一資料夾可能另有子元件或操作細節的規格。只讀與本範例同名的主規格。
-  local SPEC_FILE="${FILE_PATH%.stories.tsx}.spec.md"
+  # 只讀同名主規格的 YAML，行內和分行清單應給出相同結果。
+  local SPEC_FILE="${FILE_PATH%.stories.tsx}.spec.md" TRAITS CAT_MATRIX UNIT_CATEGORY TRAIT_SHAPE
   [ -f "$SPEC_FILE" ] || return 0
+  TRAITS=$(story_spec_traits < "$SPEC_FILE") || governance_hook_integrity_fail 'R3 story spec unavailable'
 
-  # 2026-06-11 deep-audit R2(n=37):traits 改 parse 整段 YAML frontmatter(首尾 --- 之間),
-  # 取代 head -30 固定 window — Tag traits 在 tag.spec.md:54(13 個 categorical variant 表前置)
-  # 超出舊 window → hook 對 Tag 永遠靜默 skip(62 單元中唯一漏)。
-  FRONTMATTER=$(awk '/^---[[:space:]]*$/{n++; if(n==2) exit; next} n==1{print}' "$SPEC_FILE")
-  TRAITS=""
-  if grep -q "^traits:" <<< "$FRONTMATTER"; then
-    TRAITS=$(awk '/^traits:/{i=1;next} i&&/^  - /{sub(/^  - /,"");print;next} i&&!/^  /{i=0}' <<< "$FRONTMATTER")
-    TRAITS=${TRAITS//$'\n'/ }
-  fi
-  [ -z "$TRAITS" ] && return 0
-
-  # 2026-06-11 deep-audit R2(n=36):category-matrix.json 為 SSOT(對齊 audit dim 11)—
-  # traitShape != true 的 category(internal=optional / pattern / token / template)不跑 trait 檢查。
-  # Category resolution 消費既有 classification SSOT(M23,scripts/gates/static/category-classification-invariant.mjs
-  # L73-77 resolveCategory):internal 權威訊號 = frontmatter `internal: true` OR traits `- isInternal`
-  # (9 元件用 trait 形式:Command / SelectMenu / HoverCard 等);patterns/ → pattern;其餘 components/
-  # → component。Registry path 用 GOVERNANCE_PROJECT_DIR fallback(R8 同 idiom,防相對路徑靜默失效)。
+  # 遵循 category-matrix.json 的 traitShape。內部零件與跨元件用法不必補公開元件的範例。
   CAT_MATRIX="${GOVERNANCE_PROJECT_DIR:-.}/packages/design-system/src/story-governance/category-matrix.json"
   if [ -f "$CAT_MATRIX" ]; then
     UNIT_CATEGORY="component"
-    case "$FILE_PATH" in */patterns/*) UNIT_CATEGORY="pattern" ;; esac
-    grep -qE '^internal:[[:space:]]*true|^[[:space:]]*-?[[:space:]]*isInternal\b' <<< "$FRONTMATTER" && UNIT_CATEGORY="internal"
-    TRAIT_SHAPE=$(jq -r --arg c "$UNIT_CATEGORY" '.categories[$c].traitShape // empty' "$CAT_MATRIX" 2>/dev/null)
+    case "$FILE_PATH" in */patterns/*) UNIT_CATEGORY="pattern" ;; */tokens/*) UNIT_CATEGORY="token" ;; esac
+    [[ " $TRAITS " == *" isInternal "* ]] && UNIT_CATEGORY="internal"
+    TRAIT_SHAPE=$(jq -r --arg c "$UNIT_CATEGORY" '.categories[$c].traitShape // empty' "$CAT_MATRIX") \
+      || governance_hook_integrity_fail 'R3 category matrix unavailable'
     [ "$TRAIT_SHAPE" != "true" ] && return 0
   fi
 
@@ -594,6 +625,8 @@ rule_category() {
 ${NEW_CONTENT}"
     EXPORTS=$(story_reader_exports "$FULL") || governance_hook_integrity_fail 'R3 story exports unavailable'
   fi
+  # 刪掉最後一個 trait 時，原本的例外也要一起移除。
+  [ -z "$TRAITS" ] && [[ "$FULL" != *"@story-trait-rationale:"* ]] && return 0
   has_present() { grep -qxF "$1" <<< "$EXPORTS"; }
 
   # A trait rationale is a scoped, mechanically validated exception rather than a
@@ -673,8 +706,9 @@ ${rationale_trait}"
         anatomy_has_or_rationale StateBehavior || violations="${violations}
   • [P0] hasInteractiveStates → 請在同名設計規格頁提供 StateBehavior。" ;;
       isOverlay)
-        # 浮層開啟快照特意給測試跑，這一項可讀 test-only。
-        if ! grep -qE '(^export const OpenSnapshot\b|defaultOpen|useState\(true\))' <<< "$FULL" && ! has_trait_rationale "isOverlay"; then
+        local snapshot
+        snapshot=$(story_open_snapshot <<< "$FULL") || governance_hook_integrity_fail 'R3 overlay story analysis failed'
+        if [ -z "$snapshot" ] && ! has_trait_rationale "isOverlay"; then
           violations="${violations}
   • [P0] isOverlay → missing OpenSnapshot/defaultOpen"
         fi ;;
@@ -693,7 +727,7 @@ ${rationale_trait}"
     {
       echo ""
       echo "╔═══ R3 category — trait compliance 違規 ═══"
-      echo "  Component: $(basename "$COMP_DIR") / Traits: $TRAITS"
+      echo "  Component: $(basename "$(dirname "$FILE_PATH")") / Traits: $TRAITS"
       printf '%s' "$violations"
       echo ""
       echo "規格段落不適用時，用 @anatomy-rationale: 逐段說明。情境已涵蓋其他需求時，用 // @story-trait-rationale: <trait> -> <公開範例> — <原因>。"
@@ -776,7 +810,7 @@ STORY_NAMES_PY
 
 # ─────────────────────────────────────────────────────────────────────────────
 # R4 — title_canonical(story 的 `name:` 必中文人話;2026-12-20 BL-760 由只提醒升為擋 + 判準改準)
-# SSOT:rules/story-rules.md「Story `name:` field 必中文人話」—— 純英文 implementation label(含 'Default' / 'Pressed' /
+# SSOT:rules/story-rules.md「Title 命名與顯示」—— 純英文 implementation label(含 'Default' / 'Pressed' /
 #   'SizeMatrix')= drift;參數洩漏(`(size)` / `=md`)也是 drift。
 # 判準(2026-12-20 改準;hooks/README.md 第 5 條「偵測不準 → 改準」):只看 story 物件自己那一層的 `name:` ——
 #   `export const X(: 型別)? = {` 這個物件第一層的 name 鍵(字串、註解、巢狀物件 / 陣列略過)。
@@ -809,7 +843,7 @@ rule_title_canonical() {
 
 # ─────────────────────────────────────────────────────────────────────────────
 # R5 — name_jargon(PostToolUse,reads from disk;2026-12-20 BL-760 hook3b 由只出聲升為擋)
-# SSOT 同 R4:rules/story-rules.md「Story `name:` field 必中文人話」(R4 管純英文 / 參數洩漏,R5 管 L<n> 代號 / canonical / 引 spec / 中英夾雜)。
+# SSOT 同 R4:rules/story-rules.md「Title 命名與顯示」(R4 管純英文 / 參數洩漏,R5 管 L<n> 代號 / canonical / 引 spec / 中英夾雜)。
 # 判準改準(hooks/README.md 第 5 條):只看 story 物件自己那一層的 name(與 R4 同一份 _STORY_LEVEL_NAMES_PY);舊判式抓檔裡每一行 `name: '…'`,
 #   示範資料的人名 / 檔名(例:客服分級「L1」)也會算進來。只擋這次寫進去的行,既有的只在 CI 靜態重播輸出。
 # 豁免(逐行):該 name 那一行或上一行 `@story-name-canonical-allow: <理由>`。2026-12-20 全樹重播 0 筆。
@@ -896,7 +930,7 @@ rule_name_jargon() {
 
 # R7 — story_baseline_reference(PreToolUse Write/Edit,2026-05-20 codify per codex anti-drift D2)
 # 偵測 stories.tsx wrap 既有 primitive(<Sidebar> / <ChromeHeader> / <DataTable> 等)但檔頭沒有 @story-baseline marker → 擋
-# (2026-12-20 BL-760 hook3b 由只出聲升為擋;story-rules.md「Production-grade composition fidelity」寫明「標 `// @story-baseline: <path>#<StoryName>` 在 stories.tsx 檔頭」。
+# (2026-12-20 BL-760 hook3b 由只出聲升為擋;story-rules.md「整頁情境」寫明「在檔頭標明 `// @story-baseline: <path>#<StoryName>`」。
 #  全樹原有 2 支沒寫(empty / overflow-indicator.stories.tsx),同一包補上出處;simplified mock 的三條字樣改由 R8 registry 擋,見下方)。
 # Anti-pattern 錨例:AppShell story 用 <Sidebar> 但 <SidebarHeader><span>name</span> 取代既有 WorkspaceBrand。
 
@@ -956,8 +990,8 @@ rule_story_baseline_reference() {
         echo "   寫 stories wrap 既有 primitive 必先 grep family 完整佈局 story"
         echo "   (eg. sidebar.stories IconCollapse / data-table.stories WithBulkActions)"
         echo "   Read 其 helper(WorkspaceBrand / MAIN_NAV / PageContent / toolbar)當 baseline,再把出處寫進檔頭。"
-        echo "   詳 ${CANONICAL_RULE_REL}/story-rules.md 「Production-grade composition fidelity」 +"
-        echo "   ${CANONICAL_SKILL_REL}/story-writing/SKILL.md Phase 0.0 +"
+        echo "   詳 ${CANONICAL_RULE_REL}/story-rules.md 「整頁情境」 +"
+        echo "   ${CANONICAL_SKILL_REL}/story-writing/SKILL.md「套用寫法」+"
         echo "   ${CANONICAL_RULE_REL}/meta-patterns.md M23(d)"
         echo "   真的沒有可照的 baseline:檔頭寫 // @story-baseline-allow: <理由>(與 R8 同一個豁免)。"
       } >&2

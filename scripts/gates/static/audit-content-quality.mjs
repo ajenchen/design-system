@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「檢閱器的值須與所選條件及實際顯示的部位一致。」 sha:ed0ff4485f35
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「改名、調整程式排版或改寫文件介紹，不能讓同一示範算兩次。」 sha:ed0ff4485f35
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「同頁公開範例應有不同名稱與內容。」 sha:11a72c587d8c
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Autodocs component 導讀必寫**:reader-facing、非 anatomy 的 meta 只要標」 sha:c12ec3c674a5
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「reader-facing 的 scenario 不得標 `test-only`。」 sha:c12ec3c674a5
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「檢閱器的值須與所選條件及實際顯示的部位一致。」 sha:fa386ca790bf
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「改名、調整程式排版或改寫文件介紹，不能讓同一示範算兩次。」 sha:fa386ca790bf
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「同頁公開範例應有不同名稱與內容。」 sha:98de739f1fe9
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「除設計規格頁外，啟用 `autodocs` 的頁面須在 `parameters.docs.description.component` 用一至三句說明用途與選用條件。」 sha:a5be2a4f78e9
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「公開範例不可用 `!dev` 或 `test-only` 隱藏。」 sha:a5be2a4f78e9
 // @implements-reviewed 2026-12-08: Title 命名段加了共用層一列「`Packages/{name}/{Page Purpose}`」與它的出處句(BL-153 r4);本檔實作的是同段 Autodocs 導讀與 test-only 兩句,不讀 story title 的命名空間,判定不用改
-// @implements packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md#為什麼強制 `name:` 覆寫 「- **不加序號**(2026-04-26 起 user 反饋):序號無價值且容易跳號」 sha:806317b027f5
+// @implements packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md#為什麼強制 `name:` 覆寫 「側欄用中文 `name:` 顯示章名，不加序號。」 sha:e3f4ce9884c8
 // Periodic content-quality audit for Storybook stories.
 /**
  * @gate-contract
@@ -23,7 +23,7 @@
 //   --fix   : auto-fix mechanical drift(numbering),report content-judgement issues
 //
 // Detects:
-//   1. Anatomy stories with extras lacking number prefix(violates anatomy-standard.md)
+//   1. Story names with unnecessary numbering
 //   2. Principles cross-references in plain text without LinkTo(對照X頁 / 見X / 跳X)
 //   3. Auto-generated stub patterns(`<X> 場景` CamelCase split without real content)
 //   4. Missing `name:` zh-TW on stories(showcase / principles)
@@ -379,7 +379,12 @@ function checkReaderStories(file, stories) {
       violations.duplicateStories.push({ file, issue: `${names.get(label)} 與 ${exportName} 同名「${label}」，請說清兩者的用途` });
     } else names.set(label, exportName);
 
-    const body = exampleKey(definition);
+    // 只展開同檔中已知的純複製。覆寫 args、play、參數等都有可能改變操作。
+    const [base, ...overrides] = definition?.properties ?? [];
+    const copy = base && ts.isSpreadAssignment(base) && ts.isIdentifier(base.expression)
+      && overrides.every(p => propertyName(p) === 'name');
+    const original = copy ? stories.get(base.expression.text)?.definition : definition;
+    const body = exampleKey(original);
     if (!body) continue;
     if (examples.has(body)) {
       violations.duplicateStories.push({ file, issue: `${examples.get(body)} 與 ${exportName} 除名稱外完全相同，請合併或示範不同情境` });
@@ -477,7 +482,6 @@ const violations = {
   englishPlaceholder: [],  // 中文 stories 內 hardcoded English placeholder
   // === New(2026-04-26 rules-derived audit gap fix)===
   anatomyCanonicalName: [], // anatomy 6-canonical export / 中文顯示名 / omission rationale 漂移
-  anatomyNumberingGap: [],  // anatomy 編號跳號(6 後面是 8)
   showcaseRepresentative: [], // showcase 缺任何 reader-facing representative story
   duplicateStories: [],     // 同頁同名或僅改名複製
   showcaseMatrix: [],       // 規格對照表錯放在展示頁
@@ -496,17 +500,18 @@ const violations = {
 };
 let autoFixed = 0;
 
-function checkStoryVisibility(file, content, exportedStories) {
-  if (/tags:\s*\[[^\]]*['"]!autodocs['"]/.test(content)) {
-    violations.storyVisibility.push({ file, issue: 'replace !autodocs with the scoped test-only visibility role' });
-  }
-  for (const [exportName, story] of exportedStories) {
-    if (!story.tags.includes('test-only')) continue;
-    if (story.tags.includes('!dev') || story.tags.includes('!test')) {
-      violations.storyVisibility.push({
-        file,
-        issue: `${exportName} combines test-only with !dev/!test and therefore disappears from its test surface`,
-      });
+function checkStoryVisibility(file, meta, exportedStories) {
+  const { title, tags } = meta;
+  const internal = /^Design System\/Internal(?: Patterns)?\//.test(title);
+  const fail = issue => violations.storyVisibility.push({ file, issue });
+  if (tags.includes('test-only')) fail('test-only 只能標在個別測試範例，不能隱藏整頁');
+  for (const [name, story] of [['meta', meta], ...exportedStories]) {
+    const own = story.tags;
+    if (own.includes('!autodocs')) fail(name + ' 不可用 !autodocs 取代 test-only');
+    if (own.includes('test-only') && (own.includes('!dev') || own.includes('!test') || tags.includes('!test'))) {
+      fail(name + ' 測試範例須保留直接網址與測試能力');
+    } else if (!internal && own.includes('!dev')) {
+      fail(name + ' 不可用 !dev 隱藏公開範例');
     }
   }
 }
@@ -517,7 +522,7 @@ function checkStoryVisibility(file, content, exportedStories) {
 // probe 元件要搬出 story 檔時,搬到非 story 的 `_*.tsx`(AppShell/_demo-helpers.tsx 慣例),story 匯出留在原檔。
 const filesByTitle = new Map(); // title → file[]
 /** CSF 預設匯出(meta)的 title —— 讀語法樹,不靠排版(`export default meta` 或 `export default { … }`) */
-function csfMetaTitle(sourceFile) {
+function csfMeta(sourceFile) {
   let metaNode = null;
   for (const statement of sourceFile.statements) {
     if (!ts.isExportAssignment(statement) || statement.isExportEquals) continue;
@@ -533,9 +538,15 @@ function csfMetaTitle(sourceFile) {
       }
     }
   }
-  const titleProperty = metaNode?.properties.find(property => ts.isPropertyAssignment(property) && propertyName(property) === 'title');
-  const value = titleProperty && unwrapExpression(titleProperty.initializer);
-  return value && (ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value)) ? value.text : null;
+  const field = (...keys) => keys.reduce((node, key) =>
+    node && ts.isObjectLiteralExpression(node) ? unwrapExpression(objectProperty(node, key)) : undefined, metaNode);
+  const text = node => node && ts.isStringLiteralLike(node) ? node.text : undefined;
+  return {
+    title: text(field('title')),
+    tags: storyTags(field('tags')),
+    filtersExports: Boolean(field('includeStories') || field('excludeStories')),
+    description: text(field('parameters', 'docs', 'description', 'component')),
+  };
 }
 
 for (const file of walk(STORIES_DIR)) {
@@ -545,14 +556,22 @@ for (const file of walk(STORIES_DIR)) {
   let modified = false;
   const sourceFile = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const exportedStories = exportedStoryDefinitions(sourceFile);
-  checkStoryVisibility(file, content, exportedStories);
+  const meta = csfMeta(sourceFile);
+  if (meta.filtersExports) {
+    // 匯出的範例資料也可能有 name 欄位。由 Storybook 決定哪些匯出會出現在清單。
+    const { loadCsf } = await import('storybook/internal/csf-tools');
+    const csf = loadCsf(content, { fileName: file, makeTitle: title => title }).parse();
+    const included = new Set(csf.indexInputs.map(story => story.exportName));
+    for (const name of exportedStories.keys()) if (!included.has(name)) exportedStories.delete(name);
+  }
+  checkStoryVisibility(file, meta, exportedStories);
   const readerStories = new Map([...exportedStories].filter(([name, story]) =>
     /^[A-Z]/.test(name) && !story.tags.includes('test-only')
   ));
   const readerExports = [...readerStories.keys()];
   checkReaderStories(file, readerStories);
   for (const hit of findCopyToastSuccess(file, content)) violations.copyToastSuccess.push({ file, ...hit });
-  const csfTitle = csfMetaTitle(sourceFile);
+  const csfTitle = meta.title;
   if (csfTitle) filesByTitle.set(csfTitle, [...(filesByTitle.get(csfTitle) ?? []), file]);
 
   // === Check 1: Anatomy numbering — DEPRECATED 2026-04-26 ===
@@ -605,7 +624,7 @@ for (const file of walk(STORIES_DIR)) {
     violations.stub.push({ file: basename(file), count: stubs.length });
   }
 
-  // === Check 4a: Numbering in non-anatomy(violation — only anatomy uses numbering)===
+  // === Check 4a: 展示和設計原則的名稱也不加序號===
   if (!isAnatomy) {
     const numberedNames = [...content.matchAll(/name:\s*['"](\d+\.\s*[^'"]+)['"]/g)];
     if (numberedNames.length > 0) {
@@ -720,30 +739,6 @@ for (const file of walk(STORIES_DIR)) {
     }
   }
 
-  // === Check 5b: Anatomy numbering gap(全範圍 sequential 1→N,不允 N/A skip)===
-  // 2026-04-26 改:user 反饋「跳號難看」— 之前允 1-5 canonical skip 已撤,
-  // 改全 sequential。N/A section 用 @anatomy-rationale 註解 + 不開 export(自然不佔號)。
-  if (isAnatomy) {
-    const lines = content.split('\n');
-    const nums = [];
-    for (const line of lines) {
-      const m = line.match(/name:\s*['"](\d+)\./);
-      if (m) nums.push(parseInt(m[1]));
-    }
-    if (nums.length >= 2) {
-      const uniqueSorted = [...new Set(nums)].sort((a, b) => a - b);
-      for (let i = 1; i < uniqueSorted.length; i++) {
-        if (uniqueSorted[i] !== uniqueSorted[i-1] + 1) {
-          violations.anatomyNumberingGap.push({
-            file: basename(file),
-            gap: `${uniqueSorted[i-1]} → ${uniqueSorted[i]}`
-          });
-          break;
-        }
-      }
-    }
-  }
-
   // === Check 5c: 至少一則公開情境，不限 Default。元件展示頁不重放設計規格的整軸對照表。 ===
   if (!isAnatomy && !isPrinciples) {
     if (readerExports.length === 0) {
@@ -756,7 +751,7 @@ for (const file of walk(STORIES_DIR)) {
   }
 
   // === Check 5d: Per-size split anti-pattern ===
-  // Per category-templates.md L38: ❌ 禁止 per-size 拆 `Small`+`Medium`+`Large`
+  // 依 category-templates.md， ❌ 禁止 per-size 拆 `Small`+`Medium`+`Large`
   if (!isAnatomy) {
     const sizesSplit = readerExports.filter(e => /^(Small|Medium|Large|SizeSm|SizeMd|SizeLg|XSmall|XLarge)$/.test(e));
     if (sizesSplit.length >= 2) {
@@ -811,12 +806,8 @@ for (const file of walk(STORIES_DIR)) {
   // Reader-facing Autodocs owner 必有 component 導讀：先說這個單元解決什麼，再說何時使用。
   // 機械層能可靠驗「存在 + 非 stub + 最低資訊量」；語意品質仍由 Storybook content audit 判斷。
   if (!isAnatomy) {
-    const metaEnd = content.indexOf('export default');
-    const metaSource = metaEnd >= 0 ? content.slice(0, metaEnd) : content;
-    const hasAutodocs = /tags:\s*\[[^\]]*['"]autodocs['"]/.test(metaSource);
-    const quotedDesc = content.match(/description:\s*\{[\s\S]{0,400}component:\s*(['"])([^'"\n]+)\1/);
-    const templateDesc = content.match(/description:\s*\{[\s\S]{0,400}component:\s*`([\s\S]*?)(?<!\\)`/);
-    const desc = quotedDesc?.[2] ?? templateDesc?.[1];
+    const hasAutodocs = meta.tags.includes('autodocs');
+    const desc = meta.description;
     if (hasAutodocs && desc === undefined) {
       violations.thinDescription.push({
         file: basename(file),
@@ -853,21 +844,10 @@ for (const file of walk(STORIES_DIR)) {
     }
   }
 
-  // === Check 6: Missing `name:` zh-TW(showcase + principles)===
+  // 只認該則範例自己的名稱。巢狀資料或下一則範例的 name 不能補位。
   if (!isAnatomy) {
-    const exportMatches = [...content.matchAll(/^export const ([A-Z]\w+)(?:\s*:\s*Story)?\s*=\s*\{/gm)];
-    let missingNames = 0;
-    for (const m of exportMatches) {
-      // Check if this export has a name: 跟在後面 ~10 lines 內
-      const startIdx = m.index;
-      const slice = content.slice(startIdx, startIdx + 800);
-      if (!/name:\s*['"]/.test(slice)) {
-        missingNames++;
-      }
-    }
-    if (missingNames > 0) {
-      violations.missingName.push({ file: basename(file), count: missingNames });
-    }
+    const unnamed = [...readerStories].filter(([, story]) => !story.displayName?.trim()).map(([key]) => key);
+    if (unnamed.length) violations.missingName.push({ file: basename(file), unnamed });
   }
 
   if (modified) writeFileSync(file, content);
@@ -900,7 +880,7 @@ if (densityScanned === 0) violations.retiredDensityWording.push({ file: STORIES_
 for (const file of walk('apps/template/src')) {
   const content = readFileSync(file, 'utf-8');
   const sourceFile = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  checkStoryVisibility(file, content, exportedStoryDefinitions(sourceFile));
+  checkStoryVisibility(file, csfMeta(sourceFile), exportedStoryDefinitions(sourceFile));
 }
 
 const sharedPreview = readFileSync('packages/storybook-config/preview.tsx', 'utf-8');
@@ -955,11 +935,6 @@ if (violations.englishPlaceholder.length > 0) {
 if (violations.anatomyCanonicalName.length > 0) {
   console.log(`\n[P0] Anatomy canonical names violation: ${violations.anatomyCanonicalName.length}`);
   violations.anatomyCanonicalName.slice(0, 10).forEach(v => console.log(`  • ${v.file}: ${v.issue}`));
-}
-
-if (violations.anatomyNumberingGap.length > 0) {
-  console.log(`\n[P1] Anatomy numbering gap: ${violations.anatomyNumberingGap.length}`);
-  violations.anatomyNumberingGap.slice(0, 10).forEach(v => console.log(`  • ${v.file}: ${v.gap}`));
 }
 
 if (violations.showcaseRepresentative.length > 0) {
@@ -1063,8 +1038,8 @@ if (violations.stub.length > 0) {
 }
 
 if (violations.missingName.length > 0) {
-  console.log(`\n[P1] Missing zh-CN name: ${violations.missingName.length} files`);
-  violations.missingName.slice(0, 10).forEach(v => console.log(`  • ${v.file}: ${v.count} stories`));
+  console.log(`\n[P1] 公開範例缺少名稱: ${violations.missingName.length} files`);
+  violations.missingName.slice(0, 10).forEach(v => console.log(`  • ${v.file}: ${v.unnamed.join(" / ")}`));
 }
 
 if (totalViolations === 0) {

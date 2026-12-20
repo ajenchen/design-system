@@ -148,6 +148,9 @@ EOF
 run_hook "/fake/special.stories.tsx" "$T7"
 expect_pass "Test 7 allowlist bypasses"
 
+run_hook "/fake/special.stories.tsx" $'// @story-split-rationale:  \nexport const WithStartIcon = {}\nexport const WithEndIcon = {}'
+expect_block "Test 7a 空白的拆分原因不算例外" "WithStartIcon + WithEndIcon"
+
 # ── Test 8: 非 stories.tsx 不在 scope → pass ──────────────────────────────────
 echo ""
 echo "Test 8: .tsx (non-stories) → pass"

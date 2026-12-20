@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // @gate-contract
-//   保證: 驗證跨頁連結會攔下不存在的範例名稱或頁面。所有寫入都在暫存目錄。
-//   紅: 資料夾掃描失敗、錯誤連結未被攔下或正常連結被誤擋時退出 1。
-//   綠: 真實範例前後各通過一次，LinkTo 和 StoryLink 各通過正反測試，退出 0。
+//   保證: LinkTo 和 StoryLink 核對 Storybook 實際收錄的顯示名。
+//   紅: 錯收資料名稱、隱藏目標、漏掉換行或順序不同的連結時退出 1。
+//   綠: 正常連結可通過，每個錯誤連結都指出獨立的來源與原因，退出 0。
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -10,46 +10,63 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const repo = fileURLToPath(new URL('../../../../', import.meta.url))
-const gate = join(repo, 'scripts/gates/static/check-story-linkto-targets.mjs')
+const gate = fileURLToPath(new URL('../../../gates/static/check-story-linkto-targets.mjs', import.meta.url))
+const cwd = mkdtempSync(join(tmpdir(), 'story-links-'))
+const dir = join(cwd, 'packages/design-system/src/components/Example')
 
-function check(cwd, expected = 0, diagnostic) {
-  const result = spawnSync(process.execPath, [gate, '--check'], { cwd, encoding: 'utf8' })
-  if (result.error) throw result.error
-  assert.equal(result.status, expected, result.stderr + result.stdout)
-  assert.match(result.stdout, /stories scanned: [1-9]/)
-  if (diagnostic) assert.match(result.stdout, diagnostic)
-}
-
-check(repo)
-const temp = mkdtempSync(join(tmpdir(), 'story-links-'))
-try {
-  const dir = join(temp, 'packages/design-system/src/components/Example')
-  mkdirSync(dir, { recursive: true })
-  writeFileSync(join(dir, 'example.stories.tsx'), `export default { title: 'Design System/Example/展示' }
-export const Save = {
-  name: '儲存變更',
-}
-`)
-  for (const link of ['LinkTo', 'StoryLink']) {
-    function example(kind = '展示', name = '儲存變更') {
-      writeFileSync(join(dir, 'example.principles.stories.tsx'), `export default { title: 'Design System/Example/設計原則' }
+function check(cases) {
+  const links = ['StoryLink', 'LinkTo'].flatMap(tag => cases.map(([props]) => `<${tag}
+  ${props} />`))
+  writeFileSync(join(dir, 'example.principles.stories.tsx'), `export default { title: 'Design System/Example/設計原則' }
+const page = 'Design System/Example/展示'
 export const UsageGuidance = {
-  render: () => <${link} kind="Design System/Example/${kind}" name="${name}">試用</${link}>,
+  render: () => <>
+    {/* <StoryLink kind="不存在" name="註解" /> */}
+    ${links.join('\n')}
+  </>,
+}`)
+  const { status, stdout, stderr } = spawnSync(process.execPath, [gate, '--check'], { cwd, encoding: 'utf8' })
+  const diagnostics = cases.map(([, reason]) => reason).filter(Boolean)
+  assert.equal(status, diagnostics.length ? 1 : 0, stderr + stdout)
+  assert.ok(stdout.includes(`links: ${links.length} | 斷鏈: ${2 * diagnostics.length}`), stdout)
+  const errors = stdout.trim().split('\n').filter(line => line.includes('example.principles.stories.tsx:'))
+  assert.equal(errors.length, 2 * diagnostics.length, stdout)
+  errors.forEach((line, index) => assert.match(line, diagnostics[index % diagnostics.length]))
 }
+
+try {
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'example.stories.tsx'), `export default { title: 'Design System/Example/展示', excludeStories: ['Helper'] }
+export const Save = { name: '儲存變更', args: {
+  name: '只是資料',
+} }
+export const ResetForm = {}
+export const Probe = { name: '測試', tags: ['test-only'] }
+export const Hidden = { tags: ['!dev'] }
+export const Helper = {}
+export const First = { name: '同名' }
+export const Second = { name: '同名', tags: ['test-only'] }
 `)
-    }
-    example()
-    check(temp)
-    example('展示', '已移除的名稱')
-    check(temp, 1, /LinkTo name="已移除的名稱"/)
-    example('已移除的頁面')
-    check(temp, 1, /kind="Design System\/Example\/已移除的頁面"/)
-    example()
-    check(temp)
-  }
+  const valid = [
+    ['name={"儲存變更"} kind={page}'],
+    ['kind="Design System/Example/展示" name={`Reset Form`}'],
+  ]
+  check(valid)
+  check([
+    ...valid,
+    ['name="儲存變更" kind="已移除頁面"', /已移除頁面.*找不到頁面/],
+    ['name="規格已變" kind={page}', /規格已變.*找不到範例/],
+    ['kind={page} name="Save"', /Save.*找不到範例/],
+    ['kind={page} name="只是資料"', /只是資料.*找不到範例/],
+    ['kind={page} name="Helper"', /Helper.*找不到範例/],
+    ['kind={page} name="測試"', /測試.*讀者看不到/],
+    ['kind={page} name="Hidden"', /Hidden.*讀者看不到/],
+    ['kind={page} name="同名"', /存在同名範例/],
+    ['kind={page}', /請明寫/],
+    ['name={getStory()} kind={page}', /請明寫/],
+  ])
+  check(valid)
 } finally {
-  rmSync(temp, { recursive: true, force: true })
+  rmSync(cwd, { recursive: true, force: true })
 }
-check(repo)
-console.log('✓ LinkTo 和 StoryLink 都能辨識錯誤名稱與不存在的頁面')
+console.log('✓ 兩種連結都只接受可見範例的顯示名')

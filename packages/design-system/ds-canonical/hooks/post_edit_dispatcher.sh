@@ -38,7 +38,8 @@
 # @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「`any` 使用 | P0 | grep `: any` / `as any`」 sha:bfdef1483333
 # @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「File size(.tsx)| P0 > 800 / P1 > 500」 sha:bfdef1483333
 # @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Consumer rule 「寫 Popover / Dialog / Sheet 內容必消費 `SurfaceHeader/Body/Footer`(或上層 `PopoverHeader/...`),**禁自刻 `<div className="px-loose ... border-(b|t)">` 取代**」 sha:d205d0f9ce04
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group I 「(a) 已 migration 元件 key 不齊 = **P0 drift**(立即修)」 sha:e28b62c19df2
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group I 「(a) 已 migration 元件 key 不齊 = **P0 drift**(立即修)」 sha:2f2588c26081
+# @implements-reviewed 2026-12-20: 「逐一比較同元件三層的讀者任務」調整範例審查方法，編譯欄位的檢查不變。
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Phase 0.5 「**Coverage matrix**:每原則 → audit dim 對應(N 對應 / NO COVER gap)」 sha:3eee63e99b9c
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire

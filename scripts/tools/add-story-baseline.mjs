@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「標 `// @story-baseline: <path>#<StoryName>` 在 stories.tsx 檔頭」 sha:11a72c587d8c
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#整頁情境 「在檔頭標明 `// @story-baseline: <path>#<StoryName>`」 sha:b463157415b8
+ * @implements-reviewed 2026-12-20: 「Production-grade composition fidelity」併入整頁情境，標記格式和位置不變。
  * add-story-baseline.mjs — Auto-add @story-baseline cite markers to stories wrapping primitives
  *
  * 2026-05-23 Decision 6 autonomous(per user verbatim「決策六,這種東西到底為什麼要我決策?

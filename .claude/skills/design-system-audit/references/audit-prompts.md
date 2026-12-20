@@ -19,7 +19,7 @@ Working directory: <verified-repository-root>
 2. `packages/design-system/ds-canonical/references/ssot-consultation.md`(做 X 前必查 Y 對照表)
 3. 共同 bootstrap「# 稽核 canonical」的 Audit-vs-execute 分權(落地照 `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md`「Phase 2 — Triage + authority classification」:P0/P1/P2E 自主修,只有 P2H 才批次給 user)
 4. `packages/design-system/ds-canonical/references/spec-rules.md` 的「邊界案例覆蓋(Scope 預設 — 減少重複)」節(Field 家族 / pure wrapper / semantic token 自動 scope 豁免)
-5. 每個 Consistency 類 dim:flag violation 前**必先 grep 元件 spec.md 整個檔案**找 rationale;有任何一段明文(`##`/`###`/「為什麼」/「rationale」/「對照」)觸及 deviation 原因 → 不是 violation 是 `deviation ✓`
+5. 一致性檢查先讀完整主規格，再依各項指定的位置查明例外理由。涉及規格頁章節時，第 13 項另有必填的檔頭註解。
 6. **Consistency 類 dim(含 D6b/D6c/D6e)必走 Phase 0 全掃再判**(共同 bootstrap「# 稽核 canonical」的「Consistency 類稽核必 Phase 0 全掃再判」+ `principle-audit-protocol.md` D6 scan)— 單元件看無法檢出系統性 drift / 跨 item 矛盾 / predicate membership drift
 
 ### 常見 false positive(記憶)
@@ -28,7 +28,7 @@ Working directory: <verified-repository-root>
 - **「缺 empty state」** → 若 spec 寫「empty 由 consumer 用 `<Empty>`」= **豁免**
 - **「SSOT reciprocal 缺」** → SSOT pointer 可是 inline prose 不一定是 `##` heading(例:RadioGroup line 24 prose pointer 就足夠)。flag 前 grep 對方 spec 完整,**找不到 target 的 anchor 才是 violation**
 - **「7-dim 7 維度不足」** → scope defaults 豁免「Internal 類 / wrapper 類 / 互動極少類」;flag 前驗證 scope default 是否適用
-- **「anatomy 缺 Inspector / SizeMatrix」** → applicable-where-meaningful policy(見 `packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md`);AspectRatio 沒 Inspector / Badge 沒 SizeMatrix 都可能是 N/A + 有 rationale。**先 grep spec 是否有「無 X story,因為...」段**
+- **「設計規格缺章節」** → 依第 13 項查規格頁檔頭。主規格可解釋適用範圍，不能替代逐章註解。
 - **「ARIA / tabIndex 不對」** → Radix primitives 內建 roving-tabindex / focus management。flag 前驗證該元件是否 wrap Radix;wrap 就豁免
 - **「decorative indicator 被誤列入 action predicate」(D6e,2026-04-22)** → `pointer-events-none` + `aria-hidden` 的 icon 不該出現在 action example 表。Calendar / status dot / CircularProgress 等被誤收 = P0 flag。對照 canonical `meta-patterns.md` M9 predicate 自測
 - **「Row action 尺寸 > 24」(D6e cap 違反,2026-04-22)** → row primitive 內 inline action 絕對值 cap = 24,row tier 放大不該讓 action 同步放大。違反 = P0 flag。對照 `patterns/element-anatomy/inline-action.spec.md`「Row dedicated action 永遠 ≤ 24px」
@@ -43,7 +43,7 @@ Every dimension below is tagged **Absolute** or **Consistency** so sub-agents ap
 | **Consistency** | Canonical behavior defined; deviation allowed IF documented rationale in designated home. | `actual == canonical OR (actual != canonical AND rationale present)` else VIOLATION |
 
 **Sub-agent protocol(強化,2026-04-21)**: Consistency 類 finding 必走 3 步 before 回報 VIOLATION:
-1. Grep 元件 spec.md 全文(不只 anchor 區)— 找 deviation 對應的 rationale prose
+1. 查元件主規格全文，並到各項指定的位置確認例外理由。
 2. 檢查 scope defaults 是否適用(Field 家族 / semantic token / wrapper 類 / Radix 包)
 3. 兩者皆不豁免 → VIOLATION;任一豁免 → `deviation ✓`(仍列出但不 block)
 
@@ -372,81 +372,20 @@ End: `N component folders checked, M missing layers.` Under 400 words. Don't fix
 ## 12. Story 人話範例
 
 **Type**: Absolute
-**Canonical source**: `packages/design-system/ds-canonical/rules/story-rules.md` → 範例最高準則 + 禁止清單 (「人」test + 舉一反三 test)
-**Rationale home**: N/A — Lorem ipsum / Option A/B / Variant X / ASCII art have no legitimate use
 
-```
-Your job: audit all .stories.tsx + .principles.stories.tsx for placeholder / abstract text per `packages/design-system/ds-canonical/skills/story-writing/references/example-selection.md`「明確禁止」.
+逐一檢查公開範例的標題、導讀、說明與畫面，依 `story-writing/references/example-selection.md` 判斷能否看出使用者要完成的任務。留意佔位文字、內部代號、極端情境、圖案拼字及把樣式名當產品文案的情形。程式參數、輸入提示、可及名稱與真正的狀態名稱要按用途判斷。
 
-Flag:
-- Placeholder: `Option A/B/C`, `Lorem ipsum`, `foo/bar`, `Item 1/2/3`
-- Abstract 代號: `按鈕一 / 按鈕二`, `Variant X`, `Rule A/B`
-- Extreme unrealistic: single Button with destructive 3-line text, 50-item filter, 5-level dialog
-- Visual symbols: `│─ 業務 ─│`, ASCII art
-- spec 代號: `符合 Rule 3.2`
-- Story `parameters.docs.description` 寫的是內部代號 / 英文術語而不是業務情境(原 hook `check_story_invariants.sh` R6,2026-12-20 BL-760 退場、改由本維判;反引號寫 prop 名說明怎麼設定不算)
-- Variant names as visible labels (e.g., literal `<Button>Primary</Button>`)
+逐筆列出檔案、行號、原文和更接近真實情境的替代寫法，回報檢查及違規數，不改檔。
 
-DON'T flag:
-- aria-label / placeholder= / cva value literals
-- Badge/status where the label IS real content
-
-Report: `file:line — violating text — real scenario suggestion`
-End: `N files checked, V violations.` Under 600 words. Don't fix.
-```
-
-## 13. Anatomy Figma-inspect 完整度 + Canonical `export const` 命名 + 中文 `name:` 覆寫
+## 13. 設計規格頁與檢閱器
 
 **Type**: Consistency
-**Canonical source**: `/story-writing` anatomy-standard.md → 6 件套 (`Overview / Inspector / ColorMatrix / SizeMatrix / StateBehavior / Accessibility`) + 強制中文 `name:` 覆寫(不加序號)
-**Rationale home**: element .spec.md — replacing/omitting a 6-canonical section requires a rationale paragraph explaining why (e.g., "Badge 無互動狀態,不需 StateBehavior"). Renaming identifier is never allowed. **`*.anatomy.stories.tsx` 檔頭 `// @anatomy-rationale:` 註解列出 N/A sections + 一行原因 → legitimately N/A,不報為 violation**(對齊 hook `check_story_invariants.sh` R3 的 anatomy trait credit;R1 整檔跳過 anatomy)。
 
-```
-Your job: audit .anatomy.stories.tsx against canonical `/story-writing` anatomy-standard.md on THREE layers, enforcing the canonical「Consistency 類稽核」protocol.
+依 `story-writing/references/anatomy-standard.md` 全查每一份 `*.anatomy.stories.tsx`。
 
-**Layer 1 — Canonical `export const` names** (一字不差, in order):
-1. `Overview` / 2. `Inspector` / 3. `ColorMatrix` / 4. `SizeMatrix` / 5. `StateBehavior` / 6. `Accessibility`(互動元件強制,純視覺 indicator N/A)
-Additional `export const` 7+ allowed (component-specific, no rationale required).
-Replacing 6-canonical with different identifier → VIOLATION regardless of rationale.
-Missing 6-canonical → requires rationale paragraph in .spec.md OR `// @anatomy-rationale:` 檔頭註解列出 N/A sections + 一行原因(legitimate 偏離)。
-
-**Layer 2 — Mandatory `name:` 中文覆寫(素顏型,**一律不加序號**)**:
-1. `Overview`     → `name: '元件總覽'`
-2. `Inspector`    → `name: '元件檢閱器'`
-3. `ColorMatrix`  → `name: '色彩對照表'`
-4. `SizeMatrix`   → `name: '尺寸對照表'`
-5. `StateBehavior`→ `name: '狀態行為'`
-6. `Accessibility`→ `name: '無障礙與鍵盤'`
-7+ (extras)      → `name: '{中文描述}'`(中文命名,**禁止編號前綴**)
-
-依賴 `export const` identifier 讓 Storybook sidebar 顯示英文 = VIOLATION(sidebar 中英混雜)。
-帶編號前綴 `name: '1. 元件總覽'` = VIOLATION(2026-05-01 canonical flip:sidebar 順序由 `export const` 順序決定,序號重複 = 視覺噪音)。
-帶括號英文 context `name: 'Orientation(horizontal / vertical)'` = VIOLATION(canonical 命名不應混英文 context)。
-
-**Layer 3 — Content hygiene** (only if Layer 1+2 pass):
-- Density dual values (`md density / lg density` columns) — canonical story/anatomy rules forbid
-- `rest` instead of `default` — dev language violation
-- Token name shown without live swatch (`var()` inline style)
-- Raw pixels when token exists
-
-**For each `packages/design-system/src/components/*/*.anatomy.stories.tsx`**:
-1. Grep `^export const ([A-Za-z]+)` — Layer 1 identifier list
-2. For each export, grep its `name:` field value — Layer 2 中文覆寫
-3. Check 6-canonical presence + rationale in .spec.md OR `// @anatomy-rationale:` 檔頭註解 for any missing(若 .anatomy.stories.tsx 檔頭有 `// @anatomy-rationale:` 註解,列出 N/A sections 和理由 — 視為 legitimate 偏離,不報為 violation。Hook `check_story_invariants.sh` R3 讀同一個 `@anatomy-rationale:` 標記(R1 整檔跳過 anatomy)。)
-
-Report format:
-- `ComponentName L1: missing [Inspector, ColorMatrix] — no rationale in spec.md`
-- `ComponentName L1: renamed VisualTokens (not ColorMatrix) — rename forbidden`
-- `ComponentName L2: Overview 無 name 覆寫 (sidebar 顯示英文)` ← 39 件常見
-- `ComponentName L2: ColorMatrix name='3. 色彩對照' 漏「表」字`
-- `ComponentName L2: 素顏型無編號 '元件總覽'`
-- `ComponentName L2: extra story 6 name='6. Orientation(horizontal)' 含英文 context`
-- `ComponentName L3: density dual values in SizeMatrix column`
-- `ComponentName: 6-canonical + name 覆寫完整 + extras [StandardRatios='標準比例'] — OK`
-- `ComponentName: missing StateBehavior — rationale found at badge.spec.md:<行> ✓`
-
-End: `N checked, L1 V1 violations, L2 V2 violations, L3 V3 content issues. Top 5 worst: [list]`. Under 900 words. Don't fix.
-```
+1. 對照「章節與內容」表核對匯出名稱、順序、中文顯示名與可見性。必備章節、改名或隱藏造成的缺漏不能用註解免除。其餘省略只認該頁檔頭的 `@anatomy-rationale:`，逐章核實理由和替代位置。
+2. 比對實作與畫面的預設、各種樣式和尺寸、狀態、鍵盤與焦點。核對色塊、token 和實測值，按「元件檢閱器」操作並還原。有相關頁面時確認連結能到達對應內容。
+3. 回報全數檔案、各類缺漏與例外數。每項附元件、檔案位置、預期與實際結果，未量到的項目分列，不改檔。
 
 ---
 
@@ -950,91 +889,39 @@ Report format:
 
 End: `N components scanned, M violations, by type: V1=X V2=Y V3=Z V4=W`. Under 400 words. Don't fix.
 
-## 29. Trait-based展示 stories compliance(2026-04-26 — M19 ensure-canonical pipeline)
+## 29. 規格宣告的能力
 
 **Type**: Absolute
-**Canonical source**: `packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md` v2(trait-based typology)
-**Rationale home**: 元件 spec.md frontmatter + 邊界案例 scope-N/A 段
 
-Working directory: <verified-repository-root>
+依 `src/story-governance/category-matrix.json` 篩出適用 `traitShape` 的元件。逐一對照主規格的 `traits`、實作與 `story-writing/references/category-templates.md`，檢查展示及設計規格兩頁。
 
-對 `packages/design-system/src/components/*/` 每元件:
+- 每個展示頁都能找到公開代表情境。測試專用的開啟快照只驗證開啟狀態。
+- 全量核對 `check_story_invariants.sh` 的 R3 要求。規格章節按第 13 項、替代操作按第 46 項核實。規格未宣告能力時先查實作，不自行推定豁免。
+- 列出掃描數、缺漏數與檔案位置。缺少已宣告能力的對應內容列 P0，尚無 `traits` 的元件列 P2 待檢，不改檔。
 
-1. 讀 `{name}.spec.md` frontmatter `traits:` array(若無則記為「P2 migration pending」)
-2. 讀 `{name}.stories.tsx`(展示 only,排除 anatomy/principles)的 `export const X` 列表
-3. 對照 v2 trait→required stories 表(讀 category-templates.md):
-   - `hasVariants` → 設計規格層 ColorMatrix(讀 `{name}.anatomy.stories.tsx`)或 ≥ 2 per-variant exports
-   - `hasSizes` → 設計規格層 SizeMatrix(讀 `{name}.anatomy.stories.tsx`;展示層不放尺寸對照格)
-   - `hasInteractiveStates` → Disabled(展示層)/ StateBehavior(設計規格層)
-   - `isOverlay` → OpenSnapshot 或 defaultOpen scenario + ≥ 3 業務 scenarios
-   - `isInputLike` → WithError / ErrorState
-   - `isSelectionMulti` → VerticalGroup + Disabled;狀態對照格在設計規格層 StateBehavior
-   - `isSelectionSingle` → 狀態對照格在設計規格層 StateBehavior;展示層只放真實情境
-   - `isMatrixHeavy` → ≥ 4 matrix stories
-   - `isStructural` → 結構變體 stories(無固定數,過 earn-existence)
-   - `isInternal` → 1 representative primitive story + ≤ 1 composition scenario(不強迫命名 Default)
-4. 缺哪個 → 過 spec.md「邊界案例 scope」找 N/A rationale。**有 rationale = `deviation ✓`,無 rationale = P0**
-5. showcase 完全沒有 reader-facing representative story → P0；不得因 export 不叫 `Default` 而報錯
-6. `Default` 只有 minimal baseline 本身通過 earn-existence 才保留；多餘 stories → 過 earn-existence 2-test → 失敗 retire 候選 P1
-
-Report format:
-```
-[P0] {component}({file}):trait `{trait}` declared but missing `{required-story}`,no scope-N/A rationale in spec
-[P2] {component}:no `traits:` frontmatter — pending migration via /story-auto-compile-migrate
-deviation ✓: {component} `{trait}` 在 spec.md L{n} 標 N/A,因 {rationale}
-```
-
-End: `N components scanned, M with traits, K P0 violations, J P2 pending migration, I retire candidates`. Under 400 words. Don't fix.
-
-## 30. Principles canonical compliance(2026-04-26 — Polaris/Material/Ant aligned;**v3 update 2026-05-01**)
+## 30. 設計原則與選用條件
 
 **Type**: Absolute
-**Canonical source**: `packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md`「Principles canonical」節 v3(2026-04-26 整合)
-**Rationale home**: 元件 spec.md(若需 scope-N/A 例外)
-**Hook**: `check_canonical_propagation.sh`(E.1 principles canonical,原 check_principles_canonical.sh folded 已合入;v3-aware)
 
-Working directory: <verified-repository-root>
+逐一讀取 `*.principles.stories.tsx`，依 `story-writing/references/category-templates.md` 核對整合或分篇的使用指引。比對 `check_canonical_propagation.sh` 的 E.1 與 `audit-content-quality.mjs` 對名稱和結構的檢查，再用內容確認每個判斷是否成立。
 
-**v3 schema(2026-04-26)**:`UsageGuidance` 為預設 canonical(整合 WhenTo + WhenNotTo + Vs 為單一 story,對齊 Polaris/Material/Ant 共識)。`WhenToUse` / `WhenNotToUse` / `Vs*Rule` 仍接受(split style),但新元件預設用 `UsageGuidance`。
-
-對 `packages/design-system/src/components/*/` 每元件:
-
-1. 讀 `*.principles.stories.tsx` 列 `export const X` 名稱
-2. **核心規則**:ONE complete `UsageGuidance` sufficient；不得以 export 數量當內容品質 proxy
-3. 計算 universal core 命中數(v3 schema):
-   - **`UsageGuidance`** 命中 → 驗內容是否同時涵蓋「何時用 + 何時不用 + sibling boundary」；完整即「has core」
-   - 或 split style:`WhenToUse`(legacy `UsageScenarioRule` / `WhatItIs` 算)+ `WhenNotToUse`(legacy `Forbidden*` / `Donts` / `Pitfalls` / `Prohibitions` / `NonGoals` / `VisualDonts` 算)+ `Vs*Rule` + `ContentGuidelines` ≥ 2 → 「has core」
-4. 違反:
-   - **P0**:`UsageGuidance` 不完整，且 split decision dimensions < 2
-   - **P0**:無 universal decision core(`UsageGuidance` / split / legacy 都無)
-   - **P1**:用 deprecated naming(`Forbidden*` / `Donts` etc.)→ rename target(整合到 `UsageGuidance` 或改 `WhenNotToUse`)
-5. 額外 stories 必教 distinct topic 並過 earn-existence 2-test(對齊 Dim 24/25)；為湊第二篇或重演 anatomy/showcase → retire 候選
-
-Report format:
-```
-[P0] {component}({file}):UsageGuidance 缺 {when-to-use|when-not-to-use|sibling-boundary}，且 split dimensions={N}/2
-[P0] {component}:無 universal decision core(無完整 UsageGuidance 也無合格 split style)
-[P1] {component}:deprecated naming `{OldName}` → 整合到 `UsageGuidance` 或 rename `WhenNotToUse`
-deviation ✓: {component} 在 spec.md 邊界案例 scope 標 N/A,因 {rationale}
-```
-
-End: `N components scanned, K P0 (incomplete/no core), J P1 (deprecated naming), I extra-story retire candidates`. Under 400 words. Don't fix.
+列出掃描數、缺少的判斷、過時名稱及檔案位置。缺少核心判斷列 P0。對額外篇章依第 24、25 項指出能合併的理由，不改檔。
 
 ---
 
 # Compact prompts(Dim 24-28 + 31-51,2026-05-17 補完)
 
-## 24. Story 範例重複性(Manual stories cross-3-file 不該 scenario 重疊)
+## 24. 範例重複性
 
-**Type**: Consistency / **Canonical**: SKILL.md Group I + Dim 24 rationale / **Home**: spec.md「邊界案例」rationale
+**Type**: Consistency
 
-For each DS component, grep 3 stories files。列每 manual story 的 scenario(variant × size × state × 業務情境)。**Rule**:同 scenario 同元件不該在 ≥ 2 file 重複 = noise。Earn-existence test 第 1 條「教別 story 沒教的事」應命中。Report retire candidate per duplicate cluster。Under 300 words. 不修。
+逐元件列出三層各例的任務、操作與結果，含會改變判斷的樣式、尺寸和狀態。對照 `rules/story-rules.md`「範例最高準則」，列出重複群組與適合保留的頁面。若共用情境分別用來操作、比較或說明選擇，先確認讀者得到的資訊是否相同。逐組附檔案位置與理由，不改檔。
 
-## 25. Story 必要性 grounding(manual story 補足模糊原則的具象化)
+## 25. 範例必要性
 
-**Type**: AI-judgement / **Canonical**: SKILL.md Dim 25 / **Home**: spec.md 對應抽象原則段
+**Type**: AI-judgement
 
-每 manual story 過 2 test:(a) tied 到 spec 某條抽象原則 + 讓「人」透過範例看懂?(b) 移除後 spec 理解 degrade?兩題皆 NO → retire candidate。**核心 philosophy**:「manual 範例補充模糊原則讓其具象化」非「秀肌肉湊數」。Report per-story:`✅ earn / ❌ retire(reason)/ ⚠️ borderline`。
+依 `rules/story-rules.md`「規格與範例雙向檢閱」全查各例。記下規格依據、移除後的具體損失與能否由其他頁面或控制項補足。換一個未示範的任務驗證能否推論結果，再改變判斷條件。回報保留、合併或待釐清的依據，另列測試依賴，不改檔。
 
 ## 26. Controlled / Uncontrolled dual-mode coherence
 
@@ -1048,16 +935,11 @@ For each DS component, grep 3 stories files。列每 manual story 的 scenario(v
 
 Chain `node scripts/gates/static/code-quality-audit.mjs --scope=all`(`--deep`)or `--scope=changed`(default)。檢 `any` 使用 / dead export / tsx > 500 行(cap 800)/ function > 80 行 / circular dep / magic number。Report top offenders per rule。
 
-## 28. Manual story 拆分原則 alignment(對齊 Polaris/Carbon/Storybook)
+## 28. 範例拆分
 
-**Type**: Absolute / **Canonical**: `packages/design-system/ds-canonical/rules/story-rules.md`「拆分原則」 / **Home**: 檔首 `// @story-split-rationale: <reason>`
+**Type**: Absolute
 
-Per-component grep `*.stories.tsx`(非 anatomy/principles)反 pattern:
-- `WithStartIcon` + `WithEndIcon` 拆兩 story → 該 `WithIcon` 對照 grid
-- `Default` + `AllVariants` 同檔 → 冗餘
-- ≥ 2 個 variant 拆細 → 該合 `AllVariants`
-
-對齊 Hook `check_story_invariants.sh` R2(write-time)+ 本 dim batch verify 既有元件。
+對照 `rules/story-rules.md`「範例最高準則」與 `check_story_invariants.sh` 的 R2，逐一檢閱元件展示頁。查找只換圖示位置、尺寸、狀態或樣式的公開範例。依 `story-writing/references/category-templates.md` 核實 `@story-split-rationale:`，說明哪個操作必須獨立示範。拆分理由不能改變規格矩陣的歸屬。
 
 ## 31. Overlay body 無 stripped-padding boolean variant
 
@@ -1121,11 +1003,11 @@ Overlay primitive → SurfaceBody 中間 wrapper 必 `flex flex-col h-full`,斷�
 
 禁自刻 `<span h-[1lh] shrink-0 flex items-center>` 或 `<span line-slot shrink-0>`(0.1.0-beta.168 起一行高格子的寫法;`line-slot-[…]` 帶錨線的家族預設、沒有 `shrink-0` 的撐寬格子不算)slot wrapper(item-anatomy / field-wrapper 外;一行高格子正本 = `element-anatomy.spec.md`「第一行中線」),必消費 `<ItemPrefix>` / `<ItemSuffix>`。Hook `check_pattern_invariants.sh`(C.4 row slot handcraft,原 check_row_slot_handcraft.sh folded 已合入)同源。
 
-## 40. Title 命名 quality(story-rules.md L18-22)
+## 40. Title 命名
 
 **Type**: Absolute / **Canonical**: `packages/design-system/ds-canonical/rules/story-rules.md`「Title 命名」 / **Home**: 無 escape
 
-**MUST chain `node scripts/gates/static/audit-story-quality.mjs --check`**(SKILL.md Dim 40;判準以該 script 為準,禁 sub-agent 自判或抽樣取代)。Per-story regex check:`Design System/{Tokens|Patterns|Components|Internal}/{PascalCase Name}/{中文 subpage}` 結構;第一層英 / 子頁中文 / 子頁前**不**加元件名(❌ `MenuItem 展示` → ✓ `展示`)。Tokens/Patterns single-file 3-part exempt(per story-rules canonical)。
+依第 40 至 42 項共同指令全量核對各類別的標題路徑，子頁名稱不重複元件名。
 
 ## 41. Story name jargon(spec 內部代號)
 
@@ -1141,10 +1023,9 @@ Overlay primitive → SurfaceBody 中間 wrapper 必 `flex flex-col h-full`,斷�
 
 ## 43. Reader-facing guidance + technical-probe classification
 
-**Type**: AI-judgement(NO-SAMPLE per audit-full-sweep canonical:DS-wide ALL reader-facing Autodocs owners + principles + story visibility roles,不 sample)/ **Canonical**: `rules/story-rules.md`「Autodocs component 導讀必寫」+「Technical probe visibility」+ `references/example-selection.md` / **Home**:對應 story owner
+**Type**: AI-judgement。依 `rules/story-rules.md` 與 `story-writing/references/example-selection.md` 逐頁判斷。
 
-1. 全讀 `tags:['autodocs']` owner 的 `parameters.docs.description.component`：是否先說解決什麼，
-   再說何時用／何時改用近親；只重複名稱、props/API、內部代號或空泛「用於展示」均不合格。
+1. 逐頁閱讀公開的 Autodocs 導讀 `parameters.docs.description.component`（設計規格頁除外）。讀者要能判斷用途、適用時機與何時改用相近元件。
 2. 全讀 `.principles.stories.tsx` Rule notes：是否說明原則為何，而非只下結論。
 3. 兩者都檢查不必要的中英夾雜(技術術語例外)。
 4. 全讀 `tags:['test-only']` stories：是否真的只供 hover/focus/open snapshot、perf、import smoke 等
@@ -1161,21 +1042,17 @@ Overlay primitive → SurfaceBody 中間 wrapper 必 `flex flex-col h-full`,斷�
 
 Per-element folder verify(判準同 SKILL.md Dim 44,intent-based):DS 是否想讓 consumer 直接 import 用它(看 benchmark / 何時用 / export 給 consumer)?YES(即使需 compose / wire)= public;只被 DS 內部元件用、consumer 用 wrapper 不碰它 = internal → 該住 `packages/design-system/src/components/Internal/`。**禁用已退役的「空 `<X/>` render」三 test**(會把 composition primitive 誤判成 internal)。**例外:compound-component public API**(`Dialog.Root/Trigger/Content` / `Field + FieldLabel + FieldError` 等)豁免。Sub-agent 必先檢 component 是否 export ≥ 2 sub-component + spec.md 有「composition pattern / compound API」 cite → 豁免。
 
-## 45. Mechanical output structural validation
+## 45. 編譯結果的結構
 
-**Type**: Absolute / **Canonical**: `scripts/gates/static/compile-stories.mjs` + `references/anatomy-standard.md` / **Home**: 無
+**Type**: Absolute
 
-對每元件跑 `compile-stories.mjs <Name>` 取 generated rows;grep 確認:
-- `AllSizes` 含所有 cva sizes
-- `AllVariants` / `ColorMatrix` 含所有 cva variants
-- `Accessibility` story 含 ARIA hint / keyboard map
-- `See also` cross-link 反指 spec.md 既有 link section
+使用第 23 項的 `node scripts/gates/static/compile-stories.mjs --all --check` 結果。核對產生的 Markdown 是否具備各變體與尺寸的列、無障礙標題及三層檔名，另列未納入的元件。此項不產生範例檔。實際規格頁的內容、操作與連結由第 13 項核實。
 
-## 46. Manual vs Mechanical boundary
+## 46. 手寫情境與規格對照
 
-**Type**: Absolute / **Canonical**: `category-templates.md` v2 trait-based / **Home**: scoped `// @story-trait-rationale: <declared-trait> -> <existing-story-export> — <non-deferred reason>`。Marker 只處理該 trait；trait/target 必存在，禁止 file-wide escape 與 defer 文案。
+**Type**: AI-judgement
 
-Per-元件 grep `.stories.tsx`(非 anatomy/principles),若含 trait-derived `AllSizes` / `AllVariants` / `WithIcon` hand-written export 而非 import auto-compile = anti-pattern(該 migrate 進 auto-compile)。
+逐元件查展示頁匯出項目。若手寫對照重複規格頁已有的資訊，指出可移除的內容及原有出處。按 `story-writing/references/category-templates.md` 查每一則 `@story-trait-rationale:`，逐項操作所指的公開範例，確認改名、合併或刪除後仍可用。列出失效位置、宣告的能力及缺少的操作。
 
 ## 47. Tailwind utility registry compliance(2026-05-17 新增,codex Q2 verdict)
 

@@ -1,86 +1,116 @@
 #!/usr/bin/env node
-/**
- * audit-linkto-integrity.mjs — LinkTo 斷鏈 deterministic 偵測(DA3 C.0b 判準化 harvest,2026-07-16)。
- *
- * 為何存在:story 改名 / retire 不會自動掃「反向引用」,principles/stories 的 <LinkTo kind name>
- *   斷鏈只有點擊才發現。DA3 round 抓到 4 家(Alert ×4 / Separator / Toast / Tooltip)全是同 class:
- *   story 更名(humanize)或 retire 後 LinkTo 指向不存在的 (kind,name)。本 script 把這類漂移謂詞化:
- *   全庫 LinkTo → 對照 source-of-truth(stories 檔的 title + name/export)→ 缺 = exit 1。
- *
- * 機制:掃 packages/design-system/src(+ apps)所有 *.stories.tsx:
- *   (1) 收集每檔 meta title + 每個 story 的 display name(name: '...' 優先,否則 export 名);
- *   (2) 收集所有 <LinkTo kind="X" name="Y"> 與 <StoryLink kind="X" name="Y">(name 可省略);
- *       StoryLink = stories-helpers/examples/tutorial-page.tsx 包 LinkTo 的元件,repo 的連結幾乎全用它(2026-11-19 實數:
- *       src 底下 <StoryLink 271 處、<LinkTo 只剩 StoryLink 自己那 1 處,而且是 kind={kind} 不是字面值)。
- *       2026-11-20 前只認 <LinkTo → 「掃 216 stories 檔,0 個 LinkTo」恆綠,meta-test 注入的斷鏈抓不到(A121-F9),
- *       期間 PR #169 把 AppShell 一則 story 改名,兩處 StoryLink 斷掉沒人知道。
- *   (3) 每個 LinkTo 的 kind 必存在於 titles;帶 name 者,name 必存在於該 kind 的 story names。
- *
- * 用法:node scripts/gates/static/audit-linkto-integrity.mjs [--check]
- * 2026-11-20 起由 ci.yml verify-static 直呼(knowledge-prune WP-21),原本只經配對測試在夜間 harness 跑。
- *
- * @gate-contract
- *   保證: packages/design-system/src 與 apps 底下每個 *.stories.tsx 裡的 <LinkTo kind="…"> / <StoryLink kind="…">(name 可省略)都指得到東西 ——
- *         kind 是某個 stories 檔的 meta title(Design System/ 或 Apps/ 開頭);帶 name 的,name 是那個 title 底下某則 story 的 name: 或 export 名
- *   紅: --check 下有任一個斷鏈 → 印出「檔名:行號 — kind / name(哪一種斷)」並 exit 1(不帶 --check 只印不紅);
- *       配對測試把 combobox.principles.stories.tsx 的 name="三種尺寸" 換成不存在的名字,本閘必須紅
- *   綠: 0 斷鏈時 exit 0 並印出掃了幾個 stories 檔、幾個連結;只讀檔,不讀時間,重複跑結果相同
- */
-import fs from 'node:fs'
-import path from 'node:path'
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「公開範例只能連到讀者可見的頁面或範例，改名、刪除或改為測試專用時一併更新所有連結。」 sha:98de739f1fe9
+// @gate-contract
+//   保證: 用 Storybook 的索引核對 DS 和 apps 的 LinkTo、StoryLink。公開來源不可指向 test-only 或 !dev。
+//   紅: --check 遇到連結不完整、不能解析、目標消失或被隱藏，列出來源行號並 exit 1。
+//   綠: 每個目標都能解析時 exit 0。內部頁面之間可互連，仍須指向實際範例。
+import { existsSync, globSync, readFileSync } from 'node:fs'
+import { combineTags } from 'storybook/internal/csf'
+import { loadCsf } from 'storybook/internal/csf-tools'
 
-const ROOT = process.cwd()
-const CHECK = process.argv.includes('--check')
+const files = globSync(['packages/design-system/src/**/*.stories.tsx', 'apps/**/*.stories.tsx'], {
+  exclude: ['**/node_modules/**', '**/storybook-static/**', '**/dist/**'],
+})
+if (files.length === 0) throw new Error('找不到 *.stories.tsx，請在專案根目錄執行')
+const pages = new Map()
+const links = []
+const baselines = []
+const exportsByFile = new Map()
+const root = 'packages/design-system/src/'
+const registry = 'packages/design-system/ds-canonical/references/story-baseline-registry.json'
 
-const walk = (dir, out = []) => {
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, e.name)
-    if (e.isDirectory()) { if (!/node_modules|storybook-static|dist/.test(e.name)) walk(p, out) }
-    else if (e.name.endsWith('.stories.tsx')) out.push(p)
+// 範例原始碼的引用依匯出名定位，介面連結依顯示名定位。註解可在 ID 後另寫用途。
+function baseline(at, ref) {
+  const match = ref.match(/^(\S+\.stories\.tsx)#([\w$]*)/)
+  if (!match) return // 也允許引用非 story 的共用工具。
+  const [, refPath, key] = match
+  const path = refPath.replace(/^@qijenchen\/design-system\//, root)
+  const file = /^(?:components|patterns|tokens)\//.test(path) ? root + path : path
+  baselines.push({ at, file, key })
+}
+if (existsSync(registry)) {
+  for (const [name, entry] of Object.entries(JSON.parse(readFileSync(registry, 'utf8')).components)) {
+    baseline(registry + '#' + name, entry.baseline)
   }
-  return out
-}
-const files = [
-  ...walk(path.join(ROOT, 'packages/design-system/src')),
-  ...(fs.existsSync(path.join(ROOT, 'apps')) ? walk(path.join(ROOT, 'apps')) : []),
-]
-
-// (1) source of truth:title → Set(story display names)
-const kinds = new Map()
-for (const f of files) {
-  const src = fs.readFileSync(f, 'utf8')
-  // title 錨定 namespace 前綴(避免撿到資料物件的 title: 欄位)
-  const t = src.match(/title:\s*['"`]((?:Design System|Apps)\/[^'"`]+)['"`]/)
-  if (!t) continue
-  const title = t[1]
-  if (!kinds.has(title)) kinds.set(title, new Set())
-  const set = kinds.get(title)
-  // 保守全收:全檔 name: '...' 欄位 + 全部 export const 名(over-inclusive 但 integrity 檢查安全側)
-  for (const m of src.matchAll(/^\s*name:\s*['"`]([^'"`]+)['"`]/gm)) set.add(m[1])
-  for (const m of src.matchAll(/export const (\w+)/g)) set.add(m[1])
 }
 
-// (2)(3) LinkTo 掃描 + 驗證
-const broken = []
-let total = 0
-for (const f of files) {
-  const src = fs.readFileSync(f, 'utf8')
-  const lines = src.split('\n')
-  for (let i = 0; i < lines.length; i++) {
-    for (const m of lines[i].matchAll(/<(?:LinkTo|StoryLink)\s+kind=["']([^"']+)["'](?:[^>]*?name=["']([^"']+)["'])?/g)) {
-      total++
-      const [, kind, name] = m
-      const rel = path.relative(ROOT, f) + ':' + (i + 1)
-      if (!kinds.has(kind)) { broken.push({ at: rel, kind, name, why: 'kind(title)不存在' }); continue }
-      if (name && !kinds.get(kind).has(name)) broken.push({ at: rel, kind, name, why: 'name 不在該 kind 的 stories' })
+// CSF 的 Babel 路徑可解析同檔常數，無須執行範例程式。
+function attributeValue(attribute) {
+  let value = attribute.get('value')
+  if (!value.node) return
+  if (value.isJSXExpressionContainer()) value = value.get('expression')
+  value = value.resolve()
+  while (value.isTSAsExpression() || value.isTSSatisfiesExpression()) value = value.get('expression')
+  const result = value.evaluate()
+  if (result.confident && typeof result.value === 'string') return result.value
+}
+
+for (const fileName of files) {
+  const code = readFileSync(fileName, 'utf8')
+  const csf = loadCsf(code, { fileName, makeTitle: title => title }).parse()
+  const hidden = new Set()
+  const exports = new Set()
+  exportsByFile.set(fileName, exports)
+  for (const comment of csf._file.path.node.body[0]?.leadingComments ?? []) {
+    const marker = comment.value.trim().match(/^@story-baseline:\s*(.+)/)
+    if (marker) baseline(fileName + ':' + comment.loc.start.line, marker[1])
+  }
+  for (const { title, name, exportName, tags } of csf.indexInputs) {
+    exports.add(exportName)
+    const effective = combineTags('dev', ...tags)
+    const visible = effective.includes('dev') && !effective.includes('test-only')
+    if (!visible) hidden.add(csf.getStoryExport(exportName))
+    if (!pages.has(title)) pages.set(title, new Map())
+    const page = pages.get(title)
+    page.set(name, page.has(name) ? null : visible)
+  }
+
+  if (!/StoryLink|LinkTo|@storybook\/addon-links/.test(code)) continue
+  const internal = /^Design System\/Internal(?: Patterns)?\//.test(csf.meta.title)
+  const aliases = new Map([['StoryLink', 'StoryLink'], ['LinkTo', 'LinkTo']])
+  for (const node of csf._file.path.node.body) {
+    if (node.type !== 'ImportDeclaration') continue
+    for (const specifier of node.specifiers) {
+      if (specifier.imported?.name === 'StoryLink') aliases.set(specifier.local.name, 'StoryLink')
+      if (node.source.value === '@storybook/addon-links/react' && specifier.type === 'ImportDefaultSpecifier') {
+        aliases.set(specifier.local.name, 'LinkTo')
+      }
     }
   }
+  csf._file.path.traverse({
+    JSXOpeningElement(path) {
+      const tag = aliases.get(path.node.name.name)
+      if (!tag) return
+      const values = new Map()
+      for (const attr of path.get('attributes')) {
+        if (attr.isJSXAttribute() && ['title', 'kind', 'name', 'story'].includes(attr.node.name.name)) {
+          values.set(attr.node.name.name, attributeValue(attr))
+        }
+      }
+      const kind = values.get(tag === 'LinkTo' && values.has('title') ? 'title' : 'kind')
+      const name = values.get(tag === 'LinkTo' && !values.has('name') ? 'story' : 'name')
+      const visible = !internal && !path.findParent(parent => hidden.has(parent.node))
+      links.push({ tag, at: fileName + ':' + path.node.loc.start.line, kind, name, visible })
+    },
+  })
 }
 
-console.log(`═══ LinkTo integrity — 掃 ${files.length} stories 檔,${total} 個 LinkTo ═══`)
-if (broken.length) {
-  console.error(`❌ ${broken.length} 斷鏈:`)
-  for (const b of broken) console.error(`   ${b.at} — kind="${b.kind}"${b.name ? ` name="${b.name}"` : ''}(${b.why})`)
-  if (CHECK) process.exit(1)
-} else console.log('✅ 0 斷鏈')
-process.exit(0)
+const broken = []
+for (const { tag, at, kind, name, visible } of links) {
+  const page = pages.get(kind)
+  const label = `${at}  ${tag} name="${name ?? '?'}" kind="${kind ?? '?'}"`
+  // addon-links 的 React LinkTo 只在標題與名稱俱全時導覽。
+  if (!kind || !name) broken.push(`${label} 請明寫可靜態解析的頁面與範例名稱`)
+  else if (!page) broken.push(`${label} 找不到頁面`)
+  else if (!page.has(name)) broken.push(`${label} 找不到範例`)
+  else if (page.get(name) === null) broken.push(`${label} 存在同名範例，無法確定連結目標`)
+  else if (visible && !page.get(name)) broken.push(`${label} 讀者看不到此範例`)
+}
+
+for (const { at, file, key } of baselines) {
+  if (!exportsByFile.get(file)?.has(key)) broken.push(`${at}  找不到引用的範例 ${file}#${key}`)
+}
+console.log(`baselines: ${baselines.length}`)
+console.log(`stories scanned: ${files.length} | titles: ${pages.size} | links: ${links.length} | 斷鏈: ${broken.length}`)
+for (const error of broken) console.log(error)
+if (broken.length && process.argv.includes('--check')) process.exitCode = 1

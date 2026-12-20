@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group D — Story layer 「**Component → 三層**(展示/設計規格/設計原則)」 sha:a90615965ba0
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「公開元件的展示、設計規格、設計原則與主規格使用相同檔名前綴。」 sha:ed0ff4485f35
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group D — Story layer 「**Component → 三層**(展示/設計規格/設計原則)」 sha:936ea98426d1
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「公開元件的展示、設計規格、設計原則與主規格使用相同檔名前綴。」 sha:fa386ca790bf
+// @implements-reviewed 2026-12-20: 「依 `src/story-governance/category-matrix.json`」重申分類，仍按主規格和檔名前綴檢查。「從規格找證據」說明另需操作檢閱，不改檔案判定。
 /**
  * check-three-layer-stories.mjs — Deterministic 三層 stories 存在性閘(2026-07-16)。
  *
