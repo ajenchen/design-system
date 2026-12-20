@@ -262,7 +262,15 @@ export function judgePackages(inventory, notices, build, installed, resolveOwner
     // CSS 不論在專案裡或 node_modules 裡,都再沿 @import 找被內嵌進來的套件
     if (css && (owner.kind === 'package' || owner.kind === 'first-party')) for (const dir of cssPackagesOf(id.replace(/^\0+/, '').replace(/[?#].*$/, ''))) add(dir, file)
   }
-  for (const [file, ids] of Object.entries(inventory.chunks)) for (const id of ids) place(id, file)
+  const embedded = licenseData.prebundled
+  const embeddedDirs = new Set()
+  for (const [file, ids] of Object.entries(inventory.chunks)) for (const id of ids) {
+    place(id, file)
+    if (embedded) {
+      const path = id.replace(/^\0+/, '').replace(/[?#].*$/, '')
+      if (path.endsWith('/' + embedded.module)) embeddedDirs.add(path.slice(0, -(embedded.module.length + 1)))
+    }
+  }
   for (const [file, ids] of Object.entries(inventory.css ?? {})) for (const id of ids) place(id, file, { css: true })
   for (const file of build.tailwindCss ?? []) add(ownerDir('tailwindcss', `${file}(帶 tailwindcss 檔頭)`), file)
   for (const [file, originals] of Object.entries(inventory.assets ?? {})) {
@@ -286,6 +294,10 @@ export function judgePackages(inventory, notices, build, installed, resolveOwner
       problems.push(`${key}:授權「${info.license}」超出已能核對的散布義務範圍(${[...files][0]})，先查散布權與額外義務或替換相依`)
     }
     const entry = expected.get(key) ?? { files: new Set(), info }
+    // 同一輸出檔可能打包多個版本。先核對這個安裝目錄，再按名稱和版本彙整。
+    if (embeddedDirs.has(dir) && info.name === embedded?.name && info.version === embedded.version) {
+      entry.prebundled = embedded
+    }
     for (const f of files) entry.files.add(f)
     expected.set(key, entry)
   }
@@ -300,6 +312,11 @@ export function judgePackages(inventory, notices, build, installed, resolveOwner
     const section = sections.get(key)
     if (!section) { problems.push(`${key}:打包進去了(${[...files].sort().slice(0, 3).join(', ')}${files.size > 3 ? ' …' : ''}),${THIRD_PARTY_NOTICES_FILE} 卻沒有這一節`); continue }
     if (section.license !== info.license) problems.push(`${key}:聲明檔寫授權「${section.license}」,已安裝套件的 package.json 是「${info.license}」`)
+    const supplement = expected.get(key).prebundled
+    if (supplement && (createHash('sha256').update(supplement.text).digest('hex') !== supplement.noticeSha256 ||
+        !hasBlock(section.body, key, basename(supplement.file), supplement.text))) {
+      problems.push(`${key}:預先打包的內含模組聲明缺漏或遭變更`)
+    }
     // MANAGER_FILES 本身含「, 」,先整段認出來再切
     const listedFiles = new Set(section.files.replace(MANAGER_FILES, '').split(', ').filter(Boolean))
     if (section.files.includes(MANAGER_FILES)) listedFiles.add(MANAGER_FILES)
@@ -584,7 +601,8 @@ function loadLicenseData(root) {
   for (const entry of index.upstream) for (const name of entry.packages) upstream.set(`${name}@${entry.version}`, { text: read(entry.file), source: entry.source })
   const spdx = new Map(Object.entries(index.spdx).map(([id, entry]) => [id, { text: read(entry.file), source: entry.source }]))
   const manager = { ...index.manager, text: read(index.manager.file) }
-  return { noticeLicenses: new Set(index.noticeLicenses), upstream, spdx, manager }
+  const prebundled = { ...index.prebundled, text: read(index.prebundled.file) }
+  return { noticeLicenses: new Set(index.noticeLicenses), upstream, spdx, manager, prebundled }
 }
 
 /** 已安裝、而且是 Storybook 打包時會用的那一份 axe-core:從 @storybook/addon-a11y 的位置解析(它 import axe-core)。 */
@@ -768,6 +786,32 @@ function selftest() {
   const NOTICES = ['THIRD-PARTY SOFTWARE NOTICES', '', ...Object.values(SECTIONS)].join('\n')
   const pk = (inv, notices, build = BUILD, data = LICENSE_DATA) => judgePackages(inv, notices, build, pkgInstalled, owner, { cssPackagesOf, licenseData: data })
   const only = (result, start) => result.problems.length === 1 && result.problems[0].startsWith(start)
+  {
+    const text = 'embedded notice\n'
+    const prebundled = { name: 'react', version: '19.1.0', module: 'retained.js', file: 'modules.NOTICE', text,
+      noticeSha256: createHash('sha256').update(text).digest('hex') }
+    const marker = '----- react 19.1.0: modules.NOTICE -----\n'
+    const withBlock = NOTICES.replace(SECTIONS.react, SECTIONS.react + '\n' + marker + text)
+    const sample = { ...INV, chunks: { ...INV.chunks, 'assets/iframe-AAAA.js': [
+      ...INV.chunks['assets/iframe-AAAA.js'], '\0node_modules/react/retained.js?commonjs-proxy',
+    ] } }
+    const check = (inv, notices, entry = prebundled) => pk(inv, notices, BUILD, { ...LICENSE_DATA, prebundled: entry })
+    expect(check(sample, withBlock).problems.length === 0, '內含模組聲明齊備')
+    expect(only(check(sample, NOTICES), 'react 19.1.0:'), '預先打包程式缺聲明')
+    expect(only(check(sample, withBlock.replace(marker + text, marker + 'cut')), 'react 19.1.0:'), '內含模組聲明遭替換')
+    expect(check(INV, NOTICES).problems.length === 0, '同套件未打包該模組時不強加聲明')
+    expect(check(sample, NOTICES, { ...prebundled, version: '19.1.1' }).problems.length === 0, '不錯套其他版本的補充聲明')
+    const nested = 'node_modules/host/node_modules/react'
+    const other = pkg('react', '19.1.1', 'MIT', [{ file: 'LICENSE', text: MIT }])
+    const pair = (outer, inner, extra = '') => judgePackages({
+      chunks: { 'same.js': ['node_modules/react/' + outer, nested + '/' + inner] }, managerEntries: [],
+    }, ['header', section(P['node_modules/react'], ['same.js']) + extra, section(other, ['same.js'])].join('\n'),
+    { hasManager: false }, (dir) => dir === nested ? other : pkgInstalled(dir), owner,
+    { licenseData: { ...LICENSE_DATA, prebundled } })
+    expect(pair('other.js', 'retained.js').problems.length === 0, '同檔另一版保留該模組，不套到外層')
+    expect(only(pair('retained.js', 'other.js'), 'react 19.1.0:'), '同檔正確版本必須有自己的補充聲明')
+    expect(pair('retained.js', 'retained.js', '\n' + marker + text).problems.length === 0, '同檔雙版只套精確版本')
+  }
   const green = pk(INV, NOTICES)
   expect(green.problems.length === 0 && green.expected.size === 9 && green.noLicenseFile.join() === 'embla-carousel 8.6.0(上游同版),react-remove-scroll-bar 2.3.8(SPDX MIT)',
     `全部附齊 → 綠、9 個套件、指名沒附授權檔的兩個與全文來源,實得 ${JSON.stringify({ p: green.problems, n: green.expected.size, no: green.noLicenseFile })}`)

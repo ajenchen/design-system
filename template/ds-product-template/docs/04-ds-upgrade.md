@@ -229,6 +229,19 @@ This section answers the question「一般使用 ds template 的消費者也是�
 - **Upgrades in a Claude Code cloud session.** `sync-all --apply` reads the immutable GitHub Release and tag of `ajenchen/design-system` through the GitHub API, and a cloud session's GitHub proxy lets through only the repositories attached to that session: without the repository attached, the run stops before changing anything, with `BLOCKER: transaction exception:GitHub Release vX.Y.Z readback failed with HTTP 401` (measured 2026-11-27; a direct read of the release returned 403 with or without a token, although the repository is public). So in a cloud session, first attach `ajenchen/design-system` to the session's repository access. The upgrade scripts send these reads through a credential-free `HTTPS_PROXY` themselves (`NO_PROXY` hosts stay direct; a proxy URL that carries credentials is still not used), so the upgrade needs no extra variable (not yet measured in a cloud session 【AI 推導,待實測】). Otherwise let the upgrade receiver run the upgrade on a GitHub runner (Automated proposal above) or run it on a local terminal. `setup:all` does not read the GitHub API; its cloud network notes are in the README.
 - **Common conditions for a cloud session:** Node.js 22.15.0 or newer (the cloud image measured 22.23.5); network access set to Full; a proxy URL that carries credentials is not forwarded, by design. The README proxy and network notes have the details.
 
+## Check the product build after an upgrade
+
+Review the managed scripts in the proposed `package.json`. If your product already uses an incoming
+script name such as `verify:consumer`, preserve your custom steps under a distinct name before upgrading.
+Run the upgraded `npm run verify:consumer` locally or in CI. A static-only result still leaves browser
+checks outstanding.
+
+For Vite applications, `sync-all` leaves the product's build configuration in your hands. Before
+distributing the site, check each app's output. If it lacks third-party notices, follow the Vite example
+in `node_modules/@qijenchen/storybook-config/README.md` and keep your existing plugins. Compare the
+deployed `THIRD_PARTY_NOTICES.txt` with the file produced by that build. Check separately licensed
+assets that bypass the bundler.
+
 ## Publishing an npm package from this repository
 
 From 0.1.0-beta.164, `governance:check` stops with `GOV-NPM-PUBLISH-001` when a workflow in `.github/workflows/` publishes to npm and nothing before that publish runs the shared install verification. The message names the workflow, job, and step. Add this line in an earlier step of the publishing job, or in a job the publishing job `needs`:

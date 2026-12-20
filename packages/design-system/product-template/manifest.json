@@ -1285,7 +1285,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "086beae65156a36e703475b77e8d9559f5abf777d4049674c207a04bed9766b3",
+      "sha256": "f56b22bf2e38f59dffe78505999130f0dc343e7df349cd9c832605d89b641c05",
       "mode": "644"
     },
     {
@@ -1365,7 +1365,7 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "b9dca7f346529e68712f8c0ed49ee8bbfc959b9cec374fb79344347e704e6679",
+      "sha256": "8415148436a8e7b971407f6837af4c0e1d08d344bc4b3a3801d45bcc9cf32365",
       "mode": "644"
     },
     {
@@ -1445,7 +1445,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "912127542a586b49b3f4e06a1f79d3e77b0728c81c2513d961c916930266a577",
+      "sha256": "d3ac2c7c39d2b44de2ce4a9df16b3bff70342f233fbf082a8f8c2e7008496599",
       "mode": "644"
     },
     {
@@ -1515,7 +1515,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "cc44a81d633f6ef54ce89368b67d551bc852805bdeec5398553de7608ac5fd97",
+      "sha256": "99e9c7fae1b26529875a2b41fc26263a924fe65c45e31133e53b57dbcdc5821c",
       "mode": "755"
     },
     {
@@ -1665,7 +1665,7 @@
     },
     {
       "path": "scripts/lib/verify-consumer-gate.mjs",
-      "sha256": "93dacafeabe2c2c95a6ff100dbad13ffc244129c29428e2a2604af210ae71a0a",
+      "sha256": "16a1768361d4a0a22d9dd91ee15249aee107e65be55f378f3f6dc3332f5d9504",
       "mode": "644"
     },
     {

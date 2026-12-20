@@ -1039,7 +1039,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/lib/verify-consumer-gate.mjs",
-      "sha256": "93dacafeabe2c2c95a6ff100dbad13ffc244129c29428e2a2604af210ae71a0a",
+      "sha256": "16a1768361d4a0a22d9dd91ee15249aee107e65be55f378f3f6dc3332f5d9504",
       "source": "scripts/lib/verify-consumer-gate.mjs",
       "classification": null,
       "destination": null
@@ -1391,7 +1391,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/b85132f8d59b54b7e2fbfa298eddc7678595db5d6723721b2cdaa5659056af07.blob",
-      "sha256": "93dacafeabe2c2c95a6ff100dbad13ffc244129c29428e2a2604af210ae71a0a",
+      "sha256": "16a1768361d4a0a22d9dd91ee15249aee107e65be55f378f3f6dc3332f5d9504",
       "source": "scripts/lib/verify-consumer-gate.mjs",
       "classification": null,
       "destination": "scripts/lib/verify-consumer-gate.mjs"
@@ -1479,7 +1479,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "cc44a81d633f6ef54ce89368b67d551bc852805bdeec5398553de7608ac5fd97",
+      "sha256": "99e9c7fae1b26529875a2b41fc26263a924fe65c45e31133e53b57dbcdc5821c",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"

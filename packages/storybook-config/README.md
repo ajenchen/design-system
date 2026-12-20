@@ -16,6 +16,8 @@
 
 一般 Vite 網站要隨建置附上聲明時，在 `vite.config.ts` 加入同一個外掛。既有 Storybook preset 已載入，不要再加一次。
 
+舊產品完成受管升級後，仍須核對各個應用的 `vite.config.ts`。這份產品設定由團隊維護，`sync-all` 不會代寫。若缺少聲明，保留原有設定與外掛，只加入下例的匯入和 `thirdPartyNoticesPlugin()` 呼叫。執行原有建置後，核對最終散布的 `THIRD_PARTY_NOTICES.txt` 是否保留實際打包套件的授權與聲明全文。
+
 ```ts
 import { thirdPartyNoticesPlugin } from '@qijenchen/storybook-config/addons/third-party-notices/preset'
 import { defineConfig } from 'vite'

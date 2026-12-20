@@ -2443,7 +2443,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 5,
-      "hash": "sha256:1535757728a0195843affce360ae886ae4963715e3c57f00a3842f14a63fb29a",
+      "hash": "sha256:1158d3c7d9d9a51f03f9f067689dbb00112df901e5686d7829ec98d3ddd09d42",
       "id": "product-template-documentation",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2487,12 +2487,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:086beae65156a36e703475b77e8d9559f5abf777d4049674c207a04bed9766b3",
+      "hash": "sha256:f56b22bf2e38f59dffe78505999130f0dc343e7df349cd9c832605d89b641c05",
       "id": "product-template-readme",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/README.md",
-      "size": 43202,
+      "size": 43418,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1029,
-      "hash": "sha256:a2a8f2163e93b76aaeaed900c4c09cc31d2d97ed6a966da15984401d58ac9fd2",
+      "hash": "sha256:34560308e4c9f230107d9c7b16a9e3dc9601851a6a58ccae78901471dcb3b0f2",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

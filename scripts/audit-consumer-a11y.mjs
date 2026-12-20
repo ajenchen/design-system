@@ -929,6 +929,24 @@ async function openAuditState(page, state, timeout, scope = page) {
   return { target, original }
 }
 
+// BL-732：只在宣告還焦且成功後，觀察原觸發器。取可見矩形九個樣點，不重按產品按鈕。
+// 這是遮擋線索，無從推論整顆都點不到。原生 label 可能代按，局部遮擋也可能仍能操作。
+function observeReturnedTrigger(el) {
+  if (el !== document.activeElement || el.matches(':disabled') || el.closest('[inert], [aria-disabled="true" i]')
+    || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return 'skip'
+  const rect = el.getBoundingClientRect()
+  const left = Math.max(0, rect.left), top = Math.max(0, rect.top)
+  const width = Math.min(innerWidth, rect.right) - left, height = Math.min(innerHeight, rect.bottom) - top
+  if (width <= 0 || height <= 0) return 'skip'
+  for (const x of [0.1, 0.5, 0.9]) for (const y of [0.1, 0.5, 0.9]) {
+    const stack = document.elementsFromPoint(left + x * width, top + y * height)
+    const hit = stack[0]
+    if (!hit || !stack.includes(el)) return 'skip'
+    if (el.contains(hit) || hit.closest('label')?.control === el) return 'direct-or-label'
+  }
+  return 'covered'
+}
+
 // 同一頁只按一次 Escape。等候關窗、延後還焦與動畫完成，再核對原始 DOM 節點；焦點錯置是產品違規。
 async function checkDialogFocus(page, state, { target, original, entered }, timeout, frames) {
   const fail = async (phase, description) => {
@@ -1136,7 +1154,10 @@ export async function auditUrlWithAxe({
         const result = { id: state.id, ...await measure(sample, opened.target) }
         if (state.via) result.via = visited
         if (state.role === 'toolbar') Object.assign(result, await checkToolbar(sample, state, opened.target, healthTimeoutMs, settleFrames))
-        if (state.returnFocus) result.focus = await checkDialogFocus(sample, state, opened, healthTimeoutMs, settleFrames)
+        if (state.returnFocus) {
+          result.focus = await checkDialogFocus(sample, state, opened, healthTimeoutMs, settleFrames)
+          if (!result.focus.length) result.pointer = await opened.original.evaluate(observeReturnedTrigger).catch(() => 'unmeasured')
+        }
         states.push(result)
         if (pending.size || errors.length) throw new Error(errors[0] ?? '量測時仍有請求未完成')
       } catch (cause) {
@@ -1382,6 +1403,8 @@ export async function runConsumerA11yAudit({
         const focus = keys ? `、${keys}（${sample.geometry.at(-1).viewport.width}px）` : ''
         const via = state.via ? `前置 ${sample.via} 步，` : ''
         logger.log(`  狀態 ${state.id} (${state.role} ${state.name})：${via}axe 與 UI 幾何${focus}已量測，${findings.length} 條違規`)
+        if (sample.pointer === 'covered') logger.log(`  提示 ${state.id}（${sample.geometry.at(-1).viewport.width}px）關窗還焦後，原觸發器 9 個樣點均先命中其他元素，請確認指標操作`)
+        if (sample.pointer === 'unmeasured') logger.log(`  提示 ${state.id} 關窗還焦後未量到指標落點`)
         for (const finding of findings) violations.push({ ...finding, id: `state-${state.id}--${finding.id}` })
       }
       // devWarnings 不是陣列 = 收集器沒量到(不讀成 0 則)

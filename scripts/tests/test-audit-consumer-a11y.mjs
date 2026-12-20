@@ -1097,6 +1097,21 @@ async function runUiGeometryBrowserProbe() {
     assert.equal(restoredFocus.status, 0, restoredFocus.stdout + restoredFocus.stderr)
     assert.match(restoredFocus.stdout, /狀態 search .*焦點與 Escape.*0 條違規/)
 
+    // BL-732：焦點回到同一顆按鈕，透明層仍可能吃掉指標。只提示，不重按、不增加違規。
+    const pointerDialog = (id, mask) => `
+      <button type="button" id="${id}-opener" aria-label="${id}" aria-haspopup="dialog"
+        onclick="if (this.dataset.opened) throw Error('repeated click'); this.dataset.opened='1'; const d=document.getElementById('${id}'); d.hidden=false; d.firstElementChild.focus()"><span>${id}</span></button>
+      <div hidden role="dialog" id="${id}" aria-label="${id}"
+        onkeydown="if(event.key==='Escape'){this.hidden=true;document.getElementById('${id}-opener').focus();this.nextElementSibling.hidden=false}"><button type="button">Item</button></div>
+      ${mask}`
+    const pointer = replay(['stale', 'through', 'forwarded'],
+      pointerDialog('stale', '<div hidden style="position:fixed;inset:0;opacity:0"></div>')
+      + pointerDialog('through', '<div hidden style="position:fixed;inset:0;opacity:0;pointer-events:none"></div>')
+      + pointerDialog('forwarded', '<label hidden for="forwarded-opener" style="position:fixed;inset:0;opacity:0"></label>'))
+    assert.equal(pointer.status, 0, pointer.stdout + pointer.stderr)
+    assert.match(pointer.stdout, /提示 stale（.*9 個樣點/)
+    assert.doesNotMatch(pointer.stdout, /提示 (through|forwarded)(?:（| )/)
+
     // BL-722 / 734：對話框內切分頁才看得到的工具列。點工具列的產品按鈕會丟錯，僅能移動焦點。
     const reveal = (fixed, { tab = 'type="button"', back = true } = {}) => `
       <button type="button" aria-haspopup="dialog" onclick="document.getElementById('tools').hidden=false">Tools</button>

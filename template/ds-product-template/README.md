@@ -86,7 +86,9 @@ and `tabpanel`. Use a unique, stable id for each case. A missing, ambiguous or a
 cannot prove a transition. With no file, the audit measures the entry screen only. Add `"returnFocus": true` only for
 a dialog or alert dialog that promises to return focus to its opener. In that case, the audit
 checks focus entry and presses Escape once after measuring the last viewport. It verifies
-that the dialog closes and focus returns to the original trigger.
+that the dialog closes and focus returns to the original trigger. After focus returns, the audit
+samples pointer targets without pressing the trigger again. If other elements intercept every
+sample, check for a leftover overlay. This observation alone cannot establish a violation.
 
 Use `via` when reaching a state requires earlier actions. This example opens Tools, selects
 Advanced in that dialog, and checks the Format toolbar in that panel.

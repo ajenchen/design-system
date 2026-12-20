@@ -551,6 +551,8 @@ try {
     GIT_CONFIG_GLOBAL: join(base, 'attacker-gitconfig'),
     ANTHROPIC_API_KEY: 'must-not-reach-child',
   }
+  // 小寫代理優先。隔離宿主機的路由，讓這組試件確實測到帶帳密的代理會被剝除。
+  env.https_proxy = env.HTTPS_PROXY
   const execute = () => spawnSync(process.execPath, ['--', runner], { cwd: root, env, encoding: 'utf8' })
   const ordered = () => {
     try { return readFileSync(log, 'utf8').trim().split('\n').filter(Boolean) } catch { return [] }
@@ -3497,10 +3499,6 @@ test('BL-576 pre-push gate: setup writes it once, keeps a foreign hook, follows 
     assert.equal(ok(git(remote, 'rev-parse', 'refs/heads/main'), 'remote head'), head)
     assert.equal(readFileSync(receipt, 'utf8').trim(), head)
 
-    // GitHub 遠端:hook 直接放行(那裡由 Verify consumer 擋),verify:consumer 會失敗也不跑
-    const github = spawnSync('sh', ['.git/hooks/pre-push', 'origin', 'git@github.com:acme/product.git'], { cwd: repo, env: { ...env, VERIFY_EXIT: '1' }, input: `refs/heads/main ${head} refs/heads/main ${'0'.repeat(40)}\n`, encoding: 'utf8' })
-    assert.equal(github.status, 0, github.stderr)
-
     // governance:check 的判定(GOV-PRE-PUSH-001,WARNING):有紀錄 → 不列;--no-verify(沒紀錄)→ 列;GitHub → 不列;關卡沒裝 → 列
     const hookText = readFileSync(hookPath, 'utf8')
     const passedText = readFileSync(receipt, 'utf8')
@@ -3509,7 +3507,25 @@ test('BL-576 pre-push gate: setup writes it once, keeps a foreign hook, follows 
     assert.equal(unverifiedPushNotice({ hookText, upstreamSha: head, upstreamUrl: 'https://github.com/acme/product.git', passedText: null }), null)
     assert.match(unverifiedPushNotice({ hookText: null, upstreamSha: head, upstreamUrl: remote }), /推送前的關卡沒裝/)
     assert.equal(unverifiedPushNotice({ hookText, upstreamSha: null, upstreamUrl: remote }), null, '還沒推過:沒有東西可列')
-    assert.ok(isGitHubRemoteUrl('https://github.com/a/b.git') && isGitHubRemoteUrl('git@github.com:a/b.git') && !isGitHubRemoteUrl('https://gitlab.corp.example/a/b.git'))
+    // 同一批網址直接餵給 hook 與治理判定，無需連上這些主機。內網鏡像路徑也可能含 github.com。
+    for (const [url, github] of [
+      ['git@github.com:acme/product.git', true],
+      ['https://build@GitHub.com/acme/product.git', true],
+      ['ssh://git@github.com:22/acme/product.git', true],
+      ['https://gitlab.corp.example/github.com/acme/product.git', false],
+      ['git@mirror-github.com:acme/product.git', false],
+      ['https://github.com:443@internal.example/acme/product.git', false],
+      ['/srv/github.com/acme/product.git', false],
+    ]) {
+      const result = spawnSync('sh', ['.git/hooks/pre-push', 'origin', url], { cwd: repo, env: { ...env, VERIFY_EXIT: '1' }, input: `refs/heads/main ${head} refs/heads/main ${'0'.repeat(40)}\n`, encoding: 'utf8' })
+      assert.equal(result.status, github ? 0 : 1, url)
+      if (!github) assert.match(result.stderr, /verify:consumer failed, push blocked/)
+      assert.equal(isGitHubRemoteUrl(url), github, url)
+      assert.equal(unverifiedPushNotice({ hookText, upstreamSha: head, upstreamUrl: url }) === null, github, url)
+    }
+    const missing = unverifiedPushNotice({ upstreamSha: head, upstreamUrl: 'https://build:example-value@internal.example/acme/product.git' })
+    assert.match(missing, /關卡沒裝/)
+    assert.doesNotMatch(missing, /example-value/)
     // 已安裝的 checker 真的呼叫這支判定、以 WARNING 列(M37:純函式要有人消費)
     const checker = readFileSync('scripts/governance-check.mjs', 'utf8')
     assert.match(checker, /const prePushNotice = unverifiedPushNotice\(/)

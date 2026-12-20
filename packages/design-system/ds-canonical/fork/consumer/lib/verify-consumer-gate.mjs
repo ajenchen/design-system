@@ -30,14 +30,16 @@ export const PRE_PUSH_MARKER = '# qijenchen-ds verify:consumer pre-push v1'
 export const PRE_PUSH_RECEIPT_GIT_PATH = 'governance-runtime/verify-consumer-passed'
 const ZERO_SHA = /^0+$/
 const SHA = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/
+// 只比 Git URL 或 scp 寫法的主機。直接把同一式嵌進 hook，網址只由 stdin 讀入。
+const GITHUB_REMOTE = /^(?:(?:https?|ssh|git|git\+ssh|ssh\+git):\/\/(?:[^\s\\/?#@]+@)?github\.com(?::\d+)?\/|(?:[^\s\\/@:]+@)?github\.com:)[^\s/]/i
 
 export const PRE_PUSH_HOOK_TEXT = `#!/bin/sh
 ${PRE_PUSH_MARKER} — written by npm run setup:all (scripts/setup-governance.mjs, BL-576); setup:all rewrites it, do not edit.
 # Runs package.json "verify:consumer" (the same checks as the Verify consumer CI job) before a push to a remote that is not GitHub.
 # Skip once with: git push --no-verify  (npm run governance:check then lists the pushed commit as ${PRE_PUSH_RULE}).
-case "$2" in
-  *github.com[:/]*) exit 0 ;;
-esac
+if printf '%s' "$2" | node -e 'process.exit(${GITHUB_REMOTE}.test(require("node:fs").readFileSync(0, "utf8")) ? 0 : 1)'; then
+  exit 0
+fi
 head=$(git rev-parse HEAD) || exit 1
 while read -r local_ref local_sha remote_ref remote_sha; do
   case "$local_sha" in *[!0]*) ;; *) continue ;; esac
@@ -78,9 +80,9 @@ export function isOwnPrePushHook(text) {
   return typeof text === 'string' && text.split('\n')[1]?.startsWith(PRE_PUSH_MARKER) === true
 }
 
-/** 遠端網址是不是 GitHub(https://github.com/… 或 git@github.com:…;與 hook 的 case 同一條)。 */
+/** 遠端網址是不是 GitHub，與 hook 共用主機判斷。 */
 export function isGitHubRemoteUrl(url) {
-  return typeof url === 'string' && /github\.com[:/]/.test(url)
+  return typeof url === 'string' && GITHUB_REMOTE.test(url)
 }
 
 /** 通過紀錄的內容 → commit 集合(壞行略過;不是 sha 的行不算通過)。 */
@@ -101,7 +103,7 @@ export function unverifiedPushNotice({ hookText = null, upstreamSha = null, upst
   if (!upstreamSha || !SHA.test(upstreamSha) || isGitHubRemoteUrl(upstreamUrl)) return null
   if (!isOwnPrePushHook(hookText)) {
     return `推送前的關卡沒裝:這個 clone 的 pre-push 不是 setup:all 寫的那一份(${hookText === null ? '沒有這個檔' : '已有別的 pre-push,setup:all 不覆寫'}),`
-      + `推到 ${upstreamUrl ?? '這個遠端'} 前不會跑 npm run ${VERIFY_CONSUMER_SCRIPT}。重跑 npm run setup:all 裝上;已有自己的 pre-push 就在裡面加一行 npm run ${VERIFY_CONSUMER_SCRIPT}`
+      + `推到這個遠端前無法確認已跑 npm run ${VERIFY_CONSUMER_SCRIPT}。重跑 npm run setup:all 裝上，已有自己的 pre-push 就在裡面加一行 npm run ${VERIFY_CONSUMER_SCRIPT}`
   }
   if (parsePassedCommits(passedText).has(upstreamSha)) return null
   return `推送過的 ${upstreamSha.slice(0, 12)}(目前分支的 upstream)在這個 clone 沒有 npm run ${VERIFY_CONSUMER_SCRIPT} 通過紀錄`

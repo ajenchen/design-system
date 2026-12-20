@@ -191,12 +191,14 @@ export function cssImportPackages(file: string, resolvePackage: (name: string, f
 // ── 授權全文的備援(licenses/index.json;DS 的閘讀同一份)──
 
 interface LicenseDataIndex {
+  prebundled: { name: string; version: string; module: string; sha256: string; file: string; noticeSha256: string }
   manager: { version: string; sha256: string; file: string; noticeSha256: string }
   noticeLicenses: string[]
   upstream: { packages: string[]; version: string; file: string; source: string; retrieved: string }[]
   spdx: Record<string, { file: string; source: string; retrieved: string }>
 }
 export interface LicenseData {
+  prebundled?: LicenseDataIndex['prebundled'] & { text: string }
   manager?: LicenseDataIndex['manager'] & { text: string }
   /** 既有聲明程序有處理的套件授權表示式。特殊義務另驗(如 axe-core)。 */
   noticeLicenses: ReadonlySet<string>
@@ -225,7 +227,8 @@ export function loadLicenseData(dir = licenseDataDir()): LicenseData {
   }
   const spdx = new Map(Object.entries(index.spdx).map(([id, entry]) => [id, { text: read(entry.file), source: entry.source, retrieved: entry.retrieved }]))
   const manager = { ...index.manager, text: read(index.manager.file) }
-  return { noticeLicenses: new Set(index.noticeLicenses), upstream, spdx, manager }
+  const prebundled = { ...index.prebundled, text: read(index.prebundled.file) }
+  return { noticeLicenses: new Set(index.noticeLicenses), upstream, spdx, manager, prebundled }
 }
 
 export interface LicenseFile { file: string; text: string }
@@ -682,6 +685,8 @@ export function thirdPartyNoticesPlugin(options: ThirdPartyNoticesOptions = {}):
       return dirs.map((dir) => sourceLocationLine(axeFor(this, dir))).join('\n')
     },
     generateBundle(_options, bundle) {
+      const embedded = licenses(this).prebundled
+      const embeddedDirs = new Set<string>()
       const found = new Map<string, { files: Set<string> }>()
       const add = (dir: string, file: string) => {
         const entry = found.get(dir) ?? { files: new Set<string>() }
@@ -702,7 +707,10 @@ export function thirdPartyNoticesPlugin(options: ThirdPartyNoticesOptions = {}):
           inventory.chunks[output.fileName] = ids.map(relativeId).sort()
           for (const id of ids) {
             const dir = guard(this, () => packageDirOf(id, resolvePackage))
-            if (dir) add(dir, output.fileName)
+            if (dir) {
+              add(dir, output.fileName)
+              if (embedded && resolve(cleanModuleId(id)) === resolve(dir, embedded.module)) embeddedDirs.add(dir)
+            }
           }
         }
         if (cssIds.length) {
@@ -788,6 +796,21 @@ export function thirdPartyNoticesPlugin(options: ThirdPartyNoticesOptions = {}):
         entry.files = [...new Set([...entry.files, ...files])]
         if (notice.name === 'axe-core') entry.axe = axeFor(this, dir)
         byKey.set(key, entry)
+      }
+      // 只補入本次實際保留、來源檔案與版本均吻合的預先打包模組。
+      if (embedded) for (const dir of embeddedDirs) {
+        const owner = noticeFor(this, dir)
+        if (owner.name !== embedded.name || owner.version !== embedded.version) continue
+        if (createHash('sha256').update(readFileSync(join(dir, embedded.module))).digest('hex') !== embedded.sha256 ||
+            createHash('sha256').update(embedded.text).digest('hex') !== embedded.noticeSha256) {
+          this.error(`${owner.name} 的預先打包程式或內含模組聲明與已核對版本不符`)
+        }
+        const entry = byKey.get(`${owner.name}@${owner.version}`)
+        if (!entry) this.error(`缺少 ${owner.name} 的套件聲明`)
+        const file = basename(embedded.file)
+        if (!entry.notice.noticeFiles.some((f) => f.file === file && f.text === embedded.text)) {
+          entry.notice = { ...entry.notice, noticeFiles: [...entry.notice.noticeFiles, { file, text: embedded.text }] }
+        }
       }
       const entries = [...byKey.values()].sort((a, b) => a.notice.name.localeCompare(b.notice.name) || a.notice.version.localeCompare(b.notice.version))
       // Manager 隨 Storybook 預先打包。只在確實引用 manager 時附上已核對的內含模組聲明。

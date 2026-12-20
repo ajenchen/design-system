@@ -5,7 +5,15 @@
     "version": "10.6.9",
     "sha256": "44e79755f5d1d56da415ffc8445052d1f6f0b04f9d58ded449b3bf9ad9930641",
     "file": "upstream/storybook-v10.6.9-manager.NOTICE",
-    "noticeSha256": "108a52c6b731fcf649433826b0cc3ab0e3ffd2d032f362c53ee66203ddbc2ee6"
+    "noticeSha256": "1283230fbad3e585365a5b515522b5daf5d263ea811a8564519a9d8e6478447c"
+  },
+  "prebundled": {
+    "name": "@storybook/react",
+    "version": "10.6.9",
+    "module": "dist/_browser-chunks/chunk-5GZAZJC7.js",
+    "sha256": "6fd98d94bef907ec592046dc264f6b28f3b9d8c48a6e924b00848dd1f083700c",
+    "file": "upstream/storybook-react-v10.6.9-browser.NOTICE",
+    "noticeSha256": "6f625ed46d24dd0c85b01d96079a626f2d4c2fc834963d7f314f9739dc9f5c97"
   },
   "upstream": [
     {
