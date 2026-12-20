@@ -7,19 +7,25 @@
  * - tokens: [--font-h2-size, --font-body-lg-size, --layout-space-tight, --foreground, --canvas]
  * - spec refs: ds-canonical/rules/story-rules.md、tokens/color/color.spec.md「主題」
  */
-import { useSyncExternalStore, type ComponentProps, type ReactNode } from 'react'
+import { useContext, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react'
 import {
   Anchor,
+  Canvas,
   Controls,
   Description,
+  DocsContext,
+  DocsStory,
   HeaderMdx,
   Heading,
   Primary,
   Stories,
+  Subheading,
   Subtitle,
   Title,
+  anchorBlockIdFromId,
   useOf,
 } from '@storybook/addon-docs/blocks'
+import { linkTo } from '@storybook/addon-links'
 import { sharedParameters } from '@qijenchen/storybook-config/preview'
 import { ensure, ThemeProvider, themes, useTheme } from 'storybook/theming'
 import './docs-page.css'
@@ -45,6 +51,59 @@ export function DocumentDescription(props: ComponentProps<typeof Description>) {
     <div data-ds-prose="" data-layout-space="md">
       <Description {...props} />
     </div>
+  )
+}
+
+// Docs 不會自動執行 play。共用起點只畫一次，個別結果連回可操作的 Story。
+// 須明確指定相同的 docs.previewGroup 和 render，避免把不同參數的範例自動歸在一起。
+export function DocumentStory(props: ComponentProps<typeof DocsStory>) {
+  const { story } = useOf(props.of, ['story'])
+  const stories = useContext(DocsContext).componentStories()
+  const group = story.parameters.docs?.previewGroup
+  if (!group) return <DocsStory {...props} />
+
+  const keys = Object.keys(story.initialArgs)
+  const variants = stories.filter(item =>
+    item.parameters.docs?.previewGroup === group && item.originalStoryFn === story.originalStoryFn &&
+    Object.keys(item.initialArgs).length === keys.length &&
+    keys.every(key => Object.is(item.initialArgs[key], story.initialArgs[key])) &&
+    sharedParameters.docs.stories.filter(item) && item.tags.includes('autodocs') &&
+    !item.usesMount && !item.parameters.docs?.disable && !item.parameters.docs?.story?.autoplay,
+  )
+  // 主範例有自己的標題與 Controls，保留 Storybook 原本的呈現。
+  if (variants.length < 2 || variants[0] === stories[0] || !variants.includes(story)) {
+    return <DocsStory {...props} />
+  }
+  if (variants[0] !== story) return null
+
+  return (
+    <Anchor storyId={story.id}>
+      <Subheading>{group}</Subheading>
+      <div data-ds-prose="" data-layout-space="md">
+        <ul>
+          {variants.map(item => (
+            <li key={item.id} id={item === story ? undefined : anchorBlockIdFromId(item.id)}>
+              <a
+                href={`./?path=/story/${item.id}`}
+                onClick={event => {
+                  if (window.parent === window || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+                  event.preventDefault()
+                  linkTo(item.id)()
+                }}
+              >
+                {item.name}
+              </a>
+              <Description of={item.moduleExport} />
+            </li>
+          ))}
+        </ul>
+      </div>
+      <Canvas
+        of={props.of}
+        story={{ __forceInitialArgs: props.__forceInitialArgs }}
+        source={{ __forceInitialArgs: props.__forceInitialArgs }}
+      />
+    </Anchor>
   )
 }
 

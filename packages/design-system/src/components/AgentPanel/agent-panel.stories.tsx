@@ -514,10 +514,13 @@ function DecisionCardScene({ questions, intro }: { questions: AgentDecisionQuest
   )
 }
 
+const renderDecisionCard = () => <DecisionCardScene questions={THREE_QUESTIONS} intro="公告有兩版。請選擇語氣、發布時間和管道，我再排程。" />
+
 /** 回上一題修改答案，再送出核對三題的回執。按 × 或在卡內按 Esc 則只會記錄取消。 */
 export const DecisionCardOpen: Story = {
   name: '決策卡三題步進',
-  render: () => <DecisionCardScene questions={THREE_QUESTIONS} intro="公告有兩版。請選擇語氣、發布時間和管道，我再排程。" />,
+  parameters: { docs: { previewGroup: '三題決策卡' } },
+  render: renderDecisionCard,
 }
 
 /** 只有一題時，選好答案就能直接送出。 */
@@ -579,7 +582,8 @@ export const DecisionCardOptional: Story = {
 /** 最後一題尚未勾選管道。勾選一項再送出，或者回第一題選「其他」並清空文字，試試另一種錯誤。 */
 export const DecisionCardErrors: Story = {
   name: '決策卡錯誤狀態',
-  render: () => <DecisionCardScene questions={THREE_QUESTIONS} intro="公告有兩版。請選擇語氣、發布時間和管道，我再排程。" />,
+  parameters: { docs: { previewGroup: '三題決策卡' } },
+  render: renderDecisionCard,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     // 只在決策卡裡找(輸入盒也有一顆「送出」):卡片根 = 標題列 ×(名字「取消」,整張卡唯一一顆)所在的 role="group"

@@ -368,34 +368,38 @@ const rangePreviewPlay = (which: 'start' | 'end', hoverDay: string) => async ({ 
   await userEvent.hover(target!)
 }
 
-const RangePreviewCanvas = () => {
+const RangePreviewCanvas = ({ inDocs = false }: { inDocs?: boolean }) => {
   const [range, setRange] = React.useState<[string | null, string | null]>(['2026-05-04', '2026-05-12'])
+  const picker = <DatePicker.Range value={range} onChange={setRange} className="max-w-md" />
+  if (inDocs) return picker
   return (
     // @layout-space-magic-ok: 展開快照在欄位下方保留 480px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(ec7466f5 同值,原寫法 style paddingBottom: 480)
     <div className="pb-[480px]">
-      <DatePicker.Range value={range} onChange={setRange} className="max-w-md" />
+      {picker}
     </div>
   )
 }
 
+const renderRangePreview: Story['render'] = (_, { viewMode }) => <RangePreviewCanvas inDocs={viewMode === 'docs'} />
+
 export const RangePreviewExtend: Story = {
   name: '範圍預覽｜延後結束',
-  parameters: { docs: { description: { story: '原訂 5/4 至 5/12。將結束日移到 5/20，預覽框會延伸到原本灰底以外。' } } },
-  render: () => <RangePreviewCanvas />,
+  parameters: { docs: { previewGroup: '更改日期範圍', description: { story: '原訂 5/4 至 5/12。將結束日移到 5/20，預覽框會延伸到原本灰底以外。' } } },
+  render: renderRangePreview,
   play: rangePreviewPlay('end', '2026-05-20'),
 }
 
 export const RangePreviewShrink: Story = {
   name: '範圍預覽｜提早結束',
-  parameters: { docs: { description: { story: '把結束日移到 5/7。框外仍有灰底的 5/8 至 5/12，就是縮短後會移除的日期。' } } },
-  render: () => <RangePreviewCanvas />,
+  parameters: { docs: { previewGroup: '更改日期範圍', description: { story: '把結束日移到 5/7。框外仍有灰底的 5/8 至 5/12，就是縮短後會移除的日期。' } } },
+  render: renderRangePreview,
   play: rangePreviewPlay('end', '2026-05-07'),
 }
 
 export const RangePreviewStart: Story = {
   name: '範圍預覽｜更改開始日',
-  parameters: { docs: { description: { story: '把開始日移到 5/1，結束日仍是 5/12。結束日之後的日期無法選取，也不會出現預覽框。' } } },
-  render: () => <RangePreviewCanvas />,
+  parameters: { docs: { previewGroup: '更改日期範圍', description: { story: '把開始日移到 5/1，結束日仍是 5/12。結束日之後的日期無法選取，也不會出現預覽框。' } } },
+  render: renderRangePreview,
   play: rangePreviewPlay('start', '2026-05-01'),
 }
 
