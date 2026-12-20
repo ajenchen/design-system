@@ -10,14 +10,14 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '在 avatar 等 identity mark 上提供他人的角色、狀態、聯絡資訊與相關動作。需要快速理解協作者而不離開當前頁面時使用；自己的帳號操作改用 AccountMenu。' } },
+    docs: { description: { component: '滑過或聚焦協作者的頭像，查看職務、聯絡方式和目前狀態。切換自己的帳號或登出，請用 AccountMenu。' } },
   },
 }
 export default meta
 
 // ProfileCard canonical(2026-04-23):單一結構(Profile + Actions + Status + Fields + View more);人員頭像走
 // `<Avatar hoverCard>`(avatar.spec.md DS-wide rule,Avatar 內部處理 HoverCardTrigger / 外殼 / 鍵盤聚焦)。
-// 2026-10-28(稽核 M102):三個人各用自己的部門 / ID / 員工編號,狀態與狀態訊息成對,名字一般長度(原本「花水木雪乃芽」與 Alice 共用同一個副標、
+// 2026-10-28(稽核 M102):每個人各用自己的部門 / ID / 員工編號,狀態與狀態訊息成對,名字一般長度(原本「花水木雪乃芽」與 Alice 共用同一個副標、
 // 三人同一句 OOO);名片走全 DS 同一支建構器與同一份名錄(stories-helpers/scene/person-card.tsx),傳訊息 / 語音通話 / 查看更多都有反應
 // (記到 Storybook Actions 面板;profile-card.tsx「預設鈕必可接線,未傳 = dev-warn」)。
 function ProfileCardHover({ person }: { person: SamplePerson }) {
@@ -36,7 +36,6 @@ export const Default = {
     <div className="p-16 flex flex-col gap-[var(--layout-space-loose)]">
       <ProfileCardHover person={SAMPLE_PEOPLE.ada} />
       <ProfileCardHover person={SAMPLE_PEOPLE.alice} />
-      <ProfileCardHover person={SAMPLE_PEOPLE.bob} />
     </div>
   ),
 }
@@ -47,7 +46,7 @@ export const Default = {
 export const ActionDisabledWithReason = {
   name: '暫時不能通話(說明原因)',
   parameters: {
-    docs: { description: { story: 'Bella 已下班離線:語音通話照樣顯示但停用,鍵盤 Tab 停得到,滑過或聚焦時說明原因,按了不撥出;傳訊息照常可用(對方上線後會看到)。' } },
+    docs: { description: { story: 'Bella 離線時仍可傳訊息。這張名片直接展開，滑過「語音通話」或按 Tab 聚焦即可查看停用原因。' } },
   },
   render: () => (
     <div className={cn(HOVER_CARD_SURFACE_CLASS, 'w-fit overflow-hidden')}>

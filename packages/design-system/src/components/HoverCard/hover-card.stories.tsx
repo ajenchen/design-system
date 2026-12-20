@@ -26,7 +26,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'HoverCard 是 hover 觸發的可互動浮層 primitive(基於 Radix HoverCard)。與 Tooltip 的差異:內容可互動(按鈕、連結、hover 子元素)。HoverCard 本身**不含視覺樣式**——bg / border / shadow / padding 由 consumer 決定。以下情境展示最常見的兩種 consumer pattern(亮色 ProfileCard / 深色 tooltip)以及自訂情境。',
+          '滑過或聚焦時預覽名片、文件或被收起的清單。卡內的按鈕只能用滑鼠操作，若要讓鍵盤也能進入浮層，請用 Popover。',
       },
     },
   },
@@ -42,12 +42,9 @@ export const PersonProfileCard: Story = {
   name: '人員頭像 ProfileCard',
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xl">
-      <p className="text-caption text-fg-muted">
-        GitHub PR reviewer hover 看人員卡 — 可點「傳訊息」或「查看個人頁」。
-      </p>
       {/* @layout-space-magic-ok: 行內「Reviewer:」標籤 ↔ 頭像值 12px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
       <div className="flex items-center gap-3">
-        <span className="text-caption text-fg-muted">Reviewer:</span>
+        <span className="text-caption text-fg-muted">程式碼審查人</span>
         {/* 人員頭像一律走 Avatar 的 hoverCard(avatar.spec.md「Avatar HoverCard 原則」;外殼 / 可聚焦 / 主題由 Avatar 內建)。
             名片走全 DS 同一支建構器與同一份人員名錄(stories-helpers/scene/person-card.tsx;稽核 M041 / 登記簿 B22「所有地方的namecard預設都是秀一樣的資訊的」)——
             2026-10-28 前這裡自己組一張、多一欄「時區」、三顆動作接空函式 */}
@@ -71,22 +68,19 @@ export const LinkPreview: Story = {
   name: '連結預覽卡',
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xl">
-      <p className="text-caption text-fg-muted">
-        文件連結預覽 — hover 看目標頁面標題、摘要、元資料,不 hover 不干擾閱讀。
-      </p>
       <p className="text-body">
-        本次 sprint 的重點是
+        請平台團隊在週五前確認
         <HoverCard>
           <HoverCardTrigger asChild>
             {/* 句子裡的連結:平常有底線、滑過換色(color.spec.md「連結 hover = 換色(text-primary-hover),不用底線」講的是滑過狀態,不是拿掉平常的底線;corrections E;PE6);
                 點下去 = 前往文件(範例裡記到 Actions 面板,demoNavigate) */}
             <a
               href="#q2-okr-roadmap"
-              onClick={demoNavigate('Q2 OKR roadmap')}
+              onClick={demoNavigate('第二季目標與時程')}
               // @layout-space-magic-ok: 句子裡的行內連結左右 4px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d))
               className="text-primary underline underline-offset-2 hover:text-primary-hover mx-1"
             >
-              Q2 OKR roadmap
+              第二季目標與時程
             </a>
           </HoverCardTrigger>
           <HoverCardContent
@@ -102,9 +96,9 @@ export const LinkPreview: Story = {
                 <span>notion.so / platform-team</span>
               </div>
               <div className="flex flex-col gap-[var(--item-gap-label-desc-scanning)]">
-                <h3 className="text-h6 font-medium text-foreground">Q2 OKR roadmap</h3>
+                <h3 className="text-h6 font-medium text-foreground">第二季目標與時程</h3>
                 <p className="text-caption text-fg-secondary">
-                  本季三個 objective:多工作區、SSO、audit log。每項由各 squad 認領,預計 6 月底前完成。
+                  各小組預計在六月底前完成多工作區、單一登入及稽核紀錄三項功能。
                 </p>
               </div>
               {/* @layout-space-magic-ok: meta 行內兩段(更新時間 · 閱讀時間)12px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
@@ -117,7 +111,7 @@ export const LinkPreview: Story = {
             </div>
           </HoverCardContent>
         </HoverCard>
-        ,負責人是 Platform team。
+        。
       </p>
     </div>
   ),
@@ -155,7 +149,7 @@ export const OverflowList: Story = {
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-md">
         <p className="text-caption text-fg-muted">
-          深色 tooltip 樣式的正主是 OverflowIndicator —— 頭像堆疊尾端的 +N,滑過看完整清單。
+          參與審查的成員
         </p>
         {/* 消費元件本身(OverflowIndicator 的深色清單外殼、+N 觸發點)與 Avatar 的堆疊 SSOT
             (avatar.spec.md「頭像堆疊(疊在一起時)」),同 OverflowIndicator 展示頁「人員頭像 疊合 +N」,不手刻外殼 */}
@@ -189,18 +183,15 @@ export const OverflowList: Story = {
    Story 4:倉庫卡(亮色 + 多 action)
    ═══════════════════════════════════════════════════════════════════════════ */
 
-// 儲存庫資訊卡:卡內只留在原地做得完的動作 —— 「複製 clone 網址」跳 Toast(複製類 neutral);「Open in IDE」在範例裡沒有去處,拿掉
+// 儲存庫資訊卡:卡內只留在原地做得完的動作 —— 「複製儲存庫網址」跳 Toast(複製類 neutral);「Open in IDE」在範例裡沒有去處,拿掉
 // (稽核 L050:2026-10-28 前兩顆都是 xs、點了沒反應;按鈕回到預設尺寸,登記簿 A27「沒有特殊具體理由都應該先用預設尺寸」)
 export const RepoCard: Story = {
   name: '儲存庫資訊卡',
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xl">
       <Toaster />
-      <p className="text-caption text-fg-muted">
-        GitHub-like repo hover card — hover 倉庫連結看 star 數、分支資訊、快速動作。
-      </p>
       <p className="text-body">
-        CI 剛剛在
+        部署完成，請到
         <HoverCard>
           <HoverCardTrigger asChild>
             <a
@@ -226,7 +217,7 @@ export const RepoCard: Story = {
                 </div>
                 <ItemContent
                   label="platform/monitoring"
-                  description="觀測指標、alert、SLO dashboard"
+                  description="監控指標、警示與服務目標"
                   mode="scanning"
                   descriptionTone="muted"
                   descriptionWrap={false}
@@ -238,19 +229,19 @@ export const RepoCard: Story = {
               {/* @layout-space-magic-ok: meta 行內三段(語言 · stars · contributors)16px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
               <div className="flex items-center gap-4 text-footnote text-fg-muted">
                 <span>TypeScript</span>
-                <span>· 42 stars</span>
-                <span>· 8 contributors</span>
+                <span>· 42 人收藏</span>
+                <span>· 8 位貢獻者</span>
               </div>
               <div>
                 {/* 卡片裡的按鈕 sm(overlay-chrome-sizing.spec.md「Size canonical」HoverCard 列;HoverCard 不自動給,照表寫) */}
-                <Button variant="tertiary" size="sm" onClick={() => toast({ title: '已複製 clone 網址' })}>
-                  複製 clone 網址
+                <Button variant="tertiary" size="sm" onClick={() => toast({ title: '已複製儲存庫網址' })}>
+                  複製儲存庫網址
                 </Button>
               </div>
             </div>
           </HoverCardContent>
         </HoverCard>
-        上成功部署。
+        查看最新版本。
       </p>
     </div>
   ),
@@ -267,7 +258,7 @@ export const TriggerShowcase: Story = {
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xl">
       <p className="text-caption text-fg-muted">
-        滑過頭像停 0.7 秒才開名片、滑開 0.2 秒才收;延遲已內建在 Avatar 的 hoverCard 裡,一般不需要自己設。
+        先快速移過頭像，再停留片刻。名片在 0.7 秒後展開，移開後有 0.2 秒能移進卡片。
       </p>
       <div>
         <Avatar
@@ -277,9 +268,6 @@ export const TriggerShowcase: Story = {
           size={32}
           hoverCard={samplePersonCard(SAMPLE_PEOPLE.ada)}
         />
-      </div>
-      <div className="text-footnote text-fg-muted">
-        開啟延遲避免滑鼠路過就觸發載入;關閉延遲讓不小心滑出去的人來得及回來。特殊情況才用 HoverCard 的 openDelay / closeDelay 覆寫。
       </div>
     </div>
   ),
