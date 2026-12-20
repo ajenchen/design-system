@@ -59,7 +59,7 @@ const {
   settleConsentCandidates, describeSettledConsent, consentProvenanceGate, CONSENT_CANDIDATE_DIR,
 } = await import('../tools/release-orchestrator.mjs')
 const { consentPromptProvenance, consentWithdrawnAfter, promptRecordOfTranscript } = await import('../lib/user-prompt-quotes.mjs')
-const { promptRecordOrigin, userVoiceText } = await import('../../packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs')
+const { authorizationEvidence, promptRecordOrigin, userVoiceText } = await import('../../packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs')
 // hook 記的收據要對過對話紀錄(2026-12-18):以下沿用既有格子的 hook 落地,一律帶這一則的編號、注入「對過了、是 user 打的」
 const PROMPT_REF = { promptId: 'test-prompt-0001', sessionId: 'test-session-0001' }
 const userSaid = () => ({ status: 'user', reason: 'selftest:對話紀錄那一則是 user 打的' })
@@ -1384,7 +1384,28 @@ export const PaidStampProbe: Story = {
         .split('\n').map((text) => text.match(/parity-(\w+)/)?.[1]).filter(Boolean).sort()
       const nodeSaid = lines.filter((line) => userVoiceText(JSON.parse(line.json)) !== '').map((line) => line.name).sort()
       assert.deepEqual(bashSaid, nodeSaid, "13a':bash 端(_turn_boundary.sh)與 node 端(userVoiceText)認成 user 說的是同一批")
-      assert.deepEqual(nodeSaid, ['human', 'sdk', 'typed', 'unlabeled'], "13a':量具拿得到資料 —— 兩邊都收這四種(sdk / 沒有來源欄位 = 確認不了,核准閘照舊收;發版同意不收),不是兩邊一起空")
+      assert.deepEqual(nodeSaid, ['human', 'typed', 'unlabeled'], "13a':量具拿得到資料 —— 兩邊都收這三種(沒有來源欄位 = 確認不了,核准閘照收、發版同意不收;turnOrigin sdk 2026-12-20 起兩邊都不收,BL-699),不是兩邊一起空")
+    }
+
+    // 13a''(BL-699,2026-12-20):核准閘(userVoiceText → authorizationEvidence)對 turnOrigin sdk 改判不收,與發版同意的「確認不了」一致。
+    //      讀過的紀錄:本機 Codex 對話紀錄 200 份(~/.codex/sessions,2026-07 到 2026-10)role=user 595 筆,沒有一筆帶 turnOrigin / promptSource /
+    //      origin.kind(= unlabeled,照收,不受影響);本機 Claude Desktop 的 user 打的字 = turnOrigin human + promptSource sdk(照收);
+    //      雲端 session 的對話紀錄本機讀不到(list_events 回 elevated_session_untrusted_device)—— 那一半沒量到。
+    //      兩面:同一句「可以,Button 改成紅色」、同一個目標,只差來源欄位 —— human(桌面形狀)→ approved;sdk 合成紀錄 → blocked。
+    {
+      const target = 'packages/design-system/src/components/Button/button.tsx'
+      const decide = (name, extra) => {
+        const file = resolve(SANDBOX, `bl699-${name}.jsonl`)
+        writeFileSync(file, `${JSON.stringify({ type: 'user', ...extra, message: { role: 'user', content: '可以,Button 改成紅色' } })}\n`)
+        return authorizationEvidence(file, { target })
+      }
+      const human = decide('human', HUMAN)
+      assert.equal(human.decision, 'approved', `13a'':桌面 app 的 user 原話(turnOrigin human + promptSource sdk)照收 —— ${human.reasonCode}`)
+      const sdk = decide('sdk', { promptSource: 'sdk', turnOrigin: 'sdk' })
+      assert.equal(sdk.decision, 'blocked', `13a'':turnOrigin sdk 的合成紀錄不算 user 的話 → 核准閘不收(改前 approved)—— ${sdk.reasonCode}`)
+      const unlabeled = decide('unlabeled', {})
+      assert.equal(unlabeled.decision, human.decision, "13a'':沒有來源欄位(Codex 紀錄的形狀)照舊收,與 human 同判")
+      assert.equal(userVoiceText({ type: 'user', promptSource: 'sdk', turnOrigin: 'sdk', message: { role: 'user', content: '可以' } }), '', "13a'':userVoiceText 對 turnOrigin sdk 回空字串")
     }
 
     // 13b 找那一筆:同一個 promptId 也掛在那一回合的工具結果上,取 prompt 本身那一筆

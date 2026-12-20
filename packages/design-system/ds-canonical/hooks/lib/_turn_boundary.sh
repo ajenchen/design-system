@@ -35,6 +35,8 @@
 # 來源欄位(2026-12-18,排程提示含「發版」被記成發版同意;M37:role=user ≠ user 打的字):Claude Code 在每筆 prompt 紀錄上寫
 # turnOrigin / promptSource / wakeupSource(對照與白名單同 hooks/lib/approval-evidence.mjs promptRecordOrigin —— 那一支是 node 端的
 # 同一個判斷,兩支要一起改,合併成一份記在待辦)。turnOrigin 只有 human / sdk 是 user 打的;task_notification / peer 叫醒 AI = wake;
+# 例外(BL-699,2026-12-20):human-text 模式(印「user 說了什麼」)不收 turnOrigin sdk —— `claude -p` / SDK 送的 prompt 分不出是 user 還是代理,
+# 與 approval-evidence.mjs userVoiceText、發版同意的來源核對一致;marks 模式(回合切片)照舊把 sdk 當回合起點(那是另一個決定)。
 # 排程(scheduled、wakeupSource、promptSource system)、宿主合成(host_synthetic)與其他新值 = meta(先前排程只靠 isMeta 這個代理擋)。
 # AI 忙時 user 送來的訊息(2026-12-18,包 consentappr):紀錄裡是 `{type:"attachment", attachment:{type:"queued_command",
 # commandMode:"prompt", origin:{kind:"human"}, prompt}}`,沒有 role。**只有 human-text 模式**收它($q):attachment.isMeta 不是 true、
@@ -63,6 +65,7 @@ _governance_turn_classify() {
          elif $s.isMeta == true or $s.isCompactSummary == true or $s.isVisibleInTranscriptOnly == true or ($s.sourceToolUseID? | type) == "string" then "meta"
          elif ($s.wakeupSource? | type) == "string" or $s.promptSource? == "system" then "meta"
          elif $turn != null and $turn != "human" and $turn != "sdk" then "meta"
+         elif $emit == "human-text" and $turn == "sdk" then "meta"
          elif $origin != null and $origin != "human" then "meta"
          elif $q and $origin != "human" then "meta"
          elif ($t | test("^\\s*(<system-reminder>|<bash-(input|stdout|stderr)>|<local-command-|<command-(name|message|args)>|This session is being continued|\\[Request interrupted)")) then "meta"

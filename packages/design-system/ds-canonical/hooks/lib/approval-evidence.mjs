@@ -73,7 +73,9 @@ const TRANSCRIPT_PARSE_WINDOWS = [4, 16, 64, 256].map((mib) => mib * 1024 * 1024
 // 對照(本機紀錄實測,2.1.33x–2.1.347):user 打的 = turnOrigin "human"(桌面 promptSource "sdk"、CLI "typed" / "queued",
 // origin.kind "human")。確認不了(unlabeled):`claude -p` / Agent SDK 送的 prompt = turnOrigin "sdk" —— 呼叫的可能是 user,也可能是
 // 代理(2026-12-18 規格核對 r1 必修 2:本機兩批 turnOrigin "sdk" 都是代理跑的 `claude -p`,session 205ad1f5 與量具 3256d4c3),
-// 欄位分不出是誰 → userVoiceText 與 _turn_boundary.sh 照舊收(核准閘不變),發版同意的來源核對不收。不是 user 打的:排程觸發
+// 欄位分不出是誰 → 發版同意的來源核對不收;2026-12-20 起(BL-699)核准閘的 userVoiceText 與 _turn_boundary.sh 的 human-text 也不收,兩條路一致
+// (讀過的紀錄:本機 Codex 200 份 role=user 595 筆沒有任何來源欄位 = unlabeled;本機 Claude Desktop 的 user 打的字 = turnOrigin human;
+// 雲端 session 的紀錄本機讀不到,沒量到)。_turn_boundary.sh 的 marks(回合切片)照舊把 sdk 當回合起點。不是 user 打的:排程觸發
 // (turnOrigin "scheduled"、promptSource "system"、wakeupSource、isMeta)、別的 session / 代理(turnOrigin "peer"、origin.kind "peer")、
 // 背景工作通知(turnOrigin "task_notification"、origin.kind "task-notification")、宿主合成的提醒(turnOrigin "host_synthetic")、
 // 壓縮摘要(isCompactSummary / isVisibleInTranscriptOnly;摘要的 turnOrigin 沿用被摘要那一回合,可能是 "human")。
@@ -86,8 +88,8 @@ const UNCONFIRMED_TURN_ORIGINS = new Set(['sdk'])
  * 回傳 { origin: 'user' | 'not-user' | 'unlabeled', reason }:
  *   user      = 來源欄位寫明是 user 打的(turnOrigin human,或 origin.kind human);
  *   not-user  = 來源欄位寫明不是(見上方對照),或根本不是 user 角色的紀錄;
- *   unlabeled = 沒有任何來源欄位(舊版紀錄、子代理派工單),或來源欄位分不出是誰(turnOrigin sdk):呼叫端自己決定要不要收 ——
- *               userVoiceText 照舊收(再過內文判斷);發版同意的來源核對不收(量不到就不算 user)。
+ *   unlabeled = 沒有任何來源欄位(舊版紀錄、子代理派工單、Codex 紀錄),或來源欄位分不出是誰(turnOrigin sdk):呼叫端自己決定要不要收 ——
+ *               userVoiceText 收沒有來源欄位的(再過內文判斷)、不收 turnOrigin sdk(BL-699);發版同意的來源核對兩種都不收(量不到就不算 user)。
  */
 export function promptRecordOrigin(record) {
   if (!record || typeof record !== 'object') return { origin: 'not-user', reason: '不是一筆紀錄' }
@@ -134,6 +136,8 @@ export function promptRecordOrigin(record) {
  */
 export function userVoiceText(record) {
   if (promptRecordOrigin(record).origin === 'not-user') return ''
+  // BL-699:`claude -p` / Agent SDK 送的 prompt(turnOrigin sdk)分不出是 user 還是代理 → 不當成 user 的話(發版同意同判)
+  if (record?.type !== 'attachment' && UNCONFIRMED_TURN_ORIGINS.has(record?.turnOrigin)) return ''
   const message = record?.message || record
   const text = message?.role === 'user'
     ? textContent(message.content).trim()
