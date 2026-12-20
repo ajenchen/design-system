@@ -25,6 +25,7 @@
         "at": { "type": "string", "minLength": 10 },
         "quote": { "type": "string", "minLength": 2 },
         "reason": { "type": "string", "minLength": 4 },
+        "landing": { "type": "string", "pattern": "^[\\w./@-]+\\.[\\w]+:\\d+$", "description": "原話問到根因時,根因落實在 repo 的哪一處 <檔>:<行>(BL-753 ④;0.1.0-beta.168 起合回的標記才有,舊的量不到)" },
         "goal": { "$ref": "#/$defs/goalJudgement" }
       }
     },

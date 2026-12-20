@@ -179,11 +179,17 @@
         }
       }
     },
+    "nonTaskPromptsMove": {
+      "description": "把正本 nonTaskPrompts 的某一則改登記成某一項的 source(BL-753 ③):to 那一項(套完草稿之後)要有同一句的 source(quote 全等、ref 寫那個 session),先用 sourceAdd 登記;移掉之後正本每一處 nonTaskPrompts[N] 跟著改號,指名被移走那則的改指 <to> source[n](merge-point moveNonTaskPrompts)。標記已不在 = 已套過",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object", "additionalProperties": false, "required": ["session", "quote", "to"], "properties": { "session": { "type": "string", "pattern": "^[0-9a-f]{8}" }, "quote": { "type": "string", "minLength": 2 }, "to": { "type": "string", "pattern": "^BL-(?:\\d{3,}|NEW-\\d+)$" } } }
+    },
     "nonTaskPrompts": {
       "description": "協調者判定不是任務的 user 訊息(BL-314 第 3 列):合回時加進 governance/backlog/items.json 的 nonTaskPrompts(同 session 同原句不重加)。每筆 session(8 碼起頭)、quote(user 訊息逐字,可只取其中一段)、reason;at 選填。merge-point --apply 對 manifest sessions 指名的紀錄,沒登記也沒標在這裡的 user 訊息 → 不收",
       "type": "array",
       "minItems": 1,
-      "items": { "type": "object", "additionalProperties": false, "required": ["session", "quote", "reason", "goal"], "properties": { "goal": { "$ref": "#/$defs/goalJudgement" }, "session": { "type": "string", "pattern": "^[0-9a-f]{8}" }, "at": { "type": "string", "minLength": 10 }, "quote": { "type": "string", "minLength": 2 }, "reason": { "type": "string", "minLength": 4 } } }
+      "items": { "type": "object", "additionalProperties": false, "required": ["session", "quote", "reason", "goal"], "properties": { "landing": { "type": "string", "pattern": "^[\\w./@-]+\\.[\\w]+:\\d+$", "description": "原話問到根因(root cause / 根因)時必填:根因落實在 repo 哪一處 <檔>:<行>;寫不出就不是非任務(BL-753 ④,merge-point nonTaskLandingProblem)" }, "goal": { "$ref": "#/$defs/goalJudgement" }, "session": { "type": "string", "pattern": "^[0-9a-f]{8}" }, "at": { "type": "string", "minLength": 10 }, "quote": { "type": "string", "minLength": 2 }, "reason": { "type": "string", "minLength": 4 } } }
     }
   },
   "$defs": {
@@ -329,6 +335,8 @@
             "properties": { "source": { "oneOf": [{ "type": "integer", "minimum": 0 }, { "const": "userHold" }] }, "goal": { "$ref": "#/$defs/goalJudgement" } }
           }
         },
+        "userHoldAdd": { "$ref": "#/$defs/userHoldQuote", "description": "加上暫緩(BL-720 (a);M36 (a)):引 user 說暫緩的原話 —— source = 該項 source 第幾則(從 0 起,同一份草稿 sourceAdd 的也算),quote = 那一則裡逐字的一段;同時把 status 改成 blocked(寫 blockedReason)或 dropped。引不出 / 引錯 → 紅(merge-point applyUserHold)" },
+        "userHoldRemove": { "$ref": "#/$defs/userHoldQuote", "description": "解除暫緩:同一種引法,引 user 說開始 / 解除的那一句(不能是暫緩那句、日期不早於暫緩那天);紀錄寫進證據,留下原暫緩那句" },
         "evidenceReplace": { "$ref": "#/$defs/replaceList", "description": "改正既有證據裡的一段字:from 必須在某條證據裡找得到(找不到但 to 已在 = 已套過)" },
         "sourceRefReplace": { "$ref": "#/$defs/replaceList", "description": "同上,改 source[].ref;原話 quote 不准用這條改" },
         "unset": {
@@ -339,6 +347,12 @@
           "description": "拿掉這幾個欄位(例:user 已回答,askUser 不再是 true)"
         }
       }
+    },
+    "userHoldQuote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "quote"],
+      "properties": { "source": { "type": "integer", "minimum": 0 }, "quote": { "type": "string", "minLength": 4 } }
     },
     "replaceList": {
       "type": "array",

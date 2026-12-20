@@ -233,6 +233,7 @@ import { GOAL_COVERAGE_PATH, GOAL_COVERAGE_SCHEMA_PATH, ITEMS_PATH, SCHEMA_PATH,
 import { ledgerShapeProblems, pathCovers } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import { LEDGER_PATH, formatLedgerText, lastReleaseLayoutProblems, replaceLastRelease } from '../../lib/ledger-layout.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { askSpans, readAskRouteSsot } from '../../../packages/design-system/ds-canonical/hooks/lib/ask-route.mjs'
 import { parseAnchoredRef, squashSpace, verifyAnchoredRef } from '../../lib/anchored-ref.mjs'
 import { corpusTextsFrom, deferralProblems, scheduledVersion } from '../../lib/schedule-deferral.mjs'
 import { QUOTE_MIN_CHARS, findSessionTranscripts, goalUnjudgedPrompts, humanPromptsOfTranscript, quoteKey, transcriptRoots as defaultTranscriptRoots, unjudgedPrompts, verifyQuotesAgainstTranscripts } from '../../lib/user-prompt-quotes.mjs'
@@ -338,6 +339,105 @@ function allProblems({ doc, ledger, ledgerText, coverage, backlogSchema, coverag
  * drafts = [{ pkg, raw }];itemsDoc / ledgerText / coverageText = 套用前的內容。
  * 回 { problems(非空 = 不准寫), logs, idLog, touched, doc, ledgerText, coverageText, summary, carriedOver }。
  */
+// ── 暫緩(userHold)的加與解(BL-720 (a);M36 (a):標「user 說暫緩 / 說開始」必須引得出 user 原話)──────────────
+// 草稿 backlog 那一項寫 userHoldAdd / userHoldRemove = { source: <該項 source 第幾則,從 0 起>, quote: "<user 原話逐字,那一則裡的一段>" };
+// 那一則可以是同一份草稿 sourceAdd 才登記的(欄位都套完才處理)。加:那一項還沒有暫緩、狀態同時改成 blocked / dropped(backlog.schema.json:
+// userHold 只准這兩種狀態);解:那一項有暫緩、引的不是暫緩那一句、那一則的日期不早於暫緩那天。紀錄 = 正本 userHold 本身(加)與
+// 一條證據(加 / 解都寫,解的那條留下原暫緩那句)。引不出 / 引錯 / 指錯那一則 → 紅。重跑:加過的同一句、解過留下的那條證據 → 已套過。
+export const USER_HOLD_QUOTE_MIN = 4
+export function applyUserHold({ it, u, where, version, pkg, problems, logs }) {
+  const pick = (op) => {
+    const k = u[op]?.source
+    const quote = String(u[op]?.quote ?? '')
+    const src = Number.isInteger(k) ? it.source?.[k] : undefined
+    if (!src) return { error: `${op} 指的 source[${k}] 不存在 —— 寫該項 source 第幾則(user 說那句的那一則;同一份草稿 sourceAdd 的也算)` }
+    if (quote.replace(/\s/g, '').length < USER_HOLD_QUOTE_MIN) return { error: `${op} 沒引 user 原話(quote 至少 ${USER_HOLD_QUOTE_MIN} 字,逐字取 source[${k}] 裡的一段)` }
+    if (!String(src.quote).includes(quote)) return { error: `${op} 引的「${quote.slice(0, 40)}」不在 source[${k}] 的原話裡(逐字;那一則是「${String(src.quote).slice(0, 40)}…」)` }
+    return { k, quote, src }
+  }
+  if (u.userHoldAdd) {
+    const p = pick('userHoldAdd')
+    if (p.error) { problems.push(`${where}:${p.error}`); return }
+    const hold = { date: p.src.date, quote: p.quote, ref: `${p.src.ref}(source[${p.k}])`, ...(p.src.goal !== undefined ? { goal: p.src.goal } : {}) }
+    if (it.userHold && it.userHold.quote === p.quote && it.userHold.date === p.src.date) logs.push(`${where}:userHoldAdd 已套過`)
+    else if (it.userHold) { problems.push(`${where}:userHoldAdd —— 這一項已經有暫緩(「${String(it.userHold.quote).slice(0, 40)}」);要換先 userHoldRemove 引 user 解除的原話`); return }
+    else it.userHold = hold
+    if (!['blocked', 'dropped'].includes(it.status)) problems.push(`${where}:userHoldAdd —— 狀態要同時改成 blocked(寫 blockedReason)或 dropped(暫緩只准這兩種狀態,backlog.schema.json)`)
+    const line = `${version} 合回點 ${pkg} 草稿加上暫緩(userHold):依 source[${p.k}] user 原話「${p.quote}」`
+    it.evidence ??= []
+    if (!it.evidence.includes(line)) it.evidence.push(line)
+    logs.push(`${where}:加上暫緩,依 source[${p.k}]「${p.quote}」`)
+  }
+  if (u.userHoldRemove) {
+    const p = pick('userHoldRemove')
+    if (p.error) { problems.push(`${where}:${p.error}`); return }
+    const lead = `${version} 合回點 ${pkg} 草稿解除暫緩(userHold):依 source[${p.k}] user 原話「${p.quote}」`
+    if (!it.userHold) {
+      if ((it.evidence ?? []).some((e) => e.startsWith(lead))) { logs.push(`${where}:userHoldRemove 已套過`); return }
+      problems.push(`${where}:userHoldRemove —— 這一項沒有暫緩`); return
+    }
+    if (p.quote === it.userHold.quote || String(it.userHold.quote).includes(p.quote)) { problems.push(`${where}:userHoldRemove 引的是暫緩那一句「${p.quote.slice(0, 40)}」—— 要引 user 說開始 / 解除的那一句`); return }
+    if (String(p.src.date) < String(it.userHold.date)) { problems.push(`${where}:userHoldRemove 引的 source[${p.k}](${p.src.date})早於暫緩那天(${it.userHold.date})—— 解除要引暫緩之後 user 說的話`); return }
+    it.evidence ??= []
+    it.evidence.push(`${lead};原暫緩 ${it.userHold.date}「${it.userHold.quote}」`)
+    delete it.userHold
+    logs.push(`${where}:解除暫緩,依 source[${p.k}]「${p.quote}」`)
+  }
+}
+
+// ── 非任務標記(nonTaskPrompts)── 追問根因那一則要寫落實處(BL-753 ④)、改登記成某一項的 source(BL-753 ③)──────────
+// ④ 草稿新加的標記,原話問到根因(NON_TASK_ROOT_CAUSE_RE)→ 要寫 landing: "<檔>:<行>"(根因落在 repo 的哪一處:規則、閘、記憶檔),
+//    指不到 → 紅、不准標非任務(錨例:2026-12-15 ad1ba21e 16:06 / 16:12 / 16:31 三則問「root cause」,被標非任務、沒落到任何常設規則
+//    → 12-19 重犯,BL-753)。只看草稿新加的;正本既有的標記沒有這一欄 = 量不到,不追溯。
+export const NON_TASK_ROOT_CAUSE_RE = /root ?cause|根因/i
+const LANDING_RE = /^([\w./@-]+\.[\w]+):(\d+)$/
+export function nonTaskLandingProblem(mark, files) {
+  if (!NON_TASK_ROOT_CAUSE_RE.test(String(mark?.quote ?? ''))) return null
+  const m = LANDING_RE.exec(String(mark?.landing ?? '').trim())
+  if (!m) return '原話問到根因(root cause / 根因),要寫 landing: "<檔>:<行>"(根因落實在哪一處);寫不出就不是非任務 —— 改登記成那一項的 source(BL-753 ④)'
+  const bad = fileLineProblem(m[1], m[2], files)
+  return bad ? `landing 指不到:${bad}` : null
+}
+// ③ 草稿 nonTaskPromptsMove: [{ session, quote, to: "BL-###" | "BL-NEW-<n>" }]:to 那一項(套完草稿之後)要有同一句的 source(quote 全等、
+//    ref 寫那個 session),標記才移掉;移掉之後正本每一處 nonTaskPrompts[N] 跟著改號(被移走的那則改指 <to> source[n])。
+//    標記已不在 = 已套過。只改號、不改確認的判定(那一項自己的 found-by 照舊)。
+const NON_TASK_REF_RE = /nonTaskPrompts\[(\d+)\]/g
+const HAS_NON_TASK_REF = /nonTaskPrompts\[\d+\]/
+export function moveNonTaskPrompts({ drafts, doc, byId, problems, logs, markTouch = () => {} }) {
+  const moved = new Map() // 舊號 → 改指的字
+  const movers = new Set()
+  for (const d of drafts) for (const [i, mv] of (d.raw.nonTaskPromptsMove ?? []).entries()) {
+    const where = `${d.pkg} nonTaskPromptsMove[${i}]`
+    const to = d.idMap?.get(mv.to) ?? mv.to
+    const target = byId.get(to)
+    if (!target) { problems.push(`${where}:${mv.to} 正本沒有`); continue }
+    const srcIndex = (target.source ?? []).findIndex((x) => x.quote === mv.quote && String(x.ref ?? '').includes(mv.session))
+    if (srcIndex < 0) { problems.push(`${where}:${to} 的 source 沒有同一句(quote 逐字全等、ref 寫 session ${mv.session})—— 先在 ${to} sourceAdd 登記,再移標記`); continue }
+    const index = (doc.nonTaskPrompts ?? []).findIndex((x) => x.session === mv.session && x.quote === mv.quote)
+    if (index < 0) { logs.push(`${where}:標記已不在(已套過)→ ${to} source[${srcIndex}]`); continue }
+    moved.set(index, `${to} source[${srcIndex}]`)
+    markTouch(to, d.pkg)
+    movers.add(d.pkg)
+    logs.push(`${where}:nonTaskPrompts[${index}] 移到 ${to} source[${srcIndex}]`)
+  }
+  if (!moved.size) return
+  const gone = [...moved.keys()].sort((a, b) => a - b)
+  const renumber = (text) => String(text).replace(NON_TASK_REF_RE, (all, n) => {
+    const k = Number(n)
+    if (moved.has(k)) return moved.get(k)
+    const shift = gone.filter((g) => g < k).length
+    return shift ? `nonTaskPrompts[${k - shift}]` : all
+  })
+  let changed = 0
+  for (const it of doc.items) {
+    if (!(it.evidence ?? []).some((e) => typeof e === 'string' && HAS_NON_TASK_REF.test(e))) continue
+    const next = it.evidence.map((e) => (typeof e === 'string' ? renumber(e) : e))
+    if (next.some((e, j) => e !== it.evidence[j])) { it.evidence = next; changed++; for (const pkg of movers) markTouch(it.id, pkg) }
+  }
+  doc.nonTaskPrompts = doc.nonTaskPrompts.filter((_, j) => !moved.has(j)).map((x) => (typeof x.reason === 'string' && HAS_NON_TASK_REF.test(x.reason) ? { ...x, reason: renumber(x.reason) } : x))
+  logs.push(`非任務標記移走 ${moved.size} 則;正本指名 nonTaskPrompts[N] 的證據改號 ${changed} 項`)
+}
+
 export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, coverageText, backlogSchema, coverageSchema, draftSchema = null, files, verifiedAt, ledgerIdSeen = () => false }) {
   const problems = []
   const logs = []
@@ -411,6 +511,7 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
         if (k === 'id') continue
         // 覆蓋表整張取代:跟正本那一張比,內容有變或新加的列 = 這次動到的列(列沒有日期;BL-314 規格核對 M2)
         if (k === 'quoteCoverage') { const old = it.quoteCoverage ?? []; coverageTouched.push({ it, where, rows: v.map((row, index) => (old.some((o) => isDeepStrictEqual(o, row)) ? -1 : index)).filter((index) => index >= 0) }) }
+        if (k === 'userHoldAdd' || k === 'userHoldRemove') continue // 欄位都套完才處理(applyUserHold)
         if (SETTABLE.includes(k)) it[k] = v
         else if (k === 'titleAppend') { if (!it.title.includes(v)) it.title += v }
         else if (k === 'unset') for (const f of v) delete it[f]
@@ -449,6 +550,7 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
           }
         }
       }
+      if (u.userHoldAdd || u.userHoldRemove) applyUserHold({ it, u, where, version, pkg: d.pkg, problems, logs })
       if (it.status === 'done' && !it.doneRef) problems.push(`${where}:status done 卻沒有 doneRef(寫這一版的版號 ${version})`)
       if (it.status !== 'done') delete it.doneRef
     }
@@ -479,10 +581,15 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
       const mark = typeof raw?.reason === 'string' ? { ...raw, reason: replaceIds(raw.reason, d.idMap) } : raw
       const judge = goalJudgementProblem(mark)
       if (judge) problems.push(`${d.pkg} nonTaskPrompts[${i}]「${String(mark.quote).slice(0, 30)}…」:${judge}`)
+      const landing = nonTaskLandingProblem(mark, files)
+      if (landing) problems.push(`${d.pkg} nonTaskPrompts[${i}]「${String(mark.quote).slice(0, 30)}…」:${landing}`)
       doc.nonTaskPrompts ??= []
       if (!doc.nonTaskPrompts.some((x) => x.session === mark.session && x.quote === mark.quote)) doc.nonTaskPrompts.push(mark)
     }
   }
+  // 非任務標記改登記成某一項的 source(BL-753 ③):先在那一項 sourceAdd 同一句,再移掉標記;其後標記的號碼跟著改,
+  // 正本裡指名它們的 nonTaskPrompts[N](unnamedFollowupMarks 的確認)一起改號,指名被移走那則的改成 <項> source[n]。
+  moveNonTaskPrompts({ drafts, doc, byId, problems, logs, markTouch })
   // 同族併進那一項:標題、建議、證據轉成那一項的證據,原話併進它的 source(不另開;holistic S3)
   for (const { d, placeholder, item } of familyMerges) {
     const where = `${d.pkg} newItems ${placeholder}(familyOf ${item.familyOf})`
@@ -1229,6 +1336,80 @@ export function overreachRecord({ reports = [], noReport = null } = {}) {
   return { reports: reports.length, overreach: counts.reduce((sum, row) => sum + row.n, 0) }
 }
 
+// ── 子代理寫的「要 user 決定」轉給 user 前先有 DS 既有立場(BL-753 ⑥ + BL-767,同一套)──────────────────────────
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#引原話或規格行當依據前 「待決題先 grep DS 既有裁示,立場外的不問、照立場收掉」 sha:2462ec4c026c
+// 錨例:0.1.0-beta.168 menus 包第三棒草稿把 BL-370 標 askUser,證據只寫 B-1 題目、沒引 row-suffix.spec.md 第 3 題例欄與 BL-370 建議
+//(協調者第四棒查回三處 DS 原文、判 B-1 甲);同版協調者把子代理寫的 Rating 尺寸對照基準圖「要 user 點頭」原樣轉問 user(propose-options
+// 技能「給 user 的決策頁」第 5 點:規格頁間距圖由 AI 同機自查)。性質(逐字):子代理交件的待決題,轉成問 user 之前寫得出 DS 既有立場在哪、
+// 為什麼照立場收不掉。判法:草稿那一項(askUser: true)的 evidenceAdd / evidence 至少一句同時有「DS 既有立場:<檔>:<行>」(repo 追蹤的檔、
+// 行號在檔內)與「為什麼收斂不了:<真取捨的兩邊各自畫面變化>」(至少 USER_ASK_REASON_MIN 字);沒有 → 紅並指名那一項(結構化欄位,不判用字)。
+// 報告(--check-draft --report、--apply manifest 的 report)裡請 user 決定的句子只列出、不擋:用 stop hook Mechanism 13 同一支 askSpans
+//(只算 decide 那一種)找,在 0.1.0-beta.168 notes 的交件 / 核對報告上量,多半是描述句(「沒有交給 user 決定的事」、轉述規則),拿用字
+// 擋會誤擋(M37 第十三種形狀);每一件標同段有沒有立場與理由,協調者轉給 user 那一刻由 Mechanism 13 擋(產品取捨題同段要「DS 查過:」與
+// 「它改的規格:」,lib/ask-route.mjs)。只驗寫了、指得到,不驗那幾行是不是真的收不掉(AI 仍要做)。
+export const USER_ASK_STANCE_RE = /DS\s*既有立場\s*[:：]([^\n]*)/
+export const USER_ASK_REASON_RE = /為什麼收斂不了\s*[:：]\s*([^\n]*)/
+const USER_ASK_REASON_MIN = 8
+const FILE_LINE_RE = /([\w@./-]+\.[A-Za-z0-9]+)\s*:\s*L?(\d+)/g
+/** 一段文字裡「DS 既有立場:」指的 檔:行 有沒有指得到(純函式;files = repoInputs().files)。回 null = 成立。 */
+export function stanceRefProblem(text, files) {
+  const stance = USER_ASK_STANCE_RE.exec(String(text ?? ''))
+  const reason = USER_ASK_REASON_RE.exec(String(text ?? ''))
+  const lack = []
+  const refs = stance ? [...stance[1].matchAll(FILE_LINE_RE)] : []
+  if (!stance || !refs.length) lack.push('「DS 既有立場:<檔>:<行>」')
+  if (!reason || reason[1].replace(/[\s,。;、]/g, '').length < USER_ASK_REASON_MIN) lack.push(`「為什麼收斂不了:<真取捨的兩邊各自畫面變化>」(至少 ${USER_ASK_REASON_MIN} 字)`)
+  if (lack.length) return `沒寫${lack.join('與')}`
+  const bad = refs.map(([, ref, lineText]) => fileLineProblem(ref, lineText, files)).filter(Boolean)
+  return bad.length ? `「DS 既有立場:」指不到:${bad.join(';')}` : null
+}
+/** <檔>:<行> 指得到嗎(repo 追蹤的檔、行號在檔內;同名只認一個):回 null 或沒過的原因。files = repoInputs().files。 */
+export function fileLineProblem(ref, lineText, files) {
+  const path = files.has(ref) ? ref : (() => { const hits = [...files.keys()].filter((p) => p === ref || p.endsWith(`/${String(ref).replace(/^\.?\//, '')}`)); return hits.length === 1 ? hits[0] : null })()
+  if (!path) return `${ref} 不是 repo 追蹤的檔(或同名不只一個,要寫 repo 路徑)`
+  const total = String(files.get(path)() ?? '').split('\n').length
+  return Number(lineText) >= 1 && Number(lineText) <= total ? null : `${ref}:${lineText} 超出檔案(共 ${total} 行)`
+}
+/**
+ * 列出草稿與報告裡請 user 決定的每一件(純函式)。raw = 草稿;reports = [{ label, text }];files = repoInputs().files;ssot = readAskRouteSsot(repo)。
+ * 回 { problems, logs, asks: [{ where, text, ok, why }] }。草稿:backlog 那一項 askUser: true 看 evidenceAdd、newItems 看 evidence,至少一句過 stanceRefProblem。
+ */
+export function userAskProblems({ pkg = 'draft', raw = {}, reports = [], files, ssot }) {
+  const asks = []
+  const entries = [...(raw.backlog ?? []).map((u) => ({ id: u.id, askUser: u.askUser, lines: u.evidenceAdd ?? [], field: 'evidenceAdd' })), ...(raw.newItems ?? []).map((n) => ({ id: n.id, askUser: n.askUser, lines: n.evidence ?? [], field: 'evidence' }))]
+  for (const e of entries.filter((x) => x.askUser === true)) {
+    const whys = e.lines.map((line) => stanceRefProblem(line, files))
+    const ok = whys.some((why) => why === null)
+    asks.push({ blocking: true, where: `${pkg} 草稿 ${e.id}(askUser)`, text: e.lines.find((line) => USER_ASK_STANCE_RE.test(line)) ?? '', ok, why: ok ? null : `${e.field} 沒有一句同時寫「DS 既有立場:<檔>:<行>」與「為什麼收斂不了:」${whys.length ? `(最接近的一句:${whys.find((w) => w && !w.startsWith('沒寫「DS 既有立場')) ?? whys[0]})` : '(一句證據都沒有)'}` })
+  }
+  const productScopes = new Set(ssot?.productScopes ?? [])
+  const allowed = new Set(ssot?.allowed ?? [])
+  for (const { label, text } of reports) {
+    const lines = String(text ?? '').split('\n')
+    let fenced = false
+    const kept = lines.map((line) => { if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; return '' } return fenced ? '' : line })
+    let start = 0
+    const paragraphs = []
+    kept.forEach((line, i) => { if (!line.trim()) { if (i > start) paragraphs.push([start, i]); start = i + 1 } })
+    if (start < kept.length) paragraphs.push([start, kept.length])
+    for (const [a, b] of paragraphs) {
+      const paragraph = kept.slice(a, b).join('\n')
+      if (!paragraph.trim()) continue
+      const decide = ssot ? askSpans(paragraph, ssot).filter((span) => span.kind === 'decide') : []
+      if (!decide.length) continue
+      const scopes = (paragraph.match(/[a-z0-9]+(?:-[a-z0-9]+)+/g) ?? []).filter((token) => allowed.has(token))
+      const at = a + 1 + (paragraph.slice(0, decide[0].start).match(/\n/g) ?? []).length
+      const sentence = paragraph.slice(Math.max(0, paragraph.lastIndexOf('\n', decide[0].start) + 1), (paragraph.indexOf('\n', decide[0].start) + 1 || paragraph.length + 1) - 1).trim().slice(0, 160)
+      if (scopes.length && scopes.every((scope) => !productScopes.has(scope))) { asks.push({ where: `${pkg} 報告 ${label}:${at}`, text: sentence, ok: true, why: `不是產品取捨(${[...new Set(scopes)].join('、')}),照列不擋` }); continue }
+      const why = stanceRefProblem(paragraph, files)
+      asks.push({ where: `${pkg} 報告 ${label}:${at}`, text: sentence, ok: why === null, why })
+    }
+  }
+  const problems = asks.filter((x) => !x.ok && x.blocking).map((x) => `${x.where} 標了要問 user:${x.why} —— 轉給 user 之前先查 DS 既有立場(propose-options 技能「原 Sub-rule 8」:待決題先 grep DS 既有裁示,立場外的不問、照立場收掉);查得到就照立場收掉、拿掉 askUser,真收不掉才寫出立場的 檔:行 與兩邊各自的畫面變化`)
+  const logs = [`請 user 決定的 ${asks.length} 件(草稿 askUser 擋、報告句子只列):${asks.length ? '' : '沒有'}`, ...asks.map((x) => `  ${x.ok ? '✓' : x.blocking ? '✗' : '⚠'} ${x.where}「${x.text.slice(0, 60)}」${x.ok ? (x.why ? `:${x.why}` : ':立場與理由都寫了') : x.blocking ? '' : `:${x.why}(轉給 user 前照 Mechanism 13 寫 DS 查過與它改的規格)`}`)]
+  return { problems, logs, asks }
+}
+
 /** 同 reportTrackingCheck,儀器失效也併成問題(前綴「儀器失效」)—— 給只要一份清單的呼叫端。 */
 export function reportTrackingProblems(reportText, raw, label = 'report') {
   const r = reportTrackingCheck(reportText, raw, label)
@@ -1928,6 +2109,10 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = nu
   if (!others.length) res.logs.push('沒帶 --others:新項同族只比了正本的未結項,沒比別包草稿的新項(合回時 --apply 會比全部草稿)')
   for (const p of hookProblems(repo)) res.problems.push(`${pkg ?? file} 工作樹:${p}`)
   const tracked = reportText !== null ? reportTrackingCheck(reportText, raw, report) : null
+  // 子代理寫的「要 user 決定」(BL-753 ⑥ + BL-767):草稿 askUser 與 --report 的報告句子,同一套判定(--apply 對 manifest 的報告再跑一次)
+  const asked = userAskProblems({ pkg: pkg ?? file, raw, reports: reportText !== null ? [{ label: report, text: reportText }] : [], files: inputs.files, ssot: readAskRouteSsot(repo) })
+  res.problems.push(...asked.problems)
+  res.logs.push(...asked.logs)
   if (tracked) {
     for (const m of tracked.instrument) res.problems.push(`${pkg ?? file} 儀器失效 ${m}`)
     for (const p of tracked.problems) res.problems.push(`${pkg ?? file} ${p}`)
@@ -1998,6 +2183,10 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
     if (reported.instrument) reportInstrument = true
     res.problems.push(...reported.problems)
     res.logs.push(...reported.logs)
+    // 子代理寫的「要 user 決定」(BL-753 ⑥ + BL-767):協調者轉給 user 之前,草稿 askUser 與 manifest 的報告同一套判定
+    const asked = userAskProblems({ pkg: d.pkg, raw: d.raw, reports: d.reports ?? [], files: inputs.files, ssot: readAskRouteSsot(repo) })
+    res.problems.push(...asked.problems)
+    res.logs.push(...asked.logs)
     if (d.waiver) { out(`不驗本機檢查收據 ${d.pkg}:${d.waiver}`); continue }
     for (const p of localChecksProblems(d.raw.localChecks, { repo, mode: 'apply' })) res.problems.push(`${d.pkg} localChecks:${p}`)
     for (const p of reviewChecksProblems(d.review, d.raw.localChecks, { repo, baseDir })) res.problems.push(`${d.pkg} reviewChecks:${p}`)
@@ -2452,6 +2641,72 @@ async function selftest() {
     const ntForeign = applyDrafts({ ...base, drafts: [{ pkg: 'coord', raw: { nonTaskPrompts: [{ session: 'fedcba98', quote: ntQuote, reason: '缺口記在 BL-NEW-1', goal: false }] } }] })
     expect(ntForeign.doc?.nonTaskPrompts?.find((x) => x.session === 'fedcba98')?.reason === '缺口記在 BL-NEW-1', '對照組:草稿沒有那個佔號 → reason 原樣留著(不憑空給號)')
   }
+  // 暫緩的加與解(BL-720 (a);M36 (a)):引了原話的過,沒引 / 引錯 / 指錯那一則 / 狀態沒改 → 紅。第一個實際用例 BL-573 source[2]
+  {
+    const holdOf = (raw, itemsDoc = inputs.itemsDoc) => applyDrafts({ ...base, itemsDoc, drafts: [{ pkg: 'hold', raw: { backlog: [raw] } }] })
+    const hp = (r) => r.problems.filter((p) => p.includes('userHold'))
+    const cloud = { id: 'BL-573', status: 'blocked', blockedReason: 'user 2026-12-16 說開雲端測試的部分先不用(selftest)' }
+    const cloudSaid = inputs.itemsDoc.items.find((x) => x.id === 'BL-573')?.source?.[2]?.quote
+    if (cloudSaid === '開雲端測試的部分先不用') {
+      let r = holdOf({ ...cloud, userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } })
+      const held = r.doc.items.find((x) => x.id === 'BL-573')
+      expect(!hp(r).length && held.userHold?.quote === '開雲端測試的部分先不用' && held.userHold.date === '2026-12-16' && held.evidence.some((e) => e.includes('加上暫緩(userHold):依 source[2] user 原話「開雲端測試的部分先不用」')), `暫緩(BL-720 (a) 用例 BL-573):引 source[2] 原話逐字 → 加上、留一條證據(實得 ${hp(r).join(' | ') || JSON.stringify(held.userHold)})`)
+      expect(hp(holdOf({ ...cloud, userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } }, r.doc)).length === 0 && holdOf({ ...cloud, userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } }, r.doc).logs.some((l) => l.includes('userHoldAdd 已套過')), '暫緩:重跑同一句 → 已套過')
+      expect(hp(holdOf({ ...cloud, userHoldAdd: { source: 2, quote: '' } })).some((p) => p.includes('userHoldAdd.quote')), '暫緩:沒引原話(空字串)→ 草稿 schema 紅')
+      expect(hp(holdOf({ ...cloud, userHoldAdd: { source: 2, quote: '    ' } })).some((p) => p.includes('沒引 user 原話')), '暫緩:沒引原話(只有空白,schema 量不到)→ 紅')
+      expect(hp(holdOf({ ...cloud, userHoldAdd: { source: 2, quote: '開雲端測試先不用' } })).some((p) => p.includes('不在 source[2] 的原話裡')), '暫緩:引錯(不是逐字)→ 紅')
+      expect(hp(holdOf({ ...cloud, userHoldAdd: { source: 0, quote: '開雲端測試的部分先不用' } })).some((p) => p.includes('不在 source[0] 的原話裡')), '暫緩:指錯那一則 → 紅')
+      expect(hp(holdOf({ ...cloud, userHoldAdd: { source: 99, quote: '開雲端測試的部分先不用' } })).some((p) => p.includes('source[99] 不存在')), '暫緩:那一則不存在 → 紅')
+      expect(hp(holdOf({ id: 'BL-573', userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } })).some((p) => p.includes('狀態要同時改成 blocked')), '暫緩:狀態沒改成 blocked / dropped → 紅')
+    } else expect(false, `暫緩:BL-573 source[2] 不是「開雲端測試的部分先不用」(實得 ${cloudSaid})—— 換一個用例`)
+    const heldNow = inputs.itemsDoc.items.find((x) => x.userHold && x.source?.length)
+    if (heldNow) {
+      const said = { date: '2099-01-01', quote: 'selftest:這一項可以開始做了', ref: 'selftest', goal: false }
+      const release = (quote, extra = {}) => ({ id: heldNow.id, sourceAdd: [said], userHoldRemove: { source: heldNow.source.length, quote }, status: 'open', unset: ['blockedReason'], ...extra })
+      let r = holdOf(release('可以開始做了'))
+      const freed = r.doc.items.find((x) => x.id === heldNow.id)
+      expect(!hp(r).length && !freed.userHold && freed.evidence.some((e) => e.includes('解除暫緩(userHold)') && e.includes(`原暫緩 ${heldNow.userHold.date}「${heldNow.userHold.quote}」`)), `解除暫緩:引同一份草稿 sourceAdd 的原話 → 解除、證據留下原暫緩那句(實得 ${hp(r).join(' | ') || '綠'})`)
+      expect(holdOf(release('可以開始做了'), r.doc).logs.some((l) => l.includes('userHoldRemove 已套過')), '解除暫緩:重跑 → 已套過')
+      expect(hp(holdOf(release('現在就開始'))).some((p) => p.includes('不在 source[')), '解除暫緩:引的不在那一則 → 紅')
+      expect(hp(holdOf({ id: heldNow.id, userHoldRemove: { source: 0, quote: '' } })).some((p) => p.includes('userHoldRemove.quote')), '解除暫緩:沒引(空字串)→ 草稿 schema 紅')
+      expect(hp(holdOf({ id: heldNow.id, userHoldRemove: { source: 0, quote: '    ' } })).some((p) => p.includes('沒引 user 原話')), '解除暫緩:沒引(只有空白)→ 紅')
+      const holdSaid = { date: heldNow.userHold.date, quote: heldNow.userHold.quote, ref: 'selftest', goal: false }
+      expect(hp(holdOf({ id: heldNow.id, sourceAdd: [holdSaid], userHoldRemove: { source: heldNow.source.length, quote: heldNow.userHold.quote } })).some((p) => p.includes('引的是暫緩那一句')), '解除暫緩:引的是暫緩那一句 → 紅')
+      expect(hp(holdOf({ id: heldNow.id, sourceAdd: [{ ...said, date: '2000-01-01' }], userHoldRemove: { source: heldNow.source.length, quote: '可以開始做了' } })).some((p) => p.includes('早於暫緩那天')), '解除暫緩:那一則早於暫緩那天 → 紅')
+      const free = inputs.itemsDoc.items.find((x) => !x.userHold && x.source?.length && OPEN.has(x.status))
+      expect(hp(holdOf({ id: free.id, userHoldRemove: { source: 0, quote: String(free.source[0].quote).slice(0, 6) } })).some((p) => p.includes('這一項沒有暫緩')), '解除暫緩:這一項沒有暫緩 → 紅')
+    } else expect(false, '解除暫緩:正本找不到有暫緩、有 source 的項 —— 換夾具')
+  }
+  // 追問根因那一則要寫落實處(BL-753 ④)、非任務標記改登記成某一項的 source(BL-753 ③)
+  {
+    const nt = (mark) => applyDrafts({ ...base, drafts: [{ pkg: 'nt', raw: { nonTaskPrompts: [{ session: 'fedcba98', reason: '夾具:當場回答,未另開工作', goal: false, ...mark }] } }] }).problems.filter((p) => p.includes('landing') || p.includes('根因'))
+    expect(nt({ quote: 'selftest:所以 root cause 是什麼?' }).some((p) => p.includes('landing')), '非任務標記(BL-753 ④):原話問 root cause、沒寫 landing → 紅、不准標非任務')
+    expect(nt({ quote: 'selftest:你查一下根因' }).some((p) => p.includes('landing')), '非任務標記:中文「根因」同一條')
+    expect(!nt({ quote: 'selftest:所以 root cause 是什麼?', landing: 'governance/backlog/README.md:1' }).length, '對照組:landing 指到 repo 追蹤的檔、行號在檔內 → 收')
+    expect(nt({ quote: 'selftest:所以 root cause 是什麼?', landing: 'nope/not-here.md:3' }).some((p) => p.includes('landing 指不到')), '非任務標記:landing 的檔不存在 → 紅')
+    expect(nt({ quote: 'selftest:所以 root cause 是什麼?', landing: `governance/backlog/README.md:${10 ** 6}` }).some((p) => p.includes('超出檔案')), '非任務標記:landing 行號超出檔案 → 紅')
+    expect(!nt({ quote: 'selftest:還要多久才能發版?' }).length, '對照組:原話沒問根因 → 不要求 landing')
+    // ③:夾具三則接在正本後面,第二則移到某一項;指名後面那則的確認跟著改號,指名被移走那則的改指 <項> source[n]
+    const doc0 = structuredClone(inputs.itemsDoc)
+    const L = doc0.nonTaskPrompts.length
+    doc0.nonTaskPrompts.push(...['甲', '乙', '丙'].map((x) => ({ session: 'fedcba98', quote: `selftest:夾具第${x}則`, reason: '夾具:當場回答,未另開工作', goal: false })))
+    const holder = doc0.items.find((x) => OPEN.has(x.status) && x.kind === 'engineering')
+    const target = doc0.items.find((x) => OPEN.has(x.status) && x.kind === 'engineering' && x.id !== holder.id)
+    const before = doc0.items.flatMap((x) => (x.evidence ?? []).filter((e) => typeof e === 'string' && /nonTaskPrompts\[\d+\]/.test(e)).map((e) => [x.id, e]))
+    holder.evidence = [...(holder.evidence ?? []), `found-by/not-user-followup:nonTaskPrompts[${L + 2}] 夾具第丙則`, `found-by/not-user-followup:nonTaskPrompts[${L + 1}] 夾具第乙則`]
+    const moveRaw = (withSource) => ({ ...(withSource ? { backlog: [{ id: target.id, sourceAdd: [{ date: '2026-12-15', quote: 'selftest:夾具第乙則', ref: 'session fedcba98 selftest', goal: false }] }] } : {}), nonTaskPromptsMove: [{ session: 'fedcba98', quote: 'selftest:夾具第乙則', to: target.id }] })
+    let r = applyDrafts({ ...base, itemsDoc: doc0, drafts: [{ pkg: 'mv', raw: moveRaw(true) }] })
+    const n = (target.source ?? []).length
+    const h = r.doc.items.find((x) => x.id === holder.id)
+    expect(r.doc.nonTaskPrompts.length === L + 2 && !r.doc.nonTaskPrompts.some((x) => x.quote === 'selftest:夾具第乙則') && r.doc.nonTaskPrompts[L + 1]?.quote === 'selftest:夾具第丙則', `非任務標記移走(BL-753 ③):那一則從 nonTaskPrompts 拿掉,後面的往前補(實得 ${r.doc.nonTaskPrompts.length} 則)`)
+    expect(h.evidence.includes(`found-by/not-user-followup:nonTaskPrompts[${L + 1}] 夾具第丙則`) && h.evidence.includes(`found-by/not-user-followup:${target.id} source[${n}] 夾具第乙則`), `非任務標記移走:指名後面那則的確認改號、指名被移走那則的改指 ${target.id} source[${n}](實得 ${h.evidence.slice(-2).join(' | ')})`)
+    const after = r.doc.items.flatMap((x) => (x.evidence ?? []).filter((e) => typeof e === 'string' && /nonTaskPrompts\[\d+\]/.test(e)).map((e) => [x.id, e]))
+    expect(before.every(([id, e]) => after.some(([id2, e2]) => id2 === id && e2 === e)), '非任務標記移走:指名前面那幾則(號碼比移走那則小)的證據一字不動')
+    const again = applyDrafts({ ...base, itemsDoc: r.doc, drafts: [{ pkg: 'mv', raw: moveRaw(true) }] })
+    expect(again.logs.some((l) => l.includes('標記已不在(已套過)')) && isDeepStrictEqual(again.doc.items.find((x) => x.id === holder.id).evidence, h.evidence), '非任務標記移走:重跑 → 已套過、不再改號')
+    r = applyDrafts({ ...base, itemsDoc: doc0, drafts: [{ pkg: 'mv', raw: moveRaw(false) }] })
+    expect(r.problems.some((p) => p.includes('source 沒有同一句')) && r.doc.nonTaskPrompts.length === L + 3, '非任務標記移走(對照組):那一項沒先登記同一句 → 紅、標記不動')
+  }
   // 排程(work-process 第 6 點「新項要寫排程」;0.1.0-beta.167 規格核對 M7):--check-draft / --apply 共用 scheduleProblems → schedule-deferral.mjs
   // 的 deferralProblems(與 CI 的 schedule-deferral-gate.mjs 同一支)。兩面:新項沒排 → 紅、排了 → 綠;往後移沒理由 → 紅、原話理由只在對話紀錄 → 給紀錄才綠
   {
@@ -2566,6 +2821,37 @@ async function selftest() {
     said = []
     code = await runCheckDraft({ repo: ROOT, file: join(tdir, 'd.json'), report: join(tdir, 'old.md'), out: () => {}, err: (m) => said.push(m) })
     expect(code === 2 && said.some((m) => m.includes('儀器失效') && m.includes('old.md')), `接線(BL-636):--check-draft --report 報告一行都比不到 → exit 2、印儀器失效,不是 PASS(實得 exit ${code})`)
+  }
+  // 子代理寫的「要 user 決定」(BL-753 ⑥ + BL-767):草稿 askUser 沒寫 DS 既有立場 → 紅;報告句子只列
+  {
+    const ssot = readAskRouteSsot(ROOT)
+    const ua = (raw, reports = []) => userAskProblems({ pkg: 'p', raw, reports, files: inputs.files, ssot })
+    const stance = 'DS 既有立場:packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:28(第 3 題例欄點名時間、狀態、未讀數)'
+    const reason = '為什麼收斂不了:甲是滑過時列尾取代行尾、行尾藏起;乙是行尾留著、列尾另外疊上,兩邊在列寬窄時畫面不同'
+    // 對照組 = 0.1.0-beta.168 menus 包第三棒那份草稿的形狀:BL-370 標 askUser,證據只寫 B-1 題目、沒引 row-suffix.spec.md 第 3 題例欄與 BL-370 建議
+    const menus3 = { backlog: [{ id: 'BL-370', askUser: true, evidenceAdd: ['B-1 題目:滑過時行尾的時間、未讀數要不要讓位給列尾的操作,等 user 選甲或乙'] }] }
+    let r = ua(menus3)
+    expect(r.problems.length === 1 && r.problems[0].includes('BL-370(askUser)') && r.problems[0].includes('DS 既有立場'), `要問 user(BL-767 對照組):menus 第三棒草稿 BL-370 askUser、證據沒引 DS 既有立場 → 紅並指名 BL-370(實得 ${r.problems.join(' | ') || '綠'})`)
+    r = ua({ backlog: [{ id: 'BL-370', askUser: true, evidenceAdd: ['B-1 題目', `${stance};${reason}`] }] })
+    expect(!r.problems.length && r.asks[0].ok, `要問 user:同一句寫了 DS 既有立場(檔:行指得到)與為什麼收斂不了 → 綠(實得 ${r.problems.join(' | ') || '綠'})`)
+    expect(ua({ backlog: [{ id: 'BL-370', askUser: true, evidenceAdd: [stance, reason] }] }).problems.length === 1, '要問 user:立場與理由分在兩句 → 紅(要同一句)')
+    expect(ua({ backlog: [{ id: 'BL-370', askUser: true, evidenceAdd: [stance.replace(':28', ':99999') + ';' + reason] }] }).problems.some((p) => p.includes('超出檔案')), '要問 user:立場的行號超出檔案 → 紅')
+    expect(ua({ backlog: [{ id: 'BL-370', askUser: true, evidenceAdd: ['DS 既有立場:nope/not-here.spec.md:3;' + reason] }] }).problems.some((p) => p.includes('不是 repo 追蹤的檔')), '要問 user:立場指的檔不存在 → 紅')
+    expect(ua({ backlog: [{ id: 'BL-370', askUser: true, evidenceAdd: [`${stance};為什麼收斂不了:兩邊都行`] }] }).problems.length === 1, '要問 user:為什麼收斂不了太短(沒寫兩邊)→ 紅')
+    expect(!ua({ backlog: [{ id: 'BL-370', evidenceAdd: ['B-1 題目'] }] }).problems.length, '要問 user(對照組):沒標 askUser → 不判')
+    expect(ua({ newItems: [{ id: 'BL-NEW-1', askUser: true, evidence: ['只寫題目'] }] }).problems.some((p) => p.includes('BL-NEW-1(askUser)')), '要問 user:newItems 的 askUser 看 evidence,同一套')
+    r = ua({}, [{ label: 'h.md', text: '# 報告\n\n這張基準圖要 user 對它說「可以改」才能換。\n\n照規格做完,不用問。' }])
+    expect(!r.problems.length && r.asks.length === 1 && !r.asks[0].ok && r.logs.some((line) => line.includes('⚠ p 報告 h.md:3')), `要問 user:報告裡請 user 決定的句子只列(⚠ 指名行號)、不擋(實得 ${JSON.stringify(r.logs)})`)
+    r = ua({}, [{ label: 'h.md', text: `這一題要 user 決定。${stance};${reason}` }])
+    expect(r.asks.length === 1 && r.asks[0].ok, '要問 user:報告同段寫了立場與理由 → 列成 ✓')
+    r = ua({}, [{ label: 'h.md', text: '這一筆要 user 決定(credential-reference-required;出處 AGENTS.md#canonical-decision-authority)。' }])
+    expect(r.asks.length === 1 && r.asks[0].ok && /不是產品取捨/.test(r.asks[0].why ?? ''), '要問 user:同段是非產品取捨的 scope(登記憑證)→ 照列、不要求 DS 立場')
+    expect(!ua({}, [{ label: 'h.md', text: '```\n要 user 決定\n```' }]).asks.length, '要問 user:程式碼框裡的字不算')
+    const tdir = mkdtempSync(join(tmpdir(), 'merge-point-ask-'))
+    writeFileSync(join(tdir, 'd.json'), JSON.stringify(menus3))
+    const said = []
+    const code = await runCheckDraft({ repo: ROOT, file: join(tdir, 'd.json'), out: () => {}, err: (m) => said.push(m) })
+    expect(code === 1 && said.some((m) => m.includes('BL-370(askUser)')), `接線:--check-draft 把草稿 askUser 沒寫 DS 既有立場印出來、exit 1(實得 exit ${code})`)
   }
   // 形狀 3:整份 JSON.stringify 重寫帳本 → 排版紅;--format-ledger 的修法取回前段原文。
   // 最後一節先種一條(0.1.0-beta.168):剛升版號時最後一節是空的,空陣列兩種排版長得一樣 → 重寫後照樣綠,這一格在每個剛升版的 head 都假紅
