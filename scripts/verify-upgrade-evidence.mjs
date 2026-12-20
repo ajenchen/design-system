@@ -43,6 +43,7 @@ import {
 import {
   assertNoRootNpmShrinkwrap,
   assertNoIntroducedAuditFindings,
+  diagnoseNpmAttestationFailure,
   diffAuditFindings,
   runAuditFindingsJson,
   probeMirrorAdvisoryEndpoint,
@@ -917,10 +918,22 @@ export async function reconstructExpectedUpgrade({
       baseEnvironment: process.env,
       // 封閉網路宣告下整棵樹照安裝的規則(registry 自己的公鑰;沒有就提醒),BL-516
       allowClosedNetworkSkips: closedNetwork,
-      runSignatureAudit: (auditRegistry) => {
-        const signatureJson = run(process.execPath, verifiedNpmNodeArgv(cli, [
-          'audit', 'signatures', '--json', `--registry=${auditRegistry}`,
-        ]), { cwd: sandbox, env: npmEnv, label: 'protected-base npm signature audit' })
+      runSignatureAudit: async (auditRegistry) => {
+        let signatureJson
+        try {
+          signatureJson = run(process.execPath, verifiedNpmNodeArgv(cli, [
+            'audit', 'signatures', '--json', `--registry=${auditRegistry}`,
+          ]), { cwd: sandbox, env: npmEnv, label: 'protected-base npm signature audit' })
+        } catch (error) {
+          // 與 setup 同一支判定(BL-485):attestations 端點讀不成 JSON → 讀回那個網址、換成具名的儀器失效;照舊不跳過
+          const diagnosis = await diagnoseNpmAttestationFailure(String(error?.message || error), {
+            environment: process.env,
+            registryPolicy,
+            authorization: registryCredential?.header ?? null,
+          })
+          if (diagnosis) throw new Error(`${diagnosis}\n  (${String(error?.message || error)})`)
+          throw error
+        }
         try { return JSON.parse(signatureJson) } catch { throw new Error('protected-base npm signature audit did not produce closed JSON') }
       },
     })

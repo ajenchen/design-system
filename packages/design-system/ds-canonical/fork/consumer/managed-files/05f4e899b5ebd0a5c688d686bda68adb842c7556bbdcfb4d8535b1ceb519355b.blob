@@ -114,8 +114,7 @@
 //         安裝的規則(registry 自己的公鑰 / 弱點端點,沒有就提醒);DS 兩個套件不靠鏡像的公鑰,見 (1)。
 //     (4) GitHub releases 清單(只在跳版失敗時用來指名下一版,sync-all.mjs listPublishedDesignSystemVersions):宣告後改讀 registry 的
 //         套件資料(versions)。
-//   不變:鎖檔 SHA-512、DS 兩個套件的 integrity 等於 registry 簽過的值、升級只執行 protected main 上既有的程式(所以 0.1.0-beta.163
-//   以前建的 repo,第一次升到 164 仍要在連得到外網的機器上做 —— 範本 README.md「Company npm registry mirror」、docs/04-ds-upgrade.md)。
+//   不變:鎖檔 SHA-512、DS 兩個套件的 integrity 等於 registry 簽過的值、升級只執行 protected main 上既有的程式。
 //   沒宣告照舊:GitHub、Sigstore 任一連不到就 fail closed,不自動降級。
 
 import { lstatSync, readFileSync, realpathSync } from 'node:fs'

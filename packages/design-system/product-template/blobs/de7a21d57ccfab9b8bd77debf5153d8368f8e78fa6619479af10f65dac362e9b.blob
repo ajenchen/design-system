@@ -213,8 +213,7 @@ network that can reach only a company mirror commits one file, `governance/npm-r
   `https://` and `http://` are accepted, without user name, password, query, or fragment; the trailing
   slash is added. For `https://` the TLS certificate must chain to the Node.js bundle or the host system
   trust store (Node.js 22.15.0+ reads the system store).
-- A plain `http://` mirror installs normally (from 0.1.0-beta.163; a repository on an older release
-  upgrades first, see docs/04-ds-upgrade.md), and every `setup:all` prints a `GOV-NPM-REGISTRY-NOTICE`
+- A plain `http://` mirror installs normally (from 0.1.0-beta.163), and every `setup:all` prints a `GOV-NPM-REGISTRY-NOTICE`
   block naming what plain HTTP cannot protect. Packages already in `package-lock.json` must still match
   their SHA-512, so a modified tarball still fails. But the hashes written when you add or upgrade a
   package arrive over the same plain connection (create and update the lock on a machine that reaches
@@ -247,8 +246,8 @@ network that can reach only a company mirror commits one file, `governance/npm-r
 - Upgrades follow the same key from 0.1.0-beta.164: `sync-all` then needs only the npm registry, not GitHub
   or `tuf-repo-cdn.sigstore.dev`, and a network that reaches only `https://registry.npmjs.org/` itself
   declares the key together with the official registry. The exact file form, what such an upgrade checks
-  instead, the first upgrade from 0.1.0-beta.163 or earlier, and what to do when npm rotates its signing
-  key are described once, in docs/04-ds-upgrade.md, "Networks that reach only npm".
+  instead, and what to do when npm rotates its signing key are described once, in docs/04-ds-upgrade.md,
+  "Networks that reach only npm".
 - `auth` is optional. `environment-variable` names the variable that holds the token (only the name is
   committed; the value stays in your shell or CI secret). `{ "kind": "user-npmrc" }` instead takes the
   one `//<host>/<path>/:_authToken=` (or `:_auth=`) line for that mirror from your `~/.npmrc`. Either way
