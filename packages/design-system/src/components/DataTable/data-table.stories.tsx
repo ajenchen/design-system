@@ -709,9 +709,9 @@ const VIDEO_ASSETS: VideoAsset[] = [
   { id: 'v4', title: '黑膠唱盤保養:唱針與唱臂的清潔', summary: '客服常見問題影片,先給門市人員內部試看', photoSeed: 'demo-558', status: { text: '草稿', color: 'neutral' }, views: 0, uploadedAt: '2025/03/20' }, // Picsum 39:唱盤與唱臂
 ]
 export const RowHeightStandardThumbnails: Story = {
-  name: '影片素材庫（自訂標準列高）',
+  name: '自訂標準列高:影片素材庫',
   parameters: {
-    docs: { description: { story: '這裡用 `standardRowHeight` 將標準列高設為 48px，為縮圖多留空間。表頭高度不變，縮圖與其他欄靠上對齊。' } },
+    docs: { description: { story: '想讓每一列都高一點時傳 `standardRowHeight`。這裡設為 48px，為縮圖留出空間，表頭高度不變。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<VideoAsset>[] = [

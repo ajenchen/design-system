@@ -2169,10 +2169,10 @@ export const RowEndPositions = {
 
       <TutorialRule
         title="整列的操作跟頭像對齊"
-        note="移除會影響整位成員，所以把 × 放在列尾，對齊頭像中心。"
+        note="移除會影響整列，所以把 × 放在列尾，對齊頭像中心。邀請欄和名單放在同一個有框的面板裡,名單本身不另外包框，以免看起來像選單。"
       >
         <MemberListPanel />
-        <ExampleCaption>按 × 會先開啟確認視窗。</ExampleCaption>
+        <ExampleCaption>按 × 不會直接移除:這裡沒有草稿可以反悔，必須先確認。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule

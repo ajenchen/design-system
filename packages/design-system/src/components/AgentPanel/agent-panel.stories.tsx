@@ -44,7 +44,15 @@ import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { SimulatedBrowser } from '@/design-system/stories-helpers/scene/simulated-browser'
 import { demoPersonData } from '@/design-system/stories-helpers/scene/person-card'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
-import { useAgentDemo, toolbarActions, decisionReceipt, decisionCancelReceipt, DemoConversation, type DemoMessage, type DemoSession } from '@/design-system/stories-helpers/scene/agent-demo'
+import {
+  useAgentDemo,
+  toolbarActions,
+  decisionReceipt,
+  decisionCancelReceipt,
+  DemoConversation,
+  type DemoMessage,
+  type DemoSession,
+} from '@/design-system/stories-helpers/scene/agent-demo'
 import { ORDER_ROWS, orderColumns } from '@/design-system/stories-helpers/data/order-table'
 import { openOverlayDocsStory } from '@/design-system/stories-helpers/overlay/open-overlay-docs'
 
@@ -127,7 +135,13 @@ const BASE_SESSIONS: DemoSession[] = [
 ]
 
 /** 停在 `activeId` 那一段;`messages` / `title` 有給就換掉那一段的內容。回傳值直接展開進 `useAgentDemo`(四段都留在歷史裡,一開始停在 `activeId`) */
-function demoScene(activeId: string, override?: { messages?: DemoMessage[]; title?: string }): { sessions: DemoSession[]; activeId: string } {
+function demoScene(
+  activeId: string,
+  override?: { messages?: DemoMessage[]; title?: string },
+): {
+  sessions: DemoSession[]
+  activeId: string
+} {
   return { sessions: BASE_SESSIONS.map((s) => (s.id === activeId ? { ...s, ...override } : s)), activeId }
 }
 

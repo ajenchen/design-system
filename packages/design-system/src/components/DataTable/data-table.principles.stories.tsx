@@ -70,9 +70,9 @@ export const EmptyStateRule: Story = {
   name: '載入中、查無資料與載入失敗',
   render: () => (
     <TutorialPage>
-      <TutorialSection title="表格裡還有資料嗎？">
+      <TutorialSection title="載入中交給 DataTable 的 loading,載入失敗在外層處理">
         <TutorialList>
-          <li><strong>第一次載入</strong>　傳入 <code>loading</code>，保留表頭，表身顯示<StoryLink kind="Design System/Components/DataTable/展示" name="載入中">骨架列</StoryLink>。</li>
+          <li><strong>第一次載入</strong>　保留表頭，表身顯示<StoryLink kind="Design System/Components/DataTable/展示" name="載入中">骨架列</StoryLink>。</li>
           <li><strong>重新整理</strong>　保留現有資料，在表格外層顯示載入進度。</li>
           <li><strong>查無資料</strong>　用 <code>emptyState</code> 傳入 <code>Empty</code>。<StoryLink kind="Design System/Components/DataTable/展示" name="空狀態">還沒有商品</StoryLink>就引導新增，篩選後找不到商品就提示調整條件。</li>
           <li><strong>載入失敗</strong>　在表格外用 <code>Alert</code> 說明原因和重試方式，避免讓人誤以為查無資料。</li>
