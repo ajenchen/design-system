@@ -47045,6 +47045,59 @@
           "at": "2026-12-20T11:06:38.839Z"
         },
         {
+          "pkg": "rule2",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "部分",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {
+            "G10": "BL-NEW-1"
+          },
+          "basis": {
+            "a": 0,
+            "b": 5,
+            "c": 1
+          },
+          "consumerImpact": {
+            "files": 15,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 250000,
+            "wallMinutes": 90,
+            "governanceSharePercent": 100,
+            "source": "派工單「預算 90 分鐘、25 萬 token」;代理數 = 本實作者 1 位、治理佔比 = 本包全是治理(派工單沒寫這兩項,實作者填)"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "reports/rule2-review.md:沒寫「做多 N 處」"
+          },
+          "at": "2026-12-20T16:47:25.483Z"
+        },
+        {
           "pkg": "spec2",
           "goals": {
             "G1": "滿足",
