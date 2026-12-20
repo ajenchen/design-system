@@ -7,7 +7,7 @@
     "providerRegistry": "packages/governance/canonical/providers.json",
     "inputSha256": {
       "hookRegistrations": "sha256:dc440d519bcc781a5639ba4cdf5c5ced6d15a6f164f076368864cd9ff29ee8b5",
-      "providerRegistry": "sha256:86d13a7889b3a1d370151075ae0f01aafc79b44e5aed495406c4182527e62c92",
+      "providerRegistry": "sha256:9c7fc48daf138213604e6fea0ec7373b5aa48f3361b4c83da18149abf02c3b8d",
       "coverageSchema": "sha256:747d9f8c642af560d0f55b1d005ebaac88db4620221fb1cf9df4440fa85b3c34"
     }
   },
@@ -101,7 +101,7 @@
           "transcriptRequirement": "none",
           "requirements": [],
           "nativeEvent": "PreToolUse",
-          "projectedMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create",
+          "projectedMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|^mcp__.+__batch$|mcp__claude_ai_Claude_Docs__update|^mcp__.+__update$|mcp__claude_ai_Claude_Docs__create|^mcp__.+__create$",
           "nativeCoverage": "projected",
           "certificationImpact": "runtime-certification-required"
         },

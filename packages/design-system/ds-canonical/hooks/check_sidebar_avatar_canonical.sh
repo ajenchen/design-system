@@ -232,7 +232,8 @@ EOF
 # 判的是固定寫法(看文字判得出):清單元件的列(SidebarMenuButton asChild / TreeItem / MenuItem / DropdownMenu*Item /
 # CommandItem / ContextMenuItem)與以零件自組的列(<ItemPrefix>)的子節點或屬性(startContent={<Avatar …/>})裡出現 raw <Avatar>。
 # 不判:SidebarHeader 內(chrome header 不是列,規格要 raw <Avatar size={24}>,r1 管)、SidebarMenuButton 沒 asChild(r2 管)、
-# Avatar 單獨用的合法場景(不在上述列裡 → 本條不看;該不該走 ItemAvatar 的情境判斷仍是 product-judgment 缺口)、
+# Avatar 單獨用的合法場景(不在上述列裡 → 本條不看;該不該走 ItemAvatar 的情境判斷由 product-ui-audit 逐類判接手 ——
+# 產品改到畫面檔時,出貨的 check_fork_product_quality.sh 在結束前要綁這次改動的收據,failure-class-registry.json avatar-anatomy-misuse)、
 # DS 自己的元件實作(packages/design-system/src 底下、不是 *.stories.tsx:ItemAvatar / PersonValue 本身就是 ItemPrefix 包 Avatar)。
 # 實測(2026-12-19,repo 全部 git 追蹤的 *.tsx):命中只有 3 處,全在 DS 實作 / 刻意對照組(item-anatomy.tsx、person-display.tsx、
 # DataTable/_first-line-fixture.tsx 的 @item-gap-exempt 對照組)→ 上面那條範圍排除;範例(*.stories.tsx)與 apps/** 0 處。

@@ -2488,5 +2488,37 @@ if [ -n "$ASK_SPEC_MUT" ]; then
 else
   echo "  FAIL  Test 180h: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
+# ── Tests 172a-172g:Mechanism 11b 額度當砍範圍的理由(2026-12-20,BL-664)──
+# 錨例 = 0.1.0-beta.168 協調者 session 4bd070fa 2026-12-18T02:57:53Z 的回覆(逐字取「省額度的做法」那一段;「讓你決定表格 B」
+# 那一段另會被 Mechanism 13 判,這裡不放,免得擋下理由混在一起)。改前 172a 放行(紅)。
+QS_USER="$(rec_user '還有15%額度綽綽有餘吧')"
+QS_P2='- **現況**:週額度用了 85%,剩 15%,12 月 23 日才重置。'
+QS_P3="$(printf '%s\n%s\n%s' '**省額度的做法,已經開始**:' '- 合回本身主要是等 CI,等的時候不花額度。最花額度的是派出去的代理,所以除了已經在做的,不再開新包;新冒出來的發現先記追蹤。' '- 交接紀錄隨時保持最新。萬一額度用完,重置後可以直接接著做,不會白做。')"
+QS_ANCHOR="$(printf '%s\n\n%s\n\n%s' '不算綽綽有餘,可能剛好不夠。' "$QS_P2" "$QS_P3")"
+QS_NOQUOTA="$(printf '%s\n\n%s' '不算綽綽有餘,可能剛好不夠。' "$(printf '%s\n%s' '**省時間的做法**:' '- 合回本身主要是等 CI。最花時間的是派出去的代理,所以除了已經在做的,不再開新包;新冒出來的發現先記追蹤。')")"
+QS_FIXED="$(printf '%s\n\n%s' "$QS_P2" '額度只決定何時交接,不決定做不做:新冒出來的發現照分診判,不因為額度先記追蹤;額度用到約剩 3% 再完整交接。')"
+QS_SPLIT="$(printf '%s\n\n%s' "$QS_P2" '這一輪的非必修發現照價值閘判定後記追蹤,編號寫在草稿。')"
+run_test_locales "Test 172a: 錨例(同一段寫額度與「不再開新包 / 先記追蹤」)→ block" 1 "$(printf '%s\n' "$QS_USER" "$(rec_text "$QS_ANCHOR")")" "QUOTA-SCOPE BLOCKER"
+run_test_locales "Test 172b: 同一段把額度換成時間(只剩砍範圍字樣)→ no block" 0 "$(printf '%s\n' "$QS_USER" "$(rec_text "$QS_NOQUOTA")")"
+run_test_locales "Test 172c: 寫成正確說法(額度只決定何時交接)→ no block" 0 "$(printf '%s\n' "$QS_USER" "$(rec_text "$QS_FIXED")")"
+run_test_locales "Test 172d: 額度與記追蹤分在兩段(抓不到,照檔頭寫明)→ no block" 0 "$(printf '%s\n' "$QS_USER" "$(rec_text "$QS_SPLIT")")"
+# 第二則換了說法(同一段照樣同時有額度與砍範圍),原文重送另由 Mechanism 16 判,不混在這格
+QS_RETRY="$(printf '%s\n\n%s' "$QS_P2" '額度剩不多,這一輪的新發現先記追蹤,等重置再做。')"
+run_test_locales "Test 172e: 本回合已被 [stop:M11q] 擋過一次、改寫後仍同段 → no block(只留提醒,不死鎖)" 0 \
+  "$(printf '%s\n' "$QS_USER" "$(rec_text "$QS_ANCHOR")" "$(rec_stop_feedback '[stop:M11q] 🚨 QUOTA-SCOPE BLOCKER(BL-664):回覆同一段同時寫了額度與砍範圍')" "$(rec_text "$QS_RETRY")")"
+run_test_locales "Test 172e2: 同一則改寫回覆、本回合沒被擋過 → block(172e 放行靠的是回饋計數,不是改寫)" 1 \
+  "$(printf '%s\n' "$QS_USER" "$(rec_text "$QS_RETRY")")" "QUOTA-SCOPE BLOCKER"
+# 172f:對照組 —— 複本把砍範圍字表換成永遠比不到的字 → 172a 不再擋
+#       172g:複本把「本回合已擋過一次就不再擋」拿掉 → 172e 改擋(防死鎖那一半的對照組)
+QS_MUT=$(bl330_mutant "$TMPDIR/quota-scope" stop_self_audit.sh "s/^QUOTA_CUT_RE='.*'\$/QUOTA_CUT_RE='@@never@@'/" "QUOTA_CUT_RE='不再開|")
+QS_ONCE_MUT=$(bl330_mutant "$TMPDIR/quota-once" stop_self_audit.sh 's/^  if \[ "\$QUOTA_PRIOR" -lt 1 \]; then$/  if true; then/' '  if [ "$QUOTA_PRIOR" -lt 1 ]; then')
+if [ -n "$QS_MUT" ] && [ -n "$QS_ONCE_MUT" ]; then
+  HOOK="$QS_MUT" run_test_locales "Test 172f: 複本拿掉砍範圍字表 → 172a 不再擋(對照組)" 0 "$(printf '%s\n' "$QS_USER" "$(rec_text "$QS_ANCHOR")")"
+  HOOK="$QS_ONCE_MUT" run_test_locales "Test 172g: 複本拿掉「一回合只擋一次」→ 172e 改擋(對照組)" 1 \
+    "$(printf '%s\n' "$QS_USER" "$(rec_text "$QS_ANCHOR")" "$(rec_stop_feedback '[stop:M11q] 🚨 QUOTA-SCOPE BLOCKER(BL-664):回覆同一段同時寫了額度與砍範圍')" "$(rec_text "$QS_RETRY")")" "QUOTA-SCOPE BLOCKER"
+else
+  echo "  FAIL  Test 172f-172g: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+fi
+
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

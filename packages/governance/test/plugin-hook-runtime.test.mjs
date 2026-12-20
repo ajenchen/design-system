@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import test from 'node:test'
-import { buildClaudePluginHookView } from '../../../scripts/tools/gen-codex-adapter.mjs'
+import { buildClaudePluginHookView, projectMatcherForProvider } from '../../../scripts/tools/gen-codex-adapter.mjs'
 import { buildProviderRuntimeValidator } from '../../../scripts/tools/gen-provider-runtime-validator.mjs'
 import {
   buildProviderHookLaunchArgv,
@@ -164,7 +164,9 @@ function projectedGroupSpecs(view) {
       const eligible = group.hooks.some((descriptor) =>
         projected.has(`${event}\0${descriptor.hook || descriptor.command}`))
       if (!eligible) continue
-      specs.push({ event, groupIndex, matcher: group.matcher || '' })
+      // 期待值 = 產生器同一支投影(claude adapter 的 matcherAliases),不另抄一份別名規則;
+      // 拿登記表原字串當期待值,在 BL-467 加 Docs 工具形狀別名之後就對不上(0.1.0-beta.168 規格核對必修 2)。
+      specs.push({ event, groupIndex, matcher: projectMatcherForProvider(group.matcher || '', 'claude') })
     }
   }
   return specs
@@ -774,6 +776,58 @@ test('N34: an ordinary-lane whole-batch failure is announced to the model, not o
   assert.match(ordinary.stderr, /hooks skipped \(fail-open\)/)
   assert.ok(ordinary.stdout.trim(), `the skipped batch must reach the model:\n${ordinary.stderr}`)
   assert.match(JSON.parse(ordinary.stdout).hookSpecificOutput.additionalContext, /治理檢查這次整批沒有執行/)
+})
+
+// BL-768:canonical 契約在模組頂層載入就壞掉(這裡用 providers.json 換成 {})時,一般模式要「警告 + 放行 exit 0」。
+// 改前 fail() 讀的 let 宣告在頂層 try 之後 → TDZ:印完警告接著拋 ReferenceError、exit 1。嚴格模式照舊 exit 70。
+// 對照組:同一棵樹不弄壞 → exit 0、沒有整批略過(證明弄壞那一格紅的是契約載入那條路,不是樹本身就跑不起來)。
+test('BL-768: a canonical contract that fails at module load is fail-open in the ordinary lane (no TDZ)', async (t) => {
+  const { data, group, transcript } = await userPromptGroupFixture(t, ([first, second, third]) => ({
+    [first]: 'cat >/dev/null; exit 0',
+    [second]: 'cat >/dev/null; exit 0',
+    [third]: 'cat >/dev/null; exit 0',
+  }))
+  const payload = { hook_event_name: 'UserPromptSubmit', prompt: 'hi', transcript_path: transcript }
+  const intact = directGroupRun(data, { event: 'UserPromptSubmit', group, payload })
+  assert.equal(intact.status, 0, intact.stderr)
+  assert.doesNotMatch(intact.stderr, /hooks skipped \(fail-open\)/, 'control: the intact tree runs the batch')
+
+  await writeFile(resolve(data.plugin, 'packages/governance/canonical/providers.json'), '{}\n')
+  const ordinary = directGroupRun(data, { event: 'UserPromptSubmit', group, payload })
+  assert.match(ordinary.stderr, /hooks skipped \(fail-open\): provider hook adapter blocked:invalid canonical provider contract/)
+  assert.doesNotMatch(ordinary.stderr, /ReferenceError|before initialization/, 'fail() must not hit a TDZ on the module-load path')
+  assert.equal(ordinary.status, 0, `ordinary lane must stay fail-open:\n${ordinary.stderr}`)
+
+  const strict = directGroupRun(data, { event: 'UserPromptSubmit', group, payload, env: { GOVERNANCE_HOOK_STRICT: '1' } })
+  assert.equal(strict.status, 70, 'strict / CI lanes stay fail closed')
+  assert.match(strict.stderr, /GOVERNANCE_INTEGRITY: provider hook adapter blocked:invalid canonical provider contract/)
+})
+
+// BL-750(2026-12-20):入口對非寫檔工具只轉幾個欄位給子 hook;effort 沒轉時,check_audit_sample_escape.sh(BL-571)把「超高算力」+ effort xhigh
+// 的派工讀成「沒寫」而誤擋(錨:0.1.0-beta.168 協調者 2026-12-19T14:25:57Z)。走正式入口、真的那支 hook,兩面:寫對 → 放行;沒寫 → 擋。
+test('BL-750: Agent effort reaches the dispatch hook through the entry point (no false 算力 block)', async (t) => {
+  const data = await fixture(t)
+  const registrations = JSON.parse(await readFile(resolve(data.plugin, 'packages/design-system/ds-canonical/hooks/registrations.json'), 'utf8'))
+  const group = registrations.hooks.PreToolUse.findIndex((item) => item.hooks.some((descriptor) => descriptor.hook === 'check_audit_sample_escape.sh'))
+  assert.ok(group >= 0, 'the dispatch hook group exists in the registry')
+  // 同一支 hook 另有派工前環境閘(BL-750 另一半):fixture 交接資料夾放一份寬鬆門檻的 state/schedule.json(門檻放在 settings 底下,
+  // 跟真實交接檔同一個形狀),本格只驗 effort 有沒有轉到,不受跑測試那台機器的負載影響(環境閘本身的兩面在 hook 測試 EV1–EV18)。
+  await mkdir(resolve(data.target, 'tmp/notes/bl750/state'), { recursive: true })
+  await writeFile(resolve(data.target, 'tmp/notes/bl750/state/schedule.json'), `${JSON.stringify({ settings: { dispatchOnlyIfNoLock: { load1Below: 1e9, freeMemGBAtLeast: 0 } } })}\n`)
+  // 每次派工都要有四項齊全的預算行(BL-606 + BL-760),寫在派工單裡
+  await writeFile(resolve(data.target, 'tmp/notes/bl750/brief.md'), '# 派工\n\n派工預算:代理 1 個、花費 10 萬 token、牆鐘 30 分鐘、治理佔比 0%\n\n回報用白話中文。\n')
+  const prompt = '先讀 tmp/notes/bl750/brief.md;請用「超高算力」核對 BL-750 的規格,回報用白話中文。'
+  const payload = (toolInput) => ({ hook_event_name: 'PreToolUse', tool_name: 'Agent', session_id: 'bl750-entry', cwd: data.target, tool_input: toolInput })
+  // 欄位照平台實際送的(協調者 2026-12-20T02:06:00Z 派工的工具輸入:description / effort / model / prompt / run_in_background)
+  const right = directGroupRun(data, { event: 'PreToolUse', group, payload: payload({ description: 'BL-750 核對', effort: 'xhigh', model: 'fable', prompt, run_in_background: true }) })
+  assert.equal(right.status, 0, `effort xhigh 配「超高算力」must pass through the entry point:\n${right.stderr}`)
+  assert.doesNotMatch(right.stderr, /effort = 沒寫/)
+  const missing = directGroupRun(data, { event: 'PreToolUse', group, payload: payload({ description: 'BL-750 核對', model: 'fable', prompt, run_in_background: true }) })
+  assert.equal(missing.status, 2, `no effort must still be blocked (the check is live, not skipped):\n${missing.stderr}`)
+  assert.match(missing.stderr, /effort = 沒寫/)
+  const wrong = directGroupRun(data, { event: 'PreToolUse', group, payload: payload({ description: 'BL-750 核對', effort: 'max', model: 'fable', prompt, run_in_background: true }) })
+  assert.equal(wrong.status, 2, wrong.stderr)
+  assert.match(wrong.stderr, /max/)
 })
 
 // BL-337:一般模式放行(整批沒跑 / 一支降級)要照實記一筆,防線健康讀得到發生幾次 —— 改前只在當次 context 提醒。

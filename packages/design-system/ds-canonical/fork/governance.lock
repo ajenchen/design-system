@@ -1663,7 +1663,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_sidebar_avatar_canonical.sh",
-      "sha256": "6310c4f77c5e4076757160e56120c4b3bfc59666993689a3beada75a773315ba",
+      "sha256": "fd95b4ca8db1013ecf3a4e0421c65acbb6e2e81f821e2b5532de36fce0a9fbff",
       "source": "check_sidebar_avatar_canonical.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1775,7 +1775,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/approval-evidence.mjs",
-      "sha256": "5c03cd52ba533ef29bd396ab318127e5e7ce66955ffd51272b7177d7e5fb8d9f",
+      "sha256": "72e87430cfe9a707de75e2aa8de5bb2f80003ba57bd4267051451230a99d06bc",
       "source": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
       "classification": null,
       "destination": null

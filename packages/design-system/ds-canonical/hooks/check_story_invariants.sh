@@ -694,40 +694,81 @@ $(awk '/^import[[:space:]]/{exit} {print}' "$af" 2>/dev/null)"
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# R4 — title_canonical(non-canonical English-only `name:` 字段)
-# ─────────────────────────────────────────────────────────────────────────────
+# R4 — title_canonical(story 的 `name:` 必中文人話;2026-12-20 BL-760 由只提醒升為擋 + 判準改準)
+# SSOT:rules/story-rules.md「Story `name:` field 必中文人話」—— 純英文 implementation label(含 'Default' / 'Pressed' /
+#   'SizeMatrix')= drift;參數洩漏(`(size)` / `=md`)也是 drift。
+# 判準(2026-12-20 改準;hooks/README.md 第 5 條「偵測不準 → 改準」):只看 story 物件自己那一層的 `name:` ——
+#   `export const X(: 型別)? = {` 這個物件第一層的 name 鍵(字串、註解、巢狀物件 / 陣列略過)。
+#   舊判準抓寫入內容裡每一個 `name: '…'`(示範資料的人名 / 檔名全算),2026-12-20 全樹 89 支一般 story 裡 25 支被誤判;
+#   「純英文」那一支用 `LC_ALL=C grep '[^\x00-\x7F]'`,方括號裡的 \x 不是十六進位,任何名字都比得到 → 純英文從沒判出過(M32)。
+#   改準後全樹 618 個 story 名 0 筆違規。舊的英文白名單(Default / Pressed / SizeMatrix…)與 SSOT 相反,一併拿掉。
+# 豁免(逐行):該 name 那一行,或緊接在上一行,寫 `@story-name-canonical-allow: <理由>`(冒號後要有字)。舊的檔首整檔豁免拿掉。
+# 抓不到(照實列):直接呼叫只帶 Edit 片段、片段裡沒有 `export const` 那一行(正式入口 proposed-text-v1 交整份檔,不受影響)。
 rule_title_canonical() {
   [ "$EVENT" = "PostToolUse" ] && return 0
   case "$FILE_PATH" in *anatomy.stories.tsx|*principles.stories.tsx) return 0 ;; esac
 
-  # Allowlist
-  FIRST_LINES=$(sed -n '1,5p;5q' <<< "$NEW_CONTENT")
-  grep -q '@story-name-canonical-allow:' <<< "$FIRST_LINES" && return 0
-  if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ -f "$FILE_PATH" ]; then
-    DISK=$(sed -n '1,5p' "$FILE_PATH" 2>/dev/null || true)
-    grep -q '@story-name-canonical-allow:' <<< "$DISK" && return 0
-  fi
-
-  WHITELIST='^(Default|Display|Anatomy|Overview|Inspector|ColorMatrix|SizeMatrix|StateBehavior|Accessibility|All[A-Z][a-z]+|Loading|Empty|Disabled|Error|Hover|Focus|Active|Pressed|FocusVisible)$'
-  VIOLATIONS=$(printf '%s' "$NEW_CONTENT" | grep -oE "name:[[:space:]]*['\"][^'\"]*['\"]" | sed -E "s/name:[[:space:]]*['\"]([^'\"]*)['\"]/\1/" | while IFS= read -r name; do
-    [ -z "$name" ] && continue
-    if grep -qE '\([a-zA-Z]+\)|=[a-zA-Z]' <<< "$name"; then
-      echo "  - \"$name\"  [leak: prop/parameter syntax]"; continue
-    fi
-    if LC_ALL=C grep -qE '[^\x00-\x7F]' <<< "$name"; then continue; fi
-    if grep -qE "$WHITELIST" <<< "$name"; then continue; fi
-    echo "  - \"$name\"  [pure English]"
-  done)
+  local VIOLATIONS
+  VIOLATIONS=$(printf '%s' "$NEW_CONTENT" | python3 -c '
+import re, sys
+text = sys.stdin.buffer.read().decode("utf-8", "replace")
+lines = text.split("\n")
+ALLOW = re.compile(r"@story-name-canonical-allow:\s*\S")
+CJK = re.compile(r"[㐀-鿿豈-﫿]")
+LEAK = re.compile(r"\([a-zA-Z]+\)|=[a-zA-Z]")
+def story_names(text):
+    for m in re.finditer(r"export\s+const\s+[A-Za-z_$][\w$]*\s*(?::[^=\n]*)?=\s*(?:\(\s*)?\{", text):
+        i, depth, quote, n, expect_key = m.end(), 1, "", len(text), True
+        while i < n and depth > 0:
+            c = text[i]
+            if quote:
+                if c == "\\":
+                    i += 2; continue
+                if c == quote:
+                    quote = ""
+                i += 1; continue
+            if text.startswith("//", i):
+                j = text.find("\n", i); i = n if j < 0 else j; continue
+            if text.startswith("/*", i):
+                j = text.find("*/", i + 2); i = n if j < 0 else j + 2; continue
+            if c in "\"\x27`":
+                quote = c; expect_key = False; i += 1; continue
+            if c in "{[(":
+                depth += 1; expect_key = (c == "{"); i += 1; continue
+            if c in "}])":
+                depth -= 1; i += 1; continue
+            if c == ",":
+                expect_key = True; i += 1; continue
+            if depth == 1 and expect_key and text.startswith("name", i):
+                k = re.match(r"name\s*:\s*([\x27\"])((?:\\.|(?!\1).)*)\1", text[i:])
+                if k:
+                    yield text.count("\n", 0, i) + 1, k.group(2)
+                    i += k.end(); expect_key = False; continue
+            if not c.isspace():
+                expect_key = False
+            i += 1
+out = []
+for ln, name in story_names(text):
+    if ALLOW.search(lines[ln - 1]) or (ln >= 2 and ALLOW.search(lines[ln - 2])):
+        continue
+    if LEAK.search(name):
+        out.append(f"  - L{ln} \"{name}\"  [leak: prop/parameter syntax]")
+    elif not CJK.search(name):
+        out.append(f"  - L{ln} \"{name}\"  [pure English]")
+sys.stdout.write("\n".join(out))
+') || governance_hook_integrity_fail 'R4 story name parser failed'
 
   if [ -n "$VIOLATIONS" ]; then
     {
       echo ""
-      echo "╔═══ R4 title_canonical — non-canonical English `name:` ═══"
-      echo "[P1 WARN] ${FILE_PATH}"
+      echo "╔═══ R4 title_canonical — story name 不是中文人話 ═══"
+      echo "[P0 BLOCKER] ${FILE_PATH}"
       printf '%s\n' "$VIOLATIONS"
-      echo "豁免:檔首 // @story-name-canonical-allow: <reason>"
+      echo "  rules/story-rules.md:Story \`name:\` field 必中文人話(純英文 implementation label 如 'Default' / 'Pressed' = drift;專有名詞可保英,例 'FAQ 常見問題')。"
+      echo "  修:name 改成讀者看得懂的中文;參數別寫進 name(放 args)。"
+      echo "  真例外:該行或上一行寫 // @story-name-canonical-allow: <理由>"
     } >&2
-    # P1 warn:not block
+    record_worst 2
   fi
 }
 
@@ -1246,23 +1287,44 @@ rule_handcraft_overlay_header() {
 # canonical 文字連結 = text-primary + hover:text-primary-hover(hover 換色,無底線);
 # 禁 `text-primary hover:underline`(用底線取代換色)。真元件(Breadcrumb / LinkInput /
 # Button / RadioGroup)已遵循;本 rule 防 story LinkTo 導覽連結復發 drift(曾累積 232 處)。
-# P1 WARN(story 導覽 style 低風險,不 block)。豁免:檔首 `// @link-style-allow:`。
+# P0 BLOCKER(2026-12-20 BL-760 由只提醒升級;hooks/README.md 第 5 條)。註解裡的字不算(lib/_comment_mask.sh 先遮再判)。
+# 2026-12-20 全樹 story 0 筆命中。
+# 豁免(逐行,2026-12-20 起;舊的「寫入內容任一處有標記就整份放行」拿掉):命中那一行或緊接在上一行寫 `@link-style-allow: <理由>`
+# (JSX 裡用 `{/* @link-style-allow: <理由> */}`)。
 # ─────────────────────────────────────────────────────────────────────────────
 rule_link_canonical() {
   [ "$EVENT" = "PostToolUse" ] && return 0
-  grep -q '@link-style-allow:' <<< "$NEW_CONTENT" && return 0
   # text-primary …(中間可隔 tailwind class:cursor-pointer / font-medium 等)… hover:underline。
   # 中間段限 class-char [a-z0-9:_-] → 不誤判描述用 label「text-primary · hover:underline」(· 非 class-char)。
-  if grep -qE 'text-primary([[:space:]]+[a-z0-9:_-]+)*[[:space:]]+hover:underline' <<< "$NEW_CONTENT"; then
+  local masked hits
+  masked=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments) \
+    || governance_hook_integrity_fail 'R10 comment mask failed'
+  hits=$(printf '%s' "$masked" | grep -nE 'text-primary([[:space:]]+[a-z0-9:_-]+)*[[:space:]]+hover:underline' | cut -d: -f1 || true)
+  [ -z "$hits" ] && return 0
+  local out="" ln line prev
+  while IFS= read -r ln; do
+    [ -z "$ln" ] && continue
+    line=$(printf '%s\n' "$NEW_CONTENT" | sed -n "${ln}p")
+    prev=""
+    [ "$ln" -ge 2 ] && prev=$(printf '%s\n' "$NEW_CONTENT" | sed -n "$((ln - 1))p")
+    if grep -qE '@link-style-allow:[[:space:]]*[^[:space:]*]' <<< "$line" \
+      || grep -qE '@link-style-allow:[[:space:]]*[^[:space:]*]' <<< "$prev"; then
+      continue
+    fi
+    out="${out}  L${ln}: $(printf '%s' "$line" | sed -E 's/^[[:space:]]+//' | cut -c1-160)
+"
+  done <<< "$hits"
+  if [ -n "$out" ]; then
     {
       echo ""
       echo "╔═══ R10 link_canonical — 連結 hover 樣式 drift ═══"
-      echo "[P1 WARN] ${FILE_PATH}"
+      echo "[P0 BLOCKER] ${FILE_PATH}"
+      printf '%s' "$out"
       echo "  偵測到 'text-primary hover:underline' = 用底線取代換色,偏離 canonical。"
       echo "  canonical(color.spec.md「Action — Primary」)= text-primary + hover:text-primary-hover(換色,無底線)。"
-      echo "  修:hover:underline → hover:text-primary-hover。豁免:檔首 // @link-style-allow: <reason>"
+      echo "  修:hover:underline → hover:text-primary-hover。真例外:該行或上一行寫 // @link-style-allow: <理由>"
     } >&2
-    # P1 warn:not block
+    record_worst 2
   fi
 }
 

@@ -410,7 +410,20 @@
             "Stop": "Stop",
             "UserPromptSubmit": "UserPromptSubmit"
           },
-          "matcherAliases": {},
+          "matcherAliases": {
+            "mcp__claude_ai_Claude_Docs__batch": [
+              "mcp__claude_ai_Claude_Docs__batch",
+              "^mcp__.+__batch$"
+            ],
+            "mcp__claude_ai_Claude_Docs__update": [
+              "mcp__claude_ai_Claude_Docs__update",
+              "^mcp__.+__update$"
+            ],
+            "mcp__claude_ai_Claude_Docs__create": [
+              "mcp__claude_ai_Claude_Docs__create",
+              "^mcp__.+__create$"
+            ]
+          },
           "workingDirectoryPolicy": "repository-root"
         },
         "environmentMap": {

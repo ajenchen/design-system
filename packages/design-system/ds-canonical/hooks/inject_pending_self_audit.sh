@@ -56,6 +56,11 @@ fi
 # ── Acknowledge detection(防呆)──────────────────────────────────────────
 # 若 last user msg(transcript)含 acknowledge keyword,stop inject 該類 warning
 # 這 turn — 表示 user 已 see + 接受該 warning,持續 inject 是 spam。
+# 只讀對話紀錄、不讀 stdin 的 prompt(BL-694 二擇一選 (1),2026-12-20):stdin 的 prompt 當下確認不了是誰送的,
+# 拿它解除提醒 = 排程提示、背景通知送來的「收到」也能關掉提醒(Test 10 擋的那一類);紀錄裡的每一筆才分得出來源(lib/_turn_boundary.sh)。
+# 代價照實寫:hook 跑的當下,紀錄可能還沒寫進這一則(headless claude -p 實測晚約 0.7 秒才寫進;桌面打字路徑沒量到,
+# 核對者讀桌面紀錄看到 prompt 那一筆比 hook 輸出早 1–3.5 秒)→ 這一則說「收到」,要到紀錄看得到它的那一則
+#(最晚下一則)才停。本則照常注入時游標(last-inject-ts.txt)照樣前進,同一批提醒不會在下一則重送。Test 12 釘住這個行為。
 ACK_DETECTED=0
 TRANSCRIPT_PATH=$(echo "${1:-}" | jq -r '.transcript_path // ""' 2>/dev/null || echo "")
 if [ -z "$TRANSCRIPT_PATH" ]; then

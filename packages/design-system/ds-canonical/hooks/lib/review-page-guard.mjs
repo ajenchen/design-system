@@ -56,6 +56,17 @@ export const AI_NOTE_MEDIA = /<\s*(?:img|a|iframe|video|audio|picture|source|svg
 export const PUBLISH_TOOLS = Object.freeze(['mcp__claude-artifacts__publish_version', 'mcp__claude-artifacts__publish_files', 'mcp__claude-artifacts__edit_version'])
 /** Claude Docs 的寫入工具:文件不能當檢視頁(檢視頁只准由產生器出、以 artifact 發布),像檢視頁 → 擋。 */
 export const DOCS_TOOLS = Object.freeze(['mcp__claude_ai_Claude_Docs__batch', 'mcp__claude_ai_Claude_Docs__update', 'mcp__claude_ai_Claude_Docs__create'])
+/**
+ * BL-467:Claude Docs 的 connector 名每個環境不同(claude.ai 雲端 = claude_ai_Claude_Docs;桌面 app 這一台 = 1a59c906-04da-521d-bda7-7f71b9f9e01c),
+ * 寫死上面三個全名的時候,桌面 app 的 mcp__1a59c906-…__update 根本派不到這支閘。改認形狀:任何 server、工具名剛好是 batch / update / create。
+ * 代價(照實):別的 connector 若也有剛好叫 batch / update / create 的工具,也會被當 Docs 判 —— 只在內容寫著像檢視頁的字時才擋(寧寬勿窄,
+ * 與 REVIEW_PAGE_WORDS 同一取捨);2026-12-20 本機 session 的工具清單裡只有 Docs 這三支符合。派工那一層(Claude 設定檔的 matcher)由
+ * providers.json claude adapter.hookView.matcherAliases 的三個 `^mcp__.+__<名>$` 投影出去,入口 scripts/run-provider-hook.mjs 用同一份別名判。
+ */
+export const DOCS_TOOL_SHAPE = /^mcp__.+__(?:batch|update|create)$/
+export function isDocsTool(toolName) {
+  return typeof toolName === 'string' && (DOCS_TOOLS.includes(toolName) || DOCS_TOOL_SHAPE.test(toolName))
+}
 
 /** 一頁 html 的上限:整份 ≤ 4 MiB、內嵌圖(data: URI)少於 50 個。產生器的圖是頁面旁的獨立檔(BL-446),這兩個數字只擋把圖塞回 html 的頁。 */
 export const REVIEW_PAGE_MAX_BYTES = 4 * 1024 * 1024
@@ -357,7 +368,7 @@ export function allStrings(value, out = []) {
 }
 
 export function guardDecision(toolName, input, deps) {
-  if (DOCS_TOOLS.includes(toolName)) {
+  if (isDocsTool(toolName)) {
     if (!input || typeof input !== 'object') return { block: true, message: `檢視頁發布檢查判不到 ${toolName} 的內容(tool_input 不是物件)—— 改 review-page-guard.mjs 的 guardDecision` }
     const all = allStrings(input).join('\n')
     const hit = all.match(REVIEW_PAGE_WORDS) ?? (all.includes(REVIEW_ITEM_ATTR) || all.includes('<!--ai-note:') ? [REVIEW_ITEM_ATTR] : null)

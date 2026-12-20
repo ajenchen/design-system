@@ -28,7 +28,7 @@
 //(scripts/schemas/shared-drafts.schema.json;merge-point --check-draft / --apply 沒寫就紅),merge-point --apply 原樣寫進合回點帳本 alignments
 // 這一版那一包的列;本檔 --record 帶 --version 時讀那一份(draftBudgetsOf)判超預算,記進 packages[].budget(from: 'draft')。
 // 不再從派工 prompt 的「派工預算:代理 <N> 個、花費 <上限>、牆鐘 <分鐘>」那一行猜(寫法稍有不同就猜不到;規則正本 AGENTS.md「分診與預算」,
-// 提醒寫預算的是 packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh)。沒有草稿預算 = 量不到,不當成沒超。
+// 派工當下擋「派工預算」四項(代理數 / 花費 / 牆鐘 / 治理佔比)沒寫齊的是 packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh,BL-606 + BL-760)。沒有草稿預算 = 量不到,不當成沒超。
 // 每包 perRole.<implement|review> 記花費(fresh / total)與模型(models;BL-279 的 G-14:實作 / 核對各是哪個模型)。
 // 包名與角色的規則見 packageOf / roleOf(派工 prompt 開頭優先 → fork 跟父代理 → 子代理說明);認不出 = 「(沒有包名)」,
 // 不猜;--record 遇到時間窗內認不出包的代理,要 --assign 指定(包名或 coordinator)才寫,否則不寫(讀不到 ≠ 0)。

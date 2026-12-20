@@ -69,6 +69,13 @@ const sealedHookGuardsEnabled = process.env.GOVERNANCE_HOOK_SEALED_CORPUS === '1
 const transcriptSnapshotRoots = new Set()
 const hookCorpusSnapshotRoots = new Set()
 const activeHookChildren = new Set()
+// fail() 讀這三個值,宣告一律放在任何可能呼叫 fail / failIntegrity 的程式之前(含下方模組頂層載入契約的 try):
+// 宣告在後面 = TDZ,一般模式本該「警告 + 放行 exit 0」卻拋 ReferenceError、exit 1(BL-768;同族 F3:payloadStopHookActive)。
+// failureNoticeEvent:一般模式失敗通知走哪個 event 的 context(知道 event 後才設);providerStdoutCommitted:stdout 是否已開始輸出(再寫一筆 JSON 會壞)。
+let failureNoticeEvent = null
+let providerStdoutCommitted = false
+// Stop payload 的 stop_hook_active(布林才算數;讀到 payload 之前一律 undefined → Stop 的通知只給 user 看,見 transport 註解)。
+let payloadStopHookActive
 const TRANSCRIPT_SNAPSHOT_ATTEMPTS = 3
 const TRANSCRIPT_RETRY_BACKOFF_MS = 4
 const TRANSCRIPT_TEST_TRANSITION_TIMEOUT_MS = 2000
@@ -549,13 +556,8 @@ function warnDegraded(message) {
   writeStderrRecord(`GOVERNANCE_WARNING: ${String(message).slice(0, 900)}`)
 }
 
-// Event whose context channel carries the ordinary-lane failure notice (set once the event is known),
-// and whether batch output has begun on stdout (a second JSON record would corrupt it).
-let failureNoticeEvent = null
-let providerStdoutCommitted = false
-// Stop payload 的 stop_hook_active(布林才算數;讀到 payload 之前一律 undefined → Stop 的通知只給 user 看,見 transport 註解)。
-// 宣告放在 fail() 旁:not-registered 的通知在讀 payload 之前就可能送出,宣告在後面會撞 TDZ、通知被 try 吞掉(F3 實測)。
-let payloadStopHookActive
+// fail() 讀的三個 let(failureNoticeEvent / providerStdoutCommitted / payloadStopHookActive)宣告在檔頭(activeHookChildren 旁),
+// 不在這裡:模組頂層 try(載入 canonical 契約)失敗就呼叫 failIntegrity → fail,宣告在 try 之後會撞 TDZ(BL-768)。
 
 function fail(message) {
   const rawDetail = String(message).startsWith('GOVERNANCE_INTEGRITY:')
@@ -2311,7 +2313,7 @@ if (typeof input.tool_name === 'string' && input.tool_name.startsWith('mcp__')) 
     if (isContainedPath(guardRoot, guardPath) && existsSync(guardPath)) {
       const guard = await import(pathToFileURL(guardPath).href)
       if (Array.isArray(guard.PUBLISH_TOOLS) && guard.PUBLISH_TOOLS.includes(input.tool_name)) publishToolKind = 'artifact'
-      else if (Array.isArray(guard.DOCS_TOOLS) && guard.DOCS_TOOLS.includes(input.tool_name)) publishToolKind = 'docs'
+      else if (typeof guard.isDocsTool === 'function' ? guard.isDocsTool(input.tool_name) : (Array.isArray(guard.DOCS_TOOLS) && guard.DOCS_TOOLS.includes(input.tool_name))) publishToolKind = 'docs'
     }
   } catch {
     publishToolKind = null
@@ -2331,7 +2333,15 @@ if (hookInput.records.length > MAX_PROVIDER_HOOK_CHANGED_FILE_COUNT) {
 }
 const { event, tool, operation } = hookInput.normalized
 failureNoticeEvent = event || failureNoticeEvent
-const matcherMatches = (matcher) => !matcher || matcher.split('|').includes(tool)
+// BL-467:provider 別名裡寫成 `^…$` 的值是「工具名形狀」(例 claude 的 Claude Docs:connector 名每個環境不同,
+// 別名 ^mcp__.+__update$)。provider 設定檔照它派工(Claude Code:matcher 含這類字元就當正規式比),入口這裡用同一份別名判,
+// 不另抄形狀;登記表本身仍只寫全名(registrations.schema.json 的 matcher pattern)。
+const isShapeAlias = (token) => typeof token === 'string' && token.length > 2 && token.startsWith('^') && token.endsWith('$')
+const shapeAliasesFor = (token) => (provider?.adapter?.hookView?.matcherAliases?.[token] || []).filter(isShapeAlias)
+const matchesShape = (token) => shapeAliasesFor(token).some((pattern) => {
+  try { return new RegExp(pattern).test(tool) } catch { return false }
+})
+const matcherMatches = (matcher) => !matcher || matcher.split('|').includes(tool) || matcher.split('|').some(matchesShape)
 let selectedRegistrations
 if (singleHookMode) {
   selectedRegistrations = registeredDescriptors.filter((item) => (
@@ -2441,7 +2451,10 @@ const rawToolInput = input.tool_input && typeof input.tool_input === 'object' &&
   : {}
 const compactToolInput = {}
 if (operation !== 'write') {
-  for (const field of ['command', 'prompt', 'script', 'skill', 'args']) {
+  // effort(BL-750,2026-12-20):派工的算力檔。check_audit_sample_escape.sh(BL-571)比對 prompt 裡「<檔名>算力」與 tool_input.effort,
+  // 改前這裡沒轉 effort → 子 hook 一律讀成「沒寫」,派工寫了 effort 仍被誤擋(錨:0.1.0-beta.168 協調者 2026-12-19T14:25:57Z 派工 effort xhigh,
+  // hook 回「這次派工 effort = 沒寫」)。
+  for (const field of ['command', 'prompt', 'script', 'skill', 'args', 'effort']) {
     if (typeof rawToolInput[field] === 'string') compactToolInput[field] = rawToolInput[field]
   }
 }

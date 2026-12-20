@@ -1,6 +1,6 @@
 {
   "_provenance": {
-    "contractDigest": "sha256:1d9915dcc79679059ee47285b8dc2e342203ff269c3e97057b7a76b35083572b",
+    "contractDigest": "sha256:66fad38db347318f60af9478e1d268e4e1803fbe4e283863c72d5b655f3cbce4",
     "generated": true,
     "generator": "@qijenchen/governance",
     "generatorVersion": "0.1.0-beta.168",
@@ -80,7 +80,20 @@
           "Stop": "Stop",
           "UserPromptSubmit": "UserPromptSubmit"
         },
-        "matcherAliases": {},
+        "matcherAliases": {
+          "mcp__claude_ai_Claude_Docs__batch": [
+            "mcp__claude_ai_Claude_Docs__batch",
+            "^mcp__.+__batch$"
+          ],
+          "mcp__claude_ai_Claude_Docs__create": [
+            "mcp__claude_ai_Claude_Docs__create",
+            "^mcp__.+__create$"
+          ],
+          "mcp__claude_ai_Claude_Docs__update": [
+            "mcp__claude_ai_Claude_Docs__update",
+            "^mcp__.+__update$"
+          ]
+        },
         "materializerId": "claude-settings-json-v1",
         "output": ".claude/settings.json",
         "settingsTemplate": "packages/design-system/ds-canonical/adapters/claude-settings-base.json",

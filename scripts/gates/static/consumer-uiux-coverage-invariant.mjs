@@ -106,13 +106,15 @@ function selftest() {
   motion.gaps = []
   const r6 = judgeTable({ table: t6, clauses, env })
   check('motion 族拿掉防線與缺口 → 紅', r6.problems.some((p) => p.includes('motion') && p.includes('沒有任何自動的產品端防線')), r6.problems[0])
-  // 7. 只在 user 叫的防線不算自動(registry 兜底 on-demand 不能冒充)
+  // 7. registry 列只當兜底紀錄、不算產品端自動防線(scripts/lib/consumer-uiux-coverage.mjs defenseTriggers 的 registry 分支)。
+  //    e62e55564(BL-714 (a))起 avatar-anatomy-misuse 的抓手是 skill:product-ui-audit(ai-mechanical:產品改到畫面檔時出貨 hook 在結束前要收據)
+  //    與 DS 端 hook:check_sidebar_avatar_canonical.sh(pr-ci),已不是「只在 user 叫」;registry 列照樣不能冒充 —— 產品端的 hook 要另以 kind: hook 列出
   const t7 = clone(table)
   const icon = t7.families.find((f) => f.id === 'icon-media')
   icon.defenses = [{ kind: 'registry', ref: 'avatar-anatomy-misuse' }]
   icon.gaps = []
   const r7 = judgeTable({ table: t7, clauses, env })
-  check('只剩 product-ui-audit(只在 user 叫)兜底 → 仍判沒有自動防線、紅', r7.problems.some((p) => p.includes('icon-media') && p.includes('沒有任何自動的產品端防線')), r7.problems[0])
+  check('只剩 registry 兜底紀錄(avatar-anatomy-misuse:product-ui-audit AI 機械觸發 + DS 端 hook)→ registry 列不算產品端自動防線、仍判沒有、紅', r7.problems.some((p) => p.includes('icon-media') && p.includes('沒有任何自動的產品端防線')), r7.problems[0])
   // 8. 有規格沒被任何自動防線管、也沒寫缺口 → 紅並列出規格
   const t8 = clone(table)
   const sel = t8.families.find((f) => f.id === 'component-selection')

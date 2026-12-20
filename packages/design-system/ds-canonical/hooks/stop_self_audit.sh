@@ -624,6 +624,34 @@ if [ -n "$LAST_ASSISTANT" ] \
   WARNINGS="${WARNINGS}\n  • 引原話當限制理由(M36a / Sub-rule 8):你拿 user 原話去擋 / 撤回 / 擱置,卻沒寫它回答的那一題。"
 fi
 
+# ── Mechanism 11b:額度當砍範圍的理由(2026-12-20,BL-664;擴 Mechanism 11 那一族,不另寫閘)──
+# 錨例:0.1.0-beta.168 協調者 session 4bd070fa 2026-12-18T02:57:53Z,user 問「還有15%額度綽綽有餘吧」,回覆同一段寫
+# 「最花額度的是派出去的代理,所以除了已經在做的,不再開新包;新冒出來的發現先記追蹤」與「最花額度的一項…讓你決定表格 B
+# 要不要留到這版」—— 前者跳過價值閘(AGENTS.md「分診與預算」①②③ 照規則要做),後者翻 user 已定的事(BL-510)。
+# Mechanism 11 只在前一則 user 說「全部做完」時查「省工 / 下個 session」,額度觸發的砍範圍沒有任何檢查。
+# 判法:最後一則回覆裡,同一段(空行隔開)同時有額度字樣與砍範圍字樣 → 擋一次(本回合已擋過就只留提醒,不死鎖)。
+# 已經寫成正確說法的段(「額度只決定何時交接」「不因額度」…)不算。判的是回覆文字(failure-class-registry.json stopChecks M11q
+# judges reply-text);額度怎麼用的正本:governance/memory/feedback_orchestration_verify_before_scale.md「交接常備與額度」。
+# 抓不到(照實寫):額度與砍範圍分在兩段、只寫「token 不夠」不寫「額度」、砍範圍用字不在下面的表裡。
+QUOTA_WORD_RE='額度|quota|Quota'
+# 中文字後面不接 ? / {m,n}(正式環境 LC_ALL=C 下只作用在最後一個位元組),可省的字一律展開成兩個選項。
+QUOTA_CUT_RE='不再開|不開新|先記追蹤|記追蹤|留到下一版|留到下版|留到下個版|下一版再做|下版再做|移到下一版|移到下版|延到下一版|延到下版|排到下一版|排到下版|往後排|要不要留到這一版|要不要留到這版|要不要留這一版|要不要留這版|留不留這一版|留不留這版|先不做|暫不做|砍範圍|縮範圍|縮小範圍'
+QUOTA_OK_RE='額度只決定何時交接|不因額度|不是因為額度|與額度無關|跟額度無關'
+QUOTA_SCOPE_HITS=""
+if [ -n "$LAST_ASSISTANT" ] && LC_ALL=C grep -qE "$QUOTA_WORD_RE" <<< "$LAST_ASSISTANT"; then
+  QUOTA_SCOPE_HITS=$(LC_ALL=C awk -v Q="$QUOTA_WORD_RE" -v C="$QUOTA_CUT_RE" -v OK="$QUOTA_OK_RE" '
+    BEGIN { RS = "" }
+    $0 ~ Q && $0 ~ C && $0 !~ OK {
+      match($0, Q); q = substr($0, RSTART, RLENGTH)
+      match($0, C); c = substr($0, RSTART, RLENGTH)
+      print "「" q "」+「" c "」"
+    }' <<< "$LAST_ASSISTANT" | sort -u | tr '\n' ' ')
+fi
+if [ -n "$QUOTA_SCOPE_HITS" ]; then
+  CRITICAL_QUOTA_SCOPE=1
+  WARNINGS="${WARNINGS}\n  • 額度當砍範圍的理由(BL-664):回覆同一段同時寫了額度與砍範圍(${QUOTA_SCOPE_HITS% })。額度只決定何時交接,不決定做不做;已定的範圍先查原話。"
+fi
+
 # ── 等待類與推播類工具(Mechanism 9 的例外與 Mechanism 15 共用;2026-12-09 BL-331)──
 # 等待類 = 呼叫之後原地停住、等背景工作或新訊息才回來的工具:Claude Code 的 Yield(輸入 {},回傳「The wait has ended…」)。
 #   161 協調者對話紀錄(本機 9bca3397…)用了 186 次,沒有別的等待工具名;別的 provider 的等待工具名查到再加(Mechanism 15「已知看不到」)。
@@ -2142,6 +2170,23 @@ if [ "${CRITICAL_QUOTE_SCOPE:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
   if [ "$QUOTE_HASH" != "$LAST_BLOCKED_QUOTE" ]; then
     [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$QUOTE_HASH" > "$LAST_BLOCKED_QUOTE_FILE" 2>/dev/null || true; }
     governance_stop_block M8b "🚨 QUOTE-SCOPE BLOCKER(M36a / feedback_propose_discipline.md Sub-rule 8):你拿 user 原話當不動 / 撤回 / 擱置的理由,補一行「原題:<那句原話回答的是哪一題>」,範圍只取字面最窄讀法(「不要改壞 X」≠「不要改 X」),原題撐不住這個限制就照規格做。"
+  fi
+fi
+
+# ── BLOCKER for Mechanism 11b 額度當砍範圍的理由(2026-12-20,BL-664)── 防死鎖同 M13:本回合的 hook 回饋裡已經有
+# [stop:M11q](同一回合被本機制擋過一次)→ 之後只留提醒(上面的 WARNINGS 下一回合注入),不再擋。
+if [ "${CRITICAL_QUOTA_SCOPE:-0}" = "1" ]; then
+  QUOTA_PRIOR=0
+  if [ -n "${TRANSCRIPT_PATH:-}" ] && [ -f "${TRANSCRIPT_PATH:-}" ] && [ "${LAST_USER_LINE:-0}" -gt 0 ]; then
+    QUOTA_FEEDBACK_LINES=$(governance_turn_lines "$TURN_MARKS" feedback | awk -v from="$LAST_USER_LINE" '$1 > from + 0' | tr '\n' ' ')
+    if [ -n "$QUOTA_FEEDBACK_LINES" ]; then
+      QUOTA_PRIOR=$(tail -n +$((LAST_USER_LINE + 1)) "$TRANSCRIPT_PATH" 2>/dev/null | LC_ALL=C awk -v base="$LAST_USER_LINE" \
+        -v want=" $QUOTA_FEEDBACK_LINES" 'index(want, " " (NR + base) " ") && index($0, "[stop:M11q]") { n++ } END { print n + 0 }')
+      case "$QUOTA_PRIOR" in (''|*[!0-9]*) QUOTA_PRIOR=0 ;; esac
+    fi
+  fi
+  if [ "$QUOTA_PRIOR" -lt 1 ]; then
+    governance_stop_block M11q "🚨 QUOTA-SCOPE BLOCKER(BL-664;AGENTS.md「分診與預算」+ governance/memory/feedback_orchestration_verify_before_scale.md「交接常備與額度」):回覆同一段同時寫了額度與砍範圍(${QUOTA_SCOPE_HITS% })。額度只決定何時交接,不決定做不做;已定的範圍先查原話。①②③ 照分診照做,額度用到約剩 1–3% 再完整交接(交出已完成的與剩餘清單);不拿額度當理由翻 user 已定的事。把那一段改成照做的說法。"
   fi
 fi
 
