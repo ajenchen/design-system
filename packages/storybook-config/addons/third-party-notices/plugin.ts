@@ -191,11 +191,13 @@ export function cssImportPackages(file: string, resolvePackage: (name: string, f
 // ── 授權全文的備援(licenses/index.json;DS 的閘讀同一份)──
 
 interface LicenseDataIndex {
+  manager: { version: string; sha256: string; file: string; noticeSha256: string }
   noticeLicenses: string[]
   upstream: { packages: string[]; version: string; file: string; source: string; retrieved: string }[]
   spdx: Record<string, { file: string; source: string; retrieved: string }>
 }
 export interface LicenseData {
+  manager?: LicenseDataIndex['manager'] & { text: string }
   /** 既有聲明程序有處理的套件授權表示式。特殊義務另驗(如 axe-core)。 */
   noticeLicenses: ReadonlySet<string>
   /** `name@version` → 上游同版 git tag 的授權檔 */
@@ -222,7 +224,8 @@ export function loadLicenseData(dir = licenseDataDir()): LicenseData {
     for (const name of entry.packages) upstream.set(`${name}@${entry.version}`, { text, source: entry.source, retrieved: entry.retrieved })
   }
   const spdx = new Map(Object.entries(index.spdx).map(([id, entry]) => [id, { text: read(entry.file), source: entry.source, retrieved: entry.retrieved }]))
-  return { noticeLicenses: new Set(index.noticeLicenses), upstream, spdx }
+  const manager = { ...index.manager, text: read(index.manager.file) }
+  return { noticeLicenses: new Set(index.noticeLicenses), upstream, spdx, manager }
 }
 
 export interface LicenseFile { file: string; text: string }
@@ -588,6 +591,7 @@ interface AssetLike {
   originalFileNames?: readonly string[]
 }
 interface PluginContextLike {
+  warn(message: string): void
   emitFile(file: { type: 'asset'; fileName: string; source: string }): string
   error(message: string): never
 }
@@ -786,6 +790,25 @@ export function thirdPartyNoticesPlugin(options: ThirdPartyNoticesOptions = {}):
         byKey.set(key, entry)
       }
       const entries = [...byKey.values()].sort((a, b) => a.notice.name.localeCompare(b.notice.name) || a.notice.version.localeCompare(b.notice.version))
+      // Manager 隨 Storybook 預先打包。只在確實引用 manager 時附上已核對的內含模組聲明。
+      if (core) {
+        const source = noticeFor(this, core)
+        const manager = licenses(this).manager
+        if (!manager) this.error('缺少 Storybook manager 的授權索引')
+        if (manager.version !== source.version) {
+          // 消費端可安裝其他相容版本，不將這個版本的聲明套用到其他發行檔。DS 出貨檢查另核實成品。
+          this.warn(`Storybook ${source.version} 的 manager 尚未核對內含套件發行檔，請在散布前確認授權聲明`)
+        } else {
+          const runtime = readFileSync(join(core, 'dist/manager/globals-runtime.js'))
+          if (createHash('sha256').update(runtime).digest('hex') !== manager.sha256 ||
+              createHash('sha256').update(manager.text).digest('hex') !== manager.noticeSha256) {
+            this.error('Storybook manager 程式或內含模組聲明與已核對版本不符')
+          }
+          const entry = byKey.get(`${source.name}@${source.version}`)
+          if (!entry) this.error('缺少 Storybook manager 的套件聲明')
+          entry.notice = { ...entry.notice, noticeFiles: [...entry.notice.noticeFiles, { file: basename(manager.file), text: manager.text }] }
+        }
+      }
       for (const entry of entries) entry.files.sort((a, b) => (a === MANAGER_FILES ? 1 : b === MANAGER_FILES ? -1 : a.localeCompare(b)))
       const fonts: FontNotice[] = [...fontGroups.values()].map(({ names, files, origins }) => {
         const license = fontLicenseOf(names)

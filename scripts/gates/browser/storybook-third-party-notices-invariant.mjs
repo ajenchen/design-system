@@ -49,6 +49,7 @@
  * 用法:node scripts/gates/browser/storybook-third-party-notices-invariant.mjs [--static=<dir>] [--selftest]
  */
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
@@ -561,6 +562,19 @@ export function cssPackagesFrom(root) {
   return (path) => [...new Set(walk(resolve(root, path), new Set()))]
 }
 
+export function judgePrebundledManager(runtime, notices, manager) {
+  if (!manager || createHash('sha256').update(runtime).digest('hex') !== manager.sha256) {
+    return ['sb-manager/globals-runtime.js 與已核對版本不符']
+  }
+  const key = `storybook ${manager.version}`
+  const body = parseNotices(notices ?? '').get(key)?.body ?? ''
+  if (createHash('sha256').update(manager.text).digest('hex') !== manager.noticeSha256 ||
+      !hasBlock(body, key, basename(manager.file), manager.text)) {
+    return [`${key}:預先打包的內含模組聲明缺漏或遭變更`]
+  }
+  return []
+}
+
 function loadLicenseData(root) {
   const dir = join(root, LICENSE_DATA_DIR)
   if (!existsSync(join(dir, 'index.json'))) throw new InstrumentError(`找不到 ${LICENSE_DATA_DIR}/index.json`)
@@ -569,7 +583,8 @@ function loadLicenseData(root) {
   const upstream = new Map()
   for (const entry of index.upstream) for (const name of entry.packages) upstream.set(`${name}@${entry.version}`, { text: read(entry.file), source: entry.source })
   const spdx = new Map(Object.entries(index.spdx).map(([id, entry]) => [id, { text: read(entry.file), source: entry.source }]))
-  return { noticeLicenses: new Set(index.noticeLicenses), upstream, spdx }
+  const manager = { ...index.manager, text: read(index.manager.file) }
+  return { noticeLicenses: new Set(index.noticeLicenses), upstream, spdx, manager }
 }
 
 /** 已安裝、而且是 Storybook 打包時會用的那一份 axe-core:從 @storybook/addon-a11y 的位置解析(它 import axe-core)。 */
@@ -622,6 +637,20 @@ function selftest() {
   const fails = []
   const expect = (cond, why) => { if (!cond) fails.push(why) }
   const instrument = (fn) => { try { fn(); return false } catch (e) { return e instanceof InstrumentError } }
+
+  {
+    const sha = (value) => createHash('sha256').update(value).digest('hex')
+    const runtime = Buffer.from('test-manager')
+    const text = 'embedded MIT text\n'
+    const manager = { version: '1', file: 'runtime.NOTICE', text, sha256: sha(runtime), noticeSha256: sha(text) }
+    const divider = '='.repeat(80)
+    const block = ['header', divider, 'storybook 1', divider, '----- storybook 1: runtime.NOTICE -----', text].join('\n')
+    expect(judgePrebundledManager(runtime, block, manager).length === 0, 'manager 程式與內含模組聲明齊全')
+    expect(judgePrebundledManager(runtime, null, manager).length === 1, '沒有 manager 內含模組聲明')
+    expect(judgePrebundledManager(runtime, block.replace('embedded', 'omitted'), manager).length === 1, '聲明全文被替換')
+    expect(judgePrebundledManager(runtime, block, { ...manager, text: text.slice(0, -2) }).length === 1, '備存的內含模組聲明被截短')
+    expect(judgePrebundledManager(runtime.subarray(1), block, manager).length === 1, 'manager 實物改變')
+  }
 
   // axe 八面 + 綠 + 四種儀器失效(真實建置的形狀:原檔頭不在第一行,前面有打包器的輔助程式)
   const LICENSE = 'Mozilla Public License, version 2.0\n\n1. Definitions\n…\n'
@@ -915,6 +944,11 @@ function main() {
       const fontFamilies = [...new Set(fonts.map((f) => `${f.names.family} ${f.names.version}`))]
       summary = `${result.expected.size} 個第三方套件、${fontFamilies.length} 個字型(${fontFamilies.join(', ') || '無'};${fonts.length} 個檔)、${projectNotices.length} 份專案聲明都有完整的一節;`
         + `套件沒附授權檔、改附上游或 SPDX 全文 ${result.noLicenseFile.length} 個:${result.noLicenseFile.join(', ') || '無'}`
+    }
+    if (hasManager) {
+      const runtime = join(staticDir, 'sb-manager/globals-runtime.js')
+      if (!existsSync(runtime)) problems.push('缺少 sb-manager/globals-runtime.js')
+      else problems.push(...judgePrebundledManager(readFileSync(runtime), notices, licenseData.manager))
     }
     problems.push(...judgeFonts(fonts, notices, licenseData.spdx), ...judgeProjectNotices(projectNotices, notices))
     if (problems.length) {
