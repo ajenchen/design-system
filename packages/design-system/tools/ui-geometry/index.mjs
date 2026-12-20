@@ -279,7 +279,7 @@ export const UI_GEOMETRY_PROBE = (contract) => {
         }
       }
     } else if (rule.kind === 'row-height-tier') {
-      // SidebarMenuButton 已解析個別 size 與 Provider 的優先序。舊版與手刻列無記號時保留原三檔檢查，另列數量。
+      // 只讀選中列本身的尺寸，包含 menu-item 直屬的手寫連結和按鈕。舊版無記號時保留三檔檢查，另列數量。
       for (const el of document.querySelectorAll(rule.select)) {
         if (chrome(el)) continue
         const r = shown(el)
@@ -299,12 +299,11 @@ export const UI_GEOMETRY_PROBE = (contract) => {
         const multiLine = leaves.some((a) => a.text && a.h > lineH * 1.5)
           || leaves.some((a) => leaves.some((b) => b.top >= a.bottom - 0.5))
         const rowMin = parseFloat(cs.getPropertyValue(rule.minToken)) || 0
-        const size = el.getAttribute('data-sidebar') === 'menu-button' ? el.getAttribute('data-sidebar-size') : null
         out.push({
           ...describe(el, r),
           height: round(r.height),
           multiLine,
-          size,
+          size: el.getAttribute('data-sidebar-size'),
           allowedPx: rule.tiers.map((t) => ({ size: t.size, px: round(Math.max(tokenPx(el, t.token), rowMin)) })),
         })
       }

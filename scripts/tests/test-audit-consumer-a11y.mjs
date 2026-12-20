@@ -1046,6 +1046,9 @@ async function runUiGeometryBrowserProbe() {
       <button ${trigger} aria-haspopup="dialog" onclick="document.getElementById('panel').hidden=false">Search</button>
       <div id="panel" hidden role="dialog" aria-label="Search">
         <button type="button" data-sidebar="menu-button" data-sidebar-size="md" style="height:${height}px">Tasks</button>
+        <div data-sidebar="menu-item"><a href="#panel" data-sidebar-size="md" style="display:block;height:${height}px">Inbox</a></div>
+        <div data-sidebar="menu-item"><button type="button" data-sidebar-size="md" style="height:${height}px">People</button></div>
+        <div data-sidebar="menu-item"><a href="#panel" data-sidebar-size="lg" style="display:block;height:36px">Accounts</a></div>
         <button type="button">${label}</button>
         ${headers}
       </div>`
@@ -1073,7 +1076,7 @@ async function runUiGeometryBrowserProbe() {
     assert.match(state.stdout, /sidebar-row-height 1440px 1 \/ 1024px 1/)
     assert.match(state.stdout + state.stderr, /roadmap › state-search--button-name:1 node/)
     assert.match(state.stdout + state.stderr, /roadmap › state-search--dialog-focus-entry:1 node/)
-    assert.match(state.stdout + state.stderr, /roadmap › state-search--ui-geometry-sidebar-row-height:2 node/)
+    assert.match(state.stdout + state.stderr, /roadmap › state-search--ui-geometry-sidebar-row-height:6 node/, '兩個寬度各攔下標準按鈕與兩種手寫 md 列，保留 36px 的 lg 連結')
     assert.match(state.stdout + state.stderr, /roadmap › state-search--ui-geometry-compressible-action-gap:6 node/)
     assert.match(state.stdout, /量到 4px,應為 ≥ 8px\(gap-2\)/)
     assert.match(state.stdout, /量到 8px,應為 ≥ 16px\(--layout-space-loose\)/)
