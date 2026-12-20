@@ -54,7 +54,7 @@ export const Overview: Story = {
                 ['required', 'boolean', 'false', '標示必填'],
                 ['invalid', 'boolean', 'false', '將錯誤狀態傳給輸入元件'],
                 ['disabled', 'boolean', 'false', '停用整欄'],
-                ['size', "'sm' | 'md' | 'lg'", "'md'", '控制輸入區的最小高度'],
+                ['size', "'sm' | 'md' | 'lg'", "依群組、控制項與所在區域決定，最後用 md", '水平排列時，在 Field 設定尺寸，讓標籤與輸入框對齊。只設定 Input 時，標籤仍沿用 Field 的尺寸。'],
                 ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", '編輯、檢視、唯讀或停用'],
                 ['variant', "'default'", "'default'", '標準欄位外觀'],
                 ['controlLayout', "'inline' | 'block'", '自動', '自訂元件無法自動辨識時，指定單行或區塊排列'],

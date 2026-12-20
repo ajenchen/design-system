@@ -14,6 +14,7 @@ import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { fieldWrapperStyles, fieldDisplayTextClass } from "@/design-system/components/Field/field-wrapper"
 import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 // ── RadioGroup view mode ────────────────────────────────────────────────────
 // RadioGroup mode='view' 時:Group 不渲染 Radix primitive(無 radio 視覺),
@@ -408,7 +409,7 @@ const RadioGroupItem = React.forwardRef<
     )
 
     // 無 label → 只渲染 radio 本體
-    if (label == null) return rootEl
+    if (!hasSlotContent(label)) return rootEl
 
     // 有 label → 透過 SelectionItem 包裝，與 Checkbox 一致（disabled 已於上方 useResolvedFieldDisabled 解析）
     return (

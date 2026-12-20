@@ -7,6 +7,8 @@ import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+// 「這個位置有沒有東西要畫」:null / undefined / false 都算沒有(全 DS 一份,lib/slot-content.ts;BL-370 規格核對必修 2 在本檔先立、BL-766 收成共用)
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { Switch } from '@/design-system/components/Switch/switch'
@@ -213,14 +215,6 @@ function lineClampClass(maxLines: number | 'none'): string {
   if (maxLines === 5) return 'line-clamp-5'
   if (maxLines === 6) return 'line-clamp-6'
   return ''
-}
-
-/**
- * @internal 這個位置有沒有東西要畫:`null` / `undefined` / `false` 都算沒有(`badge={n > 0 && <Badge/>}` 這種常見寫法傳進來的是 false)。
- * 選單項「要不要組這個位置、要不要包容器」只用這一個判準(MenuItem 自己與 DropdownMenu 組第一行行尾;0.1.0-beta.168 BL-370 規格核對必修 2)。
- */
-export function hasSlotContent(node: React.ReactNode): boolean {
-  return node != null && node !== false
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding

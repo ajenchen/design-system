@@ -1,18 +1,26 @@
 // schedule-deferral.mjs —— 「不把該做的往後排」的判定(純函式;BL-555,目標缺口 G5)。
 //
 // @implements AGENTS.md#自主執行 canonical 「**反 pattern**(禁):「省工」「下次再做」「下個 session」」 sha:ca7e5f2b251f
+// @implements AGENTS.md#自主執行 canonical 「只開工 ① user/產品看得到的錯 ② CI 紅或弄壞已做好的 ③ user 明確要求(附原話 檔:行);其餘記一行進追蹤」 sha:ca7e5f2b251f
 //
 // @gate-contract
 //   保證: 待辦正本(governance/backlog/items.json)裡某一項「預定版本」往後移、或從這一版拿掉(改成未排)時,
-//         套用後的 orderReason 必須帶一條「延後理由」,而且理由是三種合格的之一:
+//         套用後的 orderReason 必須帶一條「延後理由」,而且理由是下列合格的之一:
 //           (a) user 原話:逐字、附出處,逐字出現在套用前的正本 source / governance/memory/*.md 裡「標明是 user 原話的那一行」的引號片段
 //               (userVerbatimQuotes;記憶檔其餘文字是 AI 寫的規則,不算 user 說過)/ 本 session 逐字稿(DEFER_TRANSCRIPT_FILES);
 //           (b) 依賴:指名另一項尚未完成(不是 done / dropped)、不是自己的 BL 編號;
-//           (c) human-only 邊界的 scope id(AGENTS.md#canonical-decision-authority 那一段的集合,見 HUMAN_ONLY_SCOPES)。
+//           (c) human-only 邊界的 scope id(AGENTS.md#canonical-decision-authority 那一段的集合,見 HUMAN_ONLY_SCOPES);
+//           (d) 分診不符(BL-782 (1)):照 AGENTS.md「分診與預算」判這一版不做 —— 理由逐條寫 ①②③ 為什麼都不符,這一項只能只記錄
+//               (valueGate recordOnly),user 交代 / 要 user 拍板的項不收(要 user 原話叫暫緩,寫 userHold)。
 //         理由必須是這一次新寫的(跟套用前 orderReason 裡那一條逐字相同 = 舊理由,不算)。「AI 覺得之後再做」沒有對應格式,等於沒有理由。
+//   根因(BL-782,2026-12-20 user「Root cause到底是什麼？」,協調者 08:22 查證):本檔原本往後移只收 (a)(b)(c),AGENTS.md「分診與預算」
+//         卻規定只開工 ①②③、其餘記一行進追蹤 —— 兩條打架:照分診判「這一版不做」的項沒有合規的方法移出,只能硬做(0.1.0-beta.168
+//         一版裡 44 項標 ③ 卻沒有 user 針對該項的原話)或硬套假理由(cdocs 包把 G16 那句原話擴大範圍、把同意下載當外部依賴)。(d) 補上這個出口;
+//         另外三個破口:標 ③ 沒有機器查這一項自己有沒有原話(backlog.mjs ownQuoteProblems)、核對 / 實作途中新開的項預設排這一版
+//         (merge-point.mjs newItemTriageProblem)、派工單沒帶共用規則(rules/work-process.md「派工單」,check_audit_sample_escape.sh 擋)。
 //   判對象: 待辦正本的差異(交付物)。不讀回覆文字(M37 第十三種形狀)。
-//   紅:   --selftest 造出無理由往後移、理由是假原話、理由指到已完成的項、不在集合的 scope、沿用舊理由 —— 都必須紅並指名哪一項;
-//         合格的三種理由與「往前移 / 沒動 / 新項」必須綠。判定只讀傳進來的兩份正本,不看時間與網路。
+//   紅:   --selftest 造出無理由往後移、理由是假原話、理由指到已完成的項、不在集合的 scope、沿用舊理由、分診不符卻沒逐條寫 ①②③ /
+//         價值閘不是 recordOnly / 是 user 類 —— 都必須紅並指名哪一項;合格的四種理由與「往前移 / 沒動 / 新項」必須綠。判定只讀傳進來的兩份正本,不看時間與網路。
 //   預定版本 = orderReason 第一個「排 0.1.0-beta.<N>」(「原排 …」不算,「原排 166,改排 168」讀 168)(沿用既有欄位與既有寫法,不加欄位;沒有 = 未排)。
 // 不改 merge-point.mjs:判定是這裡可 import 的純函式 deferralProblems,由 quotes 包在 merge-point --check-draft / --apply 接上(傳 version、corpusTexts 或 verifyQuote)。
 // 預定版本的唯一讀法 = scheduledVersion;要拿它跟版號字串比的用 scheduledVersionLabel(版號字串只在這裡組)。
@@ -94,7 +102,11 @@ export function reasonOf(item) {
 //   user 原話 / 依賴 / human-only:往後移的合格理由(BL-555);
 //   外部依賴 / 發布後:BL-720 (1) 加的兩種「沒排這一版」的例外,往後移也收(同一件事:不是 AI 想晚點做,是做不到)。
 //   外部依賴 = 寫依賴誰與讀回方式(「<依賴誰>;讀回:<怎麼讀回>」);發布後 = 寫要等哪一版發布(0.1.0-beta.N,N ≥ 這一版),而且本項排在 N 之後。
-export const DEFERRAL_KINDS = Object.freeze(['user 原話', '依賴', 'human-only', '外部依賴', '發布後'])
+//   分診不符(BL-782 (1)):只收往後移(不是下面「該做的項要排這一版」的例外 —— 分診不符的項只記錄,本來就不在那一題)。
+export const DEFERRAL_KINDS = Object.freeze(['user 原話', '依賴', 'human-only', '外部依賴', '發布後', '分診不符'])
+// AGENTS.md「分診與預算」的三種開工條件(① user / 產品看得到的錯、② CI 紅或弄壞已做好的、③ user 明確要求並附原話)
+export const TRIAGE_GATES = Object.freeze(['①', '②', '③'])
+const USER_ITEM_KINDS = new Set(['user-directed', 'user-decision'])
 // BL-720 (1):該做的項沒排這一版時收的例外(另加 userHold 欄位);依賴 / human-only 不是這一題的例外(依賴的那一項自己要排這一版)
 export const SCHEDULE_EXCEPTION_KINDS = Object.freeze(['user 原話', '外部依賴', '發布後'])
 const kindKey = (kind) => (/^user ?原話$/.test(kind) ? 'user 原話' : /^human-?only$/i.test(kind) ? 'human-only' : kind)
@@ -139,6 +151,12 @@ export function reasonProblems(reason, item, { afterById, quoteIsReal, current =
       if (current !== null && wait < current) problems.push(`等的 0.1.0-beta.${wait} 已經過去(這一版 ${current})—— 已發布就沒有理由再等`)
       if (at === null || at <= wait) problems.push(`要等 0.1.0-beta.${wait} 發布後才做,本項要排在它之後(「排 0.1.0-beta.${wait + 1}」或更後;現在 ${at === null ? '未排' : `排 ${at}`})`)
     }
+  } else if (kind === '分診不符') {
+    // 判交付物:這一項自己的 kind / valueGate,與理由逐條點到 ①②③(為什麼不符寫得對不對,由規格核對逐項看)
+    if (USER_ITEM_KINDS.has(item.kind)) problems.push(`${item.kind} 是 user 交代 / 要 user 拍板的項,不能由 AI 判分診不符移出 —— user 說暫緩就把原話寫進 userHold(governance/backlog/README.md 第 8 條),否則照排`)
+    else if (item.valueGate !== 'recordOnly') problems.push(`分診不符移出的項只能只記錄:valueGate 要改成 recordOnly(現在 ${item.valueGate ?? '沒有'})—— 還標 ①②③ 就是這一版該做,不能移出`)
+    const missing = TRIAGE_GATES.filter((gate) => !reason.body.includes(gate))
+    if (missing.length) problems.push(`分診不符要逐條寫為什麼不符(① 看得到的錯 / ② CI 紅或弄壞既有 / ③ user 針對這一項的原話),缺 ${missing.join('、')}`)
   }
   return problems
 }

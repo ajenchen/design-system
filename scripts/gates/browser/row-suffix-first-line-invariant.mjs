@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // @font-independent: Range 只取同一列第一個字的上下中線,比的是列上小圖形的中線 = 第一行中線;只看垂直,不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:e36a58509959
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:9852bd5fe1bf
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「`tag` 的純文字(字串 / 數字)弱化色、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14);傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己」 sha:4f9dacad1662
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Suffix block formula 的 `2px` 也 tokenize(2026-04-23) 「第一行行尾的純文字跟說明同一級字級」 sha:d35f8bb7f634
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「行尾的純文字(時間、人數、狀態這類)預設弱化色(`text-fg-muted`)」 sha:46795ba3a138
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「字級掛在裝字的那一層、不掛那一格(格子的一行高仍是名字那一行,對中線不變)」 sha:46795ba3a138
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:e36a58509959
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「列尾自己比 24px 高、又有說明時,這條線就是兩行字中間」 sha:e36a58509959
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:9852bd5fe1bf
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「列尾自己比 24px 高、又有說明時,這條線就是兩行字中間」 sha:9852bd5fe1bf
  * @implements-reviewed 2026-12-12: BL-449(user 選乙)「列尾對哪裡」改成也看列尾自己多大 —— 判定跟著改:位置段的列尾目標線在
  *   「有說明 + (前綴 > 24 或列尾最高那一樣 > 24)」時取兩行字中間(measureSlots 的 rowEndPx / bigBy),判定表加「沒有前綴的兩行列,
  *   32 的下拉對第一行 = 紅 / 對兩行中間 = 綠」兩格,「列後面的三個位置」那一則加通知設定三列並要求量到 ≥ 3 處(minTallRowEnd)。
@@ -57,7 +57,7 @@
  *   判定跟著改:水平段加頁面列表列(列距 gap-3)三則、A 在列給 0 時改量外面給留白的那一層、對照組 (f) 打回修前的預期值改成該列的列距(gap-2 的列照舊 8)
  * @implements-reviewed 2026-12-10: 這一段底下的「Avatar 尺寸選擇」改成六格表(「大頭像・閱讀」36 / 40 / 44,依字的種類查)、加「同一份選單 / 名單只用一種頭像」;本檔引用的「label + gap + description 文字塊的垂直中心」一字未改,大頭像照舊對文字塊中線、列尾跟著它,判定不用改
  * @implements-reviewed 2026-12-10: 同一段再改(核對必修 6 / 11):「列裡怎麼放頭像和圖示」改白話、`ItemAvatar size` 改成換一欄查表(`size="lg"`);對齊仍是「label + gap + description 文字塊的垂直中心」,判定不用改
- * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Suffix 24px 閾值 「列尾不跟著靠上」 sha:6949ffe0dda8
+ * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Suffix 24px 閾值 「列尾不跟著靠上」 sha:572eb2c0897a
  * @implements-reviewed 2026-12-12: 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-12: 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-12: 「label + gap + description 文字塊的垂直中心」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
@@ -79,6 +79,8 @@
  *   MenuItem 大頭像 + 說明的列同時有 tag 與箭頭 → 箭頭由「tag 併進列尾、對頭像那條線」改成「排在第一行行尾」(探針第三列改量第一行);
  *   「列後面的三個位置」加通知列表三列(時間 + 更多,都在第一行行尾),第一行行尾下限 4 → 10。紅的說明文字跟著改;其餘各段量的東西與判定不變
  * @implements-reviewed 2026-12-20: 同上 BL-754 —— row-suffix.spec.md「列後面的東西:三個位置」的世界級對照補「行尾字級」一條、menu-item.spec.md「後綴的位置與對齊」補 tag 純文字弱化色與字級一條(子選單觸發項的值照舊同名字);本檔宣告的這兩段句子一字未改,位置段量的東西不變,字級段見上一條
+ * @implements-reviewed 2026-12-20: 0.1.0-beta.168 BL-770 只改 row-suffix.spec.md「列後面的東西:三個位置」列尾表下那一句的說法(縮圖靠上的歸屬照 item-anatomy BL-620 的新說法,畫面規則不變),舊句「唯一的例外在前綴、不在列尾:FileItem 大縮圖版的縮圖靠上,不置中在兩行字中間」改成「FileItem 大縮圖版的縮圖靠上不是例外:48 縮圖比兩行字高,前綴照 `item-anatomy.spec.md`」「前綴比兩行字高:字對前綴置中」「(列 `items-start`、縮圖靠上,文字欄對縮圖置中),有進度條時文字欄改兩端對齊才是那一節的例外(2026-04-23 user 校準,見 `../../components/FileItem/file-item.spec.md`」「Rich Avatar 對齊的明文例外」;後半「它的列尾照上表」一字未改,位置段量 FileItem 大縮圖列的列尾對兩行字中間,判定不用改
+ * @implements-reviewed 2026-12-20: 0.1.0-beta.168 BL-770 只改 file-item.spec.md「Suffix 24px 閾值」表下那一句的前半(縮圖靠上的歸屬照 BL-620 新說法,畫面規則不變),舊句「rich 的縮圖靠上是**前綴**的例外」改成「rich 的縮圖靠上是 `../../patterns/element-anatomy/item-anatomy.spec.md`」「前綴比兩行字高:字對前綴置中」「的寫法(48 縮圖比兩行字高:列 `items-start`、縮圖靠上),有進度條時文字欄改兩端對齊才是那一節的例外(上方」「Rich Avatar 對齊的明文例外」「,2026-04-23 user 校準);列尾不跟著靠上」;本檔引用的「列尾不跟著靠上」一字未改,位置段量的 FileItem 三則與判定不用改
  * @gate-contract
  *   保證(行尾字級段,2026-12-20 BL-754): 第一行行尾裝字的那一層([data-line-end-text])字級 = 這一列說明的字級(期望值由名字字級與字的種類推)、
  *         裡面沒寫字級的元素繼承那一級、自帶字級的元素照它自己、直接裝的字是弱化色;有字卻沒有那一層 = 紅。對照組 t / u / v 各自必紅。

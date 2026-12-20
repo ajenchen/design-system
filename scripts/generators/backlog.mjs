@@ -4,6 +4,7 @@
  * @implements-reviewed 2026-12-15: 相容政策段這版(0.1.0-beta.166,BL-525)加了「**`fix` 的修法**」一行(7 種,與 LEDGER_FIX_OPS 相同,閘 NC3 比對)、規則 3 改成「外部套件(Radix / TanStack)自己改的名字不是 DS 的舊名」、新增「4. **升級路徑**」(其中「**這一版自帶的升級程式之後能把它建的專案升到下一版**」由共用安裝驗證全新回合的前進實作);「done 的待辦要有帳本條目」那條沒變,本程式判定不用改
  * @implements-reviewed 2026-12-15: 相容政策段這版加的是規則 1 的「外部套件換大版的宣告」一條(「`externalMajors`」「有沒有 `fix` 都要寫」),是條目上給升版指令讀的欄位;本程式守「done 的待辦要有帳本條目」,判定不用改
  * @implements-reviewed 2026-12-20: 相容政策段只在「發布說明與消費端」第一句前後加段落標記「<!-- release-notes:start -->」「<!-- release-notes:end -->」並在那一句後換行(BL-328 / G-29:讓 release-github-release.mjs 的 @takes-over 只圈那一句),規則文字一字未改,本檔判定不用改
+ * @implements AGENTS.md#自主執行 canonical 「③ user 明確要求(附原話 檔:行)」 sha:ca7e5f2b251f
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「協調者寫回 `review`(`governance/backlog/README.md` 第 11 條)」 sha:4bf51300b546
  * @implements-reviewed 2026-12-16: 「每一包」v21(BL-509 (2))第 1 點加「交件另附逐狀態對照收據」、第 2 點加「有逐狀態對照收據的,逐處差異判原因跟規格對不對得上,對不上 = 做錯」、第 7 點例外加「`scripts/tools/state-compare.mjs` 除外」;本檔引的那句一字未改,判定不用改
  * @implements-reviewed 2026-12-16: 合回 quotes(v19)後 gate-reachability「改到的句子要有著落」逐句交代:第 2 點那一句因句尾加「同時逐列判草稿的」三欄而整句算改到;本檔 quoteCoverageProblems 對已結的 user 類項(coverageRequirement 為 closed)逐列要 review.verdict 為做到,沒寫回 → --check 紅,這是寫回 review 的下限。未結項的判定、核對報告第一張表的樣子、逐列判草稿三欄本檔量不到,登 textOnlyRules
@@ -274,6 +275,61 @@ export function quoteCoverageProblems(doc, files) {
   // README「user 追問才查出」(BL-314 G-28):既有未結項也要補判,跟逐句覆蓋同一層 —— 要舊資料一起補(草稿交),
   // 所以 --check(CI)與合回工具 merge-point(它對本函式套用前後比)判,--generate 不判(產生 user-view 不靠它)
   errors.push(...followupProblems(doc, { version }))
+  return errors
+}
+
+// ── 標 ③ 的項要有這一項自己的 user 原話(BL-782 (2);AGENTS.md「分診與預算」「③ user 明確要求(附原話 檔:行)」;README 第 4 條)──
+// 起因:2026-12-20 協調者全掃,0.1.0-beta.168 未結 110 項裡 44 項標 user 明確要求、卻找不到 user 針對該項的原話(35 項只在 orderReason
+// 引一般目標句,6 項一句都沒有);沒有機器查,一般目標句就撐得起任何一項 ③,分診形同虛設(user:「為何可以正事不做跑去幹一些無關緊要的事情」)。
+// 「這一項自己的原話」(判交付物 = 正本欄位,不判回覆用字):
+//   (a) 這一項自己的 source 有一則不是「目標句的抄本」—— 同一句原話只能對應一項(README 第 2 條),登記在哪一項就是 user 對哪一項說的;
+//       抄本 = 那則原話(去空白後至少 8 字)逐字等於、或是 goal-coverage.json 某一列目標句(text 或 alsoFrom 的 text)的一段,而那一列的
+//       from / alsoFrom 沒有指到這一則;
+//   (b) 或(只限 engineering / consumer-report)別項的逐句覆蓋表有一列(或 split 的一段)在理由 / planned / 去處點名本項,而那一列的原話
+//       不是收進 goals 的長期目標(source 的 goal 判成 G<n> = 對每一項都成立,撐不起單一項的 ③)。
+//   只在 orderReason / evidence 引別項的目標句(例:「請務必確保任務完成後，我原話的所有目標都會達標」)= 兩種都不是 → 紅。
+// 分兩段生效:編號大於 OWN_QUOTE_AFTER_ID 的(規則上線後才登記的)照擋;COVERAGE_SOURCED_FROM_VERSION 起全擋 —— 上線時既有 37 項
+// 由協調者在後續合回點照分診重判(BL-782 evidence)。merge-point 套草稿時傳 all(只擋套用後才冒出的,草稿把舊項改成 ③ 卻沒原話也擋)。
+// 抓不到(照實寫):登記進 source 的原話是不是真的在講這一項、覆蓋表理由點名本項對不對,由規格核對看;(b) 只看編號有沒有出現。
+// 起始號 = 規則上線時正本最大號(同 GOAL_LINK_AFTER 的寫法)。
+// @value-source: governance/backlog/README.md 「編號大於 BL-796 的」
+export const OWN_QUOTE_AFTER_ID = 796
+const OWN_QUOTE_MIN_CHARS = 8
+const isGoalTagged = (source) => typeof source?.goal === 'string' || Array.isArray(source?.goal)
+const idNumber = (id) => Number(String(id).slice(3))
+export function ownQuoteProblems({ doc, coverage, version = null, all = false }) {
+  const errors = []
+  const goals = Array.isArray(coverage?.goals) ? coverage.goals : []
+  const goalRows = goals.map(goal => ({
+    refs: new Set([goal.from, ...(goal.alsoFrom || []).map(also => also.from)]),
+    texts: [goal.text, ...(goal.alsoFrom || []).map(also => also.text)].filter(Boolean).map(squash),
+  }))
+  const goalCopy = (quote, ref) => {
+    const said = squash(quote)
+    return said.length >= OWN_QUOTE_MIN_CHARS && goalRows.some(row => !row.refs.has(ref) && row.texts.some(text => text.includes(said)))
+  }
+  const specificTakers = new Set()
+  for (const holder of doc.items) {
+    for (const row of holder.quoteCoverage || []) {
+      if (isGoalTagged(holder.source?.[row.source])) continue
+      for (const unit of row.state === 'split' ? row.parts : [row]) {
+        const text = [unit.reason ?? '', ...(unit.planned || []), unit.to ?? ''].join('\n')
+        for (const id of text.match(BL_REF_RE) ?? []) if (id !== holder.id) specificTakers.add(id)
+      }
+    }
+  }
+  const allFrom = VERSION_REF.test(version ?? '') && compareVersions(version, COVERAGE_SOURCED_FROM_VERSION) >= 0
+  for (const item of doc.items) {
+    if (!OPEN_STATUSES.has(item.status)) continue
+    const userKind = USER_KINDS.has(item.kind)
+    if (!userKind && item.valueGate !== '③') continue
+    if (!all && !allFrom && !(idNumber(item.id) > OWN_QUOTE_AFTER_ID)) continue
+    const own = (item.source || []).filter((source, index) => !goalCopy(source.quote, `${item.id} source[${index}]`))
+    if (own.length) continue
+    if (!userKind && specificTakers.has(item.id)) continue
+    const what = userKind ? `${item.kind} 的 source 每一則都是別項登記的目標句抄本` : '標 ③(user 明確要求)卻沒有這一項自己的 user 原話(source 沒有、也沒有別項的逐句覆蓋表點名本項接手一句不是目標句的原話)'
+    fail(errors, `${item.id}: ${what} —— 只引一般目標句不算(BL-782 (2);AGENTS.md「分診與預算」③ 要附原話)。把 user 針對這一項說的原話登記進 source,或照分診重判:① 看得到的錯 / ② CI 紅或弄壞既有就改那一種並寫依據,都不是就改 recordOnly 移出(延後理由(分診不符),scripts/lib/schedule-deferral.mjs)`)
+  }
   return errors
 }
 
@@ -1180,6 +1236,10 @@ export function checkRepository(root = ROOT, notes = null) {
   let coverage = null
   try { coverage = readJson(root, GOAL_COVERAGE_PATH) } catch (error) { fail(errors, `${GOAL_COVERAGE_PATH} 讀不到:${error.message}`) }
   if (coverage) errors.push(...goalCoverageProblems({ coverage, doc, files: fileReaders(files), schema: readJson(root, GOAL_COVERAGE_SCHEMA_PATH) }))
+  if (coverage) {
+    const readers = fileReaders(files)
+    errors.push(...ownQuoteProblems({ doc, coverage, version: currentVersionOf((path) => (readers.has(path) ? readers.get(path)() : null)) }))
+  }
   let view = ''
   try { view = readFileSync(resolve(root, VIEW_PATH), 'utf8') } catch { /* 缺檔 = 過期 */ }
   if (view !== renderUserView(doc)) fail(errors, `${VIEW_PATH} 不是最新:跑 npm run governance:generate`)
@@ -1762,6 +1822,41 @@ function selftest(root = ROOT) {
       expect(`弄壞:對到沒手段的組成 ${link.component} 卻不在缺口表`, only(judgeWith(coverage, withItem({ goalLink: link })), '要進缺口表'), true)
       const listed = cloneCoverage(); const gapId = gapless.component.gaps[0]; listed.gaps.find(gap => gap.id === gapId).backlog.push(synthId)
       expect(`還原:合成項寫進缺口 ${gapId}、價值閘 ③`, judgeWith(listed, withItem({ goalLink: link })), false)
+    }
+  }
+  // README 第 4 條「標 ③ 要有這一項自己的 user 原話」(BL-782 (2)):合成項兩面 + 真實正本兩面
+  {
+    const fakeId = (n) => ['BL', n].join('-')
+    const goalText = '請務必確保任務完成後所有目標都會達標'
+    const cov = { goals: [{ id: 'G1', from: `${fakeId('940')} source[0]`, text: goalText, alsoFrom: [{ from: `${fakeId('941')} source[0]`, text: '另一句長期目標也要一起達標', same: 'selftest' }] }] }
+    const goalHolder = { id: fakeId('940'), oldIds: [], title: '合成目標出處', kind: 'user-directed', rootCause: 'selftest-root-940', status: 'open', order: 940, orderReason: '排 0.1.0-beta.168', source: [{ date: '2026-12-19', quote: goalText, ref: 'selftest', goal: 'G1' }] }
+    const specific = { id: fakeId('942'), oldIds: [], title: '合成 user 項', kind: 'user-directed', rootCause: 'selftest-root-942', status: 'open', order: 942, orderReason: '排 0.1.0-beta.168', source: [{ date: '2026-12-19', quote: '表格捲動不要比標竿慢', ref: 'selftest', goal: false }, { date: '2026-12-19', quote: '另一句長期目標也要一起達標', ref: 'selftest', goal: 'G1' }],
+      quoteCoverage: [{ source: 0, sentence: '表格捲動不要比標竿慢', state: 'open', reason: `「表格捲動不要比標竿慢」:接手 ${fakeId('950')}` }, { source: 1, sentence: '另一句長期目標也要一起達標', state: 'open', reason: `「另一句長期目標也要一起達標」:接手 ${fakeId('951')}` }] }
+    const eng = (id, over = {}) => ({ id: fakeId(id), oldIds: [], title: '合成工程項', kind: 'engineering', rootCause: `selftest-root-${id}`, status: 'open', valueGate: '③', suggestion: '合成夾具', orderReason: `排 0.1.0-beta.168(③:user「${goalText}」)`, ...over })
+    const own = (items, opts = {}) => ownQuoteProblems({ doc: { items: [goalHolder, specific, ...items] }, coverage: cov, version: '0.1.0-beta.168', ...opts })
+    expect('弄壞:③ 只在 orderReason 引目標句、沒有 source(BL-782 錨例的形狀)', own([eng('943')]), true)
+    expect('對照:③ 自己的 source 有一則 user 針對這一項的原話', own([eng('943', { source: [{ date: '2026-12-20', quote: '這個閘要先修好再發版', ref: 'selftest' }] })]), false)
+    expect('弄壞:③ 的 source 是目標句的抄本(那一列的 from / alsoFrom 沒指到這一則)', own([eng('943', { source: [{ date: '2026-12-20', quote: goalText, ref: 'selftest' }] })]), true)
+    expect('對照:目標句的出處那一項自己(from 指到它)不算抄本', own([], { all: true }).filter((e) => e.startsWith(`${fakeId('940')}: `)), false)
+    expect('對照:③ 沒有 source,但 user 項的逐句覆蓋表點名本項接手一句不是目標句的原話', own([eng('950')]), false)
+    expect('弄壞:③ 沒有 source,點名本項的那一列原話是收進 goals 的長期目標(G<n>)', own([eng('951')]), true)
+    expect('弄壞:user 類的 source 每一則都是別項登記的目標句抄本', own([{ ...goalHolder, id: fakeId('945'), rootCause: 'selftest-root-945', source: [{ date: '2026-12-20', quote: goalText, ref: 'selftest' }] }]), true)
+    expect('對照:recordOnly 沒有 source 不判', own([eng('943', { valueGate: 'recordOnly', orderReason: '排 0.1.0-beta.169' })]), false)
+    expect('對照:已結的 ③ 不判', own([eng('943', { status: 'done', doneRef: '0.1.0-beta.168' })]), false)
+    expect('對照:上線前就有的編號(≤ BL-796)這一版不擋(分兩段生效)', own([eng('700')]), false)
+    expect('弄壞:上線前就有的編號,0.1.0-beta.169 起照擋', own([eng('700')], { version: '0.1.0-beta.169' }), true)
+    expect('弄壞:上線前就有的編號,合回工具傳 all 照擋(只擋套用後才冒出的)', own([eng('700')], { all: true }), true)
+    // 真實正本(同「時機保留對照組」的寫法):在複本上拿一筆真實未結的工程 / 下游回報項,自己造出違規(改成 ③、拿掉 source)→ 紅並點名;
+    // 同一筆補上這一項自己的原話 → 綠。不依賴正本當下剛好有沒有原話的 ③(重判清乾淨之後這個對照組照樣有樣本)
+    const realCov = readJson(root, GOAL_COVERAGE_PATH)
+    const madeDirty = (id) => { const copy = clone(); const target = copy.items.find((item) => item.id === id); target.valueGate = '③'; delete target.source; return copy }
+    const namedIn = (d, id) => ownQuoteProblems({ doc: d, coverage: realCov, all: true }).filter((e) => e.startsWith(`${id}: `))
+    const candidates = doc.items.filter((item) => OPEN_STATUSES.has(item.status) && ['engineering', 'consumer-report'].includes(item.kind)).slice(0, 20)
+    const realHit = candidates.find((item) => namedIn(madeDirty(item.id), item.id).length > 0)
+    if (!realHit) { results.push(false); console.log('FAIL  標 ③ 要有原話真實對照:正本前 20 筆未結的工程 / 下游回報項改成 ③、拿掉 source 都沒紅(儀器失效:沒有樣本)') } else {
+      expect(`弄壞:真實正本 ${realHit.id} 在複本上改成 ③、拿掉 source → 合回工具全擋並點名該項`, namedIn(madeDirty(realHit.id), realHit.id), true)
+      const fixed = madeDirty(realHit.id); fixed.items.find((item) => item.id === realHit.id).source = [{ date: '2026-12-20', quote: 'selftest 這一項 user 自己說過的一句話', ref: 'selftest' }]
+      expect(`對照:同一項(${realHit.id})補上這一項自己的原話 → 那一項不再紅`, namedIn(fixed, realHit.id), false)
     }
   }
   // README 第 11 條「原話進正本」(BL-314 (1)):正本裡宣稱是原話的字要逐字在 source。合成項兩面 + 真實正本兩面

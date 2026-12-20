@@ -1545,7 +1545,7 @@ export const IconActionPrimitiveDecision = {
                 <Td>
                   24px 以下 → <strong>Inline Action</strong>（24px 的按鈕會填滿整列）
                   <br />28px 以上 → <strong>Button iconOnly size="xs"（固定 24px）</strong>
-                  <br /><span className="text-fg-muted">FileItem 是例外，兩種列高都用 24px 圖示按鈕。</span>
+                  <br /><span className="text-fg-muted">FileItem 的列高會隨內容與密度改變，列尾一律用 24px 圖示按鈕。</span>
                 </Td>
               </tr>
             </tbody>
@@ -1577,8 +1577,7 @@ export const IconActionPrimitiveDecision = {
               <tr><Td>移除 Tag</Td><Td>標籤內</Td><Td mono>Inline Action</Td><Td>沿用標籤顏色</Td></tr>
               <tr><Td>Menu 或 TreeView 的行內操作</Td><Td>文字旁</Td><Td mono>Inline Action</Td><Td>跟著文字排列</Td></tr>
               <tr><Td>展開 SidebarGroup</Td><Td>標題旁</Td><Td mono>Inline Action</Td><Td>在標題內切換</Td></tr>
-              <tr><Td>FileItem 緊湊列（24px）</Td><Td>列尾</Td><Td mono>Button xs iconOnly</Td><Td>與一般列共用同一種按鈕</Td></tr>
-              <tr><Td>FileItem 一般列（56px）</Td><Td>列尾</Td><Td mono>Button xs iconOnly</Td><Td>列高增加，按鈕仍為 24px</Td></tr>
+              <tr><Td>FileItem 的檔案操作</Td><Td>列尾</Td><Td mono>Button xs iconOnly</Td><Td>緊湊與一般模式都用 24px 按鈕</Td></tr>
               <tr><Td>DataTable 的單列操作</Td><Td>操作欄</Td><Td mono>Button xs iconOnly</Td><Td>不同列高都用 24px</Td></tr>
               <tr><Td>關閉 Dialog 或 Sheet</Td><Td>右上角</Td><Td mono>Button sm iconOnly dismiss</Td><Td>可與重新整理或分享並排</Td></tr>
               <tr><Td>關閉 Alert 或 Toast</Td><Td>操作區</Td><Td mono>Button xs iconOnly dismiss</Td><Td>同一排的按鈕都用 xs</Td></tr>

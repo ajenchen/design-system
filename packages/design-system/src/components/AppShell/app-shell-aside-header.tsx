@@ -27,6 +27,7 @@ import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 interface AppShellAsideHeaderContentProps {
   title: string
@@ -70,7 +71,7 @@ export function AppShellAsideHeaderContent({ title, actions, onClose, panelMinWi
       startIcon={XIcon}
       aria-label={t('app-shell', 'closePanel', '關閉') /* i18n-allow: DS 預設 */}
       onClick={onClose}
-      ref={actions != null ? undefined : setRight}
+      ref={hasSlotContent(actions) ? undefined : setRight}
     />
   )
   return (
@@ -80,7 +81,7 @@ export function AppShellAsideHeaderContent({ title, actions, onClose, panelMinWi
           所以標題一律補行尾外距:ChromeHeader 的 gap-2 + 這段 = loose(「搜尋框 / 標題 ↔ 操作群間距」列),標題在按鈕前一個 loose 才截斷。
           算式同 Calendar 工具列標題(calendar-toolbar.tsx CalendarTitle)與 stories-helpers/scene/title-row.ts TITLE_ROW_TITLE_GAP */}
       <h2 className="text-body-lg font-medium flex-1 truncate me-[calc(var(--layout-space-loose)_-_var(--spacing)_*_2)]" style={{ minInlineSize: titleFloor }}><TruncatedText display="block">{title}</TruncatedText></h2>
-      {actions != null ? (
+      {hasSlotContent(actions) ? (
         <div ref={setRight} data-slot="app-shell-aside-header-actions" className="flex shrink-0 items-center gap-2">
           {actions}
           <ButtonDivider />

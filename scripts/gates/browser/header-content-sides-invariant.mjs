@@ -11,7 +11,7 @@
  * @implements-reviewed 2026-12-11: 同段引用的範例行號因 BL-427 在 app-shell.stories.tsx 的 import 多兩行,從「app-shell.stories.tsx:183」改成「app-shell.stories.tsx:185」,指的仍是同一個範例;規則意思沒變,判定不用改
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding 「**內容要最大寬時**(表單、設定頁放在主區或右側面板;BL-586,user 2026-12-16 採納決策頁甲 / A / 一):左右內距那一層改用 `WidthContainer`(`../../components/WidthContainer/width-container.spec.md`)—— 內容寬 = min(最大寬, 區塊寬 − 2 × `loose`),區塊寬於「最大寬 + 2 × `loose`」時水平置中、多出來的空白是置中的外距,不是本規則的內距;窄了兩側固定 `loose`。」 sha:1d7a3b4ff631
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding 「浮層 body(`DialogBody` / `SheetBody` / `SurfaceBody`)本身就是左右內距那一層:浮層裡比浮層窄很多的一頁要最大寬時,`WidthContainer` 放進 body、不再加自己的 `loose`(BL-630,`../../components/WidthContainer/width-container.spec.md`「版面規則」浮層 body 那一條)。」 sha:1d7a3b4ff631
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「SurfaceBody 與 Dialog / Sheet 的 ScrollArea 內層(`DialogBody` / `SheetBody`)已給兩側 loose,一併把 `--width-container-px` 設成 0 —— 裡面的 `WidthContainer` 不再加自己的 loose,窄時兩側仍只有 body 那一個。」 sha:3f3f269b97c5
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「SurfaceBody 與 Dialog / Sheet 的 ScrollArea 內層(`DialogBody` / `SheetBody`)已給兩側 loose,一併把 `--width-container-px` 設成 0 —— 裡面的 `WidthContainer` 不再加自己的 loose,窄時兩側仍只有 body 那一個。」 sha:fd93cd3e6d41
  * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則 「**內容寬 = min(maxWidth, W − 2 × loose)**。」 sha:d6d672810543
  * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則 「W ≥ 門檻:內容停在 maxWidth、在區塊裡水平置中(左右留白相等,各 (W − maxWidth) / 2,一定 ≥ loose);W < 門檻:內容跟著縮,兩側固定 loose。」 sha:d6d672810543
  * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則 「WidthContainer 自己給兩側 `loose`,放進去的那一層(主區、側欄 body)**不再**寫 `px-[var(--layout-space-loose)]` —— 同一段距離只由一層給(規則 4 開頭那句的水平版)。」 sha:d6d672810543
@@ -31,6 +31,7 @@
  * @implements-reviewed 2026-12-19: width-container.spec.md「版面規則」的「沒有下限」那一條補一句指向 columns.spec.md(BL-724:裡面左右兩塊放不下時改上下排改由 DS 定);本檔引的內容寬、置中與兩側 loose 三句一字未改,版心段判定不用改
  * @implements-reviewed 2026-12-16: 規則 1 段加「內容要最大寬時」一段(BL-586,WidthContainer);原本引用的「任何內容左右 padding 最終 = loose」一字未改,本檔另加版心段量新的那一句(上一行宣告),CASES 的左右判定不用改
  * @implements-reviewed 2026-12-20: layoutSpace.spec.md「規則 4」補撐滿欄位記號的指標(0.1.0-beta.168 BL-775);同 PR 在共用的 bottomWant 加 fill-field 一格(角色只由 layout-body-edges 從 data-field-fill 認出,本支自己的格不會判出 fill-field),本支判定不變
+ * @implements-reviewed 2026-12-20: overlay-surface.spec.md「SurfaceBody」的 Focus ownership 加焦點框圖層兩句(BL-510,由 scroll-area-tab-stop-invariant.mjs 宣告);SurfaceBody 兩側內距仍在捲動層(使用端的 className 照舊蓋得到),本檔量的左右邊判定不用改
  * @gate-contract
  *   保證: chrome 標頭底下那塊內容的左 / 右 / 底三邊照 layoutSpace.spec.md(頂邊 = 規則 2,由 header-first-gap-invariant.mjs 管;兩支合起來 = 四邊):
  *         左右(規則 1、6):容器內緣 → 內容外框 = loose(規則 1「任何內容左右 padding 最終 = loose」)。誰給這段內距從 DOM 判 pattern ——
