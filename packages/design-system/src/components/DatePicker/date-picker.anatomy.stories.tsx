@@ -104,7 +104,7 @@ const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) =
   <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
 )
 
-// 「Calendar 內部設計變數」對照表的 class 欄:直接讀 DateGrid 畫格陣用的那一份(DATE_GRID_CLASSNAMES 等),不手抄 ——
+// 「月曆與日期格配色」對照表的 class 欄:直接讀 DateGrid 畫格陣用的那一份(DATE_GRID_CLASSNAMES 等),不手抄 ——
 // 先前手抄的星期列 h-7、面板 p-3 在實作改掉後一直留在這張表上(BL-384)。`pick` 只從同一串裡挑出這一列要看的那幾個 class。
 // 不換行(同 Td):長 class 串由表格外層的 overflow-x-auto 橫向捲動;break-all 會把這一欄擠成一字一行(實量頁高 911 → 6634)。
 const pick = (classes: string, keep: (token: string) => boolean = () => true) =>
@@ -130,7 +130,7 @@ export const Overview = {
   render: () => (
     <div className="flex flex-col gap-8">
       {/* Anatomy */}
-      <ExampleSection title="結構（Anatomy）" description="edit 模式：可點擊的觸發列顯示格式化日期文字 + 日曆圖示（固定右側），點任意位置都會展開日期面板。clearable 有值時額外顯示 X 清除按鈕。readonly 模式：純格式化文字，無 Calendar icon、無 X。disabled 模式：格式化文字 + Calendar icon（類型身份 indicator，切 fg-disabled），無 X。">
+      <ExampleSection title="欄位結構" description="可編輯時，點日期或月曆圖示展開面板。唯讀時只顯示日期，停用時保留月曆圖示。">
         <div className="flex gap-8">
           {/* Edit layout */}
           <div className="flex flex-col gap-2 items-start">
@@ -429,7 +429,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="選擇任意 mode / size / clearable 組合，即時查看所有 token。開發只需確認 token 正確——theme / density 的值解析由系統處理。">
+    <ExampleSection title="元件檢閱器" description="切換模式、尺寸與清除設定，查看對應的顏色和間距。">
       <InspectorInner />
     </ExampleSection>
   ),
@@ -443,7 +443,7 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Mode × State 色彩對照" description="edit 模式有完整的狀態變化（default / hover / focus / error / disabled）。readonly 只有靜止這一種外觀(用鍵盤 Tab 進來時邊框轉主色,同 edit 的 focus;滑鼠點不變),disabled 只有一種。色塊即時渲染，切 dark mode 自動更新。" />
+      <ExampleSection title="Mode × State 色彩對照" description="唯讀時，鍵盤聚焦會讓框線轉為主色，滑鼠點選則保持原色。" />
 
       {/* Edit mode states */}
       <ExampleSection title="edit 模式 — 狀態變化">
@@ -532,7 +532,7 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Size Token 對照" description="每個 size 對應的 token 一覽。lg 是 icon 尺寸切換點（16px → 20px）。高度與 Button 共用 field-height token，同 size 並排時對齊。" />
+      <ExampleSection title="Size Token 對照" description="欄位與同尺寸按鈕等高。lg 的圖示從 16px 增至 20px。" />
 
       {/* Token comparison table */}
       <div className="overflow-x-auto">
@@ -611,12 +611,9 @@ export const StateBehavior = {
 
     return (
       <ExampleStack>
-        <ExampleSection title="狀態行為" description="Clearable、格式化選項、空值顯示的視覺變化與互動規則。" />
-
         {/* Clearable behavior */}
         <ExampleSection title="Clearable — 有值時顯示 X，清除後消失">
           <div className="flex flex-col gap-3 max-w-sm">
-            <span className="text-[11px] text-fg-muted">點擊 X 清除日期。清除後 X 消失，Calendar icon 靠右。重新選日期後 X 恢復。</span>
             <DatePicker value={clearVal} onChange={setClearVal} clearable />
             <span className="text-[11px] text-fg-muted font-mono">value: {clearVal ? `"${clearVal}"` : 'empty'}</span>
           </div>
@@ -637,15 +634,12 @@ export const StateBehavior = {
         </ExampleSection>
 
         {/* Trigger opens Calendar Popover */}
-        <ExampleSection title="觸發列 — 點任意位置展開日期面板">
-          <div className="flex flex-col gap-2 max-w-sm">
-            <span className="text-[11px] text-fg-muted">觸發列是一個可點擊的 combobox 控件(外觀同 Input),日曆圖示固定在右側。點觸發列任意位置(含文字區與圖示)都會展開本 DS 自建的日期面板。</span>
-            <LiveDatePicker value="2026-05-15" />
-          </div>
+        <ExampleSection title="點日期或圖示展開月曆">
+          <LiveDatePicker value="2026-05-15" className="max-w-sm" aria-label="專案截止日" />
         </ExampleSection>
 
         {/* Format options */}
-        <ExampleSection title="格式化 — 預設 YYYY/MM/DD 直接組；傳 formatOptions / locale 走 Intl.DateTimeFormat">
+        <ExampleSection title="日期格式與語系">
           <div className="overflow-x-auto">
             <table className="border-collapse text-caption">
               <thead><tr><Th>設定</Th><Th>readonly 預覽</Th><Th>view 預覽</Th></tr></thead>
@@ -685,13 +679,12 @@ export const StateBehavior = {
               </tbody>
             </table>
           </div>
-          <span className="text-[11px] text-fg-muted">edit trigger 顯示文字與 view 都用 Intl.DateTimeFormat 格式化（formatOptions / locale prop 對兩者皆生效,跨模式一致）。</span>
         </ExampleSection>
 
         {/* DatePicker.Range view:formatRange(date-picker.spec.md「區間檢視合併(formatRange)」) */}
         <ExampleSection
           title="區間檢視 — formatRange 把起訖寫成一段（同一天合併）"
-          description="DatePicker.Range 的 view 預設是起 → 終兩段各自格式化；開 formatRange 後兩端都有值時交給 Intl formatRange：同一天只寫一次日期、跨日寫兩端、起訖相同只寫一個值。只有一端有值時照兩段版面，日期仍用同一套寫法；edit / readonly / disabled 不受影響。"
+          description="formatRange 僅在 view 且兩端都有值時合併。相同的日期只顯示一次，跨日保留兩個日期。"
         >
           <div className="overflow-x-auto">
             <table className="border-collapse text-caption">
@@ -737,13 +730,12 @@ export const StateBehavior = {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const CalendarTokens = {
-  name: 'Calendar 內部設計變數',
+  name: '月曆與日期格配色',
   render: () => {
     const [deadline, setDeadline] = useState<string>('2026-05-15') // 專案截止日
     return (
       <ExampleStack>
-        <ExampleSection title="Calendar Popup — 本 DS 自建" description={<>DatePicker 展開的 DateGrid 使用 react-day-picker + 本 DS token 覆寫預設視覺。
-所有視覺 token 由 semantic token 驅動,切 dark mode 自動聯動,不需元件內重寫。</>} />
+        <ExampleSection title="日期面板" description="DateGrid 負責換月與選日，Popover 提供浮層外框。" />
 
         {/* Live preview */}
         <div className="flex gap-8 items-start">
@@ -855,23 +847,10 @@ export const CalendarTokens = {
             </div>
 
             <p className="text-footnote text-fg-muted mt-4">
-              <strong>State stacking</strong>:today + selected → selected 勝出(藍底白字圓);today + range-middle → track 灰底 + underline 仍可見。
-            </p>
-            <p className="text-footnote text-fg-muted mt-2">
-              <strong>對照 TimePicker</strong>:TimePicker panel 選項 selected 用 <code>bg-neutral-selected</code>(「列表選中」語意,跟 SelectMenu 同流派);DatePicker 用 primary(「最終選定日期」強 affordance,用主色表達確定性)。
+              今天落在區間內時保留底線。若今天也是選定的端點，底線改用 on-emphasis，在主色底上仍可辨認。
             </p>
           </div>
         </div>
-
-        {/* Architecture */}
-        <ExampleSection title="架構" paragraph>
-          <ol className="list-decimal pl-5 space-y-2 text-caption text-fg-secondary">
-            <li><code>&lt;div role=&quot;combobox&quot; tabIndex=&#123;0&#125;&gt;</code> 提供 Input wrapper 外觀；使用 div + role 而非 button，避免巢狀互動元素。</li>
-            <li>Wrapper 內依序放格式化日期文字、可選的 <code>ItemInlineAction</code> 清除鈕，以及固定在右側的 calendar icon。</li>
-            <li>滑鼠點擊或按 Enter / Space 後開啟 <code>&lt;Popover align=&quot;start&quot;&gt;</code>。</li>
-            <li>Popover 內容渲染 <code>&lt;DateGrid /&gt;</code>，由 react-day-picker 處理日期邏輯並消費本 DS token。</li>
-          </ol>
-        </ExampleSection>
       </ExampleStack>
     )
   },
@@ -890,20 +869,19 @@ export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
     <ExampleStack className="max-w-3xl text-body">
-      <ExampleSection title="ARIA roles" paragraph>
+      <ExampleSection title="讀屏標記" paragraph>
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
-          <li>Trigger:<code>{`<div role="combobox" tabIndex={0}>`}</code> + <code>aria-haspopup="dialog"</code> + <code>aria-expanded={`{open}`}</code></li>
-          <li>Trigger 必含 accessible name(<code>aria-label</code> / 外層 <code>{`<label>`}</code> / fieldCtx label)</li>
-          <li>Popover content:<code>role="dialog"</code>;單一日期 popover 使用 <code>aria-label="日期選擇"</code>，Range popover 使用 <code>aria-label="日期區間選擇"</code></li>
-          <li>Range 雙 trigger:<code>aria-expanded</code> 對應只當該 trigger active 時 true</li>
+          <li>用 Field 標籤或 <code>aria-label</code> 命名欄位。可打字時 <code>combobox</code> 在輸入框，其餘單日欄位由外框承擔。</li>
+          <li>以 <code>aria-haspopup="dialog"</code> 和 <code>aria-expanded</code> 表示開合。單日面板開啟時才用 <code>aria-controls</code> 指向「日期選擇」。</li>
+          <li>區間共用「日期區間選擇」面板，起訖按鈕各自讀出名稱和所選日期。只有正在修改的一端標為展開。</li>
         </ul>
       </ExampleSection>
-      <ExampleSection title="鍵盤" paragraph>
+      <ExampleSection title="鍵盤與焦點" paragraph>
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
-          <li>Trigger 開 popover(<kbd>Space</kbd> / <kbd>Enter</kbd>):單一 DatePicker 的 <code>{`<div role="combobox">`}</code> 無 native Enter/Space→click,由元件<strong>自建 <code>onKeyDown</code></strong> 補開(Radix PopoverTrigger 只 compose onClick)。Range 雙 trigger 為 native <code>{`<button>`}</code> onClick 開啟(同非 Radix Popover 內建)</li>
-          <li>Popover 開啟 <kbd>Esc</kbd> 關閉 + 回焦:單一 DatePicker 用 PopoverTrigger → Radix <strong>內建</strong> <code>triggerRef.focus()</code> 回焦;Range 只有 PopoverAnchor(triggerRef 恆 null,內建回焦為 no-op),改由元件<strong>自建 <code>onCloseAutoFocus</code></strong> 手動回焦 active 端 button(守 WCAG 2.4.3)</li>
-          <li>DateGrid(react-day-picker 內建):<kbd>←</kbd> <kbd>→</kbd> 切日 / <kbd>PgUp</kbd> <kbd>PgDn</kbd> 切月 / <kbd>Home</kbd> <kbd>End</kbd> 行首尾</li>
-          <li>showTime:<kbd>Tab</kbd> 從 calendar 跳到右側 time panel,各 column <kbd>↑</kbd> <kbd>↓</kbd> 切 option</li>
+          <li>按 Enter 或空白鍵展開。可打字時按向下鍵進入月曆，Enter 用來確認輸入。</li>
+          <li>方向鍵移動日期，Page Up 和 Page Down 換月，Home 和 End 移至週首或週末。選區間時焦點會帶出預覽。</li>
+          <li>有時間欄時用 Tab 切換欄位，上下鍵選值。</li>
+          <li>按 Esc 關閉，焦點回到原欄位、輸入框或正在修改的區間端點。</li>
         </ul>
       </ExampleSection>
     </ExampleStack>

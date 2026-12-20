@@ -18,7 +18,7 @@ const meta: Meta<typeof TimePicker> = {
     docs: {
       description: {
         component:
-          '用於表單中選擇單一時鐘時間，例如會議、營業、排班或提醒時間。同時需日期改用 `DatePicker showTime`，時間範圍使用兩個 TimePicker 組合，倒數／時長或大量精確輸入則用專用控件或 Input。',
+          '選每天固定的提醒時間或班表上的到班時間，用 TimePicker。若還要指定哪一天，改用 DatePicker 並開啟時間選擇。',
       },
     },
   },
@@ -38,37 +38,30 @@ function LiveTimePicker({ value: initial, ...rest }: React.ComponentProps<typeof
   return <TimePicker {...rest} value={value} onChange={setValue} />
 }
 
-
 /* ── 四模式 ── */
 export const Modes: Story = {
   name: '四模式',
   render: () => (
     <ExampleStack className="w-80">
-      <ExampleSection title="edit">
-        <LiveTimePicker value="14:30" aria-label="會議時段(edit mode demo)" />
+      <ExampleSection title="預約中，可調整">
+        <LiveTimePicker value="14:30" aria-label="會議開始時間" />
       </ExampleSection>
-      <ExampleSection title="view">
-        <TimePicker mode="view" value="14:30" aria-label="會議時段(view 模式示範)" />
+      <ExampleSection title="行程摘要">
+        <TimePicker mode="view" value="14:30" aria-label="會議開始時間" />
       </ExampleSection>
-      <ExampleSection title="readonly">
-        <TimePicker mode="readonly" value="14:30" aria-label="會議時段(readonly mode demo)" />
+      <ExampleSection title="已確認，僅供查閱">
+        <TimePicker mode="readonly" value="14:30" aria-label="會議開始時間" />
       </ExampleSection>
-      <ExampleSection title="disabled">
-        <TimePicker mode="disabled" value="14:30" aria-label="會議時段(disabled mode demo)" />
+      <ExampleSection title="已取消，停用">
+        <TimePicker mode="disabled" value="14:30" aria-label="會議開始時間" />
       </ExampleSection>
     </ExampleStack>
   ),
 }
 
-// ── 真實業務情境(禁用 Option A/B/C 或抽象場景)─────────────────────────────
-
-/**
- * 會議排程 — 會議時間常以 15 分鐘為粒度,minuteStep=15 是世界級慣例
- * (Google Calendar / Outlook / Notion Calendar 預設皆是 15)。
- */
 export const MeetingSlot: Story = {
   name: '會議時段',
-  parameters: { layout: 'fullscreen' },
+  parameters: { layout: 'fullscreen', docs: { description: { story: '預約會議室時，以 15 分鐘為單位安排起訖時間。' } } },
   render: () => {
     const [start, setStart] = React.useState<string>('09:00')
     const [end, setEnd] = React.useState<string>('10:00')
@@ -90,10 +83,6 @@ export const MeetingSlot: Story = {
   },
 }
 
-/**
- * 航班時刻 — 分鐘粒度、不需要秒:值是 "HH:mm",欄位顯示跟語系(zh-TW「下午2:35」)。
- * 對照:Google Flights / Expedia / KAYAK 時間選擇都是分鐘粒度。
- */
 export const FlightDepartureTime: Story = {
   name: '航班起飛時間',
   render: () => {
@@ -107,10 +96,6 @@ export const FlightDepartureTime: Story = {
   },
 }
 
-/**
- * 營業時間 — 需要「開始到結束」的時間範圍時,並排放兩個 TimePicker(中間加箭頭)即可,
- * TimePicker 本身不提供範圍模式。
- */
 export const ShopBusinessHours: Story = {
   name: '店家營業時間',
   render: () => {
@@ -132,12 +117,9 @@ export const ShopBusinessHours: Story = {
   },
 }
 
-/**
- * 精確 log 時間 — 需要秒時啟用 showSeconds:值升級到 "HH:mm:ss",欄位顯示多寫秒、12 / 24 照樣跟語系(zh-TW「下午2:35:22」)。
- * 對照:DevTools timeline / Datadog event timestamp 都秒級。
- */
 export const EventTimestamp: Story = {
   name: '事件發生時間',
+  parameters: { docs: { description: { story: '比對伺服器紀錄時，可選到秒。' } } },
   render: () => {
     const [time, setTime] = React.useState<string>('14:35:22')
     return (
@@ -149,17 +131,13 @@ export const EventTimestamp: Story = {
   },
 }
 
-/**
- * 上下班 disabled 示例:半夜 0-6 點不可選(`disabledTime` 動態禁)。
- * 對照:HR 排班系統 / 打卡 App 的時段限制。
- */
 export const EmployeeShiftSchedule: Story = {
   name: '員工上班時段設定',
   render: () => {
     const [clockIn, setClockIn] = React.useState<string>('09:00')
     return (
       <Field>
-        <FieldLabel>上班時間(0-5 點不可選)</FieldLabel>
+        <FieldLabel>上班時間（最早 06:00）</FieldLabel>
         <TimePicker
           value={clockIn}
           onChange={setClockIn}
@@ -173,29 +151,20 @@ export const EmployeeShiftSchedule: Story = {
   },
 }
 
-/**
- * Disabled 整體禁用 — 例如表單在 read-only 階段,整個 TimePicker
- * 走 `disabled` prop(不只 disabledTime 部分時段),trigger 不可開 popover。
- * 對照:Salesforce / Workday read-only state、訂位確認頁的提交後鎖定。
- */
 export const Disabled: Story = {
-  name: '整體禁用',
+  name: '取消面試後停用時段',
   render: () => (
     <Field>
-      <FieldLabel>面試時段(已確認,不可改)</FieldLabel>
+      <FieldLabel>面試時段（已取消）</FieldLabel>
       <LiveTimePicker value="14:00" disabled />
     </Field>
   ),
 }
 
-/**
- * WithError 驗證錯誤 — Field error 狀態 + TimePicker 套紅框。對照
- * Material `<TextField error helperText>` / Ant `<Form.Item validateStatus="error">`。
- */
 export const WithError: Story = {
   name: '驗證錯誤',
   // 只示範錯誤長相:固定 invalid + 固定錯誤字,不隨值變(稽核 L008:隨值即時切換 = 邊打邊驗,違反 form-validation.spec.md「Blur 時驗證」)
-  parameters: { docs: { description: { story: '只示範錯誤的長相(紅框 + 錯誤訊息,固定顯示)。實際表單在使用者離開欄位或按送出時才驗證。' } } },
+  parameters: { docs: { description: { story: '此處固定顯示漏填時的提示。表單在離開欄位或送出時驗證。' } } },
   render: () => {
     const [time, setTime] = React.useState<string>('')
     return (
