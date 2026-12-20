@@ -1826,8 +1826,18 @@ if (SELFTEST) {
   const tripRedPass = takeOverTripwires.some((e) => e.includes('synthetic-takeover-undeclared.mjs') && e.includes(TAKE_RULES)) && !takeOverTripwires.some((e) => e.includes('synthetic-takeover-generator.mjs'))
   const tripFixed = generatorTripwires([{ file: TAKE_RULES }], readCanonical, new Map([...takers.map(({ program, takes }) => [program, takes]), ['scripts/synthetic-takeover-undeclared.mjs', [{ file: TAKE_RULES, anchor: '另一支產生器' }]]]))
   const tripGreenPass = tripFixed.length === 0
-  const takePass = takeRedPass && takeGreenPass && tripRedPass && tripGreenPass
+  // 段落標記圈的段(`<!-- 名:start -->` / `<!-- 名:end -->`;BL-328 props-naming.md#release-notes):標記行本身不算要求,圈住的句照判、圈外的不判
+  const MARK_RULES = 'packages/design-system/ds-canonical/rules/synthetic-takeover-marker.md'
+  const markText = '# 合成標記段\n\n## 一大段\n\n不在圈裡的一句。\n<!-- 圈住:start -->\n圈住的第一句。圈住的第二句。\n<!-- 圈住:end -->\n'
+  const markRead = (path) => (path === MARK_RULES ? markText : readCanonical(path))
+  const markTakers = [{ program: 'scripts/synthetic-takeover-marker.mjs', takes: [{ file: MARK_RULES, anchor: '圈住', ref: `${MARK_RULES}#圈住`, line: 1 }] }]
+  const markWith = (quote) => takeOverCoverage(markTakers, [{ program: 'scripts/synthetic-takeover-marker.mjs', decls: [{ file: MARK_RULES, anchor: '圈住', quote }] }], [], markRead).errors
+  const markHalf = markWith('圈住的第一句。')
+  const markFull = markWith('圈住的第一句。圈住的第二句。')
+  const markPass = markFull.length === 0 && markHalf.length === 1 && markHalf[0].includes('圈住的第二句') && !markHalf.some((e) => e.includes('start') || e.includes('不在圈裡'))
+  const takePass = takeRedPass && takeGreenPass && tripRedPass && tripGreenPass && markPass
   if (!takePass) ok = false
+  console.log(`  ${markPass ? '✓' : '✗'} selftest 接手不取代(段落標記):圈住的兩句都引到 → 綠${markFull.length === 0 ? '' : `(不對:${markFull.join(' | ')})`};只引第一句 → 只指名第二句,標記行與圈外那句不算${markHalf.length === 1 && !markHalf.some((e) => e.includes('start') || e.includes('不在圈裡')) ? '' : `(不對:${markHalf.join(' | ')})`}`)
   console.log(`  ${takePass ? '✓' : '✗'} selftest 接手不取代:三句(引文 / AI 仍要做 / 兩者皆無)→ 紅且指名第三句${takeRedPass ? '' : '(紅面不對)'};補上 → 綠${takeGreenPass ? '' : `(綠面不對:${fixedTake.errors.join(' | ')})`};一句兩個要求只引後半 → 紅且指名前半;段在 ruleCoveragePending 名單上照樣判;quote 不在段裡 → 紅;絆線:沒宣告 → 紅${tripRedPass ? '' : '(不對)'}、宣告了 → 綠${tripGreenPass ? '' : `(不對:${tripFixed.join(' | ')})`}`)
   // 必修 2 兩個集合由執行面 / 目錄算:新增的規則檔(合成 rules/synthetic-new-rule.md)自動進反方向 → 紅;列在帶到期日名單的既有檔 → 不紅;
   // 名字不像閘、但 PR CI 直接呼叫的腳本要宣告;配對測試不必;名字像閘的照舊要

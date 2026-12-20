@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**登記變更帳本**(取代相容墊片的機制,給升版的消費端 —— 通常是 AI —— 照表改)」 sha:e9379175a524
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**登記變更帳本**(取代相容墊片的機制,給升版的消費端 —— 通常是 AI —— 照表改)」 sha:f45a30c88880
  * @implements-reviewed 2026-12-15: 相容政策段這版(0.1.0-beta.166,BL-525)加了「**`fix` 的修法**」一行(7 種,與 LEDGER_FIX_OPS 相同,閘 NC3 比對)、規則 3 改成「外部套件(Radix / TanStack)自己改的名字不是 DS 的舊名」、新增「4. **升級路徑**」(其中「**這一版自帶的升級程式之後能把它建的專案升到下一版**」由共用安裝驗證全新回合的前進實作);公開介面破壞性變更要登記帳本這句沒變,本閘比對的介面與登記規則不用改
  * @implements-reviewed 2026-12-15: 相容政策段這版加的是規則 1 的「外部套件換大版的宣告」一條(「`externalMajors`」「有沒有 `fix` 都要寫」),是消費端升版指令讀的欄位、形狀由 ledger.mjs 驗;公開介面破壞性變更的登記判定不用改
+ * @implements-reviewed 2026-12-20: 相容政策段只在「發布說明與消費端」第一句前後加段落標記「<!-- release-notes:start -->」「<!-- release-notes:end -->」並在那一句後換行(BL-328 / G-29:讓 release-github-release.mjs 的 @takes-over 只圈那一句),規則文字一字未改,本檔判定不用改
  * @gate-contract
  *   保證: 跟「上一個發布 tag」比,下面「量得到的範圍」裡每一個破壞性差異都寫在變更帳本 `packages/design-system/ds-changes.json`
  *         「下一版」那一節,而且帳本寫的每一條機器看得到的變更都真的發生了。消費端(通常是 AI)讀帳本時,「沒寫 = 沒有破壞性改動」
