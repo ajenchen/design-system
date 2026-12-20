@@ -3945,6 +3945,12 @@
   "reason": "引文以外的句子判過、不必另加檢查:新加的「不把捲動那一段的留白放在捲動區外面」由 board-scroll-edge-invariant D 段量三個實例守(本段 @implements 引文),其餘 DS 裡的捲動區靠 AI 寫時照做;句尾指向「捲動區撐到邊界」的出處不另判(0.1.0-beta.168 BL-632 新寫時判)"
  },
  {
+  "ref": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#觸控",
+  "sha": "b8f4ff177d60",
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:手指按著移動 / 停在子選單項 / 抬起各對應滑鼠的哪一種、點一下照舊選取,是讀 Radix Menu 原始碼推得的事件順序(AI 推導,真機手感由 user 看預覽),本機沒有觸控瀏覽器閘可以量;實作出處與升版對帳的指向是給 AI 改 DropdownMenu 時照著讀的文字。保證句「手機 / 觸控走跟滑鼠同一條路,不另寫觸控規則」由 test-hover-revealed-affordances 第 (4) 條守(同句 @implements)(0.1.0-beta.168 BL-006 加段時判)"
+ },
+ {
   "ref": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#上下固定、中間一段捲動",
   "sha": "02d51e7e3339",
   "reason": "只有文字、AI 仍要做:選單上下幾項固定、中間一段捲動時,用既有 ScrollArea + DropdownMenuSeparator 組、捲動區直接貼分隔線、上下 8px 放進捲動內容、只讓中間那段捲;清單長到要打字找改用 SelectMenu 型清單。DS 沒有這種組法的成品元件與範例(組法在產品端,例:workspace Docs 切換 space 選單),AI 在產品頁組這種選單時照著做;捲動區到邊的通用量法由 board-scroll-edge-invariant D 段守在 DS 自己的三個實例(0.1.0-beta.168 BL-632 新寫時判,照 AGENTS.md「小修不新寫閘」不另寫閘)"
