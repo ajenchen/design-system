@@ -15,6 +15,7 @@
  *       反引號指令 / 檔頭 script: / 大段落只換路徑 → 不是候選、換了路徑以外的字 → 是候選;JSX 字裡的 // 不當註解(拿掉這個認法 → 判成只改註解)(BL-465)
  *       spec-restored 引的那一行是 frontmatter / 標題 / 程式碼框、引別的元件的規格、自己的規格但改動旁沒寫也沒指名、共用檔改動旁沒寫 → 上頁;
  *       對照組各一面:正文規則句 / 自己元件(或 @split-from 來源)的規格 + 改動旁寫規格檔名與「段名」或規則句原文、或規則句指名該元件 → 不上頁(BL-462)
+ *       「改動旁」只認這一版新增或改到的行:舊註解剛好在改動旁、改動本身沒引 → 上頁;改動那幾行自己寫了引用 → 不上頁(BL-756)
  *   綠: 每個候選都有驗得過的理由 → 給看集合為空;不看時間、不抽樣,同一份輸入兩次結果相同
  *
  * 規則正本(本檔只照做,不重述):
@@ -45,7 +46,7 @@
  *                                                               「上一個發布 tag 的同一檔」讀來源檔,新舊兩份算同一份(SPLIT_FROM;涵蓋來源檔的條目也涵蓋搬過來的段)
  *                                                               另驗引的規則跟這個候選有關(specRestoredRelation,BL-462):那一行是規則句(不在 frontmatter、
  *                                                               不是標題、不在程式碼框);程式 / 範例檔 / 基準圖要引所屬元件的規格(同元件目錄或 @split-from 來源),
- *                                                               而且規則句出現在改動前後 SPEC_NEAR_LINES 行內(或寫了規格檔名與「段名」)或指名該元件;共用檔只驗改動附近
+ *                                                               而且這一版新增或改到的行裡寫了規則句(或規格檔名與「段名」)或規則句指名該元件;共用檔只驗改動本身
  *   decided        { skip, backlog: "BL-###", quote, seen }     user 已拍板、而且看過成品:待辦正本那一項 done;quote 逐字、完整子句出現在它的
  *                                                               source[].quote 或 evidence 裡 user 的引號內,而且不是問句(引文後面接問號也算,
  *                                                               scripts/lib/user-verbatim.mjs,與 apply-approved-baselines.mjs 同一支);seen = user
@@ -447,12 +448,14 @@ export function coveringRows(candidate, rows) {
 //   (0) 引的那一行要是規則句:不在檔頭 frontmatter、不是標題、不在程式碼框裡(那幾行很少改,引了就「段落未變」,證不出任何規則);
 //   (1) 引的規格檔要是被排除候選所屬元件 / 範例的規格 —— 同一個元件目錄(src/components|patterns|tokens/<X>/),或那份規格檔頭
 //       @split-from 的來源在這個目錄;基準圖的所屬元件照 curated 場景對照(shotsFor 同一份,ctx.shots);
-//   (2) 規則句(rule,沒寫就是引的那一行)要出現在該候選的改動附近,或指名該元件(目錄名 <X>)。「附近」= 改到的行前後
-//       SPEC_NEAR_LINES 行內有那句規則,或同時寫了那份規格的檔名與引的那一段的段名「…」(本 repo 程式註解引規格的寫法);基準圖沒有字,只能指名。
+//   (2) 規則句(rule,沒寫就是引的那一行)要出現在該候選的改動裡,或指名該元件(目錄名 <X>)。「改動裡」= 這一版新增或改到的行
+//       (連續的一段算一處)自己寫了那句規則,或同時寫了那份規格的檔名與引的那一段的段名「…」(本 repo 程式註解引規格的寫法);基準圖沒有字,只能指名。
+//       舊註解剛好在改動旁不算(BL-756;錨例:0.1.0-beta.168 dialog.tsx 對 167 的 10 行改動只有 :384-385 命中,那是 Popover 條目的改動,
+//       命中的是 :389-390 的舊註解;Dialog 條目自己的 :92-94、:372-374 沒引那句規則。舊版「改到的行前後 8 行」的固定視窗把別的條目的改動旁的
+//       舊引用也算進來,同 hover-instant-invariant.mjs 由「上下 8 行」改「同一個宣告單位」那一型)。
 // 共用檔(lib、hooks、styles …,不在任何元件目錄)沒有「所屬元件」,(1) 沒有對象可比,只驗 (2) 的「附近」—— 這是對 suggestion 的推導,
 // 不是原文;若改成共用檔一律上頁,這一版 Dialog.content-above-mask-operable 的 lib/overlay-modal-mask.ts(改動旁就寫著引的那一段)會被誤擋。
 // 判不準只會讓它上頁。規格段落的候選另有同一份規格的判定(sameSpec,verifyReason),不走 (1)(2)。
-export const SPEC_NEAR_LINES = 8
 const OWN_DIR = /^((?:packages\/[^/]+\/)?src\/(?:components|patterns|tokens)\/[^/]+)\//
 /** 候選檔所屬元件的目錄(src/components|patterns|tokens/<X>);共用檔回 null。 */
 export const componentDirOf = (path) => OWN_DIR.exec(String(path))?.[1] ?? null
@@ -468,15 +471,17 @@ export function specLineKind(text, line) {
 }
 const squash = (t) => String(t).replace(/\s+/g, ' ').trim()
 const escapeRe = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-/** 引的規則句出現在候選改動附近嗎(BL-462 (2) 的「附近」;候選檔讀不到 → 不算)。 */
+/** 引的規則句寫在候選的改動裡嗎(BL-462 (2);BL-756:只認這一版新增或改到的行,連續的一段算一處;候選檔讀不到 → 不算)。 */
 function ruleNearChange({ candidate, ctx, ruleText, files, heading }) {
   const head = ctx.readHead(candidate.path)
   if (head === null || head === undefined) return false
   const y = String(head).split('\n')
   const { added } = changedLineIndices(String(ctx.readBase(candidate.path) ?? '').split('\n'), y)
-  return added.some((k) => {
-    const win = squash(y.slice(Math.max(0, k - SPEC_NEAR_LINES), k + SPEC_NEAR_LINES + 1).join('\n'))
-    return (ruleText.length >= 4 && win.includes(ruleText)) || (files.some((f) => win.includes(f)) && win.includes(heading))
+  const hunks = []
+  for (const k of [...added].sort((a, b) => a - b)) { const last = hunks.at(-1); if (last && k === last[1] + 1) last[1] = k; else hunks.push([k, k]) }
+  return hunks.some(([a, b]) => {
+    const text = squash(y.slice(a, b + 1).join('\n'))
+    return (ruleText.length >= 4 && text.includes(ruleText)) || (files.some((f) => text.includes(f)) && text.includes(heading))
   })
 }
 /** BL-462 (0)–(2):回 null(有關)或一句沒過的原因。 */
@@ -496,7 +501,7 @@ export function specRestoredRelation({ specPath, line, specHead, rule, candidate
     if (isImage) return `判不出 ${candidate.path} 屬於哪個元件(curated 場景對不到元件目錄)—— 證不出引的規格是它的`
     return ruleNearChange({ candidate, ctx, ruleText, files, heading })
       ? null
-      : `${candidate.path} 是共用檔(沒有所屬元件),改動前後 ${SPEC_NEAR_LINES} 行內沒有那句規則、也沒有寫 ${file}${heading} —— 證不出這個改動照的是那一條`
+      : `${candidate.path} 是共用檔(沒有所屬元件),這一版改到的行裡沒有那句規則、也沒有寫 ${file}${heading}(舊註解剛好在旁邊不算)—— 證不出這個改動照的是那一條`
   }
   const name = own.split('/').pop()
   if (![specPath, ...splitSources(specHead)].map(dirOf).includes(own)) return `${specPath} 不是 ${name} 的規格(不在 ${own}/,檔頭也沒有從那裡拆出來的 @split-from)—— 引 ${name} 自己規格裡的那一句`
@@ -504,7 +509,7 @@ export function specRestoredRelation({ specPath, line, specHead, rule, candidate
   if (!isImage && ruleNearChange({ candidate, ctx, ruleText, files, heading })) return null
   return isImage
     ? `規則句沒指名 ${name}(基準圖沒有字可比「附近」)—— 規則句要寫出它管的是 ${name}`
-    : `規則句沒出現在 ${candidate.path} 的改動前後 ${SPEC_NEAR_LINES} 行內(也沒寫 ${file}${heading}),也沒指名 ${name} —— 在改動旁的註解寫 ${file}${heading},或引指名 ${name} 的那一句`
+    : `規則句沒出現在 ${candidate.path} 這一版改到的行裡(也沒寫 ${file}${heading};舊註解剛好在旁邊不算),也沒指名 ${name} —— 在改動那幾行的註解寫 ${file}${heading},或引指名 ${name} 的那一句`
 }
 
 export const RESTORED_ROUTE = '畫面回到上一版(例:依賴升版的回歸在這版修回)要證就寫 imperceptible:同機量測拍得到那個畫面或互動的場景(scripts/data/visual-assertions.json)、前後差異 ≤ 門檻才不上頁;拍不到就上頁'
@@ -2388,9 +2393,13 @@ function selftest() {
     eq(v(at('按 Esc'), file(TSX), c(near)).ok, true, '對照組:改動旁寫 x.spec.md「鍵盤」')
     eq(v(at('按 Esc'), file(TSX), c({ [TSX]: '// 按 Esc 只關最內層。\nexport const a = 2\n' })).ok, true, '對照組:改動旁有規則句原文')
     eq(v(at('X 的列高'), file(TSX)).ok, true, '對照組:規則句指名 X')
-    const far = (n) => `export const a = ${n}\n${'const pad = 0\n'.repeat(SPEC_NEAR_LINES)}// 照 x.spec.md「鍵盤」\n`
-    eq(v(at('按 Esc'), file(TSX), c({ [TSX]: far(2) }, { [TSX]: far(1) })).ok, false, '寫在 SPEC_NEAR_LINES 行外(註解沒動、改的是遠處那一行)不算')
-    eq(v(at('按 Esc'), file(TSX), c({ [TSX]: far(2).replace('const pad = 0\n', '') }, { [TSX]: far(1).replace('const pad = 0\n', '') })).ok, true, '對照組:差一行就在範圍內')
+    const far = (n) => `export const a = ${n}\n${'const pad = 0\n'.repeat(8)}// 照 x.spec.md「鍵盤」\n`
+    eq(v(at('按 Esc'), file(TSX), c({ [TSX]: far(2) }, { [TSX]: far(1) })).ok, false, '寫在遠處(註解沒動、改的是遠處那一行)不算')
+    // BL-756 兩面:舊註解就在改動的下一行、改動本身沒引 → 不算(舊版 8 行視窗算成有關);改動那幾行自己寫了引用 → 算
+    const adjacent = (n) => `export const a = ${n}\n// 照 x.spec.md「鍵盤」\n`
+    eq(v(at('按 Esc'), file(TSX), c({ [TSX]: adjacent(2) }, { [TSX]: adjacent(1) })).ok, false, 'BL-756:舊註解緊貼改動、改動本身沒引 → 不算(上頁)')
+    eq(v(at('按 Esc'), file(TSX), c({ [TSX]: 'export const a = 2 // 照 x.spec.md「鍵盤」\n// 照 x.spec.md「鍵盤」\n' }, { [TSX]: adjacent(1) })).ok, true, 'BL-756 對照組:改動那一行自己寫了引用 → 算')
+    eq(v(at('按 Esc'), file(LIB), c({ [LIB]: adjacent(2) }, { [LIB]: adjacent(1) })).ok, false, 'BL-756:共用檔同一型(舊註解緊貼改動)→ 不算')
     // 共用檔:沒有所屬元件,只看改動附近
     eq(v(at('按 Esc'), file(LIB)).ok, false, '共用檔改動旁沒寫')
     eq(v(at('按 Esc'), file(LIB), c({ [LIB]: 'export const s = 2 // 照 x.spec.md「鍵盤」\n' })).ok, true, '對照組:共用檔改動旁寫了')

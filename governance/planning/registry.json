@@ -537,6 +537,12 @@
       "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v23 (cheap whole-repo static checks run locally: a line whose measured local seconds are at most the median fastest first-round CI job runs in the package receipt instead of being sent to PR CI as cross-package, and a merge point runs at least that cheap set before pushing — scripts/lib/check-placement.mjs cheapStaticThreshold / cheapLineVerdict, scripts/gates/static/ci-steps-for-changes.mjs --package and --merge-point --cheap-static; after a red CI round push only the fix; an instrument that declares it did not measure the subject is recorded as not measured and re-run once on another runner by ci-instrument-rerun.yml; the heavy-check queue reaps tickets whose owner process is gone): the 0.1.0-beta.168 merge-point CI readbacks (34 of 44 first readbacks red, static reds in 27 of 34), the two-sided control case at 26ae87ece, the local cost estimate, and the v9-v22 version rows moved verbatim. Reference only; the rule lives in work-process.md."
     },
     {
+      "path": "governance/planning/2026-12-20-work-process-evidence-v24.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v24 (the per-version goal-coverage review is done by a model that did not take part in planning this version, without naming which one; the reviewerModel field in governance/backlog/goal-coverage.json and the model comparison in scripts/lib/defense-health.mjs are removed): where the pinned model came from (written by AI in v12 from a user quote that only said the model could be evaluated), the merge-point ledger cost of the seven goal-review runs that were all pinned to it, and the two-sided control case. Reference only; the rule lives in work-process.md."
+    },
+    {
       "path": "governance/planning/2026-12-16-semver-advisory-evidence.md",
       "status": "reference",
       "executable": false,

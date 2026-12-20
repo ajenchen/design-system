@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#多包 / 多步工作流程 「本檔是多包 / 多步工作流程的唯一住處」 sha:7d7185be6c0d
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#多包 / 多步工作流程 「本檔是多包 / 多步工作流程的唯一住處」 sha:062a93eecf23
  * @implements-reviewed 2026-12-08: 住處 v13 在第 7 點例外加「`scripts/gates/static/merge-point.mjs` 除外」、「合回點」加一段「各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿」(BL-321);仍是多包 / 多步工作流程的唯一住處,新引用路徑照 W 系列查存在,本檔 W1–W6 的判定不用改
  * @implements-reviewed 2026-12-09: 住處 v14 只改「合回點」一句(「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」,BL-340)與版本紀錄一列;仍是多包 / 多步工作流程的唯一住處,本檔 W1–W6 的判定不用改
  * @implements-reviewed 2026-12-11: 住處 v15 只在「合回點」的目標覆蓋核對加一句(逐塊比組成欄與規劃原句,BL-421)與版本紀錄一列;仍是多包 / 多步工作流程的唯一住處,判定不改。
@@ -18,6 +18,7 @@
  * @implements-reviewed 2026-12-17: 住處「版本紀錄」v1–v8 八列逐字搬到 governance/planning/2026-12-16-work-process-evidence-v21.md 第 6 節,表上留一行「v1–v8 的列逐字搬到」指向(v21 讓開場四檔 84439 bytes > 上限 83595,CI 49907116669 Verify static (b) 紅;搬完住處 13951 bytes、比 v20 少 266);規則句一字未改、檔頭仍「v21(2026-12-16)」= 版本紀錄最後一列,仍是多包 / 多步工作流程的唯一住處,W1–W6 判定不用改
  * @implements-reviewed 2026-12-19: 住處「v22(2026-12-19)」只改「合回點」第一句(加「與輸入是全庫、本機跑得快的靜態檢查」與「本機或 GitHub 照實測分工」,BL-716)與版本紀錄一列(證據 governance/planning/2026-12-19-work-process-evidence-v22.md);仍是多包 / 多步工作流程的唯一住處,新引用的路徑都存在,W1–W6 判定不用改
  * @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)改「本機檢查」三處(便宜全庫靜態本機跑、儀器宣告不是被測物記沒量到、排隊清死號)與「合回點」兩處(推前至少跑便宜那組、紅了只推修正),版本紀錄 v9–v22 逐字搬到 governance/planning/2026-12-19-work-process-evidence-v23.md 第 6 節、表上留 v23 一列與指向;仍是多包 / 多步工作流程的唯一住處,W1–W6 判定不用改
+ * @implements-reviewed 2026-12-20: 住處「v24(2026-12-20)」(0.1.0-beta.168 fable-scope,BL-753 ①)只改「合回點」每版目標覆蓋核對那一句(拿掉 reviewerModel 指定,改「由沒參與這一版規劃的模型做(不指定是哪一個)」)與版本紀錄一列(證據 governance/planning/2026-12-20-work-process-evidence-v24.md);仍是多包 / 多步工作流程的唯一住處,新引用的路徑都存在,W1–W6 判定不用改
  * @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 1、2 只改「本機檢查」「合回點」各一句與 v23 版本紀錄那一列的說明(版號、日期不變);本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
  * @implements packages/design-system/ds-canonical/rules/work-process.md#迭代 「本檔每次載入、啟動面都指向、別處不重述、已退場說法不回流、引用路徑存在、「依據」段的數字在證據檔逐字出現。」 sha:75b37d83d257
  * @gate-contract
