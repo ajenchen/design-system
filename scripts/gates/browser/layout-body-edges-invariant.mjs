@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「容器底邊這一段跟規則 2 的頂部一樣,同一段距離只由一層給:容器給內距,元件不再加外距去推容器」 sha:1b4d56c181d3
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 1 列(**結論留白**)= ④ 收尾 —— 讀得完的內容最後是一般元素、容器是整頁尺度或後面接 footer → `bottom`」 sha:1b4d56c181d3
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 2 列(**Spatial 邊界**)= ③ 第 2 條「一整塊」(bounded region → 容器底)」 sha:1b4d56c181d3
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 3 列(**Spatial 邊界**)= ③ 第 6 條「自帶上下內距的清單」(unbounded region → 容器底)」 sha:1b4d56c181d3
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 4 列(**Spatial 邊界,上下對稱**)= ③ 第 1 條預設與第 5 條(貼內容的小容器後面沒有 footer、內容直接碰到它自己的框:看得見框的欄位 / 按鈕 `loose`,其餘與頂部同值」 sha:1b4d56c181d3
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「容器底邊這一段跟規則 2 的頂部一樣,同一段距離只由一層給:容器給內距,元件不再加外距去推容器」 sha:bcd0875046b1
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 1 列(**結論留白**)= ④ 收尾 —— 讀得完的內容最後是一般元素、容器是整頁尺度或後面接 footer → `bottom`」 sha:bcd0875046b1
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 2 列(**Spatial 邊界**)= ③ 第 2 條「一整塊」(bounded region → 容器底)」 sha:bcd0875046b1
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 3 列(**Spatial 邊界**)= ③ 第 6 條「自帶上下內距的清單」(unbounded region → 容器底)」 sha:bcd0875046b1
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 4 列(**Spatial 邊界,上下對稱**)= ③ 第 1 條預設與第 5 條(貼內容的小容器後面沒有 footer、內容直接碰到它自己的框:看得見框的欄位 / 按鈕 `loose`,其餘與頂部同值」 sha:bcd0875046b1
  * @implements-reviewed 2026-12-12: 同段引用的範例行號因 BL-392 在 app-shell.stories.tsx 新增範例「右側面板還沒選議題」,附件清單那一行原封不動移到 368,引用改成「app-shell.stories.tsx:368」(owner-claims C6);規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-09: 規則 4 段落裡引用的範例行號 2026-12-08 曾因 BL-215 探針多一行 import 從 183 改成 184(7b0ba8c0),探針拿掉後改回「app-shell.stories.tsx:185」,段落回到 0.1.0-beta.161 原文;規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-09: 同一段的「AgentPanel 規格例外(agent-panel.tsx:1095)」因漂移包 6(BL-382,稽核 L-39)在 agent-panel.tsx 加一行 import 與兩行註解,那一行原封不動移到 1097,引用跟著改(owner-claims C6);規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-11: 規則 4「容器自己判」那段的邊緣標記列舉補 `"control-row"`(控件列 = 總原則 ③ 第 1 條,最後一塊 → `tight`)與這個名字的 DS 內部依據(BL-090);本檔 ROLES 早已含 control-row(2026-11-29 BL-081 / 2026-12-03 BL-082),規格是補寫既有判定,引用的五句一字未改,判定不用改
  * @implements-reviewed 2026-12-11: 同一段的「AgentPanel 規格例外(agent-panel.tsx:1098)」因 BL-429 在 agent-panel.tsx 加一行 import(開發提醒改經 dsDevWarn),那一行原封不動移到 1098,引用跟著改(owner-claims C6);規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-11: 同段引用的範例行號因 BL-427 在 app-shell.stories.tsx 的 import 多兩行,從「app-shell.stories.tsx:183」改成「app-shell.stories.tsx:185」,指的仍是同一個範例;規則意思沒變,判定不用改
+ * @implements-reviewed 2026-12-20: layoutSpace.spec.md「規則 4」「容器自己判」段補撐滿欄位記號 data-field-fill(不是邊緣標記)、範例 5 補撐滿欄位給 loose(0.1.0-beta.168 BL-775);同 PR 判定跟著加:角色 fill-field(量 Field 根的外框、底 loose、記號不實 = 欄位沒撐到底 → 紅)與 --selftest 判定表 fill-field 四格兩面、沒記號的一般欄位照舊 48、欄位下面還空 30px 紅;引用的五句一字未改
  * @gate-contract
  *   保證: 建置好的 Storybook 裡全部 story 逐則開、不抽樣,下面這些入口看得到的每一個會給上下內距的容器:開頁就看得到的;
  *         story 根節點裡每個 aria-haspopup="dialog" 觸發點點開之後的;每個一般按鈕(button / role=button,同一則裡字一樣的只點第一個,
@@ -34,6 +35,11 @@
  *         md / lg 兩種密度各量一次。對照組:--selftest 判定表 cells2 / T4 上半 / 控件標記各格;真建置 ν(三段範例 hug + footer 現況 48 綠、容器不看 footer 紅)、
  *         ξ(三段範例拿掉標頭與 footer、把 footer 裡 DS 的兩顆有框按鈕〔tertiary / primary〕搬到主體頭尾 → 容器自判頂底 loose、綠;
  *         同一頁拿掉兩顆按鈕的 framed-control 標記(= 修前 / 缺標記)→ 照舊 tight、頂底都紅「應 loose」)。
+ *   撐滿剩下高度的欄位(0.1.0-beta.168 BL-775;layoutSpace.spec.md 總原則 ④ 不收尾清單 + ③ 第 2 條,layoutSpace.css bottom-fill-field):最後一個東西往上到容器之間
+ *         的 Field 根帶 data-field-fill → 角色 fill-field、量 Field 根的外框(框下的說明 / 錯誤 / 字數算同一塊)、底 = loose(撐滿、貼內容、接不接 footer 都一樣;頂不受影響)。
+ *         記號不信任(M37):帶記號的欄位要真的撐到容器內容的底(fillGap = 容器內緣底 − 內容的底 ≤ 0.5),否則紅「記號不實」;量不到 = 儀器失效。
+ *         對照組:--selftest 判定表 fill-field 四格兩面(底 loose 綠、48 紅)、沒有記號的一般欄位照舊 48、欄位下面還空 30px 紅「記號不實」;
+ *         真頁面的兩面對照在 textarea-fill-height-invariant F7 / F8 / F9 與破法 N8 / N9。
  *   量畫面判清單 / 一串同樣的條目(2026-11-28 A1;user「所以一定要透過標記才能判斷出來？用看的判斷不出來…」「你確保你真的能夠正確判斷出來就好」):
  *         判法先後照規格 —— 清單 → 0、格子(標 bounded 的那一層裡兩格以上並排的有框格子,pageKit gridOf)→ loose、一串 → 預設 tight、不比縫窄(頂 = 底;
  *         撐滿 / 擋住頁面的容器也一樣,BL-082 ③ 2026-12-04 前只管不撐滿的)、自己有外框的一塊 → loose(總原則 ③ 第 4 條判的順序,2026-12-05 改寫),
@@ -160,7 +166,8 @@ export const EXCEPTIONS_PATH = 'scripts/data/layout-body-edges-exceptions.json'
 const TOL = 0.5
 const DENSITIES = ['md', 'lg']
 /** control-row(2026-11-29 BL-081;2026-12-03 BL-082):有框區塊自己的控件列(DataTable 分頁列),只認邊緣標記、不從 DOM 推;是最後一塊 → tight(接不接 footer 都一樣) */
-const ROLES = ['bounded', 'unbounded', 'control-row', 'element']
+/** fill-field(2026-12-20 BL-775):撐滿剩下高度的欄位,只認 Field 根的 data-field-fill(不是 data-layout-region,欄位是控件);是最後一個 → loose、不收尾(總原則 ④) */
+const ROLES = ['bounded', 'unbounded', 'control-row', 'fill-field', 'element']
 const VIEWPORT = { width: 1280, height: 900 }
 /** 一則 story 最多點幾個觸發點(2026-11-17 全站實量:最多的一則用到 11 個)。超過 → 儀器失效(不默默只量前面幾個)。 */
 const TRIGGER_CAP = 16
@@ -494,7 +501,18 @@ export const probeContainer = ({ k, followStep, exSel }) => {
     }
     return mark
   }
-  const lastCtl = region ? null : ctlMarkOf(last.el)
+  // 撐滿剩下高度的欄位(BL-775,layoutSpace.css bottom-fill-field):東西本身往上到容器之間的 Field 根帶 data-field-fill → 照它判、量 Field 根的外框
+  // (框下的說明 / 錯誤 / 字數算同一塊);CSS 從容器往下找、穿過沒有標記的包層,碰到 data-layout-region / 巢狀容器就停 —— 這裡同一條
+  const fillOf = (el) => {
+    for (let n = el; n && n !== body; n = n.parentElement) {
+      if (n.hasAttribute('data-layout-region') || n.hasAttribute('data-layout-body')) return null
+      if (n.hasAttribute('data-field-fill')) return n
+    }
+    return null
+  }
+  const lastFill = region ? null : fillOf(last.el)
+  if (lastFill) last = { el: lastFill, f: K.feat(lastFill), boxed: true }
+  const lastCtl = region || lastFill ? null : ctlMarkOf(last.el)
   if (lastCtl) last = { el: lastCtl, f: K.feat(lastCtl), boxed: true }
   // 標 bounded 的那一層裡並排的有框格子數(③ 第 2 條 (a) 格子 → 判的順序排在「一串」前面;單獨一塊有外框排在「一串」後面,第 4 條)
   const regionGrid = region && region.getAttribute('data-layout-region') === 'bounded' ? K.gridOf(region) : 0
@@ -728,6 +746,8 @@ export const probeContainer = ({ k, followStep, exSel }) => {
     // 規則 4 表(2026-11-27 user T6 乙 / T4):後面接 footer、最後 / 第一個是看得見框的欄位 / 按鈕 —— 判法住 pageKit,姊妹閘同一份
     footer: (() => { const ft = K.footerAfter(body); return ft ? desc(ft) : null })(), framedControl: K.framedControl(lastF, last.el), firstFramed: K.framedControl(first.f, first.el),
     framedMark: lastCtl ? desc(lastCtl) : null, framedMarkReal: lastCtl ? K.feat(lastCtl).framed : null,
+    // 撐滿記號不信任(M37):帶 data-field-fill 的欄位要真的撐到容器內容的底 —— fillGap = 容器內緣底 − 內容的底(含容器底內距);> 0 = 欄位下面還空著
+    fillField: lastFill ? desc(lastFill) : null, fillGap: lastFill ? round(body.getBoundingClientRect().bottom - num(body, 'borderBottomWidth') - e) : null,
     modal, scrolls, capped, pinned, boxDesc: boxEl === body ? null : desc(boxEl),
     // 看得見的那一塊高 = 視窗高(classifyBox:內容加高它不長 → 撐滿;規則 4「高度寫死成視窗高 = 視窗給的高,仍算撐滿」)
     viewportTall: Math.abs(boxEl.getBoundingClientRect().height - window.innerHeight) < 1,
@@ -806,7 +826,7 @@ export function judgeRow(r, ex, { legacy = false, fillSeries = true } = {}) {
   if (!Number.isFinite(r.scrolled)) { out.instrument.push(`${INSTRUMENT_FAIL_MARKER}:${where} 沒讀到第一個內容所在捲動區的捲動位置`); return out }
   if (r.scrolled > TOL) { out.instrument.push(`${INSTRUMENT_FAIL_MARKER}:${where} 第一個內容所在的捲動區沒有捲在最上面(捲動位置 ${r.scrolled}px)—— 頂量不準,「與頂部同值」無從比;這是量測沒對好,不是產品的問題`); return out }
   const box = classifyBox(r)
-  let role = r.regionMark ?? classifyFirst(r.lastF ?? {})
+  let role = r.fillField ? 'fill-field' : (r.regionMark ?? classifyFirst(r.lastF ?? {}))
   if (!ROLES.includes(role) || !box || ![r.bottom, r.top].every(Number.isFinite)) {
     out.instrument.push(`${INSTRUMENT_FAIL_MARKER}:${where} 沒量到底 / 頂、角色或容器種類(底 ${r.bottom} / 頂 ${r.top} / 最後 ${role} / 容器 ${box}:內容加高 ${FOLLOW_STEP}px 看得見的那一塊長 ${r.grow})`)
     return out
@@ -823,6 +843,11 @@ export function judgeRow(r, ex, { legacy = false, fillSeries = true } = {}) {
   //   其餘(一般元素)→ 容器的上內距 = tight。沒標記的清單不判(DOM 看是清單卻沒標記,底部那一段會指出缺標記)。
   // 看得見框的控件(T4):DOM 判法(pageKit framedControl)或標記(framed-control,外框的 cva 自己帶;BL-082 C2 / C3)。標記不信任(M37):用到的標記必須真的看得見框
   const lastFramed = Boolean(r.framedControl) || Boolean(r.framedMark)
+  // 撐滿記號(BL-775):帶 data-field-fill 卻沒撐到容器內容的底 → 記號不實(容器照撐滿給 loose,欄位下面卻還空著)
+  if (r.fillField) {
+    if (!Number.isFinite(r.fillGap)) out.instrument.push(`${INSTRUMENT_FAIL_MARKER}:${where} 最後一個是撐滿的欄位(${r.fillField}),但沒量到它離容器內緣底多遠`)
+    else if (r.fillGap > TOL) out.failures.push(`${where} 最後一個帶撐滿記號 data-field-fill(${r.fillField}),但欄位沒撐到容器內容的底(下面還空 ${r.fillGap}px)—— 記號不實:欄位所在那一欄不是 flex 直欄,或控件沒接住高度(field.spec.md「產品自己寫的控件怎麼撐滿剩下的高度」)`)
+  }
   const firstFramed = Boolean(r.firstFramed) || Boolean(r.firstFramedMark)
   for (const [mark, real, end] of [[r.framedMark, r.framedMarkReal, '最後'], [r.firstFramedMark, r.firstFramedMarkReal, '第一']]) {
     if (mark && real === false) out.failures.push(`${where} ${end}一個東西標 framed-control(${mark}),但量不到看得見的框(邊框 ≥ 3 邊 / 自己的底色 / 陰影)—— 標記不實,容器會照看得見框的控件給 loose`)
@@ -866,7 +891,7 @@ export function judgeRow(r, ex, { legacy = false, fillSeries = true } = {}) {
   // 格子(標 bounded 的那一層裡有兩格以上並排的有框格子)排在一串前面,照標記【AI 推導 2026-12-05;2026-12-05 全 DS 實測 986 列:標了 bounded 又被認成一串的 0 列】
   let measured = r.bottom, seen = null
   const ownFrameOnly = r.regionMark === 'bounded' && !(r.regionGrid >= 2)
-  const vr = legacy || (r.regionMark && !ownFrameOnly) || exc ? null : visualRole(r.tailRun, t)
+  const vr = legacy || (r.regionMark && !ownFrameOnly) || r.fillField || exc ? null : visualRole(r.tailRun, t)
   if (vr === 'list') {
     seen = 'list'; role = 'unbounded'; measured = r.tailRun.listGap; want = 0
     rule = `量畫面判:清單(${r.tailRun.n} 列貼列、每列自帶上下內距 ${r.tailRun.padTop} / ${r.tailRun.padBottom}、貼齊容器左右;列 = ${r.tailRun.rowDesc})→ 規則 4 unbounded region → 容器底 0${r.declared ? ';這一串沒有 data-layout-region="unbounded" 邊緣標記 —— 缺標記,容器自判不到(清單元件根部要帶標記)' : ''}`
@@ -1640,6 +1665,18 @@ function selftestTable() {
       expect(red(row({ ...base, bottom: good })).length === 0, `${tag} 底 ${good} 應綠,實得 ${JSON.stringify(red(row({ ...base, bottom: good })))}`)
       expect(red(row({ ...base, bottom: bad })).some((s) => s.includes(`應 ${good}`) && s.includes(ruleWord)), `${tag} 底 ${bad} 應紅「應 ${good}…${ruleWord}」`)
     }
+    // BL-775:撐滿剩下高度的欄位(Field 根 data-field-fill)是最後一個 → loose、不收尾;撐滿、貼內容、接不接 footer 都一樣(總原則 ④);
+    // 對照面:同一格沒有記號(一般欄位)照舊 48;記號不實(欄位下面還空著)→ 紅「記號不實」
+    const fillMk = '<div data-field-fill>'
+    for (const [box, extra] of [['fill', {}], ['fill', ft], ['hug', ft], ['hug', {}]]) {
+      const base = { density: d, ...T[d], ...BOX[box], lastF: F.element, fillField: fillMk, fillGap: 0, top: t.tight, ...extra }
+      const tag = `fill-field × ${box} ${JSON.stringify(extra)} @${d}`
+      expect(red(row({ ...base, bottom: t.loose })).length === 0, `${tag} 底 loose 應綠,實得 ${JSON.stringify(red(row({ ...base, bottom: t.loose })))}`)
+      expect(red(row({ ...base, bottom: t.bottomToken })).some((s) => s.includes(`應 ${t.loose}`) && s.includes('不收尾')), `${tag} 底 48 應紅「應 ${t.loose}…不收尾」`)
+    }
+    expect(red(row({ density: d, ...T[d], ...BOX.fill, lastF: F.element, top: t.tight, bottom: t.loose })).some((s) => s.includes(`應 ${t.bottomToken}`)), `fill-field 對照面 @${d} 沒有記號的一般欄位、撐滿容器底 loose → 應紅「應 ${t.bottomToken}」`)
+    expect(red(row({ density: d, ...T[d], ...BOX.fill, lastF: F.element, fillField: fillMk, fillGap: 30, top: t.tight, bottom: t.loose })).some((s) => s.includes('記號不實')), `fill-field @${d} 欄位下面還空 30px → 應紅「記號不實」`)
+    expect(judgeRow(row({ density: d, ...T[d], ...BOX.fill, lastF: F.element, fillField: fillMk, fillGap: null, top: t.tight, bottom: t.loose }), EMPTY_EX).instrument.length > 0, `fill-field @${d} 沒量到欄位離容器底多遠 → 應記儀器失效`)
     // T4 上半:貼內容的小容器沒有標頭、第一個是看得見框的控件 → 頂 loose(容器上內距沒被 consumer 覆寫時才判);有標頭、或撐滿的容器照舊 tight
     const topRow = (over) => row({ density: d, ...T[d], ...BOX.hug, declared: 'hug', lastF: F.element, top: t.tight, bottom: t.tight, firstF: { tag: 'button', framed: true, control: true, border: 4 }, firstFramed: true, topFrom: 'container', ...over })
     expect(red(topRow({ padTop: t.loose, startVar: t.loose, top: t.loose, bottom: t.tight })).length === 0, `T4 上半 @${d} 頂 loose 應綠,實得 ${JSON.stringify(red(topRow({ padTop: t.loose, startVar: t.loose, top: t.loose, bottom: t.tight })))}`)

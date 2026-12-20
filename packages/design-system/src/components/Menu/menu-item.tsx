@@ -12,7 +12,7 @@ import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
-import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, ItemContent, ItemSuffix, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemContent, ItemSuffix, LINE_END_TEXT_ATTR, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 /**
  * MenuItem — 所有 menu 類元件的共用視覺佈局層
@@ -152,7 +152,11 @@ export interface MenuItemProps
    * 名字設成可換行(`labelMaxLines="none"`)的選項不放這裡(它會排在名字那一塊的右邊),改放 `tag`。
    */
   labelEndContent?: React.ReactNode
-  /** **第一行行尾**(Tag / Badge / 狀態;使用者會上下比較、每一列同一個位置找的東西),靠右、對第一行 */
+  /**
+   * **第一行行尾**(Tag / Badge / 狀態;使用者會上下比較、每一列同一個位置找的東西),靠右、對第一行。
+   * 純文字(字串 / 數字)預設弱化色(`text-fg-muted`)、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14,沒有說明的列也照這張表);
+   * 傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己,圖示不改顏色(row-suffix.spec.md「列後面的東西:三個位置」)。
+   */
   tag?: React.ReactNode
   /**
    * **第二行行尾**(要有 `description` 才畫;名稱同 `ItemContent` 的 `descriptionLineEndContent`):說明那一行的最右邊,對說明的第一行。
@@ -280,6 +284,14 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     const dim = (node: React.ReactNode) =>
       disabled && hasSlotContent(node) ? <span className="inline-flex items-center gap-2 opacity-disabled">{node}</span> : node
     const lineEndsInContent = !!description && hasSlotContent(descriptionLineEndContent)
+    // 第一行行尾的純文字(row-suffix.spec.md「行尾的純文字」那一條;0.1.0-beta.168 BL-754):字級 = 這一列說明的字級、字串 / 數字套弱化色;
+    // 掛在裝字的那一層(元素包 contents、不成盒),所以元素自帶的字級 / 顏色照它自己、圖示不變色。排進 ItemContent 的那一條由 ItemContent 自己包(同一份 descriptionTextClass)
+    const lineEndTextClass = descriptionTextClass(readingMode, sizeKey === 'lg' ? 'lg' : 'md')
+    const lineEndText = (node: React.ReactNode) => {
+      if (!hasSlotContent(node)) return node
+      const plain = typeof node === 'string' || typeof node === 'number'
+      return <span {...{ [LINE_END_TEXT_ATTR]: '' }} className={cn(plain ? 'text-fg-muted' : 'contents', lineEndTextClass)}>{node}</span>
+    }
 
     // 列尾盒裡有 > 24px 的東西(欄位高的下拉等)+ 說明 → 列尾也對兩行字中間,不論前綴(row-suffix.spec.md「列尾對哪裡」;BL-449)
     const rowEndRef = React.useRef<HTMLDivElement | null>(null)
@@ -502,7 +514,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
             )}
             style={rowEndSuffixStyle(MENU_ITEM_PX)}
           >
-            {!lineEndsInContent && tag}
+            {!lineEndsInContent && lineEndText(tag)}
             {endContent}
             {switchIndicator && switchNode}
           </div>

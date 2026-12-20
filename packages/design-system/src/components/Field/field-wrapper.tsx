@@ -109,6 +109,14 @@ export function fieldDefaultChromeCompounds(host: FieldChromeHost) {
 export const FIELD_DEFAULT_CHROME_COMPOUNDS = fieldDefaultChromeCompounds('wrapper')
 
 /**
+ * 表格格檢視的上下透明框(2026-12-20,0.1.0-beta.168 BL-755):上下各一條 `--field-border-width` 寬的透明框,讓格子裡的檢視內容跟 Field 檢視外殼同一份幾何 ——
+ * DataTable 第一行盒 `--table-first-line` = 1lh + 2 × 框寬,前提是格子裡會換行的內容自帶這兩條框(data-table.spec.md「四、行高模式」第一行盒那一段的載體清單)。
+ * 左右不畫:左右那兩條會讓字比表頭多 1(2026-11-25,field-controls.spec.md「軸二 variant」)。
+ * 用處只有這一份:本檔 view×naked compound、Textarea view×naked、LinkInput naked 檢視不包外殼那一支、DataTableCellContent —— 不另抄字串。
+ */
+export const nakedCellViewBorderY = 'border-y-[length:var(--field-border-width)] border-transparent'
+
+/**
  * 欄位外框的互動 class(靜止 / 滑過 / 聚焦 / 自己的浮層開著 / 錯誤 / 唯讀 / 停用),與 DS 自己的欄位同一份;不含尺寸 / 內距。
  * 複合欄位宿主(AgentPromptInput 等 wrapper 型)與**產品自己做的欄位控件**都用它 —— 2026-12-01 起經 `field.tsx` 進根出口(BL-149):
  * 產品在外框宿主上 `className={fieldChromeVariants({ mode, error })}` 並展開 `{...fieldOpenProps(open)}`,開著的框就由這裡帶,
@@ -278,7 +286,7 @@ export const fieldWrapperStyles = cva(
         variant: 'naked',
         className: [
           'bg-transparent !rounded-none !px-0 !py-0 !h-auto',
-          'border-y-[length:var(--field-border-width)] border-transparent',
+          nakedCellViewBorderY,
         ],
       },
       // 2026-07-16 round16:`readonly×naked` / `disabled×naked` 死格移除 —— DataTable cell 廢除

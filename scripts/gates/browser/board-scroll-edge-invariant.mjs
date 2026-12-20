@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」 sha:a781ad4c8500
+// @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」 sha:e486f9a4e260
 // @implements-reviewed 2026-12-09: 「總原則」只在第 6 條(不歸這段、照各自規則的清單)把「整頁狀態」補成「整頁狀態與靠上的空狀態」,第 2 條一字未改,判定不用改
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲動區撐到邊界 「沿捲動軸,從捲動區的邊往外看,碰到的第一個邊界(畫得出來的邊:面板邊、分隔線、固定的標頭 / 頁尾)要直接貼著捲動區;中間隔著 ≥ 2px 的空白 = 留白放錯層」 sha:7d65cadfda68
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲動區撐到邊界 「跟捲動區同一條邊的裁切層(例:ScrollArea 根層的 `overflow-hidden`)不算邊界」 sha:7d65cadfda68
@@ -12,6 +12,7 @@
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「遮罩兩端的全透明段只留捲動容器推到容器外的那一段」 sha:d5fcbc3d5b11
 // @implements-reviewed 2026-12-18: 「溢出模式的捲動區撐到邊」補一句(BL-651)「不貼邊的放法(分頁列單獨放在有內距的容器裡;TabsList 不自加水平內距、灰線停在容器內距那一條,見上方」…「)邊界是灰線兩端,不是容器框線:捲動區撐到灰線端點、字在灰線端點淡出,容器內距在灰線外面不算放錯層(2026-12-18 BL-651,user 選維持原狀,原話在 `governance/backlog/items.json` BL-651 的 evidence)。」:本閘 E 段 Tabs 單獨使用的起始邊界 = Tabs 外框 = 灰線端點,本來就照這句量;宣告的遮罩全透明段那一句一字未改,判定不用改
 // @implements packages/design-system/src/components/Chip/chip.spec.md#menu — 水平捲動 「⌄ 緊接捲動區,捲動中的 chip 一路捲到 ⌄ 左緣才被切;最後一顆 chip 到 ⌄ 的距離 = chip 之間的 `gap-2`(8px),放在捲動內容尾端(通用規則 `../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界(留白放進捲動內容)」)」 sha:04fb7531dfc3
+// @implements-reviewed 2026-12-20: layoutSpace.spec.md「總原則」③ 第 2 條末尾補「撐滿剩下高度的欄位」只看底的那一格、④ 不收尾清單與「為什麼」補撐滿欄位(0.1.0-beta.168 BL-775);本支量看板捲動區的邊緣,不涉欄位,引用句一字未改,判定不用改
 // ═══════════════════════════════════════════════════════════════════════════
 // 看板範例的捲動區到主區底、橫向捲軸貼主區底、欄底離主區底 loose(BL-354,2026-12-08)
 // ═══════════════════════════════════════════════════════════════════════════

@@ -53,7 +53,7 @@ import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { dsDevSubjectOf, dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { dragSourceStyle, dragGhostClass, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter, dropIndicatorInside } from '@/design-system/lib/drag-visual'
 import { DragOverlayPortal } from '@/design-system/lib/drag-overlay-portal'
-import { nakedCellEditableDisplayHover, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
+import { nakedCellEditableDisplayHover, nakedCellViewBorderY, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
 import { cellDrawsNavigateShell, cellHasOpenTarget, cellStartContent, isNavigateValuedType } from './lib/navigate-valued'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
@@ -870,7 +870,7 @@ export const DataTableCellContent = React.forwardRef<HTMLSpanElement, DataTableC
     const body = (
       <span
         ref={ref}
-        className={cn('flex min-w-0 items-start gap-2 border-y-[length:var(--field-border-width)] border-transparent', className)}
+        className={cn('flex min-w-0 items-start gap-2', nakedCellViewBorderY, className)}
         {...props}
       >
         {composed ? (

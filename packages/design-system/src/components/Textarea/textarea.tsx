@@ -2,10 +2,10 @@
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
-import { fieldDefaultChromeCompounds } from '@/design-system/components/Field/field-wrapper'
+import { fieldDefaultChromeCompounds, nakedCellViewBorderY } from '@/design-system/components/Field/field-wrapper'
 import type { FieldMode, FieldVariant, FieldVariantInternal } from '@/design-system/components/Field/field-types'
 import { useFieldContext, useResolvedFieldSize, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
-import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { useFieldEmptyDisplay, fieldEmptyColorClass, useFieldFillHeight } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '@/design-system/components/Field/field-count'
 import { FieldError } from '@/design-system/components/Field/field'
@@ -36,7 +36,7 @@ import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatom
  * ── height="fill"(撐滿;2026-12-01 BL-154 甲)──────────────────────────
  * 放在 flex 直欄裡(例:`height="fill"` 對話框的主體寫 `flex flex-col`)時,框長到撐滿那一欄剩下的高度;
  * 欄變矮時縮到 rows 行就不再縮,再矮由外層(對話框主體)捲。撐滿時關掉右下角拖拉手把。
- * 在 Field 裡時經 FieldContext `registerControlHeight` 讓 Field 與控件那一層一起長高(textarea.spec.md「Rows / 高度控制」)。
+ * 在 Field 裡時經公開的 `useFieldFillHeight`(產品自訂控件同一份)讓 Field 與控件那一層一起長高、根帶撐滿欄位的記號(textarea.spec.md「Rows / 高度控制」)。
  */
 
 // Phase B1(2026-05-05):chrome variant(default / naked;`bare` 2026-07-09 退役),mode×chrome 的
@@ -125,7 +125,7 @@ const textareaVariants = cva(
       // 高度,文字 anchored to cell.top + cell padding(同視覺結果 Field wrapper autoRow !h-auto)。
       // 此 divergence intentional + documented;非 SSOT violation。
       // 透明框只留上下(2026-11-25,同 field-wrapper.tsx view×naked 條):上下是行高契約,左右那兩條讓字比表頭多 1
-      { mode: 'view', variant: 'naked', className: 'bg-transparent !rounded-none !h-full !resize-none !px-0 !py-0 border-y-[length:var(--field-border-width)] border-transparent !leading-[1.5]' },
+      { mode: 'view', variant: 'naked', className: ['bg-transparent !rounded-none !h-full !resize-none !px-0 !py-0', nakedCellViewBorderY, '!leading-[1.5]'] },
       // 2026-07-16 round16:`readonly×naked` / `disabled×naked` 死格移除(鏡射 field-wrapper.tsx;
       //   DataTable cell 廢 disabled 態 + readonly 從不入 naked,全庫 0 消費)。
     ],
@@ -297,14 +297,10 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     }, [overLimit.standaloneError])
     const ariaDescribedBy = [ariaDescribedByProp ?? fieldCtx?.descriptionId, charCount.countId, overLimit.errorLineId].filter(Boolean).join(' ') || undefined
     // 撐滿(height="fill";textarea.spec.md「Rows / 高度控制」):只在有輸入元素的框、非表格格作用。
-    // 在 Field 裡時告訴 Field「控件宣告撐滿」,Field 的根與控件那一層一起長高(field.tsx;FieldContext registerControlHeight)
+    // 在 Field 裡時告訴 Field「控件宣告撐滿」,Field 的根與控件那一層一起長高、根帶撐滿欄位的記號 —— 走公開的 useFieldFillHeight,
+    // 跟產品自己做的控件同一份(field-context.ts;2026-12-20 BL-775)
     const fill = heightProp === 'fill' && !showDisplaySpan && variant !== 'naked'
-    const registerControlHeight = fieldCtx?.registerControlHeight
-    React.useLayoutEffect(() => {
-      if (!registerControlHeight || !fill) return undefined
-      registerControlHeight('fill')
-      return () => registerControlHeight(null)
-    }, [registerControlHeight, fill])
+    useFieldFillHeight(fill)
     const autoSize = fill ? false : autoSizeProp
 
     if (showDisplaySpan) {

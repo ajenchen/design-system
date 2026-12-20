@@ -154,7 +154,7 @@ export const FillDialogHeight: Story = {
   name: '撐滿對話框的高度',
   parameters: {
     docs: {
-      description: { story: '批次匯入成員:貼一整串 Email 的大框寫 `height="fill"`,對話框主體寫 `flex flex-col`。框從標籤下方長到底部按鈕列上方,不留一大片空白;視窗變矮時框縮到最少行數,再矮由對話框主體捲動。' },
+      description: { story: '批次匯入成員:貼一整串 Email 的大框寫 `height="fill"`,對話框主體寫 `flex flex-col`。框從標籤下方長到底部按鈕列上方,不留一大片空白 —— 框(含錯誤那一行)到主體底 16,跟左右一樣、不留收尾的 48(撐滿的欄位不收尾);視窗變矮時框縮到最少行數,再矮由對話框主體捲動。產品自己做的控件要同一個行為,在 Field 裡呼叫 `useFieldFillHeight()`。' },
     },
   },
   render: () => (

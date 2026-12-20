@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // @font-independent: Range 只取同一列第一個字的上下中線,比的是列上小圖形的中線 = 第一行中線;只看垂直,不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:3c88e724dd95
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:3c88e724dd95
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「列尾自己比 24px 高、又有說明時,這條線就是兩行字中間」 sha:3c88e724dd95
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:e36a58509959
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:e36a58509959
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「列尾自己比 24px 高、又有說明時,這條線就是兩行字中間」 sha:e36a58509959
  * @implements-reviewed 2026-12-12: BL-449(user 選乙)「列尾對哪裡」改成也看列尾自己多大 —— 判定跟著改:位置段的列尾目標線在
  *   「有說明 + (前綴 > 24 或列尾最高那一樣 > 24)」時取兩行字中間(measureSlots 的 rowEndPx / bigBy),判定表加「沒有前綴的兩行列,
  *   32 的下拉對第一行 = 紅 / 對兩行中間 = 綠」兩格,「列後面的三個位置」那一則加通知設定三列並要求量到 ≥ 3 處(minTallRowEnd)。
@@ -17,17 +17,22 @@
  *   (`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 的大頭像 + 說明列走成組切換)、「一條限制」倒數第二列拿掉「尚未提供」;menu-item.spec.md
  *   「後綴的位置與對齊」第一條末尾加同一句例外、「仍未提供」改成成組切換的寫法;本檔宣告實作的句子一字未改,
  *   本檔量的範例沒有滑過才出現的列尾,判定不用改。成組切換本身由 hover-reveal-no-reserve-invariant 的 swap 表面量(滑過 / 鍵盤,對照組 --control-swap)
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 名字後面 | `<ItemContent labelEndContent>` | `labelEndContent`(同名轉給 ItemContent;0.1.0-beta.168) |」 sha:162cb82389a1
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第一行行尾 | `<ItemContent labelLineEndContent>` | `tag`(DropdownMenu 的 `badge` 也在這裡」 sha:162cb82389a1
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | `descriptionLineEndContent`(同名轉給 ItemContent,要有 `description`;0.1.0-beta.168) |」 sha:162cb82389a1
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 列尾 | `<ItemSuffix>` | `endContent`、`switchIndicator`(DropdownMenu 的 `endIcon` / `shortcut` 組進 `endContent`) |」 sha:162cb82389a1
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「**有第二行行尾(`descriptionLineEndContent`)的列**:右邊一定看得到第 3 題的東西 → 大頭像 + 說明的列 `endContent` / 開關排在第一行行尾的最右邊、不放列尾(不論有沒有 `tag`,第 1 題);小前綴的列列尾照舊在第一行,和兩個行尾並存。」 sha:162cb82389a1
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「這種列的第一行行尾(`tag` 與排在它右邊的操作)跟第二行行尾一起由 `ItemContent` 排,右緣對成一直線、與字的最小距離照下一條;」 sha:162cb82389a1
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「讀屏念選項的順序照畫面由左而右、由上而下:名字、名字後面、第一行行尾、說明、第二行行尾(有第二行行尾的列;沒有的列第一行行尾住後綴容器,念在說明後面)。」 sha:162cb82389a1
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「| `labelEndContent` | 名字後面 | 名字那一行;緊接名字,」 sha:bbda82eb2a34
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「| `descriptionLineEndContent` | 第二行行尾(要有 `description`) | 說明的第一行 |」 sha:bbda82eb2a34
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「- 名字後面、第二行行尾(0.1.0-beta.168,BL-370):同名轉給 `ItemContent`。」 sha:bbda82eb2a34
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「有第二行行尾的列,`tag`(與照第 1 題排在它右邊的操作)也由 `ItemContent` 排,兩個行尾右緣對成一直線;大頭像 + 說明的列這時不放列尾,`endContent` / 開關排在第一行行尾最右邊(不論有沒有 `tag`)。」 sha:bbda82eb2a34
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 名字後面 | `<ItemContent labelEndContent>` | `labelEndContent`(同名轉給 ItemContent;0.1.0-beta.168) |」 sha:46795ba3a138
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第一行行尾 | `<ItemContent labelLineEndContent>` | `tag`(DropdownMenu 的 `badge` 也在這裡」 sha:46795ba3a138
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | `descriptionLineEndContent`(同名轉給 ItemContent,要有 `description`;0.1.0-beta.168) |」 sha:46795ba3a138
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 列尾 | `<ItemSuffix>` | `endContent`、`switchIndicator`(DropdownMenu 的 `endIcon` / `shortcut` 組進 `endContent`) |」 sha:46795ba3a138
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「**有第二行行尾(`descriptionLineEndContent`)的列**:右邊一定看得到第 3 題的東西 → 大頭像 + 說明的列 `endContent` / 開關排在第一行行尾的最右邊、不放列尾(不論有沒有 `tag`,第 1 題);小前綴的列列尾照舊在第一行,和兩個行尾並存。」 sha:46795ba3a138
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「這種列的第一行行尾(`tag` 與排在它右邊的操作)跟第二行行尾一起由 `ItemContent` 排,右緣對成一直線、與字的最小距離照下一條;」 sha:46795ba3a138
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「讀屏念選項的順序照畫面由左而右、由上而下:名字、名字後面、第一行行尾、說明、第二行行尾(有第二行行尾的列;沒有的列第一行行尾住後綴容器,念在說明後面)。」 sha:46795ba3a138
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「字級跟這一列的說明同一級:快速找的列 12、閱讀的列 14、大尺寸的列 14,沒有說明的列也照這張表」 sha:46795ba3a138
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「這是預設,傳入的元素自帶字級 / 顏色時照它自己」 sha:46795ba3a138
+ * @implements-reviewed 2026-12-20: 0.1.0-beta.168 BL-754 改「怎麼寫」行尾的純文字那一條(字級由「同那一行」改成同這一列的說明,user 2026-12-19 核准);
+ *   判定跟著加:行尾字級段(measureLineEndFont / judgeLineEndFont,對照組 t / u / v 與判定表 w)。本檔其餘宣告的「怎麼寫」句子一字未改;位置段的 pieces 攤平 display:contents
+ *   (行尾的字現在包在一層 contents 裡,不攤平就量不到行尾裡的每一樣東西),量的東西不變
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「| `labelEndContent` | 名字後面 | 名字那一行;緊接名字,」 sha:4f9dacad1662
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「| `descriptionLineEndContent` | 第二行行尾(要有 `description`) | 說明的第一行 |」 sha:4f9dacad1662
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「- 名字後面、第二行行尾(0.1.0-beta.168,BL-370):同名轉給 `ItemContent`。」 sha:4f9dacad1662
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「有第二行行尾的列,`tag`(與照第 1 題排在它右邊的操作)也由 `ItemContent` 排,兩個行尾右緣對成一直線;大頭像 + 說明的列這時不放列尾,`endContent` / 開關排在第一行行尾最右邊(不論有沒有 `tag`)。」 sha:4f9dacad1662
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 佈局 「`badge` 是第一行行尾的東西(未讀數要上下比較),跟 `tag` 同一個位置」 sha:4bfcd60c0387
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Suffix 模式 「大頭像 + 說明的列 `badge` 留在第一行行尾」 sha:a03bdaf24d9a
  * @implements-reviewed 2026-12-17: 0.1.0-beta.168 在「三個位置」多一段指向直式 DescriptionList:「直式 DescriptionList 的值沒有列的上內距」——
@@ -69,7 +74,10 @@
  *   一句話的「屬於某一行 / 屬於整列的東西」改成「放在某一行 / 放在列尾的東西」(對齊看的是位置:排在第一行行尾的操作對那一行)。判定跟著改:
  *   MenuItem 大頭像 + 說明的列同時有 tag 與箭頭 → 箭頭由「tag 併進列尾、對頭像那條線」改成「排在第一行行尾」(探針第三列改量第一行);
  *   「列後面的三個位置」加通知列表三列(時間 + 更多,都在第一行行尾),第一行行尾下限 4 → 10。紅的說明文字跟著改;其餘各段量的東西與判定不變
+ * @implements-reviewed 2026-12-20: 同上 BL-754 —— row-suffix.spec.md「列後面的東西:三個位置」的世界級對照補「行尾字級」一條、menu-item.spec.md「後綴的位置與對齊」補 tag 純文字弱化色與字級一條(子選單觸發項的值照舊同名字);本檔宣告的這兩段句子一字未改,位置段量的東西不變,字級段見上一條
  * @gate-contract
+ *   保證(行尾字級段,2026-12-20 BL-754): 第一行行尾裝字的那一層([data-line-end-text])字級 = 這一列說明的字級(期望值由名字字級與字的種類推)、
+ *         裡面沒寫字級的元素繼承那一級、自帶字級的元素照它自己、直接裝的字是弱化色;有字卻沒有那一層 = 紅。對照組 t / u / v 各自必紅。
  *   保證: 列上的小圖形(列尾行內動作 / 收合箭頭 / 關閉鈕 / 開關(含選單列尾的開關外觀,2026-11-27 H41)/ 列首轉圈 / 月曆上下月箭頭 / 快捷鍵後綴 / Alert・Toast 的前置狀態圖示與
  *         右側操作區的動作鈕・分隔線・×)的中線,等於同一列**第一行文字**的中線
  *         (row-suffix.spec.md「列後面的東西:三個位置」:這些列都沒有大前綴或沒有說明,列尾對第一行;與「24px 閾值對齊規則」;Alert / Toast 經共用底座 Notice
@@ -1058,8 +1066,10 @@ function measureSlots({ sabotage, scope, threshold, outerPrefix }) {
   const contentHeight = (b) => b.getBoundingClientRect().height - px(b, 'borderTopWidth') - px(b, 'paddingTop') - px(b, 'paddingBottom') - px(b, 'borderBottomWidth')
   const lineHeight = (b) => parseFloat(getComputedStyle(b).lineHeight)
   // 位置盒裡每一樣東西:看得見的元素子節點;沒有元素(只有字)→ 量字形框
+  // display:contents 的那一層(行尾裝字的那一層,BL-754)不成盒:攤平成它的子元素再量
+  const kidsOf = (el) => [...el.children].flatMap((c) => (getComputedStyle(c).display === 'contents' ? kidsOf(c) : [c]))
   const pieces = (slot) => {
-    const els = [...slot.children].filter(seen)
+    const els = kidsOf(slot).filter(seen)
     if (els.length) return els.map((el) => ({ el, rect: () => el.getBoundingClientRect(), name: (el.getAttribute('aria-label') || el.textContent.trim() || el.querySelector('[aria-label]')?.getAttribute('aria-label') || (el.querySelector('svg') ? '圖示' : el.tagName.toLowerCase())).slice(0, 12) }))
     const range = document.createRange()
     range.selectNodeContents(slot)
@@ -1338,6 +1348,99 @@ async function runReading(page, sv, sabotage) {
   return { rows, instrument }
 }
 
+// ══ 行尾字級段(2026-12-20,0.1.0-beta.168 BL-754;row-suffix.spec.md「怎麼寫」行尾的純文字那一條)══
+// 保證:第一行行尾裝字的那一層([data-line-end-text];ItemContent 與 MenuItem 的 `tag` 共用 item-anatomy.tsx descriptionTextClass)字級 = 這一列說明的字級
+//       —— 快速找 12、閱讀 14、大尺寸 14,沒有說明的列也照這張表;期望值由名字的字級(內容欄 [data-item-text] 的計算字級)與字的種類推,不讀 class(M37)。
+//       往那一層裡放一個沒寫字級的探針 → 繼承那一級;放一個自帶字級的探針(text-body-lg)→ 照它自己(消費者蓋得過);
+//       那一層直接裝的字(字串 / 數字)= 弱化色(text-fg-muted 的計算值)。第一行行尾有字卻沒有那一層 = 紅(BL-754 修前 MenuItem `tag` 住後綴容器的樣子)。
+// 紅:那一層字級 ≠ 表 / 沒寫字級的探針 ≠ 表 / 自帶字級的探針被蓋掉 / 直接裝的字不是弱化色 / 有字沒有那一層;
+//     快速找 md 的列(期望 12 ≠ 名字 14,分得出「同名字」與「同說明」)、直接裝字的那一層、閱讀的列不到下限 = 儀器失效。
+// 對照組(--selftest):(t) 那一層的字級改回繼承名字(= 修前「字級同那一行」)→ 期望值 ≠ 名字的每一層紅、其餘照綠;
+//       (u) 那一層往下一律強制繼承(!important)→ 每一層紅在自帶字級被蓋掉;(v) 直接裝的字改成名字的顏色(= R2 修前)→ 直接裝字的每一層紅。
+const F_TARGETS = [
+  // MenuItem(快速找):大頭像列的 Tag、第二行行尾那幾列排進內容欄的行尾;最後一組是純文字 `tag`(「9 人」有說明、「24 人」沒有說明)
+  { id: 'design-system-patterns-item-anatomy--menu-item-row-end-probe', waitFor: ['[data-line-end-text]'] },
+  // Command「跳到對話」(快速找):時間包在使用端的 span 裡(繼承那一級)
+  { id: 'design-system-internal-command-展示--conversation-switcher', waitFor: ['[data-item-slot="description-line-end"]'] },
+  // ItemContent 自組的聊天列表(閱讀):時間是字串(直接裝在那一層,弱化色由格子給)
+  { id: 'design-system-patterns-item-anatomy--row-end-positions', waitFor: ['[data-item-slot]'] },
+  { id: 'design-system-components-dropdownmenu-展示--badge-on-avatar-rows-open', scope: '[role="menu"]', waitFor: ['[role="menu"] [data-item-slot]'] },
+]
+const F_MIN = { smaller: 3, direct: 2, reading: 1 }
+function measureLineEndFont({ sabotage, scope }) {
+  const out = []
+  const errors = []
+  const root = (scope && document.querySelector(scope)) || document.querySelector('#storybook-root') || document.body
+  const fs = (el) => parseFloat(getComputedStyle(el).fontSize)
+  // 參考值:在頁面上量 token 與 class 的計算值(不寫死數字)
+  const ref = (attrs) => { const e = document.createElement('span'); Object.assign(e, attrs); document.body.append(e); const cs = getComputedStyle(e); const v = { fs: parseFloat(cs.fontSize), color: cs.color }; e.remove(); return v }
+  const body = ref({ style: 'font-size: var(--font-body-size)' }).fs
+  const caption = ref({ style: 'font-size: var(--font-caption-size)' }).fs
+  const own = ref({ className: 'text-body-lg' }).fs
+  const muted = ref({ className: 'text-fg-muted' }).color
+  if (!(body > 0) || !(caption > 0) || caption >= body) errors.push(`token 參考值讀不到或不合理(body ${body}、caption ${caption})`)
+  if (!(own > body)) errors.push(`自帶字級探針(text-body-lg)讀到 ${own},不比 body ${body} 大 —— 分不出「照它自己」與「繼承」`)
+  if (sabotage === 'force-inherit') { const st = document.createElement('style'); st.textContent = '[data-line-end-text] * { font-size: inherit !important; }'; document.head.append(st) }
+  const seen = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 }
+  const slots = [...root.querySelectorAll('[data-item-slot="label-line-end"]')].filter((s) => seen(s) && !s.parentElement.closest('[data-item-slot]'))
+  for (const slot of slots) {
+    const content = slot.closest('[data-item-text]') ?? slot.parentElement?.querySelector(':scope > [data-item-text]')
+    if (!content) { errors.push(`第一行行尾「${slot.textContent.trim().slice(0, 12)}」找不到這一列的內容欄 [data-item-text]`); continue }
+    const label = (content.textContent || '').trim().slice(0, 14)
+    const text = slot.textContent.trim()
+    const layer = slot.querySelector('[data-line-end-text]')
+    if (!layer) { out.push({ label, text: text.slice(0, 12), hasLayer: false, hasText: !!text }); continue }
+    if (sabotage === 'no-layer-font') layer.style.setProperty('font-size', 'inherit', 'important')
+    const directText = [...layer.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
+    if (sabotage === 'plain-fg' && directText) layer.style.setProperty('color', getComputedStyle(content).color, 'important')
+    const labelFs = fs(content)
+    const mode = content.dataset.itemText
+    const lg = labelFs > body + 0.5
+    const expected = lg ? body : mode === 'scanning' ? caption : body
+    const probe = (cls) => { const e = document.createElement('span'); if (cls) e.className = cls; e.textContent = '字'; layer.append(e); const v = fs(e); e.remove(); return v }
+    out.push({ label, text: text.slice(0, 12), hasLayer: true, hasText: !!text, mode, lg, labelFs, expected, layerFs: fs(layer), plainFs: probe(''), ownFs: probe('text-body-lg'), own, directText, color: getComputedStyle(layer).color, muted, labelColor: getComputedStyle(content).color })
+  }
+  return { out, errors }
+}
+/** 判定(純函式):一個第一行行尾 */
+export function judgeLineEndFont(p, tol = 0.25) {
+  if (!p.hasLayer) return p.hasText ? { ok: false, why: `第一行行尾「${p.text}」有字卻沒有裝字的那一層(字級 / 弱化色沒有人給;BL-754 修前 MenuItem tag 的樣子)` } : { ok: true, why: '第一行行尾沒有字' }
+  const want = `${p.mode === 'scanning' ? '快速找' : '閱讀'}${p.lg ? '・大尺寸' : ''}的列 ${p.expected}`
+  if (Math.abs(p.layerFs - p.expected) > tol) return { ok: false, why: `行尾那一層字級 ${p.layerFs},應同這一列的說明(${want};名字 ${p.labelFs})` }
+  if (Math.abs(p.plainFs - p.expected) > tol) return { ok: false, why: `行尾裡沒寫字級的元素 ${p.plainFs},應繼承說明那一級(${want})` }
+  if (Math.abs(p.ownFs - p.own) > tol) return { ok: false, why: `行尾裡自帶字級的元素被蓋成 ${p.ownFs},應照它自己 ${p.own}(這是預設,消費者蓋得過)` }
+  if (p.directText && p.color !== p.muted) return { ok: false, why: `行尾直接裝的字顏色 ${p.color},應弱化色 ${p.muted}` }
+  return { ok: true, why: `行尾字級 ${p.layerFs}(${want})、沒寫字級的元素 ${p.plainFs}、自帶字級的元素 ${p.ownFs}${p.directText ? '、直接裝的字弱化色' : ''}` }
+}
+const F_JUDGE_TABLE = [
+  ['快速找的列,行尾跟名字一樣大(修前)', { hasLayer: true, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 14, plainFs: 14, ownFs: 16, own: 16 }, false],
+  ['快速找的列,行尾同說明 12(修後)', { hasLayer: true, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 12, plainFs: 12, ownFs: 16, own: 16 }, true],
+  ['大尺寸的列,行尾 16 跟名字一樣大(修前)', { hasLayer: true, mode: 'reading', lg: true, labelFs: 16, expected: 14, layerFs: 16, plainFs: 16, ownFs: 16, own: 16 }, false],
+  ['自帶字級的元素被蓋掉', { hasLayer: true, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 12, plainFs: 12, ownFs: 12, own: 16 }, false],
+  ['MenuItem tag 純文字沒套弱化色(R2 修前)', { hasLayer: true, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 12, plainFs: 12, ownFs: 16, own: 16, directText: true, color: 'rgb(0, 0, 0)', muted: 'rgb(100, 100, 100)' }, false],
+  ['有字卻沒有裝字的那一層', { hasLayer: false, hasText: true, text: '9 人' }, false],
+]
+async function runFont(page, sv, sabotage) {
+  const rows = []
+  const instrument = []
+  for (const t of F_TARGETS) {
+    const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(t.id)}&viewMode=story&globals=${encodeURIComponent('theme:light;density:md')}`
+    let res
+    try {
+      res = await openStory(page, url, { settleFrames: 10, notFound: sv.notFound, waitFor: ([sel]) => !!document.querySelector(sel), waitForArg: t.waitFor, probe: measureLineEndFont, probeArg: { sabotage, scope: t.scope ?? null } })
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrument.push(`${t.id}:${error.message}`)
+      continue
+    }
+    for (const e of res.probe.errors) instrument.push(`${t.id}:${e}`)
+    for (const p of res.probe.out) { const j = judgeLineEndFont(p); rows.push({ ...p, ok: j.ok, why: j.why, label: `行尾字級「${p.label}」@ ${t.id.replace('design-system-', '')}` }) }
+  }
+  const n = { smaller: rows.filter((r) => r.hasLayer && r.expected < r.labelFs - 0.5).length, direct: rows.filter((r) => r.directText).length, reading: rows.filter((r) => r.mode === 'reading').length }
+  for (const [k, min] of Object.entries(F_MIN)) if (n[k] < min) instrument.push(`行尾字級段:${{ smaller: '期望值比名字小的列(快速找 md)', direct: '直接裝字的那一層', reading: '閱讀的列' }[k]}只量到 ${n[k]} 個(下限 ${min})`)
+  return { rows, instrument, n }
+}
+
 // ── 跑 ──
 const problems = []
 if (SELFTEST) {
@@ -1409,7 +1512,8 @@ const hBase = await runHorizontal(page, sv, null)
 const pBase = await runPrefix(page, sv, null)
 const sBase = await runSlots(page, sv, null)
 const rBase = await runReading(page, sv, null)
-if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ vertical: base.rows, horizontal: hBase.rows, prefix: pBase.rows, slots: sBase.rows, reading: rBase.rows }, null, 1))
+const fBase = await runFont(page, sv, null)
+if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ vertical: base.rows, horizontal: hBase.rows, prefix: pBase.rows, slots: sBase.rows, reading: rBase.rows, lineEndFont: fBase.rows }, null, 1))
 if (SELFTEST) {
   for (const [name, p, expectOk] of H_JUDGE_TABLE) {
     const j = judgeHorizontal(p)
@@ -1425,6 +1529,11 @@ if (SELFTEST) {
     const j = judgeSlot(p)
     if (j.ok === expectOk) console.log(`✓ 對照組 (i):${name} → ${expectOk ? '綠' : '紅'}(${j.why})`)
     else problems.push(`對照組 (i):${name} 應${expectOk ? '綠' : '紅'},實得 ${j.ok ? '綠' : '紅'}(${j.why})`)
+  }
+  for (const [name, p, expectOk] of F_JUDGE_TABLE) {
+    const j = judgeLineEndFont(p)
+    if (j.ok === expectOk) console.log(`✓ 對照組 (w):${name} → ${expectOk ? '綠' : '紅'}(${j.why})`)
+    else problems.push(`對照組 (w):${name} 應${expectOk ? '綠' : '紅'},實得 ${j.ok ? '綠' : '紅'}(${j.why})`)
   }
 }
 if (!SELFTEST) {
@@ -1444,11 +1553,14 @@ if (!SELFTEST) {
   const sBad = sBase.rows.filter((r) => !r.ok)
   if (sBad.length) problems.push(`${sBad.length} 處沒有照「列後面的東西:三個位置」(名字後面 / 行尾對自己那一行,列尾跟前綴同一條線,大前綴 + 說明的列行尾和列尾不同時出現):\n    ${sBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
   for (const r of rBase.rows) console.log(`${r.ok ? '✓' : '✗'} [讀屏] ${r.label}:${r.why}`)
+  for (const r of fBase.rows) console.log(`${r.ok ? '✓' : '✗'} [行尾字級] ${r.label}:${r.why}`)
+  const fBad = fBase.rows.filter((r) => !r.ok)
+  if (fBad.length) problems.push(`${fBad.length} 處第一行行尾的字級 / 顏色沒有照 row-suffix.spec.md「怎麼寫」行尾的純文字那一條(字級同這一列的說明、自帶字級照它自己、純文字弱化色):\n    ${fBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
   const rBad = rBase.rows.filter((r) => !r.ok)
   if (rBad.length) problems.push(`${rBad.length} 處選項的讀屏順序與畫面不符、或位置盒裡有停得下的東西(row-suffix.spec.md「怎麼寫」讀屏念選項的順序):\n    ${rBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 }
-if (base.instrument.length || hBase.instrument.length || pBase.instrument.length || sBase.instrument.length || rBase.instrument.length) {
-  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${[...base.instrument, ...hBase.instrument, ...pBase.instrument, ...sBase.instrument, ...rBase.instrument].join('\n  ')}`)
+if (base.instrument.length || hBase.instrument.length || pBase.instrument.length || sBase.instrument.length || rBase.instrument.length || fBase.instrument.length) {
+  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${[...base.instrument, ...hBase.instrument, ...pBase.instrument, ...sBase.instrument, ...rBase.instrument, ...fBase.instrument].join('\n  ')}`)
   if (problems.length) console.log(`\n✗ 列上圖示對齊第一行文字:\n  ${problems.join('\n  ')}`)
   await finish(1)
 }
@@ -1592,6 +1704,24 @@ if (SELFTEST) {
     const red = run.rows.filter((r) => !r.ok)
     if (sameRows && off.length === 0 && red.length >= 3) console.log(`✓ 對照組 (${tag})「${name}」→ ${red.length} / ${run.rows.length} 處紅、其餘照綠(例:${red[0].label}:${red[0].why})`)
     else problems.push(`對照組 (${tag})「${name}」沒有讓指定的那幾處紅(紅 ${red.length},至少要 3;量到 ${run.rows.length} 處,基準 ${rBase.rows.length})—— 量具無效;不符的:${off.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
+  }
+}
+if (SELFTEST) {
+  // 行尾字級段:前提 = 未破壞的頁面全綠;三個對照組各自讓指定的那幾層紅、其餘照綠
+  const fBaseBad = fBase.rows.filter((r) => !r.ok)
+  if (fBaseBad.length) problems.push(`前提不成立(行尾字級段):未破壞的頁面就有 ${fBaseBad.length} 處不符(${fBaseBad[0].label}:${fBaseBad[0].why})`)
+  for (const [tag, sabotage, name, wantRed] of [
+    ['t', 'no-layer-font', '那一層的字級改回繼承名字(修前「字級同那一行」)', (b) => b.hasLayer && Math.abs(b.expected - b.labelFs) > 0.5],
+    ['u', 'force-inherit', '那一層往下一律強制繼承(自帶字級被蓋掉)', (b) => b.hasLayer],
+    ['v', 'plain-fg', '直接裝的字改成名字的顏色(R2 修前)', (b) => b.hasLayer && b.directText && b.muted !== b.labelColor],
+  ]) {
+    const run = await runFont(page, sv, sabotage)
+    if (run.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 ${tag}):\n  ${run.instrument.join('\n  ')}`); await finish(1) }
+    const sameRows = run.rows.length === fBase.rows.length && run.rows.every((r, i) => r.label === fBase.rows[i].label)
+    const off = run.rows.filter((r, i) => (wantRed(fBase.rows[i]) ? r.ok : !r.ok))
+    const red = run.rows.filter((r) => !r.ok)
+    if (sameRows && off.length === 0 && red.length >= 2) console.log(`✓ 對照組 (${tag})「${name}」→ ${red.length} / ${run.rows.length} 處紅、其餘照綠(例:${red[0].label}:${red[0].why})`)
+    else problems.push(`對照組 (${tag})「${name}」沒有讓指定的那幾層紅(紅 ${red.length},至少要 2;量到 ${run.rows.length} 處,基準 ${fBase.rows.length})—— 量具無效;不符的:${off.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
   }
 }
 if (problems.length) {
