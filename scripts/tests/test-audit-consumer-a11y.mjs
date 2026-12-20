@@ -1098,16 +1098,18 @@ async function runUiGeometryBrowserProbe() {
     assert.match(restoredFocus.stdout, /狀態 search .*焦點與 Escape.*0 條違規/)
 
     // BL-722 / 734：對話框內切分頁才看得到的工具列。點工具列的產品按鈕會丟錯，僅能移動焦點。
-    const reveal = (fixed, tab = 'type="button"') => `
+    const reveal = (fixed, { tab = 'type="button"', back = true } = {}) => `
       <button type="button" aria-haspopup="dialog" onclick="document.getElementById('tools').hidden=false">Tools</button>
       <div id="tools" role="dialog" aria-label="Tools" hidden>
         <div role="tablist"><button ${tab} role="tab" aria-controls="advanced" aria-selected="false"
           onclick="document.getElementById('advanced').hidden=false;this.setAttribute('aria-selected','true')">Advanced</button></div>
         <div role="tabpanel" aria-label="Advanced" id="advanced" hidden>
           <div role="toolbar" aria-label="Format" onclick="throw new Error('toolbar was clicked')">
+            <div role="region" aria-label="Text styles">
             <button type="button" ${fixed ? `onkeydown="if(event.key==='ArrowRight')this.nextElementSibling.focus()"` : ''}>Bold</button>
-            <button type="button" ${fixed ? 'tabindex="-1"' : ''}>Italic</button>
+            <button type="button" ${fixed ? 'tabindex="-1"' : ''} ${fixed && back ? `onkeydown="if(event.key==='ArrowLeft')this.previousElementSibling.focus()"` : ''}>Italic</button>
             <button type="button" tabindex="-1">${fixed ? 'Undo' : ''}</button>
+            </div>
           </div>
           <button type="button" id="details-opener" aria-haspopup="dialog" onclick="const d=document.getElementById('details');d.hidden=false;d.focus()">Details</button>
         </div>
@@ -1122,16 +1124,38 @@ async function runUiGeometryBrowserProbe() {
     for (const id of ['button-name', 'toolbar-tab', 'toolbar-arrow']) {
       assert.ok((toolbar.stdout + toolbar.stderr).includes(`roadmap › state-format--${id}:1 node`), toolbar.stdout + toolbar.stderr)
     }
+    // 中間包了 region 仍由工具列接鍵，只能往右也要抓到。
+    writeDiv(reveal(true, { back: false }))
+    const oneWay = runFixture(appsDir)
+    assert.equal(oneWay.status, 1, oneWay.stdout + oneWay.stderr)
+    assert.match(oneWay.stdout + oneWay.stderr, /roadmap › state-format--toolbar-arrow:1 node/)
+    assert.match(oneWay.stdout, /從「Italic」按 ← 後焦點應回到「Bold」/)
     // 最後一步也能開到外層的 portal，關窗後焦點回到分頁內的觸發器。
     const details = { ...SEARCH_STATE, id: 'details', name: 'Details', trigger: 'Details', via: FORMAT_STATE.via, returnFocus: true }
     writeFileSync(stateFile, JSON.stringify([FORMAT_STATE, details]))
     writeDiv(reveal(true))
     const working = runFixture(appsDir)
     assert.equal(working.status, 0, working.stdout + working.stderr)
-    assert.match(working.stdout, /狀態 format .*前置 2 步.*Tab、Shift\+Tab 與 ArrowRight.*0 條違規/)
+    assert.match(working.stdout, /狀態 format .*前置 2 步.*Tab、Shift\+Tab、ArrowRight、ArrowLeft.*0 條違規/)
     assert.match(working.stdout, /狀態 details .*前置 2 步.*焦點與 Escape.*0 條違規/)
+    // 最後一項是另一條工具列，方向鍵歸它。第一條可以進去，不能要求從裡面按 ← 回到外層。
+    writeFileSync(stateFile, JSON.stringify([{ ...FORMAT_STATE, via: undefined }]))
+    writeDiv(`<button type="button">Back</button>
+      <div role="toolbar" aria-label="Format">
+        <button type="button" tabindex="-1">Undo</button>
+        <button type="button" onkeydown="if(event.key==='ArrowRight')this.nextElementSibling.firstElementChild.focus()">Bold</button>
+        <div role="toolbar" aria-label="Style" onkeydown="throw new Error('inner controls own these keys')">
+          <button type="button" tabindex="-1">Italic</button><button type="button" tabindex="-1">Underline</button>
+          <button type="button" tabindex="-1">Strikethrough</button>
+        </div>
+      </div><button type="button">Done</button>`)
+    const nested = runFixture(appsDir)
+    assert.equal(nested.status, 0, nested.stdout + nested.stderr)
+    assert.match(nested.stdout, /狀態 format .*ArrowRight.*0 條違規/)
+    assert.doesNotMatch(nested.stdout, /ArrowLeft/)
+    writeFileSync(stateFile, JSON.stringify([FORMAT_STATE, details]))
     // 背景另有同名的可用控制項也不能改點它；作用範圍必須是前一步打開的對話框。
-    writeDiv(reveal(true, 'type="submit"') + '<button type="button" role="tab">Advanced</button>')
+    writeDiv(reveal(true, { tab: 'type="submit"' }) + '<button type="button" role="tab">Advanced</button>')
     const wrongScope = runFixture(appsDir)
     assert.equal(wrongScope.status, 1, wrongScope.stdout + wrongScope.stderr)
     assert.match(wrongScope.stdout + wrongScope.stderr, /INSTRUMENT-FAIL.*前置第 2 步.*可安全開啟/s)

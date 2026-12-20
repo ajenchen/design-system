@@ -917,7 +917,7 @@
       ],
       "gaps": [
         {
-          "what": "已量 returnFocus 的對話框與明列工具列的 Tab、Shift+Tab、ArrowRight。跨元件鍵序、其他方向和未宣告的捷徑仍需驗證。",
+          "what": "已量 returnFocus 的對話框與明列工具列的 Tab、Shift+Tab、ArrowRight。右移成功且兩個按鈕的方向鍵都由該工具列處理時，再量 ArrowLeft 返回。巢狀元件自行處理的方向鍵、跨區鍵序與捷徑仍需驗證。",
           "item": "BL-722",
           "defended": "partial",
           "screenProbe": "\\bonKeyDown=|\\btabIndex=|addEventListener\\(\\s*['\"]key"

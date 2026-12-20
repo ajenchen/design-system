@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「它整個算工具列的**一顆**控件」 sha:5f32dad6a618
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「WCAG AA contrast ≥ 4.5:1(text)/ 3:1(large text / UI)」 sha:929f7d403403
 // @implements-reviewed 2026-12-20: 第 54 項「BL-760 起 registry 只收 severity block」由範例寫入檢查攔截，消費端的對比度門檻不變。
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#7. Element contract(實作層,2026-05-20) 「產品端 `npm run verify:consumer` 的 `audit:a11y` 在建置後的頁面靠這幾個記號找到頁首、量總高 = `--chrome-header-height`(上方「3. Vertical rhythm」B 家族;對照表 `packages/design-system/tools/ui-geometry/contract.json` 的 `chrome-header-height` 列)—— 用 `className` 改了高(例 `h-14`)Tailwind 會換掉高度 class,記號不會跟著被換掉,所以量得到」 sha:682e9d2d4184
@@ -967,12 +968,16 @@ async function checkToolbar(page, state, target, timeout, frames) {
     id, description, nodes: [{ html, target: [state.name, state.trigger],
       failureSummary: `${description}。請使用 DS Toolbar，若按鈕各自是 Tab 停點請改為 role="group"` }],
   })
-  const pressFromFirst = async (key) => {
-    await first.focus({ timeout })
-    if (!await first.evaluate((el) => el === document.activeElement)) throw new Error('無法將焦點放到指定的工具列按鈕')
+  const press = async (key) => {
     await page.keyboard.press(key)
     const settled = await settleAfterInteraction(page, { frames: Math.max(1, frames), capMs: timeout })
     if (!settled.ok || !await target.isVisible()) throw new Error(`${key} 後工具列消失或畫面未穩定`)
+  }
+  const focused = (control) => control.evaluate((el) => el === document.activeElement)
+  const pressFromFirst = async (key) => {
+    await first.focus({ timeout })
+    if (!await focused(first)) throw new Error('無法將焦點放到指定的工具列按鈕')
+    await press(key)
   }
   const tabbable = await first.evaluate((el) => el.tabIndex >= 0)
   const leaves = async (key) => {
@@ -985,8 +990,21 @@ async function checkToolbar(page, state, target, timeout, frames) {
     fail('toolbar-tab', '指定起點應是工具列唯一的 Tab 停點，按 Tab 或 Shift+Tab 應離開工具列')
   }
   await pressFromFirst('ArrowRight')
-  if (!await next.evaluate((el) => el === document.activeElement)) fail('toolbar-arrow', `按 → 後焦點應移到「${state.next}」`)
-  return findings
+  if (!await focused(next)) {
+    fail('toolbar-arrow', `按 → 後焦點應移到「${state.next}」`)
+    return { focus: findings, arrowLeft: false }
+  }
+  // 不另設焦點。兩顆按鈕都由同一條工具列掌管才驗回程。巢狀元件自己接方向鍵，
+  // 但 data-toolbar-radios 交回工具列（roving-list-keyboard.ts 的 nestedCompositeOf）。
+  const arrowLeft = await next.evaluate((el, { root, start }) => {
+    const owner = (node) => node.closest('[role="radiogroup"]:not([data-toolbar-radios]), [role="toolbar"], [role="tablist"], [role="listbox"], [role="menubar"], [role="grid"], [role="tree"], [role="treegrid"], [role="slider"], [role="spinbutton"]')
+    return owner(start) === root && owner(el) === root
+  }, { root: await target.elementHandle({ timeout }), start: await first.elementHandle({ timeout }) })
+  if (arrowLeft) {
+    await press('ArrowLeft')
+    if (!await focused(first)) fail('toolbar-arrow', `從「${state.next}」按 ← 後焦點應回到「${state.trigger}」`)
+  }
+  return { focus: findings, arrowLeft }
 }
 
 export async function auditUrlWithAxe({
@@ -1117,7 +1135,7 @@ export async function auditUrlWithAxe({
         if (state.returnFocus) opened.entered = await opened.target.evaluate((el) => el.contains(document.activeElement))
         const result = { id: state.id, ...await measure(sample, opened.target) }
         if (state.via) result.via = visited
-        if (state.role === 'toolbar') result.focus = await checkToolbar(sample, state, opened.target, healthTimeoutMs, settleFrames)
+        if (state.role === 'toolbar') Object.assign(result, await checkToolbar(sample, state, opened.target, healthTimeoutMs, settleFrames))
         if (state.returnFocus) result.focus = await checkDialogFocus(sample, state, opened, healthTimeoutMs, settleFrames)
         states.push(result)
         if (pending.size || errors.length) throw new Error(errors[0] ?? '量測時仍有請求未完成')
@@ -1355,7 +1373,8 @@ export async function runConsumerA11yAudit({
         const view = uiGeometryAxeViolations({ measurements: sample.geometry, geometry: uiGeometry })
         const findings = [...validateAxeViolations(sample.violations), ...view.violations]
         if (state.via && state.via.length !== sample.via) throw new Error(`沒有量到狀態 ${state.id} 的完整前置步驟`)
-        const keys = state.returnFocus ? '焦點與 Escape' : state.role === 'toolbar' ? 'Tab、Shift+Tab 與 ArrowRight' : ''
+        const keys = state.returnFocus ? '焦點與 Escape' : state.role === 'toolbar'
+          ? `Tab、Shift+Tab、ArrowRight${sample.arrowLeft ? '、ArrowLeft' : ''}` : ''
         if (keys) {
           if (!Array.isArray(sample.focus)) throw new Error(`沒有量到狀態 ${state.id} 的焦點`)
           findings.push(...validateAxeViolations(sample.focus))

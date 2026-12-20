@@ -40,6 +40,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { runClosedGit } from '../lib/closed-tool-execution.mjs'
 import { hasWords, orderedPartsLeftover, splitSentences, wordsOf } from '../lib/sentence-segments.mjs'
@@ -640,10 +641,26 @@ function renderDecisions(item) {
   ]
 }
 
+// 合回草稿前後都要驗正本。每種選項只保留上一份 schema 的編譯器，文件與錯誤一律重算。
+// 複製 schema 後再編譯，呼叫端即使在原物件上改規格也會失效。編譯失敗不取代前一份。
+function validatorFor(options) {
+  let previous, validate
+  return (schema) => {
+    if (!validate || !isDeepStrictEqual(previous, schema)) {
+      const snapshot = structuredClone(schema)
+      validate = new Ajv2020(options).compile(snapshot)
+      previous = snapshot
+    }
+    return validate
+  }
+}
+// strictRequired 關掉:schema 的 if / then / not 子句只寫 required(欄位定義在上層 properties)。
+const backlogValidator = validatorFor({ allErrors: true, strict: true, strictRequired: false })
+const coverageValidator = validatorFor({ allErrors: true, strict: true })
+
 export function validateBacklog(doc, schema) {
   const errors = []
-  // strictRequired 關掉:schema 的 if / then / not 子句只寫 required(欄位定義在上層 properties)。
-  const validate = new Ajv2020({ allErrors: true, strict: true, strictRequired: false }).compile(schema)
+  const validate = backlogValidator(schema)
   if (!validate(doc)) {
     for (const error of validate.errors || []) fail(errors, `schema ${error.instancePath || '/'} ${error.message}`)
     return errors
@@ -892,7 +909,7 @@ export function goalCoverageProblems({ coverage, doc, files, schema = null }) {
   const errors = []
   const at = GOAL_COVERAGE_PATH
   if (schema) {
-    const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema)
+    const validate = coverageValidator(schema)
     if (!validate(coverage)) {
       for (const error of validate.errors || []) fail(errors, `${at}: schema ${error.instancePath || '/'} ${error.message}`)
       return errors
@@ -1273,6 +1290,11 @@ function selftest(root = ROOT) {
   }
   const firstOpen = (predicate) => doc.items.findIndex(item => OPEN_STATUSES.has(item.status) && predicate(item))
   expect('原樣:正本驗證', validateBacklog(doc, schema), null)
+  const editedSchema = structuredClone(schema)
+  editedSchema.properties.items.maxItems = 0
+  expect('同一份正本，改 schema 上限立刻驗出', validateBacklog(doc, editedSchema), true)
+  editedSchema.properties.items = structuredClone(schema.properties.items)
+  expect('原物件還原 schema 不沿用前一次的錯誤', validateBacklog(doc, editedSchema), null)
   expect('原樣:單一住處防線', scanSingleHome({ files: materialized, registry: snapshot.registry, knownIds }), null)
   expect('原樣:視圖與正本一致', renderUserView(doc) === readFileSync(resolve(root, VIEW_PATH), 'utf8') ? [] : ['視圖過期'], null)
   let broken = clone(); delete broken.items[firstOpen(item => item.kind === 'user-directed')].source

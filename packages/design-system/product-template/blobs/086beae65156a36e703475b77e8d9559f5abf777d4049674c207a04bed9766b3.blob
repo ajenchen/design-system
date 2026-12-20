@@ -109,10 +109,13 @@ Use only local read-only flows. Scripts, selectors, links and form submissions a
 
 For a persistent horizontal `toolbar`, choose two visible, enabled buttons by accessible name.
 `trigger` must be the initial Tab stop and `next` the expected destination of ArrowRight.
-After measuring the last viewport, the audit starts from the first button for each key. It
-checks that Tab and Shift+Tab leave the toolbar and that ArrowRight moves to `next`. It never
-activates the toolbar buttons. Omit `via` to check a toolbar on the entry screen.
-Keep separate tests for shortcuts, other arrow directions and the rest of the focus order.
+At the last viewport, the audit starts each Tab, Shift+Tab and ArrowRight check at `trigger`.
+Both Tab directions must leave the toolbar. If ArrowRight reaches `next` and the toolbar owns
+both buttons’ arrow keys, the audit presses ArrowLeft from there and expects focus back on
+`trigger`. It skips that return step when a nested control handles its own arrow keys.
+The report lists the keys actually tested. The audit never activates the toolbar buttons.
+Omit `via` for a toolbar on the entry screen. Test shortcuts, nested controls and the rest
+of the focus order separately.
 
 ### Check a legacy header or sidebar row
 
