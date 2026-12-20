@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Input } from '@/design-system/components/Input/input'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { ExampleStack, TutorialPage, TutorialSection } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleStack, StoryLink, TutorialPage, TutorialSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Tokens/Density',
@@ -37,60 +37,28 @@ function ColHeader() {
   )
 }
 
-function TokenRow({
-  token, md, lg, desc, attr, isSolid = true,
-}: {
-  token: string; md: string; lg: string; desc?: string
-  attr: string; isSolid?: boolean
-}) {
+function TokenRow({ token, md, lg }: { token: string; md: string; lg: string }) {
   return (
     // @layout-space-magic-ok: token 表同質列 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
     <div className="grid items-center gap-x-4 border-b border-border py-3 last:border-0"
       style={{ gridTemplateColumns: columns }}>
-      <div>
-        <code className="block whitespace-normal wrap-anywhere text-caption font-medium text-fg-secondary">{token}</code>
-        {desc && <span className="text-caption text-fg-muted">{desc}</span>}
-      </div>
-      {/* md */}
-      <div className="min-w-0" {...{ [attr]: 'md' }}>
-        <div
-          className={`max-w-full rounded-md ${isSolid ? 'bg-primary' : 'bg-primary-subtle'}`}
-          style={isSolid
-            ? { height: `var(${token})`, width: '100%' }
-            : { height: '20px', width: `var(${token})` }
-          }
-        />
-      </div>
+      <code className="block whitespace-normal wrap-anywhere text-caption font-medium text-fg-secondary">{token}</code>
+      <div data-ui-size="md" className="rounded-md bg-primary" style={{ height: `var(${token})` }} />
       <span className="text-caption text-fg-muted text-right">{md}</span>
-      {/* lg */}
-      <div className="min-w-0" {...{ [attr]: 'lg' }}>
-        <div
-          className={`max-w-full rounded-md ${isSolid ? 'bg-primary' : 'bg-primary-subtle'}`}
-          style={isSolid
-            ? { height: `var(${token})`, width: '100%' }
-            : { height: '20px', width: `var(${token})` }
-          }
-        />
-      </div>
+      <div data-ui-size="lg" className="rounded-md bg-primary" style={{ height: `var(${token})` }} />
       <span className="text-caption text-fg-muted text-right">{lg}</span>
     </div>
   )
 }
 
-// ── 1. Overview ──────────────────────────────────────────────────────────────
-
-// 2026-09-17:這個元件本來定義在 story 的 `render()` 裡面。React 用「元件函式的身分」判斷是不是同一棵樹,
-// 每次 setState 都會重新建立一個新的函式 → React 視為換了元件 → 底下整棵樹**卸載重掛**。
-// 在 DataTable 那支上的實際後果:篩選面板一開著,點任何一個選項(不是只有新的全選按鈕)整個面板就消失。
-// 抓到它的是 `scripts/gates/browser/select-all-footer-invariant.mjs`;同一天全 DS 掃出同一寫法五處,一起搬出來。
-const Page = ({ mode }: { mode: 'md' | 'lg' }) => (
-  <div data-density={mode} className="flex-1 border-r border-border last:border-0">
+const Page = ({ mode, keepSize = false }: { mode: 'md' | 'lg'; keepSize?: boolean }) => (
+  <div data-density={mode} data-ui-size={keepSize ? 'md' : undefined} className="min-w-0 border border-border rounded-md overflow-hidden">
     <div
       className="border-b border-border bg-surface flex items-center"
       style={{ paddingLeft: 'var(--layout-space-loose)', paddingRight: 'var(--layout-space-loose)', paddingTop: 'var(--layout-space-tight)', paddingBottom: 'var(--layout-space-tight)' }}
     >
       <span className="text-caption font-medium text-fg-secondary">
-        {mode === 'md' ? '標準密度（md）' : '寬鬆密度（lg）'}
+        {keepSize ? '只增加間距' : mode === 'md' ? '標準密度（md）' : '寬鬆密度（lg）'}
       </span>
     </div>
     <ExampleStack className="px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)]">
@@ -114,22 +82,12 @@ export const Overview: Story = {
     <>
       <TutorialPage>
         <TutorialSection title="只增加留白，還是同步放大按鈕">
-          <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
-            {[
-              { label: '標準密度', density: 'md', uiSize: undefined },
-              { label: '只放大間距', density: 'lg', uiSize: 'md' },
-              { label: '寬鬆密度', density: 'lg', uiSize: undefined },
-            ].map(({ label, density, uiSize }) => (
-              <div key={label} className="flex flex-col gap-[var(--layout-space-tight)]">
-                <span>{label}</span>
-                <div data-density={density} data-ui-size={uiSize}
-                  className="rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
-                  <Button onClick={() => toast({ title: '已儲存變更', variant: 'success' })}>儲存變更</Button>
-                </div>
-              </div>
-            ))}
+          <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-3">
+            <Page mode="md" />
+            <Page mode="lg" keepSize />
+            <Page mode="lg" />
           </div>
-          <p>中間一組使用 <code>data-density="lg"</code>，再用 <code>data-ui-size="md"</code> 保留原本的按鈕高度。</p>
+          <p>只增加間距時，用 <code>data-density="lg"</code> 搭配 <code>data-ui-size="md"</code>。欄位和按鈕維持原高，<StoryLink kind="Design System/Tokens/LayoutSpace" name="總覽">頁面留白</StoryLink>依寬鬆密度調整。</p>
         </TutorialSection>
       </TutorialPage>
       <Toaster />
@@ -153,70 +111,20 @@ export const UISize: Story = {
       <TutorialSection title="按鈕與輸入框高度">
         <div className="max-w-2xl">
           <ColHeader />
-          <TokenRow attr="data-ui-size" token="--field-height-xs" md="24px" lg="24px" />
-          <TokenRow attr="data-ui-size" token="--field-height-sm" md="28px" lg="32px" />
-          <TokenRow attr="data-ui-size" token="--field-height-md" md="32px" lg="36px" />
-          <TokenRow attr="data-ui-size" token="--field-height-lg" md="36px" lg="40px" />
+          <TokenRow token="--field-height-xs" md="24px" lg="24px" />
+          <TokenRow token="--field-height-sm" md="28px" lg="32px" />
+          <TokenRow token="--field-height-md" md="32px" lg="36px" />
+          <TokenRow token="--field-height-lg" md="36px" lg="40px" />
         </div>
       </TutorialSection>
       <TutorialSection title="表格列高">
         <div className="max-w-2xl">
           <ColHeader />
-          <TokenRow attr="data-ui-size" token="--table-row-sm" md="32px" lg="40px" />
-          <TokenRow attr="data-ui-size" token="--table-row-md" md="40px" lg="48px" />
-          <TokenRow attr="data-ui-size" token="--table-row-lg" md="48px" lg="56px" />
+          <TokenRow token="--table-row-sm" md="32px" lg="40px" />
+          <TokenRow token="--table-row-md" md="40px" lg="48px" />
+          <TokenRow token="--table-row-lg" md="48px" lg="56px" />
         </div>
       </TutorialSection>
     </TutorialPage>
   ),
-}
-
-// ── 3. Layout Space ──────────────────────────────────────────────────────────
-
-export const LayoutSpace: Story = {
-  name: '版面間距',
-  parameters: {
-    docs: {
-      description: {
-        story: '切換密度時，頁面側邊和標頭留白跟著變，底部留白維持 48px。',
-      },
-    },
-  },
-  render: () => (
-    <div className="max-w-2xl">
-      <ColHeader />
-      <TokenRow attr="data-layout-space" token="--layout-space-loose"  md="16px" lg="24px" desc="頁面側邊、內容區外層" isSolid={false} />
-      <TokenRow attr="data-layout-space" token="--layout-space-tight"  md="12px" lg="16px" desc="標頭上下內距" isSolid={false} />
-      {/* 2026-07-14 audit Dim 68:bottom ≠ 通用「頁面底部留白」— layoutSpace.spec.md 定義為
-          「結論留白」(body 收尾);容器底看最後一個東西(spec 規則 4)*/}
-      <TokenRow attr="data-layout-space" token="--layout-space-bottom" md="48px" lg="48px" desc="內容區底部留白" isSolid={false} />
-    </div>
-  ),
-}
-
-// ── 4. Page Layout ───────────────────────────────────────────────────────────
-
-export const PageLayout: Story = {
-  name: '頁面版型',
-  parameters: {
-    layout: 'fullscreen',
-    docs: {
-      description: {
-        story: '編輯專案名稱，對照兩種密度下的欄位、按鈕與頁面留白。',
-      },
-    },
-  },
-  render: () => {
-
-    return (
-      <>
-        <div className="grid min-h-64 grid-cols-1 sm:grid-cols-2">
-          <Page mode="md" />
-          <Page mode="lg" />
-        </div>
-        {/* 「儲存變更」的回饋 Toast(toast.spec.md:每個獨立 story root 一個 Toaster) */}
-        <Toaster />
-      </>
-    )
-  },
 }

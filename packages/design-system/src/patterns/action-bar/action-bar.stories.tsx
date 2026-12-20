@@ -29,7 +29,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/compon
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { TutorialPage, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
-import { done, DemoToggle as Toggle, DemoMenu, ConfirmDelete, ConfirmTrash } from '@/design-system/stories-helpers/examples/demo-actions'
+import { done, DemoToggle as Toggle, DemoMenu, ConfirmTrash } from '@/design-system/stories-helpers/examples/demo-actions'
 import { TITLE_ROW_TITLE_GAP, TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
 
 const meta: Meta = {
@@ -109,7 +109,7 @@ function HelpPopoverTrigger({ children }: { children: ReactNode }) {
           <PopoverTitle>文件管理</PopoverTitle>
         </PopoverHeader>
         <PopoverBody>
-          <p className="text-body">勾選文件後可以匯出或刪除;用篩選依擁有者與更新日期縮小範圍。</p>
+          <p className="text-body">勾選文件後可以匯出或刪除。用篩選依擁有者與更新日期縮小範圍。</p>
         </PopoverBody>
       </PopoverContent>
     </Popover>
@@ -155,97 +155,13 @@ function ParagraphStyleMenu() {
   )
 }
 
-function ConfigurableDemo() {
-  const [filterActive, setFilterActive] = useState(false)
-  const [sortActive, setSortActive] = useState(false)
-  const [groupActive, setGroupActive] = useState(false)
-
-  return (
-    <ButtonGroup>
-      <Button
-        variant="text" pressed={filterActive}
-        size="sm" startIcon={Filter} iconOnly aria-label="篩選"
-        onClick={() => setFilterActive(v => !v)}
-      />
-      <Button
-        variant="text" pressed={sortActive}
-        size="sm" startIcon={ArrowUpDown} iconOnly aria-label="排序"
-        onClick={() => setSortActive(v => !v)}
-      />
-      <Button
-        variant="text" pressed={groupActive}
-        size="sm" startIcon={Layers} iconOnly aria-label="分組"
-        onClick={() => setGroupActive(v => !v)}
-      />
-    </ButtonGroup>
-  )
-}
-
-// ── Stories ───────────────────────────────────────────────────────────────────
-
-export const RoleIdentification: Story = {
-  name: '角色識別',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="完成任務的操作"
-        note="移除後就不能完成任務的按鈕，依重要性排列。"
-      >
-        <ToolbarFrame title="文件管理">
-          <ButtonGroup>
-            <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={on} onClick={flip} />}</Toggle>
-            <Button variant="tertiary" size="sm" startIcon={Download} onClick={done('已匯出 3 份文件')}>匯出</Button>
-            <Button variant="primary" size="sm" startIcon={Plus} onClick={done('已新增「未命名文件」')}>新增</Button>
-            {/* 刪除不可復原 → 收進末端溢出(action-bar.spec.md「danger 可見性」;2026-12-10 BL-379 M-09,修前攤在列上);沒有工具層,⋯ 直接接在後面不加線 */}
-            <DemoMenu items={['移動到資料夾', { label: '刪除', confirmDelete: { noun: '文件', target: '選取的 3 份文件' } }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
-          </ButtonGroup>
-        </ToolbarFrame>
-        <ExampleCaption>篩選、匯出和新增都與文件有關。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="跨頁面都能用的工具"
-        note="重新載入和設定固定靠右，使用無框圖示按鈕。啟用時用 pressed 標示。"
-      >
-        <ToolbarFrame title="文件管理">
-          <ButtonGroup>
-            <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入文件清單')} />
-            <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Maximize2} aria-label="全螢幕" pressed={on} onClick={flip} />}</Toggle>
-            <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
-            <HelpPopoverTrigger><Button variant="text" size="sm" iconOnly startIcon={HelpCircle} aria-label="說明" /></HelpPopoverTrigger>
-          </ButtonGroup>
-        </ToolbarFrame>
-        <ExampleCaption>工具放在右側。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="資料表的篩選、排序與分組"
-        note="這些按鈕會改變目前的資料檢視。按一下圖示，觀察已啟用的條件。"
-      >
-        {/* 2026-10-20 N2:工具列範例一律放進 ToolbarFrame(example-selection.md:65),說明放在範例下方由 CaptionedExamples 併組 */}
-        <ToolbarFrame title="訂單">
-          <ConfigurableDemo />
-        </ToolbarFrame>
-        <ExampleCaption>按下圖示，再按一次即可取消。</ExampleCaption>
-        <ToolbarFrame title="商品">
-          <ButtonGroup>
-            <Toggle>{(on, flip) => <Button variant="tertiary" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={on} onClick={flip} />}</Toggle>
-            <Toggle>{(on, flip) => <Button variant="tertiary" size="sm" iconOnly startIcon={ArrowUpDown} aria-label="排序" pressed={on} onClick={flip} />}</Toggle>
-          </ButtonGroup>
-        </ToolbarFrame>
-        <ExampleCaption>空間充足時可加外框。</ExampleCaption>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
 export const Structure: Story = {
   name: '排列與結構',
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="先排序，再分組"
-        note="按 primary、secondary、tertiary、text 排列，再依功能分組。同一種樣式中，危險操作排在一般操作之後。"
+        title="有標題時，主要操作靠右"
+        note="任務操作按重要性由右往左排列。同一樣式中，危險操作排在一般操作之後。"
       >
           <ToolbarFrame title="文件">
             <ButtonGroup>
@@ -257,27 +173,31 @@ export const Structure: Story = {
               <DemoMenu items={['移動到資料夾', { label: '刪除', confirmDelete: { noun: '文件', target: '選取的 3 份文件' } }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>主要操作在右，分享排在左側。</ExampleCaption>
+          <ExampleCaption>新增靠近設定。同層級的按鈕要一起加上或省略圖示。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="有標題時，操作靠右"
-        note="標題在左，主要按鈕靠近右側的工具。沒有標題時，操作靠左，主要按鈕放最左。"
+        title="沒有標題時，主要操作靠左"
+        note="跨頁面都能用的工具固定靠右。工具用無框圖示，才不會搶走主要操作的注意力。"
       >
-        <ToolbarFrame title="專案列表">
+        <ToolbarFrame>
           <ButtonGroup>
-            <Button variant="tertiary" size="sm" startIcon={Download} onClick={done('已匯出專案列表')}>匯出</Button>
-            <Button variant="primary" size="sm" startIcon={Plus} onClick={done('已新增「未命名專案」')}>新增</Button>
-            <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入專案列表')} />
+            <Button variant="primary" size="sm" startIcon={Plus} onClick={done('已新增「未命名文件」')}>新增</Button>
+            <Button variant="tertiary" size="sm" startIcon={Download} onClick={done('已匯出 3 份文件')}>匯出</Button>
+          </ButtonGroup>
+          <ButtonGroup>
+            <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入文件清單')} />
+            <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Maximize2} aria-label="全螢幕" pressed={on} onClick={flip} />}</Toggle>
             <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
+            <HelpPopoverTrigger><Button variant="text" size="sm" iconOnly startIcon={HelpCircle} aria-label="說明" /></HelpPopoverTrigger>
           </ButtonGroup>
         </ToolbarFrame>
-        <ExampleCaption>最右邊保留給工具。</ExampleCaption>
+        <ExampleCaption>試著切換全螢幕按鈕，或開啟設定與說明。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
         title="沒有固定工具時"
-        note="「更多」收納較少使用的操作，直接放在整列末端。"
+        note="「更多」收納較少使用的操作，緊接最後一顆按鈕，前面不加分隔線。"
       >
         <ToolbarFrame title="文件">
           <ButtonGroup>
@@ -286,7 +206,7 @@ export const Structure: Story = {
             <DemoMenu items={[{ label: '複製連結', done: '已複製連結', doneVariant: 'neutral' }, '移動到資料夾']}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
           </ButtonGroup>
         </ToolbarFrame>
-        <ExampleCaption>「更多」與操作同組。</ExampleCaption>
+        <ExampleCaption>開啟「更多」可複製連結。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),
@@ -298,7 +218,7 @@ export const Dividers: Story = {
     <TutorialPage>
       <TutorialRule
         title="哪些操作要分開"
-        note="同類操作用間距分組。功能改變、不容易辨認分組時，才考慮加線。"
+        note="同類操作用間距分組。外觀相同、用途不同時可加線。有框接無框時，通常已能看出分界。"
       >
           <ToolbarFrame title="檔案操作">
             <ButtonGroup>
@@ -307,7 +227,7 @@ export const Dividers: Story = {
               <Button variant="text" size="sm" iconOnly startIcon={Share2} aria-label="分享" onClick={done('已複製分享連結', 'neutral')} />
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>✅ 同類操作用間距分組。</ExampleCaption>
+          <ExampleCaption>同一組檔案操作，中間留白。</ExampleCaption>
           <ToolbarFrame title="檔案操作">
             <ButtonGroup>
               <Button variant="text" size="sm" iconOnly startIcon={Edit} aria-label="編輯" />
@@ -317,61 +237,7 @@ export const Dividers: Story = {
               <ConfirmTrash noun="檔案" target="「2026 Q3 營收報告.pdf」">{(open) => <Button variant="text" danger size="sm" iconOnly startIcon={Trash2} aria-label="移到垃圾桶" onClick={open} />}</ConfirmTrash>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>✅ 刪除與編輯分組。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="關閉按鈕前一定要加線"
-        note="把關閉按鈕放在最末，與其他操作隔開，避免誤觸。"
-      >
-        <ToolbarFrame title="面板">
-          <ButtonGroup>
-            <Button variant="text" size="sm" iconOnly startIcon={Edit} aria-label="編輯" />
-            <Button variant="text" size="sm" iconOnly startIcon={Share2} aria-label="分享" onClick={done('已複製分享連結', 'neutral')} />
-            <ButtonDivider />
-            <CloseToolbar>{(close) => <Button iconOnly dismiss size="sm" startIcon={XIcon} aria-label="關閉" onClick={close} />}</CloseToolbar>
-          </ButtonGroup>
-        </ToolbarFrame>
-        <ExampleCaption>關閉放最後。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="外觀相同、用途不同時可加線"
-        note="同為有框或同為無框時，依功能分組。危險操作也按用途判斷。"
-      >
-          <ToolbarFrame title="文件">
-            <ButtonGroup>
-              <Button variant="text" size="sm" iconOnly startIcon={Edit} aria-label="編輯" />
-              <Button variant="text" size="sm" iconOnly startIcon={Save} aria-label="儲存" onClick={done('已儲存文件')} />
-              <ButtonDivider />
-              <Button variant="text" size="sm" iconOnly startIcon={Share2} aria-label="分享" onClick={done('已複製分享連結', 'neutral')} />
-              <DemoMenu items={['邀請成員', { label: '匯出 PDF', done: '已匯出 PDF' }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多" /></DemoMenu>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption>編輯和協作可以分開。</ExampleCaption>
-          <ToolbarFrame title="檔案">
-            <ButtonGroup>
-              <Button variant="text" size="sm" iconOnly startIcon={Edit} aria-label="編輯" />
-              <Button variant="text" size="sm" iconOnly startIcon={Share2} aria-label="分享" onClick={done('已複製分享連結', 'neutral')} />
-              <ButtonDivider />
-              <ConfirmTrash noun="檔案" target="「2026 Q3 營收報告.pdf」">{(open) => <Button variant="text" danger size="sm" iconOnly startIcon={Trash2} aria-label="移到垃圾桶" onClick={open} />}</ConfirmTrash>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption>刪除可與其他用途的操作分開。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="有框接無框時，通常不加線"
-        note="外觀已能區分兩組。若還需要區分不同功能，仍可保留分隔線。"
-      >
-        <ToolbarFrame title="專案列表">
-          <ButtonGroup>
-            <Button variant="tertiary" size="sm" startIcon={Download} onClick={done('已匯出專案列表')}>匯出</Button>
-            <Button variant="primary" size="sm" startIcon={Plus} onClick={done('已新增「未命名專案」')}>新增</Button>
-            <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入專案列表')} />
-          </ButtonGroup>
-        </ToolbarFrame>
-        <ExampleCaption>有框與無框的分界已經清楚。</ExampleCaption>
+          <ExampleCaption>移到垃圾桶與其他操作分開。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
@@ -391,62 +257,20 @@ export const Dividers: Story = {
       </TutorialRule>
 
       <TutorialRule
-        title="無框操作接無框工具時要加線"
-        note="兩邊都是無框按鈕時，在第一個工具前標出分界。"
-      >
-          {/* 有框結尾那一面 = 上方「不觸發 — 有框 ↔ 無框接壤」那則的同一條操作列,這裡不再畫一次(稽核 L132:同一條操作列不重複出現) */}
-          <ToolbarFrame title="資料表">
-            <ButtonGroup>
-              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={on} onClick={flip} />}</Toggle>
-              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={ArrowUpDown} aria-label="排序" pressed={on} onClick={flip} />}</Toggle>
-              <ButtonDivider />
-              <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入資料表')} />
-              <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption>重新載入前加線。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="工具始終靠右"
-        note="調整操作靠左或靠右時，分隔線仍依相鄰按鈕的用途與外觀決定。"
-      >
-          <ToolbarFrame title="專案列表">
-            <ButtonGroup>
-              <Button variant="tertiary" size="sm" startIcon={Download} onClick={done('已匯出專案列表')}>匯出</Button>
-              <Button variant="primary" size="sm" startIcon={Plus} onClick={done('已新增「未命名專案」')}>新增</Button>
-              <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入專案列表')} />
-              <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption>靠右時，有框按鈕接無框工具。</ExampleCaption>
-          <ToolbarFrame>
-            <ButtonGroup>
-              <Button variant="primary" size="sm" startIcon={Plus} onClick={done('已新增「未命名專案」')}>新增</Button>
-              <Button variant="tertiary" size="sm" startIcon={Download} onClick={done('已匯出專案列表')}>匯出</Button>
-            </ButtonGroup>
-            <ButtonGroup>
-              <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入專案列表')} />
-              <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption>靠左時，中間已有留白。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="先找固定工具，再決定「更多」的位置"
-        note="看看有沒有重新載入、設定等工具。只有「更多」時，它仍屬於原本的操作。"
+        title="無框操作後面接工具或關閉按鈕"
+        note="兩側都無框時，在第一個工具前加線，工具之間留白。關閉按鈕永遠放最後，前面一定要加線。"
       >
           <ToolbarFrame title="資料表">
             <ButtonGroup>
               <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={on} onClick={flip} />}</Toggle>
               <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={ArrowUpDown} aria-label="排序" pressed={on} onClick={flip} />}</Toggle>
+              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Layers} aria-label="分組" pressed={on} onClick={flip} />}</Toggle>
               <ButtonDivider />
               <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入資料表')} />
               <DemoMenu items={[{ label: '匯出 CSV', done: '已匯出 CSV' }, '列印']}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="全部操作" /></DemoMenu>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>有固定工具，從重新載入開始分組。</ExampleCaption>
+          <ExampleCaption>切換篩選、排序和分組，確認哪些條件已啟用。右邊的重新載入是工具。</ExampleCaption>
           <ToolbarFrame title="篩選列">
             <ButtonGroup>
               <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={on} onClick={flip} />}</Toggle>
@@ -459,6 +283,24 @@ export const Dividers: Story = {
           <ExampleCaption>沒有固定工具，只隔開關閉按鈕。</ExampleCaption>
       </TutorialRule>
 
+      <TutorialRule
+        title="例外：無框、字寬固定的下拉按鈕，兩側的線都留"
+        note="段落樣式預留最長選項的寬度。兩側加線，才看得出箭頭屬於哪個按鈕。"
+      >
+          <ToolbarFrame>
+            <ButtonGroup>
+              <Button variant="text" size="sm" iconOnly startIcon={Undo2} aria-label="復原" />
+              <Button variant="text" size="sm" iconOnly startIcon={Redo2} aria-label="重做" />
+              <ButtonDivider />
+              <ParagraphStyleMenu />
+              <ButtonDivider />
+              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Bold} aria-label="粗體" pressed={on} onClick={flip} />}</Toggle>
+              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Italic} aria-label="斜體" pressed={on} onClick={flip} />}</Toggle>
+              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Underline} aria-label="底線" pressed={on} onClick={flip} />}</Toggle>
+            </ButtonGroup>
+          </ToolbarFrame>
+          <ExampleCaption>切換段落樣式，按鈕寬度維持不變。</ExampleCaption>
+      </TutorialRule>
     </TutorialPage>
   ),
 }
@@ -652,147 +494,6 @@ export const Overflow: Story = {
   ),
 }
 
-export const CommonMistakes: Story = {
-  name: '常見錯誤',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="❌ 把重新載入混在任務操作中"
-        note="分享是文件操作。重新載入和設定放在右側工具區。"
-      >
-          <ToolbarFrame title="文件">
-            <ButtonGroup>
-              {/* ↺ 是工具操作，放在業務層是錯的 */}
-              <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入文件清單')} />
-              <Button variant="text" size="sm" iconOnly startIcon={Share2} aria-label="分享" onClick={done('已複製分享連結', 'neutral')} />
-              <ButtonDivider />
-              <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption warn>❌ 分享與重新載入混在一起。</ExampleCaption>
-          <ToolbarFrame title="文件">
-            <ButtonGroup>
-              {/* 業務層(2026-12-10 BL-379 M-09:修前這裡是攤在列上、不可復原的刪除 → 換成分享;刪除該收進溢出,見「排列與結構」) */}
-              <Button variant="text" size="sm" iconOnly startIcon={Share2} aria-label="分享" onClick={done('已複製分享連結', 'neutral')} />
-              <ButtonDivider />
-              {/* 工具層：↺ 在業務層右側末端 */}
-              <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入文件清單')} />
-              <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption>✅ 重新載入和設定放在一起。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="❌ 用主要按鈕顯示設定"
-        note="工具使用無框圖示，讓讀者先看到主要操作。"
-      >
-          <ToolbarFrame title="專案">
-            <ButtonGroup>
-              <Button variant="primary" size="sm" startIcon={Plus} onClick={done('已新增「未命名專案」')}>新增</Button>
-              <SettingsMenuTrigger><Button variant="primary" size="sm" startIcon={Settings}>設定</Button></SettingsMenuTrigger>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption warn>❌ 設定比文件操作更醒目。</ExampleCaption>
-          <ToolbarFrame title="專案">
-            <ButtonGroup>
-              <Button variant="primary" size="sm" startIcon={Plus} onClick={done('已新增「未命名專案」')}>新增</Button>
-              <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption>✅ 設定改用無框圖示。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="❌ 用分隔線夾住固定工具"
-        note="工具與任務操作之間已有分隔線時，工具之間不必再加。"
-      >
-          <ToolbarFrame title="任務">
-            <ButtonGroup>
-              <Button variant="text" size="sm" startIcon={Plus} onClick={done('已新增「未命名任務」')}>新增</Button>
-              <ButtonDivider />
-              <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
-              <ButtonDivider />
-              <DemoMenu items={[{ label: '匯出任務', done: '已匯出任務' }, { label: '封存已完成', done: '已封存已完成的任務' }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多" /></DemoMenu>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption warn>❌ 設定兩側都加了線。</ExampleCaption>
-          <ToolbarFrame title="任務">
-            <ButtonGroup>
-              <Button variant="text" size="sm" startIcon={Plus} onClick={done('已新增「未命名任務」')}>新增</Button>
-              <ButtonDivider />
-              <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
-              <DemoMenu items={[{ label: '匯出任務', done: '已匯出任務' }, { label: '封存已完成', done: '已封存已完成的任務' }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多" /></DemoMenu>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption>✅ 只在工具區前加線。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="例外：無框、字寬固定的下拉按鈕，兩側的線都留"
-        note="段落樣式預留最長選項的寬度。兩側加線，才看得出箭頭屬於哪個按鈕。"
-      >
-          <ToolbarFrame>
-            <ButtonGroup>
-              <Button variant="text" size="sm" iconOnly startIcon={Undo2} aria-label="復原" />
-              <Button variant="text" size="sm" iconOnly startIcon={Redo2} aria-label="重做" />
-              <ButtonDivider />
-              <ParagraphStyleMenu />
-              <ButtonDivider />
-              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Bold} aria-label="粗體" pressed={on} onClick={flip} />}</Toggle>
-              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Italic} aria-label="斜體" pressed={on} onClick={flip} />}</Toggle>
-              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Underline} aria-label="底線" pressed={on} onClick={flip} />}</Toggle>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption>✅ 箭頭和段落樣式在同一組。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="❌ 在整列的「更多」前加線"
-        note="沒有固定工具時，直接接續同組操作。"
-      >
-          <ToolbarFrame title="文件">
-            <ButtonGroup>
-              <Button variant="text" size="sm" startIcon={Upload}>上傳</Button>
-              <Button variant="text" size="sm" startIcon={Download} onClick={done('已匯出 3 份文件')}>匯出</Button>
-              <ButtonDivider />
-              <DemoMenu items={['移動到資料夾', { label: '複製連結', done: '已複製連結', doneVariant: 'neutral' }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多" /></DemoMenu>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption warn>❌ 多了一條分隔線。</ExampleCaption>
-          <ToolbarFrame title="文件">
-            <ButtonGroup>
-              <Button variant="text" size="sm" startIcon={Upload}>上傳</Button>
-              <Button variant="text" size="sm" startIcon={Download} onClick={done('已匯出 3 份文件')}>匯出</Button>
-              <DemoMenu items={['移動到資料夾', { label: '複製連結', done: '已複製連結', doneVariant: 'neutral' }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多" /></DemoMenu>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption>✅「更多」緊接同組操作。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="❌ 同等重要的按鈕只有一個帶圖示"
-        note="同一層級的操作要一致，一起加上圖示或一起省略。"
-      >
-          <ToolbarFrame title="檔案">
-            <ButtonGroup>
-              <Button variant="text" size="sm" startIcon={Upload}>上傳</Button>
-              <Button variant="text" size="sm" onClick={done('已匯出檔案')}>匯出</Button>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption warn>❌ 圖示不一致。</ExampleCaption>
-          <ToolbarFrame title="檔案">
-            <ButtonGroup>
-              <Button variant="text" size="sm" startIcon={Upload}>上傳</Button>
-              <Button variant="text" size="sm" startIcon={Download} onClick={done('已匯出檔案')}>匯出</Button>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption>✅ 兩個操作都帶圖示。</ExampleCaption>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
 /** 關閉之後原位留「重新顯示」把它叫回來(同 ToolbarFrame 的「重新開啟」) */
 function DismissibleAlert() {
   const [open, setOpen] = useState(true)
@@ -801,47 +502,33 @@ function DismissibleAlert() {
     <Alert
       variant="info"
       title="系統將於今晚 23:00 維護"
-      description="維護期間約 30 分鐘無法存檔,請先儲存進行中的文件。"
+      description="維護期間約 30 分鐘無法存檔，請先儲存文件。"
       onDismiss={() => setOpen(false)}
     />
   )
 }
 
 export const DismissVsDanger: Story = {
-  name: '取消與危險動作的語意區分',
+  name: '關閉通知或移除資料',
   render: () => (
     <TutorialPage>
       <TutorialRule
         title="只關閉訊息"
-        note="用 dismiss 顯示低調的關閉圖示，保留資料。"
+        note="用關閉圖示收起提醒，保留原本的資料。"
       >
           {/* 稽核 L098 / B07:關閉通知直接用 DS 的 Alert(它的 ✕ 就是 Button iconOnly dismiss),不另刻一條假的通知列 */}
           <DismissibleAlert />
-          <ExampleCaption>✅ 按關閉可收起通知。</ExampleCaption>
+          <ExampleCaption>關閉後可以重新顯示。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="刪除資料"
-        note="用 danger 和垃圾桶圖示提醒使用者，這個操作會移除資料。"
+        title="移到垃圾桶"
+        note="常用且可以復原的操作，才直接顯示垃圾桶按鈕。永久刪除放在「更多」裡。"
       >
-          <ToolbarFrame title="專案 ACME-1234">
-            <ConfirmDelete noun="專案" target="專案 ACME-1234">{(open) => <Button iconOnly variant="text" danger size="sm" startIcon={Trash2} aria-label="刪除專案" onClick={open} />}</ConfirmDelete>
-          </ToolbarFrame>
-          <ExampleCaption>✅ 刪除會要求確認。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="❌ 把關閉和刪除混用"
-        note="顏色與圖示要符合點擊後的結果，避免讓人誤判。"
-      >
-          <ToolbarFrame title="專案 ACME-1234">
-            <ConfirmDelete noun="專案" target="專案 ACME-1234">{(open) => <Button iconOnly dismiss size="sm" startIcon={Trash2} aria-label="刪除" onClick={open} />}</ConfirmDelete>
-          </ToolbarFrame>
-          <ExampleCaption warn>❌ 刪除看起來像關閉。</ExampleCaption>
-          <ToolbarFrame title="匯入結果">
-            <CloseToolbar>{(close) => <Button iconOnly variant="text" danger size="sm" startIcon={XIcon} aria-label="關閉" onClick={close} />}</CloseToolbar>
-          </ToolbarFrame>
-          <ExampleCaption warn>❌ 關閉看起來像刪除。</ExampleCaption>
+        <ToolbarFrame title="草稿整理">
+          <ConfirmTrash noun="草稿" target="「季度報告」">{(open) => <Button iconOnly variant="text" danger size="sm" startIcon={Trash2} aria-label="移到垃圾桶" onClick={open} />}</ConfirmTrash>
+        </ToolbarFrame>
+        <ExampleCaption>按下後先確認要移除的草稿。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),

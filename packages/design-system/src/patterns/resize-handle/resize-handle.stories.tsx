@@ -2,6 +2,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { ResizeHandle } from './resize-handle'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 
 const meta: Meta<typeof ResizeHandle> = {
   title: 'Design System/Patterns/Resize Handle',
@@ -45,38 +46,34 @@ const ColumnDemo: React.FC<{ disabled?: boolean; max?: number }> = ({ disabled, 
   )
 }
 
+function ColumnSizeDemo() {
+  const [mode, setMode] = React.useState('free')
+  return (
+    <div className="flex flex-col items-start gap-[var(--layout-space-loose)]">
+      <SegmentedControl aria-label="欄寬限制" value={mode} onValueChange={setMode}>
+        <SegmentedControlItem value="free">無上限</SegmentedControlItem>
+        <SegmentedControlItem value="limited">上限 320px</SegmentedControlItem>
+        <SegmentedControlItem value="disabled">停用</SegmentedControlItem>
+      </SegmentedControl>
+      <ColumnDemo key={mode} disabled={mode === 'disabled'} max={mode === 'limited' ? 320 : undefined} />
+      <p className="max-w-sm text-caption text-fg-secondary">
+        {mode === 'disabled'
+          ? '只保留分隔線。無法拖曳，按 Tab 也會略過。'
+          : '拖曳右側邊線，或聚焦後按左右鍵，每次移動 16px。按 Home 回到 120px。'}
+        {mode === 'limited' && '按 End 跳到 320px。'}
+        {mode === 'free' && '沒有上限時，按 End 不會改變欄寬。'}
+      </p>
+    </div>
+  )
+}
+
 export const Default: Story = {
-  name: '預設',
-  render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)]">
-      <ColumnDemo />
-      <p className="text-caption text-fg-secondary">拖曳右側邊線，或聚焦後按左右鍵，每次移動 16px。按 Home 回到 120px。</p>
-    </div>
-  ),
-}
-
-export const WithMax: Story = {
-  name: '有上限',
-  render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)]">
-      <ColumnDemo max={320} />
-      <p className="text-caption text-fg-secondary">寬度限制在 120 至 320px。按 Home 跳到最窄，End 跳到最寬。</p>
-    </div>
-  ),
-}
-
-export const Disabled: Story = {
-  name: '停用',
-  render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)]">
-      <ColumnDemo disabled />
-      <p className="text-caption text-fg-secondary">只保留分隔線。無法拖曳，按 Tab 也會略過。</p>
-    </div>
-  ),
+  name: '調整欄寬',
+  render: () => <ColumnSizeDemo />,
 }
 
 export const Vertical: Story = {
-  name: '垂直方向',
+  name: '調整面板高度',
   render: function VerticalStory() {
     const [height, setHeight] = React.useState(120)
     return (

@@ -14,42 +14,13 @@ const meta: Meta<typeof Notice> = {
     docs: {
       description: {
         component:
-          'Alert 與 Toast 都用 Notice 排列圖示、標題、說明和操作。以下用 Alert 示範通知內容的組合。',
+          'Alert 和 Toast 共用 Notice。下方示範操作後如何更新通知，或改用 Toast 回報結果。',
       },
     },
   },
 }
 export default meta
 type Story = StoryObj<typeof Notice>
-
-// 2026-10-28(稽核 L042 / M044 / M045):
-// - 原本本檔手抄一份 Alert 的低調 / 實心外殼(SUBTLE_CONTAINER / SOLID_BG / SOLID_THEME)把 Notice 包起來示範 → 直接用 <Alert>(登記簿 B07 有元件就用元件、B18 同一種東西一套樣式);
-// - 「Toast 樣式」那則拿掉:Notice 是內部 primitive,Toast 的長相由 Toast 展示頁負責(本檔還畫錯了 —— 成功用實心綠底、說 Toast 不需要 ×);
-// - 每則只放業務上真的會有的那一個動作:成功類不放動作;要跳到別頁的動作(查看部署紀錄、更新付款方式、了解更多)在範例裡沒有去處,不放;
-//   能在原地做完的動作(重發邀請)接上看得見的結果。
-
-export const DeploymentSuccess: Story = {
-  name: '部署成功橫幅',
-  render: () => (
-    <div className="max-w-2xl">
-      <Alert variant="success" title="正式環境已部署 2.4 版" />
-    </div>
-  ),
-}
-
-export const BillingFailed: Story = {
-  name: '工作區付款失敗',
-  render: () => (
-    <div className="max-w-2xl">
-      <Alert
-        variant="error"
-        appearance="solid"
-        title="本月訂閱付款失敗"
-        description="發卡銀行拒絕扣款。請在 7 天內更新付款方式，以免工作區暫停使用。"
-      />
-    </div>
-  ),
-}
 
 function StorageAlert() {
   const [failed, setFailed] = useState(false)
@@ -65,7 +36,7 @@ function StorageAlert() {
 }
 
 export const InlineVariants: Story = {
-  name: '同一服務的兩種狀態',
+  name: '上傳超過容量的檔案',
   render: () => (
     <div className="max-w-2xl">
       <StorageAlert />
@@ -80,6 +51,7 @@ function PendingInviteNotice() {
     <Alert
       variant="neutral"
       title="還有 5 人尚未接受邀請"
+      onDismiss={() => setShown(false)}
       endContent={
         <Button variant="tertiary" size="xs" onClick={() => { setShown(false); toast({ variant: 'success', title: '已重新寄出 5 封邀請' }) }}>
           重發邀請
@@ -95,6 +67,17 @@ export const NeutralTitleOnly: Story = {
     <div className="max-w-2xl">
       <Toaster />
       <PendingInviteNotice />
+    </div>
+  ),
+}
+
+// visual-assertions.json 比對固定畫面，公開範例使用可操作的情境。
+export const DeploymentSuccess: Story = {
+  tags: ['test-only'],
+  name: '部署成功橫幅',
+  render: () => (
+    <div className="max-w-2xl">
+      <Alert variant="success" title="正式環境已部署 2.4 版" />
     </div>
   ),
 }

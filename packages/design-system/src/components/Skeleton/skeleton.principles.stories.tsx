@@ -13,7 +13,6 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-
 const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap' })
 
 // ── Stories ───────────────────────────────────────────────────────────────────
@@ -24,6 +23,7 @@ export const UsageGuidance: Story = {
     <TutorialPage>
       <UsageSection kind="when">
         <p>如果知道載入後的內容會佔多少空間，先保留主要輪廓，讓文字或圖片出現時不會推動周圍內容。</p>
+        <p>等候超過 3 秒，建議說明正在做什麼。最晚到 10 秒時，改用<StoryLink kind="Design System/Components/CircularProgress/展示" name="全頁浮層">載入指示與文字</StoryLink>，讓人知道作業仍在進行。</p>
       </UsageSection>
       <UsageSection kind="whenNot">
         <TutorialRule
@@ -91,16 +91,6 @@ export const ShapeMatchRule: Story = {
         </ExampleGroup>
       </TutorialRule>
 
-    </TutorialPage>
-  ),
-}
-
-export const DurationRule: Story = {
-  name: '何時改顯示進度',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule title="等候超過 3 秒，建議說明正在做什麼" note="骨架只能預告版面。等待變長時，要讓人知道作業還在進行，最晚在 10 秒時換掉骨架。" />
-      <p>例如切換工作區時，改成<StoryLink kind="Design System/Components/CircularProgress/展示" name="全頁浮層">載入指示與文字說明</StoryLink>，指出正在開啟哪個工作區。</p>
     </TutorialPage>
   ),
 }

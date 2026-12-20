@@ -1,7 +1,3 @@
-// @principles-rationale: Merged WhenNotToUse + CircularVsSkeletonRule into a single
-// `UsageGuidance` story (3 sections — 何時用 / 何時不用 / vs 近親) per 2026-04-26 user
-// mandate. IndeterminateVsDeterminateRule / ConsumptionScenarioRule / SizeMatchContextRule
-// kept as separate principles.
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Check } from 'lucide-react'
 import { CircularProgress } from './circular-progress'
@@ -18,7 +14,6 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-
 const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap' })
 
 // ── Stories ───────────────────────────────────────────────────────────────────
@@ -28,7 +23,11 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>按鈕送出、搜尋欄查詢或單格資料更新時，在原位置顯示進度，讓人知道哪個動作仍在進行。</p>
+        <TutorialList>
+          <li>在原位置顯示等待狀態。<StoryLink kind="Design System/Components/CircularProgress/設計規格" name="按鈕載入狀態">送出按鈕</StoryLink>要防止重複下單，<StoryLink kind="Design System/Components/CircularProgress/展示" name="欄位內載入">搜尋欄</StoryLink>仍要能改字。兩者都沿用內建圖示尺寸。</li>
+          <li>知道總量，才能顯示<StoryLink kind="Design System/Components/CircularProgress/展示" name="儲存格局部載入">每個檔案的完成比例</StoryLink>。等待連線時讓圓環轉動即可。</li>
+          <li>單獨顯示預設為 24px，取代頭像時沿用原直徑。<StoryLink kind="Design System/Components/CircularProgress/展示" name="全頁浮層">整頁等待</StoryLink>時搭配 Empty，用 48px 並說明正在做什麼。</li>
+        </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
         <TutorialRule title="清單一起載入時，只顯示一次進度" note="如果整份清單都在等同一個回應，用一個指示器就夠了。">
@@ -52,8 +51,8 @@ export const UsageGuidance: Story = {
               2026-10-20 前 items-center → 兩則說明差 1.5px,同 HoverCard 原則「判斷法」那一列,獨立驗證 OV-13 同族) */}
           <div data-example-completion className="flex items-end gap-[var(--layout-space-loose)]">
             <ExampleGroup align="center">
-              <CircularProgress value={100} size={24} aria-label="進度 100%（穩態誤用）" />
-              <ExampleCaption warn>穩態停留 100%，難辨是否結束</ExampleCaption>
+              <CircularProgress value={100} size={24} aria-label="進度 100%" />
+              <ExampleCaption warn>停在 100%，看不出是否結束</ExampleCaption>
             </ExampleGroup>
             <ExampleGroup align="center">
               {/* @layout-space-magic-ok: 完成態 圖示 ↔ 文字 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(v0.1.0-beta.147 ec7466f5 同值) */}
@@ -61,7 +60,7 @@ export const UsageGuidance: Story = {
                 <Check size={16} aria-hidden />
                 <span className="text-body">已完成</span>
               </div>
-              <ExampleCaption>Swap 為 Check icon，標明已完成</ExampleCaption>
+              <ExampleCaption>換成勾號和完成訊息</ExampleCaption>
             </ExampleGroup>
           </div>
         </TutorialRule>
@@ -70,42 +69,6 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <p>已知清單或卡片的版面時，用 Skeleton 預留空間。要讓人讀取整批工作的完成比例，用 ProgressBar。</p>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const IndeterminateVsDeterminateRule: Story = {
-  name: '能算出完成比例嗎',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule title="有總量才顯示百分比" note="等待銀行回覆時無法預估進度。下載檔案時，知道總大小和已下載量，才能算出比例。">
-        <StoryLink kind="Design System/Components/CircularProgress/展示" name="預設">比較等待連線與下載報表</StoryLink>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const ConsumptionScenarioRule: Story = {
-  name: '等候時還能做什麼',
-  render: () => (
-    <TutorialPage>
-      <TutorialList>
-        <li>重複送出會多下一筆訂單。讓<StoryLink kind="Design System/Components/CircularProgress/設計規格" name="按鈕載入狀態">送出按鈕</StoryLink>暫時無法再次點擊。</li>
-        <li>搜尋時可以繼續輸入。讓<StoryLink kind="Design System/Components/CircularProgress/展示" name="欄位內載入">搜尋欄</StoryLink>保持可編輯，方便修正關鍵字。</li>
-      </TutorialList>
-    </TutorialPage>
-  ),
-}
-
-export const SizeMatchContextRule: Story = {
-  name: '尺寸對應使用情境',
-  render: () => (
-    <TutorialPage>
-      <TutorialList>
-        <li>按鈕與欄位使用內建載入狀態，指示器會配合原本的圖示大小。</li>
-        <li>獨立顯示時預設 24px。取代頭像時，保持原本的直徑。</li>
-        <li>全頁等待且有文字說明時，搭配 Empty 使用 48px，見<StoryLink kind="Design System/Components/CircularProgress/展示" name="全頁浮層">切換工作區</StoryLink>。</li>
-      </TutorialList>
     </TutorialPage>
   ),
 }

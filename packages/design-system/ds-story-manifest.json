@@ -108,7 +108,6 @@
     "alert": {
       "tiers": {
         "展示": [
-          "design-system-components-alert-展示--single-line",
           "design-system-components-alert-展示--with-description",
           "design-system-components-alert-展示--corner-action-group",
           "design-system-components-alert-展示--fixed"
@@ -123,9 +122,7 @@
         ],
         "設計原則": [
           "design-system-components-alert-設計原則--usage-guidance",
-          "design-system-components-alert-設計原則--variant-rule",
-          "design-system-components-alert-設計原則--placement-rule",
-          "design-system-components-alert-設計原則--appearance-rule"
+          "design-system-components-alert-設計原則--variant-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -496,10 +493,10 @@
     "circularprogress": {
       "tiers": {
         "展示": [
-          "design-system-components-circularprogress-展示--default",
           "design-system-components-circularprogress-展示--inline-action",
           "design-system-components-circularprogress-展示--inline-cell-loading",
-          "design-system-components-circularprogress-展示--full-screen-overlay"
+          "design-system-components-circularprogress-展示--full-screen-overlay",
+          "design-system-components-circularprogress-展示--default"
         ],
         "設計規格": [
           "design-system-components-circularprogress-設計規格--overview",
@@ -508,10 +505,7 @@
           "design-system-components-circularprogress-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-circularprogress-設計原則--usage-guidance",
-          "design-system-components-circularprogress-設計原則--indeterminate-vs-determinate-rule",
-          "design-system-components-circularprogress-設計原則--consumption-scenario-rule",
-          "design-system-components-circularprogress-設計原則--size-match-context-rule"
+          "design-system-components-circularprogress-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1267,10 +1261,9 @@
     "notice": {
       "tiers": {
         "展示": [
-          "design-system-internal-notice-展示--deployment-success",
-          "design-system-internal-notice-展示--billing-failed",
           "design-system-internal-notice-展示--inline-variants",
-          "design-system-internal-notice-展示--neutral-title-only"
+          "design-system-internal-notice-展示--neutral-title-only",
+          "design-system-internal-notice-展示--deployment-success"
         ],
         "設計規格": [
           "design-system-internal-notice-設計規格--overview",
@@ -1280,8 +1273,7 @@
           "design-system-internal-notice-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-internal-notice-設計原則--usage-guidance",
-          "design-system-internal-notice-設計原則--composition-rules"
+          "design-system-internal-notice-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1451,9 +1443,9 @@
     "progressbar": {
       "tiers": {
         "展示": [
-          "design-system-components-progressbar-展示--default",
           "design-system-components-progressbar-展示--batch-task",
-          "design-system-components-progressbar-展示--inline-table-cell"
+          "design-system-components-progressbar-展示--inline-table-cell",
+          "design-system-components-progressbar-展示--default"
         ],
         "設計規格": [
           "design-system-components-progressbar-設計規格--overview",
@@ -1463,9 +1455,7 @@
           "design-system-components-progressbar-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-progressbar-設計原則--usage-guidance",
-          "design-system-components-progressbar-設計原則--status-rule",
-          "design-system-components-progressbar-設計原則--affix-rule"
+          "design-system-components-progressbar-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1734,9 +1724,7 @@
     "skeleton": {
       "tiers": {
         "展示": [
-          "design-system-components-skeleton-展示--user-profile-card",
           "design-system-components-skeleton-展示--task-list-loading",
-          "design-system-components-skeleton-展示--table-row-loading",
           "design-system-components-skeleton-展示--document-loading",
           "design-system-components-skeleton-展示--card-grid-loading"
         ],
@@ -1748,8 +1736,7 @@
         ],
         "設計原則": [
           "design-system-components-skeleton-設計原則--usage-guidance",
-          "design-system-components-skeleton-設計原則--shape-match-rule",
-          "design-system-components-skeleton-設計原則--duration-rule"
+          "design-system-components-skeleton-設計原則--shape-match-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -1979,9 +1966,7 @@
         ],
         "設計原則": [
           "design-system-components-toast-設計原則--usage-guidance",
-          "design-system-components-toast-設計原則--action-rule",
-          "design-system-components-toast-設計原則--variant-rule",
-          "design-system-components-toast-設計原則--duration-rule"
+          "design-system-components-toast-設計原則--action-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -2071,5 +2056,5 @@
     }
   },
   "totalComponents": 71,
-  "totalStories": 1148
+  "totalStories": 1133
 }

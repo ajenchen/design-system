@@ -13,7 +13,6 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-
 const TutorialRule = createTutorialRule({ examples: true, naturalWidth: true, examplesClassName: 'max-w-md' })
 
 export const UsageGuidance: Story = {
@@ -21,10 +20,10 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>如果錯過通知也能照常工作，就可以用 Toast。例如<StoryLink kind="Design System/Components/Toast/展示" name="點擊觸發通知">匯入資料</StoryLink>後回報總筆數，詳細結果仍留在匯入紀錄。</p>
+        <p>錯過通知也能照常工作時，用 Toast。<StoryLink kind="Design System/Components/Toast/展示" name="點擊觸發通知">匯入資料</StoryLink>只報一次結果。全部完成用 success，略過幾筆用 warning，整批失敗用 error。複製完成用 neutral，已排入佇列用 info。</p>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>通知會消失，也可能被新通知蓋過。核准請求要留在待辦清單，Toast 只提供「查看」入口。</p>
+        <p>純訊息停留 4 秒，帶操作時延長到 10 秒。畫面只留最近 3 則。核准請求要留在待辦清單，Toast 只提供「查看」入口。</p>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>
@@ -48,33 +47,6 @@ export const ActionRule: Story = {
           action: { label: '復原', onClick: () => toast({ title: '對話已移回收件匣' }) },
         })}>封存對話</Button>
       </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const VariantRule: Story = {
-  name: '變體選擇',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule title="先分清全部成功、部分成功與失敗" note="一次匯入只發一則通知，讓人看出哪些資料需要重送。" />
-      <TutorialList>
-        <li>success 用於全部完成，例如「已匯入 120 筆」。</li>
-        <li>warning 用於部分完成，例如「已匯入 117 筆，略過 3 筆」。</li>
-        <li>error 用於操作失敗，例如「無法讀取檔案，未匯入資料」。</li>
-      </TutorialList>
-      <p>補充進度用 info，例如「匯入作業已排入佇列」。複製連結只需用 neutral 回報，不附操作。</p>
-    </TutorialPage>
-  ),
-}
-
-export const DurationRule: Story = {
-  name: '持續時間選擇',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule title="按鈕需要多留操作時間" note="純訊息預設停留 4 秒。附上重試、復原或查看時，會自動延長至 10 秒，讓鍵盤使用者有時間移到按鈕。">
-        <StoryLink kind="Design System/Components/Toast/展示" name="點擊觸發通知">比較複製檔案與同步失敗的停留時間</StoryLink>
-      </TutorialRule>
-      <p>延長時間仍可能錯過通知。畫面最多顯示最近 3 則，重要狀態要留在頁面上。</p>
     </TutorialPage>
   ),
 }

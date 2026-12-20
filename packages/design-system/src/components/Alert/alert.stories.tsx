@@ -20,30 +20,18 @@ const meta: Meta = {
 }
 export default meta
 
-// 2026-10-28(稽核 M103 / M025):展示層每則只放一個真實情境 —— 原本「單行」「含說明文字」「固定顯示」都是 5 種 variant × 低調 / 實心直疊
-// (一頁 10 條 Alert、5 條 solid),違反 alert.spec.md「❌ Alert 不疊 Alert」「一個頁面最多一個 solid Alert」;
-// variant × 低調 / 實心的對照由設計規格頁「色彩對照表」擁有。每條都掛著的「查看詳情」沒有規格說要去哪 → 不放(不做假動作)。
-export const SingleLine = {
-  name: '單行',
-  render: () => (
-    <div className="max-w-xl">
-      <Alert variant="warning" title="試用期剩 3 天，到期後專案將改為唯讀" />
-    </div>
-  ),
-}
-
 export const WithDescription = {
   name: '含說明文字',
-  render: () => (
+  args: { description: '銀行拒絕扣款。請在 7 天內更新付款方式，以免工作區暫停使用。' },
+  argTypes: { description: { name: '說明', control: 'text' } },
+  parameters: { docs: { description: { story: '標題先交代結果。清空「說明」可查看只需一行的通知。' } } },
+  render: ({ description }: { description: string }) => (
     <div className="max-w-xl">
-      <Alert variant="error" title="付款失敗" description="請檢查卡號或改用其他付款方式。" />
+      <Alert variant="error" title="訂閱付款失敗" description={description || undefined} />
     </div>
   ),
 }
 
-// 右上角操作群組:關閉鈕左邊有其他操作時,分隔線由 DS 自動放(誤觸保護);使用端只要傳 endContent。
-// 2026-10-28 前三顆都沒有作用(× 接空函式、重新整理 / 分享沒有 onClick)→ × 真的移除這條、重新整理 = 同步完成後移除並跳 Toast、
-// 分享 = 複製連結跳 Toast(複製類 neutral、不帶 action,toast.spec.md 變體表)。原本畫在展示頁的 ✅ / ❌ 對照搬到設計原則頁(稽核 L113)。
 function DeployCommitAlert() {
   const [shown, setShown] = useState(true)
   if (!shown) return null
@@ -51,8 +39,8 @@ function DeployCommitAlert() {
     <Alert
       variant="warning"
       appearance="subtle"
-      title="部署管線偵測到新的提交"
-      description="重新整理即可查看最新的部署進度。"
+      title="有新的部署進度"
+      description="重新整理即可查看結果。"
       onDismiss={() => setShown(false)}
       endContent={
         <>

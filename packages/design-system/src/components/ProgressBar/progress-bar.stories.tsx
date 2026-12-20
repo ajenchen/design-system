@@ -7,7 +7,7 @@ import { DataTable, type DataTableColumnDef } from '@/design-system/components/D
 import { Button } from '@/design-system/components/Button/button'
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/design-system/components/Dialog/dialog'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import '@/design-system/components/DataTable/column-types' // ColumnMeta declaration merging
 
 const meta: Meta<typeof ProgressBar> = {
@@ -22,27 +22,9 @@ const meta: Meta<typeof ProgressBar> = {
       },
     },
   },
-  argTypes: {
-    value: { control: { type: 'range', min: 0, max: 100, step: 1 } },
-    status: { control: 'select', options: ['inProgress', 'success', 'error'] },
-    affix: { control: 'select', options: [undefined, 'value', 'status-icon'] },
-  },
 }
 export default meta
 type Story = StoryObj<typeof ProgressBar>
-
-// ── Default(基本範例) ──────────────────────────────────────────────────
-
-export const Default: Story = {
-  name: '預設',
-  args: { value: 45, status: 'inProgress', affix: 'value' },
-  render: (args) => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] w-[360px]">
-      <span className="text-body">匯出季度報表</span>
-      <ProgressBar {...args} aria-label="報表匯出進度" />
-    </div>
-  ),
-}
 
 // ── 真實情境 1: 批次匯入 ──────────────────────────────────────────────
 //
@@ -95,7 +77,7 @@ function CustomerImport() {
         <DialogBody>
           {/* 說明 ↔ 進度條 = tight(說明替這條進度命名 = labeling,layoutSpace.spec.md「親疏 3 級」functional 交互) */}
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <p className="text-body">正在匯入 {IMPORT_TOTAL.toLocaleString('en-US')} 筆客戶資料。可以關閉這個視窗,匯入會在背景繼續,完成時會通知你。</p>
+            <p className="text-body">正在匯入 {IMPORT_TOTAL.toLocaleString('en-US')} 筆客戶資料。關閉視窗後會繼續匯入，完成時再通知你。</p>
             <ProgressBar value={percent ?? 0} status="inProgress" affix="value" aria-label="匯入客戶名單進度" />
           </div>
         </DialogBody>
@@ -112,7 +94,7 @@ export const BatchTask: Story = {
       <Toaster />
       <ExampleSection
         title="批次匯入"
-        description="試著在匯入途中關閉視窗。匯入會在背景繼續，完成後再通知你。"
+        description={<>匯入途中關閉視窗，再按一次按鈕可查看進度。到<StoryLink kind="Design System/Components/ProgressBar/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>調整比例、狀態與右側內容。</>}
       >
         <div>
           <CustomerImport />
@@ -122,7 +104,7 @@ export const BatchTask: Story = {
   ),
 }
 
-// ── 真實情境 3: DataTable cell inline 進度 ─────────────────────────────
+// ── 真實情境 2: DataTable cell inline 進度 ─────────────────────────────
 // 2026-07-14 audit(R1 A.2):手刻 table markup → 消費真 <DataTable>(對齊 Skeleton
 // TableRowLoading 同款 consumer-自訂-cell 模式;columns 不設 meta.type 走自訂 cell)。
 
@@ -134,11 +116,9 @@ interface QuotaRow {
 const QUOTA_LIMIT = 95
 
 const quotaRows: QuotaRow[] = [
-  { name: 'Acme Corp 專案', quota: 45 },
-  { name: 'Globex 整合', quota: 78 },
-  { name: 'Initech 改版', quota: 100 },
-  { name: 'Umbrella 導入', quota: 12 },
-  { name: 'Wonka 客製化', quota: 95 },
+  { name: '官網改版', quota: 94 },
+  { name: '行動版測試', quota: QUOTA_LIMIT },
+  { name: '客戶資料移轉', quota: 100 },
 ]
 
 const quotaColumns: DataTableColumnDef<QuotaRow>[] = [
@@ -172,11 +152,24 @@ export const InlineTableCell: Story = {
   name: 'DataTable 儲存格內進度',
   render: () => (
     <ExampleSection
-      className="w-[560px]"
+      className="w-full max-w-[560px]"
       title="各專案的配額使用率"
       description={`使用率達到 ${QUOTA_LIMIT}% 就顯示警示，100% 表示額度已用盡。`}
     >
       <DataTable columns={quotaColumns} data={quotaRows} getRowId={(r) => r.name} maxHeight="none" />
     </ExampleSection>
+  ),
+}
+
+// visual-assertions.json 比對固定畫面，公開範例使用可操作的情境。
+export const Default: Story = {
+  tags: ['test-only'],
+  name: '預設',
+  args: { value: 45, status: 'inProgress', affix: 'value' },
+  render: (args) => (
+    <div className="flex flex-col gap-[var(--layout-space-tight)] w-[360px]">
+      <span className="text-body">匯出季度報表</span>
+      <ProgressBar {...args} aria-label="報表匯出進度" />
+    </div>
   ),
 }
