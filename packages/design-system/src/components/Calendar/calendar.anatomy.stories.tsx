@@ -62,33 +62,31 @@ const WEEK_START_OPTIONS = [0, 1, 2, 3, 4, 5, 6]
 // ── 1. 元件總覽 ────────────────────────────────────────────────────────────────
 // 部位與參數速查照 calendar.spec.md「月檢視 › Anatomy」與「API(第一段)」;浮層兩個部位點了才出現,畫面在「狀態行為」那幾則
 const OVERVIEW_PARTS: [string, string][] = [
-  ['工具列', '位於框外，左側換月，右側切換檢視與新增，和月曆間距為 tight'],
-  ['格子區外框', '包住星期列與週列。flush 貼齊左右和下緣，保留格線並移除外框'],
-  ['星期列', '格陣第一列,文字置中、次要字色、不畫底色與直線,底線保留;窄寬時縮成一個字'],
-  ['週數欄', '選用(showWeekNumbers),左側 33 寬,週數放在與日期框同一個 24 框裡'],
-  ['日期框', '24 × 24、左上;今天實心底;每月 1 號寫「7月1日」'],
-  ['全天 / 跨日長條', '類別淡底,可橫跨多格、換週切段,斷開那端直角'],
-  ['有時段事件', '無底:色條 + 開始時間(灰)+ 標題'],
-  ['「+N」', '放不下時最後一列換成它,與事件同高;點了開當天清單'],
-  ['清單 / 詳情浮層', '點「+N」/ 點事件才出現(見「狀態行為」的三則開著的範例)'],
+  ['工具列', '左側換月，右側切換檢視或新增事件。工具列與月曆之間用緊密間距。'],
+  ['外框', '圍住星期與日期。開啟 flush 時貼齊左右和下緣，只保留格線。'],
+  ['星期', '名稱置中，只畫底線。空間不足時縮成一個字。'],
+  ['週數', '可選的左欄寬 33px，週數與日期同樣放在 24px 方框內。'],
+  ['日期', '左上角的方框為 24 × 24px。今天有實心底，每月首日加上月份。'],
+  ['全天事件', '跨日長條使用淡底，換週時切開，切口保留直角。'],
+  ['時段事件', '依序顯示類別色條、灰色開始時間和標題，不填底色。'],
+  ['更多事件', '日期格放不下時，末列改為同高的「+N」。按下可看當天清單。'],
+  ['詳情', '點事件開啟。展開後的清單與詳情見「狀態行為」。'],
 ]
-const OVERVIEW_PROPS: [string, string, string][] = [
-  ['events', '—', '事件陣列;end 一律不含'],
-  ['onDateClick / readOnlyDates', '二擇一', '日期格可點(在這天新增)或唯讀'],
-  ['eventDetail / onEventClick / readOnlyEvents', '三擇一', '內建詳情、自訂開啟或唯讀。可用 shouldOpenDetail 分流。'],
-  ['onCreateEvent / hideCreate', '二擇一', '右上角「新事件」;頁面已有新增入口時明示不畫'],
-  ['renderEventTile', '—', '自訂事件方塊,只佔一列'],
-  ['loading', 'false', '格內骨架'],
-  ['hideWeekends / showWeekNumbers', 'false', '隱藏週末 / 左側週數欄'],
-  ['moreListMaxHeight', '9 列 + 半列', '「+N」清單的高度上限,只能往更矮調'],
-  ['locale / weekStartsOn', "'zh-TW' / 從語系推", '標題、星期名、時間格式與週起始日'],
-  ['eventTimeFormat', '跟語系(zh-TW 12 小時)', '事件開始時間的寫法'],
-  ['eventDateFormat', 'DatePicker 預設日期寫法 + locale', '設定詳情與跨日議程的日期格式。'],
-  ['labels', '繁中', '讀屏字串(CalendarLabels)'],
-  ['moreLabel', '+N', '「+N」的計數文字'],
-  // 第二段(2026-11-28,calendar-views.spec.md「API」)
-  ['views / view / defaultView / onViewChange', "['month']", '指定可用檢視和目前檢視，至少兩種才顯示切換。'],
-  ['scrollTime / agendaDayCount', "'07:00' / 7", '週 / 日一開始捲到的時刻 / 議程一次列幾天'],
+const OVERVIEW_PROPS: [string, string][] = [
+  ['events', '提供事件清單。每筆的結束時間 end 不包含在事件範圍內。'],
+  ['onDateClick / readOnlyDates', '選擇點日期新增事件，或讓日期格唯讀。'],
+  ['eventDetail / onEventClick / readOnlyEvents', '可用內建詳情、自訂點擊動作或唯讀。用 shouldOpenDetail 決定哪些事件開啟內建詳情。'],
+  ['onCreateEvent / hideCreate', '設定「新事件」的動作。頁面已有新增入口時可隱藏按鈕。'],
+  ['renderEventTile', '自訂事件外觀，高度維持一列。'],
+  ['loading', '載入時在格內顯示骨架，預設關閉。'],
+  ['hideWeekends / showWeekNumbers', '隱藏週末或顯示左側週數，兩者預設都關閉。'],
+  ['moreListMaxHeight', '「+N」清單最多顯示九列半，只能調低。'],
+  ['locale / weekStartsOn', '語系預設為 zh-TW。每週第一天依語系決定，也可單獨指定。'],
+  ['eventTimeFormat', '開始時間依語系顯示，繁中預設採 12 小時制。'],
+  ['eventDateFormat', '詳情和跨日議程的日期格式預設沿用 DatePicker 與目前語系。'],
+  ['labels / moreLabel', '讀屏文字預設為繁中，可自訂「+N」的顯示文字。'],
+  ['views / view / defaultView / onViewChange', '預設只顯示月曆。提供兩種以上檢視才會出現切換按鈕。'],
+  ['scrollTime / agendaDayCount', '週與日檢視預設捲到 07:00，議程預設列出 7 天。'],
 ]
 
 export const Overview: Story = {
@@ -96,32 +94,32 @@ export const Overview: Story = {
   render: () => (
     // 外層 = 沒有頁首的內容區(body):上下由容器照 layoutSpace.spec.md 自己判 —— 頂規則 2(第一個是月曆工具列的按鈕與右欄小標 → tight);
     // 底規則 4:最後一塊是右欄的說明表(一般元素,比左欄月曆長)→ 撐滿的容器底 bottom 48【AI 推導 2026-11-29:照規則落地,修前四邊手寫 loose】
-    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex gap-[var(--layout-space-loose)]">
-      <div className="flex-1 min-w-0">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex max-lg:flex-col gap-[var(--layout-space-loose)]">
+      <div className="flex-1 min-w-0 max-lg:h-full max-lg:flex-none">
         <CalendarDemo events={sampleEvents} defaultReferenceDate={now} today={now} locale={LOCALE} />
       </div>
       {/* 右欄不設捲動:捲動區沒有可聚焦的東西時鍵盤捲不到(axe scrollable-region-focusable),內容比視窗高就整頁捲 */}
-      <div className="w-80 shrink-0 flex flex-col gap-[var(--layout-space-loose)] wrap-anywhere">
+      <div className="w-full lg:w-80 shrink-0 flex flex-col gap-[var(--layout-space-loose)] wrap-anywhere">
         <div>
           <H3>部位</H3>
           <table className="text-caption border-collapse">
             <tbody>
               {OVERVIEW_PARTS.map(([part, note]) => (
-                <tr key={part}><Td>{part}</Td><Td>{note}</Td></tr>
+                <tr key={part}><Td className="whitespace-nowrap">{part}</Td><Td>{note}</Td></tr>
               ))}
             </tbody>
           </table>
         </div>
         <div>
           <H3>參數速查</H3>
-          <table className="text-caption border-collapse">
-            <thead><tr><Th>參數</Th><Th>預設</Th><Th>說明</Th></tr></thead>
-            <tbody>
-              {OVERVIEW_PROPS.map(([prop, def, note]) => (
-                <tr key={prop}><Td mono>{prop}</Td><Td>{def}</Td><Td>{note}</Td></tr>
-              ))}
-            </tbody>
-          </table>
+          <dl className="divide-y divide-border text-caption">
+            {OVERVIEW_PROPS.map(([prop, note]) => (
+              <div key={prop} className="py-[var(--layout-space-tight)] first:pt-0 last:pb-0">
+                <dt className="font-mono font-medium">{prop}</dt>
+                <dd className="text-fg-secondary">{note}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
     </div>
