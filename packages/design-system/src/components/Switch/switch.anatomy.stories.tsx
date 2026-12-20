@@ -168,25 +168,25 @@ export const LabelIntegration: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>Inline label / description</H3>
-        <Desc>Switch 可透過 <code>label</code> / <code>description</code> props 渲染一整列設定列:標題 + 說明在左、開關在列尾、整列可點、列高 = 欄位高,不需 consumer 組合;列與列之間 loose(每列各管一件事)。</Desc>
+        <H3>獨立的設定列</H3>
+        <Desc>傳入 <code>label</code> 和選填的 <code>description</code>，開關靠右對齊第一行，點整列都能切換。獨立設定列之間用 <code>--layout-space-loose</code>。</Desc>
         <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md border border-dashed border-divider rounded-md p-4">
-          <Switch label="啟用 Bluetooth" defaultChecked />
+          <Switch label="啟用藍牙" defaultChecked />
           <Switch
             label="啟用通知"
             description="收到新訊息時提醒"
             defaultChecked
           />
           <Switch
-            label="Dark mode"
+            label="深色模式"
             description="跟隨系統主題"
           />
         </div>
       </div>
 
       <div>
-        <H3>在 Field context 內</H3>
-        <Desc>Switch 在 <code>&lt;Field&gt;</code> context 內時 label / description prop 會被自動忽略(由 FieldLabel / FieldDescription 接管),避免雙層 label。</Desc>
+        <H3>放進 Field</H3>
+        <Desc>由 <code>FieldLabel</code> 和 <code>FieldDescription</code> 提供名稱和說明。開關會忽略自己收到的標籤，避免重複顯示。</Desc>
       </div>
     </div>
   ),

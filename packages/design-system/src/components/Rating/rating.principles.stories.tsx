@@ -55,20 +55,10 @@ export const InteractiveVsReadOnlyRule: Story = {
   name: '區分個人給分與平均分',
   render: () => (
     <TutorialPage>
-      <TutorialRule title="只有自己的分數可以改" note="送出前讓顧客點選星星。已送出的評分與商品平均分都用唯讀顯示，避免讓人以為能修改結果。">
-        <Example>
-          <Field>
-            <FieldLabel>為這次用餐評分</FieldLabel>
-            <Rating defaultValue={0} />
-          </Field>
-        </Example>
-        <Example>
-          <Field mode="readonly">
-            <FieldLabel>餐廳平均分</FieldLabel>
-            <Rating value={4.5} count={2318} />
-          </Field>
-        </Example>
-      </TutorialRule>
+      <TutorialList>
+        <li>顧客<StoryLink kind="Design System/Components/Rating/展示" name="包在 Field 內">送出評分</StoryLink>前可以改分，送出後只顯示結果。</li>
+        <li><StoryLink kind="Design System/Components/Rating/展示" name="商品列表平均分">商品平均分</StoryLink>代表多人意見，永遠唯讀。自己的分數另設評分欄，避免改錯對象。</li>
+      </TutorialList>
     </TutorialPage>
   ),
 }
@@ -101,14 +91,10 @@ export const YellowStarConvention: Story = {
   name: '為什麼用黃色',
   render: () => (
     <TutorialPage>
-      <TutorialRule title="用黃星辨認評分" note="給分時和查看結果時沿用同一種黃色，避免與其他選取狀態混淆。未選的星星用灰色，讓人一眼看出分界。">
-        <Example>
-          <Field>
-            <FieldLabel>為這次客服評分</FieldLabel>
-            <Rating defaultValue={3} />
-          </Field>
-        </Example>
-      </TutorialRule>
+      <TutorialList>
+        <li>黃色代表評分，灰色標出尚未點亮的星星。同一顆星用在收藏時容易混淆，<StoryLink kind="Design System/Components/Rating/設計原則" name="使用指引">收藏用愛心按鈕</StoryLink>。</li>
+        <li>滑過只改變亮起的顆數。可在<StoryLink kind="Design System/Components/Rating/設計規格" name="色彩對照表">色彩對照表</StoryLink>查評分、唯讀和停用時的顏色。</li>
+      </TutorialList>
     </TutorialPage>
   ),
 }

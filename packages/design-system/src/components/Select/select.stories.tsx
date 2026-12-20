@@ -125,14 +125,14 @@ export const HugWidth: Story = {
 /* ── 尺寸與 Button 對齊 ── */
 const SIZE_NAME = { sm: '小', md: '標準', lg: '大' } as const
 export const SizeAlignment: Story = {
-  name: '三種尺寸',
-  // 只放 Select 本身(稽核 L073 / L101:拿掉三顆 primary 送出與程式碼標籤);尺寸說明放 docs
-  parameters: { docs: { description: { story: '由上到下是小、標準、大三種尺寸，與同尺寸的按鈕等高。' } } },
+  name: '比較欄位和選單的尺寸',
+  parameters: { docs: { description: { story: '從小到大依序展開選單，比較選項的高度。改選一次，另外兩欄也會顯示同一筆庫存狀態。' } } },
   render: () => {
+    const [value, setValue] = React.useState('in_stock')
     return (
       <div className="flex flex-col gap-[var(--layout-space-loose)]">
         {(['sm', 'md', 'lg'] as const).map(size => (
-          <Select key={size} aria-label={`庫存狀態(${SIZE_NAME[size]}尺寸)`} size={size} options={statusOptions} defaultValue="in_stock" className="max-w-xs" />
+          <Select key={size} aria-label={`庫存狀態(${SIZE_NAME[size]}尺寸)`} size={size} options={statusOptions} value={value} onChange={setValue} className="max-w-xs" />
         ))}
       </div>
     )

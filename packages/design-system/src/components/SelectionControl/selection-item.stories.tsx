@@ -38,8 +38,8 @@ export const PlanPicker: Story = {
   name: '方案選擇',
   render: () => (
     <RadioGroup defaultValue="annual" aria-label="付款週期" className="max-w-md">
-      <RadioGroupItem value="monthly" label="月繳" description="每月 NT$300，可按月取消" />
-      <RadioGroupItem value="annual" label="年繳" description="每年 NT$2,880，平均每月 NT$240" />
+      <RadioGroupItem value="monthly" label="月繳" />
+      <RadioGroupItem value="annual" label="年繳" description="一次付清 12 個月。若提前取消，已支付的費用不會按剩餘月份退還。" />
     </RadioGroup>
   ),
 }
@@ -60,10 +60,9 @@ export const WithPrefixAvatarBlock: Story = {
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-md">
       <p className="text-caption text-fg-muted">
-        多選 reviewer — 說明是「職稱 · 團隊」這類辨認用的短資料 → 指定 readingMode="scanning" 快速找(item-anatomy「兩種閱讀模式」);
-        大頭像照「Avatar 尺寸選擇」快速找那一排(md 32),跟 control 一起對齊名字 + 說明的中間。名字是勾選的選項 → 一般粗細(「名字粗細」)。
+        選擇審核人。職稱與團隊有助於辨認同名成員，頭像和勾選框對齊兩行文字的中心。
       </p>
-      <CheckboxGroup aria-label="Reviewers">
+      <CheckboxGroup aria-label="選擇審核人">
         <SelectionItem
           control={<Checkbox defaultChecked aria-label="選取 Ada Chen" />}
           avatar={{ src: demoPersonPhoto('Ada Chen', 64), alt: 'Ada Chen', color: 'indigo', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) }}

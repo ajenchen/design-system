@@ -55,7 +55,7 @@ const countries = [
 ]
 
 const SearchableDemo = () => {
-  const [value, setValue] = useState<string>('')
+  const [value, setValue] = useState<string>('jp')
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
       <p className="text-caption text-fg-muted">出貨國家</p>
@@ -66,6 +66,7 @@ const SearchableDemo = () => {
 
 export const Searchable: StoryObj = {
   name: '搜尋',
+  parameters: { docs: { description: { story: '在桌機搜尋「國」，選一個國家取代日本。清單會關閉，再次打開會回到完整名單。' } } },
   render: () => <SearchableDemo />,
 }
 
@@ -90,7 +91,7 @@ const MultiSearchDemo = () => {
   const [value, setValue] = useState<string[]>([])
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">
-      <p className="text-caption text-fg-muted">配送地區（搜尋「國」後可連續勾選）</p>
+      <p className="text-caption text-fg-muted">配送地區（試著搜尋「國」）</p>
       <Combobox options={countries} value={value} onChange={setValue} searchable aria-label="配送地區" />
     </div>
   )
@@ -98,6 +99,7 @@ const MultiSearchDemo = () => {
 
 export const MultiSearchable: StoryObj = {
   name: '多選 + 搜尋',
+  parameters: { docs: { description: { story: '要連續挑選同一批結果時，搜尋框放在清單內。勾選後清單保持開啟，關鍵字也會保留。' } } },
   render: () => <MultiSearchDemo />,
 }
 

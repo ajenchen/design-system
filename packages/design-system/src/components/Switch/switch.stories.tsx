@@ -57,20 +57,14 @@ export const States: Story = {
 // (switch.spec.md「label / description 整合」canonical:一整列設定列,標題左 / 開關在列尾,自動 wire htmlFor)。
 export const WithLabel: Story = {
   name: '搭配標籤',
-  render: () => (
+  parameters: { docs: { description: { story: '試著點設定名稱或下方說明。切換尺寸時，開關會跟著標籤第一行對齊。' } } },
+  args: { size: 'md' },
+  argTypes: { size: { control: 'radio', options: ['sm', 'md', 'lg'] } },
+  render: ({ size }) => (
     <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
-      {(['sm', 'md', 'lg'] as const).map(size => (
-        <div key={size}>
-          <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">size="{size}"</p>
-          {/* 三列各管一件事的設定列:列與列之間 = loose(layoutSpace.spec.md 規則 3「跨範疇 + parallel」;2026-10-27 Q6 甲),
-              列高 = 欄位高由元件自己給(switch.spec.md「label / description 整合」)。不是 :165「同質 list 的列間距」—— 沒有規格把一排獨立開關定成一組 */}
-          <div className="flex flex-col gap-[var(--layout-space-loose)]">
-            <Switch size={size} defaultChecked label="啟用通知" description="接收電子郵件和推播通知" />
-            <Switch size={size} label="自動更新" />
-            <Switch size={size} disabled label="維護模式（管理員限定）" />
-          </div>
-        </div>
-      ))}
+      <Switch size={size} defaultChecked label="啟用通知" description="接收電子郵件和推播通知" />
+      <Switch size={size} label="自動更新" />
+      <Switch size={size} disabled label="維護模式（管理員限定）" />
     </div>
   ),
 }
