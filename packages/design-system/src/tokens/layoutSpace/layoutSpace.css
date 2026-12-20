@@ -60,7 +60,7 @@
      另有 "control-row"(有框區塊自己的控件列,DataTable 分頁列;是最後一塊 → tight,不論後面接不接 footer —— 2026-11-29 BL-081 接 footer、2026-12-03 BL-082 整頁尺度)。
      沒有標記 = element(預設)。標記只描述元件的邊緣,不是元件級固定分類(spec「元件角色」:角色由該層判;容器只看最後一個東西的邊緣)。
    · 容器看最後一個佔版面的子孫(略過 sr-only / hidden / script / style / template,最多穿過四層沒有標記、也不是巢狀容器的包層;
-     層數與下面七組選擇器由 scripts/gates/static/gen-layout-space-edge-selectors.mjs 產生(WRAPPER_DEPTH),CI 以 --check 比對 —— 2026-11-29 BL-037 由兩層提高:
+     層數與下面八組選擇器由 scripts/gates/static/gen-layout-space-edge-selectors.mjs 產生(WRAPPER_DEPTH),CI 以 --check 比對 —— 2026-11-29 BL-037 由兩層提高:
      Dialog 標頭內含分頁的 TabsContent + 產品的分頁根 + section 就是三層):
      bounded → loose、unbounded → 0、其餘 → fill = bottom(48)/ hug 後面接 footer = bottom(48)/ hug 沒有 footer = 與頂部同值。
      hug 沒有 footer、最後是看得見框的欄位 / 按鈕 → loose(T4)與沒有標頭、第一個是這種控件 → 頂 loose:0.1.0-beta.160 起也由容器自判
@@ -251,6 +251,31 @@
     --layout-body-start: var(--layout-space-loose);
   }
   /* @generated-end edge-selectors:top-framed-control */
+  /* 撐滿剩下高度的欄位是最後一個東西 → 底 loose、不收尾(layoutSpace.spec.md 總原則 ④ 不收尾清單;0.1.0-beta.168 BL-775,2026-12-20【AI 推導,依規則 ④ 理由】):
+     框(含框下的說明 / 錯誤 / 字數)本身就撐到底、說明了內容到此為止,不需要 48 的結論留白,跟左右一樣 loose。只管底:撐滿欄位在最前面時頂照舊。
+     記號 data-field-fill 由 Field 根在控件登記撐滿時自己帶(Field/field.tsx;登記入口 useFieldFillHeight,Textarea height="fill" 與產品自訂控件同一份);
+     欄位是控件、不是 region(③ 第 2 條),所以不寫在 data-layout-region。 */
+  /* @generated-begin edge-selectors:bottom-fill-field —— node scripts/gates/static/gen-layout-space-edge-selectors.mjs 產生,不要手改 */
+  [data-layout-body]:has(
+    > [data-field-fill]:nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)),
+    > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region])
+      > [data-field-fill]:nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)),
+    > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region])
+      > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region])
+      > [data-field-fill]:nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)),
+    > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region])
+      > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region])
+      > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region])
+      > [data-field-fill]:nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)),
+    > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region])
+      > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region])
+      > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region])
+      > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region])
+      > [data-field-fill]:nth-last-child(1 of :not(.sr-only, [hidden], script, style, template))
+  ) {
+    --layout-body-end: var(--layout-space-loose);
+  }
+  /* @generated-end edge-selectors:bottom-fill-field */
   /* 置中的狀態(2026-11-27,產品 canary 回報 H10;empty.spec.md「垂直定位」判準第 2 條:上下兩邊都是畫出來的邊 → 垂直置中;
      側滑面板沒有底部列不在這一條,見下一條):撐滿的容器(fill)裡只放一個 Empty
      → 在可視高裡垂直置中、上下同值 —— 垂直置中的狀態不套規則 4 的結論留白(layoutSpace.spec.md 規則 2「適用範圍與量法三點」(3),

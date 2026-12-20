@@ -1908,6 +1908,15 @@ export const MenuItemRowEndProbe = {
         收件匣
       </MenuItem>
     </MenuFrame>
+    {/* 純文字的 `tag`(BL-754):字級同這一列的說明(快速找 12)、弱化色;有說明 / 沒有說明各一列(行尾字級段量) */}
+    <MenuFrame width={360}>
+      <MenuItem role="presentation" size="md" startIcon={Hash} description="產品設計組的日常討論" tag="9 人">
+        design-team
+      </MenuItem>
+      <MenuItem role="presentation" size="md" startIcon={Hash} tag="24 人">
+        general
+      </MenuItem>
+    </MenuFrame>
     </div>
   ),
 }

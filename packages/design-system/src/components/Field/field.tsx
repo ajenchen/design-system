@@ -289,8 +289,9 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     const descriptionArea = controlCount
       ? <FieldDescriptionRow description={descriptionNodes} count={{ ...controlCount, disabled: disabled || controlCount.disabled }} countId={countId} />
       : descriptionNodes
-    // 控件宣告撐滿(FieldContext.registerControlHeight;Textarea height="fill",2026-12-01 BL-154):Field 的根在所在的 flex 直欄裡長高(grow),
-    // 控件那一層也長高、改成直欄讓控件撐滿(field.spec.md「FieldContext」表)。在 FieldGroup 裡時也告訴那一組,那一組跟著長高。
+    // 控件宣告撐滿(FieldContext.registerControlHeight,公開入口 useFieldFillHeight;Textarea height="fill" 2026-12-01 BL-154、產品自訂控件 2026-12-20 BL-775):
+    // Field 的根在所在的 flex 直欄裡長高(grow),控件那一層也長高、改成直欄讓控件撐滿(field.spec.md「FieldContext」表)。在 FieldGroup 裡時也告訴那一組,那一組跟著長高。
+    // 根同時帶 data-field-fill:容器主體最後一個東西是撐滿的欄位 → 底 loose、不收尾(layoutSpace.css bottom-fill-field;layoutSpace.spec.md 總原則 ④)
     // 沒有 control 宣告時 controlHeight 一直是 null,畫面不變。
     const [controlHeight, registerControlHeight] = React.useState<'fill' | null>(null)
     const fillsHeight = controlHeight === 'fill'
@@ -399,6 +400,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
             data-field-size={size}
             data-field-disabled={disabled ? '' : undefined}
             data-field-invalid={invalid ? '' : undefined}
+            data-field-fill={fillsHeight ? '' : undefined}
             {...props}
           >
             {labelArea}
@@ -427,6 +429,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
           data-field-size={size}
           data-field-disabled={disabled ? '' : undefined}
           data-field-invalid={invalid ? '' : undefined}
+          data-field-fill={fillsHeight ? '' : undefined}
           {...props}
         >
           {labelArea}
@@ -825,7 +828,7 @@ export const fieldMeta = {
 export { Field, FieldLabel, FieldLabelAction, FieldDescription, FieldError, FieldGroup }
 
 // form-validation.spec.md 可執行層(per-component index gen 只 re-export 主檔,故經此公開)
-export { useFieldState, type FieldState } from './field-context'
+export { useFieldState, useFieldFillHeight, type FieldState } from './field-context'
 // 產品自己做的欄位控件的外框(BL-149):與 DS 欄位同一份外框 class;field-wrapper.tsx 其餘仍是內部
 export { fieldChromeVariants } from './field-wrapper'
 export { useFormValidation } from './use-form-validation'

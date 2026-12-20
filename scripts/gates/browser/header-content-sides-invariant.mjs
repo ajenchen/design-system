@@ -2,7 +2,7 @@
 /**
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding 「任何內容左右 padding 最終 = `loose`(對齊 inline 元件邊緣);**寫哪看元件本質**,不是 either-or。」 sha:1d7a3b4ff631
  * @implements-reviewed 2026-12-10: 規則 1 段 Pattern C 那一列的例子改成現況(Command gutter="surface" / SortableList / Calendar 日期導覽 / Sidebar,列吃 `--item-px`、值只住 item-anatomy「Token: `--item-px`」;BL-383 M-08),規則本身與本檔引用那一句一字未改,判定不用改
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 「同一段距離只由一層給:容器給內距,元件不再加外距去推容器。」 sha:1b4d56c181d3
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 「同一段距離只由一層給:容器給內距,元件不再加外距去推容器。」 sha:bcd0875046b1
  * @implements-reviewed 2026-12-12: 同段引用的範例行號因 BL-392 在 app-shell.stories.tsx 新增範例「右側面板還沒選議題」,附件清單那一行原封不動移到 368,「app-shell.stories.tsx:355」改成「app-shell.stories.tsx:368」,指的仍是同一個範例(owner-claims C6);規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-09: 規則 4 段落裡引用的範例行號 2026-12-08 曾因 BL-215 探針多一行 import 從 183 改成 184(7b0ba8c0),探針拿掉後改回「app-shell.stories.tsx:185」,段落回到 0.1.0-beta.161 原文;規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-09: 同一段的「AgentPanel 規格例外(agent-panel.tsx:1095)」因漂移包 6(BL-382,稽核 L-39)在 agent-panel.tsx 加一行 import 與兩行註解,那一行原封不動移到 1097,引用跟著改(owner-claims C6);規則意思沒變,判定不用改
@@ -30,6 +30,7 @@
  * @implements packages/design-system/src/components/Columns/columns.spec.md#機械強制 「每次都跑對照組(寫死兩欄、下限改小、間距拿掉),沒紅 = 儀器失效」 sha:f5dfe7d5fbf8
  * @implements-reviewed 2026-12-19: width-container.spec.md「版面規則」的「沒有下限」那一條補一句指向 columns.spec.md(BL-724:裡面左右兩塊放不下時改上下排改由 DS 定);本檔引的內容寬、置中與兩側 loose 三句一字未改,版心段判定不用改
  * @implements-reviewed 2026-12-16: 規則 1 段加「內容要最大寬時」一段(BL-586,WidthContainer);原本引用的「任何內容左右 padding 最終 = loose」一字未改,本檔另加版心段量新的那一句(上一行宣告),CASES 的左右判定不用改
+ * @implements-reviewed 2026-12-20: layoutSpace.spec.md「規則 4」補撐滿欄位記號的指標(0.1.0-beta.168 BL-775);同 PR 在共用的 bottomWant 加 fill-field 一格(角色只由 layout-body-edges 從 data-field-fill 認出,本支自己的格不會判出 fill-field),本支判定不變
  * @gate-contract
  *   保證: chrome 標頭底下那塊內容的左 / 右 / 底三邊照 layoutSpace.spec.md(頂邊 = 規則 2,由 header-first-gap-invariant.mjs 管;兩支合起來 = 四邊):
  *         左右(規則 1、6):容器內緣 → 內容外框 = loose(規則 1「任何內容左右 padding 最終 = loose」)。誰給這段內距從 DOM 判 pattern ——
@@ -211,6 +212,9 @@ export function bottomWant({ last, box, top, centered, unframed = false, footer 
   // 有框區塊自己的控件列(DataTable 分頁列,邊緣標記 control-row)是最後一塊 → tight(與上方工具列對稱;layoutSpace.spec.md 規則 4 表第 1 列):
   // 2026-11-29 BL-081(user 定甲)先做後面接 footer;2026-12-03 BL-082 起整頁尺度沒有 footer 也一樣(user 2026-11-29 晚選不開例外),撐滿或貼內容都一樣
   if (last === 'control-row') return { want: t.tight, rule: `規則 4:有框區塊自己的控件列(control-row)→ 容器底 = tight(${footer ? '後面接 footer:user 2026-11-29 定甲' : '沒有 footer:BL-082,user 2026-11-29 晚不開例外'})` }
+  // 撐滿剩下高度的欄位(Field 根 data-field-fill,只由 layout-body-edges 認)是最後一個 → loose、不收尾,撐滿、貼內容、接不接 footer 都一樣
+  // (layoutSpace.spec.md 總原則 ④ 不收尾清單 + ③ 第 2 條;0.1.0-beta.168 BL-775【AI 推導,依規則 ④ 理由】,修前 48)
+  if (last === 'fill-field') return { want: t.loose, rule: '總原則 ④ 不收尾:撐滿剩下高度的欄位(data-field-fill)→ 容器底 = loose(BL-775)' }
   if (box === 'fill') return { want: t.bottom, rule: '規則 4:element → 容器底,容器擋住頁面或撐滿 = bottom' }
   // 2026-11-27 user 定 T6 乙 / T4(layoutSpace.spec.md 規則 4 表):後面接 footer 的一般元素 = bottom;沒有 footer、直接碰到貼內容小容器自己的框時,
   // 看得見框的欄位 / 按鈕 = loose,文字 / 勾選列維持與頂部同值(下面幾列)

@@ -477,3 +477,20 @@ export function useFieldState(): FieldState | null {
     [ctx],
   )
 }
+
+/**
+ * 公開:控件宣告「撐滿這個 Field 剩下的高度」(2026-12-20,0.1.0-beta.168 BL-775;Textarea `height="fill"` 走同一份)。
+ * 產品自己做的控件(例:名單匯入的標籤框、接第三方編輯器)放進 `<Field>`、要跟著所在的 flex 直欄長高時呼叫它:
+ * Field 的根在直欄裡長高、控件那一層改成直欄讓控件撐滿(控件自己的根要 `grow` / `h-full` 接住高度);
+ * Field 的根同時帶撐滿欄位的記號(`data-field-fill`),它是容器主體最後一個東西時,框(含框下的說明 / 錯誤 / 字數)到主體底給 loose 16、不給收尾的 48
+ * (`../../tokens/layoutSpace/layoutSpace.spec.md` 總原則 ④「不收尾」);頂部不變。`active` = false 或卸載時收回;不在 Field 裡什麼都不做。
+ * 接法與範例:`./field.spec.md`「產品自己寫的控件怎麼撐滿剩下的高度」。只公開這一個動作,登記函式本身照舊不外露(同 `useFieldState`,先例 BL-049)。
+ */
+export function useFieldFillHeight(active: boolean = true): void {
+  const registerControlHeight = React.useContext(FieldContext)?.registerControlHeight
+  React.useLayoutEffect(() => {
+    if (!registerControlHeight || !active) return undefined
+    registerControlHeight('fill')
+    return () => registerControlHeight(null)
+  }, [registerControlHeight, active])
+}
