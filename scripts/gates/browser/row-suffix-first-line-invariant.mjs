@@ -1812,19 +1812,21 @@ if (SELFTEST) {
   // 行尾字級段:前提 = 未破壞的頁面全綠;三個對照組各自讓指定的那幾層紅、其餘照綠
   const fBaseBad = fBase.rows.filter((r) => !r.ok)
   if (fBaseBad.length) problems.push(`前提不成立(行尾字級段):未破壞的頁面就有 ${fBaseBad.length} 處不符(${fBaseBad[0].label}:${fBaseBad[0].why})`)
-  for (const [tag, sabotage, name, wantRed] of [
-    ['t', 'no-layer-font', '那一層的字級改回繼承名字(修前「字級同那一行」)', (b) => b.hasLayer && Math.abs(b.expected - b.labelFs) > 0.5],
-    ['u', 'force-inherit', '那一層往下一律強制繼承(自帶字級被蓋掉)', (b) => b.hasLayer],
-    ['v', 'plain-fg', '直接裝的字改成名字的顏色(R2 修前)', (b) => b.hasLayer && b.directText && b.muted !== b.labelColor],
-    ['x', 'merge-fragment', '合成行尾(tag + badge)整段當成元素(必修 ① 修前)', (b) => b.hasLayer && b.parts > 1 && b.directText && b.muted !== b.labelColor],
+  // 最少紅數:t / u / v 照舊 2;x 只在合成行尾(tag + badge)裡直接裝字的那一層動手,量測範例裡這種層的下限就是 F_MIN.combo,
+  // 門檻直接引用它、不另寫數字(row 再驗必修:寫死 2 而範例只有 1 處 → --selftest 一定判量具無效)
+  for (const [tag, sabotage, name, wantRed, minRed] of [
+    ['t', 'no-layer-font', '那一層的字級改回繼承名字(修前「字級同那一行」)', (b) => b.hasLayer && Math.abs(b.expected - b.labelFs) > 0.5, 2],
+    ['u', 'force-inherit', '那一層往下一律強制繼承(自帶字級被蓋掉)', (b) => b.hasLayer, 2],
+    ['v', 'plain-fg', '直接裝的字改成名字的顏色(R2 修前)', (b) => b.hasLayer && b.directText && b.muted !== b.labelColor, 2],
+    ['x', 'merge-fragment', '合成行尾(tag + badge)整段當成元素(必修 ① 修前)', (b) => b.hasLayer && b.parts > 1 && b.directText && b.muted !== b.labelColor, F_MIN.combo],
   ]) {
     const run = await runFont(page, sv, sabotage)
     if (run.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 ${tag}):\n  ${run.instrument.join('\n  ')}`); await finish(1) }
     const sameRows = run.rows.length === fBase.rows.length && run.rows.every((r, i) => r.label === fBase.rows[i].label)
     const off = run.rows.filter((r, i) => (wantRed(fBase.rows[i]) ? r.ok : !r.ok))
     const red = run.rows.filter((r) => !r.ok)
-    if (sameRows && off.length === 0 && red.length >= 2) console.log(`✓ 對照組 (${tag})「${name}」→ ${red.length} / ${run.rows.length} 處紅、其餘照綠(例:${red[0].label}:${red[0].why})`)
-    else problems.push(`對照組 (${tag})「${name}」沒有讓指定的那幾層紅(紅 ${red.length},至少要 2;量到 ${run.rows.length} 處,基準 ${fBase.rows.length})—— 量具無效;不符的:${off.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
+    if (sameRows && off.length === 0 && red.length >= minRed) console.log(`✓ 對照組 (${tag})「${name}」→ ${red.length} / ${run.rows.length} 處紅、其餘照綠(例:${red[0].label}:${red[0].why})`)
+    else problems.push(`對照組 (${tag})「${name}」沒有讓指定的那幾層紅(紅 ${red.length},至少要 ${minRed};量到 ${run.rows.length} 處,基準 ${fBase.rows.length})—— 量具無效;不符的:${off.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
   }
   // 200% 放大段:前提 = 未破壞的頁面全綠;(y) 行尾往右推 → 每一處紅在溢出、(z) 行尾往下移 → 每一處紅在中線
   const zBaseBad = zBase.rows.filter((r) => !r.ok)
