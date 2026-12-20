@@ -27,7 +27,7 @@ import { Switch } from '@/design-system/components/Switch/switch'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { Select } from '@/design-system/components/Select/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
-import { ItemAvatar, ItemContent, ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import './column-types'
@@ -281,14 +281,6 @@ function buildColumn(key: string, editable: boolean, opts: { wrapMaxLines?: numb
     // f_person1 = 同一個寫法只有一行字(沒有 description):不受影響、恆為 inline
     case 'f_person': return { id: key, header: 'F person', meta: { width: 240 }, cell: ({ row }) => (
       <DataTableCellContent avatar={{ src: row.original.owner.avatarUrl, alt: row.original.owner.name }} description={row.original.email}>{row.original.owner.name}</DataTableCellContent>
-    ) }
-    // 靠上的表、使用端自組大頭像(BL-754 I57;workspace TT 的寫法):不用 avatar / description 參數,改用根匯出的 ItemAvatar mode="block" + ItemContent
-    // (同 DataTableCellContent 內部那兩行)。量名字第一行中線 = 別格第一行、頭像中心 = 兩行整塊中心(量行盒)、格子不被頭像撐高
-    case 'f_selfavatar': return { id: key, header: 'F self avatar', meta: { width: 240 }, cell: ({ row }) => (
-      <DataTableCellContent>
-        <ItemAvatar mode="block" src={row.original.owner.avatarUrl} alt={row.original.owner.name} />
-        <ItemContent mode="scanning" label={row.original.owner.name} description={row.original.email} descriptionWrap={false} />
-      </DataTableCellContent>
     ) }
     case 'f_person1': return { id: key, header: 'F person 1', meta: { width: 170 }, cell: ({ row }) => (
       <DataTableCellContent avatar={{ src: row.original.owner.avatarUrl, alt: row.original.owner.name }}>{row.original.owner.name}</DataTableCellContent>
