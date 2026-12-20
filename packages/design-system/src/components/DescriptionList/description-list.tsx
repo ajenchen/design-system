@@ -117,10 +117,15 @@ const VALUE_TAG_LINE = '[&>[data-tag-root]]:align-top [&>:is([data-tag-root],:ha
 
 // 值裡直接放的頭像(Avatar 本身、沒包在一行高盒子裡;description-list.spec.md「標籤與值的對齊」做法第 2 點,式子的意義只寫在那裡):
 // Avatar 外框自己靠行頂(avatar.spec.md「放進一行字裡」),這裡上下各收 (1lh − 頭像直徑)/2(同第 3 點 Tag 的收法,寫法 = styles/base.css `line-bleed`):
-// 頭像置中在值的第一行、列高 = 純文字列。直徑只列一行字裡用的兩檔(item-anatomy.tsx AVATAR_SIZE.inline 的 20 / 24,同人員頭像
-// PeoplePicker/avatar-stack-overflow.ts AVATAR_STACK_AVATAR_PX;description-item-first-line 閘逐值比對),其他直徑只靠行頂。
+// 頭像置中在值的第一行、列高 = 純文字列。任何直徑都收(size 是任意數字):直徑讀 Avatar 寫在外框上的 `--avatar-size`,本檔不列直徑;
+// fill 模式不寫這個值,式子不成立、外距照預設(fill 不是放進一行字裡的用法)。
 // 只認頭像自己的標記 data-avatar-size(在 Avatar 根元素的子層);只在 horizontal 的值裡生效。
-const VALUE_AVATAR_LINE = "[&>:has(>[data-avatar-size='20'])]:line-bleed-[20px] [&>:has(>[data-avatar-size='24'])]:line-bleed-[24px]"
+const VALUE_AVATAR_LINE = '[&>:has(>[data-avatar-size])]:line-bleed-[var(--avatar-size)]'
+
+// 值裡直接放的評分星列(Rating 本身當值;同一點、同一條式子):星列沒有字、自己靠行頂(rating.spec.md「Size」),
+// 這裡上下各收 (1lh − 星高)/2 —— 星高 24(md / lg)比一行字高也置中、不撐高那一行。星高讀 Rating 寫在星列上的 `--rating-star-size`,本檔不列星高。
+// 只認星列自己的標記 data-rating-stars(唯讀精簡版有字、照字的基線放,不帶這個標記);只在 horizontal 的值裡生效。
+const VALUE_RATING_LINE = '[&>[data-rating-stars]]:line-bleed-[var(--rating-star-size)]'
 
 // 直式的值以比一行高的頭像開頭(description-list.spec.md「間距 › Vertical orientation」第二點,式子的意義只寫在那裡):
 // PersonDisplay / MultiPersonDisplay 把頭像包在一行高格子(ItemPrefix = styles/base.css `line-slot`),24px 頭像在格子裡上下各溢出 (24 − 1lh)/2;
@@ -155,7 +160,7 @@ const DescriptionItem = React.forwardRef<HTMLDivElement, DescriptionItemProps>(
           {...props}
         >
           <dt className="text-body text-fg-secondary shrink-0">{label}</dt>
-          <dd className={cn('text-body text-foreground text-right break-all min-w-0', VALUE_TAG_LINE, VALUE_AVATAR_LINE)}>{children}</dd>
+          <dd className={cn('text-body text-foreground text-right break-all min-w-0', VALUE_TAG_LINE, VALUE_AVATAR_LINE, VALUE_RATING_LINE)}>{children}</dd>
         </div>
       )
     }

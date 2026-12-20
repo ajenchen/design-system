@@ -5064,6 +5064,13 @@
   ],
   "rewrites": [
     {
+      "attr": "style",
+      "pattern": "--avatar-size: \\d+(?:\\.\\d+)?px;\\s?",
+      "replacement": "",
+      "change": "0.1.0-beta.168 BL-642 Avatar 外框寫 --avatar-size",
+      "reason": "Avatar 固定尺寸的外框(avatar.tsx 兩條分支)把自己的直徑寫成 --avatar-size(avatar.spec.md「放進一行字裡」第二段),給水平 DescriptionList 的值算收法;表格裡沒有讀它的規則(只有 description-list.tsx VALUE_AVATAR_LINE 讀),幾何 / class / 像素 0、只有 style 字串多一段自訂屬性;比 style 前拿掉,其餘差異照算"
+    },
+    {
       "attr": "class",
       "pattern": "(^|\\s)inline-flex shrink-0 align-top(?=\\s|$)",
       "replacement": "$1inline-flex shrink-0",

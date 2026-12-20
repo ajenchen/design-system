@@ -64,7 +64,7 @@ Rating 是**離散 1–5 分評分元件**——使用者對商品、服務、�
 
 **元件只有內容高,列高交給所在的列**(同裸 Switch / 裸 Checkbox):可以點的評分根節點高度 = 星的高度;唯讀精簡版高度 = 星與文字行高的較大者;都不吃 `--field-height-*` 容器。Field 內由 Field 控件槽的 `min-h-field-* + items-center`(`../Field/field.tsx`)撐出跟其他欄位一樣的列高並置中;Field 外的列由列自己(`items-center`)決定,評分不再撐高列。使用時機 = **跟所在容器**:Field 內自動跟 Field、表格格子自動跟表格 surface size、列裡跟列的尺寸(sm 列星 20、md / lg 列星 24 —— 與行內頭像同一張表);沒有任何容器尺寸的獨立擺放才用預設 md。
 
-**放進一段文字的行框裡**(表格格子、一般段落,不是 flex 列 / Field 槽):可以點的評分根元素靠行頂(`align-top`)—— 星列沒有字,照基線放時盒底坐在字的基線上,那一行底下多出字母下伸那一截(0.1.0-beta.168 實量:設計規格表格格子 sm 22.59 → 21.09、md 26.59 → 23、lg 26.59 → 24.59);flex 列與 Field 槽裡不起作用。唯讀精簡版有字,照字的基線放,不加。同 Avatar(`../Avatar/avatar.spec.md`「放進一行字裡」)。
+**放進一段文字的行框裡**(表格格子、一般段落,不是 flex 列 / Field 槽):可以點的評分根元素靠行頂(`align-top`)—— 星列沒有字,照基線放時盒底坐在字的基線上,那一行底下多出字母下伸那一截(0.1.0-beta.168 實量:設計規格表格格子 sm 22.59 → 21.09、md 26.59 → 23、lg 26.59 → 24.59);flex 列與 Field 槽裡不起作用。唯讀精簡版有字,照字的基線放,不加。同 Avatar(`../Avatar/avatar.spec.md`「放進一行字裡」)。比一行字高的星列(md / lg 星 24 放進 21px 的行)要置中、不撐高那一行,由那一行的主人收:水平 DescriptionList 的值 → `../DescriptionList/description-list.spec.md`「標籤與值的對齊」;Field 槽與 flex 列本來就由列置中。星列寫著自己的標記 `data-rating-stars` 與星高 `--rating-star-size`(= 上表的星高),那一行的主人用它算收法;唯讀精簡版不帶。
 
 ### 可以點的評分（`max` 顆星）
 

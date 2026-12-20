@@ -203,6 +203,9 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
         ref={ref}
         role={isInteractive ? 'slider' : 'img'}
         data-size={size}
+        // 星列的標記與星高(rating.spec.md「Size」放進一段文字的行框裡那一段,BL-609):星列沒有字、比一行字高時(md / lg 星 24)
+        // 由那一行的主人用 `--rating-star-size` 算上下各收多少(description-list.tsx VALUE_RATING_LINE)。唯讀精簡版有字、照字的基線放,不帶。
+        data-rating-stars=""
         // a11y(#30):role=slider 必有 accessible name(WAI-ARIA APG slider pattern)。
         //   Field 內 → 自動 aria-labelledby 指向 FieldLabel 的 id(fieldCtx.labelId,免填);
         //   Standalone → 仍需 consumer 傳 aria-label。對齊 TimePicker / DatePicker 同 canonical
@@ -240,6 +243,8 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
           className,
         )}
         {...props}
+        // 星高寫在 consumer 的 style 前面(consumer 同名的仍可覆寫);列在 {...props} 之後,consumer 傳 style 時不會整個蓋掉
+        style={{ ['--rating-star-size' as string]: `${iconPx}px`, ...props.style }}
         // 元件自己的三個 handler 必列在 {...props} 之後,consumer 傳同名 handler 時先跑 consumer 的、再跑元件的
         // (consumer preventDefault = 跳過元件的,同 Radix composeEventHandlers 慣例;Switch / Checkbox 的 onClick 同一修法)。
         // 列在前面時會被整個蓋掉:rating.spec.md「放入 Field 的可組合性」的 `{...form.getInputProps('rating')}`
