@@ -136,7 +136,7 @@
       "quotes": [{"goal":"G4","text":"盡可能地加速且最有效率"}, {"goal":"G4","text":"如期"}, {"goal":"G1","text":"按照工作規範"}, {"goal":"G1","text":"盡可能地加速"}, {"goal":"G1","text":"最有效率"}, {"goal":"G5","text":"不要一直把該做的東西往後面的版本排"}, {"goal":"G18","text":"每次發版都要"}, {"goal":"G18","text":"如期"}],
       "plain": "快、如期",
       "components": [
-        {"id":"speed-defer","plain":"該做的一次做完、不拆到後面的版本","quote":"請勿給我拆階段","from":"BL-011 source[2]","means":[{"what":"回覆把該做的推到「下個 session」、而前一則 user 已說全部做完 → 下一回合提醒(M33)","ref":"packages/design-system/ds-canonical/hooks/stop_self_audit.sh:1834 「Mechanism 11: M33 stop-hook overfire reflex detection」"},{"what":"待辦排好的版本往後移、新開的項沒排版,都要寫合格理由(你的原話、依賴另一項、只有人能做),否則 PR CI 紅(0.1.0-beta.167;排在當版沒做完、閘上線前就沒排版的舊項不判,見 G-09)","ref":"scripts/lib/schedule-deferral.mjs:114 「export function deferralProblems(」"}],"gaps":["G-09"]},
+        {"id":"speed-defer","plain":"該做的一次做完、不拆到後面的版本","quote":"請勿給我拆階段","from":"BL-011 source[2]","means":[{"what":"回覆把該做的推到「下個 session」、而前一則 user 已說全部做完 → 下一回合提醒(M33)","ref":"packages/design-system/ds-canonical/hooks/stop_self_audit.sh 「Mechanism 11b:額度當砍範圍的理由」"},{"what":"待辦排好的版本往後移、新開的項沒排版,都要寫合格理由(你的原話、依賴另一項、只有人能做),否則 PR CI 紅(0.1.0-beta.167;排在當版沒做完、閘上線前就沒排版的舊項不判,見 G-09)","ref":"scripts/lib/schedule-deferral.mjs:114 「export function deferralProblems(」"}],"gaps":["G-09"]},
         {
           "id": "speed-local",
           "plain": "本機只跑改到的檢查",
