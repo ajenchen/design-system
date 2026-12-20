@@ -983,7 +983,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "5e656ad9db0bed199097843f6616214a9aede23d4e7e458b790e42d1ec88827d",
+      "sha256": "2a71f9c5bca5af7cb995abc477be5f491d7f790db73511defbafbfeea203921f",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1607,7 +1607,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_escape_marker_abuse.sh",
-      "sha256": "e10722dbcc053a4807dd30f50a63cb21bddd965279f27a15d82ac99238afccad",
+      "sha256": "7f03949eb6674a455de970638f569f39f6c18743b80eb2e35e7aaffb6c022980",
       "source": "check_escape_marker_abuse.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1639,7 +1639,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_layout_space_magic_numbers.sh",
-      "sha256": "6c90381b86ff98f4fbd562ec5ff74e97c1ac49cf086a3e9a3f2b32603bbb36fe",
+      "sha256": "eb44f199cde9bc017981e0fe217fe4212c0d7c88a5c95e52fb0c0b65a0bc2f73",
       "source": "check_layout_space_magic_numbers.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1735,7 +1735,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_hook_integrity.sh",
-      "sha256": "ba889674deb1fe90c7283e445b6323b9928ae4c343e70abc7e414a362c0d900f",
+      "sha256": "425e8f397bb01a6325fb0aa74ee517b489ea8ece30dc43c4932d1456c3d544cd",
       "source": "lib/_hook_integrity.sh",
       "classification": "HELPER",
       "destination": null

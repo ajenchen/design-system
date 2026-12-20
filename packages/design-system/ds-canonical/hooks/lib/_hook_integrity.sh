@@ -84,8 +84,11 @@ governance_hook_load_input() {
       return 0 ;;
     event-path)
       projection='(.hook_event_name // .event // ""), "\u0000", (.tool_input.file_path // .file_path // .path // ""), "\u0000", ""' ;;
-    write)
-      projection='(.tool_name // ""), "\u0000", (.tool_input.file_path // ""), "\u0000", (.tool_input.new_string // .tool_input.content // "")' ;;
+    write|write-notebook)
+      # Only callers that previously read notebook_path request this fallback.
+      local file_path='.tool_input.file_path'
+      if [ "$1" = write-notebook ]; then file_path+=' // .tool_input.notebook_path'; fi
+      projection='(.tool_name // ""), "\u0000", ('"$file_path"' // ""), "\u0000", (.tool_input.new_string // .tool_input.content // "")' ;;
     *) governance_hook_integrity_fail 'invalid input projection' ;;
   esac
   # The validator rejects embedded NUL. Only successful jq completion supplies the final

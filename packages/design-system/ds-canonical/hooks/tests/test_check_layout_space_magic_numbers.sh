@@ -1158,6 +1158,18 @@ else
   echo "  --- stderr ---"; echo "$STDERR_TEXT" | sed 's/^/    /'; echo "  --- end ---"
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - L1"
 fi
+# L2. 候選行之間有空白、中文與 CRLF。直接比原文，避免豁免串到下一行或指紋改變。
+MIXED_LINES=$'  <div className="p-4">第一列</div>\r\n  {/* @layout-space-magic-ok: chip 文案例外 */}\r\n  <div className="gap-2"/>\r\n<div className="p-2"/> // @layout-space-magic-ok: 緊鄰按鈕\r\n<div className="p-4">下一列</div>\r\n// @layout-space-magic-ok: 不跨空白行\r\n\r\n\t<div className="px-6">最後: 100%</div>'
+run_hook "Edit" "$APP_TSX" "new_string" "$MIXED_LINES"
+if [ "$EXIT" = 2 ] && [ "$(printf '%s\n' "$STDERR_TEXT" | grep -E '^    [0-9]+:')" = \
+  $'    1:  <div className="p-4">第一列</div>\r\n    5:<div className="p-4">下一列</div>\r\n    8:\t<div className="px-6">最後: 100%</div>' ]; then
+  echo "  PASS  L2. 稀疏候選依原行號與原文輸出"; PASS=$((PASS+1))
+else
+  echo "  FAIL  L2. 候選行、標記或原文有誤(exit=$EXIT)"
+  printf '%s\n' "$STDERR_TEXT"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - L2"
+fi
+
 # I1. 公開 Item 零件組的一列:直屬子元素全是 Item 零件、至少兩個、gap-2(item-anatomy.spec.md「消費元件預設」)→ 放行
 ITEM_ROW='const Member = ({ m }) => (
   <div className="flex items-start gap-2">

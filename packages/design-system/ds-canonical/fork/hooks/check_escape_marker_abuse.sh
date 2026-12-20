@@ -64,18 +64,16 @@ source "$(dirname "$0")/lib/_micro_geometry.sh" 2>/dev/null || {
 
 set -uo pipefail
 
-governance_hook_load_input
+governance_hook_load_input write
 governance_hook_require_commands grep sed sort tr wc python3
-TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'escape-marker tool extraction failed'
+TOOL=$HOOK_KEY
 
 case "${TOOL:-}" in
   Edit|Write|MultiEdit) ;;
   *) exit 0 ;;
 esac
 
-FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'escape-marker path extraction failed'
+FILE=$HOOK_FILE
 # 重播預篩宣告(BL-152,scripts/lib/replay-path-scope.mjs):下面兩種範圍都只看 .tsx / .ts
 # @replay-path-suffixes: .tsx .ts
 case "$FILE" in *.tsx|*.ts) ;; *) exit 0 ;; esac
@@ -90,8 +88,7 @@ EDIT_SHARED=$(governance_shared_workspace_for_path "$FILE")
 if governance_hook_grep_q 'escape-marker DS scope matcher failed' "$FILE" -qE 'node_modules/@qijenchen/design-system/src/.*\.(tsx|ts)$'; then IS_DS=1; fi
 if [ "$IS_CONSUMER" -eq 0 ] && [ "$IS_DS" -eq 0 ]; then exit 0; fi
 
-CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'escape-marker content extraction failed'
+CONTENT=$HOOK_CONTENT
 [ -z "$CONTENT" ] && exit 0
 
 # Global escape — meta-skip(env override OR explicit comment)

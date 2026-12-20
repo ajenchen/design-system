@@ -24,6 +24,7 @@ const transientReplayTimeout = process.argv.includes('--test-transient-replay-ti
 const persistentReplayTimeout = process.argv.includes('--test-persistent-replay-timeout')
 const liveHookSwapAfterSnapshot = process.argv.includes('--test-live-hook-swap-after-snapshot')
 const liveSourceSwapAfterCapture = process.argv.includes('--test-live-source-swap-after-capture')
+const splitOutput = process.argv.includes('--test-split-replay-output')
 const countReplayConcurrency = process.argv.includes('--test-count-replay-concurrency')
 const replayTimeoutInjectionLimit = transientReplayTimeout ? 1 : persistentReplayTimeout ? 2 : 0
 let replayTimeoutInjectionCount = 0
@@ -49,7 +50,7 @@ const isReplayChild = (args, options) => (
 )
 
 // 逾時注入:回一個「被逾時殺掉」的假子行程(error.code ETIMEDOUT、close(null, 'SIGKILL')),與 spawnSync 逾時的結果同形。
-const timedOutChild = () => {
+const syntheticChild = (overflow = false) => {
   const child = new EventEmitter()
   child.pid = 0
   child.stdin = new Writable({ write(_chunk, _encoding, callback) { callback() } })
@@ -57,16 +58,24 @@ const timedOutChild = () => {
   child.stderr = new PassThrough()
   child.kill = () => true
   setImmediate(() => {
-    child.emit('error', Object.assign(new Error('synthetic transient replay timeout'), { code: 'ETIMEDOUT' }))
+    if (overflow) {
+      // 一次正好填滿，再多一個位元組。使用兩次 write，讓超限不發生在同一塊。
+      child.stdout.write(Buffer.alloc(1024 * 1024, 32))
+      child.stdout.write('x')
+    } else {
+      child.emit('error', Object.assign(new Error('synthetic transient replay timeout'), { code: 'ETIMEDOUT' }))
+    }
     child.stdout.end()
     child.stderr.end()
-    child.emit('exit', null, 'SIGKILL')
-    child.emit('close', null, 'SIGKILL')
+    const status = overflow ? 0 : null
+    const signal = overflow ? null : 'SIGKILL'
+    child.emit('exit', status, signal)
+    child.emit('close', status, signal)
   })
   return child
 }
 
-if (replayTimeoutInjectionLimit > 0 || liveHookSwapAfterSnapshot || liveSourceSwapAfterCapture || countReplayConcurrency) {
+if (splitOutput || replayTimeoutInjectionLimit > 0 || liveHookSwapAfterSnapshot || liveSourceSwapAfterCapture || countReplayConcurrency) {
   const nativeSpawn = childProcess.spawn
   childProcess.spawn = (command, args, options) => {
     if (!isReplayChild(args, options)) return nativeSpawn(command, args, options)
@@ -74,6 +83,7 @@ if (replayTimeoutInjectionLimit > 0 || liveHookSwapAfterSnapshot || liveSourceSw
     if (firstReplayHook === null) {
       firstReplayHook = String(args[0])
       firstReplayEnvironment = options.env
+      if (splitOutput) return syntheticChild(true)
     }
     if (!liveSwapInjected && liveHookSwapAfterSnapshot) {
       const suffix = String(args[0]).split(/[/\\]fork[/\\]/).at(-1)
@@ -103,7 +113,7 @@ if (replayTimeoutInjectionLimit > 0 || liveHookSwapAfterSnapshot || liveSourceSw
             : `TEST_PERSISTENT_REPLAY_TIMEOUT_INJECTED=${replayTimeoutInjectionCount}\n`,
         )
       }
-      return timedOutChild()
+      return syntheticChild()
     }
     const child = nativeSpawn(command, args, options)
     runningReplayChildren += 1

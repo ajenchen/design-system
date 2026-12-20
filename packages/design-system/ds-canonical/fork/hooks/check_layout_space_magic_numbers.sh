@@ -45,18 +45,16 @@ source "$(dirname "$0")/lib/_css_utility_view.sh" 2>/dev/null || {
 
 set -uo pipefail
 
-governance_hook_load_input
+governance_hook_load_input write-notebook
 governance_hook_require_commands grep head sed python3
-TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'layout-space tool extraction failed'
+TOOL=$HOOK_KEY
 
 case "${TOOL:-}" in
   Edit|Write|MultiEdit) ;;
   *) exit 0 ;;
 esac
 
-FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // .tool_input.notebook_path // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'layout-space path extraction failed'
+FILE=$HOOK_FILE
 
 # Only check .tsx / .ts / .css in app code(也是重播預篩宣告,BL-152,scripts/lib/replay-path-scope.mjs)
 # .css(2026-12-19,BL-713):產品樣式表的 @apply 與原生 padding / margin / gap 宣告,經 lib/_css_utility_view.sh 換成同義 utility 後
@@ -67,8 +65,7 @@ case "$FILE" in *.tsx|*.ts|*.css) ;; *) exit 0 ;; esac
 if governance_hook_grep_q 'layout-space exclusion matcher failed' "$FILE" -qE 'packages/design-system/src/|node_modules/'; then exit 0; fi
 
 # Get new content
-NEW_CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'layout-space content extraction failed'
+NEW_CONTENT=$HOOK_CONTENT
 [ -z "$NEW_CONTENT" ] && exit 0
 
 # Escape clause:single line escape comment per line of magic number usage
@@ -159,32 +156,27 @@ if [ -z "$MAGIC_LINES" ]; then
   exit 0
 fi
 
-# Filter out lines with escape marker on same line OR immediately preceding line
-# 2026-06-03 修(doc-vs-code bug,M32):L41 文件宣稱支援「preceding line OR same line」,
-# 但原 code 只檢查同行 → JSX className 行無法放同行 `//` comment(會破壞 JSX)→ escape 對 JSX
-# 實質失效。補實作前一行檢查(grep -n 行號 → sed 取前一行),對齊文件 + 解 JSX 必需。
+# grep -n 和分類器依原檔順序列出候選行。原文只讀一遍，保留當行與前一行。
+# 只用 LF 分行，保留縮排、CR 及反斜線。遮罩內容只提供行號，不能取代豁免理由或報告原文。
 UNJUSTIFIED=""
+row=0
+orig_line=""
+comment_start='^[[:space:]]*(//|\{?/\*|\*)'
+shopt -u nocasematch
 while IFS= read -r line; do
-  lineno="${line%%:*}"
-  # MAGIC_LINES 出自遮罩後的內容:報告與豁免判斷一律換回原文那一行
-  orig_line=$(sed -n "${lineno}p" <<< "$NEW_CONTENT" 2>/dev/null) \
-    || governance_hook_integrity_fail 'layout-space original-line extraction failed'
-  line="${lineno}:${orig_line}"
-  # same-line marker
-  if governance_hook_grep_q 'layout-space same-line escape matcher failed' "$orig_line" -qF "$ESCAPE_MARKER"; then continue; fi
-  # preceding-line marker(JSX `{/* @layout-space-magic-ok: ... */}` 在上一行)。
-  # 對齊 ESLint disable-next-line 慣例:前一行 marker 僅在該行是「註解專用行」(trimmed 開頭
-  # //、{/*、/*、*)時生效 — 否則上一行 code 的「同行 escape」會誤串到下一行(P8 conflict)。
-  if [ "$lineno" -gt 1 ] 2>/dev/null; then
-    prev=$(sed -n "$((lineno-1))p" <<< "$NEW_CONTENT" 2>/dev/null) \
-      || governance_hook_integrity_fail 'layout-space preceding-line extraction failed'
-    if governance_hook_grep_q 'layout-space preceding escape matcher failed' "$prev" -qF "$ESCAPE_MARKER" \
-      && governance_hook_grep_q 'layout-space preceding comment matcher failed' "$prev" -qE '^[[:space:]]*(//|\{?/\*|\*)'; then
-      continue
-    fi
-  fi
-  UNJUSTIFIED="${UNJUSTIFIED}${line}\n"
-done <<< "$MAGIC_LINES"
+  lineno=${line%%:*}
+  [[ "$line" == *:* && "$lineno" =~ ^[1-9][0-9]*$ && "$lineno" -gt "$row" ]] \
+    || governance_hook_integrity_fail 'layout-space candidate line number invalid'
+  while (( row < lineno )); do
+    prev=$orig_line
+    IFS= read -r orig_line <&3 || governance_hook_integrity_fail 'layout-space original-line extraction failed'
+    (( row += 1 ))
+  done
+  # 同行標記只管當行。純註解行的標記才延伸到下一行，包含 JSX 的 {/* … */}。
+  if [[ "$orig_line" == *"$ESCAPE_MARKER"* ]]; then continue; fi
+  if [[ "$prev" == *"$ESCAPE_MARKER"* && "$prev" =~ $comment_start ]]; then continue; fi
+  UNJUSTIFIED+="${lineno}:${orig_line}\n"
+done 3<<< "$NEW_CONTENT" <<< "$MAGIC_LINES" || governance_hook_integrity_fail 'layout-space line scan failed'
 
 if [ -z "$UNJUSTIFIED" ]; then
   exit 0

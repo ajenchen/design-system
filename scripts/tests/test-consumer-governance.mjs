@@ -48,6 +48,7 @@ const runCheck = ({
   injectLiveSourceSwapAfterCapture = false,
   injectTransientReplayTimeoutAfterLaunch = false,
   injectPersistentReplayTimeoutAfterLaunch = false,
+  splitReplayOutput = false,
   allowExpectedFixtureMutation = false,
   replayConcurrency = null,
   countReplayConcurrency = false,
@@ -62,6 +63,7 @@ const runCheck = ({
     || injectLiveSourceSwapAfterCapture
     || injectTransientReplayTimeoutAfterLaunch
     || injectPersistentReplayTimeoutAfterLaunch
+    || splitReplayOutput
   )
   const entrypoint = usePrivateChecker
     ? privateCheckScript
@@ -80,6 +82,7 @@ const runCheck = ({
     '--json',
     '--hooks-off',
     ...(injectTransientReplayTimeoutAfterLaunch ? ['--test-transient-replay-timeout'] : []),
+    ...(splitReplayOutput ? ['--test-split-replay-output'] : []),
     ...(injectPersistentReplayTimeoutAfterLaunch ? ['--test-persistent-replay-timeout'] : []),
     ...(injectLiveHookSwapAfterSnapshot ? ['--test-live-hook-swap-after-snapshot'] : []),
     ...(injectLiveSourceSwapAfterCapture ? ['--test-live-source-swap-after-capture'] : []),
@@ -431,16 +434,19 @@ suite: try {
   }
   console.log('✅ positive: inherited payload, trust, runtime-state, provider, and hostile child-startup variables are scrubbed')
 
-  const transientTimeout = runCheck({ injectTransientReplayTimeoutAfterLaunch: true, replayConcurrency: 2 })
+  const transientTimeout = runCheck({ injectTransientReplayTimeoutAfterLaunch: true, replayConcurrency: 2, countReplayConcurrency: true })
   if (
     transientTimeout.status !== 0
     || !transientTimeout.report.ok
+    || transientTimeout.concurrency?.peak !== 2
+    || transientTimeout.concurrency.children !== positive.report.evidence.staticReplay.hookExecutions + 1
     || transientTimeout.report.attestationDigest !== positive.report.attestationDigest
     || transientTimeout.stderr.trim() !== 'TEST_TRANSIENT_REPLAY_TIMEOUT_INJECTED'
   ) {
     throw new Error(
       `one bounded ETIMEDOUT retry was not deterministic:${JSON.stringify({
         status: transientTimeout.status,
+        concurrency: transientTimeout.concurrency,
         ok: transientTimeout.report.ok,
         expectedDigest: positive.report.attestationDigest,
         actualDigest: transientTimeout.report.attestationDigest,
@@ -476,6 +482,12 @@ suite: try {
     )
   }
   console.log('✅ negative: persistent replay timeout fails closed after exactly one bounded retry with deterministic diagnostics')
+
+  const overflow = runCheck({ splitReplayOutput: true, replayConcurrency: 1 })
+  if (overflow.status !== 1 || overflow.report.ok || !overflow.report.diagnostics.some(item =>
+    item.ruleId === 'GOV-CONTENT-002' && item.evidence?.includes('attempt=1/2;timeoutMs=30000;error=ENOBUFS;')
+  )) throw new Error('A separate byte after a full replay buffer must fail without retry')
+  console.log('✅ negative: split output cannot silently exceed the replay limit')
 
   const authenticatedGovernanceData = [
     'governance/provider-cli-toolchain.json',

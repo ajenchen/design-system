@@ -4425,7 +4425,11 @@ const startReplayChild = (command, commandArgs, options) => {
   for (const stream of ['stdout', 'stderr']) {
     child[stream].on('data', (chunk) => {
       const room = options.maxBuffer - outputBytes[stream]
-      if (room <= 0) return
+      // 分兩塊送達也要驗總上限。前一塊剛好填滿時，下一個 byte 就超量。
+      if (room === 0) {
+        if (chunk.length && !error) terminate('ENOBUFS')
+        return
+      }
       if (chunk.length > room) {
         output[stream].push(chunk.subarray(0, room))
         outputBytes[stream] = options.maxBuffer
@@ -4551,22 +4555,25 @@ if (
   }
   const replayJobs = new Map()
   let nextReplayLaunch = 0
-  let runningReplayChildren = 0
+  let occupiedReplaySlots = 0
+  const needsReplayRetry = (replay, attempt) => replay.error?.code === 'ETIMEDOUT' && attempt < replayChildMaxAttempts
   let replayLaunchesStopped = false
   let replayLaunchFailure = null
-  const launchReplay = (invocation) => {
+  const launchReplay = (invocation, attempt = 1) => {
     closedToolProfile.verify()
-    runningReplayChildren += 1
+    if (attempt === 1) occupiedReplaySlots += 1
     const startedAt = process.hrtime.bigint()
     const child = startReplayChild(invocation.command, invocation.args, invocation.options)
-    child.result.then(() => {
-      runningReplayChildren -= 1
+    child.result.then((replay) => {
       const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1e6
       const timing = replayHookTiming.get(invocation.timingLabel) || { executions: 0, totalMs: 0, maxMs: 0 }
       timing.executions += 1
       timing.totalMs += elapsedMs
       timing.maxMs = Math.max(timing.maxMs, elapsedMs)
       replayHookTiming.set(invocation.timingLabel, timing)
+      // 逾時若還要重試，沿用同一個名額。否則補位和重試會搶到同一個空位，超過並行上限。
+      if (needsReplayRetry(replay, attempt)) return
+      occupiedReplaySlots -= 1
       pumpReplayLaunches()
     })
     return { ...child, invocation }
@@ -4581,7 +4588,7 @@ if (
         !replayLaunchesStopped
         && replayLaunchFailure === null
         && nextReplayLaunch < replayFiles.length * replayHookCount
-        && runningReplayChildren < replayConcurrency
+        && occupiedReplaySlots < replayConcurrency
         && replayJobs.size < replayConcurrency * 2
       ) {
         const index = nextReplayLaunch
@@ -4637,12 +4644,9 @@ if (
       let replay = await job.result
       closedToolProfile.verify()
       let replayAttempt = 1
-      while (
-        replay.error?.code === 'ETIMEDOUT'
-        && replayAttempt < replayChildMaxAttempts
-      ) {
+      while (needsReplayRetry(replay, replayAttempt)) {
         replayAttempt += 1
-        replay = await launchReplay(job.invocation).result
+        replay = await launchReplay(job.invocation, replayAttempt).result
         closedToolProfile.verify()
       }
       replayExecutionCount += 1

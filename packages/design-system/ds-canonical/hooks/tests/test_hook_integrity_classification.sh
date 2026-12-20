@@ -104,7 +104,16 @@ expect_silent 'empty new_string does not fall back to content' \
 expect_silent 'quality projection preserves fallback event and path' \
   '{"event":"PostToolUse","path":"x.md","tool_input":{"content":"not projected"}}' \
   bash -c "$projection_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" event-path PostToolUse x.md ''
-for mode in write event-path; do
+expect_silent 'only the notebook-aware projection falls back to notebook_path' \
+  '{"tool_name":"MultiEdit","tool_input":{"notebook_path":"apps/報表 A.tsx","new_string":"gap-4","content":"ignored"}}' \
+  bash -c "$projection_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" write-notebook MultiEdit 'apps/報表 A.tsx' gap-4
+expect_silent 'a present empty path wins over notebook_path' \
+  '{"tool_name":"Write","tool_input":{"file_path":"","notebook_path":"ignored","content":"gap-4"}}' \
+  bash -c "$projection_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" write-notebook Write '' gap-4
+expect_silent 'ordinary write still ignores notebook-only paths' \
+  '{"tool_name":"Write","tool_input":{"notebook_path":"ignored","content":"gap-4"}}' \
+  bash -c "$projection_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" write Write '' gap-4
+for mode in write write-notebook event-path; do
   expect_integrity "$mode projection rejects malformed nested alias" \
     '{"tool_input":{"file_path":"x.ts","edits":[{"new_string":7}]}}' \
     bash -c "$projection_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" "$mode" '' '' ''
