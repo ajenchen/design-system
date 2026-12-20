@@ -729,7 +729,7 @@ export const CommonMistakes: Story = {
       </TutorialRule>
 
       <TutorialRule
-        title="例外情況是固定寬度的無框下拉按鈕"
+        title="例外：無框、字寬固定的下拉按鈕，兩側的線都留"
         note="段落樣式預留最長選項的寬度。兩側加線，才看得出箭頭屬於哪個按鈕。"
       >
           <ToolbarFrame>

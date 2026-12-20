@@ -10,6 +10,9 @@ import { Input } from '@/design-system/components/Input/input'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
+import { ItemContent, ItemPrefix, ROW_TEXT_PADDING } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { cn } from '@/lib/utils'
+
 const meta: Meta = {
   title: 'Design System/Components/CircularProgress/設計原則',
   parameters: { layout: 'padded' },
@@ -30,6 +33,22 @@ export const UsageGuidance: Story = {
         <p>按鈕送出、搜尋欄查詢或單格資料更新時，在原位置顯示進度，讓人知道哪個動作仍在進行。</p>
       </UsageSection>
       <UsageSection kind="whenNot">
+        <TutorialRule title="清單一起載入時，只顯示一次進度" note="如果整份清單都在等同一個回應，用一個指示器就夠了。">
+          {/* 一串同質的載入列(語意清單 ul / li;列距 8px 由 micro 分類器認得的清單結構擁有) */}
+          <ul aria-label="載入中的項目" className="flex flex-col gap-2 w-72">
+            {['本月訂單', '上月訂單'].map((label, i) => (
+              // @layout-space-magic-ok: 列內 旋轉指示 ↔ 文字 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(v0.1.0-beta.147 ec7466f5 同值);左右 16 = item-anatomy.spec.md「頁面列表」padding-x(每列自己有框、外面的 ul 沒有左右留白;2026-12-12 前借欄位的 --field-px 12,BL-456),上下 = item-anatomy.tsx ROW_TEXT_PADDING(item-anatomy.spec.md「列的上下留白」);指示照同檔「Prefix 垂直對齊」包進 ItemPrefix
+              <li key={i} className={cn('flex items-start gap-2 border border-border rounded-md px-4', ROW_TEXT_PADDING.reading.md)}>
+                {/* size=16 = field-inline canonical;此例為反例(不該多個一起轉)。 */}
+                <ItemPrefix>
+                  <CircularProgress size={16} aria-label="載入中" />
+                </ItemPrefix>
+                <ItemContent label={label} labelClassName="text-fg-muted" />
+              </li>
+            ))}
+          </ul>
+          <ExampleCaption warn>每列都在轉，讓人以為各列在分開載入。</ExampleCaption>
+        </TutorialRule>
         <TutorialRule title="完成後換成結果" note="滿圈和接近完成的圓弧很難區分。工作結束後，直接顯示內容或完成標記。">
           {/* 兩組「範例在上、說明在下」並排:靠下對齊,兩則說明才在同一條線(範例高度不同:圓環 24px、Check + 文字一行;
               2026-10-20 前 items-center → 兩則說明差 1.5px,同 HoverCard 原則「判斷法」那一列,獨立驗證 OV-13 同族) */}
