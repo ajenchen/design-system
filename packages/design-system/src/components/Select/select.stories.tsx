@@ -24,7 +24,7 @@ const meta: Meta<typeof Select> = {
   component: Select,
   tags: ['autodocs'],
   parameters: {
-    docs: { description: { component: '從預先定義的選項中選取單一值，支援清除、建立與檢視模式。選項數量適中且不需同時比較時使用；需要搜尋或多選時改用 Combobox。' } },
+    docs: { description: { component: 'Select 從清單選取單一值。桌機可直接輸入關鍵字篩選，需要保留多個值時用 Combobox。' } },
   },
 }
 
@@ -127,16 +127,12 @@ const SIZE_NAME = { sm: '小', md: '標準', lg: '大' } as const
 export const SizeAlignment: Story = {
   name: '三種尺寸',
   // 只放 Select 本身(稽核 L073 / L101:拿掉三顆 primary 送出與程式碼標籤);尺寸說明放 docs
-  parameters: { docs: { description: { story: '由上到下是小、標準、大三種尺寸;同一個尺寸與按鈕、其他欄位等高。' } } },
+  parameters: { docs: { description: { story: '由上到下是小、標準、大三種尺寸，與同尺寸的按鈕等高。' } } },
   render: () => {
-    const [sm, setSm] = React.useState('in_stock')
-    const [md, setMd] = React.useState('in_stock')
-    const [lg, setLg] = React.useState('in_stock')
-    const states: Record<string, [string, (v: string) => void]> = { sm: [sm, setSm], md: [md, setMd], lg: [lg, setLg] }
     return (
       <div className="flex flex-col gap-[var(--layout-space-loose)]">
         {(['sm', 'md', 'lg'] as const).map(size => (
-          <Select key={size} aria-label={`庫存狀態(${SIZE_NAME[size]}尺寸)`} size={size} options={statusOptions} value={states[size][0]} onChange={states[size][1]} className="max-w-xs" />
+          <Select key={size} aria-label={`庫存狀態(${SIZE_NAME[size]}尺寸)`} size={size} options={statusOptions} defaultValue="in_stock" className="max-w-xs" />
         ))}
       </div>
     )
@@ -146,7 +142,7 @@ export const SizeAlignment: Story = {
 /* ── 可清除 ── */
 export const Clearable: Story = {
   name: '可清除',
-  parameters: { docs: { description: { story: '有值時右側出現清除按鈕,按一下清空。' } } },
+  parameters: { docs: { description: { story: '庫存狀態可留空。按右側的清除按鈕會回到未選取狀態。' } } },
   render: () => {
     const [value, setValue] = React.useState<string>('in_stock')
     return (
@@ -163,10 +159,10 @@ export const Clearable: Story = {
   },
 }
 
-/* ── 搜尋（Combobox 模式）── */
+/* ── 搜尋 ── */
 export const Searchable: Story = {
   name: '搜尋',
-  parameters: { docs: { description: { story: '點開後欄位變成搜尋框,打字就篩選選項。' } } },
+  parameters: { docs: { description: { story: '在桌機輸入「國」縮小清單，再選取一個國家。' } } },
   render: () => {
     const [value, setValue] = React.useState<string>('')
     const manyOptions = [
@@ -194,7 +190,7 @@ export const Searchable: Story = {
 /* ── Creatable(搜尋 + 建立新選項）── */
 export const Creatable: Story = {
   name: '建立新選項',
-  parameters: { docs: { description: { story: '搜尋不到既有標籤時,選單底部出現「直接使用「…」」那一列,點一下就新增並選取。' } } },
+  parameters: { docs: { description: { story: '輸入「Research」，再選清單底部的新增列。新標籤會加入選項並成為目前的值。' } } },
   render: () => {
     const [labels, setLabels] = React.useState([
       { value: 'bug', label: 'Bug' },
@@ -235,7 +231,7 @@ const currencyOptions = [
 
 export const LoadingFirstOpen: Story = {
   name: '選項載入中(首次開啟)',
-  parameters: { docs: { description: { story: 'Stripe 付款設定的「結算幣別」第一次展開,幣別清單還沒從後端回來:選單裡只有一列「載入選項中」訊息列,與一筆結果等高;觸發點不轉圈(選項載入的指示只在選單內,觸發點的轉圈留給「這個值正在處理」)。' } } },
+  parameters: { docs: { description: { story: '第一次讀取結算幣別時，選單內顯示「載入選項中」。' } } },
   render: () => (
     <div className="max-w-xs">
       <Select options={[]} defaultValue={null} searchable optionsLoading defaultOpen placeholder="選擇結算幣別…" aria-label="結算幣別(首次載入)" />
@@ -245,7 +241,7 @@ export const LoadingFirstOpen: Story = {
 
 export const ValueLoading: Story = {
   name: '值處理中(儲存)',
-  parameters: { docs: { description: { story: '結算幣別改成 JPY 後正在寫回 Stripe:`loading` 是 Field 家族共用的「這個值在讀取 / 驗證 / 儲存」—— 觸發點右側、箭頭左邊轉圈並標 aria-busy,選單照常可開可選;跟 Input 的 loading 同一個意思,跟選項有沒有載入無關。' } } },
+  parameters: { docs: { description: { story: '儲存 JPY 時，進度圖示出現在欄位右側。仍可展開清單改選幣別。' } } },
   render: () => (
     <div className="max-w-xs">
       <Select options={currencyOptions} defaultValue="jpy" loading placeholder="選擇結算幣別…" aria-label="結算幣別(儲存中)" />
@@ -255,7 +251,7 @@ export const ValueLoading: Story = {
 
 export const NoOptions: Story = {
   name: '沒有選項',
-  parameters: { docs: { description: { story: 'Jira 建立議題時的 Sprint 欄位,專案還沒建立任何 Sprint:打開就是一列「沒有選項」訊息列,與一筆結果等高;不放圖示、也不用整塊空狀態。' } } },
+  parameters: { docs: { description: { story: '專案尚未建立 Sprint。展開欄位會看到「沒有選項」。' } } },
   render: () => (
     <div className="max-w-xs">
       <Select options={[]} defaultValue={null} defaultOpen placeholder="選擇 Sprint" aria-label="Sprint(沒有選項)" />
@@ -265,7 +261,7 @@ export const NoOptions: Story = {
 
 export const GroupedSearch: Story = {
   name: '分組 + 搜尋',
-  parameters: { docs: { description: { story: 'Stripe 結算幣別分「亞洲」「歐美」兩組:群組之間的分隔線由群組自己畫,搜尋時只剩一組就沒有線、剩兩組就一條線 —— 不是手插分隔線(手插的在搜尋時會消失)。' } } },
+  parameters: { docs: { description: { story: '輸入 JPY，只留下亞洲組。清空搜尋後，亞洲和歐美兩組之間的分隔線會重新出現。' } } },
   render: () => (
     <div className="max-w-xs">
       <Select
@@ -333,7 +329,7 @@ function RemoteSearchDemo() {
 
 export const RemoteSearch: Story = {
   name: '遠端搜尋(建議 → 載入 → 結果)',
-  parameters: { docs: { description: { story: 'Notion「移動到」、頁面在後端:還沒打字先列「建議」群組(最近瀏覽的三頁,群組標題告訴你頁面不只這些);每打一個字向後端要一次,抓資料中舊清單不留、只剩一列「載入選項中」;後端回什麼列什麼,真的沒有才顯示「沒有選項」;清掉關鍵字就回到建議。' } } },
+  parameters: { docs: { description: { story: '先看最近瀏覽的三頁，輸入 meeting 試找「會議記錄」。模擬查詢期間只顯示載入提示，清空關鍵字就能回到建議清單。' } } },
   render: () => <RemoteSearchDemo />,
 }
 
