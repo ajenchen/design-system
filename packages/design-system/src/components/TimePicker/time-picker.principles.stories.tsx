@@ -37,7 +37,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>問「幾點」就用 TimePicker。每天 09:30 發送摘要，只選一次。設定<StoryLink kind="Design System/Components/TimePicker/展示" name="店家營業時間">營業時段</StoryLink>時，並列開店和打烊兩個欄位。</p>
+        <p>選<StoryLink kind="Design System/Components/TimePicker/展示" name="會議時段">會議開始時間</StoryLink>只要一個時刻。設定<StoryLink kind="Design System/Components/TimePicker/展示" name="店家營業時間">營業時間</StoryLink>則要分別選開店與打烊時間。</p>
       </UsageSection>
       <UsageSection kind="whenNot">
         <p>問「多久」要記錄時長。倒數 30 分鐘用計時器，把 00:30 當成時刻會變成凌晨零點半。</p>

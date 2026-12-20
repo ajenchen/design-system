@@ -99,8 +99,20 @@ export const Overview = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="欄位結構" description="前置圖示 startIcon 提示用途，尾端操作 endAction 可以清除內容。文字區使用剩餘寬度。">
+      <ExampleSection title="欄位結構" description="輸入搜尋詞後，按右側的清除鈕。文字區會自動填滿剩餘寬度。">
         <ClearableInput width={280} defaultValue="無線耳機" startIcon={Search} aria-label="搜尋商品" />
+        <div className="flex w-[280px] max-w-full items-center justify-between text-caption">
+          {[
+            { name: '前置圖示', prop: 'startIcon', color: 'info' },
+            { name: '輸入文字', prop: 'value', color: 'success' },
+            { name: '尾端操作', prop: 'endAction', color: 'error' },
+          ].map((part) => (
+            <div key={part.prop} className="flex flex-col items-center">
+              <span className="rounded-md" style={{ backgroundColor: `var(--${part.color}-subtle)` }}>{part.name}</span>
+              <code className="text-fg-secondary">{part.prop}</code>
+            </div>
+          ))}
+        </div>
       </ExampleSection>
       <ExampleSection title="純文字結果" description="只列出商品名稱時用 view，省去輸入框、圖示和操作。">
         <Input mode="view" value="無線耳機" aria-label="商品名稱" />
