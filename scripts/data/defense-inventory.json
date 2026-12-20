@@ -665,6 +665,7 @@
     "stop-check:M1": "turn-end",
     "stop-check:M10": "turn-end",
     "stop-check:M10b": "turn-end",
+    "stop-check:M11q": "turn-end",
     "stop-check:M12": "turn-end",
     "stop-check:M13": "turn-end",
     "stop-check:M16": "turn-end",
