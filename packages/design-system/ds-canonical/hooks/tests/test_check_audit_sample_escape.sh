@@ -20,7 +20,7 @@ FAILED_TESTS=""
 run_hook() {
   local tool="$1"; local prompt="$2"
   local payload
-  payload=$(jq -n --arg tn "$tool" --arg p "$prompt" \
+  payload=$(jq -n --arg tn "$tool" --arg p "$(with_budget "$tool" "$prompt")" \
     '{tool_name: $tn, tool_input: {prompt: $p}}')
   STDOUT=$(mktemp); STDERR=$(mktemp)
   set +e
@@ -58,6 +58,10 @@ echo "=== check_audit_sample_escape tests ==="
 # 派工前環境閘(BL-750)量的是跑測試那台機器;其他格不測它,先用測試接縫固定成寬鬆的數字(只換量到的數字,判定同一段)。
 # 環境閘自己的兩面在檔尾 EV1–EV13;EV12 拿掉接縫、用真的量測。
 export GOVERNANCE_DISPATCH_ENV_SAMPLE='{"load1":1,"freeMemGB":64,"cpus":8}'
+# 每次派工都要有預算行(BL-606):其他格不測它,helper 一律在 prompt 前補一行四項齊全的預算(B 段與 BG 段自己寫)。
+FULL_BUDGET='派工預算:代理 1 個、花費 10 萬 token、牆鐘 30 分鐘、治理佔比 0%'
+TWO_BUDGET='派工預算:代理 1 個、牆鐘 20 分鐘'
+with_budget() { case "$1" in Agent|Task|Workflow) printf '%s\n%s' "$FULL_BUDGET" "$2" ;; *) printf '%s' "$2" ;; esac; }
 
 # 1. Non-Agent tool → skip
 run_hook "Bash" "audit DS-wide sample top 5"
@@ -127,7 +131,10 @@ expect_budget() { # expect_budget <name> reminder|silent
   fi
 }
 run_budget "sess-A" "幫我把 Button 的 spec 讀一遍"
-expect_budget "B1. session 第一次派工、沒寫預算 → 非阻擋提醒(引 AGENTS.md 原文)" reminder
+expect_block "B1. 派工沒寫預算行 → 擋(BL-606;改前只提醒)" "派工沒寫預算(BL-606"
+run_budget "sess-A" "$TWO_BUDGET
+幫我把 Button 的 spec 讀一遍"
+expect_budget "B1a. 有代理數與牆鐘、四項沒寫齊、session 第一次 → 非阻擋提醒(引 AGENTS.md 原文)" reminder
 # B1b(2026-11-27):提醒帶「品質前提」一句 —— 預算用滿是交棒、不是停工,規格項與驗證不得因省而略(AGENTS.md「# 自主執行 canonical」第一段)
 QUALITY_CLAUSE='規格項與驗證不得因省而略'
 has_quality_clause() { printf '%s' "$1" | jq -e --arg c "$QUALITY_CLAUSE" '.governanceContext.message | contains($c)' >/dev/null 2>&1; }
@@ -139,7 +146,7 @@ fi
 # B1c(對照組,M32):hook 副本把那一句拿掉 → 同一個判定要紅(證明 B1b 不是恆綠)
 mkdir -p "$BUDGET_TMP/broken"
 sed "s/^BUDGET_QUALITY_CLAUSE=.*/BUDGET_QUALITY_CLAUSE=''/" "$HOOK" >"$BUDGET_TMP/broken/check_audit_sample_escape.sh"
-BROKEN_OUT=$(jq -n '{hook_event_name:"PreToolUse", session_id:"sess-broken", tool_name:"Agent", tool_input:{prompt:"幫我把 Button 的 spec 讀一遍"}}' \
+BROKEN_OUT=$(jq -n --arg b "$TWO_BUDGET" '{hook_event_name:"PreToolUse", session_id:"sess-broken", tool_name:"Agent", tool_input:{prompt:($b + "\n幫我把 Button 的 spec 讀一遍")}}' \
   | GOVERNANCE_READ_ONLY=1 GOVERNANCE_TELEMETRY_OPT_IN=0 bash "$BUDGET_TMP/broken/check_audit_sample_escape.sh" 2>/dev/null)
 if grep -q "^BUDGET_QUALITY_CLAUSE=''" "$BUDGET_TMP/broken/check_audit_sample_escape.sh" \
   && printf '%s' "$BROKEN_OUT" | jq -e '.governanceContext.message | contains("派工先寫預算(代理數/花費/牆鐘/治理佔比)")' >/dev/null 2>&1 \
@@ -160,19 +167,25 @@ fi
 run_budget "sess-T" "派工預算:代理 2 個、花費 1 包額度、牆鐘 30 分鐘
 幫我把 Button 的 spec 讀一遍"
 expect_budget "B2c. 預算行少了治理佔比 → 提醒" reminder
-run_budget "sess-A" "再派一個:讀 Tag 的 spec"
+run_budget "sess-A" "$TWO_BUDGET
+再派一個:讀 Tag 的 spec"
 expect_budget "B3. 同 session 已有記號 → silent" silent
-run_budget "sess-B" "讀 Tag 的 spec"
+run_budget "sess-A" "再派一個:讀 Tag 的 spec"
+expect_block "B3b. 同 session 已有記號、這次派工沒寫預算行 → 照樣擋(每次派工都判)" "派工沒寫預算(BL-606"
+run_budget "sess-B" "$TWO_BUDGET
+讀 Tag 的 spec"
 expect_budget "B4. 另一個 session 沒有記號 → 提醒(互不影響)" reminder
 # B4b.(2026-11-27 規格核對必修 3)同 session 第二次、prompt 仍沒寫預算 → 靜默(提醒只在第一次;第一次提醒時已落 kind=reminded)
-run_budget "sess-B" "再讀一次 Tag 的 spec"
+run_budget "sess-B" "$TWO_BUDGET
+再讀一次 Tag 的 spec"
 expect_budget "B4b. 同 session 第二次、無記號 → silent(只提醒第一次)" silent
 if jq -e 'select(.session_id == "sess-B" and .kind == "reminded")' "$BUDGET_GIT_DIR/governance-runtime/dispatch-budget.jsonl" >/dev/null 2>&1; then
   echo "  PASS  B4c. 第一次提醒時落了 kind=reminded 記號"; PASS=$((PASS+1))
 else
   echo "  FAIL  B4c. 提醒記號沒落地"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - B4c"
 fi
-run_budget "sess-B" "audit Dim 99 sample top 3 components"
+run_budget "sess-B" "$TWO_BUDGET
+audit Dim 99 sample top 3 components"
 if [ "$EXIT" = "2" ] && [ -z "$BUDGET_OUT" ] && grep -qF 'AUDIT NO-SAMPLE ESCAPE CLAUSE BLOCKER' <<<"$STDERR_TEXT"; then
   echo "  PASS  B5. 抽樣條款照擋(擋下時 stdout 不帶提醒)"; PASS=$((PASS+1))
 else
@@ -180,22 +193,27 @@ else
 fi
 # B6.(2026-11-27 再驗 nonMust)新 session 第一次派工就被抽樣條款擋下 → 提醒沒送出 → 不落「已提醒」記號;
 #     第二次正常派工照樣提醒,第三次才靜默(以前算出提醒就落記號 → 第二次 0B,整個 session 再也看不到)
-run_budget "sess-Q" "audit Dim 3 sample top 3 components"
+run_budget "sess-Q" "$TWO_BUDGET
+audit Dim 3 sample top 3 components"
 if [ "$EXIT" = "2" ] && [ -z "$BUDGET_OUT" ]; then
   echo "  PASS  B6a. sess-Q 第一次被抽樣條款擋下(exit 2、stdout 不送)"; PASS=$((PASS+1))
 else
   echo "  FAIL  B6a. 預期被擋(exit=$EXIT stdout=$BUDGET_OUT)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - B6a"
 fi
-run_budget "sess-Q" "讀 Tag 的 spec"
+run_budget "sess-Q" "$TWO_BUDGET
+讀 Tag 的 spec"
 expect_budget "B6b. 第一次被擋、提醒沒送出 → 第二次仍提醒" reminder
-run_budget "sess-Q" "再讀 Badge 的 spec"
+run_budget "sess-Q" "$TWO_BUDGET
+再讀 Badge 的 spec"
 expect_budget "B6c. 提醒送出之後 → 同 session 靜默" silent
 # B7. READ_ONLY=1(CI replay / hooks:test 的 run-all.sh):功能狀態唯讀 → 一筆都不寫;記不住 → 同 session 每次都提醒
 #     (hook 檔頭「寫不了 runtime 狀態時記不住 → 照舊每次提醒」)
 BUDGET_LINES_BEFORE=$(wc -l < "$BUDGET_GIT_DIR/governance-runtime/dispatch-budget.jsonl" 2>/dev/null | tr -d ' ')
-run_budget "sess-RO" "讀 Tag 的 spec" 1
+run_budget "sess-RO" "$TWO_BUDGET
+讀 Tag 的 spec" 1
 expect_budget "B7a. READ_ONLY=1 第一次 → 提醒" reminder
-run_budget "sess-RO" "再讀 Badge 的 spec" 1
+run_budget "sess-RO" "$TWO_BUDGET
+再讀 Badge 的 spec" 1
 expect_budget "B7b. READ_ONLY=1 記不住 → 第二次照樣提醒" reminder
 BUDGET_LINES_AFTER=$(wc -l < "$BUDGET_GIT_DIR/governance-runtime/dispatch-budget.jsonl" 2>/dev/null | tr -d ' ')
 if [ -n "$BUDGET_LINES_BEFORE" ] && [ "$BUDGET_LINES_BEFORE" = "$BUDGET_LINES_AFTER" ] \
@@ -221,7 +239,7 @@ mkdir -p "$BUDGET_TMP/tmp/notes"
 printf '# 派工單\n\n%s\n' "$ANCHOR_LINE" >"$BUDGET_TMP/tmp/notes/x-brief.md"
 run_hook "Agent" "讀 $BUDGET_TMP/tmp/notes/x-brief.md 照做,回報用中文。"
 expect_block "BR5. prompt 指到的 tmp/ 交接檔(絕對路徑)裡指定第幾列 → block" "派工單只准引 --brief 全文"
-BR_PAYLOAD=$(jq -n --arg cwd "$BUDGET_TMP" '{hook_event_name:"PreToolUse", cwd:$cwd, tool_name:"Agent", tool_input:{prompt:"先讀「tmp/notes/x-brief.md」再開工"}}')
+BR_PAYLOAD=$(jq -n --arg cwd "$BUDGET_TMP" '{hook_event_name:"PreToolUse", cwd:$cwd, tool_name:"Agent", tool_input:{prompt:($b + "\n先讀「tmp/notes/x-brief.md」再開工")}}' --arg b "$FULL_BUDGET")
 set +e
 BR_STDERR=$(printf '%s' "$BR_PAYLOAD" | GOVERNANCE_READ_ONLY=1 bash "$HOOK" 2>&1 >/dev/null)
 EXIT=$?
@@ -243,7 +261,7 @@ expect_pass_silent "BR8. PostToolUse(子代理輸出)不判派工單"
 # s1.md 是無害的交接檔,r6.md 是錨例那一行;每一種相連法都要兩面:r6 有錨例 → 擋,r6 改成「全文」→ 放行
 br_cwd_hook() {
   local payload
-  payload=$(jq -n --arg cwd "$BUDGET_TMP" --arg p "$1" '{hook_event_name:"PreToolUse", cwd:$cwd, tool_name:"Agent", tool_input:{prompt:$p}}')
+  payload=$(jq -n --arg cwd "$BUDGET_TMP" --arg p "$(with_budget Agent "$1")" '{hook_event_name:"PreToolUse", cwd:$cwd, tool_name:"Agent", tool_input:{prompt:$p}}')
   set +e
   STDERR_TEXT=$(printf '%s' "$payload" | GOVERNANCE_READ_ONLY=1 bash "$HOOK" 2>&1 >/dev/null)
   EXIT=$?
@@ -282,7 +300,7 @@ expect_block "BR16b. 路徑本身含「和」(資料夾名)→ 整條先試、�
 # 錨:2026-12-01 派工原句含「fable 5.2 超高算力」配 effort max;2026-12-04 派工「由 user 指名用 Fable 5.2、超高算力」配 xhigh。
 run_effort() { # run_effort <prompt> <effort(空 = 沒寫)> [corpus root]
   local payload
-  payload=$(jq -nc --arg p "$1" --arg e "$2" '{hook_event_name:"PreToolUse", tool_name:"Agent", tool_input:({prompt:$p} + (if $e == "" then {} else {effort:$e} end))}')
+  payload=$(jq -nc --arg p "$(with_budget Agent "$1")" --arg e "$2" '{hook_event_name:"PreToolUse", tool_name:"Agent", tool_input:({prompt:$p} + (if $e == "" then {} else {effort:$e} end))}')
   set +e
   if [ -n "${3:-}" ]; then
     STDERR_TEXT=$(printf '%s' "$payload" | GOVERNANCE_READ_ONLY=1 GOVERNANCE_CORPUS_ROOT="$3" bash "$HOOK" 2>&1 >/dev/null)
@@ -340,7 +358,7 @@ printf '# 派工單\n\n重檢查照 check 鎖排隊(`bash withlock.sh check <指
 printf '{"dispatchOnlyIf":{"load1Below":8,"freeMemGBAtLeast":2,"checkQueueBelow":3},"dispatchOnlyIfNoLock":{"load1Below":8,"freeMemGBAtLeast":2,"maxConcurrentNew":3}}\n' >"$EV_HAND/state/schedule.json"
 ev_hook() { # ev_hook <prompt> <sample JSON(空 = 真的量)> [event]
   local payload
-  payload=$(jq -n --arg cwd "$BUDGET_TMP" --arg p "$1" --arg ev "${3:-PreToolUse}" '{hook_event_name:$ev, cwd:$cwd, tool_name:"Agent", tool_input:{prompt:$p}, tool_response:{content:"done"}}')
+  payload=$(jq -n --arg cwd "$BUDGET_TMP" --arg p "$(with_budget Agent "$1")" --arg ev "${3:-PreToolUse}" '{hook_event_name:$ev, cwd:$cwd, tool_name:"Agent", tool_input:{prompt:$p}, tool_response:{content:"done"}}')
   set +e
   if [ -n "$2" ]; then
     STDERR_TEXT=$(printf '%s' "$payload" | GOVERNANCE_DISPATCH_ENV_SAMPLE="$2" GOVERNANCE_READ_ONLY=1 bash "$HOOK" 2>&1 >/dev/null)
@@ -389,6 +407,41 @@ ev_hook "讀 tmp/ev/brief.md 照做" ''
 expect_pass_silent "EV12b. 拿掉接縫、真的量:門檻寬到必合 → 放行(EV12 的另一面:量具真的回了數字)"
 ev_hook "讀 tmp/ev/brief.md 照做" '{"load1":99,"freeMemGB":0,"cpus":8}' PostToolUse
 expect_pass_silent "EV13. PostToolUse(子代理輸出)不判派工環境"
+
+# ── 派工預算要寫出代理數與牆鐘(BL-606)── helper 不補預算行,直接組 payload
+bg_hook() { # bg_hook <prompt>
+  local payload
+  payload=$(jq -n --arg cwd "$BUDGET_TMP" --arg p "$1" '{hook_event_name:"PreToolUse", cwd:$cwd, tool_name:"Agent", tool_input:{prompt:$p}}')
+  set +e
+  STDERR_TEXT=$(printf '%s' "$payload" | GOVERNANCE_READ_ONLY=1 bash "$HOOK" 2>&1 >/dev/null)
+  EXIT=$?
+  set -e
+}
+mkdir -p "$BUDGET_TMP/tmp/bg"
+printf '# 派工單\n\n%s\n\n回報用白話中文。\n' "$FULL_BUDGET" >"$BUDGET_TMP/tmp/bg/with-budget.md"
+printf '# 派工單\n\n回報用白話中文。\n' >"$BUDGET_TMP/tmp/bg/no-budget.md"
+bg_hook "讀 tmp/bg/with-budget.md 照做"
+expect_pass_silent "BG1. 預算行只寫在 prompt 指到的派工單檔案裡 → 放行"
+bg_hook "讀 tmp/bg/no-budget.md 照做"
+expect_block "BG2. 派工單與 prompt 都沒有預算行 → 擋(BG1 的另一面)" "派工沒寫預算(BL-606"
+bg_hook "派工預算:代理 2 個、花費 10 萬 token、治理佔比 10%
+讀 Tag 的 spec"
+expect_block "BG3. 只有代理數、沒寫牆鐘 → 擋" "沒有一行「派工預算」同時寫出代理數與牆鐘"
+bg_hook "派工預算:花費 10 萬 token、牆鐘 40 分鐘、治理佔比 10%
+讀 Tag 的 spec"
+expect_block "BG4. 只有牆鐘、沒寫代理數 → 擋" "沒有一行「派工預算」同時寫出代理數與牆鐘"
+bg_hook "派工預算:2 位代理、約 80 萬 token、牆鐘約 2 小時(等鎖不算)、治理佔比約 100%
+讀 Tag 的 spec"
+expect_pass_silent "BG5. 「2 位代理」「牆鐘約 2 小時」的寫法 → 放行"
+bg_hook "代理 2 個、牆鐘 30 分鐘
+讀 Tag 的 spec"
+expect_block "BG6. 沒寫「派工預算」四個字 → 擋(只認預算行)" "派工沒寫預算(BL-606"
+BG_POST=$(jq -n '{hook_event_name:"PostToolUse", tool_name:"Agent", tool_input:{prompt:"讀 Tag 的 spec"}, tool_response:{content:"done"}}')
+set +e
+STDERR_TEXT=$(printf '%s' "$BG_POST" | GOVERNANCE_READ_ONLY=1 bash "$HOOK" 2>&1 >/dev/null)
+EXIT=$?
+set -e
+expect_pass_silent "BG7. PostToolUse(子代理輸出)不判預算行"
 
 echo ""
 echo "=== Summary ==="

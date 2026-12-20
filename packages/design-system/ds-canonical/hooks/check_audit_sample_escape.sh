@@ -20,6 +20,7 @@
 #
 # 同族第二條(2026-12-14,BL-502):派工單只准引 --brief 全文 —— 見下方「派工單只准引 --brief 全文」段。
 # 同族第三條(2026-12-15,BL-571):派工的 effort 要等於 user 說的算力檔(對照表讀 providers.json effortLabels)—— 見下方「派工的 effort」段。
+# 同族第五條(2026-12-20,BL-606):派工預算要寫出代理數與牆鐘(每次派工判,讀 prompt 與交接檔)—— 見下方「派工預算要寫出代理數與牆鐘」段。
 # 同族第四條(2026-12-20,BL-750):派工前看本機環境(負載 / 可用記憶體 / check 鎖佇列,門檻讀交接 state/schedule.json)—— 見下方「派工前看本機環境」段。
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
@@ -65,6 +66,9 @@ esac
 # 不同 session 各自記;沒有 adapter 給的 runtime root(直接探測)時寫不了記號 —— 照樣看本次 prompt 有沒有那一行。
 # 提醒帶「品質前提」一句(2026-11-27;AGENTS.md「# 自主執行 canonical」第一段「品質是前提,其下才求快求省」,
 # user 原話在 governance/memory/feedback_orchestration_verify_before_scale.md):預算是省重工的上限,不是砍規格與驗證的理由。
+# 2026-12-20(BL-606)起,派工當下另有強制面(下方「派工預算要寫出代理數與牆鐘」段,在讀完交接檔之後):每次派工,prompt 與它指到的
+# tmp/ 交接檔裡要有一行「派工預算」同時寫出代理數與牆鐘,沒有 → 擋。這一段的提醒只剩「四項沒寫齊」(例:缺花費或治理佔比)那一種,
+# 同 session 第一次提醒。
 BUDGET_QUALITY_CLAUSE='預算用滿是交棒、不是停工,規格項與驗證不得因省而略(品質是前提,其下才求快求省)。'
 BUDGET_REMINDER=''
 if [ "${EVENT:-}" != "PostToolUse" ]; then
@@ -86,7 +90,7 @@ if [ "${EVENT:-}" != "PostToolUse" ]; then
     # 規格是「同 session 第一次」才提醒(2026-11-27 規格核對必修 3:以前沒記號時每次派工都提醒)→ 提醒**真的送出**時
     # (allow_exit)替這個 session 落一筆 kind=reminded,之後同 session 靜默。算出提醒但這次被抽樣條款擋下(exit 2、
     # stdout 不送)不落記號,下一次派工照樣提醒(再驗 nonMust:以前在這裡就寫,第一次被擋 → 整個 session 再也看不到)。
-    BUDGET_REMINDER='派工預算還沒寫(這個 session 第一次派工)。AGENTS.md「分診與預算」原文:「派工先寫預算(代理數/花費/牆鐘/治理佔比);用滿 = 交棒、不是停工:交出已完成的與剩餘清單,由協調者照 session 的 effort 設定做完。」要寫的四項:代理數、花費、牆鐘、治理佔比。寫法:在這一次或下一次派工的 prompt 放一行「派工預算:代理 <N> 個、花費 <上限>、牆鐘 <分鐘>、治理佔比 <計畫 %>」—— hook 看到這一行就替這個 session 落記號,之後不再提醒。'"$BUDGET_QUALITY_CLAUSE"'(非阻擋提醒,本次派工照常進行)'
+    BUDGET_REMINDER='派工預算四項還沒寫齊(這個 session 第一次;代理數與牆鐘有寫,花費或治理佔比沒寫)。AGENTS.md「分診與預算」原文:「派工先寫預算(代理數/花費/牆鐘/治理佔比);用滿 = 交棒、不是停工:交出已完成的與剩餘清單,由協調者照 session 的 effort 設定做完。」要寫的四項:代理數、花費、牆鐘、治理佔比。寫法:在這一次或下一次派工的 prompt 放一行「派工預算:代理 <N> 個、花費 <上限>、牆鐘 <分鐘>、治理佔比 <計畫 %>」—— hook 看到這一行就替這個 session 落記號,之後不再提醒。'"$BUDGET_QUALITY_CLAUSE"'(非阻擋提醒,本次派工照常進行)'
   fi
 fi
 # 放行出口:有提醒就以 governance context 送出(stdout 只有這個 envelope;擋下時不送)
@@ -161,6 +165,26 @@ if [ "${EVENT:-}" != "PostToolUse" ]; then
     printf '%s\n' "$BRIEF_HITS" | head -5 | while IFS= read -r hit; do printf '   • %s\n' "$hit" >&2; done
     printf '\n  這一行指定只看 --brief 的其中幾列。實作者與核對者看不到其餘原話,判定就對不到它們(錨:BL-502,只給第 20–21 列 → 漏 BL-011 source[6])。\n' >&2
     printf '  修法:改寫成「規格 = --brief BL-xxx 全文」;這包只負責其中幾列時另寫一行「負責第 N 列」(規格仍是全文)。\n' >&2
+    exit 2
+  fi
+fi
+
+# ── 派工預算要寫出代理數與牆鐘(2026-12-20,BL-606)──────────────────────────────────────────────────────
+# 錨:0.1.0-beta.168 協調者 2026-12-16 派工只寫了代理數、沒寫牆鐘(user 追問「你確定工作流程真有按照規範在以確保產出品質如期完整完美的前提下確保最有效率？」才查出);
+# 改前上面那一段只在同 session 第一次派工提醒、不擋。規則正本 AGENTS.md「分診與預算」:「派工先寫預算(代理數/花費/牆鐘/治理佔比)」。
+# 判法(PreToolUse 派工,每次都判):prompt 加上它指到、讀得到的 tmp/ 交接檔(同上方 --brief 段那一套),逐行找一行同時有
+#   「派工預算」、代理數(「代理 <N> 個 / 位」或「<N> 個 / 位代理」)與牆鐘(「牆鐘」後 8 位元組內接 <數字> 分鐘 / 分 / 小時 / min / h);一行都沒有 → 擋。
+#   解析只住這一段(scripts/tools/agent-token-readback.mjs 自 2026-12-19 起改讀草稿 budget,不再解析派工 prompt)。
+# 抓不到(照實寫):SendMessage 續派(不經本 hook);代理數或牆鐘寫成中文數字(「兩個」「半小時」);預算行寫在不在 tmp/ 的檔或超過讀取上限的部分。
+if [ "${EVENT:-}" != "PostToolUse" ]; then
+  BUDGET_PARSED=$(printf '%s\n' "${BRIEF_TEXT:-$PROMPT}" | grep -E '派工預算' \
+    | grep -E '代理[[:space:]]*[0-9]+[[:space:]]*(個|位)|[0-9]+[[:space:]]*(個|位)[[:space:]]*代理' \
+    | grep -E '牆鐘[^0-9]{0,8}[0-9]+(\.[0-9]+)?[[:space:]]*(分鐘|分|小時|min|h)' | head -1)
+  if [ -z "$BUDGET_PARSED" ]; then
+    printf '🚨 派工沒寫預算(BL-606;AGENTS.md「分診與預算」:「派工先寫預算(代理數/花費/牆鐘/治理佔比)」):\n' >&2
+    printf '   prompt 與它指到的 tmp/ 交接檔裡,沒有一行「派工預算」同時寫出代理數與牆鐘。\n' >&2
+    printf '\n  沒寫牆鐘,花多久都量不出超時;沒寫代理數,併行上限沒有依據(錨:0.1.0-beta.168 派工只寫代理數、沒寫牆鐘)。\n' >&2
+    printf '  修法:加一行「派工預算:代理 <N> 個、花費 <上限>、牆鐘 <分鐘>、治理佔比 <計畫 %%>」(寫在 prompt 或它指到的派工單都可以)。%s\n' "$BUDGET_QUALITY_CLAUSE" >&2
     exit 2
   fi
 fi

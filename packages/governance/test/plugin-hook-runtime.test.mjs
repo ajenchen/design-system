@@ -813,6 +813,8 @@ test('BL-750: Agent effort reaches the dispatch hook through the entry point (no
   await mkdir(resolve(data.target, 'tmp/notes/bl750/state'), { recursive: true })
   await writeFile(resolve(data.target, 'tmp/notes/bl750/brief.md'), '# 派工\n\n回報用白話中文。\n')
   await writeFile(resolve(data.target, 'tmp/notes/bl750/state/schedule.json'), `${JSON.stringify({ dispatchOnlyIfNoLock: { load1Below: 1e9, freeMemGBAtLeast: 0 } })}\n`)
+  // 每次派工都要有預算行(BL-606),寫在派工單裡
+  await writeFile(resolve(data.target, 'tmp/notes/bl750/brief.md'), '# 派工\n\n派工預算:代理 1 個、花費 10 萬 token、牆鐘 30 分鐘、治理佔比 0%\n\n回報用白話中文。\n')
   const prompt = '先讀 tmp/notes/bl750/brief.md;請用「超高算力」核對 BL-750 的規格,回報用白話中文。'
   const payload = (toolInput) => ({ hook_event_name: 'PreToolUse', tool_name: 'Agent', session_id: 'bl750-entry', cwd: data.target, tool_input: toolInput })
   const right = directGroupRun(data, { event: 'PreToolUse', group, payload: payload({ prompt, description: 'BL-750 核對', effort: 'xhigh' }) })
