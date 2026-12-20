@@ -288,8 +288,13 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     // 第一行行尾的純文字(row-suffix.spec.md「行尾的純文字」那一條;0.1.0-beta.168 BL-754):字級 = 這一列說明的字級、字串 / 數字套弱化色;
     // 掛在裝字的那一層(元素包 contents、不成盒),所以元素自帶的字級 / 顏色照它自己、圖示不變色。排進 ItemContent 的那一條由 ItemContent 自己包(同一份 descriptionTextClass)
     const lineEndTextClass = descriptionTextClass(readingMode, sizeKey === 'lg' ? 'lg' : 'md')
-    const lineEndText = (node: React.ReactNode) => {
+    const lineEndText = (node: React.ReactNode): React.ReactNode => {
       if (!hasSlotContent(node)) return node
+      // 合成的行尾(DropdownMenuItem 把 `tag` 與 `badge` 合成 `<>{tag}{badge}</>`)逐一判:字串 / 數字那一段一樣是純文字、一樣弱化,
+      // 元素那一段照它自己 —— 不因外面包了一層 fragment 就整段當成元素(0.1.0-beta.168 row 包核對必修 ①)
+      if (React.isValidElement<{ children?: React.ReactNode }>(node) && node.type === React.Fragment) {
+        return React.Children.toArray(node.props.children).map((part, index) => <React.Fragment key={index}>{lineEndText(part)}</React.Fragment>)
+      }
       const plain = typeof node === 'string' || typeof node === 'number'
       // 停用的列不套弱化色:照列的停用字色(M24 停用 > 弱化;修前 `tag` 繼承列根的 text-fg-disabled,停用那一態不因本條改變)
       return <span {...{ [LINE_END_TEXT_ATTR]: '' }} className={cn(plain ? !disabled && 'text-fg-muted' : 'contents', lineEndTextClass)}>{node}</span>

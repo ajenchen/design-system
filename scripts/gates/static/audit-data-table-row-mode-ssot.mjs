@@ -10,7 +10,7 @@
 // @implements-reviewed 2026-12-11: 「四、行高模式」規格核對後協調者採乙案:提醒分兩類那段改成「開發提醒只在非正式建置跑(正式建置不帶登記表與字句)」、消費端另建開發模式建置收提醒,機械閘段 I52 提醒收集改量閘自己建的開發模式 Storybook;只動開發提醒在哪一份建置跑,列高公式與逐列對齊沒變,本檔判定不用改
 // @implements-reviewed 2026-12-13: 「四、行高模式」「想矮一點」段裡範例「影片素材庫」的數字改成傳 48(每一列多 8px、列高 71 → 79、縮圖上下各 12,附 user 原話;BL-461,0.1.0-beta.162);本檔判的是模型、會長高的範圍與對齊只讀 resolveRowVerticalAlign,不讀範例的數字,判定不用改
 // @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 把第一行中線原則收成 element-anatomy.spec.md 一份正本;本段原句不動,只在第一行規則那一句後多一句指向正本與本元件的錨線值:「第一行規則的錨線 = 第一行盒 `--table-first-line`;原則正本(含兩個例外、程式兩層寫法)= `../../patterns/element-anatomy/element-anatomy.spec.md`」「第一行中線」「,上方整列置中是它的例外 2。」;本檔宣告實作的句子一字未改,判定不用改
-// @implements-reviewed 2026-12-20: data-table.spec.md「四、行高模式」第一行盒那一段的載體清單補網址(唯讀)/ 可開啟的文字 / DataTableCellContent,寫明上下透明框只有一份 nakedCellViewBorderY(0.1.0-beta.168 BL-755);本支判的列高模型、對齊單位與 resolveRowVerticalAlign 三句一字未改,判定不用改
+// @implements-reviewed 2026-12-20: data-table.spec.md「四、行高模式」第一行盒那一段的載體清單補網址(唯讀)/ 可開啟的文字 / DataTableCellContent,寫明「框只有一份 `nakedCellViewBorderY`」(0.1.0-beta.168 BL-755);本支判的列高模型、對齊單位與 resolveRowVerticalAlign 三句一字未改,判定不用改
 // audit-data-table-row-mode-ssot.mjs — DataTable 列高只有一套、每一格讀自己那一列的對齊
 //
 // 0.1.0-beta.160(BL-168 (3)(7),規劃檔 governance/planning/2026-12-01-datatable-row-height.md 5.6 (3a)(7)):

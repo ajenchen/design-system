@@ -8,7 +8,7 @@
 // @implements-reviewed 2026-12-11: BL-409 規格核對必修 4:同段 Enforcement 教的豁免寫法補「要帶指標或日期」(`@item-gap-exempt: <理由>;<指標或日期>`,沒有會被 exemption-expiry-invariant 判無主);(A)(B) 判定不變,本檔修法字串同步改
 // @implements-reviewed 2026-12-12: 同段子段「名字粗細」只改兩句的出處標記(BL-453 user「三題可以都照你建議」→【AI 建議、user 採納】),1.3 / 1.5 與「2 擇 1」一字未改,判定不用改
 // @implements-reviewed 2026-12-20: 同段子段「名字粗細」表後加一段「一列一筆紀錄的標題不在本節範圍」(BL-761,user 2026-12-20「可以，BL-761 照這樣結案」):任務 / 訊息 / 簽核單的紀錄標題維持一般、產品自己加粗;1.3 / 1.5 行高、mode 對應與 (A)(B) 判定都沒變,不用改
-// @implements-reviewed 2026-12-20: item-anatomy.spec.md「兩種閱讀模式」段末加一行指標:行尾的純文字與說明同一份字級表 descriptionTextClass(0.1.0-beta.168 BL-754);行高表與「Consumer 消費 2 擇 1」兩句一字未改,本支判定不用改
+// @implements-reviewed 2026-12-20: item-anatomy.spec.md「兩種閱讀模式」段末加一行指標「第一行行尾的純文字跟說明同一級字級」(同一份字級表 descriptionTextClass)(0.1.0-beta.168 BL-754);行高表與「Consumer 消費 2 擇 1」兩句一字未改,本支判定不用改
 /**
  * @gate-contract
  *   保證: (A) 套了 leading-compact 的 <ItemContent> 必對它傳 mode="scanning";(B) DS 內(含範例與夾具)前面有頭像 / 圖示 / 前綴、

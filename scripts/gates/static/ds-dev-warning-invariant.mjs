@@ -6,7 +6,7 @@
  * @implements-reviewed 2026-12-12: 「四、行高模式」模型段改成「第一行在看得到的區域(列高扣掉分隔線)置中、上下內距相等」(BL-447,0.1.0-beta.162),公式段改寫成 --table-cell-py =(H − 第一行盒 − 分隔線)÷ 2、--table-cell-pb 退場,機械閘段跟著改容差;開發提醒的出口與登記表兩句沒變,本檔判定不用改
  * @implements-reviewed 2026-12-13: 「四、行高模式」「想矮一點」段裡範例「影片素材庫」的數字改成傳 48(每一列多 8px、列高 71 → 79、縮圖上下各 12,附 user 原話;BL-461,0.1.0-beta.162);本檔判的是開發提醒的登記表與出口,範例數字跟它無關,判定不用改
  * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 把第一行中線原則收成 element-anatomy.spec.md 一份正本;本段原句不動,只在第一行規則那一句後多一句指向正本與本元件的錨線值:「第一行規則的錨線 = 第一行盒 `--table-first-line`;原則正本(含兩個例外、程式兩層寫法)= `../../patterns/element-anatomy/element-anatomy.spec.md`」「第一行中線」「,上方整列置中是它的例外 2。」;本檔宣告實作的句子一字未改,判定不用改
- * @implements-reviewed 2026-12-20: data-table.spec.md「四、行高模式」第一行盒那一段的載體清單補網址(唯讀)/ 可開啟的文字 / DataTableCellContent(0.1.0-beta.168 BL-755);本支判開發提醒的登記表與出口,引用的兩句一字未改,判定不用改
+ * @implements-reviewed 2026-12-20: data-table.spec.md「四、行高模式」第一行盒那一段的載體清單補網址(唯讀)/ 可開啟的文字 / DataTableCellContent,並寫明「框只有一份 `nakedCellViewBorderY`」(0.1.0-beta.168 BL-755);本支判開發提醒的登記表與出口,引用的兩句一字未改,判定不用改
  * @gate-contract
  *   保證: DS 開發提醒只有一個出口(`packages/design-system/src/lib/dev-warnings.ts` 的 `dsDevWarn`),每一則帶一個登記過的代號,
  *         代號登記表(代號 → 類別 寫錯 misuse / 代價 tradeoff → 說明)只住出口那一份(2026-12-11 BL-429;認領規則 → 該資料夾 README.md

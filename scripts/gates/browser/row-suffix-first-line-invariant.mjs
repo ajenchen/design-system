@@ -2,6 +2,10 @@
 // @font-independent: Range 只取同一列第一個字的上下中線,比的是列上小圖形的中線 = 第一行中線;只看垂直,不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:e36a58509959
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「`tag` 的純文字(字串 / 數字)弱化色、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14);傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己」 sha:4f9dacad1662
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Suffix block formula 的 `2px` 也 tokenize(2026-04-23) 「第一行行尾的純文字跟說明同一級字級」 sha:d35f8bb7f634
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「行尾的純文字(時間、人數、狀態這類)預設弱化色(`text-fg-muted`)」 sha:46795ba3a138
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「字級掛在裝字的那一層、不掛那一格(格子的一行高仍是名字那一行,對中線不變)」 sha:46795ba3a138
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:e36a58509959
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「列尾自己比 24px 高、又有說明時,這條線就是兩行字中間」 sha:e36a58509959
  * @implements-reviewed 2026-12-12: BL-449(user 選乙)「列尾對哪裡」改成也看列尾自己多大 —— 判定跟著改:位置段的列尾目標線在
@@ -78,6 +82,9 @@
  * @gate-contract
  *   保證(行尾字級段,2026-12-20 BL-754): 第一行行尾裝字的那一層([data-line-end-text])字級 = 這一列說明的字級(期望值由名字字級與字的種類推)、
  *         裡面沒寫字級的元素繼承那一級、自帶字級的元素照它自己、直接裝的字是弱化色;有字卻沒有那一層 = 紅。對照組 t / u / v 各自必紅。
+ *         合成的行尾(DropdownMenuItem `tag` + `badge`)逐層量,合成行尾裡直接裝字的那一層至少一處;對照組 x(整段當成元素)必紅。
+ *   保證(200% 放大段,2026-12-20 BL-754 suggestion):頁面寬 640(= 1280 放大 200%)時同一組 story 的第一行行尾不溢出列、不壓名字、對名字第一行中線;
+ *         判定表 zt 是純函式(本機不需要 storybook);對照組 y / z(往右推 / 往下移)必紅。
  *   保證: 列上的小圖形(列尾行內動作 / 收合箭頭 / 關閉鈕 / 開關(含選單列尾的開關外觀,2026-11-27 H41)/ 列首轉圈 / 月曆上下月箭頭 / 快捷鍵後綴 / Alert・Toast 的前置狀態圖示與
  *         右側操作區的動作鈕・分隔線・×)的中線,等於同一列**第一行文字**的中線
  *         (row-suffix.spec.md「列後面的東西:三個位置」:這些列都沒有大前綴或沒有說明,列尾對第一行;與「24px 閾值對齊規則」;Alert / Toast 經共用底座 Notice
@@ -1366,7 +1373,7 @@ const F_TARGETS = [
   { id: 'design-system-patterns-item-anatomy--row-end-positions', waitFor: ['[data-item-slot]'] },
   { id: 'design-system-components-dropdownmenu-展示--badge-on-avatar-rows-open', scope: '[role="menu"]', waitFor: ['[role="menu"] [data-item-slot]'] },
 ]
-const F_MIN = { smaller: 3, direct: 2, reading: 1 }
+const F_MIN = { smaller: 3, direct: 2, reading: 1, combo: 1 }
 function measureLineEndFont({ sabotage, scope }) {
   const out = []
   const errors = []
@@ -1388,17 +1395,23 @@ function measureLineEndFont({ sabotage, scope }) {
     if (!content) { errors.push(`第一行行尾「${slot.textContent.trim().slice(0, 12)}」找不到這一列的內容欄 [data-item-text]`); continue }
     const label = (content.textContent || '').trim().slice(0, 14)
     const text = slot.textContent.trim()
-    const layer = slot.querySelector('[data-line-end-text]')
-    if (!layer) { out.push({ label, text: text.slice(0, 12), hasLayer: false, hasText: !!text }); continue }
-    if (sabotage === 'no-layer-font') layer.style.setProperty('font-size', 'inherit', 'important')
-    const directText = [...layer.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
-    if (sabotage === 'plain-fg' && directText) layer.style.setProperty('color', getComputedStyle(content).color, 'important')
-    const labelFs = fs(content)
-    const mode = content.dataset.itemText
-    const lg = labelFs > body + 0.5
-    const expected = lg ? body : mode === 'scanning' ? caption : body
-    const probe = (cls) => { const e = document.createElement('span'); if (cls) e.className = cls; e.textContent = '字'; layer.append(e); const v = fs(e); e.remove(); return v }
-    out.push({ label, text: text.slice(0, 12), hasLayer: true, hasText: !!text, mode, lg, labelFs, expected, layerFs: fs(layer), plainFs: probe(''), ownFs: probe('text-body-lg'), own, directText, color: getComputedStyle(layer).color, muted, labelColor: getComputedStyle(content).color })
+    // 一個行尾可以有好幾層:合成的行尾(DropdownMenuItem 的 `tag` + `badge`)字串那一段與元素那一段各一層,逐層量(必修 ①)
+    const layers = [...slot.querySelectorAll('[data-line-end-text]')].filter((l) => !l.parentElement.closest('[data-line-end-text]'))
+    if (!layers.length) { out.push({ label, text: text.slice(0, 12), hasLayer: false, hasText: !!text }); continue }
+    // (x) 打回修前:合成的行尾整段當成元素(字串那一段不弱化,顏色跟著外面)
+    if (sabotage === 'merge-fragment' && layers.length > 1) for (const l of layers) { l.classList.remove('text-fg-muted'); l.style.setProperty('color', 'inherit', 'important') }
+    for (const layer of layers) {
+      if (sabotage === 'no-layer-font') layer.style.setProperty('font-size', 'inherit', 'important')
+      const directText = [...layer.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
+      if (sabotage === 'plain-fg' && directText) layer.style.setProperty('color', getComputedStyle(content).color, 'important')
+      const labelFs = fs(content)
+      const mode = content.dataset.itemText
+      const lg = labelFs > body + 0.5
+      const expected = lg ? body : mode === 'scanning' ? caption : body
+      const probe = (cls) => { const e = document.createElement('span'); if (cls) e.className = cls; e.textContent = '字'; layer.append(e); const v = fs(e); e.remove(); return v }
+      const part = layers.length > 1 ? `[${layers.indexOf(layer) + 1}/${layers.length}]` : ''
+      out.push({ label: `${label}${part}`, text: (layer.textContent || text).trim().slice(0, 12), hasLayer: true, hasText: !!text, parts: layers.length, mode, lg, labelFs, expected, layerFs: fs(layer), plainFs: probe(''), ownFs: probe('text-body-lg'), own, directText, color: getComputedStyle(layer).color, muted, labelColor: getComputedStyle(content).color })
+    }
   }
   return { out, errors }
 }
@@ -1419,6 +1432,8 @@ const F_JUDGE_TABLE = [
   ['自帶字級的元素被蓋掉', { hasLayer: true, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 12, plainFs: 12, ownFs: 12, own: 16 }, false],
   ['MenuItem tag 純文字沒套弱化色(R2 修前)', { hasLayer: true, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 12, plainFs: 12, ownFs: 16, own: 16, directText: true, color: 'rgb(0, 0, 0)', muted: 'rgb(100, 100, 100)' }, false],
   ['有字卻沒有裝字的那一層', { hasLayer: false, hasText: true, text: '9 人' }, false],
+  ['DropdownMenuItem tag + badge 合成,字串那一段沒弱化(必修 ① 修前)', { hasLayer: true, parts: 2, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 12, plainFs: 12, ownFs: 16, own: 16, directText: true, color: 'rgb(0, 0, 0)', muted: 'rgb(100, 100, 100)' }, false],
+  ['DropdownMenuItem tag + badge 合成,字串那一段弱化(修後)', { hasLayer: true, parts: 2, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 12, plainFs: 12, ownFs: 16, own: 16, directText: true, color: 'rgb(100, 100, 100)', muted: 'rgb(100, 100, 100)' }, true],
 ]
 async function runFont(page, sv, sabotage) {
   const rows = []
@@ -1436,9 +1451,86 @@ async function runFont(page, sv, sabotage) {
     for (const e of res.probe.errors) instrument.push(`${t.id}:${e}`)
     for (const p of res.probe.out) { const j = judgeLineEndFont(p); rows.push({ ...p, ok: j.ok, why: j.why, label: `行尾字級「${p.label}」@ ${t.id.replace('design-system-', '')}` }) }
   }
-  const n = { smaller: rows.filter((r) => r.hasLayer && r.expected < r.labelFs - 0.5).length, direct: rows.filter((r) => r.directText).length, reading: rows.filter((r) => r.mode === 'reading').length }
-  for (const [k, min] of Object.entries(F_MIN)) if (n[k] < min) instrument.push(`行尾字級段:${{ smaller: '期望值比名字小的列(快速找 md)', direct: '直接裝字的那一層', reading: '閱讀的列' }[k]}只量到 ${n[k]} 個(下限 ${min})`)
+  const n = { smaller: rows.filter((r) => r.hasLayer && r.expected < r.labelFs - 0.5).length, direct: rows.filter((r) => r.directText).length, reading: rows.filter((r) => r.mode === 'reading').length, combo: rows.filter((r) => r.parts > 1 && r.directText).length }
+  for (const [k, min] of Object.entries(F_MIN)) if (n[k] < min) instrument.push(`行尾字級段:${{ smaller: '期望值比名字小的列(快速找 md)', direct: '直接裝字的那一層', reading: '閱讀的列', combo: '合成行尾(tag + badge)裡直接裝字的那一層' }[k]}只量到 ${n[k]} 個(下限 ${min})`)
   return { rows, instrument, n }
+}
+
+// ══ 200% 放大段(2026-12-20,0.1.0-beta.168 BL-754 suggestion「驗 row-suffix-first-line-invariant 與 200% 放大」;row 包核對必修 ②)══
+// 保證:瀏覽器放大到 200%(版面寬度 = CSS px 減半;同一頁的視窗寬 1280 → 640,WCAG 1.4.4 Resize Text)時,第一行行尾
+//       (1) 不超出這一列的右緣(不溢出)、(2) 不壓到名字(名字的盒右緣 ≤ 行尾左緣)、(3) 仍對名字第一行的中線(± TOL)。
+// 量哪裡:行尾字級段同一組 story(F_TARGETS),每個看得見的第一行行尾一處;列 = 最近的 menuitem / option / row,沒有就用內容欄的上一層。
+// 紅:任一處三條之一不成立;任一則 story 一個第一行行尾都沒量到 = 儀器失效(沒量到 ≠ 沒有錯)。
+// 對照組(--selftest):判定表(純函式,本機不需要 storybook 也跑);瀏覽器 (y) 行尾往右推 48px → 每一處紅在溢出、(z) 行尾往下移 4px → 每一處紅在中線。
+const Z_VIEWPORT = { width: 640, height: 900 }
+function measureZoomLineEnd({ sabotage, scope }) {
+  const out = []
+  const errors = []
+  const root = (scope && document.querySelector(scope)) || document.querySelector('#storybook-root') || document.body
+  const seen = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 }
+  const slots = [...root.querySelectorAll('[data-item-slot="label-line-end"]')].filter((s) => seen(s) && !s.parentElement.closest('[data-item-slot]'))
+  for (const slot of slots) {
+    if (sabotage === 'zoom-push') slot.style.setProperty('margin-right', '-48px', 'important')
+    if (sabotage === 'zoom-shift') slot.style.setProperty('transform', 'translateY(4px)', 'important')
+    const content = slot.closest('[data-item-text]') ?? slot.parentElement?.querySelector(':scope > [data-item-text]')
+    if (!content) { errors.push(`第一行行尾「${slot.textContent.trim().slice(0, 12)}」找不到這一列的內容欄 [data-item-text]`); continue }
+    // 名字:行尾排在內容欄裡時是同一行的第一個子元素;行尾在內容欄外時是內容欄第一行的第一個子元素
+    const labelEl = slot.closest('[data-item-text]') ? slot.parentElement.firstElementChild : (content.firstElementChild?.firstElementChild ?? content.firstElementChild ?? content)
+    const row = slot.closest('[role="menuitem"],[role="option"],[role="row"],li') ?? content.parentElement
+    const range = document.createRange()
+    range.selectNodeContents(labelEl)
+    const lines = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0)
+    if (!lines.length || labelEl === slot) { errors.push(`第一行行尾「${slot.textContent.trim().slice(0, 12)}」找不到名字的第一行`); continue }
+    const top = Math.min(...lines.map((r) => r.top))
+    const first = lines.filter((r) => Math.abs(r.top - top) < 1)
+    const firstMid = (Math.min(...first.map((r) => r.top)) + Math.max(...first.map((r) => r.bottom))) / 2
+    const sr = slot.getBoundingClientRect()
+    const lr = labelEl.getBoundingClientRect()
+    const rr = row.getBoundingClientRect()
+    out.push({ label: (labelEl.textContent || '').trim().slice(0, 14), text: slot.textContent.trim().slice(0, 12), slotLeft: sr.left, slotRight: sr.right, slotMid: (sr.top + sr.bottom) / 2, labelRight: lr.right, rowRight: rr.right, firstMid, viewport: window.innerWidth })
+  }
+  return { out, errors }
+}
+/** 判定(純函式):200% 放大時的一個第一行行尾 */
+export function judgeZoomLineEnd(p, tol = TOL) {
+  if (p.slotRight > p.rowRight + tol) return { ok: false, why: `行尾右緣 ${p.slotRight.toFixed(1)} 超出這一列的右緣 ${p.rowRight.toFixed(1)}(溢出)` }
+  if (p.labelRight > p.slotLeft + tol) return { ok: false, why: `名字的盒右緣 ${p.labelRight.toFixed(1)} 壓到行尾左緣 ${p.slotLeft.toFixed(1)}` }
+  if (Math.abs(p.slotMid - p.firstMid) > tol) return { ok: false, why: `行尾中線 ${p.slotMid.toFixed(1)} 不對名字第一行的中線 ${p.firstMid.toFixed(1)}(差 ${(p.slotMid - p.firstMid).toFixed(1)})` }
+  return { ok: true, why: `不溢出、不壓名字、對第一行中線(差 ${(p.slotMid - p.firstMid).toFixed(1)})` }
+}
+const Z_JUDGE_TABLE = [
+  ['行尾在列內、名字在左、對第一行中線', { slotLeft: 560, slotRight: 600, slotMid: 20, labelRight: 540, rowRight: 608, firstMid: 20.4 }, true],
+  ['行尾超出這一列的右緣(放大後溢出)', { slotLeft: 600, slotRight: 650, slotMid: 20, labelRight: 540, rowRight: 608, firstMid: 20 }, false],
+  ['名字的盒蓋到行尾(放大後壓字)', { slotLeft: 560, slotRight: 600, slotMid: 20, labelRight: 580, rowRight: 608, firstMid: 20 }, false],
+  ['行尾掉到名字第二行(放大後名字換行、行尾沒跟第一行)', { slotLeft: 560, slotRight: 600, slotMid: 30, labelRight: 540, rowRight: 608, firstMid: 20 }, false],
+]
+async function runZoom(page, sv, sabotage) {
+  const rows = []
+  const instrument = []
+  await page.setViewportSize(Z_VIEWPORT)
+  try {
+    for (const t of F_TARGETS) {
+      const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(t.id)}&viewMode=story&globals=${encodeURIComponent('theme:light;density:md')}`
+      let res
+      try {
+        res = await openStory(page, url, { settleFrames: 10, notFound: sv.notFound, waitFor: ([sel]) => !!document.querySelector(sel), waitForArg: t.waitFor, probe: measureZoomLineEnd, probeArg: { sabotage, scope: t.scope ?? null } })
+      } catch (error) {
+        if (!(error instanceof StoryRenderInstrumentError)) throw error
+        instrument.push(`${t.id}:${error.message}`)
+        continue
+      }
+      for (const e of res.probe.errors) instrument.push(`${t.id}:${e}`)
+      if (!res.probe.out.length) instrument.push(`${t.id}:200% 放大段一個第一行行尾都沒量到`)
+      for (const p of res.probe.out) {
+        if (p.viewport > Z_VIEWPORT.width + 1) instrument.push(`${t.id}:頁面寬 ${p.viewport},不是放大 200% 的 ${Z_VIEWPORT.width}`)
+        const j = judgeZoomLineEnd(p)
+        rows.push({ ...p, ok: j.ok, why: j.why, label: `200%「${p.label}」@ ${t.id.replace('design-system-', '')}` })
+      }
+    }
+  } finally {
+    await page.setViewportSize({ width: 1280, height: 900 })
+  }
+  return { rows, instrument }
 }
 
 // ── 跑 ──
@@ -1448,6 +1540,17 @@ if (SELFTEST) {
     const j = judgeProbe(p)
     if (j.ok === expectOk) console.log(`✓ 對照組 (a):${name} → ${expectOk ? '綠' : '紅'}(${j.why})`)
     else problems.push(`對照組 (a):${name} 應${expectOk ? '綠' : '紅'},實得 ${j.ok ? '綠' : '紅'}(${j.why})`)
+  }
+  // 純函式判定表(本機不需要 storybook):行尾字級段 (w)、200% 放大段 (zt)
+  for (const [name, p, expectOk] of F_JUDGE_TABLE) {
+    const j = judgeLineEndFont(p)
+    if (j.ok === expectOk) console.log(`✓ 對照組 (w):${name} → ${expectOk ? '綠' : '紅'}(${j.why})`)
+    else problems.push(`對照組 (w):${name} 應${expectOk ? '綠' : '紅'},實得 ${j.ok ? '綠' : '紅'}(${j.why})`)
+  }
+  for (const [name, p, expectOk] of Z_JUDGE_TABLE) {
+    const j = judgeZoomLineEnd(p)
+    if (j.ok === expectOk) console.log(`✓ 對照組 (zt):${name} → ${expectOk ? '綠' : '紅'}(${j.why})`)
+    else problems.push(`對照組 (zt):${name} 應${expectOk ? '綠' : '紅'},實得 ${j.ok ? '綠' : '紅'}(${j.why})`)
   }
 }
 
@@ -1513,7 +1616,8 @@ const pBase = await runPrefix(page, sv, null)
 const sBase = await runSlots(page, sv, null)
 const rBase = await runReading(page, sv, null)
 const fBase = await runFont(page, sv, null)
-if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ vertical: base.rows, horizontal: hBase.rows, prefix: pBase.rows, slots: sBase.rows, reading: rBase.rows, lineEndFont: fBase.rows }, null, 1))
+const zBase = await runZoom(page, sv, null)
+if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ vertical: base.rows, horizontal: hBase.rows, prefix: pBase.rows, slots: sBase.rows, reading: rBase.rows, lineEndFont: fBase.rows, zoom200: zBase.rows }, null, 1))
 if (SELFTEST) {
   for (const [name, p, expectOk] of H_JUDGE_TABLE) {
     const j = judgeHorizontal(p)
@@ -1529,11 +1633,6 @@ if (SELFTEST) {
     const j = judgeSlot(p)
     if (j.ok === expectOk) console.log(`✓ 對照組 (i):${name} → ${expectOk ? '綠' : '紅'}(${j.why})`)
     else problems.push(`對照組 (i):${name} 應${expectOk ? '綠' : '紅'},實得 ${j.ok ? '綠' : '紅'}(${j.why})`)
-  }
-  for (const [name, p, expectOk] of F_JUDGE_TABLE) {
-    const j = judgeLineEndFont(p)
-    if (j.ok === expectOk) console.log(`✓ 對照組 (w):${name} → ${expectOk ? '綠' : '紅'}(${j.why})`)
-    else problems.push(`對照組 (w):${name} 應${expectOk ? '綠' : '紅'},實得 ${j.ok ? '綠' : '紅'}(${j.why})`)
   }
 }
 if (!SELFTEST) {
@@ -1554,13 +1653,16 @@ if (!SELFTEST) {
   if (sBad.length) problems.push(`${sBad.length} 處沒有照「列後面的東西:三個位置」(名字後面 / 行尾對自己那一行,列尾跟前綴同一條線,大前綴 + 說明的列行尾和列尾不同時出現):\n    ${sBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
   for (const r of rBase.rows) console.log(`${r.ok ? '✓' : '✗'} [讀屏] ${r.label}:${r.why}`)
   for (const r of fBase.rows) console.log(`${r.ok ? '✓' : '✗'} [行尾字級] ${r.label}:${r.why}`)
+  for (const r of zBase.rows) console.log(`${r.ok ? '✓' : '✗'} [200%] ${r.label}:${r.why}`)
+  const zBad = zBase.rows.filter((r) => !r.ok)
+  if (zBad.length) problems.push(`${zBad.length} 處放大 200% 時第一行行尾溢出、壓到名字或不對第一行中線(BL-754「驗 200% 放大」;WCAG 1.4.4):\n    ${zBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
   const fBad = fBase.rows.filter((r) => !r.ok)
   if (fBad.length) problems.push(`${fBad.length} 處第一行行尾的字級 / 顏色沒有照 row-suffix.spec.md「怎麼寫」行尾的純文字那一條(字級同這一列的說明、自帶字級照它自己、純文字弱化色):\n    ${fBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
   const rBad = rBase.rows.filter((r) => !r.ok)
   if (rBad.length) problems.push(`${rBad.length} 處選項的讀屏順序與畫面不符、或位置盒裡有停得下的東西(row-suffix.spec.md「怎麼寫」讀屏念選項的順序):\n    ${rBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 }
-if (base.instrument.length || hBase.instrument.length || pBase.instrument.length || sBase.instrument.length || rBase.instrument.length || fBase.instrument.length) {
-  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${[...base.instrument, ...hBase.instrument, ...pBase.instrument, ...sBase.instrument, ...rBase.instrument, ...fBase.instrument].join('\n  ')}`)
+if (base.instrument.length || hBase.instrument.length || pBase.instrument.length || sBase.instrument.length || rBase.instrument.length || fBase.instrument.length || zBase.instrument.length) {
+  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${[...base.instrument, ...hBase.instrument, ...pBase.instrument, ...sBase.instrument, ...rBase.instrument, ...fBase.instrument, ...zBase.instrument].join('\n  ')}`)
   if (problems.length) console.log(`\n✗ 列上圖示對齊第一行文字:\n  ${problems.join('\n  ')}`)
   await finish(1)
 }
@@ -1714,6 +1816,7 @@ if (SELFTEST) {
     ['t', 'no-layer-font', '那一層的字級改回繼承名字(修前「字級同那一行」)', (b) => b.hasLayer && Math.abs(b.expected - b.labelFs) > 0.5],
     ['u', 'force-inherit', '那一層往下一律強制繼承(自帶字級被蓋掉)', (b) => b.hasLayer],
     ['v', 'plain-fg', '直接裝的字改成名字的顏色(R2 修前)', (b) => b.hasLayer && b.directText && b.muted !== b.labelColor],
+    ['x', 'merge-fragment', '合成行尾(tag + badge)整段當成元素(必修 ① 修前)', (b) => b.hasLayer && b.parts > 1 && b.directText && b.muted !== b.labelColor],
   ]) {
     const run = await runFont(page, sv, sabotage)
     if (run.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 ${tag}):\n  ${run.instrument.join('\n  ')}`); await finish(1) }
@@ -1722,6 +1825,17 @@ if (SELFTEST) {
     const red = run.rows.filter((r) => !r.ok)
     if (sameRows && off.length === 0 && red.length >= 2) console.log(`✓ 對照組 (${tag})「${name}」→ ${red.length} / ${run.rows.length} 處紅、其餘照綠(例:${red[0].label}:${red[0].why})`)
     else problems.push(`對照組 (${tag})「${name}」沒有讓指定的那幾層紅(紅 ${red.length},至少要 2;量到 ${run.rows.length} 處,基準 ${fBase.rows.length})—— 量具無效;不符的:${off.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
+  }
+  // 200% 放大段:前提 = 未破壞的頁面全綠;(y) 行尾往右推 → 每一處紅在溢出、(z) 行尾往下移 → 每一處紅在中線
+  const zBaseBad = zBase.rows.filter((r) => !r.ok)
+  if (zBaseBad.length) problems.push(`前提不成立(200% 放大段):未破壞的頁面就有 ${zBaseBad.length} 處不符(${zBaseBad[0].label}:${zBaseBad[0].why})`)
+  for (const [tag, sabotage, name, word] of [['y', 'zoom-push', '行尾往右推 48px(放大後溢出)', '溢出'], ['z', 'zoom-shift', '行尾往下移 4px(不對第一行中線)', '中線']]) {
+    const run = await runZoom(page, sv, sabotage)
+    if (run.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 ${tag}):\n  ${run.instrument.join('\n  ')}`); await finish(1) }
+    const sameRows = run.rows.length === zBase.rows.length
+    const off = run.rows.filter((r) => r.ok || !r.why.includes(word))
+    if (sameRows && off.length === 0 && run.rows.length > 0) console.log(`✓ 對照組 (${tag})「${name}」→ ${run.rows.length} / ${run.rows.length} 處紅在${word}(例:${run.rows[0].label}:${run.rows[0].why})`)
+    else problems.push(`對照組 (${tag})「${name}」沒有讓每一處紅在${word}(量到 ${run.rows.length} 處,基準 ${zBase.rows.length};不符 ${off.length})—— 量具無效`)
   }
 }
 if (problems.length) {

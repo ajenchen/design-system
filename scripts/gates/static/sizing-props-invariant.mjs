@@ -8,7 +8,7 @@
  * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「其餘例外在那一行或上一行寫 `width-container-allow: <屬於上面哪一種、為什麼>`,沒寫就紅,寫了卻沒有對應的寫法也紅。」 sha:09cad0b17486
  * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「靜態檢查(見「機械強制」)把浮層內容那一層本身(`*Content`;它裡面的寫法照常判,BL-630)、`<aside>`、有框(`border*`)、並排格子(`grid-cols-*`)、`test-only` story 裡的寫法直接放行」 sha:09cad0b17486
  * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#禁止事項 「在 `FieldGroup` 或外層 div 寫 `max-w-*` / `w-*` 限表單寬」 sha:c060d5c8ee0b
- * @implements-reviewed 2026-12-20: props-naming.md「尺寸參數」高怎麼長那一列補產品自訂控件用根出口的 hook useFieldFillHeight()(不是參數,0.1.0-beta.168 BL-775);本支驗尺寸參數的名字與值,hook 不是參數,判定不用改
+ * @implements-reviewed 2026-12-20: props-naming.md「尺寸參數」高怎麼長那一列補「產品自己做的控件在 Field 裡要同一個」那一段(根出口的 hook useFieldFillHeight())(不是參數,0.1.0-beta.168 BL-775);本支驗尺寸參數的名字與值,hook 不是參數,判定不用改
  * @gate-contract
  *   保證: 尺寸參數只有一套名字(`ds-canonical/references/props-naming.md`「尺寸參數」,user 2026-11-11「尺寸:甲」)——
  *         撐滿 / 跟內容只叫 `width="fill"` / `width="hug"`,`size` 只當檔位,欄位家族不漏 HTML 原生 width / height,
