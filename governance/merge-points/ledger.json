@@ -38408,6 +38408,58 @@
           }
         },
         {
+          "pkg": "coord-close9",
+          "goals": {
+            "G1": "不適用",
+            "G2": "不適用",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 450000,
+            "metric": "total",
+            "wallMinutes": 75,
+            "governanceSharePercent": 100,
+            "source": "協調者派工:只讀結案核對 1 位約 30 萬 token / 45 分,再派結案帳務約 15 萬 / 30 分"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:協調者草稿:落地 9 項結案核對(notes/b168/close9-review.md)的判定;那份是只讀核對紀錄,沒有要記的非必修發現)"
+          },
+          "at": "2026-12-20T01:53:01.004Z"
+        },
+        {
           "pkg": "coord-lm",
           "goals": {
             "G1": "不適用",

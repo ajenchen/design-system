@@ -1871,7 +1871,12 @@
         {"paths":["packages/design-system/src/lib/toolbar-keyboard.ts"],"reason":"工具列鍵盤用到 React 的兩件(ToolbarRadiosContext、useToolbarKeyboard)原樣從 lib/roving-list-keyboard.ts 搬到這支新檔,讓只用按鍵判定的 Dialog 不再把 React import 打包進去(size-limit 超 9 B);新檔標 @internal、不進任何出口,鍵盤行為一字未改,Toolbar / BulkActionBar / Calendar / SegmentedControl 改 import 新檔(協調者 CI 修正 f01752e44)。"},
         {"paths":["packages/design-system/src/components/DataTable/data-table.tsx","packages/design-system/src/components/DataTable/data-table.css"],"reason":"很快地捲動時,未掛載區的骨架底與列區兩塊釘選面板的底換成畫得快的寫法(骨架底一帶一個 SVG 虛線、釘選面板內陰影實心填),每塊畫面磚的光柵時間降到約十分之一;靜止畫面 1 倍解析度 32 格裡 12 格逐像素相同、20 格只有釘選面板內差 1 色階以內(面板底由同色漸層的抖色變成均勻的實色);2 倍解析度時骨架帶色條右緣少 1 個裝置像素(證據 4-14 第一節);快捲時缺圖的合成幀變少。兩處都看不出差別,協調者判定不進決策頁、在這裡宣告。(置右 / 置中欄的色條改照欄的對齊不在此豁免,見 updated「DataTable.skeleton-align」那一條)","reviewPage":{"skip":"imperceptible"}},
         {"exports":["isRealPointerMove"],"reason":"hooks/use-input-modality.ts 新增的內部判斷(這一次指標移動是不是使用者真的動了滑鼠),只給 Command 的停用項清反白用;`./hooks/use-input-modality` 子路徑帶出,根出口不匯出(@internal)。產品不需要用它,沒有畫面變化。","backlog":["BL-134"]},
-        {"exports":["hasSlotContent"],"reason":"menu-item.tsx 抽出的內部判準(這個位置有沒有東西要畫:null / undefined / false 都算沒有),只給 MenuItem 與 DropdownMenuItem 組第一行行尾用;`./components/Menu` 子路徑帶出,根出口不匯出(@internal)。產品不需要用它,沒有畫面變化。"}
+        {"exports":["hasSlotContent"],"reason":"menu-item.tsx 抽出的內部判準(這個位置有沒有東西要畫:null / undefined / false 都算沒有),只給 MenuItem 與 DropdownMenuItem 組第一行行尾用;`./components/Menu` 子路徑帶出,根出口不匯出(@internal)。產品不需要用它,沒有畫面變化。"},
+        {"backlog":["BL-376"],"reason":"只在待辦正本結案:要求的全 DS 漂移稽核在 0.1.0-beta.162 做完,79 條登記成 BL-377–BL-384 並隨 0.1.0-beta.162 修好發布;這一版沒有畫面 / API 變化"},
+        {"backlog":["BL-411"],"reason":"只在待辦正本結案:擴選提示列(灰底、句中連結、前綴 info 圖示)在 0.1.0-beta.162 隨 BulkActionBar.select-all-hint-rule 發布;這一版沒有畫面 / API 變化"},
+        {"backlog":["BL-502"],"reason":"只在待辦正本結案:原話目標判定(decisionProblems)與抽樣逃逸 hook 在 0.1.0-beta.165 進 DS 作者 repo 的治理檢查,不出貨給產品;元件、畫面與 API 都沒有變"},
+        {"backlog":["BL-658"],"reason":"量完判定:FileViewer 縮放欄位字低 1 裝置像素是瀏覽器把字捨入,照現行第一行中線規則維持甲案,不改元件、畫面與 API"},
+        {"backlog":["BL-488"],"reason":"只在待辦正本結案:repo 與 harness 精簡研究、記憶檔與 hook 兩個候選的處理都在 DS 作者 repo 的治理檔,不出貨給產品;元件、畫面與 API 都沒有變"}
       ],
       "productAwaiting": [
         {"repository":"ajenchen/workspace","ref":"AI 推導(協調者依各項 source 判,可改成 none 加理由):workspace 2026-12-16 / 2026-12-18 回報的 BL-596(使用端 setup 卡住)、BL-669(Breadcrumb 自訂連結被硬切)、BL-682(Popover 內欄位尺寸)與 TT 轉述擁有者對產品的要求 BL-703(尋找列放進框內)都在這一版做完,workspace 等這一版升級","waitsFor":["BL-596","BL-669","BL-682","BL-703"]}
