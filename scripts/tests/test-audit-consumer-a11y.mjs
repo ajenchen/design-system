@@ -1140,6 +1140,8 @@ async function runUiGeometryBrowserProbe() {
     const loading = runFixture(appsDir)
     assert.equal(loading.status, 0, loading.stdout + loading.stderr)
     assert.match(loading.stdout, /入口頁、search 等候後仍有 aria-busy/)
+    assert.match(loading.stdout, /manual review pending/)
+    assert.doesNotMatch(loading.stdout, /All apps pass/)
     const broken = replay(['stuck', 'lost'], focusDialog('stuck', '') + focusDialog('lost', 'this.hidden=true'))
     assert.equal(broken.status, 1, broken.stdout + broken.stderr)
     assert.doesNotMatch(broken.stdout + broken.stderr, /INSTRUMENT-FAIL/)
@@ -1493,6 +1495,13 @@ async function runUiGeometryDecisionTable() {
     const changed = await run({ auditUrl: async () => auditResult([], [], geometryAt().map((m) => ({ ...m, axe: [issue('#new')] }))) })
     assert.equal(changed.status, 1, changed.text)
     assert.match(changed.text, /web › responsive--button-name:1 node.*not recorded/)
+    const pending = await run({ auditUrl: async () => ({
+      ...auditResult([]), review: new Map([['color-contrast/bgOverlap', ['原視窗', '1024px']]]),
+    }) })
+    assert.equal(pending.status, 0, pending.text)
+    assert.match(pending.text, /待人工確認 入口頁.*color-contrast\/bgOverlap.*原視窗.*1024px/)
+    assert.match(pending.text, /Browser checks complete, manual review pending/)
+    assert.doesNotMatch(pending.text, /All apps pass/)
     // 欠債按狀態分開；無宣告不操作，宣告後量不到不得當作通過。
     const appDir = join(appsDir, 'web')
     const path = join(appDir, 'audit-states.json')

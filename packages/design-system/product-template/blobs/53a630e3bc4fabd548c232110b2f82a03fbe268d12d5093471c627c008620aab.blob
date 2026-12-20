@@ -86,6 +86,9 @@ Axe runs at the initial size and each measured size. Each rule counts a given DO
 For frames without a node reference, the audit compares axe target paths.
 When the page reports a visible busy region, the audit allows time for it to finish. A lingering
 `aria-busy` hint means the loaded content still needs verification.
+When axe cannot determine a result, the audit groups the affected states and viewport sizes by
+rule and reason. For example, `color-contrast/bgOverlap` means axe could not identify the background.
+Check the rendered text against its actual background. A completed run can still need manual review.
 Findings seen only after resizing use `responsive--` so existing debt cannot cover a new target.
 An entry hint counts eligible popup controls missing from the declared first steps. It never opens
 them automatically. Check which ones expose distinct content or behavior and list safe examples.

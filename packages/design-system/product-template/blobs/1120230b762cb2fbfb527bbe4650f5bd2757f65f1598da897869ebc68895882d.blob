@@ -1161,18 +1161,34 @@ export async function auditUrlWithAxe({
         const ids = new WeakMap()
         let serial = 0
         return async () => {
-          const { violations } = await window.axe.run({ runOnly: ['wcag2a', 'wcag2aa'], resultTypes: ['violations'], elementRef: true })
+          const { violations, incomplete } = await window.axe.run({
+            runOnly: ['wcag2a', 'wcag2aa'], resultTypes: ['violations', 'incomplete'], elementRef: true,
+          })
+          // axe 判不出的項目只傳回規則與原因。避免把背景重疊、文字太短等情況算成通過或既有欠債。
+          const review = new Set()
+          for (const { id, nodes } of incomplete) for (const node of nodes) {
+            const reason = node.any?.find((check) => check.data?.messageKey)?.data.messageKey
+            review.add(typeof reason === 'string' && /^[a-z0-9_-]+$/i.test(reason) ? `${id}/${reason}` : id)
+          }
           for (const { nodes } of violations) for (const node of nodes) {
             if (!node.element) continue
             if (!ids.has(node.element)) ids.set(node.element, ++serial)
             node.elementId = ids.get(node.element)
             delete node.element
           }
-          return violations
+          return { violations, review: [...review] }
         }
       })
-      const scan = async () => validateAxeViolations(await probe.evaluate((run) => run()))
-      const violations = await scan()
+      const review = new Map()
+      const scan = async (width) => {
+        const result = await probe.evaluate((run) => run())
+        for (const reason of result.review) {
+          if (!review.has(reason)) review.set(reason, [])
+          review.get(reason).push(width)
+        }
+        return validateAxeViolations(result.violations)
+      }
+      const violations = await scan('原視窗')
       const geometry = uiGeometry ? [] : null
       if (uiGeometry) for (const viewport of uiGeometryViewports) {
         await sample.setViewportSize(viewport)
@@ -1181,14 +1197,14 @@ export async function auditUrlWithAxe({
         await assertTarget()
         const contract = target ? uiGeometry.contract : entryContract ?? uiGeometry.contract
         const result = await sample.evaluate(uiGeometry.probe, contract)
-        geometry.push({ viewport: { ...viewport }, result, axe: await scan() })
+        geometry.push({ viewport: { ...viewport }, result, axe: await scan(`${viewport.width}px`) })
       }
       await assertTarget()
       await probe.dispose()
-      return { violations, geometry }
+      return { violations, geometry, review }
     }
     const unlisted = await unlistedPopups(page, auditStates)
-    const { violations, geometry } = await measure(page)
+    const { violations, geometry, review } = await measure(page)
     const states = []
     for (const state of auditStates) {
       const sample = await context.newPage()
@@ -1280,7 +1296,7 @@ export async function auditUrlWithAxe({
         return Array.isArray(value) ? value.map((record) => ({ code: record?.code, subject: record?.subject ?? null, message: record?.message })) : null
       }, devWarningCollectorKey)
     }
-    return { violations, devWarnings, geometry, states, unlisted, loading, browserVersion: browser.version() }
+    return { violations, devWarnings, geometry, states, unlisted, loading, review, browserVersion: browser.version() }
   } finally {
     await browser?.close()
   }
@@ -1316,6 +1332,7 @@ export async function runConsumerA11yAudit({
   let skipped
   const errors = []
   const violationsByApp = {}
+  let manualReview = false
   const devWarningsByApp = {}
 
   // 清單先讀:壞掉的清單不能等量完才發現,也絕不讀成「沒有欠債」
@@ -1471,11 +1488,20 @@ export async function runConsumerA11yAudit({
       logger.log(`  UI 幾何量到:${Object.entries(geometryVerdict.counts).map(([rule, perWidth]) => `${rule} ${perWidth.join(' / ')}`).join(';')}`)
       const violations = validateAxeViolations([...entryAxe, ...geometryVerdict.violations])
       if (!auditStates.length) logger.log('  本次只量入口頁，未宣告互動情境 (audit-states.json)')
+      const reportReview = (sample, label) => {
+        if (!sample.review?.size) return
+        manualReview = true
+        const reasons = [...sample.review].map(([reason, widths]) => `${reason} (${widths.join(' / ')})`)
+        logger.log(`  待人工確認 ${label}：${reasons.join('、')}`)
+      }
+      reportReview(measured, '入口頁')
+      if (measured.loading?.length) manualReview = true
       if (measured.loading?.length) logger.log(`  提示 ${measured.loading.join('、')} 等候後仍有 aria-busy，未確認載入後的內容`)
       if (measured.unlisted > 0) logger.log(`  提示 入口原視窗有 ${measured.unlisted} 個浮層觸發器未列為第一步，請確認 audit-states.json 是否涵蓋代表情境`)
       for (const [i, state] of auditStates.entries()) {
         const sample = measured.states?.[i]
         if (sample?.id !== state.id) throw new Error(`沒有量到狀態 ${state.id} 的完整寬度`)
+        reportReview(sample, state.id)
         const findings = measuredAxe(sample, `狀態 ${state.id} `)
         const view = uiGeometryAxeViolations({ measurements: sample.geometry, geometry: uiGeometry })
         findings.push(...view.violations)
@@ -1597,7 +1623,10 @@ export async function runConsumerA11yAudit({
     return 0
   }
   const subject = skipped.length ? `${apps.length} web app(s)` : 'apps'
-  logger.log(`✅ All ${subject} pass WCAG 2 A + AA automated checks and the DS UI-geometry rules on the entry and declared states only${skippedNote}`
+  const summary = manualReview
+    ? '⚠️ Browser checks complete, manual review pending'
+    : `✅ All ${subject} pass WCAG 2 A + AA automated checks and the DS UI-geometry rules on the entry and declared states only`
+  logger.log(summary + skippedNote
     + ` (axe: initial viewport + ${UI_GEOMETRY_VIEWPORTS.map(({ width }) => width + 'px').join(' / ')})`)
   return 0
 }

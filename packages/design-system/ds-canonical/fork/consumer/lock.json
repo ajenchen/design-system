@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "f0a10cfc0995b477f75dc8ec7090afdebb83a760478fb8f3ebde4f6d0213a6a7",
+    "forkCorpusLockSha256": "3eef9821d222050d053adb12ab837d240c19519b00f78b1466b149a169f7227a",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -106,7 +106,7 @@
       "governance/visual-baseline-review-policy.json": "339179f3bb7805f067c40cb22509734fa3f1cf2834129e64f6e0bf08aa70b334",
       "schemas/provider-cli-toolchain.schema.json": "7e5c6c14c8a9295373f56df968afdb8cb8888764ce1b060993a655ccec8ac61d",
       "scripts/.node-version": "75daa0bc10dae1f22b2d13386b55b232adf16930d4325902f37b5033b3a7ca93",
-      "scripts/audit-consumer-a11y.mjs": "2c60a8af9a6b1bb91d4d09b7230f0c683b432432eb642d1913658b585c248f23",
+      "scripts/audit-consumer-a11y.mjs": "1120230b762cb2fbfb527bbe4650f5bd2757f65f1598da897869ebc68895882d",
       "scripts/check-plugin-installed.mjs": "eaa07d8447327c10fad03eb850866a05610cad3be33796209dc7bc141d56c154",
       "scripts/cloud-setup.sh": "c2a368281f8816a0e0512425ca9caadf5f23b4bb993aa56fb7dfa258c7de681d",
       "scripts/consumer-source-harness.mjs": "da747ddc2a840c7bf0a81db7385df9be919945115aeedc7f957a75a0e0e4a71f",
@@ -126,7 +126,7 @@
       "scripts/lib/provider-lifecycle.mjs": "9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7",
       "scripts/lib/registry-egress-gateway.mjs": "fefd2b2eb0a89c4ba6e2e4b501a58934cf0bffc2fa8c8ec5bee4bade1596f655",
       "scripts/lib/registry-install-runner.mjs": "4ba1aa306976f27918594fadafaa21f869a3270969ad1debab731ce3b3579514",
-      "scripts/lib/registry-install-verification.mjs": "dcdfb2be4f971dca91c321b0136e370765d2417a7a25ea761c6562c5661ed42c",
+      "scripts/lib/registry-install-verification.mjs": "3dedd91e4abfec127922c128d1f668d929a4bfae7cb95f78a2fa5c229c8cc53b",
       "scripts/lib/static-route-registry.mjs": "18b373de201da826b793bcc031d6b5a9f1254be25f4af0d3107a57a3da7cd10e",
       "scripts/lib/storybook-render-health.mjs": "583beac441f2f2bc88630da73a00d38bfb4da0b1c1e11152b1e9a87030837418",
       "scripts/lib/storybook-static-snapshot.mjs": "53505845c49d336547c47865e5d4d73c8c2fbf61f089bf0919b095f2d887429c",

@@ -1383,7 +1383,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/ad079d8ec3ae0e9397fdd58ee4bb4520f88816bd9b3079a6bd26e4eb01e9ab0f.blob",
-      "sha256": "dcdfb2be4f971dca91c321b0136e370765d2417a7a25ea761c6562c5661ed42c",
+      "sha256": "3dedd91e4abfec127922c128d1f668d929a4bfae7cb95f78a2fa5c229c8cc53b",
       "source": "scripts/lib/registry-install-verification.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-verification.mjs"
@@ -1479,7 +1479,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "2c60a8af9a6b1bb91d4d09b7230f0c683b432432eb642d1913658b585c248f23",
+      "sha256": "1120230b762cb2fbfb527bbe4650f5bd2757f65f1598da897869ebc68895882d",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"

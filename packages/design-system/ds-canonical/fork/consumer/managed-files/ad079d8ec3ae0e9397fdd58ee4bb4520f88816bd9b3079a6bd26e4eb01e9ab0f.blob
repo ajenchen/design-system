@@ -396,7 +396,8 @@ export function consumerA11yCoverage({ status, output }) {
     return staticOnly && !browser && !geometry ? 'static-only' : 'unconfirmed'
   }
   const apps = text.match(/^Apps to audit: (.+)$/m)?.[1].split(', ')
-  const completed = /^✅ (?:All (?:apps|\d+ web app\(s\)) pass WCAG |No WCAG .*recordedA11yDebt=)/m.test(text)
+  const completed = /^⚠️ Browser checks complete, manual review pending(?: |$)/m.test(text)
+    || /^✅ (?:All (?:apps|\d+ web app\(s\)) pass WCAG |No WCAG .*recordedA11yDebt=)/m.test(text)
   return browser && !staticOnly && completed && geometry === apps?.length ? 'browser' : 'unconfirmed'
 }
 
