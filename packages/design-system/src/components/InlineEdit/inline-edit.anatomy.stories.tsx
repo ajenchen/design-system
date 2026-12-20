@@ -1,5 +1,6 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useArgs } from 'storybook/preview-api'
 import { InlineEdit } from './inline-edit'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -44,9 +45,45 @@ export const Overview: Story = {
   ),
 }
 
-export const Inspector: Story = {
+type InspectorArgs = {
+  value: string
+  editable: boolean
+  multiline: boolean
+  size: 'sm' | 'md' | 'lg'
+}
+
+export const Inspector: StoryObj<InspectorArgs> = {
   name: '元件檢閱器',
-  render: () => (
+  args: { value: '更新檔案存取權限', editable: true, multiline: false, size: 'sm' },
+  argTypes: {
+    value: { name: '內容', control: 'text' },
+    editable: { name: '允許編輯', control: 'boolean' },
+    multiline: { name: '多行', control: 'boolean' },
+    size: { name: '尺寸', control: 'inline-radio', options: ['sm', 'md', 'lg'] },
+  },
+  render: function InspectorRender(args) {
+    const [, updateArgs] = useArgs<InspectorArgs>()
+    return (
+      <ExampleStack>
+        <ExampleSection
+          title="任務摘要"
+          description={!args.editable ? '目前僅供閱讀。開啟「允許編輯」後即可修改。' : args.multiline
+            ? '按 Enter 換行，移出欄位儲存，按 Esc 取消。'
+            : '點一下修改。按 Enter 儲存，按 Esc 取消。清空內容可查看提示。'}
+        >
+          <InlineEdit {...args} label="任務摘要" placeholder="加上摘要…" onCommit={value => updateArgs({ value })} />
+        </ExampleSection>
+        <details>
+          <summary className="cursor-pointer text-body font-medium text-primary">查看全部屬性與預設值</summary>
+          <PropertyTable />
+        </details>
+      </ExampleStack>
+    )
+  },
+}
+
+function PropertyTable() {
+  return (
     <div className="max-w-[860px] overflow-x-auto" tabIndex={0} role="region" aria-label="InlineEdit 屬性表">
       <table className="w-full">
         <thead>
@@ -72,7 +109,7 @@ export const Inspector: Story = {
         </tbody>
       </table>
     </div>
-  ),
+  )
 }
 
 export const ColorMatrix: Story = {

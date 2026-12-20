@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「檢閱器的值須與所選條件及實際顯示的部位一致。」 sha:ed0ff4485f35
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「改名、調整程式排版或改寫文件介紹，不能讓同一示範算兩次。」 sha:ed0ff4485f35
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「同頁公開範例應有不同名稱與內容。」 sha:11a72c587d8c
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Autodocs component 導讀必寫**:reader-facing、非 anatomy 的 meta 只要標」 sha:c12ec3c674a5
@@ -403,6 +404,39 @@ function hasScopedAnatomyRationale(rationaleHeader, section) {
   });
 }
 
+// 全部內容若只由靜態表格和排版標籤組成，讀者沒有可檢閱的元件。
+// 外部元件、動態內容與含有控制項的表格無法由這裡判定，留給操作驗收。
+function tableWithoutPreview(body) {
+  let hasTable = false;
+  let other = false;
+  const source = body.getSourceFile();
+  const seen = new Set();
+  function visit(node) {
+    if (other) return;
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const tag = node.tagName.getText();
+      if (tag === 'table') hasTable = true;
+      if (!/^(div|section|article|main|span|h[1-6]|p|code|strong|table|caption|thead|tbody|tfoot|th|td|tr)$/.test(tag)) {
+        // 本檔的簡單表格列可由回傳的 tr 辨認，不依賴元件名或中文標題。
+        const decl = source.statements.find(s => ts.isFunctionDeclaration(s) && s.name?.text === tag);
+        const stmt = decl?.body?.statements.length === 1 && decl.body.statements[0];
+        const row = stmt && ts.isReturnStatement(stmt) && unwrapExpression(stmt.expression);
+        if (!row || !ts.isJsxElement(row) || row.openingElement.tagName.getText() !== 'tr') other = true;
+        else if (!seen.has(decl)) {
+          seen.add(decl);
+          visit(row);
+        }
+      }
+      if (node.attributes.properties.some(p => ts.isJsxSpreadAttribute(p) || /^on[A-Z]/.test(propertyName(p)))) other = true;
+    }
+    if (ts.isJsxExpression(node) && node.expression
+        && !ts.isStringLiteralLike(node.expression) && !ts.isIdentifier(node.expression)) other = true;
+    if (!other) ts.forEachChild(node, visit);
+  }
+  visit(body);
+  return hasTable && !other;
+}
+
 // 檢閱器既可用內嵌控制項，也可用 Storybook args。只檢查可直接證明的失配。
 function checkInspector(file, definition) {
   if (!definition) return;
@@ -410,6 +444,7 @@ function checkInspector(file, definition) {
   const render = unwrapExpression(objectProperty(definition, 'render'));
   if (render && (ts.isArrowFunction(render) || ts.isFunctionExpression(render))) {
     const value = unwrapExpression(render.body);
+    if (!render.parameters.length && tableWithoutPreview(value)) fail('只有屬性表，請加上可操作的實際元件');
     if (value.kind === ts.SyntaxKind.NullKeyword || value.kind === ts.SyntaxKind.FalseKeyword
       || (ts.isJsxFragment(value) && value.children.length === 0)) fail('不能只有空預覽');
   }

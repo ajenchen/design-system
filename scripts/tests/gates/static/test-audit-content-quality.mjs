@@ -409,7 +409,15 @@ const optionInspector = `export const Inspector = {
 const replaceInspector = story => anatomyOrig.replace('export const Inspector', story + 'export const OtherInspector')
   .replace("OtherInspector = {\n  name: '元件檢閱器'", "OtherInspector = {\n  name: '控制樣本'")
 const missingSize = anatomyOrig.replace('export const SizeMatrix', 'export const OtherSize')
+const tableOnly = emptyInspector.replace('=> null', '=> <div><table><tbody><tr><td>屬性</td></tr></tbody></table></div>')
+const localRow = tableOnly.replace('<tr><td>屬性</td></tr>', '<Attribute label="名稱" />')
+const rowRenderer = 'function Attribute({ label }) { return <tr><td>{label}</td></tr> }\n'
 const checks = [
+  [anatomyTarget, rowRenderer + replaceInspector(localRow), 'Inspector 只有屬性表'],
+  [anatomyTarget, rowRenderer.replace('{label}', '<input value={label} />') + replaceInspector(localRow), ''],
+  [anatomyTarget, replaceInspector(tableOnly), 'Inspector 只有屬性表'],
+  [anatomyTarget, replaceInspector(tableOnly.replace('<div>', '<div><Preview />')), ''],
+  [anatomyTarget, replaceInspector(tableOnly.replace('屬性', '<button>摺疊</button>')), ''],
   [target, first + amended, 'Save 與 Same 除名稱外完全相同'],
   [target, first + amended.replace('>確認<', '>再次確認<'), ''],
   [target, first + amended.replace('docs: {', "layout: 'fullscreen', docs: {"), ''],
