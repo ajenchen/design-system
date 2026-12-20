@@ -4,9 +4,10 @@
  * @implements packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名 「禁 `fullWidth` / `block` / `autoWidth` 這類同義名」 sha:63d8a4b95e77
  * @implements-reviewed 2026-12-15: 「元件 Props 命名」段在閘名後加了「(DS repo 專用,只量 DS 公開元件;使用端用到已移除的舊名由 `npm run typecheck` 報錯)」與相容政策那一列的使用端升級做法(0.1.0-beta.167 S1,出貨文件標 DS repo 專用);禁同義名的規則沒改,本檔判定不用改
  * @implements-reviewed 2026-12-10: 「尺寸參數」表 standardRowHeight 那一列由「內距、第一行位置、表頭跟著它算」改成「內距、第一行位置跟著它算(表頭不跟」(0.1.0-beta.162);本檔判的是尺寸類參數的名字與型別(standardRowHeight 收數字、舊名不回流),不管表頭,判定不用改
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「**多欄位表單(FieldGroup 或兩個以上 Field)要限寬** → `WidthContainer maxWidth={N}`,不在 FieldGroup / 外層 div 寫 `max-w-*` / `w-*`。」 sha:d6017844b8ed
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「其餘例外在那一行或上一行寫 `width-container-allow: <屬於上面哪一種、為什麼>`,沒寫就紅,寫了卻沒有對應的寫法也紅。」 sha:d6017844b8ed
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#禁止事項 「在 `FieldGroup` 或外層 div 寫 `max-w-*` / `w-*` 限表單寬」 sha:ca252e06c8b4
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「**多欄位表單(FieldGroup 或兩個以上 Field)要限寬** → `WidthContainer maxWidth={N}`,不在 FieldGroup / 外層 div 寫 `max-w-*` / `w-*`。」 sha:09cad0b17486
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「其餘例外在那一行或上一行寫 `width-container-allow: <屬於上面哪一種、為什麼>`,沒寫就紅,寫了卻沒有對應的寫法也紅。」 sha:09cad0b17486
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「靜態檢查(見「機械強制」)把浮層內容那一層本身(`*Content`;它裡面的寫法照常判,BL-630)、`<aside>`、有框(`border*`)、並排格子(`grid-cols-*`)、`test-only` story 裡的寫法直接放行」 sha:09cad0b17486
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#禁止事項 「在 `FieldGroup` 或外層 div 寫 `max-w-*` / `w-*` 限表單寬」 sha:c060d5c8ee0b
  * @gate-contract
  *   保證: 尺寸參數只有一套名字(`ds-canonical/references/props-naming.md`「尺寸參數」,user 2026-11-11「尺寸:甲」)——
  *         撐滿 / 跟內容只叫 `width="fill"` / `width="hug"`,`size` 只當檔位,欄位家族不漏 HTML 原生 width / height,
@@ -28,7 +29,7 @@
  *       R7 表單寬度不寫在 FieldGroup / 外層元素上(2026-12-16 BL-586;width-container.spec.md「範例怎麼寫」):DS 的範例
  *          (packages/design-system/src 底下的 .stories.tsx)與產品(apps/ 底下的 .tsx)裡,`<FieldGroup>` 自己的 className 有 `max-w-*` /
  *          固定 `w-*`,或任一元素(WidthContainer 除外)的 className 有它、子樹直接包著 `<FieldGroup>` 或兩個以上 `<Field>` ——
- *          放行:浮層內容(*Content)與它裡面、`<aside>`、className 有 `border*` 或 `grid-cols-*`、`tags: ['test-only']` 的 story 物件裡;
+ *          放行:浮層內容那一層本身(*Content;它裡面照常判,2026-12-19 BL-630)、`<aside>`、className 有 `border*` 或 `grid-cols-*`、`tags: ['test-only']` 的 story 物件裡;
  *          其餘例外在那一行或上一行寫 `width-container-allow: <理由>`(理由 ≥ 8 字);例外寫了、那一行與下一行卻沒有命中 → 過期也紅。
  *          只看 className 裡寫死的字串(cn(…) / 樣板字串裡的字面也算);className 用變數傳進來的看不到(已知限制)。
  *          盲區:外層 max-w 包著表單子元件(<div className="max-w-md"><SettingsForm/></div>,FieldGroup / Field 寫在子元件裡)看不到 ——
@@ -309,8 +310,9 @@ export function widthContainerHits(path, text) {
   const usedEscapes = new Set()
   const passed = (n) => {
     if (R7_OVERLAY.test(tagOf(n)) || tagOf(n) === 'aside' || tagOf(n) === 'WidthContainer') return true
+    // 浮層只放行 *Content 那一層本身(它寫的寬是浮層多寬);它裡面的表單限寬照常判 —— 浮層 body 裡要最大寬也是包 WidthContainer
+    // (width-container.spec.md「版面規則」浮層 body 那一條、「範例怎麼寫」不動的六種第一種;2026-12-19 BL-630。修前「與它裡面」整棵放行)
     for (let p = n.parent; p; p = p.parent) {
-      if (isEl(p) && R7_OVERLAY.test(tagOf(p))) return true
       if (ts.isObjectLiteralExpression(p) && p.properties.some((pr) => ts.isPropertyAssignment(pr) && pr.name.getText(sf) === 'tags'
         && ts.isArrayLiteralExpression(pr.initializer) && pr.initializer.elements.some((e) => ts.isStringLiteralLike(e) && e.text === 'test-only'))) return true
     }
@@ -642,6 +644,9 @@ function selftest() {
   expect(r7('const a = <div className="max-w-sm"><FieldGroup /></div>', 'apps/acme/src/settings.tsx').length === 1, 'R7:產品(apps/)也掃')
   expect(r7('const a = (\n  // width-container-allow: 短\n  <div className="max-w-sm"><FieldGroup /></div>\n)').length === 1, 'R7:例外理由太短應紅')
   expect(r7('// width-container-allow: 這裡已經沒有任何表單寬度寫法了\nconst a = <div />').some((h) => h.found.includes('沒有表單寬度')), 'R7:例外寫了卻沒有對應寫法(過期)應紅')
+  // 浮層裡面照常判(2026-12-19 BL-630;修前整棵放行,這兩題在修前的放行法下是綠 = 漏抓)
+  expect(r7('const a = <DialogContent><div className="max-w-sm"><FieldGroup /></div></DialogContent>').length === 1, 'R7:浮層內容裡的外層 div max-w-sm 包 FieldGroup 應紅')
+  expect(r7('const a = <SheetContent><SheetBody><FieldGroup className="max-w-md"><Field /></FieldGroup></SheetBody></SheetContent>').length === 1, 'R7:側滑面板 body 裡 FieldGroup 自己寫 max-w-md 應紅')
   // 放行的每一種都不誤報(兩面對照的「綠」那一面)
   const r7Green = [
     ['WidthContainer', 'const a = <WidthContainer maxWidth={384}><FieldGroup><Field /></FieldGroup></WidthContainer>'],
@@ -651,7 +656,7 @@ function selftest() {
     ['有框卡片', 'const a = <form className="w-80 border border-border rounded-md"><Field /><Field /></form>'],
     ['並排格子', 'const a = <div className="grid grid-cols-2 max-w-4xl"><FieldGroup /></div>'],
     ['浮層內容', 'const a = <SheetContent className="sm:max-w-lg"><Field /><Field /></SheetContent>'],
-    ['浮層裡面', 'const a = <DialogContent><div className="max-w-sm"><FieldGroup /></div></DialogContent>'],
+    ['浮層 body 裡的 WidthContainer', 'const a = <DialogContent width="xl"><DialogBody><WidthContainer maxWidth={640}><FieldGroup><Field /></FieldGroup></WidthContainer></DialogBody></DialogContent>'],
     ['aside 區塊', 'const a = <aside className="w-80"><Field /><Field /></aside>'],
     ['test-only story', "export const T = { tags: ['test-only'], render: () => <div className=\"max-w-sm\"><FieldGroup /></div> }"],
     ['上一行例外', 'const a = (\n  // width-container-allow: 設計原則頁的規則示意框\n  <div className="max-w-sm"><FieldGroup /></div>\n)'],

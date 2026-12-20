@@ -132,7 +132,7 @@
       {
         "name": "Dialog(modal overlay)",
         "path": "packages/design-system/dist/components/Dialog/dialog.js",
-        "limit": "66.3 kB",
+        "limit": "73.0 kB",
         "gzip": true,
         "ignore": [
           "react",

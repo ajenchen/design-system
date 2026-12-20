@@ -85,6 +85,11 @@ export function loadConsentPolicy(path = WORKFLOW_PATH) {
  *   - nonUserFrames 列的框(`<名稱 …>…</名稱>`)整段拿掉;沒收尾的框從開頭標籤拿到結尾(寧可少判,不可多判);
  *   - 剩下的(user 在通知前後自己打的字)照常判。
  * 清單住 release-workflow.json(與其他判準同一份);hook 與 agent 手動落地(writeReleaseConsent)都先過這一關。
+ * check_propose_without_benchmark.sh 的問句 / 額度 / M26 提示也只看這一段(下方命令列 `--question` / `--user-voice`;
+ * 2026-12-19 BL-497 (2) 拿掉那支 hook 自己的框判斷 PROMPT_HARNESS_FRAME_RE,改用這一份)。
+ * 「Another Claude session sent a message:」2026-12-19 補進 nonUserPreambles:本機對話紀錄 1556 則跨 session 訊息以它開頭、後面接
+ * <cross-session-message> / <agent-message> 框;舊 hook 另認的「[Subagent hand-back]」只出現在 <agent-message> 框裡(775 則,沒有一則在開頭),
+ * 框已整段拿掉,不另列;「Another session sent a message:」(沒有 Claude)在對話紀錄裡沒有一則當 prompt 開頭出現過,不列。
  */
 export function userVoiceOfPrompt(text, policy = loadConsentPolicy()) {
   let value = String(text ?? '')
@@ -351,14 +356,20 @@ export function isReleaseRequestPhrase(text, policy = loadConsentPolicy()) {
 // 直接執行時當成小 CLI:從 stdin 讀整段原話,印出判定。
 // hook(bash)靠它消費同一份判準 —— 不讓 bash 再自己寫一套 regex(那正是三方漂移的來源)。
 //   (無參數)   → `<verdict>\t<reason>`(record_release_consent.sh;只判 user 自己打的字,整則不是 → `not-user\t<全文判定>`)
-//   --question → `question` 或 `statement`(check_propose_without_benchmark.sh 的問句提醒「一題只答一次」)
+//   --question   → `question` 或 `statement`(check_propose_without_benchmark.sh 的問句提醒「一題只答一次」);
+//                  只判 user 自己打的字(userVoiceOfPrompt):整則只剩框 → statement(BL-497 (2))
+//   --user-voice → user 自己打的字原文(同一支 hook 的額度 / M26 提示只看這一段;整則只剩框 → 空)
 if (isDirectRun(import.meta.url)) {
   const chunks = []
   process.stdin.on('data', (c) => chunks.push(c))
   process.stdin.on('end', () => {
     const text = Buffer.concat(chunks).toString('utf8')
     if (process.argv.includes('--question')) {
-      process.stdout.write(`${isQuestionText(text) ? 'question' : 'statement'}\n`)
+      process.stdout.write(`${isQuestionText(userVoiceOfPrompt(text)) ? 'question' : 'statement'}\n`)
+      return
+    }
+    if (process.argv.includes('--user-voice')) {
+      process.stdout.write(userVoiceOfPrompt(text))
       return
     }
     // BL-014:先取 user 自己打的字。整則都是代理 / 背景通知 → `not-user\t<全文的判定>`(hook 不落地、不撤回;

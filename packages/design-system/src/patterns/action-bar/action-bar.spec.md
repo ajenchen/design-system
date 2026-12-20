@@ -367,6 +367,8 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 3. 單一按鈕的群組不需要溢出，空間極端不足時整個隱藏
 ```
 
+**預設接口 = `./toolbar.tsx` `Toolbar`(2026-12-19 BL-633)**:產品只給「有哪些按鈕(`ToolbarGroup` 分群、`ToolbarItem`)、誰先收(`priority`)、收起時在選單裡顯示什麼(`menuItem`)」,下面這一段的量法、觸發鈕、選單、群組之間的分隔線(第五節)、沒有觸發鈕的組整組收起時那條線一起藏、整條一個 Tab 停點(`keyboard-model-canonical.md`「工具列:整條一站 + ← →」)都由它做,不新訂行為;末端 / 群組溢出照第六節「判斷標準」由「有沒有任何一組給 `overflow`」決定。要自己接 hook 的(版面特殊、`Toolbar` 包不住)才照下面這段。
+
 **量法 = `../../hooks/use-overflow-items.ts` `useOverflowCollapse`**(末端溢出與群組溢出同一支公開 hook;2026-11-27 workspace H31,工程,協調者採用查證選項甲):量容器寬與每一項的寬,依消費端給的 `priority`(數字越大越晚收)把放不下的收進所屬群組的觸發鈕 —— 誰先收、誰當群組代表由消費端決定(下方「搜尋框」表 C30);**全部放得下時不出觸發鈕、不替它留位**,只有真的放不下才替收了東西的那一組留觸發鈕寬(與 `../../components/Combobox/combobox.spec.md`「單行溢出」同一條、同一份決定 `decideCollapsedCount`)。上面第 3 條:單一按鈕的群組不註冊觸發鈕,收起時整個隱藏,旁邊的分隔線(`registerDivider`)一起藏。上面第 2 條(2026-11-29 BL-040 落地):有觸發鈕的群組 `priority` 最高的那一顆是群組代表、hook 永遠不收 —— 極窄時不會剩觸發鈕夾在兩條線之間(第五節孤立檢查);第六節「永久的」群組溢出 = `registerTrigger(group, { pinned: true })`(觸發鈕常駐,收起的項目接在它的選單後面);能收的都收了仍放不下時 hook 回 `overflowsAfterCollapse`,窄寬怎麼辦由消費端決定(下方「搜尋框」表 C30);寬度一律量版面盒(Dialog / Popover 開場縮放時不多收);容器裡另放**不註冊**的可壓縮項目(標題、搜尋框、並排的下拉)時,量的那一刻一律以下限計(規則只住下方「搜尋框 / 標題」第一列)。用法與前提見該 hook 的 JSDoc;閘 `scripts/gates/browser/action-bar-toolbar-invariant.mjs`「收合」「標題列」段。
 
 **末端溢出第 3、4 條的量法(先收文字、再收進「…」;2026-12-01 BL-144,工程)**:同一支 hook,項目註冊時給選填的 `iconOnlyFallback: true` = 這一顆空間不夠時可以先收成只剩圖示;不給 = 照舊直接收進觸發鈕(既有工具列畫面不變)。順序:能收成圖示的照 `priority` 小的先收成圖示;**每一顆能收成圖示的都收成圖示之後**,才把它們依 `priority` 收進「…」;沒給的項目照舊依 `priority` 收進「…」—— 上面第 1 條的低頻業務操作 `priority` 給低、不給 `iconOnlyFallback`,最先收進「…」;第 2 條的工具操作本來就只有圖示,不註冊給 hook(不收、維持不變);主按鈕 `priority` 給最高、不給 `iconOnlyFallback`(第 3 條「主按鈕最後保留 label」:主按鈕保留字,不收成圖示)。呼叫端照 hook 回傳的 `iconOnlyIndices` 把那幾顆畫成 `<Button iconOnly aria-label={原本的字}>`(Button 自動補 Tooltip,上方第四節「所有 icon-only 按鈕必須設定 `aria-label`」);收進「…」的在選單裡照常列字。哪幾顆可以給:只有第四節「Icon 的適用性」判定**不讀字也認得出**的(第 4 條),由產品逐顆宣告【AI 推導:原則是第 4 條,逐顆判定屬產品】。換樣子時握著焦點的那一顆,焦點留在它身上(鍵盤使用者縮放視窗時焦點不掉)。世界級對照:Adobe React Spectrum ActionGroup `buttonLabelBehavior="collapse"`「the text is visible if space is available, and hidden when space is limited」「The labels will be automatically shown in tooltips when collapsed.」「The text is always visible when the item is collapsed into a menu.」(<https://react-spectrum.adobe.com/react-spectrum/ActionGroup.html>;它整組一起收,本 DS 逐顆宣告);Fluent UI CommandBar 每顆可設 `iconOnly`「Show only an icon for this item, not text.」,放不下時由 `onReduceData`「Custom function to reduce data if items do not fit in a given space.」一步一步縮(<https://github.com/microsoft/fluentui/blob/master/packages/react/src/components/CommandBar/CommandBar.types.ts>);Windows Ribbon 每顆控件在各尺寸宣告 `IsLabelVisible`,依 `ScalingPolicy` 由大到小縮,最後才收成 `Popup`(<https://learn.microsoft.com/en-us/windows/win32/windowsribbon/windowsribbon-templates>)。範例 `action-bar.stories.tsx`「收合量測:末端溢出先收文字」;閘同一支 `scripts/gates/browser/action-bar-toolbar-invariant.mjs`「收文字」段。
@@ -484,7 +486,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 
 ## 邊界與分權
 
-本 pattern 是組合指南（無 runtime 元件）——元件級邊界（無可見 action 時不渲染空操作列 / loading / disabled 狀態）與 a11y 細節由消費端元件 own：icon-only 必設 `aria-label` + tooltip（見第四節，Button own）；溢出選單的鍵盤 / focus 行為由 `DropdownMenu` own（見第六節）。
+本 pattern 是組合指南,另有一個 runtime 件 `./toolbar.tsx` `Toolbar`(2026-12-19 BL-633:預設會收合的工具列,收合 / 分隔線 / 工具列鍵盤照本檔第五到七節與 `keyboard-model-canonical.md`「工具列:整條一站 + ← →」,不另訂行為)——元件級邊界（無可見 action 時不渲染空操作列 / loading / disabled 狀態）與 a11y 細節由消費端元件 own：icon-only 必設 `aria-label` + tooltip（見第四節，Button own）；溢出選單的鍵盤 / focus 行為由 `DropdownMenu` own（見第六節）。
 
 ## 關聯文件
 
@@ -502,6 +504,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 - `calendar-parts.spec.md`
 - `calendar.spec.md`
 - `coachmark.spec.md`
+- `columns.spec.md`
 - `data-table.spec.md`
 - `dialog.spec.md`
 - `file-viewer.spec.md`

@@ -49,6 +49,20 @@
       "type": "array",
       "items": { "$ref": "#/$defs/ledgerEntry" }
     },
+    "dsChangesRemove": {
+      "description": "BL-590:拿掉變更帳本最後一節(這一版,還沒發布)changes / added / updated 裡的條目(例:某一包退出這一版,它已登記的條目沒出貨)。只准最後一節;id 在已發布的節、最後一節與帳本歷史都找不到、或同一次合回有草稿正要加同一個 id → merge-point 紅並指名。已發布的改寫 errata。拿掉後的帳本照同一套 ledgerShapeProblems / ledgerBacklogProblems 驗",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["section", "id", "reason"],
+        "properties": {
+          "section": { "enum": ["changes", "added", "updated"] },
+          "id": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+[^/]*/.+$" },
+          "reason": { "type": "string", "minLength": 4, "description": "為什麼這一版不出貨(印在合回紀錄)" }
+        }
+      }
+    },
     "goalAlignment": {
       "description": "這一包對全部目標的交代(holistic §5;work-process「每一包」第 1 點):governance/backlog/goal-coverage.json goals[] 裡合理 / 部分合理、沒被取代的每一句恰好一列。verdict 滿足 / 部分 / 違反 / 不適用;ref = 錨點(檔 「逐字句」,可接說明;scripts/lib/anchored-ref.mjs 驗)或一句理由(不適用要寫為什麼);部分 / 違反要 item 指到正本的 BL-### 或這份草稿的 BL-NEW-n。缺列、多列、重複 → merge-point --check-draft 紅",
       "type": "array",
@@ -93,6 +107,20 @@
           "kind": { "enum": ["a", "b", "c"] },
           "ref": { "type": "string", "minLength": 4 }
         }
+      }
+    },
+    "budget": {
+      "description": "派工預算(BL-338 的 G-04 寫入那一半;AGENTS.md「分診與預算」:「派工先寫預算(代理數/花費/牆鐘/治理佔比)」)。每份草稿必填(merge-point --check-draft / --apply 沒寫就紅;budgetProblems):實作者照派工單逐項抄,協調者自己做的那一份照開工前定的寫。agents = 代理數(含之後派的核對者;協調者自己做 = 0);tokens = 花費上限(token 數);metric = tokens 比的是 fresh(新處理 = input + output + 快取寫入,預設)或 total(四項合計,含快取讀取);wallMinutes = 牆鐘上限(分鐘;派工單寫區間取上限);governanceSharePercent = 治理佔比(計畫值 %,0–100);source = 派工單的出處或那一行原文(選填)。--apply 原樣寫進合回點帳本 alignments 這一包的列 budget,agent-token-readback --record 拿它判超預算(不再從派工 prompt 的文字猜)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agents", "tokens", "wallMinutes", "governanceSharePercent"],
+      "properties": {
+        "agents": { "type": "integer", "minimum": 0 },
+        "tokens": { "type": "integer", "minimum": 1 },
+        "metric": { "enum": ["fresh", "total"] },
+        "wallMinutes": { "type": "number", "exclusiveMinimum": 0 },
+        "governanceSharePercent": { "type": "number", "minimum": 0, "maximum": 100 },
+        "source": { "type": "string", "minLength": 4 }
       }
     },
     "meansRefReplace": {
@@ -230,7 +258,7 @@
             "properties": {
               "job": { "type": "string", "minLength": 1 },
               "step": { "type": "string", "minLength": 1 },
-              "part": { "enum": ["cross", "full"] },
+              "part": { "anyOf": [{ "enum": ["cross", "full"] }, { "type": "string", "pattern": "^全庫行 .+" }], "description": "全庫行 <那一行> = 合回點收的那種行一行一個單位(--merge-point 逐行、--package 的便宜全庫靜態;0.1.0-beta.168 wp21 起收據會寫)" },
               "seconds": { "type": "number", "minimum": 0 },
               "status": { "enum": ["OK", "FAIL"] }
             }
@@ -246,7 +274,10 @@
             "ciReadable": { "type": "boolean" },
             "thresholdSeconds": { "type": ["number", "null"] },
             "basis": { "type": "array", "items": { "type": "string" } },
-            "blind": { "type": "array", "uniqueItems": true, "items": { "enum": ["threshold", "local"] } }
+            "blind": { "type": "array", "uniqueItems": true, "items": { "enum": ["threshold", "local"] } },
+            "cheapSeconds": { "type": ["number", "null"], "description": "0.1.0-beta.168 wp21:便宜全庫靜態的門檻秒數(scripts/lib/check-placement.mjs cheapStaticThreshold;null = 量不到);--package 與 --merge-point --cheap-static 的收據才有" },
+            "cheapCapSeconds": { "type": ["number", "null"], "description": "0.1.0-beta.168 wp21 規格核對必修 2:便宜全庫靜態的總量上限秒數 = 每個合回點預期省下的 CI 秒數(scripts/lib/check-placement.mjs mergePointBudget saved;null = 量不到,便宜行一律交 CI);--package 與 --merge-point --cheap-static 的收據才有" },
+            "cheapOnly": { "const": true, "description": "--merge-point --cheap-static 的收據:合回點只跑便宜全庫靜態,其餘一律交 CI" }
           }
         }
       }

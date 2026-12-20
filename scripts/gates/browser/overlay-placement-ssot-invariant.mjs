@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「新寫死一處沒登記 → 靜態閘紅」 sha:ff5e7c4c7a85
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「新寫死一處沒登記 → 靜態閘紅」 sha:80bb002cfd1b
  * @implements-reviewed 2026-12-08: BL-353 合回後的語意衝突(規格核對 R2):第 4 條「寫死的值」表刪掉 `_calendar-demo.tsx` `PopoverContent` `side="right"` `align="start"` 那一列 —— BL-353 照 DT-EXAMPLE 刪了那個手刻 Popover(點任務改開 DS Dialog);第 1–3 條與表的格式一字未改,本閘照表比對寫死的值(刪列後 29 處全對到 27 列、0 過期列),判定不用改
  * @implements-reviewed 2026-12-08: BL-352 規格核對必修:第 2 條「容器」拆成「容器(第 2 條)」與「DS 自動判欄位類選單時量的範圍」兩件、第 3 條標「改自 BL-351 的」AI 推導;第 4 條「寫死的值」登記表與標記段一字未改,本閘判定不用改
  * @implements-reviewed 2026-12-08: 規格只改第 4 條「寫死的值」表裡 DropdownMenu 停用原因那一列的檔名(dropdown-menu.tsx →「components/DropdownMenu/dropdown-menu-disabled-reason.tsx」:停用原因整段 2026-12-08 原樣搬出,主檔超過 800 行上限);元素、值、理由與第 1–3 條一字未改,本閘判定不用改(這一列的對照由本閘現況必綠驗:改前舊檔名列判過期、新檔未登記,兩處紅)
+ * @implements-reviewed 2026-12-19: 第 4 條寫死的值表只換列(0.1.0-beta.168 整合分支 2bd587149 的 PR CI 紅:BL-633 新檔 toolbar.tsx 兩處寫死的 align 沒登記、看板工具列的 ⋮ 改經 Toolbar 後 _board-toolbar.tsx 那一列過期) —— 新增兩列 「patterns/action-bar/toolbar.tsx` | `DropdownMenuContent` | `align="start"` | 群組溢出的收合鈕接在那一群末端,群組溢出用在沒有標題、按鈕靠左的編輯器工具列(`../../patterns/action-bar/action-bar.spec.md`」「對齊方向的決定」「)→ 第 2 條」「左側 / 左上」「;BL-633 之前的範例手排時同值」 與 「patterns/action-bar/toolbar.tsx` | `DropdownMenuContent` | `align="end"` | 末端 ⋯ 在操作列絕對末端(`../../patterns/action-bar/action-bar.spec.md`」「末端溢出」「右側 / 右上」「;看板工具列的更多動作經這一處,BL-633 之前登記在 `components/AppShell/_board-toolbar.tsx`」,刪掉 _board-toolbar.tsx DropdownMenuContent 那一列;本閘讀表、比對程式裡寫死的值的判定沒變,判定不用改
  * @gate-contract
  *   保證: 錨定浮層的擺放(side / align / sideOffset / alignOffset / collisionPadding)只有一份(`packages/design-system/src/tokens/elevation/elevation.spec.md`「擺放」;
  *         常數與算式住 `tokens/elevation/overlay-geometry.ts`,量測與掛法住 `lib/overlay-placement.ts` `useOverlayPlacement`;BL-352):

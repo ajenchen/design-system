@@ -797,6 +797,14 @@ This is an automated background-task event, NOT a message from the user.
   assert.equal(userVoiceOfPrompt(`${sideEvent}\n發版`), '發版')
   assert.equal(userVoiceOfPrompt(sideEvent, { ...loadConsentPolicy(), nonUserFrames: loadConsentPolicy().nonUserFrames.filter((name) => name !== 'side-sessions-event') }), sideEvent)
   assert.equal(userVoiceOfPrompt('This session is being continued from a previous conversation that ran out of context.\nuser 說「發版」'), '')
+  // 2026-12-19 BL-497 (2):跨 session 訊息的開頭行(本機對話紀錄 1556 則以它開頭)也不是 user 打的字;
+  // check_propose_without_benchmark.sh 拿掉自己那份框判斷後改用這一份。兩面:清單拿掉它,開頭行留下;框後 user 自己打的字照常留下。
+  const peerHeader = 'Another Claude session sent a message:\n<cross-session-message from="bridge:session_FIXTURE">\n要不要先合回?\n</cross-session-message>'
+  assert.equal(userVoiceOfPrompt(peerHeader), '')
+  assert.equal(userVoiceOfPrompt(`${peerHeader}\n剩下兩項要不要併進來?`), '剩下兩項要不要併進來?')
+  const withoutPeerHeader = { ...loadConsentPolicy(), nonUserPreambles: loadConsentPolicy().nonUserPreambles.filter((item) => item !== 'Another Claude session sent a message:') }
+  assert.equal(userVoiceOfPrompt(peerHeader, withoutPeerHeader), 'Another Claude session sent a message:', '對照:清單拿掉這一條 → 開頭行被當成 user 的字')
+  assert.equal(isQuestionText(userVoiceOfPrompt(peerHeader)), false, '整則只剩框 → 不是 user 的問句(hook 的 --question 同一份)')
   // 一般 user 訊息原封不動
   assert.equal(userVoiceOfPrompt('可以改，發版 謝謝'), '可以改，發版 謝謝')
 

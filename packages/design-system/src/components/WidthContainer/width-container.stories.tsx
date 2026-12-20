@@ -1,8 +1,14 @@
 // @story-baseline: packages/design-system/src/components/AppShell/app-shell.stories.tsx#AsideFooterComposer (AppShell 主側欄佈局 + 右側面板)
+// @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#WithTabsInHeader (對話框標頭內含分頁:Tabs 包住整個 DialogContent、TabsContent 放進 DialogBody 並 mt-0)
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { WidthContainer } from './width-container'
 import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app-shell'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
+import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetBody, SheetFooter, SheetClose } from '@/design-system/components/Sheet/sheet'
+import { Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverTitle, PopoverBody, PopoverFooter, PopoverClose } from '@/design-system/components/Popover/popover'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
+import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
 import { AcmeSidebar, PageHeader, navLabel } from '@/design-system/components/AppShell/_demo-helpers'
 import { SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 import { Field, FieldLabel, FieldDescription, FieldGroup } from '@/design-system/components/Field/field'
@@ -19,7 +25,7 @@ const meta: Meta<typeof WidthContainer> = {
   component: WidthContainer,
   parameters: {
     layout: 'fullscreen',
-    docs: { description: { component: '內容區裡「有最大寬的內容」那一層:最大寬由使用端給數字,區塊夠寬時水平置中,窄了跟著縮、兩側固定 loose。用在頁面主區、右側面板這類比內容寬很多的區塊,不分內容種類(表單、設定頁、文件文章、總覽卡片清單);浮層裡的表單跟著浮層寬,不用它。' } },
+    docs: { description: { component: '內容區裡「有最大寬的內容」那一層:最大寬由使用端給數字,區塊夠寬時水平置中,窄了跟著縮、兩側固定 loose。用在頁面主區、右側面板這類比內容寬很多的區塊,不分內容種類(表單、設定頁、文件文章、總覽卡片清單)。浮層裡的表單預設跟著浮層寬、不用它;同一個浮層裡有一頁比浮層窄很多(例:超大對話框的「一般」分頁)時才放進浮層的 body —— body 已經給了兩側 loose,它不再多加一層。' } },
   },
 }
 export default meta
@@ -145,4 +151,209 @@ export const SettingsPageAndPanel: Story = {
       </SidebarProvider>
     )
   },
+}
+
+// ── 浮層 body 裡的最大寬(BL-630;width-container.spec.md「版面規則」最後一條、「狀態疊加」浮層 body 那一欄)───────────────
+// 專案設定:「成員」分頁是一張六欄的成員表,大檔 lg 的 body 放不下 → 超大檔 xl(dialog.spec.md「寬度檔位」選檔規則)。
+// 「一般」分頁只有四個欄位:撐滿 xl 的 body 欄位會長到 900 多 px,包 WidthContainer、用同一個產品表單最大寬(FORM_MAX_WIDTH)
+// → 停在 640、在 body 裡水平置中。WidthContainer 直接放進 DialogBody(在 TabsContent 裡):DialogBody 已經給了兩側 loose,
+// WidthContainer 不再多加一層;對話框被視窗夾窄時兩側仍只有一個 loose。「成員」分頁不包:表格要用滿寬(spec「何時不用」)。
+type ProjectMember = { id: string; name: string; email: string; role: string; team: string; joined: string; lastSeen: string }
+const PROJECT_MEMBERS: ProjectMember[] = [
+  { id: 'm1', name: 'Alan Chen', email: 'alan.chen@acme.com', role: '管理員', team: '結帳', joined: '2025-03-04', lastSeen: '5 分鐘前' },
+  { id: 'm2', name: 'Betty Wu', email: 'betty.wu@acme.com', role: '編輯者', team: '結帳', joined: '2025-06-18', lastSeen: '1 小時前' },
+  { id: 'm3', name: 'Charlie Lee', email: 'charlie.lee@acme.com', role: '編輯者', team: '付款', joined: '2025-09-02', lastSeen: '昨天' },
+  { id: 'm4', name: 'Diana Kim', email: 'diana.kim@acme.com', role: '檢視者', team: '設計', joined: '2026-01-12', lastSeen: '3 天前' },
+  { id: 'm5', name: 'Ethan Park', email: 'ethan.park@acme.com', role: '檢視者', team: '資料', joined: '2026-04-27', lastSeen: '2 週前' },
+]
+const PROJECT_MEMBER_COLUMNS: DataTableColumnDef<ProjectMember>[] = [
+  { accessorKey: 'name', header: '成員', meta: { type: 'string', width: 160 } },
+  { accessorKey: 'email', header: 'Email', meta: { type: 'string', width: 232 } },
+  { accessorKey: 'role', header: '角色', meta: { type: 'string', width: 96 } },
+  { accessorKey: 'team', header: '團隊', meta: { type: 'string', width: 96 } },
+  { accessorKey: 'joined', header: '加入日期', meta: { type: 'string', width: 120 } },
+  { accessorKey: 'lastSeen', header: '最後上線', meta: { type: 'string', width: 120 } },
+]
+const PROJECT_VISIBILITY: SelectOption[] = [
+  { value: 'team', label: '工作區成員都看得到' },
+  { value: 'private', label: '只有專案成員看得到' },
+]
+
+function ProjectGeneralForm() {
+  const [visibility, setVisibility] = React.useState('team')
+  return (
+    <FieldGroup>
+      <Field required>
+        <FieldLabel>專案名稱</FieldLabel>
+        <Input defaultValue="Q3 結帳流程改版" />
+      </Field>
+      <Field required>
+        <FieldLabel>專案代號</FieldLabel>
+        <Input defaultValue="CHK" />
+        <FieldDescription>議題編號的前綴(例:CHK-128);改了之後舊編號仍會轉到新編號</FieldDescription>
+      </Field>
+      <Field>
+        <FieldLabel>誰看得到</FieldLabel>
+        <Select options={PROJECT_VISIBILITY} value={visibility} onChange={setVisibility} />
+      </Field>
+      <Field>
+        <FieldLabel>專案簡介</FieldLabel>
+        <Textarea rows={3} defaultValue="把結帳從四步收成兩步,並加入 Apple Pay 與 LINE Pay。" />
+      </Field>
+    </FieldGroup>
+  )
+}
+
+/** initiallyOpen 只給 test-only「開啟狀態」用(參數不叫 defaultOpen,理由同 dialog.stories.tsx「長內容」那支的註解) */
+function ProjectSettingsDialog({ initiallyOpen = false }: { initiallyOpen?: boolean }) {
+  return (
+    <Dialog defaultOpen={initiallyOpen}>
+      <DialogTrigger asChild>
+        <Button variant="tertiary">專案設定</Button>
+      </DialogTrigger>
+      <DialogContent width="xl">
+        <Tabs defaultValue="general">
+          <DialogHeader
+            tabsSlot={
+              <TabsList>
+                <TabsTrigger value="general">一般</TabsTrigger>
+                <TabsTrigger value="members">成員</TabsTrigger>
+              </TabsList>
+            }
+          >
+            <DialogTitle>專案設定</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            {/* mt-0:DialogBody 已給標頭 → 內容那段距離(同 dialog.stories.tsx「標頭內含分頁」) */}
+            <TabsContent value="general" className="mt-0">
+              <WidthContainer maxWidth={FORM_MAX_WIDTH}>
+                <ProjectGeneralForm />
+              </WidthContainer>
+            </TabsContent>
+            <TabsContent value="members" className="mt-0">
+              <DataTable columns={PROJECT_MEMBER_COLUMNS} data={PROJECT_MEMBERS} getRowId={(r) => r.id} maxHeight="none" aria-label="專案成員" />
+            </TabsContent>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="tertiary">取消</Button>
+            </DialogClose>
+            <DialogClose asChild>
+              <Button variant="primary" onClick={() => toast({ variant: 'success', title: '專案設定已儲存' })}>儲存</Button>
+            </DialogClose>
+          </DialogFooter>
+        </Tabs>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export const WideDialogPage: Story = {
+  name: '超大對話框裡比較窄的一頁',
+  parameters: {
+    docs: { description: { story: '「專案設定」因為「成員」分頁的表格要寬,用超大檔(960)。「一般」分頁只有四個欄位:包 WidthContainer、用同一個表單最大寬 640,在對話框裡水平置中。WidthContainer 直接放進對話框的 body,body 已經給了兩側 loose,它不再多加一層 —— 視窗窄到對話框被夾小時,兩側仍只有一個 loose。「成員」分頁的表格不包,照常用滿寬。' } },
+  },
+  render: () => (
+    <>
+      <Toaster />
+      <ProjectSettingsDialog />
+    </>
+  ),
+}
+
+// 開啟狀態 —— 只給截圖 / 閘看(test-only,不進文件頁;story-rules.md「預設開啟的模態浮層 story」):讀者那則同一支元件,開在「一般」分頁。
+// 量測:header-content-sides-invariant.mjs 版心段(所在區塊 = DialogBody 給兩側 loose 的那一層,中間的 TabsContent 沒有內距、跳過)。
+export const WideDialogPageOpen: Story = {
+  name: '超大對話框裡比較窄的一頁:開啟狀態',
+  tags: ['test-only'],
+  render: () => <ProjectSettingsDialog initiallyOpen />,
+}
+
+// 側滑面板與彈出面板的 body 也自帶兩側 loose(SheetBody / PopoverBody = SurfaceBody),同一條規則 —— 只給閘量(test-only):
+// 兩則的 WidthContainer 都是 body 的直接子層,body 拿掉宣告(--width-container-px)時窄於門檻兩側會變 2 × loose、版心段必紅。
+export const SheetBodyOpen: Story = {
+  name: '側滑面板 body 裡的最大寬:開啟狀態',
+  tags: ['test-only'],
+  render: () => (
+    <Sheet defaultOpen>
+      <SheetTrigger asChild>
+        <Button variant="tertiary">帳單資訊</Button>
+      </SheetTrigger>
+      <SheetContent width={720} className="flex flex-col">
+        <SheetHeader>
+          <SheetTitle>帳單資訊</SheetTitle>
+        </SheetHeader>
+        <SheetBody>
+          <WidthContainer maxWidth={480}>
+            <FieldGroup>
+              <Field required>
+                <FieldLabel>公司抬頭</FieldLabel>
+                <Input defaultValue="艾可美股份有限公司" />
+              </Field>
+              <Field required>
+                <FieldLabel>統一編號</FieldLabel>
+                <Input defaultValue="24536806" />
+              </Field>
+              <Field>
+                <FieldLabel>帳單寄送 Email</FieldLabel>
+                <Input type="email" defaultValue="finance@acme.com" />
+              </Field>
+            </FieldGroup>
+          </WidthContainer>
+        </SheetBody>
+        <SheetFooter>
+          <SheetClose asChild>
+            <Button variant="tertiary">取消</Button>
+          </SheetClose>
+          <Button variant="primary">儲存</Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  ),
+}
+
+const ASSIGNEE_OPTIONS: SelectOption[] = PROJECT_MEMBERS.map((m) => ({ value: m.id, label: m.name }))
+
+function QuickIssueForm() {
+  const [assignee, setAssignee] = React.useState('m1')
+  return (
+    <FieldGroup>
+      <Field required>
+        <FieldLabel>標題</FieldLabel>
+        <Input placeholder="例:結帳頁加入 LINE Pay" />
+      </Field>
+      <Field>
+        <FieldLabel>指派給</FieldLabel>
+        <Select options={ASSIGNEE_OPTIONS} value={assignee} onChange={setAssignee} />
+      </Field>
+    </FieldGroup>
+  )
+}
+
+export const PopoverBodyOpen: Story = {
+  name: '彈出面板 body 裡的最大寬:開啟狀態',
+  tags: ['test-only'],
+  render: () => (
+    <Popover defaultOpen>
+      <PopoverTrigger asChild>
+        <Button variant="tertiary">快速新增議題</Button>
+      </PopoverTrigger>
+      <PopoverContent width={400}>
+        <PopoverHeader>
+          <PopoverTitle>快速新增議題</PopoverTitle>
+        </PopoverHeader>
+        <PopoverBody>
+          <WidthContainer maxWidth={320}>
+            <QuickIssueForm />
+          </WidthContainer>
+        </PopoverBody>
+        <PopoverFooter>
+          <PopoverClose asChild>
+            <Button variant="tertiary">取消</Button>
+          </PopoverClose>
+          <Button variant="primary">新增</Button>
+        </PopoverFooter>
+      </PopoverContent>
+    </Popover>
+  ),
 }

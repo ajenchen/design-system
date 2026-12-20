@@ -108,7 +108,7 @@ ProfileCard 的 default actions **是「傳訊息 + 語音通話」**(chat app �
 
 ## Status 區
 
-非互動狀態標籤以 `bg-muted` 承載(不用 `bg-secondary`——Muted 視覺重量更低;同用 `bg-muted` 的是 Skeleton,登記在 `../../tokens/color/color.spec.md`「Static Subtle Background」段的 `bg-muted` 列;2026-09-25 更正引用的經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。狀態點顏色走 `--status-*` presence token(2026-04-20):`online` / `away` / `busy` / `offline`——跟 Avatar status 同源、獨立於 success/warning/error(presence 不是 validation state)。訊息必須包在 `<DescriptionList>` 內以 `<DescriptionItem>` 呈現(不可孤立 dt/dd),**完整顯示不截斷**——內容過長時由 Body 區 `<ScrollArea>` 在固定高度內捲動,不 clamp 行數。
+非互動狀態標籤以 `bg-muted` 承載(不用 `bg-secondary`——Muted 視覺重量更低;同用 `bg-muted` 的是 Skeleton,登記在 `../../tokens/color/color.spec.md`「Static Subtle Background」段的 `bg-muted` 列;2026-09-25 更正引用的經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。狀態點顏色走 `--status-*` presence token(2026-04-20):`online` / `busy` / `do-not-disturb` / `away` / `offline`——跟 Avatar status 同源、獨立於 success/warning/error(presence 不是 validation state)。**狀態點與 Avatar 右下角的點是同一份畫法**(2026-12-19 起,BL-425):畫法 = `../Avatar/avatar-presence.tsx`,五種狀態各一個形狀(綠底白勾 / 實心 / 忙碌的顏色加一條白橫槓 / 黃底深色時鐘 / 灰色空心圈加叉;形狀與顏色的唯一住處 = `../Avatar/avatar.spec.md`「Status 形狀(五態)」)。**狀態列用公開零件 `PresenceDot`(`size="md"`):16 的圖示格、點 14 放在格子正中間**(狀態列的字是 text-body,跟 md 列的圖示同一格;10 → 14 出自 2026-12-19 BL-426 決策頁「選單和名片上的狀態點都定為 14、做成一個共用零件」,user 回「共用零件 可以」;算法住 `../Avatar/avatar.spec.md`「PresenceDot(公開零件)」);離線的空心圈中間露出狀態列的 `bg-muted`。訊息必須包在 `<DescriptionList>` 內以 `<DescriptionItem>` 呈現(不可孤立 dt/dd),**完整顯示不截斷**——內容過長時由 Body 區 `<ScrollArea>` 在固定高度內捲動,不 clamp 行數。
 
 ## Info Fields
 
@@ -129,7 +129,7 @@ DS 預設文案的語言照 `../../lib/i18n/README.md`「Fallback chain」:1 con
 | 位置 | DS 預設 | 覆寫 |
 |---|---|---|
 | 預設動作(`ProfileCardDefaultActions`) | 傳訊息 / 語音通話 | `ProfileCardDefaultActions` 的 `labels={{ chat, audioCall }}`;`I18nProvider` 的 `profile-card.chat` / `.audioCall` |
-| 狀態標籤 | 線上 / 離開 / 忙碌 / 離線(與 `../Avatar/avatar.anatomy.stories.tsx`「Status presence dot」同一組字) | `labels={{ status: { online, away, busy, offline } }}`(可只給部分);`profile-card.statusOnline` / `.statusAway` / `.statusBusy` / `.statusOffline` |
+| 狀態標籤 | 線上 / 忙碌 / 請勿打擾 / 離開 / 離線(與 `../Avatar/avatar.spec.md`「Status 形狀(五態)」表、`../Avatar/avatar.anatomy.stories.tsx`「Status presence dot」同一組字) | `labels={{ status: { online, busy, 'do-not-disturb', away, offline } }}`(可只給部分);`profile-card.statusOnline` / `.statusBusy` / `.statusDoNotDisturb` / `.statusAway` / `.statusOffline` |
 | 狀態訊息欄名 | 狀態訊息 | `labels={{ statusMessage }}`;`profile-card.statusMessage` |
 | 兩個預設欄位 | ID / 員工編號(「ID」是通用縮寫,不翻;同上方「Info Fields」) | `labels={{ id, employeeNumber }}`;`profile-card.id` / `.employeeNumber` |
 | 查看更多 | 查看更多 | `viewMoreLabel`(既有 prop);`profile-card.viewMore` |
@@ -160,7 +160,7 @@ DS 預設文案的語言照 `../../lib/i18n/README.md`「Fallback chain」:1 con
 - ❌ 不要硬寫內部 Avatar size——ProfileCard Profile Header 的 avatar 尺寸由元件內部規格決定,consumer 覆寫會破壞 text column 對齊公式
 - ❌ 不要 override HoverCard `z-index` / `sideOffset` / `collisionPadding`——浮層行為由 `../HoverCard/hover-card.spec.md` + `../../patterns/overlay-surface/overlay-surface.spec.md` 管理,單獨 override 會破壞跨浮層的一致 stacking
 - ❌ 不要把非人員資料塞進 ProfileCard(例如檔案預覽、物件資訊)——ProfileCard 是人員專屬模板,語意不可挪用;其他 hover 詳情請自組 HoverCard content
-- ❌ Status section 的狀態點不要自訂色——走 `--status-online/away/busy/offline` presence token canonical,與 Avatar status 同源,改色會跨元件漂移
+- ❌ Status section 的狀態點不要自訂色或自畫——走 `PresenceDot`(`--status-online/busy/away/offline` presence token,請勿打擾沿用 busy),與 Avatar status 同一份畫法,改色或另畫會跨元件漂移
 - ❌ Action button 不要放動詞性 icon-only(例 Trash2 刪除)——ProfileCard actions 是關係型快速動作(Message / Invite / Follow),破壞性操作應走 Dialog confirm flow
 
 ---

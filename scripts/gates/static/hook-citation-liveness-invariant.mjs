@@ -16,19 +16,30 @@
  * 判準:live 治理文件裡每一個 hook 檔名 token,要嘛該檔存在於 canonical hook 樹(含 retired/、lib/、
  * tests/),要嘛它所在的那幾行明講了它是舊名/已折/已退役/未實作。兩者皆非 = 紅。
  *
+ * canonical hook 樹有兩棵(2026-12-20 ci3,0.1.0-beta.168 CI 1720ec267 誤紅):
+ *   1. packages/design-system/ds-canonical/hooks —— 本 repo 自己註冊的 hook。
+ *   2. 出貨給產品的 hook —— packages/design-system/ds-canonical/fork/manifest.json 的 hooks 在任一事件登記、
+ *      檔案也真的在 packages/design-system/ds-canonical/fork/ 底下的那幾支(例:BL-714 (a) 的
+ *      check_fork_product_quality.sh,正本 scripts/fork-hook-overrides/,產品端由 product launcher 依事件觸發)。
+ *      判法與 gate-reachability-invariant.mjs 把出貨 hook 算進觸發面同一套:只認 manifest 登記、而且檔案在的;
+ *      出貨了但沒登記的不會被叫到,登記了但檔案不在的是死名,兩種都不算存在。manifest 讀不出來 → 儀器失效紅,
+ *      不當成「沒有出貨 hook」默默往下判(M37「沒觀察到 ≠ 沒發生」)。
+ *
  * @gate-contract
  *   保證: 治理文件裡提到的 hook 檔名,真的存在於 canonical hook 樹(不是已折走的舊名)
  *   紅: 在任一份 live 文件寫上一個不存在的 hook 名且不標舊名 → 本閘必須指名該行並紅
- *   綠: 全部存在或已標舊名時必須綠;5 格對照組每次都跑,含「同名但已標舊名要放行」的反面
+ *   綠: 全部存在或已標舊名時必須綠;9 格對照組每次都跑,含「同名但已標舊名要放行」的反面,與「出貨 hook 只認 manifest 登記而且檔案在的」兩面
  *
  * 用法:node scripts/gates/static/hook-citation-liveness-invariant.mjs [--selftest]
  */
-import { readFileSync, readdirSync, lstatSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, lstatSync, statSync } from 'node:fs'
 import { join, basename, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 const HOOK_ROOT = join(ROOT, 'packages/design-system/ds-canonical/hooks')
+const FORK_ROOT = 'packages/design-system/ds-canonical/fork'
+const FORK_MANIFEST = `${FORK_ROOT}/manifest.json`
 
 // 掃描範圍排除:第三方、generated provider view、歷史紀錄(planning/archive 本來就在講過去的事)
 const SKIP_DIR = new Set([
@@ -76,6 +87,28 @@ function hookTreeNames() {
   return names
 }
 
+/**
+ * 出貨給產品的 hook 檔名(canonical hook 樹的第二棵,見檔頭)。純函式:接 fork manifest 的 hooks 物件與「檔案在不在」的判定,
+ * 回傳 { names, problem }。hooks 不是物件 → problem(儀器失效,呼叫端紅);登記了但檔案不在 → 不算存在。
+ */
+export function forkShippedHookNames(hooks, fileExists) {
+  const names = new Set()
+  if (!hooks || typeof hooks !== 'object' || Array.isArray(hooks)) return { names, problem: `讀不出 ${FORK_MANIFEST} 的 hooks(出貨 hook 的登記)` }
+  for (const descriptors of Object.values(hooks)) {
+    for (const descriptor of Array.isArray(descriptors) ? descriptors : []) {
+      const file = descriptor?.file
+      if (typeof file !== 'string' || !file) continue
+      if (!fileExists(`${FORK_ROOT}/${file}`)) continue
+      names.add(basename(file))
+    }
+  }
+  return { names, problem: null }
+}
+
+function readForkManifestHooks() {
+  try { return JSON.parse(readFileSync(join(ROOT, FORK_MANIFEST), 'utf8')).hooks } catch { return null }
+}
+
 /** 核心判定。接純文字 → 回傳這份文件裡的違規清單。抽出來是為了讓對照組不必碰真檔案。 */
 export function findDeadCitations(text, existing) {
   const lines = text.split('\n')
@@ -120,9 +153,41 @@ function selftest(existing) {
       expectBad: false,
     },
   ]
+  // 出貨 hook 兩面:合成的 manifest 與檔案判定,不碰真檔案;名字刻意取兩棵真樹都沒有的,免得被真樹的名字放行。
+  const shipped = 'check_fork_selftest_shipped.sh'
+  const shippedText = `出貨的 \`${shipped}\` 在結束前擋一次`
+  const withShipped = (hooks, present) => {
+    const fork = forkShippedHookNames(hooks, (p) => present.includes(p))
+    return { names: new Set([...existing, ...fork.names]), problem: fork.problem }
+  }
+  const shippedPath = `${FORK_ROOT}/hooks/${shipped}`
+  cases.push(
+    {
+      why: 'fork manifest 登記、檔案也在的出貨 hook → 放行',
+      text: shippedText,
+      expectBad: false,
+      existing: withShipped({ Stop: [{ file: `hooks/${shipped}` }] }, [shippedPath]).names,
+    },
+    {
+      why: '同一個名字,檔案在 fork 底下但 manifest 沒登記(出貨了卻不會被叫到)→ 必須紅',
+      text: shippedText,
+      expectBad: true,
+      existing: withShipped({ Stop: [{ file: 'hooks/check_other.sh' }] }, [shippedPath]).names,
+    },
+    {
+      why: '同一個名字,manifest 登記了但檔案不在(死名)→ 必須紅',
+      text: shippedText,
+      expectBad: true,
+      existing: withShipped({ Stop: [{ file: `hooks/${shipped}` }] }, []).names,
+    },
+  )
   let ok = true
+  const unreadable = forkShippedHookNames(null, () => true)
+  const unreadableOk = unreadable.problem !== null && unreadable.names.size === 0
+  if (!unreadableOk) ok = false
+  console.log(`${unreadableOk ? '✓' : '✗'} 對照組:fork manifest 的 hooks 讀不出來 → 回報儀器失效,不當成沒有出貨 hook(實得 ${unreadable.problem ?? '沒回報'})`)
   for (const c of cases) {
-    const got = findDeadCitations(c.text, existing).length > 0
+    const got = findDeadCitations(c.text, c.existing ?? existing).length > 0
     const pass = got === c.expectBad
     if (!pass) ok = false
     console.log(`${pass ? '✓' : '✗'} 對照組:${c.why}(預期${c.expectBad ? '紅' : '綠'},實得${got ? '紅' : '綠'})`)
@@ -130,7 +195,12 @@ function selftest(existing) {
   return ok
 }
 
-const existing = hookTreeNames()
+const forkShipped = forkShippedHookNames(readForkManifestHooks(), (p) => existsSync(join(ROOT, p)))
+if (forkShipped.problem) {
+  console.error(`✗ 儀器失效:${forkShipped.problem} —— 出貨 hook 量不到,不判`)
+  process.exit(1)
+}
+const existing = new Set([...hookTreeNames(), ...forkShipped.names])
 
 if (process.argv.includes('--selftest')) {
   process.exit(selftest(existing) ? 0 : 1)
@@ -143,7 +213,7 @@ for (const file of docs) {
   for (const b of bad) violations.push({ file: relative(ROOT, file), ...b })
 }
 
-console.log(`掃了 ${docs.length} 份 live 治理文件,canonical hook 樹有 ${existing.size} 個檔名`)
+console.log(`掃了 ${docs.length} 份 live 治理文件,canonical hook 樹有 ${existing.size} 個檔名(其中出貨 hook ${forkShipped.names.size} 個由 ${FORK_MANIFEST} 登記)`)
 
 if (violations.length) {
   console.error(`\n✗ ${violations.length} 處文件把不存在的 hook 當現行防線:\n`)

@@ -112,7 +112,6 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 | `components/AgentPanel/agent-panel-fab.tsx` | `TooltipContent` | `side="left"` | `SHAPES.dock`:收成貼在視窗右緣的把手,右側沒有空間 → 提示開左側 |
 | `components/AgentPanel/agent-panel.tsx` | `PopoverContent` | `align="start"` | 對話紀錄的觸發點是面板頁首左側的標題 → 第 2 條「左側 / 左上」 |
 | `components/AppShell/_board-toolbar.tsx` | `PopoverContent` | `align="end"` ×2 | 篩選、排序在看板工具列右側 → 第 2 條「右側 / 右上」 |
-| `components/AppShell/_board-toolbar.tsx` | `DropdownMenuContent` | `align="end"` | 更多動作在看板工具列最右 → 第 2 條「右側 / 右上」 |
 | `components/AppShell/_demo-helpers.tsx` | `DropdownMenuContent` | `align="start"` | 帳號選單的觸發點在側欄底部(畫面左側)→ 第 2 條「左側 / 左上」 |
 | `components/Breadcrumb/breadcrumb.tsx` | `DropdownMenuContent` | `align="start"` ×2 | 收合的 … 在頁首左側的麵包屑裡 → 第 2 條「左側 / 左上」 |
 | `components/Calendar/_calendar-demo.tsx` | `DropdownMenuContent` | `align="end"` | 事件詳情頁首右側的更多動作 → 第 2 條「右側 / 右上」 |
@@ -130,6 +129,8 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 | `components/Tabs/tabs-trailing.tsx` | `PopoverContent` | `align="end"` | 收合的分頁在分頁列尾端 → 第 2 條「右側」 |
 | `components/Tabs/tabs-trailing.tsx` | `DropdownMenuContent` | `align="end"` | 同上(清單形式) |
 | `components/TreeView/tree-view.tsx` | `DropdownMenuContent` | `align="end"` | 列尾的更多動作 → 第 2 條「右側」(相對於那一列) |
+| `patterns/action-bar/toolbar.tsx` | `DropdownMenuContent` | `align="start"` | 群組溢出的收合鈕接在那一群末端,群組溢出用在沒有標題、按鈕靠左的編輯器工具列(`../../patterns/action-bar/action-bar.spec.md`「對齊方向的決定」)→ 第 2 條「左側 / 左上」;BL-633 之前的範例手排時同值 |
+| `patterns/action-bar/toolbar.tsx` | `DropdownMenuContent` | `align="end"` | 末端 ⋯ 在操作列絕對末端(`../../patterns/action-bar/action-bar.spec.md`「末端溢出」)→ 第 2 條「右側 / 右上」;看板工具列的更多動作經這一處,BL-633 之前登記在 `components/AppShell/_board-toolbar.tsx` |
 <!-- overlay-placement-literals:end -->
 
 **機械檢查**:`scripts/gates/browser/overlay-placement-ssot-invariant.mjs`(靜態:每個 Radix `*Content` 的 side / align / sideOffset / collisionPadding 只從 `overlay-geometry.ts` 來、都經 `useOverlayPlacement`;DS 元件寫死的 side / align 都在上表)、`scripts/gates/browser/overlay-placement-invariant.mjs`(瀏覽器:各浮層家族在小視窗左右都放不下時整塊留在視窗內、欄位類選單在容器右側時右緣 = 欄位右緣、不比欄位寬時與改動前相同、HoverCard 貼邊離視窗 8)、`scripts/gates/browser/calendar-detail-viewport-invariant.mjs`(行事曆事件詳情 × 六種視窗)。

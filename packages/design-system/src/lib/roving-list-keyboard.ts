@@ -8,6 +8,8 @@
  *   - `components/FileUpload/file-upload.tsx` 內建檔案清單(真焦點,roving tabindex)
  *   - `components/TreeView/tree-view.tsx`      樹狀表格(真焦點 + 樹的展開 / 收合 / 回上一層 + 鍵盤重排)
  *   - `components/Command/command.tsx`         cmdk 清單(「這一項」= 反白列,焦點停在搜尋框 / 清單 = home)
+ *   工具列(2026-12-19 BL-633;一層、← → 換控件)另一張表 `resolveToolbarKey`,宿主 = `patterns/action-bar/toolbar.tsx` Toolbar、
+ *   `components/BulkActionBar/bulk-action-bar.tsx`、Calendar 工具列,共用 `lib/toolbar-keyboard.ts` 的 `useToolbarKeyboard`(它用的 DOM 小工具在下方(三))。
  *
  * ── 決定來源 ─────────────────────────────────────────────────────────────────
  * 路線乙:待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` B9,user 逐字(附條件同意,
@@ -25,6 +27,13 @@
  *        —— 判定表 `scripts/tests/test-roving-list-keyboard.mjs`(含舊路線對照組)逐格驗。
  *   (二) 宿主共用的 DOM 小工具:列裡可走到的東西、把它們收出 Tab 路、真焦點宿主的執行器 `applyRovingAction`。
  *        Command 是虛擬游標(cmdk 自己搬反白),執行方式不同,在 command.tsx 自己對應 —— 判定仍只讀本檔。
+ *   (三) 工具列宿主用的 DOM 小工具(哪些是工具列的控件、巢狀組合元件算一顆);宿主本身(React hook 與給單選分段的 context)
+ *        在 `lib/toolbar-keyboard.ts`。
+ *
+ * ── 本檔不 import React ─────────────────────────────────────────────────────
+ * Dialog 等元件只為了 `isTextEntryElement` / `pickRovingTabStop`(經 `hooks/use-input-modality.ts`、`lib/focus-after-trigger.ts`)import 本檔;
+ * 本檔一 import React、頂層一呼叫 createContext,這兩樣就跟著進它們的打包(0.1.0-beta.168 BL-633 把工具列 hook 寫在本檔時,
+ * size-limit「Dialog(modal overlay)」因此超出上限)。用到 React 的放 `lib/toolbar-keyboard.ts`。
  */
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -203,6 +212,69 @@ export function resolveRovingKey(input: RovingKeyInput): RovingKeyAction {
     default:
       // 打字跳位(樹):單一可見字元(空白鍵已在上面 = 選取;Shift+字母 也是一個可見字元,大小寫由宿主比對時折疊)
       if (input.typeahead && key.length === 1 && key !== ' ') return { type: 'typeahead', char: key }
+      return { type: 'none' }
+  }
+}
+
+/** 工具列按鍵判定的輸入(`resolveToolbarKey`):工具列只有一層 —— 每一顆控件就是「一項」,沒有項目裡的小按鈕 */
+export interface ToolbarKeyInput {
+  /** KeyboardEvent.key */
+  key: string
+  /** 焦點所在的控件是文字輸入:方向鍵、Home / End 屬於插入點(本 DS 的工具列不放文字輸入,見下方按鍵表;保險起見照樣讓給它) */
+  controlIsTextEntry?: boolean
+  /** 焦點在工具列裡另一個自己用方向鍵的組合元件裡(分頁列、清單…):方向鍵屬於它 */
+  insideNestedComposite?: boolean
+  /**
+   * 焦點在工具列裡的單選分段(`data-toolbar-radios`)的第幾項(依畫面順序、只數走得到的)與那一組共幾項。
+   * W3C APG Toolbar 範例的 radio group:每一項都是工具列的控件(← → 照工具列走),↑ ↓ 在同一組裡移、到頭繞回 —— 「Down Arrow: Moves focus
+   * to the next radio button. If the last radio button has focus, focus moves to the first radio button.」
+   * (https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/)。只移焦點,選取照舊是 Enter / 空白鍵。
+   */
+  radioIndex?: number
+  radioCount?: number
+  /** 事件已被更外層的捕獲處理程式 preventDefault */
+  defaultPrevented: boolean
+  metaKey: boolean
+  ctrlKey: boolean
+  altKey: boolean
+}
+
+/**
+ * 工具列(`role="toolbar"`)的按鍵表(2026-12-19 BL-633;規格 SSOT = keyboard-model-canonical.md「工具列:整條一站 + ← →」):
+ *
+ * | 鍵 | 動作 |
+ * |---|---|
+ * | → / ← | 下一顆 / 上一顆控件;到頭尾停住,不繞回(同本檔其他宿主 X2;APG「Optionally, focus movement may wrap」—— 繞回是選做) |
+ * | Home / End | 第一顆 / 最後一顆(APG 列為選做,本 DS 照做,同清單的 Home / End) |
+ * | Tab / Shift+Tab | 一下離開整條工具列(APG「Move focus into and out of the toolbar.」) |
+ * | ↑ ↓、Enter、空白鍵 | 不處理 —— 屬於那顆控件自己(選單鈕的 ↓ 開選單、按鈕的 Enter / 空白鍵) |
+ * | ↑ / ↓(在單選分段的一項上) | 同一組的上一項 / 下一項,到頭繞回(回 `control`,宿主的 controls = 那一組;APG Toolbar 範例的 radio group) |
+ *
+ * 文字輸入、工具列裡另一個用方向鍵的組合元件:方向鍵與 Home / End 屬於它們(APG「Avoid including controls whose operation requires
+ * the pair of arrow keys used for toolbar navigation.」—— 本 DS 的工具列不放這兩種,搜尋框放在工具列外面,action-bar.spec.md 第七節;
+ * 避不開時照 APG「If unavoidable, include only one such control and make it the last element in the toolbar.」,組合元件整個算一顆控件,
+ * `listToolbarControls`),Tab 從它裡面一下離開。帶 Cmd / Ctrl / Alt 的組合留給瀏覽器與輔助科技。回傳的動作沿用本檔的 `RovingKeyAction`,
+ * 執行一律走 `applyRovingAction`(焦點宿主 = 那顆控件本身,沒有「項目裡的東西」)。
+ */
+export function resolveToolbarKey(input: ToolbarKeyInput): RovingKeyAction {
+  if (input.defaultPrevented) return { type: 'none' }
+  if (input.metaKey || input.ctrlKey || input.altKey) return { type: 'none' }
+  if (input.key === 'Tab') return { type: 'leave' }
+  if (input.controlIsTextEntry || input.insideNestedComposite) return { type: 'none' }
+  if (input.radioIndex !== undefined && input.radioCount && (input.key === 'ArrowDown' || input.key === 'ArrowUp')) {
+    const step = input.key === 'ArrowDown' ? 1 : -1
+    return { type: 'control', index: (input.radioIndex + step + input.radioCount) % input.radioCount }
+  }
+  switch (input.key) {
+    case 'ArrowRight':
+      return { type: 'item-next' }
+    case 'ArrowLeft':
+      return { type: 'item-prev' }
+    case 'Home':
+      return { type: 'item-first' }
+    case 'End':
+      return { type: 'item-last' }
+    default:
       return { type: 'none' }
   }
 }
@@ -398,3 +470,66 @@ export function applyRovingAction(action: RovingKeyAction, host: RovingDomHost):
       return
   }
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+// (三) 工具列宿主的 DOM 小工具(2026-12-19 BL-633;宿主 hook `useToolbarKeyboard` 在 lib/toolbar-keyboard.ts)
+// ════════════════════════════════════════════════════════════════════════════
+
+/**
+ * 工具列裡另一個自己用方向鍵的組合元件(它的方向鍵屬於它,`resolveToolbarKey` 的 insideNestedComposite)。
+ * `role="toolbar"`:Radix ToggleGroup `type="multiple"` 的根元素就是它(`@radix-ui/react-toggle-group` dist/index.mjs:32;單選是 :28 的 radiogroup)。
+ */
+const NESTED_COMPOSITE_SELECTOR = '[role="radiogroup"], [role="toolbar"], [role="tablist"], [role="listbox"], [role="menubar"], [role="grid"], [role="tree"], [role="treegrid"], [role="slider"], [role="spinbutton"]'
+/** 交給工具列管的單選分段(SegmentedControl 收到 `lib/toolbar-keyboard.ts` 的 `ToolbarRadiosContext` = true 時標上):它的每一項是工具列的控件,不是巢狀組合元件 */
+export const TOOLBAR_RADIOS_SELECTOR = '[role="radiogroup"][data-toolbar-radios]'
+
+/**
+ * 元素所在的巢狀組合元件(工具列根元素以內最外層的那一個;交給工具列管的單選分段不算)—— 方向鍵屬於它。
+ * 元素本身就是組合元件的根(Radix 的 roving 根元素 tabindex=0)也算在裡面。
+ */
+export function nestedCompositeOf(root: Element, el: Element): Element | null {
+  let outer: Element | null = null
+  for (let n = el.closest(NESTED_COMPOSITE_SELECTOR); n && n !== root && root.contains(n); n = n.parentElement?.closest(NESTED_COMPOSITE_SELECTOR) ?? null) {
+    if (!n.matches(TOOLBAR_RADIOS_SELECTOR)) outer = n
+  }
+  return outer
+}
+
+/**
+ * 巢狀組合元件在工具列裡的「那一顆控件」:根元素自己能拿焦點(有 tabindex,例:Radix 的 roving 根元素 —— 拿到焦點會轉給它目前那一項)就是它,
+ * 否則是它裡面第一個走得到的元素。
+ */
+function compositeControl(nested: Element, first: HTMLElement): HTMLElement {
+  return nested instanceof HTMLElement && nested.hasAttribute('tabindex') && isRovingControlReachable(nested) ? nested : first
+}
+
+/**
+ * 工具列裡的控件(依畫面順序):可以走到的互動元素(交給工具列管的單選分段的每一項各算一顆);
+ * 另一個自己用方向鍵的組合元件整個算**一顆**(`compositeControl`)—— ← → 到得了它,進去以後方向鍵歸它,Tab 一下離開整條
+ *(keyboard-model-canonical.md「工具列」節;W3C APG「If unavoidable, include only one such control and make it the last element in the toolbar.」)。
+ * 浮層(選單、Popover)走 portal,不在工具列的 DOM 裡,不會被數到。
+ */
+export function listToolbarControls(root: Element): HTMLElement[] {
+  const out: HTMLElement[] = []
+  const seen = new Set<Element>()
+  for (const el of listRovingControls(root)) {
+    const nested = nestedCompositeOf(root, el)
+    if (!nested) { out.push(el); continue }
+    if (seen.has(nested)) continue
+    seen.add(nested)
+    out.push(compositeControl(nested, el))
+  }
+  return out
+}
+
+/** 巢狀組合元件裡、工具列那一顆以外此刻在 Tab 路上的元素(組合元件不是工具列的停點時,要把它們拿出 Tab 路) */
+export function compositeTabbablesBesides(nested: Element, control: HTMLElement): HTMLElement[] {
+  const all = [nested, ...Array.from(nested.querySelectorAll(ROVING_CONTROL_SELECTOR))]
+  return all.filter((el): el is HTMLElement => el instanceof HTMLElement && el !== control && el.tabIndex >= 0)
+}
+
+/**
+ * 工具列至少要有幾顆控件 —— W3C APG Toolbar「Use toolbar as a grouping element only if the group contains 3 or more controls.」
+ * (https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。少於這個數(例:批次操作列只有「清除」與一個動作)= `role="group"`、每顆一站、方向鍵不接。
+ */
+export const TOOLBAR_MIN_CONTROLS = 3

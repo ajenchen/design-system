@@ -91,6 +91,8 @@
  * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「**主人決定三件事:住處、名字開頭、說明它的規格。**」 sha:599719e64484
  * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「新名字先登記才放行(閘 C1、C2)。」 sha:599719e64484
  * @implements packages/design-system/src/tokens/token-system.spec.md#擺放 「**原料、共用刻度**:`tokens/<類別>/`。」 sha:f7ba7833ff27
+ * @implements packages/design-system/src/tokens/token-system.spec.md#判斷流程(新增或檢查一個值時,照順序問三題) 「寫不出來就還不是共用(分類表該列的 `secondReader` / `scale`,閘 C2 強制)」 sha:9f357eee6754
+ * @implements-reviewed 2026-12-19: BL-724 在第 0 題 (a) 下補一句名字住哪一種(AI 推導):「(a) 成立、但每個讀者都在 JS 裡用、沒有任何 CSS 讀者時,那個全系統看得到的名字是 `src/lib/` 裡一個 TS 常數,不另開 CSS custom property」—— 只講不開 CSS 名字時常數住哪,不動答 (a) 要寫得出第二個讀者或刻度那句;本閘只判分類表的 CSS 名字,C2 判定不用改。本段先前沒有任何宣告,C2 第 537 行守的就是上面引的那句,這次一起補上
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname, posix } from 'node:path'

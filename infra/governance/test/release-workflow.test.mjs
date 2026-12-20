@@ -4477,3 +4477,53 @@ test('BL-545:只是合併那一步的停點 —— 同意之後才判;停點拿�
   const scripts = readJson(resolve(ROOT, 'package.json')).scripts
   assert.equal(scripts['release:candidate'], 'node scripts/tools/release-orchestrator.mjs candidate')
 })
+
+test('G-30 (2):release:candidate --record 讀產品自己的執行紀錄;沒附照實記成手打,release:status 印「沒收到」', () => {
+  const policy = workflow.productCandidateVerification
+  const rows = MODE_IDS.flatMap((mode) => ['fresh', 'upgrade'].map((round) => ({ cell: `${mode}/${round}`, result: 'green', failures: 0, checks: 3 })))
+  const record = (list) => `✓ 全過\nREGISTRY-INSTALL-RESULT ${JSON.stringify(list)}\n`
+  const base = {
+    workflow, version: '9.9.9', consumer: 'ajenchen/workspace', ref: 'PR 留言', sha512: ['a'.repeat(128)],
+    ciRun: { id: 7, path: `.github/workflows/${workflow.automation.ciWorkflow.file}`, event: 'pull_request', head_sha: 'b'.repeat(40) },
+    artifacts: { artifacts: [{ name: policy.candidateArtifact, expired: false }] },
+    digestFor: () => 'c'.repeat(64),
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'g30-record-'))
+  const previous = process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR
+  process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR = dir
+  try {
+    for (const [label, patch, message] of [
+      ['紀錄讀不懂', { records: ['沒有那一行'] }, /--record 產品的執行紀錄讀不懂/],
+      ['紀錄裡有 skipped', { records: [record(rows.map((row, index) => (index === 1 ? { ...row, result: 'skipped', why: '--first-release' } : row)))] }, /沒量到的格/],
+      ['儀器失效', { records: [record([{ cell: 'all', result: 'instrument', why: '缺 --candidate' }])] }, /沒量到的格[\s\S]*儀器失效/],
+      ['手打的 --result 與紀錄不一致', { records: [record(rows)], results: { [MODE_IDS[0]]: 'fail' } }, /與產品的執行紀錄\(pass\)不一致/],
+    ]) assert.throws(() => writeProductCandidateReceipt({ ...base, ...patch }), message, label)
+    assert.deepEqual(readdirSync(dir), [], '收不下的一份都不寫')
+    const fromRecord = writeProductCandidateReceipt({ ...base, records: [record(rows)] })
+    assert.equal(fromRecord.source, 'product-record')
+    assert.deepEqual(fromRecord.results, Object.fromEntries(MODE_IDS.map((mode) => [mode, 'pass'])), '結果由紀錄現算,不用手打 --result')
+    assert.equal(fromRecord.record.sha256[0], createHash('sha256').update(record(rows)).digest('hex'), '收據綁紀錄原文的 sha256')
+    const red = writeProductCandidateReceipt({ ...base, records: [record(rows.map((row) => (row.cell === `${MODE_IDS[1]}/upgrade` ? { ...row, result: 'red' } : row)))] })
+    assert.equal(red.results[MODE_IDS[1]], 'fail', '紀錄裡紅照實記 fail')
+    const typed = writeProductCandidateReceipt({ ...base, results: Object.fromEntries(MODE_IDS.map((mode) => [mode, 'pass'])) })
+    assert.equal(typed.source, 'manual-agent', '對照組:沒附紀錄 = 照回報手打')
+    assert.equal(typed.record, undefined)
+    const awaiting = { state: 'awaited', consumers: [{ repository: 'ajenchen/workspace', ref: 'x' }] }
+    const coverTyped = productCandidateCoverage({ awaiting, receipts: [typed], currentDigest: 'c'.repeat(64) })
+    assert.equal(coverTyped.stop, false, '沒附紀錄照舊不擋合併(計畫:通道、解析、「沒收到」照實印先交)')
+    assert.equal(coverTyped.consumers[0].productRecord, 'not-received')
+    const linesTyped = formatProductCandidateLines(coverTyped).join('\n')
+    assert.match(linesTyped, /產品自己的執行紀錄:沒收到/)
+    const coverRecord = productCandidateCoverage({ awaiting, receipts: [fromRecord], currentDigest: 'c'.repeat(64) })
+    assert.equal(coverRecord.consumers[0].productRecord, 'received')
+    assert.doesNotMatch(formatProductCandidateLines(coverRecord).join('\n'), /沒收到/, '對照組:附了紀錄就不印沒收到')
+    const none = formatProductCandidateLines(productCandidateCoverage({ awaiting, receipts: [], currentDigest: 'c'.repeat(64) })).join('\n')
+    assert.match(none, /--record <產品附回的 verify-registry-install 輸出檔>/, '要附什麼的那一行先叫產品附執行紀錄')
+  } finally {
+    if (previous === undefined) delete process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR
+    else process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR = previous
+    rmSync(dir, { recursive: true, force: true })
+  }
+  assert.deepEqual(parseCandidateFlags(['--run', '1', '--record', 'a.log', '--record', 'b.log']).records, ['a.log', 'b.log'])
+  assert.equal(Object.hasOwn(parseCandidateFlags(['--run', '1']), 'records'), false, '沒給 --record 就沒有這個鍵')
+})

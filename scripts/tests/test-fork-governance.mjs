@@ -203,6 +203,69 @@ for (const c of CASES) {
   } else results.push('  block_prototype_imports.py(apps/*/src): ✅ real consumer production import blocked')
 }
 
+// BL-714 (a)(2026-12-19):check_fork_product_quality.sh 的 Stop 分支 —— 這一輪改到產品畫面檔(apps/** 的 tsx / css)
+// → 結束前要有綁這次改動的 product-ui-audit 收據(governance/product-ui-audit/receipt.json 的 fingerprint 對得上、報告寫到每個檔),
+// 沒有就 governanceDecision block,同一份改動只擋一次。兩面 + 對照組(弄壞畫面檔判準 → 該擋的那格放行)。
+{
+  const label = 'check_fork_product_quality.sh(Stop 收據)'
+  const repo = join(TEST_ROOT, 'ui-audit-receipt')
+  const gitEnv = childEnvironment({ GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.test', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.test' })
+  const git = (...args) => execFileSync('git', ['-C', repo, ...args], { stdio: 'pipe', env: gitEnv }).toString()
+  const write = (rel, text) => { mkdirSync(dirname(join(repo, rel)), { recursive: true }); writeFileSync(join(repo, rel), text) }
+  mkdirSync(repo, { recursive: true })
+  git('init', '-q', '-b', 'main')
+  write('apps/demo/src/App.tsx', 'export const App = () => <div>x</div>\n')
+  git('add', '-A'); git('commit', '-qm', 'base'); git('checkout', '-qb', 'feat')
+  const stop = (hookPath = join(FORK_HOOKS, 'check_fork_product_quality.sh')) => {
+    const env = childEnvironment({ GOVERNANCE_PROJECT_DIR: repo, GOVERNANCE_PROVIDER: 'generic' })
+    delete env.CLAUDE_PROJECT_DIR
+    const r = spawnSync('bash', ['--', hookPath], { input: JSON.stringify({ hook_event_name: 'Stop', session_id: 's' }), encoding: 'utf8', cwd: repo, env })
+    let reason = ''
+    if ((r.stdout || '').trim()) {
+      try { const j = JSON.parse(r.stdout.trim()); reason = j.governanceDecision === 'block' ? String(j.reason) : `UNEXPECTED:${r.stdout.trim()}` } catch { reason = `UNPARSEABLE:${r.stdout.trim()}` }
+    }
+    return { exit: r.status, reason, stderr: r.stderr || '' }
+  }
+  const clearAsked = () => rmSync(join(repo, '.git/governance-runtime/product-ui-audit-asked'), { recursive: true, force: true })
+  const fingerprintOf = (reason) => (reason.match(/"fingerprint": "([0-9a-f]{40})"/) || [])[1] || ''
+  const cells = []
+  const cell = (name, ok, detail = '') => { cells.push(`${ok ? '✅' : '❌'} ${name}${ok ? '' : `(${detail})`}`); if (!ok) fail++ }
+
+  write('apps/demo/src/App.stories.tsx', 'export default {}\n'); write('apps/demo/src/util.ts', 'export const u = 1\n')
+  let r = stop()
+  cell('只改範例 / .ts → 不擋', r.exit === 0 && r.reason === '', `exit=${r.exit} reason=${r.reason.slice(0, 80)}`)
+  write('apps/demo/src/App.tsx', 'export const App = () => <div className="p-4">x</div>\n'); write('apps/demo/src/new.css', '.x{}\n')
+  r = stop()
+  const fp1 = fingerprintOf(r.reason)
+  cell('改到 App.tsx + 新的 new.css → 擋,列出兩個檔、不列範例、exit 0',
+    r.exit === 0 && r.reason.includes('apps/demo/src/App.tsx') && r.reason.includes('apps/demo/src/new.css')
+      && !r.reason.includes('App.stories.tsx') && r.reason.includes('/product-ui-audit') && Boolean(fp1),
+    `exit=${r.exit} reason=${r.reason.slice(0, 120)}`)
+  r = stop()
+  cell('同一份改動再停 → 只擋一次', r.exit === 0 && r.reason === '', `reason=${r.reason.slice(0, 80)}`)
+  write('governance/product-ui-audit/2026-12-19.md', '# 稽核\n- apps/demo/src/App.tsx:無問題\n')
+  write('governance/product-ui-audit/receipt.json', JSON.stringify({ fingerprint: fp1, report: 'governance/product-ui-audit/2026-12-19.md' }))
+  clearAsked(); r = stop()
+  cell('收據對、報告缺 new.css → 擋並點名 new.css', r.reason.includes('沒有寫到') && r.reason.includes('apps/demo/src/new.css'), `reason=${r.reason.slice(0, 120)}`)
+  write('governance/product-ui-audit/2026-12-19.md', '# 稽核\n- apps/demo/src/App.tsx:無問題\n- apps/demo/src/new.css:無問題\n')
+  clearAsked(); r = stop()
+  cell('收據對、報告寫到每個檔 → 不擋', r.exit === 0 && r.reason === '', `reason=${r.reason.slice(0, 120)}`)
+  git('add', '-A'); git('commit', '-qm', 'ui')
+  clearAsked(); r = stop()
+  cell('commit 之後(內容沒變)→ 收據仍對、不擋', r.exit === 0 && r.reason === '', `reason=${r.reason.slice(0, 120)}`)
+  write('apps/demo/src/App.tsx', 'export const App = () => <div className="p-2">y</div>\n')
+  r = stop()
+  cell('收據之後又改畫面檔 → 指紋對不上、再擋', r.reason.includes('fingerprint 不是這份改動的') && fingerprintOf(r.reason) !== fp1, `reason=${r.reason.slice(0, 120)}`)
+  // 對照組(M32):畫面檔判準弄壞(永遠比不到)→ 上一格的情境放行,證明上面幾格會紅;副本放暫存目錄
+  const broken = join(TEST_ROOT, 'broken-product-quality.sh')
+  const source = readFileSync(join(FORK_HOOKS, 'check_fork_product_quality.sh'), 'utf8')
+  const mutated = source.replace("SCREEN_RE='^apps/.+\\.(tsx|css)$'", "SCREEN_RE='^__never__$'")
+  writeFileSync(broken, mutated)
+  clearAsked(); r = stop(broken)
+  cell('對照組:畫面檔判準弄壞 → 同一情境放行(證明會紅)', mutated !== source && r.reason === '', mutated === source ? '沒改到 SCREEN_RE' : `reason=${r.reason.slice(0, 80)}`)
+  results.push(`  ${label}:\n${cells.map((line) => `    ${line}`).join('\n')}`)
+}
+
 // 2) 全 15 hook crash 檢查(語法 + 不得 127)
 const allHooks = readdirSync(FORK_HOOKS).filter((f) => f.endsWith('.sh') || f.endsWith('.py'))
 const crashed = []

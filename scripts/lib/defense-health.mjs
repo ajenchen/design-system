@@ -43,10 +43,12 @@
 // BL-706:同一份對話紀錄記了好幾筆的讀數只算一次(countLedgerReadings);判不出是哪一份紀錄的帶值讀數記量不到,不當成 0
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由 `scripts/tools/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0」 sha:510710efeb16
 // @implements-reviewed 2026-12-16: 合回 hooks 後 gate-reachability「改到的句子要有著落」逐句交代:「檢查的帳」第二條整句算改到(過半那一項加「這一版不滿 10 次就往前逐版加總到滿 10 次再判」),第三條加 retiredIn 一句。本檔真的在量的補宣告:checkLedger 的三種發現(stop-reword / zero-true-block / governance-share)進 findings,defenseMergeStop 對沒有未結待辦點名的發現一律停;governance-share 量的就是「其餘」= 不是 user 點名的治理那一份的佔比;stopChecks 有 retiredIn 的那一支在 pooledStopReadings 與連續零真擋兩處都跳過、不再點名。「在 `stopChecks` 記 `retiredIn`」是放寬或移除時 AI 要寫的欄位,沒寫的照判回覆文字算(fail-closed),沒有閘量有沒有寫,登 textOnlyRules
-// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」 sha:632501408b58
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」 sha:12a54105ce80
 // @implements-reviewed 2026-12-16: 合回 quotes(v19)後「合回點」每版目標覆蓋核對那一句改成「從同檔 goals[] 的全部目標句往下重拆」並加包 × 目標表,整句算改到。本檔真的在量的只有核對模型:goalReviewRun 從合回點紀錄裡包名 goal-review 那一包讀出對話紀錄的模型,不等於 reviewerModel → goal-review/model-<版號> 發現(合併前停)。沒參與這一版規劃、推最後一輪前派、怎麼重拆與三題的內容本檔量不到(review.answers 有 A / B / C 三欄只是 goal-coverage.schema.json 的形狀),登 textOnlyRules
 // @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」那句沒變;alignmentReadings 讀合回點帳本 alignments 的 conflicts 只印「同目標不同項 N 個」讀數、不出發現,帳本形狀沒變,判定不用改
 // @implements-reviewed 2026-12-19: 合回點第一句改成「與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工)」(v22,BL-716:合回點本機另跑全庫靜態檢查,由 ci-steps-for-changes.mjs 與 check-placement.mjs 宣告);本檔量的目標覆蓋核對紀錄與 reviewerModel 那一句字沒變,判定不用改
+// @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「合回點」第一句括號裡加「推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻同」「本機檢查」,CI 紅那一句收尾改成「只推修正、不夾下一包(新紅才不會被延續的紅淹沒)」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
+// @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 2(0.1.0-beta.168 wp21)「合回點」第一句括號裡改成「便宜的門檻與總量上限同」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -60,11 +62,13 @@ import { expectedCiJobNames } from './ci-full-suite.mjs'
 import { debtIdsOf, debtQuota, judgeDue } from './implements-debt.mjs'
 import { candidateMutantSources, ciJobKeys, ciStepRoles, formatOverlapLines, jobFamily, measureOverlap, scheduledRunsToRead, STEP_SEPARATOR, zeroCatchSteps } from './defense-overlap.mjs'
 import { failureClassFindings, formatFailureClassCoverageLines, readFailureClassCoverage as readFailureClassCoverageAt } from './failure-class-coverage.mjs'
+import { formatConsumerLedgerLines, readConsumerLedger as readConsumerLedgerAt } from './consumer-exemptions.mjs'
 import { FROZEN_LIST_DUE_KEY, locateList, splitListId } from './frozen-list-due.mjs'
 import { createGitPathReader } from './git-path-at-rev.mjs'
 import { PLACE_LABEL, PLACEMENT_BLIND, placementFindings } from './check-placement.mjs'
 // release-orchestrator.mjs 從這裡一併匯入(不在它檔頭另加一行:那支檔被其他檔以行號引用,加行會讓引用移位)
 export { readFailureClassCoverage } from './failure-class-coverage.mjs'
+export { parseCandidateRecord } from './consumer-exemptions.mjs'
 
 /** 排程連續幾次沒綠就升級成必處理。@value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:151 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)」 */
 export const DEFENSE_ESCALATE_NON_GREEN_STREAK = 2
@@ -1355,6 +1359,8 @@ export function formatDefenseHealthLines(health) {
   for (const item of frozenDue?.expired || []) lines.push(`      🚫 ${item.key}:到期日 ${item.expires} 已過${item.trackedBy?.length ? `,處理中:${item.trackedBy.join('、')}` : ''}`)
   // 品質 = 失效類別 × 抓它的儀器 × 紅燈證明(G8;算法 = lib/failure-class-coverage.mjs,readDefenseHealth 在算 findings 之前讀進 health.failureClasses)
   lines.push(...formatFailureClassCoverageLines(health?.failureClasses))
+  // 出貨檢查在產品端擋了幾次 / 誤擋(豁免)幾次 / 漏了幾次 / 耗時對上限(BL-711;沒收到產品收據印「沒收到」,不印 0)
+  lines.push(...formatConsumerLedgerLines(health?.consumerLedger))
   return lines
 }
 
@@ -1473,7 +1479,7 @@ function readOverlap({ historyError, history, scheduleFiles, ciWorkflowFile, rea
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, readHookLatencyReading = null, readVerdicts = () => JSON.parse(readFileSync(join(REPO_ROOT, DEFENSE_VERDICTS_FILE), 'utf8')), componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readConsumerLedger = () => readConsumerLedgerAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, readHookLatencyReading = null, readVerdicts = () => JSON.parse(readFileSync(join(REPO_ROOT, DEFENSE_VERDICTS_FILE), 'utf8')), componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -1652,6 +1658,7 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   health.checkLedger = ledger ? checkLedger({ ledger, version, backlogItems, stopChecks: failureRegistry?.stopChecks ?? null }) : { ok: false, reason: `讀不到 ${MERGE_POINT_LEDGER}` }
   // 失效類別 × 儀器(G8)要在算 findings 之前讀進來,停點(defenseMergeStop 只讀 health.findings)才收得到
   try { health.failureClasses = readFailureClasses() } catch (error) { health.failureClasses = { error: error instanceof Error ? error.message : String(error) } }
+  try { health.consumerLedger = readConsumerLedger() } catch (error) { health.consumerLedger = { error: error instanceof Error ? error.message : String(error) } }
   health.checkTotal = readCheckTotal({ git, tags: tagDates, ciWorkflowFile })
   // BL-526 ①:CI 各檢查的成本(main 最近幾輪跑完的 CI;擋下次數 = 上面零捕獲那一份,同一次讀回)
   try { health.ciCost = readCiCost({ repository, ciWorkflowFile, githubBatch, git, catches: health.zeroCatch, readCiDocsAt }) } catch (error) { health.ciCost = { ok: false, reason: error instanceof Error ? error.message : String(error) } }

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**3. 左右兩側都放不下**」 sha:ff5e7c4c7a85
+// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**3. 左右兩側都放不下**」 sha:80bb002cfd1b
+// @implements-reviewed 2026-12-19: 第 4 條寫死的值表只換列(0.1.0-beta.168 整合分支 2bd587149 的 PR CI 紅:BL-633 新檔 toolbar.tsx 兩處寫死的 align 沒登記、看板工具列的 ⋮ 改經 Toolbar 後 _board-toolbar.tsx 那一列過期) —— 只在第 4 條登記表加 toolbar.tsx 兩列(「;BL-633 之前的範例手排時同值」等)、刪過期一列;第 2、3 條的擺法一字未改,本閘判定不用改
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」 sha:beddd13a82df
 // @implements-reviewed 2026-12-08: popover.spec.md「左右兩側都放不下」的「來源」改成只引 BL-351 正本有的原話(加「兩邊都放不下為何不是放在事件下？ssot?」、「再不行 → 上方」標 AI 推導);擺法規則一字未改,本閘判定不用改(同 commit 補了 --selftest 對照組)
 // @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」只把閘說明裡的「:6 種視窗」改成「六種視窗」(舊寫法被 owner-claims 讀成檔名:行號);擺法規則一字未改,本閘判定不用改

@@ -154,10 +154,11 @@ function AppSidebar() {
 
 // ── PageHeader(這一頁的頁首,在主內容欄頂;側欄開關已在全站列,這裡不放)──
 // rightSlot 型別用 ReactElement<any, any>(理由同 App.tsx PageHeader:React 19 型別下不用全域 JSX.Element / 裸 ReactElement / ReactNode)
+// 標題下限與標題 ↔ 操作群的 loose:同 App.tsx PageHeader(action-bar.spec.md 七「搜尋框 / 標題」)
 function PageHeader({ title, rightSlot }: { title: string; rightSlot?: ReactElement<any, any> }) {
   return (
     <ChromeHeader className="bg-surface">
-      <h1 className="text-body-lg font-medium flex-1 truncate">{title}</h1>
+      <h1 className={`text-body-lg font-medium flex-1 min-w-40 truncate${rightSlot ? ' me-[calc(var(--layout-space-loose)_-_var(--spacing)_*_2)]' : ''}`}>{title}</h1>
       {rightSlot}
     </ChromeHeader>
   )

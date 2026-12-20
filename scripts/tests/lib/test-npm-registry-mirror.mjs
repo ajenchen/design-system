@@ -797,7 +797,7 @@ test('spawned mirror: a request is already in the log when the client has read t
   }
 })
 
-test('BL-576 第 6、8 點:公司內部的 Playwright 瀏覽器鏡像只從提交的設定讀;封閉網路沒宣告它 = governance:check 指名 a11y 沒有任何地方在量', () => {
+test('BL-576 第 6、8 點:公司內部的 Playwright 瀏覽器鏡像只從提交的設定讀;封閉網路沒宣告它 = governance:check 指名 a11y 只能靠各台機器自己的 Chrome / Edge', () => {
   const browserMirror = 'http://artifacts.corp.example/playwright/'
   const parsed = parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR, closedNetwork: true, playwrightBrowserMirror: browserMirror })
   assert.equal(parsed.playwrightBrowserMirror, 'http://artifacts.corp.example/playwright', 'Playwright 自己接「/builds/…」:結尾斜線拿掉,免得變成 //builds')
@@ -809,11 +809,11 @@ test('BL-576 第 6、8 點:公司內部的 Playwright 瀏覽器鏡像只從提�
   assert.equal(declared.playwrightBrowserMirror, 'http://artifacts.corp.example/playwright')
   assert.equal(undeclared.playwrightBrowserMirror, null)
   // 兩面:封閉網路 + 沒宣告 → 列;宣告了 → 不列;一般網路(沒宣告 closedNetwork / 沒有設定檔)→ 不列(任何 CI 都下載得到瀏覽器)
-  assert.match(a11yNotMeasuredNotice(undeclared), /a11y 的瀏覽器量測沒有任何地方在量.*playwrightBrowserMirror/)
+  assert.match(a11yNotMeasuredNotice(undeclared), /a11y 的瀏覽器量測只能靠每台機器自己裝好的 Chrome \/ Edge.*playwrightBrowserMirror/)
   assert.equal(a11yNotMeasuredNotice(declared), null)
   assert.equal(a11yNotMeasuredNotice(readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: MIRROR }))), null)
   assert.equal(a11yNotMeasuredNotice(CANONICAL_NPM_REGISTRY_POLICY), null)
-  assert.match(a11yNotMeasuredNotice(readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: 'https://registry.npmjs.org/', closedNetwork: true }))), /a11y 的瀏覽器量測沒有任何地方在量/, '直連官方的封閉網路同樣列')
+  assert.match(a11yNotMeasuredNotice(readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: 'https://registry.npmjs.org/', closedNetwork: true }))), /a11y 的瀏覽器量測只能靠每台機器自己裝好的 Chrome \/ Edge/, '直連官方的封閉網路同樣列')
   // 已安裝的 checker 真的呼叫這支判定、以 WARNING 列(M37:純函式要有人消費;不擋)
   const checker = readFileSync(new URL('../../governance-check.mjs', import.meta.url), 'utf8')
   assert.match(checker, /const a11yCoverage = a11yNotMeasuredNotice\(npmRegistryPolicy\)\nif \(a11yCoverage\) add\(A11Y_NOT_MEASURED_RULE, 'WARNING', a11yCoverage\)/)

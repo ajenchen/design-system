@@ -188,7 +188,8 @@ export const SurfaceBody = React.forwardRef<
     className={cn(
       'flex-1 min-h-0 overflow-y-auto',
       'focus-visible:focus-ring-inset',
-      'px-[var(--layout-space-loose)]',
+      // 這一層已給兩側 loose → 裡面的 WidthContainer 不再加自己的一層(width-container.spec.md「版面規則」,BL-630;PopoverBody 等包 SurfaceBody 的一併生效)
+      'px-[var(--layout-space-loose)] [--width-container-px:0px]',
       className,
     )}
     {...props}

@@ -68,3 +68,5 @@ canonical `packages/design-system/ds-canonical/hooks/check_storybook_addon_packa
 - `addons/<name>/preset.{ts,js,mjs}` 的程式碼(剝掉註解後)用 CJS 全域而沒有自行定義(`require(` / `require.resolve` 沒有 `createRequire`、
   `__dirname` / `__filename` 沒有宣告、`module.exports` / `exports.x =`)→ BLOCKER
 - 官方寫法(`import.meta.resolve`、`createRequire(import.meta.url)`、`fileURLToPath(import.meta.url)`)不擋;escape `@preset-cjs-skip:`
+
+**規則正本**(2026-12-20 BL-488 E-03:Claude Code 2.1.348 起 `MEMORY.md` 不再被當成必須照做的指示,Codex 本來就不讀;固定規則住下列正本,本檔只留狀態、偏好、決策紀錄與經過):`packages/design-system/ds-canonical/hooks/check_storybook_addon_packaging.sh` r2(上方 Mechanical enforcement,寫入當下擋);官方依據見 Why。

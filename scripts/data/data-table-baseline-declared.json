@@ -5251,6 +5251,13 @@
       "replacement": "flex h-[1lh] items-center",
       "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
       "reason": "layoutSpace 範例的標題區探針(layoutSpace.stories.tsx)手刻一行高格子改用 line-slot;展開後的 CSS 與換寫法前逐處相等(scripts/tests/test-line-anchor-utilities.mjs 第 (1) 題:10 處展開值 = 換寫法前的式子,少除 2 的對照組必紅),所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法(起點 a7e2d2b10 對修後 60267d1ad 逐元素配對 33 組新舊 class,套完逐字相同 33 組)"
+    },
+    {
+      "attr": "class",
+      "pattern": " \\[--width-container-px:0px\\]",
+      "replacement": "",
+      "change": "0.1.0-beta.168 BL-630 浮層 body 宣告 WidthContainer 內距 0",
+      "reason": "浮層 body(DialogBody / SheetBody / SurfaceBody,PopoverBody 等包它的一併生效)的 class 多一個 [--width-container-px:0px](width-container.spec.md「版面規則」,BL-630):只設一個變數、只有裡面的 WidthContainer 讀,body 自己的幾何與像素不變;比 class 前把候選這一段拿掉。實量(起點 2bd587149 建置 → wc 包 1bfd87d3f 建置,同一台機器,--only=filter-panel-labels-and-limit):元素 570 幾何 0 class 6 style 0 像素 0,差的 6 處全是這一段;popover 包 6a33450c1 建置對同一起點同一則 0 差。0.1.0-beta.168 合回後 CI(a1bb60abb)第一次量到、當時沒宣告"
     }
   ]
 }

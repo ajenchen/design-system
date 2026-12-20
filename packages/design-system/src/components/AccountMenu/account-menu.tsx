@@ -134,13 +134,14 @@ export const AccountMenu = React.forwardRef<HTMLButtonElement, AccountMenuProps>
     const baseTriggerAriaLabel = triggerAriaLabelProp ?? t('account-menu', 'triggerAriaLabel', '帳號與設定')
     const avatar = user.avatar ?? {}
     // 在線狀態併進觸發鈕的讀屏名(BL-423):觸發鈕的 aria-label 會蓋過裡面頭像的 alt,狀態點又是 aria-hidden(avatar.spec.md「Status dot a11y」),
-    // 所以狀態文字接在 aria-label 後面。狀態四個字沿用 ProfileCard 的 i18n 鍵與預設字(profile-card.tsx DEFAULT_LABELS.status,同一組 —— 換語言時兩處一起換);
+    // 所以狀態文字接在 aria-label 後面。狀態五組字沿用 ProfileCard 的 i18n 鍵與預設字(profile-card.tsx DEFAULT_LABELS.status,同一組 —— 換語言時兩處一起換);
     // 兩段之間的接字 = `account-menu.triggerWithStatus`,中文預設「,」不加空白(同 avatar.nameWithBadge,DS 其他讀屏句的接法)
     const statusLabel = avatar.status
       ? {
           online: t('profile-card', 'statusOnline', '線上'),
           away: t('profile-card', 'statusAway', '離開'),
           busy: t('profile-card', 'statusBusy', '忙碌'),
+          'do-not-disturb': t('profile-card', 'statusDoNotDisturb', '請勿打擾'),
           offline: t('profile-card', 'statusOffline', '離線'),
         }[avatar.status]
       : undefined

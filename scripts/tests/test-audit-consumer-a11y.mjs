@@ -30,6 +30,17 @@
  *         (宣告 + 沒瀏覽器 → 0 且有「沒量到」、不碰瀏覽器;同上但 index.html 沒 lang → 紅;沒宣告 + 沒瀏覽器 → 去量、量不到紅;宣告了鏡像 → 去量)。
  *         「宣告 closedNetwork + typecheck 錯 → 紅」由 verify:consumer 的 && 串(typecheck 在 audit:a11y 之前)與安裝驗證 http-closed 格的
  *         controlVerifyConsumerViolation(CI)實跑。
+ *
+ *   UI 幾何(BL-710)+ 系統瀏覽器(0.1.0-beta.168;產品擁有者經產品 session 轉述(BL-710 source[0]):「反正你要確保我們整個產品repo不要再重複造輪寫檢查」):
+ *   保證: audit:a11y 在同一頁量 DS 的 UI 幾何對照表(已安裝 DS 的 tools/ui-geometry/),違規以 ui-geometry-<id> 併進同一份欠債清單(沒登記紅、登記綠);
+ *         讀不到量具 / 量具沒回 geometry / token 讀不到值 = INSTRUMENT-FAIL;對照表與規格 / componentMeta 重新產生的逐位元組相同(產生器 --check);
+ *         鎖定版 Chromium 找不到時用這台裝好的 Chrome / Edge 量、印出用哪一個與版本;兩種都沒有、宣告 closedNetwork 才「沒量到」。
+ *   紅 / 綠: `--decision-table` 的 runUiGeometryDecisionTable —— 對照表漂移 + 產生器兩面(改原句 / 拿掉 DOM 記號 → 指名紅、還原綠)、
+ *         對照表形狀 5 格、判定表(每種量法紅 / 綠 / 容差邊界、多行列不判、儀器失效 4 格)、併進 axe 形狀、findSystemChromium 5 格、
+ *         browserMeasurementPlan 系統瀏覽器 3 格,與經 runConsumerA11yAudit 的六面(違規紅並指名 → --record 後綠;缺 geometry / 讀不到量具 INSTRUMENT-FAIL;
+ *         系統瀏覽器的執行檔交到啟動處且印出名稱版本;宣告受限 + 有系統瀏覽器 → 照量;宣告受限 + 都沒有 → 沒量到含 UI 幾何)。
+ *         真瀏覽器那一面在完整 meta-test(runUiGeometryBrowserProbe:頁首 48px 綠 / 56px 紅並指名 ui-geometry-chrome-header-height);
+ *         DS 自己的範例 0 誤擋與三種真建置破法在 scripts/gates/browser/radius-usage-invariant.mjs(CI test:radius-usage)。
  */
 
 import assert from 'node:assert/strict'
@@ -38,14 +49,19 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PLAYWRIGHT_BROWSER_INSTALL_COMMAND, playwrightExecutableRelativePaths } from '../lib/playwright-runtime.mjs'
+import { PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, playwrightExecutableRelativePaths, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
+import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift } from '../generators/ui-geometry-contract.mjs'
+import { UI_GEOMETRY_PROBE, describeUiGeometryViolation, judgeCompressibleGap, judgeUiGeometry, loadUiGeometryContract, validateUiGeometryContract } from '../../packages/design-system/tools/ui-geometry/index.mjs'
 import {
   A11Y_DEBT_BASELINE_PATH,
   DS_DEV_WARNING_CLAIMS_PATH,
   DECLARED_UNMEASURED_MARKER,
   amendA11yDebtBaseline,
   auditUrlWithAxe,
+  auditBrowserLaunchOptions,
   browserMeasurementPlan,
+  checkSystemBrowser,
+  ConsumerAppRenderError,
   emptyA11yDebtBaseline,
   evaluateConsumerA11yDebt,
   evaluateDsDevWarnings,
@@ -57,6 +73,10 @@ import {
   runConsumerA11yAudit as runConsumerA11yAuditWithRegistry,
   startStaticServer,
   staticA11yViolations,
+  UI_GEOMETRY_VIEWPORTS,
+  loadInstalledUiGeometry,
+  uiGeometryAxeViolations,
+  validateAxeViolations,
 } from '../audit-consumer-a11y.mjs'
 
 // 假的代號登記表(形狀同 DS 出口 dist/lib/dev-warnings.js 匯出的 DS_DEV_WARNINGS / DS_DEV_WARNING_COLLECTOR_KEY):
@@ -78,8 +98,19 @@ const copyDevBuild = async ({ appDir, outDir }) => {
   const source = existsSync(join(appDir, 'dist-dev')) ? join(appDir, 'dist-dev') : join(appDir, 'dist')
   cpSync(source, outDir, { recursive: true })
 }
-const runConsumerA11yAudit = (options) => runConsumerA11yAuditWithRegistry({ loadDevWarningRegistry: fixtureRegistry, buildDevApp: async () => {}, ...options })
-const auditResult = (violations, devWarnings = []) => ({ violations, devWarnings })
+// UI 幾何:真的量具 / 判定 / 對照表(DS 這側的出貨檔);假 axe 那幾面回一份「量到了、什麼都沒有」的結果
+const UI_GEOMETRY = { probe: UI_GEOMETRY_PROBE, judge: judgeUiGeometry, describe: describeUiGeometryViolation, contract: loadUiGeometryContract() }
+const fixtureUiGeometry = async () => UI_GEOMETRY
+const geometryResult = (measured = {}) => ({
+  refs: ['rgba(0, 0, 0, 0.2) 0px 1px 3px 0px'],
+  tokens: {},
+  radius: [],
+  measured: { ...Object.fromEntries(UI_GEOMETRY.contract.rules.filter((rule) => rule.kind !== 'radius').map((rule) => [rule.id, []])), ...measured },
+})
+const geometryAt = (measured) => UI_GEOMETRY_VIEWPORTS.map((viewport) => ({ viewport: { ...viewport }, result: geometryResult(measured) }))
+// 系統瀏覽器預設「沒有」:這台 / CI runner 裝的 Chrome 不得改變其他判定表的結果(系統瀏覽器那幾格明寫注入)
+const runConsumerA11yAudit = (options) => runConsumerA11yAuditWithRegistry({ loadDevWarningRegistry: fixtureRegistry, buildDevApp: async () => {}, systemBrowser: () => null, loadUiGeometry: fixtureUiGeometry, ...options })
+const auditResult = (violations, devWarnings = [], geometry = geometryAt()) => ({ violations, devWarnings, geometry, browserVersion: '150.0.7871.0' })
 
 const SELF = fileURLToPath(import.meta.url)
 const CHILD_FLAG = '--fixture-child'
@@ -736,6 +767,8 @@ async function runMetaTest() {
       ['bare violations array (no dev-warning report)', []],
       ['dev warnings not measured (collector missing)', auditResult([], null)],
       ['malformed dev-warning record', auditResult([], [{ code: 'datatable/middle-row-height-varies' }])],
+      ['UI geometry not measured (geometry missing)', { violations: [], devWarnings: [], browserVersion: '150.0.7871.0' }],
+      ['UI geometry instrument blind (rounded elements, no elevation reference)', auditResult([], [], UI_GEOMETRY_VIEWPORTS.map((viewport) => ({ viewport, result: { ...geometryResult(), refs: [], radius: [{ tag: 'div', role: null, cls: 'rounded-md', corners: ['4px', '4px', '4px', '4px'], w: 120, h: 32, surface: false, tooltip: false, clip: false, inherit: false }] } })))],
     ]) {
       let malformedStopped = false
       const malformedStatus = await runConsumerA11yAudit({
@@ -915,6 +948,73 @@ async function runMetaTest() {
   console.log('✅ consumer a11y paired mutation: owned loopback server + build integrity + real axe violation fail closed + DS dev warning collected before page scripts (unclaimed red / claimed green / claim removed red) + blank app / missing bundle = INSTRUMENT-FAIL + non-web apps skipped by name / unbuilt web app stays red / skipped-only never passes')
 }
 
+// 真瀏覽器兩面:真的 auditUrlWithAxe + 已安裝 DS 的真量具 / 對照表(子行程,同 runMetaTest)。頁面帶 DS 同名 token(值與 DS md 相同),
+// 頁首用 DS 的記號 data-slot="chrome-header";48px 綠 → 改 56px(h-14)紅並指名 → 還原綠
+const GEOMETRY_PAGE = (headerHeight) => `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roadmap — UI geometry fixture</title>
+  <style>
+    :root { --chrome-header-height: 48px; --field-height-sm: 28px; --field-height-md: 32px; --field-height-lg: 36px; --layout-space-loose: 16px;
+      --elevation-200: 0 1px 3px rgb(0 0 0 / 0.2); --elevation-200-hover: 0 2px 6px rgb(0 0 0 / 0.2); }
+    body { margin: 0; font: 14px/20px sans-serif; color: #1f2328; background: #fff; }
+    header { display: flex; align-items: center; padding: 0 16px; height: ${headerHeight}; border-bottom: 1px solid #d0d7de; box-sizing: border-box; }
+    h1 { margin: 0; font-size: 16px; }
+  </style>
+</head>
+<body><header data-slot="chrome-header"><h1>Q3 roadmap</h1></header><main><p>Billing migration ships in August.</p></main></body>
+</html>
+`
+
+async function runUiGeometryBrowserProbe() {
+  const fixtureRoot = mkdtempSync(join(tmpdir(), 'consumer-geometry-browser-'))
+  const appsDir = join(fixtureRoot, 'apps')
+  try {
+    mkdirSync(join(appsDir, 'roadmap', 'dist'), { recursive: true })
+    writeFileSync(join(appsDir, 'roadmap', 'index.html'), SOURCE_ENTRY)
+    const write = (height) => writeFileSync(join(appsDir, 'roadmap', 'dist', 'index.html'), GEOMETRY_PAGE(height))
+    write('var(--chrome-header-height)')
+    const clean = runFixture(appsDir)
+    assert.equal(clean.status, 0, `頁首 = token → 綠\nstdout:\n${clean.stdout}\nstderr:\n${clean.stderr}`)
+    assert.match(clean.stdout, /chrome-header-height 1440px 1 \/ 1024px 1/, '量到頁首(不是 0 個 = 沒量到)')
+    write('56px')
+    const red = runFixture(appsDir)
+    assert.equal(red.status, 1, `頁首 56px → 紅\nstdout:\n${red.stdout}\nstderr:\n${red.stderr}`)
+    assert.match(`${red.stdout}${red.stderr}`, /roadmap › ui-geometry-chrome-header-height:2 node\(s\), not recorded/)
+    assert.match(red.stdout, /量到 56px,應為 48px\(--chrome-header-height\)/)
+    write('var(--chrome-header-height)')
+    const restored = runFixture(appsDir)
+    assert.equal(restored.status, 0, `還原 → 綠\nstdout:\n${restored.stdout}\nstderr:\n${restored.stderr}`)
+  } finally {
+    rmSync(fixtureRoot, { recursive: true, force: true })
+  }
+  console.log('✅ consumer UI geometry in a real browser:header = token green / 56px red naming ui-geometry-chrome-header-height / restored green')
+}
+
+/**
+ * 對照頁的真瀏覽器兩面(BL-738;只在完整 meta-test 跑,不在 --decision-table):拿 setup 裝的 chromium-headless-shell 當「這台的瀏覽器」,
+ * 照 checkSystemBrowser 真的起瀏覽器、真的開對照頁 ——
+ *   綠:開得出來、讀回那句字;
+ *   紅:同一台加 `--blink-settings=scriptEnabled=false`(起得來、跑不動 script;症狀與 794ff5b10 CI 封閉格那種空白頁相同,重現的是症狀,不是原因)→ ok:false、指名「empty document root」。
+ * 兩面都帶 `--single-process`:DS repo 本機沙箱(macOS)不帶就起不來 headless shell(2026-12-19 實測「Target page, context or browser has been closed」);
+ * 完整版 Chrome 的那一面(不帶 --single-process)只在 GitHub ubuntu runner 量得到,由共用安裝驗證 http-closed 格(registry-install-runner.mjs)斷言。
+ */
+async function runSystemBrowserControlProbe() {
+  const { runtime } = resolveLaunchPlaywrightRuntime({ root: playwrightInstallRoot() })
+  assert.ok(runtime, '量具失效:這台找不到 setup 裝的鎖定版(完整 meta-test 需要它)')
+  const executablePath = runtime.headlessShellExecutablePath
+  assert.ok(existsSync(executablePath), `量具失效:headless shell 不在 ${executablePath}`)
+  const stand = { channel: 'chrome', label: '對照用 headless shell', executablePath }
+  const green = await checkSystemBrowser({ systemBrowser: stand, extraArgs: ['--single-process'], healthTimeoutMs: 5_000 })
+  assert.equal(green.ok, true, `對照頁該開得出來:${green.detail}`)
+  const red = await checkSystemBrowser({ systemBrowser: stand, extraArgs: ['--single-process', '--blink-settings=scriptEnabled=false'], healthTimeoutMs: 5_000 })
+  assert.equal(red.ok, false, '跑不動 script 的瀏覽器開對照頁該判 ok:false')
+  assert.match(red.detail, /頁面沒渲染:empty document root/)
+  console.log(`✅ system-browser control page in a real browser:opens (${green.version}) / script disabled → ok:false「${red.detail}」`)
+}
+
 async function runDeclaredRestrictedDecisionTable() {
   const declared = { closedNetwork: true, playwrightBrowserMirror: null, configPath: 'governance/npm-registry.json' }
   // 判定表:只有「找不到瀏覽器 + 宣告 closedNetwork + 沒宣告內部鏡像」才不量
@@ -983,6 +1083,193 @@ async function runDeclaredRestrictedDecisionTable() {
   console.log('✅ declared restricted environment: closedNetwork without browser mirror → 沒量到 line + static rules, exit 0 / static violation red / mirror declared or undeclared → measure and fail closed')
 }
 
+async function runUiGeometryDecisionTable() {
+  // ── 對照表:與規格 / componentMeta 重新產生的逐位元組相同(產生器 --check 同一支)+ 產生器兩面 ──
+  assert.equal(contractDrift(), null, 'packages/design-system/tools/ui-geometry/contract.json 跟規格重新產生的不一樣 —— 跑 node scripts/generators/ui-geometry-contract.mjs')
+  const header = UI_GEOMETRY_SOURCES.find((source) => source.id === 'chrome-header-height')
+  const originalQuote = header.quote
+  header.quote = `${originalQuote}(規格沒有這句)`
+  assert.throws(() => buildUiGeometryContract(), /header-canonical\.spec\.md「3\. Vertical rhythm」裡找不到原句/, '規格改了句子 → 產生器指名紅')
+  header.quote = originalQuote
+  const originalMarker = header.targets[0].marker.text
+  header.targets[0].marker.text = 'data-slot="chrome-header-renamed"'
+  assert.throws(() => buildUiGeometryContract(), /選擇器靠的記號 data-slot="chrome-header-renamed" 不在 .*chrome-header\.tsx/, '元件拿掉 DOM 記號 → 產生器指名紅')
+  header.targets[0].marker.text = originalMarker
+  assert.equal(contractDrift(), null, '還原後綠')
+  const sidebar = buildUiGeometryContract().rules.find((rule) => rule.id === 'sidebar-row-height')
+  assert.deepEqual(sidebar.tiers.map((tier) => tier.size), ['sm', 'md', 'lg'], '側欄列的尺寸檔來自 sidebarMeta.sizes')
+
+  // ── 對照表形狀 ──
+  const contract = UI_GEOMETRY.contract
+  const broken = (mutate) => { const copy = structuredClone(contract); mutate(copy); return () => validateUiGeometryContract(copy) }
+  assert.throws(broken((c) => { c.version = 99 }), /version/)
+  assert.throws(broken((c) => { c.rules.push({ ...c.rules[1] }) }), /id 重複/)
+  assert.throws(broken((c) => { c.rules[1].kind = 'pixel-diff' }), /kind 不認得/)
+  assert.throws(broken((c) => { c.rules.push({ ...c.rules[0], id: 'radius-two' }) }), /radius 那一列必須正好一列/)
+  assert.throws(broken((c) => { delete c.rules.find((rule) => rule.kind === 'compressible-action-gap').token }), /token 不對/)
+  assert.throws(broken((c) => { c.rules.find((rule) => rule.kind === 'compressible-action-gap').titleSelect = ' ' }), /titleSelect 是空的/)
+
+  // ── 判定表 ──
+  const ids = (measured, extra = {}) => judgeUiGeometry({ ...geometryResult(measured), ...extra }, contract).violations.map((violation) => violation.id)
+  const el = (over = {}) => ({ tag: 'header', role: null, cls: 'flex', label: '專案', w: 1024, h: 48, ...over })
+  const header48 = (height, expectedPx = 48) => ({ 'chrome-header-height': [{ ...el({ h: height }), height, expectedPx, target: '[data-slot="chrome-header"]' }] })
+  assert.deepEqual(ids(header48(48)), [], '頁首 48 = token 48 → 綠')
+  assert.deepEqual(ids(header48(48.4)), [], '容差 0.5 內 → 綠')
+  assert.deepEqual(ids(header48(56)), ['chrome-header-height'], '頁首 56(h-14)≠ 48 → 紅')
+  assert.deepEqual(ids(header48(56, 56)), [], 'lg 密度 token 56 → 56 綠(token 在元素脈絡裡讀)')
+  const tiers = [{ size: 'sm', px: 28 }, { size: 'md', px: 32 }, { size: 'lg', px: 36 }]
+  const row = (height, over = {}) => ({ 'sidebar-row-height': [{ ...el({ tag: 'button', h: height }), height, multiLine: false, allowedPx: tiers, ...over }] })
+  assert.deepEqual(ids(row(32)), [], '側欄列 32 = md 欄位高 → 綠')
+  assert.deepEqual(ids(row(28)), [], 'sm 也是一檔 → 綠')
+  assert.deepEqual(ids(row(40)), ['sidebar-row-height'], '側欄列 40(h-10)不是任何一檔 → 紅')
+  assert.deepEqual(ids(row(52, { multiLine: true })), [], '有說明 / 折行的列不在這一條')
+  assert.deepEqual(ids(row(40, { allowedPx: tiers.map((tier) => ({ ...tier, px: Math.max(tier.px, 40) })) })), [], '大頭像把列撐到 40(--item-row-min-h)→ 綠')
+  // 可壓縮的項目 ↔ 後面第一個操作(量具量的是「項目行尾 → 第一顆看得見的按鈕 / 連結行首」;按鈕有沒有包一層由真瀏覽器那一份判定表驗,
+  // scripts/gates/browser/radius-usage-invariant.mjs --selftest ④)
+  const gap = (px, over = {}) => ({ 'compressible-action-gap': [{ kind: 'field', field: el({ tag: 'div', w: 320, h: 32 }), group: el({ tag: 'button', w: 96, h: 32, label: '新增任務' }), gap: px, minPx: 16, framed: false, attached: false, ...over }] })
+  assert.deepEqual(ids(gap(16)), [], '搜尋框到「新增任務」16 = loose → 綠')
+  assert.deepEqual(ids(gap(15.6)), [], '容差 0.5 內 → 綠')
+  assert.deepEqual(ids(gap(4)), ['compressible-action-gap'], '搜尋框到單一顆「新增任務」gap-1(4px)< loose → 紅(user 2026-09-16 原話那一型)')
+  assert.deepEqual(ids(gap(0)), ['compressible-action-gap'], '緊貼(0)但不是拼成一條的相連組 → 紅')
+  assert.deepEqual(ids(gap(4, { framed: true })), [], '共用一個畫出來的外框(對話輸入列:框在外層、欄位無框)→ 那顆是欄位自己的動作,不判')
+  assert.deepEqual(ids(gap(0, { attached: true })), [], '拼成一條的相連組(相接、兩邊有框、相接側方角)→ 不判')
+  assert.deepEqual(ids(gap(8, { submits: true })), [], '送出鈕送出的就是這個欄位的表單(對話輸入列 / 邀請列)→ 不判')
+  assert.deepEqual(ids(gap(12)), ['compressible-action-gap'], '消費端單欄位 + 送出它的鈕沒包表單(性質都不成立)、tight 12 → 紅(寫法照 form-validation.spec.md「需要填的欄位只有一個」= 表單 + type=submit)')
+  assert.deepEqual(ids(gap(8, { series: true })), [], '一串裡的一筆(每筆以只有圖示的移除鈕結尾;layoutSpace.spec.md ③ 第 3 條)→ 刪的是這一筆,不判')
+  assert.deepEqual(ids(gap(8, { series: false })), ['compressible-action-gap'], '同樣 8,不成一串 → 紅')
+  assert.deepEqual(ids(gap(8, { inActionGroup: true })), [], '整對在不縮、寬度由內容決定的操作群裡(FileViewer 縮放組)→ 項目不會被擠窄,不判')
+  assert.deepEqual(ids(gap(8, { inActionGroup: false })), ['compressible-action-gap'], '同樣 8,外層會被擠(有指定寬)→ 紅')
+  assert.deepEqual(ids(gap(8, { kind: 'title', framed: true, attached: true, submits: true, series: true })), ['compressible-action-gap'], '標題沒有外框、不是表單欄位、不成一串:四種性質都不適用,只看距離 → 8 < 16 紅')
+  assert.deepEqual(ids(gap(8, { kind: 'title', inActionGroup: true })), [], '標題整對在不縮、照內容寬的那一組裡 → 標題不會被擠窄,不判')
+  assert.deepEqual(ids(gap(16, { kind: 'title' })), [], '頁首標題補了行尾外距(gap-2 + 8)= 16 → 綠')
+  assert.equal(judgeCompressibleGap({ kind: 'field', gap: 4, minPx: 16 }), true, '純函式直接呼叫也一樣')
+  const rounded = (over) => ({ tag: 'section', role: null, cls: 'rounded-lg', corners: ['8px', '8px', '8px', '8px'], w: 600, h: 200, surface: false, tooltip: false, clip: false, inherit: false, ...over })
+  assert.deepEqual(judgeUiGeometry({ ...geometryResult(), radius: [rounded()] }, contract).violations.map((v) => v.id), ['radius-r3'], '一般區塊 rounded-lg → radius-r3')
+  assert.deepEqual(judgeUiGeometry({ ...geometryResult(), radius: [rounded({ surface: true })] }, contract).violations, [], '浮層外殼 8px → 綠')
+  // 儀器失效
+  const instrument = (result) => judgeUiGeometry(result, contract).instrument
+  assert.equal(instrument({ ...geometryResult(), refs: [], radius: [rounded()] }).length, 1, '有圓角卻讀不到參考陰影 = 儀器失效')
+  assert.deepEqual(instrument({ ...geometryResult(), refs: [] }), [], '一個有圓角的元素都沒有:沒有東西要分,不是儀器失效')
+  assert.match(instrument({ ...geometryResult(), tokens: { '--chrome-header-height': 0 } }).join(), /--chrome-header-height 讀不到值/, 'token 讀到 0 = 儀器失效')
+  const missingRow = geometryResult(); delete missingRow.measured['sidebar-row-height']
+  assert.match(instrument(missingRow).join(), /沒有回傳「sidebar-row-height」/, '量具少一列 = 儀器失效')
+
+  // ── 併進 axe 的形狀(欠債清單照舊算)──
+  const merged = uiGeometryAxeViolations({ measurements: geometryAt(header48(56)), geometry: UI_GEOMETRY })
+  validateAxeViolations(merged.violations)
+  assert.deepEqual(merged.violations.map((v) => [v.id, v.nodes.length]), [['ui-geometry-chrome-header-height', 2]], '兩種寬度各算一個節點')
+  assert.match(merged.violations[0].nodes[0].failureSummary, /寬 1440px:chrome-header-height:.*量到 56px,應為 48px\(--chrome-header-height\)/)
+  assert.throws(() => uiGeometryAxeViolations({ measurements: [], geometry: UI_GEOMETRY }), /沒有回傳任何寬度/)
+  assert.throws(() => uiGeometryAxeViolations({ measurements: geometryAt().map((m) => ({ ...m, result: { ...m.result, tokens: { '--field-height-md': 0 } } })), geometry: UI_GEOMETRY }), /UI 幾何量不到\(寬 1440px\)/)
+
+  // ── 系統瀏覽器 ──
+  const has = (...paths) => (path) => paths.includes(path)
+  assert.equal(findSystemChromium({ platform: 'darwin', environment: {}, exists: has('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') })?.channel, 'chrome')
+  assert.equal(findSystemChromium({ platform: 'darwin', environment: {}, exists: has('/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge') })?.channel, 'msedge', '只有 Edge → Edge')
+  assert.equal(findSystemChromium({ platform: 'linux', environment: {}, exists: () => false }), null, '都沒有 → null')
+  assert.equal(findSystemChromium({ platform: 'win32', environment: { LOCALAPPDATA: 'C:\\Users\\dev\\AppData\\Local' }, exists: has('C:\\Users\\dev\\AppData\\Local\\Google\\Chrome\\Application\\chrome.exe') })?.label, 'Google Chrome')
+  assert.equal(findSystemChromium({ platform: 'win32', environment: { 'PROGRAMFILES(X86)': 'C:\\Program Files (x86)' }, exists: has('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe') })?.channel, 'msedge')
+  const declared = { closedNetwork: true, playwrightBrowserMirror: null, configPath: 'governance/npm-registry.json' }
+  const chrome = { channel: 'chrome', label: 'Google Chrome', executablePath: '/opt/google/chrome/chrome' }
+  const opened = { ok: true, version: '150.0.7871.0' }
+  const blank = { ok: false, detail: '頁面沒渲染:empty document root' }
+  assert.deepEqual(browserMeasurementPlan({ policy: declared, browserFound: true, systemBrowser: chrome }), { mode: 'measure', browser: 'provisioned' }, '鎖定版優先')
+  assert.deepEqual(browserMeasurementPlan({ policy: declared, browserFound: false, systemBrowser: chrome, systemBrowserCheck: opened }), { mode: 'measure', browser: 'system', systemBrowser: chrome }, '宣告受限 + 有系統瀏覽器、開得出對照頁 → 用它量')
+  assert.match(browserMeasurementPlan({ policy: declared, browserFound: false, systemBrowser: null }).reason, /這台也沒有裝好的 Google Chrome \/ Microsoft Edge/)
+  // BL-738:系統瀏覽器開不出對照頁 —— 宣告受限 → 沒量到(原因指名是哪一台、哪一步);沒宣告 → INSTRUMENT-FAIL;沒給對照頁結果 → 丟(不得只憑檔案在就量,M37)
+  const unusable = browserMeasurementPlan({ policy: declared, browserFound: false, systemBrowser: chrome, systemBrowserCheck: blank })
+  assert.equal(unusable.mode, 'declared-unmeasured', '宣告受限 + 系統瀏覽器開不出對照頁 → 沒量到、不擋(BL-576)')
+  assert.match(unusable.reason, /這台裝好的 Google Chrome 在這裡開不出對照頁\(頁面沒渲染:empty document root\)/)
+  assert.match(unusable.hint, /讓這台的 Google Chrome 開得起來/)
+  const loud = browserMeasurementPlan({ policy: { closedNetwork: false, playwrightBrowserMirror: null }, browserFound: false, systemBrowser: chrome, systemBrowserCheck: blank })
+  assert.equal(loud.mode, 'instrument-fail', '沒宣告受限 + 系統瀏覽器開不出對照頁 → 儀器失效紅,不讀成通過')
+  assert.match(loud.reason, /開不出對照頁.*npm run setup:all/)
+  assert.equal(browserMeasurementPlan({ policy: { ...declared, playwrightBrowserMirror: 'http://artifacts.corp.example/playwright' }, browserFound: false, systemBrowser: chrome, systemBrowserCheck: blank }).mode, 'instrument-fail', '宣告了內部鏡像 = 該裝得到:不算天生受限')
+  assert.throws(() => browserMeasurementPlan({ policy: declared, browserFound: false, systemBrowser: chrome }), /要給對照頁的結果/)
+  // 啟動參數(BL-738):系統瀏覽器(完整版 Chrome / Edge)不帶 --single-process;鎖定版照 SANDBOX_ARGS
+  assert.deepEqual(auditBrowserLaunchOptions('/opt/google/chrome/chrome'), { headless: true, args: ['--no-sandbox'], executablePath: '/opt/google/chrome/chrome' }, '系統瀏覽器不帶 --single-process')
+  assert.deepEqual(auditBrowserLaunchOptions(null), { headless: true, args: ['--single-process', '--no-sandbox'] }, '鎖定版(chromium-headless-shell)照 SANDBOX_ARGS')
+
+  // ── 經 runConsumerA11yAudit ──
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'consumer-a11y-geometry-')))
+  try {
+    const appsDir = join(root, 'apps')
+    mkdirSync(join(appsDir, 'web', 'dist'), { recursive: true })
+    writeFileSync(join(appsDir, 'web', 'index.html'), SOURCE_ENTRY)
+    writeFileSync(join(appsDir, 'web', 'dist', 'index.html'), VALID_PAGE)
+    mkdirSync(join(root, 'governance'), { recursive: true })
+    const server = async () => ({ origin: 'http://127.0.0.1:9', stop: async () => {} })
+    const run = async (extra) => {
+      const logger = captureLogger()
+      const seen = []
+      const status = await runConsumerA11yAudit({ appsDir, logger, browserFound: () => true, startServer: server, ...extra, auditUrl: async (options) => { seen.push(options); return extra.auditUrl ? extra.auditUrl(options) : auditResult([]) } })
+      return { status, text: logger.text(), seen }
+    }
+    // ① 違規 → 紅並指名代號、量到的數字與規格;--record 登記後 → 綠
+    const red = await run({ auditUrl: async () => auditResult([], [], geometryAt(header48(56))) })
+    assert.equal(red.status, 1, red.text)
+    assert.match(red.text, /web › ui-geometry-chrome-header-height:2 node\(s\), not recorded/)
+    assert.match(red.text, /量到 56px,應為 48px\(--chrome-header-height\)/)
+    assert.ok(red.seen[0].uiGeometry === UI_GEOMETRY, '量具交到量測那一步')
+    const recorded = await run({ auditUrl: async () => auditResult([], [], geometryAt(header48(56))), debt: { mode: 'record', by: 'fixture', reason: '升級前就有的頁首高度,另開項修' } })
+    assert.equal(recorded.status, 0, recorded.text)
+    const covered = await run({ auditUrl: async () => auditResult([], [], geometryAt(header48(56))) })
+    assert.equal(covered.status, 0, covered.text)
+    rmSync(join(root, A11Y_DEBT_BASELINE_PATH))
+    // ② 缺 geometry / 讀不到量具 = INSTRUMENT-FAIL
+    const blind = await run({ auditUrl: async () => ({ violations: [], devWarnings: [], browserVersion: 'x' }) })
+    assert.equal(blind.status, 1, blind.text)
+    assert.match(blind.text, /INSTRUMENT-FAIL.*UI 幾何沒有量/s)
+    const noModule = await run({ loadUiGeometry: async () => { throw new Error('fixture: tools/ui-geometry missing') } })
+    assert.equal(noModule.status, 1, noModule.text)
+    assert.match(noModule.text, /INSTRUMENT-FAIL DS UI 幾何量具讀不到/)
+    assert.equal(noModule.seen.length, 0, '讀不到量具不開瀏覽器')
+    // ③ 沒有鎖定版、有系統瀏覽器、開得出對照頁 → 執行檔交到啟動處,印出名稱與版本
+    const checked = []
+    const system = await run({ browserFound: () => false, systemBrowser: () => chrome, systemBrowserCheck: async (options) => { checked.push(options.systemBrowser); return opened } })
+    assert.deepEqual(checked, [chrome], '對照頁用的就是要量的那一台')
+    assert.match(system.text, /對照頁:這台裝好的 Google Chrome 開得出來\(150\.0\.7871\.0\)/)
+    assert.equal(system.status, 0, system.text)
+    assert.equal(system.seen[0].executablePath, '/opt/google/chrome/chrome')
+    assert.match(system.text, /瀏覽器:這台裝好的 Google Chrome\(Playwright channel 'chrome';不是鎖定版\) 150\.0\.7871\.0/)
+    const provisioned = await run({ systemBrowserCheck: async () => { throw new Error('有鎖定版不開對照頁') } })
+    assert.equal(provisioned.seen[0].executablePath, null, '鎖定版:不帶 executablePath')
+    assert.match(provisioned.text, /瀏覽器:setup 裝的鎖定版 Playwright Chromium 150\.0\.7871\.0/)
+    // ④ 宣告受限 + 有系統瀏覽器 → 照量;⑤ 宣告受限 + 都沒有 → 沒量到(含 UI 幾何),不開瀏覽器
+    writeFileSync(join(root, 'governance', 'npm-registry.json'), JSON.stringify({ schemaVersion: 1, registry: 'http://10.0.0.5:8081/repository/npm/', closedNetwork: true }))
+    const closedWithChrome = await run({ browserFound: () => false, systemBrowser: () => chrome, systemBrowserCheck: async () => opened })
+    assert.equal(closedWithChrome.seen.length, 1, closedWithChrome.text)
+    assert.doesNotMatch(closedWithChrome.text, new RegExp(DECLARED_UNMEASURED_MARKER))
+    const closedNothing = await run({ browserFound: () => false, systemBrowser: () => null })
+    assert.equal(closedNothing.status, 0, closedNothing.text)
+    assert.equal(closedNothing.seen.length, 0)
+    assert.match(closedNothing.text, new RegExp(`${DECLARED_UNMEASURED_MARKER}audit:a11y 的瀏覽器量測.*DS UI 幾何`))
+    // ⑥ BL-738:宣告受限 + 有系統瀏覽器但開不出對照頁(794ff5b10 CI 封閉格那種空白頁)→ 沒量到、結束碼 0、不開 app 的頁面;原因指名那一台
+    const closedBlank = await run({ browserFound: () => false, systemBrowser: () => chrome, systemBrowserCheck: async () => blank })
+    assert.equal(closedBlank.status, 0, closedBlank.text)
+    assert.equal(closedBlank.seen.length, 0, '對照頁開不出來就不去量 app(不把儀器失效算到 app 頭上)')
+    assert.match(closedBlank.text, new RegExp(`${DECLARED_UNMEASURED_MARKER}audit:a11y 的瀏覽器量測.*這台裝好的 Google Chrome 在這裡開不出對照頁`))
+    assert.match(closedBlank.text, /not a WCAG pass/, '沒量到不冒充通過')
+    // ⑦ 同上但沒宣告受限 → INSTRUMENT-FAIL 紅(對照組:拿掉宣告就紅)
+    writeFileSync(join(root, 'governance', 'npm-registry.json'), JSON.stringify({ schemaVersion: 1, registry: 'http://10.0.0.5:8081/repository/npm/' }))
+    const openBlank = await run({ browserFound: () => false, systemBrowser: () => chrome, systemBrowserCheck: async () => blank })
+    assert.equal(openBlank.status, 1, openBlank.text)
+    assert.equal(openBlank.seen.length, 0)
+    assert.match(openBlank.text, /INSTRUMENT-FAIL audit:a11y 的瀏覽器量測沒有可用的瀏覽器:.*開不出對照頁/)
+    // ⑧ BL-738 對照組:宣告受限 + 對照頁開得出來、app 的頁面卻沒渲染 → 不是環境限制,宣告受限也照樣 INSTRUMENT-FAIL 紅
+    //(突變「宣告 closedNetwork 時 ConsumerAppRenderError 不記錯」→ 這一格紅)
+    writeFileSync(join(root, 'governance', 'npm-registry.json'), JSON.stringify({ schemaVersion: 1, registry: 'http://10.0.0.5:8081/repository/npm/', closedNetwork: true }))
+    const appBlank = await run({ browserFound: () => false, systemBrowser: () => chrome, systemBrowserCheck: async () => opened, auditUrl: async () => { throw new ConsumerAppRenderError({ app: 'web', cause: new Error('empty document root') }) } })
+    assert.equal(appBlank.status, 1, appBlank.text)
+    assert.equal(appBlank.seen.length, 1, '對照頁開得出來 → 照量 app')
+    assert.match(appBlank.text, /INSTRUMENT-FAIL app「web」的頁面沒有渲染出來 —— empty document root/)
+    assert.doesNotMatch(appBlank.text, new RegExp(DECLARED_UNMEASURED_MARKER), 'app 空白不得被讀成環境限制的沒量到')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+  console.log('✅ consumer UI geometry:contract == regenerated (quote / marker mutation named red) + judge table per kind + instrument blind = red + ui-geometry-* in the debt list (red → --record → green) + system Chrome/Edge before 沒量到')
+}
+
 // --decision-table:只跑欠債清單的判定表與對照組(不起瀏覽器,約 1 秒;CI verify-static 跑這一段)
 if (process.argv[2] === CHILD_FLAG) {
   process.exitCode = await runFixtureChild(process.argv[3], process.argv[4])
@@ -991,10 +1278,14 @@ if (process.argv[2] === CHILD_FLAG) {
   await runDevWarningDecisionTable()
   await runBrowserLaunchDecisionTable()
   await runDeclaredRestrictedDecisionTable()
+  await runUiGeometryDecisionTable()
 } else {
   await runDebtDecisionTable()
   await runDevWarningDecisionTable()
   await runBrowserLaunchDecisionTable()
   await runDeclaredRestrictedDecisionTable()
+  await runUiGeometryDecisionTable()
   await runMetaTest()
+  await runUiGeometryBrowserProbe()
+  await runSystemBrowserControlProbe()
 }

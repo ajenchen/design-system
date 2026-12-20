@@ -16,7 +16,7 @@
     "div-heading": 0,
     "unknown-typography": 0,
     "story-counter-example": 4,
-    "layout-space-magic-ok": 285
+    "layout-space-magic-ok": 284
   },
   "files": {
     "packages/design-system/src/components/AccountMenu/account-menu.stories.tsx": {
@@ -240,9 +240,8 @@
     },
     "packages/design-system/src/components/HoverCard/hover-card.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 9,
+        "count": 8,
         "hits": [
-          "0ae634e2e536",
           "2e050b08ce98",
           "486dd95b484c",
           "636d860773c4",
@@ -528,7 +527,6 @@
           "21f8de3b3fe9",
           "22a60365bbc9",
           "2b7b89e7ff87",
-          "2ccddd70c4b8",
           "2e3c2e58903e",
           "2f1a2914a90a",
           "310b5226d5ae",
@@ -581,6 +579,7 @@
           "ed0d4093a9b6",
           "ed0d4093a9b6",
           "ed0d4093a9b6",
+          "ef9846d9e11e",
           "f51af80636ad",
           "f76fc5930b6b",
           "fafa32f96eab",

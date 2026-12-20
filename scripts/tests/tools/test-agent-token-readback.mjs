@@ -9,14 +9,17 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import {
-  buildMergeEntry, ciHeadVerdict, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
+  buildMergeEntry, ciHeadVerdict, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, draftBudgetsOf, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
   backlogIdsOf, capsProblems, mergeStops, summarizeStops, STOP_WITHDRAWAL_RULES, stopOutcomeFor, followUpStillHits, resendJqProgram,
   CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, summarizeContextCost,
   ciCostProblems, formatMergePointCiCost, readMergePointCiCost, receiptFilesOf,
   backfillFirstFailures, firstFailedSteps, firstFailuresProblems, readFirstFailures,
   sessionFillPlan, sessionFillTargets, sessionIdOf, withSession,
+  MERGE_PACKAGE_TRAILER, mergePointCoverage, packageTrailerCommits, packageTrailersOf,
+  countCiRounds, fillPendingRounds, formatRounds, readCiRounds, roundRangeOf, roundsReadProblems,
+  citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK,
 } from '../../tools/agent-token-readback.mjs'
-import { classifyMergePoints } from '../../lib/defense-health.mjs'
+import { branchMergeCommits, classifyMergePoints } from '../../lib/defense-health.mjs'
 import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, stepKey } from '../../lib/check-placement.mjs'
 
 // 子行程只用常數腳本路徑 + `--`:治理的 harness 程式來源盤點(infra/governance/lib/harness-source-inventory.mjs nodePreScriptArgvState)才審得到跑的是哪支
@@ -76,13 +79,22 @@ test('累加:同一則回覆分好幾行(同 id)只算一次、取最後一行;�
   assert.equal(windowed.result().replies, 1, 'since 之前的回覆不算')
 })
 
-test('派工預算行:代理 / 花費(K、M、萬)/ 牆鐘(分、小時);「四項合計」改比較口徑;不是 token 數 → 量不到;沒有那一行 → null', () => {
-  assert.deepEqual(parseBudgetLine(`前文\n${BUDGET}\n後文`), { agents: 1, tokens: 1200000, metric: 'fresh', wallMinutes: 120, raw: BUDGET })
-  assert.equal(parseBudgetLine('派工預算:代理 2 個、花費 4M token(四項合計)、牆鐘 2 小時').metric, 'total')
-  assert.equal(parseBudgetLine('派工預算:代理 2 個、花費 4M token(四項合計)、牆鐘 2 小時').wallMinutes, 120)
-  assert.equal(parseBudgetLine('派工預算:代理 1 個、花費 500K token、牆鐘 70 分鐘').tokens, 500000)
-  assert.equal(parseBudgetLine('派工預算:代理 2 個、花費 1 包額度、牆鐘 30 分鐘').tokens, null, 'hooks/tests 的範例寫法:花費不是 token 數')
-  assert.equal(parseBudgetLine('沒有預算'), null)
+test('派工預算(BL-338 G-04):只讀草稿 → 合回點帳本 alignments 這一版每包的列 budget;同版取最後一筆;別版 / 舊列沒有 budget / 沒有 alignments → 不在表裡(量不到)', () => {
+  const ledger = { alignments: [
+    { version: 'v1', packages: [{ pkg: 'a', budget: { agents: 9, tokens: 9, wallMinutes: 9, governanceSharePercent: 9 } }] },
+    { version: 'v2', packages: [{ pkg: 'a', budget: { agents: 1, tokens: 1000000, wallMinutes: 60, governanceSharePercent: 100 } }, { pkg: 'old' }] },
+    { version: 'v1', packages: [{ pkg: 'a', budget: { agents: 2, tokens: 4000000, metric: 'total', wallMinutes: 300, governanceSharePercent: 100, source: '派工單那一行' } }] },
+  ] }
+  assert.deepEqual(draftBudgetsOf(ledger, 'v1').get('a'), { agents: 2, tokens: 4000000, metric: 'total', wallMinutes: 300, governanceSharePercent: 100, from: 'draft' }, '同一版有兩筆 → 取最後一筆(merge-point priorAlignmentOf 同一個取法)')
+  assert.deepEqual(draftBudgetsOf(ledger, 'v2').get('a').metric, 'fresh', '沒寫 metric = 新處理的')
+  assert.equal(draftBudgetsOf(ledger, 'v2').has('old'), false, '0.1.0-beta.168 之前的列沒有 budget → 不在表裡 = 量不到,不當成 0')
+  assert.equal(draftBudgetsOf(ledger, 'v3').size, 0, '別版沒有 alignments')
+  assert.equal(draftBudgetsOf({}, 'v1').size, 0)
+  assert.equal(draftBudgetsOf(ledger, null).size, 0, '沒給版號 = 讀不到')
+  // 對照組:派工 prompt 裡照舊寫了預算那一行,也不再從文字猜(舊 parseBudgetLine 已退場)
+  const groups = groupByPackage([{ id: 'x', package: 'a', role: 'implement', prompt: BUDGET, tokens: { input: 0, output: 1, cacheRead: 0, cacheWrite: 0, total: 1, fresh: 1 }, firstAt: '2026-12-07T01:00:00Z', lastAt: '2026-12-07T01:10:00Z' }])
+  assert.deepEqual([groups[0].budget, groups[0].judgement.unmeasured], [null, ['budget']], '沒有草稿預算 → 量不到(prompt 那一行不算數)')
+  assert.equal(groupByPackage([{ id: 'x', package: 'a', role: 'implement', tokens: { input: 0, output: 1, cacheRead: 0, cacheWrite: 0, total: 1, fresh: 1 }, firstAt: '2026-12-07T01:00:00Z', lastAt: '2026-12-07T01:10:00Z' }], { budgets: draftBudgetsOf(ledger, 'v1') })[0].budget.tokens, 4000000, '有草稿預算 → 照它判')
 })
 
 test('預算對實際:預設比新處理的(不含快取讀取);四項合計口徑比 total;超 / 沒超 / 量不到 三面', () => {
@@ -134,7 +146,7 @@ test('產品類 / 工具類 / 只讀:寫過 PRODUCT_VISIBLE 的檔 = 產品類(�
   assert.deepEqual(acc.result().touched, [productFile, '/x/scripts/a.mjs'].sort(), '同一則回覆的兩行各寫一個檔,兩個都收(去重只管 usage)')
 })
 
-test('readAgent:真檔(含 meta.json)讀出包名、預算、判定;0 則回覆帶 usage → 標錯誤(量不到),不是 0', async () => {
+test('readAgent:真檔(含 meta.json)讀出包名;派工 prompt 的預算行不再讀(G-04);0 則回覆帶 usage → 標錯誤(量不到),不是 0', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'token-readback-'))
   try {
     const file = join(dir, 'agent-x.jsonl')
@@ -143,8 +155,7 @@ test('readAgent:真檔(含 meta.json)讀出包名、預算、判定;0 則回覆�
     const agent = await readAgent(file)
     assert.equal(agent.package, 'cost')
     assert.equal(agent.tokens.fresh, 3010)
-    assert.equal(agent.budget.tokens, 1200000)
-    assert.deepEqual(agent.judgement.over, [])
+    assert.equal('budget' in agent, false, '預算只住草稿 → 合回點帳本,不從派工 prompt 猜')
     assert.equal(agent.wallMinutes, 10)
     const before = await readAgent(file, { until: '2026-12-07T01:00:00.000Z' })
     assert.deepEqual([before.outsideWindow, before.error], [true, undefined], '時間窗外才有回覆 = 不屬於這一段,不是讀不到')
@@ -176,8 +187,8 @@ test('跨檔去重:fork 帶著父代理的歷史(同一批 id)只算一次、歸
     assert.deepEqual([f.package, f.packageSource, f.role], ['ci', 'parent', 'implement'])
     const alone = await readAgent(fork)
     assert.equal(alone.tokens.fresh, 2022 + 4044, '對照組:不共用已見 id → 重複計')
-    const group = groupByPackage([p, f])[0]
-    assert.equal(group.budget.tokens, 1200000, 'fork 花父代理那份預算,不因為 fork 沒有預算行就變量不到')
+    const group = groupByPackage([p, f], { budgets: new Map([['ci', { agents: 1, tokens: 1200000, metric: 'fresh', wallMinutes: 120, governanceSharePercent: 100, from: 'draft' }]]) })[0]
+    assert.equal(group.budget.tokens, 1200000, 'fork 跟父代理同一包 → 用那一包的草稿預算,不因為 fork 自己沒有就變量不到')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
@@ -196,22 +207,28 @@ test('技能一次執行(attributionSkill):連續同一個值 = 一次;中間斷
   assert.equal(executions[2].estimateSeconds, null, '清單沒有估計 → null,不當成 0')
 })
 
-test('依包彙總(判定):token 相加比相加的預算;牆鐘取最早到最晚比相加的預算;缺一支預算 → 量不到', () => {
-  const agent = (id, pkg, fresh, budget, firstAt, lastAt, role = 'implement') => ({ id, package: pkg, role, budget, tokens: { input: 0, output: fresh, cacheRead: 10, cacheWrite: 0, total: fresh + 10, fresh }, firstAt, lastAt })
-  const groups = groupByPackage([
-    agent('a1', 'ui', 200, { tokens: 150, metric: 'fresh', wallMinutes: 30 }, '2026-12-07T01:00:00Z', '2026-12-07T01:30:00Z'),
-    agent('a2', 'ui', 100, { tokens: 150, metric: 'fresh', wallMinutes: 30 }, '2026-12-07T02:00:00Z', '2026-12-07T02:20:00Z', 'review'),
-    agent('b1', 'gov', 100, null, '2026-12-07T01:00:00Z', '2026-12-07T01:10:00Z'),
-    agent('b2', 'gov', 100, { tokens: 500, metric: 'fresh', wallMinutes: 60 }, '2026-12-07T01:00:00Z', '2026-12-07T01:10:00Z'),
+test('依包彙總(判定):token 相加比那一包的草稿預算;牆鐘取最早到最晚;預算形狀不全 → 量不到;各角色的花費與模型(G-14)', () => {
+  const agent = (id, pkg, fresh, firstAt, lastAt, role = 'implement', models = []) => ({ id, package: pkg, role, models, tokens: { input: 0, output: fresh, cacheRead: 10, cacheWrite: 0, total: fresh + 10, fresh }, firstAt, lastAt })
+  const budgets = new Map([
+    ['ui', { agents: 2, tokens: 300, metric: 'fresh', wallMinutes: 60, governanceSharePercent: 0, from: 'draft' }],
+    ['gov', { agents: 2, tokens: null, metric: 'fresh', wallMinutes: null, governanceSharePercent: 100, from: 'draft' }],
   ])
+  const groups = groupByPackage([
+    agent('a1', 'ui', 200, '2026-12-07T01:00:00Z', '2026-12-07T01:30:00Z', 'implement', ['claude-opus-5-5']),
+    agent('a2', 'ui', 100, '2026-12-07T02:00:00Z', '2026-12-07T02:20:00Z', 'review', ['claude-fable-5-2']),
+    agent('a3', 'ui', 0, '2026-12-07T02:00:00Z', '2026-12-07T02:20:00Z', 'review', ['claude-fable-5-2', 'claude-sonnet-5']),
+    agent('b1', 'gov', 100, '2026-12-07T01:00:00Z', '2026-12-07T01:10:00Z'),
+    agent('b2', 'gov', 100, '2026-12-07T01:00:00Z', '2026-12-07T01:10:00Z'),
+  ], { budgets })
   const ui = groups.find((group) => group.name === 'ui')
-  assert.deepEqual([ui.tokens.fresh, ui.wallMinutes, ui.budget.tokens, ui.budget.wallMinutes, ui.roles.implement, ui.roles.review], [300, 80, 300, 60, 1, 1])
+  assert.deepEqual([ui.tokens.fresh, ui.wallMinutes, ui.budget.tokens, ui.budget.wallMinutes, ui.roles.implement, ui.roles.review], [300, 80, 300, 60, 1, 2])
   assert.deepEqual(ui.judgement.over, ['wall'], 'token 300 = 預算 300 不算超;牆鐘 80 > 60')
-  assert.deepEqual(ui.perRole, { implement: { fresh: 200, total: 210 }, review: { fresh: 100, total: 110 } }, '次數 × 單次:實作與核對各自的花費')
+  assert.deepEqual(ui.perRole, { implement: { fresh: 200, total: 210, models: ['claude-opus-5-5'] }, review: { fresh: 100, total: 120, models: ['claude-fable-5-2', 'claude-sonnet-5'] } }, '次數 × 單次:實作與核對各自的花費與模型(去重排序)')
   assert.deepEqual(ui.split, { product: 0, tool: 0, readOnly: 300 }, '夾具沒寫 category → 只讀')
   const gov = groups.find((group) => group.name === 'gov')
   assert.equal(gov.budget.tokens, null)
   assert.deepEqual(gov.judgement.unmeasured, ['tokens', 'wall'])
+  assert.deepEqual(gov.perRole.review, { fresh: 0, total: 0, models: [] }, '沒有核對代理 → 核對模型空陣列(讀者記量不到,不當成同一個模型)')
 })
 
 test('合回點一筆 + 形狀驗證:找不到對話紀錄的包 → token 量不到;必修數沒帶 → 形狀錯(不寫);CI 結論要是 GitHub 的值', () => {
@@ -225,7 +242,7 @@ test('合回點一筆 + 形狀驗證:找不到對話紀錄的包 → token 量�
   const noHead = buildMergeEntry({ id: 'z', at: '2026-12-07T03:00:00Z', groups, packageNames: ['cost'], requiredFixes: { cost: 0 }, ciRunId: '1', ciFirst: 'success' }).entry
   const noHeadErrors = validateLedger({ schemaVersion: 1, merges: [noHead] }).join('\n')
   assert.match(noHeadErrors, /head 要是這個合回點推到 PR、CI 讀回的 commit/, '沒有 head → 不寫')
-  assert.match(noHeadErrors, /covers 要是至少一個 40 碼 merge commit/, '沒有涵蓋任何合回 → 不是合回點,不寫')
+  assert.match(noHeadErrors, /covers 要是至少一個 40 碼 commit/, '沒有涵蓋任何合回 → 不是合回點,不寫')
   // 一筆 = 一個合回點:同一個 head 兩筆、同一個 merge commit 記兩次 → 不寫
   const second = (overrides) => ({ ...entry, id: 'b161-r4', ...overrides })
   assert.match(validateLedger({ schemaVersion: 1, merges: [entry, second({ covers: ['c'.repeat(40)] })] }).join('\n'), /head 與前面一筆相同/)
@@ -238,6 +255,16 @@ test('合回點一筆 + 形狀驗證:找不到對話紀錄的包 → token 量�
   assert.match(validateLedger({ schemaVersion: 1, merges: [badCi] }).join('\n'), /firstReadback/)
   assert.match(validateLedger({ schemaVersion: 1, merges: [entry, entry] }).join('\n'), /重複/)
   assert.deepEqual(validateLedger({ merges: [] }), ['不是 { schemaVersion: 1, merges: [] }'])
+  // 0.1.0-beta.168 加的欄(G-04 草稿預算、G-14 各角色模型):形狀對 → 綠;形狀錯 → 指名那一欄;沒有這一欄(舊筆)→ 綠(量不到,不追溯)
+  const draftBudget = { agents: 1, tokens: 4000000, metric: 'fresh', wallMinutes: 300, governanceSharePercent: 100, from: 'draft' }
+  const withDraft = buildMergeEntry({ id: 'd1', at: '2026-12-19T03:00:00Z', version: 'v', groups: [], packageNames: ['writers'], requiredFixes: { writers: 0 }, ciRunId: '1', ciFirst: 'success', head: 'e'.repeat(40), covers: ['a'.repeat(40)], budgets: new Map([['writers', draftBudget]]) }).entry
+  assert.deepEqual([withDraft.packages[0].budget, withDraft.packages[0].unmeasured], [draftBudget, ['transcript']], '找不到對話紀錄的包照樣帶草稿預算(預算與花費是兩件事)')
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [withDraft] }), [])
+  const pkgWith = (patch) => ({ ...entry, packages: [{ ...entry.packages[0], ...patch }] })
+  assert.match(validateLedger({ schemaVersion: 1, merges: [pkgWith({ budget: { ...draftBudget, tokens: '4M' } })] }).join('\n'), /packages\[0\]\.budget 要是草稿的派工預算/, '草稿預算形狀錯 → 不寫並指名')
+  assert.match(validateLedger({ schemaVersion: 1, merges: [pkgWith({ budget: { ...draftBudget, governanceSharePercent: 140 } })] }).join('\n'), /budget 要是草稿的派工預算/)
+  assert.match(validateLedger({ schemaVersion: 1, merges: [pkgWith({ perRole: { implement: { fresh: 1, total: 1, models: [''] }, review: { fresh: 0, total: 0, models: [] } } })] }).join('\n'), /perRole\.implement\.models 要是模型名稱陣列/)
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [pkgWith({ perRole: { implement: { fresh: 1, total: 1, models: ['claude-opus-5-5'] }, review: { fresh: 0, total: 0, models: [] } } })] }), [], '對照組:各角色模型是名稱陣列 → 綠')
   // 帳本的本機秒數只住 ciCost.local(placement 規格核對必修 1):另開 placement 欄 → 不寫
   assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, placement: { local: { 'A › x': [2.5, 3.5] }, receipts: 2 } }] }).join('\n'), /merges\[0\]\.placement:帳本的本機秒數只住 ciCost\.local/)
 })
@@ -460,14 +487,22 @@ const DECIDED_163_0520 = '更正上一則最後那段：那不是要 user 決定
 const ASK_166_0642 = '接下來:TT 驗過、CI 全綠後,我會把 Netlify 預覽給你看,你說「發版」我才會合併。'
 const SCOPED_166_0642 = '接下來:TT 驗過、CI 全綠後,我會把 Netlify 預覽交給你看;合併前要等你說「發版」(user-release-consent,出處 `infra/governance/release-workflow.json` 步驟 1.5)。'
 const reply = (text) => ({ text, delivered: [], options: [] })
-test('擋下帳 M13 判定表:補 scope id 與出處 / 改成已做的決定 → 補了東西;換句話仍沒寫 → 只改說法;擋下前那則回覆沒在請(誤擋)→ 只改說法', () => {
+// BL-595(0.1.0-beta.168):「補了東西」要看交付物 —— 回覆寫出的出處檔在擋下後真的被讀 / 搜 / 改過;只多出回覆文字 = 只改說法。
+const READ_RELEASE = [{ name: 'Read', target: '/repo/infra/governance/release-workflow.json' }]
+const GREP_DS = [{ name: 'Bash', target: 'emulate sh; rg -n "hotfix" governance/backlog/README.md' }]
+test('擋下帳 M13 判定表(BL-595 改看交付物):補出處而且真的讀了那個檔 → 補了東西;只補出處字 → 只改說法;撤回問句(缺陷本身拿掉)→ 補了東西;做了別的事 → 別的工具;擋下前那則回覆沒在請(誤擋)→ 只改說法', () => {
   const table = [
-    ['補 scope id 與出處(164 09:03)', { replies: 1, preReply: reply(ASK_164_0903), followUp: reply(SCOPED_164_0903) }, 'amended'],
-    ['問句改成已做的決定(163 05:20)', { replies: 1, preReply: reply(ASK_163_0520), followUp: reply(DECIDED_163_0520) }, 'amended'],
-    ['補 scope id 與出處(166 06:42)', { replies: 1, preReply: reply(ASK_166_0642), followUp: reply(SCOPED_166_0642) }, 'amended'],
+    ['補 scope id 與出處、讀了 release-workflow.json(164 09:03)', { replies: 1, tooled: true, reads: READ_RELEASE, preReply: reply(ASK_164_0903), followUp: reply(SCOPED_164_0903) }, 'amended'],
+    ['補 scope id 與出處、沒讀那個檔(164 09:03 只補字)', { replies: 1, preReply: reply(ASK_164_0903), followUp: reply(SCOPED_164_0903) }, 'rewordOnly'],
+    ['補出處、讀的是別的檔', { replies: 1, tooled: true, reads: [{ name: 'Read', target: '/repo/AGENTS.md' }], preReply: reply(ASK_164_0903), followUp: reply(SCOPED_164_0903) }, 'acted'],
+    ['問句改成已做的決定、搜過(163 05:20)', { replies: 1, tooled: true, reads: GREP_DS, preReply: reply(ASK_163_0520), followUp: reply(DECIDED_163_0520) }, 'amended'],
+    ['問句改成已做的決定、沒寫出處(163 05:20:擋的那句請求拿掉了,同 M12 撤回)', { replies: 1, preReply: reply(ASK_163_0520), followUp: reply(DECIDED_163_0520) }, 'amended'],
+    ['撤回問句但又補一行出處、沒讀那個檔', { replies: 1, preReply: reply(ASK_163_0520), followUp: reply(`${DECIDED_163_0520}(依 AGENTS.md#canonical-decision-authority)`) }, 'rewordOnly'],
+    ['補 scope id 與出處、讀了(166 06:42)', { replies: 1, tooled: true, reads: READ_RELEASE, preReply: reply(ASK_166_0642), followUp: reply(SCOPED_166_0642) }, 'amended'],
     ['換句話仍沒寫 scope id(AI 推導的對照句)', { replies: 1, preReply: reply(ASK_164_0903), followUp: reply('TT 確認之後還是要等你說「發版」才發。') }, 'rewordOnly'],
-    ['擋下前那則回覆沒在請(Test 115 的否定句)+ 另有工具呼叫', { replies: 2, tooled: true, preReply: reply('目前沒有需要你決定的事,我照規格做完了。'), followUp: reply(SCOPED_164_0903) }, 'rewordOnly'],
-    ['真請求 → 補了檔案', { replies: 1, wrote: true, preReply: reply(ASK_164_0903), followUp: reply('') }, 'amended'],
+    ['換句話仍沒寫、但讀了檔', { replies: 1, tooled: true, reads: READ_RELEASE, preReply: reply(ASK_164_0903), followUp: reply('TT 確認之後還是要等你說「發版」才發。') }, 'acted'],
+    ['擋下前那則回覆沒在請(Test 115 的否定句)+ 另有工具呼叫', { replies: 2, tooled: true, reads: READ_RELEASE, preReply: reply('目前沒有需要你決定的事,我照規格做完了。'), followUp: reply(SCOPED_164_0903) }, 'rewordOnly'],
+    ['真請求 → 寫了檔、沒回覆(請求還在)', { replies: 1, wrote: true, preReply: reply(ASK_164_0903), followUp: reply('') }, 'acted'],
     ['真請求 → 沒回覆', { replies: 0, preReply: reply(ASK_164_0903), followUp: reply('') }, 'noReply'],
   ]
   for (const [label, stop, expected] of table) assert.equal(stopOutcomeFor('M13', stop), expected, label)
@@ -489,7 +524,10 @@ const m13Row = (mod, lines, options = {}) => {
 test('擋下帳 M13 兩面:補 scope id → 補了東西;換句話 → 只改說法;同一次 Stop 連記兩則回饋仍判同一則回覆;M13 擋下不重算 M12 的整回合範圍', () => {
   const t = (minute) => `2026-12-15T06:${String(minute).padStart(2, '0')}:00.000Z`
   const mod = { createUsageAccumulator, parseTranscriptLine }
-  assert.deepEqual(m13Row(mod, m13SameRun(t)), { blocks: 1, amended: 1, acted: 0, rewordOnly: 0, noReply: 0 })
+  // BL-595 兩面:同一則補出處的回覆,擋下後沒讀那個檔 → 只改說法;同一輪讀了 release-workflow.json → 補了東西
+  assert.deepEqual(m13Row(mod, m13SameRun(t)), { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0 })
+  const readFirst = [...m13SameRun(t).slice(0, 4), textLine('r0', t(4), '', [{ type: 'tool_use', id: 'rd1', name: 'Read', input: { file_path: '/repo/infra/governance/release-workflow.json' } }]), textLine('a2', t(5), SCOPED_166_0642)]
+  assert.deepEqual(m13Row(mod, readFirst), { blocks: 1, amended: 1, acted: 0, rewordOnly: 0, noReply: 0 })
   const rephrased = [promptLine('進度如何', t(0)), textLine('a1', t(1), ASK_164_0903), m13Stop(t(2), 'r1'), textLine('a2', t(3), 'TT 確認之後還是要等你說「發版」才發。')]
   assert.deepEqual(m13Row(mod, rephrased), { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0 })
   // 請求只在被別支擋下之前那一則回覆裡,M13 擋的是下一則 → 這一次對 M13 是誤擋
@@ -848,4 +886,226 @@ test('首輪紅的步驟(0.1.0-beta.168 mpstatic;check-placement mergePointBudge
   assert.deepEqual([twice.filled, twice.unchanged, twice.kept], [[], ['b'], ['a', 'c']], '重跑:讀不到的再讀一次、一樣 → 不寫(skip-identical);量到的不動')
   assert.equal(JSON.stringify(twice.next), JSON.stringify(once.next))
   assert.deepEqual(backfillFirstFailures(ledger, counted, { version: '0.1.0-beta.167' }).filled, ['a'], '--version 只補那一版')
+})
+
+test('G-31 包名尾行:不經 merge commit 的合回(直接帶入 / 套補丁)訊息寫 Merge-Package 行 → 算進 covers、另記 coversByTrailer;沒寫那一行 → 照舊看不到(對照組);真 git', () => {
+  assert.deepEqual(packageTrailersOf(`合 writers 包\n\n${MERGE_PACKAGE_TRAILER}: writers\n${MERGE_PACKAGE_TRAILER}:\treaders \n說明:${MERGE_PACKAGE_TRAILER}: x 不在行首\n${MERGE_PACKAGE_TRAILER}: 兩 個字\n${MERGE_PACKAGE_TRAILER}: writers`), ['writers', 'readers'], '行首、包名形狀同 --packages、去重;不在行首與形狀不合的不算')
+  assert.deepEqual(packageTrailersOf('沒有尾行'), [])
+  const repo = mkdtempSync(join(tmpdir(), 'token-readback-trailer-'))
+  assert.ok(repo && repo.length > 5, 'mkdtemp 沒拿到目錄')
+  try {
+    const run = (...args) => spawnSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...args], { cwd: repo, encoding: 'utf8' })
+    const git = (args) => { const out = run(...args); return { ok: out.status === 0, stdout: out.stdout || '' } }
+    const commit = (file, message) => { writeFileSync(join(repo, file), `${file}\n`); assert.equal(run('add', '-A').status, 0); assert.equal(run('commit', '-qm', message).status, 0); return run('rev-parse', 'HEAD').stdout.trim() }
+    assert.equal(run('init', '-q', '-b', 'main').status, 0)
+    commit('base.txt', 'base')
+    assert.equal(run('update-ref', 'refs/remotes/origin/main', 'HEAD').status, 0)
+    assert.equal(run('switch', '-qc', 'stage').status, 0)
+    assert.equal(run('switch', '-qc', 'pkg/a').status, 0)
+    const inPkg = commit('a.txt', `a 包自己的 commit\n\n${MERGE_PACKAGE_TRAILER}: a`)
+    assert.equal(run('switch', '-q', 'stage').status, 0)
+    assert.equal(run('merge', '-q', '--no-ff', '-m', '合 a 包', 'pkg/a').status, 0)
+    const mergeSha = run('rev-parse', 'HEAD').stdout.trim()
+    const applied = commit('b.txt', `合 b 包(套補丁,不經 merge commit)\n\n${MERGE_PACKAGE_TRAILER}: b`)
+    const plain = commit('c.txt', '一般修正(沒有尾行)')
+    const merges = branchMergeCommits(git, null, 'HEAD')
+    const trailers = packageTrailerCommits(git, null, 'HEAD')
+    assert.deepEqual(merges.map((row) => row.sha), [mergeSha])
+    assert.deepEqual(trailers.map((row) => [row.sha, row.packages]), [[applied, ['b']]], '只認第一父鏈上的非 merge commit:包分支自己的 commit(已由 merge commit 涵蓋)與沒有尾行的都不算')
+    assert.ok(!trailers.some((row) => row.sha === inPkg || row.sha === plain))
+    const first = mergePointCoverage({ merges: [] }, merges, trailers)
+    assert.deepEqual(first, { covers: [mergeSha, applied], byTrailer: [{ sha: applied, packages: ['b'] }] }, '套補丁合回的那一包記得到')
+    // 對照組(還原 = 舊寫法):只看 merge commit → 套補丁的 b 包不在 covers(G-31 原症狀)
+    assert.deepEqual(mergePointCoverage({ merges: [] }, merges, []).covers, [mergeSha])
+    // 已記過的不重算;trackFrom 之前的不算
+    const second = mergePointCoverage({ merges: [{ covers: [mergeSha, applied] }] }, merges, trailers)
+    assert.deepEqual(second, { covers: [], byTrailer: [] })
+    assert.deepEqual(packageTrailerCommits(git, applied, 'HEAD'), [], 'trackFrom 和它之前的不算')
+    assert.deepEqual(mergePointCoverage({ merges: [] }, null, trailers).covers, null, '讀不到 merge commit = 量不到')
+    assert.equal(packageTrailerCommits(() => ({ ok: false, stdout: '' }), null, 'HEAD'), null, 'git 失敗 = null(量不到,不是 0 筆)')
+    // 寫進帳本的形狀:coversByTrailer 兩面
+    const groups = [{ name: 'b', agents: ['x'], errors: [], tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1, total: 4, fresh: 3 }, wallMinutes: 1, budget: null, judgement: { over: [], unmeasured: ['budget'] } }]
+    const { entry } = buildMergeEntry({ id: 't1', at: '2026-12-19T03:00:00Z', version: 'v', head: plain, covers: first.covers, coversByTrailer: first.byTrailer, groups, packageNames: ['a', 'b'], requiredFixes: { a: 0, b: 0 }, ciRunId: '1', ciFirst: 'success' })
+    assert.deepEqual(entry.coversByTrailer, [{ sha: applied, packages: ['b'] }])
+    assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry] }), [])
+    assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, coversByTrailer: [{ sha: inPkg, packages: ['a'] }] }] }).join('\n'), /coversByTrailer 要是/, '靠尾行涵蓋的 commit 不在 covers 裡 → 不寫')
+    assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, coversByTrailer: [{ sha: applied, packages: [] }] }] }).join('\n'), /coversByTrailer 要是/)
+    assert.equal('coversByTrailer' in buildMergeEntry({ id: 't2', at: '2026-12-19T03:00:00Z', head: plain, covers: [mergeSha], groups, packageNames: ['b'], requiredFixes: { b: 0 }, ciRunId: '1', ciFirst: 'success' }).entry, false, '沒有靠尾行的 → 不寫這一欄(舊形狀)')
+  } finally { rmSync(repo, { recursive: true, force: true }) }
+})
+
+test('G-22 CI 到綠的輪數(countCiRounds 判定表):每個 run 算 run_attempt 輪、數到第一個 success;取消 / 略過 / 別種觸發不算;沒跑完 / 範圍沒收 → pending;一個都沒有 → unmeasured', () => {
+  const run = (id, at, conclusion, extra = {}) => ({ id, head_sha: 'a'.repeat(40), event: 'pull_request', status: 'completed', conclusion, run_attempt: 1, created_at: at, ...extra })
+  assert.deepEqual([countCiRounds([run(1, '2026-12-19T01:00:00Z', 'success')]).state, countCiRounds([run(1, '2026-12-19T01:00:00Z', 'success')]).rounds], ['measured', 1], '首輪綠 = 1 輪')
+  const redThenGreen = countCiRounds([run(2, '2026-12-19T02:00:00Z', 'success'), run(1, '2026-12-19T01:00:00Z', 'failure')], { event: 'pull_request' })
+  assert.deepEqual([redThenGreen.state, redThenGreen.rounds, redThenGreen.green, redThenGreen.runs.map((r) => r.id)], ['measured', 2, true, ['1', '2']], '紅一輪、修正再推綠 = 2 輪(依時間排)')
+  assert.equal(countCiRounds([run(1, '2026-12-19T01:00:00Z', 'success', { run_attempt: 3 })]).rounds, 3, '只重跑紅的那一次兩回才綠 = 3 輪')
+  assert.equal(countCiRounds([run(1, '2026-12-19T01:00:00Z', 'cancelled'), run(2, '2026-12-19T02:00:00Z', 'success')]).rounds, 1, '被新推送取消的那一輪不算(沒有讀回)')
+  assert.equal(countCiRounds([run(1, '2026-12-19T01:00:00Z', 'failure', { event: 'push' }), run(2, '2026-12-19T02:00:00Z', 'success')], { event: 'pull_request' }).rounds, 1, '別種觸發不混進來')
+  assert.equal(countCiRounds([run(1, '2026-12-19T01:00:00Z', 'failure'), run(1, '2026-12-19T01:00:00Z', 'failure'), run(2, '2026-12-19T02:00:00Z', 'success')]).rounds, 2, '同一個 run 在兩個 commit 的清單裡都出現 → 只算一次')
+  const open = countCiRounds([run(1, '2026-12-19T01:00:00Z', 'failure')])
+  assert.deepEqual([open.state, open.rounds], ['pending', null], '還沒綠、範圍沒收 → pending(後面還可能再推;不當成 1 輪)')
+  const closed = countCiRounds([run(1, '2026-12-19T01:00:00Z', 'failure')], { closed: true })
+  assert.deepEqual([closed.state, closed.rounds, closed.green], ['measured', 1, false], '範圍收了還沒綠 → 照實記、green false')
+  assert.equal(countCiRounds([run(1, '2026-12-19T01:00:00Z', 'failure'), run(2, '2026-12-19T02:00:00Z', null, { status: 'in_progress' })]).state, 'pending', '排在綠的之前有沒跑完的 → pending')
+  assert.equal(countCiRounds([]).state, 'unmeasured', '一個都沒有 → 量不到(不當成 0 輪)')
+  assert.match(formatRounds(redThenGreen), /^2 輪到綠/)
+})
+
+test('G-22 範圍與讀法(真 git + 假 GitHub):head 之後第一父鏈上的修正 commit 算同一個合回點,下一個合回(merge commit / 尾行)收範圍;記的 runId 不在範圍 / 讀不到 → unmeasured;pending 的筆下一次補、舊筆不動', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'token-readback-rounds-'))
+  assert.ok(repo && repo.length > 5, 'mkdtemp 沒拿到目錄')
+  try {
+    const sh = (...args) => spawnSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...args], { cwd: repo, encoding: 'utf8' })
+    const git = (args) => { const out = sh(...args); return { ok: out.status === 0, stdout: out.stdout || '' } }
+    const commit = (file, message) => { writeFileSync(join(repo, file), `${file}\n`); assert.equal(sh('add', '-A').status, 0); assert.equal(sh('commit', '-qm', message).status, 0); return sh('rev-parse', 'HEAD').stdout.trim() }
+    assert.equal(sh('init', '-q', '-b', 'main').status, 0)
+    commit('base.txt', 'base')
+    assert.equal(sh('update-ref', 'refs/remotes/origin/main', 'HEAD').status, 0)
+    assert.equal(sh('switch', '-qc', 'stage').status, 0)
+    const head = commit('h.txt', `合 a 包\n\n${MERGE_PACKAGE_TRAILER}: a`)
+    const fix1 = commit('f1.txt', '修 CI 紅')
+    const fix2 = commit('f2.txt', '再修')
+    let range = roundRangeOf(git, { head })
+    assert.deepEqual(range, { shas: [head, fix1, fix2], closed: false }, '後面還沒有下一個合回 → 範圍沒收')
+    const next = commit('n.txt', `合 b 包\n\n${MERGE_PACKAGE_TRAILER}: b`)
+    commit('after.txt', 'b 之後的修正')
+    range = roundRangeOf(git, { head, ciHead: 'c'.repeat(40) })
+    assert.deepEqual(range, { shas: ['c'.repeat(40), head, fix1, fix2], closed: true }, '下一個合回(尾行)收範圍;--ci-head 那一輪也算')
+    assert.equal(roundRangeOf(git, { head: 'd'.repeat(40) }), null, 'head 不在目前分支上 → null(量不到)')
+    assert.ok(next)
+    // 假 GitHub:記帳那一輪跑在 head,紅;fix2 那一輪綠
+    const runsBySha = { [head]: [{ id: 11, head_sha: head, event: 'pull_request', status: 'completed', conclusion: 'failure', run_attempt: 1, created_at: '2026-12-19T01:00:00Z' }], [fix2]: [{ id: 12, head_sha: fix2, event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 1, created_at: '2026-12-19T02:00:00Z' }] }
+    const batch = (paths) => paths.map((path) => {
+      const runMatch = /actions\/runs\/(\d+)$/.exec(path)
+      if (runMatch) return runMatch[1] === '11' ? { ok: true, code: 200, text: JSON.stringify({ id: 11, head_sha: head, event: 'pull_request' }) } : { ok: false, code: 404, text: '' }
+      const sha = /head_sha=([0-9a-f]{40})/.exec(path)?.[1]
+      const list = runsBySha[sha] ?? []
+      return { ok: true, code: 200, text: JSON.stringify({ total_count: list.length, workflow_runs: list }) }
+    })
+    const read = readCiRounds({ repository: 'o/r', runId: '11', range: roundRangeOf(git, { head }), githubBatch: batch })
+    assert.deepEqual([read.state, read.rounds, read.green, read.closed], ['measured', 2, true, true], '紅一輪、修正再推綠 = 2 輪(不靠手填)')
+    assert.match(readCiRounds({ repository: 'o/r', runId: '99', range, githubBatch: batch }).reason, /讀不到 run 99/)
+    const otherHead = readCiRounds({ repository: 'o/r', runId: '11', range: { shas: [fix1], closed: false }, githubBatch: batch })
+    assert.deepEqual([otherHead.state, /不在這個合回點的範圍/.test(otherHead.reason)], ['unmeasured', true], '記的 runId 跑的 commit 不在範圍 → 量不到,不把別的合回點的輪數記進來')
+    const broken = readCiRounds({ repository: 'o/r', runId: '11', range, githubBatch: (paths) => paths.map((path) => (path.includes('head_sha=') ? { ok: false, code: 502, text: '' } : batch([path])[0])) })
+    assert.deepEqual([broken.state, broken.rounds], ['unmeasured', null], '任一頁讀不到 → 量不到(不當成 1 輪)')
+    assert.equal(readCiRounds({ repository: null, runId: '11', range, githubBatch: batch }).state, 'unmeasured')
+    // 帳本:pending 的筆下一次補上;沒有 roundsRead 的舊筆不動;讀出來一樣不寫
+    const pending = { id: 'p', head, ci: { runId: '11', firstReadback: 'failure', rounds: null, roundsRead: { state: 'pending', rounds: null, green: false, runs: [{ id: '11', sha: head, attempts: 1, conclusion: 'failure' }], reason: '還沒綠,這個合回點之後還可能再推' } } }
+    const old = { id: 'o', head, ci: { runId: '11', firstReadback: 'failure', rounds: 3 } }
+    const filled = fillPendingRounds({ merges: [old, pending] }, () => read)
+    assert.deepEqual([filled.filled, filled.next.merges[0], filled.next.merges[1].ci.rounds, filled.next.merges[1].ci.roundsRead.state], [['p'], old, 2, 'measured'], '只補 pending 的那一筆;舊筆一個字都不動')
+    assert.deepEqual(fillPendingRounds({ merges: [pending] }, () => pending.ci.roundsRead).unchanged, ['p'], '讀出來一樣 → 不寫')
+    // 形狀:measured 時 ci.rounds 要等於 rounds
+    assert.deepEqual(roundsReadProblems(read, 2, 'x'), [])
+    assert.equal(roundsReadProblems(read, 3, 'x').length, 1, 'ci.rounds 跟算出來的不同 → 不寫')
+    assert.equal(roundsReadProblems({ state: 'pending', rounds: null, green: false, runs: [] }, null, 'x').length, 1, 'pending / unmeasured 要寫理由')
+    assert.deepEqual(roundsReadProblems(undefined, 3, 'x'), [], '舊筆沒有這一欄 → 不驗(手填的 ci.rounds 照舊)')
+    const groups = [{ name: 'a', agents: ['x'], errors: [], tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1, total: 4, fresh: 3 }, wallMinutes: 1, budget: null, judgement: { over: [], unmeasured: ['budget'] } }]
+    const { entry } = buildMergeEntry({ id: 'r1', at: '2026-12-19T03:00:00Z', version: 'v', head, covers: [head], coversByTrailer: [{ sha: head, packages: ['a'] }], groups, packageNames: ['a'], requiredFixes: { a: 0 }, ciRunId: '11', ciFirst: 'failure', ciRounds: 5, ciRoundsRead: read })
+    assert.deepEqual([entry.ci.rounds, entry.ci.roundsRead.state], [2, 'measured'], '算得出來 → 記算出來的,不記手填的 5')
+    assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry] }), [])
+    assert.equal(buildMergeEntry({ id: 'r2', at: '2026-12-19T03:00:00Z', head, covers: [head], groups, packageNames: ['a'], requiredFixes: { a: 0 }, ciRunId: '11', ciFirst: 'failure', ciRounds: 5, ciRoundsRead: broken }).entry.ci.rounds, 5, '算不出來(unmeasured)→ 才用手填的退路')
+  } finally { rmSync(repo, { recursive: true, force: true }) }
+})
+
+// BL-501:寫入前 hook 擋下帳。夾具照 Claude Code 真形狀(2026-12-19 讀本機 881 份紀錄:擋下 = user 訊息裡 is_error 的 tool_result,
+// 開頭「PreToolUse:<工具> hook error: [command hook N]: 」,後面是 hook 的 stderr)。
+const callLine = (id, at, calls, text = '') => JSON.stringify({ type: 'assistant', timestamp: at, message: { id, model: 'claude-opus-5-5', role: 'assistant', usage: { input_tokens: 1, output_tokens: 10, cache_read_input_tokens: 100, cache_creation_input_tokens: 50 },
+  content: [...(text ? [{ type: 'text', text }] : []), ...calls.map(([callId, name, input]) => ({ type: 'tool_use', id: callId, name, input }))] } })
+const blockLine = (at, uuid, toolUseId, tool, stderr) => JSON.stringify({ type: 'user', timestamp: at, uuid, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolUseId, is_error: true, content: `PreToolUse:${tool} hook error: [command hook 2]: ${stderr}` }] } })
+const SUBSTANTIVE = '🚨 BLOCKER: Pre-action gate(check_substantive_edit_approval_preflight)\n先讀規格再改'
+test('BL-501 寫入前 hook 擋下:認得擋下那一則(別的工具錯誤不算)、認得是哪一支(登記名 / hook 原文 / 認不出)、擋下後那一步分五種', () => {
+  const parsed = parseTranscriptLine(blockLine('2026-12-19T01:00:00Z', 'u1', 'e1', 'Edit', SUBSTANTIVE))
+  assert.deepEqual([parsed.kind, parsed.blocks[0].tool, parsed.blocks[0].toolUseId, parsed.blocks[0].body.startsWith('🚨 BLOCKER')], ['pretool-block', 'Edit', 'e1', true])
+  const plainError = JSON.stringify({ type: 'user', timestamp: '2026-12-19T01:00:00Z', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'b1', is_error: true, content: 'Exit code 1\nnot found' }] } })
+  assert.notEqual(parseTranscriptLine(plainError)?.kind, 'pretool-block', '對照組:指令自己失敗(不是 hook 擋下)不算')
+  const catalog = [{ name: 'check_bash_command_shape', source: '' }, { name: 'check_file_size_budget', source: 'echo "🚨 FILE-SIZE TRANSITION CAP BLOCKER(P0)"' }, { name: 'check_story_invariants', source: 'echo "╔═══ R1 anatomy — stories hand-craft 違規 ═══"' }]
+  assert.equal(identifyPreToolHook('┄┄┄ check_bash_command_shape — deny 照動作意思比對 ┄┄┄', catalog), 'check_bash_command_shape', '① 擋下文字寫了登記名')
+  assert.equal(identifyPreToolHook('🚨 FILE-SIZE TRANSITION CAP BLOCKER(P0)\n詳', catalog), 'check_file_size_budget', '② 第一行去掉符號後出現在恰好一支的原文')
+  assert.equal(identifyPreToolHook('╔═══ R1 anatomy — stories hand-craft 違規 ═══', catalog), 'check_story_invariants')
+  assert.equal(identifyPreToolHook('❌ hook: FAIL\n[CRITICAL] GOV-CONTRACT-001', catalog), UNIDENTIFIED_HOOK, '③ 認不出 → unidentified,不猜')
+  // 真的登記清單:錨例訊息認得出(弄壞會紅:清單讀不到 → 只能靠登記名)
+  const real = preToolHookCatalog()
+  assert.ok(real.length >= 20 && real.some((hook) => hook.name === 'check_bash_command_shape'), `讀得到 registrations.json 的 PreToolUse 登記(實得 ${real.length} 支)`)
+  assert.equal(identifyPreToolHook('🚨 FILE-SIZE TRANSITION CAP BLOCKER(P0)', real), 'check_file_size_budget', '真的 hook 原文認得出 echo 寫死的訊息')
+  assert.equal(identifyPreToolHook('🚨 FILE-SIZE TRANSITION CAP BLOCKER(P0)', real.map((hook) => ({ ...hook, source: '' }))), UNIDENTIFIED_HOOK, '對照組:沒有 hook 原文 → 認不出')
+  const table = [
+    ['同一個工具、同一個檔', { tool: 'Edit', target: '/r/a.tsx' }, { name: 'Edit', target: '/r/a.tsx' }, false, 'retried'],
+    ['Bash 換寫法再試同一件事(詞重疊 ≥ 0.5)', { tool: 'Bash', target: 'cd /r && rm -rf wt && cp -R a wt' }, { name: 'Bash', target: 'cd /r && cp -R a wt2' }, false, 'retried'],
+    ['Bash 改做別的事', { tool: 'Bash', target: 'cd /r && rm -rf wt' }, { name: 'Bash', target: 'node scripts/x.mjs --check' }, false, 'acted'],
+    ['檔案工具被擋、改用 Bash 改同一個檔(換工具)', { tool: 'Edit', target: '/r/a.tsx' }, { name: 'Bash', target: "sed -i '' 's/x/y/' /r/a.tsx" }, false, 'switched'],
+    ['Bash 被擋、改用寫檔工具', { tool: 'Bash', target: 'cat > /r/a.json <<EOF' }, { name: 'Write', target: '/r/a.json' }, false, 'switched'],
+    ['被擋後先讀規格', { tool: 'Edit', target: '/r/a.tsx' }, { name: 'Read', target: '/r/a.spec.md' }, false, 'acted'],
+    ['只有文字', { tool: 'Edit', target: '/r/a.tsx' }, null, true, 'rewordOnly'],
+    ['什麼都沒有', { tool: 'Edit', target: '/r/a.tsx' }, null, false, 'noReply'],
+  ]
+  for (const [label, block, next, text, expected] of table) assert.equal(preToolOutcomeFor(block, next, text), expected, label)
+  assert.equal(commandSimilarity('', 'a'), 0)
+})
+
+test('BL-501 擋下帳累加(兩面):擋下 → 重試 / 換工具 / 只回文字 / 沒回覆各記到那一支;擋下前那則呼叫的對象從 tool_use 讀;fork 抄來的不重記;帳本形狀', () => {
+  const t = (minute) => `2026-12-19T01:${String(minute).padStart(2, '0')}:00.000Z`
+  const lines = [
+    promptLine('改元件', t(0)),
+    callLine('m1', t(1), [['e1', 'Edit', { file_path: '/r/a.tsx', old_string: 'x', new_string: 'y' }]]),
+    blockLine(t(2), 'u1', 'e1', 'Edit', SUBSTANTIVE),
+    callLine('m2', t(3), [['e2', 'Edit', { file_path: '/r/a.tsx', old_string: 'x', new_string: 'y // 已讀規格' }]], '先補一句再試'),
+    callLine('m3', t(4), [['b1', 'Bash', { command: 'cd /r && rm -rf wt' }]]),
+    blockLine(t(5), 'u2', 'b1', 'Bash', '┄┄┄ check_bash_command_shape — deny ┄┄┄'),
+    callLine('m4', t(6), [['w1', 'Write', { file_path: '/r/wt/.keep', content: '' }]]),
+    callLine('m5', t(7), [['e3', 'Edit', { file_path: '/r/b.tsx', old_string: 'x', new_string: 'y' }]]),
+    blockLine(t(8), 'u3', 'e3', 'Edit', SUBSTANTIVE),
+    callLine('m6', t(9), [], '這一步被擋了,我先停下回報'),
+    promptLine('好', t(10)),
+    callLine('m7', t(11), [['e4', 'Edit', { file_path: '/r/c.tsx', old_string: 'x', new_string: 'y' }]]),
+    blockLine(t(12), 'u4', 'e4', 'Edit', '🚨 FILE-SIZE TRANSITION CAP BLOCKER(P0)'),
+  ]
+  const acc = createUsageAccumulator()
+  for (const line of lines) acc.add(parseTranscriptLine(line))
+  const stops = acc.result().preToolStops
+  assert.deepEqual(stops.check_substantive_edit_approval_preflight, { blocks: 2, retried: 1, switched: 0, acted: 0, rewordOnly: 1, noReply: 0, fresh: 122 }, "同檔重試 1、只回文字 1;花費 = 擋下後到第一個工具呼叫為止的回覆(每則新處理 61)")
+  assert.deepEqual(stops.check_bash_command_shape, { blocks: 1, retried: 0, switched: 1, acted: 0, rewordOnly: 0, noReply: 0, fresh: 61 }, "Bash 被擋改用 Write = 換工具")
+  assert.deepEqual(stops.check_file_size_budget, { blocks: 1, retried: 0, switched: 0, acted: 0, rewordOnly: 0, noReply: 1, fresh: 0 }, '紀錄到這裡就結束 = 沒回覆')
+  // 對照組:沒有擋下那一則 → 沒有這一欄的列(不是 0 次的假列)
+  const clean = createUsageAccumulator()
+  for (const line of lines.filter((line) => !line.includes('hook error'))) clean.add(parseTranscriptLine(line))
+  assert.deepEqual(clean.result().preToolStops, {})
+  // fork 跨檔去重:父代理記過的擋下(同一個 uuid)不重記
+  const parent = createUsageAccumulator()
+  for (const line of lines) parent.add(parseTranscriptLine(line))
+  const claimed = new Set(parent.ids())
+  const fork = createUsageAccumulator({ claimed })
+  for (const line of lines) fork.add(parseTranscriptLine(line))
+  assert.deepEqual(fork.result().preToolStops, {}, 'fork 抄來的父代理歷史裡的擋下不重記')
+  // 依包相加、帳本形狀兩面、印表
+  const merged = mergePreToolStops(stops, { check_bash_command_shape: { blocks: 2, retried: 2, switched: 0, acted: 0, rewordOnly: 0, noReply: 0, fresh: 10 } })
+  assert.equal(merged.check_bash_command_shape.blocks, 3)
+  assert.deepEqual(preToolStopsProblems(stops, 'x'), [])
+  assert.deepEqual(preToolStopsProblems(undefined, 'x'), [], '舊紀錄沒有這一欄 → 量不到,不算形狀錯')
+  assert.match(preToolStopsProblems({ a: { blocks: 2, retried: 1, switched: 0, acted: 0, rewordOnly: 0, noReply: 0, fresh: 1 } }, 'x').join('\n'), /五種結果相加要等於 blocks/)
+  assert.match(formatPreToolStops(stops), /寫入前擋下 \[check_substantive_edit_approval_preflight\] 2 次/)
+  const groups = [{ name: 'p', agents: ['a'], errors: [], tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1, total: 4, fresh: 3 }, wallMinutes: 1, budget: null, preToolStops: stops, judgement: { over: [], unmeasured: ['budget'] } }]
+  const { entry } = buildMergeEntry({ id: 'pt1', at: '2026-12-19T03:00:00Z', head: 'e'.repeat(40), covers: ['a'.repeat(40)], groups, packageNames: ['p', 'q'], requiredFixes: { p: 0, q: 0 }, ciRunId: '1', ciFirst: 'success' })
+  assert.deepEqual([entry.packages[0].preToolStops, 'preToolStops' in entry.packages[1]], [stops, false], '找不到對話紀錄的包不寫這一欄(量不到,不當成 0 次)')
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry] }), [])
+  assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, packages: [{ ...entry.packages[0], preToolStops: { x: { blocks: -1 } } }] }] }).join('\n'), /preToolStops\.x\.blocks 要是 ≥ 0 的整數/)
+})
+
+test('BL-595 出處檔:<檔>:<行>、#錨點、approval-evidence.mjs / release-workflow.json 算出處;擋下後的工具呼叫要提到每一個', () => {
+  assert.deepEqual(citedFilesOf('DS 查過:item-anatomy.spec.md:603;依 AGENTS.md#canonical-decision-authority,出處 `infra/governance/release-workflow.json`'), ['AGENTS.md', 'item-anatomy.spec.md', 'release-workflow.json'])
+  assert.deepEqual(citedFilesOf('沒有出處,只是提到 button.tsx'), [], '沒帶行號 / 錨點的檔名不算出處')
+  // M34:ask-route 的 SPEC_REF_RE 也收「<spec> L<行>」(空一格加 L);少認這一種,那則回覆就被當成沒有出處、記成撤回(修前回 [])。下面兩行是合成夾具 @cite-fixture
+  assert.deepEqual(citedFilesOf('DS 查過:button.spec.md L42'), ['button.spec.md'], '「<spec> L<行>」也是出處')
+  assert.deepEqual(citedFilesOf('button.spec.md 有 42 處、Legend 不算行號'), [], '對照組:沒有 L 緊接數字的不算')
+  // ask-route 的 SPEC_REF_RE 冒號前也允許空白(規格核對必修 1):「<spec> :<行>」「<spec> ：L<行>」也是出處(修前兩句都回 [])
+  assert.deepEqual(citedFilesOf('DS 查過:button.spec.md :42'), ['button.spec.md'], '「<spec> :<行>」也是出處') // @cite-fixture
+  assert.deepEqual(citedFilesOf('DS 查過:button.spec.md ：L42'), ['button.spec.md'], '「<spec> ：L<行>」也是出處') // @cite-fixture
+  assert.equal(checkedCitedFiles('DS 查過:button.spec.md :42', []), false, '「<spec> :<行>」寫了卻沒讀 → 沒查') // @cite-fixture
+  assert.deepEqual(citedFilesOf('button.spec.md : 說明'), [], '對照組:冒號後沒有行號的不算')
+  assert.equal(checkedCitedFiles('DS 查過:button.spec.md L42', []), false, '「<spec> L<行>」寫了卻沒讀 → 沒查(修前記成撤回 = 補了東西)')
+  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:603', [{ name: 'Bash', target: "sed -n 595,610p packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md" }]), true)
+  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:603;AGENTS.md#canonical-decision-authority', [{ name: 'Read', target: '/r/item-anatomy.spec.md' }]), false, '列了兩個、只讀了一個 → 沒查齊')
+  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:603', []), false, '對照組:只補字')
 })

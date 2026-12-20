@@ -1330,6 +1330,18 @@
         "inputContract": "event-v1",
         "transcriptRequirement": "none"
       }
+    ],
+    "Stop": [
+      {
+        "file": "hooks/check_fork_product_quality.sh",
+        "sourceHook": "check_substantive_edit_approval_preflight.sh",
+        "bucket": "REPLACE",
+        "matcher": "",
+        "runtime": "bash",
+        "outputMode": "governance-decision",
+        "inputContract": "event-v1",
+        "transcriptRequirement": "none"
+      }
     ]
   },
   "ciReplay": [

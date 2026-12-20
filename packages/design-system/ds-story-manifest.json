@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-19T13:15:31.649Z"
+    "generatedAt": "2026-12-19T16:49:02.017Z"
   },
   "components": {
     "accordion": {
@@ -222,7 +222,8 @@
           "design-system-components-avatar-設計原則--usage-guidance",
           "design-system-components-avatar-設計原則--fallback-rule",
           "design-system-components-avatar-設計原則--with-badge-overlay-rule",
-          "design-system-components-avatar-設計原則--hover-card-integration-rule"
+          "design-system-components-avatar-設計原則--hover-card-integration-rule",
+          "design-system-components-avatar-設計原則--presence-dot-placement-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -557,6 +558,24 @@
           "design-system-components-coachmark-設計原則--usage-guidance",
           "design-system-components-coachmark-設計原則--multi-step-best-practices-rule",
           "design-system-components-coachmark-設計原則--media-content-rule"
+        ]
+      },
+      "openSnapshotIds": [],
+      "exception": null
+    },
+    "columns": {
+      "tiers": {
+        "展示": [
+          "design-system-components-columns-展示--settings-page-and-panel"
+        ],
+        "設計規格": [
+          "design-system-components-columns-設計規格--overview",
+          "design-system-components-columns-設計規格--inspector",
+          "design-system-components-columns-設計規格--width-states",
+          "design-system-components-columns-設計規格--accessibility"
+        ],
+        "設計原則": [
+          "design-system-components-columns-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -2097,7 +2116,11 @@
     "widthcontainer": {
       "tiers": {
         "展示": [
-          "design-system-components-widthcontainer-展示--settings-page-and-panel"
+          "design-system-components-widthcontainer-展示--settings-page-and-panel",
+          "design-system-components-widthcontainer-展示--wide-dialog-page",
+          "design-system-components-widthcontainer-展示--wide-dialog-page-open",
+          "design-system-components-widthcontainer-展示--sheet-body-open",
+          "design-system-components-widthcontainer-展示--popover-body-open"
         ],
         "設計規格": [
           "design-system-components-widthcontainer-設計規格--overview",
@@ -2109,10 +2132,14 @@
           "design-system-components-widthcontainer-設計原則--usage-guidance"
         ]
       },
-      "openSnapshotIds": [],
+      "openSnapshotIds": [
+        "design-system-components-widthcontainer-展示--wide-dialog-page-open",
+        "design-system-components-widthcontainer-展示--sheet-body-open",
+        "design-system-components-widthcontainer-展示--popover-body-open"
+      ],
       "exception": null
     }
   },
-  "totalComponents": 70,
-  "totalStories": 1208
+  "totalComponents": 71,
+  "totalStories": 1219
 }

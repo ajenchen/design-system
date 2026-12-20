@@ -10,7 +10,8 @@
 # 各規則跑在 pipeline 子 shell:規則內 exit 不中斷其他規則;任一 exit 2 → 整體 exit 2。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/references/build-ui-canonicals.md#既有 DS 元件 / primitive 優先消費 「任何視覺 / 行為命中既有元件 → 必消費,不 hand-craft raw HTML 繞過」 sha:32e59bcb8797
+# @implements packages/design-system/ds-canonical/references/build-ui-canonicals.md#既有 DS 元件 / primitive 優先消費 「任何視覺 / 行為命中既有元件 → 必消費,不 hand-craft raw HTML 繞過」 sha:6cf42f97ab27
+# @implements-reviewed 2026-12-19: 「既有 DS 元件 / primitive 優先消費」對照表多一列(一列操作按鈕 → <Toolbar>,BL-633);本 hook 判的是手刻 raw 元素,判定不用改
 # @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」 sha:3de9e8b6b0cf
 # @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Consumer 紀律 「❌ 禁:`sidebar={<div>...</div>}`(應傳 `<Sidebar>` primitive,確保視覺 SSOT」 sha:bba0b8aaa033
 # @implements-reviewed 2026-12-11: 同段 AppShellAside 標頭那條 ❌ 改成「分頁走 `tabsSlot`、右側操作走 `actions`」(BL-427,原本禁標頭放 actions);本檔宣告的是同段「slot 必餵 DS 元件」那條(sidebar / aside 不准餵 raw div),判定不用改
@@ -893,24 +894,46 @@ done
 #(兩個家族的根,header-canonical.spec.md「4. Dismiss icon button」A / B 家族)。
 R3_HEADER_NAMES=""
 if [ -n "$R3_DS_SRC" ]; then
-  R3_HEADER_NAMES=$(python3 -c '
+  # 名單只跟已安裝的 DS 原始碼有關:CI 重播時同一次執行共用(lib/_provider_paths.sh GOVERNANCE_REPLAY_MEMO_PY;BL-626),
+  # 寫入當下照舊每次讀。暫存紀錄不合規格(結束碼 3)= 儀器失效,不退回兩支 primitive 的名單。
+  R3_HEADER_PY=""
+  IFS= read -r -d '' R3_HEADER_PY <<'PY' || true
 import os, re, sys
 src = sys.argv[1]
-files = [os.path.join(src, "index.ts")]
-for root in ("components", "patterns"):
-    for dp, _d, fs in os.walk(os.path.join(src, root)):
-        files += [os.path.join(dp, f) for f in fs if f.endswith(".tsx") and not f.startswith("_") and ".stories." not in f and ".test." not in f]
-names = set()
-for f in files:
-    try:
-        t = open(f, encoding="utf-8").read()
-    except OSError:
-        continue
-    for m in re.finditer(r"^export\s*\{([^}]*)\}", t, re.M):
-        names.update(re.findall(r"\b([A-Z]\w*Header)\b(?!\w)", m.group(1)))
-    names.update(re.findall(r"^export\s+(?:const|function)\s+([A-Z]\w*Header)\b", t, re.M))
-print("|".join(sorted(n for n in names if not n.endswith("PropsHeader"))))
-' "$R3_DS_SRC" 2>/dev/null) || R3_HEADER_NAMES=""
+
+
+def build():
+    files = [os.path.join(src, "index.ts")]
+    for root in ("components", "patterns"):
+        for dp, _d, fs in os.walk(os.path.join(src, root)):
+            files += [os.path.join(dp, f) for f in fs if f.endswith(".tsx") and not f.startswith("_") and ".stories." not in f and ".test." not in f]
+    names = set()
+    for f in files:
+        try:
+            t = open(f, encoding="utf-8").read()
+        except OSError:
+            continue
+        for m in re.finditer(r"^export\s*\{([^}]*)\}", t, re.M):
+            names.update(re.findall(r"\b([A-Z]\w*Header)\b(?!\w)", m.group(1)))
+        names.update(re.findall(r"^export\s+(?:const|function)\s+([A-Z]\w*Header)\b", t, re.M))
+    return "|".join(sorted(n for n in names if not n.endswith("PropsHeader")))
+
+
+try:
+    print(governance_replay_memo("r3-header-names", src, build, lambda v: isinstance(v, str) and re.fullmatch(r"[A-Za-z0-9_|]*", v) is not None))
+except ReplayMemoUnsafe as error:
+    sys.stderr.write("%s\n" % error)
+    sys.exit(3)
+PY
+  R3_HEADER_NAMES=$(python3 -c "$GOVERNANCE_REPLAY_MEMO_PY"$'\n'"$R3_HEADER_PY" "$R3_DS_SRC" 2>/dev/null)
+  case $? in
+    0) ;;
+    3)
+      printf '🚨 GOVERNANCE_INTEGRITY: C24 標頭名單的重播共用紀錄不合規格(GOVERNANCE_REPLAY_MEMO_DIR):%s\n' "$FILE" >&2
+      exit 70
+      ;;
+    *) R3_HEADER_NAMES="" ;;
+  esac
 fi
 [ -n "$R3_HEADER_NAMES" ] || R3_HEADER_NAMES='ChromeHeader|SurfaceHeader'
 # C24(2026-11-27,上游判定 E21):header 內的 field-height 控件一律 size="sm"
@@ -1196,9 +1219,30 @@ PROPS = {}
 
 
 def load_props():
+    """尺寸參數表只跟已安裝的 DS 原始碼有關:CI 重播時同一次執行共用(lib/_provider_paths.sh GOVERNANCE_REPLAY_MEMO_PY;BL-626)。"""
     if PROPS or not DS_SRC:
         return
-    PROPS["__loaded__"] = {}
+    try:
+        PROPS.update(governance_replay_memo("c27-size-props", DS_SRC, build_props, valid_props))
+    except ReplayMemoUnsafe as error:
+        import sys
+        sys.stderr.write("C27 尺寸參數表的重播共用紀錄不合規格:%s\n" % error)
+        sys.exit(3)
+
+
+def valid_props(value):
+    return isinstance(value, dict) and all(
+        isinstance(name, str) and isinstance(owns, dict) and all(
+            isinstance(axis, str) and isinstance(info, list) and len(info) == 2
+            and isinstance(info[0], bool) and isinstance(info[1], str)
+            for axis, info in owns.items()
+        )
+        for name, owns in value.items()
+    )
+
+
+def build_props():
+    PROPS = {"__loaded__": {}}
     cva_keys = {}
     texts = []
     for root in ("components", "patterns"):
@@ -1248,6 +1292,7 @@ def load_props():
                 for axis, info in axis_owners(t, members).items():
                     if axis not in owns or not info[0]:
                         owns[axis] = info
+    return PROPS
 
 
 def written_conditionally(t, param, css):
@@ -1491,7 +1536,7 @@ import sys
 sys.stdout.buffer.write(("\n".join(hits)).encode("utf-8"))
 PY
 JSX_RULE_DATA=$(neutralize_local_tags "$JSX_RULE_MASKED")
-JSX_RULE_HITS=$(R3_DS_SRC="$R3_DS_SRC" python3 -c "$JSX_RULE_PY" 3<<<"$JSX_RULE_DATA") || {
+JSX_RULE_HITS=$(R3_DS_SRC="$R3_DS_SRC" python3 -c "$GOVERNANCE_REPLAY_MEMO_PY"$'\n'"$JSX_RULE_PY" 3<<<"$JSX_RULE_DATA") || {
   printf '🚨 GOVERNANCE_INTEGRITY: consumer jsx rule analyzer failed for:%s\n' "$FILE" >&2
   exit 70
 }
