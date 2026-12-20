@@ -238,8 +238,11 @@ try {
 // 判部分 / 違反的列要指到未結項(0.1.0-beta.167 合回點這條 8 個目標 8/8 誤擋;那一句已拿掉「一張」「兩包以上」「先收成一份再合回」抵掉一部分,版本紀錄一列 W1 必有)。
 // 2026-12-20 fable-scope 包(v24)合進整合分支後實量 83,715(改前 83,583;+132 = work-process.md「合回點」每版目標覆蓋核對那一句 −17、版本紀錄一列 +149,
 // W1 必有):包交件時沒改上限,0.1.0-beta.168 合回點 e203c5f51 CI A6 紅 → 明改 83,595 → 83,715、釘回實量(出處檔第 5 節)。
-// @value-source: governance/planning/2026-12-20-work-process-evidence-v24.md 「**合回點(0.1.0-beta.168 pkg/b168,fable-scope 包 v24 改後)開場固定載入上限 = 83715 bytes**」
-const OPENING_FILES_MAX_BYTES = 83_715
+// 2026-12-20 0.1.0-beta.168 goal 包(v25,BL-719)明改 83,715 → 84,034(+319 = work-process.md「合回點」目標覆蓋核對那一句 +173、版本紀錄 v25 一列 +146,W1 必有):
+// 核對在最後一包合回後做、基準漏看任一包 / 有一句沒達標 / 缺口接手項沒 done 也沒 user 原話延後 → 合併前停、點名不放行
+// (168 的核對之後又有 12 個合回 merge commit(first-parent 上 3 個)沒人重核;改前實量 83,715 = 上限,餘 0,出處檔第 5 節)。
+// @value-source: governance/planning/2026-12-19-work-process-evidence-bl719.md 「**合回點(0.1.0-beta.168 pkg/b168-goal,goal 包 v25 改後)開場固定載入上限 = 84034 bytes**」
+const OPENING_FILES_MAX_BYTES = 84_034
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {
