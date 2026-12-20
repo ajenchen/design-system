@@ -3897,7 +3897,7 @@
  },
  {
   "ref": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#三個位置",
-  "sha": "75f49ea3eebd",
+  "sha": "1ae9ae90aecd",
   "quote": "**直式 DescriptionList 的值沒有列的上內距**:值上方只有標籤 → 值的 2px,24px 頭像的上溢出(1.5px)落不進去、會吃掉這段間距,所以那裡改由值往下推上溢出量、下溢出落在 item 之間的間距 —— `../../components/DescriptionList/description-list.spec.md`「間距 › Vertical orientation」。",
   "reason": "AI 仍要做:這句只是指向 —— 直式 DescriptionList 的值上方沒有列的上內距,收法與量測住 description-list.spec.md「間距 › Vertical orientation」(由 description-item-first-line-invariant 直式那一面守);清單列本身的位置判定不變,row-suffix-first-line-invariant 照舊量"
  },
