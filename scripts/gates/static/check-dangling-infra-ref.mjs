@@ -26,6 +26,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { join, posix, resolve } from 'node:path'
 import { load as loadYaml } from 'js-yaml'
 import { scriptPathsByName } from '../../lib/script-placement.mjs'
+import { forkShippedHookNames, readForkManifestHooks } from '../../lib/fork-shipped-hooks.mjs'
 
 const rootIndex = process.argv.indexOf('--root')
 if (rootIndex !== -1 && !process.argv[rootIndex + 1]) {
@@ -82,6 +83,7 @@ const MJS_RE = /(?<![a-z0-9._/-])((?:[a-z0-9._-]+\/)*[a-z0-9][a-z0-9._-]*\.mjs)\
 // 跟 `check_token_hygiene→_token_hygiene` 同 pattern。視 lib form 為 live(functionally 存在)。
 // scripts/ 依「自己是什麼」分子資料夾(BL-315):裸的 .mjs 檔名照分類樹 + 第一層找(身分 = 檔名),不只看 scripts/<檔名>
 let scriptsByName = null
+let forkShippedNames = null
 function resolvesOnDisk(name) {
   if (name.includes('/') && existsSync(join(ROOT, name))) return true
   if (name.endsWith('.mjs') && !name.includes('/') && (scriptsByName ??= scriptPathsByName(ROOT)).has(name)) return true
@@ -94,6 +96,10 @@ function resolvesOnDisk(name) {
        // fork-launcher homes:intentionally fork-shipped hooks(非 ds-source),live on disk
        'template/ds-product-template/.claude/hooks', 'packages/design-system/ds-canonical/fork/launchers', '.']
   if (variants.some((v) => dirs.some((d) => existsSync(join(ROOT, d, v))))) return true
+  // 出貨給產品的 hook(fork manifest 登記、檔案在 fork/ 底下;正本可在 scripts/fork-hook-overrides/):判定同 hook-citation-liveness-invariant.mjs,
+  // 住 scripts/lib/fork-shipped-hooks.mjs。0.1.0-beta.168 前這裡只認上面幾個目錄,BL-714 (a) 的 check_fork_product_quality.sh 被判懸空。
+  // manifest 讀不到(夾具 repo 沒有)= 沒有出貨 hook 可認 —— 只會讓更多名字紅,不會讓懸空的名字綠。
+  if (!name.endsWith('.mjs') && (forkShippedNames ??= forkShippedHookNames(readForkManifestHooks(ROOT), (p) => existsSync(join(ROOT, p))).names).has(name)) return true
   // folded-provenance form:hook merge 把整個 check_X.sh logic 搬進 mega-dispatcher,
   // 並在 dispatcher 內留 `原 [lib/]check_X.sh` provenance 註解(eg. check_story_invariants.sh
   // R1「原 lib/check_story_anatomy.sh」/ check_canonical_propagation.sh E.1「原 check_principles_canonical」)。

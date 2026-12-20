@@ -38,8 +38,8 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 const HOOK_ROOT = join(ROOT, 'packages/design-system/ds-canonical/hooks')
-const FORK_ROOT = 'packages/design-system/ds-canonical/fork'
-const FORK_MANIFEST = `${FORK_ROOT}/manifest.json`
+// 出貨 hook 的判定住 scripts/lib/fork-shipped-hooks.mjs(check-dangling-infra-ref.mjs 共用同一支)
+import { FORK_MANIFEST, FORK_ROOT, forkShippedHookNames, readForkManifestHooks } from '../../lib/fork-shipped-hooks.mjs'
 
 // 掃描範圍排除:第三方、generated provider view、歷史紀錄(planning/archive 本來就在講過去的事)
 const SKIP_DIR = new Set([
@@ -87,27 +87,7 @@ function hookTreeNames() {
   return names
 }
 
-/**
- * 出貨給產品的 hook 檔名(canonical hook 樹的第二棵,見檔頭)。純函式:接 fork manifest 的 hooks 物件與「檔案在不在」的判定,
- * 回傳 { names, problem }。hooks 不是物件 → problem(儀器失效,呼叫端紅);登記了但檔案不在 → 不算存在。
- */
-export function forkShippedHookNames(hooks, fileExists) {
-  const names = new Set()
-  if (!hooks || typeof hooks !== 'object' || Array.isArray(hooks)) return { names, problem: `讀不出 ${FORK_MANIFEST} 的 hooks(出貨 hook 的登記)` }
-  for (const descriptors of Object.values(hooks)) {
-    for (const descriptor of Array.isArray(descriptors) ? descriptors : []) {
-      const file = descriptor?.file
-      if (typeof file !== 'string' || !file) continue
-      if (!fileExists(`${FORK_ROOT}/${file}`)) continue
-      names.add(basename(file))
-    }
-  }
-  return { names, problem: null }
-}
-
-function readForkManifestHooks() {
-  try { return JSON.parse(readFileSync(join(ROOT, FORK_MANIFEST), 'utf8')).hooks } catch { return null }
-}
+export { forkShippedHookNames }
 
 /** 核心判定。接純文字 → 回傳這份文件裡的違規清單。抽出來是為了讓對照組不必碰真檔案。 */
 export function findDeadCitations(text, existing) {
@@ -195,7 +175,7 @@ function selftest(existing) {
   return ok
 }
 
-const forkShipped = forkShippedHookNames(readForkManifestHooks(), (p) => existsSync(join(ROOT, p)))
+const forkShipped = forkShippedHookNames(readForkManifestHooks(ROOT), (p) => existsSync(join(ROOT, p)))
 if (forkShipped.problem) {
   console.error(`✗ 儀器失效:${forkShipped.problem} —— 出貨 hook 量不到,不判`)
   process.exit(1)
