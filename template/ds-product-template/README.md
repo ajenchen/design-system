@@ -81,7 +81,14 @@ beyond the initial screen. Use accessible names from the built app. For a Search
 
 Run `npm run build` and `npm run audit:a11y` with a browser available. The audit visits a new page
 for each case, activates the named button, search field or tab, and checks the rendered state
-with axe and the installed DS geometry rules. Supported targets are `dialog`, `alertdialog`, `menu`
+with axe and the installed DS geometry rules. The same page is resized for the geometry checks.
+Axe runs at the initial size and each measured size. A rule on the same target counts once per state.
+Findings seen only after resizing use `responsive--` so existing debt cannot cover a new target.
+An entry hint counts eligible popup controls missing from the declared first steps. It never opens
+them automatically. Check which ones expose distinct content or behavior and list safe examples.
+The count cannot cover unmarked, nested or initially hidden controls.
+
+Supported targets are `dialog`, `alertdialog`, `menu`
 and `tabpanel`. Use a unique, stable id for each case. A missing, ambiguous or already visible target
 cannot prove a transition. With no file, the audit measures the entry screen only. Add `"returnFocus": true` only for
 a dialog or alert dialog that promises to return focus to its opener. In that case, the audit

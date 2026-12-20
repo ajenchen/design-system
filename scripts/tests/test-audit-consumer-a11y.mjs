@@ -108,7 +108,7 @@ const geometryResult = (measured = {}) => ({
   radius: [],
   measured: { ...Object.fromEntries(UI_GEOMETRY.contract.rules.filter((rule) => rule.kind !== 'radius').map((rule) => [rule.id, []])), ...measured },
 })
-const geometryAt = (measured) => UI_GEOMETRY_VIEWPORTS.map((viewport) => ({ viewport: { ...viewport }, result: geometryResult(measured) }))
+const geometryAt = (measured) => UI_GEOMETRY_VIEWPORTS.map((viewport) => ({ viewport: { ...viewport }, axe: [], result: geometryResult(measured) }))
 // 系統瀏覽器預設「沒有」:這台 / CI runner 裝的 Chrome 不得改變其他判定表的結果(系統瀏覽器那幾格明寫注入)
 const runConsumerA11yAudit = (options) => runConsumerA11yAuditWithRegistry({ loadDevWarningRegistry: fixtureRegistry, buildDevApp: async () => {}, systemBrowser: () => null, loadUiGeometry: fixtureUiGeometry, ...options })
 const auditResult = (violations, devWarnings = [], geometry = geometryAt()) => ({ violations, devWarnings, geometry, browserVersion: '150.0.7871.0' })
@@ -205,6 +205,20 @@ async function runNonWebAppDiscoveryProbe(fixtureRoot) {
   assert.deepEqual(mixed.audited, ['tasks'], `only the web app may be audited\n${mixed.text}`)
   assert.match(mixed.text, /Skipped \(not web apps[^\n]*: agent, repo-health/, `skipped apps must be listed by name\n${mixed.text}`)
   assert.doesNotMatch(mixed.text, /invalid consumer build/, `a library-only app is not a broken build\n${mixed.text}`)
+
+  // 舊的 Vite 產品可能由部署端附聲明。只提醒，不新增 WCAG 欠債或擋下其他產品。
+  assert.doesNotMatch(mixed.text, /THIRD_PARTY_NOTICES/)
+  writeFileSync(join(mixedDir, 'tasks', 'package.json'), JSON.stringify({
+    dependencies: { '@qijenchen/design-system': 'latest' }, devDependencies: { vite: '6' }, scripts: { build: 'tsc -b && vite build' },
+  }))
+  const notices = join(mixedDir, 'tasks', 'dist', 'THIRD_PARTY_NOTICES.txt')
+  const absent = await runDiscoveryProbe(mixedDir)
+  assert.equal(absent.status, 0, absent.text)
+  assert.match(absent.text, /tasks\/dist.*THIRD_PARTY_NOTICES/)
+  writeFileSync(notices, '  ')
+  assert.match((await runDiscoveryProbe(mixedDir)).text, /THIRD_PARTY_NOTICES/)
+  writeFileSync(notices, 'fixture')
+  assert.doesNotMatch((await runDiscoveryProbe(mixedDir)).text, /THIRD_PARTY_NOTICES/)
 
   // (2) 有入口卻沒建出來 = 建置壞了:照舊紅、點名,不得被當成「不是網頁 app」靜默略過(M37)
   const brokenDir = join(fixtureRoot, 'broken-apps')
@@ -769,7 +783,9 @@ async function runMetaTest() {
       ['dev warnings not measured (collector missing)', auditResult([], null)],
       ['malformed dev-warning record', auditResult([], [{ code: 'datatable/middle-row-height-varies' }])],
       ['UI geometry not measured (geometry missing)', { violations: [], devWarnings: [], browserVersion: '150.0.7871.0' }],
-      ['UI geometry instrument blind (rounded elements, no elevation reference)', auditResult([], [], UI_GEOMETRY_VIEWPORTS.map((viewport) => ({ viewport, result: { ...geometryResult(), refs: [], radius: [{ tag: 'div', role: null, cls: 'rounded-md', corners: ['4px', '4px', '4px', '4px'], w: 120, h: 32, surface: false, tooltip: false, clip: false, inherit: false }] } })))],
+      ['entry widths repeated', auditResult([], [], [geometryAt()[0], geometryAt()[0]])],
+      ['entry width missing axe', auditResult([], [], geometryAt().map((m) => ({ ...m, axe: undefined })))],
+      ['UI geometry instrument blind (rounded elements, no elevation reference)', auditResult([], [], UI_GEOMETRY_VIEWPORTS.map((viewport) => ({ viewport, axe: [], result: { ...geometryResult(), refs: [], radius: [{ tag: 'div', role: null, cls: 'rounded-md', corners: ['4px', '4px', '4px', '4px'], w: 120, h: 32, surface: false, tooltip: false, clip: false, inherit: false }] } })))],
     ]) {
       let malformedStopped = false
       const malformedStatus = await runConsumerA11yAudit({
@@ -1044,12 +1060,14 @@ async function runUiGeometryBrowserProbe() {
     const entry = runFixture(appsDir)
     assert.equal(entry.status, 0, entry.stdout + entry.stderr)
     assert.match(entry.stdout, /只量入口頁/)
+    assert.match(entry.stdout, /1 個浮層觸發器未列為第一步/)
     assert.match(entry.stdout, /chrome-header-height 1440px 0 \/ 1024px 0/)
     assert.match(entry.stdout, /sidebar-row-height-unmarked 1440px 1 \/ 1024px 1/)
     const stateFile = join(appsDir, 'roadmap', 'audit-states.json')
     writeFileSync(stateFile, JSON.stringify([...layout, { ...SEARCH_STATE, returnFocus: true }]))
     const state = runFixture(appsDir)
     assert.equal(state.status, 1, state.stdout + state.stderr)
+    assert.doesNotMatch(state.stdout, /浮層觸發器未列為第一步/)
     assert.match(state.stdout, /量到 56px,應為 48px.*#legacy-title/)
     assert.match(state.stdout, /量到 36px,應為 md 34px.*#legacy-row/)
     assert.match(state.stdout, /sidebar-row-height 1440px 1 \/ 1024px 1/)
@@ -1087,6 +1105,19 @@ async function runUiGeometryBrowserProbe() {
       writeDiv(body)
       return runFixture(appsDir)
     }
+    // 同一次開窗：只有 1024px 文字太淡，只有 1440px 按鈕少名字；三個寬度都有的錯仍只記一次。
+    const responsive = replay(['search'], focusDialog('search', "this.hidden=true;document.getElementById('search-trigger').focus()")
+      .replace('</div>', '<button id="wide"></button><button></button><p id="hint">Details</p></div>')
+      + '<button type="button" aria-haspopup="menu" onclick="throw new Error()">Options</button>'
+      + '<button type="button" aria-haspopup="menu" disabled>Disabled</button>'
+      + '<style>#wide{display:none}@media(min-width:1400px){#wide{display:block}}@media(max-width:1100px){#hint{color:#888}}</style>')
+    assert.equal(responsive.status, 1, responsive.stdout + responsive.stderr)
+    assert.match(responsive.stdout, /1 個浮層觸發器未列為第一步/)
+    assert.match(responsive.stdout, /寬 1024px › #hint/)
+    assert.match(responsive.stdout, /寬 1440px › #wide/)
+    assert.match(responsive.stdout + responsive.stderr, /roadmap › state-search--responsive--color-contrast:1 node/)
+    assert.match(responsive.stdout + responsive.stderr, /roadmap › state-search--responsive--button-name:1 node/)
+    assert.match(responsive.stdout + responsive.stderr, /roadmap › state-search--button-name:1 node/)
     const broken = replay(['stuck', 'lost'], focusDialog('stuck', '') + focusDialog('lost', 'this.hidden=true'))
     assert.equal(broken.status, 1, broken.stdout + broken.stderr)
     assert.doesNotMatch(broken.stdout + broken.stderr, /INSTRUMENT-FAIL/)
@@ -1433,6 +1464,13 @@ async function runUiGeometryDecisionTable() {
     assert.equal(recorded.status, 0, recorded.text)
     const covered = await run({ auditUrl: async () => auditResult([], [], geometryAt(header48(56))) })
     assert.equal(covered.status, 0, covered.text)
+    const issue = (target) => ({ id: 'button-name', description: 'button name', nodes: [{ html: '<button>', target: [target] }] })
+    const normal = [issue('#original')]
+    const debt = await run({ auditUrl: async () => auditResult(normal), debt: { mode: 'record', by: 'fixture', reason: 'existing' } })
+    assert.equal(debt.status, 0, debt.text)
+    const changed = await run({ auditUrl: async () => auditResult([], [], geometryAt().map((m) => ({ ...m, axe: [issue('#new')] }))) })
+    assert.equal(changed.status, 1, changed.text)
+    assert.match(changed.text, /web › responsive--button-name:1 node.*not recorded/)
     // 欠債按狀態分開；無宣告不操作，宣告後量不到不得當作通過。
     const appDir = join(appsDir, 'web')
     const path = join(appDir, 'audit-states.json')

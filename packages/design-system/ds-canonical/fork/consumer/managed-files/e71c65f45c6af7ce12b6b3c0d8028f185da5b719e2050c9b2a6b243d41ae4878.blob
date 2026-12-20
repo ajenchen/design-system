@@ -83,7 +83,7 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -189,6 +189,22 @@ export function discoverBuiltApps(appsDir = APPS_DIR) {
     apps.push(app)
   }
   return { apps, skipped }
+}
+
+// build 後共用現有 dist 盤點，提醒從舊範本升級的 Vite 產品。聲明可能由部署端另行提供，
+// 檔案存在也不證明內容或權利齊全。這個提示不算 WCAG 違規、不進欠債，也不影響瀏覽器判定。
+function checkBuildNotices(appPath, logger) {
+  const manifest = resolveA11yStaticFile(appPath, '/package.json')
+  if (!manifest) return
+  let pkg
+  try { pkg = JSON.parse(readFileSync(manifest, 'utf8')) } catch { return }
+  const deps = { ...pkg?.dependencies, ...pkg?.devDependencies }
+  if (!deps.vite || !deps['@qijenchen/design-system'] || !/(?:^|&&|;)\s*vite\s+build(?:\s|$)/.test(pkg?.scripts?.build)) return
+  const notices = resolveA11yStaticFile(join(appPath, 'dist'), '/THIRD_PARTY_NOTICES.txt')
+  try {
+    if (notices && readFileSync(notices, 'utf8').trim()) return
+  } catch { /* 無法讀取也要提醒 */ }
+  logger.log(`  提示 ${basename(appPath)}/dist 未找到有效的 THIRD_PARTY_NOTICES.txt 檔案，散布前請核對聲明與媒體授權（@qijenchen/storybook-config/README.md）`)
 }
 
 /**
@@ -758,6 +774,33 @@ function installedDesignSystemRelease(repo) {
 export const UI_GEOMETRY_VIEWPORTS = Object.freeze([Object.freeze({ width: 1440, height: 900 }), Object.freeze({ width: 1024, height: 768 })])
 export const UI_GEOMETRY_RULE_PREFIX = 'ui-geometry-'
 
+// 原視窗的登記沿用原代號。只在換寬後出現的節點另計，不能借用原視窗的既有欠債。
+function measuredAxe(sample, scope) {
+  const widths = sample.geometry
+  if (!Array.isArray(widths)) throw new Error(`UI 幾何沒有量（${scope}缺 geometry）`)
+  if (widths.length !== UI_GEOMETRY_VIEWPORTS.length
+    || UI_GEOMETRY_VIEWPORTS.some(({ width, height }, i) => widths[i]?.viewport?.width !== width || widths[i]?.viewport?.height !== height)) {
+    throw new Error(`沒有量到${scope}的完整寬度`)
+  }
+  const original = validateAxeViolations(sample.violations)
+  const key = (id, node) => JSON.stringify([id, node.target])
+  const seen = new Set(original.flatMap(({ id, nodes }) => nodes.map((node) => key(id, node))))
+  const extra = new Map()
+  for (const { viewport, axe } of widths) {
+    for (const { id, description, nodes } of validateAxeViolations(axe)) {
+      for (const node of nodes) {
+        const name = key(id, node)
+        if (seen.has(name)) continue
+        seen.add(name)
+        const group = extra.get(id) ?? { id: `responsive--${id}`, description, nodes: [] }
+        group.nodes.push({ ...node, target: [`寬 ${viewport.width}px`, ...node.target] })
+        extra.set(id, group)
+      }
+    }
+  }
+  return [...original, ...extra.values()]
+}
+
 /**
  * 從已安裝的 DS 讀量具、判定與對照表(`@qijenchen/design-system/tools/ui-geometry/`)。回 { probe, judge, describe, contract, path };
  * 讀不到 / 形狀不對 → 丟錯(呼叫端判儀器失效,不讀成「沒有違規」)。DS repo 自己 = workspace 連結到 packages/design-system。
@@ -906,8 +949,26 @@ export function loadAuditStates(appDir) {
   return states
 }
 
+function auditOpener(page, scope, { trigger, role }) {
+  const named = (type) => scope.getByRole(type, trigger ? { name: trigger, exact: true } : { disabled: false })
+  const tab = role === 'tabpanel'
+  const popup = role === 'menu' ? '[aria-haspopup="menu"], [aria-haspopup="true"]' : '[aria-haspopup="dialog"]'
+  // 必須是真正宣告能開此類浮層的按鈕 / 搜尋欄，或分頁。排除超連結及提交 / 重設表單。
+  const opener = tab ? named('tab') : named('button').or(named('textbox')).or(named('searchbox')).and(page.locator(popup))
+  return opener.and(page.locator(':is(button[type="button"], button:not([type], form *, [form]), input[type="search"], input[type="text"], input:not([type]), [role="tab"]:not(a, button, input))'))
+}
+
+// 僅盤點入口原視窗上符合操作條件的浮層觸發器。重用前置步驟只算一次，不讀出名稱也不試點。
+async function unlistedPopups(page, states) {
+  const eligible = (step) => auditOpener(page, page, step)
+  const all = eligible({ role: 'menu' }).or(eligible({ role: 'dialog' })).filter({ visible: true })
+  const first = states.map((state) => state.via?.[0] ?? state).filter(({ role }) => ['menu', 'dialog', 'alertdialog'].includes(role))
+  const covered = first.map(eligible).reduce((union, next) => union ? union.or(next) : next, null)
+  return await all.count() - (covered ? await all.and(covered).count() : 0)
+}
+
 async function openAuditState(page, state, timeout, scope = page) {
-  const { role, name, trigger } = state
+  const { role, name } = state
   if (role === 'toolbar') {
     const target = scope.getByRole(role, { name, exact: true })
     if (await target.count() !== 1 || !await target.isVisible()) throw new Error('需有唯一可見的具名工具列')
@@ -916,12 +977,7 @@ async function openAuditState(page, state, timeout, scope = page) {
   // 浮層可能透過 portal 開在別處；下一個觸發點仍須在前一步剛打開的範圍裡。
   const target = page.getByRole(role, { name, exact: true })
   if (await target.count()) throw new Error('操作前目標已出現，無法證明切換成功')
-  const named = (type) => scope.getByRole(type, { name: trigger, exact: true })
-  const tab = role === 'tabpanel'
-  const popup = role === 'menu' ? '[aria-haspopup="menu"], [aria-haspopup="true"]' : '[aria-haspopup="dialog"]'
-  // 必須是真正宣告能開此類浮層的按鈕 / 搜尋欄，或分頁。排除超連結及提交 / 重設表單。
-  const opener = tab ? named('tab') : named('button').or(named('textbox')).or(named('searchbox')).and(page.locator(popup))
-  const eligible = opener.and(page.locator(':is(button[type="button"], button:not([type], form *, [form]), input[type="search"], input[type="text"], input:not([type]), [role="tab"]:not(a, button, input))'))
+  const eligible = auditOpener(page, scope, state)
   if (await eligible.count() !== 1) throw new Error('需有唯一、可安全開啟的控制項')
   const original = state.returnFocus ? await eligible.elementHandle({ timeout }) : null
   await eligible.click({ timeout })
@@ -1086,9 +1142,10 @@ export async function auditUrlWithAxe({
       }
       await sample.addScriptTag({ path: axeBundlePath })
       await assertTarget()
-      const violations = validateAxeViolations(await sample.evaluate(async () => (
-        await window.axe.run({ runOnly: ['wcag2a', 'wcag2aa'] })
+      const scan = async () => validateAxeViolations(await sample.evaluate(async () => (
+        await window.axe.run({ runOnly: ['wcag2a', 'wcag2aa'], resultTypes: ['violations'] })
       ).violations))
+      const violations = await scan()
       const geometry = uiGeometry ? [] : null
       if (uiGeometry) for (const viewport of uiGeometryViewports) {
         await sample.setViewportSize(viewport)
@@ -1096,11 +1153,13 @@ export async function auditUrlWithAxe({
         if (!settled.ok) throw new Error(`寬 ${viewport.width}px 時版面沒有連續靜止，UI 幾何沒量到`)
         await assertTarget()
         const contract = target ? uiGeometry.contract : entryContract ?? uiGeometry.contract
-        geometry.push({ viewport: { ...viewport }, result: await sample.evaluate(uiGeometry.probe, contract) })
+        const result = await sample.evaluate(uiGeometry.probe, contract)
+        geometry.push({ viewport: { ...viewport }, result, axe: await scan() })
       }
       await assertTarget()
       return { violations, geometry }
     }
+    const unlisted = await unlistedPopups(page, auditStates)
     const { violations, geometry } = await measure(page)
     const states = []
     for (const state of auditStates) {
@@ -1192,7 +1251,7 @@ export async function auditUrlWithAxe({
         return Array.isArray(value) ? value.map((record) => ({ code: record?.code, subject: record?.subject ?? null, message: record?.message })) : null
       }, devWarningCollectorKey)
     }
-    return { violations, devWarnings, geometry, states, browserVersion: browser.version() }
+    return { violations, devWarnings, geometry, states, unlisted, browserVersion: browser.version() }
   } finally {
     await browser?.close()
   }
@@ -1282,6 +1341,7 @@ export async function runConsumerA11yAudit({
   }
 
   logger.log(`Apps to audit: ${apps.join(', ')}`)
+  for (const app of apps) checkBuildNotices(join(appsDir, app), logger)
 
   let policy
   try {
@@ -1376,23 +1436,19 @@ export async function runConsumerA11yAudit({
         logger.log(`  瀏覽器:${browserLabel}${typeof measured.browserVersion === 'string' && measured.browserVersion ? ` ${measured.browserVersion}` : '(版本沒讀到)'}`)
         browserVersionLogged = true
       }
-      // axe 的結果先單獨驗(缺 / 形狀不對 = 儀器失效,不讀成 0 個),再併 UI 幾何
-      validateAxeViolations(measured.violations)
-      // UI 幾何:geometry 不是陣列 = 量具沒跑(不讀成 0 個違規);判完併進同一份違規清單,代號 ui-geometry-*
-      if (!Array.isArray(measured.geometry)) throw new Error('UI 幾何沒有量(audit result 缺 geometry)')
+      const entryAxe = measuredAxe(measured, '入口頁')
       if (layout.length) bindEntryLayout(measured.geometry, layout)
       const geometryVerdict = uiGeometryAxeViolations({ measurements: measured.geometry, geometry: uiGeometry })
       logger.log(`  UI 幾何量到:${Object.entries(geometryVerdict.counts).map(([rule, perWidth]) => `${rule} ${perWidth.join(' / ')}`).join(';')}`)
-      const violations = validateAxeViolations([...measured.violations, ...geometryVerdict.violations])
+      const violations = validateAxeViolations([...entryAxe, ...geometryVerdict.violations])
       if (!auditStates.length) logger.log('  本次只量入口頁，未宣告互動情境 (audit-states.json)')
+      if (measured.unlisted > 0) logger.log(`  提示 入口原視窗有 ${measured.unlisted} 個浮層觸發器未列為第一步，請確認 audit-states.json 是否涵蓋代表情境`)
       for (const [i, state] of auditStates.entries()) {
         const sample = measured.states?.[i]
-        if (sample?.id !== state.id || !Array.isArray(sample.geometry) || sample.geometry.length !== UI_GEOMETRY_VIEWPORTS.length
-          || UI_GEOMETRY_VIEWPORTS.some(({ width, height }, index) => sample.geometry[index]?.viewport?.width !== width || sample.geometry[index]?.viewport?.height !== height)) {
-          throw new Error(`沒有量到狀態 ${state.id} 的完整寬度`)
-        }
+        if (sample?.id !== state.id) throw new Error(`沒有量到狀態 ${state.id} 的完整寬度`)
+        const findings = measuredAxe(sample, `狀態 ${state.id} `)
         const view = uiGeometryAxeViolations({ measurements: sample.geometry, geometry: uiGeometry })
-        const findings = [...validateAxeViolations(sample.violations), ...view.violations]
+        findings.push(...view.violations)
         if (state.via && state.via.length !== sample.via) throw new Error(`沒有量到狀態 ${state.id} 的完整前置步驟`)
         const keys = state.returnFocus ? '焦點與 Escape' : state.role === 'toolbar'
           ? `Tab、Shift+Tab、ArrowRight${sample.arrowLeft ? '、ArrowLeft' : ''}` : ''
@@ -1421,7 +1477,7 @@ export async function runConsumerA11yAudit({
             ? (recorded ? `❌ more than the ${recorded} recorded` : '❌ not recorded')
             : `recorded ${recorded}`
           logger.log(`     - ${violation.id}: ${violation.description}(${violation.nodes.length} node(s); ${verdict})`)
-          if (violation.id.startsWith(UI_GEOMETRY_RULE_PREFIX) || violation.id.startsWith('state-')) {
+          if (violation.id.startsWith(UI_GEOMETRY_RULE_PREFIX) || violation.id.startsWith('state-') || violation.id.startsWith('responsive--')) {
             for (const node of violation.nodes) {
               const target = violation.id.includes(UI_GEOMETRY_RULE_PREFIX) ? '' : `${node.target.join(' › ')} `
               logger.log(`         · ${target}${node.failureSummary ?? node.html}`)
@@ -1510,9 +1566,9 @@ export async function runConsumerA11yAudit({
       + `recordedA11yDebt=${remaining} node(s) still present (recorded debt, not a compliance claim; WCAG and DS UI-geometry rules both counted)`)
     return 0
   }
-  logger.log(skipped.length > 0
-    ? `✅ All ${apps.length} web app(s) pass WCAG 2 A + AA and the DS UI-geometry rules${skippedNote}`
-    : '✅ All apps pass WCAG 2 A + AA and the DS UI-geometry rules')
+  const subject = skipped.length ? `${apps.length} web app(s)` : 'apps'
+  logger.log(`✅ All ${subject} pass WCAG 2 A + AA automated checks and the DS UI-geometry rules on the entry and declared states only${skippedNote}`
+    + ` (axe: initial viewport + ${UI_GEOMETRY_VIEWPORTS.map(({ width }) => width + 'px').join(' / ')})`)
   return 0
 }
 
