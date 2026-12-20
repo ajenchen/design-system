@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Pagination/pagination.spec.md#完整形態 「`labels?: Partial<PaginationLabels>`,只給要換的鍵、其餘用 DS 預設」 sha:109ef83c7546
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#完整形態 「`labels?: Partial<PaginationLabels>`,只給要換的鍵、其餘用 DS 預設」 sha:7926b0bb9860
+ * @implements-reviewed 2026-12-20: 「完整形態」這版只在 `pageSizeOptions` 那一條底下加「每頁筆數選單依內容寬」(BL-751,寬度軸 hug,閘 pagination-narrow-ladder P6);本檔守的「傳進去的字真的畫到畫面上」與取值順序那幾句一字未改,判定不用改
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#L5:分頁 「`DataTablePaginationOptions` 的 `labels?: Partial<PaginationLabels>`(range 資訊與「N 筆/頁」兩段帶數字的字)、`prevAriaLabel?` / `nextAriaLabel?` 原樣轉發 `<Pagination>` 的同名參數」 sha:fc72a53e4673
  * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),data-table.spec.md#L5:分頁 規範字沒變,判定不用改;改到的字:「**共用模式(原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)**:`Pagination` 獨立公開元件是頁碼視覺 SSOT(`../Pagination/pagination.spec.md`,細節不在此重述);DataTable 加 `pagination` prop 內建消費它——內部接 TanStack 分頁列模型(v9 `createPaginatedRowModel()`,v8 名 `getPaginationRowModel()`),表格下方 render 分頁列。」「- **bar 本體 SSOT 在 `<Pagination>` 完整形態**(2026-07-06 原記 user 拍板〔UD-J18〕:Pagination 元件提供完整功能、Table 按一致定義套用(轉述,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)):showTotal range 資訊、」「N 筆/頁」「選單、」「資訊左、操作右」「layout 全在 `../Pagination/pagination.spec.md`」「完整形態」「段——DataTable **只轉發 config + own TanStack state**(controlled 消費),不自拼分頁列」
  * @implements-reviewed 2026-12-13: L5 這版(BL-011 第 1 步)只把 TanStack 分頁列模型的名字改寫成 v9(新字「v9 `createPaginatedRowModel()`,v8 名 `getPaginationRowModel()`」);分頁 labels 的取值順序沒變,本檔判定不用改

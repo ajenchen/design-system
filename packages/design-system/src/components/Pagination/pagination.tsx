@@ -3,7 +3,7 @@
 //   上下頁 = text iconOnly / 未選數字 = text / 當前頁 = secondary(rest primary 描邊染字不染底、
 //   hover 升 hover 階、active 深一階 —— 與 semantic.css「選中」canonical + 拍板 #8 完全同拼寫);
 //   選中「語意」由 aria-current="page" 承載(非 pressed —— pressed 是可取消 toggle,當前頁不可取消)
-// - Select(size="sm"):../Select/select.tsx —— 完整形態的「N 筆/頁」選單
+// - Select(size="sm" width="hug"):../Select/select.tsx —— 完整形態的「N 筆/頁」選單,寬度軸消費 ../Field/field-controls.spec.md「寬度軸」的 hug
 // - Ellipsis icon:MoreHorizontal(packages/design-system/ds-canonical/rules/ui-development.md「Icon canonical」)
 // - DOM 骨架:shadcn Pagination(nav > ul > li + aria-current="page";https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/pagination.tsx#L11-L60 );
 //   controlled 事件驅動 + total/pageSize 資料模型對齊 Ant Pagination(API 表的 current / pageSize / total / onChange,
@@ -373,7 +373,9 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
             <Select
               size="sm"
               aria-label={t('pagination', 'pageSize', '每頁筆數')} // i18n-allow: DS default
-              className="w-28"
+              // 依內容寬(FieldWidth hug,../Field/field-controls.spec.md「寬度軸」):觸發鈕上的字可經 labels.pageSizeOption 換成
+              // 英 / 德 / 日等較長的字,寬度跟著字走才不截斷(2026-12-20 BL-751;修前寫死 w-28 = 112px,長字被省略號吃掉)
+              width="hug"
               value={String(safePageSize)}
               onChange={(v) => {
                 const next = Number(v)
