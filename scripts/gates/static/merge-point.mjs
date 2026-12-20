@@ -80,7 +80,7 @@
  *         (第一父鏈上第一個被 refs/remotes/origin/* 指到的,main 除外)以前的合回 merge commit,每一個都在 governance/merge-points/ledger.json
  *         某一筆的 covers 裡、這一版至少一筆 —— 判法 = scripts/lib/defense-health.mjs classifyMergePoints(release:status 防線健康同一支);
  *         漏記 → 紅、一個檔都不寫,印該跑的 agent-token-readback --record … --head=<上一次推送的 commit>;這一輪新合、還沒推的不算;
- *         git / 帳本讀不到 → 儀器失效 exit 2;還沒推送過 → 綠並印一行
+ *         git / 帳本讀不到、origin 指到本機路徑(從別的副本 clone 的,refs/remotes 不是推送)→ 儀器失效 exit 2;還沒推送過 → 綠並印一行
  *   紅: --selftest 對真實正本與合成草稿、臨時 git repo 逐一造出 b162 合回點實際踩到的形狀(askUser: false、帳本寫未結的編號、
  *       noVisibleChange 只剩 reason、不認得的欄位、整份 JSON.stringify 重寫帳本)與 b161 的整份取 :2(5555f083 那一型),每一種都必須紅並指名;
  *       合成的本機對話紀錄:原話改一個字 / 只在 AI 回覆裡 / 只在子代理派工單裡 / 轉述沒寫明 / 量不到又沒寫理由 / 短句只是長訊息的子字串 → 紅並指名那一項;
@@ -95,7 +95,7 @@
  *       (i) 臨時 git repo:元件原始碼改了沒收據 / 收據有沒寫原因的差異 / 收據之後又改了看得見的檔 / 起點建置不是開工前那一版 /
  *       範例沒出自改到的元件資料夾 / 修後 commit 不在 repo / 收據檔讀不到 → 紅並指名;runCheckDraft 寫了讀不到的收據 → exit 1
  *       (j) 臨時 git repo(refs/remotes 用 update-ref 造):推上去的合回點帳本沒有 → 紅並印 --head=<那個 commit>;推了第二個、只記了第一個 → 只指名第二個;
- *       記在別的版號 → 紅;git / 帳本讀不到 → exit 2;runApply 端到端:漏記 → exit 1 一個檔都不寫、量不到 → exit 2
+ *       記在別的版號 → 紅;git / 帳本讀不到、origin 指到本機路徑(從別的副本 clone 的)→ exit 2;runApply 端到端:漏記 → exit 1 一個檔都不寫、量不到 → exit 2
  *   綠: 合格草稿套用後各檢查與套用前相同、重跑不再改動;目標缺口表的佔號跟著換;逐塊解衝突、生成檔整份取一邊、另一邊只改在衝突塊裡、
  *       整份取蓋掉後由後續 commit 全部補回(印補回訊息;只補回一部分 → 紅並指名缺的行;突變「一律放行」讓這一格紅)都必須照判;原話逐字在 user 親口那一則(換行寫成 ⏎ 也算)、轉述有寫明、量不到有理由 → 綠;familyOf 併進那一項不另開、
  *       別包佔號取號後併進去、doneRef「這一版」換成版號、搬段落一起改的落地處不算違規、同一個目標兩包指到不同的未結項(表上標 ⚠)、
@@ -4133,6 +4133,7 @@ async function selftest() {
     const kg = (...a) => { const r = git(kdir, ['-c', 'user.name=selftest', '-c', 'user.email=selftest@example.invalid', '-c', 'commit.gpgsign=false', ...a]); if (!r.ok) throw new Error(`git ${a.join(' ')}:${r.err}`); return r.out.trim() }
     const commitFile = (name) => { writeFileSync(join(kdir, name), `${name}\n`); kg('add', name); kg('commit', '-q', '-m', name); return kg('rev-parse', 'HEAD') }
     kg('init', '-q', '-b', 'main')
+    kg('remote', 'add', 'origin', 'https://example.invalid/selftest/ds.git') // 只看網址形狀,不連線
     const base0 = commitFile('base.txt')
     kg('update-ref', 'refs/remotes/origin/main', base0)
     kg('checkout', '-q', '-b', 'pkg1'); const p1 = commitFile('p1.txt')
@@ -4163,6 +4164,10 @@ async function selftest() {
     expect(rc.instrument && rc.problems.some((p) => p.includes('量不到')), '合回點紀錄:git 讀不到 → 儀器失效,不放行')
     rc = await check('{ 不是 JSON')
     expect(rc.instrument && rc.problems.some((p) => p.includes('讀不到 governance/merge-points/ledger.json')), '合回點紀錄:帳本讀不到 → 儀器失效,不放行')
+    // 從另一份本機副本 clone 的(origin = 本機路徑):refs/remotes/origin/* 是那份副本的分支、不是推上去的 → 量不到,就算帳本齊全也不讀成推過
+    kg('remote', 'set-url', 'origin', kdir)
+    rc = await check({ trackFrom: null, merges: [{ id: 'mp1', version: '9.9.9', covers: [m1, m2], packages: [] }] })
+    expect(rc.instrument && rc.problems.some((p) => p.includes('指到本機路徑') && !p.includes(kdir)), `合回點紀錄:origin 指到本機路徑 → 儀器失效、不印網址(實得 ${rc.problems.join(' | ').slice(0, 160) || rc.logs.join(' | ')})`)
   }
 
   // 紅的那幾組在總結行之後再印一次:CI 註記只收最後幾行(ci-tail-keep-annotations),自測紅時要讀得到是哪一組,不必讀步驟日誌
