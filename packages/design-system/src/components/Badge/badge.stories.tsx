@@ -8,7 +8,7 @@ const meta: Meta<typeof Badge> = {
   parameters: {
     docs: {
       description: {
-        component: '通知計數指示器，用於未讀數量、待辦計數。count 四級 severity（critical / high / medium / low）；dot 模式只 critical / high（單一 attention 點）。',
+        component: '用數字顯示未讀或待辦數量。只需要提醒有新內容時用圓點，需要寫出狀態名稱時用 Tag。',
       },
     },
   },
@@ -21,30 +21,9 @@ type Story = StoryObj<typeof Badge>
 export const Shape: Story = {
   name: '正圓 vs 膠囊',
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-loose)]">
-      <div className="flex items-center gap-[var(--layout-space-tight)]">
-        <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Badge count={1} />
-          <Badge count={5} />
-          <Badge count={9} />
-        </div>
-        <span className="text-caption text-fg-muted">個位數 → 正圓（16×16）</span>
-      </div>
-      <div className="flex items-center gap-[var(--layout-space-tight)]">
-        <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Badge count={10} />
-          <Badge count={42} />
-          <Badge count={99} />
-        </div>
-        <span className="text-caption text-fg-muted">多位數 → 膠囊</span>
-      </div>
-      <div className="flex items-center gap-[var(--layout-space-tight)]">
-        <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Badge count={100} max={99} />
-          <Badge count={1000} max={999} />
-        </div>
-        <span className="text-caption text-fg-muted">超過上限 → "max+"</span>
-      </div>
+    <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
+      <span className="inline-flex items-center gap-[var(--layout-space-tight)]">草稿<Badge count={9} /></span>
+      <span className="inline-flex items-center gap-[var(--layout-space-tight)]">已寄出<Badge count={10} /></span>
     </div>
   ),
 }
@@ -53,14 +32,13 @@ export const Shape: Story = {
 export const Dot: Story = {
   name: '圓點模式',
   render: () => (
-    <div className="flex items-center gap-[var(--layout-space-tight)]">
-      <div className="flex items-center gap-[var(--layout-space-loose)]">
-        {/* dot 無文字 → 必帶 aria-label(badge.spec.md 禁止事項:「dot 模式不帶 aria-label——
-            無文字的 dot 對 screen reader 完全不存在」) */}
-        <Badge dot variant="critical" aria-label="有緊急待處理事項" />
-        <Badge dot variant="high" aria-label="有新通知" />
-      </div>
-      <span className="text-caption text-fg-muted">6×6px attention 點 —— 只 critical / high(單一注意點,不分 medium/low)</span>
+    <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
+      <span className="inline-flex items-center gap-[var(--layout-space-tight)]">
+        <Badge dot variant="high" aria-label="有新功能" />功能更新
+      </span>
+      <span className="inline-flex items-center gap-[var(--layout-space-tight)]">
+        <Badge dot variant="critical" aria-label="有未讀私訊" />私訊
+      </span>
     </div>
   ),
 }
@@ -68,29 +46,13 @@ export const Dot: Story = {
 /* ── Max 上限 ── */
 export const MaxCount: Story = {
   name: '數量上限',
+  parameters: { docs: { description: { story: '同樣有 128 筆資料。通知只需提醒未讀很多，報表則要保留精確筆數。' } } },
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-loose)]">
-      <div className="flex items-center gap-[var(--layout-space-tight)]">
-        <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Badge count={5} max={9} />
-          <Badge count={10} max={9} />
-        </div>
-        <span className="text-caption text-fg-muted">max=9 → 超過顯示 "9+"</span>
-      </div>
-      <div className="flex items-center gap-[var(--layout-space-tight)]">
-        <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Badge count={50} max={99} />
-          <Badge count={100} max={99} />
-        </div>
-        <span className="text-caption text-fg-muted">max=99 → 超過顯示 "99+"</span>
-      </div>
-      <div className="flex items-center gap-[var(--layout-space-tight)]">
-        <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Badge count={500} max={999} />
-          <Badge count={1000} max={999} />
-        </div>
-        <span className="text-caption text-fg-muted">max=999 → 超過顯示 "999+"</span>
-      </div>
+    <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
+      <span className="inline-flex items-center gap-[var(--layout-space-tight)]">
+        未讀通知<Badge count={128} max={99} variant="high" aria-label="128 則未讀通知" />
+      </span>
+      <span className="inline-flex items-center gap-[var(--layout-space-tight)]">報表筆數<Badge count={128} /></span>
     </div>
   ),
 }

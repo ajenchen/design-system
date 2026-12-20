@@ -3,7 +3,6 @@ import { useState, useEffect, type ComponentProps } from 'react'
 import { Combobox } from './combobox'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Tag } from '@/design-system/components/Tag/tag'
-import { CAT_SUBTLE_TOKENS } from '@/design-system/tokens/categorical-color'
 import { BpZone, PropRow, Swatch, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { CATEGORY_OPTIONS_WITH_CLOTHING as categoryOptions } from '@/design-system/stories-helpers/data/product-catalog'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -144,97 +143,17 @@ export const Overview = {
   name: '元件總覽',
   render: () => (
     <div className="flex flex-col gap-8">
-      {/* Anatomy — edit mode single-line */}
-      <ExampleSection title="結構（Anatomy）— edit 單行" description="觸發區是一個可聚焦的容器（combobox 角色），內含 Tags 陣列 +（searchIn='trigger' 時）欄位內搜尋框 + ChevronDown，點擊開啟浮層選單（搜尋 + 選項清單）。無值時容器內顯示 placeholder；searchIn='trigger' 時由欄位內搜尋框自己的 placeholder 顯示同一句，搜尋框恆在。">
-        <div className="flex gap-8">
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-secondary font-medium">有值 + clearable</span>
-            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-1">
-              {[
-                { name: 'combobox 容器', color: 'success' },
-                { name: 'Tag', color: 'error' },
-                { name: 'Tag', color: 'error' },
-                { name: '+N', color: 'warning' },
-                // 欄位內搜尋框:上方 Desc 已寫它在 Tag 區的最後一格(searchIn='trigger' 時恆在),圖上補上這一格(2026-10-21 r1b fields F7)。
-                // 色塊用 categorical 色相(tokens/categorical-color.ts):語意色 primary 與 info 是同一個藍(semantic.css --primary / --info 都 = --color-blue-6),
-                // 用 primary 會與 chevron 同色(複驗 D2);分類標記本來就該用 categorical 色(ui-development.md「不混語義與色名」),選這一列沒有的色相
-                { name: "搜尋框(searchIn='trigger')", hue: 'purple' as const },
-                // clear 原本寫 color: 'magenta' → var(--magenta) / var(--magenta-subtle) 兩個都不存在(畫成無色);magenta 是 categorical 色相,走同一張 CAT_SUBTLE_TOKENS
-                { name: 'clear', hue: 'magenta' as const },
-                { name: 'chevron', color: 'info' },
-              ].map((s, i) => {
-                const fg = s.hue ? CAT_SUBTLE_TOKENS[s.hue].text : `var(--${s.color})`
-                const bg = s.hue ? CAT_SUBTLE_TOKENS[s.hue].bg : `var(--${s.color}-subtle)`
-                return (
-                  <span key={`${s.name}-${i}`} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                    style={{ borderColor: fg, backgroundColor: bg, color: fg }}>{s.name}</span>
-                )
-              })}
-            </div>
-            <span className="text-[10px] text-fg-muted font-mono">role=combobox 觸發容器 · 點擊開浮層選單 · +N = OverflowIndicator</span>
-          </div>
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-secondary font-medium">空值</span>
-            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
-              {[
-                { name: 'placeholder', color: 'success' },
-                { name: 'chevron', color: 'info' },
-              ].map((s) => (
-                <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color})` }}>{s.name}</span>
-              ))}
-            </div>
-            <span className="text-[10px] text-fg-muted font-mono">placeholder span（flex-1 min-w-0 truncate）· searchIn='trigger'：欄位內搜尋框的 placeholder</span>
-          </div>
-        </div>
-      </ExampleSection>
-
-      {/* Anatomy — edit mode wrap */}
-      <ExampleSection title="結構（Anatomy）— edit 換行 (wrap)" description="高度隨內容展開，Tags 自然換行。右側控件 (clear + chevron) 以 self-start 固定在第一行高度位置。wrap 時上下內距 = (field-height − 2px − tag-height) / 2（sm/md 3px、lg 5px，與單行置中同值，第一行 Tag 不位移）。">
-        <div className="flex flex-col gap-2 items-start">
-          <div className="inline-flex items-start border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-1 flex-wrap w-64">
-            {[
-              { name: 'Tag', color: 'error' },
-              { name: 'Tag', color: 'error' },
-              { name: 'Tag', color: 'error' },
-              { name: 'Tag', color: 'error' },
-            ].map((s, i) => (
-              <span key={i} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color})` }}>{s.name}</span>
-            ))}
-            <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed self-start ml-auto"
-              style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info)' }}>chevron</span>
-          </div>
-          <span className="text-[10px] text-fg-muted font-mono">flex-wrap · height: auto · py = (field − 2 − tag) / 2</span>
-        </div>
-      </ExampleSection>
-
-      {/* Anatomy — readonly / disabled */}
-      <ExampleSection title="結構（Anatomy）— readonly / disabled" description="Tag 沒有 dismiss 按鈕、沒有 clear;readonly 不顯示 ChevronDown(純值、不可開下拉),disabled 保留為類型身份 indicator(pointer-events-none,fg-disabled)。溢出行為與 edit 相同(+N 指示器)。">
-        <div className="flex gap-8">
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-secondary font-medium">有值</span>
-            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-1">
-              {[
-                { name: 'Tag', color: 'error' },
-                { name: 'Tag', color: 'error' },
-                { name: '+N?', color: 'warning' },
-              ].map((s, i) => (
-                <span key={i} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color})` }}>{s.name}</span>
-              ))}
-            </div>
-            <span className="text-[10px] text-fg-muted font-mono">無 dismiss · 無 clear · chevron:readonly 不顯示 / disabled 保留 · tagPadding</span>
-          </div>
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-secondary font-medium">空值</span>
-            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
-              <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info)' }}>- (hyphen)</span>
-            </div>
-            <span className="text-[10px] text-fg-muted font-mono">text-foreground</span>
-          </div>
-        </div>
+      <ExampleSection title="欄位結構" description="桌機與觸控裝置都開啟 SelectMenu。可編輯時由左至右排列已選標籤、欄位內搜尋框、清除按鈕、儲存進度與展開箭頭。">
+        <LiveCombobox
+          options={categoryOptions}
+          value={['electronics', 'food']}
+          searchable
+          searchIn="trigger"
+          clearable
+          width={320}
+          aria-label="商品分類（欄位內搜尋）"
+        />
+        <p className="text-caption text-fg-secondary">欄位內搜尋框在空值時仍能輸入。唯讀與停用都隱藏移除和清除按鈕，只有停用時保留灰色箭頭。</p>
       </ExampleSection>
 
       {/* Props table */}
@@ -244,21 +163,23 @@ export const Overview = {
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['mode', "'edit'|'view'|'readonly'|'disabled'", "'edit'", 'FieldMode 四模式;顯式傳入時永遠最優先,不被 disabled 覆蓋'],
+                ['mode', "'edit'|'view'|'readonly'|'disabled'", "'edit'", '明確指定 mode 時，優先於 disabled'],
                 ['size', "'sm'|'md'|'lg'", "'md'", '尺寸，與 Button 共用 field-height token'],
-                ['options', 'ComboboxOption[]', '—', '選項列表（extends SelectMenuOption：value / label / icon / avatar / description / disabled / group）'],
-                ['value', 'string[]', '[]', '已選中的值陣列'],
+                ['options', 'ComboboxOption[]', '—', '每個選項需有 value 和 label，可附圖示、說明或群組'],
+                ['groups', 'SelectMenuGroupConfig[]', '—', 'option.group 對應 groups 的 key'],
+                ['unrestricted', 'boolean', 'false', '允許單獨選取「不限」，與具體選項互斥'],
+                ['value', 'string[]', '[]', '已選值陣列，由外層保存並透過 onChange 更新'],
                 ['onChange', '(value: string[]) => void', '—', '選值改變回呼'],
                 ['error', 'boolean', 'false', '紅色邊框，只在 edit 模式有視覺效果'],
-                ['wrap', 'boolean', 'false', '換行模式——高度隨內容展開，Tags 自然換行'],
-                ['clearable', 'boolean', 'false', '有值時顯示 X clear all 按鈕'],
-                ['loading', 'boolean', 'false', '這個值在讀取 / 驗證 / 儲存(Field 家族 SSOT):觸發點右側、箭頭左邊轉圈 + aria-busy;與選項有沒有載入無關'],
-                ['optionsLoading', 'boolean', 'false', '選項清單載入中(2026-09-09 改名自 loading):指示只在選單內的「載入選項中」訊息列;觸發點 / 搜尋列不轉圈'],
-                ['suggestions', 'ComboboxOption[]', '—', '遠端搜尋(filterOption=false)、關鍵字空時的建議清單;DS 自動包成標題「建議」的群組(suggestionsLabel 可覆寫);沒建議時提示列 searchHintText'],
-                ['searchable', 'boolean', 'false', '開啟搜尋；搜尋框位置由 searchIn 決定'],
-                ['searchIn', "'menu' | 'trigger'", "'menu'", 'menu = 浮層內搜尋框（勾選後關鍵字保留）；trigger = 欄位內搜尋框（恆在，空值也能直接打字；每勾一項清空關鍵字）'],
-                ['placeholder', 'string', '—', '無值時的提示文字（searchIn=\'trigger\' 時由欄位內搜尋框顯示）；預設「選擇…」（全形省略號）'],
-                ['disabled', 'boolean', 'false', '原生屬性；未傳 mode 時 resolve 為 disabled 樣式（顯式 mode prop 恆優先，見 useResolvedFieldMode）'],
+                ['wrap', 'boolean', 'false', '標籤換行，欄位隨內容增高'],
+                ['clearable', 'boolean', 'false', '有值或欄位內有搜尋文字時，顯示清除按鈕'],
+                ['loading', 'boolean', 'false', '讀取、驗證或儲存目前值時，欄位顯示進度與 aria-busy'],
+                ['optionsLoading', 'boolean', 'false', '讀取選項時，清單內顯示載入提示'],
+                ['suggestions', 'ComboboxOption[]', '—', '遠端搜尋尚未輸入時顯示的建議項目'],
+                ['searchable', 'boolean', 'false', '開啟搜尋，位置由 searchIn 決定'],
+                ['searchIn', "'menu' | 'trigger'", "'menu'", 'menu 在選單內搜尋，勾選後保留關鍵字。trigger 在欄位內搜尋，勾選後清空關鍵字'],
+                ['placeholder', 'string', '—', '未選取時的提示文字，預設為「選擇…」'],
+                ['disabled', 'boolean', 'false', '未指定 mode 時套用停用樣式'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -456,7 +377,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="選擇任意組合，即時查看所有 token。開發只需確認 token 正確——theme / density 的值解析由系統處理。">
+    <ExampleSection title="元件檢閱器" description="切換模式、尺寸和換行設定，對照實際欄位與標籤間距。">
       <InspectorInner />
     </ExampleSection>
   ),
@@ -472,7 +393,7 @@ export const ColorMatrix = {
     const editStates: StateKey[] = ['default', 'hover', 'focus', 'disabled']
     return (
       <ExampleStack>
-        <ExampleSection title="Mode x State 色彩對照" description="橫向看同 mode 的 state 變化，色塊即時渲染，切 dark mode 自動更新。wrapper 色彩與 Select 共用同一套 fieldWrapperStyles。" />
+        <ExampleSection title="各模式的欄位色彩" description="橫向比較預設、滑入與聚焦時的顏色。切換主題時色票同步更新。" />
 
         {/* edit mode */}
         <ExampleSection title="edit 模式">
@@ -697,10 +618,7 @@ export const StateBehavior = {
 
     return (
       <ExampleStack>
-        <ExampleSection title="狀態行為" description="Combobox 特有的溢出、換行、清除、個別移除行為。" />
-
-        {/* Overflow +N */}
-        <ExampleSection title="單行溢出 — +N 指示器" description={<>以量測為基礎：計算容器可用寬度，依序放入 Tag，放不下的隱藏。+N 使用 OverflowIndicator 元件（tag shape），hover 顯示隱藏的 Tag 清單。</>}>
+        <ExampleSection title="單行溢出" description="依序量測標籤與 +N 的實際寬度，完整放不下的標籤收進 +N。欄位或內容寬度改變時重新計算。">
           <div className="w-64">
             <Combobox
               options={categoryOptions}
@@ -709,31 +627,23 @@ export const StateBehavior = {
               aria-label="產品分類(單行溢出 +N 範例)"
             />
           </div>
-          <div className="flex flex-col gap-1 text-[11px] text-fg-secondary">
-            {/* 現行做法 = ../OverflowIndicator/overflow-tag-list.tsx useOverflowCount 檔頭(2026-10-13 重寫;2026-10-21 r1b fields F4 前這裡仍描述舊的 useEffect + double-rAF 做法) */}
-            <span>1. 全部攤開量:先把 Tag 全部顯示、+N 當量尺，再量容器可用寬與每個 Tag 的寬（小數 px）</span>
-            <span>2. 每個候選數量用它自己會顯示的那個 +N 的寬（+1、+2、+10 字寬不同）</span>
-            <span>3. 畫面更新前定案：在 layout effect 裡決定，超出的 Tag 以 DOM hidden attribute 隱藏，+N 的數字同一格更新，不閃爍</span>
-            <span>4. ResizeObserver 看容器、Tag、+N、搜尋框量尺與欄位外框的父層；量到的輸入沒變就不重算</span>
-          </div>
         </ExampleSection>
 
         {/* Overflow readonly */}
-        <ExampleSection title="readonly 溢出 — 行為與 edit 相同">
+        <ExampleSection title="唯讀時的溢出" description="指向 +N 仍能查看收起的標籤，但無法移除。">
           <div className="w-64">
             <Combobox
               mode="readonly"
               options={categoryOptions}
-              value={allValues}
+              value={overflowV}
               aria-label="商品分類(readonly 溢出範例)"
             />
           </div>
-          <span className="text-[11px] text-fg-secondary">readonly 的 +N hover 一樣顯示隱藏項，但 Tag 沒有 dismiss 按鈕</span>
         </ExampleSection>
 
         {/* Wrap mode */}
-        <ExampleSection title="換行模式（wrap）" description={<>Tags 自然換行，高度隨內容展開。無 +N 指示器——全部可見。右側控件 (clear + chevron) 用 self-start 固定在第一行的 tag 高度位置。</>}>
-          <div className="flex gap-6">
+        <ExampleSection title="換行（wrap）" description="全部標籤都可見，右側按鈕與第一行標籤對齊。調整左側選項可同步檢查唯讀外觀。">
+          <div className="flex flex-wrap gap-6">
             <div className="flex flex-col gap-1">
               <span className="text-[11px] text-fg-secondary">edit wrap</span>
               <div className="w-56">
@@ -752,21 +662,16 @@ export const StateBehavior = {
                 <Combobox
                   mode="readonly"
                   options={categoryOptions}
-                  value={allValues}
+                  value={wrapV}
                   wrap
                   aria-label="產品分類(readonly 換行模式範例)"
                 />
               </div>
             </div>
           </div>
-          <div className="flex flex-col gap-1 text-[11px] text-fg-secondary">
-            <span>wrap 模式差異：flex-wrap · height: auto · 上下內距 (field − 2 − tag) / 2（sm/md 3px、lg 5px，與單行置中同值）</span>
-            <span>chevron 的容器高度固定為 tag 高度 (sm:20px, md/lg:24px)，self-start 對齊</span>
-          </div>
         </ExampleSection>
 
-        {/* Clearable */}
-        <ExampleSection title="清除全部（clearable）" description={<>clearable 在有值 + edit 模式時，在 ChevronDown 左側顯示 X 按鈕，一次清除所有選項。按鈕帶 Tooltip &quot;清除全部&quot;。</>}>
+        <ExampleSection title="清除全部（clearable）" description="按欄位右側的 × 清空選項和搜尋字。若清單已展開，清除後會保持開啟並反白第一列。">
           <div className="flex items-center gap-4">
             <Combobox
               options={categoryOptions}
@@ -777,15 +682,9 @@ export const StateBehavior = {
               aria-label="產品分類(清除全部範例)"
             />
           </div>
-          <div className="flex flex-col gap-1 text-[11px] text-fg-secondary">
-            <span>showClear = clearable && value.length &gt; 0 && isEditable</span>
-            <span>X 按鈕尺寸：sm/md = 16px icon + 18px hover bg，lg = 20px icon + 22px hover bg</span>
-            <span>clear 色彩：fg-muted → hover: fg-secondary → active: fg-secondary</span>
-          </div>
         </ExampleSection>
 
-        {/* Tag dismiss */}
-        <ExampleSection title="個別移除（Tag dismiss）" description={<>每個 Tag 自帶 dismiss 按鈕（X），點擊移除該選項。已選項仍留在浮層清單中並以打勾標示，再點一次即取消（不分裝置）。</>}>
+        <ExampleSection title="逐項移除" description="按標籤上的 ×，或在清單中取消勾選。移除按鈕原本有焦點時，焦點先移到下一個可見的移除按鈕，沒有下一個才移到前一個。最後一個移除後回到欄位。">
           <div className="flex items-center gap-4">
             <Combobox
               options={categoryOptions}
@@ -794,19 +693,6 @@ export const StateBehavior = {
               width={288}
               aria-label="產品分類(個別移除 Tag 範例)"
             />
-          </div>
-          <div className="flex flex-col gap-1 text-[11px] text-fg-secondary">
-            <span>Tag remove = Tag 元件的 onRemove prop，按鈕由 Tag 內部渲染</span>
-            <span>dismiss icon: 16px X，hover bg: 18px rounded-md neutral-hover</span>
-            <span>readonly / disabled 的 Tag 沒有 dismiss 按鈕</span>
-          </div>
-        </ExampleSection>
-
-        {/* Select behavior */}
-        <ExampleSection title="新增選擇" description={<>新增選擇只有一條機制，不分裝置：點擊欄位開啟自建浮層選單（SelectMenu），已選項仍留在清單中並以打勾標示，再點一次即取消。</>}>
-          <div className="flex flex-col gap-1 text-[11px] text-fg-secondary">
-            <span>不分裝置: 點擊欄位 → 開 SelectMenu popover，已選項打勾保留，toggle 取消</span>
-            <span>chevron / clear: relative z-10 · pointer-events-auto</span>
           </div>
         </ExampleSection>
       </ExampleStack>
@@ -822,11 +708,11 @@ export const Accessibility = {
     <div className="max-w-3xl text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p>鍵盤可達性只有一條路徑，不分裝置：觸發區是一個 combobox 角色的容器，可用 Tab 聚焦，方向鍵在選項間移動，Enter 選取，Esc 關閉——由浮層選單的鍵盤導覽負責。</p>
-        <p>開著時按 Tab:searchIn='menu'(預設,可不可搜尋都一樣)時焦點進到浮層,Tab / Shift+Tab 在面板裡繞圈(浮層內搜尋框(有的話)→ 清單 → 全選),觸發區宣告 aria-haspopup="dialog";searchIn='trigger' 時焦點留在觸發區、宣告 listbox;Tab 照 DOM 順序走,觸發區已是頁面最後一格時會走進浮層。</p>
-        <p>選完之後:滑鼠點選與 Enter 結果相同,焦點不離開開啟時的落點(浮層內搜尋框 / 欄位內搜尋框);欄位內搜尋框恆在,空值時也能直接打字;焦點所在的搜尋框帶 aria-activedescendant 指向反白的選項。</p>
-        <p>欄位上的按鍵:關鍵字空白時按 Backspace = 按最後一個值的 ×,讀屏念「已移除『X』」;searchIn='trigger' 時焦點在欄位內搜尋框或觸發區本身都算,其餘(浮層內搜尋、不可搜尋)要清單關著、焦點在觸發區。焦點在觸發區上直接打字 = 打開清單、字進搜尋框(欄位內或浮層內),欄位內搜尋框的讀屏名稱與欄位相同。</p>
-        <p>欄位內 Tag 容器、ChevronDown、搜尋框上的點擊事件是滑鼠優化的點擊區，不是鍵盤介面——鍵盤使用者不經過它們。這些點擊區不加可聚焦角色，是為了不搶走真正聚焦目標的 Tab focus。</p>
+        <p><b>鍵盤操作</b>　Tab 聚焦欄位，↑ / ↓ 移動反白，Enter 切換勾選，Esc 關閉清單。可搜尋時直接打字會展開清單。</p>
+        <p><b>選單內搜尋</b>　預設 searchIn="menu"，觸發區標記 aria-haspopup="dialog"。展開後 Tab 和 Shift+Tab 在搜尋框、清單與全選按鈕之間循環。關閉搜尋功能時略過搜尋框。</p>
+        <p><b>欄位內搜尋</b>　searchIn="trigger" 時，觸發區標記 aria-haspopup="listbox"。焦點留在欄位，Tab 依文件順序移動。欄位是最後一個可聚焦元素時，Tab 可進入浮層。</p>
+        <p><b>選取</b>　按 Enter 或點選後，焦點留在搜尋框。aria-activedescendant 指向反白的選項，欄位內搜尋框與欄位共用讀屏名稱。</p>
+        <p><b>移除</b>　欄位內沒有搜尋字時，按 Backspace 移除最後一個值，讀屏會朗讀移除訊息。其他模式要先關閉清單並聚焦欄位。浮層搜尋框中的 Backspace 只刪文字。</p>
       </div>
     </div>
   ),

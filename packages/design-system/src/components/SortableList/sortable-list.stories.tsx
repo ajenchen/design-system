@@ -17,7 +17,7 @@ const meta: Meta<typeof SortableList> = {
     docs: {
       description: {
         component:
-          '面板裡一條可以拖曳排序的短清單:拖把手換順序,讀屏會念名稱與第幾項,拖曳中按 Esc 只取消拖曳。每一列可以點(切過去,目前那一列標選中)、可以帶一顆後綴小動作、也可以兩者都沒有。表格的列與欄直接拖改用 DataTable 自己的重排,有階層的改用 TreeView。',
+          '在面板中拖曳把手，調整一份短清單的順序。如果還要把項目移入不同資料夾，用 TreeView。',
       },
     },
   },
@@ -44,7 +44,7 @@ function ProjectViewsPanel() {
   const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
   const addView = () => {
     const id = `view-${views.length + 1}`
-    setViews((prev) => [...prev, { id, name: '未命名的清單檢視', type: 'list' }])
+    setViews((prev) => [...prev, { id, name: `清單檢視 ${prev.length + 1}`, type: 'list' }])
     setCurrent(id)
   }
   return (
@@ -90,7 +90,7 @@ export const ProjectViews: Story = {
     docs: {
       description: {
         story:
-          '專案管理工具的「檢視」面板:每一列 = 拖曳把手 + 檢視類型圖示 + 名稱。點一列(鍵盤:Tab 到那一列按 Enter)切到那個檢視,目前的檢視標選中;把手只拖曳,點把手不會切換。底部「新增檢視」固定在面板底部,清單太長時只有清單捲動。',
+          '點名稱切換檢視，拖曳把手調整順序。把「行事曆」移到第一列，仍會停留在原本選取的檢視。',
       },
     },
   },
@@ -147,7 +147,7 @@ export const BoardColumns: Story = {
     docs: {
       description: {
         story:
-          '只排順序的清單:每一列只有把手與名稱,不能點、沒有後綴(後綴不是必帶的)。「待處理」是新卡片進來的那一欄,鎖定在最前面 —— 把手位換成鎖頭、名稱停用色,別的欄排不到它前面。',
+          '新卡片一律先進入「待處理」，所以這一欄固定在最前面。試著把「卡關」移到「待審核」前面。',
       },
     },
   },

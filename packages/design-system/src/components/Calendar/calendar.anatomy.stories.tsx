@@ -62,33 +62,31 @@ const WEEK_START_OPTIONS = [0, 1, 2, 3, 4, 5, 6]
 // ── 1. 元件總覽 ────────────────────────────────────────────────────────────────
 // 部位與參數速查照 calendar.spec.md「月檢視 › Anatomy」與「API(第一段)」;浮層兩個部位點了才出現,畫面在「狀態行為」那幾則
 const OVERVIEW_PARTS: [string, string][] = [
-  ['工具列', '在格子區的框外、一列小尺寸控件:左〔今天〕〔‹〕〔›〕+ 月份標題,右〔+ 新事件〕(頁面明示新增入口由頁面提供時才不畫);到格子區隔 tight'],
-  ['格子區外框', '只圍星期列與週列(同表格的框只圍表格);預設不貼邊、一定有框;flush(貼邊)時格子區貼齊容器左右下、不畫框、格線保留'],
-  ['星期列', '格陣第一列,文字置中、次要字色、不畫底色與直線,底線保留;窄寬時縮成一個字'],
-  ['週數欄', '選用(showWeekNumbers),左側 33 寬,週數放在與日期框同一個 24 框裡'],
-  ['日期框', '24 × 24、左上;今天實心底;每月 1 號寫「7月1日」'],
-  ['全天 / 跨日長條', '類別淡底,可橫跨多格、換週切段,斷開那端直角'],
-  ['有時段事件', '無底:色條 + 開始時間(灰)+ 標題'],
-  ['「+N」', '放不下時最後一列換成它,與事件同高;點了開當天清單'],
-  ['清單 / 詳情浮層', '點「+N」/ 點事件才出現(見「狀態行為」的三則開著的範例)'],
+  ['工具列', '左側換月，右側切換檢視或新增事件。工具列與月曆之間用緊密間距。'],
+  ['外框', '圍住星期與日期。開啟 flush 時貼齊左右和下緣，只保留格線。'],
+  ['星期', '名稱置中，只畫底線。空間不足時縮成一個字。'],
+  ['週數', '可選的左欄寬 33px，週數與日期同樣放在 24px 方框內。'],
+  ['日期', '左上角的方框為 24 × 24px。今天有實心底，每月首日加上月份。'],
+  ['全天事件', '跨日長條使用淡底，換週時切開，切口保留直角。'],
+  ['時段事件', '依序顯示類別色條、灰色開始時間和標題，不填底色。'],
+  ['更多事件', '日期格放不下時，末列改為同高的「+N」。按下可看當天清單。'],
+  ['詳情', '點事件開啟。展開後的清單與詳情見「狀態行為」。'],
 ]
-const OVERVIEW_PROPS: [string, string, string][] = [
-  ['events', '—', '事件陣列;end 一律不含'],
-  ['onDateClick / readOnlyDates', '二擇一', '日期格可點(在這天新增)或唯讀'],
-  ['eventDetail / onEventClick / readOnlyEvents', '三擇一', '內建詳情、產品自己開、或整個月曆的事件唯讀;再帶 shouldOpenDetail 時內建詳情與 onEventClick 並用(依事件分流)'],
-  ['onCreateEvent / hideCreate', '二擇一', '右上角「新事件」;頁面已有新增入口時明示不畫'],
-  ['renderEventTile', '—', '自訂事件方塊,只佔一列'],
-  ['loading', 'false', '格內骨架'],
-  ['hideWeekends / showWeekNumbers', 'false', '隱藏週末 / 左側週數欄'],
-  ['moreListMaxHeight', '9 列 + 半列', '「+N」清單的高度上限,只能往更矮調'],
-  ['locale / weekStartsOn', "'zh-TW' / 從語系推", '標題、星期名、時間格式與週起始日'],
-  ['eventTimeFormat', '跟語系(zh-TW 12 小時)', '事件開始時間的寫法'],
-  ['eventDateFormat', 'DatePicker 預設日期寫法 + locale', '詳情開始 / 結束兩欄(與議程跨日時刻)的日期段寫法;值同 DatePicker 的 formatOptions + locale'],
-  ['labels', '繁中', '讀屏字串(CalendarLabels)'],
-  ['moreLabel', '+N', '「+N」的計數文字'],
-  // 第二段(2026-11-28,calendar-views.spec.md「API」)
-  ['views / view / defaultView / onViewChange', "['month']", '開哪幾種檢視(月 / 週 / 日 / 議程)、目前是哪一種;兩種以上才畫檢視切換'],
-  ['scrollTime / agendaDayCount', "'07:00' / 7", '週 / 日一開始捲到的時刻 / 議程一次列幾天'],
+const OVERVIEW_PROPS: [string, string][] = [
+  ['events', '提供事件清單。每筆的結束時間 end 不包含在事件範圍內。'],
+  ['onDateClick / readOnlyDates', '選擇點日期新增事件，或讓日期格唯讀。'],
+  ['eventDetail / onEventClick / readOnlyEvents', '可用內建詳情、自訂點擊動作或唯讀。用 shouldOpenDetail 決定哪些事件開啟內建詳情。'],
+  ['onCreateEvent / hideCreate', '設定「新事件」的動作。頁面已有新增入口時可隱藏按鈕。'],
+  ['renderEventTile', '自訂事件外觀，高度維持一列。'],
+  ['loading', '載入時在格內顯示骨架，預設關閉。'],
+  ['hideWeekends / showWeekNumbers', '隱藏週末或顯示左側週數，兩者預設都關閉。'],
+  ['moreListMaxHeight', '「+N」清單最多顯示九列半，只能調低。'],
+  ['locale / weekStartsOn', '語系預設為 zh-TW。每週第一天依語系決定，也可單獨指定。'],
+  ['eventTimeFormat', '開始時間依語系顯示，繁中預設採 12 小時制。'],
+  ['eventDateFormat', '詳情和跨日議程的日期格式預設沿用 DatePicker 與目前語系。'],
+  ['labels / moreLabel', '讀屏文字預設為繁中，可自訂「+N」的顯示文字。'],
+  ['views / view / defaultView / onViewChange', '預設只顯示月曆。提供兩種以上檢視才會出現切換按鈕。'],
+  ['scrollTime / agendaDayCount', '週與日檢視預設捲到 07:00，議程預設列出 7 天。'],
 ]
 
 export const Overview: Story = {
@@ -96,32 +94,32 @@ export const Overview: Story = {
   render: () => (
     // 外層 = 沒有頁首的內容區(body):上下由容器照 layoutSpace.spec.md 自己判 —— 頂規則 2(第一個是月曆工具列的按鈕與右欄小標 → tight);
     // 底規則 4:最後一塊是右欄的說明表(一般元素,比左欄月曆長)→ 撐滿的容器底 bottom 48【AI 推導 2026-11-29:照規則落地,修前四邊手寫 loose】
-    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex gap-[var(--layout-space-loose)]">
-      <div className="flex-1 min-w-0">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex max-lg:flex-col gap-[var(--layout-space-loose)]">
+      <div className="flex-1 min-w-0 max-lg:h-full max-lg:flex-none">
         <CalendarDemo events={sampleEvents} defaultReferenceDate={now} today={now} locale={LOCALE} />
       </div>
       {/* 右欄不設捲動:捲動區沒有可聚焦的東西時鍵盤捲不到(axe scrollable-region-focusable),內容比視窗高就整頁捲 */}
-      <div className="w-80 shrink-0 flex flex-col gap-[var(--layout-space-loose)]">
+      <div className="w-full lg:w-80 shrink-0 flex flex-col gap-[var(--layout-space-loose)] wrap-anywhere">
         <div>
           <H3>部位</H3>
           <table className="text-caption border-collapse">
             <tbody>
               {OVERVIEW_PARTS.map(([part, note]) => (
-                <tr key={part}><Td>{part}</Td><Td>{note}</Td></tr>
+                <tr key={part}><Td className="whitespace-nowrap">{part}</Td><Td>{note}</Td></tr>
               ))}
             </tbody>
           </table>
         </div>
         <div>
           <H3>參數速查</H3>
-          <table className="text-caption border-collapse">
-            <thead><tr><Th>參數</Th><Th>預設</Th><Th>說明</Th></tr></thead>
-            <tbody>
-              {OVERVIEW_PROPS.map(([prop, def, note]) => (
-                <tr key={prop}><Td mono>{prop}</Td><Td>{def}</Td><Td>{note}</Td></tr>
-              ))}
-            </tbody>
-          </table>
+          <dl className="divide-y divide-border text-caption">
+            {OVERVIEW_PROPS.map(([prop, note]) => (
+              <div key={prop} className="py-[var(--layout-space-tight)] first:pt-0 last:pb-0">
+                <dt className="font-mono font-medium">{prop}</dt>
+                <dd className="text-fg-secondary">{note}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
     </div>
@@ -132,7 +130,7 @@ export const Overview: Story = {
 export const Inspector: Story = {
   name: '元件檢閱器',
   parameters: {
-    docs: { description: { story: '右側控制面板切換已實作的參數:外殼、週起始日、語系、隱藏週末、週數欄、載入中、唯讀事件,以及開哪幾種檢視(views,勾兩種以上工具列才出現切換)、從哪一種開始、週 / 日一開始捲到的時刻、議程一次列幾天。拖選新增、時區與 size 還沒做,不開參數(calendar-views.spec.md「實作狀態」)。' } },
+    docs: { description: { story: '切換 views 比較工具列，選兩種以上才會顯示檢視切換。週與日可設定起始時刻，議程可調整列出的天數。' } },
     layout: 'fullscreen',
   },
   // weekStartsOn 預設不傳 = 從語系推(zh-TW / en-US / ja-JP / en-IL 週日、en-GB 週一;calendar.spec.md「資料語意」週起始日【WS(定)】)。
@@ -217,12 +215,8 @@ export const ColorMatrix: Story = {
         <div>
           <H3>事件類別色</H3>
           <Desc>
-            事件顏色用 12 種類別色,和 Tag / Avatar 共用同一套色盤
-            (blue / green / deep-orange / yellow / red / orange / amber / lime / turquoise / indigo / purple / magenta),
-            另有不屬於任何類別的 neutral(中性灰,例:全公司的假日)。
-            顏色代表「這是哪一類事件」(同一個團隊 / 同一個專案),不是嚴重程度。每個色名對應一個色相,紅與橘各自獨立、可清楚區分。
-            每一天上面是全天事件(類別淡底長條、字是同色深一階),下面是有時段事件(無底、左側類別色條 + 灰色的開始時間 + 主色標題);
-            neutral 的長條是 --secondary 底 + 主色字,色條是 --color-neutral-9。
+            12 種類別色與 Tag、Avatar 共用。每格上方是全天長條，下方是有時段的事件。
+            未分類的 neutral 長條用 --secondary，色條用 --color-neutral-9。
           </Desc>
           {/* 給明確高度(同設計原則「唯讀的日期格與事件」的整月示範):不給高度時週列照內容排開,每格只有格最小高 61、很擠;
               560 時整月五週都看得到、不用捲 */}
@@ -233,7 +227,7 @@ export const ColorMatrix: Story = {
 
         <div>
           <H3>日期格視覺 token</H3>
-          <Desc>月檢視日期格的狀態色彩與幾何。格內所有空隙 = 4(元件內變數 --calendar-gap)、事件列 = Tag md 24;每一週等高、平分格陣高度,格最小高 61;7 欄等分。</Desc>
+          <Desc>月檢視各週等高，每格至少 61px。事件列高 24px，格內間距為 --calendar-gap（4px）。</Desc>
           <div className="overflow-x-auto">
             <table className="text-caption border-collapse">
               <thead>
@@ -316,7 +310,7 @@ export const ColorMatrix: Story = {
 
         <div>
           <H3>事件視覺 token</H3>
-          <Desc>事件的長相由「全天 / 跨日」或「有時段」決定,顏色由 event <code>color</code> 欄位決定(categorical-color.ts:長條 CAT_EVENT、唯讀長條 CAT_SUBTLE、色條 CAT_ACCENT、neutral CAT_EVENT_NEUTRAL)。兩種長相的字左緣都離列左緣 8,在同一條線上。</Desc>
+          <Desc>長條用 CAT_EVENT，唯讀用 CAT_SUBTLE，時段色條用 CAT_ACCENT。兩種事件的文字都從左側 8px 處開始。</Desc>
           <div className="overflow-x-auto">
             <table className="text-caption border-collapse">
               <thead>
@@ -372,15 +366,9 @@ export const StateBehavior: Story = {
   render: () => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
       <div className="text-body text-fg-muted space-y-1" data-story-notes>
-        <div>• <b>今天</b>:日期數字加 <code>bg-info text-on-emphasis rounded-full</code> 實心底</div>
-        <div>• <b>非當月格</b>:前後月日期數字走淡字 <code>text-fg-muted</code>,格子不加底色(跟當月格一樣可點、滑過一樣不變色)</div>
-        <div>• <b>放不下的格</b>:每格放幾列依格高;放不下時最後一列換成「+N」,點它展開當天清單(見下一則「「+N」清單開著」)</div>
-        <div>• <b>跨日事件</b>:一條橫跨多格的長條,換週切段,斷開那一端直角(「Alex 休假」7/20–7/22、「機房搬遷」7/24–7/27)</div>
-        <div>• <b>事件滑過</b>:長條切同色濃一階(淺色變深、深色變亮)<code>hover:bg-{'{color}'}-2</code>(如 blue → <code>--color-blue-2</code>);有時段的透明列換 <code>--neutral-hover</code>;都帶 <code>cursor-pointer</code></div>
-        <div>• <b>兩種長相</b>:全天 / 跨日 = 類別淡底長條;有時段 = 無底一列「色條 + 開始時間 + 標題」(「設計審查」7/5 上午10:00)</div>
-        <div>• <b>空白格</b>:無事件保持純底色,點擊觸發 onDateClick</div>
-        <div>• <b>日期格滑過</b>:格子不變色,只有手形游標(點了在那天新增);指在可點的事件上只有事件自己變;指在唯讀的事件上(例:展示頁「團隊行事曆」7/3 的公司創立紀念日)游標是箭頭、點了什麼都不發生</div>
-        <div>• <b>唯讀</b>(<code>readOnlyDates</code> / <code>readOnlyEvents</code>,各自宣告):格子不是點擊目標(游標是箭頭)、日期數字不是按鈕;事件方塊不亮、不是按鈕、游標是箭頭;鍵盤仍可在格陣內走動(見<StoryLink kind="Design System/Components/Calendar/設計原則" name="唯讀的日期格與事件">設計原則 — 唯讀的日期格與事件</StoryLink>);右上角「新事件」是全域新增入口,唯讀時照樣在</div>
+        <p>月曆以實心圓標出今天。相鄰月份的淡色日期仍可點選，點空白處觸發 <code>onDateClick</code>。</p>
+        <p>移入跨日長條，底色改用同色系第 2 階。移入有時段的事件，底色改用 <code>--neutral-hover</code>。日期格本身不變色。</p>
+        <p>日期格與事件可分別設為<StoryLink kind="Design System/Components/Calendar/設計原則" name="唯讀的日期格與事件">唯讀</StoryLink>，工具列仍可新增。</p>
       </div>
       <div className="flex-1 min-h-0">
         <CalendarDemo events={sampleEvents} defaultReferenceDate={now} today={now} locale={LOCALE} />
@@ -591,7 +579,7 @@ export const LateNightShortEvents: Story = {
     docs: {
       description: {
         story:
-          '開始在 23:30 之後、不到 30 分的事件照 30 分畫成一整行字,往下畫過 24:00 那條線、不壓回 24:00。時間格在 24:00 底下多留「看得見的日子裡最晚那一塊超出的高度」:這一週最晚的是 7/16 23:55 的「日報上傳截止」(零長度,撐到 24:25),多留 25 分 ≈ 24px;有超出時 24:00 那條線照畫,有外框也畫。7/12「夜間備份檢查」23:30 開始、撐到 24:00 剛好,沒有超出;7/14「跨夜部署」開始那天那一段一樣撐到 24:20,隔天從 0 時起。日檢視只算那一天:7/15 多留 20 分;切到 7/18(沒有近午夜的短事件)不多留,有外框時最後一格不畫底線、外框就是那一條。一開始捲到 22:00;右側控制面板可切貼邊與從週或日開始。',
+          '短事件至少占半小時。7 月 16 日的日報截止時間是 23:55，因此週檢視會在午夜線下多留 25 分鐘的高度。切到日檢視，只計算當天超出的部分。',
       },
     },
   },
@@ -625,27 +613,24 @@ export const Accessibility = {
     <div className="max-w-3xl p-[var(--layout-space-loose)] text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p><b>Grid role</b>:月格容器 <code>role="grid"</code> + <code>aria-label</code>(月份)。星期列是格陣的第一個 <code>role="row"</code>,每格 <code>role="columnheader"</code>(看得見「週日」,讀屏名稱是完整星期名「星期日」);其後每一週一個 <code>role="row"</code>(<code>display:contents</code> 保 CSS grid 佈局),每格 <code>role="gridcell"</code>(非互動容器),日期數字按鈕帶 <code>aria-label</code>(完整日期 + 事件數,例「2026年7月12日 星期日,1 個事件」;1 號畫面上寫「7月1日」不影響名稱);今天另加 <code>aria-current="date"</code>、名稱前加「今天,」。這些讀屏字串都可經 <code>labels</code> 逐鍵覆寫。事件 tile <code>role="button"</code> + <code>aria-label</code>{'「{標題},{開始時間 或 起訖日期}{,全天}」'}(例「設計審查,上午10:00」「Alex 休假,7月20日 – 7月22日,全天」;<code>labels.event</code> 可覆寫);唯讀的事件不是按鈕、不命名,標題與時間就是格子內容的一部分。週列在捲動區裡捲,捲動區本身不是 Tab 停靠點。工具列的 今天 / ‹ / › 包在 <code>{'<nav aria-label>'}</code> 裡(預設「行事曆月份導覽」)。</p>
-        <p><b>Keyboard 行為</b>(實作現況,2026-09-24 補齊 W3C APG Data Grid):</p> {/* 來源:https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/grid/grid-pattern.html#L205-L221 */}
+        <p><b>月檢視</b>使用 <code>grid</code>，以月份命名。星期列為 <code>columnheader</code>，每週一個 <code>row</code>，每天一個 <code>gridcell</code>。日期按鈕讀出完整日期和事件數，今天另標 <code>aria-current="date"</code>。用 <code>labels</code> 覆寫讀屏文字。</p>
         <ul className="list-disc pl-5 space-y-1">
-          <li>Tab — 整個月格陣只停一次(roving tabindex:只有目前焦點日的日期鈕進 Tab 序列,其餘日期鈕與全部事件方塊都不進);進來時停在今天,今天不在本月則停在該月 1 號</li>
-          <li>←/→ — 前一天 / 後一天;↑/↓ — 上一週 / 下一週的同一天</li>
-          <li>Home / End — 該週的第一天 / 最後一天(依 weekStartsOn)</li>
-          <li>隱藏週末(hideWeekends)時 — ←/→ 跳過被藏的日子(週五按 → 到下週一);Home / End 落在該列第一 / 最後一個看得見的日子;PageUp / PageDown 落在被藏的日子時往同方向找、跑出目標月就往反方向;今天被藏時停靠點在同一週下一個看得見的日子(沒有就前一個),今天不在本月而 1 號被藏時停在 1 號之後第一個看得見的日子</li>
-          <li>PageUp / PageDown — 上個月 / 下個月的同一個日號(該日號不存在則落當月最後一天);加 Shift 變成去年 / 明年</li>
-          <li>Enter / Space — 日期數字按鈕觸發 <code>onDateClick</code></li>
-          <li>F2 — 進到這一天的事件方塊(含從前幾天橫跨過來的長條,依列由上而下),「+N」排在這一天的事件之後;格內用 ↑↓←→ 換方塊(到底不繞回)、Enter / Space 在事件上開內建詳情(<code>eventDetail</code>)或觸發 <code>onEventClick</code>(第二個參數 <code>{'{ anchor }'}</code> = 那一列 / 那一段)、在「+N」上開當天清單;Escape 或 F2 回到進格那一天的日期數字按鈕(從長條的第 3 天進格就回第 3 天,不是長條起點那一天)</li>
-          <li>「+N」— 原生 <code>{'<button>'}</code>,<code>aria-haspopup="dialog"</code> + <code>aria-expanded</code>,讀屏名稱「{'{完整日期}'},還有 N 個事件」(<code>labels</code> 可覆寫)</li>
-          <li>「+N」清單 — 打開後焦點在第一筆可點的事件(整張都是唯讀時落在浮層本身、念出標題日期);Tab 在清單裡繞圈;Esc 關清單、焦點回「+N」;點外面關清單、焦點留在點的地方</li>
-          <li>事件詳情 — Esc 一次關一層:欄位自己的日曆 / 時間浮層 → 欄位的編輯 → 詳情(焦點回打開它的那一列 / 那一段)→ 清單(焦點回「+N」)</li>
-          <li>工具列(<code>role="toolbar"</code>)在格陣外,整條一個 Tab 停靠點:← → 在 今天 / ◀ / ▶ / 檢視切換的每一項 / 新事件 之間移動,檢視切換上 ↑ ↓ 在分段裡繞</li>
-          <li>日期格唯讀(readOnlyDates)時:格子裡只剩文字,焦點停在格子本身,方向鍵照常;格子的名稱由格內的字組成 —— 先念日期、今天與事件數(同一段字,只給讀屏),再念格內每個事件的標題(看得見的日期數字不重念);格子沒有主要動作,Enter 與 F2 都是進格</li>
-          <li>事件方塊唯讀(readOnlyEvents,或單筆事件的 readOnly)時:方塊不是按鈕、不進格內導覽,點了什麼都不發生</li>
+          <li>工具列與月曆各占一個 Tab 停靠點。工具列用左右鍵移動，上下鍵切換檢視。</li>
+          <li>月曆先停在今天，今天不在本月時停在月初。左右鍵移動一天，上下鍵移動一週。Home 和 End 到該週第一個或最後一個可見日。隱藏週末後，從週五往右會到下週一。</li>
+          <li>Page Up 和 Page Down 切月，搭配 Shift 切年。若目標月份沒有同一日，移到月底。</li>
+          <li>按 Enter 或空白鍵觸發 <code>onDateClick</code>。唯讀日期的焦點在格子上，按 Enter 或 F2 進入事件。</li>
+          <li>顯示週數時，週次是 <code>rowheader</code>。啟用週檢視後，從該週第一天按左鍵可移到週次按鈕，再按 Enter 切換。</li>
+          <li>載入時標示 <code>aria-busy="true"</code>，隱藏骨架的讀屏內容，暫不朗讀事件數。</li>
         </ul>
-        <p><b>週數欄與載入中</b>:週數欄(showWeekNumbers)的欄頭是星期列的第一個 <code>columnheader</code>(文字「週」),每一週的週數格是該列的 <code>rowheader</code>(讀屏名稱「第 27 週」,看得見的只有數字);欄頭不是操作目標。沒開週檢視時週數格也不是;開了週檢視,週數是按鈕(「第 27 週,切到週檢視」),一週第一天按 ← 走得到它,按 Enter 切到那一週的週檢視。載入中(loading)格陣帶 <code>aria-busy="true"</code>,骨架 <code>aria-hidden</code>;日期的讀屏名稱先不念事件數。這幾段字串(欄頭、週數格名稱)可經 <code>labels</code> 覆寫。</p>
-        <p><b>刻意不做</b>:Ctrl+Home / Ctrl+End、Shift+方向鍵切月切年(APG 把 Shift+方向鍵定義為延伸選取,本元件無選取模型)。</p>
-        <p><b>Focus</b>:鍵盤焦點一律畫 outline 框(對齊 DS 焦點 canonical)。日期數字按鈕、預設事件 tile(跨日長條的框畫在整段上)與 <code>renderEventTile</code> 自訂 tile 的外層 wrapper 都走全域 <code>:focus-visible</code> 外描邊(往外 2px;元件不寫任何 class):列距 4、格內距 4,四周淨空 ≥ 4,往外放得下。日期格唯讀(readOnlyDates)時焦點在格子本身,格與格之間零間距 → 內描邊 <code>focus-visible:focus-ring-inset</code>。「+N」清單裡的列也往內畫:清單只有內文區會捲,第一列貼著捲動區頂邊(淨空 0),往外畫上緣會被裁掉。</p>
-        <p><b>驗證</b>:Storybook a11y addon panel 應 0 critical violation。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。已知例外兩條(user 決定維持):淺色主題類別淡底上 step-7 的字有 5 個色相不到 4.5(綠 3.70、黃 2.45、橘 3.82、琥珀 3.10、萊姆 2.78;calendar.spec.md 維持清單 U10);非當月的日期數字用 <code>--fg-muted</code>,3.36(維持清單 U11)。</p>
+        <p><b>週與日檢視</b>用左右鍵切換日期，上下鍵每次移動半小時。從第一格往上可到全天列，再往上是星期列。議程使用 <code>list</code>，依日期分組。</p>
+        <p><b>事件導覽</b>按 F2 進入當天事件，用方向鍵逐筆移動。事件按鈕讀出標題和時間或日期，全天事件另讀「全天」。唯讀事件不進入按鈕順序。</p>
+        <ul className="list-disc pl-5 space-y-1">
+          <li>Enter 或空白鍵開啟詳情或觸發 <code>onEventClick</code>。跨日事件按 F2 或 Esc 返回進入時的日期。</li>
+          <li>「+N」以 <code>aria-haspopup="dialog"</code> 和 <code>aria-expanded</code> 標記清單，讀出完整日期和隱藏筆數。開啟後聚焦第一筆可點選的事件，全部唯讀時聚焦清單本身。</li>
+          <li>Tab 在清單內循環。Esc 依序關閉欄位面板、結束編輯、關閉詳情並回到事件，再關閉清單並回到「+N」。點選外部則保留點選位置的焦點。</li>
+          <li>日期按鈕和事件的焦點框向外 2px。唯讀日期格與清單列向內畫框，避開格線與捲動區邊界。</li>
+        </ul>
+        <p><b>對比限制</b> 文字的 AA 門檻為 4.5:1，介面圖形為 3:1。淺色主題有五種淡底上的文字未達門檻（綠 3.70、黃 2.45、橘 3.82、琥珀 3.10、萊姆 2.78）。鄰月日期的 <code>--fg-muted</code> 為 3.36:1。</p>
       </div>
     </div>
   ),

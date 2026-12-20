@@ -17,7 +17,7 @@ const meta: Meta<typeof Columns> = {
   component: Columns,
   parameters: {
     layout: 'fullscreen',
-    docs: { description: { component: '左右兩塊內容並排、放不下就改上下排:看放這兩塊的那一區自己多寬(標準密度 496 以上並排,寬鬆 504),不看整個螢幕;兩塊中間的間距並排時是左右、上下排時是上下,同一個值。用在一個區塊裡並列的兩塊(通知規則的 Email / 站內兩組、帳單 / 寄送地址);整塊內容要最大寬改用 WidthContainer,key / value 排兩欄改用 DescriptionList。' } },
+    docs: { description: { component: '兩組獨立的內容要並排時，用 Columns。它依容器的可用寬度切換成一欄。同一筆資料的屬性要分欄顯示時，改用 DescriptionList。' } },
   },
 }
 export default meta
@@ -66,9 +66,9 @@ function NotificationRulesCard({ id, title, defaults }: { id: string; title: str
  * 量測:scripts/gates/browser/header-content-sides-invariant.mjs 並排段(每一個實例在門檻兩側各量一次,含對照組)。
  */
 export const SettingsPageAndPanel: Story = {
-  name: '設定頁與右側面板:同一張卡片,寬了並排、窄了上下排',
+  name: '通知設定隨面板寬度換欄',
   parameters: {
-    docs: { description: { story: '設定頁主區夠寬:通知規則卡片裡 Email 通知與站內通知兩組並排、等寬。右側「專案通知」面板只有 360 寬:同一張卡片放不下兩塊各 240,自動改上下排,每組整條寬。把面板拖寬或縮放視窗,可以看到它在那一區寬到門檻時換回並排 —— 判斷看那一區自己多寬,不看整個螢幕。' } },
+    docs: { description: { story: '比較主區與「專案通知」的兩組勾選項。拖寬右側面板，觀察電子郵件與站內通知何時能並排。' } },
   },
   render: function SettingsPageAndPanelStory() {
     const [activeId, setActiveId] = React.useState<string>('settings')

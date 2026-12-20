@@ -25,7 +25,7 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-// ── 量測:那一區寬、兩塊寬、間距、排法(畫面上的數字一律量出來)───────────────────
+// ── 量測:容器寬度、兩塊寬、間距、排法(畫面上的數字一律量出來)───────────────────
 type Geometry = { region: number; first: number; second: number; gap: number; stacked: boolean; loose: number }
 
 function useGeometry(ref: React.RefObject<HTMLDivElement | null>) {
@@ -55,13 +55,13 @@ function useGeometry(ref: React.RefObject<HTMLDivElement | null>) {
   return g
 }
 
-/** 一區(虛線框 = 那一區的邊)+ 裡面的 Columns;width = 那一區寬(px 或 CSS 長度,不含虛線框)。 */
+/** 一區(虛線框 = 那一區的邊)+ 裡面的 Columns;width = 容器寬度(px 或 CSS 長度,不含虛線框)。 */
 function Region({ width, children }: { width: string; children?: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null)
   const g = useGeometry(ref)
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)]">
-      {/* 虛線框畫在外面一層(box-content + 1px 框線),裡面那一層的寬 = 那一區寬,Columns 量到的就是它 */}
+      {/* 虛線框畫在外面一層(box-content + 1px 框線),裡面那一層的寬 = 容器寬度,Columns 量到的就是它 */}
       <div ref={ref} className="box-content rounded-md border border-dashed border-border" style={{ width }}>
         <Columns>
           <Field>
@@ -82,7 +82,7 @@ function Region({ width, children }: { width: string; children?: React.ReactNode
       </div>
       <p className="text-caption text-fg-muted font-mono">
         {children}
-        {g && ` —— 量到:那一區 ${g.region} / 兩塊 ${g.first}、${g.second} / ${g.stacked ? '上下排,上下' : '並排,左右'}間距 ${g.gap}(loose ${g.loose},門檻 ${2 * MIN + g.loose})`}
+        {g && ` · 可用 ${g.region}px，${g.stacked ? "上下排" : "並排"}，兩組各寬 ${g.first}px、${g.second}px，間距 ${g.gap}px，並排門檻 ${2 * MIN + g.loose}px`}
       </p>
     </div>
   )
@@ -96,16 +96,16 @@ export const Overview: Story = {
     <ExampleStack>
       <div>
         <H3>結構</H3>
-        <Desc>一層 <code>div</code>(CSS Grid):每欄最少 240、最多平分;間距 = <code>--layout-space-loose</code>,並排時左右、上下排時上下同一個值。那一區寬 ≥ 2 × 240 + loose 時兩塊並排、等寬;窄了第二塊換到下一列,每塊整條寬。</Desc>
-        <Region width="720px">那一區 720(寬於門檻)</Region>
+        <Desc>並排時每欄至少 {MIN}px，中間留 <code>--layout-space-loose</code>。空間不足時，每組各占一行，垂直間距與原本的欄距相同。</Desc>
+        <Region width="720px">通知設定</Region>
       </div>
       <div>
-        <H3>Props 速查</H3>
+        <H3>屬性速查</H3>
         <table className="text-caption border-collapse">
-          <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
+          <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
           <tbody>
-            <tr><Td mono>children</Td><Td mono>兩個 ReactNode</Td><Td mono>—</Td><Td>左右兩塊;先寫的在左,上下排時在上。三塊以上沒有定義(開發提醒 <code>columns/child-count</code>)</Td></tr>
-            <tr><Td mono>其餘 div 屬性</Td><Td mono>HTMLAttributes</Td><Td mono>—</Td><Td>原樣傳下去,例:<code>aria-label</code></Td></tr>
+            <tr><Td mono>children</Td><Td mono>ReactNode</Td><Td mono>—</Td><Td>兩個子元素依序從左到右或從上到下排列。只顯示一組時會占滿整行。</Td></tr>
+            <tr><Td mono>其餘 div 屬性</Td><Td mono>HTMLAttributes</Td><Td mono>—</Td><Td>套用到外層容器，例如 <code>aria-label</code></Td></tr>
           </tbody>
         </table>
       </div>
@@ -129,7 +129,7 @@ function InspectorDemo() {
   const current = REGION_PRESETS.find((p) => p.key === preset) ?? REGION_PRESETS[3]
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
-      <SegmentedControl size="sm" aria-label="那一區寬" value={preset} onValueChange={setPreset}>
+      <SegmentedControl size="sm" aria-label="容器寬度" value={preset} onValueChange={setPreset}>
         {REGION_PRESETS.map((p) => <SegmentedControlItem key={p.key} value={p.key}>{p.label}</SegmentedControlItem>)}
       </SegmentedControl>
       <Region width={current.width}>{current.label}</Region>
@@ -141,8 +141,8 @@ export const Inspector: Story = {
   name: '元件檢閱器',
   render: () => (
     <div>
-      <H3>換那一區寬</H3>
-      <Desc>切換放兩塊的那一區寬:剛好門檻 → 並排、每塊 240;門檻 − 1 → 上下排、每塊整條寬;主區 900 → 並排、每塊 (900 − loose) / 2。切換頁面密度(標準 / 寬鬆)時 loose 與門檻一起變。</Desc>
+      <H3>切換容器寬度</H3>
+      <Desc>從「剛好門檻」切到「門檻 − 1」，看少了 1px 如何改變欄數。切換密度時，間距和門檻會一起改變。</Desc>
       <InspectorDemo />
     </div>
   ),
@@ -156,17 +156,11 @@ export const WidthStates: Story = {
   name: '寬窄對照',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="寬於門檻" description="並排,兩塊等寬 = (那一區 − loose) / 2,中間左右空 loose">
-        <Region width="900px">那一區 900</Region>
+      <ExampleSection title="剛好放得下兩欄" description="並排門檻等於兩欄最小寬度加上欄距。標準密度為 496px，寬鬆密度為 504px。">
+        <Region width={THRESHOLD}>每欄 {MIN}px</Region>
       </ExampleSection>
-      <ExampleSection title="剛好等於門檻" description="並排,每塊剛好 240:門檻 = 2 × 240 + loose,兩條規則在這裡接上">
-        <Region width={THRESHOLD}>那一區 = 2 × 240 + loose</Region>
-      </ExampleSection>
-      <ExampleSection title="窄於門檻" description="上下排,每塊 = 那一區寬,中間上下空 loose(與並排時同一個值;右側面板常見寬度都在這一格)">
-        <Region width="360px">那一區 360</Region>
-      </ExampleSection>
-      <ExampleSection title="比每塊下限還窄" description="仍然上下排,每塊 = 那一區寬,不撐出水平捲動">
-        <Region width="200px">那一區 200</Region>
+      <ExampleSection title="容器比單欄下限還窄" description="換成單欄後，每組可以繼續縮小，無須水平捲動。">
+        <Region width="200px">窄面板</Region>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -178,7 +172,7 @@ export const Accessibility: Story = {
   render: () => (
     <div className="max-w-3xl text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{'本元件無互動:不加 role、不加 landmark,沒有鍵盤行為。\n閱讀順序 = 原始碼順序:並排時左 → 右、上下排時上 → 下,兩種排法讀屏與 Tab 順序一樣(只靠 CSS Grid 自動換列,不用 order 改位置)。'}</p>
+      <p>容器不新增角色或鍵盤停留點。螢幕閱讀器與 Tab 鍵依原始碼順序移動，並排時從左到右，換行後從上到下。</p>
     </div>
   ),
 }

@@ -20,7 +20,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '讓一組同類內容在有限區域中水平逐頁瀏覽，提供箭頭與頁面指示。適合圖片集、產品卡或宣傳內容；必須同時比較的資訊不可藏進 Carousel。' } },
+    docs: { description: { component: '少量同類圖片需要逐張瀏覽時，用輪播。需要同時比較多張照片時，改用縮圖總覽。' } },
   },
 }
 export default meta
@@ -41,11 +41,11 @@ const PRODUCT_NAME = LAPTOP_NAME
 export const HomepageHeroBanner = {
   name: '首頁主視覺橫幅',
   parameters: {
-    docs: { description: { story: 'Airbnb / Booking 這類首頁的主視覺:4 張城市主題大圖,滑鼠移上去才出現左右箭頭,底部的指示點表示目前是第幾張。' } },
+    docs: { description: { story: '移入指標或用 Tab 聚焦箭頭。瀏覽完四個推薦城市後，按下一張會回到第一個城市。' } },
   },
   render: () => (
     <div className="max-w-[960px]">
-      <Carousel opts={{ loop: true }}>
+      <Carousel aria-label="推薦目的地" opts={{ loop: true }}>
         <CarouselContent>
           {heroBanners.map((b) => (
             <CarouselItem key={b.city}>
@@ -75,12 +75,12 @@ export const HomepageHeroBanner = {
 export const ProductImageGallery = {
   name: '商品圖片輪播',
   parameters: {
-    docs: { description: { story: '單一商品的 4 張照片(使用情境、俯視、左右兩側),底下的指示點表示共有幾張。適合電商或行銷網站的商品頁;按「加入購物車」會跳一則通知。' } },
+    docs: { description: { story: '切換筆電照片，觀察第一張與最後一張可用的箭頭。商品名稱、價格與購物車按鈕會留在原位。' } },
   },
   render: () => (
     <div className="max-w-[480px]">
       <Toaster />
-      <Carousel>
+      <Carousel aria-label={PRODUCT_NAME}>
         <CarouselContent>
           {productImages.map((img) => (
             <CarouselItem key={img.label}>

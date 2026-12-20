@@ -22,8 +22,8 @@ export const Overview: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Anatomy</H3>
-        <Desc>TreeView 是階層結構的遞迴元件——一個 TreeItem 就是一個 node,有 children 就可展開,沒有就是 leaf。展開/收合的高度動畫借用 Collapsible 元件,樹的結構與 ARIA 樹狀表格(treegrid)鍵盤導覽由元件自建(2026-09-25 由 tree 改為 treegrid,見 spec「鍵盤導覽」)。</Desc>
+        <H3>樹狀結構</H3>
+        <Desc>每個 <code>TreeItem</code> 代表一列。有子項的資料夾可展開，沒有子項的檔案會保留箭頭的位置。</Desc>
         <div className="border border-border rounded-md p-4 max-w-md">
           <TreeView aria-label="文件樹範例" defaultExpandedIds={['docs', 'photos']}>
             <TreeItem id="docs" label="Documents" icon={Folder}>
@@ -120,7 +120,7 @@ export const Inspector: Story = {
     docs: {
       description: {
         story:
-          '右側 Controls 切 TreeView props 即時 render,取代 Figma inspect。切 `size` 看 row height tier 與 indentStep(sm/md=24 / lg=28);切 `context` 看水平 padding 差異(sidebar=16px / menu=12px);切 `selectionMode` 觀察單選 / 多選互動差異。使用真實的 Engineering 團隊檔案樹。',
+          '調整 size 比較列高與縮排，切換 context 查看兩側留白，再用 selectionMode 試試單選與多選。',
       },
     },
   },
@@ -197,11 +197,8 @@ export const SizeMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>三種 Size — 對齊 item-layout row-height tier</H3>
-        <Desc>
-          TreeView 的 size 傳給每個 TreeItem,決定 row 高度 / 字體 / icon 尺寸。對齊 item-layout
-          pattern(MenuItem / SidebarMenuButton 用同一套 tier),tree indent 公式也跟著調整。
-        </Desc>
+        <H3>尺寸與列高</H3>
+        <Desc>整棵樹共用一種尺寸。列高、字級、圖示大小與每層縮排一起調整。</Desc>
         <div className="overflow-x-auto mb-4">
           <table className="text-caption border-collapse">
             <thead>
@@ -248,11 +245,8 @@ export const ColorMatrix: Story = {
     return (
       <div className="flex flex-col gap-10">
         <div>
-          <H3>Row 四態色彩 Token</H3>
-          <Desc>
-            TreeItem 每一行的色彩沿用列表項目的「選取 / 狀態視覺規則」——樹、選單、側邊欄共用同一套狀態色彩,
-            這樣使用者在不同地方看到的 hover、選取效果都一致。
-          </Desc>
+          <H3>列的狀態色彩</H3>
+          <Desc>對照同一列在滑過、選取前後的底色與文字顏色。</Desc>
           <div className="overflow-x-auto mb-4">
             <table className="text-caption border-collapse">
               <thead>
@@ -345,8 +339,8 @@ export const ColorMatrix: Story = {
         </div>
 
         <div>
-          <H3>Hover + Selected 並存的實際渲染</H3>
-          <Desc>以下 <code>Documents/Photos/beach.jpg</code> 為 selected row,可 hover 任一其他 row 觀察 neutral-hover。</Desc>
+          <H3>滑過其他列時保留選取</H3>
+          <Desc>滑過其他檔案，對照它與已選取的 beach.jpg 的底色。</Desc>
           <div className="border border-border rounded-md p-4 max-w-md">
             <TreeView aria-label="色彩狀態範例檔案樹" selectedIds={selected} onSelectedChange={setSelected} defaultExpandedIds={['docs', 'photos']}>
               <TreeItem id="docs" label="Documents" icon={Folder}>
@@ -369,8 +363,8 @@ export const IndentMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>indentStep = chevronSize + gap-2</H3>
-        <Desc>每層 indent 剛好是 chevron(16 / 20px)+ gap-2(8px)的距離——跟 item-layout 的 prefix-content gap 一致。讓 tree indent 視覺跟 item-layout 融為一體,不是獨立數字系統。</Desc>
+        <H3>每層縮排</H3>
+        <Desc>每往下一層，向右縮排一個箭頭的寬度加 8px 間距。sm、md 每層 24px，lg 每層 28px。</Desc>
         <div className="border border-border rounded-md p-4 max-w-md">
           <TreeView aria-label="品牌資產資料夾樹" defaultExpandedIds={['brand', 'website', 'images']}>
             <TreeItem id="brand" label="品牌資產" icon={Folder}>
@@ -385,8 +379,8 @@ export const IndentMatrix: Story = {
       </div>
 
       <div>
-        <H3>葉節點 chevron placeholder</H3>
-        <Desc>同層有展開 icon、有的沒有 → label 不會對齊。TreeView 自動給葉節點留透明 chevron placeholder,label 永遠對齊 column。</Desc>
+        <H3>同層對齊</H3>
+        <Desc>「元件規格.pdf」和「交付清單.md」都保留箭頭的空間，檔名和「切版素材」齊左。</Desc>
         <div className="border border-border rounded-md p-4 max-w-md">
           <TreeView aria-label="設計交付資料夾樹" defaultExpandedIds={['delivery']}>
             <TreeItem id="delivery" label="設計交付" icon={Folder}>
@@ -398,7 +392,6 @@ export const IndentMatrix: Story = {
             </TreeItem>
           </TreeView>
         </div>
-        <p className="text-footnote text-fg-muted mt-3">↑ 葉節點(元件規格.pdf / 交付清單.md)與可展開資料夾(切版素材)label 左側對齊 — 不因有無 chevron 位移</p>
       </div>
     </div>
   ),
@@ -541,7 +534,7 @@ export const KeyboardMatrix: Story = {
     <ExampleStack>
       <div>
         <H3>鍵盤操作對照 — 焦點在列上</H3>
-        <Desc>整棵樹在 Tab 路上只佔一站(列上的 roving tabindex)。Tab 進來落在上次停的那一列,沒有就落在選中的列,再沒有就第一列。重排鍵位(最後三列)僅在 <code>draggable</code> 時生效,每按一下立即 commit(發出 onDragEnd,同 pointer 契約)。</Desc>
+        <Desc>Tab 會回到上次停留的列。首次進入時，焦點落在已選取的列，沒有選取時落在第一列。啟用 <code>draggable</code> 後，表中最後三組按鍵每按一次就觸發一次 <code>onDragEnd</code>。</Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead><tr><Th>按鍵</Th><Th>行為</Th></tr></thead>
@@ -587,7 +580,13 @@ export const Accessibility = {
   render: () => (
     <div className="max-w-3xl text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"TreeView 的無障礙是元件自建的,不是沿用第三方套件的預設。\n\n  角色與屬性  :外層容器標記為 role=\"treegrid\"(樹狀表格;2026-09-25 由 tree 改,因為只有樹狀表格定義了「列上有按鈕時鍵盤怎麼走」),每個節點的那一列標記為 role=\"row\",列裡分成主格與放按鈕的動作格(role=\"gridcell\");列上逐一寫著展開狀態、是否選取、所在層級,列名只取標籤文字;步驟導覽樹另外在「你在哪」那一列(含收起時替目前那一步代顯的大步驟)標 aria-current=\"step\",每一步的結果(已完成 / 錯誤,代顯時是全部已完成 / 其中有錯誤)掛在列的說明上。多選時容器再加上「允許多選」標記。展開/收合的動畫是借用 Collapsible 元件,樹的角色、屬性、鍵盤導覽都是元件自己實作的。讀螢幕軟體會念成「樹狀表格」——尚未用讀螢幕軟體實測。\n\n  鍵盤操作(焦點在列上)  :\n\n- Tab — 進到樹,落在上次停的那一列(沒有就選中的列、再沒有就第一列);再按一下就離開整棵樹\n- 上 / 下 — 換到上 / 下一列\n- 右 — 收著的資料夾先展開;已展開的資料夾或葉節點,進到這一列的第一顆按鈕\n- 左 — 收合資料夾,收著或葉節點時回到上一層\n- Home / End — 跳到第一個 / 最後一個可見列\n- Enter / 空白鍵 — 選取這一列(步驟導覽樹:沒有自己頁面的大步驟會到它底下第一個子步驟並展開,焦點跟過去)\n- Cmd(Ctrl)+Shift+方向鍵 — 重新排列節點(啟用拖曳時:上下=同層移動、右=移入資料夾、左=移出到上層,每按一下立即生效)\n\n  鍵盤操作(焦點在列上的按鈕)  :右 / 左在按鈕之間走,第一顆再按左回到列;上 / 下換到上 / 下一列;Enter / 空白鍵執行按鈕;Tab 一下離開整棵樹,Shift+Tab 回到列。別列的按鈕永遠不在 Tab 路上。\n\n  焦點  :整棵樹只有一個 Tab 停靠點(那一列的 tabIndex 是 0,其他列與所有按鈕都是 -1),焦點是真的落在列或按鈕上。焦點在列上時,列畫一圈內描邊(focus-ring-inset:outline 2px solid var(--ring),往內 2px;由瀏覽器的 :focus-visible 決定畫不畫——滑鼠點列不畫、鍵盤畫);焦點在按鈕上時由按鈕自己畫框。平常隱藏的列上按鈕,焦點在這一列裡時一定看得到。沒有焦點鎖定;唯一的「還焦點」是鍵盤重排後把焦點還給被移動的那一列。\n\n  播報  :鍵盤重排的結果(移到第幾項、移入哪個資料夾)會透過隱藏的即時播報區域唸給螢幕閱讀器;無法移動時(已在最上方、不是資料夾等)也會說明原因。文案預設繁體中文,可用 reorderAnnouncements 屬性覆寫。\n\n  驗證  :Storybook a11y 面板應為 0 項嚴重問題;不靠滑鼠也能完整操作(含列上的按鈕與拖曳重排)。文字對比度達 WCAG AA(內文 4.5:1、介面元素 3:1)。"}</p>
+      <div className="flex flex-col gap-[var(--layout-space-tight)]">
+        <p>整棵樹使用 <code>treegrid</code>，每列是 <code>row</code>，列內的主格和動作格是 <code>gridcell</code>。列名取自標籤，展開、選取和層級由列的屬性表達。多選時在樹上標記可多選。</p>
+        <p>步驟樹以 <code>aria-current="step"</code> 標記目前步驟。收合後由大步驟代為標記。完成或錯誤結果放在列的說明裡。</p>
+        <p>整棵樹只有一個 Tab 停靠點。用方向鍵移動，焦點框會跟著列或按鈕走。完整操作見<StoryLink kind="Design System/Components/TreeView/設計規格" name="鍵盤導覽（樹狀表格）">鍵盤導覽</StoryLink>。</p>
+        <p>用鍵盤重排後，焦點回到移動的列。即時播報區會說明新位置或無法移動的原因，可用 <code>reorderAnnouncements</code> 更換預設的繁體中文文案。</p>
+        <p>驗收時確認文字對比至少 4.5:1，介面元素至少 3:1，並以鍵盤完成選取與重排。尚未用螢幕閱讀器實測。</p>
+      </div>
     </div>
   ),
 }

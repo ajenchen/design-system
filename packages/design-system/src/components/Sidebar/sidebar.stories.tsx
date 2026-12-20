@@ -52,7 +52,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',
-    docs: { description: { component: '應用程式主要導覽與工作區 chrome 的側欄結構，包含群組、項目與收合;放在 AppShell 裡時,放不下會收成細列、按開關叫出左側浮層。產品以 primary-sidebar 模式組織跨頁導覽時使用。' } },
+    docs: { description: { component: '在側欄切換工作區的主要頁面。收合時可保留導覽圖示，或讓整個側欄移出畫面。' } },
   },
 }
 export default meta
@@ -329,7 +329,7 @@ function ProjectTreeView({ id }: { id: string }) {
 
 export const IconCollapse: Story = {
   name: '完整佈局',
-  parameters: { docs: { description: { story: '扁平主導覽用 `SidebarMenu`,每項必須有 icon。點左上角 **SidebarTrigger**(灰框按鈕)或按 ⌘B 切換收合;收合後變 icon rail,滑過顯示 tooltip。' } } },
+  parameters: { docs: { description: { story: '先選一個頁面，再按左上角的開關或 Cmd/Ctrl+B。收合後，底色仍會標出目前頁面。滑過圖示可查看名稱。' } } },
   render: () => {
     const [activeId, setActiveId] = React.useState<string>(MAIN_NAV[0].id)
 
@@ -744,7 +744,7 @@ export const MixedContent: Story = {
 
 export const Offcanvas: Story = {
   name: '抽屜收合（離畫面外）',
-  parameters: { docs: { description: { story: 'Offcanvas 模式:收合時整個 sidebar 滑出畫面。重新展開的唯一方法是點左上角 **SidebarTrigger** 或按 ⌘B。' } } },
+  parameters: { docs: { description: { story: '收合後，主內容可用整個畫面。點左上角的開關或按 Cmd/Ctrl+B 重新展開。' } } },
   render: () => {
     const [activeId, setActiveId] = React.useState<string>(MAIN_NAV[0].id)
 
@@ -786,7 +786,7 @@ export const Offcanvas: Story = {
 
 export const IntegrationSidebar: Story = {
   name: '混合前綴',
-  parameters: { docs: { description: { story: '開啟 `uniformPrefix` 後,icon 導覽項與帶 logo 的整合項會對齊到同一條左緣,讓文字起點一致(如 Notion / Raycast / Linear 的整合區)。預設關閉。' } } },
+  parameters: { docs: { description: { story: '當主導覽圖示與整合服務的標誌大小不同，開啟 uniformPrefix 可讓各列名稱齊左。' } } },
   render: () => {
     // Linear / Raycast 風格:主導覽是 lucide icon,integration 是 brand logo,
     // 兩者語意等價(都是「導覽目的地」),用 uniformPrefix 讓 label 齊左。
@@ -916,7 +916,7 @@ function WorkspaceSettingsBody({ page }: { page: WorkspaceSettingsPageId }) {
 
 export const InPageSubNav: Story = {
   name: '頁內子頁選單',
-  parameters: { docs: { description: { story: '設定這類有子頁的頁面:主側欄只放一顆「Settings」,子頁放在設定頁裡的左欄(不塞進主側欄、不用 SidebarMenuSub)。左欄每一列就是 Sidebar 的列元件 —— 長相、目前所在頁、方向鍵移動都跟主側欄同一份;程式上用 `SidebarProvider` 給列 context、不放 `<Sidebar>` 外框(它不接 ⌘B,⌘B 照舊收合主側欄)。' } } },
+  parameters: { docs: { description: { story: '在 Settings 頁內切換子頁，主側欄仍標示 Settings。按 Cmd/Ctrl+B 只會收合主側欄。' } } },
   render: () => {
     const [activeId, setActiveId] = React.useState<string>('settings')
     const [page, setPage] = React.useState<WorkspaceSettingsPageId>('general')

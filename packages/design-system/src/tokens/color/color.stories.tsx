@@ -12,9 +12,7 @@ const meta: Meta = {
     layout: 'padded',
     docs: {
       description: {
-        component: `
-色彩 token 系統。互動 / 狀態語意一律使用語義 token；categorical 靜態多色場景（Tag / Avatar / Calendar event）直接消費 primitive 色票。
-        `,
+        component: '按鈕、狀態與文字依用途選色。只有標籤、頭像等單純區分類別的情境才直接選用原始色票。',
       },
     },
   },
@@ -22,7 +20,6 @@ const meta: Meta = {
 
 export default meta
 type Story = StoryObj
-
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -47,7 +44,7 @@ function SwatchBg({
         className={`h-14 w-full rounded-md ${bordered ? 'border border-border' : ''}`}
         style={{ background: bg }}
       />
-      <code className="block text-caption font-medium">{label}</code>
+      <code className="block whitespace-normal text-caption font-medium">{label}</code>
       <span className="block text-caption text-fg-muted">{desc}</span>
     </div>
   )
@@ -67,7 +64,7 @@ function SwatchText({
     <div className="border-b border-border py-3 last:border-0">
       {/* @layout-space-magic-ok: 列內 範例句 ↔ token 名 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
       <p className={`text-body mb-1 ${className}`}>
-        此操作將永久刪除該筆資料，確認後無法復原。
+        此專案將永久刪除。
       </p>
       {/* @layout-space-magic-ok: 列內 token 名 ↔ 說明 12px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
       <div className="flex gap-3">
@@ -78,7 +75,6 @@ function SwatchText({
   )
 }
 
-
 /** 「底」三種層色 × 三個狀態(互動色 story 用;color.spec.md「Hover 換色配對總則」「底」列,待辦總帳 B8) */
 const BASE_SURFACE_DEMOS = [
   { base: 'bg-canvas', name: 'canvas' },
@@ -86,11 +82,10 @@ const BASE_SURFACE_DEMOS = [
   { base: 'bg-surface-raised', name: 'surface-raised' },
 ] as const
 const BASE_STATE_DEMOS = [
-  { state: '平常', layer: '' },
-  { state: '滑過', layer: 'bg-interaction-hover' },
-  { state: '按住', layer: 'bg-interaction-active' },
+  { state: '平常', suffix: '', layer: '' },
+  { state: '滑過', suffix: '-hover', layer: 'bg-interaction-hover' },
+  { state: '按住', suffix: '-active', layer: 'bg-interaction-active' },
 ] as const
-
 
 // ── 1. Primitives ────────────────────────────────────────────────────────────
 
@@ -99,10 +94,7 @@ export const Primitives: Story = {
   parameters: {
     docs: {
       description: {
-        story:
-          '原始色票（Layer 1）。互動 / 狀態語意**不得直接使用** primitive，一律透過語義 token；例外：Tag / Avatar / Calendar 等 categorical 多色區分場景直接消費 primitive。\n\n' +
-          '**已映射為語義 token 的色相：** blue → primary、deep-orange → error + notification、green → success、yellow → warning\n\n' +
-          '**其餘色相（orange、amber、lime、turquoise、indigo、purple、magenta、red）** 保留給 data visualization、categorization tag、avatar 等需要多色區分的場景。',
+        story: '第 6 階是各色的基準。滑過色票可查看完整名稱，箭頭標出對應的用途。',
       },
     },
   },
@@ -134,7 +126,7 @@ export const Primitives: Story = {
         <div className="space-y-1">
           {/* @layout-space-magic-ok: 色階表表頭列幾何 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
           <div className="grid pb-2 border-b border-border mb-2" style={{ gridTemplateColumns: '160px repeat(9, 1fr)' }}>
-            <span className="text-caption text-fg-muted">hue</span>
+            <span className="text-caption text-fg-muted">色相</span>
             {[1,2,3,4,5,6,7,8,9].map(n => (
               <span key={n} className="text-caption text-fg-muted text-center">{n}</span>
             ))}
@@ -168,13 +160,12 @@ export const Primitives: Story = {
           })}
         </div>
         <p className="text-caption text-fg-muted">
-          neutral 顯示 opaque 版本。-6 為基底色，其餘由相對色語法推導。無 → 標記的色相保留給 data visualization / categorization。
+          neutral 顯示不透明色票（-opaque）。沒有箭頭的顏色可用來區分圖表或標籤類別。
         </p>
       </div>
     )
   },
 }
-
 
 // ── 2. Surface ───────────────────────────────────────────────────────────────
 
@@ -183,9 +174,7 @@ export const Surface: Story = {
   parameters: {
     docs: {
       description: {
-        story:
-          'Surface = 空間容器（內容坐在上面的背景），不帶語義。' +
-          'canvas → surface → surface-raised 三層由底到高疊加。overlay / tooltip 也屬於 surface（空間用途）。',
+        story: '從下到上依序是頁面、內容區和浮層。遮罩與提示框另有專用底色。',
       },
     },
   },
@@ -193,29 +182,28 @@ export const Surface: Story = {
     <div className="max-w-xl space-y-[var(--layout-space-loose)]">
       <div className="grid grid-cols-3 gap-[var(--layout-space-loose)]">
         <SwatchBg bg="var(--canvas)"         bordered label="bg-canvas"         desc="頁面最底層背景" />
-        <SwatchBg bg="var(--surface)"        bordered label="bg-surface"        desc="card、sidebar、table" />
-        <SwatchBg bg="var(--surface-raised)" bordered label="bg-surface-raised" desc="modal、popover、dropdown" />
+        <SwatchBg bg="var(--surface)"        bordered label="bg-surface"        desc="卡片、側欄、表格" />
+        <SwatchBg bg="var(--surface-raised)" bordered label="bg-surface-raised" desc="對話框、浮動面板、選單" />
       </div>
       <div className="grid grid-cols-2 gap-[var(--layout-space-loose)] max-w-sm">
         {/* @layout-space-magic-ok: 色票方塊 ↔ token 名 ↔ 值三行(同一個色票格) —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
         <div className="space-y-1.5">
           <div className="h-14 w-full rounded-md border border-border" style={{ background: 'var(--overlay)' }} />
           <code className="block text-caption font-medium">bg-overlay</code>
-          <span className="block text-caption text-fg-muted">dialog backdrop 遮罩</span>
+          <span className="block text-caption text-fg-muted">對話框後方的遮罩</span>
         </div>
         {/* @layout-space-magic-ok: 色票方塊 ↔ token 名 ↔ 值三行(同一個色票格) —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
         <div className="space-y-1.5">
           <div className="h-14 w-full rounded-md flex items-center justify-center" style={{ background: 'var(--tooltip)' }}>
-            <span className="text-caption text-on-emphasis">tooltip</span>
+            <span className="text-caption text-on-emphasis">提示文字</span>
           </div>
           <code className="block text-caption font-medium">bg-tooltip</code>
-          <span className="block text-caption text-fg-muted">tooltip 深色底（不透明）</span>
+          <span className="block text-caption text-fg-muted">提示框的不透明底色</span>
         </div>
       </div>
     </div>
   ),
 }
-
 
 // ── 3. Text ──────────────────────────────────────────────────────────────────
 
@@ -224,26 +212,24 @@ export const Text: Story = {
   parameters: {
     docs: {
       description: {
-        story:
-          '文字從主要資訊到 disabled 的四個層級。主要文字是實色(同段文字裡的彩色 emoji 不會跟著變淡);次要、弱化、停用三級用 neutral alpha token,疊加在任何背景都能維持對比。',
+        story: '用同一句話比較主要、次要、弱化與停用文字。深色底上的文字另用 `text-on-emphasis`。',
       },
     },
   },
   render: () => (
     <div className="max-w-xl">
       <SwatchText className="text-foreground"   label="text-foreground"   desc="主要文字、一般資訊" />
-      <SwatchText className="text-fg-secondary" label="text-fg-secondary" desc="次要資訊、helper text" />
-      <SwatchText className="text-fg-muted"     label="text-fg-muted"     desc="placeholder、caption、弱化 icon" />
-      <SwatchText className="text-fg-disabled"  label="text-fg-disabled"  desc="disabled 文字" />
+      <SwatchText className="text-fg-secondary" label="text-fg-secondary" desc="次要資訊、輔助說明" />
+      <SwatchText className="text-fg-muted"     label="text-fg-muted"     desc="輸入提示、附註、次要圖示" />
+      <SwatchText className="text-fg-disabled"  label="text-fg-disabled"  desc="停用文字" />
       {/* @layout-space-magic-ok: 反白文字示範條自身內距 / 槽距(樣本微幾何) —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
       <div className="mt-[var(--layout-space-loose)] flex items-center gap-3 px-3 py-2 rounded-md" style={{ backgroundColor: 'var(--primary)' }}>
         <span style={{ color: 'var(--on-emphasis)' }} className="text-body font-medium">text-on-emphasis</span>
-        <span style={{ color: 'var(--on-emphasis)' }} className="text-caption">Avatar color variant / Steps filled indicator 等飽和色底的對比文字</span>
+        <span style={{ color: 'var(--on-emphasis)' }} className="text-caption">用於彩色頭像、步驟編號等飽和底色</span>
       </div>
     </div>
   ),
 }
-
 
 // ── 4. Semantic ──────────────────────────────────────────────────────────────
 
@@ -252,8 +238,7 @@ export const Semantic: Story = {
   parameters: {
     docs: {
       description: {
-        story:
-          'Primary = 互動入口（按鈕、連結）。Info = 系統狀態（in-progress、active）。subtle 為淡底填充，用於 badge、banner、checked 背景（Tag 的多色淡底走 categorical primitive step-1，非 semantic subtle，見「原始色票」）。',
+        story: '主要操作用 `primary`，進行中等資訊狀態用 `info`。要鋪淡色背景時，選相對應的 `-subtle`。',
       },
     },
   },
@@ -262,50 +247,45 @@ export const Semantic: Story = {
     <TutorialPage>
 
       {/* Action */}
-      <TutorialSection title="Action — Primary">
+      <TutorialSection title="主要操作">
         <div className="grid grid-cols-2 gap-[var(--layout-space-loose)] max-w-xs">
-          <SwatchBg bg="var(--primary)"        label="bg-primary"        desc="按鈕、連結、focus ring" />
-          <SwatchBg bg="var(--primary-subtle)" bordered label="bg-primary-subtle" desc="淡底 / checked 底" />
+          <SwatchBg bg="var(--primary)"        label="bg-primary"        desc="按鈕、連結與焦點框" />
+          <SwatchBg bg="var(--primary-subtle)" bordered label="bg-primary-subtle" desc="選取時的淡色背景" />
         </div>
       </TutorialSection>
 
       {/* Status */}
-      <TutorialSection title="Status">
-        {/* 並列色票格之間與上方 Primary / 下方各段的色票格同一個 loose(原本 inline style 寫死 8px,閘看不到、畫面上比其他段擠一半) */}
-        {/* 色票表寬 = 原本的整頁 max-w-2xl(頁根不再自訂寬,BA-tutorial-width);1fr 欄不跟著頁拉寬 */}
-        <div className="grid max-w-2xl items-start gap-[var(--layout-space-loose)]" style={{ gridTemplateColumns: '44px 1fr 1fr 1fr 1fr' }}>
-          <div />
-          {['Info', 'Error', 'Success', 'Warning'].map(n => (
-            <span key={n} className="text-caption text-fg-muted text-center block">{n}</span>
+      <TutorialSection title="狀態">
+        <div className="grid max-w-2xl grid-cols-2 gap-[var(--layout-space-loose)] sm:grid-cols-4">
+          {[
+            ['info', '資訊與進度'],
+            ['error', '錯誤與危險'],
+            ['success', '成功'],
+            ['warning', '警告'],
+          ].map(([role, label]) => (
+            <div key={role} className="flex flex-col gap-[var(--layout-space-tight)]">
+              <SwatchBg bg={`var(--${role})`} label={`bg-${role}`} desc={label} />
+              <SwatchBg bg={`var(--${role}-subtle)`} bordered label={`bg-${role}-subtle`} desc={`${label}的淡底`} />
+            </div>
           ))}
-          <span className="text-caption text-fg-muted self-center">Base</span>
-          <SwatchBg bg="var(--info)"    label="bg-info"    desc="資訊 / 進行中 / active" />
-          <SwatchBg bg="var(--error)"   label="bg-error"   desc="錯誤 / 危險" />
-          <SwatchBg bg="var(--success)" label="bg-success" desc="成功" />
-          <SwatchBg bg="var(--warning)" label="bg-warning" desc="警告" />
-          <span className="text-caption text-fg-muted self-center">Subtle</span>
-          <SwatchBg bg="var(--info-subtle)"    bordered label="bg-info-subtle"    desc="淡底" />
-          <SwatchBg bg="var(--error-subtle)"   bordered label="bg-error-subtle"   desc="淡底" />
-          <SwatchBg bg="var(--success-subtle)" bordered label="bg-success-subtle" desc="淡底" />
-          <SwatchBg bg="var(--warning-subtle)" bordered label="bg-warning-subtle" desc="淡底" />
         </div>
       </TutorialSection>
 
       {/* Other */}
-      <TutorialSection title="Other">
+      <TutorialSection title="通知與品牌">
         <div className="grid grid-cols-2 gap-[var(--layout-space-loose)] max-w-xs">
-          <SwatchBg bg="var(--notification)" label="bg-notification" desc="未讀計數 / 通知紅點" />
-          <SwatchBg bg="var(--brand)"        label="bg-brand"        desc="品牌色，固定色" />
+          <SwatchBg bg="var(--notification)" label="bg-notification" desc="未讀數與通知點" />
+          <SwatchBg bg="var(--brand)"        label="bg-brand"        desc="固定品牌色" />
         </div>
       </TutorialSection>
 
       {/* Border */}
-      <TutorialSection title="Border">
+      <TutorialSection title="邊框與分隔線">
         {/* @layout-space-magic-ok: 邊框樣本兩列同質列距 10px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
         <div className="space-y-2.5">
           {[
             { label: 'border-border',  desc: '元件標準邊框',   style: { border: '2px solid var(--border)' } },
-            { label: 'border-divider', desc: '分隔線（比 border 更淡）', style: { borderBottom: '2px solid var(--divider)' } },
+            { label: 'border-divider', desc: '分隔線', style: { borderBottom: '2px solid var(--divider)' } },
           ].map(({ label, desc, style }) => (
             // @layout-space-magic-ok: 邊框樣本列列內(樣本 ↔ 名稱) —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
             <div key={label} className="flex items-center gap-4">
@@ -324,7 +304,6 @@ export const Semantic: Story = {
   ),
 }
 
-
 // ── 5. Interactive ───────────────────────────────────────────────────────────
 
 export const Interactive: Story = {
@@ -332,21 +311,7 @@ export const Interactive: Story = {
   parameters: {
     docs: {
       description: {
-        story:
-          '互動色的三種狀態。使用語義 token（`bg-primary-hover`），不直接引用 primitive step。\n\n' +
-          '```tsx\n' +
-          '<a className="text-primary hover:text-primary-hover">連結</a>\n' +
-          // @anatomy-exempt-next 這一行是 docs 說明裡的程式碼範例字串,不是渲染出來的原生按鈕(R1 A.5 管的是真控件)
-          '<button className="bg-primary hover:bg-primary-hover active:bg-primary-active" />\n' +
-          '```\n\n' +
-          '> 色盤對應（內部實作）：-1 = subtle、-5 = hover、-6 = base、-7 = active。\n\n' +
-          '---\n\n' +
-          '#### Neutral Interaction\n\n' +
-          '低調互動背景，用於 list row、tree node。\n\n' +
-          '#### 依平常底色決定滑過 / 按住\n\n' +
-          '透明 → 換成 `bg-neutral-hover` / `bg-neutral-active`;' +
-          '「底」(`bg-canvas` / `bg-surface` / `bg-surface-raised`)→ 底色不換,疊 `bg-interaction-hover` / `bg-interaction-active`;' +
-          '元件自己的填色(例 `bg-secondary`)→ 換成自己的 `-hover` / `-active`。下方靜態列直接畫出各狀態。',
+        story: '先看原本的背景，再比較滑過與按住。透明區塊加底色，頁面與浮層疊一層色，已有填色的元件換成對應的狀態色。',
       },
     },
   },
@@ -356,35 +321,36 @@ export const Interactive: Story = {
     <TutorialPage>
       <div className="flex max-w-lg flex-col gap-[var(--layout-space-loose)]">
         {[
-          { name: 'Primary', prefix: 'primary', hover: '--primary-hover', base: '--primary', active: '--primary-active' },
-          { name: 'Info',    prefix: 'info',    hover: '--info-hover',    base: '--info',    active: '--info-active' },
-          { name: 'Error',   prefix: 'error',   hover: '--error-hover',   base: '--error',   active: '--error-active' },
-          { name: 'Success', prefix: 'success', hover: '--success-hover', base: '--success', active: '--success-active' },
-          { name: 'Warning', prefix: 'warning', hover: '--warning-hover', base: '--warning', active: '--warning-active' },
-        ].map(({ name, prefix, hover, base, active }) => (
-          <div key={name}>
-            <span className="text-caption text-fg-muted mb-[var(--layout-space-tight)] block">{name}</span>
+          ['primary', '主要操作'],
+          ['info', '資訊'],
+          ['error', '錯誤'],
+          ['success', '成功'],
+          ['warning', '警告'],
+        ].map(([prefix, name]) => (
+          <div key={prefix}>
+            <span className="text-body mb-[var(--layout-space-tight)] block">{name}</span>
             <div className="grid grid-cols-3 gap-[var(--layout-space-loose)]">
-              <SwatchBg bg={`var(${hover})`}  label="hover"  desc={`bg-${prefix}-hover`} />
-              <SwatchBg bg={`var(${base})`}   label="base"   desc={`bg-${prefix}`} />
-              <SwatchBg bg={`var(${active})`} label="active" desc={`bg-${prefix}-active`} />
+              {BASE_STATE_DEMOS.map(({ state, suffix }) => {
+                const token = prefix + suffix
+                return <SwatchBg key={token} bg={`var(--${token})`} label={state} desc={`bg-${token}`} />
+              })}
             </div>
           </div>
         ))}
       </div>
 
       {/* Ghost */}
-      <TutorialSection title="Neutral Interaction — Default family（hover/active）+ Selected family（持續選中）">
+      <TutorialSection title="透明背景與持續選取">
         {/* @layout-space-magic-ok: Neutral Interaction 同質示範列列距 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
         <div className="max-w-lg space-y-1">
           {[
-            { label: '正常狀態（無背景）', bg: 'transparent',                    token: '' },
-            { label: 'Hover 回饋',         bg: 'var(--neutral-hover)',        token: 'bg-neutral-hover' },
-            { label: 'Active 回饋（:active click）', bg: 'var(--neutral-active)', token: 'bg-neutral-active' },
-            { label: 'Selected 持續選中',   bg: 'var(--neutral-selected)',     token: 'bg-neutral-selected' },
-            { label: 'Selected + Hover（切換鈕專屬，深一階）', bg: 'var(--neutral-selected-hover)', token: 'bg-neutral-selected-hover' },
-            { label: 'Selected + Active（按壓專屬）', bg: 'var(--neutral-selected-active)', token: 'bg-neutral-selected-active' },
-            { label: 'Disabled 狀態',      bg: 'var(--bg-disabled)',          token: 'bg-disabled' },
+            { label: '平常（透明）', bg: 'transparent',                    token: '' },
+            { label: '滑過',         bg: 'var(--neutral-hover)',        token: 'bg-neutral-hover' },
+            { label: '按住', bg: 'var(--neutral-active)', token: 'bg-neutral-active' },
+            { label: '已選取',   bg: 'var(--neutral-selected)',     token: 'bg-neutral-selected' },
+            { label: '已選取再滑過（切換鈕）', bg: 'var(--neutral-selected-hover)', token: 'bg-neutral-selected-hover' },
+            { label: '已選取再按住', bg: 'var(--neutral-selected-active)', token: 'bg-neutral-selected-active' },
+            { label: '停用',      bg: 'var(--bg-disabled)',          token: 'bg-disabled' },
           ].map(({ label, bg, token }) => (
             <div
               key={label}
@@ -402,7 +368,7 @@ export const Interactive: Story = {
 
       {/* 2026-09-25 待辦總帳 B8:依平常底色決定滑過 / 按住。靜態列直接把狀態 class 疊上去畫出來(M15:不必真人滑過也截得到);
           不放「只會亮、點了沒反應」的示範卡 —— B12「要點了會有反應的才加」 */}
-      <TutorialSection title="「底」的滑過 / 按住 — 底色不換,疊一層(bg-interaction-hover / -active)">
+      <TutorialSection title="頁面與容器保留底色，再疊上互動色">
         <div className="grid max-w-lg grid-cols-3 gap-[var(--layout-space-loose)]">
           {BASE_SURFACE_DEMOS.map(({ base, name }) => (
             // @layout-space-magic-ok: 同一底色的三個狀態示範條(平常 / 滑過 / 按住)同質列距 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
@@ -427,11 +393,11 @@ export const Interactive: Story = {
         </div>
       </TutorialSection>
 
-      <TutorialSection title="元件自己的填色 — 換成自己的下一階(以 secondary 為例)">
+      <TutorialSection title="已有填色的元件直接換色">
         <div className="grid max-w-lg grid-cols-3 gap-[var(--layout-space-loose)]">
-          <SwatchBg bg="var(--secondary)"        label="平常" desc="bg-secondary(neutral-3)" />
-          <SwatchBg bg="var(--secondary-hover)"  label="滑過" desc="bg-secondary-hover(neutral-4)" />
-          <SwatchBg bg="var(--secondary-active)" label="按住" desc="bg-secondary-active(neutral-5)" />
+          <SwatchBg bg="var(--secondary)"        label="平常" desc="bg-secondary" />
+          <SwatchBg bg="var(--secondary-hover)"  label="滑過" desc="bg-secondary-hover" />
+          <SwatchBg bg="var(--secondary-active)" label="按住" desc="bg-secondary-active" />
         </div>
       </TutorialSection>
     </TutorialPage>
@@ -442,24 +408,24 @@ export const FunctionalHighlight: Story = {
   render: () => (
     // 規則外框 = 共用教學頁元件(2026-10-20 T7 甲 / T8:原本手寫 section + h3 教學框)
     <TutorialPage>
-      <TutorialRule paragraph={false} title="文字反白(::selection)">
+      <TutorialRule paragraph={false} title="選取文字">
         {/* 示範框寬 = 原本的整頁 max-w-xl(頁根不再自訂寬,BA-tutorial-width) */}
         <p data-selection-demo className="max-w-xl rounded-md border border-border bg-surface p-[var(--layout-space-loose)] text-body">
-          第三季營收報告已於 10 月 14 日送交財務委員會審閱,附件包含分區銷售明細與年度預測修正。
+          第三季營收報告已送交審閱。
         </p>
         <span className="block text-caption text-fg-muted">
-          此段由 play 自動反白 — 底色 <code>--text-selection</code>(blue-5 @ 30% 半透明,字色不變)
+          反白只改底色（<code>--text-selection</code>），保留字色。
         </span>
       </TutorialRule>
-      <TutorialRule paragraph={false} title="頁內搜尋配對(Ctrl+F)">
+      <TutorialRule paragraph={false} title="頁內搜尋「報表」">
         <p className="max-w-xl rounded-md border border-border bg-surface p-[var(--layout-space-loose)] text-body">
-          搜尋「報表」:月度<mark className="rounded-md bg-search-match text-inherit">報表</mark>
-          已歸檔;季度<mark className="rounded-md bg-search-match-current text-inherit">報表</mark>
-          為目前所在配對,尚待審核;年度<mark className="rounded-md bg-search-match text-inherit">報表</mark>
+          月度<mark className="rounded-md bg-search-match text-inherit">報表</mark>
+          已歸檔，季度<mark className="rounded-md bg-search-match-current text-inherit">報表</mark>
+          待審核，年度<mark className="rounded-md bg-search-match text-inherit">報表</mark>
           排定下週產出。
         </p>
         <span className="block text-caption text-fg-muted">
-          全部配對 <code>bg-search-match</code>(amber-3)/ 目前這一筆 <code>bg-search-match-current</code>(淺色 amber-5;深色 amber 基準色 45% 半透明)— 雙檔制對齊 VS Code find 與瀏覽器原生慣例
+          一般結果用 <code>bg-search-match</code>。目前停在第二筆，改用 <code>bg-search-match-current</code>。
         </span>
       </TutorialRule>
     </TutorialPage>

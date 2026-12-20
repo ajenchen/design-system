@@ -14,7 +14,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
-    docs: { description: { component: '錨定在介面元素旁的短篇引導浮層(不指定錨點時固定在畫面右下角)，可串成步驟介紹新功能或關鍵操作。只在使用者需要情境式教學時使用，不承載必須立即處理的警告。' } },
+    docs: { description: { component: '用 Coachmark 主動介紹新功能，讓人邊看邊試，隨時退出。必須回答才能繼續的問題用 Dialog。' } },
   },
 }
 export default meta
@@ -24,7 +24,7 @@ type Story = StoryObj
 
 export const FeatureDiscovery: Story = {
   name: '單步驟新功能介紹',
-  parameters: { docs: { description: { story: '單步驟只有一個完成鍵「知道了」,沒有略過鍵(單步驟的略過與關閉是同一件事)。按「AI 助理」可以再打開這張卡。' } } },
+  parameters: { docs: { description: { story: '按「知道了」結束介紹，按「AI 助理」可再開啟。' } } },
   render: () => {
     const [open, setOpen] = React.useState(true)
     return (
@@ -33,7 +33,7 @@ export const FeatureDiscovery: Story = {
         onOpenChange={setOpen}
         image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Bot} label="AI 助理" />}
         title="試試新的 AI 助理"
-        description="在任何文件中按下 AI 按鈕,讓 Claude 幫你摘要、翻譯或改寫內容。"
+        description="選取一段文字，按「AI 助理」就能摘要、翻譯或改寫。"
         onNext={() => setOpen(false)}
         isLastStep  /* single-step → CTA = 「知道了」 */
         side="bottom"
@@ -49,27 +49,27 @@ export const FeatureDiscovery: Story = {
 
 const tourSteps = [
   {
-    anchor: '建立 Workspace',
+    anchor: '建立工作區',
     icon: FolderPlus,
     // 2026-07-14 audit Dim 55:原 `--color-cyan-6` 不存在(primitive 12 hue 無 cyan)→ 漸層
     // 靜默斷掉。改用既有 turquoise(oklch hue 196,最接近 cyan 的 primitive)。
-    media: { from: 'var(--color-blue-6)', to: 'var(--color-turquoise-6)', label: 'Workspace' },
-    title: '建立你的第一個 Workspace',
-    description: 'Workspace 是團隊協作的主要空間,所有專案、文件、成員都在這裡集中管理。',
+    media: { from: 'var(--color-blue-6)', to: 'var(--color-turquoise-6)', label: '工作區' },
+    title: '建立你的第一個工作區',
+    description: '為團隊建立工作區，集中管理專案和文件。',
   },
   {
     anchor: '邀請成員',
     icon: Users,
     media: { from: 'var(--color-yellow-6)', to: 'var(--color-deep-orange-6)', label: '團隊' },
     title: '邀請成員加入',
-    description: '輸入 email 寄送邀請,新成員會自動加入這個 Workspace 並看到你目前的專案。',
+    description: '輸入同事的電子郵件地址，邀請他們加入工作區。',
   },
   {
     anchor: '建立第一個專案',
     icon: Sparkles,
     media: { from: 'var(--color-green-6)', to: 'var(--color-green-7)', label: '專案' },
     title: '建立你的第一個專案',
-    description: '專案用來組織相關的任務、文件和討論。你隨時可以建立更多專案或邀請成員加入。',
+    description: '把同一個專案的任務、文件和討論放在一起。',
   },
 ]
 
@@ -133,7 +133,7 @@ const stepTourParameters = { layout: 'padded' as const }
 
 export const MultiStepTour: Story = {
   name: '多步新手導覽',
-  parameters: { ...stepTourParameters, docs: { description: { story: '多步驟:`kind="new-features"` 在標題列提示脈絡;第 1 步有「略過」,按「下一步」進到第 2 步以後「略過」自動隱藏;最後一步推進鍵變「完成」。點任一個錨點會在那一步打開卡片。' } } },
+  parameters: { ...stepTourParameters, docs: { description: { story: '按「下一步」，卡片會移到對應功能旁。也可以直接按任一按鈕查看該步驟。' } } },
   render: () => <StepTour steps={tourSteps} kind="new-features" />,
 }
 
@@ -145,27 +145,27 @@ const tipSteps = [
     icon: Keyboard,
     media: { from: 'var(--color-purple-6)', to: 'var(--color-indigo-6)', label: 'Cmd + K' },
     title: '用 Cmd + K 叫出全站搜尋',
-    description: '快速搜尋任何檔案、指令、設定;支援模糊比對與歷史紀錄。多數操作都可以從這裡直接觸發。',
+    description: '輸入檔名、指令或設定名稱。想找「每月銷售報表」時，輸入「銷售」就能縮小範圍，再從搜尋結果開啟檔案。',
   },
   {
     anchor: '快速切換',
     icon: Command,
     media: { from: 'var(--color-blue-6)', to: 'var(--color-purple-6)', label: 'Cmd + P' },
     title: 'Cmd + P 在最近文件間切換',
-    description: '相當於 VS Code / Figma 的 Go to File;按住 Cmd 不放可多次跳轉,放開即停在當前。',
+    description: '按住 Cmd，再按 P 切換最近開啟的文件。放開 Cmd 就能打開選取的文件。',
   },
   {
     anchor: '右鍵動作',
     icon: MousePointer2,
     media: { from: 'var(--color-green-6)', to: 'var(--color-blue-6)', label: 'Right-click' },
     title: '右鍵選單集中所有情境動作',
-    description: '在任一檔案或列表項上按右鍵,會列出所有可用動作:複製、分享、重新命名、刪除等。',
+    description: '在檔案上按右鍵，就可以分享或重新命名。',
   },
 ]
 
 export const TipsMultiStep: Story = {
   name: '多步提示',
-  parameters: { ...stepTourParameters, docs: { description: { story: '`kind="tips"` 的標題列文字是「使用技巧」(`new-features` 是「新功能介紹」),兩者都由元件內建對照表帶出,不必自己寫。' } } },
+  parameters: { ...stepTourParameters, docs: { description: { story: '這組「使用技巧」介紹熟悉功能的快捷操作，讀者可以直接挑想學的一項。' } } },
   render: () => <StepTour steps={tipSteps} kind="tips" />,
 }
 
@@ -254,7 +254,7 @@ export const CornerFeatureAnnouncement: Story = {
     layout: 'fullscreen',
     docs: {
       story: openOverlayDocsStory('560px'),
-      description: { story: '不傳錨點(`children`)時,卡片固定在畫面右下角,離右、下的距離與 Toast 相同(窄螢幕跟著 Toast 變小);卡片長相、按鈕、× 規則與錨定時完全一樣。開啟時不搶焦點:鍵盤按 ⌥T / Alt+T 跳進卡片,焦點在卡片裡時按 Esc 關閉;點頁面別處不會關。按「儲存檢視」看 Toast 暫時蓋在卡片上、消失後卡片完整露出。' } },
+      description: { story: '沒有特定按鈕可指向時，卡片固定在右下角。按「儲存檢視」後，Toast 會短暫蓋住卡片，卡片仍會留在原處。' } },
   },
   render: () => <SprintBoardPage />,
 }

@@ -140,9 +140,9 @@ export const Overview = {
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['variant', "'low'|'medium'|'high'|'critical'", "'low'", '緊急程度層級（default low, escalate with reason）'],
-                ['dot', 'boolean', 'false', '6×6px 純色圓點模式，無文字'],
-                ['count', 'number', '—', '顯示的數量（dot 模式下忽略）'],
+                ['variant', "'low'|'medium'|'high'|'critical'", "'low'", '計數預設 low，圓點只支援 high 或 critical'],
+                ['dot', 'boolean', 'false', '6×6px 圓點，預設 critical，須提供 aria-label'],
+                ['count', 'number', '—', '計數模式必填。圓點不接受 count 或 max。'],
                 ['max', 'number', '—', '數量上限，超過時顯示 "max+"'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
@@ -317,7 +317,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="選擇 variant 與模式，即時查看所有 token。色塊即時渲染，切 dark mode 自動更新。">
+    <ExampleSection title="元件檢閱器" description="切換計數與圓點，比較大小、底色與字色。">
       <InspectorInner />
     </ExampleSection>
   ),
@@ -332,7 +332,7 @@ export const ColorMatrix = {
   render: () => (
     // 標題區 → 三塊對照 = loose(A4);三塊之間維持原本的 32
     <ExampleStack>
-      <ExampleSection title="Variant 色彩對照" description="Badge 沒有互動狀態，每個 variant 只有一組色彩。色塊即時渲染，切 dark mode 自動更新。" />
+      <ExampleSection title="Variant 色彩對照" description="數字有四種強度，圓點只提供 high 和 critical。" />
     {/* Count mode */}
     <ExampleSection title="Count 模式">
       <div className="overflow-x-auto">
@@ -402,7 +402,7 @@ export const ColorMatrix = {
     </ExampleSection>
 
     {/* Button pairing guidance */}
-    <ExampleSection title="容器 Contrast floor 對照" description={<>容器 bg 決定 badge 的 contrast floor（可見度下限）——badge 至少要到此層級才看得清。Floor 是下限不是上限：semantic 永遠可往上升（floor 以上的所有層級都合法）。critical 的紅白對比在任何底色都清楚，不受 floor 限制。</>}>
+    <ExampleSection title="底色與最低強度" description="依底色找出最容易看清的最低強度。訊息若更急迫，保留較高的強度。">
       <div className="overflow-x-auto">
         <table className="border-collapse text-caption">
           <thead><tr><Th>容器</Th><Th>Contrast floor（最低層級）</Th></tr></thead>
@@ -516,14 +516,12 @@ export const Accessibility = {
     // 標題 → 一段文字 = tight、文字之間 = tight(純文字的內容之間是 tight,A4;原本 mb-1 + gap-3 = 16 / 12 寫死、不跟密度)
     <div className="max-w-3xl text-body text-fg-secondary flex flex-col gap-[var(--layout-space-tight)]">
       <h3 className="text-h5 text-foreground">無障礙設計</h3>
-      <p>Badge 不可聚焦、無鍵盤互動（非互動元件），但不是完全無語意：元件預設帶 <code className="font-mono text-fg-secondary">role="status"</code>（live region，計數變化可被 screen reader 播報），consumer 可傳 <code className="font-mono text-fg-secondary">role</code> override。</p>
+      <p>徽章預設使用 <code>role="status"</code>，數量更新時讀屏可播報變化。焦點及鍵盤操作由外層按鈕或連結負責。</p>
       <ul className="list-disc pl-5 space-y-1 text-caption text-fg-muted">
-        <li><span className="font-mono text-fg-secondary">role="status"</span>：元件預設（forwardRef render，consumer 可傳 role override），計數更新時自動播報，不需 consumer 設定。</li>
-        <li>Count 模式：數字會被讀出，但需 parent 容器的 <span className="font-mono text-fg-secondary">aria-label</span> 補 context（「通知 (3 則未讀)」）。</li>
-        <li>Dot 模式：無文字 → screen reader 看不到 → <span className="font-mono text-fg-secondary">aria-label</span> 為必填。</li>
-        <li>色彩不獨立承載語意（color-blind）：level 不能只靠紅 / 藍 / 灰，需搭配 count 數字或 aria-label。</li>
+        <li>純圖示按鈕的 <code>aria-label</code> 需包含數量及用途，例如「通知，3 則未讀」。</li>
+        <li>圓點必須提供 <code>aria-label</code>，並搭配可見文字說明狀態。</li>
       </ul>
-      <p className="text-caption text-fg-muted">完整 aria-label 整合 / dot 必填 / color-blind 反例 demo 見{' '}<StoryLink kind="Design System/Components/Badge/設計原則" name="無障礙必備">設計原則 → 無障礙必備</StoryLink>；keyboard / focus 由宿主互動容器（Button / Card / Link）負責。</p>
+      <p className="text-caption text-fg-muted"><StoryLink kind="Design System/Components/Badge/設計原則" name="無障礙必備">查看讀屏名稱範例</StoryLink></p>
     </div>
   ),
 }

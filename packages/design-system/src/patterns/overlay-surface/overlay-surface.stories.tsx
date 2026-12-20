@@ -23,13 +23,7 @@ const meta: Meta = {
     layout: 'padded',
     docs: {
       description: {
-        component: `
-**@internal** — Dialog / Sheet / Popover / Coachmark 共用的浮層結構 primitive(SurfaceHeader / SurfaceBody / SurfaceFooter),統一 padding(左右 \`px-loose\`;header / footer 上下 \`py-tight\`,body 上下由容器自己給 —— \`data-layout-body\`,layoutSpace.spec.md 規則 4)+ 分隔線(\`border-divider\`)語言,消除各 overlay 自寫 chrome 的漂移空間。
-
-end-user 不直接 import——用 DialogHeader / SheetHeader / PopoverHeader 等 consumer wrapper;本頁是 DS contributor 的結構參照。
-
-完整規則見 Overlay Surface 規格(標題列的內距、關閉鈕的佔位、內文捲動、關閉鈕尺寸)。
-        `,
+        component: '浮層分為標題、內容和操作列。這裡示範共用結構，實際組裝請用各元件提供的標題與內容區。',
       },
     },
   },
@@ -64,7 +58,7 @@ export const ThreePartStructure: Story = {
   name: '三段式結構',
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)]">
-      <Shell className="w-[420px]" inert>
+      <Shell className="w-[420px] max-w-full" inert>
         <SurfaceHeader>
           {/* 標題單行截斷 → 截斷時掛全文 tooltip(同 DialogTitle:TruncatedText display="block") */}
           <h2 className="flex-1 min-w-0 text-body-lg font-medium text-foreground"><TruncatedText display="block">邀請成員加入專案</TruncatedText></h2>
@@ -72,11 +66,11 @@ export const ThreePartStructure: Story = {
         </SurfaceHeader>
         <SurfaceBody>
           <p className="text-body text-foreground">
-            輸入 Email 即可邀請成員加入「Acme 品牌改版」專案。
+            邀請林雅婷加入「Acme 品牌改版」專案？
           </p>
           {/* @layout-space-magic-ok: SurfaceBody 內第二段落的段距 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
           <p className="mt-2 text-caption text-fg-secondary">
-            被邀請者會收到通知信,接受後自動取得專案的檢視與留言權限。
+            她接受邀請後，就能檢視專案並留言。
           </p>
         </SurfaceBody>
         <SurfaceFooter>
@@ -85,9 +79,7 @@ export const ThreePartStructure: Story = {
         </SurfaceFooter>
       </Shell>
       <p className="max-w-[420px] text-caption text-fg-muted">
-        三段共用 px-loose / py-tight;Header 自畫 border-b、Footer 自畫 border-t。Header 是
-        padding-based(可附小標 / 說明、chrome 隨內容長高;標題本身單行截斷),dismiss 按鈕 native size 保 sm、
-        layout 佔位由 unbounded slot trick 縮回 title 行高 → header 自然閉合 48px。
+        這是靜態示意。標題與操作列各自帶分隔線，內容區不必再加線。
       </p>
     </div>
   ),
@@ -100,7 +92,7 @@ export const ThreePartStructure: Story = {
 function BodyScrollDemo() {
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)]">
-      <Shell className="flex h-[280px] w-[420px] flex-col">
+      <Shell className="flex h-[280px] w-[420px] max-w-full flex-col">
         <SurfaceHeader {...INERT_SPREAD}>
           <h2 className="flex-1 min-w-0 text-body-lg font-medium text-foreground"><TruncatedText display="block">服務條款更新</TruncatedText></h2>
           <Button iconOnly dismiss size="sm" startIcon={X} aria-label="關閉" />
@@ -112,12 +104,12 @@ function BodyScrollDemo() {
         >
           {/* @layout-space-magic-ok: 條款逐條之間 12px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
           <div className="flex flex-col gap-3 text-body text-foreground">
-            <p>1. 資料保存期限由 30 天調整為 90 天,到期後自動匿名化。</p>
-            <p>2. 新增歐盟區域資料中心選項,既有工作區可在設定頁遷移。</p>
-            <p>3. API 免費額度調整為每月 10,000 次呼叫,超額部分依用量計費。</p>
-            <p>4. 子處理商清單新增兩家 CDN 供應商,完整清單見信任中心。</p>
+            <p>1. 資料保存期限由 30 天調整為 90 天，到期後自動匿名化。</p>
+            <p>2. 新增歐盟區域資料中心選項，既有工作區可在設定頁遷移。</p>
+            <p>3. API 免費額度調整為每月 10,000 次呼叫，超額部分依用量計費。</p>
+            <p>4. 子處理商清單新增兩家 CDN 供應商，完整清單見信任中心。</p>
             <p>5. 帳單爭議申訴窗口由 14 天延長為 30 天。</p>
-            <p>6. 本次更新於 2026 年 8 月 1 日生效,繼續使用即視為同意。</p>
+            <p>6. 本次更新於 2026 年 8 月 1 日生效，繼續使用即視為同意。</p>
           </div>
         </SurfaceBody>
         <SurfaceFooter {...INERT_SPREAD}>
@@ -126,9 +118,7 @@ function BodyScrollDemo() {
         </SurfaceFooter>
       </Shell>
       <p className="max-w-[420px] text-caption text-fg-muted">
-        SurfaceBody 恆套 flex-1 min-h-0 overflow-y-auto:定高(或 viewport 太小)時 header / footer
-        永遠可見、body 內捲。注意:Dialog / Sheet 正式 consumer 的 body 走 ScrollArea canonical
-        (跨 OS 捲軸一致),此處為 primitive 裸展示。
+        用 Tab 移到條款，再按方向鍵捲動。標題與操作列會留在原位，按鈕僅供示意。
       </p>
     </div>
   )
@@ -166,7 +156,7 @@ export const BodyScrollKeyboard: Story = {
 function TitleAreaCase({ tier, name, eyebrow, title, description }: { tier: 'modal' | 'popover'; name: string; eyebrow?: string; title: string; description?: string }) {
   const modal = tier === 'modal'
   return (
-    <Shell className="w-[420px]" inert>
+    <Shell className="w-[420px] max-w-full" inert>
       <div data-tier={tier} data-case={name}>
         <SurfaceHeader className={modal ? undefined : COMPACT_HEADER_SLOT}>
           <div className="flex-1 min-w-0">

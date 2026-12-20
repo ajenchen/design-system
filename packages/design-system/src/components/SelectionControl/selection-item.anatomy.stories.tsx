@@ -14,7 +14,8 @@ import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { AVATAR_SIZE, blockAvatarSize } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/SelectionControl/設計規格',
@@ -35,8 +36,6 @@ const SIZE_SPECS: Record<
     text: string
     textPx: number
     iconPx: number
-    avatarInlinePx: number
-    avatarBlockPx: number
   }
 > = {
   sm: {
@@ -45,8 +44,6 @@ const SIZE_SPECS: Record<
     text: 'text-body',
     textPx: 14,
     iconPx: 16,
-    avatarInlinePx: 20,
-    avatarBlockPx: 32,
   },
   md: {
     fieldHeight: '--field-height-md',
@@ -54,8 +51,6 @@ const SIZE_SPECS: Record<
     text: 'text-body',
     textPx: 14,
     iconPx: 16,
-    avatarInlinePx: 24,
-    avatarBlockPx: 32,
   },
   lg: {
     fieldHeight: '--field-height-lg',
@@ -63,8 +58,6 @@ const SIZE_SPECS: Record<
     text: 'text-body-lg',
     textPx: 16,
     iconPx: 20,
-    avatarInlinePx: 24,
-    avatarBlockPx: 40,
   },
 }
 
@@ -77,22 +70,9 @@ export const Overview: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Anatomy</H3>
-        <Desc>
-          SelectionItem 是 Checkbox / RadioGroup 共用的 layout primitive。3-slot 結構:
-          <span className="mx-1">control、可選的 icon / avatar prefix、content</span>
-          。Padding 公式
-          <code className="font-mono text-footnote mx-1">py = (field-height - 1lh) / 2</code>
-          讓單行高度自動對齊同 size 的 Input,density 切換時跟著算。
-        </Desc>
-        <div className="border border-divider rounded-md p-4 bg-muted max-w-xl">
-          <SelectionItem
-            control={<Checkbox defaultChecked aria-label="讀取 email 信箱" />}
-            icon={Mail}
-            label="讀取 email 信箱"
-            description="僅用於通知,永遠不會外流"
-          />
-        </div>
+        <H3>選項列結構</H3>
+        <Desc>選項控件在最前方，圖示或頭像放在控件與文字之間。單行列高對齊同尺寸的 Input。</Desc>
+        <Checkbox defaultChecked icon={Mail} label="讀取電子郵件地址" description="用於寄送登入通知" />
       </div>
 
       <div>
@@ -110,31 +90,31 @@ export const Overview: Story = {
             <tbody>
               <tr>
                 <Td mono>control</Td>
-                <Td>Checkbox 或 RadioGroupItem(consumer 傳入)</Td>
-                <Td>跟 prefix 同高度(inline 或 block)</Td>
+                <Td>Checkbox 或 RadioGroupItem</Td>
+                <Td>與圖示或頭像同高</Td>
                 <Td mono>h-[1lh] · block: text-block height (1lh + gap + desc)</Td>
               </tr>
               <tr>
                 <Td mono>prefix(icon)</Td>
-                <Td>LucideIcon,永遠 inline</Td>
-                <Td>inline(≤24px)</Td>
+                <Td>LucideIcon</Td>
+                <Td>對齊標籤首行</Td>
                 <Td mono>h-[1lh]</Td>
               </tr>
               <tr>
                 <Td mono>prefix(avatar)</Td>
-                <Td>AvatarData,尺寸由 description 決定</Td>
-                <Td>無 desc 或 ≤24px → inline · 有 desc → block</Td>
+                <Td>AvatarData，組內統一尺寸</Td>
+                <Td>有說明時與文字區塊置中</Td>
                 <Td mono>h-[1lh] 或 blockAlignClass</Td>
               </tr>
               <tr>
                 <Td mono>content · label</Td>
-                <Td>主要文字(可 clamp)</Td>
+                <Td>主要文字，預設完整換行</Td>
                 <Td mono>text-body / text-body-lg</Td>
                 <Td mono>min-w-0 flex-1</Td>
               </tr>
               <tr>
                 <Td mono>content · description</Td>
-                <Td>輔助文字(reading mode,最小 14px)</Td>
+                <Td>閱讀模式的說明文字（14px）</Td>
                 <Td mono>text-fg-secondary · line-height 1.5</Td>
                 <Td mono>mt-[var(--item-gap-label-desc-reading)]（lg → -reading-lg）</Td>
               </tr>
@@ -178,25 +158,25 @@ export const Overview: Story = {
                 <Td mono>icon</Td>
                 <Td mono>LucideIcon</Td>
                 <Td mono>undefined</Td>
-                <Td>prefix icon(跟 avatar 互斥,永遠 inline)</Td>
+                <Td>圖示與頭像擇一</Td>
               </tr>
               <tr>
                 <Td mono>avatar</Td>
                 <Td mono>AvatarData</Td>
                 <Td mono>undefined</Td>
-                <Td>prefix avatar(跟 icon 互斥,24px 閾值規則)</Td>
+                <Td>同組有頭像搭配說明時，全部用大頭像</Td>
               </tr>
               <tr>
                 <Td mono>size</Td>
                 <Td mono>'sm' | 'md' | 'lg'</Td>
                 <Td mono>'md'</Td>
-                <Td>影響 text tier / padding / icon / avatar 尺寸</Td>
+                <Td>調整文字、內距、圖示與頭像</Td>
               </tr>
               <tr>
                 <Td mono>disabled</Td>
                 <Td mono>boolean</Td>
                 <Td mono>false</Td>
-                <Td>label / description / icon 全轉 text-fg-disabled（disabled 狀態優先於 muted 裝飾色）；label 另加 cursor-not-allowed</Td>
+                <Td>標籤、說明與圖示改用 text-fg-disabled，控件也要一併停用</Td>
               </tr>
               <tr>
                 <Td mono>htmlFor</Td>
@@ -208,13 +188,13 @@ export const Overview: Story = {
                 <Td mono>labelMaxLines</Td>
                 <Td mono>number | 'none'</Td>
                 <Td mono>'none'</Td>
-                <Td>line-clamp 行數,預設不截(form 欄位允許任意長度)</Td>
+                <Td>標籤最多顯示 1 至 6 行，預設不限</Td>
               </tr>
               <tr>
                 <Td mono>descMaxLines</Td>
                 <Td mono>number | 'none'</Td>
                 <Td mono>'none'</Td>
-                <Td>description line-clamp 行數</Td>
+                <Td>說明最多顯示 1 至 6 行，預設不限</Td>
               </tr>
             </tbody>
           </table>
@@ -255,13 +235,13 @@ function SelectionInspector() {
                   size={size}
                   defaultChecked
                   disabled={disabled}
-                  aria-label="Admin 層級操作"
+                  aria-label="管理成員權限"
                 />
               }
               icon={prefix === 'icon' ? Shield : undefined}
               avatar={prefix === 'avatar' ? { src: demoPersonPhoto('Ada Chen', 64), alt: 'Ada Chen', color: 'indigo', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) } : undefined}
-              label="Admin 層級操作"
-              description={hasDesc ? '僅限 workspace owner 啟用此權限範圍' : undefined}
+              label="管理成員權限"
+              description={hasDesc ? '僅限工作區擁有者授權' : undefined}
               disabled={disabled}
             />
           </div>
@@ -279,7 +259,7 @@ function SelectionInspector() {
               <dd><code>flex items-start gap-2</code>；control、{prefix === 'none' ? '無 prefix' : `${prefix} prefix`}、content 依序排列</dd>
               <dt className="font-medium text-foreground">文字</dt>
               <dd><code>{spec.text}</code>（{spec.textPx}px）；label 使用 <code>text-body{size === 'lg' ? '-lg' : ''}</code>{hasDesc ? '，description 使用 text-fg-secondary 14px' : ''}</dd>
-              {prefix === 'avatar' && <><dt className="font-medium text-foreground">Avatar</dt><dd>{useBlock ? spec.avatarBlockPx : spec.avatarInlinePx}px（{useBlock ? 'block' : 'inline'}）</dd></>}
+              {prefix === 'avatar' && <><dt className="font-medium text-foreground">Avatar</dt><dd>{useBlock ? blockAvatarSize('reading', size) : AVATAR_SIZE.inline[size]}px（{useBlock ? 'block' : 'inline'}）</dd></>}
               {prefix === 'icon' && <><dt className="font-medium text-foreground">Icon</dt><dd>{spec.iconPx}px</dd></>}
             </dl>
           </div>
@@ -342,7 +322,7 @@ function SelectionInspector() {
                 <tr>
                   <Td mono>avatar size</Td>
                   <Td mono>
-                    {useBlock ? spec.avatarBlockPx : spec.avatarInlinePx}px · {useBlock ? 'block' : 'inline'}
+                    {useBlock ? blockAvatarSize('reading', size) : AVATAR_SIZE.inline[size]}px · {useBlock ? 'block' : 'inline'}
                   </Td>
                 </tr>
               )}
@@ -490,8 +470,8 @@ export const SizeMatrix: Story = {
                 <Th>Field height</Th>
                 <Th>Text tier</Th>
                 <Th>Icon</Th>
-                <Th>Avatar inline</Th>
-                <Th>Avatar block</Th>
+                <Th>小頭像</Th>
+                <Th>大頭像（閱讀）</Th>
               </tr>
             </thead>
             <tbody>
@@ -503,8 +483,8 @@ export const SizeMatrix: Story = {
                     <Td mono>{spec.fieldHeight} · {spec.fieldHeightPx}px</Td>
                     <Td mono>{spec.text} · {spec.textPx}px</Td>
                     <Td mono>{spec.iconPx}px</Td>
-                    <Td mono>{spec.avatarInlinePx}px</Td>
-                    <Td mono>{spec.avatarBlockPx}px</Td>
+                    <Td mono>{AVATAR_SIZE.inline[s]}px</Td>
+                    <Td mono>{blockAvatarSize('reading', s)}px</Td>
                   </tr>
                 )
               })}
@@ -547,23 +527,10 @@ export const SizeMatrix: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p>SelectionItem 是純佈局元件,本身不接管鍵盤與焦點——它只渲染外層容器加上指向控件的 label(label 的 htmlFor 連到控件 id,點文字會觸發控件)。</p>
-        <p>鍵盤操作、焦點框、勾選狀態都由傳入的控件(Checkbox / Radio)負責:</p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>Tab — 焦點落在控件本身</li>
-          <li>Space — 由控件切換勾選狀態</li>
-          <li>焦點框(outline 2px var(--ring),往外 2px)由全域 :focus-visible 規則畫在控件上——控件本身不寫任何焦點 class</li>
-        </ul>
-        <p>搭配建議:</p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>控件對齊 <a href="https://www.w3.org/WAI/ARIA/apg/patterns/" target="_blank" rel="noopener noreferrer">W3C ARIA Authoring Practices Guide</a> 對應的 checkbox / radio pattern。</li>
-          <li>用 label 的 htmlFor 連到控件 id,讓點擊文字也能操作。</li>
-          <li>驗證:Storybook 無障礙面板應 0 項嚴重違規;不靠滑鼠也能完整操作。文字對比 ≥ 4.5:1,介面元素對比 ≥ 3:1(WCAG AA)。</li>
-        </ul>
-      </div>
-    </div>
+    <TutorialList>
+      <li>Checkbox 與 RadioGroupItem 自動將標籤的 <code>htmlFor</code> 連到控件的 <code>id</code>，點文字也能選取。</li>
+      <li>Tab 移到控件，空白鍵選取。單選群組裡用方向鍵換項目。</li>
+      <li>焦點框由控件繪製，寬 2px、外距 2px。選項列本身不增加 Tab 停留點。</li>
+    </TutorialList>
   ),
 }
