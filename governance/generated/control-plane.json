@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:1cfa6d30a8dfd37fc3c2a137bf70550a30772aae41e5771edf7296a37fd3a281",
+      "hash": "sha256:ada6f7bc6d1b48586732243b83f84be471c1c800cd53004f98e23cbd691c8ad7",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1678,12 +1678,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:04958a809b24816b6285f599dcbd12cfc5469c4dee9d2b1940f54957af115b33",
+      "hash": "sha256:22d268bc8ac0423bf7f8b7b08ecd261a7fb2cfe070d741dea3874a762c2ac44a",
       "id": "governance-build-graph-definition",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/data/governance-build-graph.json",
-      "size": 31021,
+      "size": 31100,
       "type": "file"
     },
     {
@@ -2939,12 +2939,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:07759fe1df88d4a3c0aeaf087dd854eae82a79e7d279503b5f91aebca9fc6ee3",
+      "hash": "sha256:5afe65612209d9ed9077d80681a4dcc053ddd4e375a3e8125f7098a7ad4289dc",
       "id": "release-github-release-writer",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-github-release.mjs",
-      "size": 22704,
+      "size": 23720,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1023,
-      "hash": "sha256:2f268855e7c8398634bc2e24a38f6942902dd3ae151c9eaee11e346c1cbd436c",
+      "hash": "sha256:5037c241787642a0e6997e61570a44ea87ed62d3f1dc8efd92b2408485bfd848",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

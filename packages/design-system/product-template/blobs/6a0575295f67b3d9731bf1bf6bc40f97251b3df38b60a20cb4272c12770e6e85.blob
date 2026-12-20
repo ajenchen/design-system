@@ -2,8 +2,9 @@
  * scripts/lib/registry-install-runner.mjs — 共用安裝驗證的執行面:「要發的套件」經各種 npm registry 形狀,在真斷網的環境裡建得起、跑得動、升得上去
  *
  * 0.1.0-beta.164(BL-514 第 1、2 點 + BL-516 第 7–9 點;協調者 2026-12-14 三次補充)。設計系統與產品(例 app-examples)跑**同一支**。
- * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**只保證新出的這一版**」 sha:e9379175a524
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**只保證新出的這一版**」 sha:f45a30c88880
  * @implements-reviewed 2026-12-16: 合回點(install 合進 pkg/b166)相容政策段同時有 codemod 包加的「外部套件換大版的宣告」(externalMajors)與 install 加的「`fix` 的修法」兩行;本檔實作的「只保證新出的這一版」那句沒變,判定不用改
+ * @implements-reviewed 2026-12-20: 相容政策段只在「發布說明與消費端」第一句前後加段落標記「<!-- release-notes:start -->」「<!-- release-notes:end -->」並在那一句後換行(BL-328 / G-29:讓 release-github-release.mjs 的 @takes-over 只圈那一句),規則文字一字未改,本檔判定不用改
  * 0.1.0-beta.166(BL-541、BL-525):縮成 repo 擁有者要的兩種環境(一般網路 / 只能經 http registry 網址安裝、此外完全斷網),
  *   每種形狀只驗它該驗的(建置類只在斷網那一格跑一次、a11y 在一般網路那一格跑),setup:all 已驗過的治理檢查不重跑。
  * 產品的一行呼叫(入口 scripts/verify-registry-install.mjs 只轉呼叫本檔 run();入口要先登記在 managed-repos.json 才放得進 scripts/ 第一層):

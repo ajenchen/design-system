@@ -135,7 +135,7 @@ import { VALUE_ROLE_KINDS } from '../../lib/defense-health.mjs'
 import { GATE_LIKE, GATE_SCRIPT_LIKE } from '../../lib/value-source-scope.mjs'
 import { FROZEN_LIST_DUE_KEY, FROZEN_LIST_SOURCES_KEY, GENERIC_READER, frozenListFiles, frozenListUnits, adjacentConstUnits, judgeFrozenLists, locateList, mentionsShrinkOnly, phraseScanFiles, readerCallsFrozenListDue, siblingUnits, splitListId } from '../../lib/frozen-list-due.mjs'
 import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, defenseRowOwnFile, isCompatible, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from '../../lib/defense-trigger-model.mjs'
-import { IMPLEMENTS_DUE_HORIZON_DAYS, RULE_FILES, changedRuleUnits, debtIdsOf, judgeChangedRules, markdownRange, pendingUnitCounts, reviewedFragments, ruleUnits, textOnlyFragments, textOnlyRest, unguardedSentences, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, generatorTripwires, hashSection, judgeQuoteChanges, kindOf, markdownSection, parseImplements, parseTakesOver, quoteInSection, ruleCoverage, judgeDue, ownSection, sectionOf, takeOverCoverage, verifyDeclarations } from '../../lib/implements-trace.mjs'
+import { IMPLEMENTS_DUE_HORIZON_DAYS, RULE_FILES, changedRuleUnits, debtIdsOf, judgeChangedRules, markdownRange, pendingUnitCounts, reviewedFragments, ruleUnits, textOnlyFragments, textOnlyRest, unguardedSentences, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, generatorTripwires, tripwireFiles, hashSection, judgeQuoteChanges, kindOf, markdownSection, parseImplements, parseTakesOver, quoteInSection, ruleCoverage, judgeDue, ownSection, sectionOf, takeOverCoverage, verifyDeclarations } from '../../lib/implements-trace.mjs'
 import { spawnSync } from 'node:child_process'
 import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
 
@@ -1071,6 +1071,8 @@ const TAKE_RULES = 'packages/design-system/ds-canonical/rules/synthetic-takeover
 const TAKE_RULES_TEXT = '# 合成接手規則\n\n## 產出的寫法\n\n產出要放在新頁。產出要用白話寫。產出要附前後圖。\n\n## 兩個要求一句\n\n每一項帶脈絡,禁止只丟代號;每張圖附量到的數字。\n' +
   '\n## 技能明寫\n\n這種頁由 `node scripts/synthetic-takeover-generator.mjs --page` 產生骨架。\n\n## 另一支產生器\n\n那種頁由 `scripts/synthetic-takeover-undeclared.mjs` 產生。\n'
 const TAKE_GENERATOR = 'scripts/synthetic-takeover-generator.mjs'
+const TRIP_NOTES = 'packages/design-system/ds-canonical/references/synthetic-tripwire-notes.md'
+const TRIP_MEMORY = 'governance/memory/synthetic_tripwire_memory.md'
 const TAKE_GENERATOR_TEXT = () => [
   `// @takes-over ${TAKE_RULES}#產出的寫法`,
   `// @takes-over ${TAKE_RULES}#兩個要求一句`,
@@ -1104,6 +1106,9 @@ if (SELFTEST) {
   for (const [program, text] of Object.entries(synthetic)) addProgram(program, parseImplements(text, 'js'), text)
   // 接手不取代(@takes-over)對照組:合成規則檔(也列進 ruleCoveragePending,證明被接手的段不吃豁免)+ 合成產生器
   traceCanonicalOverride.set(TAKE_RULES, TAKE_RULES_TEXT)
+  // 絆線掃得比規則檔寬(BL-328 / G-29):references 底下不叫 *-rules.md 的筆記、記憶檔裡寫「由 scripts/x 產生」也要抓;記憶檔的要指明先搬進 canonical
+  traceCanonicalOverride.set(TRIP_NOTES, '# 合成筆記\n\n## 發布說明\n\n發布說明由 `scripts/synthetic-takeover-undeclared.mjs` 從帳本產生。\n')
+  traceCanonicalOverride.set(TRIP_MEMORY, '# 合成記憶\n\n這份清單由 scripts/synthetic-takeover-undeclared.mjs 產生,照本檔寫法。\n')
   addProgram(TAKE_GENERATOR, { ...parseImplements(TAKE_GENERATOR_TEXT(), 'js') }, TAKE_GENERATOR_TEXT())
   // 名字像閘的合成腳本:一支有宣告(不進名單)、其餘沒有(進名單的「新增」)
   source[SYNTHETIC_VIA_NPM] += `${traceDecl('第二條', '引文對不上目前的規則就紅')}\n`
@@ -1216,15 +1221,19 @@ if (SELFTEST) {
   traceCanonicalOverride.set(SYNTHETIC_NEW_RULE_FILE, '# 新增的規則檔\n\n## 新規則\n\n新增一份規則檔,沒有人實作。\n')
   traceCanonicalOverride.set(SYNTHETIC_PENDING_RULE_FILE, '# 既有規格\n\n## 還沒判完的一段\n\n列在帶到期日名單裡的既有規格。\n')
 }
-const discoveredRuleFiles = discoverRuleFiles(ROOT, SELFTEST
-  ? (dir) => { const real = (() => { try { return readdirSync(join(ROOT, dir), { recursive: true }).map(String) } catch { return [] } })(); return dir.endsWith('/rules') ? [...real, 'synthetic-new-rule.md'] : dir === 'packages/design-system/src' ? [...real, 'components/Synthetic/synthetic-pending.spec.md'] : real }
-  : undefined)
+// selftest 的目錄清單:rules 多一份新增規則檔、src 多一份待判 spec;references 多一份非 *-rules.md 的筆記、記憶多一份(只給絆線掃,BL-328 / G-29)
+const ruleListFiles = SELFTEST
+  ? (dir) => { const real = (() => { try { return readdirSync(join(ROOT, dir), { recursive: true }).map(String) } catch { return [] } })(); return dir.endsWith('/rules') ? [...real, 'synthetic-new-rule.md'] : dir === 'packages/design-system/src' ? [...real, 'components/Synthetic/synthetic-pending.spec.md'] : dir.endsWith('/ds-canonical/references') ? [...real, 'synthetic-tripwire-notes.md'] : dir === 'governance/memory' ? [...real, 'synthetic_tripwire_memory.md'] : real }
+  : undefined
+const discoveredRuleFiles = discoverRuleFiles(ROOT, ruleListFiles)
 const ruleFiles = SELFTEST ? [...discoveredRuleFiles, { file: TRACE_RULES }, { file: TAKE_RULES }] : discoveredRuleFiles
 // 接手不取代(M7 子規則;lib takeOverCoverage / generatorTripwires):@takes-over 指到的段逐句覆蓋 + 「由 scripts/x 產生」絆線。
 // 不經 ruleCoveragePending 過濾(被接手的段不吃豁免)
 const takers = tracePrograms.map((p) => ({ program: p.program, takes: parseTakesOver(p.text ?? '', kindOf(p.program.split('#')[0])) })).filter((t) => t.takes.length)
 const takeOver = takeOverCoverage(takers, tracePrograms, textOnlyRules, readCanonical)
-const takeOverTripwires = generatorTripwires(ruleFiles, readCanonical, new Map(takers.map(({ program, takes }) => [program, takes])))
+// 絆線掃的檔比規則檔寬(lib tripwireFiles:references 全部 .md、技能子資料夾、AGENTS.md、待辦 README、記憶檔;BL-328 / G-29)
+const tripwireRuleFiles = SELFTEST ? [...tripwireFiles(ROOT, ruleListFiles), { file: TRACE_RULES }, { file: TAKE_RULES }] : tripwireFiles(ROOT)
+const takeOverTripwires = generatorTripwires(tripwireRuleFiles, readCanonical, new Map(takers.map(({ program, takes }) => [program, takes])))
 const takeOverTargets = new Set(takeOver.targets.map((t) => t.ref))
 // 反方向的「只有文字」:帶 quote 的(一句的 AI 仍要做)只在被接手的段算數 —— 那裡每一句另有逐句覆蓋;別的段不能拿一句替整段作保
 // 單位與著落只算一次(lib ruleUnits):反方向 (h)、改到就要判 (k)(l)、半守句數與待判段數都讀這一份
@@ -1826,8 +1835,23 @@ if (SELFTEST) {
   const tripRedPass = takeOverTripwires.some((e) => e.includes('synthetic-takeover-undeclared.mjs') && e.includes(TAKE_RULES)) && !takeOverTripwires.some((e) => e.includes('synthetic-takeover-generator.mjs'))
   const tripFixed = generatorTripwires([{ file: TAKE_RULES }], readCanonical, new Map([...takers.map(({ program, takes }) => [program, takes]), ['scripts/synthetic-takeover-undeclared.mjs', [{ file: TAKE_RULES, anchor: '另一支產生器' }]]]))
   const tripGreenPass = tripFixed.length === 0
-  const takePass = takeRedPass && takeGreenPass && tripRedPass && tripGreenPass
+  // 絆線範圍:references 的筆記(非 *-rules.md)→ 紅且叫腳本宣告;記憶檔 → 紅且指明先搬進 canonical;兩份都不在規則檔清單(證明是 tripwireFiles 帶進來的)
+  const tripWidePass = takeOverTripwires.some((e) => e.includes(`${TRIP_NOTES}:5`) && e.includes('沒有 @takes-over')) &&
+    takeOverTripwires.some((e) => e.includes(`${TRIP_MEMORY}:3`) && e.includes('不是 canonical') && e.includes('先搬進 canonical')) &&
+    !ruleFiles.some((entry) => entry.file === TRIP_NOTES || entry.file === TRIP_MEMORY)
+  // 段落標記圈的段(`<!-- 名:start -->` / `<!-- 名:end -->`;BL-328 props-naming.md#release-notes):標記行本身不算要求,圈住的句照判、圈外的不判
+  const MARK_RULES = 'packages/design-system/ds-canonical/rules/synthetic-takeover-marker.md'
+  const markText = '# 合成標記段\n\n## 一大段\n\n不在圈裡的一句。\n<!-- 圈住:start -->\n圈住的第一句。圈住的第二句。\n<!-- 圈住:end -->\n'
+  const markRead = (path) => (path === MARK_RULES ? markText : readCanonical(path))
+  const markTakers = [{ program: 'scripts/synthetic-takeover-marker.mjs', takes: [{ file: MARK_RULES, anchor: '圈住', ref: `${MARK_RULES}#圈住`, line: 1 }] }]
+  const markWith = (quote) => takeOverCoverage(markTakers, [{ program: 'scripts/synthetic-takeover-marker.mjs', decls: [{ file: MARK_RULES, anchor: '圈住', quote }] }], [], markRead).errors
+  const markHalf = markWith('圈住的第一句。')
+  const markFull = markWith('圈住的第一句。圈住的第二句。')
+  const markPass = markFull.length === 0 && markHalf.length === 1 && markHalf[0].includes('圈住的第二句') && !markHalf.some((e) => e.includes('start') || e.includes('不在圈裡'))
+  const takePass = takeRedPass && takeGreenPass && tripRedPass && tripGreenPass && markPass && tripWidePass
   if (!takePass) ok = false
+  console.log(`  ${tripWidePass ? '✓' : '✗'} selftest 接手不取代(絆線範圍):references 底下不叫 *-rules.md 的筆記寫「由 scripts/x 產生」→ 紅、要腳本宣告;記憶檔寫 → 紅、指明先搬進 canonical${tripWidePass ? '' : `(不對:${takeOverTripwires.filter((e) => e.includes('synthetic-tripwire') || e.includes('synthetic_tripwire')).join(' | ') || '兩份都沒被掃到'})`}`)
+  console.log(`  ${markPass ? '✓' : '✗'} selftest 接手不取代(段落標記):圈住的兩句都引到 → 綠${markFull.length === 0 ? '' : `(不對:${markFull.join(' | ')})`};只引第一句 → 只指名第二句,標記行與圈外那句不算${markHalf.length === 1 && !markHalf.some((e) => e.includes('start') || e.includes('不在圈裡')) ? '' : `(不對:${markHalf.join(' | ')})`}`)
   console.log(`  ${takePass ? '✓' : '✗'} selftest 接手不取代:三句(引文 / AI 仍要做 / 兩者皆無)→ 紅且指名第三句${takeRedPass ? '' : '(紅面不對)'};補上 → 綠${takeGreenPass ? '' : `(綠面不對:${fixedTake.errors.join(' | ')})`};一句兩個要求只引後半 → 紅且指名前半;段在 ruleCoveragePending 名單上照樣判;quote 不在段裡 → 紅;絆線:沒宣告 → 紅${tripRedPass ? '' : '(不對)'}、宣告了 → 綠${tripGreenPass ? '' : `(不對:${tripFixed.join(' | ')})`}`)
   // 必修 2 兩個集合由執行面 / 目錄算:新增的規則檔(合成 rules/synthetic-new-rule.md)自動進反方向 → 紅;列在帶到期日名單的既有檔 → 不紅;
   // 名字不像閘、但 PR CI 直接呼叫的腳本要宣告;配對測試不必;名字像閘的照舊要
