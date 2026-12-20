@@ -40,7 +40,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '頁面與浮層標頭的組合規則，統一標題、操作、分頁與導覽槽位。建立 AppShell、Dialog 或 Sheet 標頭時，用這裡的結構選型，避免各自手刻 chrome。' } },
+    docs: { description: { component: '依內容選單列或雙列標頭。分頁放不下時，可讓讀者左右捲動，或從選單直接跳到目標。' } },
   },
 }
 export default meta
@@ -148,7 +148,7 @@ function SingleRowDemo() {
 
 export const SingleRow = () => <SingleRowDemo />
 SingleRow.parameters = {
-  docs: { description: { story: '最常見的標頭:左邊標題、右邊動作列,動作群與關閉鈕之間用分隔線隔開。檔案預覽工具列、側欄標頭都是這一型。' } },
+  docs: { description: { story: '標題靠左，操作靠右。關閉按鈕前留一條分隔線，降低誤觸機會。' } },
 }
 SingleRow.storyName = '單列(標題 + 動作列)'
 
@@ -203,7 +203,7 @@ export const WithTabs = () => (
   </Closable>
 )
 WithTabs.parameters = {
-  docs: { description: { story: '標頭內含分頁列:第一列是標題,第二列是全寬的分頁列,底線改由分頁列畫。檔案預覽的資訊面板是這一型。分頁列尾端要放「+」新增分頁(使用者自建的檢視)時,見 Tabs 展示「專案檢視分頁 — 放在頁首」。' } },
+  docs: { description: { story: '第一列保留檔名，第二列放分頁。切換分頁時，讀者仍看得出正在檢視哪份檔案。' } },
 }
 WithTabs.storyName = '含分頁列'
 
@@ -265,13 +265,13 @@ function ProjectSettingsHeader({ overflow }: { overflow: 'scroll' | 'menu' }) {
 export const WithTabsOverflowScroll = () => <ProjectSettingsHeader overflow="scroll" />
 WithTabsOverflowScroll.storyName = '含分頁列 — 溢出水平捲動'
 WithTabsOverflowScroll.parameters = {
-  docs: { description: { story: '分頁多到一列放不下時,分頁列單行橫向捲動,兩端淡出並出現捲動鈕。' } },
+  docs: { description: { story: '需要依序瀏覽相鄰分頁時，用左右箭頭移動。' } },
 }
 
 // tabsSlot + overflow="menu":窄 header 的分頁列 + 右側 ⌄ 導覽選單(show-all navigator)
 export const WithTabsOverflowMenu = () => <ProjectSettingsHeader overflow="menu" />
 WithTabsOverflowMenu.parameters = {
-  docs: { description: { story: '分頁多到一列放不下時,分頁列右側出現 ⌄ 選單,列出全部分頁,點了就切過去。' } },
+  docs: { description: { story: '知道要找哪一頁時，從右側選單直接切換。' } },
 }
 WithTabsOverflowMenu.storyName = '含分頁列 — 溢出 ⌄ 導覽選單'
 
@@ -283,8 +283,8 @@ export const Overview = () => (
   // 教學框 = 共用教學頁元件(2026-10-20 T7 甲 / T8)
   <TutorialPage>
     <TutorialRule
-      title="浮層標題列(SurfaceHeader)"
-      note="Dialog / Sheet / Popover / Coachmark 的頂部標題列。高度由內容撐開、對齊 chrome 標頭的高度,跟 chrome 標頭共用同一組契約:底線、左右內距、關閉鈕尺寸、分頁連動。實際使用多半透過 DialogHeader / SheetHeader / PopoverHeader,這裡用底層的 SurfaceHeader 展示結構。"
+      title="浮層標題列"
+      note="標題維持單行，放不下時可滑過看全文。右側的關閉按鈕保持可見。"
       paragraph={false}
     >
       <Closable>
@@ -304,7 +304,7 @@ export const Overview = () => (
             <SurfaceBody>
               <DescriptionList cols={1}>
                 <DescriptionItem label="專案名稱">Acme 品牌改版專案</DescriptionItem>
-                <DescriptionItem label="可見範圍">團隊成員(12 人)</DescriptionItem>
+                <DescriptionItem label="可見範圍">團隊成員（12 人）</DescriptionItem>
               </DescriptionList>
             </SurfaceBody>
           </div>
@@ -312,18 +312,18 @@ export const Overview = () => (
       </Closable>
     </TutorialRule>
     <TutorialRule
-      title="leadingRail 槽位在 AppShell 示範"
+      title="側欄收起後仍要對齊"
       note={
         <>
-          ChromeHeader 另有 leadingRail 槽位(寬 = 側欄收合寬,專為跟側欄收合後的圖示對齊)。它只在有側欄時有意義,示範見{' '}
+          有側欄時，將開關放入 <code>leadingRail</code>，讓它與收合後的側欄圖示對齊。見{' '}
           <StoryLink kind="Design System/Components/AppShell/展示" name="主標頭佈局 — 全域+本地兩層">AppShell 展示「主標頭佈局」</StoryLink>
-          (全域標頭最左邊的側欄開關)。
+          。
         </>
       }
     />
   </TutorialPage>
 )
 Overview.parameters = {
-  docs: { description: { story: '前面幾則沒涵蓋的兩件事:浮層的標題列怎麼組,以及側欄專用的 leadingRail 槽位去哪裡看。' } },
+  docs: { description: { story: '浮層標題列的結構與側欄開關的對齊方式。' } },
 }
 Overview.storyName = '總覽'

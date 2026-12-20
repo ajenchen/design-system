@@ -9,7 +9,7 @@ const meta: Meta<typeof ResizeHandle> = {
   component: ResizeHandle,
   parameters: {
     layout: 'centered',
-    docs: { description: { component: '可調整尺寸的拖曳把手(完整 window-splitter):方向、游標、命中區、1px 線、拖拉、鍵盤(←/→、Home/End)與 ARIA separator 一次擁有。DataTable 欄寬與 AgentPanel 面板寬都消費同一顆。' } },
+    docs: { description: { component: '拖曳欄位或面板邊緣調整大小。用 Tab 聚焦把手後，也可以按方向鍵微調。' } },
   },
 }
 export default meta
@@ -50,7 +50,7 @@ export const Default: Story = {
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)]">
       <ColumnDemo />
-      <p className="text-caption text-fg-secondary">滑鼠移到右邊緣游標變左右拖拉、分隔線加深;拖曳中分隔線變主色。Tab 到把手後 ←/→ 每步 16px、Home 回最窄。</p>
+      <p className="text-caption text-fg-secondary">拖曳右側邊線，或聚焦後按左右鍵，每次移動 16px。按 Home 回到 120px。</p>
     </div>
   ),
 }
@@ -60,7 +60,7 @@ export const WithMax: Story = {
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)]">
       <ColumnDemo max={320} />
-      <p className="text-caption text-fg-secondary">傳 max 後 End 跳到最寬、aria-valuemax 輸出(AgentPanel 面板寬 360–640 同款)。</p>
+      <p className="text-caption text-fg-secondary">寬度限制在 120 至 320px。按 Home 跳到最窄，End 跳到最寬。</p>
     </div>
   ),
 }
@@ -70,7 +70,7 @@ export const Disabled: Story = {
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)]">
       <ColumnDemo disabled />
-      <p className="text-caption text-fg-secondary">停用時只保留 1px 分隔線,不進 Tab 順序、無游標、輔助技術忽略(DataTable 系統欄 / 邊界欄同款)。</p>
+      <p className="text-caption text-fg-secondary">只保留分隔線。無法拖曳，按 Tab 也會略過。</p>
     </div>
   ),
 }
@@ -81,7 +81,8 @@ export const Vertical: Story = {
     const [height, setHeight] = React.useState(120)
     return (
       <div className="relative bg-surface border border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] w-[300px]" style={{ height }}>
-        <span className="text-body">查詢結果面板</span>
+        <span className="text-body">查詢結果面板 · 高 {height}px</span>
+        <p className="text-caption text-fg-secondary">拖曳下緣或按上下鍵調整高度。</p>
         <ResizeHandle direction="vertical" position="end" value={height} min={80} max={240} ariaLabel="調整結果面板高度" onValueChange={setHeight} />
       </div>
     )
