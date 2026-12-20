@@ -65,7 +65,7 @@ function OrderSearch() {
           <Empty
             icon={SearchX}
             title="找不到相符的訂單"
-            description="試試其他客戶名稱,或清除搜尋框看全部訂單"
+            description="換個客戶名稱，或清除搜尋查看全部訂單。"
           />
         }
       />
@@ -120,7 +120,7 @@ function SprintBacklog() {
           <Empty
             icon={Inbox}
             title="這個 Sprint 還沒有任務"
-            description="從 backlog 拖拉任務進來,或點上方「建立任務」"
+            description="點上方「建立任務」，加入第一筆工作。"
           />
         }
       />

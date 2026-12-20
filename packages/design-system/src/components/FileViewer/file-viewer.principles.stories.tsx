@@ -1,17 +1,7 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Trash2, FolderOpen, Info, Keyboard } from 'lucide-react'
+import { FolderOpen } from 'lucide-react'
 import { FileViewer, type FileInfo } from './file-viewer'
-import {
-  Dialog,
-  DialogClose,
-  DialogTrigger,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogBody,
-  DialogFooter,
-} from '@/design-system/components/Dialog/dialog'
 import { Button } from '@/design-system/components/Button/button'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -35,99 +25,34 @@ const cover = photos.slice(0, 1)
 
 export const UsageGuidance: Story = {
   name: '使用指引',
-  render: () => {
-    const [fvOpen, setFvOpen] = React.useState(false)
-    return (
+  render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <TutorialRule
-          title="需要放大、比對多張附件時，用 FileViewer"
-          note="打開旅行專刊的封面候選圖，逐張查看構圖，再放大核對細節。"
-        >
-          <Button variant="tertiary" startIcon={FolderOpen} onClick={() => setFvOpen(true)}>
-            比對專刊封面
-          </Button>
-          <FileViewer
-            files={photos}
-            readOnly
-            open={fvOpen}
-            onOpenChange={setFvOpen}
-            showFilmstrip
-          />
-        </TutorialRule>
+        <p>需要看清檔案內容時，用 FileViewer <StoryLink kind="Design System/Components/FileViewer/展示" name="放大單張封面">放大細節</StoryLink>或<StoryLink kind="Design System/Components/FileViewer/展示" name="從清單開啟指定配圖">比對多張圖片</StoryLink>。</p>
       </UsageSection>
-
       <UsageSection kind="whenNot">
-        <TutorialRule
-          title="需要確認或填寫表單時，用 Dialog"
-          note="刪除專案前，讓使用者先讀完影響範圍，再決定是否繼續。"
-        >
-          <Dialog>
-            <DialogTrigger asChild>
-              {/* 點下去還會再跳一層確認 → secondary + danger(button.spec.md 強調等級表:「有警示意圖，但點下去**還可以反悔**——後面還有一層確認」) */}
-              <Button variant="secondary" danger startIcon={Trash2}>
-                永久刪除專案
-              </Button>
-            </DialogTrigger>
-            <DialogContent height="hug" width="sm">
-              <DialogHeader>
-                <DialogTitle>確定要永久刪除此專案?</DialogTitle>
-              </DialogHeader>
-              <DialogBody>
-                <p className="text-body">此動作無法復原,所有任務、評論、附件都將一併刪除。</p>
-              </DialogBody>
-              <DialogFooter>
-                {/* 兩顆都真的關掉對話框(之前點了沒反應) */}
-                <DialogClose asChild>
-                  <Button variant="tertiary">取消</Button>
-                </DialogClose>
-                <DialogClose asChild>
-                  <Button variant="primary" danger>
-                    永久刪除
-                  </Button>
-                </DialogClose>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </TutorialRule>
+        <p>裁切或標註會改變原圖，請另開編輯器。檢視器只能修改檔案說明。</p>
       </UsageSection>
-
       <UsageSection kind="siblings">
         <TutorialList>
-          <li>只要在頁面上固定配圖比例，用 AspectRatio。</li>
-          <li>列出檔名和大小，用 FileItem。想從指定附件開始預覽，見<StoryLink kind="Design System/Components/FileViewer/展示" name="從清單開啟指定配圖">從清單開啟指定配圖</StoryLink>。</li>
-          <li>裁切或標註會改變原圖，請另開編輯器。檢視器只能修改檔案說明。</li>
+          <li>只需查看檔名和大小時，用 FileItem。</li>
+          <li>需要填寫表單或<StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">確認刪除</StoryLink>時，用 Dialog。</li>
         </TutorialList>
       </UsageSection>
     </TutorialPage>
-    )
-  },
+  ),
 }
 
 export const InfoPanelDefaultRule: Story = {
   name: '檔案資訊面板預設關閉',
-  render: () => {
-    const [open, setOpen] = React.useState(false)
-    return (
-      <TutorialPage>
-        <TutorialRule
-          title="先讓圖片占滿檢視區"
-          note="第一次開啟時收起資訊面板。要讀取說明或查看檔案大小，再按 I 或點工具列的資訊按鈕。"
-        >
-          <Button variant="tertiary" startIcon={FolderOpen} onClick={() => setOpen(true)}>
-            查看封面資料
-          </Button>
-          <FileViewer
-            files={photos}
-            open={open}
-            onOpenChange={setOpen}
-            readOnly
-            showFilmstrip
-          />
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
+  render: () => (
+    <TutorialPage>
+      <TutorialRule
+        title="先讓圖片占滿檢視區"
+        note={<>第一次開啟時先收起資訊面板，把空間留給圖片。需要<StoryLink kind="Design System/Components/FileViewer/展示" name="核對工單附件與回報人">核對回報人</StoryLink>時，再按 I 或點資訊按鈕。</>}
+      />
+    </TutorialPage>
+  ),
 }
 
 export const CloseButtonPositionRule: Story = {
@@ -241,66 +166,36 @@ export const ReadOnlyRule: Story = {
 
 export const NoNestedOverlayRule: Story = {
   name: '資訊面板與換檔不另開浮層',
-  render: () => {
-    const [open, setOpen] = React.useState(false)
-    return (
-      <TutorialPage>
-        <TutorialRule
-          title="換檔時，讓資訊面板跟著切換"
-          note="按 I 打開資訊面板，再選另一張縮圖。檔名與說明會一起更新，不必另外開啟一層視窗。按 Esc 即可離開檢視器。"
-        >
-          <Button variant="tertiary" startIcon={Info} onClick={() => setOpen(true)}>
-            核對各期封面說明
-          </Button>
-          <FileViewer files={photos} open={open} onOpenChange={setOpen} readOnly showFilmstrip />
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
+  render: () => (
+    <TutorialPage>
+      <TutorialRule
+        title="切換檔案時，沿用同一個資訊面板"
+        note={<>在<StoryLink kind="Design System/Components/FileViewer/展示" name="從清單開啟指定配圖">配圖清單</StoryLink>打開第二張，按 I 再換一張縮圖。檔名和說明一起更新，按一次 Esc 就能回到清單。</>}
+      />
+    </TutorialPage>
+  ),
 }
 
 export const DarkModeLockedRule: Story = {
   name: '檢視器框架鎖暗色（不隨頁面主題）',
-  render: () => {
-    const [open, setOpen] = React.useState(false)
-    return (
-      <TutorialPage>
-        <TutorialRule
-          title="在淺色頁面上也能看清圖片邊界"
-          note="把頁面切成淺色後開啟封面。工具列和圖片周圍仍維持深色，白色邊緣不會和背景融在一起。"
-        >
-          <Button variant="tertiary" startIcon={FolderOpen} onClick={() => setOpen(true)}>
-            查看封面邊緣
-          </Button>
-          <FileViewer files={cover} open={open} onOpenChange={setOpen} readOnly />
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
+  render: () => (
+    <TutorialPage>
+      <TutorialRule
+        title="讓淺色圖片的邊緣清楚可見"
+        note={<>把頁面切成淺色，再<StoryLink kind="Design System/Components/FileViewer/展示" name="放大單張封面">開啟封面</StoryLink>。工具列和圖片周圍仍維持深色，白色邊緣不會和背景融在一起。</>}
+      />
+    </TutorialPage>
+  ),
 }
 
 export const KeyboardShortcutRule: Story = {
   name: '快捷鍵與畫面按鈕',
-  render: () => {
-    const [open, setOpen] = React.useState(false)
-    return (
-      <TutorialPage>
-        <TutorialRule
-          title="保留按鈕，讓觸控使用者也能換檔和縮放"
-          note={<>先按左右鍵換檔，再點縮圖回到第一張。按 I 和點資訊按鈕也會得到相同結果。完整對照見<StoryLink kind="Design System/Components/FileViewer/設計規格" name="狀態行為">狀態行為</StoryLink>。</>}
-        >
-          <Button variant="tertiary" startIcon={Keyboard} onClick={() => setOpen(true)}>
-            試用鍵盤與按鈕
-          </Button>
-          <FileViewer
-            files={photos}
-            open={open}
-            onOpenChange={setOpen}
-            readOnly
-            showFilmstrip
-          />
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
+  render: () => (
+    <TutorialPage>
+      <TutorialRule
+        title="常用操作都要能點按"
+        note={<>觸控裝置可能沒有鍵盤。試著在<StoryLink kind="Design System/Components/FileViewer/展示" name="從清單開啟指定配圖">配圖清單</StoryLink>按左右鍵換檔，再點縮圖回到第一張。其他快捷鍵和按鈕見<StoryLink kind="Design System/Components/FileViewer/設計規格" name="狀態行為">狀態行為</StoryLink>。</>}
+      />
+    </TutorialPage>
+  ),
 }

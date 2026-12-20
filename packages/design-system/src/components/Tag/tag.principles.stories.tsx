@@ -1,5 +1,4 @@
 // @principles-rationale: UsageGuidance merges WhenToUse + Vs*Rule into single 使用指引 story per refactor task (2026-04-26)
-import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Tag as TagIcon } from 'lucide-react'
 import { Tag } from './tag'
@@ -111,29 +110,14 @@ export const SubtleVsSolidRule: Story = {
 
 export const DismissRule: Story = {
   name: '移除按鈕的行為',
-  render: () => {
-    const [colored, setColored] = React.useState<{ label: string; color: 'blue' | 'green' | 'red' | 'neutral' }[]>([
-      { label: 'React', color: 'blue' },
-      { label: 'TypeScript', color: 'green' },
-      { label: 'Storybook', color: 'red' },
-      { label: 'Design System', color: 'neutral' },
-    ])
-    return (
-      <TutorialPage>
-        <TutorialRule
-        title="讓使用者逐一移除已選值"
-        note="傳入 onRemove，標籤會顯示有讀屏名稱的移除鈕。按一下只移除對應項目。"
-        >
-          {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md:234)(layoutSpace.spec.md:166 同範疇 spec-own) */}
-          <div className="flex items-center gap-1 flex-wrap">
-            {colored.map((t) => (
-              <Tag key={t.label} color={t.color} onRemove={() => setColored((prev) => prev.filter((x) => x.label !== t.label))}>{t.label}</Tag>
-            ))}
-          </div>
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
+  render: () => (
+    <TutorialPage>
+      <TutorialRule
+        title="只讓使用者移除自己能改的項目"
+        note={<>商品原有的分類只供查閱。篩選時，讓使用者<StoryLink kind="Design System/Components/Tag/展示" name="可移除">逐一移除已選項目</StoryLink>。傳入 <code>onRemove</code> 即可顯示移除鈕，按鈕名稱應包含要移除的項目。</>}
+      />
+    </TutorialPage>
+  ),
 }
 
 export const IconRule: Story = {

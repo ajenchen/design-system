@@ -96,30 +96,13 @@ export const MultipleRule: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="大頭貼一次只保留一張"
-        note="再選一次會替換舊照片。一次拖入多個檔案時，只取第一個符合條件的檔案。"
+        title="再選一次時，舊檔要留下嗎？"
+        note="單選或多選決定每批可收到幾個檔案。下一批要替換還是追加，由頁面管理清單。"
       >
-        <LiveFileUpload
-          accept="image/png,image/jpeg"
-          maxSize={2_000_000}
-          limit="2 MB"
-          title="上傳大頭貼"
-          description="PNG 或 JPG，檔案上限 2 MB"
-        />
-      </TutorialRule>
-
-      <TutorialRule
-        title="相簿可以分批加入"
-        note="選取多張照片，再加入第二批。開啟 multiple 後，這個範例把每批通過檢查的檔案加到原本的清單。"
-      >
-        <LiveFileUpload
-          multiple
-          accept="image/*"
-          title="批次上傳照片"
-          description="每張圖片上限 10 MB"
-          maxSize={10_000_000}
-          limit="10 MB"
-        />
+        <TutorialList>
+          <li>只保留一份<StoryLink kind="Design System/Components/FileUpload/展示" name="單檔上傳">履歷</StoryLink>時，新檔取代舊檔。一次拖入多檔，只接收第一個合格檔案。</li>
+          <li><StoryLink kind="Design System/Components/FileUpload/展示" name="批次上傳">相簿</StoryLink>可以分批加入。第二批通過檢查的照片會接在第一批後面。</li>
+        </TutorialList>
       </TutorialRule>
     </TutorialPage>
   ),
@@ -185,16 +168,8 @@ export const ErrorFeedbackRule: Story = {
     <TutorialPage>
       <TutorialRule
         title="指出哪個檔案被拒絕，以及如何修正"
-        note={<>設定格式或大小限制時，以 <code>onReject</code> 接收不合格的檔案和原因。試著拖入 JPG 或超過 2 MB 的履歷，再換成符合條件的檔案。</>}
-      >
-        <LiveFileUpload
-          accept=".pdf,.doc,.docx"
-          maxSize={2_000_000}
-          limit="2 MB"
-          title="上傳履歷"
-          description="PDF 或 Word，檔案上限 2 MB"
-        />
-      </TutorialRule>
+        note={<>拖一張 JPG 到<StoryLink kind="Design System/Components/FileUpload/展示" name="單檔上傳">履歷上傳區</StoryLink>，再試一份超過 5 MB 的 PDF。前者需要換格式，後者需要縮小檔案。用 <code>onReject</code> 取得檔名和原因。</>}
+      />
     </TutorialPage>
   ),
 }
