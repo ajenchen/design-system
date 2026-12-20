@@ -18,6 +18,11 @@
 //(M23 / propose-options Q0)。錨例:0.1.0-beta.168 協調者兩次把 dialog.spec.md「並存」遮罩那句、toast.spec.md 早有答案的題目
 // 丟給 user 拍板,user 2026-12-16 原話「真的超級不懂你一直問我這個蠢問題的root cause是什麼，而且這是 bug 吧？」。
 // 只驗「列了、指得到」,不驗那幾行是不是真的沒答案(那要讀懂規格,AI 仍要做)。
+// 同段還要寫「它改的規格:<spec 檔>:<行>」或「<spec 檔>「段名」」(0.1.0-beta.168,BL-753 ⑤;changedSpecProblem):這一題改的是哪一條
+// UI/UX 規格。寫不出 = 不是要 user 拍板的規格取捨(propose-options 技能「給 user 的決策頁」第 1 點「寫不出的 AI 自查、不轉述」、
+// 第 5 點規格頁間距 / 舊基準圖由 AI 逐張自查)→ 擋並提示改 AI 自查。錨例:0.1.0-beta.168 協調者把 Rating 規格頁的尺寸對照基準圖當成
+// product-ui-ux-decision 轉問 user,user 2026-12-19 原話「這是什麼東西？確定按照工作規範是要問我的？沒有圖？」。只驗列了、指得到
+//(行號在檔內,或段名逐字在檔裡),不驗那一條是不是真的被這一題改到(AI 仍要做)。
 //
 // 判定照交接參考實作 askroute.py 的 draft-check(2026-11-20,含兩面對照與 46 則真實回覆盤點)逐條移植;已知漏網句型
 // 記在交接 ASKFIX-MATCH-AID。這是字串比對輔助,不是語意判斷。
@@ -159,10 +164,13 @@ function citesSsot(text, ssot) {
 
 // ───────────── 產品取捨題要先查 DS 既有正本 ─────────────
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0 「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」 sha:a0e3b522f6a1
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每題先寫出它改的規格(產生器印的「它改的規格」),寫不出的 AI 自查、不轉述」 sha:d5606223b45e
 // @implements-reviewed 2026-12-17: 這段只把「機械面」那句指向本檔的路徑寫法從 `hooks/lib/ask-route.mjs` 改成「同目錄 `lib/ask-route.mjs`」(925e8edd7,懸空引用修正;技能會出貨到使用端、不能留 canonical hook 前綴),「DS 查過:<spec 檔>:<行>」的要求與 dsCheckProblem 的判法(列了、檔與行指得到)沒變,判定不用改
 const DS_CHECK_RE = /DS\s*查過\s*[:：]([^\n]*)/g
 const SPEC_REF_RE = /([\w./@-]*?[\w-]+\.spec\.md)\s*(?:[:：]\s*L?|\s+L)(\d+)/g
 const SPEC_SEARCH_ROOTS = ['packages/design-system/src', 'packages/design-system/ds-canonical']
+const CHANGED_SPEC_RE = /改的規格\s*[:：]([^\n]*)/g
+const SPEC_SECTION_RE = /([\w./@-]*?[\w-]+\.spec\.md)\s*「([^」\n]+)」/g
 const specIndexCache = new Map()
 
 function specIndex(root) {
@@ -199,7 +207,7 @@ function resolveSpec(root, ref) {
   return hits.length === 1 ? hits[0] : null
 }
 
-/** 這段文字的「DS 查過:」交代是否成立;成立回 null,不成立回原因(給 why)。純讀檔,不判那幾行的意思。 */
+/** 這段文字的「DS 查過:」與「它改的規格:」交代是否成立;成立回 null,不成立回原因(給 why)。純讀檔,不判那幾行的意思。 */
 export function dsCheckProblem(text, root) {
   const refs = [...(text || '').matchAll(DS_CHECK_RE)].flatMap((match) => [...match[1].matchAll(SPEC_REF_RE)])
   if (!refs.length) {
@@ -217,7 +225,28 @@ export function dsCheckProblem(text, root) {
     const total = readFileSync(file, 'utf8').split('\n').length
     if (!(lineNo >= 1 && lineNo <= total)) bad.push(`${ref}:${lineNo} 超出檔案(共 ${total} 行)`)
   }
-  return bad.length ? `「DS 查過:」列的規格指不到:${bad.join(';')}` : null
+  if (bad.length) return `「DS 查過:」列的規格指不到:${bad.join(';')}`
+  return changedSpecProblem(text, root)
+}
+
+const AI_SELF_CHECK = '寫不出它改哪一條 UI/UX 規格,就不是要 user 拍板的規格取捨:改由 AI 自查、不轉問 user(propose-options 技能「給 user 的決策頁」第 1 點「寫不出的 AI 自查」、第 5 點規格頁間距 / 舊基準圖由 AI 逐張自查)'
+/** 產品取捨題同段的「它改的規格:」是否成立(BL-753 ⑤);成立回 null。只收 *.spec.md 的 :<行>(行號在檔內)或「段名」(逐字在檔裡)。 */
+export function changedSpecProblem(text, root) {
+  const parts = [...(text || '').matchAll(CHANGED_SPEC_RE)].map((match) => match[1])
+  const lineRefs = parts.flatMap((part) => [...part.matchAll(SPEC_REF_RE)].map(([, ref, line]) => ({ ref, line: Number(line) })))
+  const sectionRefs = parts.flatMap((part) => [...part.matchAll(SPEC_SECTION_RE)].map(([, ref, section]) => ({ ref, section })))
+  if (!lineRefs.length && !sectionRefs.length) {
+    return `屬產品取捨(product-ui-ux-decision)的題目,同句同段沒寫「它改的規格:<spec 檔>:<行>」(或 <spec 檔>「段名」)—— ${AI_SELF_CHECK}`
+  }
+  const bad = []
+  for (const { ref, line, section } of [...lineRefs, ...sectionRefs]) {
+    const file = resolveSpec(root, ref)
+    if (!file) { bad.push(`${ref} 找不到(或同名不只一個,要寫 repo 路徑)`); continue }
+    const body = readFileSync(file, 'utf8')
+    if (section === undefined) { const total = body.split('\n').length; if (!(line >= 1 && line <= total)) bad.push(`${ref}:${line} 超出檔案(共 ${total} 行)`) }
+    else if (!body.includes(section)) bad.push(`${ref}「${section}」不在那個檔裡`)
+  }
+  return bad.length ? `「它改的規格:」列的規格指不到:${bad.join(';')} —— ${AI_SELF_CHECK}` : null
 }
 
 // ───────────── 寬判定:這段文字是不是把事送到 user 面前 ─────────────
