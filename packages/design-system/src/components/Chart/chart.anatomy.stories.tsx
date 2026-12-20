@@ -65,7 +65,7 @@ const subscriptionData = [
   { tier: 'pro',        users: 340, fill: 'var(--color-pro)' },
   { tier: 'team',       users: 180, fill: 'var(--color-team)' },
   { tier: 'enterprise', users: 42,  fill: 'var(--color-enterprise)' },
-]
+] satisfies { tier: keyof typeof subscriptionConfig; users: number; fill: string }[]
 
 const subscriptionConfig = {
   free:       { label: 'Free',       color: 'var(--chart-1)' },
@@ -151,7 +151,7 @@ export const Inspector: Story = {
       description: '切換長條圖、折線圖、面積圖或圓餅圖',
     },
     showLegend: { control: 'boolean', description: '顯示底部圖例' },
-    showGrid: { control: 'boolean', description: '顯示座標網格（圓餅圖除外）' },
+    showGrid: { control: 'boolean', if: { arg: 'type', neq: 'pie' }, description: '顯示座標網格' },
     tooltipIndicator: {
       control: 'select',
       options: ['dot', 'line', 'dashed'],
@@ -162,6 +162,7 @@ export const Inspector: Story = {
     const { type, showLegend, showGrid, tooltipIndicator } = args as InspectorArgs
     return (
       <div className="max-w-2xl">
+        {type === 'pie' && <Desc>{subscriptionData.map(({ tier, users }) => `${subscriptionConfig[tier].label} ${users} 人`).join('、')}</Desc>}
         <ChartContainer config={type === 'pie' ? subscriptionConfig : visitorConfig}>
           {type === 'bar' ? (
             <BarChart accessibilityLayer data={visitorData}>
@@ -195,7 +196,7 @@ export const Inspector: Story = {
             </AreaChart>
           ) : (
             <PieChart>
-              <ChartTooltip content={<ChartTooltipContent hideLabel indicator={tooltipIndicator} />} />
+              <ChartTooltip content={<ChartTooltipContent hideLabel nameKey="tier" indicator={tooltipIndicator} />} />
               <Pie animationBegin={PIE_ANIMATION_BEGIN} data={subscriptionData} dataKey="users" nameKey="tier" innerRadius={40} strokeWidth={2} />
               {showLegend && <ChartLegend content={<ChartLegendContent nameKey="tier" />} />}
             </PieChart>

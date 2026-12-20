@@ -3,8 +3,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Line,
-  LineChart,
   Pie,
   PieChart,
   XAxis,
@@ -19,7 +17,7 @@ import {
   type ChartConfig,
 } from './chart'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { TutorialPage, UsageSection, TutorialList, TutorialSection, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { PIE_ANIMATION_BEGIN } from './_chart-style'
 
 const meta: Meta = {
@@ -46,7 +44,6 @@ const countrySalesConfig = {
   sales: { label: '銷量', color: 'var(--chart-1)' },
 } satisfies ChartConfig
 
-// Line = 趨勢(7 天活躍使用者)
 // 超過 5 類(違規示範)
 const tooManyCategoriesData = [
   { team: 'eng', count: 42, fill: 'var(--color-eng)' },
@@ -213,54 +210,12 @@ export const A11yRule: Story = {
   name: '顏色不是區分類別的唯一手段',
   render: () => (
     <TutorialPage>
-      <TutorialRule
-        title="移除顏色後，還能看出兩條線各代表什麼嗎？"
-        note="這張圖比較兩個平台每月的活躍人數（千人）。同時用線型和文字標示系列，黑白列印時仍能辨識。"
-      >
-        <ExampleGroup className="w-full max-w-xl">
-          <ChartContainer config={{
-            ios: { label: 'iOS', color: 'var(--chart-1)' },
-            android: { label: 'Android', color: 'var(--chart-2)' },
-          } satisfies ChartConfig}>
-            <LineChart
-              accessibilityLayer
-              data={[
-                { month: '1 月', ios: 42, android: 38 },
-                { month: '2 月', ios: 45, android: 40 },
-                { month: '3 月', ios: 48, android: 44 },
-                { month: '4 月', ios: 52, android: 46 },
-                { month: '5 月', ios: 55, android: 50 },
-                { month: '6 月', ios: 58, android: 54 },
-              ]}
-            >
-              <CartesianGrid vertical={false} />
-              <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
-              <YAxis tickLine={false} axisLine={false} />
-              <ChartTooltip content={<ChartTooltipContent indicator="line" />} />
-              <ChartLegend content={<ChartLegendContent />} />
-              <Line
-                dataKey="ios"
-                type="monotone"
-                stroke="var(--color-ios)"
-                strokeWidth={2}
-                dot={false}
-              />
-              <Line
-                dataKey="android"
-                type="monotone"
-                stroke="var(--color-android)"
-                strokeWidth={2}
-                strokeDasharray="4 4"
-                dot={false}
-              />
-            </LineChart>
-          </ChartContainer>
-          <ExampleCaption>
-            iOS 使用實線，Android 使用虛線。
-          </ExampleCaption>
-        </ExampleGroup>
-      </TutorialRule>
-
+      <TutorialSection title="看不到顏色時，還能讀出差異嗎？">
+        <TutorialList>
+          <li>黑白列印<StoryLink kind="Design System/Components/Chart/展示" name="折線圖看回應時間">回應時間</StoryLink>時，實線與虛線仍能分辨兩組數據。用文字說明每條線代表什麼。</li>
+          <li>讀者無法逐一指向色塊時，在<StoryLink kind="Design System/Components/Chart/展示" name="環圈圖看流量來源">流量來源</StoryLink>旁列出各類人數，讓人不用滑鼠也能核對數值。</li>
+        </TutorialList>
+      </TutorialSection>
     </TutorialPage>
   ),
 }

@@ -94,7 +94,7 @@ interface InspectorArgs {
   pinnedLeft: boolean
   pinnedRight: boolean
   inlineEdit: boolean
-  maxHeight: 'none' | 300
+  maxHeight: 'none' | 120
 }
 
 export const Inspector: Story = {
@@ -128,8 +128,8 @@ export const Inspector: Story = {
     inlineEdit: { control: 'boolean', description: '顯示欄間分隔線。範例各欄仍為唯讀，編輯權限由 meta.editable 決定。' },
     maxHeight: {
       control: 'select',
-      options: ['none', 300],
-      description: 'none 讓表格隨內容長高。選 300 時，表身高於 300px 才會捲動，表頭另計。',
+      options: ['none', 120],
+      description: 'none 顯示全部五列。選 120 後可上下捲動表身，表頭固定在上方，高度另計。',
     },
   },
   render: (args) => {
@@ -461,14 +461,6 @@ export const BorderedProp: Story = {
       <div>
         <H3>何時隱藏外框</H3>
         <Desc>表格放在已有外框的卡片內，且資料少到不必捲動時，可關閉外框以免出現兩層框線。</Desc>
-        <div className="overflow-x-auto mb-[var(--layout-space-loose)]">
-          <table className="text-caption border-collapse">
-            <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>用途</Th></tr></thead>
-            <tbody>
-              <tr><Td mono>bordered</Td><Td mono>boolean</Td><Td mono>true</Td><Td>控制表格最外圍的框線</Td></tr>
-            </tbody>
-          </table>
-        </div>
         <div className="flex flex-col gap-[var(--layout-space-loose)]">
           <div>
             <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)] font-mono">bordered=&#123;true&#125;（預設）</div>

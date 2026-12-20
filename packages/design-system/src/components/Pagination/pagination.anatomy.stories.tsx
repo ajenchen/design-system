@@ -2,6 +2,7 @@
 //   SizeMatrix N/A — 無 size 軸(按鈕固定 size="sm",chrome 級導覽不隨密度縮放;詳 pagination.spec.md「SizeMatrix N/A rationale」)
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useArgs } from 'storybook/preview-api'
 import { Pagination } from './pagination'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
@@ -39,12 +40,15 @@ export const Inspector: InspectorStory = {
     page: { control: { type: 'number', min: 1, max: 500 } },
     total: { control: { type: 'number', min: 0, max: 10000 } },
   },
-  render: (args) => (
-    <div>
-      <Desc>每頁 20 筆。調整 total 和 page，觀察超過 7 頁時省略的位置。頁碼超出範圍時顯示最近的一頁，總筆數為零時隱藏整列。</Desc>
-      <Pagination key={args.page} defaultPage={args.page} total={args.total} />
-    </div>
-  ),
+  render: function Render({ page, total }) {
+    const [, updateArgs] = useArgs<InspectorArgs>()
+    return (
+      <div>
+        <Desc>每頁 20 筆。翻頁時 page 會同步更新。試著把 total 從 140 改為 141，觀察第八頁出現後的省略號。頁碼超出範圍時顯示最近的一頁，總筆數為零時隱藏整列。</Desc>
+        <Pagination page={page} onPageChange={(next) => updateArgs({ page: next })} total={total} />
+      </div>
+    )
+  },
 }
 
 export const ColorMatrix: Story = {
