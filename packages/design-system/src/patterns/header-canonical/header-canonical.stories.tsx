@@ -177,8 +177,8 @@ export const WithTabs = () => (
           <TabsContent value="overview">
             {/* @layout-space-magic-ok: 概覽兩行(專案 meta ↔ 說明)4px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
             <div className="flex flex-col gap-1 px-[var(--layout-space-loose)] pb-[var(--layout-space-tight)] text-body text-fg-secondary">
-              <p>負責人:林思妤 · 期程:2026/03–2026/06 · 狀態:設計中</p>
-              <p>將既有品牌識別全面翻新——logo、配色與元件庫,預計 Q2 上線。</p>
+              <p>林思妤負責 · 2026 年 3 至 6 月 · 設計中</p>
+              <p>新版標誌、配色與元件庫預計第二季上線。</p>
             </div>
           </TabsContent>
           <TabsContent value="activity">
@@ -186,7 +186,7 @@ export const WithTabs = () => (
             <ul className="flex flex-col gap-1 px-[var(--layout-space-loose)] pb-[var(--layout-space-tight)] text-body text-fg-secondary">
               <li>陳柏宇 上傳了「新版 logo 提案 v3」· 2 小時前</li>
               <li>林思妤 將狀態改為「設計中」· 昨天</li>
-              <li>Aisha Khan 留言:配色再往暖色調微調 · 3 天前</li>
+              <li>Aisha Khan 建議調成暖色系 · 3 天前</li>
             </ul>
           </TabsContent>
           <TabsContent value="files">
@@ -203,7 +203,7 @@ export const WithTabs = () => (
   </Closable>
 )
 WithTabs.parameters = {
-  docs: { description: { story: '第一列保留檔名，第二列放分頁。切換分頁時，讀者仍看得出正在檢視哪份檔案。' } },
+  docs: { description: { story: '第一列保留專案名稱，第二列放分頁。切換分頁時仍能辨認專案。' } },
 }
 WithTabs.storyName = '含分頁列'
 
@@ -214,15 +214,15 @@ WithTabs.storyName = '含分頁列'
    (header-canonical.spec.md Rule W1 / W2;tabs.spec.md「TabsList 容器寬度」)。
    兩則共用同組分頁資料(同 tabs.stories.tsx OverflowScroll/OverflowMenu 精神),各教一種溢出機制。 */
 const projectSettingsTabs = [
-  { value: 'overview', label: '概覽', content: '負責人:張惟安 · 分類:客戶關係 · Scrum 流程已啟用' },
-  { value: 'backlog', label: '待辦清單', content: 'Backlog 42 項:預設排序 = 優先級,顯示 story point 欄位' },
-  { value: 'sprints', label: '衝刺', content: 'Sprint 18 進行中(04/14–04/28),完成 21 / 34 點' },
-  { value: 'board', label: '看板', content: '欄位:待處理 / 進行中 / 審查中 / 完成;WIP 上限 5' },
-  { value: 'reports', label: '報表', content: '燃盡圖 / 速度圖 / 累積流量圖,每週一自動寄送摘要' },
-  { value: 'releases', label: '版本', content: 'v2.4.0 規劃中(05/30 發布)· v2.3.1 已發布' },
-  { value: 'components', label: '元件', content: '前端 / API / 資料庫 / 通知服務,各自指派預設負責人' },
-  { value: 'permissions', label: '權限', content: '管理員 3 人 · 成員 24 人;訪客僅能檢視看板' },
-  { value: 'notifications', label: '通知', content: '議題指派與提及即時通知;摘要每日 09:00 寄送' },
+  { value: 'overview', label: '概覽', content: '張惟安負責客戶關係專案。' },
+  { value: 'backlog', label: '待辦清單', content: '共 42 項工作，依優先順序排列。' },
+  { value: 'sprints', label: '衝刺', content: '第 18 次衝刺已完成 34 項中的 21 項。' },
+  { value: 'board', label: '看板', content: '同時進行的工作上限為 5 項。' },
+  { value: 'reports', label: '報表', content: '每週一自動寄送進度摘要。' },
+  { value: 'releases', label: '版本', content: 'v2.4.0 預計 5 月 30 日發布。' },
+  { value: 'components', label: '元件', content: '前端、資料庫與通知服務各有負責人。' },
+  { value: 'permissions', label: '權限', content: '3 位管理員、24 位成員。訪客只能檢視看板。' },
+  { value: 'notifications', label: '通知', content: '指派工作時立即通知，每天上午九點寄送摘要。' },
 ] as const
 
 /** 窄標頭的分頁列(overflow 模式由呼叫端給):標題 + 關閉、九個分頁 */

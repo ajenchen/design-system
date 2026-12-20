@@ -37,7 +37,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '多個頁面操作的編排指南，依業務重要性、工具性與編輯情境決定按鈕分組和視覺重量。需要在 toolbar 或 editor chrome 排列一組操作時使用。' } },
+    docs: { description: { component: '先分清楚哪些按鈕用來完成任務，哪些是常駐工具，再決定排列、分組與空間不足時的收合順序。' } },
   },
   // Toaster 是 app 層 Provider(toast.spec.md:consumer 在 app root 放一次)—— 放在 story 外層,不當成教學頁裡的一塊
   //(同 toast.principles.stories.tsx;放在 TutorialPage 裡會佔一格塊距,頁尾多出 loose × 2 的空白)
@@ -188,8 +188,8 @@ export const RoleIdentification: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="業務操作（Operations）— 使用者完成目標所需"
-        note="判斷：移除這個操作，使用者是否無法完成他來這裡要做的事？是 → 業務操作。允許所有 variant（primary、secondary、tertiary、text），啟用態用 pressed prop 表達，決定位置與視覺重量"
+        title="完成任務的操作"
+        note="移除後就不能完成任務的按鈕，依重要性排列。"
       >
         <ToolbarFrame title="文件管理">
           <ButtonGroup>
@@ -200,12 +200,12 @@ export const RoleIdentification: Story = {
             <DemoMenu items={['移動到資料夾', { label: '刪除', confirmDelete: { noun: '文件', target: '選取的 3 份文件' } }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
           </ButtonGroup>
         </ToolbarFrame>
-        <ExampleCaption>移除任一個，使用者就無法完成任務</ExampleCaption>
+        <ExampleCaption>篩選、匯出和新增都與文件有關。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="工具操作（Utilities）— 服務環境，與任務本身無關"
-        note={<>判斷：這個操作跟「現在在做什麼任務」無關，任何頁面都可能有它？是 → 工具操作。工具層必須是操作列中視覺重量最低的一層，否則會搶走業務操作的焦點，所以只用 text（預設）,啟用中加 <code>pressed</code>（非換 variant）。⚙ ↺ ⤢ ? 等 icon 跨頁面意義固定，使用者靠位置記憶辨識，不需要 label</>}
+        title="跨頁面都能用的工具"
+        note="重新載入和設定固定靠右，使用無框圖示按鈕。啟用時用 pressed 標示。"
       >
         <ToolbarFrame title="文件管理">
           <ButtonGroup>
@@ -215,32 +215,25 @@ export const RoleIdentification: Story = {
             <HelpPopoverTrigger><Button variant="text" size="sm" iconOnly startIcon={HelpCircle} aria-label="說明" /></HelpPopoverTrigger>
           </ButtonGroup>
         </ToolbarFrame>
-        <ExampleCaption>與當前任務無關，一律 text icon-only，永遠在業務層右側末端</ExampleCaption>
+        <ExampleCaption>工具放在右側。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="可配置資料操作（篩選 / 排序 / 分組）— 業務操作，Toolbar 全程 icon-only"
-        note={<>篩選、排序、分組是業務操作，但在資料表格脈絡下 Filter、ArrowUpDown、Layers 已是約定成俗的圖示，使用者不需要讀 label 就能確定功能，因此 Toolbar 場景可全程 icon-only。未配置用 text，配置啟用後加 <code>pressed</code>（預設 emphasis tone）——底色 + 藍色 icon 已足夠傳達「目前有生效的條件」</>}
+        title="資料表的篩選、排序與分組"
+        note="這些按鈕會改變目前的資料檢視。按一下圖示，觀察已啟用的條件。"
       >
         {/* 2026-10-20 N2:工具列範例一律放進 ToolbarFrame(example-selection.md:65),說明放在範例下方由 CaptionedExamples 併組 */}
         <ToolbarFrame title="訂單">
           <ConfigurableDemo />
         </ToolbarFrame>
-        <ExampleCaption>↑ 點擊切換配置狀態</ExampleCaption>
-        <ToolbarFrame title="客戶">
-          <ButtonGroup>
-            <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={on} onClick={flip} />}</Toggle>
-            <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={ArrowUpDown} aria-label="排序" pressed={on} onClick={flip} />}</Toggle>
-          </ButtonGroup>
-        </ToolbarFrame>
-        <ExampleCaption>↑ text — 預設，適合密集表格 toolbar</ExampleCaption>
+        <ExampleCaption>按下圖示，再按一次即可取消。</ExampleCaption>
         <ToolbarFrame title="商品">
           <ButtonGroup>
             <Toggle>{(on, flip) => <Button variant="tertiary" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={on} onClick={flip} />}</Toggle>
             <Toggle>{(on, flip) => <Button variant="tertiary" size="sm" iconOnly startIcon={ArrowUpDown} aria-label="排序" pressed={on} onClick={flip} />}</Toggle>
           </ButtonGroup>
         </ToolbarFrame>
-        <ExampleCaption>↑ tertiary — 有框，可操作感更強，適合較空曠的場景</ExampleCaption>
+        <ExampleCaption>空間充足時可加外框。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),
@@ -251,8 +244,8 @@ export const Structure: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="全局排序 — 先對全部業務按鈕排序，再決定功能分群"
-        note="按視覺重量由高至低：primary > secondary > tertiary > text。靠右對齊時，primary 在業務層最右端（使用者視線最先落到的位置）。danger 是顏色疊加，不影響跨 variant 排序；同 variant 內 danger 排在非 danger 之後（遠離主要焦點，減少誤觸——NNGroup Fitts' Law：危險選項與安全選項之間要有空間距離）。排序完成後，再在功能域切換處加分隔線形成群組。不要先定義群組再各組內各自排序——這樣會讓多個 primary 彼此競爭焦點"
+        title="先排序，再分組"
+        note="按 primary、secondary、tertiary、text 排列，再依功能分組。同一種樣式中，危險操作排在一般操作之後。"
       >
           <ToolbarFrame title="文件">
             <ButtonGroup>
@@ -264,12 +257,12 @@ export const Structure: Story = {
               <DemoMenu items={['移動到資料夾', { label: '刪除', confirmDelete: { noun: '文件', target: '選取的 3 份文件' } }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>靠右對齊 → primary 在業務層最右，視覺重量往左遞減（text 的「分享」在業務操作最左端）；工具操作收尾；不常用又不可復原的刪除收進末端 ⋯，不攤在列上</ExampleCaption>
+          <ExampleCaption>主要操作在右，分享排在左側。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="靠右對齊（最常見）— 業務層由右至左，主按鈕最右；工具層在末端"
-        note="對齊方向看這一列有沒有標題：有標題時標題在左、按鈕靠右（最常見）；沒有標題時按鈕靠左、primary 最左 —— 空白放在右邊不會造成視覺斷裂，放在左邊會讓按鈕群組像是漂在半空。靠右時使用者視線落在右側：主按鈕放最右，視覺重量依序向左遞減。工具操作集中在右側末端，與業務層形成自然的視覺分層"
+        title="有標題時，操作靠右"
+        note="標題在左，主要按鈕靠近右側的工具。沒有標題時，操作靠左，主要按鈕放最左。"
       >
         <ToolbarFrame title="專案列表">
           <ButtonGroup>
@@ -279,12 +272,12 @@ export const Structure: Story = {
             <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
           </ButtonGroup>
         </ToolbarFrame>
-        <ExampleCaption>業務操作由右至左排列，primary 在最右 → 直接接工具操作，不加分隔線</ExampleCaption>
+        <ExampleCaption>最右邊保留給工具。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="無工具層 — 不加任何分隔線，溢出屬同層"
-        note="操作列只有業務操作時，沒有角色邊界需要標記。末端溢出屬於業務層的一部分，直接接在末端，不加分隔線"
+        title="沒有固定工具時"
+        note="「更多」收納較少使用的操作，直接放在整列末端。"
       >
         <ToolbarFrame title="文件">
           <ButtonGroup>
@@ -293,7 +286,7 @@ export const Structure: Story = {
             <DemoMenu items={[{ label: '複製連結', done: '已複製連結', doneVariant: 'neutral' }, '移動到資料夾']}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
           </ButtonGroup>
         </ToolbarFrame>
-        <ExampleCaption>有框按鈕結尾（tertiary + primary）→ 接末端溢出 ⋯（溢出鈕不算工具層）：沒有對上任何加線理由，所以不加</ExampleCaption>
+        <ExampleCaption>「更多」與操作同組。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),
@@ -304,8 +297,8 @@ export const Dividers: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="分隔線標記認知邊界，不是視覺裝飾"
-        note="分隔線告訴使用者「這裡開始是不同性質的操作」。類別相同的操作靠間距（8px）聚合即可；只有在使用者需要明確感知「類別轉換」時才加分隔線"
+        title="哪些操作要分開"
+        note="同類操作用間距分組。功能改變、不容易辨認分組時，才考慮加線。"
       >
           <ToolbarFrame title="檔案操作">
             <ButtonGroup>
@@ -314,7 +307,7 @@ export const Dividers: Story = {
               <Button variant="text" size="sm" iconOnly startIcon={Share2} aria-label="分享" onClick={done('已複製分享連結', 'neutral')} />
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>✅ 同類別操作 — 間距即可，不加分隔線</ExampleCaption>
+          <ExampleCaption>✅ 同類操作用間距分組。</ExampleCaption>
           <ToolbarFrame title="檔案操作">
             <ButtonGroup>
               <Button variant="text" size="sm" iconOnly startIcon={Edit} aria-label="編輯" />
@@ -324,12 +317,12 @@ export const Dividers: Story = {
               <ConfirmTrash noun="檔案" target="「2026 Q3 營收報告.pdf」">{(open) => <Button variant="text" danger size="sm" iconOnly startIcon={Trash2} aria-label="移到垃圾桶" onClick={open} />}</ConfirmTrash>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>✅ 不同類別（一般 vs 危險）— 分隔線標記邊界</ExampleCaption>
+          <ExampleCaption>✅ 刪除與編輯分組。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="關閉保護（必加）"
-        note="關閉 / 解除按鈕排在群組最末，左側必加分隔線防止誤觸。這是唯一強制的業務層內分隔線"
+        title="關閉按鈕前一定要加線"
+        note="把關閉按鈕放在最末，與其他操作隔開，避免誤觸。"
       >
         <ToolbarFrame title="面板">
           <ButtonGroup>
@@ -339,12 +332,12 @@ export const Dividers: Story = {
             <CloseToolbar>{(close) => <Button iconOnly dismiss size="sm" startIcon={XIcon} aria-label="關閉" onClick={close} />}</CloseToolbar>
           </ButtonGroup>
         </ToolbarFrame>
-        <ExampleCaption>關閉排最末，左側必加分隔線</ExampleCaption>
+        <ExampleCaption>關閉放最後。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="同視覺類型功能分群（可選）"
-        note="同為有框或同為無框時，若需要標記功能域的轉換，可加分隔線。danger 按鈕視同普通按鈕，功能域與其他操作有明顯差距時才加，不強制"
+        title="外觀相同、用途不同時可加線"
+        note="同為有框或同為無框時，依功能分組。危險操作也按用途判斷。"
       >
           <ToolbarFrame title="文件">
             <ButtonGroup>
@@ -355,7 +348,7 @@ export const Dividers: Story = {
               <DemoMenu items={['邀請成員', { label: '匯出 PDF', done: '已匯出 PDF' }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多" /></DemoMenu>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>編輯操作 vs 協作操作，功能域不同，分隔線可選</ExampleCaption>
+          <ExampleCaption>編輯和協作可以分開。</ExampleCaption>
           <ToolbarFrame title="檔案">
             <ButtonGroup>
               <Button variant="text" size="sm" iconOnly startIcon={Edit} aria-label="編輯" />
@@ -364,12 +357,12 @@ export const Dividers: Story = {
               <ConfirmTrash noun="檔案" target="「2026 Q3 營收報告.pdf」">{(open) => <Button variant="text" danger size="sm" iconOnly startIcon={Trash2} aria-label="移到垃圾桶" onClick={open} />}</ConfirmTrash>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>danger 是普通按鈕，功能域差距夠大時可選加分隔線</ExampleCaption>
+          <ExampleCaption>刪除可與其他用途的操作分開。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="不觸發 — 有框 ↔ 無框接壤"
-        note="有框接無框時邊界本來就看得見，「邊界看不見」這條理由不成立；若另有功能域切換等理由仍可加（見本頁「同視覺類型功能分群（可選）」那則）"
+        title="有框接無框時，通常不加線"
+        note="外觀已能區分兩組。若還需要區分不同功能，仍可保留分隔線。"
       >
         <ToolbarFrame title="專案列表">
           <ButtonGroup>
@@ -378,12 +371,12 @@ export const Dividers: Story = {
             <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入專案列表')} />
           </ButtonGroup>
         </ToolbarFrame>
-        <ExampleCaption>有框按鈕（primary）直接接無框按鈕（text）— 無對應理由，預設不加</ExampleCaption>
+        <ExampleCaption>有框與無框的分界已經清楚。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="角色邊界 — 群組溢出邊界：群組溢出（···）右側必加，覆蓋 角色接壤"
-        note="群組溢出是某個業務群組的末端標記。右側必須加分隔線，無論右側是另一個業務群組還是工具層，也無論視覺類型為何。群組溢出邊界 優先於 角色接壤"
+        title="群組的「更多」右側要加線"
+        note="它代表這一組的結尾，右邊即使接工具也要隔開。"
       >
         <ToolbarFrame title="資料管理">
           <ButtonGroup>
@@ -394,12 +387,12 @@ export const Dividers: Story = {
             <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
           </ButtonGroup>
         </ToolbarFrame>
-        <ExampleCaption>···（群組溢出）右側必加分隔線，即使右側是同為無框的工具層</ExampleCaption>
+        <ExampleCaption>群組選單在此結束。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="角色邊界 — 角色接壤：無群組溢出時，業務層以什麼結尾？"
-        note="業務層直接以真實按鈕結尾（沒有群組溢出）時：有框結尾 → 預設不加（邊界看得見）；無框 text 結尾 → 必加（理由 2 邊界看不見）"
+        title="無框操作接無框工具時要加線"
+        note="兩邊都是無框按鈕時，在第一個工具前標出分界。"
       >
           {/* 有框結尾那一面 = 上方「不觸發 — 有框 ↔ 無框接壤」那則的同一條操作列,這裡不再畫一次(稽核 L132:同一條操作列不重複出現) */}
           <ToolbarFrame title="資料表">
@@ -411,12 +404,12 @@ export const Dividers: Story = {
               <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>無框結尾 → 邊界不可見，必加分隔線(有框結尾 → 預設不加,見上方「不觸發」那則)</ExampleCaption>
+          <ExampleCaption>重新載入前加線。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="對齊方向影響業務層與工具層的距離，但不影響分隔線規則"
-        note="工具層靠的是操作列的右端（位置記憶），不是業務層的右端。靠右對齊時業務層與工具層自然緊挨；靠左對齊時中間有空間，空間本身已足夠標記邊界。分隔線規則（角色接壤）只看按鈕接壤處，有空間隔開時不需要分隔線"
+        title="工具始終靠右"
+        note="調整操作靠左或靠右時，分隔線仍依相鄰按鈕的用途與外觀決定。"
       >
           <ToolbarFrame title="專案列表">
             <ButtonGroup>
@@ -426,7 +419,7 @@ export const Dividers: Story = {
               <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>靠右對齊 — 有框業務操作接無框工具操作，無對應理由，預設不加</ExampleCaption>
+          <ExampleCaption>靠右時，有框按鈕接無框工具。</ExampleCaption>
           <ToolbarFrame>
             <ButtonGroup>
               <Button variant="primary" size="sm" startIcon={Plus} onClick={done('已新增「未命名專案」')}>新增</Button>
@@ -437,12 +430,12 @@ export const Dividers: Story = {
               <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>靠左對齊 — 工具層固定在操作列右端，空間本身已標記邊界</ExampleCaption>
+          <ExampleCaption>靠左時，中間已有留白。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="··· 本身不構成工具層 — 有固定工具才有角色邊界"
-        note="工具層的存在取決於是否有固定工具按鈕（⚙ 設定、↺ 刷新、⤢ 全螢幕等）。沒有固定工具時，··· 是業務層末端，不存在角色邊界，不加角色邊界分隔線"
+        title="先找固定工具，再決定「更多」的位置"
+        note="看看有沒有重新載入、設定等工具。只有「更多」時，它仍屬於原本的操作。"
       >
           <ToolbarFrame title="資料表">
             <ButtonGroup>
@@ -453,7 +446,7 @@ export const Dividers: Story = {
               <DemoMenu items={[{ label: '匯出 CSV', done: '已匯出 CSV' }, '列印']}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="全部操作" /></DemoMenu>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>有固定工具 → 業務操作（無框）接工具操作（無框），邊界不可見 → 在第一個工具按鈕 ↺ 左側加分隔線</ExampleCaption>
+          <ExampleCaption>有固定工具，從重新載入開始分組。</ExampleCaption>
           <ToolbarFrame title="篩選列">
             <ButtonGroup>
               <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={on} onClick={flip} />}</Toggle>
@@ -463,35 +456,9 @@ export const Dividers: Story = {
               <CloseToolbar>{(close) => <Button iconOnly dismiss size="sm" startIcon={XIcon} aria-label="關閉" onClick={close} />}</CloseToolbar>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>無固定工具 → ··· 是業務層末端；✕ 的關閉保護是唯一一條分隔線</ExampleCaption>
+          <ExampleCaption>沒有固定工具，只隔開關閉按鈕。</ExampleCaption>
       </TutorialRule>
 
-      <TutorialRule
-        title="❌ 常見錯誤：把 ··· 誤當成工具層而多加一條分隔線"
-        note="沒有固定工具按鈕時，··· 是業務層末端，不存在角色邊界。在 ··· 左側加分隔線是把它誤當成工具層的結果，這條分隔線沒有語意，應移除"
-      >
-          <ToolbarFrame title="篩選列">
-            <ButtonGroup>
-              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={on} onClick={flip} />}</Toggle>
-              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={ArrowUpDown} aria-label="排序" pressed={on} onClick={flip} />}</Toggle>
-              <ButtonDivider />
-              <DemoMenu items={['儲存這組篩選', '清除全部條件']}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
-              <ButtonDivider />
-              <CloseToolbar>{(close) => <Button iconOnly dismiss size="sm" startIcon={XIcon} aria-label="關閉" onClick={close} />}</CloseToolbar>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption warn>❌ ··· 左側的分隔線沒有語意（沒有工具層），移除它</ExampleCaption>
-          <ToolbarFrame title="篩選列">
-            <ButtonGroup>
-              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={on} onClick={flip} />}</Toggle>
-              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={ArrowUpDown} aria-label="排序" pressed={on} onClick={flip} />}</Toggle>
-              <DemoMenu items={['儲存這組篩選', '清除全部條件']}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
-              <ButtonDivider />
-              <CloseToolbar>{(close) => <Button iconOnly dismiss size="sm" startIcon={XIcon} aria-label="關閉" onClick={close} />}</CloseToolbar>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption>✅ ··· 是業務層末端，只有關閉保護這一條分隔線</ExampleCaption>
-      </TutorialRule>
     </TutorialPage>
   ),
 }
@@ -608,8 +575,8 @@ export const Overflow: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="末端溢出（預設）— 一個溢出在操作列末端，收納所有低頻操作"
-        note="溢出按鈕（MoreVertical）永遠是 text 無框、排除在全局排序之外、放在所屬層末端。預設用末端溢出：只要低頻操作放進同一個選單不會讓使用者困惑，就用這種。若不確定要不要分開，就不要分開"
+        title="低頻操作先集中在一個「更多」"
+        note="用無框圖示按鈕放在末端，不參與主要操作的排序。"
       >
           <ToolbarFrame title="專案">
             <ButtonGroup>
@@ -620,7 +587,7 @@ export const Overflow: Story = {
               <DemoMenu items={[{ label: '封存專案', done: '已封存專案' }, { label: '複製專案範本', done: '已複製專案範本' }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="全部操作" /></DemoMenu>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>有框結尾 → 無分隔 → 工具 ↺ ⚙ ···</ExampleCaption>
+          <ExampleCaption>有框操作直接接工具。</ExampleCaption>
           <ToolbarFrame title="資料表">
             <ButtonGroup>
               <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={on} onClick={flip} />}</Toggle>
@@ -630,12 +597,12 @@ export const Overflow: Story = {
               <DemoMenu items={[{ label: '匯出 CSV', done: '已匯出 CSV' }, '列印']}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="全部操作" /></DemoMenu>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>無框結尾 → 分隔線（業務接工具，同為無框）→ 固定工具 ↺ ···</ExampleCaption>
+          <ExampleCaption>無框操作與工具之間加線。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="群組溢出（例外）— 各群組各自管理，只在合併選單會讓使用者困惑時才用"
-        note="當多個群組的低頻操作領域差異大到「放進同一個選單使用者會搞不清這是哪個群組的」時，才讓各群組各自管理溢出。每個群組溢出的右側必須加分隔線（群組溢出邊界）。以 Rich Text Editor 為例：文字格式、插入元素、歷史操作三個群組功能差異極大，合併選單語意混亂"
+        title="合在一起會混淆時，各組才分開收納"
+        note="格式和插入各自收合，在群組選單右側加線。用左右鍵在工具間移動。"
       >
         {/* 2026-12-19 BL-633:用 DS 的 Toolbar —— 每一組的收合鈕、選單、組與組之間的分隔線由 Toolbar 放;
             空間不夠時照第七節收(格式 / 插入群收進自己的收合鈕,群組代表留著);整條工具列一個 Tab 停點,← → 換鈕 */}
@@ -664,12 +631,12 @@ export const Overflow: Story = {
             </ToolbarGroup>
           </Toolbar>
         </ToolbarFrame>
-        <ExampleCaption>格式群組有溢出；插入群組全部攤開；歷史群組無溢出。各群組依自身低頻操作決定是否需要溢出。</ExampleCaption>
+        <ExampleCaption>格式有自己的選單，插入與歷史操作保持展開。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="標題列空間不足 — 標題先讓到下限，按鈕才依序收"
-        note="標題是這一列唯一會縮的：它拿按鈕以外剩下的全部寬度，碰到按鈕才截斷，滑過看得到全文。按鈕收到哪一步只看頁首有多寬，跟標題長短無關 —— 同一個寬度下，短標題和長標題那兩列的按鈕完全相同。標題縮到下限還放不下時，按鈕照末端溢出的順序收：低頻的「封存」先收進「⋯」，分享、編輯再只剩圖示，最後才收進「⋯」；主按鈕「指派」不會只剩圖示，是最後一個收進「⋯」的"
+        title="先縮短標題，再收起按鈕"
+        note="比較同寬的兩列。按鈕何時收起取決於可用寬度，滑過截短的標題可讀全文。"
       >
         {TITLE_ROW_WIDTHS.map(({ width, caption }) => (
           <Fragment key={width}>
@@ -690,8 +657,8 @@ export const CommonMistakes: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="❌ 工具操作混入業務層（最常見錯誤）"
-        note="重新載入是工具操作——與任何任務無關，任何頁面都可能有它。若把重新載入與儲存、複製、刪除等業務操作混在同一群，角色邊界與分隔線規則都會失效；應先分開業務層與工具層。"
+        title="❌ 把重新載入混在任務操作中"
+        note="分享是文件操作。重新載入和設定放在右側工具區。"
       >
           <ToolbarFrame title="文件">
             <ButtonGroup>
@@ -702,7 +669,7 @@ export const CommonMistakes: Story = {
               <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption warn>❌ ↺（工具）與分享（業務）混在業務層，角色邊界失效</ExampleCaption>
+          <ExampleCaption warn>❌ 分享與重新載入混在一起。</ExampleCaption>
           <ToolbarFrame title="文件">
             <ButtonGroup>
               {/* 業務層(2026-12-10 BL-379 M-09:修前這裡是攤在列上、不可復原的刪除 → 換成分享;刪除該收進溢出,見「排列與結構」) */}
@@ -713,12 +680,12 @@ export const CommonMistakes: Story = {
               <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>✅ 業務層放分享；工具層放重新載入與設定，角色清楚分離</ExampleCaption>
+          <ExampleCaption>✅ 重新載入和設定放在一起。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="❌ 工具操作使用 primary 或 secondary"
-        note="工具層必須是視覺重量最低的一層，不可搶業務操作的視覺主角地位"
+        title="❌ 用主要按鈕顯示設定"
+        note="工具使用無框圖示，讓讀者先看到主要操作。"
       >
           <ToolbarFrame title="專案">
             <ButtonGroup>
@@ -726,19 +693,19 @@ export const CommonMistakes: Story = {
               <SettingsMenuTrigger><Button variant="primary" size="sm" startIcon={Settings}>設定</Button></SettingsMenuTrigger>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption warn>❌ 設定是工具操作，不應搶 primary 視覺重量</ExampleCaption>
+          <ExampleCaption warn>❌ 設定比文件操作更醒目。</ExampleCaption>
           <ToolbarFrame title="專案">
             <ButtonGroup>
               <Button variant="primary" size="sm" startIcon={Plus} onClick={done('已新增「未命名專案」')}>新增</Button>
               <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>✅ 有框→無框，無對應理由，預設不加</ExampleCaption>
+          <ExampleCaption>✅ 設定改用無框圖示。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="❌ 工具層內多加分隔線造成孤立"
-        note="業務層以 text 結尾，角色邊界已加一條分隔線（角色接壤）。若再在工具層內部加分隔線，固定工具按鈕兩側都有分隔線，形成孤立"
+        title="❌ 用分隔線夾住固定工具"
+        note="工具與任務操作之間已有分隔線時，工具之間不必再加。"
       >
           <ToolbarFrame title="任務">
             <ButtonGroup>
@@ -749,7 +716,7 @@ export const CommonMistakes: Story = {
               <DemoMenu items={[{ label: '匯出任務', done: '已匯出任務' }, { label: '封存已完成', done: '已封存已完成的任務' }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多" /></DemoMenu>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption warn>❌ ⚙ 兩側都有分隔線，被孤立</ExampleCaption>
+          <ExampleCaption warn>❌ 設定兩側都加了線。</ExampleCaption>
           <ToolbarFrame title="任務">
             <ButtonGroup>
               <Button variant="text" size="sm" startIcon={Plus} onClick={done('已新增「未命名任務」')}>新增</Button>
@@ -758,12 +725,12 @@ export const CommonMistakes: Story = {
               <DemoMenu items={[{ label: '匯出任務', done: '已匯出任務' }, { label: '封存已完成', done: '已封存已完成的任務' }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多" /></DemoMenu>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>✅ 一條分隔線標記角色邊界，工具層內不再加</ExampleCaption>
+          <ExampleCaption>✅ 只在工具區前加線。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="例外：無框、字寬固定的下拉按鈕，兩側的線都留"
-        note="富文字編輯器的段落樣式是沒有外框的下拉按鈕，寬度照最長的選項「程式碼區塊」固定，換樣式時工具列不跳動。目前是「內文」這種短字時，字和箭頭中間會空一段，箭頭離右邊的粗體可能比離自己的字還近，不畫線就看不出箭頭屬於哪一顆 —— 所以兩側的線都屬理由 2（邊界看不見），不是孤立。縮成只剩圖示時，照上一則的 ⚙ 判"
+        title="例外情況是固定寬度的無框下拉按鈕"
+        note="段落樣式預留最長選項的寬度。兩側加線，才看得出箭頭屬於哪個按鈕。"
       >
           <ToolbarFrame>
             <ButtonGroup>
@@ -777,12 +744,12 @@ export const CommonMistakes: Story = {
               <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Underline} aria-label="底線" pressed={on} onClick={flip} />}</Toggle>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>✅ 段落樣式兩側各一條線：箭頭可能比自己的字更靠近旁邊的按鈕，兩條線都對得上理由 2</ExampleCaption>
+          <ExampleCaption>✅ 箭頭和段落樣式在同一組。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="❌ 無工具層卻在溢出前加分隔線"
-        note="沒有角色邊界，分隔線沒有語意意義，反而讓溢出按鈕顯得像獨立的第二層"
+        title="❌ 在整列的「更多」前加線"
+        note="沒有固定工具時，直接接續同組操作。"
       >
           <ToolbarFrame title="文件">
             <ButtonGroup>
@@ -792,7 +759,7 @@ export const CommonMistakes: Story = {
               <DemoMenu items={['移動到資料夾', { label: '複製連結', done: '已複製連結', doneVariant: 'neutral' }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多" /></DemoMenu>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption warn>❌ 無角色邊界，分隔線無意義</ExampleCaption>
+          <ExampleCaption warn>❌ 多了一條分隔線。</ExampleCaption>
           <ToolbarFrame title="文件">
             <ButtonGroup>
               <Button variant="text" size="sm" startIcon={Upload}>上傳</Button>
@@ -800,12 +767,12 @@ export const CommonMistakes: Story = {
               <DemoMenu items={['移動到資料夾', { label: '複製連結', done: '已複製連結', doneVariant: 'neutral' }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多" /></DemoMenu>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>✅ 無工具層，溢出直接接在末端</ExampleCaption>
+          <ExampleCaption>✅「更多」緊接同組操作。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="❌ 同優先等級業務操作，icon 處理不一致"
-        note="同為 text variant 的操作，一個有 startIcon 一個沒有，視覺節奏不均。同優先等級建議一致：同時有 startIcon 或同時沒有"
+        title="❌ 同等重要的按鈕只有一個帶圖示"
+        note="同一層級的操作要一致，一起加上圖示或一起省略。"
       >
           <ToolbarFrame title="檔案">
             <ButtonGroup>
@@ -813,14 +780,14 @@ export const CommonMistakes: Story = {
               <Button variant="text" size="sm" onClick={done('已匯出檔案')}>匯出</Button>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption warn>❌ 同優先等級，一個有 icon 一個沒有</ExampleCaption>
+          <ExampleCaption warn>❌ 圖示不一致。</ExampleCaption>
           <ToolbarFrame title="檔案">
             <ButtonGroup>
               <Button variant="text" size="sm" startIcon={Upload}>上傳</Button>
               <Button variant="text" size="sm" startIcon={Download} onClick={done('已匯出檔案')}>匯出</Button>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>✅ 同優先等級，icon 處理一致</ExampleCaption>
+          <ExampleCaption>✅ 兩個操作都帶圖示。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),
@@ -845,36 +812,36 @@ export const DismissVsDanger: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="Dismiss(關閉 / 忽略) — 弱化 X close icon"
-        note={<><code>&lt;Button iconOnly dismiss /&gt;</code> 表達「關閉此浮層 / 忽略此訊息」語意(對應 onClose / onDismiss callback)。視覺走 dismiss 弱化 treatment(fg-muted icon,低存在感),不搶走 body 主要內容焦點。Dialog / Sheet / Popover / Alert / Toast 的 corner close X 屬此類</>}
+        title="只關閉訊息"
+        note="用 dismiss 顯示低調的關閉圖示，保留資料。"
       >
           {/* 稽核 L098 / B07:關閉通知直接用 DS 的 Alert(它的 ✕ 就是 Button iconOnly dismiss),不另刻一條假的通知列 */}
           <DismissibleAlert />
-          <ExampleCaption>✅ dismiss prop 弱化 X,語意是「關閉此訊息」(按 ✕ 會真的關掉這則通知)</ExampleCaption>
+          <ExampleCaption>✅ 按關閉可收起通知。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="Destructive(破壞性動作) — 紅色警示"
-        note="Button iconOnly variant text + danger prop + Trash2 icon 表達「刪除資料 / 移除項目」語意(對應 onRemove / onDelete callback)。視覺走 danger treatment(error 色系),警示使用者此動作會破壞資料。Row actions / 批次刪除 / 永久移除按鈕屬此類"
+        title="刪除資料"
+        note="用 danger 和垃圾桶圖示提醒使用者，這個操作會移除資料。"
       >
           <ToolbarFrame title="專案 ACME-1234">
             <ConfirmDelete noun="專案" target="專案 ACME-1234">{(open) => <Button iconOnly variant="text" danger size="sm" startIcon={Trash2} aria-label="刪除專案" onClick={open} />}</ConfirmDelete>
           </ToolbarFrame>
-          <ExampleCaption>✅ danger prop 紅色警示，語意是「破壞性動作」</ExampleCaption>
+          <ExampleCaption>✅ 刪除會要求確認。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="❌ 不可混用 — dismiss 語意不可用 danger，destructive 不可用 dismiss"
-        note="兩者語意互斥:dismiss 是「關掉 surface」(資料不變),destructive 是「移除資料」(不可逆)。視覺也完全不同:dismiss 弱化、destructive 紅色警示。混用會讓 user 誤判點擊後果 — 原本以為只是關閉,結果刪了資料;或原本以為是刪除警示,結果只是關閉浮層"
+        title="❌ 把關閉和刪除混用"
+        note="顏色與圖示要符合點擊後的結果，避免讓人誤判。"
       >
           <ToolbarFrame title="專案 ACME-1234">
             <ConfirmDelete noun="專案" target="專案 ACME-1234">{(open) => <Button iconOnly dismiss size="sm" startIcon={Trash2} aria-label="刪除" onClick={open} />}</ConfirmDelete>
           </ToolbarFrame>
-          <ExampleCaption warn>❌ 刪除按鈕套 dismiss —— Trash2 是破壞性動作，不可用 dismiss 弱化(應 variant="text" danger)</ExampleCaption>
+          <ExampleCaption warn>❌ 刪除看起來像關閉。</ExampleCaption>
           <ToolbarFrame title="匯入結果">
             <CloseToolbar>{(close) => <Button iconOnly variant="text" danger size="sm" startIcon={XIcon} aria-label="關閉" onClick={close} />}</CloseToolbar>
           </ToolbarFrame>
-          <ExampleCaption warn>❌ 關閉 X 套 danger —— X close 是 dismiss 語意，不該紅色警示(應用 dismiss prop)</ExampleCaption>
+          <ExampleCaption warn>❌ 關閉看起來像刪除。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),
