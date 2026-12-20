@@ -69,7 +69,7 @@ const Slider = React.forwardRef<
   const fieldMode = useResolvedFieldMode({ mode: undefined, disabled: undefined, readOnly: undefined })
   const fieldReadonly = fieldMode === 'readonly'
   // 外高跟著 Field 的 size(2026-12-10 BL-381 M-02:field-controls.spec.md「Field context cascade」把 size 流給所有子控件,名單含 Slider);
-  // 傳 fallback 'md' = 同 Switch / Checkbox:prop > Field 明確指定的 size > 所在區域的預設尺寸(PopoverBody / PopoverFooter 給 sm)> md,
+  // 傳 fallback 'md' = 同 Switch / Checkbox:prop > Field 明確指定的 size > 所在區域的預設尺寸(區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)> md,
   // 不接表格尺寸(Slider 不放進表格格子;順序住 field-controls.spec.md「Field context cascade」表 size 列)
   const resolvedSize = useResolvedFieldSize(size ?? undefined, 'md')
   // 2026-06-10 a11y:Field 內 Slider thumb(role=slider)無 accessible name(deep-audit axe 抓 aria-input-field-name)

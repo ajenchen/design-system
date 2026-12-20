@@ -1211,7 +1211,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
               清楚區分 backdrop click 區 vs 互動區)。
               **不**用 bg-surface — dark mode `--surface = white α8` 半透明,outer 透明時
               無 dark backdrop 撐 → 視覺洗白。
-              外面區域(PopoverBody / PopoverFooter)給的預設尺寸不往檢視器裡傳(field-context.ts FieldSurfaceSizeBoundary)。 */}
+              外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸不往檢視器裡傳(field-context.ts FieldSurfaceSizeBoundary)。 */}
           <FieldSurfaceSizeBoundary>
           <div
             data-theme="dark"

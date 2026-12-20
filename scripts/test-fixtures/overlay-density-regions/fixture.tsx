@@ -20,8 +20,13 @@
 //                                 **明寫 md** 的(顯示文字欄位 / 「取消」)—— 前者量「不寫 size = 規格的 sm」(overlay-chrome-sizing.spec.md
 //                                 「Size canonical」Popover 列),後者量「明寫的 size 優先」。明寫 md 那兩個只為了量 escape hatch,不是範例寫法。
 //                                 `data-odt-part` 標要量的那一個(輸入框量外框 [data-field-mode],按鈕量按鈕本身)。
+//                                 標題列的動作位另放一個**沒寫 size** 的「貼上」(2026-12-20 BL-689:標頭區域給沒寫 size 的控件 sm,
+//                                 header-canonical.spec.md「4. Dismiss icon button」;data-odt-part="header-auto")。
+//   data-odt-kind="hovercard-custom" 協作者頭像 → 人員卡,動作位由使用端自組(2026-12-20 BL-688:profile-card.tsx 檔頭教的自訂動作寫法):
+//                                 一個**沒寫 size** 的「傳訊息」(data-odt-part="hc-auto",量「不寫 size = 表上 HoverCard 列的 sm」)與一個
+//                                 **明寫 md** 的「追蹤」(data-odt-part="hc-md",量「明寫的 size 優先」;只為了量 escape hatch,不是範例寫法)。
 // `data-odt-*` 只用來**找元素**;判定一律看量到的像素 / token 計算值(閘的檔頭)。
-// 按鈕與下拉選單的 size 明寫 md:閘的期望值綁 --field-height-md,不靠元件的預設值(Popover 表單裡「沒寫 size」的那兩個例外,它們量的就是預設值)。
+// 按鈕與下拉選單的 size 明寫 md:閘的期望值綁 --field-height-md,不靠元件的預設值(Popover 表單與自組人員卡裡「沒寫 size」的那幾個例外,它們量的就是預設值)。
 // 夾具自己的版面用行內樣式:這個檔不在 Tailwind 的 @source 範圍裡,寫 class 不會產生樣式;DS 元件的樣式來自元件本身。
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
@@ -83,6 +88,26 @@ function Region({ tier }: { tier: Tier }) {
           }
         />
       </div>
+      <div data-odt-kind="hovercard-custom">
+        <Avatar
+          alt="林子軒"
+          hoverCard={
+            <ProfileCard
+              data-odt-content="hovercard-custom"
+              name="林子軒"
+              subtitle="前端工程師"
+              actions={
+                <>
+                  <Button variant="secondary" data-odt-part="hc-auto" onClick={ignore}>傳訊息</Button>
+                  <Button variant="tertiary" size="md" data-odt-part="hc-md" onClick={ignore}>追蹤</Button>
+                </>
+              }
+              defaultFieldValues={{ id: 'zixuan.lin', employeeNumber: 'E-10517' }}
+              onViewMore={ignore}
+            />
+          }
+        />
+      </div>
       <div data-odt-kind="tooltip">
         <Tooltip>
           <TooltipTrigger asChild>
@@ -103,7 +128,7 @@ function Region({ tier }: { tier: Tier }) {
             <Button variant="tertiary" size="md">插入連結</Button>
           </PopoverTrigger>
           <PopoverContent data-odt-content="popover-form">
-            <PopoverHeader><PopoverTitle>插入連結</PopoverTitle></PopoverHeader>
+            <PopoverHeader actions={<Button variant="tertiary" data-odt-part="header-auto" onClick={ignore}>貼上</Button>}><PopoverTitle>插入連結</PopoverTitle></PopoverHeader>
             <PopoverBody>
               <div data-odt-part="body-auto">
                 <Field><FieldLabel>網址</FieldLabel><Input placeholder="https://" /></Field>
