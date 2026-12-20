@@ -31,8 +31,9 @@ export const UsageGuidance: Story = {
       <TutorialPage>
         <UsageSection kind="when">
           <TutorialList>
-            <li>填好後還要直接開啟個人網站或專案文件，用 LinkInput。試著<StoryLink kind="Design System/Components/LinkInput/展示" name="填寫網址">從空白開始填寫</StoryLink>。</li>
+            <li>填好後還要直接開啟個人網站或專案文件，用 LinkInput。網址不完整時仍顯示輸入框。</li>
             <li>網址很長時，可以<StoryLink kind="Design System/Components/LinkInput/展示" name="自訂顯示文字">用文件名稱顯示連結</StoryLink>。</li>
+            <li>選填網址可以<StoryLink kind="Design System/Components/LinkInput/展示" name="可清除">清空後重填</StoryLink>。<StoryLink kind="Design System/Components/LinkInput/展示" name="四模式">唯讀欄位未填時</StoryLink>只顯示短橫線。</li>
           </TutorialList>
           <TutorialRule title="個人網站" note="點網址在新分頁開啟網站。要換網址，按右側鉛筆。">
             <LinkInput value={website} onChange={setWebsite} aria-label="網站網址" />
@@ -55,7 +56,7 @@ export const UsageGuidance: Story = {
         <UsageSection kind="siblings">
           <TutorialList>
             <li>輸入信箱、站內路徑與一般文字用 Input。</li>
-            <li>需要檢查網址格式時，用 LinkInput。<StoryLink kind="Design System/Components/LinkInput/展示" name="錯誤說明">格式錯誤</StoryLink>在離開欄位時提醒，<StoryLink kind="Design System/Components/LinkInput/展示" name="儲存時查出的錯">網址是否重複</StoryLink>則可在儲存時檢查。</li>
+            <li>需要檢查網址格式時，用 LinkInput。<StoryLink kind="Design System/Components/LinkInput/展示" name="錯誤說明">格式錯誤</StoryLink>在按 Enter 或離開欄位時提醒，<StoryLink kind="Design System/Components/LinkInput/展示" name="儲存時查出的錯">網址是否重複</StoryLink>則可在儲存時檢查。</li>
           </TutorialList>
         </UsageSection>
       </TutorialPage>
@@ -63,51 +64,24 @@ export const UsageGuidance: Story = {
   },
 }
 
-// ── 兩種顯示狀態 ───────────────────────────────────────────────────────────
-
+// field-text-left-edge-inventory.json 固定量測這個案例。
 export const DisplayStateRule: Story = {
   name: '何時顯示可開啟的連結',
+  tags: ['test-only'],
   render: () => (
     <TutorialPage>
-      <TutorialRule title="已填好網址" note="點右側鉛筆以外的區域會開啟連結。按鉛筆才會切換成輸入框。">
-        <LiveLinkInput value="https://react.dev/reference" aria-label="參考連結" />
-      </TutorialRule>
-
-      <TutorialRule title="匯入的內容缺少網域" note="即使有字，只要格式不符就會保留輸入框。把路徑補成 react.dev/reference，再按 Tab。">
-        <LiveLinkInput value="/reference" aria-label="匯入的參考連結" />
-      </TutorialRule>
+      <LiveLinkInput value="https://react.dev/reference" aria-label="參考連結" />
     </TutorialPage>
   ),
 }
 
-// ── 驗證 ────────────────────────────────────────────────────────────────
-
-export const ValidationRule: Story = {
-  name: '開始輸入和離開欄位時的驗證',
-  render: () => {
-    const [url, setUrl] = React.useState('')
-    return (
-      <TutorialPage>
-        <TutorialRule title="離開欄位或按 Enter 才檢查" note="輸入 ops@github.com 後按 Tab，欄位下方會出現說明。改輸入 github.com 再按 Enter，連結會自動補上 https://。">
-          <LinkInput value={url} onChange={setUrl} placeholder="輸入網址" aria-label="網站網址" />
-          <ExampleCaption>要取消變更，按鉛筆後修改網址，再按 Escape 回復原值。</ExampleCaption>
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
-}
-
-// ── 空值 ──────────────────────────────────────────────────────────────
-
+// field-text-left-edge-inventory.json 固定量測這個案例。
 export const EmptyRule: Story = {
   name: '空值呈現',
+  tags: ['test-only'],
   render: () => (
     <TutorialPage>
-      <TutorialRule title="選填網站" note={<>允許留空時，可讓使用者<StoryLink kind="Design System/Components/LinkInput/展示" name="填寫網址">直接填寫</StoryLink>或<StoryLink kind="Design System/Components/LinkInput/展示" name="可清除">清除原值</StoryLink>。</>} />
-
-      <TutorialRule title="查看未填的網站" note="唯讀時顯示「-」，沒有可開啟的連結。">
-        <LinkInput mode="readonly" value={null} />
-      </TutorialRule>
+      <LinkInput mode="readonly" value={null} />
     </TutorialPage>
   ),
 }

@@ -14,7 +14,6 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-
 const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap' })
 
 function LikeButton() {
@@ -32,8 +31,9 @@ export const UsageGuidance: Story = {
     <TutorialPage>
       <UsageSection kind="when">
         <TutorialList>
-          <li>讓顧客<StoryLink kind="Design System/Components/Rating/展示" name="包在 Field 內">為一次服務給分</StoryLink>，或在<StoryLink kind="Design System/Components/Rating/展示" name="商品列表平均分">商品列表顯示平均分</StoryLink>。</li>
+          <li>讓顧客<StoryLink kind="Design System/Components/Rating/展示" name="包在 Field 內">為一次服務給分</StoryLink>，送出前能改分。<StoryLink kind="Design System/Components/Rating/展示" name="商品列表平均分">商品平均分</StoryLink>代表多人意見，固定為唯讀。</li>
           <li>一排星星只評一件事。若要分別評價餐點與服務，各用一個有明確標籤的評分欄。</li>
+          <li><StoryLink kind="Design System/Components/Rating/設計規格" name="色彩對照表">黃色星星</StoryLink>表示評分，灰色表示尚未點亮。滑過時只改變亮起的顆數。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
@@ -47,18 +47,6 @@ export const UsageGuidance: Story = {
           <LikeButton />
         </TutorialRule>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const InteractiveVsReadOnlyRule: Story = {
-  name: '區分個人給分與平均分',
-  render: () => (
-    <TutorialPage>
-      <TutorialList>
-        <li>顧客<StoryLink kind="Design System/Components/Rating/展示" name="包在 Field 內">送出評分</StoryLink>前可以改分，送出後只顯示結果。</li>
-        <li><StoryLink kind="Design System/Components/Rating/展示" name="商品列表平均分">商品平均分</StoryLink>代表多人意見，永遠唯讀。自己的分數另設評分欄，避免改錯對象。</li>
-      </TutorialList>
     </TutorialPage>
   ),
 }
@@ -83,18 +71,6 @@ export const WholeStarsAndCompact: Story = {
           <ExampleCaption warn>❌ 看似滿分，還能點選改分</ExampleCaption>
         </Example>
       </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const YellowStarConvention: Story = {
-  name: '為什麼用黃色',
-  render: () => (
-    <TutorialPage>
-      <TutorialList>
-        <li>黃色代表評分，灰色標出尚未點亮的星星。同一顆星用在收藏時容易混淆，<StoryLink kind="Design System/Components/Rating/設計原則" name="使用指引">收藏用愛心按鈕</StoryLink>。</li>
-        <li>滑過只改變亮起的顆數。可在<StoryLink kind="Design System/Components/Rating/設計規格" name="色彩對照表">色彩對照表</StoryLink>查評分、唯讀和停用時的顏色。</li>
-      </TutorialList>
     </TutorialPage>
   ),
 }

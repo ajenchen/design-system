@@ -1,4 +1,3 @@
-// @principles-rationale: UsageGuidance merges WhenToUse + Vs*Rule into single 使用指引 story per refactor task (2026-04-26)
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Field, FieldLabel, FieldGroup } from './field'
@@ -29,6 +28,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <TutorialList>
           <li>一個欄位包含標籤、輸入區與說明。<StoryLink kind="Design System/Components/Field/展示" name="建立與更新時的表單驗證">驗證未通過時</StoryLink>，把修正方法寫在該欄下方。</li>
+          <li>初次填寫或畫面窄時，<StoryLink kind="Design System/Components/Field/展示" name="垂直">標籤放上方</StoryLink>。修改資料時若寬度足夠，<StoryLink kind="Design System/Components/Field/展示" name="水平">標籤放左側</StoryLink>並統一寬度，方便比對各欄。</li>
           <li>需要解釋名詞時，加上<StoryLink kind="Design System/Components/Field/展示" name="標籤旁的說明圖示">說明圖示</StoryLink>。重設這一欄的操作放在<StoryLink kind="Design System/Components/Field/展示" name="標籤行的次要動作">標籤列</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
@@ -59,53 +59,6 @@ export const UsageGuidance: Story = {
           </div>
         </TutorialRule>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const OrientationRule: Story = {
-  name: '垂直還是水平',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule title="初次填寫時，標籤放上方" note="註冊表單從上往下逐欄填寫。標籤獨佔一行，窄畫面也能留足輸入空間。">
-        <div className="max-w-sm">{/* width-container-allow: 設計原則頁的規則示意框(寬寫在示意框上,示意靠左對齊說明) */}
-          <FieldGroup>
-            <Field required>
-              <FieldLabel>姓名</FieldLabel>
-              <Input placeholder="請輸入姓名" />
-            </Field>
-            <Field>
-              <FieldLabel>公司</FieldLabel>
-              <Input placeholder="選填" />
-            </Field>
-          </FieldGroup>
-        </div>
-      </TutorialRule>
-
-      <TutorialRule title="修改設定時，標籤放左側" note="欄寬充足時，名稱和值可並排。整組標籤等寬，方便沿著同一條線比對各欄的值。">
-        <div className="max-w-xl">{/* width-container-allow: 設計原則頁的規則示意框(寬寫在示意框上,示意靠左對齊說明) */}
-          <FieldGroup labelWidth={120}>
-            <Field orientation="horizontal" required>
-              <FieldLabel>電子郵件</FieldLabel>
-              <Input type="email" defaultValue="user@example.com" />
-            </Field>
-            <Field orientation="horizontal">
-              <FieldLabel>顯示名稱</FieldLabel>
-              <Input defaultValue="Ada Chen" />
-            </Field>
-            <Field orientation="horizontal">
-              <FieldLabel>時區</FieldLabel>
-              <Select
-                options={[
-                  { value: 'tw', label: '台北 (UTC+8)' },
-                  { value: 'jp', label: '東京 (UTC+9)' },
-                ]}
-                defaultValue="tw"
-              />
-            </Field>
-          </FieldGroup>
-        </div>
-      </TutorialRule>
     </TutorialPage>
   ),
 }
@@ -146,4 +99,18 @@ function NotForFormActionsDemo() {
       </TutorialList>
     </TutorialPage>
   )
+}
+
+// field-text-left-edge-inventory.json 固定量測這個案例。
+export const OrientationRule: Story = {
+  name: '垂直還是水平',
+  tags: ['test-only'],
+  render: () => (
+    <TutorialPage>
+      <Field orientation="horizontal" labelWidth={120}>
+        <FieldLabel>時區</FieldLabel>
+        <Select options={[{ value: 'tw', label: '台北 (UTC+8)' }, { value: 'jp', label: '東京 (UTC+9)' }]} defaultValue="tw" />
+      </Field>
+    </TutorialPage>
+  ),
 }

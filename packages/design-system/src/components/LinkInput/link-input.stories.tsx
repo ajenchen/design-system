@@ -1,8 +1,5 @@
 // @story-trait-rationale: isInputLike -> ErrorText — 「錯誤說明」示範網址不合法時的紅框與框下一行說明,「儲存時查出的錯」示範使用端自己給的錯(link-input.spec.md「錯誤說明」,2026-11-23 展示頁範例稽核);另開 WithError 會重複同一情境。
 // @story-history: isInputLike WithError 由 Field 消費者處理(LinkInput 在 Field 內透過 fieldCtx.invalid 自動套 error border);showcase 不重複 Field state machine 覆蓋的 case。
-// 每則只教一件事(2026-11-23 範例稽核,story-rules.md「範例最高準則」):基本用法 = 有網址時的樣子;填寫網址 = 空白直接打、離開變連結;
-// 錯誤說明 = 不是網址時框下那一行(預設 / 換字);可清除 = ×;儲存時查出的錯 = 使用端的錯怎麼給、怎麼收;四模式 = mode 對照;自訂顯示文字 = label;
-// 連結帶圖示 = icon(值的前綴圖示,2026-11-27)。
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { FileCheck, FileText } from 'lucide-react'
@@ -36,20 +33,6 @@ export const Default: Story = {
       <ExampleGroup className="max-w-sm">
         <ExampleCaption>點網域或旁邊的空白處，在新分頁開啟網站。按鉛筆修改網址。</ExampleCaption>
         <LinkInput value={value} onChange={setValue} aria-label="程式碼倉庫" />
-      </ExampleGroup>
-    )
-  },
-}
-
-/* ── 填寫網址:空白直接打,離開後變連結 ── */
-export const Empty: Story = {
-  name: '填寫網址',
-  render: () => {
-    const [value, setValue] = React.useState('')
-    return (
-      <ExampleGroup className="max-w-sm">
-        <ExampleCaption>輸入 acme.com 後按 Tab。欄位會補上 https://，並把網域顯示成連結。</ExampleCaption>
-        <LinkInput value={value} onChange={setValue} placeholder="例如 acme.com" aria-label="公司網站" />
       </ExampleGroup>
     )
   },
@@ -97,11 +80,11 @@ function ClearableDemo() {
   const [specLink, setSpecLink] = React.useState('結帳流程需求文件 v3')
   return (
     <ExampleStack className="max-w-sm">
-      <ExampleSection title="已有連結" description="按鉛筆進入編輯，框裡有字才會出現 ×。">
-        <LinkInput clearable value={designLink} onChange={setDesignLink} aria-label="設計稿連結" />
+      <ExampleSection title="已有連結" description="按鉛筆後按 × 清空。輸入 acme.com，按一次 Tab 移到清除鍵，再按一次離開欄位，網址會補上 https://。">
+        <LinkInput clearable value={designLink} onChange={setDesignLink} placeholder="例如 acme.com" aria-label="設計稿連結" />
       </ExampleSection>
-      <ExampleSection title="貼錯內容" description="按 × 清空後可直接重貼。按 Enter 或離開欄位才會儲存，按 Escape 則回復原值。">
-        <LinkInput clearable value={specLink} onChange={setSpecLink} aria-label="需求文件連結" />
+      <ExampleSection title="貼錯內容" description="按 × 後貼上 docs.example.com。按 Enter 儲存後，點文件圖示即可開啟連結。編輯時按 Escape 可還原。">
+        <LinkInput clearable icon={FileText} value={specLink} onChange={setSpecLink} aria-label="需求文件連結" />
       </ExampleSection>
     </ExampleStack>
   )
@@ -163,7 +146,6 @@ function ModesDemo() {
   )
 }
 
-/* ── 自訂顯示文字(label)── */
 export const CustomLabel: Story = {
   name: '自訂顯示文字',
   render: () => (
@@ -174,32 +156,8 @@ export const CustomLabel: Story = {
   ),
 }
 
-/* ── 連結帶圖示(icon)── */
-// link-input.spec.md「值的前綴圖示」:圖示是值的一部分 —— 在連結裡、跟字同為連結色、點圖示也開連結;不是提示欄位用途的灰色 startIcon。
-export const ValueIcon: Story = {
-  name: '連結帶圖示',
-  render: () => <ValueIconDemo />,
-}
-
-function ValueIconDemo() {
-  const [contract, setContract] = React.useState('https://drive.acme.com/contracts/PO-2026-0417.pdf')
-  return (
-    <ExampleGroup className="max-w-sm">{/* width-container-allow: 只展示單一控件(LinkInput 值前圖示)的窄框,兩格各示範一種狀態,不是一張表單 */}
-      <ExampleCaption>用圖示區分核准單和合約。點圖示或文字都能開啟文件。</ExampleCaption>
-      <Field>
-        <FieldLabel>核准紀錄</FieldLabel>
-        <LinkInput mode="readonly" value="https://erp.acme.com/approvals/AP-2026-1182" label="AP-2026-1182 採購核准單" icon={FileCheck} />
-      </Field>
-      <Field>
-        <FieldLabel>合約檔案</FieldLabel>
-        <LinkInput value={contract} onChange={setContract} label="採購合約(已簽署)" icon={FileText} />
-      </Field>
-    </ExampleGroup>
-  )
-}
-
 /* ── 值的前綴圖示 量測(test-only)── */
-// 只給 scripts/gates/browser/data-table-link-cell-invariant.mjs L11 量:每一種狀態各一格(data-probe = 狀態),讀者看的範例是上一則。
+// 只給 scripts/gates/browser/data-table-link-cell-invariant.mjs L11 量:每一種狀態各一格(data-probe = 狀態)，展示頁的「可清除」可操作帶圖示的連結。
 export const ValueIconProbe: Story = {
   name: '值的前綴圖示(量測)',
   tags: ['test-only'],

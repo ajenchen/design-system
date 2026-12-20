@@ -1,4 +1,4 @@
-// @story-history: SelectionControl 是 isInternal primitive,被 Checkbox / RadioGroup 消費;本檔為 primitive 自家 Internal 結構文件,裸用 <SelectionItem control={...}> 為 API 展示豁免(consumer 仍走 wrapper 形態 <Checkbox icon>/<RadioGroupItem avatar>,spec「不准裸用」;2026-07-04 audit 判定);hasSizes 由 anatomy.stories.tsx SizeMatrix auto-compile owns size showcase(2026-05-15 F-migration);Default 由 NotificationPreferences / PlanPicker 等真實 consumer 情境覆蓋。
+// @story-history: SelectionControl 是 isInternal primitive,被 Checkbox / RadioGroup 消費;本檔為 primitive 自家 Internal 結構文件,裸用 <SelectionItem control={...}> 為 API 展示豁免(consumer 仍走 wrapper 形態 <Checkbox icon>/<RadioGroupItem avatar>,spec「不准裸用」;2026-07-04 audit 判定);hasSizes 由 anatomy.stories.tsx SizeMatrix auto-compile owns size showcase(2026-05-15 F-migration);Default 由 WithPrefixIcon / PlanPicker 等真實 consumer 情境覆蓋。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Mail, Folder, Shield } from 'lucide-react'
 import { SelectionItem } from './selection-item'
@@ -24,16 +24,6 @@ const meta: Meta<typeof SelectionItem> = {
 export default meta
 type Story = StoryObj<typeof SelectionItem>
 
-export const NotificationPreferences: Story = {
-  name: '通知偏好',
-  render: () => (
-    <CheckboxGroup aria-label="通知類型" className="max-w-md">
-      <Checkbox defaultChecked label="工作區邀請" />
-      <Checkbox label="產品更新電子報" description="每兩週寄送一次，可隨時取消訂閱" />
-    </CheckboxGroup>
-  ),
-}
-
 export const PlanPicker: Story = {
   name: '方案選擇',
   render: () => (
@@ -48,7 +38,7 @@ export const WithPrefixIcon: Story = {
   name: '前綴圖示',
   render: () => (
     <CheckboxGroup aria-label="連結應用程式的權限" className="max-w-md">
-      <Checkbox defaultChecked icon={Mail} label="讀取電子郵件地址" description="用於寄送登入通知" />
+      <Checkbox defaultChecked icon={Mail} label="讀取電子郵件地址" />
       <Checkbox icon={Folder} label="存取雲端檔案" description="僅能讀取你指定的資料夾" />
       <Checkbox icon={Shield} label="管理成員權限" description="限工作區擁有者授權" disabled />
     </CheckboxGroup>
@@ -129,3 +119,15 @@ export const MixedDescriptionGroupsProbe: Story = {
 }
 
 /* @story-history: AllSizes retired per F migration 2026-05-15 — anatomy.stories.tsx SizeMatrix auto-compile owns size showcase。 */
+
+// visual-assertions.json 固定量測這個案例。
+export const NotificationPreferences: Story = {
+  tags: ['test-only'],
+  name: '通知偏好',
+  render: () => (
+    <CheckboxGroup aria-label="通知類型" className="max-w-md">
+      <Checkbox defaultChecked label="工作區邀請" />
+      <Checkbox label="產品更新電子報" description="每兩週寄送一次，可隨時取消訂閱" />
+    </CheckboxGroup>
+  ),
+}

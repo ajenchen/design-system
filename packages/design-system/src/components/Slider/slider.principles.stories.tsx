@@ -115,25 +115,13 @@ export const PositionAsStateRule: Story = {
   ),
 }
 
-export const HoverUsesShadowRule: Story = {
-  name: '滑過與拖曳的回饋',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="讓人看出正握住哪個把手"
-        note={<>滑鼠移到把手上時，只強調即將移動的一端，保留整段填色。試著<StoryLink kind="Design System/Components/Slider/設計規格" name="區間填色與把手邊框">輪流滑過兩端</StoryLink>，再<StoryLink kind="Design System/Components/Slider/設計規格" name="狀態行為">按住拖曳</StoryLink>比較陰影。</>}
-      />
-    </TutorialPage>
-  ),
-}
-
 export const ThumbBindingRule: Story = {
   name: '辨認範圍的兩端',
   render: () => (
     <TutorialPage>
       <TutorialRule
         title="兩端靠近時仍要看得出上下限"
-        note="把兩個把手往中間拖。把手底色讓它和填色區間分開，靜止時同色的邊框則標出兩端。這裡保留 10 分的最小間距，避免兩端重疊。"
+        note={<>試著<StoryLink kind="Design System/Components/Slider/設計規格" name="區間填色與把手邊框">滑過兩端</StoryLink>，再<StoryLink kind="Design System/Components/Slider/設計規格" name="狀態行為">按住拖曳</StoryLink>。陰影標出操作中的把手，同色邊框標出區間兩端。下方保留 10 分的最小間距，避免兩端重疊。</>}
       >
         <Slider defaultValue={[30, 70]} minStepsBetweenThumbs={10} aria-label="分數範圍" />
       </TutorialRule>

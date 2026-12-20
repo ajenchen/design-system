@@ -58,31 +58,39 @@ export const TaskTitle: Story = {
   },
 }
 
-/* ── 真實業務:詳情面板多個 metadata 欄位逐欄就地編輯 ── */
-function MetaRow({ label, value, placeholder }: { label: string; value: string; placeholder?: string }) {
+// 標籤換到上方時 Field 會改變子節點層級，已儲存的資料由表單持有。
+function TaskMetadata({ orientation }: { orientation: 'horizontal' | 'vertical' }) {
+  const [owner, setOwner] = React.useState('林怡文')
+  const [notes, setNotes] = React.useState('')
   return (
-    <Field orientation="horizontal">
-      <FieldLabel>{label}</FieldLabel>
-      <StatefulInlineEdit value={value} label={label} placeholder={placeholder} size="sm" />
-    </Field>
+    <div className="w-[440px] max-w-full rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+      <h2 className="mb-[var(--layout-space-loose)] text-h6 font-medium text-foreground">結帳流程測試</h2>
+      <FieldGroup labelWidth={128}>
+        <Field orientation={orientation}>
+          <FieldLabel>負責人</FieldLabel>
+          <InlineEdit value={owner} onCommit={setOwner} label="負責人" />
+        </Field>
+        <Field orientation={orientation}>
+          <FieldLabel>測試備註</FieldLabel>
+          <InlineEdit multiline value={notes} onCommit={setNotes} label="測試備註" placeholder="新增測試備註…" />
+        </Field>
+      </FieldGroup>
+    </div>
   )
 }
 
-export const MetadataFields: Story = {
+export const MetadataFields: StoryObj<{ orientation: 'horizontal' | 'vertical' }> = {
   name: '詳情欄位就地編輯',
-  render: () => (
-    <div className="w-[440px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
-      {/* 標題 → 欄位 = loose(標題是整組欄位的標題,欄位之間 loose,它到欄位也是 loose:layoutSpace.spec.md 規則 3「標題區 → 內容」第 3 題:標題到第一個 = 欄位之間、至少 loose);
-          同一張表的水平欄位共用 FieldGroup 的 label 寬(field.spec.md「同一表單的多個 horizontal Field 必經 FieldGroup labelWidth」) */}
-      <h2 className="mb-[var(--layout-space-loose)] text-h6 font-medium text-foreground">詳細資訊</h2>
-      <FieldGroup labelWidth={128}>
-        <MetaRow label="摘要" value="交接第三季上線檢查清單" />
-        <MetaRow label="負責人" value="林怡文" />
-        <MetaRow label="外部連結" value="figma.com/file/checkout-flow" placeholder="加上連結…" />
-        <MetaRow label="審查備註" value="" placeholder="加上備註…" />
-      </FieldGroup>
-    </div>
-  ),
+  args: { orientation: 'horizontal' },
+  argTypes: {
+    orientation: {
+      name: '標籤位置',
+      options: ['horizontal', 'vertical'],
+      control: { type: 'radio', labels: { horizontal: '左側', vertical: '上方' } },
+    },
+  },
+  parameters: { docs: { description: { story: '修改負責人後移到備註，前一欄會先儲存。備註按 Enter 換行，按 Ctrl + Enter 或 ⌘ + Enter 儲存。' } } },
+  render: ({ orientation }) => <TaskMetadata orientation={orientation} />,
 }
 
 /* ── 狀態 matrix:view / hover / edit（二態 canonical,hover 是 view 子態;play 驅動 hover + edit 態顯示）── */
@@ -216,87 +224,6 @@ export const EmptyDelegatedReadContract: Story = {
           <InlineEdit<string> value={status} onCommit={setStatus} label="狀態" size="sm" placeholder="設定狀態…" renderRead={renderStatusRead} />
         </Field>
       </FieldGroup>
-    )
-  },
-}
-
-/* ── 真實業務:工作項目 Description 多行就地編輯(任務管理工具的描述欄)──
-   multiline:view 態換行顯示、edit 態預設 Textarea(Enter=換行、Cmd/Ctrl+Enter 或 blur 提交)。 */
-export const MultilineDescription: Story = {
-  name: '編輯多行備註',
-  parameters: { docs: { description: { story: '按 Enter 換行，按 Ctrl + Enter 或 ⌘ + Enter 儲存。離開欄位也會儲存。' } } },
-  render: () => {
-    const [desc, setDesc] = React.useState(
-      '使用 Safari 結帳時，偶爾收不到訂單確認。\n重試 5 次，其中 2 次未收到通知。',
-    )
-    return (
-      <div className="w-[560px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
-        <Field orientation="vertical">
-          <FieldLabel>測試備註</FieldLabel>
-          <InlineEdit
-            multiline
-            value={desc}
-            onCommit={setDesc}
-            label="測試備註"
-            placeholder="新增測試備註…"
-          />
-        </Field>
-      </div>
-    )
-  },
-}
-
-/* ── 真實業務:工作項目詳情面板 —— vertical Field(FieldLabel + control)+ InlineEdit ──
-   混合 plain / Tag / 多行欄位,驗證 Tag 值與 FieldLabel + 其他 plain 值的左緣視覺對齊。 */
-export const VerticalFieldForm: Story = {
-  name: '垂直排列的任務詳情',
-  render: () => {
-    // InlineEdit 是 <Field> 的直接子時，Field 同步讀取靜態 fieldPreferredSize='sm'；若經過
-    // wrapper / memo / HOC，InlineEdit 仍會在掛載時註冊偏好，讓 Field 控件槽跟上 sm。
-    // Field 或 InlineEdit 顯式 size 永遠優先(對照 anatomy CascadeDemo)。
-    const [assignee, setAssignee] = React.useState('Alex Rivera')
-    const [status, setStatus] = React.useState('in-progress')
-    const [desc, setDesc] = React.useState('確認 Safari 結帳後是否收到訂單通知。')
-    return (
-      <div
-        data-testid="vfield-form"
-        className="flex w-[420px] flex-col gap-[var(--layout-space-loose)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]"
-      >
-        <Field orientation="vertical">
-          <FieldLabel>負責人</FieldLabel>
-          <InlineEdit value={assignee} onCommit={setAssignee} label="負責人" />
-        </Field>
-        <Field orientation="vertical">
-          <FieldLabel>狀態</FieldLabel>
-          <InlineEdit<string>
-            value={status}
-            onCommit={setStatus}
-            label="狀態"
-            renderRead={(v) => (
-              <Select mode="view" display="tag" size="sm" value={v} options={STATUS_OPTIONS} />
-            )}
-            renderEdit={(p) => (
-              <Select
-                autoFocus
-                display="tag"
-                size="sm"
-                value={p.value}
-                aria-label={p['aria-label']}
-                options={STATUS_OPTIONS}
-                defaultOpen
-                onChange={(next) => {
-                  p.onChange(next as string)
-                  p.commit()
-                }}
-              />
-            )}
-          />
-        </Field>
-        <Field orientation="vertical">
-          <FieldLabel>描述</FieldLabel>
-          <InlineEdit multiline value={desc} onCommit={setDesc} label="描述" />
-        </Field>
-      </div>
     )
   },
 }

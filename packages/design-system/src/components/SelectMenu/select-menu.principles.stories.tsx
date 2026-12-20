@@ -1,7 +1,5 @@
-// v3 canonical(2026-05-01):≥ 2 stories(UsageGuidance + CompositionRules)取代原
-// escape rationale。內部元件也要說明如何使用。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { TutorialPage, TutorialSection, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/SelectMenu/設計原則',
@@ -17,7 +15,11 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>工具列上的<StoryLink kind="Design System/Components/SelectMenu/展示" name="按鈕觸發">標籤篩選</StoryLink>一勾選就更新結果，還要能搜尋或管理標籤，直接用 SelectMenu。</p>
+        <TutorialList>
+          <li>工具列的<StoryLink kind="Design System/Components/SelectMenu/展示" name="按鈕觸發">標籤篩選</StoryLink>若要勾選後立即生效，還能搜尋或管理標籤，就用 SelectMenu。</li>
+          <li>要連選同一批結果，把搜尋框放在選單內。試著<StoryLink kind="Design System/Components/SelectMenu/展示" name="多選">搜尋商品分類</StoryLink>，勾選後關鍵字仍在。每次都要找下一個值時，把搜尋框放進多選欄位，選完就清空關鍵字。</li>
+          <li>「全選」只涵蓋目前可選項目，搜尋時隱藏。若未來新增的項目也要納入，用「不限」。底部的「管理標籤」在搜尋時仍可使用。</li>
+        </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
         <p>若要先組好幾個條件，按「套用」才更新結果，用 Popover 面板保留尚未送出的選擇。拖曳排序或逐列編輯也用面板。</p>
@@ -25,27 +27,9 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <TutorialList>
           <li>按鈕打開的清單只有動作或開關，例如匯出、顯示欄位，用 DropdownMenu。</li>
-          <li>結果要填回表單欄位時，用 Select 單選、Combobox 多選，選人員則用 PeoplePicker。這些欄位會處理標籤、清除與錯誤提示。</li>
+          <li>結果要填回表單欄位時，用 Select <StoryLink kind="Design System/Components/SelectMenu/展示" name="搜尋">單選後關閉</StoryLink>、Combobox 多選，選人員則用 PeoplePicker。這些欄位會處理標籤、清除與錯誤提示。</li>
         </TutorialList>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const CompositionRules: Story = {
-  name: '搜尋與底部動作',
-  render: () => (
-    <TutorialPage>
-      <TutorialSection title="依下一步決定搜尋框放哪裡">
-        <TutorialList>
-          <li>要連續勾選同一批結果，把搜尋框放在選單內。試著<StoryLink kind="Design System/Components/SelectMenu/展示" name="多選 + 搜尋">搜尋配送地區</StoryLink>，勾選之後關鍵字仍在。</li>
-          <li>每次選完都要找下一個值，把搜尋框放在多選欄位內。選取後關鍵字會清空，清單仍開著。</li>
-          <li>只選一次就完成的欄位，<StoryLink kind="Design System/Components/SelectMenu/展示" name="搜尋">選定後關閉</StoryLink>，留下所選的值。</li>
-        </TutorialList>
-      </TutorialSection>
-      <TutorialSection title="底部保留清單以外的操作">
-        <p>「全選」只涵蓋目前可選項目，搜尋時隱藏。若未來新增的項目也要納入，用「不限」。像「管理標籤」這類附加動作在搜尋時仍可使用。</p>
-      </TutorialSection>
     </TutorialPage>
   ),
 }

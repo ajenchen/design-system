@@ -24,14 +24,14 @@ const OPS = OPERATOR_REGISTRY.string
 const EXAMPLES_WIDTH = 'max-w-[640px]'
 const TutorialRule = createTutorialRule({ examples: true, examplesClassName: EXAMPLES_WIDTH })
 
-/* 使用指引固定三段;內容準則與尺寸規則各自一則(2026-10-20 T4:原本六段全擠在使用指引裡) */
 export const UsageGuidance: Story = {
   name: '使用指引',
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
         <TutorialList>
-          <li>幣別和金額合起來才是完整報價，讓兩欄共用一個外框。</li>
+          <li>像<StoryLink kind="Design System/Components/FieldControlGroup/展示" name="金額">幣別和金額</StoryLink>，兩欄合起來才是完整報價。共用一個標籤和外框，每格仍需各自命名。</li>
+          <li><StoryLink kind="Design System/Components/FieldControlGroup/展示" name="電話">國碼與電話號碼</StoryLink>直接排在一起，讓邊框接合。國碼固定寬度，剩餘空間留給號碼。</li>
           <li>按鈕只送出旁邊的輸入內容時，也可以接在一起，例如<StoryLink kind="Design System/Components/FieldControlGroup/展示" name="搜尋與提交">搜尋商品</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
@@ -49,19 +49,6 @@ export const UsageGuidance: Story = {
           <li>同一題有多個選項時，單選用 RadioGroup，多選用 Checkbox。</li>
         </TutorialList>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const ContentGuidelines: Story = {
-  name: '內容準則',
-  render: () => (
-    <TutorialPage>
-      <TutorialList>
-        <li>把整組放在同一個 Field 裡。每一格直接放進 FieldControlGroup，中間多包一層會讓邊框無法接合。</li>
-        <li>先替國碼或幣別預留固定寬度，號碼或金額欄用 <code>flex-1</code> 填滿剩餘空間。</li>
-        <li>為每一格分別命名，例如「國碼」和「電話號碼」，讓使用者能分辨目前焦點在哪一格。</li>
-      </TutorialList>
     </TutorialPage>
   ),
 }

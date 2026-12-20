@@ -31,8 +31,8 @@ export const UsageGuidance: Story = {
       <TutorialPage>
         <UsageSection kind="when">
           <TutorialList>
-            <li>留言或問題回報需要<StoryLink kind="Design System/Components/Textarea/展示" name="基本用法">分行輸入</StoryLink>，按 Enter 就能換行。</li>
-            <li>表單裡的備註用 <StoryLink kind="Design System/Components/Textarea/展示" name="在 Field 內">Field 加上標籤和說明</StoryLink>。長文編輯可讓輸入區<StoryLink kind="Design System/Components/Textarea/展示" name="撐滿對話框的高度">用滿對話框空間</StoryLink>。</li>
+            <li>留言或問題回報需要<StoryLink kind="Design System/Components/Textarea/展示" name="多行輸入與字數限制">分行輸入</StoryLink>，按 Enter 換行。拖曳右下角只會改變高度，寬度跟著表單。</li>
+            <li>表單裡的備註用 Field 加上標籤和說明。長文編輯可讓輸入區<StoryLink kind="Design System/Components/Textarea/展示" name="撐滿對話框的高度">用滿對話框空間</StoryLink>。</li>
           </TutorialList>
           <TutorialRule title="回報問題" note="把重現步驟、預期結果和實際結果分成三段。">
             <Textarea
@@ -74,27 +74,10 @@ export const UsageGuidance: Story = {
   },
 }
 
-// ── Resize 行為 ───────────────────────────────────────────────────────
-
-export const ResizeRule: Story = {
-  name: '縮放只允許垂直,不允許水平',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule title="長文只往下拉高" note="用滑鼠拖曳右下角，讓更多內容同時可見。寬度跟著表單，旁邊的欄位就能保持原位。">
-        <Textarea
-          defaultValue="這週的客訴大多集中在退款流程:使用者找不到退款入口、等候時間超過三天。下週先改退款入口的位置。"
-          rows={3}
-          aria-label="可垂直縮放的留言"
-        />
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
 // ── Readonly 保留邊框 ───────────────────────────────────────────────────
 
 export const ReadonlyRule: Story = {
-  name: '唯讀模式用底色標示閱讀區（不同於 Input）',
+  name: '單行和多行的唯讀樣式',
   render: () => (
     <TutorialPage>
       <TutorialRule title="多行留言保留閱讀區" note="底色和內距標出整段留言的範圍，讓它和表單說明分開。">
@@ -109,7 +92,7 @@ export const ReadonlyRule: Story = {
       <TutorialRule title="單行網址用唯讀 Input" note="只有一行時，網址可直接和其他欄位的值對齊。">
         <Input
           mode="readonly"
-          defaultValue="已送出的單行 URL:https://github.com/user/repo"
+          defaultValue="https://github.com/user/repo"
           aria-label="已送出的網址（唯讀）"
         />
       </TutorialRule>
@@ -120,7 +103,7 @@ export const ReadonlyRule: Story = {
 // ── Icon / endAction 禁止 ────────────────────────────────────────────
 
 export const NoIconRule: Story = {
-  name: '框內不放圖示 / endAction',
+  name: '送出按鈕放在留言下方',
   render: () => <NoIconRuleDemo />,
 }
 

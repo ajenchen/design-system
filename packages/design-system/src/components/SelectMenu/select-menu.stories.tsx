@@ -70,37 +70,20 @@ export const Searchable: StoryObj = {
   render: () => <SearchableDemo />,
 }
 
-const MultiSelectDemo = () => {
-  const [value, setValue] = useState<string[]>(['electronics'])
-  return (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">
-      <p className="text-caption text-fg-muted">商品分類（可複選）</p>
-      <Combobox options={categoryOptions} value={value} onChange={setValue} aria-label="商品分類" />
-    </div>
-  )
-}
-
-export const MultiSelect: StoryObj = {
+export const MultiSelect: StoryObj<{ searchable: boolean }> = {
   name: '多選',
-  render: () => <MultiSelectDemo />,
-}
-
-// ── 多選 + 搜尋 ──
-
-const MultiSearchDemo = () => {
-  const [value, setValue] = useState<string[]>([])
-  return (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">
-      <p className="text-caption text-fg-muted">配送地區（試著搜尋「國」）</p>
-      <Combobox options={countries} value={value} onChange={setValue} searchable aria-label="配送地區" />
-    </div>
-  )
-}
-
-export const MultiSearchable: StoryObj = {
-  name: '多選 + 搜尋',
-  parameters: { docs: { description: { story: '要連續挑選同一批結果時，搜尋框放在清單內。勾選後清單保持開啟，關鍵字也會保留。' } } },
-  render: () => <MultiSearchDemo />,
+  args: { searchable: true },
+  argTypes: { searchable: { name: '可搜尋', control: 'boolean' } },
+  parameters: { docs: { description: { story: '輸入 F，依序勾選 Food 和 Furniture。選單保持開啟，關鍵字也會保留。' } } },
+  render: ({ searchable }) => {
+    const [value, setValue] = useState<string[]>(['electronics'])
+    return (
+      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">
+        <p className="text-caption text-fg-muted">商品分類（可複選）</p>
+        <Combobox options={categoryOptions} value={value} onChange={setValue} searchable={searchable} aria-label="商品分類" />
+      </div>
+    )
+  },
 }
 
 // ── 按鈕觸發(2026-12-03 BL-213 起直接用)──
@@ -204,4 +187,18 @@ const OptionStatesDemo = () => {
 export const OptionStates: StoryObj = {
   name: '選項狀態',
   render: () => <OptionStatesDemo />,
+}
+
+// field-text-left-edge-inventory.json、select-all-footer-inventory.json 固定量測這個案例。
+export const MultiSearchable: StoryObj = {
+  name: '多選 + 搜尋',
+  tags: ['test-only'],
+  render: () => {
+    const [value, setValue] = useState<string[]>([])
+    return (
+      <div className="max-w-sm">
+        <Combobox options={countries} value={value} onChange={setValue} searchable aria-label="配送地區" />
+      </div>
+    )
+  },
 }

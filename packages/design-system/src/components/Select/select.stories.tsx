@@ -84,57 +84,22 @@ export const WithError: Story = {
   render: () => <SelectErrorExample />,
 }
 
-/* ── 寬度軸 hug(任務詳情 metadata)── */
 export const HugWidth: Story = {
-  name: '寬度貼合內容(詳情欄)',
-  render: () => {
+  name: '寬度貼合內容',
+  args: { size: 'sm' },
+  argTypes: { size: { name: '尺寸', control: 'radio', options: ['sm', 'md', 'lg'] } },
+  parameters: { docs: { description: { story: '兩欄共用同一筆庫存狀態。改選 Out of stock，只有第一欄隨文字變寬。切換尺寸可比較選項高度。' } } },
+  render: ({ size }) => {
     const [status, setStatus] = React.useState('in_stock')
-    const [priority, setPriority] = React.useState('medium')
     return (
-      // 任務詳情右欄場景:label 上、hug 寬 select 下 — 框線互動與一般 field 完全相同,只有寬度依 value 收縮
-      <div className="flex w-72 flex-col gap-[var(--layout-space-loose)]">{/* width-container-allow: 範例外框代表一個窄區塊(w-72 模擬任務詳情右欄) */}
-        <Field>
-          <FieldLabel>Status</FieldLabel>
-          <Select width="hug" size="sm" options={statusOptions} value={status} onChange={setStatus} aria-label="Status(hug width demo)" />
-        </Field>
-        <Field>
-          <FieldLabel>Priority</FieldLabel>
-          <Select
-            width="hug"
-            size="sm"
-            options={[
-              { value: 'high', label: 'High' },
-              { value: 'medium', label: 'Medium' },
-              { value: 'low', label: 'Low' },
-            ]}
-            value={priority}
-            onChange={setPriority}
-            aria-label="Priority(hug width demo)"
-          />
-        </Field>
-      </div>
-    )
-  },
-}
-
-// @story-history: DisplayMode(plain/tag × edit/readonly)retired 2026-07-17 per audit Dim 24 —
-//   為 anatomy.stories.tsx ColorMatrix(plain/tag × edit/readonly/disabled 完整矩陣)的嚴格子集;
-//   plain vs tag 的選用原則另由 principles.stories.tsx DisplayModeRule 承載。展示版無新增約束
-//   (earn-existence 2-test 雙 NO)→ retire。display 模式 canonical home = anatomy ColorMatrix + principles DisplayModeRule。
-
-/* ── 尺寸與 Button 對齊 ── */
-const SIZE_NAME = { sm: '小', md: '標準', lg: '大' } as const
-export const SizeAlignment: Story = {
-  name: '比較欄位和選單的尺寸',
-  parameters: { docs: { description: { story: '從小到大依序展開選單，比較選項的高度。改選一次，另外兩欄也會顯示同一筆庫存狀態。' } } },
-  render: () => {
-    const [value, setValue] = React.useState('in_stock')
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-loose)]">
-        {(['sm', 'md', 'lg'] as const).map(size => (
-          <Select key={size} aria-label={`庫存狀態(${SIZE_NAME[size]}尺寸)`} size={size} options={statusOptions} value={value} onChange={setValue} className="max-w-xs" />
-        ))}
-      </div>
+      <ExampleStack className="max-w-xs">
+        <ExampleSection title="貼合內容">
+          <Select width="hug" size={size} options={statusOptions} value={status} onChange={setStatus} aria-label="庫存狀態（貼合內容）" />
+        </ExampleSection>
+        <ExampleSection title="填滿欄寬">
+          <Select size={size} options={statusOptions} value={status} onChange={setStatus} aria-label="庫存狀態（填滿欄寬）" />
+        </ExampleSection>
+      </ExampleStack>
     )
   },
 }
@@ -230,7 +195,7 @@ const currencyOptions = [
 ]
 
 export const LoadingFirstOpen: Story = {
-  name: '選項載入中(首次開啟)',
+  name: '首次開啟時載入選項',
   parameters: { docs: { description: { story: '第一次讀取結算幣別時，選單內顯示「載入選項中」。' } } },
   render: () => (
     <div className="max-w-xs">
@@ -240,7 +205,7 @@ export const LoadingFirstOpen: Story = {
 }
 
 export const ValueLoading: Story = {
-  name: '值處理中(儲存)',
+  name: '儲存選取結果',
   parameters: { docs: { description: { story: '儲存 JPY 時，進度圖示出現在欄位右側。仍可展開清單改選幣別。' } } },
   render: () => (
     <div className="max-w-xs">
@@ -260,7 +225,7 @@ export const NoOptions: Story = {
 }
 
 export const GroupedSearch: Story = {
-  name: '分組 + 搜尋',
+  name: '搜尋分組選項',
   parameters: { docs: { description: { story: '輸入 JPY，只留下亞洲組。清空搜尋後，亞洲和歐美兩組之間的分隔線會重新出現。' } } },
   render: () => (
     <div className="max-w-xs">
@@ -328,7 +293,7 @@ function RemoteSearchDemo() {
 }
 
 export const RemoteSearch: Story = {
-  name: '遠端搜尋(建議 → 載入 → 結果)',
+  name: '從伺服器搜尋',
   parameters: { docs: { description: { story: '先看最近瀏覽的三頁，輸入 meeting 試找「會議記錄」。模擬查詢期間只顯示載入提示，清空關鍵字就能回到建議清單。' } } },
   render: () => <RemoteSearchDemo />,
 }
@@ -498,4 +463,17 @@ export const InDataTable: Story = {
       <DataTable columns={columns} data={data} maxHeight="none" />
     )
   },
+}
+
+// field-text-left-edge-inventory.json 固定量測這個案例。
+export const SizeAlignment: Story = {
+  name: '比較欄位和選單的尺寸',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      {(['sm', 'md', 'lg'] as const).map(size => (
+        <Select key={size} aria-label={`庫存狀態（${size}）`} size={size} options={statusOptions} defaultValue="in_stock" className="max-w-xs" />
+      ))}
+    </div>
+  ),
 }

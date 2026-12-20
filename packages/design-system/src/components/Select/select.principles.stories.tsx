@@ -1,7 +1,3 @@
-// @principles-rationale: Merged WhenToUse + WhenNotToUse(已是 vs 近親 — RadioGroup /
-// SegmentedControl / Combobox / Switch)into a single `UsageGuidance` story (3 sections)
-// per 2026-04-26 user mandate. DisplayModeRule / ImmediateVsSubmitRule / SearchableRule
-// / NativeSelectRule kept as separate principles.
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Select, type SelectOption } from './select'
@@ -44,10 +40,10 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <TutorialRule title="一個欄位只存一個值" note="商品只有一個主分類，收起清單後顯示目前的分類即可。">
+        <TutorialRule title="只選一項，清單短時直接選" note="主要用觸控操作時，系統會接手選取。名稱本身要能辨識，避免只靠圖示或顏色。">
           <Select aria-label="商品主分類" options={categoryOptions} defaultValue="electronics" />
         </TutorialRule>
-        <TutorialRule title="選項多，使用者知道要找什麼" note="倉庫名稱相似時，輸入編號就能找到出貨倉。">
+        <TutorialRule title="名稱相似時，讓人用編號找" note={<>輸入 B17 找出台中倉。也可試試<StoryLink kind="Design System/Components/Select/展示" name="搜尋">用關鍵字找出貨國家</StoryLink>。</>}>
           <Select
             aria-label="出貨倉"
             searchable
@@ -55,7 +51,6 @@ export const UsageGuidance: Story = {
               { value: 'A01', label: 'A01 台北一倉' },
               { value: 'A02', label: 'A02 台北二倉' },
               { value: 'B17', label: 'B17 台中倉' },
-              { value: 'C05', label: 'C05 高雄倉' },
             ]}
             placeholder="選擇出貨倉…"
           />
@@ -79,7 +74,7 @@ export const UsageGuidance: Story = {
             defaultValue="credit"
           />
         </TutorialRule>
-        <TutorialRule title="頻繁切換檢視時，用 SegmentedControl" note="工具列容得下這三項時，直接列出來，每次切換就能少開一次清單。">
+        <TutorialRule title="頻繁切換檢視時，用 SegmentedControl" note="試著來回切換任務狀態。工具列容得下時，直接列出三個選項就能少開一次清單。">
           <Select
             aria-label="任務狀態篩選"
             options={[
@@ -121,7 +116,7 @@ export const DisplayModeRule: Story = {
 }
 
 export const ImmediateVsSubmitRule: Story = {
-  name: '即時套用 vs 隨表單送出',
+  name: '選完就套用或等儲存',
   render: () => {
     const [immediate, setImmediate] = React.useState('in_stock')
     const [draft, setDraft] = React.useState('electronics')
@@ -166,46 +161,25 @@ export const ImmediateVsSubmitRule: Story = {
   },
 }
 
+// field-text-left-edge-inventory.json 固定量測這個案例。
 export const SearchableRule: Story = {
   name: '何時開啟搜尋',
+  tags: ['test-only'],
   render: () => (
     <TutorialPage>
-      <TutorialRule
-        title="已知編號時，讓使用者直接搜尋"
-        note="在桌機輸入 8210，試著從相同開頭的產品代碼中找出一筆。"
-      >
-        <Select aria-label="產品代碼"
-          searchable
-          options={[
-            { value: 'sku-4837', label: 'SKU-4837' },
-            { value: 'sku-8210', label: 'SKU-8210' },
-            { value: 'sku-9104', label: 'SKU-9104' },
-          ]}
-          placeholder="搜尋產品代碼…"
-        />
-      </TutorialRule>
-
-      <TutorialRule title="短清單能一眼看完時，直接選取" note="商品分類好辨認，展開就能選。清單變長時，再看使用者是否常用關鍵字找項目。">
-        <Select aria-label="商品分類" options={categoryOptions} defaultValue="electronics" />
-      </TutorialRule>
-      <StoryLink kind="Design System/Components/Select/展示" name="搜尋">試用國家搜尋</StoryLink>
+      <Select aria-label="產品代碼" searchable options={[{ value: 'sku-8210', label: 'SKU-8210' }]} placeholder="搜尋產品代碼…" />
+      <Select aria-label="商品分類" options={categoryOptions} defaultValue="electronics" />
     </TutorialPage>
   ),
 }
 
+// field-text-left-edge-inventory.json 固定量測這個案例。
 export const NativeSelectRule: Story = {
   name: '桌機自建選單 vs 手機原生選擇器',
-  render: () => {
-    const [value, setValue] = React.useState('electronics')
-    return (
-      <TutorialPage>
-        <TutorialRule
-          title="觸控裝置使用系統選擇器"
-          note="用滑鼠點開可看到浮動清單。主要輸入方式為觸控時，系統接手選取，選項名稱本身就要能辨識，避免只靠顏色或圖示。"
-        >
-          <Select aria-label="商品分類" options={categoryOptions} value={value} onChange={setValue} />
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
+  tags: ['test-only'],
+  render: () => (
+    <TutorialPage>
+      <Select aria-label="商品分類" options={categoryOptions} defaultValue="electronics" />
+    </TutorialPage>
+  ),
 }

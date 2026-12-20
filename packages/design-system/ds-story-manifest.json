@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-20T05:06:05.247Z"
+    "generatedAt": "2026-12-20T13:44:09.923Z"
   },
   "components": {
     "accordion": {
@@ -995,12 +995,9 @@
           "design-system-components-field-展示--horizontal-label-alignment",
           "design-system-components-field-展示--mixed-control-alignment",
           "design-system-components-field-展示--segmented-control-in-field",
-          "design-system-components-field-展示--block-control-radio-group",
           "design-system-components-field-展示--button-as-control",
-          "design-system-components-field-展示--label-width",
           "design-system-components-field-展示--with-slider",
           "design-system-components-field-展示--slider-aligns-with-other-fields",
-          "design-system-components-field-展示--slider-with-live-number-input",
           "design-system-components-field-展示--form-validation",
           "design-system-components-field-展示--inline-search-yield-width-contract",
           "design-system-components-field-展示--view-alignment-contract",
@@ -1020,8 +1017,8 @@
         ],
         "設計原則": [
           "design-system-components-field-設計原則--usage-guidance",
-          "design-system-components-field-設計原則--orientation-rule",
-          "design-system-components-field-設計原則--not-for-form-actions-rule"
+          "design-system-components-field-設計原則--not-for-form-actions-rule",
+          "design-system-components-field-設計原則--orientation-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -1043,7 +1040,6 @@
         ],
         "設計原則": [
           "design-system-components-fieldcontrolgroup-設計原則--usage-guidance",
-          "design-system-components-fieldcontrolgroup-設計原則--content-guidelines",
           "design-system-components-fieldcontrolgroup-設計原則--size-rule"
         ]
       },
@@ -1203,8 +1199,6 @@
           "design-system-components-inlineedit-展示--states",
           "design-system-components-inlineedit-展示--select-tag-field",
           "design-system-components-inlineedit-展示--empty-delegated-read-contract",
-          "design-system-components-inlineedit-展示--multiline-description",
-          "design-system-components-inlineedit-展示--vertical-field-form",
           "design-system-components-inlineedit-展示--commit-on-host-unmount"
         ],
         "設計規格": [
@@ -1217,10 +1211,7 @@
           "design-system-components-inlineedit-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-inlineedit-設計原則--when-to-use",
-          "design-system-components-inlineedit-設計原則--when-not-to-use",
-          "design-system-components-inlineedit-設計原則--vs-control-view",
-          "design-system-components-inlineedit-設計原則--content-guidelines"
+          "design-system-components-inlineedit-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1244,10 +1235,7 @@
         ],
         "設計原則": [
           "design-system-components-input-設計原則--usage-guidance",
-          "design-system-components-input-設計原則--mode-rule",
-          "design-system-components-input-設計原則--start-icon-rule",
-          "design-system-components-input-設計原則--end-action-rule",
-          "design-system-components-input-設計原則--error-rule"
+          "design-system-components-input-設計原則--start-icon-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -1257,13 +1245,11 @@
       "tiers": {
         "展示": [
           "design-system-components-linkinput-展示--default",
-          "design-system-components-linkinput-展示--empty",
           "design-system-components-linkinput-展示--error-text",
           "design-system-components-linkinput-展示--clearable",
           "design-system-components-linkinput-展示--save-error",
           "design-system-components-linkinput-展示--modes",
           "design-system-components-linkinput-展示--custom-label",
-          "design-system-components-linkinput-展示--value-icon",
           "design-system-components-linkinput-展示--value-icon-probe"
         ],
         "設計規格": [
@@ -1276,7 +1262,6 @@
         "設計原則": [
           "design-system-components-linkinput-設計原則--usage-guidance",
           "design-system-components-linkinput-設計原則--display-state-rule",
-          "design-system-components-linkinput-設計原則--validation-rule",
           "design-system-components-linkinput-設計原則--empty-rule"
         ]
       },
@@ -1354,7 +1339,6 @@
         ],
         "設計原則": [
           "design-system-components-numberinput-設計原則--usage-guidance",
-          "design-system-components-numberinput-設計原則--alignment-rule",
           "design-system-components-numberinput-設計原則--format-options-rule"
         ]
       },
@@ -1539,7 +1523,6 @@
         ],
         "設計原則": [
           "design-system-components-radiogroup-設計原則--usage-guidance",
-          "design-system-components-radiogroup-設計原則--decision-node-rule",
           "design-system-components-radiogroup-設計原則--must-be-in-group-rule"
         ]
       },
@@ -1562,9 +1545,7 @@
         ],
         "設計原則": [
           "design-system-components-rating-設計原則--usage-guidance",
-          "design-system-components-rating-設計原則--interactive-vs-read-only-rule",
-          "design-system-components-rating-設計原則--whole-stars-and-compact",
-          "design-system-components-rating-設計原則--yellow-star-convention"
+          "design-system-components-rating-設計原則--whole-stars-and-compact"
         ]
       },
       "openSnapshotIds": [],
@@ -1628,7 +1609,6 @@
           "design-system-components-select-展示--modes",
           "design-system-components-select-展示--with-error",
           "design-system-components-select-展示--hug-width",
-          "design-system-components-select-展示--size-alignment",
           "design-system-components-select-展示--clearable",
           "design-system-components-select-展示--searchable",
           "design-system-components-select-展示--creatable",
@@ -1639,7 +1619,8 @@
           "design-system-components-select-展示--remote-search",
           "design-system-components-select-展示--option-prefix",
           "design-system-components-select-展示--option-prefix-across-modes",
-          "design-system-components-select-展示--in-data-table"
+          "design-system-components-select-展示--in-data-table",
+          "design-system-components-select-展示--size-alignment"
         ],
         "設計規格": [
           "design-system-components-select-設計規格--overview",
@@ -1667,9 +1648,9 @@
           "design-system-components-selectmenu-展示--single-select",
           "design-system-components-selectmenu-展示--searchable",
           "design-system-components-selectmenu-展示--multi-select",
-          "design-system-components-selectmenu-展示--multi-searchable",
           "design-system-components-selectmenu-展示--button-trigger",
-          "design-system-components-selectmenu-展示--option-states"
+          "design-system-components-selectmenu-展示--option-states",
+          "design-system-components-selectmenu-展示--multi-searchable"
         ],
         "設計規格": [
           "design-system-components-selectmenu-設計規格--overview",
@@ -1680,8 +1661,7 @@
           "design-system-components-selectmenu-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-selectmenu-設計原則--usage-guidance",
-          "design-system-components-selectmenu-設計原則--composition-rules"
+          "design-system-components-selectmenu-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1690,11 +1670,11 @@
     "selectioncontrol": {
       "tiers": {
         "展示": [
-          "design-system-internal-selectioncontrol-展示--notification-preferences",
           "design-system-internal-selectioncontrol-展示--plan-picker",
           "design-system-internal-selectioncontrol-展示--with-prefix-icon",
           "design-system-internal-selectioncontrol-展示--with-prefix-avatar-block",
-          "design-system-internal-selectioncontrol-展示--mixed-description-groups-probe"
+          "design-system-internal-selectioncontrol-展示--mixed-description-groups-probe",
+          "design-system-internal-selectioncontrol-展示--notification-preferences"
         ],
         "設計規格": [
           "design-system-internal-selectioncontrol-設計規格--overview",
@@ -1704,8 +1684,7 @@
           "design-system-internal-selectioncontrol-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-internal-selectioncontrol-設計原則--usage-guidance",
-          "design-system-internal-selectioncontrol-設計原則--composition-rules"
+          "design-system-internal-selectioncontrol-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1822,7 +1801,6 @@
       "tiers": {
         "展示": [
           "design-system-components-slider-展示--size-alignment",
-          "design-system-components-slider-展示--min-max-step",
           "design-system-components-slider-展示--on-commit"
         ],
         "設計規格": [
@@ -1838,7 +1816,6 @@
         "設計原則": [
           "design-system-components-slider-設計原則--usage-guidance",
           "design-system-components-slider-設計原則--position-as-state-rule",
-          "design-system-components-slider-設計原則--hover-uses-shadow-rule",
           "design-system-components-slider-設計原則--thumb-binding-rule"
         ]
       },
@@ -1897,8 +1874,8 @@
       "tiers": {
         "展示": [
           "design-system-components-switch-展示--modes",
-          "design-system-components-switch-展示--states",
-          "design-system-components-switch-展示--with-label"
+          "design-system-components-switch-展示--with-label",
+          "design-system-components-switch-展示--states"
         ],
         "設計規格": [
           "design-system-components-switch-設計規格--overview",
@@ -1910,8 +1887,7 @@
         ],
         "設計原則": [
           "design-system-components-switch-設計原則--usage-guidance",
-          "design-system-components-switch-設計原則--readonly-vs-disabled-rule",
-          "design-system-components-switch-設計原則--disabled-opacity-rule"
+          "design-system-components-switch-設計原則--readonly-vs-disabled-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -1983,9 +1959,9 @@
     "textarea": {
       "tiers": {
         "展示": [
-          "design-system-components-textarea-展示--default",
           "design-system-components-textarea-展示--in-field",
-          "design-system-components-textarea-展示--fill-dialog-height"
+          "design-system-components-textarea-展示--fill-dialog-height",
+          "design-system-components-textarea-展示--default"
         ],
         "設計規格": [
           "design-system-components-textarea-設計規格--overview",
@@ -1998,7 +1974,6 @@
         ],
         "設計原則": [
           "design-system-components-textarea-設計原則--usage-guidance",
-          "design-system-components-textarea-設計原則--resize-rule",
           "design-system-components-textarea-設計原則--readonly-rule",
           "design-system-components-textarea-設計原則--no-icon-rule"
         ]
@@ -2148,5 +2123,5 @@
     }
   },
   "totalComponents": 71,
-  "totalStories": 1225
+  "totalStories": 1200
 }

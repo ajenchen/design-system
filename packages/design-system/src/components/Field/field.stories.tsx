@@ -19,7 +19,7 @@ import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Rating } from '@/design-system/components/Rating/rating'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
-import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { InlineSearchYieldWidthProbe, ViewAlignmentProbe } from './_field-contract-probes'
 import { ReadingContextDemo, ReadingContextFixture } from './_demo-reading-context'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -296,34 +296,36 @@ export const StateCascade: Story = {
 
 // ── Horizontal ──────────────────────────────────────────────────────────
 
-export const Horizontal: Story = {
+export const Horizontal: StoryObj<{ labelWidth: number | string }> = {
   name: '水平',
-  parameters: { layout: 'fullscreen' },
-  render: () => (
+  args: { labelWidth: 120 },
+  argTypes: { labelWidth: { name: '標籤寬度', control: 'select', options: [80, 120, 160, '30%'] } },
+  parameters: {
+    layout: 'fullscreen',
+    docs: { description: { story: '依最長的標籤調整整組寬度，讓輸入框和單選選項靠左對齊。多行選項的標籤對齊第一行。' } },
+  },
+  render: ({ labelWidth }) => (
     <WidthContainer maxWidth={672} data-layout-body="hug">
-      <FieldGroup labelWidth={120}>
+      <FieldGroup labelWidth={labelWidth}>
         <Field orientation="horizontal" required>
           <FieldLabel>姓名</FieldLabel>
           <Input placeholder="請輸入姓名" />
-          <FieldDescription>中英文皆可</FieldDescription>
         </Field>
-
         <Field orientation="horizontal">
-          <FieldLabel>Email</FieldLabel>
-          <Input placeholder="name@example.com" />
+          <FieldLabel>發票寄送方式</FieldLabel>
+          <RadioGroup defaultValue="email">
+            <RadioGroupItem value="email" label="電子郵件" />
+            <RadioGroupItem value="post" label="郵寄" />
+          </RadioGroup>
         </Field>
-
-        <Field orientation="horizontal" required invalid>
-          <FieldLabel>密碼</FieldLabel>
-          <Input type="password" placeholder="至少 8 碼" />
-          <FieldError>請輸入密碼</FieldError>
+        <Field orientation="horizontal">
+          <FieldLabel>備註</FieldLabel>
+          <Input placeholder="選填" />
         </Field>
       </FieldGroup>
     </WidthContainer>
   ),
 }
-
-// ── Horizontal 垂直對齊公式驗證 ─────────────────────────────────────────
 
 export const HorizontalLabelAlignment: Story = {
   name: '水平:標籤與控件垂直對齊',
@@ -528,65 +530,6 @@ export const SegmentedControlInField: Story = {
   ),
 }
 
-// @story-history: States retired 2026-05-17 per audit Dim 24 —
-//   anatomy.stories.tsx StateBehavior own required/disabled/invalid/readonly state matrix。
-//   展示層保留 typical real-product 情境(Block control / Mode 等),避免跟 anatomy trait grid 重複。
-
-// ── Block Control: RadioGroup ───────────────────────────────────────────
-
-export const BlockControlRadioGroup: Story = {
-  name: '多行單選項目與標籤對齊',
-  render: () => (
-    <ExampleStack className="max-w-3xl">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明) */}
-      <ExampleSection title="標籤在上方" description="單選項目逐項往下排，欄位隨選項數量增高。">
-        <div className="max-w-sm">
-          <Field>
-            <FieldLabel>性別</FieldLabel>
-            <RadioGroup defaultValue="female">
-              <RadioGroupItem value="male" label="男性" />
-              <RadioGroupItem value="female" label="女性" />
-              <RadioGroupItem value="other" label="其他" />
-            </RadioGroup>
-            <FieldDescription>會用於統計報表,可隨時修改</FieldDescription>
-          </Field>
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="標籤在左側" description="標籤對齊第一個選項，其他選項往下排。">
-        <Field orientation="horizontal" labelWidth="120px">
-          <FieldLabel>性別</FieldLabel>
-          <RadioGroup defaultValue="female">
-            <RadioGroupItem value="male" label="男性" />
-            <RadioGroupItem value="female" label="女性" />
-            <RadioGroupItem value="other" label="其他" />
-          </RadioGroup>
-        </Field>
-      </ExampleSection>
-
-      <ExampleSection title="穿插單行輸入框" description="比較姓名、性別和 Email 的起點。三個欄位共用相同的標籤寬度。">
-        <FieldGroup labelWidth={120}>
-          <Field orientation="horizontal" required>
-            <FieldLabel>姓名</FieldLabel>
-            <Input placeholder="請輸入姓名" />
-          </Field>
-          <Field orientation="horizontal" required>
-            <FieldLabel>性別</FieldLabel>
-            <RadioGroup defaultValue="female">
-              <RadioGroupItem value="male" label="男性" />
-              <RadioGroupItem value="female" label="女性" />
-              <RadioGroupItem value="other" label="其他" />
-            </RadioGroup>
-          </Field>
-          <Field orientation="horizontal">
-            <FieldLabel>Email</FieldLabel>
-            <Input placeholder="name@example.com" />
-          </Field>
-        </FieldGroup>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
 // ── Button as Data Input Affordance ─────────────────────────────────────
 
 export const ButtonAsControl: Story = {
@@ -630,85 +573,20 @@ export const ButtonAsControl: Story = {
   },
 }
 
-// ── Label Width 變化 ────────────────────────────────────────────────────
-
-export const LabelWidth: Story = {
-  name: '標籤寬度',
-  render: () => (
-    <ExampleGroup className="max-w-2xl">{/* width-container-allow: 只展示標籤寬度行為的對照欄(每列各一個欄位,不是一張表單) */}
-      <ExampleCaption>比較不同標籤寬度。實際排版時，依最長的標籤決定整組寬度，讓各欄的輸入區靠左對齊。</ExampleCaption>
-      <div className="flex flex-col gap-[var(--layout-space-loose)]">
-        <ExampleGroup>
-          <ExampleCaption>固定 80 px</ExampleCaption>
-          <Field orientation="horizontal" labelWidth="80px">
-            <FieldLabel>城市</FieldLabel>
-            <Input placeholder="如:台北市" />
-          </Field>
-        </ExampleGroup>
-        <ExampleGroup>
-          <ExampleCaption>固定 160 px</ExampleCaption>
-          <Field orientation="horizontal" labelWidth="160px">
-            <FieldLabel>公司統一編號</FieldLabel>
-            <Input placeholder="8 碼數字" />
-          </Field>
-        </ExampleGroup>
-        <ExampleGroup>
-          <ExampleCaption>固定 240 px</ExampleCaption>
-          <Field orientation="horizontal" labelWidth="240px">
-            <FieldLabel>發票寄送電子郵件地址</FieldLabel>
-            <Input placeholder="billing@company.com" />
-          </Field>
-        </ExampleGroup>
-        <ExampleGroup>
-          <ExampleCaption>佔欄位寬度的 30%</ExampleCaption>
-          <Field orientation="horizontal" labelWidth="30%">
-            <FieldLabel>備註</FieldLabel>
-            <Input placeholder="選填" />
-          </Field>
-        </ExampleGroup>
-      </div>
-    </ExampleGroup>
-  ),
-}
-
-// ── Slider in Field ──────────────────────────────────────────────────────
-
 export const WithSlider: Story = {
-  name: '用滑桿調整數值或範圍',
+  name: '用滑桿選取價格區間',
   parameters: { layout: 'fullscreen' },
   render: () => {
-    const [volume, setVolume] = React.useState([60])
     const [priceRange, setPriceRange] = React.useState([2000, 8000])
     return (
       <WidthContainer maxWidth={384} data-layout-body="hug">
-        <FieldGroup>
-          <Field>
-            <FieldLabel>音量</FieldLabel>
-            <Slider value={volume} onValueChange={setVolume} />
-            <FieldDescription>目前 {volume[0]}%</FieldDescription>
-          </Field>
-
-          <Field>
-            <FieldLabel>價格區間</FieldLabel>
-            <Slider
-              value={priceRange}
-              onValueChange={setPriceRange}
-              min={0}
-              max={10000}
-              step={100}
-            />
-            <FieldDescription>
-              NT$ {priceRange[0].toLocaleString()} – NT${' '}
-              {priceRange[1].toLocaleString()}
-            </FieldDescription>
-          </Field>
-
-          <Field>
-            <FieldLabel>儲存空間配額</FieldLabel>
-            <Slider defaultValue={[40]} disabled />
-            <FieldDescription>由系統管理員設定,無法自行調整</FieldDescription>
-          </Field>
-        </FieldGroup>
+        <Field>
+          <FieldLabel>價格區間</FieldLabel>
+          <Slider value={priceRange} onValueChange={setPriceRange} min={0} max={10000} step={100} />
+          <FieldDescription>
+            NT$ {priceRange[0].toLocaleString('zh-TW')} – NT$ {priceRange[1].toLocaleString('zh-TW')}
+          </FieldDescription>
+        </Field>
       </WidthContainer>
     )
   },
@@ -750,43 +628,6 @@ export const SliderAlignsWithOtherFields: Story = {
       </div>
     </ExampleGroup>
   ),
-}
-
-// ── Slider 配 NumberInput(常見雙向綁定 pattern)──────────────────────
-
-export const SliderWithLiveNumberInput: Story = {
-  name: '拖曳或輸入縮放比例',
-  render: () => {
-    const [value, setValue] = React.useState(50)
-    return (
-      <div className="max-w-sm">
-        <Field>
-          <FieldLabel>縮放比例</FieldLabel>
-          {/* @layout-space-magic-ok: Slider ↔ 同步的 NumberInput = 同一個值的兩個橫排輸入,規則 5「緊密相關」gap 8px(layoutSpace.spec.md:246 規則 5) */}
-          <div className="flex items-center gap-2 w-full">
-            <div className="flex-1 min-w-0">
-              <Slider
-                value={[value]}
-                onValueChange={v => setValue(v[0])}
-                min={0}
-                max={200}
-              />
-            </div>
-            <NumberInput
-              width={96}
-              value={value}
-              aria-label="縮放比例（百分比）"
-              onChange={v => setValue(Math.min(200, Math.max(0, v ?? 0)))}
-            />
-          </div>
-          {/* Slider 與 NumberInput 透過 `h-field-md` 對齊高度——實作細節,不進使用者可見文案 */}
-          <FieldDescription>
-            範圍為 0–200%。試著輸入 250 再按 Tab，數字會回到滑桿的上限。
-          </FieldDescription>
-        </Field>
-      </div>
-    )
-  },
 }
 
 // ── 表單驗證(useFormValidation)──────────────────────────────────────────

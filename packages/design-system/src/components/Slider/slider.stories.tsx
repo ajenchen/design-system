@@ -3,7 +3,7 @@ import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Slider } from './slider'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'
-import { Field, FieldLabel, FieldDescription } from '@/design-system/components/Field/field'
+import { Field, FieldLabel } from '@/design-system/components/Field/field'
 
 const meta: Meta<typeof Slider> = {
   title: 'Design System/Components/Slider/展示',
@@ -17,13 +17,6 @@ const meta: Meta<typeof Slider> = {
 export default meta
 
 type Story = StoryObj<typeof Slider>
-
-
-// @story-history: Default / Range retired 2026-05-17 per audit Dim 24 —
-//   anatomy.stories.tsx Overview(含 Anatomy + Range mode 子段)已 cover baseline + range showcase。
-//   展示層保留 typical 情境(SizeAlignment / MinMaxStep / Disabled 等),避免跟 anatomy 重複。
-
-// ── Sizes(容器對齊)───────────────────────────────────────────────────
 
 // Slider 與 NumberInput 綁同一個值(稽核 M053):拖 Slider 數字跟著變,改數字 Slider 跟著動
 function SyncedVolume() {
@@ -39,7 +32,7 @@ function SyncedVolume() {
 
 export const SizeAlignment: Story = {
   name: '拖曳或輸入音量',
-  parameters: { docs: { description: { story: '先拖動滑桿，再輸入 43。兩種操作共用同一個音量，範圍為 0 到 100。' } } },
+  parameters: { docs: { description: { story: '拖動滑桿，再輸入 43，確認音量同步改變。輸入 150 後按 Tab，數值會回到上限 100。' } } },
   render: () => (
     <Field orientation="horizontal" size="md" className="max-w-[420px]">
       <FieldLabel>音量</FieldLabel>
@@ -48,31 +41,9 @@ export const SizeAlignment: Story = {
   ),
 }
 
-// ── Min / Max / Step ─────────────────────────────────────────────────────
-
-export const MinMaxStep: Story = {
-  name: '設定圖片匯出品質',
-  render: () => {
-    const [quality, setQuality] = React.useState([80])
-    return (
-      <Field className="max-w-[360px]">
-        <FieldLabel>匯出圖片品質</FieldLabel>
-        <Slider value={quality} onValueChange={setQuality} min={10} max={100} step={5} />
-        <FieldDescription>目前 {quality[0]}%，可選 10% 到 100%，每次調整 5 個百分點。</FieldDescription>
-      </Field>
-    )
-  },
-}
-
-// @story-history: Disabled retired 2026-05-17 per audit Dim 24 —
-//   anatomy.stories.tsx StateBehavior 已 cover disabled state(單值 + 範圍)。展示層保留 SizeAlignment + MinMaxStep + OnCommit。
-//   2026-06-11:刪除 zombie export `Disabled_REMOVED`,對齊 DS-wide comment-only 退役慣例(deep-audit dim25)。
-
-// ── With live value commit ──────────────────────────────────────────────
-
 export const OnCommit: Story = {
   name: '放開把手後套用價格上限',
-  parameters: { docs: { description: { story: '拖動時先預覽，放開才套用價格上限。改用方向鍵時，每次有效調整都會立即套用。' } } },
+  parameters: { docs: { description: { story: '可設定 0 到 10,000 元。拖動時先預覽，放開才套用。按方向鍵每次調整 100 元，立即套用。' } } },
   render: () => {
     const [preview, setPreview] = React.useState([3000])
     const [applied, setApplied] = React.useState([3000])

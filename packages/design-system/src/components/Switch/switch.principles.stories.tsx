@@ -9,7 +9,6 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-
 const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'max-w-md' })
 
 export const UsageGuidance: Story = {
@@ -19,7 +18,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <TutorialList>
           <li>藍牙、自動儲存等設定只有開和關，切換後立即生效。</li>
-          <li>在設定清單中，<StoryLink kind="Design System/Components/Switch/展示" name="搭配標籤">用標籤說明功能</StoryLink>，讓整列都能點選。</li>
+          <li>點<StoryLink kind="Design System/Components/Switch/展示" name="搭配標籤">通知設定的標籤</StoryLink>也能切換。關閉總開關後，子項變淡，仍可從顏色和圓鈕位置看出恢復後的設定。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
@@ -46,21 +45,6 @@ export const ReadonlyVsDisabledRule: Story = {
       </TutorialRule>
       <TutorialRule title="停用時，說明何時可以操作" note="缺少必要條件時，淡化開關並指出下一步。">
         <Switch disabled label="簡訊通知" description="請先驗證手機號碼" />
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const DisabledOpacityRule: Story = {
-  name: '停用時為何保留顏色',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="讓人預知恢復通知後會發生什麼"
-        note="關閉通知後，原有偏好仍然保留。停用的開關變淡，仍可從顏色和圓鈕位置看出，恢復通知時會播放提示音，但不會顯示訊息預覽。"
-      >
-        <Switch disabled defaultChecked label="播放提示音" />
-        <Switch disabled label="顯示訊息預覽" />
       </TutorialRule>
     </TutorialPage>
   ),
