@@ -133,7 +133,7 @@ export const Overview: Story = {
                 </aside>
               </div>
               {/* Filmstrip */}
-              <div className="h-24 shrink-0 bg-surface-raised border-t border-divider flex items-center px-6 gap-1">
+              <div className="h-24 shrink-0 bg-surface-raised border-t border-divider pt-px flex items-center px-6 gap-1">
                 <span className="text-caption text-fg-muted mr-3">縮圖列</span>
                 {[0, 1, 2, 3, 4].map((i) => (
                   <div
@@ -181,7 +181,7 @@ export const Overview: Story = {
               <tr>
                 <Td mono>Filmstrip</Td>
                 <Td mono>showFilmstrip && files.length &gt; 1</Td>
-                <Td mono>h-24, bg-surface-raised, border-t</Td>
+                <Td mono>h-24, bg-surface-raised, border-t, pt-px</Td>
                 <Td>64×64 thumb 水平捲動(horizontal-overflow pattern)</Td>
               </tr>
             </tbody>
@@ -497,7 +497,7 @@ export const ColorMatrix: Story = {
                 <span className="text-body text-fg-secondary">InfoPanel — bg-surface-raised</span>
               </aside>
             </div>
-            <div className="h-24 flex items-center px-6 bg-surface-raised border-t border-divider">
+            <div className="h-24 flex items-center px-6 bg-surface-raised border-t border-divider pt-px">
               <span className="text-body text-fg-secondary">Filmstrip — bg-surface-raised</span>
             </div>
           </div>
@@ -642,7 +642,7 @@ export const SizeMatrix: Story = {
               <tr>
                 <Td>Filmstrip 高</Td>
                 <Td mono>h-24(96px)</Td>
-                <Td>固定 96:thumb 64 + py-2(16px)留白</Td>
+                <Td>固定 96(含上框線 1px 與 pt-px,置中格 94 → 縮圖上緣落整數像素):thumb 64 + py-2(16px)留白</Td>
               </tr>
               <tr>
                 <Td>Filmstrip thumb</Td>

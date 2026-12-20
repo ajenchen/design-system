@@ -104,6 +104,7 @@ ProfileCard 的 default actions **是「傳訊息 + 語音通話」**(chat app �
 
 - **Avatar**：透過 Avatar `status` prop 顯示狀態圓點（見 `avatar.spec.md`）
 - **Text column 對齊**：最小高度對齊 avatar 高度——短文字（單行名字）垂直置中於 avatar；長文字（多行名字 + subtitle）自然撐高
+  - 歸屬:64 的頭像比名字一行 + 間距 + subtitle 一行高,照 `../../patterns/element-anatomy/item-anatomy.spec.md`「前綴比兩行字高:字對前綴置中」。subtitle 可以不傳:兩行字高照名字與 subtitle 的字級算、不看這次有沒有傳(同一節的「說明可以不傳」邊界),沒傳時只有名字一行,一樣置中於 avatar(0.1.0-beta.168 BL-620 寫明;程式與畫面不變)
 - **字級層級**：Name > Subtitle；name 為 strong weight,subtitle 為 secondary color
 
 ## Status 區

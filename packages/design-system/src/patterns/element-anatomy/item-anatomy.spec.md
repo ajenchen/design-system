@@ -315,6 +315,12 @@ Row label / description 的**單行截斷**(`truncate`,或 `line-clamp-1` 單行
 
 下方「24px 閾值對齊規則」管前綴不比兩行字高的列 —— 清單列的頭像照「Avatar 尺寸選擇」表選、沒用 `size` 換一欄時，表的第 ① 條保證頭像不超過兩行字高。**前綴比兩行字高**時改用本節：前綴高 > 名字一行 + 間距 + 說明一行(= 同檔「Avatar 尺寸選擇」的「兩行字高」,照這一列名字與說明實際的字級行高算)。例:ProfileCard 64px 頭像、FileItem rich 48px 縮圖、HoverCard repo 卡片範例 40px 圖示方塊(名字 body 一行 21 + 間距 2 + 說明 caption 一行 15.6 = 38.6)。
 
+**三個邊界**(0.1.0-beta.168 BL-620):
+
+- **說明可以不傳**(例:ProfileCard 的 subtitle):兩行字高照這一種列的名字與說明字級算,不看這次有沒有傳說明 —— 前綴比它高就歸本節;沒傳說明時文字欄只剩名字一行,同樣對前綴置中(minHeight = 前綴高)。
+- **清單列用 `size` 換一欄**:換完的頭像比那一列的兩行字高(例:快速找 sm / md 的列換 lg = 40 > 35.8)也歸本節 —— `<ItemAvatar>` 自動做:同一列的 `<ItemContent>` 有說明時,文字欄 minHeight = 頭像直徑 + 置中,前綴與列尾的對齊盒 = max(兩行字高, 頭像直徑),列跟著頭像長高、頭像不溢進列的上下留白。換完沒超過的(閱讀 sm / md 換 lg = 44,等於兩行字高 44)照舊走 24px 閾值;沒有說明的列照「Avatar 尺寸選擇」的「同一份選單 / 名單只用一種頭像」跟著頭像長高、名字對頭像中間。
+- **FileItem rich 有進度條那一態**:文字欄改兩端對齊(名字靠上、進度條靠下,`../../components/FileItem/file-item.spec.md`「Rich layout invariant」,2026-04-23 user 校準)—— 是本節的例外,不是 24px 閾值的例外;沒有進度條照本節置中。
+
 (2026-12-17 前本節叫「Card header 大 prefix 對齊」:名字照用途取、條件寫「prefix 遠大於 text block」量不到,「大 prefix」在本檔別處又是「> 24px」的意思,已有兩處照名字誤讀成「卡片的標頭」(HoverCard 範例註解、`overlay-chrome-sizing.spec.md` HoverCard 那一格)。BL-608 改成條件 + 行為,新名字是 AI 照待辦建議取的;出處:user 2026-12-16(逐字)「「card header 模式」反而是這個詞用得感覺不夠精確吧」。)
 
 **為什麼置中**：text block 比 prefix 矮時，若沿用列表行的 top-align（`h-[1lh]` 對第一行），文字會頂在 avatar 上緣、下方大片留白，視覺重心偏上失衡；垂直置中讓 text 與大 avatar 形成均衡的 identity pair。實作：
@@ -336,8 +342,8 @@ Row label / description 的**單行截斷**(`truncate`,或 `line-clamp-1` 單行
 | 短文字（< prefix 高度） | 文字垂直置中於 prefix 高度 |
 | 長文字（> prefix 高度） | 文字自然撐高，`items-start` 讓 prefix 頂部對齊 |
 
-適用場景：ProfileCard 頭像那一列、FileItem rich、HoverCard repo 卡片範例、未來的個人頁頭像那一列 —— 判準只有上面那個高度條件，不看它在不在卡片裡、是不是標頭。
-不適用：清單列（MenuItem / TreeItem / Sidebar）——頭像照「Avatar 尺寸選擇」表選(沒用 `size` 換欄)、不超過兩行字高，走 24px 閾值。
+適用場景：ProfileCard 頭像那一列、FileItem rich(有進度條那一態除外,見上方邊界)、HoverCard repo 卡片範例、清單列用 `size` 換欄後超過兩行字高的那一列、未來的個人頁頭像那一列 —— 判準只有上面那個高度條件，不看它在不在卡片裡、是不是標頭。
+不適用：清單列（MenuItem / TreeItem / Sidebar）——頭像照「Avatar 尺寸選擇」表選(沒用 `size` 換欄,或換了沒超過)、不超過兩行字高，走 24px 閾值;DataTable 格子照 `../../components/DataTable/data-table.spec.md`「十一之一」對整列中線、列高由表決定(lg 的 40 頭像比格子的兩行字高 38.6 高一點,頭像中線仍 = 兩行字中線)。
 
 ---
 

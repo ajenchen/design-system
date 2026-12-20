@@ -29,7 +29,7 @@ const FILE_ITEM_OWN_CLICK = 'button, a[href], [data-file-item-actions]'
  *
  * rich: Avatar 48px square 在左（顯示檔案內容縮圖）。右側 content + bar。
  *   多行 description（size / status message）。
- *   有 bar → justify-between（bar 底部對齊 avatar）
+ *   有 bar → justify-between（bar 底部對齊 avatar;item-anatomy.spec.md「前綴比兩行字高」那一節的例外,file-item.spec.md「Rich Avatar 對齊的明文例外」）
  *   無 bar → justify-center（文字垂直置中對齊 avatar;item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」:48 縮圖比兩行字高）
  *   列尾(百分比 / 狀態 / 動作鈕):有說明 → 對「檔名一行 + 間距 + 說明一行」的中間(2026-12-09 user 定);縮圖照舊靠上。
  *

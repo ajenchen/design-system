@@ -518,11 +518,16 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
     // (containerType: inline-size),不貢獻寬度 —— 最外層若沒有自己的寬高,整顆量起來 0×0(2026-11-27,workspace H 組 H14;
     // avatar.spec.md「兩種模式」'fill' 那列 = 填滿父容器)。
     const boxClass = isFill ? 'size-full' : 'w-fit'
+    // 靠行頂(align-top,avatar.spec.md「放進一行字裡」,BL-609):外框是沒有字的行內盒,照預設基線放時盒底坐在字的基線上、
+    // 那一行底下多出字母下伸那一截(表格格子實量 3.59–5px)。父層是 flex / grid(列的前綴、ItemPrefix)時不起作用。
+    // 外框寫著自己的直徑 `--avatar-size`(avatar.spec.md「放進一行字裡」第二段,BL-642):比一行字高的頭像放進一行字裡時,
+    // 由那一行的主人用它算上下各收多少(description-list.tsx VALUE_AVATAR_LINE);size 是任意數字,主人不列直徑。fill 的直徑由父容器決定,不寫。
+    const rootStyle = isFill ? style : { ['--avatar-size' as string]: `${numSize}px`, ...style }
     const stackAttr = isStackItem ? { 'data-avatar-stack': '' } : {}
     const baseEl = !hasOverlay
-      ? <div ref={ref} className={cn('inline-flex shrink-0', boxClass, focusableClass, className)} style={style} {...stackAttr} {...focusableProps} {...props}>{avatarEl}</div>
+      ? <div ref={ref} className={cn('inline-flex shrink-0 align-top', boxClass, focusableClass, className)} style={rootStyle} {...stackAttr} {...focusableProps} {...props}>{avatarEl}</div>
       : (
-        <div ref={ref} className={cn('relative inline-flex shrink-0', boxClass, focusableClass, className)} style={style} {...stackAttr} {...focusableProps} {...props}>
+        <div ref={ref} className={cn('relative inline-flex shrink-0 align-top', boxClass, focusableClass, className)} style={rootStyle} {...stackAttr} {...focusableProps} {...props}>
           {avatarEl}
           {/* Status dot:bottom-right,中心落在 circle avatar 圓周 45° / square avatar 貼右下直角(right / bottom = dotInset,
               只從 avatar-presence.tsx presenceDotInsetOnAvatar 來;2026-12-20 前一律 bottom-0 right-0 貼外框角,BL-758);

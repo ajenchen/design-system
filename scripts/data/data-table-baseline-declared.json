@@ -5065,6 +5065,20 @@
   "rewrites": [
     {
       "attr": "style",
+      "pattern": "--avatar-size: \\d+(?:\\.\\d+)?px;\\s?",
+      "replacement": "",
+      "change": "0.1.0-beta.168 BL-642 Avatar 外框寫 --avatar-size",
+      "reason": "Avatar 固定尺寸的外框(avatar.tsx 兩條分支)把自己的直徑寫成 --avatar-size(avatar.spec.md「放進一行字裡」第二段),給水平 DescriptionList 的值算收法;表格裡沒有讀它的規則(只有 description-list.tsx VALUE_AVATAR_LINE 讀),幾何 / class / 像素 0、只有 style 字串多一段自訂屬性;比 style 前拿掉,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)inline-flex shrink-0 align-top(?=\\s|$)",
+      "replacement": "$1inline-flex shrink-0",
+      "change": "0.1.0-beta.168 BL-609 Avatar 外框靠行頂",
+      "reason": "Avatar 外框(avatar.tsx 兩條分支)加 align-top(avatar.spec.md「放進一行字裡」):表格裡的頭像都在 flex 格子裡(ItemPrefix / DataTableCellContent / 頭像疊),vertical-align 不起作用,幾何 / style / 像素 0、只有 class 字串多一個 align-top;比 class 前把候選的新寫法換回基準的寫法。改前改後實量(整合分支既有建置 bb4371e96 注入 vertical-align:top):會變的只有頭像在行框裡的 3 則 story(Avatar 設計規格 size-matrix / state-behavior、HoverCard trigger-showcase),都沒有表格"
+    },
+    {
+      "attr": "style",
       "pattern": "padding-top: var\\(--table-cell-py\\); padding-bottom: var\\(--table-cell-pb\\);",
       "replacement": "padding-block: var(--table-cell-py);",
       "change": "BL-168 (1)",

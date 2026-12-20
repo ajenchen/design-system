@@ -928,6 +928,32 @@ function siblingContentWithoutDescription(prefix: HTMLElement | null): boolean {
 }
 
 /**
+ * 同一列排在後面的 `<ItemContent>` 有說明時,回它、它的說明字級(`data-item-desc` = `--item-prefix-block-<字級>` 那一條)與排在它後面的列尾;
+ * 沒有說明或後面不是 ItemContent → null。給 ItemAvatar 換欄後比兩行字高那一題用(下方)。
+ */
+function describedSiblings(prefix: HTMLElement | null): { content: HTMLElement; kind: string; suffix: HTMLElement | null } | null {
+  for (let el = prefix?.nextElementSibling; el; el = el.nextElementSibling) {
+    if (!el.hasAttribute("data-item-text")) continue
+    const kind = el.getAttribute("data-item-desc")
+    if (!kind || !(el instanceof HTMLElement)) return null
+    let suffix: HTMLElement | null = null
+    for (let next = el.nextElementSibling; next; next = next.nextElementSibling) {
+      if (next instanceof HTMLElement && next.getAttribute("data-item-slot") === "row-end") { suffix = next; break }
+    }
+    return { content: el, kind, suffix }
+  }
+  return null
+}
+
+type TallWrite = { prefix: HTMLElement; content: HTMLElement; suffix: HTMLElement | null }
+function clearTallWrite(written: TallWrite) {
+  written.prefix.style.removeProperty("height")
+  written.content.style.removeProperty("min-height")
+  written.content.style.removeProperty("justify-content")
+  written.suffix?.style.removeProperty("height")
+}
+
+/**
  * `<ItemAvatar alt="Alan" color="blue" />` — 自動查列尺寸(RowSizeContext)與字的種類,包在 `ItemPrefix` 內。
  *
  * asChild consumer 的標準用法——不需知道 size,不需 import AVATAR_SIZE,
@@ -948,6 +974,12 @@ export const ItemAvatar = React.forwardRef<HTMLDivElement, ItemAvatarProps>(
     // 後面的字不是 `<ItemContent>`(產品手寫的兩行字)也不設 —— 讀不到有沒有說明。
     // 列由 consumer 自己組(沒有共同的元件可以傳 context,同上方讀字的種類),只寫這一個變數、只拿掉自己寫上去的。
     const rowMinRef = React.useRef<HTMLElement | null>(null)
+    // 換欄後比兩行字高 → 字對前綴置中(item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」,BL-620 (c)):表裡的尺寸照表的第 ① 條
+    // 不超過兩行字高,只有用 `size` 換一欄才可能超過(例:快速找 sm / md 的列換 lg = 40 > 兩行字高 35.8)。這時同一列的 `<ItemContent>`
+    // 有說明 → 文字欄 minHeight = 頭像直徑 + 置中(同 ProfileCard 頭像那一列),前綴與列尾的對齊盒 = max(兩行字高, 頭像直徑)
+    //(列尾跟前綴同一條線,row-suffix.spec.md「列後面的東西:三個位置」)。頭像不比兩行字高時三樣都不改畫面(max 取兩行字高、minHeight 比字矮)。
+    // 三者是兄弟、由 consumer 自己組(同 `--item-row-min-h`):只寫這幾個屬性、只拿掉自己寫上去的;沒換欄的列不寫(DOM 與修前相同)。
+    const tallRef = React.useRef<TallWrite | null>(null)
     // 每次畫完都再讀一次(兄弟換了字的種類、說明出現 / 消失時跟著換);讀到的字的種類變了才 setState,所以不會一直重畫
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 依賴刻意留空:讀的是兄弟元素的 DOM 屬性,不是本元件的 props / state(2026-12-10 新增)
     React.useLayoutEffect(() => {
@@ -966,8 +998,25 @@ export const ItemAvatar = React.forwardRef<HTMLDivElement, ItemAvatarProps>(
         rowMinRef.current.style.removeProperty("--item-row-min-h")
         rowMinRef.current = null
       }
+      const described = mode === "block" && sizeOverride != null && prefix ? describedSiblings(prefix) : null
+      const written = tallRef.current
+      if (written && (!described || written.content !== described.content || written.suffix !== described.suffix)) {
+        clearTallWrite(written)
+        tallRef.current = null
+      }
+      if (described && prefix) {
+        const box = `max(var(--item-prefix-block-${described.kind}), ${px}px)`
+        prefix.style.height = box
+        described.content.style.minHeight = `${px}px`
+        described.content.style.justifyContent = "center"
+        described.suffix?.style.setProperty("height", box)
+        tallRef.current = { prefix, content: described.content, suffix: described.suffix }
+      }
     })
-    React.useLayoutEffect(() => () => { rowMinRef.current?.style.removeProperty("--item-row-min-h") }, [])
+    React.useLayoutEffect(() => () => {
+      rowMinRef.current?.style.removeProperty("--item-row-min-h")
+      if (tallRef.current) clearTallWrite(tallRef.current)
+    }, [])
     return (
       // data-prefix-type="avatar" 讓 row-primitive 容器的 `:has()` selector 能偵測類型,
       // 用於 `<SidebarProvider uniformPrefix>` opt-in 後的混用 auto-detection
