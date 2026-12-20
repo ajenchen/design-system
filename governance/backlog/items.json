@@ -33022,7 +33022,8 @@
       "title": "「前綴比兩行字高」換欄那一態(清單列 ItemAvatar 用 size 換一欄而超過兩行字高)沒有量測閘;row-suffix.spec.md「列後面的東西:三個位置」與 file-item.spec.md「Suffix 24px 閾值」仍用 BL-620 前的說法稱 FileItem 大縮圖靠上是「前綴的例外」",
       "suggestion": "scripts/gates/browser/row-suffix-first-line-invariant.mjs 加一格換欄的列(快速找 md 的列 ItemAvatar size=\"lg\",有說明):量前綴對齊盒與列尾對齊盒 = max(兩行字高, 40)、文字塊中線 = 頭像中線,兩面對照(拿掉 item-anatomy.tsx ItemAvatar 換欄那段 → 這一格紅、其餘格不紅);同一個 commit 把 row-suffix.spec.md 第 42 行那一句與 file-item.spec.md「Suffix 24px 閾值」第 426 行那一句改成新說法(縮圖靠上是「前綴比兩行字高」的寫法,有進度條才是那一節的例外),重蓋該閘兩段的 sha;item-anatomy 那一段的 textOnlyRules 理由同步拿掉「記成追蹤項」",
       "evidence": [
-        "2026-12-20 align 包(提交 433f1ce0c):item-anatomy.tsx ItemAvatar 換欄寫法上線,DS 與產品 0 處換欄;row-suffix-first-line-invariant.mjs 的格子(第 264 行讀的 size=\"sm|md|lg\" 是 MenuItem 尺寸對照表的列尺寸,頭像跟著同一欄)沒有換欄的列;packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:42「唯一的例外在前綴、不在列尾:FileItem 大縮圖版的縮圖靠上,不置中在兩行字中間」與 packages/design-system/src/components/FileItem/file-item.spec.md:426「rich 的縮圖靠上是**前綴**的例外」句子仍成立(縮圖確實靠上),只是沒用新說法;兩段由 row-suffix-first-line-invariant 宣告"
+        "2026-12-20 align 包(提交 433f1ce0c):item-anatomy.tsx ItemAvatar 換欄寫法上線,DS 與產品 0 處換欄;row-suffix-first-line-invariant.mjs 的格子(第 264 行讀的 size=\"sm|md|lg\" 是 MenuItem 尺寸對照表的列尺寸,頭像跟著同一欄)沒有換欄的列;packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:42「唯一的例外在前綴、不在列尾:FileItem 大縮圖版的縮圖靠上,不置中在兩行字中間」與 packages/design-system/src/components/FileItem/file-item.spec.md:426「rich 的縮圖靠上是**前綴**的例外」句子仍成立(縮圖確實靠上),只是沒用新說法;兩段由 row-suffix-first-line-invariant 宣告",
+        "2026-12-20 spec2 包(分支 pkg/b168-spec2,基底 2a45d7cb2,提交 237b4feac)規格文字那一半:packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md「列後面的東西:三個位置」列尾表下那一句、packages/design-system/src/components/FileItem/file-item.spec.md「Suffix 24px 閾值」表下那一句改成新說法(縮圖靠上是 item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」的寫法,有進度條時文字欄兩端對齊才是那一節的例外;2026-04-23 user 校準、2026-12-09 user 定兩個出處照留,畫面規則不變);scripts/gates/browser/row-suffix-first-line-invariant.mjs 宣告的兩段重蓋 sha 並寫兩則 @implements-reviewed;failure-class-registry.json textOnlyRules「row-suffix.spec.md#三個位置」那筆的 sha 跟著更新(引文與理由不變)。同族全掃(rg -uu 全 repo,不截斷)只有這 2 處要改。剩下:量測閘那一半(換欄的列加一格、兩面對照)與 item-anatomy「前綴比兩行字高」那段 textOnlyRules 理由拿掉「記成追蹤項」(要等量測閘落地才成立)"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -36160,6 +36161,13 @@
       "at": "2026-12-20T14:33:53.532Z",
       "quote": "設計原則的部分都改好了嗎",
       "reason": "問進度:設計原則(規格)的部分改好了沒;協調者查排 0.1.0-beta.168 未結、跟規格有關的 23 項後答沒有全部改好,並把 BL-770 的規格兩句改判這一版修(spec2 包已派,重判草稿 BL-770 evidence 記一句);其餘照各項排程;不新增要求",
+      "goal": false
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-20T15:03:01.421Z",
+      "quote": "所以畫面和原則都弄好了？",
+      "reason": "問進度:畫面和原則弄好了沒;協調者 15:03 答還沒有 —— 畫面類 4 項(vis3)與連帶的規格句子、spec2 兩句舊說法已修好但還在等合回與 CI,表格與效能排 12-22 之後、說明頁表格鍵盤停點實測與 Codex 整理範例(BL-789)還沒做,手機 hover 與 AI 入口鈕要 user 親眼看、兩題放收尾決策頁;不新增要求",
       "goal": false
     }
   ]

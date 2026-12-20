@@ -46180,6 +46180,60 @@
           "at": "2026-12-20T11:06:38.839Z"
         },
         {
+          "pkg": "spec2",
+          "goals": {
+            "G1": "滿足",
+            "G2": "部分",
+            "G3": "不適用",
+            "G4": "部分",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "滿足",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {
+            "G2": "BL-770",
+            "G4": "BL-770"
+          },
+          "basis": {
+            "a": 0,
+            "b": 6,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 3,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 100000,
+            "metric": "fresh",
+            "wallMinutes": 35,
+            "governanceSharePercent": 40,
+            "source": "派工單「預算:35 分鐘、10 萬 token」;代理數與治理佔比派工單沒寫,實作者估(重蓋雜湊、清單、governance:generate)"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": 0
+          },
+          "at": "2026-12-20T15:06:26.313Z"
+        },
+        {
           "pkg": "takeover",
           "goals": {
             "G1": "滿足",
@@ -46569,6 +46623,19 @@
       ],
       "conflicts": [
         {
+          "goal": "G2",
+          "packages": [
+            {
+              "pkg": "align",
+              "item": "BL-NEW-1"
+            },
+            {
+              "pkg": "spec2",
+              "item": "BL-770"
+            }
+          ]
+        },
+        {
           "goal": "G9",
           "packages": [
             {
@@ -46698,6 +46765,10 @@
             {
               "pkg": "prod",
               "item": "BL-711"
+            },
+            {
+              "pkg": "spec2",
+              "item": "BL-770"
             }
           ]
         },
