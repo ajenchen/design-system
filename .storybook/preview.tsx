@@ -15,13 +15,18 @@ export default {
       // 文件與共用 renderer 一起載入，Canvas 不必載入 Docs。首次掛載就要有完整的
       // 標題與錨點，讓 DocsContainer 能依網址捲動。沿用共用 renderer 的切頁守衛。
       renderer: async () => {
-        const [renderer, { default: page }] = await Promise.all([
+        const [renderer, { default: page, DocumentDescription }] = await Promise.all([
           sharedParameters.docs.renderer(),
           import('./docs-page'),
         ])
         const render = renderer.render
-        renderer.render = (context, parameters, element) =>
-          render(context, { page, ...parameters }, element)
+        renderer.render = (context, parameters, element) => {
+          if (parameters?.page || !context.componentStories()[0]?.title.startsWith('Design System/')) {
+            return render(context, parameters, element)
+          }
+          const components = { Description: DocumentDescription, ...parameters?.components }
+          return render(context, { ...parameters, page, components }, element)
+        }
         return renderer
       },
     },

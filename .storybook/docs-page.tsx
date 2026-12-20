@@ -3,16 +3,15 @@
  *
  * ── 消費的 SSOT ──
  * - components: [Storybook Title, Description, Primary, Controls, Stories]
- * - patterns: [workspace RichTextContent 的文件版]
+ * - patterns: [文件正文暫接 Workspace 文件版，移交條件見 docs-page.css]
  * - tokens: [--font-h2-size, --font-body-lg-size, --layout-space-tight, --foreground, --canvas]
  * - spec refs: ds-canonical/rules/story-rules.md、tokens/color/color.spec.md「主題」
  */
-import { useSyncExternalStore, type ReactNode } from 'react'
+import { useSyncExternalStore, type ComponentProps, type ReactNode } from 'react'
 import {
   Anchor,
   Controls,
   Description,
-  DocsPage,
   HeaderMdx,
   Heading,
   Primary,
@@ -38,6 +37,15 @@ function DocsTheme({ children }: { children: ReactNode }) {
   const inherited = useTheme()
   const dark = useSyncExternalStore(subscribeToTheme, isDark)
   return <ThemeProvider theme={dark ? darkTheme : inherited}>{children}</ThemeProvider>
+}
+
+// Storybook 的 Stories 也會呼叫 Description。只鎖定說明文字，不能讓範例與 Controls 繼承文件密度。
+export function DocumentDescription(props: ComponentProps<typeof Description>) {
+  return (
+    <div data-ds-prose="" data-layout-space="md">
+      <Description {...props} />
+    </div>
+  )
 }
 
 function Examples({ onlyPrimary }: { onlyPrimary: boolean }) {
@@ -67,7 +75,6 @@ function Examples({ onlyPrimary }: { onlyPrimary: boolean }) {
 export default function DesignSystemDocs() {
   const { preparedMeta, csfFile } = useOf('meta', ['meta'])
   const { title } = preparedMeta
-  if (!title.startsWith('Design System/')) return <DocsPage />
 
   // 側欄中的「展示」是頁面類型。頁首保留元件、模式或設計變數本身的名稱。
   const name = title.replace(/\/展示$/, '').split('/').pop()
