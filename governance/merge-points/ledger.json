@@ -40216,6 +40216,58 @@
           "at": "2026-12-20T09:16:27.894Z"
         },
         {
+          "pkg": "coord-vis2",
+          "goals": {
+            "G1": "不適用",
+            "G2": "不適用",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 240000,
+            "metric": "total",
+            "wallMinutes": 95,
+            "governanceSharePercent": 100,
+            "source": "協調者派 mp-vis2 合回點執行者(1 代理):整體 120 分鐘、30 萬 token,扣掉 devmode 草稿記的份額(25 分鐘、6 萬)後是這一份(tb2 / row 合併、coord-vis2、8 筆豁免日期、兩筆舊 readback)"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:協調者草稿:登記 coord-vis1b 之後的 user 原話(09:35 / 09:36 非任務、09:46 / 09:47 Codex 整理範例新項)與兩)"
+          },
+          "at": "2026-12-20T11:06:38.839Z"
+        },
+        {
           "pkg": "coord-w",
           "goals": {
             "G1": "不適用",
@@ -40471,6 +40523,58 @@
             "reason": "沒有規格核對報告(manifest noReport:協調者草稿:只補 BL-469 排程,沒有規格項要核對)"
           },
           "at": "2026-12-19T19:11:08.879Z"
+        },
+        {
+          "pkg": "devmode",
+          "goals": {
+            "G1": "滿足",
+            "G2": "不適用",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "不適用",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 60000,
+            "metric": "total",
+            "wallMinutes": 25,
+            "governanceSharePercent": 100,
+            "source": "派工單沒給 devmode 包預算:實作由 Codex 用自己的額度跑(Codex 那邊的花費 Claude 這邊量不到);這裡記合回點 mp-vis2(協調者派工單:整體 120 分鐘、30 萬 token)為這一包合併與寫草稿的份額,沒有另派規格核對"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:依 user 原話直接合，不另做規格核對(user 2026-12-20「他做得很好，你直接合就好了」,登記在 BL-776 source[3]))"
+          },
+          "at": "2026-12-20T11:06:38.839Z"
         },
         {
           "pkg": "fable-scope",
@@ -41124,6 +41228,111 @@
           "at": "2026-12-19T20:47:41.478Z"
         },
         {
+          "pkg": "row",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "滿足",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 7,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 9,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 500000,
+            "metric": "total",
+            "wallMinutes": 150,
+            "governanceSharePercent": 35,
+            "source": "派工單:「預算:150 分鐘、50 萬 token」;代理數 1(本包實作者);治理佔比派工單沒寫,照本包性質(規格、閘與覆蓋表的同步約三分之一)估 35"
+          },
+          "review": {
+            "reports": 2,
+            "overreach": null,
+            "reason": "reports/row-b-review.md:沒寫「做多 N 處」"
+          },
+          "at": "2026-12-20T11:06:38.839Z"
+        },
+        {
+          "pkg": "tb2",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "部分",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {
+            "G3": "BL-006"
+          },
+          "basis": {
+            "a": 0,
+            "b": 4,
+            "c": 1
+          },
+          "consumerImpact": {
+            "files": 8,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 500000,
+            "metric": "total",
+            "wallMinutes": 150,
+            "governanceSharePercent": 35,
+            "source": "派工單:150 分鐘、50 萬 token、1 位代理;治理佔比派工單沒寫,照本包性質(規格宣告重蓋、草稿)估 35"
+          },
+          "review": {
+            "reports": 2,
+            "overreach": 0
+          },
+          "at": "2026-12-20T11:06:38.839Z"
+        },
+        {
           "pkg": "tblb",
           "goals": {
             "G1": "滿足",
@@ -41462,6 +41671,19 @@
             {
               "pkg": "tblb-r3",
               "item": "BL-731"
+            }
+          ]
+        },
+        {
+          "goal": "G3",
+          "packages": [
+            {
+              "pkg": "prod",
+              "item": "BL-626"
+            },
+            {
+              "pkg": "tb2",
+              "item": "BL-006"
             }
           ]
         },

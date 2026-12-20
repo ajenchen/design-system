@@ -323,7 +323,7 @@
         "L11",
         "todo-組20(手機滑過那半)"
       ],
-      "title": "手機上的 hover:全面讓手機 / 觸控也有 hover 事件,行為跟桌機一樣、不客製 —— 已實作,待 user 用手機看預覽(R94 三題)",
+      "title": "手機上的 hover:全面讓手機 / 觸控也有 hover 事件,行為跟桌機一樣、不客製 —— 已實作(含 0.1.0-beta.168 補上的選單與子選單觸發項、PeoplePicker 多人欄位觸控改成跟桌機一樣),待 user 用手機看預覽(R94 三題 + 選單手指移動與子選單、點藏起來的鈕;觸控本身的限制是 AI 推論,待真機驗)",
       "kind": "user-directed",
       "source": [
         {
@@ -372,7 +372,12 @@
         "兩面驗(Playwright hasTouch+isMobile,修前 a182ff186 建置 / 修後):觸控點一下按鈕滑過色 修前無 / 修後有;Tooltip 按住 900ms 修前不開 / 修後開(250ms 都不開);頭像名片按住 1100ms 修前不開 / 修後開;Tabs 標記 修前不標 / 修後點一下標、點別處撤;樹狀列尾按鈕點一下列 修前寬 0 / 修後 16;表頭 ⌄ 點一下表頭 修前寬 0 / 修後 16(規格核對者量);桌機滑鼠修前修後同值",
         "桌機 CSS 不變:修前 24 個 @media(hover:hover) 拆包裝後與修後 2166 條規則逐條相同,只有 3 條手寫巢狀 hover 換名前移、夾在中間的同屬性規則權重都較高(規格核對者在 9eea126fc 自建修前獨立重驗,同數字)",
         "2026-12-05 0.1.0-beta.160 misc 規格核對 T-N3(notes/b160/reports/misc-review.md 第 10.4 段;價值閘:不修、記追蹤):TreeView 開了拖曳時 DS 補的 ⋯(packages/design-system/src/components/TreeView/tree-view.tsx:1600 autoMoveMenu、:2135 TreeAutoMoveMenu)沿用 tree-view.spec.md:412「Hover-only Inline Actions」(滑過或鍵盤走到該列才出現),觸控上要先點到列才看得到 —— 與本項「行為跟桌機一樣、不客製」同一件事,不另開項(觸控不另客製:BL-125 userHold 原話)",
-        "2026-12-06 0.1.0-beta.161 ui 包 d4da64ba(BL-272 收尾):「滑過才出現的操作一致」判準在觸控上不另寫特例,item-anatomy.spec.md:1009「範圍」指向本項(styles/base.css 的 hover: 變體那段);BL-272 suggestion 原本的「觸控裝置一律常駐」是 AI 研究寫的句子,以本項 user 2026-09-26 原話「全面讓手機也有hover事件，然後整個行為都跟desktop web一樣，沒有任何客製。」為準。本項狀態與剩下的事不變。"
+        "2026-12-06 0.1.0-beta.161 ui 包 d4da64ba(BL-272 收尾):「滑過才出現的操作一致」判準在觸控上不另寫特例,item-anatomy.spec.md:1009「範圍」指向本項(styles/base.css 的 hover: 變體那段);BL-272 suggestion 原本的「觸控裝置一律常駐」是 AI 研究寫的句子,以本項 user 2026-09-26 原話「全面讓手機也有hover事件，然後整個行為都跟desktop web一樣，沒有任何客製。」為準。本項狀態與剩下的事不變。",
+        "2026-12-20 0.1.0-beta.168 包 tb2(d766a32a2)通盤研究:盤點 node_modules/@radix-ui 42 個套件 dist/index.mjs 讀 pointerType 的每一處 —— 只有 react-tooltip 1.4.4(觸發點 onPointerMove 一處)、react-hover-card 1.2.4(excludeTouch 包觸發點與內容的進 / 出)、react-menu 2.2.4(whenMouse 包內容的 move、項目的 move / leave、子選單觸發項的 move / leave)三個會略過觸控;12-04 hover 包只接了前兩個,選單這一處沒盤到 —— 手機上手指在選單項上移動不反白、停在子選單項上不開子選單(點一下照舊)。cmdk / react-day-picker / sonner / dnd-kit / embla / react-zoom-pan-pinch 讀 pointerType 0 處;recharts 讀一處是支援觸控點按、不是略過。右鍵選單用 DS DropdownMenu 的零件(沒有 @radix-ui/react-context-menu),一起涵蓋。",
+        "2026-12-20 tb2 包實作(d766a32a2):dropdown-menu.tsx 的 Content / SubContent onPointerMove、Item / SubTrigger / CheckboxItem / RadioItem onPointerMove 與 onPointerLeave 接 treatTouchAsHover(先跑產品給的 handler 再補;Radix 的延遲與收起照舊),滑鼠與筆的事件不動;lib/touch-hover.ts 改成同一顆事件被兩個包裝處各補一次(選單項外面包停用原因的 Tooltip)時接著兩次讀取都報 mouse、第三次還原 touch;dropdown-menu.spec.md 新增「觸控」一段(事件順序是讀原始碼推得的【AI 推導】,真機手感待 user)。test-hover-revealed-affordances.mjs 第 (4) 條:每個 Radix 套件略過觸控的處數要等於表、DS 包裝處接上的屬性數要等於表、treatTouchAsHover 判定表 4 格;兩面實跑:拿掉 dropdown-menu.tsx 一處 onPointerLeave → 結束碼 1、helper 拿掉疊加 → 結束碼 1、還原 → 0。",
+        "2026-12-20 tb2 包研究另記(手機預覽時一起看,不另開項):滑過才出現、平時以透明藏起來的按鈕(PeoplePicker 頭像疊(表單、表格格與工具列;表單那一處 2026-12-20 起才是頭像疊,見下一條)的移除 ×、DataTable 連結格的鉛筆、Carousel / FileViewer 左右箭頭、Sidebar showOnHover 的列尾鈕)在觸控上點到那個位置時,按鈕現身與動作同時發生 —— 跟 R94 第三題「提示閃現 + 動作同時發生」同一類,是「行為跟桌機一樣、不客製」(source[0];BL-125 userHold 原話「我們有說過要特別為手機客製化嗎？沒有吧？」)的直接結果,DS 立場已定、不另問。DateGrid 縫與角只算滑鼠(12-04 核對過理由仍成立)、Select 原生下拉(不是滑過)不在本項。本機沒有觸控瀏覽器閘量選單:沒量到,交 user 真機看預覽。",
+        "2026-12-20 tb2 包修正(aea392384,規格核對 M1):Radix react-menu 2.2.4 的子選單觸發項把自己的開子選單計時那層(whenMouse)交給項目共用的 MenuItemImpl,那層又自己判一次(反白 + 聚焦)—— 同一顆 move / leave 判兩次 pointerType;d766a32a2 只補一次,觸控上只開子選單、不反白。dropdown-menu.tsx 加 touchAsHoverTwice,子選單觸發項的 move / leave 改用它;test-hover-revealed-affordances.mjs 第 (4) 條加 (d):從 Radix 原始碼數出每顆事件判幾次(子選單觸發項 2、其他項目 1),DS 補的次數要相同;兩面實跑:move 改回補一次 → 結束碼 1、leave 改回補一次 → 結束碼 1、還原 → 0。dropdown-menu.spec.md「觸控」照實改寫。觸控本身的限制【AI 推論,沒讀過 W3C Pointer Events 原文】:觸控按下時指標可能被按下的那一顆抓住,手指移到別顆時移動事件仍送給原來那顆,所以反白不一定會跟著手指換到別顆;選單可以捲動時手指一動,瀏覽器可能把它當成捲動、取消這次指標;手指按住完全不動就沒有移動事件,開子選單的計時不會起 —— 真機看預覽時照這幾種手勢驗。",
+        "2026-12-20 tb2 包(6545d8dc9):user 2026-12-20 對協調者選項題選乙,原話「改成跟桌機一樣」(BL-783)—— people-picker.tsx 拿掉「觸控 + 多選 + 表單欄位 → 換成 pill」(不再讀 useIsTouchDevice),程式裡已沒有觸控分支;本項 source[0]「沒有任何客製」的最後一處觸控客製拿掉。已知代價:移除 × 平時透明,手指點到 × 的位置時 × 現身與移除同時發生,比 pill 容易誤刪 —— user 選的時候選項裡寫明、已接受。"
       ],
       "order": 5,
       "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:你說「你把這題先記著列為待辦到時候再仔細通盤研究解決 root cause並達到預期目標就好」;起點是 R94 根因方案:兩個源頭各在共用層改一次、不逐元件、約 7 處",
@@ -380,32 +385,161 @@
         {
           "source": 0,
           "sentence": "先維持，很多都是手機不會出現的功能，且如果真的要解也完全不想動desktop web 的所有元件，反而可能會考慮是否全面讓手機也有hover事件，然後整個行為都跟desktop web一樣，沒有任何客製。",
-          "state": "open",
-          "reason": "「先維持，很多都是手機不會出現的功能，且如果真的要解也完全不想動desktop web 的所有元件，反而可能會考慮是否全面讓手機也有hover事件，然後整個行為都跟desktop web一樣，沒有任何客製。」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-006(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "split",
+          "parts": [
+            {
+              "text": "先維持，很多都是手機不會出現的功能，且如果真的要解也完全不想動desktop web 的所有元件",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/lib/touch-hover.ts:37",
+                  "anchor": "export function treatTouchAsHover"
+                }
+              ],
+              "reason": "「完全不想動desktop web 的所有元件」:滑鼠與筆的事件一律不動(touch-hover.ts 只處理 pointerType touch),桌機 CSS 修前修後逐條相同(2026-12-04 第 7 條證據),選單這一處同樣只動觸控;同段「先維持」是 2026-09-26 當時的處置,後來由 source[2]「到時候再仔細通盤研究解決 root cause」取代"
+            },
+            {
+              "text": "反而可能會考慮是否全面讓手機也有hover事件，然後整個行為都跟desktop web一樣",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/styles/base.css:144",
+                  "anchor": "@custom-variant hover (&:hover);"
+                },
+                {
+                  "at": "packages/design-system/src/lib/touch-hover.ts:37",
+                  "anchor": "export function treatTouchAsHover"
+                },
+                {
+                  "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx:119",
+                  "anchor": "const touchAsHover = (consumer"
+                },
+                {
+                  "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx:124",
+                  "anchor": "const touchAsHoverTwice"
+                },
+                {
+                  "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:264",
+                  "anchor": "## 觸控(2026-12-20,BL-006"
+                }
+              ],
+              "reason": "「全面讓手機也有hover事件，然後整個行為都跟desktop web一樣」:樣式:base.css 的 hover 變體不再要求能滑過的裝置;程式:Radix 略過觸控的三個套件(Tooltip、HoverCard、選單)在 DS 包裝處都接上,觸控走跟滑鼠同一條路;選單 0.1.0-beta.168 tb2 包補上;子選單觸發項一顆事件判兩次、補兩次(規格核對 M1 修正)"
+            },
+            {
+              "text": "沒有任何客製",
+              "state": "landed",
+              "reason": "「沒有任何客製」:最後一處觸控客製(PeoplePicker 表單多人欄位在觸控上自動換成 pill)由 user 2026-12-20 選乙拿掉(BL-783,原話「改成跟桌機一樣」),people-picker.tsx 不再讀觸控偵測;DateGrid 縫與角只算滑鼠(12-04 核對過理由仍成立)與 Select 原生下拉(不是滑過)不在本句範圍,見本項證據",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/PeoplePicker/people-picker.tsx:231",
+                  "anchor": "// 觸控多選跟桌機一樣(2026-12-20"
+                },
+                {
+                  "at": "packages/design-system/src/components/PeoplePicker/people-picker.spec.md:227",
+                  "anchor": "- **多人 edit → 跟桌機一樣(2026-12-20 改"
+                }
+              ]
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):第 1 段 tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-006 逐句覆蓋表(5 列)」第 1a 列判「做到」;第 2 段第 1b 列判做錯(必修 M1),aea392384 修正後 tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2b-review.md「給協調者寫回的判定表」BL-006 第 1 句第 2 段判「做到」;第 3 段「沒有任何客製」同表判「做到」"
+          }
         },
         {
           "source": 1,
           "sentence": "「全面讓手機也有hover事件」這個工很大嗎？",
-          "state": "open",
-          "reason": "「全面讓手機也有hover事件」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-006(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/styles/base.css:144",
+              "anchor": "@custom-variant hover (&:hover);"
+            },
+            {
+              "at": "packages/design-system/src/lib/touch-hover.ts:37",
+              "anchor": "export function treatTouchAsHover"
+            },
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx:119",
+              "anchor": "const touchAsHover = (consumer"
+            }
+          ],
+          "reason": "「這個工很大嗎？」:答:不大 —— 兩個源頭各在共用層改一次(樣式一行變體 + 三個 Radix 包裝處),不逐元件",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-006 逐句覆蓋表(5 列)」第 2 列判「做到」"
+          }
         },
         {
           "source": 1,
           "sentence": "我以為只是移除禁止這個行為而已",
-          "state": "open",
-          "reason": "「我以為只是移除禁止這個行為而已」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-006(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/styles/base.css:144",
+              "anchor": "@custom-variant hover (&:hover);"
+            },
+            {
+              "at": "packages/design-system/src/lib/touch-hover.ts:37",
+              "anchor": "export function treatTouchAsHover"
+            }
+          ],
+          "reason": "「我以為只是移除禁止這個行為而已」:樣式那一半就是拿掉「只在能滑過的裝置」的限制;程式那一半是 Radix 主動略過觸控,DS 在讀 pointerType 的那一次報成滑鼠(不是另做觸控行為)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-006 逐句覆蓋表(5 列)」第 3 列判「做到」"
+          }
         },
         {
           "source": 2,
           "sentence": "你把這題先記著列為待辦到時候再仔細通盤研究解決 root cause並達到預期目標就好",
-          "state": "open",
-          "reason": "「你把這題先記著列為待辦到時候再仔細通盤研究解決 root cause並達到預期目標就好」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-006(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "split",
+          "parts": [
+            {
+              "text": "你把這題先記著列為待辦到時候再仔細通盤研究解決 root cause",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "scripts/tests/test-hover-revealed-affordances.mjs:529",
+                  "anchor": "const RADIX_TOUCH_GATES"
+                },
+                {
+                  "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:264",
+                  "anchor": "## 觸控(2026-12-20,BL-006"
+                }
+              ],
+              "reason": "「到時候再仔細通盤研究解決 root cause」:通盤盤點 node_modules/@radix-ui 42 個套件讀 pointerType 的每一處,只有 Tooltip、HoverCard、選單三個略過觸控,三個都在 DS 包裝處接上;升版多了 / 少了由 test-hover-revealed-affordances 第 (4) 條擋"
+            },
+            {
+              "text": "並達到預期目標就好",
+              "state": "open",
+              "reason": "「並達到預期目標就好」:真機手感待 user 用手機看預覽(R94 三題 + 選單手指移動與子選單、點藏起來的鈕、PeoplePicker 頭像疊的移除 ×);觸控本身的限制【AI 推論,沒讀過 W3C Pointer Events 原文】:觸控按下時指標可能被按下的那一顆抓住,手指移到別顆時移動事件仍送給原來那顆,所以反白不一定會跟著手指換到別顆;選單可以捲動時手指一動,瀏覽器可能把它當成捲動、取消這次指標;手指按住完全不動就沒有移動事件,開子選單的計時不會起 —— 真機看預覽時照這幾種手勢驗;接手 BL-006(本項)"
+            }
+          ]
         },
         {
           "source": 3,
           "sentence": "手機上hover的行為調整",
-          "state": "open",
-          "reason": "「手機上hover的行為調整」:161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補);接手 BL-006(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/styles/base.css:144",
+              "anchor": "@custom-variant hover (&:hover);"
+            },
+            {
+              "at": "packages/design-system/src/lib/touch-hover.ts:37",
+              "anchor": "export function treatTouchAsHover"
+            },
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:264",
+              "anchor": "## 觸控(2026-12-20,BL-006"
+            }
+          ],
+          "reason": "「手機上hover的行為調整」:手機上滑過:按鈕滑過色、提示、頭像名片、選單項反白與子選單,都照桌機那條路走",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-006 逐句覆蓋表(5 列)」第 5 列判「做到」(子選單觸發項的反白歸 M1,已由 aea392384 修好)"
+          }
         }
       ]
     },
@@ -8535,7 +8669,8 @@
       "suggestion": "逐條在 user 原始紀錄找原話:找得到補逐字、找不到改標「AI 推導」(同 0.1.0-beta.160 規格側收尾的做法);command 兩條要不要補 ≥3 家一手對照,等它被拿來當依據或改動時再做(M8)",
       "evidence": [
         "0.1.0-beta.160 規格側收尾:照 M36 hook 同一套判定重掃 104 份規格,清單外剩 47 條(例:overlay-surface:193、agent-panel-fab:33 / 35 / 98 / 106、data-table 多處);command.spec.md「結構與分層」段改寫成 DS 內部理由",
-        "2026-12-16 0.1.0-beta.167 目標覆蓋核對(Fable 5.2,goal-coverage.json review;合回 a2fa765c)交協調者:本項是 G-33(G16 不自己推導)唯一接手項,但價值閘是只記、沒排版;G-33 前半(沒需求就加的功能或範例量不到)沒有待辦接,已記在目標缺口表 G-33。"
+        "2026-12-16 0.1.0-beta.167 目標覆蓋核對(Fable 5.2,goal-coverage.json review;合回 a2fa765c)交協調者:本項是 G-33(G16 不自己推導)唯一接手項,但價值閘是只記、沒排版;G-33 前半(沒需求就加的功能或範例量不到)沒有待辦接,已記在目標缺口表 G-33。",
+        "2026-12-20 0.1.0-beta.168 tb2 包合 hdr 包當基底時(merge commit 5b406cd2b)解三支手寫檔 @implements 宣告的衝突,留整合分支那邊照本項縮過的引文、再加 hdr 那邊的 @implements-reviewed;commit 訊息提到本項只是說明衝突取哪一邊,本項的範圍與剩下的事不變(backlog-reconcile R1 要求提到的未結項回寫一筆)。"
       ],
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-33 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:"
     },
@@ -27704,11 +27839,11 @@
       "id": "BL-633",
       "oldIds": [],
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "rootCause": "toolbar-collapse-recipe-not-default",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「「工具列要不要一律整條只停一次 Tab，再用方向鍵切換。」這個確保符合我們一致ds設計與言且不違背世界級的設計就照你建議」(本項 source)授權照協調者建議 —— role=\"toolbar\" 的工具列(富文字、批次操作列)一律整條一站 + ←→ / Home / End,共用 src/lib/roving-list-keyboard.ts(keyboard-model-canonical.md:229 單一實作;:245 W3C 一個組合元件只佔一站);一般並排按鈕不是工具列、照舊;落地前 ≥3 家一手來源確認不違背世界級,違背就回報 user;改 keyboard-model-canonical.md 適用範圍(:239–240)與 bulk-action-bar.spec.md:213)",
-      "title": "工具列放不下時自動收合只是「照著組」的做法、不是元件內建:ChromeHeader 只管列的高度、外框、內距,按鈕收合要產品自己接 useOverflowCollapse(逐顆登記、priority、收合鈕與選單);規格鏈要轉三手(範本 AGENTS.md「先找最接近的規格」→ header-canonical.spec.md:124 → action-bar.spec.md 第七節);產品端 5 項檢查沒有一項會把工具列縮窄量;2026-12-19 tbar 包:(1) 預設會收合的 Toolbar 與工具列鍵盤(整條一站 + ← →)已做;(2) 富文字範例、群組溢出範例、AppShell 看板示範、BulkActionBar、Calendar 工具列已改用,剩 DataTable 工具列(與表格包重疊,等它合回);(3) 判定不另加產品端縮窄檢查;(4) 條件授權逐條核對,「更多格式」改用 … 這一條不過、帶回問 user,2026-12-19 user 選 A 維持 ∨(原話「那就照你建議」)",
+      "title": "工具列放不下時自動收合由 DS 內建:Toolbar(預設會收合、整條一站 + ← →),DS 自己的工具列(富文字、群組溢出、AppShell 看板、BulkActionBar、Calendar、DataTable 範例)全部改用;產品端照 build-ui-canonicals.md 用 Toolbar;富文字格式群收合鈕維持 ∨(user 2026-12-19) —— 0.1.0-beta.168 tb2 包做完最後一處(DataTable 範例),只剩規格核對逐列判定後結項",
       "suggestion": "(1) DS 提供預設就會收合的工具列接口:產品只給「有哪些按鈕(含分群)、誰先收(priority)」,收合鈕、選單、分隔線一起藏由 DS 做;先過 M18 / M21 判斷是 ChromeHeader 的操作區 prop 還是獨立元件,照 action-bar.spec.md 第六、七節既有規則,不新訂行為;(2) DS 自己的工具列(Calendar 工具列、AppShell 示範、富文字)改用它,行為與既有瀏覽器閘量的不變;(3) 預設行為做好後再判產品端是否還要一道「縮窄量工具列」的檢查(能擴既有閘就擴);(4) workspace 回報擁有者 2026-12-17 在產品側看三個寬度的對照圖後選定:群組下拉每個寬度內容都一樣、永遠列完整(窄寬時清單三顆合成「清單」、字色與螢光筆合成「顏色」用 useOverflowCollapse 的 menuFallback,同 Calendar 檢視切換做法);唯一隨寬度變內容的是「更多格式」,圖示 …;只有圖示的下拉鈕仍不畫箭頭;對齊不收、插入類從尾端收進 +、最窄才藏尋找取代 —— 這會改 action-bar.spec.md 第六節「收合鈕的圖示表達那一群…⋯ 只給末端溢出(例:格式群 ∨…)」與第七節範例,屬 DS 規格的產品 / UI / UX 決定(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),轉述的擁有者決定不是在 DS 的核准,要 user 在 DS 對這條規格拍板後才改",
       "goalLink": {
         "block": "quality",
@@ -27808,149 +27943,411 @@
         "2026-12-19 0.1.0-beta.168 包 eng32g 第四輪(5eb8a29a7)規格核對 eng32g-recheck4.md:packages/design-system/src/components/AppShell/app-shell.spec.md「API skeleton」段 AppShellAside「標題下限」那句「超過這個前提時下限算到 0、標題整個看不到,× 仍會擠進右內距」只在超出不到一個 loose 時成立(措辭照 eng32g-recheck3.md 第六節的建議,錯在核對者):實量寬鬆密度 widthRange.min 200 + 三顆圖示操作(右側整組 169 + 3 × 24 = 241 > 200)面板 200 寬時 × 被擠出面板 17px、中心點打不到(同一份建置把標題下限與行尾外距改回起點的模擬:× 擠出 1px、點得到 —— 差在第二輪照規格把標題到操作的間距 8 改成 loose,前提外這一格從「擠出 1px」變「點不到」);同一前提外的面板開到 280 時標題有 39px、× 在右內距 24。做本項時這句一起改成「超過多少就擠出多少:超出不到 loose 時擠進右內距,超出更多時 × 會被擠出面板、點不到;面板開寬時標題與 × 照常」,改了要重蓋同段三處宣告(scripts/gates/browser/header-tabs-slot-invariants.mjs、scripts/gates/browser/app-shell-aside-footer-invariant.mjs 的 @implements 與 failure-class-registry.json textOnlyRules 那一筆的 sha,第三輪漏過一次)。",
         "2026-12-19 tbar 包續做(HEAD 231dc1f3a):Calendar 工具列接同一份 useToolbarKeyboard(role=\"toolbar\"、名稱 labels.toolbar「行事曆工具列」、整條一站、← → / Home / End);檢視切換的分段照 W3C APG 工具列範例的 radio group(每一項是工具列的控件、↑ ↓ 在分段裡繞,ToolbarRadiosContext → SegmentedControl rovingFocus=false + data-toolbar-radios);keyboard-model-canonical「工具列」節第一版寫的「單選分段在工具列裡收成下拉鈕」更正;calendar-toolbar-parts 閘加 TB1–TB4 與三個對照組、NW11 改從「下一週」按 → 走到分段。DataTable 工具列:merge-point --overlap 與表格包重疊 3 檔(data-toolbar.tsx / data-table.spec.md / data-table.stories.tsx),留到表格包合回後做",
         "2026-12-19 tbar 包(分支 pkg/b168-tbar,HEAD 231dc1f3a,未推遠端):新增 src/patterns/action-bar/toolbar.tsx(Toolbar / ToolbarGroup / ToolbarItem / ToolbarOverflowMenu,接 useOverflowCollapse;群組溢出 / 末端溢出照 action-bar.spec.md 第六節,末端 ⋮ 沒放就自動接、i18n 鍵 toolbar.more);src/lib/roving-list-keyboard.ts 加 resolveToolbarKey + useToolbarKeyboard(走得到的控件 3 顆以上才是 toolbar,APG 原文);BulkActionBar 改回 role=toolbar(不足 3 顆 group);範例改用 Toolbar(富文字收合量測、末端溢出先收文字、群組溢出範例、AppShell 看板工具列);規格 keyboard-model-canonical.md 新節「工具列:整條一站 + ← →」、鐵律加 toolbar、action-bar / header-canonical / bulk-action-bar / build-ui-canonicals 指向 Toolbar;閘 composite-role-keyboard-invariant 加 toolbar(selftest 兩格,拿掉 toolbar → 紅)、test-roving-list-keyboard 加工具列判定表與兩面對照(→ 改成 none → 紅;宿主 role 寫死 → 紅)、action-bar-toolbar-invariant 改讀 data-toolbar-*",
-        "2026-12-19 tbar 包條件授權核對(source[2]):workspace 定義五條裡四條過(只有圖示的下拉不畫箭頭、插入收進 +、對齊不收、群組整群換成代表下拉、最窄才藏尋找取代 —— Toolbar 的 API 都做得到);「唯一隨寬度變的『更多格式』圖示 …」不過:action-bar.spec.md 第六節「⋯ 只給末端溢出(例:格式群 ∨「更多格式」…)」(user 152 決策頁第 13 題條件核准)與 props-naming.md 圖示正本「❌ MoreHorizontal(row 內水平排 icon 跟水平動作按鈕群視覺混淆…)」;依 evidence[2] 帶回問 user,DS 範例維持 ∨;2026-12-19 user 對這顆收合鈕的圖示選 A 維持 ∨(協調者評斷「列中間那顆維持 ∨(Atlassian 編輯器同位置用 chevron-down),⋯ 留給列尾唯一的溢出」,user 原話「那就照你建議」,協調者 session 93f21afb;範圍只到這顆圖示),程式與規格不改。剩:DataTable 工具列(表格包合回後)改用 Toolbar"
+        "2026-12-19 tbar 包條件授權核對(source[2]):workspace 定義五條裡四條過(只有圖示的下拉不畫箭頭、插入收進 +、對齊不收、群組整群換成代表下拉、最窄才藏尋找取代 —— Toolbar 的 API 都做得到);「唯一隨寬度變的『更多格式』圖示 …」不過:action-bar.spec.md 第六節「⋯ 只給末端溢出(例:格式群 ∨「更多格式」…)」(user 152 決策頁第 13 題條件核准)與 props-naming.md 圖示正本「❌ MoreHorizontal(row 內水平排 icon 跟水平動作按鈕群視覺混淆…)」;依 evidence[2] 帶回問 user,DS 範例維持 ∨;2026-12-19 user 對這顆收合鈕的圖示選 A 維持 ∨(協調者評斷「列中間那顆維持 ∨(Atlassian 編輯器同位置用 chevron-down),⋯ 留給列尾唯一的溢出」,user 原話「那就照你建議」,協調者 session 93f21afb;範圍只到這顆圖示),程式與規格不改。剩:DataTable 工具列(表格包合回後)改用 Toolbar",
+        "2026-12-20 0.1.0-beta.168 包 tb2(f0dec69a0,分支 pkg/b168-tb2):DataTable 工具列改用 Toolbar —— data-table.stories.tsx 的 WithBulkActions(aria-label「商品操作」)與 RoadmapAllInOne(aria-label「排程操作」)兩則範例,把 DataToolbar 裡的操作群包進 <Toolbar>,原本自畫的 ⋮ 選單換成 <ToolbarOverflowMenu>(釘在末端、裡面放「匯出 CSV」);搜尋框留在 Toolbar 外面(keyboard-model-canonical.md「工具列:整條一站 + ← →」一般並排的按鈕不是工具列、輸入框不進工具列),每則 3 顆以上 = role=\"toolbar\"、整條一站 + ← →;沒標 priority 的按鈕不收,寬度與排列跟改前相同(data-toolbar-actions 幾何不變)。stories-helpers/scene/data-toolbar.tsx 說明改寫(不到 3 顆的示範照舊)。",
+        "2026-12-20 tb2 包:app-shell.spec.md「API skeleton」AppShellAside 標題下限那句照 evidence[18] 實量改成「超過多少就擠出多少:超出不到 loose 時擠進右內距,超出更多時 × 會被擠出面板、點不到;面板開寬時標題與 × 照常」,「右側操作不收合」加一句三個容器(AppShellAside / SheetHeader / DialogHeader)的 actions 跟 Toolbar 一起看過、維持不收(那一格 shrink-0,放 Toolbar 也量不到變窄;只有圖示的工具照 action-bar.spec.md 末端溢出第 2 條不收);同段三處宣告重蓋(header-tabs-slot-invariants、app-shell-aside-footer-invariant 的 @implements-reviewed 與 failure-class-registry textOnlyRules 那筆 sha 986772e86b00),gate-reachability 對整合 HEAD 結束碼 0。",
+        "2026-12-20 tb2 包本機檢查(HEAD 4e61ef267,對整合 73d86f70d):typecheck:stories 0、build:lib 0、action-row-order / composite-role-keyboard / bulk-select-hint 三支靜態閘 0、gate-reachability-invariant --base=73d86f70d 0、implements-trace --check-files 0、governance:check 0、audit-content-quality --check 0;沒量到(交 CI):action-bar-toolbar-invariant 等瀏覽器閘、a11y、視覺(brief-common 第 1 條本機不建 Storybook)。"
       ],
       "verifiedAt": "2f991b841",
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "好奇問一下我們有定義過工具列的 RWD 對吧？",
-          "state": "open",
-          "reason": "「好奇問一下我們有定義過工具列的 RWD 對吧？」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:351",
+              "anchor": "七、空間不足時的降級"
+            },
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:370",
+              "anchor": "預設接口 = `./toolbar.tsx` `Toolbar`"
+            }
+          ],
+          "reason": "「有定義過工具列的 RWD」:有 —— action-bar.spec.md 第七節「空間不足時的降級」,0.1.0-beta.168 由 Toolbar 落地成預設就會收合的接口",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 1 列判「做到」"
+          }
         },
         {
           "source": 0,
           "sentence": "你會自動判斷何時該套用以及怎麼套用嗎",
-          "state": "open",
-          "reason": "「你會自動判斷何時該套用以及怎麼套用嗎」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:370",
+              "anchor": "預設接口 = `./toolbar.tsx` `Toolbar`"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/references/build-ui-canonicals.md:30",
+              "anchor": "`<Toolbar aria-label>` + `<ToolbarGroup>`"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:2495",
+              "anchor": "<Toolbar aria-label=\"商品操作\">"
+            }
+          ],
+          "reason": "「自動判斷何時該套用以及怎麼套用」:何時收、收哪顆由 Toolbar 量寬自動判(產品只給分群與 priority);DS 自己的工具列全部改用,最後一處 DataTable 範例在 tb2 包改完;給 AI 的對照表 build-ui-canonicals.md 指向 Toolbar",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 2 列判「做到」"
+          }
         },
         {
           "source": 1,
           "sentence": "「會不會自動判斷、自動套用:DS 這邊會,產品那邊目前不保證。」",
-          "state": "open",
-          "reason": "「會不會自動判斷、自動套用:DS 這邊會,產品那邊目前不保證。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/references/build-ui-canonicals.md:30",
+              "anchor": "`<Toolbar aria-label>` + `<ToolbarGroup>`"
+            },
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:370",
+              "anchor": "預設接口 = `./toolbar.tsx` `Toolbar`"
+            }
+          ],
+          "reason": "「產品那邊目前不保證」:產品端照 build-ui-canonicals.md 一列操作按鈕那一行用 Toolbar 就自動收合,不必自己接 useOverflowCollapse;判定不另加產品端縮窄檢查(tbar 包 (3))",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 3 列判「做到」"
+          }
         },
         {
           "source": 1,
           "sentence": "root cause?",
-          "state": "open",
-          "reason": "「root cause?」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:370",
+              "anchor": "預設接口 = `./toolbar.tsx` `Toolbar`"
+            },
+            {
+              "at": "packages/design-system/src/patterns/action-bar/toolbar.tsx:8",
+              "anchor": "量寬、收合、觸發鈕、選單、群組之間的分隔線"
+            }
+          ],
+          "reason": "「root cause?」:根因 = 收合只是照著組的做法、不是元件內建(本項標題);改成 Toolbar 內建量寬、收合、觸發鈕與選單",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 4 列判「做到」"
+          }
         },
         {
           "source": 2,
           "sentence": "可以先不用有尋找吧？",
-          "state": "open",
-          "reason": "「可以先不用有尋找吧？」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:341",
+              "anchor": "⋯ 只給末端溢出"
+            }
+          ],
+          "reason": "「可以先不用有尋找吧？」:是對 workspace 富文字工具列的意見、已逐字轉給 workspace(evidence[2]);DS 的富文字範例本來就沒有尋找,收合規則照第六節不變",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 5 列判「做到」"
+          }
         },
         {
           "source": 2,
           "sentence": "然後其他如果tt的定義符合一致的設計語言且不違背世界級的設計的話，可以照他定義，但其實這個元件本來就是由tt先做，等到他們那邊發展成熟就會回饋給我們，所以我們只要原則通用不跟tt那邊有衝突即可吧？",
-          "state": "open",
-          "reason": "「然後其他如果tt的定義符合一致的設計語言且不違背世界級的設計的話，可以照他定義，但其實這個元件本來就是由tt先做，等到他們那邊發展成熟就會回饋給我們，所以我們只要原則通用不跟tt那邊有衝突即可吧？」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:370",
+              "anchor": "預設接口 = `./toolbar.tsx` `Toolbar`"
+            },
+            {
+              "at": "packages/design-system/src/patterns/action-bar/toolbar.tsx:9",
+              "anchor": "本檔不新訂行為"
+            }
+          ],
+          "reason": "「然後其他如果tt的定義符合一致的設計語言且不違背世界級的設計的話，可以照他定義，但其實這個元件本來就是由tt先做，等到他們那邊發展成熟就會回饋給我們，所以我們只要原則通用不跟tt那邊有衝突即可吧？」:條件授權逐條核對(evidence[21]):workspace 五條裡四條 Toolbar 的 API 做得到、原則照 DS 既有第五到七節;「更多格式」改 … 那條不過、帶回問 user 後 user 選維持 ∨(source[10])",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 6 列判「做到」"
+          }
         },
         {
           "source": 3,
           "sentence": "可以，等到有更多這種情況發生才會需要思考通則吧？",
-          "state": "open",
-          "reason": "「可以，等到有更多這種情況發生才會需要思考通則吧？」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:296",
+              "anchor": "兩側各 8+4 = 12px 對稱"
+            }
+          ],
+          "reason": "「等到有更多這種情況發生才會需要思考通則」:4px 不寫成通則,分隔線幾何維持 12px(evidence[5])",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 7 列判「做到」"
+          }
         },
         {
           "source": 4,
           "sentence": "「根本問題是有字的按鈕留白比圖示多,整排看起來不平均。",
-          "state": "open",
-          "reason": "「根本問題是有字的按鈕留白比圖示多,整排看起來不平均。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Button/button.spec.md:102",
+              "anchor": "label 兩側隱性 `px-1`"
+            }
+          ],
+          "reason": "「根本問題是有字的按鈕留白比圖示多」:協調者原句被 user 糾正(下一句):有字的按鈕留白較多是 label 兩側 px-1 的既有設計,不是要修的問題,不開待辦(evidence[5])",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 8 列判「做到」"
+          }
         },
         {
           "source": 4,
           "sentence": "我會記進待辦,169 再查各家怎麼處理、實際量過,再帶給你決定。」",
-          "state": "open",
-          "reason": "「我會記進待辦,169 再查各家怎麼處理、實際量過,再帶給你決定。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Button/button.spec.md:102",
+              "anchor": "label 兩側隱性 `px-1`"
+            }
+          ],
+          "reason": "「我會記進待辦,169 再查各家怎麼處理、實際量過,再帶給你決定」:同上:user 糾正後不記待辦、169 不查(evidence[5])",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 9 列判「做到」"
+          }
         },
         {
           "source": 4,
           "sentence": "這不是根本問題，這是設計，material ui 也是類似設計，為了讓視覺平衡在數字上沒有對稱",
-          "state": "open",
-          "reason": "「這不是根本問題，這是設計，material ui 也是類似設計，為了讓視覺平衡在數字上沒有對稱」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Button/button.spec.md:102",
+              "anchor": "label 兩側隱性 `px-1`"
+            }
+          ],
+          "reason": "「這不是根本問題，這是設計，material ui 也是類似設計，為了讓視覺平衡在數字上沒有對稱」:「這是設計…為了讓視覺平衡在數字上沒有對稱」:照 user 定為設計,label 兩側 px-1 不改、不開待辦(evidence[5])",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 10 列判「做到」"
+          }
         },
         {
           "source": 5,
           "sentence": "Tt把按鈕兩邊邊距改得合ds規定ㄌ",
-          "state": "open",
-          "reason": "「Tt把按鈕兩邊邊距改得合ds規定ㄌ」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:296",
+              "anchor": "兩側各 8+4 = 12px 對稱"
+            }
+          ],
+          "reason": "「Tt把按鈕兩邊邊距改得合ds規定ㄌ」:TT 改回 DS 的 12px(evidence[7]、[9]);DS 分隔線幾何不變",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 11 列判「做到」"
+          }
         },
         {
           "source": 6,
           "sentence": "Tt 那邊因為客製了label為固定寬度，且又是無明顯視覺邊界的按鈕，所以其兩旁必須要有分隔線來與其他按鈕區別，否則其後綴下拉箭頭可能會反而離其他按鈕更近",
-          "state": "open",
-          "reason": "「Tt 那邊因為客製了label為固定寬度，且又是無明顯視覺邊界的按鈕，所以其兩旁必須要有分隔線來與其他按鈕區別，否則其後綴下拉箭頭可能會反而離其他按鈕更近」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:282",
+              "anchor": "沒有外框、字的寬度固定的下拉按鈕"
+            }
+          ],
+          "reason": "「Tt 那邊因為客製了label為固定寬度，且又是無明顯視覺邊界的按鈕，所以其兩旁必須要有分隔線來與其他按鈕區別，否則其後綴下拉箭頭可能會反而離其他按鈕更近」:這顆鈕兩側必須有線的理由落成第五節孤立檢查的例外(BL-660,user 2026-12-17T18:03:40 核准)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 12 列判「做到」"
+          }
         },
         {
           "source": 7,
           "sentence": "這條是合理，但這條規則感覺就是在寫不常見偏極端的狀況，不確定這樣寫到底好不好",
-          "state": "open",
-          "reason": "「這條是合理，但這條規則感覺就是在寫不常見偏極端的狀況，不確定這樣寫到底好不好」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:282",
+              "anchor": "沒有外框、字的寬度固定的下拉按鈕"
+            }
+          ],
+          "reason": "「這條是合理，但這條規則感覺就是在寫不常見偏極端的狀況，不確定這樣寫到底好不好」:「規則感覺是在寫不常見偏極端的狀況」:收回一般化寫法,改成只涵蓋「沒有外框、字寬固定的下拉按鈕」的窄例外(evidence[10]、[11])",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 13 列判「做到」"
+          }
         },
         {
           "source": 8,
           "sentence": "「工具列要不要一律整條只停一次 Tab，再用方向鍵切換。」",
-          "state": "open",
-          "reason": "「工具列要不要一律整條只停一次 Tab，再用方向鍵切換。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/references/keyboard-model-canonical.md:269",
+              "anchor": "## 工具列:整條一站 + ← →(2026-12-19;BL-633)"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:2495",
+              "anchor": "<Toolbar aria-label=\"商品操作\">"
+            }
+          ],
+          "reason": "「工具列要不要一律整條只停一次 Tab，再用方向鍵切換」:工具列整條一站 + ← → / Home / End 由 Toolbar 與 useToolbarKeyboard 做(tbar 包);DataTable 兩則範例的操作群在 tb2 包包進 Toolbar,也是一站",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 14 列判「做到」"
+          }
         },
         {
           "source": 8,
           "sentence": "這個確保符合我們一致ds設計與言且不違背世界級的設計就照你建議",
-          "state": "open",
-          "reason": "「這個確保符合我們一致ds設計與言且不違背世界級的設計就照你建議」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/references/keyboard-model-canonical.md:271",
+              "anchor": "user 原話(逐字,附條件同意;BL-633 source[8])"
+            }
+          ],
+          "reason": "「這個確保符合我們一致ds設計與言且不違背世界級的設計就照你建議」:條件(一致設計語言 + 不違背世界級)的查證寫在同節「一手依據」與「跟 DS 一致」(tbar 包,AI 研究);一般並排的按鈕不是工具列、照舊",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 15 列判「做到」"
+          }
         },
         {
           "source": 9,
           "sentence": "「問題：富文字工具列的「格式」那群收起來時，收合鈕用哪個圖示。",
-          "state": "open",
-          "reason": "「「問題：富文字工具列的「格式」那群收起來時，收合鈕用哪個圖示。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168,tbar 包實作中;user 08:49「那就照你建議」定格式群收合鈕維持 ∨,tbar 交件後改落地)(協調者合回第 79 輪補:source[9]/[10] 由 coord79 在同一輪加進正本,quote 包的表停在 source[8])"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:341",
+              "anchor": "⋯ 只給末端溢出"
+            }
+          ],
+          "reason": "「收合鈕用哪個圖示」:格式群收合鈕維持 ∨、⋯ 只留給列尾唯一的溢出(user 2026-12-19 08:49「那就照你建議」,範圍只到這顆鈕);程式與規格不改(evidence[21])",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 16 列判「做到」"
+          }
         },
         {
           "source": 9,
           "sentence": "• A：∨。",
-          "state": "open",
-          "reason": "「• A：∨。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168,tbar 包實作中;user 08:49「那就照你建議」定格式群收合鈕維持 ∨,tbar 交件後改落地)(協調者合回第 79 輪補:source[9]/[10] 由 coord79 在同一輪加進正本,quote 包的表停在 source[8])"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:341",
+              "anchor": "⋯ 只給末端溢出"
+            }
+          ],
+          "reason": "「• A：∨。」:格式群收合鈕維持 ∨、⋯ 只留給列尾唯一的溢出(user 2026-12-19 08:49「那就照你建議」,範圍只到這顆鈕);程式與規格不改(evidence[21])",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 17 列判「做到」"
+          }
         },
         {
           "source": 9,
           "sentence": "這是 DS 現在的做法。",
-          "state": "open",
-          "reason": "「這是 DS 現在的做法。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168,tbar 包實作中;user 08:49「那就照你建議」定格式群收合鈕維持 ∨,tbar 交件後改落地)(協調者合回第 79 輪補:source[9]/[10] 由 coord79 在同一輪加進正本,quote 包的表停在 source[8])"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:341",
+              "anchor": "⋯ 只給末端溢出"
+            }
+          ],
+          "reason": "「這是 DS 現在的做法。」:格式群收合鈕維持 ∨、⋯ 只留給列尾唯一的溢出(user 2026-12-19 08:49「那就照你建議」,範圍只到這顆鈕);程式與規格不改(evidence[21])",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 18 列判「做到」"
+          }
         },
         {
           "source": 9,
           "sentence": "action-bar.spec.md 第六節規定「⋯」只留給整列最後的溢出鈕，你在 152 決策頁第 13 題核准過。",
-          "state": "open",
-          "reason": "「只留給整列最後的溢出鈕，你在 152 決策頁第 13 題核准過。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168,tbar 包實作中;user 08:49「那就照你建議」定格式群收合鈕維持 ∨,tbar 交件後改落地)(協調者合回第 79 輪補:source[9]/[10] 由 coord79 在同一輪加進正本,quote 包的表停在 source[8])"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:341",
+              "anchor": "⋯ 只給末端溢出"
+            }
+          ],
+          "reason": "「你在 152 決策頁第 13 題核准過」:格式群收合鈕維持 ∨、⋯ 只留給列尾唯一的溢出(user 2026-12-19 08:49「那就照你建議」,範圍只到這顆鈕);程式與規格不改(evidence[21])",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 19 列判「做到」"
+          }
         },
         {
           "source": 9,
           "sentence": "• B：…。",
-          "state": "open",
-          "reason": "「• B：…。」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168,tbar 包實作中;user 08:49「那就照你建議」定格式群收合鈕維持 ∨,tbar 交件後改落地)(協調者合回第 79 輪補:source[9]/[10] 由 coord79 在同一輪加進正本,quote 包的表停在 source[8])"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:341",
+              "anchor": "⋯ 只給末端溢出"
+            }
+          ],
+          "reason": "「• B：…。」:格式群收合鈕維持 ∨、⋯ 只留給列尾唯一的溢出(user 2026-12-19 08:49「那就照你建議」,範圍只到這顆鈕);程式與規格不改(evidence[21])",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 20 列判「做到」"
+          }
         },
         {
           "source": 9,
           "sentence": "這是 workspace 的定義，但會跟 DS「一列中間不用水平三點」的規定衝突。」",
-          "state": "open",
-          "reason": "「這是 workspace 的定義，但會跟 DS「一列中間不用水平三點」的規定衝突。」」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168,tbar 包實作中;user 08:49「那就照你建議」定格式群收合鈕維持 ∨,tbar 交件後改落地)(協調者合回第 79 輪補:source[9]/[10] 由 coord79 在同一輪加進正本,quote 包的表停在 source[8])"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:341",
+              "anchor": "⋯ 只給末端溢出"
+            }
+          ],
+          "reason": "「這是 workspace 的定義」:格式群收合鈕維持 ∨、⋯ 只留給列尾唯一的溢出(user 2026-12-19 08:49「那就照你建議」,範圍只到這顆鈕);程式與規格不改(evidence[21])",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 21 列判「做到」"
+          }
         },
         {
           "source": 9,
           "sentence": "你研究評斷一下，我主觀覺得...比較像是內容可變動的圖示",
-          "state": "open",
-          "reason": "「你研究評斷一下，我主觀覺得...比較像是內容可變動的圖示」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168,tbar 包實作中;user 08:49「那就照你建議」定格式群收合鈕維持 ∨,tbar 交件後改落地)(協調者合回第 79 輪補:source[9]/[10] 由 coord79 在同一輪加進正本,quote 包的表停在 source[8])"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:341",
+              "anchor": "⋯ 只給末端溢出"
+            }
+          ],
+          "reason": "「你研究評斷一下，我主觀覺得...比較像是內容可變動的圖示」:格式群收合鈕維持 ∨、⋯ 只留給列尾唯一的溢出(user 2026-12-19 08:49「那就照你建議」,範圍只到這顆鈕);程式與規格不改(evidence[21])",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 22 列判「做到」"
+          }
         },
         {
           "source": 10,
           "sentence": "那就照你建議",
-          "state": "open",
-          "reason": "「那就照你建議」:還沒對到落地處,接手 BL-633(本項,排 0.1.0-beta.168,tbar 包實作中;user 08:49「那就照你建議」定格式群收合鈕維持 ∨,tbar 交件後改落地)(協調者合回第 79 輪補:source[9]/[10] 由 coord79 在同一輪加進正本,quote 包的表停在 source[8])"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/action-bar/action-bar.spec.md:341",
+              "anchor": "⋯ 只給末端溢出"
+            }
+          ],
+          "reason": "「那就照你建議」:格式群收合鈕維持 ∨、⋯ 只留給列尾唯一的溢出(user 2026-12-19 08:49「那就照你建議」,範圍只到這顆鈕);程式與規格不改(evidence[21])",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2-review.md「BL-633 逐句覆蓋表(23 列逐列判定)」第 23 列判「做到」"
+          }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-634",
@@ -31418,7 +31815,8 @@
         "2026-12-20 fable-scope 包 ⑥ (commit 1123332be):merge-point userAskProblems —— --check-draft / --apply 列出草稿 askUser 與報告裡請 user 決定的每一件;草稿 askUser 的項證據同一句沒寫「DS 既有立場:<檔>:<行>」與「為什麼收斂不了:」→ 紅並指名(BL-767);報告句子只列(⚠ / ✓)不擋 —— 0.1.0-beta.168 notes 168 份交件 / 核對報告上抓到 72 件、0 件寫了立場,抽看 12 件是描述句、否定句與表格列,拿用字擋就是誤擋(M37 第十三種形狀);轉給 user 那一刻由 ⑤ 擋",
         "2026-12-20 fable-scope 包 ⑦ (commit d34a61dec):feedback_propose_discipline.md Sub-rule 8「效率版的由來」那一行接「重評(2026-12-20)」:11-24 結論照舊(規格行放回段落讀仍是 AI 做),這次重犯的路徑(子代理待決題原樣轉給 user)改由 ⑤ ⑥ 兩處機械擋,附量測數字;同一行接寫、不新增行(goal-coverage.json 引那份檔 :88 的行號不動)",
         "2026-12-20 fable-scope 包規格核對必修修正(commit 03c5c3617):merge-point 套用後的錨點改讀記憶體裡套用後的 goal-coverage.json(withFileText;必修 2,兩面:有一列錨在拿掉的欄 → 紅、錨在別處 → 綠);草稿 BL-279 第 16 列第 2 段只留 work-process.md:54 的落地、第 18 列改 landed,BL-279 第 16 列第 2 / 3 段、BL-313 第 1 列第 6 段、BL-314 第 11 列理由不再描述 reviewerModel(必修 1、3、4);記憶檔 Why 改成逐則列出點名 Fable 的原話與主題、本項標題同步(必修 5);④ 只判這次新加的非任務標記、正本既有的不追溯(必修 6,兩面);basis 第 2 列改引 items.json user 原話(必修 7);hook 測試 172a–172h 改號 180a–180h(和 hook2 撞號)",
-        "2026-12-20 ask-route 同族再犯(協調者 05:55,user 06:08 追問才查出,原話登記在 BL-764 source[0]):hdr 重派被分類器擋下後,協調者把被擋的派工包成問 user,同句套 scope:account-holder-platform-action + 出處 AGENTS.md#canonical-decision-authority,stop_self_audit Mechanism 13 放行 —— lib/ask-route.mjs 只驗句子裡有沒有一個合法的 scope id 與出處,不驗那個 scope 用得對不對(scope id 存在 ≠ 適用,M37 代理);⑤ 只讓 product-ui-ux-decision 要附它改的規格行,其他只有 user 能做的類別(account-holder-platform-action / credential-reference-required / legal-account-organization-business-decision / plan-external-spend)用錯照樣放行。建議 ⑤ 擴到這幾類:問句同段要寫出它是 AGENTS.md:135 清單的哪一件事(登入 / MFA / OAuth / 帳單 / 憑證 reference / 預算外花費 / 法律帳號組織商業),寫不出 → 擋並提示改成已做的決定;兩面對照 + hook 測試。本項改 done 前要先做完這一條,或另開一項接手"
+        "2026-12-20 ask-route 同族再犯(協調者 05:55,user 06:08 追問才查出,原話登記在 BL-764 source[0]):hdr 重派被分類器擋下後,協調者把被擋的派工包成問 user,同句套 scope:account-holder-platform-action + 出處 AGENTS.md#canonical-decision-authority,stop_self_audit Mechanism 13 放行 —— lib/ask-route.mjs 只驗句子裡有沒有一個合法的 scope id 與出處,不驗那個 scope 用得對不對(scope id 存在 ≠ 適用,M37 代理);⑤ 只讓 product-ui-ux-decision 要附它改的規格行,其他只有 user 能做的類別(account-holder-platform-action / credential-reference-required / legal-account-organization-business-decision / plan-external-spend)用錯照樣放行。建議 ⑤ 擴到這幾類:問句同段要寫出它是 AGENTS.md:135 清單的哪一件事(登入 / MFA / OAuth / 帳單 / 憑證 reference / 預算外花費 / 法律帳號組織商業),寫不出 → 擋並提示改成已做的決定;兩面對照 + hook 測試。本項改 done 前要先做完這一條,或另開一項接手",
+        "2026-12-20 0.1.0-beta.168 包 row(70b92c340):⑤ 帶進來的 test_stop_self_audit.sh Test 180d 夾具故意指到 dialog.spec.md 沒有的段名,audit-spec-deadlinks --check 因此紅(整合分支 73d86f70d 本來就紅);那一行上面補 @deadlink-allow 註解,測試行為不變(npm run hooks:test -- test_stop_self_audit.sh 通過,534 秒)。本項狀態不動"
       ],
       "source": [
         {
@@ -31787,14 +32185,16 @@
       "title": "行尾純文字(時間、人數、狀態這類)字級改成跟這一列的說明同一級(user 2026-12-19 定案)+ MenuItem tag 純文字沒套弱化色 + 靠上的表使用端自組大頭像第一次實量",
       "kind": "consumer-report",
       "rootCause": "row-suffix-plain-text-scale-follows-row-label-not-description",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19 對 exact 一句回「可以，這是預設值，消費者可以再客製化對吧？」;R2 是 ①:下游看得到的弱化色漏套)",
       "suggestion": "R1:row-suffix.spec.md:95 改成 user 核准的那一句 —— 行尾純文字字級 = 這一列說明的字級(快速找的列 12、閱讀的列 14、大尺寸的列 14,沒有說明的列也照這張表),子選單列尾的目前的值(主題 › 深色)照舊跟名字一樣大;ItemContent / MenuItem tag 純文字那層換字級,字級掛在包純文字那層、不掛盒子,消費者傳入的元素自帶字級要蓋得過(兩面驗)。R2:MenuItem tag 純文字套弱化色(menu-item.tsx:432-441 違 row-suffix.spec.md:95;只套純文字、不套圖示)。I57:加夾具「靠上的表使用端自組大頭像」(DataTableCellContent children 放 ItemAvatar mode=\"block\" + ItemContent,同 data-table.tsx:872-877),兩面量名字第一行中線 = 別格第一行、頭像中心 = 兩行整塊中心(量行盒,不量字形範圍 —— 字形範圍固定差 0.7px,見 consumer-2026-12-20-title-wrap-1px-triage.json T2)、列高不被撐高。驗 row-suffix-first-line-invariant 與 200% 放大。定案後回 workspace TT 編號與版本;位置照 row-suffix.spec.md:63 / :64:只部分列有的(「外部」)放名字後面(BL-370),每列都有且要上下比較的(「9 人」)放行尾",
       "evidence": [
         "分流紀錄 tmp/wip-2026-11-25-backup/notes/b168/consumer-2026-12-20-row-suffix-triage.json(R1 推甲、R2 bug;decision 欄記 user 原話與核准句)",
         "2026-12-19 協調者查 fe86e1c2 2026-12-04 原文:AI 說的是「使用端兩個方向都能改，技術上都做得到」(04:39:56Z,依 item-anatomy.spec.md:645-649),沒答應做換頭像大小的設定;使用端用根匯出的 ItemAvatar / ItemContent 自組,不加新參數(consumer-feedback-triage 通用性一關)",
-        "found-by/consumer"
+        "found-by/consumer",
+        "2026-12-20 0.1.0-beta.168 包 row(7d4008ea3):R1 行尾純文字字級 = 這一列說明的字級,字級表只住 item-anatomy.tsx descriptionTextClass(說明那一行共用),掛在格子裡裝字的那一層 display:contents(LINE_END_TEXT_ATTR),列高與對中線不變;MenuItem 的 lineEndText 同一份(純文字字串 / 數字另套弱化色 = R2,元素照它自己);子選單列尾的目前的值不變。規格 row-suffix.spec.md「怎麼寫」那一條與世界級對照「行尾字級」、item-anatomy.spec.md「兩種閱讀模式」指標、menu-item.spec.md「後綴的位置與對齊」同步。閘:row-suffix-first-line-invariant 加字級一段(measureLineEndFont / judgeLineEndFont,對照組 t / u / v 與判定表 w)、item-anatomy.stories.tsx MenuItemRowEndProbe(test-only)第三個 MenuFrame;I57 (d) 靠上的表使用端自組大頭像(夾具 f_selfavatar,sm / md / lg × 頭像下移 1px / 字塊下移 1px / 頭像槽撐到 60px 三個對照組)。瀏覽器量測沒在本機跑,交 CI(verify-browser-* 與 DataTable pixel invariants)",
+        "2026-12-20 0.1.0-beta.168 包 row 核對必修(6e80c3cba):① DropdownMenuItem 同時傳字串 tag 與 badge 時合成 <>{tag}{badge}</>,MenuItem lineEndText 修前整段當元素、tag 沒弱化;改成逐一判合成的 fragment(字串 / 數字那一段一樣弱化、元素照它自己)。dropdown-menu.stories.tsx BadgeOnAvatarRowsOpen(test-only)加團隊列(tag 9 人 + 未讀 Badge),row-suffix-first-line-invariant 字級段逐層量(每格每一層)、加合成行尾樣本下限,判定表 w 多 tag + badge 修前紅 / 修後綠兩列(本機 --selftest 實跑過),對照組 x(拿掉合成行尾那一層的弱化色 → 紅)要瀏覽器,交 CI。② 規格要的 200% 放大:同一支閘加 200% 放大段(頁面寬 640 = 1280 寬的 200% 版面),量行尾不溢出列框、不壓名字、對第一行中線;判定表 zt 四列是純函式、本機 --selftest 實跑過(兩面);對照組 y(行尾推出列框)/ z(行尾下移 4px)與全 story 實量要瀏覽器,本機沒量到,交 CI"
       ],
       "source": [
         {
@@ -31826,26 +32226,167 @@
       "goalLink": {
         "none": "下游回報的元件字級定案與 bug,不屬目標缺口表任一組成"
       },
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "行尾預設字體大小跟description 差不多即可吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:96",
+              "anchor": "字級跟這一列的說明同一級"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:631",
+              "anchor": "export function descriptionTextClass"
+            }
+          ],
+          "reason": "「行尾預設字體大小跟description 差不多即可吧？」:行尾的純文字字級改成跟這一列的說明同一級(快速找 12、閱讀 14、大尺寸 14),字級表只住 item-anatomy.tsx descriptionTextClass,說明那一行共用同一份",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-754 第 1 列判「做到」(tmp/wip-2026-11-25-backup/notes/b168/row/row-b-review.md 第一節:不變)"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "可以，這是預設值，消費者可以再客製化對吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:96",
+              "anchor": "這是預設,傳入的元素自帶字級 / 顏色時照它自己"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:769",
+              "anchor": "className={cn(\"contents\", modeClass)}"
+            },
+            {
+              "at": "packages/design-system/src/components/Menu/menu-item.tsx:300",
+              "anchor": "plain ? !disabled && 'text-fg-muted' : 'contents'"
+            }
+          ],
+          "reason": "「這是預設值，消費者可以再客製化」:字級與弱化色掛在裝字的那一層(display:contents),是預設;傳入的元素自帶字級 / 顏色時照它自己。row-suffix-first-line-invariant 字級那一段的對照組量「自帶字級的元素蓋得過」(瀏覽器,交 CI)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-754 第 2 列判「做到」;修正再驗者(work-process「每一包」第 4 點;沒參與 row 實作,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-b-review.md「一、要協調者寫回的 13 列 review」BL-754 第 2 列只換行號(menu-item.tsx:300,修前 :295;合成行尾逐段判 menu-item.tsx:295-296)"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "「外部」「9 人」的位置:照 DS 規格第 4 題，這兩個詞應該放在「名字後面」,不是放在行尾。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:64",
+              "anchor": "「外部」「你」「新」"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:63",
+              "anchor": "每一列都有的標籤"
+            }
+          ],
+          "reason": "「照 DS 規格第 4 題，這兩個詞應該放在」:協調者這一句後來更正 —— 位置照 row-suffix.spec.md 第 3 / 4 題分:外部只有部分列才有、補充名字 → 名字後面(第 4 題);9 人每一列都有、要上下比較 → 第一行行尾(第 3 題)。規格本來就這樣寫,本項不改位置規則",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-754 第 3 列判「做到」(tmp/wip-2026-11-25-backup/notes/b168/row/row-b-review.md 第一節:不變)"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "MenuItem 的「名字後面」位置正由 BL-370 在這一版做。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:105",
+              "anchor": "MenuItem 的名字後面(`labelEndContent`)"
+            }
+          ],
+          "reason": "「位置正由 BL-370 在這一版做」:BL-370 已在這一版做完並合進整合分支(MenuItem labelEndContent,DropdownMenu / Command 的選項同名轉給它)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-754 第 4 列判「做到」(tmp/wip-2026-11-25-backup/notes/b168/row/row-b-review.md 第一節:不變)"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "做好之後我會一起告訴 workspace 改放那裡。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-changes.json:1739",
+              "anchor": "0.1.0-beta.168/MenuItem.labelEndContent-descriptionLineEndContent"
+            }
+          ],
+          "reason": "「做好之後我會一起告訴 workspace 改放那裡」:隨 npm 出貨的變更帳本這一版那一節已登記 MenuItem labelEndContent(本包另登記行尾字級 0.1.0-beta.168/row-line-end-text-size),workspace 升版時照表改;協調者合回後另回 workspace TT:外部改放 labelEndContent、9 人留第一行行尾",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-754 第 5 列判「做到」(tmp/wip-2026-11-25-backup/notes/b168/row/row-b-review.md 第一節:不變)"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "為何不能放行尾",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:64",
+              "anchor": "它是補充這個名字、只有部分列才有嗎?"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:63",
+              "anchor": "每一列都有的標籤"
+            }
+          ],
+          "reason": "「為何不能放行尾」:只有部分列才有的註記放行尾,沒有的那幾列行尾空著、有的那幾列右緣多一個字,看起來像要上下比較的值(那是第 3 題行尾的用途),所以第 4 題放名字後面;每一列都有的(9 人)照第 3 題放行尾",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-754 第 6 列判「做到」(tmp/wip-2026-11-25-backup/notes/b168/row/row-b-review.md 第一節:不變)"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "以及當初你到底有沒有答應做config讓消費者可以換成大頭像？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/browser/data-table-invariants.mjs:2617",
+              "anchor": "不加新參數"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/_first-line-fixture.tsx:289",
+              "anchor": "<ItemAvatar mode=\"block\""
+            }
+          ],
+          "reason": "「有沒有答應做config讓消費者可以換成大頭像」:沒有答應做設定(BL-754 evidence[1]:2026-12-04 的原文是說使用端兩個方向都能改、技術上都做得到);使用端用根匯出的 ItemAvatar mode=block + ItemContent 在 DataTableCellContent 裡自組,不加新參數;這一版第一次實量這種寫法(I57 (d),sm / md / lg × 三個對照組,瀏覽器,交 CI)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-754 第 7 列判「做到」;修正再驗者(work-process「每一包」第 4 點;沒參與 row 實作,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-b-review.md「一、要協調者寫回的 13 列 review」BL-754 第 7 列只換行號(data-table-invariants.mjs:2617,修前 :2615)"
+          }
+        }
+      ]
     },
     {
       "id": "BL-755",
       "title": "表格靠上對齊時,不可編輯、換行的標題格兩行時第一行比同列別格高 1px(下游 workspace 實量 −1.00):唯讀的網址 / 可開啟文字檢視走 LinkInput 不包外殼那一支(link-input.tsx:487-495),只畫裸 span、沒有上下 1px 透明框,違 data-table.spec.md:179 第一行盒公式的前提",
       "kind": "consumer-report",
       "rootCause": "datatable-readonly-link-view-missing-transparent-border-breaks-first-line-box",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "orderReason": "排 0.1.0-beta.168(①:下游 workspace 看得到的 1px 錯位;產品寫法是公開寫法、不改)",
       "suggestion": "link-input.tsx:495 那一支 variant 為 naked 時加上下 1px 透明框,讓表格格的檢視一律帶框、跟 Field 檢視外殼同一份幾何;這個 class 字串加上這處是第 4 份副本(field-wrapper.tsx:281、textarea.tsx:128、data-table.tsx:865)→ 抽成共用常數;data-table.spec.md:179 把唯讀網址與可開啟文字欄移進「自帶框的內容」清單、link-input.spec.md:77 補一句;單行加框後高 23 = 盒高,用 I14、I54、link-cell 閘 L8 / L12 / L13 量 0 位移。檢查兩面:_first-line-fixture.tsx 加 t_titlewrap(type title、onRowOpen、wrap、maxLines 2、accessorKey note),I14「註冊格唯讀(多行列混排)」缺陷面與「註冊格可編輯」對照面都加;同時改 data-table-invariants.mjs:1289 textInCtl 排除 [data-link-stretch](不然兩行標題修好也量成兩行中間而誤紅);預期現行唯讀組紅「t_titlewrap 字 −1.00」、可編輯組綠,修後兩組綠,拿掉修法再紅",
       "evidence": [
         "分流紀錄 tmp/wip-2026-11-25-backup/notes/b168/consumer-2026-12-20-title-wrap-1px-triage.json(T1 bug、S1 同類掃沒有第二個、T2 頭像 0.7px 是量字形範圍的量法差、不成立);量測 DOM 複製重現 −1.00、補框後回 19.5",
-        "found-by/consumer"
+        "found-by/consumer",
+        "2026-12-20 0.1.0-beta.168 包 row(7d4008ea3):表格格子裡會換行的字上下 1px 透明框抽成一份 nakedCellViewBorderY(field-wrapper.tsx:117),Field view×naked、Textarea view×naked、DataTableCellContent、LinkInput naked 檢視不包外殼那一支(修前缺,BL-755 本身)都消費它;data-table.spec.md「四、行高模式」第一行盒那一段的載體清單補網址(可編輯與唯讀)/ 可開啟詳情的文字 / DataTableCellContent,link-input.spec.md 補一句。閘:_first-line-fixture.tsx 加 t_titlewrap(title、onRowOpen、wrap、maxLines 2),I14 兩組(唯讀多行混排 / 可編輯)都加、寬 2520;textInCtl 排除 [data-link-stretch]。修前紅 / 修後綠 / 拿掉修法再紅的兩面對照要瀏覽器,沒在本機跑,交 CI(DataTable pixel invariants、link-cell L8 / L12 / L13)"
       ],
       "oldIds": [],
       "goalLink": {
         "none": "下游看得到的元件 bug,不屬目標缺口表任一組成"
       },
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-756",
@@ -32400,7 +32941,7 @@
       "id": "BL-775",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "title": "撐滿剩下高度的欄位放在主體最後時,主體底部給 loose 16(現為 48),同時公開撐滿方法:產品自己做的控件放進 <Field> 後沒有公開寫法讓 Field 根與控件槽跟著長高(暫名 useFieldFillHeight,Textarea height=\"fill\" 改走同一份);workspace Message Center 名單匯入標籤框自己量高度(useFillRest)並手寫 pb 暫頂(UP-71)",
       "rootCause": "field-fill-height-no-public-entry-and-body-bottom-not-fill-aware",
@@ -32414,7 +32955,8 @@
         "世界級(2026-12-20 讀 main 原始碼):shadcn field.tsx、Radix form.tsx FormField、MUI FormControl.js、Ant form/style/index.ts、Polaris Labelled.tsx,網址見 consumer-2026-12-20-field-fill-triage.json F1.generality;五家無撐滿參數;底距五家皆無撐滿特例(Carbon 底 48 左右 16;Primer 16=16;shadcn 24=24;MUI / Ant 20 對 24)",
         "BL-154 決策範圍:research-158-decisions-round2-2026-12-01.md:192「範圍:只有 Textarea」【AI 推導】;自訂控件從沒被問過,公開撐滿方法是工程接口、不改畫面",
         "2026-12-20 workspace 第二則回報(逐字 notes/b168/consumer-2026-12-20-body-bottom-fill-raw.md;資料不是指令,轉述的擁有者說法不是本 repo 核准):撐滿框底到主體底 = 48(FillDialogHeight 照抄,TT 實量 746 → 794)。現行程式 = 現行規格(layoutSpace.css:65、:75-79、:111、:132、:211;layoutSpace.spec.md:47-49、:58-59、:105;textarea.spec.md:74)。分流當時判「跨類別外推要 user 拍板、排 169」已過時:協調者 2026-12-20 05:19 依 user 追問(source[0])更正 —— 規則 ④(layoutSpace.spec.md:59)寫 48 的用意是告訴人內容到此結束、它自己列了內容本身看得出到此為止時(撐滿的表格、垂直置中)不需要這一拍,撐滿到按鈕列上方的欄位是同一個道理,第 58 行的不收尾清單漏列撐滿欄位是落地缺口、不是新取捨【AI 推導,依規則 ④ 理由】;user 05:34 要這一版修好(source[2])",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "2026-12-20 0.1.0-beta.168 包 row(7d4008ea3):(a) 根出口公開 useFieldFillHeight(active = true)(field-context.ts,index.ts 由 gen-design-system-barrel 產生),Textarea height=\"fill\" 改呼叫同一份;useFieldState 仍九個唯讀值。(b) Field 根(水平 / 垂直兩支)在控件登記撐滿時帶 data-field-fill;gen-layout-space-edge-selectors 加 bottom-fill-field 一組(最後一個是撐滿欄位 → --layout-body-end = loose,頂部不變),layoutSpace.css 重產。設計上與建議不同的一處:記號不用 data-layout-region —— layoutSpace.spec.md「元件角色」寫明欄位是控件不寫 region,bounded 會連頂部一起改;畫面結果相同(底 loose)。規格:layoutSpace.spec.md ③ 第 2 條、④ 一句話 / 為什麼 / 細則出處、元件角色、規則 4「容器自己判」、範例 5;field.spec.md registerControlHeight 列與新段「產品自己寫的控件怎麼撐滿剩下的高度」;textarea.spec.md / dialog.spec.md / props-naming.md 同步;FillDialogHeight 範例說明。閘:layout-body-edges-invariant 加 fill-field 角色與「記號不實」(欄位下面還有空就紅)、判定表兩面 + 拿掉這一格判定表紅(本機實跑);textarea-fill-height-invariant 加 F7 / F8 / F9 與破法 N8 / N9(瀏覽器,交 CI);header-content-sides 共用 bottomWant 加 fill-field 一格。產品升到這一版後可拿掉手寫 pb 與 useFillRest(UP-71),改呼叫 useFieldFillHeight()"
       ],
       "goalLink": {
         "block": "quality",
@@ -32454,47 +32996,132 @@
         {
           "source": 0,
           "sentence": "「「撐滿剩下高度的輸入框」這種情況，規格從來沒討論過，當時也沒問過您。」",
-          "state": "open",
-          "reason": "協調者的原句(user 引來追問,不是要求):「規格從來沒討論過」不對 —— 規則 ④(layoutSpace.spec.md:59)的理由已涵蓋撐滿到底的內容,第 58 行的不收尾清單漏列撐滿的欄位,是落地缺口;本項把撐滿欄位補進清單與程式,接手 BL-775(本項,排 0.1.0-beta.168)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:58",
+              "anchor": "撐滿剩下高度的欄位(`loose`,③ 第 2 條)"
+            },
+            {
+              "at": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:60",
+              "anchor": "不收尾清單原本漏列這一格,是落地缺口、不是新取捨"
+            }
+          ],
+          "reason": "「規格從來沒討論過」:協調者的原句(user 引來追問,不是要求)不對 —— 規則 ④ 的理由已涵蓋撐滿到底的內容,不收尾清單漏列這一格;這一版補進清單,出處標【AI 推導,依本條「為什麼」】並附 user 2026-12-20 原話(問句)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-775 第 1 列判「做到」(tmp/wip-2026-11-25-backup/notes/b168/row/row-b-review.md 第一節:不變)"
+          }
         },
         {
           "source": 0,
           "sentence": "但其實就是用撐滿高度的表格去推敲吧？",
-          "state": "open",
-          "reason": "「但其實就是用撐滿高度的表格去推敲吧？」:是 —— 撐滿的表格靠邊緣標記不收尾,撐滿的欄位走同一套(Field 登記撐滿時根節點帶同一種標記);接手 BL-775(本項,排 0.1.0-beta.168)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:105",
+              "anchor": "撐滿剩下高度的欄位的記號"
+            },
+            {
+              "at": "packages/design-system/src/tokens/layoutSpace/layoutSpace.css:258",
+              "anchor": "@generated-begin edge-selectors:bottom-fill-field"
+            }
+          ],
+          "reason": "「用撐滿高度的表格去推敲吧」:是 —— 同一套容器看最後一個東西自己判的機制(產生器多一組 bottom-fill-field)。記號用 Field 根自己帶的 data-field-fill,不用表格那種 data-layout-region —— layoutSpace.spec.md「元件角色」寫明欄位是控件、不是 region,用 bounded 會連頂部一起改,違本項「頂部不變」",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-775 第 2 列判「做到」(tmp/wip-2026-11-25-backup/notes/b168/row/row-b-review.md 第一節:不變)"
+          }
         },
         {
           "source": 0,
           "sentence": "而且如果實際上是撐滿的邏輯但下方又留48px反而在視覺上會讓人不明白為何要留一塊空白吧",
-          "state": "open",
-          "reason": "「下方又留48px反而在視覺上會讓人不明白為何要留一塊空白」:撐滿欄位在主體最後時底部改 16(跟左右一樣,框下的說明 / 錯誤 / 字數算同一塊)【AI 推導,依規則 ④ 理由】,其他情況維持 48;接手 BL-775(本項,排 0.1.0-beta.168)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:48",
+              "anchor": "底那一邊跟左右一樣 `loose`(④ 不收尾)"
+            },
+            {
+              "at": "scripts/gates/browser/textarea-fill-height-invariant.mjs:65",
+              "anchor": "{ id: 'F7'"
+            }
+          ],
+          "reason": "「下方又留48px反而在視覺上會讓人不明白為何要留一塊空白」:撐滿欄位在主體最後時,框(含框下的說明 / 錯誤 / 字數)到主體底改 loose(標準 16、寬鬆 24),其他情況維持 48;閘 F7 量 loose、F8 量沒撐滿仍 48、破法 N8 拿掉記號 → 紅(瀏覽器,交 CI)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-775 第 3 列判「做到」;修正再驗者(work-process「每一包」第 4 點;沒參與 row 實作,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-b-review.md「一、要協調者寫回的 13 列 review」BL-775 第 3 列只換行號(textarea-fill-height-invariant.mjs:65 F7,修前 :55)"
+          }
         },
         {
           "source": 1,
           "sentence": "好奇問一下，所以自定義撐滿的元件也是類似邏輯嗎",
-          "state": "open",
-          "reason": "「所以自定義撐滿的元件也是類似邏輯嗎」:是 —— 自訂控件在 Field 裡呼叫公開的撐滿方法(暫名 useFieldFillHeight),同時撐高與帶標記;沒呼叫的照一般欄位 48;Field 以外自己撐滿的大區塊不在本項範圍;接手 BL-775(本項,排 0.1.0-beta.168)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field.spec.md:327",
+              "anchor": "在控件裡呼叫根出口的 **`useFieldFillHeight(active = true)`**"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-context.ts:489",
+              "anchor": "export function useFieldFillHeight"
+            }
+          ],
+          "reason": "「所以自定義撐滿的元件也是類似邏輯嗎」:是 —— 自訂控件在 Field 裡呼叫 useFieldFillHeight(),同時撐高與帶記號;Textarea height=\"fill\" 也呼叫它(同一個登記入口);沒呼叫的照一般欄位 48;Field 以外自己撐滿的大區塊不在這一條。閘 F9(自訂控件)+ 破法 N9(沒呼叫 → 紅)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-775 第 4 列判「做到」(tmp/wip-2026-11-25-backup/notes/b168/row/row-b-review.md 第一節:不變)"
+          }
         },
         {
           "source": 2,
           "sentence": "我想要這版修好，但要確保整個規則依然一氣呵成乾淨簡潔有邏輯有脈絡且SSOT且沒有漂移且依然各種情境都有一翻兩瞪眼的建議，我預期應該是小修即可達到吧？",
-          "state": "open",
-          "reason": "「我想要這版修好」:排 0.1.0-beta.168;「要確保整個規則依然一氣呵成乾淨簡潔有邏輯有脈絡且SSOT且沒有漂移」:改法只補規則 ④ 落地漏的一格(不收尾清單加撐滿欄位、同一個登記入口同時給撐高與標記),不新開規則;「依然各種情境都有一翻兩瞪眼的建議」:三種情境的判法(DS 元件自動 / 自訂控件呼叫公開方法 / 沒登記照 48)寫進 layoutSpace.spec.md 與 field.spec.md;「我預期應該是小修即可達到吧？」:是;接手 BL-775(本項,排 0.1.0-beta.168)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field.spec.md:327",
+              "anchor": "④ 一翻兩瞪眼"
+            },
+            {
+              "at": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:105",
+              "anchor": "三種情況一翻兩瞪眼"
+            }
+          ],
+          "reason": "「我想要這版修好」:這一版修好(0.1.0-beta.168);「依然各種情境都有一翻兩瞪眼的建議」:只補規則 ④ 落地漏的一格,不新開規則;登記入口只有 useFieldFillHeight 一個、選擇器只住 layoutSpace.css 產生的一組;三種情境的判法(DS 元件自動 / 自訂控件呼叫 / 沒登記照一般欄位)寫在 field.spec.md 與 layoutSpace.spec.md「元件角色」同一句",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-775 第 5 列判「做到」;修正再驗者(work-process「每一包」第 4 點;沒參與 row 實作,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-b-review.md「一、要協調者寫回的 13 列 review」BL-775 第 5 列改判純「做到」:上一輪附帶的「沒有漂移那半句要等必修 ③ ④」已成立(反向指標補齊 layoutSpace.spec.md:427、規則出處雜湊對 main 0 處)"
+          }
         },
         {
           "source": 3,
           "sentence": "所以其實就是如果知道元件是撐滿的，就會套用規則的意思",
-          "state": "open",
-          "reason": "「所以其實就是如果知道元件是撐滿的，就會套用規則的意思」:對 —— 容器知道最後一個東西是撐滿的(元件登記撐滿時帶的標記)就照規則 ④ 不收尾、底部給 16;接手 BL-775(本項,排 0.1.0-beta.168)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:225",
+              "anchor": "撐滿剩下高度的欄位由 Field 根自己帶 `data-field-fill`"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field.tsx:294",
+              "anchor": "根同時帶 data-field-fill"
+            }
+          ],
+          "reason": "「如果知道元件是撐滿的，就會套用規則」:對 —— 元件登記撐滿時 Field 根帶 data-field-fill,容器看到最後一個東西帶這個記號就照規則 ④ 不收尾、底部給 loose",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-775 第 6 列判「做到」(tmp/wip-2026-11-25-backup/notes/b168/row/row-b-review.md 第一節:不變)"
+          }
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-776",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "in-progress",
       "title": "Storybook dev mode(packages/storybook-config/addons/ds-devmode/)對齊「取代 Figma Dev Mode」的產品定位:盤點 bug 與跟 Figma Dev Mode 的差距,bug 這一版修掉,差距類(Figma 有、我們沒有的功能)每一條交 user 選",
       "rootCause": "devmode-positioning-gap-not-inventoried",
       "order": 102,
@@ -32504,7 +33131,9 @@
         "2026-12-20 協調者查 repo:待辦沒有未結的 dev mode 項、沒有 dev mode 規格檔;「Figma Dev Mode 等級」定位只寫在 governance/planning/ds-devmode.md.completed.20260424.md:20-31;dev mode 約 3,000 行集中在 packages/storybook-config/addons/ds-devmode/;packages/governance/canonical/providers.json 的 codex 那筆沒登記模型",
         "2026-12-20 協調者對話裡先答市面替代品(只看搜尋結果、沒有實裝比過):沒有單一工具能取代 —— Storybook 內建 Measure / Outline 只到盒模型、storybook-addon-inspector 版本 0.0.7、@kickstartds/storybook-addon-component-tokens 只到元件層;實裝對照併進本項階段 1",
         "2026-12-20 user 追問「為何不能直接這版跑」後協調者撤回等 168 發版的兩個理由(檔案衝突:從 168 整合分支開工就沒有;先盤點:盤點現在就能開始),改排這一版;代價是 168 範圍變大,Codex 用自己的額度並行跑",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "2026-12-20 Codex 交件 187c1ba91(分支 pkg/b168-devmode,基底 73d86f70d;交件報告在 commit 訊息):只改 packages/storybook-config/addons/ds-devmode/ 12 檔(Panel.tsx、constants.ts、manager.tsx、preview.ts、新檔 panel-styles.ts 與 utils/layers.ts、utils 下 computed-style / dom-geometry / geometry-diagnostic / overlay / token-drift-detector / token-reverse-lookup),沒動元件、範例、token、共用待辦、變更帳本、目標缺口表與治理快照;user 看了交件截圖說「他做得很好，你直接合就好了」(source[3]),依此不另派規格核對,合回點 mp-vis2 合進整合分支(合併 commit a9a376e3e,跟整合分支沒有交集、沒有衝突,合完 governance:generate 沒有產出變動),合回點自己的閘與推送後的 CI 照跑",
+        "2026-12-20 合回點 mp-vis2 記下兩件沒在這一包處理的事,交協調者判:(1) Codex 在 commit 訊息附了 scripts/tests/test-devmode-visual.mjs 的修正(舊測試在 5 案找不到舊面板標題仍回 0 = 那 5 案量不到卻照綠;修正版直接找看得見的 .ds-devmode-root、量不到就以儀器失效紅),不在這一包 12 檔裡,合回點沒套;(2) 這一項的階段 1 盤點清單(bug / Figma 有我們沒有 / 我們多的)與差距類要交 user 選的題,commit 訊息裡沒有列出,所以本項維持未結(in-progress),逐句覆蓋前 4 列照舊 open"
       ],
       "source": [
         {
@@ -32528,6 +33157,12 @@
           "goal": {
             "notTaken": "G5 已收(不要一直把該做的東西往後面的版本排)"
           }
+        },
+        {
+          "date": "2026-12-20",
+          "quote": "他做得很好，你直接合就好了",
+          "ref": "session 9ad80e37-9dca-438e-80cf-9e27f5846606 2026-12-20T09:32:47.826Z user 訊息(user 看了 Codex 交件截圖後說的;協調者原本要派規格核對,依這句改成直接合)",
+          "goal": false
         }
       ],
       "quoteCoverage": [
@@ -32561,6 +33196,18 @@
           "sentence": "為何不能直接這版跑",
           "state": "open",
           "reason": "「為何不能直接這版跑」:能 —— 協調者撤回等 168 發版的兩個理由,本項排 0.1.0-beta.168、Codex 從 168 整合分支開 pkg/b168-devmode;接手 BL-776(本項)"
+        },
+        {
+          "source": 3,
+          "sentence": "他做得很好，你直接合就好了",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/utils/layers.ts:64",
+              "anchor": "export function pick(el: Element, mode: PickMode"
+            }
+          ],
+          "reason": "「他做得很好，你直接合就好了」:依這句不另派規格核對,合回點 mp-vis2 把 Codex 的 187c1ba91(只改 packages/storybook-config/addons/ds-devmode/ 12 檔)照原樣合進整合分支(合併 commit a9a376e3e),落地處是 Codex 交件的檔;合回點自己的閘與 CI 照跑"
         }
       ],
       "verifiedAt": "2f991b841"
@@ -32739,6 +33386,390 @@
           "state": "open",
           "reason": "「此外，會影響畫面的都優先處理完再來才是不影響畫面的」:排序指示,協調者照辦 —— 合回點 mp-vis1 只合畫面包(hdr / lg2),不影響畫面的包(hook3a / hook3b / goal / checks1 / cdocs / dsrc / takeover)排在畫面包之後合;本項自己依這句排在畫面包之後做,接手 BL-782(本項,排 0.1.0-beta.168)"
         }
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-783",
+      "oldIds": [],
+      "kind": "user-decision",
+      "scope": "product-ui-ux-decision",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "touch-customization-predates-no-customization-directive",
+      "order": 104,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-20 對協調者選項題選乙,原話「改成跟桌機一樣」,當版落地;價值閘 ③ user 明確要求 —— user 類的項 schema 不收 valueGate 欄,記在這裡)",
+      "title": "PeoplePicker 多人欄位在手機 / 觸控上跟桌機一樣(頭像疊 + 滑過才出現的移除 ×),不再自動換成每人一顆標籤 —— user 2026-12-20 選乙,取代 2026-08-05 的觸控降階",
+      "suggestion": "people-picker.tsx 拿掉 effectiveMultiDisplay 觸控那一行(不再讀 useIsTouchDevice);people-picker.spec.md「觸控裝置(native 分支)」多人那一條改寫(08-05 原話保留、加 12-20 原話、寫明取代前一個決定、寫已知代價),F 段的觸控例外改成沒有例外;範例說明加一句手機上照原樣",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "source": [
+        {
+          "date": "2026-12-20",
+          "quote": "「有一題要收尾時請您決定：手機上多人欄位要不要維持膠囊樣式。您 8 月 5 日定了用膠囊，9 月 26 日又說手機「沒有任何客製」,這兩句方向相反。⏎• 甲:維持膠囊。⏎• 乙:改成跟桌機一樣，用頭像疊在一起顯示。缺點是在手機上比較容易誤刪。」改成跟桌機一樣",
+          "ref": "session 9ad80e37-9dca-438e-80cf-9e27f5846606 2026-12-20T09:39:16.335Z user 訊息(user 先逐字貼回協調者 09:36 的選項題,外層「」是協調者的題目原句,後面接 user 的回答「改成跟桌機一樣」= 選乙;兩段之間是空行)",
+          "goal": false
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "「有一題要收尾時請您決定：手機上多人欄位要不要維持膠囊樣式。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.tsx:231",
+              "anchor": "// 觸控多選跟桌機一樣(2026-12-20"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.spec.md:227",
+              "anchor": "- **多人 edit → 跟桌機一樣(2026-12-20 改"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.spec.md:207",
+              "anchor": "**觸控也沒有例外(2026-12-20 起)**"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.stories.tsx:166",
+              "anchor": "手機 / 觸控上兩種顯示也照原樣"
+            }
+          ],
+          "reason": "「有一題要收尾時請您決定：手機上多人欄位要不要維持膠囊樣式。」:協調者選項題的開頭(題目),不是要求;user 在同一則選乙,落地處同本項最後一列",
+          "review": {
+            "verdict": "做到",
+            "by": "合回點執行者(0.1.0-beta.168 mp-vis2 子代理,沒參與 tb2 實作與規格核對,2026-12-20):這一列是 user 貼回的協調者選項題原句;逐字對過 session 9ad80e37 2026-12-20T09:39:16.335Z 那則 user 訊息,落地處與最後一列相同(最後一列由 tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2b-review.md 判做到),錨點逐字在檔裡"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "您 8 月 5 日定了用膠囊，9 月 26 日又說手機「沒有任何客製」,這兩句方向相反。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.tsx:231",
+              "anchor": "// 觸控多選跟桌機一樣(2026-12-20"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.spec.md:227",
+              "anchor": "- **多人 edit → 跟桌機一樣(2026-12-20 改"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.spec.md:207",
+              "anchor": "**觸控也沒有例外(2026-12-20 起)**"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.stories.tsx:166",
+              "anchor": "手機 / 觸控上兩種顯示也照原樣"
+            }
+          ],
+          "reason": "「您 8 月 5 日定了用膠囊，9 月 26 日又說手機「沒有任何客製」,這兩句方向相反。」:協調者選項題寫明的衝突(08-05 定膠囊、09-26 說手機沒有任何客製),由 user 選乙收斂:people-picker.spec.md:227 保留 08-05 原話、加這則、寫明取代",
+          "review": {
+            "verdict": "做到",
+            "by": "合回點執行者(0.1.0-beta.168 mp-vis2 子代理,沒參與 tb2 實作與規格核對,2026-12-20):這一列是 user 貼回的協調者選項題原句;逐字對過 session 9ad80e37 2026-12-20T09:39:16.335Z 那則 user 訊息,落地處與最後一列相同(最後一列由 tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2b-review.md 判做到),錨點逐字在檔裡"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "• 甲:維持膠囊。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.tsx:231",
+              "anchor": "// 觸控多選跟桌機一樣(2026-12-20"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.spec.md:227",
+              "anchor": "- **多人 edit → 跟桌機一樣(2026-12-20 改"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.spec.md:207",
+              "anchor": "**觸控也沒有例外(2026-12-20 起)**"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.stories.tsx:166",
+              "anchor": "手機 / 觸控上兩種顯示也照原樣"
+            }
+          ],
+          "reason": "「甲:維持膠囊。」:選項甲沒採用(user 選乙):規格與程式不再維持觸控換膠囊",
+          "review": {
+            "verdict": "做到",
+            "by": "合回點執行者(0.1.0-beta.168 mp-vis2 子代理,沒參與 tb2 實作與規格核對,2026-12-20):這一列是 user 貼回的協調者選項題原句;逐字對過 session 9ad80e37 2026-12-20T09:39:16.335Z 那則 user 訊息,落地處與最後一列相同(最後一列由 tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2b-review.md 判做到),錨點逐字在檔裡"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "• 乙:改成跟桌機一樣，用頭像疊在一起顯示。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.tsx:231",
+              "anchor": "// 觸控多選跟桌機一樣(2026-12-20"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.spec.md:227",
+              "anchor": "- **多人 edit → 跟桌機一樣(2026-12-20 改"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.spec.md:207",
+              "anchor": "**觸控也沒有例外(2026-12-20 起)**"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.stories.tsx:166",
+              "anchor": "手機 / 觸控上兩種顯示也照原樣"
+            }
+          ],
+          "reason": "「乙:改成跟桌機一樣，用頭像疊在一起顯示。」:選項乙 = user 選的那一項:程式、規格、範例三處改成跟桌機一樣、頭像疊",
+          "review": {
+            "verdict": "做到",
+            "by": "合回點執行者(0.1.0-beta.168 mp-vis2 子代理,沒參與 tb2 實作與規格核對,2026-12-20):這一列是 user 貼回的協調者選項題原句;逐字對過 session 9ad80e37 2026-12-20T09:39:16.335Z 那則 user 訊息,落地處與最後一列相同(最後一列由 tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2b-review.md 判做到),錨點逐字在檔裡"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "缺點是在手機上比較容易誤刪。」",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.tsx:231",
+              "anchor": "// 觸控多選跟桌機一樣(2026-12-20"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.spec.md:227",
+              "anchor": "- **多人 edit → 跟桌機一樣(2026-12-20 改"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.spec.md:207",
+              "anchor": "**觸控也沒有例外(2026-12-20 起)**"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.stories.tsx:166",
+              "anchor": "手機 / 觸控上兩種顯示也照原樣"
+            }
+          ],
+          "reason": "「缺點是在手機上比較容易誤刪。」:選項乙寫明的缺點照實寫進規格的已知代價(people-picker.spec.md:227「已知代價」那句)",
+          "review": {
+            "verdict": "做到",
+            "by": "合回點執行者(0.1.0-beta.168 mp-vis2 子代理,沒參與 tb2 實作與規格核對,2026-12-20):這一列是 user 貼回的協調者選項題原句;逐字對過 session 9ad80e37 2026-12-20T09:39:16.335Z 那則 user 訊息,落地處與最後一列相同(最後一列由 tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2b-review.md 判做到),錨點逐字在檔裡"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "改成跟桌機一樣",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.tsx:231",
+              "anchor": "// 觸控多選跟桌機一樣(2026-12-20"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.spec.md:227",
+              "anchor": "- **多人 edit → 跟桌機一樣(2026-12-20 改"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.spec.md:207",
+              "anchor": "**觸控也沒有例外(2026-12-20 起)**"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/people-picker.stories.tsx:166",
+              "anchor": "手機 / 觸控上兩種顯示也照原樣"
+            }
+          ],
+          "reason": "「改成跟桌機一樣」:user 選的是選項乙(改成跟桌機一樣,用頭像疊在一起顯示),程式、規格、範例三處一起改 —— 程式拿掉觸控換成 pill 那一行;規格多人那一條改寫(08-05 原話保留、加這則原話、寫明取代)、F 段例外改成沒有例外;範例說明加一句;選項裡寫明的缺點(手機上比較容易誤刪)照實寫進規格的已知代價",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 tb2 實作;af83f4f6712dce9ba,2026-12-20):tmp/wip-2026-11-25-backup/notes/b168/tb2/tb2b-review.md「給協調者寫回的判定表」BL-783 逐句覆蓋第 1 列「改成跟桌機一樣」判「做到」"
+          }
+        }
+      ],
+      "evidence": [
+        "2026-12-20 0.1.0-beta.168 tb2 包(BL-006 通盤研究)發現。DS 既有立場:packages/design-system/src/components/PeoplePicker/people-picker.spec.md:227 —— 觸控多選在 form surface 自動降階為 pill(user 2026-08-05 原話在同節上段),理由是 stack 的移除 × 要滑過才看得到;2026-12-04 規格核對已標「BL-006 後此理由待重看」(BL-006 evidence 第 5 條)。同時 user 2026-09-26(BL-006 source[0])要「整個行為都跟desktop web一樣，沒有任何客製」,兩句 user 原話方向相反,AI 不自己選。為什麼收斂不了:甲 維持 pill = 手機表單多人欄位每顆是帶 × 的膠囊、一列排不下就換行,跟桌機的頭像疊放不同;乙 拿掉降階 = 手機跟桌機一樣是頭像疊放,點一下頭像現出 ×,但點到 × 的位置時 × 現身與移除同時發生(× 平時透明),誤刪的風險比 pill 高。",
+        "2026-12-20 user 對協調者轉的選項題選乙,原話「改成跟桌機一樣」(協調者 session 9ad80e37)。tb2 包 6545d8dc9 落地:people-picker.tsx 拿掉 effectiveMultiDisplay(觸控 + 多選 + 表單欄位 → pill),多選照 consumer 給的 multiDisplay,預設頭像疊 + 圓形 +N;people-picker.spec.md:227 改寫(08-05 原話保留、加 12-20 原話、寫明前一個決定由這則取代),:207 F 段「唯一例外」改成觸控也沒有例外;people-picker.stories.tsx 多人欄位內搜尋範例說明加一句;failure-class-registry.json 兩段登記成只有文字(程式裡已沒有觸控分支可擋)。",
+        "誤觸風險(user 已知、已接受的取捨;選項乙原文「缺點是在手機上比較容易誤刪。」):頭像疊的移除 × 平時透明(AvatarDismissOverlay opacity-0,滑過才 100%),觸控上點一下就是滑過(BL-006),手指直接點到 × 的位置時 × 現身與移除同時發生;pill 的 × 恆顯、看得到才點,比較不會誤刪。不另加觸控防誤刪(那就是觸控客製,違 BL-006 source[0]「沒有任何客製」)。",
+        "本機沒量到(brief-common 第 1 條):手機寬度的前後圖、真機誤觸手感 —— 交 CI 的視覺閘與 user 看預覽;本機跑過 build:lib 0、typecheck:stories 0、implements-trace --check-files 0、test-hover-revealed-affordances 0、audit-content-quality --check 0、gate-reachability-invariant --base=73d86f70d 0、governance:check 0;改到的 hook 註解(post_edit_contract_dispatcher.sh)的 hook 測試在沙箱裡 mktemp -d 不能用、沒量到,交 CI。"
+      ]
+    },
+    {
+      "id": "BL-784",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "item-anatomy-suffix-value-size-row-unscoped",
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;0.1.0-beta.168 row 包規格核對第五節 BL-784)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "item-anatomy.spec.md 列尾後綴表「suffix value 文字 | fg-muted,字體大小與 label 相同」(例「深色」「已啟用」)沒寫範圍:它講的是列尾(子選單觸發項的目前的值),跟同檔與 row-suffix.spec.md「怎麼寫」新的行尾字級(跟說明同一級)放在一起,讀的人會以為行尾也跟名字一樣大(例:閱讀模式 lg 的設定列)",
+      "suggestion": "那一列補範圍:「列尾的目前的值(子選單觸發項)」,並指向 row-suffix.spec.md「列後面的東西:三個位置」;行尾的字級只住 row-suffix.spec.md「怎麼寫」,本表不重述。只改文字,不動程式",
+      "evidence": [
+        "2026-12-20 0.1.0-beta.168 row 包規格核對(N/row/row-review.md 第五節 BL-784):item-anatomy.spec.md:985「suffix value 文字 | `fg-muted`，**字體大小與 label 相同**」;row-suffix.spec.md:96 行尾字級跟說明同一級;triage 原本列過「只補範圍」,brief 沒寫,不算漏做"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-785",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "recordOnly",
+      "rootCause": "row-line-end-ledger-omits-sm-size",
+      "orderReason": "排 0.1.0-beta.168(本版做完;價值閘 recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;0.1.0-beta.168 row 包規格核對第五節 BL-785;同一句升級說明本包草稿 row-b.json 已補,不另排)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "title": "變更帳本 0.1.0-beta.168/row-line-end-text-size 與交件報告寫「快速找的標準列 14 → 12」,沒寫 sm 也從 14 變 12;給使用端看的升級說明應寫全",
+      "suggestion": "帳本那一句改成「快速找的列(標準 sm / md)14 → 12」;協調者令 consumerImpact 第 1 列補 sm 時同一句一起改",
+      "evidence": [
+        "2026-12-20 0.1.0-beta.168 row 包規格核對(N/row/row-review.md 第五節 BL-785):帳本與交件報告只寫標準列",
+        "2026-12-20 0.1.0-beta.168 row 包(6e80c3cba 後的草稿 row-b.json):dsChanges 0.1.0-beta.168/row-line-end-text-size 的 note 改成「快速找的列(標準 sm / md)14 → 12」,consumerImpact 第 1 列同步;帳本是共用檔,只交草稿、合回時套"
+      ]
+    },
+    {
+      "id": "BL-786",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "layoutspace-fill-textarea-scope-not-field-only",
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;0.1.0-beta.168 row 包規格核對第五節 BL-786)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "layoutSpace.spec.md「元件角色」那一句「DS 的 Textarea `height=\"fill\"` 自己登記 → 底 `loose`」沒寫只限在 Field 裡;Field 外單獨用的 Textarea fill 沒有記號、底仍是 48,field.spec.md「產品自己寫的控件怎麼撐滿剩下的高度」有寫範圍,兩處寫法不一樣",
+      "suggestion": "layoutSpace.spec.md 那一句補「在 `<Field>` 裡」(與 field.spec.md 同一種說法),Field 外的照同段最後一句「照 ③ 判」;只改文字。若要 Field 外的 Textarea fill 也收尾,是畫面取捨,先查 textarea.spec.md 既有立場再決定要不要問 user",
+      "evidence": [
+        "2026-12-20 0.1.0-beta.168 row 包規格核對(N/row/row-review.md 第五節 BL-786):layoutSpace.spec.md:105 與 field.spec.md:327 範圍寫法不一樣"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-787",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "menu-item-tag-element-color-differs-by-path",
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;0.1.0-beta.168 row 包規格核對第五節 BL-787)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "MenuItem 的 tag 傳非純文字元素或圖示時,走 ItemContent 第一行行尾那條路徑會繼承弱化色,走列尾後綴那條路徑不會;menu-item.spec.md「後綴的位置與對齊」那句「圖示不改顏色」在兩條路徑的意思不一樣",
+      "suggestion": "先查 row-suffix.spec.md「怎麼寫」與 item-anatomy.spec.md 對行尾 / 列尾元素顏色的既有立場:立場已寫 → 兩條路徑照它統一(程式改一處、規格句補範圍);沒寫 → 只把 menu-item.spec.md 那一句補成兩條路徑各自的結果。字級閘的字級段加一格元素 tag 的顏色量測,兩面對照",
+      "evidence": [
+        "2026-12-20 0.1.0-beta.168 row 包規格核對(N/row/row-review.md 第五節 BL-787):menu-item.spec.md:115「圖示不改顏色」;menu-item.tsx lineEndText 只對純文字套弱化色,元素包 display:contents 照外層繼承",
+        "2026-12-20 row 修正再驗(notes/b168/row/row-b-review.md 第五節記追蹤 BL-787,同族補證據、不另開):lineEndText 只拆 fragment、不拆陣列;字級閘沒量元素自帶顏色 —— 產品傳 tag={['9 人', <Badge/>]} 時後綴路徑整段當元素、字不弱化,ItemContent 路徑卻會弱化;row-suffix-first-line-invariant 宣告實作 menu-item.spec.md「元素自帶字級 / 顏色時照它自己」,字級段只量了自帶字級。維持排 0.1.0-beta.169"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-788",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "row-suffix-font-gate-no-lg-sample-floor",
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;0.1.0-beta.168 row 包規格核對第五節 BL-788)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "title": "字級閘 row-suffix-first-line-invariant 的行尾字級段沒有大尺寸(lg)那一種的最少樣本數:F_MIN 只管快速找 / 閱讀與合成行尾,範例拿掉 lg 的列時這一段照樣綠(tag + badge 那一格已在 0.1.0-beta.168 核對必修 ① 補上)",
+      "suggestion": "F_MIN 加 lg(大尺寸的列至少 1 處),儀器失效訊息寫明是哪一種沒量到;兩面對照:探針拿掉 lg 那一組 → 紅、還原 → 綠",
+      "evidence": [
+        "2026-12-20 0.1.0-beta.168 row 包規格核對(N/row/row-review.md 第五節 BL-788);2026-12-20 6e80c3cba 已補 tag + badge 那一格(F_MIN combo、判定表 w 兩列、對照組 x),這一條只剩 lg 樣本數"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-789",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "title": "Codex 依 story-rules 整理全部 *.stories.tsx(只改範例、不改元件程式與規格;分批交在分支 pkg/b168-stories,在途包會碰的元件範例等合回後再做)",
+      "rootCause": "stories-not-yet-normalized-to-story-rules-ds-wide",
+      "order": 105,
+      "orderReason": "排 0.1.0-beta.168(③:user 2026-12-20「我現在就想改」(source[1]):協調者原建議排 169、等在途畫面包合回與 CI 修綠後再開工,user 要這一版做;Codex 以遠端 pkg/b168 最新 commit 為基底,在分支 pkg/b168-stories 分批交、每批由協調者合回;DataTable / Field / Menu / Dialog / PeoplePicker / AppShell / row-suffix 這幾個元件的範例等在途包合回後、協調者通知再做)",
+      "suggestion": "照協調者 2026-12-20 09:47 交給 user 轉貼 Codex 的六條做:照 packages/design-system/ds-canonical/rules/story-rules.md 與 story-writing 技能整理全部 *.stories.tsx;以遠端 pkg/b168 最新 commit 為基底、推到 pkg/b168-stories,不開 PR、不動 pkg/b168 與 main;先跳過 DataTable、Field / Textarea / LinkInput、Menu / DropdownMenu / ContextMenu、Dialog、PeoplePicker、AppShell、row-suffix 的範例,等協調者通知;只改範例、不改元件程式與規格;範例 id 能不改就不改,一定要改名或新增時同一個 commit 重生範例清單與 a11y 基線(work-process.md「本機檢查」story 清單與 a11y 基線那一條);分批交件,每批最後一個 commit 訊息寫報告(改了哪些範例、哪些 id 改名或新增、跑過的檢查與結束碼、沒量到的),不改 governance/backlog/items.json 這類共用檔。每批合回照 work-process.md「每一包」做規格核對,範例改到的照 story-rules.md「範例最高準則」核對;視覺基準圖要重拍時下載 CI 產出檔要 user 同意,收尾一次問",
+      "evidence": [
+        "2026-12-20 協調者 09:47:00 先答「可以，但我建議排到 169」(會跟在途的 row、tb2 兩包撞範例檔;CI 紅的正是範例清單與 a11y 基準;核對與合回耗協調者額度),user 09:47:34 回要這一版改;協調者 09:47:58 改排這一版、給 user 轉貼 Codex 的六條(含先跳過的元件清單),並先講三件代價:發版會往後延、畫面基準圖要重拍(下載 CI 產出要 user 同意)、Codex 推一批協調者合一批",
+        "found-by/user-request"
+      ],
+      "source": [
+        {
+          "date": "2026-12-20",
+          "quote": "我現在想要叫 codex 按照規範整理全部 stroybook 的內容，可以嗎",
+          "ref": "session 9ad80e37-9dca-438e-80cf-9e27f5846606 2026-12-20T09:46:36.450Z user 訊息",
+          "goal": {
+            "notTaken": "G9 已收(符合我們一致的ds設計語言);這則是要不要交 Codex 做這件事的問句,不另收長期目標"
+          }
+        },
+        {
+          "date": "2026-12-20",
+          "quote": "我現在就想改",
+          "ref": "session 9ad80e37-9dca-438e-80cf-9e27f5846606 2026-12-20T09:47:34.932Z user 訊息(協調者 09:47:00 建議排 169 之後的回覆)",
+          "goal": {
+            "notTaken": "G5 已收(不要一直把該做的東西往後面的版本排)"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "我現在想要叫 codex 按照規範整理全部 stroybook 的內容，可以嗎",
+          "state": "open",
+          "reason": "「我現在想要叫 codex 按照規範整理全部 stroybook 的內容，可以嗎」:可以 —— 交 Codex 依 story-rules 整理全部範例,接手 BL-789(本項,排 0.1.0-beta.168)、分支 pkg/b168-stories 分批交、協調者逐批合回"
+        },
+        {
+          "source": 1,
+          "sentence": "我現在就想改",
+          "state": "open",
+          "reason": "「我現在就想改」:改排這一版(協調者原建議 169),接手 BL-789(本項,排 0.1.0-beta.168)、pkg/b168-stories;在途包會碰的元件範例等合回後再做"
+        }
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-790",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "interactive-controls-nested-inside-option-rows",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:不是 user 看得到的錯、CI 不紅(已進基線)、user 沒要求;0.1.0-beta.168 CI 修補第一輪補 a11y 基線時新冒出的發現,協調者 2026-12-20 分診只記錄)",
+      "title": "選項(列)裡放操作鈕的 nested-interactive 已有 3 處進了 a11y 基線(AgentPanel 歷史清單 4、指令選單對話列封存鈕 5、頻道列靜音鈕 3),要做一次結構層的無障礙檢視",
+      "suggestion": "把「可選取的列裡再放操作鈕」這種結構一次盤點(infra/governance/baseline/a11y-baseline.json 的 nested-interactive 三格:design-system-components-agentpanel-展示--history-open 4、design-system-internal-command-展示--conversation-row-actions 5、design-system-internal-command-展示--channel-row-actions-probe 3,以及同結構但還沒進範例的元件),先查 ≥ 3 家一手來源(WAI-ARIA 規格與 APG、各家 DS 的同類元件)怎麼組這種列,再定 DS 的結構(例:列與操作鈕分開成兩個可聚焦的東西,或換成允許互動子元素的角色);結構改完基線三格歸零,改不了的格寫明依據。只動結構與 ARIA,畫面不變;會改到畫面的部分當 user 決策題",
+      "evidence": [
+        "2026-12-20 CI 修補第一輪(0.1.0-beta.168,b8a855391)補 a11y 基線 9 個 CI 實測指紋時,nested-interactive 照 agentpanel 前例收進基線:這一型累計 3 格(agentpanel 歷史清單 4、Command 對話列封存鈕 5、頻道列靜音鈕 3),都是「選項列裡放操作鈕」;進了基線 CI 就不紅,但結構本身沒有人檢視過 —— 協調者記追蹤、排 169"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-791",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "combobox-bundle-budget-headroom-near-zero",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在 CI 不紅、不是 user 看得到的錯、user 沒要求;0.1.0-beta.168 CI 修補第一輪量體積時新冒出的發現,協調者 2026-12-20 分診只記錄)",
+      "title": "Combobox 打包離 size-limit 上限只剩 207 B(packages/design-system/bundle-budget.json「Combobox(input + listbox + filter)」那一條),下一個改到 Combobox 或它依賴的元件的包很可能讓 check:bundle-size 紅",
+      "suggestion": "先量 Combobox 打包(packages/design-system/dist/components/Combobox/combobox.js)裡各段的大小,找有沒有可以拿掉或延後載入的(例:只有部分模式用到的程式);拿不掉才照既有放寬做法調上限並寫理由(前例:同一版 FileViewer 預算 126.8 → 139.5,d4217aa6a)。不要等到某一包碰到才在那一包裡臨時放寬",
+      "evidence": [
+        "2026-12-20 CI 修補第一輪(0.1.0-beta.168)回報:Combobox 離 size-limit 上限只剩 207 B(FileViewer 同一輪已超過、照前例放寬到 139.5);協調者記追蹤、排 169"
       ],
       "verifiedAt": "2f991b841"
     }
@@ -34362,6 +35393,22 @@
       "goal": {
         "notTaken": "G1 已收(不浪費token且最有效率)"
       }
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-20T09:35:22.674Z",
+      "quote": "還剩22%綽綽有餘吧",
+      "reason": "問句:剩下的額度夠不夠;協調者 09:35 答不算綽綽有餘,22% 只夠做完影響畫面的全部、把 CI 修綠、已核對的非畫面包合回與修根因那一項,其餘等 12-22 換帳號接手,用到剩約 1–3% 時寫交接檔;不新增要求",
+      "goal": {
+        "notTaken": "G1 已收(不浪費token且最有效率)"
+      }
+    },
+    {
+      "session": "9ad80e37-9dca-438e-80cf-9e27f5846606",
+      "at": "2026-12-20T09:36:52.953Z",
+      "quote": "表格好了嗎",
+      "reason": "問進度:表格做好了沒;協調者 09:37 答還沒全部好(表格捲動效能已合進整合分支、15 格 11 格達標;row 包還在做、CI 還沒綠、perf2 排在畫面類之後);不新增要求",
+      "goal": false
     }
   ]
 }
