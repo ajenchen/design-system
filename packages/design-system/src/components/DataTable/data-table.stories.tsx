@@ -888,7 +888,7 @@ export const EmptyState: Story = {
 export const Loading: Story = {
   name: '載入中',
   render: function LoadingStory() {
-    // @overlay-open-skip: 這一則講的是載入中的版面(⋮ 欄在載入前後都在);列操作選單本身不是這則的主題,選單打開的畫面由列操作那幾則範例涵蓋
+    // @overlay-open-skip: 這一則講的是載入中的版面(⋮ 欄在載入前後都在);列操作選單本身不是這則的主題,選單打開的畫面由列操作那幾則範例涵蓋;2026-12-20 複查:這一則仍是「載入中」,理由成立
     const moreMenu = (row: OrderRow) => (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

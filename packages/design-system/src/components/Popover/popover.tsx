@@ -267,7 +267,7 @@ function useElementAnchorHandOff<T>(ref: (node: T | null) => void, enabled: bool
     if (enabled) setRound((n) => n + 1)
   }, [enabled])
   // round 只用來換 callback 的身分(換了 React 才拔掉再接上這個 ref);內容與 ref 相同
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 2026-12-20 複查:round 只用來換 callback 的身分(上一行),不是讀到的值,理由成立
   return React.useCallback((node: T | null) => ref(node), [ref, round])
 }
 

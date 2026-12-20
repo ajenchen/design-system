@@ -88,7 +88,7 @@ export const Swatch = ({ value, size = 'sm' }: { value: string; size?: 'sm' | 'm
   }
   return (
     <span
-      className={`${s} rounded-md shrink-0 border border-black/10 inline-block align-middle`} /* @token-registry-ok: 色票外框要在任何色票(含白、含暗色主題)上都看得到,刻意不跟主題換;語意框色 border-border 疊在同色色票上會消失 */
+      className={`${s} rounded-md shrink-0 border border-black/10 inline-block align-middle`} /* @token-registry-ok: 色票外框要在任何色票(含白、含暗色主題)上都看得到,刻意不跟主題換;語意框色 border-border 疊在同色色票上會消失;2026-12-20 複查:理由成立 */
       style={{ backgroundColor: value === 'white' ? '#fff' : `var(${value})` }}
     />
   )

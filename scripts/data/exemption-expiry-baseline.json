@@ -2,10 +2,10 @@
   "note": "豁免標記到期複查的棘輪。這裡記的是「目前已知的無主(無日期無指標)/ 過期(日期超過 N 天)」標記。數字只准往下 —— 新增的無主、新過期的會讓 exemption-expiry-invariant.mjs 變紅。修好(補日期 / 指標、或拿掉豁免)之後跑 --update-baseline 重記。key 不含行號;改了標記的字仍沒補日期會以新 key 變紅,那是刻意的。",
   "generatedBy": "scripts/tools/exemption-expiry-invariant.mjs --update-baseline",
   "reviewAfterDays": 180,
-  "recordedAt": "2026-12-06",
-  "count": 395,
+  "recordedAt": "2026-12-20",
+  "count": 387,
   "byKind": {
-    "unanchored": 368,
+    "unanchored": 360,
     "expired": 27
   },
   "entries": [
@@ -168,14 +168,6 @@
       "marker": "@anatomy-exempt",
       "kind": "unanchored",
       "hint": "// @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Avatar/avatar.anatomy.stories.tsx|@anatomy-rationale|29aa1f84173b",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Avatar/avatar.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // StateBehavior 涵蓋 fallback chain(src 失敗 → icon → alt 首字 → User icon) // 與 s"
     },
     {
       "key": "escape|packages/design-system/src/components/Avatar/avatar.principles.stories.tsx|@principles-rationale|3a6ac714e876",
@@ -432,14 +424,6 @@
       "marker": "code-quality-allow",
       "kind": "unanchored",
       "hint": "// code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state "
-    },
-    {
-      "key": "cast|packages/design-system/src/components/Checkbox/checkbox-group.tsx|as unknown as|cd374fe2e38f",
-      "family": "cast",
-      "file": "packages/design-system/src/components/Checkbox/checkbox-group.tsx",
-      "marker": "as unknown as",
-      "kind": "unanchored",
-      "hint": "// Field layout declaration:block primitive(多項堆疊)——進入 <Field> 時 // control area 自動切 items-start + pa"
     },
     {
       "key": "escape|packages/design-system/src/components/Chip/chip.anatomy.stories.tsx|@anatomy-exempt|36517af9b649",
@@ -1946,14 +1930,6 @@
       "hint": "// @anatomy-rationale: // ColorMatrix represented as StateBehavior「視覺狀態對照」段 — Switch 不分 // variant 色"
     },
     {
-      "key": "escape|packages/design-system/src/components/Switch/switch.tsx|@row-slot-handcraft-allow|18bf685e936e",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Switch/switch.tsx",
-      "marker": "@row-slot-handcraft-allow",
-      "kind": "unanchored",
-      "hint": "{/* @row-slot-handcraft-allow: Field 控件的 1lh 首行對齊 wrapper(selection-control 家族 Checkbox/RadioGroup 同"
-    },
-    {
       "key": "escape|packages/design-system/src/components/Tabs/tabs.principles.stories.tsx|@principles-rationale|83b635b6e936",
       "family": "escape",
       "file": "packages/design-system/src/components/Tabs/tabs.principles.stories.tsx",
@@ -2272,14 +2248,6 @@
       "marker": "@benchmark-unverified",
       "kind": "unanchored",
       "hint": "**世界級對照**(DS-wide 共識): <!-- @benchmark-unverified -->"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/inline-action.spec.md|@benchmark-unverified|1852d3618480",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/inline-action.spec.md",
-      "marker": "@benchmark-unverified",
-      "kind": "unanchored",
-      "hint": "**世界級對照**: <!-- @benchmark-unverified -->"
     },
     {
       "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md|@benchmark-unverified|def0b85c320c",
@@ -2762,22 +2730,6 @@
       "hint": "{/* @layout-space-magic-ok: 模式註記三行之間 4px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}"
     },
     {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|eeb06d3c021e",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 精簡列的列內距 12 / 8px + 內容 ↔ 動作群 12px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|eeb06d3c021e#2",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 精簡列的列內距 12 / 8px + 內容 ↔ 動作群 12px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main"
-    },
-    {
       "key": "cq|packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx|code-quality-allow|4d9d1769bf3e",
       "family": "cq",
       "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx",
@@ -3010,14 +2962,6 @@
       "hint": "- **答**:`loose`(16/24)— 對齊 Material / Polaris / Apple HIG / Atlassian 共識 <!-- @benchmark-unverified "
     },
     {
-      "key": "escape|packages/design-system/src/tokens/motion/motion.spec.md|@benchmark-unverified|3925864e5c33",
-      "family": "escape",
-      "file": "packages/design-system/src/tokens/motion/motion.spec.md",
-      "marker": "@benchmark-unverified",
-      "kind": "unanchored",
-      "hint": "| `--motion-delay-plain` | `500ms` | Tooltip 純文字提示 | 被動 hint,需 user「真停留」才觸發,避免滑過列表時 N 次視覺擾動。對齊 Mater"
-    },
-    {
       "key": "escape|packages/design-system/src/tokens/motion/motion.spec.md|@benchmark-unverified|b2c30a4f2387",
       "family": "escape",
       "file": "packages/design-system/src/tokens/motion/motion.spec.md",
@@ -3032,14 +2976,6 @@
       "marker": "@benchmark-unverified",
       "kind": "unanchored",
       "hint": "2. **世界級 idiom**:Material 3 documentation 公開使用「plain tooltip」+「rich tooltip」術語(verified URL above) <"
-    },
-    {
-      "key": "escape|packages/design-system/src/tokens/motion/motion.spec.md|@benchmark-unverified|30377fea1d03",
-      "family": "escape",
-      "file": "packages/design-system/src/tokens/motion/motion.spec.md",
-      "marker": "@benchmark-unverified",
-      "kind": "unanchored",
-      "hint": "500ms 對齊 Material 3 / Apple HIG / shadcn 主流共識(三家集中在 500ms),避 MUI/Ant 100ms(form input fast-tier 不適通用"
     },
     {
       "key": "escape|packages/design-system/src/tokens/opacity/opacity.spec.md|@benchmark-unverified|3cd1d0e70439",

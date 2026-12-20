@@ -59,12 +59,12 @@ import { ToolbarRadiosContext, useToolbarKeyboard } from '@/design-system/lib/to
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
 // ── i18n ──
-// code-quality-allow: dead-export — public API(consumer i18n override,同 BulkActionBarLabels)
+// code-quality-allow: dead-export — public API(consumer i18n override,同 BulkActionBarLabels);2026-12-20 複查:src/index.ts 仍匯出 ToolbarLabels,理由成立
 export interface ToolbarLabels {
   /** 末端「⋯」的讀屏名稱(預設「更多操作」,同 Calendar `labels.toolbarMore`) */
   more: string
 }
-// code-quality-allow: dead-export — public API(consumer spread + override)
+// code-quality-allow: dead-export — public API(consumer spread + override);2026-12-20 複查:src/index.ts 仍匯出 TOOLBAR_DEFAULT_LABELS,理由成立
 export const TOOLBAR_DEFAULT_LABELS: ToolbarLabels = { more: '更多操作' }
 
 /** 末端溢出用的群組(= useOverflowCollapse 不帶參數的預設群組) */

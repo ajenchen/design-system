@@ -78,7 +78,7 @@ export const UsageGuidance: Story = {
           note="寫死一半,那一區變窄時每塊跟著被擠,低於 240 字就被擠斷、勾選項一行一兩個字。要並排的兩塊改用 Columns"
         >
           <Region width={320}>
-            {/* @columns-allow: 設計原則頁「何時不用」示範寫死各占一半的反例 */}
+            {/* @columns-allow: 設計原則頁「何時不用」示範寫死各占一半的反例;2026-12-20 複查:這一格仍是「❌ 兩個 w-1/2 寫死各占一半」的反例,理由成立 */}
             <div className="flex gap-[var(--layout-space-loose)]">
               <div className="w-1/2"><EmailGroup /></div>
               <div className="w-1/2"><InAppGroup /></div>
