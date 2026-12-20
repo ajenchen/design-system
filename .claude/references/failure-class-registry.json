@@ -2712,9 +2712,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0",
-   "sha": "19690cfd361e",
+   "sha": "7f37620719ad",
    "rest": true,
-   "reason": "只認一家標竿的理由、版本與原始碼出處;data-table-pinned-alignment 守引文那句,其餘是對照說明;2026-12-15 重判:第 4 條 BL-543 加的「消費端跟著改的型別」(產品直接相依 react-table 要同一大版、codemod upgrade 會改範圍)由 scripts/tests/test-design-system-codemod.mjs 量,其餘仍是說明;2026-12-16 重判:BL-011 改寫現況段與差異表「捲動機制」列(結構相同、兩招效能手法與試過拿掉的兩面量測、量到的數字與圖層),套件版本升 react-virtual ^3.15.1;結構錯位由 data-table-pinned-alignment 守、快捲 checkerboard 由 data-table-scroll-perception 量,其餘是出處與量測紀錄;2026-12-17 重判:差異表「捲動機制」列加第 (3) 招(捲動中,捲動方向那一側的緩衝掛到 20 列)與重量後的數字,末格由「未達標」改成「技術差異」;這一招有沒有掛由 data-table-overscan-adaptive-invariant A6 守(宣告在 data-table-scroll-performance.spec.md「預掛緩衝」),本段新增的仍是出處與量測紀錄;2026-12-18 重判(BL-673):現況段與差異表「捲動機制」列改成每一側一整塊黏住的面板(第 (5) 點)與面板後的四組同機數字,「還看得見的」改成面板後的張數與 user 選 B;結構錯位仍由 data-table-pinned-alignment 守,其餘是出處與量測紀錄;同日再判:第 (5) 點補一句列在讀屏樹裡的先後(由逐列變成每一側一整塊),是結構說明,讀屏樹改前改後的比對在證據檔 4-3;2026-12-19(規格核對後,BL-709 這一包):差異表加「欄虛擬化」「列虛擬化的最低列數」兩列,表頭補一句這兩列是讀 37.0.0 原始碼與官方文件判的、沒有實測;兩列都是差異登記與理由(寬表的橫向捲動與初次掛載沒有量),沒有新的可判條件"
+   "reason": "只認一家標竿的理由、版本與原始碼出處;data-table-pinned-alignment 守引文那句,其餘是對照說明;2026-12-15 重判:第 4 條 BL-543 加的「消費端跟著改的型別」(產品直接相依 react-table 要同一大版、codemod upgrade 會改範圍)由 scripts/tests/test-design-system-codemod.mjs 量,其餘仍是說明;2026-12-16 重判:BL-011 改寫現況段與差異表「捲動機制」列(結構相同、兩招效能手法與試過拿掉的兩面量測、量到的數字與圖層),套件版本升 react-virtual ^3.15.1;結構錯位由 data-table-pinned-alignment 守、快捲 checkerboard 由 data-table-scroll-perception 量,其餘是出處與量測紀錄;2026-12-17 重判:差異表「捲動機制」列加第 (3) 招(捲動中,捲動方向那一側的緩衝掛到 20 列)與重量後的數字,末格由「未達標」改成「技術差異」;這一招有沒有掛由 data-table-overscan-adaptive-invariant A6 守(宣告在 data-table-scroll-performance.spec.md「預掛緩衝」),本段新增的仍是出處與量測紀錄;2026-12-18 重判(BL-673):現況段與差異表「捲動機制」列改成每一側一整塊黏住的面板(第 (5) 點)與面板後的四組同機數字,「還看得見的」改成面板後的張數與 user 選 B;結構錯位仍由 data-table-pinned-alignment 守,其餘是出處與量測紀錄;同日再判:第 (5) 點補一句列在讀屏樹裡的先後(由逐列變成每一側一整塊),是結構說明,讀屏樹改前改後的比對在證據檔 4-3;2026-12-19(規格核對後,BL-709 這一包):差異表加「欄虛擬化」「列虛擬化的最低列數」兩列,表頭補一句這兩列是讀 37.0.0 原始碼與官方文件判的、沒有實測;兩列都是差異登記與理由(寬表的橫向捲動與初次掛載沒有量),沒有新的可判條件 2026-12-20(BL-709 r5)重判:差異表「捲動機制」列最後一格補最後一輪的結果(15 格達標 10 格、沒到的 5 格寫成已知取捨),量測紀錄,規則句沒動。同日規格核對 N2 輪替重量後「捲動機制」那一句改成 15 格達標 11 格,量測紀錄,規則句沒動。"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0",
@@ -3099,9 +3099,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標",
-   "sha": "c4ba1a3b5368",
+   "sha": "40203fdfc269",
    "rest": true,
-   "reason": "目標怎麼取、達標判定與沒量到不算達標三句由 test-scroll-benchmark-target 判定表引文守;地板由 data-table-fast-scroll 的比值閘守(上方「比值閘的 A/A 修正子與雜訊底」);其餘是 user 原話、停止條件、為什麼目標判定不進 CI、同機量測結果與沒到項目的根因(量測紀錄,不是可機械判的條件;2026-12-17 BL-011 判;同日規格核對後只改結果表滑鼠滾輪快捲那一列的根因數字,規則句沒動;2026-12-18 BL-709:「地板」那一條後面加「結構換代時的地板」,可判的那一句(兩項的灰區線與硬上限改成 1.6 倍)由 fast-scroll-gate-policy 的引文帶值守、判定表在 test-fast-scroll-gate-policy「結構換代」,其餘是適用範圍的說明與 user 原話出處);同日 BL-673 之後:結果段換成 2026-12-18 那一輪(15 格達標 9 格、沒到的 6 格與根因),是量測紀錄,規則句沒動 2026-12-19(BL-731)重判:這版只改最後一列「連續手勢 / 有缺圖的合成幀」的現況與根因敘述(同機量測數字),仍只有文字。"
+   "reason": "目標怎麼取、達標判定與沒量到不算達標三句由 test-scroll-benchmark-target 判定表引文守;地板由 data-table-fast-scroll 的比值閘守(上方「比值閘的 A/A 修正子與雜訊底」);其餘是 user 原話、停止條件、為什麼目標判定不進 CI、同機量測結果與沒到項目的根因(量測紀錄,不是可機械判的條件;2026-12-17 BL-011 判;同日規格核對後只改結果表滑鼠滾輪快捲那一列的根因數字,規則句沒動;2026-12-18 BL-709:「地板」那一條後面加「結構換代時的地板」,可判的那一句(兩項的灰區線與硬上限改成 1.6 倍)由 fast-scroll-gate-policy 的引文帶值守、判定表在 test-fast-scroll-gate-policy「結構換代」,其餘是適用範圍的說明與 user 原話出處);同日 BL-673 之後:結果段換成 2026-12-18 那一輪(15 格達標 9 格、沒到的 6 格與根因),是量測紀錄,規則句沒動 2026-12-19(BL-731)重判:這版只改最後一列「連續手勢 / 有缺圖的合成幀」的現況與根因敘述(同機量測數字),仍只有文字。2026-12-20(BL-709 r5)重判:「停止條件」後加「根因查到哪裡算夠」—— 這一輪做到哪裡就收的工作規則,由效能核對者照它判,不是可機械判的條件;結果表換成 r5 這一輪的量測紀錄,規則句沒動。同日規格核對後(必修 1)結果表兩列改字(探針 A 也達標的判語、已知取捨預設不收),量測紀錄,規則句沒動。同日規格核對 N2 輪替重量後結果表再改(「滑鼠滾輪快捲 / 輸入延遲」判達標、移出;沒到的 3 列 4 格),量測紀錄,規則句沒動。"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表",
