@@ -26,7 +26,7 @@ const meta: Meta<typeof OverflowIndicator> = {
     docs: {
       description: {
         component:
-          'OverflowIndicator 是 `+N` 溢出指示器——當容器無法顯示全部項目時,以 `+N` 形式提示,hover 展開完整清單(HoverCard 承載,可互動)。由 Combobox / PeoplePicker / Avatar Group 等元件消費,App 不直接使用。',
+          '用 +N 表示一列中還有幾項未顯示。滑過或聚焦數字即可預覽，若需要從中選取，改用選單。',
       },
     },
   },
@@ -41,18 +41,16 @@ type Story = StoryObj<typeof OverflowIndicator>
 const labelTags = [
   { value: 'bug', label: 'bug' },
   { value: 'p0', label: 'P0' },
-  { value: 'performance', label: 'performance' },
-  { value: 'auth', label: 'auth' },
-  { value: 'frontend', label: 'frontend' },
+  { value: 'performance', label: '效能改善' },
+  { value: 'auth', label: '登入驗證' },
+  { value: 'frontend', label: '前端' },
 ]
 
 export const ComboboxTagOverflow: Story = {
   name: 'Combobox 標籤溢出',
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">
-      <p className="text-caption text-fg-muted">
-        Jira 任務 labels 欄位 — 單行模式時顯示前 2 個 tag,其餘折成 +N hover 展開。
-      </p>
+      <p className="text-caption text-fg-muted">任務標籤</p>
       {/* 消費真的 Combobox(唯讀單行):欄位外框、Tag 內距(tag.spec.md「圓角與間距」fieldTagInsetX/Y)與
           放不下就折成 +N 的量測都由元件負責(combobox.tsx 單行模式內建 OverflowIndicator),不手排。
           w-40 = 側欄窄欄位,5 個 label 放得下前 2 個 → +3。 */}
@@ -62,7 +60,7 @@ export const ComboboxTagOverflow: Story = {
           size="sm"
           options={labelTags}
           value={labelTags.map((t) => t.value)}
-          aria-label="任務 labels"
+          aria-label="任務標籤"
         />
       </div>
     </div>
@@ -88,9 +86,7 @@ export const AvatarStackOverflow: Story = {
   name: '人員頭像疊合與 +N',
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">
-      <p className="text-caption text-fg-muted">
-        GitHub PR Reviewers — 只顯示前 3 位,其餘 +3 hover 看完整清單。
-      </p>
+      <p className="text-caption text-fg-muted">程式碼審查人員</p>
       {/* 頭像堆疊消費 Avatar 的堆疊 SSOT(avatar.spec.md「頭像堆疊(疊在一起時)」):每項一層 item、
           第一顆在最上面、+N 是最後一項;疊在一起的地方挖空,不手刻負 margin / 外圈。 */}
       <div className={`flex items-center ${AVATAR_STACK_CLASS}`}>

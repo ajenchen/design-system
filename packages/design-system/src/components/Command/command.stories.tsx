@@ -45,7 +45,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'Command 是 cmdk 的搜尋 + 鍵盤導覽清單 primitive。搜尋列、項目、分組標題都消費 SelectMenu / MenuItem 同一份 SSOT,所以 Select / Combobox 的下拉、Cmd+K 指令面板、嵌在頁面裡的清單三種形態長得一樣。',
+          '讓使用者打字縮小範圍，用鍵盤開啟文件、跳到頻道或執行指令。表單需要留下選取值時，單選用 Select，多選用 Combobox。',
       },
     },
   },
@@ -117,7 +117,7 @@ const PaletteDemo = () => {
 
 export const CommandPalette: Story = {
   name: '全域指令面板',
-  parameters: { docs: { description: { story: '按 ⌘K / Ctrl+K 或點按鈕開啟。面板內容 = SelectMenu 的搜尋列 + MenuItem 項目 + 分組標題,只是外面套了 Dialog 殼。' } } },
+  parameters: { docs: { description: { story: '按 ⌘K、Ctrl+K 或畫面上的按鈕，輸入「監控」找專案，或輸入「設定」找動作。' } } },
   render: () => <PaletteDemo />,
 }
 
@@ -138,7 +138,7 @@ const CHANNELS: { name: string; members: number }[] = [
 
 export const InlineCommand: Story = {
   name: '行內搜尋清單',
-  parameters: { docs: { description: { story: 'Slack「瀏覽頻道」頁:24 個頻道直接列在頁面上,打字過濾,選了就進那個頻道。沒有 Dialog 外殼,依規格自帶邊框容器。' } } },
+  parameters: { docs: { description: { story: '輸入 office，找出台北和東京辦公室的頻道。按上下鍵移動，按 Enter 選取。' } } },
   render: () => (
     <InlineFrame>
       <Command label="搜尋頻道">
@@ -346,7 +346,7 @@ const ActionCommandDemo = () => (
 
 export const ActionCommand: Story = {
   name: '純動作指令',
-  parameters: { docs: { description: { story: '選中立即執行(收藏、複製連結、封存目前頁面,或前往某一頁),不保留表單值;做完的事跳 Toast 告知。少於 6 項的短選單用 DropdownMenu(spec「與 DropdownMenu 的分界」)。' } } },
+  parameters: { docs: { description: { story: '搜尋「封存」並執行，接著可在通知中按「復原」。' } } },
   render: () => <ActionCommandDemo />,
 }
 
@@ -378,7 +378,7 @@ const NoResultsDemo = () => {
 
 export const NoResults: Story = {
   name: '無結果狀態',
-  parameters: { docs: { description: { story: 'Linear 專案切換清單搜尋「行銷活動」,但工作區沒有這個專案:清單只剩一列「沒有結果」訊息列(與一筆結果等高、次要色、置中);清掉關鍵字就回到全部 12 個專案。' } } },
+  parameters: { docs: { description: { story: '目前工作區沒有「行銷活動」。把搜尋詞改成「設計」，即可找到設計系統專案。' } } },
   render: () => <NoResultsDemo />,
 }
 
@@ -387,14 +387,13 @@ export const NoResults: Story = {
    ═══════════════════════════════════════════════════════════════════════════ */
 export const LoadingFirstOpen: Story = {
   name: '載入中(首次開啟)',
-  parameters: { docs: { description: { story: 'Linear 專案切換清單剛打開,專案還沒從 API 回來:清單裡只有一列「載入專案中」訊息列——與一筆結果等高,不用大轉圈撐高;搜尋列照常可打字、不另外轉圈(載入指示只在清單內)。' } } },
+  parameters: { docs: { description: { story: '首次載入專案時，搜尋框仍可輸入。載入提示只出現在清單中。' } } },
   render: () => (
     <InlineFrame>
       <Command label="搜尋專案">
         <CommandInput placeholder="搜尋專案…" />
         <CommandEmpty><CommandLoading label="載入專案中" /></CommandEmpty>
-        <CommandList>
-        </CommandList>
+        <CommandList />
       </Command>
     </InlineFrame>
   ),

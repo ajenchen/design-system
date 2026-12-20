@@ -10,6 +10,7 @@
 import type { ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ProfileCard, ProfileCardDefaultActions } from './profile-card'
+import { PresenceDot } from '@/design-system/components/Avatar/avatar-presence-dot'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { SAMPLE_PEOPLE, demoPersonActions, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
@@ -59,33 +60,27 @@ export const Overview: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Anatomy</H3>
-        <Desc>
-          ProfileCard 是人員 HoverCard 的內容元件——提供統一的人員資訊展示格式。本身不含觸發或定位邏輯
-          (那是 HoverCard 的職責),只是 HoverCard content 的標準人員模板。固定寬度 320px。
-        </Desc>
+        <H3>名片結構</H3>
+        <Desc>卡寬固定為 320px。姓名、聯絡按鈕與底部的「查看更多」保持可見，中間的狀態和資訊欄位可捲動。</Desc>
         <InHoverCardShell>
           {samplePersonCard(ada)}
         </InHoverCardShell>
       </div>
 
       <div>
-        <H3>5 個 Section 結構</H3>
+        <H3>區段與顯示條件</H3>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
-            <thead><tr><Th>Section</Th><Th>內容</Th><Th>觸發條件</Th><Th>分隔</Th></tr></thead>
+            <thead><tr><Th>區段</Th><Th>內容</Th><Th>觸發條件</Th><Th>分隔</Th></tr></thead>
             <tbody>
-              <tr><Td>Profile header</Td><Td>Avatar 64px + Name + Subtitle</Td><Td>永遠顯示</Td><Td>—</Td></tr>
-              <tr><Td>Action buttons</Td><Td>預設動作:傳訊息 + 語音通話</Td><Td mono>actions 有值</Td><Td>無(貼在 profile 下)</Td></tr>
-              <tr><Td>Status 區</Td><Td>狀態標籤 + 可選 statusMessage</Td><Td mono>status 有值</Td><Td mono>border-t border-divider</Td></tr>
-              <tr><Td>Info fields</Td><Td>DescriptionList cols=2</Td><Td>永遠顯示(always-render,缺值顯「-」佔位)</Td><Td mono>border-t border-divider</Td></tr>
-              <tr><Td>View more</Td><Td>Button variant=link, 填滿寬度</Td><Td mono>onViewMore 有值</Td><Td mono>border-t border-divider</Td></tr>
+              <tr><Td>個人資料</Td><Td>64px 頭像、姓名與副標</Td><Td>永遠顯示</Td><Td>—</Td></tr>
+              <tr><Td>聯絡按鈕</Td><Td>傳訊息、語音通話</Td><Td mono>actions 有值</Td><Td>無</Td></tr>
+              <tr><Td>狀態</Td><Td>狀態標籤 + 可選 statusMessage</Td><Td mono>status 有值</Td><Td mono>border-t border-divider</Td></tr>
+              <tr><Td>資訊欄位</Td><Td>DescriptionList cols=2</Td><Td>固定顯示，缺值填「-」</Td><Td mono>border-t border-divider</Td></tr>
+              <tr><Td>查看更多</Td><Td>滿寬的連結按鈕</Td><Td mono>onViewMore 有值</Td><Td mono>border-t border-divider</Td></tr>
             </tbody>
           </table>
         </div>
-        <p className="text-footnote text-fg-muted mt-3">
-          Section 之間用 <code>border-t border-divider</code> 分隔(元件固定結構,consumer 不決定是否分隔)。
-        </p>
       </div>
 
       <div>
@@ -95,17 +90,17 @@ export const Overview: Story = {
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['name', 'string', '必填', '姓名(profile header)'],
+                ['name', 'string', '必填', '姓名'],
                 ['subtitle', 'string', '—', '職稱 / 位置 / 描述'],
-                ['avatar', 'AvatarData', '—', '{ src?, alt, color?, hoverCard? }(alt 必填;未傳 avatar 時以 name 作 fallback alt);size/status 由 ProfileCard 覆寫,hoverCard 不 forward'],
-                ['status', "'online' | 'busy' | 'do-not-disturb' | 'away' | 'offline'", '—', '觸發 Status section + Avatar 狀態點(兩處同一份畫法,五種形狀見 Avatar 規格「Status 形狀(五態)」)'],
-                ['statusMessage', 'ReactNode', '—', '狀態說明文字(完整顯示,內容多時 Body 區捲動)'],
-                ['actions', 'ReactNode', '—', 'CTA buttons(通常 2 個 sm Button)'],
-                ['fields', '{ label: string; value: ReactNode }[]', '—', 'Consumer 自訂 info fields(email / phone / 團隊 等),append 在 default 之後,走 DescriptionList cols=2'],
-                ['defaultFieldValues', "Partial<Record<'id' | 'employeeNumber', ReactNode>>", '—', '填 default field(id / 員工編號)真實值的正規入口,缺值顯「-」佔位;優於用 fields 傳同名 label(後者 dev mode 會 console.warn)'],
-                ['onViewMore', '() => void', '—', 'View more callback(有值才顯示該 section)'],
+                ['avatar', 'AvatarData', '—', 'alt 必填。未傳 avatar 時取 name。尺寸和狀態由名片決定，不再開啟另一張名片'],
+                ['status', "'online' | 'busy' | 'do-not-disturb' | 'away' | 'offline'", '—', '同時更新頭像狀態點和狀態區'],
+                ['statusMessage', 'ReactNode', '—', '狀態說明，過長時可捲動'],
+                ['actions', 'ReactNode', '—', '聯絡按鈕，預設兩個 sm 按鈕等寬排列'],
+                ['fields', '{ label: string; value: ReactNode }[]', '—', '在預設欄位後追加信箱、電話等資料'],
+                ['defaultFieldValues', "Partial<Record<'id' | 'employeeNumber', ReactNode>>", '—', '填入 ID 與員工編號，避免在 fields 重複傳入同名欄位'],
+                ['onViewMore', '() => void', '—', '按「查看更多」時執行'],
                 ['viewMoreLabel', 'string', "'查看更多'", '查看更多按鈕文字'],
-                ['labels', "Partial<ProfileCardLabels>(status 可只給部分)", '線上 / 忙碌 / 請勿打擾 / 離開 / 離線、狀態訊息、ID / 員工編號', '卡片文案覆寫(狀態五種、狀態訊息欄名、兩個預設欄名),與 DS 預設合併;預設動作的文案在 ProfileCardDefaultActions 的 labels'],
+                ['labels', "Partial<ProfileCardLabels>(status 可只給部分)", '線上 / 忙碌 / 請勿打擾 / 離開 / 離線、狀態訊息、ID / 員工編號', '覆寫狀態和欄名，聯絡按鈕文案另由 ProfileCardDefaultActions.labels 指定'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -120,10 +115,10 @@ export const Overview: Story = {
           <table className="text-caption border-collapse">
             <thead><tr><Th>位置</Th><Th>Token / Value</Th></tr></thead>
             <tbody>
-              <tr><Td>Card 寬度</Td><Td mono>w-[320px](元件級常數,不抽 token)</Td></tr>
+              <tr><Td>Card 寬度</Td><Td mono>w-[320px]</Td></tr>
               <tr><Td>Profile header padding</Td><Td mono>px-4 py-3</Td></tr>
               <tr><Td>Profile avatar / text gap</Td><Td mono>gap-3</Td></tr>
-              <tr><Td>Avatar 大小</Td><Td mono>64px(profile-card.tsx 元件級常數 AVATAR_SIZE;非 item-anatomy AVATAR_SIZE.block tier — block 為 32/32/40)</Td></tr>
+              <tr><Td>Avatar 大小</Td><Td mono>AVATAR_SIZE = 64px</Td></tr>
               <tr><Td>Actions padding</Td><Td mono>px-4 pb-3 + gap-2</Td></tr>
               <tr><Td>Status / Info padding</Td><Td mono>px-4 py-3</Td></tr>
               <tr><Td>View more padding</Td><Td mono>px-4 py-3</Td></tr>
@@ -145,7 +140,7 @@ export const Inspector: InspectorStory = {
   parameters: {
     docs: {
       description: {
-        story: '在右側 Controls 面板切換 status / 各 section 的開關,即時查看 ProfileCard 在不同組合下的呈現。',
+        story: '在 Controls 切換狀態或欄位，檢查各區段的顯示條件。',
       },
     },
   },
@@ -164,12 +159,12 @@ export const Inspector: InspectorStory = {
     status: {
       control: 'select',
       options: ['none', 'online', 'busy', 'do-not-disturb', 'away', 'offline'],
-      description: 'Avatar presence + Status section(none = 不渲染 status 區)',
+      description: '頭像狀態點與狀態區。選 none 模擬載入中',
     },
-    withStatusMessage: { control: 'boolean', description: '是否顯示 status message(需搭配 status)' },
+    withStatusMessage: { control: 'boolean', description: '是否提供狀態訊息（需搭配 status）' },
     withActions: { control: 'boolean', description: '是否顯示「傳訊息 + 語音通話」預設動作列' },
-    withFields: { control: 'boolean', description: '是否加上自訂欄位 fields(Email / 時區);ID 與員工編號兩個預設欄位永遠顯示' },
-    withViewMore: { control: 'boolean', description: '是否顯示 View more 連結' },
+    withFields: { control: 'boolean', description: '是否在 ID 和員工編號後追加信箱、時區' },
+    withViewMore: { control: 'boolean', description: '是否顯示「查看更多」' },
   },
   render: (args) => {
     const status = args.status === 'none' ? undefined : args.status
@@ -211,11 +206,8 @@ export const SectionMatrix: Story = {
   name: '完整結構',
   render: () => (
     <div>
-      <H3>五個區段每張卡都有</H3>
-      <Desc>
-        頭像與姓名、預設動作(傳訊息 + 語音通話)、狀態、資訊欄位(ID / 員工編號)、查看更多。副標固定寫「部門｜ID｜員工編號」,
-        ID 與員工編號和下方欄位同值。唯一會暫時少一塊的情況是狀態還沒讀到,見「狀態行為」。
-      </Desc>
+      <H3>核對同一人的資料</H3>
+      <Desc>副標依序列出部門、ID 和員工編號。後兩項應與下方欄位一致，頭像的狀態點也應和狀態標籤相符。</Desc>
       <InHoverCardShell>
         {samplePersonCard(ada)}
       </InHoverCardShell>
@@ -232,52 +224,35 @@ export const ColorMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>五種狀態對應形狀與色彩(Avatar 狀態點 + Status 區)</H3>
-        <Desc>
-          五種狀態各一個形狀,不只靠顏色分辨;Avatar 右下角與 Status 區的點是同一份畫法(形狀與顏色的唯一住處 = Avatar 規格「Status 形狀(五態)」)。
-          狀態點顏色走 presence 專屬 token <code>--status-*</code>,跟 Avatar 狀態點同源、不借用 success / warning / error(在線狀態不是驗證結果);請勿打擾沿用忙碌的顏色,靠白橫槓分辨。
-          Status 區的標籤底色一律 <code>bg-muted</code> 保持中性(狀態是展示資訊,不可點擊,避免暗示互動性);離線的空心圈中間露出這個底。
-        </Desc>
+        <H3>聯絡狀態</H3>
+        <Desc>頭像和狀態標籤共用同一組形狀與顏色。忙碌與請勿打擾同色，靠白色橫槓區分。</Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
-            <thead><tr><Th>status</Th><Th>顯示文字</Th><Th>形狀</Th><Th>Avatar dot 色</Th><Th>Status 區 bg</Th><Th>語意</Th></tr></thead>
+            <thead><tr><Th>status</Th><Th>顯示文字</Th><Th>形狀</Th><Th>狀態點</Th><Th>語意</Th></tr></thead>
             <tbody>
-              <tr><Td mono>online</Td><Td>線上</Td><Td>綠底白勾</Td><Td><TokenCell token="--status-online" /></Td><Td><TokenCell token="--muted" /></Td><Td>正常可聯絡</Td></tr>
-              <tr><Td mono>busy</Td><Td>忙碌</Td><Td>實心</Td><Td><TokenCell token="--status-busy" /></Td><Td><TokenCell token="--muted" /></Td><Td>會議或通話中,可留言</Td></tr>
-              <tr><Td mono>do-not-disturb</Td><Td>請勿打擾</Td><Td>忙碌的顏色加一條白橫槓</Td><Td><TokenCell token="--status-busy" /></Td><Td><TokenCell token="--muted" /></Td><Td>專注中,不要打擾</Td></tr>
-              <tr><Td mono>away</Td><Td>離開</Td><Td>黃底深色時鐘</Td><Td><TokenCell token="--status-away" /></Td><Td><TokenCell token="--muted" /></Td><Td>暫時離開</Td></tr>
-              <tr><Td mono>offline</Td><Td>離線</Td><Td>灰色空心圈加叉</Td><Td><TokenCell token="--status-offline" /></Td><Td><TokenCell token="--muted" /></Td><Td>離線</Td></tr>
+              <tr><Td mono>online</Td><Td>線上</Td><Td><PresenceDot status="online" size="md" /></Td><Td><TokenCell token="--status-online" /></Td><Td>正常可聯絡</Td></tr>
+              <tr><Td mono>busy</Td><Td>忙碌</Td><Td><PresenceDot status="busy" size="md" /></Td><Td><TokenCell token="--status-busy" /></Td><Td>會議或通話中，可留言</Td></tr>
+              <tr><Td mono>do-not-disturb</Td><Td>請勿打擾</Td><Td><PresenceDot status="do-not-disturb" size="md" /></Td><Td><TokenCell token="--status-busy" /></Td><Td>專注中，請勿打擾</Td></tr>
+              <tr><Td mono>away</Td><Td>離開</Td><Td><PresenceDot status="away" size="md" /></Td><Td><TokenCell token="--status-away" /></Td><Td>暫時離開</Td></tr>
+              <tr><Td mono>offline</Td><Td>離線</Td><Td><PresenceDot status="offline" size="md" /></Td><Td><TokenCell token="--status-offline" /></Td><Td>離線</Td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
       <div>
-        <H3>五種狀態實際渲染</H3>
-        <div className="grid grid-cols-2 gap-4">
-          {(['online', 'busy', 'do-not-disturb', 'away', 'offline'] as const).map(s => (
-            <div key={s}>
-              <div className="text-caption text-fg-muted mb-2 font-mono">status="{s}"</div>
-              <InHoverCardShell>
-                <ProfileCard name={ada.name} subtitle={ada.subtitle} avatar={{ src: ada.avatarSrc, alt: ada.name }} status={s} defaultFieldValues={{ id: ada.id, employeeNumber: ada.employeeNumber }} />
-              </InHoverCardShell>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <H3>Typography Token</H3>
+        <H3>文字與標籤</H3>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead><tr><Th>區域</Th><Th>Token / Class</Th><Th>色彩</Th></tr></thead>
             <tbody>
               <tr><Td>Name</Td><Td mono>text-body-lg font-medium</Td><Td><TokenCell token="--foreground" /></Td></tr>
               <tr><Td>Subtitle</Td><Td mono>text-body</Td><Td><TokenCell token="--fg-secondary" /></Td></tr>
-              <tr><Td>Status 文字</Td><Td mono>text-body</Td><Td><TokenCell token="--foreground" /></Td></tr>
+              <tr><Td>狀態底色</Td><Td mono>bg-muted</Td><Td><TokenCell token="--muted" /></Td></tr>
+              <tr><Td>狀態文字</Td><Td mono>text-body</Td><Td><TokenCell token="--foreground" /></Td></tr>
               <tr><Td>Info label</Td><Td mono>text-body(via DescriptionList)</Td><Td><TokenCell token="--fg-secondary" /></Td></tr>
               <tr><Td>Info value</Td><Td mono>text-body(via DescriptionList)</Td><Td><TokenCell token="--foreground" /></Td></tr>
-              <tr><Td>View more</Td><Td mono>Button variant=link size=sm</Td><Td><TokenCell token="--primary" /></Td></tr>
+              <tr><Td>查看更多</Td><Td mono>Button variant=link size=sm</Td><Td><TokenCell token="--primary" /></Td></tr>
             </tbody>
           </table>
         </div>
@@ -295,11 +270,8 @@ export const HoverCardIntegration: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>Avatar hover → ProfileCard 展開</H3>
-        <Desc>
-          人員頭像的標準寫法:名片交給 Avatar 的 hoverCard(Avatar 規格「Avatar HoverCard 原則」的消費者寫法)。
-          觸發、定位、進退場與鍵盤可達都由 Avatar 內建的 HoverCard 處理,ProfileCard 只管內容。
-        </Desc>
+        <H3>從頭像開啟名片</H3>
+        <Desc>把名片傳給 Avatar 的 <code>hoverCard</code>。滑過或按 Tab 聚焦，確認名片和頭像的狀態一致。</Desc>
         <div className="border border-border rounded-md p-6 flex items-center gap-8">
           {/* 2026-10-28 前這裡手組 HoverCard + 可聚焦 span + ProfileCard(稽核 M078):Avatar hoverCard 已內建同一組
               (可聚焦、外殼、延遲),手組一份就多一個會漂的地方;名片內容走全 DS 同一支建構器 */}
@@ -308,9 +280,6 @@ export const HoverCardIntegration: Story = {
             <Avatar key={p.id} src={p.avatarSrc} alt={`${p.name}(${label})`} size={40} status={p.status} hoverCard={samplePersonCard(p)} />
           ))}
         </div>
-        <p className="text-footnote text-fg-muted mt-3">
-          滑過或 Tab 到任一頭像 → 名片在頭像旁展開,含狀態、資訊欄位與查看更多。
-        </p>
       </div>
 
       <div>
@@ -319,17 +288,14 @@ export const HoverCardIntegration: Story = {
           <table className="text-caption border-collapse">
             <thead><tr><Th>行為</Th><Th>負責元件</Th></tr></thead>
             <tbody>
-              <tr><Td>Hover 觸發 / 關閉延遲</Td><Td mono>HoverCard(openDelay / closeDelay)</Td></tr>
+              <tr><Td>開啟與關閉延遲</Td><Td mono>HoverCard(openDelay / closeDelay)</Td></tr>
               <tr><Td>浮層定位(align / side / sideOffset)</Td><Td mono>HoverCardContent</Td></tr>
-              <tr><Td>進退場動畫(fade + zoom)</Td><Td mono>HoverCardContent</Td></tr>
-              <tr><Td>內容佈局(5 sections)</Td><Td mono>ProfileCard</Td></tr>
+              <tr><Td>淡入淡出與縮放</Td><Td mono>HoverCardContent</Td></tr>
+              <tr><Td>五個區段的排版</Td><Td mono>ProfileCard</Td></tr>
               <tr><Td>固定 320px 寬</Td><Td mono>ProfileCard</Td></tr>
             </tbody>
           </table>
         </div>
-        <p className="text-footnote text-fg-muted mt-3">
-          ProfileCard 和 HoverCard 嚴格分工:ProfileCard 不管浮層行為,HoverCard 不管人員內容。
-        </p>
       </div>
     </div>
   ),
@@ -346,11 +312,8 @@ export const StateBehavior: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>長 name 自動換行,avatar 不變形</H3>
-        <Desc>
-          頭像右側文字欄的最小高度等於頭像大小:短文字垂直置中於頭像,
-          多行姓名自然撐高(不截斷,姓名是識別主體)。頭像不縮,永遠 64px。
-        </Desc>
+        <H3>長姓名換行</H3>
+        <Desc>文字欄最小高度等於頭像高度。單行文字垂直置中，多行文字撐高標頭，頭像維持 64px。</Desc>
         <InHoverCardShell>
           <ProfileCard
             name="Alexander Benjamin Christopher Davidson-Williams III"
@@ -361,28 +324,25 @@ export const StateBehavior: Story = {
       </div>
 
       <div>
-        <H3>長 status message 完整顯示,卡片不無限撐高</H3>
-        <Desc>
-          statusMessage 完整顯示不截斷。內容變長時,Body 區（status + 資訊欄位）會在
-          固定高度內出現捲軸,不會把整張卡片撐到超出畫面。Header 與 View more 始終固定可見。
-        </Desc>
+        <H3>長訊息可捲動</H3>
+        <Desc>狀態訊息不截斷。捲動中間區域時，姓名和底部動作維持在原位。</Desc>
         <InHoverCardShell>
           <ProfileCard
-            name="Ada Chen"
-            subtitle="Design Engineer"
+            name={ada.name}
+            subtitle={ada.subtitle}
+            defaultFieldValues={{ id: ada.id, employeeNumber: ada.employeeNumber }}
+            actions={<ProfileCardDefaultActions onChat={loadingActions.onChat} onCall={loadingActions.onCall} />}
+            onViewMore={loadingActions.onViewProfile}
             avatar={{ src: ada.avatarSrc, alt: ada.name }}
             status="busy"
-            statusMessage="目前正在衝刺 Sprint 23 的 design system audit,預計 4/25 完成,期間除 P0 issue 外不處理新功能需求,緊急事項請聯絡 @alice 或 @bob 代理"
+            statusMessage="本週在台北參加客戶工作坊，白天無法即時回覆訊息。付款服務若有異常，請先聯絡 Alice Chen，其他問題我會在每天下午五點後依序回覆。"
           />
         </InHoverCardShell>
       </div>
 
       <div>
-        <H3>狀態還沒讀到 → 整個狀態區先不出現</H3>
-        <Desc>
-          每個人都有在線狀態,所以 status 沒有值只代表資料還在載入:這段時間整個狀態區不畫,也不寫「未設定」之類的字,
-          資料到了才補上。其餘區段照常。
-        </Desc>
+        <H3>狀態載入中</H3>
+        <Desc>未取得 status 前先隱藏整個狀態區，其他區段照常顯示。</Desc>
         {/* 2026-10-28 前這則是「無 status、只有 actions」+ 自訂「傳訊 / 加入團隊」(稽核 H06):規格說 status 沒值只會是載入空檔,
             動作一律用預設的傳訊息 + 語音通話(spec「Status section v12 conditional rule」「Action 行」) */}
         <InHoverCardShell>
@@ -398,12 +358,8 @@ export const StateBehavior: Story = {
       </div>
 
       <div>
-        <H3>未傳資訊欄位 → 仍顯示預設欄位佔位</H3>
-        <Desc>
-          資訊欄位區永遠渲染。<code>fields</code> 未傳或為空時,仍會顯示 ID 與 員工編號 兩個
-          預設欄位,缺資料的欄位顯示佔位符「-」(半形連字號,與 Field 空值同一個符號)。固定結構確保同一個人在不同畫面看起來一致,
-          不會因為少傳資料就整個區段消失造成視覺漂移。
-        </Desc>
+        <H3>預設欄位缺值</H3>
+        <Desc>未傳 defaultFieldValues 時，ID 與員工編號仍保留欄名，值顯示半形「-」。</Desc>
         <InHoverCardShell>
           <ProfileCard name="Bob Chen" subtitle="Guest User" status="offline" fields={[]} />
         </InHoverCardShell>
@@ -421,12 +377,12 @@ export const Accessibility = {
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
       {/* 原本一整段 whitespace-pre-line 字串(開頭「詳 profile-card.spec.md」是內部檔名、清單是 markdown 字、還夾一段改名紀錄)→ 改成真的清單 */}
       <ul className="list-disc pl-5">
-        <li>頭像是名片的觸發點:滑鼠移入 / 移出與鍵盤聚焦 / 離開都會開關名片;Tab 到頭像就會顯示,Esc 關閉</li>
-        <li>名片是滑過預覽,不把焦點搬進浮層:名片裡的動作鈕與「查看更多」不在 Tab 順序裡(Radix HoverCard 刻意把浮層內可聚焦的節點設成 <code>tabindex="-1"</code>)。鍵盤要能按到動作的情境改用 Popover / Dialog</li>
-        <li>名片是展示內容,不是通知,不設 <code>aria-live</code></li>
+        <li>滑過頭像或按 Tab 聚焦就會展開名片。移開滑鼠、移走焦點或按 Esc 可關閉。</li>
+        <li>焦點留在頭像。浮層內的按鈕設為 <code>tabindex="-1"</code>，若需鍵盤操作，改用 Popover 或 Dialog。</li>
+        <li>預覽名片時無須主動播報，省略 <code>aria-live</code></li>
         <li>資訊欄位用 DescriptionList(<code>{'<dl> / <dt> / <dd>'}</code>),讀屏器讀成「欄名、值」</li>
         <li>只有圖示的動作鈕必帶讀屏名稱(例:「傳訊息給 Ada Chen」)</li>
-        <li>狀態標籤與頭像狀態點都過 WCAG AA,並配文字標籤,不只靠顏色</li>
+        <li>狀態以形狀及文字輔助辨識，對比應符合 WCAG AA。</li>
       </ul>
     </div>
   ),

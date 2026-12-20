@@ -22,7 +22,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '為受限尺寸內容提供一致的自訂捲軸與可存取捲動區域。面板、選單或資料區必須在固定邊界內捲動時使用；整頁瀏覽仍交給瀏覽器。' } },
+    docs: { description: { component: '側欄、面板等區塊需獨立捲動時，用 ScrollArea 讓捲軸浮在內容上方，保留原有欄寬。整頁捲動交給瀏覽器。' } },
   },
 }
 export default meta
@@ -148,11 +148,9 @@ const PR_COLUMNS = [
 
 export const VerticalIssueList: Story = {
   name: '垂直捲動 — Linear 議題清單',
+  parameters: { docs: { description: { story: '捲動議題清單，觀察表頭和資料列如何一起移動。' } } },
   render: () => (
     <div className="max-w-xl">
-      <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">
-        長議題清單(12 筆),容器固定 320px 高。macOS / Windows 呈現一致,捲軸不佔內容寬度。
-      </p>
       {/* 議題清單直接用 DataTable(稽核 M090:原本每一列都是手刻 div + 手刻狀態圓點);捲動由外層 ScrollArea 擁有 */}
       <ScrollArea className="h-[320px] border border-border rounded-md">
         <DataTable columns={ISSUE_COLUMNS} data={LINEAR_ISSUES} getRowId={(issue) => issue.id} maxHeight="none" bordered={false} />
@@ -163,13 +161,11 @@ export const VerticalIssueList: Story = {
 
 export const SidebarNav: Story = {
   name: '垂直捲動 — Notion 側欄導覽',
+  parameters: { docs: { description: { story: '用方向鍵切換頁面，觀察側欄如何捲到選取項目。' } } },
   render: function SidebarNavStory() {
     const [activeId, setActiveId] = React.useState('工程知識庫')
     return (
       <div className="w-[260px]">
-        <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">
-          Sidebar 導覽區,多個群組項目超過可見高度。
-        </p>
         {/* 列是真的 Sidebar 列元件(SidebarGroup / SidebarMenu):群組間距、分隔線、列高都由元件擁有,不手抄列幾何。
             Sidebar 自己的 SidebarContent 內建的就是同一個 ScrollArea;這裡把同一組列放進獨立的 ScrollArea 示範捲動。
             SidebarProvider 只為了列元件需要的 context(作用中項目 / 列尺寸);它預設撐滿視窗高(min-h-svh,app 外殼用),這裡高度交給 ScrollArea */}
@@ -199,15 +195,9 @@ export const SidebarNav: Story = {
 
 export const HorizontalProductTable: Story = {
   name: '水平捲動 — Stripe 寬欄位商品表',
+  parameters: { docs: { description: { story: '向右捲到商品表末端，查看每項商品的銷售狀態。' } } },
   render: () => (
     <div className="max-w-[640px]">
-      <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">
-        8 欄商品表(SKU / 商品 / 類別 / 庫存 / 價格 / 毛利 / 通路 / 狀態)的欄寬加總超過 640px 的容器,所以多加一條橫向捲軸{' '}
-        {/* @layout-space-magic-ok: 句子裡的行內 code 左右 4px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-        <code className="font-mono text-footnote bg-muted px-1 rounded">orientation=&quot;horizontal&quot;</code>。
-        比瀏覽器原生捲軸好的地方:Windows 上捲軸不佔掉 17px 的內容寬,最右邊的「狀態」欄不會被裁掉。
-        表格本體是 DataTable,不限高度,捲動交給外層的 ScrollArea。
-      </p>
       <ScrollArea className="border border-border rounded-md">
         <div className="min-w-max">
           <DataTable columns={PRODUCT_COLUMNS} data={STRIPE_PRODUCTS} getRowId={(p) => p.sku} maxHeight="none" bordered={false} />
@@ -220,12 +210,9 @@ export const HorizontalProductTable: Story = {
 
 export const BothDirections: Story = {
   name: '雙向捲動 — GitHub PR 大型檢閱表',
+  parameters: { docs: { description: { story: '上下捲動尋找合併請求，再向右捲動查看檢查結果。' } } },
   render: () => (
     <div className="max-w-[560px]">
-      <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">
-        容器 560×280px,內容比它寬、也比它高,所以直向、橫向兩條捲軸都會出現(ScrollArea 已內建直向捲軸,使用時只要再加一條橫向的)。
-        表格本體是 DataTable,不限高度,捲動都交給外層的 ScrollArea。
-      </p>
       <ScrollArea className="h-[280px] border border-border rounded-md">
         <div className="min-w-max">
           <DataTable columns={PR_COLUMNS} data={PULL_REQUESTS} getRowId={(pr) => pr.id} maxHeight="none" bordered={false} />

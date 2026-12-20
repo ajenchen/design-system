@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { User, Bell, Shield } from 'lucide-react'
+import { User, Bell } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Separator } from './separator'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
@@ -13,7 +13,7 @@ const meta: Meta<typeof Separator> = {
     docs: {
       description: {
         component:
-          '用於 consumer 手動指定的內容群組邊界，必要時可輸出 separator 語意。元件內固定的 header / footer 分隔改用 CSS `border-divider`，自動分隔相鄰群組用結構規則，控件外框則使用 `--border`。',
+          '在內容群組之間手動加線時，用 Separator。元件固定的邊框或群組自動產生的分隔線，交給元件本身處理。',
       },
     },
   },
@@ -38,11 +38,9 @@ export const Horizontal: Story = {
   name: '水平',
   render: () => (
     <div className="flex max-w-md flex-col gap-[var(--layout-space-loose)]">
-      <SettingsSection icon={User} label="帳號設定" description="Email、時區、顯示語言" />
+      <SettingsSection icon={User} label="帳號設定" description="繁體中文，台北時間" />
       <Separator />
-      <SettingsSection icon={Bell} label="通知" description="Email / 推播通知規則" />
-      <Separator />
-      <SettingsSection icon={Shield} label="隱私" description="資料分享範圍、權限層級" />
+      <SettingsSection icon={Bell} label="通知" description="每天早上 9 點寄送摘要" />
     </div>
   ),
 }
@@ -91,12 +89,12 @@ export const BetweenSections: Story = {
           <DescriptionItem label="Email">ada.chen@example.com</DescriptionItem>
         </DescriptionList>
       </div>
-      <Separator />
+      <Separator decorative={false} />
       <div>
         <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">團隊資訊</h3>
         <DescriptionList cols={1}>
-          <DescriptionItem label="團隊">Design Systems</DescriptionItem>
-          <DescriptionItem label="職稱">Design Engineer</DescriptionItem>
+          <DescriptionItem label="團隊">設計系統</DescriptionItem>
+          <DescriptionItem label="職稱">設計工程師</DescriptionItem>
         </DescriptionList>
       </div>
     </div>

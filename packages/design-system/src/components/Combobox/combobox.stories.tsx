@@ -17,7 +17,7 @@ const meta: Meta<typeof Combobox> = {
   component: Combobox,
   tags: ['autodocs'],
   parameters: {
-    docs: { description: { component: '可搜尋並選取一個或多個選項，已選值以 tag 或摘要呈現。選項很多、需要篩選或多選時使用；少量單選且不需搜尋時優先用 Select。' } },
+    docs: { description: { component: 'Combobox 在同一欄位保留多個選項。標籤可逐一移除，清單較長時可加上搜尋。只選一個值時用 Select。' } },
   },
 }
 
@@ -119,7 +119,7 @@ const SIZE_NAME = { sm: '小', md: '標準', lg: '大' } as const
 export const SizeAlignment: Story = {
   name: '三種尺寸',
   // 只留欄位本身(稽核 L101 / M100:拿掉三顆 primary 送出與程式碼標籤);尺寸說明放 docs
-  parameters: { docs: { description: { story: '由上到下是小、標準、大三種尺寸;同一個尺寸與按鈕、其他欄位等高。' } } },
+  parameters: { docs: { description: { story: '由上到下是小、標準、大三種尺寸，與同尺寸的按鈕等高。' } } },
   render: () => {
     const [sm, setSm] = React.useState(['electronics', 'food', 'lifestyle'])
     const [md, setMd] = React.useState(['electronics', 'food', 'lifestyle'])
@@ -146,14 +146,14 @@ export const SizeAlignment: Story = {
 // 「打『設計』可以連勾」要有兩個以上標籤含同一段字:設計系統 / 介面設計 / 互動設計。
 export const Searchable: Story = {
   name: '搜尋',
-  parameters: { docs: { description: { story: '內容後台幫文章貼標籤。上面的搜尋框在浮層裡:打「設計」可以連勾介面設計、互動設計,勾完關鍵字還在;下面的搜尋框在欄位裡:勾完一項關鍵字就清空,直接打下一個。兩種位置用滑鼠點選或按 Enter 結果一樣,游標一直留在搜尋框裡。把下面欄位的「前端工程」按 × 清空後,點欄位直接打字一樣會過濾 —— 空值時欄位裡也有搜尋框。' } } },
+  parameters: { docs: { description: { story: '在兩個欄位分別輸入「設計」，選取「介面設計」，再試著加上「互動設計」。' } } },
   render: () => {
     const [value, setValue] = React.useState<string[]>(['frontend'])
     const [value2, setValue2] = React.useState<string[]>(['frontend'])
     return (
       <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <p className="text-caption text-fg-muted">搜尋框在浮層裡:勾選後關鍵字保留,可以接著勾</p>
+          <p className="text-caption text-fg-muted">在選單搜尋，勾選後保留關鍵字</p>
           <Combobox
             options={articleTagOptions}
             value={value}
@@ -163,7 +163,7 @@ export const Searchable: Story = {
           />
         </div>
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <p className="text-caption text-fg-muted">搜尋框在欄位裡:勾一項就清空關鍵字</p>
+          <p className="text-caption text-fg-muted">在欄位搜尋，勾選後清空關鍵字</p>
           <Combobox
             options={articleTagOptions}
             value={value2}
@@ -214,7 +214,7 @@ function ArticleTagsField() {
 }
 export const SearchableInlineWrap: Story = {
   name: '欄位內搜尋 × 換行',
-  parameters: { docs: { description: { story: '內容後台幫文章貼標籤。五個標籤放不下一列,自動換到第二列;欄位內的搜尋框接在最後一個標籤後面(空的時候只佔一個游標寬,欄位不會多出一列空白);點欄位直接打字找下一個標籤,打的字放不下這一列才換到下一列,選完關鍵字清空、游標留在欄位裡。' } } },
+  parameters: { docs: { description: { story: '在最後一個標籤後輸入關鍵字。字放不下時搜尋框會換行，選完可接著輸入下一個關鍵字。' } } },
   render: () => <ArticleTagsField />,
 }
 
@@ -322,7 +322,7 @@ const databaseOptions = [
 
 export const LoadingFirstOpen: Story = {
   name: '選項載入中(首次開啟)',
-  parameters: { docs: { description: { story: 'Notion 頁面「連結資料庫」第一次展開,工作區的資料庫清單還沒回來:清單裡只有一列「載入選項中」訊息列;觸發點與搜尋列都不轉圈、搜尋列仍可打字(選項載入的指示只在選單內)。' } } },
+  parameters: { docs: { description: { story: '第一次載入資料庫清單時，選單內顯示「載入選項中」。搜尋框仍可輸入。' } } },
   render: () => (
     <div className="max-w-sm">
       <LiveCombobox options={[]} value={[]} searchable optionsLoading defaultOpen searchPlaceholder="搜尋資料庫…" aria-label="連結資料庫(首次載入)" />
@@ -332,7 +332,7 @@ export const LoadingFirstOpen: Story = {
 
 export const ValueLoading: Story = {
   name: '值處理中(儲存)',
-  parameters: { docs: { description: { story: '剛把「CRM 客戶名單」連結進頁面,關聯正在寫回 Notion:`loading` 是 Field 家族共用的「這個值在讀取 / 驗證 / 儲存」—— 觸發點右側、箭頭左邊轉圈並標 aria-busy,選單照常可開;跟選項有沒有載入無關。' } } },
+  parameters: { docs: { description: { story: '正在儲存與「CRM 客戶名單」的連結。欄位右側顯示進度，仍可展開清單。' } } },
   render: () => (
     <div className="max-w-sm">
       <LiveCombobox options={databaseOptions} value={['crm']} searchable loading searchPlaceholder="搜尋資料庫…" aria-label="連結資料庫(儲存中)" />
@@ -386,7 +386,7 @@ function RemoteSearchDemo() {
 
 export const RemoteSearchHint: Story = {
   name: '遠端搜尋(還沒打字、沒有建議)',
-  parameters: { docs: { description: { story: 'Notion 連結資料庫、名單在後端,但這個工作區還沒有「最近用過」可以當建議:展開只有一列「輸入關鍵字搜尋」提示 —— 不是「沒有選項」(那句只留給真的搜不到的時候)。' } } },
+  parameters: { docs: { description: { story: '沒有近期使用的資料庫可推薦，展開時先提示輸入關鍵字。查詢後找不到結果才顯示「沒有選項」。' } } },
   render: () => (
     <div className="max-w-sm">
       <LiveCombobox options={[]} value={[]} searchable filterOption={false} searchPlaceholder="搜尋資料庫…" aria-label="連結資料庫(還沒打字)" />
@@ -396,7 +396,7 @@ export const RemoteSearchHint: Story = {
 
 export const RemoteSearch: Story = {
   name: '遠端搜尋(建議 → 載入 → 結果)',
-  parameters: { docs: { description: { story: 'Notion 連結資料庫、名單在後端:還沒打字先列「建議」群組(最近用過的兩個,群組標題告訴你名單不只這些);每打一個字向後端要一次,抓資料中舊清單不留、只剩一列「載入選項中」;後端回什麼列什麼(打「customer」也找得到「CRM 客戶名單」,本機過濾做不到),真的沒有才顯示「沒有選項」;清掉關鍵字就回到建議。' } } },
+  parameters: { docs: { description: { story: '輸入 customer，透過模擬的遠端查詢找到「CRM 客戶名單」。清空搜尋後會重新列出最近用過的兩個資料庫。' } } },
   render: () => <RemoteSearchDemo />,
 }
 
@@ -411,16 +411,17 @@ export const RemoteSearch: Story = {
  */
 export const UnrestrictedOption: Story = {
   name: '不限',
+  parameters: { docs: { description: { story: '「全選」只包含目前的類別。「不限」也適用於未來新增的類別，選取後會取代個別類別。' } } },
   render: function UnrestrictedStory() {
     // 欄位名與選項對得上(稽核 M100:選項是商品類別,欄位就叫商品類別)
     const [category, setCategory] = React.useState<string[]>(['electronics'])
     const [any, setAny] = React.useState<string[]>(['__unrestricted__'])
     return (
       <ExampleStack className="max-w-sm">
-        <ExampleSection title="清單最上面多一列,下面自動有分隔線">
+        <ExampleSection title="只納入指定分類">
           <Combobox unrestricted options={categoryOptions} value={category} onChange={setCategory} aria-label="商品類別" />
         </ExampleSection>
-        <ExampleSection title="只選「不限」時,欄位是純文字不是 tag">
+        <ExampleSection title="不限分類，日後新增的類別也適用">
           <Combobox unrestricted options={categoryOptions} value={any} onChange={setAny} aria-label="商品類別(不限)" />
         </ExampleSection>
       </ExampleStack>

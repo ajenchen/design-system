@@ -4,7 +4,7 @@ import { Checkbox } from './checkbox'
 import { CheckboxGroup } from './checkbox-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { PropRow, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Checkbox/設計規格',
@@ -127,7 +127,7 @@ export const Overview = {
   render: () => (
     <div className="flex flex-col gap-8">
       {/* Anatomy */}
-      <ExampleSection title="結構（Anatomy）" description={<>Checkbox 由兩層組成：indicator（方框 + check icon）和 label（<code>label</code> prop 提供，內部自動透過 SelectionItem 組合）。</>}>
+      <ExampleSection title="勾選框與標籤" description="傳入 label 後，點標籤也能切換勾選。">
         <div className="flex gap-8">
           {/* Standalone checkbox */}
           <div className="flex flex-col gap-2 items-start">
@@ -155,7 +155,7 @@ export const Overview = {
       </ExampleSection>
 
       {/* Size catalog */}
-      <ExampleSection title="尺寸一覽" description="三種尺寸（sm/md = 16px，lg = 20px）。sm 和 md 視覺相同，純粹是命名 mapping 讓消費者直接傳同一個 size prop。">
+      <ExampleSection title="尺寸一覽" description="sm 和 md 的方框同為 16px，搭配標籤時列高跟著欄位尺寸變化。">
         <div className="flex flex-col gap-3">
           {SIZES.map((sz) => (
             <div key={sz} className="flex items-center gap-4">
@@ -175,10 +175,10 @@ export const Overview = {
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['size', "'sm'|'md'|'lg'", "'md'", '控件尺寸（sm = md = 16px，lg = 20px）'],
-                ['checked', "boolean | 'indeterminate'", '—', '受控模式的選取狀態(Radix CheckedState,含 indeterminate)'],
-                ['defaultChecked', 'boolean', 'false', '非受控模式的初始選取狀態'],
-                ['onCheckedChange', "(checked: boolean | 'indeterminate') => void", '—', '選取狀態變更 callback'],
+                ['size', "'sm'|'md'|'lg'", "'md'", '方框大小與標籤列高'],
+                ['checked', "boolean | 'indeterminate'", '—', '受控值，部分勾選用 indeterminate'],
+                ['defaultChecked', "boolean | 'indeterminate'", 'false', '非受控模式的初始選取狀態'],
+                ['onCheckedChange', "(checked: boolean | 'indeterminate') => void", '—', '勾選變更時回傳新狀態'],
                 ['disabled', 'boolean', 'false', '禁止互動'],
                 ['required', 'boolean', 'false', '必填標記'],
                 ['name', 'string', '—', '表單欄位名稱'],
@@ -353,7 +353,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="選擇任意組合，即時查看所有 token。開發只需確認 token 正確——theme / density 的值解析由系統處理。">
+    <ExampleSection title="元件檢閱器" description="切換勾選狀態，查看方框、邊框與圖示的顏色。">
       <InspectorInner />
     </ExampleSection>
   ),
@@ -366,7 +366,7 @@ export const Inspector = {
 export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
-    <ExampleSection title="Checked State x Interaction State 色彩對照" description="橫向看同一選取狀態的互動變化，縱向比較 unchecked / checked 的設計邏輯。色塊即時渲染，切 dark mode 自動更新。">
+    <ExampleSection title="勾選與互動狀態" description="半選與全選共用底色，以橫槓和勾號區分。">
       <div className="overflow-x-auto">
         <table className="border-collapse">
           <thead><tr><Th>State</Th>{INTERACTION_STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
@@ -402,7 +402,7 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Size Token 對照" description="每個 size 對應的 token 一覽。sm 和 md 視覺完全相同（16px），純粹是命名 mapping。" />
+      <ExampleSection title="方框、圖示與列高" />
 
       {/* Token comparison table */}
       <div className="overflow-x-auto">
@@ -471,42 +471,16 @@ export const StateBehavior = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="狀態行為" description="Disabled、group 佈局、label 對齊的視覺變化與行為規則。" />
-
-      {/* Disabled */}
-      <ExampleSection title="Disabled — 互動色移除，統一 neutral">
-        <div className="flex flex-wrap gap-6">
-          {[
-            { label: 'unchecked', checked: false },
-            { label: 'checked', checked: true },
-          ].map(({ label, checked }) => (
-            <div key={label} className="flex flex-col items-center gap-2">
-              <div className="flex items-center gap-3">
-                <div className="flex flex-col items-center gap-1">
-                  <Checkbox
-                    disabled
-                    checked={checked}
-                    aria-label={`停用的${checked ? '已勾選' : '未勾選'} Checkbox`}
-                  />
-                  <span className="text-[10px] text-fg-muted">disabled</span>
-                </div>
-                <span className="text-fg-muted text-caption">vs</span>
-                <div className="flex flex-col items-center gap-1">
-                  <Checkbox
-                    checked={checked}
-                    aria-label={`可用的${checked ? '已勾選' : '未勾選'} Checkbox`}
-                  />
-                  <span className="text-[10px] text-fg-muted">enabled</span>
-                </div>
-              </div>
-              <span className="text-[11px] text-fg-muted">{label}</span>
-            </div>
-          ))}
-        </div>
+      <ExampleSection title="停用時保留勾選結果" description="方框改用停用底色，勾號與橫槓仍可辨識。">
+        <CheckboxGroup aria-label="匯出報表">
+          <Checkbox label="全選" disabled checked="indeterminate" />
+          <Checkbox label="銷售明細" disabled checked />
+          <Checkbox label="退貨明細" disabled />
+        </CheckboxGroup>
       </ExampleSection>
 
       {/* Vertical Group */}
-      <ExampleSection title="垂直排列 — Item 間距由 padding 處理，不加 gap" description={<>每個 item（內部 SelectionItem）的 py = (field-height − 一行文字高度) / 2，單行高度剛好等於同 size 的 Input，多行時 padding 不變自然撐高。</>}>
+      <ExampleSection title="直排列距" description="列距來自每列的上下內距，各為欄位高度減去一行文字高度後的一半。外層不用加間距。">
         <div className="flex gap-8">
           {(['md', 'lg'] as const).map((sz) => (
             <div key={sz} className="flex flex-col gap-1">
@@ -522,7 +496,7 @@ export const StateBehavior = {
       </ExampleSection>
 
       {/* Horizontal Group */}
-      <ExampleSection title="水平排列 — Item 之間 gap-4（16px）">
+      <ExampleSection title="橫排間距為 gap-4（16px）">
         {/* 水平間距由 CheckboxGroup orientation="horizontal" 自帶(checkbox.spec.md「Orientation」),不手刻 flex gap-4 */}
         <CheckboxGroup orientation="horizontal" className="border border-dashed border-divider rounded-md p-2">
           <Checkbox label="Email" />
@@ -532,14 +506,11 @@ export const StateBehavior = {
       </ExampleSection>
 
       {/* Multiline alignment */}
-      <ExampleSection title="多行對齊 — 控件對齊第一行文字中心" description={<>控件包在一行文字高度的容器內，外層 flex items-start 確保多行時控件對齊第一行。字體改變時高度自動重算。</>}>
-        <CheckboxGroup className="max-w-sm border border-dashed border-divider rounded-md">
-          <Checkbox label="短標籤" />
-          <Checkbox label="這是一個比較長的標籤文字，會自動換行到第二行，控件始終對齊第一行的垂直中心" />
-          <Checkbox
-            label="附帶說明"
-            description="說明文字用 fg-secondary 色彩，排在 label 下方"
-          />
+      <ExampleSection title="換行後仍對齊首行中心">
+        <CheckboxGroup aria-label="活動通知" className="max-w-sm">
+          <Checkbox label="活動前一天寄送提醒" />
+          <Checkbox label="活動地點或報到時間異動時，同時寄送電子郵件和簡訊" />
+          <Checkbox label="活動結束後寄送講義" description="僅提供講師授權分享的檔案" />
         </CheckboxGroup>
       </ExampleSection>
     </ExampleStack>
@@ -551,9 +522,10 @@ export const StateBehavior = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"角色與鍵盤:Checkbox 本身就是一個 checkbox 角色的可勾選控件,螢幕報讀器會唸出「核取方塊 / 已勾選 / 未勾選」。鍵盤上用 Tab 移動焦點、用空白鍵切換勾選狀態。\n\n焦點:用鍵盤移到 Checkbox 上時,會出現一圈藍色焦點外框(focus ring)讓使用者知道焦點在這裡。Checkbox 是單一控件,不像對話框那種會把焦點關在裡面;焦點外框只是視覺提示。\n\n驗證:Storybook 的 a11y 檢查面板應該沒有任何嚴重(critical)問題;不用滑鼠、只用鍵盤也能完整操作。文字對比度至少 4.5:1、控件對比度至少 3:1(WCAG AA)。"}</p>
-    </div>
+    <TutorialList>
+      <li>用標籤或 <code>aria-label</code> 說明勾選內容。半選時，<code>aria-checked</code> 為 <code>mixed</code>。</li>
+      <li>每個可操作的勾選框各佔一個 Tab 停留點。按空白鍵切換，鍵盤聚焦時顯示外框。</li>
+      <li>獨立的唯讀或停用項目會跳過。Field 內的唯讀灰框可聚焦，鍵盤聚焦時邊框轉為主色。</li>
+    </TutorialList>
   ),
 }

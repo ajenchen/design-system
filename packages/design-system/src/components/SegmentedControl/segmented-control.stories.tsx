@@ -14,7 +14,7 @@ const meta: Meta<typeof SegmentedControl> = {
   component: SegmentedControl,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '以緊密相連的選項切換少量互斥模式，讓所有選擇持續可見。適合檢視模式、排序範圍等立即生效的切換；內容面板導覽改用 Tabs。' } },
+    docs: { description: { component: '在兩到五個簡短選項中選一個，例如切換同一份資料的檢視方式。每個選項各有一套操作工具時，用 Tabs。' } },
   },
 }
 export default meta
@@ -27,7 +27,7 @@ export const ViewSwitcher: Story = {
   render: () => {
     const [view, setView] = useState('list')
     return (
-      <SegmentedControl value={view} onValueChange={setView}>
+      <SegmentedControl value={view} onValueChange={setView} aria-label="檢視模式">
         <SegmentedControlItem value="list" startIcon={List}>清單</SegmentedControlItem>
         <SegmentedControlItem value="board" startIcon={LayoutGrid}>看板</SegmentedControlItem>
         <SegmentedControlItem value="calendar" startIcon={Calendar}>行事曆</SegmentedControlItem>
@@ -44,7 +44,7 @@ export const DisabledWithReason: Story = {
     docs: {
       description: {
         story:
-          '營收報表的時間範圍:目前的方案只有日、週、月報表,「季」照樣擺出來讓人知道有這個功能,但停用並說明原因 —— 滑鼠滑過或用方向鍵停到「季」,上方出現「升級到專業版即可查看季報表」;按 Enter / 空白或點它都不會切換。沒寫原因的停用項照舊跳過、不出提示。',
+          '滑過「季」或用方向鍵移到這一項，即可查看升級條件。按下後仍會保留原先的報表期間。',
       },
     },
   },

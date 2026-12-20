@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within } from 'storybook/test'
 import { Tag } from './tag'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
-import { samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
+import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 
 const meta: Meta<typeof Tag> = {
   title: 'Design System/Components/Tag/展示',
@@ -12,7 +12,7 @@ const meta: Meta<typeof Tag> = {
   parameters: {
     docs: {
       description: {
-        component: 'Inline label，用於分類標籤、狀態標記、多選已選值。以色名命名 variant，語義由消費端決定。',
+        component: '用簡短文字標示分類、狀態或多選欄位已選的項目。若點擊文字能切換篩選條件，請用 Chip。',
       },
     },
   },
@@ -25,17 +25,17 @@ type Story = StoryObj<typeof Tag>
 // 人員頭像一律帶名片(avatar.spec.md「ALL person avatars」;稽核 M072):照 PeoplePicker 的寫法傳 <Avatar size={16} hoverCard>,名片用 story 共用樣本
 export const WithAvatar: Story = {
   name: '頭像',
-  parameters: { docs: { description: { story: 'Tag 內的頭像統一 16px(跟圖示一樣大),消費端不用指定尺寸;滑過人員頭像會浮出名片。' } } },
+  parameters: { docs: { description: { story: '滑過頭像查看名片。保留姓名，照片相似時也能分辨成員。' } } },
   render: () => (
     // @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md:234)(layoutSpace.spec.md:166 同範疇 spec-own)
     <div className="flex flex-wrap gap-1">
       <Tag color="neutral" avatar={
-        <Avatar size={16} src={demoPersonPhoto('Alice Chen', 32)} alt="Alice Chen" hoverCard={samplePersonCard({ name: 'Alice Chen', avatarSrc: demoPersonPhoto('Alice Chen', 128) })} />
+        <Avatar size={16} src={demoPersonPhoto('Alice Chen', 32)} alt="Alice Chen" hoverCard={samplePersonCard(SAMPLE_PEOPLE.alice)} />
       }>
         Alice Chen
       </Tag>
       <Tag color="neutral" avatar={
-        <Avatar size={16} src={demoPersonPhoto('Bob Lin', 32)} alt="Bob Lin" hoverCard={samplePersonCard({ name: 'Bob Lin', avatarSrc: demoPersonPhoto('Bob Lin', 128), employeeNumber: 'EMP-1002' })} />
+        <Avatar size={16} src={demoPersonPhoto('Bob Lin', 32)} alt="Bob Lin" hoverCard={samplePersonCard(SAMPLE_PEOPLE.bob)} />
       }>
         Bob Lin
       </Tag>
@@ -47,7 +47,7 @@ export const WithAvatar: Story = {
 export const Dismissable: Story = {
   name: '可移除',
   render: () => {
-    const [tags, setTags] = React.useState(['Electronics', 'Furniture', 'Food'])
+    const [tags, setTags] = React.useState(['電子產品', '家具', '食品'])
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
         {/* @layout-space-magic-ok: Tag ↔ Tag gap 4px(tag.spec.md:234,元件 spec own)(layoutSpace.spec.md:166 同範疇 spec-own) */}
@@ -88,7 +88,7 @@ export const Truncation: Story = {
         <Tag color="neutral">Bug</Tag>
         <Tag color="blue">Q3 Checkout Funnel Redesign — Payment Step</Tag>
       </div>
-      <p className="text-caption text-fg-muted">超過 160px 自動截斷，hover 顯示完整文字 tooltip</p>
+      <p className="text-caption text-fg-muted">只有超過 160px 的標籤會截斷，滑過或按 Tab 聚焦可讀取全文。</p>
     </div>
   ),
 }

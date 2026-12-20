@@ -9,7 +9,7 @@ import { FieldControlGroup } from './field-control-group'
 import { Select } from '@/design-system/components/Select/select'
 import { Input } from '@/design-system/components/Input/input'
 import { OPERATOR_REGISTRY } from '@/design-system/components/DataTable/filter-operators'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<typeof FieldControlGroup> = {
   title: 'Design System/Components/FieldControlGroup/設計規格',
@@ -32,16 +32,13 @@ const OPS = OPERATOR_REGISTRY.string
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <ExampleStack className="w-[520px]">
-      <ExampleSection title="接合機制" paragraph>
-        <ul className="text-body text-fg-secondary list-disc pl-5 space-y-1">
-          <li>子 controls 保留自身 border + radius(不 strip)</li>
-          <li>鄰接子用 <code>margin-left: -1px</code> 重疊 border → 視覺 1 條線</li>
-          <li>z-index:default 2 / hover 3 / focus・自己的浮層開著 4 / disabled 0</li>
-          <li>first child 右 radii=0;middle 全 radii=0;last child 左 radii=0</li>
-        </ul>
-      </ExampleSection>
-      <ExampleSection title="範例">
+    <ExampleStack className="max-w-[520px]">
+      <TutorialList>
+        <li>整組預設用 <code>width="hug"</code> 配合內容寬度，用 <code>width="fill"</code> 填滿容器。</li>
+        <li>每格保有自己的邊框，相鄰的邊框重疊一個 <code>--field-border-width</code>，只有整組外側保留圓角。</li>
+        <li>可直接接合 Input、NumberInput、Select、Combobox、DatePicker、DatePickerRange 和 Button。</li>
+      </TutorialList>
+      <ExampleSection title="共用邊框" description="打開中間的選單，再將滑鼠移到右側輸入框。選單開著或欄位聚焦時，四邊仍完整可見。">
         <FieldControlGroup width="fill">
           <Select width={120} options={FIELDS} defaultValue="name" aria-label="篩選欄位" />
           <Select width={100} options={OPS} defaultValue="contains" aria-label="篩選運算子" />
@@ -56,17 +53,16 @@ export const Overview: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-6 w-[420px]">
+    <ExampleStack className="max-w-[420px]">
       {(['sm', 'md', 'lg'] as const).map(size => (
-        <div key={size}>
-          <p className="text-caption text-fg-muted mb-2">children size="{size}"（group 無 size prop）</p>
+        <ExampleSection key={size} title={size}>
           <FieldControlGroup width="fill">
             <Select size={size} width={120} options={FIELDS} defaultValue="name" aria-label="篩選欄位" />
             <Input size={size} className="flex-1" defaultValue="無線滑鼠" aria-label="篩選值" />
           </FieldControlGroup>
-        </div>
+        </ExampleSection>
       ))}
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -74,29 +70,26 @@ export const SizeMatrix: Story = {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-6 w-[420px]">
-      <div>
-        <p className="text-caption text-fg-muted mb-2">default</p>
+    <ExampleStack className="max-w-[420px]">
+      <ExampleSection title="可編輯" description="預設層級為 2，滑過時升為 3，聚焦或選單開啟時升為 4。">
         <FieldControlGroup width="fill">
           <Select width={120} options={FIELDS} defaultValue="name" aria-label="篩選欄位" />
           <Input className="flex-1" defaultValue="無線滑鼠" aria-label="篩選值" />
         </FieldControlGroup>
-      </div>
-      <div>
-        <p className="text-caption text-fg-muted mb-2">disabled(整 group children 各自 disabled)</p>
+      </ExampleSection>
+      <ExampleSection title="整組停用" description="每格分別設為 disabled。外框與中間分隔線仍保留，原生停用的輸入框層級降為 0。">
         <FieldControlGroup width="fill">
           <Select width={120} options={FIELDS} defaultValue="name" disabled aria-label="篩選欄位" />
           <Input className="flex-1" defaultValue="無線滑鼠" disabled aria-label="篩選值" />
         </FieldControlGroup>
-      </div>
-      <div>
-        <p className="text-caption text-fg-muted mb-2">cell error(其中一格驗證錯誤 → 紅框。這個範例的錯誤格在最後一格,平常就畫得出完整四邊;錯誤格在中間時,平常右邊那條線是鄰居的,滑過或聚焦它才四邊完整)</p>
+      </ExampleSection>
+      <ExampleSection title="單欄錯誤" description="最後一欄缺少篩選值。錯誤只改變邊框顏色，聚焦相鄰欄位時，共用的線會跟著焦點變色。">
         <FieldControlGroup width="fill">
           <Select width={120} options={FIELDS} defaultValue="name" aria-label="篩選欄位" />
-          <Input className="flex-1" defaultValue="無線滑鼠" error aria-label="篩選值" />
+          <Input className="flex-1" placeholder="請填寫篩選值" error aria-label="篩選值" />
         </FieldControlGroup>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -104,15 +97,12 @@ export const StateBehavior: Story = {
 export const Accessibility: Story = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="flex flex-col gap-3 w-[420px]">
-      <p className="text-body">
-        Container 不加 ARIA role(透明 wrapper);children 各自 aria-label。Tab 鍵在 children 之間正常移動,no focus trap。
-      </p>
+    <ExampleSection title="逐格移動焦點" description="按 Tab 依序移到篩選欄位、篩選條件和篩選值，Shift + Tab 往回移。外層只排列，不加群組角色，每一格分別提供名稱。" className="max-w-[520px]">
       <FieldControlGroup width="fill">
-        <Select width={120} options={FIELDS} defaultValue="name" aria-label="篩選欄位" />
-        <Select width={100} options={OPS} defaultValue="contains" aria-label="篩選運算子" />
-        <Input className="flex-1" defaultValue="無線滑鼠" aria-label="篩選值" />
+        <Select width={120} options={FIELDS} defaultValue="sku" aria-label="篩選欄位" />
+        <Select width={100} options={OPS} defaultValue="is" aria-label="篩選條件" />
+        <Input className="flex-1" defaultValue="KB-031" aria-label="篩選值" />
       </FieldControlGroup>
-    </div>
+    </ExampleSection>
   ),
 }

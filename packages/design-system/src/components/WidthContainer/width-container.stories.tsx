@@ -25,7 +25,7 @@ const meta: Meta<typeof WidthContainer> = {
   component: WidthContainer,
   parameters: {
     layout: 'fullscreen',
-    docs: { description: { component: '內容區裡「有最大寬的內容」那一層:最大寬由使用端給數字,區塊夠寬時水平置中,窄了跟著縮、兩側固定 loose。用在頁面主區、右側面板這類比內容寬很多的區塊,不分內容種類(表單、設定頁、文件文章、總覽卡片清單)。浮層裡的表單預設跟著浮層寬、不用它;同一個浮層裡有一頁比浮層窄很多(例:超大對話框的「一般」分頁)時才放進浮層的 body —— body 已經給了兩側 loose,它不再多加一層。' } },
+    docs: { description: { component: '表單或文章在寬螢幕上太長時，用 WidthContainer 限制內容寬度並置中。表格要用滿可用空間時，直接放在原本的容器內。' } },
   },
 }
 export default meta
@@ -114,9 +114,9 @@ function InviteMemberForm() {
  * 量測:scripts/gates/browser/header-content-sides-invariant.mjs「版心」段(每一個實例:現況、壓到門檻以下、拿掉上限三次)。
  */
 export const SettingsPageAndPanel: Story = {
-  name: '設定頁與右側面板:同一個最大寬',
+  name: '設定頁與面板共用表單寬度',
   parameters: {
-    docs: { description: { story: '同一個產品的表單共用一個最大寬 640。設定頁主區夠寬:表單停在 640、在主區裡水平置中;右側「邀請成員」面板只有 360 寬:表單跟著縮,兩側固定 loose。拖寬面板或縮放視窗可以看到兩種情況怎麼接上。' } },
+    docs: { description: { story: '主區和「邀請成員」面板的表單都以 640px 為上限。拖曳面板邊緣，觀察表單縮窄時兩側的留白。' } },
   },
   render: function SettingsPageAndPanelStory() {
     const [activeId, setActiveId] = React.useState<string>('settings')
@@ -249,9 +249,9 @@ function ProjectSettingsDialog({ initiallyOpen = false }: { initiallyOpen?: bool
 }
 
 export const WideDialogPage: Story = {
-  name: '超大對話框裡比較窄的一頁',
+  name: '同一個對話框裡的窄表單與寬表格',
   parameters: {
-    docs: { description: { story: '「專案設定」因為「成員」分頁的表格要寬,用超大檔(960)。「一般」分頁只有四個欄位:包 WidthContainer、用同一個表單最大寬 640,在對話框裡水平置中。WidthContainer 直接放進對話框的 body,body 已經給了兩側 loose,它不再多加一層 —— 視窗窄到對話框被夾小時,兩側仍只有一個 loose。「成員」分頁的表格不包,照常用滿寬。' } },
+    docs: { description: { story: '打開「專案設定」，切換「一般」與「成員」。對話框維持同一寬度，表單置中，成員表則使用整個內容區。' } },
   },
   render: () => (
     <>
