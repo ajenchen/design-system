@@ -31,7 +31,7 @@
  *      → collectProviderMutationPaths。第一個丟錯的步驟就是紅,指名步驟與原訊息。
  *   出處驗證裡讀治理資料形狀的那一步也跑(BL-582 規格核對必修 1,2026-12-16):舊程式的 verifyUpgradeProvenance 用**自己的**
  *   validateProductTemplateScaffoldLock 驗目標版 GitHub Release 上的 product-template-scaffold.lock.json(v0.1.0-beta.166:
- *   scripts/verify-upgrade-provenance.mjs:593,由 verify-upgrade-evidence.mjs:976 在 alignTemplateSecurityPins 之後、
+ *   scripts/verify-upgrade-provenance.mjs:593,由 verify-upgrade-evidence.mjs:989 在 alignTemplateSecurityPins 之後、
  *   validateInstalledForkCorpus(incoming) 之前呼叫)。這份鎖檔發版時才由 release.yml 以**候選版自己的** buildProductTemplateScaffoldLock 產,
  *   本支照做一次(候選範本裡出貨的那支、root = 候選範本),交給舊程式驗。167 第一版把產生器字串寫成 DS 的治理版 npm,166 的這一步
  *   逐字比 `npm@11.19.0 …` → SCAFFOLD-LOCK-003;原本的 7 步不含這一步,所以量成綠。
@@ -292,7 +292,7 @@ export async function runPreviousProgramOnCandidate({ previousRoot, candidateRoo
     writeConsumerLock(repo)
   })
   if (r.failed) return finish(r.failed)
-  // 舊程式的出處驗證讀 scaffold lock 的那一步(順序照 v0.1.0-beta.166:scripts/verify-upgrade-evidence.mjs:870 → :976 → :990)。
+  // 舊程式的出處驗證讀 scaffold lock 的那一步(順序照 v0.1.0-beta.166:scripts/verify-upgrade-evidence.mjs:871 → :976 → :990)。
   r = await step(SCAFFOLD_STEP, () => old.validateProductTemplateScaffoldLock(JSON.parse(JSON.stringify(candidateScaffoldLock))))
   if (r.failed) return finish(r.failed)
   r = await step('validateInstalledForkCorpus(incoming)', () => {
