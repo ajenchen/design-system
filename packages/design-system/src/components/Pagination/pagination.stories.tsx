@@ -1,6 +1,7 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Pagination } from './pagination'
+import { I18nProvider, type I18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
 const meta: Meta<typeof Pagination> = {
   title: 'Design System/Components/Pagination/展示',
@@ -49,6 +50,46 @@ export const FullBar: Story = {
       </div>
     )
   },
+}
+
+/* ── 換字(多語介面) ── */
+// 產品自帶字表:I18nProvider 的 pagination 那一組(lib/i18n/README.md「Fallback chain」;range / pageSizeOption 是帶數字的函式)。
+// 英文那一份是 workspace Message Center 實際用的「20 per page」(2026-12-20 BL-751 回報);德文 / 日文是常見的後台用字。
+const LOCALIZED_QUEUES: { locale: string; queue: string; labels: I18nLabels }[] = [
+  {
+    locale: 'English',
+    queue: 'Message Center 收件匣',
+    labels: { pagination: { label: 'Pagination', previous: 'Previous page', next: 'Next page', pageSize: 'Items per page', range: (s: number, e: number, t: number) => `${s}–${e} of ${t} messages`, pageSizeOption: (n: number) => `${n} per page` } },
+  },
+  {
+    locale: 'Deutsch',
+    queue: '德國分公司客服工單',
+    labels: { pagination: { label: 'Seitennavigation', previous: 'Vorherige Seite', next: 'Nächste Seite', pageSize: 'Einträge pro Seite', range: (s: number, e: number, t: number) => `${s}–${e} von ${t} Tickets`, pageSizeOption: (n: number) => `${n} Einträge pro Seite` } },
+  },
+  {
+    locale: '日本語',
+    queue: '日本分公司客服工單',
+    labels: { pagination: { label: 'ページ送り', previous: '前のページ', next: '次のページ', pageSize: '1 ページの件数', range: (s: number, e: number, t: number) => `${t} 件中 ${s}–${e} 件`, pageSizeOption: (n: number) => `${n} 件 / ページ` } },
+  },
+]
+
+export const LocalizedPageSize: Story = {
+  name: '換字(多語介面)',
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      <p className="text-caption text-fg-muted">
+        跨國客服的工單佇列:各語系產品用 I18nProvider 換掉「第 x–y 筆」與「N 筆/頁」。每頁筆數選單依內容寬,換成較長的字也不截斷。
+      </p>
+      {LOCALIZED_QUEUES.map((q) => (
+        <div key={q.locale} className="flex flex-col gap-[var(--layout-space-tight)]">
+          <span className="text-caption text-fg-muted">{q.locale}・{q.queue}</span>
+          <I18nProvider labels={q.labels}>
+            <Pagination total={128} defaultPage={2} showTotal pageSizeOptions={[10, 20, 50, 100]} />
+          </I18nProvider>
+        </div>
+      ))}
+    </div>
+  ),
 }
 
 /* ── 窄容器階梯 ── */
