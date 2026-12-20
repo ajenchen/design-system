@@ -1,5 +1,5 @@
 {
-  "$comment": "由 scripts/generators/ui-geometry-contract.mjs 從規格原句、元件 componentMeta 與 token CSS 產生,不手改(--check 在 PR CI 驗)。量具與判定:同資料夾 index.mjs。",
+  "$comment": "由 scripts/tools/ui-geometry-contract.mjs 從規格原句、元件 componentMeta 與 token CSS 產生,不手改(--check 在 PR CI 驗)。量具與判定:同資料夾 index.mjs。",
   "version": 1,
   "radiusScale": [
     {

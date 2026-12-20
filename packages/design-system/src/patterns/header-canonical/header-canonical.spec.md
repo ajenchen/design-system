@@ -143,7 +143,7 @@ ChromeHeader 內部用 `<header>` element(非 `<div>`)。HTML5 spec 允許 secti
 
 **不當 banner 的寫法 = `role="none"`**(2026-12-12,BL-382 M-01;稽核實量 AppShell 三則各 2 個 banner):`<header>` 直接在頁面層(外層只有 `<div>`)時瀏覽器一律當 banner,不只頁頂那一條 —— 所以不是頁頂的 chrome header 要明說不當地標。元素不換(本條不變),只加 `role="none"`(ARIA in HTML 允許 `header` 用 `none`;HTML 屬性照常往下傳,不另開 prop)。DS 內建兩處:`SidebarHeader` 一律 `role="none"`;AppShell `primary-header` 版面的頁標頭欄裡的 ChromeHeader 預設 `role="none"`(頁頂是 globalHeader;`../../components/AppShell/app-shell.spec.md`「A11y landmark」)。consumer 明寫 `role` 時以它為準。
 
-**量測記號(不帶樣式;2026-12-19,BL-710)**:ChromeHeader 三種模式的 `<header>` 都帶 `data-slot="chrome-header"`,帶 `tabsSlot` 時固定高的第一列另帶 `data-slot="chrome-header-row"`;AppShell 的頁首欄 / 全域頁首欄外層帶 `data-app-shell-header="page"` / `"global"`。產品端 `npm run verify:consumer` 的 `audit:a11y` 在建置後的頁面靠這幾個記號找到頁首、量總高 = `--chrome-header-height`(上方「3. Vertical rhythm」B 家族;對照表 `packages/design-system/tools/ui-geometry/contract.json` 的 `chrome-header-height` 列)—— 用 `className` 改了高(例 `h-14`)Tailwind 會換掉高度 class,記號不會跟著被換掉,所以量得到。記號改名或拿掉 → 對照表產生器 `scripts/generators/ui-geometry-contract.mjs` 紅。
+**量測記號(不帶樣式;2026-12-19,BL-710)**:ChromeHeader 三種模式的 `<header>` 都帶 `data-slot="chrome-header"`,帶 `tabsSlot` 時固定高的第一列另帶 `data-slot="chrome-header-row"`;AppShell 的頁首欄 / 全域頁首欄外層帶 `data-app-shell-header="page"` / `"global"`。產品端 `npm run verify:consumer` 的 `audit:a11y` 在建置後的頁面靠這幾個記號找到頁首、量總高 = `--chrome-header-height`(上方「3. Vertical rhythm」B 家族;對照表 `packages/design-system/tools/ui-geometry/contract.json` 的 `chrome-header-height` 列)—— 用 `className` 改了高(例 `h-14`)Tailwind 會換掉高度 class,記號不會跟著被換掉,所以量得到。記號改名或拿掉 → 對照表產生器 `scripts/tools/ui-geometry-contract.mjs` 紅。
 
 ---
 

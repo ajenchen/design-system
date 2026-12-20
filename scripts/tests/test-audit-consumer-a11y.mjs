@@ -50,7 +50,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, playwrightExecutableRelativePaths, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
-import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift } from '../generators/ui-geometry-contract.mjs'
+import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift } from '../tools/ui-geometry-contract.mjs'
 import { UI_GEOMETRY_PROBE, describeUiGeometryViolation, judgeCompressibleGap, judgeUiGeometry, loadUiGeometryContract, validateUiGeometryContract } from '../../packages/design-system/tools/ui-geometry/index.mjs'
 import {
   A11Y_DEBT_BASELINE_PATH,
@@ -1085,7 +1085,7 @@ async function runDeclaredRestrictedDecisionTable() {
 
 async function runUiGeometryDecisionTable() {
   // ── 對照表:與規格 / componentMeta 重新產生的逐位元組相同(產生器 --check 同一支)+ 產生器兩面 ──
-  assert.equal(contractDrift(), null, 'packages/design-system/tools/ui-geometry/contract.json 跟規格重新產生的不一樣 —— 跑 node scripts/generators/ui-geometry-contract.mjs')
+  assert.equal(contractDrift(), null, 'packages/design-system/tools/ui-geometry/contract.json 跟規格重新產生的不一樣 —— 跑 node scripts/tools/ui-geometry-contract.mjs')
   const header = UI_GEOMETRY_SOURCES.find((source) => source.id === 'chrome-header-height')
   const originalQuote = header.quote
   header.quote = `${originalQuote}(規格沒有這句)`

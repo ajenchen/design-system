@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm 「**B 家族**:`h-[var(--chrome-header-height)]`」 sha:3d46765c6f94
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#7. Element contract(實作層,2026-05-20) 「**量測記號(不帶樣式;2026-12-19,BL-710)**:ChromeHeader 三種模式的 `<header>` 都帶 `data-slot="chrome-header"`,帶 `tabsSlot` 時固定高的第一列另帶 `data-slot="chrome-header-row"`;AppShell 的頁首欄 / 全域頁首欄外層帶 `data-app-shell-header="page"` / `"global"`」 sha:682e9d2d4184
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#7. Element contract(實作層,2026-05-20) 「記號改名或拿掉 → 對照表產生器 `scripts/generators/ui-geometry-contract.mjs` 紅」 sha:682e9d2d4184
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#7. Element contract(實作層,2026-05-20) 「記號改名或拿掉 → 對照表產生器 `scripts/tools/ui-geometry-contract.mjs` 紅」 sha:682e9d2d4184
 // @implements packages/design-system/src/components/Menu/menu-item.spec.md#Size 「單行高度對齊 field-height token」 sha:effea385ef97
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#搜尋框 / 標題(列裡可壓縮的項目;搜尋框 2026-09-16、標題 2026-12-04、會縮不撐開的下拉 2026-12-05 BL-183) 「| 搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(16px)」 sha:6e3b2cbfe697
 /**
@@ -15,7 +15,7 @@
  *   - 圓角 = radius.spec.md「四檔」表(scripts/lib/token-allow-sets.mjs parseRadiusScale,與 DS 圓角閘同一份讀法)
  *   - 選擇器靠的 DOM 記號(data-slot="chrome-header" 等)必須真的寫在元件原始碼裡,不在 → 紅
  *
- * 用法:node scripts/generators/ui-geometry-contract.mjs [--check]
+ * 用法:node scripts/tools/ui-geometry-contract.mjs [--check]
  *   --check:重新產生、與已提交的 contract.json 逐位元組比;不同 → exit 1 並指名(PR CI:scripts/tests/test-audit-consumer-a11y.mjs --decision-table 呼叫 buildUiGeometryContract 比對)
  */
 import { existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs'
@@ -198,7 +198,7 @@ export function buildUiGeometryContract() {
     throw new ContractSourceError(`${where}:kind ${src.kind} 不認得`)
   })
   const contract = {
-    $comment: `由 scripts/generators/ui-geometry-contract.mjs 從規格原句、元件 componentMeta 與 token CSS 產生,不手改(--check 在 PR CI 驗)。量具與判定:同資料夾 index.mjs。`,
+    $comment: `由 scripts/tools/ui-geometry-contract.mjs 從規格原句、元件 componentMeta 與 token CSS 產生,不手改(--check 在 PR CI 驗)。量具與判定:同資料夾 index.mjs。`,
     version: UI_GEOMETRY_CONTRACT_VERSION,
     radiusScale: parseRadiusScale(read('packages/design-system/src/tokens/radius/radius.spec.md')),
     rules,
@@ -212,8 +212,8 @@ export const serializeContract = (contract) => `${JSON.stringify(contract, null,
 export function contractDrift() {
   const want = serializeContract(buildUiGeometryContract())
   const path = join(ROOT, CONTRACT_PATH)
-  if (!existsSync(path)) return `${CONTRACT_PATH} 不存在 —— 跑 node scripts/generators/ui-geometry-contract.mjs`
-  return readFileSync(path, 'utf8') === want ? null : `${CONTRACT_PATH} 跟規格 / componentMeta 重新產生的不一樣 —— 跑 node scripts/generators/ui-geometry-contract.mjs 重產後一起提交`
+  if (!existsSync(path)) return `${CONTRACT_PATH} 不存在 —— 跑 node scripts/tools/ui-geometry-contract.mjs`
+  return readFileSync(path, 'utf8') === want ? null : `${CONTRACT_PATH} 跟規格 / componentMeta 重新產生的不一樣 —— 跑 node scripts/tools/ui-geometry-contract.mjs 重產後一起提交`
 }
 
 if (isDirectRun(import.meta.url)) {
