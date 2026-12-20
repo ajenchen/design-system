@@ -61,7 +61,12 @@ const controlRows = new Set(['SidebarMenuButton', 'TreeItem'])
 const requireTool = createRequire(import.meta.url)
 
 export function findConsumerUiIssues(file, content) {
-  if (!/\.[jt]sx$/.test(file) || !/primary|truncate|data-density|renderRead|asChild|\bz-\d|\bz-\[|zIndex|transition|duration-|animate-|animation/.test(content)) return []
+  if (!/\.[jt]sx$/.test(file)) return []
+  // Layer and motion checks also apply to plain JSX. The other rules need a
+  // public DS import. Keep escaped module specifiers on the parser path.
+  const standalone = /\bz-\d|\bz-\[|zIndex|transition|duration-|animate-|animation/.test(content)
+  if (!standalone && (!/primary|truncate|data-density|renderRead|asChild/.test(content) ||
+      !(content.includes('@qijenchen/design-system') || content.includes('\\')))) return []
   const ts = requireTool('typescript')
   const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   if (source.parseDiagnostics.length) return [] // compilation reports syntax errors

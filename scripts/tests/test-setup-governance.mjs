@@ -3091,6 +3091,13 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
     const col = createDataTableColumnHelper();
   `
   const issues = body => findConsumerUiIssues('src/demo.tsx', head + body)
+  // The parser shortcut must retain independent reviews and escaped public imports.
+  const direct = body => findConsumerUiIssues('raw.tsx', body).map(i => i.rule)
+  assert.deepEqual(direct('<div className="truncate" />'), [])
+  assert.deepEqual(direct('<div className="z-20 transition" />'), ['layer-review', 'motion-review'])
+  assert.deepEqual(direct('<div style={{ zIndex: 8, animation: "open" }} />'), ['layer-review', 'motion-review'])
+  assert.deepEqual(direct("import { PopoverContent } from '\\x40qijenchen/design-system'; const p = <PopoverContent data-density='lg' />"), ['overlay-density'])
+  assert.deepEqual(direct("import { InlineEdit } from '@qijenchen/design-system/components/InlineEdit'; const p = <InlineEdit renderRead={v => v.toLocaleDateString()} />"), ['inline-date'])
   const rules = body => issues(body).map(x => x.rule)
   const primary = '<B variant="primary" />'
   assert.deepEqual(rules(`<DialogFooter>${primary}${primary}</DialogFooter>`), ['primary-per-action'])
