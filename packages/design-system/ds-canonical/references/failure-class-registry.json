@@ -3249,31 +3249,31 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "3879648f64be",
+  "sha": "3a69dde4e80f",
   "quote": "全套只在 CI 跑",
   "reason": "(v23 起推送前至少跑 --merge-point --cheap-static 的便宜那組,合計不超過總量上限 = 每個合回點預期省下的 CI 秒數,check-placement mergePointBudget saved)AI 仍要做:合回點 AI 在本機只跑 ci-steps-for-changes.mjs --merge-point 判本機的那幾步(合回新產生的變動,與輸入是全庫、逐行本機秒數累加在預算 B 內的靜態檢查),不在本機跑全套(合回點回報的檢查表)。工具只列與跑,AI 有沒有在合回點用它、有沒有另跑全套,沒有閘量"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "3879648f64be",
+  "sha": "3a69dde4e80f",
   "quote": "→ 推送 → 讀回 CI",
   "reason": "AI 仍要做:協調者跑完本機那幾步後推送、讀回 CI(合回點回報的 CI 第一次讀回)。ci-steps-for-changes.mjs --merge-point 只列與跑本機那幾步(另有宣告),推送與讀回是協調者的動作,沒有閘量"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "3879648f64be",
+  "sha": "3a69dde4e80f",
   "quote": "CI 紅:先找根因 → 修 → 再驗 → 只推修正、不夾下一包(新紅才不會被延續的紅淹沒)",
   "reason": "AI 仍要做:協調者在合回點推送時,上一輪 CI 紅了就只推修正、不夾下一包(合回點帳本 merges 一筆一包、ci.firstFailures 讀回)。推送是協調者手動做的,沒有閘量推了哪幾包;0.1.0-beta.168 有 15 輪帶著已知紅推出(governance/planning/2026-12-19-work-process-evidence-v23.md 第 1 節)"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "3879648f64be",
+  "sha": "3a69dde4e80f",
   "quote": "本機全套抓得到的 CI 都抓得到(見「依據」)",
   "reason": "理由句:指向「依據」段的實測(v4、v18),說明為什麼全套只在 CI 跑,不是另一個要求;句子本身沒有可判的條件"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "3879648f64be",
+  "sha": "3a69dde4e80f",
   "quote": "共用的只有待辦正本:各包在自己的改動裡直接改那一列(`../templates/consumer-governance.md`「Backlog and handoff」),合回時逐塊解衝突、再跑 `npm run governance:check`",
   "reason": "AI 仍要做:使用端的 AI 在自己的 PR 改待辦正本那一列、合回時逐塊解衝突再跑 governance:check。DS repo 沒有使用端的待辦正本,也沒有閘量使用端怎麼合"
  },
@@ -3285,7 +3285,7 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#版本紀錄",
-  "sha": "6ffd1bafe132",
+  "sha": "10dee7f893ae",
   "rest": true,
   "reason": "版本紀錄每列是改版紀錄(版本 / 日期 / 改了什麼 / 證據檔),不是要求;形式由 work-process-ssot-invariant.mjs W1 量(檔頭版本 = 最後一列、各欄不空、證據欄指到存在的 governance/planning 檔);2026-12-17 重判:v1–v8 八列逐字搬到 v21 證據檔第 6 節、表上留一行指向(開場固定載入要回到上限內),留下的各列與形式不變;2026-12-19 重判(v23,0.1.0-beta.168 wp21):v9–v22 十四列逐字搬到 v23 證據檔第 6 節、表上只留 v23 一列與指向(開場固定載入要回到上限內),形式不變;2026-12-19 規格核對必修 1、2 重判:v23 那一列的說明改成「在總量上限內」「清工具取的死號」,版號、日期、證據欄不變,仍是改版紀錄"
  },
@@ -3384,19 +3384,19 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "3879648f64be",
+  "sha": "3a69dde4e80f",
   "quote": "同一個 commit 更新正本裡指向它的落地處",
   "reason": "AI 仍要做:搬段落與更新正本落地處放在同一個 commit。scripts/gates/static/merge-point.mjs 的 itemsDirectEditProblems / landingMoveProblems 按這一包的改動區間(base..head)判是不是搬段落(另有宣告),不分 commit,量不到是不是同一個 commit"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "3879648f64be",
+  "sha": "3a69dde4e80f",
   "quote": "每版推最後一輪前做一次目標覆蓋核對:由沒參與這一版規劃的模型",
   "reason": "AI 仍要做:協調者推最後一輪前派一位沒參與這一版規劃的模型做覆蓋核對。scripts/lib/defense-health.mjs 只量這一版有沒有核對紀錄(本段「沒有這一版的紀錄」那一句)與合回點帳本有沒有包名 goal-review 的那一包(不比模型,BL-753 ①),量不到派工時點、也量不到那個模型有沒有參與規劃"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "3879648f64be",
+  "sha": "3a69dde4e80f",
   "quote": "goals[] 的全部目標句往下重拆(包 × 目標表是輸入之一,不取代重拆),固定回答三題 ——(A)這一版有沒有機制接手了原本由 AI 或人寫的產出,那份產出的規則逐句點過了沒;(B)哪幾支檢查還在判回覆用字、誤擋多少;(C)哪幾道檢查連續沒抓到真問題或誤擋過半、治理佔了多少",
   "reason": "AI 仍要做:核對的模型從 goals[] 每一句往下重拆、回答三題,寫進 goal-coverage.json 的 review。infra/governance/schemas/goal-coverage.schema.json 只要求 review.answers 有 A / B / C 三欄字串(scripts/generators/backlog.mjs --check 驗形狀),重拆的範圍與三題答得對不對沒有閘量"
  },

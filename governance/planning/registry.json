@@ -582,7 +582,7 @@
       "path": "governance/planning/2026-12-19-work-process-evidence-bl719.md",
       "status": "reference",
       "executable": false,
-      "reason": "Evidence for work-process.md v22 (BL-719): the per-release goal coverage review must be done after the last package merge and every current goal must be judged met. Measures 0.1.0-beta.168 itself (review base 921df5f5 is not on the integration chain; 12 merge-back merge commits (3 on the first-parent chain; the other 9 are fix-chain layers and a pre-handoff sync, not separate packages), 20 coordinator commits and 62 changed files after the tree-identical d8df264a3; 26 gap handover items, none done), lists the keys the new defense-health judgement stops on at 271e76117, the two-sided controls and five mutants, the M37 three questions, and the opening-files byte cap measurement."
+      "reason": "Evidence for work-process.md v25 (BL-719): the per-release goal coverage review must be done after the last package merge and every current goal must be judged met. Measures 0.1.0-beta.168 itself (review base 921df5f5 is not on the integration chain; 12 merge-back merge commits (3 on the first-parent chain; the other 9 are fix-chain layers and a pre-handoff sync, not separate packages), 20 coordinator commits and 62 changed files after the tree-identical d8df264a3; 26 gap handover items, none done), lists the keys the new defense-health judgement stops on at 271e76117, the two-sided controls and five mutants, the M37 three questions, and the opening-files byte cap measurement."
     }
   ]
 }

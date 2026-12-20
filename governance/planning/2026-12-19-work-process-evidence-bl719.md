@@ -1,9 +1,9 @@
 <!-- Authority/status: governance/planning/registry.json -->
-# 多包 / 多步工作流程 v22 的證據:每版目標覆蓋核對綁最終 head、逐句達標才合併(2026-12-19)
+# 多包 / 多步工作流程 v25 的證據:每版目標覆蓋核對綁最終 head、逐句達標才合併(2026-12-19)
 
-> 用途:`packages/design-system/ds-canonical/rules/work-process.md`「合回點」目標覆蓋核對那一段加一句(版本紀錄 v22):核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行。判定與鍵住 `scripts/lib/defense-health.mjs` 檔頭「每版目標覆蓋核對綁最終 head」;紀錄欄位住 `infra/governance/schemas/goal-coverage.schema.json` 的 `review.base` / `review.verdicts`。
+> 用途:`packages/design-system/ds-canonical/rules/work-process.md`「合回點」目標覆蓋核對那一段加一句(版本紀錄 v25):核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行。判定與鍵住 `scripts/lib/defense-health.mjs` 檔頭「每版目標覆蓋核對綁最終 head」;紀錄欄位住 `infra/governance/schemas/goal-coverage.schema.json` 的 `review.base` / `review.verdicts`。
 > 證據類別:0.1.0-beta.168 自己的整合鏈(git 歷史 + 正本前後比對,下列指令可重現)+ 兩面對照組與突變(品質;AI 判讀,不是 user 決定)。
-> 待辦:BL-719(user 原話「請務必確保任務完成後，我原話的所有目標都會達標」,2026-12-19)。版本號:派工時以為同段的 mpstatic 包是 v21,但 v21 已在基準裡(2026-12-16 逐狀態對照收據);本包寫 v22,mpstatic 若也取 v22,合回時本包改 v23(本檔檔名不帶版號,不用改名)。
+> 待辦:BL-719(user 原話「請務必確保任務完成後，我原話的所有目標都會達標」,2026-12-19)。版本號:本包第一次交件時(基準 271e76117,v21)寫 v22;之後同段先合回 mpstatic(v22)、wp21(v23)、fable-scope(v24,BL-753 ① 拿掉 reviewerModel、不指定核對模型),本包帶到 6824384a1 後定為 v25(本檔檔名不帶版號,不用改名)。第 1、2 節量的是 271e76117 當時的整合鏈與規則;那時還有核對模型比對,v24 已拿掉(work-process.md 版本紀錄 v24「每版目標覆蓋核對不指定模型(拿掉 reviewerModel)」)。
 
 ## 1. 量到的問題:168 的核對之後又有 12 個合回 merge commit(first-parent 上 3 個),沒人重核
 
@@ -27,7 +27,7 @@
 
 上面每一列都由本包的唯讀腳本重算(只讀 git 與正本,不連網);同一批數字在任何一份含 `271e76117` 的 clone 都跑得出來。
 
-結論:現行規則只看 `review.version` 等不等於這一版、核對模型對不對,兩項都過;但核對看的是這 12 個合回 merge commit(first-parent 上 3 個;其餘 9 個是修正鏈逐層併入與交件前合整合鏈,不是另外的包)之前的狀態,之後的表格 B、ENG-32 各項、BL-716–BL-718、bl706 沒有被重拆過 —— 「這一版有紀錄」不等於「這一版的成果被核對過」(M37 代理:拿版號字樣代替「核對看過最終 head」)。另一面:就算核對在最終 head 重做,現行規則也不看每句目標達標沒、缺口接手項做完沒 —— 26 項接手項 0 項 done,合併照樣放行。
+結論:271e76117 當時的規則只看 `review.version` 等不等於這一版、核對模型對不對,兩項都過;但核對看的是這 12 個合回 merge commit(first-parent 上 3 個;其餘 9 個是修正鏈逐層併入與交件前合整合鏈,不是另外的包)之前的狀態,之後的表格 B、ENG-32 各項、BL-716–BL-718、bl706 沒有被重拆過 —— 「這一版有紀錄」不等於「這一版的成果被核對過」(M37 代理:拿版號字樣代替「核對看過最終 head」)。另一面:就算核對在最終 head 重做,現行規則也不看每句目標達標沒、缺口接手項做完沒 —— 26 項接手項 0 項 done,合併照樣放行。
 
 ## 2. 新判定在整合鏈 HEAD 上停在哪些鍵
 
@@ -61,8 +61,8 @@
 
 ## 5. 開場固定載入
 
-改前實量 83329 bytes(上限 83595,餘 266)。本句 +173、版本紀錄一列 +146,共 +319:
+第一次交件(基準 271e76117)時改前實量 83329 bytes(上限 83595)。帶到 6824384a1(已含 mpstatic v22、wp21 v23、fable-scope v24)後改前實量 83715 bytes(上限 83715,餘 0):AGENTS.md 20119、CLAUDE.md 3857、meta-patterns.md 46068、work-process.md 13671。本句 +173、版本紀錄 v25 一列 +146,共 +319(W1 每版一列、必附證據檔,不能省),改後 84034(`check-agents-bootstrap.mjs` A6 實量):
 
-**合回點(0.1.0-beta.168 pkg/b168-goal,goal 包 v22 改後)開場固定載入上限 = 83648 bytes**
+**合回點(0.1.0-beta.168 pkg/b168-goal,goal 包 v25 改後)開場固定載入上限 = 84034 bytes**
 
-work-process.md 13951 → 14270 bytes。同版改同一段的 mpstatic 包合回後要重量,照實量把 `scripts/gates/static/check-agents-bootstrap.mjs` 的上限與本節數字一起釘回。
+work-process.md 13671 → 13990 bytes。照 A6 慣例釘回實量、不留空位;合回時同段若又有別包先改,照實量重釘本節與 `scripts/gates/static/check-agents-bootstrap.mjs` 的上限。

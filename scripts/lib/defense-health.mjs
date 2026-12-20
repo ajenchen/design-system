@@ -10,7 +10,7 @@
 // (BL-313 閉合;點名 = openItemsNaming;判定 = defenseFindings + defenseMergeStop,
 // 停點登記在 infra/governance/release-workflow.json 合併那一步的 stops)。規則正本仍是 rule-placement.md「觸發層級」。
 // 例外(BL-719):每版目標覆蓋核對那一段(目標缺口表讀不到、這一版沒核對、合回點紀錄對不到核對那一包、基準不是最終 head、逐句判定沒達標、缺口接手項沒做完)
-// 出的每一項發現點名不能放行(untrackable)—— work-process.md「合回點」寫的是「沒有這一版的紀錄 → `release:auto` 合併前停」,
+// 出的每一項發現點名不能放行(untrackable)—— work-process.md「合回點」寫的是「… → `release:auto` 合併前停,點名不放行」,
 // 而未結待辦是 AI 寫得出來的,點名就放行等於 AI 自己替「目標沒達標」背書;只有重做核對、把接手項做完、或寫上 user 原話同意延後才解。
 //
 // 合回點紀錄的 M37 三問(classifyMergePoints / mergePointCovers;2026-12-07 再驗 B):
@@ -68,13 +68,14 @@
 // BL-706:同一份對話紀錄記了好幾筆的讀數只算一次(countLedgerReadings);判不出是哪一份紀錄的帶值讀數記量不到,不當成 0
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由 `scripts/tools/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0」 sha:510710efeb16
 // @implements-reviewed 2026-12-16: 合回 hooks 後 gate-reachability「改到的句子要有著落」逐句交代:「檢查的帳」第二條整句算改到(過半那一項加「這一版不滿 10 次就往前逐版加總到滿 10 次再判」),第三條加 retiredIn 一句。本檔真的在量的補宣告:checkLedger 的三種發現(stop-reword / zero-true-block / governance-share)進 findings,defenseMergeStop 對沒有未結待辦點名的發現一律停;governance-share 量的就是「其餘」= 不是 user 點名的治理那一份的佔比;stopChecks 有 retiredIn 的那一支在 pooledStopReadings 與連續零真擋兩處都跳過、不再點名。「在 `stopChecks` 記 `retiredIn`」是放寬或移除時 AI 要寫的欄位,沒寫的照判回覆文字算(fail-closed),沒有閘量有沒有寫,登 textOnlyRules
-// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「沒有這一版的紀錄 → `release:auto` 合併前停」 sha:3879648f64be
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」 sha:3a69dde4e80f
 // @implements-reviewed 2026-12-16: 合回 quotes(v19)後「合回點」每版目標覆蓋核對那一句改成「從同檔 goals[] 的全部目標句往下重拆」並加包 × 目標表,整句算改到。本檔真的在量的只有核對模型:goalReviewRun 從合回點紀錄裡包名 goal-review 那一包讀出對話紀錄的模型,不等於 reviewerModel → goal-review/model-<版號> 發現(合併前停)。沒參與這一版規劃、推最後一輪前派、怎麼重拆與三題的內容本檔量不到(review.answers 有 A / B / C 三欄只是 goal-coverage.schema.json 的形狀),登 textOnlyRules
 // @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」那句沒變;alignmentReadings 讀合回點帳本 alignments 的 conflicts 只印「同目標不同項 N 個」讀數、不出發現,帳本形狀沒變,判定不用改
 // @implements-reviewed 2026-12-19: 合回點第一句改成「與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工)」(v22,BL-716:合回點本機另跑全庫靜態檢查,由 ci-steps-for-changes.mjs 與 check-placement.mjs 宣告);本檔量的目標覆蓋核對紀錄與 reviewerModel 那一句字沒變,判定不用改
 // @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「合回點」第一句括號裡加「推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻同」「本機檢查」,CI 紅那一句收尾改成「只推修正、不夾下一包(新紅才不會被延續的紅淹沒)」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
 // @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 2(0.1.0-beta.168 wp21)「合回點」第一句括號裡改成「便宜的門檻與總量上限同」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
 // @implements-reviewed 2026-12-20: 住處「v24(2026-12-20)」只改「合回點」每版目標覆蓋核對那一句(拿掉「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」,改「由沒參與這一版規劃的模型做(不指定是哪一個)」、「從同檔 goals[]」改「從 `governance/backlog/goal-coverage.json` goals[]」,BL-753 ①);本檔拿掉核對模型比對(goal-review/model-<版號>),宣告改指「沒有這一版的紀錄」那一句;核對跑過的證據(帳本有 goal-review 那一包)照舊,配對測試 test-defense-health.mjs「核對跑過的證據」
+// @implements-reviewed 2026-12-20: 住處「v25(2026-12-20)」(0.1.0-beta.168 goal 包,BL-719)只在「合回點」每版目標覆蓋核對那一段把「沒有這一版的紀錄 → `release:auto` 合併前停」改成「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」,版本紀錄加 v25 一列(證據 governance/planning/2026-12-19-work-process-evidence-bl719.md);本檔就是那一句的判定(readGoalReviewBase / goalReviewVerdicts / goalGapHandover,鍵見檔頭「每版目標覆蓋核對綁最終 head」,整段點名不能放行),宣告改引新的整句;「核對在最後一包合回後做」量的是基準有沒有包含最後一包(stale-<版號>),量不到核對者真的在最終 head 重拆(檔頭三問 (3)(a))
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
