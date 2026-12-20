@@ -1,7 +1,7 @@
 // @anatomy-rationale:
-//   ColorMatrix N/A — BulkActionBar 無 contrast 底色 / 無顏色變體(spec「無底色 contrast」)。
-//   SizeMatrix N/A — 高度 padding-based(`px-loose py-tight`)+ md Buttons 自然撐高,本元件無 size prop。
-//   StateBehavior 集中在 Overview 「selection state-driven 渲染」段;獨立 StateBehavior 會跟 Overview 重複。
+//   ColorMatrix N/A — 工具列沿用頁面底色，沒有色彩變體，見 bulk-action-bar.spec.md「視覺與動畫」。
+//   SizeMatrix N/A — 高度由按鈕和內距撐開，見 bulk-action-bar.spec.md「為何無 SizeMatrix」。
+//   StateBehavior 集中在 Overview 的顯示條件與 Inspector 的互動範例。
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Trash2, Archive, Download, Info } from 'lucide-react'
@@ -26,13 +26,10 @@ export const Overview: Story = {
   render: () => (
     <div className="flex flex-col gap-8 max-w-3xl">
       <section>
-        <H3>結構:關閉、選取數量、分隔線、批次動作</H3>
+        <H3>清除、選取數量與批次動作</H3>
         <Desc>
-          全 md Buttons(close X 與 actions 同尺寸,維持同一列視覺一致)+ gap-2(8px)+ <code>ButtonDivider</code>(自帶 mx-1 = 12px 視覺距離)。
-          Padding 對齊 SurfaceFooter / DataTable toolbar 設計準則:
-          <code> px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]</code>。
-          自然高度 57md / 69lg(md Button 32/36 + py-tight 12/16 ×2 + 上框線 1px;spec「結構」)。
-          Action variant 一律採 <code>tertiary</code>(含 destructive)— <strong>不用 primary / danger</strong>(紅色強調留給 dialog 內最終不可逆 action)。
+          按鈕使用 <code>md</code> 和 <code>tertiary</code>，間距 8px。水平內距為 <code>--layout-space-loose</code>，垂直為 <code>--layout-space-tight</code>。
+          整列含上框線，在 md 和 lg 密度下分別高 57px、69px。
         </Desc>
         <div className="border border-divider rounded-md">
           <BulkActionBar
@@ -50,22 +47,14 @@ export const Overview: Story = {
       </section>
 
       <section>
-        <H3>Selection state-driven 渲染(0 / N)</H3>
-        <Desc>
-          <code>selection.length === 0</code> 且無 <code>totalSelected</code> → null(不佔 layout);
-          有選取(含反向選取 <code>totalSelected {'>'} 0</code>,見 spec「Extend dataset pattern」)→ 主 bar 浮現。
-          擴 dataset 的提示列由 consumer 用 <code>Alert</code> 元件黏在 BulkActionBar 上方,
-          不在 BulkActionBar 內部 hardcode(寫法見下方「擴選提示列」)。
-        </Desc>
-        <SelectionStateDemo />
+        <H3>顯示條件</H3>
+        <Desc>當 <code>selection</code> 有項目或 <code>totalSelected</code> 大於零，就顯示操作列。傳入總數時優先顯示該數字，否則顯示選取清單的長度。</Desc>
       </section>
 
       <section>
-        <H3>擴選提示列(灰底 Alert + 前綴 Info 圖示 + 句中連結)</H3>
+        <H3>擴選提示列</H3>
         <Desc>
-          擴 dataset 的提示用 <code>{'Alert variant="neutral" icon={Info} placement="fixed"'}</code> 黏在 BulkActionBar 上方;
-          動作是句子的一部分,用 <code>{'<Button variant="link" inline>'}</code> 放在 <code>title</code> 裡,字級 / 行高跟著句子
-          (Alert 本身 padding 不變,跟段落文字一行流動)。規則只住 spec「擴選提示列」。
+          操作列上方放 <code>Alert</code>，設定 <code>variant="neutral"</code> 和 <code>placement="fixed"</code>。在標題內用 <code>Button</code> 的 <code>inline</code> 連結提供跨頁選取。
         </Desc>
         <div className="border border-divider rounded-md overflow-hidden">
           <Alert
@@ -91,33 +80,6 @@ export const Overview: Story = {
       </section>
     </div>
   ),
-}
-
-function SelectionStateDemo() {
-  const [count, setCount] = useState(0)
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2 text-caption">
-        <span className="text-fg-muted">selection.length:</span>
-        <Button variant="tertiary" size="sm" onClick={() => setCount(0)}>0</Button>
-        <Button variant="tertiary" size="sm" onClick={() => setCount(3)}>3</Button>
-        <Button variant="tertiary" size="sm" onClick={() => setCount(15)}>15</Button>
-      </div>
-      <div className="border border-dashed border-border rounded-md min-h-[60px]">
-        <BulkActionBar
-          selection={Array.from({ length: count }, (_, i) => `x-${i}`)}
-          actions={
-            <>
-              <Button variant="tertiary" size="md" startIcon={Archive}>封存</Button>
-              <Button variant="tertiary" size="md" startIcon={Trash2}>刪除</Button>
-            </>
-          }
-          onClearSelection={() => setCount(0)}
-        />
-        {count === 0 && <span className="text-caption text-fg-muted italic px-3 py-2 inline-block">↑ count=0 → BulkActionBar 不渲染</span>}
-      </div>
-    </div>
-  )
 }
 
 export const Inspector: Story = {
@@ -151,7 +113,6 @@ function InspectorInner() {
           }
           onClearSelection={() => setSelectionCount(0)}
         />
-        {selectionCount === 0 && <span className="text-caption text-fg-muted italic px-3 py-2 inline-block">selection=0 → 不渲染</span>}
       </div>
     </div>
   )
@@ -171,30 +132,27 @@ export const Accessibility: Story = {
   render: () => (
     <div className="flex flex-col gap-6 max-w-3xl text-body">
       <section>
-        <H3 paragraph>ARIA roles</H3>
+        <H3 paragraph>讀屏名稱與角色</H3>
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
-          <li><code>role="toolbar"</code> on root + <code>aria-label="批次操作"</code>(可 i18n override;2026-12-19 起由 2026-07-06 的 group 改回 toolbar —— 方向鍵移動焦點已實作,讀屏念「工具列」,按方向鍵真的會換鈕;只有清除與一個動作、不到 3 顆時照 APG 維持 <code>role="group"</code>、每顆一站)</li>
-          <li>Clear icon:<code>aria-label="清除選取"</code></li>
-          <li>actions slot 內各 button 由 consumer 提供 aria-label / 文字</li>
+          <li>操作列預設名稱為「批次操作」，清除按鈕為「清除選取」。其他動作需提供文字或 <code>aria-label</code>。</li>
+          <li>含清除在內有三個以上控制項時，使用 <code>role="toolbar"</code>。少於三個則使用 <code>role="group"</code>，各自接受 Tab 聚焦。</li>
           <li>擴選提示列用 Alert(自帶 <code>role="status"</code> + <code>aria-live="polite"</code>)</li>
         </ul>
       </section>
 
       <section>
-        <H3 paragraph>鍵盤(預期 consumer 在 page 層級監聽)</H3>
+        <H3 paragraph>鍵盤操作</H3>
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
-          <li><kbd>Esc</kbd> → 觸發 <code>onClearSelection()</code>(consumer 在 page-level keydown 監聽)</li>
-          <li>3 顆以上時整條只停一次 Tab(預設停在清除鈕;回來時停在上次那一顆),<kbd>←</kbd> <kbd>→</kbd> 在清除鈕與各操作之間換、<kbd>Home</kbd> / <kbd>End</kbd> 到頭尾,不繞回;再按 Tab 一下離開(count 是純文字 / aria 朗讀對象,不是停點)</li>
+          <li>頁面可監聽 Esc 並呼叫 <code>onClearSelection</code>。清空後，若焦點仍在操作列，元件會將焦點還給進入前的控制項。</li>
+          <li>工具列只停一次 Tab。左右鍵移動焦點，Home 和 End 前往首尾，不循環。</li>
           <li>提示列的句中連結是 <code>{'<Button variant="link" inline>'}</code>(原生 button),Tab 停得到、Enter / 空白觸發</li>
         </ul>
       </section>
 
       <section>
-        <H3>Disabled action 處理</H3>
+        <H3>說明停用原因</H3>
         <Desc>
-          無權限的 batch action <strong>顯示 disabled 不藏</strong>。User 看到 disabled 知道有此能力但目前不可用;
-          原因用 Button 的 <code>disabledReason</code> 說(滑過或 Tab 到「刪除」出說明、讀屏念原因)——
-          原生 <code>disabled</code> 鈕收不到指標事件,自己外包 Tooltip 出不來。
+          缺少權限時，保留停用的「刪除」按鈕。用 <code>disabledReason</code> 說明所需權限，滑過或用方向鍵聚焦就能查看。
         </Desc>
         <div className="border border-divider rounded-md">
           <BulkActionBar

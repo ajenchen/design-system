@@ -1,39 +1,72 @@
 #!/usr/bin/env node
-// meta-test for check-story-linkto-targets — 注入 stale <LinkTo name> → gate 必 exit 1 → 還原(PNG P4.3 gate-meta-test 家族)
-//
-// 2026-11-20 起由 ci.yml verify-static 直呼(knowledge-prune WP-21),原本只在夜間 harness 跑。
-//
 // @gate-contract
-//   保證: check-story-linkto-targets.mjs(--check) 在該紅的時候會紅 —— 把 components/TimePicker/time-picker.principles.stories.tsx 的
-//         name="會議時段" 換成不存在的 story 名,閘必須 exit 非 0;注入前與還原後同一支閘都必須 exit 0
-//   紅: 現況就紅、注入錨點找不到(要換錨點)、注入後閘仍 exit 0(偵測失效)、或還原後不綠 → 印出是哪一步並 exit 1
-//   綠: 三步都照預期時 exit 0;time-picker.principles.stories.tsx 在 finally 寫回原文,不讀時間,重複跑結果相同
+//   保證: LinkTo 和 StoryLink 核對 Storybook 實際收錄的顯示名。
+//   紅: 錯收資料名稱、隱藏目標、漏掉換行或順序不同的連結時退出 1。
+//   綠: 正常連結可通過，每個錯誤連結都指出獨立的來源與原因，退出 0。
+import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const run = () => spawnSync(process.execPath, ['--', 'scripts/gates/static/check-story-linkto-targets.mjs', '--check'], { stdio: 'pipe' }).status ?? 1
-let ok = true
+const gate = fileURLToPath(new URL('../../../gates/static/check-story-linkto-targets.mjs', import.meta.url))
+const cwd = mkdtempSync(join(tmpdir(), 'story-links-'))
+const dir = join(cwd, 'packages/design-system/src/components/Example')
 
-// 1) 現況必 PASS
-if (run() !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL(repo 有真 stale LinkTo,換乾淨 target)'); process.exit(1) }
-
-// 2) 注入違規 → 必 FAIL → 還原
-//    gate 驗每個 <LinkTo kind name> 的 name 命中該 kind(title)底下某 story name。
-//    把一個既有 LinkTo 的 name 改成不存在的 story name → 觸發 stale detection(exit 1)。
-const target = 'packages/design-system/src/components/TimePicker/time-picker.principles.stories.tsx'
-const orig = readFileSync(target, 'utf8')
-const NEEDLE = 'name="會議時段"'
-if (!orig.includes(NEEDLE)) { console.error(`✗ 找不到注入錨點 ${NEEDLE}(target 檔內容已變,換錨點)`); process.exit(1) }
-try {
-  writeFileSync(target, orig.replace(NEEDLE, 'name="__META_TEST_NONEXISTENT_STORY__"'))
-  const code = run()
-  if (code === 0) { console.error('✗ 注入 stale LinkTo 後 gate 未 FAIL(detection 失效)'); ok = false }
-  else console.log('✓ 注入 stale LinkTo name 被抓(exit ' + code + ')')
-} finally {
-  writeFileSync(target, orig)
+function check(cases) {
+  const links = ['StoryLink', 'LinkTo'].flatMap(tag => cases.map(([props]) => `<${tag}
+  ${props} />`))
+  writeFileSync(join(dir, 'example.principles.stories.tsx'), `export default { title: 'Design System/Example/設計原則' }
+const page = 'Design System/Example/展示'
+export const UsageGuidance = {
+  render: () => <>
+    {/* <StoryLink kind="不存在" name="註解" /> */}
+    ${links.join('\n')}
+  </>,
+}`)
+  const { status, stdout, stderr } = spawnSync(process.execPath, [gate, '--check'], { cwd, encoding: 'utf8' })
+  const diagnostics = cases.map(([, reason]) => reason).filter(Boolean)
+  assert.equal(status, diagnostics.length ? 1 : 0, stderr + stdout)
+  assert.ok(stdout.includes(`links: ${links.length} | 斷鏈: ${2 * diagnostics.length}`), stdout)
+  const errors = stdout.trim().split('\n').filter(line => line.includes('example.principles.stories.tsx:'))
+  assert.equal(errors.length, 2 * diagnostics.length, stdout)
+  errors.forEach((line, index) => assert.match(line, diagnostics[index % diagnostics.length]))
 }
 
-// 3) 還原後必 PASS
-if (run() !== 0) { console.error('✗ 還原後應 PASS'); process.exit(1) }
-console.log(ok ? '✅ meta-test PASS' : '❌ meta-test FAIL')
-process.exit(ok ? 0 : 1)
+try {
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'example.stories.tsx'), `export default { title: 'Design System/Example/展示', excludeStories: ['Helper'] }
+export const Save = { name: '儲存變更', args: {
+  name: '只是資料',
+} }
+export const ResetForm = {}
+export const Probe = { name: '測試', tags: ['test-only'] }
+export const Hidden = { tags: ['!dev'] }
+export const Helper = {}
+export const First = { name: '同名' }
+export const Second = { name: '同名', tags: ['test-only'] }
+`)
+  const valid = [
+    ['name={"儲存變更"} kind={page}'],
+    ['kind="Design System/Example/展示" name={`Reset Form`}'],
+  ]
+  check(valid)
+  check([
+    ...valid,
+    ['name="儲存變更" kind="已移除頁面"', /已移除頁面.*找不到頁面/],
+    ['name="規格已變" kind={page}', /規格已變.*找不到範例/],
+    ['kind={page} name="Save"', /Save.*找不到範例/],
+    ['kind={page} name="只是資料"', /只是資料.*找不到範例/],
+    ['kind={page} name="Helper"', /Helper.*找不到範例/],
+    ['kind={page} name="測試"', /測試.*讀者看不到/],
+    ['kind={page} name="Hidden"', /Hidden.*讀者看不到/],
+    ['kind={page} name="同名"', /存在同名範例/],
+    ['kind={page}', /請明寫/],
+    ['name={getStory()} kind={page}', /請明寫/],
+  ])
+  check(valid)
+} finally {
+  rmSync(cwd, { recursive: true, force: true })
+}
+console.log('✓ 兩種連結都只接受可見範例的顯示名')

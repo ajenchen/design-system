@@ -27,7 +27,7 @@ const meta: Meta<typeof Steps> = {
   component: Steps,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '呈現有固定順序的多步驟流程、目前位置與完成狀態，可搭配逐步內容。使用者必須依序完成設定、申請或結帳時使用；平行內容切換改用 Tabs。' } },
+    docs: { description: { component: '流程有固定步驟，而且需要指出目前位置時，用 Steps。可以依序填寫，也可以分別儲存各步。只有分段說明時，用 Accordion。' } },
   },
 }
 export default meta
@@ -175,7 +175,6 @@ export const Default: Story = {
 
             <StepItem value="review">
               <StepLabel>確認並送出</StepLabel>
-              <StepDescription>送出前最後檢查</StepDescription>
               <StepContent>
                 <ReviewStep draft={draft} onSubmit={submit} />
               </StepContent>
@@ -192,7 +191,7 @@ export const Default: Story = {
 //   per Dim 46 audit(anatomy StateBehavior 已 own state matrix,manual trait grid 違反
 //   story-rules.md 三層定位「展示層應為典型使用情境,不是 trait grid」)。
 //   FocusRingCombinations retired 2026-07-17 per Dim 24 audit — ring⊥state 正交規則已由
-//   principles「規則:環是聚焦標記,不是選取」live own(completed+ring / error+ring 兩例);
+//   設計原則 RingIsFocusMarker 同時比較目前位置與完成、錯誤狀態。
 //   互動式聚焦移動於「預設」「非線性」既有 clickable steps 已可見,展示層不重複原則 grid。
 
 // ── Non-linear ──────────────────────────────────────────────────────────
@@ -374,15 +373,15 @@ export const Horizontal: Story = {
         >
           <StepItem value="cart">
             <StepLabel>購物車</StepLabel>
-            <StepDescription>已確認</StepDescription>
+            <StepDescription>共 3 件商品</StepDescription>
           </StepItem>
           <StepItem value="address">
             <StepLabel>寄送地址</StepLabel>
-            <StepDescription>已填寫</StepDescription>
+            <StepDescription>台北市信義區</StepDescription>
           </StepItem>
           <StepItem value="shipping">
             <StepLabel>運送方式</StepLabel>
-            <StepDescription>選擇配送</StepDescription>
+            <StepDescription>宅配或超商取貨</StepDescription>
           </StepItem>
           <StepItem value="payment">
             <StepLabel>付款</StepLabel>
@@ -406,5 +405,4 @@ export const Horizontal: Story = {
 //   (steps.spec.md「A11y 預設」如實寫明),規則文字保留為指引。
 
 // @story-history: MixedDescription(欄節奏驗證 grid)retired 2026-06-11 per audit
-//   EXAMPLE_REDUNDANT — indicator 對齊 label 第一行的 column rhythm 已由 anatomy「欄位節奏」+
-//   principles「規則:指示欄節奏一致」雙層 own;展示層不重複 trait 驗證 grid。
+//   指示點對齊標題第一行的範例由設計規格 IndentAlignment 集中呈現。

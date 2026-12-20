@@ -1,6 +1,7 @@
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#WithBulkActions
 // (per .claude/references/story-baseline-registry.json#DataTable)
 import React from 'react'
+import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import { NumberInput } from './number-input'
@@ -14,7 +15,7 @@ const meta: Meta<typeof NumberInput> = {
   component: NumberInput,
   tags: ['autodocs'],
   parameters: {
-    docs: { description: { component: '輸入精確數值並依 prefix / suffix / precision 格式化顯示;純值輸入、不提供步進按鈕。只需大致調整且即時預覽時改用 Slider。' } },
+    docs: { description: { component: '輸入單價、數量或稅率時只填數字。讀取時再加上千分位、幣別或單位。' } },
   },
 }
 
@@ -24,21 +25,22 @@ type Story = StoryObj<typeof NumberInput>
 /* ── 四模式 ── */
 export const Modes: Story = {
   name: '四模式',
+  parameters: { docs: { description: { story: '修改第一欄的價格，再按 Tab。下方三欄會同步更新，只有唯讀欄位能取得焦點。' } } },
   render: () => {
     const [value, setValue] = React.useState<number | null>(2490)
     return (
       <ExampleStack className="max-w-xs">
         <ExampleSection title="edit">
-          <NumberInput value={value} onChange={setValue} prefix="$" aria-label="價格(edit mode demo)" />
+          <NumberInput value={value} onChange={setValue} prefix="$" aria-label="價格（可編輯）" />
         </ExampleSection>
         <ExampleSection title="view">
-          <NumberInput mode="view" value={value} prefix="$" aria-label="價格(view 模式示範)" />
+          <NumberInput mode="view" value={value} prefix="$" aria-label="價格（檢視）" />
         </ExampleSection>
         <ExampleSection title="readonly">
-          <NumberInput mode="readonly" value={value} prefix="$" aria-label="價格(readonly mode demo)" />
+          <NumberInput mode="readonly" value={value} prefix="$" aria-label="價格（唯讀）" />
         </ExampleSection>
         <ExampleSection title="disabled">
-          <NumberInput mode="disabled" value={value} prefix="$" aria-label="價格(disabled mode demo)" />
+          <NumberInput mode="disabled" value={value} prefix="$" aria-label="價格（停用）" />
         </ExampleSection>
       </ExampleStack>
     )
@@ -59,7 +61,7 @@ function NumberInputErrorExample() {
 
 export const WithError: Story = {
   name: '驗證錯誤',
-  parameters: { docs: { description: { story: '只示範錯誤的長相(紅框 + 錯誤訊息,固定顯示)。實際表單在使用者離開欄位或按送出時才驗證。' } } },
+  parameters: { docs: { description: { story: '此處固定顯示採購數量未填的錯誤。實際表單等使用者離開欄位或送出後再驗證。' } } },
   render: () => <NumberInputErrorExample />,
 }
 
@@ -68,26 +70,27 @@ export const WithError: Story = {
 /* ── 格式化選項 ── */
 export const FormatOptions: Story = {
   name: '格式化選項',
-  render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-xs">
-      <div>
-        <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">prefix="$"</p>
-        <NumberInput mode="readonly" value={2490} prefix="$" aria-label="美元價格" />
-      </div>
-      <div>
-        <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">suffix="%" precision={1}</p>
-        <NumberInput mode="readonly" value={85.5} suffix="%" precision={1} aria-label="百分比" />
-      </div>
-      <div>
-        <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">prefix="NT$" precision={0}</p>
-        <NumberInput mode="readonly" value={12500} prefix="NT$" precision={0} aria-label="新台幣價格" />
-      </div>
-      <div>
-        <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">null value</p>
-        <NumberInput mode="readonly" value={null} prefix="$" aria-label="空白美元價格" />
-      </div>
-    </div>
-  ),
+  parameters: { docs: { description: { story: '試填 7.125，觀察報價單。稅率顯示到小數點後兩位，稅額仍按輸入的 7.125% 計算。' } } },
+  render: () => {
+    const [rate, setRate] = React.useState<number | null>(5)
+    const subtotal = 10000
+    const tax = rate === null ? null : subtotal * rate / 100
+    return (
+      <ExampleStack className="max-w-xs">
+        <ExampleSection title="稅率（%）">
+          <NumberInput value={rate} onChange={setRate} aria-label="稅率（%）" />
+        </ExampleSection>
+        <ExampleSection title="報價單">
+          <DescriptionList cols={2}>
+            <DescriptionItem label="未稅金額"><NumberInput mode="view" value={subtotal} prefix="US$" precision={2} /></DescriptionItem>
+            <DescriptionItem label="稅率"><NumberInput mode="view" value={rate} suffix="%" precision={2} /></DescriptionItem>
+            <DescriptionItem label="稅額"><NumberInput mode="view" value={tax} prefix="US$" precision={2} /></DescriptionItem>
+            <DescriptionItem label="含稅總額"><NumberInput mode="view" value={tax === null ? null : subtotal + tax} prefix="US$" precision={2} /></DescriptionItem>
+          </DescriptionList>
+        </ExampleSection>
+      </ExampleStack>
+    )
+  },
 }
 
 /* ── Display in DataTable ── */

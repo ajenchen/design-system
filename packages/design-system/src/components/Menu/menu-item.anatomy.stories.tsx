@@ -1,12 +1,11 @@
 // @anatomy-rationale:
-//   StateBehavior covered by ColorMatrix「State 色彩對照」段(default / hover /
-//     selected / disabled,單選 × 多選 = 8 組合)+ Header 子段。Menu item
-//     狀態本身就是色彩變化(bg / text / icon / desc 四 token),分到獨立 5.
-//     會與 ColorMatrix 重複。
+//   StateBehavior 集中在 ColorMatrix「狀態色彩」，並列單選和多選的預設、游標移入、選中與停用狀態。
+//   另開一頁會重複這組對照，見 menu-item.spec.md「為何無獨立 StateBehavior story」。
 import type { Meta } from '@storybook/react-vite'
 import { useState, useEffect } from 'react'
 import { Mail, Bell, FileText } from 'lucide-react'
 import { MenuItem, MenuGroup } from './menu-item'
+import { AVATAR_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Swatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
@@ -55,7 +54,6 @@ interface SizeSpec {
   descFont: string; descSize: string
   icon: number
   checkbox: string
-  avatarInline: number; avatarBlock: number
   py: string
 }
 
@@ -65,7 +63,6 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
     labelFont: 'text-body leading-compact', labelSize: '14px × 1.3',
     descFont: 'text-caption', descSize: '12px × 1.3',
     icon: 16, checkbox: 'sm (16px)',
-    avatarInline: 20, avatarBlock: 32,
     py: 'calc((var(--field-height-sm) − 一行文字高度) / 2)',
   },
   md: {
@@ -73,7 +70,6 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
     labelFont: 'text-body leading-compact', labelSize: '14px × 1.3',
     descFont: 'text-caption', descSize: '12px × 1.3',
     icon: 16, checkbox: 'md (16px)',
-    avatarInline: 24, avatarBlock: 32,
     py: 'calc((var(--field-height-md) − 一行文字高度) / 2)',
   },
   lg: {
@@ -81,7 +77,6 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
     labelFont: 'text-body-lg leading-compact', labelSize: '16px × 1.3',
     descFont: 'text-body leading-compact', descSize: '14px × 1.3',
     icon: 20, checkbox: 'lg (20px)',
-    avatarInline: 24, avatarBlock: 40,
     py: 'calc((var(--field-height-lg) − 一行文字高度) / 2)',
   },
 }
@@ -177,11 +172,11 @@ export const Overview = {
   render: () => (
     <div className="flex flex-col gap-8">
       {/* Anatomy */}
-      <ExampleSection title="結構（Anatomy）" description="三個區域：prefix（checkbox + icon 或 avatar）、content（label + description）、suffix（tag）。prefix 內 checkbox 和 icon/avatar 由對齊容器統一管理。">
+      <ExampleSection title="選單列結構" description="前綴可放勾選框，再選一種圖示、頭像或自訂內容。中間放名稱和說明，右側放標記或操作。">
         <div className="flex flex-col gap-4">
           {/* Full structure */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">完整結構</span>
+            <span className="text-[11px] text-fg-muted font-medium">含勾選框與標記的選單列</span>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
               {[
                 { name: 'checkbox', color: 'warning' },
@@ -198,7 +193,7 @@ export const Overview = {
               ))}
             </div>
             <span className="text-[10px] text-fg-muted">
-              Prefix 依序容納可選 checkbox 與 start icon 或 avatar；content 容納 label 與可選 description；suffix 容納可選 tag。
+              名稱與說明各預設一行。名稱太長時，先截斷名稱，保留旁邊的標記。
             </span>
           </div>
 
@@ -243,18 +238,23 @@ export const Overview = {
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['children', 'ReactNode', '(required)', 'Label 文字'],
-                ['description', 'ReactNode', '—', '次要說明，顯示在 label 下方'],
-                ['startIcon', 'LucideIcon', '—', '左側 icon，與 avatar 互斥'],
-                ['avatar', 'AvatarData', '—', '左側頭像資料（{ src?, alt, color? }），元件內部渲染 Avatar。與 startIcon 互斥'],
+                ['children', 'ReactNode', '必填', '選項名稱'],
+                ['description', 'ReactNode', '—', '名稱下方的說明'],
+                ['readingMode', "'scanning' | 'reading'", "'scanning'", '短資料用 scanning，要讀完整句子用 reading。說明字級、行高、上下內距和大頭像尺寸會一起調整'],
+                ['startIcon', 'LucideIcon', '—', '前置圖示。與 avatar、startContent 三選一'],
+                ['avatar', 'AvatarData', '—', '人員頭像，大小依選單是否有頭像搭配說明決定'],
+                ['startContent', 'ReactNode', '—', '自訂前綴，例如工作類型徽章'],
                 ['checkbox', 'boolean', 'false', '顯示 checkbox（多選模式）'],
                 ['checked', "boolean | 'indeterminate'", 'false', 'checkbox 選中狀態'],
                 ['selected', 'boolean', 'false', '單選選中（bg-neutral-selected 背景）'],
-                ['tag', 'ReactNode', '—', '後綴 Tag，靠右對齊'],
-                ['disabled', 'boolean', 'false', '停用：文字 / startIcon 套 fg-disabled，checkbox 用 disabled 樣式，tag / endContent 套 opacity-disabled，avatar 不變'],
-                ['header', 'boolean', 'false', '群組標題，不可選不可 hover'],
+                ['labelEndContent', 'ReactNode', '—', '緊接名稱。名稱可換行時改用 tag'],
+                ['tag', 'ReactNode', '—', '第一行行尾。純文字字級與說明相同'],
+                ['descriptionLineEndContent', 'ReactNode', '—', '說明首行的行尾，有 description 才顯示。右緣與 tag 對齊'],
+                ['disabled', 'boolean', 'false', '停用時保留頭像原色，其餘見色彩對照表'],
+                ['header', 'boolean', 'false', '群組標題，不能選取，滑過時不變色'],
                 ['size', "'sm' | 'md' | 'lg'", "'md'", '尺寸，對齊 field-height token'],
-                ['endContent', 'ReactNode', '—', '後綴自訂內容（DropdownMenu 的 badge/endIcon/shortcut 經由此注入）'],
+                ['endContent', 'ReactNode', '—', '列尾操作或提示，高度上限 24 px'],
+                ['switchIndicator', 'boolean', 'false', '列尾開關，跟著整列切換'],
                 ['labelMaxLines', "number | 'none'", '1', `標籤最大行數，'none' 不截斷`],
                 ['descMaxLines', "number | 'none'", '1', `描述最大行數，'none' 不截斷`],
               ].map(([p, t, d, desc]) => (
@@ -263,6 +263,7 @@ export const Overview = {
             </tbody>
           </table>
         </div>
+        <p>列尾對齊前綴。大頭像搭配說明時，列尾通常對齊頭像中心。若已有行尾標記，常駐操作移到第一行最右側。只在滑過時顯示的操作仍對齊頭像，出現時暫時隱藏行尾標記。</p>
       </ExampleSection>
     </div>
   ),
@@ -290,7 +291,7 @@ const InspectorInner = () => {
   const isMulti = mode === 'multi'
   const stateKey: StateKey = disabled ? 'disabled' : selected ? 'selected' : 'default'
   const colors = isMulti ? MULTI_TOKEN_MAP[stateKey] : SINGLE_TOKEN_MAP[stateKey]
-  const avatarPx = hasAvatar ? (hasDesc ? s.avatarBlock : s.avatarInline) : 0
+  const avatarPx = hasAvatar ? (hasDesc ? AVATAR_SIZE.block[size] : AVATAR_SIZE.inline[size]) : 0
   const prefixAlign = avatarPx > 24 && hasDesc ? 'block' : 'inline'
   const hasPrefix = isMulti || hasIcon || hasAvatar
 
@@ -505,7 +506,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="選擇任意組合，即時查看所有 token。開發只需確認 token 正確——theme / density 的值解析由系統處理。">
+    <ExampleSection title="元件檢閱器" description="切換前綴和說明，對照選單列的尺寸、間距與色彩 token。">
       <InspectorInner />
     </ExampleSection>
   ),
@@ -519,7 +520,7 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="State 色彩對照" description="單選用 bg-neutral-selected 背景指示選中，多選用 Checkbox 勾選——背景不變。disabled 時文字 / startIcon 用 fg-disabled、tag / endContent / startContent 用 opacity-disabled、checkbox 走自身 disabled、avatar 不變暗。色塊即時渲染，切 dark mode 自動更新。" />
+      <ExampleSection title="狀態色彩" description="單選用 bg-neutral-selected 標示，多選只改勾選框。停用時文字、圖示用 fg-disabled，標記和自訂內容用 opacity-disabled，頭像維持原色。" />
 
     {/* Single-select */}
     <ExampleSection title="單選（selected = bg-neutral-selected）">
@@ -623,7 +624,7 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <div className="flex flex-col gap-8">
-      <ExampleSection title="Size Token 對照" description="每個 size 對應的 token 一覽。density 切換由系統自動處理 field-height 值。">
+      <ExampleSection title="尺寸與間距" description="單行列高對應 field-height，隨頁面密度調整。">
       {/* Token comparison table */}
       <div className="overflow-x-auto">
         <table className="border-collapse text-caption">
@@ -667,26 +668,31 @@ export const SizeMatrix = {
 
       {/* Avatar sizing */}
       <ExampleSection
-        title="Avatar 尺寸——24px 閾值"
-        description={<>avatar 尺寸由 description 決定。無 description 時使用 inline 尺寸（對齊 Tag 高度，&le; 24px），有 description 時使用 block 尺寸（floor8(label行高 + 2px + desc行高)，&gt; 24px）。24px 是物理限制——16px icon 在 24px 圓內可辨識，更小則不行。</>}
+        title="頭像尺寸與對齊"
+        description="只要有一列同時放頭像和說明，整份選單都用大頭像。子選單獨立判斷。小頭像最多 24 px，對齊第一行。"
       >
         <div className="overflow-x-auto">
           <table className="border-collapse text-caption">
             <thead><tr>
-              <Th>Avatar 模式</Th>
+              <Th>頭像用途</Th>
               {SIZES.map((sz) => <Th key={sz}>{sz}</Th>)}
-              <Th>Prefix 對齊</Th>
+              <Th>前綴對齊</Th>
             </tr></thead>
             <tbody>
               <tr>
-                <Td>inline（無 description）</Td>
-                {SIZES.map((sz) => <Td key={sz} mono>{SIZE_SPECS[sz].avatarInline}px</Td>)}
+                <Td>小頭像</Td>
+                {SIZES.map((sz) => <Td key={sz} mono>{AVATAR_SIZE.inline[sz]}px</Td>)}
                 <Td mono>一行文字高度</Td>
               </tr>
               <tr>
-                <Td>block（有 description）</Td>
-                {SIZES.map((sz) => <Td key={sz} mono>{SIZE_SPECS[sz].avatarBlock}px</Td>)}
-                <Td mono>label行高 + 2px + desc行高</Td>
+                <Td>大頭像（快速找）</Td>
+                {SIZES.map((sz) => <Td key={sz} mono>{AVATAR_SIZE.block[sz]}px</Td>)}
+                <Td mono>名稱與說明的垂直中心</Td>
+              </tr>
+              <tr>
+                <Td>大頭像（閱讀）</Td>
+                {SIZES.map((sz) => <Td key={sz} mono>{AVATAR_SIZE.blockReading[sz]}px</Td>)}
+                <Td mono>名稱與說明的垂直中心</Td>
               </tr>
             </tbody>
           </table>
@@ -736,11 +742,12 @@ export const Accessibility = {
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
       {/* 原本一整段 whitespace-pre-line 字串(焦點外觀那段寫成「滑過底色、不畫框」,與 menu-item.spec.md「Focus」相反)→ 改成真的段落與清單;段落之間 tight(同一段文字流) */}
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p>MenuItem 只負責單行的視覺排版,本身不接管鍵盤與焦點。真正的鍵盤導覽(上下鍵切換、Enter 選取、Esc 關閉)與焦點管理由外層的選單元件(SelectMenu / DropdownMenu)負責——MenuItem 不重複實作這些行為。</p>
+        <p>上下鍵移動、Enter 選取、Esc 關閉和焦點管理都由 SelectMenu 或 DropdownMenu 處理。</p>
         <ul className="list-disc pl-5">
-          <li>語意 role:直接使用時 MenuItem 預設渲染為 <code>role="option"</code> 並帶 <code>aria-selected</code> / <code>aria-disabled</code>——但那要求外層真的是一個有方向鍵、有焦點管理的 listbox;本元件 stories 的預覽容器並不是(容器為 <code>role="group"</code>、每個 MenuItem 傳 <code>role="presentation"</code>,不假裝是選單);巢狀在外層互動節點內時(SelectMenu / Combobox 的 cmdk option、DropdownMenu 的 Radix menuitem)外層會傳 <code>role="presentation"</code>,MenuItem 同步抑制 <code>aria-selected</code> / <code>aria-disabled</code>——ARIA 語意由外層節點單一持有,內層僅保留 <code>data-*</code> 樣式屬性。哪一項目前被聚焦與選取由外層選單決定。</li>
-          <li>焦點外觀:鍵盤游標一律畫框(<code>focus-ring-inset</code>,2px 內描邊)、不上底色;巢在 cmdk / Radix 內時,框由外層的 CommandItem / DropdownMenu 依反白來歷畫(滑鼠移過搬的反白 = 底色、鍵盤搬的 = 框)。</li>
-          <li>驗證:Storybook a11y addon 面板應 0 critical violation;整個選單用鍵盤即可完整操作(無需滑鼠);文字對比 ≥ 4.5:1、介面元素對比 ≥ 3:1(WCAG AA)。</li>
+          <li>在有鍵盤導覽的 listbox 中，MenuItem 預設為 <code>role="option"</code>，並標示 <code>aria-selected</code> 和 <code>aria-disabled</code>。</li>
+          <li>外層已經是選項時，內層改用 <code>role="presentation"</code>，只由外層提供選取與停用狀態。靜態預覽則放在 <code>role="group"</code> 中。</li>
+          <li>鍵盤移動時用 <code>focus-ring-inset</code> 畫 2 px 內框，滑鼠移過時改用底色。</li>
+          <li>檢查文字對比至少 4.5:1、介面元素至少 3:1，並確認只用鍵盤就能完成操作。</li>
         </ul>
       </div>
     </div>

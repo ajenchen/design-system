@@ -5,14 +5,14 @@
  *         (2026-10-01 全樹 213 個 story:展示 81 / 設計原則 66 / 設計規格 66、數百顆 Button、上千段 class 字串),不是儀器壞掉後的空集合。
  *   紅: 閘的 --selftest 任一格不符 → 本測試紅;把 selftest 的儀器換成壞的(分類器永遠說 micro / 永遠說不是 micro、
  *       字級集合讀成空的)selftest 必須自己回 false;在重建後的 Rating 原文裡把送出鈕改回「給分前停用」必須在那一行紅;
- *       真檔突變:skeleton.principles 拿掉 `@story-counter-example` → 那一行紅;同一段連標記搬進展示層 → 仍紅;
+ *       突變:在真檔的示範容器加入固定間距，拿掉 `@story-counter-example` → 那一行紅;同一段連標記搬進展示層 → 仍紅;
  *       description-list 展示的 h3 標題改回 div → (c) 在那一行紅(規格層真檔 time-picker.anatomy 照樣 0 筆);
- *       spec 出處行(typography.spec.md:49、sidebar.spec.md:265、story-rules.md「三層定位」:15-17 /「Technical probe visibility」等)被改掉、
+ *       spec 出處行(typography.spec.md:49、sidebar.spec.md:265、story-rules.md「三層定位」與測試範例可見性等)被改掉、
  *       ci.yml 出現 --write-baseline、CI 不再呼叫 test:story-layer-drift → 紅;
  *       「基準不得比 base 寬」以 HEAD 那棵樹的真資料走:多記一筆 / 替新檔預留 → 紅,反例標記多 → 只列 review;--base 打錯 → 儀器失效;
  *       基準裡出現「還沒輪到的九個資料夾」以外的漂移數字(反例標記 / 逃生口放行除外)→ 紅;任一個 story 標記引用的 `*.spec.md:N` 指到不存在的檔或
  *       超出檔尾、或 2026-10-01 掃除標記最常引用的那幾行(layoutSpace.spec.md :166 :246 :271–:274 :282、tag.spec.md:234、
- *       file-item.spec.md:266、category-templates.md:168)內容被改掉 → 紅。
+ *       file-item.spec.md:266、category-templates.md 正反例分工)內容被改掉 → 紅。
  *       CLI 接線端到端(2026-10-06 審查:13 個突變只碰純函式,把「有新增就紅」改成 if (false) 沒有任何檢查發現):在臨時 git repo
  *       (閘 + 分類器 + 字級 token + 出處原文 + 三層各一支夾具 story,基準由閘自己寫、提交成 base)裡跑 runCli 與真的 `node 閘`:
  *       乾淨 → 0;三層各注入一筆 → 1(展示層那筆同時驗 gap-x / inline style margin / cn() 參數都被點名);數字一致的手改基準
@@ -178,14 +178,16 @@ check('全樹一次判(逐檔建樹)與逐檔判,結果逐筆相同', () => {
   }
 })
 
-// 錨點(2026-11-05 整合改):原本是 tag.principles,fields 4c441afc 把那則反例改寫、檔內已沒有 @story-counter-example;
-// 換成仍帶反例標記、被標那一行是寫死間距(外層 Skeleton 加 p-3)的 skeleton.principles。
+// 即使教材已不需要反例，仍在記憶體替現有頁面的根節點插入一組對照。
 const COUNTER_PRINCIPLES = 'packages/design-system/src/components/Skeleton/skeleton.principles.stories.tsx'
 const COUNTER_SHOWCASE = 'packages/design-system/src/components/Skeleton/skeleton.stories.tsx'
-check('突變:真檔 skeleton.principles 拿掉 @story-counter-example → 那一行紅;同一份原文當展示層看 → 標記不算數、仍紅並說明', () => {
-  const text = readFileSync(join(REPO, COUNTER_PRINCIPLES), 'utf8')
+check('同一個反例只有在原則頁加上標記才可使用固定間距', () => {
+  const original = readFileSync(join(REPO, COUNTER_PRINCIPLES), 'utf8')
+  const text = original.replace(/<TutorialPage\b[^>]*>/, `$&
+        {/* @story-counter-example: 反例示範固定間距 */}
+        <div className="p-3"><Skeleton /></div>`)
   const lines = text.split('\n')
-  const markerAt = lines.findIndex((l) => l.includes('@story-counter-example:')) + 1
+  const markerAt = lines.findIndex((l) => l.includes('@story-counter-example: 反例示範固定間距')) + 1
   assert.ok(markerAt > 0, `${COUNTER_PRINCIPLES} 找不到 @story-counter-example(被改寫了?請更新本突變的錨點)`)
   assert.deepEqual(analyzeSource(COUNTER_PRINCIPLES, text, instruments).hits, [], `${COUNTER_PRINCIPLES} 目前應 0 筆`)
   const stripped = [...lines.slice(0, markerAt - 1), ...lines.slice(markerAt)].join('\n')
@@ -235,14 +237,6 @@ check('規則出處仍在(spec 行被改掉,閘的說明就會指錯地方)', ()
     ['packages/design-system/src/components/Field/form-validation.spec.md', 140, 'disabled-until-dirty'],
     // (c) 不收 span 的出處:chrome 文字(workspace brand / user name)明文用 span + text-body-lg font-medium
     ['packages/design-system/src/components/Sidebar/sidebar.spec.md', 265, 'text-body-lg font-medium'],
-    // test-only 不在範圍的出處
-    ['packages/design-system/ds-canonical/rules/story-rules.md', 53, 'Technical probe visibility'],
-    // 三層各收哪些規則的出處(檔頭「範圍」逐行引用 :15-17)
-    ['packages/design-system/ds-canonical/rules/story-rules.md', 15, '| 1 展示 | `*.stories.tsx`'],
-    ['packages/design-system/ds-canonical/rules/story-rules.md', 16, '| 2 設計規格 | `*.anatomy.stories.tsx`'],
-    ['packages/design-system/ds-canonical/rules/story-rules.md', 17, '| 3 設計原則 | `*.principles.stories.tsx`'],
-    // @story-counter-example 綁的第二句出處(do/don't 只住 principles)
-    ['packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md', 168, "do/don't 對照放 showcase(屬 principles)"],
     // 2026-10-01 掃除留下的 @layout-space-magic-ok 標記最常引用的幾行(右欄「刻意固定」的各類 + 判準一句話)
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 166, '同範疇 / bundled'],
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 246, '緊密相關(同一組值的起迄)'],
@@ -254,6 +248,16 @@ check('規則出處仍在(spec 行被改掉,閘的說明就會指錯地方)', ()
     ['packages/design-system/src/components/Tag/tag.spec.md', 234, 'Tag 與 Tag 之間：`gap-1`'],
     ['packages/design-system/src/components/FileItem/file-item.spec.md', 266, 'compact form `gap-1`'],
   ]
+  // 範例規則會重新編排。直接核對決定分層和可見性的原句，換行號不影響判定。
+  const rule = readFileSync(join(REPO, 'packages/design-system/ds-canonical/rules/story-rules.md'), 'utf8')
+  for (const fragment of [
+    '側欄與文件頁不顯示，清單、直接網址、無障礙與互動測試仍保留。',
+    '| 1 展示 | `*.stories.tsx`',
+    '| 2 設計規格 | `*.anatomy.stories.tsx`',
+    '| 3 設計原則 | `*.principles.stories.tsx`',
+  ]) assert.ok(rule.includes(fragment), 'story-rules.md 缺少「' + fragment + '」')
+  const guide = readFileSync(join(REPO, 'packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md'), 'utf8')
+  assert.ok(guide.includes('正反例只在設計原則頁並列'))
   for (const [rel, n, needle] of cites) assert.ok(line(rel, n).includes(needle), `${rel}:${n} 應含「${needle}」,實得「${line(rel, n).slice(0, 80)}」`)
   for (const rule of Object.values(RULES)) if (rule.owner.includes('.spec.md:')) assert.match(rule.owner, /spec\.md:\d+/)
 })

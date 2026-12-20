@@ -36,11 +36,11 @@ Purpose: 元件進 `packages/design-system/src/components/` 前的最終 checkli
 
 走 **Code section**(13 項):shadcn 基底完整 / cva() 不條件字串 / data-* selector / 無硬寫 token / Tailwind v4 var() 正確 / 無自包 Provider / Props 命名按「是什麼」/ ARIA 齊 / defaultVariants size=md 若屬 field-height family。
 
-cva `defaultVariants` 異動 → 強制 grep 該元件所有檔案確認三方同步(見 `packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md` → 高風險漂移點)。
+`cva` 的 `defaultVariants` 有改動時，逐檔核對元件註解、主規格與設計規格頁的預設值。
 
 ### Phase 3 — Stories 審查
 
-走 **Stories section**(6 項):展示 / 設計規格 6-canonical 齊全(`rules/story-rules.md`「三層定位」)/ TOKEN_MAP 對得上 cva / Rule note 傳達原則 / title 命名對齊 / Internal vs Components 判斷正確。
+依 `references/checklist.md` 的 Phase 3 檢查適用的 Storybook 頁面。
 
 範例品質問題 → invoke `/story-writing` skill 做深度審。
 

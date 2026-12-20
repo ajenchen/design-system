@@ -18,8 +18,9 @@
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「也不再用 `<Separator>` 畫 action region 群組線」 sha:3e3b9b6e0abe
 # @implements packages/design-system/src/components/Separator/separator.spec.md#Consumer 手動放 → Separator 元件 「旁邊是按鈕的 action region 群組線不在此列,用 `<ButtonDivider />`」 sha:e792911cd32f
 # @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#兩欄 dialog 組合 canonical 「**各欄自帶 `<ScrollArea>` 獨立捲動**——禁兩欄共用單一 ScrollArea / 共用一條捲軸」 sha:0caba9cfe7f6
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Consumer apps**(template / fork repos)`apps/**/*.stories.tsx` | `Apps/{app-kebab-name}/{Page Purpose}`」 sha:c12ec3c674a5
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Shared layers**(只在產品 repo 登記過的共用層,`governance/shared-workspaces.json`)`packages/**/*.stories.tsx` | `Packages/{name}/{Page Purpose}`」 sha:c12ec3c674a5
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「| 應用程式 `apps/` | `Apps/{app-kebab-name}/{Page Purpose}` |」 sha:a5be2a4f78e9
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「| 已登記的共用層 `packages/` | `Packages/{name}/{Page Purpose}` |」 sha:a5be2a4f78e9
+# @implements-reviewed 2026-12-20: 「已登記的共用層」和應用程式仍使用各自目錄名稱，檢查範圍相同。
 # @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「header 內**所有 field-height 控件**(Button / Input / Select / SegmentedControl / Combobox 等)一律 `sm`,禁混雜不同 field height」 sha:e1ec3c6ef750
 # @implements-reviewed 2026-12-20: 4 段加一條 sm 由標頭給、不靠每處寫(BL-689):標頭兩個根是區域,沒寫 size 的欄位控件與按鈕自動 sm、明寫的優先;本檔 C24 跟著改判定 —— 只擋明寫了 sm 以外的字面值(沒寫 size、運算式不擋),配對測試 test_check_consumer_ds_primitive_misuse.sh 65 / 65b–65d / 68a / 76 / 76b / 77b / 78 / 80a / 80b 改成新判法
 # @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「分組標題帶總數時 = **標題靠左、純數字靠右**(space-between,即 suffix slot 位置 `ml-auto`)」 sha:fcd863ce786f

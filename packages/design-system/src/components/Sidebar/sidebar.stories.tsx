@@ -1,6 +1,4 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
-//   2026-11-21 複查:「Show more」與整合區對齊兩處的說明仍以世界級產品為對照、沒附逐家來源,整檔撤回照舊。
-// @story-history: hasSizes / hasInteractiveStates / Default 由 sidebar.anatomy.stories.tsx SizeMatrix + StateBehavior + Inspector auto-compile owns(2026-05-15 F-migration);showcase 層展示真實導覽 / 整合情境。
+// @story-history: 尺寸與互動狀態由設計規格 SizeMatrix、StateBehavior 和 Inspector 示範。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
@@ -52,7 +50,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',
-    docs: { description: { component: '應用程式主要導覽與工作區 chrome 的側欄結構，包含群組、項目與收合;放在 AppShell 裡時,放不下會收成細列、按開關叫出左側浮層。產品以 primary-sidebar 模式組織跨頁導覽時使用。' } },
+    docs: { description: { component: '在側欄切換工作區的主要頁面。收合時可保留導覽圖示，或讓整個側欄移出畫面。' } },
   },
 }
 export default meta
@@ -146,7 +144,7 @@ const UserFooter = () => (
 const PageContent = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <main className="flex-1 flex flex-col min-w-0 min-h-svh bg-canvas">
     <ChromeHeader className="bg-surface">
-      {/* 不加 -ml-1(shadcn 原版的 offset 是補償 Button 的 px-3;我們 text iconOnly 是 p-0 無 padding,
+      {/* 不加 -ml-1(text iconOnly 是 p-0 無 padding,
           trigger 直接貼 loose 邊界即對齊) */}
       <SidebarTrigger />
       {/* Chrome typography:跟 workspace brand 同 `text-body-lg font-medium` (16px),
@@ -285,7 +283,7 @@ const ProjectIssuesView = ({ project }: { project: string }) => (
 )
 
 /**
- * 選到檔案 → 這個檔案的版本紀錄(DataTable:版本 / 說明 / 修改者 / 時間;GitHub 的檔案 History、Google Drive 的版本紀錄同類 ——【AI 推導】)。
+ * 選到檔案 → 這個檔案的版本紀錄(DataTable:版本 / 說明 / 修改者 / 時間)。
  * 2026-11-10 前是 `max-w-2xl` 包一份 DescriptionList(位置 / 最後修改 / 修改者);那個寬度沿用自改版前「Sprint 42」摘要,
  * description-list.spec.md、layoutSpace.spec.md 都沒有依據。user 2026-11-10 PR #172 留言(逐字):
  * 「為何 description list 沒有撐滿容器寬度？設計原則是？而且我不想要提供主內容是 description list的範例，太浪費空間了」;
@@ -329,7 +327,7 @@ function ProjectTreeView({ id }: { id: string }) {
 
 export const IconCollapse: Story = {
   name: '完整佈局',
-  parameters: { docs: { description: { story: '扁平主導覽用 `SidebarMenu`,每項必須有 icon。點左上角 **SidebarTrigger**(灰框按鈕)或按 ⌘B 切換收合;收合後變 icon rail,滑過顯示 tooltip。' } } },
+  parameters: { docs: { description: { story: '先選一個頁面，再按左上角的開關或 Cmd/Ctrl+B。收合後，底色仍會標出目前頁面。滑過圖示可查看名稱。' } } },
   render: () => {
     const [activeId, setActiveId] = React.useState<string>(MAIN_NAV[0].id)
 
@@ -414,7 +412,7 @@ const PROJECTS_SEED = [
 const PROJECTS_BACKLOG = ['會員等級重算', '發票寄送']
 export const GroupAction: Story = {
   name: '群組動作',
-  parameters: { docs: { description: { story: '群組標題列右端的行內動作鈕(`SidebarGroupAction`,`icon` 必填,放在 `SidebarGroupLabel` 之後、`SidebarGroupContent` 之前,按鈕會住進標題列的列尾槽,圖示中線對齊標題文字):清單型群組的「新增一筆」入口,這裡是「所有專案」的「建立專案」。它委派 `ItemInlineActionButton`,懸停底色就是命中區;側欄收成 icon 模式時整顆隱藏(標題也不在了)。按下去把下一個專案加進清單。' } } },
+  parameters: { docs: { description: { story: '按「所有專案」旁的加號，清單會新增一筆專案。收合側欄時，加號隨標題一起隱藏。' } } },
   render: function GroupActionStory() {
     const [activeId, setActiveId] = React.useState<string>('checkout')
     const [projects, setProjects] = React.useState(PROJECTS_SEED)
@@ -487,7 +485,7 @@ const PROJECT_OPEN_ISSUES = [
 const badgeCount = (n: number) => (n > 99 ? '99+' : String(n))
 export const NavCountBadge: Story = {
   name: '導覽計數徽章',
-  parameters: { docs: { description: { story: '列尾的計數徽章(`SidebarMenuBadge`,放在 `SidebarMenuButton` 之後):Inbox 的未讀、Notifications 的新通知、每個專案的待處理議題數。列鈕替徽章讓出「列右內距 + 徽章寬 + 列右內距」,長的專案名在徽章前截斷,不會跑到徽章底下;超過 99 顯示「99+」,讓出的寬跟著數字變。徽章不在按鈕裡,數字併進按鈕的讀屏名稱(「Inbox, 12 unread」),徽章本身不再念一次。側欄收成 icon 模式時徽章隱藏。' } } },
+  parameters: { docs: { description: { story: '專案名稱太長時會先截短，右側數量仍看得見。超過 99 顯示「99+」。收合側欄後，讀屏仍能讀出數量。' } } },
   render: function NavCountBadgeStory() {
     const [activeId, setActiveId] = React.useState<string>('inbox')
     const project = PROJECT_OPEN_ISSUES.find((p) => p.id === activeId)
@@ -597,7 +595,7 @@ function FavoriteRowActions({ project, onUnfavorite }: { project: string; onUnfa
 
 export const MixedContent: Story = {
   name: '混合內容',
-  parameters: { docs: { description: { story: '上方 `SidebarMenu` 是 designer 設計好的主導覽,下方 `TreeView` 是使用者自建的 project 資料。整個 sidebar 同時只有一個 active,切到 icon 模式後 TreeView 整段隱藏。' } } },
+  parameters: { docs: { description: { story: '先選下方專案，再切到上方的 Inbox。底色只標示目前頁面。收合側欄後，專案樹會隱藏。' } } },
   render: () => {
     // 單一 active state 跨整個 sidebar——SidebarProvider 內建 single-selection,
     // 每個 SidebarMenuButton 只要傳 `id`,點擊自動 setActiveId、isActive 自動算。
@@ -669,7 +667,6 @@ export const MixedContent: Story = {
                     - font-normal(從 nav 的 medium 退下來)
                     - 不參與 single-selection(不會變 active,不需 id)
                     - hover 時升到 foreground,跟其他 row 共用 row rhythm
-                    無 icon——對齊 Linear / Notion / macOS Mail 的「Show more」慣例,
                     label x 自然跟上方 tree items 錯位是 feature(meta != data 視覺訊號)*/}
                 {remainingCount > 0 && (
                   <SidebarMenu>
@@ -744,7 +741,7 @@ export const MixedContent: Story = {
 
 export const Offcanvas: Story = {
   name: '抽屜收合（離畫面外）',
-  parameters: { docs: { description: { story: 'Offcanvas 模式:收合時整個 sidebar 滑出畫面。重新展開的唯一方法是點左上角 **SidebarTrigger** 或按 ⌘B。' } } },
+  parameters: { docs: { description: { story: '收合後，主內容可用整個畫面。點左上角的開關或按 Cmd/Ctrl+B 重新展開。' } } },
   render: () => {
     const [activeId, setActiveId] = React.useState<string>(MAIN_NAV[0].id)
 
@@ -785,11 +782,10 @@ export const Offcanvas: Story = {
 // ── 4. Mixed prefix(uniformPrefix:nav icon + brand logo)──────────────
 
 export const IntegrationSidebar: Story = {
-  name: '混合前綴',
-  parameters: { docs: { description: { story: '開啟 `uniformPrefix` 後,icon 導覽項與帶 logo 的整合項會對齊到同一條左緣,讓文字起點一致(如 Notion / Raycast / Linear 的整合區)。預設關閉。' } } },
+  name: '導覽圖示和服務標誌並列',
+  parameters: { docs: { description: { story: '比較上方的導覽圖示和下方的服務標誌。即使圖示寬度不同，名稱仍從同一位置開始。' } } },
   render: () => {
-    // Linear / Raycast 風格:主導覽是 lucide icon,integration 是 brand logo,
-    // 兩者語意等價(都是「導覽目的地」),用 uniformPrefix 讓 label 齊左。
+    // 用 uniformPrefix 對齊主導覽圖示與服務標誌後面的名稱。
     // 主導覽取 MAIN_NAV 前三項(同一份字;2026-11-15 前這裡另寫一份 Home / Inbox / Team,
     // 「Home」標頭下是「今天到期或快到期的議題」那張表、說不出那張表 → 跟其他則一樣用「Due soon」)
     const NAV_ITEMS = MAIN_NAV.slice(0, 3)
@@ -802,8 +798,6 @@ export const IntegrationSidebar: Story = {
     ]
 
     return (
-      // uniformPrefix opt-in 啟用 school B(Notion/Linear 風格)的全域對齊。
-      // 預設是 false(school A),這個 demo 主動開啟讓混用的 icon + brand logo 對齊。
       <SidebarProvider activeId={activeId} onActiveChange={setActiveId} uniformPrefix>
         <Sidebar collapsible="icon">
           <SidebarHeader>
@@ -812,12 +806,6 @@ export const IntegrationSidebar: Story = {
           <SidebarContent>
             <SidebarGroup>
               <SidebarGroupContent>
-                {/* SidebarProvider 開了 uniformPrefix → CSS :has() 偵測這個 menu 同時存在
-                    icon 跟 avatar prefix,自動套用 24px 固定槽:
-                    - icon items(16px)在 24px 槽內 justify-center
-                    - logo items(24px)填滿 24px 槽
-                    - 兩種 label x 完全對齊
-                    Notion / Raycast / Linear integrations 的 標準模式 */}
                 <SidebarMenu>
                   {NAV_ITEMS.map((item) => (
                     <SidebarMenuItem key={item.id}>
@@ -916,7 +904,7 @@ function WorkspaceSettingsBody({ page }: { page: WorkspaceSettingsPageId }) {
 
 export const InPageSubNav: Story = {
   name: '頁內子頁選單',
-  parameters: { docs: { description: { story: '設定這類有子頁的頁面:主側欄只放一顆「Settings」,子頁放在設定頁裡的左欄(不塞進主側欄、不用 SidebarMenuSub)。左欄每一列就是 Sidebar 的列元件 —— 長相、目前所在頁、方向鍵移動都跟主側欄同一份;程式上用 `SidebarProvider` 給列 context、不放 `<Sidebar>` 外框(它不接 ⌘B,⌘B 照舊收合主側欄)。' } } },
+  parameters: { docs: { description: { story: '在 Settings 頁內切換子頁，主側欄仍標示 Settings。按 Cmd/Ctrl+B 只會收合主側欄。' } } },
   render: () => {
     const [activeId, setActiveId] = React.useState<string>('settings')
     const [page, setPage] = React.useState<WorkspaceSettingsPageId>('general')

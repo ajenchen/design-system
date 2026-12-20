@@ -38,20 +38,21 @@
 - [ ] Props 命名按「是什麼」而非「在哪裡」(icon / avatar / onDismiss,不 prefix / suffix)
 - [ ] 互動元素有 ARIA 屬性;icon-only 有 `aria-label`
 - [ ] 若屬 field-height family,`defaultVariants.size = 'md'`
-- [ ] 若修改 cva `defaultVariants`,已同步 spec / docblock / anatomy 三方(見 `packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md` → 高風險漂移點)
+- [ ] `cva` 的 `defaultVariants` 與主規格、元件註解、設計規格頁一致。
 - [ ] 未使用 shadcn compat alias(`bg-popover` / `text-muted-foreground` / `bg-accent` 等),改用我們的 direct token
 
 ---
 
-## Phase 3 — Stories(展示 / 設計規格 / 設計原則)
-> 規則定義:`packages/design-system/ds-canonical/skills/story-writing/`(完整 workflow) + `packages/design-system/ds-canonical/rules/story-rules.md`(high-level)
+## Phase 3 — Storybook
 
-- [ ] 範例選擇原則的自我檢查清單全部打勾(詳見 `packages/design-system/ds-canonical/skills/story-writing/references/self-check.md`)
-- [ ] 設計規格 6-canonical 齊全(元件總覽 / 元件檢閱器 / 色彩對照表 / 尺寸對照表 / 狀態行為 / 無障礙與鍵盤;N/A 段在檔頭 `@anatomy-rationale:` 寫理由,`rules/story-rules.md`「三層定位」)
-- [ ] TOKEN_MAP / SIZE_SPECS 資料與 cva() 定義完全一致
-- [ ] Rule note 傳達原則(「為什麼」),不只結論(「是什麼」)
-- [ ] Storybook title 對齊命名規則;元件放對 `Components/` vs `Internal/`(見 `packages/design-system/ds-canonical/rules/story-rules.md` → 「Internal vs Components 判準」)
-- [ ] 每個重要規則有正確範例;常見誤用有錯誤範例(對比呈現)
+依元件分類與 `rules/story-rules.md`「規格與範例雙向檢閱」驗收適用的頁面。
+
+- [ ] 已完成 `story-writing/references/self-check.md`。
+- [ ] 設計規格頁按 `story-writing/references/anatomy-standard.md` 核對各段及省略理由。
+- [ ] 色彩與尺寸資料可追溯至元件實作。
+- [ ] 設計原則說明理由與改用其他做法的條件。
+- [ ] 頁面標題與公開、內部分類正確。
+- [ ] 能從現有內容判斷常見誤用。容易混淆時才補正反例對照。
 
 ---
 

@@ -12,7 +12,7 @@ const meta: Meta<typeof ChipGroup> = {
   component: ChipGroup,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '表示可切換的篩選條件或輕量選項，ChipGroup 管理單選、多選與水平溢出。使用者需要在內容上方快速套用少量篩選時使用；純分類標籤改用 Tag。' } },
+    docs: { description: { component: '用一組 Chip 篩選文章或任務，可多選，也能限定單選。只顯示分類用 Tag。點擊附件要直接開啟檔案時，用 assist 模式。' } },
   },
 }
 export default meta
@@ -60,6 +60,7 @@ export const WithBadge: Story = {
 
 export const SingleSelection: Story = {
   name: '單選',
+  parameters: { docs: { description: { story: '選擇程式碼範例的語言。切換到 Python 時，原先的 TypeScript 會取消選取。' } } },
   render: () => {
     const [value, setValue] = useState('typescript')
     return (
@@ -82,7 +83,7 @@ const KB_CATEGORIES = [
 
 export const SingleSelectionMenu: Story = {
   name: '單選:放不下時的選單',
-  parameters: { docs: { description: { story: '知識庫文章分類,一次只看一類。放不下時右側出現選單鈕:選單列出全部分類,目前那一類有選中底色,選了就關、那一顆 chip 捲到中間。' } } },
+  parameters: { docs: { description: { story: '試著從右側選單選取最末一個分類。選單會收起，選取的分類會捲到可見位置。' } } },
   render: () => {
     const [value, setValue] = useState('design')
     return (
@@ -111,7 +112,7 @@ const ATTACHMENTS: FileInfo[] = [
 export const AssistAttachments: Story = {
   name: '按鈕語意附件',
   parameters: {
-    docs: { description: { story: '附件以按鈕語意的 Chip 呈現在智慧代理的訊息裡,點一下就打開檔案檢視器看那個檔。' } },
+    docs: { description: { story: '按一下附件即可預覽檔案，沒有選取狀態。' } },
   },
   render: () => {
     const [open, setOpen] = useState(false)

@@ -1,20 +1,23 @@
-# Story 自我檢查清單
+# 交付檢查
 
-寫完 / 審時逐條打勾:
+## 自動檢查
 
-- [ ] 所有範例文字是真實產品可能出現的句子(不是 Option A/B/C、不是「按鈕一」)
-- [ ] 每個範例可追溯到世界級 SaaS 或常見業務場景(能說出「這參考 Jira / Stripe / Notion 哪個功能」)
-- [ ] 沒有極端不現實案例(50 個 filter、5 層 dialog、單 button 寫滿 3 行)
-- [ ] 「人」test 通過(遮標題光看元件懂情境)
-- [ ] 「舉一反三」test 通過(讀者能推出自己產品該怎麼用)
-- [ ] 範例說明(`ExampleCaption`)/ note 沒有 spec 代號(Rule A、Variant X)或抽象符號表達式
-- [ ] Rule note 傳達原則(「為什麼」),不只是結論(「是什麼」)
-- [ ] 檔內註解語言一致(中文檔純中文、英文檔純英文,不中英夾雜)
-- [ ] 若是 anatomy:TOKEN_MAP / SIZE_SPECS 和 .tsx 的 cva 完全一致
+以下指令為 DS repo 專用，在根目錄執行。其他專案依 `rules/work-process.md` 的使用端流程驗證。
 
-## 交付前最後一輪
+```sh
+node scripts/gates/static/check-three-layer-stories.mjs --check
+npm run test:content-quality
+node scripts/gates/static/check-story-linkto-targets.mjs --check
+npm run story-quality:check
+npm run typecheck:stories
+```
 
-- [ ] `npm run storybook` 本地跑過,每個 story 視覺正常渲染
-- [ ] `npm run typecheck:stories` 無錯(story 檔的型別;動到元件 .tsx 再加 `npm run build:lib`。根目錄 `npx tsc --noEmit` 一個檔都不檢查,不算)
-- [ ] dark mode 切換正常(色塊 / 文字色自動更新)
-- [ ] density 切換正常(若元件屬 field-height family)
+- 核對增刪前後的 ID。新增或改名時，在同一個提交更新範例清單與無障礙基準。刪除時確認清單、基準及引用都沒有失效項目。
+- 涉及元件程式時另跑 `npm run build:lib`。建置、無障礙和其餘 CI 檢查依工作流程安排。
+
+## 在 Storybook 驗證
+
+- [ ] 在文件頁從標題找到問題，能分辨相近例子的用途。沒有重複預覽、失效連結或互相遮擋的浮層。
+- [ ] 從獨立範例走完任務，再用鍵盤重做。確認焦點、錯誤提示和復原方式。改過的 Controls 能切換和還原。
+- [ ] 適用時切換主題、密度或視窗寬度。設計規格依[檢閱器步驟](anatomy-standard.md#元件檢閱器)核對受影響的部位。
+- [ ] 依 `story-rules.md` 的「規格與範例雙向檢閱」驗證未展示的情境和選擇分界。區分已驗證的結果、推論與未量項目。

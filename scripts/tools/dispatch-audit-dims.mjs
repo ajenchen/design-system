@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Design System Audit 「本檔 = N-dim **registry SSOT**(N 以 `node scripts/tools/dispatch-audit-dims.mjs` 輸出為準,禁 hardcode」 sha:ea3abcb0131c
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Design System Audit 「本檔 = N-dim **registry SSOT**(N 以 `node scripts/tools/dispatch-audit-dims.mjs` 輸出為準,禁 hardcode」 sha:7ba504ddf55b
+// @implements-reviewed 2026-12-20: 「逐一比較同元件三層的讀者任務」調整判讀方法，稽核編號與分派規則不變。
 // @implements-reviewed 2026-12-17: 第 39 列(Row-layout slot)加了第二種手刻寫法「或 `<span line-slot shrink-0>` slot wrapper」與一行高格子正本的指向(BL-612:C.4 認 line-slot);本處實作的是維數 registry 與分派清單,不讀列內文,判定不用改
 // @implements-reviewed 2026-12-12: 第 40 列的出處行號「L18-22」改指段名「Title 命名」(行號引用解析不到檔;BL-315 搬檔改寫到這一行的腳本路徑後 owner-claims C6(f) 擋新寫的行),規則沒改,判定不用改
 // @implements-reviewed 2026-12-12: 段內「該用 token(縮放)vs 刻意固定」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改

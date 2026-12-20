@@ -31,7 +31,7 @@
 ## Phase 3 — spec.md 7 維度
 
 - [ ] 定位(含 Layout Family + 實作基礎 + 世界級對照)
-- [ ] 何時用(3-5 真實業務情境)
+- [ ] 何時用的條件可由真實任務驗證。
 - [ ] 何時不用(表格:情境 / 改用 / 原因)
 - [ ] 禁止事項(❌ 清單)
 - [ ] 相關 / SSOT pointer(互相 link,ownership 明確)
@@ -53,15 +53,11 @@
 - [ ] cva defaultVariants 正確(Field 家族 default md;其他按 spec 明示)
 - [ ] cva defaultVariants 改動 → 三方同步(spec / docblock / anatomy story)
 
-## Phase 5 — stories(3 個 .stories.tsx 檔)
+## Phase 5 — Storybook
 
-- [ ] `{name}.stories.tsx` 展示 3-5 真實業務情境(禁 Option A/B/C / 抽象代號 / 極端不現實)
-- [ ] `{name}.anatomy.stories.tsx` 含 6-canonical:Overview + Inspector + ColorMatrix + SizeMatrix + StateBehavior + Accessibility(N/A 段在檔頭 `@anatomy-rationale:` 寫理由;`rules/story-rules.md`「三層定位」)
-- [ ] `{name}.principles.stories.tsx` 含 do/don't Rule stories,每則 title + note + 範例(版面一律用 `src/stories-helpers/examples/tutorial-page.tsx`:`TutorialPage` / `TutorialSection` / `createTutorialRule`,不自抄 Rule / Section —— category-templates.md「教學框的間距與標題」;閘 `scripts/gates/static/tutorial-page-invariant.mjs`)
-- [ ] 「人」test 過:遮標題 5 秒能懂情境
-- [ ] 「舉一反三」test 過:讀者推得出自己產品怎用
-- [ ] hook `check_story_invariants.sh` R1 anatomy(原 check_story_anatomy.sh folded 折入)未觸發 block(無手刻 list item / label Button dismiss / 自刻 overlay)
-- [ ] Storybook title path 正確(`Design System/Components/{Name}/{中文子頁}` 或 `Design System/Internal/{Name}/...`)
+- [ ] 分類、頁面和標題符合 `rules/story-rules.md`。已依 `story-writing/references/category-templates.md` 核對適用的 `traits`。
+- [ ] `check_story_invariants.sh` 通過，展示頁使用設計系統的元件。
+- [ ] 完成 `story-writing/references/self-check.md`，包含公開元件的三層檢閱。
 
 ## Phase 6 — Self quality-gate chain
 

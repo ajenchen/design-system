@@ -18,7 +18,7 @@ const meta: Meta<typeof Rating> = {
     docs: {
       description: {
         component:
-          '讓使用者點一顆整星給分；已提交的個人或平均評分一律用唯讀精簡版「★ 4.7 (12,843)」顯示。連續數值改用 Slider，二元喜好改用 Switch 或 icon button，完成進度改用 ProgressBar / CircularProgress。',
+          '用 Rating 讓使用者給整星評分，或顯示已送出的分數與平均分。需要細調連續數值時用 Slider。',
       },
     },
   },
@@ -108,7 +108,7 @@ export const InField: Story = {
     docs: {
       description: {
         story:
-          '訂單完成後幫這次服務評分。需要填的只有評分,所以沒給分時「送出評分」停用,給了分就可以按;沒給分就離開評分,欄位顯示「請至少給 1 星」。送出成功後跳出「評分已送出」提示(Toast),同一欄改成唯讀精簡版。',
+          '至少給 1 星才能送出。試著先離開未評分的欄位，再選取星數並送出，觀察錯誤提示與唯讀結果。',
       },
     },
   },

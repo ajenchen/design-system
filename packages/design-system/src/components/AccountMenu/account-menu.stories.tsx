@@ -2,6 +2,7 @@
 // (WorkspaceBrand + AccountMenu archetype;_demo-helpers 依 naming-conventions 只供同資料夾消費,
 //  故本檔照 M23(d) 抄 production baseline 結構 + cite,不 cross-folder import demo helper)
 import * as React from 'react'
+import { fn } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AccountMenu } from './account-menu'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
@@ -13,12 +14,17 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '全域 chrome 中目前登入者的帳號入口，以 avatar 開啟個人資料、設定與登出選單。primary-header 模式需要唯一帳號入口時使用；他人資訊改用 ProfileCard。' } },
+    docs: { description: { component: '在全域標頭放置登入者的頭像，點開即可查看個人資料、調整設定或登出。查看同事資料請用 ProfileCard。' } },
   },
 }
 export default meta
 
-const noop = () => {}
+// 選單在 Storybook 記錄操作，不執行實際帳號變更。
+const accountActions = {
+  onViewProfile: fn().mockName('查看個人資料'),
+  onOpenSettings: fn().mockName('開啟設定'),
+  onSignOut: fn().mockName('登出'),
+}
 
 // 示範資料對齊 AppShell demo baseline(Alan Chen / EMP-1001,真實業務場景)
 const DEMO_USER = {
@@ -44,9 +50,7 @@ function GlobalHeaderWithAccount({ user }: { user: React.ComponentProps<typeof A
       <div className="flex-1" />
       <AccountMenu
         user={user}
-        onViewProfile={noop}
-        onOpenSettings={noop}
-        onSignOut={noop}
+        {...accountActions}
       />
     </ChromeHeader>
   )
@@ -54,6 +58,7 @@ function GlobalHeaderWithAccount({ user }: { user: React.ComponentProps<typeof A
 
 export const GlobalHeaderEntry: StoryObj = {
   name: '全域標頭帳號入口',
+  parameters: { docs: { description: { story: '點開右側頭像即可核對目前帳號。此範例只記錄選到的動作，不會真的登出。' } } },
   render: () => <GlobalHeaderWithAccount user={DEMO_USER} />,
 }
 
@@ -63,7 +68,7 @@ export const GlobalHeaderEntry: StoryObj = {
 export const WithPresence: StoryObj = {
   name: '頭像帶在線狀態',
   parameters: {
-    docs: { description: { story: '自己的在線狀態畫在帳號入口的頭像右下角(同 Avatar 的狀態點);讀屏念「帳號與設定,線上」。狀態點不另做外觀。' } },
+    docs: { description: { story: '頭像右下角顯示線上狀態，讀屏時會連同「帳號與設定」一起讀出。' } },
   },
   render: () => <GlobalHeaderWithAccount user={{ ...DEMO_USER, avatar: { ...DEMO_USER.avatar, status: 'online' } }} />,
 }
@@ -71,14 +76,13 @@ export const WithPresence: StoryObj = {
 // ── 展開快照(M15 visual-audit coverable:不需真人點擊即可截圖選單內容)──
 export const OpenSnapshot: StoryObj = {
   name: '展開快照',
+  tags: ['test-only'],
   render: () => (
     // @layout-space-magic-ok: 展開快照在下方保留 256px 畫布高度,讓開著的選單落在 story 畫布內 —— 這是截圖畫布的留白,不是兩個元素之間的間距,layoutSpace 規則管不到;規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值
     <div className="flex justify-end pb-64">
       <AccountMenu
         user={DEMO_USER}
-        onViewProfile={noop}
-        onOpenSettings={noop}
-        onSignOut={noop}
+        {...accountActions}
         defaultOpen
       />
     </div>

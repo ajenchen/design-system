@@ -13,7 +13,7 @@ const meta: Meta<typeof DatePicker> = {
   parameters: {
     docs: {
       description: {
-        component: '用於表單中選擇或顯示單一絕對日期；日期加時間使用 `showTime`。日期範圍改用 `DatePicker.Range`，瀏覽月／週／日事件改用 Calendar，只需輸入純文字日期時改用 Input。',
+        component: '填寫表單日期用 DatePicker。入住和退房等相連的兩個日期用 DatePicker.Range，查看當天有哪些活動則用 Calendar。',
       },
     },
   },
@@ -32,15 +32,14 @@ function LiveDatePickerRange({ value: initial, ...rest }: React.ComponentProps<t
   return <DatePicker.Range {...rest} value={value} onChange={setValue} />
 }
 
-
 /* ── 基本用法 ── */
 export const Default: Story = {
-  name: '基本用法',
+  name: '設定專案截止日',
   render: () => {
     const [value, setValue] = React.useState('2026-04-02')
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
-        <DatePicker value={value} onChange={setValue} />
+        <DatePicker value={value} onChange={setValue} aria-label="專案截止日" />
       </div>
     )
   },
@@ -49,7 +48,7 @@ export const Default: Story = {
 // typeable(2026-05-10 Issue 10):trigger 內渲染真正的文字輸入框接使用者自由輸入,Enter / Blur 解析 commit、Esc reset;不合法輸入標 aria-invalid。Calendar icon 仍開 popover。
 export const TypedInput: Story = {
   name: '可直接輸入日期',
-  parameters: { docs: { description: { story: '欄位可以直接打日期:按 Enter 或離開欄位時解析,打錯的格式會標成錯誤;旁邊的月曆圖示照樣能打開月曆選。' } } },
+  parameters: { docs: { description: { story: '按 Enter 或離開欄位時檢查格式。也可點月曆圖示選日期。' } } },
   render: () => {
     const [value, setValue] = React.useState('2026-04-02')
     const [showTimeValue, setShowTimeValue] = React.useState('2026-04-02T14:30:00')
@@ -57,14 +56,13 @@ export const TypedInput: Story = {
       <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
         <div>
           <p className="text-caption text-fg-secondary mb-[var(--layout-space-tight)]">
-            日期:支援 <code>2026-04-02</code> / <code>2026/04/02</code> 等格式,Enter / Blur 解析,
-            不合法輸入標 <code>aria-invalid</code>。
+            到期日可輸入 2026-04-02 或 2026/04/02。
           </p>
           <DatePicker typeable value={value} onChange={setValue} />
         </div>
         <div>
           <p className="text-caption text-fg-secondary mb-[var(--layout-space-tight)]">
-            日期 + 時間(showTime):框裡的時間跟語系(zh-TW「2026/04/02 下午2:30」),照這個寫法或 <code>2026-04-02 14:30</code> 打都收,月曆與時間欄仍可用。
+            預約時間可輸入 2026-04-02 14:30，也可照欄位顯示的格式輸入。
           </p>
           <DatePicker typeable showTime value={showTimeValue} onChange={setShowTimeValue} />
         </div>
@@ -94,16 +92,16 @@ export const Modes: Story = {
   name: '四模式',
   render: () => (
     <ExampleStack className="max-w-xs">
-      <ExampleSection title="edit">
+      <ExampleSection title="edit" description="申請中，可改假期">
         <LiveDatePicker value="2026-04-02" />
       </ExampleSection>
-      <ExampleSection title="view">
+      <ExampleSection title="view" description="請假紀錄">
         <DatePicker mode="view" value="2026-04-02" />
       </ExampleSection>
-      <ExampleSection title="readonly">
+      <ExampleSection title="readonly" description="送審後唯讀">
         <DatePicker mode="readonly" value="2026-04-02" />
       </ExampleSection>
-      <ExampleSection title="disabled">
+      <ExampleSection title="disabled" description="撤回後停用">
         <DatePicker mode="disabled" value="2026-04-02" />
       </ExampleSection>
       {/* 空值(null)與完整 state 矩陣由 anatomy 的 StateBehavior / ColorMatrix 擁有,不在此重複 */}
@@ -118,7 +116,7 @@ export const Clearable: Story = {
     const [value, setValue] = React.useState('2026-04-02')
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
-        <p className="text-caption text-fg-muted">有值時右側出現清除按鈕</p>
+        <p className="text-caption text-fg-muted">結案日（清除即可取消日期篩選）</p>
         <DatePicker value={value} onChange={setValue} clearable />
       </div>
     )
@@ -146,7 +144,7 @@ const SIZE_NAME = { sm: '小', md: '標準', lg: '大' } as const
 export const SizeAlignment: Story = {
   name: '尺寸',
   // 只留欄位本身、補上欄位名稱(稽核 L101:拿掉三顆 primary 送出與程式碼標籤);尺寸說明放 docs
-  parameters: { docs: { description: { story: '由上到下是小、標準、大三種尺寸;同一個尺寸與按鈕、其他欄位等高。' } } },
+  parameters: { docs: { description: { story: '由上而下為小、標準和大尺寸，可與同尺寸按鈕對齊。' } } },
   render: () => {
     const [sm, setSm] = React.useState('2026-04-02')
     const [md, setMd] = React.useState('2026-04-02')
@@ -164,19 +162,19 @@ export const SizeAlignment: Story = {
 
 /* ── DatePicker.Range — Ant-style 區間選擇(2026-04-21 新增)── */
 export const RangePicker: Story = {
-  name: '範圍模式:訂房 / 訂機票情境',
+  name: '訂機票與住宿的起訖日期',
   render: () => {
     const [range, setRange] = React.useState<[string | null, string | null]>(['2026-04-15', '2026-04-20'])
     return (
       <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
           <p className="text-caption text-fg-muted">
-            兩個輸入框加中間箭頭:點開始欄開月曆選起日,選完自動跳到結束欄選迄日;有值時右側出現清除鈕。
+            來回機票（先選出發日，再選回程日）
           </p>
           <DatePicker.Range value={range} onChange={setRange} clearable />
         </div>
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <p className="text-caption text-fg-muted">還沒選日期(沒有值,所以不顯示清除鈕):</p>
+          <p className="text-caption text-fg-muted">住宿日期</p>
           <LiveDatePickerRange
             value={[null, null]}
             placeholder={['入住日期', '退房日期']}
@@ -191,18 +189,19 @@ export const RangePicker: Story = {
 /* ── 錯誤狀態(form validation 表現)── */
 export const WithError: Story = {
   name: '錯誤狀態',
+  parameters: { docs: { description: { story: '以下固定顯示送出出差申請時的三種錯誤。' } } },
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-xs">
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
         <p className="text-caption text-fg-muted">
-          驗證失敗時外框轉紅色,滑過或聚焦時同步用較深的紅。
+          出發日須晚於申請日（4 月 2 日）
         </p>
         <LiveDatePicker error value="2026-04-02" />
       </div>
-      <LiveDatePicker error value={null} placeholder="必填日期" />
+      <LiveDatePicker error value={null} placeholder="請填寫出發日期" />
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
         <p className="text-caption text-fg-muted">
-          出差期間超過公司上限 14 天:點開其中一端時,那一端壓在外框下邊的線也是紅色,跟外框同色。
+          出差天數超過 14 天，請縮短行程。
         </p>
         <LiveDatePickerRange error value={['2026-04-01', '2026-04-20']} placeholder={['出發日期', '返回日期']} />
       </div>
@@ -214,18 +213,18 @@ export const WithError: Story = {
 export const ShowTime: Story = {
   name: '日期加時間:會議排程',
   render: () => {
-    const [single, setSingle] = React.useState<string>('2026-04-15T14:30:00')
+    const [single, setSingle] = React.useState<string>('2026-04-15T14:35:00')
     return (
       <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-xs">
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
           <p className="text-caption text-fg-muted">
-            日期加時間:展開後月曆右邊多出時間欄可以捲動選 —— 12 小時的語系(預設 zh-TW)是「時(12、01…11)/ 分 / 上午下午」三欄、頂端寫「下午2:30」,24 小時的語系(例 en-GB)是「時(00–23)/ 分」兩欄;底下有「此刻」與「確定」,按「確定」才套用。選好的值同時帶日期與時間。
+            會議開始時間（可選到分鐘）
           </p>
-          <DatePicker showTime value={single} onChange={setSingle} clearable />
+          <DatePicker showTime value={single} onChange={setSingle} clearable aria-label="會議開始時間" />
         </div>
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <p className="text-caption text-fg-muted">會議常用每 15 分鐘一格:</p>
-          <DatePicker showTime minuteStep={15} value={single} onChange={setSingle} />
+          <p className="text-caption text-fg-muted">會議室預約（每 15 分鐘一格）</p>
+          <LiveDatePicker showTime minuteStep={15} value="2026-04-15T14:30:00" aria-label="會議室預約時間" />
         </div>
       </div>
     )
@@ -241,7 +240,7 @@ const openPopoverPlay = (selector: string) => async ({ canvasElement }: { canvas
 /* ── OpenSnapshot:Range popover 內 range track 視覺驗證(M15)── */
 export const RangePopoverOpen: Story = {
   name: '範圍:浮層展開狀態',
-  parameters: { docs: { description: { story: '範圍模式打開月曆的樣子:已選區間的灰色底條與日期按鈕同高(標準尺寸 28×28),格子上下不多留 2px 空白(2026-05-02 設計準則 Q8)。' } } },
+  parameters: { docs: { description: { story: '灰底連起已選的日期，兩端標出入住日和退房日。' } } },
   render: () => {
     const [range, setRange] = React.useState<[string | null, string | null]>(['2026-05-04', '2026-05-12'])
     return (
@@ -257,7 +256,7 @@ export const RangePopoverOpen: Story = {
 /* ── OpenSnapshot:showTime popover 內 TimePicker side panel(M15)── */
 export const ShowTimePopoverOpen: Story = {
   name: '日期加時間:浮層展開狀態',
-  parameters: { docs: { description: { story: '日期加時間打開的樣子:月曆右邊是時間欄(頂端用欄位同一種寫法顯示目前選的時間,預設 zh-TW 是「下午2:30」;下面是「時(12、01…11)/ 分 / 上午下午」三欄捲動選,24 小時的語系是「時 / 分」兩欄),底下是「此刻」與「確定」。時間欄跟月曆一樣高,頂端那列跟月曆的「年月」列對齊(2026-05-02 設計準則)。' } } },
+  parameters: { docs: { description: { story: '右側時間欄與月曆並排。按「此刻」選現在的時間，或調整時、分後按「確定」。' } } },
   render: () => {
     const [v, setV] = React.useState<string>('2026-04-15T14:30:00')
     return (
@@ -272,15 +271,15 @@ export const ShowTimePopoverOpen: Story = {
 
 /* ── OpenSnapshot:needConfirm date-only(2026-07-05 D4 修 footer gate 死路)── */
 export const NeedConfirmDateOnlyOpen: Story = {
-  name: '需確認:合約生效日確認',
-  parameters: { docs: { description: { story: '需確認模式:選日期只會先暫存(輸入框即時顯示),要按下方「確定」才真正套用。適用選錯成本高的日期,例如合約生效日、帳單結算起算日。' } } },
+  name: '確認合約生效日',
+  parameters: { docs: { description: { story: '合約生效日會影響計費。選好後先核對日期，再按「確定」套用。' } } },
   render: () => {
     const [effectiveDate, setEffectiveDate] = React.useState('2026-08-01')
     return (
       // @layout-space-magic-ok: 展開快照在欄位下方保留 420px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(ec7466f5 同值,原寫法 style paddingBottom: 420)
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs pb-[420px]">
         <p className="text-caption text-fg-muted">
-          合約生效日選錯成本高:點日期先暫存,按「確定」才真正寫入。
+          合約生效日
         </p>
         {/* 不在欄位下方放「已提交值」讀數:產品裡提交的值就在欄位本身(與 DateGrid 範例同一條,user 2026-11-27 確認頁「不可能會在元件內出現吧？」) */}
         <DatePicker needConfirm value={effectiveDate} onChange={setEffectiveDate} />
@@ -301,9 +300,9 @@ const isStoreClosed = (date: Date) => {
 }
 export const DisabledDates: Story = {
   name: '不可選日期:門市維修預約',
-  parameters: { docs: { description: { story: '週末與 12/25 不開放預約:這些日子在日曆上不可選(灰底圓圈 + 淺灰字、點不動、鍵盤跳過);直接打字輸入不開放的日期,欄位標成錯誤、保留打的字讓使用者修。' } } },
+  parameters: { docs: { description: { story: '週末和 12 月 25 日無法點選。若直接輸入休息日，欄位會標出錯誤並保留原文供修改。' } } },
   render: () => (
-    // @layout-space-magic-ok: 展開快照在欄位下方保留 420px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 與「需確認:合約生效日確認」同一個畫布留白值,規格沒寫這個值、不由 AI 補進規格(F-S7;2026-11-26 新增,C33 範例)
+    // @layout-space-magic-ok: 展開快照在欄位下方保留 420px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 與「確認合約生效日」同一個畫布留白值,規格沒寫這個值、不由 AI 補進規格(F-S7;2026-11-26 新增,C33 範例)
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs pb-[420px]">
       <p className="text-caption text-fg-muted">預約到店維修(週末與 12/25 不開放)</p>
       <LiveDatePicker typeable value="2026-12-08" disabledDate={isStoreClosed} aria-label="預約日期" />
@@ -342,7 +341,7 @@ export const DisabledDates: Story = {
 const isToday = (date: Date) => date.toDateString() === new Date().toDateString() // @nondeterministic-ok: 「今天」就是被測的性質(元件用真實今天判斷「此刻」);「此刻」在任何日期都停用,截圖不隨日期變(2026-11-28 新增;date-picker.spec.md「不可選日期」BL-027 那一條)
 export const NowUnavailable: Story = {
   name: '「此刻」停用:門市今天盤點',
-  parameters: { docs: { description: { story: '門市今天盤點、暫停預約:今天在月曆上不可選,面板底的「此刻」跟著停用(灰掉、按了不做事、鍵盤仍停得到),滑過或聚焦會說明「今天不可選」。原因的字可用 `labels.nowDisabledReason` 換。' } } },
+  parameters: { docs: { description: { story: '今天不可預約，因此「此刻」也會停用。移入滑鼠或用鍵盤聚焦，便能查看原因。' } } },
   render: () => (
     // @layout-space-magic-ok: 展開快照在欄位下方保留 480px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 與「日期加時間:浮層展開狀態」同一個畫布留白值,規格沒寫這個值、不由 AI 補進規格(F-S7;2026-11-28 新增,範例出處 date-picker.spec.md「不可選日期」BL-027 那一條)
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs pb-[480px]">
@@ -373,7 +372,7 @@ export const NowUnavailable: Story = {
 /* ── OpenSnapshot:showTime Range popover(activeEnd='start')── */
 export const ShowTimeRangePopoverOpen: Story = {
   name: '日期加時間範圍:浮層展開狀態',
-  parameters: { docs: { description: { story: '日期加時間的範圍打開的樣子:一次只編一端,所以只顯示正在編的那一端的一個月(這裡是開始日),右邊是時間欄,底下只有「確定」—— 按下才套用這一端。一次編一端是 Ant Design 範圍選擇器的做法(2026-05-02 設計準則)。' } } },
+  parameters: { docs: { description: { story: '每次編輯一端，面板只顯示一個月，右側留給時間欄。按「確定」套用區間。' } } },
   render: () => {
     const [range, setRange] = React.useState<[string | null, string | null]>([
       '2026-04-15T09:00:00',
@@ -426,22 +425,22 @@ const RangePreviewCanvas = () => {
 }
 
 export const RangePreviewExtend: Story = {
-  name: '範圍預覽:往後延長(框長過灰色軌道)',
-  parameters: { docs: { description: { story: '已選 5/4–5/12、正在選結束日,滑鼠停在 5/20:藍色細框從 5/4 框到 5/20,**長過灰色軌道、跨列畫到白底格上**,框的右端就是停留日的半圓(缺口朝區間);灰色軌道照舊顯示現在的 5/4–5/12。與下一則「往前縮短」成對:這則看框在軌道外,下一則看框在軌道內。' } } },
+  name: '範圍預覽｜延後結束',
+  parameters: { docs: { description: { story: '原訂 5/4 至 5/12。將結束日移到 5/20，預覽框會延伸到原本灰底以外。' } } },
   render: () => <RangePreviewCanvas />,
   play: rangePreviewPlay('end', '2026-05-20'),
 }
 
 export const RangePreviewShrink: Story = {
-  name: '範圍預覽:往前縮短(框縮在軌道內,尾段只剩灰底)',
-  parameters: { docs: { description: { story: '已選 5/4–5/12、正在選結束日,滑鼠停在中段的 5/7:框只到 5/7,**縮在灰色軌道裡面,5/8–5/12 只剩灰底、沒有框**——「現在是 5/4–5/12」與「點下去會變 5/4–5/7」同時看得到,這是灰色軌道留著的理由(Q4);停留日不再畫單獨的一圈。與上一則「往後延長」成對:上一則看框在軌道外,這則看框在軌道內。' } } },
+  name: '範圍預覽｜提早結束',
+  parameters: { docs: { description: { story: '把結束日移到 5/7。框外仍有灰底的 5/8 至 5/12，就是縮短後會移除的日期。' } } },
   render: () => <RangePreviewCanvas />,
   play: rangePreviewPlay('end', '2026-05-07'),
 }
 
 export const RangePreviewStart: Story = {
-  name: '範圍預覽:重選開始日',
-  parameters: { docs: { description: { story: '已選 5/4–5/12、正在選開始日,滑鼠停在 5/1:框從 5/1 到 5/12,停留日成為框的左端半圓(缺口朝右);結束日之後的日子不可點也不預覽。(兩月視圖不渲染鄰月日子,所以停留點取本月的 5/1,不取四月底)' } } },
+  name: '範圍預覽｜更改開始日',
+  parameters: { docs: { description: { story: '把開始日移到 5/1，結束日仍是 5/12。結束日之後的日期無法選取，也不會出現預覽框。' } } },
   render: () => <RangePreviewCanvas />,
   play: rangePreviewPlay('start', '2026-05-01'),
 }
@@ -457,7 +456,7 @@ export const ShowTimeRange: Story = {
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-lg">
         <p className="text-caption text-fg-muted">
-          範圍 + 時間:點開始欄選起始日期與時間,點結束欄選結束的日期與時間;兩端都選好、按下方「確定」才會套用。
+          活動起訖時間（每 15 分鐘一格）
         </p>
         <DatePicker.Range
           showTime
@@ -481,7 +480,7 @@ export const View: Story = {
       <DescriptionItem label="預設格式">
         <DatePicker mode="view" value="2026-04-02" />
       </DescriptionItem>
-      <DescriptionItem label="完整日期">
+      <DescriptionItem label="美式英文日期">
         {/* 明寫 en-US:元件預設語系 2026-11-24 起是 zh-TW,不寫會跟下一列「中文日期」一模一樣 */}
         <DatePicker mode="view" value="2026-04-02" locale="en-US" formatOptions={{ year: 'numeric', month: 'long', day: 'numeric' }} />
       </DescriptionItem>

@@ -29,7 +29,7 @@ import {
   type ChartConfig,
 } from './chart'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { StoryLink, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { AREA_FILL_OPACITY, AREA_STROKE_WIDTH, PIE_ANIMATION_BEGIN } from './_chart-style'
 
 const meta: Meta = {
@@ -40,7 +40,7 @@ export default meta
 type Story = StoryObj
 
 // ── Sample data ────────────────────────────────────────────────────────────
-// 真實業務場景:三個月網站流量(對標 Vercel Analytics dashboard)
+// 真實業務場景:六個月網站流量(對標 Vercel Analytics dashboard)
 
 const visitorData = [
   { month: '1 月', desktop: 186, mobile: 80 },
@@ -52,8 +52,8 @@ const visitorData = [
 ]
 
 const visitorConfig = {
-  desktop: { label: 'Desktop', color: 'var(--chart-1)' },
-  mobile:  { label: 'Mobile',  color: 'var(--chart-2)' },
+  desktop: { label: '桌面版', color: 'var(--chart-1)' },
+  mobile:  { label: '行動版',  color: 'var(--chart-2)' },
 } satisfies ChartConfig
 
 // 訂閱方案分布(對標 Stripe dashboard)
@@ -65,7 +65,7 @@ const subscriptionData = [
   { tier: 'pro',        users: 340, fill: 'var(--color-pro)' },
   { tier: 'team',       users: 180, fill: 'var(--color-team)' },
   { tier: 'enterprise', users: 42,  fill: 'var(--color-enterprise)' },
-]
+] satisfies { tier: keyof typeof subscriptionConfig; users: number; fill: string }[]
 
 const subscriptionConfig = {
   free:       { label: 'Free',       color: 'var(--chart-1)' },
@@ -79,10 +79,10 @@ const subscriptionConfig = {
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
+    <ExampleStack>
       <div>
-        <H3>Bar Chart — 6 個月 Desktop vs Mobile 訪問量</H3>
-        <Desc>ChartConfig 定義 desktop / mobile 兩類別分別對應 --chart-1 / --chart-2,ChartContainer 自動注入 scoped CSS var <code>--color-desktop</code> / <code>--color-mobile</code>,Recharts Bar <code>fill="var(--color-desktop)"</code> 直接消費。Tooltip / Legend 都用 DS token 覆寫。</Desc>
+        <H3>桌面版與行動版的月訪問量</H3>
+        <Desc>圖表透過 <code>dataKey</code> 找到各系列的數值，提示與圖例則共用 <code>ChartConfig</code> 的名稱和配色。</Desc>
         <div className="max-w-2xl">
           <ChartContainer config={visitorConfig}>
             <BarChart accessibilityLayer data={visitorData}>
@@ -99,48 +99,25 @@ export const Overview: Story = {
       </div>
 
       <div>
-        <H3>Line Chart — 趨勢顯示</H3>
-        <Desc>同一份資料改 Line chart:適合強調趨勢而非數值比較。</Desc>
-        <div className="max-w-2xl">
-          <ChartContainer config={visitorConfig}>
-            <LineChart accessibilityLayer data={visitorData}>
-              <CartesianGrid vertical={false} />
-              <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
-              <YAxis tickLine={false} axisLine={false} />
-              <ChartTooltip content={<ChartTooltipContent indicator="line" />} />
-              <ChartLegend content={<ChartLegendContent />} />
-              <Line dataKey="desktop" type="monotone" stroke="var(--color-desktop)" strokeWidth={2} dot={false} />
-              <Line dataKey="mobile" type="monotone" stroke="var(--color-mobile)" strokeWidth={2} dot={false} />
-            </LineChart>
-          </ChartContainer>
+        <H3>API 速查</H3>
+        <div className="overflow-x-auto">
+          <table className="text-caption border-collapse">
+            <thead><tr><Th>Export</Th><Th>角色</Th><Th>說明</Th></tr></thead>
+            <tbody>
+              <tr><Td mono>ChartContainer</Td><Td>容器</Td><Td>自動產生各系列的顏色變數 --color-{'{key}'}</Td></tr>
+              <tr><Td mono>ChartConfig</Td><Td>型別</Td><Td>{'{'}[key]: {'{'} label, color | theme, icon? {'}'}{'}'}</Td></tr>
+              <tr><Td mono>ChartTooltip</Td><Td>Recharts Tooltip alias</Td><Td>直接 re-export Recharts Tooltip</Td></tr>
+              <tr><Td mono>ChartTooltipContent</Td><Td>tooltip 視覺</Td><Td>以 indicator 切換標記，hideLabel 和 hideIndicator 可分別隱藏標題和標記</Td></tr>
+              <tr><Td mono>ChartLegend</Td><Td>Recharts Legend alias</Td><Td>直接 re-export</Td></tr>
+              <tr><Td mono>ChartLegendContent</Td><Td>legend 視覺</Td><Td>顯示各系列名稱和色塊</Td></tr>
+              <tr><Td mono>ChartStyle</Td><Td>系列配色</Td><Td>由 ChartContainer 自動套用</Td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
-
-      <div>
-        <H3>Pie Chart — 訂閱方案分布</H3>
-        <Desc>4 類別用 --chart-1..4,ChartConfig.key 與資料的 dataKey 對齊(pie 的 fill 改用 payload.fill)。</Desc>
-        <div className="max-w-sm">
-          <ChartContainer config={subscriptionConfig}>
-            <PieChart>
-              <ChartTooltip content={<ChartTooltipContent hideLabel />} />
-              <Pie
-                animationBegin={PIE_ANIMATION_BEGIN}
-                data={subscriptionData}
-                dataKey="users"
-                nameKey="tier"
-                innerRadius={40}
-                strokeWidth={2}
-              />
-              <ChartLegend content={<ChartLegendContent nameKey="tier" />} />
-            </PieChart>
-          </ChartContainer>
-        </div>
-      </div>
-    </div>
+    </ExampleStack>
   ),
 }
-
-// ── Inspector sample(單一資料集,供檢閱器使用)─────────────────────────────
 
 type ChartType = 'bar' | 'line' | 'area' | 'pie'
 
@@ -157,7 +134,7 @@ export const Inspector: Story = {
     docs: {
       description: {
         story:
-          '右側 Controls 切 chart 類型與視覺選項即時 render,取代 Figma inspect。切 type 觀察同一份 ChartConfig(desktop / mobile)在不同圖表類型下的色彩應用;tooltipIndicator 切換 dot / line / dashed 看指示器視覺差異。',
+          '長條圖、折線圖與面積圖使用同一份訪問量資料。圓餅圖改用訂閱方案人數，沒有座標網格。切換提示標記，查看圓點、實線與虛線的差別。',
       },
     },
   },
@@ -171,20 +148,21 @@ export const Inspector: Story = {
     type: {
       control: 'select',
       options: ['bar', 'line', 'area', 'pie'],
-      description: 'bar=數值比較 / line=趨勢 / area=累積 / pie=比例分布',
+      description: '切換長條圖、折線圖、面積圖或圓餅圖',
     },
     showLegend: { control: 'boolean', description: '顯示底部圖例' },
-    showGrid: { control: 'boolean', description: '顯示 Cartesian 網格(bar / line / area 適用)' },
+    showGrid: { control: 'boolean', if: { arg: 'type', neq: 'pie' }, description: '顯示座標網格' },
     tooltipIndicator: {
       control: 'select',
       options: ['dot', 'line', 'dashed'],
-      description: 'tooltip 色彩指示器形狀',
+      description: '提示中的標記形狀',
     },
   },
   render: (args) => {
     const { type, showLegend, showGrid, tooltipIndicator } = args as InspectorArgs
     return (
       <div className="max-w-2xl">
+        {type === 'pie' && <Desc>{subscriptionData.map(({ tier, users }) => `${subscriptionConfig[tier].label} ${users} 人`).join('、')}</Desc>}
         <ChartContainer config={type === 'pie' ? subscriptionConfig : visitorConfig}>
           {type === 'bar' ? (
             <BarChart accessibilityLayer data={visitorData}>
@@ -204,7 +182,7 @@ export const Inspector: Story = {
               <ChartTooltip content={<ChartTooltipContent indicator={tooltipIndicator} />} />
               {showLegend && <ChartLegend content={<ChartLegendContent />} />}
               <Line dataKey="desktop" type="monotone" stroke="var(--color-desktop)" strokeWidth={2} dot={false} />
-              <Line dataKey="mobile" type="monotone" stroke="var(--color-mobile)" strokeWidth={2} dot={false} />
+              <Line dataKey="mobile" type="monotone" stroke="var(--color-mobile)" strokeWidth={2} strokeDasharray="4 4" dot={false} />
             </LineChart>
           ) : type === 'area' ? (
             <AreaChart accessibilityLayer data={visitorData}>
@@ -218,7 +196,7 @@ export const Inspector: Story = {
             </AreaChart>
           ) : (
             <PieChart>
-              <ChartTooltip content={<ChartTooltipContent hideLabel indicator={tooltipIndicator} />} />
+              <ChartTooltip content={<ChartTooltipContent hideLabel nameKey="tier" indicator={tooltipIndicator} />} />
               <Pie animationBegin={PIE_ANIMATION_BEGIN} data={subscriptionData} dataKey="users" nameKey="tier" innerRadius={40} strokeWidth={2} />
               {showLegend && <ChartLegend content={<ChartLegendContent nameKey="tier" />} />}
             </PieChart>
@@ -234,16 +212,16 @@ export const CategoryTokens: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>--chart-1..5（5 色類別 token）</H3>
-        <Desc>圖表類別配色專用變數,用的是固定底層色（不隨互動色變動），避免互動色換色時影響圖表的類別色彩意義。超過 5 類別時應把小類別合併成「其他」,或改用其他圖表類型。</Desc>
+        <H3>五種系列色</H3>
+        <Desc>使用圖表專屬色，避免按鈕等互動元件換色時改變資料系列的意義。</Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
-            <thead><tr><Th>Token</Th><Th>Light mode</Th><Th>Dark mode</Th><Th>建議</Th></tr></thead>
+            <thead><tr><Th>Token</Th><Th>淺色</Th><Th>深色</Th><Th>建議</Th></tr></thead>
             <tbody>
               <tr><Td><TokenCell token="--chart-1" display="fill-chart-1" /></Td><Td mono>blue-6</Td><Td mono>blue-6</Td><Td>第一類別(主要)</Td></tr>
               <tr><Td><TokenCell token="--chart-2" display="fill-chart-2" /></Td><Td mono>purple-6</Td><Td mono>purple-6</Td><Td>第二類別</Td></tr>
               <tr><Td><TokenCell token="--chart-3" display="fill-chart-3" /></Td><Td mono>green-6</Td><Td mono>green-6</Td><Td>第三類別</Td></tr>
-              <tr><Td><TokenCell token="--chart-4" display="fill-chart-4" /></Td><Td mono>yellow-7</Td><Td mono>yellow-6</Td><Td>第四類別(light 用 step-7 提高對比)</Td></tr>
+              <tr><Td><TokenCell token="--chart-4" display="fill-chart-4" /></Td><Td mono>yellow-7</Td><Td mono>yellow-6</Td><Td>第四類別</Td></tr>
               <tr><Td><TokenCell token="--chart-5" display="fill-chart-5" /></Td><Td mono>deep-orange-6</Td><Td mono>deep-orange-6</Td><Td>第五類別</Td></tr>
             </tbody>
           </table>
@@ -258,8 +236,8 @@ export const ColorMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>Chart 整體 + Tooltip + Legend + Grid 視覺 token</H3>
-        <Desc>所有非資料的視覺(tooltip / legend / grid / axis)都透過本 DS token 控制,確保跨圖表類型的視覺一致。</Desc>
+        <H3>座標、提示與圖例</H3>
+        <Desc>長條圖以色帶標示指向的區域，折線圖則顯示一條比網格更深的線。</Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead><tr><Th>區塊</Th><Th>Token / utility</Th><Th>說明</Th></tr></thead>
@@ -281,23 +259,6 @@ export const ColorMatrix: Story = {
         </div>
       </div>
 
-      <div>
-        <H3>API 速查</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead><tr><Th>Export</Th><Th>角色</Th><Th>說明</Th></tr></thead>
-            <tbody>
-              <tr><Td mono>ChartContainer</Td><Td>外殼 + config provider</Td><Td>包 ResponsiveContainer,注入 scoped CSS var --color-{'{key}'}</Td></tr>
-              <tr><Td mono>ChartConfig</Td><Td>型別</Td><Td>{'{'}[key]: {'{'} label, color | theme, icon? {'}'}{'}'}</Td></tr>
-              <tr><Td mono>ChartTooltip</Td><Td>Recharts Tooltip alias</Td><Td>直接 re-export Recharts Tooltip</Td></tr>
-              <tr><Td mono>ChartTooltipContent</Td><Td>tooltip 視覺</Td><Td>DS token 版;props:indicator(dot/line/dashed) / hideLabel / hideIndicator</Td></tr>
-              <tr><Td mono>ChartLegend</Td><Td>Recharts Legend alias</Td><Td>直接 re-export</Td></tr>
-              <tr><Td mono>ChartLegendContent</Td><Td>legend 視覺</Td><Td>DS token 版</Td></tr>
-              <tr><Td mono>ChartStyle</Td><Td>scoped CSS 注入</Td><Td>ChartContainer 自動使用,consumer 通常不直接呼叫</Td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
     </div>
   ),
 }
@@ -310,7 +271,8 @@ export const Accessibility = {
     <div className="max-w-3xl text-body text-fg-secondary">
       {/* 標題 → 一段文字 = tight(內容之間本來就是 tight;A4 甲,寫死 mb-2 改 token、跟著密度) */}
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"  鍵盤與讀屏  :Recharts v3 的 accessibilityLayer 預設啟用(本頁長條、折線、面積圖範例顯式標明此 prop,文件化此依賴)。啟用時圖表 SVG 取得 tabIndex=0 + role=\"application\":Tab 聚焦圖表後,方向鍵 ←/→ 沿軸刻度逐一瀏覽資料點;tooltip 內容(ChartTooltipContent)掛 role=\"status\" + aria-live,讀屏器朗讀當前資料點的類別與數值。圓餅 / 環圈圖同樣預設啟用(圖表本身可聚焦),但方向鍵導覽建立在軸刻度的數值索引上,圓餅這類無數值軸的圖無法逐片導覽——若需要讓比例圖也能鍵盤瀏覽,改用可逐項聚焦的呈現方式(例如搭配資料表格)。\n\n  顏色非唯一語義  :不只靠色彩區分類別,配合圖例、軸標籤與圖形變化(例如折線用虛線),讓色盲或黑白列印時仍可辨識。實例見"}<StoryLink kind="Design System/Components/Chart/設計原則" name="顏色不是區分類別的唯一手段">設計原則「顏色不是區分類別的唯一手段」</StoryLink>{"(iOS 實線 / Android 虛線)。\n\n  對比度  :類別色對畫布底色的對比已在色彩設定時考量(淺色模式用較深的一階、深色模式用較淺的一階)。\n\n  驗證  :打開 Storybook 的 a11y 檢測面板應為 0 critical violation。"}</p>
+      <p>按 Tab 聚焦圖表後，用左右方向鍵逐點查看長條、折線或面積圖。Recharts 3 預設啟用 <code>accessibilityLayer</code>，提示以 <code>role="status"</code> 通知螢幕閱讀器目前的系列與數值。</p>
+      <p>圓餅圖與環圈圖可聚焦，但方向鍵無法逐片瀏覽。請在圖旁提供數值摘要或資料表。多系列圖可用<StoryLink kind="Design System/Components/Chart/設計原則" name="顏色不是區分類別的唯一手段">實線與虛線</StoryLink>補足色彩差異。</p>
     </div>
   ),
 }

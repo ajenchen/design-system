@@ -13,7 +13,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: '用於指派、邀請或選擇一位或多位人員，並以 Avatar 幫助辨識同名成員。非人員的單選／多選改用 Select / Combobox；只顯示人員資訊時改用 ProfileCard、Avatar.Group 或 list。',
+        component: '搜尋姓名，從頭像和成員資料確認人選。可指派一位負責人，也可邀請多位成員。',
       },
     },
   },
@@ -69,17 +69,17 @@ const SinglePicker = () => {
   const [val, setVal] = React.useState<PersonValue | null>(samplePeople[0])
   return (
     <ExampleStack className="max-w-xs">
-      <ExampleSection title="edit（可互動）">
+      <ExampleSection title="重新指派負責人">
         <PeoplePicker value={val} people={samplePeople} onChange={(v) => setVal(v[0] ?? null)} aria-label="負責人(edit mode demo)" />
       </ExampleSection>
-      <ExampleSection title="view">
-        <PeoplePicker mode="view" value={samplePeople[0]} />
+      <ExampleSection title="任務清單">
+        <PeoplePicker mode="view" value={val} />
       </ExampleSection>
-      <ExampleSection title="readonly">
-        <PeoplePicker mode="readonly" value={samplePeople[0]} />
+      <ExampleSection title="唯讀欄位">
+        <PeoplePicker mode="readonly" value={val} />
       </ExampleSection>
-      <ExampleSection title="disabled">
-        <PeoplePicker mode="disabled" value={samplePeople[0]} />
+      <ExampleSection title="停用欄位">
+        <PeoplePicker mode="disabled" value={val} />
       </ExampleSection>
     </ExampleStack>
   )
@@ -87,6 +87,7 @@ const SinglePicker = () => {
 
 export const Single: Story = {
   name: '單人',
+  parameters: { docs: { description: { story: '改選負責人，查看同一筆指派在清單、唯讀欄位與停用欄位中的顯示方式。' } } },
   render: () => <SinglePicker />,
 }
 
@@ -123,10 +124,10 @@ function DisabledPersonExample() {
   const [reviewers, setReviewers] = React.useState<PersonValue[]>(assignablePeople.slice(1, 3))
   return (
     <ExampleStack className="max-w-xs">
-      <ExampleSection title="單人:任務負責人">
+      <ExampleSection title="單選任務負責人">
         <PeoplePicker value={owner} people={assignablePeople} onChange={(v) => setOwner(v[0] ?? null)} aria-label="任務負責人" />
       </ExampleSection>
-      <ExampleSection title="多人:程式碼審查者">
+      <ExampleSection title="多選程式碼審查者">
         <PeoplePicker value={reviewers} people={assignablePeople} onChange={setReviewers} aria-label="程式碼審查者" />
       </ExampleSection>
     </ExampleStack>
@@ -135,21 +136,20 @@ function DisabledPersonExample() {
 
 export const DisabledPerson: Story = {
   name: '停用某位成員',
-  parameters: { docs: { description: { story: '休假中的成員不能被指派:人員資料帶 `disabled` 與 `disabledReason`,選單裡那一列變灰、不能選;方向鍵停得到,停到或滑過時原因出在列的右側,讀屏固定念原因。原因不寫進職稱那一行。單人與多人兩種都一樣。' } } },
+  parameters: { docs: { description: { story: 'Eric Tsai 正在休假。打開選單，用方向鍵移到他的名字或將滑鼠移到該列，就能看到無法指派的原因。' } } },
   render: () => <DisabledPersonExample />,
 }
 
 /* ── 多人（互動） ── */
 const MultiPicker = () => {
   const [val, setVal] = React.useState<PersonValue[]>(samplePeople.slice(0, 4))
-  const readonlyVal = samplePeople.slice(0, 4)
   return (
     <ExampleStack className="max-w-xs">
-      <ExampleSection title="edit（可互動,多選）">
+      <ExampleSection title="編輯協作者">
         <PeoplePicker value={val} people={samplePeople} onChange={setVal} aria-label="專案協作者(edit multi demo)" />
       </ExampleSection>
-      <ExampleSection title="readonly">
-        <PeoplePicker mode="readonly" value={readonlyVal} />
+      <ExampleSection title="唯讀名單">
+        <PeoplePicker mode="readonly" value={val} />
       </ExampleSection>
     </ExampleStack>
   )
@@ -157,6 +157,7 @@ const MultiPicker = () => {
 
 export const Multi: Story = {
   name: '多人',
+  parameters: { docs: { description: { story: '逐一移除協作者，觀察名單從多個頭像縮成一人，再變成空值。' } } },
   render: () => <MultiPicker />,
 }
 
@@ -175,7 +176,7 @@ const InlineSearchAttendees = () => {
   return (
     // 版面:區塊之間 layout-space-loose;區段標題 → 內容 = loose(共用 ExampleSection,user 2026-10-21 A4 甲);多個欄位走 FieldGroup
     <ExampleStack className="max-w-xs">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明);窄寬是為了示範標籤換行 */}
-      <ExampleSection title="頭像堆疊(預設)">
+      <ExampleSection title="頭像堆疊">
         <FieldGroup>
           <Field>
             <FieldLabel>必要出席者</FieldLabel>
@@ -187,7 +188,7 @@ const InlineSearchAttendees = () => {
           </Field>
         </FieldGroup>
       </ExampleSection>
-      <ExampleSection title={<>每人一顆標籤(multiDisplay=&quot;pill&quot;)</>}>
+      <ExampleSection title="每人一個標籤">
         <FieldGroup>
           <Field>
             <FieldLabel>會議記錄寄給</FieldLabel>
@@ -205,7 +206,7 @@ const InlineSearchAttendees = () => {
 
 export const MultiInlineSearch: Story = {
   name: '多人 × 欄位內搜尋',
-  parameters: { docs: { description: { story: 'Outlook 排會議:在欄位裡直接打名字找人,選一位關鍵字就清空、游標留在欄位裡接著打下一位。頭像堆疊與每人一顆標籤兩種顯示,各放已有人與還沒選的一格。' } } },
+  parameters: { docs: { description: { story: '輸入姓名邀請與會者。選完一位，搜尋詞會清空，游標留在欄位內，可接著找下一位。手機同樣保留所選的頭像或標籤樣式。' } } },
   render: () => <InlineSearchAttendees />,
 }
 
@@ -354,10 +355,10 @@ const ClearablePicker = () => {
   const [watchers, setWatchers] = React.useState<PersonValue[]>(samplePeople.slice(2, 5))
   return (
     <ExampleStack className="max-w-xs">
-      <ExampleSection title="單人(代理人,選填)">
+      <ExampleSection title="代理人（選填一位）">
         <PeoplePicker clearable value={delegate} people={samplePeople} onChange={(v) => setDelegate(v[0] ?? null)} aria-label="代理人(選填)" />
       </ExampleSection>
-      <ExampleSection title="多人(觀察者,選填)">
+      <ExampleSection title="觀察者（可選多位）">
         <PeoplePicker clearable value={watchers} people={samplePeople} onChange={setWatchers} aria-label="觀察者(選填)" />
       </ExampleSection>
     </ExampleStack>
@@ -387,14 +388,14 @@ const AsyncDirectoryPicker = () => {
 
 export const AsyncDirectoryLoad: Story = {
   name: '人員清單非同步載入',
-  parameters: { docs: { description: { story: 'Jira 任務「協作者」欄位:已選成員隨任務資料先抵達,組織人員名錄約 1.5 秒後才從 API 回來——這 1.5 秒展開只看到一列「載入選項中」,觸發點不轉圈(名錄載入的指示只在選單內);已選成員立即顯示、不報錯,名錄未到前頭像先以姓名縮寫呈現,名錄載入後自動補上頭像。' } } },
+  parameters: { docs: { description: { story: '重新載入後立即展開欄位。已選的協作者會先顯示，約 1.5 秒後就能從完整名錄加人。' } } },
   render: () => <AsyncDirectoryPicker />,
 }
 
 /* ── 選項載入中(首次開啟;開啟態快照,defaultOpen 讓瀏覽器閘不用點擊就看得到) ── */
 export const LoadingFirstOpen: Story = {
   name: '選項載入中(首次開啟)',
-  parameters: { docs: { description: { story: 'Jira 議題「指派人員」第一次展開,組織名錄還沒從 API 回來:清單只有一列「載入選項中」訊息列,與一筆人員等高,觸發點不轉圈;名錄回來後同一個選單直接長出人員列。' } } },
+  parameters: { docs: { description: { story: '第一次開啟選單，名錄還沒載入。載入提示只出現在清單裡。' } } },
   render: () => (
     <div className="max-w-xs">
       <PeoplePicker value={null} people={[]} optionsLoading defaultOpen aria-label="指派人員(首次載入)" />
@@ -404,7 +405,7 @@ export const LoadingFirstOpen: Story = {
 
 export const ValueLoading: Story = {
   name: '值處理中(儲存)',
-  parameters: { docs: { description: { story: '指派人員改成 Bob Lin 後正在寫回 Jira:`loading` 是 Field 家族共用的「這個值在讀取 / 驗證 / 儲存」—— 觸發點右側、箭頭左邊轉圈並標 aria-busy;跟名錄有沒有載入無關。' } } },
+  parameters: { docs: { description: { story: '負責人已改成 Bob Lin。儲存期間，載入圖示顯示在欄位右側。' } } },
   render: () => (
     <div className="max-w-xs">
       <PeoplePicker value={samplePeople[1]} people={samplePeople} loading aria-label="指派人員(儲存中)" />
@@ -439,7 +440,7 @@ const RemoteDirectoryPicker = () => {
 
 export const RemoteSearch: Story = {
   name: '遠端搜尋名錄(建議 → 載入 → 結果)',
-  parameters: { docs: { description: { story: 'Jira 指派人員、組織名錄在伺服器:還沒打字先列「建議」群組(最近指派過的兩位,群組標題告訴你名錄不只這些);每打一個字向後端要一次,抓資料中舊結果不留、只剩一列「載入選項中」;找不到才顯示「沒有人員」;清掉關鍵字回到建議。' } } },
+  parameters: { docs: { description: { story: '展開後先看最近指派的兩位成員，再輸入 Alice 搜尋。等待時顯示「載入選項中」，清空搜尋詞即可回到建議名單。' } } },
   render: () => <RemoteDirectoryPicker />,
 }
 

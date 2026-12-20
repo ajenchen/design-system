@@ -7,7 +7,7 @@ import { FileUpload, type FileUploadStatus } from './file-upload'
 import { Button } from '@/design-system/components/Button/button'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { useDemoFiles, RejectedAlert } from './_file-upload-demo'
+import { LiveFileUpload, useDemoFiles, RejectedAlert } from './_file-upload-demo'
 
 const meta: Meta<typeof FileUpload> = {
   title: 'Design System/Components/FileUpload/展示',
@@ -15,12 +15,17 @@ const meta: Meta<typeof FileUpload> = {
   component: FileUpload,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '接收拖放或檔案選擇並呈現上傳入口，可配合 FileItem 管理進度與錯誤。產品需要新增本機檔案到工作流時使用；既有檔案的預覽改用 FileViewer。' } },
+    docs: { description: { component: '把本機檔案加入表單或工作區時，用 FileUpload。已有附件只需列出時，用 FileItem。以下範例只在頁面上模擬上傳結果。' } },
   },
 }
 export default meta
 
 const noop = () => {}
+
+// 超過上限的檔案另行通知，避免同一批允許加入的檔案清掉提示。
+function reportOversizedAttachments(files: File[]) {
+  toast({ variant: 'error', title: '以下檔案超過 20 MB', description: files.map(file => file.name).join('、') })
+}
 
 // 單檔上傳:履歷(PDF / Word),5 MB 上限 — LinkedIn / 104 Job 慣例
 // 選檔後列出那一個檔(單檔:再選一次就換掉)、可移除;格式或大小不符時欄位下方出錯誤提示(稽核 L069)
@@ -34,7 +39,7 @@ export const ResumeUpload = {
           accept=".pdf,.doc,.docx"
           maxSize={5_000_000}
           title="上傳你的履歷"
-          description="PDF / Word 格式,單檔最大 5 MB"
+          description="PDF 或 Word，檔案上限 5 MB"
           files={resume.files}
           fileListMode="compact"
           onUpload={resume.onUpload}
@@ -50,31 +55,16 @@ export const ResumeUpload = {
 // 批次上傳:相簿匯入 —— 一次拖進整批照片,逐檔顯示進度
 export const BulkImageUpload = {
   name: '批次上傳',
-  render: () => {
-    // 選好的相片交給 FileUpload 內建 `files` / `onRemove` 清單(與下方 WithFileList / ButtonVariant 同一條路):
-    // 上傳入口 ↔ 清單的距離、清單列距、移除鈕全由元件依 fileListMode 套用(file-item.spec.md「List wrapper canonical」),story 不手刻 FileItem。
-    type Photo = { id: string; name: string; size?: number; status?: 'completed' }
-    const [files, setFiles] = useState<Photo[]>([])
-    return (
-      <div className="max-w-lg">
-        <FileUpload
-          multiple
-          accept="image/*"
-          title="拖曳相片到這裡,或點擊選取"
-          description="支援 JPG / PNG / GIF,可一次選多張"
-          files={files}
-          fileListMode="compact"
-          onRemove={(id) => setFiles((prev) => prev.filter((f) => f.id !== id))}
-          onUpload={(accepted) =>
-            setFiles((prev) => [
-              ...prev,
-              ...accepted.map((f, i) => ({ id: `photo-${Date.now()}-${i}`, name: f.name, size: f.size, status: 'completed' as const })), // @nondeterministic-ok: 使用者操作後才產生,初次渲染和截圖都不會有(見 check_story_determinism.sh)
-            ])
-          }
-        />
-      </div>
-    )
-  },
+  render: () => (
+    <div className="max-w-lg">
+      <LiveFileUpload
+        multiple
+        accept="image/*"
+        title="加入相簿"
+        description="拖曳或選取多張圖片，可分批加入"
+      />
+    </div>
+  ),
 }
 
 // WithUploadedList retired 2026-04-24(Dim 24 redundancy):教同樣「upload → list display」flow
@@ -105,7 +95,8 @@ const FileListDemo = ({ withActions = false }: { withActions?: boolean }) => {
         <FileUpload
           multiple
           title="上傳附件"
-          description="最多 20 MB / 檔"
+          description="每個附件最多 20 MB"
+          onReject={reportOversizedAttachments}
           maxSize={20_000_000}
           files={items}
           fileListMode="compact"
@@ -123,14 +114,15 @@ const FileListDemo = ({ withActions = false }: { withActions?: boolean }) => {
             ])
           }
         />
-        {withActions && <Toaster />}
+        <Toaster />
       </div>
     )
 }
 
 
 export const WithFileList = {
-  name: '內建 files 屬性',
+  name: '附件清單與移除',
+  parameters: { docs: { description: { story: '比較已完成、傳送中和失敗的附件。移除一列後，觀察鍵盤焦點移到哪一個檔案。' } } },
   render: () => <FileListDemo />,
 }
 
@@ -154,8 +146,9 @@ function IssueAttachments() {
         openRef={openRef}
         multiple
         maxSize={20_000_000}
-        title="拖曳檔案到這裡,或點擊選取"
-        description="截圖、紀錄檔都可以,單檔最大 20 MB"
+        title="將檔案拖到這裡，或點擊選取"
+        description="可加入截圖與紀錄檔，每個檔案最多 20 MB"
+        onReject={reportOversizedAttachments}
         files={files}
         fileListMode="compact"
         fileActions={attachmentActions}
@@ -175,7 +168,7 @@ function IssueAttachments() {
 export const OpenFromPageAndFileActions = {
   name: '頁首開檔與列上動作',
   parameters: {
-    docs: { description: { story: '開檔入口不在 FileUpload 自己身上時(附件區標題列的「新增附件」),產品的按鈕呼叫 `openRef.current?.()` 打開同一個選檔視窗;已上傳的檔每列可放產品自己的動作(`fileActions`),排在移除鈕前面。' } },
+    docs: { description: { story: '按「新增附件」或點擊拖放區，都能開啟同一個選檔視窗。列尾提供下載、複製連結與移除，前兩項以通知模擬。' } },
   },
   render: () => <IssueAttachments />,
 }
@@ -370,51 +363,41 @@ export const RemoveHoverState = {
 // children 覆寫:設計資產匯入的客製文案 / 品牌 logo
 export const CustomChildren = {
   name: '自訂內容',
-  render: () => {
-    const assets = useDemoFiles()
-    return (
+  render: () => (
     <div className="max-w-lg">
-      {/* children 覆寫的正確用法:換 icon(FileUpload 無 icon prop)時仍**消費 Empty SSOT** —
-          字級 / icon 48 / 間距全跟 Empty 不漂移。只改文字用 title/description prop 即可、不必 children;
-          children 是給「換 icon」或「加 icon+title+desc 以外的元素(品牌 logo / 格式 chips)」用。
-          ❌ 反 pattern:hand-build 自訂字級/icon尺寸/間距(= 偏離 Empty 設計語言)。 */}
-      <FileUpload accept="image/*,.svg,.fig" multiple files={assets.files} fileListMode="compact" onUpload={assets.onUpload} onRemove={assets.onRemove}>
+      <LiveFileUpload accept="image/*,.svg,.fig" multiple>
         <Empty
           icon={ImageIcon}
-          title="匯入你的設計資產"
-          description="支援 SVG / PNG / .fig 檔案 · 一次最多 50 個"
+          title="匯入設計素材"
+          description="可一次加入多張圖片或 .fig 檔案"
         />
-      </FileUpload>
+      </LiveFileUpload>
     </div>
-    )
-  },
+  ),
 }
 
 // variant="button":表單內緊湊上傳(*試算表檔案欄位場景)— 大 dropzone 太重時用按鈕觸發,
 // 檔案清單在按鈕下方(form compact 靜態)。2026-06-03 加 — FileUpload 常出現在 form。
 export const ButtonVariant = {
-  name: '按鈕觸發(表單內)',
+  name: '以按鈕替換試算表',
   render: () => {
-    type Item = { id: string; name: string; size?: number; status?: 'completed' }
-    const [items, setItems] = useState<Item[]>([
-      { id: '1', name: 'UXP T-Phone.xlsx', size: 1_800_000, status: 'completed' },
-    ])
+    const sheet = useDemoFiles({
+      single: true,
+      initial: [{ id: '1', name: '庫存盤點.xlsx', size: 1_800_000, status: 'completed' }],
+    })
     return (
-      <div className="max-w-md">
+      <div className="max-w-md flex flex-col gap-[var(--layout-space-tight)]">
         <FileUpload
           variant="button"
-          buttonLabel="Choose spreadsheet file" // i18n-allow: story label
+          buttonLabel="選擇試算表"
           accept=".xls,.xlsx,.csv"
-          files={items}
+          files={sheet.files}
           fileListMode="compact"
-          onRemove={(id) => setItems((prev) => prev.filter((i) => i.id !== id))}
-          onUpload={(accepted) =>
-            setItems((prev) => [
-              ...prev,
-              ...accepted.map((f, i) => ({ id: `n-${Date.now()}-${i}`, name: f.name, size: f.size, status: 'completed' as const })), // @nondeterministic-ok: 使用者操作後才產生,初次渲染和截圖都不會有(見 check_story_determinism.sh)
-            ])
-          }
+          onRemove={sheet.onRemove}
+          onUpload={sheet.onUpload}
+          onReject={sheet.onReject}
         />
+        <RejectedAlert rejected={sheet.rejected} limit="檔案大小" />
       </div>
     )
   },

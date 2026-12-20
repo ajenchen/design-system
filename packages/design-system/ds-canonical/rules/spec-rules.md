@@ -19,6 +19,10 @@ paths:
 - Spec 文字品質:不描述視覺形狀 / 實作細節(「窄長形」「會變寬」「zero layout shift」屬 story 不進 spec);術語一致;「禁止事項(❌)」列所有常見誤用
 - **a11y 段強制**:互動元件 spec.md 必含 `## A11y 預設` 段(列 ARIA + Keyboard map);純視覺 indicator(Badge / Separator / Skeleton;Tag 有 `onRemove` 移除鈕,不算純視覺)豁免明文寫「本元件無互動」
 
+## 與 Storybook 交叉檢閱
+
+新增、修改或審查規格時，依 [規格與範例雙向檢閱](story-rules.md#規格與範例雙向檢閱) 從來源和畫面各走一次。規格保留判斷條件與結果，指向可操作的範例。不要把示範資料、全部排列或即時計算值複製回規格。
+
 ## SSOT + 邊界案例覆蓋 + 職責分離
 
 詳 `packages/design-system/ds-canonical/references/spec-rules.md` — SSOT 深度判斷 / reciprocal 規則 / 目前的 SSOT anchors 清單 / 邊界案例 scope 預設(Field 家族 / dark mode / density / 純 wrapper)/ spec 與 tsx 職責分離 / calc() 公式表達。

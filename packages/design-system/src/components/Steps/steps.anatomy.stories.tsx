@@ -1,17 +1,16 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
-import { useEffect, useState, type ComponentProps } from 'react'
+import { useState, type ComponentProps } from 'react'
+import { useArgs } from 'storybook/preview-api'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Steps, StepItem, StepLabel, StepDescription, StepContent } from './steps'
-import { H3, Desc, Td, Th, TokenCell, Swatch } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 
-// DKIM 公開金鑰的 TXT 記錄值(Google Workspace / Postmark 這類「自訂網域寄件」設定精靈會原樣給使用者複製;2048-bit RSA 的 p= 約 400 字元)。
+// 自訂網域寄件時要複製到 DNS 的 TXT 記錄。
 // p= 是真的 2048-bit RSA 公鑰(openssl 產生、私鑰當場丟棄),2026-10-21 前是手打的字母序列(…fGhJ5kMnO7PqRsTuVwXyZ0a1B2c3D4…),一眼看得出是假的(r1b OTH-12)
 const DKIM_TXT_RECORD =
   'v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzLo2z5wSGqHlkrDJeSZsz5HIx2FAGc3840Pg16k1Mkv2fgeX5kY9m9FuR1QKvhnuFUgJTbqL4f3VLPStnLgZSIWdtiPViSq4/f4Rb0PS+ZDClgoGLsiKhUHomcz6ucUA0LZ2QG0Q0q1ny09247NutuBaJFf+sqxH4YGNtvo0XQfJF9FqZ3ZPNXWQ9ZZyZWZHo7y+d8dVoCpza0mnRjhEg5A0t4USn5gEvyj4X8DQOotPHNrxY8EabDme+t4K9rymLLm74v8U5YAm06QKRVRmhLkGLKJtHnbg4DKM0Z7bmWR/rhERHVrYJS2ZvgjtUVrvT0abJGZlA+SWTBczDGS5uQIDAQAB'
@@ -28,8 +27,8 @@ export const Overview: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Anatomy</H3>
-        <Desc>Steps 是有序步驟序列——Indicator(圓形)+ Label + 可選 Description + Connector(連接線)。每個 StepItem 有四種狀態:completed / current / upcoming / error(reachable 為 linear 模式內部推導的解鎖態,不在介紹層暴露)。</Desc>
+        <H3>步驟結構</H3>
+        <Desc>每個 <code>StepItem</code> 都要有 <code>StepLabel</code>。需要補充細節時加上 <code>StepDescription</code>。垂直排列可在目前步驟下方顯示 <code>StepContent</code>。</Desc>
         <div className="border border-border rounded-md p-4 max-w-2xl">
           <Steps aria-label="結帳進度" readOnly value="shipping" completedValues={['cart', 'payment']}>
             <StepItem value="cart"><StepLabel>購物車</StepLabel></StepItem>
@@ -42,21 +41,6 @@ export const Overview: Story = {
       </div>
 
       <div>
-        <H3>四種狀態</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead><tr><Th>狀態</Th><Th>Indicator</Th><Th>Label</Th><Th>Connector(右側)</Th></tr></thead>
-            <tbody>
-              <tr><Td>completed</Td><Td><span className="inline-flex items-center gap-1.5"><Swatch value="--info" size="sm" /><span>filled info + white check icon</span></span></Td><Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td><Td><TokenCell token="--info" display="bg-info" /></Td></tr>
-              <tr><Td>current(= value)</Td><Td><span className="inline-flex items-center gap-1.5"><Swatch value="--info" size="sm" /><span>filled info + white number + ring</span></span></Td><Td><TokenCell token="--foreground" display="foreground" /></Td><Td><TokenCell token="--border" display="bg-border" /></Td></tr>
-              <tr><Td>upcoming</Td><Td><span className="inline-flex items-center gap-1.5"><Swatch value="--muted" size="sm" /><span>filled muted + fg-disabled number</span></span></Td><Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td><Td><TokenCell token="--border" display="bg-border" /></Td></tr>
-              <tr><Td>error</Td><Td><span className="inline-flex items-center gap-1.5"><Swatch value="--error" size="sm" /><span>bg-error + white icon</span></span></Td><Td><TokenCell token="--error-text" display="error-text" /></Td><Td><TokenCell token="--border" display="bg-border" /></Td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div>
         <H3>Props 速查</H3>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
@@ -64,7 +48,7 @@ export const Overview: Story = {
             <tbody>
               {[
                 ['Steps', '', '', ''],
-                ['  value', 'string', '—', '當前步驟 value'],
+                ['  value', 'string', '—', '目前步驟，點選可前往的步驟也會同步。'],
                 ['  completedValues', 'string[]', '[]', '已完成的步驟 values'],
                 ['  errorValues', 'string[]', '[]', '錯誤的步驟 values'],
                 ['  size', "'sm' | 'md' | 'lg'", "'md'", 'indicator / 字體 tier'],
@@ -92,7 +76,7 @@ export const Overview: Story = {
 export const Inspector: Story = {
   name: '元件檢閱器',
   parameters: {
-    docs: { description: { story: '右側 Controls 切 Steps props 即時 render,取代 Figma inspect。切 `value` 切換 current step、改 `orientation` / `size` 對照排列與尺寸,切 `linear` 看 upcoming step 是否可點。' } },
+    docs: { description: { story: '設定目前步驟，切換排列和尺寸。關閉 linear 後，試著跳到後面的步驟。' } },
   },
   args: {
     value: 'shipping',
@@ -107,37 +91,37 @@ export const Inspector: Story = {
     value: {
       control: 'radio',
       options: ['cart', 'payment', 'shipping', 'review', 'done'],
-      description: '當前步驟 value',
+      description: '目前步驟，點選可前往的步驟也會同步。',
     },
     completedValues: {
       control: 'object',
-      description: '已完成的步驟 values(例:["cart", "payment"])',
+      description: '已完成步驟，例如 ["cart", "payment"]。',
     },
     errorValues: {
       control: 'object',
-      description: '錯誤的步驟 values(例:["payment"])',
+      description: '出錯的步驟，例如 ["payment"]。',
     },
     size: { control: 'radio', options: ['sm', 'md', 'lg'] },
     orientation: { control: 'radio', options: ['vertical', 'horizontal'] },
     linear: {
       control: 'boolean',
-      description: 'true=僅能順序前進 / false=任意跳步',
+      description: '開啟時須依序前進，關閉後可跳步。',
     },
     readOnly: {
       control: 'boolean',
-      description: 'true=純追蹤,每一步都不可點',
+      description: '開啟後只能查看進度，無法點選步驟。',
     },
   },
-  render: (args) => <InspectorSteps {...args} />,
+  render: function StepsInspector(args) {
+    const [, updateArgs] = useArgs<{ value: string }>()
+    return <InspectorSteps {...args} onValueChange={(value) => updateArgs({ value })} />
+  },
 }
 
-/** 元件檢閱器的步驟條:value 的初值來自右側 Controls;點可點的步驟照常換到那一步(不是只給 value、點了不動的按鈕;F7)。 */
-function InspectorSteps({ value: valueArg, ...args }: ComponentProps<typeof Steps>) {
-  const [value, setValue] = useState(valueArg)
-  useEffect(() => setValue(valueArg), [valueArg])
+function InspectorSteps(args: ComponentProps<typeof Steps>) {
   return (
     <div className="border border-border rounded-md p-4 max-w-2xl">
-      <Steps aria-label="結帳進度" {...args} value={value} onValueChange={setValue}>
+      <Steps aria-label="結帳進度" {...args}>
         <StepItem value="cart"><StepLabel>購物車</StepLabel><StepDescription>3 件商品,合計 NT$ 2,490</StepDescription></StepItem>
         <StepItem value="payment"><StepLabel>付款資訊</StepLabel><StepDescription>信用卡 / ATM / LINE Pay</StepDescription></StepItem>
         <StepItem value="shipping"><StepLabel>配送方式</StepLabel><StepDescription>宅配 2-3 個工作天</StepDescription></StepItem>
@@ -153,8 +137,8 @@ export const OrientationMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>Horizontal</H3>
-        <Desc>步驟水平排列,常見於結帳流程 / wizard 頂部。Indicator 之間有橫向 connector。</Desc>
+        <H3>水平排列</H3>
+        <Desc>結帳時將進度放在上方，表單內容另行排列。</Desc>
         <div className="border border-border rounded-md p-4 max-w-2xl">
           <Steps aria-label="結帳進度" readOnly orientation="horizontal" value="payment" completedValues={['cart']}>
             <StepItem value="cart"><StepLabel>購物車</StepLabel></StepItem>
@@ -166,8 +150,8 @@ export const OrientationMatrix: Story = {
       </div>
 
       <div>
-        <H3>Vertical(預設)</H3>
-        <Desc>步驟垂直排列,支援 description 與 content 區 —— 只有目前那一步底下放這一步要做的事(這裡是自訂網域寄件的 DKIM 設定精靈:要貼進 DNS 的兩個值用唯讀欄位給使用者複製)。常見於 onboarding / 設定精靈 / 複雜流程。</Desc>
+        <H3>垂直排列（預設）</H3>
+        <Desc>在目前步驟下方顯示要複製到 DNS 的兩個值。本例為唯讀，使用者可以複製設定，無法切換步驟。</Desc>
         <div className="border border-border rounded-md p-4 max-w-md">
           <Steps orientation="vertical" readOnly value="dns" completedValues={['keys']} aria-label="DKIM 設定進度">
             <StepItem value="keys"><StepLabel>產生 DKIM 金鑰</StepLabel><StepDescription>為 mail.acme.example 產生 2048-bit 金鑰對</StepDescription></StepItem>
@@ -201,28 +185,23 @@ export const ColorMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>四種狀態 × 三個視覺區域的色彩 Token</H3>
-        <Desc>
-          Steps 的色彩由三個視覺區域組成:Indicator(圓形)、Label(文字)、Connector(連接線)。
-          每個區域的色彩隨狀態變化,傳達「已完成 / 進行中 / 尚未到達 / 出錯」的進度階段。
-        </Desc>
+        <H3>指示點、標題與連接線</H3>
+        <Desc>下表以預設的循序模式、中尺寸為例。錯誤優先於已完成，兩者都優先於目前步驟的一般樣式。</Desc>
         <div className="overflow-x-auto mb-4">
           <table className="text-caption border-collapse">
             <thead>
               <tr>
                 <Th>狀態</Th>
                 <Th>Indicator bg</Th>
-                <Th>Indicator border</Th>
                 <Th>Indicator icon/text</Th>
                 <Th>Label</Th>
-                <Th>右側 Connector</Th>
+                <Th>通往下一步的連接線</Th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <Td mono>completed</Td>
                 <Td><TokenCell token="--info" /></Td>
-                <Td>—(同 bg)</Td>
                 <Td><TokenCell token="--on-emphasis" display="白色 Check icon" /></Td>
                 <Td><TokenCell token="--fg-secondary" /></Td>
                 <Td><TokenCell token="--info" display="bg-info" /></Td>
@@ -230,7 +209,6 @@ export const ColorMatrix: Story = {
               <tr>
                 <Td mono>current(= value)</Td>
                 <Td><TokenCell token="--info" /></Td>
-                <Td>—(同 bg)</Td>
                 <Td><TokenCell token="--on-emphasis" display="白色數字" /></Td>
                 <Td><TokenCell token="--foreground" /></Td>
                 <Td><TokenCell token="--border" display="bg-border" /></Td>
@@ -238,7 +216,6 @@ export const ColorMatrix: Story = {
               <tr>
                 <Td mono>upcoming</Td>
                 <Td><TokenCell token="--muted" display="filled muted" /></Td>
-                <Td>—(同 bg)</Td>
                 <Td><TokenCell token="--fg-disabled" display="fg-disabled 數字" /></Td>
                 <Td><TokenCell token="--fg-secondary" /></Td>
                 <Td><TokenCell token="--border" display="bg-border" /></Td>
@@ -246,7 +223,6 @@ export const ColorMatrix: Story = {
               <tr>
                 <Td mono>error</Td>
                 <Td><TokenCell token="--error" /></Td>
-                <Td>—(同 bg)</Td>
                 <Td><TokenCell token="--on-emphasis" display="白色 X icon" /></Td>
                 <Td><TokenCell token="--error-text" /></Td>
                 <Td><TokenCell token="--border" display="bg-border" /></Td>
@@ -254,21 +230,16 @@ export const ColorMatrix: Story = {
             </tbody>
           </table>
         </div>
-        <p className="text-footnote text-fg-muted mt-3">
-          設計 rationale:completed connector 填 info、其餘 connector 填 border——
-          讓「已走過的路」視覺上連續實在,「未走過的路」保持輕量。current step 的 connector 屬於「未走過」,
-          所以也用 border。
-        </p>
       </div>
 
       <div>
-        <H3>完整四態實際渲染</H3>
-        <Desc>包含 error state 的結帳流程(例如付款失敗)。error 取代原本的 completed 指示。</Desc>
+        <H3>付款失敗</H3>
+        <Desc>錯誤的步驟以紅色標示。只有已完成的購物車步驟會接出藍線。</Desc>
         <div className="border border-border rounded-md p-4 max-w-2xl">
           <Steps aria-label="結帳進度" readOnly value="shipping" completedValues={['cart']} errorValues={['payment']}>
             <StepItem value="cart"><StepLabel>購物車</StepLabel></StepItem>
             <StepItem value="payment"><StepLabel>付款失敗</StepLabel><StepDescription>信用卡驗證未通過</StepDescription></StepItem>
-            <StepItem value="shipping"><StepLabel>配送方式</StepLabel><StepDescription>當前步驟</StepDescription></StepItem>
+            <StepItem value="shipping"><StepLabel>配送方式</StepLabel></StepItem>
             <StepItem value="review"><StepLabel>確認訂單</StepLabel></StepItem>
           </Steps>
         </div>
@@ -283,7 +254,7 @@ export const SizeMatrix: Story = {
     <div className="flex flex-col gap-6">
       <div>
         <H3>三種 Size</H3>
-        <Desc>Indicator 直徑:sm 8px dot(hit area 24px)、md 24px、lg 32px(md/lg 對齊 Avatar tier)。字體跟 MenuItem / TreeItem 同 tier。</Desc>
+        <Desc>小尺寸在 24px 的排版空間內顯示 8px 圓點。中、大尺寸分別為 24px 與 32px，可顯示數字或圖示。可點擊範圍涵蓋整列標題。</Desc>
         <div className="flex flex-col gap-4">
           {(['sm', 'md', 'lg'] as const).map(size => (
             <div key={size} className="border border-dashed border-divider rounded-md p-4">
@@ -344,7 +315,7 @@ const ProgressFlow = () => {
 
 const LinearVsNonlinear = () => {
   return (
-    <div className="flex gap-6">
+    <div className="flex flex-wrap gap-6">
       <ExampleGroup className="min-w-[240px]">
         <ExampleCaption><code>linear</code>(預設)</ExampleCaption>
         <div className="border border-border rounded-md p-4">
@@ -356,7 +327,7 @@ const LinearVsNonlinear = () => {
             ))}
           </Steps>
         </div>
-        <ExampleCaption>只有「購物車」(已完成)點得回去;「付款」以後還沒解鎖,游標是禁止符號。</ExampleCaption>
+        <ExampleCaption>可回到「購物車」，還不能跳到「付款」。</ExampleCaption>
       </ExampleGroup>
       <ExampleGroup className="min-w-[240px]">
         <ExampleCaption><code>linear={'{false}'}</code>(可以跳著填)</ExampleCaption>
@@ -369,7 +340,7 @@ const LinearVsNonlinear = () => {
             ))}
           </Steps>
         </div>
-        <ExampleCaption>每一步都點得到,適合每一步各自儲存、可以跳著填的流程(例:建立廣告活動)。</ExampleCaption>
+        <ExampleCaption>可直接前往「付款」，略過的步驟仍未完成。</ExampleCaption>
       </ExampleGroup>
     </div>
   )
@@ -396,65 +367,45 @@ export const StateBehavior: Story = {
       <div>
         <H3>進度流轉</H3>
         <Desc>
-          每一步的內容狀態(已完成 / 目前 / 還沒到 / 出錯)用什麼顏色見 <StoryLink kind="Design System/Components/Steps/設計規格" name="色彩對照表">色彩對照表</StoryLink>;
-          這裡看進度怎麼流轉。現在「購物車」已完成、目前在「配送資訊」;按「下一步」時三件事一起發生:
-          「配送資訊」變成實心勾、它到「付款」的連接線變藍、「付款」變成實心藍底白數字並疊上焦點外環。
+          按「下一步」，配送資訊會標為完成，通往付款的線變藍。此例按「上一步」時會依所在位置重新計算完成清單。
         </Desc>
         <ProgressFlow />
       </div>
 
       <div>
-        <H3>linear 決定還沒到的步能不能點</H3>
-        <Desc>
-          <code>linear=true</code>(預設)只能依序往前,回頭只限已完成的步(結帳這種不能跳過的流程)。
-          <code>linear=false</code> 每一個沒停用的步都點得到(每一步各自儲存、可以跳著填的流程)。
-        </Desc>
+        <H3>可切換的步驟</H3>
+        <Desc>循序模式可回到已完成或有錯誤的步驟，也能前往第一個未完成的步驟。關閉 <code>linear</code> 後，可前往任何未停用的其他步驟。</Desc>
         <LinearVsNonlinear />
       </div>
 
       <div>
         <H3>出錯中斷流程</H3>
         <Desc>
-          某一步放進 <code>errorValues</code> 時,那一步變成錯誤狀態(紅底 + ✕),標題轉 <code>--error-text</code>,焦點外環也從 <code>--info-hover</code> 換成 <code>--error-hover</code>。
-          要繼續流程,先把它移出 <code>errorValues</code> 再往前推 —— 不會靜靜跳過錯誤。
+          把付款加入 <code>errorValues</code>，標題和外環會一起變紅。由表單決定何時清除錯誤並繼續。
         </Desc>
         <ErrorInterrupt />
-      </div>
-
-      <div className="pt-4 border-t border-divider">
-        <H3 paragraph>行為規則</H3>
-        <ul className="text-caption text-fg-secondary space-y-1.5 ml-4 list-disc">
-          <li>目前那一步只有一個 —— <code>value</code> 是單一值,不像 <code>completedValues</code> 是一組。</li>
-          <li>錯誤優先於已完成 —— 同一步同時在 <code>completedValues</code> 與 <code>errorValues</code>,一律畫成錯誤(紅底 ✕)。</li>
-          <li>焦點外環顏色自動切換:目前那一步用 <code>--info-hover</code>(<code>linear=false</code> 時用 <code>--border-hover</code>),錯誤用 <code>--error-hover</code>。</li>
-          <li>還沒解鎖的步(<code>linear</code> 下)不可點、游標是禁止符號,Tab 跳過。</li>
-          <li>目前那一步點了不會發生任何事 → 不是按鈕、Tab 跳過、游標是一般箭頭(它沒有被禁止,只是「你就在這裡」);它的內容區跟著 <code>value</code> 走,沒有東西可收。</li>
-          <li>只顯示進度、不能點的步驟條(物流追蹤、文件裡的示意)用 <code>readOnly</code>:每一步都不是按鈕,狀態色照常。</li>
-          <li>sm(8px 圓點)沒有圖示 —— 太小畫不出勾和 ✕;md / lg 才有圖示。</li>
-        </ul>
       </div>
     </div>
   ),
 }
 
 export const IndentAlignment: Story = {
-  name: '欄位節奏',
+  name: '指示點與標題對齊',
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>Indicator 永遠 inline 對齊 label 第一行</H3>
-        <Desc>刻意打破 item-layout 的 24px 閾值規則——不管 indicator 尺寸、不管有無 description,一律 inline 對齊。Column rhythm 優先於「大 prefix 視覺重量平衡文字塊」。這是 Steps 跟其他 row primitive 的本質差異——Steps 是「一條有連接關係的進度路徑」,column rhythm 是元件本身。</Desc>
+        <H3>標題與指示點對齊</H3>
+        <Desc>各尺寸都以第一行標題的中線對齊指示點，說明的行數不影響位置。</Desc>
         <div className="border border-border rounded-md p-4 max-w-md">
           <Steps aria-label="商家開通進度" readOnly orientation="vertical" value="b" completedValues={['a']}>
             <StepItem value="a"><StepLabel>驗證電子信箱</StepLabel></StepItem>
             <StepItem value="b">
               <StepLabel>完善公司資料</StepLabel>
-              <StepDescription>填寫營業登記號碼、負責人身分與收款銀行帳戶,審核通過後才會開通金流收款功能</StepDescription>
+              <StepDescription>準備營業登記號碼、負責人身分證明和收款銀行帳戶，審核通過後即可收款。</StepDescription>
             </StepItem>
             <StepItem value="c"><StepLabel>啟用收款</StepLabel></StepItem>
           </Steps>
         </div>
-        <p className="text-footnote text-fg-muted mt-3">業界共識:Apple HIG、Material 3、Linear、GitHub Actions 的 steps 都是 indicator 對齊 label 第一行</p>
       </div>
     </div>
   ),

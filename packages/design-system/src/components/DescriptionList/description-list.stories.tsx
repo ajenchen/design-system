@@ -13,7 +13,7 @@ const meta: Meta<typeof DescriptionList> = {
     docs: {
       description: {
         component:
-          '用於顯示單一實體的多組唯讀屬性，並以 `dl / dt / dd` 保留「欄位—值」語意。需編輯時改用 Field 系統，多筆同結構資料改用 DataTable；只有一組值也可以用，值空時自動顯示「-」。',
+          '一份訂單、一位成員，甚至只有一組標籤與值，都可以用 DescriptionList 顯示。需要編輯時用 Field，要比較多筆同類資料時用 DataTable。',
       },
     },
   },
@@ -31,9 +31,8 @@ export const UserProfile: Story = {
       <DescriptionList cols={1}>
         <DescriptionItem label="姓名">Ada Chen</DescriptionItem>
         <DescriptionItem label="Email">ada.chen@example.com</DescriptionItem>
-        <DescriptionItem label="職稱">Design Engineer</DescriptionItem>
-        <DescriptionItem label="團隊">Design Systems</DescriptionItem>
-        <DescriptionItem label="時區">UTC+8(台北)</DescriptionItem>
+        <DescriptionItem label="職稱">設計工程師</DescriptionItem>
+        <DescriptionItem label="時區">台北（UTC+8）</DescriptionItem>
       </DescriptionList>
     </div>
   ),
@@ -45,9 +44,9 @@ export const ProductSpec: Story = {
   render: () => (
     <div className="max-w-2xl">
       <DescriptionList cols={2}>
-        <DescriptionItem label="螢幕尺寸">6.7 吋 Super Retina XDR</DescriptionItem>
-        <DescriptionItem label="處理器">A18 Pro</DescriptionItem>
-        <DescriptionItem label="儲存容量">256GB / 512GB / 1TB</DescriptionItem>
+        <DescriptionItem label="螢幕尺寸">6.7 吋 OLED</DescriptionItem>
+        <DescriptionItem label="處理器">八核心</DescriptionItem>
+        <DescriptionItem label="儲存容量">256 GB</DescriptionItem>
         <DescriptionItem label="主相機">48MP 廣角 + 12MP 超廣角</DescriptionItem>
         <DescriptionItem label="電池續航">最長 29 小時影片播放</DescriptionItem>
         <DescriptionItem label="防水等級">IP68</DescriptionItem>
@@ -63,13 +62,12 @@ export const OrderSummary: Story = {
     <div className="max-w-md">
       {/* title 到第一個 item 的間距 = item 之間間距(Gestalt proximity canonical,見 spec;對齊 Horizontal story)(來源:https://www.nngroup.com/articles/gestalt-proximity/) */}
       <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">訂單摘要</h3>
-      <DescriptionList cols={1}>
-        <DescriptionItem label="訂單編號">#20260418-A241</DescriptionItem>
+      <DescriptionList orientation="horizontal" divided>
         <DescriptionItem label="商品">Pro 年費方案 × 5 人</DescriptionItem>
         <DescriptionItem label="小計">NT$ 12,000</DescriptionItem>
-        <DescriptionItem label="折扣(首年 20% off)">−NT$ 2,400</DescriptionItem>
-        <DescriptionItem label="稅金(5%)">NT$ 480</DescriptionItem>
-        <DescriptionItem label="付款方式">Visa ending 4242</DescriptionItem>
+        <DescriptionItem label="首年八折">−NT$ 2,400</DescriptionItem>
+        <DescriptionItem label="稅金（5%）">NT$ 480</DescriptionItem>
+        <DescriptionItem label="付款方式">Visa 末四碼 4242</DescriptionItem>
         <DescriptionItem label="總金額">
           <span className="font-medium">NT$ 10,080</span>
         </DescriptionItem>
@@ -78,19 +76,32 @@ export const OrderSummary: Story = {
   ),
 }
 
-/* ── Detail panel(三欄 dense)────────────────────────────────────── */
+// description-list.spec.md「Section heading 模式」：同一筆訂單分成兩組，各有自己的標題與清單。
 export const DetailPanel: Story = {
-  name: '詳情面板',
+  name: '按用途分組的訂單詳情',
+  parameters: {
+    docs: { description: { story: '客服查配送時先看第一組，核對款項時看第二組。標題到清單的距離和清單內的列距相同。' } },
+  },
   render: () => (
-    <div className="max-w-3xl">
-      <DescriptionList cols={3}>
-        <DescriptionItem label="訂單狀態">已出貨</DescriptionItem>
-        <DescriptionItem label="建立時間">2026-04-18 10:35</DescriptionItem>
-        <DescriptionItem label="預計送達">2026-04-20</DescriptionItem>
-        <DescriptionItem label="配送方式">宅配</DescriptionItem>
-        <DescriptionItem label="付款方式">信用卡</DescriptionItem>
-        <DescriptionItem label="追蹤編號">FX-1234567890</DescriptionItem>
-      </DescriptionList>
+    <div className="flex max-w-xl flex-col gap-[var(--layout-space-loose)]">
+      <section>
+        <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">配送進度</h3>
+        <DescriptionList cols={2}>
+          <DescriptionItem label="狀態">已出貨</DescriptionItem>
+          <DescriptionItem label="配送方式">宅配</DescriptionItem>
+          <DescriptionItem label="預計送達">2026-04-20</DescriptionItem>
+          <DescriptionItem label="追蹤編號">FX-1234567890</DescriptionItem>
+        </DescriptionList>
+      </section>
+      <section>
+        <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">付款紀錄</h3>
+        <DescriptionList cols={2}>
+          <DescriptionItem label="狀態">已付款</DescriptionItem>
+          <DescriptionItem label="付款方式">信用卡</DescriptionItem>
+          <DescriptionItem label="付款時間">2026-04-18 10:35</DescriptionItem>
+          <DescriptionItem label="實付金額">NT$ 1,280</DescriptionItem>
+        </DescriptionList>
+      </section>
     </div>
   ),
 }

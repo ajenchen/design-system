@@ -1,6 +1,6 @@
 ---
 name: new-component
-description: Create-phase workflow for building a new design-system component from scratch. Walks through 6 phases (近親 spec → Family 判定 → 7-dim spec → tsx → 3 stories → self quality-gate) with checkpoints, ensuring world-class discipline is applied *while building*, not discovered in review. Complements /component-quality-gate (review-phase gate). Invoke when user says「我要做新元件 X」「新增 X 元件」「create new X component」or is about to `mkdir packages/design-system/src/components/Xyz`.
+description: Create-phase workflow for building a new design-system component from scratch. Walks through 6 phases (近親 spec → Family 判定 → 7-dim spec → tsx → Storybook → self quality-gate) with checkpoints, ensuring world-class discipline is applied *while building*, not discovered in review. Complements /component-quality-gate (review-phase gate). Invoke when user says「我要做新元件 X」「新增 X 元件」「create new X component」or is about to `mkdir packages/design-system/src/components/Xyz`.
 ---
 
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/new-component/SKILL.md; provider: codex; do not edit this adapter view. -->
@@ -96,7 +96,7 @@ requirement、近親 SSOT 與 benchmark 已唯一決定 positioning，直接記�
 對齊 `packages/design-system/ds-canonical/rules/spec-rules.md`。7 維度缺一不可(除非元件本質無該面向,寫「本元件無 X 狀態」):
 
 1. **定位**(positioning + 實作基礎 + Layout Family + 世界級對照)
-2. **何時用**(3-5 個情境,真實業務,不 generic)
+2. **何時用**。用真實任務說明適用條件，條件相同的情境合併。
 3. **何時不用**(用表:情境 / 改用 / 原因)
 4. **禁止事項**(❌ 列表,對應常見誤用)
 5. **相關 / SSOT pointer**(近親元件互相 link,ownership 明確)
@@ -123,43 +123,11 @@ requirement、近親 SSOT 與 benchmark 已唯一決定 positioning，直接記�
 6. **Field 家族元件**:default `size="md"` 對齊 field-height family(見 `tokens/uiSize/uiSize.spec.md`)
 7. **cva defaultVariants 異動**:改之後必 grep 元件所有檔案同步三方(spec / docblock / anatomy story)
 
-### Phase 5 — 寫 3 stories(真實業務場景,對齊 /story-writing skill 規格)
+### Phase 5 — 建立 Storybook 文件
 
-chain `/story-writing` skill(如果 user 沒自己啟,本 skill 自動走其規則):
-
-**Phase 5.0 — Trait 宣告**(2026-04-26 M19 ensure-canonical pipeline):
-
-寫 stories 前,在 spec.md frontmatter 宣告元件 traits(對齊 `category-templates.md` v2):
-
-```yaml
----
-component: {Name}
-family: {1|2|3|4|self-contained}
-traits:
-  - hasVariants       # 若 cva 有 ≥ 2 visual variants
-  - hasSizes          # 若 cva 有 ≥ 2 sizes
-  - hasInteractiveStates  # 若有 hover/focus/disabled/loading
-  - isOverlay         # 若是 portal-rendered overlay
-  - isInputLike       # 若是 text/number field
-  - isSelectionMulti  # 若是 Checkbox/Radio 多選
-  - isSelectionSingle # 若是 Switch 單一 toggle
-  - isMatrixHeavy     # 若 token × size 正交視覺軸(Avatar/Skeleton)
-  - isStructural      # 若結構主導(DataTable/Steps/Tabs)
-  - isInternal        # 若 L3 building block
----
-```
-
-**判斷法**:讀本元件 cva variants / 行為 → 對照 traits 表 → 列適用的。**scope-N/A 的 trait 在 spec.md「邊界案例 scope」段明寫 rationale**(例:「Toast `hasSizes=false`,單尺寸對齊 Sonner idiom」)。
-
-**Phase 5.1-5.3 — 三層 stories**:
-
-1. **`{name}.stories.tsx` 展示**:per Phase 5.0 declared traits → 對照 `category-templates.md` 衍生 required core stories(`hasVariants` → AllVariants / `hasSizes` → AllSizes / `isOverlay` → OpenSnapshot 等)。再加 1-2 真實業務 scenario(Jira / Stripe / Notion 過 earn-existence)。Hook `check_story_invariants.sh` R3 category(原 check_story_category.sh folded 折入)write-time 攔不符 trait core。
-2. **`{name}.anatomy.stories.tsx` 設計規格**:6-canonical(Overview + Inspector + ColorMatrix + SizeMatrix + StateBehavior + Accessibility;`rules/story-rules.md`「三層定位」)或合理 subset + 檔頭 `@anatomy-rationale:` 理由。
-3. **`{name}.principles.stories.tsx` 設計原則**:預設單一完整 `UsageGuidance`(何時用 + 何時不用 + sibling boundary)即 sufficient。只有 distinct topic 通過 earn-existence 才加第二篇；若採 split style，至少涵蓋 2 個不同 decision dimensions(`WhenToUse` / `WhenNotToUse` / `Vs{Sibling}Rule` / `ContentGuidelines`)。Hook `check_canonical_propagation.sh` E.1 write-time 同規則。
-
-**兩個 test**:
-- 「人」test — 遮標題 5 秒讀者看懂情境?
-- 「舉一反三」test — 讀者推得出自己產品怎麼用?
+1. 從元件行為與 `cva` 定義確認能力。依 `story-writing/references/category-templates.md` 在主規格檔頭宣告適用的 `traits`。只在適用範圍容易誤判時補充邊界。
+2. 執行 `/story-writing`。公開元件按 `rules/story-rules.md`「三層定位」分工。內部元件依 `src/story-governance/category-matrix.json` 提供參考。
+3. 用新問題驗證讀者能判斷何時用、完成操作、找到結果的依據。缺什麼就補回對應頁面，無須把每個條件各寫一例。
 
 ### Phase 6 — Self quality-gate(exit check)
 

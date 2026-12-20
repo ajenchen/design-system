@@ -17,13 +17,7 @@ const meta: Meta = {
     layout: 'padded',
     docs: {
       description: {
-        component: `
-版面間距 token 系統。定義 pattern 層級的「鬆 / 緊 / 底」間距,跟 \`--field-height\` 等元件 token 分層。
-
-**何時用 token vs Tailwind 數字 utility?**
-- pattern 結構間距(toolbar / surface header / row inside)→ token
-- 局部 fine-tune(icon 跟 label 距離,單 component 內)→ Tailwind \`gap-N\` OK
-        `,
+        component: '先看兩個元素的關係，再選間距。容器已經留白時，裡面的元件就不必再加同一段距離。',
       },
     },
   },
@@ -32,7 +26,6 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-
 function SpaceRow({ utility, mdValue, lgValue, usage }: {
   utility: string
   mdValue: string
@@ -40,22 +33,22 @@ function SpaceRow({ utility, mdValue, lgValue, usage }: {
   usage: string
 }) {
   return (
-    // @layout-space-magic-ok: token 表同質列 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
-    <div className="grid items-center gap-x-6 gap-y-1 border-b border-border py-4 last:border-0"
-      style={{ gridTemplateColumns: '220px 80px 80px 1fr 100px' }}>
-      <div>
-        <code className="block text-caption font-medium text-fg-secondary">{utility}</code>
+    <div className="flex flex-wrap items-center justify-between gap-[var(--layout-space-tight)] border-b border-border py-[var(--layout-space-loose)] last:border-0">
+      <div className="min-w-0">
+        <div className="text-body">{usage}</div>
+        <code className="block whitespace-normal text-caption text-fg-secondary">{utility}</code>
       </div>
-      <div className="text-caption font-mono text-fg-secondary">md: {mdValue}</div>
-      <div className="text-caption font-mono text-fg-secondary">lg: {lgValue}</div>
-      <div className="text-body text-foreground">{usage}</div>
-      <div className="flex items-center justify-end">
-        <div aria-hidden="true" className="bg-primary h-6" style={{ width: mdValue }} />
+      <div className="flex gap-[var(--layout-space-loose)]">
+        {[['md', mdValue], ['lg', lgValue]].map(([mode, value]) => (
+          <div key={mode} data-density={mode} className="flex flex-col gap-[var(--layout-space-tight)]">
+            <span className="text-caption text-fg-secondary">{mode} · {value}</span>
+            <div aria-hidden className="h-6 bg-primary" style={{ width: `var(${utility})` }} />
+          </div>
+        ))}
       </div>
     </div>
   )
 }
-
 
 // ── 標題塊量測(test-only)────────────────────────────────────────────────
 // layoutSpace.spec.md 規則 3「標題塊」的量測對象:`scripts/gates/browser/section-gap-invariant.mjs` 的 title-block 列。
@@ -143,28 +136,20 @@ export const Overview: Story = {
   name: '總覽',
   render: () => (
     <TutorialPage>
-      {/* 表格寬 = 原本的整頁 max-w-5xl(頁根不再自訂寬,BA-tutorial-width);下方規則清單是段落文字,跟著頁寬 */}
-      <TutorialSection title="Layout Space Tokens">
-        <div className="max-w-5xl">
-          <p className="text-body text-fg-secondary mb-[var(--layout-space-tight)]">
-            Pattern 層級間距 token,跟 density 連動(md / lg 兩個值)。下表展示 md density 預覽。
-          </p>
-
-          <SpaceRow utility="--layout-space-tight" mdValue="12px" lgValue="16px" usage="header / footer 上下 padding;緊密 inline gap" />
-          <SpaceRow utility="--layout-space-loose" mdValue="16px" lgValue="24px" usage="surface 左右 padding;tabs trigger gap;form field 間距" />
-          <SpaceRow utility="--layout-space-bottom" mdValue="48px" lgValue="48px" usage="body 收尾的結論留白(會擋住頁面或高度撐滿的容器,例如 Dialog / Sheet body 底部;固定,不隨 density)" />
-          <SpaceRow utility="--layout-space-viewport-inset" mdValue="48px" lgValue="48px" usage="浮層外殼 → 視窗邊的安全距離(Dialog 高度上限與最大寬度;AppShell 的 AI agent 浮層左側、Menu 浮層右側至少留這麼多;固定,不隨 density)" />
+      <TutorialSection title="標準（md）與寬鬆（lg）間距">
+        <div className="max-w-3xl">
+          <SpaceRow utility="--layout-space-tight" mdValue="12px" lgValue="16px" usage="標頭上下留白、配合使用的元素之間" />
+          <SpaceRow utility="--layout-space-loose" mdValue="16px" lgValue="24px" usage="容器左右留白、並列欄位之間" />
+          <SpaceRow utility="--layout-space-bottom" mdValue="48px" lgValue="48px" usage="內容區最後一個一般元素到下緣" />
+          <SpaceRow utility="--layout-space-viewport-inset" mdValue="48px" lgValue="48px" usage="浮層外框與視窗邊緣的安全距離" />
         </div>
       </TutorialSection>
-
-      <TutorialSection title="使用規則">
-        <div>
-          <TutorialList>
-            <li>跨範疇 + functional 交互 → <code>tight</code>(12/16);同範疇 / bundled → 元件 spec 自管</li>
-            <li>跨範疇 + parallel → <code>loose</code>(16/24)</li>
-            <li>容器底看最後一個東西:一般元素(欄位 / 文字 / 按鈕)→ 容器會擋住頁面或高度撐滿時 <code>bottom</code>(48,不隨 density),不擋頁面、高度貼著內容時跟頂部同值;有框區塊 → <code>loose</code>;無框清單 → 0</li>
-          </TutorialList>
-        </div>
+      <TutorialSection title="內容區底部要留多少">
+        <TutorialList>
+          <li>最後是欄位、文字或按鈕時，有頁腳、遮住頁面或撐滿高度的容器留 <code>bottom</code>。其餘容器比照頂部留白。</li>
+          <li>最後是有框區塊時，留 <code>loose</code>。</li>
+          <li>最後是自帶留白的無框清單時，不再加距離。</li>
+        </TutorialList>
       </TutorialSection>
     </TutorialPage>
   ),

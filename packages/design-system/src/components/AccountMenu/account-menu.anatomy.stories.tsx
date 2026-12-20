@@ -6,6 +6,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AccountMenu } from './account-menu'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
+import { fn } from 'storybook/test'
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta<typeof AccountMenu> = {
@@ -16,7 +17,7 @@ const meta: Meta<typeof AccountMenu> = {
 export default meta
 type Story = StoryObj<typeof AccountMenu>
 
-const noop = () => {}
+
 const DEMO_USER = {
   name: 'Alan Chen',
   avatar: { src: demoPersonPhoto('Alan Chen', 48), color: 'blue' as const },
@@ -27,34 +28,26 @@ export const Overview: Story = {
   render: () => (
     <div className="flex flex-col gap-8 max-w-3xl">
       <section>
-        <H3>Anatomy</H3>
-        <Desc>
-          AccountMenu 是固定的帳號入口組合：24px Avatar button 作 Trigger，
-          DropdownMenu Content 先顯示 identity Label，再放個人資料、設定與獨立分區的登出動作。
-          元件只負責這個同構組合；放在 global header 或 Menu 左側浮層的頂排，由 AppShell placement SSOT 決定。
-        </Desc>
-        {/* 說明 → 示意 = Desc 自己的下方距離(loose);原本再加 mt-4,兩層疊成 32 / 40(A-S1:同一段距離只由一層給) */}
-        <div className="inline-flex items-center gap-4 rounded-md border border-dashed border-divider p-4">
-          <AccountMenu
-            user={DEMO_USER}
-            onViewProfile={noop}
-            onOpenSettings={noop}
-            onSignOut={noop}
-          />
-          <span className="text-caption text-fg-muted">Avatar trigger → identity label → navigation items</span>
-        </div>
+        <H3>帳號入口</H3>
+        <Desc>頭像按鈕固定為 24px，選單預設與按鈕右緣對齊。開啟後先顯示 user.name。</Desc>
+        <AccountMenu
+          user={DEMO_USER}
+          onViewProfile={fn().mockName('個人資料')}
+          onOpenSettings={fn().mockName('設定')}
+          onSignOut={fn().mockName('登出')}
+        />
       </section>
 
       <section>
         <H3>固定結構</H3>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
-            <thead><tr><Th>部位</Th><Th>Canonical</Th><Th>責任</Th></tr></thead>
+            <thead><tr><Th>部位</Th><Th>設定</Th><Th>作用</Th></tr></thead>
             <tbody>
-              <tr><Td mono>Trigger</Td><Td mono>Avatar size=24 + button</Td><Td>自己的帳號入口與可讀 aria-label</Td></tr>
-              <tr><Td mono>Identity label</Td><Td mono>DropdownMenuLabel</Td><Td>顯示目前登入者姓名，不可 focus</Td></tr>
-              <tr><Td mono>Default actions</Td><Td mono>2 DropdownMenuGroup</Td><Td>個人資料、設定、登出；登出以第二 group 分區，不另畫 separator</Td></tr>
-              <tr><Td mono>Custom content</Td><Td mono>children</Td><Td>取代 default actions，但保留 identity label</Td></tr>
+              <tr><Td>頭像</Td><Td mono>user.avatar.status</Td><Td>有值時顯示狀態點，讀屏名稱附上狀態。</Td></tr>
+              <tr><Td>姓名</Td><Td mono>DropdownMenuLabel</Td><Td>標示登入者，無法聚焦。</Td></tr>
+              <tr><Td>預設動作</Td><Td mono>DropdownMenuGroup</Td><Td>個人資料與設定同組，登出獨立一組。</Td></tr>
+              <tr><Td>自訂動作</Td><Td mono>children</Td><Td>取代預設動作，保留姓名。</Td></tr>
             </tbody>
           </table>
         </div>
@@ -69,12 +62,12 @@ export const Inspector: Story = {
     user: DEMO_USER,
     align: 'end',
     triggerAriaLabel: '帳號與設定',
-    onViewProfile: noop,
-    onOpenSettings: noop,
-    onSignOut: noop,
+    onViewProfile: fn(),
+    onOpenSettings: fn(),
+    onSignOut: fn(),
   },
   argTypes: {
-    align: { control: 'inline-radio', options: ['start', 'center', 'end'] },
+    align: { name: '選單對齊', control: 'inline-radio', options: ['start', 'center', 'end'] },
     triggerAriaLabel: { control: 'text' },
     defaultOpen: { control: false },
     children: { control: false },
@@ -82,7 +75,8 @@ export const Inspector: Story = {
   render: args => (
     // items-start:容器只示範放置,不得成為 anchor 幾何的一部分(flex 預設 stretch 曾把
     // trigger 撐成 96px 高,選單因此離 avatar 44px;根因層已在 account-menu.tsx 把寬高鎖成頭像尺寸 CHROME_HEADER_AVATAR_PX)
-    <div className="flex min-h-32 items-start justify-end rounded-md border border-dashed border-divider p-4">
+    // 檢閱時要在兩側留出空間。靠右時，浮層避開視窗邊界會把 start 和 center 推到同一處。
+    <div className="flex min-h-32 items-start justify-center rounded-md border border-dashed border-divider p-4">
       <AccountMenu {...args} />
     </div>
   ),
@@ -93,12 +87,10 @@ export const StateBehavior: Story = {
   render: () => (
     // 標題 → 清單 = tight(純文字 / 清單的內容之間是 tight,A4;原本寫死 space-y-4 = 16、不跟密度)
     <div className="max-w-3xl space-y-[var(--layout-space-tight)] text-body">
-      <h3 className="text-h5">狀態由 Radix DropdownMenu 管理</h3>
+      <h3 className="text-h5">開合與動作</h3>
       <ul className="list-disc space-y-2 pl-5 text-fg-secondary">
-        <li>關閉：trigger 留在 tab sequence，Enter、Space 或 ArrowDown 開啟。</li>
-        <li>開啟：item 接手鍵盤巡覽；Esc 關閉並把焦點還給 trigger。</li>
-        <li>選取 default action：執行對應 callback 後關閉。</li>
-        <li><code>defaultOpen</code> 只提供 uncontrolled 初始狀態；視覺快照由「展示 → 展開快照」統一覆蓋。</li>
+        <li><code>defaultOpen</code> 只設定初始狀態。由外部控制時搭配 <code>open</code> 和 <code>onOpenChange</code>。</li>
+        <li>選取個人資料、設定或登出，分別執行 <code>onViewProfile</code>、<code>onOpenSettings</code> 或 <code>onSignOut</code>，隨後關閉選單。</li>
       </ul>
     </div>
   ),
@@ -109,12 +101,11 @@ export const Accessibility: Story = {
   render: () => (
     // 標題 → 清單 = tight(同上)
     <div className="max-w-3xl space-y-[var(--layout-space-tight)] text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground">A11y contract</h3>
+      <h3 className="text-h5 text-foreground">鍵盤操作與讀屏名稱</h3>
       <ul className="list-disc space-y-2 pl-5">
-        <li>Trigger 是 <code>type="button"</code>，並以 <code>triggerAriaLabel</code> 提供可讀名稱。</li>
-        <li>選單開啟期間不讓 modal <code>aria-hidden</code> subtree 留下可循序聚焦的 trigger。</li>
-        <li>Label 僅作 presentation；所有動作維持 DropdownMenu 的 <code>menuitem</code> 語義。</li>
-        <li>鍵盤操作與 focus return 完整繼承 DropdownMenu canonical，不在 AccountMenu 重造。</li>
+        <li>頭像按鈕預設讀作「帳號與設定」，可用 <code>triggerAriaLabel</code> 修改。</li>
+        <li>按 Enter、空白鍵或向下鍵開啟。開啟時頭像暫時退出 Tab 順序。</li>
+        <li>方向鍵逐項移動，也可輸入文字定位。焦點略過姓名，落在 <code>menuitem</code>。按 Esc 關閉並回到頭像。</li>
       </ul>
     </div>
   ),

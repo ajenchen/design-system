@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { zhTW } from 'date-fns/locale/zh-TW'
@@ -49,10 +48,6 @@ const formatDate = (d: Date) =>
 
 // ── Stories ──────────────────────────────────────────────────────────────────
 
-/**
- * Single mode — 生日 / 到期日等單日選擇(Google Calendar 新增事件日期、
- * Stripe 發票到期日輸入)。最常用的 mode,DatePicker 消費此模式。
- */
 export const Single: Story = {
   name: '單日 — 生日 / 到期日',
   render: () => {
@@ -61,7 +56,7 @@ export const Single: Story = {
       <div>
         <Card
           title="選擇生日"
-          desc="使用者設定頁填寫個人資料時的生日欄位,對標 Notion / Google Account。單日選擇,點新日取代舊選。"
+          desc="點另一個日期會更換生日，再點同一天可取消選取。"
         >
           <DateGrid
             mode="single"
@@ -77,10 +72,6 @@ export const Single: Story = {
   },
 }
 
-/**
- * Multiple mode — event 報名多日(Luma RSVP 活動可參加日、
- * Notion project 可用日標記)。不連續多選。
- */
 export const Multiple: Story = {
   name: '多日 — 活動可參加日期',
   render: () => {
@@ -90,93 +81,79 @@ export const Multiple: Story = {
       storyDate(22),
     ])
     return (
-      <div>
-        <Card
-          title="活動可參加日期"
-          desc="參考 Luma / Calendly — 受邀者勾選所有能參加的日期,主辦方彙整後決定最終日期。不連續多選,點已選日即取消。"
-        >
-          <DateGrid
-            mode="multiple"
-            selected={dates}
-            onSelect={(d) => setDates(d ?? [])}
-            defaultMonth={STORY_TODAY}
-            today={STORY_TODAY}
-            locale={zhTW}
-          />
-        </Card>
-      </div>
+      <Card
+        title="活動可參加日期"
+        desc="選出所有能出席的日子。再點一次即可取消當天。"
+      >
+        <DateGrid
+          mode="multiple"
+          selected={dates}
+          onSelect={(d) => setDates(d ?? [])}
+          defaultMonth={STORY_TODAY}
+          today={STORY_TODAY}
+          locale={zhTW}
+        />
+      </Card>
     )
   },
 }
 
-/**
- * Range mode — 訂單日期範圍(Stripe dashboard 分析時段、
- * Vercel Analytics 報表期間、Airbnb 訂房 check-in/check-out)。
- */
 export const Range: Story = {
   name: '範圍 — 分析時段 / 訂單範圍',
   render: () => {
     const [range, setRange] = useState<DateRange | undefined>({
-      from: storyDate(1),
-      to: storyDate(14),
+      from: storyDate(25),
+      to: storyDate(7, 1),
     })
     return (
-      <div>
-        <Card
-          title="營收報表時段"
-          desc="參考 Stripe Dashboard / Vercel Analytics — 選擇查詢的起訖日。第一次點擊設起日,第二次點擊設迄日,中間自動填滿。"
-        >
-          <DateGrid
-            mode="range"
-            selected={range}
-            onSelect={setRange}
-            defaultMonth={range?.from ?? STORY_TODAY}
-            today={STORY_TODAY}
-            locale={zhTW}
-            numberOfMonths={2}
-          />
-        </Card>
-      </div>
+      <Card
+        title="營收報表時段"
+        desc="比較相鄰兩個月，選出要納入營收的起訖日。"
+      >
+        <DateGrid
+          mode="range"
+          selected={range}
+          onSelect={setRange}
+          defaultMonth={range?.from ?? STORY_TODAY}
+          today={STORY_TODAY}
+          locale={zhTW}
+          numberOfMonths={2}
+        />
+      </Card>
     )
   },
 }
 
-/**
- * Inline widget — 直接嵌在 dashboard card 內(Linear project deadline widget、
- * Notion sidebar 行事曆小卡)。不透過 popup,頁面常駐顯示。
- */
 export const Inline: Story = {
   name: '行內 — 儀表板小卡',
-  parameters: { docs: { description: { story: '月曆外面那圈框只是示範用的卡片框,DateGrid 本身不帶外框;實際放進儀表板時由所在的卡片或面板提供外框。' } } },
+  parameters: { docs: { description: { story: '外框由儀表板卡片提供。' } } },
   render: () => {
     const [deadline, setDeadline] = useState<Date | undefined>(
       INLINE_DEADLINE,
     )
     return (
-      <div>
-        <Card
-          title="專案截止日 widget"
-          desc="參考 Linear / Height — 專案側欄的 deadline 選擇器,常駐顯示不需點開浮層。DateGrid 是 inline primitive,不自包 Popover。"
-        >
-          <div className="flex flex-col w-fit">
-            <div className="flex items-center justify-between px-[var(--item-px,var(--field-px))] pt-[var(--item-px,var(--field-px))]">
-              <span className="text-caption text-fg-muted">專案截止日</span>
-              <span className="text-caption font-medium text-foreground">
-                {deadline ? formatDate(deadline) : '未設定'}
-              </span>
-            </div>
-            <DateGrid
-              mode="single"
-              selected={deadline}
-              onSelect={setDeadline}
-              defaultMonth={deadline ?? INLINE_TODAY}
-              today={INLINE_TODAY}
-              locale={zhTW}
-              disabled={{ before: INLINE_TODAY }}
-            />
+      <Card
+        title="專案排程"
+        desc="只能選今天或之後的日期。更改日期時，卡片頂端會同步更新。"
+      >
+        <div className="flex flex-col w-fit">
+          <div className="flex items-center justify-between px-[var(--item-px,var(--field-px))] pt-[var(--item-px,var(--field-px))]">
+            <span className="text-caption text-fg-muted">專案截止日</span>
+            <span className="text-caption font-medium text-foreground">
+              {deadline ? formatDate(deadline) : '未設定'}
+            </span>
           </div>
-        </Card>
-      </div>
+          <DateGrid
+            mode="single"
+            selected={deadline}
+            onSelect={setDeadline}
+            defaultMonth={deadline ?? INLINE_TODAY}
+            today={INLINE_TODAY}
+            locale={zhTW}
+            disabled={{ before: INLINE_TODAY }}
+          />
+        </div>
+      </Card>
     )
   },
 }

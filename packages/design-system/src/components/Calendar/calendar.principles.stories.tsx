@@ -15,9 +15,8 @@ import type { PersonValue } from '@/design-system/components/PeoplePicker/person
 import { Select } from '@/design-system/components/Select/select'
 import { toast } from '@/design-system/components/Toast/toast'
 import { demoPersonData } from '@/design-system/stories-helpers/scene/person-card'
-import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, ExampleSection, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { TutorialPage, TutorialList, TutorialSection, UsageSection, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Calendar/設計原則',
@@ -46,81 +45,43 @@ const ExampleFrame = ({ children }: { children: React.ReactNode }) => (
 
 export const UsageGuidance: Story = {
   name: '使用指引',
-  render: () => (
-    <TutorialPage>
-      <UsageSection kind="when">
-        <div className="max-w-prose">
-          <p>適合 Calendar 的真實業務場景(點擊跳轉「展示」頁範例):</p>
-          <TutorialList>
-            <li>
-              <StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆">團隊行事曆</StoryLink>
-            </li>
-            <li>
-              <StoryLink kind="Design System/Components/Calendar/展示" name="內容發佈月曆">內容發佈月曆</StoryLink>
-            </li>
-            <li>
-              <StoryLink kind="Design System/Components/Calendar/展示" name="產品上線週">專案里程碑:程式碼凍結、上線日</StoryLink>
-            </li>
-            <li>
-              <StoryLink kind="Design System/Components/Calendar/設計原則" name="唯讀的日期格與事件">唯讀的參考月曆:公司假日</StoryLink>
-            </li>
-          </TutorialList>
-        </div>
-      </UsageSection>
-
-      <UsageSection kind="whenNot">
-        <div className="text-body text-fg-secondary max-w-3xl">
-          <TutorialList>
-            <li><b>表單裡「選一個日期」</b> → 用 <code>{'<DatePicker>'}</code>:Calendar 是看事件的頁面畫布,不是表單欄位</li>
-            <li><b>表單裡「選一個日期範圍」</b> → 用 <code>{'<DatePicker.Range>'}</code>:同上</li>
-            <li><b>事件要依欄位排序、篩選、批次處理</b> → 用 <code>{'<DataTable>'}</code>:表格是一筆一筆往下讀,月曆是依日期在格子裡看分布</li>
-          </TutorialList>
-        </div>
-      </UsageSection>
-
-      <UsageSection kind="siblings">
-        <TutorialRule
-          title="Calendar 是「看事件」的 page canvas,DatePicker 是「選日期」的 form control"
-          note="名字相近,職責完全不同。Calendar 是月行事曆事件 canvas;DatePicker 是欄位,選單一日期寫入 form state。"
-          paragraph={false}
-        >
-          <ExampleFrame>
-            <div className="grid grid-cols-2 gap-[var(--layout-space-loose)]">
-              <ExampleSection title="DatePicker(表單欄位)">
-                <Field>
-                  <FieldLabel>截止日期</FieldLabel>
-                  <DatePicker />
-                </Field>
-              </ExampleSection>
-              <ExampleSection title="Calendar(事件月曆)">
-                {/* 只給高度:框線、圓角、裁切是 Calendar 自己的外殼(calendar.tsx 根節點),外面不再包一層同樣的框 */}
-                <div className="h-80">
-                  <CalendarDemo
-                    defaultReferenceDate={now}
-                    locale={LOCALE}
-                    today={now}
-                    events={[
-                      { id: 'a', title: '設計審查', start: `${thisMonth}-05T10:00`, end: `${thisMonth}-05T11:00`, color: 'blue' },
-                    ] as CalendarEvent[]}
-                  />
-                </div>
-              </ExampleSection>
+  render: () => {
+    const [deadline, setDeadline] = React.useState('2026-07-15')
+    return (
+      <TutorialPage>
+        <UsageSection kind="when">
+          <p>日期之間的關係會影響安排時，把行事曆放在主畫面。例如在<StoryLink kind="Design System/Components/Calendar/展示" name="產品上線週">產品上線週</StoryLink>核對凍結期、發版日和客服輪值有沒有重疊。</p>
+        </UsageSection>
+        <UsageSection kind="whenNot">
+          <p>要依負責人排序、篩選和批次處理任務，用 DataTable。若只需要依序讀近期的行程，行事曆可切到議程檢視。</p>
+        </UsageSection>
+        <UsageSection kind="siblings">
+          <TutorialRule
+            title="填入截止日用 DatePicker"
+            note="表單只需回傳選定的日期。要一起填入起訖日，改用 DatePicker.Range。"
+            paragraph={false}
+          >
+            <div className="max-w-xs">
+              <Field>
+                <FieldLabel>截止日期</FieldLabel>
+                <DatePicker value={deadline} onChange={setDeadline} />
+              </Field>
             </div>
-          </ExampleFrame>
-        </TutorialRule>
-      </UsageSection>
-    </TutorialPage>
-  ),
+          </TutorialRule>
+        </UsageSection>
+      </TutorialPage>
+    )
+  },
 }
 
 // ── 原則 — Event color 是類別語意,不是 severity ─────────────────────────────
 export const ColorSemantic: Story = {
-  name: '事件顏色類別語意',
+  name: '用顏色區分事件類別',
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="事件的 color 是「這是哪一類事件」(團隊 / 專案),不是嚴重度"
-        note="Calendar 的 color = 12 categorical 色相,與 Tag / Avatar 共用同一組 SSOT(blue / green / deep-orange / yellow / red / orange / amber / lime / turquoise / indigo / purple / magenta),色名 1:1 對 color token;不屬於任何類別的事件(例:全公司的假日)用 neutral 中性灰。色相本身無 severity 語義——紅色 ≠「緊急」、橙色 ≠「警告」,只是類別選擇。若要標示緊急,寫在事件標題文字裡。顏色出現在全天事件的淡底長條、有時段事件的左側色條。下例一個顏色 = 一個團隊:藍 = 設計組、橘 = 工程組、綠 = 業務組、紫 = 行銷組;工程組的緊急修正照樣是橘色,緊急寫在標題裡。"
+        title="用顏色辨認團隊，緊急程度寫進標題"
+        note="比較工程組的衝刺規劃與緊急修正，兩筆都維持橘色。即使不看顏色，標題也能告訴讀者哪件事要優先處理。"
         paragraph={false}
       >
         <ExampleFrame>
@@ -141,54 +102,21 @@ export const ColorSemantic: Story = {
           </div>
         </ExampleFrame>
       </TutorialRule>
-      <TutorialRule
-        title="❌ 不用紅色表示緊急、橘色表示警告"
-        note="顏色一旦拿來表示嚴重度,就不再代表類別:同一個團隊的事件會因為急不急換來換去,讀者分不出是哪一組;紅橘兩色也跟 DS 的錯誤 / 警告狀態色撞在一起。緊急與否寫在標題文字裡(上例「工程組:緊急修正結帳頁金額」)。"
-      >
-        <ExampleCaption warn>把「緊急修正」改成紅色、其他工程組事件維持橘色 → 同一組兩種顏色,顏色的類別意義就斷了</ExampleCaption>
-      </TutorialRule>
     </TutorialPage>
   ),
 }
 
-// ── 原則 — 檢視切換(2026-11-28 第二段:週 / 日 / 議程上線,原「僅支援月檢視」MonthViewOnlyRule 的內容已不成立、改寫成這一則;
-//    calendar-views.spec.md「API」views 那條、「工具列」檢視切換條)──────
-// 團隊行事曆的真實用法:同一份事件,主管看整月分布、成員排本週時段、出門前看接下來幾天的議程 → 產品開四種;
-// 只記全天假日的公司假日行事曆沒有時段資料,開週 / 日只會是一片空時間格 → 只開月,工具列不畫切換鈕。
-const viewSwitchEvents: CalendarEvent[] = [
-  { id: 'v1', title: 'v2.0 發布週', start: `${thisMonth}-13`, end: `${thisMonth}-18`, color: 'blue', allDay: true },
-  { id: 'v2', title: '產品週會', start: `${thisMonth}-14T09:00`, end: `${thisMonth}-14T11:00`, color: 'purple' },
-  { id: 'v3', title: '設計審查', start: `${thisMonth}-15T10:00`, end: `${thisMonth}-15T11:00`, color: 'blue' },
-  { id: 'v4', title: '宏達工業季度回顧', start: `${thisMonth}-16T14:00`, end: `${thisMonth}-16T15:30`, color: 'orange' },
-]
 export const ViewSwitchRule: Story = {
   name: '檢視切換',
   render: () => (
     <TutorialPage>
-      <TutorialRule
-        title="開哪幾種檢視由產品決定;開兩種以上,工具列才出現檢視切換"
-        note="月 / 週 / 日 / 議程四種檢視看的是同一份事件:月看整月分布、週 / 日排時段、議程依序讀接下來幾天。產品依自己的資料開需要的那幾種(views),切換鈕放在「新事件」左邊、順序照開的順序;切的是同一塊行事曆的內容,所以是分段切換,不是分頁。下例是團隊行事曆開四種、從週檢視開始。"
-        paragraph={false}
-      >
-        <ExampleFrame>
-          <div className="h-[480px]">
-            <CalendarDemo
-              defaultReferenceDate={now}
-              locale={LOCALE}
-              today={now}
-              events={viewSwitchEvents}
-              views={['day', 'week', 'month', 'agenda']}
-              defaultView="week"
-            />
-          </div>
-        </ExampleFrame>
-      </TutorialRule>
-      <TutorialRule
-        title="❌ 沒有時段資料就不開週 / 日"
-        note="公司假日行事曆只有全天事件,開週 / 日只會畫出一片空的時間格;只開月(views 不傳就是只有月),工具列不畫切換鈕。"
-      >
-        <ExampleCaption warn>假日行事曆也開四種檢視 → 讀者切到週檢視看到的是 24 小時的空白時間格,切換鈕只是多一個沒有用的選擇</ExampleCaption>
-      </TutorialRule>
+      <TutorialSection title="要看哪些日期，還是要找時段？">
+        <TutorialList>
+          <li>核對假日或跨週安排，用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆">月檢視</StoryLink>。只有全天事件時，保留這一種即可，工具列會省去切換鈕。</li>
+          <li>找不同天的空檔，用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:週檢視">週檢視</StoryLink>。若同時段的會議太多，切到<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:日檢視">日檢視</StoryLink>並排核對。</li>
+          <li>只想依序讀下一批行程，用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:議程">議程</StoryLink>跳過沒有活動的日期。</li>
+        </TutorialList>
+      </TutorialSection>
     </TutorialPage>
   ),
 }
@@ -205,8 +133,8 @@ export const DetailReadingFirstRule: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="詳情浮層以閱讀為主:每一欄平常是值,點了才就地改那一欄;沒有「儲存」鈕"
-        note="點事件打開的詳情是給人讀的:時間、地點、說明、類別平常都是值,點一欄才變成那一欄的輸入框,按 Enter 或點外面就提交 —— 不是一張要一次填完再按儲存的表單。標籤在上、次要色(閱讀情境);全天是一個開關,直接切換。改了經 onEventChange 交回,事件資料仍由產品持有。"
+        title="只改一欄時，直接在詳情裡改"
+        note="會議換地點時，點「設計審查」的地點欄，改好按 Enter 或點到別處即可。時間和說明仍可對照。"
         paragraph={false}
       >
         <ExampleFrame>
@@ -237,8 +165,8 @@ export const DetailBesideListRule: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="從「+N」清單點事件:詳情開在清單旁,清單不關;Esc 一次關一層"
-        note="清單是為了讓藏起來的事件看得到;看完一筆還要看下一筆,所以點清單裡的事件時清單留著、詳情貼著清單外緣開、上緣對齊那一列,那一列維持亮著。第一下 Esc 關詳情、焦點回那一列;第二下才關清單、焦點回「+N」。點在清單上只關詳情,點在頁面上兩層都關。"
+        title="連續查閱多筆事件時，保留當天清單"
+        note="從「+N」打開一筆詳情，原本那列會保持醒目。按一次 Esc 回到那列繼續查閱，再按一次才回到月曆。"
         paragraph={false}
       >
         <ExampleFrame>
@@ -284,9 +212,14 @@ const ATTENDEE_POOL = [demoPersonData('張美真', 64), demoPersonData('林伯�
 
 function FullEditExample() {
   const [editing, setEditing] = React.useState<CalendarEvent | null>(null)
-  const [attendees, setAttendees] = React.useState<PersonValue[]>(ATTENDEE_POOL.slice(0, 2))
+  const [settings, setSettings] = React.useState<{ attendees: PersonValue[]; repeat: string }>({
+    attendees: ATTENDEE_POOL.slice(0, 2),
+    repeat: 'quarterly',
+  })
+  const [draft, setDraft] = React.useState(settings)
   // 儲存給真的結果(同示範殼送出新增:成功跳 Toast;form-validation.spec.md「Submit 成功宣告」),不是只把對話框關掉
   const save = () => {
+    setSettings(draft)
     toast({ variant: 'success', title: `已儲存「${editing?.title ?? ''}」` })
     setEditing(null)
   }
@@ -300,7 +233,7 @@ function FullEditExample() {
           { id: 'f1', title: '季度業務檢討', start: `${thisMonth}-21T14:00`, end: `${thisMonth}-21T16:00`, color: 'green', location: '台北辦公室 5F 董事會議室' },
         ] as CalendarEvent[]}
         // 「開完整編輯」放在標題列操作位,「⋯」之前(action-bar.spec.md:121 / :125:可見操作在前、溢出永遠在末端)
-        extraActions={(event) => <Button variant="text" size="sm" onClick={() => setEditing(event)}>開完整編輯</Button>}
+        extraActions={(event) => <Button variant="text" size="sm" onClick={() => { setDraft(settings); setEditing(event) }}>開完整編輯</Button>}
       />
       <Dialog open={editing != null} onOpenChange={(open) => { if (!open) setEditing(null) }}>
         <DialogContent height="hug">
@@ -309,11 +242,11 @@ function FullEditExample() {
             <div className="flex flex-col gap-[var(--layout-space-loose)]">
               <Field>
                 <FieldLabel>與會者</FieldLabel>
-                <PeoplePicker value={attendees} people={ATTENDEE_POOL} onChange={setAttendees} />
+                <PeoplePicker value={draft.attendees} people={ATTENDEE_POOL} onChange={(attendees) => setDraft({ ...draft, attendees })} />
               </Field>
               <Field>
                 <FieldLabel>重複</FieldLabel>
-                <Select options={[{ value: 'none', label: '不重複' }, { value: 'weekly', label: '每週' }, { value: 'quarterly', label: '每季' }]} defaultValue="quarterly" />
+                <Select options={[{ value: 'none', label: '不重複' }, { value: 'weekly', label: '每週' }, { value: 'quarterly', label: '每季' }]} value={draft.repeat} onChange={(repeat) => setDraft({ ...draft, repeat })} />
               </Field>
             </div>
           </DialogBody>
@@ -332,8 +265,8 @@ export const FullEditInDialogRule: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="邀請與會者、設定重複這類要一次填很多欄位的事,不塞進詳情浮層:在標題列放「開完整編輯」,打開對話框"
-        note="詳情浮層是閱讀為主、偶爾改一欄;要一次填寫多個欄位(表單)時改用對話框或側邊面板,不在浮層裡再疊一層表單。產品把「開完整編輯」放在 eventDetail.actions(標題列操作位),點了開自己的 Dialog。"
+        title="多個欄位要一起儲存時，開啟對話框"
+        note="點「季度業務檢討」，再選「開完整編輯」，一起設定與會者和重複週期。只改地點時，留在詳情裡就能完成。"
         paragraph={false}
       >
         <ExampleFrame>
@@ -350,8 +283,8 @@ export const ReadOnlyRule: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="點了沒反應的東西不長成可點的樣子:日期格、事件方塊各自宣告「可點」或「唯讀」"
-        note="日期格(點一下 = 在這天新增)與事件方塊(點一下 = 打開事件)是兩個獨立的點擊目標。可點就傳回調 onDateClick / onEventClick(事件也可以傳 eventDetail 開內建詳情)—— 整格是手形游標(滑過不變色,點了在這天新增)、日期數字是按鈕、事件方塊是按鈕;沒有這個動作就寫 readOnlyDates / readOnlyEvents —— 不是按鈕、游標不變(箭頭),鍵盤仍可用方向鍵在格陣裡走。兩者都不能省略不講:型別層要求擇一,不會出現「看起來能點、點了沒反應」的格子。右上角「新事件」是全域新增入口,不在這個二擇一裡(onCreateEvent 必填):點了之後先選日期,哪些日子不能新增由新增流程決定,不由這顆鈕的有無表達;只有頁面自己已有新增入口(例:頁首的「建立」)時,頁面明示 hideCreate 才不畫。下例是公司假日行事曆:假日只是標記、沒有詳情可開,日子也不在格子上點來新增 → 兩者都唯讀;新增假日走右上角。"
+        title="分開決定日期與事件能否點選"
+        note="公司假日只供查閱，日期格不接受新增，假日標記也不開詳情。仍能用方向鍵瀏覽日期，新增假日則從工具列進入。"
         paragraph={false}
       >
         <ExampleFrame>

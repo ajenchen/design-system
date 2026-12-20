@@ -3,7 +3,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AccountMenu } from './account-menu'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { fn } from 'storybook/test'
+import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -13,90 +14,63 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-const noop = () => {}
 const DEMO_USER = {
   name: 'Alan Chen',
   avatar: { src: demoPersonPhoto('Alan Chen', 48), color: 'blue' as const },
 }
 
-// 規則的內容是一段說明(不是範例區)
-const TutorialRule = createTutorialRule()
+const TutorialRule = createTutorialRule({ examples: true, naturalWidth: true })
 
 export const UsageGuidance: Story = {
   name: '使用指引',
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>目前登入者「自己」的帳號入口:個人資料、設定與登出。</p>
-        <TutorialList>
-          <li>上方有全域標頭的版面(primary-header):放在全域標頭右側,品牌在左、自己的帳號在右(GitHub、Gmail 的帳號入口都在右上角;Slack 的頭像在側欄,不算這一派)—— <StoryLink kind="Design System/Components/AccountMenu/展示" name="全域標頭帳號入口">全域標頭帳號入口</StoryLink></li> {/* 來源:https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-personal-account-settings/managing-your-theme-settings https://support.google.com/mail/answer/8154?hl=en https://slack.com/help/articles/201864558-Set-your-Slack-status-and-availability */}
-          <li>Menu 放不下、叫出的左側浮層蓋住全域標頭時:入口鏡像到浮層頂排(SidebarHeader 右側)</li>
-        </TutorialList>
+        <p>登入者要管理自己的帳號時，從<StoryLink kind="Design System/Components/AccountMenu/展示" name="全域標頭帳號入口">標頭右側的頭像</StoryLink>進入。選單先列出姓名，方便登出前核對身分。</p>
       </UsageSection>
-
       <UsageSection kind="whenNot">
-        <TutorialRule
-          title="不要拿來展示別人的人員資訊"
-          note="同事、留言者或審核者的詳細資料用 ProfileCard;AccountMenu 開的是「自己」的設定與登出,不是聯絡某人。"
-        />
-        <TutorialRule
-          title="不要當成一般動作選單"
-          note="排序、匯出、列操作直接用 DropdownMenu。只有「頭像觸發 + 固定的帳號項目」才用 AccountMenu。"
-        />
-        <TutorialRule
-          title="側欄版面(primary-sidebar)的帳號入口不用 AccountMenu"
-          note="那種版面帳號放在側欄底部(SidebarFooter 的帳號列,整列開帳號選單),不放在標頭。"
-        />
+        <p>留言旁的頭像代表留言者。要看他的資料或聯絡他，用 ProfileCard。</p>
       </UsageSection>
-
       <UsageSection kind="siblings">
-        <TutorialList>
-          <li><strong>ProfileCard</strong> —— 看「別人」的人員卡(滑過展開,可聊天 / 通話);AccountMenu 是「自己」的入口,兩者不互換</li>
-          <li><strong>側欄底部的帳號列</strong> —— 同樣是「自己」,但屬於側欄版面;標頭版面才用 AccountMenu</li>
-          <li><strong>DropdownMenu</strong> —— 一般選單;AccountMenu 是它固定成帳號用途的版本(頭像觸發 + 固定項目)</li>
-        </TutorialList>
+        <p>只需標示身分時用 Avatar。排序和匯出等動作跟著資料走，用 DropdownMenu。</p>
       </UsageSection>
     </TutorialPage>
   ),
 }
 
 export const PlacementRule: Story = {
-  name: '放置規則:每個畫面只出現一次',
+  name: '每個畫面只留一個帳號入口',
   render: () => (
     <TutorialPage>
-      <TutorialRule title="帳號入口放在哪裡,由版面模式決定">
-        <TutorialList>
-          <li><strong>primary-header：</strong>global header 右側使用 AccountMenu。</li>
-          <li><strong>primary-sidebar：</strong>帳號入口留在 SidebarFooter，不另放 AccountMenu。</li>
-          <li><strong>Menu 左側浮層：</strong>浮層蓋住 global header 時，入口鏡像到浮層頂排的 SidebarHeader 右側（只在浮層那一份）。</li>
-          <li><strong>禁止：</strong>global header 與 sidebar footer 同時各放一份。</li>
-        </TutorialList>
-      </TutorialRule>
+      <TutorialList>
+        <li>以標頭為主時，品牌靠左，帳號頭像靠右。</li>
+        <li>左側選單蓋住標頭時，把入口移到浮層頂排右側，關閉後回到標頭。</li>
+        <li>以側欄為主時，用側欄底部的帳號列，整列都能開啟選單。標頭省去帳號頭像。</li>
+      </TutorialList>
     </TutorialPage>
   ),
 }
 
 export const CompositionRule: Story = {
-  name: '組合規則:固定身分,開放內容',
+  name: '換語言時保留帳號與動作分組',
   render: () => (
-    // 說明 ↔ 它說的範例 = tight(ExampleGroup);整頁外框 = 共用教學頁元件
     <TutorialPage>
-      <ExampleGroup>
-        <p className="text-body text-fg-secondary">
-          Trigger 與 identity Label 由 AccountMenu 固定，預設 actions 可透過 callbacks 使用；
-          產品需要 i18n 或額外項目時以 <code>children</code> 取代 default action 集合，
-          不繞過元件重刻 avatar + dropdown。
-        </p>
-        <div className="inline-flex w-fit items-center gap-[var(--layout-space-tight)] rounded-md border border-dashed border-divider p-[var(--layout-space-loose)]">
+      <TutorialRule
+        title="只改用字時沿用預設項目"
+        note="打開英文選單核對姓名與登出位置。用字表翻譯動作，登出仍獨立成組。需要加入切換帳號等新動作時，再自訂選單內容。"
+      >
+        <I18nProvider labels={{ 'account-menu': {
+          triggerAriaLabel: 'Account and settings', profile: 'Profile', settings: 'Settings', signOut: 'Sign out',
+        } }}>
           <AccountMenu
             user={DEMO_USER}
-            onViewProfile={noop}
-            onOpenSettings={noop}
-            onSignOut={noop}
+            align="start"
+            onViewProfile={fn().mockName('Profile')}
+            onOpenSettings={fn().mockName('Settings')}
+            onSignOut={fn().mockName('Sign out')}
           />
-          <span className="text-caption text-fg-muted">固定 trigger + identity contract</span>
-        </div>
-      </ExampleGroup>
+        </I18nProvider>
+      </TutorialRule>
     </TutorialPage>
   ),
 }

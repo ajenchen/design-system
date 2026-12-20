@@ -21,7 +21,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '由 trigger 開啟的浮層動作選單，支援一般、勾選、單選與巢狀項目。當操作需要節省畫面空間且不必持續可見時使用；主要 CTA 不應藏入選單。' } },
+    docs: { description: { component: '按下按鈕，選擇次要動作或立即調整設定。主要動作直接放按鈕，表單選值用 Select。' } },
   },
 }
 export default meta
@@ -203,9 +203,8 @@ export const NestedSubMenu: StoryObj = {
     docs: {
       description: {
         story:
-          '用鍵盤從「更多動作」一路按 → 開到第三層(移動到 → 專案 → 欄位)。' +
-          '按 Esc 每次只關最內層的那一層,焦點回到上一層打開它的那一項(跟 ← 一樣);三層要按三次才全部關掉、回到「更多動作」。' +
-          '選單開著時按 Tab,不論在第幾層都一次收起全部,焦點落在「分享」;按 Shift+Tab 則落在「指派給我」。',
+          '開啟「更多動作」，用右方向鍵展開「移動到」，再展開任一專案。按 Esc 或左方向鍵退回上一層，按 Esc 三次可回到「更多動作」。' +
+          '在任一層按 Tab 會收起全部選單並移到「分享」，Shift+Tab 則移到「指派給我」。',
       },
     },
   },
@@ -243,7 +242,7 @@ const CheckboxDemo = () => {
 export const CheckboxItems: StoryObj = {
   name: '勾選項',
   parameters: {
-    docs: { description: { story: '從一組裡挑幾個(這裡是表格要顯示哪幾欄)用勾選外觀:每一項都是同一組的成員。判準住 checkbox.spec.md「與 Switch 的分界」的「選單裡」。' } },
+    docs: { description: { story: '連續勾選要顯示的欄位，再取消其中一項。選單會保持開啟。' } },
   },
   render: () => <CheckboxDemo />,
 }
@@ -284,10 +283,8 @@ export const SwitchItems: StoryObj = {
     docs: {
       description: {
         story:
-          '單獨一個點了就生效的設定(全寬顯示)跟一般動作並列時用開關外觀:`<DropdownMenuCheckboxItem indicator="switch">`。' +
-          '整列點了就切換、選單不關;列尾的開關只是畫面(不能單獨點、不會拿到焦點),讀屏念的是整列的「已勾選 / 未勾選」。' +
-          '一組裡挑幾個(上一則「勾選項」)仍用勾選外觀。' +
-          '「自動翻譯訊息」由工作區管理員統一開啟、這裡不能改:停用的原因不寫在選項裡,滑過或用方向鍵停到它時出在選項右邊(`disabledReason`),按了不會切換。',
+          '點「全寬顯示」整列切換設定。開關只顯示狀態，螢幕報讀器會讀出整列的勾選狀態。' +
+          '滑過「自動翻譯訊息」或用方向鍵移到該列，可查看管理員鎖定設定的原因。',
       },
     },
   },
@@ -357,9 +354,7 @@ export const ColoredCheckboxItems: StoryObj = {
     docs: {
       description: {
         story:
-          '行事曆工具列放不下時,「來源」收進末端「⋯」,子選單裡放與工具列上同一份選項。每一列的勾選框染成來源色(`checkboxColor`,與 CommandItem、SelectMenu 選項同一個欄位),' +
-          '顏色同時是月曆上事件的圖例,收進選單也不能掉色;勾 = 顯示這個來源的事件,點了立刻生效、選單不關。' +
-          '一般的「挑幾個」(上方「勾選項」)不染色。',
+          '從「更多操作」打開「來源」，勾選要顯示的行事曆。勾選框顏色對應日曆上的事件，方便辨認來源。',
       },
     },
   },
@@ -442,7 +437,7 @@ function WorkItemTypeMenuDemo() {
 
 export const OptionPrefix: StoryObj = {
   name: '選項前綴:工作項類型',
-  parameters: { docs: { description: { story: '工作項詳情頁的「變更類型」選單:類型項目前面是類型方塊(`startContent`),狀態項目是圖示加語意色(`startIcon` + `startIconClassName`)。' } } },
+  parameters: { docs: { description: { story: '打開類型選單。上半部用彩色方塊區分類型，下半部用圖示顏色區分狀態。' } } },
   render: () => (<><WorkItemTypeMenuDemo /><Toaster /></>),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

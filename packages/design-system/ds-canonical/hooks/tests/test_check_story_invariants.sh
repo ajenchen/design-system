@@ -4,7 +4,7 @@
 # Hook 規則:Pre/PostToolUse + Edit|Write|MultiEdit + *.stories.tsx
 # 內部 10 rules:
 #   R1 anatomy(PreToolUse;raw hand-craft item/table/loading/overlay/dismiss → exit 2)
-#   R2 slot_split(PreToolUse;WithStartIcon+WithEndIcon / Default+AllVariants 拆 → exit 2)
+#   R2 slot_split(PreToolUse;WithStartIcon+WithEndIcon / 展示頁重放對照表 → exit 2)
 #   R3 category(PreToolUse;trait-based — spec/frontmatter cases由 companion focused test cover)
 #   R4 title_canonical(PreToolUse;story name 不是中文人話 → block,BL-760)
 #   R5 name_jargon(PostToolUse;reads disk;story 那一層 name 的 L<n> / canonical / 中英夾雜 → 這次寫進去的行擋,BL-760 hook3b)
@@ -271,13 +271,12 @@ export const Default = () => (
 expect_pass_silent "6. R1 @anatomy-exempt marker → silent"
 
 # 7. Clean story (no violations) → silent
-# Note: AllVariants alone(no Default)since hook flags `Default + AllVariants` as redundant
 STORIES_CLEAN="/foo/my-project/packages/design-system/src/components/Foo/foo.stories.tsx"
 run_hook "PreToolUse" "Write" "$STORIES_CLEAN" '
-export const AllVariants = { args: {} };
+export const ShareReport = { args: {} };
 export const Disabled = { args: { disabled: true } };
 '
-expect_pass_silent "7. clean story (AllVariants + Disabled, no anti-patterns) → silent"
+expect_pass_silent "7. clean story (ShareReport + Disabled, no anti-patterns) → silent"
 
 # 8. R5 name_jargon (PostToolUse, reads disk): 這次寫進去的 L<n> layer name → 擋(2026-12-20 BL-760 hook3b 由只出聲升級)
 STORIES_DISK="$TMP_DIR/datatable.stories.tsx"
@@ -877,7 +876,7 @@ expect_pass_silent "32. >256KiB clean payload → exact silent allow"
 LARGE_FINDING_CONTENT="export const Variants = { args: {} };
 // ${LARGE_FILLER}"
 run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "$LARGE_FINDING_CONTENT"
-expect_block "33. >256KiB early policy finding → exact block, no integrity failure" "Variants → AllVariants"
+expect_block "33. >256KiB early policy finding → exact block, no integrity failure" "設計規格 ColorMatrix"
 
 # 34. Provider-neutral normalized envelopes may carry compatibility aliases for
 # the same mutation. The hook must select the tool's authoritative field once,

@@ -21,7 +21,7 @@ const meta: Meta<typeof Empty> = {
     docs: {
       description: {
         component:
-          '用於容器內沒有資料、搜尋無結果、尚未開始或無權檢視的狀態，並說明原因與下一步。錯誤或失敗改用 Alert / Notice，載入中改用 Spinner / Skeleton。整頁 404 / 403 也用 Empty:放在 AppShell 主內容區上方,導覽照常、標題包 h1、一定附動作(AppShell 展示「整頁 404」「整頁 403」)。',
+          '確定沒有可顯示的內容時，用 Empty 說明原因與下一步。仍在載入時用 Skeleton 或 CircularProgress，載入失敗時用 Alert。',
       },
     },
   },
@@ -65,7 +65,7 @@ function OrderSearch() {
           <Empty
             icon={SearchX}
             title="找不到相符的訂單"
-            description="試試其他客戶名稱,或清除搜尋框看全部訂單"
+            description="換個客戶名稱，或清除搜尋查看全部訂單。"
           />
         }
       />
@@ -120,7 +120,7 @@ function SprintBacklog() {
           <Empty
             icon={Inbox}
             title="這個 Sprint 還沒有任務"
-            description="從 backlog 拖拉任務進來,或點上方「建立任務」"
+            description="點上方「建立任務」，加入第一筆工作。"
           />
         }
       />
@@ -160,10 +160,6 @@ export const NoTasks: Story = {
   ),
 }
 
-// Retired 2026-07-04 audit(Q 拍板):原 LoadFailure story 正面示範 spec 明文禁止的 error-state
-// 用法(empty.spec.md「何時不用」+ 禁止事項「錯誤/失敗狀態 → 改用 Alert」)— showcase 不得把
-// 反例當正例教。錯誤示範保留在 principles 的 ❌ 反例(empty.principles.stories.tsx)。
-
 /* ── 權限不足 ─────────────────────────────────────────────────────── */
 export const NoPermission: Story = {
   name: '權限不足',
@@ -176,8 +172,8 @@ export const NoPermission: Story = {
           placement="framed"
           icon={Lock}
           title="你沒有檢視這個專案的權限"
-          description="請聯絡專案擁有者要求存取,或返回你有權限的工作區"
-          action={<Button variant="tertiary" onClick={() => toast({ variant: 'success', title: '已通知專案擁有者,對方開放權限後會寄信給你' })}>聯絡擁有者</Button>}
+          description="請向專案擁有者申請存取權。核准後，你會收到通知信。"
+          action={<Button variant="tertiary" onClick={() => toast({ variant: 'success', title: '已通知專案擁有者' })}>聯絡擁有者</Button>}
         />
       </div>
     </>

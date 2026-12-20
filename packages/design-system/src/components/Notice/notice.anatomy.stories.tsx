@@ -26,7 +26,7 @@ import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-grou
 import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { H3, Desc, Td, Th, Swatch } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/Notice/設計規格',
@@ -70,12 +70,12 @@ function DraftArchiveNotice({
   variant = 'info', withDescription = true, withAction = true, dismissible = true,
 }: { variant?: NoticeVariant; withDescription?: boolean; withAction?: boolean; dismissible?: boolean }) {
   const [shown, setShown] = useState(true)
-  if (!shown) return null
+  if (!shown) return <Button variant="tertiary" onClick={() => setShown(true)}>重新顯示通知</Button>
   return (
     <Alert
       variant={variant}
       title="3 份草稿超過 30 天沒有更新"
-      description={withDescription ? '封存後仍可在「已封存」找回,不會刪除內容。' : undefined}
+      description={withDescription ? '封存後仍可在「已封存」找回，不會刪除內容。' : undefined}
       endContent={withAction ? (
         <Button variant="tertiary" size="xs" onClick={() => { setShown(false); toast({ variant: 'success', title: '已封存 3 份草稿' }) }}>
           封存草稿
@@ -96,15 +96,8 @@ export const Overview: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Anatomy</H3>
-        <Desc>
-          Notice 是 Toast / Alert 共用的視覺佈局 primitive,只負責 layout 和 icon 選擇——色彩由消費者透過
-          <code className="font-mono text-footnote mx-1">data-theme</code>
-          控制。4-slot 結構:status icon · content (title + description) · endContent · dismiss X。Typography
-          固定 md tier,padding 固定
-          <code className="font-mono text-footnote mx-1">px-4 py-3</code>
-          (不隨 density 變)。
-        </Desc>
+        <H3>通知結構</H3>
+        <Desc>圖示、右側操作和關閉按鈕都與標題對齊。說明換行時，只有中間的文字區增高。</Desc>
         <DraftArchiveNotice />
       </div>
 
@@ -123,7 +116,7 @@ export const Overview: Story = {
             <tbody>
               <tr>
                 <Td mono>status icon</Td>
-                <Td>variant 決定 icon(neutral 無 icon)</Td>
+                <Td>依 variant 顯示，neutral 預設省略</Td>
                 <Td mono>h-[1lh] items-center</Td>
                 <Td mono>16px</Td>
               </tr>
@@ -173,43 +166,49 @@ export const Overview: Story = {
                 <Td mono>variant</Td>
                 <Td mono>'neutral' | 'info' | 'success' | 'warning' | 'error'</Td>
                 <Td mono>'neutral'</Td>
-                <Td>決定 status icon 與語意</Td>
+                <Td>決定預設圖示</Td>
               </tr>
               <tr>
                 <Td mono>title</Td>
                 <Td mono>ReactNode</Td>
                 <Td>—(必填)</Td>
-                <Td>主要訊息,單行 truncate</Td>
+                <Td>主要訊息，超長時在行尾省略</Td>
               </tr>
               <tr>
                 <Td mono>description</Td>
                 <Td mono>ReactNode</Td>
                 <Td mono>undefined</Td>
-                <Td>輔助文字,有值時 title 加粗</Td>
+                <Td>加入說明時，標題改為中等字重</Td>
               </tr>
               <tr>
                 <Td mono>endContent</Td>
                 <Td mono>ReactNode</Td>
                 <Td mono>undefined</Td>
-                <Td>通常放 Button tertiary xs(見 spec)</Td>
+                <Td>獨立動作使用 Button tertiary xs</Td>
               </tr>
               <tr>
                 <Td mono>dismissible</Td>
                 <Td mono>boolean</Td>
                 <Td mono>true</Td>
-                <Td>搭配 onDismiss 顯示關閉按鈕(兩者同時成立才渲染 X)</Td>
+                <Td>設為 false 時隱藏關閉按鈕</Td>
               </tr>
               <tr>
                 <Td mono>onDismiss</Td>
                 <Td mono>() =&gt; void</Td>
                 <Td mono>undefined</Td>
-                <Td>關閉按鈕 callback;未傳則不渲染 X(2026-07-05 D4)</Td>
+                <Td>按下關閉時呼叫，省略時不顯示按鈕</Td>
+              </tr>
+              <tr>
+                <Td mono>icon</Td>
+                <Td mono>LucideIcon</Td>
+                <Td>依 variant</Td>
+                <Td>替換前綴圖示，保留原本的色彩</Td>
               </tr>
               <tr>
                 <Td mono>iconClassName</Td>
                 <Td mono>string</Td>
                 <Td mono>undefined</Td>
-                <Td>覆寫 icon 顏色(consumer 套 SUBTLE_ICON_COLOR)</Td>
+                <Td>指定圖示顏色</Td>
               </tr>
             </tbody>
           </table>
@@ -237,7 +236,7 @@ function NoticeInspector() {
   const [dismissible, setDismissible] = useState(true)
 
   return (
-    <div className="grid grid-cols-[1fr_320px] gap-8 max-w-5xl">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-8 max-w-5xl">
       {/* Left: live preview */}
       <ExampleStack>
         <div>
@@ -253,19 +252,36 @@ function NoticeInspector() {
         </div>
 
         <div>
-          <H3>尺寸藍圖</H3>
+          <H3>目前規格</H3>
           <div className="border border-divider rounded-md p-4 bg-muted text-footnote text-fg-secondary">
             <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2">
-              <dt className="font-medium text-foreground">Container</dt>
-              <dd><code>px-4</code>（16px）、<code>py-3</code>（12px）、<code>gap-2</code>（8px）</dd>
-              <dt className="font-medium text-foreground">Prefix icon</dt>
-              <dd>16px，包在 <code>h-[1lh]</code> 對齊容器中</dd>
-              <dt className="font-medium text-foreground">Content</dt>
-              <dd><code>min-w-0 flex-1</code>；title 使用 medium、description 使用 regular，兩者皆為 14px <code>text-body</code></dd>
-              <dt className="font-medium text-foreground">Actions</dt>
-              <dd>可選的 <code>Button size="xs"</code> 與 16px dismiss icon，共用 suffix row</dd>
-              <dt className="font-medium text-foreground">行高與密度</dt>
-              <dd>Reading 行高 1.5（Family 2 reading-md）；固定 md tier，不隨 density 改變</dd>
+              <dt className="font-medium text-foreground">內距</dt>
+              <dd>左右 <code>--notice-px</code>（16px），上下 <code>py-3</code>（12px）</dd>
+              {VARIANT_ICON[variant] && (
+                <>
+                  <dt className="font-medium text-foreground">前置圖示</dt>
+                  <dd>16px，<code>{SUBTLE_ICON_COLOR[variant]}</code>，距標題 <code>gap-2</code>（8px）</dd>
+                </>
+              )}
+              <dt className="font-medium text-foreground">標題</dt>
+              <dd><code>text-body</code>（14px），行高 1.5，{hasDescription ? <code>font-medium</code> : '一般字重'}</dd>
+              {hasDescription && (
+                <>
+                  <dt className="font-medium text-foreground">說明</dt>
+                  <dd><code>text-body</code>、<code>text-fg-secondary</code>，與標題間距用 <code>--item-gap-label-desc-reading</code></dd>
+                </>
+              )}
+              {(hasEndContent || dismissible) && (
+                <>
+                  <dt className="font-medium text-foreground">右側操作</dt>
+                  <dd>
+                    {hasEndContent && <span>封存按鈕 <code>xs</code>。</span>}
+                    {hasEndContent && dismissible && '兩個按鈕之間有分隔線。'}
+                    {dismissible && '關閉按鈕 24px，圖示 16px。'}
+                    與文字至少隔 <code>--notice-px</code>（16px）。
+                  </dd>
+                </>
+              )}
             </dl>
           </div>
         </div>
@@ -274,61 +290,25 @@ function NoticeInspector() {
       {/* Right: inspect panel */}
       <ExampleStack>
         <div>
-          <H3>Variant</H3>
+          <H3>通知類型</H3>
           {/* 5 個互斥選項放在 320px 右欄:SegmentedControl 連體不換行、放不下(segmented-control.spec.md「不支援 overflow…
               若選項可能超出容器寬度,代表選錯元件了」)→ ChipGroup 單選 wrap(chip.spec.md「與 SegmentedControl 的差異」)。
               取代手刻 pill:它靜止借 neutral-hover、hover 借 neutral-active(color.spec.md 成對 token 錯配)。
               Radix 單選再點已選項回傳空字串 → 忽略,維持恆有一值 */}
-          <ChipGroup type="single" aria-label="Variant" value={variant} onValueChange={(v) => { if (v) setVariant(v as NoticeVariant) }}>
+          <ChipGroup type="single" aria-label="通知類型" value={variant} onValueChange={(v) => { if (v) setVariant(v as NoticeVariant) }}>
             {VARIANTS.map((v) => <Chip key={v} value={v}>{v}</Chip>)}
           </ChipGroup>
         </div>
 
         <div>
-          <H3>Props</H3>
+          <H3>顯示內容</H3>
           {/* 檢閱器的開關用 DS Checkbox(原生 <input type="checkbox"> 換掉 —— 範例只用 DS 元件,登記簿 B01 / B13);
               三個開關是同一組選項 → <CheckboxGroup>,列距由 SelectionItem py 給(checkbox.spec.md「Canonical 鐵律:零外部 gap」) */}
-          <CheckboxGroup aria-label="Props">
+          <CheckboxGroup aria-label="顯示內容">
             <Checkbox size="sm" label={<span className="font-mono">description</span>} checked={hasDescription} onCheckedChange={(v) => setHasDescription(v === true)} />
             <Checkbox size="sm" label={<span className="font-mono">endContent</span>} checked={hasEndContent} onCheckedChange={(v) => setHasEndContent(v === true)} />
             <Checkbox size="sm" label={<span className="font-mono">dismissible</span>} checked={dismissible} onCheckedChange={(v) => setDismissible(v === true)} />
           </CheckboxGroup>
-        </div>
-
-        <div>
-          <H3>Layout tokens</H3>
-          <table className="text-caption border-collapse w-full">
-            <tbody>
-              <tr>
-                <Td mono>px</Td>
-                <Td mono>px-4 / 16px</Td>
-              </tr>
-              <tr>
-                <Td mono>py</Td>
-                <Td mono>py-3 / 12px</Td>
-              </tr>
-              <tr>
-                <Td mono>gap</Td>
-                <Td mono>gap-2 / 8px</Td>
-              </tr>
-              <tr>
-                <Td mono>icon size</Td>
-                <Td mono>16px</Td>
-              </tr>
-              <tr>
-                <Td mono>dismiss hover bg</Td>
-                <Td mono>24px(Button iconOnly xs)· rounded-md</Td>
-              </tr>
-              <tr>
-                <Td mono>title font</Td>
-                <Td mono>text-body · reading 1.5 · font-medium</Td>
-              </tr>
-              <tr>
-                <Td mono>desc font</Td>
-                <Td mono>text-body · text-fg-secondary</Td>
-              </tr>
-            </tbody>
-          </table>
         </div>
       </ExampleStack>
     </div>
@@ -344,14 +324,8 @@ export const VariantIconMap: Story = {
   render: () => (
     <ExampleStack>
       <div>
-        <H3>變體 × icon × 語意</H3>
-        <Desc>
-          每個 variant 搭配固定 status icon 與 subtle text color token。Consumer(Alert subtle)透過
-          <code className="font-mono text-footnote mx-1">iconClassName={`{SUBTLE_ICON_COLOR[variant]}`}</code>
-          套用對應色彩。Solid appearance 時由 consumer 的
-          <code className="font-mono text-footnote mx-1">data-theme</code>
-          控制,icon 不需再套色。
-        </Desc>
+        <H3>預設圖示與顏色</H3>
+        <Desc>下表列出淺底 Alert 的圖示色。實心底色由外層主題決定，見<StoryLink kind="Design System/Components/Alert/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead>
@@ -403,7 +377,7 @@ export const VariantIconMap: Story = {
                           info: '未來事件、功能說明、進階方案提示',
                           success: '操作成功回饋(儲存、部署)',
                           warning: '尚可繼續但需要注意(配額、期限)',
-                          error: '阻斷性失敗(付款、上傳、權限)',
+                          error: '操作失敗（付款、上傳、權限）',
                         }[v]
                       }
                     </Td>
@@ -415,21 +389,6 @@ export const VariantIconMap: Story = {
         </div>
       </div>
 
-      <div>
-        <H3>Subtle 樣式視覺</H3>
-        <Desc>
-          Notice 本身不設 bg / border。這裡直接用消費者 Alert 的低調外觀(
-          <code className="font-mono text-footnote mx-1">bg-*-subtle + border {`{hue}-text`}</code>
-          ),展示 icon 色彩在 subtle surface 上的對比。實心外觀(深底 + 白字 icon)見
-          <StoryLink kind="Design System/Components/Alert/設計規格" name="色彩對照表">Alert 的色彩對照表</StoryLink>
-          。
-        </Desc>
-        <div className="flex flex-col gap-3 max-w-2xl">
-          {VARIANTS.map((v) => (
-            <Alert key={v} variant={v} title={`${VARIANT_LABEL[v]} — 標題文字`} description="本例展示 subtle surface 上的 icon / text 對比。" />
-          ))}
-        </div>
-      </div>
     </ExampleStack>
   ),
 }
@@ -443,14 +402,8 @@ export const StateBehavior: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Dismissible 行為</H3>
-        <Desc>
-          Alert 預設可 dismiss(持久通知,使用者需主動關);Toast 一律帶 ×(會自己消失,使用者也隨時能按 × 移開)。兩者共用 Notice,透過
-          <code className="font-mono text-footnote mx-1">dismissible</code>
-          +
-          <code className="font-mono text-footnote mx-1">onDismiss</code>
-          控制(X 僅在兩者同時成立時渲染——未接 handler 的 X 是死按鈕)。
-        </Desc>
+        <H3>顯示或隱藏關閉按鈕</H3>
+        <Desc>提供 onDismiss 且 dismissible 不為 false 時才顯示按鈕。按下後由外層移除通知。</Desc>
         <div className="grid grid-cols-2 gap-3 max-w-3xl">
           <div>
             <p className="text-caption text-fg-muted mb-2">dismissible + onDismiss</p>
@@ -459,20 +412,14 @@ export const StateBehavior: Story = {
           <div>
             <p className="text-caption text-fg-muted mb-2">dismissible=false</p>
             {/* 不該被關掉的情境 = 維護公告(稽核 M011:原本拿「變更已儲存」—— 儲存成功該跳 Toast,登記簿 B26) */}
-            <Alert variant="warning" title="今晚 23:00–24:00 系統維護,期間無法儲存" dismissible={false} />
+            <Alert variant="warning" title="今晚 11 點起暫停儲存一小時" dismissible={false} />
           </div>
         </div>
       </div>
 
       <div>
-        <H3>Dismiss button 互動</H3>
-        <Desc>
-          16px X icon / 24px hover bg(Button iconOnly xs)/ rounded-md。Hover 時
-          <code className="font-mono text-footnote mx-1">text-fg-muted → text-foreground</code>
-          ,背景由 transparent 進
-          <code className="font-mono text-footnote mx-1">bg-neutral-hover</code>
-          。
-        </Desc>
+        <H3>關閉按鈕的顏色</H3>
+        <Desc>按鈕使用 Button 的 dismiss 樣式，圖示為 16px。</Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead>
@@ -497,8 +444,8 @@ export const StateBehavior: Story = {
                 <Td mono>hover</Td>
                 <Td>
                   <span className="inline-flex items-center gap-1.5">
-                    <Swatch value="--foreground" size="sm" />
-                    <span className="font-mono">--foreground</span>
+                    <Swatch value="--fg-secondary" size="sm" />
+                    <span className="font-mono">--fg-secondary</span>
                   </span>
                 </Td>
                 <Td>
@@ -512,8 +459,8 @@ export const StateBehavior: Story = {
                 <Td mono>active</Td>
                 <Td>
                   <span className="inline-flex items-center gap-1.5">
-                    <Swatch value="--foreground" size="sm" />
-                    <span className="font-mono">--foreground</span>
+                    <Swatch value="--fg-secondary" size="sm" />
+                    <span className="font-mono">--fg-secondary</span>
                   </span>
                 </Td>
                 <Td>
@@ -529,17 +476,13 @@ export const StateBehavior: Story = {
       </div>
 
       <div>
-        <H3>Title truncate 行為</H3>
-        <Desc>
-          title 超過一行時走
-          <code className="font-mono text-footnote mx-1">truncate</code>
-          (不換行,尾端省略)。description 不 truncate——重要脈絡不可截斷。
-        </Desc>
+        <H3>長標題與說明換行</H3>
+        <Desc>標題超出一行時省略尾端，說明保留全文。</Desc>
         <div className="max-w-md">
           <Alert
             variant="warning"
-            title="本月已使用 95% 儲存配額,預估 3 天後將耗盡並停止所有上傳動作"
-            description="建議立即清理 Trash 資料夾或升級到 Team 方案,避免 CI pipeline 因上傳失敗而中斷。"
+            title="本月已用掉 95% 的儲存空間，預計 3 天後用完"
+            description="空間用完後將無法上傳。請清空垃圾桶或升級方案。"
           />
         </div>
       </div>
@@ -554,7 +497,11 @@ export const Accessibility = {
   render: () => (
     <div className="max-w-3xl text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"無障礙設計摘要:\n\n  語意角色  :Notice 本身不帶 ARIA role(由外層的 Alert / Toast 決定要不要朗讀、用什麼急迫度),避免巢狀的即時通知區域被螢幕報讀器重複念出。\n\n  鍵盤操作  :\n\n- 用 Tab 可以把焦點移到關閉按鈕(當通知可關閉時)。\n- 焦點停在關閉按鈕上,按 Enter 或空白鍵即可關閉(就是一般按鈕的行為)。\n- 沒有「按 Esc 關閉」這種快捷鍵;關閉只能透過點擊或用鍵盤觸發關閉按鈕。\n\n  焦點外框  :關閉按鈕的 focus-visible 外框沿用整套系統一致的樣式(2px 實線、用主題的 ring 顏色)。\n\n  驗收  :Storybook 的無障礙檢查面板不應出現任何嚴重違規;不用滑鼠也能完整操作;文字對比至少 4.5:1、介面元素對比至少 3:1。"}</p>
+      <TutorialList>
+        <li>由外層的 Alert 或 Toast 設定朗讀區域，避免重複朗讀。</li>
+        <li>按 Tab 先到右側動作，再到「關閉通知」。按 Enter 或空白鍵執行。Notice 本身不處理 Esc。</li>
+        <li>鍵盤焦點框為 2px 實線，使用 <code>--ring</code>。文字對比至少 4.5:1，介面元素至少 3:1。</li>
+      </TutorialList>
     </div>
   ),
 }

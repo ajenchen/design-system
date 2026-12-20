@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group D — Story layer 「**Component → 三層**(展示/設計規格/設計原則)」 sha:a90615965ba0
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group D — Story layer 「**Component → 三層**(展示/設計規格/設計原則)」 sha:936ea98426d1
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「公開元件的展示、設計規格、設計原則與主規格使用相同檔名前綴。」 sha:fa386ca790bf
+// @implements-reviewed 2026-12-20: 「依 `src/story-governance/category-matrix.json`」重申分類，仍按主規格和檔名前綴檢查。「從規格找證據」說明另需操作檢閱，不改檔案判定。
 /**
  * check-three-layer-stories.mjs — Deterministic 三層 stories 存在性閘(2026-07-16)。
  *
@@ -19,11 +21,9 @@
  *   node scripts/gates/static/check-three-layer-stories.mjs --check   # CI 模式(缺層 → exit 1)
  *
  * @gate-contract
- *   保證: packages/design-system/src/components/<元件>/ 只要有展示層 story(*.stories.tsx,不含 .anatomy. / .principles.)而且不是 internal
- *         (主 spec frontmatter `internal: true` 或 `- isInternal`;主 spec 由 lib/unit-own-spec.mjs 判),就同時有 *.anatomy.stories.tsx
- *         與 *.principles.stories.tsx
- *   紅: --check 下有元件缺任一層、或判不了自己的主 spec → 列出元件與缺哪層並 exit 1;配對測試暫時把 accordion.principles.stories.tsx 改名,本閘必須紅
- *   綠: 全部齊時 exit 0 並印出掃了幾個公開元件;--check 不寫報告檔(不帶 --check 才寫 runtime evidence),只讀檔,不讀時間,重複跑結果相同
+ *   保證: 公開元件的主規格和三層故事使用同一檔名前綴。不能拿同目錄的補充文件補位。
+ *   紅: 移除任一層、遺失或混淆主規格、用另一份範例檔頂替、只在正文寫 internal，--check 均 exit 1。
+ *   綠: 主規格與三層齊備或主規格宣告為內部零件，exit 0。
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -34,36 +34,26 @@ const ROOT = process.cwd()
 const CHECK = process.argv.includes('--check')
 const COMPONENTS_DIR = path.join(ROOT, 'packages/design-system/src/components')
 
-// 讀「這個元件自己的 spec」,不是資料夾裡第一個 spec(2026-10-14 同族修正:SelectMenu 第一個 spec 是沒有 frontmatter 的
-// select-menu-unrestricted.spec.md,這裡因此把 internal 的 SelectMenu 當成 public 掃;判準 lib/unit-own-spec.mjs)。
-// 判不了(兩份以上 spec、沒有一份同名)→ 回 null,由主迴圈記成缺陷,不猜。
-const isInternal = (dir) => {
-  const own = resolveUnitOwnSpec(path.basename(dir), fs.readdirSync(dir))
-  if (own.reason === 'ambiguous') return null
-  if (!own.spec) return false
-  const src = fs.readFileSync(path.join(dir, own.spec), 'utf8')
-  // frontmatter internal marker(spec-rules.md canonical:`internal: true` 或 `- isInternal`)
-  return /^\s*internal:\s*true/m.test(src) || /^\s*-\s*isInternal/m.test(src)
-}
-
 const missing = []
 let scanned = 0
-
 for (const name of fs.readdirSync(COMPONENTS_DIR).sort()) {
   const dir = path.join(COMPONENTS_DIR, name)
   if (!fs.statSync(dir).isDirectory()) continue
   const files = fs.readdirSync(dir)
-  const hasShowcase = files.some((f) => f.endsWith('.stories.tsx') && !f.includes('.anatomy.') && !f.includes('.principles.'))
-  if (!hasShowcase) continue // 無展示層 = 非公開展示元件(純 util / 型別 dir),跳過
-  const internal = isInternal(dir)
-  if (internal === null) { missing.push({ component: name, missing: ['判不了自己的 spec(多份 spec、沒有與資料夾同名的)'] }); continue }
-  if (internal) continue // internal primitive 豁免三層
+  const { spec, reason } = resolveUnitOwnSpec(name, files)
+  const hasStories = files.some(f => f.endsWith('.stories.tsx'))
+  if (!spec) {
+    if (hasStories) missing.push({ component: name, missing: [reason === 'ambiguous' ? '主規格不明' : '主規格'] })
+    continue
+  }
+  const source = fs.readFileSync(path.join(dir, spec), 'utf8')
+  const header = source.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)?.[1] ?? ''
+  if (!hasStories && !/^component:\s*\S/m.test(header)) continue // 工具或單純的補充文件
+  if (/^internal:[ \t]*true\b|^[ \t]*-[ \t]+isInternal\b/m.test(header)) continue
   scanned++
-  const hasAnatomy = files.some((f) => f.endsWith('.anatomy.stories.tsx'))
-  const hasPrinciples = files.some((f) => f.endsWith('.principles.stories.tsx'))
-  const gaps = []
-  if (!hasAnatomy) gaps.push('anatomy')
-  if (!hasPrinciples) gaps.push('principles')
+  const stem = spec.slice(0, -'.spec.md'.length)
+  const required = [stem, stem + '.anatomy', stem + '.principles'].map(s => s + '.stories.tsx')
+  const gaps = required.filter(f => !files.includes(f))
   if (gaps.length) missing.push({ component: name, missing: gaps })
 }
 

@@ -49,7 +49,7 @@ const meta: Meta<typeof AppShell> = {
   component: AppShell,
   parameters: {
     layout: 'fullscreen',
-    docs: { description: { component: '組合全域標頭、Menu(側欄)、主內容、Right panel(詳情面板)與 AI agent 的應用程式骨架:放得下就並排、放不下時 AI agent 變右側浮層、Menu 收起或變左側浮層,沒有固定斷點;統一 landmark 與鍵盤。建立多頁產品的頂層 chrome 時使用,不拿來包單一局部區塊。' } },
+    docs: { description: { component: '在不同頁面間保留導覽和工作區。縮窄視窗，觀察側欄、詳情和任務助理如何分配空間。' } },
   },
 }
 export default meta
@@ -254,7 +254,7 @@ function PrimarySidebarIssueTracker({ initialSelected }: { initialSelected: Issu
 export const PrimarySidebar: Story = {
   name: '主側欄佈局 — Linear 式議題追蹤',
   parameters: {
-    docs: { description: { story: 'Linear 式議題追蹤:左側 Menu 頂天立地,頁首在主內容欄裡;點列尾的「詳情」鈕,右側打開那一筆議題的詳情。' } },
+    docs: { description: { story: '按任一列的「詳情」，在右側查看議題。左側導覽維持原位。' } },
   },
   render: () => <PrimarySidebarIssueTracker initialSelected={ISSUES[0]} />,
 }
@@ -264,7 +264,7 @@ export const PrimarySidebar: Story = {
 export const AsideNothingSelected: Story = {
   name: '右側面板還沒選議題',
   parameters: {
-    docs: { description: { story: '詳情面板開著,但還沒選任何議題:面板裡放空狀態,靠上擺(面板下緣是視窗底、不是畫出來的邊)。按清單任一列的「詳情」就換成那一筆。' } },
+    docs: { description: { story: '尚未選取議題時，提示靠面板上緣顯示。按「詳情」可換成議題內容。' } },
   },
   render: () => <PrimarySidebarIssueTracker initialSelected={null} />,
 }
@@ -274,7 +274,7 @@ export const AsideNothingSelected: Story = {
 export const AsideFooterComposer: Story = {
   name: '右側面板底部的留言輸入盒',
   parameters: {
-    docs: { description: { story: '議題詳情在右側面板裡捲動,底下的留言輸入盒固定在面板底部、不跟著捲(AppShellAside 的 footer;內容與內距由產品自己給)。' } },
+    docs: { description: { story: '捲動議題詳情時，留言輸入框固定在面板底部。' } },
   },
   render: function AsideFooterComposerStory() {
     const [activeId, setActiveId] = React.useState<string>('inbox')
@@ -382,7 +382,7 @@ const ASIDE_TABS = [
 export const AsideHeaderTabs: Story = {
   name: '右側面板標頭分頁:議題詳情 / 活動 / 附件',
   parameters: {
-    docs: { description: { story: '右側面板的標頭和 Sheet、對話框一樣可以放一列分頁:議題詳情分成「詳情 / 活動 / 附件」,標題列右側放「複製連結」「在新分頁開啟」,× 前面的分隔線由面板自己放。分頁內容在面板的捲動區裡切換。' } },
+    docs: { description: { story: '切換「詳情」「活動」「附件」，觀察標題列的操作和分頁如何一起保留。' } },
   },
   render: function AsideHeaderTabsStory() {
     const [activeId, setActiveId] = React.useState<string>('inbox')
@@ -451,7 +451,7 @@ const ISSUE_TABS: { value: IssueScope; label: string }[] = [
 export const PrimarySidebarWithTabs: Story = {
   name: '主側欄佈局 + 頁面分頁',
   parameters: {
-    docs: { description: { story: '頁首帶分頁的主側欄佈局:頁名下面一列分頁(全部 / 未完成 / 已完成),切換分頁就篩選下面的議題清單。' } },
+    docs: { description: { story: '在頁首切換「全部」「未完成」「已完成」，只更新下方的清單。' } },
   },
   render: () => {
     const [activeId, setActiveId] = React.useState<string>('inbox')
@@ -593,9 +593,7 @@ export const BoardViewByStatus: Story = {
   parameters: {
     docs: {
       description: {
-        story:
-          '專案的看板檢視:依狀態分欄(Unstarted / Started / Done),卡片拖到別欄就換狀態、在欄裡拖就調順序。' +
-          '這是下游 Tasks 看板的照抄範例,DS 沒有看板元件;拖曳的樣子(原位空出空位、沒有落點線)、欄頭數字緊跟名稱是產品的決定,跟 DS 列拖曳的規格不同。',
+        story: '將卡片拖到另一欄可變更狀態，在同一欄內拖曳可調整順序。此頁示範如何組合看板。',
       },
     },
   },
@@ -605,7 +603,7 @@ export const BoardViewByStatus: Story = {
 export const BoardViewSwimlanes: Story = {
   name: '看板檢視頁:依任務群組分泳道',
   parameters: {
-    docs: { description: { story: '同一個看板打開「Group by task group」:每個任務群組一列泳道,欄頭固定在上面;卡片拖到別的泳道就換上層任務群組(子任務不能換)。' } },
+    docs: { description: { story: '把卡片拖到另一列可變更任務群組。子任務留在原群組，欄名固定在上方。' } },
   },
   render: () => <BoardViewPage initialPrefs={{ groupByTaskGroup: true }} />,
 }
@@ -632,7 +630,7 @@ export const BoardViewSwimlanes: Story = {
 export const PrimaryHeader: Story = {
   name: '主標頭佈局 — 全域+本地兩層',
   parameters: {
-    docs: { description: { story: 'GitHub / Gmail / Slack 式:全域標頭橫跨頂部(品牌、帳號),Menu 與主內容在它下方,主內容欄仍有自己的頁首。視窗窄到 Menu 放不下時,按全域標頭最左的開關叫出 Menu 浮層,浮層頂排會補上品牌與帳號。' } },
+    docs: { description: { story: '全站標頭放品牌和帳號，頁首保留本頁操作。縮窄視窗後，用左上角的開關叫出側欄。' } },
   },
   render: () => {
     const [activeId, setActiveId] = React.useState<string>('inbox')
@@ -743,7 +741,7 @@ function UnreachablePageShell({ state }: { state: (goTo: (id: string) => void) =
 export const FullPageNotFound: Story = {
   name: '整頁 404 — 打開已刪除的專案連結',
   parameters: {
-    docs: { description: { story: '從聊天訊息點開一個專案連結,那個專案已被刪除:全域標頭與 Menu 照常,主內容區上方放 Empty 說明原因與下一步,標題是這一頁的 h1。按「回到 Dashboard」回到首頁。' } },
+    docs: { description: { story: '專案已刪除時，保留全站導覽，提供「回到 Dashboard」的入口。' } },
   },
   render: () => (
     <UnreachablePageShell
@@ -759,7 +757,7 @@ export const FullPageNotFound: Story = {
 export const FullPageNoAccess: Story = {
   name: '整頁 403 — 沒有權限的私人專案',
   parameters: {
-    docs: { description: { story: '打開同事分享的「2027 年度預算」專案,那是只有成員看得到的私人專案:全域標頭與 Menu 照常,主內容區上方放 Empty 說明原因,並附「申請存取」。' } },
+    docs: { description: { story: '專案仍存在但需要權限時，說明限制並提供「申請存取」。' } },
   },
   render: () => (
     <UnreachablePageShell
@@ -919,7 +917,7 @@ export const FourRegions: Story = {
   parameters: {
     docs: {
       story: openOverlayDocsStory('720px'),
-      description: { story: '由左至右 Menu、Main、Right panel、AI agent。依 Right → AI agent → Menu 的順序看各區最小寬:放得下就並排,放不下時 Right 仍並排、AI agent 變右側浮層、Menu 收成細列,沒有固定斷點。四區同時並排要 Main 600 + 詳情 320 + 任務助理 360 + Menu 240 = 1520 以上。點任務助理回覆裡的「Active sprint」,Main 換到 Active sprint 頁、任務助理維持開著,右側詳情跟著換頁收起。' },
+      description: { story: '逐漸縮窄視窗。詳情留在主內容旁，任務助理改為浮層，側欄則收成細列。切換時機取決於各區的最小寬度。' },
     },
   },
   render: () => <FourRegionShell agent={(navigate, keep) => <IssueAssistant onOpenActiveSprint={() => navigate(ACTIVE_SPRINT)} persistentElements={keep} />} />,
@@ -938,7 +936,7 @@ export const AgentOverlay: Story = {
   parameters: {
     docs: {
       story: openOverlayDocsStory('720px'),
-      description: { story: '模擬瀏覽器的視窗寬 1100px:Main 最小 600 + 細列 48 + 詳情最小 320 之後只剩 132px,放不下任務助理的最小寬 360,任務助理改成蓋在右側的浮層(寬度照紀錄、左側至少留 48px、底下鋪遮罩),點遮罩、按 × 或在面板裡按 Esc 都會收起。點回覆裡的「Active sprint」,Main 換到 Active sprint 頁、浮層自己收起。' },
+      description: { story: '將視窗設為 1,100px 時，主內容、細列和詳情占去 968px，放不下最少要 360px 的任務助理。按遮罩可收起浮層。' },
     },
   },
   render: () => <FourRegionShell frameWidth={1100} agent={(navigate, keep) => <IssueAssistant onOpenActiveSprint={() => navigate(ACTIVE_SPRINT)} persistentElements={keep} />} />,
@@ -953,7 +951,7 @@ export const AgentOverlay: Story = {
 export const MenuOverlay: Story = {
   name: 'Menu 放不下時 — 按開關出左側浮層',
   parameters: {
-    docs: { description: { story: '模擬瀏覽器的視窗寬 1000px、詳情開著:Main 600 + 詳情 320 之後剩 80px,Menu(最小 240)放不下,收成細列。按開關(或 ⌘B)叫出左側浮層:蓋住細列、寬度照紀錄、可拖寬、右側至少留 48px;再按開關、按 Esc 或點浮層外就收回細列。' } },
+    docs: { description: { story: '在 1,000px 寬的視窗中打開詳情，側欄會收成細列。按側欄開關叫出浮層，可拖曳調整寬度。' } },
   },
   render: () => <FourRegionShell frameWidth={1000} />,
   play: async ({ canvasElement }) => {
@@ -1138,7 +1136,7 @@ export const CoexistingDialog: Story = {
   parameters: {
     docs: {
       story: openOverlayDocsStory('720px'),
-      description: { story: '點議題列尾的「詳情」,開這一筆的議題詳情對話框(有自己網址的 modal,網址列跟著變)。它與右側的任務助理並存:對話框只在任務助理左邊那一塊置中,遮罩蓋住 Menu 與主內容、不蓋任務助理;任務助理照常可以打字、切換對話,在任務助理裡按 Esc 不會關掉對話框,點遮罩才會關。關掉任務助理後,右下角的入口鈕在遮罩的洞裡,點了把任務助理開回來,對話框留著。對話框的傳送目的地與要保留的節點都從 useAppShell().coexistence 拿。' },
+      description: { story: '按「詳情」開啟對話框。右側助理仍可輸入與切換對話，在助理裡按 Esc 不會關閉議題。收起助理後也能從右下角再開啟。' },
     },
   },
   render: () => <CoexistShell agent={coexistAgent} />,
@@ -1151,7 +1149,7 @@ export const CoexistingDialogAgentOverlay: Story = {
   parameters: {
     docs: {
       story: openOverlayDocsStory('720px'),
-      description: { story: '模擬瀏覽器的視窗寬 900px,放不下任務助理(Main 最小 600 + 細列 48 + 任務助理最小 360),任務助理是右側浮層、載入時開著;點浮層左邊的留白先收起它。點議題列尾的「詳情」開議題詳情對話框:任務助理不是並排,所以對話框在整個畫布中間。按右下角入口鈕叫出任務助理浮層,它蓋在對話框上面,遮罩也蓋住對話框(對話框變暗、這時不能操作);點遮罩(包括對話框露出來的那一塊)只收起任務助理,對話框留著、恢復可以操作。' },
+      description: { story: '先點空白處收起助理，再開啟議題詳情。從右下角叫出助理時，對話框會暫停操作。點遮罩只會關閉助理，仍可繼續查看議題。' },
     },
   },
   render: () => <CoexistShell frameWidth={900} agent={coexistAgent} />,

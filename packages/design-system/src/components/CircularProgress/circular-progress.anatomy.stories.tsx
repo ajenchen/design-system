@@ -11,8 +11,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { CircularProgress } from './circular-progress'
 import { Button } from '@/design-system/components/Button/button'
-import { Input } from '@/design-system/components/Input/input'
-import { ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 /**
@@ -40,24 +39,9 @@ export const Overview: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Anatomy</H3>
-        <Desc>
-          SVG 雙 circle:底 track(<span className="font-mono">var(--secondary)</span>)+ 進度 arc
-          (<span className="font-mono">currentColor</span>)。indeterminate 模式 arc 固定 25%,外層
-          <span className="font-mono">animate-spin</span> 旋轉;determinate 模式 arc 長度 = value/100。
-          strokeWidth 動態 scale = <span className="font-mono">max(2, size/10)</span>。
-        </Desc>
-        <div className="flex items-center gap-6 border border-border rounded-md p-6">
-          {/* CircularProgress 只有一種預設尺寸(24)。其他尺寸 **不**示範 —
-              consumer 在 Button / Input / Empty 等 context 內由這些元件自動依原則縮放
-              (見 spec.md「Size canonical」+ UsageInButton / UsageInline 兩個 context story)。
-              Overview 只展示 indeterminate + determinate 兩種模式。 */}
-          <CircularProgress aria-label="載入中" />
-          <CircularProgress value={60} aria-label="載入進度 60%" />
-          <span className="text-caption text-fg-muted font-mono">
-            indeterminate(不傳 value)· determinate(value=60)
-          </span>
-        </div>
+        <H3>圓弧與軌道</H3>
+        <Desc>軌道使用 <code>--secondary</code>，圓弧使用 <code>currentColor</code>，預設為 <code>text-info</code>。線寬為 <code>Math.max(2, Math.round(size / 10))</code>。</Desc>
+        <CircularProgress value={60} aria-label="報表下載進度" />
       </div>
 
       <div>
@@ -67,52 +51,32 @@ export const Overview: Story = {
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['value', 'number (0-100)', '—', '有值 → determinate(arc 固定)/ 無值 → indeterminate(旋轉)'],
-                ['size', 'number', '24', '直徑 px,≤ 64 建議;Button / Input 內部程式化'],
-                ['label', 'string', '—', 'inline label,font-size 繼承 parent,色鎖 text-fg-muted'],
-                ['affix', "'value' | ReactNode", '—', 'Determinate 右側附加(indeterminate 忽略);「已完成」不走此 prop,由 consumer 端 swap 整個元件'],
-                ['className', 'string', '—', '常用 text-current 讓 arc 色繼承父層(Button loading)'],
+                ['value', 'number (0-100)', '—', '有值時圓弧顯示完成比例，省略時四分之一圓弧旋轉'],
+                ['size', 'number', '24', '直徑，以像素計'],
+                ['label', 'string', '—', '右側文字繼承外層字級，顏色為 text-fg-muted'],
+                ['affix', "'value' | ReactNode", '—', '有進度值時，右側可顯示百分比或自訂內容'],
+                ['className', 'string', '—', '使用 text-current 繼承外層文字顏色'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="text-footnote text-fg-muted mt-3">
-          色彩策略:固定 <span className="font-mono">text-info</span>;Button loading 傳
-          <span className="font-mono"> className="text-current" </span>讓 arc 繼承 button
-          foreground(常為白色)。不隨狀態變色——「完成 / 失敗」由 consumer 端 swap 整個元件
-          呈現(見 spec「不設 status prop」)。
-        </p>
       </div>
     </div>
   ),
 }
 
 export const UsageInButton: Story = {
-  name: '在 Button 載入中狀態內',
+  name: '按鈕載入狀態',
   render: () => (
     <ExampleStack>
       <div>
-        <H3>Button loading</H3>
-        <Desc>
-          Button 的 <span className="font-mono">loading</span> prop 內部渲染 CircularProgress
-          (indeterminate 模式)替代 startIcon——是最常見的 CircularProgress 消費場景。
-          color 透過 <span className="font-mono">className="text-current"</span> 繼承 Button 的 foreground。
-        </Desc>
+        <H3>文字與純圖示按鈕</H3>
+        <Desc>Button 設定 <code>loading</code> 後，圓弧沿用按鈕的圖示尺寸和文字顏色。純圖示按鈕要提供可朗讀的名稱。</Desc>
         <div className="flex items-center gap-3">
-          <Button variant="primary" loading>儲存中</Button>
-          <Button variant="tertiary" loading>處理中</Button>
-          <Button variant="tertiary" loading>載入中</Button>
-        </div>
-      </div>
-
-      <div>
-        <H3>Icon-only loading</H3>
-        <div className="flex items-center gap-3">
-          <Button variant="tertiary" size="sm" iconOnly loading aria-label="儲存中" />
-          <Button variant="tertiary" size="md" iconOnly loading aria-label="處理中" />
-          <Button variant="tertiary" size="lg" iconOnly loading aria-label="載入中" />
+          <Button variant="primary" loading>儲存變更</Button>
+          <Button variant="tertiary" size="md" iconOnly loading aria-label="重新整理中" />
         </div>
       </div>
     </ExampleStack>
@@ -124,44 +88,17 @@ export const UsageInline: Story = {
   render: () => (
     <ExampleStack>
       <div>
-        <H3 paragraph>Cell / Table row 局部 loading</H3>
-        {/* 2026-10-27 前這裡是手刻的有框列(稽核 L057);放進真的 DataTable 儲存格的樣子只住展示頁那一則 */}
+        <H3 paragraph>儲存格與輸入欄</H3>
         <p className="text-body text-fg-secondary">
-          放在 DataTable 儲存格裡的樣子見{' '}
-          <StoryLink kind="Design System/Components/CircularProgress/展示" name="儲存格局部載入">儲存格局部載入</StoryLink>:
-          16px 轉圈 + 狀態文字,跟著儲存格垂直置中。
+          <StoryLink kind="Design System/Components/CircularProgress/展示" name="儲存格局部載入">同步中的檔案</StoryLink>用 16px 圓環搭配文字。
+          <StoryLink kind="Design System/Components/CircularProgress/展示" name="欄位內載入">搜尋欄</StoryLink>設定 <code>loading</code> 後，圓環會自動靠右，取代尾端操作。欄位尺寸 sm、md 用 16px，lg 用 20px。
         </p>
       </div>
 
       <div>
-        <H3>Field loading state(Input <code>loading</code> prop)</H3>
-        <Desc>
-          Input 的 <span className="font-mono">loading</span> prop 內部自動在 endAction slot 塞
-          CircularProgress,size 對齊 field iconSize(sm/md=16,lg=20)。consumer 不手刻 absolute 對齊。
-        </Desc>
-        <Input
-          startIcon={undefined}
-          loading
-          defaultValue="cq@example.com"
-          placeholder="驗證 email 中..."
-          aria-label="Email"
-          className="max-w-sm"
-        />
-      </div>
-
-      <div>
-        <H3>Determinate inline(檔案上傳 %)</H3>
-        <Desc>
-          有進度資訊時傳 <span className="font-mono">value</span>,CircularProgress 切換為
-          determinate 模式(fixed arc + track)。可搭配 <span className="font-mono">affix</span>
-          顯示百分比;完成時 consumer 端 swap 為 Check icon / 結果內容,不做 success morph
-          (見 spec「不設 status prop」)。
-        </Desc>
-        <div className="flex items-center gap-4">
-          <CircularProgress value={25} aria-label="上傳進度 25%" />
-          <CircularProgress value={60} affix="value" aria-label="上傳進度 60%" />
-          <CircularProgress value={90} affix="value" aria-label="上傳進度 90%" />
-        </div>
+        <H3>顯示百分比</H3>
+        <Desc>設定 <code>affix="value"</code> 後，圓弧右側會顯示完成比例。</Desc>
+        <CircularProgress value={60} affix="value" aria-label="報表下載進度" />
       </div>
     </ExampleStack>
   ),
@@ -174,7 +111,11 @@ export const Accessibility = {
   render: () => (
     <div className="max-w-3xl text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"本元件不可聚焦、無鍵盤互動(載入指示不接收鍵盤),但會依模式自動輸出對的 ARIA 給輔助技術:\n\n• 有 value(determinate)→ role=\"progressbar\",並帶 aria-valuenow / aria-valuemin=0 / aria-valuemax=100,螢幕報讀器會念出目前進度。\n• 無 value(indeterminate)+ 有傳 label 或 aria-label → role=\"status\",把 label 當作 aria-label 念出(例如「載入訂單資料中」)。\n• 無 value 且沒給任何 label → 標記 aria-hidden,交由外層容器(如 Button 的 aria-busy)負責語義。\n\n動畫尊重 prefers-reduced-motion:偏好減少動態的使用者不會看到停止的圈(那會像卡住),indeterminate 旋轉改放慢至 3s/圈(預設 1s)——保留「進行中」訊號、降低前庭刺激。\n\n當把 CircularProgress 包進互動容器(Button / Card / Link)時,聚焦與鍵盤行為由容器決定。"}</p> {/* 來源:https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/progress/internal/_circular-progress.scss#L43-L47 */}
+      <TutorialList>
+        <li>有 value 時，使用 <code>role="progressbar"</code>，提供 aria-valuenow、aria-valuemin（0）及 aria-valuemax（100）。請替工作命名。</li>
+        <li>沒有 value 時，有 aria-label 或 label 就使用 <code>role="status"</code>，優先採用 aria-label。兩者都省略時，元件會加上 aria-hidden，由外層傳達忙碌狀態。</li>
+        <li>圓環不取得焦點。偏好減少動態效果時，旋轉由每圈 1 秒放慢至 3 秒，已知進度的 300ms 過渡動畫則會取消。</li>
+      </TutorialList>
     </div>
   ),
 }
