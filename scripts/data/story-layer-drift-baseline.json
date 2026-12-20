@@ -16,7 +16,7 @@
     "div-heading": 0,
     "unknown-typography": 0,
     "story-counter-example": 4,
-    "layout-space-magic-ok": 284
+    "layout-space-magic-ok": 286
   },
   "files": {
     "packages/design-system/src/components/AccountMenu/account-menu.stories.tsx": {
@@ -511,7 +511,7 @@
     },
     "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 72,
+        "count": 74,
         "hits": [
           "087d8635074b",
           "0bce48f677f7",
@@ -565,6 +565,8 @@
           "b1de465fd4df",
           "b2473fd3df70",
           "b7e78e4373a5",
+          "bbf02e3ab1b1",
+          "bbf02e3ab1b1",
           "be9d42a4668a",
           "cd14379aab33",
           "d81ee35a4d6b",
