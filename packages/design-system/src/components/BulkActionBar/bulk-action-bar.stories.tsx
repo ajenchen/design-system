@@ -13,7 +13,7 @@ const meta: Meta<typeof BulkActionBar> = {
   component: BulkActionBar,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '在使用者選取多筆資料後顯示選取數量與批次操作，並可清除選取。表格或清單進入批次處理狀態時使用，動作一律維持次要視覺重量。' } },
+    docs: { description: { component: '在清單或表格中勾選資料後，顯示選取總數和可用的批次動作。搜尋與排序不依賴選取，留在常駐工具列。' } },
   },
 }
 export default meta
@@ -106,15 +106,19 @@ export const WithExtendDatasetHint: Story = {
 // 空 selection:回傳 null,不佔 layout
 export const EmptySelectionHidden: Story = {
   name: '無選取時自動藏',
-  render: () => (
-    <div className="text-caption text-fg-muted">
-      selection=[] → BulkActionBar 回傳 null,<strong>不佔 layout</strong>(對齊禁止事項 #3)
-      <div className="mt-[var(--layout-space-tight)] border border-dashed border-border p-[var(--layout-space-loose)]">
-        <BulkActionBar selection={[]} actions={<Button variant="tertiary" size="md">封存</Button>} />
-        ↑ 這裡 BulkActionBar 完全不渲染
+  render: () => {
+    const [selected, setSelected] = useState(false)
+    return (
+      <div className="flex flex-col gap-[var(--layout-space-tight)]">
+        <Checkbox checked={selected} onCheckedChange={(checked) => setSelected(checked === true)} label="選取所有已讀郵件（3 封）" />
+        <BulkActionBar
+          selection={selected ? ['mail-1', 'mail-2', 'mail-3'] : []}
+          onClearSelection={() => setSelected(false)}
+          actions={<Button variant="tertiary" size="md" startIcon={Archive} onClick={() => setSelected(false)}>封存</Button>}
+        />
       </div>
-    </div>
-  ),
+    )
+  },
 }
 
 /**
