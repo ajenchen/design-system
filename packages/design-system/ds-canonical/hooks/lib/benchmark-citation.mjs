@@ -187,7 +187,7 @@ export function analyzeText(text, { path, onDiskHead = '', judge = compileJudge(
 // ── 第二種來源:「user 定 / 拍板 / 選 / 核准 / 採納」要有出處(M36(a),2026-11-28 GOV154)─────────────────────
 // 錨例:0.1.0-beta.153 的 ds-changes.json 與 field-group.spec.md 寫「user 2026-11-27 定 T2 甲」,user 對 T2 沒留言、只說過
 // 「我沒回應的就是沒有意見」;2026-11-28 user 否定(「這個是 field 欸，我哪有說要動這個原則？這個按照我們SSOT不是本來就是 loose嗎？為何這裡有特例？」)。
-// 回覆層有 stop_self_audit.sh Mechanism 8(只提醒);寫進規格與變更帳本的那一句,原本零機械強制面。同一支 hook 呼叫(`provenance <file_path>`)。
+// 回覆層原有 stop_self_audit.sh Mechanism 8(只提醒,2026-12-20 退場、改寫的當下自查);寫進規格與變更帳本的那一句,原本零機械強制面。同一支 hook 呼叫(`provenance <file_path>`)。
 // 範圍:packages/design-system/src/**/*.spec.md、packages/design-system/ds-changes.json。
 // 一行 = 一段(本 repo 規格的段落與帳本的條目都寫成一行);標題行(# 開頭)的出處可以在下一個非空行。
 // 宣稱 =「user / 使用者」+(日期)+ 定 / 拍板 / 選 / 核准 / 採納 / 決定 / 同意 / 定案,而且前後 40 字內有日期(講某一次決定;

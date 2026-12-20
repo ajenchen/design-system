@@ -23,7 +23,7 @@
 #   R2: @story-split-rationale:
 #   R3: @story-trait-rationale: <declared-trait> -> <existing-story-export> — <non-deferred reason>
 #   R4: @story-name-canonical-allow:
-#   R5(no allowlist,reads disk;jargon catch is broad warning)
+#   R5: @story-name-canonical-allow:(與 R4 同一個標記、同一句 SSOT;逐行,該行或上一行)
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「寫 stories / UI composition wrap 既有 primitive 前必先 grep + Read primitive 的「完整佈局」production canonical story」 sha:2392c7369504
@@ -47,6 +47,10 @@ source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
 }
 source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: story invariant comment mask unavailable\n' >&2
+  exit 70
+}
+source "$(dirname "$0")/lib/_added_lines.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: story invariant added-lines helper unavailable\n' >&2
   exit 70
 }
 
@@ -676,46 +680,41 @@ $(awk '/^import[[:space:]]/{exit} {print}' "$af" 2>/dev/null)"
     esac
   done
 
+  # 每一筆違規都帶 [P0] 而且一律擋(2026-12-20 BL-760 hook3b:拿掉走不到的「⚠️ R3 trait warn」只出聲分支 ——
+  # 上面每一個 violations 來源都寫 [P0],那支 else 從來沒跑過;留著會讓人以為 R3 有只提醒的情況)。
   if [ -n "$violations" ]; then
-    if grep -q "\[P0\]" <<< "$violations"; then
-      {
-        echo ""
-        echo "╔═══ R3 category — trait compliance 違規 ═══"
-        echo "  Component: $(basename "$COMP_DIR") / Traits: $TRAITS"
-        printf '%s' "$violations"
-        echo ""
-        echo "Scoped exception: // @story-trait-rationale: <declared-trait> -> <existing-story-export> — <non-deferred reason>"
-      } >&2
-      record_worst 2
-    else
-      echo "⚠️ R3 trait warn:$violations" >&2
-    fi
+    {
+      echo ""
+      echo "╔═══ R3 category — trait compliance 違規 ═══"
+      echo "  Component: $(basename "$COMP_DIR") / Traits: $TRAITS"
+      printf '%s' "$violations"
+      echo ""
+      echo "Scoped exception: // @story-trait-rationale: <declared-trait> -> <existing-story-export> — <non-deferred reason>"
+    } >&2
+    record_worst 2
   fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# R4 — title_canonical(story 的 `name:` 必中文人話;2026-12-20 BL-760 由只提醒升為擋 + 判準改準)
-# SSOT:rules/story-rules.md「Story `name:` field 必中文人話」—— 純英文 implementation label(含 'Default' / 'Pressed' /
-#   'SizeMatrix')= drift;參數洩漏(`(size)` / `=md`)也是 drift。
-# 判準(2026-12-20 改準;hooks/README.md 第 5 條「偵測不準 → 改準」):只看 story 物件自己那一層的 `name:` ——
-#   `export const X(: 型別)? = {` 這個物件第一層的 name 鍵(字串、註解、巢狀物件 / 陣列略過)。
-#   舊判準抓寫入內容裡每一個 `name: '…'`(示範資料的人名 / 檔名全算),2026-12-20 全樹 89 支一般 story 裡 25 支被誤判;
-#   「純英文」那一支用 `LC_ALL=C grep '[^\x00-\x7F]'`,方括號裡的 \x 不是十六進位,任何名字都比得到 → 純英文從沒判出過(M32)。
-#   改準後全樹 618 個 story 名 0 筆違規。舊的英文白名單(Default / Pressed / SizeMatrix…)與 SSOT 相反,一併拿掉。
-# 豁免(逐行):該 name 那一行,或緊接在上一行,寫 `@story-name-canonical-allow: <理由>`(冒號後要有字)。舊的檔首整檔豁免拿掉。
-# 抓不到(照實列):直接呼叫只帶 Edit 片段、片段裡沒有 `export const` 那一行(正式入口 proposed-text-v1 交整份檔,不受影響)。
-rule_title_canonical() {
-  [ "$EVENT" = "PostToolUse" ] && return 0
-  case "$FILE_PATH" in *anatomy.stories.tsx|*principles.stories.tsx) return 0 ;; esac
-
-  local VIOLATIONS
-  VIOLATIONS=$(printf '%s' "$NEW_CONTENT" | python3 -c '
+# R4 / R5 共用:story 物件自己那一層的 name(2026-12-20 BL-760 hook3b 由 R4 抽出;兩條規則守同一句 SSOT,只留一份解析)
+# 用法:python3 -c "$_STORY_LEVEL_NAMES_PY" <r4|r5>,stdin = 檔案全文。
+#   r4 → `  - L<行> "<name>"  [原因]`(純英文 / 參數洩漏);r5 → `<行>:<name>  [原因]`(L<n> 代號 / canonical / 引 spec / 中英夾雜)。
+#   兩者都略過該行或上一行寫了 `@story-name-canonical-allow: <理由>` 的 name。
+# ─────────────────────────────────────────────────────────────────────────────
+read -r -d '' _STORY_LEVEL_NAMES_PY <<'STORY_NAMES_PY'
 import re, sys
+mode = sys.argv[1]
 text = sys.stdin.buffer.read().decode("utf-8", "replace")
 lines = text.split("\n")
 ALLOW = re.compile(r"@story-name-canonical-allow:\s*\S")
 CJK = re.compile(r"[㐀-鿿豈-﫿]")
 LEAK = re.compile(r"\([a-zA-Z]+\)|=[a-zA-Z]")
+# R5 的字表(原 R5.5 中英夾雜逐字搬來,2026-05-17)
+EXEMPT = re.compile(r'\b(cva|Radix|Polaris|Material|Atlassian|Carbon|Ant|Apple|MUI|TanStack|shadcn|Recharts|cmdk|dnd-kit|TypeScript|JavaScript|API|UI|UX|Jira|Stripe|Notion|Figma|Linear|GitHub|Gmail|Dropbox|Slack|Spotify|Discord|VS Code|Sketch|Storybook|Tailwind|onChange|onClick|ARIA|WCAG|FAQ|HSL|CSS|HTML|DOM|DS|F[1-9]|FAB|RWD|MVP|Token|Mode|Variant|Slot|Size|Field|Input|Button|Avatar|Badge|Chip|Tag|Subtle|Solid|Range|Multiple|Single|primary|secondary|tertiary|hover|focus|active|disabled|invalid|readonly|drag|drop|inline|block|naked|bare|fixed|absolute|sticky|null|true|false|Dialog|Sheet|Drawer|Popover|HoverCard|Tooltip|Toast|Notice|Alert|Combobox|Select|MultiSelect|SelectMenu|DropdownMenu|Menu|MenuItem|Sidebar|TreeView|Tabs|Tab|Accordion|Collapsible|Breadcrumb|Pagination|Stepper|Steps|DataTable|FileItem|FileUpload|FileViewer|PeoplePicker|NameCard|OverflowIndicator|Checkbox|Radio|RadioGroup|CheckboxGroup|Switch|SegmentedControl|Slider|Rating|NumberInput|TextArea|SearchBox|DatePicker|TimePicker|DateGrid|Calendar|Carousel|Skeleton|CircularProgress|ProgressBar|LinearProgress|Empty|ScrollArea|AspectRatio|Separator|Toolbar|Header|SurfaceHeader|ChromeHeader|DialogHeader|SheetHeader|PopoverHeader|SidebarHeader|TabsList|TabsTrigger|TabsContent|ColorMatrix|SizeMatrix|StateBehavior|Accessibility|Anatomy|Overview|Inspector|Usage|Default|tabsSlot|asChild)\b', re.I)
+COMMON_JARGON = re.compile(r'\b(row|overlay|per-row|tree-table|chrome|offcanvas|flow|tag|tab|panel|sheet|popup)\b', re.I)
+LAYER = re.compile(r"\bL[0-9]\b")
+CANON = re.compile(r"\bcanonical\b")
+SPEC = re.compile(r"\(spec\b")
 def story_names(text):
     for m in re.finditer(r"export\s+const\s+[A-Za-z_$][\w$]*\s*(?::[^=\n]*)?=\s*(?:\(\s*)?\{", text):
         i, depth, quote, n, expect_key = m.end(), 1, "", len(text), True
@@ -751,12 +750,41 @@ out = []
 for ln, name in story_names(text):
     if ALLOW.search(lines[ln - 1]) or (ln >= 2 and ALLOW.search(lines[ln - 2])):
         continue
-    if LEAK.search(name):
-        out.append(f"  - L{ln} \"{name}\"  [leak: prop/parameter syntax]")
-    elif not CJK.search(name):
-        out.append(f"  - L{ln} \"{name}\"  [pure English]")
+    if mode == "r4":
+        if LEAK.search(name):
+            out.append(f"  - L{ln} \"{name}\"  [leak: prop/parameter syntax]")
+        elif not CJK.search(name):
+            out.append(f"  - L{ln} \"{name}\"  [pure English]")
+        continue
+    reasons = []
+    if LAYER.search(name): reasons.append("L<n> layer 代號")
+    if CANON.search(name): reasons.append("canonical spec 內部術語")
+    if SPEC.search(name): reasons.append("引用 spec")
+    if re.search(r"[a-zA-Z]", name) and re.search(r"[\u4e00-\u9fff]", name) and COMMON_JARGON.search(EXEMPT.sub("", name)):
+        reasons.append("中英夾雜(common-word jargon 應中文化)")
+    if reasons:
+        out.append(f"{ln}:{name}  [{' / '.join(reasons)}]")
 sys.stdout.write("\n".join(out))
-') || governance_hook_integrity_fail 'R4 story name parser failed'
+STORY_NAMES_PY
+
+# ─────────────────────────────────────────────────────────────────────────────
+# R4 — title_canonical(story 的 `name:` 必中文人話;2026-12-20 BL-760 由只提醒升為擋 + 判準改準)
+# SSOT:rules/story-rules.md「Story `name:` field 必中文人話」—— 純英文 implementation label(含 'Default' / 'Pressed' /
+#   'SizeMatrix')= drift;參數洩漏(`(size)` / `=md`)也是 drift。
+# 判準(2026-12-20 改準;hooks/README.md 第 5 條「偵測不準 → 改準」):只看 story 物件自己那一層的 `name:` ——
+#   `export const X(: 型別)? = {` 這個物件第一層的 name 鍵(字串、註解、巢狀物件 / 陣列略過)。
+#   舊判準抓寫入內容裡每一個 `name: '…'`(示範資料的人名 / 檔名全算),2026-12-20 全樹 89 支一般 story 裡 25 支被誤判;
+#   「純英文」那一支用 `LC_ALL=C grep '[^\x00-\x7F]'`,方括號裡的 \x 不是十六進位,任何名字都比得到 → 純英文從沒判出過(M32)。
+#   改準後全樹 618 個 story 名 0 筆違規。舊的英文白名單(Default / Pressed / SizeMatrix…)與 SSOT 相反,一併拿掉。
+# 豁免(逐行):該 name 那一行,或緊接在上一行,寫 `@story-name-canonical-allow: <理由>`(冒號後要有字)。舊的檔首整檔豁免拿掉。
+# 抓不到(照實列):直接呼叫只帶 Edit 片段、片段裡沒有 `export const` 那一行(正式入口 proposed-text-v1 交整份檔,不受影響)。
+rule_title_canonical() {
+  [ "$EVENT" = "PostToolUse" ] && return 0
+  case "$FILE_PATH" in *anatomy.stories.tsx|*principles.stories.tsx) return 0 ;; esac
+
+  local VIOLATIONS
+  VIOLATIONS=$(printf '%s' "$NEW_CONTENT" | python3 -c "$_STORY_LEVEL_NAMES_PY" r4) \
+    || governance_hook_integrity_fail 'R4 story name parser failed'
 
   if [ -n "$VIOLATIONS" ]; then
     {
@@ -773,7 +801,11 @@ sys.stdout.write("\n".join(out))
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# R5 — name_jargon(PostToolUse,reads from disk)
+# R5 — name_jargon(PostToolUse,reads from disk;2026-12-20 BL-760 hook3b 由只出聲升為擋)
+# SSOT 同 R4:rules/story-rules.md「Story `name:` field 必中文人話」(R4 管純英文 / 參數洩漏,R5 管 L<n> 代號 / canonical / 引 spec / 中英夾雜)。
+# 判準改準(hooks/README.md 第 5 條):只看 story 物件自己那一層的 name(與 R4 同一份 _STORY_LEVEL_NAMES_PY);舊判式抓檔裡每一行 `name: '…'`,
+#   示範資料的人名 / 檔名(例:客服分級「L1」)也會算進來。只擋這次寫進去的行,既有的只在 CI 靜態重播輸出。
+# 豁免(逐行):該 name 那一行或上一行 `@story-name-canonical-allow: <理由>`。2026-12-20 全樹重播 0 筆。
 # ─────────────────────────────────────────────────────────────────────────────
 rule_name_jargon() {
   [ "$EVENT" != "PostToolUse" ] && return 0
@@ -812,151 +844,53 @@ rule_name_jargon() {
     fi
   fi
 
-  local violations=""
-  LAYER_HITS=$(grep -m 5 -nE "name:\s*['\"][^'\"]*\bL[0-9]\b" "$SCAN_FILE" 2>/dev/null)
-  [ -n "$LAYER_HITS" ] && violations="${violations}
-⚠️ story name 含 L<n> layer 代號:
-${LAYER_HITS}
-  → 改人話描述"
-
-  CANON_HITS=$(grep -m 5 -nE "name:\s*['\"][^'\"]*\bcanonical\b" "$SCAN_FILE" 2>/dev/null)
-  [ -n "$CANON_HITS" ] && violations="${violations}
-⚠️ story name 含 'canonical' spec 內部術語:
-${CANON_HITS}
-  → 移除 canonical 後綴"
-
-  SPEC_HITS=$(grep -m 3 -nE "name:\s*['\"][^'\"]*\(spec\b" "$SCAN_FILE" 2>/dev/null)
-  [ -n "$SPEC_HITS" ] && violations="${violations}
-⚠️ story name 引用 spec:
-${SPEC_HITS}"
-
-  # R5.5(2026-05-17 升級補 gap):中英夾雜 detection — common-word 應中文化
-  # 對齊 story-rules.md「Title 命名 › Story `name:` field 必中文人話」+ M10 proactive scan。
-  # Exempt list:framework / brand / DS API value names(中英並列習慣保留英)
-  # Python single-file 一次掃整檔(grep regex 對 unicode + word-boundary 在 macOS bash 不穩)
-  MIXED_HITS=$(python3 - "$SCAN_FILE" <<'PY'
-import re
-import sys
-
-EXEMPT = re.compile(r'\b(cva|Radix|Polaris|Material|Atlassian|Carbon|Ant|Apple|MUI|TanStack|shadcn|Recharts|cmdk|dnd-kit|TypeScript|JavaScript|API|UI|UX|Jira|Stripe|Notion|Figma|Linear|GitHub|Gmail|Dropbox|Slack|Spotify|Discord|VS Code|Sketch|Storybook|Tailwind|onChange|onClick|ARIA|WCAG|FAQ|HSL|CSS|HTML|DOM|DS|F[1-9]|FAB|RWD|MVP|Token|Mode|Variant|Slot|Size|Field|Input|Button|Avatar|Badge|Chip|Tag|Subtle|Solid|Range|Multiple|Single|primary|secondary|tertiary|hover|focus|active|disabled|invalid|readonly|drag|drop|inline|block|naked|bare|fixed|absolute|sticky|null|true|false|Dialog|Sheet|Drawer|Popover|HoverCard|Tooltip|Toast|Notice|Alert|Combobox|Select|MultiSelect|SelectMenu|DropdownMenu|Menu|MenuItem|Sidebar|TreeView|Tabs|Tab|Accordion|Collapsible|Breadcrumb|Pagination|Stepper|Steps|DataTable|FileItem|FileUpload|FileViewer|PeoplePicker|NameCard|OverflowIndicator|Checkbox|Radio|RadioGroup|CheckboxGroup|Switch|SegmentedControl|Slider|Rating|NumberInput|TextArea|SearchBox|DatePicker|TimePicker|DateGrid|Calendar|Carousel|Skeleton|CircularProgress|ProgressBar|LinearProgress|Empty|ScrollArea|AspectRatio|Separator|Toolbar|Header|SurfaceHeader|ChromeHeader|DialogHeader|SheetHeader|PopoverHeader|SidebarHeader|TabsList|TabsTrigger|TabsContent|ColorMatrix|SizeMatrix|StateBehavior|Accessibility|Anatomy|Overview|Inspector|Usage|Default|tabsSlot|asChild)\b', re.I)
-COMMON_JARGON = re.compile(r'\b(row|overlay|per-row|tree-table|chrome|offcanvas|flow|tag|tab|panel|sheet|popup)\b', re.I)
-hits = 0
-with open(sys.argv[1], encoding='utf-8') as story:
-    for lineno, line in enumerate(story, 1):
-        match = re.search(r"name:\s*['\"]([^'\"]+)['\"]", line)
-        if not match:
-            continue
-        name = match.group(1)
-        if not (re.search(r'[a-zA-Z]', name) and re.search(r'[\u4e00-\u9fff]', name)):
-            continue
-        stripped = EXEMPT.sub('', name)
-        if COMMON_JARGON.search(stripped):
-            print(f'{lineno}: {name}')
-            hits += 1
-            if hits >= 10:
-                break
-PY
-) || { [ -n "$READER_SCRATCH" ] && rm -f -- "$READER_SCRATCH"; governance_hook_integrity_fail 'R5 mixed-language story-name scan failed'; }
+  local hits rc=0
+  hits=$(python3 -c "$_STORY_LEVEL_NAMES_PY" r5 < "$SCAN_FILE") || rc=$?
   [ -n "$READER_SCRATCH" ] && rm -f -- "$READER_SCRATCH"
-  [ -n "$MIXED_HITS" ] && violations="${violations}
-⚠️ story name 中英夾雜(common-word jargon 應中文化):
-${MIXED_HITS}
-  → row→列 / overlay→浮層 / per-row→逐列 / tree-table→樹狀表格 / chrome→框架 / offcanvas→抽屜收合 / flow→流程 / tag→標籤"
+  [ "$rc" -eq 0 ] || governance_hook_integrity_fail 'R5 story name scan failed'
+  [ -z "$hits" ] && return 0
 
-  if [ -n "$violations" ]; then
-    CTX=$(printf 'R5 name jargon:%b' "$violations")
-    printf '%s\n' "$CTX" >&2
+  # 只擋這次寫進去的行(lib/_added_lines.sh;同 D.3 / post_edit_dispatcher 的既有違規規則):檔裡早就在的不是這次造成的,
+  # 寫入當下不出聲;CI 靜態重播(GOVERNANCE_STATIC_REPLAY=1)照舊整份輸出,指紋凍結在 scripts/data/hook-ci-replay-baseline.json。
+  local scratch added_file added_hits existing_hits
+  scratch=$(mktemp -d "${TMPDIR:-/tmp}/check-story-invariants-r5.XXXXXX") \
+    || governance_hook_integrity_fail 'R5 added-lines scratch unavailable'
+  added_file="$scratch/added"
+  if ! governance_added_line_numbers "$INPUT" "$SAFE_FILE" "$added_file" \
+    || ! governance_split_hits "$hits" "$added_file" "$scratch/new" "$scratch/old"; then
+    rm -rf -- "$scratch"
+    governance_hook_integrity_fail 'R5 added-lines measurement failed'
+  fi
+  added_hits=$(cat "$scratch/new"); existing_hits=$(cat "$scratch/old")
+  rm -rf -- "$scratch"
+  if [ -n "$added_hits" ]; then
+    {
+      echo ""
+      echo "╔═══ R5 name_jargon — story name 夾了內部代號 / 中英夾雜 ═══"
+      echo "[P0 BLOCKER] ${FILE_PATH}(行號 = 寫完的檔)"
+      printf '%s\n' "$added_hits"
+      echo "  rules/story-rules.md:Story \`name:\` field 必中文人話 —— L<n> layer 代號、canonical、(spec …)是內部術語;"
+      echo "  常見英文字改中文:row→列 / overlay→浮層 / per-row→逐列 / tree-table→樹狀表格 / chrome→框架 / offcanvas→抽屜收合 / flow→流程 / tag→標籤。"
+      echo "  真例外:該行或上一行寫 // @story-name-canonical-allow: <理由>"
+    } >&2
+    record_worst 2
+  fi
+  if [ -n "$existing_hits" ] && [ "${GOVERNANCE_STATIC_REPLAY:-0}" = "1" ]; then
+    printf 'R5 name jargon(既有):\n%s\n' "$existing_hits" >&2
   fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# R6 — description_jargon(PostToolUse,reads disk — scans `description:` block)
-# ─────────────────────────────────────────────────────────────────────────────
-# 對齊 user 2026-05-11 糾正:CellErrors 描述出現 `Record<rowId:colId, string | string[]>`
-# = 純 programmer jargon,不該在 stakeholder-facing story 描述。對齊 mindset #4「範例必
-# 真實業務場景」。Scope:只看 `展示` 層的 stories(.stories.tsx),排除 anatomy /
-# principles 因為那些是 dev-facing spec stories,props matrix 用 TS 簽名 OK。
-rule_description_jargon() {
-  [ "$EVENT" != "PostToolUse" ] && return 0
-  if [ ! -e "$FILE_PATH" ] && [ ! -L "$FILE_PATH" ]; then
-    return 0
-  fi
-  local SAFE_FILE
-  SAFE_FILE=$(governance_hook_project_file_path "$FILE_PATH" 2>/dev/null) \
-    || governance_hook_integrity_fail 'R6 story target escapes the project or crosses a symlink'
-  if [ ! -f "$SAFE_FILE" ] || [ ! -r "$SAFE_FILE" ] || [ -L "$SAFE_FILE" ]; then
-    governance_hook_integrity_fail 'R6 story target is unavailable or unsafe'
-  fi
-  # Skip anatomy / principles stories(dev-facing)
-  case "$FILE_PATH" in
-    *.anatomy.stories.tsx|*.principles.stories.tsx) return 0 ;;
-  esac
-
-  # Extract `description:` blocks(Storybook docs.description.{component,story})
-  # Pattern conservative:catch backtick / quoted string lines after `description:` containing TS generics
-  local violations=""
-
-  # TS generic jargon in description string literals
-  local TS_GENERIC_HITS
-  TS_GENERIC_HITS=$(awk '
-    function emit(line) {
-      print line
-      hits++
-      if (hits >= 5) exit
-    }
-    /description[[:space:]]*:/ { in_desc=1; row=NR; next }
-    in_desc && /^[[:space:]]*\}/ { in_desc=0 }
-    in_desc && /Record[[:space:]]*</ { emit(NR": "$0); in_desc=2 }
-    in_desc && /Partial[[:space:]]*</ { emit(NR": "$0); in_desc=2 }
-    in_desc && /Promise[[:space:]]*</ { emit(NR": "$0); in_desc=2 }
-    in_desc && /Awaited[[:space:]]*</ { emit(NR": "$0); in_desc=2 }
-    in_desc && /Array[[:space:]]*</ { emit(NR": "$0); in_desc=2 }
-    in_desc && /ReactNode/ { emit(NR": "$0); in_desc=2 }
-    in_desc && /string[[:space:]]*\|[[:space:]]*string\[\]/ { emit(NR": "$0); in_desc=2 }
-    in_desc && /string[[:space:]]*\|[[:space:]]*number/ { emit(NR": "$0); in_desc=2 }
-  ' "$SAFE_FILE" 2>/dev/null) \
-    || governance_hook_integrity_fail 'R6 type-jargon scan failed'
-
-  [ -n "$TS_GENERIC_HITS" ] && violations="${violations}
-⚠️ story description 含 TS generic / type-signature jargon(stakeholder-facing 應人話業務場景):
-${TS_GENERIC_HITS}
-  → 改寫成業務情境描述,避免 Record<...> / string | string[] / ReactNode 等 API 簽名"
-
-  # Bare prop name in backticks inside description(e.g., \`onSelect\`, \`maxItems\`)
-  # 這類 prop ref 在 anatomy story OK,展示 story 該描述「做什麼」不是「prop 叫什麼」
-  local PROP_REF_HITS
-  PROP_REF_HITS=$(awk '
-    function emit(line) {
-      print line
-      hits++
-      if (hits >= 3) exit
-    }
-    /description[[:space:]]*:/ { in_desc=1; next }
-    in_desc && /^[[:space:]]*\}/ { in_desc=0 }
-    in_desc && /`(on[A-Z]|enable[A-Z]|max[A-Z]|allow[A-Z]|use[A-Z]|set[A-Z])[a-zA-Z]+`/ { emit(NR": "$0) }
-  ' "$SAFE_FILE" 2>/dev/null) \
-    || governance_hook_integrity_fail 'R6 prop-reference scan failed'
-
-  [ -n "$PROP_REF_HITS" ] && violations="${violations}
-⚠️ story description 直接引用 prop 名(不該以 API 字典 思維寫描述):
-${PROP_REF_HITS}
-  → 改寫成「使用者看到什麼 / 業務情境是什麼」"
-
-  if [ -n "$violations" ]; then
-    CTX=$(printf 'R6 description jargon:%b\n豁免:檔首 // @description-jargon-allow: <reason>' "$violations")
-    # Check allowlist marker
-    local DISK_HEAD
-    DISK_HEAD=$(head -3 "$SAFE_FILE" 2>/dev/null || true)
-    if grep -qE '//[[:space:]]*@description-jargon-allow:' <<< "$DISK_HEAD"; then
-      return 0
-    fi
-    printf '%s\n' "$CTX" >&2
-  fi
-}
+# R6 — description_jargon:2026-12-20 BL-760 hook3b 拿掉(hooks/README.md 第 5 條「改不準就不寫 hook,寫進審查指引」)。
+#   舊判式從 `description:` 那行一路算到下一個以 `}` 開頭的行,把 render() 裡的程式碼也當描述 —— 全樹 4 筆命中有 3 筆是
+#   render 裡的 `Record<string, …>`(combobox / date-picker / select.stories.tsx);另 1 筆是 breadcrumb 描述用反引號寫 prop 名
+#   說明怎麼設定,story-rules.md 沒有一句禁它。描述寫的是不是人話、是不是業務情境,改由 /design-system-audit Dim 12 判讀
+#   (audit-prompts.md「12. Story 人話範例」);寫作時照 story-writing SKILL Phase 5 那一句。
 
 # R7 — story_baseline_reference(PreToolUse Write/Edit,2026-05-20 codify per codex anti-drift D2)
-# 偵測 stories.tsx wrap 既有 primitive(<Sidebar> / <ChromeHeader> / <DataTable> 等)但跡證顯示
-# simplified mock(無 import 該 family helper / 無 @story-baseline marker)— context warn drift。
+# 偵測 stories.tsx wrap 既有 primitive(<Sidebar> / <ChromeHeader> / <DataTable> 等)但檔頭沒有 @story-baseline marker → 擋
+# (2026-12-20 BL-760 hook3b 由只出聲升為擋;story-rules.md「Production-grade composition fidelity」寫明「標 `// @story-baseline: <path>#<StoryName>` 在 stories.tsx 檔頭」。
+#  全樹原有 2 支沒寫(empty / overflow-indicator.stories.tsx),同一包補上出處;simplified mock 的三條字樣改由 R8 registry 擋,見下方)。
 # Anti-pattern 錨例:AppShell story 用 <Sidebar> 但 <SidebarHeader><span>name</span> 取代既有 WorkspaceBrand。
 
 rule_story_baseline_reference() {
@@ -995,51 +929,36 @@ rule_story_baseline_reference() {
     if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ -f "$FILE_PATH" ]; then
       local DISK_HEAD
       DISK_HEAD=$(head -10 "$FILE_PATH" 2>/dev/null || true)
-      if grep -qE '@story-baseline:' <<< "$DISK_HEAD"; then
+      if grep -qE '@story-baseline(-allow)?:' <<< "$DISK_HEAD"; then
         HAS_BASELINE=1
       fi
     fi
     local CONTENT_HEAD
     CONTENT_HEAD=$(head -10 <<< "$CONTENT")
-    if grep -qE '@story-baseline:' <<< "$CONTENT_HEAD"; then
+    if grep -qE '@story-baseline(-allow)?:' <<< "$CONTENT_HEAD"; then
       HAS_BASELINE=1
     fi
 
     if [ "$HAS_BASELINE" -eq 0 ]; then
-      echo "⚠️  R7 story_baseline_reference 違規:" >&2
-      echo "   $FILE_PATH wrap <Sidebar|ChromeHeader|DataTable|Dialog|Sheet>" >&2
-      echo "   但檔頭無 \`// @story-baseline: <path>#<StoryName>\` cite reference。" >&2
-      echo "" >&2
-      echo "   寫 stories wrap 既有 primitive 必先 grep family 完整佈局 story" >&2
-      echo "   (eg. sidebar.stories IconCollapse / data-table.stories WithBulkActions)" >&2
-      echo "   Read 其 helper(WorkspaceBrand / MAIN_NAV / PageContent / toolbar)當 baseline。" >&2
-      echo "   詳 ${CANONICAL_RULE_REL}/story-rules.md 「Production-grade composition fidelity」 +" >&2
-      echo "   ${CANONICAL_SKILL_REL}/story-writing/SKILL.md Phase 0.0 +" >&2
-      echo "   ${CANONICAL_RULE_REL}/meta-patterns.md M23(d)" >&2
-    fi
-
-    # 偵測明顯 simplified mock anti-pattern
-    # 2026-06-03 修(同 R8 bug class):tr 換行→空格 flatten(grep 逐行無法跨行)+ tag anchor 加 [^>]*> 容忍屬性
-    # (真實 JSX 是 <ChromeHeader className=...> 多行,原 <ChromeHeader> 死匹配漏)。
-    local CONTENT_FLAT7
-    CONTENT_FLAT7=$(awk '
-      BEGIN { first=1 }
       {
-        if (!first) printf " "
-        printf "%s", $0
-        first=0
-      }
-    ' <<< "$CONTENT") \
-      || governance_hook_integrity_fail 'R7 story content flatten failed'
-    if grep -qE '<SidebarHeader[^>]*>[[:space:]]*<span' <<< "$CONTENT_FLAT7"; then
-      echo "❌ R7 anti-pattern:<SidebarHeader><span> — 應 wrap WorkspaceBrand-like ItemAvatar block(per sidebar.stories IconCollapse baseline)" >&2
+        echo ""
+        echo "╔═══ R7 story_baseline_reference — 檔頭沒寫 baseline 出處 ═══"
+        echo "[P0 BLOCKER] $FILE_PATH wrap <Sidebar|ChromeHeader|DataTable|Dialog|Sheet>"
+        echo "   但檔頭(前 10 行)沒有 \`// @story-baseline: <path>#<StoryName>\`。"
+        echo ""
+        echo "   寫 stories wrap 既有 primitive 必先 grep family 完整佈局 story"
+        echo "   (eg. sidebar.stories IconCollapse / data-table.stories WithBulkActions)"
+        echo "   Read 其 helper(WorkspaceBrand / MAIN_NAV / PageContent / toolbar)當 baseline,再把出處寫進檔頭。"
+        echo "   詳 ${CANONICAL_RULE_REL}/story-rules.md 「Production-grade composition fidelity」 +"
+        echo "   ${CANONICAL_SKILL_REL}/story-writing/SKILL.md Phase 0.0 +"
+        echo "   ${CANONICAL_RULE_REL}/meta-patterns.md M23(d)"
+        echo "   真的沒有可照的 baseline:檔頭寫 // @story-baseline-allow: <理由>(與 R8 同一個豁免)。"
+      } >&2
+      record_worst 2
     fi
-    if grep -qE '<SidebarMenuButton[^>]*>[^<]*<[A-Z][a-zA-Z]+[[:space:]]+className="size-' <<< "$CONTENT_FLAT7"; then
-      echo "❌ R7 anti-pattern:<SidebarMenuButton><Icon className=\"size-N\"> — 應用 startIcon prop + tooltip prop(per sidebar.stories MAIN_NAV map)" >&2
-    fi
-    if grep -qE '<ChromeHeader[^>]*>.{0,160}<span[[:space:]]+className="[^"]*flex-1' <<< "$CONTENT_FLAT7"; then
-      echo "❌ R7 anti-pattern:<ChromeHeader><span flex-1> — 應 SidebarTrigger + h1 緊鄰 gap-2(per sidebar.stories PageContent baseline)" >&2
-    fi
+    # 2026-12-20 BL-760 hook3b:原本這裡另印三條「❌ R7 anti-pattern」(<SidebarHeader><span> / <SidebarMenuButton><Icon className="size-N"> /
+    # <ChromeHeader><span flex-1>)而且只出聲;三條同字樣已在 story-baseline-registry.json(Sidebar antiPatterns[0][1]、
+    # ChromeHeader antiPatterns[0])由 R8 擋,這裡是同一句規則的第二份(M17),拿掉,只留 R8 那一份。
   fi
 }
 
@@ -1488,7 +1407,6 @@ rule_slot_split
 rule_category
 rule_title_canonical
 rule_name_jargon
-rule_description_jargon
 rule_story_baseline_reference
 rule_story_archetype_registry
 rule_handcraft_overlay_header

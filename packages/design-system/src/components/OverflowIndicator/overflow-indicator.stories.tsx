@@ -1,3 +1,4 @@
+// @story-baseline: packages/design-system/src/components/ProgressBar/progress-bar.stories.tsx#InlineTableCell — 表格裡的負責人欄照同款「DataTable + 自訂 cell」寫法
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { OverflowIndicator } from './overflow-indicator'
 import { Combobox } from '@/design-system/components/Combobox/combobox'

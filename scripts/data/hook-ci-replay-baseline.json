@@ -1,6 +1,6 @@
 {
  "note": "scripts/gates/static/hook-ci-replay-invariant.mjs 的既有違規凍結名單:每格(hook \\t event \\t 檔)記違規行的指紋(正規化同 governance-check.mjs contentDebtItems:去掉根目錄、數字換 #),只准縮;texts 只給人讀。改動只經 --update-baseline,新增的格會出現在 PR diff。",
- "cellCount": 145,
+ "cellCount": 133,
  "cells": {
   "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AccountMenu/account-menu.tsx": [
    "391e7049c97695a8",
@@ -818,12 +818,6 @@
    "65093d1ce56e7271",
    "ab902e7c4a3550b4"
   ],
-  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/anatomy/anatomy-utils.tsx": [
-   "2930cddc4e070d5b",
-   "359bd260276bc07f",
-   "5d479686867e8ef7",
-   "f591947384c1c011"
-  ],
   "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/examples/demo-actions.tsx": [
    "391e7049c97695a8",
    "3ba5889aa2235555",
@@ -1106,22 +1100,6 @@
    "fc8b830882cf0378",
    "ffc7a36f9e5deffc"
   ],
-  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Carousel/carousel.tsx": [
-   "3e281ad243915962",
-   "70a2deca66c87981",
-   "d4f84a3a0127f8b4"
-  ],
-  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Chart/chart.tsx": [
-   "3e281ad243915962",
-   "70a2deca66c87981",
-   "d4f84a3a0127f8b4"
-  ],
-  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table.tsx": [
-   "3e281ad243915962",
-   "70a2deca66c87981",
-   "925750890c62b2de",
-   "d4f84a3a0127f8b4"
-  ],
   "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/perf-debug-overlay.tsx": [
    "2199a3a0d00aa0aa",
    "306689fa6c3d2acc",
@@ -1140,11 +1118,6 @@
    "fc8b830882cf0378",
    "ffc7a36f9e5deffc"
   ],
-  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/FileViewer/file-viewer.tsx": [
-   "3e281ad243915962",
-   "70a2deca66c87981",
-   "d4f84a3a0127f8b4"
-  ],
   "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/SelectionControl/selection-item.tsx": [
    "04a2f7ab9cdae8b5",
    "2199a3a0d00aa0aa",
@@ -1158,11 +1131,6 @@
    "e3bed078d2711c7e",
    "fc8b830882cf0378",
    "ffc7a36f9e5deffc"
-  ],
-  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Sheet/sheet.tsx": [
-   "3e281ad243915962",
-   "925750890c62b2de",
-   "d4f84a3a0127f8b4"
   ],
   "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Steps/steps.tsx": [
    "19d285c2ba3a64c7",
@@ -1197,11 +1165,6 @@
    "e3bed078d2711c7e",
    "fc8b830882cf0378",
    "ffc7a36f9e5deffc"
-  ],
-  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/anatomy/anatomy-utils.tsx": [
-   "3e281ad243915962",
-   "88e90b4d63f9f891",
-   "d4f84a3a0127f8b4"
   ],
   "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/examples/tutorial-page.tsx": [
    "2199a3a0d00aa0aa",
@@ -1260,56 +1223,6 @@
    "f68b31e70203a284",
    "fccd962866c78f40"
   ],
-  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Breadcrumb/breadcrumb.stories.tsx": [
-   "48661291d3418f13",
-   "95807663cd15533e",
-   "ac3792740354758b",
-   "bf3df19446d2da85",
-   "dca132d6635471f5"
-  ],
-  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Combobox/combobox.stories.tsx": [
-   "48661291d3418f13",
-   "6db7242ce3fca2fc",
-   "951d9fa9b38d2f25",
-   "ac3792740354758b",
-   "d96e6e1e6a9b4cb0"
-  ],
-  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/DatePicker/date-picker.stories.tsx": [
-   "48661291d3418f13",
-   "6db7242ce3fca2fc",
-   "8db3ab2a161c4013",
-   "951d9fa9b38d2f25",
-   "ac3792740354758b"
-  ],
-  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Select/select.stories.tsx": [
-   "48661291d3418f13",
-   "6db7242ce3fca2fc",
-   "8db3ab2a161c4013",
-   "951d9fa9b38d2f25",
-   "ac3792740354758b"
-  ],
-  "check_story_invariants.sh\tPreToolUse\tpackages/design-system/src/components/Empty/empty.stories.tsx": [
-   "25a8a9d4c677b07c",
-   "3d07a15cf8ae29f6",
-   "54cd6a4e595610c1",
-   "9f4aeda5ef3f97c4",
-   "b4b6ecd0e7223fda",
-   "c1e5b50be7b983a7",
-   "c2471c8446beab30",
-   "c971964b0c043b45",
-   "f30ef90d47ca8093"
-  ],
-  "check_story_invariants.sh\tPreToolUse\tpackages/design-system/src/components/OverflowIndicator/overflow-indicator.stories.tsx": [
-   "0eaf1348411832b5",
-   "3d07a15cf8ae29f6",
-   "54cd6a4e595610c1",
-   "9f4aeda5ef3f97c4",
-   "b4b6ecd0e7223fda",
-   "c1e5b50be7b983a7",
-   "c2471c8446beab30",
-   "c971964b0c043b45",
-   "f30ef90d47ca8093"
-  ],
   "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/AgentPanel/agent-panel-fab.tsx": [
    "16717fffbcba4bc4",
    "5a0ffa6ec870c91b"
@@ -1326,6 +1239,10 @@
    "4043026ed907d7b0",
    "4fe74d08509323ba",
    "f994f590337c0f76"
+  ],
+  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/DropdownMenu/dropdown-menu.tsx": [
+   "16717fffbcba4bc4",
+   "5a0ffa6ec870c91b"
   ],
   "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/patterns/overlay-surface/overlay-surface.tsx": [
    "4fe74d08509323ba",
@@ -2150,12 +2067,6 @@
    "// @story-baseline-allow: <理由>",
    "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
   ],
-  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/anatomy/anatomy-utils.tsx": [
-   "⚠️ [第一期 WARN] M#(d)/mindset ## 純手刻嫌疑:本段 production tsx 有 ≥# 處視覺結構 className",
-   "但零 DS primitive 消費。先查 patterns/(item-anatomy / overlay-surface / ChromeHeader /",
-   "horizontal-overflow)有無現成 primitive;真需自建 → 行內 `@handcraft-ok: <rationale>` +",
-   "spec「自建 + 理由」宣告。誤殺率驗證期後升 P#(roadmap 方向 #)。"
-  ],
   "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/examples/demo-actions.tsx": [
    "🚨 M# DS Anchor Preflight — deterministic evidence missing",
    "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
@@ -2370,22 +2281,6 @@
    "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
    "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
   ],
-  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Carousel/carousel.tsx": [
-   "⚠️ Dim # soft flag(registry micro_gap / fraction「flag for human review」— 非 block,## 接線):",
-   "[micro gap <#px] gap-#.#",
-   "<#px gap / registry fraction width 常違反 item-anatomy slot 幾何 / layout SSOT → 人工 review。合理則行尾 @token-registry-ok: <rationale>。"
-  ],
-  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Chart/chart.tsx": [
-   "⚠️ Dim # soft flag(registry micro_gap / fraction「flag for human review」— 非 block,## 接線):",
-   "[micro gap <#px] gap-#.#",
-   "<#px gap / registry fraction width 常違反 item-anatomy slot 幾何 / layout SSOT → 人工 review。合理則行尾 @token-registry-ok: <rationale>。"
-  ],
-  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table.tsx": [
-   "⚠️ Dim # soft flag(registry micro_gap / fraction「flag for human review」— 非 block,## 接線):",
-   "[micro gap <#px] gap-#.#",
-   "[fraction width] w-#/#",
-   "<#px gap / registry fraction width 常違反 item-anatomy slot 幾何 / layout SSOT → 人工 review。合理則行尾 @token-registry-ok: <rationale>。"
-  ],
   "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/perf-debug-overlay.tsx": [
    "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
    "[radius inline style] style={{",
@@ -2404,11 +2299,6 @@
    "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
    "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
   ],
-  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/FileViewer/file-viewer.tsx": [
-   "⚠️ Dim # soft flag(registry micro_gap / fraction「flag for human review」— 非 block,## 接線):",
-   "[micro gap <#px] gap-#.#",
-   "<#px gap / registry fraction width 常違反 item-anatomy slot 幾何 / layout SSOT → 人工 review。合理則行尾 @token-registry-ok: <rationale>。"
-  ],
   "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/SelectionControl/selection-item.tsx": [
    "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
    "[typography inline style] style={{ fontSize:",
@@ -2422,11 +2312,6 @@
    "shadcn 別名 / 原料色 → tokens/color/color.spec.md 依用途選語意色(原料 var() 只有 Tag / Avatar / Calendar 例外)",
    "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
    "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
-  ],
-  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Sheet/sheet.tsx": [
-   "⚠️ Dim # soft flag(registry micro_gap / fraction「flag for human review」— 非 block,## 接線):",
-   "[fraction width] w-#/#",
-   "<#px gap / registry fraction width 常違反 item-anatomy slot 幾何 / layout SSOT → 人工 review。合理則行尾 @token-registry-ok: <rationale>。"
   ],
   "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Steps/steps.tsx": [
    "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
@@ -2461,11 +2346,6 @@
    "shadcn 別名 / 原料色 → tokens/color/color.spec.md 依用途選語意色(原料 var() 只有 Tag / Avatar / Calendar 例外)",
    "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
    "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
-  ],
-  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/anatomy/anatomy-utils.tsx": [
-   "⚠️ Dim # soft flag(registry micro_gap / fraction「flag for human review」— 非 block,## 接線):",
-   "[micro gap <#px] gap-#.# gap-#.#",
-   "<#px gap / registry fraction width 常違反 item-anatomy slot 幾何 / layout SSOT → 人工 review。合理則行尾 @token-registry-ok: <rationale>。"
   ],
   "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/examples/tutorial-page.tsx": [
    "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
@@ -2524,56 +2404,6 @@
    "test) OR `// @story-trait-allow: missing-opensnapshot`(per codex",
    "canonical exception list)"
   ],
-  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Breadcrumb/breadcrumb.stories.tsx": [
-   "R# description jargon:",
-   "⚠️ story description 直接引用 prop 名(不該以 API 字典 思維寫描述):",
-   "#: '用 `items` 傳整條路徑,收不收合由元件決定:路徑超過 # 層時,中間層自動收進 ⋯,點開可以選;收合的門檻(`maxItems`)與保留在尾端的層數(`itemsAfterCollapse`)可以改,例如 # 層、門檻 #、尾端保留 # 層 → 首頁 + ⋯ + 最後兩層。空間不夠時,首項最先被壓縮、中段次之、目前這一頁最後才縮;被截斷的項目滑鼠移上去會用 tooltip 顯示完整名稱,沒被截斷就不顯示。縮放瀏覽器寬度可以觀察最後一則。',",
-   "→ 改寫成「使用者看到什麼 / 業務情境是什麼」",
-   "豁免:檔首 // @description-jargon-allow: <reason>"
-  ],
-  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Combobox/combobox.stories.tsx": [
-   "R# description jargon:",
-   "⚠️ story description 含 TS generic / type-signature jargon(stakeholder-facing 應人話業務場景):",
-   "#: const states: Record<string, [string[], (v: string[]) => void]> = { sm: [sm, setSm], md: [md, setMd], lg: [lg, setLg] }",
-   "→ 改寫成業務情境描述,避免 Record<...> / string | string[] / ReactNode 等 API 簽名",
-   "豁免:檔首 // @description-jargon-allow: <reason>"
-  ],
-  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/DatePicker/date-picker.stories.tsx": [
-   "R# description jargon:",
-   "⚠️ story description 含 TS generic / type-signature jargon(stakeholder-facing 應人話業務場景):",
-   "#: const states: Record<string, [string, (v: string) => void]> = { sm: [sm, setSm], md: [md, setMd], lg: [lg, setLg] }",
-   "→ 改寫成業務情境描述,避免 Record<...> / string | string[] / ReactNode 等 API 簽名",
-   "豁免:檔首 // @description-jargon-allow: <reason>"
-  ],
-  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Select/select.stories.tsx": [
-   "R# description jargon:",
-   "⚠️ story description 含 TS generic / type-signature jargon(stakeholder-facing 應人話業務場景):",
-   "#: const states: Record<string, [string, (v: string) => void]> = { sm: [sm, setSm], md: [md, setMd], lg: [lg, setLg] }",
-   "→ 改寫成業務情境描述,避免 Record<...> / string | string[] / ReactNode 等 API 簽名",
-   "豁免:檔首 // @description-jargon-allow: <reason>"
-  ],
-  "check_story_invariants.sh\tPreToolUse\tpackages/design-system/src/components/Empty/empty.stories.tsx": [
-   "⚠️ R# story_baseline_reference 違規:",
-   "packages/design-system/src/components/Empty/empty.stories.tsx wrap <Sidebar|ChromeHeader|DataTable|Dialog|Sheet>",
-   "但檔頭無 `// @story-baseline: <path>#<StoryName>` cite reference。",
-   "寫 stories wrap 既有 primitive 必先 grep family 完整佈局 story",
-   "(eg. sidebar.stories IconCollapse / data-table.stories WithBulkActions)",
-   "Read 其 helper(WorkspaceBrand / MAIN_NAV / PageContent / toolbar)當 baseline。",
-   "詳 packages/design-system/ds-canonical/rules/story-rules.md 「Production-grade composition fidelity」 +",
-   "packages/design-system/ds-canonical/skills/story-writing/SKILL.md Phase #.# +",
-   "packages/design-system/ds-canonical/rules/meta-patterns.md M#(d)"
-  ],
-  "check_story_invariants.sh\tPreToolUse\tpackages/design-system/src/components/OverflowIndicator/overflow-indicator.stories.tsx": [
-   "⚠️ R# story_baseline_reference 違規:",
-   "packages/design-system/src/components/OverflowIndicator/overflow-indicator.stories.tsx wrap <Sidebar|ChromeHeader|DataTable|Dialog|Sheet>",
-   "但檔頭無 `// @story-baseline: <path>#<StoryName>` cite reference。",
-   "寫 stories wrap 既有 primitive 必先 grep family 完整佈局 story",
-   "(eg. sidebar.stories IconCollapse / data-table.stories WithBulkActions)",
-   "Read 其 helper(WorkspaceBrand / MAIN_NAV / PageContent / toolbar)當 baseline。",
-   "詳 packages/design-system/ds-canonical/rules/story-rules.md 「Production-grade composition fidelity」 +",
-   "packages/design-system/ds-canonical/skills/story-writing/SKILL.md Phase #.# +",
-   "packages/design-system/ds-canonical/rules/meta-patterns.md M#(d)"
-  ],
   "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/AgentPanel/agent-panel-fab.tsx": [
    "Code quality 既有違規(不是這次新增的,不擋;清單由 /design-system-audit dim # 收):",
    "• tsx file-size:# 行 > # transition cap,沒有 `code-quality-allow: file-size` 檔頭豁免(既有;沒有比 git HEAD 版本長)"
@@ -2590,6 +2420,10 @@
    "Token hygiene 既有違規(不是這次新增的行,不擋;清單由 /design-system-audit dim # 收):",
    "• 原生 overflow-auto/scroll(跨 OS 跑版)(既有 # 處):",
    "#: owner spec: overlay-surface.spec.md「SurfaceBody」+ overlay-chrome-sizing.spec.md「為什麼 SurfaceHeader 是 padding-based」(#-#-# 拆檔前 = overlay-surface.spec.md:#/#/#-#)—— 「浮層 body 永遠 flex-# min-h-# overflow-y-auto;"
+  ],
+  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/DropdownMenu/dropdown-menu.tsx": [
+   "Code quality 既有違規(不是這次新增的,不擋;清單由 /design-system-audit dim # 收):",
+   "• tsx file-size:# 行 > # transition cap,沒有 `code-quality-allow: file-size` 檔頭豁免(既有;沒有比 git HEAD 版本長)"
   ],
   "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/patterns/overlay-surface/overlay-surface.tsx": [
    "Token hygiene 既有違規(不是這次新增的行,不擋;清單由 /design-system-audit dim # 收):",

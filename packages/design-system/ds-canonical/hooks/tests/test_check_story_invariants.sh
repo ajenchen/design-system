@@ -7,9 +7,9 @@
 #   R2 slot_split(PreToolUse;WithStartIcon+WithEndIcon / Default+AllVariants 拆 → exit 2)
 #   R3 category(PreToolUse;trait-based — spec/frontmatter cases由 companion focused test cover)
 #   R4 title_canonical(PreToolUse;story name 不是中文人話 → block,BL-760)
-#   R5 name_jargon(PostToolUse;reads disk;L<n> layer / canonical / 中英夾雜 jargon)
-#   R6 description_jargon(PostToolUse;TS generic in description: → neutral context)
-#   R7 story_baseline_reference(PreToolUse;wrap Sidebar/ChromeHeader/DataTable 無 baseline marker → context)
+#   R5 name_jargon(PostToolUse;reads disk;story 那一層 name 的 L<n> / canonical / 中英夾雜 → 這次寫進去的行擋,BL-760 hook3b)
+#   R6 description_jargon(2026-12-20 BL-760 hook3b 拿掉:判式不準,改由 Deep Audit Dim 12 判讀)
+#   R7 story_baseline_reference(PreToolUse;wrap Sidebar/ChromeHeader/DataTable 無 baseline marker → 擋,BL-760 hook3b)
 #   R8 story_archetype_registry(PreToolUse;讀 canonical references/story-baseline-registry.json;
 #      block-severity antiPattern → P0 record_worst 2,2026-06-02 升 P0)
 #   R9 handcraft_overlay_header(PreToolUse;手刻浮層/header chrome → exit 2)
@@ -279,15 +279,15 @@ export const Disabled = { args: { disabled: true } };
 '
 expect_pass_silent "7. clean story (AllVariants + Disabled, no anti-patterns) → silent"
 
-# 8. R5 name_jargon (PostToolUse, reads disk): L<n> layer name → context
+# 8. R5 name_jargon (PostToolUse, reads disk): 這次寫進去的 L<n> layer name → 擋(2026-12-20 BL-760 hook3b 由只出聲升級)
 STORIES_DISK="$TMP_DIR/datatable.stories.tsx"
 cat > "$STORIES_DISK" <<'EOF'
 export const Default = {
   name: 'L1 基本展示',
 };
 EOF
-run_hook "PostToolUse" "Edit" "$STORIES_DISK" "(any update marker)"
-expect_warn "8. R5 PostToolUse L<n> layer name → exact context" "L<n>"
+run_hook "PostToolUse" "Edit" "$STORIES_DISK" "  name: 'L1 基本展示',"
+expect_block "8. R5 PostToolUse 這次寫進去的 L<n> layer name → 擋" "L<n>"
 
 # 9. R4 title_canonical: prop-leak syntax in name → 擋(2026-12-20 BL-760 由只提醒升級)
 run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
@@ -352,7 +352,7 @@ export const Default = () => (
   </Sidebar>
 );
 '
-expect_warn "10. R7 wrap <Sidebar> no @story-baseline → stderr warn" "R7 story_baseline_reference"
+expect_block "10. R7 wrap <Sidebar> no @story-baseline → 擋(BL-760 hook3b)" "R7 story_baseline_reference"
 
 # 11. R8 archetype registry P0(2026-06-02 升 P0;DS+consumer 零違規確認後升級):
 #     wrap <Sidebar> + simplified <SidebarHeader><span> mock(registry block-severity antiPattern)→ BLOCK
@@ -788,9 +788,9 @@ export const Visible = {
   name: '基本(canonical)',
 }
 R5B
-run_hook "PostToolUse" "Edit" "$R5_DISK" "(any update marker)"
-expect_warn "28v. R5 同檔讀者看得到的 story 仍警告" "8:"
-if grep -qF '4:' <<< "$STDOUT_TEXT"; then
+run_hook "PostToolUse" "Write" "$R5_DISK" "$(cat "$R5_DISK")"
+expect_block "28v. R5 同檔讀者看得到的 story 照擋" "8:"
+if grep -qF '4:' <<< "$STDERR_TEXT"; then
   echo "  FAIL  28v'. 警告不該列 test-only 那一行(第 4 行)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 28v'"
 else
   echo "  PASS  28v'. 警告只列讀者看得到的那一行"; PASS=$((PASS+1))
@@ -810,10 +810,11 @@ export default meta
 // 只在註解提到 test-only,沒有任何 story 標它
 export const Visible = { name: 'L2 基本' }
 R5D
-run_hook "PostToolUse" "Edit" "$R5_DISK" "(any update marker)"
-expect_warn "28x. R5 檔裡只有 test-only 字樣、沒標 story → 照判" "L<n>"
+run_hook "PostToolUse" "Edit" "$R5_DISK" "export const Visible = { name: 'L2 基本' }"
+expect_block "28x. R5 檔裡只有 test-only 字樣、沒標 story → 照判" "L<n>"
 
-# 29. Multiple PostToolUse warnings from independent rules must become one exact envelope.
+# 29.(2026-12-20 BL-760 hook3b 改寫)R6 拿掉之後,description 裡的 TS 型別不再出聲;同檔這次寫進去的 R5 違規照擋,
+#     擋下訊息只有 R5 一份(原本這格驗 R5 + R6 兩則提醒併成一個 context)。
 STORIES_MULTI="$TMP_DIR/multi-warning.stories.tsx"
 cat > "$STORIES_MULTI" <<'EOF'
 export const Default = {
@@ -827,16 +828,14 @@ export const Default = {
   },
 };
 EOF
-run_hook "PostToolUse" "Edit" "$STORIES_MULTI" "(post update)"
-if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ] \
-  && is_exact_context "PostToolUse" "R5 name jargon" \
-  && printf '%s' "$STDOUT_TEXT" | jq -e \
-    '.governanceContext.message | contains("R6 description jargon")' >/dev/null; then
-  echo "  PASS  29. R5+R6 warnings → one exact PostToolUse context"
+run_hook "PostToolUse" "Edit" "$STORIES_MULTI" "  name: 'L2 API canonical',"
+if [ "$EXIT" = "2" ] && [ -z "$STDOUT_TEXT" ] && grep -qF "R5 name_jargon" <<< "$STDERR_TEXT" \
+  && ! grep -qF "R6" <<< "$STDERR_TEXT"; then
+  echo "  PASS  29. R5 擋、R6 已拿掉不出聲"
   PASS=$((PASS+1))
 else
-  echo "  FAIL  29. PostToolUse warning aggregation contract"
-  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 29. warning aggregation"
+  echo "  FAIL  29. R5 擋、R6 已拿掉不出聲 (exit=$EXIT)"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 29. R5 block / R6 retired"
 fi
 
 run_raw '{'
@@ -956,7 +955,7 @@ CONTENT_ONLY_R7=$(jq -cn \
     tool_input:{file_path:$fp,content:$content}
   }')
 run_raw "$CONTENT_ONLY_R7"
-expect_warn "37. adapter-shaped Edit content-only → R7 warning survives" "R7 story_baseline_reference"
+expect_block "37. adapter-shaped Edit content-only → R7 照擋" "R7 story_baseline_reference"
 
 CONTENT_ONLY_R8=$(jq -cn \
   --arg fp "$STORIES_R8" \
@@ -1146,7 +1145,7 @@ MARKER_PAYLOAD=$(jq -cn \
     }
   }')
 run_raw_trusted "$MARKER_PAYLOAD"
-expect_warn "48. removing @story-baseline citation → R7 warns immediately" "R7 story_baseline_reference"
+expect_block "48. removing @story-baseline citation → R7 立刻擋" "R7 story_baseline_reference"
 
 printf '%s\n' \
   '// @story-baseline-allow: old exception' \
@@ -1292,6 +1291,81 @@ export GOVERNANCE_STATIC_REPLAY=1
 run_raw_trusted "$(trusted_payload $'<table><tr><td>舊表</td></tr></table>\n<p>新增說明</p>')"
 unset GOVERNANCE_STATIC_REPLAY
 expect_block "BL232-1e. CI 靜態重播(磁碟 = 同一份)照舊整份判,既有的 <table> 照擋" "A.2 raw <table>"
+
+# ── BL-760 hook3b(2026-12-20):R5 / R7 由只出聲升為擋、R6 拿掉 —— 兩面對照(本段獨立,不與其他包的格號交錯)──
+H3B_DISK="$TMP_DIR/h3b-r5.stories.tsx"
+cat > "$H3B_DISK" <<'H3BA'
+export const Default = {
+  name: 'L1 基本展示',
+};
+export const Second = {
+  name: '第二則',
+};
+H3BA
+run_hook "PostToolUse" "Edit" "$H3B_DISK" "  name: '第二則',"
+expect_pass_silent "H3B-1. R5 違規是檔裡早就在的、這次沒寫到 → 寫入當下不出聲"
+
+export GOVERNANCE_STATIC_REPLAY=1
+run_hook "PostToolUse" "Edit" "$H3B_DISK" "  name: '第二則',"
+unset GOVERNANCE_STATIC_REPLAY
+expect_warn "H3B-2. CI 靜態重播照舊整份輸出既有的 R5 命中(指紋進重播基線)" "R5 name jargon(既有)"
+
+cat > "$H3B_DISK" <<'H3BB'
+export const Default = {
+  // @story-name-canonical-allow: 這一則示範客服分級,L1 是業務名詞
+  name: 'L1 客服分流',
+};
+H3BB
+run_hook "PostToolUse" "Write" "$H3B_DISK" "$(cat "$H3B_DISK")"
+expect_pass_silent "H3B-3. R5 上一行寫 @story-name-canonical-allow → 放行"
+
+cat > "$H3B_DISK" <<'H3BC'
+export const Default = {
+  name: '客服工單清單',
+  args: { rows: [{ name: 'L1 canonical row' }] },
+};
+H3BC
+run_hook "PostToolUse" "Write" "$H3B_DISK" "$(cat "$H3B_DISK")"
+expect_pass_silent "H3B-4. R5 只看 story 那一層的 name:示範資料裡的 name 不算(判準改準)"
+
+cat > "$H3B_DISK" <<'H3BD'
+export const Default = {
+  name: '工單列表(row 版)',
+};
+H3BD
+run_hook "PostToolUse" "Write" "$H3B_DISK" "$(cat "$H3B_DISK")"
+expect_block "H3B-5. R5 中英夾雜(row)→ 擋" "中英夾雜"
+
+cat > "$H3B_DISK" <<'H3BE'
+export const Default = {
+  name: '匯入預覽',
+  parameters: { docs: { description: { story: `回傳 Record<string, string[]>,用 \`onSelect\` 接` } } },
+};
+H3BE
+run_hook "PostToolUse" "Write" "$H3B_DISK" "$(cat "$H3B_DISK")"
+expect_pass_silent "H3B-6. R6 已拿掉:description 裡的 TS 型別 / prop 名不再出聲(改由 Deep Audit Dim 12 判讀)"
+
+run_hook "PreToolUse" "Write" "$STORIES_APP" '// @story-baseline: packages/design-system/src/components/Sidebar/sidebar.stories.tsx#IconCollapse
+export const Default = () => (
+  <Sidebar>
+    <SidebarHeader><WorkspaceBrand /></SidebarHeader>
+  </Sidebar>
+);
+'
+expect_pass_silent "H3B-7. R7 檔頭寫了 @story-baseline → 放行(與 10. 同一段內容的另一面)"
+
+run_hook "PreToolUse" "Write" "$STORIES_APP" '// @story-baseline: packages/design-system/src/components/Sidebar/sidebar.stories.tsx#IconCollapse
+export const Default = () => (
+  <Sidebar>
+    <SidebarHeader><span>Acme</span></SidebarHeader>
+  </Sidebar>
+);
+'
+if [ "$EXIT" = "2" ] && grep -qF "components.Sidebar.antiPatterns" <<< "$STDERR_TEXT" && ! grep -qF "❌ R7 anti-pattern" <<< "$STDERR_TEXT"; then
+  echo "  PASS  H3B-8. <SidebarHeader><span> 只由 R8 registry 擋一次,R7 不再印重複的那一條"; PASS=$((PASS+1))
+else
+  echo "  FAIL  H3B-8. <SidebarHeader><span> 只由 R8 擋 (exit=$EXIT)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - H3B-8"
+fi
 
 echo ""
 echo "=== Summary ==="

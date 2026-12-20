@@ -1643,6 +1643,9 @@
   "check_consumer_code_quality.sh": [
    "scripts/gates/static/hook-ci-replay-invariant.mjs"
   ],
+  "check_datatable_invariants.sh": [
+   "scripts/gates/static/hook-ci-replay-invariant.mjs"
+  ],
   "check_ds_anchor_preflight.sh": [
    "scripts/gates/static/hook-ci-replay-invariant.mjs"
   ],

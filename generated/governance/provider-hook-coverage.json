@@ -6,7 +6,7 @@
     "canonicalHookRegistry": "packages/design-system/ds-canonical/hooks/registrations.json",
     "providerRegistry": "packages/governance/canonical/providers.json",
     "inputSha256": {
-      "hookRegistrations": "sha256:dc440d519bcc781a5639ba4cdf5c5ced6d15a6f164f076368864cd9ff29ee8b5",
+      "hookRegistrations": "sha256:8bc12072eb9a09a26283698123a65aaad76575a696647c6ce0c00418049e0874",
       "providerRegistry": "sha256:9c7fc48daf138213604e6fea0ec7373b5aa48f3361b4c83da18149abf02c3b8d",
       "coverageSchema": "sha256:747d9f8c642af560d0f55b1d005ebaac88db4620221fb1cf9df4440fa85b3c34"
     }
@@ -293,7 +293,7 @@
           "hook": "check_datatable_invariants.sh",
           "kind": "hook",
           "runtime": "bash",
-          "outputMode": "governance-context",
+          "outputMode": "governance-context-or-block",
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
           "requirements": [],
@@ -1122,7 +1122,7 @@
           "hook": "check_datatable_invariants.sh",
           "kind": "hook",
           "runtime": "bash",
-          "outputMode": "governance-context",
+          "outputMode": "governance-context-or-block",
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
           "requirements": [],
@@ -2055,7 +2055,7 @@
           "hook": "check_datatable_invariants.sh",
           "kind": "hook",
           "runtime": "bash",
-          "outputMode": "governance-context",
+          "outputMode": "governance-context-or-block",
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
           "requirements": [],

@@ -163,7 +163,7 @@
             "kind": "hook",
             "hook": "check_datatable_invariants.sh",
             "runtime": "bash",
-            "outputMode": "governance-context"
+            "outputMode": "governance-context-or-block"
           },
           {
             "kind": "hook",

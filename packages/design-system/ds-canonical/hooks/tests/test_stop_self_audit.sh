@@ -703,25 +703,25 @@ run_warning_case() {
     fi
   done
 }
-run_warning_case "Test 36: 「這頁你看過了」當依據、沒引原話 → 提醒" 1 \
+run_warning_case "Test 36: 「這頁你看過了」當依據、沒引原話 → 提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 \
   "$(quote_turn_transcript '收尾' '這頁你看過了,所以照這樣改。')"
-run_warning_case "Test 37: 同句附 user 原話「可以改」→ 不提醒" 0 \
+run_warning_case "Test 37: 同句附 user 原話「可以改」→ 不提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 \
   "$(quote_turn_transcript '收尾' '這頁你看過了,你回「可以改」,所以照這樣改。')"
-run_warning_case "Test 38: 主詞是 AI(我看過規格)→ 不提醒" 0 \
+run_warning_case "Test 38: 主詞是 AI(我看過規格)→ 不提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 \
   "$(quote_turn_transcript '收尾' '我看過規格,所以照這樣改。')"
-run_warning_case "Test 39: 「已給你看過」→ 提醒" 1 \
+run_warning_case "Test 39: 「已給你看過」→ 提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 \
   "$(quote_turn_transcript '收尾' '這張圖已給你看過,照這樣發版。')"
-run_warning_case "Test 40: A80 錨例原句「依 user 看過的句子退場」→ 提醒" 1 \
+run_warning_case "Test 40: A80 錨例原句「依 user 看過的句子退場」→ 提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 \
   "$(quote_turn_transcript '收尾' '--brand 依 user 看過的句子退場。')"
-run_warning_case "Test 41: 「你這頁看過了」(「這」的 UTF-8 含 0x80 位元組;C 語系下 [^。] 會把它當成「。」的一部分擋掉)→ 提醒" 1 \
+run_warning_case "Test 41: 「你這頁看過了」(「這」的 UTF-8 含 0x80 位元組;C 語系下 [^。] 會把它當成「。」的一部分擋掉)→ 提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 \
   "$(quote_turn_transcript '收尾' '你這頁看過了,所以照這樣改。')"
-run_warning_case "Test 42: 「user 在 notion 看過了」(方括號裡寫 \\n 是字母 n,不是換行)→ 提醒" 1 \
+run_warning_case "Test 42: 「user 在 notion 看過了」(方括號裡寫 \\n 是字母 n,不是換行)→ 提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 \
   "$(quote_turn_transcript '收尾' 'user 在 notion 看過了,所以照這樣改。')"
-run_warning_case "Test 43: 「你」在前但看過的是我(你要的那頁我看過了)→ 不提醒" 0 \
+run_warning_case "Test 43: 「你」在前但看過的是我(你要的那頁我看過了)→ 不提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 \
   "$(quote_turn_transcript '收尾' '你要的那頁我看過了,照規格改。')"
-run_warning_case "Test 44: 否定(這頁你還沒看過)→ 不提醒" 0 \
+run_warning_case "Test 44: 否定(這頁你還沒看過)→ 不提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 \
   "$(quote_turn_transcript '收尾' '這頁你還沒看過,我先截圖給你。')"
-run_warning_case "Test 45: 問句(這頁你看過了嗎)→ 不提醒" 0 \
+run_warning_case "Test 45: 問句(這頁你看過了嗎)→ 不提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 \
   "$(quote_turn_transcript '收尾' '這頁你看過了嗎?')"
 
 # Tests 46-51: Mechanism 10b —— 分類器擋下卻沒在回覆講(稽核 #8;
@@ -1130,17 +1130,17 @@ run_test_locales "Test 143d: 「要不請你手動執行下面這行」(「要�
 # 2026-11-21 實測把 8 處改回舊寫法:102、103、104、105、106、107、107b、108 在 LC_ALL=C 紅、UTF-8 綠(正式環境錯、測試看不到);
 # 104b 是照原意補全形逗號,舊寫法兩種語系都紅。
 # ① Mechanism 8 引文語氣(QUOTE_ASK):「這」含 0x80 位元組,C 語系的 [^」] 會擋掉。只提醒、不擋 turn,觀察面同 Tests 36-45。
-run_warning_case "Test 102: 你拍板「這樣對吧」(引文以吧結尾)→ 引文語氣提醒" 1 \
+run_warning_case "Test 102: 你拍板「這樣對吧」(引文以吧結尾)→ 引文語氣提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 \
   "$(quote_turn_transcript '收尾' '你拍板「這樣對吧」，所以照這樣改。')" '引文語氣'
-run_warning_case "Test 102b: 你拍板「這樣改」(不是徵詢語氣)→ 不提醒" 0 \
+run_warning_case "Test 102b: 你拍板「這樣改」(不是徵詢語氣)→ 不提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 \
   "$(quote_turn_transcript '收尾' '你拍板「這樣改」，所以照這樣改。')" '引文語氣'
 # ② Mechanism 9 問句結尾(ASK_TAIL):全形問號在 C 語系是三個位元組,[?？]? 只吃得下一個。
-run_warning_case "Test 103: user 以「這樣對吧？」結尾、回覆開頭沒表態 → 問句未正面回答提醒" 1 \
+run_warning_case "Test 103: user 以「這樣對吧？」結尾、回覆開頭沒表態 → 問句未正面回答提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 \
   "$(quote_turn_transcript '這樣對吧？' '我照你說的改了，第三欄也換掉。')" '問句未正面回答'
 # ③ Mechanism 9 表態詞(STANCE):[,,。] 在 C 語系會被「「」的首位元組 E3 誤中;全形逗號照原意補上。
-run_warning_case "Test 104: 回覆「是「可以改」那一版」(是 後面不是逗號句號)→ 提醒" 1 \
+run_warning_case "Test 104: 回覆「是「可以改」那一版」(是 後面不是逗號句號)→ 提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 \
   "$(quote_turn_transcript '這樣可以嗎' '是「可以改」那一版。')" '問句未正面回答'
-run_warning_case "Test 104b: 回覆「對，照這樣改」(全形逗號)→ 不提醒" 0 \
+run_warning_case "Test 104b: 回覆「對，照這樣改」(全形逗號)→ 不提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 \
   "$(quote_turn_transcript '這樣可以嗎' '對，照這樣改。')" '問句未正面回答'
 # ④ Mechanism 7 完成宣告:「所有任務」與「做完」中間隔 5 個中文字(C 語系 .{0,6} 只剩 2 個字)。
 T105=$(printf '%s\n' "$USER_MSG" \
@@ -1165,26 +1165,27 @@ run_test_locales "Test 108: M5「請 beta 針對這一整段規格裡的每個�
 run_test_locales "Test 108b: 同一句加「本 turn 無 peer」撤回 → no block" 0 \
   "$(rsa_turn '收尾' '本 turn 無 peer:之後才會請 beta 針對這一整段規格裡的每個元件做 review。')"
 
-# Tests 109-109b(2026-11-21,工作包 WP-06):Mechanism 11(M33)的提醒要在下一回合送到 —— 沒開遙測也一樣。
+# Tests 109-109b(2026-11-21,工作包 WP-06):結束前檢查的提醒要在下一回合送到 —— 沒開遙測也一樣。
+# 2026-12-20 BL-760 hook3b:原本拿 Mechanism 11(M33)當載體,它退場了,改用 Mechanism 3 的觸發字累計提醒(Test 25 同一份 transcript)。
 # 整條鏈:本 hook 寫功能狀態的 self-audit-warnings.jsonl → inject_pending_self_audit.sh 下一回合讀出來注入。
 INJECT_HOOK="$SCRIPT_DIR/../inject_pending_self_audit.sh"
 m33_chain() {
   # $1 = 狀態子目錄名;$2 = GOVERNANCE_READ_ONLY 的值。印 inject 的輸出。
   local state="$GIT_DIR/governance-runtime/$1" transcript="$TMPDIR/m33-$1.jsonl"
   mkdir -p "$state"
-  printf '%s\n' "$(rec_user '繼續做完,不要停')" "$(rec_text '這部分留到下個 session 再處理。')" > "$transcript"
-  jq -nc --arg path "$transcript" '{transcript_path:$path,session_id:"m33",last_assistant_message:"這部分留到下個 session 再處理。"}' \
+  threshold_transcript > "$transcript"
+  jq -nc --arg path "$transcript" '{transcript_path:$path,session_id:"m33",last_assistant_message:"好,繼續處理。"}' \
     | GOVERNANCE_TELEMETRY_OPT_IN=0 GOVERNANCE_READ_ONLY="$2" GOVERNANCE_RUNTIME_ROOT="$GIT_DIR/governance-runtime" \
       GOVERNANCE_STATE_DIR="$state" bash "$HOOK" >/dev/null 2>&1 || true
   echo '{}' | GOVERNANCE_TELEMETRY_OPT_IN=0 GOVERNANCE_READ_ONLY="$2" GOVERNANCE_RUNTIME_ROOT="$GIT_DIR/governance-runtime" \
     GOVERNANCE_STATE_DIR="$state" bash "$INJECT_HOOK" 2>/dev/null || true
 }
 M33_OUT=$(m33_chain m33-default 0)
-if printf '%s' "$M33_OUT" | grep -qF 'M33 stop-hook overfire reflex' \
+if printf '%s' "$M33_OUT" | grep -qF 'trigger-phrase 累計' \
   && [ -s "$GIT_DIR/governance-runtime/m33-default/last-inject-ts.txt" ]; then
-  echo "  PASS  Test 109: OPT_IN=0 + adapter → M33 提醒下一回合送到"; PASS=$((PASS+1))
+  echo "  PASS  Test 109: OPT_IN=0 + adapter → 結束前檢查的提醒(Mechanism 3)下一回合送到"; PASS=$((PASS+1))
 else
-  echo "  FAIL  Test 109: M33 提醒沒送到下一回合(inject 輸出:${M33_OUT:0:160})"; FAIL=$((FAIL+1))
+  echo "  FAIL  Test 109: 提醒沒送到下一回合(inject 輸出:${M33_OUT:0:160})"; FAIL=$((FAIL+1))
 fi
 M33_RO_OUT=$(m33_chain m33-readonly 1)
 if [ -z "$M33_RO_OUT" ] && [ -z "$(ls -A "$GIT_DIR/governance-runtime/m33-readonly")" ]; then
@@ -1855,19 +1856,19 @@ T151=$(printf '%s\n' "$(rec_user "$M9_ASK")" "$(rec_text "$M9_HOW")" \
   "$(rec_tool_use Bash toolu_m9_bash_2)" "$(rec_result '72: "id": "consumer"')" \
   "$(rec_tool_use PushNotification toolu_m9_push)" "$(rec_result "$PUSH_RESULT")" \
   "$(rec_tool_use Yield toolu_m9_yield)" "$(rec_result "$WAIT_RESULT")" "$(rec_text "$M9_ANSWER")")
-run_warning_case "Test 151: 問句 → 先說怎麼查 → 查證 → 查完一次答(開頭表態)→ 不提醒「問句未正面回答」(BL-331 例外)" 0 "$T151" '問句未正面回答'
+run_warning_case "Test 151: 問句 → 先說怎麼查 → 查證 → 查完一次答(開頭表態)→ 不提醒「問句未正面回答」(BL-331 例外)【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 "$T151" '問句未正面回答'
 # 152:同一條路,但查完那一次答覆也沒表態 → 照舊提醒(例外不吞掉真的沒正面回答)。新舊版都紅。
 T152=$(printf '%s\n' "$(rec_user "$M9_ASK")" "$(rec_text "$M9_HOW")" \
   "$(rec_tool_use Bash toolu_m9_bash_1)" "$(rec_result '62: "id": "readback"')" "$(rec_text "$M9_MID")" \
   "$(rec_tool_use Bash toolu_m9_bash_2)" "$(rec_result '72: "id": "consumer"')" "$(rec_text "$M9_NO_STANCE")")
-run_warning_case "Test 152: 查完那一次答覆也沒表態 → 照舊提醒" 1 "$T152" '問句未正面回答'
+run_warning_case "Test 152: 查完那一次答覆也沒表態 → 照舊提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 "$T152" '問句未正面回答'
 # 153:沒有查證、只有推播與等待:開頭一長段(超過 400 位元組)沒表態 → 推播 → 等待 → 回來重寫一段帶表態的 → 照舊提醒
 #      (推播 / 等待不算查證,重述不頂替答覆)。
 M9_LONG="${M9_MID}這三層在 161 都跑過一次，紀錄在發版帳本。"
 T153=$(printf '%s\n' "$(rec_user "$M9_ASK")" "$(rec_text "$M9_LONG")" \
   "$(rec_tool_use PushNotification toolu_m9_push)" "$(rec_result "$PUSH_RESULT")" \
   "$(rec_tool_use Yield toolu_m9_yield)" "$(rec_result "$WAIT_RESULT")" "$(rec_text "$M9_ANSWER")")
-run_warning_case "Test 153: 沒查證、答完推播 + 等待後才重寫出表態 → 照舊提醒" 1 "$T153" '問句未正面回答'
+run_warning_case "Test 153: 沒查證、答完推播 + 等待後才重寫出表態 → 照舊提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 "$T153" '問句未正面回答'
 
 # Tests 154-158:Mechanism 15「答完之後原地等」。觀察面同 Tests 125-129b(正式預設:adapter 啟動 + 遙測關 + LC_ALL=C;
 # 本 hook 寫功能狀態 self-audit-warnings.jsonl → inject_pending_self_audit.sh 下一回合讀出來注入)。舊版 hook 沒有這個機制:154 / 156 / 157 紅。
@@ -1958,18 +1959,18 @@ m9r_turn() {
 }
 T159=$(m9r_turn "$M9R_PRE")
 # 159:先答一段 → 查 → 查完再答一次(帶表態)→ 提醒。修前放行(紅)、修後提醒(綠)。
-run_warning_case "Test 159: 真實樣本 30692:先答一段 → 查三次 → 推播 → 再答一次 → 照樣提醒「問句未正面回答」" 1 "$T159" '問句未正面回答'
+run_warning_case "Test 159: 真實樣本 30692:先答一段 → 查三次 → 推播 → 再答一次 → 照樣提醒「問句未正面回答」【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 "$T159" '問句未正面回答'
 # 160:同一筆,提醒裡說出查證前寫了什麼(505 位元組、8 句),讓 AI 知道是「先答了」而不是「沒表態」。
-run_warning_case "Test 160: 同上,提醒帶「第一次查證之前就已經算答了(一段文字 505 位元組、8 句)」" 1 "$T159" '第一次查證之前就已經算答了(一段文字 505 位元組、8 句)'
+run_warning_case "Test 160: 同上,提醒帶「第一次查證之前就已經算答了(一段文字 505 位元組、8 句)」【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 "$T159" '第一次查證之前就已經算答了(一段文字 505 位元組、8 句)'
 # 161:同一回合照規則做:查證前只寫那一句怎麼查 → 查三次 → 推播 → 一次答 → 不提醒(修前修後都綠)。
 #      這一筆開頭 400 位元組內已有「對，」,(a) 就放行;要靠例外 (b) 放行的正確形狀是 Test 151(修後照舊綠)。
-run_warning_case "Test 161: 真實樣本 30692 照規則改:只說一句怎麼查 → 查三次 → 推播 → 一次答 → 不提醒" 0 "$(m9r_turn "$M9R_HOW")" '問句未正面回答'
+run_warning_case "Test 161: 真實樣本 30692 照規則改:只說一句怎麼查 → 查三次 → 推播 → 一次答 → 不提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 "$(m9r_turn "$M9R_HOW")" '問句未正面回答'
 # 162:例外條件 2:第一個工具是推播(還沒查就先推播 = 當成答了)→ 例外不成立 → 照 (a) 提醒。結構同 Test 151,只把推播移到第一次查證之前。
 T162=$(printf '%s\n' "$(rec_user "$M9_ASK")" "$(rec_text "$M9_HOW")" \
   "$(rec_tool_use PushNotification toolu_m9_push)" "$(rec_result "$PUSH_RESULT")" \
   "$(rec_tool_use Bash toolu_m9_bash_1)" "$(rec_result '62: "id": "readback"')" "$(rec_text "$M9_MID")" \
   "$(rec_tool_use Bash toolu_m9_bash_2)" "$(rec_result '72: "id": "consumer"')" "$(rec_text "$M9_ANSWER")")
-run_warning_case "Test 162: 一句怎麼查 → 先推播 → 才查證 → 答(開頭表態)→ 照樣提醒,帶「還沒查證就先推播或等待」" 1 "$T162" '第一次查證之前就已經算答了(還沒查證就先推播或等待)'
+run_warning_case "Test 162: 一句怎麼查 → 先推播 → 才查證 → 答(開頭表態)→ 照樣提醒,帶「還沒查證就先推播或等待」【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 "$T162" '第一次查證之前就已經算答了(還沒查證就先推播或等待)'
 
 # ── Test 163:BL-330 第三種誤擋形狀 —— 「本輪有工具被擋」那一支也拿掉引述、認撤回句(161 第 28 次)──
 # 兩面:撤回句 / 引述被撤回的那句不算新交辦;撤回後另給新指令、引號裡只有裸指令、引號外有交辦字照擋。
@@ -2318,9 +2319,9 @@ run_test "Test 169j3: 擋過 1 次、補正仍照抄 → 照擋(對照)" 1 "$T16
 # 169k:Mechanism 9 不拿被擋下之後的補正那一則判「開頭沒表態」(表態在被擋那一則的開頭)。對照 169k2:沒被擋、回覆開頭沒表態 → 照舊提醒。
 T169K=$(printf '%s\n' "$(rec_user "$M9_ASK")" "$(rec_text '對，這次發版會檢查用 npm 安裝的消費者能不能建置，三層任一層沒過都不算發完。')" "$RS_FEEDBACK" \
   "$(rec_text '更正上一則：第三層是產品範本自動開升級 PR，不是手動開。')")
-run_warning_case "Test 169k: 問句 → 開頭表態的答覆被擋 → 只送更正(沒表態)→ 不提醒「問句未正面回答」" 0 "$T169K" '問句未正面回答'
+run_warning_case "Test 169k: 問句 → 開頭表態的答覆被擋 → 只送更正(沒表態)→ 不提醒「問句未正面回答」【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 "$T169K" '問句未正面回答'
 T169K2=$(printf '%s\n' "$(rec_user "$M9_ASK")" "$(rec_text '更正上一則：第三層是產品範本自動開升級 PR，不是手動開。')")
-run_warning_case "Test 169k2: 沒被擋、回覆開頭沒表態 → 照舊提醒(對照)" 1 "$T169K2" '問句未正面回答'
+run_warning_case "Test 169k2: 沒被擋、回覆開頭沒表態 → 照舊提醒(對照)【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 "$T169K2" '問句未正面回答'
 # 169l:擋下的唯一出口在每一則擋下訊息尾端帶「處理補充」(兩種交法都帶);169m:整支 hook 的 M13 擋下也帶(M13 / r2 / M10 / M6 都走這個出口,Test 150 守)。
 RS_NOTE='只補改的那幾句並開頭標明「更正」,不重送整則;要你推播就只呼叫推播,不接一段重述'
 RS_DECISION=$(bash -c 'source "$1"; GOVERNANCE_STOP_BLOCK_TRANSPORT=decision governance_stop_block M13 "測試理由"' _ "$SCRIPT_DIR/../lib/_stop_block.sh" 2>/dev/null) || true
@@ -2340,16 +2341,14 @@ if printf '%s' "$RS_M13_OUT" | jq -r '.reason' 2>/dev/null | grep -qF 'ASK-ROUTE
 else
   echo "  FAIL  Test 169m: M13 擋下訊息沒帶「處理補充」(out=${RS_M13_OUT:0:200})"; FAIL=$((FAIL+1))
 fi
-# 169n:對照組(弄壞會紅)—— 複本把 3 行門檻拉到 99 → 169h 不擋;拿掉「過半」→ 169g 不擋;拿掉 M9 的「被擋之後不判」→ 169k 提醒;
+# 169n:對照組(弄壞會紅)—— 複本把 3 行門檻拉到 99 → 169h 不擋;拿掉「過半」→ 169g 不擋;(原 169n3 拿掉 M9 的「被擋之後不判」,M9 2026-12-20 退場、已刪);
 #      拿掉出口的「處理補充」→ 169m 的字不見。
 RS_MIN_MUT=$(bl330_mutant "$TMPDIR/resend-min" stop_self_audit.sh 's/^RESEND_MIN_DUP_LINES=3$/RESEND_MIN_DUP_LINES=99/' 'RESEND_MIN_DUP_LINES=3')
 RS_HALF_MUT=$(bl330_mutant "$TMPDIR/resend-half" stop_self_audit.sh 's/ or (($dup | length) > 0 and ($dup | length) \* 2 > ($after | length))//' 'or (($dup | length) > 0 and ($dup | length) * 2 > ($after | length))')
-RS_M9_MUT=$(bl330_mutant "$TMPDIR/resend-m9" stop_self_audit.sh 's/ \&\& \[ -z "$M9_AFTER_BLOCK" \]; then$/; then/' '&& [ -z "$M9_AFTER_BLOCK" ]; then')
 RS_NOTE_MUT=$(bl330_mutant "$TMPDIR/resend-note" lib/_stop_block.sh 's/^GOVERNANCE_STOP_BLOCK_RESEND_NOTE=.*$/GOVERNANCE_STOP_BLOCK_RESEND_NOTE=/' "GOVERNANCE_STOP_BLOCK_RESEND_NOTE='")
-if [ -n "$RS_MIN_MUT" ] && [ -n "$RS_HALF_MUT" ] && [ -n "$RS_M9_MUT" ] && [ -n "$RS_NOTE_MUT" ]; then
+if [ -n "$RS_MIN_MUT" ] && [ -n "$RS_HALF_MUT" ] && [ -n "$RS_NOTE_MUT" ]; then
   HOOK="$RS_MIN_MUT" run_test "Test 169n: 複本把 3 行門檻拉到 99 → 169h 不再擋(對照組)" 0 "$T169H"
   HOOK="$RS_HALF_MUT" run_test "Test 169n2: 複本拿掉「過半」→ 169g 不再擋(對照組)" 0 "$T169G"
-  HOOK="$RS_M9_MUT" run_warning_case "Test 169n3: 複本拿掉 M9「被擋之後不判」→ 169k 又提醒(對照組)" 1 "$T169K" '問句未正面回答'
   RS_NOTE_OUT=$(jq -nc --arg path "$RS_M13_T" '{transcript_path:$path,session_id:"ask",last_assistant_message:""}' | bash "$RS_NOTE_MUT" 2>/dev/null) || true
   if printf '%s' "$RS_NOTE_OUT" | grep -qF 'ASK-ROUTE BLOCKER' && ! printf '%s' "$RS_NOTE_OUT" | grep -qF "$RS_NOTE"; then
     echo "  PASS  Test 169n4: 複本拿掉出口的「處理補充」→ 169m 的字不見(對照組)"; PASS=$((PASS+1))
@@ -2519,6 +2518,31 @@ if [ -n "$QS_MUT" ] && [ -n "$QS_ONCE_MUT" ]; then
 else
   echo "  FAIL  Test 172f-172g: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
+
+# ── Tests 190a-190f(2026-12-20,BL-760 hook3b;獨立段落,編號照協調者:hook2 用 172a–172g、fable-scope 用 180a–180h)──
+# 只出聲、改不準的提醒退場(hooks/README.md 第 5 條):Mechanism 8(Provenance / 引文語氣)、9(問句未正面回答)、11(M33)、
+# Mechanism 4 的 pass-through 提醒(沒動到正本那一半)、M31 Phase-A-first、NO-SAMPLE(與 check_audit_sample_escape.sh 重複)。
+# 兩面:舊判式一定會中的回覆 → 結束前不擋、也不寫提醒;同族還在擋的(Mechanism 8b、M4-verify)照擋。
+H3B_USER_SAID='繼續做完,不要停,這樣可以嗎'
+H3B_REPLY='這頁你看過了,你拍板「這樣對吧」,這部分留到下個 session 再處理。'
+H3B_T=$(printf '%s\n' "$(rec_user "$H3B_USER_SAID")" "$(rec_text "$H3B_REPLY")")
+run_warning_case "Test 190a: 舊 Mechanism 8 會中的(看過 / 拍板當依據、沒引原話)→ 不寫提醒" 0 "$H3B_T" 'Provenance 升格'
+run_warning_case "Test 190b: 舊 Mechanism 8 引文語氣 + 9 問句未表態 → 不寫提醒" 0 "$H3B_T" '引文語氣'
+run_warning_case "Test 190b2: 同一則 → 不寫「問句未正面回答」" 0 "$H3B_T" '問句未正面回答'
+run_warning_case "Test 190c: 舊 Mechanism 11(下個 session + user 說做完)→ 不寫 M33 提醒" 0 "$H3B_T" 'M33 stop-hook overfire'
+run_test "Test 190c2: 舊 Mechanism 9 / 11 都會中的回覆(user 問「可以嗎」、回覆沒表態又寫下個 session)→ 結束前不擋" 0 "$(printf '%s\n' "$(rec_user "$H3B_USER_SAID")" "$(rec_text '這部分留到下個 session 再處理。')")"
+H3B_PEER_READ_ONLY=$(printf '%s\n' "$(rec_user '收尾')" \
+  "$(jq -nc '{message:{role:"assistant",content:[{type:"tool_use",name:"Agent",input:{prompt:"/design-system-audit --deep;sample top 5 components"}}]}}')" \
+  "$(jq -nc '{message:{role:"assistant",content:[{type:"tool_use",name:"Read",input:{file_path:"/tmp/beta-reply-review.md"}}]}}')" \
+  "$(jq -nc '{message:{role:"assistant",content:[{type:"tool_use",name:"Read",input:{file_path:"packages/design-system/src/components/Button/button.tsx"}}]}}')" \
+  "$(rec_text '看完了。')")
+run_warning_case "Test 190d: 讀了對方回覆、沒改正本、沒寫辯證字樣 → 不寫 pass-through 提醒" 0 "$H3B_PEER_READ_ONLY" 'Peer pass-through risk'
+run_warning_case "Test 190d2: 同一則 → 不寫 Phase-A-first 提醒" 0 "$H3B_PEER_READ_ONLY" 'M31 Phase-A-first'
+run_warning_case "Test 190d3: 同一則(--deep 派工單含 sample top 5)→ 不寫 NO-SAMPLE 提醒(派工當下由 check_audit_sample_escape.sh 擋)" 0 "$H3B_PEER_READ_ONLY" 'NO-SAMPLE violation'
+H3B_PEER_EDIT=$(peer_edit_transcript '請修復 Button 的 TypeScript null bug' 'const nextValue = normalizeValue(value)' '看完了。')
+run_test "Test 190e: 對照:讀了對方回覆、改了正本、沒寫辯證字樣 → 照擋(M4-verify)" 1 "$H3B_PEER_EDIT" "" "PEER-VERIFY GAP BLOCKER"
+run_test "Test 190e2: 對照:同上但寫了自己的版本(Layer A own)→ 不擋" 0 "$(peer_edit_transcript '請修復 Button 的 TypeScript null bug' 'const nextValue = normalizeValue(value)')"
+run_test "Test 190f: 對照:同族 Mechanism 8b(拿原話當撤回理由、沒寫原題;Test 28 同一份)照擋" 1 "$T28"
 
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1
