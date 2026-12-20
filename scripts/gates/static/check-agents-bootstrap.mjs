@@ -236,8 +236,10 @@ try {
 // 2026-12-16 quotes 包(v19)合進已含 relflow(v17)、placement(v18)的整合分支 bf9a3878 後實量 83,396(+1,011 = 本包 work-process.md 第 1、2、6 點與合回點、版本紀錄一列),釘回實量。
 // 2026-12-16 align 包(v20)明改 83,396 → 83,595(+199 = work-process.md「合回點」包 × 目標表那一句 +41、版本紀錄一列 +158):同目標不同項改成只標出、
 // 判部分 / 違反的列要指到未結項(0.1.0-beta.167 合回點這條 8 個目標 8/8 誤擋;那一句已拿掉「一張」「兩包以上」「先收成一份再合回」抵掉一部分,版本紀錄一列 W1 必有)。
-// @value-source: governance/planning/2026-12-16-work-process-evidence-v20.md 「**合回點(0.1.0-beta.167 pkg/b166,align 包 v20 改後)開場固定載入上限 = 83595 bytes**」
-const OPENING_FILES_MAX_BYTES = 83_595
+// 2026-12-20 fable-scope 包(v24)合進整合分支後實量 83,715(改前 83,583;+132 = work-process.md「合回點」每版目標覆蓋核對那一句 −17、版本紀錄一列 +149,
+// W1 必有):包交件時沒改上限,0.1.0-beta.168 合回點 e203c5f51 CI A6 紅 → 明改 83,595 → 83,715、釘回實量(出處檔第 5 節)。
+// @value-source: governance/planning/2026-12-20-work-process-evidence-v24.md 「**合回點(0.1.0-beta.168 pkg/b168,fable-scope 包 v24 改後)開場固定載入上限 = 83715 bytes**」
+const OPENING_FILES_MAX_BYTES = 83_715
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {

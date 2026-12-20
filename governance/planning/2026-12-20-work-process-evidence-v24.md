@@ -37,3 +37,9 @@
 
 - `work-process.md`「合回點」那一句與版本紀錄一列;`scripts/lib/defense-health.mjs` 拿掉模型比對;`infra/governance/schemas/goal-coverage.schema.json` 的 `reviewerModel` 改成已退場(不再必填);`goal-coverage.json` 那一欄由合回點草稿操作拿掉(待辦正本與目標缺口表只交草稿)。
 - 其他寫到 `reviewerModel` 的讀者一起改:`governance/backlog/README.md`、`knowledge-prune/references/prune-dimensions-d5-d10.md`、`failure-class-registry.json` 那一條 textOnlyRules 的理由。
+
+## 5. 開場固定載入
+
+改前實量 83,583 bytes(整合分支 tblb-r3 4b5b1e7c6;`check-agents-bootstrap.mjs` A6 上限 83,595):AGENTS.md 20,119、CLAUDE.md 3,857、meta-patterns.md 46,068、work-process.md 13,539。本包改後 work-process.md 13,671(+132):「合回點」那一句 864 → 847 bytes(−17),版本紀錄 v24 一列 +149(W1 每版一列、必附證據檔,不能省)。合計 83,715,超上限 120 —— 合回點 e203c5f51 的 CI `check:agents-bootstrap` A6 紅(本包交件時沒改上限;CI 修補時補這一節)。
+
+**合回點(0.1.0-beta.168 pkg/b168,fable-scope 包 v24 改後)開場固定載入上限 = 83715 bytes**:照 A6 慣例釘回實量、不留空位。
