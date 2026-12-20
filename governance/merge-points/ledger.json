@@ -41587,6 +41587,58 @@
           "at": "2026-12-20T12:14:03.368Z"
         },
         {
+          "pkg": "coord-nv1b",
+          "goals": {
+            "G1": "不適用",
+            "G2": "不適用",
+            "G3": "不適用",
+            "G4": "不適用",
+            "G5": "不適用",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 350000,
+            "metric": "total",
+            "wallMinutes": 150,
+            "governanceSharePercent": 100,
+            "source": "同 coord-nv1:協調者派 mp-nv1 合回點執行者(1 代理):150 分鐘、35 萬 token;整份都是合回與草稿(治理)"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:協調者草稿:只補 BL-796 的範圍(合回點 mp-nv1 推送前檢查被寫入前核准閘擋下的現象);沒有規格核對報告)"
+          },
+          "at": "2026-12-20T12:36:57.716Z"
+        },
+        {
           "pkg": "coord-pc",
           "goals": {
             "G1": "不適用",
