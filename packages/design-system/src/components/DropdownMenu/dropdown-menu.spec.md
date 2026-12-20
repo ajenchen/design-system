@@ -261,6 +261,12 @@ Item-level default / hover / focused / selected / disabled **色彩**由 MenuIte
 
 ---
 
+## 觸控(2026-12-20,BL-006;真機手感待 user 看預覽)
+
+手機 / 觸控走跟滑鼠同一條路,不另寫觸控規則(user 2026-09-26 原話「反而可能會考慮是否全面讓手機也有hover事件，然後整個行為都跟desktop web一樣，沒有任何客製。」;同 `../Tooltip/tooltip.spec.md`、`../HoverCard/hover-card.spec.md` 的「觸控」)。觸控送到項目上的每一顆指標移動 = 滑鼠移過那一項(反白、聚焦);送到子選單觸發項上 = 滑鼠移過觸發項(反白、聚焦,並起 Radix 的開子選單計時,停超過計時就打開子選單);指標離開項目 = 滑鼠離開(反白取消)。點一下照舊是選取,子選單項點一下照舊打開子選單。子選單觸發項的一顆事件 Radix 會判兩次是不是滑鼠(觸發項自己的開子選單計時一層、項目共用的反白聚焦一層),所以這裡補兩次(`touchAsHoverTwice`),只補一次 = 只開子選單、不反白(2026-12-20 tb2 規格核對 M1)。以上事件對應是讀 Radix Menu 原始碼推得的【AI 推導】。觸控本身的限制【AI 推論,沒讀過 W3C Pointer Events 原文,真機看預覽時照這幾種手勢驗】:觸控按下時指標可能被按下的那一顆抓住,手指移到別顆時移動事件仍送給原來那顆,所以反白不一定會跟著手指換到別顆;選單可以捲動時手指一動,瀏覽器可能把它當成捲動、取消這次指標;手指按住完全不動就沒有移動事件,開子選單的計時不會起。真機手感由 user 看預覽驗收(BL-006)。實作 `./dropdown-menu.tsx` 的 `touchAsHover` / `touchAsHoverTwice`(接 `../../lib/touch-hover.ts`;右鍵選單用本元件的零件,一起涵蓋);依賴升版後 Radix 又多了 / 少了略過觸控的地方、或一顆事件判的次數變了,由 `scripts/tests/test-hover-revealed-affordances.mjs` 第 (4) 條擋。
+
+---
+
 ## 相關
 
 - `../Menu/menu-item.spec.md` — 共用的 MenuItem primitive（prefix 對齊、尺寸、狀態）

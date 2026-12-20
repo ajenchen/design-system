@@ -39,7 +39,6 @@ import {
 } from './people-picker-helpers'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
-import { useIsTouchDevice } from '@/design-system/hooks/use-is-touch-device'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
 // ── PeoplePicker ────────────────────────────────────────────────────────────
@@ -229,20 +228,10 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   const resolvedVariant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
   const isMulti = Array.isArray(value)
   const isEmpty = !value || (isMulti && value.length === 0)
-  // 觸控多選一律走既有 pill 型態(2026-08-05 user 拍板:「手機上自動把多選 people picker 改成
-  // combobox 的型態,所有樣式互動都是 combobox 的 SSOT,不要再造輪子」)。理由:stack 的移除鈕是 hover-reveal、觸控沒有 hover
-  //(BL-006 後此理由待重看:2026-12-04 起觸控也有滑過;降階不動);恆顯 X 又太亂(user 否決)。pill 是 DS 既有 canonical
-  // (`multiDisplay='pill'` + Tag `avatar` prop),每顆 pill 自帶 X = Combobox tag 移除 SSOT。
-  // 桌機(fine pointer)完全不受影響:仍是 avatar stack + 圓形 +N + hover X。
-  // consumer 顯式傳 'pill' 時本行為 no-op(同值)。hook 必在任何 early return 前呼叫(React #310)。
-  // **只在 form surface 降階**(2026-08-05):table-cell / inline-edit / toolbar 維持 stack —
-  // cell 的 view↔edit 像素對齊與固定列高契約不得被 pill 的 wrap 破壞(user:「尤其是 table
-  // 的部分」)。**2026-09-18 更正**:原本這裡寫「cell 觸控編輯本就走原生 picker,移除成員在
-  // picker 內完成」—— Combobox 的觸控原生路徑已整個移除(user 拍板手機與桌機同一套),
-  // 現在觸控編輯開的是同一套自訂浮層,已選成員在浮層裡打勾、可再點取消。pill 降階本身不變
-  // (它解的是欄位上「多人只剩 +N」的顯示問題,跟選單走哪條路無關)。
-  const isTouch = useIsTouchDevice()
-  const effectiveMultiDisplay = isTouch && isMulti && surface === 'form' ? 'pill' : multiDisplay
+  // 觸控多選跟桌機一樣(2026-12-20 user 回答協調者選項題「乙:改成跟桌機一樣，用頭像疊在一起顯示。缺點是在手機上比較容易誤刪。」
+  // 原話「改成跟桌機一樣」,取代 2026-08-05 的「觸控多選在 form surface 自動換成 pill」):不看裝置,照 consumer 給的 multiDisplay。
+  // 移除 × 照桌機是滑過才出現,觸控上點一下就是滑過(BL-006,styles/base.css 的 hover 變體);× 平時透明、手指直接點到時
+  // 現身與移除同時發生 = user 選的時候已知的代價。規格 people-picker.spec.md「觸控裝置(native 分支)」。
   // 已選值回查名錄 = people + suggestions(2026-09-09:從建議群組選的人不在 people 裡;hook 必在 early return 前)
   const personKey = (p: PersonValue) => (typeof p === 'string' ? p : p.name)
   const findKnownPerson = useKnownOptions([people, suggestions], personKey)
@@ -269,7 +258,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   const stackContainerRef = React.useRef<HTMLDivElement | null>(null)
   const [stackVisibleCount, setStackVisibleCount] = React.useState<number | undefined>(undefined)
   React.useLayoutEffect(() => {
-    if (resolvedMode !== 'edit' || !isMulti || effectiveMultiDisplay !== 'stack' || selectedNames.length <= 1) {
+    if (resolvedMode !== 'edit' || !isMulti || multiDisplay !== 'stack' || selectedNames.length <= 1) {
       setStackVisibleCount(undefined); return
     }
     const root = stackContainerRef.current
@@ -324,7 +313,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     const mirror = findInlineSearchMirror(root)
     if (mirror) ro.observe(mirror)
     return () => ro.disconnect()
-  }, [resolvedMode, isMulti, effectiveMultiDisplay, selectedNames.length, size, searchIn])
+  }, [resolvedMode, isMulti, multiDisplay, selectedNames.length, size, searchIn])
   // Merge ref:forward to parent + capture for ResizeObserver
   const mergedStackRef = React.useCallback((el: HTMLDivElement | null) => {
     stackContainerRef.current = el
@@ -473,8 +462,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   }
 
   // ── multi 'pill' → wraps Combobox(對齊 GitHub Reviewers / Combobox idiom)────
-  // 觸控多選亦走此分支(effectiveMultiDisplay,見上方 isTouch 註解)。
-  if (effectiveMultiDisplay === 'pill') {
+  if (multiDisplay === 'pill') {
     const handleMultiChange = (next: string[]) => {
       onChange?.(next.map(name => findPerson(directory, name)))
     }
