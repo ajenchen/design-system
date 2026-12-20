@@ -37,10 +37,10 @@
 //       6.4.4「The senior responsible owner shall refer decisions above their delegated authority to the sponsoring body (see 4.4.7)」(這句後半段沒讀到)。
 //   [N] NASA Systems Engineering Handbook 6.5 Configuration Management https://www.nasa.gov/reference/6-5-configuration-management/ :
 //       6.5.1.1「Engineering change proposals: These are the requests for changes to the established baselines」;
-//       6.5.1.2.3 講 CCB 的那句「which is chaired by someone with program/project change authority」;6.5.1.3 產出「change requests and their disposition and accompanying rationale」。
+//       6.5.1.2.3「internal NASA Configuration Control Board (CCB) system, which is chaired by someone with program/project change authority」;6.5.1.3 產出「change requests and their disposition and accompanying rationale」。
 //   三種理由逐條比:
 //     (a) user 原話:[S] 排序「Ordering Product Backlog items」歸 Product Owner,其他人要改 backlog 只能「trying to convince the Product Owner」;
-//         [G] 7.7 改基準要由「the authority to authorise changes」的人核可;[N] CCB 由有「change authority」的人主持。三份都說改順序 / 改基準由有權的人決定 → 一致。
+//         [G] 7.7 改基準要由「the authority to authorise changes」的人核可;[N] NASA 內部的 CCB 由有「change authority」的人主持。三份都說改順序 / 改基準由有權的人決定 → 一致。
 //         「user 對到 Product Owner / 有權核可的人」這一句是 AI 推導(依 AGENTS.md#canonical-decision-authority),原文沒有寫。
 //         [S] 允許 Product Owner「delegate the responsibility to others」;本 repo 的 user 原話 G5「不要一直把該做的東西往後面的版本排」,
 //         把它讀成「往後排不在交給 AI 的範圍內」也是 AI 推導。
