@@ -3106,8 +3106,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 1021,
-      "hash": "sha256:1528046895db2b0d038c466f470601606fe54bef47855d7c1a4d0f0511c7952f",
+      "files": 1022,
+      "hash": "sha256:e936b23e93f47a23eaa89849781acf0544e66a95a5ec1090c985194748f56fbc",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3188,12 +3188,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2ef42d1a0fac8d64495a0c20296f10f5c786f3fe44549d98d402889162b3ab3a",
+      "hash": "sha256:b5fc417716ba6e18e2b2c65da5bf0b3a84c3e331e77ea1dccb65bce2ffc15eae",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-orchestrator.mjs",
-      "size": 443921,
+      "size": 441474,
       "type": "file"
     },
     {

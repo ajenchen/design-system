@@ -37,6 +37,9 @@ import { describeReleaseChannelLag, readReleaseChannelLag, releaseFollowTags, re
 import { scheduleDeferralStatus } from '../gates/static/schedule-deferral-gate.mjs'
 import { MODE_IDS, RETIRED_MODE_IDS } from '../lib/registry-install-verification.mjs'
 import { productAwaitingProblems } from '../../packages/design-system/tools/changes/ledger.mjs'
+// npm `files` 的出貨判定住 scripts/lib/npm-shipped-paths.mjs(純函式;夾具那一支也用,不必 import 本主程式),這裡原名轉出
+import { npmFilesPatternRegExp, npmShippedPathMatcher } from '../lib/npm-shipped-paths.mjs'
+export { npmFilesPatternRegExp, npmShippedPathMatcher }
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const WORKFLOW_PATH = resolve(ROOT, 'infra/governance/release-workflow.json')
@@ -339,70 +342,11 @@ function readGitBlobs(shas) {
  * 集合 = PRODUCT_VISIBLE ∪ 各包 `files` 選中的檔(git 樹上的;dist/ 是建置產物、不在樹上,它的輸入 —— DS 的 src、
  * storybook-config 的原始碼 —— 已由上面兩者涵蓋)。保留 PRODUCT_VISIBLE 是為了**不比改前寬鬆**:預覽看得見的檔改了照樣要升版號;
  * 也因此逐檔用 blob sha、不剝 test-only story(DS src 的 story 檔本來就隨 npm 出貨)。結果比改前的指紋細:這個指紋相同 ⇒ 改前的也相同。
- * 各包的 `files` 從**同一個 ref** 讀:那一版的出貨清單描述那一版。任一包的 package.json 讀不到、`files` 寫法超出下面的判讀範圍 → null
+ * 各包的 `files` 從**同一個 ref** 讀:那一版的出貨清單描述那一版。任一包的 package.json 讀不到、`files` 寫法超出 npmShippedPathMatcher(scripts/lib/npm-shipped-paths.mjs)的判讀範圍 → null
  *(算不出指紋 = digest-unavailable,不當成相同)。
  */
 export const RELEASE_CONTENT_DIGEST_ALGORITHM = 'npm-files-or-preview-v1'
 const PACKAGE_MANIFEST_PATH = /^packages\/[^/]+\/package\.json$/
-// npm 不管 `files` 寫什麼都會放進去的檔(npm 11.19.0 內建 npm-packlist 10.0.4 lib/index.js:288-293 的 strict 規則:
-// package.json 在套件根;readme / copying / license / licence(`{,.*[^~$]}`)在每一個走得到的資料夾 —— 2026-12-05 與
-// `npm pack --dry-run` 逐檔對照,src/**/README.md 六份也在 tarball 裡)。巢狀的一律當出貨(寧可多算,不漏算)。
-const NPM_ALWAYS_SHIPPED_ROOT = /^package\.json$/
-const NPM_ALWAYS_SHIPPED_ANY_DEPTH = /(?:^|\/)(?:readme|copying|license|licence)(?:\.[^/]*[^~$/])?$/i
-
-/**
- * `files` 的一項 → 錨在套件根的 RegExp(npm-packlist 的判讀:點檔也算、比到資料夾 = 底下全部)。
- * 只認 `**` / `*` / `?` / `{a,b}`(這個 repo 的 `files` 用到的全部寫法);其他寫法(`[...]`、大括號裡再放萬用字元)回 null。
- */
-export function npmFilesPatternRegExp(pattern) {
-  const literal = (text) => text.replace(/[.+^$|()\\]/g, '\\$&')
-  let source = ''
-  for (let index = 0; index < pattern.length; index += 1) {
-    const char = pattern[index]
-    if (char === '*') {
-      if (pattern[index + 1] === '*') {
-        if (pattern[index + 2] === '/') { source += '(?:.*/)?'; index += 2 } else { source += '.*'; index += 1 }
-      } else source += '[^/]*'
-    } else if (char === '?') {
-      source += '[^/]'
-    } else if (char === '{') {
-      const end = pattern.indexOf('}', index)
-      const inner = end < 0 ? '' : pattern.slice(index + 1, end)
-      if (!inner || /[*?{[\]]/.test(inner)) return null
-      source += `(?:${inner.split(',').map(literal).join('|')})`
-      index = end
-    } else if (char === '[' || char === ']' || char === '}') {
-      return null
-    } else {
-      source += literal(char)
-    }
-  }
-  return new RegExp(`^${source}(?:/.*)?$`)
-}
-
-/**
- * 某包的出貨判定(純函式):`files` 依序判,後面的覆蓋前面的(`!` 開頭 = 排除);沒有 `files` = 整包都出貨。
- * 回 (packageRelativePath) => boolean;`files` 有判讀不了的項目 → null。
- */
-export function npmShippedPathMatcher(files) {
-  if (files === undefined) return () => true
-  if (!Array.isArray(files) || !files.every((item) => typeof item === 'string' && item.trim())) return null
-  const rules = []
-  for (const item of files) {
-    const negated = item.startsWith('!')
-    const body = (negated ? item.slice(1) : item).trim().replace(/^\.?\//, '').replace(/\/+$/, '')
-    const pattern = body ? npmFilesPatternRegExp(body) : null
-    if (!pattern) return null
-    rules.push({ negated, pattern })
-  }
-  return (path) => {
-    if (NPM_ALWAYS_SHIPPED_ROOT.test(path) || NPM_ALWAYS_SHIPPED_ANY_DEPTH.test(path)) return true
-    let shipped = false
-    for (const { negated, pattern } of rules) if (pattern.test(path)) shipped = !negated
-    return shipped
-  }
-}
-
 let releasePackageNamesCache = null
 function releasePackageNames() {
   if (!releasePackageNamesCache) releasePackageNamesCache = Object.freeze([...(loadReleaseWorkflow().automation?.packages ?? [])])

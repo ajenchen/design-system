@@ -8,7 +8,7 @@
 // (GOV-CONTENT-002「layout-space token SSOT unavailable」;2026-11-20 A121-F7)。兩支測試都從這裡取,不准各自再寫一份。
 import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, statSync, symlinkSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
-import { npmShippedPathMatcher } from '../tools/release-orchestrator.mjs'
+import { npmShippedPathMatcher } from './npm-shipped-paths.mjs'
 
 export const SHIPPED_TOKEN_FILES = Object.freeze([
   'src/tokens/utility-registry.json',
@@ -28,7 +28,7 @@ export function installShippedTokenFiles({ sourceDsRoot, installedDsRoot }) {
 // src/components/Button/button.tsx,範例在 src/**/*.stories.tsx(與 demo helper)、規格在 src/**/*.spec.md。夾具只放 css = 比真的 consumer 弱:
 // 範本裡三個標記量不到 → exit 70 → GOV-CONTENT-002「story-baseline 標記量不到」(0.1.0-beta.168 CI 1720ec267 夜間 1/3 的 consumer clean-room)。
 // 哪些檔出貨不在這裡抄:照 packages/design-system/package.json 的 files 逐條判(含 ! 排除、後面蓋前面),用發版內容指紋同一支
-// npmShippedPathMatcher(scripts/tools/release-orchestrator.mjs;主程式由 isDirectRun 守著,import 不會跑)。這裡只多一道副檔名範圍
+// npmShippedPathMatcher(scripts/lib/npm-shipped-paths.mjs 純函式;不 import 會讀 git 歷史的發版主程式)。這裡只多一道副檔名範圍
 // = hook 會讀的原始碼種類(tsx / ts / spec.md;css 由 installProductThemeToolchain 放)。files 多一條排除,夾具跟著少;
 // files 寫法判讀不了 → 丟錯,不猜(0.1.0-beta.168 ci3 規格核對必修 1:原本的排除規則是 files 的平行抄本)。
 const HOOK_READ_SOURCE = /(?:\.tsx|\.ts|\.spec\.md)$/
