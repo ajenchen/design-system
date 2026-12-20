@@ -19,84 +19,30 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <div className="max-w-prose">
-          <p>適合 Notice 的真實業務場景(點擊跳轉「展示」頁範例):</p>
-          <TutorialList>
-            <li>
-              <StoryLink kind="Design System/Internal/Notice/展示" name="部署成功橫幅">CI/CD 部署成功橫幅</StoryLink>
-            </li>
-            <li>
-              <StoryLink kind="Design System/Internal/Notice/展示" name="工作區付款失敗">工作區付款失敗(實心外觀)</StoryLink>
-            </li>
-            <li>
-              <StoryLink kind="Design System/Internal/Notice/展示" name="行內通知變體對照">方案限制 / 空間不足 / 連線失敗等行內提示(五種語意變體)</StoryLink>
-            </li>
-            <li>
-              <StoryLink kind="Design System/Components/Toast/展示" name="有標題與描述">Toast 短暫提示(看 Toast 展示)</StoryLink>
-            </li>
-            <li>
-              <StoryLink kind="Design System/Internal/Notice/展示" name="中性純文字">成員邀請待加入提醒 — 附「重發邀請」動作</StoryLink>
-            </li>
-          </TutorialList>
-        </div>
+        <p>維護 Alert 或 Toast 時，讓 Notice 統一排列圖示、標題、說明與操作。即使說明換行，按鈕也會對齊標題。</p>
       </UsageSection>
-
       <UsageSection kind="whenNot">
-        <div className="max-w-prose">
-          <p>Notice 是 internal primitive,自身有 dismiss 按鈕 + <code>onDismiss</code> callback,但不管 dismiss 後的 mount / unmount 生命週期,也無 auto-dismiss 計時——需要這些行為改用以下 consumer:</p>
-          <TutorialList>
-            <li><strong>需要 dismiss 後移除(永久 inline)</strong> → 用 <code>Alert</code>(內部消費 Notice + live region:error/warning role="alert"、其餘 role="status")。Alert 是 controlled-only:提供 <code>onDismiss</code> callback,consumer 在 callback 中更新狀態並自行 unmount,Alert 不會自行移除</li>
-            <li><strong>需要 auto-dismiss(短暫 toast)</strong> → 用 <code>Toast</code></li>
-            <li><strong>表單欄位錯誤訊息</strong> → 用 <code>Field</code> 內建 errorText,不用 Notice</li>
-          </TutorialList>
-        </div>
+        <p>產品頁面直接選用通知元件。Notice 只負責內容排版，沒有計時、移除或自動朗讀的行為。</p>
       </UsageSection>
-
       <UsageSection kind="siblings">
-        <div className="max-w-prose">
-          <p>三者關係:Notice 是 primitive,Alert / Toast 是 consumer:</p>
-          <TutorialList>
-            <li><strong>Notice(本元件)</strong> — internal primitive,提供 announcement row 結構 + variant token</li>
-            <li><strong>Alert</strong> — 永久 inline announcement(stays until dismissed)</li>
-            <li><strong>Toast</strong> — 短暫 announcement(auto-dismiss)</li>
-          </TutorialList>
-          <p className="text-fg-muted">建新 announcement 類元件 → 消費 Notice 不要 hand-craft row(對齊 主檔消費準則)。</p>
-        </div>
+        <TutorialList>
+          <li>等使用者處理的問題，用 <StoryLink kind="Design System/Components/Alert/展示" name="含說明文字">Alert 說明扣款失敗的原因</StoryLink>。</li>
+          <li>只需回報一次的結果，用 <StoryLink kind="Design System/Components/Toast/展示" name="有標題與描述">Toast 短暫顯示</StoryLink>。</li>
+        </TutorialList>
       </UsageSection>
     </TutorialPage>
   ),
 }
 
-// ── CompositionRules — Notice 兩個 consumer pattern(對齊 Material Banner/Snackbar / Polaris Banner)──────
-
 export const CompositionRules: Story = {
   name: '組合規則',
   render: () => (
     <TutorialPage>
-      <TutorialRule title="Alert:持續顯示直到使用者關閉(persistent inline announcement)">
-        <div className="max-w-prose">
-          <p>需要「持續顯示直到 user 主動 dismiss」→ <StoryLink kind="Design System/Components/Alert/展示" name="單行">Alert 單行</StoryLink>。Alert 內部消費 Notice + 加上 dismiss button + live region ARIA(error/warning → role="alert" assertive;info/success/neutral → role="status" polite)。</p>
-          <TutorialList>
-            <li>典型場景:付款失敗 banner / workspace 警告 / 重要通知 user 必看</li>
-            <li>對齊世界級:Polaris <code>Banner</code> / Material <code>Banner</code> / Atlassian <code>InlineMessage</code> — 共識用「persistent + dismissible」</li>
-          </TutorialList>
-        </div>
+      <TutorialRule title="讓標題單獨就能說清狀態" note="通知變窄時標題會截斷。把原因、期限和補救方式放進可換行的說明。">
+        <StoryLink kind="Design System/Internal/Notice/展示" name="工作區付款失敗">看付款期限與補救方式如何分行</StoryLink>
       </TutorialRule>
-
-      <TutorialRule title="Toast:自動消失的浮動通知(auto-dismiss floating announcement)">
-        <div className="max-w-prose">
-          <p>需要「短暫提示,使用者不需 acknowledge」→ <StoryLink kind="Design System/Components/Toast/展示" name="有標題與描述">有 Title + Description</StoryLink>。Toast 基於 Sonner + 消費 Notice layout,自動 4 秒消失(可調)。</p>
-          <TutorialList>
-            <li>典型場景:儲存成功 / 複製到剪貼簿 / 非關鍵操作回饋</li>
-            <li>對齊世界級:Material <code>Snackbar</code> / Polaris <code>Toast</code> / Sonner — 共識用「auto-dismiss + 浮動 + 不阻塞 task」</li>
-          </TutorialList>
-        </div>
-      </TutorialRule>
-
-      <TutorialRule title="禁止 — 自刻 announcement row">
-        <div className="max-w-prose">
-          <p>建新 announcement 類元件(例如 InAppNotification banner)→ 必消費 Notice primitive,不可自刻 <code>&lt;div className="flex p-3 bg-..."&gt;</code>(對齊 M1 主檔消費準則 / 確保 icon 選擇 + variant token 一致)。</p>
-        </div>
+      <TutorialRule title="分清楚執行動作與關閉通知" note="重發邀請會寄出新信，關閉只會收起提醒。兩者並列時，Notice 會自動加上分隔線。">
+        <StoryLink kind="Design System/Internal/Notice/展示" name="重發成員邀請">試著重發邀請</StoryLink>
       </TutorialRule>
     </TutorialPage>
   ),

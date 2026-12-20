@@ -15,7 +15,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '在頁面內容中持續呈現重要狀態、警告、錯誤或成功訊息，並可附帶操作。訊息需要留在閱讀脈絡供使用者處理時用 Alert；短暫回饋改用 Toast。' } },
+    docs: { description: { component: '付款失敗、方案將到期等狀態需要留在頁面上，讓使用者稍後處理。只需告知一次的操作結果用 Toast。' } },
   },
 }
 export default meta
@@ -27,7 +27,7 @@ export const SingleLine = {
   name: '單行',
   render: () => (
     <div className="max-w-xl">
-      <Alert variant="warning" title="免費額度剩 3 天,到期後專案會轉為唯讀" />
+      <Alert variant="warning" title="試用期剩 3 天，到期後專案將改為唯讀" />
     </div>
   ),
 }
@@ -36,7 +36,7 @@ export const WithDescription = {
   name: '含說明文字',
   render: () => (
     <div className="max-w-xl">
-      <Alert variant="error" title="付款失敗" description="這個月的訂閱扣款沒有成功,請檢查卡號或改用其他付款方式。" />
+      <Alert variant="error" title="付款失敗" description="信用卡已過期，請更新有效期限或改用其他付款方式。" />
     </div>
   ),
 }
@@ -52,8 +52,7 @@ function DeployCommitAlert() {
       variant="warning"
       appearance="subtle"
       title="部署管線偵測到新的提交"
-      // 說明兩行、第二行約十個字(2026-11-18 前 27 字在 341px 寬的說明欄剛好溢出兩個字,第二行只剩「業。」孤字 —— 稽核 A113;實量見 commit 訊息)
-      description="點「重新整理」同步最新狀態;不急的話可以先忽略這則訊息,繼續目前的作業。"
+      description="重新整理即可查看最新的部署進度。"
       onDismiss={() => setShown(false)}
       endContent={
         <>
@@ -67,7 +66,7 @@ function DeployCommitAlert() {
 
 export const CornerActionGroup = {
   name: '右上角操作群組',
-  parameters: { docs: { description: { story: 'Alert 右上角是操作按鈕群組:關閉鈕左側可以並排重新整理、分享等按鈕,全部用同一種最小尺寸的純圖示按鈕;關閉鈕左邊有其他操作時,分隔線由 DS 自動放。' } } },
+  parameters: { docs: { description: { story: '重新整理會同步部署狀態並移除通知。按關閉只會收起通知。' } } },
   render: () => (
     <div className="max-w-lg">
       <Toaster />
@@ -79,13 +78,13 @@ export const CornerActionGroup = {
 // 固定顯示:頁首底下只放一條真實的全域警告(同設計原則頁「系統維護中」);原本 5 條 subtle + 5 條 solid 疊在頁首下(稽核 M103)
 export const Fixed = {
   name: '固定顯示',
-  parameters: { docs: { description: { story: '固定在頁首底下,無圓角、滿版寬度,用於全站層級的公告。' } } },
+  parameters: { docs: { description: { story: '整站都受影響時，把通知放在頁首下方。' } } },
   render: () => (
     <div className="border border-divider rounded-md overflow-hidden">
       <ChromeHeader className="bg-surface">
         <h2 className="flex-1 truncate text-body-lg font-medium text-foreground">專案設定</h2>
       </ChromeHeader>
-      <Alert variant="info" placement="fixed" title="系統維護中" description="2026-04-20 02:00-04:00 進行系統升級,部分功能暫停" />
+      <Alert variant="info" placement="fixed" title="系統維護中" description="設定暫時無法變更，預計凌晨 4 點恢復。" />
       <div className="p-[var(--layout-space-loose)] text-fg-muted text-caption">調整此專案的權限與通知偏好。變更會立刻套用到所有成員。</div>
     </div>
   ),
