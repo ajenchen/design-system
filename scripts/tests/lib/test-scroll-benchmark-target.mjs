@@ -24,10 +24,11 @@
  * Run: `node scripts/tests/lib/test-scroll-benchmark-target.mjs`(`--selftest` 跑對照組)
  */
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { DEFAULT_GESTURE_PX, MIN_PRESENTED_FRAMES, MIN_SCROLL_COVERAGE } from '../../lib/fast-scroll-gate-policy.mjs'
 import { judgeBenchmarkTarget, FRAME_MS, BENCHMARK_METRICS, median } from '../../lib/scroll-benchmark-target.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -83,9 +84,10 @@ run(judgeBenchmarkTarget, 'real')
   const dir = mkdtempSync(join(tmpdir(), 'dt-bench-'))
   if (!dir) { console.error('✗ 建不出暫存資料夾'); process.exit(1) }
   const tdir = join(dir, 'trace'); mkdirSync(tdir)
+  const px = DEFAULT_GESTURE_PX
   const mk = (build, g, lat, cb) => {
-    const rows = [0, 1, 2].map((i) => ({ mode: 'pinned', build, i, g }))
-    ;['', '-2', '-3'].forEach((sfx) => writeFileSync(join(tdir, `${build.replace('~', '_')}-pinned${sfx}.summary.json`), JSON.stringify({ build, mode: 'pinned', summary: { counts: { checkerboardFrames: cb }, eventLatencyMs: lat } })))
+    const rows = [0, 1, 2].map((i) => ({ mode: 'pinned', build, i, scrolled: px, frames: [{}], g: { presented: MIN_PRESENTED_FRAMES, bandsPerFrame: 1, ...g } }))
+    ;['', '-2', '-3'].forEach((sfx) => writeFileSync(join(tdir, `${build.replace('~', '_')}-pinned${sfx}.summary.json`), JSON.stringify({ build, mode: 'pinned', scrolled: px, summary: { counts: { checkerboardFrames: cb }, eventLatencyMs: lat } })))
     return rows
   }
   const results = [
@@ -95,7 +97,7 @@ run(judgeBenchmarkTarget, 'real')
     // 受測:缺圖幀達標、最長空白在一個影格內達標、輸入延遲未達標、釘選區閃白未達標、露白面積沒量到
     ...mk('B', { bodyBlankAreaMs: null, blankLongestMs: 18, pinnedBlankFrames: 26 }, [60, 66, 72], 7),
   ]
-  const jf = join(dir, 'results.json'); writeFileSync(jf, JSON.stringify({ results }))
+  const jf = join(dir, 'results.json'); writeFileSync(jf, JSON.stringify({ results, argv: [] }))
   const call = (extra) => spawnSync(process.execPath, ['--', toolPath, jf, tdir, '--mode=pinned', '--subject=B', '--benchmarks=AG,main', ...extra], { encoding: 'utf8' })
   const plain = call([]); const asserted = call(['--assert'])
   const out = plain.stdout
@@ -109,6 +111,50 @@ run(judgeBenchmarkTarget, 'real')
     ['表身露白:受測沒量到 → 沒量到(不是達標)', /沒量到/.test(line('表身露白')) && !/(^|[^未])達標/.test(line('表身露白'))],
     ['--assert:有未達標 / 沒量到 → exit 1', asserted.status === 1],
   ]
+  // 合格輸入含 0；A/A 只有截圖量測，未另開追蹤。只改一個條件，不能吞掉無效趟或稀釋其餘趟。
+  for (const suffix of ['', '-2', '-3']) unlinkSync(join(tdir, `main_aa-pinned${suffix}.summary.json`))
+  const good = [...results.filter((r) => r.build !== 'B'), ...mk('B', { bodyBlankAreaMs: 0, blankLongestMs: 0, pinnedBlankFrames: 0 }, [0], 0)]
+  const replay = (edit, argv = []) => {
+    const rows = structuredClone(good)
+    rows.forEach(edit)
+    writeFileSync(jf, JSON.stringify({ results: rows, argv }))
+    return call(['--assert'])
+  }
+  const valid = replay((r) => { r.scrolled = px * MIN_SCROLL_COVERAGE }, ['--gesture-speed=9000'])
+  checks.push(['剛好到覆蓋下限、0 是實測、缺 A/A 追蹤仍綠', valid.status === 0 && (valid.stdout.match(/\| 達標 \|/g) ?? []).length === 5])
+  const mixed = replay((r) => {
+    if (r.build !== 'B') return
+    if (r.i === 0) r.g.bodyBlankAreaMs = 900
+    else r.g.presented -= 1
+  })
+  checks.push(['無效的兩趟 0 不稀釋有效的 900', mixed.status === 1 && mixed.stderr.includes('作廢') && /900\.0.*未達標/.test(mixed.stdout)])
+  for (const [label, edit, argv] of [
+    ['標竿全部失效', r => { if (r.build === 'main') r.g.presented -= 1 }],
+    ['A/A 全部失效', r => { if (r.build === 'main~aa') r.g.presented -= 1 }],
+    ['受測缺幾何', r => { if (r.build === 'B') delete r.g }],
+    ['受測缺 DOM 取樣', r => { if (r.build === 'B') r.frames = [] }],
+    ['略低於預設覆蓋下限', r => { r.scrolled = px * MIN_SCROLL_COVERAGE - 1 }],
+    ['明確指定較長手勢', () => {}, ['--gesture-px=' + px * 2]],
+    ['無效手勢', () => {}, ['--gesture-px=bad']],
+    ['缺 argv', () => {}, null],
+  ]) {
+    const r = replay(edit, argv)
+    checks.push([label + ' → 報儀器失效、不得綠', r.status === 1 && r.stderr.includes('儀器失效') && (r.stdout.match(/\| 沒量到 \|$/gm) ?? []).length === 5])
+  }
+  const missing = replay(r => { if (r.build === 'B') r.g.bodyBlankAreaMs = '' })
+  checks.push(['空字串不算 0', missing.status === 1 && /表身露白.*沒量到/.test(missing.stdout)])
+  writeFileSync(jf, JSON.stringify({ results: good.filter(r => r.build !== 'main~aa'), argv: [], aaLabel: 'main~aa' }))
+  const missingAA = call(['--assert'])
+  checks.push(['已宣告 A/A 卻缺整組截圖不可當成未開 A/A', missingAA.status === 1 && missingAA.stderr.includes('儀器失效')])
+  for (const suffix of ['', '-2', '-3']) {
+    const f = join(tdir, `B-pinned${suffix}.summary.json`)
+    const trace = JSON.parse(readFileSync(f, 'utf8'))
+    trace.summary.counts.checkerboardFrames = null
+    trace.summary.eventLatencyMs = [null]
+    writeFileSync(f, JSON.stringify(trace))
+  }
+  const noTrace = replay(() => {})
+  checks.push(['追蹤值缺失不可當 0', noTrace.status === 1 && (noTrace.stdout.match(/\| 沒量到 \|$/gm) ?? []).length === 2])
   for (const [name, ok] of checks) { if (!ok) fail += 1; console.log(`${ok ? '✓' : '✗'} 呼叫端|${name}`) }
   if (checks.some(([, ok]) => !ok)) console.log(out + plain.stderr)
   if (BENCHMARK_METRICS.length !== 5) { fail += 1; console.log('✗ 對照表應該是五項指標') }

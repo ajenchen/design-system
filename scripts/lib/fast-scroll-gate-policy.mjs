@@ -705,6 +705,9 @@ export function advanceGapStats(shots, windowEndTs = null) {
  *
  * @returns {{usable:boolean, why:string}}
  */
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿量測的有效樣本 「快速捲動檢查和效能報表共用預設距離 6000px，指定 `--gesture-px` 時採用該次記錄的距離。」 sha:748c676cda33
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「快速捲動檢查和效能報表共用預設距離 6000px」
+export const DEFAULT_GESTURE_PX = 6000
 export const MIN_PRESENTED_FRAMES = 10
 export const MIN_SCROLL_COVERAGE = 0.8
 

@@ -2107,7 +2107,7 @@
     "overflow-reveal-selected-invariant.mjs:REVEAL_WHEEL_DELTA_PX=fixture",
     "release-self-audit.mjs:MAX_LISTED_PATHS=output-cap",
     "run-gate-meta-tests.mjs:GATE_META_ANNOTATION_LIMIT=output-cap",
-    "lib/anchored-ref.mjs:LOCATE_INDEX_MAX=output-cap",
+    "lib/anchored-ref.mjs:LOCATE_INDEX_MAX_BYTES=output-cap",
     "lib/git-output-cap.mjs:GIT_OUTPUT_MAX_BYTES=output-cap",
     "lib/launch-browser.mjs:BROWSER_CLOSE_CAP_MS=output-cap",
     "lib/output-summary.mjs:MAX_LINES=output-cap",
