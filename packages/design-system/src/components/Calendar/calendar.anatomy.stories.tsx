@@ -84,7 +84,8 @@ const OVERVIEW_PROPS: [string, string][] = [
   ['locale / weekStartsOn', '語系預設為 zh-TW。每週第一天依語系決定，也可單獨指定。'],
   ['eventTimeFormat', '開始時間依語系顯示，繁中預設採 12 小時制。'],
   ['eventDateFormat', '詳情和跨日議程的日期格式預設沿用 DatePicker 與目前語系。'],
-  ['labels / moreLabel', '讀屏文字預設為繁中，可自訂「+N」的顯示文字。'],
+  ['labels', '自訂讀屏和浮層文字。例如 labels.more 決定如何念出未顯示的事件數。'],
+  ['moreLabel', '決定畫面上如何顯示剩餘的事件數，預設為「+N」。'],
   ['views / view / defaultView / onViewChange', '預設只顯示月曆。提供兩種以上檢視才會出現切換按鈕。'],
   ['scrollTime / agendaDayCount', '週與日檢視預設捲到 07:00，議程預設列出 7 天。'],
 ]
