@@ -45,12 +45,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:66766a46cf3e65fbc51ea02be6f969d1b9b98514d4f04d380d3edc2d040f2afe",
+      "hash": "sha256:bee87ba31b6a422996413de050dec20cb4687f727cbe6c48eda9b3f42cd5767f",
       "id": "bundle-size-gate",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/check-bundle-size.mjs",
-      "size": 19781,
+      "size": 19944,
       "type": "file"
     },
     {
@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 232,
-      "hash": "sha256:485e9f88b30e67146e73943ae2ddabcbd09e36ade212ce9021fe92fa4b219ab6",
+      "hash": "sha256:032646d43982bd6fa91804e45ff8132d80fdfa354766e6113e3180682d5fdc97",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:87cbaff870acdfa822e3ea73c12b722ed839daa9e6faa0c46558fdb65e908763",
+      "hash": "sha256:b005a416e9557d81154c69fe139dd59b3124d0a7c56c44ed513d1c6322be7f9f",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:b3267c6eb7ebb13847bc9d3d79d454b326b7d189ff281c8349e9df7b312ee4a7",
+      "hash": "sha256:403c49a8080faee0e1e80fc7978dcaa3c69d0130931620a57cdef0d671100494",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1029,
-      "hash": "sha256:5e84cf371b3d6c2ccdc3e75f497095ce11bd9d57c165400b3c87274ce6d9e11a",
+      "hash": "sha256:32231efe0b9d11dccbf315d18c267487ab555ae24968faf7e638174458fc7964",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

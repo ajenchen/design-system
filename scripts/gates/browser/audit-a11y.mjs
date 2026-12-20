@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「只顯示圖示的按鈕須有可及名稱。」 sha:21521f44b080
 // @implements-reviewed 2026-12-20: 沿用 axe WCAG A 的 button-name、aria-command-name 檢查可見按鈕的可及名稱，包括僅有圖示的按鈕。名稱是否恰當仍要對照實際動作。
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「headless axe 對每 story 跑 wcag2a/wcag2aa 含 color-contrast AA + baseline-diff gate)」 sha:61b53138e52e
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「WCAG AA contrast ≥ 4.5:1(text)/ 3:1(large text / UI)」 sha:61b53138e52e
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「headless axe 對每 story 跑 wcag2a/wcag2aa 含 color-contrast AA + baseline-diff gate)」 sha:929f7d403403
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「WCAG AA contrast ≥ 4.5:1(text)/ 3:1(large text / UI)」 sha:929f7d403403
+// @implements-reviewed 2026-12-20: 第 54 項「BL-760 起 registry 只收 severity block」由範例寫入檢查攔截，逐例無障礙掃描與對比度判定不變。
 // @implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
 // @implements-reviewed 2026-12-11: SKILL.md Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列 / 別段,觸發與判定不變,判定不用改
 /**

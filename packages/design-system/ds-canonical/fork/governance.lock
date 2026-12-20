@@ -1479,7 +1479,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "7c7690960632595885bbb79a6dfaa1ec5a095160dfc384afdcd126e5410867dd",
+      "sha256": "4425d42565ba731a39dfca668356c2247650abd61d6928963b041804e0c0a4ab",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"
@@ -1607,7 +1607,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_escape_marker_abuse.sh",
-      "sha256": "c8e7681781dba286bb7b7e41a9ca7657c7b59df3d0fd35a62adddd0165463ea9",
+      "sha256": "e10722dbcc053a4807dd30f50a63cb21bddd965279f27a15d82ac99238afccad",
       "source": "check_escape_marker_abuse.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
