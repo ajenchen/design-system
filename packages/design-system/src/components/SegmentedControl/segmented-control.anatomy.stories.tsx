@@ -5,6 +5,7 @@
 //     selected / disabled × bg / text / border / z-index)已由 StateBehavior(5.)
 //     完整對照,獨立 ColorMatrix 會與 StateBehavior 重複。
 import * as React from 'react'
+import { useArgs } from 'storybook/preview-api'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AlignLeft, AlignCenter, AlignRight, List, LayoutGrid, Calendar } from 'lucide-react'
 import { SegmentedControl, SegmentedControlItem } from './segmented-control'
@@ -83,31 +84,34 @@ export const Inspector: Story = {
     value: {
       control: 'radio',
       options: ['list', 'board', 'calendar'],
-      description: '當前選中的 item value',
+      description: '目前檢視，點選下方項目也會同步。',
     },
-    width: { control: 'inline-radio', options: ['hug', 'fill'], description: 'hug=跟內容 / fill=撐滿父容器等分' },
-    iconOnly: { control: 'boolean', description: 'group-level:全部 icon-only(必須整組一致)' },
+    width: { control: 'inline-radio', options: ['hug', 'fill'], description: 'hug 按內容決定寬度，fill 等分整行。' },
+    iconOnly: { control: 'boolean', description: '整組改為只顯示圖示。' },
     disabled: { control: 'boolean' },
   },
-  render: (args) => (
-    <div className="max-w-md">
-      <SegmentedControl {...args}>
-        {args.iconOnly ? (
-          <>
-            <SegmentedControlItem value="list" startIcon={List} aria-label="清單" />
-            <SegmentedControlItem value="board" startIcon={LayoutGrid} aria-label="看板" />
-            <SegmentedControlItem value="calendar" startIcon={Calendar} aria-label="行事曆" />
-          </>
-        ) : (
-          <>
-            <SegmentedControlItem value="list">清單</SegmentedControlItem>
-            <SegmentedControlItem value="board">看板</SegmentedControlItem>
-            <SegmentedControlItem value="calendar">行事曆</SegmentedControlItem>
-          </>
-        )}
-      </SegmentedControl>
-    </div>
-  ),
+  render: function SegmentedControlInspector(args) {
+    const [, updateArgs] = useArgs<{ value: string }>()
+    return (
+      <div className="max-w-md">
+        <SegmentedControl {...args} aria-label="檢視模式" onValueChange={(value) => updateArgs({ value })}>
+          {args.iconOnly ? (
+            <>
+              <SegmentedControlItem value="list" startIcon={List} aria-label="清單" />
+              <SegmentedControlItem value="board" startIcon={LayoutGrid} aria-label="看板" />
+              <SegmentedControlItem value="calendar" startIcon={Calendar} aria-label="行事曆" />
+            </>
+          ) : (
+            <>
+              <SegmentedControlItem value="list">清單</SegmentedControlItem>
+              <SegmentedControlItem value="board">看板</SegmentedControlItem>
+              <SegmentedControlItem value="calendar">行事曆</SegmentedControlItem>
+            </>
+          )}
+        </SegmentedControl>
+      </div>
+    )
+  },
 }
 
 export const SizeMatrix: Story = {

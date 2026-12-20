@@ -131,7 +131,7 @@ export const SizeLimits: Story = {
     <TutorialPage>
       <TutorialRule
         title="選項要能並排讀完"
-        note="依季查詢只需四個選項。若改成逐月查詢，十二個月份難在一行中讀完，改用 Select。"
+        note="四個季度能並排，十二個月份改用 Select。如果只在工具列變窄時放不下四季，就換成顯示目前季度的選單按鈕。"
         >
           <SegmentedControl defaultValue="q1" aria-label="報表季度">
             <SegmentedControlItem value="q1">第一季</SegmentedControlItem>
@@ -147,7 +147,7 @@ export const SizeLimits: Story = {
 // ── iconOnly ─────────────────────────────────────────────────────────────────
 
 export const IconOnlyRule: Story = {
-  name: 'iconOnly 是群組層級決策',
+  name: '整組選項都能只用圖示嗎？',
   render: () => (
     <TutorialPage>
       <TutorialRule

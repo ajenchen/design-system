@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Steps, StepItem, StepLabel, StepDescription } from './steps'
@@ -76,7 +75,7 @@ export const UsageGuidance: Story = {
 // ── 規則 1:parent 管理狀態,不是每個 StepItem 各自傳 ──
 
 export const ParentControlled: Story = {
-  name: '規則:狀態由父層管理',
+  name: '付款失敗時保留哪些進度？',
   render: () => (
     <TutorialPage>
       <TutorialRule
@@ -114,7 +113,7 @@ export const ParentControlled: Story = {
 // ── 規則 2:Ring 是 focus marker,不是 selection ──
 
 export const RingIsFocusMarker: Story = {
-  name: '規則:環是聚焦標記,不是選取',
+  name: '目前步驟也能已完成或出錯',
   render: () => (
     <TutorialPage>
       <TutorialRule
@@ -149,7 +148,7 @@ export const RingIsFocusMarker: Story = {
 // ── 規則 3:Blue connector 只跟 completedValues 走 ──
 
 export const BlueConnectorLogic: Story = {
-  name: '規則:藍色連線只跟已完成走',
+  name: '跳過一步，連線會變藍嗎？',
   render: () => (
     <TutorialPage>
       <TutorialRule
@@ -183,50 +182,18 @@ export const BlueConnectorLogic: Story = {
   ),
 }
 
-// ── 規則 4:Column rhythm ──
-
 export const ColumnRhythm: Story = {
-  name: '規則:指示欄節奏一致',
+  name: '哪些步驟需要補充說明？',
   render: () => (
     <TutorialPage>
-      <TutorialRule
-        title="把指示點對齊標題第一行"
-        note="即使只有部分步驟需要說明，讀者仍能從每個指示點往右找到步驟名稱。"
-      >
-        <Example label="付款方式的說明換行時，指示點仍對著「付款方式」。">
-          <Steps
-            aria-label="訂購流程進度"
-            defaultValue="step-3"
-            completedValues={['step-1', 'step-2']}
-            size="lg"
-          >
-            <StepItem value="step-1">
-              <StepLabel>選擇商品</StepLabel>
-            </StepItem>
-            <StepItem value="step-2">
-              <StepLabel>填寫地址</StepLabel>
-              <StepDescription>收件人、地址、郵遞區號</StepDescription>
-            </StepItem>
-            <StepItem value="step-3">
-              <StepLabel>付款方式</StepLabel>
-              <StepDescription>
-                信用卡 / Apple Pay / 銀行轉帳(處理時間 1–2 個工作天)
-              </StepDescription>
-            </StepItem>
-            <StepItem value="step-4">
-              <StepLabel>完成訂單</StepLabel>
-            </StepItem>
-          </Steps>
-        </Example>
-      </TutorialRule>
+      <p>讓人只讀標題就能辨認步驟。像「完善公司資料」還需要準備文件，才在標題下方列出所需資料，其他步驟可以省略說明。</p>
+      <p>縮窄<StoryLink kind="Design System/Components/Steps/設計規格" name="指示點與標題對齊">商家開通範例</StoryLink>，確認長說明換行後，指示點仍對齊標題第一行。</p>
     </TutorialPage>
   ),
 }
 
-// ── 規則 5:Linear 點 completed 不自動 unmark ──
-
 export const LinearBackClickDoesNotMutate: Story = {
-  name: '規則:Linear 點回完成項不改狀態',
+  name: '回頭核對與重新驗證的差別',
   render: () => {
     const [value, setValue] = React.useState('review')
     const [completed] = React.useState(['info', 'account'])

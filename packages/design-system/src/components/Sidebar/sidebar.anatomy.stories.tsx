@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useArgs } from 'storybook/preview-api'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { LayoutDashboard, Inbox, Folder, Plus } from 'lucide-react'
 import {
@@ -56,12 +57,14 @@ const Swatch = ({ value }: { value: string }) => (
 /** 縮小的 demo sidebar preview (inside padded story)。`withGroups`:多畫兩個帶標題的群組(列尾 + 與收合箭頭),尺寸對照表用 */
 const SidebarPreview = ({
   size = 'md',
-  activeId = MAIN_NAV[0].id,
+  activeId,
+  onActiveChange,
   width = 240,
   withGroups = false,
 }: {
   size?: 'sm' | 'md' | 'lg'
   activeId?: string
+  onActiveChange?: (id: string) => void
   width?: number
   withGroups?: boolean
 }) => {
@@ -71,7 +74,13 @@ const SidebarPreview = ({
       className="relative border border-divider rounded-md overflow-hidden bg-surface"
       style={{ width }}
     >
-      <SidebarProvider size={size} defaultActiveId={activeId} style={{ minHeight: 'auto' }}>
+      <SidebarProvider
+        size={size}
+        activeId={activeId}
+        defaultActiveId={MAIN_NAV[0].id}
+        onActiveChange={onActiveChange}
+        style={{ minHeight: 'auto' }}
+      >
         <div className="flex flex-col w-full">
           <SidebarHeader>
             {/* Chrome header canonical:raw <Avatar size={24}> per header-canonical.spec.md:81-96 */}
@@ -283,7 +292,7 @@ export const Inspector: Story = {
     docs: {
       description: {
         story:
-          '調整 size 比較列高，切換 activeId 查看目前頁面的底色，再縮小 width 觀察窄側欄的排版。',
+          '點選頁面，核對控制面板中的目前位置。再調整列高與側欄寬度，比較文字排列。',
       },
     },
   },
@@ -296,21 +305,22 @@ export const Inspector: Story = {
     size: {
       control: 'radio',
       options: ['sm', 'md', 'lg'],
-      description: 'propagate 到所有 row 元件(SidebarMenuButton / SidebarGroupLabel / ...)',
+      description: '一起調整導覽列與群組標題的尺寸。',
     },
     activeId: {
       control: 'radio',
       options: MAIN_NAV.map((item) => item.id),
-      description: '當前 active item(router-driven 時從 URL 算出)',
+      description: '目前頁面的識別值。',
     },
     width: {
       control: { type: 'range', min: 240, max: 360, step: 8 },
-      description: '展開寬度(預設 240 / 最小 240)',
+      description: '展開寬度，預設與最小值皆為 240px。',
     },
   },
-  render: (args) => {
+  render: function SidebarInspector(args) {
     const { size, activeId, width } = args as InspectorArgs
-    return <SidebarPreview size={size} activeId={activeId} width={width} />
+    const [, updateArgs] = useArgs<{ activeId: string }>()
+    return <SidebarPreview size={size} activeId={activeId} width={width} onActiveChange={(id) => updateArgs({ activeId: id })} />
   },
 }
 

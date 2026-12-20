@@ -1,5 +1,5 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
-import { useEffect, useState, type ComponentProps } from 'react'
+import { useState, type ComponentProps } from 'react'
+import { useArgs } from 'storybook/preview-api'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Steps, StepItem, StepLabel, StepDescription, StepContent } from './steps'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
@@ -10,7 +10,7 @@ import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 
-// DKIM 公開金鑰的 TXT 記錄值(Google Workspace / Postmark 這類「自訂網域寄件」設定精靈會原樣給使用者複製;2048-bit RSA 的 p= 約 400 字元)。
+// 自訂網域寄件時要複製到 DNS 的 TXT 記錄。
 // p= 是真的 2048-bit RSA 公鑰(openssl 產生、私鑰當場丟棄),2026-10-21 前是手打的字母序列(…fGhJ5kMnO7PqRsTuVwXyZ0a1B2c3D4…),一眼看得出是假的(r1b OTH-12)
 const DKIM_TXT_RECORD =
   'v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzLo2z5wSGqHlkrDJeSZsz5HIx2FAGc3840Pg16k1Mkv2fgeX5kY9m9FuR1QKvhnuFUgJTbqL4f3VLPStnLgZSIWdtiPViSq4/f4Rb0PS+ZDClgoGLsiKhUHomcz6ucUA0LZ2QG0Q0q1ny09247NutuBaJFf+sqxH4YGNtvo0XQfJF9FqZ3ZPNXWQ9ZZyZWZHo7y+d8dVoCpza0mnRjhEg5A0t4USn5gEvyj4X8DQOotPHNrxY8EabDme+t4K9rymLLm74v8U5YAm06QKRVRmhLkGLKJtHnbg4DKM0Z7bmWR/rhERHVrYJS2ZvgjtUVrvT0abJGZlA+SWTBczDGS5uQIDAQAB'
@@ -48,7 +48,7 @@ export const Overview: Story = {
             <tbody>
               {[
                 ['Steps', '', '', ''],
-                ['  value', 'string', '—', '當前步驟 value'],
+                ['  value', 'string', '—', '目前步驟，點選可前往的步驟也會同步。'],
                 ['  completedValues', 'string[]', '[]', '已完成的步驟 values'],
                 ['  errorValues', 'string[]', '[]', '錯誤的步驟 values'],
                 ['  size', "'sm' | 'md' | 'lg'", "'md'", 'indicator / 字體 tier'],
@@ -91,37 +91,37 @@ export const Inspector: Story = {
     value: {
       control: 'radio',
       options: ['cart', 'payment', 'shipping', 'review', 'done'],
-      description: '當前步驟 value',
+      description: '目前步驟，點選可前往的步驟也會同步。',
     },
     completedValues: {
       control: 'object',
-      description: '已完成的步驟 values(例:["cart", "payment"])',
+      description: '已完成步驟，例如 ["cart", "payment"]。',
     },
     errorValues: {
       control: 'object',
-      description: '錯誤的步驟 values(例:["payment"])',
+      description: '出錯的步驟，例如 ["payment"]。',
     },
     size: { control: 'radio', options: ['sm', 'md', 'lg'] },
     orientation: { control: 'radio', options: ['vertical', 'horizontal'] },
     linear: {
       control: 'boolean',
-      description: 'true=僅能順序前進 / false=任意跳步',
+      description: '開啟時須依序前進，關閉後可跳步。',
     },
     readOnly: {
       control: 'boolean',
-      description: 'true=純追蹤,每一步都不可點',
+      description: '開啟後只能查看進度，無法點選步驟。',
     },
   },
-  render: (args) => <InspectorSteps {...args} />,
+  render: function StepsInspector(args) {
+    const [, updateArgs] = useArgs<{ value: string }>()
+    return <InspectorSteps {...args} onValueChange={(value) => updateArgs({ value })} />
+  },
 }
 
-/** 元件檢閱器的步驟條:value 的初值來自右側 Controls;點可點的步驟照常換到那一步(不是只給 value、點了不動的按鈕;F7)。 */
-function InspectorSteps({ value: valueArg, ...args }: ComponentProps<typeof Steps>) {
-  const [value, setValue] = useState(valueArg)
-  useEffect(() => setValue(valueArg), [valueArg])
+function InspectorSteps(args: ComponentProps<typeof Steps>) {
   return (
     <div className="border border-border rounded-md p-4 max-w-2xl">
-      <Steps aria-label="結帳進度" {...args} value={value} onValueChange={setValue}>
+      <Steps aria-label="結帳進度" {...args}>
         <StepItem value="cart"><StepLabel>購物車</StepLabel><StepDescription>3 件商品,合計 NT$ 2,490</StepDescription></StepItem>
         <StepItem value="payment"><StepLabel>付款資訊</StepLabel><StepDescription>信用卡 / ATM / LINE Pay</StepDescription></StepItem>
         <StepItem value="shipping"><StepLabel>配送方式</StepLabel><StepDescription>宅配 2-3 個工作天</StepDescription></StepItem>
@@ -390,7 +390,7 @@ export const StateBehavior: Story = {
 }
 
 export const IndentAlignment: Story = {
-  name: '欄位節奏',
+  name: '指示點與標題對齊',
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
@@ -401,12 +401,11 @@ export const IndentAlignment: Story = {
             <StepItem value="a"><StepLabel>驗證電子信箱</StepLabel></StepItem>
             <StepItem value="b">
               <StepLabel>完善公司資料</StepLabel>
-              <StepDescription>填寫營業登記號碼、負責人身分與收款銀行帳戶,審核通過後才會開通金流收款功能</StepDescription>
+              <StepDescription>準備營業登記號碼、負責人身分證明和收款銀行帳戶，審核通過後即可收款。</StepDescription>
             </StepItem>
             <StepItem value="c"><StepLabel>啟用收款</StepLabel></StepItem>
           </Steps>
         </div>
-        <p className="text-footnote text-fg-muted mt-3">業界共識:Apple HIG、Material 3、Linear、GitHub Actions 的 steps 都是 indicator 對齊 label 第一行</p>
       </div>
     </div>
   ),

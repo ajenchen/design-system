@@ -191,7 +191,7 @@ export const Default: Story = {
 //   per Dim 46 audit(anatomy StateBehavior 已 own state matrix,manual trait grid 違反
 //   story-rules.md 三層定位「展示層應為典型使用情境,不是 trait grid」)。
 //   FocusRingCombinations retired 2026-07-17 per Dim 24 audit — ring⊥state 正交規則已由
-//   principles「規則:環是聚焦標記,不是選取」live own(completed+ring / error+ring 兩例);
+//   設計原則 RingIsFocusMarker 同時比較目前位置與完成、錯誤狀態。
 //   互動式聚焦移動於「預設」「非線性」既有 clickable steps 已可見,展示層不重複原則 grid。
 
 // ── Non-linear ──────────────────────────────────────────────────────────
@@ -405,5 +405,4 @@ export const Horizontal: Story = {
 //   (steps.spec.md「A11y 預設」如實寫明),規則文字保留為指引。
 
 // @story-history: MixedDescription(欄節奏驗證 grid)retired 2026-06-11 per audit
-//   EXAMPLE_REDUNDANT — indicator 對齊 label 第一行的 column rhythm 已由 anatomy「欄位節奏」+
-//   principles「規則:指示欄節奏一致」雙層 own;展示層不重複 trait 驗證 grid。
+//   指示點對齊標題第一行的範例由設計規格 IndentAlignment 集中呈現。

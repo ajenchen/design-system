@@ -1,6 +1,6 @@
-import * as React from 'react'
+import { useArgs } from 'storybook/preview-api'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Users, Settings, Bell, FileText, CreditCard, Plug, Shield, KeyRound } from 'lucide-react'
+import { Users, Settings, Bell, FileText } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs'
 import { Badge } from '@/design-system/components/Badge/badge'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
@@ -86,7 +86,7 @@ export const Inspector: Story = {
     docs: {
       description: {
         story:
-          '切換尺寸、圖示與計數。選擇捲動或選單時，範例會增加分頁並縮窄容器。',
+          '切換尺寸、圖示與計數。選擇捲動或選單時會縮窄容器，試著切換到最後一頁。',
       },
     },
   },
@@ -113,47 +113,35 @@ export const Inspector: Story = {
       options: ['overview', 'members', 'settings'],
       description: '目前的分頁',
     },
-    withIcons: { control: 'boolean', description: 'startIcon(對應專案 / 成員 / 設定 icon)' },
-    withBadges: { control: 'boolean', description: '成員 tab 顯示 3、設定顯示 12(Badge suffix)' },
+    withIcons: { control: 'boolean', description: '各分頁名稱前顯示圖示。' },
+    withBadges: { control: 'boolean', description: '在成員和設定的名稱旁顯示計數。' },
   },
   render: function TabsInspector(args) {
-    const { size, overflow, value: argValue, withIcons, withBadges } = args as InspectorArgs
-    // 點分頁要真的切換(原本 onValueChange 是空函式,點了不動);右側 Controls 改 value 時跟著切回去
-    const [value, setValue] = React.useState<string>(argValue)
-    React.useEffect(() => setValue(argValue), [argValue])
-    const containerClass = overflow === 'scroll' || overflow === 'menu' ? 'max-w-sm' : 'max-w-2xl'
+    const { size, overflow, value, withIcons, withBadges } = args as InspectorArgs
+    const [, updateArgs] = useArgs<{ value: string }>()
+    // 各模式共用同一批分頁。只改可用寬度，切回一般模式仍能看見原選項。
+    const containerClass = overflow === 'none' ? 'max-w-2xl' : 'max-w-52'
     return (
       <div className={`border border-border rounded-md p-4 ${containerClass}`}>
-        <Tabs value={value} onValueChange={setValue}>
+        <Tabs value={value} onValueChange={(next) => updateArgs({ value: next })}>
           <TabsList size={size} overflow={overflow}>
             <TabsTrigger value="overview" startIcon={withIcons ? FileText : undefined}>
-              總覽
+              專案總覽
             </TabsTrigger>
             <TabsTrigger
               value="members"
               startIcon={withIcons ? Users : undefined}
               badge={withBadges ? <Badge count={3} variant="low" /> : undefined}
             >
-              成員
+              專案成員
             </TabsTrigger>
             <TabsTrigger
               value="settings"
               startIcon={withIcons ? Settings : undefined}
               badge={withBadges ? <Badge count={12} variant="high" /> : undefined}
             >
-              設定
+              權限設定
             </TabsTrigger>
-            {/* 2026-07-14 audit Dim 68:overflow 額外 triggers 也跟 withIcons 全有全無
-                (tabs.spec.md 禁止事項「同一組 Tabs 內 startIcon 全有或全無」— 原本前四個有
-                icon、後三個沒有,Inspector withIcons=true + overflow 時違反自家 spec)*/}
-            {(overflow === 'scroll' || overflow === 'menu') && (
-              <>
-                <TabsTrigger value="billing" startIcon={withIcons ? CreditCard : undefined}>計費</TabsTrigger>
-                <TabsTrigger value="integrations" startIcon={withIcons ? Plug : undefined}>整合</TabsTrigger>
-                <TabsTrigger value="security" startIcon={withIcons ? Shield : undefined}>安全性</TabsTrigger>
-                <TabsTrigger value="api" startIcon={withIcons ? KeyRound : undefined}>API keys</TabsTrigger>
-              </>
-            )}
           </TabsList>
           <TabsContent value="overview" className=" text-body text-fg-secondary">
             本週完成 18 個任務。
@@ -164,11 +152,6 @@ export const Inspector: Story = {
           <TabsContent value="settings" className=" text-body text-fg-secondary">
             有 12 項權限變更待確認。
           </TabsContent>
-          {/* overflow 多出來的四個分頁也各有內容,點過去不是空白 */}
-          <TabsContent value="billing" className="text-body text-fg-secondary">訂閱方案與付款方式</TabsContent>
-          <TabsContent value="integrations" className="text-body text-fg-secondary">已連接的第三方服務(Slack、Zoom、Google 日曆)</TabsContent>
-          <TabsContent value="security" className="text-body text-fg-secondary">雙重驗證與登入裝置管理</TabsContent>
-          <TabsContent value="api" className="text-body text-fg-secondary">API 金鑰與 Webhook 設定</TabsContent>
         </Tabs>
       </div>
     )
