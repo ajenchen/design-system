@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Input } from '@/design-system/components/Input/input'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { TutorialPage, TutorialSection } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleStack, TutorialPage, TutorialSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Tokens/Density',
@@ -93,16 +93,12 @@ const Page = ({ mode }: { mode: 'md' | 'lg' }) => (
         {mode === 'md' ? '標準密度（md）' : '寬鬆密度（lg）'}
       </span>
     </div>
-    <div style={{ padding: `var(--layout-space-tight) var(--layout-space-loose) 0` }}>
+    <ExampleStack className="px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)]">
       <Input aria-label="專案名稱" defaultValue="行動版改版" />
-    </div>
-    {/* 表單欄位與操作列各為一組。 */}
-    <div
-      className="flex"
-      style={{ padding: 'calc(var(--layout-space-loose) * 2) var(--layout-space-loose) 0' }}
-    >
-      <Button variant="primary" onClick={() => toast({ variant: 'success', title: '已儲存變更' })}>儲存變更</Button>
-    </div>
+      <div className="flex">
+        <Button variant="primary" onClick={() => toast({ variant: 'success', title: '已儲存變更' })}>儲存變更</Button>
+      </div>
+    </ExampleStack>
     {/* 按鈕 → 整頁底 = bottom 48:整頁高度撐滿、最後是一般元素(layoutSpace.spec.md 規則 4 第 1 列;user 2026-10-28 對整頁 Main 改 48
         回「這個沒問題」)。2026-07-14 audit Dim 68 之後這段 48 一度畫在「內容 → 按鈕」之間,照規則 4 改回 body 最後一個元素之下。 */}
     <div style={{ height: 'var(--layout-space-bottom)', borderTop: '1px dashed var(--border)' }}
@@ -115,27 +111,29 @@ const Page = ({ mode }: { mode: 'md' | 'lg' }) => (
 export const Overview: Story = {
   name: '總覽',
   render: () => (
-    <TutorialPage>
-      <TutorialSection title="只增加留白，還是同步放大按鈕">
-        <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
-          {[
-            { label: '標準密度', density: 'md', uiSize: undefined },
-            { label: '只放大間距', density: 'lg', uiSize: 'md' },
-            { label: '寬鬆密度', density: 'lg', uiSize: undefined },
-          ].map(({ label, density, uiSize }) => (
-            <div key={label} className="flex flex-col gap-[var(--layout-space-tight)]">
-              <span>{label}</span>
-              <div data-density={density} data-ui-size={uiSize}
-                className="rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
-                <Button onClick={() => toast({ title: '已儲存變更', variant: 'success' })}>儲存變更</Button>
+    <>
+      <TutorialPage>
+        <TutorialSection title="只增加留白，還是同步放大按鈕">
+          <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
+            {[
+              { label: '標準密度', density: 'md', uiSize: undefined },
+              { label: '只放大間距', density: 'lg', uiSize: 'md' },
+              { label: '寬鬆密度', density: 'lg', uiSize: undefined },
+            ].map(({ label, density, uiSize }) => (
+              <div key={label} className="flex flex-col gap-[var(--layout-space-tight)]">
+                <span>{label}</span>
+                <div data-density={density} data-ui-size={uiSize}
+                  className="rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+                  <Button onClick={() => toast({ title: '已儲存變更', variant: 'success' })}>儲存變更</Button>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-        <p>中間一組使用 <code>data-density="lg"</code>，再用 <code>data-ui-size="md"</code> 保留原本的按鈕高度。</p>
-      </TutorialSection>
+            ))}
+          </div>
+          <p>中間一組使用 <code>data-density="lg"</code>，再用 <code>data-ui-size="md"</code> 保留原本的按鈕高度。</p>
+        </TutorialSection>
+      </TutorialPage>
       <Toaster />
-    </TutorialPage>
+    </>
   ),
 }
 

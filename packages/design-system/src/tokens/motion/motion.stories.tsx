@@ -1,5 +1,6 @@
 // @story-baseline: components/HoverCard/hover-card.stories.tsx#LinkPreview — 延遲體感 demo 消費真實 consumer(Button iconOnly auto-Tooltip + HoverCard 預設 delay),非手刻浮層
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { fn } from 'storybook/test'
 import { Download } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
@@ -33,14 +34,22 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-function MotionRow({ label, token, value }: { label: string; token: string; value: string }) {
+function MotionRow({ label, token, value }: { label: string; token: string; value?: string }) {
+  const readout = useRef<HTMLSpanElement>(null)
+  const [computed, setComputed] = useState('')
+  useLayoutEffect(() => {
+    if (value == null && readout.current) {
+      setComputed(getComputedStyle(readout.current).getPropertyValue(token).trim())
+    }
+  }, [token, value])
+
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-[var(--layout-space-tight)] border-b border-border py-[var(--layout-space-tight)] last:border-0">
       <div className="min-w-0">
         <p>{label}</p>
         <code className="block whitespace-normal wrap-anywhere text-caption text-fg-secondary">{token}</code>
       </div>
-      <span className="font-mono text-caption">{value}</span>
+      <span ref={readout} className="font-mono text-caption">{value ?? (computed || '未定義')}</span>
     </div>
   )
 }
@@ -59,17 +68,17 @@ export const Overview: Story = {
       </TutorialSection>
       <TutorialSection title="動畫持續多久">
         <div className="max-w-2xl">
-          <MotionRow label="提示、選單等小浮層進出" token="--motion-duration-overlay" value="150ms" />
-          <MotionRow label="樹狀清單或摺疊區塊展開與收合" token="--motion-duration-disclosure" value="200ms" />
-          <MotionRow label="對話框、側板進出或對話框變寬" token="--motion-duration-surface" value="250ms" />
+          <MotionRow label="提示、選單等小浮層進出" token="--motion-duration-overlay" />
+          <MotionRow label="樹狀清單或摺疊區塊展開與收合" token="--motion-duration-disclosure" />
+          <MotionRow label="對話框、側板進出或對話框變寬" token="--motion-duration-surface" />
         </div>
         <p>系統開啟「減少動態」時，略過這些動畫。</p>
       </TutorialSection>
       <TutorialSection title="速度怎麼變">
         <div className="max-w-2xl">
-          <MotionRow label="進場時先快後慢" token="--motion-easing-enter" value="cubic-bezier(0, 0, 0, 1)" />
-          <MotionRow label="離場時加速" token="--motion-easing-exit" value="cubic-bezier(0.3, 0, 1, 1)" />
-          <MotionRow label="原地展開或調整寬度時，起步和結束都較慢" token="--motion-easing-standard" value="cubic-bezier(0.2, 0, 0, 1)" />
+          <MotionRow label="進場時先快後慢" token="--motion-easing-enter" />
+          <MotionRow label="離場時加速" token="--motion-easing-exit" />
+          <MotionRow label="原地展開或調整寬度時，起步和結束都較慢" token="--motion-easing-standard" />
         </div>
       </TutorialSection>
     </TutorialPage>

@@ -24,10 +24,10 @@ export const Overview: Story = {
     <TutorialPage>
       <TutorialSection title="停用時保留原色">
         <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
-          {['可評分', '已停用'].map((label, index) => (
+          {[{ label: '可評分', disabled: false }, { label: '已停用', disabled: true }].map(({ label, disabled }) => (
             <div key={label} className="flex flex-col gap-[var(--layout-space-tight)]">
               <span className="text-caption text-fg-secondary">{label}</span>
-              <Rating defaultValue={4} disabled={index === 1} aria-label={label} />
+              <Rating defaultValue={4} disabled={disabled} aria-label={label} />
             </div>
           ))}
         </div>
