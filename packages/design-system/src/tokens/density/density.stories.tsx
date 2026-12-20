@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { Input } from '@/design-system/components/Input/input'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { TutorialPage, TutorialSection } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -10,14 +11,7 @@ const meta: Meta = {
     layout: 'padded',
     docs: {
       description: {
-        component: `
-\`data-density\` 統一控制 **UI Size**（元件高度 / 內距）與 **Layout Space**（版面間距）。
-
-- **md**（預設）：緊湊，適合資訊密集的桌面 UI
-- **lg**：元件高度與版面間距都放大一階（例：欄位高 md 32 → lg 36）
-
-底層仍可用 \`data-ui-size\` / \`data-layout-space\` 單獨控制（逃生艙）。
-        `,
+        component: '用 `data-density` 同時調整元件高度和版面間距。標準密度（md）適合資訊較多的頁面，寬鬆密度（lg）讓操作區和留白更大。',
       },
     },
   },
@@ -26,40 +20,41 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-function ColHeader({ cols = '180px 1fr 80px 1fr 80px' }: { cols?: string }) {
+const columns = 'minmax(0, 2fr) 1fr 5ch 1fr 5ch'
+
+function ColHeader() {
   return (
     // @layout-space-magic-ok: token 表表頭列幾何 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
-    <div className="grid gap-x-4 pb-2 border-b border-border mb-1" style={{ gridTemplateColumns: cols }}>
+    <div className="grid gap-x-4 pb-2 border-b border-border mb-1" style={{ gridTemplateColumns: columns }}>
       <span />
-      <span className="text-caption text-fg-muted">md（預設）</span>
+      <span className="text-caption text-fg-muted">標準 md</span>
       <span />
-      <span className="text-caption text-fg-muted">lg</span>
+      <span className="text-caption text-fg-muted">寬鬆 lg</span>
       <span />
     </div>
   )
 }
 
 function TokenRow({
-  token, md, lg, desc, attr, isSolid = true, cols = '180px 1fr 80px 1fr 80px',
+  token, md, lg, desc, attr, isSolid = true,
 }: {
   token: string; md: string; lg: string; desc?: string
-  attr: string; isSolid?: boolean; cols?: string
+  attr: string; isSolid?: boolean
 }) {
   return (
     // @layout-space-magic-ok: token 表同質列 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
     <div className="grid items-center gap-x-4 border-b border-border py-3 last:border-0"
-      style={{ gridTemplateColumns: cols }}>
+      style={{ gridTemplateColumns: columns }}>
       <div>
-        <code className="block text-caption font-medium text-fg-secondary">{token}</code>
+        <code className="block whitespace-normal wrap-anywhere text-caption font-medium text-fg-secondary">{token}</code>
         {desc && <span className="text-caption text-fg-muted">{desc}</span>}
       </div>
       {/* md */}
-      <div {...{ [attr]: 'md' }}>
+      <div className="min-w-0" {...{ [attr]: 'md' }}>
         <div
-          className={`rounded-md ${isSolid ? 'bg-primary' : 'bg-primary-subtle'}`}
+          className={`max-w-full rounded-md ${isSolid ? 'bg-primary' : 'bg-primary-subtle'}`}
           style={isSolid
             ? { height: `var(${token})`, width: '100%' }
             : { height: '20px', width: `var(${token})` }
@@ -68,9 +63,9 @@ function TokenRow({
       </div>
       <span className="text-caption text-fg-muted text-right">{md}</span>
       {/* lg */}
-      <div {...{ [attr]: 'lg' }}>
+      <div className="min-w-0" {...{ [attr]: 'lg' }}>
         <div
-          className={`rounded-md ${isSolid ? 'bg-primary' : 'bg-primary-subtle'}`}
+          className={`max-w-full rounded-md ${isSolid ? 'bg-primary' : 'bg-primary-subtle'}`}
           style={isSolid
             ? { height: `var(${token})`, width: '100%' }
             : { height: '20px', width: `var(${token})` }
@@ -81,7 +76,6 @@ function TokenRow({
     </div>
   )
 }
-
 
 // ── 1. Overview ──────────────────────────────────────────────────────────────
 
@@ -96,23 +90,16 @@ const Page = ({ mode }: { mode: 'md' | 'lg' }) => (
       style={{ paddingLeft: 'var(--layout-space-loose)', paddingRight: 'var(--layout-space-loose)', paddingTop: 'var(--layout-space-tight)', paddingBottom: 'var(--layout-space-tight)' }}
     >
       <span className="text-caption font-medium text-fg-secondary">
-        {mode.toUpperCase()} density
+        {mode === 'md' ? '標準密度（md）' : '寬鬆密度（lg）'}
       </span>
     </div>
     <div style={{ padding: `var(--layout-space-tight) var(--layout-space-loose) 0` }}>
-      {/* @layout-space-magic-ok: 密度示意頁內三條同質佔位列 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
-      <div className="space-y-2">
-        {[1, 2, 3].map(i => (
-          <div key={i} className="h-8 rounded-md bg-neutral-hover" />
-        ))}
-      </div>
+      <Input aria-label="專案名稱" defaultValue="行動版改版" />
     </div>
-    {/* 按鈕跟在內容後:上方 = loose(layoutSpace.spec.md 規則 3;上方三條是同質佔位列、不是表單欄位 —— 表單欄位 → 表單按鈕列才是「組 ↔ 組」loose × 2;
-        規則 4 核心「內容 → 按鈕」跟「最後一個東西 → 容器底邊」是兩回事)。
-        動作列沒有標題 → 靠左(action-bar.spec.md:109;2026-10-20 XF-01:原本 justify-end 靠右) */}
+    {/* 表單欄位與操作列各為一組。 */}
     <div
       className="flex"
-      style={{ padding: `var(--layout-space-loose) var(--layout-space-loose) 0` }}
+      style={{ padding: 'calc(var(--layout-space-loose) * 2) var(--layout-space-loose) 0' }}
     >
       <Button variant="primary" onClick={() => toast({ variant: 'success', title: '已儲存變更' })}>儲存變更</Button>
     </div>
@@ -120,79 +107,44 @@ const Page = ({ mode }: { mode: 'md' | 'lg' }) => (
         回「這個沒問題」)。2026-07-14 audit Dim 68 之後這段 48 一度畫在「內容 → 按鈕」之間,照規則 4 改回 body 最後一個元素之下。 */}
     <div style={{ height: 'var(--layout-space-bottom)', borderTop: '1px dashed var(--border)' }}
       className="flex items-center justify-center">
-      <span className="text-caption text-fg-muted">bottom 48 — 最後一個元素 → 整頁底</span>
+      <span className="text-caption text-fg-muted">按鈕下方固定留 48px</span>
     </div>
   </div>
 )
 
 export const Overview: Story = {
   name: '總覽',
-  parameters: {
-    docs: {
-      description: {
-        story: '`data-density` 同時切換 UI Size 與 Layout Space。左欄 md，右欄 lg。',
-      },
-    },
-  },
-  render: () => {
-    function Row({ label, token, isSolid }: { label: string; token: string; isSolid: boolean }) {
-      return (
-        // @layout-space-magic-ok: token 表同質列 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
-        <div className="grid items-center gap-x-4 border-b border-border py-2.5 last:border-0"
-          style={{ gridTemplateColumns: '200px 1fr 1fr' }}>
-          <code className="text-caption font-medium text-fg-secondary">{label}</code>
-          <div data-density="md">
-            <div
-              className={`rounded-md ${isSolid ? 'bg-primary' : 'bg-primary-subtle'}`}
-              style={{ height: isSolid ? `var(${token})` : '16px', width: isSolid ? '100%' : `var(${token})` }}
-            />
-          </div>
-          <div data-density="lg">
-            <div
-              className={`rounded-md ${isSolid ? 'bg-primary' : 'bg-primary-subtle'}`}
-              style={{ height: isSolid ? `var(${token})` : '16px', width: isSolid ? '100%' : `var(${token})` }}
-            />
-          </div>
+  render: () => (
+    <TutorialPage>
+      <TutorialSection title="只增加留白，還是同步放大按鈕">
+        <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
+          {[
+            { label: '標準密度', density: 'md', uiSize: undefined },
+            { label: '只放大間距', density: 'lg', uiSize: 'md' },
+            { label: '寬鬆密度', density: 'lg', uiSize: undefined },
+          ].map(({ label, density, uiSize }) => (
+            <div key={label} className="flex flex-col gap-[var(--layout-space-tight)]">
+              <span>{label}</span>
+              <div data-density={density} data-ui-size={uiSize}
+                className="rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+                <Button onClick={() => toast({ title: '已儲存變更', variant: 'success' })}>儲存變更</Button>
+              </div>
+            </div>
+          ))}
         </div>
-      )
-    }
-    return (
-      <div className="max-w-2xl">
-        {/* @layout-space-magic-ok: token 表表頭列幾何 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
-        <div className="grid gap-x-4 pb-2 border-b border-border mb-1"
-          style={{ gridTemplateColumns: '200px 1fr 1fr' }}>
-          <span />
-          <span className="text-caption text-fg-muted">md（預設）</span>
-          <span className="text-caption text-fg-muted">lg</span>
-        </div>
-        {/* @layout-space-magic-ok: token 表分組標題列的列內距 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
-        <p className="py-2 text-caption font-medium text-fg-muted">Field Height</p>
-        <Row label="--field-height-lg" token="--field-height-lg" isSolid />
-        <Row label="--field-height-md" token="--field-height-md" isSolid />
-        <Row label="--field-height-sm" token="--field-height-sm" isSolid />
-        {/* @layout-space-magic-ok: token 表分組標題列的列內距 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
-        <p className="py-2 text-caption font-medium text-fg-muted">Table Row</p>
-        <Row label="--table-row-lg" token="--table-row-lg" isSolid />
-        <Row label="--table-row-md" token="--table-row-md" isSolid />
-        <Row label="--table-row-sm" token="--table-row-sm" isSolid />
-        {/* @layout-space-magic-ok: token 表分組標題列的列內距 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
-        <p className="py-2 text-caption font-medium text-fg-muted">Layout Space — 版面間距</p>
-        <Row label="--layout-space-loose" token="--layout-space-loose" isSolid={false} />
-        <Row label="--layout-space-tight" token="--layout-space-tight" isSolid={false} />
-      </div>
-    )
-  },
+        <p>中間一組使用 <code>data-density="lg"</code>，再用 <code>data-ui-size="md"</code> 保留原本的按鈕高度。</p>
+      </TutorialSection>
+      <Toaster />
+    </TutorialPage>
+  ),
 }
-
-
-// ── 2. UI Size ───────────────────────────────────────────────────────────────
 
 export const UISize: Story = {
   name: 'UI 尺寸',
   parameters: {
     docs: {
       description: {
-        story: '元件高度 semantic token。Field height 用於 Button、Input 等互動元件。Table row 用於 DataTable。',
+        story: '比較兩種密度下的元件高度。最小尺寸 xs 固定為 24px。',
       },
     },
   },
@@ -200,7 +152,7 @@ export const UISize: Story = {
     // 段落 = 共用教學頁元件的 TutorialSection(2026-10-20 T7 甲:原本兩組表格之間只有 loose,與組內「標題 → 表格」同一個量級)
     <TutorialPage>
       {/* 表格寬 = 原本的整頁 max-w-2xl(頁根不再自訂寬,BA-tutorial-width) */}
-      <TutorialSection title="Field Height（Button、Input、SelectionItem）">
+      <TutorialSection title="按鈕與輸入框高度">
         <div className="max-w-2xl">
           <ColHeader />
           <TokenRow attr="data-ui-size" token="--field-height-xs" md="24px" lg="24px" />
@@ -209,7 +161,7 @@ export const UISize: Story = {
           <TokenRow attr="data-ui-size" token="--field-height-lg" md="36px" lg="40px" />
         </div>
       </TutorialSection>
-      <TutorialSection title="Table Row（DataTable）">
+      <TutorialSection title="表格列高">
         <div className="max-w-2xl">
           <ColHeader />
           <TokenRow attr="data-ui-size" token="--table-row-sm" md="32px" lg="40px" />
@@ -221,32 +173,28 @@ export const UISize: Story = {
   ),
 }
 
-
 // ── 3. Layout Space ──────────────────────────────────────────────────────────
-
-const LS_COLS = '220px 1fr 80px 1fr 80px'
 
 export const LayoutSpace: Story = {
   name: '版面間距',
   parameters: {
     docs: {
       description: {
-        story: '版面間距 token。用於頁面側邊、header 內距、body 收尾的結論留白。',
+        story: '切換密度時，頁面側邊和標頭留白跟著變，底部留白維持 48px。',
       },
     },
   },
   render: () => (
     <div className="max-w-2xl">
-      <ColHeader cols={LS_COLS} />
-      <TokenRow attr="data-layout-space" cols={LS_COLS} token="--layout-space-loose"  md="16px" lg="24px" desc="頁面側邊、內容區外層" isSolid={false} />
-      <TokenRow attr="data-layout-space" cols={LS_COLS} token="--layout-space-tight"  md="12px" lg="16px" desc="Header 上下內距" isSolid={false} />
+      <ColHeader />
+      <TokenRow attr="data-layout-space" token="--layout-space-loose"  md="16px" lg="24px" desc="頁面側邊、內容區外層" isSolid={false} />
+      <TokenRow attr="data-layout-space" token="--layout-space-tight"  md="12px" lg="16px" desc="標頭上下內距" isSolid={false} />
       {/* 2026-07-14 audit Dim 68:bottom ≠ 通用「頁面底部留白」— layoutSpace.spec.md 定義為
           「結論留白」(body 收尾);容器底看最後一個東西(spec 規則 4)*/}
-      <TokenRow attr="data-layout-space" cols={LS_COLS} token="--layout-space-bottom" md="48px" lg="48px" desc="body 收尾的結論留白" isSolid={false} />
+      <TokenRow attr="data-layout-space" token="--layout-space-bottom" md="48px" lg="48px" desc="內容區底部留白" isSolid={false} />
     </div>
   ),
 }
-
 
 // ── 4. Page Layout ───────────────────────────────────────────────────────────
 
@@ -256,7 +204,7 @@ export const PageLayout: Story = {
     layout: 'fullscreen',
     docs: {
       description: {
-        story: '兩種密度下的版面呼吸感對比。左側 md，右側 lg。',
+        story: '編輯專案名稱，對照兩種密度下的欄位、按鈕與頁面留白。',
       },
     },
   },
@@ -264,7 +212,7 @@ export const PageLayout: Story = {
 
     return (
       <>
-        <div className="flex min-h-64">
+        <div className="grid min-h-64 grid-cols-1 sm:grid-cols-2">
           <Page mode="md" />
           <Page mode="lg" />
         </div>
