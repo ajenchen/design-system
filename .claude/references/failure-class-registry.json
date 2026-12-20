@@ -2712,9 +2712,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0",
-   "sha": "19690cfd361e",
+   "sha": "8b7b227d5df4",
    "rest": true,
-   "reason": "只認一家標竿的理由、版本與原始碼出處;data-table-pinned-alignment 守引文那句,其餘是對照說明;2026-12-15 重判:第 4 條 BL-543 加的「消費端跟著改的型別」(產品直接相依 react-table 要同一大版、codemod upgrade 會改範圍)由 scripts/tests/test-design-system-codemod.mjs 量,其餘仍是說明;2026-12-16 重判:BL-011 改寫現況段與差異表「捲動機制」列(結構相同、兩招效能手法與試過拿掉的兩面量測、量到的數字與圖層),套件版本升 react-virtual ^3.15.1;結構錯位由 data-table-pinned-alignment 守、快捲 checkerboard 由 data-table-scroll-perception 量,其餘是出處與量測紀錄;2026-12-17 重判:差異表「捲動機制」列加第 (3) 招(捲動中,捲動方向那一側的緩衝掛到 20 列)與重量後的數字,末格由「未達標」改成「技術差異」;這一招有沒有掛由 data-table-overscan-adaptive-invariant A6 守(宣告在 data-table-scroll-performance.spec.md「預掛緩衝」),本段新增的仍是出處與量測紀錄;2026-12-18 重判(BL-673):現況段與差異表「捲動機制」列改成每一側一整塊黏住的面板(第 (5) 點)與面板後的四組同機數字,「還看得見的」改成面板後的張數與 user 選 B;結構錯位仍由 data-table-pinned-alignment 守,其餘是出處與量測紀錄;同日再判:第 (5) 點補一句列在讀屏樹裡的先後(由逐列變成每一側一整塊),是結構說明,讀屏樹改前改後的比對在證據檔 4-3;2026-12-19(規格核對後,BL-709 這一包):差異表加「欄虛擬化」「列虛擬化的最低列數」兩列,表頭補一句這兩列是讀 37.0.0 原始碼與官方文件判的、沒有實測;兩列都是差異登記與理由(寬表的橫向捲動與初次掛載沒有量),沒有新的可判條件"
+   "reason": "只認一家標竿的理由、版本與原始碼出處;data-table-pinned-alignment 守引文那句,其餘是對照說明;2026-12-15 重判:第 4 條 BL-543 加的「消費端跟著改的型別」(產品直接相依 react-table 要同一大版、codemod upgrade 會改範圍)由 scripts/tests/test-design-system-codemod.mjs 量,其餘仍是說明;2026-12-16 重判:BL-011 改寫現況段與差異表「捲動機制」列(結構相同、兩招效能手法與試過拿掉的兩面量測、量到的數字與圖層),套件版本升 react-virtual ^3.15.1;結構錯位由 data-table-pinned-alignment 守、快捲 checkerboard 由 data-table-scroll-perception 量,其餘是出處與量測紀錄;2026-12-17 重判:差異表「捲動機制」列加第 (3) 招(捲動中,捲動方向那一側的緩衝掛到 20 列)與重量後的數字,末格由「未達標」改成「技術差異」;這一招有沒有掛由 data-table-overscan-adaptive-invariant A6 守(宣告在 data-table-scroll-performance.spec.md「預掛緩衝」),本段新增的仍是出處與量測紀錄;2026-12-18 重判(BL-673):現況段與差異表「捲動機制」列改成每一側一整塊黏住的面板(第 (5) 點)與面板後的四組同機數字,「還看得見的」改成面板後的張數與 user 選 B;結構錯位仍由 data-table-pinned-alignment 守,其餘是出處與量測紀錄;同日再判:第 (5) 點補一句列在讀屏樹裡的先後(由逐列變成每一側一整塊),是結構說明,讀屏樹改前改後的比對在證據檔 4-3;2026-12-19(規格核對後,BL-709 這一包):差異表加「欄虛擬化」「列虛擬化的最低列數」兩列,表頭補一句這兩列是讀 37.0.0 原始碼與官方文件判的、沒有實測;兩列都是差異登記與理由(寬表的橫向捲動與初次掛載沒有量),沒有新的可判條件 2026-12-20(BL-709 r5)重判:差異表「捲動機制」列最後一格補最後一輪的結果(15 格達標 10 格、沒到的 5 格寫成已知取捨),量測紀錄,規則句沒動。"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0",
