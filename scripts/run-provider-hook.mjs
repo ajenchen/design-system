@@ -69,6 +69,13 @@ const sealedHookGuardsEnabled = process.env.GOVERNANCE_HOOK_SEALED_CORPUS === '1
 const transcriptSnapshotRoots = new Set()
 const hookCorpusSnapshotRoots = new Set()
 const activeHookChildren = new Set()
+// fail() 讀這三個值,宣告一律放在任何可能呼叫 fail / failIntegrity 的程式之前(含下方模組頂層載入契約的 try):
+// 宣告在後面 = TDZ,一般模式本該「警告 + 放行 exit 0」卻拋 ReferenceError、exit 1(BL-768;同族 F3:payloadStopHookActive)。
+// failureNoticeEvent:一般模式失敗通知走哪個 event 的 context(知道 event 後才設);providerStdoutCommitted:stdout 是否已開始輸出(再寫一筆 JSON 會壞)。
+let failureNoticeEvent = null
+let providerStdoutCommitted = false
+// Stop payload 的 stop_hook_active(布林才算數;讀到 payload 之前一律 undefined → Stop 的通知只給 user 看,見 transport 註解)。
+let payloadStopHookActive
 const TRANSCRIPT_SNAPSHOT_ATTEMPTS = 3
 const TRANSCRIPT_RETRY_BACKOFF_MS = 4
 const TRANSCRIPT_TEST_TRANSITION_TIMEOUT_MS = 2000
@@ -549,13 +556,8 @@ function warnDegraded(message) {
   writeStderrRecord(`GOVERNANCE_WARNING: ${String(message).slice(0, 900)}`)
 }
 
-// Event whose context channel carries the ordinary-lane failure notice (set once the event is known),
-// and whether batch output has begun on stdout (a second JSON record would corrupt it).
-let failureNoticeEvent = null
-let providerStdoutCommitted = false
-// Stop payload 的 stop_hook_active(布林才算數;讀到 payload 之前一律 undefined → Stop 的通知只給 user 看,見 transport 註解)。
-// 宣告放在 fail() 旁:not-registered 的通知在讀 payload 之前就可能送出,宣告在後面會撞 TDZ、通知被 try 吞掉(F3 實測)。
-let payloadStopHookActive
+// fail() 讀的三個 let(failureNoticeEvent / providerStdoutCommitted / payloadStopHookActive)宣告在檔頭(activeHookChildren 旁),
+// 不在這裡:模組頂層 try(載入 canonical 契約)失敗就呼叫 failIntegrity → fail,宣告在 try 之後會撞 TDZ(BL-768)。
 
 function fail(message) {
   const rawDetail = String(message).startsWith('GOVERNANCE_INTEGRITY:')

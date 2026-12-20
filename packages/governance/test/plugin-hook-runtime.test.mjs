@@ -776,6 +776,31 @@ test('N34: an ordinary-lane whole-batch failure is announced to the model, not o
   assert.match(JSON.parse(ordinary.stdout).hookSpecificOutput.additionalContext, /治理檢查這次整批沒有執行/)
 })
 
+// BL-768:canonical 契約在模組頂層載入就壞掉(這裡用 providers.json 換成 {})時,一般模式要「警告 + 放行 exit 0」。
+// 改前 fail() 讀的 let 宣告在頂層 try 之後 → TDZ:印完警告接著拋 ReferenceError、exit 1。嚴格模式照舊 exit 70。
+// 對照組:同一棵樹不弄壞 → exit 0、沒有整批略過(證明弄壞那一格紅的是契約載入那條路,不是樹本身就跑不起來)。
+test('BL-768: a canonical contract that fails at module load is fail-open in the ordinary lane (no TDZ)', async (t) => {
+  const { data, group, transcript } = await userPromptGroupFixture(t, ([first, second, third]) => ({
+    [first]: 'cat >/dev/null; exit 0',
+    [second]: 'cat >/dev/null; exit 0',
+    [third]: 'cat >/dev/null; exit 0',
+  }))
+  const payload = { hook_event_name: 'UserPromptSubmit', prompt: 'hi', transcript_path: transcript }
+  const intact = directGroupRun(data, { event: 'UserPromptSubmit', group, payload })
+  assert.equal(intact.status, 0, intact.stderr)
+  assert.doesNotMatch(intact.stderr, /hooks skipped \(fail-open\)/, 'control: the intact tree runs the batch')
+
+  await writeFile(resolve(data.plugin, 'packages/governance/canonical/providers.json'), '{}\n')
+  const ordinary = directGroupRun(data, { event: 'UserPromptSubmit', group, payload })
+  assert.match(ordinary.stderr, /hooks skipped \(fail-open\): provider hook adapter blocked:invalid canonical provider contract/)
+  assert.doesNotMatch(ordinary.stderr, /ReferenceError|before initialization/, 'fail() must not hit a TDZ on the module-load path')
+  assert.equal(ordinary.status, 0, `ordinary lane must stay fail-open:\n${ordinary.stderr}`)
+
+  const strict = directGroupRun(data, { event: 'UserPromptSubmit', group, payload, env: { GOVERNANCE_HOOK_STRICT: '1' } })
+  assert.equal(strict.status, 70, 'strict / CI lanes stay fail closed')
+  assert.match(strict.stderr, /GOVERNANCE_INTEGRITY: provider hook adapter blocked:invalid canonical provider contract/)
+})
+
 // BL-337:一般模式放行(整批沒跑 / 一支降級)要照實記一筆,防線健康讀得到發生幾次 —— 改前只在當次 context 提醒。
 // 兩面:唯讀模式(CI replay / hooks:test)不寫;寫入端與讀取端(scripts/lib/defense-health.mjs readAdapterFailureLog)用同一個目錄名。
 test('BL-337: ordinary-lane skips are recorded for defense health; read-only lanes record nothing', async (t) => {
