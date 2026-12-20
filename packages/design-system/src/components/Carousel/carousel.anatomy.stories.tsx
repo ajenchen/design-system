@@ -49,10 +49,8 @@ export const Overview: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Anatomy</H3>
-        <Desc>
-          Carousel 由五個子元件組成:Content(overflow-hidden 容器)+ Item(單張 slide)+ Previous/Next(hover-only 箭頭)+ Dots(底部中央指示器)。基於 embla-carousel-react v8 + shadcn API 結構。
-        </Desc>
+        <H3>輪播結構</H3>
+        <Desc>圖片在可視區內滑動，箭頭與指示點固定在可視區上方。這組照片會循環播放，最後一張仍可往後切換。</Desc>
         <div className="max-w-[640px]">
           <Carousel opts={{ loop: true }}>
             <CarouselContent>
@@ -67,7 +65,6 @@ export const Overview: Story = {
             <CarouselDots />
           </Carousel>
         </div>
-        <p className="text-footnote text-fg-muted mt-3">↑ hover 圖片區域即顯示左右箭頭</p>
       </div>
 
       <div>
@@ -79,8 +76,8 @@ export const Overview: Story = {
               <tr><Td mono>Carousel</Td><Td>根容器(role=region),onKeyDownCapture 鍵盤導覽,提供 context</Td><Td mono>relative · group/carousel</Td></tr>
               <tr><Td mono>CarouselContent</Td><Td>掛 Embla ref 的 overflow-hidden 視窗,內層 flex 排列 slides</Td><Td mono>overflow-hidden + flex(-ml-4)</Td></tr>
               <tr><Td mono>CarouselItem</Td><Td>單張 slide(role=group, aria-roledescription=slide)</Td><Td mono>shrink-0 grow-0 basis-full · pl-4</Td></tr>
-              <tr><Td mono>CarouselPrevious</Td><Td>左箭頭,hover-only 顯示</Td><Td mono>absolute left-3 top-1/2 · opacity-0 → hover 100%</Td></tr>
-              <tr><Td mono>CarouselNext</Td><Td>右箭頭,hover-only 顯示</Td><Td mono>absolute right-3 top-1/2 · opacity-0 → hover 100%</Td></tr>
+              <tr><Td mono>CarouselPrevious</Td><Td>左箭頭,移入指標或鍵盤聚焦時顯示</Td><Td mono>absolute left-3 top-1/2 · opacity-0 → hover 100%</Td></tr>
+              <tr><Td mono>CarouselNext</Td><Td>右箭頭,移入指標或鍵盤聚焦時顯示</Td><Td mono>absolute right-3 top-1/2 · opacity-0 → hover 100%</Td></tr>
               <tr><Td mono>CarouselDots</Td><Td>底部中央指示器(scrollSnaps &gt; 1 才渲染)</Td><Td mono>absolute bottom-3 left-1/2</Td></tr>
             </tbody>
           </table>
@@ -88,16 +85,16 @@ export const Overview: Story = {
       </div>
 
       <div>
-        <H3>Props 速查</H3>
+        <H3>屬性速查</H3>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
-            <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
+            <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['orientation', "'horizontal'|'vertical'", "'horizontal'", '99% 用 horizontal;vertical 供 story feed 等少見場景'],
+                ['orientation', "'horizontal'|'vertical'", "'horizontal'", '水平使用左右方向鍵，垂直使用上下方向鍵'],
                 ['opts', 'EmblaOptionsType', '—', <>Embla options(<code>loop</code>、<code>align</code>、<code>dragFree</code> 等)</>],
-                ['plugins', 'EmblaPluginType[]', '—', 'Embla plugins(consumer 可自行引入 Autoplay,但必須提供暫停機制)'],
-                ['setApi', '(api: CarouselApi) => void', '—', '向外部暴露 api 實例(自訂控制 / 外部指示器)'],
+                ['plugins', 'EmblaPluginType[]', '—', '如加入自動播放外掛，必須提供暫停操作'],
+                ['setApi', '(api: CarouselApi) => void', '—', '取得輪播實例，以便從外部切換圖片'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p as string}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -117,119 +114,39 @@ const InspectorInner = () => {
   const [simulateHover, setSimulateHover] = useState(false)
 
   return (
-    <div className="flex gap-6 items-start">
-      {/* Left: preview + blueprint */}
-      <div className="flex flex-col gap-5 min-w-[420px]">
-        {/* 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項),取代手刻 pill
-            (待辦總帳 C12⑥;同 file-upload / aspect-ratio 設計規格的 Inspector 已改的寫法):手刻 pill 把平常的底色寫成
-            透明底專用的 neutral-hover、選中又自創 bg-primary + text-white 的第三種選中樣式,還用了原生 <button> 與 text-[12px] 裸值 */}
-        <div className="flex items-center gap-3">
-          <span className="text-caption text-fg-muted">箭頭顯示:</span>
-          <SegmentedControl
-            size="sm"
-            aria-label="箭頭顯示"
-            value={simulateHover ? 'shown' : 'hidden'}
-            onValueChange={(v) => setSimulateHover(v === 'shown')}
-          >
-            <SegmentedControlItem value="hidden">預設(隱藏)</SegmentedControlItem>
-            <SegmentedControlItem value="shown">滑過 / 聚焦(顯示)</SegmentedControlItem>
-          </SegmentedControl>
-        </div>
-
-        {/* Preview with forced hover */}
-        <div className="px-6 py-6 rounded-md bg-canvas border border-divider">
-          <div className={simulateHover ? 'group/carousel-force' : ''}>
-            <style>{`
-              .group\\/carousel-force [class*="opacity-0"] { opacity: 1 !important; }
-            `}</style>
-            <Carousel opts={{ loop: true }}>
-              <CarouselContent>
-                {slides.slice(0, 3).map((s) => (
-                  <CarouselItem key={s.label}>
-                    <SampleSlide label={s.label} image={s.image} height={200} />
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-              <CarouselPrevious />
-              <CarouselNext />
-              <CarouselDots />
-            </Carousel>
-          </div>
-        </div>
-
-        {/* Blueprint */}
-        <div className="flex flex-col gap-2">
-          <div className="text-[11px] text-fg-muted">
-            關鍵區域(藍圖)
-          </div>
-          <div className="relative h-[200px] rounded-md border-2 border-dashed border-primary/30 bg-neutral-hover/40">
-            {/* Arrow positions */}
-            <div className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-md border-2 border-dashed border-info flex items-center justify-center text-[9px] text-info font-mono">
-              Prev
-            </div>
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-md border-2 border-dashed border-info flex items-center justify-center text-[9px] text-info font-mono">
-              Next
-            </div>
-            {/* Dots */}
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2 py-1 border-2 border-dashed border-success rounded-md">
-              <span className="w-6 h-1.5 rounded-full bg-foreground/60" />
-              <span className="w-1.5 h-1.5 rounded-full bg-foreground/30" />
-              <span className="w-1.5 h-1.5 rounded-full bg-foreground/30" />
-              <span className="text-[9px] text-success font-mono ml-1">Dots</span>
-            </div>
-          </div>
-          <p className="text-[10px] text-fg-muted font-mono">
-            Arrow:size="md"(h-field-md,default/md 32px / lg 36px,iconOnly 方形)· left/right-3 · top-1/2 · opacity 0 → hover / 鍵盤聚焦 100%<br />
-            Dots:bottom-3 · gap-1.5 · inactive 6px × 6px / active 24px × 6px
-          </p>
-        </div>
+    <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-[560px]">
+      <div className="flex items-center gap-3">
+        <span className="text-caption text-fg-muted">箭頭顯示:</span>
+        <SegmentedControl
+          size="sm"
+          aria-label="箭頭顯示"
+          value={simulateHover ? 'shown' : 'hidden'}
+          onValueChange={(v) => setSimulateHover(v === 'shown')}
+        >
+          <SegmentedControlItem value="hidden">預設</SegmentedControlItem>
+          <SegmentedControlItem value="shown">固定顯示</SegmentedControlItem>
+        </SegmentedControl>
       </div>
 
-      {/* Right: inspect panel */}
-      <div className="w-[320px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-          <span className="text-[12px] font-semibold text-foreground">Inspect</span>
-        </div>
-
-        {/* Arrow */}
-        <div className="px-4 py-3 border-b border-divider">
-          <div className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider mb-2">Arrow(Previous / Next)</div>
-          <div className="flex flex-col gap-1.5 text-[12px] font-mono">
-            <div className="flex justify-between"><span className="text-fg-muted">Component</span><span>&lt;Button variant="tertiary" size="md" iconOnly /&gt;</span></div>
-            <div className="flex justify-between"><span className="text-fg-muted">Size</span><span>h-field-md(field-height-md,iconOnly 方形)</span></div>
-            <div className="flex justify-between"><span className="text-fg-muted">Shape</span><span>rounded-full(documented 例外)</span></div>
-            <div className="flex justify-between items-center"><span className="text-fg-muted">Fill</span><TokenCell token="--surface" /></div>
-            <div className="flex justify-between items-center"><span className="text-fg-muted">Stroke</span><TokenCell token="--border" /></div>
-            <div className="flex justify-between items-center"><span className="text-fg-muted">Hover</span><span>text/border → --primary-hover(Button tertiary)</span></div>
-            <div className="flex justify-between"><span className="text-fg-muted">Icon</span><span>16px(Button 程式化)</span></div>
-            <div className="flex justify-between"><span className="text-fg-muted">Opacity</span><span>0 → 100(group-hover / has-[:focus-visible])</span></div>
-          </div>
-        </div>
-
-        {/* Dots */}
-        <div className="px-4 py-3 border-b border-divider">
-          <div className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider mb-2">Dots</div>
-          <div className="flex flex-col gap-1.5 text-[12px] font-mono">
-            <div className="flex justify-between"><span className="text-fg-muted">Position</span><span>absolute bottom-3</span></div>
-            <div className="flex justify-between"><span className="text-fg-muted">Gap</span><span>gap-1.5(6px)</span></div>
-            <div className="flex justify-between"><span className="text-fg-muted">Inactive</span><span>w-1.5 h-1.5 / bg-on-emphasis/60</span></div>
-            <div className="flex justify-between"><span className="text-fg-muted">Hover</span><span>bg-on-emphasis/80</span></div>
-            <div className="flex justify-between"><span className="text-fg-muted">Active</span><span>w-6 h-1.5 / bg-on-emphasis</span></div>
-            <div className="flex justify-between"><span className="text-fg-muted">Render</span><span>scrollSnaps &gt; 1</span></div>
-          </div>
-        </div>
-
-        {/* A11y */}
-        <div className="px-4 py-3">
-          <div className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider mb-2">A11y</div>
-          <div className="flex flex-col gap-1.5 text-[12px] font-mono">
-            <div className="flex justify-between"><span className="text-fg-muted">Root</span><span>role="region"</span></div>
-            <div className="flex justify-between"><span className="text-fg-muted">Item</span><span>role="group"</span></div>
-            <div className="flex justify-between"><span className="text-fg-muted">Dots</span><span>role="group" + button</span></div>
-            <div className="flex justify-between"><span className="text-fg-muted">Keyboard</span><span>ArrowLeft / ArrowRight</span></div>
-          </div>
-        </div>
-      </div>
+      <Carousel opts={{ loop: true }}>
+        <CarouselContent>
+          {slides.slice(0, 3).map((s) => (
+            <CarouselItem key={s.label}>
+              <SampleSlide label={s.label} image={s.image} height={200} />
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+        <CarouselPrevious wrapperClassName={simulateHover ? 'opacity-100' : undefined} />
+        <CarouselNext wrapperClassName={simulateHover ? 'opacity-100' : undefined} />
+        <CarouselDots />
+      </Carousel>
+      <table className="text-caption border-collapse">
+        <thead><tr><Th>部位</Th><Th>位置與顯示條件</Th></tr></thead>
+        <tbody>
+          <tr><Td>切換箭頭</Td><Td>左右各內縮 12px，垂直置中。{simulateHover ? '目前固定顯示。' : '指標移入或鍵盤聚焦時顯示。'}</Td></tr>
+          <tr><Td>指示點</Td><Td>底部內縮 12px，水平置中，選中時寬度增加至 24px。</Td></tr>
+        </tbody>
+      </table>
     </div>
   )
 }
@@ -239,8 +156,8 @@ export const Inspector: Story = {
   render: () => (
     <div className="flex flex-col gap-4">
       <div>
-        <H3>元件檢閱器</H3>
-        <Desc>切換 default / hover 狀態,查看 arrow 出現的視覺差異與 token。</Desc>
+        <H3>檢查箭頭位置</H3>
+        <Desc>切到「固定顯示」後逐張檢查，確認兩側的箭頭沒有遮住照片上的標題。</Desc>
       </div>
       <InspectorInner />
     </div>
@@ -256,8 +173,8 @@ export const ColorMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Arrow(浮層按鈕)</H3>
-        <Desc>Arrow 為 <code>&lt;Button variant="tertiary"&gt;</code>——<code>bg-surface</code> + <code>border-border</code>,無 elevation shadow,rounded-full 圓形,疊在照片或內容上仍清晰可見。</Desc>
+        <H3>切換箭頭</H3>
+        <Desc>預設使用圓形 tertiary 按鈕，底色和邊框沿用 Button，沒有額外陰影。</Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead><tr><Th>State</Th><Th>Fill</Th><Th>Stroke</Th><Th>Shadow</Th><Th>Opacity</Th></tr></thead>
@@ -303,10 +220,8 @@ export const ColorMatrix: Story = {
       </div>
 
       <div>
-        <H3>Dots(photo overlay convention)</H3>
-        <Desc>
-          Dots 採「白點於照片上」慣例(Ant Carousel:點用白色 colorBgContainer、未選 opacity 0.2、選中加寬到 dotActiveWidth = 24,https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/carousel/style/index.ts#L307-L331 、#L454)——active 不靠變色而是加寬至 24px,對色弱使用者更友善。
-        </Desc>
+        <H3>照片上的指示點</H3>
+        <Desc>目前的指示點較寬，指標移入時保持原色。其他指示點在移入時提高不透明度。</Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead><tr><Th>State</Th><Th>Width × Height</Th><Th>Fill</Th><Th>視覺樣本</Th></tr></thead>
@@ -359,9 +274,7 @@ export const SizeMatrix: Story = {
     <div className="flex flex-col gap-8">
       <div>
         <H3>固定尺寸</H3>
-        <Desc>
-          Carousel 沒有 size prop——arrow / dots 視覺尺寸固定,適合疊於任何尺寸 slide 上。Slide 本身尺寸由 consumer 決定(aspect-ratio / fixed height)。
-        </Desc>
+        <Desc>箭頭沿用按鈕尺寸，指示點維持固定大小。圖片高度由外層版面或長寬比決定。</Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead><tr><Th>元素</Th><Th>Size</Th><Th>理由</Th></tr></thead>
@@ -369,7 +282,7 @@ export const SizeMatrix: Story = {
               <tr>
                 <Td mono>Arrow button</Td>
                 <Td mono>size="md"(h-field-md,default/md 32px / lg 36px)</Td>
-                <Td>iconOnly 方形,繼承 Button md 尺寸;rounded-full 圓形於照片 overlay 上的世界級慣例(Airbnb / Instagram / Netflix)</Td>
+                <Td>按鈕隨欄位尺寸設定調整，保持圓形。</Td>
               </tr>
               <tr>
                 <Td mono>Arrow icon</Td>
@@ -385,7 +298,7 @@ export const SizeMatrix: Story = {
                 <Td mono>Dot inactive</Td>
                 <Td mono>6 × 6 px</Td>
                 {/* 命中區實作 = carousel.tsx#CarouselDots;規則 = ds-canonical/references/hit-area-canonical.md「線與點」(原文「符合 minimum touch target」已於 2026-09-24 撤回) */}
-                <Td>小到不搶主視覺。6px 的點先天無法用指標瞄準,屬命中區規則的「線與點」例外:垂直擴到 24、水平各 ±3(dot 6 + gap 6 = 中心距 12,±3 恰相切零重疊,再寬必互搶點擊)。本 DS 以滑鼠指標的精度為前提</Td>
+                <Td>可點範圍上下各增加 9px，左右各增加 3px，避免和相鄰指示點重疊。</Td>
               </tr>
               <tr>
                 <Td mono>Dot active</Td>
@@ -419,10 +332,8 @@ export const StateBehavior: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Arrow hover-only 顯示</H3>
-        <Desc>
-          預設 opacity-0,父容器 <code>group-hover/carousel</code> 時顯示。鍵盤聚焦時強制顯示(<code>has-[:focus-visible]</code>,不需 hover;滑鼠點過的不常駐)。邊界時(canScrollPrev / Next = false)直接消失,不顯示 disabled 視覺。
-        </Desc>
+        <H3>切換到第一張與最後一張</H3>
+        <Desc>點指示點直接換圖。非循環模式下，到達端點時會隱藏不能再前進的箭頭。若用鍵盤按到端點，該箭頭會保留至焦點離開。</Desc>
         <div className="max-w-[560px]">
           <Carousel>
             <CarouselContent>
@@ -436,50 +347,11 @@ export const StateBehavior: Story = {
             <CarouselNext />
             <CarouselDots />
           </Carousel>
-          <p className="text-footnote text-fg-muted mt-2">
-            ↑ 非 loop 模式 · 第一張時左箭頭消失 / 最後一張時右箭頭消失(opacity-0 + pointer-events-none)
-          </p>
         </div>
       </div>
-
       <div>
-        <H3>Dots click 跳 snap</H3>
-        <Desc>點 dot 直接跳該張;active dot 加寬 24px 與 inactive 形成明確對比。</Desc>
-        <div className="max-w-[560px]">
-          <Carousel>
-            <CarouselContent>
-              {slides.map((s) => (
-                <CarouselItem key={s.label}>
-                  <SampleSlide label={s.label} image={s.image} height={200} />
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-            <CarouselPrevious />
-            <CarouselNext />
-            <CarouselDots />
-          </Carousel>
-          <p className="text-footnote text-fg-muted mt-2">↑ 點底部 dot 直接跳至該張</p>
-        </div>
-      </div>
-
-      <div>
-        <H3>鍵盤操作</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead><tr><Th>按鍵</Th><Th>行為</Th></tr></thead>
-            <tbody>
-              <tr><Td mono>ArrowLeft / ArrowUp</Td><Td>上一張(horizontal 用 ←,vertical 用 ↑;onKeyDownCapture 於根容器)</Td></tr>
-              <tr><Td mono>ArrowRight / ArrowDown</Td><Td>下一張(horizontal 用 →,vertical 用 ↓)</Td></tr>
-              <tr><Td mono>Tab</Td><Td>循序 Tab(sequential Tab)進入 Previous → Next → 每個 Dot;邊界時 disabled 的箭頭自動跳出 Tab 順序</Td></tr>
-              <tr><Td mono>Enter / Space</Td><Td>觸發當前 focus 的 arrow / dot</Td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div>
-        <H3>單一項目不渲染 dots</H3>
-        <Desc><code>scrollSnaps.length &lt;= 1</code> 時 <code>CarouselDots</code> 自動 return null——consumer 不必手動判斷。</Desc>
+        <H3>只有一張照片</H3>
+        <Desc>只有一個停靠位置時，指示點會自動省略，兩側箭頭也無法操作。</Desc>
         <div className="max-w-[560px]">
           <Carousel>
             <CarouselContent>
@@ -491,7 +363,6 @@ export const StateBehavior: Story = {
             <CarouselNext />
             <CarouselDots />
           </Carousel>
-          <p className="text-footnote text-fg-muted mt-2">↑ 只有 1 張 · dots 不渲染 · arrow 也會因無處可去而隱藏</p>
         </div>
       </div>
     </div>
@@ -506,7 +377,8 @@ export const Accessibility = {
     <div className="max-w-3xl text-body text-fg-secondary">
       {/* 標題 → 一段文字 = tight(內容之間本來就是 tight;A4 甲,寫死 mb-2 改 token、跟著密度)。出處(不給讀者看):carousel.spec.md「A11y 預設」 */}
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"  ARIA  :\n\n- 根容器 "}<code>{"role=\"region\""}</code>{" + "}<code>{"aria-roledescription=\"carousel\""}</code>{" + "}<code>{"aria-label=\"輪播\""}</code>{"(consumer 可覆寫)\n- 每個 "}<code>{"CarouselItem"}</code>{" "}<code>{"role=\"group\""}</code>{" + "}<code>{"aria-roledescription=\"slide\""}</code>{"\n- Arrow 為 DS Button,"}<code>{"aria-label"}</code>{" 預設「上一張」/「下一張」(prop 可覆寫供 i18n);邊界時 native "}<code>{"disabled"}</code>{",wrapper 同時 "}<code>{"opacity-0"}</code>{" + "}<code>{"pointer-events-none"}</code>{"——整顆按鈕從畫面與 Tab 順序消失,不顯示 disabled 樣式\n- Dots 容器 "}<code>{"role=\"group\""}</code>{" + "}<code>{"aria-label=\"輪播指示器\""}</code>{";每個 dot 為原生 "}<code>{"<button>"}</code>{" + "}<code>{"aria-label=\"跳至第 N 張\""}</code>{",目前這張的 dot "}<code>{"aria-current=\"true\""}</code>{"(對齊 FileViewer filmstrip canonical;為何不用 tabs 模型詳 spec「A11y 預設」)\n\n  Keyboard 行為  :\n\n- ←/→(horizontal)或 ↑/↓(vertical) — 上一張 / 下一張(鍵盤方向對齊內容捲動方向;根容器 "}<code>{"onKeyDownCapture"}</code>{" + "}<code>{"preventDefault"}</code>{" 避免頁面捲動)。根容器本身無 tabIndex,方向鍵在焦點位於 carousel 內任一控制項(arrow / dot)時生效\n- Tab — 各控制項為原生 "}<code>{"<button>"}</code>{",各自獨立 tab stop;邊界時 disabled 的箭頭不可聚焦,自動跳出 Tab 順序\n- Enter / Space — 觸發當前 focus 的 arrow / dot(原生 "}<code>{"<button>"}</code>{" 預設行為)\n\n  Focus  :arrow wrapper 預設 "}<code>{"opacity-0"}</code>{",後代 arrow 有鍵盤焦點("}<code>{":focus-visible"}</code>{")時強制顯示(不需 hover,焦點必可見;滑鼠點過的不常駐),Button 自身 focus-visible 走全域 "}<code>{":focus-visible"}</code>{" 外描邊("}<code>{"outline: 2px solid var(--ring)"}</code>{",往外 2px;元件不寫任何 class);dot focus-visible 同走全域外描邊(原生 "}<code>{"<button>"}</code>{",不寫任何 class)。\n\n  驗證  :Storybook a11y addon panel 應 0 critical violation;不靠滑鼠即可完整切張與跳張。"}</p>
+      <p>輪播是具名的 <code>region</code>，每張投影片是 <code>group</code>。自訂 <code>aria-label</code> 時請保留可辨識的名稱與位置。指示點是一組按鈕，<code>aria-current="true"</code> 表示目前位置。</p>
+      <p>按 Tab 依序移到可用的箭頭和各個指示點，按 Enter 或空白鍵啟動。焦點在輪播裡時，用左右方向鍵換圖，垂直輪播則用上下方向鍵。鍵盤聚焦時箭頭會顯示，即使到了端點也會保留到焦點離開。</p>
     </div>
   ),
 }

@@ -63,6 +63,7 @@ function HiddenItems({ shape, count }: { shape: ShapeKey; count: number }) {
       {HIDDEN_LABELS.slice(0, Math.min(count, HIDDEN_LABELS.length)).map((label) => (
         <Tag key={label} size="sm">{label}</Tag>
       ))}
+      {count > HIDDEN_LABELS.length && <span>另有 {count - HIDDEN_LABELS.length} 項</span>}
     </>
   )
 }
@@ -88,27 +89,11 @@ export const Overview: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Anatomy</H3>
-        <Desc>
-          OverflowIndicator = 「+N trigger pill」+「HoverCard 浮層展開隱藏內容」的組合 primitive。trigger 本身只有計數
-          pill,真正的內容由 children 傳入、透過 HoverCard 呈現。兩種形狀:
-          <code className="font-mono text-footnote mx-1">circle</code>(Avatar stack 用)與
-          <code className="font-mono text-footnote mx-1">tag</code>(Tag 組溢出用)。
-        </Desc>
-        <div className="flex items-center gap-6">
-          <div className="flex flex-col items-center gap-2">
-            <OverflowIndicator count={5} shape="circle" size="md">
-              <HiddenItems shape="circle" count={5} />
-            </OverflowIndicator>
-            <span className="text-footnote text-fg-muted font-mono">shape="circle"</span>
-          </div>
-          <div className="flex flex-col items-center gap-2">
-            <OverflowIndicator count={3} shape="tag" size="md">
-              <HiddenItems shape="tag" count={3} />
-            </OverflowIndicator>
-            <span className="text-footnote text-fg-muted font-mono">shape="tag"</span>
-          </div>
-        </div>
+        <H3>計數與預覽</H3>
+        <Desc><code>count</code> 是未顯示的項目數。滑過或聚焦計數時，<code>HoverCard</code> 會顯示傳入的 <code>children</code>。</Desc>
+        <OverflowIndicator count={3} shape="tag" size="md">
+          <HiddenItems shape="tag" count={3} />
+        </OverflowIndicator>
       </div>
 
       <div>
@@ -165,19 +150,19 @@ export const Overview: Story = {
                 <Td mono>count</Td>
                 <Td mono>number</Td>
                 <Td>—(必填)</Td>
-                <Td>隱藏項目數量。≤ 0 時 return null。</Td>
+                <Td>未顯示的項目數。小於或等於零就不顯示計數。</Td>
               </tr>
               <tr>
                 <Td mono>shape</Td>
                 <Td mono>'circle' | 'tag'</Td>
                 <Td mono>'circle'</Td>
-                <Td>trigger 外形</Td>
+                <Td>計數形狀</Td>
               </tr>
               <tr>
                 <Td mono>size</Td>
                 <Td mono>'sm' | 'md' | 'lg'</Td>
                 <Td mono>'md'</Td>
-                <Td>trigger 尺寸(lg 視覺同 md)</Td>
+                <Td>計數尺寸</Td>
               </tr>
               <tr>
                 <Td mono>children</Td>
@@ -237,9 +222,9 @@ function OverflowInspector() {
         <div>
           <H3>即時預覽</H3>
           <div className="p-6 rounded-md border border-divider bg-muted flex items-center gap-4">
-            <span className="text-caption text-fg-muted">hover 看展開:</span>
+            <span className="text-caption text-fg-muted">滑過或聚焦查看預覽</span>
             <OverflowIndicator count={count} shape={shape} size={size}>
-              <HiddenPeople count={count} />
+              <HiddenItems shape={shape} count={count} />
             </OverflowIndicator>
           </div>
         </div>
@@ -265,22 +250,22 @@ function OverflowInspector() {
 
       <ExampleStack>
         <div>
-          <H3>Shape</H3>
+          <H3>形狀</H3>
           {/* 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項);取代手刻 pill:它靜止借 neutral-hover、hover 借 neutral-active(color.spec.md 成對 token 錯配) */}
-          <SegmentedControl size="sm" aria-label="Shape" value={shape} onValueChange={(v) => setShape(v as ShapeKey)}>
+          <SegmentedControl size="sm" aria-label="形狀" value={shape} onValueChange={(v) => setShape(v as ShapeKey)}>
             {SHAPES.map((s) => <SegmentedControlItem key={s} value={s}>{s}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
 
         <div>
-          <H3>Size</H3>
-          <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
+          <H3>尺寸</H3>
+          <SegmentedControl size="sm" aria-label="尺寸" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
             {SIZES.map((s) => <SegmentedControlItem key={s} value={s}>{s}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
 
         <div>
-          <H3>Count</H3>
+          <H3>隱藏數量</H3>
           {/* DS Slider 取代原生 range(稽核 L054「有元件就用元件」) */}
           <Slider min={1} max={30} value={[count]} onValueChange={(v) => setCount(v[0] ?? 1)} aria-label="調整隱藏項目數量" />
           <div className="text-caption text-fg-secondary">隱藏 {count} 項</div>
@@ -338,52 +323,8 @@ export const ShapeMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Shape × 使用情境</H3>
-        <Desc>
-          兩種形狀對應不同的消費場景——circle 跟 Avatar stack 的圓形單元一致,tag 跟 Tag 組的 rounded rectangle
-          一致。Consumer 選哪個由「被溢出的項目」形狀決定,不是色彩決策。
-        </Desc>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead>
-              <tr>
-                <Th>Shape</Th>
-                <Th>外形</Th>
-                <Th>樣式</Th>
-                <Th>典型 consumer</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <Td mono>circle</Td>
-                <Td>
-                  <OverflowIndicator count={5} shape="circle" size="md">
-                    <HiddenItems shape="circle" count={5} />
-                  </OverflowIndicator>
-                </Td>
-                <Td mono>rounded-full · 內層圓 bg-secondary · text-foreground · font-medium</Td>
-                <Td>PeoplePicker / Avatar Group +N</Td>
-              </tr>
-              <tr>
-                <Td mono>tag</Td>
-                <Td>
-                  <OverflowIndicator count={5} shape="tag" size="md">
-                    <HiddenItems shape="tag" count={5} />
-                  </OverflowIndicator>
-                </Td>
-                <Td mono>tagVariants neutral · rounded-md · 同 Tag 視覺</Td>
-                <Td>Combobox multi-select tag 溢出(Breadcrumb 收合走 BreadcrumbEllipsis canonical,非本元件)</Td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div>
-        <H3>Shape × Size 視覺矩陣</H3>
-        <Desc>
-          3 × 2 矩陣:三個 size(sm / md / lg)× 兩個 shape。lg 視覺等同 md,因為 HoverCard 的 +N 不需要再放大。
-        </Desc>
+        <H3>形狀與尺寸</H3>
+        <Desc>圓形（circle）與頭像堆疊對齊，標籤形（tag）與多選欄位的標籤對齊。兩者都使用 <code>--secondary</code> 底色。</Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead>
@@ -424,10 +365,9 @@ export const SizeMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>Size token 對照</H3>
+        <H3>高度與字級</H3>
         <Desc>
-          對齊 Tag family 的 sm / md 尺寸(20 / 24px)。lg 視覺等同 md——hover trigger 不需要繼續放大(HoverCard
-          內容才是重點)。
+          中、大尺寸高度相同。相同高度下，標籤形的字比圓形大 2px。
         </Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
@@ -465,8 +405,7 @@ export const SizeMatrix: Story = {
       </div>
 
       <div>
-        <H3>Consumer 場景對照</H3>
-        <Desc>三個 consumer 場景對應的 size 選擇:</Desc>
+        <H3>計數與相鄰項目等高</H3>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead>
@@ -478,7 +417,7 @@ export const SizeMatrix: Story = {
             </thead>
             <tbody>
               <tr>
-                <Td>DataTable row 人員欄位(20px avatar stack)</Td>
+                <Td>表格內的 20px 頭像</Td>
                 <Td mono>sm</Td>
                 <Td>
                   <div className={`flex items-center ${AVATAR_STACK_CLASS}`}>
@@ -497,7 +436,7 @@ export const SizeMatrix: Story = {
                 </Td>
               </tr>
               <tr>
-                <Td>Combobox 單行 tag 溢出(sm tag)</Td>
+                <Td>單行多選標籤</Td>
                 <Td mono>sm</Td>
                 <Td>
                   <div className="flex items-center gap-1">
@@ -510,7 +449,7 @@ export const SizeMatrix: Story = {
                 </Td>
               </tr>
               <tr>
-                <Td>Field md 內的 avatar stack(24px)</Td>
+                <Td>欄位內的 24px 頭像</Td>
                 <Td mono>md</Td>
                 <Td>
                   <div className={`flex items-center ${AVATAR_STACK_CLASS}`}>
@@ -541,11 +480,8 @@ export const Accessibility = {
     <div className="max-w-3xl text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p><b>ARIA / Pattern</b>:對齊 <a href="https://www.w3.org/WAI/ARIA/apg/patterns/" target="_blank" rel="noopener noreferrer">W3C ARIA Authoring Practices Guide</a> 對應 pattern。</p>
-        <p><b>互動行為</b>:</p>
-        <p>+N trigger 是 keyboard-focusable 計數 span（tabIndex=0；不掛 role / aria-haspopup——沒有啟動行為卻宣告了,對輔助技術是空承諾）。HoverCard 在 hover 或 trigger 取得 focus 時自動展開，沒有「按 Enter 開選單」的鍵盤指令，也沒有 click 切換。</p>
-        <p><b>Focus</b>:trigger 是 tab stop（focus-visible ring，鍵盤使用者可 focus 開啟 HoverCard 看溢出內容）；HoverCard 內展開的內容不接受鍵盤 focus——Radix 強制 content 內 tabbable node 為 tabindex=-1，鍵盤等效操作由主列可見項承擔，需鍵盤可操作的互動浮層改用 Popover（click 觸發）。</p>
-        <p><b>驗證</b>:Storybook a11y addon panel 應 0 critical violation；HoverCard 內容透過 hover 或 focus 自動顯示（非鍵盤指令觸發）。WCAG AA contrast ≥ 4.5:1（text）/ 3:1（UI）。</p>
+        <p>按 Tab 聚焦 <code>+N</code> 就會展開預覽。計數使用 <code>tabIndex="0"</code>，不宣告按鈕角色，也無需按 Enter。</p>
+        <p>鍵盤焦點無法進入預覽內容。移除或編輯等動作要在主列提供等效操作，或改用點擊開啟的 Popover。</p>
       </div>
     </div>
   ),

@@ -140,7 +140,7 @@ export const Overview = {
   render: () => (
     <div className="flex flex-col gap-8">
       {/* Anatomy */}
-      <ExampleSection title="結構（Anatomy）" description="Inline label，用於分類標籤、狀態標記、多選已選值。icon 與 avatar 互斥，onRemove 自動渲染 remove 按鈕。">
+      <ExampleSection title="結構（Anatomy）" description="文字前可放圖示或頭像，兩者擇一。傳入 onRemove 時，尾端顯示移除鈕。">
         <div className="flex gap-8">
           {/* Text only */}
           <div className="flex flex-col gap-2 items-start">
@@ -321,7 +321,7 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={size === 'sm' ? 'h-5' : 'h-6'} value={s.height} /></div>
               </div>
             </div>
-            <p className="text-[10px] text-fg-muted">寬度為示意比例，實際由內容決定。不用 gap——text padding 自然拉開 icon/dismiss 間距。</p>
+            <p className="text-[10px] text-fg-muted">寬度依內容決定。文字兩側內距隔開圖示與移除鈕。</p>
           </div>
         </div>
 
@@ -373,7 +373,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="選擇任意組合，即時查看所有 token。開發只需確認 token 正確——theme 的值解析由系統處理。">
+    <ExampleSection title="元件檢閱器" description="切換色相、尺寸或移除鈕，查看對應的色彩與間距。">
       <InspectorInner />
     </ExampleSection>
   ),
@@ -387,7 +387,7 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Variant 色彩對照" description="Tag 無 hover/active 狀態（非互動元件），只有單一色彩組合。Subtle 模式有色 variant 文字用 --color-&#123;hue&#125;-7 primitive（step-7，不隨 dark mode 反轉），neutral 用 foreground。Solid 模式 step-6 背景 + on-emphasis 配對文字:白字對比不低於綠色的 hue 用白字（--on-emphasis），低於綠色的 hue（yellow/amber/lime）用深字（--on-emphasis-dark）。色塊即時渲染，切 dark mode 自動更新。" />
+      <ExampleSection title="淡色與實心的字色" description="淡色標籤的有色文字用色階 7，中性色用 foreground。實心底用色階 6，yellow、amber、lime 配深色文字，其餘配白字。" />
 
       {/* Subtle */}
       <ExampleSection title="Subtle（預設）">
@@ -514,7 +514,7 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Size Token 對照" description="三種尺寸（子元件補齊原則）：sm 配 field sm，md 配 field md，lg = md alias 配 field lg。Tag 尺寸不引用 field-height token——兩者獨立。" />
+      <ExampleSection title="Size Token 對照" description="搭配欄位時選擇同名尺寸。lg 與 md 的標籤等大，高度獨立於欄位。" />
 
       {/* Token comparison table */}
       <div className="overflow-x-auto">
@@ -600,7 +600,11 @@ export const Accessibility = {
   render: () => (
     <div className="max-w-3xl text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"靜態 Tag(無 onRemove)為純視覺呈現,無 keyboard / ARIA role / focus state;包進互動容器(Button / Card / Link)時 a11y 由容器決定。傳 onRemove 時 Tag 渲染原生 remove button(aria-label「移除 {label}」):Tab 可聚焦、Enter/Space 觸發移除、focus-visible 帶 outline ring(詳 spec「A11y 預設」)。"}</p>
+      <ul className="list-disc pl-5">
+        <li>一般標籤不佔 Tab 順序。文字截斷時可按 Tab 聚焦，查看完整名稱。</li>
+        <li>傳入 <code>onRemove</code> 後，移除鈕的讀屏名稱包含標籤文字。可用 Tab 聚焦，以 Enter 或空白鍵移除。</li>
+        <li>狀態須有文字或圖示輔助辨識。實際使用時檢查字色和底色的對比，有色標籤並非每種組合都達到 4.5:1。</li>
+      </ul>
     </div>
   ),
 }

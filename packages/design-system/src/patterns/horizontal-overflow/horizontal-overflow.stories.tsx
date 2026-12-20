@@ -28,13 +28,7 @@ const meta: Meta = {
     layout: 'padded',
     docs: {
       description: {
-        component: `
-**@internal** — 水平 overflow 的 canonical primitives + helpers(fade mask / scroll arrow / menu trigger / \`useScrollEdges\`),給任何「一排水平 items 可能塞不下容器」的 DS 元件共用。
-
-**Canonical 規則**:所有 overflow affordance 一律 \`<Button variant="text" size="sm" iconOnly>\`——overflow trigger 是「工具層」,不用 item 自身的視覺語言(chip 形狀 / tab 底線),不跟內容爭視覺重量。
-
-end-user 不直接 import——由 Tabs(\`overflow\` prop)/ Chip(\`layout\` prop)/ FileViewer filmstrip 消費;本頁是 DS contributor 的組裝參照。
-        `,
+        component: '一列放不下時，縮圖可左右捲動，分頁可用選單直接跳轉。這裡示範元件內部的組合方式，產品頁可直接使用 Tabs 或 Chip。',
       },
     },
   },
@@ -62,7 +56,7 @@ function FilmstripScrollDemo() {
   })
 
   return (
-    <div className="relative w-[480px]">
+    <div className="relative w-[480px] max-w-full">
       <div
         ref={scrollRef}
         tabIndex={0}
@@ -100,10 +94,8 @@ export const ScrollMode: Story = {
     <div className="flex flex-col gap-[var(--layout-space-tight)]">
       <FilmstripScrollDemo />
       <p className="max-w-[480px] text-caption text-fg-muted">
-        簡報縮圖列(對標 FileViewer filmstrip)。fade mask 提示還有內容,arrow 一次捲 80% 容器寬;
-        到達邊緣時該側 arrow 與 fade 自動消失。fade 延伸到 arrow 底下(Material 3 scrim 原理
-        {/* @benchmark-unverified: 對齊 horizontal-overflow.spec.md 已顯式撤回之同句 marker */}),
-        避免透明按鈕 icon 跟 item 文字視覺打架。
+        淡出的邊緣表示還有縮圖。按箭頭捲動約八成寬度，到底後該側箭頭消失。
+        看<StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — 水平捲動">分頁捲動</StoryLink>。
       </p>
     </div>
   ),
@@ -131,12 +123,7 @@ export const MenuMode: Story = {
         </DropdownMenu>
       </div>
       <p className="max-w-[480px] text-caption text-fg-muted">
-        專案設定頁籤塞不下時的 ⌄ 導覽選單(對標 Tabs overflow=&quot;menu&quot;)。trigger 是
-        forwardRef Button,Radix DropdownMenuTrigger asChild 接管 aria-expanded / data-state;
-        aria-label 必填且帶語境,hover 會自動冒出同名 tooltip。此處 defaultOpen 讓選單內容
-        直接可見(視覺快照覆蓋);正式 consumer 組裝見{' '}
-        <StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — 水平捲動">Tabs → 溢出處理 — 水平捲動</StoryLink>、
-        <StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — ⌄ 導覽選單">Tabs → 溢出處理 — ⌄ 導覽選單</StoryLink>。
+        用選單一次查看所有分頁。要試著切換，請看<StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — ⌄ 導覽選單">分頁導覽選單</StoryLink>。
       </p>
     </div>
   ),

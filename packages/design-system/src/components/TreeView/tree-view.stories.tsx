@@ -30,7 +30,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '呈現可展開的階層資料，支援選取、鍵盤導覽與拖放重排。資料具有父子關係且使用者需要逐層瀏覽資料夾、文件或分類時使用。' } },
+    docs: { description: { component: '逐層展開資料夾、文件或分類。可選取項目，也可以用鍵盤或拖曳重新排列。' } },
   },
 }
 export default meta
@@ -966,7 +966,7 @@ export const DeleteHandoff: Story = {
 export const LongLabel: Story = {
   name: '長標籤',
   parameters: {
-    docs: { description: { story: '名稱放不下時單行截斷;只有真的被截斷的那一列,滑鼠停在名稱上才出現完整名稱。' } },
+    docs: { description: { story: '滑過截短的檔名可查看全名。完整顯示的 logo.svg 不會出現提示。' } },
   },
   render: () => (
     // @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句)

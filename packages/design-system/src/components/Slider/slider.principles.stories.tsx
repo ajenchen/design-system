@@ -3,10 +3,9 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Slider } from './slider'
 import { Switch } from '@/design-system/components/Switch/switch'
-import { NumberInput } from '@/design-system/components/NumberInput/number-input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Field, FieldLabel, FieldDescription } from '@/design-system/components/Field/field'
-import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -16,14 +15,6 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-// 規格頁 / 原則頁 / 展示頁的樣本也要能操作(F-S2「畫面上看得到的按鈕都要能動」):受控元件自帶一份 state,改值會真的改
-function LiveNumberInput({ value: initial, ...rest }: React.ComponentProps<typeof NumberInput>) {
-  const [value, setValue] = React.useState(initial)
-  return <NumberInput {...rest} value={value} onChange={setValue} />
-}
-
-
-
 const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'max-w-md' })
 
 // ── UsageGuidance — 整合何時用 / 何時不用 / vs 近親(Polaris/Material/Ant 共識)
@@ -32,103 +23,44 @@ const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'ma
 export const UsageGuidance: Story = {
   name: '使用指引',
   render: () => {
-    const [volume, setVolume] = React.useState([70])
     const [price, setPrice] = React.useState([500, 3500])
-    // 「目前:X」讀這支 Slider 自己的值(稽核 M053:讀數要跟著拖動變,不是寫死)
-    const [sizeStep, setSizeStep] = React.useState([50])
     return (
-    <TutorialPage>
-      <UsageSection kind="when">
-        <p>使用者在意「相對位置」勝過「精確數字」的數值:亮度、音量、縮放、透明度;或用兩個把手選一段範圍(價格、日期、分數)。</p>
-        <TutorialList>
-          <li>
-            <StoryLink kind="Design System/Components/Slider/展示" name="容器尺寸對齊">表單內與 Input / NumberInput 並排的數值調整（容器尺寸對齊）</StoryLink>
-          </li>
-          <li>
-            <StoryLink kind="Design System/Components/Slider/展示" name="最小 / 最大 / 步階">價格 / 數量等有上下限與步階的調整（最小 / 最大 / 步階）</StoryLink>
-          </li>
-          <li>
-            <StoryLink kind="Design System/Components/Slider/展示" name="提交數值回呼">拖曳即時預覽、放開才送出查詢（提交數值回呼）</StoryLink>
-          </li>
-        </TutorialList>
-        <TutorialRule
-          title="Slider 的 sweet spot — 連續感受值 + 使用者在意「相對位置」勝過「精確數字」"
-          note="亮度 / 音量 / 縮放 / 透明度。拖曳 thumb 的觸感就是在「感受」這個值,不是輸入精確數字"
-        >
-          {/* 標籤 / 顯示值消費 Field(slider.spec.md「跟 Field 整合」:FieldLabel + Slider + FieldDescription;
-              spec「搭配顯示值」),不手刻文字標籤列 */}
-          <Field>
-            <FieldLabel>音量</FieldLabel>
-            <Slider value={volume} onValueChange={setVolume} />
-            <FieldDescription>目前 {volume[0]}%</FieldDescription>
-          </Field>
-        </TutorialRule>
-
-        <TutorialRule
-          title="Range mode — 範圍選取(價格 / 日期 / 分數)"
-          note="兩個 thumb 定義區間。使用者拖左右兩端感受範圍寬度,比打兩個精確數字直觀"
-        >
-          <Field>
-            <FieldLabel>價格範圍</FieldLabel>
-            <Slider value={price} onValueChange={setPrice} min={0} max={10000} step={100} />
-            <FieldDescription>${price[0]} – ${price[1]}</FieldDescription>
-          </Field>
-        </TutorialRule>
-      </UsageSection>
-
-      <UsageSection kind="whenNot">
-        <TutorialRule
-          title="❌ 離散少量選項(3-5 個):用 SegmentedControl / RadioGroup"
-          note="Slider 是連續軌道,設 step 強制 3 個離散點是反模式——使用者必須精準拖到對齊點。用分段控件更精確且直觀"
-        >
-          {/* 「❌ 反例 → 說明 → 正解」一條鏈 = 一組(說明同時指上方反例、引出下方正解) */}
-          <ExampleGroup>
+      <TutorialPage>
+        <UsageSection kind="when">
+          <TutorialRule
+            title="用兩個把手調整預算範圍"
+            note="選取價格區間時，兩個把手分別代表最低價與最高價。想縮小範圍，只要把兩端往內移。"
+          >
             <Field>
-              <FieldLabel>大小</FieldLabel>
-              <Slider value={sizeStep} onValueChange={setSizeStep} step={50} min={0} max={100} />
-              <FieldDescription>目前:{sizeStep[0] === 0 ? '小' : sizeStep[0] === 100 ? '大' : '中'}</FieldDescription>
+              <FieldLabel>價格範圍</FieldLabel>
+              <Slider value={price} onValueChange={setPrice} min={0} max={10000} step={100} aria-label="價格範圍" />
+              <FieldDescription>NT${price[0]?.toLocaleString('zh-TW')} 至 NT${price[1]?.toLocaleString('zh-TW')}</FieldDescription>
             </Field>
-            <ExampleCaption warn>↑ 強制拖到 0 / 50 / 100 的 Slider = 反模式。改 SegmentedControl:</ExampleCaption>
-            <SegmentedControl defaultValue="md">
+          </TutorialRule>
+          <TutorialList>
+            <li>音量、亮度等可邊調邊確認效果的設定，用一個把手即可。</li>
+            <li>每次變更都要重新查詢時，先顯示預覽，等<StoryLink kind="Design System/Components/Slider/展示" name="放開把手後套用價格上限">放開把手再套用</StoryLink>。</li>
+          </TutorialList>
+        </UsageSection>
+        <UsageSection kind="whenNot">
+          <TutorialRule title="少量選項直接攤開" note="只有小、中、大三種字級時，用 SegmentedControl 或 RadioGroup，讓每個選項都能直接點選。">
+            <SegmentedControl defaultValue="md" aria-label="字級">
               <SegmentedControlItem value="sm">小</SegmentedControlItem>
               <SegmentedControlItem value="md">中</SegmentedControlItem>
               <SegmentedControlItem value="lg">大</SegmentedControlItem>
             </SegmentedControl>
-          </ExampleGroup>
-        </TutorialRule>
-
-        <TutorialRule
-          title="❌ 精確數字輸入:用 NumberInput"
-          note="要使用者輸入精確數字(2490 這種)用 Slider 要拖半天還拖不準。Slider 跟 NumberInput 可以並用——Slider 粗略拖、NumberInput 精調"
-        >
-          <Field>
-            <FieldLabel>商品價格</FieldLabel>
-            <LiveNumberInput value={2490} prefix="$" />
-          </Field>
-          <ExampleCaption>↑ 金額不用 Slider,直接 NumberInput 輸入</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="❌ 布林 on/off:用 Switch"
-          note="on/off 不是「連續值」,不需要軌道"
-        >
-          {/* 獨立開關消費 Switch 自帶的 label(switch.spec.md「label / description 整合」:label 左 / 開關右) */}
-          <Switch defaultChecked label="啟用" />
-        </TutorialRule>
-      </UsageSection>
-
-      <UsageSection kind="siblings">
-        <TutorialList>
-          <li><strong>NumberInput</strong> —— 要精確數字或計數(「多少」):打字或 ± 調整;Slider 傳達的是位置。兩者可以並用:Slider 粗調、NumberInput 精調</li>
-          <li><strong>SegmentedControl / RadioGroup</strong> —— 3–5 個離散選項;Slider 是連續值</li>
-          <li><strong>Rating</strong> —— 1–5 分的評價;Slider 是連續數值(音量、價格)</li>
-        </TutorialList>
-      </UsageSection>
-    </TutorialPage>
+          </TutorialRule>
+        </UsageSection>
+        <UsageSection kind="siblings">
+          <TutorialList>
+            <li>填寫採購數量時用 NumberInput。也可以<StoryLink kind="Design System/Components/Slider/展示" name="拖曳或輸入音量">搭配滑桿</StoryLink>先粗調，再輸入精確數字。</li>
+            <li>開啟或關閉功能用 Switch，從一到五星給分用 Rating。</li>
+          </TutorialList>
+        </UsageSection>
+      </TutorialPage>
     )
   },
 }
-
 
 export const PositionAsStateRule: Story = {
   name: '位置/長度是狀態,不是顏色',
@@ -195,65 +127,28 @@ export const PositionAsStateRule: Story = {
 }
 
 export const HoverUsesShadowRule: Story = {
-  name: '滑鼠移過與按住時用陰影,不變色',
+  name: '滑過與拖曳的回饋',
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="Slider 是「位置指示器」,底色不該動"
-        note="按 button 時 bg 變色是合理的(button 是動作按下的視覺回饋)。Slider 的 thumb 不是 button——它是「現在值在這裡」的位置指示。底色變色會暗示「這是個可點擊的按鈕」,心智模型錯位"
+        title="讓人看出正握住哪個把手"
+        note="先將滑鼠移到把手上，再按住拖曳。注意把手的邊框顏色和陰影如何變化。白底和選取區間的填色維持不變。"
       >
-        <div>
-          <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">Hover thumb → 陰影 elevation-100</div>
-          <Slider defaultValue={[50]} aria-label="音量" />
-        </div>
-        <ExampleCaption>↑ hover 時 thumb 加 elevation-100,不改底色。對齊 Material 3 / iOS / Linear 共識</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="❌ 若改成 hover 時 thumb 變深色"
-        note="thumb 看起來像按鈕,使用者可能以為要「按下」才會生效——但 Slider 的互動是拖曳不是點擊。破壞 mental model"
-      >
-        <ExampleCaption warn>範例省略——設計上禁止此做法</ExampleCaption>
+        <Slider defaultValue={[50]} aria-label="音量" />
       </TutorialRule>
     </TutorialPage>
   ),
 }
 
 export const ThumbBindingRule: Story = {
-  name: 'Thumb 白底 + 邊框,不用實心',
+  name: '辨認範圍的兩端',
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="Thumb 白底 + 2px primary border(不是實心 primary)"
-        note="實心 primary thumb 在 range mode(兩個 thumb)+ primary range 一起時,會跟 range 融為一體,看不出 thumb 邊界。白底 + 邊框讓 thumb 浮出——thumb 白底是「被 range 圍住的空心洞」,border 是 range 的連續延伸"
+        title="兩端靠近時仍要看得出上下限"
+        note="把兩個把手往中間拖。白底讓把手和填色區間分開，靜止時同色的邊框則標出兩端。這裡保留 10 分的最小間距，避免兩端重疊。"
       >
-        <div>
-          <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">Range mode(兩個 thumb)</div>
-          <Slider defaultValue={[30, 70]} aria-label="價格範圍" />
-        </div>
-        <ExampleCaption>↑ 兩個 thumb 清楚浮在 range 上,邊界分明</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="Range ↔ Thumb border 必須同色(綁定規則)"
-        note="Thumb 坐落在 range 端點上,border 是 range 的視覺延續。兩者同色讓視覺一體——thumb 像是「range 圍住的洞」而不是「浮在 range 上的異物」。這個 mental model 更接近真實物理滑桿(handle 就是軌道的延伸)"
-      >
-        <div>
-          <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">Rest:range = primary + thumb border = primary</div>
-          <Slider defaultValue={[60]} aria-label="亮度" />
-        </div>
-        <div>
-          <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">Disabled:range = border + thumb border = border(同步降級)</div>
-          <Slider defaultValue={[60]} disabled aria-label="亮度（停用）" />
-        </div>
-        <ExampleCaption>↑ 兩個 state 下 range 和 thumb border 永遠同一個 token,不讓兩者漂移</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="❌ 實心 primary thumb(融色)"
-        note="實心 thumb 跟 primary range 同色,邊界看不清楚,range mode 下兩個 thumb 完全融入 range"
-      >
-        <ExampleCaption warn>設計上禁止——對齊 Material 3 / iOS / Linear 的空心 thumb 共識</ExampleCaption>
+        <Slider defaultValue={[30, 70]} minStepsBetweenThumbs={10} aria-label="分數範圍" />
       </TutorialRule>
     </TutorialPage>
   ),

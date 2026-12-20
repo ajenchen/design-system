@@ -27,7 +27,7 @@ export const Overview: Story = {
     <div className="flex flex-col gap-10">
       <div>
         <H3>Anatomy</H3>
-        <Desc>Chip 是 <a href="https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/docs/components/chip.md#L228-L234" className="text-primary hover:text-primary-hover font-medium" target="_blank" rel="noreferrer">Material Design Filter Chip</a> 實作——多選或單選的 pill 控件(<code>type</code> 必填)。基於 Radix ToggleGroup,橋接 DS token。視覺上是一排獨立的 <code>rounded-full</code> pill,各自有 <code>gap-2</code> 間距(非連體,這是跟 SegmentedControl 的主要差異)。</Desc>
+        <Desc>篩選選項放入 ChipGroup，指定 <code>type</code> 為 single 或 multiple。選項彼此以 <code>gap-2</code> 分開。獨立動作用 <code>variant="assist"</code>。</Desc>
         <ChipGroup type="multiple" defaultValue={['electronics', 'food']}>
           <Chip value="electronics">電子產品</Chip>
           <Chip value="furniture">家具</Chip>
@@ -145,11 +145,7 @@ export const ColorMatrix: Story = {
     <div className="flex flex-col gap-10">
       <div>
         <H3>狀態 × 色彩 Token 矩陣</H3>
-        <Desc>
-          Chip 採 pill-設計準則 選中規則(跟 SegmentedControl 共用;semantic.css SSOT,2026-07-06 拍板改 base):selected 時 <code>--primary</code> 同時染 border 和 text,
-          底色維持 <code>--surface</code> 不變——不用 primary-subtle 底色(那是 Button subtle 的視覺語言,跟 filter chip 不同)。
-          視覺輕量是 filter 語意必要條件,避免 chip 群組喧賓奪主壓過資料表格。
-        </Desc>
+        <Desc>選取後，邊框和文字改用 <code>--primary</code>，底色沿用 <code>--surface</code>。</Desc>
         <div className="overflow-x-auto mb-4">
           <table className="text-caption border-collapse min-w-[640px]">
             <thead>
@@ -197,7 +193,7 @@ export const ColorMatrix: Story = {
 
       <div>
         <H3>視覺並列對照</H3>
-        <Desc>左 default / 中 selected / 右 disabled,觀察 border 同時染 primary(base)的視覺變化(非 bg 變化)。</Desc>
+        <Desc>比較一般、已選、停用與已選後停用的差異。</Desc>
         <div className="flex items-center gap-8 px-6 py-5 rounded-md bg-canvas border border-divider">
           <div className="flex flex-col gap-2 items-start">
             <span className="text-footnote text-fg-muted font-mono">default</span>
@@ -224,18 +220,6 @@ export const ColorMatrix: Story = {
             </ChipGroup>
           </div>
         </div>
-        <p className="text-footnote text-fg-muted mt-3">
-          selected 只把 border + text 同步染 primary、底色維持 surface 不變,不做 bg 染色——保持 filter row 的視覺輕量(理由見下一段)。
-        </p>
-      </div>
-
-      <div>
-        <H3>為什麼不用 primary-subtle 底色</H3>
-        <Desc>
-          <code>--primary-subtle</code> 的 bg 染色是 Button subtle variant 的視覺語言,適用於「行為選項」(如 pagination hover);
-          Chip 是「篩選條件」,多選時可能同時亮 5-10 個——若每個都填底色,filter row 會蓋過主內容表格,破壞資訊層次。
-          只染 border + text 保持背景通透,對齊 SegmentedControl / Tabs 未選 hover 的 pill-設計準則。
-        </Desc>
       </div>
     </div>
   ),
@@ -247,7 +231,7 @@ export const SelectionMatrix: Story = {
     <div className="flex flex-col gap-8">
       <div>
         <H3>Multiple</H3>
-        <Desc>選取任意數量——filter panel 的 tag 選取、toolbar 多選過濾。</Desc>
+        <Desc>再按一次可取消，選取值以陣列保存。</Desc>
         <ChipGroup type="multiple" defaultValue={['zh', 'en']}>
           <Chip value="zh">中文</Chip>
           <Chip value="en">英文</Chip>
@@ -258,7 +242,7 @@ export const SelectionMatrix: Story = {
 
       <div>
         <H3>Single(單選)</H3>
-        <Desc>互斥單選——當需要 chip 的視覺感(rounded-full, 獨立 pill)但語意是互斥時使用。若需 compact 連體,改用 SegmentedControl。</Desc>
+        <Desc>選取值為單一字串。切換項目會取消前一項。</Desc>
         <ChipGroup type="single" defaultValue="all">
           <Chip value="all">全部</Chip>
           <Chip value="active">進行中</Chip>
@@ -274,12 +258,7 @@ export const SizeMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>單一 size = h-field-sm(28 / 32 density-aware)</H3>
-        <Desc>
-          Chip 故意只有一種尺寸——既有使用場景(filter bar、tag panel)共享同一密度,多 size
-          不增加語意表達力,只會擴張 API 與組合分歧。Chip 是 filter 語意,filter 列的視覺重量應該固定;如果需要多 tier,那是
-          Button 或 Tabs 的領域。
-        </Desc>
+        <H3>高度跟隨 h-field-sm</H3>
         <div className="overflow-x-auto mb-4">
           <table className="text-caption border-collapse">
             <thead><tr><Th>項目</Th><Th>值</Th><Th>Token / 對齊</Th></tr></thead>
@@ -311,11 +290,6 @@ export const StateBehavior: Story = {
     <div className="flex flex-col gap-10">
       <div>
         <H3>四種狀態 × 色彩 Token</H3>
-        <Desc>
-          選中態走 pill-設計準則 規則(跟 SegmentedControl 完全一致):
-          primary base 同時染 border 和 text,底色維持 bg-surface 不變——不用 primary-subtle
-          底色(那是 Button subtle 的視覺語言,跟 chip 不同)。
-        </Desc>
         <div className="overflow-x-auto mb-4">
           <table className="text-caption border-collapse">
             <thead><tr><Th>狀態</Th><Th>Background</Th><Th>Border</Th><Th>Text</Th></tr></thead>
@@ -358,22 +332,6 @@ export const StateBehavior: Story = {
           </ChipGroup>
         </div>
       </div>
-
-      <div>
-        <H3>Selected 色彩跟 SegmentedControl 完全一致</H3>
-        <Desc>
-          兩者都是 pill 選擇語意(filter / 單選 radio),選中態視覺語言統一:
-          primary base 染 border + text,底色不變。只有「連體 vs 獨立」的視覺差異,選中規則是同一套。
-        </Desc>
-        <div className="border border-dashed border-divider rounded-md p-4">
-          <div className="text-caption text-fg-muted mb-2">Chip(獨立 pill)</div>
-          <ChipGroup type="single" defaultValue="active">
-            <Chip value="all">全部</Chip>
-            <Chip value="active">進行中</Chip>
-            <Chip value="done">已完成</Chip>
-          </ChipGroup>
-        </div>
-      </div>
     </div>
   ),
 }
@@ -397,7 +355,7 @@ export const LayoutMatrix: Story = {
     <div className="flex flex-col gap-8">
       <div>
         <H3>wrap(預設)</H3>
-        <Desc>超出容器自然換行。適合空間充裕的 filter panel。</Desc>
+        <Desc>寬度不足時依序換行，容器隨列數增高。</Desc>
         <div className="max-w-md border border-border rounded-md p-3">
           {/* defaultValue 必對應真實 chip value(chip value=中文 label);原 'a' 無對應 → 初始 0 選取的死示範 */}
           <ChipGroup type="multiple" defaultValue={['電子產品']}>
@@ -410,7 +368,7 @@ export const LayoutMatrix: Story = {
 
       <div>
         <H3>scroll</H3>
-        <Desc>水平捲動 + fade mask(共用 <code>horizontal-overflow</code> pattern,跟 Tabs 一致)。適合空間受限但希望保留 chip 視覺的場景。</Desc>
+        <Desc>單行捲動，邊緣淡出提示還有其他選項。水平內距設在捲動內容上。</Desc>
         {/* 捲動區撐到框線:框只留上下內距,左右那一份放進捲動內容(className 加在被捲的內容上;scroll-area.spec.md「捲動區撐到邊界」) */}
         <div className="max-w-md border border-border rounded-md py-3">
           {/* defaultValue 必對應真實 chip value(chip value=中文 label);原 'a' 無對應 → 初始 0 選取的死示範 */}
@@ -423,8 +381,8 @@ export const LayoutMatrix: Story = {
       </div>
 
       <div>
-        <H3>menu(show-all navigator dropdown)</H3>
-        <Desc>所有 chip 留在單行水平捲動容器,全部可見可點(不隱藏);dropdown 永遠列出全部 chip 供快速勾選(show-all navigator:不做動態 overflow 計算)。適合 chip 很多但使用者不常切後面的場景。</Desc>
+        <H3>menu</H3>
+        <Desc>單行保留所有選項，溢出時才顯示選單。以 <code>value</code> 與 <code>onValueChange</code> 同步選單與列上的狀態。</Desc>
         {/* 捲動區撐到框線:框只留上下與右邊(⌄ 外側)內距,左邊那一份放進捲動內容(className 加在被捲的內容上;scroll-area.spec.md「捲動區撐到邊界」) */}
         <div className="max-w-md border border-border rounded-md py-3 pr-3">
           <MenuLayoutExample className="pl-3" />
@@ -442,16 +400,12 @@ export const Accessibility = {
     <div className="max-w-3xl text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p><b>ARIA / Pattern</b>:繼承 Radix toggle-group 鍵盤模式(role / aria-* / 鍵盤導覽)。詳 <a href="https://www.radix-ui.com/primitives/docs/components/toggle-group#accessibility" target="_blank" rel="noopener noreferrer">Radix Accessibility docs</a>。</p>
-        <p><b>Keyboard 行為</b>:</p>
         <ul className="list-disc pl-5 space-y-1">
-          <li>Tab — 進入整組 chip(只有一個 Tab 停留點)</li>
-          <li>←/→ — 在組內 chip 之間移動焦點</li>
-          <li>Tab — 再按一次離開整組</li>
-          <li>Enter / Space — 切換選取</li>
+          <li>按 Tab 進入群組，左右方向鍵移動焦點，再按 Tab 離開。</li>
+          <li>按 Enter 或空白鍵切換選取。單選以 <code>aria-checked</code> 表示，多選以 <code>aria-pressed</code> 表示。</li>
+          <li>鍵盤焦點框使用 <code>--ring</code>，線寬 2px，向外偏移 2px。文字對比至少 4.5:1（WCAG AA）。</li>
         </ul>
-        <p><b>Focus</b>:鍵盤焦點畫全域 :focus-visible 外描邊(outline: 2px solid var(--ring),往外 2px;元件不寫任何 class)。整組 chip 用方向鍵移動焦點、Tab 進出整組——這不是 Dialog 那種把焦點鎖在裡面的行為。</p>
-        <p><b>驗證</b>:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA 對比 ≥ 4.5:1(文字)</p>
+        <a href="https://www.radix-ui.com/primitives/docs/components/toggle-group#accessibility" target="_blank" rel="noopener noreferrer">Radix 群組鍵盤操作說明</a>
       </div>
     </div>
   ),

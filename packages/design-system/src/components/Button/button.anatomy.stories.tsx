@@ -151,7 +151,7 @@ export const Overview = {
   render: () => (
     <div className="flex flex-col gap-8">
       {/* A4:標題 ↔ 說明 2px、標題區 → 內容 loose(ExampleSection);三段之間維持原本的 32 */}
-      <ExampleSection title="結構（Anatomy）" description="四個可選 slot。icon-only 模式只保留 startIcon，變正方形並自動 tooltip。">
+      <ExampleSection title="結構（Anatomy）" description="依序放置動作圖示、文字、計數及展開箭頭。純圖示按鈕呈正方形，以 aria-label 提供提示。">
         <div className="flex gap-8">
           {/* Standard layout */}
           <div className="flex flex-col gap-2 items-start">
@@ -436,7 +436,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="選擇任意組合，即時查看所有 token。開發只需確認 token 正確——theme / density 的值解析由系統處理。">
+    <ExampleSection title="元件檢閱器" description="切換樣式和尺寸，比較顏色、內距與圖示大小。">
       <InspectorInner />
     </ExampleSection>
   ),
@@ -451,7 +451,7 @@ export const ColorMatrix = {
   render: () => (
     // 標題區 → 兩張表 = loose(A4);兩張表之間維持原本的 32
     <ExampleStack>
-      <ExampleSection title="Variant × State 色彩對照" description="橫向看同 variant 的 state 變化，縱向比較不同 variant 的設計邏輯。色塊即時渲染，切 dark mode 自動更新。" />
+      <ExampleSection title="Variant × State 色彩對照" description="橫向比較各狀態，縱向比較強調等級。" />
     <div className="overflow-x-auto">
       <table className="border-collapse">
         <thead><tr><Th>Variant</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
@@ -505,7 +505,7 @@ export const SizeMatrix = {
   render: () => (
     // 標題區 → 兩塊對照 = loose(A4);兩塊之間維持原本的 32
     <ExampleStack>
-      <ExampleSection title="Size Token 對照" description="每個 size 對應的 token 一覽。開發只需設 token，density 切換由系統自動處理。" />
+      <ExampleSection title="Size Token 對照" description="xs 尺寸固定。切換密度時，sm、md 與 lg 會一起調整。" />
     {/* Token comparison table */}
     <div className="overflow-x-auto">
       <table className="border-collapse text-caption">
@@ -625,7 +625,7 @@ export const StateBehavior = {
     </ExampleSection>
 
     <ExampleSection title="Pressed prop — binary toggle（on / off）">
-      <p className="text-[11px] text-fg-muted">設定 pressed 時 Button 自動寫 aria-pressed + data-state，樣式由 variant 的 data-[state=on] 分支套用。僅 secondary/tertiary/text 有視覺效果。</p>
+      <p className="text-[11px] text-fg-muted">pressed 會同步設定 aria-pressed 與 data-state。只有 secondary、tertiary 與 text 提供按下樣式。</p>
       <div className="flex flex-col gap-2">
         {PRESSED_VARIANTS.map((v) => (
           <div key={v} className="flex items-center gap-3">
@@ -804,7 +804,13 @@ export const Accessibility = {
     <div className="max-w-3xl text-body text-fg-secondary">
       {/* 標題 → 一段文字 = tight(純文字的內容之間是 tight,A4;原本寫死 mb-2 = 8、不跟密度) */}
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"無障礙設計摘要:\n\n  語意與鍵盤  :預設渲染原生 button 元素,自動帶有按鈕角色、Enter / 空白鍵觸發、Tab 聚焦等瀏覽器原生無障礙行為,無需額外設定。icon-only 按鈕請傳 aria-label 描述用途。\n\n  焦點外框  :鍵盤聚焦時(focus-visible)顯示一圈外框,讓鍵盤使用者看得到目前焦點落在哪顆按鈕;滑鼠點擊不會觸發這圈外框,避免視覺雜訊。\n\n  停用狀態  :disabled 時互動色 / 狀態色完全移除、統一回到 neutral 停用色,原生 disabled 屬性讓輔助技術讀出「已停用」;loading 不是原生停用:可聚焦的停用(aria-disabled + data-disabled-focusable)+ aria-busy 告知處理中,焦點留在鈕上。\n\n  驗證  :Storybook a11y 面板應 0 項嚴重違規;全程鍵盤可操作(無需滑鼠);文字對比 ≥ 4.5:1、介面元素對比 ≥ 3:1(WCAG AA)。"}</p>
+      <ul className="list-disc pl-5">
+        <li>原生按鈕用 Tab 聚焦，按 Enter 或空白鍵執行。鍵盤聚焦時顯示焦點框。</li>
+        <li>純圖示按鈕用 <code>aria-label</code> 說明動作。切換鈕以 <code>aria-pressed</code> 表達開關狀態。</li>
+        <li>原生 <code>disabled</code> 會跳過 Tab 順序。加上 <code>disabledReason</code> 後改用 <code>aria-disabled</code>，保留焦點以便讀取原因。</li>
+        <li>載入時同時設定 <code>aria-disabled</code>、<code>data-disabled-focusable</code> 和 <code>aria-busy</code>，保留焦點且不重複執行。</li>
+        <li>文字對比至少 4.5:1，介面元素至少 3:1（WCAG AA）。</li>
+      </ul>
     </div>
   ),
 }

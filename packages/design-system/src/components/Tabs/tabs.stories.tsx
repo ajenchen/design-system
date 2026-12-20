@@ -32,7 +32,7 @@ const meta: Meta<typeof Tabs> = {
   component: Tabs,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '在同一頁面區域切換彼此平行的內容面板，維持單一選取狀態與鍵盤導覽。內容同層且使用者需要快速來回比較時使用，不表示逐步流程。' } },
+    docs: { description: { component: '同一個專案下，用分頁切換總覽、成員和設定。若只改變同一份資料的呈現方式，用 SegmentedControl。' } },
   },
 }
 export default meta
@@ -51,10 +51,10 @@ export const Default: Story = {
         <TabsTrigger value="notifications" badge={<Badge count={3} />}>通知</TabsTrigger>
         <TabsTrigger value="settings">設定</TabsTrigger>
       </TabsList>
-      <TabsContent value="overview" className="text-body text-fg-secondary">專案的總覽資訊（KPI、最近活動、團隊成員簡介）</TabsContent>
-      <TabsContent value="members" className="text-body text-fg-secondary">專案成員列表（3 人待邀請）</TabsContent>
+      <TabsContent value="overview" className="text-body text-fg-secondary">結帳改版已完成 18 個任務，還有 6 個待處理。</TabsContent>
+      <TabsContent value="members" className="text-body text-fg-secondary">林雅婷負責設計，陳志明負責開發。</TabsContent>
       <TabsContent value="notifications" className="text-body text-fg-secondary">3 則未讀通知（提及、指派、留言回覆）</TabsContent>
-      <TabsContent value="settings" className="text-body text-fg-secondary">專案設定（一般、權限、整合）</TabsContent>
+      <TabsContent value="settings" className="text-body text-fg-secondary">僅專案成員能查看及編輯任務。</TabsContent>
     </Tabs>
   ),
 }
@@ -109,13 +109,13 @@ export const WithSuffix: Story = {
 // 工作區設定頁的 8 個分頁 — OverflowScroll / OverflowMenu 共用(narrow 320px 容器強制觸發溢出);
 // 每個 trigger 都有對應 TabsContent,是完整可切換的真實設定頁(非只有 TabsList 的空殼)。
 const workspaceSettingsTabs = [
-  { value: 'overview', label: '總覽', content: '工作區總覽（成員、方案、近期活動）' },
-  { value: 'members', label: '成員', content: '成員名單與角色權限管理' },
-  { value: 'projects', label: '專案設定', content: '專案預設值與範本' },
-  { value: 'notifications', label: '通知', content: '通知偏好與訂閱範圍' },
+  { value: 'overview', label: '總覽', content: '團隊方案目前有 18 位成員。' },
+  { value: 'members', label: '成員', content: '2 位管理員、13 位編輯者、3 位訪客。' },
+  { value: 'projects', label: '專案設定', content: '新專案預設採用「產品開發」範本。' },
+  { value: 'notifications', label: '通知', content: '每週一寄送任務摘要。' },
   { value: 'integrations', label: '整合', content: '已連接的第三方服務（Slack、Zoom、Google 日曆）' },
   { value: 'api', label: 'API', content: 'API 金鑰與 Webhook 設定' },
-  { value: 'billing', label: '計費', content: '訂閱方案與付款方式' },
+  { value: 'billing', label: '計費', content: '團隊方案每月由尾號 4242 的信用卡扣款。' },
   { value: 'security', label: '安全性', content: '雙重驗證與登入裝置管理' },
 ] as const
 
@@ -481,7 +481,7 @@ export const ProjectViews: Story = {
     docs: {
       description: {
         story:
-          '分頁放得下時,尾端「+」緊接最後一個分頁,按了開「新增檢視」。新增到放不下時「+」收起、改由 ⌄ 接手 —— ⌄ 打開的是產品自己的面板(經 `renderOverflowMenu` 換上的範例,不是 DS 元件;不傳時 ⌄ 照舊是 DS 預設的分頁清單,見「溢出處理 — ⌄ 導覽選單」)。面板裡的檢視清單可以拖曳排序(把手、鍵盤、讀屏播報與 DataTable「欄位顯示」面板同一套),排完分頁列跟著變;點一列(鍵盤:Tab 到那一列按 Enter)切到那個檢視;只有清單會捲動,「新增檢視」固定在面板底部。「+」與 ⌄ 同一個位置、同一個大小,所以兩者交接時分頁不會跳動。分頁列本身也開了直接拖曳排序(選填的開關,不開就不能拖):按住分頁拖到別的位置放開,其他分頁讓出位置(拖曳中按 Esc 取消);鍵盤是 Tab 到分頁、按 Ctrl+Shift+Page Up / Page Down 往左 / 往右移一格(同瀏覽器移動分頁的鍵;Enter / 空白鍵照舊是切換分頁)。分頁列與面板改的是同一份順序。',
+          '按加號新增檢視，拖曳分頁調整順序。空間不足時，打開右側的分頁選單，仍能新增、切換和排序檢視。',
       },
     },
   },
@@ -493,7 +493,7 @@ export const ProjectViewsSingle: Story = {
   parameters: {
     docs: {
       description: {
-        story: '有尾端新增入口的分頁組可以只剩一個分頁(使用者自建的檢視全部刪掉時):「+」仍在,使用者知道怎麼再建一個。固定的分頁組仍至少要兩個(tabs.spec.md「禁止事項」)。',
+        story: '只剩「清單」時仍保留加號，方便建立下一個檢視。',
       },
     },
   },
@@ -506,8 +506,7 @@ export const ProjectViewsInHeader: Story = {
     docs: {
       description: {
         story:
-          '任務頁的頁首:第一列是專案名稱,第二列是檢視分頁,尾端「+」新增一個檢視(標頭的分頁列插槽;Header Anatomy「含分頁列」)。' +
-          '「+」、⌄ 面板、拖曳排序都與上面「專案檢視分頁」同一份;放進頁首後,分頁列左右對齊標頭內容,「+」與 ⌄ 的右緣離標頭邊一段標準留白,分頁列底線橫跨整個標頭。',
+          '專案名稱固定在第一列。切換下方的檢視時，仍能看出這些任務屬於哪個專案。',
       },
     },
   },

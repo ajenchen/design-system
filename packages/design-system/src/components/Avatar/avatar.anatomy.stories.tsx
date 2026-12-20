@@ -108,11 +108,11 @@ export const Overview = {
   render: () => (
     <div className="flex flex-col gap-8">
       {/* Anatomy - Three Modes */}
-      <ExampleSection title="三種內容模式" description="按優先順序決定顯示內容：src → icon → alt 首字。都沒有時顯示預設 User icon。">
+      <ExampleSection title="三種內容模式" description="同時提供多種內容時，依序採用圖片、圖示、姓名首字。">
         <div className="flex gap-8">
           {([
             { mode: 'Image', desc: '有 src → 圖片填滿容器', el: <Avatar size={48} src={demoPersonPhoto('Alice Chen', 96)} alt={alice.name} hoverCard={samplePersonCard(alice)} /> },
-            { mode: 'Icon', desc: '有 icon → Icon 在底色背景', el: <Avatar size={48} icon={Building2} color="blue" /> },
+            { mode: 'Icon', desc: '有 icon → Icon 在底色背景', el: <Avatar size={48} icon={Building2} color="blue" alt="Acme Inc" shape="square" /> },
             { mode: 'Text', desc: '有 alt → 首字大寫', el: <Avatar size={48} alt={bob.name} color="purple" hoverCard={samplePersonCard({ ...bob, avatarSrc: undefined })} /> },
           ] as const).map(({ mode, desc, el }) => (
             <div key={mode} className="flex flex-col gap-3 items-center">
@@ -129,7 +129,7 @@ export const Overview = {
       </ExampleSection>
 
       {/* Two Shapes */}
-      <ExampleSection title="形狀" description="circle 用於人物，square 用於實體（專案、組織、App）。判斷標準：代表一個人，還是一個東西？">
+      <ExampleSection title="形狀" description="人員用 circle，專案、組織和應用程式用 square。">
         <div className="flex gap-8">
           <div className="flex flex-col items-center gap-2">
             {/* circle = 人物 → 真實人像(2026-07-08 demo 人像真實化);square = 實體 → icon */}
@@ -138,7 +138,7 @@ export const Overview = {
             <span className="text-[10px] text-fg-muted">rounded-full</span>
           </div>
           <div className="flex flex-col items-center gap-2">
-            <Avatar size={40} icon={Building2} color="purple" shape="square" />
+            <Avatar size={40} icon={Building2} color="purple" shape="square" alt="Acme Inc" />
             <span className="text-[11px] font-mono text-fg-muted">square</span>
             <span className="text-[10px] text-fg-muted">rounded-md (4px)</span>
           </div>
@@ -354,7 +354,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="選擇任意組合，即時查看所有 token 與自動計算值。開發只需設定 size 和 color，內部元素尺寸自動按比例計算。">
+    <ExampleSection title="元件檢閱器" description="調整 size，查看圖示和首字的實際尺寸。">
       <InspectorInner />
     </ExampleSection>
   ),
@@ -368,7 +368,7 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="色彩對照表" description="所有 primitive 色的背景 + 前景 token 對照，含 subtle 與 solid 兩種模式。色塊即時渲染，切 dark mode 自動更新。Image 模式不使用背景色。" />
+      <ExampleSection title="色彩對照表" description="比較淺底與實底的圖示、首字和背景色。照片不使用底色。" />
 
     {/* Subtle */}
     <ExampleSection title="Subtle（預設）">
@@ -468,7 +468,7 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="尺寸對照表" description="size 接受任意 px 值，內部 icon 和文字尺寸自動按比例計算。不提供預設尺寸名稱，尺寸由消費元件決定。" />
+      <ExampleSection title="尺寸對照表" description="以 px 指定 size，或用 fill 填滿父容器。圖示和首字會等比例縮放。" />
 
     {/* Token calculation table */}
     <div className="overflow-x-auto">
@@ -566,7 +566,7 @@ export const SizeMatrix = {
               <Td>Icon (square)</Td>
               {PRESET_SIZES.map((s) => (
                 <td key={s} className="p-3 border-b border-divider">
-                  <Avatar size={s} icon={Building2} color="purple" shape="square" />
+                  <Avatar size={s} icon={Building2} color="purple" shape="square" alt="Acme Inc" />
                 </td>
               ))}
             </tr>
@@ -613,8 +613,8 @@ export const StateBehavior = {
   render: () => (
     <div className="flex flex-col gap-8">
       <ExampleSection
-        title="Fallback chain（src 失敗 → icon → alt → User）"
-        description="Avatar 不是互動元件,沒有 hover / focus / active。實際「狀態」是內容降級——src 載入失敗時自動依優先順序往下回退,確保永遠不會出現破圖。"
+        title="圖片失效時的顯示順序"
+        description="即使已有照片，仍要提供 alt。缺少姓名時顯示的通用圖示無法辨識身分。"
       >
       {/* 刻意示範 fallback chain:失敗 URL / 無 src 各列**必須**維持原樣(降級行為規格,
           2026-07-08 demo 人像真實化 sweep 豁免保留;ColorMatrix / SizeMatrix 的 Text 列同理 —
@@ -651,8 +651,8 @@ export const StateBehavior = {
       </ExampleSection>
 
       <ExampleSection
-        title="Status presence dot(線上 / 忙碌 / 請勿打擾 / 離開 / 離線)"
-        description={<>傳 status prop 在 Avatar 右下角加狀態點,尺寸為 avatar 的 28%(clamp 8–16px)。五種狀態各一個形狀,不只靠顏色分辨:綠底白勾 / 實心 / 忙碌的顏色加一條白橫槓 / 黃底深色時鐘 / 灰色空心圈加叉(空心圈中間露出後面的底)。色彩走 presence 專屬 token <code>--status-*</code>,不借用 success / warning / error(見 <StoryLink kind="Design System/Components/ProfileCard/設計規格" name="色彩對照表">ProfileCard 色彩對照表</StoryLink>)。狀態本身為唯讀,Avatar 不擁有切換邏輯。</>}
+        title="在線狀態"
+        description={<>右下角的狀態點使用頭像直徑的 28%，介於 8 至 16 px。各狀態以形狀和顏色區分，色值見 <StoryLink kind="Design System/Components/ProfileCard/設計規格" name="色彩對照表">ProfileCard 色彩對照表</StoryLink>。</>}
       >
       <div className="flex items-center gap-6">
         {(['online', 'busy', 'do-not-disturb', 'away', 'offline'] as const).map(s => (
@@ -676,7 +676,11 @@ export const Accessibility = {
   render: () => (
     <div className="max-w-3xl text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"・alt 必傳：即使有圖片,alt 同時是「圖片載入失敗時的文字 fallback」與「螢幕報讀時的身份說明」。人員頭像的 alt 建議含姓名與在線狀態(例:「陳冠霖(在線)」),組織 / 專案頭像用品牌或專案名;極少數純裝飾用途才用空字串。\n\n・沒有 alt 時的降級:圖片模式會自動降級為首字或 icon,不會留下沒有任何報讀內容的空頭像。\n\n・在線狀態點不另發報讀:右下角的狀態小點不會被螢幕報讀單獨朗讀,在線狀態整合進頭像本身的 alt 文字。這樣一長串成員名單就不會同時朗讀一堆「在線 / 離線」造成讀屏洪水。\n\n・hover 名片可用鍵盤抵達:當頭像帶有 hoverCard 時,頭像本身會變成可用 Tab 聚焦的圖像(role=img)並顯示聚焦框,鍵盤使用者也能打開名片浮層(頭像刻意不宣告成按鈕 / aria-haspopup:名片沒有 Enter / Space 開合行為、也沒有 aria-expanded,宣告了對輔助科技是空承諾)。"}</p>
+      <ul className="list-disc pl-5">
+        <li>用 <code>alt</code> 提供姓名、組織或專案名稱。只有純裝飾的頭像才使用空字串。</li>
+        <li>狀態點不會單獨朗讀。請把狀態寫入 <code>alt</code>，例如「陳冠霖（線上）」。未讀數由元件另行提供，不用重複填寫。</li>
+        <li>帶名片的頭像可以用 Tab 聚焦並開啟預覽。頭像保留圖像語意，Enter 和空白鍵不會切換名片。</li>
+      </ul>
     </div>
   ),
 }

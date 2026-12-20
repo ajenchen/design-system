@@ -1,3 +1,5 @@
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // @principles-rationale: Merged WhenToUse + WhenNotToUse + VsCircularProgressRule
 // + FileItemBoundaryRule into a single `UsageGuidance` story (3 sections — 何時用 /
@@ -10,14 +12,11 @@ import { CircularProgress } from '@/design-system/components/CircularProgress/ci
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { Button } from '@/design-system/components/Button/button'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { Toaster, toast } from '@/design-system/components/Toast/toast'
 
 const meta: Meta = {
   title: 'Design System/Components/ProgressBar/設計原則',
   parameters: { layout: 'padded' },
-  // Toaster 是 app 層 Provider(toast.spec.md:consumer 在 app root 放一次)—— 放在 story 外層,不當成教學頁裡的一塊(同 Toast 設計原則頁)
   decorators: [(Story) => (<><Story /><Toaster /></>)],
 }
 export default meta
@@ -199,101 +198,26 @@ export const StatusRule: Story = {
   name: '狀態語意',
   render: () => (
     <TutorialPage>
-      <TutorialRule
-        title="inProgress = 進行中 / 未完成;success = 完成;error = 失敗"
-        note="三種 status 是進度的完整生命週期:在途(inProgress,fill 用 --info)→ 終態二選一(success / error)。不要用 status 表達「警示」或「接近上限」等中間語意——那是 Notice / Alert 的職責。"
-      >
+      <TutorialRule title="失敗時保留最後進度" note="完成時用 success。中斷時用 error，保留出錯前的比例和具體原因，讓人知道處理到哪裡。">
         <Frame>
-          <LabeledProgress label="匯出客戶名單 CSV">
-            <ProgressBar value={42} status="inProgress" affix="value" aria-label="匯出客戶名單進度" />
+          <LabeledProgress label="門市訂單同步失敗，連線逾時">
+            <ProgressBar value={68} status="error" affix="value" aria-label="門市訂單同步失敗" />
           </LabeledProgress>
         </Frame>
-        <ExampleCaption>✅ 進行中用 inProgress,affix 顯示進度百分比</ExampleCaption>
-
-        <Frame>
-          <LabeledProgress label="產生第三季營收報表">
-            <ProgressBar value={100} status="success" affix="status-icon" aria-label="第三季營收報表產生完成" />
-          </LabeledProgress>
-        </Frame>
-        <ExampleCaption>✅ 完成用 success + 勾 icon(終態指示)</ExampleCaption>
-
-        <Frame>
-          <LabeledProgress label="同步門市訂單(連線逾時,停在 68%)">
-            <ProgressBar value={68} status="error" affix="status-icon" aria-label="同步門市訂單失敗" />
-          </LabeledProgress>
-        </Frame>
-        <ExampleCaption>✅ 失敗用 error + 叉 icon,名稱旁補上具體原因</ExampleCaption>
       </TutorialRule>
-
-      <TutorialRule
-        title="❌ 不要為了「配額快滿」之類的警示自創 warning status"
-        note="ProgressBar 語意是進度三態(進行中 / 完成 / 失敗)。配額超標屬業務規則,由 consumer 決定在多少 % 切換到 error,不要在 ProgressBar 加中間色。上方若要提示,用 Notice / Alert。"
-      >
-        <Frame>
-          <LabeledProgress label="儲存空間">
-            <ProgressBar value={95} status="error" affix="value" aria-label="儲存空間使用率" />
-          </LabeledProgress>
-        </Frame>
-        <ExampleCaption>✅ 配額快滿:consumer 判斷「95% 以上顯示警示」後自行把 status 切成 error</ExampleCaption>
-      </TutorialRule>
+      <p>配額使用率達到警示門檻時，可由產品切換為 error。若還要說明如何清理空間，另用 Alert 提示。</p>
     </TutorialPage>
   ),
 }
 
 export const AffixRule: Story = {
-  name: 'Affix 選擇',
+  name: '右側放數字還是操作',
   render: () => (
     <TutorialPage>
-      <TutorialRule
-        title="affix=value 適合需持續更新的場景,status-icon 適合終態(完成 / 失敗)"
-        note="value 讓使用者讀到確切數字,適合配額、完成比例等需要精確資訊的情境。status-icon 只在完成或失敗時呈現,讓終態一眼可辨。"
-      >
-        <Frame>
-          <LabeledProgress label="儲存空間">
-            <ProgressBar value={78} status="inProgress" affix="value" aria-label="儲存空間使用率" />
-          </LabeledProgress>
-        </Frame>
-        <ExampleCaption>✅ 配額顯示:affix=value,使用者要知道確切百分比</ExampleCaption>
-
-        <Frame>
-          <LabeledProgress label="產生年度稅務報表">
-            <ProgressBar value={100} status="success" affix="status-icon" aria-label="年度稅務報表產生完成" />
-          </LabeledProgress>
-        </Frame>
-        <ExampleCaption>✅ 已完成:affix=status-icon,終態不需要再看百分比</ExampleCaption>
+      <TutorialRule title="進行中只留最有用的資訊或動作" note="需要精確讀數就顯示百分比。允許中止時，可把取消按鈕放在進度條旁。">
+        <Frame><CancellableExport /></Frame>
       </TutorialRule>
-
-      <TutorialRule
-        title="ReactNode affix — 進行中提供取消,或顯示 bytes 進度"
-        note="Enum 涵蓋不了的客製需求用 ReactNode。例如匯出中提供「取消」按鈕,或下載時顯示 2.3 / 5.0 MB 等具體 bytes。"
-      >
-        <Frame>
-          <CancellableExport />
-        </Frame>
-        <ExampleCaption>✅ 進行中附取消按鈕,使用者可中斷</ExampleCaption>
-
-        <Frame>
-          <LabeledProgress label="下載第三季報表備份">
-            <ProgressBar
-              value={66}
-              status="inProgress"
-              aria-label="第三季報表備份下載進度"
-              affix={<span className="text-caption text-fg-muted tabular-nums shrink-0">3.3 / 5.0 MB</span>}
-            />
-          </LabeledProgress>
-        </Frame>
-        <ExampleCaption>✅ 顯示實際 bytes 進度,讓使用者判斷速度</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="in-flight 若上下文已有進度資訊,可不傳 affix"
-        note="FileItem compact mode 檔名那行已經提供足夠情境,bar 本身不需再重複百分比,此時不傳 affix(純 bar)。"
-      >
-        <Frame>
-          <FileItem mode="compact" name="附件.zip" status="uploading" progress={55} />
-        </Frame>
-        <ExampleCaption>✅ FileItem compact:檔名那行已有情境 → 內部的 bar 不加 affix,避免重複</ExampleCaption>
-      </TutorialRule>
+      <p>附近已有百分比時可以省略讀數。完成或失敗時可改放狀態圖示，並用文字交代結果。</p>
     </TutorialPage>
   ),
 }

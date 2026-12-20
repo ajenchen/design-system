@@ -26,7 +26,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
-    docs: { description: { component: '從畫面右側滑入的模態工作面，提供 header、可捲 body 與 footer。當次要流程需要更多空間但仍應保留原頁脈絡時使用；短小選項改用 Popover。' } },
+    docs: { description: { component: '在清單上查看或修改一筆資料時，用 Sheet 從右側展開詳情，關閉後回到原頁。只需確認一個決定時，用 Dialog。' } },
   },
 }
 export default meta
@@ -59,7 +59,7 @@ function CreateProjectSheet() {
         {/* 單獨的觸發鈕一律 tertiary(story-rules.md「按鈕 variant:單獨的按鈕一律 tertiary」;主要動作在側板 footer) */}
         <Button variant="tertiary">建立新專案</Button>
       </SheetTrigger>
-      <SheetContent side="right" className="flex flex-col sm:max-w-lg">
+      <SheetContent side="right" width={512} className="flex flex-col">
         <SheetHeader>
           <SheetTitle>建立新專案</SheetTitle>
         </SheetHeader>
