@@ -401,7 +401,7 @@ ev_hook "讀 tmp/ev/brief.md 照做" '{"load1":"high","freeMemGB":16,"cpus":8}'
 expect_block "EV11. 量到的不是數字 → 量具失效擋,不當成沒事" "量不到本機負載"
 printf '{"dispatchOnlyIfNoLock":{"load1Below":0}}\n' >"$EV_HAND/state/schedule.json"
 ev_hook "讀 tmp/ev/brief.md 照做" ''
-expect_block "EV12. 拿掉接縫、真的量(node os.loadavg):門檻 < 0 必不合 → block 並印量到的負載" "1 分鐘負載"
+expect_block "EV12. 拿掉接縫、真的量(/proc 或 sysctl / uptime、vm_stat、getconf):門檻 < 0 必不合 → block 並印量到的負載" "1 分鐘負載"
 printf '{"dispatchOnlyIfNoLock":{"load1Below":1e9,"freeMemGBAtLeast":0}}\n' >"$EV_HAND/state/schedule.json"
 ev_hook "讀 tmp/ev/brief.md 照做" ''
 expect_pass_silent "EV12b. 拿掉接縫、真的量:門檻寬到必合 → 放行(EV12 的另一面:量具真的回了數字)"

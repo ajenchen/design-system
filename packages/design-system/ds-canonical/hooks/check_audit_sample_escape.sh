@@ -248,10 +248,10 @@ fi
 # 判法(PreToolUse 派工,Agent / Task / Workflow):門檻取交接資料夾的 state/schedule.json —— 從 prompt 指到、讀得到的 tmp/ 交接檔
 #   所在資料夾往上找(含本層,最多 4 層)第一份;派工單寫了重檢查的排鎖指令(withlock.sh 或 --lock-dir=)→ 用 dispatchOnlyIf,
 #   否則用 dispatchOnlyIfNoLock(沒有這一組就退回 dispatchOnlyIf)。三個門檻:load1Below(1 分鐘負載)/ freeMemGBAtLeast
-#   (node os.freemem,GB)/ checkQueueBelow(<鎖目錄>/check.q 裡的號數;鎖目錄取派工單的 --lock-dir=,沒有再取 CI_STEPS_LOCK_DIR)。
+#   (同 node os.freemem 的量法,GB)/ checkQueueBelow(<鎖目錄>/check.q 裡的號數;鎖目錄取派工單的 --lock-dir=,沒有再取 CI_STEPS_LOCK_DIR)。
 #   任一不合 → 擋並印實測與門檻出處。
 #   找不到 schedule.json → 預設只看負載:核心數 × 2(work-process.md「本機檢查」那一句的 2 倍;與 ci-steps-for-changes.mjs HIGH_LOAD_FACTOR 同值)。
-#   量不到(node 失敗、數字不是數)、或有 checkQueueBelow 卻沒有鎖目錄 / 鎖目錄不存在 → 以量具失效擋(看不到不當成沒事)。
+#   量不到(讀不到 / 數字不是數)、或有 checkQueueBelow 卻沒有鎖目錄 / 鎖目錄不存在 → 以量具失效擋(看不到不當成沒事)。
 # 放行:prompt 一行 `@dispatch-env-allow: <理由>`(理由不得空白)。
 # 測試接縫:GOVERNANCE_DISPATCH_ENV_SAMPLE='{"load1":…,"freeMemGB":…,"cpus":…}' 只換量到的數字,判定走同一段(hook 測試 EV1–EV12)。
 # 抓不到(照實寫):maxConcurrentNew(一次最多新派幾位)—— 一次派工看不到同一批別的派工;SendMessage 續派(不經本 hook);
@@ -276,7 +276,20 @@ if [ "${EVENT:-}" != "PostToolUse" ] && ! grep -qE '@dispatch-env-allow:[[:space
   if [ -n "${GOVERNANCE_DISPATCH_ENV_SAMPLE:-}" ]; then
     ENV_SAMPLE="$GOVERNANCE_DISPATCH_ENV_SAMPLE"
   else
-    ENV_SAMPLE=$(node -e 'const os=require("os");process.stdout.write(JSON.stringify({load1:os.loadavg()[0],freeMemGB:os.freemem()/1073741824,cpus:os.cpus().length}))' 2>/dev/null) || ENV_SAMPLE=''
+    # 量法與 node os.loadavg / os.freemem / os.cpus 同源(libuv:Linux 讀 /proc/loadavg 與 /proc/meminfo MemAvailable,
+    # macOS 讀 vm.loadavg(讀不到退 uptime)與 vm_stat 的 free 頁數);hook 不准 node -e(tests/registration-output-contracts.mjs),所以用 shell 直接讀。
+    ENV_CPUS=$(getconf _NPROCESSORS_ONLN 2>/dev/null) || ENV_CPUS=''
+    if [ -r /proc/loadavg ]; then
+      ENV_LOAD1=$(cut -d' ' -f1 /proc/loadavg 2>/dev/null)
+      ENV_FREE_BYTES=$(awk '/^MemAvailable:/ { print $2 * 1024; exit }' /proc/meminfo 2>/dev/null)
+    else
+      ENV_LOAD1=$(sysctl -n vm.loadavg 2>/dev/null | tr -d '{}' | awk '{ print $1 }')
+      # sysctl 在沙箱裡會被擋(實測「Operation not permitted」)→ 退一步讀 uptime 的「load averages: x y z」
+      [ -n "$ENV_LOAD1" ] || ENV_LOAD1=$(uptime 2>/dev/null | sed -n 's/.*load averages*: *\([0-9][0-9.]*\).*/\1/p')
+      ENV_FREE_BYTES=$(vm_stat 2>/dev/null | awk '/page size of/ { for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]+$/) size = $i } /^Pages free:/ { gsub(/\./, "", $3); free = $3 } END { if (size && free != "") print free * size }')
+    fi
+    ENV_SAMPLE=$(jq -cn --arg l "${ENV_LOAD1:-}" --arg f "${ENV_FREE_BYTES:-}" --arg c "${ENV_CPUS:-}" \
+      '{load1: ($l | tonumber? // null), freeMemGB: (($f | tonumber? // null) | if . == null then null else . / 1073741824 end), cpus: ($c | tonumber? // null)}' 2>/dev/null) || ENV_SAMPLE=''
   fi
   ENV_QUEUE='null'
   if [ -n "$ENV_LOCK_DIR" ] && [ -d "$ENV_LOCK_DIR" ]; then
@@ -291,7 +304,7 @@ if [ "${EVENT:-}" != "PostToolUse" ] && ! grep -qE '@dispatch-env-allow:[[:space
     --argjson queue "$ENV_QUEUE" --arg usesLock "$ENV_USES_LOCK" --arg file "$ENV_SCHEDULE" --arg lockDir "$ENV_LOCK_DIR" '
     def num: type == "number";
     if ($sample | type) != "object" or (($sample.load1 | num) and ($sample.freeMemGB | num) and ($sample.cpus | num) | not) then
-      "INSTRUMENT\t量不到本機負載 / 可用記憶體 / 核心數(node os.loadavg / os.freemem / os.cpus 沒有回數字)"
+      "INSTRUMENT\t量不到本機負載 / 可用記憶體 / 核心數(/proc 或 sysctl / uptime / vm_stat / getconf 沒有回數字;量到:\($sample | tojson))"
     elif $schedule == "unreadable" then
       "INSTRUMENT\t\($file) 讀不成 JSON"
     else
@@ -322,7 +335,7 @@ if [ "${EVENT:-}" != "PostToolUse" ] && ! grep -qE '@dispatch-env-allow:[[:space
       ;;
     INSTRUMENT*)
       printf '🚨 派工前環境量具失效(BL-750):%s\n' "$(cut -f2- <<<"$ENV_VERDICT")" >&2
-      printf '  看不到本機環境就判不了現在能不能再派,不當成沒事。修法:修好量測(node、schedule.json、--lock-dir=),或 prompt 加一行 @dispatch-env-allow: <理由>。\n' >&2
+      printf '  看不到本機環境就判不了現在能不能再派,不當成沒事。修法:修好量測(/proc、sysctl / vm_stat、getconf、schedule.json、--lock-dir=),或 prompt 加一行 @dispatch-env-allow: <理由>。\n' >&2
       exit 2
       ;;
   esac
