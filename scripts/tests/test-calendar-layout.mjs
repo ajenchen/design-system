@@ -5,6 +5,8 @@
  * @implements packages/design-system/src/components/Calendar/calendar.spec.md#跨日長條 「同一個事件在同一週每一天保持同一條車道」 sha:17224e12c588
  * @implements packages/design-system/src/components/Calendar/calendar.spec.md#格內排序 「同一天由上而下:(1) 開始日期早的在上;(2) 同一天開始的,長的在上(跨日長條因此在上);(3) 全天在有時段之前;(4) 有時段的依開始時間;(5) 最後依標題。」 sha:f7e743997809
  * @implements packages/design-system/src/components/Calendar/calendar.spec.md#每格筆數 「m ≤ k → 全畫;m > k → 車道 0 … k−2 照畫」 sha:b4d7b3d8a3af
+ * @implements packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md#user 決定(2026-12-12 「整筆移過去、長度不變(結束跟著移;全天 = 天數不變;`./calendar-layout.ts` `startChangePatch`)」 sha:14ef474a08a8
+ * @implements-reviewed 2026-12-20: 新宣告(0.1.0-beta.168 BL-269「改到就要判」):本檔早已量這一句(BL-353 startChangePatch 判定表),只補宣告;判定與測試不用改
  * @gate-contract
  *   保證: Calendar 月檢視的事件版面只有一份實作(packages/design-system/src/components/Calendar/calendar-layout.ts),而且照
  *        calendar.spec.md「資料語意」「跨日長條」「格內排序」「每格筆數與「+N」」與 Cell 規則「隱藏週末」做:

@@ -12,7 +12,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#八、a11y 預設 「兩者都是**放開才切換**、按住不放不切換」 sha:daf63ca81e73
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「cell 回傳字串 / 數字 = 純文字,DataTable 照上面單行截斷 + 截斷才出提示」 sha:eaec1e5c177b
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「截斷必顯 `...`(禁硬裁無 ellipsis」 sha:eaec1e5c177b
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一帶只能有一個 `<svg>`、線自己不帶 `transform`」 sha:f72a740f8649
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一帶只能有一個 `<svg>`、線自己不帶 `transform`」 sha:266fe0b9883a
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」 sha:6176fe88b1f8
 // @implements-reviewed 2026-12-19: 上面兩條是這一版(BL-731)新宣告 —— S1 讀原始碼(函式體的 transform 只有兩個群組位移、<line> 不帶 transform)並量畫面(一帶一個 <svg>、線的 computed transform 是 none、每根色條的位置與寬對得上欄),守「一帶只能有一個 `<svg>`、線自己不帶 `transform`」;I28 量列區釘選面板的 background-image 是 none、實底上面疊的層數與顏色與表頭相同,守「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」
 // @implements-reviewed 2026-12-20: 六之三這版(BL-723 規格核對 N1)只在「做法」骨架帶節點數那句補「有置右 / 置中欄時各多一個群組」;S1 跟著改判定(函式體 transform 三處 = 靠左 / 系統欄 / 置右三個群組、帶裡有 transform 的元素最多三個、每根色條照群組的對齊量)
@@ -21,6 +21,9 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「不出 Empty、不畫分頁列(筆數還不知道)、表格根節點 `aria-busy`、骨架 `aria-hidden`」 sha:2a43e7684e96
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「骨架高度 = 有分頁:每頁筆數那麼多列」 sha:2a43e7684e96
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「有高度上限:剛好填滿」 sha:2a43e7684e96
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、互動 「**表頭全選格只在有全選時可點(多選、且沒有 `showSelectAll={false}`)**」 sha:a136b55e2b65
+// @implements-reviewed 2026-12-20: 新宣告(0.1.0-beta.168 BL-269「改到就要判」):本檔早已量這一句(I59),只補宣告;判定與測試不用改
+// @implements-reviewed 2026-12-20: 合進整合分支 4b5b1e7c6 後重蓋 sha:data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 相對整合分支只多了 BL-269 的出處標示(例:「2026-09-12 原話(逐字)」;其餘改到的字引在 data-table-fast-scroll.mjs 同段 2026-12-19 那行 reviewed),本檔引的字沒變,判定不用改
 // DataTable invariants test — 守 spec.md L4「不變條件」5 條:
 //   (1) cell width = column width(跟 padding/state/mode 無關)
 //   (2) display↔edit cell width 0 delta

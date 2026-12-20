@@ -7,6 +7,9 @@
  * @implements-reviewed 2026-12-15: 「預設開啟的模態浮層」段的「閘」那一行加了「(DS repo 專用;使用端沒有這支閘,照本段規則自查 story)」(0.1.0-beta.167 S1,出貨文件標 DS repo 專用);按了才開的規則沒改,本檔判定不用改
  * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「靜態掃全部 `*.stories.tsx`(模態浮層 + 預設開啟 + 非 test-only 卻缺 `openOverlayDocsStory(` / `openOverlayParameters(` / `inline: false` → 紅;追進 story 用到的同檔 module 層元件;AppShell 裡 `AgentPanelDock defaultOpen` 算預設開啟)+ 瀏覽器量 Dialog docs 頁 `[role=dialog]` 可見數必 0、每個隔離 iframe ≥ 600px 寬、canvas OpenSnapshot 仍開著;AppShell / AgentPanel 展示 docs 頁在 1440 與 1180 視窗頂層 `[inert]` = 0、焦點不在 story 裡。」 sha:cf46424c612a
  * @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:「閘」那一行加「(DS repo 專用;使用端沒有這支閘,照本段規則自查 story)」後整句算改到;句子後半寫的就是本檔 D 靜態(docsIsolationViolations,selftest 對照組)與 D-browser(可見 dialog 0、iframe ≥ 600px、OpenSnapshot、1440 / 1180 的 inert 與焦點)量的東西,補宣告;判定沒改
+ * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#1. AgentPanel(容器) 「平台 App Bar 在 AppShell 外(左側)時一起蓋住、點它同樣關閉面板」 sha:f47084f2dcd0
+ * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#1. AgentPanel(容器) 「滑鼠與觸控點 App Bar 上的遮罩都只關面板」 sha:f47084f2dcd0
+ * @implements-reviewed 2026-12-20: 新宣告(0.1.0-beta.168 BL-269「改到就要判」):本檔早已量這一句(AS6 / AS9),只補宣告;判定與測試不用改
  * Dialog 契約閘(2026-09-08 並存 + 2026-09-09 進場第一幀 / docs 隔離)
  *
  * ── A/B/G 並存契約(2026-09-08)──
