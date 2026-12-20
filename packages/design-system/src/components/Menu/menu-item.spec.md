@@ -68,7 +68,7 @@ prefix icon 跟 label 同色（foreground），不是 fg-muted——Prefix icon 
 | | `startIcon` | `avatar` | `startContent` |
 |---|---|---|---|
 | 型別 | `LucideIcon` | `AvatarData` | `ReactNode` |
-| 角色 | **描述**性質（形容詞） | **代表**身份（名詞） | 圖示/頭像表達不了的視覺(類型徽章、狀態組合點) |
+| 角色 | **描述**性質（形容詞） | **代表**身份（名詞） | 圖示/頭像表達不了的視覺(類型徽章、狀態組合點;在線狀態點用 `PresenceDot`,外框自帶圖示格大小 —— `../Avatar/avatar.spec.md`「PresenceDot(公開零件)」) |
 | 尺寸 | 16/20px（**元件自動控**） | 由 description 決定(**元件自動推導**):沒有說明 → 小頭像;有說明 → 大頭像,而且同一份選單只用一種(下方「avatar 尺寸推導」) | consumer 自理,對齊 `ICON_SIZE[size]` |
 | disabled | 自動 `fg-disabled` 換色 | 不變暗（自有 fieldCtx self-dim 體系） | 容器自動 `opacity-disabled` |
 | 對齊 | 永遠 inline（≤ 24px） | 無 desc → inline；有 desc → block | inline(同 startIcon 容器) |
@@ -105,11 +105,13 @@ description 降一級：sm/md 的 label 14px → description 12px；lg 的 label
 
 | 參數 | 位置 | 對齊 |
 |---|---|---|
+| `labelEndContent` | 名字後面 | 名字那一行;緊接名字,名字太長時名字先截斷 |
 | `tag` | 第一行行尾 | 第一行 |
+| `descriptionLineEndContent` | 第二行行尾(要有 `description`) | 說明的第一行 |
 | `endContent`、`switchIndicator` | 列尾 | 跟前綴同一條線:一般的列(圖示 / 小頭像 / 沒有說明)= 第一行;大頭像 + 說明 = 頭像那條線 |
 
-- 大頭像 + 說明的列同時有 `tag` 與 `endContent` / 開關時,後者排在第一行行尾、`tag` 的右邊,這一列不放列尾(同上規格「這樣東西放哪」第 1 題),不會出現兩種高度。
-- 名字後面、第二行行尾:MenuItem 尚未提供(同上規格「怎麼寫」)。
+- 大頭像 + 說明的列同時有 `tag` 與 `endContent` / 開關時,後者排在第一行行尾、`tag` 的右邊,這一列不放列尾(同上規格「這樣東西放哪」第 1 題),不會出現兩種高度。`endContent` 只裝一顆滑過才出現的 `<ItemSuffix hoverReveal>` 除外(下一條的成組切換)。
+- 名字後面、第二行行尾(0.1.0-beta.168,BL-370):同名轉給 `ItemContent`。有第二行行尾的列,`tag`(與照第 1 題排在它右邊的操作)也由 `ItemContent` 排,兩個行尾右緣對成一直線;大頭像 + 說明的列這時不放列尾,`endContent` / 開關排在第一行行尾最右邊(不論有沒有 `tag`)。名字設成可換行(`labelMaxLines="none"`)的列不放名字後面,改放 `tag`。停用的列這兩個位置跟後綴一樣吃 `opacity-disabled`。「滑過時用列尾取代行尾」的成組切換(0.1.0-beta.168):有 `tag` 或第二行行尾、`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 時(不論前綴),`tag` 進內容欄的行尾、那一顆直接當列尾,收起時不佔位;大頭像 + 說明的列它跟頭像那條線、出現時行尾藏起、收起時回來,小前綴的列並存;不另傳參數(同上規格「怎麼寫」)。
 - 後綴放的東西 ≤ 24px 高(Tag、箭頭、Badge、計數、快捷鍵、開關)。比 24 高的東西(縮圖、疊起來的 badge、多行字)沒有位置可放:不要塞進 `endContent`;那種列多半是頁面上的列,以 slot 零件組(item-anatomy.spec.md 判斷流程「頁面上、overlay body 內」那一支)。
 - 2026-12-09 前本段標題是「Suffix 對齊(實作限制)」,寫「後綴寫死一行高、對第一行」;大頭像 + 說明、右邊只有 `endContent` / 開關的列,列尾由第一行改跟頭像(DS 內沒有這種列的範例,畫面不變);同一列還有 `tag` 的照舊在第一行。
 

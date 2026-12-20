@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「**Left / Right 區**:寬度 = 該區欄寬總和,**算出來的不是量出來的**」 sha:03becbf9630f
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「**Left / Right 區**:寬度 = 該區欄寬總和,**算出來的不是量出來的**」 sha:6176fe88b1f8
+ * @implements-reviewed 2026-12-19: 三、三區域架構這版(BL-731)只在 Body viewport 一條補列區釘選面板的底怎麼畫(新句「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」,由表格主閘 I28 守);釘選與欄寬的規則句沒變,本檔判定不用改
  * @implements-reviewed 2026-12-18: 這段改成 BL-673 的面板結構(標題括號加「2026-12-18 BL-673 起釘選是左 / 右各一整塊黏住的面板,不是 37.0.0 的每列各自黏」,Body viewport 改成列容器裡依序三個面板、每個面板每列一個絕對定位的外層);「Left / Right 區:寬度 = 該區欄寬總和,算出來的不是量出來的」沒變;本檔在面板建置上實跑全綠,判定不用改
  * @implements-reviewed 2026-12-18: 同日 Center 區一句改成面板的說法(新字「列容器裡 `flex: 1 0 auto` 的中面板」,原本寫每列裡的中間 lane);「Left / Right 區:寬度 = 該區欄寬總和,算出來的不是量出來的」沒變,判定不用改
  * @implements-reviewed 2026-12-14: 這段「三區等高」加了字型載入一句「每次有字型載完就全量重量一次,卸載時移除,不輪詢」(BL-513)與閘 I15 的字型晚到情境,講的是列高;面板寬 = 欄寬總和的規則沒變,本檔拖拉欄寬時面板寬跟著變的判定不用改

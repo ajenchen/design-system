@@ -178,7 +178,7 @@ interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement> {
 interface BulkActionBarLabels {
   count: (n: number) => string         // default 「已選 {n} 項」
   clear: string                         // default 「清除選取」(X aria-label)
-  ariaLabel: string                     // default 「批次操作」(root role="group" 的 aria-label)
+  ariaLabel: string                     // default 「批次操作」(root role="toolbar" 的 aria-label)
 }
 ```
 
@@ -210,13 +210,13 @@ interface BulkActionBarLabels {
 
 ## a11y 預設
 
-- BulkActionBar 整體用 `role="group"` + `aria-label`(default `"批次操作"`,由 `labels.ariaLabel` 決定,可 override)。**降級 rationale(2026-07-06 記為 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)**:原宣告 `role="toolbar"` 但未實作 APG toolbar 方向鍵 roving 契約(「Left Arrow: Moves focus to the previous control.」「Right Arrow: Moves focus to the next control.」https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/toolbar/toolbar-pattern.html#L59-L72)(AT 告知「工具列」但方向鍵無反應 = 空承諾);改 `role="group"` 語意誠實,Tab 序照 DOM(見下)。
+- BulkActionBar 整體用 `role="toolbar"` + `aria-label`(default `"批次操作"`,由 `labels.ariaLabel` 決定,可 override)。走得到的控件少於 3 顆(只有清除與一個動作)時是 `role="group"`、每顆一站、方向鍵不接 —— APG「Use toolbar as a grouping element only if the group contains 3 or more controls.」(<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/>;門檻 `TOOLBAR_MIN_CONTROLS`)。**2026-12-19 改回 toolbar(BL-633)**:user 2026-12-19(BL-633 source[8])對「工具列要不要一律整條只停一次 Tab,再用方向鍵切換」回「「工具列要不要一律整條只停一次 Tab，再用方向鍵切換。」這個確保符合我們一致ds設計與言且不違背世界級的設計就照你建議」(條件 = 一致設計語言 + 不違背世界級,核對見 keyboard-model-canonical.md 同節);方向鍵由 `lib/toolbar-keyboard.ts` `useToolbarKeyboard` 實作(判定在 `lib/roving-list-keyboard.ts`)(與 `patterns/action-bar/toolbar.tsx` Toolbar 同一份),規則住 `ds-canonical/references/keyboard-model-canonical.md`「工具列:整條一站 + ← →」。2026-07-06 降為 `group` 的理由是「宣告 toolbar 卻沒有方向鍵 = 空承諾」(APG「Left Arrow: Moves focus to the previous control.」「Right Arrow: Moves focus to the next control.」https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/toolbar/toolbar-pattern.html#L59-L72);方向鍵補上後那條理由不再成立。
 - count 文字用 `aria-live="polite"` + `aria-atomic="true"`(selection 變更時 SR 整句重讀「已選 3 項」)
 - Clear button:`aria-label="清除選取"`
 - 擴選提示列(Alert)自帶 `role="status"` + `aria-live="polite"`(state 切換時通知);句中連結是原生 `<button>`(`Button inline`),Tab 停得到、Enter / 空白觸發
-- 鍵盤:Esc → `onClearSelection()`(consumer 應監聽 page-level keydown 觸發);Tab 序按 DOM 順序 = clear(X)→ actions(count 是純文字 span,非互動元素 → 不參與 Tab)
+- 鍵盤:Esc → `onClearSelection()`(consumer 應監聽 page-level keydown 觸發);工具列(3 顆以上)整條只停一次 Tab(預設停在 clear(X),之後停在上次那一顆),← → 在 clear 與 actions 之間依 DOM 順序換、Home / End 到頭尾、不繞回,Tab / Shift+Tab 一下離開(count 是純文字 span,非互動元素 → 不是停點)。actions 裡不放自己用 ← → 的控件(文字輸入、單選分段;APG「Avoid including controls whose operation requires the pair of arrow keys used for toolbar navigation.」https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
 - Disabled action(無權限等)用 Button `disabled` + `disabledReason="…"` 解釋(元件自己掛 Tooltip、讀屏念原因、Tab 停得到;`../Button/button.spec.md`「disabled」停用但說明原因),**不藏 action**(避免 user 困惑)。不要自己在原生 `disabled` 鈕外面包 Tooltip —— 原生停用鈕 Tab 停不到,鍵盤與讀屏使用者拿不到說明(2026-12-10 BL-379 M-10 更正;2026-12-18 理由更正:原生停用鈕現在也保留指標事件,`../Button/button.tsx` 基底 class 旁 2026-09-29 那段註解)
-- **焦點接力(2026-09-29,待辦總帳 N46)**:選取清空 / 批次動作把選取消掉時本列整個卸載;鍵盤焦點若正停在列內(清除 × 或動作鈕),元件把焦點還給「進入本列之前」的元素(focus 事件的 relatedTarget,通常是列的勾選框或表格),同 Dialog 的 return-focus 契約;那個元素已不在文件裡就不動。沒有新 prop(內建 fallback,`meta-patterns` M23(f))。閘:`bulk-action-bar.stories.tsx`「清除後焦點回到勾選框」play(story-demo-focus 閘載入每支 story 並跑 play)
+- **焦點接力(2026-09-29,待辦總帳 N46)**:選取清空 / 批次動作把選取消掉時本列整個卸載;鍵盤焦點若正停在列內(清除 × 或動作鈕),元件把焦點還給「進入本列之前」的元素(focus 事件的 relatedTarget,通常是列的勾選框或表格),同 Dialog 的 return-focus 契約;那個元素已不在文件裡就不動。沒有新 prop(內建 fallback,`meta-patterns` M23(f))。閘:`bulk-action-bar.stories.tsx`「清除後焦點回到勾選框」play(story-demo-focus 閘載入每支 story 並跑 play;2026-12-19 同一支 play 也驗 → / ← 換鈕與「下載」不在 Tab 路上)
 
 ---
 

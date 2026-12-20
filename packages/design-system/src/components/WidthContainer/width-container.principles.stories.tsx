@@ -62,6 +62,11 @@ export const UsageGuidance: Story = {
           </Region>
           <ExampleCaption>↑ maxWidth=400、區塊 320:表單 = 320 − 2 × loose,兩側各 loose</ExampleCaption>
         </TutorialRule>
+
+        <TutorialRule
+          title="✅ 使用 — 浮層裡有一頁比浮層窄很多"
+          note="浮層的寬照最寬的那一頁選(例:成員表要超大檔),只有幾個欄位的那一頁撐滿會太長。WidthContainer 直接放進浮層的 body:body 已經給了兩側 loose,它不再多加一層 —— 夠寬時置中,窄了兩側仍只有一個 loose"
+        />
       </UsageSection>
 
       <UsageSection kind="whenNot">
@@ -87,13 +92,13 @@ export const UsageGuidance: Story = {
         </TutorialRule>
 
         <TutorialRule
-          title="❌ 對話框、側滑面板、浮層裡的表單"
-          note="浮層的寬就是表單寬:表單填滿浮層 body,要更窄就改浮層自己的 width(Dialog 檔位或數字、Sheet 數字),不在 body 裡再包一層"
+          title="❌ 寬度照內容選好的對話框、側滑面板裡再包一層"
+          note="浮層預設填滿:對話框的檔位、側滑面板的寬本來就照內容選,表單填滿 body 就好;要整個浮層更窄,改浮層自己的 width(Dialog 檔位或數字、Sheet 數字)"
         />
 
         <TutorialRule
-          title="❌ 放進已經寫了 px-loose 的那一層"
-          note="WidthContainer 自己就是左右內距那一層。外面那一層再給 loose,窄的時候兩側會變成 2 × loose —— 同一段距離只由一層給:把外層的 px 拿掉"
+          title="❌ 放進自己寫了 px-loose 的那一層"
+          note="WidthContainer 自己就是左右內距那一層。外面那一層再給 loose,窄的時候兩側會變成 2 × loose —— 同一段距離只由一層給:把外層的 px 拿掉。DialogBody / SheetBody / PopoverBody 不必拿:它們已經讓裡面的 WidthContainer 不再多加"
         />
       </UsageSection>
 
@@ -103,7 +108,7 @@ export const UsageGuidance: Story = {
           note={<>
             整塊內容(不分種類:表單、設定頁、文件文章、總覽卡片清單、長段說明)在主區或面板裡要最大寬 → WidthContainer;
             單一欄位要短一點(郵遞區號、數量)→ 欄位自己的 <code>width</code>;
-            對話框 / 側滑面板多寬 → 浮層的 <code>width</code>;
+            對話框 / 側滑面板多寬 → 浮層的 <code>width</code>;浮層裡某一頁比浮層窄很多 → 那一頁放進 body 的 WidthContainer;
             主區、面板本身多寬 → AppShell 的寬度設定。版面關係見{' '}
             <StoryLink kind="Design System/Components/WidthContainer/設計規格" name="寬窄對照">設計規格 → 寬窄對照</StoryLink>。
           </>}

@@ -236,8 +236,9 @@ Primer TreeView 的原始碼就是照這條寫的:同一個 treeitem 上
 - `TreeView`(身分改樹狀表格,見下節)與「樹裡別項的隱藏按鈕也在 Tab 路上」這個既有缺陷。
 - `FileUpload` 內的 FileItem 清單。
 - 待辦總帳 B9 點名的:AgentPanel 對話紀錄的每一列(改名 / 刪除)、PeoplePicker 多選清單裡每個人的頭像(今天各佔一站)。
-- **其他元件都不在本條**。把「一串一站 + → 進按鈕」套到別類東西(資料表格的列、分頁、Chip 列、月曆事件、工具列…)
+- **其他元件都不在本條**。把「一串一站 + → 進按鈕」套到別類東西(資料表格的列、分頁、Chip 列、月曆事件…)
   是一個新的設計主張(meta-patterns M8「跨類別外推本身就是新主張」),要重新查證、由 user 拍板,不得以「同一條規則」直接搬過去。
+  **工具列**已另外查證、2026-12-19 定案,規則不是本條這張表(工具列只有一層、沒有「項目裡的小按鈕」),見下方「工具列:整條一站 + ← →」。
 
 ### 一手依據
 
@@ -264,6 +265,77 @@ Primer TreeView 的原始碼就是照這條寫的:同一個 treeitem 上
   這一點已由 TreeView 的 owner 落地:`components/TreeView/tree-view.spec.md` 鍵盤表 `→` 列(原「→ 到第一個子節點」已改)。
 - 鐵律照舊(下方「宣告了 composite 角色,就必須真的實作那套鍵盤」):寫上 `treegrid` 就要實作樹狀表格的鍵盤,
   `scripts/gates/static/composite-role-keyboard-invariant.mjs` 把關。讀螢幕軟體會念成「樹狀表格」—— 未用讀屏實測。
+
+## 工具列:整條一站 + ← →(2026-12-19;BL-633)
+
+**user 原話(逐字,附條件同意;BL-633 source[8])**:「「工具列要不要一律整條只停一次 Tab，再用方向鍵切換。」這個確保符合我們一致ds設計與言且不違背世界級的設計就照你建議」。
+條件(一致設計語言 + 不違背世界級)的查證是 **AI 研究**,逐條在下方「一手依據」與「跟 DS 一致」。
+
+### 規則
+
+適用:宣告 `role="toolbar"` 的一列操作 —— DS 的 `Toolbar`(`../../src/patterns/action-bar/toolbar.tsx`,預設會收合的工具列)、
+`BulkActionBar`(批次操作列)、`Calendar` 的工具列(`../../src/components/Calendar/calendar.tsx`)。**一般並排的按鈕不是工具列**(對話框底部的取消 / 確定、表單送出列),照舊每顆一站。
+
+| 鍵 | 行為 |
+|---|---|
+| `Tab` / `Shift+Tab` | 進來停一顆(上次停的那一顆;沒停過 → 第一顆走得到的),再按一下就離開整條 |
+| `→` / `←` | 下一顆 / 上一顆;到頭尾停住,**不繞回**(同上方「列上有小按鈕的一串」X2;APG 寫「Optionally, focus movement may wrap」—— 可選) |
+| `Home` / `End` | 第一顆 / 最後一顆 |
+| `↑` `↓`、`Enter`、空白鍵 | 工具列不處理(水平工具列;按鈕自己的 Enter / 空白鍵、選單鈕的 `↓` 照它自己) |
+| 修飾鍵組合 | 工具列不處理(留給應用程式的快捷鍵) |
+
+- **控件 = 工具列裡此刻走得到的元素**(沒有原生停用、不在 inert / aria-hidden 裡、畫得出來;被收合藏起的不算)。給了原因的停用(`aria-disabled`)停得到(本檔「一串裡停用、但說明原因的項目」)。
+- **至少 3 顆才是工具列**:少於 3 顆(例:批次操作列只有「清除」與一個動作)= `role="group"`、每顆一站、不接方向鍵。
+- **工具列裡不放自己用 ← → 的控件**(文字輸入、分頁列、清單…):搜尋框放工具列外面(`action-bar.spec.md` 第七節「搜尋框 / 標題」)。
+  真的避不開:照 APG「If unavoidable, include only one such control and make it the last element in the toolbar.」—— **只放一個、放在最後**。
+  它整個算工具列的**一顆**控件:`→` / `End` 到得了它;進去以後方向鍵與 `Home` / `End` 歸它;`Tab` / `Shift+Tab` 從它裡面一下離開整條(它此刻就是工具列的停點,工具列其他控件與它裡面其他項都不在 Tab 路上)。
+  巢狀組合元件 = 根元素是 `radiogroup` / `toolbar`(Radix ToggleGroup 多選的根元素就是 `role="toolbar"`)/ `tablist` / `listbox` / `menubar` / `grid` / `tree` / `treegrid` / `slider` / `spinbutton`;交給工具列管的單選分段除外(下一條)。
+  2026-12-19 第一版寫「另一個組合元件的方向鍵歸它,`Tab` 仍一下離開」,實作卻把它排除在控件外、在它裡面按 `Tab` 會繞回(規格核對實測的鍵盤陷阱,WCAG 2.1.2),已照實改【AI 推導】。
+- **單選分段(`SegmentedControl`)放在工具列裡**(例:行事曆的檢視切換):分段的每一項是工具列的控件 —— `←` `→` / `Home` / `End` 照工具列走(分段最後一項按 `→` 到組外下一顆)、
+  `↑` `↓` 在同一組裡移、到頭繞回,只移焦點、選取照舊是 `Enter` / 空白鍵;整條仍只有一個 Tab 停點。照 W3C APG 工具列範例裡的 radio group(下方「一手依據」的 APG 工具列範例那一條),
+  不是把分段收成下拉鈕 —— 窄寬時換成下拉鈕(`menuFallback`)照舊只看寬度。工具列宿主用 `ToolbarRadiosContext` 告訴分段「此刻是工具列」
+  (`../../src/lib/roving-list-keyboard.ts`;分段收到就關掉自己的 roving、外框標 `data-toolbar-radios`);控件不夠、變成 `role="group"` 時分段照它自己的鍵盤
+  (`../../src/components/SegmentedControl/segmented-control.spec.md`「Keyboard 行為」)。2026-12-19 第一版寫成「單選分段在工具列裡收成下拉鈕」—— 與 APG 範例不符,
+  也會改掉行事曆寬時的分段(D14 乙「寬回來變回分段」),已更正【AI 推導】。
+- **實作只有一份**:判定 `resolveToolbarKey`(`../../src/lib/roving-list-keyboard.ts`,與上方「列上有小按鈕的一串」同一個檔、同一個落點與執行器 `pickRovingTabStop` / `applyRovingAction`)、宿主 `useToolbarKeyboard` 與給單選分段的 `ToolbarRadiosContext`(`../../src/lib/toolbar-keyboard.ts`;用到 React 的放這裡,判定檔不 import React —— Dialog 等元件只 import 判定函式,0.1.0-beta.168 起);宿主在捕獲階段接鍵,只處理 DOM 上真的在工具列裡的目標(React 事件會穿過 portal 冒上來,選單裡按的鍵不算)。判定表 `scripts/tests/test-roving-list-keyboard.mjs`「工具列」段(對照組 = 改前每顆一站)。
+- **宣告了就要有**:`role="toolbar"` 列入下方「鐵律」的 composite 角色,閘 `composite-role-keyboard-invariant.mjs`;產品端的量測在 BL-722。
+
+### 一手依據
+
+- W3C APG Toolbar(<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/>):「Tab and Shift + Tab: Move focus into and out of the toolbar.」、
+  「Left Arrow: Moves focus to the previous control. Optionally, focus movement may wrap from the first element to the last element.」、
+  「Right Arrow: Moves focus to the next control.」、「Home (Optional): Moves focus to first element.」、「End (Optional): Moves focus to last element.」、
+  「If the toolbar has previously contained focus, focus is optionally set on the control that last had focus.」、
+  「Use toolbar as a grouping element only if the group contains 3 or more controls.」、
+  「Avoid including controls whose operation requires the pair of arrow keys used for toolbar navigation.」
+  「If unavoidable, include only one such control and make it the last element in the toolbar.」
+  「For example, in a horizontal toolbar, a textbox could be included as the last element.」
+- W3C APG 工具列範例(<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/>)裡有一組 radio group(文字對齊):
+  「because Left Arrow and Right Arrow are needed by the parent toolbar, they are not captured by the radio group.」;radio group 的 Down Arrow
+  「Moves focus to the next radio button.」「If the last radio button has focus, focus moves to the first radio button.」;範例程式每一個對齊鈕都是工具列的一項、
+  ← → 一律 `setFocusToNext` / `setFocusToPrevious`,↑ ↓ 只在對齊鈕上處理(<https://github.com/w3c/aria-practices/blob/main/content/patterns/toolbar/examples/js/FormatToolbarItem.js>,2026-12-19 讀 main,未釘 commit)。
+- 微軟 Fluent UI Toolbar:`role: 'toolbar'` + `useArrowNavigationGroup({ circular: true, axis: 'both' })`
+  (<https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-toolbar/library/src/components/Toolbar/useToolbar.ts>,2026-12-19 讀 master,未釘 commit)—— 一站 + 方向鍵;它預設繞回(APG 的可選項)。
+- Radix Toolbar(<https://www.radix-ui.com/primitives/docs/components/toolbar>)「Keyboard Interactions」表逐列(2026-12-19 讀):
+  - `Tab`:「Moves focus to the first item in the group.」
+  - `Space`:「Activates/deactivates the item.」
+  - `Enter`:「Activates/deactivates the item.」
+  - `ArrowDown`:「Moves focus to the next item depending on `orientation`.」
+  - `ArrowRight`:「Moves focus to the next item depending on `orientation`.」
+  - `ArrowUp`:「Moves focus to the previous item depending on `orientation`.」
+  - `ArrowLeft`:「Moves focus to the previous item depending on `orientation`.」
+  - `Home`:「Moves focus to the first item.」
+  - `End`:「Moves focus to the last item.」
+  - 「Accessibility」段:「Uses roving tabindex to manage focus movement among items.」
+  - Root 的 `loop`:頁面只列型別 `boolean`、預設 `true`,沒有說明文字(同樣是可選的繞回)。
+  - 工具列裡的切換鈕組(原始碼 <https://github.com/radix-ui/primitives/blob/main/packages/react/toolbar/src/toolbar.tsx>,2026-12-19 讀 main,未釘 commit):`ToolbarToggleGroup` 寫 `rovingFocus={false}`,`ToolbarToggleItem` 寫 `<ToolbarButton asChild {...scope}>` —— 組裡每一項都是工具列的 roving 項(同 APG 範例的 radio group)。
+- VS Code(本檔開頭已引,`accessibility.md#L129`):「To avoid having too many tab stops, workbench toolbars and tab lists each have only one. Once a toolbar or a tab list has focus, you can use the arrow keys to navigate within them.」
+- **反例 / 差異(誠實列出)**:Fluent 與 Radix 預設繞回,DS 不繞回 —— APG 把繞回列為可選,不繞回不違背;選不繞回是為了跟 DS 已經有的一站 + 方向鍵(上方表 X2、月曆日期格、分頁)一致【AI 推導】。
+
+### 跟 DS 一致
+
+- 「一站 + 方向鍵」DS 早已用在月曆日期格、分頁、單選組、側欄 / 樹 / 檔案清單(上方);本節是同一句話落在工具列:**Tab 換到下一區,方向鍵在區裡移動**。
+- 落點(上次停的 → 第一個)、頭尾不繞回、停用但給原因停得到,全部沿用本檔既有條文,沒有新訂。
 
 ## 彈出框開著時的 Tab 與 Esc(2026-09-25 user 拍板;跨元件單一住所)
 
@@ -456,7 +528,7 @@ import { focusAfterCollectionRemoval } from '@qijenchen/design-system'
 | 名字 | (1) 對齊 DS 既有詞彙 | (2) ≥ 2 家世界級一手(2026-11-29 讀回原文) | (3) DS 別處同字不同義? | 結論 |
 |---|---|---|---|---|
 | `focusAfterCollectionRemoval` | 「focus + after + 事件」:`src/lib/focus-after-trigger.ts`、移除接力收成一支前的 `focusAfterTagRemoval` / `focusAfterFileRemoval`;「collection 移除」:`src/components/Button/button.tsx` 的 `ButtonProps.dismiss` 註解「Remove → collection 移除」 | after + 事件:AG Grid 36.3.0 `suppressFocusAfterRefresh`「Set to `true` to not set focus back on the grid after a refresh.」(<https://unpkg.com/ag-grid-community@36.3.0/dist/types/src/entities/gridOptions.d.ts> 第 780–783 行);collection:React Aria `Collection`「A generic interface to access a readonly sequential collection of unique keyed items.」(<https://unpkg.com/@react-types/shared@3.37.0/src/collections.d.ts> 第 160–163 行)、Zag `ListCollection`「The items in the collection.」(<https://unpkg.com/@zag-js/collection@1.49.0/dist/list-collection.d.ts> 第 6–9 行);remove:React Aria `onRemove`「Handler that is called when a user deletes a tag.」(<https://unpkg.com/react-aria@3.53.1/dist/types/src/tag/useTagGroup.d.ts> 第 24–25 行)、Zag `remove`「Remove items from the collection」(同上 list-collection.d.ts 第 159–161 行) | 無(collection 在 DS 只當「一串項目」用) | 通過 |
-| `COLLECTION_REMOVE_SELECTOR` | `src/lib/roving-list-keyboard.ts:269` `ROVING_CONTROL_SELECTOR`(同為「CSS 選擇器字串」常數) | selector = CSS 選擇器:Carbon `selectorPrimaryFocus`「Specify a CSS selector that matches the DOM element that should be focused when the Modal opens」(<https://unpkg.com/@carbon/react@1.121.0/lib/components/Modal/Modal.d.ts> 第 144–147 行)、Fluent v8 FocusTrapZone `firstFocusableTarget`「Either a full query selector for the first focusable element」(<https://unpkg.com/@fluentui/react@8.125.5/lib/components/FocusTrapZone/FocusTrapZone.types.d.ts> 第 64–67 行) | 無(AG Grid 的 `*Selector` 是回呼,不在 DS 內) | 通過 |
+| `COLLECTION_REMOVE_SELECTOR` | `src/lib/roving-list-keyboard.ts#ROVING_CONTROL_SELECTOR`(同為「CSS 選擇器字串」常數) | selector = CSS 選擇器:Carbon `selectorPrimaryFocus`「Specify a CSS selector that matches the DOM element that should be focused when the Modal opens」(<https://unpkg.com/@carbon/react@1.121.0/lib/components/Modal/Modal.d.ts> 第 144–147 行)、Fluent v8 FocusTrapZone `firstFocusableTarget`「Either a full query selector for the first focusable element」(<https://unpkg.com/@fluentui/react@8.125.5/lib/components/FocusTrapZone/FocusTrapZone.types.d.ts> 第 64–67 行) | 無(AG Grid 的 `*Selector` 是回呼,不在 DS 內) | 通過 |
 | `CollectionRemovalFocusOptions` | DS 根出口的 `*Options` 型別(`UseFormValidationOptions`、`DataTablePaginationOptions`、`OverflowCollapseItemOptions`、`ToastOptions` …) | focus-trap `export interface Options`(<https://unpkg.com/focus-trap@8.2.6/index.d.ts> 第 39 行)、AG Grid `GridOptions`(上引 gridOptions.d.ts) | 無 | 通過 |
 | 參數 `fallback`(**公開前叫 `owner`,改名**) | `src/lib/overlay-focus-return.ts` `ReturnFocusOptions.fallback`「開啟者已不在畫面上時的退路」;本節第 2 條「退路」 | focus-trap `fallbackFocus`(同上 index.d.ts 第 156 行)、Headless UI `initialFocusFallback`(<https://unpkg.com/@headlessui/react@2.2.10/dist/components/focus-trap/focus-trap.d.ts> 第 24 行) | `AvatarFallback`(圖片不在時的替代)—— 同一個「主要的不在時改用它」意思,不衝突 | 通過。`owner` 沒過:(2) 查無世界級用 owner 指「清空時的落點」;(3) WAI-ARIA「An 'owning element' is any DOM ancestor of the element, or any element with an aria-owns attribute which references the ID of the element.」(<https://raw.githubusercontent.com/w3c/aria/a728508dadfd29d3f4af6bcf6d665eafcdc4c472/common/terms.html> 第 145 行)—— 清單上方的輸入框不是清單的 owner,照字面會誤導 → 整條改名(程式、閘、範例、規格、帳本);各元件規格與工作區回報裡的「owner / 擁有者」說的是同一個東西,本節第 2 條已對照 |
 | 參數 `removed` | `src/lib/collection-removal-focus.ts` 2026-10-01 起的內部參數(FileUpload 傳 `removed: current`) | 詞根 remove:React Aria `onRemove`(上引)、Ant Design Upload `onRemove`(<https://unpkg.com/antd@6.7.2/es/upload/interface.d.ts> 第 114 行)、Zag `remove`(上引);沒有一家把選項命名成 `removed` | 無 | 通過(詞根;形容「那一項」用過去分詞) |
@@ -640,7 +712,7 @@ Microsoft 與 VS Code 都有,我們沒有。這會是產品層決策,不在本�
 
 ## 鐵律:宣告了 composite 角色,就必須真的實作那套鍵盤
 
-`role="grid"` / `role="listbox"` / `role="tree"` / `role="tablist"` 一旦寫上去,
+`role="grid"` / `role="listbox"` / `role="tree"` / `role="tablist"` / `role="toolbar"`(2026-12-19 加,上方「工具列」)一旦寫上去,
 規範就要求「單一停靠點 + 另一套內部導覽機制」。**只寫角色、不接方向鍵 = 對輔助科技的空頭承諾**,
 比不寫角色更糟:螢幕閱讀器會宣告「表格,可用方向鍵瀏覽」,而使用者按下去沒有任何反應。
 
@@ -698,5 +770,7 @@ Microsoft 與 VS Code 都有,我們沒有。這會是產品層決策,不在本�
 | AgentPanel 改名對話框:打開沒改、清空名稱時「儲存」都停用,有字才可按;空白按 Enter 照舊報「名稱不可空白」、焦點留在欄位(2026-10-01 → 11-17 曾是「空白可按、按了報錯」,已由下欄兩列取代) | form-validation.spec.md「Submit Button 狀態」第二列(更新語意:沒改停用)+ 第三列(需要填的欄位只有一個:空白停用;出處與 user 原話見該列,B13 / B13c) | **規格落地**(兩列並用照 `use-form-validation.ts` 的組合;Enter 沿用既有行為,規格未另訂) |
 | 「宣告 ≠ 處理」:守門留住的那一下派送完沒有控件認領 → 重新派、照常關(不困住);可聚焦的停用滑過 / 按住也與原生停用同色;浮層表單送出成功先跳 Toast 再關、建立表單打開時回空白 | 2026-10-07 獨立驗證抓到的三個缺陷(DataTable 欄被隱藏後 Esc 關不掉對話框、consumer 蓋掉 `onKeyDown` 同樣關不掉;忙碌鈕滑過變回原本的填色;浮層表單送出成功沒有提示)+ WCAG 2.1.2 No Keyboard Trap;Toast 那一條的出處同上方「送出成功一律用 Toast」列 | **AI 推導**(待辦總帳 N64 / N68 / N69);Toast 本身是 user 2026-10-01 的裁示,「先跳再關、打開時 reset」是 AI 的落地 |
 | 收起動畫不延後焦點歸還(關閉的那一刻就還、淡出中 inert、卸載時不再搬) | 2026-10-21 r1b fields 獨立複驗 N1:T11(2026-10-13)讓 Popover 收起動畫真的會播之後,Esc 後 150ms 內按 Tab 被吃掉;main 沒有收起動畫,這幾格本來是對的 | **工程修正**(回到 main 的焦點結果,只改時機;還給誰沒變) |
+| 工具列整條一站 + ← → / Home / End、Tab 一下離開(`Toolbar`、`BulkActionBar`) | **user 2026-12-19 附條件同意**,逐字:「「工具列要不要一律整條只停一次 Tab，再用方向鍵切換。」這個確保符合我們一致ds設計與言且不違背世界級的設計就照你建議」(BL-633 source[8]);條件查證 = AI 研究(本檔「工具列」節) | user 拍板(附條件,條件已查證成立) |
+| 工具列頭尾不繞回、少於 3 顆退回 group、工具列裡不放自己用 ← → 的控件(避不開只放一個、放最後、整個算一顆)、↑↓ 不處理(單選分段的 ↑↓ 在組裡繞,見「工具列」節) | 不繞回 = 本檔 X2 既有條文;3 顆 = APG 原文;不放 ← → 控件 = APG 原文;↑↓ = Radix 水平工具列只認 ← → | **AI 推導**(套既有條文與 APG 原文;Fluent / Radix 預設繞回是可選項的另一邊) |
 
 本檔 2026-09-24 版的規範引文皆為逐字,只記檔案路徑(上游 main 會漂移,不記行號);2026-09-25 新增的各節一律釘 commit + 行號。

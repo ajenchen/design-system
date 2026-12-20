@@ -161,12 +161,17 @@
       {
         "id": "primitive-color-family",
         "label": "primitive color as utility",
-        "pattern": "(?<![A-Za-z0-9_-])(?:bg|text|border)-(?:neutral|blue|red|green|yellow|orange|purple|pink|cyan|teal|deep-orange|deep-purple|light-blue|light-green|lime|amber|indigo|brown|gray|magenta|turquoise|emerald|fuchsia|mauve|mist|olive|rose|sky|slate|stone|taupe|violet|zinc)-[0-9]+(?![A-Za-z0-9_-])"
+        "pattern": "(?<![A-Za-z0-9_-])(?:bg|text|border)-(?:(?:neutral|blue|red|green|yellow|orange|purple|pink|cyan|teal|deep-orange|deep-purple|light-blue|light-green|lime|amber|indigo|brown|gray|magenta|turquoise|emerald|fuchsia|mauve|mist|olive|rose|sky|slate|stone|taupe|violet|zinc)-[0-9]+|white|black)(?![A-Za-z0-9_-])"
       },
       {
         "id": "primitive-color-var-bracket",
         "label": "primitive color via var() bracket",
         "pattern": "(?<![A-Za-z0-9_-])(?:bg|text|border(?:-[trblxy])?|ring|outline|fill|stroke|from|via|to|divide|decoration|caret|accent|placeholder)-\\[var\\(--color-[a-z]+(?:-[a-z]+)*-[0-9]+\\)\\]"
+      },
+      {
+        "id": "state-opacity-modifier",
+        "label": "hover/active opacity modifier (use the -hover / -active token, opacity.spec.md Scope)",
+        "pattern": "(?<![A-Za-z0-9_-])(?:(?:group|peer)-)?(?:hover|active|focus-visible|focus):(?:bg|text|border)-(?!on-emphasis/)[a-z][a-z0-9-]*/(?:[0-9]+|\\[[^\\]\\s]+\\])(?![A-Za-z0-9_-])"
       },
       {
         "id": "phantom-state-suffix",
@@ -480,6 +485,14 @@
           "direct_children_all": ["ItemPrefix", "ItemIcon", "ItemAvatar", "ItemLabel", "ItemContent", "ItemSuffix", "ItemInlineAction"],
           "direct_children_min": 2,
           "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「消費元件預設」prefix ↔ content gap 8(gap-2)、suffix 之間 8(gap-2)(右端後綴與內容的最小距離另讀列的右內距,見同檔「列的右端後綴與內容的最小距離」,不在本條 gap-2 內;公開 slot 零件組的一列:直屬子元素全是 Item 零件、至少兩個)"
+        },
+        {
+          "id": "large-prefix-row",
+          "utilities": ["flex", "items-start"],
+          "utilities_none": ["flex-col"],
+          "magic_tokens_exact": ["gap-3"],
+          "subtree_text_all": ["justify-center", "minHeight"],
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」(前綴高 > 名字一行 + 間距 + 說明一行時:列 flex items-start gap-3,文字欄 justify-center + minHeight = 前綴高;判準只看高度,不看在不在卡片裡、是不是標頭;證據 = 帶 gap-3 的元素本身是橫排 flex items-start、gap-3 是它唯一的寫死間距,而且它的內容有 justify-center 與 minHeight —— 只看得到內容裡有這兩個字,看不到它們是不是寫在直屬的文字欄上;2026-12-19 BL-711 (3):產品帳號選單第一列照這段寫仍被擋)"
         }
       ]
     },
@@ -542,7 +555,7 @@
         "text-red-7",
         "border-blue-3"
       ],
-      "rationale": "primitive 色名作 utility = 越過 semantic 層。依用途選語意色(color.spec.md「Surface 分層」「文字層級」「muted / secondary」等用途表),不要換成 var() bracket 讀原料(bg-[var(--color-blue-6)] 同樣是越過語意層,color.spec.md「禁止事項」;只有 Tag / Avatar / Calendar 的類別色例外,token-registry.json --color- 那一列)。enforcement primitive-color-family 的色相 ⊇ primitives.css 的色相 ∪ Tailwind 預設色相(閘 scripts/gates/static/token-allowlist-invariant.mjs)"
+      "rationale": "primitive 色名作 utility = 越過 semantic 層。依用途選語意色(color.spec.md「Surface 分層」「文字層級」「muted / secondary」等用途表),不要換成 var() bracket 讀原料(bg-[var(--color-blue-6)] 同樣是越過語意層,color.spec.md「禁止事項」;只有 Tag / Avatar / Calendar 的類別色例外,token-registry.json --color- 那一列)。enforcement primitive-color-family 的色相 ⊇ primitives.css 的色相 ∪ Tailwind 預設色相,含沒有數字階的 white / black(bg-white 同樣是寫死色值,暗色模式不會跟著換;2026-12-19 BL-654 補,下游 workspace ENG-32 回報 ⑤4)(閘 scripts/gates/static/token-allowlist-invariant.mjs T5)"
     }
   }
 }

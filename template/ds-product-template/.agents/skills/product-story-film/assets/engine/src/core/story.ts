@@ -15,6 +15,8 @@ export type Card = { text: string; app: string; hold: number; unfold: number; he
 // exits (slides + fades out), then the settled new block enters (slides + fades in) — never overlapping (no ghosting).
 // The take underneath keeps playing in real time, so spinners and other chrome stay continuous.
 export type ScrollFx = { at: number; dur: number; before: number; after: number; region: Rect; dy: number; split: number; chrome?: Rect }
+// transIn says where a transition is and what it is for (zoom: a change of scene; bloom: the turn, where the music
+// turns too); how it looks and how long it takes is the style's (core/style.ts `transitions`)
 export type TakeShot = {
   kind: 'take'; take: string; mood: string; dur: number; keys: Key[]; card?: Card; scrollFx?: ScrollFx
   lifts?: Lift[]; emphs?: Emph[]; cursor?: Win[]; transIn?: 'zoom' | 'bloom'; vo?: VO[]
@@ -39,7 +41,7 @@ export type Shot = TakeShot | TypeShot | FloodShot | RecapShot | LogoShot | Cust
 
 export type Brand = {
   name: string // the wordmark on the end card
-  wordWidth: number | null // width of that wordmark in px at 116 px / 700; null measures it in the browser
+  wordWidth: number | null // width of that wordmark in px at the style's type.brandWord on a 1080 short side; null measures it in the browser
   tagline: { lead: string; accent: string }
   logo: string | null // null = the example's placeholder mark; a product film names its logo file under cap/out
   accent: { from: string; to: string; halo: string } // tagline gradient and the halo under the logo

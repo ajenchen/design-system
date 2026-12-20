@@ -1256,7 +1256,34 @@ export function retargetSkillEntryPointers(content, relativeSkillPath, entryFile
 
 // 萬用字元比對時不走進去的資料夾(建置輸出與相依套件,不是 DS repo 寫給人讀的路徑)
 const GLOB_WALK_SKIP = new Set(['node_modules', '.git', 'dist', 'storybook-static', 'coverage'])
-function filesUnder(rootDir, baseRel) {
+// DS repo 這一側只在 fork-template 階段宣告的來源樹裡列檔(build graph 正本 scripts/data/governance-build-graph.json:
+// 該階段 sources 裡以 / 結尾的樹,扣掉 sourceExcludes 與每個階段的產出)。0.1.0-beta.168 sched 包修 BL-564 的回歸:
+// 原本從萬用字元前的資料夾一路往下列,列到 graph 沒宣告的 apps/、packages/design-system/src/,以及 ds-canonical 根
+// (含本階段自己的產出 fork/)—— 暫存工作區只放宣告的來源,宣告外的列檔在工作區與 live 結果不同,增量重產也不會因
+// 它們改動而重跑(test-governance-build-graph「build-fork runtime reads escaped graph sources」紅)。
+// 宣告外的底回 null,呼叫端退回 BL-564 之前的判法(只看萬用字元前的資料夾)。
+let declaredForkTreesMemo = null
+function declaredForkTrees() {
+  if (!declaredForkTreesMemo) {
+    const graph = JSON.parse(readFileSync(join(ROOT, 'scripts/data/governance-build-graph.json'), 'utf8'))
+    const stage = graph.stages.find((candidate) => candidate.id === 'fork-template')
+    if (!stage) throw new Error('governance build graph has no fork-template stage(build-fork-governance 讀不到自己的來源宣告)')
+    declaredForkTreesMemo = {
+      trees: stage.sources.filter((source) => source.endsWith('/')),
+      blocked: [...(stage.sourceExcludes || []), ...graph.stages.flatMap((candidate) => candidate.outputs || [])]
+        .map((path) => path.replace(/\/+$/, '')),
+    }
+  }
+  return declaredForkTreesMemo
+}
+const isBlockedPath = (rel, blocked) => blocked.some((path) => rel === path || rel.startsWith(`${path}/`))
+export function declaredForkListable(baseRel, { trees, blocked } = declaredForkTrees()) {
+  const base = baseRel.replace(/\/+$/, '')
+  return trees.some((tree) => `${base}/`.startsWith(tree)) && !isBlockedPath(base, blocked)
+}
+function filesUnder(rootDir, baseRel, { declaredOnly = false } = {}) {
+  const declared = declaredOnly ? declaredForkTrees() : null
+  if (declared && !declaredForkListable(baseRel, declared)) return null
   const start = join(rootDir, baseRel)
   if (!existsSync(start) || !lstatSync(start).isDirectory()) return []
   const out = []
@@ -1264,8 +1291,10 @@ function filesUnder(rootDir, baseRel) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (GLOB_WALK_SKIP.has(entry.name)) continue
       const path = join(dir, entry.name)
+      const rel = relative(rootDir, path).split(sep).join('/')
+      if (declared && isBlockedPath(rel, declared.blocked)) continue
       if (entry.isDirectory()) visit(path)
-      else if (entry.isFile()) out.push(relative(rootDir, path).split(sep).join('/'))
+      else if (entry.isFile()) out.push(rel)
     }
   }
   visit(start)
@@ -1295,14 +1324,13 @@ export function checkShippedDsDocuments(surfaces, { root = ROOT, templateDir = j
     if (!globCache.has(key)) {
       const regex = pathGlobRegExp(glob)
       const base = pathBase(glob)
-      const candidates = side === 'ds'
-        ? filesUnder(root, base)
-        : [
-            ...filesUnder(templateDir, base),
-            ...MANAGED_DESTINATIONS,
-            ...filesUnder(root, base).filter((path) => shippedHas(path)),
-          ]
-      globCache.set(key, candidates.some((path) => regex.test(path)))
+      // DS repo 這一側只在 fork-template 階段宣告的來源樹裡列檔;宣告外(null)退回只看萬用字元前的資料夾(DS 有沒有 / 套件出不出貨)
+      const dsFiles = filesUnder(root, base, { declaredOnly: true })
+      const hit = side === 'ds'
+        ? (dsFiles === null ? existsSync(join(root, base)) : dsFiles.some((path) => regex.test(path)))
+        : [...filesUnder(templateDir, base), ...MANAGED_DESTINATIONS].some((path) => regex.test(path))
+          || (dsFiles === null ? shippedHas(base) : dsFiles.some((path) => shippedHas(path) && regex.test(path)))
+      globCache.set(key, hit)
     }
     return globCache.get(key)
   }
@@ -1639,7 +1667,8 @@ export function buildCorpus({
   // tsx-governance-analysis.mjs:check_item_list_gap.sh(SHIP_AS_IS)的 TypeScript AST 量法(2026-11-22 WP-USER)。
   mkdirSync(join(outDir, 'hooks/lib'), { recursive: true })
   // _comment_mask.sh(2026-11-27 上游判定 E16 + E14):opacity / layout-space / consumer 品質三支出貨 hook 共用的註解遮罩。
-  for (const helper of ['_hook_integrity.sh', '_provider_paths.sh', '_micro_geometry.sh', '_comment_mask.sh', '_ds_removed_names.sh', 'tsx-governance-analysis.mjs']) {
+  // _css_utility_view.sh / _story_baseline_target.sh(2026-12-19 BL-713 / BL-715):.css 換算成等價 utility、@story-baseline 目標存在。
+  for (const helper of ['_hook_integrity.sh', '_provider_paths.sh', '_micro_geometry.sh', '_comment_mask.sh', '_ds_removed_names.sh', '_css_utility_view.sh', '_story_baseline_target.sh', 'tsx-governance-analysis.mjs']) {
     const helperPath = assertRegularSource(
       join(canonicalSources.hooksDir, 'lib', helper),
       `canonical fork hook helper ${helper}`,
@@ -1681,15 +1710,52 @@ export function buildCorpus({
     if (!replacementContract || typeof replacementContract !== 'object' || Array.isArray(replacementContract)) {
       throw new Error(`REPLACE entry requires an explicit replacementRuntimeContract:${e.hook}`)
     }
+    // 取代版可以另掛 DS 原 hook 沒有的事件(2026-12-19 BL-714 (a):check_fork_product_quality.sh 加 Stop,結束前查
+    // product-ui-audit 收據)。每一筆照 DS 登記表同一套允許值驗(事件 / runtime / 輸出 / 輸入 / 對話紀錄需求),寫錯就擋建置。
+    const additionalContracts = e.additionalRuntimeContracts ?? []
+    if (!Array.isArray(additionalContracts)) throw new Error(`REPLACE additionalRuntimeContracts must be an array:${e.hook}`)
+    for (const contract of additionalContracts) {
+      const { event, matcher, runtime, outputMode, inputContract, transcriptRequirement } = contract || {}
+      if (!['SessionStart', 'PreToolUse', 'PostToolUse', 'Stop', 'UserPromptSubmit'].includes(event)
+        || typeof matcher !== 'string'
+        || !['bash', 'python3'].includes(runtime)
+        || !['diagnostic', 'blocking', 'governance-context', 'governance-decision', 'governance-context-or-block'].includes(outputMode)
+        || !['event-v1', 'proposed-text-v1'].includes(inputContract)
+        || !['none', 'optional'].includes(transcriptRequirement)
+        || (outputMode === 'governance-decision' && event !== 'Stop')
+        || sourceContracts.some((source) => source.event === event)) {
+        throw new Error(`REPLACE additionalRuntimeContracts entry is invalid:${e.hook}:${JSON.stringify(contract)}`)
+      }
+    }
     emit(
       newName,
       readFileSync(ov, 'utf8'),
       e.hook,
       'REPLACE',
-      sourceContracts.map(({ event, matcher }) => ({ event, matcher, ...replacementContract })),
+      [
+        ...sourceContracts.map(({ event, matcher }) => ({ event, matcher, ...replacementContract })),
+        ...additionalContracts.map(({ event, matcher, runtime, outputMode, inputContract, transcriptRequirement }) =>
+          ({ event, matcher, runtime, outputMode, inputContract, transcriptRequirement })),
+      ],
     )
   }
   // DROP: 不生成
+
+  // 出貨 hook source 的 lib 一定要隨 corpus 帶上(2026-12-19 BL-713 / BL-715):上面的 helper 清單是手寫的,新 lib 漏列 =
+  // 產品端每次寫入 source 失敗 → GOVERNANCE_INTEGRITY exit 70(有 [ -f ] 守衛的則靜默放行 = false-green,
+  // scripts/data/fork-hook-classification.json 那一列同一類)。判法:寫進 corpus 的每支 hook,非註解行裡
+  // `source "$(dirname "$0")/lib/<檔>"` 指的檔都要在 hooks/lib/ 裡,少一個就擋建置。
+  for (const name of readdirSync(join(outDir, 'hooks')).sort()) {
+    if (!/\.(?:sh|py)$/.test(name)) continue
+    for (const line of readFileSync(join(outDir, 'hooks', name), 'utf8').split('\n')) {
+      if (/^\s*#/.test(line)) continue
+      for (const m of line.matchAll(/(?:\bsource|^\s*\.)\s+"\$\(dirname "\$0"\)\/lib\/([A-Za-z0-9_.-]+)"/g)) {
+        if (!existsSync(join(outDir, 'hooks/lib', m[1]))) {
+          throw new Error(`fork hook ${name} sources lib/${m[1]}, but that helper is not shipped in the corpus —— add it to the helper list above`)
+        }
+      }
+    }
+  }
 
   // Runtime policy data is copied from its single canonical owner into the authenticated fork
   // corpus. These are projections, not new authorities; governance.lock binds their exact bytes

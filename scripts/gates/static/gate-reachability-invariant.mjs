@@ -513,6 +513,16 @@ const DEFENSE_HEALTH_LIB = 'scripts/lib/defense-health.mjs'
 if (!existsSync(join(ROOT, DEFENSE_HEALTH_LIB))) instrumentFail(`找不到 ${DEFENSE_HEALTH_LIB}(release:status 防線健康的判定模組)`)
 if (!(source[RELEASE_ORCHESTRATOR] ?? '').match(/from '(?:\.\/|(?:\.\.\/)+)lib\/defense-health\.mjs'/)) instrumentFail(`${RELEASE_ORCHESTRATOR} 沒有 import ${DEFENSE_HEALTH_LIB} —— 它提出的觸發不會被印出來,不能算觸發`)
 triggerSurfaces.set(DEFENSE_HEALTH_LIB, stripCommentOnlyLines(read(join(ROOT, DEFENSE_HEALTH_LIB))))
+// 出貨給產品的 hook(2026-12-19 BL-714 (a)):fork manifest 在任一事件登記的 hook 檔,在產品端由 product launcher 依事件機械觸發
+//(Stop 擋 / 注入),與本 repo 已註冊的 hook 同一種觸發面(rule-placement.md T5「Stop 擋」)。只認 manifest 登記的檔 —— 出貨了但沒登記的不會被叫到。
+const FORK_MANIFEST = 'packages/design-system/ds-canonical/fork/manifest.json'
+let forkHookContracts = null
+try { forkHookContracts = JSON.parse(read(join(ROOT, FORK_MANIFEST))).hooks } catch { forkHookContracts = null }
+if (!forkHookContracts || typeof forkHookContracts !== 'object') instrumentFail(`讀不出 ${FORK_MANIFEST} 的 hooks(出貨 hook 的觸發面)`)
+for (const descriptors of Object.values(forkHookContracts ?? {})) for (const descriptor of Array.isArray(descriptors) ? descriptors : []) {
+  const forkHookPath = `packages/design-system/ds-canonical/fork/${descriptor?.file ?? ''}`
+  if (typeof descriptor?.file === 'string' && !triggerSurfaces.has(forkHookPath)) triggerSurfaces.set(forkHookPath, stripCommentOnlyLines(read(join(ROOT, forkHookPath))))
+}
 const skillWiring = (name, text, parents = skillTexts) => {
   const claims = skillClaims(skillDescription(text))
   const triggers = [...triggerSurfaces].filter(([, code]) => mentionsSkill(code, name)).map(([path]) => path)
@@ -1145,6 +1155,12 @@ for (const f of [...scripts.filter(mustDeclareScript), ...(mustDeclareScript(SEL
 for (const f of scripts) addProgram(pathOf(f), parseImplements(sourceOf(f), 'js'), sourceOf(f))
 for (const f of readdirSync(join(ROOT, 'scripts/lib')).filter((name) => name.endsWith('.mjs'))) addProgram(`scripts/lib/${f}`, parseImplements(read(join(ROOT, 'scripts/lib', f)), 'js'), read(join(ROOT, 'scripts/lib', f)))
 for (const s of hookFiles) addProgram(s.path, parseImplements(s.text, kindOf(s.path)), s.text)
+// 出貨 hook 的覆寫正本(REPLACE 類;fork corpus 那份是 build-fork-governance 由它產生的副本,不另讀):宣告了就照樣驗逐字(2026-12-19 BL-714 (a))
+for (const f of readdirSync(join(ROOT, 'scripts/fork-hook-overrides')).filter((name) => /\.(sh|py|mjs)$/.test(name))) {
+  const overridePath = `scripts/fork-hook-overrides/${f}`
+  const overrideText = read(join(ROOT, overridePath))
+  addProgram(overridePath, parseImplements(overrideText, kindOf(overridePath)), overrideText)
+}
 for (const name of Object.keys(workflows)) addProgram(`.github/workflows/${name}`, parseImplements(workflows[name], 'sh'))
 for (const name of Object.keys(skillTexts)) addProgram(`${SKILLS_ROOT.replace(ROOT + '/', '')}/${name}/SKILL.md`, parseImplements(skillTexts[name], 'md'))
 implementsMissing.sort()

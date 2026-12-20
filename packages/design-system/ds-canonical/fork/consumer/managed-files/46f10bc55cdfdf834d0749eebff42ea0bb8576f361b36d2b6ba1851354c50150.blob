@@ -114,7 +114,9 @@ export function runVulnerabilityAuditUnderPolicy(policy, run, {
   try {
     return run()
   } catch (error) {
-    const reason = String(error?.message || error).slice(0, 600)
+    // 理由照原樣、不截斷(BL-645;同族 41635a43a 修的是收據那一處):裡面是逐則的「為什麼沒過」(not-in-allowlist:<網址> …),
+    // 原本截在 600 字,拿掉 22 列 tar 豁免時只看得到前 6 則(test-setup-governance.mjs 同一組選列的兩面對照)。收據的 reason 同一個值。
+    const reason = String(error?.message || error)
     report(`⚠️  ${reportOnly.marker}:弱點稽核只報告、不擋(${reportOnly.why}):${reason}`)
     return Object.freeze({
       schemaVersion: 1,

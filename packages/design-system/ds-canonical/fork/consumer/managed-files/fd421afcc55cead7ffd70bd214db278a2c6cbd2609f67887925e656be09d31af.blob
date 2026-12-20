@@ -35,6 +35,8 @@
  *   |             | 發布後(--published):真的 registry.npmjs.org                  |                                  | (發布後不寫設定檔 = 預設官方)   | (與它要量的 build)                   |
  *   | http-closed | 明文 http 鏡像、要 token;全新那一輪鏡像只有套件(不轉送公鑰 /   | 真斷網(命名空間,只連得到鏡像) | registry + auth + closedNetwork | 全部 + 補跑 build / build-storybook;  |
  *   |             | attestation / 弱點端點),升級那一輪照轉送(= 只開 npm 的公司鏡像)|                                  |                                 | a11y 走宣告受限的跑法(BL-576)       |
+ *   http-closed 的 a11y(BL-738):主機有 Chrome / Edge(GitHub ubuntu runner 內建 Chrome)→ 這一格就是「鎖定版缺席、用這台的 Chrome / Edge 量」的真機器量測,
+ *   要印用哪一台與「UI 幾何量到」;沒有才要「沒量到」。判定 registry-install-verification.mjs judgeClosedCellA11y,結果摘要照實際輸出寫。
  *   repo 擁有者 2026-12-15(TT 轉述):「我只需要測試一般沒有限制的環境，以及只能透過終端機 registry http 網址安裝 npm package且此外完全沒有外網可連的環境
  *   / 就這兩個環境，ds也只需要確保這兩個環境即可」。0.1.0-beta.164 的 https-auth(要登入的 https 鏡像)、official-direct / official-proxy(只准連官方的
  *   兩種斷網形狀)在 0.1.0-beta.166 退場;--mode 寫舊代號 = 參數錯誤,訊息指名改用哪一個(registry-install-verification.mjs RETIRED_MODE_IDS)。
@@ -159,8 +161,9 @@ import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { readPackageJsonFromTarball, spawnFakeNpmMirror } from './fake-npm-mirror.mjs'
-import { A11Y_NOT_MEASURED_RULE, CANONICAL_NPM_REGISTRY, DECLARED_UNMEASURED_MARKER } from './npm-registry-mirror.mjs'
+import { A11Y_NOT_MEASURED_RULE, CANONICAL_NPM_REGISTRY } from './npm-registry-mirror.mjs'
 import { CONSUMER_RELEASE_ADVISORY_CODE } from './governance-dependency-bootstrap.mjs'
+import { findSystemChromium } from './playwright-runtime.mjs'
 import { captureGitVisibleWorktree } from './worktree-fingerprint.mjs'
 import {
   ADVANCE_MODULE,
@@ -171,6 +174,7 @@ import {
   REQUIRED_DESIGN_SYSTEM_PACKAGES,
   UsageError,
   inNamespaceArgv,
+  judgeClosedCellA11y,
   isolationPlan,
   isolationProbeTargets,
   isolationSetupCommands,
@@ -180,7 +184,6 @@ import {
   lockDownloadReport,
   modeById,
   nodeVersionMatches,
-  A11Y_NOT_RUN_LINE,
   BLOCKED_HOSTS,
   CLOSED_NETWORK_ITEMS,
   advanceProblems,
@@ -280,7 +283,8 @@ class Cell {
     this.skipped = null
     this.endpoints = mode.endpoints[round] ?? mode.endpoints.fresh
     this.items = []
-    this.a11yNotRun = null
+    // 封閉格 audit:a11y 實際怎麼量的那一行(judgeClosedCellA11y 照輸出寫;BL-738 前是看到 skip 就寫「沒開瀏覽器」)
+    this.a11ySummary = null
   }
 
   /** 封閉格的五項逐項斷言(CLOSED_NETWORK_ITEMS);失敗訊息指名第幾項。一般網路那一格不記。 */
@@ -690,7 +694,6 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
   const governanceOutputs = []
   for (const step of ci.plan) {
     if (step.skip) {
-      if (step.kind === 'a11y' && cell.mode.closedNetwork) cell.a11yNotRun = A11Y_NOT_RUN_LINE
       cell.note(`(${label})${step.label}:${step.skip}`)
       continue
     }
@@ -737,9 +740,9 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
   }
   if (cell.mode.closedNetwork) {
     // BL-576 第 8 點後半:這一格宣告了 closedNetwork、沒宣告 playwrightBrowserMirror(writeRegistryConfig 不寫它)→ 同一支 checker
-    //(setup:all 裡那一次,或照跑的 governance:check)必須指名「a11y 沒有任何地方在量」,不得靜默
+    //(setup:all 裡那一次,或照跑的 governance:check)必須指名「a11y 的瀏覽器量測只能靠每台機器自己的 Chrome / Edge」,不得靜默
     const named = [setup?.output, ...governanceOutputs].some((output) => String(output ?? '').includes(A11Y_NOT_MEASURED_RULE))
-    if (named) cell.note(`(${label})governance:check 指名 ${A11Y_NOT_MEASURED_RULE}(封閉網路、沒宣告內部瀏覽器鏡像 = a11y 沒有任何地方在量)`)
+    if (named) cell.note(`(${label})governance:check 指名 ${A11Y_NOT_MEASURED_RULE}(封閉網路、沒宣告內部瀏覽器鏡像 = a11y 的瀏覽器量測只能靠每台機器自己的 Chrome / Edge)`)
     else cell.fail(`(${label})宣告了 closedNetwork、沒宣告 playwrightBrowserMirror,setup:all 與 governance:check 的輸出卻都沒有 ${A11Y_NOT_MEASURED_RULE}(a11y 沒人量被靜默)`)
   }
   if (cell.mode.closedNetwork) {
@@ -751,14 +754,19 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
       if (cell.requireSuccess(extra, `⑥(${label})npm run ${script}(CI 步驟沒有、package.json 有,封閉格補跑)`)) cell.note(`⑥(${label})npm run ${script} 通過(CI 步驟沒有,封閉格補跑)`)
     }
     if (packageJson && !packageJson.scripts?.['build-storybook']) cell.note(`⑥(${label})package.json 沒有 build-storybook,不跑`)
-    // BL-576(user 2026-12-16「應該不會硬擋天生有環境限制的消費者？」):宣告 closedNetwork、沒有瀏覽器的這一格,CI 的 a11y 那一步
-    // 照實跑一次 —— 必須結束碼 0、印「沒量到」那一行(原因 = 宣告),不得以缺瀏覽器讓整串紅(audit-consumer-a11y.mjs browserMeasurementPlan)。
+    // BL-576(user 2026-12-16「應該不會硬擋天生有環境限制的消費者？」)+ BL-738:宣告 closedNetwork、鎖定版下載不到的這一格,CI 的 a11y 那一步
+    // 照實跑一次,判定 judgeClosedCellA11y:主機有 Chrome / Edge(GitHub ubuntu runner 內建 Chrome)→ 要用它量到(印用哪一台、UI 幾何量到);
+    // 沒有 → 結束碼 0、印「沒量到」那一行(原因 = 宣告),不得以缺瀏覽器讓整串紅(audit-consumer-a11y.mjs browserMeasurementPlan)。
+    // 摘要那一行照實際輸出寫(794ff5b10 前是看到 skip 就寫「沒開瀏覽器」,同一份輸出卻是開了 Chrome 的 INSTRUMENT-FAIL)。
     // 同一格「宣告 closedNetwork + 檢查有錯 → 紅」由 controlVerifyConsumerViolation 跑。
+    const hostSystemBrowser = findSystemChromium()
     for (const step of ci.plan.filter((item) => item.kind === 'a11y' && item.skip)) {
       const a11y = cell.consumer(`${label} ${step.label}(宣告受限)`, ['npm', ...step.args], { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE })
-      const warned = a11y.output.includes(`${DECLARED_UNMEASURED_MARKER}audit:a11y 的瀏覽器量測`)
-      if (a11y.status === 0 && warned) cell.note(`(${label})${step.label}:宣告 closedNetwork、沒有瀏覽器 → 結束碼 0、印「沒量到」一行,只量靜態規則`)
-      else cell.fail(`(${label})${step.label} 在宣告 closedNetwork、沒有瀏覽器的環境${a11y.status === 0 ? '結束碼 0,卻沒有印「沒量到」那一行(缺量被靜默)' : `結束碼 ${a11y.status}(天生受限的環境不得因缺瀏覽器擋下)`}:\n${tail(a11y.output)}`)
+      const verdict = judgeClosedCellA11y({ status: a11y.status, output: a11y.output, hostSystemBrowser })
+      if (verdict.ok) {
+        cell.a11ySummary = verdict.summary
+        cell.note(`(${label})${step.label}:${verdict.summary}`)
+      } else cell.fail(`(${label})${step.label} 在宣告 closedNetwork 的這一格沒過:${verdict.why}:\n${tail(a11y.output)}`)
     }
   }
   const buildRan = cell.mode.closedNetwork || ci.plan.some((step) => step.label === 'npm run build' && !step.skip)
@@ -1510,7 +1518,7 @@ export function summarize(cells) {
     cell: cell.label, result: cell.skipped ? 'skipped' : cell.failures.length ? 'red' : 'green', failures: cell.failures.length, checks: cell.notes.length,
     ...(cell.skipped ? { why: cell.skipped } : {}),
     ...(cell.items.length ? { items: itemsOf(cell) } : {}),
-    ...(cell.a11yNotRun ? { a11y: cell.a11yNotRun } : {}),
+    ...(cell.a11ySummary ? { a11y: cell.a11ySummary } : {}),
   }))
   for (const row of rows) {
     if (row.items) console.log(`  [${row.cell}] 封閉項目:${Object.entries(row.items).map(([number, value]) => `${number}「${CLOSED_NETWORK_ITEMS[number]}」${value === 'pass' ? '過' : '沒過'}`).join(';')}`)

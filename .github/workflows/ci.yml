@@ -165,6 +165,14 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
+      # BL-433(0.1.0-beta.168):packages/eslint-plugin 五條規則的單元測試(兩面對照:每條的 valid / invalid、escape 註解、
+      # no-undefined-tailwind-utility 四個回報名字各紅、突變轉紅)以前只在本機跑 —— 規則被改壞成永不回報時 CI 照樣綠
+      # (下面 check:react-hooks 對 DS 原始碼跑這條,綠的意思是「DS 沒有錯字」,不是「規則還會紅」)。
+      # 不需要建置(判定讀 DS 原始碼的 src/styles/tokens.css 與 Tailwind 編譯器),本機約 5 秒;放在建置之前,壞了一分鐘內就紅。
+      - name: ESLint plugin rule tests
+        if: matrix.part == 'a'
+        run: node --test "packages/eslint-plugin/tests/*.test.js"
+
       - name: Build publishable libraries and declarations
         run: npm run build:lib
 
@@ -348,6 +356,9 @@ jobs:
           # 並存遮罩的形狀(BL-215,2026-12-03):挖洞一律一筆畫、宿主那段讓出用盒子;判定表兩面(owner Chrome 156 畫不對的兩段直線 path
           # 與 0.1.0-beta.159 產生器的輸出必紅)+ 新產生器每一筆輸出不被判壞。純運算,不開瀏覽器。頁面上的形狀由 test:dialog-coexistence AS8 量。
           node --test scripts/tests/test-overlay-mask-geometry.mjs
+          # 在線狀態點五種形狀(BL-425,0.1.0-beta.168;avatar.spec.md「Status 形狀(五態)」):拿掉顏色後五種兩兩不同、離線空心、
+          # 記號色 = CAT_SOLID_TOKENS、Avatar 與 ProfileCard 畫同一份、點的大小照現行算法。對照組 = 改前只差顏色的實心圓必紅。純靜態,約 1 秒。
+          node --test scripts/tests/test-presence-dot-shapes.mjs
           # 「第一行中線」兩份底層寫法(styles/base.css line-slot / line-bleed,BL-599):展開值 = 換寫法前各處的式子、tailwind-merge 登記;
           # 對照組:沒擴充的 tailwind-merge、少除 2 的 line-bleed 必紅。純運算,不開瀏覽器。
           node scripts/tests/test-line-anchor-utilities.mjs
@@ -690,6 +701,11 @@ jobs:
           # 每一類病根都有防線 / 具體計畫 / 稽核維度兜底(ds-canonical/references/failure-class-registry.json,deep-audit dim 91)。
           node scripts/gates/static/audit-failure-class-coverage.mjs --check
           node scripts/tests/gates/static/test-audit-failure-class-coverage.mjs
+          # 出貨給產品的 UI/UX 檢查覆蓋表(BL-717,0.1.0-beta.168;表 = scripts/data/consumer-uiux-coverage.json):每一條 *.spec.md 規格條文
+          # 都歸到一條根不變式、每族的產品端防線引用都真的在出貨清單裡、沒防線的塊都寫了交給哪一項待辦(項已結 = 表沒跟上 → 紅)。
+          # --selftest 第 0 格就是一趟完整判定(現行原始碼 = selftest 基準,紅就印判定那幾筆並 exit 1),所以只跑這一行;
+          # 其餘對照組:新條文沒族收 / 出貨 hook 拿掉規則 / 開發提醒代號消失 / 缺口指的項已結 / 只剩 user 叫才跑的兜底 各自必紅。純靜態,約 2 秒。
+          node scripts/gates/static/consumer-uiux-coverage-invariant.mjs --selftest
           # 含擋下邏輯的 hook 都有 hooks/tests/test_<name>.sh(只驗檔在;測試內容由 hooks-linux job 實跑)。
           node scripts/gates/static/audit-hook-test-coverage.mjs --check
           node scripts/tests/gates/static/test-audit-hook-test-coverage.mjs
@@ -3593,6 +3609,13 @@ jobs:
         if: matrix.part == 'b'
         run: |
           npm run test:story-demo-focus
+      - name: Avatar presence dot position (browser, DS source harness)
+        if: matrix.part == 'b'
+        run: |
+          # Avatar 狀態點的位置(BL-758,0.1.0-beta.168;avatar.spec.md「Status dot 尺寸與比例」位置那一條):圓形頭像點中心在圓周 45°、
+          # 方形貼右下直角、挖空的洞跟著點、fill 用量到的直徑。DS 原始碼 harness(不需要 storybook),--selftest 開頭的基準就是一趟完整判定,
+          # 接著 6 個單一根因突變(換回貼角 = 修前,64 以上的圓形頭像必紅)。本機約 4 秒;放第 b 格(第 a 格的 Avatar 外框掃描已近上限)。
+          npm run test:avatar-presence-dot-position
 
   verify-browser-doc-headings:
     # 2026-11-14 新增(A7 ⑤;第四批審查第 13 條「加一支盤點」)。說明頁每一個標題區「底下幾塊」的判定 —— 全部 story 逐則開、不抽樣:
@@ -4620,6 +4643,9 @@ jobs:
           # release:status「防線健康」的判定表(排程升級 / 該出手 vs 成功 / 假紅歸族 / 零捕獲 / 到期的 T5 技能;BL-313 起每一種發現
           # 沒有未結待辦點名它的鍵 → 合併前停、合回點趨勢、凍結名單變長)
           node --test scripts/tests/lib/test-defense-health.mjs
+          # 出貨檢查在產品端的帳(BL-711;scripts/lib/consumer-exemptions.mjs,防線健康讀它):沒收據 / 重播跳過 / 舊版收據 / 分流紀錄沒那一欄
+          # 一律印沒量到不印 0,對照組 = 補上那一欄就變數字;標記主人照出貨 hook 原文對(登記處不算)。不連網,約 1 秒。
+          node --test scripts/tests/lib/test-consumer-exemptions.mjs
           # 檢查重疊(BL-420):判定表(歷史一律經 readDefenseHealth 讀假 GitHub 回應,含排程)+ 對照組(含拿掉 b = 0)各自必紅。不連網,約 1 秒。
           node --test scripts/tests/lib/test-defense-overlap.mjs
           # 冗長輸出摘要(BL-495;scripts/lib/output-summary.mjs —— ci-steps --run、hooks:test、release:status 本機預設只印失敗摘要 + 全文路徑):
@@ -4654,16 +4680,17 @@ jobs:
           node scripts/tests/tools/test-verify-deep-audit-coverage.mjs
 
   verify-nightly-harness-for-changes:
-    # 2026-12-08(BL-291):夜間 Governance harnesses 才跑的測試(harness-source-inventory.json 逐支執行的 suite 成員 / direct / core lane 的
-    # nightlyOnly meta-test,減掉本檔已點名的與 NIGHTLY_ONLY 逐支附理由留夜間的)裡,挑「改到的檔落在它的 import 閉包」的那幾支在 PR 上跑 ——
+    # 2026-12-08(BL-291):夜間 Governance harnesses 才跑、本檔沒點名的測試裡,挑「改到的檔落在它的 import 閉包」的那幾支在 PR 上跑 ——
     # 手抄清單 / 夾具 / 釘住清單過期在 PR 就紅,不等合併後夜間(161 讀回 run 47644066896 紅 6 支,觸發全是 160 的改動)。
-    # 候選、挑法、環境、排除清單與已知漏的方向寫在 scripts/gates/static/run-nightly-harness-for-changes.mjs 檔頭。
+    # 候選(逐支執行的 suite 成員、direct、core lane 單支預算放得進 PR 的 meta-test;0.1.0-beta.168 BL-743 起不只 core lane,候選 131 支)、
+    # 留夜間清單(碰到只在第 0 格印 ::warning)、挑法、環境、排除清單與已知漏的方向寫在 scripts/gates/static/run-nightly-harness-for-changes.mjs 檔頭。
     # 界線(協調者判定,2026-12-08):守本檔「快、確定性」的範圍 —— 不裝 provider CLI、不跑 harness 執行器本身;需要 provider CLI 的成員
     # 與名字在 ci-workflow-scope 禁列的成員留夜間(NIGHTLY_ONLY)。需要 Chromium 的成員用瀏覽器 job 同一步安裝。
     # 分格與上限(BL-046 CI 時間餘裕:job 實際用時 ≤ timeout 的 80%):最壞情況是一次挑到全部候選。夜間 non-meta 那一格(含本 job 不跑的
     # hooks 整包與 PR 已跑的成員,是上界)在 CI 量到「跑 harness」那一步 24.5 分(run 47823876954)/ 29.2 分(run 47644066896),
-    # core lane nightlyOnly 33 支另估約 6 分;合計上界約 35 分,三格各約 12 分 + 準備約 4.5 分 ≈ 16.5 分 < 25 × 0.8 = 20 分。
-    # 一般 PR 挑到的少得多(回放 main 最近 25 個 commit:0–70 支)。每格實際秒數待 CI 讀回(本步每支印秒數)。
+    # core lane nightlyOnly 33 支另估約 6 分,BL-743 新收的 46 支本機一次 663 秒(約 11 分,local-checks 交件);合計上界約 46 分,
+    # 三格各約 15.3 分 + 準備約 4.5 分 ≈ 19.8 分,貼著 25 × 0.8 = 20 分(timeout 25 分不會因此紅;CI 讀回超過 20 分就加一格)。
+    # 一般 PR 挑到的少得多(BL-291 回放 main 最近 25 個 commit:0–70 支)。每格實際秒數待 CI 讀回(本步每支印秒數)。
     name: Nightly harness tests touched by this change(${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: 25

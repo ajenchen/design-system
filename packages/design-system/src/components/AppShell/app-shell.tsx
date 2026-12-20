@@ -12,7 +12,7 @@
  * - 面板登記契約:`./app-shell-context.ts`(三個面板怎麼交出設定、拿回顯示方式)
  * - 拖寬把手:`patterns/resize-handle`(Right panel 左緣;Menu 與 AI agent 的把手在各自元件裡)
  * - 細列寬 `--sidebar-width-icon`、浮層另一側留白 `--layout-space-viewport-inset`、Menu 預設初始寬 `--sidebar-width`:量實際寬,不寫死
- *   (Menu 與 Right panel 沒設時的最小寬是本檔常數 `PANEL_WIDTH_MIN_DEFAULT` = 240,不是 token)
+ *   (Menu 與 Right panel 沒設時的最小寬是本檔常數 `PANEL_WIDTH_MIN_DEFAULT` = 240,值住 `lib/content-block-width.ts`,不是 token)
  * - Header:`patterns/header-canonical` ChromeHeader;Aside body:ScrollArea
  *
  * 對齊 Mantine AppShell compound API + Ant Layout slot 模式(per spec.md frontmatter cite)。
@@ -27,6 +27,7 @@ import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-hand
 import { cn } from '@/lib/utils'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { CONTENT_BLOCK_WIDTH_MIN } from '@/design-system/lib/content-block-width'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import {
   PANEL_PLACEMENT_ORDER,
@@ -126,6 +127,8 @@ export interface AppShellAsideProps {
    * 同 SheetHeader / DialogHeader 的 `actions`)。只傳按鈕,標題列的控件一律 `size="sm"`、預設 `variant="text"`。
    */
   actions?: React.ReactNode
+  /** 標題的下限(px;BL-710):空間不足時標題先縮到這個寬,再窄才輪到右側操作被擠(`action-bar.spec.md`「搜尋框 / 標題」下限列;同 Calendar 的 `titleMinWidth`)。省略 = 由 `widthRange.min` 推導,面板在 widthRange 裡任一寬 × 都在面板內;算式與自訂時要自己保證的條件住 `app-shell.spec.md`「Aside 標頭」。 */
+  titleMinWidth?: number
   /** Children content */ children: React.ReactNode
   /** 選填的底部區(2026-12-01,BL-147;`app-shell.spec.md`「Aside body padding」同一條 Pattern B):放在捲動區之外、不跟著捲(例:討論串的輸入盒);內容與內距由產品自帶。 */ footer?: React.ReactNode
   className?: string
@@ -166,12 +169,9 @@ function useAppShell(): AppShellContextValue {
 
 // ── 預設值(產品沒設時;「版面規則」§1)──────────────────────────────────────────
 
-/**
- * Menu 與 Right panel 沒設時共用的最小寬(px)。2026-05-21 起兩者參照同一個 240(來源與原話見 `../Sidebar/sidebar.spec.md`「尺寸規範」)。
- * 2026-11-13 前是 token `--sidebar-width-min`(由下方探針量實際值):只有本檔在讀、不隨密度變、產品不讀,
- * 不符合開 token 的條件(`../../tokens/token-system.spec.md` 第 0 題)→ 收回成常數,與 ASIDE_WIDTH_* 放在一起(同一個 240,畫面零差異)。
- */
-const PANEL_WIDTH_MIN_DEFAULT = 240
+/** Menu 與 Right panel 沒設時共用的最小寬(px),兩者同一個 240(來源與原話見 `../Sidebar/sidebar.spec.md`「尺寸規範」);2026-12-19 起值住 `../../lib/content-block-width.ts`(Columns 每一塊的下限也是它,兩個讀者必須一起變,BL-724)。
+ * 2026-11-13 前是 token `--sidebar-width-min`:只有本檔在讀、不隨密度變、產品不讀,不符合開 token 的條件(`../../tokens/token-system.spec.md` 第 0 題)→ 收回成常數(畫面零差異)。 */
+const PANEL_WIDTH_MIN_DEFAULT = CONTENT_BLOCK_WIDTH_MIN
 /** Right panel 預設初始 / 最大寬(沿用 2026-10-14 前的 ASIDE_WIDTH_DEFAULT / MAX;最小寬預設 = 上面的 PANEL_WIDTH_MIN_DEFAULT)。 */
 const ASIDE_WIDTH_DEFAULT = 320
 const ASIDE_WIDTH_MAX = 640
@@ -690,8 +690,8 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] overflow-hidden after:pointer-events-none after:col-start-1 after:row-start-2 after:z-[1] has-[>main:focus-visible]:after:focus-ring-inset" style={{ minWidth: mainMinWidth }} data-app-shell-main-column="">
         {header && (
           // Header 在 main column 內(非 main descendant;`<div>` 不 scope out banner)。整頁只有一個 banner = 頁頂那一條(app-shell.spec.md「A11y landmark」):
-          // primary-sidebar 這條就是頁頂 → 原生 banner;primary-header 頁頂是 globalHeader → 這條裡的 ChromeHeader role="none"(2026-12-12 前兩條都是 banner,稽核 M-01)
-          <div className="col-start-1 row-start-1">{layout === 'primary-header' ? <ChromeHeaderDefaultRoleContext.Provider value="none">{header}</ChromeHeaderDefaultRoleContext.Provider> : header}</div>
+          // primary-sidebar 這條就是頁頂 → 原生 banner;primary-header 頁頂是 globalHeader → 這條裡的 ChromeHeader role="none"(2026-12-12 前兩條都是 banner,稽核 M-01);data-app-shell-header = 頁首欄的記號(不帶樣式):產品端 audit:a11y 的 UI 幾何量測靠它量總高 = --chrome-header-height(BL-710;記號清單住 header-canonical.spec.md「7. Element contract」)
+          <div className="col-start-1 row-start-1" data-app-shell-header="page">{layout === 'primary-header' ? <ChromeHeaderDefaultRoleContext.Provider value="none">{header}</ChromeHeaderDefaultRoleContext.Provider> : header}</div>
         )}
         <main
           id="app-shell-main"
@@ -730,8 +730,8 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
               <AppShellCoexistenceFrame ref={frameRef} />{/* 並存定位框:捲動容器外、釘在看得到的範圍(z-40,規則見元件說明)。下一行:唯一的捲動容器:水平可捲、垂直不捲(垂直捲動在各區自己裡面;不會出現兩條垂直捲軸)。不設定位,理由同上 */}
               <div className="flex h-full w-full flex-col overflow-x-auto overflow-y-hidden" data-app-shell-scroll="">
                 {layout === 'primary-header' && globalHeader && (
-                  // Row 1:Global header(account / workspace switcher / notifications);跟著整個殼一起水平捲
-                  <div className="flex-shrink-0" style={rowMinWidth ? { minWidth: rowMinWidth } : undefined}>{globalHeader}</div>
+                  // Row 1:Global header(account / workspace switcher / notifications);跟著整個殼一起水平捲;data-app-shell-header 同上一欄
+                  <div className="flex-shrink-0" style={rowMinWidth ? { minWidth: rowMinWidth } : undefined} data-app-shell-header="global">{globalHeader}</div>
                 )}
                 {row}
               </div>
@@ -759,7 +759,7 @@ AppShell.displayName = 'AppShell'
  *   - 2026-10-14 前「viewport < 768 走右側 Sheet」整支退場(D:30 清單 #49)
  */
 const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
-  ({ title, contentType = DEFAULT_CONTENT_TYPE, widthRange, defaultWidth, onWidthCommit, tabsSlot, actions, children, footer, className }, ref) => {
+  ({ title, contentType = DEFAULT_CONTENT_TYPE, widthRange, defaultWidth, onWidthCommit, tabsSlot, actions, titleMinWidth, children, footer, className }, ref) => {
     const { setAsideOpen } = useAppShell()
     const range = widthRange ?? {
       min: PANEL_WIDTH_MIN_DEFAULT,
@@ -805,7 +805,7 @@ const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
         {/* always-on header + body(ScrollArea;padding 由內容自帶,spec「Aside body padding」;主體只放一個 Empty → 沒有底部區時靠上、上下各 2 × bottom(下緣是視窗底、不算邊),有底部區時在主體可視高置中(下緣是底部區的上框線),layoutSpace.css 認 data-app-shell-aside-body / data-app-shell-aside-footer,BL-392)。
             2026-05-20 起消費 ChromeHeader(header-canonical.spec.md「6. Background ownership」:aside 自身已 bg-surface);標題列內容 → ./app-shell-aside-header.tsx(BL-427) */}
         <ChromeHeader tabsSlot={tabsSlot}>
-          <AppShellAsideHeaderContent title={title} actions={actions} onClose={() => setAsideOpen(false)} />
+          <AppShellAsideHeaderContent title={title} actions={actions} onClose={() => setAsideOpen(false)} panelMinWidth={range.min} titleMinWidth={titleMinWidth} />
         </ChromeHeader>
         <ScrollArea className="flex-1 min-h-0" data-app-shell-aside-body="">
           {children}

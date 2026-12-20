@@ -98,7 +98,7 @@ M12 三問:根本不變式是什麼 / 症狀在哪一層 / 修在哪一層。只
 
 - 內容:每條判定、事實更正(哪句不實、正確的是什麼,附 檔:行)、它現在該做什麼(維持暫時做法 / 新版後拿掉 / 改用某個既有寫法)。不得含 user 尚未核准的產品決定。
 - 時機(workspace 端 2026-11-26 轉達的回報節奏;第 (3) 種 2026-12-11 依 BL-110 加):只在三種時候傳訊 —— (1) 新版上 npm 並讀回一致:確切版號 + 本版修好、會影響它暫時做法的編號;(2) 需要它改程式時(API 改名、規則變嚴);(3) 已對它預告過版本的項目改了排程(Step 6):編號 + 新版號或「不再預告」。查證結果與決策進度不逐條回傳。
-- 傳輸:先用來訊框裡寫的回覆方式。被拒(例:`elevated_session_untrusted_device`)→ 先 `ListAgents`,再用它列出的名字 `SendMessage`(`to` 照列出的名稱寫,例:`"tt"`);兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳,並在回覆寫明兩條各自的錯誤(工具名 + 錯誤原文)。這是 M36(b') 第 3 問「有沒有已驗證可通的等價傳輸」在傳訊上的答案;前提與實測出處 → `governance/memory/reference_auto_mode_sandbox_boundaries.md` 第六節同一症狀那一列。被拒之後(往回看 20 輪)還沒依序試過這兩條就請 user 貼 / 轉傳 —— 沒試、只 `ListAgents` 沒重送、順序反了、或之後已經送成功 —— 由 `stop_self_audit.sh` Mechanism 10 擋(2026-12-14 BL-515);寫明兩條各自的錯誤那一半它不判,照本句做。
+- 傳輸:本機桌面 session 第一步就走 `ListAgents` → `SendMessage to <列出的名字>`(遠端 session 的傳訊工具在本機桌面一定回 `elevated_session_untrusted_device`,寫入前由 `check_session_message_route.sh` 擋下並指路,2026-12-19 BL-718;判準量 session 本身的入口,不看名字);交接筆記的傳訊管道照這樣寫。雲端 session 先用來訊框裡寫的回覆方式。被拒(例:`elevated_session_untrusted_device`)→ 先 `ListAgents`,再用它列出的名字 `SendMessage`(`to` 照列出的名稱寫,例:`"tt"`);兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳,並在回覆寫明兩條各自的錯誤(工具名 + 錯誤原文)。這是 M36(b') 第 3 問「有沒有已驗證可通的等價傳輸」在傳訊上的答案;前提與實測出處 → `governance/memory/reference_auto_mode_sandbox_boundaries.md` 第六節同一症狀那一列。被拒之後(往回看 20 輪)還沒依序試過這兩條就請 user 貼 / 轉傳 —— 沒試、只 `ListAgents` 沒重送、順序反了、或之後已經送成功 —— 由 `stop_self_audit.sh` Mechanism 10 擋(2026-12-14 BL-515);寫明兩條各自的錯誤那一半它不判,照本句做。
 
 ### Step 8 — 紀錄
 
@@ -110,10 +110,15 @@ M12 三問:根本不變式是什麼 / 症狀在哪一層 / 修在哪一層。只
  "rootCause": "M12 三問的答案", "duplicateOf": null,
  "generality": {"consumers": 1, "worldClass": [{"who": "…", "url": "…", "quote": "…"}], "composable": false, "decision": "open-extension-point"},
  "fix": {"files": ["…"], "how": "…", "verify": "量什麼 + 對照組"},
- "options": null, "recommend": "…", "notes": "…"}
+ "options": null, "recommend": "…", "notes": "…",
+ "escapedDrift": {"drift": "檔:行 + 一句", "shouldHaveBlocked": "<該擋下它的出貨檢查檔名>", "why": "…"}}
 ```
 
-`class` 取「不成立 / 資訊不足 / 已修 / bug / 功能缺口 / UI/UX 真取捨」之一;`options` 只給 UI/UX 真取捨,每項 `{label, outcome, worldClass: [{who, url, quote}]}`;不成立 / 資訊不足 / 已修的 `fix` 與 `options` 都是 null。`generality` 必填(Step 2 通用性一關):`consumers` = 已知會要的產品數、`worldClass` = 世界級一手出處(沒有就空陣列)、`composable` = 既有公開寫法組不組得出來、`decision` 取 `reply-compose` / `open-extension-point` / `build-in` / `backlog` 之一;不成立 / 資訊不足 / 已修 / bug(不改 DS 的需求面)寫 null。目前沒有驗證分流紀錄的腳本,格式靠本段。
+`class` 取「不成立 / 資訊不足 / 已修 / bug / 功能缺口 / UI/UX 真取捨」之一;`options` 只給 UI/UX 真取捨,每項 `{label, outcome, worldClass: [{who, url, quote}]}`;不成立 / 資訊不足 / 已修的 `fix` 與 `options` 都是 null。`generality` 必填(Step 2 通用性一關):`consumers` = 已知會要的產品數、`worldClass` = 世界級一手出處(沒有就空陣列)、`composable` = 既有公開寫法組不組得出來、`decision` 取 `reply-compose` / `open-extension-point` / `build-in` / `backlog` 之一;不成立 / 資訊不足 / 已修 / bug(不改 DS 的需求面)寫 null。
+
+`escapedDrift` 必填(BL-711「漏了幾次」):這條是不是產品事後才找到的漂移 —— 是 → `drift` 寫檔:行 + 一句、`shouldHaveBlocked` 寫本來該擋它的那道出貨檢查(fork/hooks 的檔名,或 governance:check 的規則 id;沒有任何一道管 → `none`,算缺口)、`why` 寫為什麼沒擋;不是 → `null`(判過、不是漏擋)。沒有這一欄 = 沒判,release:status 印「漏了幾次沒量到」,不印 0。
+
+回報附了產品的 `governance:check --json` 收據(範本 `docs/04-ds-upgrade.md`「Report the checks back to the design system」),或分流紀錄有任何一筆 `escapedDrift` 不是 null → 另存進 repo 的 `governance/consumer-receipts/<產品>/`:收據包一層來源存成 `<DS 版號>.json`(`{schemaVersion: 1, kind: "governance-check-receipt", product, dsVersion, receivedVia, receivedAt: "YYYY-MM-DD", report: <原文>}`),分流紀錄整份存成 `triage-<日期>.json`。release:status「防線健康」由 `scripts/lib/consumer-exemptions.mjs` 讀這個資料夾,算每道出貨檢查在產品端擋了幾次、被豁免幾處(誤擋候選)、漏了幾次、governance:check 耗時對範本 job 上限;形狀不對的檔照實列出、不算收到(`node scripts/lib/consumer-exemptions.mjs` 先自己跑一次)。其餘欄位目前沒有驗證腳本,格式靠本段。
 
 ### Step 9 — 回填
 

@@ -1037,6 +1037,21 @@
       "why": "浮層標頭右側操作區(× / 文字鈕)的版面佔位高:overlay-surface 讀(縮位 = (佔位 − sm 欄位高) / 2;沒設 = 標題 body-lg 一行 calc(--font-body-lg-size × 1.5) = 24),overlay-surface 自己的常數 COMPACT_HEADER_SLOT(Popover 一級 21)/ EDITABLE_TITLE_HEADER_SLOT(sm 欄位高)寫。0.1.0-beta.153 起行事曆事件詳情(components/Calendar/calendar-event-detail.tsx)自己寫 body-lg 一行 24(標題 16px 的元件客製,依據與 user 原話住 calendar.spec.md「事件詳情浮層」標題列;客製只寫在行事曆、不推回浮層通則)—— 主人以外的元件寫它 = token-system.spec.md 第 0 題 (c),要登記;之前只有 overlay-surface 自己讀寫,是元件內變數、不登記。拿掉 overlay-surface 就沒有意義 → overlay-surface 的值。開頭 --surface- 與語意色 --surface-* 同開頭、不同主人(2026-11-15 稽核 P20 從 --chrome-slot-h 改名時取 pattern 名的後半);是既有名字,這次只登記、不改名【AI 推導 2026-11-28,CIFIX】。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
     },
     {
+      "match": "--width-container-px",
+      "class": "component",
+      "owner": "WidthContainer",
+      "home": [
+        "components/Dialog/dialog.tsx",
+        "components/Sheet/sheet.tsx",
+        "patterns/overlay-surface/overlay-surface.tsx"
+      ],
+      "target": null,
+      "spec": "components/WidthContainer/width-container.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "why": "WidthContainer 的左右內距:WidthContainer 讀(沒設 = var(--layout-space-loose)),浮層 body(DialogBody / SheetBody / SurfaceBody,PopoverBody 等包它的一併生效)已自帶兩側 loose,把它設成 0,裡面的 WidthContainer 就不再多加一層(width-container.spec.md「版面規則」,0.1.0-beta.168 BL-630)—— 主人以外的元件寫它 = token-system.spec.md 第 0 題 (c),要登記;沒有預設宣告,home 是三個寫 0 的檔(同 --tag-max-inline-size 的登記法)。拿掉 WidthContainer 就沒有意義 → WidthContainer 的值。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
+    },
+    {
       "match": "--tw-",
       "class": "ignore",
       "why": "Tailwind 自己的內部變數(--tw-duration 等),不是設計數值"

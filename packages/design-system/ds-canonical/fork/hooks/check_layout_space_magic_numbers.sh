@@ -36,6 +36,10 @@ source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: layout-space comment mask unavailable\n' >&2
   exit 70
 }
+source "$(dirname "$0")/lib/_css_utility_view.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: layout-space css utility view unavailable\n' >&2
+  exit 70
+}
 
 set -uo pipefail
 
@@ -52,9 +56,11 @@ esac
 FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // .tool_input.notebook_path // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'layout-space path extraction failed'
 
-# Only check .tsx / .ts in app code(也是重播預篩宣告,BL-152,scripts/lib/replay-path-scope.mjs)
-# @replay-path-suffixes: .tsx .ts
-case "$FILE" in *.tsx|*.ts) ;; *) exit 0 ;; esac
+# Only check .tsx / .ts / .css in app code(也是重播預篩宣告,BL-152,scripts/lib/replay-path-scope.mjs)
+# .css(2026-12-19,BL-713):產品樣式表的 @apply 與原生 padding / margin / gap 宣告,經 lib/_css_utility_view.sh 換成同義 utility 後
+# 交給下面同一條正規式判(不另寫 css 版);自訂屬性與 var() 值不換,Tailwind 主題入口檔(@theme / @import tokens)整份不判。
+# @replay-path-suffixes: .tsx .ts .css
+case "$FILE" in *.tsx|*.ts|*.css) ;; *) exit 0 ;; esac
 # Skip DS source (DS components have their own spacing logic via cva)
 if governance_hook_grep_q 'layout-space exclusion matcher failed' "$FILE" -qE 'packages/design-system/src/|node_modules/'; then exit 0; fi
 
@@ -81,6 +87,14 @@ ESCAPE_MARKER='@layout-space-magic-ok:'
 # 豁免標記仍對原文判(下面逐行取 NEW_CONTENT 的原文)。
 MASKED_CONTENT=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments) \
   || governance_hook_integrity_fail 'layout-space comment mask failed'
+case "$FILE" in
+  *.css)
+    # Tailwind 主題入口檔整份不判(BL-713「主題入口檔 … 不擋」;.css 是這一版才進來的範圍,入口檔不在內)
+    if printf '%s' "$MASKED_CONTENT" | governance_css_theme_entry "${TOOL:-}" "$FILE"; then exit 0; fi
+    MASKED_CONTENT=$(printf '%s' "$MASKED_CONTENT" | governance_css_utility_view) \
+      || governance_hook_integrity_fail 'layout-space css utility view failed'
+    ;;
+esac
 governance_hook_grep_capture MAGIC_LINES 'layout-space matcher failed' "$MASKED_CONTENT" -nE \
   '\b(p|px|py|pt|pb|pl|pr|ps|pe|gap|space-x|space-y|m|mx|my|mt|mb|ml|mr|ms|me)-(0\.5|[1-9][0-9]?(\.[0-9])?)\b|\b(p|px|py|pt|pb|pl|pr|ps|pe|gap|m|mx|my|mt|mb|ml|mr|ms|me)-\[[0-9]+(\.[0-9]+)?px\]|(^|[^A-Za-z0-9_-])w-\[[0-9]+(\.[0-9]+)?px\]|\bgrid-(cols|rows)-\[[^]]*[0-9]+px[^]]*\]'
 

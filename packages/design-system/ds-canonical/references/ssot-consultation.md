@@ -7,6 +7,7 @@ AGENTS.md `# SSOT 消費 canonical` 的詳表 + 反例。主章留核心 + point
 | 決策 | 必查的 SSOT 家 |
 |------|---------------|
 | **元件選擇**(這該用哪個既有元件?)| `ls packages/design-system/src/components/` + `ls packages/design-system/src/patterns/` + 近親元件 spec |
+| **用既有元件時的 variant / size / emphasis** | 該元件 `spec.md` 的 variant / size / emphasis 表,照原則明寫,不吃 cva 預設、不靠截圖事後補抓(例:`components/Button/button.spec.md` 的 CTA 必明寫 `variant="primary"`) |
 | **Token / 值**(padding / gap / height / color)| 對應 `tokens/{name}/spec.md` + `tokens/README.md` |
 | **Padding / spacing**(chrome vs 元件內 vs 精確幾何)| `packages/design-system/ds-canonical/references/ui-dev-rules.md`「Padding source 分層規則」+ `tokens/layoutSpace/layoutSpace.spec.md` |
 | **Row / item 結構**(prefix / content / suffix slot)| `patterns/element-anatomy/item-anatomy.spec.md`(Family 1+2 SSOT) |

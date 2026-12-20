@@ -99,7 +99,9 @@ export interface ChromeHeaderProps
   /**
    * 放 children 的那一列(header content row)的元素(2026-12-06 BL-253,0.1.0-beta.161)。
    * 三種模式都指向 children 的直接父層:單列 = header 本身(與 `ref` 同一個元素);tabsSlot = 第一列;leadingRail = rail 右邊那一格。
-   * 用途:標題列要接 `useOverflowCollapse` 時把它的 `containerRef` 給這裡(action-bar.spec.md 七「量法」;hook 量容器的寬與直接子項)——
+   * 用途:預設把 `<Toolbar>`(patterns/action-bar/toolbar.tsx,2026-12-19 BL-633)放進 children 就會收合,不需要這個 ref;
+   * 包不住時(例:標題與按鈕同一列、拿標題列本身當收合容器)才接 `useOverflowCollapse`,把它的 `containerRef` 給這裡
+   *(action-bar.spec.md 七「量法」;hook 量容器的寬與直接子項;header-canonical.spec.md「`contentRowRef`」同一句)——
    * 帶 tabsSlot 時 `ref` 是外層直向的 header,不是按鈕所在的那一列。命名與三重 test → header-canonical.spec.md「Layer 3」。
    */
   contentRowRef?: React.Ref<HTMLElement>
@@ -139,12 +141,14 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
         <header
           ref={ref}
           role={role}
+          data-slot="chrome-header"
           className={cn('flex flex-col shrink-0', className)}
           {...props}
         >
-          {/* Row 1:header content(固定高度,跟 single-row 模式同 visual)*/}
+          {/* Row 1:header content(固定高度,跟 single-row 模式同 visual)。data-slot="chrome-header-row" = 量頁首高時量這一列(header-canonical.spec.md「7. Element contract」)*/}
           <div
             ref={contentRowRef as React.Ref<HTMLDivElement>}
+            data-slot="chrome-header-row"
             className={cn(
               'flex items-center gap-2',
               'h-[var(--chrome-header-height)]',
@@ -176,6 +180,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
         <header
           ref={ref}
           role={role}
+          data-slot="chrome-header"
           className={cn(
             'flex items-center shrink-0',
             'h-[var(--chrome-header-height)]',
@@ -208,6 +213,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
       <header
         ref={singleRowRef}
         role={role}
+        data-slot="chrome-header"
         className={cn(
           'flex items-center gap-2 shrink-0',
           'h-[var(--chrome-header-height)]',

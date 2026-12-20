@@ -2,7 +2,8 @@
 /**
  * @gate-contract
  *   保證: 給 user 的檢視頁(決策頁 / 查證頁 / 研究頁 / 基準圖審核頁)只放機器算出的「給看」項目:候選由 PR 對上一個發布 tag 的差異算
- *        (改到預覽看得見的檔、*.spec.md 意思有變的段落 —— 只改行號 / 空白 / 指標(hook 名、檔案路徑、路徑後的段名)不算,拆檔原文搬家不算 ——、
+ *        (改到預覽看得見的檔、*.spec.md 意思有變的段落 —— 只改行號 / 空白 / 指標(hook 名、檔案路徑、路徑後的段名、反引號指令裡的路徑、
+ *        檔頭 script: 的路徑;大段落逐行比,BL-465)不算,拆檔原文搬家不算 ——、
  *        視覺基準圖),每個候選對到變更帳本涵蓋它的條目;條目的 reviewPage 欄寫了
  *        排除理由、而且理由機器驗得過才不上頁,驗不過或沒寫 → 一定上頁。頁面由本檔產生,AI 只補 ai-note 區塊的說明
  *   紅: --check:帳本「下一版」那一節的 reviewPage 欄形狀不對(ledger.mjs reviewPageProblems)→ exit 1;--verify-page 頁面多放項目 /
@@ -10,7 +11,10 @@
  *       同機量測 / 樣式不支援深色(淺色 / 深色 / 未設三種)→ exit 1;--selftest 對照組:每一種理由各拿掉一次 / 改壞一次 → 該候選被逼上頁;
  *       圖拿掉 → 紅、補回 → 綠;深色樣式拿掉 → 紅;只在滑過時有變的改動拿掉狀態圖 → 判成看不出(有狀態圖 → 上頁);範例檔改到元件、
  *       差異只在說明字 / 只改滑過樣子、狀態圖沒拍到 →「靜態圖拍不到」上頁(範例框裡拍到變化 → 照門檻)(BL-329);規格只換指標 → 不是候選、
- *       刪字 / 換元件名 / class / token → 是候選;拆檔(@split-from)原文搬家 → 不是候選、拿掉檔頭標記 → 每段都成候選、規則句指不過去(必修 3)
+ *       刪字 / 換元件名 / class / token → 是候選;拆檔(@split-from)原文搬家 → 不是候選、拿掉檔頭標記 → 每段都成候選、規則句指不過去(必修 3);
+ *       反引號指令 / 檔頭 script: / 大段落只換路徑 → 不是候選、換了路徑以外的字 → 是候選;JSX 字裡的 // 不當註解(拿掉這個認法 → 判成只改註解)(BL-465)
+ *       spec-restored 引的那一行是 frontmatter / 標題 / 程式碼框、引別的元件的規格、自己的規格但改動旁沒寫也沒指名、共用檔改動旁沒寫 → 上頁;
+ *       對照組各一面:正文規則句 / 自己元件(或 @split-from 來源)的規格 + 改動旁寫規格檔名與「段名」或規則句原文、或規則句指名該元件 → 不上頁(BL-462)
  *   綠: 每個候選都有驗得過的理由 → 給看集合為空;不看時間、不抽樣,同一份輸入兩次結果相同
  *
  * 規則正本(本檔只照做,不重述):
@@ -39,6 +43,9 @@
  *                  rule?: "<規則句>"                          (那一段這版補過說明時)改驗:規則句逐字在那一行、也逐字在上一個發布 tag 的同一檔
  *                                                               拆檔:新規格檔頭寫 `<!-- @split-from: <來源>.spec.md -->`、上一個發布 tag 還沒有這個檔時,
  *                                                               「上一個發布 tag 的同一檔」讀來源檔,新舊兩份算同一份(SPLIT_FROM;涵蓋來源檔的條目也涵蓋搬過來的段)
+ *                                                               另驗引的規則跟這個候選有關(specRestoredRelation,BL-462):那一行是規則句(不在 frontmatter、
+ *                                                               不是標題、不在程式碼框);程式 / 範例檔 / 基準圖要引所屬元件的規格(同元件目錄或 @split-from 來源),
+ *                                                               而且規則句出現在改動前後 SPEC_NEAR_LINES 行內(或寫了規格檔名與「段名」)或指名該元件;共用檔只驗改動附近
  *   decided        { skip, backlog: "BL-###", quote, seen }     user 已拍板、而且看過成品:待辦正本那一項 done;quote 逐字、完整子句出現在它的
  *                                                               source[].quote 或 evidence 裡 user 的引號內,而且不是問句(引文後面接問號也算,
  *                                                               scripts/lib/user-verbatim.mjs,與 apply-approved-baselines.mjs 同一支);seen = user
@@ -67,7 +74,8 @@
  *                                                               (eventOrStateChanges)時要有一張點擊 / 鍵盤聚焦狀態圖在範例框裡拍到變化。
  *                                                               拍不到 =「靜態圖拍不到」→ 上頁並照實標,不當成看不出;
  *                                                               狀態圖在範例框裡變了、靜止那張沒變 = 只在滑過 / 點了 / 聚焦時有變 → 上頁(stateOnlyChanges,不套門檻)
- *   text-only      { skip }                                     只改註解:每個候選檔拿掉註解後跟上一個發布 tag 逐字相同(規格段落不適用 ——
+ *   text-only      { skip }                                     只改註解:每個候選檔拿掉註解後跟上一個發布 tag 逐字相同(.tsx / .jsx 的 JSX 字
+ *                                                               交 TypeScript 剖析器認,字裡的 // 與 /* 不是註解,BL-465;規格段落不適用 ——
  *                                                               規格的字就是內容,字變了 = 意思可能變,改列決策題)
  *
  * 用法:
@@ -108,6 +116,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ensureRuntimeEvidenceDirectory } from '../../lib/governance-runtime-evidence.mjs'
@@ -157,42 +166,86 @@ const PATH_POINTER = /^`(?:\.{1,2}\/)*(?:[\w@.~-]+\/)+[\w@.~[\]-]+(?:#[^`\s]*)?`
 const POINTER_GLUE = /^(?:\s+|[()()、,,/])$/
 export const POINTER_DIFF_CELLS = 2e7
 const isPath = (tok) => PATH_POINTER.test(tok)
-/** 一串字 → 字格;每格標記拿不拿得掉(指標、路徑後面的段名、括號頓號空白)。 */
+// 只改路徑的三種寫法(2026-12-19 BL-465;0.1.0-beta.162 有 7 段只換了腳本路徑仍被當成內容變更):
+//   ① 反引號裡的指令(`node scripts/x.mjs --check`):整格不是單一指標,比的時候把格裡的路徑換成同一個記號再比 ——
+//      只換了路徑 = 同一個指令(兩邊同一格);指令名、旗標、參數改了照算改動。路徑 = 含 / 而且以副檔名結尾,或單一檔名帶副檔名
+//      (副檔名與 PATH_POINTER 同一組再加 .sh;只含 / 沒有副檔名的字(origin/main、--base=a/b)不算路徑,照比)
+//   ② 檔頭 frontmatter 的路徑值(`script: scripts/gates/static/audit-orphan-tokens.mjs`):值整個是一個 repo 路徑時當指標,包成反引號再比
+//   ③ 大段落:字格的 LCS 超過上限時不再一律算改動,改成逐行比(lineWisePointerless):沒變的行對齊,沒對上的每一塊行再照字格比
+const CODE_EXT = '(?:tsx?|mjs|cjs|js|mdx?|css|json|sh)'
+const PATH_IN_CODE = new RegExp(`(?:\\.{1,2}/)*(?:[\\w@.~-]+/)+[\\w@.~[\\]-]+\\.${CODE_EXT}(?:#[^\\s\`]*)?|(?<![\\w./-])[\\w-][\\w.-]*\\.${CODE_EXT}(?![\\w/])`, 'g')
+const PATH_MARK = '\u0001'
+const codeKey = (tok) => tok.replace(PATH_IN_CODE, PATH_MARK)
+const FRONTMATTER = /^---\n[\s\S]*?\n---(?=\n|$)/
+const FRONTMATTER_PATH_VALUE = new RegExp(`^(\\s*-?\\s*[\\w-]+:[ \\t]*)((?:\\.{1,2}/)*(?:[\\w@.~-]+/)+[\\w@.~[\\]-]+\\.${CODE_EXT})[ \\t]*$`, 'gm')
+/** ② 檔頭 frontmatter 裡「整個值是一個 repo 路徑」的那幾行,值包成反引號(之後跟正文反引號裡的路徑同一套判定)。 */
+export const pointerForm = (text) => String(text).replace(FRONTMATTER, (fm) => fm.replace(FRONTMATTER_PATH_VALUE, '$1`$2`'))
+/** 一串字 → 字格;每格標記拿不拿得掉(指標、路徑後面的段名、括號頓號空白)與比對用的 key(① 反引號指令裡的路徑換成同一個記號)。 */
 function pointerTokens(text) {
   const toks = String(text).match(POINTER_TOKEN) ?? []
   let lastSolid = ''
   return toks.map((tok) => {
     const droppable = HOOK_POINTER.test(tok) || isPath(tok) || POINTER_GLUE.test(tok) || (/^「/.test(tok) && isPath(lastSolid))
     if (!/^\s+$/.test(tok)) lastSolid = tok
-    return { tok, droppable }
+    return { tok, key: !droppable && /^`/.test(tok) ? codeKey(tok) : tok, droppable }
   })
 }
-/** 兩段字是否只差指標(見上)。先比正規化後的字(行號、空白),一樣就是一樣。 */
-export function samePointerless(a, b) {
-  const na = normalizeProse(a)
-  const nb = normalizeProse(b)
+/** 兩段字是否只差指標(見上)。先比正規化後的字(行號、空白),一樣就是一樣。lines = false:不再退到逐行比(逐行比裡每一塊用的)。 */
+export function samePointerless(a, b, { lines = true } = {}) {
+  const na = normalizeProse(pointerForm(a))
+  const nb = normalizeProse(pointerForm(b))
   if (na === nb) return true
   const x = pointerTokens(na)
   const y = pointerTokens(nb)
   let s = 0
-  while (s < x.length && s < y.length && x[s].tok === y[s].tok) s++
+  while (s < x.length && s < y.length && x[s].key === y[s].key) s++
   let e = 0
-  while (e < x.length - s && e < y.length - s && x[x.length - 1 - e].tok === y[y.length - 1 - e].tok) e++
+  while (e < x.length - s && e < y.length - s && x[x.length - 1 - e].key === y[y.length - 1 - e].key) e++
   const mx = x.slice(s, x.length - e)
   const my = y.slice(s, y.length - e)
   if (mx.every((k) => k.droppable) && my.every((k) => k.droppable)) return true
-  if (mx.length * my.length > POINTER_DIFF_CELLS) return false
+  if (mx.length * my.length > POINTER_DIFF_CELLS) return lines ? lineWisePointerless(a, b) : false
   // 最長共同子序列;沒對上的字格每一格都要拿得掉
   const n = mx.length
   const m = my.length
   const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1))
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = mx[i].tok === my[j].tok ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1])
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = mx[i].key === my[j].key ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1])
   let i = 0
   let j = 0
   while (i < n && j < m) {
-    if (mx[i].tok === my[j].tok) { i++; j++ } else if (dp[i + 1][j] >= dp[i][j + 1]) { if (!mx[i].droppable) return false; i++ } else { if (!my[j].droppable) return false; j++ }
+    if (mx[i].key === my[j].key) { i++; j++ } else if (dp[i + 1][j] >= dp[i][j + 1]) { if (!mx[i].droppable) return false; i++ } else { if (!my[j].droppable) return false; j++ }
   }
   return mx.slice(i).every((k) => k.droppable) && my.slice(j).every((k) => k.droppable)
+}
+/**
+ * ③ 大段落逐行比(BL-465):空行不算(與 normalizeProse 把空白併掉同理);每一行先算「拿掉指標之後的字」(pointerTokens 裡拿不掉的字格,
+ * 反引號指令用換掉路徑的 key),照這個逐行比最長共同子序列 —— 對上的兩行只差指標;沒對上的每一塊(兩邊相鄰的沒對上的行)接成一串
+ * 再照字格比(samePointerless,不再退回逐行;例:一行拆成兩行)。每一塊都只差指標才算「只改指標」;行數多到比不了(> POINTER_DIFF_CELLS)照算改動。
+ */
+export function lineWisePointerless(a, b) {
+  const rows = (t) => pointerForm(t).split('\n').map((l) => normalizeProse(l)).filter(Boolean)
+  const x = rows(a)
+  const y = rows(b)
+  if (x.length * y.length > POINTER_DIFF_CELLS) return false
+  const solid = (line) => pointerTokens(line).filter((k) => !k.droppable).map((k) => k.key).join('\u0002')
+  const kx = x.map(solid)
+  const ky = y.map(solid)
+  const { removed, added } = changedLineIndices(kx, ky)
+  // changedLineIndices 走同一條 LCS 路徑:沒對上的行在兩邊各自連成一段段,依對齊位置切成塊
+  const rem = new Set(removed)
+  const add = new Set(added)
+  const blocks = []
+  let i = 0
+  let j = 0
+  while (i < x.length || j < y.length) {
+    if (i < x.length && j < y.length && !rem.has(i) && !add.has(j)) { i++; j++; continue }
+    const block = { xs: [], ys: [] }
+    while (i < x.length && rem.has(i)) block.xs.push(x[i++])
+    while (j < y.length && add.has(j)) block.ys.push(y[j++])
+    if (!block.xs.length && !block.ys.length) break
+    blocks.push(block)
+  }
+  return blocks.every(({ xs, ys }) => samePointerless(xs.join(' '), ys.join(' '), { lines: false }))
 }
 
 // ── 拆檔(2026-12-12 BL-373;必修 3「排除理由跟著搬」)──────────────────────────────────────────────
@@ -265,15 +318,35 @@ export function paragraphAt(text, line) {
 }
 export const paragraphs = (text) => String(text).split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
 
+// JSX 字(元素之間的文字)裡的 // 與 /* 是字,不是註解(BL-465 同族;例 `<p>見 https://example.com/docs</p>`):舊的逐字掃描把那一行
+// `//` 之後當註解拿掉,後面的字改了也判成「只改註解」。哪裡是 JSX 字交給 TypeScript 自己的剖析器認(ScriptKind.TSX,與 tsc 同一支),
+// 不自己猜 `<` 是比較還是標籤;只在 .tsx / .jsx 才剖析,剖析器只在用到時載入。
+let typescript = null
+const loadTypescript = () => (typescript ??= createRequire(import.meta.url)('typescript'))
+/** 一份 .tsx / .jsx 原始碼裡每一段 JSX 字的 [起, 迄)(字元位置,與 String 索引一致)。 */
+export function jsxTextRanges(src) {
+  const ts = loadTypescript()
+  const file = ts.createSourceFile('x.tsx', String(src), ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX)
+  const out = []
+  const visit = (node) => { if (node.kind === ts.SyntaxKind.JsxText) out.push([node.pos, node.end]); ts.forEachChild(node, visit) }
+  visit(file)
+  return out.sort((x, y) => x[0] - y[0])
+}
+/** 這支檔要不要認 JSX 字(stripComments 的 jsx 選項;呼叫端帶路徑判)。 */
+export const hasJsx = (path) => /\.[jt]sx$/.test(String(path))
 /**
- * 拿掉 JS / TS / CSS 註解(字串裡的 // 與 /* 不算),空白併成一格。看不懂的寫法兩邊同樣處理,判不準時只會判成「有改」(上頁)。
+ * 拿掉 JS / TS / CSS 註解(字串裡的 // 與 /* 不算;jsx = true 時 JSX 字裡的也不算),空白併成一格。看不懂的寫法兩邊同樣處理,判不準時只會判成「有改」(上頁)。
  * keepLines = 保留換行(區塊註解換成它佔的換行數),只把行內空白併成一格 —— 給要逐行比的呼叫端(eventOrStateChanges)。
  */
-export function stripComments(src, { css = false, keepLines = false } = {}) {
+export function stripComments(src, { css = false, keepLines = false, jsx = false } = {}) {
   const s = String(src)
+  const texts = jsx && !css ? jsxTextRanges(s) : []
+  let r = 0
   let out = ''
   let i = 0
   while (i < s.length) {
+    while (r < texts.length && texts[r][1] <= i) r++
+    if (r < texts.length && texts[r][0] <= i) { out += s.slice(i, texts[r][1]); i = texts[r][1]; continue }
     const c = s[i]
     const d = s[i + 1]
     if (c === '/' && d === '*') { const j = s.indexOf('*/', i + 2); const end = j < 0 ? s.length : j + 2; out += keepLines ? '\n'.repeat((s.slice(i, end).match(/\n/g) ?? []).length) || ' ' : ' '; i = end; continue }
@@ -369,6 +442,71 @@ export function coveringRows(candidate, rows) {
 // 規格還原類(BL-328 parts 4;錨例 161 BL-303 / BL-306):依賴升版的回歸在同一版修回、畫面回到上一版,但規則句是這一版才寫進規格
 // —— spec-restored 證的是「規則上一版就有」,這類證不出(上一版沒有那句)。能證「畫面跟上一版一樣」的只有同機量測:
 // imperceptible(拍得到那個畫面或互動的場景、前後差異 ≤ 門檻)。驗不過的明細指出這條路,不另開一種不量就放行的理由。
+// spec-restored 引的規則要跟被排除的那個候選有關(2026-12-19 BL-462;錨例:162 FileItem.outer-style-merge 引 file-item.spec.md:128
+// 同時涵蓋 DataTable / DropdownMenu / Sidebar / Textarea 四個檔、審查者 e3 引檔頭 frontmatter 那一行就過)。照 BL-462 suggestion 兩句都要:
+//   (0) 引的那一行要是規則句:不在檔頭 frontmatter、不是標題、不在程式碼框裡(那幾行很少改,引了就「段落未變」,證不出任何規則);
+//   (1) 引的規格檔要是被排除候選所屬元件 / 範例的規格 —— 同一個元件目錄(src/components|patterns|tokens/<X>/),或那份規格檔頭
+//       @split-from 的來源在這個目錄;基準圖的所屬元件照 curated 場景對照(shotsFor 同一份,ctx.shots);
+//   (2) 規則句(rule,沒寫就是引的那一行)要出現在該候選的改動附近,或指名該元件(目錄名 <X>)。「附近」= 改到的行前後
+//       SPEC_NEAR_LINES 行內有那句規則,或同時寫了那份規格的檔名與引的那一段的段名「…」(本 repo 程式註解引規格的寫法);基準圖沒有字,只能指名。
+// 共用檔(lib、hooks、styles …,不在任何元件目錄)沒有「所屬元件」,(1) 沒有對象可比,只驗 (2) 的「附近」—— 這是對 suggestion 的推導,
+// 不是原文;若改成共用檔一律上頁,這一版 Dialog.content-above-mask-operable 的 lib/overlay-modal-mask.ts(改動旁就寫著引的那一段)會被誤擋。
+// 判不準只會讓它上頁。規格段落的候選另有同一份規格的判定(sameSpec,verifyReason),不走 (1)(2)。
+export const SPEC_NEAR_LINES = 8
+const OWN_DIR = /^((?:packages\/[^/]+\/)?src\/(?:components|patterns|tokens)\/[^/]+)\//
+/** 候選檔所屬元件的目錄(src/components|patterns|tokens/<X>);共用檔回 null。 */
+export const componentDirOf = (path) => OWN_DIR.exec(String(path))?.[1] ?? null
+const dirOf = (path) => String(path).split('/').slice(0, -1).join('/')
+/** 規格檔第 line 行是哪一種:frontmatter / heading / code / prose(空行由呼叫端先擋)。 */
+export function specLineKind(text, line) {
+  const lines = String(text).split('\n')
+  if (lines[0] === '---') { const end = lines.indexOf('---', 1); if (end > 0 && line <= end + 1) return 'frontmatter' }
+  let fence = false
+  for (let k = 0; k < line - 1; k++) if (/^\s*(```|~~~)/.test(lines[k])) fence = !fence
+  if (fence || /^\s*(```|~~~)/.test(lines[line - 1] ?? '')) return 'code'
+  return /^#{1,6}\s/.test(lines[line - 1] ?? '') ? 'heading' : 'prose'
+}
+const squash = (t) => String(t).replace(/\s+/g, ' ').trim()
+const escapeRe = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** 引的規則句出現在候選改動附近嗎(BL-462 (2) 的「附近」;候選檔讀不到 → 不算)。 */
+function ruleNearChange({ candidate, ctx, ruleText, files, heading }) {
+  const head = ctx.readHead(candidate.path)
+  if (head === null || head === undefined) return false
+  const y = String(head).split('\n')
+  const { added } = changedLineIndices(String(ctx.readBase(candidate.path) ?? '').split('\n'), y)
+  return added.some((k) => {
+    const win = squash(y.slice(Math.max(0, k - SPEC_NEAR_LINES), k + SPEC_NEAR_LINES + 1).join('\n'))
+    return (ruleText.length >= 4 && win.includes(ruleText)) || (files.some((f) => win.includes(f)) && win.includes(heading))
+  })
+}
+/** BL-462 (0)–(2):回 null(有關)或一句沒過的原因。 */
+export function specRestoredRelation({ specPath, line, specHead, rule, candidate, ctx }) {
+  const kind = specLineKind(specHead, line)
+  if (kind !== 'prose') return `${specPath}:${line} ${({ frontmatter: '在檔頭 frontmatter 裡', heading: '是標題', code: '在程式碼框裡' })[kind]},不是規則句 —— 引規則所在的那一行`
+  if (candidate.type === 'spec') return null
+  const ruleText = squash(rule ?? String(specHead).split('\n')[line - 1])
+  const file = specPath.split('/').pop()
+  // 拆檔:改動旁的註解可能還寫著來源檔的檔名(規則句是從那裡原文搬來的),一起認
+  const files = [specPath, ...splitSources(specHead)].map((x) => x.split('/').pop())
+  const section = specSections(specHead).filter((x) => x.start <= line).pop()
+  const heading = `「${String(section?.heading ?? '').replace(/^#+\s*/, '').replace(/[(（].*$/, '').trim()}」`
+  const isImage = candidate.type === 'baseline'
+  const own = isImage ? ((ctx.shots?.() ?? []).find((s) => s.file === candidate.path.split('/').pop())?.dir ?? null) : componentDirOf(candidate.path)
+  if (!own) {
+    if (isImage) return `判不出 ${candidate.path} 屬於哪個元件(curated 場景對不到元件目錄)—— 證不出引的規格是它的`
+    return ruleNearChange({ candidate, ctx, ruleText, files, heading })
+      ? null
+      : `${candidate.path} 是共用檔(沒有所屬元件),改動前後 ${SPEC_NEAR_LINES} 行內沒有那句規則、也沒有寫 ${file}${heading} —— 證不出這個改動照的是那一條`
+  }
+  const name = own.split('/').pop()
+  if (![specPath, ...splitSources(specHead)].map(dirOf).includes(own)) return `${specPath} 不是 ${name} 的規格(不在 ${own}/,檔頭也沒有從那裡拆出來的 @split-from)—— 引 ${name} 自己規格裡的那一句`
+  if (new RegExp(`(^|[^A-Za-z0-9_-])${escapeRe(name)}($|[^A-Za-z0-9_-])`).test(ruleText)) return null
+  if (!isImage && ruleNearChange({ candidate, ctx, ruleText, files, heading })) return null
+  return isImage
+    ? `規則句沒指名 ${name}(基準圖沒有字可比「附近」)—— 規則句要寫出它管的是 ${name}`
+    : `規則句沒出現在 ${candidate.path} 的改動前後 ${SPEC_NEAR_LINES} 行內(也沒寫 ${file}${heading}),也沒指名 ${name} —— 在改動旁的註解寫 ${file}${heading},或引指名 ${name} 的那一句`
+}
+
 export const RESTORED_ROUTE = '畫面回到上一版(例:依賴升版的回歸在這版修回)要證就寫 imperceptible:同機量測拍得到那個畫面或互動的場景(scripts/data/visual-assertions.json)、前後差異 ≤ 門檻才不上頁;拍不到就上頁'
 /**
  * ctx = { readBase(path), readHead(path), backlog: Map<id, item>, commitsTouching(path) → [{ sha, message }] }
@@ -396,6 +534,8 @@ export function verifyReason(reviewPage, candidate, ctx) {
     // 拆出去的新檔在上一個發布 tag 不存在:改讀檔頭 @split-from 的來源檔(規則句是從那裡原文搬來的)
     const base = baseSpecText(m[1], ctx.readBase, ctx.readHead)
     if (base === null) return { ok: false, detail: `${m[1]} 在上一個發布 tag 不存在 —— 新規格不是「修回」` }
+    // BL-462:引的規則要跟這個候選有關;放在「規則照舊」驗完之後 —— 規則這版才寫的,明細先指出同機量測那條路
+    const related = (ok) => { const why = specRestoredRelation({ specPath: m[1], line: Number(m[2]), specHead: head, rule: reviewPage.rule, candidate, ctx }); return why ? { ok: false, detail: why } : ok }
     if (candidate.type === 'spec') {
       // 規格段落的改動:引的規則要在同一份規格(拆檔的新舊兩份算同一份),而且改動的每一段都要含那句規則、或用「段名」指回規則所在的那一段
       const sameSpec = m[1] === candidate.path || (candidate.splitFrom ?? []).includes(m[1]) || splitSources(head).includes(candidate.path)
@@ -409,7 +549,7 @@ export function verifyReason(reviewPage, candidate, ctx) {
       // 那一段這版補了說明(例:依賴版本註記),但規則句本身沒變:規則句要逐字在那一行、也逐字在上一個發布 tag 的同一檔
       if (!String(head.split('\n')[Number(m[2]) - 1]).includes(reviewPage.rule)) return { ok: false, detail: `${reviewPage.spec} 那一行沒有規則句「${reviewPage.rule.slice(0, 40)}」` }
       if (!base.includes(reviewPage.rule)) return { ok: false, detail: `規則句「${reviewPage.rule.slice(0, 40)}」上一個發布 tag 沒有 —— 這版新寫的規則不是「修回」;${RESTORED_ROUTE}` }
-      return { ok: true, detail: `${reviewPage.spec} 的規則句相對上一個發布 tag 未變` }
+      return related({ ok: true, detail: `${reviewPage.spec} 的規則句相對上一個發布 tag 未變` })
     }
     const norm = normalizeProse(para)
     if (!paragraphs(base).some((p) => normalizeProse(p) === norm)) {
@@ -417,7 +557,7 @@ export function verifyReason(reviewPage, candidate, ctx) {
       const isNew = line && !normalizeProse(base).includes(line)
       return { ok: false, detail: `${reviewPage.spec} 所在的段落這一版改過 —— 不是照舊規則${isNew ? `;那一行是這一版才寫的(上一個發布 tag 沒有)—— 這版新寫的規則不是「修回」;${RESTORED_ROUTE}` : ''}` }
     }
-    return { ok: true, detail: `${reviewPage.spec} 段落相對上一個發布 tag 未變` }
+    return related({ ok: true, detail: `${reviewPage.spec} 段落相對上一個發布 tag 未變` })
   }
   if (kind === 'decided') return verifyDecided(reviewPage, candidate, ctx)
   if (kind === 'asked') {
@@ -446,7 +586,8 @@ export function verifyReason(reviewPage, candidate, ctx) {
     const a = ctx.readBase(candidate.path)
     const b = ctx.readHead(candidate.path)
     if (a === null || b === null) return { ok: false, detail: '新增或刪除的檔不是只改註解' }
-    return stripComments(a, { css }) === stripComments(b, { css })
+    const jsx = hasJsx(candidate.path)
+    return stripComments(a, { css, jsx }) === stripComments(b, { css, jsx })
       ? { ok: true, detail: '拿掉註解後與上一個發布 tag 相同' }
       : { ok: false, detail: '拿掉註解後仍有差異(程式或字串改了)' }
   }
@@ -701,7 +842,7 @@ export function interactionOnlyChanges(path, baseText, headText) {
   if (!/\.(tsx?|jsx?|css)$/.test(path)) return []
   const css = path.endsWith('.css')
   const tokens = (text) => {
-    const src = stripComments(text ?? '', { css })
+    const src = stripComments(text ?? '', { css, jsx: hasJsx(path) })
     return css
       ? [...src.matchAll(CSS_STATE_RULE)].map((m) => m[0].trim())
       : [...[...src.matchAll(TW_STATE)].map((m) => m[0]), ...[...src.matchAll(STATE_HANDLER)].map((m) => m[0])]
@@ -721,8 +862,9 @@ const EVENT_OR_STATE = /\breturn null\b|[?:]\s*null\b|&&\s*\(?\s*<|\bon[A-Z]\w*|
  */
 export function eventOrStateChanges(path, baseText, headText) {
   if (!/\.(tsx?|jsx?)$/.test(path)) return []
-  const x = stripComments(baseText ?? '', { keepLines: true }).split('\n')
-  const y = stripComments(headText ?? '', { keepLines: true }).split('\n')
+  const jsx = hasJsx(path)
+  const x = stripComments(baseText ?? '', { keepLines: true, jsx }).split('\n')
+  const y = stripComments(headText ?? '', { keepLines: true, jsx }).split('\n')
   const { removed, added } = changedLineIndices(x, y)
   const net = new Map()
   for (const i of removed) if (x[i]) net.set(x[i], (net.get(x[i]) ?? 0) - 1)
@@ -2082,7 +2224,7 @@ function selftest() {
   }
   const headFiles = {
     [SPEC_PATH]: '# X\n\n## 鍵盤\n\n按 Esc 只關最內層。\n\n## 尺寸\n\n高 28。\n',
-    [TSX]: 'export const a = 1 // 新註解\n',
+    [TSX]: 'export const a = 1 // 新註解(照 x.spec.md「鍵盤」)\n',
     [ANAT]: 'export const A = () => <p>新說明</p>\n',
   }
   const backlog = new Map([
@@ -2143,10 +2285,11 @@ function selftest() {
   t('拆檔(@split-from):跟來源檔在 tag 的同名段比;原文搬家不是候選、搬了又改是候選;來源檔搬走的段不算刪掉;涵蓋來源檔的條目跟著涵蓋;spec-restored 引新檔的行改讀來源檔(必修 3)', () => {
     const SRC = 'packages/design-system/src/patterns/x/old.spec.md'
     const NEW = 'packages/design-system/src/patterns/x/new.spec.md'
-    const baseT = { [SRC]: '# 舊\n\n## 留下\n\n不動。\n\n### 搬走原樣\n\n間距 = 列的右內距。\n\n### 搬走又改\n\n高 24。\n' }
+    const X_TSX = 'packages/design-system/src/patterns/x/x.tsx'
+    const baseT = { [SRC]: '# 舊\n\n## 留下\n\n不動。\n\n### 搬走原樣\n\n間距 = 列的右內距。\n\n### 搬走又改\n\n高 24。\n', [X_TSX]: 'export const gap = 0\n' }
     const newBody = '# 新\n\n## 搬走原樣\n\n間距 = 列的右內距。\n\n## 搬走又改\n\n高 28。\n'
     const run = (marker) => {
-      const headT = { [SRC]: '# 舊\n\n## 留下\n\n不動。\n', [NEW]: (marker ? `<!-- @split-from: ${SRC} -->\n` : '') + newBody }
+      const headT = { [SRC]: '# 舊\n\n## 留下\n\n不動。\n', [NEW]: (marker ? `<!-- @split-from: ${SRC} -->\n` : '') + newBody, [X_TSX]: 'export const gap = 4 // 間距 = 列的右內距\n' }
       const c = { readBase: (p) => baseT[p] ?? null, readHead: (p) => headT[p] ?? null }
       return { c, cs: computeCandidates({ changedFiles: [SRC, NEW], ...c }) }
     }
@@ -2161,7 +2304,7 @@ function selftest() {
     eq(coveringRows(moved, [{ id: 'r', kind: 'updated', entry: { spec: 'src/patterns/x/old.spec.md「搬走又改」' } }]).length, 1, 'spec 指來源檔的同名段也算')
     const line = (c.readHead(NEW) ?? '').split('\n').findIndex((l) => l.includes('間距 = 列的右內距')) + 1
     const rp = { skip: 'spec-restored', spec: `${NEW}:${line}`, rule: '間距 = 列的右內距' }
-    const fileCand = { id: 'file:x.tsx', type: 'file', path: 'x.tsx' }
+    const fileCand = { id: `file:${X_TSX}`, type: 'file', path: X_TSX }
     eq(verifyReason(rp, fileCand, { ...c, backlog: new Map() }).ok, true, '規則句從來源檔搬來 → 照舊')
     // 對照組:沒寫 @split-from → 原行為(新檔每段都是候選、來源檔的段算刪掉、引新檔的行指不過去)
     const ctl = run(false)
@@ -2172,6 +2315,93 @@ function selftest() {
   const rowsWith = (rp, paths = [SPEC_PATH, TSX, ANAT, PNG]) => [{ id: '9.9.9/x', kind: 'updated', entry: { id: '9.9.9/x', paths, reviewPage: rp } }]
   const label = { [SPEC_PATH]: 'spec', [TSX]: 'tsx', [ANAT]: 'anat', [PNG]: 'png' }
   const verdicts = (rp, c = ctx()) => Object.fromEntries(classify({ candidates: cands, rows: rowsWith(rp), ctx: c }).candidates.map((x) => [label[x.path], x.verdict]))
+  t('BL-465 只改路徑的三種寫法:反引號指令裡的路徑 / 檔頭 script: / 大段落逐行比 → 不是候選;路徑以外的字改了 → 是候選(兩面)', () => {
+    const sec = (body) => `## a\n\n${body}\n`
+    // ① 反引號指令
+    eq(changedSpecSections(sec('跑 `node scripts/audit-orphan-tokens.mjs --check` 才算'), sec('跑 `node scripts/gates/static/audit-orphan-tokens.mjs --check` 才算')), [], '指令只換路徑')
+    eq(changedSpecSections(sec('跑 `node scripts/a.mjs --check`'), sec('跑 `node scripts/gates/static/a.mjs --fix`')).length, 1, '對照組:換路徑又改旗標')
+    eq(changedSpecSections(sec('跑 `npm run lint`'), sec('跑 `npm run lint:imports`')).length, 1, '對照組:沒有路徑的指令照比')
+    eq(changedSpecSections(sec('比 `git diff origin/main`'), sec('比 `git diff origin/dev`')).length, 1, '對照組:含 / 沒副檔名的字不算路徑')
+    // ② 檔頭 frontmatter 的路徑值
+    const fm = (script, title = 'X') => `---\nscript: ${script}\ntitle: ${title}\n---\n\n# X\n\n正文。\n`
+    eq(changedSpecSections(fm('scripts/audit-orphan-tokens.mjs'), fm('scripts/gates/static/audit-orphan-tokens.mjs')), [], 'script: 只換路徑')
+    eq(changedSpecSections(fm('scripts/a.mjs'), fm('scripts/gates/static/a.mjs', 'Y')).length, 1, '對照組:換路徑又改了別的欄位')
+    eq(changedSpecSections(fm('scripts/a.mjs'), fm('lint')).length, 1, '對照組:值從路徑換成非路徑')
+    // ③ 大段落(字格超過 LCS 上限):逐行比
+    const big = (k0, word = '說明') => sec(Array.from({ length: 700 }, (_, k) => `- 第 ${k} 條:見 \`scripts/${k0}/tool-${k}.mjs\` 的${k === 350 ? word : '說明'}文字,照它跑。`).join('\n'))
+    const tokens = (t) => (t.match(POINTER_TOKEN) ?? []).length
+    if (tokens(big('a')) ** 2 <= POINTER_DIFF_CELLS) throw new Error('夾具太小,沒超過 POINTER_DIFF_CELLS(測不到大段落那條路)')
+    eq(changedSpecSections(big('a'), big('gates/static')), [], '大段落只換路徑')
+    eq(changedSpecSections(big('a'), big('gates/static', '規定')).length, 1, '對照組:大段落換路徑又改一個字')
+    eq(lineWisePointerless('a\nb\nc', 'a\nc\nb'), false, '對照組:行搬位置不是只改指標')
+  })
+  t('BL-465 同族:JSX 字裡的 // 與 /* 是字,不是註解;JSX 運算式裡的註解照拿掉(兩面)', () => {
+    const jsxA = 'export const A = () => <p>見 https://example.com/docs 的第一段</p>\n'
+    const jsxB = 'export const A = () => <p>見 https://example.com/docs 的第二段</p>\n'
+    eq(stripComments(jsxA, { jsx: true }) === stripComments(jsxB, { jsx: true }), false, 'JSX 字網址後面的字改了 → 有改')
+    eq(stripComments(jsxA) === stripComments(jsxB), true, '對照組:不認 JSX 字(舊行為)→ 判成只改註解')
+    eq(stripComments('const A = () => <div>{/* 舊 */}<b>x</b></div> // 舊', { jsx: true }), stripComments('const A = () => <div>{/* 新 */}<b>x</b></div> // 新', { jsx: true }), 'JSX 運算式與行尾註解照拿掉')
+    eq(stripComments('<p>a /* b */ c</p>', { jsx: true }).includes('/* b */'), true, 'JSX 字裡的 /* 留著')
+    const run = (b, h) => classify({ candidates: [{ id: `file:${ANAT}`, type: 'file', path: ANAT }], rows: rowsWith({ skip: 'text-only' }, [ANAT]), ctx: ctx({ readBase: () => b, readHead: () => h }) }).candidates[0].verdict
+    eq(run(jsxA, jsxB), 'show', 'text-only:JSX 字改了 → 上頁')
+    eq(run(jsxA.replace('\n', ' // 舊註解\n'), jsxA.replace('\n', ' // 新註解\n')), 'skip', '對照組:只改行尾註解 → 不上頁')
+    eq(hasJsx('a.ts') || !hasJsx('a.tsx') || !hasJsx('a.jsx'), false, '.ts 不剖析 JSX(泛型 <T> 不是標籤)')
+    // 另兩個呼叫端(互動當下才畫得出來的記號 / 事件與狀態邏輯)同一支:網址後面同一行的屬性不得被當註解拿掉
+    const hov = (c) => `export const A = () => <p>見 https://example.com/docs <span className="hover:bg-${c}">x</span></p>\n`
+    eq(interactionOnlyChanges(ANAT, hov('a'), hov('b')).length > 0, true, 'JSX 字網址後面的 hover: 改了 → 認得出')
+    eq(interactionOnlyChanges(ANAT, hov('a'), hov('a')), [], '對照組:沒改 → 空')
+    const ev = (f) => `export const A = () => <p>見 https://example.com/docs <button onClick={${f}}>x</button></p>\n`
+    eq(eventOrStateChanges(ANAT, ev('go'), ev('stop')).length > 0, true, 'JSX 字網址後面的 onClick 改了 → 認得出')
+    eq(eventOrStateChanges(ANAT, ev('go'), ev('go')), [], '對照組:沒改 → 空')
+  })
+  t('BL-462 spec-restored 引的規則要跟被排除的候選有關:規則句 / 所屬元件的規格 / 改動附近或指名該元件(兩面)', () => {
+    const SPEC_Y = 'packages/design-system/src/components/Y/y.spec.md'
+    const TSX_Y = 'packages/design-system/src/components/Y/y.tsx'
+    const LIB = 'packages/design-system/src/lib/shared.ts'
+    const xSpec = '---\ntitle: X\n---\n\n# X\n\n## 鍵盤\n\n按 Esc 只關最內層。\n\n```ts\nconst k = 1\n```\n\nX 的列高跟著密度。\n'
+    const files = {
+      base: { [SPEC_PATH]: xSpec, [SPEC_Y]: '# Y\n\n## 間距\n\n列距 8。\n', [TSX]: 'export const a = 1\n', [TSX_Y]: 'export const y = 1\n', [LIB]: 'export const s = 1\n' },
+      head: { [SPEC_PATH]: xSpec, [SPEC_Y]: '# Y\n\n## 間距\n\n列距 8。\n', [TSX]: 'export const a = 2\n', [TSX_Y]: 'export const y = 2\n', [LIB]: 'export const s = 2\n' },
+    }
+    const c = (head = {}, base = {}) => ctx({ readBase: (p) => ({ ...files.base, ...base })[p] ?? null, readHead: (p) => ({ ...files.head, ...head })[p] ?? null })
+    const lineOf = (text, needle) => text.split('\n').findIndex((l) => l.includes(needle)) + 1
+    const v = (spec, cand, cx = c(), rule) => verifyReason({ skip: 'spec-restored', spec, ...(rule ? { rule } : {}) }, cand, cx)
+    const file = (path) => ({ id: `file:${path}`, type: 'file', path })
+    const at = (needle, spec = SPEC_PATH, text = xSpec) => `${spec}:${lineOf(text, needle)}`
+    const near = { [TSX]: 'export const a = 2 // 照 x.spec.md「鍵盤」\n' }
+    // (0) 規則句:frontmatter / 標題 / 程式碼框 → 不過;正文那一行 → 過
+    eq(v(at('title: X'), file(TSX), c(near)).ok, false, 'frontmatter 那一行')
+    eq(v(at('## 鍵盤'), file(TSX), c(near)).ok, false, '標題')
+    eq(v(at('const k = 1'), file(TSX), c(near)).ok, false, '程式碼框裡')
+    eq(v(at('按 Esc'), file(TSX), c(near)).ok, true, '對照組:正文規則句')
+    // (1) 所屬元件的規格:Y 的檔引 X 的規格 → 不過(錨例 FileItem 規格涵蓋 DataTable 等四個檔);引 Y 自己的 → 過
+    const nearY = { [TSX_Y]: 'export const y = 2 // 照 x.spec.md「鍵盤」;y.spec.md「間距」\n' }
+    eq(v(at('按 Esc'), file(TSX_Y), c(nearY)).ok, false, '別的元件的規格(改動旁寫了也不算)')
+    eq(v(`${SPEC_Y}:5`, file(TSX_Y), c(nearY)).ok, true, '對照組:自己元件的規格')
+    // @split-from:規格放在別的目錄、檔頭寫明從 X 拆出來 → 算 X 的規格;拿掉標記 → 不算
+    const split = (marker) => `${marker ? `<!-- @split-from: ${SPEC_PATH} -->\n` : ''}# Y2\n\n## 鍵盤\n\n按 Esc 只關最內層。\n`
+    const SPEC_Y2 = 'packages/design-system/src/components/Y/y2.spec.md'
+    eq(v(`${SPEC_Y2}:${lineOf(split(true), '按 Esc')}`, file(TSX), c({ ...near, [SPEC_Y2]: split(true) }, { [SPEC_Y2]: split(true) })).ok, true, '檔頭 @split-from 的來源在 X')
+    eq(v(`${SPEC_Y2}:${lineOf(split(false), '按 Esc')}`, file(TSX), c({ ...near, [SPEC_Y2]: split(false) }, { [SPEC_Y2]: split(false) })).ok, false, '對照組:沒標拆檔')
+    // (2) 改動附近或指名該元件:自己的規格但兩者都沒有 → 不過;改動旁寫規格檔名與段名 / 規則句原文 / 規則句指名 X → 過
+    eq(v(at('按 Esc'), file(TSX)).ok, false, '自己的規格,但改動旁沒寫、規則句也沒指名 X')
+    eq(v(at('按 Esc'), file(TSX), c(near)).ok, true, '對照組:改動旁寫 x.spec.md「鍵盤」')
+    eq(v(at('按 Esc'), file(TSX), c({ [TSX]: '// 按 Esc 只關最內層。\nexport const a = 2\n' })).ok, true, '對照組:改動旁有規則句原文')
+    eq(v(at('X 的列高'), file(TSX)).ok, true, '對照組:規則句指名 X')
+    const far = (n) => `export const a = ${n}\n${'const pad = 0\n'.repeat(SPEC_NEAR_LINES)}// 照 x.spec.md「鍵盤」\n`
+    eq(v(at('按 Esc'), file(TSX), c({ [TSX]: far(2) }, { [TSX]: far(1) })).ok, false, '寫在 SPEC_NEAR_LINES 行外(註解沒動、改的是遠處那一行)不算')
+    eq(v(at('按 Esc'), file(TSX), c({ [TSX]: far(2).replace('const pad = 0\n', '') }, { [TSX]: far(1).replace('const pad = 0\n', '') })).ok, true, '對照組:差一行就在範圍內')
+    // 共用檔:沒有所屬元件,只看改動附近
+    eq(v(at('按 Esc'), file(LIB)).ok, false, '共用檔改動旁沒寫')
+    eq(v(at('按 Esc'), file(LIB), c({ [LIB]: 'export const s = 2 // 照 x.spec.md「鍵盤」\n' })).ok, true, '對照組:共用檔改動旁寫了')
+    // 基準圖:所屬元件照 curated 場景對照;只能指名
+    const png = { id: `baseline:${PNG}`, type: 'baseline', path: PNG }
+    const why = (spec, cand, cx = c()) => specRestoredRelation({ specPath: spec.split(':')[0], line: Number(spec.split(':')[1]), specHead: cx.readHead(spec.split(':')[0]), candidate: cand, ctx: cx })
+    eq(why(at('X 的列高'), png), null, '基準圖:X 的場景、規則句指名 X')
+    eq(typeof why(at('按 Esc'), png), 'string', '對照組:沒指名')
+    eq(typeof why(at('X 的列高'), png, ctx({ ...c(), shots: () => [] })), 'string', '對照組:場景對不到元件')
+    eq(typeof why(`${SPEC_Y}:5`, png), 'string', '對照組:別的元件的規格')
+  })
 
   t('沒有理由 → 全部上頁;沒有條目涵蓋 → 上頁', () => {
     eq(Object.values(verdicts(undefined)).sort(), ['show', 'show', 'show', 'show'], '無理由')
@@ -2794,7 +3024,7 @@ function selftest() {
     eq(stripComments("const u = 'https://x.y/z' /* a */ // b"), stripComments("const u = 'https://x.y/z' /* c */ // d"), '字串裡的 // 不是註解')
   })
   t('只改註解的條目 + 改程式且驗得過的條目涵蓋同一檔 → 不上頁;改程式那條沒理由 → 上頁', () => {
-    const codeChanged = { ...headFiles, [TSX]: 'export const a = 2 // 新註解\n' }
+    const codeChanged = { ...headFiles, [TSX]: 'export const a = 2 // 新註解(照 x.spec.md「鍵盤」)\n' }
     const c2 = ctx({ readHead: (p) => codeChanged[p] ?? null })
     const tsxCand = cands.filter((c) => c.path === TSX)
     const textOnly = { id: '9.9.9/c', kind: 'noVisibleChange', entry: { paths: [TSX], reviewPage: { skip: 'text-only' } } }

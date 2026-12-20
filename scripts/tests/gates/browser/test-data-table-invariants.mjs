@@ -249,7 +249,7 @@ try {
   //   (g) T7:第一個子任務的「上移」拿掉停用與原因 = 不能移的項目可以按、也沒有原因。判定在下方「㉘ 的判定」。
   //   (h) 建置複本的 JS 裡,把手「被浮層擋住」的選擇器(data-table.tsx BLOCKED_TREE_SELECTOR)改回只認 `[inert]` = 修前的樣子
   //       → T8「移到…」(模態對話框,設的是 aria-hidden)開著時把手照畫,紅(不是儀器失效);T8 對照組照綠。打中 0 處 = meta-test 無效。
-  //   (i) T9virt(bl084 核對 M3):拖曳中 elementsFromPoint 改成拿「扣掉 transform 的列框」找列(= BL-177 之前 dnd-kit 量法的錯:虛擬捲動的列都疊在內容最頂)
+  //   (i) T9virt(bl084 核對 M3):拖曳中 elementsFromPoint 改成拿「扣掉虛擬位移的列框」找列(位移 = 列自己的 translateY,或列的定位外層的行內 top)(= BL-177 之前 dnd-kit 量法的錯:虛擬捲動的列都疊在內容最頂)
   //       → 捲到中段時指標底下找不到列,T9「虛擬捲動中段」紅在沒有落點(不是儀器失效)。
   //   (j) T9pin / T9pinR:拖曳中 elementsFromPoint 略過左右釘選區 = 釘選區的列不當落點 → T9「指標停在左側釘選欄」「指標停在右側釘選欄」各紅;T9 虛擬捲動那條照綠。
   //   (k) T10kb(2026-12-05 改寫;data-table.spec.md Handle 條「只在滑過時出現,鍵盤焦點不帶出」):鍵盤焦點(:focus-visible、不帶 data-pointer-focus)
@@ -336,7 +336,14 @@ try {
     + 'if(pin28){var pinSel28="[data-datatable-panel=\\"left\\"],[data-datatable-panel=\\"right\\"]";var onPin28=all.some(function(el){return el.closest&&el.closest(pinSel28)});'
     + 'return onPin28?all.filter(function(el){return !(el.closest&&el.closest(pinSel28+",[data-datatable-rows]"))}):all}'
     + 'var c=document.querySelector("[data-data-table-outer] [data-datatable-panel=\\"center\\"]");var hit=null;'
-    + 'if(c)[].forEach.call(c.querySelectorAll("[role=\\"row\\"][data-index]"),function(r){var m=/translateY\\(([-0-9.]+)px\\)/.exec(r.style.transform||"");var ty=m?parseFloat(m[1]):0;var b=r.getBoundingClientRect();if(!hit&&y>=b.top-ty&&y<b.bottom-ty)hit=r});'
+    // (i) 虛擬位移放在哪一層隨結構換過兩次:列自己的 translateY(2026-12-14 以前)→ 列的定位外層(role="presentation")的行內 top
+    //   (2026-12-14 起;2026-12-18 釘選改成每一側一整塊面板之後,列與外層都在同一個中面板裡)。三種都認;一列的位移都讀不到
+    //   (結構又換了)= 這個改壞沒有作用 → 原樣回傳,讓 T9 不紅、下方 ㉘ 的判定指名「沒有紅」。不可以靠「整張表都不給落點」碰巧紅:
+    //   2026-12-18 以前每一列各有自己的中面板,querySelector 拿到的第一個中面板裡沒有列,這一段一直是那樣紅的(紅在錯的原因),
+    //   面板合成一整塊之後變成原樣回傳、不紅(sched 夜間 CI run 50465234538 抓到;根因與兩面實測在 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md「4-15」)。
+    + 'var rs28=c?c.querySelectorAll("[role=\\"row\\"][data-index]"):[];var off28=0;'
+    + '[].forEach.call(rs28,function(r){var m=/translateY\\(([-0-9.]+)px\\)/.exec(r.style.transform||"");var w28=r.parentElement;var ty=m?parseFloat(m[1]):(parseFloat(r.style.top)||parseFloat(w28&&w28.style.top)||0);if(ty)off28++;var b=r.getBoundingClientRect();if(!hit&&y>=b.top-ty&&y<b.bottom-ty)hit=r});'
+    + 'if(!off28)return all;'
     + 'var rest=all.filter(function(el){return !(el.closest&&el.closest("[data-data-table-outer]"))});return hit?[hit].concat(rest):rest}}'
     + ';if(/bl084=T10kb(&|$)/.test(q)){var kb10=function(){var a=document.activeElement;if(!a||!a.matches||!a.matches(":focus-visible")||a.hasAttribute("data-pointer-focus"))return;'
     + 'var r=a.closest("[data-data-table-outer] [role=\\"row\\"][data-row-index]");if(!r)return;var t=r.closest("[data-data-table-outer]");'
@@ -452,7 +459,7 @@ try {
       ['T6 | 「上層」下拉(subtask-move-unrestricted / SHOP-101)', '(a) 子孫判斷只認自己'],
       ['T7 | 「上移 / 下移」', '(g) 停用與原因被拿掉'],
       ['T8 | 「移到…」對話框開著', '(h) 把手只認 inert'],
-      ['T9 | 虛擬捲動中段', '(i) 落點改用扣掉 transform 的列框'],
+      ['T9 | 虛擬捲動中段', '(i) 落點改用扣掉虛擬位移的列框'],
       ['T9 | 指標停在左側釘選欄', '(j) 釘選區的列不當落點'],
       ['T9 | 指標停在右側釘選欄', '(j) 釘選區的列不當落點'],
       ['T10 | 鍵盤 Tab 進到列裡', '(k) 鍵盤焦點帶出把手'],

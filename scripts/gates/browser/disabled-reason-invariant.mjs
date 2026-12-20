@@ -2,7 +2,8 @@
 /**
  * @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#disabled 「有原因的停用項:**方向鍵停得到、Enter / 空白 / 點擊不切換、值不變**;**滑過與聚焦出 Tooltip 說原因**」 sha:33f741548a79
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#邊界案例 「有原因的停用項:**鍵盤停得到、不能執行**」 sha:488876feec6b
- * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「↑ / ↓ / Home / End 停得到、Enter 不選;游標停到(鍵盤)立即、滑過照 Tooltip 延遲,原因出在選項右側、不蓋其他選項」 sha:7ce9d1fc45d4
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「↑ / ↓ / Home / End 停得到、Enter 不選;游標停到(鍵盤)立即、滑過照 Tooltip 延遲,原因出在選項右側、不蓋其他選項」 sha:1c21a59cbbeb
+ * @implements-reviewed 2026-12-19: 邊界案例只多了「滑鼠移到停用項上:清掉反白」一條與「保持一列反白」的例外(BL-134,判定在 virtual-cursor-modality-invariant (I));本檔引的「停得到、Enter 不選、Tooltip 時機」字沒變,判定不用改
  * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),command.spec.md#邊界案例 規範字沒變,判定不用改;改到的字:「async option fetch 由 consumer(SelectMenu / Cmd+K palette)在外層處理,指示**只有一處**(2026-09-09 原記 user 拍板;最接近的一句是 user 問句提案」「那乾脆選單的讀取狀態就只會出現在選單內，field control 右側的circular progress留給該field control 的value讀取與驗證，這樣不是更乾淨嗎？」「(對話紀錄 b1e3fe19 第 105815 行),核准查無 —— 2026-12-19 改標 AI 推導,BL-269;2026-09-08 的 `<CommandInput loading>` 搜尋列轉圈已退役、prop 已移除):在 `<CommandEmpty>` slot 內放 `<CommandLoading label="載入選項中" />`(`command.tsx` `CommandLoading`)= 與」「沒有結果」「同一種 `MenuItem message` 訊息列,前綴槽放列圖示尺寸轉圈(`ICON_SIZE[size]`:sm/md 16、lg 20)+ 可見文字,`role="status"` 直接播報,**不經 Empty**;只在清單裡沒有任何可顯示的選項時才看得到。」
  * @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#檢視先開一種 「停用的項目照畫在檢視切換裡、不能切過去;有原因的方向鍵停得到、滑過與聚焦出 Tooltip(上方)、讀屏念得到原因」 sha:87fc1d06f57c
  * @implements-reviewed 2026-12-11: 「檢視先開一種」這版(BL-435)只改起始檢視:「有月而且月沒停用 → 月,否則第一個沒停用的」(原本一律第一個沒停用的)。引的那句(停用項照畫、不能切過去、方向鍵停得到、Tooltip、讀屏)一字未動;本檔量的「即將推出」範例是日、週停用、月可用,新舊規則都開月,判定不用改

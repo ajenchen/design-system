@@ -210,10 +210,25 @@ run_hook "Write" "$DS_TSX" "content" \
   'const Btn = () => <button className="px-4 py-2 gap-2">click</button>;'
 expect_silent "N5. magic in packages/design-system/src → silent (out of scope)"
 
-# N6. Non-.tsx/.ts file (e.g. .css) → silent
+# N6(0.1.0-beta.168 BL-713 改):產品 .css 進同一份判準 —— 寫死的間距宣告換算成等價 utility 再判(lib/_css_utility_view.sh),
+#     不另寫一套 CSS 版;註解、var() / calc()、0 / auto、theme 入口不算(以前 .css 整個跳過 = 下游 doc.css 寫死間距沒人擋)
 run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
   '.card { padding: 16px; } /* p-4 in a comment */'
-expect_silent "N6. .css file → silent (scope is tsx/ts only)"
+expect_block "N6. 產品 .css 寫死 padding: 16px → BLOCK"
+run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
+  '@import "tailwindcss";
+@theme { --spacing-panel: 1rem; }
+.card { padding: var(--space-loose); margin: 0 auto; gap: calc(var(--space-loose) * 2); } /* p-4 in a comment */'
+expect_silent "N6b. theme 入口 / var() / calc() / 0 auto / 註解 → silent"
+# eng32h 修正輪(BL-713「主題入口檔不紅」):入口檔裡的一般規則寫死間距 → 不判;同一行在一般 .css → 照擋
+run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
+  "@import 'tailwindcss';
+@import '@qijenchen/design-system/styles/tokens';
+.scroll-hover { padding: 8px; }"
+expect_silent "N6c. 主題入口檔裡一般規則 padding: 8px → silent"
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" \
+  ".scroll-hover { padding: 8px; }"
+expect_block "N6d. 一般 .css 同一行 padding: 8px → BLOCK"
 
 # N7. Wrong tool (Read) → silent
 run_hook "Read" "$APP_TSX" "content" \
@@ -1166,6 +1181,59 @@ expect_block "IX2. Item 列只有一個零件 → BLOCK"
 # IX3. 直排(flex-col)→ 照擋
 run_hook "Write" "$APP_TSX" "content" "${ITEM_ROW/flex items-start gap-2/flex flex-col items-start gap-2}"
 expect_block "IX3. Item 零件直排 flex-col gap-2 → BLOCK"
+# ── BL-711 (3)(2026-12-19,產品回報「列的前綴到內容」誤擋):item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」的規格寫法
+# (列 flex items-start gap-3、文字欄 justify-center + minHeight = 前綴高;判準只看高度,不看在不在卡片 / 選單裡)。兩面:
+# LP1 / LP2 照規格寫 → 放行;LPX1–LPX4 各拿掉一個條件 → 照擋。
+# LP1. 帳號選單第一列(64 頭像,在 DropdownMenu 裡;同 DS ProfileCard 頭像那一列)→ 放行
+LARGE_PREFIX_ROW='const AccountHeader = ({ user }) => (
+  <DropdownMenu>
+    <DropdownMenuContent>
+      <DropdownMenuGroup>
+        <div className="flex items-start gap-3 px-[var(--item-px,var(--field-px))]">
+          <Avatar size={64} src={user.src} alt={user.name} className="shrink-0" />
+          <ItemContent label={user.name} description={user.email} mode="reading" size="lg" className="justify-center" style={{ minHeight: 64 }} />
+        </div>
+      </DropdownMenuGroup>
+    </DropdownMenuContent>
+  </DropdownMenu>
+);'
+run_hook "Write" "$APP_TSX" "content" "$LARGE_PREFIX_ROW"
+expect_silent "LP1. 選單裡 64 頭像那一列 gap-3 + 文字欄 justify-center / minHeight → silent"
+# LP2. 卡片第一列(40 圖示 > 名字 21 + 說明 15.6;產品自組的卡片,文字欄照規格範例用 div)→ 放行
+LARGE_PREFIX_CARD='const AppCard = ({ app }) => (
+  <article className="flex flex-col gap-[var(--layout-space-tight)] rounded-lg border border-border bg-surface p-[var(--layout-space-loose)]">
+    <div className="flex items-start gap-3">
+      <StoreAppIcon app={app} size={40} />
+      <div className="flex min-w-0 flex-1 flex-col justify-center" style={{ minHeight: 40 }}>
+        <span className="truncate text-body font-medium text-foreground">{app.name}</span>
+        <span className="truncate text-caption text-fg-secondary">{app.owner}</span>
+      </div>
+      <AppActions app={app} />
+    </div>
+  </article>
+);'
+run_hook "Write" "$APP_TSX" "content" "$LARGE_PREFIX_CARD"
+expect_silent "LP2. 卡片第一列 40 圖示 gap-3 + 文字欄 justify-center / minHeight → silent"
+# LPX1. 產品原樣:items-center、文字欄沒有 justify-center / minHeight → 照擋
+run_hook "Write" "$APP_TSX" "content" \
+  'const AppCard = ({ app }) => (
+  <article className="p-[var(--layout-space-loose)]">
+    <div className="flex items-center gap-3">
+      <StoreAppIcon app={app} size={40} />
+      <div className="min-w-0 flex-1">{app.name}</div>
+    </div>
+  </article>
+);'
+expect_block "LPX1. items-center gap-3、文字欄沒有對前綴置中 → BLOCK"
+# LPX2. 只有 justify-center、沒有 minHeight(文字欄沒有撐到前綴高,置中不成立)→ 照擋
+run_hook "Write" "$APP_TSX" "content" "${LARGE_PREFIX_CARD/ style=\{\{ minHeight: 40 \}\}/}"
+expect_block "LPX2. 文字欄少了 minHeight → BLOCK"
+# LPX3. 同一個元素另帶寫死的上下留白(py-1)→ 照擋(gap-3 要是它唯一的寫死間距)
+run_hook "Write" "$APP_TSX" "content" "${LARGE_PREFIX_ROW/flex items-start gap-3 px-/flex items-start gap-3 py-1 px-}"
+expect_block "LPX3. 前綴列另帶 py-1 → BLOCK"
+# LPX4. 直排(flex-col gap-3)裡面剛好有 justify-center / minHeight → 照擋
+run_hook "Write" "$APP_TSX" "content" "${LARGE_PREFIX_CARD/flex items-start gap-3/flex flex-col items-start gap-3}"
+expect_block "LPX4. flex-col gap-3 → BLOCK"
 # ── BL-158(2026-12-01,BL-157 同族):其餘各條的證據也改看 JSX 結構(帶間距的元素自己的開標籤、直屬子元素、子樹、祖先鏈),
 # 不看「往下 16 行 / 往上 24 行」,也不借同一行別的元素。每一格兩面:
 #   放行 = 證據在舊範圍外(屬性寫很長 / 開標籤拆行);照擋 = 舊範圍內看得到、但結構上不是它的(元素關掉以後才出現 / 不是祖先 /

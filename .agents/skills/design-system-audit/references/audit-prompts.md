@@ -736,7 +736,7 @@ Hand-craft 反 canonical 的強信號 pattern(每個違反 → VIOLATION):
 
 **E. 自刻 table loading row/cell(繞過 DataTable 的 loading 處理分工)**:
 - grep: `<table` 手刻 + CircularProgress / Loader2 在內
-- 正確做法: 照 `data-table.spec.md`「十三、狀態處理職責邊界」—— 無資料 → 外層 `Skeleton × N rows`;有資料 refresh → 容器疊 `<CircularProgress/>` + table `opacity-disabled`(DataTable 沒有 loading prop,禁 Empty 套 loading)
+- 正確做法: 照 `data-table.spec.md`「十三、狀態處理職責邊界」—— 無資料 → `<DataTable loading>`(表頭照欄位、表身骨架;禁外層自畫表格骨架、塞假資料列);有資料 refresh → 容器疊 `<CircularProgress/>` + table `opacity-disabled`(禁 Empty 套 loading)
 
 **Exemption(唯一合法自刻場景)**:
 - `.principles.stories.tsx` 的 ❌ Don't 範例(示範錯誤 pattern 給 reader 看的反例)— 必須明確標 ❌ 或 `Don't` label

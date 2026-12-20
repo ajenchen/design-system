@@ -46,7 +46,7 @@ source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
 
 set -uo pipefail
 governance_hook_load_input
-governance_hook_require_commands basename find grep paste sort tail
+governance_hook_require_commands find grep paste sed sort tail
 TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'DS anchor tool extraction failed'
 FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
@@ -95,7 +95,8 @@ if [ -n "$_COMPONENTS_DIR" ]; then
   if [ -L "$_COMPONENTS_DIR" ] || [ ! -r "$_COMPONENTS_DIR" ]; then
     governance_hook_integrity_fail 'DS components registry directory is unavailable or unsafe'
   fi
-  _COMP_NAMES=$(find "$_COMPONENTS_DIR" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; 2>/dev/null | sort | paste -sd'|' -) \
+  # 名字 = find 印出的路徑最後一段(sed 一次做完;原本每個元件資料夾開一支 basename,71 個資料夾 = 每次寫入 71 個子行程,BL-626)
+  _COMP_NAMES=$(find "$_COMPONENTS_DIR" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sed 's#.*/##' | sort | paste -sd'|' -) \
     || governance_hook_integrity_fail 'DS component registry discovery failed'
 fi
 # 靜態 fallback(consumer fork repo 無 node_modules/@qijenchen/design-system/src/ → 用 snapshot;
@@ -130,9 +131,26 @@ fi
 # A committed marker is deterministic evidence that every provider and CI can verify without a
 # provider-private transcript. Native transcript inspection remains useful acceleration, but a null
 # transcript (valid in Codex and some Claude surfaces) must never turn the hard rule into a no-op.
+# 標記的目標要存在(2026-12-19,BL-715):指到的 story 檔與 export 要在已安裝的 DS 套件裡找得到,找不到照擋;
+# 這支也收 owner 規格錨點 `<name>.spec.md「<段落>」`(M29 的另一種證據),規格檔與段落字要找得到
+#(lib/_story_baseline_target.sh;check_consumer_app_invariants.sh r2 共用同一份)。以前「有這行字」就過 = M37 代理。
 if governance_hook_grep_q 'DS story-baseline marker matcher failed' "$NEW_CONTENT" \
   -qE '@story-baseline:[[:space:]]*[^[:space:]]+'; then
-  exit 0
+  source "$(dirname "$0")/lib/_story_baseline_target.sh" 2>/dev/null \
+    || governance_hook_integrity_fail 'story-baseline target resolver unavailable'
+  BAD_BASELINE=$(printf '%s' "$NEW_CONTENT" | governance_story_baseline_bad_targets "$(dirname "$0")" spec-ok)
+  case $? in
+    0) ;;
+    70) governance_hook_integrity_fail 'story-baseline 標記量不到 —— 找不到已安裝的 DS 套件(node_modules/@qijenchen/design-system)' ;;
+    *) governance_hook_integrity_fail 'story-baseline target resolver failed' ;;
+  esac
+  [ -z "$BAD_BASELINE" ] && exit 0
+  # 訊息本體共用 lib 的 governance_story_baseline_report:寫法認不出與範例不存在分開講(eng32h 修正輪,BL-715 (1) 訊息照實)
+  {
+    printf '🚨 M29 DS Anchor Preflight — @story-baseline 標記對不到 DS 範例 / 規格:\n'
+    printf '%s\n' "$BAD_BASELINE" | governance_story_baseline_report spec-ok
+  } >&2
+  exit 2
 fi
 # 有理由的豁免(2026-11-27 r72;以前 CI 重播這條只有 env 出口、CI 不帶 env = 產品在 CI 沒有出口):
 # DS 沒有可對照的範例、或這段刻意偏離範例時,寫 `@story-baseline-allow: <理由>`(與 check_consumer_app_invariants r2、

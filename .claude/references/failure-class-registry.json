@@ -5,7 +5,7 @@
   "legacyProvenance": ".claude/logs/failure-class-coverage-matrix.json(2026-07-10 historical snapshot,non-authority；41-agent 對抗 workflow,每 verdict cite 驗證)",
   "addRule": "新 failure class(deep-audit / user 抓 / codex 抓)→ 本 registry 加 row;沒 row 或 status 缺 = gate 紅燈。remediation 落地後把 status 升 protected 並記 landedAt。",
   "defenseRule": "defenses = 每一道防線一列(BL-279):trigger / reason(rule-placement.md「觸發層級」T1–T5,或 user 主動叫的 service)/ retire(退場條件)/ costSeconds(機器讀不出的才寫;技能與維度的秒數是粗估,AI 推導;技能一次執行的實測可由 scripts/tools/agent-token-readback.mjs --skills 從本機對話紀錄的 attributionSkill 讀回(Claude Code 的紀錄欄位;清單值不自動回寫)—— 防線健康只量 CI job 耗時)。「有沒有接上」不寫,由 scripts/gates/static/gate-reachability-invariant.mjs 從 workflows / registrations.json / package.json / 技能鏈算;清單與實際的 workflow / 技能 / deep audit 指令 / knowledge-prune 維度 / 發版步驟一一對應,增刪改沒同步就紅。implementedBy = 這一項由哪幾支腳本守(機器驗它們真的在宣稱的那條執行面跑)。hookCiCopies = 會擋的 hook → 守同一件事的 CI 指令。hookActionGuards = 判動作 / 寫入當下狀態、不判 commit 內容的 hook → kind(action / edit-context)+ boundary(伺服器端邊界或明說沒有),機器驗不是冒充(規則在 rule-placement.md「觸發層級」補充 2)。 human / on-demand 列另寫 humanDue(什麼改動之後該由人看 + 出處那一句,release:status 防線健康提出;還寫不出的在 gate-reachability baseline humanRowsWithoutDue 只准縮)。",
-  "classDefenseRule": "classes ↔ defenses 由欄位相連(2026-12-07 G8):defenses[].catches = 這道防線抓哪幾類;每一類的防線由它反算(note 只是說明,機器不讀)。protected 至少一道有紅燈證明(配對 meta-test / --selftest / hook 測試)的防線,judgment 至少一道防線(通常是跑 auditDim 的稽核技能);算法 = scripts/lib/failure-class-coverage.mjs,閘 = scripts/gates/static/audit-failure-class-coverage.mjs(PR CI),表的數字印在 release:status 防線健康。",
+  "classDefenseRule": "classes ↔ defenses 由欄位相連(2026-12-07 G8):defenses[].catches = 這道防線抓哪幾類;每一類的防線由它反算(note 只是說明,機器不讀)。protected 至少一道有紅燈證明(配對 meta-test / --selftest / hook 測試)的防線;judgment 的判斷那一半要有觸發是機械條件的判斷者(catches 列它的防線裡至少一道 ai-mechanical / human),沒有就在 classes[].gaps 照實登記哪一半沒有防線(id / what);trigger on-demand / reason service 的列是 user 主動叫的服務、不是防線,寫 catches = 紅(rule-placement.md「觸發層級」;0.1.0-beta.168 BL-714 (b))。gaps 每筆是一項防線健康發現(鍵 defense-health/failure-class-gap/<類別>/<缺口 id>),要有未結待辦整條點名,補上防線的那一包同一輪拿掉該筆;算法 = scripts/lib/failure-class-coverage.mjs,閘 = scripts/gates/static/audit-failure-class-coverage.mjs(PR CI),表的數字印在 release:status 防線健康。",
   "infraRule": "「所有 infra」逐項列(2026-12-07 G6;範圍 = rule-placement.md「觸發層級」):defenses 另收 hook:<每支已註冊的 hook>、husky:<.husky 每支>、protection:<desired/github.json 每個 profile>、consumer:<managed-repos 的消費 repo / 出貨給消費端的產生檢視>、adapter:<providers.json 會產生檢視的 provider>;nightlyTests 逐支列只在夜間跑的 test- 腳本。應有集合由 scripts/gates/static/gate-reachability-invariant.mjs 從 git ls-files 與宣告檔算,多一個少一個都紅並指名;hook 共用檔不列,但要被某支已註冊的 hook 遞移用到。",
   "frozenListRule": "凍結名單的到期與讀者(2026-12-07 G5):每一份「只准縮」的名單 / baseline / 豁免清單在 frozenListDue 宣告 kind;shrink-only 要 expires(≤ 90 天)、why、reader { path, does };不是名單的宣告 record 與理由。應有集合由 scripts/lib/frozen-list-due.mjs 從 repo 算,兩條路:① git 追蹤的 *baseline* / *waiver* / *allowlist* / *exemption(s)* JSON 的頂層欄位;② 寫了「只准縮 / 只能變短 / 棘輪 / ratchet」的每一支程式或 JSON 都要交代 —— 住著已宣告的名單,或在 frozenListSources 寫 lists(它管的名單 id,可以是 JSON 點路徑或程式碼常數)/ why(為什麼不是名單)。scripts/gates/static/gate-reachability-invariant.mjs(PR CI)比對,沒宣告 / 沒交代 / 量不到長度就紅並指名;release:status 防線健康逐份印長度與到期日,過期進合併前停點。"
  },
@@ -101,7 +101,7 @@
    "id": "avatar-anatomy-misuse",
    "name": "avatar row-context 直用(未走 ItemAvatar/PersonValue 鏈)",
    "status": "judgment",
-   "note": "前置已清:PersonValue/PersonDisplay/PersonAvatarTag 2026-07-10 補進 export 面(probe 驗 root barrel 解析)= 正道可 import;「row context 內 raw Avatar」判定 = context 判斷,regex 不可判(Avatar 合法 standalone 場景遍地)",
+   "note": "前置已清:PersonValue/PersonDisplay/PersonAvatarTag 2026-07-10 補進 export 面(probe 驗 root barrel 解析)= 正道可 import;「row context 內 raw Avatar」判定 = context 判斷,regex 不可判(Avatar 合法 standalone 場景遍地);2026-12-19 BL-714 (a) 起,固定寫法那一半(清單元件的列 / ItemPrefix 的子節點或 startContent 裡直接寫 <Avatar>)由 check_sidebar_avatar_canonical.sh r3 擋(hook 測試 R3 兩面 + 對照組),其餘情境判斷由 product-ui-audit 判(產品端改到畫面檔時出貨的 check_fork_product_quality.sh 在結束前要收據,BL-714 (a))",
    "auditDim": "product-ui-audit + item-anatomy.spec.md「Prefix 垂直對齊」"
   },
   {
@@ -159,6 +159,40 @@
    "status": "protected",
    "landedAt": "2026-08-02",
    "note": "beta.107 清零 components/**/*.spec.md 的 @benchmark-unverified debt；check_benchmark_citation.sh 在 PreToolUse 禁止 component spec 新增逐句／blanket／citation-allow escape，外部 claim 必附 direct inline evidence，否則改寫成 DS-internal rationale"
+  },
+  {
+   "id": "downstream-install-upgrade-broken",
+   "name": "下游裝不起來 / 升不上去(含出貨的必過檢查自己擋住下游)",
+   "status": "protected",
+   "landedAt": "2026-12-14",
+   "note": "實例:0.1.0-beta.163 整版(npm 鏡像收 http、封閉網路宣告,BL-511)、0.1.0-beta.164 的 BL-516 / BL-517、0.1.0-beta.168 的 BL-617(上一版範本釘的 vite 事後公布 critical,升級回合升上候選版後 setup 被擋);出貨的必過檢查自己擋住下游那一型(BL-619)見 gaps。會紅的檢查 = 共用安裝驗證 scripts/lib/registry-install-runner.mjs 檔頭「模式 × 回合」那張表(兩種環境 https-open / http-closed × 全新 / 升級,每格各自建全新專案、經受測的 registry 安裝、跑那個 repo 自己的 CI 步驟;0.1.0-beta.164 是四種形狀 × 兩回合 = 八格,0.1.0-beta.166 BL-541 縮成兩種環境),DS 在 PR CI(ci.yml verify-fresh-consumer)、發版前(release.yml,scripts/verify-registry-install.mjs 同一行)、發布後排程(verify-published-consumer.yml --published)跑同一支;產品端 governance:check 的 GOV-NPM-PUBLISH-001 要求發布到 npm 之前跑同一行(判定住 scripts/governance-check.mjs,DS 自己的 release.yml 由 audit-workflow-security.mjs 以同一支判定驗)。弄壞對照組 = runner 檔頭「對照組」那一段(isolation / offline / anonymous-401 / h1–h3 / c / a / e / d / i / g / j,每格各自必紅且指名,量不到對照組的結果 = 儀器失效);判定純函式的兩面測試在 scripts/tests/lib/test-registry-install-verification.mjs,GOV-NPM-PUBLISH-001 的突變在 scripts/tests/test-workflow-security.mjs(BL-518 (1))",
+   "gaps": [
+    {
+     "id": "shipped-check-timeout",
+     "what": "出貨給產品的必過檢查自己擋住下游(BL-619:範本 audit.yml 的 Verify consumer 上限 15 分,產品實跑超時被取消;0.1.0-beta.168 調成 25 分):DS 這側量不到產品端那個 job 的實際耗時對上限,共用安裝驗證只在全新小專案上跑範本的 CI 步驟、不比對耗時與上限,只能等下游回報"
+    }
+   ]
+  },
+  {
+   "id": "color-semantic-misuse",
+   "name": "顏色 / 字重語意用錯(合法 token 用在錯的語意,例:選取色當一般底)",
+   "status": "judgment",
+   "note": "workspace ENG-32 回報 ⑤「顏色與字重用對地方」:<div className=\"bg-neutral-selected rounded-md\">(選取色當卡片底)在 0.1.0-beta.167 / 168 出貨的 hook 都 0 支出聲(分流紀錄 E32-2-5 探針);產品自述另漂過表頭粗體、灰底語意色(DS 這側無法驗證)。token 是合法的,文字判不出元素是不是「被選取」= 判斷類(BL-714「顏色語意(選取色當一般底)…的判斷半邊同由這一層接」)",
+   "auditDim": "product-ui-audit Dim 1(Token 紀律)+ color.spec.md「active vs selected」(--neutral-selected = 持續選中狀態,語意獨立、不可互用)"
+  },
+  {
+   "id": "toast-usage-misuse",
+   "name": "Toast 用錯場合(找不到時跳通知、使用者自己能處理的事用錯誤通知擋)",
+   "status": "judgment",
+   "note": "workspace ENG-32 回報 ④「互動與狀態」:onClick 裡 toast.error('Nothing to replace')(找不到時跳錯誤通知)、使用者自己能處理的事用錯誤通知擋;分流紀錄 E32-1c 判 Toast 用法屬判斷類、由 BL-714 接(BL-714「Toast 用法…的判斷半邊同由這一層接」)",
+   "auditDim": "product-ui-audit Dim 3(元件使用正確性)+ toast.spec.md「何時用」「何時不用」"
+  },
+  {
+   "id": "handcraft-side-by-side-halves",
+   "name": "寫死各占一半的左右兩塊(那一區變窄時不換排)",
+   "status": "protected",
+   "landedAt": "2026-12-19",
+   "note": "BL-724:產品端 check_consumer_code_quality.sh 擋同一層兩個沒有前綴的 w-1/2 / basis-1/2、或沒有窄寬退路的 grid-cols-2(豁免 @columns-allow);DS 端提供 Columns(columns.spec.md),由 header-content-sides-invariant.mjs 並排段量門檻兩側"
   }
  ],
  "defenses": [
@@ -225,13 +259,19 @@
    "id": "workflow:verify-published-consumer.yml",
    "trigger": "scheduled",
    "reason": "T3",
-   "retire": "npm 上已發布版本的全新專案檢查改由下游自己的排程承擔時退場"
+   "retire": "npm 上已發布版本的全新專案檢查改由下游自己的排程承擔時退場",
+   "catches": [
+    "downstream-install-upgrade-broken"
+   ]
   },
   {
    "id": "workflow:release.yml",
    "trigger": "release",
    "reason": "T2",
-   "retire": "發版改用別的機制(release-workflow.json 換 publish 步驟)時退場"
+   "retire": "發版改用別的機制(release-workflow.json 換 publish 步驟)時退場",
+   "catches": [
+    "downstream-install-upgrade-broken"
+   ]
   },
   {
    "id": "workflow:release-recover.yml",
@@ -531,25 +571,20 @@
   },
   {
    "id": "skill:product-ui-audit",
-   "trigger": "on-demand",
-   "reason": "service",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
    "costSeconds": 1800,
-   "humanDue": {
-    "when": "requested",
-    "source": {
-     "file": "packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md",
-     "quote": "User 說「audit 這個 UI」"
-    }
-   },
-   "retire": "產品 repo 的 DS 用法全部有確定性閘時退場",
    "catches": [
     "handcraft-header-tabs",
     "spacing-tier-semantic",
+    "field-width-misuse",
     "avatar-anatomy-misuse",
     "datatable-density-structure",
     "always-edit-cell",
-    "field-width-misuse"
-   ]
+    "color-semantic-misuse",
+    "toast-usage-misuse"
+   ],
+   "retire": "產品 repo 的 DS 用法全部有確定性閘時退場"
   },
   {
    "id": "skill:propose-options",
@@ -1075,7 +1110,10 @@
    "id": "hook:check_consumer_code_quality.sh",
    "trigger": "pr-ci",
    "reason": "T4",
-   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界",
+   "catches": [
+    "handcraft-side-by-side-halves"
+   ]
   },
   {
    "id": "hook:check_datatable_invariants.sh",
@@ -1188,9 +1226,18 @@
    "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
   },
   {
+   "id": "hook:check_session_message_route.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "本機桌面 session 也能用 mcp__claude-code-remote__send_message(不再回 elevated_session_untrusted_device),或協調流程不再對別的 session 傳訊時,交 /knowledge-prune 判退"
+  },
+  {
    "id": "hook:check_sidebar_avatar_canonical.sh",
    "trigger": "pr-ci",
    "reason": "T4",
+   "catches": [
+    "avatar-anatomy-misuse"
+   ],
    "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
   },
   {
@@ -1353,13 +1400,26 @@
    ]
   },
   {
+   "id": "check:gate/verify-registry-install",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "共用安裝驗證退場(下游的全新 / 升級安裝改由別的機制在 PR 上真裝真建)時一起退",
+   "implementedBy": [
+    "scripts/lib/registry-install-runner.mjs",
+    "scripts/lib/registry-install-verification.mjs",
+    "scripts/governance-check.mjs"
+   ],
+   "catches": [
+    "downstream-install-upgrade-broken"
+   ]
+  },
+  {
    "id": "husky:pre-commit",
    "trigger": "pr-ci",
    "reason": "T4",
    "retire": "commit 前這一份只是本機加速器(可 --no-verify 跳過,不是信任邊界);PR 上同一件事的那幾支退場時一起退",
    "implementedBy": [
-    "scripts/gates/static/governance-build-graph.mjs",
-    "scripts/gates/browser/data-table-invariants.mjs"
+    "scripts/gates/static/governance-build-graph.mjs"
    ]
   },
   {
@@ -1690,6 +1750,10 @@
    "kind": "action",
    "boundary": "判的是發布 artifact 當下的頁面內容(claude-artifacts 工具參數),不進 commit;沒有伺服器端邊界。候選與排除理由的確定性部分由 PR CI 的 node scripts/gates/static/user-review-page.mjs --check(帳本 reviewPage 形狀)與 --selftest 守"
   },
+  "check_session_message_route.sh": {
+   "kind": "action",
+   "boundary": "判的是這次工具呼叫(mcp__claude-code-remote__send_message)與 session 本身的入口(CLAUDE_CODE_ENTRYPOINT / CLAUDE_CODE_REMOTE,經 providers.json 對到 GOVERNANCE_SESSION_*),不進 commit;沒有伺服器端邊界。被擋時那支工具本來就會回 elevated_session_untrusted_device,這支只是寫入前改道到 ListAgents → SendMessage(BL-718)"
+  },
   "check_solo_workflow.sh": {
    "kind": "action",
    "boundary": "判的是 push / 開分支 / PR 動作;伺服器端邊界 = GitHub ruleset(main 禁 direct push、必經 PR + required checks);發版同意收據是本機檔(.git/governance-runtime/release-consent),由本機 release:auto 檢查,不是伺服器端"
@@ -1737,6 +1801,7 @@
      "test-audit-workflow-security.mjs",
      "test-authority-decision-evidence.mjs",
      "test-avatar-anchor-box-invariant.mjs",
+     "test-avatar-presence-dot-position-invariant.mjs",
      "test-benchmark-citation-invariant.mjs",
      "test-board-scroll-edge-invariant.mjs",
      "test-build-fork-filesystem-safety.mjs",
@@ -1761,6 +1826,7 @@
      "test-composite-role-keyboard-invariant.mjs",
      "test-consumer-governance.mjs",
      "test-consumer-source-harness.mjs",
+     "test-consumer-uiux-coverage-invariant.mjs",
      "test-context-menu-invariant.mjs",
      "test-data-table-click-outside-invariant.mjs",
      "test-data-table-column-divider-invariant.mjs",
@@ -2072,10 +2138,55 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 8 — 紀錄","sha":"27c9fe7dca91","rest":true,"reason":"引文以外的句子判過、不必另加檢查(0.1.0-beta.168 prod 包合回,協調者逐句判):escapedDrift 欄必填與 drift / shouldHaveBlocked / why 三欄、沒有這一欄印「漏了幾次沒量到」不印 0、收據資料夾的存法與 release:status 的讀法,由 scripts/tests/lib/test-consumer-exemptions.mjs「分流紀錄:沒有 escapedDrift 欄 = 漏了幾次沒量到」「收據形狀」「release:status 的那幾行」三題守(讀取器 scripts/lib/consumer-exemptions.mjs);這幾句含巢狀引號、@implements 引文寫不出整句,所以登記在這裡。JSON 範例與 class / options / generality 等其餘欄位照本段原文「其餘欄位目前沒有驗證腳本」只靠文字,由寫分流紀錄的 AI 照填"},
+  {"ref":"packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態)","sha":"003c40840a68","rest":true,"reason":"引文以外的句子判過、不必另加檢查:scripts/tests/test-presence-dot-shapes.mjs 的引文守「五種各一個形狀、顏色不變」「畫法只有一份」「記號色 = CAT_SOLID_TOKENS[色相].text」「離線不填色」「請勿打擾不另開 token」;表格五列的形狀由同一支 (2)(拿掉顏色後兩兩不同)判、底與記號色由 (4) 判、文字與 I18nProvider 鍵由 (7) 判(ProfileCard 狀態列與 AccountMenu 觸發鈕名稱,I18nProvider 換字兩處一起換),viewBox 由 (1) 判;順序那句由同一支「儀器有眼睛」逐字比 PRESENCE_STATUSES;其餘是 WCAG 出處、世界級對照的網址與行號、機械指向,沒有可判的條件。0.1.0-beta.168 BL-425(在線狀態點五種形狀,user 2026-12-19 決策頁回「可以」)改這段時判;0.1.0-beta.168 BL-426(在線狀態點做成公開共用零件、名片狀態列 10 → 14,user 2026-12-19 決策頁回「共用零件 可以」)把「畫法只有一份」那句的名稱改成 PresenceDotShape、句尾加指向公開零件時重判:畫法只有一份仍由引文守((5)(8) 逐字比 PresenceDotShape 那一份),句尾括號是指向,沒有另外可判的條件"},
+  {"ref":"packages/design-system/src/components/ProfileCard/profile-card.spec.md#Status 區","sha":"d16c0242017a","quote":"**狀態點與 Avatar 右下角的點是同一份畫法**(2026-12-19 起,BL-425):畫法 = `../Avatar/avatar-presence.tsx`,五種狀態各一個形狀(綠底白勾 / 實心 / 忙碌的顏色加一條白橫槓 / 黃底深色時鐘 / 灰色空心圈加叉;形狀與顏色的唯一住處 = `../Avatar/avatar.spec.md`「Status 形狀(五態)」)。**狀態列用公開零件 `PresenceDot`(`size=\"md\"`):16 的圖示格、點 14 放在格子正中間**(狀態列的字是 text-body,跟 md 列的圖示同一格;10 → 14 出自 2026-12-19 BL-426 決策頁「選單和名片上的狀態點都定為 14、做成一個共用零件」,user 回「共用零件 可以」;算法住 `../Avatar/avatar.spec.md`「PresenceDot(公開零件)」);離線的空心圈中間露出狀態列的 `bg-muted`。訊息必須包在 `<DescriptionList>` 內以 `<DescriptionItem>` 呈現(不可孤立 dt/dd),**完整顯示不截斷**——內容過長時由 Body 區 `<ScrollArea>` 在固定高度內捲動,不 clamp 行數。","reason":"這兩句裡「與 Avatar 右下角同一份畫法」與「狀態列用公開零件 PresenceDot md:16 的圖示格、點 14」由 scripts/tests/test-presence-dot-shapes.mjs (5) 守(本段的 @implements:名片狀態列恰好一個直徑 14 的點、外框 16×16、內容逐字等於 PresenceDotShape),五種形狀與顏色由同一支 (2)(4) 守(宣告在 avatar.spec.md「Status 形狀(五態)」,本句只列名稱並指回那裡);「離線的空心圈中間露出 bg-muted」是 (3) 離線不填色的結果;「字是 text-body,跟 md 列的圖示同一格」是選 md 的理由,算法住 avatar.spec.md「PresenceDot(公開零件)」(那段的 @implements 由 (8) 守);日期、BL 編號、決策頁那句與 user 原話是出處。0.1.0-beta.168 BL-425 寫這段時判,0.1.0-beta.168 BL-426(在線狀態點做成公開共用零件、名片狀態列 10 → 14,user 2026-12-19 決策頁回「共用零件 可以」)改這段時重判"},
+  {"ref":"packages/design-system/src/components/Avatar/avatar.spec.md#Overlay:Status dot + Count badge(可並存,不同角)","sha":"d8fa307fa9a7","quote":"| Status dot(presence)| `status=\"online\"/\"busy\"/\"do-not-disturb\"/\"away\"/\"offline\"` | **Avatar 內部 SVG**(`avatar-presence.tsx` `PresenceDotShape`;非 Badge;五種形狀見「Status 形狀(五態)」;字前面那一格用公開零件 `PresenceDot`,見「PresenceDot(公開零件)」) | **右下角**(circle avatar 圓周 45°) | 此人現在線上狀態 | Fluent 2 Avatar `badge` slot 右下([useAvatarStyles.styles.ts#L181-L186](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/useAvatarStyles.styles.ts#L181-L186)) |","reason":"對照表 Status dot 那列:五個值與「Avatar 內部畫 PresenceDotShape、非 Badge」由 scripts/tests/test-presence-dot-shapes.mjs (5) 守(本段的 @implements);「字前面那一格用公開零件 PresenceDot」是指向「PresenceDot(公開零件)」段(那段由 (8) 守);右下角位置與挖空由 test-overlay-mask-geometry 量(宣告在「Status dot 尺寸與比例」);語義欄與 Fluent 出處是對照說明,沒有另外可判的條件。0.1.0-beta.168 BL-425 寫這列時判,0.1.0-beta.168 BL-426(在線狀態點做成公開共用零件、名片狀態列 10 → 14,user 2026-12-19 決策頁回「共用零件 可以」)改名稱、加指向時重判"},
+  {"ref":"packages/design-system/src/components/Avatar/avatar.spec.md#Overlay:Status dot + Count badge(可並存,不同角)","sha":"d8fa307fa9a7","quote":"**為什麼 status 做 Avatar 內部 SVG 而不是 `<Badge dot>`**:兩者語義完全不同——presence 是「這個人的狀態」,Badge 是「計數 / 通知緊急度」。","reason":"「為什麼做 Avatar 內部 SVG 而不是 Badge dot」是語義理由(presence 與計數分開),只把 span 改成 SVG;Avatar 畫的是 PresenceDot 由 scripts/tests/test-presence-dot-shapes.mjs (5) 守,理由本身沒有可判的條件。0.1.0-beta.168 BL-425(在線狀態點五種形狀,user 2026-12-19 決策頁回「可以」)改這段時判;0.1.0-beta.168 BL-426(在線狀態點做成公開共用零件、名片狀態列 10 → 14,user 2026-12-19 決策頁回「共用零件 可以」)只改了同段對照表 Status dot 那一列的名稱與指向,這句一字未改,重判仍是"},
+  {"ref":"packages/design-system/src/components/Avatar/avatar.spec.md#A11y 預設","sha":"eea14704a0e1","quote":"**Status dot SR 處理**:status dot(`PresenceDotShape` 的 SVG;公開零件 `PresenceDot` 的外框也是)`aria-hidden`(presence 訊號整合進 parent `alt`),避免 `role=\"status\"` live region 在 member list 造成 SR 洪水(詳「Status dot a11y」段)。","reason":"Status dot SR 處理那條:點本身 aria-hidden 由 scripts/tests/test-presence-dot-shapes.mjs (1) 守、公開零件 PresenceDot 的外框 aria-hidden 由同一支 (8) 守(本段的 @implements);「presence 訊號整合進 parent alt」是給消費端的寫法(AI 在範例與產品的 alt 那一區照做,avatar.anatomy / principles 範例的 alt 已帶狀態),Avatar 不自己併,沒有可判的條件;括號是指向。0.1.0-beta.168 BL-425 寫這條時判,0.1.0-beta.168 BL-426(在線狀態點做成公開共用零件、名片狀態列 10 → 14,user 2026-12-19 決策頁回「共用零件 可以」)改名稱、加公開零件外框時重判"},
+  {"ref":"packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例","sha":"f8487f851e17","quote":"**`size=\"fill\"` 照同一條**:直徑由父容器決定、render 時還不知道 —— 量圓那一層的實際寬度再算(ResizeObserver,同「Count badge 實作」量徽章的盒子);量到之前(伺服器渲染、第一次 layout 前)照 fill 模式的基準 32 算(= 9)。2026-12-19 前 fill 固定 10:首版實作(2026-04-17 commit 6d1a22f8c,當時是 25%、上限 14)就這樣寫,本段從沒寫過 fill 例外,BL-426 判為程式跟規格對不上、照規格修 —— fill 模式的圖示(60%)與首字(`50cqi`)本來就跟著直徑等比縮放(上方「兩種模式」表),點不該是唯一固定的那一個。","reason":"fill 那條:「照同一條」與「量到之前照基準 32 算(= 9)」由 scripts/tests/test-presence-dot-shapes.mjs (5) 守(本段的 @implements;靜態渲染量不到直徑,fill 的點必須是 9,改回固定 10 就紅);「量圓那一層的實際寬度再算(ResizeObserver)」要 layout,靜態檢查量不到,由交件的預覽讀回量(fill 頭像 48 / 120 量到點 13 / 16),沒有常駐檢查 —— AI 在改 avatar.tsx fill 那一段時照做;「2026-12-19 前固定 10…」是判定經過與理由(首版 commit、兩種模式表),沒有可判的條件。0.1.0-beta.168 BL-426(在線狀態點做成公開共用零件、名片狀態列 10 → 14,user 2026-12-19 決策頁回「共用零件 可以」)寫這條時判"},
+  {"ref":"packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例","sha":"f8487f851e17","quote":"**算法的程式住處**:`avatar-presence.tsx` `presenceDotSizeOnAvatar`(Avatar 只呼叫它,不另寫數字)。","reason":"算法的程式住處:頭像上的點大小由 scripts/tests/test-presence-dot-shapes.mjs (5) 逐尺寸量(公式寫在別處也量得到結果),「Avatar 只呼叫它、不另寫數字」是寫法約定,檢查不看 avatar.tsx 有沒有呼叫那支函式 —— AI 在改 avatar.tsx 點大小那一段時照做。0.1.0-beta.168 BL-426(在線狀態點做成公開共用零件、名片狀態列 10 → 14,user 2026-12-19 決策頁回「共用零件 可以」)寫這條時判"},
+  {"ref":"packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例","sha":"f8487f851e17","quote":"2026-12-20 前點一律貼外框右下角:只有 dotSize ≈ 0.293 × D 時兩者重合,上限 16 讓 64px 以上的圓形頭像點往外偏(64 偏 1.4px、96 偏 6.1px、128 偏 10.7px / 軸;BL-758 下游回報,判為程式跟規格對不上、照規格修)。","reason":"位置那一條的修前經過:改前的做法(貼外框角)與它偏多少、為什麼判 bug,是判定經過與理由,沒有可判的條件(現在的規則由同條前幾句寫、scripts/gates/browser/avatar-presence-dot-position-invariant.mjs 守,它的 corner 突變就是這裡描述的修前做法、必紅)。0.1.0-beta.168 BL-758(下游 workspace 2026-12-20 回報名片 64px 頭像的點浮在頭像旁邊)寫這條時判"},
+  {"ref":"packages/design-system/src/components/Avatar/avatar.spec.md#禁止事項","sha":"6061af5e9a38","quote":"❌ 不要自己拿 `--status-*` 畫在線狀態點、也不要在頭像上另外疊 `PresenceDot` —— 字前面那一格用 `PresenceDot`,頭像上用 `status`(「PresenceDot(公開零件)」)","reason":"「不要自己拿 --status-* 畫在線狀態點」在 DS 原始碼這一側由 scripts/tests/test-presence-dot-shapes.mjs (6) 守(本段的 @implements:avatar-presence.tsx 以外的 DS 原始碼讀 `--status-` 開頭的 CSS 變數就紅);消費端程式碼與「不要在頭像上另外疊 PresenceDot」這個 repo 的檢查量不到(使用端 repo),是給使用端的寫法提醒 —— 由範例(avatar.principles「在線狀態點:放在哪,大小就照哪裡」)示範正確寫法;括號是指向。0.1.0-beta.168 BL-426(在線狀態點做成公開共用零件、名片狀態列 10 → 14,user 2026-12-19 決策頁回「共用零件 可以」)寫這條時判"},
+  {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#startIcon vs avatar vs startContent(怎麼選)","sha":"25c5274777a8","quote":"| 角色 | **描述**性質（形容詞） | **代表**身份（名詞） | 圖示/頭像表達不了的視覺(類型徽章、狀態組合點;在線狀態點用 `PresenceDot`,外框自帶圖示格大小 —— `../Avatar/avatar.spec.md`「PresenceDot(公開零件)」) |","reason":"「角色」那列:startContent 放「在線狀態點用 PresenceDot、外框自帶圖示格大小」由 scripts/tests/test-presence-dot-shapes.mjs (8) 守(本段的 @implements:外框 = ICON_SIZE[列尺寸]、點 = 圖示格 − 2);三個槽的角色描述(描述性質 / 代表身份 / 圖示頭像表達不了的視覺)是選槽的判準文字,沒有檢查判「內容是什麼」—— AI 在選槽時照做;破折號後是指向。0.1.0-beta.168 BL-426(在線狀態點做成公開共用零件、名片狀態列 10 → 14,user 2026-12-19 決策頁回「共用零件 可以」)改這列時判"},
+  {"ref":"packages/design-system/src/components/Command/command.spec.md#邊界案例","sha":"1c21a59cbbeb","quote":"打字照「保持一列反白」放回第一項,","reason":"BL-134 判:打字放回第一項走既有的「有可選項時保持一列反白」observer 修補(清掉的狀態在有新的鍵盤輸入時結束,command-pointer-release.ts cursorStaysReleased),virtual-cursor-modality-invariant (I) 沒另量打字這一步;照 AGENTS.md「小修不新寫閘」不另加(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/components/Command/command.spec.md#邊界案例","sha":"1c21a59cbbeb","quote":"與 DropdownMenu 一致 —— Radix 的停用項收到 pointermove 就收回反白(本 repo @radix-ui/react-menu 2.2.4 `dist/index.mjs:488-497` `if (disabled) contentContext.onItemLeave(event)`,`:278-283` 焦點回選單本身、目前項清空;沒有反白時 ↑ / End / PageDown 到最後一項、↓ / Home / PageUp 到第一項,`:38-39`、`:354-359`)。修前(cmdk 原樣)反白留在上一項:cmdk 只在可選項上掛 `onPointerMove`(cmdk 1.1.1 `dist/index.mjs` `onPointerMove:A||…?void 0:S`),實測 SelectMenu「選項狀態」滑過「測試環境」再移到停用的「正式環境」,`Enter` 選到指標早已離開的「測試環境」(2026-12-19)。**範圍**:只認停用項;群組標題、列與列之間的空隙、離開清單不清(Radix 連那些地方也清;本條只收 BL-134 的停用項)。實作:`command-pointer-release.ts`(Command 根的 `onPointerMoveCapture` 與 ↑ 鍵經它)——Command 根的 `onPointerMoveCapture`(有原因的停用項看事件目標;沒有原因的停用項 `pointer-events-none`,指標底下是群組 / 清單,用座標找;只認座標真的變了的移動,`../../hooks/use-input-modality.ts` `isRealPointerMove`)→ 清掉 cmdk 的 `value`(非受控傳一次 `value=\"\"`、受控交給 consumer 的 `onValueChange(\"\")`);沒有反白時 ↑ 代發 cmdk 自己的 `End`(cmdk 的 ↑ 在沒有反白時不動)。機械 `scripts/gates/browser/virtual-cursor-modality-invariant.mjs` (I)(SelectMenu 選項狀態、Command 測試範例「滑到停用項」的兩種停用項;DropdownMenu 兩則對照組;`--selftest` 擋下停用項上的 pointermove 必紅)。","reason":"BL-134 判:這幾句是依據(Radix 的對照出處)、修前實測紀錄、範圍說明(群組標題 / 列間空隙 / 離開清單不清)與實作、機械面的指向,不是另一條可判的行為;行為本身由 virtual-cursor-modality-invariant (I) 量(同檔 @implements 引文;DropdownMenu 兩則對照組在同一段)(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/components/Command/command.spec.md#邊界案例","sha":"1c21a59cbbeb","quote":"**例外**:上一條「滑鼠移到停用項上:清掉反白」","reason":"BL-134 判:例外的標題與指向上一條;「清掉的反白不補,直到使用者按鍵」由 virtual-cursor-modality-invariant (I) 量(同檔 @implements 引文)(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/components/Command/command.spec.md#邊界案例","sha":"1c21a59cbbeb","quote":";判準 = 清掉之後還沒有新的鍵盤輸入(`command-pointer-release.ts` `cursorStaysReleased`)。","reason":"BL-134 判:判準的實作指向;結果(沒按鍵前不補、按鍵後從頭 / 尾開始)由 virtual-cursor-modality-invariant (I)1–3 量(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/components/SelectMenu/select-menu.spec.md#邊界案例","sha":"6fd24bb4fedb","quote":"(與 DropdownMenu 一致;owner `../Command/command.spec.md`「邊界案例」「滑鼠移到停用項上:清掉反白」,BL-134)。","reason":"BL-134 判:指向行為 owner(command.spec.md「邊界案例」),不是另一條規則;SelectMenu 上的行為由 virtual-cursor-modality-invariant (I)「SelectMenu 選項狀態」量(同檔 @implements 引文)(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"162cb82389a1","quote":"、`tag` 右邊) |","reason":"BL-370 判:DropdownMenu 的 badge 排在 tag 右邊由 dropdown-menu.tsx `lineEnd = <>{tag}{badge}</>` 寫死;範例沒有 tag + badge 同列,row-suffix-first-line-invariant 位置段只量 badge 在第一行行尾、沒量先後;照 AGENTS.md「小修不新寫閘」不另加(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"162cb82389a1","quote":"沒有第二行行尾的列,`tag` 照舊住 MenuItem 自己的後綴容器(畫面相同)。","reason":"BL-370 判:「畫面相同」由交件時的逐狀態對照(state-compare 收據,base 起點 vs 本包)一次量過,沒有常駐閘;住後綴容器時念在說明後面由 row-suffix-first-line-invariant 讀屏順序段量(同檔 @implements 引文)(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"162cb82389a1","quote":"列尾裡有 > 24px 的東西 + 說明的列(列尾也跟前綴那條線、不在第一行)一樣;出現的條件不另寫,跟著列尾有沒有出現走(裡面選單開著、宿主另加的出現條件也算)。","reason":"BL-370 判:同一套機制(ItemSuffix 量自己的寬、出現時標 data-row-end-shown,base.css line-end-swap 只看這個記號與列尾高不高);hover-reveal-no-reserve-invariant 的 swap 表面量了滑過(H)、鍵盤(K)、選單的方向鍵反白(V,宿主另加的條件)、列尾裡的選單開著(O)四種出現條件;只剩「列尾 > 24px + 說明」那一種沒有範例另量,照 AGENTS.md「小修不新寫閘」不另加(2026-12-20 menus 包 BL-370 規格核對修正)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"162cb82389a1","quote":"不另傳參數,放進哪個位置就定了。","reason":"BL-370 判:API 的形狀(沒有這個參數),由型別層(npm run build:lib)擋;沒有可量的畫面行為(2026-12-20 menus 包 BL-370 成組切換)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"162cb82389a1","quote":"所以這種列的行尾只放狀態(時間、未讀數),操作都放列尾。","reason":"AI 仍要做:寫大前綴 + 說明、列尾滑過才出現的列時,行尾只放時間、未讀數這類狀態,操作(鈕、選單)放列尾 —— 行尾在列尾出現時會藏起、滑鼠點不到;元件不擋、沒有閘(2026-12-20 menus 包 BL-370 成組切換)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"162cb82389a1","quote":"實作:`ItemSuffix` 量自己的寬、出現時在自己身上標 `data-row-end-shown`,行尾的藏起只住 `../../styles/base.css` `line-end-swap`。","reason":"BL-370 判:實作位置的指向,不是畫面規則;行為本身由同段成組切換那一條的 @implements(hover-reveal-no-reserve-invariant swap 表面)量(2026-12-20 menus 包 BL-370 成組切換)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"162cb82389a1","quote":"範例:`Patterns/Item Anatomy`「滑過才出現的操作:行尾讓位給列尾」、`Command`「對話列的封存鈕」。","reason":"BL-370 判:範例的指向;兩則範例就是 hover-reveal-no-reserve-invariant swap 表面量的頁(2026-12-20 menus 包 BL-370 成組切換)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"162cb82389a1","quote":"- 0.1.0-beta.168(BL-370)起提供:MenuItem 的名字後面(`labelEndContent`)與第二行行尾(`descriptionLineEndContent`),DropdownMenu / Command 的選項同名轉給它;DropdownMenu 的 `badge` 改放第一行行尾、`tag` 的右邊(之前組進 `endContent`:小前綴的列畫面相同,大頭像 + 說明的列它跟著列尾落到兩行字中間);「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換(上一條)。讀屏念選項的順序照畫面由左而右、由上而下:名字、名字後面、第一行行尾、說明、第二行行尾(有第二行行尾的列;沒有的列第一行行尾住後綴容器,念在說明後面)。","reason":"BL-370 判:版本紀錄(哪一版起提供、修前長怎樣);位置本身由 row-suffix-first-line-invariant 位置段量(同段表格各列的 @implements 引文);句末加「成組切換(上一條)」的版本紀錄(2026-12-20 menus 包 BL-370 成組切換)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"162cb82389a1","quote":"【AI 推導,2026-12-20:三家藏起的那一格都不留位置 —— Fluent Northstar 藏起的 header media 套 `screenReaderContainerStyles`(1px、`position: 'absolute'`)、content media `display: 'none'`([來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/themes/teams/components/List/listItemStyles.ts#L21-L29);[樣式來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/utils/accessibility/Styles/accessibilityStyles.ts#L3-L13));Fluent 2 Tree 動作出現時不畫 `aside` 那一格(`useTreeItemLayout` 只在 `isActionsVisible` 為 false 時給 `aside` slot,[來源](https://github.com/microsoft/fluentui/blob/f16a9bb9a30ef8c648e4c38056d0fcf810078b92/packages/react-components/react-tree/library/src/components/TreeItemLayout/useTreeItemLayout.tsx));Atlassian 側欄列滑過 / 焦點時 `elemAfter` 改 `display: none`,原註解「remove elemAfter to make more space for actionsOnHover」([來源](https://bitbucket.org/atlassian/atlassian-frontend-mirror/src/baca770d717216f68e5636da40c1113b09319cf0/navigation/side-nav-items/src/ui/menu-item/menu-item.tsx));下一節「沒出現時不佔位」寫的是動作鈕,行尾這一條另有上面的依據,不是外推】","reason":"BL-370 規格核對修正(2026-12-20 menus 包)判:出處說明(三家一手出處與它們怎麼藏),沒有可判的條件;它支持的規則句「行尾怎麼藏」由 hover-reveal-no-reserve-invariant 量(同段 @implements)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"162cb82389a1","quote":"【AI 推導:只藏一個,留下的那一個對自己那一行、列尾對兩行中間,又是本節開頭「兩者都在右邊,一個對某一行、一個對前綴;高低不同,畫面就亂」;Northstar 兩個都藏(同上)】","reason":"BL-370 規格核對修正(2026-12-20 menus 包)判:出處說明(由本節開頭「一條限制」與 Northstar 推出),沒有可判的條件;它支持的「藏哪幾個」由 hover-reveal-no-reserve-invariant 量兩個行尾(同段 @implements)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"162cb82389a1","quote":"DropdownMenuItem 沒有放滑過才出現列尾的位置(它的列尾只組 `endIcon` 與 `shortcut`),不會發生成組切換,它的 `badge` 照常顯示。","reason":"BL-370 規格核對再驗必修 1(c)(2026-12-20 menus 包)判:元件 API 的事實陳述(dropdown-menu.tsx 的 DropdownMenuItem props 不開放 endContent、列尾由 endIcon / shortcut 組成),型別層就沒有放滑過才出現列尾的路,沒有畫面條件可量;成組切換本身由 hover-reveal-no-reserve-invariant 量(同段 @implements)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"162cb82389a1","quote":"【AI 推導:DS 既有 `../../components/FileItem/file-item.spec.md`「hover-swap 不改變 SR 語意」;鍵盤反白這一列就會藏起,拿掉的話讀屏走到這一列時正好念不到時間與未讀數;外部各家不一(Northstar 時間照念、`screenReaderContainerStyles` 註解「Visually hides elements which remain visible for screen reader」;它的 content media、Fluent 2、Atlassian 拿掉),DS 既有立場優先(`../../../ds-canonical/rules/meta-patterns.md` M23)】","reason":"BL-370 規格核對修正(2026-12-20 menus 包)判:出處說明(DS 既有立場與外部各家不一),沒有可判的條件;它支持的「讀屏」由 hover-reveal-no-reserve-invariant 量 display / visibility(同段 @implements)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"162cb82389a1","quote":"【一手:Atlassian「If there is a nested open popup, and both `actionsOnHover` and `elemAfter` exist, we want to hide the `elemAfter`.」(同上來源)】","reason":"BL-370 規格核對修正(2026-12-20 menus 包)判:一手出處引文,沒有可判的條件;它支持的「裡面的選單開著」由 hover-reveal-no-reserve-invariant 的 O 態量(同段 @implements)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#一翻兩瞪眼:這樣東西放哪","sha":"5e62bb8e43cb","quote":"(緊貼操作、或滑過會換成操作的狀態,算同一組 —— 「換成操作的狀態」= 狀態本身就是這個操作的前一態,滑過換成它自己的下一步,如 FileItem 的 ✓ → 下載、✗ → 重試;時間、未讀數滑過被整列的操作取代不算,它們是第 3 題、照「一條限制」倒數第二列成組切換【AI 推導,2026-12-20 BL-370,出處四條:本表第 3 題那一列的例子欄點名「時間、狀態、未讀數」,答案第一行行尾 / 第二行行尾;本檔「一條限制」表倒數第二列專講操作出現時行尾藏起、操作放列尾;`governance/backlog/items.json` BL-370 suggestion「「滑過 / 聚焦時行尾藏起、列尾出現」做成一組開關」、title「滑過時用列尾取代行尾」;FileItem 的互換是「狀態 icon 自動換成「相應的操作」」(`../../components/FileItem/file-item.spec.md`「Status ↔ Action hover-swap」)】) | **列尾** | ×、⋯、開關、勾選、下拉、前往箭頭、快捷鍵;FileItem 的百分比與 ✓ / ✗ |","reason":"BL-370 規格核對修正(2026-12-20 menus 包)判:分類判準(第 2 題括號「換成操作的狀態」的範圍)與出處,寫給放東西的人讀;沒有元件或閘能判「這樣東西算不算狀態的下一步」,AI 照它選位置"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#世界級對照","sha":"4aaa2e3d4cdb","quote":"藏起的方式:Northstar 滑過時第一行尾改成讀屏可讀的隱藏(`...screenReaderContainerStyles`)、第二行尾 `display: 'none'`(同上 listItemStyles 來源第 22–26 行);本 DS 兩行都用「看不見、讀屏念得到」那一種(寬 0 + 透明),列聚焦時讀屏念得到時間與未讀數。","reason":"BL-370 判:世界級對照的引文與本 DS 的取捨說明;取捨本身(寬 0 + 透明、不用 display:none)由 hover-reveal-no-reserve-invariant swap 表面量(2026-12-20 menus 包 BL-370 成組切換)"},
+  {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關)","sha":"bbda82eb2a34","quote":"名字太長時名字先截斷 |","reason":"BL-370 判:截斷是 ItemContent 名字後面既有的排法(row-suffix.spec.md「列後面的東西:三個位置」),MenuItem 只轉參數、沒改排法;本包沒另量截斷(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關)","sha":"bbda82eb2a34","quote":"名字設成可換行(`labelMaxLines=\"none\"`)的列不放名字後面,改放 `tag`。","reason":"AI 仍要做:寫選單項時,名字設成可換行的列不放 labelEndContent、改放 tag(它會排在名字那一塊的右邊);元件不擋、沒有閘(2026-12-20 menus 包 BL-370)"},
+  {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關)","sha":"bbda82eb2a34","quote":"停用的列這兩個位置跟後綴一樣吃 `opacity-disabled`。","reason":"BL-370 判:menu-item.tsx `dim()` 實作;沒有常駐閘量停用列這兩個位置的透明度,照 AGENTS.md「小修不新寫閘」不另加(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 佈局","sha":"4bfcd60c0387","quote":"- suffix：走 item prop（`shortcut` / `endIcon` → MenuItem `endContent` 正規 slot，真正靠右對齊列尾;見「快捷鍵提示 API」段）;","reason":"BL-370 判:API 對照(哪個 prop 進哪個位置);列尾的位置由 row-suffix-first-line-invariant 量(DropdownMenu 各則),這一句本身是說明(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 佈局","sha":"4bfcd60c0387","quote":"、排在它右邊(0.1.0-beta.168 起;`../../patterns/element-anatomy/row-suffix.spec.md`「列後面的東西:三個位置」)。","reason":"BL-370 判:先後由 dropdown-menu.tsx `lineEnd` 寫死、範例沒有 tag + badge 同列,沒量;其餘是版本與指向(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 佈局","sha":"4bfcd60c0387","quote":"小前綴的列它和列尾都在第一行,畫面與之前組進 `endContent` 時相同。","reason":"BL-370 判:「畫面相同」由交件時的逐狀態對照(state-compare 收據)一次量過,沒有常駐閘(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Suffix 模式","sha":"a03bdaf24d9a","quote":"[endIcon?]` | 狀態指示（未讀數）、導覽提示（ExternalLink）。","reason":"BL-370 判:表格既有的用途說明,只多了句號(後面接新句);沒有可量的行為(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Suffix 模式","sha":"a03bdaf24d9a","quote":"`badge` 是第一行行尾、`endIcon` 是列尾(0.1.0-beta.168,BL-370):小前綴的列兩者都在第一行、畫面同一組;","reason":"BL-370 判:位置對照與「畫面同一組」;badge 在大頭像列的位置由 row-suffix-first-line-invariant 位置段量(同段 @implements 引文),小前綴的列畫面相同由逐狀態對照一次量過(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#結構","sha":"1118522cd01c","reason":"BL-370 判:這一段是 DropdownMenu 的結構與 API 說明(元件樹、快捷鍵提示 API);本包只改快捷鍵那一句(badge 不再跟 shortcut 同槽,改住第一行行尾)。位置的規則與量測住 row-suffix.spec.md「怎麼寫」(row-suffix-first-line-invariant 宣告),這一段本身沒有另一支檢查宣告;badge 與 shortcut 的間距 8 沒有量(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/components/Avatar/avatar.spec.md#PresenceDot(公開零件)","sha":"a6a2b2815596","rest":true,"reason":"引文以外的句子判過、不必另加檢查:scripts/tests/test-presence-dot-shapes.mjs 的引文守「圖示格 ICON_SIZE[列尺寸](16 / 16 / 20)− 2,放在圖示格正中間」「外框 = 圖示格」「不傳 size = 跟所在的列…不在選單容器裡 = md」「ProfileCard 狀態列固定傳 md」「點 aria-hidden」((8) 逐列尺寸量外框與點、(5) 量名片);表格頭像那一列由同一支 (5) 判;「畫法進入點」那條的三個名稱由同一支 (5)(8) 逐字比 PresenceDotShape、公開出口由 public-surface 與帳本判(PRESENCE_STATUSES / PresenceStatus / PresenceDot 進前門,其餘 @internal);其餘是理由(lucide 幾何、Fluent 原檔)、命名三重 test、世界級對照網址、「一定配字」這種給使用端的寫法(AI 在範例與產品的那一列字照做)與機械指向,沒有另外可判的條件。0.1.0-beta.168 BL-426(在線狀態點做成公開共用零件、名片狀態列 10 → 14,user 2026-12-19 決策頁回「共用零件 可以」)寫這段時判"},
+  {"ref":"packages/design-system/src/components/Avatar/avatar.spec.md#StateBehavior 範疇","sha":"76f8966dffca","reason":"本段說明 anatomy StateBehavior story 收哪些狀態與為什麼(Avatar 本身沒有 hover / active / selected),focus-visible 與 disabled 兩條是指回「Keyboard 可達 canonical」「Disabled」段的摘要(規則住在那兩段),最後一行列 anatomy story 名稱;本次只把「四態」改「五態」。本段自己沒有可判的條件,story 的內容由 state-compare 收據與 story 清單看得到。0.1.0-beta.168 BL-425(在線狀態點五種形狀,user 2026-12-19 決策頁回「可以」)改這段時判"},
+  {"ref":"packages/design-system/src/components/PeoplePicker/people-picker.spec.md#PersonValue 型別","sha":"8c64fe23c2ac","reason":"PersonValue / PersonData 的型別抄本與兩種用法說明,SSOT 型別在 person-display.tsx(段內自己寫明);型別一致由 npm run build:lib 保證(本次 status 改取 AvatarProps['status'],抄本照改)。本段沒有型別以外可判的條件。0.1.0-beta.168 BL-425(在線狀態點五種形狀,user 2026-12-19 決策頁回「可以」)改這段時判"},
+  {"ref":"packages/design-system/src/components/ProfileCard/profile-card.spec.md#文案(DS 預設 = 中文,全部可覆寫)","sha":"33074ea00616","quote":"| 狀態標籤 | 線上 / 忙碌 / 請勿打擾 / 離開 / 離線(與 `../Avatar/avatar.spec.md`「Status 形狀(五態)」表、`../Avatar/avatar.anatomy.stories.tsx`「Status presence dot」同一組字) | `labels={{ status: { online, busy, 'do-not-disturb', away, offline } }}`(可只給部分);`profile-card.statusOnline` / `.statusBusy` / `.statusDoNotDisturb` / `.statusAway` / `.statusOffline` |","reason":"狀態標籤那列:五組字與五個 I18nProvider 鍵由 scripts/tests/test-presence-dot-shapes.mjs (7) 守(本段的 @implements;ProfileCard 狀態列的字、I18nProvider 換字後跟著換);labels prop 可只給部分是型別(build:lib);「與 Avatar 規格表、anatomy 同一組字」是對照指向。0.1.0-beta.168 BL-425(在線狀態點五種形狀,user 2026-12-19 決策頁回「可以」)改這段時判"},
+  {"ref":"packages/design-system/src/components/AccountMenu/account-menu.spec.md#A11y 預設","sha":"cdca8903e3e3","quote":"狀態五組字沿用 ProfileCard 的 I18nProvider 鍵(`profile-card.statusOnline` / `.statusBusy` / `.statusDoNotDisturb` / `.statusAway` / `.statusOffline`,換語言時兩處一起換),兩段之間的接字 = `account-menu.triggerWithStatus(label, status)`(中文預設「,」不加空白,同 `avatar.nameWithBadge`)。","reason":"鍵沿用 ProfileCard、換語言兩處一起換、接字 = triggerWithStatus 的中文預設由 scripts/tests/test-presence-dot-shapes.mjs (7) 守(本段的 @implements:I18nProvider 給 profile-card.status* 後觸發鈕名稱跟著換;預設名稱 = 「帳號與設定,線上」這種不加空白的接法);「同 avatar.nameWithBadge」是對照出處,沒有另外可判的條件。0.1.0-beta.168 BL-425(在線狀態點五種形狀,user 2026-12-19 決策頁回「可以」)改這段時判"},
   {"ref":"packages/design-system/src/components/Button/button.spec.md#狀態疊加(開啟中 / pressed / aria-disabled)","sha":"70da39e14d87","quote":"與原生 `disabled` 同樣不給回饋,差別在 Tab 停得到、聚焦也出 Tooltip、讀屏念原因(兩者都保留指標事件 —— `button.tsx` 基底 class 旁 2026-09-29 那段註解;`disabledReason` 的停用鈕就是這一列,見「disabled」段)。","reason":"aria-disabled 那列跟原生 disabled 的對照與出處(0.1.0-beta.168 相似 bug 補掃更正);其中 Tab 停得到、聚焦出 Tooltip、讀屏念原因由 disabled-reason-invariant BTN 格守(那支的 @implements),「同樣不給回饋」與括號內的出處沒有另外可判的條件"},
   {"ref":"packages/design-system/src/components/Tooltip/tooltip.spec.md#觸發點是停用的控件(2026-11-26,只放指向)","sha":"65e80ab0d578","reason":"只放指向的段:按鈕的做法與行為住在 button.spec.md「狀態疊加」aria-disabled 那列(disabled-reason-invariant BTN 格量 Tab 停得到、聚焦出 Tooltip、讀屏念原因)、欄位住在 field-controls.spec.md「disabled 的停用原因」;本段自己沒有另外可判的條件(0.1.0-beta.168 相似 bug 補掃更正原生停用的理由時判)"},
   {"ref":"packages/design-system/src/components/Tooltip/tooltip.spec.md#禁止事項","sha":"8b7924d4be10","reason":"給使用端的寫法提醒,目前沒有檢查量使用端程式碼(掛在原生停用元素、重複 label、放互動元素、當唯一載體、個別延遲、截斷、空內容);空內容時元件不掛浮層的元件行為住在「邊界狀態」段(0.1.0-beta.168 相似 bug 補掃更正第一條理由時判)"},
-  {"ref":"packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#a11y 預設","sha":"dce0cd2f4cab","reason":"元件預設行為(role=\"group\"、aria-live、清除鈕名稱、Esc、焦點接力)由 bulk-action-bar.tsx 實作,目前沒有檢查宣告這一段;停用動作說明原因的行為由 Button disabledReason 提供(disabled-reason-invariant BTN 格量的是 Button 本身);「不要自己包 Tooltip」是給使用端的寫法提醒(0.1.0-beta.168 相似 bug 補掃更正那句理由時判)"},
+  {"ref":"packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#a11y 預設","sha":"4ab71e4cf020","reason":"元件預設行為(3 顆以上 role=\"toolbar\"、不足 role=\"group\"、aria-live、清除鈕名稱、Esc、焦點接力)由 bulk-action-bar.tsx 實作;工具列鍵盤(整條一站、← → / Home / End)由共用的 useToolbarKeyboard 給,判定表與「BulkActionBar 接共用的 useToolbarKeyboard」宿主檢查在 scripts/tests/test-roving-list-keyboard.mjs(宣告的是 keyboard-model-canonical.md「工具列」節,不是這一段);停用動作說明原因的行為由 Button disabledReason 提供(disabled-reason-invariant BTN 格量的是 Button 本身);「不要自己包 Tooltip」是給使用端的寫法提醒(2026-12-19 BL-633 改 role 時重判)"},
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#定位",
   "sha": "29e666c91394",
@@ -2096,91 +2207,79 @@
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
+  "sha": "0576a5110e7f",
   "quote": "【AI 推導:「整個被捲動區裁掉才藏」= 現行鎖檔 1.4.3 的行為,升版前 1.2.8 照畫;依 `../ContextMenu/context-menu.spec.md`「怎麼收起」既有一句「DS 的錨定浮層在錨點不在畫面上時藏起來、不指著別處」,沒有 user 原話】",
   "reason": "出處註記(AI 推導、依據哪一句、當時鎖檔版號),不是要求;2026-12-18 只把鎖檔版號 1.4.1 改成實際的 1.4.3"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
+  "sha": "0576a5110e7f",
   "quote": "② 判的錨點 = 登記處的 anchor → virtualRef → Trigger:",
   "reason": "第 2 關判哪一個錨點的先後是實作說明(lib/overlay-anchor-visibility.ts anchorOf),沒有閘單獨量先後;同一句後半「右鍵選單判整個觸發區」由 overlay-cover-anchor-invariant.mjs P-context 量(該閘已宣告)"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
+  "sha": "0576a5110e7f",
   "quote": "③ 蓋回可見只限 DS 判的就是 Radix 定位用的那一個**(2026-12-18,BL-665)",
   "reason": "條目編號、日期與待辦編號(出處標記);規則本身由 overlay-placement-invariant.mjs 宣告、A 列量"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
+  "sha": "0576a5110e7f",
   "quote": "右鍵選單定位用的那一點(兩邊都 0×0)也照判",
   "reason": "沒有檢查量:右鍵選單指標打開時 Radix 量到的錨點與 DS 的參考都是那一點(都 0×0),判定式「DS 的參考自己也是 0×0 就不算」那一子句沒有突變;Radix 一般不藏視窗內 0×0 的那一點,拿掉這一子句畫面也看不出差別,寫在這裡是說明判定式不會誤藏右鍵選單"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
+  "sha": "0576a5110e7f",
   "quote": "機械閘 `scripts/gates/browser/overlay-placement-invariant.mjs` A 列。",
   "reason": "指向守 ③ 的閘,不是要求"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
+  "sha": "0576a5110e7f",
   "quote": "【AI 推導:依同段「不指著別處」與 `../ContextMenu/context-menu.spec.md`「怎麼收起」既有一句,沒有 user 原話】",
   "reason": "出處註記(AI 推導、依據哪一句),不是要求"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
-  "quote": "**PopoverAnchor 與 PopoverTrigger 並存**(2026-12-18,BL-665,workspace 回報)",
+  "sha": "0576a5110e7f",
+  "quote": "**PopoverAnchor 與 PopoverTrigger 並存**(2026-12-18,BL-665,workspace 回報;2026-12-19 BL-667)",
   "reason": "條目名、日期、待辦編號與回報來源(出處標記),不是要求"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
+  "sha": "0576a5110e7f",
   "quote": "Radix 有自訂錨點時 Trigger 不再當錨點(<https://unpkg.com/@radix-ui/react-popover@1.3.4/dist/index.mjs> 113 行 `context.hasCustomAnchor ? trigger : <PopperAnchor asChild>`)",
   "reason": "Radix 行為的說明與出處(為什麼 Trigger 只管開關);貼 PopoverAnchor 的規則由同句前半的閘量(overlay-placement-invariant.mjs 已宣告)"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
-  "quote": "例外(BL-667,未修)",
-  "reason": "條目標記與待辦編號,不是要求"
+  "sha": "0576a5110e7f",
+  "quote": "`@radix-ui/react-popper` 1.4.3 與 1.5.0(DS 鎖檔的 `@radix-ui/react-popover` 1.3.4、範圍內的 1.4.0)本身會讓錨點停在已脫離的舊觸發鈕",
+  "reason": "Radix 本身的行為與版號事實(2026-12-18 本機實測:鎖檔 popper 1.4.3 與釘 popover 1.4.0 / popper 1.5.0 的樹,元素錨點寫在前面那一格不一致;範圍內最新 popover 1.4.1 / popper 1.5.1 一致),不是 DS 的要求;DS 要做到的結果(兩種 popper 都貼元素錨點)由同句後半「DS 的 `PopoverAnchor` 每次接上之後(…)再把元素交給 Radix 一次…」的閘量(overlay-placement-invariant.mjs A-anchor-element-before-trigger;鎖檔樹 = popper 1.4.3,修前紅)"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
-  "quote": "在 `@radix-ui/react-popper` 1.4.3 與 1.5.0 上(= DS 鎖檔的 `@radix-ui/react-popover` 1.3.4、範圍內的 1.4.0),任何 React 版本(含正式建置)",
-  "reason": "版號是哪幾版有這個行為的事實(2026-12-18 本機實測:鎖檔 popper 1.4.3 與釘 popover 1.4.0 / popper 1.5.0 的樹,元素錨點寫在前面那一格不一致;範圍內最新 popover 1.4.1 / popper 1.5.1 一致),閘依 popper 發行檔的性質判、不依版號(radixOverlayVersions anchorReasserts);「任何 React 版本(含正式建置)」沒有閘量 —— A 列 harness 一律打包 React 19 開發版,這半句依 Radix 原始碼推導(ref 依序接上與 StrictMode 無關)"
+  "sha": "0576a5110e7f",
+  "quote": "(子樹的 ref 依序接上,Trigger 外層最後接上、蓋掉元素錨點;PopperAnchor 的 effect 只在有 virtualRef 時才交回錨點,<https://unpkg.com/@radix-ui/react-popper@1.5.0/dist/index.mjs> 97–106 行;1.5.1 起每次重畫都交回,<https://unpkg.com/@radix-ui/react-popper@1.5.1/dist/index.mjs> 96–101 行)",
+  "reason": "Radix 根因說明與出處(哪幾版不交回、哪一版起交回),不是要求;DS 不分版號都要貼元素錨點,由 overlay-placement-invariant.mjs A-anchor-element-before-trigger 量(鎖檔樹與範圍內最新依賴的樹各跑一次)"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
-  "quote": "(子樹的 ref 依序接上,Trigger 外層最後接上、蓋掉元素錨點;PopperAnchor 的 effect 只在有 virtualRef 時才交回錨點,<https://unpkg.com/@radix-ui/react-popper@1.5.0/dist/index.mjs> 97–106 行)",
-  "reason": "根因說明與出處,不是要求;結果(錨點停在已脫離的舊觸發鈕、浮層藏起來)由 overlay-placement-invariant.mjs C-anchor-order-by-radix 與 A-anchor-mismatch-hidden 量"
+  "sha": "0576a5110e7f",
+  "quote": "(`popover.tsx`「元素錨點交回自己」)",
+  "reason": "指向修法所在,不是要求"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
-  "quote": "popper 1.5.1 起(popover 1.4.1)PopperAnchor 的 effect 每次重畫都把錨點交回自己(`virtualRef?.current || ref.current`,<https://unpkg.com/@radix-ui/react-popper@1.5.1/dist/index.mjs> 96–101 行)",
-  "reason": "版本事實與出處;閘依發行檔有沒有這一行判(radixOverlayVersions anchorReasserts),結果由同句「這個寫法也貼元素錨點」的閘量(C-anchor-order-by-radix 交回自己那一面,在範圍內最新依賴的樹上跑)"
- },
- {
-  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
-  "quote": "消費端照範圍裝到哪一版就是哪一種,所以元素錨點仍要寫在 Trigger 後面。",
-  "reason": "給使用端的寫法建議,DS 沒有檢查使用端怎麼寫"
- },
- {
-  "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
-  "quote": "根因與修法:`popover.tsx`「重新接上 = 也換一個包裝」;機械閘 `scripts/gates/browser/overlay-placement-invariant.mjs` A 列(React 19 開發版;元素錨點寫在前面那一格依這棵樹的 popper 判,鎖檔與範圍內最新依賴各跑一次)。",
+  "sha": "0576a5110e7f",
+  "quote": "根因與修法:`popover.tsx`「重新接上 = 也換一個包裝」(virtualRef)與「元素錨點交回自己」(元素錨點);機械閘 `scripts/gates/browser/overlay-placement-invariant.mjs` A 列(React 19 開發版;元素錨點寫在前面那一格兩棵樹都要貼錨點,鎖檔與範圍內最新依賴各跑一次)。",
   "reason": "指向修法所在與守它的閘,不是要求"
  },
  {
   "ref": "packages/design-system/src/components/Popover/popover.spec.md#邊界案例",
-  "sha": "ac14b5eecc75",
+  "sha": "0576a5110e7f",
   "quote": "【AI 推導:沒有 user 原話,依 Radix 上面那一行與本段「錨點只露一小條」① 已寫的「定位用的那一個(PopoverAnchor 或 Trigger)」】",
   "reason": "出處註記(AI 推導、依據哪幾句),不是要求"
  },
@@ -2191,31 +2290,31 @@
  },
  {
   "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末)",
-  "sha": "f6d962b5e4b8",
+  "sha": "a5a4c851f8a8",
   "quote": "左格寬 = `--sidebar-width-icon`、內容水平置中(跟側欄收合後的圖示同一條垂直線)",
   "reason": "AI 仍要做:左格寬讀 token、內容水平置中是 chrome-header.tsx 左格 class 的字面(w-[var(--sidebar-width-icon)] justify-center);header-tabs-slot-invariants.mjs H4 只量左格的上下緣、右邊線與連成一線,不量寬與水平位置"
  },
  {
   "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末)",
-  "sha": "f6d962b5e4b8",
+  "sha": "a5a4c851f8a8",
   "quote": "右邊線來自 user 2026-05-21「toggle button的容器右側應該要有分隔線吧該分隔線在sidebar收合時，會跟sidebar右側的分隔線連成一線」(8329015a1 commit 訊息逐字)",
   "reason": "來源紀錄(user 原話與出處 commit),不是要求;要求本身(線從頁首頂畫到底線、收合後接上側欄右邊線)由 header-tabs-slot-invariants.mjs H4 守"
  },
  {
   "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末)",
-  "sha": "f6d962b5e4b8",
+  "sha": "a5a4c851f8a8",
   "quote": "(「3. Vertical rhythm」B 家族)",
   "reason": "指標:置中契約住同檔「3. Vertical rhythm」,由 header-tabs-slot-invariants.mjs 的 H1 / H3 守;這裡不另立要求"
  },
  {
   "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末)",
-  "sha": "f6d962b5e4b8",
+  "sha": "a5a4c851f8a8",
   "quote": "(頁首不知道側欄的狀態,也不該隨它變)",
   "reason": "這句是理由(展開時也整條的原因),不是要求;展開時整條由 header-tabs-slot-invariants.mjs H4 展開那一趟量"
  },
  {
   "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末)",
-  "sha": "f6d962b5e4b8",
+  "sha": "a5a4c851f8a8",
   "quote": "閘:`scripts/gates/browser/header-tabs-slot-invariants.mjs` H4(左格上下緣 + 收合後那一欄逐像素連續)",
   "reason": "指標:指向守這一段的閘,不是要求"
  },
@@ -2517,7 +2616,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/governance-health/SKILL.md#2e. 外部最佳實務",
-   "sha": "0793455d1c0e",
+   "sha": "75cd23675416",
    "reason": "技能執行步驟(AI 跑該技能時照做),沒有閘讀這段文字;候選怎麼產、10% 門檻是 AI 判讀報告時用的,defense-health 只印 context 成本讀數、不判這段"
   },
   {
@@ -2527,7 +2626,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/governance-health/SKILL.md#Phase 1 — Metric harvest",
-   "sha": "cc54e2f477fb",
+   "sha": "846f3aea30bf",
    "reason": "技能執行步驟(AI 跑該技能時照做),沒有閘讀這段文字;表裡的讀數來源與判斷由 AI 照表收,沒有閘比對表格"
   },
   {
@@ -2643,9 +2742,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical",
-   "sha": "92415dbc5704",
+   "sha": "f72a740f8649",
    "rest": true,
-   "reason": "lexical free variables 的證明範圍與 AG Grid 37 原始碼的更正說明;預算數字由 hover-latency / virtual-scroll-stress 等守;2026-12-17 加的「單列操作只重畫那一列」規則句由列快取閘與捲動成本閘 R6 守,同日加的「鍵盤捲一列只動換進來的那一列」規則句由捲動成本閘 S1 守,其餘是做法與邊界說明(其餘物件型 props 仍比身分、資料一換整張表重算不在該條內);2026-12-18 重判(BL-677 / BL-678 / BL-679):「列元素快取的鍵不是列物件」與「送出一格編輯只重算那一列」由列快取靜態閘(鍵的組成、列物件與格物件成員列管、只讀自己的 id)與捲動成本閘 R6(送出一格編輯、試算表三步與對照組)的引文守;產品端的條件、新增 / 刪除仍重算、序位在鍵裡是邊界說明;「慢速捲動新列直接畫完整版」沒有獨立的閘(鍵盤捲一列的節點增減由 S1 守),是做法說明;2026-12-19 重判(規格核對後):加的三件裡可判的兩句有引文守 ——「比每一列的答案、不比函式身分」由列快取閘(data-table-row-cache-deps-invariant)守、S1 加的第三件(新換進來的列掛上之後它裡面的節點增刪 0 筆,與第三個對照組)由捲動成本閘 S1 整句引文守;序位留在鍵裡那一句由待辦改成不退出鍵的判定,是同機量測數字與理由,不是可機械判的條件"
+   "reason": "lexical free variables 的證明範圍與 AG Grid 37 原始碼的更正說明;預算數字由 hover-latency / virtual-scroll-stress 等守;2026-12-17 加的「單列操作只重畫那一列」規則句由列快取閘與捲動成本閘 R6 守,同日加的「鍵盤捲一列只動換進來的那一列」規則句由捲動成本閘 S1 守,其餘是做法與邊界說明(其餘物件型 props 仍比身分、資料一換整張表重算不在該條內);2026-12-18 重判(BL-677 / BL-678 / BL-679):「列元素快取的鍵不是列物件」與「送出一格編輯只重算那一列」由列快取靜態閘(鍵的組成、列物件與格物件成員列管、只讀自己的 id)與捲動成本閘 R6(送出一格編輯、試算表三步與對照組)的引文守;產品端的條件、新增 / 刪除仍重算、序位在鍵裡是邊界說明;「慢速捲動新列直接畫完整版」沒有獨立的閘(鍵盤捲一列的節點增減由 S1 守),是做法說明;2026-12-19 重判(規格核對後):加的三件裡可判的兩句有引文守 ——「比每一列的答案、不比函式身分」由列快取閘(data-table-row-cache-deps-invariant)守、S1 加的第三件(新換進來的列掛上之後它裡面的節點增刪 0 筆,與第三個對照組)由捲動成本閘 S1 整句引文守;序位留在鍵裡那一句由待辦改成不退出鍵的判定,是同機量測數字與理由,不是可機械判的條件;2026-12-19(第二輪規格核對 N10):同一句的理由改引規格核對者在純表格頁量的數字(不降速在一個影格內、降速 4 倍沒到標竿),仍是量測數字與取捨的理由,規則句沒動 2026-12-19(BL-731)重判:這版只改骨架底怎麼畫的說明 —— 新加的「一帶只能有一個 `<svg>`、線自己不帶 `transform`」由表格主閘 S1 守(原始碼 + 畫面),其餘新字是每塊磚光柵成本的量測敘述與已知殘留的更正,仍只有文字;2026-12-20(BL-723 規格核對 N1)重判:只在節點數那句補「有置右 / 置中欄時各多一個群組」,群組數由表格主閘 S1 守(函式體 transform 三處、帶裡有 transform 的元素最多三個、每根色條照群組的對齊量),節點數本身仍是說明。"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#九、Row Actions",
@@ -2655,9 +2754,9 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7",
-   "sha": "912a98c4ac9c",
+   "sha": "3fc4b36fe3b3",
    "rest": true,
-   "reason": "傳輸步驟與出處;stop_self_audit.sh Mechanism 10 守「沒依序試過兩條就請 user 轉傳」;「寫明兩條各自的錯誤」那半句段內已寫明它不判、AI 照做"
+   "reason": "傳輸步驟與出處;check_session_message_route.sh 寫入前守「本機桌面 session 第一步就走 ListAgents → SendMessage」(BL-718),stop_self_audit.sh Mechanism 10 守「沒依序試過兩條就請 user 轉傳」;「寫明兩條各自的錯誤」那半句與「交接筆記的傳訊管道照這樣寫」由 AI 照做"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type",
@@ -2667,9 +2766,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構",
-   "sha": "03becbf9630f",
+   "sha": "6176fe88b1f8",
    "rest": true,
-   "reason": "字型載入另聽事件的實作說明;釘選 / 寬度由 data-table-pinned-resize-invariant 守;2026-12-16 重判(BL-011 單盒結構改寫):表頭與表身同一盒、每欄左緣零錯位由 data-table-header-scroll-sync 量,釘選欄錯位幀數由 data-table-pinned-alignment 量,把手可視帶由 data-table-handle-clip-invariant 量;表頭上直向滾輪捲表身是待 user 拍板的 A / B 題(BL-011);其餘是 AG 37 出處、底色疊層與代理捲軸的實作說明;2026-12-18 重判(BL-673):Body viewport 改成列容器裡左 / 中 / 右三個面板、左右面板各自一整塊黏住、每個面板每列一個絕對定位的外層;面板寬 = 欄寬總和由 data-table-pinned-resize-invariant 守、三區等高由 data-table-invariants 量、釘選錯位由 data-table-pinned-alignment 量,其餘是結構與出處說明;同日再判:Center 區一句改成面板的說法(列容器裡的中面板,不再是每列裡的中間 lane),仍是結構說明"
+   "reason": "字型載入另聽事件的實作說明;釘選 / 寬度由 data-table-pinned-resize-invariant 守;2026-12-16 重判(BL-011 單盒結構改寫):表頭與表身同一盒、每欄左緣零錯位由 data-table-header-scroll-sync 量,釘選欄錯位幀數由 data-table-pinned-alignment 量,把手可視帶由 data-table-handle-clip-invariant 量;表頭上直向滾輪捲表身是待 user 拍板的 A / B 題(BL-011);其餘是 AG 37 出處、底色疊層與代理捲軸的實作說明;2026-12-18 重判(BL-673):Body viewport 改成列容器裡左 / 中 / 右三個面板、左右面板各自一整塊黏住、每個面板每列一個絕對定位的外層;面板寬 = 欄寬總和由 data-table-pinned-resize-invariant 守、三區等高由 data-table-invariants 量、釘選錯位由 data-table-pinned-alignment 量,其餘是結構與出處說明;同日再判:Center 區一句改成面板的說法(列容器裡的中面板,不再是每列裡的中間 lane),仍是結構說明 2026-12-19(BL-731)重判:這版在 Body viewport 補列區釘選面板的底怎麼畫 —— 新加的「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」由表格主閘 I28 守,其餘新字是光柵成本的說明,仍只有文字。"
   },
   {
    "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設",
@@ -2733,6 +2832,22 @@
    "sha": "1fc59b6caef9",
    "rest": true,
    "reason": "共用模式的出處說明(user 拍板的分工);標籤覆寫由 i18n-labels-override-invariant 守"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界",
+   "sha": "2a43e7684e96",
+   "rest": true,
+   "reason": "引文以外的句子判過(2026-12-19 BL-723;2026-12-20 規格核對 N1 加骨架色條照欄的對齊後重判):載入中量得到的部分 —— 表頭每一格與三個表頭面板的寬與位置與載入完相同、骨架色條的對齊與載入完那一欄格子相同、骨架高度(分頁時每頁筆數、有上限時填滿)、不出 Empty、不畫分頁列、根節點 aria-busy、骨架脈動、資料到了拿掉 aria-busy —— 由 data-table-invariants I61 守(五條 @implements 引文 + 兩面對照 14 種);「表身畫骨架(未掛載區那一套圖案)」由 S1 量骨架帶的結構與每根色條的位置;skeleton.spec.md 與 MUI X 的出處是說明;其餘是分工範圍(Error / Disabled-整表在外層)、user 原話與五家出處、產品端的禁止寫法(外層自畫骨架表;DS repo 量不到產品程式,由稽核判準 audit-prompts.md E 條判)、有資料重新整理的作法(外層疊轉圈 + opacity-disabled,沿用既有作法,不在 BL-723 範圍)"
+  },
+  {
+   "ref": "packages/design-system/src/components/CircularProgress/circular-progress.spec.md#Size canonical(一條規則)",
+   "sha": "6663f71e06f7",
+   "reason": "尺寸是建議值、不強制(本段末句「建議值不強制」;API 是自由 number),由寫畫面的 AI 照表選 size;Button / Input / Field 內部傳的 size 寫在各元件程式裡,沒有另外的檢查。2026-12-19(BL-723)第一次被改到才判:只改整表 refresh 那句的指向(初次載入改由 DataTable 的 loading 畫骨架、不轉圈,規則與檢查住 data-table.spec.md「十三、狀態處理職責邊界」/ data-table-invariants I61)"
+  },
+  {
+   "ref": "packages/design-system/src/components/Skeleton/skeleton.spec.md#何時用",
+   "sha": "d4b2f04635eb",
+   "reason": "何時用的情境清單(給寫畫面的 AI 選元件),沒有可判的條件。2026-12-19(BL-723)第一次被改到才判:table 那一條補指向 DataTable 的 loading,它的行為由 data-table-invariants I61 守(data-table.spec.md「十三、狀態處理職責邊界」)"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#二、求值策略",
@@ -2972,9 +3087,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛",
-   "sha": "651d8d0256e5",
+   "sha": "15db505e280f",
    "rest": true,
-   "reason": "規則句(進入後捲動方向只掛基本緩衝、反向不掛;位移降到一個可視高度以內或停捲就恢復、停下補回;位置沒變的重畫不算)由 test-data-table-scroll-outrun 判定表與 data-table-overscan-adaptive-invariant A7 引文守;其餘是為什麼、細節的理由、標竿怎麼做的出處、同機量測紀錄、已知限制與閘的說明(2026-12-17 BL-011 判;同日規格核對後只改量測紀錄:掛的列數改成閘 A7 實跑值、已知限制改成五輪的比值與各輪判定,規則句沒動);2026-12-18:已知限制第一條補現況(雲端 CI 讀回、結構換代時上限 1.6 倍與交件建置的倍數),規則句沒動"
+   "reason": "規則句(進入後捲動方向只掛基本緩衝、反向不掛;位移降到一個可視高度以內或停捲就恢復、停下補回;位置沒變的重畫不算)由 test-data-table-scroll-outrun 判定表與 data-table-overscan-adaptive-invariant A7 引文守;其餘是為什麼、細節的理由、標竿怎麼做的出處、同機量測紀錄、已知限制與閘的說明(2026-12-17 BL-011 判;同日規格核對後只改量測紀錄:掛的列數改成閘 A7 實跑值、已知限制改成五輪的比值與各輪判定,規則句沒動);2026-12-18:已知限制第一條補現況(雲端 CI 讀回、結構換代時上限 1.6 倍與交件建置的倍數),規則句沒動;2026-12-19(BL-507 A7):「閘」那一句改寫瀏覽器閘 A7 的走法(快的一面每一步從停住出發、另跑一趟慢重畫、多一個對照組),是閘的說明,規則句沒動"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#重畫落地時整批在畫面外就先不畫",
@@ -2984,9 +3099,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標",
-   "sha": "81c642a0558d",
+   "sha": "419d2fbf84c6",
    "rest": true,
-   "reason": "目標怎麼取、達標判定與沒量到不算達標三句由 test-scroll-benchmark-target 判定表引文守;地板由 data-table-fast-scroll 的比值閘守(上方「比值閘的 A/A 修正子與雜訊底」);其餘是 user 原話、停止條件、為什麼目標判定不進 CI、同機量測結果與沒到項目的根因(量測紀錄,不是可機械判的條件;2026-12-17 BL-011 判;同日規格核對後只改結果表滑鼠滾輪快捲那一列的根因數字,規則句沒動;2026-12-18 BL-709:「地板」那一條後面加「結構換代時的地板」,可判的那一句(兩項的灰區線與硬上限改成 1.6 倍)由 fast-scroll-gate-policy 的引文帶值守、判定表在 test-fast-scroll-gate-policy「結構換代」,其餘是適用範圍的說明與 user 原話出處);同日 BL-673 之後:結果段換成 2026-12-18 那一輪(15 格達標 9 格、沒到的 6 格與根因),是量測紀錄,規則句沒動"
+   "reason": "目標怎麼取、達標判定與沒量到不算達標三句由 test-scroll-benchmark-target 判定表引文守;地板由 data-table-fast-scroll 的比值閘守(上方「比值閘的 A/A 修正子與雜訊底」);其餘是 user 原話、停止條件、為什麼目標判定不進 CI、同機量測結果與沒到項目的根因(量測紀錄,不是可機械判的條件;2026-12-17 BL-011 判;同日規格核對後只改結果表滑鼠滾輪快捲那一列的根因數字,規則句沒動;2026-12-18 BL-709:「地板」那一條後面加「結構換代時的地板」,可判的那一句(兩項的灰區線與硬上限改成 1.6 倍)由 fast-scroll-gate-policy 的引文帶值守、判定表在 test-fast-scroll-gate-policy「結構換代」,其餘是適用範圍的說明與 user 原話出處);同日 BL-673 之後:結果段換成 2026-12-18 那一輪(15 格達標 9 格、沒到的 6 格與根因),是量測紀錄,規則句沒動 2026-12-19(BL-731)重判:這版只改最後一列「連續手勢 / 有缺圖的合成幀」的現況與根因敘述(同機量測數字),仍只有文字。"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表",
@@ -3062,111 +3177,117 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#本機檢查",
-  "sha": "70144a2a75b0",
+  "sha": "fd0b54ecd656",
   "quote": "先判環境:main 有受保護的必過檢查,而且讀得到這個 PR 的檢查結果(`gh pr checks <PR>` 列得出來)= **有 CI**;任一不成立 = **無 CI**。",
   "reason": "AI 仍要做:交件前、決定帶不帶 --package 之前,AI 用 `gh pr checks <PR>` 與 main 的保護設定判有 CI / 無 CI,寫進回報的本機檢查段。scripts/lib/check-placement.mjs 的「可讀回的 CI」看的是合回點帳本最近有沒有 CI 讀數,不是這一句的兩個條件(meta-patterns M37 的代理),不算機器擋"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#本機檢查",
-  "sha": "70144a2a75b0",
+  "sha": "fd0b54ecd656",
   "quote": "(DS repo 專用:改到的測試與 `--selftest`、改到的 hook 測試、`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`、動到 ts 時 `npm run build:lib`、`governance:check`;使用端照下面 5 項)",
   "reason": "AI 仍要做:有 CI 時交件前 AI 在本機跑這份清單(回報的檢查表列指令與結束碼)。--package 的本機 / GitHub 分邊由 scripts/lib/check-placement.mjs 從實測秒數算、不照這份清單,所以清單本身不算機器擋;hook 測試挑哪幾支由 ci-steps-for-changes.mjs selectHookSuites 做(另有宣告)"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#本機檢查",
-  "sha": "70144a2a75b0",
+  "sha": "fd0b54ecd656",
   "quote": "無 CI → 本機跑完整檢查,用這個 repo 自己的指令",
   "reason": "AI 仍要做:判出無 CI 後,AI 不帶 --package 跑完整檢查(DS repo = ci-steps-for-changes --run 完整收據;使用端 = 自己 repo 的指令),回報寫指令。scripts/lib/check-placement.mjs 只在帳本沒有 CI 讀數時退回全部本機,判的不是這一句的「無 CI」"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#本機檢查",
-  "sha": "70144a2a75b0",
+  "sha": "fd0b54ecd656",
   "quote": "檢查就是 `npm run governance:check`、`typecheck`、`lint:imports`、`build`、`audit:a11y` 5 項(範本 `.github/workflows/audit.yml` 的 Verify consumer 跑同一組),本機全跑",
   "reason": "AI 仍要做:使用端的 AI 交件前在自己 repo 本機跑這 5 項(回報的檢查表)。範本 audit.yml 的 Verify consumer 在使用端 PR 跑同一組,但 DS repo 沒有閘比對這一句與範本那份 workflow,不算機器擋"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#本機檢查",
-  "sha": "70144a2a75b0",
+  "sha": "fd0b54ecd656",
   "quote": "**收據**(DS repo 專用;使用端照上一條)",
   "reason": "範圍標記:這一條只在 DS repo;使用端的 AI 照「使用端」那一條在自己 repo 跑 5 項。沒有閘量使用端"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#本機檢查",
-  "sha": "70144a2a75b0",
+  "sha": "fd0b54ecd656",
   "quote": "跑 `node scripts/gates/static/ci-steps-for-changes.mjs --base=<包基底> --run --package --receipt=<檔>`",
   "reason": "AI 仍要做:幾包同一輪 CI 時,實作者在這一包最後一個 commit 下這一行、把收據原樣放進草稿 localChecks。merge-point.mjs 驗收據形狀、head 是工作樹 HEAD、base 是 head 的祖先、有沒有紅與沒量到,不驗有沒有帶 --package、base 是不是包基底 —— 參數由 AI 帶"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#本機檢查",
-  "sha": "70144a2a75b0",
+  "sha": "fd0b54ecd656",
   "quote": "不帶 `--package` 是退路:無 CI、GitHub 停擺或要在本機重現 CI 紅燈時用。",
   "reason": "AI 仍要做:下收據指令前 AI 判要不要拿掉 --package(無 CI、GitHub 停擺、要在本機重現 CI 紅燈)。工具看不到 GitHub 有沒有停擺,不算機器擋"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#本機檢查",
-  "sha": "70144a2a75b0",
+  "sha": "fd0b54ecd656",
   "quote": "**--selftest**(DS repo 專用):改到閘的腳本、MUTANTS 或突變所改的原始碼才跑;跑它時,印「現行原始碼(selftest 基準」的閘不另跑判定。",
   "reason": "AI 仍要做:挑本機檢查時,AI 照這三種改動決定跑不跑 --selftest,跑了就不另跑同一支的判定。ci-steps-for-changes.mjs 依 import 閉包與原始碼寫到的路徑列步驟,範圍比這三種寬,也不判「印了 selftest 基準就不另跑」,不算機器擋"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#本機檢查",
-  "sha": "70144a2a75b0",
+  "sha": "fd0b54ecd656",
   "quote": "**governance:generate**(DS repo 專用):改到治理輸入才跑;其餘與核對、合回只跑 governance:check,有漂移才 generate。",
   "reason": "AI 仍要做:AI 改到治理輸入才跑 governance:generate,其餘只跑 governance:check、它報漂移才 generate(下指令時判)。governance:check 會報漂移,但沒有閘判 AI 多跑或少跑了 generate"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#本機檢查",
-  "sha": "70144a2a75b0",
+  "sha": "fd0b54ecd656",
   "quote": "DS repo 專用:axe 違規只由 CI 判(`verify-browser-a11y` 全掃、對照基線),本機不另跑。",
   "reason": "AI 仍要做:AI 不在本機另跑 axe 判違規、回報不拿本機 axe 當依據。CI 的 verify-browser-a11y 跑 `a11y:check --gate` 全掃對照基線;「本機不另跑」沒有機器擋 —— --package 有 CI 讀回時要瀏覽器的步驟交 CI,不帶 --package 的完整收據照清單跑"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#本機檢查",
-  "sha": "70144a2a75b0",
+  "sha": "fd0b54ecd656",
   "quote": "**Storybook**(DS repo 專用):閘需要才建(腳本寫「這支閘不需要 storybook」的不建);建好後沒改過任何檔(含丟掉的改動)就重用。",
   "reason": "AI 仍要做:AI 在本機手動跑瀏覽器閘前判要不要建 Storybook、能不能沿用上次的建置。ci-steps-for-changes.mjs --run 的 AUTO_PREP 依腳本有沒有讀 storybook-static 決定建不建、每次執行建一次,不讀「這支閘不需要 storybook」也不跨次重用,不算機器擋"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#本機檢查",
-  "sha": "70144a2a75b0",
+  "sha": "fd0b54ecd656",
   "quote": "**重檢查排隊**(DS repo 專用):一台機器同時只跑一張收據加一支其他超過 1 分鐘的檢查",
   "reason": "AI 仍要做:AI 跑收據以外、超過 1 分鐘的檢查前,自己在同一台機器共用的鎖目錄拿號、排第一拿到鎖才跑、跑完還鎖與號(下指令那一步)。工具只排收據那一把(ci-steps-for-changes.mjs --lock-dir 的 acquireLock,另有宣告),也擋不了不帶 --lock-dir 就跑"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "632501408b58",
+  "sha": "12a54105ce80",
   "quote": "全套只在 CI 跑",
-  "reason": "AI 仍要做:合回點 AI 在本機只跑 ci-steps-for-changes.mjs --merge-point 判本機的那幾步(合回新產生的變動,與輸入是全庫、逐行本機秒數累加在預算 B 內的靜態檢查),不在本機跑全套(合回點回報的檢查表)。工具只列與跑,AI 有沒有在合回點用它、有沒有另跑全套,沒有閘量"
+  "reason": "(v23 起推送前至少跑 --merge-point --cheap-static 的便宜那組,合計不超過總量上限 = 每個合回點預期省下的 CI 秒數,check-placement mergePointBudget saved)AI 仍要做:合回點 AI 在本機只跑 ci-steps-for-changes.mjs --merge-point 判本機的那幾步(合回新產生的變動,與輸入是全庫、逐行本機秒數累加在預算 B 內的靜態檢查),不在本機跑全套(合回點回報的檢查表)。工具只列與跑,AI 有沒有在合回點用它、有沒有另跑全套,沒有閘量"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "632501408b58",
+  "sha": "12a54105ce80",
   "quote": "→ 推送 → 讀回 CI",
   "reason": "AI 仍要做:協調者跑完本機那幾步後推送、讀回 CI(合回點回報的 CI 第一次讀回)。ci-steps-for-changes.mjs --merge-point 只列與跑本機那幾步(另有宣告),推送與讀回是協調者的動作,沒有閘量"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "632501408b58",
+  "sha": "12a54105ce80",
+  "quote": "CI 紅:先找根因 → 修 → 再驗 → 只推修正、不夾下一包(新紅才不會被延續的紅淹沒)",
+  "reason": "AI 仍要做:協調者在合回點推送時,上一輪 CI 紅了就只推修正、不夾下一包(合回點帳本 merges 一筆一包、ci.firstFailures 讀回)。推送是協調者手動做的,沒有閘量推了哪幾包;0.1.0-beta.168 有 15 輪帶著已知紅推出(governance/planning/2026-12-19-work-process-evidence-v23.md 第 1 節)"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
+  "sha": "12a54105ce80",
   "quote": "本機全套抓得到的 CI 都抓得到(見「依據」)",
   "reason": "理由句:指向「依據」段的實測(v4、v18),說明為什麼全套只在 CI 跑,不是另一個要求;句子本身沒有可判的條件"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "632501408b58",
+  "sha": "12a54105ce80",
   "quote": "共用的只有待辦正本:各包在自己的改動裡直接改那一列(`../templates/consumer-governance.md`「Backlog and handoff」),合回時逐塊解衝突、再跑 `npm run governance:check`",
   "reason": "AI 仍要做:使用端的 AI 在自己的 PR 改待辦正本那一列、合回時逐塊解衝突再跑 governance:check。DS repo 沒有使用端的待辦正本,也沒有閘量使用端怎麼合"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#依據",
-  "sha": "7d505bde4d22",
+  "sha": "fbc3d1236c80",
   "rest": true,
   "reason": "依據段是各版的實測摘要與出處,不是要 AI 做的事;數字由 work-process-ssot-invariant.mjs W6 逐字比對證據檔、出處路徑由 W5 查存在(該檔宣告本檔整份)"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#版本紀錄",
-  "sha": "6307c855503d",
+  "sha": "b8fe81315eac",
   "rest": true,
-  "reason": "版本紀錄每列是改版紀錄(版本 / 日期 / 改了什麼 / 證據檔),不是要求;形式由 work-process-ssot-invariant.mjs W1 量(檔頭版本 = 最後一列、各欄不空、證據欄指到存在的 governance/planning 檔);2026-12-17 重判:v1–v8 八列逐字搬到 v21 證據檔第 6 節、表上留一行指向(開場固定載入要回到上限內),留下的各列與形式不變"
+  "reason": "版本紀錄每列是改版紀錄(版本 / 日期 / 改了什麼 / 證據檔),不是要求;形式由 work-process-ssot-invariant.mjs W1 量(檔頭版本 = 最後一列、各欄不空、證據欄指到存在的 governance/planning 檔);2026-12-17 重判:v1–v8 八列逐字搬到 v21 證據檔第 6 節、表上留一行指向(開場固定載入要回到上限內),留下的各列與形式不變;2026-12-19 重判(v23,0.1.0-beta.168 wp21):v9–v22 十四列逐字搬到 v23 證據檔第 6 節、表上只留 v23 一列與指向(開場固定載入要回到上限內),形式不變;2026-12-19 規格核對必修 1、2 重判:v23 那一列的說明改成「在總量上限內」「清工具取的死號」,版號、日期、證據欄不變,仍是改版紀錄"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名",
@@ -3263,19 +3384,19 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "632501408b58",
+  "sha": "12a54105ce80",
   "quote": "同一個 commit 更新正本裡指向它的落地處",
   "reason": "AI 仍要做:搬段落與更新正本落地處放在同一個 commit。scripts/gates/static/merge-point.mjs 的 itemsDirectEditProblems / landingMoveProblems 按這一包的改動區間(base..head)判是不是搬段落(另有宣告),不分 commit,量不到是不是同一個 commit"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "632501408b58",
+  "sha": "12a54105ce80",
   "quote": "每版推最後一輪前做一次目標覆蓋核對:由沒參與這一版規劃的模型",
   "reason": "AI 仍要做:協調者推最後一輪前派一位沒參與這一版規劃的模型做覆蓋核對。scripts/lib/defense-health.mjs 只量這一版有沒有核對紀錄(本段「沒有這一版的紀錄」那一句)與跑的模型是不是 reviewerModel(另有宣告),量不到派工時點、也量不到那個模型有沒有參與規劃"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "632501408b58",
+  "sha": "12a54105ce80",
   "quote": "從同檔 goals[] 的全部目標句往下重拆(包 × 目標表是輸入之一,不取代重拆),固定回答三題 ——(A)這一版有沒有機制接手了原本由 AI 或人寫的產出,那份產出的規則逐句點過了沒;(B)哪幾支檢查還在判回覆用字、誤擋多少;(C)哪幾道檢查連續沒抓到真問題或誤擋過半、治理佔了多少",
   "reason": "AI 仍要做:核對的模型從 goals[] 每一句往下重拆、回答三題,寫進 goal-coverage.json 的 review。infra/governance/schemas/goal-coverage.schema.json 只要求 review.answers 有 A / B / C 三欄字串(scripts/generators/backlog.mjs --check 驗形狀),重拆的範圍與三題答得對不對沒有閘量"
  },
@@ -3303,20 +3424,20 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#定位",
-  "sha": "d38f149c6c79",
-  "reason": "AI 仍要做:定位(不分內容種類,BL-629)、Layout Family 與出處(user 原話、決策頁、AI 推導標記)是說明與來源,不是可量的畫面規則;AI 改這個元件時照寫"
+  "sha": "cf08417b9d67",
+  "reason": "AI 仍要做:定位(不分內容種類,BL-629;判準是「區塊比內容寬很多」、不認是不是浮層,BL-630)、Layout Family 與出處(user 原話、決策頁、AI 推導標記)是說明與來源,不是可量的畫面規則;AI 改這個元件時照寫"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則",
-  "sha": "b8370d6efe6a",
+  "sha": "49684b8f4529",
   "rest": true,
-  "reason": "引文以外是說明與代入:「沒有下限」是不做的事;「不包 = 現況」由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段「拿掉上限」那一格一併量(兩側 = loose、填滿);「上下不歸它管」照 layoutSpace.spec.md 規則 2 / 4 的 data-layout-body(那邊的閘守那邊);數字例是上方公式的代入"
+  "reason": "引文以外是說明與代入:「沒有下限」是不做的事;「不包 = 現況」由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段「拿掉上限」那一格一併量(兩側 = loose、填滿);浮層 body 那一條的機制(body 把 --width-container-px 設成 0、隔著沒有內距的包層也接得到)由同一段在 width-container.stories.tsx 三則 test-only 開啟狀態量(所在區塊 = body、窄於門檻兩側 = 一個 loose;對話框那則隔著 TabsContent);自己組的捲動區改用 WidthContainer 取代那層 px-loose 是寫法判斷,AI 照做;「上下不歸它管」照 layoutSpace.spec.md 規則 2 / 4 的 data-layout-body(那邊的閘守那邊);數字例是上方公式的代入"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#狀態疊加",
-  "sha": "0b238ea0d6d0",
+  "sha": "36614f96368c",
   "rest": true,
-  "reason": "表中其餘格是同一條公式在主區 / 面板兩種容器的展開,版心段對每個實例(含 WidthContainer 展示的主區與面板)量現況 / 壓窄 / 撐寬 / 拿掉上限四次已一併驗;表下密度 / 捲動 / 浮層那段是說明(密度由 md / lg 兩種密度量到,浮層不包本元件)"
+  "reason": "表中其餘格是同一條公式在主區 / 面板 / 浮層 body 三種容器的展開,版心段對每個實例(含 WidthContainer 展示的主區、面板,與對話框 / 側滑面板 / 彈出面板 body 的 test-only 開啟狀態)量現況 / 壓窄 / 撐寬 / 拿掉上限四次已一併驗;表下密度 / 捲動那段是說明(密度由 md / lg 兩種密度量到)"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#為什麼是一個容器",
@@ -3332,18 +3453,18 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#何時用",
-  "sha": "f1658dad9738",
-  "reason": "AI 仍要做:一塊內容該不該限寬是內容語意(不分種類:表單、設定頁、文件文章、總覽卡片清單、長段說明;BL-629),機器分不出;寫範例與產品頁的 AI 照這段選用"
+  "sha": "f9102f424410",
+  "reason": "AI 仍要做:一塊內容該不該限寬是內容語意(不分種類:表單、設定頁、文件文章、總覽卡片清單、長段說明;BL-629;浮層裡比浮層窄很多的一頁,BL-630),機器分不出;寫範例與產品頁的 AI 照這段選用"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#何時不用",
-  "sha": "64daee733072",
-  "reason": "AI 仍要做:浮層 / 單一欄位 / 卡片 / 整頁表格與要用滿寬的資料清單不用的判斷是內容語意,機器分不出;浮層那列的外部出處已附在表內"
+  "sha": "dd007e796559",
+  "reason": "AI 仍要做:浮層(寬已照內容選好,預設不包)/ 單一欄位 / 卡片 / 整頁表格與要用滿寬的資料清單不用的判斷是內容語意,機器分不出;浮層那列的外部出處已附在表內"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#近親元件分界",
-  "sha": "3d026a7db982",
-  "reason": "對照說明(差異軸與何時用;AppShell header slot 不包,BL-629),AI 選元件時照讀;沒有可量的條件"
+  "sha": "0caf1b7a6915",
+  "reason": "對照說明(差異軸與何時用;AppShell header slot 不包,BL-629;浮層 body 預設不包、窄頁才放進去,BL-630),AI 選元件時照讀;沒有可量的條件"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#API",
@@ -3352,25 +3473,25 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫",
-  "sha": "d6017844b8ed",
+  "sha": "09cad0b17486",
   "rest": true,
-  "reason": "AI 仍要做:一則範例屬於要包的表單、還是「不動的六種」的哪一種,是內容判斷;機器只擋下限 —— scripts/gates/static/sizing-props-invariant.mjs R7 擋 FieldGroup / 外層寫 max-w-* 或固定 w-* 沒用 WidthContainer、例外沒寫理由或過期;story 沒設 fullscreen 時兩側會變 1rem + loose,由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段量到"
+  "reason": "AI 仍要做:一則範例屬於要包的表單、還是「不動的六種」的哪一種,是內容判斷;機器只擋下限 —— scripts/gates/static/sizing-props-invariant.mjs R7 擋 FieldGroup / 外層寫 max-w-* 或固定 w-* 沒用 WidthContainer(浮層內容那一層本身放行、它裡面照常判,BL-630)、例外沒寫理由或過期;story 沒設 fullscreen 時兩側會變 1rem + loose,由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段量到"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#世界級對照",
-  "sha": "b096f57945ce",
+  "sha": "d68bcf56c0a7",
   "reason": "外部對照與一手出處(M22 inline 引文),不是 DS 規則"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#禁止事項",
-  "sha": "ca252e06c8b4",
+  "sha": "c060d5c8ee0b",
   "rest": true,
-  "reason": "引文以外四條:FieldGroup 寫 max-w-* 與用在浮層是寫法判斷,AI 照做;用 style / className 改掉內距或置中、巢狀兩層在畫面上會讓 scripts/gates/browser/header-content-sides-invariant.mjs 版心段的兩側或置中判定紅(巢狀時內層的所在區塊是外層,兩側變 2 × loose),一併量"
+  "reason": "引文以外:「寬度檔位照內容選好的浮層裡也包一層」是內容判斷(浮層寬是不是已照這份內容選),AI 照做;第一條「DS 浮層 body 不在此列」由 header-content-sides-invariant.mjs 版心段三則 test-only 開啟狀態量(body 不宣告時窄於門檻兩側 = 2 × loose → 紅);用 style / className 改掉內距或置中、巢狀兩層在畫面上會讓 scripts/gates/browser/header-content-sides-invariant.mjs 版心段的兩側或置中判定紅(巢狀時內層的所在區塊是外層,兩側變 2 × loose),一併量"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#邊界案例",
-  "sha": "506528e76f45",
-  "reason": "邊界行為說明(內容比 maxWidth 窄、伴隨欄與主內容一起包(BL-629,AI 照寫)、捲軸、面板捲動區包層、空狀態、局部密度、0 或負數);捲軸與面板兩條的幾何由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段量(區塊寬扣捲軸、面板實例),其餘不做或照寫"
+  "sha": "1e027958beee",
+  "reason": "邊界行為說明(內容比 maxWidth 窄、伴隨欄與主內容一起包(BL-629,AI 照寫)、捲軸、面板捲動區包層、浮層 body 撤掉左右內距時不包(BL-630,AI 照寫)、浮層 body 裡隔包層、空狀態、局部密度、0 或負數);捲軸、面板與浮層 body 隔包層三條的幾何由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段量(區塊寬扣捲軸、面板實例、對話框開啟狀態隔 TabsContent),其餘不做或照寫"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#常見誤解",
@@ -3389,14 +3510,117 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#機械強制",
-  "sha": "33e63fe49179",
+  "sha": "1dd9d73d0097",
   "rest": true,
   "reason": "引文以外是閘的盤點與量法說明(與 scripts/gates/browser/header-content-sides-invariant.mjs 檔頭版心段、scripts/gates/static/sizing-props-invariant.mjs 檔頭 R7 同一份);型別那條由 npm run build:lib 擋"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#相關",
-  "sha": "bed44ea229a5",
+  "sha": "6832d30a05b9",
   "reason": "AI 仍要做:只列近親規格與決策頁的指標,沒有可量的畫面條件;改到相關規格時 AI 照這張清單回頭看"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#定位",
+  "sha": "a1f11cbedde4",
+  "reason": "AI 仍要做:定位、Layout Family、實作基礎與出處(user 原話、決策頁、AI 推導標記)是說明與來源,不是可量的畫面規則;AI 改這個元件時照寫"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#版面規則",
+  "sha": "88bc962be847",
+  "rest": true,
+  "reason": "引文以外是說明與代入:「只排左右兩塊」由 columns/child-count 開發提醒(lib/dev-warnings.ts 登記,scripts/gates/static/ds-dev-warning-invariant.mjs 擋沒登記的代號)與 header-content-sides-invariant.mjs 並排段「放了三塊以上」那一格守;「整個外框放不下時左右捲動不變」是不改 AppShell 的說明(AppShell 的判定由 app-shell-layout-invariant.mjs 守);「並排時兩塊等高」是格子預設、寫法那段是實作說明,沒有另外可判的條件"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#七個情境",
+  "sha": "743085b326cc",
+  "rest": true,
+  "reason": "表中其餘六列是同一條門檻公式在決策頁各個寬度的代入,並排段每個實例量現況 / 門檻 + 4 / 剛好門檻 / 門檻 − 1 / 門檻 − 6 / 200 已涵蓋門檻兩側;改前改後那句是決策頁圖的說明"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#狀態疊加",
+  "sha": "1f2c6ea4c379",
+  "rest": true,
+  "reason": "表中其餘格是同一條門檻公式在密度 × 寬窄 × 放在哪的展開,並排段 md / lg 兩種密度、主區與右側面板兩種容器(展示頁 SettingsPageAndPanel)都量;表下局部密度 / 捲動 / 浮層那段是說明"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#為什麼看那一區",
+  "sha": "e927f6a69121",
+  "rest": true,
+  "reason": "落地判斷的理由與 M29 owner 表(候選 owner、規範句引文、結論),不是畫面規則"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#為什麼是獨立元件",
+  "sha": "b90b6aa26a60",
+  "rest": true,
+  "reason": "AI 仍要做:M21 三題、命名三重 test 與「只收兩塊」的作答紀錄與一手出處(AI 推導),不是畫面規則;新增同類容器或改名時 AI 照這段重答"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#何時用",
+  "sha": "96eccbc340d2",
+  "reason": "AI 仍要做:兩塊內容是不是並列、互不依賴,是內容語意,機器分不出;寫範例與產品頁的 AI 照這段選用"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#何時不用",
+  "sha": "9bea3dafc5d3",
+  "reason": "AI 仍要做:三塊以上、欄位標籤在左、key / value 清單、並排輸入框、操作列溢出不用 Columns 的判斷是內容語意;寫死各占一半那一列由產品端檢查(check_consumer_code_quality.sh)擋,見同檔「機械強制」"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#近親元件分界",
+  "sha": "99fd875faa2f",
+  "reason": "對照說明(差異軸與何時用),AI 選元件時照讀;沒有可量的條件"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#API",
+  "sha": "67470180272d",
+  "reason": "API 說明與範例碼;三塊以上的開發提醒代號登記在 lib/dev-warnings.ts(ds-dev-warning-invariant.mjs 擋沒登記 / 沒人用的代號),其餘屬性原樣傳下去由 TypeScript 型別(HTMLAttributes)保證"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#世界級對照",
+  "sha": "574dbcea5f69",
+  "reason": "外部對照與一手出處(M22 inline 引文),不是 DS 規則"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#禁止事項",
+  "sha": "fd28be744943",
+  "rest": true,
+  "reason": "第一條(寫死各占一半)由 check_consumer_code_quality.sh 在產品端擋(@implements 引文);其餘三條 AI 仍要做:用 style / className 改掉換排或間距、放三塊以上在 DS 範例裡會讓 header-content-sides-invariant.mjs 並排段的門檻兩側或間距紅,視窗斷點那條是選用判斷"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#邊界案例",
+  "sha": "320f02922908",
+  "reason": "邊界行為說明(只放一塊、長字、高度差、卡片裡、密度切換);只放一塊撐滿由 header-content-sides-invariant.mjs 並排段判定表守,其餘沒有另外可判的條件"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#常見誤解",
+  "sha": "7a8757123bcd",
+  "reason": "說明(門檻含間距、上下排間距不變、看那一區不看螢幕),與「版面規則」同一件事的反面寫法"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#為何無 ColorMatrix",
+  "sha": "b7de2c96a7a6",
+  "reason": "設計規格頁為何沒有三種矩陣的理由(story 檔頭 @anatomy-rationale 同一份),不是畫面規則"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#A11y 預設",
+  "sha": "ac5097eacaaa",
+  "reason": "本元件無互動、不加 role / landmark;閱讀順序 = 原始碼順序是實作說明(columns.tsx 只用 CSS Grid 自動換列、不寫 order),沒有另外的機械面"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#機械強制",
+  "sha": "f5dfe7d5fbf8",
+  "rest": true,
+  "reason": "引文以外是閘與檢查的盤點、量法與開發提醒的說明(與 header-content-sides-invariant.mjs 檔頭並排段同一份)"
+ },
+ {
+  "ref": "packages/design-system/src/components/Columns/columns.spec.md#相關",
+  "sha": "64c56bf688da",
+  "reason": "AI 仍要做:只列近親規格與常數住處的指標,沒有可量的畫面條件;改到相關規格時 AI 照這張清單回頭看"
+ },
+ {
+  "ref": "packages/design-system/src/tokens/token-system.spec.md#判斷流程(新增或檢查一個值時,照順序問三題)",
+  "sha": "9f357eee6754",
+  "quote": "(a) 成立、但每個讀者都在 JS 裡用、沒有任何 CSS 讀者時,那個全系統看得到的名字是 `src/lib/` 裡一個 TS 常數,不另開 CSS custom property(開了 = CSS 與 JS 兩個住所;先例 `uiSize/uiSize.css` AgentPanel 面板寬段、`../components/Sidebar/sidebar.spec.md`「最小寬收回 AppShell 常數」;例 `../lib/content-block-width.ts`)【AI 推導 2026-12-19,BL-724】。",
+  "reason": "AI 仍要做(AI 推導的住處說明,BL-724):第 0 題 (a) 成立時名字住哪一種 —— 讀者全在 JS、沒有 CSS 讀者就寫 src/lib 的 TS 常數、不另開 CSS custom property;「讀者全在 JS」沒有閘判,新增跨元件共用值時 AI 照這句選住處"
  },
  {
   "ref": "packages/design-system/src/components/AppShell/app-shell.spec.md#相關 spec",
@@ -3410,9 +3634,21 @@
  },
  {
   "ref": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding",
-  "sha": "9b682cc00acf",
+  "sha": "1d7a3b4ff631",
   "quote": "不在 FieldGroup 或外層 div 寫 `max-w-*`。",
   "reason": "AI 仍要做:範例與產品頁限表單寬時照這句改用 WidthContainer;機器分不出一個 max-w-* 是不是在限表單寬(單一欄位窄框、示意框、模擬窄區塊也用 max-w-*)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody",
+  "sha": "3f3f269b97c5",
+  "quote": "**裡面要最大寬時**(BL-630)",
+  "reason": "條目名與待辦編號(出處標記),不是要求;同句後半由 header-content-sides-invariant.mjs 宣告、版心 region 量"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody",
+  "sha": "3f3f269b97c5",
+  "quote": "何時包、公式與量法只住 `../../components/WidthContainer/width-container.spec.md`「版面規則」浮層 body 那一條,本檔不重述。",
+  "reason": "指向唯一住處,不是要求"
  },
  {
   "ref": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#Notes",
@@ -3655,9 +3891,9 @@
  },
  {
   "ref": "packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton",
-  "sha": "596042bc148c",
+  "sha": "22a52fe72229",
   "rest": true,
-  "reason": "引文以外的句子判過、不必另加檢查:Aside body padding 段尾加的一句(內容自帶的留白放在捲動內容裡、不放在 aside 捲動區外面,指向 scroll-area.spec.md 通用規則)是 consumer 在 aside 裡放內容時照做的寫法,app-shell-aside-footer-invariant 管的 footer 那一句一字未改(同檔 @implements-reviewed 2026-12-17)(0.1.0-beta.168 BL-632 加句時判)"
+  "reason": "引文以外的句子判過、不必另加檢查:Aside body padding 段尾加的一句(內容自帶的留白放在捲動內容裡、不放在 aside 捲動區外面,指向 scroll-area.spec.md 通用規則)是 consumer 在 aside 裡放內容時照做的寫法,app-shell-aside-footer-invariant 管的 footer 那一句一字未改(同檔 @implements-reviewed 2026-12-17)(0.1.0-beta.168 BL-632 加句時判);AppShellAside「標題下限(`titleMinWidth`)」一段(0.1.0-beta.168 BL-710 第三輪加、第四輪補前提)裡,保證句「右側整組 + 3 × loose ≤ widthRange.min 時 … × 右邊留標頭內距 loose」由 header-tabs-slot-invariants X 段守(同句 @implements),算式說明、前提外交消費端、寬鬆密度的例子與不收合的依據是 AI 改 AppShellAside 標頭時照著讀的文字,不另加檢查(第四輪判)"
  },
  {
   "ref": "packages/design-system/src/components/DateGrid/date-grid.spec.md#五種 cell state canonical(2026-04-21,AR43 定案)",
@@ -3674,7 +3910,12 @@
   "sha": "470c266d6d62",
   "rest": true,
   "reason": "引文以外的句子判過、不必另加檢查:改寫的孤立檢查(一顆按鈕兩側都有線時逐條檢查兩條線各自的理由,只有圖示的按鈕幾乎一定有一條沒有理由)與新加的「例外」(沒有外框、字寬固定的下拉按鈕兩側的線都屬理由 2、可以都留,縮成圖示照圖示按鈕判)是 AI 排工具列分隔線時照著判的寫法;機械面只有 action-bar-toolbar-invariant C6 在收合範例裡量「沒有一顆按鈕兩側都是分隔線」,那個範例三群的觸發鈕都只有圖示、沒有這種下拉按鈕,所以判定式不需豁免(該閘檔頭 C6 註解寫明日後範例加入要同時加豁免);test-action-divider-placement 引的「落點歸屬」一字未改(同檔 @implements-reviewed 2026-12-18)(0.1.0-beta.168 isolate 包,user 2026-12-17 定案改這段時判)"
- }
+ },
+  {"ref":"packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#API","sha":"4707b47eb3f6","reason":"API 型別表是給使用端讀的文件;型別本身由 bulk-action-bar.tsx 的 TypeScript 型別與 build:lib 的宣告檔把關,沒有另一支檢查讀這張表(2026-12-19 BL-633 只把 ariaLabel 註解的 role 由 group 改 toolbar 時判)"},
+  {"ref":"packages/design-system/src/components/Calendar/calendar-views.spec.md#API(第二段新增)","sha":"709bec1bf422","reason":"labels 鍵的清單是給使用端讀的文件;每個鍵的型別在 calendar-props.tsx CalendarLabels、預設值與英文版由 i18n-label-catalog.mjs 產的字表把關(2026-12-19 BL-633 加 toolbar 一鍵時判)"},
+  {"ref":"packages/design-system/src/components/Calendar/calendar.spec.md#A11y 預設","sha":"daf10efbf961","reason":"A11y 預設各條由 calendar.tsx 實作;其中工具列的 role=\"toolbar\"、名稱與整條一站的鍵盤由 calendar-toolbar-parts-invariant.mjs TB1–TB4 量(宣告在 calendar-parts.spec.md「鍵盤 = 工具列的」一條),格陣鍵盤由 calendar 的閘量,這一段本身沒有另一支檢查宣告(2026-12-19 BL-633 加工具列兩條時判)"},
+  {"ref":"packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#A11y 預設","sha":"a8ade81de532","reason":"單選分段的鍵盤由 Radix ToggleGroup 實作;「放在工具列裡」那一條的接線(ToolbarRadiosContext → rovingFocus={false} + data-toolbar-radios)由 scripts/tests/test-roving-list-keyboard.mjs 的原始碼檢查守、在行事曆工具列上的實際按鍵由 calendar-toolbar-parts-invariant.mjs TB3 / TB4 量(兩支宣告的都是 keyboard-model-canonical.md「工具列」節,不是這一段)(2026-12-19 BL-633 判)"},
+  {"ref":"packages/design-system/src/patterns/action-bar/action-bar.spec.md#邊界與分權","sha":"ff573897c2c4","reason":"分權說明(本 pattern 是組合指南、runtime 件是 toolbar.tsx 的 Toolbar),不是可判的行為;Toolbar 的行為由第七節與 action-bar-toolbar-invariant.mjs 守(2026-12-19 BL-633 判)"}
  ],
  "frozenListDue": {
   "infra/governance/baseline/a11y-baseline.json#fingerprints": {

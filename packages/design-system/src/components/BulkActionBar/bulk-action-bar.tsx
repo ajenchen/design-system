@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
+import { useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
 
 // ── 消費的 SSOT ───────────────────────────────────────────────────────────────
 // - bulk-action-bar.spec.md(本元件 SSOT)
@@ -21,7 +22,7 @@ import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 export interface BulkActionBarLabels {
   count: (n: number) => string
   clear: string
-  /** root `role="group"` 的 aria-label(預設「批次操作」;舊名 `toolbarAriaLabel` 2026-07-06 停用、2026-11-15 移除)。 */
+  /** root `role="toolbar"` 的 aria-label(預設「批次操作」;舊名 `toolbarAriaLabel` 2026-07-06 停用、2026-11-15 移除)。 */
   ariaLabel: string
 }
 
@@ -75,7 +76,7 @@ const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
     { selection, onClearSelection, actions, totalSelected, labels: labelsOverride, className, ...props },
     ref
   ) {
-    const { onFocus: _onFocus, onBlur: _onBlur, ...propsWithoutFocusHandlers } = props
+    const { onFocus: _onFocus, onBlur: _onBlur, onKeyDownCapture, onFocusCapture, ...propsWithoutFocusHandlers } = props
     void _onFocus; void _onBlur
     // 逐鍵:labels prop → I18nProvider `bulk-action-bar.<鍵>` → BULK_ACTION_BAR_DEFAULT_LABELS
     const labels: BulkActionBarLabels = useI18nLabels('bulk-action-bar', BULK_ACTION_BAR_DEFAULT_LABELS, labelsOverride)
@@ -88,6 +89,15 @@ const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
     // 選取清空 / 批次動作把選取消掉時本列整個卸載;鍵盤使用者若正停在列內(清除 × 或某個動作鈕),焦點會掉到 body、
     // 下一次 Tab 從文件開頭重來。卸載時把焦點還給「進入本列之前」的元素(通常是列的勾選框或表格),同 Dialog 的
     // return-focus 契約;它已不在文件裡就不動。沒有新 prop:進入前的元素由 focus 事件的 relatedTarget 記下(內建 fallback,M23(f))。
+    // 工具列鍵盤(2026-12-19 BL-633;keyboard-model-canonical.md「工具列:整條一站 + ← →」):整條一個 Tab 停點,← → / Home / End 換鈕;
+    // 判定與執行 = lib/roving-list-keyboard.ts(Toolbar 同一份)。根元素同時交給外面的 ref 與這裡
+    const keyboard = useToolbarKeyboard<HTMLDivElement>()
+    const keyboardRef = keyboard.ref
+    const setRoot = React.useCallback((el: HTMLDivElement | null) => {
+      keyboardRef(el)
+      if (typeof ref === 'function') ref(el)
+      else if (ref) ref.current = el
+    }, [ref, keyboardRef])
     const focusWithinRef = React.useRef(false)
     const returnFocusToRef = React.useRef<HTMLElement | null>(null)
     React.useLayoutEffect(() => {
@@ -104,7 +114,9 @@ const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
 
     return (
       <div
-        ref={ref}
+        ref={setRoot}
+        onKeyDownCapture={(e) => { onKeyDownCapture?.(e); keyboard.onKeyDownCapture(e) }}
+        onFocusCapture={(e) => { onFocusCapture?.(e); keyboard.onFocusCapture(e) }}
         onFocus={(e) => {
           props.onFocus?.(e)
           focusWithinRef.current = true
@@ -115,10 +127,11 @@ const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
           props.onBlur?.(e)
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) focusWithinRef.current = false
         }}
-        // 2026-07-06 user 拍板:role "toolbar" → "group" — 原宣告 toolbar 但未實作 APG toolbar(https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/toolbar/toolbar-pattern.html#L59-L72)
-        // 方向鍵 roving 契約(AT 告知「工具列」但方向鍵無反應 = 空承諾);group 語意誠實,
-        // Tab 序照 DOM(spec 本有 canonical)。
-        role="group"
+        // 2026-12-19 BL-633:role "group" → "toolbar"(控件 ≥ 3 顆時)—— user 2026-12-19(BL-633 source[8])對「工具列要不要一律整條只停一次 Tab,再用方向鍵切換」回「…就照你建議」
+        //(原話與條件核對見 keyboard-model-canonical.md「工具列:整條一站 + ← →」);方向鍵由上方 useToolbarKeyboard 實作,所以不再是 2026-07-06 降級時的「空承諾」
+        //(APG toolbar「Left Arrow: Moves focus to the previous control.」https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。
+        // 只有「清除」與一個動作(2 顆)時照 APG「only if the group contains 3 or more controls」維持 group、每顆一站(lib/roving-list-keyboard.ts TOOLBAR_MIN_CONTROLS)
+        role={keyboard.role}
         aria-label={labels.ariaLabel}
         className={cn(
           'flex items-center gap-2',

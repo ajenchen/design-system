@@ -10,6 +10,7 @@ import { Badge } from '@/design-system/components/Badge/badge'
 import { useResolvedFieldDisabled, useTableIsScrolling } from '@/design-system/components/Field/field-context'
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { PresenceDotShape, presenceDotInsetOnAvatar, presenceDotSizeOnAvatar, type PresenceStatus } from './avatar-presence'
 
 /**
  * Avatar — 頭像元件
@@ -66,15 +67,8 @@ const defaultBadgeLabel = (count: number) => `${count} 則未讀`
 /** 帶 hoverCard 但沒給 alt 時,可聚焦頭像的讀屏名稱 */
 const DEFAULT_HOVER_TRIGGER_LABEL = '查看個人資訊'
 
-// Semantic presence tokens — 見 color/semantic.css
-// Module-level constant(2026-04-22 D3 perf audit):從 render body 移到 module scope,
-// 避免每次 Avatar render 都 re-declare 此 4-entry object(Low impact 但渲染大量 avatars 時累積可觀)
-const STATUS_DOT_COLOR: Record<string, string> = {
-  online: 'var(--status-online)',
-  away: 'var(--status-away)',
-  busy: 'var(--status-busy)',
-  offline: 'var(--status-offline)',
-}
+// 狀態點的五種形狀與顏色(presence token)住在 `./avatar-presence.tsx`(`@internal`,ProfileCard 狀態列共用同一份;
+// avatar.spec.md「Status 形狀(五態)」,BL-425)。2026-12-19 前這裡是一張四色表、點只是一個實心圓。
 
 // ── useDocumentTheme(2026-04-23;M3 Portal 逃脫防線,scope verified 2026-04-25)──
 // 讀 `<html data-theme>` 並 observe mutation。用於 Avatar hoverCard ProfileCard:
@@ -180,19 +174,20 @@ const holeCircle = (cx: string, cy: string, r: string) =>
 /**
  * @internal
  * 算出自己的挖空遮罩。所有座標相對於「圓」那一層(與最外層同大),用 `100%` 表示右 / 下緣,fill 模式也成立。
- *   - 狀態圓點:貼右下角,直徑 dotSize,縫 dotGap。
+ *   - 狀態圓點:洞的中心 = 點的中心,離右 / 下緣各 insetPx + 直徑 / 2(insetPx 只從 avatar-presence.tsx `presenceDotInsetOnAvatar` 來:
+ *     圓形頭像落在圓周 45°、方形貼右下直角;avatar.spec.md「Status dot 尺寸與比例」),直徑 sizePx,縫 gapPx。
  *   - 移除 ×:`AVATAR_DISMISS_OVERLAY_PX`(右上,凸出 4px),縫 = 通用縫;半徑乘 `--avatar-dismiss-on`。
  *   - 計數徽章:`-top-1 -right-1`(各凸出 4px)的膠囊,寬高由 ResizeObserver 量(字數不同寬度不同),縫 = 通用縫。
  * 回 `null` = 沒有任何東西疊在上面,不掛遮罩(照舊)。
  */
 export function avatarOverlayCutout({ dot, dismiss, badge }: {
-  dot?: { sizePx: number; gapPx: number }
+  dot?: { sizePx: number; gapPx: number; insetPx: number }
   dismiss?: boolean
   badge?: { widthPx: number; heightPx: number } | null
 }): { image: string; composite: string } | null {
   const keeps: string[] = []
   if (dot) {
-    const c = `calc(100% - ${dot.sizePx / 2}px)`
+    const c = `calc(100% - ${dot.insetPx + dot.sizePx / 2}px)`
     keeps.push(keepOutsideCircle(c, c, `${dot.sizePx / 2 + dot.gapPx}px`))
   }
   if (dismiss) {
@@ -285,11 +280,12 @@ export interface AvatarProps extends React.HTMLAttributes<HTMLDivElement> {
   /** 深底模式（step-6 背景 + on-emphasis 配對前景；白字對比低於綠色的 hue（目前 yellow/amber/lime）用深字 --on-emphasis-dark,其餘白字），預設 false */
   solid?: boolean
   /**
-   * 在線狀態指示器(presence),顯示在 avatar **右下角**。
-   * 世界級對照:Slack / Teams / Discord — `online` 是最廣泛被理解的術語。
+   * 在線狀態指示器(presence),顯示在 avatar **右下角**。五種狀態各一個形狀、顏色不變(avatar.spec.md「Status 形狀(五態)」):
+   * `online` 綠底白勾 / `busy` 實心 / `do-not-disturb` 忙碌的顏色加一條白橫槓 / `away` 黃底深色時鐘 / `offline` 灰色空心圈加叉。
    * 位置語義:右下 = "此人的 presence"(使用者聚焦於「這個人是誰 + 現在 在不在」)。
+   * 點本身不念(`aria-hidden`):狀態文字由 `alt` 帶(avatar.spec.md「A11y 預設」)。
    */
-  status?: 'online' | 'away' | 'busy' | 'offline'
+  status?: PresenceStatus
   /**
    * 未讀 / 通知計數 badge,顯示在 avatar **右上角**。
    * 世界級對照:chat app(iMessage / Slack thread / LINE / WhatsApp)一律右上角。
@@ -380,10 +376,26 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
 
     const FallbackIcon = Icon ?? User
 
-    // Status dot 尺寸:avatar 的 28%(Slack / Teams / Discord 世界級平均),
-    // clamp [8, 16] — floor 8 保小 avatar 仍可辨識但不喧賓奪主(10 floor 會讓 24px
-    // avatar 的 dot 占 42% 太大);ceiling 16 防大 avatar dot 過度放大
-    const dotSize = isFill ? 10 : Math.max(8, Math.min(16, Math.round(numSize * 0.28)))
+    // Status dot 尺寸 = 頭像 × 0.28 夾 8–16(avatar.spec.md「Status dot 尺寸與比例」;算法只住 avatar-presence.tsx presenceDotSizeOnAvatar)。
+    // fill 模式的直徑由父容器決定、render 時不知道:量圓那一層的寬再套同一條(同下方計數徽章用 ResizeObserver 量盒子);
+    // 量到之前(伺服器渲染、第一次 layout 前)照 fill 的基準 numSize 算。2026-12-19 前 fill 固定 10 —— 規格沒寫過這個例外(BL-426 判定)。
+    const circleRef = React.useRef<HTMLDivElement>(null)
+    const measureFill = isFill && !!status
+    const [fillPx, setFillPx] = React.useState<number | null>(null)
+    React.useLayoutEffect(() => {
+      const el = circleRef.current
+      if (!measureFill || !el) { setFillPx(null); return }
+      const read = () => setFillPx(el.offsetWidth > 0 ? el.offsetWidth : null)
+      read()
+      const obs = new ResizeObserver(read)
+      obs.observe(el)
+      return () => obs.disconnect()
+    }, [measureFill])
+    const dotAvatarPx = isFill ? (fillPx ?? numSize) : numSize
+    const dotSize = presenceDotSizeOnAvatar(dotAvatarPx)
+    // 點放在哪(外框離右 / 下緣幾 px):圓形頭像中心在圓周 45°、方形貼右下直角(avatar.spec.md「Status dot 尺寸與比例」**位置**;
+    // 算法只住 avatar-presence.tsx presenceDotInsetOnAvatar)。點與下方挖空遮罩讀同一個值。fill 用量到的直徑(同上)。
+    const dotInset = presenceDotInsetOnAvatar(dotAvatarPx, dotSize, shape)
     // 圓點與頭像之間的縫 = DS 通用縫;dotSize ≥ 12 時多 1px 保持視覺比例(avatar.spec.md「Status dot 尺寸與比例」)。
     // 縫是**挖空**露出真正的底,不是畫一圈(上方「疊在頭像上的東西」段)。
     const dotGap = dotSize >= 12 ? STACK_GAP_PX + 1 : STACK_GAP_PX
@@ -404,13 +416,14 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
       return () => obs.disconnect()
     }, [showBadge, badgeCount])
     const ownCutout = avatarOverlayCutout({
-      dot: status ? { sizePx: dotSize, gapPx: dotGap } : undefined,
+      dot: status ? { sizePx: dotSize, gapPx: dotGap, insetPx: dotInset } : undefined,
       dismiss: dismissCutout,
       badge: showBadge ? badgeBox : null,
     })
 
     const avatarEl = (
       <div
+        ref={circleRef}
         className={cn(
           'inline-flex items-center justify-center shrink-0 overflow-hidden select-none',
           isFill && 'w-full h-full',
@@ -511,23 +524,14 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
       : (
         <div ref={ref} className={cn('relative inline-flex shrink-0', boxClass, focusableClass, className)} style={style} {...stackAttr} {...focusableProps} {...props}>
           {avatarEl}
-          {/* Status dot:bottom-right(presence — 世界級對照 Slack / Teams / Discord),
-              落在 circle avatar 圓周 45° 位置 / square avatar 右下直角;
-              與頭像之間的縫是從圓上挖出來的(上方「疊在頭像上的東西」段),圓點本身不畫外圈。
-              a11y:`aria-hidden` — presence 資訊整合到 parent avatar 的 aria-label
-              (world-class Slack 做法),避免多 `role="status"` 造成 screen reader 洪水 */}
+          {/* Status dot:bottom-right,中心落在 circle avatar 圓周 45° / square avatar 貼右下直角(right / bottom = dotInset,
+              只從 avatar-presence.tsx presenceDotInsetOnAvatar 來;2026-12-20 前一律 bottom-0 right-0 貼外框角,BL-758);
+              五種形狀畫在 `./avatar-presence.tsx`(avatar.spec.md「Status 形狀(五態)」)。
+              與頭像之間的縫是從圓上挖出來的(上方「疊在頭像上的東西」段),圓點本身不畫外圈 —— 離線的空心圈中間因此露出真正的頁面底。
+              a11y:`aria-hidden`,狀態由 consumer 寫進 `alt`(avatar.spec.md「Status dot a11y」),
+              避免多 `role="status"` 造成 screen reader 洪水 */}
           {status && (
-            <span
-              className="absolute block rounded-full"
-              style={{
-                width: dotSize,
-                height: dotSize,
-                bottom: 0,
-                right: 0,
-                backgroundColor: STATUS_DOT_COLOR[status],
-              }}
-              aria-hidden
-            />
+            <PresenceDotShape status={status} sizePx={dotSize} className="absolute" style={{ right: dotInset, bottom: dotInset }} />
           )}
           {/* Count badge:top-right(chat 未讀 / 通知計數 — 世界級對照 iMessage /
               Slack thread / LINE / WhatsApp)。消費 DS Badge(critical variant);

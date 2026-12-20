@@ -332,7 +332,8 @@
     ],
     "nonUserPreambles": [
       "[SYSTEM NOTIFICATION",
-      "This session is being continued from a previous conversation"
+      "This session is being continued from a previous conversation",
+      "Another Claude session sent a message:"
     ]
   },
   "productCandidateVerification": {

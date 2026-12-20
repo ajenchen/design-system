@@ -429,7 +429,7 @@ exit 0
 #       2026-11-21 PROC-H 起,Stop 的 context 在第一次停下(stop_hook_active 為 false)會走 Stop additionalContext,模型看得到,
 #       續跑中仍只給 user(scripts/lib/provider-hook-output-transport.mjs#formatProviderHookContext);r3 照舊用擋:
 #       沒出處的拍板請求不該在提醒後才補,而且續跑中那一次的提醒模型看不到。
-#       也照 governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md:29(偵測 → 警告但 exit 0 = 假 enforcement)。
+#       也照 packages/design-system/ds-canonical/hooks/README.md「新 hook 的 criteria」第 5 條(偵測到卻 exit 0 只出聲 = 假裝有擋;2026-12-20 由 governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md 搬去)。
 #   (2) 範圍:原支只認字面 */planning/*.md|*/reports/*.md|*/handoff/*.md,`handoff-2026-11-12/` 這種目錄名對不上;
 #       改成「任一層目錄名以 planning / report / handoff 開頭」的 .md。提案字眼另收全形冒號「選項：」(原支只收半形)。
 #   (3) 出處:原支只認反引號裡小寫路徑的 .tsx/.ts/.css/.md,引 `AGENTS.md` 或 .mjs/.sh/.json 的行號都算沒附;
@@ -448,7 +448,7 @@ exit 0
 #   工作包 E7 收進共用 helper,與 stop_self_audit.sh、r2 同一份)。helper 只認 type 與 role 一致的紀錄 —— 真實 transcript 每則訊息
 #   另有一份 api-request-blob 副本(role 也是 user / assistant),算進來會把邊界切在本輪中間。不用 r1 中途文字的邊界:那個邊界在
 #   「Stop hook feedback」(isMeta 的 user 紀錄)之後重算,r1 需要這樣(說出口的話收不回來),r3 不行(被擋後要看得到原本那次寫入)。
-# 看不到就不判:transcript 讀不到、或找不到使用者訊息(Codex 沒有 versioned transcript:packages/governance/canonical/providers.json:530)
+# 看不到就不判:transcript 讀不到、或找不到使用者訊息(Codex 沒有 versioned transcript:packages/governance/canonical/providers.json:531)
 #   → exit 0;解析失敗 → GOVERNANCE_INTEGRITY exit 70,不讀成合格。
 # Escape:檔案前 3 行有 `<!-- @propose-pre-verified: 查過什麼、為何不附出處 -->`(冒號後理由必填;原支不檢查理由,改成擋之後補上),
 #   而且這一輪有寫進去(見 (4):檔頭舊的 escape 不涵蓋本輪新加的提案)。

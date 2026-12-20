@@ -1,20 +1,43 @@
 #!/usr/bin/env node
 // @font-independent: Range 只取同一列第一個字的上下中線,比的是列上小圖形的中線 = 第一行中線;只看垂直,不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:96916624f42a
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:96916624f42a
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「列尾自己比 24px 高、又有說明時,這條線就是兩行字中間」 sha:96916624f42a
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:3c88e724dd95
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:3c88e724dd95
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「列尾自己比 24px 高、又有說明時,這條線就是兩行字中間」 sha:3c88e724dd95
  * @implements-reviewed 2026-12-12: BL-449(user 選乙)「列尾對哪裡」改成也看列尾自己多大 —— 判定跟著改:位置段的列尾目標線在
  *   「有說明 + (前綴 > 24 或列尾最高那一樣 > 24)」時取兩行字中間(measureSlots 的 rowEndPx / bigBy),判定表加「沒有前綴的兩行列,
  *   32 的下拉對第一行 = 紅 / 對兩行中間 = 綠」兩格,「列後面的三個位置」那一則加通知設定三列並要求量到 ≥ 3 處(minTallRowEnd)。
  *   item-anatomy.spec.md「24px 閾值對齊規則」核心原則同步一句(列尾大也照「> 24px」兩列算),公式與文字塊中心那句未改。
  * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 把第一行中線原則收成 element-anatomy.spec.md 一份正本;本段段首多一句引言指向正本:「對第一行中線、比那一行高的溢出不撐高」「這條本身的原則正本(含兩個例外、程式兩層寫法)= `element-anatomy.spec.md`」「第一行中線」「;本節寫三個位置各對哪一條線。」;本檔宣告實作的句子一字未改,量的性質不變(找列尾格的選擇器同一批改認 line-slot)
+ * @implements-reviewed 2026-12-19: 0.1.0-beta.168 BL-370 只改「怎麼寫」:MenuItem 欄的名字後面 / 第二行行尾由「尚未提供」改成 `labelEndContent` / `descriptionLineEndContent`,
+ *   MenuItem 那條加「有第二行行尾的列」怎麼排,DropdownMenu `badge` 改放第一行行尾,「尚未提供」只剩成組切換;本檔宣告實作的三句一字未改,判定不用改。
+ *   量測跟著加:位置段加 Command「跳到對話」(名字後面 × 2 / 第一行行尾 × 5 / 第二行行尾 × 3)、DropdownMenu「大頭像選項的 Badge」(badge 在第一行行尾 × 2 + 列尾 × 1;
+ *   修前 badge 組進列尾 → 這一則第一行行尾 0 個 = 儀器失效)、MenuItem 探針第五 / 六列;水平段加「跳到對話」的行尾(兩條排法都量)
+ * @implements-reviewed 2026-12-20: 0.1.0-beta.168 BL-370 成組切換:「怎麼寫」表加一列、「尚未提供」那條改成成組切換的規則、MenuItem 那條末尾加一句例外
+ *   (`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 的大頭像 + 說明列走成組切換)、「一條限制」倒數第二列拿掉「尚未提供」;menu-item.spec.md
+ *   「後綴的位置與對齊」第一條末尾加同一句例外、「仍未提供」改成成組切換的寫法;本檔宣告實作的句子一字未改,
+ *   本檔量的範例沒有滑過才出現的列尾,判定不用改。成組切換本身由 hover-reveal-no-reserve-invariant 的 swap 表面量(滑過 / 鍵盤,對照組 --control-swap)
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 名字後面 | `<ItemContent labelEndContent>` | `labelEndContent`(同名轉給 ItemContent;0.1.0-beta.168) |」 sha:162cb82389a1
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第一行行尾 | `<ItemContent labelLineEndContent>` | `tag`(DropdownMenu 的 `badge` 也在這裡」 sha:162cb82389a1
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | `descriptionLineEndContent`(同名轉給 ItemContent,要有 `description`;0.1.0-beta.168) |」 sha:162cb82389a1
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 列尾 | `<ItemSuffix>` | `endContent`、`switchIndicator`(DropdownMenu 的 `endIcon` / `shortcut` 組進 `endContent`) |」 sha:162cb82389a1
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「**有第二行行尾(`descriptionLineEndContent`)的列**:右邊一定看得到第 3 題的東西 → 大頭像 + 說明的列 `endContent` / 開關排在第一行行尾的最右邊、不放列尾(不論有沒有 `tag`,第 1 題);小前綴的列列尾照舊在第一行,和兩個行尾並存。」 sha:162cb82389a1
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「這種列的第一行行尾(`tag` 與排在它右邊的操作)跟第二行行尾一起由 `ItemContent` 排,右緣對成一直線、與字的最小距離照下一條;」 sha:162cb82389a1
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「讀屏念選項的順序照畫面由左而右、由上而下:名字、名字後面、第一行行尾、說明、第二行行尾(有第二行行尾的列;沒有的列第一行行尾住後綴容器,念在說明後面)。」 sha:162cb82389a1
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「| `labelEndContent` | 名字後面 | 名字那一行;緊接名字,」 sha:bbda82eb2a34
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「| `descriptionLineEndContent` | 第二行行尾(要有 `description`) | 說明的第一行 |」 sha:bbda82eb2a34
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「- 名字後面、第二行行尾(0.1.0-beta.168,BL-370):同名轉給 `ItemContent`。」 sha:bbda82eb2a34
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「有第二行行尾的列,`tag`(與照第 1 題排在它右邊的操作)也由 `ItemContent` 排,兩個行尾右緣對成一直線;大頭像 + 說明的列這時不放列尾,`endContent` / 開關排在第一行行尾最右邊(不論有沒有 `tag`)。」 sha:bbda82eb2a34
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 佈局 「`badge` 是第一行行尾的東西(未讀數要上下比較),跟 `tag` 同一個位置」 sha:4bfcd60c0387
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Suffix 模式 「大頭像 + 說明的列 `badge` 留在第一行行尾」 sha:a03bdaf24d9a
  * @implements-reviewed 2026-12-17: 0.1.0-beta.168 在「三個位置」多一段指向直式 DescriptionList:「直式 DescriptionList 的值沒有列的上內距」——
  *   講的是直式 DescriptionList 的值(收法住 description-list.spec.md、由 description-item-first-line-invariant 量),不是清單列;本檔宣告實作的三句一字未改,判定不用改。
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:34786e65ba38
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:619fac444edd
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「沒有說明的那幾列一樣跟著頭像長高、名字對頭像中間」 sha:619fac444edd
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「混著用,每一列文字的起點會左右錯開」 sha:619fac444edd
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:61d0d91d5cdb
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「沒有說明的那幾列一樣跟著頭像長高、名字對頭像中間」 sha:61d0d91d5cdb
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「混著用,每一列文字的起點會左右錯開」 sha:61d0d91d5cdb
+ * @implements-reviewed 2026-12-19: 0.1.0-beta.168 BL-714 (a) 只改子段「Avatar 尺寸選擇」「列裡怎麼放頭像和圖示」那句括號裡的機械面(舊「(現無機械閘,靠 review)」改成指 `check_sidebar_avatar_canonical.sh` r3 與 `/product-ui-audit`);
+ *   本檔量的是第一行中線、列尾位置與文字起點,宣告的三句一字未改,判定不用改。
  * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-616 只改本段的「Uniform prefix slot」「機制細節」:uniformPrefix 的固定槽改成偵測**自己的列**、只套 Sidebar 選單列(「偵測**自己的列**」「條件化把候選值賦給**每一顆選單列**的」),
  *   放在 Sidebar 裡的 TreeView 與主內容區不繼承;本檔量的是第一行中線、列尾位置與文字起點,宣告的三句一字未改,判定不用改。
  * @implements-reviewed 2026-12-12: 「同一份選單 / 名單只用一種頭像」補上 CheckboxGroup / RadioGroup 裡帶頭像的勾選 / 單選列也自動做到(BL-441),「消費元件預設」SelectionItem 頭像那一列跟著改。
@@ -70,7 +93,7 @@
  *   (row-suffix.spec.md「列的右端後綴與內容的最小距離」,user 2026-11-29);欄位控件的值 → 下拉箭頭仍是 8。量法、判定、對照組 (e)(f)
  *   見下方「水平段」註解;紅 = 指名哪一種列、哪一列的字、哪個密度、量到幾 px 對右內距幾 px。
  *   2026-12-10(BL-402)水平段加「頁面列表行尾」:ItemContent 的行尾(labelLineEndContent / descriptionLineEndContent)是那一列最右端的東西時,
- *   與字的最小距離 = 面板給的右內距(「列後面的三個位置」對話 / 通知面板);寫錯 rowPaddingEnd(例 861bae20 之前寫死 1rem)在寬鬆密度紅 —— 對照組 (o)。
+ *   與字的最小距離 = 面板給的右內距(「列後面的三個位置」對話 / 通知面板);寫錯 rowPaddingEnd(例 861bae20 之前寫死 1rem)在右內距不是 16 的地方紅(頁面列表的寬鬆密度、MenuItem 的標準密度)—— 對照組 (o)。
  *   前綴段(2026-12-09 加,同一條「24px 閾值對齊規則」的 prefix 那一半):列首頭像 > 24px 且同一列有說明 → 頭像中線 = 「label + gap + 說明」
  *   文字塊的中線;≤ 24px 或沒有說明 → 第一行中線。以 slot 零件組的列(ItemAvatar mode="block" + ItemContent)、MenuItem、SelectionItem 都量。
  *   量法、判定、對照組 (g)(h) 見下方「前綴段」註解;紅 = 指名哪一則、哪一列的字、頭像幾 px、哪個密度、差幾 px。
@@ -473,7 +496,8 @@ const PAGE_SABOTAGE = [
 // 修前(861bae20 之前 rowPaddingEnd="1rem",協調者手量):寬鬆密度 B 16 / A 24,標準 16 / 16;這支閘當時只量 ItemSuffix,行尾不在量測裡、照綠。
 // 對照組(--selftest):(e) 判定表;(f) 頁面上把每一顆右端後綴打回修前(補的內距歸零、Sidebar 列鈕讓出的量扣回 gap 8),欄位箭頭多推 4px
 //   → 每一處都必須紅,右端後綴量到的 B 必須回到該列的列距(gap-2 的列 8、頁面列表 12、行尾所在那一行 8)、欄位必須是 12(證明每條量測路徑都活著);
-//   (o) 頁面上把行尾打回 rowPaddingEnd="1rem"(rowEndSuffixStyle 產生的同一個值)→ 寬鬆密度每一處行尾紅在 16、標準密度與其他種類照綠。
+//   (o) 頁面上把行尾打回 rowPaddingEnd="1rem"(rowEndSuffixStyle 產生的同一個值)→ 正確右內距不是 16 的每一處行尾紅在 16
+//       (頁面列表:寬鬆密度 24;MenuItem「跳到對話」:右內距 12 的標準密度),右內距剛好 16 的行尾與其他種類照綠。
 const H_TOL = 0.5
 const FIELD_GAP = 8 // 欄位控件值 → 箭頭 = field-wrapper 的 gap-2(不走這條規則)
 const H_TARGETS = [
@@ -495,6 +519,9 @@ const H_TARGETS = [
   // 對話 4 列 × 時間 + 2 列未讀數、通知 3 列 × 時間與更多操作(兩樣在同一個行尾盒裡,量一次)
   { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'list-line-end': 6 }, scope: 'ul[aria-label="最近的對話"]', waitFor: ['ul[aria-label="最近的對話"] [data-item-slot="label-line-end"]'] },
   { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'list-line-end': 3 }, scope: 'ul[aria-label="通知"]', waitFor: ['ul[aria-label="通知"] [data-item-slot="label-line-end"]'] },
+  // MenuItem 的行尾(BL-370):Command「跳到對話」五列 × 時間 + 三列未讀數,沒有列尾 → 行尾是最右端,與字的最小距離 = MenuItem 的右內距
+  //(有第二行行尾的列,時間由 ItemContent 排;沒有的列,時間照舊住 MenuItem 的後綴容器 —— 兩條路都量)
+  { id: 'design-system-internal-command-展示--conversation-switcher', min: { 'list-line-end': 8 }, waitFor: ['[data-item-slot="description-line-end"]'] },
 ]
 const H_KIND_NAME = {
   'menu-row-end': '選單列尾開關(MenuItem 後綴)',
@@ -979,7 +1006,12 @@ const S_TARGETS = [
   { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'label-end': 2, 'label-line-end': 10, 'description-line-end': 2, 'row-end': 7 }, minTwoLine: 1, minTallRowEnd: 3, injectRowEnd: true, waitFor: ['[data-item-slot]'] },
   // MenuItem 大頭像 + 說明(test-only):只有 tag(第一行行尾)/ 只有箭頭(列尾,跟頭像那條線)/ tag + 箭頭(箭頭排在第一行行尾、tag 的右邊,沒有列尾 —— 第 1 題)
   // 第四列是小圖示 + 說明 + 列尾箭頭:小前綴的列,列尾在第一行(對照組 j / k 不得牽連它)
-  { id: 'design-system-patterns-item-anatomy--menu-item-row-end-probe', min: { 'label-line-end': 3, 'row-end': 2 }, minBlock: 1, minFirstLine: 1, waitFor: ['[data-item-slot]'] },
+  // 第五、六列(BL-370):小圖示 + 說明 + 第二行行尾 + 箭頭(列尾在第一行,和第二行行尾並存)/ 大頭像 + 說明 + 第二行行尾 + 箭頭(箭頭排在第一行行尾,沒有列尾)
+  { id: 'design-system-patterns-item-anatomy--menu-item-row-end-probe', min: { 'label-line-end': 4, 'description-line-end': 2, 'row-end': 3 }, minBlock: 1, minFirstLine: 2, waitFor: ['[data-item-slot]'] },
+  // MenuItem 的名字後面與第二行行尾(BL-370):Command「跳到對話」—— 名字後面「外部」× 2、第一行行尾時間 × 5、第二行行尾未讀數 × 3,沒有列尾
+  { id: 'design-system-internal-command-展示--conversation-switcher', min: { 'label-end': 2, 'label-line-end': 5, 'description-line-end': 3 }, waitFor: ['[data-item-slot="description-line-end"]'] },
+  // DropdownMenu 大頭像 + 說明的選項(BL-370):`badge` 在第一行行尾(× 2),只有外部連結箭頭的那一列 = 列尾、跟頭像同一條線。修前 badge 組進列尾 → 第一行行尾 0 個 = 這一則儀器失效(紅)
+  { id: 'design-system-components-dropdownmenu-展示--badge-on-avatar-rows-open', scope: '[role="menu"]', min: { 'label-line-end': 2, 'row-end': 1 }, minBlock: 1, waitFor: ['[role="menu"] [data-item-slot]'] },
   // 對齊容器(24px 閾值):小圖示 + 說明 + tag(第一行行尾)× 2、大頭像 + 說明 + 列尾箭頭 × 2
   { id: 'design-system-patterns-item-anatomy--alignment-threshold', min: { 'label-line-end': 2, 'row-end': 2 }, waitFor: ['[data-item-slot]'] },
   // FileItem 大縮圖版(2026-12-09 user 定;file-item.spec.md「Suffix 24px 閾值」):48 縮圖在內容外一層、自己靠上,列尾(百分比 / 狀態 / 刪除)照通則 ——
@@ -1225,6 +1257,87 @@ async function runSlots(page, sv, sabotage) {
   return { rows, instrument, skipped }
 }
 
+// ══ 讀屏順序段(2026-12-20,BL-370;row-suffix.spec.md「怎麼寫」「讀屏念選項的順序照畫面由左而右、由上而下」)══
+// 保證:選單選項裡,內容欄(名字、名字後面、第一行行尾、說明、第二行行尾)在 DOM 的先後 = 畫面由左而右、由上而下的先後
+//       (讀屏念選項、選項的無障礙名稱都照 DOM);MenuItem 自己的後綴容器(列尾,或沒有第二行行尾的列的第一行行尾)念在內容欄後面
+//       (規格同句括號:「沒有的列第一行行尾住後綴容器,念在說明後面」);有第二行行尾的選項,第一行行尾一律照畫面位置排
+//       (menu-item.spec.md「有第二行行尾的列,`tag` … 也由 `ItemContent` 排」—— 它不在內容欄 = 念在說明後面 = 紅);
+//       位置盒裡沒有停得下的東西(Tab 只停在選項的宿主上)。
+// 量法:每個帶位置盒的選項,片段 = 每一個位置盒(整盒一段)+ 內容欄裡不在位置盒內的每一段字(名字 / 說明的字);
+//       DOM 先後用 compareDocumentPosition;畫面先後:兩段垂直重疊過一半算同一行、同一行比左緣,不同行比上緣。
+//       aria-hidden 的不算(讀屏不念)。位置盒裡 tabIndex ≥ 0、沒有 disabled、不在 inert 裡的元素(含盒本身)= 停得下的東西。
+// 紅:DOM 順序 ≠ 期望順序;位置盒裡有停得下的東西;選項數 / 內容欄裡有第二行行尾的選項數不到下限(儀器失效)。
+// 對照組(--selftest):(r) 內容欄裡的第一行行尾搬到選項最後面、用 position:fixed 釘回原座標(畫面不變、DOM 變 = 修前把行尾放在後綴容器的樣子)
+//       → 每個內容欄裡有第二行行尾的選項都紅在順序,其餘照綠;(s) 位置盒的第一個子元素加 tabindex=0 → 每個有位置盒子元素的選項都紅在焦點。
+const R_TARGETS = [
+  // Command「跳到對話」:五個選項,三個有第二行行尾(未讀數),兩個沒有(時間住後綴容器、念在說明後面)
+  { id: 'design-system-internal-command-展示--conversation-switcher', option: '[cmdk-item]', min: 5, minInContent: 3, waitFor: ['[data-item-slot="description-line-end"]'] },
+  // DropdownMenu「大頭像選項的 Badge」:三個選項都沒有第二行行尾(badge 住後綴容器的第一行行尾,念在說明後面)
+  { id: 'design-system-components-dropdownmenu-展示--badge-on-avatar-rows-open', option: '[role="menu"] [role="menuitem"]', min: 3, minInContent: 0, waitFor: ['[role="menu"] [data-item-slot]'] },
+]
+function measureReading({ sabotage, option }) {
+  const errors = []
+  const out = []
+  const visible = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 }
+  const options = [...document.querySelectorAll(option)].filter((o) => visible(o) && o.querySelector('[data-item-slot]'))
+  for (const o of options) {
+    const name = (o.querySelector('[data-item-text]')?.textContent || o.textContent || '').trim().slice(0, 14)
+    const content = o.querySelector('[data-item-text]')
+    if (!content) { errors.push(`選項「${name}」找不到內容欄 [data-item-text]`); continue }
+    const inContent = !!content.querySelector('[data-item-slot="description-line-end"]')
+    if (sabotage === 'line-end-after-desc' && inContent) {
+      const le = content.querySelector('[data-item-slot="label-line-end"]')
+      if (le) { const r = le.getBoundingClientRect(); le.style.cssText += `;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;padding:0`; o.appendChild(le) }
+    }
+    if (sabotage === 'focusable-in-slot') for (const s of o.querySelectorAll('[data-item-slot]')) s.firstElementChild?.setAttribute('tabindex', '0')
+    const hidden = (n) => !!(n.nodeType === 1 ? n : n.parentElement)?.closest('[aria-hidden="true"]')
+    const pieces = []
+    for (const s of o.querySelectorAll('[data-item-slot]')) if (!hidden(s) && visible(s) && !s.parentElement.closest('[data-item-slot]')) pieces.push({ node: s, what: s.getAttribute('data-item-slot'), inSuffix: !content.contains(s) })
+    const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT)
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!n.textContent.trim() || hidden(n) || n.parentElement.closest('[data-item-slot]')) continue
+      pieces.push({ node: n, what: `字「${n.textContent.trim().slice(0, 8)}」`, inSuffix: false })
+    }
+    for (const p of pieces) {
+      const r = p.node.nodeType === 1 ? p.node.getBoundingClientRect() : (() => { const g = document.createRange(); g.selectNodeContents(p.node); return g.getBoundingClientRect() })()
+      p.top = r.top; p.bottom = r.bottom; p.left = r.left
+    }
+    const domOrder = [...pieces].sort((a, b) => (a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+    const sameLine = (a, b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.bottom - a.top, b.bottom - b.top) / 2
+    const visual = (a, b) => (sameLine(a, b) ? a.left - b.left : a.top - b.top)
+    // 念在內容欄後面的只有後綴容器裡的東西;但有第二行行尾的選項,第一行行尾不准住後綴容器 → 照畫面位置排(2026-12-20:
+    // 原本一律「不在內容欄 = 念在後面」,對照組 (r) 把行尾搬出內容欄,期望跟著變、0 處紅 —— 量具沒量到它宣稱的事)
+    const readLast = (p) => p.inSuffix && !(inContent && p.what === 'label-line-end')
+    const expected = [...pieces.filter((p) => !readLast(p)).sort(visual), ...pieces.filter(readLast).sort(visual)]
+    const seq = (list) => list.map((p) => p.what).join(' → ')
+    out.push({ kind: 'order', option: name, inContent, ok: seq(domOrder) === seq(expected), why: seq(domOrder) === seq(expected) ? `念的順序 ${seq(domOrder)}` : `念的順序 ${seq(domOrder)},畫面順序 ${seq(expected)}` })
+    const stops = [...o.querySelectorAll('[data-item-slot], [data-item-slot] *')].filter((e) => e.tabIndex >= 0 && !e.hasAttribute('disabled') && !e.closest('[inert]'))
+    out.push({ kind: 'focus', option: name, inContent, hasSlotChild: [...o.querySelectorAll('[data-item-slot]')].some((s) => s.firstElementChild), ok: stops.length === 0, why: stops.length ? `位置盒裡停得下的東西 ${stops.length} 個(${stops.map((e) => e.tagName.toLowerCase()).join(' / ')})` : '位置盒裡沒有停得下的東西' })
+  }
+  return { out, errors, options: options.length, inContentOptions: options.filter((o) => o.querySelector('[data-item-text] [data-item-slot="description-line-end"]')).length }
+}
+async function runReading(page, sv, sabotage) {
+  const rows = []
+  const instrument = []
+  for (const t of R_TARGETS) {
+    const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(t.id)}&viewMode=story&globals=${encodeURIComponent('theme:light;density:md')}`
+    let res
+    try {
+      res = await openStory(page, url, { settleFrames: 10, notFound: sv.notFound, waitFor: ([sel]) => !!document.querySelector(sel), waitForArg: t.waitFor, probe: measureReading, probeArg: { sabotage, option: t.option } })
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrument.push(`${t.id}:${error.message}`)
+      continue
+    }
+    const m = res.probe
+    for (const e of m.errors) instrument.push(`${t.id}:${e}`)
+    if (m.options < t.min) instrument.push(`${t.id}:帶位置盒的選項只量到 ${m.options} 個(下限 ${t.min})`)
+    if (m.inContentOptions < t.minInContent) instrument.push(`${t.id}:內容欄裡有第二行行尾的選項只量到 ${m.inContentOptions} 個(下限 ${t.minInContent})`)
+    for (const p of m.out) rows.push({ ...p, label: `${p.kind === 'order' ? '順序' : '焦點'}「${p.option}」@ ${t.id.replace('design-system-', '')}` })
+  }
+  return { rows, instrument }
+}
+
 // ── 跑 ──
 const problems = []
 if (SELFTEST) {
@@ -1254,6 +1367,8 @@ requireFreshStorybookBuild(S, [
   'packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx',
   'packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx',
   'packages/design-system/src/components/Menu/menu-item.tsx',
+  'packages/design-system/src/components/Command/command.tsx',
+  'packages/design-system/src/components/Command/command.stories.tsx',
   'packages/design-system/src/components/Notice/notice.tsx',
   'packages/design-system/src/components/Alert/alert.tsx',
   'packages/design-system/src/components/Alert/alert.stories.tsx',
@@ -1293,7 +1408,8 @@ const base = await runPages(page, sv, null)
 const hBase = await runHorizontal(page, sv, null)
 const pBase = await runPrefix(page, sv, null)
 const sBase = await runSlots(page, sv, null)
-if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ vertical: base.rows, horizontal: hBase.rows, prefix: pBase.rows, slots: sBase.rows }, null, 1))
+const rBase = await runReading(page, sv, null)
+if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ vertical: base.rows, horizontal: hBase.rows, prefix: pBase.rows, slots: sBase.rows, reading: rBase.rows }, null, 1))
 if (SELFTEST) {
   for (const [name, p, expectOk] of H_JUDGE_TABLE) {
     const j = judgeHorizontal(p)
@@ -1327,9 +1443,12 @@ if (!SELFTEST) {
   if (sBase.skipped) console.log(`  [位置] label 換成兩行以上的列不量列尾(公式只算一行 label):${sBase.skipped} 列`)
   const sBad = sBase.rows.filter((r) => !r.ok)
   if (sBad.length) problems.push(`${sBad.length} 處沒有照「列後面的東西:三個位置」(名字後面 / 行尾對自己那一行,列尾跟前綴同一條線,大前綴 + 說明的列行尾和列尾不同時出現):\n    ${sBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
+  for (const r of rBase.rows) console.log(`${r.ok ? '✓' : '✗'} [讀屏] ${r.label}:${r.why}`)
+  const rBad = rBase.rows.filter((r) => !r.ok)
+  if (rBad.length) problems.push(`${rBad.length} 處選項的讀屏順序與畫面不符、或位置盒裡有停得下的東西(row-suffix.spec.md「怎麼寫」讀屏念選項的順序):\n    ${rBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 }
-if (base.instrument.length || hBase.instrument.length || pBase.instrument.length || sBase.instrument.length) {
-  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${[...base.instrument, ...hBase.instrument, ...pBase.instrument, ...sBase.instrument].join('\n  ')}`)
+if (base.instrument.length || hBase.instrument.length || pBase.instrument.length || sBase.instrument.length || rBase.instrument.length) {
+  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${[...base.instrument, ...hBase.instrument, ...pBase.instrument, ...sBase.instrument, ...rBase.instrument].join('\n  ')}`)
   if (problems.length) console.log(`\n✗ 列上圖示對齊第一行文字:\n  ${problems.join('\n  ')}`)
   await finish(1)
 }
@@ -1364,17 +1483,20 @@ if (SELFTEST) {
   } else {
     problems.push(`對照組 (f) 沒有讓每一處都紅在預期值(${hRun.rows.length} 處,基準 ${hBase.rows.length})—— 量具無效;不符的:${hOff.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
   }
-  // 對照組 (o)(BL-402):行尾打回 861bae20 之前的 rowPaddingEnd="1rem" → 寬鬆密度的行尾每一處紅(B 16 ≠ A 24),標準密度照綠(16 = 16),其他種類照綠
+  // 對照組 (o)(BL-402):行尾打回 861bae20 之前的 rowPaddingEnd="1rem" → 行尾與字的距離變 16;該紅的 = 正確右內距 A ≠ 16 的每一處(紅在 16),
+  // 其餘照綠。頁面列表 = 寬鬆紅(A 24)、標準綠(A 16),與原本的寫法相同;2026-12-20 加了 MenuItem 的行尾(右內距不是 16),
+  // 原本寫死「寬鬆紅、標準綠」把它標準密度的正確紅判成量具無效 —— 改成直接比 A,不再拿密度當代理(M37)
   const oRun = await runHorizontal(page, sv, 'line-end-1rem')
   if (oRun.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 o):\n  ${oRun.instrument.join('\n  ')}`); await finish(1) }
   const isLoose = (r) => r.label.includes('密度=寬鬆')
   const oLine = oRun.rows.filter((r) => r.kind === 'list-line-end')
-  const oOff = oRun.rows.filter((r) => (r.kind === 'list-line-end' && isLoose(r) ? r.ok || Math.abs(r.B - 16) > H_TOL : !r.ok))
-  if (oRun.rows.length === hBase.rows.length && oLine.some(isLoose) && oLine.some((r) => !isLoose(r)) && oOff.length === 0) {
+  const wantRedO = (r) => r.kind === 'list-line-end' && Math.abs(r.A - 16) > H_TOL
+  const oOff = oRun.rows.filter((r) => (wantRedO(r) ? r.ok || Math.abs(r.B - 16) > H_TOL : !r.ok))
+  if (oRun.rows.length === hBase.rows.length && oLine.some(isLoose) && oLine.some((r) => !isLoose(r)) && oLine.filter(wantRedO).length >= 3 && oOff.length === 0) {
     const ex = oLine.find((r) => !r.ok)
-    console.log(`✓ 對照組 (o)「行尾打回 rowPaddingEnd="1rem"(861bae20 修前)」→ 寬鬆密度 ${oLine.filter(isLoose).length} 處行尾全紅、標準密度 ${oLine.filter((r) => !isLoose(r)).length} 處照綠、其他 ${oRun.rows.length - oLine.length} 處照綠(例:${ex.label}:${ex.why})`)
+    console.log(`✓ 對照組 (o)「行尾打回 rowPaddingEnd="1rem"(861bae20 修前)」→ 右內距不是 16 的 ${oLine.filter(wantRedO).length} 處行尾全紅在 16、右內距 16 的 ${oLine.filter((r) => !wantRedO(r)).length} 處照綠、其他 ${oRun.rows.length - oLine.length} 處照綠(例:${ex.label}:${ex.why})`)
   } else {
-    problems.push(`對照組 (o) 沒有讓寬鬆密度的行尾紅在 16、其餘照綠(${oRun.rows.length} 處,基準 ${hBase.rows.length})—— 量具無效;不符的:${oOff.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
+    problems.push(`對照組 (o) 沒有讓右內距不是 16 的行尾紅在 16、其餘照綠(${oRun.rows.length} 處,基準 ${hBase.rows.length})—— 量具無效;不符的:${oOff.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
   }
   // 前綴段:前提 = 未破壞的頁面全綠;對照組 (h) 前綴槽打回一行高 → 每一個 block 列都紅、往上 ≥ 5px,inline 列照綠
   const pBaseBad = pBase.rows.filter((r) => !r.ok)
@@ -1455,6 +1577,22 @@ if (SELFTEST) {
   const nOff = nRun.rows.filter((r) => (isInjected(r) ? r.ok || !r.clash : !r.ok))
   if (injected.length >= 8 && nOff.length === 0) console.log(`✓ 對照組 (n)「在有行尾的大頭像列塞一顆列尾」→ 塞進去的 ${injected.length} 顆全紅在「不同時出現」、原有的 ${nRun.rows.length - injected.length} 處照綠(例:${injected[0].label}:${injected[0].why})`)
   else problems.push(`對照組 (n) 沒有讓塞進去的列尾紅在「不同時出現」(塞進去量到 ${injected.length} 顆,至少要 8)—— 量具無效;不符的:${show(nOff)}`)
+  // 讀屏順序段:前提 = 未破壞的頁面全綠;(r) 第一行行尾搬到選項最後面(畫面不變)→ 內容欄裡有第二行行尾的選項每一個紅在順序、其餘照綠;
+  // (s) 位置盒的第一個子元素加 tabindex=0 → 每個位置盒有子元素的選項紅在焦點、順序照綠
+  const rBaseBad = rBase.rows.filter((r) => !r.ok)
+  if (rBaseBad.length) problems.push(`前提不成立(讀屏順序段):未破壞的頁面就有 ${rBaseBad.length} 處不符(${rBaseBad[0].label}:${rBaseBad[0].why})`)
+  for (const [tag, sabotage, name, wantRed] of [
+    ['r', 'line-end-after-desc', '第一行行尾搬到選項最後面、釘回原座標', (r) => r.kind === 'order' && r.inContent],
+    ['s', 'focusable-in-slot', '位置盒的第一個子元素加 tabindex=0', (r) => r.kind === 'focus' && r.hasSlotChild],
+  ]) {
+    const run = await runReading(page, sv, sabotage)
+    if (run.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 ${tag}):\n  ${run.instrument.join('\n  ')}`); await finish(1) }
+    const sameRows = run.rows.length === rBase.rows.length && run.rows.every((r, i) => r.label === rBase.rows[i].label && r.kind === rBase.rows[i].kind)
+    const off = run.rows.filter((r) => (wantRed(r) ? r.ok : !r.ok))
+    const red = run.rows.filter((r) => !r.ok)
+    if (sameRows && off.length === 0 && red.length >= 3) console.log(`✓ 對照組 (${tag})「${name}」→ ${red.length} / ${run.rows.length} 處紅、其餘照綠(例:${red[0].label}:${red[0].why})`)
+    else problems.push(`對照組 (${tag})「${name}」沒有讓指定的那幾處紅(紅 ${red.length},至少要 3;量到 ${run.rows.length} 處,基準 ${rBase.rows.length})—— 量具無效;不符的:${off.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
+  }
 }
 if (problems.length) {
   console.log(`\n✗ ${SELFTEST ? 'selftest' : '列上圖示對齊第一行文字'}:\n  ${problems.join('\n  ')}`)
@@ -1466,5 +1604,5 @@ console.log(SELFTEST
   : `\n✅ 列上圖示對齊第一行文字:${TARGETS.length} 則 story × ${THEMES.length * DENSITIES.length} 種主題 / 密度,共 ${base.rows.length} 處全部 ≤ ${TOL}px;`
     + `右端後綴與內容的最小距離 = 列的右內距、欄位箭頭 = ${FIELD_GAP}:${H_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${hBase.rows.length} 處;`
     + `列首頭像照 24px 閾值(> ${PREFIX_THRESHOLD_PX}px + 說明 → 文字塊中心,其餘 → 第一行;同一份名單一種頭像、文字起點同一個 x):${P_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${pBase.rows.length} 處全部 ≤ ${P_TOL}px;`
-    + `列後面的三個位置(名字後面 / 行尾對自己那一行、列尾跟前綴同一條線、大前綴 + 說明的列行尾和列尾不同時出現):${S_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${sBase.rows.length} 處全部 ≤ ${S_TOL}px`)
+    + `列後面的三個位置(名字後面 / 行尾對自己那一行、列尾跟前綴同一條線、大前綴 + 說明的列行尾和列尾不同時出現):${S_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${sBase.rows.length} 處全部 ≤ ${S_TOL}px;選項的讀屏順序照畫面、位置盒裡沒有停得下的東西:${R_TARGETS.length} 則共 ${rBase.rows.length} 處`)
 await finish(0)

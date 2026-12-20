@@ -137,7 +137,7 @@ expect_block "P4. empty @story-baseline: value → still BLOCK" "CONSUMER-STORY-
 # ── NEGATIVE cases(SHOULD NOT trigger,silent exit 0)─────────────────
 
 # N1. 高風險 primitive + 有效 @story-baseline: marker → silent
-CONTENT_OK='// @story-baseline: @qijenchen/design-system/components/Dialog/dialog.stories.tsx#Basic
+CONTENT_OK='// @story-baseline: @qijenchen/design-system/components/Dialog/dialog.stories.tsx#Default
 import * as DS from "@qijenchen/design-system";
 export const Basic = () => <DS.Dialog defaultOpen><DS.Dialog.Content>hi</DS.Dialog.Content></DS.Dialog>;'
 run_hook "Write" "$CONSUMER_STORY" "$CONTENT_OK"
@@ -199,6 +199,66 @@ CONTENT_LOWRISK='import * as DS from "@qijenchen/design-system";
 export const Form = () => (<DS.Field><DS.Input /><DS.Button>Save</DS.Button></DS.Field>);'
 run_hook "Write" "$CONSUMER_STORY" "$CONTENT_LOWRISK"
 expect_pass_silent "N10. only low-risk DS primitives → silent"
+
+# ── 標記的目標要存在(0.1.0-beta.168 BL-715 (2);下游 workspace ENG-32 回報:探針標記指的 Popover 範例 export「Default」不存在照樣過)──
+# T1. 目標檔存在、export 不存在 → BLOCK(以前「有這行字」就過)
+# @cite-fixture:下面兩行故意指到 DS 沒有的 export(T1 要它紅),不是引用
+run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: @qijenchen/design-system/components/Popover/popover.stories.tsx#Default
+import * as DS from "@qijenchen/design-system";
+export const A = () => <DS.Popover open><DS.PopoverContent>hi</DS.PopoverContent></DS.Popover>;'
+expect_block "T1. marker export 不存在(popover.stories.tsx#Default)→ BLOCK" "@story-baseline 標記指到的 DS 範例不存在"  # @cite-fixture
+# T2. 目標檔不存在 → BLOCK;寫法 none 也不是引用 → BLOCK(沒有對照的範例要寫 @story-baseline-allow: 理由)
+run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: @qijenchen/design-system/components/Sidebarz/sidebar.stories.tsx#IconCollapse
+export const A = () => <div />;'
+expect_block "T2. marker 目標檔不存在 → BLOCK(不論有沒有用高風險元件)" "已安裝的 DS 套件裡沒有這個 story 檔"
+run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: none
+import * as DS from "@qijenchen/design-system";
+export const A = () => <DS.Dialog defaultOpen><DS.DialogContent>hi</DS.DialogContent></DS.Dialog>;'
+expect_block "T3. marker 寫 none(不是引用)→ BLOCK" "@story-baseline-allow"
+# T4. story 檔只收 story 範例,規格錨點在這裡不算(check_ds_anchor_preflight 才收)
+run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: overlay-surface.spec.md「Viewport-aware scroll chain invariant」
+export const A = () => <div />;'
+expect_block "T4. story 檔的 marker 指規格 → BLOCK" "不是規格"
+# T4b(eng32h 修正輪,BL-715 (1) 訊息照實):寫法認不出(產品 20 個檔的實際寫法,指的 IconCollapse 範例其實存在)→ 照擋,
+#     但訊息說「寫法認不出」並給正確寫法,不說「範例不存在 = 沒有讀過」;寫法對、檔不存在 → 才說範例不存在(T2 同一支 lib)
+run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: node_modules/@qijenchen/design-system — Sidebar/展示 `IconCollapse`(收合成一排圖示的導覽列)
+export const A = () => <div />;'
+if [ "$EXIT" = "2" ] && printf '%s' "$STDERR_TEXT" | grep -qF '寫法認不出指到哪一個 DS 範例' \
+  && printf '%s' "$STDERR_TEXT" | grep -qF 'stories.tsx#<Export>' \
+  && ! printf '%s' "$STDERR_TEXT" | grep -qF '範例不存在' && ! printf '%s' "$STDERR_TEXT" | grep -qF '沒有讀過'; then
+  echo "  PASS  T4b. 寫法認不出 → 擋,訊息講寫法、不說範例不存在"; PASS=$((PASS+1))
+else
+  echo "  FAIL  T4b. 寫法認不出的訊息不對(exit=$EXIT)"; echo "$STDERR_TEXT" | sed 's/^/    /'
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - T4b"
+fi
+run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: @qijenchen/design-system/components/Sidebarz/sidebar.stories.tsx#IconCollapse
+export const A = () => <div />;'
+if [ "$EXIT" = "2" ] && printf '%s' "$STDERR_TEXT" | grep -qF '範例不存在' && ! printf '%s' "$STDERR_TEXT" | grep -qF '寫法認不出'; then
+  echo "  PASS  T4c. 寫法對、檔不存在 → 只說範例不存在"; PASS=$((PASS+1))
+else
+  echo "  FAIL  T4c. 寫法對、檔不存在的訊息不對(exit=$EXIT)"; echo "$STDERR_TEXT" | sed 's/^/    /'
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - T4c"
+fi
+# T5. 對照組:存在的 story export、DS 範例共用的 demo helper export → silent
+run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: @qijenchen/design-system/components/Sidebar/sidebar.stories.tsx#IconCollapse
+// @story-baseline: packages/design-system/src/components/AppShell/_demo-helpers.tsx#GlobalHeader
+import * as DS from "@qijenchen/design-system";
+export const A = () => <DS.Dialog defaultOpen><DS.DialogContent>hi</DS.DialogContent></DS.Dialog>;'
+expect_pass_silent "T5. 存在的 story export 與 demo helper export → silent"
+# T5b. 標記後面直接接說明(括號 / 逗號),export 只取識別字 —— DS 自己的範例就這樣寫(agent-panel.stories.tsx)
+run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: packages/design-system/src/components/AppShell/app-shell.stories.tsx#PrimarySidebarWithTabs(整頁示範的舞台)
+// @story-baseline: header-canonical.stories.tsx#WithTabs,同一種標頭
+import * as DS from "@qijenchen/design-system";
+export const A = () => <DS.Dialog defaultOpen><DS.DialogContent>hi</DS.DialogContent></DS.Dialog>;'
+expect_pass_silent "T5b. 標記後接括號 / 逗號說明 → silent"
+# T6. 訊息照實:不再宣稱「CI 對 DS canonical story 做 visual diff」(composition-fidelity.md 層 1:marker 不做截圖比對)
+run_hook "Write" "$CONSUMER_STORY" 'import * as DS from "@qijenchen/design-system";
+export const A = () => <DS.Dialog defaultOpen><DS.DialogContent>hi</DS.DialogContent></DS.Dialog>;'
+if [ "$EXIT" = "2" ] && ! printf '%s' "$STDERR_TEXT" | grep -qF 'visual diff' && printf '%s' "$STDERR_TEXT" | grep -qF '不做截圖比對'; then
+  echo "  PASS  T6. 缺 marker 的訊息不宣稱截圖比對"; PASS=$((PASS+1))
+else
+  echo "  FAIL  T6. 缺 marker 的訊息仍宣稱截圖比對或沒擋(exit=$EXIT)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - T6"
+fi
 
 echo ""
 echo "=== Summary ==="

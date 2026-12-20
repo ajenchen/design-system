@@ -12,6 +12,15 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#八、a11y 預設 「兩者都是**放開才切換**、按住不放不切換」 sha:daf63ca81e73
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「cell 回傳字串 / 數字 = 純文字,DataTable 照上面單行截斷 + 截斷才出提示」 sha:eaec1e5c177b
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「截斷必顯 `...`(禁硬裁無 ellipsis」 sha:eaec1e5c177b
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一帶只能有一個 `<svg>`、線自己不帶 `transform`」 sha:f72a740f8649
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」 sha:6176fe88b1f8
+// @implements-reviewed 2026-12-19: 上面兩條是這一版(BL-731)新宣告 —— S1 讀原始碼(函式體的 transform 只有兩個群組位移、<line> 不帶 transform)並量畫面(一帶一個 <svg>、線的 computed transform 是 none、每根色條的位置與寬對得上欄),守「一帶只能有一個 `<svg>`、線自己不帶 `transform`」;I28 量列區釘選面板的 background-image 是 none、實底上面疊的層數與顏色與表頭相同,守「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」
+// @implements-reviewed 2026-12-20: 六之三這版(BL-723 規格核對 N1)只在「做法」骨架帶節點數那句補「有置右 / 置中欄時各多一個群組」;S1 跟著改判定(函式體 transform 三處 = 靠左 / 系統欄 / 置右三個群組、帶裡有 transform 的元素最多三個、每根色條照群組的對齊量)
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「表頭照 columns 照常畫(勾選欄、操作欄、釘選、欄寬與載入完相同,載入前後每一欄的位置不變;資料多到長出佔版面的直捲軸時照常讓出捲軸寬,同任何一張表長出捲軸)」 sha:2a43e7684e96
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「每一欄的色條照該欄的對齊,與資料到了之後的內容同一側」 sha:2a43e7684e96
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「不出 Empty、不畫分頁列(筆數還不知道)、表格根節點 `aria-busy`、骨架 `aria-hidden`」 sha:2a43e7684e96
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「骨架高度 = 有分頁:每頁筆數那麼多列」 sha:2a43e7684e96
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「有高度上限:剛好填滿」 sha:2a43e7684e96
 // DataTable invariants test — 守 spec.md L4「不變條件」5 條:
 //   (1) cell width = column width(跟 padding/state/mode 無關)
 //   (2) display↔edit cell width 0 delta
@@ -19,7 +28,7 @@
 //   (4) Field 填滿 cell 高度(1px 容差於 cell.border-r)
 //   (5) No-resize column ≥ meta.width
 //
-// 改 columnSizeStyle / 切 layout 必跑此 script,fail → exit 1 阻 commit。
+// 改 columnSizeStyle / 切 layout 由 PR CI 的 verify-browser-datatable 跑此 script(fail → exit 1,該 job 紅);pre-commit 只提醒、不跑(BL-742)。
 // Run: `npm run test:datatable-invariants` 或 `node scripts/gates/browser/data-table-invariants.mjs [--build=<storybook 建置目錄>]`
 
 // 2026-09-07:儲存格選擇器一律用 `:is([role="cell"], [role="gridcell"])` ——
@@ -189,8 +198,11 @@ async function devStorybook() {
 
 // ── S1:未掛載區骨架底只准消費 Skeleton 同一顆 token(2026-09-15,user 問「骨架底跟 Skeleton 有 SSOT 嗎」)──
 // SSOT:data-table-scroll-performance.spec.md「零空白不變條件」段的「做法」(骨架底;2026-09-27 自 data-table.spec.md 拆出)(bar = `--muted`、列底線 = `--divider`,幾何抄列殼)+ skeleton.spec.md「bg-muted」段。
-// 這層是 CSS 漸層畫的,沒有 DOM 可以量色,所以守「原始碼消費的是 token、不是字面色值」——
+// 這層的顏色寫在 `unmountedSkeletonStyle` 回傳的樣式裡(2026-12-19 起是 SVG 虛線的 stroke,之前是 CSS 漸層),所以守「原始碼消費的是 token、不是字面色值」——
 // `unmountedSkeletonStyle` 函式體必含 var(--muted) 與 var(--divider),且不得出現 #hex / rgb( / oklch( 字面色。
+// 畫法也在這裡守(2026-12-19,BL-011;同段「做法」與 data-table.tsx 骨架底檔頭的同機數字):色條與列底線是虛線的實段(實心矩形),不是漸層 ——
+// 漸層光柵時逐像素計算,降速快捲時最前緣那一排磚來不及畫完就缺圖;列底線那條線的線寬要等於帶寬(`100cqw`,帶宣告成容器),
+// 寫成很大的固定值時光柵每塊磚都要展開線寬範圍內的所有實段,比漸層還貴。
 {
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
   const start = src.indexOf('const unmountedSkeletonStyle = (')
@@ -201,7 +213,24 @@ async function devStorybook() {
   record('S1', '骨架底列底線消費 var(--divider)(= 真列 border-divider 同一顆 token)', body.includes('var(--divider)'))
   const literal = body.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\boklch\(|\bhsl\(/u)
   record('S1', '骨架底沒有字面色值(只准 token)', !literal, literal ? `發現 ${literal[0]}` : '')
-  // 幾何:骨架底的色條尺寸「抄」列殼 <Skeleton> 的 class(h-3 w-3/5 / 系統欄 h-4 w-4)。漸層只能吃數字、Tailwind class 只能吃
+  const painted = body.match(/gradient|backgroundImage|background-image/u)
+  record('S1', '骨架底不用漸層 / 底圖畫(函式體沒有 gradient、backgroundImage)', !painted, painted ? `發現 ${painted[0]}` : '')
+  record('S1', '骨架底的色條與列底線是虛線的實段(函式體有 strokeDasharray)', body.includes('strokeDasharray'))
+  record('S1', "列底線的線寬 = 帶寬(函式體有 strokeWidth: '100cqw',帶宣告 containerType: 'inline-size')",
+    body.includes("strokeWidth: '100cqw'") && /data-row-shell-band=\{band\.key\}[\s\S]{0,400}containerType: 'inline-size'/u.test(src),
+    "缺 strokeWidth: '100cqw',或 [data-row-shell-band] 那個元素沒有宣告 containerType: 'inline-size'")
+  // 結構(2026-12-19,BL-731;data-table.tsx 骨架底檔頭「結構上有三件事不能改」第 1 點):一帶只有一個 <svg>、線自己不帶 transform,
+  // 隨格內距 token 變的位移只放在群組上(2026-12-20 起每種對齊一組:靠左 / 置右 / 系統欄有位移,置中沒有)。每條線各帶一個 transform、
+  // 或每欄一個 <svg>,畫面一樣,但大步距捲動時每隔幾步整帶重畫(同機逐步量:每趟重畫的磚數是這個結構的兩倍多,證據「4-14」)。
+  // 「一帶只有一個 <svg>」字串檢查分不出來,由下方 S1(畫面)量 DOM。
+  const bandMarkup = (src.match(/data-row-shell-band=\{band\.key\}[\s\S]*?<\/svg>/u) ?? [''])[0]
+  const lineTags = bandMarkup.match(/<line\b[^>]*>/gu) ?? []
+  const shifts = body.match(/transform:/gu) ?? []
+  const shiftGroups = ['data-left', 'system', 'data-right'].filter((k) => new RegExp(`key: '${k}', shift: \\{ transform:`, 'u').test(body))
+  record('S1', '骨架帶的線自己不帶 transform:位移只放在群組上(函式體的 transform 剛好三處 = 靠左 / 系統欄 / 置右三個群組;標記裡的 <line> 沒有 transform)',
+    lineTags.length > 0 && lineTags.every((t) => !/transform/u.test(t)) && shifts.length === 3 && shiftGroups.length === 3,
+    `<line> ${lineTags.length} 個、其中帶 transform ${lineTags.filter((t) => /transform/u.test(t)).length} 個;函式體 transform ${shifts.length} 處、帶位移的群組 [${shiftGroups.join(',')}]`)
+  // 幾何:骨架底的色條尺寸「抄」列殼 <Skeleton> 的 class(h-3 w-3/5 / 系統欄 h-4 w-4)。虛線的樣式只能吃數字、Tailwind class 只能吃
   // 靜態字串,兩邊沒辦法共用同一個常數,所以在這裡把兩份對起來:列殼 class 改了、骨架底沒跟 → 紅。
   const shell = src.match(/isSystemColumn\(cell\.column\.id\) \? 'h-(\d+) w-(\d+)' : 'h-(\d+) w-(\d+)\/(\d+)'/u)
   record('S1', '列殼 <Skeleton> 的幾何 class 找得到(h-N w-N / h-N w-A/B)', !!shell, '找不到 renderShellRow 的 Skeleton class')
@@ -210,6 +239,59 @@ async function devStorybook() {
     record('S1', `骨架底色條高 = 列殼 Skeleton 高(${barH}px;系統欄 ${sysH}px)`, body.includes(`sys ? ${sysH} : ${barH}`), `band 缺 "sys ? ${sysH} : ${barH}"`)
     record('S1', `骨架底色條寬比 = 列殼 Skeleton 寬比(${ratio})`, body.includes(`* ${ratio})`), `band 缺 "* ${ratio})"`)
   }
+}
+
+// ── S1(畫面):骨架帶畫出來的結構與位置(2026-12-19,BL-731)──
+// 上面 S1 讀的是原始碼;這裡量畫出來的東西(掛在已經載入的虛擬捲動範例上,不另開頁):
+//   (1) 一帶只有一個 <svg>、線自己不帶 transform、帶裡有 transform 的元素最多三個(靠左 / 置右 / 系統欄三個群組)。每條線各帶一個
+//       transform、或每欄一個 <svg>,畫面一樣,但大步距捲動時每隔幾步整帶重畫(同機逐步量:每趟重畫的磚數兩倍多,BL-011 證據「4-14」);
+//       原始碼的字串檢查分不出「迴圈裡的 <svg>」,所以這一條量 DOM。
+//   (2) 每根色條照它所在群組的對齊(`data-skeleton-group`):靠左 / 系統欄 = 左緣在「欄左緣 + 格內距」、置右 = 右緣在「欄右緣 − 格內距」、
+//       置中 = 中心在欄中心;寬 = 列殼 Skeleton 的寬(系統欄固定寬、其餘 (欄寬 − 2 × 格內距) × 寬比)。
+//       位置裡隨格內距變的那一段是群組位移湊出來的(unmountedSkeletonStyle 裡的算式),算式或 token 改了沒跟上 → 紅。
+//       「群組的對齊 = 那一欄格子的對齊」不在這裡量(這裡沒有載入完的格子可比),由 I61 對載入完那一格量。
+// 沒有骨架帶、或一根色條都沒量到 → 紅(量不到不算過)。
+async function recordSkeletonBandDom(storyLabel) {
+  const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
+  const shell = src.match(/isSystemColumn\(cell\.column\.id\) \? 'h-(\d+) w-(\d+)' : 'h-(\d+) w-(\d+)\/(\d+)'/u)
+  const geom = shell ? { sysW: Number(shell[2]) * 4, ratio: Number(shell[4]) / Number(shell[5]) } : null
+  const dom = await page.evaluate((geom) => {
+    const out = { bands: 0, svgs: [], lineTransforms: 0, transformed: [], bars: 0, sysBars: 0, byAlign: {}, worstLeft: 0, worstWidth: 0, notes: [] }
+    for (const band of document.querySelectorAll('[data-row-shell-band]')) {
+      out.bands++
+      out.svgs.push(band.querySelectorAll('svg').length)
+      const all = [...band.querySelectorAll('*')]
+      out.transformed.push(all.filter((el) => getComputedStyle(el).transform !== 'none').length)
+      out.lineTransforms += all.filter((el) => el.localName === 'line' && getComputedStyle(el).transform !== 'none').length
+      const panel = band.closest('[data-datatable-panel]'); const side = panel?.getAttribute('data-datatable-panel')
+      const heads = [...document.querySelectorAll(`[data-datatable-header-panel="${side}"] [role="columnheader"]`)].map((h) => h.getBoundingClientRect())
+      const cell = panel?.querySelector(':is([role="cell"], [role="gridcell"])')
+      const pad = cell ? parseFloat(getComputedStyle(cell).paddingLeft) : NaN
+      ;[...band.querySelectorAll('svg > g')].forEach((g, gi) => {
+        const key = g.getAttribute('data-skeleton-group')
+        const sys = key === 'system'
+        if (!['data-left', 'data-right', 'data-center', 'system'].includes(key)) { out.notes.push(`${side} 第 ${gi + 1} 組沒有可認的 data-skeleton-group(${key})`); return }
+        for (const l of g.querySelectorAll('line')) {
+          const r = l.getBoundingClientRect(); const sw = parseFloat(getComputedStyle(l).strokeWidth)
+          const cx = r.left + r.width / 2
+          const h = heads.find((x) => cx >= x.left && cx < x.right)
+          if (!h || !Number.isFinite(pad) || !Number.isFinite(sw) || !geom) { out.notes.push(`${side} ${key} 組有一條線對不到欄(中心 ${cx.toFixed(1)}、格內距 ${pad})`); continue }
+          out.bars++; if (sys) out.sysBars++; else out.byAlign[key] = (out.byAlign[key] ?? 0) + 1
+          const off = key === 'data-right' ? (cx + sw / 2) - (h.right - pad) : key === 'data-center' ? cx - (h.left + h.width / 2) : (cx - sw / 2) - (h.left + pad)
+          out.worstLeft = Math.max(out.worstLeft, Math.abs(off))
+          out.worstWidth = Math.max(out.worstWidth, Math.abs(sw - (sys ? geom.sysW : (h.width - 2 * pad) * geom.ratio)))
+        }
+      })
+    }
+    return out
+  }, geom)
+  record('S1', `${storyLabel}:骨架帶一帶只有一個 <svg>、線自己不帶 transform、帶裡有 transform 的元素最多三個(靠左 / 置右 / 系統欄三個群組)`,
+    dom.bands > 0 && dom.svgs.every((n) => n === 1) && dom.lineTransforms === 0 && dom.transformed.every((n) => n <= 3),
+    `帶 ${dom.bands} 條、每帶 <svg> 數 [${dom.svgs.join(',')}]、帶 transform 的線 ${dom.lineTransforms} 條、每帶有 transform 的元素 [${dom.transformed.join(',')}]`)
+  record('S1', `${storyLabel}:骨架帶每根色條照所在群組的對齊落在欄裡(靠左 / 系統欄:左緣 = 欄左緣 + 格內距;置右:右緣 = 欄右緣 − 格內距;置中:中心 = 欄中心)、寬 = 列殼 Skeleton 的寬(差 ≤ 0.5px)`,
+    !!geom && dom.bars > 0 && dom.notes.length === 0 && dom.worstLeft <= 0.5 && dom.worstWidth <= 0.5,
+    `量到 ${dom.bars} 根(系統欄 ${dom.sysBars} 根;資料欄 ${JSON.stringify(dom.byAlign)})、對齊邊最大差 ${dom.worstLeft.toFixed(2)}px、寬最大差 ${dom.worstWidth.toFixed(2)}px${dom.notes.length ? ';' + dom.notes.slice(0, 3).join(';') : ''}`)
+  return dom
 }
 
 // ── INVARIANT (5):No-resize column width ≥ meta.width ──
@@ -542,6 +624,7 @@ record('I10', '真的量到欄(否則上面的斷言是空轉)', alignReport.len
 // 容器寬差只會變成 header 尾端空白。這條驗的就是那個恆等式,順帶驗兩邊水平捲動範圍相等
 // (header 內容尾端補了 `vScrollbarSpacer`,對應 AG Grid `CenterWidthFeature` 的 addSpacer)。
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--virtual-scroll&viewMode=story`, '[data-datatable-header-panel="center"]')
+await recordSkeletonBandDom('虛擬捲動範例')
 const widthReport = await page.evaluate(() => {
   const hp = document.querySelector('[data-datatable-header-panel="center"]')
   // 單盒結構(2026-12-14,照 AG Grid 37.0.0):表頭與列在同一個捲動盒裡,中間區是每一列裡的 lane —— 取第一條有列的 lane;
@@ -4810,6 +4893,29 @@ await loadStory(`${BASE}/iframe.html?id=design-system-components-peoplepicker-�
  * **為什麼要專門為 dark mode 開一條**:本檔其餘所有斷言都跑在預設(亮色)主題,而 light 的
  * `--surface` 是不透明的,疊幾層都看不出來 —— 這一整類缺陷在亮色下**結構上不可見**。
  * 同日兩個視覺回歸(捲軸接縫、表頭表身反轉)都只在 dark mode 顯現,亮色閘全綠。 */
+/** 一個元素在實底(background-color)上面還疊了哪幾層顏色,由上到下。認得兩種寫法,其餘回 null(認不得 = 不放行):
+ *  - 底圖裡的同色漸層 `linear-gradient(c, c)` = 一層 c(`none` 不算一層);
+ *  - 鋪滿整個盒子的內陰影(位移 0、模糊 0、往內擴的量 ≥ 盒子短邊的一半)= 一層它的顏色;全透明的不算一層。
+ *  內陰影畫在底圖上面,所以順序是「內陰影各層 → 底圖各層」。 */
+function i28PaintLayers({ img, shadow, w, h }, TRANSPARENT) {
+  const splitTop = (str) => { const out = []; let depth = 0, cur = ''; for (const ch of str) { if (ch === '(') depth++; else if (ch === ')') depth--; if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = '' } else cur += ch } if (cur.trim()) out.push(cur.trim()); return out }
+  const layers = []
+  for (const part of splitTop(shadow && shadow !== 'none' ? shadow : '')) {
+    const m = part.match(/^(.*\S)\s+(-?[\d.]+)px\s+(-?[\d.]+)px\s+([\d.]+)px\s+([\d.]+)px\s+inset$/su)
+    if (!m) return null
+    const [, color, x, y, blur, spread] = m
+    if (Number(x) !== 0 || Number(y) !== 0 || Number(blur) !== 0 || Number(spread) < Math.min(w, h) / 2) return null
+    if (color !== TRANSPARENT) layers.push(color)
+  }
+  for (const part of splitTop(img ?? 'none')) {
+    if (part === 'none') continue
+    const m = part.match(/^linear-gradient\((.*)\)$/su)
+    const stops = m ? splitTop(m[1]) : []
+    if (stops.length !== 2 || stops[0] !== stops[1]) return null
+    if (stops[0] !== TRANSPARENT) layers.push(stops[0])
+  }
+  return layers
+}
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--pinned-columns&viewMode=story&globals=theme:dark`, '[role="row"]')
 {
   const tone = await page.evaluate(() => {
@@ -4832,7 +4938,7 @@ await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展�
       // 兩者同一種畫法(`--canvas` 實底 + 一層 `--surface` = root 在頁面底色上的顏色,data-table.css `.dtHeaderBand` / `.dtStickyLane`)
       inBox: !!hdr && cb.contains(hdr),
       headerImg: hdr ? getComputedStyle(hdr).backgroundImage : null,
-      lane: (() => { const l = cb.querySelector('[data-datatable-panel="left"].dtStickyLane'); return l ? { bg: bg(l), img: getComputedStyle(l).backgroundImage } : null })(),
+      lane: (() => { const l = cb.querySelector('[data-datatable-panel="left"].dtStickyLane'); return l ? { bg: bg(l), img: getComputedStyle(l).backgroundImage, shadow: getComputedStyle(l).boxShadow, w: l.clientWidth, h: l.clientHeight } : null })(),
       TRANSPARENT,
     }
   })
@@ -4847,9 +4953,17 @@ await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展�
     record('I28', '釘選面板不得各自宣告底色(否則捲軸帶左右與中間不同色)',
       tone.panelBgs.every((b) => b === tone.TRANSPARENT), `panels ${JSON.stringify(tone.panelBgs)}`)
     if (tone.inBox) {
-      record('I28', '黏頂表頭與釘選 lane 同一種不透明畫法(--canvas 實底 + 一層 --surface,= root 在頁面底色上的顏色;照 AG 37)',
-        !!tone.lane && tone.lane.bg !== tone.TRANSPARENT && tone.headerBg === tone.lane.bg && tone.headerImg === tone.lane.img && (tone.lane.img.match(/linear-gradient/g) ?? []).length === 1,
-        `header ${tone.headerBg} ${tone.headerImg} / lane ${JSON.stringify(tone.lane)}`)
+      // 要守的性質 = 「兩邊實底相同、上面疊的層數與顏色相同」(深色的 --surface 半透明,多疊一層就變亮);
+      // 2026-12-19 以前比的是「兩邊的底圖字串相同、剛好一條漸層」—— 那是寫法,不是性質:列區的釘選面板改用內陰影實心填
+      // (同樣幾層、便宜十幾倍,data-table.css)之後字串不同、性質沒變。層的讀法見 i28PaintLayers。
+      const headerLayers = i28PaintLayers({ img: tone.headerImg, shadow: 'none', w: 0, h: 0 }, tone.TRANSPARENT)
+      const laneLayers = tone.lane ? i28PaintLayers(tone.lane, tone.TRANSPARENT) : null
+      record('I28', '黏頂表頭與釘選 lane 同樣的不透明底(同一個實底 + 上面同樣只疊一層 --surface,= root 在頁面底色上的顏色;照 AG 37。比層數與顏色,不比寫法)',
+        !!tone.lane && tone.lane.bg !== tone.TRANSPARENT && tone.headerBg === tone.lane.bg
+          && !!headerLayers && !!laneLayers && headerLayers.length === 1 && laneLayers.length === 1 && headerLayers[0] === laneLayers[0],
+        `header ${tone.headerBg} ${tone.headerImg} → 層 ${JSON.stringify(headerLayers)} / lane ${JSON.stringify(tone.lane)} → 層 ${JSON.stringify(laneLayers)}`)
+      record('I28', '列區的釘選面板不用底圖畫(同色漸層每塊磚的光柵成本是實心填的十幾倍,快捲時釘選區與中央區前緣會露白;BL-011 證據「4-14」)',
+        !!tone.lane && tone.lane.img === 'none', `lane background-image=${tone.lane?.img}`)
     } else {
       record('I28', '表頭列群組與列區同層(兩者都不自畫,皆由 root 提供)',
         tone.headerBg === tone.bodyBg, `header ${tone.headerBg} / body ${tone.bodyBg}`)
@@ -5647,6 +5761,7 @@ for (const [label, r, c, kind] of [
   const rec = (label, ok, detail = '') => { record('I37', label, ok, detail); console.log(`${ok ? '✓' : '✗'} I37 | ${label}${detail ? ' | ' + detail : ''}`) }
   await page.setViewportSize({ width: 1400, height: 700 })
   await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--roadmap-all-in-one&viewMode=story`, '[data-datatable-panel="center"] [role="row"]')
+  await recordSkeletonBandDom('路線圖範例(有釘選欄與系統欄)')
   const measureFill = () => page.evaluate(() => {
     const root = document.querySelector('[role="table"], [role="grid"]')
     const body = document.querySelector('[data-datatable-hscroll]')
@@ -5979,6 +6094,155 @@ for (const [label, r, c, kind] of [
     const atMax = await measureEmpty()
     record('I41', `捲到最右(${atMax.scrollLeft} / ${atMax.maxScroll}px)Empty 仍在可見寬中央(中心差 ${atMax.delta}px,≤ 1)`,
       !atMax.err && atMax.scrollLeft >= atMax.maxScroll - 1 && atMax.scrollLeft > 40 && Math.abs(atMax.delta) <= 1, JSON.stringify(atMax))
+  }
+}
+
+// ── I61:載入中(`loading`,2026-12-19 BL-723)—— 表頭照欄位照常畫、表身是骨架,載入前後每一欄的位置不變 ──────────────────────
+// 要保證的性質(逐字,data-table.spec.md「十三、狀態處理職責邊界」):還沒有資料列時傳 loading,表頭照 columns 照常畫
+// (勾選欄、操作欄、釘選、欄寬與載入完相同,載入前後每一欄的位置不變)、表身畫骨架、不出 Empty、不畫分頁列、根節點 aria-busy、骨架 aria-hidden;
+// 骨架高度:有高度上限剛好填滿、有分頁每頁筆數那麼多列。
+// 量法:story = 展示 / 載入中。前兩格同一份設定(勾選欄 + 左釘選訂單編號 + ⋮ 操作欄、maxHeight 240),只差 data / loading。
+// 表頭:逐格量每一個 columnheader,再加三個表頭面板本身(⋮ 操作欄在右面板裡不是 columnheader,是一塊照各列操作鈕量寬的隱形佔位,
+// 只能從右面板的寬看出它在不在、寬對不對)的寬與位置(左 / 中兩區量到表格外框左緣的距離;右面板量到「外框右緣 − 直捲軸寬」的距離),
+// 兩格逐一比(差 ≤ 0.5px、格數與順序相同)。
+// **在「捲軸不佔版面」的幾何下比**(macOS 預設 overlay 捲軸;URL 帶 `i61overlay` 時開頁前注入三種代理 / 探針的 `::-webkit-scrollbar{width:0}`):
+// 載入完那一格 12 列、超過上限,傳統捲軸機器上會長出直捲軸 —— 欄寬分配的可用寬扣掉捲軸(`resolvedWidths` 取 `centerBodyWidth`)、右釘選區讓出捲軸寬,
+// 這是任何一張表長出捲軸都會有的位移(AG Grid 37 `updatePinnedColumnStickyOffsets` 同),不是載入中造成的,不得混進比較。
+// 前置會驗兩格的直捲軸寬都是 0(注入真的生效),否則比較不公平 → 紅(儀器失效,不是放行)。其餘各條在預設(傳統捲軸)幾何下量。
+// 比對函式 `i61HeaderDiff` 獨立成具名函式;對照組直接抽本段原文跑(把載入中那一格的勾選欄拿掉 = 產品端自畫骨架少了系統欄,必須紅;交接夾 bl723/i61-harness.mjs)。
+// 骨架色條的對齊(2026-12-20,BL-723 規格核對 N1;data-table.spec.md「十三」「每一欄的色條照該欄的對齊」):也在「捲軸不佔版面」的幾何下量,
+// 載入中每一根資料欄色條對到載入完那一格同一欄格子的內容那一側(靠左欄左緣 = 格左緣 + 格內距、置右欄右緣 = 格右緣 − 格內距、置中欄中心 = 格中心),
+// 差 ≤ 0.5px;這則的金額欄是 currency(置右),靠左與置右都量不到就紅。對照組:改版前的建置(色條一律靠左)必須只紅這一條;
+// 置右群組的位移正負號寫反(+0.4 × 格內距)也必須紅。
+function i61HeaderDiff(a, b) {
+  if (!a?.length || !b?.length) return { ok: false, why: `表頭量不到(載入中 ${a?.length ?? 0} 格、載入完 ${b?.length ?? 0} 格)` }
+  if (a.length !== b.length) return { ok: false, why: `表頭格數不同(載入中 ${a.length}:${a.map((c) => c.key).join('|')};載入完 ${b.length}:${b.map((c) => c.key).join('|')})` }
+  const bad = a.map((c, i) => ({ i, key: c.key, keyB: b[i].key, lane: c.lane, laneB: b[i].lane, dx: Math.round((c.x - b[i].x) * 100) / 100, dw: Math.round((c.w - b[i].w) * 100) / 100 }))
+    .filter((d) => d.key !== d.keyB || d.lane !== d.laneB || Math.abs(d.dx) > 0.5 || Math.abs(d.dw) > 0.5)
+  return bad.length ? { ok: false, why: `位置不同 ${bad.length} 格:${JSON.stringify(bad.slice(0, 4))}` } : { ok: true, why: `${a.length} 格位置相同` }
+}
+/** 頁面裡執行(不得引用外層變數):三張表的表頭格與表身狀態。 */
+function i61Measure() {
+  const outerOf = (sel) => document.querySelector(`${sel} [data-data-table-outer]`)
+  const vTOf = (root) => parseFloat(root?.querySelector('[style*="--table-vscroll-w"]')?.style.getPropertyValue('--table-vscroll-w') ?? 'NaN')
+  const header = (root) => {
+    if (!root) return null
+    const o = root.getBoundingClientRect()
+    const vT = vTOf(root)
+    const at = (el, lane, key) => {
+      const r = el.getBoundingClientRect()
+      return { key, lane, x: lane === 'right' ? (o.right - vT) - r.right : r.left - o.left, w: r.width }
+    }
+    // 只量畫得出來的格:display:none 的格子還在 DOM 裡,但使用者看不到它,不算在表頭裡(否則少一欄也比得出「格數相同」)
+    const shown = (el) => el.getClientRects().length > 0
+    return [...root.querySelectorAll('[data-datatable-header-panel]')].filter(shown).flatMap((panel) => {
+      const lane = panel.getAttribute('data-datatable-header-panel')
+      return [at(panel, lane, `panel:${lane}`), ...[...panel.querySelectorAll('[role="columnheader"]')].filter(shown).map((el) => {
+        const text = el.textContent.trim()
+        return at(el, lane, text || (el.querySelector('[role="checkbox"]') ? 'select' : `empty@${lane}`))
+      })]
+    })
+  }
+  const body = (root) => {
+    if (!root) return null
+    const sc = root.querySelector('[data-datatable-hscroll]')
+    const rows = root.querySelector('[data-datatable-rows]')
+    const hdr = root.querySelector('.dtHeaderRowGroup')
+    const bands = [...root.querySelectorAll('[data-row-shell-band="loading"]')]
+    const r2 = (n) => Math.round(n * 100) / 100
+    return {
+      vT: vTOf(root),
+      busy: root.getAttribute('aria-busy'), rowsBusy: rows?.getAttribute('aria-busy') ?? null,
+      empty: root.querySelectorAll('[data-datatable-empty]').length,
+      dataRows: root.querySelectorAll('[data-datatable-rows] [data-datatable-panel="center"] [role="row"][data-row-index]').length,
+      bands: bands.length, bandsHidden: bands.every((b) => b.getAttribute('aria-hidden') === 'true'),
+      bandPanels: bands.map((b) => b.closest('[data-datatable-panel]')?.getAttribute('data-datatable-panel')).join(','),
+      bandH: bands.map((b) => r2(b.getBoundingClientRect().height)),
+      bandAnim: bands.map((b) => getComputedStyle(b).animationName).join(','),
+      rowsH: rows ? r2(rows.getBoundingClientRect().height) : null,
+      viewH: sc && hdr ? r2(sc.clientHeight - hdr.offsetHeight) : null,
+      pagerBars: root.parentElement?.querySelectorAll('[data-layout-region="control-row"]').length ?? 0,
+      rowH: root.querySelector('[data-datatable-panel="center"] [role="row"][data-row-index]')?.getBoundingClientRect().height ?? null,
+    }
+  }
+  // 骨架色條的對齊 vs 載入完那一格同一欄格子的對齊:兩格欄位位置相同(表頭逐格比過),所以拿「量到表格外框左緣的距離」直接對。
+  // 只認畫出來的線(`svg > g > line`,不靠群組名,改版前的建置也量得到),系統欄(格子的 data-column-id 是 __ 開頭)略過。
+  const skeletonAlign = (ld, ok) => {
+    if (!ld || !ok) return null
+    const oL = ld.getBoundingClientRect().left, oK = ok.getBoundingClientRect().left
+    const out = { bars: 0, sys: 0, byAlign: {}, worst: 0, bad: [], notes: [] }
+    for (const band of ld.querySelectorAll('[data-row-shell-band="loading"]')) {
+      const lane = band.closest('[data-datatable-panel]')?.getAttribute('data-datatable-panel')
+      const cells = [...ok.querySelectorAll(`[data-datatable-panel="${lane}"] [role="row"][data-row-index="0"] :is([role="cell"], [role="gridcell"])`)]
+        .map((c) => ({ c, r: c.getBoundingClientRect() }))
+      for (const l of band.querySelectorAll('svg > g > line')) {
+        const r = l.getBoundingClientRect(); const sw = parseFloat(getComputedStyle(l).strokeWidth)
+        const cx = r.left + r.width / 2 - oL
+        const hit = cells.find(({ r: b }) => cx >= b.left - oK && cx < b.right - oK)
+        if (!hit || !Number.isFinite(sw)) { out.notes.push(`${lane} 有一根色條對不到載入完那一格的格子(中心 ${cx.toFixed(1)})`); continue }
+        const col = hit.c.getAttribute('data-column-id')
+        if (!col || col.startsWith('__')) { out.sys++; continue }
+        const cs = getComputedStyle(hit.c)
+        const align = cs.textAlign === 'right' || cs.textAlign === 'end' ? 'right' : cs.textAlign === 'center' ? 'center' : 'left'
+        const L = hit.r.left - oK, R = hit.r.right - oK
+        const off = align === 'right' ? (cx + sw / 2) - (R - parseFloat(cs.paddingRight))
+          : align === 'center' ? cx - (L + R) / 2 : (cx - sw / 2) - (L + parseFloat(cs.paddingLeft))
+        out.bars++; out.byAlign[align] = (out.byAlign[align] ?? 0) + 1
+        out.worst = Math.max(out.worst, Math.abs(off))
+        if (Math.abs(off) > 0.5) out.bad.push({ col, align, off: Math.round(off * 100) / 100 })
+      }
+    }
+    return out
+  }
+  const loading = outerOf('[data-datatable-loading-pair="loading"]')
+  const loaded = outerOf('[data-datatable-loading-pair="loaded"]')
+  const paged = [...document.querySelectorAll('[data-data-table-outer]')].find((r) => !r.closest('[data-datatable-loading-pair]')) ?? null
+  return { headLoading: header(loading), headLoaded: header(loaded), loading: body(loading), loaded: body(loaded), paged: body(paged), align: skeletonAlign(loading, loaded) }
+}
+{
+  const STORY_LOADING = `${BASE}/iframe.html?id=design-system-components-datatable-展示--loading&viewMode=story`
+  const READY = '[data-datatable-loading-pair="loaded"] [role="row"][data-row-index]'
+  await page.addInitScript(() => {
+    if (!new URLSearchParams(location.search).has('i61overlay')) return
+    const s = document.createElement('style')
+    s.textContent = '.dtScrollbarProbe::-webkit-scrollbar,[data-datatable-vscroll-proxy]::-webkit-scrollbar,[data-datatable-hscroll-proxy]::-webkit-scrollbar{width:0;height:0}'
+    // 開頁腳本跑的時候文件可能還沒有根節點(實測:直接 documentElement.appendChild 拋 null)→ 等根節點出現再掛
+    const add = () => (document.head ?? document.documentElement).appendChild(s)
+    if (document.documentElement) add()
+    else new MutationObserver((_, ob) => { if (document.documentElement) { ob.disconnect(); add() } }).observe(document, { childList: true })
+  })
+  // (1)捲軸不佔版面的幾何:表頭逐格比
+  await loadStory(`${STORY_LOADING}&i61overlay=1`, READY)
+  await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
+  const o = await page.evaluate(i61Measure)
+  // (2)預設幾何(這台的傳統捲軸):其餘各條
+  await loadStory(STORY_LOADING, READY)
+  await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
+  const m = await page.evaluate(i61Measure)
+  if (!o.loading || !o.loaded || !m.loading || !m.loaded || !m.paged) record('I61', '載入中:三張表都量得到(否則以下斷言空轉)', false, JSON.stringify({ o, m }).slice(0, 400))
+  else {
+    const d = i61HeaderDiff(o.headLoading, o.headLoaded)
+    const rightW = (h) => h.find((c) => c.key === 'panel:right')?.w ?? 0
+    record('I61', `前置:載入完那一格真的有資料列(${o.loaded.dataRows} 列);表頭有勾選欄、左釘選區、右釘選區(⋮ 操作欄,寬 ${rightW(o.headLoaded)}px);兩格直捲軸寬都是 0(捲軸不佔版面的幾何真的生效)`,
+      o.loaded.dataRows > 0 && o.headLoaded.some((c) => c.key === 'select') && o.headLoaded.some((c) => c.key === 'panel:left') && rightW(o.headLoaded) > 0 && o.loading.vT === 0 && o.loaded.vT === 0,
+      JSON.stringify({ head: o.headLoaded.map((c) => `${c.key}@${c.lane}:${Math.round(c.w)}`), vT: [o.loading.vT, o.loaded.vT] }))
+    record('I61', `載入中與載入完,表頭每一格與三個表頭面板的寬與位置相同(含勾選欄、左釘選欄、右側 ⋮ 操作欄;${d.why})`, d.ok, d.why)
+    const al = o.align
+    record('I61', `載入中:骨架色條的對齊 = 載入完那一格同一欄格子的對齊(靠左欄對左緣、置右欄對右緣、置中欄對中心;${al ? `資料欄 ${al.bars} 根 ${JSON.stringify(al.byAlign)}、系統欄略過 ${al.sys} 根、最大差 ${al.worst.toFixed(2)}px` : '量不到'};靠左與置右都要量到,否則空轉)`,
+      // 兩格欄位位置相同才比得了:直捲軸寬不是 0(捲軸不佔版面的注入沒生效)= 比較不公平 → 紅(儀器失效,不是放行)
+      !!al && o.loading.vT === 0 && o.loaded.vT === 0 && al.notes.length === 0 && (al.byAlign.left ?? 0) > 0 && (al.byAlign.right ?? 0) > 0 && al.bad.length === 0,
+      al ? `直捲軸寬 ${o.loading.vT} / ${o.loaded.vT};${JSON.stringify(al.bad.slice(0, 4))}${al.notes.length ? ';' + al.notes.slice(0, 3).join(';') : ''}` : '')
+    const keysA = (m.headLoading ?? []).map((c) => `${c.key}@${c.lane}`).join('|'), keysB = (m.headLoaded ?? []).map((c) => `${c.key}@${c.lane}`).join('|')
+    record('I61', `傳統捲軸幾何下,載入中與載入完的表頭欄位與順序相同(直捲軸寬 ${m.loading.vT} / ${m.loaded.vT}px)`, keysA !== '' && keysA === keysB, `${keysA} ≠ ${keysB}`)
+    record('I61', '載入中:沒有空狀態、沒有資料列,根節點與列容器都標 aria-busy', m.loading.empty === 0 && m.loading.dataRows === 0 && m.loading.busy === 'true' && m.loading.rowsBusy === 'true', JSON.stringify(m.loading))
+    record('I61', `載入中:左 / 中 / 右三個面板各一條骨架帶、都 aria-hidden、照 Skeleton 脈動(${m.loading.bandPanels};${m.loading.bandAnim})`,
+      m.loading.bands === 3 && m.loading.bandPanels === 'left,center,right' && m.loading.bandsHidden && m.loading.bandAnim.split(',').every((a) => a && a !== 'none'), JSON.stringify(m.loading))
+    record('I61', `載入中:骨架剛好填滿高度上限(三條帶 ${m.loading.bandH.join(' / ')}、列區 ${m.loading.rowsH}、可視 ${m.loading.viewH}px,差 ≤ 1)`,
+      m.loading.bandH.length === 3 && m.loading.bandH.every((h) => Math.abs(h - m.loading.viewH) <= 1) && Math.abs(m.loading.rowsH - m.loading.viewH) <= 1 && m.loading.viewH > 100, JSON.stringify(m.loading))
+    record('I61', '載入完:不再標 aria-busy、沒有載入中的骨架帶', m.loaded.busy === null && m.loaded.rowsBusy === null && m.loaded.bands === 0, JSON.stringify(m.loaded))
+    const rowH = m.loaded.rowH
+    record('I61', `分頁的表格載入中:骨架 = 每頁 10 筆那麼高(帶 ${m.paged.bandH[0]}px = 10 × 列高 ${rowH}px,差 ≤ 1)、沒有分頁列、沒有空狀態`,
+      m.paged.bands === 1 && rowH > 0 && Math.abs(m.paged.bandH[0] - 10 * rowH) <= 1 && m.paged.pagerBars === 0 && m.paged.empty === 0, JSON.stringify({ ...m.paged, rowH }))
   }
 }
 
@@ -7171,7 +7435,7 @@ for (const [label, r, c, kind] of [
   })
 
   // T9(2026-12-04,bl084 規格核對 M3;下游要件「虛擬捲動與左右釘選欄」,data-table.spec.md「樹狀搬移」那一句):
-  // 量測頁 subtask-move-virtual-pinned = 60 列全部展開、表格高度上限(虛擬捲動,列靠 transform 定位)、編號欄釘在左邊、狀態欄釘在右邊。
+  // 量測頁 subtask-move-virtual-pinned = 60 列全部展開、表格高度上限(虛擬捲動;2026-12-14 單盒結構起每一列靠定位外層 `role="presentation"` 的行內 top 定位,列自己沒有 transform)、編號欄釘在左邊、狀態欄釘在右邊。
   // 落點 = 指標底下看得到的那一列(BL-177),這裡量樹狀模式在這種表上也成立:捲到中段放進去、指標停在釘選欄的格上放開。
   const T9_STORY = 'subtask-move-virtual-pinned'
   // 捲到第 29 列的位置(功能「首頁推薦排序」SHOP-300 那一組在上方,下一組「結帳頁地址自動完成」SHOP-310 也在畫面上)

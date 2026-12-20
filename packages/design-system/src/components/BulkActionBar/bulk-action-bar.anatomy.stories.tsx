@@ -173,7 +173,7 @@ export const Accessibility: Story = {
       <section>
         <H3 paragraph>ARIA roles</H3>
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
-          <li><code>role="group"</code> on root + <code>aria-label="批次操作"</code>(可 i18n override;2026-07-06 自 toolbar 降級——未實作 toolbar 角色的方向鍵移動焦點,宣告 toolbar 等於讓輔助科技說「工具列」卻按方向鍵沒反應;group 語意誠實)</li>
+          <li><code>role="toolbar"</code> on root + <code>aria-label="批次操作"</code>(可 i18n override;2026-12-19 起由 2026-07-06 的 group 改回 toolbar —— 方向鍵移動焦點已實作,讀屏念「工具列」,按方向鍵真的會換鈕;只有清除與一個動作、不到 3 顆時照 APG 維持 <code>role="group"</code>、每顆一站)</li>
           <li>Clear icon:<code>aria-label="清除選取"</code></li>
           <li>actions slot 內各 button 由 consumer 提供 aria-label / 文字</li>
           <li>擴選提示列用 Alert(自帶 <code>role="status"</code> + <code>aria-live="polite"</code>)</li>
@@ -184,7 +184,7 @@ export const Accessibility: Story = {
         <H3 paragraph>鍵盤(預期 consumer 在 page 層級監聽)</H3>
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
           <li><kbd>Esc</kbd> → 觸發 <code>onClearSelection()</code>(consumer 在 page-level keydown 監聽)</li>
-          <li>Tab 序:close → actions(count 是純文字 / aria 朗讀對象,非 tab stop)</li>
+          <li>3 顆以上時整條只停一次 Tab(預設停在清除鈕;回來時停在上次那一顆),<kbd>←</kbd> <kbd>→</kbd> 在清除鈕與各操作之間換、<kbd>Home</kbd> / <kbd>End</kbd> 到頭尾,不繞回;再按 Tab 一下離開(count 是純文字 / aria 朗讀對象,不是停點)</li>
           <li>提示列的句中連結是 <code>{'<Button variant="link" inline>'}</code>(原生 button),Tab 停得到、Enter / 空白觸發</li>
         </ul>
       </section>

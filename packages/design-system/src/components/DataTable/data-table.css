@@ -282,6 +282,23 @@
   background-color: var(--dt-underlay, var(--canvas));
   background-image: var(--dt-header-panel-tint), linear-gradient(var(--surface), var(--surface)), var(--dt-underlay-tint, none);
 }
+/* 列區的兩塊釘選面板畫的是同樣那幾層,只是換一種畫法(2026-12-19,BL-011):實底照舊用 background-color,
+   上面兩層(`--surface`、中間那層 `--dt-underlay-tint-color`)改用鋪滿整個盒子的內陰影實心填,不用同色漸層。
+   為什麼:這兩塊各是一整個跟列區一樣高的圖層,快捲時每捲過一格就有新的一塊 256×256 的磚要畫。量到的是同色漸層每塊磚的
+   光柵處理器時間是實心填的十幾倍(同一趟捲動、降速 8 倍:左面板 35–58ms / 17–23 塊 → 2.6–3.4ms,右面板 14–20ms → 1.0–1.2ms),
+   連續快捲時出現過釘選區整段露白、同一段時間中央區前緣也有空白幀的那一趟,空白就集中在這一層
+   (證據:governance/planning/2026-12-17-bl011-scroll-performance-evidence.md「4-14」)。
+   畫面:同樣幾層疊出來的顏色。同色漸層會抖色(淺色約 3% 的點在一個色版差 1 色階,深色是 29 / 30 兩個色階交錯),
+   實心填是均勻的一個色階(淺色 255、深色 30),每一點最多差 1 色階;分數解析度(1.25 / 1.5 倍)下面板邊緣那一欄像素與原畫法相同。
+   試過改用兩個偽元素的 background-color:成本一樣低,但分數解析度下面板邊緣那一欄像素會變(差 3–7 色階),不採。
+   這不是「線」:凍結邊界線照舊是 1px 偽元素(下方 `.dtPanelBoundary*`),不用陰影畫。
+   表頭那一列不改(高一列、黏頂,不隨直向捲動重畫)。主閘 I28 比的是兩邊「實底相同、上面疊的層數與顏色相同」,不比寫法。 */
+[data-datatable-rows] > .dtStickyLane {
+  background-image: none;
+  box-shadow:
+    inset 0 0 0 100vmax var(--surface),
+    inset 0 0 0 100vmax var(--dt-underlay-tint-color, transparent);
+}
 /* 表格根節點的焦點框(試算表模式沒有格游標時由根節點畫 `focus-ring-inset`,data-table.spec.md「試算表模式」)要四邊完整 2px。
    單盒結構(2026-12-14,BL-011)下黏頂表頭(z 2)與釘選面板(z 3)是有層級的定位元素,畫在根節點的 outline 上面,
    蓋掉內側那 1px(規格核對 B-10:頂邊、左釘選、左下只剩 1px)。這一層照抄根節點此刻的 outline(inherit:根節點沒畫框時也是 none,

@@ -30,9 +30,9 @@
  */
 
 import fs from 'node:fs'
-import vm from 'node:vm'
 import yaml from 'js-yaml'
 import { globSync } from 'node:fs'
+import { readComponentMeta } from '../../lib/component-meta.mjs' // componentMeta 讀法的唯一住處(BL-710 抽出;UI 幾何對照表產生器共用)
 
 const args = process.argv.slice(2)
 const isCheck = args.includes('--check')
@@ -52,17 +52,6 @@ const COMPONENTS_DIR = 'packages/design-system/src/components'
 
 function toKebab(name) {
   return name.replace(/[A-Z]/g, (c, i) => (i === 0 ? c.toLowerCase() : `-${c.toLowerCase()}`))
-}
-
-// componentMeta 可能引用同檔的字面常數(Tag:`sizes.sm.height: TAG_HEIGHT_PX.sm`)。空 context 求值會丟 ReferenceError,
-// 元件就被當成「略過」—— 那是量具讀不懂,不是元件沒遷移(BL-279 搬進 PR CI 前實測:Tag 因此被略過)。
-// 只收單行、本身就是純字面值的頂層常數:每個各自在空 context 求值,求得出來才放進 context;仍不給 process / require,沙箱邊界不變。
-function literalConstants(tsxContent) {
-  const context = {}
-  for (const match of tsxContent.matchAll(/^(?:export )?const ([A-Z][A-Z0-9_]*) = (.+?)(?: as const)?$/gm)) {
-    try { context[match[1]] = vm.runInNewContext(`(${match[2]})`, {}, { timeout: 50 }) } catch { /* 不是純字面值:不放 */ }
-  }
-  return context
 }
 
 function compileOne(componentName) {
@@ -95,19 +84,15 @@ function compileOne(componentName) {
   const specMeta = yaml.load(fmMatch[1])
 
   const tsxContent = fs.readFileSync(tsxPath, 'utf-8')
-  const metaMatch = tsxContent.match(/export const \w+Meta = (\{[\s\S]*?\n\}) as const/)
-  if (!metaMatch) {
+  // Phase 4:vm 空沙箱求值(取代 eval),同檔純字面常數才給 —— 讀法住 scripts/lib/component-meta.mjs
+  const read = readComponentMeta(tsxContent)
+  if (!read.found) {
     return { component: componentName, skipped: true, reason: 'no componentMeta export(Phase 1 未 migration)' }
   }
-
-  // Phase 4:vm.runInNewContext sandbox 取代 eval
-  // Context = {} 空物件,無法存取 process/fs/require 等,compile-safe
-  let tsxMeta
-  try {
-    tsxMeta = vm.runInNewContext(`(${metaMatch[1]})`, literalConstants(tsxContent), { timeout: 500 })
-  } catch (e) {
-    return { component: componentName, skipped: true, reason: `componentMeta parse error: ${e.message}` }
+  if (read.error) {
+    return { component: componentName, skipped: true, reason: `componentMeta parse error: ${read.error}` }
   }
+  const tsxMeta = read.meta
 
   // Validate keys alignment
   const errors = []

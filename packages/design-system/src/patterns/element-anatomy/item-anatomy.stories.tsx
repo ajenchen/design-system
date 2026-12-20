@@ -3,10 +3,10 @@
 // @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#ListBody(「分享名單:角色選擇器與移除確認」的分享對話框:觸發鈕 + 標頭 + 主體照這一則;不放頁尾,關閉靠標題列 ×,BL-448)
 import type { Meta } from '@storybook/react-vite'
 import { useId, useRef, useState } from 'react'
-import type { MouseEvent } from 'react'
+import type { MouseEvent, Ref } from 'react'
 import {
   Mail, Bell, Settings, Star, ChevronRight, Globe, Lock,
-  Trash2, MoreVertical, Download, RotateCw, Share2, RefreshCw, X, ChevronDown, Search, SearchX,
+  Trash2, MoreVertical, Download, RotateCw, Share2, RefreshCw, X, ChevronDown, Search, SearchX, Hash,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
@@ -34,6 +34,7 @@ import { ExampleSection } from '@/design-system/stories-helpers/examples/tutoria
 import { ItemAvatar, ItemContent, ItemIcon, ROW_TEXT_PADDING, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { Input } from '@/design-system/components/Input/input'
+import { useFormValidation } from '@/design-system/components/Field/field'
 import { Select } from '@/design-system/components/Select/select'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Badge } from '@/design-system/components/Badge/badge'
@@ -1722,6 +1723,26 @@ function RemoveMemberConfirm({ member, open, onOpenChange, onConfirm }: {
 }
 
 /**
+ * 邀請欄:一個 Email 欄位 + 「邀請」(分享對話框與專案成員面板共用)。需要填的只有 Email、唯一擋住送出的是它空白 → 表單 + 送出鈕,
+ * 空白時「邀請」停用(form-validation.spec.md「Submit Button 狀態」第三列「需要填的欄位只有一個」,寫法照同段:hook 的 soleRequiredField 算、
+ * `type="submit"`;在欄位裡按 Enter 也送出)。欄位 → 「邀請」= tight(layoutSpace.spec.md 總原則 ①「操作它」:「邀請」送出的就是這一欄),
+ * 不是 action-bar.spec.md「搜尋框 / 標題」那種並列的操作群。
+ */
+function InviteRow({ inputRef, placeholder }: { inputRef: Ref<HTMLInputElement>; placeholder: string }) {
+  const form = useFormValidation({
+    initialValues: { email: '' },
+    soleRequiredField: 'email',
+    onSubmit: () => { done('已寄出邀請')() },
+  })
+  return (
+    <form onSubmit={form.handleSubmit} className="flex gap-[var(--layout-space-tight)]">
+      <Input ref={inputRef} type="email" aria-label="以 Email 邀請成員" placeholder={placeholder} {...form.getInputProps('email')} />
+      <Button type="submit" variant="tertiary" disabled={form.submitDisabled}>邀請</Button>
+    </form>
+  )
+}
+
+/**
  * 分享對話框裡「已加入的人」:上方邀請欄位,下方每一列 = 大頭像 + 名字(medium;外部協作者名字後面一枚「外部」)+ 職稱 · 信箱 + 列尾的角色選擇器。
  * - 對話框本身就是看得出邊界的容器:邀請欄與名單在同一個容器裡,名單外不再另外包框(像選單)。
  * - 列:成員名單 = 快速找 → `ROW_TEXT_PADDING.scanning.md`(上下 = (欄位高 − 第一行行高)/2)、ItemContent `mode="scanning"`、
@@ -1767,10 +1788,7 @@ function ShareMembersDialog({ defaultOpen = false, initialMembers = PROJECT_MEMB
         </DialogHeader>
         <DialogBody>
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <div className="flex gap-[var(--layout-space-tight)]">
-              <Input ref={inviteRef} type="email" aria-label="以 Email 邀請成員" placeholder="輸入同事的 Email 邀請加入專案" />
-              <Button variant="tertiary" onClick={done('已寄出邀請')}>邀請</Button>
-            </div>
+            <InviteRow inputRef={inviteRef} placeholder="輸入同事的 Email 邀請加入專案" />
             {members.length > 0 && (
               <ul ref={listRef} aria-label="已加入「官網改版」的人" className="flex flex-col">
                 {/* 列的 key 用資料 id(用索引當 key,移除前面的列後焦點會停在另一筆資料的選擇器上 —— keyboard-model-canonical.md「鍵盤移除接力」) */}
@@ -1846,11 +1864,16 @@ export const RowRemovalFocusEmpty = {
 }
 
 // 只給量測閘用(test-only):MenuItem 的後綴對到哪個位置 —— 大頭像 + 說明的列:只有 tag(第一行行尾)/ 只有箭頭(列尾,跟頭像同一條線)/
-// tag + 箭頭(箭頭排在第一行行尾、tag 的右邊,這一列不放列尾);第四列是小圖示的列,列尾在第一行(menu-item.spec.md「後綴的位置與對齊」)
+// tag + 箭頭(箭頭排在第一行行尾、tag 的右邊,這一列不放列尾);第四列是小圖示的列,列尾在第一行(menu-item.spec.md「後綴的位置與對齊」)。
+// 第二行行尾(BL-370):第五列小圖示 + 說明 + 第二行行尾 + 箭頭(列尾在第一行,和行尾並存);第六列大頭像 + 說明 + 第二行行尾 + 箭頭、沒有 tag
+//(右邊看得到要比較的東西 → 箭頭排在第一行行尾,這一列不放列尾;row-suffix.spec.md「一翻兩瞪眼」第 1 題)。
+// 第五列單獨一份清單:它的列尾佔第一行最右邊,兩個行尾停在列尾左邊;跟沒有列尾的列放同一份清單,行尾右緣本來就差一個列尾寬
+//(閘的「同一份清單行尾右緣同一個 x」量的是同一種列;選單裡混放有 / 沒有列尾的列,既有的 tag 也是這樣)
 export const MenuItemRowEndProbe = {
   name: 'MenuItem 後綴的位置',
   tags: ['test-only'],
   render: () => (
+    <div className="flex flex-col gap-4">
     <MenuFrame width={360}>
       <MenuItem role="presentation" size="md" avatar={{ src: avatarSrc('Alice Chen', 64), alt: 'Alice', color: 'indigo' as const }} description="Design team lead" tag={<Tag size="md" color="blue">Pro</Tag>}>
         Alice Chen
@@ -1864,7 +1887,16 @@ export const MenuItemRowEndProbe = {
       <MenuItem role="presentation" size="md" startIcon={Mail} description="每日寄送摘要信件" endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
         電子郵件通知
       </MenuItem>
+      <MenuItem role="presentation" size="md" avatar={{ src: avatarSrc('Dave Lin', 64), alt: 'Dave Lin', color: 'blue' as const, hoverCard: personHover('Dave Lin') }} description="回歸測試全數通過" descriptionLineEndContent={<Badge count={2} variant="critical" aria-label="2 則未讀" />} endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
+        Dave Lin
+      </MenuItem>
     </MenuFrame>
+    <MenuFrame width={360}>
+      <MenuItem role="presentation" size="md" startIcon={Bell} description="提及你與指派給你的" descriptionLineEndContent={<Badge count={5} variant="critical" aria-label="5 則未讀" />} endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
+        收件匣
+      </MenuItem>
+    </MenuFrame>
+    </div>
   ),
 }
 
@@ -1934,10 +1966,7 @@ function MemberListPanel() {
   }
   return (
     <div className="flex w-[360px] flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
-      <div className="flex gap-[var(--layout-space-tight)]">
-        <Input ref={inviteRef} type="email" aria-label="以 Email 邀請成員" placeholder="輸入 Email 邀請" />
-        <Button variant="tertiary" onClick={done('已寄出邀請')}>邀請</Button>
-      </div>
+      <InviteRow inputRef={inviteRef} placeholder="輸入 Email 邀請" />
       <ul ref={listRef} aria-label="專案成員" className="flex flex-col">
         {members.map((member) => (
           // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
@@ -2140,6 +2169,111 @@ export const RowEndPositions = {
       >
         <NotificationSettingsCard />
         <ExampleCaption>下拉在名字與說明兩行的中間;三列的下拉同寬、右緣對齊。</ExampleCaption>
+      </TutorialRule>
+    </TutorialPage>
+  ),
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   9. 滑過才出現的操作:行尾讓位給列尾(row-suffix.spec.md「一條限制」倒數第二列;成組切換,BL-370)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const CONVERSATION_ACTIONS = (name: string) => [
+  { label: '標為已讀', done: `已將與 ${name} 的對話標為已讀`, doneVariant: 'neutral' as const },
+  { label: '靜音這段對話', done: `已靜音與 ${name} 的對話`, doneVariant: 'neutral' as const },
+  { label: '封存', done: `已封存與 ${name} 的對話`, doneVariant: 'neutral' as const },
+]
+
+/** 第一段:訊息中心的對話清單(大頭像 + 預覽兩行;時間、未讀數在行尾;每一列滑過 / 鍵盤走到才出現同一顆「⋯」)。 */
+function ConversationActionsPanel() {
+  return (
+    <div className="w-[360px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+      <ul aria-label="最近的對話" className="flex flex-col">
+        {CONVERSATIONS.map((c) => (
+          // group/row:列的 hover 群組(ItemSuffix hoverGroup="row")
+          // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
+          <li key={c.id} className={cn('group/row flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
+            <ItemAvatar mode="block" src={avatarSrc(c.name, 64)} alt={c.name} />
+            <ItemContent
+              className="flex-1"
+              label={c.name}
+              labelClassName="font-medium"
+              labelEndContent={c.external ? <Tag size="sm">外部</Tag> : undefined}
+              labelLineEndContent={c.time}
+              description={c.preview}
+              descriptionWrap={false}
+              descriptionLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
+              // 「⋯」收起時行尾就是最右端 → 與字的最小距離 = 面板的 loose(同第一段)
+              rowPaddingEnd="var(--layout-space-loose)"
+            />
+            {/* 只放一顆滑過才出現的列尾:大頭像 + 說明 → 它跟頭像那條線,出現時同一列的行尾藏起(ItemContent 自己做,不另寫);
+                與字的最小距離 = 面板的 loose、列距 12 → 兩個都傳(同第二段成員名單) */}
+            <ItemSuffix hoverReveal hoverGroup="row" rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">
+              <DemoMenu items={CONVERSATION_ACTIONS(c.name)}>
+                <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label={`與 ${c.name} 的對話:更多操作`} />
+              </DemoMenu>
+            </ItemSuffix>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+const CHANNELS: { id: string; name: string; topic: string; unread: number }[] = [
+  { id: 'design', name: 'design-system', topic: '元件規格與設計語言討論', unread: 4 },
+  { id: 'frontend', name: 'frontend', topic: '前端架構、建置與效能', unread: 0 },
+  { id: 'release', name: 'release-train', topic: '每週二發版排程與檢查清單', unread: 12 },
+]
+
+/** 第二段:頻道清單(小圖示 + 名字 + 說明;未讀數在第一行行尾;每一列滑過 / 鍵盤走到才出現同一顆「⋯」)。 */
+function ChannelActionsPanel() {
+  return (
+    <div className="w-[360px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+      <ul aria-label="頻道" className="flex flex-col">
+        {CHANNELS.map((c) => (
+          // @layout-space-magic-ok: 圖示到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
+          <li key={c.id} className={cn('group/row flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
+            <ItemIcon icon={Hash} />
+            <ItemContent
+              className="flex-1"
+              label={c.name}
+              labelClassName="font-medium"
+              labelLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
+              description={c.topic}
+              descriptionWrap={false}
+              rowPaddingEnd="var(--layout-space-loose)"
+            />
+            <ItemSuffix hoverReveal hoverGroup="row" rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">
+              <DemoMenu items={CONVERSATION_ACTIONS(`#${c.name}`)}>
+                <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label={`#${c.name}:更多操作`} />
+              </DemoMenu>
+            </ItemSuffix>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+export const RowEndRevealSwap = {
+  name: '滑過才出現的操作:行尾讓位給列尾',
+  render: () => (
+    <TutorialPage>
+      <TutorialRule
+        title="大頭像 + 說明的列:操作出現時行尾藏起"
+        note={<>訊息中心的對話清單每一列都有時間與未讀數(<strong>行尾</strong>),還要一顆「⋯」。這種大頭像 + 預覽兩行的列,列尾跟頭像同一條線、在兩行中間,和時間、未讀數高低不一,不能同時出現 → 「⋯」做成滑過才出現、放<strong>列尾</strong>:平常看時間與未讀數;滑過那一列、或用 Tab 走到「⋯」時,時間與未讀數藏起、「⋯」出現;移開就換回來。每一列滑過出現的都是同一顆「⋯」。藏起來的時間與未讀數讀屏照樣念得到,所以行尾只放狀態、操作都放列尾。「⋯」要一直看得到的話,照「列後面的三個位置」第三段排在第一行行尾。</>}
+      >
+        <ConversationActionsPanel />
+        <ExampleCaption>滑過任一列:時間與未讀數藏起,「⋯」出現在頭像那條線;Tab 走到「⋯」也一樣。</ExampleCaption>
+      </TutorialRule>
+
+      <TutorialRule
+        title="小圖示的列:行尾與列尾並存"
+        note={<>頻道清單是小圖示 + 名字 + 說明,列尾在第一行、和未讀數同一條線 → 兩者可以同時出現:滑過時「⋯」出現在未讀數右邊,未讀數不藏。只有列尾會和行尾不同高的列(大頭像或比 24 高的列尾,又有說明)才換。</>}
+      >
+        <ChannelActionsPanel />
+        <ExampleCaption>滑過任一列:「⋯」出現在未讀數右邊,兩者都在名字那一行。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),

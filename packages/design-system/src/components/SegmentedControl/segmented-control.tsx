@@ -10,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/compone
 import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-keyboard'
 
 /**
  * SegmentedControl — 互斥多選一的 value 選擇器
@@ -123,6 +124,9 @@ const SegmentedControl = React.forwardRef<
       () => ({ size: resolvedSize, width, iconOnly, disabled: resolvedDisabled }),
       [resolvedSize, width, iconOnly, resolvedDisabled],
     )
+    // 放在工具列裡(role="toolbar";Toolbar、Calendar 工具列):每一項改當工具列的控件 —— 停點與 ← → 歸工具列、↑ ↓ 在組裡繞,
+    // 自己的 roving 關掉(W3C APG Toolbar 範例的 radio group;spec「Keyboard 行為」在工具列裡那條、keyboard-model-canonical.md「工具列」)
+    const inToolbar = React.useContext(ToolbarRadiosContext)
 
     return (
       <SegmentedControlContext.Provider value={ctxValue}>
@@ -141,6 +145,8 @@ const SegmentedControl = React.forwardRef<
             onValueChange?.(v)
           }}
           disabled={resolvedDisabled}
+          rovingFocus={!inToolbar}
+          data-toolbar-radios={inToolbar ? '' : undefined}
           className={cn(segmentedControlVariants({ width }), className)}
           {...props}
         >
@@ -267,6 +273,10 @@ const SegmentedControlItem = React.forwardRef<
   SegmentedControlItemProps
 >(({ className, startIcon: StartIcon, badge, children, 'aria-label': ariaLabel, disabled, disabledReason, onClick, 'aria-describedby': describedByProp, ...restProps }, ref) => {
   const { size, width, iconOnly: groupIconOnly, disabled: groupDisabled } = React.useContext(SegmentedControlContext)
+  // 在工具列裡:停點由工具列給(先全部 -1,工具列的宿主挑一顆改 0);不在工具列裡由 Radix roving 管,連 tabIndex 這個鍵都不帶 ——
+  // 帶 `tabIndex: undefined` 會在 Radix Slot 合併時蓋掉 roving 給的 -1(子元件的 props 後蓋),每一項都變成 Tab 停點
+  const inToolbar = React.useContext(ToolbarRadiosContext)
+  const toolbarTabIndex = inToolbar ? { tabIndex: -1 } : {}
   const reasonId = React.useId()
   // 有原因的停用項:這一項停用、給了原因、整組沒停用(整組停用沒有原因可說,照舊全組跳過)
   const explained = Boolean(disabled && disabledReason && !groupDisabled)
@@ -306,6 +316,7 @@ const SegmentedControlItem = React.forwardRef<
         className,
       )}
       aria-label={ariaLabel}
+      {...toolbarTabIndex}
       {...restProps}
       disabled={explained ? false : disabled}
       aria-describedby={explained ? (describedByProp ? `${describedByProp} ${reasonId}` : reasonId) : describedByProp}

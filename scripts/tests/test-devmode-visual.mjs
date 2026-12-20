@@ -73,8 +73,9 @@ const tests = [
   {
     name: 'avatar-status-dot',
     storyId: 'design-system-components-avatar-設計原則--with-badge-overlay-rule',
-    targetSelector: '[aria-hidden="true"][class*="absolute"][class*="rounded-full"]',
-    desc: 'Avatar status dot — position:absolute, tiny ~8x8',
+    // 狀態點 2026-12-19 起是 PresenceDot 的 <svg data-presence-status>(BL-425 五種形狀),不再是 span.rounded-full —— 直接用它自己的屬性找,不靠 class 猜
+    targetSelector: 'svg[data-presence-status]',
+    desc: 'Avatar status dot(PresenceDot SVG)— position:absolute, tiny ~11x11(40px 頭像)',
   },
   {
     // 按鈕型連結(variant="link",有高度與內距、字包在 span.px-1 裡)。2026-12-11 起「變體選擇」只留指向「三種連結怎麼選」的說明

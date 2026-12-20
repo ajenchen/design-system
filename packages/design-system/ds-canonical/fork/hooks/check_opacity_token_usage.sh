@@ -41,6 +41,10 @@ source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: token registry comment mask unavailable\n' >&2
   exit 70
 }
+source "$(dirname "$0")/lib/_css_utility_view.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: token registry css utility view unavailable\n' >&2
+  exit 70
+}
 
 _HOOK_CONTEXT_EVENT="PreToolUse"
 _HOOK_OUTPUT_CAPTURE=$(mktemp "${TMPDIR:-/tmp}/check-opacity-token-usage.XXXXXX") || {
@@ -138,6 +142,18 @@ fi
 NEW_CONTENT_FILTERED=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments '@token-registry-ok:') \
   || governance_hook_integrity_fail 'token registry comment mask failed'
 NEW_CONTENT="$NEW_CONTENT_FILTERED"
+# .css 的原生宣告(2026-12-19,BL-713):border-radius / font-size 寫死的值換成同義 utility(rounded-[6px] / text-[14px])接在同一行,
+# 交給下面同一份 registry 規則判(lib/_css_utility_view.sh;var() 值與自訂屬性不換)。@apply 那一行原本就照全文比對。
+# Tailwind 主題入口檔不換算(BL-713「主題入口檔 … 不擋」):這支本來就判 .css 的 @apply(既有範圍照舊),只有換算是這一版加的。
+case "$FILE_PATH" in
+  *.css)
+    if ! printf '%s' "$NEW_CONTENT" | governance_css_theme_entry "$TOOL" "$FILE_PATH"; then
+      NEW_CONTENT_FILTERED=$(printf '%s' "$NEW_CONTENT" | governance_css_utility_view) \
+        || governance_hook_integrity_fail 'token registry css utility view failed'
+      NEW_CONTENT="$NEW_CONTENT_FILTERED"
+    fi
+    ;;
+esac
 case "$NEW_CONTENT" in *[![:space:]]*) ;; *) exit 0 ;; esac
 
 # The registry is corpus-owned SSOT. The project resolver is still required to validate the active

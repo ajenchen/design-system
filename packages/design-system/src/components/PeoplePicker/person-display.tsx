@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { useFieldEmptyDisplay } from '@/design-system/components/Field/field-context'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { OverflowIndicator } from '@/design-system/components/OverflowIndicator/overflow-indicator'
-import { Avatar, AVATAR_STACK_CLASS, AVATAR_STACK_ITEM_CLASS, AVATAR_DISMISS_OVERLAY_PX, avatarStackItemStyle } from '@/design-system/components/Avatar/avatar'
+import { Avatar, AVATAR_STACK_CLASS, AVATAR_STACK_ITEM_CLASS, AVATAR_DISMISS_OVERLAY_PX, avatarStackItemStyle, type AvatarProps } from '@/design-system/components/Avatar/avatar'
 import { ProfileCard, ProfileCardDefaultActions, type ProfileCardDefaultAction } from '@/design-system/components/ProfileCard/profile-card'
 import type { ButtonProps } from '@/design-system/components/Button/button'
 import { useTableIsScrolling } from '@/design-system/components/Field/field-context'
@@ -30,11 +30,11 @@ export interface PersonData {
   avatarUrl?: string
   /** 角色 / 部門 / ID 等 meta 單行(ProfileCard subtitle) */
   description?: string
-  /** Presence 狀態(對齊 Avatar presence canonical)。**2026-05-14 v12 update**(per user 拍板):
+  /** Presence 狀態(型別直接取 Avatar 的 `status`,五態見 avatar.spec.md「Status 形狀(五態)」)。**2026-05-14 v12 update**(per user 拍板):
    *  production 每 user 一定有 presence state,**undefined = loading transient(資料還沒讀到)**,
    *  不是「user 沒設定」。ProfileCard 在 undefined 期間隱藏整 status block,**禁** render「Status not set」
    *  placeholder 文字。 */
-  status?: 'online' | 'away' | 'busy' | 'offline'
+  status?: AvatarProps['status']
   /** Status 訊息(ProfileCard status section)。只在 status defined 時 render,缺則顯半形 `-` placeholder(同 profile-card.tsx `FIELD_PLACEHOLDER`)。
    *  Status undefined 整 block skip(無 statusMessage 也跟著 skip)。 */
   statusMessage?: React.ReactNode

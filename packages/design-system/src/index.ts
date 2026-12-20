@@ -94,10 +94,14 @@ export type {
 } from './components/AspectRatio/index'
 export {
   Avatar,
+  PRESENCE_STATUSES,
+  PresenceDot,
 } from './components/Avatar/index'
 export type {
   AvatarData,
   AvatarProps,
+  PresenceDotProps,
+  PresenceStatus,
 } from './components/Avatar/index'
 export {
   Badge,
@@ -234,6 +238,12 @@ export type {
   CoachmarkLabels,
   CoachmarkProps,
 } from './components/Coachmark/index'
+export {
+  Columns,
+} from './components/Columns/index'
+export type {
+  ColumnsProps,
+} from './components/Columns/index'
 export {
   Combobox,
 } from './components/Combobox/index'
@@ -707,6 +717,22 @@ export type {
 
 // ─── Patterns(named re-exports;/Meta$/ 收窄出 front-door)────────────────
 export {
+  TOOLBAR_DEFAULT_LABELS,
+  Toolbar,
+  ToolbarGroup,
+  ToolbarItem,
+  ToolbarOverflowMenu,
+} from './patterns/action-bar/index'
+export type {
+  ToolbarGroupOverflow,
+  ToolbarGroupProps,
+  ToolbarItemProps,
+  ToolbarItemRenderState,
+  ToolbarLabels,
+  ToolbarOverflowMenuProps,
+  ToolbarProps,
+} from './patterns/action-bar/index'
+export {
   AVATAR_SIZE,
   ICON_SIZE,
   INLINE_ACTION_HOVER_BG_SIZE,
@@ -787,10 +813,16 @@ export type {
 //   - components/Avatar:AVATAR_STACK_ITEM_CLASS
 //   - components/Avatar:AVATAR_STACK_OVERLAP_PX
 //   - components/Avatar:AVATAR_STACK_OWN_CUTOUT_CLASS
+//   - components/Avatar:PRESENCE_SOLID_HUE
+//   - components/Avatar:PresenceDotShape
+//   - components/Avatar:PresenceDotShapeProps
 //   - components/Avatar:avatarOverlayCutout
 //   - components/Avatar:avatarStackCutoutImage
 //   - components/Avatar:avatarStackCutoutStyle
 //   - components/Avatar:avatarStackItemStyle
+//   - components/Avatar:presenceDotInsetOnAvatar
+//   - components/Avatar:presenceDotSizeInIconCell
+//   - components/Avatar:presenceDotSizeOnAvatar
 //   - components/Button:ButtonGroupContext
 //   - components/Combobox:findInlineSearchMirror
 //   - components/DropdownMenu:floatingLayerClass
@@ -815,6 +847,7 @@ export type {
 //   - hooks/use-input-modality.ts:dispatchRelayedKey(subpath 仍有)
 //   - hooks/use-input-modality.ts:getCursorMover(subpath 仍有)
 //   - hooks/use-input-modality.ts:getLastUserInput(subpath 仍有)
+//   - hooks/use-input-modality.ts:isRealPointerMove(subpath 仍有)
 //   - hooks/use-input-modality.ts:isRelayedKey(subpath 仍有)
 //   - hooks/use-overflow-items.ts:FIT_EPSILON_PX(subpath 仍有)
 //   - hooks/use-overflow-items.ts:decideCollapsedCount(subpath 仍有)
@@ -851,6 +884,7 @@ export type {
 //   - tokens/elevation/overlay-geometry.ts:lockedSideOffsets(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:viewportCornerAvailableHeight(subpath 仍有)
 // 出口全部是 @internal 的 tokens / hooks / lib 模組整個不進 front-door(2026-10-07;檔頭標模組層 @internal,或每個出口都標):
+//   - lib/content-block-width.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/date-locale.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/dev-warnings.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/fixed-layer-origin.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -872,6 +906,7 @@ export type {
 //   - lib/press-settle.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/roving-list-keyboard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/toggle-under-tooltip.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/toolbar-keyboard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/touch-hover.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - tokens/motion/closed-end-state.ts(每個出口都標 @internal;subpath 仍有)
 

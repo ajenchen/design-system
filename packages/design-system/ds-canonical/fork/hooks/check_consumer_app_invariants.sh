@@ -10,7 +10,8 @@
 # 各規則跑在 pipeline 子 shell:規則內 exit 不中斷其他規則;任一 exit 2 → 整體 exit 2。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/references/build-ui-canonicals.md#既有 DS 元件 / primitive 優先消費 「任何視覺 / 行為命中既有元件 → 必消費,不 hand-craft raw HTML 繞過」 sha:32e59bcb8797
+# @implements packages/design-system/ds-canonical/references/build-ui-canonicals.md#既有 DS 元件 / primitive 優先消費 「任何視覺 / 行為命中既有元件 → 必消費,不 hand-craft raw HTML 繞過」 sha:6cf42f97ab27
+# @implements-reviewed 2026-12-19: 「既有 DS 元件 / primitive 優先消費」對照表多一列(一列操作按鈕 → <Toolbar>,BL-633);本 hook 判的是手刻 raw 元素,判定不用改
 # @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」 sha:3de9e8b6b0cf
 # @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Consumer 紀律 「❌ 禁:`sidebar={<div>...</div>}`(應傳 `<Sidebar>` primitive,確保視覺 SSOT」 sha:bba0b8aaa033
 # @implements-reviewed 2026-12-11: 同段 AppShellAside 標頭那條 ❌ 改成「分頁走 `tabsSlot`、右側操作走 `actions`」(BL-427,原本禁標頭放 actions);本檔宣告的是同段「slot 必餵 DS 元件」那條(sidebar / aside 不准餵 raw div),判定不用改
@@ -175,6 +176,29 @@ if echo "$FILE" | grep -qE 'packages/design-system/src/'; then exit 0; fi
 CONTENT=$(echo "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null)
 [ -z "$CONTENT" ] && exit 0
 
+# 標記的目標要存在(2026-12-19,BL-715):檔裡只要有 @story-baseline:,不論有沒有用到高風險元件、有沒有豁免,
+# 指到的 story 檔與 export 都要在已安裝的 DS 套件裡找得到(lib/_story_baseline_target.sh;check_ds_anchor_preflight.sh 共用同一份)。
+if grep -qE '@story-baseline:[[:space:]]*\S' <<<"$CONTENT"; then
+  source "$(dirname "$0")/lib/_story_baseline_target.sh" 2>/dev/null || {
+    printf '🚨 GOVERNANCE_INTEGRITY: story-baseline target resolver unavailable\n' >&2
+    exit 70
+  }
+  BAD_BASELINE=$(printf '%s' "$CONTENT" | governance_story_baseline_bad_targets "$(dirname "$0")")
+  case $? in
+    0) ;;
+    70) printf '🚨 GOVERNANCE_INTEGRITY: story-baseline 標記量不到 —— 找不到已安裝的 DS 套件(node_modules/@qijenchen/design-system):%s\n' "$FILE" >&2; exit 70 ;;
+    *) printf '🚨 GOVERNANCE_INTEGRITY: story-baseline target resolver failed:%s\n' "$FILE" >&2; exit 70 ;;
+  esac
+  if [ -n "$BAD_BASELINE" ]; then
+    # 訊息本體共用 lib 的 governance_story_baseline_report:寫法認不出與範例不存在分開講(eng32h 修正輪,BL-715 (1) 訊息照實)
+    {
+      printf '🚨 CONSUMER-STORY-BASELINE BLOCKER:@story-baseline 標記對不到 DS 範例\n\n  File %s:\n' "$FILE"
+      printf '%s\n' "$BAD_BASELINE" | governance_story_baseline_report
+    } >&2
+    exit 2
+  fi
+fi
+
 # Escape clauses
 if grep -qE '@story-baseline-allow:|@consumer-catalog-allow:' <<<"$CONTENT"; then exit 0; fi
 
@@ -199,8 +223,9 @@ cat >&2 << EOF
   Consumer file $FILE 用高風險 DS primitive 但無 \`// @story-baseline:\` marker:
 $(echo "$USED" | sed 's/^/    /')
 
-  per M31 codex synthesis SSOT:「Consumer wrap 高風險 DS primitive 必 @story-baseline:
-  marker,由 CI 對 DS canonical story 做 visual diff」.
+  標記是「寫之前讀過最相近的 DS 範例」的引用(composition-fidelity.md「機制三層」層 1):先讀那個範例、照它的結構寫,
+  再把它引在檔裡;標記指到的 story 檔與 export 要在已安裝的 DS 套件裡找得到。不做截圖比對 —— 用對 DS 由層 2 的靜態檢查判
+  (同一支 hook 的 r3、check_layout_space_magic_numbers.sh 等)。
 
   High-risk list:DataTable / Dialog / Sheet / Popover / DropdownMenu / Tooltip /
   HoverCard / LinkInput / RadioGroup / CircularProgress / AppShell / Sidebar.
@@ -229,9 +254,10 @@ case "${TOOL:-}" in
 esac
 
 FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null)
-# Cover BOTH stories AND production .tsx in consumer apps
-if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.(tsx|ts)$' \
-  && ! { case "$FILE" in *.tsx|*.ts) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
+# Cover BOTH stories AND production .tsx in consumer apps;.css 只跑 Pattern 8(字級 / 色值 / shadow,BL-713,下方 R3_CSS 段)
+if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.(tsx|ts|css)$' \
+  && ! { case "$FILE" in *.tsx|*.ts|*.css) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
+case "$FILE" in *.css) R3_CSS=1 ;; *) R3_CSS=0 ;; esac
 if echo "$FILE" | grep -qE 'packages/design-system/src/|node_modules/'; then exit 0; fi
 
 CONTENT=$(echo "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null)
@@ -273,11 +299,58 @@ CONTENT=$(echo "$CONTENT" | tr '\n' ' ')
 # Global escape — file-wide allowlist
 if grep -q '@ds-misuse-allow:' <<<"$CONTENT"; then exit 0; fi
 
+# 違規輸出(.tsx 跑完全部 pattern、.css 只跑 Pattern 8 後都走這裡;文字是產品欠債指紋的一部分,不改字)
+_r3_emit_and_exit() {
+if [ -n "$VIOLATIONS" ]; then
+  cat >&2 << EOF
+🚨 CONSUMER-DS-PRIMITIVE-MISUSE BLOCKER(P0,2026-05-27 user verbatim「做產品真的要能使用跟 ds repo 一模一樣的元件」)
+
+  File $FILE detected anti-pattern DS API usage:
+$(echo -e "$VIOLATIONS")
+  per M31 codex synthesis SSOT + DS spec.md citations(file:line 在每條 violation).
+
+  Anchor:user 2026-05-27 抓 7 個 visual bug 全 root cause = consumer minimal-mock 抹平
+  DS canonical 設計意圖。本 hook 攔 production 重犯同 pattern。
+
+  修法 2 選 1:
+    (a) 改用 DS canonical pattern(per file:line cited spec).
+    (b) Escape:加 \`// @ds-misuse-allow: <rationale>\` 顯式 documented per file OR per line.
+
+  Per-bug fix paths → /tmp/codex-ssot-output.txt(M31 codex synthesis 2026-05-27)
+EOF
+  exit 2
+fi
+
+exit 0
+}
+
 # 中和 consumer 自有 local 元件的裸 tag(N6 over-broad guard;shared helper SSOT,對齊 r2_story_baseline)
 CONTENT=$(neutralize_local_tags "$CONTENT")
 CODE_CONTENT=$(neutralize_local_tags "$CODE_CONTENT")
 
 VIOLATIONS=""
+
+# Pattern 8 的判準與訊息(.tsx 與 .css 共用同一份;訊息是欠債指紋的一部分,不改字)
+R3_P8_RE='\b[a-z][a-z-]*-\[(#[0-9a-fA-F]{3,8}|rgb|rgba|hsl|hsla)[(]?|\btext-\[[0-9]|\bshadow-(sm|md|lg|xl|2xl)\b'
+R3_P8_MSG="  - 硬寫色值/字級/shadow 繞過 DS token(bg-[#hex] / text-[14px] / shadow-md)→ 改 semantic color token / text-body 等 typography token / shadow-[var(--elevation-N)](per ui-development.md「Tailwind 5 條核心」rule 3)\n"
+# .css(2026-12-19,BL-713):產品樣式表只跑 Pattern 8 —— @apply 那一行原樣判,原生 font-size 寫死的值經 lib/_css_utility_view.sh
+# 換成 text-[值] 接在同一行再判(var() 值與自訂屬性不換)。其餘 pattern 都是 JSX 寫法,.css 不適用。
+# Tailwind 主題入口檔整份不判(BL-713「主題入口檔 … 不擋」;.css 是這一版才進 r3 的範圍,入口檔不在內;認法 = lib 的 governance_css_theme_entry)。
+if [ "$R3_CSS" = 1 ]; then
+  source "$(dirname "$0")/lib/_css_utility_view.sh" 2>/dev/null || {
+    printf '🚨 GOVERNANCE_INTEGRITY: consumer css utility view unavailable\n' >&2
+    exit 70
+  }
+  if printf '%s' "$LINE_CONTENT" | governance_mask_comments | governance_css_theme_entry "$TOOL" "$FILE"; then exit 0; fi
+  R3_CSS_VIEW=$(printf '%s' "$LINE_CONTENT" | governance_mask_comments | governance_css_utility_view) || {
+    printf '🚨 GOVERNANCE_INTEGRITY: consumer css utility view failed:%s\n' "$FILE" >&2
+    exit 70
+  }
+  if grep -qE "$R3_P8_RE" <<<"$R3_CSS_VIEW"; then
+    VIOLATIONS="${VIOLATIONS}${R3_P8_MSG}"
+  fi
+  _r3_emit_and_exit
+fi
 
 # CircularProgress intentionally accepts numeric sizes. The component spec names 16/20 for
 # field-height hosts and 32/48 for standalone compositions, so a literal-number regex cannot
@@ -300,8 +373,8 @@ fi
 # conformance 防線保證,對齊 Polaris stylelint-polaris / Atlassian eslint-plugin / Carbon stylelint。
 # 既有 check_layout_space_magic_numbers 守「間距」;此 pattern 補「色值/字級/shadow」缺口。
 # 零誤判優先:只抓 hardcoded(`-[var(--...)]` token 用法不匹配)。
-if grep -qE '\b[a-z][a-z-]*-\[(#[0-9a-fA-F]{3,8}|rgb|rgba|hsl|hsla)[(]?|\btext-\[[0-9]|\bshadow-(sm|md|lg|xl|2xl)\b' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 硬寫色值/字級/shadow 繞過 DS token(bg-[#hex] / text-[14px] / shadow-md)→ 改 semantic color token / text-body 等 typography token / shadow-[var(--elevation-N)](per ui-development.md「Tailwind 5 條核心」rule 3)\n"
+if grep -qE "$R3_P8_RE" <<<"$CONTENT"; then
+  VIOLATIONS="${VIOLATIONS}${R3_P8_MSG}"
 fi
 
 # Pattern 9(2026-06-12,user 抓 fork「四不像」G4 補洞):AppShell slot 餵 raw HTML element。
@@ -583,14 +656,21 @@ fi
 # 按鈕 = 標籤名以 Button 或 ButtonGroup 結尾(Button / IconButton / SidebarMenuButton …;ButtonDivider 不算)或原生 <button>(產品自己的 XxxButton 被中和成 LOCAL_ 也算);
 # 兄弟之間的空白、{/* 註解 */}、{' '} 跳過,{cond && <Button/>} 算按鈕,Separator 自己寫在條件式裡時看條件式外面的鄰居;包在別的元件裡的按鈕(例 Tooltip 或 asChild 觸發器)不判。
 # 豁免只管緊接的那一個 Separator:@separator-geometry-ok: <理由> 與該標籤之間不得有別的 JSX 標籤,理由不得空白。
-if grep -qE '<(DS\.)?Separator[^>]*orientation=' <<<"$CONTENT"; then
+if grep -qE '<[A-Za-z0-9_.]+[^>]*orientation=' <<<"$CONTENT" && grep -q 'Separator' <<<"$CONTENT"; then
   SEP_CLASSIFICATION=$(python3 - 3<<<"$(neutralize_local_tags "$LINE_CONTENT")" <<'PY'
 import os
 import re
 
 src = os.fdopen(3, encoding="utf-8").read()
-TAG = re.compile(r"<(?:DS\.)?Separator\b[^>]*?orientation=(?:\"vertical\"|'vertical'|\{\s*[\"']vertical[\"']\s*\})[^>]*?(/?)>")
-BUTTON = re.compile(r"^(?:(?:DS\.|LOCAL_)?(?:[A-Z][A-Za-z0-9]*)?Button(?:Group)?|button)$")
+# BL-654:DS 匯入改名(import { Separator as Divider })照 Separator 判;orientation 傳變數(看不到值)也判,只有字面 horizontal 放行
+SEP_NAMES = ["Separator"] + re.findall(r"\bSeparator\s+as\s+([A-Za-z0-9_]+)", src)
+SEP = r"(?:DS\.)?(?:" + "|".join(re.escape(n) for n in SEP_NAMES) + r")"
+TAG = re.compile(r"<" + SEP + r"\b[^>]*?orientation=(?:\"vertical\"|'vertical'|\{\s*[\"']vertical[\"']\s*\}|\{(?!\s*[\"']horizontal[\"']\s*\})[^}]*\})[^>]*?(/?)>")
+# 操作控件 = 名字以 Button / ButtonGroup 結尾、原生 <button>、SegmentedControl;
+# 包在 Tooltip / HoverCard / Popover / DropdownMenu / *Trigger(asChild)裡的操作控件也算(BL-654:原本只看最外層名字)
+BUTTON = re.compile(r"^(?:(?:DS\.|LOCAL_)?(?:[A-Z][A-Za-z0-9]*)?Button(?:Group)?|button|(?:DS\.)?SegmentedControl)$")
+WRAPPER = re.compile(r"^(?:DS\.)?(?:Tooltip|InfoTooltip|HoverCard|Popover|DropdownMenu|[A-Za-z]*Trigger)$")
+ACTION_IN = re.compile(r"<(?:(?:DS\.|LOCAL_)?(?:[A-Z][A-Za-z0-9]*)?Button(?:Group)?|button|(?:DS\.)?SegmentedControl)(?![A-Za-z0-9_])")
 FILLER = re.compile(r"(?:\s+|\{/\*.*?\*/\}|\{\s*(?:'\s*'|\"\s*\")\s*\})", re.S)
 MARKER = re.compile(r"@separator-geometry-ok:([^\n]*)")
 NAME = r"((?:DS\.)?[A-Za-z_][A-Za-z0-9_.]*)"
@@ -624,13 +704,19 @@ def strip_back(j):
     return j
 
 
+def wrapped(name, inner):
+    """包裝元件(Tooltip / *Trigger …)裡面有操作控件 → 當成按鈕。"""
+    return "button" if WRAPPER.match(name) and ACTION_IN.search(inner) else name
+
+
 def next_name(i):
     i = skip_forward(i)
-    m = re.compile(r"<" + NAME).match(src, i)
-    if m:
-        return m.group(1)
-    m = re.compile(r"\{[^{}<]*?(?:&&|\?)\s*\(?\s*<" + NAME).match(src, i)
-    return m.group(1) if m else None
+    m = re.compile(r"<" + NAME).match(src, i) or re.compile(r"\{[^{}<]*?(?:&&|\?)\s*\(?\s*<" + NAME).match(src, i)
+    if not m:
+        return None
+    name = m.group(1)
+    close = re.compile(r"</" + re.escape(name) + r"\s*>").search(src, m.end())
+    return wrapped(name, src[m.end():close.start()]) if close else name
 
 
 def prev_name(j):
@@ -642,7 +728,9 @@ def prev_name(j):
         j = k
     m = re.search(r"</" + NAME + r"\s*>$", src[:j])
     if m:
-        return m.group(1)
+        name = m.group(1)
+        opens = [o.start() for o in re.compile(r"<" + re.escape(name) + r"(?![A-Za-z0-9_.])").finditer(src, 0, m.start())]
+        return wrapped(name, src[opens[-1]:m.start()]) if opens else name
     if src.endswith("/>", 0, j):
         depth = 0
         k = j - 2
@@ -703,7 +791,7 @@ def covered(start):
 for m in TAG.finditer(src):
     end = m.end()
     if not m.group(1):
-        close = re.compile(r"</(?:DS\.)?Separator\s*>").search(src, end)
+        close = re.compile(r"</" + SEP + r"\s*>").search(src, end)
         end = close.end() if close else end
     left, right = outer_bounds(m.start(), end)
     names = [prev_name(left), next_name(right)]
@@ -795,6 +883,60 @@ if grep -qE '<(DS\.)?(Select|Combobox|DatePicker|PeoplePicker)\b[^>]*className="
    ! grep -q '@field-width-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - Field 家族控件 className 硬寬(w-N / w-[Npx])→ 用 width=\"hug\"(內容自適)或預設 fill(field-controls.spec.md「寬度」;WM 詳情 metadata 全 hug 拍板錨例)。特例 → @field-width-ok: <rationale>\n"
 fi
+# 已安裝的 DS 原始碼(C24 的標頭名單、C27 的尺寸參數都從這裡現讀,不手寫清單):使用端 node_modules → DS repo 自己 → hook 所在的套件。
+# 認 components/Button/button.tsx 才算(產品自己的 src/components 不能冒充)。
+R3_DS_SRC=""
+_R3_PROJECT=$(governance_project_root 2>/dev/null || true)
+for _R3_CAND in "${_R3_PROJECT:+$_R3_PROJECT/node_modules/@qijenchen/design-system/src}" "${_R3_PROJECT:+$_R3_PROJECT/packages/design-system/src}" "$(cd "$(dirname "$0")/../../src" 2>/dev/null && pwd -P)"; do
+  if [ -n "$_R3_CAND" ] && [ -f "$_R3_CAND/components/Button/button.tsx" ]; then R3_DS_SRC="$_R3_CAND"; break; fi
+done
+# C24 範圍 = DS 匯出的每一個 *Header(BL-689,0.1.0-beta.168:negative-list,不再只認 Surface/Dialog/Sheet/PopoverHeader 的 actions;
+# SidebarHeader 內容、DialogPaneHeader actions、標題區控件原本都漏)。名單從 DS 原始碼的 export 現讀;讀不到時退回 Chrome / Surface 兩支 primitive
+#(兩個家族的根,header-canonical.spec.md「4. Dismiss icon button」A / B 家族)。
+R3_HEADER_NAMES=""
+if [ -n "$R3_DS_SRC" ]; then
+  # 名單只跟已安裝的 DS 原始碼有關:CI 重播時同一次執行共用(lib/_provider_paths.sh GOVERNANCE_REPLAY_MEMO_PY;BL-626),
+  # 寫入當下照舊每次讀。暫存紀錄不合規格(結束碼 3)= 儀器失效,不退回兩支 primitive 的名單。
+  R3_HEADER_PY=""
+  IFS= read -r -d '' R3_HEADER_PY <<'PY' || true
+import os, re, sys
+src = sys.argv[1]
+
+
+def build():
+    files = [os.path.join(src, "index.ts")]
+    for root in ("components", "patterns"):
+        for dp, _d, fs in os.walk(os.path.join(src, root)):
+            files += [os.path.join(dp, f) for f in fs if f.endswith(".tsx") and not f.startswith("_") and ".stories." not in f and ".test." not in f]
+    names = set()
+    for f in files:
+        try:
+            t = open(f, encoding="utf-8").read()
+        except OSError:
+            continue
+        for m in re.finditer(r"^export\s*\{([^}]*)\}", t, re.M):
+            names.update(re.findall(r"\b([A-Z]\w*Header)\b(?!\w)", m.group(1)))
+        names.update(re.findall(r"^export\s+(?:const|function)\s+([A-Z]\w*Header)\b", t, re.M))
+    return "|".join(sorted(n for n in names if not n.endswith("PropsHeader")))
+
+
+try:
+    print(governance_replay_memo("r3-header-names", src, build, lambda v: isinstance(v, str) and re.fullmatch(r"[A-Za-z0-9_|]*", v) is not None))
+except ReplayMemoUnsafe as error:
+    sys.stderr.write("%s\n" % error)
+    sys.exit(3)
+PY
+  R3_HEADER_NAMES=$(python3 -c "$GOVERNANCE_REPLAY_MEMO_PY"$'\n'"$R3_HEADER_PY" "$R3_DS_SRC" 2>/dev/null)
+  case $? in
+    0) ;;
+    3)
+      printf '🚨 GOVERNANCE_INTEGRITY: C24 標頭名單的重播共用紀錄不合規格(GOVERNANCE_REPLAY_MEMO_DIR):%s\n' "$FILE" >&2
+      exit 70
+      ;;
+    *) R3_HEADER_NAMES="" ;;
+  esac
+fi
+[ -n "$R3_HEADER_NAMES" ] || R3_HEADER_NAMES='ChromeHeader|SurfaceHeader'
 # C24(2026-11-27,上游判定 E21):header 內的 field-height 控件一律 size="sm"
 # (patterns/header-canonical/header-canonical.spec.md「4. Dismiss icon button(close X)」:「永遠 size="sm"」,header 內「所有 field-height 控件」一律 sm;
 # Button 預設 md,沒寫 size 就違規)。範圍 = Surface/Dialog/Sheet/PopoverHeader 的 actions={…}、AppShellAside 的 actions={…} 那一段
@@ -811,12 +953,27 @@ PERL_TAG_END='
     }
     return length($t) - 1;
   };'
-HEADER_SIZE_HITS=$(printf '%s' "$CODE_CONTENT" | perl -MEncode -0777 -n -e "$PERL_TAG_END" -e '
+HEADER_SIZE_HITS=$(printf '%s' "$CODE_CONTENT" | R3_HEADER_NAMES="$R3_HEADER_NAMES" perl -MEncode -0777 -n -e "$PERL_TAG_END" -e '
   my $s = $_;
   my @regions;
-  while ($s =~ /<(?:DS\.)?(?:Surface|Dialog|Sheet|Popover)Header\b/g) {
-    my $p = $-[0]; my $e = $tag_end->($s, $p); my $open = substr($s, $p, $e - $p + 1);
-    push @regions, $open if $open =~ /\bactions=\{/;
+  # DS 匯出的每一個 *Header(R3_HEADER_NAMES):開標籤的屬性(actions / title …,同一個開標籤的 footer={…} 是底部區、不算)+ 子樹
+  my $hdr = $ENV{R3_HEADER_NAMES} // ""; $hdr =~ s/[^A-Za-z0-9|]//g;
+  if ($hdr ne "") {
+    while ($s =~ /<(?:DS\.)?($hdr)(?![A-Za-z0-9_.])/g) {
+      my ($name, $p) = ($1, $-[0]); my $e = $tag_end->($s, $p); my $open = substr($s, $p, $e - $p + 1);
+      if ($open =~ /(?<![A-Za-z0-9_])footer=\{/) {
+        my ($fs, $k, $d) = ($-[0], $+[0], 1);
+        for (; $k < length $open && $d > 0; $k++) { my $c = substr($open, $k, 1); if ($c eq "{") { $d++ } elsif ($c eq "}") { $d-- } }
+        substr($open, $fs, $k - $fs) = "";
+      }
+      push @regions, $open;
+      if (substr($s, $e - 1, 1) ne "/") {
+        my $rest = substr($s, $e + 1);
+        my $close = ($rest =~ /<\/(?:DS\.)?\Q$name\E\s*>/) ? $-[0] : length($rest);
+        push @regions, substr($rest, 0, $close);
+      }
+      pos($s) = $e + 1;
+    }
   }
   while ($s =~ /<(?:DS\.)?AppShellAside\b/g) {
     my $p = $-[0]; my $e = $tag_end->($s, $p); my $open = substr($s, $p, $e - $p + 1);
@@ -825,13 +982,7 @@ HEADER_SIZE_HITS=$(printf '%s' "$CODE_CONTENT" | perl -MEncode -0777 -n -e "$PER
     for (; $k < length $open && $d > 0; $k++) { my $c = substr($open, $k, 1); if ($c eq "{") { $d++ } elsif ($c eq "}") { $d-- } }
     push @regions, substr($open, $st, $k - $st);
   }
-  while ($s =~ /<(?:DS\.)?ChromeHeader\b/g) {
-    my $p = $-[0]; my $e = $tag_end->($s, $p);
-    if (substr($s, $e - 1, 1) eq "/") { push @regions, substr($s, $p, $e - $p + 1); next }
-    my $rest = substr($s, $e);
-    my $close = ($rest =~ /<\/(?:DS\.)?ChromeHeader>/) ? $e + $-[0] : length($s);
-    push @regions, substr($s, $p, $close - $p);
-  }
+  my %seen;
   for my $r (@regions) {
     while ($r =~ /<(?:DS\.)?(Button|Input|Select|SegmentedControl|Combobox)\b/g) {
       my ($name, $q) = ($1, $-[0]); my $e = $tag_end->($r, $q); my $tag = substr($r, $q, $e - $q + 1);
@@ -841,7 +992,7 @@ HEADER_SIZE_HITS=$(printf '%s' "$CODE_CONTENT" | perl -MEncode -0777 -n -e "$PER
       (my $show = $tag) =~ s/\s+/ /g;
       $show = Encode::decode("UTF-8", $show, Encode::FB_DEFAULT);
       $show = Encode::encode("UTF-8", substr($show, 0, 80));
-      print "$name: $show\n";
+      print "$name: $show\n" unless $seen{"$name: $show"}++;
     }
   }
 ' 2>/dev/null) || HEADER_SIZE_HITS='__PARSE_FAILED__'
@@ -860,23 +1011,558 @@ fi
 # 只看它自己的屬性(badge={<Switch/>})。子元素範圍 = 開標籤之後到 </DropdownMenuItem> 或下一個 <DropdownMenuItem 為止。
 DROPDOWN_ITEM_CONTROL=$(printf '%s' "$CODE_CONTENT" | perl -0777 -n -e "$PERL_TAG_END" -e '
   my $s = $_; my $hit = 0;
-  while ($s =~ /<(?:DS\.)?DropdownMenuItem\b/g) {
+  # 選單列 = DropdownMenu 的 Item / CheckboxItem / RadioItem / SubTrigger(BL-654:原本只認 DropdownMenuItem);
+  # 獨立互動元素 = Switch / Checkbox / 名字以 Button 結尾的元件(Button / IconButton …;產品自己的 XxxButton 中和成 LOCAL_ 也算)/ 原生 <button>。
+  # 不在 DropdownMenu 裡的 MenuItem 不在此列(item-anatomy.spec.md 允許列尾 Switch,條件 tabIndex={-1} + aria-hidden)。
+  my $row = qr/<(?:DS\.)?DropdownMenu(?:Item|CheckboxItem|RadioItem|SubTrigger)(?![A-Za-z0-9_])/;
+  my $stopre = qr/<\/(?:DS\.)?DropdownMenu(?:Item|CheckboxItem|RadioItem|SubTrigger)>|<(?:DS\.)?DropdownMenu(?:Item|CheckboxItem|RadioItem|SubTrigger)(?![A-Za-z0-9_])/;
+  my $ctl = qr/<(?:(?:DS\.)?(?:Switch|Checkbox)(?![A-Za-z0-9_])|(?:DS\.|LOCAL_)?[A-Za-z0-9]*Button(?![A-Za-z0-9_])|button(?![A-Za-z0-9_]))/;
+  # 原本那一種(DropdownMenuItem 裡放 Switch / Checkbox)印 hit,沿用原訊息(改字 = 產品這條的欠債全部失效);擴充的形狀印 ext,另一行訊息。
+  my %kind;
+  while ($s =~ /$row/g) {
     my $p = $-[0]; my $e = $tag_end->($s, $p); my $open = substr($s, $p, $e - $p + 1);
-    if ($open =~ /<(?:DS\.)?(?:Switch|Checkbox)\b/) { $hit = 1; last }
-    next if substr($s, $e - 1, 1) eq "/";
-    my $rest = substr($s, $e + 1);
-    my $stop = ($rest =~ /<\/(?:DS\.)?DropdownMenuItem>|<(?:DS\.)?DropdownMenuItem\b/) ? $-[0] : length($rest);
-    if (substr($rest, 0, $stop) =~ /<(?:DS\.)?(?:Switch|Checkbox)\b/) { $hit = 1; last }
+    my $is_item = ($open =~ /^<(?:DS\.)?DropdownMenuItem(?![A-Za-z0-9_])/) ? 1 : 0;
+    my $region = $open;
+    if (substr($s, $e - 1, 1) ne "/") {
+      my $rest = substr($s, $e + 1);
+      my $stop = ($rest =~ $stopre) ? $-[0] : length($rest);
+      $region .= substr($rest, 0, $stop);
+    }
+    while ($region =~ /$ctl/g) {
+      my $c = $&;
+      $kind{($is_item && $c =~ /^<(?:DS\.)?(?:Switch|Checkbox)$/) ? "hit" : "ext"} = 1;
+    }
     pos($s) = $e + 1;
   }
-  print $hit ? "hit" : "";
+  print join(" ", sort keys %kind);
 ' 2>/dev/null) || DROPDOWN_ITEM_CONTROL='__PARSE_FAILED__'
 if [ "$DROPDOWN_ITEM_CONTROL" = '__PARSE_FAILED__' ]; then
   printf '🚨 GOVERNANCE_INTEGRITY: dropdown item control parser failed\n' >&2
   exit 70
 fi
-if [ "$DROPDOWN_ITEM_CONTROL" = 'hit' ] && ! grep -q '@dropdown-item-control-ok:' <<<"$CONTENT"; then
+case " $DROPDOWN_ITEM_CONTROL " in *" hit "*) DROPDOWN_ITEM_ORIG=1 ;; *) DROPDOWN_ITEM_ORIG=0 ;; esac
+if [ "$DROPDOWN_ITEM_ORIG" = 1 ] && ! grep -q '@dropdown-item-control-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - <DropdownMenuItem> 裡放 <Switch> / <Checkbox>(badge= / tag= / 子元素)→ 改用 <DropdownMenuCheckboxItem checked onCheckedChange>:單獨一個即時生效的設定(例:全寬顯示)加 indicator=\"switch\"(列尾開關外觀),一組裡挑幾個用預設勾選外觀(checkbox.spec.md「選單裡」;dropdown-menu.spec.md「禁止事項」item 內不放獨立互動元素)。特例 → @dropdown-item-control-ok: <rationale>\n"
+fi
+case " $DROPDOWN_ITEM_CONTROL " in *" ext "*)
+  if ! grep -q '@dropdown-item-control-ok:' <<<"$CONTENT"; then
+    VIOLATIONS="${VIOLATIONS}  - 選單列(DropdownMenuItem / CheckboxItem / RadioItem / SubTrigger)裡放獨立互動元素(Switch / Checkbox / Button / <button>)→ 列本身就是互動單位:開關用 <DropdownMenuCheckboxItem>(要開關外觀加 indicator=\"switch\"),單選用 <DropdownMenuRadioItem>,動作就是那一列的 onSelect(dropdown-menu.spec.md「禁止事項」:不要在 item 內放獨立互動元素(如 Button、Switch))。特例 → @dropdown-item-control-ok: <rationale>\n"
+  fi ;;
+esac
+
+# C26–C31(BL-712 / BL-654,0.1.0-beta.168;下游 workspace ENG-32 回報):六條「規格已寫明、看文字就判得出」的寫法,一支分析器跑完
+# (同一份 JSX 切法:開標籤結尾以大括號深度 + 屬性字串判、子樹以同名標籤配對;DS 匯入別名 `X as Y` 照原名判)。
+#   C26 對話框 / 側板 / 浮層頁尾(Dialog/Sheet/Surface/PopoverFooter 子樹)裡,文字是 取消 / 返回 / 關閉 / Cancel / Back / Close 的 <Button>
+#       明寫 variant 不是 tertiary → 紅;沒寫 variant 不紅(button.tsx cva 預設 tertiary)。button.spec.md Variant 表 tertiary 列
+#      「取消、關閉、一般輔助操作都用這個」、action-bar.spec.md「常見應用」Dialog Cancel / Back = tertiary。範圍只到頁尾:
+#       工具列的取消鈕照同表是 text,不在此列。
+#   C27 元件自己有尺寸參數,卻用 className 改同一軸(BL-712 第 2 點的根規則,不逐元件寫):參數清單從已安裝的 DS 原始碼現讀 ——
+#       `interface <標籤>Props` 的成員與它 extends 的 cva VariantProps 鍵(props-naming.md「尺寸參數」五個名字 + size)。
+#       參數名就是它管的軸:width → w- / size-;height → h- / size-;minWidth → min-w-;maxWidth → max-w-;minHeight / maxHeight 同理;
+#       size 型別含 number(正方形媒體:Avatar / CircularProgress …)→ size- / w- / h-;size 是檔位(sm/md/lg)不連到長寬 class。
+#       width 被元件寫成行內 max-width(Dialog:`maxWidth: min(${widthCss}…)`,dialog.spec.md「最大寬、四邊 48、沒有下限」)→ 也管 max-w-。
+#       元件只在「有傳參數」時才寫那個行內屬性(Sheet `width != null && … ? { width }`、Popover `typeof width === "number"`)
+#       → 沒傳參數時 className 照常有效,只有同一個標籤也傳了該參數才算衝突(sheet.spec.md「className 仍可用」)。
+#       min-w-0 / min-h-0 不算(讓 flex 子項可縮)。Field 家族的寫死寬 w-N 由 C12 報(帶 hug / fill 修法),這裡不重報。
+#       值本身不擋(數字寬、任意 px 頭像合法:dialog.spec.md「自訂寬(數字)」、avatar.spec.md「尺寸」),擋的是繞過參數。
+#       實測(0.1.0-beta.168,1024 寬,真元件建置):<Avatar className="size-9"> 外框 36 × 36、可見圓 32 × 32
+#      (avatar.spec.md「外框 = 可見圓」硬契約破);<DialogContent className="max-w-[440px]"> 量到 480 寬(className 沒有作用)。
+#       DS 自己的 src / 範本 / 參考 app 當產品檔全掃(0.1.0-beta.168):4 處,逐處判都是真的繞過參數、不是誤擋 —— 範例 _board-view.tsx
+#       <Button className="w-full">(button.spec.md 寬度那段:fill = w-full,hug 會加 shrink-0)、SidebarInput 與 DataTable 篩選列的 Field 寬、
+#       FileViewer <DropdownMenuContent className="min-w-[9rem]">(行內 minWidth 蓋掉、沒有作用)。DS 內部檔不受這條管(DS 的 CI 重播 0 新增)。
+#   C28 空值自己寫 'N/A' / '—' / '–' 蓋掉元件自動給的「-」:範圍取 field-controls.spec.md「null / undefined 值」user 原話三種
+#       (表格不可編輯格、單獨不可編輯 display、readonly)與 DescriptionList 的值 —— <DescriptionItem> 的值、DS 元件的
+#       value / defaultValue / displayValue、DataTable 欄定義的 cell / accessorFn 回傳。一般內文(<span>{owner ?? "N/A"}</span>)不在範圍。
+#   C29 表單送出鈕手寫停用條件:type="submit" 或 form="…" 的按鈕 disabled={…trim()…} → 接 useFormValidation 的 form.submitDisabled
+#      (form-validation.spec.md「需要填的欄位只有一個」寫法:「不在各處手寫 `!value.trim()`」)。非表單動作鈕(尋找與取代的「取代」)不在範圍。
+#   C30 版面區塊整塊塗 bg-muted:<aside|nav|header|main|section|footer> 或地標 role(region / complementary / navigation / banner / main /
+#       contentinfo)的 className 無條件含 bg-muted → 紅(color.spec.md「Static Subtle Background」:bg-muted = 退化 / placeholder / locked 的靜態面;
+#       overlay-surface.spec.md 兩欄:右欄 <aside> 自持 border-l border-divider)。條件式(locked && "bg-muted")、<div> 不在範圍。
+#   C31 送出時空值分支用 Toast 擋(BL-654,handcraft-form-validation 同族):onSubmit / type="submit" onClick 的處理函式(含它呼叫的同檔函式)
+#       裡 if (空值判斷) { toast…(…); return } → 紅。空值判斷 = !x.trim() / x.length === 0 / x === "" / !<useState 值>;
+#       !res.ok 這類不是欄位值的判斷、toast.success、catch 裡的伺服器錯誤不算;檔內已用 useFormValidation 不判。
+#       toast.spec.md「何時不用」欄位級驗證錯誤 → Field error;form-validation.spec.md「需要填的欄位只有一個」行為「不用 Toast」。
+# 豁免(整檔,理由必填):@footer-cancel-variant-ok: / @size-param-classname-ok: / @empty-value-ok: / @submit-disabled-ok: / @landmark-muted-ok: /
+#   @form-validation-ok:(C31 與 handcraft-form-validation 共用)
+JSX_RULE_MASKED=$(printf '%s' "$LINE_CONTENT" | governance_mask_comments) || {
+  printf '🚨 GOVERNANCE_INTEGRITY: consumer jsx rule comment mask failed\n' >&2
+  exit 70
+}
+# 分析器原始碼先讀進變數再交給 python3(不寫成 $( … <<'PY' ):macOS 內建 bash 3.2 掃 $( ) 時會把 heredoc 內容裡落單的
+# 引號 / 括號當成 shell 語法,整支 hook 語法錯誤(實測 2026-12-19)。
+JSX_RULE_PY=""
+IFS= read -r -d '' JSX_RULE_PY <<'PY' || true
+import os
+import re
+
+src = os.fdopen(3, encoding="utf-8").read()
+DS_SRC = os.environ.get("R3_DS_SRC", "")
+SIZING = ("size", "width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight")
+
+# DS 匯入別名:import { Separator as Divider } from '@qijenchen/design-system…' → Divider 照 Separator 判
+ALIAS = {}
+for imp in re.finditer(r"import\s*\{([^}]*)\}\s*from\s*['\"]@qijenchen/design-system[^'\"]*['\"]", src):
+    for spec in imp.group(1).split(","):
+        m = re.match(r"\s*(?:type\s+)?([A-Za-z0-9_]+)\s+as\s+([A-Za-z0-9_]+)\s*$", spec)
+        if m:
+            ALIAS[m.group(2)] = m.group(1)
+
+
+def base(name):
+    name = name[3:] if name.startswith("DS.") else name
+    return ALIAS.get(name, name)
+
+
+def line_of(pos):
+    return src.count("\n", 0, pos) + 1
+
+
+def tag_end(s, i):
+    """開標籤結尾:大括號深度 0 的 >;深度 0 的屬性字串(="…" / ='…')裡的 > 不算(className="[&>svg]:…")。"""
+    d, j, n = 0, i + 1, len(s)
+    while j < n:
+        c = s[j]
+        if d == 0 and c in "\"'" and s[j - 1] == "=":
+            k = s.find(c, j + 1)
+            j = n if k < 0 else k + 1
+            continue
+        if c == "{":
+            d += 1
+        elif c == "}":
+            d = max(0, d - 1)
+        elif c == ">" and d == 0:
+            return j
+        j += 1
+    return n - 1
+
+
+TAG = re.compile(r"<((?:DS\.)?[A-Za-z_][A-Za-z0-9_.]*)")
+
+
+def elements(s):
+    for m in TAG.finditer(s):
+        raw = m.group(1)
+        if raw[0].islower() or raw.startswith("LOCAL_"):
+            continue
+        e = tag_end(s, m.start())
+        yield raw, m.start(), e
+
+
+def subtree_end(s, raw, open_end):
+    if s[open_end - 1] == "/":
+        return open_end + 1
+    pat = re.compile(r"<(/?)" + re.escape(raw) + r"(?![A-Za-z0-9_.])")
+    depth, pos = 1, open_end + 1
+    while True:
+        m = pat.search(s, pos)
+        if not m:
+            return len(s)
+        if m.group(1):
+            depth -= 1
+            if depth == 0:
+                return m.start()
+            pos = m.end()
+        else:
+            e = tag_end(s, m.start())
+            if s[e - 1] != "/":
+                depth += 1
+            pos = e + 1
+
+
+def attr_value(open_tag, name):
+    m = re.search(r"(?<![A-Za-z0-9_-])" + name + r"=", open_tag)
+    if not m:
+        return None
+    i = m.end()
+    if i < len(open_tag) and open_tag[i] in "\"'":
+        k = open_tag.find(open_tag[i], i + 1)
+        return open_tag[i:k + 1] if k > 0 else open_tag[i:]
+    if i < len(open_tag) and open_tag[i] == "{":
+        d = 0
+        for k in range(i, len(open_tag)):
+            if open_tag[k] == "{":
+                d += 1
+            elif open_tag[k] == "}":
+                d -= 1
+                if d == 0:
+                    return open_tag[i:k + 1]
+    return None
+
+
+STRLIT = re.compile(r"\"([^\"\n]*)\"|'([^'\n]*)'|`([^`]*)`")
+hits = []
+
+# ── C26 頁尾的取消 / 返回鈕 ──
+CANCEL = re.compile(r"^(?:取消|返回|關閉|cancel|back|close)$", re.I)
+for raw, start, end in elements(src):
+    if not re.fullmatch(r"(?:Dialog|Sheet|Surface|Popover)Footer", base(raw)):
+        continue
+    stop = subtree_end(src, raw, end)
+    for bm in re.finditer(r"<((?:DS\.)?[A-Za-z0-9_]+)", src[end:stop]):
+        if base(bm.group(1)) != "Button":
+            continue
+        bs = end + bm.start()
+        be = tag_end(src, bs)
+        if src[be - 1] == "/":
+            continue
+        close = src.find("</" + bm.group(1), be)
+        if close < 0 or not CANCEL.match(src[be + 1:close].strip()):
+            continue
+        v = attr_value(src[bs:be + 1], "variant")
+        if v is None:
+            continue
+        lit = re.fullmatch(r"[\"'](.*)[\"']|\{\s*[\"'](.*)[\"']\s*\}", v)
+        if lit and (lit.group(1) or lit.group(2)) != "tertiary":
+            hits.append("C26:%d:%s" % (line_of(bs), src[be + 1:close].strip()))
+
+# ── C27 用 className 改元件自己有參數管的尺寸 ──
+PROPS = {}
+
+
+def load_props():
+    """尺寸參數表只跟已安裝的 DS 原始碼有關:CI 重播時同一次執行共用(lib/_provider_paths.sh GOVERNANCE_REPLAY_MEMO_PY;BL-626)。"""
+    if PROPS or not DS_SRC:
+        return
+    try:
+        PROPS.update(governance_replay_memo("c27-size-props", DS_SRC, build_props, valid_props))
+    except ReplayMemoUnsafe as error:
+        import sys
+        sys.stderr.write("C27 尺寸參數表的重播共用紀錄不合規格:%s\n" % error)
+        sys.exit(3)
+
+
+def valid_props(value):
+    return isinstance(value, dict) and all(
+        isinstance(name, str) and isinstance(owns, dict) and all(
+            isinstance(axis, str) and isinstance(info, list) and len(info) == 2
+            and isinstance(info[0], bool) and isinstance(info[1], str)
+            for axis, info in owns.items()
+        )
+        for name, owns in value.items()
+    )
+
+
+def build_props():
+    PROPS = {"__loaded__": {}}
+    cva_keys = {}
+    texts = []
+    for root in ("components", "patterns"):
+        for dirpath, _dirs, files in os.walk(os.path.join(DS_SRC, root)):
+            for f in files:
+                if f.endswith(".tsx") and ".stories." not in f and ".test." not in f:
+                    with open(os.path.join(dirpath, f), encoding="utf-8") as fh:
+                        texts.append(fh.read())
+
+    def brace_body(t, i):
+        d = 0
+        for k in range(i, len(t)):
+            if t[k] == "{":
+                d += 1
+            elif t[k] == "}":
+                d -= 1
+                if d == 0:
+                    return t[i + 1:k]
+        return t[i + 1:]
+
+    def top_keys(body):
+        keys, d = {}, 0
+        for m in re.finditer(r"[{}]|(?:^|[\n;,])\s*(?:readonly\s+)?([A-Za-z_][A-Za-z0-9_]*)\??\s*:\s*([^;\n{]*)", body):
+            tok = m.group(0)
+            if tok == "{":
+                d += 1
+            elif tok == "}":
+                d -= 1
+            elif d == 0 and m.group(1):
+                keys[m.group(1)] = m.group(2)
+        return keys
+
+    for t in texts:
+        for m in re.finditer(r"\bconst\s+(\w+)\s*=\s*cva\(", t):
+            v = re.compile(r"\bvariants\s*:\s*\{").search(t, m.end())
+            if v:
+                cva_keys[m.group(1)] = top_keys(brace_body(t, v.end() - 1))
+    for t in texts:
+        for m in re.finditer(r"\binterface\s+(\w+)Props\b([^{]*)\{", t):
+            members = {k: v for k, v in top_keys(brace_body(t, m.end() - 1)).items() if k in SIZING}
+            for ref in re.findall(r"VariantProps<\s*typeof\s+(\w+)\s*>", m.group(2)):
+                for k in cva_keys.get(ref, {}):
+                    if k in SIZING:
+                        members.setdefault(k, "variant")
+            if members:
+                owns = PROPS.setdefault(m.group(1), {})
+                for axis, info in axis_owners(t, members).items():
+                    if axis not in owns or not info[0]:
+                        owns[axis] = info
+    return PROPS
+
+
+def written_conditionally(t, param, css):
+    """元件原始碼只在有傳參數時才寫那個 CSS 屬性(例:Sheet `width != null && … ? { width: … }`)→ 沒傳參數時 className 照常有效。"""
+    p = re.escape(param)
+    return re.search(r"(?:\b%s\s*!=\s*null|typeof\s+%s\s*===|\b%s\s*&&|\b%s\s*\?)[^\n]*\b%s\s*:" % (p, p, p, p, css), t) is not None
+
+
+def axis_owners(t, members):
+    """哪個參數管哪一軸:名字就是那一軸(props-naming.md「尺寸參數」);size 收數字 = 正方形媒體,同時管寬高;
+    參數被寫成行內 max-width(Dialog 的 width「都是最大寬」:`maxWidth: `min(${widthCss}…`)→ 也管 max-w-。
+    值 = (只在有傳參數時才寫, 參數名)。"""
+    owns = {}
+
+    def add(axis, cond, param):
+        if axis not in owns or not cond:
+            owns[axis] = (cond, param)
+
+    for param, typ in members.items():
+        if param == "size":
+            if "number" in typ:
+                for axis in ("size", "w", "h"):
+                    add(axis, False, "size")
+            continue
+        css = {"width": "width", "height": "height", "minWidth": "minWidth", "maxWidth": "maxWidth",
+               "minHeight": "minHeight", "maxHeight": "maxHeight"}[param]
+        cond = written_conditionally(t, param, css)
+        for axis in {"width": ("w", "size"), "height": ("h", "size"), "minWidth": ("min-w",), "maxWidth": ("max-w",),
+                     "minHeight": ("min-h",), "maxHeight": ("max-h",)}[param]:
+            add(axis, cond, param)
+        if param in ("width", "height"):
+            cap = "maxWidth" if param == "width" else "maxHeight"
+            mm = re.search(r"\b%s\s*:\s*[^,\n]*\$\{\s*%s" % (cap, param), t)
+            if mm:
+                add("max-w" if param == "width" else "max-h", written_conditionally(t, param, cap), param)
+    return owns
+
+
+def conflicts(util, owns, open_tag):
+    m = re.fullmatch(r"(size|w|h|min-w|max-w|min-h|max-h)-(.+)", util)
+    if not m or m.group(1) not in owns:
+        return None
+    if m.group(1) in ("min-w", "min-h") and m.group(2) == "0":
+        return None
+    cond, param = owns[m.group(1)]
+    if cond and attr_value(open_tag, param) is None:
+        return None
+    return param
+
+
+C27_PREFILTER = re.compile(r"(?<![A-Za-z0-9_-])(?:size|w|h|min-w|max-w|min-h|max-h)-")
+for raw, start, end in elements(src):
+    open_tag = src[start:end + 1]
+    cls = attr_value(open_tag, "className")
+    if not cls or not C27_PREFILTER.search(cls):
+        continue
+    if not DS_SRC:
+        hits.append("C27-UNMEASURED:%d:%s" % (line_of(start), base(raw)))
+        continue
+    load_props()
+    owns = PROPS.get(base(raw))
+    if not owns:
+        continue
+    found = []
+    for sm in STRLIT.finditer(cls if cls[0] == "{" else "{" + cls + "}"):
+        for tok in (sm.group(1) or sm.group(2) or sm.group(3) or "").split():
+            util = re.sub(r"^(?:[a-z0-9-]+(?:\[[^\]]*\])?:)+", "", tok.strip("!"))
+            got = conflicts(util, owns, open_tag)
+            # Field 家族的寫死寬(w-N / w-[Npx])由上面 C12 報(訊息帶 hug / fill 修法),這裡不重報同一處
+            if got and base(raw) in ("Select", "Combobox", "DatePicker", "PeoplePicker") and re.fullmatch(r"w-(?:[0-9]+|\[[0-9]+(?:px|rem)\])", util):
+                continue
+            if got:
+                found.append("%s → %s" % (util, got))
+    if found:
+        hits.append("C27:%d:<%s className> %s" % (line_of(start), base(raw), "; ".join(sorted(set(found)))))
+
+# ── C28 空值自己寫 N/A / — ──
+EMPTY = re.compile(r"(?i)^\s*(?:n/a|—|–)\s*$")
+
+
+def empty_literal(text):
+    return any(EMPTY.match(sm.group(1) or sm.group(2) or sm.group(3) or "") for sm in STRLIT.finditer(text))
+
+
+for raw, start, end in elements(src):
+    b = base(raw)
+    open_tag = src[start:end + 1]
+    if b == "DescriptionItem" and src[end - 1] != "/":
+        stop = subtree_end(src, raw, end)
+        kids = src[end + 1:stop]
+        if EMPTY.match(kids) or empty_literal(kids):
+            hits.append("C28:%d:<DescriptionItem> 的值" % line_of(start))
+            continue
+    for attr in ("value", "defaultValue", "displayValue"):
+        v = attr_value(open_tag, attr)
+        if v and empty_literal(v):
+            hits.append("C28:%d:<%s %s>" % (line_of(start), b, attr))
+if re.search(r"DataTable|ColumnDef", src):
+    for cm in re.finditer(r"\b(cell|accessorFn)\s*:\s*(?:async\s*)?(?:\([^()]*\)|[A-Za-z_]\w*)\s*(?::\s*[^=]+?)?=>\s*", src):
+        i, d = cm.end(), 0
+        for k in range(cm.end(), len(src)):
+            c = src[k]
+            if c in "([{":
+                d += 1
+            elif c in ")]}":
+                if d == 0:
+                    break
+                d -= 1
+            elif c == "," and d == 0:
+                break
+            i = k
+        if empty_literal(src[cm.end():i + 1]):
+            hits.append("C28:%d:DataTable 欄定義 %s" % (line_of(cm.start()), cm.group(1)))
+
+# ── C29 表單送出鈕手寫 trim 停用條件 ──
+for m in re.finditer(r"<((?:DS\.)?[A-Za-z0-9_]+)", src):
+    raw = m.group(1)
+    if raw != "button" and base(raw) != "Button":
+        continue
+    e = tag_end(src, m.start())
+    open_tag = src[m.start():e + 1]
+    ty = attr_value(open_tag, "type")
+    is_submit = (ty is not None and "submit" in ty) or attr_value(open_tag, "form") is not None
+    dis = attr_value(open_tag, "disabled")
+    if is_submit and dis and ".trim(" in dis:
+        hits.append("C29:%d:%s" % (line_of(m.start()), re.sub(r"\s+", " ", dis)[:60]))
+
+# ── C30 地標整塊塗 bg-muted ──
+def unconditional_strings(v):
+    """className 值裡「無條件」會套上的字串:前面不是 && / ? / : / ||、後面不是 :(物件 key);模板字串先拿掉 ${…}。"""
+    if v[0] in "\"'":
+        yield v[1:-1]
+        return
+    for sm in STRLIT.finditer(v):
+        val = next(g for g in sm.groups() if g is not None)
+        if sm.group(3) is not None:
+            val = re.sub(r"\$\{[^}]*\}", " ", val)
+        before = v[:sm.start()].rstrip()
+        after = v[sm.end():].lstrip()
+        if before.endswith(("&&", "?", ":", "||")) or after.startswith(":"):
+            continue
+        yield val
+
+
+LANDMARK_ROLE = re.compile(r"\brole=\{?\s*[\"'](?:region|complementary|navigation|banner|main|contentinfo)[\"']")
+MUTED = re.compile(r"(?<![\w:/\[-])bg-muted(?![\w/-])")
+for m in re.finditer(r"<([a-z][a-z0-9]*)(?![A-Za-z0-9_.-])", src):
+    e = tag_end(src, m.start())
+    open_tag = src[m.start():e + 1]
+    if m.group(1) not in ("aside", "nav", "header", "main", "section", "footer") and not LANDMARK_ROLE.search(open_tag):
+        continue
+    v = attr_value(open_tag, "className")
+    if v and any(MUTED.search(x) for x in unconditional_strings(v)):
+        hits.append("C30:%d:<%s>" % (line_of(m.start()), m.group(1)))
+
+# ── C31 送出時空值分支用 Toast 擋 ──
+if not re.search(r"\buseFormValidation\b", src):
+    STATE_NAMES = {m.group(1) for m in re.finditer(r"const\s*\[\s*([A-Za-z_$][\w$]*)\s*,\s*[A-Za-z_$][\w$]*\s*\]\s*=\s*(?:React\.)?useState\b", src)}
+    IDENT = r"[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*"
+    TRIM = r"(?:\s*\??\.\s*trim\s*\(\s*\))?"
+
+    def close_of(i, o, c):
+        d = 0
+        for k in range(i, len(src)):
+            if src[k] == o:
+                d += 1
+            elif src[k] == c:
+                d -= 1
+                if d == 0:
+                    return k
+        return len(src) - 1
+
+    def empty_term(t):
+        t = t.strip()
+        while t.startswith("(") and t.endswith(")"):
+            t = t[1:-1].strip()
+        m = re.fullmatch(r"!\s*(" + IDENT + r")(" + TRIM + r")((?:\s*\??\.\s*length)?)", t)
+        if m:
+            root = re.split(r"\??\.", m.group(1))[0]
+            return "field" if (m.group(2) or m.group(3) or root in STATE_NAMES) else "maybe"
+        if re.fullmatch(r"(" + IDENT + r")" + TRIM + r"\s*\??\.\s*length\s*(?:===?\s*0|<\s*1)", t):
+            return "field"
+        if re.fullmatch(r"(" + IDENT + r")" + TRIM + r"\s*===?\s*(?:\"\"|''|``)", t):
+            return "field"
+        return None
+
+    regions, names, done = [], set(), set()
+
+    def collect_calls(body):
+        for c in re.finditer(r"(?<![\w$.])([A-Za-z_$][\w$]*)\s*\(", body):
+            names.add(c.group(1))
+        for c in re.finditer(r"handleSubmit\s*\(\s*([A-Za-z_$][\w$]*)", body):
+            names.add(c.group(1))
+        mm = re.fullmatch(r"\{\s*([A-Za-z_$][\w$]*)\s*\}", body)
+        if mm:
+            names.add(mm.group(1))
+
+    for m in re.finditer(r"<((?:DS\.)?[A-Za-z_][A-Za-z0-9_.]*)", src):
+        e = tag_end(src, m.start())
+        open_tag = src[m.start():e + 1]
+        vals = [attr_value(open_tag, "onSubmit")]
+        ty = attr_value(open_tag, "type")
+        if ty is not None and "submit" in ty:
+            vals.append(attr_value(open_tag, "onClick"))
+        for v in vals:
+            if v and v.startswith("{"):
+                at = src.find(v, m.start())
+                regions.append((at, at + len(v)))
+                collect_calls(v)
+    for _ in range(4):
+        for n in sorted(names - done):
+            done.add(n)
+            d = re.search(r"(?:const|let|var)\s+" + re.escape(n) + r"\s*(?::[^=]+)?=\s*(?:useCallback\s*\(\s*)?(?:async\s*)?(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*(?::\s*[^=>{]+)?=>\s*\{|(?:async\s+)?function\s+" + re.escape(n) + r"\s*\([^()]*\)\s*(?::\s*[^{]+)?\{", src)
+            if d:
+                o = d.end() - 1
+                c = close_of(o, "{", "}")
+                regions.append((o, c + 1))
+                collect_calls(src[o:c + 1])
+    TOAST = re.compile(r"\btoast(?:\.(?!success\b|promise\b|dismiss\b)[A-Za-z]+)?\s*\(")
+    seen = set()
+    for a, b in regions:
+        for im in re.finditer(r"\bif\s*\(", src[a:b]):
+            p0 = a + im.end() - 1
+            p1 = close_of(p0, "(", ")")
+            terms = [empty_term(t) for t in re.split(r"\|\|", src[p0 + 1:p1])]
+            if not terms or None in terms or "field" not in terms:
+                continue
+            k = p1 + 1
+            while k < len(src) and src[k] in " \t\r\n":
+                k += 1
+            if k < len(src) and src[k] == "{":
+                branch = src[k:close_of(k, "{", "}") + 1]
+            else:
+                nl = src.find("\n", k)
+                branch = src[k:nl if nl >= 0 else len(src)]
+            if TOAST.search(branch) and re.search(r"\breturn\b", branch) and p0 not in seen:
+                seen.add(p0)
+                hits.append("C31:%d:if (%s)" % (line_of(p0), re.sub(r"\s+", " ", src[p0 + 1:p1])[:50]))
+
+import sys
+sys.stdout.buffer.write(("\n".join(hits)).encode("utf-8"))
+PY
+JSX_RULE_DATA=$(neutralize_local_tags "$JSX_RULE_MASKED")
+JSX_RULE_HITS=$(R3_DS_SRC="$R3_DS_SRC" python3 -c "$GOVERNANCE_REPLAY_MEMO_PY"$'\n'"$JSX_RULE_PY" 3<<<"$JSX_RULE_DATA") || {
+  printf '🚨 GOVERNANCE_INTEGRITY: consumer jsx rule analyzer failed for:%s\n' "$FILE" >&2
+  exit 70
+}
+if grep -q '^C27-UNMEASURED:' <<<"$JSX_RULE_HITS"; then
+  printf '🚨 GOVERNANCE_INTEGRITY: C27 量不到 —— 找不到已安裝的 DS 原始碼(node_modules/@qijenchen/design-system/src),元件尺寸參數讀不到;先 npm install 再寫:%s\n' "$FILE" >&2
+  exit 70
+fi
+_JSX_LIST() { grep "^$1:" <<<"$JSX_RULE_HITS" | cut -d: -f2- | sed -E 's/^([0-9]+):/第 \1 行 /' | paste -sd';' - ; }
+if grep -q '^C26:' <<<"$JSX_RULE_HITS" && ! grep -q '@footer-cancel-variant-ok:' <<<"$CONTENT"; then
+  VIOLATIONS="${VIOLATIONS}  - 對話框 / 側板頁尾的取消、返回、關閉鈕明寫了 tertiary 以外的 variant($(_JSX_LIST C26))→ 拿掉 variant(Button 預設 tertiary)或寫 variant=\"tertiary\"(button.spec.md Variant 表 tertiary 列「取消、關閉、一般輔助操作都用這個」;action-bar.spec.md「常見應用」Dialog Cancel / Back = tertiary)。特例 → @footer-cancel-variant-ok: <rationale>\n"
+fi
+if grep -q '^C27:' <<<"$JSX_RULE_HITS" && ! grep -q '@size-param-classname-ok:' <<<"$CONTENT"; then
+  VIOLATIONS="${VIOLATIONS}  - 元件有尺寸參數卻用 className 改同一軸($(_JSX_LIST C27))→ 改傳那個參數(例:<DialogContent width={440}> / width=\"sm\";<Avatar size={36}>;width=\"fill\" / \"hug\"),值照舊可以是任意數字(props-naming.md「尺寸參數」;實測 <Avatar className=\"size-9\"> 外框 36、可見圓 32,破 avatar.spec.md「外框 = 可見圓」;<DialogContent className=\"max-w-[440px]\"> 量到 480 寬,className 沒作用)。特例 → @size-param-classname-ok: <rationale>\n"
+fi
+if grep -q '^C28:' <<<"$JSX_RULE_HITS" && ! grep -q '@empty-value-ok:' <<<"$CONTENT"; then
+  VIOLATIONS="${VIOLATIONS}  - 空值自己寫 'N/A' / '—'($(_JSX_LIST C28))→ 傳 null / undefined / 空字串,元件自動顯示半形「-」(field-controls.spec.md「null / undefined 值」user 原話:表格不可編輯格、單獨不可編輯 display、readonly 的空值都用 \"-\";description-list.spec.md「空值呈現」)。特例 → @empty-value-ok: <rationale>\n"
+fi
+if grep -q '^C30:' <<<"$JSX_RULE_HITS" && ! grep -q '@landmark-muted-ok:' <<<"$CONTENT"; then
+  VIOLATIONS="${VIOLATIONS}  - 版面區塊(aside / nav / header / main / section / footer 或地標 role)整塊塗 bg-muted($(_JSX_LIST C30))→ bg-muted 只給「還沒準備好 / 不可操作 / placeholder」的靜態面(color.spec.md「Static Subtle Background」判斷法);一般側欄 / 區塊用 bg-surface 或不塗底,分隔用 border-divider(overlay-surface.spec.md 兩欄:右欄 <aside> 自持 border-l border-divider)。特例 → @landmark-muted-ok: <rationale>\n"
+fi
+if grep -q '^C31:' <<<"$JSX_RULE_HITS" && ! grep -q '@form-validation-ok:' <<<"$CONTENT"; then
+  VIOLATIONS="${VIOLATIONS}  - 送出時欄位沒填用 Toast 擋($(_JSX_LIST C31))→ 欄位錯誤顯示在欄位下方(Field error),不用 Toast(toast.spec.md「何時不用」欄位級驗證錯誤;form-validation.spec.md「需要填的欄位只有一個」行為「按下時在欄位下方顯示錯誤…不用 Toast」);用 useFormValidation 接 Field。伺服器回錯、送出成功的 Toast 不在此列。特例 → @form-validation-ok: <rationale>\n"
+fi
+if grep -q '^C29:' <<<"$JSX_RULE_HITS" && ! grep -q '@submit-disabled-ok:' <<<"$CONTENT"; then
+  VIOLATIONS="${VIOLATIONS}  - 表單送出鈕手寫停用條件 disabled={…trim()…}($(_JSX_LIST C29))→ useFormValidation({ soleRequiredField: '<那一欄>' }) 後接 disabled={form.submitDisabled}(form-validation.spec.md「需要填的欄位只有一個」寫法)。特例 → @submit-disabled-ok: <rationale>\n"
 fi
 
 # Pattern 6: Overlay trigger without defaultOpen state for visual demo
@@ -890,26 +1576,7 @@ if echo "$FILE" | grep -qE '\.stories\.tsx$'; then
   done
 fi
 
-if [ -n "$VIOLATIONS" ]; then
-  cat >&2 << EOF
-🚨 CONSUMER-DS-PRIMITIVE-MISUSE BLOCKER(P0,2026-05-27 user verbatim「做產品真的要能使用跟 ds repo 一模一樣的元件」)
-
-  File $FILE detected anti-pattern DS API usage:
-$(echo -e "$VIOLATIONS")
-  per M31 codex synthesis SSOT + DS spec.md citations(file:line 在每條 violation).
-
-  Anchor:user 2026-05-27 抓 7 個 visual bug 全 root cause = consumer minimal-mock 抹平
-  DS canonical 設計意圖。本 hook 攔 production 重犯同 pattern。
-
-  修法 2 選 1:
-    (a) 改用 DS canonical pattern(per file:line cited spec).
-    (b) Escape:加 \`// @ds-misuse-allow: <rationale>\` 顯式 documented per file OR per line.
-
-  Per-bug fix paths → /tmp/codex-ssot-output.txt(M31 codex synthesis 2026-05-27)
-EOF
-  exit 2
-fi
-
+_r3_emit_and_exit
 exit 0
 }
 
@@ -1017,13 +1684,13 @@ exit 0
 }
 
 # 重播預篩宣告(BL-152;格式與檢查住 scripts/lib/replay-path-scope.mjs):四條規則看的副檔名的聯集 ——
-# r1 / r2 *.stories.tsx、r3 *.tsx / *.ts、r4 *.stories.tsx / *.stories.ts / *.stories.mdx。其他副檔名四條規則都不看。
+# r1 / r2 *.stories.tsx、r3 *.tsx / *.ts / *.css(.css 只跑 Pattern 8,BL-713)、r4 *.stories.tsx / *.stories.ts / *.stories.mdx。其他副檔名四條規則都不看。
 REPLAY_SCOPE_FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) || {
   printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: path extraction failed\n' >&2
   exit 70
 }
-# @replay-path-suffixes: .ts .tsx .stories.mdx
-case "$REPLAY_SCOPE_FILE" in *.ts|*.tsx|*.stories.mdx) ;; *) exit 0 ;; esac
+# @replay-path-suffixes: .ts .tsx .stories.mdx .css
+case "$REPLAY_SCOPE_FILE" in *.ts|*.tsx|*.stories.mdx|*.css) ;; *) exit 0 ;; esac
 
 _CAPTURE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/check-consumer-app-invariants.XXXXXX") || {
   printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: output capture unavailable\n' >&2

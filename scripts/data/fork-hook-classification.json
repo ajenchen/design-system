@@ -107,6 +107,17 @@
         "inputContract": "event-v1",
         "transcriptRequirement": "none"
       },
+      "additionalRuntimeContracts": [
+        {
+          "event": "Stop",
+          "matcher": "",
+          "runtime": "bash",
+          "outputMode": "governance-decision",
+          "inputContract": "event-v1",
+          "transcriptRequirement": "none",
+          "why": "2026-12-19 BL-714 (a):這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 product-ui-audit 收據,沒有就擋一次(同一份改動只擋一次;寫入不擋、仍不 brick);判法在 scripts/fork-hook-overrides/check_fork_product_quality.sh 檔頭"
+        }
+      ],
       "reason": "PRIMARY BRICK:原 hook hard-block(exit 2)所有 apps/** edit(近 5 msg 無 approval keyword 時)→ fork 使用者連寫產品 code 都被擋死。"
     }
   ],
@@ -190,6 +201,10 @@
     {
       "hook": "check_review_page_publish.sh",
       "reason": "DS-author 給 user 的檢視頁(發版前)發布檢查;產品端沒有 DS 的變更帳本與待辦正本。"
+    },
+    {
+      "hook": "check_session_message_route.sh",
+      "reason": "DS-author 協調者對別的 session 傳訊的寫入前改道(BL-718:本機桌面 → ListAgents → SendMessage);判準讀 DS provider registry 對到的 CLAUDE_CODE_ENTRYPOINT / CLAUDE_CODE_REMOTE,產品端沒有這條傳訊流程(consumer-feedback-triage Step 7 在 DS)。"
     },
     {
       "hook": "check_solo_workflow.sh",
