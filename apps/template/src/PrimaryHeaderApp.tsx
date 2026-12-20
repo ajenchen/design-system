@@ -52,6 +52,7 @@ import {
   SidebarTrigger,
   useSidebarSurface,
   ChromeHeader,
+  CHROME_HEADER_AVATAR_PX,
   TooltipProvider,
   Avatar,
   AccountMenu,
@@ -77,12 +78,12 @@ const MAIN_MIN_WIDTH = 480
 const MENU_WIDTH = { min: 240, initial: 240, max: 320 }
 
 // ── 品牌(全站列左側;Menu 浮層那一份的 SidebarHeader 也用同一份)──
-// Chrome header avatar canonical(per header-canonical.spec.md:81-96):chrome header 不是 row context → raw <Avatar size={24}>,禁用 <ItemAvatar>
+// Chrome header avatar canonical(header-canonical.spec.md「4.5 Chrome header avatar SSOT」):chrome header 不是 row context → raw <Avatar size={CHROME_HEADER_AVATAR_PX}>(= 24),禁用 <ItemAvatar>
 function WorkspaceBrand() {
   return (
     // @layout-space-magic-ok:(待辦 BL-584)AppShell#PrimaryHeader chrome-header-brand baseline owns fixed 8px Avatar-to-label micro spacing; layout-space tokens govern macro spacing
     <div className="flex items-center gap-2 min-w-0">
-      <Avatar alt="Acme Product" size={24} shape="square" color="blue" solid />
+      <Avatar alt="Acme Product" size={CHROME_HEADER_AVATAR_PX} shape="square" color="blue" solid />
       <span className="text-body-lg font-medium truncate group-data-[collapsible=icon]:hidden">Acme Product</span>
     </div>
   )

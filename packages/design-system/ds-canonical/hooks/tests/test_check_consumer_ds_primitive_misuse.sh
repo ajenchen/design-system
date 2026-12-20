@@ -617,10 +617,20 @@ expect_silent "64a. P10 bounded rich-text document inserts table via template li
 run_hook "$PROD_TSX" 'export function MemberGrid({ members }) { const html = `<table><thead><tr><th>Name</th></tr></thead><tbody>${memberRows(members)}</tbody></table>`; return <div dangerouslySetInnerHTML={{ __html: html }} /> }'
 expect_block "64b. P10 app template-literal data table without document evidence → BLOCK" "手刻 raw <table>"
 
-# ── C24(2026-11-27,上游判定 E21):header 內 field-height 控件一律 size="sm"(header-canonical.spec.md:97)──
-# 65. DialogHeader actions 裡的 Button 沒寫 size → BLOCK(Button 預設 md)
+# ── C24(2026-11-27,上游判定 E21):header 內 field-height 控件一律 sm(header-canonical.spec.md「4. Dismiss icon button」)──
+# 2026-12-20(BL-689):沒寫 size 的由標頭給 sm(ChromeHeader / SurfaceHeader 是區域)→ C24 只擋明寫了 sm 以外的字面值;
+# 下面原本「沒寫 size → BLOCK」的格改成明寫 md(判法同一條、只換成仍違規的寫法),另加「沒寫 size → silent」的對照
+# 65. DialogHeader actions 裡的 Button 沒寫 size → silent(標頭給 sm)
 run_hook "$PROD_TSX" 'export const D = () => <DialogHeader title="編輯成員" actions={<Button variant="secondary">匯出</Button>} />'
-expect_block "65. DialogHeader actions 的 Button 沒寫 size → BLOCK" 'header 內 field-height 控件'
+expect_silent "65. DialogHeader actions 的 Button 沒寫 size → silent(標頭給 sm,BL-689)"
+# 65b. 同一顆明寫 size="md" → BLOCK
+run_hook "$PROD_TSX" 'export const D = () => <DialogHeader title="編輯成員" actions={<Button variant="secondary" size="md">匯出</Button>} />'
+expect_block "65b. DialogHeader actions 的 Button 明寫 size=\"md\" → BLOCK" 'header 內 field-height 控件'
+# 65c. 大括號裡的字面值 lg → BLOCK;運算式 size={density} 看不出值 → 不擋(65d)
+run_hook "$PROD_TSX" 'export const D = () => <DialogHeader title="編輯成員" actions={<Button variant="secondary" size={"lg"}>匯出</Button>} />'
+expect_block "65c. DialogHeader actions 的 Button 大括號裡明寫 lg → BLOCK" 'header 內 field-height 控件'
+run_hook "$PROD_TSX" 'export const D = () => <DialogHeader title="編輯成員" actions={<Button variant="secondary" size={density}>匯出</Button>} />'
+expect_silent "65d. DialogHeader actions 的 Button size={density}(運算式)→ silent"
 # 66. 同一顆寫 size="sm" → silent
 run_hook "$PROD_TSX" 'export const D = () => <DialogHeader title="編輯成員" actions={<Button variant="secondary" size="sm">匯出</Button>} />'
 expect_silent "66. DialogHeader actions 的 Button size=\"sm\" → silent"
@@ -630,8 +640,8 @@ expect_block "67. ChromeHeader 裡 Select size=\"md\" → BLOCK" 'Select: <Selec
 run_hook "$PROD_TSX" 'export const P = () => (<><ChromeHeader title="專案"><Select size="sm" options={views} /></ChromeHeader><Button>新增</Button></>)'
 expect_silent "68. ChromeHeader 裡 sm、子樹外的預設按鈕 → silent"
 # 68a–68c(2026-12-11 BL-427):右側面板 AppShellAside 的 actions={…} 也是標頭 → 同一條;同一個開標籤的 footer={…} 是底部區、不歸 C24
-run_hook "$PROD_TSX" 'export const A = () => <AppShellAside title="ENG-1042" actions={<Button variant="secondary">複製連結</Button>}><IssueDetail /></AppShellAside>'
-expect_block "68a. AppShellAside actions 的 Button 沒寫 size → BLOCK" 'header 內 field-height 控件'
+run_hook "$PROD_TSX" 'export const A = () => <AppShellAside title="ENG-1042" actions={<Button variant="secondary" size="md">複製連結</Button>}><IssueDetail /></AppShellAside>'
+expect_block "68a. AppShellAside actions 的 Button 明寫 size=\"md\" → BLOCK" 'header 內 field-height 控件'
 run_hook "$PROD_TSX" 'export const A = () => <AppShellAside title="ENG-1042" actions={<Button variant="text" size="sm" iconOnly startIcon={Link2} aria-label="複製連結" />}><IssueDetail /></AppShellAside>'
 expect_silent "68b. AppShellAside actions 的 Button size=\"sm\" → silent"
 run_hook "$PROD_TSX" 'export const A = () => <AppShellAside title="ENG-1042" actions={<Button variant="text" size="sm" iconOnly startIcon={Link2} aria-label="複製連結" />} footer={<Button variant="primary">儲存變更</Button>}><IssueDetail /></AppShellAside>'
@@ -670,8 +680,11 @@ expect_silent "76. DropdownMenuCheckboxItem indicator=\"switch\" / 選單外的 
 run_hook "$PROD_TSX" 'export const A = () => (<ChromeHeader title="代理">{/* 釘選鈕寫法:<Button variant="text" iconOnly pressed={isPinned} startIcon={Pin} aria-label="釘選" /> */}<Button variant="text" size="sm" iconOnly pressed={isPinned} startIcon={Pin} aria-label="釘選" /></ChromeHeader>)'
 expect_silent "75. ChromeHeader 內 JSX 註解裡的範例碼 → 不報"
 # 76. 對照:同一段,真的按鈕沒寫 size → 照報
+run_hook "$PROD_TSX" 'export const A = () => (<ChromeHeader title="代理">{/* 釘選鈕寫法見規格 */}<Button variant="text" iconOnly pressed={isPinned} startIcon={Pin} aria-label="釘選" size="md" /></ChromeHeader>)'
+expect_block "76. ChromeHeader 內真的按鈕明寫 size=\"md\" → BLOCK" 'header 內 field-height 控件'
+# 76b. 同一段,真的按鈕沒寫 size → silent(標頭給 sm,BL-689)
 run_hook "$PROD_TSX" 'export const A = () => (<ChromeHeader title="代理">{/* 釘選鈕寫法見規格 */}<Button variant="text" iconOnly pressed={isPinned} startIcon={Pin} aria-label="釘選" /></ChromeHeader>)'
-expect_block "76. ChromeHeader 內真的按鈕沒寫 size → BLOCK" 'header 內 field-height 控件'
+expect_silent "76b. ChromeHeader 內真的按鈕沒寫 size → silent(標頭給 sm)"
 # 77. 行尾 // 註解裡的範例(跨行內容)→ 不報;遮罩在攤平換行之前做,// 不會吃掉後面的程式
 run_hook "$PROD_TSX" 'export const A = () => (
   <ChromeHeader title="代理">
@@ -684,14 +697,14 @@ expect_silent "77. 行尾 // 註解裡的範例 → 不報"
 #     後面的程式照判(以前遮罩一路遮到下一個 */ 或行尾 → C24 / C25 漏判)
 run_hook "$PROD_TSX" 'export const A = () => (<>
   <FileUpload accept="image/*" />
-  <DialogHeader title="上傳" actions={<Button variant="text" iconOnly startIcon={X} aria-label="關閉" />} />
+  <DialogHeader title="上傳" actions={<Button variant="text" iconOnly startIcon={X} aria-label="關閉" size="md" />} />
   {/* 附註 */}
 </>)'
-expect_block "77b. 字串 image/* 之後 header 按鈕沒寫 size → BLOCK" 'header 內 field-height 控件'
+expect_block "77b. 字串 image/* 之後 header 按鈕明寫 md → BLOCK" 'header 內 field-height 控件'
 run_hook "$PROD_TSX" 'export const M = () => <DropdownMenuContent><DropdownMenuLabel>{"說明 // 次要"}</DropdownMenuLabel> <DropdownMenuItem onSelect={toggle}><Switch checked={on} />全寬</DropdownMenuItem></DropdownMenuContent>'
 expect_block "77c. 字串裡 \" // \" 之後同一行 DropdownMenuItem 放 Switch → BLOCK" 'DropdownMenuCheckboxItem'
 # 78. CI 重播是 LC_ALL=C:中文剛好落在第 80 位元組的違規片段,截斷後的訊息仍是合法 UTF-8(以前按位元組切出半個「釘」)
-LC_ALL=C LANG=C run_hook "$PROD_TSX" 'export const A = () => <DialogHeader title="代理" actions={<Button variant="text" iconOnly pressed={isPinned} startIcon={Pin} aria-label="釘選這段對話到側欄最上方方便之後找" />} />'
+LC_ALL=C LANG=C run_hook "$PROD_TSX" 'export const A = () => <DialogHeader title="代理" actions={<Button variant="text" iconOnly pressed={isPinned} startIcon={Pin} aria-label="釘選這段對話到側欄最上方方便之後找" size="md" />} />'
 if [ "$EXIT" = "2" ] && printf '%s' "$STDERR_TEXT" | python3 -c 'import sys; sys.stdin.buffer.read().decode("utf-8")' 2>/dev/null \
   && printf '%s' "$STDERR_TEXT" | grep -qF 'aria-label="釘'; then
   echo "  PASS  78. LC_ALL=C 下截斷含中文的違規片段 → 合法 UTF-8"; PASS=$((PASS+1))
@@ -719,11 +732,11 @@ export const T = () => <div><Button>編輯</Button><Separator orientation={\"hor
 expect_silent "79e. C17 orientation={\"horizontal\"} → 不報"
 # C24 反向清單(BL-689):所有 DS *Header(名單從 DS 原始碼現讀)的 actions 與子樹
 run_hook "$PROD_TSX" "import { SidebarHeader, Button } from '@qijenchen/design-system'
-export const S = () => <SidebarHeader><Button startIcon={Plus}>新增專案</Button></SidebarHeader>"
-expect_block "80a. C24 SidebarHeader 子樹的 Button 沒寫 size → BLOCK" 'header 內 field-height 控件'
+export const S = () => <SidebarHeader><Button size=\"md\" startIcon={Plus}>新增專案</Button></SidebarHeader>"
+expect_block "80a. C24 SidebarHeader 子樹的 Button 明寫 md → BLOCK" 'header 內 field-height 控件'
 run_hook "$PROD_TSX" "import { DialogPaneHeader, Button } from '@qijenchen/design-system'
-export const S = () => <DialogPaneHeader title=\"篩選\" actions={<Button variant=\"text\">清除</Button>} />"
-expect_block "80b. C24 DialogPaneHeader actions 的 Button 沒寫 size → BLOCK" 'header 內 field-height 控件'
+export const S = () => <DialogPaneHeader title=\"篩選\" actions={<Button variant=\"text\" size=\"lg\">清除</Button>} />"
+expect_block "80b. C24 DialogPaneHeader actions 的 Button 明寫 lg → BLOCK" 'header 內 field-height 控件'
 run_hook "$PROD_TSX" "import { SidebarHeader, Button } from '@qijenchen/design-system'
 export const S = () => <><SidebarHeader><Button size=\"sm\" startIcon={Plus}>新增專案</Button></SidebarHeader><Button>外面的鈕</Button></>"
 expect_silent "80c. C24 header 內 size=sm、header 外預設 Button → 不報"
@@ -770,7 +783,7 @@ MEMO_KEY=$(python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.argv[1].enc
 HEADER_MEMO="$MEMO_DIR/r3-header-names-$MEMO_KEY.json"
 PROPS_MEMO="$MEMO_DIR/c27-size-props-$MEMO_KEY.json"
 SIDEBAR_HEADER_SRC="import { SidebarHeader, Button } from '@qijenchen/design-system'
-export const S = () => <SidebarHeader><Button startIcon={Plus}>新增專案</Button></SidebarHeader>"
+export const S = () => <SidebarHeader><Button size=\"md\" startIcon={Plus}>新增專案</Button></SidebarHeader>"
 AVATAR_SIZE_SRC="import { Avatar } from '@qijenchen/design-system'
 export const A = () => <Avatar className=\"size-9\" />"
 ( umask 077; jq -n --arg root "$DS_SRC_REAL" '{schemaVersion: 1, mode: "r3-header-names", root: $root, value: "ChromeHeader|SurfaceHeader"}' > "$HEADER_MEMO" )
