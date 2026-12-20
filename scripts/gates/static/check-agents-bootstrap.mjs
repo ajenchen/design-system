@@ -241,8 +241,11 @@ try {
 // 2026-12-20 0.1.0-beta.168 goal 包(v25,BL-719)明改 83,715 → 84,034(+319 = work-process.md「合回點」目標覆蓋核對那一句 +173、版本紀錄 v25 一列 +146,W1 必有):
 // 核對在最後一包合回後做、基準漏看任一包 / 有一句沒達標 / 缺口接手項沒 done 也沒 user 原話延後 → 合併前停、點名不放行
 // (168 的核對之後又有 12 個合回 merge commit(first-parent 上 3 個)沒人重核;改前實量 83,715 = 上限,餘 0,出處檔第 5 節)。
-// @value-source: governance/planning/2026-12-19-work-process-evidence-bl719.md 「**合回點(0.1.0-beta.168 pkg/b168-goal,goal 包 v25 改後)開場固定載入上限 = 84034 bytes**」
-const OPENING_FILES_MAX_BYTES = 84_034
+// 2026-12-20 0.1.0-beta.168 bl782 包(v26,BL-782 (4))明改 84,034 → 84,927(+893 = 基底 6c8cf94e6 已超的 +109(hook3b 包 b190e86ae 改 meta-patterns.md 一行、沒改上限,
+// 基底 A6 本來就紅)+ 本包 work-process.md +784(「適用」之後加「派工單」一段 622、版本紀錄 v26 一列 162,W1 必有)):共用派工規則原本住交接夾(「適用」禁止),
+// 搬進正本並由 check_audit_sample_escape.sh 擋沒帶那一行的派工;五句長版 85,137 收成一句加四條指向(出處檔第 5 節)。
+// @value-source: governance/planning/2026-12-20-work-process-evidence-v26.md 「**合回點前(0.1.0-beta.168 pkg/b168-bl782,v26 改後)開場固定載入上限 = 84927 bytes**」
+const OPENING_FILES_MAX_BYTES = 84_927
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {

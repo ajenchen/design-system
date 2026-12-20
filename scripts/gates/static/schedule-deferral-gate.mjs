@@ -3,12 +3,14 @@
  * @implements AGENTS.md#自主執行 canonical 「**反 pattern**(禁):「省工」「下次再做」「下個 session」」 sha:ca7e5f2b251f
  * @gate-contract
  *   保證: (a) 待辦正本相對 --base(預設 origin/main)沒有任何一項「預定版本往後移 / 從這一版拿掉」而沒有合格延後理由
- *         (user 原話逐字附出處 / 依賴另一項未完成 / human-only scope / 外部依賴 / 發布後);判的是正本的差異,不是回覆文字;
+ *         (user 原話逐字附出處 / 依賴另一項未完成 / human-only scope / 外部依賴 / 發布後 / 分診不符(逐條寫 ①②③ 為什麼不符、這一項只記錄、
+ *         不是 user 類,BL-782 (1)));判的是正本的差異,不是回覆文字;
  *         (b) 現在的正本(BL-720 (1)):未結、該做(價值閘 ①②③ 或 user 類)的項排在這一版(packages/design-system/package.json),
  *         例外只收 userHold 與延後理由 user 原話 / 外部依賴(依賴誰 + 讀回)/ 發布後(等的版 ≥ 這一版、本項排在它之後);任何未結項排在過去的版號 → 紅
  *         (判定 = schedule-deferral.mjs scheduleRequirements);(c) 現在的正本(BL-720 (2)):未結項逐句覆蓋表每一個未落地的單位都指名接手
  *         (判定 = coverageTakerProblems,全量;backlog.mjs quoteCoverageProblems 用同一支、分兩段生效:規則上線後登記的原話先擋、0.1.0-beta.169 起全擋)
  *   紅:   --selftest 對合成正本與真實正本各造一次:無理由往後移、假原話(含記憶檔裡 AI 寫的規則句、沒有原話標記那一行的引號)、依賴已完成項、不在集合的 scope、沿用舊理由、
+ *         分診不符缺一條 / 價值閘不是 recordOnly / 用在 user 類、
  *         新的未結項沒排版(S2)、verifyQuote 判假 —— 每一種都必須紅;三種合格理由、往前移、沒動必須綠;
  *         (b) ② 版號空白、排 167、未落地列只寫「之後再找」各自紅;userHold、外部依賴、發布後、user 原話延後綠(BL-720 (3))
  *   綠:   沒有往後移,或每一項都帶合格理由
@@ -123,6 +125,12 @@ async function selftest() {
   red(move('BL~900', `排 0.1.0-beta.168。延後理由(human-only):${SCOPE_A}`), 'scope 在集合但這一項自己不是 human-only 類', '自己不是 human-only')
   green(move('BL~900', `排 0.1.0-beta.168。延後理由(human-only):${SCOPE_A}`, null, { askUser: true }), 'human-only scope 在集合、這一項 askUser')
   green(move('BL~900', `排 0.1.0-beta.168。延後理由(human-only):${SCOPE_B}`, null, { kind: 'user-decision', scope: SCOPE_B }), 'human-only:user-decision 且 scope 相同')
+  // 分診不符(BL-782 (1)):照 AGENTS.md「分診與預算」判這一版不做 —— 逐條寫 ①②③、只記錄、不是 user 類才綠
+  const TRIAGE = '排 0.1.0-beta.168。延後理由(分診不符):① 沒有 user 或產品看得到的錯;② CI 沒紅、沒弄壞既有;③ user 沒有針對這一項說過話'
+  green(move('BL~900', TRIAGE, null, { valueGate: 'recordOnly' }), '分診不符逐條寫 ①②③、這一項只記錄')
+  red(move('BL~900', '排 0.1.0-beta.168。延後理由(分診不符):① 沒有看得到的錯;② CI 沒紅', null, { valueGate: 'recordOnly' }), '分診不符沒寫 ③ 為什麼不符', '缺 ③')
+  red(move('BL~900', TRIAGE, null, { valueGate: '③' }), '分診不符移出、價值閘還是 ③', 'recordOnly')
+  red(move('BL~900', TRIAGE, null, { kind: 'user-directed' }), '分診不符用在 user 交代的項', 'userHold')
   // 預定版本讀法:「原排」不算、「改排」才算(讀法錨點)
   expect(scheduledVersion({ orderReason: '原排 0.1.0-beta.166,改排 0.1.0-beta.168' }) === 168, '讀法:「原排 166,改排 168」讀 168')
   expect(scheduledVersion({ orderReason: '排 0.1.0-beta.166(表格版改為 167)' }) === 166, '讀法:「排 166(表格版改為 167)」讀 166')

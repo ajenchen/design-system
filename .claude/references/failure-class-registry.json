@@ -3182,6 +3182,30 @@
   "reason": "AI 仍要做:協調者建交接資料夾、寫交接檔時照做(只放狀態、指向本檔、引待辦編號;版本計畫寫進待辦項 orderReason)。沒有閘讀交接資料夾;schedule-deferral-gate.mjs 只讀 orderReason 的「排 <版號>」判延後,不判版本計畫有沒有寫在別處,不算機器擋"
  },
  {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#派工單",
+  "sha": "1e1725c6ca6f",
+  "quote": "代理先照本段做;交接檔只寫這一批的狀態",
+  "reason": "AI 仍要做:被派的代理開工時照本段四條做(回報裡的本機檢查段、被擋時的回報);協調者寫交接檔時只寫整合分支、副本、編號這類這一批的狀態。check_audit_sample_escape.sh 只擋派工單有沒有那一行指向,看不到代理有沒有照做、也不讀交接檔寫了什麼,不算機器擋"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#派工單",
+  "sha": "1e1725c6ca6f",
+  "quote": "本機只跑「本機檢查」列的(有 CI 時要瀏覽器的交 CI)",
+  "reason": "指向句:規則本身住同檔「本機檢查」(那一段的 textOnlyRules 與宣告另有);AI 仍要做:代理交件時照那一段分本機 / CI,回報列「沒量到」。本句沒有另加的可判條件"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#派工單",
+  "sha": "1e1725c6ca6f",
+  "quote": "不用 `rm`、寫完整路徑;被 hook、分類器或沙箱擋就停下回報,不繞過",
+  "reason": "AI 仍要做:代理下指令時不用 rm、不先 cd 再寫相對路徑,被擋時在回報寫擋在哪一步(meta-patterns M36(b''))。rm 與部分破壞性指令由平台分類器 / 沙箱擋(不是本 repo 的閘,實測邊界見 governance/memory/reference_auto_mode_sandbox_boundaries.md),完整路徑沒有任何檢查,不算機器擋"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#派工單",
+  "sha": "1e1725c6ca6f",
+  "quote": "派工單或協調者訊息跟本檔衝突 → 先回報,不照做",
+  "reason": "AI 仍要做:被派的代理讀到派工單或協調者訊息要它違反本檔時(例:本機跑瀏覽器),在回報寫衝突、不照做。訊息衝突是語意判斷,沒有閘讀得到,不算機器擋"
+ },
+ {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
   "sha": "4bf51300b546",
   "quote": "**非必修發現**以合回草稿交件",
@@ -3297,7 +3321,7 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#版本紀錄",
-  "sha": "10dee7f893ae",
+  "sha": "9f192edb5db5",
   "rest": true,
   "reason": "版本紀錄每列是改版紀錄(版本 / 日期 / 改了什麼 / 證據檔),不是要求;形式由 work-process-ssot-invariant.mjs W1 量(檔頭版本 = 最後一列、各欄不空、證據欄指到存在的 governance/planning 檔);2026-12-17 重判:v1–v8 八列逐字搬到 v21 證據檔第 6 節、表上留一行指向(開場固定載入要回到上限內),留下的各列與形式不變;2026-12-19 重判(v23,0.1.0-beta.168 wp21):v9–v22 十四列逐字搬到 v23 證據檔第 6 節、表上只留 v23 一列與指向(開場固定載入要回到上限內),形式不變;2026-12-19 規格核對必修 1、2 重判:v23 那一列的說明改成「在總量上限內」「清工具取的死號」,版號、日期、證據欄不變,仍是改版紀錄"
  },

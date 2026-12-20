@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#派工單 「途中新發現預設只記錄、排下一版;排這一版要在 orderReason 寫分診依據(AGENTS.md「分診與預算」①②③,③ 附這一項的原話)」 sha:1e1725c6ca6f
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「派工前查各包手寫檔交集(有就串行派或併包)、交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」 sha:3a69dde4e80f
  * @implements-reviewed 2026-12-09: 「合回點」v14 把「CI 每個 PR 都跑全套」改成「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」(BL-340);本檔負責的共用檔草稿那一段沒變,判定不用改
  * @implements-reviewed 2026-12-11: 「合回點」v15 只在每版目標覆蓋核對那一段加「另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一」(BL-421);本檔負責的共用檔草稿那一段沒變,判定不改。
@@ -230,13 +231,13 @@ import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { minimatch } from 'minimatch'
-import { GOAL_COVERAGE_PATH, GOAL_COVERAGE_SCHEMA_PATH, ITEMS_PATH, SCHEMA_PATH, coverageReasonProblems, goalCoverageProblems, goalIsActive, ledgerBacklogProblems, quoteCoverageProblems, scaffoldCoverage, validateBacklog } from '../../generators/backlog.mjs'
+import { GOAL_COVERAGE_PATH, GOAL_COVERAGE_SCHEMA_PATH, ITEMS_PATH, SCHEMA_PATH, coverageReasonProblems, goalCoverageProblems, goalIsActive, ledgerBacklogProblems, ownQuoteProblems, quoteCoverageProblems, scaffoldCoverage, validateBacklog } from '../../generators/backlog.mjs'
 import { ledgerShapeProblems, pathCovers } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import { LEDGER_PATH, formatLedgerText, lastReleaseLayoutProblems, replaceLastRelease } from '../../lib/ledger-layout.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { askSpans, readAskRouteSsot } from '../../../packages/design-system/ds-canonical/hooks/lib/ask-route.mjs'
 import { parseAnchoredRef, squashSpace, verifyAnchoredRef } from '../../lib/anchored-ref.mjs'
-import { corpusTextsFrom, deferralProblems, scheduledVersion } from '../../lib/schedule-deferral.mjs'
+import { corpusTextsFrom, deferralProblems, scheduledVersion, versionNumber } from '../../lib/schedule-deferral.mjs'
 import { QUOTE_MIN_CHARS, findSessionTranscripts, goalUnjudgedPrompts, humanPromptsOfTranscript, quoteKey, transcriptRoots as defaultTranscriptRoots, unjudgedPrompts, verifyQuotesAgainstTranscripts } from '../../lib/user-prompt-quotes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -330,6 +331,8 @@ function allProblems({ doc, ledger, ledgerText, coverage, backlogSchema, coverag
   out.push(...ledgerShapeProblems(ledger).map((p) => `帳本形狀:${p}`))
   out.push(...ledgerBacklogProblems(doc, ledger))
   if (coverage) out.push(...goalCoverageProblems({ coverage, doc, files, schema: coverageSchema }))
+  // 標 ③ 要有這一項自己的原話(BL-782 (2)):合回時全擋 —— 只報套用後才冒出的,所以草稿把舊項改成 ③ 卻沒原話、或新開沒原話的 ③ 都擋
+  if (coverage) out.push(...ownQuoteProblems({ doc, coverage, all: true }))
   out.push(...quoteCoverageProblems(doc, files))
   if (ledgerText !== undefined) out.push(...lastReleaseLayoutProblems(ledgerText))
   return out
@@ -437,6 +440,25 @@ export function moveNonTaskPrompts({ drafts, doc, byId, problems, logs, markTouc
   }
   doc.nonTaskPrompts = doc.nonTaskPrompts.filter((_, j) => !moved.has(j)).map((x) => (typeof x.reason === 'string' && HAS_NON_TASK_REF.test(x.reason) ? { ...x, reason: renumber(x.reason) } : x))
   logs.push(`非任務標記移走 ${moved.size} 則;正本指名 nonTaskPrompts[N] 的證據改號 ${changed} 項`)
+}
+
+// ── 途中新開的項預設只記錄(BL-782 (3);rules/work-process.md「派工單」;governance/backlog/README.md 第 4 條)──────────────────
+// 起因:每包規格核對 / 實作途中都開新項,而且預設排這一版(0.1.0-beta.168 光 lg2 與 mp-bl751 兩處就開 7 項),派工前沒人照 AGENTS.md
+// 「分診與預算」重篩 —— user:「然後又跟我說做很久都是有理由的」。
+// 判法(判交付物 = 草稿新開的項;純函式):未結、engineering / consumer-report、預定版本 = 這一版 → orderReason 要有分診依據「<閘>:<依據>」,
+//   閘 = 這一項的 valueGate(① 看得到的錯 / ② CI 紅或弄壞既有 / ③ user 明確要求),依據至少 4 個字;recordOnly 沒有開工條件,不該排這一版。
+//   ③ 的原話另由 backlog.mjs ownQuoteProblems 擋(allProblems 同一套)。沒寫 → 紅,訊息教預設:改 recordOnly、排下一版。
+//   user 類(協調者登記 user 訊息開的項)不判 —— 那是 user 交代的;已結的(同一包開了就做完)不判。
+// 抓不到(照實寫):依據寫得對不對(① 真的看得到嗎、② 那一輪 CI 真的紅嗎)由規格核對逐項看;正本既有項改排這一版不經這一道。
+export const TRIAGE_BASIS_RE = /([①②③])\s*[::]\s*(\S.{3,})/gu
+export function newItemTriageProblem(item, version) {
+  const current = versionNumber(version)
+  if (current === null || !OPEN.has(item?.status) || !['engineering', 'consumer-report'].includes(item?.kind)) return null
+  if (scheduledVersion(item) !== current) return null
+  const gates = [...String(item.orderReason ?? '').matchAll(TRIAGE_BASIS_RE)].map((m) => m[1])
+  if (['①', '②', '③'].includes(item.valueGate) && gates.includes(item.valueGate)) return null
+  const why = item.valueGate === 'recordOnly' ? '價值閘是 recordOnly(只記錄),沒有開工條件' : `沒寫分診依據「${item.valueGate ?? '<閘>'}:<依據>」`
+  return `新開的項排這一版 ${version},${why} —— 規格核對 / 實作途中新開的項預設只記錄:改 valueGate recordOnly、排 0.1.0-beta.${current + 1};真的是 ① user 或產品看得到的錯 / ② CI 紅或弄壞已做好的 / ③ user 針對這一項的原話(登記進 source),在 orderReason 寫「<閘>:<依據>」(BL-782 (3);AGENTS.md「分診與預算」)`
 }
 
 export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, coverageText, backlogSchema, coverageSchema, draftSchema = null, files, verifiedAt, ledgerIdSeen = () => false }) {
@@ -571,6 +593,8 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
       for (const [i, s] of (item.source ?? []).entries()) { const judge = goalJudgementProblem(s); if (judge) problems.push(`${where} source[${i}]:${judge}`) }
       if (item.userHold) { const judge = goalJudgementProblem(item.userHold); if (judge) problems.push(`${where} userHold:${judge}`) }
       doc.items.push(item); byId.set(item.id, item); markTouch(item.id, d.pkg)
+      const triage = newItemTriageProblem(item, version)
+      if (triage) problems.push(`${where}(${item.id}):${triage}`)
       ;(item.source ?? []).forEach((s, i) => newQuotes.push({ pkg: d.pkg, label: `${d.pkg} newItems ${item.id} source[${i}]`, quote: s.quote, ref: s.ref }))
       if (item.quoteCoverage) coverageTouched.push({ it: item, where, rows: item.quoteCoverage.map((_, index) => index) })
       if (item.userHold) newQuotes.push({ pkg: d.pkg, label: `${d.pkg} newItems ${item.id} userHold`, quote: item.userHold.quote, ref: item.userHold.ref })
@@ -2651,9 +2675,9 @@ async function selftest() {
   const cov = JSON.parse(inputs.coverageText)
   const gap = cov.gaps.find((g) => g.backlog.length === 1)
   const covText = inputs.coverageText.replace(new RegExp(`("id": "${gap.id}"[^\\n]*"backlog": \\[)"${gap.backlog[0]}"`), '$1"BL-NEW-1"')
-  // 新登記的 engineering 項要寫 goalLink(BL-421 (2)):對到這個缺口掛的組成;那個組成沒手段時不得只記,所以價值閘寫 ③
+  // 新登記的 engineering 項要寫 goalLink(BL-421 (2)):對到這個缺口掛的組成;那個組成沒手段時不得只記,所以價值閘寫 ②(③ 要這一項自己的 user 原話,BL-782 (2))
   const gapOwner = cov.blocks.flatMap((block) => (block.components || []).map((component) => ({ block: block.id, component: component.id, gaps: component.gaps || [] }))).find((entry) => entry.gaps.includes(gap.id))
-  const newItem = { id: 'BL-NEW-1', oldIds: [], title: 'selftest 新項:趨勢讀數', kind: 'engineering', rootCause: 'selftest-merge-point-new-item', status: 'open', valueGate: '③', goalLink: gapOwner ? { block: gapOwner.block, component: gapOwner.component } : { none: 'selftest:這個缺口沒有掛在任何組成上' }, suggestion: 'selftest 建議一句', evidence: ['selftest 證據一句'] }
+  const newItem = { id: 'BL-NEW-1', oldIds: [], title: 'selftest 新項:趨勢讀數', kind: 'engineering', rootCause: 'selftest-merge-point-new-item', status: 'open', valueGate: '②', goalLink: gapOwner ? { block: gapOwner.block, component: gapOwner.component } : { none: 'selftest:這個缺口沒有掛在任何組成上' }, suggestion: 'selftest 建議一句', evidence: ['selftest 證據一句'] }
   expect(covText.includes('"BL-NEW-1"'), '對照組前提:合成的目標缺口表真的有佔號')
   const withoutDraft = applyDrafts({ ...base, coverageText: covText, drafts: [{ pkg: 'coord', raw: {} }] })
   expect(withoutDraft.carriedOver?.some((p) => p.includes('指向佔號 BL-NEW-1')), '沒有草稿定義佔號 → 佔號留著(檢查照報「還沒取號」)')
@@ -2771,6 +2795,23 @@ async function selftest() {
       writeFileSync(tfile, JSON.stringify({ type: 'attachment', isSidechain: false, timestamp: '2026-12-16T00:00:00Z', attachment: { type: 'queued_command', commandMode: 'prompt', origin: { kind: 'human' }, prompt: [{ type: 'text', text: said }] } }) + '\n')
       expect(schedOf({ backlog: [{ id: planned.id, orderReason: reason }] }, [tfile]).length === 0, '排程:原話理由在對話紀錄裡 user 本人的訊息(含 AI 忙時中途送來的那一則)→ 綠')
     }
+  }
+  // 途中新開的項預設只記錄(BL-782 (3))與標 ③ 要有這一項自己的原話(BL-782 (2),allProblems 同一套):兩面
+  {
+    const triItem = { ...newItem, goalLink: { none: 'selftest:分診對照組,不掛缺口' } }
+    const triOf = (n) => applyDrafts({ ...base, drafts: [{ pkg: 'tri', raw: { newItems: [n] } }] }).problems
+    const thisV = `排 ${version}`
+    const nextV = `排 0.1.0-beta.${versionNumber(version) + 1}`
+    const defaulted = (ps) => ps.some((p) => p.includes('預設只記錄'))
+    expect(defaulted(triOf({ ...triItem, orderReason: `${thisV}(selftest)` })), '分診:新項排這一版、沒寫分診依據 → 紅(教預設只記錄、排下一版)')
+    const withBasis = triOf({ ...triItem, orderReason: `${thisV}(②:selftest 那一輪 CI 的靜態檢查紅了)` })
+    expect(!defaulted(withBasis) && !withBasis.some((p) => p.includes('自己的 user 原話')), `分診:新項排這一版、寫「②:<依據>」→ 綠(實得 ${withBasis.slice(0, 1).join('')})`)
+    expect(defaulted(triOf({ ...triItem, orderReason: `${thisV}(①:selftest 依據寫的閘跟 valueGate 不同)` })), '分診:依據寫的閘跟 valueGate 不同 → 紅')
+    expect(defaulted(triOf({ ...triItem, valueGate: 'recordOnly', orderReason: thisV })), '分診:只記錄的新項排這一版 → 紅(沒有開工條件)')
+    expect(!defaulted(triOf({ ...triItem, valueGate: 'recordOnly', orderReason: nextV })), '分診:只記錄的新項排下一版 → 綠(預設的寫法)')
+    const blanket = triOf({ ...triItem, valueGate: '③', orderReason: `${thisV}(③:user「請務必確保任務完成後，我原話的所有目標都會達標」)` })
+    expect(!defaulted(blanket) && blanket.some((p) => p.includes('自己的 user 原話')), '標 ③:新項只在 orderReason 引一般目標句、沒有 source → 紅(BL-782 (2),合回時全擋)')
+    expect(newItemTriageProblem({ kind: 'engineering', status: 'done', valueGate: '②', orderReason: thisV }, version) === null && newItemTriageProblem({ kind: 'user-directed', status: 'open', orderReason: thisV }, version) === null && newItemTriageProblem({ kind: 'engineering', status: 'open', valueGate: 'recordOnly', orderReason: thisV }, null) === null, '分診:同一包做完的、user 類、讀不到這一版 → 不判')
   }
   // BL-533:goalLink 可由草稿整個取代(重判 none)。對照組:舊形狀(草稿 schema 沒有 goalLink)→ 拒收;新形狀 → 套上去、正本判定綠;
   // 對到不存在的組成 → 正本同一套判定紅並指名該項
@@ -3826,7 +3867,7 @@ async function selftest() {
     const bareGap = bare && coverageNow.gaps.find((entry) => entry.id === bare.gap)
     expect(Boolean(bareGap), `對照組前提:缺口表有沒手段、掛著缺口的組成(${bare?.component} / ${bare?.gap})`)
     if (bareGap) {
-      const joiner = { id: 'BL-NEW-1', oldIds: [], title: 'selftest 新項:進缺口', kind: 'engineering', rootCause: 'selftest-merge-point-gap-backlog', status: 'open', valueGate: '③', goalLink: { block: bare.block, component: bare.component }, suggestion: 'selftest 建議一句', evidence: ['selftest 證據一句'], notFamily: 'selftest 合成項,不碰任何檔' }
+      const joiner = { id: 'BL-NEW-1', oldIds: [], title: 'selftest 新項:進缺口', kind: 'engineering', rootCause: 'selftest-merge-point-gap-backlog', status: 'open', valueGate: '②', goalLink: { block: bare.block, component: bare.component }, suggestion: 'selftest 建議一句', evidence: ['selftest 證據一句'], notFamily: 'selftest 合成項,不碰任何檔' }
       const gb = (swap) => run(withAlign({ newItems: [joiner], ...(swap ? { gapBacklogReplace: swap } : {}) }))
       const without = gb(null)
       expect(has(without, '要進缺口表'), `gapBacklogReplace:新項對到沒手段的組成、沒進缺口 → 紅(實得 ${without.problems.slice(0, 1).join('') || '綠'})`)
