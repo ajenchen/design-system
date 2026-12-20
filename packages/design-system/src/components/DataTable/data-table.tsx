@@ -3214,12 +3214,14 @@ function DataTableInner<TData extends RowData>(
   // 進入 = 單次位移 > 2 倍緩衝(≈ 一個視窗,單次 GC 抖動不會誤進);退出 = 平滑值 < 0.5
   // AG Grid `rowBuffer` 的預設值(每側 10 列)。我們的上限對齊它,不自己發明數字。
   const AG_GRID_ROW_BUFFER = 10
-  // 捲動中「捲動方向那一側」的緩衝列數(2026-12-17,BL-011;與標竿的差異,data-table.spec.md「與標竿的差異」捲動機制)。
-  // 為什麼是 20:一個滾輪刻約 450px(11 列),主執行緒的重畫落後視窗一刻時,10 列(400px)蓋不住、20 列(800px)蓋得住。
-  // 同機交錯 n=3(釘選欄滾輪 `--mode=pinned --tick-ms=64`):看得見的露白面積×時間 —— 中央區 112 → 35(main 34)、
-  // 整個表身 125 → 44(main 30)、釘選欄露白幀 40 → 24;24 列沒有更好(41 / 46 / 23),30 列長工合計 386ms(20 列 113ms)。
+  // 捲動中「捲動方向那一側」的緩衝列數(2026-12-17 起 20、2026-12-20 改回 10,BL-709 ③;data-table.spec.md「與標竿的差異」捲動機制 (3))。
+  // 為什麼是 10:與 AG `rowBuffer` 上下對稱的 10 相同,回到標竿(出處見下方 virtualizer 的 overscan)。2026-12-20 同機交錯兩輪
+  // (釘選欄滾輪 tick64 三組、滑鼠滾輪、連續手勢;數字 → BL-011 證據「4-17」):20 → 10 的中央區最長空白、中央區露白面積、釘選區露白
+  // 都沒有變差到雜訊以外,主執行緒變輕(連續手勢降速 2 倍的長工合計 1035–1135 → 880–951ms,main 1038–1053)。
+  // 2026-12-17 選 20 的量測(中央區露白 112 → 35、釘選欄露白幀 40 → 24;24 列沒有更好、30 列長工合計 386ms)是 BL-673 面板與「先不畫」之前量的。
   // 反向那一側維持不動:試過縮成 4 列的三個變體都沒有效果(中央區 92 / 101 / 92,與不改的 86–112 相同)。
-  const SCROLL_LEAD_ROW_BUFFER = 20
+  // 常數保留:捲得比重畫快的進入門檻(下方 nextScrollOutrun 的 leadPx)與列範圍函式都讀它。
+  const SCROLL_LEAD_ROW_BUFFER = 10
   // 停止捲動判定(ms):照 AG 37 `SCROLL_END_TIMEOUT` 150(出處見下方 virtualizer 的註解)。虛擬化器的 isScrollingResetDelay 與「先不畫」最久留多久用同一個數
   const SCROLL_END_MS = 150
   // 「落地時整批在畫面外就先不畫」的捲動速率看最近多久的淨位移(ms):約 6 個畫面更新,蓋得過相鄰兩筆的抖動、又跟得上減速(見 lib/scroll-outrun.ts `scrollRatePxPerMs`)
@@ -3431,7 +3433,8 @@ function DataTableInner<TData extends RowData>(
     return editingRowIndexesOf(editingCellId, rows.map((r) => r.id), table.getAllLeafColumns().map((c) => c.id))
   }, [editingCellId, rows, useVirtual, table])
   // 虛擬範圍 = 可視範圍上下各 overscan 列的緩衝(AG `rowBuffer`;見下方 virtualizer 的 overscan)+ 編輯中的列;
-  // **捲動中,捲動方向那一側多掛到 SCROLL_LEAD_ROW_BUFFER 列**(反向與停住時不變;數字與量測見該常數)。
+  // **捲動中,捲動方向那一側多掛到 SCROLL_LEAD_ROW_BUFFER 列**(反向與停住時不變;數字與量測見該常數)。2026-12-20 起它與基本緩衝同為 10
+  // (基本緩衝本來就不低於 10),所以捲動中兩側一樣多;捲得比重畫快時反向那一側不掛、停住那一次只畫可視範圍加慢速捲動門檻,這兩條照舊。
   // 範圍只在可視範圍變動時重算(TanStack 的 memo),所以停下後多掛的那幾列留到下一次可視範圍變動才收回 —— 不另外重畫一次去收。
   // **捲得比重畫快時**(`outrunNow`;lib/scroll-outrun.ts)捲動方向那一側退回基本緩衝、反向那一側不掛:這時掛出去的列落地前就整批被捲過去,
   // 多掛只讓每一次重畫更長。這個狀態一變(進入 / 退出 / 停捲),範圍要當場重算 —— 所以它是這個函式的依賴,不是只從 ref 讀
@@ -6617,7 +6620,7 @@ function DataTableInner<TData extends RowData>(
         : paginationEnabled ? (hasHeightConstraint ? `min(${rowsTall(pageSizeState)}px, calc(${height} - ${proxyInFlowH}px))` : rowsTall(pageSizeState))
           : hasHeightConstraint ? `calc(${height} - ${proxyInFlowH}px)` : rowsTall(LOADING_SKELETON_ROWS)
     if (loadingBody) bands.push({ key: 'loading', top: 0, height: loadingHeight })
-    // 這一區的骨架帶:每帶一個 <svg> = 列底線 + 兩個群組(資料欄 / 系統欄)。為什麼是這個結構 → unmountedSkeletonStyle 檔頭「結構上有三件事不能改」
+    // 這一區的骨架帶:每帶一個 <svg> = 列底線 + 每種對齊一個群組(資料欄靠左 / 置右 / 置中、系統欄;靠左與系統欄兩組恆畫,置右 / 置中只在有那種欄時畫)。為什麼是這個結構 → unmountedSkeletonStyle 檔頭「結構上有三件事不能改」
     const skeletonBands = (cols: typeof leftCols) => {
       if (bands.length === 0) return null
       const skeleton = unmountedSkeletonStyle(cols, resolvedWidths, pitch)

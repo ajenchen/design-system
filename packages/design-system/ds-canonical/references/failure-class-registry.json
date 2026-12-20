@@ -2681,7 +2681,7 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0",
-   "sha": "d532a982bc0d",
+   "sha": "19690cfd361e",
    "rest": true,
    "reason": "只認一家標竿的理由、版本與原始碼出處;data-table-pinned-alignment 守引文那句,其餘是對照說明;2026-12-15 重判:第 4 條 BL-543 加的「消費端跟著改的型別」(產品直接相依 react-table 要同一大版、codemod upgrade 會改範圍)由 scripts/tests/test-design-system-codemod.mjs 量,其餘仍是說明;2026-12-16 重判:BL-011 改寫現況段與差異表「捲動機制」列(結構相同、兩招效能手法與試過拿掉的兩面量測、量到的數字與圖層),套件版本升 react-virtual ^3.15.1;結構錯位由 data-table-pinned-alignment 守、快捲 checkerboard 由 data-table-scroll-perception 量,其餘是出處與量測紀錄;2026-12-17 重判:差異表「捲動機制」列加第 (3) 招(捲動中,捲動方向那一側的緩衝掛到 20 列)與重量後的數字,末格由「未達標」改成「技術差異」;這一招有沒有掛由 data-table-overscan-adaptive-invariant A6 守(宣告在 data-table-scroll-performance.spec.md「預掛緩衝」),本段新增的仍是出處與量測紀錄;2026-12-18 重判(BL-673):現況段與差異表「捲動機制」列改成每一側一整塊黏住的面板(第 (5) 點)與面板後的四組同機數字,「還看得見的」改成面板後的張數與 user 選 B;結構錯位仍由 data-table-pinned-alignment 守,其餘是出處與量測紀錄;同日再判:第 (5) 點補一句列在讀屏樹裡的先後(由逐列變成每一側一整塊),是結構說明,讀屏樹改前改後的比對在證據檔 4-3;2026-12-19(規格核對後,BL-709 這一包):差異表加「欄虛擬化」「列虛擬化的最低列數」兩列,表頭補一句這兩列是讀 37.0.0 原始碼與官方文件判的、沒有實測;兩列都是差異登記與理由(寬表的橫向捲動與初次掛載沒有量),沒有新的可判條件"
   },
@@ -2711,7 +2711,7 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical",
-   "sha": "f72a740f8649",
+   "sha": "9bf9a6ea165a",
    "rest": true,
    "reason": "lexical free variables 的證明範圍與 AG Grid 37 原始碼的更正說明;預算數字由 hover-latency / virtual-scroll-stress 等守;2026-12-17 加的「單列操作只重畫那一列」規則句由列快取閘與捲動成本閘 R6 守,同日加的「鍵盤捲一列只動換進來的那一列」規則句由捲動成本閘 S1 守,其餘是做法與邊界說明(其餘物件型 props 仍比身分、資料一換整張表重算不在該條內);2026-12-18 重判(BL-677 / BL-678 / BL-679):「列元素快取的鍵不是列物件」與「送出一格編輯只重算那一列」由列快取靜態閘(鍵的組成、列物件與格物件成員列管、只讀自己的 id)與捲動成本閘 R6(送出一格編輯、試算表三步與對照組)的引文守;產品端的條件、新增 / 刪除仍重算、序位在鍵裡是邊界說明;「慢速捲動新列直接畫完整版」沒有獨立的閘(鍵盤捲一列的節點增減由 S1 守),是做法說明;2026-12-19 重判(規格核對後):加的三件裡可判的兩句有引文守 ——「比每一列的答案、不比函式身分」由列快取閘(data-table-row-cache-deps-invariant)守、S1 加的第三件(新換進來的列掛上之後它裡面的節點增刪 0 筆,與第三個對照組)由捲動成本閘 S1 整句引文守;序位留在鍵裡那一句由待辦改成不退出鍵的判定,是同機量測數字與理由,不是可機械判的條件;2026-12-19(第二輪規格核對 N10):同一句的理由改引規格核對者在純表格頁量的數字(不降速在一個影格內、降速 4 倍沒到標竿),仍是量測數字與取捨的理由,規則句沒動 2026-12-19(BL-731)重判:這版只改骨架底怎麼畫的說明 —— 新加的「一帶只能有一個 `<svg>`、線自己不帶 `transform`」由表格主閘 S1 守(原始碼 + 畫面),其餘新字是每塊磚光柵成本的量測敘述與已知殘留的更正,仍只有文字;2026-12-20(BL-723 規格核對 N1)重判:只在節點數那句補「有置右 / 置中欄時各多一個群組」,群組數由表格主閘 S1 守(函式體 transform 三處、帶裡有 transform 的元素最多三個、每根色條照群組的對齊量),節點數本身仍是說明。"
   },
@@ -3011,9 +3011,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應(2026-09-12)",
-   "sha": "f377d01f681d",
+   "sha": "7d2ed183dc21",
    "rest": true,
-   "reason": "現況句可判的三件(固定 AG rowBuffer 10、不低於 consumer、捲動中捲動方向那一側掛到 20 列)由 data-table-overscan-adaptive-invariant 引文守(第三件 2026-12-17 加,A6);上下對稱與試過的反例是量測紀錄;本段以下是兩容器時代的自適應公式與被推翻的版本(本段明寫是紀錄),4× 節流在新結構列為未驗(2026-12-16 BL-011 判;2026-12-17 重判:現況句加捲動方向 20 列,停下後多掛的列何時收回是說明)"
+   "reason": "現況句可判的三件(固定 AG rowBuffer 10、不低於 consumer、捲動中捲動方向那一側也是 10 列)由 data-table-overscan-adaptive-invariant 引文守(第三件 2026-12-17 加,A6;2026-12-20 BL-709 ③ 由 20 列改回 10 列,同一條引文守);上下對稱與試過的反例是量測紀錄;本段以下是兩容器時代的自適應公式與被推翻的版本(本段明寫是紀錄),4× 節流在新結構列為未驗(2026-12-16 BL-011 判;2026-12-17 重判:現況句加捲動方向 20 列,停下後多掛的列何時收回是說明)"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-known-defects.spec.md#六之二之一、兩容器架構的已知缺陷清單(2026-09-03 對抗式稽核)",
@@ -3027,7 +3027,7 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白",
-   "sha": "c7e07b04135d",
+   "sha": "2c5cb4c1a1a2",
    "rest": true,
    "reason": "可判的三件有引文守:事件怎麼歸回合成幀(test-cdp-trace-summary)、只有舊單位 = 儀器失效(test-fast-scroll-gate-policy)、判準與地板(同一支判定表);其餘是改單位的理由、同機量測紀錄(兩面對照組表、鑑別力上限、面積×時間各輪範圍)與並排回報欄位的說明,量到的數字不是可機械判的條件(2026-12-17 BL-011 判)"
   },
@@ -3056,7 +3056,7 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛",
-   "sha": "15db505e280f",
+   "sha": "618ad35ba375",
    "rest": true,
    "reason": "規則句(進入後捲動方向只掛基本緩衝、反向不掛;位移降到一個可視高度以內或停捲就恢復、停下補回;位置沒變的重畫不算)由 test-data-table-scroll-outrun 判定表與 data-table-overscan-adaptive-invariant A7 引文守;其餘是為什麼、細節的理由、標竿怎麼做的出處、同機量測紀錄、已知限制與閘的說明(2026-12-17 BL-011 判;同日規格核對後只改量測紀錄:掛的列數改成閘 A7 實跑值、已知限制改成五輪的比值與各輪判定,規則句沒動);2026-12-18:已知限制第一條補現況(雲端 CI 讀回、結構換代時上限 1.6 倍與交件建置的倍數),規則句沒動;2026-12-19(BL-507 A7):「閘」那一句改寫瀏覽器閘 A7 的走法(快的一面每一步從停住出發、另跑一趟慢重畫、多一個對照組),是閘的說明,規則句沒動"
   },

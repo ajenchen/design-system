@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「緩衝改成固定 AG `rowBuffer` 10」 sha:f377d01f681d
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「不低於 consumer 的 overscan」 sha:f377d01f681d
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「**捲動中,捲動方向那一側掛到 20 列**」 sha:f377d01f681d
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「緩衝改成固定 AG `rowBuffer` 10」 sha:7d2ed183dc21
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「不低於 consumer 的 overscan」 sha:7d2ed183dc21
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「**捲動中,捲動方向那一側也是 10 列**」 sha:7d2ed183dc21
+ * @implements-reviewed 2026-12-20: 預掛緩衝「現況」把捲動方向那一側改回「捲動中,捲動方向那一側也是 10 列」(BL-709 ③,與 AG 相同);本檔 SCROLL_LEAD_ROW_BUFFER 跟著改成 10,A6 / A7 的判定式不變(lead 應為 max(緩衝, 捲動方向緩衝) = 10;A7 快的一面靠 trail=0 與慢的一面 trail=10 分開兩面),快的一面每步位移跟著常數變小
  * @implements-reviewed 2026-12-17: 預掛緩衝「現況」加一句:捲動中捲動方向那一側掛到 20 列、反向仍 10 列;本檔加 A6(回報的 lead、畫面外實際掛的列數兩面都驗),A1–A5 不變
  * @implements-reviewed 2026-12-17: 預掛緩衝「現況」同日再加半句,指到「捲得比重畫快時不多掛」這個例外;本檔 A6 改成認得那個狀態(曾經進入過時,停下後回報基本緩衝也對),另加 A7 守那一段(下兩條宣告)
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「這一次重畫捲動方向那一側只掛基本緩衝、反向那一側不掛」 sha:15db505e280f
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「停下的那一次重畫把兩側補回基本緩衝」 sha:15db505e280f
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「這一次重畫捲動方向那一側只掛基本緩衝、反向那一側不掛」 sha:618ad35ba375
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「停下的那一次重畫把兩側補回基本緩衝」 sha:618ad35ba375
+ * @implements-reviewed 2026-12-20: 規則句的多掛高度改寫成「2026-12-20 起 10 列、與基本緩衝相同」(BL-709 ③);進入 / 退出門檻與兩側掛幾列的判法沒變,本檔判定不用改
  * @implements-reviewed 2026-12-18: 這一段只在已知限制第一條補現況(新字「雲端 CI 讀回這一格是紅的(合回第 45 輪)」與結構換代時上限 1.6 倍的指向);進入 / 退出的判準與掛的列數沒動,本檔判定不用改
  * @implements-reviewed 2026-12-19: 這一段只改「閘」那一句裡本檔 A7 的走法說明(BL-507 A7:原句「所以與機器快慢無關」不成立);本檔同一筆改成快的一面每一步從停住出發、另跑一趟慢重畫、--selftest 多一個對照組,引的兩句規則與期望值沒動
  * 預掛緩衝必須隨機器能力自適應(2026-09-12)
@@ -39,7 +41,7 @@
  *   A4 退場(2026-12-14,公式退場後沒有「有餘裕才動」這件事)。
  *   A5 **緩衝 = max(consumer overscan, 10)**,快慢兩台都驗(任何機器上都有鑑別力:常數被改、
  *      被改回公式、consumer 下限被吃掉,它都會紅)。A1–A3 照舊。
- *   A6 **捲動中,捲動方向那一側掛到 max(緩衝, 20) 列,反向仍是緩衝那幾列**(2026-12-17)。驗兩件事:回報的 `lead` 欄位 = 20,
+ *   A6 **捲動中,捲動方向那一側掛到 max(緩衝, SCROLL_LEAD_ROW_BUFFER) 列,反向仍是緩衝那幾列**(2026-12-17;2026-12-20 起常數是 10,兩側一樣多)。驗兩件事:回報的 `lead` 欄位 = 該值,
  *      而且捲完停住時(多掛的列留到下一次可視範圍變動才收回)畫面下緣以外實際掛著的列數與回報的 lead 相差不超過 2 列、
  *      畫面上緣以外的列數與緩衝相差不超過 2 列 —— 只驗回報值會放過「回報 20、實際沒掛」(M37)。
  *      對照組把 lead 欄位一起竄改成 0 / 99:回報值不對、與實際掛的列數對不上,兩條都必須紅。
@@ -48,7 +50,7 @@
  *   A7 **捲得比重畫快時不多掛**(2026-12-17;spec「捲得比重畫快時不多掛」)。兩面都驗,位移由本閘一步一步給,
  *      每一步等那一次重畫提交(列容器的子節點變動)當下讀:
  *      快的一面:每步移動超過「可視高度 + 捲動方向多掛的高度」→ 每一步都必須進入(outrun=1、lead=緩衝、trail=0),每一步之後停下時兩側補回緩衝;
- *      慢的一面:每步移動不到一個可視高度 → 每一步都不得進入(outrun=0、lead=20、trail=緩衝)。
+ *      慢的一面:每步移動不到一個可視高度 → 每一步都不得進入(outrun=0、lead=max(緩衝, SCROLL_LEAD_ROW_BUFFER)、trail=緩衝)。
  *      兩面都另驗「掛著的列數 − 可視列數」與回報的 lead + trail 相差不超過 2 列(只驗回報值會放過「回報了、實際沒照做」)。
  *      機制被拿掉 → 快的一面紅;永遠進入 → 慢的一面紅。重畫等不到、等不到停住、起點那一跳沒進入、可捲的距離不夠走 2 步 = 儀器失效,同樣紅。
  *      **快的一面每一步都從「停住」出發(2026-12-19 改;整合鏈 74cf5e6d9 雲端 check run 155717249643 紅的根因)**。
@@ -98,8 +100,8 @@ const AG_GRID_ROW_BUFFER = 10
 const MIN_OVERSCAN = 5
 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:28 「要求它留在 **Long Tasks API 的 50ms 界線**內」
 const LONG_TASK_MS = 50
-// 捲動方向那一側的緩衝(data-table.tsx `SCROLL_LEAD_ROW_BUFFER`;spec「預掛緩衝」現況)
-const SCROLL_LEAD_ROW_BUFFER = 20
+// 捲動方向那一側的緩衝(data-table.tsx `SCROLL_LEAD_ROW_BUFFER`;spec「預掛緩衝」現況;2026-12-17 起 20、2026-12-20 起 10)
+const SCROLL_LEAD_ROW_BUFFER = 10
 // 畫面外列數與回報值容許差幾列:表頭黏在捲動盒頂端佔一列高、可視範圍的頭尾各可能壓到半列
 const ROW_COUNT_SLACK = 2
 // A7「慢重畫」那一趟每次表格 render 固定多等多久(ms)。要大於虛擬化器的停捲判定(150ms;data-table.tsx `SCROLL_END_MS`),
@@ -107,6 +109,11 @@ const ROW_COUNT_SLACK = 2
 // 速率 × 預估重畫時間 ≈ 每步位移 × R ÷ (R + δ),要 ≥ 可視高度 + 10 列 → δ ≤ 約 0.39R。實證不靠這個推算:`--selftest` 每次實跑舊走法,沒紅就以 exit 1 結束。
 // @value-role: fixture — 造「慢重畫」情境的輸入(每次表格 render 多等多久);A7 的判定(每步的 outrun / lead / trail)不讀它,改它不會放寬判定
 const A7_SLOW_REDRAW_MS = 400
+// A7 快的一面每步位移 = 可視高度 + max(捲動方向緩衝, 這個列數) 列 + 1 列。判定只要求「≥ 可視高度 + 捲動方向緩衝」(進入門檻);
+// 上面 δ ≤ 0.39R 的推算是以每步 = 可視高度 + 21 列算的,捲動方向緩衝 2026-12-20 由 20 改回 10 之後若跟著縮成 + 11 列,要 δ ≤ 約 0.03R,
+// --selftest 的舊走法就造不出「先不畫」(實測:2026-12-20 對照組沒紅,`S2/runs/r4l10/overscan-selftest.log`)。所以步距固定回原本的大小。
+// @value-role: fixture — 造「快的一面」的輸入;比進入門檻大只會更確定進入,不放寬判定(每一步仍必須 outrun=1、lead=緩衝、trail=0)
+const A7_FAST_STEP_LEAD_ROWS = 20
 const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'
 
 const server = await startA11yStaticServer({ rootDirectory: BUILD, defaultFile: 'iframe.html' })
@@ -185,7 +192,7 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
     out = opened.probe
     // A7:一步一步給位移(走法、為什麼快的一面每一步都從停住出發、慢重畫怎麼造,見檔頭 A7)
     if (a7) {
-      out.steps = await page.evaluate(async ({ leadRows, slowRedrawMs, backToBack }) => {
+      out.steps = await page.evaluate(async ({ leadRows, fastStepLeadRows, slowRedrawMs, backToBack }) => {
         const box = document.querySelector('[data-datatable-hscroll]')
         const firstRow = document.querySelector('[data-index]')
         const host = document.querySelector('[data-shell-state]')
@@ -237,7 +244,7 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
         }
         const viewportPx = box.clientHeight
         const slowStep = Math.floor(viewportPx * 0.8)
-        const fastStep = Math.ceil(viewportPx + leadRows * rowHeight + rowHeight)
+        const fastStep = Math.ceil(viewportPx + Math.max(leadRows, fastStepLeadRows) * rowHeight + rowHeight)
         window.__A7_SLOW_REDRAW.ms = slowRedrawMs
         try {
           // 起點:跳回頂端並停住。開 story 的刺激已經往下捲了幾千 px,這一跳超過進入門檻、它那一次重畫一定回報 outrun=1,所以接著等得到「停住」。
@@ -261,7 +268,7 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
         } finally {
           window.__A7_SLOW_REDRAW.ms = 0
         }
-      }, { leadRows: SCROLL_LEAD_ROW_BUFFER, slowRedrawMs: a7.slowRedrawMs, backToBack: a7.backToBack })
+      }, { leadRows: SCROLL_LEAD_ROW_BUFFER, fastStepLeadRows: A7_FAST_STEP_LEAD_ROWS, slowRedrawMs: a7.slowRedrawMs, backToBack: a7.backToBack })
     }
   } finally {
     await browser.close()
@@ -306,10 +313,10 @@ try {
     ck(`A5 ${label}:緩衝 = max(consumer overscan ${MIN_OVERSCAN}, AG ${AG_GRID_ROW_BUFFER})`, smp.overscan === expected,
        `實際 ${smp.overscan} / 應 ${expected}(costPerRow ${smp.costPerRow} fixed ${smp.fixed} 視窗列 ${smp.visibleRowCount})`)
   }
-  // A6(2026-12-17):捲動方向那一側 = max(緩衝, 20)。回報值與實際掛的列數都驗;對照組的 0 / 99 兩條都必紅。
+  // A6(2026-12-17):捲動方向那一側 = max(緩衝, SCROLL_LEAD_ROW_BUFFER)。回報值與實際掛的列數都驗;對照組的 0 / 99 兩條都必紅。
   const expectedLead = Math.max(expected, SCROLL_LEAD_ROW_BUFFER)
   for (const [label, smp] of [['不節流', fast], [SELFTEST ? '對照' : '4×', slow]]) {
-    // 這一趟曾經捲得比重畫快、停下時還在那個狀態 → 停下那一次重畫把兩側補回緩衝(回報 lead = 緩衝);沒發生過就只能是 20
+    // 這一趟曾經捲得比重畫快、停下時還在那個狀態 → 停下那一次重畫把兩側補回緩衝(回報 lead = 緩衝);沒發生過就只能是 max(緩衝, SCROLL_LEAD_ROW_BUFFER)
     const leadOk = smp.lead === expectedLead || (smp.outran >= 1 && smp.lead === expected)
     ck(`A6 ${label}:捲動方向那一側回報的 lead = max(緩衝 ${expected}, ${SCROLL_LEAD_ROW_BUFFER})(這一趟曾經捲得比重畫快時,停下後是緩衝 ${expected} 也對)`, leadOk, `實際 ${smp.lead} / 應 ${expectedLead};這一趟捲得比重畫快 ${smp.outran} 次`)
     ck(`A6 ${label}:畫面下緣以外實際掛的列數與回報的 lead 相差 ≤ ${ROW_COUNT_SLACK} 列`, Number.isFinite(smp.below) && Math.abs(smp.below - smp.lead) <= ROW_COUNT_SLACK, `下緣以外 ${smp.below} 列 / 回報 lead ${smp.lead}`)
