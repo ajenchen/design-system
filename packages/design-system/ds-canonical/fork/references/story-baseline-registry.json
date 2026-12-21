@@ -2,11 +2,11 @@
   "$schema": "./story-baseline-registry.schema.json",
   "schemaVersion": 1,
   "_meta": {
-    "purpose": "Anti-drift registry for stories wrap既有 primitive(Sidebar / ChromeHeader / DataTable / Dialog / Sheet / Popover)— machine-readable canonical archetype。Hook `check_story_invariants.sh R8` reads this(not grep spec.md / not憑 Claude judgment)to enforce nearest same-purpose canonical usage(per codex Layer B D4 2026-05-20)。新增 primitive entry 必先寫 baseline + helper list + antiPatterns regex + buttonCanonical。",
+    "purpose": "組合既有元件時，從同用途的完整範例確認結構和共用工具。規則由 check_story_invariants.sh 的 R8 讀取。",
     "owner": "packages/design-system/ds-canonical/references/story-baseline-registry.json",
     "consumed_by": [
       "packages/design-system/ds-canonical/hooks/check_story_invariants.sh#R8(story_archetype_registry)",
-      "packages/design-system/ds-canonical/skills/story-writing/SKILL.md#Phase-0.0(load registry + read baseline + produce diff table)"
+      "packages/design-system/ds-canonical/skills/story-writing/SKILL.md#套用寫法"
     ],
     "provider_view_policy": ".claude/.agents/.codex projections are generated discovery adapters only; they are never registry owners or edit targets.",
     "rollout": "新條目一律 severity block:先全樹與寫入重播確認 0 筆誤擋才加(2026-12-20 BL-760 起不收 warn —— 判到違規卻只出聲 = 假裝有擋,hooks/README.md 第 5 條;R8 與產品端 override 的形狀檢查都只認 block)"

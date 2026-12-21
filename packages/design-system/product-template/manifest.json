@@ -559,6 +559,21 @@
       "mode": "644"
     },
     {
+      "path": ".agents/skills/ui-flow/SKILL.md",
+      "sha256": "1e256a0635651ad29641cc0f5e3c460425f42a0fd1cc0523c7cd56ce671f6b86",
+      "mode": "644"
+    },
+    {
+      "path": ".agents/skills/ui-flow/references/build.md",
+      "sha256": "53aeb5f310a9ec5b689966b1e93e5561a8c2ba37b20a90e8601bc5256c6c1125",
+      "mode": "644"
+    },
+    {
+      "path": ".agents/skills/ui-flow/references/review.md",
+      "sha256": "a0961726dfb7df94116b5ce71456304218a0f76df4a523227b16e3c1eba6c3a2",
+      "mode": "644"
+    },
+    {
       "path": ".agents/skills/ux-audit/SKILL.md",
       "sha256": "376e404f0d33e8cfd5d118c8f00f48cd2c0cb36964120eca285b6f49de15ce1f",
       "mode": "644"
@@ -1149,6 +1164,21 @@
       "mode": "644"
     },
     {
+      "path": ".claude/skills/ui-flow/SKILL.md",
+      "sha256": "6c2efed5e341065199fdf2b8099cb30e80eb1795df386d02c0a2745ee586e818",
+      "mode": "644"
+    },
+    {
+      "path": ".claude/skills/ui-flow/references/build.md",
+      "sha256": "53aeb5f310a9ec5b689966b1e93e5561a8c2ba37b20a90e8601bc5256c6c1125",
+      "mode": "644"
+    },
+    {
+      "path": ".claude/skills/ui-flow/references/review.md",
+      "sha256": "a0961726dfb7df94116b5ce71456304218a0f76df4a523227b16e3c1eba6c3a2",
+      "mode": "644"
+    },
+    {
       "path": ".claude/skills/ux-audit/SKILL.md",
       "sha256": "f697f827a0b7d3f570648b96cbbf4520f2a1ac38420de19d2f6bd0fb832e5119",
       "mode": "644"
@@ -1180,7 +1210,7 @@
     },
     {
       "path": ".codex/hooks.json",
-      "sha256": "51e3dc1f48fb8673364494c704cdbc6b9881af7d7be393befe56535f3ddc0a13",
+      "sha256": "4450de4d6b4c12750ffb610972ab04646eed622f5d1461d81b75e5202966d32e",
       "mode": "644"
     },
     {
@@ -1445,7 +1475,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "5298b13cd7e47fb9747930c4ca63f8853f93616b984c6369eae4aa6bbfbff8f4",
+      "sha256": "1f9e7ea01a517fc04a7dd9ae50b2a8fe65deea8b3221a13e90721d838a3bc9c8",
       "mode": "644"
     },
     {
@@ -1535,7 +1565,7 @@
     },
     {
       "path": "scripts/create-app.mjs",
-      "sha256": "1c05fbb8bb9ed2d1aa4553742e34b4837f4e6feb73b44ac79fe88f16b1a10b33",
+      "sha256": "5b37df0e9e648c505d022fa7416860692784ef1aa7ad3083d85b7614020676e6",
       "mode": "644"
     },
     {
@@ -1595,7 +1625,7 @@
     },
     {
       "path": "scripts/lib/launch-browser.mjs",
-      "sha256": "616bb79fc4b84c3d25ecebcbfdcafe82e39f2dea418f399e34f4fb3c6aab9307",
+      "sha256": "9daf9c108d567028babf8115a4afe2ca2cbf2213aea08b2591f5bee703c00049",
       "mode": "644"
     },
     {

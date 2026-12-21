@@ -1,0 +1,56 @@
+# 接上共用畫布
+
+在 DS 或已同步對應版本的產品專案中，從 `@qijenchen/storybook-config/ui-flow` 匯入 `createUiFlow`。這個入口只在流程 story 載入。找不到入口時先核對兩個 DS 套件版本與專案的同步紀錄。不要將共用程式複製到 app。
+
+## 一個功能一則 story
+
+沿用既有的 Storybook preset、DS token 樣式與 Dev Mode。若沒有靜態資源路徑，將 `{ from: './ui-flow', to: '/ui-flow' }` 加到 `.storybook/main.ts` 的 staticDirs，並建立 `.storybook/ui-flow`。已有 public 對應時直接使用 public/ui-flow。依專案的取景條件設定 globals。改變外觀或視窗尺寸要重新取景並比對。
+
+```tsx
+import { composeStories, type Meta } from '@storybook/react-vite'
+import { createUiFlow } from '@qijenchen/storybook-config/ui-flow'
+import * as stories from './Chat.stories'
+import graph from './sections.json'
+import { steps } from './steps'
+
+const { ClientVersion } = composeStories(stories)
+export default {
+  title: 'Apps/chat/流程',
+  id: 'apps-chat-flow',
+  globals: { theme: 'light', density: 'md' },
+} satisfies Meta
+
+const flow = createUiFlow({ graph, prototype: ClientVersion, steps })
+export const Manage = { ...flow, name: '管理聊天室區段', play: flow.play }
+```
+
+Storybook 建索引時只讀取靜態宣告。保持 name 與 graph.title 相同，明列 play 讓互動測試能找到它。交接檢查會核對兩者。
+
+原型負責產品邏輯與樣式。`composeStories` 可保留原有裝飾器，仍需核對路由、資料、載入器及互動初始化。須展示平台殼時，改從平台內的原型進入。只提供截圖或跨來源網頁時，無法量測元素，應先取得同來源可重播的原型。
+
+## 流程資料與操作
+
+- `sections.json` 有 title、start、nodes、journeys、links。節點 ID 用穩定的短英文，保留 overview 給畫布使用。節點包含 title 和 detail。除入口外，每個節點用 from、action 和 trigger 說明如何重播。
+- 例如從清單進入表單的節點可寫成 `{"title":"填寫名稱","detail":"名稱必填。","from":"list","action":"新增區段","trigger":{"role":"button","name":"New section"}}`。角色和名稱以頁面實際的無障礙資訊為準。重名時可加 scope 限定對話框或標題，懸停後出現的操作加 hoverText。關閉選單可用 `{"key":"Escape"}`。
+- journeys 逐條指定 id、title、goal、從起點開始的 path。可用 displayFrom 收起共用前段，用 branchOf 將例外路徑接回主線。其他連線放在 links，每筆包含 from、to、action 和 trigger。沒有回跳時用空陣列。
+- `steps(doc)` 回傳以節點 ID 為鍵的操作。每個非同步函式從上一狀態開始，只做該步操作，回傳能證明新狀態的真實可見元素。用 `storybook/test` 的 within、userEvent 和 waitFor。用傳入的 doc 取得原型內的元素，含掛在 body 的浮層。不要使用固定延遲。
+
+## 在專案根目錄執行
+
+依專案既有方式啟動本機 Storybook，將下方值換成實際 story ID、網址與路徑。首次先建置含節點入口的故事，再取景。確認有意更新畫面後才使用 `--write`。靜態版要在取景後重新建置。
+
+```sh
+FLOW=node_modules/@qijenchen/storybook-config/ui-flow-tools
+GRAPH=apps/chat/src/sections.json
+ID=apps-chat-flow--manage
+URL="http://127.0.0.1:6006/iframe.html?id=$ID"
+OUT=".storybook/ui-flow/$ID"
+node "$FLOW/check-flow.mjs" "$GRAPH"
+node "$FLOW/shots.mjs" "$URL" "$GRAPH" "$OUT" --write
+node "$FLOW/shots.mjs" "$URL" "$GRAPH" "$OUT" --check
+node "$FLOW/check-canvas.mjs" "$URL" "$GRAPH"
+node "$FLOW/check-handoff.mjs" "$URL" "$GRAPH"
+node "$FLOW/check-flow.mjs" "$GRAPH" --mermaid > sections.mmd
+```
+
+瀏覽器測試使用專案的 Playwright 與 Chromium，只允許本機測試站。比對需使用相同的資料、字型、語言、時間和瀏覽器。若產品使用其他通知系統或特殊選取元件，先驗證定位和退場條件。變更共用工具要回 DS 修正並補回歸。

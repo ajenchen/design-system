@@ -2,7 +2,8 @@
 // Playwright 啟動參數的單一來源
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「`throwPlayFunctionExceptions` 預設 false,畫面照常、play 沒跑;閘 = `scripts/lib/launch-browser.mjs` openStory 的渲染錯誤帳本(render-errored)。」 sha:c12074f12bd1
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「`throwPlayFunctionExceptions` 預設為 `false`，須由 `openStory` 檢查渲染錯誤，畫面出現不能證明互動測試通過。」 sha:5f08a2cc1ce9
+// @implements-reviewed 2026-12-20: 「須由 `openStory` 檢查渲染錯誤」保留原本對 play 失敗的偵測。
 //
 // **為什麼有這個檔**(2026-09-07):
 // 全 repo 有 20 支以上的腳本各自寫 `chromium.launch({ headless: true })`,

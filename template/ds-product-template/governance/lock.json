@@ -42,24 +42,24 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "86baba2048b1d606018497d58801ff737ecc9d12ff18ab10c489d9ab9f43368a",
+    "forkCorpusLockSha256": "43408335e235462b630329acb74ed14a179974bccf95b524039a8017715eabdb",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
-    "providerInventorySha256": "5a4d62acefe16d7ddad31ed02e9ef43fb6fd0597bf7379af2a494a3c1511f901",
+    "providerInventorySha256": "7e5eca3887fc2b74b65dc7c0211590b5d3994e732103306cadc11cede017de69",
     "executionRuntimeSha256": "c64a78417a5123c364971b7d9f6610f891f71a4d569a032ad145d4ae33e4d6ab",
     "commonInstructionSha256": "e005dd01eefcdc711075565ac4068a1cd826c3abe17e37fb491694c53fab5a8c",
     "providerArtifactDigests": {
       "claude": {
         "instructionSha256": "6b7a991ec643aea50295b80a16d29cd1cf3a4079ad41c07c2326a809ccf10f23",
         "hookSha256": "b17888945b06f3433e8cbeb0b659d63e41dbd391906461b6453500d8ec8ecec1",
-        "skillsSha256": "99b0c7abebb61e01f7226cd50a6c9862f96bd43f15c3a847afebd671221a7cd2",
+        "skillsSha256": "8f33de87ce266778f775bc616b1009f36eb01d914464796ef58bd6076b6be593",
         "treeDigests": {}
       },
       "codex": {
         "instructionSha256": "e005dd01eefcdc711075565ac4068a1cd826c3abe17e37fb491694c53fab5a8c",
-        "hookSha256": "51e3dc1f48fb8673364494c704cdbc6b9881af7d7be393befe56535f3ddc0a13",
-        "skillsSha256": "db07d59a0346da8d806ee771efdaedb05b66d9aabecd14482cac122122702604",
+        "hookSha256": "4450de4d6b4c12750ffb610972ab04646eed622f5d1461d81b75e5202966d32e",
+        "skillsSha256": "e4022ce875cd301d1e5fb195d451e994ad25a6a36e83e46e3944162ce63d669f",
         "treeDigests": {}
       },
       "generic": {
@@ -74,8 +74,8 @@
     },
     "governanceCheckSha256": "d9717620dab48e33bd2517faf60265945f65f3d96cf62ce9ebbf9d2399e368b4",
     "utilityRegistrySha256": "846d3c12e5bcdab2655e092617a4c0e6a60ddf9c2fd7efa8f01b9bf1ccbc2303",
-    "sharedSkillsSha256": "f5759c5ac3fd78bef4a990cdf5c0de9935a556a047bd6eb3f9cf6e0be1f84c0c",
-    "sharedSkillCount": 12,
+    "sharedSkillsSha256": "1ffad95ca22e944b789a3cb8fbf3aca314ac4efb84c341324c2071f9e4adfb2b",
+    "sharedSkillCount": 13,
     "requiredScripts": {
       "audit:a11y": "node scripts/audit-consumer-a11y.mjs",
       "governance:check": "node node_modules/@qijenchen/design-system/ds-canonical/fork/consumer/governance-check.mjs --repo . --hooks-off",
@@ -119,7 +119,7 @@
       "scripts/lib/exact-workspace-dependencies.mjs": "40161bac07da3ce65b59f6d1e5439c1c43f398b4305c1ad5a0e1309d287c812f",
       "scripts/lib/fake-npm-mirror.mjs": "063c9a0358dfdcd4f8f2af58222ad616f7c349cdb8aa92582548aed910fd9cdb",
       "scripts/lib/governance-dependency-bootstrap.mjs": "4e372823790a703d202a5f775ad5c91eb2f535b3a35aeea838fb34804755fc80",
-      "scripts/lib/launch-browser.mjs": "616bb79fc4b84c3d25ecebcbfdcafe82e39f2dea418f399e34f4fb3c6aab9307",
+      "scripts/lib/launch-browser.mjs": "9daf9c108d567028babf8115a4afe2ca2cbf2213aea08b2591f5bee703c00049",
       "scripts/lib/npm-registry-mirror.mjs": "8b10757e5fe35d360ea5b4f3d022ebdd19400bf854cacb63a56c7eede4da2e09",
       "scripts/lib/playwright-runtime.mjs": "10d771452697e7fb1a6e6b883b6a4b161a6f067df118fff6eb85eec9fe257395",
       "scripts/lib/product-workspaces.mjs": "09f8bf5922e3ad0487d7d9718655b788d5719ac78aa31efa9bc9b49b3bb16ea8",
