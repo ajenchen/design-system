@@ -86,8 +86,7 @@
 //     · 來源證明(attestation):要 Sigstore 信任根,封閉網路取不到 → 不擋,提醒幾個套件沒驗。
 //     · 弱點通報:先問 registry 的 -/npm/v1/security/advisories/bulk(probeMirrorAdvisoryEndpoint)。在 → 照跑、真弱點照擋;不在 → 不擋,提醒「這次沒有查弱點通報」。
 //     · 鎖檔 SHA-512:照比,不放寬。
-//     · Playwright 瀏覽器(setup:all 最後一步,0.1.0-beta.164 起,BL-021):從 Playwright CDN 下載、不經鏡像;下載不到不讓 setup 失敗,
-//       改印一行 GOV-PLAYWRIGHT-NOTICE(沒量到:這台機器上 audit:a11y 的瀏覽器量測、補裝指令)。取捨唯一住處:scripts/lib/playwright-runtime.mjs 檔頭。
+//     · Playwright 安裝結果由 playwright-runtime.mjs 回報，瀏覽器量測結果以 audit:a11y 為準。
 //   這次沒做的檢查逐項列進安裝提醒,與明文 http 那幾點同一個區塊(npmRegistryInstallNotices)。
 //
 // ── 只連得到 npm 的環境也能升級(BL-516,0.1.0-beta.164 hotfix)──
@@ -266,7 +265,7 @@ export function readNpmRegistryPolicy(repositoryRoot) {
   return policyFrom(config.registry, { mirror: true, configPath: NPM_REGISTRY_CONFIG_PATH, auth: config.auth, closedNetwork: config.closedNetwork, playwrightBrowserMirror: config.playwrightBrowserMirror })
 }
 
-/** a11y 的瀏覽器量測只剩各台機器自己的 Chrome / Edge 時 governance:check 列的那一句的代號(BL-576 第 6、9(d) 點)。 */
+/** 未設定封網瀏覽器鏡像的提示代號。這個檢查只讀政策，不探測本機。 */
 export const A11Y_NOT_MEASURED_RULE = 'GOV-A11Y-COVERAGE-001'
 /**
  * 宣告受限、瀏覽器量測沒跑時 audit:a11y 印的那一行的開頭(scripts/audit-consumer-a11y.mjs 印、共用安裝驗證比對)。
@@ -275,19 +274,12 @@ export const A11Y_NOT_MEASURED_RULE = 'GOV-A11Y-COVERAGE-001'
  */
 export const DECLARED_UNMEASURED_MARKER = '沒量到:'
 
-/**
- * a11y 的瀏覽器量測只剩各台機器自己的 Chrome / Edge 嗎(BL-576 第 6 點;governance:check 以 WARNING 列出,不靜默):宣告了封閉網路(連不到 Playwright CDN,
- * 也連不到 GitHub —— 沒有 GitHub 的 Verify consumer 替它量)、又沒宣告公司內部的瀏覽器鏡像 → 每一台機器的 setup 都裝不到瀏覽器,
- * npm run audit:a11y(也就是 npm run verify:consumer 的最後一項)只剩那台機器自己裝的 Chrome / Edge 可用(0.1.0-beta.168 系統瀏覽器;都沒有就「沒量到」)。回那一句;量得到回 null。
- * 一般網路(沒宣告 closedNetwork)不列:任何 CI 或本機都下載得到瀏覽器。
- */
+/** BL-576。量測結果由 audit:a11y 的 browserMeasurementPlan 判定，治理檢查只提示如何驗收。 */
 export function a11yNotMeasuredNotice(policy) {
   if (!policy?.closedNetwork || policy.playwrightBrowserMirror) return null
-  return `a11y 的瀏覽器量測只能靠每台機器自己裝好的 Chrome / Edge:${policy.configPath ?? NPM_REGISTRY_CONFIG_PATH} 宣告了 closedNetwork(連不到 Playwright CDN,也沒有 GitHub 的 Verify consumer),`
-    + '又沒有宣告 playwrightBrowserMirror(公司內部的 Playwright 瀏覽器鏡像)—— setup 裝不到瀏覽器;npm run verify:consumer 的 audit:a11y 只能靠那台機器自己裝好的 '
-    + 'Google Chrome / Microsoft Edge(有就用它量 axe 與 DS UI 幾何),都沒有就列一行「沒量到」、'
-    + '只量四條不需瀏覽器的靜態規則(lang / title / viewport),不讓整串紅(其他檢查照擋)。'
-    + '要量:在這個檔加 "playwrightBrowserMirror": "<照 Playwright CDN 路徑排的內部網址>" 後重跑 npm run setup:all(README「Company npm registry mirror」)'
+  return `${policy.configPath ?? NPM_REGISTRY_CONFIG_PATH} 已宣告 closedNetwork，未設定 playwrightBrowserMirror。`
+    + '請核對 npm run audit:a11y 印出的瀏覽器及版本。優先使用鎖定版 Chromium，其次為通過對照頁的 Chrome 或 Edge。'
+    + '交付時請設定 DS_REQUIRE_BROWSER=1 再跑 npm run verify:consumer，避免只跑靜態檢查。'
 }
 
 /** 給日誌看的一行(不含任何憑證)。 */

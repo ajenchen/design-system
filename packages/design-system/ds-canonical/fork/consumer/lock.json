@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "fc1b0cecf85d76e0b4e53ae0dd3a2c01b76c04a4e784fd9b4fec895e13c300f9",
+    "forkCorpusLockSha256": "c54022d3ee13ab99af14b0eda69b9bbdf4d2332dabc89a50d3c1bb448d4647b5",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -72,7 +72,7 @@
     "mergeSurfaceDigests": {
       "claude": "b17888945b06f3433e8cbeb0b659d63e41dbd391906461b6453500d8ec8ecec1"
     },
-    "governanceCheckSha256": "2a71f9c5bca5af7cb995abc477be5f491d7f790db73511defbafbfeea203921f",
+    "governanceCheckSha256": "352b57f58e9f21de21fffe67b95814d939163d91369278f9493d73b6ea983097",
     "utilityRegistrySha256": "5eacf8aea74818e3217713a80a3d737dd641c558475ae38a8516759b5a136d7c",
     "sharedSkillsSha256": "61aa0d3f2e560adc995965cccad28013e60806cc7dc9184f739a75534a10aeb8",
     "sharedSkillCount": 13,
@@ -120,12 +120,12 @@
       "scripts/lib/fake-npm-mirror.mjs": "063c9a0358dfdcd4f8f2af58222ad616f7c349cdb8aa92582548aed910fd9cdb",
       "scripts/lib/governance-dependency-bootstrap.mjs": "b618dcbc93a91996ac98535d6b4924e31ab4b4c834f2c783d8c7a9602b1882f2",
       "scripts/lib/launch-browser.mjs": "9daf9c108d567028babf8115a4afe2ca2cbf2213aea08b2591f5bee703c00049",
-      "scripts/lib/npm-registry-mirror.mjs": "8b10757e5fe35d360ea5b4f3d022ebdd19400bf854cacb63a56c7eede4da2e09",
-      "scripts/lib/playwright-runtime.mjs": "10d771452697e7fb1a6e6b883b6a4b161a6f067df118fff6eb85eec9fe257395",
+      "scripts/lib/npm-registry-mirror.mjs": "87fb79bcd613bc6796fc14a80f2affa7935621d021d1abd9214a95809c5349b5",
+      "scripts/lib/playwright-runtime.mjs": "954eeb568fa2f30e351ddd07a89c0f79d5d1e61f2b2021baa8a2dae848bce3aa",
       "scripts/lib/product-workspaces.mjs": "09f8bf5922e3ad0487d7d9718655b788d5719ac78aa31efa9bc9b49b3bb16ea8",
       "scripts/lib/provider-lifecycle.mjs": "9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7",
       "scripts/lib/registry-egress-gateway.mjs": "fefd2b2eb0a89c4ba6e2e4b501a58934cf0bffc2fa8c8ec5bee4bade1596f655",
-      "scripts/lib/registry-install-runner.mjs": "53714f158f88bb176e05375103b7266e6bc197c81ba782d2422b3fb5b8f1b432",
+      "scripts/lib/registry-install-runner.mjs": "bfaeda781ce34cc920b6b4120cf74e0dd8560e2100c1b8ec83e48dda61f79522",
       "scripts/lib/registry-install-verification.mjs": "d1be859921c237b1d112281946dec09ca7fde008b16663de7c47e094f7db45e5",
       "scripts/lib/static-route-registry.mjs": "18b373de201da826b793bcc031d6b5a9f1254be25f4af0d3107a57a3da7cd10e",
       "scripts/lib/storybook-render-health.mjs": "583beac441f2f2bc88630da73a00d38bfb4da0b1c1e11152b1e9a87030837418",

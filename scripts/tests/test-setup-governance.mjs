@@ -656,7 +656,9 @@ test('BL-021 × BL-516 closed network declared: a failed browser download does n
   assert.equal(value.ordered().at(-1), playwrightInstallStep, '仍要試裝(說不定連得到)')
   const notices = result.stderr.split('\n').filter((line) => line.includes(PLAYWRIGHT_BROWSER_NOTICE_CODE))
   assert.equal(notices.length, 1, result.stderr)
-  for (const needle of ['closedNetwork', `revision ${FAKE_PLAYWRIGHT_REVISION}`, '沒量到:', 'npm run audit:a11y', 'PLAYWRIGHT_BROWSERS_PATH=0 npx --no-install playwright install chromium']) {
+  assert.doesNotMatch(notices[0], /沒量到:|它只印|這台機器上 npm run audit:a11y 的瀏覽器量測/)
+  assert.match(notices[0], /以 npm run audit:a11y 的實際結果為準/)
+  for (const needle of ['closedNetwork', `revision ${FAKE_PLAYWRIGHT_REVISION}`, '未安裝成功', 'npm run audit:a11y', 'PLAYWRIGHT_BROWSERS_PATH=0 npx --no-install playwright install chromium']) {
     assert.ok(notices[0].includes(needle), `提醒那一行要寫出「${needle}」:\n${notices[0]}`)
   }
   assert.match(result.stdout, /SETUP-STEPS .*"playwright-runtime-unavailable-closed-network"/, result.stdout)

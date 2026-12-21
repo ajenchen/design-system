@@ -745,10 +745,10 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
   }
   if (cell.mode.closedNetwork) {
     // BL-576 第 8 點後半:這一格宣告了 closedNetwork、沒宣告 playwrightBrowserMirror(writeRegistryConfig 不寫它)→ 同一支 checker
-    //(setup:all 裡那一次,或照跑的 governance:check)必須指名「a11y 的瀏覽器量測只能靠每台機器自己的 Chrome / Edge」,不得靜默
+    // 檢查有列出設定提示。瀏覽器是否執行由實際 audit:a11y 輸出判斷。
     const named = [setup?.output, ...governanceOutputs].some((output) => String(output ?? '').includes(A11Y_NOT_MEASURED_RULE))
-    if (named) cell.note(`(${label})governance:check 指名 ${A11Y_NOT_MEASURED_RULE}(封閉網路、沒宣告內部瀏覽器鏡像 = a11y 的瀏覽器量測只能靠每台機器自己的 Chrome / Edge)`)
-    else cell.fail(`(${label})宣告了 closedNetwork、沒宣告 playwrightBrowserMirror,setup:all 與 governance:check 的輸出卻都沒有 ${A11Y_NOT_MEASURED_RULE}(a11y 沒人量被靜默)`)
+    if (named) cell.note(`(${label})governance:check 指名 ${A11Y_NOT_MEASURED_RULE}（封閉網路未宣告瀏覽器鏡像）`)
+    else cell.fail(`(${label})宣告了 closedNetwork，未宣告 playwrightBrowserMirror，setup:all 與 governance:check 的輸出都缺少 ${A11Y_NOT_MEASURED_RULE}`)
   }
   if (cell.mode.closedNetwork) {
     // TT 六條第 ⑥ 條:封閉格確定 build 與 build-storybook 都跑過(package.json 有才跑;CI 步驟已含就不重複)

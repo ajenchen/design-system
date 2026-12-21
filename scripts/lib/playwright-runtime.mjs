@@ -31,17 +31,12 @@
 //   這類消費者連相依套件裝好、治理檢查跑完的 setup:all 都過不了 —— 而瀏覽器只有 audit:a11y 一支在用。所以:
 //     · 只有 readNpmRegistryPolicy(root).closedNetwork === true(消費者在 governance/npm-registry.json 明寫 "closedNetwork": true)
 //       時,安裝程式失敗(結束碼非 0 / 起不來)→ 不丟錯,回 { status: 'unavailable', notice };呼叫端印那一行提醒
-//      (GOV-PLAYWRIGHT-NOTICE):「沒量到」這台機器上 audit:a11y 的瀏覽器量測、要在連得到 CDN 的地方跑哪一行補(不默默當綠,BL-589)。只看 closedNetwork,
-//       不另要求 mirror(宣告封閉網路與用不用鏡像是兩件事)。
+//       GOV-PLAYWRIGHT-NOTICE，列出安裝結果與補裝指令。僅依 closedNetwork 判斷，不要求另設鏡像。
 //     · 沒宣告 → 下載失敗照舊丟錯、setup:all 失敗。不做「連不到就自動降級」:那樣有人只要擋掉 CDN,就能讓所有人的
 //       a11y 量具默默不見(與 npm-registry-mirror.mjs「封閉網路宣告」同一條原則)。
 //     · 宣告了也只放寬「下載」這一步:安裝程式跑完但讀回對不上版本、找不到 CLI、解析器判定被竄改,照舊丟錯。
-//     · 少的是本機的 a11y 量具:有 GitHub 時產品 repo 的 Verify consumer(.github/workflows/audit.yml)照常在 CI 量;
-//       沒有 GitHub 的封閉網路(BL-576 第 6 點)沒有別處替它量 —— 宣告 playwrightBrowserMirror(公司內部、照 Playwright CDN 路徑排的鏡像)
-//       後,本檔以 PLAYWRIGHT_DOWNLOAD_HOST 交給安裝程式(使用者自己設的同名變數照舊剝掉,來源只認提交的設定檔),裝完照舊讀回確切版本;
-//       沒宣告時 governance:check 列 GOV-A11Y-COVERAGE-001「a11y 的瀏覽器量測只能靠每台機器自己裝好的 Chrome / Edge」(npm-registry-mirror.mjs a11yNotMeasuredNotice),
-//       audit:a11y 印「沒量到」、只量四條靜態規則(audit-consumer-a11y.mjs browserMeasurementPlan)。
-//       本機要量就照提醒補裝(給人看的說明在範本 docs/05-troubleshooting.md「Playwright 瀏覽器」)。
+//     · BL-576。安裝結果、鏡像設定與本次量測分開報告。啟動順序見 resolveLaunchPlaywrightRuntime，
+//       系統瀏覽器與無法量測時的判定見 audit-consumer-a11y.mjs browserMeasurementPlan。
 //   Linux 上 setup 另裝 Chromium 要的系統函式庫(要 root / sudo),讓讀回 `--version` 的結果代表「起得來」;
 //   封閉網路裡 apt 也連不到時一樣走上面的提醒。
 //   系統函式庫的 apt 只讀發行版自己簽章的來源(BL-587 同族,0.1.0-beta.168):Playwright 的 --with-deps / install-deps 自己叫
@@ -411,10 +406,11 @@ export function verifyPlaywrightBrowserReadback({
 
 /** 封閉網路下載不到時印的那一行(單行;failure 只取第一行)。 */
 export function closedNetworkPlaywrightBrowserNotice({ required = null, configPath = 'governance/npm-registry.json', failure = '' } = {}) {
-  return `⚠️  ${PLAYWRIGHT_BROWSER_NOTICE_CODE}:已宣告封閉網路(${configPath} 的 closedNetwork),`
-    + `${describeRequiredBrowser(required)}這次沒裝成(${firstLine(failure) || '安裝程式失敗'};瀏覽器從 Playwright 的 CDN 下載,不經 npm 鏡像)`
-    + ` —— setup 照常完成;沒量到:這台機器上 npm run audit:a11y 的瀏覽器量測(它只印「沒量到」、量四條不需瀏覽器的規則;有 GitHub 時 CI 的 Verify consumer 照常量;沒有 GitHub 時在 ${configPath} 宣告 playwrightBrowserMirror)。`
-    + `要補:在連得到 Playwright CDN 的網路,於 repo 根目錄跑 ${PLAYWRIGHT_BROWSER_INSTALL_COMMAND}(說明見 docs/05-troubleshooting.md「Playwright 瀏覽器」)`
+  return `⚠️  ${PLAYWRIGHT_BROWSER_NOTICE_CODE}: ${configPath} 已宣告 closedNetwork。`
+    + `${describeRequiredBrowser(required)}這次未安裝成功（${firstLine(failure) || '安裝程式失敗'}）。`
+    + 'setup 可繼續。瀏覽器能否量測，以 npm run audit:a11y 的實際結果為準。'
+    + '若稽核僅執行靜態檢查，請核對本機瀏覽器或瀏覽器鏡像設定。'
+    + `可連線到 Playwright CDN 時可跑 ${PLAYWRIGHT_BROWSER_INSTALL_COMMAND}，詳見 docs/05-troubleshooting.md「Playwright 瀏覽器」。`
 }
 
 /** apt 的 deb822 來源資料夾(系統預設位置;測試注入別的資料夾)。 */
