@@ -116,12 +116,22 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
   const [expanded, expand] = useState(false)
   const [interactive, setInteractive] = useState(false)
   function hideLens() {
-    if (lens.current) lens.current.hidden = true
+    if (lens.current && !lens.current.hidden) lens.current.hidden = true
   }
   function magnify(e: PE<HTMLImageElement>) {
     const el = lens.current
     const pic = e.currentTarget
-    if (!el || !data || !inspect || e.pointerType !== 'mouse' || e.buttons || ratio.current > 0.74) return
+    if (
+      !el ||
+      !data ||
+      !inspect ||
+      scroll.current?.dataset.animating ||
+      visit?.area === e.currentTarget ||
+      e.pointerType !== 'mouse' ||
+      e.buttons ||
+      ratio.current > 0.74
+    )
+      return
     const r = pic.getBoundingClientRect()
     const x = ((e.clientX - r.left) * data.width) / r.width
     const y = ((e.clientY - r.top) * data.height) / r.height
@@ -143,7 +153,17 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
       const start = startFor(graph, warmup.roots, next.id)
       plan = warm.find((v) => v.id === start)?.plan ?? first?.plan ?? { start, key: 0, direct: true }
     } else if (first && pathTo(graph, next.id).includes(first.id)) plan = first.plan
-    show({ ...next, plan })
+    // shots.mjs hovers the last declared target before measuring the frame.
+    let hoverSource: Visit['hoverSource']
+    if (inspect && data) {
+      for (const edge of data.edges) {
+        if (edge.from !== next.id) continue
+        const text = triggerFor(edge)?.hoverText
+        if (text && edge.x != null && edge.y != null)
+          hoverSource = { text, x: edge.x + (edge.width ?? 0) / 2, y: edge.y + (edge.height ?? 0) / 2 }
+      }
+    }
+    show({ ...next, plan, hoverSource })
     setInteractive(false)
     expand(!next.point)
   }
@@ -177,8 +197,8 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
   const [picked, setPicked] = useState('')
   function quiet() {
     hideLens()
-    setPeek(undefined)
-    setPinned(undefined)
+    if (peek) setPeek(undefined)
+    if (pinned) setPinned(undefined)
   }
   const view = useViewport(active, quiet)
   const { world, scroll, width, ratio } = view
@@ -223,13 +243,17 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
   const baseWidth = Math.floor(
     Math.min(710, Math.max(narrow ? 218 : 214, (width - (narrow ? 38 : 84) - (columns - 1) * 110) / columns)),
   )
-  function source(edge: Wire['edge']) {
+  function triggerFor(edge: Wire['edge']) {
     const destination = graph.nodes[edge.to]
     const trigger =
       destination.from === edge.from && destination.action === edge.action
         ? destination.trigger
         : graph.links.find((l) => l.from === edge.from && l.to === edge.to && l.action === edge.action)
             ?.trigger
+    return trigger
+  }
+  function source(edge: Wire['edge']) {
+    const trigger = triggerFor(edge)
     return trigger?.name ?? trigger?.key ?? edge.action
   }
   const prefix = './ui-flow/' + storyId + '/'
@@ -271,6 +295,19 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
       }
       setActive(current)
     }, 70)
+  }
+  useLayoutEffect(() => {
+    const pane = scroll.current!
+    pane.addEventListener('uf-viewend', onScroll)
+    return () => pane.removeEventListener('uf-viewend', onScroll)
+  })
+  const [side, setSide] = useState<'left' | 'right'>('right')
+  function preview(line: Wire, clientX: number) {
+    const pane = scroll.current!
+    if (pane.dataset.animating || pane.dataset.moving) return
+    const box = pane.getBoundingClientRect()
+    setSide(clientX > box.left + box.width / 2 ? 'left' : 'right')
+    setPeek(line)
   }
   function follow(id: string, line: Wire) {
     go(id, line.edge.to)
@@ -424,7 +461,12 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
                                 </h3>
                                 <img
                                   onPointerEnter={(e) => {
-                                    if (inspect && !e.buttons && e.pointerType === 'mouse')
+                                    if (
+                                      inspect &&
+                                      !scroll.current?.dataset.animating &&
+                                      !e.buttons &&
+                                      e.pointerType === 'mouse'
+                                    )
                                       void recordedFrame(storyId, f.id, data)
                                   }}
                                   onPointerMove={magnify}
@@ -492,7 +534,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
                                   pointerEvents: 'stroke',
                                   cursor: 'pointer',
                                 }}
-                                onMouseEnter={() => setPeek(l)}
+                                onMouseEnter={(event) => preview(l, event.clientX)}
                                 onMouseLeave={() =>
                                   setPeek((prev) => (prev?.edge === l.edge ? undefined : prev))
                                 }
@@ -515,7 +557,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
                           const shared =
                             g.lines.findIndex((other) => other.sx === l.sx && other.sy === l.sy) !== i
                           const props = {
-                            onMouseEnter: () => setPeek(l),
+                            onMouseEnter: (event: { clientX: number }) => preview(l, event.clientX),
                             onMouseLeave: () => setPeek((prev) => (prev?.edge === e ? undefined : prev)),
                             onFocus: () => setPeek(l),
                             onBlur: () => setPeek(undefined),
@@ -602,7 +644,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
         <footer className="uf-foot">
           <span>
             {inspect ? <Crosshair size={15} /> : <MousePointer2 size={15} />}
-            {inspect ? '點元件查規格，點標題放大檢閱' : '點畫面進入原型，開啟 Dev Mode 查規格'}
+            {inspect ? '點選後移到另一元件量距，點標題放大檢閱' : '點畫面進入原型，開啟 Dev Mode 查規格'}
           </span>
           <span>
             <Hand size={14} /> 拖曳或滾輪平移
@@ -610,7 +652,12 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
           </span>
         </footer>
         {detail && data && (
-          <aside className="uf-detail" role="status" data-side={detail.sx > width * 0.42 ? 'left' : 'right'}>
+          <aside
+            className="uf-detail"
+            role="status"
+            data-side={peek ? side : detail.sx > width * 0.42 ? 'left' : 'right'}
+            data-pinned={!!pinned}
+          >
             <div>
               <strong>{detail.edge.action}</strong>
               <ArrowRight size={14} />

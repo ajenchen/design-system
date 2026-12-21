@@ -1,4 +1,4 @@
-type Trigger = { name?: string; key?: string }
+type Trigger = { name?: string; key?: string; hoverText?: string }
 export type Flow = {
   title: string
   start: string

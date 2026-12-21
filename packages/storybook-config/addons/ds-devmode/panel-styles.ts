@@ -77,6 +77,11 @@ export const panelStyles = `
   & .edges > :first-child {margin-right:auto}
   & .edges span {white-space:nowrap}
   & .measure {color:var(--dist);font-weight:650;background:var(--red-bg);padding:5px 8px;border-radius:6px}
+  & [data-ds-spacing] {display:flex;flex-wrap:wrap;gap:5px 24px;padding-block:7px}
+  & [data-ds-spacing] .edges {margin:0;align-items:baseline;max-width:100%}
+  & [data-ds-spacing] .edges > span {flex:none}
+  & [data-ds-spacing] .edges > div {display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--dist);font-weight:650}
+  & [data-ds-spacing] [data-side] {flex:none}
   & .props {display:grid;grid-template-columns:minmax(68px,27%) minmax(0,1fr);align-items:baseline;column-gap:8px}
   & .key {color:var(--sub)}
   & .note {color:var(--sub);font-size:12px}
@@ -114,6 +119,10 @@ export const panelStyles = `
   & button:hover:not(:disabled), & summary:hover, & .mode-menu[open]>summary {background:var(--selected);color:var(--link)}
   & .part-list button:hover {border-color:var(--link)}
   & .copy:hover:not(:disabled) {background:#074aab;color:#fff}
+}
+@container (max-width:849px) {
+  .ds-devmode-root [data-ds-spacing] .edges {width:100%}
+  .ds-devmode-root [data-ds-spacing] .edges > div {justify-content:flex-end}
 }
 @container (min-width:850px) {
   .ds-devmode-root .bar {position:sticky;top:0;gap:10px;padding-block:6px}

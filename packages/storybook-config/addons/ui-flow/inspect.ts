@@ -1,7 +1,7 @@
 import { addons } from 'storybook/preview-api'
 import { useLayoutEffect, useState } from 'react'
 import type { InspectPayload } from '../ds-devmode/constants'
-import { recordedFrame, recordedPick } from './recorded'
+import { recordedFrame, recordedPick, recordedSpacing } from './recorded'
 import type { MapData } from './scene'
 
 type Channel = ReturnType<typeof addons.getChannel>
@@ -16,6 +16,7 @@ export type Visit = {
   id: string
   area: HTMLImageElement
   point?: Point
+  hoverSource?: { text: string; x: number; y: number }
   origin?: HTMLElement
   plan?: { start: string; key: number; direct?: boolean }
 }
@@ -149,10 +150,14 @@ export function connectFrame(
   outline: (rect?: InspectPayload['rect']) => void,
   url: string,
   loading: () => void,
+  measure: (spec?: InspectPayload) => void,
   retryReplay?: () => void,
 ) {
   const outer = addons.getChannel()
   let recorded: InspectPayload | undefined
+  let snapshot: NonNullable<Awaited<ReturnType<typeof recordedFrame>>> | undefined
+  let lastHit: InspectPayload | undefined
+  let hover: Point | undefined
   let launch = 0
   let timeout = 0
   let advance: Advance | undefined
@@ -184,25 +189,62 @@ export function connectFrame(
   const unavailable = '無法重現這個畫面。請重試或回到流程。'
   function fallback(message: string) {
     if (recorded && active() && mode() !== 'off') {
-      outer.emit(event('inspect'), { ...recorded, recordedOnly: true })
+      const info = {
+        ...(snapshot ? recordedSpacing(snapshot, recorded, hover) : recorded),
+        recordedOnly: true,
+      }
+      measure(info)
+      outer.emit(event('inspect'), info)
     } else status(message)
     done(message)
   }
+  function compare(point?: Point) {
+    if (!active() || mode() !== 'pin') return
+    if (!point && !hover) return
+    hover = point
+    if (inner && !recorded) inner.emit(event('compare-point'), point ?? null)
+    else if (recorded && snapshot) {
+      const hit = point && recordedPick(snapshot, point)
+      if (lastHit === hit) return
+      lastHit = hit
+      const info = recordedSpacing(snapshot, recorded, point)
+      measure(info)
+      outer.emit(event('inspect'), pending ? info : { ...info, recordedOnly: true })
+    }
+  }
   function prepare(visit: Visit) {
+    const previous = snapshot
+    snapshot = lastHit = hover = undefined
+    measure()
     recorded = undefined
     outline()
     status(!pending && !inner ? unavailable : '正在讀取元件規格…')
     const point = visit.point
-    if (inner || !point || mode() === 'off') return
+    if (!point || mode() === 'off') return
+    // A genuine discrepancy leaves the screenshot on top. Subsequent picks
+    // must still target what the reader sees, not the control behind it.
+    if (inner) {
+      if (previous) {
+        recorded = recordedPick(previous, point)
+        if (recorded) {
+          snapshot = previous
+          outline(recorded.rect)
+        }
+      }
+      return
+    }
     recordedFrame(story, id, data)?.then((frame) => {
       // Replay, a later click, another frame or closing Dev Mode can all win.
       if (!frame || inner || !active() || current !== visit || mode() === 'off') return
       const spec = recordedPick(frame, point)
       if (!spec) return
       if (mode() !== 'pin') relay(outer, toggle, 'pin')
+      snapshot = frame
       recorded = spec
+      const info = recordedSpacing(frame, spec, hover)
       outline(spec.rect)
-      outer.emit(event('inspect'), pending ? spec : { ...spec, recordedOnly: true })
+      measure(info)
+      outer.emit(event('inspect'), pending ? info : { ...info, recordedOnly: true })
     })
   }
   function pick(point?: Point) {
@@ -214,7 +256,7 @@ export function connectFrame(
     try {
       if (!inner.listenerCount(event('pick-point'))) throw Error('Dev Mode unavailable')
       if (point) {
-        inner.emit(event('pick-point'), point)
+        inner.emit(event('pick-point'), { ...point, expectedName: recorded?.recorded })
         if (recorded || !frame.contentDocument?.querySelector('[data-ds-selection]'))
           throw Error('No selection')
       } else {
@@ -254,19 +296,36 @@ export function connectFrame(
         // the user's selection with the container behind it.
         const { tag, rect } = recorded
         const axes = ['x', 'y', 'width', 'height'] as const
-        if (payload.tag !== tag || axes.some((k) => Math.abs(payload.rect[k] - rect[k]) >= 1)) return
+        // A popup may snap to a neighboring CSS pixel. Allow a one-pixel
+        // translation only, never a different control, size or distant target.
+        if (
+          payload.tag !== tag ||
+          axes.some((k) => {
+            const delta = Math.abs(payload.rect[k] - rect[k])
+            return k === 'x' || k === 'y' ? delta > 1 : delta >= 1
+          })
+        )
+          return
         recorded = undefined
+        snapshot = lastHit = undefined
       }
+      measure(payload)
       outer.emit(event('inspect'), payload)
     })
     listen(channel, event('reveal'), () => {
       if (active()) outer.emit(event('reveal'))
     })
     listen(channel, clear, () => {
-      if (active() && !forwarding) outer.emit(clear)
+      if (active() && !forwarding) {
+        measure()
+        outer.emit(clear)
+      }
     })
-    if (mode() !== 'off') pick(current?.point)
-    else done()
+    if (mode() !== 'off') {
+      if (current?.hoverSource) channel.emit(event('hover-source'), current.hoverSource)
+      pick(current?.point)
+      if (hover) compare(hover)
+    } else done()
   }
   function detach() {
     for (const unsubscribe of subscriptions.splice(0)) unsubscribe()
@@ -361,6 +420,7 @@ export function connectFrame(
     { signal: stop.signal },
   )
   return {
+    compare,
     sync(visit: Visit, suspend: boolean) {
       const moved = visit.point && current?.point !== visit.point
       if (!current || (launch && moved)) {

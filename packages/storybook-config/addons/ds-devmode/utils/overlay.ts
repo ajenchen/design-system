@@ -17,27 +17,27 @@
  *
  * 落地規則:
  * - Property badge:rect.width < BADGE_MIN_W OR rect.height < BADGE_MIN_H → suppress。
- * - Distance label:line length < LABEL_MIN_LINE → 不畫數字,只畫 line + T-cap。
+ * - 短距離的數字移到線外，以引線指向間距中點。
  * - 數字或標籤跟選取框、另一元素或其他標籤重疊時，以量測對象為優先。
  */
-import { measureBox, measureParent } from './dom-geometry'
+import { measureBox } from './dom-geometry'
+import { horizontal, type Guide } from './spacing'
+import type { InspectPayload } from '../constants'
 
 const OVERLAY_ID = '__ds_devmode_overlay__'
 
 // Threshold constants(對齊 Chrome inspector_overlay/tool_highlight.ts)
-const BADGE_MIN_W = 18  // Chrome 同值:arrowWidth + 2 * arrowInset
-const BADGE_MIN_H = 12  // 我們 redline 派 minimum;< 12 連 outline 視覺都太小,badge 多餘
-const LABEL_MIN_LINE = 8  // 實際能否放下還要看數字寬高
-const MAX_LINE = 200  // 超過此長度的 redline 無視覺價值且必跨過其他元件遮擋(常見:page-wide
-                     // parent container 邊到元件 1000+ px),改 panel canonical(值在那裡)
-                     // Trade-off vs 完整視覺:>200px 線視覺資訊量低,Panel 顯數字更實用
+const BADGE_MIN_W = 18 // Chrome 同值:arrowWidth + 2 * arrowInset
+const BADGE_MIN_H = 12 // 我們 redline 派 minimum;< 12 連 outline 視覺都太小,badge 多餘
+const MAX_LINE = 200 // 超過此長度的 redline 無視覺價值且必跨過其他元件遮擋(常見:page-wide
+// parent container 邊到元件 1000+ px),改 panel canonical(值在那裡)
+// Trade-off vs 完整視覺:>200px 線視覺資訊量低,Panel 顯數字更實用
 
 interface DrawOptions {
   element: Element
   mode: 'live' | 'pin'
   label?: string
-  /** Figma-style sibling distance:pin mode hover 到其他元素時畫 edge-to-edge gap */
-  sibling?: Element | null
+  measures: { guides: Guide[]; boxes: DOMRect[]; outer: DOMRect | null; other?: DOMRect }
 }
 
 // Labels-hidden state — toggled via `H` key(對齊 Chrome `Ctrl+hold` idiom 暫時清空 redline
@@ -49,7 +49,9 @@ export function toggleLabels(): boolean {
   if (root) root.setAttribute('data-labels-hidden', String(labelsHidden))
   return labelsHidden
 }
-export function getLabelsHidden(): boolean { return labelsHidden }
+export function getLabelsHidden(): boolean {
+  return labelsHidden
+}
 
 const ensureRoot = (): HTMLElement => {
   let root = document.getElementById(OVERLAY_ID) as HTMLElement | null
@@ -86,42 +88,22 @@ const SELECTION = '#7c3aed'
 const HALO_OUTLINE = '0 0 0 2px rgba(255,255,255,.9)'
 const GUIDE = '#e23345'
 
-function distanceLabel(value: number, x: number, y: number) {
-  const label = makeDiv(
-    `position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%);
-     background:#fff;color:#b91c30;padding:0 4px;border-radius:4px;
-     font-weight:650;font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;
-     box-shadow:0 0 0 1px rgba(225,48,65,.4),0 1px 3px rgba(15,23,42,.12);
-     white-space:nowrap;z-index:1;`,
-    String(Number(value.toFixed(2))),
-  )
-  label.className = '__ds-label'
-  return label
-}
-
-const redLine = (cssText: string) => makeDiv(
-  `position:absolute;background:${GUIDE};box-shadow:0 0 0 1px rgba(255,255,255,.75);${cssText}`,
-)
-
 const T_CAP = 6
-
-const teeCapVertical = (centerX: number, centerY: number) =>
-  redLine(`left:${centerX - 0.5}px;top:${centerY - T_CAP / 2}px;width:1px;height:${T_CAP}px;`)
-
-const teeCapHorizontal = (centerX: number, centerY: number) =>
-  redLine(`left:${centerX - T_CAP / 2}px;top:${centerY - 0.5}px;width:${T_CAP}px;height:1px;`)
+const LINE_STYLE = `position:absolute;background:${GUIDE};box-shadow:0 0 0 1px rgba(255,255,255,.75);`
+const LABEL_STYLE = `position:absolute;transform:translate(-50%,-50%);
+  background:#fff;color:#b91c30;padding:0 4px;border-radius:4px;
+  font-weight:650;font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;
+  box-shadow:0 0 0 1px rgba(225,48,65,.4),0 1px 3px rgba(15,23,42,.12);
+  white-space:nowrap;z-index:1;`
+const EXTENSION_STYLE = `position:absolute;background:rgba(236,68,54,0.5);
+  box-shadow:0 0 0 1px rgba(255,255,255,0.7);`
 
 /**
  * Dimension extension line(從元素邊延伸的短 perpendicular line)。
  * CAD / drafting / Chrome DevTools 慣例,讓「測量從哪元素邊出發」一目了然。
  * 比 distance line 更細(1px,半透明)避免 noise,但仍 visible halo。
  */
-const extensionLine = (cssText: string) =>
-  makeDiv(
-    `position:absolute;background:rgba(236,68,54,0.5);
-     box-shadow:0 0 0 1px rgba(255,255,255,0.7);
-     ${cssText}`,
-  )
+const extensionLine = (css: string) => makeDiv(EXTENSION_STYLE + css)
 
 const paddingHatch = (left: number, top: number, width: number, height: number) => {
   if (width <= 0 || height <= 0) return null
@@ -137,28 +119,6 @@ export function clearOverlay() {
   if (root) root.remove()
 }
 
-
-function drawGuide(root: HTMLElement, horizontal: boolean, from: number, to: number, axis: number) {
-  const length = to - from
-  if (length < 1 || length > MAX_LINE) return false
-  if (horizontal) {
-    root.append(
-      redLine(`left:${from}px;top:${axis - 0.5}px;width:${length}px;height:1px;`),
-      teeCapVertical(from, axis), teeCapVertical(to, axis),
-    )
-  } else {
-    root.append(
-      redLine(`left:${axis - 0.5}px;top:${from}px;width:1px;height:${length}px;`),
-      teeCapHorizontal(axis, from), teeCapHorizontal(axis, to),
-    )
-  }
-  if (length >= LABEL_MIN_LINE) {
-    const mid = (from + to) / 2
-    root.append(distanceLabel(length, horizontal ? mid : axis, horizontal ? axis : mid))
-  }
-  return true
-}
-
 function outline(rect: DOMRect, color: string) {
   // 使用 outline 而非 content-box border，DOMRect 就是所量的框。
   return makeDiv(
@@ -168,90 +128,149 @@ function outline(rect: DOMRect, color: string) {
   )
 }
 
-function drawSiblingDistance(root: HTMLElement, a: DOMRect, b: DOMRect) {
-  root.append(outline(b, '#00A8B3'))
-  const [left, right] = a.left < b.left ? [a, b] : [b, a]
-  const [above, below] = a.top < b.top ? [a, b] : [b, a]
-  const top = Math.max(a.top, b.top)
-  const bottom = Math.min(a.bottom, b.bottom)
-  const start = Math.max(a.left, b.left)
-  const end = Math.min(a.right, b.right)
+type Area = { left: number; top: number; width: number; height: number }
+const intersects = (a: Area, b: Area) =>
+  a.left < b.left + b.width + 1 &&
+  b.left < a.left + a.width + 1 &&
+  a.top < b.top + b.height + 1 &&
+  b.top < a.top + a.height + 1
 
-  // 斜對角兩軸都取中心點時數字會重疊。水平線對齊 A，垂直線對齊 B，
-  // 延長線只連到對方最近的邊，不穿過內容。
-  const y = top <= bottom ? (top + bottom) / 2 : a.top + a.height / 2
-  const x = start <= end ? (start + end) / 2 : b.left + b.width / 2
-  if (drawGuide(root, true, left.right, right.left, y) && top > bottom) {
-    const bx = b === right ? b.left : b.right
-    const by = b === below ? b.top : b.bottom
-    root.append(extensionLine(`left:${bx - 1}px;top:${Math.min(y, by)}px;width:2px;height:${Math.abs(y - by)}px;`))
+// Position short-gap labels outside the gap, with a leader back to its midpoint.
+// Use the same layout in the preview and on the unscaled thumbnail surface.
+// No layout reads in this loop (it also runs during continuous zoom).
+function dimensions(
+  root: HTMLElement,
+  guides: Guide[],
+  target: Area,
+  occupied: Area[],
+  width: number,
+  height: number,
+  scale = 1,
+  left = 0,
+  top = 0,
+  hide = false,
+) {
+  // The canvas owns one stable node per mark across camera frames. In
+  // ordinary stories, start after the outline and padding hatches.
+  let index = root.hasAttribute('data-uf-measures') ? 0 : root.childElementCount
+  function mark(type: string, x: number, y: number, w = 0, h = 0) {
+    let el = root.children[index++] as HTMLDivElement | undefined
+    if (!el) {
+      el = document.createElement('div')
+      root.append(el)
+    }
+    if (el.dataset.mark !== type) {
+      el.dataset.mark = type
+      el.className = type === 'value' ? '__ds-label' : ''
+      el.style.cssText = type === 'value' ? LABEL_STYLE : type === 'extension' ? EXTENSION_STYLE : LINE_STYLE
+      delete el.dataset.dsGuide
+      delete el.dataset.dsValue
+      if (el.firstChild) el.textContent = ''
+    }
+    el.style.left = x + 'px'
+    el.style.top = y + 'px'
+    if (w) el.style.width = w + 'px'
+    if (h) el.style.height = h + 'px'
+    return el
   }
-  if (drawGuide(root, false, above.bottom, below.top, x) && start > end) {
-    const ax = a === left ? a.right : a.left
-    const ay = a === above ? a.bottom : a.top
-    root.append(extensionLine(`left:${Math.min(x, ax)}px;top:${ay - 1}px;width:${Math.abs(x - ax)}px;height:2px;`))
-  }
-}
+  const lines: Area[] = []
+  for (const g of guides) {
+    const value = g.to - g.from
+    const length = value * scale
+    if (g.kind !== 'compare' && (length <= 0 || value > MAX_LINE)) continue
+    const h = horizontal(g.side)
+    const start = (h ? left : top) + g.from * scale
+    const end = start + length
+    const at = (h ? top : left) + g.at * scale
+    const x = h ? (start + end) / 2 : at
+    const y = h ? at : (start + end) / 2
+    const line = h
+      ? mark('line', start, at - 0.5, length || 1, 1)
+      : mark('line', at - 0.5, start, 1, length || 1)
+    if (line.dataset.dsGuide !== g.side) line.dataset.dsGuide = g.side
+    const half = T_CAP / 2
+    for (const edge of [start, end]) {
+      if (h) mark('cap', edge - 0.5, at - half, 1, T_CAP)
+      else mark('cap', at - half, edge - 0.5, T_CAP, 1)
+    }
+    lines.push(
+      h
+        ? { left: start - 1, top: at - half, width: length + 2, height: T_CAP }
+        : { left: at - half, top: start - 1, width: T_CAP, height: length + 2 },
+    )
+    if (hide) continue
 
-// A parent distance may include another control. Keep the measurement in
-// the panel, but never draw the guide or its label across a nearby peer.
-// Walk in both directions with a fixed budget even on very large lists.
-function nearbyBoxes(element: Element): DOMRect[] {
-  const boxes: DOMRect[] = []
-  for (const key of ['previousElementSibling', 'nextElementSibling'] as const) {
-    let peer = element[key]
-    for (let count = 0; peer && count < 24; count++, peer = peer[key]) {
-      if (peer.id === OVERLAY_ID) continue
-      const box = peer.getBoundingClientRect()
-      if (box.width && box.height && getComputedStyle(peer).visibility === 'visible') boxes.push(box)
+    const w = 9 + String(Number(value.toFixed(2))).length * 7
+    const gap = h ? target.height / 2 + 13 : target.width / 2 + w / 2 + 5
+    const candidates = [[x, y]]
+    const outside = g.side === 'left' || g.side === 'top' ? -1 : 1
+    if (h) candidates.push([x + outside * (w / 2 + 5), y], [x, y - gap], [x, y + gap])
+    else candidates.push([x, y + outside * 13], [x + gap, y], [x - gap, y])
+    // When zoomed far out, leave room for the labels on the other axis.
+    if (h) candidates.push([x + outside * (w + 6), y])
+    else candidates.push([x, y + outside * 25])
+    for (let i = 1; i <= 3; i++) {
+      if (h) candidates.push([x, y - gap - i * 18], [x, y + gap + i * 18])
+      else candidates.push([x + gap + i * (w + 3), y], [x - gap - i * (w + 3), y])
+    }
+    for (const [cx, cy] of candidates) {
+      const box = { left: cx - w / 2, top: cy - 8, width: w, height: 16 }
+      if (
+        box.left < 2 ||
+        box.left + w > width - 2 ||
+        box.top < 2 ||
+        box.top + 16 > height - 2 ||
+        occupied.some((r) => intersects(box, r))
+      )
+        continue
+      if (cx !== x || cy !== y)
+        mark(
+          'extension',
+          Math.min(x, cx),
+          Math.min(y, cy),
+          Math.max(1, Math.abs(cx - x)),
+          Math.max(1, Math.abs(cy - y)),
+        )
+      const badge = mark('value', cx, cy)
+      if (badge.dataset.dsValue !== g.side) badge.dataset.dsValue = g.side
+      const text = String(Number(value.toFixed(2)))
+      if (badge.textContent !== text) badge.textContent = text
+      occupied.push(box)
+      break
     }
   }
-  return boxes
+  // Size badges must clear both ends of every line, even a 1px gap.
+  occupied.push(...lines)
+  while (root.childElementCount > index) root.lastElementChild!.remove()
 }
 
-function drawParentDistance(root: HTMLElement, rect: DOMRect, parent: DOMRect, peers: DOMRect[]) {
-  const cx = rect.left + rect.width / 2
-  const cy = rect.top + rect.height / 2
-  const vertical = (from: number, to: number) =>
-    !peers.some(p => p.left <= cx && cx <= p.right && p.top < to && p.bottom > from) &&
-    drawGuide(root, false, from, to, cx)
-  const horizontal = (from: number, to: number) =>
-    !peers.some(p => p.top <= cy && cy <= p.bottom && p.left < to && p.right > from) &&
-    drawGuide(root, true, from, to, cy)
-  const guides = [
-    vertical(parent.top, rect.top),
-    vertical(rect.bottom, parent.bottom),
-    horizontal(parent.left, rect.left),
-    horizontal(rect.right, parent.right),
-  ]
-  if (guides.some(Boolean) && parent.width <= rect.width + MAX_LINE && parent.height <= rect.height + MAX_LINE) {
-    root.append(makeDiv(
-      `position:absolute;left:${parent.left}px;top:${parent.top}px;
-       width:${parent.width}px;height:${parent.height}px;
-       border:1px dashed rgba(124,58,237,.42);pointer-events:none;box-sizing:border-box;`,
-    ))
-  }
+export function projectMeasures(
+  root: HTMLElement,
+  spec: InspectPayload,
+  scale: number,
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+) {
+  const project = (r: InspectPayload['rect']) =>
+    new DOMRect(left + r.x * scale, top + r.y * scale, r.width * scale, r.height * scale)
+  const selected = project(spec.rect)
+  const occupied = [selected]
+  if (spec.compareRect) occupied.push(project(spec.compareRect))
+  dimensions(root, spec.guides ?? [], selected, occupied, width, height, scale, left, top, spec.labelsHidden)
 }
 
-// 先排距離，再利用剩餘空間排元件標籤。窄間距以紅線和面板數值為準。
-function placeLabels(root: HTMLElement, rect: DOMRect, sibling: DOMRect | null, peers: DOMRect[], label?: string) {
-  const reserved = sibling ? [rect, sibling, ...peers] : [rect, ...peers]
+function placeLabel(root: HTMLElement, rect: DOMRect, reserved: Area[], label?: string) {
+  if (!label || rect.width < BADGE_MIN_W || rect.height < BADGE_MIN_H) return
   const widthLimit = root.clientWidth - 2
   const heightLimit = root.clientHeight - 2
   const fits = (box: DOMRect) =>
-    box.left >= 2 && box.right <= widthLimit && box.top >= 2 && box.bottom <= heightLimit &&
-    reserved.every(r => box.right + 2 <= r.left || box.left >= r.right + 2 ||
-      box.bottom + 2 <= r.top || box.top >= r.bottom + 2)
-  // 圖示或單行文字往往緊鄰同一顆按鈕內的其他內容，父距數字會遮到它們。
-  // 比較兩個元素時仍保留能放得下的數字。
-  const compact = !sibling && (rect.height <= 24 || rect.width <= 24)
-  const labels = Array.from(root.querySelectorAll('.__ds-label'), node => ({ node, box: node.getBoundingClientRect() }))
-  for (const { node, box } of labels) {
-    if (!compact && fits(box)) reserved.push(box)
-    else node.remove()
-  }
-  if (compact || !label || rect.width < BADGE_MIN_W || rect.height < BADGE_MIN_H) return
-
+    box.left >= 2 &&
+    box.right <= widthLimit &&
+    box.top >= 2 &&
+    box.bottom <= heightLimit &&
+    reserved.every((r) => !intersects(r, box))
   const badge = makeDiv(
     `position:absolute;left:0;top:0;background:${SELECTION};color:white;padding:2px 7px;border-radius:5px;
      font-size:11px;font-weight:600;line-height:16px;font-variant-numeric:tabular-nums;
@@ -261,9 +280,11 @@ function placeLabels(root: HTMLElement, rect: DOMRect, sibling: DOMRect | null, 
     label,
   )
   badge.className = '__ds-label'
-  badge.prepend(makeDiv(
-    `width:7px;height:7px;border:1.5px solid currentColor;border-radius:1px;transform:rotate(45deg);box-sizing:border-box;`,
-  ))
+  badge.prepend(
+    makeDiv(
+      `width:7px;height:7px;border:1.5px solid currentColor;border-radius:1px;transform:rotate(45deg);box-sizing:border-box;`,
+    ),
+  )
   root.append(badge)
   const { width, height } = badge.getBoundingClientRect()
   const left = Math.max(4, Math.min(rect.left, widthLimit - width - 2))
@@ -279,11 +300,9 @@ function placeLabels(root: HTMLElement, rect: DOMRect, sibling: DOMRect | null, 
   }
 }
 
-export function drawOverlay({ element, mode, label, sibling }: DrawOptions) {
+export function drawOverlay({ element, mode, label, measures }: DrawOptions) {
   const { rect, paddingBox: box, projectedPadding: pad, contentBox: content } = measureBox(element)
-  const siblingRect = sibling && sibling !== element ? sibling.getBoundingClientRect() : null
-  const parent = siblingRect ? null : measureParent(element)?.contentBox
-  const peers = nearbyBoxes(element)
+  const { guides, boxes, other } = measures
   const root = ensureRoot()
   root.dataset.mode = mode
   const selection = outline(rect, SELECTION)
@@ -297,9 +316,29 @@ export function drawOverlay({ element, mode, label, sibling }: DrawOptions) {
   ]) {
     if (hatch) root.append(hatch)
   }
-  if (siblingRect) drawSiblingDistance(root, rect, siblingRect)
-  else if (parent) drawParentDistance(root, rect, parent, peers)
-  placeLabels(root, rect, siblingRect, peers, label)
+  if (other) {
+    root.append(outline(other, '#00A8B3'))
+    const [h, v] = guides
+    if (h && v) {
+      const bx = other.left > rect.left ? other.left : other.right
+      const by = other.top > rect.top ? other.top : other.bottom
+      const ax = rect.left < other.left ? rect.right : rect.left
+      const ay = rect.top < other.top ? rect.bottom : rect.top
+      root.append(
+        extensionLine(
+          `left:${bx - 1}px;top:${Math.min(h.at, by)}px;width:2px;height:${Math.abs(h.at - by)}px;`,
+        ),
+        extensionLine(
+          `left:${Math.min(v.at, ax)}px;top:${ay - 1}px;width:${Math.abs(v.at - ax)}px;height:2px;`,
+        ),
+      )
+    }
+  }
+  // In a scaled thumbnail the outer canvas owns the screen-sized labels.
+  if (document.documentElement.hasAttribute('data-uf-projected')) return
+  const occupied: Area[] = other ? [rect, other, ...boxes] : [rect, ...boxes]
+  dimensions(root, guides, rect, occupied, root.clientWidth, root.clientHeight)
+  placeLabel(root, rect, occupied, label)
 }
 
 export function drawLayerPreview(el: Element | null) {

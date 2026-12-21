@@ -6,7 +6,9 @@ export const PARAM_KEY = 'dsDevmode'
 export const EVENTS = {
   TOGGLE: `${ADDON_ID}/toggle`,
   REVEAL: `${ADDON_ID}/reveal`,
+  HOVER_SOURCE: `${ADDON_ID}/hover-source`,
   PICK_POINT: `${ADDON_ID}/pick-point`,
+  COMPARE_POINT: `${ADDON_ID}/compare-point`,
   INSPECT: `${ADDON_ID}/inspect`,
   SELECT_ANCESTOR: `${ADDON_ID}/select-ancestor`,
   LAYER: `${ADDON_ID}/layer`,
@@ -50,6 +52,9 @@ export interface InspectPayload {
   /** Name from a recorded flow frame. Live-only controls wait for the DOM. */
   recorded?: string
   recordedOnly?: boolean
+  guides?: import('./utils/spacing').Guide[]
+  labelsHidden?: boolean
+  compareRect?: InspectPayload['rect']
   layers?: LayerContext
   tag: string
   className: string

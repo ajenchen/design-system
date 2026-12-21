@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { bindGestures, distance, type Point } from './gestures'
 
-type View = Point & { scale: number }
+export type View = Point & { scale: number }
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
 /** The plane has stable geometry. Only the camera moves, so every frame and wire
@@ -17,21 +17,33 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
   let translation = { x: 0, y: 0 }
   let lastCenter = { x: 0, y: 0 }
   let frames = new Map<HTMLElement, Point>()
-  const view = (): View => ({
+  let bands: {
+    el: HTMLElement
+    top: number
+    bottom: number
+    markers: NodeListOf<SVGMarkerElement>
+    scale: number
+  }[] = []
+  let timer = 0
+  const nativeView = (): View => ({
     x: pane.scrollLeft - translation.x,
     y: pane.scrollTop - translation.y,
     scale,
   })
   const center = () => ({ x: pane.clientWidth / 2, y: pane.clientHeight / 2 })
-  let stable = view()
+  let stable = nativeView()
+  // A script or keyboard focus can scroll before the corresponding event.
+  const view = () => (timer ? stable : nativeView())
   let framing: 'initial' | 'fit' | 'manual' = 'initial'
   function remember() {
     // Resizing can clamp scroll offsets before ResizeObserver sees the old view.
     const mid = center()
     if (mid.x !== lastCenter.x || mid.y !== lastCenter.y) return
-    const now = view()
-    if (now.x !== stable.x || now.y !== stable.y) framing = 'manual'
+    const now = nativeView()
+    if (now.x === stable.x && now.y === stable.y) return
+    framing = 'manual'
     stable = now
+    decorate()
   }
   function local(pt: Point) {
     const box = pane.getBoundingClientRect()
@@ -40,20 +52,42 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
       y: ((pt.y - box.top) * pane.clientHeight) / box.height,
     }
   }
+  // Compensate labels and arrowheads continuously, but only invalidate
+  // nearby journeys while moving. No DOM queries on the animation path.
+  function decorate() {
+    const label = String(Math.min(1 / scale, 1.25))
+    const size = String(12 / scale)
+    const overview = String(scale < 0.62)
+    if (world.dataset.overview !== overview) world.dataset.overview = overview
+    for (const band of bands) {
+      if (band.scale === scale) continue
+      if (
+        timer &&
+        (band.bottom * scale < stable.y - lastCenter.y || band.top * scale > stable.y + 3 * lastCenter.y)
+      )
+        continue
+      band.scale = scale
+      if (band.el.style.getPropertyValue('--uf-label-scale') !== label)
+        band.el.style.setProperty('--uf-label-scale', label)
+      band.markers.forEach((marker) => {
+        marker.setAttribute('markerWidth', size)
+        marker.setAttribute('markerHeight', size)
+      })
+    }
+  }
   function draw(next: number) {
     scale = next
-    const size = String(12 / scale)
-    for (const marker of Array.from(world.querySelectorAll('marker'))) {
-      marker.setAttribute('markerWidth', size)
-      marker.setAttribute('markerHeight', size)
-    }
-    world.style.setProperty('--uf-label-scale', String(Math.min(1 / scale, 1.25)))
-    world.dataset.overview = String(scale < 0.62)
     change(scale * base)
   }
-  function pan(x: number, y: number) {
-    // Keep one screen of scrollable room on either side. Extend only when
-    // needed so even a point in the empty margin can stay under the cursor.
+  function transform(x: number, y: number, left: number, top: number) {
+    translation = { x: left - x, y: top - y }
+    world.style.transform = `translate(${translation.x}px, ${translation.y}px) scale(${scale})`
+    stable = { x: left - translation.x, y: top - translation.y, scale }
+    decorate()
+  }
+  // Rebase once, atomically. The browser rounds or clamps native offsets,
+  // so the compensating transform uses the actual final scroll position.
+  function rebase(x: number, y: number) {
     const w = pane.clientWidth,
       h = pane.clientHeight
     const left = Math.max(w / 2, x + w)
@@ -61,20 +95,46 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
     extent.style.width = left + Math.max(modelWidth * scale - x + w, 1.5 * w) + 'px'
     extent.style.height = top + Math.max(modelHeight * scale - y + h, 1.5 * h) + 'px'
     pane.scrollTo({ left, top, behavior: 'instant' })
-    translation = { x: pane.scrollLeft - x, y: pane.scrollTop - y }
-    world.style.transform = `translate(${translation.x}px, ${translation.y}px) scale(${scale})`
-    stable = view()
+    transform(x, y, pane.scrollLeft, pane.scrollTop)
+  }
+  function cancel() {
+    clearTimeout(timer)
+    timer = 0
+    delete pane.dataset.animating
+  }
+  function settle() {
+    if (!timer) return
+    cancel()
+    rebase(stable.x, stable.y)
+    pane.dispatchEvent(new Event('uf-viewend'))
+  }
+  function pan(x: number, y: number, moving = false) {
+    if (moving) {
+      if (scale === stable.scale && x === stable.x && y === stable.y) return
+      const left = timer ? stable.x + translation.x : pane.scrollLeft
+      const top = timer ? stable.y + translation.y : pane.scrollTop
+      if (!timer) pane.dataset.animating = 'true'
+      clearTimeout(timer)
+      timer = window.setTimeout(settle, 120)
+      // Hold native scroll and the extent still. All of a frame's motion
+      // lives in a single transform, including subpixel and negative deltas.
+      transform(x, y, left, top)
+    } else {
+      if (timer) cancel()
+      rebase(x, y)
+    }
     framing = 'manual'
-    pane.dispatchEvent(new Event('uf-viewchange'))
+    pane.dispatchEvent(new CustomEvent('uf-viewchange', { detail: moving ? stable : null }))
+    if (!moving) pane.dispatchEvent(new Event('uf-viewend'))
   }
   function project(start: View, at: Point, to: Point, multiple: number): View {
     const value = clamp(start.scale * multiple, Math.min(1, 0.06 / base), Math.max(1, 4 / base))
     const k = value / start.scale
     return { scale: value, x: (start.x + at.x) * k - to.x, y: (start.y + at.y) * k - to.y }
   }
-  function apply(next: View) {
+  function apply(next: View, moving = true) {
     if (next.scale !== scale) draw(next.scale)
-    pan(next.x, next.y)
+    pan(next.x, next.y, moving)
   }
   function move(start: View, at: Point, to: Point, multiple: number) {
     apply(project(start, at, to, multiple))
@@ -82,7 +142,7 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
   function zoom(multiple: number, at = center()) {
     move(view(), at, at, multiple)
   }
-  function jump(section: HTMLElement, frame?: HTMLElement | null) {
+  function jump(section: HTMLElement, frame?: HTMLElement | null, moving = false) {
     const el = frame || section
     const box = el.getBoundingClientRect(),
       origin = world.getBoundingClientRect()
@@ -90,6 +150,7 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
     pan(
       (box.left - origin.left + box.width / 2) * k - center().x,
       (box.top - origin.top) * k + (frame ? (box.height * k) / 2 - center().y : 0),
+      moving,
     )
   }
   // 100% is an explicit request to see a screen. Zooming into a gap can
@@ -115,7 +176,7 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
     }
     if (!target) return
     draw(1 / base)
-    jump(target, target)
+    jump(target, target, true)
   }
   function layout(ratio: number, active: HTMLElement) {
     const prior = stable
@@ -128,6 +189,16 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
     const worldBox = world.getBoundingClientRect()
     const unit = worldBox.width / world.offsetWidth
     frames = new Map()
+    bands = Array.from(world.querySelectorAll<HTMLElement>('[data-task]'), (el) => {
+      const rect = el.getBoundingClientRect()
+      return {
+        el,
+        top: (rect.top - worldBox.top) / unit,
+        bottom: (rect.bottom - worldBox.top) / unit,
+        markers: el.querySelectorAll('marker'),
+        scale: 0,
+      }
+    })
     // Sample once per layout, never on a wheel or drag. React keeps each
     // frame's identity even when the columns collapse to a vertical stack.
     for (const el of Array.from(world.querySelectorAll<HTMLElement>('[data-step]'))) {
@@ -166,19 +237,21 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
       pan(next.x - mid.x, next.y - mid.y)
     }
   }
-  function fit(section: HTMLElement) {
+  function fit(section: HTMLElement, moving = false) {
     const value = Math.min(
       1,
       pane.clientWidth / section.offsetWidth,
       pane.clientHeight / section.offsetHeight,
     )
     draw(Math.max(value, Math.min(1, 0.06 / base)))
-    jump(section)
+    jump(section, null, moving)
     framing = 'fit'
   }
   return {
     layout,
     remember,
+    settle,
+    cancel,
     project,
     apply,
     view,
@@ -213,7 +286,7 @@ export function useViewport(active: string, quiet: () => void) {
   }, [])
   const fit = useCallback(() => {
     const section = activeSection()
-    if (section) cameraRef.current?.fit(section)
+    if (section) cameraRef.current?.fit(section, true)
   }, [activeSection])
   useLayoutEffect(() => {
     const pane = scroll.current!,
@@ -236,6 +309,7 @@ export function useViewport(active: string, quiet: () => void) {
     update()
     return () => {
       gestures.dispose()
+      lens.cancel()
       pane.removeEventListener('scroll', lens.remember)
       observer.disconnect()
       cameraRef.current = undefined

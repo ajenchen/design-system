@@ -2,7 +2,9 @@ import { useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { ArrowLeft, RotateCcw, Expand, Shrink, Scan, X } from 'lucide-react'
 import { actions, connectFrame, exitPreview, exitShortcut, type Visit } from './inspect'
 import type { InspectPayload } from '../ds-devmode/constants'
+import { projectMeasures } from '../ds-devmode/utils/overlay'
 import type { MapData } from './scene'
+import type { View } from './viewport'
 
 export function Control({
   onClick,
@@ -57,6 +59,9 @@ export function LiveFrame({
   const [actual, full] = useState(false)
   const frame = useRef<HTMLIFrameElement>(null)
   const stage = useRef<HTMLDivElement>(null)
+  const redlines = useRef<HTMLDivElement>(null)
+  const spec = useRef<InspectPayload | undefined>(undefined)
+  const refresh = useRef<(() => void) | undefined>(undefined)
   const bar = useRef<HTMLDivElement>(null)
   const bridge = useRef<ReturnType<typeof connectFrame> | null>(null)
   const node = visit.id
@@ -84,6 +89,7 @@ export function LiveFrame({
     if (seed) child.dataset.ufPrepared = ''
     child.style.cssText = 'display:block;width:100vw;height:100vh;border:0'
     doc.body.replaceChildren(child)
+    spec.current = undefined
     setPhase('loading')
     const url = new URL('iframe.html', document.baseURI)
     url.searchParams.set('id', storyId)
@@ -101,6 +107,10 @@ export function LiveFrame({
       outline,
       url.href,
       () => setPhase('loading'),
+      (payload) => {
+        spec.current = payload
+        refresh.current?.()
+      },
       direct ? () => reload((count) => count + 1) : undefined,
     )
     bridge.current = connection
@@ -146,9 +156,39 @@ export function LiveFrame({
     const zone = stage.current!,
       child = frame.current!
     const anchor = visit.area
-    const layout = () => {
-      const box = anchor.getBoundingClientRect(),
+    const pane = anchor.closest<HTMLElement>('.uf-scroll')
+    const slot = child.parentElement!
+    let previous = ''
+    let showGuides = () => {}
+    refresh.current = () => showGuides()
+    // Read layout on entry or reflow. During motion use the exact camera
+    // projection that moved the image, without forcing a second layout.
+    const world = anchor.closest<HTMLElement>('.uf-world')
+    let projectBox: ((view: View) => DOMRect) | undefined
+    let base: DOMRect
+    const layout = (view?: View) => {
+      let box: DOMRect
+      if (view && projectBox) box = projectBox(view)
+      else {
+        box = anchor.getBoundingClientRect()
         base = zone.getBoundingClientRect()
+        if (world && pane && !expanded && !floating) {
+          const port = pane.getBoundingClientRect()
+          const origin = world.getBoundingClientRect()
+          const k = world.offsetWidth / origin.width
+          const x = (box.left - origin.left) * k,
+            y = (box.top - origin.top) * k
+          const w = box.width * k,
+            h = box.height * k
+          projectBox = (camera) =>
+            new DOMRect(
+              port.left + x * camera.scale - camera.x,
+              port.top + y * camera.scale - camera.y,
+              w * camera.scale,
+              h * camera.scale,
+            )
+        }
+      }
       let factor = box.width / data.width
       let left = box.left - base.left
       let top = box.top - base.top
@@ -161,32 +201,102 @@ export function LiveFrame({
         left = base.width - data.width * factor - 16
         top = base.height - data.height * factor - 58
       }
-      const slot = child.parentElement!
-      slot.style.cssText =
-        'left:' +
-        left +
-        'px;top:' +
-        top +
-        'px;width:' +
-        data.width * factor +
-        'px;height:' +
-        data.height * factor +
-        'px'
-      child.style.transform = 'scale(' + factor + ')'
+      // Keep the current comparison while zooming about that same pixel.
+      // When panning, hit-test the new location once the gesture settles.
+      if (
+        over &&
+        pointer &&
+        (Math.abs(box.left + box.width * over.x - pointer.clientX) > 1 ||
+          Math.abs(box.top + box.height * over.y - pointer.clientY) > 1)
+      )
+        clearComparison()
+      const key = [left, top, factor, base.width, base.height].join('/')
+      if (previous === key) return
+      previous = key
+      // Scale one stable surface. Never resize the running document or change
+      // its layout box during a wheel gesture.
+      if (expanded || floating) {
+        slot.style.cssText = `left:${left}px;top:${top}px;width:${data.width * factor}px;height:${data.height * factor}px`
+        child.style.transform = `scale(${factor})`
+      } else {
+        if (child.style.transform) child.style.transform = ''
+        if (!slot.style.transform)
+          slot.style.cssText = `top:0;left:0;width:${data.width}px;height:${data.height}px;transform-origin:0 0`
+        slot.style.transform = `translate(${left}px,${top}px) scale(${factor})`
+        slot.style.outlineWidth = 2 / factor + 'px'
+      }
+      showGuides = () => {
+        const surface = redlines.current
+        if (!surface) return
+        const doc = child.contentDocument?.querySelector('iframe')?.contentDocument
+        const project = !expanded && !floating && inspect && !!spec.current
+        doc?.documentElement?.toggleAttribute('data-uf-projected', project)
+        if (!project || !spec.current) surface.replaceChildren()
+        else projectMeasures(surface, spec.current, factor, left, top, base.width, base.height)
+      }
+      showGuides()
     }
-    const pane = anchor.closest('.uf-scroll')
-    pane?.addEventListener('uf-viewchange', layout)
-    const ro = new ResizeObserver(layout)
+    // Keep the live frame transparent to wheel, pan and click. Only forward
+    // normalized coordinates, never synthetic DOM pointer events.
+    let pending = 0
+    let pointer: PointerEvent | undefined
+    let over: { x: number; y: number } | undefined
+    function clearComparison() {
+      cancelAnimationFrame(pending)
+      pending = 0
+      if (over) bridge.current?.compare()
+      over = undefined
+    }
+    function leave() {
+      pointer = undefined
+      clearComparison()
+    }
+    function resumeHover() {
+      const e = pointer
+      if (!e || pending) return
+      pending = requestAnimationFrame(() => {
+        pending = 0
+        if (!pointer || document.elementFromPoint(pointer.clientX, pointer.clientY) !== anchor) return leave()
+        const box = anchor.getBoundingClientRect()
+        const x = (pointer.clientX - box.left) / box.width
+        const y = (pointer.clientY - box.top) / box.height
+        if (!(x >= 0 && y >= 0 && x < 1 && y < 1)) return leave()
+        over = { x, y }
+        bridge.current?.compare({ x, y, deep: pointer.ctrlKey || pointer.metaKey })
+      })
+    }
+    function hover(e: PointerEvent) {
+      if (!pane || e.pointerType === 'touch' || e.buttons || e.target !== anchor) return leave()
+      pointer = e
+      if (!pane.dataset.animating) resumeHover()
+    }
+    if (inspect && !expanded && !floating) {
+      pane?.addEventListener('uf-viewend', resumeHover)
+      pane?.addEventListener('pointermove', hover)
+      pane?.addEventListener('pointerleave', leave)
+      pane?.addEventListener('pointerdown', leave)
+    }
+    const reflow = () => layout()
+    const move = (e: Event) => layout((e as CustomEvent<View>).detail)
+    pane?.addEventListener('uf-viewchange', move)
+    const ro = new ResizeObserver(reflow)
+    if (world) ro.observe(world)
     ro.observe(zone)
     ro.observe(anchor)
-    window.addEventListener('scroll', layout, true)
+    pane?.addEventListener('scroll', reflow)
     layout()
     return () => {
       ro.disconnect()
-      pane?.removeEventListener('uf-viewchange', layout)
-      window.removeEventListener('scroll', layout, true)
+      pane?.removeEventListener('uf-viewchange', move)
+      pane?.removeEventListener('scroll', reflow)
+      pane?.removeEventListener('uf-viewend', resumeHover)
+      pane?.removeEventListener('pointermove', hover)
+      pane?.removeEventListener('pointerleave', leave)
+      pane?.removeEventListener('pointerdown', leave)
+      refresh.current = undefined
+      leave()
     }
-  }, [paused, expanded, floating, actual, visit.area, data, rev])
+  }, [paused, expanded, floating, actual, visit.area, data, rev, inspect])
   useLayoutEffect(() => {
     if (phase === 'loading' && expanded) stage.current?.scrollTo(0, 0)
   }, [phase, expanded])
@@ -283,6 +393,7 @@ export function LiveFrame({
             tabIndex={expanded && !paused && phase === 'ready' ? 0 : -1}
           />
         </div>
+        {!paused && inspect && <div ref={redlines} data-uf-measures="" aria-hidden="true" />}
       </div>
       {!paused && (failed || (expanded && !recorded && phase === 'loading')) && (
         <div className="uf-progress" role={failed ? 'alert' : 'status'}>

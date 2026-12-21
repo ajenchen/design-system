@@ -143,6 +143,14 @@ try {
     const panel = p.locator('.ds-devmode-root')
     const name = last.layers?.path.at(-1)?.name
     assert(name, '所選元件需有名稱')
+    assert(Array.isArray(last.guides), '即時檢閱缺少間距資料')
+    for (const guide of last.guides) {
+      const { side, from, to } = guide
+      const px = Number((to - from).toFixed(2))
+      assert(Number.isFinite(px) && px >= 0, '間距數值不正確')
+      await panel.locator(`[data-ds-spacing] [data-side="${side}"][data-value="${px}"]`).waitFor()
+      if (px > 0 && px <= 200) await preview.locator(`[data-uf-measures] [data-ds-guide="${side}"]`).waitFor()
+    }
     await panel.locator('.layers strong').filter({ hasText: name }).first().waitFor()
     await panel.locator('.dims').first().waitFor()
     await panel.getByText('已釘選', { exact: true }).waitFor()
@@ -184,6 +192,36 @@ try {
     assert.equal(result.selection, tag)
     assert.deepEqual(result.viewport, [data.width, data.height])
     assert.equal(await preview.locator('[data-ds-selection]').count(), 0)
+    // When two separate controls are visible in one frame, hovering the
+    // second must compare them without changing selection or entering it.
+    const peer = data.edges.find(
+      (b) =>
+        b.from === edge.from &&
+        !b.key &&
+        b.y < rect.y + rect.height &&
+        b.y + b.height > rect.y &&
+        (b.x > rect.x + rect.width || b.x + b.width < rect.x),
+    )
+    if (peer) {
+      const shot = await img.boundingBox()
+      const tx = shot.x + (shot.width * (peer.x + peer.width / 2)) / data.width
+      const ty = shot.y + (shot.height * (peer.y + peer.height / 2)) / data.height
+      if (
+        await p.evaluate(
+          ({ tx, ty }) => document.elementFromPoint(tx, ty)?.id === 'storybook-preview-iframe',
+          { tx, ty },
+        )
+      ) {
+        await p.mouse.move(tx, ty)
+        await preview.locator('[data-uf-measures] [data-ds-guide="horizontal"]').waitFor()
+        const measured = await top.evaluate(() => window.inspectEvents.at(-1))
+        assert.equal(measured.layers.path.at(-1).key, last.layers.path.at(-1).key, '移入不可改選')
+        assert(measured.siblingDistance?.horizontal > 0, '移入另一個元件要能比較間距')
+        await p.mouse.move(1, 1)
+        await panel.locator('[data-ds-spacing] .measure').waitFor({ state: 'hidden' })
+        console.log('PASS hover and return', edge.from, measured.siblingDistance.horizontal)
+      }
+    }
     console.log('PASS', edge.from, tag, rect.width, rect.height, last.layers?.path.at(-1)?.name, count)
     await preview.locator('.uf-livebar button').first().click()
     await preview.locator('.uf-slot').waitFor({ state: 'detached' })
