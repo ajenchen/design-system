@@ -67,6 +67,7 @@ import {
   evaluateDsDevWarnings,
   loadDsDevWarningRegistry,
   loadAuditStates,
+  auditTargets,
   parseA11yDebtBaseline,
   parseConsumerA11yArgs,
   parseDsDevWarningClaims,
@@ -1228,6 +1229,14 @@ async function runUiGeometryBrowserProbe() {
     assert.match(working.stdout, /狀態 format .*前置 2 步.*Tab、Shift\+Tab、ArrowRight、ArrowLeft.*0 條違規/)
     assert.match(working.stdout, /狀態 details .*前置 2 步.*焦點與 Escape.*0 條違規/)
     assert.match(working.stdout, /狀態 inspect .*前置 1 步.*焦點與 Escape.*0 條違規/)
+    assert.match(working.stdout, /狀態 menu--inspect .*0 條違規/)
+    // 反例只出現在開窗前。項目卸載後，dialog 本身仍須合格。
+    writeFileSync(stateFile, JSON.stringify([MENU_DIALOG_STATE]))
+    writeDiv(menuDialog.replace('id="actions" hidden>', 'id="actions" hidden><button type="button"></button>'))
+    const menuOnly = runFixture(appsDir)
+    assert.equal(menuOnly.status, 1, menuOnly.stdout + menuOnly.stderr)
+    assert.match(menuOnly.stdout + menuOnly.stderr, /state-menu--inspect--button-name/)
+    assert.match(menuOnly.stdout, /狀態 inspect .*0 條違規/)
     // 最後一項是另一條工具列，方向鍵歸它。第一條可以進去，不能要求從裡面按 ← 回到外層。
     writeFileSync(stateFile, JSON.stringify([{ ...FORMAT_STATE, via: undefined }]))
     writeDiv(`<button type="button">Back</button>
@@ -1567,6 +1576,13 @@ async function runUiGeometryDecisionTable() {
     }
     writeFileSync(path, JSON.stringify([MENU_DIALOG_STATE]))
     assert.deepEqual(loadAuditStates(appDir), [MENU_DIALOG_STATE])
+    const derived = { id: 'menu--inspect', ...menu, menuFor: 'inspect' }
+    const explicit = { id: 'more', ...menu }
+    assert.deepEqual(auditTargets(loadAuditStates(appDir)), [derived, MENU_DIALOG_STATE])
+    assert.deepEqual(auditTargets([MENU_DIALOG_STATE, explicit]), [MENU_DIALOG_STATE, explicit])
+    const different = { ...explicit, name: 'Archive' }
+    assert.deepEqual(auditTargets([different, MENU_DIALOG_STATE]), [different, derived, MENU_DIALOG_STATE])
+    assert.deepEqual(auditTargets([FORMAT_STATE, { id: 'title', layout: 'header' }]), [FORMAT_STATE])
     const states = Array.from({ length: 9 }, (_, index) => ({ ...SEARCH_STATE, id: 'search-' + index }))
     writeFileSync(path, JSON.stringify(states))
     assert.deepEqual(loadAuditStates(appDir), states)

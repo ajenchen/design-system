@@ -139,6 +139,9 @@ and the specific `div[role="menuitem"]` inside that menu. Use the case id as the
 must match a single marked control by accessible name. Keep nested controls and forms out of this
 path. With `returnFocus`, Escape must restore focus to the same menu button. Review both handlers
 before opting in. Never mark actions that change data, such as marking messages as read.
+The audit also checks the open menu before its items disappear. An explicit single-step menu
+with the same trigger and name keeps its existing ID. Otherwise the audit replays the marked
+menu button in a separate page under `menu--inspect`, without selecting a menu item.
 
 For a persistent horizontal `toolbar`, choose two visible, enabled buttons by accessible name.
 `trigger` must be the initial Tab stop and `next` the expected destination of ArrowRight.

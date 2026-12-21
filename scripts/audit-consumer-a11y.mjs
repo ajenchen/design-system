@@ -960,6 +960,21 @@ function firstAuditStep(state) {
   return { ...first, menuFor: state.id, returnFocus: state.returnFocus }
 }
 
+// 選單項目開窗時會卸載。只驗最後的 dialog 會漏掉選單本身的問題。
+// 只重播產品明列、帶 data-audit-opens 的單層選單，不推測其他前置動作。
+// 獨立視窗免得量完 1024px 改變原路徑的選取與焦點。明列的單步選單保留原本的欠債鍵。
+// 雙連字號不可能出現在產品的狀態 id，避免撞名或套用既有狀態的額度。
+export function auditTargets(cases) {
+  const states = cases.filter(item => !item.layout)
+  const menus = states.filter(item => !item.via && item.role === 'menu')
+  return states.flatMap(state => {
+    if (!state.menuDialog) return [state]
+    const { role, trigger, name, menuFor } = firstAuditStep(state)
+    if (menus.some(menu => menu.trigger === trigger && menu.name === name)) return [state]
+    return [{ id: `menu--${state.id}`, role, trigger, name, menuFor }, state]
+  })
+}
+
 function auditOpener(page, scope, { trigger, role, menuDialog, menuFor, id }) {
   const named = (type) => scope.getByRole(type, trigger ? { name: trigger, exact: true } : { disabled: false })
   if (menuDialog || menuFor) {
@@ -1484,7 +1499,7 @@ export async function runConsumerA11yAudit({
     const ownedLoopback = (candidate) => candidate && /^http:\/\/127\.0\.0\.1:\d+$/.test(candidate.origin || '') && typeof candidate.stop === 'function'
     try {
       const cases = loadAuditStates(join(appsDir, app))
-      const auditStates = cases.filter(item => !item.layout)
+      const auditStates = auditTargets(cases)
       const layout = cases.filter(item => item.layout)
       const entryContract = layout.length ? entryLayoutPlan(uiGeometry.contract, layout) : null
       server = await startServer({ app, distPath })
