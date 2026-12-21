@@ -1,0 +1,327 @@
+import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import { localPage, storyUrl } from './local-storybook.mjs'
+import { checkFlow } from './check-flow.mjs'
+
+const { chromium } = createRequire(resolve('package.json'))('playwright')
+const [, , input, file] = process.argv
+assert(input && file, 'node check-gestures.mjs <本機 iframe.html 含 id> <graph.json>')
+const url = storyUrl(input)
+const id = url.searchParams.get('id')
+url.searchParams.delete('args')
+url.searchParams.set('viewMode', 'story')
+const graph = JSON.parse(await readFile(file, 'utf8'))
+checkFlow(graph)
+const browser = await chromium.launch()
+const errors = []
+const start = '[data-step="' + graph.start + '"] img'
+const viewport = { width: 1440, height: 840 }
+
+async function test(name, run, { hasTouch = false, initial = false } = {}) {
+  const page = await localPage(browser, url, { viewport, locale: 'zh-TW', hasTouch }, errors)
+  try {
+    page.setDefaultTimeout(24000)
+    page.on('popup', () => errors.push(name + ' extra tab'))
+    await page.goto(url.href)
+    const image = page.locator(start).first()
+    await image.waitFor()
+    if (!initial) {
+      await image.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }))
+      await image.evaluate((el) => el.decode())
+    }
+    const button = (name) => page.getByRole('button', { name, exact: true })
+    const box = async () => {
+      // Wait for movement to settle, then measure the actual visible frame. Scrolling
+      // and transforms are both valid ways of moving the camera.
+      await image.evaluate(async (el) => {
+        let last = '',
+          stable = 0
+        for (let i = 0; i < 90; i++) {
+          await new Promise(requestAnimationFrame)
+          const r = el.getBoundingClientRect()
+          const key = [r.x, r.y, r.width, r.height].join(',')
+          stable = key === last ? stable + 1 : 0
+          if (stable >= 4) return
+          last = key
+        }
+        throw Error('畫布未停止移動')
+      })
+      assert.equal(await page.locator('iframe[data-uf-viewport]').count(), 0, '誤進入原型')
+      assert.equal(await page.evaluate(() => window.visualViewport.scale), 1, '整個頁面跟著縮放')
+      return image.boundingBox()
+    }
+    await run({ page, image, box, button, pane: page.locator('.uf-scroll') })
+    console.log('PASS', name)
+  } catch (e) {
+    errors.push(name + ' ' + e.message)
+  } finally {
+    await page.close()
+  }
+}
+
+function near(x, y, reason) {
+  const delta = Math.hypot(x, y)
+  console.log(reason, delta.toFixed(3), 'px')
+  assert.ok(delta <= 2, reason + ' 偏移 ' + delta.toFixed(2) + ' px')
+}
+
+function anchor(a, b, x, y) {
+  assert.ok(b.width > a.width, '未放大畫布')
+  near(b.x + ((x - a.x) * b.width) / a.width - x, b.y + ((y - a.y) * b.height) / a.height - y, '縮放錨點')
+}
+
+// Work with visible pixels on portrait and landscape frames, avoiding the
+// wire hit areas. A flow may start with a trigger right in the middle.
+async function onImage(image) {
+  return image.evaluate((el) => {
+    const frame = el.getBoundingClientRect()
+    const pane = el.closest('.uf-scroll').getBoundingClientRect()
+    const left = Math.max(frame.left, pane.left)
+    const top = Math.max(frame.top, pane.top)
+    const width = Math.min(frame.right, pane.right) - left
+    const height = Math.min(frame.bottom, pane.bottom) - top
+    for (const u of [0.5, 0.7, 0.3]) {
+      for (const v of [0.5, 0.7, 0.3]) {
+        const x = Math.round(left + width * u)
+        const y = Math.round(top + height * v)
+        if (document.elementFromPoint(x, y) === el) return { x, y }
+      }
+    }
+    throw Error('畫面本體無法點擊')
+  })
+}
+
+async function pan(page, x, y, button, key) {
+  await page.mouse.move(x, y)
+  if (key) await page.keyboard.down(key)
+  await page.mouse.down({ button })
+  await page.mouse.move(x - 90, y - 110, { steps: 9 })
+  await page.mouse.up({ button })
+  if (key) await page.keyboard.up(key)
+}
+
+try {
+  for (const [name, mouse, key] of [
+    ['縮圖拖曳', 'left'],
+    ['空白鍵拖曳', 'left', 'Space'],
+    ['中鍵拖曳', 'middle'],
+  ]) {
+    await test(name, async ({ page, image, box, button }) => {
+      await button('原尺寸').click()
+      await image.evaluate((e) => e.scrollIntoView({ block: 'center', inline: 'center' }))
+      const a = await box()
+      const { x, y } = await onImage(image)
+      await pan(page, x, y, mouse, key)
+      const b = await box()
+      near(b.x - a.x + 90, b.y - a.y + 110, '拖曳')
+      assert.equal(a.width, b.width)
+    })
+  }
+  for (const [mouse, key] of [['left', 'Space'], ['middle']]) {
+    await test((key || mouse) + ' 單點留在畫布', async ({ page, image, box, button }) => {
+      await button('適合視窗').click()
+      await image.evaluate((e) => e.scrollIntoView({ block: 'center', inline: 'center' }))
+      const a = await box()
+      const { x, y } = await onImage(image)
+      if (key) await page.keyboard.down(key)
+      await page.mouse.click(x, y, { button: mouse })
+      if (key) await page.keyboard.up(key)
+      const b = await box()
+      near(a.x - b.x, a.y - b.y, '平移工具單點')
+    })
+  }
+  await test('未收到中間移動事件也不會誤進原型', async ({ image, box }) => {
+    const a = await box()
+    const { x, y } = await onImage(image)
+    await image.evaluate(
+      (el, { x, y }) => {
+        for (const type of ['pointerdown', 'pointerup', 'click']) {
+          el.dispatchEvent(
+            new PointerEvent(type, {
+              pointerId: 99,
+              pointerType: 'mouse',
+              bubbles: true,
+              cancelable: true,
+              detail: 1,
+              clientX: type === 'pointerdown' ? x : x - 24,
+              clientY: y,
+            }),
+          )
+        }
+      },
+      { x, y },
+    )
+    const b = await box()
+    near(b.x - a.x + 24, b.y - a.y, '按下後直接放開')
+  })
+  await test('滾輪平移', async ({ page, image, box }) => {
+    const a = await box()
+    const { x, y } = await onImage(image)
+    await page.mouse.move(x, y)
+    await page.mouse.wheel(0, 90)
+    const b = await box()
+    near(b.x - a.x, b.y - a.y + 90, '滾輪')
+    assert.equal(a.width, b.width)
+  })
+  await test(
+    '工具列以視窗中心放大',
+    async ({ pane, button, box }) => {
+      await button('原尺寸').click()
+      const v = await pane.boundingBox()
+      const a = await box()
+      // A fixed center could land between journeys. Never show just a gap at 100%.
+      const best = await pane.evaluate((el) => {
+        const v = el.getBoundingClientRect()
+        return Math.max(
+          ...Array.from(el.querySelectorAll('[data-step] img'), (img) => {
+            const r = img.getBoundingClientRect()
+            const w = Math.max(0, Math.min(v.right, r.right) - Math.max(v.left, r.left))
+            const h = Math.max(0, Math.min(v.bottom, r.bottom) - Math.max(v.top, r.top))
+            return (w * h) / (Math.min(r.width, v.width) * Math.min(r.height, v.height))
+          }),
+        )
+      })
+      await button('放大').click()
+      anchor(a, await box(), v.x + v.width / 2, v.y + v.height / 2)
+      assert.ok(best >= 0.25, '原尺寸僅剩畫面邊角或空白：' + Math.round(best * 100) + '%')
+    },
+    { initial: true },
+  )
+  for (const key of ['Control', 'Meta']) {
+    await test(key + ' + 滾輪以指標放大', async ({ page, box }) => {
+      const a = await box()
+      const x = Math.round(a.x + a.width * 0.4),
+        y = Math.round(a.y + a.height * 0.45)
+      await page.mouse.move(x, y)
+      await page.keyboard.down(key)
+      await page.mouse.wheel(0, -150)
+      await page.keyboard.up(key)
+      anchor(a, await box(), x, y)
+    })
+  }
+  await test('連續縮放、跨角縮小與適合視窗', async ({ page, box, pane, button }) => {
+    await button('適合視窗').click()
+    const v = await pane.boundingBox()
+    const a = await box()
+    const x = Math.round(v.x + v.width * 0.04)
+    const y = Math.round(v.y + v.height * 0.06)
+    await page.mouse.move(x, y)
+    await page.keyboard.down('Control')
+    for (let i = 0; i < 18; i++) await page.mouse.wheel(0, -55)
+    const b = await box()
+    anchor(a, b, x, y)
+    const right = Math.round(v.x + v.width * 0.96)
+    const bottom = Math.round(v.y + v.height * 0.93)
+    await page.mouse.move(right, bottom)
+    for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 300)
+    await page.keyboard.up('Control')
+    const c = await box()
+    anchor(c, b, right, bottom)
+    const current = page.locator('.uf-journey').filter({ has: page.locator('[data-step]') })
+    await button('適合視窗').click()
+    await box()
+    const deviation = await current.evaluateAll((sections) => {
+      const v = document.querySelector('.uf-scroll').getBoundingClientRect()
+      return Math.min(
+        ...sections.map((el) => {
+          const r = el.getBoundingClientRect()
+          return Math.hypot(r.x + r.width / 2 - v.x - v.width / 2, r.y - v.y)
+        }),
+      )
+    })
+    near(deviation, 0, '找回流程')
+  })
+  await test('原尺寸跨欄重排保留同一畫面', async ({ page, image, box, pane, button }) => {
+    await button('原尺寸').click()
+    await image.evaluate((e) => e.scrollIntoView({ block: 'center', inline: 'center' }))
+    const offset = async () => {
+      const f = await box()
+      const v = await pane.boundingBox()
+      return {
+        x: f.x + f.width / 2 - v.x - v.width / 2,
+        y: f.y + f.height / 2 - v.y - v.height / 2,
+        width: f.width,
+      }
+    }
+    const a = await offset()
+    for (const width of [1130, 820, 390, 1440]) {
+      await page.setViewportSize({ width, height: width < 600 ? 734 : 840 })
+      const b = await offset()
+      near(a.x - b.x, a.y - b.y, width + 'px 畫面中心')
+      assert(Math.abs(a.width - b.width) < 0.1, '畫面重排後倍率改變')
+    }
+  })
+  await test(
+    '雙指捏合與單指拖曳',
+    async ({ page, image, box, button }) => {
+      const session = await page.context().newCDPSession(page)
+      const touch = (type, points) =>
+        session.send('Input.dispatchTouchEvent', {
+          type: 'touch' + type,
+          touchPoints: points.map(([x, y], id) => ({ x, y, id, radiusX: 8, radiusY: 8 })),
+        })
+      await button('原尺寸').click()
+      await image.evaluate((e) => e.scrollIntoView({ block: 'center', inline: 'center' }))
+      const a = await box()
+      const { x, y } = await onImage(image)
+      await touch('Start', [
+        [x - 75, y],
+        [x + 75, y],
+      ])
+      for (let i = 1; i <= 6; i++)
+        await touch('Move', [
+          [x - 75 - 5 * i, y],
+          [x + 75 + 5 * i, y],
+        ])
+      await touch('End', [])
+      const b = await box()
+      anchor(a, b, x, y)
+      await touch('Start', [[x, y]])
+      for (let i = 1; i <= 6; i++) await touch('Move', [[x - 10 * i, y - 10 * i]])
+      await touch('End', [])
+      const c = await box()
+      near(c.x - b.x + 60, c.y - b.y + 60, '單指拖曳')
+      assert.equal(b.width, c.width)
+    },
+    { hasTouch: true },
+  )
+  await test('第一次點擊只進入，返回時保留視野', async ({ page, box, button }) => {
+    await page.addInitScript(() => {
+      window.prototypeEvents = []
+      for (const type of ['pointerdown', 'pointerup', 'click']) {
+        window.addEventListener(
+          type,
+          (e) => {
+            if (e.isTrusted) window.prototypeEvents.push(type)
+          },
+          true,
+        )
+      }
+    })
+    const data = await page.evaluate(
+      async (id) => (await fetch('./ui-flow/' + id + '/anchors.json')).json(),
+      id,
+    )
+    const edge = data.edges.find((e) => e.from === graph.start && !e.key)
+    const a = await box()
+    const x = edge ? (edge.x + edge.width / 2) / data.width : 0.5
+    const y = edge ? (edge.y + edge.height / 2) / data.height : 0.5
+    await page.mouse.click(a.x + x * a.width, a.y + y * a.height)
+    await page.locator('.uf-stage[data-ready=true][data-expanded=true]').waitFor()
+    const live = page.frameLocator('iframe[data-uf-viewport]').frameLocator('iframe[data-uf-node]')
+    await live
+      .locator('[data-flow-ready="' + graph.start + '"]')
+      .first()
+      .waitFor()
+    assert.deepEqual(await live.locator('body').evaluate(() => window.prototypeEvents), [])
+    await button('回到流程').click()
+    const b = await box()
+    near(a.x - b.x, a.y - b.y, '回到流程')
+    assert.equal(a.width, b.width)
+  })
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}

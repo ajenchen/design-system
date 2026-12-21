@@ -4,12 +4,13 @@
 // 專案另一份 React → 元素 $$typeof 不符 → Minified React error #31 整個故事檢視空白。
 // classic JSX 用已 externalize 的 React.createElement → 單一 React。(2026-05-29 fix:fork template 故事檢視空白 root cause)
 import React from 'react'
-import { addons, types, useChannel, useStorybookApi } from 'storybook/manager-api'
+import { addons, types } from 'storybook/manager-api'
 // 9.0 起 `@storybook/components` 併進 `storybook/internal/components`(MIGRATION.md「Dropped support for legacy packages」第二張表)。
 // 10.1 起 IconButton 棄用、Button 的 `active` 棄用,開關型按鈕改用 ToggleButton(`pressed` → role=switch + aria-checked;
 // MIGRATION.md「IconButton is deprecated」「Deprecated: active」)。
 import { ToggleButton } from 'storybook/internal/components'
 import { ADDON_ID, PANEL_ID, TOOL_ID, EVENTS, type DevmodeMode } from './constants'
+import { inspectionState, type InspectionState } from './panel-state'
 import { DsDevmodePanel } from './Panel'
 import { ThemeTool, THEME_ADDON_ID, THEME_TOOL_ID } from './ThemeTool'
 
@@ -25,18 +26,9 @@ addons.setConfig({
   },
 })
 
-const ToolbarButton: React.FC = () => {
-  const [mode, setMode] = React.useState<DevmodeMode>('off')
-  const api = useStorybookApi()
-  const emit = useChannel({
-    [EVENTS.TOGGLE]: (m: DevmodeMode) => {
-      setMode(m)
-      if (m !== 'off' && mode === 'off') {
-        if (!api.getIsPanelShown()) api.togglePanel(true)
-        api.setSelectedPanel(PANEL_ID)
-      }
-    },
-  })
+const ToolbarButton: React.FC<{ session: InspectionState }> = ({ session }) => {
+  const mode = React.useSyncExternalStore(session.subscribe, session.mode)
+  const { emit } = session
   const next: DevmodeMode = mode === 'off' ? 'live' : 'off'
   const active = mode !== 'off'
   React.useEffect(() => {
@@ -79,19 +71,20 @@ const ToolbarButton: React.FC = () => {
   )
 }
 
-addons.register(ADDON_ID, () => {
+addons.register(ADDON_ID, api => {
+  const session = inspectionState(api)
   addons.add(TOOL_ID, {
     type: types.TOOL,
     title: 'DS Devmode',
     match: ({ viewMode }) => viewMode === 'story',
-    render: () => <ToolbarButton />,
+    render: () => <ToolbarButton session={session} />,
   })
 
   addons.add(PANEL_ID, {
     type: types.PANEL,
     title: 'DS Devmode',
     match: ({ viewMode }) => viewMode === 'story',
-    render: ({ active }) => <DsDevmodePanel active={!!active} />,
+    render: ({ active }) => <DsDevmodePanel session={session} active={!!active} />,
   })
 })
 

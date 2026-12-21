@@ -280,7 +280,7 @@ function placeLabels(root: HTMLElement, rect: DOMRect, sibling: DOMRect | null, 
 }
 
 export function drawOverlay({ element, mode, label, sibling }: DrawOptions) {
-  const { rect, paddingBox: box, padding: pad, contentBox: content } = measureBox(element)
+  const { rect, paddingBox: box, projectedPadding: pad, contentBox: content } = measureBox(element)
   const siblingRect = sibling && sibling !== element ? sibling.getBoundingClientRect() : null
   const parent = siblingRect ? null : measureParent(element)?.contentBox
   const peers = nearbyBoxes(element)

@@ -12,7 +12,13 @@ export type Anchor = {
 }
 export type MapData = { width: number; height: number; edges: Anchor[] }
 type Journey = Flow['journeys'][number]
-type Frame = { id: string; x: number; y: number; number: string; alternate: boolean }
+type Frame = {
+  id: string
+  x: number
+  y: number
+  number: string
+  alternate: boolean
+}
 type Line = {
   edge: Anchor
   path: string
@@ -29,8 +35,7 @@ export function scene(
   graph: Flow,
   data: MapData,
   task: Journey,
-  space: number,
-  zoom: number,
+  w: number,
   narrow: boolean,
   returns: boolean,
 ) {
@@ -38,10 +43,9 @@ export function scene(
   const gap = narrow ? 156 : 110
   const keys = task.path.slice(Math.max(0, task.path.indexOf(task.displayFrom ?? graph.start)))
   const main = keys.length
-  const count = narrow ? 1 : Math.max(1, Math.min(main, 4))
-  const fit = Math.max(narrow ? 218 : 214, (space - 2 * pad - (count - 1) * gap) / count)
-  const w = Math.floor(zoom ? zoom * data.width : Math.min(fit, 710))
-  const h = Math.round((w * data.height) / data.width)
+  // Every wire is anchored to the same unrounded image as the live preview.
+  // A fixed gap in scene space becomes a large visible miss at 400%.
+  const h = (w * data.height) / data.width
   const scale = w / data.width
   const dx = w + gap
   const dy = h + (narrow ? gap : 164)
@@ -75,7 +79,11 @@ export function scene(
         number: root.number + String.fromCharCode(96 + row) + (i ? String(i + 1) : ''),
         alternate: true,
       })
-      paths.push({ from: i ? tail[i - 1] : root.id, to: id, kind: i ? 'go' : 'branch' })
+      paths.push({
+        from: i ? tail[i - 1] : root.id,
+        to: id,
+        kind: i ? 'go' : 'branch',
+      })
     }
     row++
   }
@@ -104,7 +112,7 @@ export function scene(
     const mid = dst.x + w / 2
     if (narrow) {
       if (p.kind === 'go') {
-        const ty = dst.y - 3
+        const ty = dst.y
         lx = mid
         ly = dst.y - 66
         path =
@@ -128,7 +136,7 @@ export function scene(
       } else {
         const right = p.kind !== 'return',
           rx = right ? src.x + w + 12 : src.x - 12
-        const ex = right ? dst.x + w + 2 : dst.x - 2,
+        const ex = right ? dst.x + w : dst.x,
           ey = dst.y + h * 0.58
         lx = src.x + (right ? 0.74 : 0.26) * w
         ly = src.y + h + 31
@@ -154,7 +162,7 @@ export function scene(
           ex
       }
     } else if (p.kind === 'go') {
-      const tx = dst.x - 3,
+      const tx = dst.x,
         ty = dst.y + h * 0.47
       lx = dst.x - gap / 2
       ly = ty
@@ -175,13 +183,13 @@ export function scene(
         ' H ' +
         tx
     } else if (p.kind === 'branch') {
-      const ty = dst.y - 3
+      const ty = dst.y
       lx = dst.x + w * 0.74
       ly = dst.y - 88
       path = start + ' V ' + (ly - 55) + ' Q ' + sx + ' ' + ly + ' ' + lx + ' ' + ly + ' V ' + ty
     } else if (p.kind === 'resume') {
       const tx = dst.x + w * 0.5,
-        ty = dst.y + h + 3
+        ty = dst.y + h
       lx = tx
       ly = src.y + h * 0.47
       path =
@@ -212,7 +220,7 @@ export function scene(
         ty
     } else {
       const back = src.x > dst.x
-      const ty = dst.y + h + 3
+      const ty = dst.y + h
       const tx = dst.x + w * (back ? (src.x - dst.x > dx || src.alternate ? 0.42 : 0.68) : 0.38)
       ly = src.y + h + 40 + (src.alternate ? 16 : back && src.x - dst.x > dx ? 42 : 0)
       lx = src.x + (back ? -gap / 2 : w + gap / 2)

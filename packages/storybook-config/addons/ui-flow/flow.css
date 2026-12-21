@@ -72,7 +72,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--uf-inset) var(--uf-gutter);
-  min-height: 64px;
+  min-height: 54px;
   border-bottom: 1px solid var(--uf-rule);
   padding: 0 var(--uf-gutter);
 }
@@ -155,29 +155,80 @@
   flex: 1;
   position: relative;
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
+  overflow-anchor: none;
+  touch-action: none;
+  scrollbar-width: none;
+  -webkit-touch-callout: none;
+  /* Keep the reference grid in screen space. Resizing a tiled gradient on
+     the scrollable world forced a full repaint on each zoom step. */
   background: radial-gradient(var(--uf-rule) 0.78px, transparent 1px) 0 0/18px 18px var(--uf-bg);
-  background-attachment: local;
   cursor: grab;
   outline-offset: -3px;
   user-select: none;
   scrollbar-color: var(--scrollbar-thumb-hover) transparent;
 }
+.uf-scroll[data-hand='true'] *,
+.uf-scroll[data-hand='true'] {
+  cursor: grab !important;
+}
+.uf-scroll[data-moving='true'] *,
 .uf-scroll[data-moving='true'] {
-  cursor: grabbing;
+  cursor: grabbing !important;
+}
+.uf-scroll:where([data-moving], [data-hand]) .uf-frame {
+  outline-color: var(--uf-rule);
+}
+.uf-extent {
+  position: relative;
+  overflow: clip;
+}
+.uf-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: top left;
+}
+.uf-world[data-overview='true'] .uf-action:not(:focus-visible),
+.uf-world[data-overview='true'] .uf-summary p {
+  visibility: hidden;
+}
+.uf-world[data-overview='true'] .uf-transition:hover .uf-action {
+  visibility: visible;
+}
+.uf-zoom {
+  display: flex;
+  align-items: center;
+  background: var(--uf-bg);
+  border-radius: var(--radius-lg);
+}
+.uf-bar .uf-zoom button {
+  min-height: var(--field-height-sm);
+  padding-block: var(--stack-gap);
+}
+.uf-badge {
+  white-space: nowrap;
+}
+.uf-app[data-inspect='true'] .uf-badge {
+  background: var(--primary-subtle);
+  color: var(--uf-blue);
+}
+.uf-foot kbd {
+  font: inherit;
+  padding-inline: var(--uf-icon-gap);
+  border: 1px solid var(--uf-rule);
+  border-radius: var(--radius-sm);
+  margin-left: var(--uf-inset);
 }
 .uf-journey {
   position: relative;
   border-bottom: 1px solid var(--uf-rule);
-  padding: calc(2 * var(--layout-space-loose)) 0 var(--uf-compact);
-  min-height: min-content;
-}
-.uf-journey:last-child {
-  min-height: 100%;
+  padding: var(--uf-gutter) 0 var(--uf-compact);
+  isolation: isolate;
 }
 .uf-summary {
-  position: sticky;
-  left: 0;
+  transform-origin: top left;
+  transform: scale(var(--uf-label-scale, 1));
   padding: 0 calc(var(--layout-space-loose) + var(--uf-gutter)) var(--uf-gutter);
   gap: var(--layout-space-loose);
   flex-wrap: wrap;
@@ -223,6 +274,7 @@
   color: var(--uf-dim);
   text-decoration: none;
   cursor: pointer;
+  -webkit-user-drag: none;
 }
 .uf-frame h3 {
   position: absolute;
@@ -230,6 +282,8 @@
   left: 0;
   right: 0;
   gap: var(--uf-inset);
+  transform: scale(var(--uf-label-scale, 1));
+  transform-origin: bottom left;
   white-space: nowrap;
   height: 35px;
   letter-spacing: 0.1px;
@@ -243,11 +297,23 @@
   color: var(--uf-dim);
 }
 .uf-frame h3 svg {
-  color: var(--uf-dim);
+  color: currentColor;
+  flex-shrink: 0;
+}
+.uf-frame h3 small {
+  font-size: var(--font-caption-size);
+  opacity: 0;
+}
+.uf-open:is(:hover, :focus-visible) h3 small {
+  opacity: 1;
+}
+.uf-scroll[data-moving] .uf-open h3 small {
+  opacity: 0;
 }
 .uf-frame img {
   width: 100%;
   height: 100%;
+  -webkit-user-drag: none;
   object-fit: fill;
   display: block;
 }
@@ -270,7 +336,7 @@
 .uf-dot,
 .uf-action {
   position: absolute;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(var(--uf-label-scale, 1));
   z-index: 3;
 }
 .uf-dot {
@@ -328,7 +394,7 @@
 }
 .uf-foot {
   justify-content: space-between;
-  min-height: 36px;
+  min-height: var(--field-height-md);
   gap: var(--layout-space-tight);
   padding: var(--uf-compact) var(--uf-gutter);
   color: var(--uf-dim);
@@ -485,7 +551,7 @@
   .uf-toolbar {
     padding-inline: var(--uf-inset);
   }
-  .uf-bar button:first-child {
+  .uf-bar > button:first-child {
     font-size: 0;
     gap: 0;
   }
@@ -583,6 +649,9 @@
   max-width: none;
   max-height: none;
 }
+.uf-stage[data-expanded='false'] .uf-slot {
+  pointer-events: none;
+}
 .uf-stage[data-ready='false'][data-expanded='false'] .uf-slot {
   visibility: hidden;
 }
@@ -610,6 +679,14 @@
   border-radius: var(--uf-overlay-radius);
   outline: 3px solid white;
   box-shadow: 0 2px 22px #20242e47;
+}
+.uf-slot .uf-resume {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  pointer-events: auto;
+  cursor: zoom-in;
 }
 .uf-livebar,
 .uf-progress {

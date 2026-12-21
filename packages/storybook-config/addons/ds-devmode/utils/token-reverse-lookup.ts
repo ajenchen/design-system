@@ -67,6 +67,8 @@ export interface AuthorDecl {
   fromSelector: string
   tokens: string[]
   ambiguous?: boolean
+  projectedFrom?: string
+  priority?: { important: boolean; order: number }
 }
 
 // CSSOM preserves variable shorthands in cssText even when individual longhands
@@ -127,7 +129,7 @@ function activeRules(el: Element): MatchedStyle[] {
             ? selector.replace(/(?<!\\)&/g, () => ':is(' + parent + ')')
             : ':is(' + parent + ') ' + selector
         }
-        if (rule.style.length && !/^\*(?:,\s*::[\w-]+)*$/.test(selector)) {
+        if (rule.style.length) {
           out.push({ fromSelector: selector, style: rule.style, layer: layer ? layerOrder(layer) : Infinity })
         }
         if (rule.cssRules.length) walk(rule.cssRules, selector, layer)
@@ -190,13 +192,78 @@ const presentation = [
   'font-weight',
 ]
 
-/** One matching declaration per property. Conservatively withhold token attribution
- * when overlapping selectors at the same priority might differ in specificity.
- * The rendered value is always read directly from the element, never inferred.
- */
+// Compete shorthands against the longhands they reset, before attributing
+// any token. A universal border-color cannot survive a winning border: ... .
+const edgeColors = ['border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color']
+function paintKeys(name: string) {
+  if (name === 'background') return [name, 'background-color']
+  if (name === 'border') return [name, 'border-color', ...edgeColors]
+  if (name === 'border-color') return [name, ...edgeColors]
+  if (/^border-(top|right|bottom|left)$/.test(name)) return [name, name + '-color']
+  return [name]
+}
+
+// Only project a standalone color expression. A border width, a gradient
+// stop or an image variable is not the color of the whole surface.
+function paintExpression(raw: string, cs: CSSStyleDeclaration) {
+  if (!raw.includes('var(')) return ''
+  const words = stripStrings(raw).trim().split(/\s+(?![^(]*\))/)
+  const colors = words.filter(word => {
+    const ref = /^var\(\s*(--[\w-]+)\s*\)$/.exec(word)
+    return ref && CSS.supports('color', cs.getPropertyValue(ref[1]))
+  })
+  return colors.length === 1 ? colors[0] : ''
+}
+
+type Choice = { fromSelector: string; rawValue: string; name: string }
+type Priority = { important: boolean; order: number; choices: Choice[] }
+
+// A utility, its hover rule and a disabled rule may all match at once. Let
+// the browser rank matching selector lists, :is(), :where() and source order.
+// Only replay selectors tied in the same layer/priority. The short-lived
+// sheet contains numeric IDs, never an author value or a visual property.
+// No attributes, CSS rules or pseudo states of the inspected UI are changed.
+let probeId = 0
+function resolveTies(el: Element, entries: Map<string, Priority>) {
+  const ties = []
+  for (const entry of entries.values()) {
+    const { choices } = entry
+    if (choices.length < 2 || choices.every(c => c.rawValue === choices[0].rawValue)) continue
+    // Single-class utilities tie on specificity. Avoid a stylesheet change
+    // for the very common .text-body + .leading-compact combination.
+    if (choices.every(c => /^\.[\w-]+$/.test(c.fromSelector)))
+      entry.choices = choices.slice(-1)
+    else ties.push(entry)
+  }
+  const root = el.getRootNode()
+  if (!ties.length || !(root instanceof Document || root instanceof ShadowRoot)) return
+  const prefix = '--ds-inspect-' + ++probeId + '-'
+  let probe: CSSStyleSheet | undefined
+  try {
+    probe = new CSSStyleSheet()
+    for (const [index, group] of ties.entries()) {
+      for (const [id, choice] of group.choices.entries()) {
+        probe.insertRule(choice.fromSelector + '{' + prefix + index + ':' + id + '}', probe.cssRules.length)
+      }
+    }
+    root.adoptedStyleSheets.push(probe)
+    const computed = getComputedStyle(el)
+    for (const [index, group] of ties.entries()) {
+      const id = computed.getPropertyValue(prefix + index).trim()
+      if (/^\d+$/.test(id) && group.choices[Number(id)]) group.choices = [group.choices[Number(id)]]
+    }
+  } catch {
+    // Unsupported selectors/sheets leave the value visible without a guessed token.
+  } finally {
+    const sheets = root.adoptedStyleSheets
+    const index = probe && sheets ? sheets.indexOf(probe) : -1
+    if (index >= 0) sheets.splice(index, 1)
+  }
+}
+
 export function extractAllAuthorDecls(el: Element, rules = activeRules(el)): Map<string, AuthorDecl> {
   const map = new Map<string, AuthorDecl>()
-  const priority = new Map<string, { important: boolean; order: number }>()
+  const priority = new Map<string, Priority>()
   const cs = getComputedStyle(el)
   // SVG presentation attributes act as hints. Allow any author declaration
   // for the same property to override them, including rules in named layers.
@@ -215,24 +282,32 @@ export function extractAllAuthorDecls(el: Element, rules = activeRules(el)): Map
   const selected = rules.filter(rule => matches(el, rule.fromSelector))
   if ('style' in el) selected.push({ fromSelector: 'inline', style: (el as HTMLElement).style, layer: Infinity })
   for (const { fromSelector, style, layer } of selected) {
-    for (const property of propertyNames(style)) {
-      const rawValue = style.getPropertyValue(property).trim()
+    for (const name of propertyNames(style)) {
+      const rawValue = style.getPropertyValue(name).trim()
       if (!rawValue) continue
-      const important = style.getPropertyPriority(property) === 'important'
+      const important = style.getPropertyPriority(name) === 'important'
       const order = fromSelector === 'inline' ? Infinity : important ? -layer : layer
-      const prev = priority.get(property)
-      if (prev && (prev.important !== important ? prev.important : prev.order > order)) continue
-      const last = map.get(property)
-      const ambiguous =
-        !!last &&
-        prev?.important === important &&
-        prev.order === order &&
-        fromSelector !== 'inline' &&
-        (last.ambiguous || (last.fromSelector !== fromSelector && last.rawValue !== rawValue))
-      const tokens = !ambiguous && /var\(/i.test(rawValue) ? boundTokens(rawValue, cs) : []
-      map.set(property, { property, rawValue, fromSelector, tokens, ambiguous })
-      priority.set(property, { important, order })
+      const choice = { fromSelector, rawValue, name }
+      for (const property of paintKeys(name)) {
+        const prev = priority.get(property)
+        if (prev && (prev.important !== important ? prev.important : prev.order > order)) continue
+        if (prev && prev.important === important && prev.order === order && fromSelector !== 'inline')
+          prev.choices.push(choice)
+        else priority.set(property, { important, order, choices: [choice] })
+      }
     }
+  }
+  resolveTies(el, priority)
+  for (const [property, { choices, important, order }] of priority) {
+    const winner = choices[choices.length - 1]
+    const projectedFrom = winner.name === property ? undefined : winner.name
+    const ambiguous = choices.some(c => c.rawValue !== winner.rawValue)
+    const rawValue = projectedFrom ? paintExpression(winner.rawValue, cs) : winner.rawValue
+    const tokens = !ambiguous && /var\(/i.test(rawValue) ? boundTokens(rawValue, cs) : []
+    map.set(property, {
+      property, rawValue, fromSelector: winner.fromSelector, tokens, ambiguous, projectedFrom,
+      priority: { important, order },
+    })
   }
   return map
 }
@@ -278,22 +353,33 @@ export function readSources(el: Element) {
   let here = el
   let local = decls
   let levels = 0
-  while (
-    pending.size &&
-    here.parentElement &&
-    here.parentElement !== document.body &&
-    here.parentElement.id !== 'storybook-root'
-  ) {
+  // Body supplies the DS text defaults, including for portalled content.
+  // Walk only inside this document. A currentColor paint is resolved at the
+  // consuming element even when the paint declaration is inherited.
+  const paints = new Set<string>()
+  while (pending.size) {
+    for (const key of ['fill', 'stroke']) {
+      const paint = local.get(key)
+      if (pending.has(key) && paint && !paint.ambiguous && /^currentcolor$/i.test(paint.rawValue)) {
+        paints.add(key)
+        pending.delete(key)
+      }
+    }
+    if (!here.parentElement) break
     const parent = here.parentElement
     const pc = getComputedStyle(parent)
     const native = here.matches('input,select,textarea,button,option,a[href],summary')
     for (const k of pending) {
       // Shorthands and UA control styles may reset an otherwise inherited value.
+      const direct = local.get(k)
+      const all = local.get('all')
+      const font = k.startsWith('font-') || k === 'line-height' ? local.get('font') : undefined
+      const selfColor = k === 'color' && direct && !direct.ambiguous && /^currentcolor$/i.test(direct.rawValue)
       if (
-        !inherits(local.get(k)) ||
-        !inherits(local.get('all')) ||
-        ((k.startsWith('font-') || k === 'line-height') && !inherits(local.get('font'))) ||
-        (native && !local.has(k)) ||
+        (!inherits(direct) && !selfColor) ||
+        !inherits(all) ||
+        !inherits(font) ||
+        (native && !direct && !all && !font) ||
         cs.getPropertyValue(k) !== pc.getPropertyValue(k)
       )
         pending.delete(k)
@@ -325,6 +411,13 @@ export function readSources(el: Element) {
         inheritedFrom: { tag: here.localName, levels },
       })
       pending.delete(k)
+    }
+  }
+  const color = vars.get('color')
+  if (color) {
+    for (const property of paints) {
+      const resolved = cs.getPropertyValue(property).trim()
+      if (resolved === color.resolved) vars.set(property, { ...color, property, resolved })
     }
   }
   return { decls, vars }
@@ -365,7 +458,7 @@ export function directTokenReferences(root: Element, candidates: Element[], name
   const relevant = rules.filter(rule => keys.some(key => rule.style.getPropertyValue(key)))
   return targets.filter(el => {
     for (const decl of extractAllAuthorDecls(el, relevant).values()) {
-      if (!decl.property.startsWith('--') && decl.tokens.includes(name)) return true
+      if (!decl.projectedFrom && !decl.property.startsWith('--') && decl.tokens.includes(name)) return true
     }
     return false
   })

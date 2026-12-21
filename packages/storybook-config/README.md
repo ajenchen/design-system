@@ -43,8 +43,18 @@ addons: sharedAddons.map((addon) =>
 
 ## 從產品原型建立流程
 
-在功能的 story 從 `@qijenchen/storybook-config/ui-flow` 匯入 `createUiFlow`，傳入流程資料 `graph`、原型元件 `prototype` 與回傳操作對照表的 `steps(doc)`。預設開啟畫布，網址加上 `&args=node:節點ID` 可直達對應的原型狀態。一般模式點畫面進入原型，DS Dev Mode 開啟時點同一位置查規格。兩者都使用原有 Storybook。
+在功能的 story 從 `@qijenchen/storybook-config/ui-flow` 匯入 `createUiFlow`，傳入流程資料 `graph`、原型元件 `prototype` 與回傳操作對照表的 `steps(doc)`。預設開啟畫布，網址加上 `&args=node:節點ID` 可直達對應的原型狀態。在 Storybook 裡依目的選擇操作。
 
-取景、畫布與交接檢查請使用本機的靜態 Storybook，網址直接指向含有 story ID 的 `iframe.html`。三者只允許同來源的 GET 和 HEAD。請使用直接回應資源的網址，重新導向、讀取失敗、寫入及 WebSocket 都會使驗證失敗。
+| 目的 | 操作 |
+| --- | --- |
+| 看流程 | 從任務切換起點。點畫面外的線或動作標籤看結果。需要確認取消或返回時再打開返回線。 |
+| 操作原型 | 點畫面或圓點先進入，再按原型裡的按鈕。Esc 留給原型。按「回到流程」或 Shift + Esc 返回原位置。 |
+| 查規格 | 開啟 DS Dev Mode，點畫面中的元件，或點標題放大檢閱。檢閱不執行產品操作。暫時檢閱其他畫面後，關閉 Dev Mode 可接續原本的草稿。 |
+| 移動畫布 | 在縮圖或空白處拖曳，也可以按住空白鍵拖曳、按住中鍵拖曳、滑動觸控板或用單指平移。 |
+| 調整視野 | Ctrl 或 ⌘ 加滾輪對準指標縮放，雙指捏合以兩指中點縮放。工具列和鍵盤加減以可見畫布中央縮放。點百分比或按 0 看中央畫面的原尺寸，中央為空白時優先找可見的已選畫面，再找最近的畫面。按 1 找回目前流程。鍵盤操作前先讓焦點進入畫布。 |
+
+在已安裝 Playwright 的專案執行 `node node_modules/@qijenchen/storybook-config/ui-flow-tools/check-tokens.mjs`，可離線檢查 Dev Mode 的樣式來源。文字可能繼承頁面或浮層的樣式。圖示的 currentColor 沿用目前文字色。只有能追溯到實際宣告的變數才標為使用中，同值僅列在診斷。
+
+取景、畫布、手勢與交接檢查請使用本機的靜態 Storybook，網址直接指向含有 story ID 的 `iframe.html`。這些檢查只允許同來源的 GET 和 HEAD。請使用直接回應資源的網址，重新導向、讀取失敗、寫入及 WebSocket 都會使驗證失敗。
 
 在 DS 與已同步的消費端專案使用 `ui-flow` 技能取得接入範例。流程連線與畫面由 `node_modules/@qijenchen/storybook-config/ui-flow-tools/` 提供的指令量測與比對。瀏覽器檢查使用產品專案的 Playwright。只在流程 story 引用這個入口，其他 story 不需載入畫布。

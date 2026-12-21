@@ -70,6 +70,15 @@ try {
   const checked = new Set()
   for (const edge of data.edges) {
     if (edge.key || checked.has(edge.from)) continue
+    // The first explicit pick must recover a hidden inspector. A preview
+    // event alone is insufficient if the reader cannot see the result.
+    if (!checked.size) {
+      const hide = p.getByRole('button', { name: 'Hide addon panel', exact: true }).first()
+      if (await hide.isVisible()) {
+        await hide.click()
+        await p.locator('.ds-devmode-root').waitFor({ state: 'hidden' })
+      }
+    }
     checked.add(edge.from)
     const img = preview.locator('[data-step="' + edge.from + '"] img').first()
     await img.scrollIntoViewIfNeeded()
@@ -100,6 +109,12 @@ try {
       'pin',
     )
     assert(count < 20, 'possible repeated messages ' + edge.from)
+    const panel = p.locator('.ds-devmode-root')
+    const name = last.layers?.path.at(-1)?.name
+    assert(name, '所選元件需有名稱')
+    await panel.locator('.layers strong').filter({ hasText: name }).first().waitFor()
+    await panel.locator('.dims').first().waitFor()
+    await panel.getByText('已釘選', { exact: true }).waitFor()
     const { rect, tag } = last
     const result = await stage.locator('body').evaluate(
       (body, { x, y, rect, tag }) => {

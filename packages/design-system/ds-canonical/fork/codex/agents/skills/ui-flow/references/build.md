@@ -49,6 +49,7 @@ node "$FLOW/check-flow.mjs" "$GRAPH"
 node "$FLOW/shots.mjs" "$URL" "$GRAPH" "$OUT" --write
 node "$FLOW/shots.mjs" "$URL" "$GRAPH" "$OUT" --check
 node "$FLOW/check-canvas.mjs" "$URL" "$GRAPH"
+node "$FLOW/check-gestures.mjs" "$URL" "$GRAPH"
 node "$FLOW/check-handoff.mjs" "$URL" "$GRAPH"
 node "$FLOW/check-flow.mjs" "$GRAPH" --mermaid > sections.mmd
 ```

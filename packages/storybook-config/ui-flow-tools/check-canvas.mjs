@@ -44,6 +44,24 @@ try {
       )
         errors.push(width + ' selection ' + t.id)
     }
+    await checkGeometry(width)
+  }
+
+  // Zoom reveals errors hidden by a small preview. Measure every path after
+  // panning on a landscape, fractional-height and single-column layout.
+  for (const width of [1440, 1180, 390]) {
+    await p.setViewportSize({ width, height: 900 })
+    await p.waitForFunction((w) => document.querySelector('.uf-world').offsetWidth === w, width)
+    await get('原尺寸').click()
+    for (const ratio of [100, 400]) {
+      if (ratio === 400) for (let i = 0; i < 7; i++) await get('放大').click()
+      await p.waitForFunction((pct) => document.querySelector('.uf-pct').textContent === pct + '%', ratio)
+      await p.locator('.uf-scroll').evaluate((el) => el.scrollBy(47, 91))
+      await checkGeometry(width + ' @ ' + ratio + '%')
+    }
+  }
+
+  async function checkGeometry(width) {
     const out = await p.evaluate(async (data) => {
       const issues = []
       const doc = document.documentElement
@@ -51,7 +69,8 @@ try {
         issues.push('body overflow')
       const frames = new Set(),
         edges = new Set()
-      let worst = 0
+      let worst = 0,
+        tip = 0
       for (const task of document.querySelectorAll('[data-task]')) {
         const img = (id) => task.querySelector('[data-step="' + id + '"] img')
         const labels = []
@@ -85,18 +104,26 @@ try {
             d = img(e.to).getBoundingClientRect()
           if (!e.key) {
             const dx = a.x - r.x - ((e.x + e.width / 2) * r.width) / data.width
-            const dy = a.y - r.y - ((e.y + e.height / 2) * r.height) / data.height
+            const dy = a.y - r.y - ((e.y + e.height / 2) * r.width) / data.width
             worst = Math.max(worst, Math.hypot(dx, dy))
           } else if (a.y >= r.y) issues.push('fake key anchor')
-          if (Math.max(d.x - b.x, d.y - b.y, b.x - d.right, b.y - d.bottom) > 4) issues.push('missed ' + e.to)
+          // Both stopping short and pointing inside the target are misses.
+          const outside = Math.hypot(
+            Math.max(d.left - b.x, b.x - d.right, 0),
+            Math.max(d.top - b.y, b.y - d.bottom, 0),
+          )
+          const inside = Math.min(b.x - d.left, d.right - b.x, b.y - d.top, d.bottom - b.y)
+          tip = Math.max(tip, outside, inside)
+          if (Math.max(outside, inside) > 0.5) issues.push('missed ' + e.to)
         }
       }
-      return { issues, worst, frames: frames.size, edges: edges.size }
+      return { issues, worst, tip, frames: frames.size, edges: edges.size }
     }, data)
     console.log(width, out)
     assert.equal(out.frames, Object.keys(graph.nodes).length)
     assert.equal(out.edges, Object.keys(graph.nodes).length - 1 + graph.links.length)
     assert.ok(out.worst < 0.2)
+    assert.ok(out.tip < 0.5)
     errors.push(...out.issues.map((t) => width + ' ' + t))
   }
 

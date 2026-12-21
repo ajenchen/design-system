@@ -144,12 +144,13 @@ const build = (el: Element, sources: ReturnType<typeof readSources>): InspectPay
 
   const rawDeclarations = new Map(
     Array.from(allAuthorDecls)
-      .filter(([, decl]) => !decl.ambiguous)
+      .filter(([, decl]) => !decl.ambiguous && !decl.projectedFrom)
       .map(([key, decl]) => [key, decl.rawValue]),
   )
   const fullCs = getComputedStyle(el)
   const authorCss: InspectPayload['authorCss'] = []
   for (const [prop, decl] of allAuthorDecls) {
+    if (decl.projectedFrom) continue
     authorCss.push({
       property: prop,
       rawValue: decl.rawValue,
@@ -463,6 +464,7 @@ function guard(e: Event) {
 function selectAt(el: Element, e: MouseEvent) {
   // Cancelling pointerdown also cancels the iframe's normal keyboard focus.
   if (e.isTrusted && !document.hasFocus()) window.focus()
+  channel.emit(EVENTS.REVEAL)
   const selected = pick(el, pickMode, e)
   const host = pick(el, 'component')
   pin(selected, host)
@@ -571,6 +573,14 @@ function setMode(next: DevmodeMode) {
 
 channel.on(EVENTS.TOGGLE, setMode)
 channel.on(EVENTS.CLEAR, resetSelection)
+// A flow frame has its own document. Resolve a recorded position against
+// that document without dispatching any pointer event into the prototype.
+channel.on(EVENTS.PICK_POINT, ({ x, y, deep }: { x: number; y: number; deep: boolean }) => {
+  if (mode === 'off' || !Number.isFinite(x) || !Number.isFinite(y)) return
+  const hit = document.elementFromPoint(x * window.innerWidth, y * window.innerHeight)
+  if (!isLayer(hit) || !hasLayer(hit)) return
+  pin(deep ? hit : pick(hit, pickMode), pick(hit, 'component'))
+})
 channel.on(EVENTS.PICK_MODE, (next: PickMode) => {
   if (next === 'component' || next === 'dom') pickMode = next
 })

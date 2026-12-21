@@ -5,6 +5,8 @@ export const PARAM_KEY = 'dsDevmode'
 
 export const EVENTS = {
   TOGGLE: `${ADDON_ID}/toggle`,
+  REVEAL: `${ADDON_ID}/reveal`,
+  PICK_POINT: `${ADDON_ID}/pick-point`,
   INSPECT: `${ADDON_ID}/inspect`,
   SELECT_ANCESTOR: `${ADDON_ID}/select-ancestor`,
   LAYER: `${ADDON_ID}/layer`,
