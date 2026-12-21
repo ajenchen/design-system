@@ -411,7 +411,7 @@ try {
       await page.keyboard.up(key)
       anchor(a, await box(), x, y)
     })
-    await test('空白鍵拖曳途中用 ' + key + ' 縮放', async ({ page, pane, box }) => {
+    await test('空白鍵拖曳途中用 ' + key + ' 縮放', async ({ page, pane, image, box }) => {
       const v = await pane.boundingBox()
       const x = Math.round(v.x + v.width / 3)
       const y = Math.round(v.y + v.height / 2)
@@ -425,12 +425,25 @@ try {
       await page.keyboard.up(key)
       const b = await box()
       anchor(a, b, x, y)
+      // 平移後瀏覽器會重新捨入左右座標。直接比對縮放矩陣與圖片原有尺寸。
+      const magnification = () =>
+        image.evaluate((el) => {
+          const world = el.closest('.uf-world')
+          const { a, b, c, d } = new DOMMatrixReadOnly(world.style.transform)
+          return [a, b, c, d, el.offsetWidth, el.offsetHeight]
+        })
+      const zoomed = await magnification()
       await page.mouse.move(x + 38, y - 25)
       const moved = await box()
+      const dragged = await magnification()
       await page.mouse.up()
       await page.keyboard.up('Space')
-      for (const end of [moved, await box()]) {
-        assert.equal(end.width, b.width, '拖曳或放開時倍率被重設')
+      const released = await box()
+      for (const [end, zoom] of [[moved, dragged], [released, await magnification()]]) {
+        assert.deepEqual(zoom, zoomed, '拖曳或放開時倍率被重設')
+        // DOMRect 的寬度由兩個單精度邊界相減。另驗最終可見寬度，不接受超過座標捨入的偏差。
+        const roundoff = (r) => (Math.abs(r.x) + Math.abs(r.x + r.width)) * 2 ** -24
+        assert.ok(Math.abs(end.width - b.width) <= roundoff(b) + roundoff(end), '圖片寬度改變')
         near(end.x - b.x - 38, end.y - b.y + 25, '縮放後繼續拖曳')
       }
     })
