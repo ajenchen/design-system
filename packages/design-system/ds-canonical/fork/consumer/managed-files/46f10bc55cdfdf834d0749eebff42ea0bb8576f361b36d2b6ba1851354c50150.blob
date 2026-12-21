@@ -690,7 +690,6 @@ const NPM_BUNDLED_EXACT_ADVISORY_SETS = Object.freeze({
   'glob': Object.freeze([
     Object.freeze({ source: 1250742, range: '>=9.0.0 <13.0.7', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate' }),
     Object.freeze({ source: 1250818, range: '>=13.0.5 <=14.0.5', url: 'https://github.com/advisories/GHSA-qxr8-q827-836c', severity: 'moderate' }),
-    Object.freeze({ source: 1251594, range: '<=14.0.5', url: 'https://github.com/advisories/GHSA-c6wh-w8c3-cv3g', severity: 'moderate' }),
   ]),
 })
 
@@ -1072,11 +1071,14 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
     // 是 packages/* / apps/*,範本是 apps/*,沒有否定樣式)—— 沒有任何絕對路徑的 ignore 樣式,通報的條件不成立;而且這份 ignore 只是
     // 省走訪,不是排除機密的安全邊界。形狀照 2026-12-05 以治理版 npm 11.19.0、全新快取對本 commit 鎖檔實跑(與正式檢查同 argv):
     // 三則 + 經 minimatch,range 由 `9.0.0 - 14.0.5` 變 `<=14.0.5`(c6wh 沒有下限),順序 = npm audit 回傳順序。
+    // 2026-12-21:上游不再回 GHSA-c6wh-w8c3-cv3g(registry 的 advisories/bulk 對 glob 13.0.6 只回 source 1250742 / 1250818,
+    // 21:00Z 前後讀回;同一天 workspace 與本 repo 全新 `bash scripts/cloud-setup.sh` 都停在這裡,實際形狀 =
+    // `range=9.0.0 - 14.0.5 … via=GHSA-3g3m|GHSA-qxr8|minimatch`)→ 認列回兩則(值同 12-01 那一版);c6wh 再出現 = 沒見過的形狀,照擋。
     invariant(
       finding.severity === 'moderate'
         && finding.isDirect === false
         && exactArray(finding.nodes, ['node_modules/npm/node_modules/glob'])
-        && finding.range === '<=14.0.5'
+        && finding.range === '9.0.0 - 14.0.5'
         && matchesAdvisoriesAndNameVia(finding, 'glob', NPM_BUNDLED_EXACT_ADVISORY_SETS['glob'], ['minimatch'])
         && Object.hasOwn(findings, 'minimatch')
         && effectsStayInsideBundledGlobClosure(finding),
