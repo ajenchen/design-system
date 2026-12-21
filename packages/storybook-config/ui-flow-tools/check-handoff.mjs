@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { testInspectorMotion } from './check-inspector-motion.mjs'
 import { checkFlow } from './check-flow.mjs'
-import { localPage, storyUrl } from './local-storybook.mjs'
+import { localPage, storyUrl, waitForStory } from './local-storybook.mjs'
 const { chromium } = createRequire(resolve('package.json'))('playwright')
 const [, , input, file] = process.argv
 assert(input && file, 'node check-handoff.mjs <local iframe.html URL with story id> <graph.json>')
@@ -88,7 +88,13 @@ const errors = []
 try {
   const p = await localPage(b, url, { viewport: { width: 1820, height: 1030 }, locale: 'zh-TW' }, errors)
   p.setDefaultTimeout(21000)
-  p.on('popup', () => errors.push('extra tab'))
+  // noopener prevents the product from talking to the manager. Observe
+  // pages in the same network-restricted browser context instead.
+  let opened = 0
+  p.context().on('page', (page) => {
+    opened++
+    page.on('pageerror', (e) => errors.push(e.message))
+  })
   const specs = []
   p.on('request', (req) => {
     if (new URL(req.url()).pathname.endsWith('.spec.bin')) specs.push(req.url())
@@ -102,7 +108,6 @@ try {
     async (id) => await (await fetch('./ui-flow/' + id + '/anchors.json')).json(),
     id,
   )
-  const btn = (name) => preview.getByRole('button', { name, exact: true })
   const toggle = p.getByRole('switch', { name: 'DS Devmode' })
   const stage = preview.frameLocator('iframe[data-uf-viewport]').frameLocator('iframe[data-uf-node]')
   const change = async (next) => {
@@ -110,28 +115,32 @@ try {
     await preview.locator('.uf-app[data-inspect="' + next + '"]').waitFor()
   }
   await change(false)
-  if ((await main.getAttribute('data-uf-warmup')) === 'true') {
-    // Restart preparation so even a cached prototype has an observable launch.
-    await change(true)
-    await preview.locator('[data-uf-warm]').first().waitFor({ state: 'detached' })
-    await change(false)
-    const stopped = await top.waitForFunction(() => {
-      const pending = document.querySelector('[data-ready=false] iframe[data-uf-warm]')
-      if (!pending) return
-      const pane = document.querySelector('.uf-scroll')
-      const pan = (deltaY) =>
-        pane.dispatchEvent(new WheelEvent('wheel', { deltaY, cancelable: true, bubbles: true }))
-      pan(4)
-      const cancelled = !pending.isConnected
-      pan(-4)
-      return { cancelled }
-    })
-    assert((await stopped.jsonValue()).cancelled, '背景載入應在第一個手勢繪製前讓出資源')
-    await preview.locator('[data-ready=true] iframe[data-uf-warm]').first().waitFor({ state: 'attached' })
-    console.log('PASS 滾輪開始時中止背景載入，相反移動抵銷後自行恢復')
+  const embedded = preview.locator('iframe[data-uf-viewport], iframe[data-uf-warm]')
+  assert.equal(await embedded.count(), 0, '一般模式不應在畫布上預載原型')
+  async function visit(activate) {
+    const before = await origin.boundingBox()
+    const [child] = await Promise.all([p.context().waitForEvent('page', { timeout: 6000 }), activate()])
+    try {
+      await waitForStory(child, '[data-flow-ready="' + graph.start + '"]', 21000)
+      const link = storyUrl(child.url())
+      assert.equal(link.origin, url.origin)
+      assert.equal(link.pathname, url.pathname)
+      assert.equal(link.searchParams.get('id'), id)
+      assert.equal(link.searchParams.get('viewMode'), 'story')
+      assert.equal(link.searchParams.get('args'), 'node:' + graph.start)
+      assert(await child.evaluate(() => window.opener === null && window.top === window))
+      assert.equal(await child.locator('.uf-app, .uf-stage').count(), 0)
+      assert.equal(await embedded.count(), 0, '進入原型不應在畫布內另開檢視器')
+    } finally {
+      await child.close()
+      await p.bringToFront()
+    }
+    assert.deepEqual(await origin.boundingBox(), before, '返回時畫布位置或縮放改變')
+    assert.equal(await origin.getAttribute('target'), '_blank')
+    assert.equal(p.context().pages().length, 1)
   }
   // Enter and exit via the keyboard. The flow stays on its own story.
-  const origin = preview.locator('[data-step="' + graph.start + '"] a').first()
+  const origin = preview.locator('[data-step="' + graph.start + '"] .uf-open').first()
   await preview.locator('.uf-scroll').click({ position: { x: 8, y: 8 } })
   await p.keyboard.press('Tab')
   assert(await origin.evaluate((a) => a.ownerDocument.activeElement === a), 'tab to first frame')
@@ -140,48 +149,13 @@ try {
     el.matches(':focus-visible') &&
     getComputedStyle(el).outlineStyle !== 'none'
   assert(await origin.evaluate(cue), 'Tab 到流程入口要看得到鍵盤焦點')
-  let prepared
-  if ((await main.getAttribute('data-uf-warmup')) === 'true') {
-    const target = preview.locator('[data-ready=true] iframe[data-uf-warm="' + graph.start + '"]')
-    await target.waitFor({ state: 'attached' })
-    assert((await preview.locator('[data-uf-warm]').count()) <= 2)
-    assert.equal(await target.isVisible(), false)
-    assert(await origin.evaluate((a) => a.ownerDocument.activeElement === a), 'background stole focus')
-    prepared = await target.evaluateHandle((el) => el.contentDocument.querySelector('iframe').contentDocument)
-    assert(await prepared.evaluate((doc) => doc.documentElement.inert))
-  }
-  await p.keyboard.press('Enter')
-  await stage
-    .locator('[data-flow-ready="' + graph.start + '"]')
-    .first()
-    .waitFor()
-  await preview.locator('.uf-stage[data-ready=true][data-expanded=true]').waitFor()
-  if (prepared) {
-    assert(
-      await prepared.evaluate((doc) => {
-        const frame = document.querySelector('iframe[data-uf-viewport]')
-        return (
-          frame?.contentDocument.querySelector('iframe')?.contentDocument === doc &&
-          !doc.documentElement.inert
-        )
-      }),
-      'entry should activate the prepared document',
-    )
-    await prepared.dispose()
-    console.log('PASS background → interactive, same document and no focus theft')
-  }
-  // Returning by keyboard must restore a visible cue to the actual entry.
-  await p.keyboard.press('Shift+Escape')
-  await preview.locator('iframe[data-uf-viewport]').waitFor({ state: 'detached' })
+  await visit(() => p.keyboard.press('Enter'))
   assert(await origin.evaluate(cue), '鍵盤返回後應看得到原入口焦點')
-  await origin.click()
-  await preview.locator('.uf-stage[data-ready=true][data-expanded=true]').waitFor()
-  await btn('回到流程').click()
-  await origin.waitFor()
+  await visit(() => origin.locator('h3').click())
   assert(await origin.evaluate((el) => el.ownerDocument.activeElement === el), '滑鼠返回保留入口位置')
   assert(!(await origin.evaluate(cue)), '滑鼠返回不顯示鍵盤框')
-  assert.equal(await preview.locator('iframe[data-uf-viewport]').count(), 0)
-  console.log('PASS keyboard → real prototype → canvas')
+  assert.equal(opened, 2)
+  console.log('PASS 鍵盤與滑鼠各開一個原型分頁，返回保留視野與焦點')
   assert.deepEqual(specs, [], '一般瀏覽不應下載檢閱資料')
   await change(true)
   await p.locator('.ds-devmode-root').waitFor()
@@ -353,7 +327,14 @@ try {
     console.log('取景規格先於原型顯示', early, '/', checked.size)
     assert(early > 0, '未驗到首次檢閱，請檢查取景涵蓋範圍及靜態資源')
   }
+  // The same title expands for inspection, with no tab or local playback
+  // leaking through when the inspector is turned off.
+  await origin.press('Enter')
+  await preview.locator('.uf-stage[data-ready=true][data-expanded=true]').waitFor()
+  await stage.locator('[data-flow-ready="' + graph.start + '"]').waitFor()
   await change(false)
+  await embedded.first().waitFor({ state: 'detached' })
+  assert.equal(opened, 2, '檢閱模式不應另開分頁')
   assert.equal(p.context().pages().length, 1)
   assert.deepEqual(errors, [])
   console.log('PASS', checked.size, 'states · same Storybook story')

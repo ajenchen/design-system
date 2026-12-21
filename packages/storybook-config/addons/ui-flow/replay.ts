@@ -41,22 +41,17 @@ export async function replay(
   target: string,
   actions: Record<string, Action>,
   root: HTMLElement,
-  from?: string,
+  signal?: AbortSignal,
 ) {
   const doc = root.ownerDocument
   doc.querySelectorAll('[data-flow-ready]').forEach((el) => el.removeAttribute('data-flow-ready'))
   const path = pathTo(graph, target)
   doc.documentElement.toggleAttribute('data-uf-keyboard-demo', graph.nodes[target].keyboardDemo === true)
-  if (from && !path.includes(from)) throw Error('起點不符')
   for (const id of path) if (!Object.hasOwn(actions, id)) throw Error('無法重播 ' + id)
-  if (from) path.splice(0, path.indexOf(from) + 1)
   for (const id of path) {
-    // Let pending input and canvas cancellation run before the next
-    // synthetic action. Never delay an explicit foreground navigation.
-    if (doc.documentElement.hasAttribute('data-uf-inert'))
-      await new Promise<void>((resolve) => setTimeout(resolve, 0))
-    if (!root.isConnected) return
+    if (signal?.aborted || !root.isConnected) return
     const element = await actions[id]()
+    if (signal?.aborted || !root.isConnected) return
     if (!element?.isConnected || element.ownerDocument !== doc) throw Error('狀態未就緒 ' + id)
     if (id === target) element.dataset.flowReady = target
   }

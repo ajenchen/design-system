@@ -1,6 +1,5 @@
 import { addons } from 'storybook/preview-api'
 import { useLayoutEffect, useState } from 'react'
-import { flushSync } from 'react-dom'
 import type { InspectPayload } from '../ds-devmode/constants'
 import { recordedFrame, recordedPeer, recordedPick, recordedSpacing } from './recorded'
 import type { MapData } from './scene'
@@ -20,7 +19,6 @@ export type Visit = {
   point?: Point
   hoverSource?: { text: string; x: number; y: number }
   origin?: HTMLElement
-  plan?: { start: string; key: number; direct?: boolean }
 }
 
 export const exitPreview = 'ui-flow:exit'
@@ -85,11 +83,10 @@ export function usePrototypeGuard() {
 }
 
 // Expose only this mounted story's channel, only to its own same-origin flow canvas.
-type Advance = (target: string, from: string) => Promise<void>
-export function signalReady(id: string, advance?: Advance) {
+export function signalReady(id: string) {
   const host = window.frameElement
   if (host?.getAttribute('data-uf-node') === id) {
-    host.dispatchEvent(new CustomEvent(ready, { detail: { id, advance, channel: addons.getChannel() } }))
+    host.dispatchEvent(new CustomEvent(ready, { detail: { id, channel: addons.getChannel() } }))
   }
 }
 
@@ -155,9 +152,6 @@ export function useCanvasMode(root: React.RefObject<HTMLElement | null>, open: (
   return mode
 }
 
-// A suspended prototype may finish replaying while a different frame owns
-// inspection. It must never clear the panel or relay commands until resumed.
-const owners = new WeakMap<Channel, HTMLIFrameElement>()
 export function connectFrame(
   frame: HTMLIFrameElement,
   id: string,
@@ -166,9 +160,7 @@ export function connectFrame(
   data: MapData,
   outline: (rect?: InspectPayload['rect']) => void,
   url: string,
-  loading: () => void,
   measure: (spec?: InspectPayload) => void,
-  retryReplay?: () => void,
 ) {
   const outer = addons.getChannel()
   let recorded: InspectPayload | undefined
@@ -177,14 +169,12 @@ export function connectFrame(
   let hover: Point | undefined
   let launch = 0
   let timeout = 0
-  let advance: Advance | undefined
   let inner: Channel | undefined
   let current: Visit | undefined
   let forwarding = false
   let pending = true
-  let paused = true
   const stop = new AbortController()
-  const active = () => !stop.signal.aborted && !paused && owners.get(outer) === frame
+  const active = () => !stop.signal.aborted
   const subscriptions: Array<() => void> = []
   const listen = (channel: Channel, name: string, fn: (v: any) => void) => {
     channel.on(name, fn)
@@ -283,7 +273,10 @@ export function connectFrame(
     try {
       if (!inner.listenerCount(event('pick-point'))) throw Error('Dev Mode unavailable')
       if (point) {
-        inner.emit(event('pick-point'), { ...point, expectedName: recorded?.recorded })
+        inner.emit(event('pick-point'), {
+          ...point,
+          expectedName: recorded?.recorded,
+        })
         if (recorded || !frame.contentDocument?.querySelector('[data-ds-selection]'))
           throw Error('No selection')
       } else {
@@ -357,15 +350,11 @@ export function connectFrame(
   function detach() {
     for (const unsubscribe of subscriptions.splice(0)) unsubscribe()
     inner?.emit(toggle, 'off')
-    if (owners.get(outer) === frame) owners.delete(outer)
   }
   const fail = () => {
     if (!stop.signal.aborted && pending) {
       pending = false
-      // An activated checkpoint still needs the canonical replay if the
-      // reader switched to inspection before activation finished.
-      if (!paused && retryReplay) retryReplay()
-      else fallback(unavailable)
+      fallback(unavailable)
     }
   }
   function start() {
@@ -377,7 +366,7 @@ export function connectFrame(
     timeout = window.setTimeout(fail, 18000)
   }
   frame.addEventListener(replayFailed, fail, { signal: stop.signal })
-  // A failed speculative navigation must not become an 18-second wait on click.
+  // A missing preview page should fail immediately.
   frame.addEventListener(
     'load',
     () => {
@@ -386,36 +375,10 @@ export function connectFrame(
     },
     { signal: stop.signal },
   )
-  // Continue a prepared path without remounting or repeating earlier actions.
-  function proceed() {
-    if (!current || current.id === id || !inner || !advance) return false
-    const from = id,
-      run = advance,
-      channel = inner
-    advance = inner = undefined
-    pending = true
-    loading()
-    id = frame.dataset.ufNode = current.id
-    clearTimeout(timeout)
-    timeout = window.setTimeout(fail, 18000)
-    void run(id, from).then(() => {
-      if (stop.signal.aborted || !pending) return
-      if (frame.contentDocument?.querySelector<HTMLElement>('[data-flow-ready]')?.dataset.flowReady !== id)
-        return fail()
-      const notify = () =>
-        frame.dispatchEvent(new CustomEvent(ready, { detail: { id, channel, advance: run } }))
-      // For a foreground checkpoint, the real product has already committed
-      // its target. Uncover it before the next input, without waiting behind
-      // unrelated browser tasks. Background preparation stays interruptible.
-      if (!paused && retryReplay) flushSync(notify)
-      else notify()
-    }, fail)
-    return true
-  }
   frame.addEventListener(
     ready,
     async (e) => {
-      const detail = (e as CustomEvent<{ channel: Channel; id: string; advance?: Advance }>).detail
+      const detail = (e as CustomEvent<{ channel: Channel; id: string }>).detail
       const doc = frame.contentDocument
       if (
         !pending ||
@@ -425,30 +388,23 @@ export function connectFrame(
       )
         return
       try {
-        // A direct adapter promises a ready element. It does not need to
-        // wait for unrelated animations elsewhere in the application.
-        if (!retryReplay) {
-          await doc.fonts.ready
-          for (let i = 0; i < 2; i++) {
-            await new Promise(requestAnimationFrame)
-            if (stop.signal.aborted || !pending || frame.contentDocument !== doc) return
-            const moves = doc
-              .getAnimations()
-              .filter(
-                (a) =>
-                  (a.pending || a.playState === 'running') &&
-                  typeof a.effect?.getComputedTiming().endTime === 'number' &&
-                  Number(a.effect.getComputedTiming().endTime) <= 600,
-              )
-            await Promise.allSettled(moves.map((a) => a.finished))
-          }
+        await doc.fonts.ready
+        for (let i = 0; i < 2; i++) {
+          await new Promise(requestAnimationFrame)
+          if (stop.signal.aborted || !pending || frame.contentDocument !== doc) return
+          const moves = doc
+            .getAnimations()
+            .filter(
+              (a) =>
+                (a.pending || a.playState === 'running') &&
+                typeof a.effect?.getComputedTiming().endTime === 'number' &&
+                Number(a.effect.getComputedTiming().endTime) <= 600,
+            )
+          await Promise.allSettled(moves.map((a) => a.finished))
         }
         if (stop.signal.aborted || !pending || frame.contentDocument !== doc) return
         inner = detail.channel
-        advance = detail.advance
-        if (proceed()) return
-        if (paused) done()
-        else attach(inner)
+        attach(inner)
         pending = false
         window.clearTimeout(timeout)
       } catch {
@@ -460,7 +416,7 @@ export function connectFrame(
   return {
     frame,
     compare,
-    sync(visit: Visit, suspend: boolean) {
+    sync(visit: Visit) {
       const moved = visit.point && current?.point !== visit.point
       if (!current || (launch && moved)) {
         // A replay competes for the same thread as the next selection.
@@ -469,29 +425,19 @@ export function connectFrame(
         if (data.specs?.[id] && visit.point && mode() !== 'off') launch = window.setTimeout(start, 200)
         else start()
       }
+      const first = !current
       current = visit
-      proceed()
-      if (paused !== suspend) {
-        paused = suspend
-        if (paused) detach()
-        else {
-          owners.set(outer, frame)
-          if (visit.point && mode() !== 'off') prepare(visit)
-          else outer.emit(clear)
-          if (inner) attach(inner)
-        }
-      } else if (moved && !paused) {
+      if (moved) {
         prepare(visit)
         pick(visit.point)
-      }
+      } else if (first) outer.emit(clear)
     },
     dispose() {
-      const owned = active()
       clearTimeout(launch)
       stop.abort()
       clearTimeout(timeout)
       detach()
-      if (owned) outer.emit(clear)
+      outer.emit(clear)
     },
   }
 }

@@ -1,9 +1,9 @@
-import { startTransition, useEffect, useLayoutEffect, useState, type ComponentType } from 'react'
+import type { ComponentType } from 'react'
 import type { StoryObj } from '@storybook/react-vite'
 import { useFlowFocus } from './focus'
 import { FlowCanvas, loadMap } from './FlowCanvas'
 import { replayFailed, signalReady, usePrototypeGuard } from './inspect'
-import { replay, type Flow } from './replay'
+import { pathTo, replay, type Flow } from './replay'
 
 export type { Flow } from './replay'
 export { defineUiFlow } from './definition'
@@ -12,9 +12,9 @@ export type UiFlowOptions = {
   graph: Flow
   steps: (doc: Document) => Parameters<typeof replay>[2]
   status?: string
-  /** Only for local, deterministic prototypes whose replays have no external effects. */
+  /** @deprecated The canvas no longer runs the product in the background. */
   warmup?: readonly string[]
-  /** Local entry points shared by all targets. enter runs only on activation. */
+  /** Optional fast entry for local, deterministic prototypes in a standalone tab. */
   checkpoint?: {
     roots: readonly string[]
     load: (root: string) => Promise<ComponentType>
@@ -26,29 +26,78 @@ export type UiFlowOptions = {
   | { prototype?: never; loadPrototype: () => Promise<ComponentType> }
 )
 
-// Yield between React render units during speculative work. Storybook
-// normally calls play immediately after render, so even synchronous steps
-// must wait until React has committed the product, not just this wrapper.
-function deferredMount(signal: AbortSignal) {
-  let mounted!: () => void
-  const ready = new Promise<void>((resolve) => {
-    mounted = resolve
-  })
-  signal.addEventListener('abort', mounted, { once: true })
-  return { ready, mounted }
-}
-
-function Prototype({ App, mount }: { App: ComponentType; mount?: ReturnType<typeof deferredMount> }) {
+function Prototype({ App }: { App: ComponentType }) {
   useFlowFocus()
   usePrototypeGuard()
-  const [show, setShow] = useState(!mount)
-  useEffect(() => {
-    if (!show) startTransition(() => setShow(true))
-  }, [show])
-  useLayoutEffect(() => {
-    if (show) mount?.mounted()
-  }, [mount, show])
-  return show ? <App /> : null
+  return <App />
+}
+
+// Cover transient intermediate states, including portals. Only block real input:
+// Storybook still needs to run the product's declared steps to reach the target.
+function opening(title: string, signal: AbortSignal) {
+  const status = document.createElement('div')
+  status.className = 'uf-opening'
+  status.setAttribute('role', 'status')
+  status.textContent = '正在開啟「' + title + '」…'
+  document.body.append(status)
+  const stop = new AbortController()
+  const close = () => {
+    document.getElementById('uf-launch')?.remove()
+    stop.abort()
+    status.remove()
+  }
+  signal.addEventListener('abort', close, { once: true, signal: stop.signal })
+  for (const name of ['pointerdown', 'pointerup', 'click', 'keydown', 'keyup', 'beforeinput']) {
+    window.addEventListener(
+      name,
+      (event) => {
+        if (
+          !event.isTrusted ||
+          (event instanceof KeyboardEvent && (event.ctrlKey || event.metaKey || event.altKey))
+        )
+          return
+        event.preventDefault()
+        event.stopImmediatePropagation()
+      },
+      { capture: true, signal: stop.signal },
+    )
+  }
+  return close
+}
+
+// Storybook can leave a failed play function on its last intermediate screen.
+// Bound both the loader and the play phase. Never let a late result mark it ready.
+async function timedEntry<T>(signal: AbortSignal, run: (active: AbortSignal) => Promise<T>) {
+  const timeout = new AbortController()
+  const active = AbortSignal.any([signal, timeout.signal])
+  active.throwIfAborted()
+  let timer: number | undefined
+  const limit = new Promise<never>((_, reject) => {
+    active.addEventListener('abort', () => reject(active.reason), { once: true })
+    timer = window.setTimeout(() => timeout.abort(Error('開啟原型逾時')), 18000)
+  })
+  try {
+    return await Promise.race([run(active), limit])
+  } finally {
+    window.clearTimeout(timer)
+    timeout.abort()
+  }
+}
+
+function entryFailed(signal: AbortSignal) {
+  document.getElementById('uf-launch')?.remove()
+  const dialog = document.createElement('dialog')
+  const label = '無法開啟指定畫面'
+  dialog.setAttribute('aria-label', label)
+  dialog.textContent = label + '。'
+  const link = document.createElement('a')
+  link.textContent = '重新開啟'
+  link.href = location.href
+  dialog.append(link)
+  dialog.addEventListener('cancel', (event) => event.preventDefault())
+  signal.addEventListener('abort', () => dialog.remove(), { once: true })
+  document.body.append(dialog)
+  dialog.showModal()
 }
 
 /** One CSF story per feature. The app owns the states and the operations that reach them. */
@@ -56,8 +105,7 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
   const { graph, prototype, loadPrototype, steps, status, checkpoint } = options
   if (
     checkpoint &&
-    (options.warmup ||
-      !checkpoint.roots.includes(graph.start) ||
+    (!checkpoint.roots.includes(graph.start) ||
       checkpoint.roots.some((id) => !Object.hasOwn(graph.nodes, id)))
   )
     throw Error('無效的流程準備設定')
@@ -66,8 +114,20 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
   const maps = new WeakMap<AbortSignal, ReturnType<typeof loadMap>>()
   const apps = new WeakMap<AbortSignal, Promise<ComponentType>>()
   const frame = typeof window === 'undefined' ? null : window.frameElement
-  const direct = frame?.hasAttribute('data-uf-prepared') ? checkpoint : undefined
-  const interactive = frame?.id === 'storybook-preview-iframe' || frame?.hasAttribute('data-uf-node')
+  const destination =
+    typeof window !== 'undefined' && window === window.top
+      ? new URLSearchParams(location.search).get('uf')
+      : null
+  const standalone = destination === 'play' || destination === 'replay'
+  const interactive =
+    standalone || frame?.id === 'storybook-preview-iframe' || frame?.hasAttribute('data-uf-node')
+  function retry() {
+    // An opt-in shortcut may fail after mutating the app. Start the normal
+    // replay in a clean document once, with no duplicate history entry.
+    const url = new URL(location.href)
+    url.searchParams.set('uf', 'replay')
+    location.replace(url.href)
+  }
   return {
     name: graph.title,
     // useFlowFocus manages the cue for captures and every replay path.
@@ -75,8 +135,8 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
     parameters: { layout: 'fullscreen', demoFocus: 'keep' },
     args: { node: 'overview' },
     argTypes: { node: { control: false, table: { disable: true } } },
-    // Keep automatic accessibility checks on standalone stories. In the
-    // manager, run from the Accessibility panel instead of on each replay.
+    // Keep automatic scans for canonical captures and audits. The manager
+    // runs them from the Accessibility panel, outside interaction timing.
     globals: interactive ? { a11y: { manual: true } } : {},
     loaders: [
       async ({ args, id, abortSignal }) => {
@@ -85,29 +145,30 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
         if (args.node === 'overview' && (window as Window & { __ufReadGraph?: boolean }).__ufReadGraph)
           return { definition: JSON.stringify({ id, graph }) }
         if (args.node !== 'overview') {
-          // Hiding a parent iframe does not stop a dialog inside it from
-          // taking real keyboard focus. Lock the document before mounting.
-          if (
-            frame?.hasAttribute('data-uf-node') &&
-            window.parent.frameElement?.hasAttribute('data-uf-warm')
-          ) {
-            const html = document.documentElement
-            if (!html.inert) {
-              html.dataset.ufInert = ''
-              html.inert = true
-            }
+          if (!Object.hasOwn(graph.nodes, args.node)) {
+            if (standalone) document.getElementById('uf-launch')?.remove()
+            throw Error('流程節點不存在')
           }
-          const flowMount = document.documentElement.hasAttribute('data-uf-inert')
-            ? deferredMount(abortSignal)
-            : undefined
-          const load = direct ? () => direct.load(args.node) : loadPrototype
-          if (!load) return { flowMount }
+          const title = graph.nodes[args.node].title
+          if (standalone) document.title = title + ' · ' + graph.title
+          const direct = destination === 'play' ? checkpoint : undefined
+          const start =
+            direct &&
+            pathTo(graph, args.node)
+              .reverse()
+              .find((key) => direct.roots.includes(key))
+          const load = direct && start ? () => direct.load(start) : loadPrototype
           try {
-            const app = apps.get(abortSignal) ?? load()
-            apps.set(abortSignal, app)
-            return { flowApp: await app, flowMount }
+            const app = apps.get(abortSignal) ?? load?.()
+            if (app) apps.set(abortSignal, app)
+            return {
+              flowApp: standalone && app ? await timedEntry(abortSignal, () => app) : await app,
+              start,
+            }
           } catch (error) {
             apps.delete(abortSignal)
+            if (direct && !abortSignal.aborted) retry()
+            else if (standalone && !abortSignal.aborted) entryFailed(abortSignal)
             if (!abortSignal.aborted) frame?.dispatchEvent(new Event(replayFailed))
             throw error
           }
@@ -126,23 +187,13 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
       loaded?.definition ? (
         <pre data-uf-definition>{loaded.definition}</pre>
       ) : node === 'overview' ? (
-        <FlowCanvas
-          warmup={checkpoint ?? options.warmup}
-          graph={graph}
-          storyId={id}
-          status={status}
-          initialMap={loaded?.flowMap}
-        />
+        <FlowCanvas graph={graph} storyId={id} status={status} initialMap={loaded?.flowMap} />
       ) : (
-        <Prototype key={node} App={loaded.flowApp ?? prototype} mount={loaded.flowMount} />
+        <Prototype key={node} App={loaded.flowApp ?? prototype} />
       ),
     play: async ({ id, args, canvasElement, loaded, abortSignal }) => {
       const { node } = args
       if (node === 'overview') return
-      if (loaded.flowMount) {
-        await loaded.flowMount.ready
-        if (abortSignal.aborted || !canvasElement.isConnected) return
-      }
       // Only the local capture tool requests this chunk.
       const recorder = window as Window & {
         __ufRecording?: boolean
@@ -150,40 +201,48 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
         __ufDefinition?: { id: string; graph: Flow; actions: string[] }
       }
       if (recorder.__ufRecording) recorder.__ufCapture = (await import('./capture')).capture
-      try {
-        if (direct) {
-          const enter = async (target: string) => {
-            if (abortSignal.aborted || !canvasElement.isConnected) return
-            const doc = canvasElement.ownerDocument
-            if (!Object.hasOwn(graph.nodes, target)) throw Error('流程節點不存在')
-            doc.documentElement.toggleAttribute(
-              'data-uf-keyboard-demo',
-              graph.nodes[target].keyboardDemo === true,
-            )
-            doc.querySelector('[data-flow-ready]')?.removeAttribute('data-flow-ready')
-            const element =
-              target === node ? await direct.locate(doc, node) : await direct.enter(doc, target, node)
-            if (abortSignal.aborted || !canvasElement.isConnected) return
-            if (!element?.isConnected || element.ownerDocument !== doc) throw Error('狀態未就緒 ' + target)
-            element.dataset.flowReady = target
-          }
-          await enter(node)
-          if (canvasElement.isConnected) signalReady(node, enter)
+      const close = standalone ? opening(graph.nodes[node].title, abortSignal) : undefined
+      const enter = async (active: AbortSignal) => {
+        if (standalone) document.title = graph.nodes[node].title + ' · ' + graph.title
+        if (loaded.start && checkpoint) {
+          const doc = canvasElement.ownerDocument
+          const start = loaded.start
+          doc.documentElement.toggleAttribute(
+            'data-uf-keyboard-demo',
+            graph.nodes[node].keyboardDemo === true,
+          )
+          const root = await checkpoint.locate(doc, start)
+          if (active.aborted || !canvasElement.isConnected) return
+          const element = node === start ? root : await checkpoint.enter(doc, node, start)
+          if (active.aborted || !canvasElement.isConnected) return
+          if (!element?.isConnected || element.ownerDocument !== doc) throw Error('狀態未就緒 ' + node)
+          element.dataset.flowReady = node
           return
         }
         const actions = steps(canvasElement.ownerDocument)
-        if (recorder.__ufRecording) recorder.__ufDefinition = { id, graph, actions: Object.keys(actions) }
-        await replay(graph, node, actions, canvasElement)
-        if (canvasElement.isConnected)
-          signalReady(
-            node,
-            options.warmup
-              ? (target, from) => replay(graph, target, actions, canvasElement, from)
-              : undefined,
-          )
+        if (recorder.__ufRecording)
+          recorder.__ufDefinition = {
+            id,
+            graph,
+            actions: Object.keys(actions),
+          }
+        await replay(graph, node, actions, canvasElement, active)
+        if (!active.aborted && canvasElement.isConnected) signalReady(node)
+      }
+      try {
+        if (standalone) await timedEntry(abortSignal, enter)
+        else await enter(abortSignal)
       } catch (error) {
-        if (canvasElement.isConnected) frame?.dispatchEvent(new Event(replayFailed))
+        if (loaded.start && !abortSignal.aborted && canvasElement.isConnected) {
+          retry()
+          return
+        }
+        if (abortSignal.aborted || !canvasElement.isConnected) return
+        if (standalone) entryFailed(abortSignal)
+        frame?.dispatchEvent(new Event(replayFailed))
         throw error
+      } finally {
+        close?.()
       }
     },
   }

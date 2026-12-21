@@ -18,6 +18,7 @@ const errors = []
 try {
   const p = await localPage(browser, url, { viewport: { width: 1440, height: 935 }, locale: 'zh-TW' }, errors)
   p.setDefaultTimeout(15000)
+  p.context().on('page', () => errors.push('瀏覽或沿線移動不應開新分頁'))
   await p.goto(url.href)
 
   await p
@@ -103,6 +104,25 @@ try {
         issues.push('body overflow')
       const frames = new Set(),
         edges = new Set()
+      const story = new URL(location.href)
+      function checkLink(a, node) {
+        if (!(a instanceof HTMLAnchorElement) || !node) {
+          issues.push('缺少原型連結 ' + node)
+          return
+        }
+        const url = new URL(a.href)
+        if (
+          url.origin !== story.origin ||
+          url.pathname !== story.pathname ||
+          url.searchParams.get('id') !== story.searchParams.get('id') ||
+          url.searchParams.get('viewMode') !== 'story' ||
+          url.searchParams.get('args') !== 'node:' + node ||
+          a.target !== '_blank' ||
+          !a.relList.contains('noopener') ||
+          !a.getAttribute('aria-label')?.includes('新分頁')
+        )
+          issues.push(node + ' 無法辨識新分頁或原型網址不符')
+      }
       let worst = 0,
         tip = 0
       for (const task of document.querySelectorAll('[data-task]')) {
@@ -110,12 +130,20 @@ try {
         const labels = []
         for (const n of task.querySelectorAll('[data-step]')) {
           frames.add(n.dataset.step)
-          const a = n.querySelector('a')
-          if (new URL(a.href).searchParams.get('args') !== 'node:' + n.dataset.step)
-            issues.push(n.dataset.step + ' deep link')
+          checkLink(n.querySelector('.uf-open'), n.dataset.step)
           const node = n.querySelector('img')
           await node.decode()
           if (node.naturalWidth !== data.width || node.naturalHeight !== data.height) issues.push(node.src)
+        }
+        const dots = Array.from(task.querySelectorAll('.uf-dot:not(.uf-key)'))
+        for (const dot of dots) {
+          const from = dot.dataset.ufFrom
+          checkLink(dot, from)
+          if (!data.edges.some((e) => e.from === from && e.from + '-' + e.to === dot.dataset.source))
+            issues.push('觸發點未連到來源畫面 ' + dot.dataset.source)
+          const mark = getComputedStyle(dot, '::before')
+          if (mark.content === 'none' || mark.display === 'inline' || mark.display === 'none')
+            issues.push('看不到觸發點 ' + dot.dataset.source)
         }
         for (const b of task.querySelectorAll('.uf-action')) {
           const a = b.getBoundingClientRect()
@@ -137,6 +165,14 @@ try {
           const r = img(e.from).getBoundingClientRect(),
             d = img(e.to).getBoundingClientRect()
           if (!e.key) {
+            // Multiple destinations can share one trigger. Its marker must
+            // remain centered on the source control even after a large zoom.
+            const marked = dots.some((dot) => {
+              if (dot.dataset.ufFrom !== e.from) return false
+              const rect = dot.getBoundingClientRect()
+              return Math.hypot(rect.x + rect.width / 2 - a.x, rect.y + rect.height / 2 - a.y) < 1
+            })
+            if (!marked) issues.push('觸發點未對齊 ' + e.from + ' ' + e.action)
             const dx = a.x - r.x - ((e.x + e.width / 2) * r.width) / data.width
             const dy = a.y - r.y - ((e.y + e.height / 2) * r.width) / data.width
             worst = Math.max(worst, Math.hypot(dx, dy))
@@ -161,6 +197,7 @@ try {
     errors.push(...out.issues.map((t) => width + ' ' + t))
   }
 
+  assert.equal(await p.locator('.uf-stage, iframe[data-uf-viewport]').count(), 0, '一般瀏覽不應載入內嵌原型')
   assert.deepEqual(errors, [])
   console.log('PASS')
 } finally {
