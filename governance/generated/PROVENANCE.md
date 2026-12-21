@@ -88,7 +88,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | deep-audit-waived-self-review-importer | `scripts/tools/import-waived-self-review.mjs` | `sha256:78919808512103c852bc011ef7606b51d6b5f4da01a99fce415041de857c28eb` |
 | deep-audit-waived-self-review-library | `scripts/lib/waived-self-review.mjs` | `sha256:5edd45339a8b6e42aff5c188ff4eaa04148b9ee3181ba35aed0a2367eb11e39a` |
 | deep-audit-waived-self-review-tests | `scripts/tests/tools/test-import-waived-self-review.mjs` | `sha256:1640bb6634f171f1a0c6e024cc949482d141c436103c6da4265ee73d17d0f55b` |
-| design-system-migration-tools | `packages/design-system/tools` | `sha256:0d59811039150465604c34ec3caf3bb8996587793f87754ad07a539cc5693ac4` |
+| design-system-migration-tools | `packages/design-system/tools` | `sha256:e99b21575f727114b6c1cbded4a9e704d0c7976df6706cbd0c54859aa7df7fc6` |
 | design-system-package-contract | `packages/design-system/package.json` | `sha256:dd9162b06c6701f2cf52ea58558de8bcae9d17657050de7c1958c7c766c22e7b` |
 | design-system-utility-registry | `packages/design-system/src/tokens/utility-registry.json` | `sha256:5eacf8aea74818e3217713a80a3d737dd641c558475ae38a8516759b5a136d7c` |
 | design-system-utility-registry-schema | `packages/design-system/src/tokens/utility-registry.schema.json` | `sha256:f43e3772db098c46211b04329c63408f01c47e6a3cf7a06bcdab98f600f5d54c` |
@@ -277,7 +277,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | product-seed-package-contract | `apps/template/package.json` | `sha256:ee9bea8ec13a58c7ed3071f35d6c6ebba37a25df69ffe6e94bc226f242214cc1` |
 | product-shared-instruction | `scripts/fork-role-sources/AGENTS.product.md` | `sha256:d8e252bcf353b4f9d5a8ce09a94e3d0b7cf92f2bf0cfd38046b6abd9a7092657` |
 | product-template-audit-workflow | `template/ds-product-template/.github/workflows/audit.yml` | `sha256:10abae84db1009fcb2d4036b465dac94270d28971b7a284bca73ba2057142bc4` |
-| product-template-documentation | `template/ds-product-template/docs` | `sha256:e4271f4543fbf37198579ed3b719060f076b7ffb27dbc37c3d29e5551ca46aee` |
+| product-template-documentation | `template/ds-product-template/docs` | `sha256:1bc308da5e7baf49c1c612bf5d268b50c8bcbbb5d3a382d2a717c2f773b39fe7` |
 | product-template-npm-policy | `template/ds-product-template/.npmrc` | `sha256:2984e2fb8b6ba8fad758ad0e18c3bc49be706a1e1ed56e1fc2b45ec4dfdc7f07` |
 | product-template-onboarding-banner | `template/ds-product-template/.devcontainer/onboard-banner.sh` | `sha256:762c1fda165b0f8c9d2f6e13ac313f37da65d427334328638f4445d29da50a63` |
 | product-template-package-contract | `template/ds-product-template/package.json` | `sha256:aedbf3149d129f7d4c9b6f6f0826ceb54d371e12b5c1ce83871fc8b80bab3e0b` |
@@ -349,7 +349,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:2dfbc04327ab04993bd680009b64c470e877d206defb384290ce501e2381a1f1` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:c8d612af44248007b4f6f3871cc78f6b077f3e83d9c5afd032960c7fe6c7c369` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:5f8cc4754e5dfb4fba223cf925cfafa040e800e015326549a4d27b50cf0338f7` |
-| repository-automation-corpus | `scripts` | `sha256:b804c07e8f1639a25f5db220d77477a1bf091c55360a6b8e46c6ab77f530c34a` |
+| repository-automation-corpus | `scripts` | `sha256:de266bb4392137b3617777c4ecf9fe4e5e08fa2245e99e28bd91dd2f489a9f0f` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

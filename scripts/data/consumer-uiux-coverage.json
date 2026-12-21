@@ -1087,7 +1087,7 @@
           "screenProbe": "<(?:AppShell|ChromeHeader|SidebarMenuButton|SidebarHeader|ActionBar)\\b|\\bh-\\[var\\(--chrome-header-height\\)\\]"
         },
         {
-          "what": "舊版或自組列可明列 DOM id 和尺寸。沒有 data-sidebar-size 也未宣告的列只能比對三種合法列高。",
+          "what": "舊版或自組列可明列 DOM id 和尺寸。未標記的側欄按鈕可從自身唯一的 DS 列內距辨識尺寸。沒有標記、宣告或可辨識內距的列只比對三種合法列高。",
           "item": "BL-739",
           "defended": "partial",
           "screenProbe": "<(?:SidebarMenuButton|SidebarHeader)\\b"

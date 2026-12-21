@@ -90,6 +90,7 @@ export const SOURCES = [
     // SidebarMenuButton(含 className 覆寫)與 SidebarMenuItem 裡手刻的列(直接放 <a> / <button>)
     select: '[data-sidebar="menu-button"], [data-sidebar="menu-item"] > :is(a, button):not([data-sidebar])',
     sizesFrom: { file: 'packages/design-system/src/components/Sidebar/sidebar.tsx', exportName: 'sidebarMeta' },
+    paddingFrom: 'packages/design-system/src/components/Field/field-wrapper.tsx',
     tierTokenFamily: 'field-height',
     minTokenFrom: 2, // see[1] 原句裡的 token
     markers: ['data-sidebar="menu-button"', 'data-sidebar="menu-item"', 'data-sidebar-size={size}']
@@ -195,10 +196,19 @@ export function buildUiGeometryContract() {
       const meta = readComponentMeta(read(src.sizesFrom.file), { exportName: src.sizesFrom.exportName })
       if (!meta.found || meta.error || !meta.meta?.sizes) throw new ContractSourceError(`${where}:讀不到 ${src.sizesFrom.file} ${src.sizesFrom.exportName}.sizes(${meta.error ?? '沒有這個 componentMeta'})`)
       if (!src.quote.includes(src.tierTokenFamily)) throw new ContractSourceError(`${where}:原句沒有提到 ${src.tierTokenFamily}`)
+      // Sidebar → ROW_PADDING_BY_SIZE → fieldRowPaddingY。只取列本身用的完整 class，不重寫內距公式。
+      const fields = read(src.paddingFrom).match(/^export const fieldRowPaddingY\b[^=]*=\s*\{([^{}]+)\}/m)
+      if (!fields) throw new ContractSourceError(`${where}:讀不到 ${src.paddingFrom} fieldRowPaddingY`)
+      const padding = [...fields[1].matchAll(/\b(\w+)\s*:\s*(['"])(py-\[[^\s'"]+\])\2/g)]
       const tiers = Object.keys(meta.meta.sizes).map((size) => {
         const token = `--${src.tierTokenFamily}-${size}`
         requireTokenDefined(token, where)
-        return { size, token }
+        const matches = padding.filter(([, key]) => key === size)
+        const paddingClass = matches[0]?.[3]
+        if (matches.length !== 1) throw new ContractSourceError(`${where}:fieldRowPaddingY.${size} 需要唯一的列內距 class`)
+        requireMarker({ file: src.sizesFrom.file, text: `${size}: ROW_PADDING_BY_SIZE.${size}` }, where)
+        requireMarker({ file: 'packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx', text: `fieldRowPaddingY.${size}` }, where)
+        return { size, token, paddingClass }
       })
       const minToken = oneToken(src.see[src.minTokenFrom - 1].quote, where)
       return { ...base, select: src.select, tiers, minToken, sizesFrom: `${src.sizesFrom.file} ${src.sizesFrom.exportName}.sizes` }

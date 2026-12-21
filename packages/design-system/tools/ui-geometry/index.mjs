@@ -15,7 +15,7 @@
 import { readFileSync } from 'node:fs'
 
 export const UI_GEOMETRY_CONTRACT_URL = new URL('./contract.json', import.meta.url)
-export const UI_GEOMETRY_CONTRACT_VERSION = 1
+export const UI_GEOMETRY_CONTRACT_VERSION = 2
 /** 對照表每一列的量法;量具(UI_GEOMETRY_PROBE)與判定(judgeUiGeometry)各有一段 */
 export const UI_GEOMETRY_KINDS = Object.freeze(['radius', 'box-height-token', 'row-height-tier', 'compressible-action-gap'])
 
@@ -100,6 +100,12 @@ export function validateUiGeometryContract(contract) {
     if (rule.kind === 'row-height-tier') {
       if (!nonEmpty(rule.select)) fail(`${rule.id} 缺 select`)
       if (!Array.isArray(rule.tiers) || !rule.tiers.length || rule.tiers.some((t) => !isRecord(t) || !nonEmpty(t.size) || !TOKEN.test(t.token ?? ''))) fail(`${rule.id} 的 tiers 不對`)
+      for (const { size, paddingClass } of rule.tiers) {
+        if (!nonEmpty(paddingClass) || /\s/.test(paddingClass)
+          || rule.tiers.some(t => paddingClass.includes(`var(${t.token})`) !== (t.size === size))) {
+          fail(`${rule.id} 的 ${size} paddingClass 與欄位高度 token 不符`)
+        }
+      }
       if (!TOKEN.test(rule.minToken ?? '')) fail(`${rule.id} 的 minToken 不對`)
     }
     if (rule.kind === 'compressible-action-gap') {
@@ -279,7 +285,7 @@ export const UI_GEOMETRY_PROBE = (contract) => {
         }
       }
     } else if (rule.kind === 'row-height-tier') {
-      // 只讀選中列本身的尺寸，包含 menu-item 直屬的手寫連結和按鈕。舊版無記號時保留三檔檢查，另列數量。
+      // 只讀選中列本身的尺寸，包含 menu-item 直屬的手寫連結和按鈕。未標記的列仍另計。只有元件自身唯一的 DS 內距能指明尺寸，不從實測高度反推。
       for (const el of document.querySelectorAll(rule.select)) {
         if (chrome(el)) continue
         const r = shown(el)
@@ -299,11 +305,15 @@ export const UI_GEOMETRY_PROBE = (contract) => {
         const multiLine = leaves.some((a) => a.text && a.h > lineH * 1.5)
           || leaves.some((a) => leaves.some((b) => b.top >= a.bottom - 0.5))
         const rowMin = parseFloat(cs.getPropertyValue(rule.minToken)) || 0
+        const size = el.getAttribute('data-sidebar-size')
+        const padding = size === null && !multiLine && el.getAttribute('data-sidebar') === 'menu-button'
+          ? rule.tiers.filter(t => el.classList.contains(t.paddingClass)) : []
         out.push({
           ...describe(el, r),
           height: round(r.height),
           multiLine,
-          size: el.getAttribute('data-sidebar-size'),
+          size,
+          ...(padding.length === 1 ? { paddingSize: padding[0].size } : {}),
           allowedPx: rule.tiers.map((t) => ({ size: t.size, px: round(Math.max(tokenPx(el, t.token), rowMin)) })),
         })
       }
@@ -548,7 +558,8 @@ export function judgeUiGeometry(result, contract) {
       } else if (rule.kind === 'row-height-tier') {
         if (m.multiLine) continue
         if (m.size == null) counts[`${rule.id}-unmarked`] = (counts[`${rule.id}-unmarked`] ?? 0) + 1
-        const tiers = m.size == null ? m.allowedPx : m.allowedPx.filter((t) => t.size === m.size)
+        const size = m.size ?? m.paddingSize
+        const tiers = size == null ? m.allowedPx : m.allowedPx.filter((t) => t.size === size)
         if (tiers.length === 0) {
           instrument.push(`${rule.id} 讀不到列尺寸 data-sidebar-size (${m.size || '缺少記號'})`)
         } else if (!tiers.some((t) => Math.abs(m.height - t.px) <= TOLERANCE)) {

@@ -202,9 +202,22 @@ function checkBuildNotices(appPath, logger) {
   if (!deps.vite || !deps['@qijenchen/design-system'] || !/(?:^|&&|;)\s*vite\s+build(?:\s|$)/.test(pkg?.scripts?.build)) return
   const notices = resolveA11yStaticFile(join(appPath, 'dist'), '/THIRD_PARTY_NOTICES.txt')
   try {
-    if (notices && readFileSync(notices, 'utf8').trim()) return
-  } catch { /* 無法讀取也要提醒 */ }
-  logger.log(`  提示 ${basename(appPath)}/dist 未找到有效的 THIRD_PARTY_NOTICES.txt 檔案，散布前請核對聲明與媒體授權（@qijenchen/storybook-config/README.md）`)
+    const text = notices && readFileSync(notices, 'utf8')
+    if (text?.trim()) {
+      // 只比對外掛明列 DS 的輸出。自製聲明、未打包 DS 的站與部署端另附的材料仍由產品確認。
+      if (!text.includes('@qijenchen/storybook-config (addons/third-party-notices)') || !/^(?:  - )?@qijenchen\/design-system /m.test(text)) return
+      const installed = createRequire(manifest).resolve('@qijenchen/design-system/package.json')
+      const version = JSON.parse(readFileSync(installed, 'utf8')).version
+      const source = readFileSync(join(dirname(installed), 'THIRD_PARTY_NOTICES.md'), 'utf8')
+      if (source.trim() && text.includes(`\n@qijenchen/design-system ${version}\n`) && text.includes(source)) return
+      logger.log(`  提示 ${basename(appPath)}/dist/THIRD_PARTY_NOTICES.txt 與已裝的 DS ${version} 版本或聲明全文不符，請重新建置並核對部署檔案`)
+      return
+    }
+  } catch {
+    logger.log(`  提示 ${basename(appPath)}/dist/THIRD_PARTY_NOTICES.txt 或已安裝的 DS 聲明無法讀取，請核對散布檔案`)
+    return
+  }
+  logger.log(`  提示 ${basename(appPath)}/dist 未找到有效的 THIRD_PARTY_NOTICES.txt 檔案，請確認 Vite 已套用 thirdPartyNoticesPlugin() 或由部署端提供聲明（@qijenchen/storybook-config/README.md）`)
 }
 
 /**

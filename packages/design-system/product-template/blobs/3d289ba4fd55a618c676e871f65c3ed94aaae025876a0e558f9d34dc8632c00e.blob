@@ -239,7 +239,9 @@ checks outstanding.
 For Vite applications, `sync-all` leaves the product's build configuration in your hands. Before
 distributing the site, check each app's output. The audit warns when a Vite app declaring the DS
 and running `vite build` directly lacks a readable, nonempty `dist/THIRD_PARTY_NOTICES.txt`.
-It cannot verify the contents or the deployment. If the app lacks third-party notices, follow the Vite example
+When the Vite plugin lists the DS in its output, the audit also compares the DS version and notice
+text with the package installed for that app. It cannot verify custom notices, other licenses or what
+reached the deployment. If the app lacks third-party notices, follow the Vite example
 in `node_modules/@qijenchen/storybook-config/README.md` and keep your existing plugins. Compare the
 deployed `THIRD_PARTY_NOTICES.txt` with the file produced by that build. Check separately licensed
 assets that bypass the bundler.

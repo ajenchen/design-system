@@ -220,6 +220,23 @@ async function runNonWebAppDiscoveryProbe(fixtureRoot) {
   assert.match((await runDiscoveryProbe(mixedDir)).text, /THIRD_PARTY_NOTICES/)
   writeFileSync(notices, 'fixture')
   assert.doesNotMatch((await runDiscoveryProbe(mixedDir)).text, /THIRD_PARTY_NOTICES/)
+  const sourceDir = join(mixedDir, 'tasks', 'node_modules', '@qijenchen', 'design-system')
+  mkdirSync(sourceDir, { recursive: true })
+  writeFileSync(join(sourceDir, 'package.json'), JSON.stringify({ version: '1.0.0' }))
+  writeFileSync(join(sourceDir, 'THIRD_PARTY_NOTICES.md'), 'Copyright owner\nTerms\n')
+  const prefix = '@qijenchen/storybook-config (addons/third-party-notices)\n'
+  const listed = prefix + '  - @qijenchen/design-system 1.0.0 (MIT)\n'
+  const generated = listed + '@qijenchen/design-system 1.0.0\nCopyright owner\nTerms\n'
+  for (const text of [prefix, generated]) {
+    writeFileSync(notices, text)
+    assert.doesNotMatch((await runDiscoveryProbe(mixedDir)).text, /THIRD_PARTY_NOTICES/)
+  }
+  for (const text of [listed, generated.replaceAll('1.0.0', '0.9.0'), generated.slice(0, -4)]) {
+    writeFileSync(notices, text)
+    const mismatch = await runDiscoveryProbe(mixedDir)
+    assert.equal(mismatch.status, 0, mismatch.text)
+    assert.match(mismatch.text, /THIRD_PARTY_NOTICES.*DS 1\.0\.0.*全文不符/)
+  }
 
   // (2) 有入口卻沒建出來 = 建置壞了:照舊紅、點名,不得被當成「不是網頁 app」靜默略過(M37)
   const brokenDir = join(fixtureRoot, 'broken-apps')
@@ -1071,6 +1088,19 @@ async function runUiGeometryBrowserProbe() {
     assert.match(entry.stdout, /1 個浮層觸發器未列為第一步/)
     assert.match(entry.stdout, /chrome-header-height 1440px 0 \/ 1024px 0/)
     assert.match(entry.stdout, /sidebar-row-height-unmarked 1440px 1 \/ 1024px 1/)
+    // 同一次兩寬量測。只有自己的、唯一的 DS 列內距可補未標尺寸。不能用高度 class 或相鄰元素猜。
+    const tier = size => UI_GEOMETRY.contract.rules.find(r => r.id === 'sidebar-row-height').tiers.find(t => t.size === size).paddingClass
+    const button = (id, cls, px) => `<button data-sidebar="menu-button" id="${id}" class="${cls}" style="height:${px}px" aria-label="#${id}">Projects</button>`
+    writeDiv(legacy('56px', '36px') + button('wrong-tier', tier('md'), 36) + button('right-tier', tier('md'), 32)
+      + button('conflicting', tier('md') + ' ' + tier('sm'), 36) + button('unrelated', 'h-[var(--field-height-md)]', 36)
+      + `<div data-sidebar="menu-item"><button id="custom" aria-label="#custom" class="${tier('md')}" style="height:36px">Archive</button></div>`)
+    const checked = runFixture(appsDir)
+    const log = checked.stdout + checked.stderr
+    assert.equal(checked.status, 1, log)
+    assert.match(log, /ui-geometry-sidebar-row-height:2 node/)
+    assert.match(log, /量到 36px,應為 md 32px.*#wrong-tier/)
+    assert.doesNotMatch(log, /#(?:right-tier|conflicting|unrelated|custom)\b/)
+    writeDiv(dialog(36, '', gaps(4, 8)) + legacy('56px', '36px'))
     const stateFile = join(appsDir, 'roadmap', 'audit-states.json')
     writeFileSync(stateFile, JSON.stringify([...layout, { ...SEARCH_STATE, returnFocus: true }]))
     const state = runFixture(appsDir)
@@ -1407,6 +1437,13 @@ async function runUiGeometryDecisionTable() {
   const contract = UI_GEOMETRY.contract
   const broken = (mutate) => { const copy = structuredClone(contract); mutate(copy); return () => validateUiGeometryContract(copy) }
   assert.throws(broken((c) => { c.version = 99 }), /version/)
+  assert.throws(broken((c) => {
+    const [a, b] = c.rules.find(r => r.kind === 'row-height-tier').tiers
+    const first = a.paddingClass
+    a.paddingClass = b.paddingClass
+    b.paddingClass = first
+  }), /paddingClass/)
+  assert.throws(broken((c) => { delete c.rules.find(r => r.kind === 'row-height-tier').tiers[0].paddingClass }), /paddingClass/)
   assert.throws(broken((c) => { c.rules.push({ ...c.rules[1] }) }), /id 重複/)
   assert.throws(broken((c) => { c.rules[1].kind = 'pixel-diff' }), /kind 不認得/)
   assert.throws(broken((c) => { c.rules.push({ ...c.rules[0], id: 'radius-two' }) }), /radius 那一列必須正好一列/)
@@ -1430,6 +1467,9 @@ async function runUiGeometryDecisionTable() {
   assert.deepEqual(ids(row(36, { size: 'lg' })), [], 'lg 列 36 → 綠')
   assert.deepEqual(ids(row(36, { size: null })), [], '手刻列沒有指定尺寸,保留原有三檔判準')
   assert.equal(judgeUiGeometry(geometryResult(row(36, { size: null })), contract).counts['sidebar-row-height-unmarked'], 1)
+  assert.deepEqual(ids(row(36, { size: null, paddingSize: 'md' })), ['sidebar-row-height'], '未標記的 md 列不能使用 lg 列高')
+  assert.deepEqual(ids(row(32, { size: null, paddingSize: 'md' })), [])
+  assert.deepEqual(ids(row(36, { size: 'lg', paddingSize: 'md' })), [], '明列的尺寸優先')
   assert.deepEqual(ids(row(40, { size: null })), ['sidebar-row-height'], '無尺寸記號的舊版列仍然會檢查高度')
   for (const size of ['', 'invalid']) {
     assert.match(judgeUiGeometry(geometryResult(row(36, { size })), contract).instrument.join(), /data-sidebar-size/)

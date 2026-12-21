@@ -1,6 +1,6 @@
 {
   "$comment": "由 scripts/tools/ui-geometry-contract.mjs 從規格原句、元件 componentMeta 與 token CSS 產生,不手改(--check 在 PR CI 驗)。量具與判定:同資料夾 index.mjs。",
-  "version": 1,
+  "version": 2,
   "radiusScale": [
     {
       "cls": "rounded-sm",
@@ -103,15 +103,18 @@
       "tiers": [
         {
           "size": "sm",
-          "token": "--field-height-sm"
+          "token": "--field-height-sm",
+          "paddingClass": "py-[calc((max(var(--field-height-sm),var(--item-row-min-h,0px))_-_1lh)_/_2)]"
         },
         {
           "size": "md",
-          "token": "--field-height-md"
+          "token": "--field-height-md",
+          "paddingClass": "py-[calc((max(var(--field-height-md),var(--item-row-min-h,0px))_-_1lh)_/_2)]"
         },
         {
           "size": "lg",
-          "token": "--field-height-lg"
+          "token": "--field-height-lg",
+          "paddingClass": "py-[calc((max(var(--field-height-lg),var(--item-row-min-h,0px))_-_1lh)_/_2)]"
         }
       ],
       "minToken": "--item-row-min-h",
