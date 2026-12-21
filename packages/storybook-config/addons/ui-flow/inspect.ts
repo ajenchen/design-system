@@ -1,7 +1,7 @@
 import { addons } from 'storybook/preview-api'
 import { useLayoutEffect, useState } from 'react'
-import type { InspectPayload } from '../ds-devmode/constants'
-import { recordedFrame, recordedPeer, recordedPick, recordedSpacing } from './recorded'
+import type { InspectPayload, LayerCommand } from '../ds-devmode/constants'
+import { recordedFrame, recordedPeer, recordedPick, createRecordedLayers } from './recorded'
 import type { MapData } from './scene'
 import { forwardMapKey } from './gestures'
 
@@ -12,11 +12,12 @@ const toggle = event('toggle')
 const clear = event('clear')
 const ready = 'ui-flow:replayed'
 export const replayFailed = 'ui-flow:failed'
-export type Point = { x: number; y: number; deep: boolean }
+export type Point = { x: number; y: number; deep: boolean; repeatFrom?: { x: number; y: number } }
 export type Visit = {
   id: string
   area: HTMLImageElement
   point: Point
+  repeated?: boolean
   hoverSource?: { text: string; x: number; y: number }
   origin: HTMLElement
 }
@@ -148,10 +149,10 @@ export function useCanvasMode(
         const point = {
           x: e.detail ? (e.clientX - box.left) / box.width : 0.5,
           y: e.detail ? (e.clientY - box.top) / box.height : 0.5,
-          deep: e.ctrlKey || e.metaKey || e.detail > 1 || bus.last(event('pick-mode'))?.[0] === 'dom',
+          deep: e.ctrlKey || e.metaKey || bus.last(event('pick-mode'))?.[0] === 'dom',
         }
         if (mode === 'off') bus.emit(toggle, 'live')
-        open({ id, area, point, origin: picking })
+        open({ id, area, point, origin: picking, repeated: e.detail > 1 })
         return
       }
       const action = el.closest('button')
@@ -190,7 +191,9 @@ export function connectFrame(
 ) {
   const outer = addons.getChannel()
   const viewport = frame.ownerDocument.defaultView?.frameElement
-  let recorded: InspectPayload | undefined
+  let layers: ReturnType<typeof createRecordedLayers> | undefined
+  let liveState: InspectPayload['liveState'] = 'idle'
+  let waiting = 0
   let snapshot: NonNullable<Awaited<ReturnType<typeof recordedFrame>>> | undefined
   let lastHit: InspectPayload | undefined
   let hover: Point | undefined
@@ -200,13 +203,15 @@ export function connectFrame(
   let owner: number | undefined
   let current: Visit | undefined
   let forwarding = false
-  let pending = true
+  let pending = false
   const stop = new AbortController()
   const active = () => !stop.signal.aborted
   const subscriptions: Array<() => void> = []
+  const liveListeners: Array<() => void> = []
   const listen = (channel: Channel, name: string, fn: (v: any) => void) => {
     channel.on(name, fn)
-    subscriptions.push(() => channel.off(name, fn))
+    const list = channel === outer ? subscriptions : liveListeners
+    list.push(() => channel.off(name, fn))
   }
   function relay(channel: Channel, name: string, value?: unknown) {
     if (forwarding || !active()) return
@@ -234,78 +239,105 @@ export function connectFrame(
     )
       current.origin.focus({ preventScroll: true })
   }
-  const unavailable = '無法重現這個畫面。請重試或回到流程。'
+  const unavailable = '無法載入這張畫面的規格。請重試，或點標題開啟原型。'
+  function publish() {
+    if (!layers || !active() || mode() === 'off') return
+    owner = layers.owner
+    const info: InspectPayload = { ...layers.payload(lastHit), liveState }
+    if (layers.preview && layers.preview.rect !== info.compareRect) info.previewRect = layers.preview.rect
+    outline(info.rect)
+    measure(info)
+    outer.emit(event('inspect'), info)
+  }
   function fallback(message: string) {
-    if (recorded && active() && mode() !== 'off') {
-      const info = {
-        ...(snapshot ? recordedSpacing(snapshot, recorded, lastHit) : recorded),
-        recordedOnly: true,
-      }
-      measure(info)
-      outer.emit(event('inspect'), info)
-    } else status(message)
-    done(message)
+    // Failed replays must never intercept a later click on the image.
+    cancelReplay()
+    if (layers) {
+      // A failed, explicitly requested live lookup cannot invalidate the
+      // frame the reader is actually measuring. Keep it fully navigable.
+      liveState = message === unavailable ? 'unavailable' : 'changed'
+      publish()
+    } else {
+      status(message)
+      done(message)
+    }
   }
   function compare(point?: Point) {
     if (!active() || mode() !== 'pin') return
     if (!point && !hover) return
     if (point && outer.last(event('pick-mode'))?.[0] === 'dom') point = { ...point, deep: true }
     hover = point
-    if (inner && !recorded) inner.emit(event('compare-point'), point ?? null)
-    else if (recorded && snapshot) {
-      const hit = point && recordedPeer(snapshot, recorded, point)
+    if (layers && snapshot) {
+      const hit = point && recordedPeer(snapshot, layers.spec, point)
       if (lastHit === hit) return
       lastHit = hit
-      const info = recordedSpacing(snapshot, recorded, hit)
-      measure(info)
-      outer.emit(event('inspect'), pending ? info : { ...info, recordedOnly: true })
-    }
+      publish()
+    } else if (inner) inner.emit(event('compare-point'), point ?? null)
   }
   function prepare(visit: Visit) {
-    owner = undefined
-    const previous = snapshot
-    snapshot = lastHit = hover = undefined
-    measure()
-    recorded = undefined
-    outline()
-    status(!pending && !inner ? unavailable : '正在讀取元件規格…')
-    const point = visit.point
     if (mode() === 'off') return
-    // A genuine discrepancy leaves the screenshot on top. Subsequent picks
-    // must still target what the reader sees, not the control behind it.
+    clearTimeout(waiting)
+    if (layers || pending || launch) cancelReplay()
+    owner = undefined
+    layers = snapshot = lastHit = hover = undefined
+    liveState = 'idle'
+    measure()
+    outline()
+    status('正在讀取元件規格…')
     if (inner) {
-      if (previous) {
-        recorded = recordedPick(previous, point)
-        if (recorded) {
-          snapshot = previous
-          outline(recorded.rect)
-        }
-      }
+      // After an explicit handoff, the visible surface is the live DOM.
+      pick(visit.point)
       return
     }
-    Promise.resolve(recordedFrame(story, id, data)).then((frame) => {
-      // Replay, a later click, another frame or closing Dev Mode can all win.
-      if (inner || !active() || current !== visit || mode() === 'off') return
-      const spec = frame && recordedPick(frame, point)
-      if (!frame || !spec) {
-        // No recorded answer at this point. Don't debounce the only way
-        // to resolve the click (including older captures and failed requests).
-        if (launch) {
-          clearTimeout(launch)
-          start()
-        }
-        return
-      }
+    done('loading')
+    const task = recordedFrame(story, id, data)
+    if (!task) return start()
+    // A stalled asset must not block the only remaining way to inspect.
+    // Once fallback starts, a late response can't replace the new surface.
+    waiting = window.setTimeout(start, 1500)
+    task.then((record) => {
+      if (!waiting || !active() || current !== visit || mode() === 'off') return
+      clearTimeout(waiting)
+      waiting = 0
+      const spec = record && recordedPick(record, visit.point)
+      if (!record || !spec) return start()
       if (mode() !== 'pin') relay(outer, toggle, 'pin')
-      snapshot = frame
-      recorded = spec
-      lastHit = hover && recordedPeer(frame, spec, hover)
-      const info = recordedSpacing(frame, spec, lastHit)
-      outline(spec.rect)
-      measure(info)
-      outer.emit(event('inspect'), pending ? info : { ...info, recordedOnly: true })
+      snapshot = record
+      layers = createRecordedLayers(record, spec)
+      lastHit = hover && recordedPeer(record, spec, hover)
+      publish()
     })
   }
+  function layer(command: LayerCommand) {
+    if (!layers) {
+      if (inner) relay(inner, event('layer'), command)
+      return
+    }
+    if (command.owner !== layers.owner) return
+    if (!layers.command(command)) {
+      if (command.action === 'back') frame.dispatchEvent(new CustomEvent(exitPreview))
+      return
+    }
+    if (command.owner !== layers.owner) {
+      cancelReplay()
+      liveState = 'idle'
+      lastHit = hover = undefined
+    }
+    publish()
+  }
+  // The map doesn't forward passive hover into the prototype. Releasing
+  // the pin in the mode menu must release its guides and actions as well.
+  listen(outer, toggle, (value: Mode) => {
+    if (!forwarding && value === 'live' && owner !== undefined && active())
+      frame.dispatchEvent(new CustomEvent(exitPreview))
+  })
+  listen(outer, event('layer'), layer)
+  listen(outer, event('request-live'), (key: number) => {
+    if (!layers || key !== layers.owner || mode() !== 'pin' || liveState === 'loading') return
+    liveState = 'loading'
+    publish()
+    start()
+  })
   let settle = 0
   function pick(point: Point, attempt = 0) {
     clearTimeout(settle)
@@ -316,28 +348,30 @@ export function connectFrame(
     if (pickMode) inner.emit(event('pick-mode'), pickMode)
     try {
       if (!inner.listenerCount(event('pick-point'))) throw Error('Dev Mode unavailable')
+      const target = layers?.point(point) ?? point
       inner.emit(event('pick-point'), {
-        ...point,
-        expectedName: recorded?.recorded,
+        ...target,
+        expectedName: layers?.spec.recorded,
+        ancestor: layers && target !== point ? { tag: layers.spec.tag, rect: layers.spec.rect } : undefined,
       })
       const doc = frame.contentDocument
       // Native smooth scrolling can outlast fonts and CSS transitions.
       // Keep the recorded answer visible and recheck *only* mismatches.
       // Never promote the transient layer under the pointer, or a stale pick.
-      if (recorded && doc && attempt < 3) {
+      if (layers && doc && attempt < 3) {
         relay(inner, clear)
         settle = window.setTimeout(
           () => {
-            if (current?.point === point && frame.contentDocument === doc && recorded) {
+            if (current?.point === point && frame.contentDocument === doc && layers) {
               pick(point, attempt + 1)
-              if (!recorded && hover) compare(hover)
+              if (!layers && hover) compare(hover)
             }
           },
           80 * (attempt + 1),
         )
         return
       }
-      if (recorded || !doc) throw Error('No selection')
+      if (layers || !doc) throw Error('No selection')
       if (!doc.querySelector('[data-ds-selection]')) {
         // A sparse story may leave part of its viewport empty. Clicking the
         // page background should act like clicking the space around the card.
@@ -351,68 +385,69 @@ export function connectFrame(
       done()
     } catch {
       relay(inner, clear)
-      fallback(recorded ? '原型與取景不符，保留取景規格。' : '無法選取這個位置。請點選其他元素，或重試。')
+      fallback('無法選取這個位置。請點選其他元素，或重試。')
     }
   }
+  // Keep focus on the canvas. Send an inspector command, never a keyboard
+  // event to the prototype (which may still have a focused form or menu).
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      const labels = e.key === 'h' || e.key === 'H'
+      if (
+        (!labels && !/^Arrow(Up|Down|Left|Right)$/.test(e.key)) ||
+        !e.isTrusted ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.shiftKey ||
+        !current ||
+        owner === undefined ||
+        mode() !== 'pin' ||
+        (!layers && inner?.last(toggle)?.[0] !== 'pin') ||
+        (e.target !== current.origin && e.target !== current.area.closest('.uf-scroll')) ||
+        !viewport?.closest('.uf-stage[data-expanded=false]')
+      )
+        return
+      e.preventDefault()
+      e.stopPropagation()
+      if (labels) {
+        if (e.repeat) return
+        if (layers) {
+          layers.toggleLabels()
+          publish()
+        } else if (inner) relay(inner, event('toggle-labels'), owner)
+      } else layer({ owner, action: 'navigate', key: e.key })
+    },
+    { capture: true, signal: stop.signal },
+  )
   function attach(channel: Channel) {
     if (!active()) return
-    // Keep focus on the canvas. Send an inspector command, never a keyboard
-    // event to the prototype (which may still have a focused form or menu).
-    window.addEventListener(
-      'keydown',
-      (e) => {
-        const labels = e.key === 'h' || e.key === 'H'
-        if (
-          (!labels && !/^Arrow(Up|Down|Left|Right)$/.test(e.key)) ||
-          !e.isTrusted ||
-          e.defaultPrevented ||
-          e.isComposing ||
-          e.altKey ||
-          e.ctrlKey ||
-          e.metaKey ||
-          e.shiftKey ||
-          !current ||
-          pending ||
-          recorded ||
-          owner === undefined ||
-          mode() !== 'pin' ||
-          channel.last(toggle)?.[0] !== 'pin' ||
-          (e.target !== current.origin && e.target !== current.area.closest('.uf-scroll')) ||
-          !viewport?.closest('.uf-stage[data-expanded=false][data-ready=true]')
-        )
-          return
-        e.preventDefault()
-        e.stopPropagation()
-        if (labels) {
-          if (!e.repeat) relay(channel, event('toggle-labels'), owner)
-        } else relay(channel, event('layer'), { owner, action: 'navigate', key: e.key })
-      },
-      { capture: true, signal: stop.signal },
-    )
-    for (const key of [
-      'layer',
-      'pick-mode',
-      'select-ancestor',
-      'force-state',
-      'hotmap-highlight',
-      'hotmap-clear',
-    ]) {
+    for (const key of ['pick-mode', 'select-ancestor', 'force-state', 'hotmap-highlight', 'hotmap-clear']) {
       const name = event(key)
-      listen(outer, name, (v) => relay(channel, name, v))
+      const forward = (v: unknown) => {
+        if (!layers) relay(channel, name, v)
+      }
+      outer.on(name, forward)
+      liveListeners.push(() => outer.off(name, forward))
     }
-    listen(outer, toggle, (v: Mode) => {
-      if (!forwarding && v !== channel.last(toggle)?.[0]) relay(channel, toggle, v)
-    })
+    const forwardMode = (v: Mode) => {
+      if (!layers && !forwarding && v !== channel.last(toggle)?.[0]) relay(channel, toggle, v)
+    }
+    outer.on(toggle, forwardMode)
+    liveListeners.push(() => outer.off(toggle, forwardMode))
     listen(channel, toggle, (v: Mode) => {
-      if (!forwarding && v !== mode()) relay(outer, toggle, v)
+      if (!layers && !forwarding && v !== mode()) relay(outer, toggle, v)
     })
     // Layer navigation can reply synchronously while relay is still running.
     listen(channel, event('inspect'), (payload: InspectPayload) => {
       if (!active() || mode() === 'off') return
-      if (recorded) {
+      if (layers) {
         // A hover-only action or a changed replay must not silently replace
         // the user's selection with the container behind it.
-        const { tag, rect } = recorded
+        const { tag, rect } = layers.spec
         const axes = ['x', 'y', 'width', 'height'] as const
         // A popup may snap to a neighboring CSS pixel. Allow a one-pixel
         // translation only, never a different control, size or distant target.
@@ -424,7 +459,7 @@ export function connectFrame(
           })
         )
           return
-        recorded = undefined
+        layers = undefined
         snapshot = lastHit = undefined
       }
       owner = payload.layers?.path.at(-1)?.key
@@ -432,9 +467,10 @@ export function connectFrame(
       outer.emit(event('inspect'), payload)
     })
     listen(channel, event('reveal'), () => {
-      if (active()) outer.emit(event('reveal'))
+      if (!layers && active()) outer.emit(event('reveal'))
     })
     listen(channel, clear, () => {
+      if (layers) return
       owner = undefined
       if (active() && !forwarding) {
         measure()
@@ -447,9 +483,16 @@ export function connectFrame(
       if (hover) compare(hover)
     } else done()
   }
-  function detach() {
-    for (const unsubscribe of subscriptions.splice(0)) unsubscribe()
+  function cancelReplay() {
+    clearTimeout(launch)
+    clearTimeout(settle)
+    clearTimeout(timeout)
+    launch = 0
+    pending = false
+    for (const unsubscribe of liveListeners.splice(0)) unsubscribe()
     inner?.emit(toggle, 'off')
+    inner = undefined
+    frame.remove()
   }
   const fail = () => {
     if (!stop.signal.aborted && pending) {
@@ -463,12 +506,15 @@ export function connectFrame(
     // would mount a second application on the same thread as the gesture.
     // Recheck only while this pick is current. A reflow can cancel a
     // gesture without emitting viewend, so don't rely on an event alone.
+    if (!active() || mode() === 'off') return
+    waiting = 0
     const pane = current?.area.closest<HTMLElement>('.uf-scroll')
-    if (recorded && (pane?.dataset.animating || pane?.dataset.moving)) {
+    if (layers && (pane?.dataset.animating || pane?.dataset.moving)) {
       launch = window.setTimeout(start, 80)
       return
     }
     launch = 0
+    pending = true
     frame.src = url
     // Only allocate the nested browsing context when replay really starts.
     // Rapid picks can now be answered without initializing a blank document.
@@ -519,7 +565,7 @@ export function connectFrame(
         window.clearTimeout(timeout)
         restoreCanvasFocus()
       } catch {
-        fail()
+        if (frame.contentDocument === doc) fail()
       }
     },
     { signal: stop.signal },
@@ -528,26 +574,24 @@ export function connectFrame(
     frame,
     compare,
     sync(visit: Visit) {
-      const moved = current?.point !== visit.point
-      if (!current || (launch && moved)) {
-        // A replay competes for the same thread as the next selection.
-        // Let rapid picks settle. Normal entry and legacy frames start now.
-        clearTimeout(launch)
-        if (data.specs?.[id] && mode() !== 'off') launch = window.setTimeout(start, 200)
-        else start()
-      }
-      current = visit
-      if (moved) {
-        prepare(visit)
-        pick(visit.point)
-      }
+      if (current?.point === visit.point) return
+      // The browser counts clicks on the whole image. At overview scale
+      // two taps on distinct components can be just a few pixels apart.
+      // Only drill down after confirming both hits have the same host.
+      if (visit.repeated && current?.area === visit.area) {
+        const { x, y } = current.point
+        current = { ...visit, point: { ...visit.point, repeatFrom: { x, y } } }
+      } else current = visit
+      // A legacy image has a single source of truth. Reuse the loading
+      // document and let attach() resolve only the latest tap.
+      if (pending && !layers && !data.specs?.[id]) return
+      prepare(current)
     },
     dispose() {
-      clearTimeout(settle)
-      clearTimeout(launch)
       stop.abort()
-      clearTimeout(timeout)
-      detach()
+      clearTimeout(waiting)
+      for (const unsubscribe of subscriptions.splice(0)) unsubscribe()
+      cancelReplay()
       outer.emit(clear)
       // A released pin leaves Dev Mode on, without the old slot's payload.
       if (mode() === 'pin') outer.emit(toggle, 'live')

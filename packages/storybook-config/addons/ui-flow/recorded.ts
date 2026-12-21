@@ -1,5 +1,11 @@
-import type { InspectPayload } from '../ds-devmode/constants'
-import { comparison, spacing } from '../ds-devmode/utils/spacing'
+import {
+  LAYER_PAGE_SIZE as pageSize,
+  type InspectPayload,
+  type Layer,
+  type LayerCommand,
+  type LayerContext,
+} from '../ds-devmode/constants.js'
+import { comparison, spacing } from '../ds-devmode/utils/spacing.js'
 import type { Point } from './inspect'
 import type { MapData } from './scene'
 
@@ -63,7 +69,7 @@ export function recordedFrame(story: string, id: string, data: MapData) {
   return request.task
 }
 
-function hitAt(frame: Frame, point: Point) {
+function hitAt(frame: Frame, point: Pick<Point, 'x' | 'y'>) {
   const x = point.x * frame.width
   const y = point.y * frame.height
   return frame.hits.find(([l, t, r, b]) => l <= x && x < r && t <= y && y < b)
@@ -73,8 +79,10 @@ export function recordedPick(frame: Frame, point: Point) {
   const hit = hitAt(frame, point)
   if (!hit) return
   const leaf = frame.nodes[hit[4]]
+  const previous = point.repeatFrom && hitAt(frame, point.repeatFrom)
+  const deep = point.deep || (previous && frame.nodes[previous[4]]?.host === leaf?.host)
   if (point.deep && leaf?.spec.tag === 'svg') return
-  const spec = (point.deep ? leaf : frame.nodes[leaf?.host])?.spec
+  const spec = (deep ? leaf : frame.nodes[leaf?.host])?.spec
   if (spec?.recorded && spec.rect.width > 0 && spec.rect.height > 0) return spec
 }
 
@@ -126,4 +134,145 @@ export function recordedSpacing(frame: Frame, spec: InspectPayload, compare?: In
     })
     .map((n) => n.spec.rect)
   return { ...spec, guides: spacing(spec.rect, parent, peers), siblingDistance: null, compareRect: undefined }
+}
+
+// Reserve disjoint keys for each pick. An old panel event must not select
+// a layer in a different image or in the live inspector (positive keys).
+let nextKey = -1
+export function createRecordedLayers(frame: Frame, initial: InspectPayload) {
+  const { nodes } = frame
+  const base = nextKey
+  nextKey -= nodes.length
+  const key = (i: number) => base - i
+  const children = new Map<number, number[]>()
+  const parents = nodes.map(({ parent, host }, i) => {
+    // Early recordings stored only a leaf and its nearest control.
+    const up = parent ?? host
+    if (up === i || !nodes[up]) return
+    const list = children.get(up) ?? []
+    list.push(i)
+    children.set(up, list)
+    return up
+  })
+  let current = nodes.findIndex((node) => node.spec === initial)
+  let entry = nodes[current].host
+  let preview: number | undefined
+  let page = 0
+  let labelsHidden = false
+  const targets = new Map<number, number>()
+  const describe = (i: number): Layer => {
+    const {
+      tag,
+      rect: { width, height },
+      recorded,
+    } = nodes[i].spec
+    targets.set(key(i), i)
+    return { key: key(i), tag, name: recorded || tag, box: width || height ? { width, height } : null }
+  }
+  function adjacent(direction: string) {
+    const parent = parents[current]
+    if (direction === 'ArrowUp') return parent
+    if (direction === 'ArrowDown') return children.get(current)?.[0]
+    if (parent === undefined || (direction !== 'ArrowLeft' && direction !== 'ArrowRight')) return
+    const peers = children.get(parent)!
+    return peers[peers.indexOf(current) + (direction === 'ArrowLeft' ? -1 : 1)]
+  }
+  function context(): LayerContext {
+    targets.clear()
+    const path: Layer[] = []
+    for (let i: number | undefined = current; i !== undefined && !targets.has(key(i)); i = parents[i]) {
+      path.push(describe(i))
+    }
+    path.reverse()
+    if (!targets.has(key(entry))) entry = current
+    const parts = children.get(current) ?? []
+    const end = (page + 1) * pageSize
+    const peers: Layer[] = []
+    if (!parts.length) {
+      for (const direction of ['ArrowLeft', 'ArrowRight']) {
+        const i = adjacent(direction)
+        if (i !== undefined) peers.push(describe(i))
+      }
+    }
+    return {
+      path,
+      children: parts.slice(page * pageSize, end).map(describe),
+      peers,
+      page,
+      more: parts.length > end,
+    }
+  }
+  let layers = context()
+  function command(c: LayerCommand): boolean {
+    if (c.owner !== key(current)) return false
+    let next: number | undefined
+    if (c.action === 'preview') {
+      next = c.key === null ? undefined : targets.get(c.key)
+      if ((c.key !== null && next === undefined) || next === preview || next === current) return false
+      preview = next
+      return true
+    }
+    if (c.action === 'page') {
+      if (!(c.page === page + 1 && layers.more) && !(c.page === page - 1 && page > 0)) return false
+      page = c.page
+    } else {
+      if (c.action === 'select' && c.key !== null) next = targets.get(c.key)
+      if (c.action === 'navigate') next = adjacent(c.key)
+      if (c.action === 'back' && current !== entry) next = parents[current]
+      if (next === undefined || next === current) return false
+      current = next
+      page = 0
+    }
+    preview = undefined
+    layers = context()
+    return true
+  }
+  return {
+    get owner() {
+      return key(current)
+    },
+    get spec() {
+      return nodes[current].spec
+    },
+    get preview() {
+      return preview === undefined ? undefined : nodes[preview].spec
+    },
+    point(initialPoint: Point): Point {
+      const spec = nodes[current].spec
+      if (spec === initial) return initialPoint
+      // The center of a clipped control may be outside the viewport or
+      // obscured by an unrelated overlay. Use a visible pixel of our own,
+      // or of a descendant if the wrapper has no exposed surface.
+      let best: number[] | undefined
+      for (const own of [true, false]) {
+        for (const hit of frame.hits) {
+          if (own ? hit[4] !== current : !contains(frame, current, hit[4])) continue
+          if (!best || hit[2] - hit[0] > best[2] - best[0]) best = hit
+        }
+        if (best) break
+      }
+      if (!best) return { ...initialPoint, deep: true }
+      const [l, t, r, b] = best
+      return { x: (l + r) / (2 * frame.width), y: (t + b) / (2 * frame.height), deep: true }
+    },
+    payload(peer?: InspectPayload): InspectPayload {
+      const spec = nodes[current].spec
+      // Only siblings get a comparison. A parent/child hover previews
+      // its outline without inventing a gap between overlapping boxes.
+      if (preview !== undefined && parents[preview] === parents[current]) peer = nodes[preview].spec
+      const result = { ...recordedSpacing(frame, spec, peer), layers, labelsHidden }
+      if (!layers.path.at(-1)?.box) {
+        result.contentRect = undefined
+        result.parentRect = result.distancesToParent = null
+        result.guides = []
+        result.compareRect = undefined
+        result.siblingDistance = null
+      }
+      return result
+    },
+    command,
+    toggleLabels() {
+      labelsHidden = !labelsHidden
+    },
+  }
 }

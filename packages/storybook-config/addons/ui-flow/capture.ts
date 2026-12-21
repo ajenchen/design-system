@@ -22,10 +22,21 @@ export function capture() {
     return id
   }
   const hits = hitRegions(index)
-  // Include the same nearest controls as live picking, even when all their
-  // pixels belong to descendants. Array iteration visits newly added hosts.
-  const hosts: number[] = []
-  for (const el of elements) hosts.push(index(pick(el, 'component')))
+  if (!hits.length) return { hits, nodes: [] }
+  // A wrapper may be fully covered by a child. Keep its place in the
+  // document tree even if no pointer can hit its own background.
+  for (const el of elements) {
+    index(pick(el, 'component'))
+    if (el.parentElement) index(el.parentElement)
+  }
+  // Hit regions are discovered by paint geometry, not by sibling order.
+  const original = elements.slice()
+  elements.sort((a, b) =>
+    a === b ? 0 : a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+  )
+  elements.forEach((el, i) => ids.set(el, i))
+  for (const hit of hits) hit[4] = ids.get(original[hit[4]])!
+  const hosts = elements.map((el) => ids.get(pick(el, 'component')) ?? ids.get(el)!)
   const sources = recordSources(elements)
   const nodes = elements.map((el, i) => {
     const spec = measureSpec(el, sources[i])
