@@ -84,6 +84,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import { chromium } from 'playwright'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1563,6 +1564,9 @@ export async function runConsumerA11yAudit({
       if (measured.loading?.length) manualReview = true
       if (measured.loading?.length) logger.log(`  提示 ${measured.loading.join('、')} 等候後仍有 aria-busy，未確認載入後的內容`)
       if (measured.unlisted > 0) logger.log(`  提示 入口原視窗有 ${measured.unlisted} 個浮層觸發器未列為第一步，請確認 audit-states.json 是否涵蓋代表情境`)
+      // 互動狀態會重測全頁。只縮短同站、同規則、各寬度有序明細皆相同的輸出。
+      // 明細相同不代表同一個 DOM 節點。每個狀態仍有自己的判定和登記。
+      const repeatedGeometry = new Map()
       for (const [i, state] of auditStates.entries()) {
         const sample = measured.states?.[i]
         if (sample?.id !== state.id) throw new Error(`沒有量到狀態 ${state.id} 的完整寬度`)
@@ -1582,7 +1586,13 @@ export async function runConsumerA11yAudit({
         logger.log(`  狀態 ${state.id} (${state.role} ${state.name})：${via}axe 與 UI 幾何${focus}已量測，${findings.length} 條違規`)
         if (sample.pointer === 'covered') logger.log(`  提示 ${state.id}（${sample.geometry.at(-1).viewport.width}px）關窗還焦後，原觸發器 9 個樣點均先命中其他元素，請確認指標操作`)
         if (sample.pointer === 'unmeasured') logger.log(`  提示 ${state.id} 關窗還焦後未量到指標落點`)
-        for (const finding of findings) violations.push({ ...finding, id: `state-${state.id}--${finding.id}` })
+        for (const finding of findings) {
+          const violation = { ...finding, id: `state-${state.id}--${finding.id}` }
+          violations.push(violation)
+          if (view.violations.includes(finding) && geometryVerdict.violations.some(entry => isDeepStrictEqual(entry, finding))) {
+            repeatedGeometry.set(violation, finding.id)
+          }
+        }
       }
       // devWarnings 不是陣列 = 收集器沒量到(不讀成 0 則)
       const devWarnings = validateDsDevWarningRecords(measured.devWarnings)
@@ -1598,6 +1608,10 @@ export async function runConsumerA11yAudit({
             ? (recorded ? `❌ more than the ${recorded} recorded` : '❌ not recorded')
             : `recorded ${recorded}`
           logger.log(`     - ${violation.id}: ${violation.description}(${violation.nodes.length} node(s); ${verdict})`)
+          if (repeatedGeometry.has(violation)) {
+            logger.log(`         · 明細同入口 ${repeatedGeometry.get(violation)}，仍獨立判定`)
+            continue
+          }
           if (violation.id.startsWith(UI_GEOMETRY_RULE_PREFIX) || violation.id.startsWith('state-') || violation.id.startsWith('responsive--')) {
             for (const node of violation.nodes) {
               const target = violation.id.includes(UI_GEOMETRY_RULE_PREFIX) ? '' : `${node.target.join(' › ')} `

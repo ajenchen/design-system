@@ -1684,6 +1684,32 @@ async function runUiGeometryDecisionTable() {
     const hidden = await replay(geometryAt(header48(56)))
     assert.equal(hidden.status, 1, hidden.text)
     assert.match(hidden.text, /web › state-search--ui-geometry-chrome-header-height:2 node\(s\), not recorded/)
+    // 同一組明細只列一次，入口有登記也不能抵銷狀態的違規。
+    const repeated = (geometry) => run({ auditUrl: async () => ({
+      ...auditResult([], [], geometryAt(header48(56))),
+      states: [{ id: 'search', violations: [], geometry }],
+    }) })
+    const same = await repeated(geometryAt(header48(56)))
+    assert.equal(same.status, 1, same.text)
+    assert.match(same.text, /state-search--ui-geometry-chrome-header-height:2 node\(s\), not recorded/)
+    assert.match(same.text, /明細同入口 ui-geometry-chrome-header-height，仍獨立判定/)
+    assert.equal(same.text.match(/量到 56px,應為 48px/g)?.length, 2, same.text)
+    for (const change of [
+      row => { row.height = 57 },
+      row => { row.label = '其他頁首' },
+      row => { row.cls = 'flex h-14' },
+      (row, rows) => { rows.push({ ...row }) },
+      (_, rows) => { rows.length = 0 },
+    ]) {
+      const sample = geometryAt(header48(56))
+      sample[1].result = geometryResult(header48(56))
+      const rows = sample[1].result.measured['chrome-header-height']
+      change(rows[0], rows)
+      const different = await repeated(sample)
+      assert.equal(different.status, 1, different.text)
+      assert.doesNotMatch(different.text, /明細同入口/)
+      assert.match(different.text, /state-search--ui-geometry-chrome-header-height:.*\n +· 寬 1440px:/)
+    }
     writeFileSync(path, JSON.stringify([{ ...SEARCH_STATE, role: 'alertdialog', returnFocus: true }]))
     const focusMissing = await replay(geometryAt())
     assert.equal(focusMissing.status, 1, focusMissing.text)

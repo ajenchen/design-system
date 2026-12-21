@@ -1400,7 +1400,7 @@
     },
     {
       "path": "docs/05-troubleshooting.md",
-      "sha256": "bbdd3b093c78423eaf949ce57803da892160684f1f41f7e44b07f277b420a4ae",
+      "sha256": "45caf76bebcfc3f17c17f48a941180ac2e1a425fe2e44b6826dd75b1067b479e",
       "mode": "644"
     },
     {
@@ -1475,7 +1475,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "05cbcbd00925d4eb39f5bea0c3d86d3af21456d658f580da49d28e960a49b29a",
+      "sha256": "bbc6dfb4bf35e4c5f0cd81e0630c5a65230ae888d71de88b3d871cc960ee5d14",
       "mode": "644"
     },
     {
@@ -1545,7 +1545,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "e86ffd4468eec3f4f53eb83905be9fb81e622781424ab7ffe5e2b0259093b96d",
+      "sha256": "73c017db7532b509b6bf3cc9cd271135492b77fcfcb61767955d53f82ec28798",
       "mode": "755"
     },
     {
