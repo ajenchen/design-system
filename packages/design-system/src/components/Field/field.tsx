@@ -224,7 +224,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     const generatedId = React.useId()
     const id = idProp ?? generatedId
     const labelId = `${id}-label`
-    const descriptionId = `${id}-description`
+    const defaultDescriptionId = `${id}-description`
     const errorId = `${id}-error`
 
     // FieldGroup cascade:group 的 labelWidth 是 fallback,單行 labelWidth 覆寫;數字 = px
@@ -240,14 +240,14 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     const labelNodes: React.ReactNode[] = []
     const labelActionNodes: React.ReactNode[] = []
     const controlNodes: React.ReactNode[] = []
-    const descriptionNodes: React.ReactNode[] = []
+    const descriptionNodes: React.ReactElement<{ id?: string }>[] = []
     const errorNodes: React.ReactNode[] = []
 
     React.Children.forEach(children, (child) => {
       const slot = resolveSlotKind(child)
       if (slot === 'label') labelNodes.push(child)
       else if (slot === 'labelAction') labelActionNodes.push(child)
-      else if (slot === 'description') descriptionNodes.push(child)
+      else if (slot === 'description' && React.isValidElement<{ id?: string }>(child)) descriptionNodes.push(child)
       else if (slot === 'error') errorNodes.push(child)
       else controlNodes.push(child)
     })
@@ -322,10 +322,15 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     const size: FieldSize = resolvedPreferredSize ?? 'md'
     const sizeExplicit = resolvedPreferredSize != null
 
+    // 公開的欄位狀態保留預設 id。控件只連到實際畫出的說明，使用端另給的 id 優先。
+    const descriptionId = descriptionNodes.length
+      ? descriptionNodes.map((node) => node.props.id ?? defaultDescriptionId).join(' ') || undefined
+      : undefined
     const contextValue = React.useMemo<FieldContextValue>(
       () => ({
         id,
         labelId,
+        defaultDescriptionId,
         descriptionId,
         errorId,
         mode,
@@ -344,7 +349,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
         controlLayout,
         hasFieldWrapper: true,
       }),
-      [id, labelId, descriptionId, errorId, mode, variant, disabled, required, invalid, size, sizeExplicit, registerPreferredSize, registerControlError, countId, registerControlCount, registerControlHeight, orientation, controlLayout]
+      [id, labelId, defaultDescriptionId, descriptionId, errorId, mode, variant, disabled, required, invalid, size, sizeExplicit, registerPreferredSize, registerControlError, countId, registerControlCount, registerControlHeight, orientation, controlLayout]
     )
 
     // Control area：兩種佈局模型,「第一行內容中線」都錨在 field-height/2,
@@ -661,7 +666,7 @@ const FieldDescription = React.forwardRef<
   return (
     <p
       ref={ref}
-      id={idProp ?? ctx?.descriptionId}
+      id={idProp ?? ctx?.defaultDescriptionId}
       className={cn(
         FIELD_TEXT_CLASS,
         disabled ? 'text-fg-disabled' : 'text-fg-secondary',

@@ -28,7 +28,9 @@
  *        Field 停用時跟著停用,沒有 FieldLabel 就不畫。
  *   紅(三): 任一條不成立 → 指名 exit 1;--selftest 五個突變(塞回 <label>、拿掉 nowrap、加上下內距、停用不跟 Field、沒有標籤照畫)
  *        各自必紅在它負責的那一條,現行必綠。
- *   綠(二 / 三): 現行原始碼兩組都 0 條。
+ *   保證(四，field.spec.md「驗證與 aria 屬性」) 控件只連到存在的說明，錯誤與字數各自接線。
+ *        與保證(二)共用打包，檢查沒有說明、只剩錯誤、說明和錯誤並存、自訂 id 與計數。多接一個不存在的 id 也要紅。
+ *   綠(二 / 三 / 四): 現行原始碼三組都 0 條。
  * Field 內的控件不得自帶 `id` —— 否則標籤與控件的關聯會**沉默斷掉**(2026-09-21)
  *
  * 形狀:
@@ -64,12 +66,26 @@ const SELFTEST = process.argv.includes('--selftest')
 const INFO_TEXT = '開立公司發票才需要填寫;個人發票可以留空'
 const LABEL_HARNESS = `
 import { renderToStaticMarkup } from 'react-dom/server'
-import { Field, FieldLabel } from '@/design-system/components/Field/field'
+import { Field, FieldLabel, FieldDescription, FieldError, useFieldState } from '@/design-system/components/Field/field'
+import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Input } from '@/design-system/components/Input/input'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+function PublicId() {
+  return <span data-public-description={useFieldState()?.descriptionId} />
+}
 globalThis.__fieldLabelMarkup = renderToStaticMarkup(
   <TooltipProvider><Field id="tax-id"><FieldLabel info=${JSON.stringify(INFO_TEXT)}>統一編號</FieldLabel><Input placeholder="8 碼數字" /></Field></TooltipProvider>
 )
+globalThis.__fieldReferences = renderToStaticMarkup(<>
+  <Field id="plain"><Input /><PublicId /></Field>
+  <Field id="bad" invalid><Input /><FieldError>已有同名範本</FieldError></Field>
+  <Field id="both" invalid><Input /><FieldDescription>僅供團隊使用</FieldDescription><FieldError>請更名</FieldError></Field>
+  <Field id="custom"><Input /><FieldDescription id="help">輸入單號</FieldDescription><PublicId /></Field>
+  <span id="external">其他說明</span>
+  <Field id="caller"><Input aria-describedby="external" /><FieldDescription>備註</FieldDescription></Field>
+  <Field id="only"><Input showCount /></Field>
+  <Field id="notes"><Textarea showCount /><FieldDescription>備註</FieldDescription></Field>
+</>)
 `
 const LABELABLE = /<(button|input|select|textarea|meter|output|progress)\b/u
 
@@ -89,14 +105,42 @@ export function labelMarkupProblems(html) {
   return problems
 }
 
+// 逐一檢查完整的 id 清單，錯誤接對了也不能留下已撤下的說明。
+// 計數由 layout effect 登記，伺服器渲染只驗控件端的 id 與順序。計數節點由 link-input-error-text-invariant 在瀏覽器驗。
+function referenceProblems(html) {
+  if (!html) throw new InstrumentError('沒有渲染出欄位接線樣本')
+  const problems = []
+  const controls = html.match(/<(?:input|textarea)\b[^>]*>/gu) ?? []
+  const ids = [...html.matchAll(/\sid="([^"]+)"/gu)].map((m) => m[1])
+  for (const [id, description, error] of [
+    ['plain'], ['bad', undefined, 'bad-error'], ['both', 'both-description', 'both-error'],
+    ['custom', 'help'], ['caller', 'external'], ['only', 'only-count'], ['notes', 'notes-description notes-count'],
+  ]) {
+    const tag = controls.find((s) => s.includes(` id="${id}"`))
+    if (!tag) throw new InstrumentError(`找不到控件 ${id}`)
+    const actual = tag.match(/\saria-describedby="([^"]*)"/u)?.[1]
+    const message = tag.match(/\saria-errormessage="([^"]*)"/u)?.[1]
+    if (actual !== description) problems.push(`(四)${id} 的 aria-describedby 應為 ${description ?? '未設定'}，實際為 ${actual ?? '未設定'}`)
+    if (message !== error) problems.push(`(四)${id} 的 aria-errormessage 未與錯誤同步`)
+    for (const ref of [...(description?.split(' ') ?? []), error]) {
+      if (ref && ref !== id + '-count' && ids.filter((value) => value === ref).length !== 1) problems.push(`(四)${id} 找不到唯一的 ${ref}`)
+    }
+  }
+  for (const id of ['plain', 'custom']) {
+    if (!html.includes(`data-public-description="${id}-description"`)) problems.push(`(四)${id} 的公開 descriptionId 改變`)
+  }
+  return problems
+}
+
 /** 打包 + 渲染(mutate = selftest 的突變);回傳違反清單 */
 async function renderedLabelProblems(mutate) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: LABEL_HARNESS, harnessName: 'field-label-info-harness.tsx', mutate })
   delete globalThis.__fieldLabelMarkup
+  delete globalThis.__fieldReferences
   try { new Function(code)() } catch (error) { throw new InstrumentError(`harness 執行失敗:${String(error?.message ?? error).split('\n')[0]}`) }
   const html = globalThis.__fieldLabelMarkup
   if (typeof html !== 'string' || !html) throw new InstrumentError('harness 沒有渲染出任何 HTML')
-  return labelMarkupProblems(html)
+  return [...labelMarkupProblems(html), ...referenceProblems(globalThis.__fieldReferences)]
 }
 
 /** 2026-11-26 前的結構:ⓘ 住在 <label> 裡(split 恆 false = 單一 <label> 包住文字與 ⓘ) */
@@ -252,7 +296,8 @@ if (SELFTEST) {
     const currentProblems = await renderedLabelProblems()
     results.push(
       ['(二)ⓘ 住回 <label> 裡(2026-11-26 前的結構)必紅', mutantProblems.some((p) => p.includes('<button>')) && mutantProblems.some((p) => p.includes('說明文字'))],
-      ['(二)現行原始碼必綠', currentProblems.length === 0],
+      ['(二 / 四)現行原始碼必綠', currentProblems.length === 0],
+      ['(四)錯誤關聯正確但仍指向已撤下的說明必紅', referenceProblems(globalThis.__fieldReferences.replace('aria-errormessage="bad-error"', 'aria-errormessage="bad-error" aria-describedby="bad-description"')).some((p) => p.includes('bad 的 aria-describedby'))],
       ['(二)合成:label 沒有 for 必紅', labelMarkupProblems(`<span><label id="tax-id-label">統一編號</label><button aria-label="${INFO_TEXT}"></button></span>`).some((p) => p.includes('for'))],
       ['(二)合成:拿掉 ⓘ 不得讓它綠', labelMarkupProblems('<label for="tax-id" id="tax-id-label">統一編號</label>').some((p) => p.includes('ⓘ 鈕不見了'))],
     )
@@ -318,13 +363,13 @@ if (violations.length || labelProblems.length || actionProblems.length) {
     console.error('   正解:把 id 給 <Field id="...">,控件經 fieldCtx 繼承同一個 id,FieldLabel 的 htmlFor 才對得上。')
   }
   if (labelProblems.length) {
-    console.error(`❌ <FieldLabel info> 渲染出的 <label> 不合規(${labelProblems.length} 條;packages/design-system/src/components/Field/field.tsx FieldLabel):`)
+    console.error(`❌ 欄位的標籤或讀屏關聯不合規(${labelProblems.length} 條;packages/design-system/src/components/Field/field.tsx FieldLabel):`)
     for (const p of labelProblems) console.error(`   - ${p}`)
-    console.error('   正解:有 ⓘ 時外層 span 帶版面,<label> 只包星號與標籤文字,ⓘ 是它的兄弟(field.spec.md「FieldLabel `info` icon」)。')
+    console.error('   見 field.spec.md「FieldLabel `info` icon」與「驗證與 aria 屬性」。')
   }
   process.exit(1)
 }
-console.log(`✅ field-label-binding-invariant PASS(掃 ${files.length} 個 .tsx;Field 內的控件都沒有自帶 id;<FieldLabel info> 的 <label> 裡沒有可被標籤的元素、不含說明文字;<FieldLabelAction> 在標籤行、不在 <label> 裡、單行無內距、停用跟 Field、沒有標籤不畫)`)
+console.log(`✅ field-label-binding-invariant PASS(掃 ${files.length} 個 .tsx;Field 內的控件都沒有自帶 id;<FieldLabel info> 的 <label> 裡沒有可被標籤的元素、不含說明文字，說明與錯誤 id 接線正確;<FieldLabelAction> 在標籤行、不在 <label> 裡、單行無內距、停用跟 Field、沒有標籤不畫)`)
 // 明寫結束碼:harness 在本程序裡渲染(new Function),React 19(範圍內最新依賴的樹,CI verify-browser-range-latest)的 react-dom/server
 // 留著事件迴圈裡的東西,印完 PASS 程序不結束 —— 2026-12-03 本機實測 field-label-binding 在那棵樹上掛 20 分以上(BL-214 (C))。
 process.exit(0)

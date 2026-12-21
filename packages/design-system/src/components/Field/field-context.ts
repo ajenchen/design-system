@@ -40,7 +40,8 @@ export interface FieldContextValue {
    * 等非 native form control),`<label for>` 無效,需 aria-labelledby 指向 labelId。
    * FieldLabel 自動設 id={labelId},下游 control 可讀此值寫入 aria-labelledby。 */
   labelId: string
-  descriptionId: string
+  defaultDescriptionId: string
+  descriptionId: string | undefined
   errorId: string
   mode: FieldMode
   /** 視覺外殼透傳(2026-05-05)。default = 含 border+bg;naked = cell-as-input(edit×naked 自畫 border-based state machine;view×naked 用 transparent border 由 host cell 供邊框);`bare` 2026-07-09 退役;naked 2026-07-14 型別收窄至
@@ -472,7 +473,7 @@ export function useFieldState(): FieldState | null {
   return React.useMemo(
     () =>
       ctx
-        ? { id: ctx.id, labelId: ctx.labelId, descriptionId: ctx.descriptionId, errorId: ctx.errorId, invalid: ctx.invalid, required: ctx.required, disabled: ctx.disabled, mode: ctx.mode, size: ctx.size }
+        ? { id: ctx.id, labelId: ctx.labelId, descriptionId: ctx.defaultDescriptionId, errorId: ctx.errorId, invalid: ctx.invalid, required: ctx.required, disabled: ctx.disabled, mode: ctx.mode, size: ctx.size }
         : null,
     [ctx],
   )
