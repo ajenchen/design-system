@@ -118,6 +118,9 @@ def declaration_tokens(text, colors):
                                 chars[i - offset] = "_"
                     raw = "".join(chars)
                 raw = re.sub(r"!\s*important\s*$", "", raw, flags=re.I)
+                # 橢圓圓角可緊貼斜線。字串、函式內部已遮罩，這裡只拆簡寫的兩軸。
+                if name == "border-radius" and raw.count("/") == 1:
+                    raw = raw.replace("/", " ")
                 first = line + text.count("\n", start, offset)
                 for index, row in enumerate(raw.split("\n"), first):
                     for word in row.split():

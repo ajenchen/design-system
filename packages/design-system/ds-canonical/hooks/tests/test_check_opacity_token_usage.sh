@@ -264,6 +264,16 @@ run_hook "/repo/apps/web/src/doc.css" '.a { border-radius:
   6px; /* @token-registry-ok: allow only this radius */
   @apply shadow-md; /* @token-registry-ok: preserve existing shadow */ }'
 expect_pass_silent "固定值和 @apply 所在行均豁免"
+# BL-713：橢圓圓角兩軸沿用相同判準，斜線兩側的空白與換行不應影響結果。
+run_hook "/repo/apps/web/src/doc.css" '.a { border-radius: 0/6px; }'
+expect_warn "橢圓圓角直向寫死" "[radius arbitrary] rounded-[6px]"
+run_hook "/repo/apps/web/src/doc.css" '.a { border-radius: 6px/0; }'
+expect_warn "橢圓圓角橫向寫死" "[radius arbitrary] rounded-[6px]"
+run_hook "/repo/apps/web/src/doc.css" $'.a { border-radius: calc(var(--r) / 2)\r\n  /6px; }'
+expect_warn "CRLF 後的圓角仍要檢查" "[radius arbitrary] rounded-[6px]"
+run_hook "/repo/apps/web/src/doc.css" '.a { border-radius: var(--r, 6px)/calc(var(--r) / 2); }
+  .a::after { content: "border-radius: 0/6px;"; } /* border-radius: 6px/0; */'
+expect_pass_silent "函式內的除號、字串與註解都不是固定圓角"
 # eng32h 修正輪(BL-713「主題入口檔不紅」;產品 apps/chat、apps/platform 的 globals.css 實例):入口檔裡的一般規則不換算 → 不紅;
 # 同一行放在一般 .css 照紅;入口檔裡 @apply 寫死值是這支原本就判的範圍,照紅(既有範圍不縮)
 run_hook "/repo/apps/web/src/globals.css" "@import 'tailwindcss';

@@ -1475,7 +1475,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "b308b97cc2f724bed90c4f43f6bdb638d433c6e2d06e45133239161d750ffccd",
+      "sha256": "f7b144eca67e01628584831e215ab29c0e5398666f2dfbc200fe41e3d42dbd60",
       "mode": "644"
     },
     {
@@ -1545,7 +1545,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "73c017db7532b509b6bf3cc9cd271135492b77fcfcb61767955d53f82ec28798",
+      "sha256": "3e46c85c96d76fe4fa6795dc3ed9ce18fdc53e89bc21272221805c4cffaff9f4",
       "mode": "755"
     },
     {

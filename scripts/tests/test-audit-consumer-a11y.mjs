@@ -294,7 +294,7 @@ async function runDebtProbe(appsDir, measured, debt = { mode: 'gate' }) {
     auditUrl: async ({ app }) => {
       const value = measured[app]
       if (value instanceof Error) throw value
-      return auditResult(value ?? [])
+      return value?.review || value?.loading ? value : auditResult(value ?? [])
     },
   })
   return { status, text: logger.text() }
@@ -444,6 +444,20 @@ export async function runDebtDecisionTable() {
     assert.match(grown.text, /chat › color-contrast:24 node\(s\), 21 recorded/)
 
     // 減少 → 綠 + 提示更新;--prune 縮短;縮短後回到原量 → 紅(清單只准變短)
+    // 已有登記時，未決項目仍需清楚說明。某些文字從違規轉成無法判讀，不能直接建議移除紀錄。
+    const original = readFileSync(debtFile, 'utf8')
+    const review = new Map([['color-contrast/bgOverlap', ['原視窗', '1024px']]])
+    for (const detail of [{ review }, { loading: ['入口頁'] }]) {
+      const pending = await runDebtProbe(appsDir, { chat: { ...auditResult([violation('color-contrast', 4)]), ...detail } })
+      assert.equal(pending.status, 0, pending.text)
+      assert.match(pending.text, /manual review pending.*recordedA11yDebt=4/)
+      assert.match(pending.text, /先確認待複核內容.*--prune/)
+      assert.doesNotMatch(pending.text, /✅ No WCAG|shrink the list with/)
+      const over = await runDebtProbe(appsDir, { chat: { ...auditResult([violation('color-contrast', 22)]), ...detail } })
+      assert.equal(over.status, 1, over.text)
+      assert.match(over.text, /22 node/)
+      assert.equal(readFileSync(debtFile, 'utf8'), original)
+    }
     const fewer = await runDebtProbe(appsDir, { chat: [violation('color-contrast', 18)] })
     assert.equal(fewer.status, 0, fewer.text)
     assert.match(fewer.text, /npm run audit:a11y -- --prune[^\n]*\n\s+- chat › color-contrast:21 recorded → 18 now/)

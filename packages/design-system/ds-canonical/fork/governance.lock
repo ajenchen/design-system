@@ -1503,7 +1503,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "73c017db7532b509b6bf3cc9cd271135492b77fcfcb61767955d53f82ec28798",
+      "sha256": "3e46c85c96d76fe4fa6795dc3ed9ce18fdc53e89bc21272221805c4cffaff9f4",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"
@@ -1743,7 +1743,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_css_utility_view.sh",
-      "sha256": "b83c77b82f649f07c26eaefa90c39331d19a8e316e436b0658527c380b9c8c63",
+      "sha256": "6809e91e438df81e83653ac4650cf453664759653744ceefd4ab640c25fbbab6",
       "source": "lib/_css_utility_view.sh",
       "classification": "HELPER",
       "destination": null

@@ -1689,21 +1689,25 @@ export async function runConsumerA11yAudit({
   const devVerdict = evaluateDsDevWarnings({ recordsByApp: devWarningsByApp, claims: claims.claims, registry: devWarningRegistry.registry })
   const devWarningsRed = reportDsDevWarnings({ verdict: devVerdict, claimErrors: [], logger })
   if (verdict.improved.length > 0) {
-    logger.log(`ℹ️ ${verdict.improved.length} recorded entr${verdict.improved.length === 1 ? 'y' : 'ies'} now below the recorded count — shrink the list with \`npm run audit:a11y -- --prune\`:`)
+    // 已登記的數量減少，也可能是背景重疊讓 axe 無法判讀，或內容尚未載入。
+    const action = manualReview ? '先確認待複核內容是否影響計數，再決定是否執行' : 'shrink the list with'
+    logger.log(`ℹ️ ${verdict.improved.length} recorded entr${verdict.improved.length === 1 ? 'y' : 'ies'} now below the recorded count — ${action} \`npm run audit:a11y -- --prune\`:`)
     for (const { key, recorded, now: count } of verdict.improved) logger.log(`   - ${key.replace('|', ' › ')}:${recorded} recorded → ${count} now`)
   }
   if (infrastructure.length > 0 || verdict.regressions.length > 0 || devWarningsRed) return 1
   const skippedNote = skipped.length > 0 ? ` (skipped ${skipped.length} non-web app(s): ${skipped.join(', ')})` : ''
+  const pending = '⚠️ Browser checks complete, manual review pending'
   if (fingerprints.size > 0) {
     // 有登記過的違規還在:綠,但不是「通過 WCAG」—— recordedA11yDebt 是登記的欠債,不是合規宣稱
     const remaining = [...fingerprints.values()].reduce((sum, count) => sum + count, 0)
-    logger.log(`✅ No WCAG 2 A + AA violation beyond ${A11Y_DEBT_BASELINE_PATH} in ${apps.length} web app(s)${skippedNote}; `
+    const summary = manualReview ? pending : `✅ No WCAG 2 A + AA violation beyond ${A11Y_DEBT_BASELINE_PATH} in ${apps.length} web app(s)`
+    logger.log(`${summary}${skippedNote}; `
       + `recordedA11yDebt=${remaining} node(s) still present (recorded debt, not a compliance claim; WCAG and DS UI-geometry rules both counted)`)
     return 0
   }
   const subject = skipped.length ? `${apps.length} web app(s)` : 'apps'
   const summary = manualReview
-    ? '⚠️ Browser checks complete, manual review pending'
+    ? pending
     : `✅ All ${subject} pass WCAG 2 A + AA automated checks and the DS UI-geometry rules on the entry and declared states only`
   logger.log(summary + skippedNote
     + ` (axe: initial viewport + ${UI_GEOMETRY_VIEWPORTS.map(({ width }) => width + 'px').join(' / ')})`)
