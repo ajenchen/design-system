@@ -21,7 +21,7 @@
  * - 數字或標籤跟選取框、另一元素或其他標籤重疊時，以量測對象為優先。
  */
 import { measureBox } from './dom-geometry'
-import { horizontal, type Guide } from './spacing'
+import { horizontal, measureSpacing, type Guide } from './spacing'
 import type { InspectPayload } from '../constants'
 
 const OVERLAY_ID = '__ds_devmode_overlay__'
@@ -37,7 +37,7 @@ interface DrawOptions {
   element: Element
   mode: 'live' | 'pin'
   label?: string
-  measures: { guides: Guide[]; boxes: DOMRect[]; outer: DOMRect | null; other?: DOMRect }
+  measures?: { guides: Guide[]; boxes: DOMRect[]; outer: DOMRect | null; other?: DOMRect }
 }
 
 // Labels-hidden state — toggled via `H` key(對齊 Chrome `Ctrl+hold` idiom 暫時清空 redline
@@ -191,7 +191,9 @@ function dimensions(
     const el = mark(type, box.left, box.top, box.width, box.height)
     const thin = Math.min(box.width, box.height) < 8
     el.style.outlineWidth = thin ? '1px' : '2px'
-    el.style.outlineOffset = tight && !thin ? '-2px' : '-1px'
+    // At small scales a label can be just a couple of screen pixels high.
+    // Keep its edge outside the guide caps, without reducing the measured gap.
+    el.style.outlineOffset = projected && !other && thin ? '0px' : tight && !thin ? '-2px' : '-1px'
     el.style.boxShadow = tight ? 'none' : HALO_OUTLINE
   }
   if (projected) border('selection', target)
@@ -240,8 +242,12 @@ function dimensions(
     // edge when the controls are only a few screen pixels tall.
     const extent = other
       ? Math.min(h ? target.height : target.width, h ? other.height : other.width)
-      : Infinity
-    const cap = Math.min(T_CAP, Math.max(2, Math.floor(extent / 2)))
+      : projected
+        ? h
+          ? target.height
+          : target.width
+        : Infinity
+    const cap = Math.min(T_CAP, Math.max(projected && !other ? 1 : 2, Math.floor(extent / 2)))
     const half = cap / 2
     for (const edge of [start, end]) {
       const tick = h ? mark('cap', edge - 0.5, at - half, 1, cap) : mark('cap', at - half, edge - 0.5, cap, 1)
@@ -367,7 +373,7 @@ function placeLabel(root: HTMLElement, rect: DOMRect, reserved: Area[], label?: 
 
 export function drawOverlay({ element, mode, label, measures }: DrawOptions) {
   const { rect, paddingBox: box, projectedPadding: pad, contentBox: content } = measureBox(element)
-  const { guides, boxes, other } = measures
+  const { guides, boxes, other } = measures ?? measureSpacing(element, null)
   const root = ensureRoot()
   root.dataset.mode = mode
   const selection = outline(rect, SELECTION)

@@ -305,6 +305,21 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   font-size: var(--font-body-size);
   font-weight: 550;
 }
+/* A counter-scaled title must not cover the next link in the row. */
+.uf-world[data-overview='true'] .uf-frame h3 {
+  height: 21px;
+  max-width: 48%;
+  overflow: hidden;
+}
+.uf-world[data-overview='true'] .uf-frame h3 small {
+  display: none;
+}
+.uf-world[data-overview='true'] .uf-frame h3 span {
+  display: none;
+}
+.uf-world[data-overview='true'] .uf-summary {
+  transform-origin: left 19px;
+}
 .uf-frame h3 span {
   font-size: var(--font-caption-size);
   font-family: ui-monospace, monospace;
@@ -467,6 +482,10 @@ html:not([data-uf-pointer]) .uf-action:focus {
 .uf-detail p {
   font-size: var(--font-body-size);
   color: var(--uf-dim);
+}
+.uf-alert button {
+  text-decoration: underline;
+  margin-inline-start: var(--layout-space-tight);
 }
 .uf-alert {
   font-size: var(--font-body-lg-size);

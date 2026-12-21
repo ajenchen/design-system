@@ -34,6 +34,20 @@ try {
   const tasks = graph.journeys.filter((j) => !j.branchOf)
   for (const width of [1440, 1180, 980, 860, 768, 390, 320]) {
     await p.setViewportSize({ width, height: width < 600 ? 844 : 935 })
+    await get('全圖').click()
+    const overview = await p.locator('.uf-scroll').evaluate((el) => {
+      const v = el.getBoundingClientRect()
+      return Array.from(el.querySelectorAll('[data-step]'))
+        .filter((item) => {
+          const r = item.getBoundingClientRect()
+          return (
+            r.width <= 0 ||
+            Math.max(v.left - r.left, v.top - r.top, r.right - v.right, r.bottom - v.bottom) > 1
+          )
+        })
+        .map((item) => item.dataset.step)
+    })
+    assert.deepEqual(overview, [], width + ' 全圖必須能看見每一張畫面')
     for (const t of tasks) {
       await p.getByRole('navigation').getByRole('button', { name: t.title, exact: true }).click()
       await p.waitForTimeout(105)
@@ -133,7 +147,12 @@ try {
           checkLink(n.querySelector('.uf-open'), n.dataset.step)
           const node = n.querySelector('img')
           await node.decode()
-          if (node.naturalWidth !== data.width || node.naturalHeight !== data.height) issues.push(node.src)
+          const divisor = node.currentSrc.includes('.thumb.webp') ? 3 : 1
+          if (
+            node.naturalWidth !== Math.round(data.width / divisor) ||
+            node.naturalHeight !== Math.round(data.height / divisor)
+          )
+            issues.push(node.src)
         }
         const dots = Array.from(task.querySelectorAll('.uf-dot:not(.uf-key)'))
         for (const dot of dots) {

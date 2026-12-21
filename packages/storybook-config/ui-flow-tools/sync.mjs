@@ -93,7 +93,9 @@ async function inventory(folder) {
     for (const file of list) {
       if (
         !file.isFile() ||
-        !/^(?:graph\.json|flow\.mmd|anchors\.json|[a-z][a-z0-9-]*\.(?:spec\.bin|png))$/.test(file.name)
+        !/^(?:graph\.json|flow\.mmd|anchors\.json|[a-z][a-z0-9-]*\.(?:spec\.bin|png|thumb\.webp))$/.test(
+          file.name,
+        )
       )
         throw Error('非取景檔 ' + file.name)
       files.push([entry.name + '/' + file.name, digest(await readFile(join(dir, file.name)))])

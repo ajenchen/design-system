@@ -240,9 +240,93 @@ test('輸出檔被同時編輯時不覆蓋，也不跟隨連結或未驗證的�
   assert.equal(await readFile(file('list.png'), 'utf8'), 'edited')
 })
 
+const withThumb =
+  (revision = 1) =>
+  (...args) => ({
+    ...replay(revision)(...args),
+    thumb: Buffer.from('thumbnail-' + args[0] + revision),
+  })
+
+test('舊清單可核對，寫入時補齊縮圖，改名只移除同一批次列出的舊縮圖', async (t) => {
+  const { write, check, snapshot, file } = await fixture(t)
+  await write()
+  await check(flow(), withThumb())
+  const original = await snapshot()
+  await writeFile(file('other.thumb.webp'), 'unrelated')
+  await write(flow(), withThumb())
+  const first = await snapshot()
+  assert.deepEqual(first['list.png'], original['list.png'])
+  const manifest = JSON.parse(first['anchors.json'].bytes)
+  assert.deepEqual(Object.keys(manifest.thumbs), Object.keys(manifest.images))
+  for (const [id, hash] of Object.entries(manifest.thumbs))
+    assert.equal(
+      hash,
+      createHash('sha256')
+        .update(first[id + '.thumb.webp'].bytes)
+        .digest('hex'),
+    )
+  await check(flow(), withThumb())
+  await write(flow(), withThumb())
+  assert.deepEqual(await snapshot(), first)
+  await assert.rejects(
+    check(flow(), (...args) => ({ ...replay()(...args), thumb: Buffer.from('changed') })),
+    /縮圖已改變/,
+  )
+  await assert.rejects(write(), /缺少縮圖/)
+  await write(flow('modify'), withThumb(2))
+  const updated = await snapshot()
+  assert.ok(!updated['edit.thumb.webp'])
+  assert.equal(updated['modify.thumb.webp'].bytes.toString(), 'thumbnail-modify2')
+  assert.deepEqual(updated['other.thumb.webp'], first['other.thumb.webp'])
+  await check(flow('modify'), withThumb(2))
+})
+
+test('拒絕未列出的同名縮圖、竄改過的縮圖和連結，缺檔可用正式取景修復', async (t) => {
+  const { write, check, file, snapshot } = await fixture(t)
+  await write()
+  const thumb = file('edit.thumb.webp')
+  await writeFile(thumb, 'manual')
+  const initial = await snapshot()
+  await assert.rejects(write(flow(), withThumb()), /無法確認/)
+  await assert.rejects(check(), /無法確認/)
+  assert.deepEqual(await snapshot(), initial)
+  await unlink(thumb)
+  await write(flow(), withThumb())
+  await unlink(thumb)
+  await assert.rejects(check(flow(), withThumb()), /缺少.*edit.thumb.webp/)
+  await symlink(file('list.png'), thumb)
+  await assert.rejects(write(flow(), withThumb()), /一般檔案/)
+  await unlink(thumb)
+  await write(flow(), withThumb())
+  await check(flow(), withThumb())
+  await writeFile(thumb, 'manual')
+  await assert.rejects(check(flow(), withThumb()), /雜湊不符/)
+  await assert.rejects(write(flow(null), withThumb()), /雜湊不符/)
+  assert.equal(await readFile(thumb, 'utf8'), 'manual')
+})
+
+test('不接受不完整的縮圖集合或試圖藉由縮圖認領未列出的 PNG', async (t) => {
+  const { write, snapshot, file } = await fixture(t)
+  await write()
+  const first = await snapshot()
+  await assert.rejects(
+    write(flow(), (...args) => (args[0] === 'list' ? withThumb() : replay())(...args)),
+    /縮圖不完整/,
+  )
+  assert.deepEqual(await snapshot(), first)
+  const manifest = JSON.parse(first['anchors.json'].bytes)
+  await writeFile(file('logo.png'), 'manual')
+  await writeFile(
+    file('anchors.json'),
+    JSON.stringify({ ...manifest, thumbs: { ...manifest.images, logo: '0'.repeat(64) } }),
+  )
+  await assert.rejects(write(flow(), withThumb()), /無法確認/)
+  assert.equal(await readFile(file('logo.png'), 'utf8'), 'manual')
+})
+
 test('發布中途失敗時回復整批原有內容', async (t) => {
   const { file, snapshot, write, check } = await fixture(t)
-  await write()
+  await write(flow(), withThumb())
   const before = await snapshot()
   const rename = fs.rename
   const fault = t.mock.method(fs, 'rename', (from, to) => {
@@ -251,12 +335,12 @@ test('發布中途失敗時回復整批原有內容', async (t) => {
   })
   syncBuiltinESMExports()
   try {
-    await assert.rejects(write(flow('old-list'), replay(2)), /無法寫入清單/)
+    await assert.rejects(write(flow('old-list'), withThumb(2)), /無法寫入清單/)
   } finally {
     fault.mock.restore()
     syncBuiltinESMExports()
   }
-  await check()
+  await check(flow(), withThumb())
   const after = await snapshot()
   assert.deepEqual(Object.keys(after), Object.keys(before))
   for (const name in after) assert.deepEqual(after[name].bytes, before[name].bytes)
@@ -306,7 +390,8 @@ test('取景核對執行中的 story、流程與操作，僅接受規格前後�
         first: () => ({ count: () => 0 }),
         boundingBox: () => ({ x: 0, y: 0, width: 20, height: 20 }),
       }),
-      evaluate: (fn) => {
+      evaluate: (fn, encoded) => {
+        if (fn.toString().includes('createImageBitmap')) return 'data:image/webp;base64,' + encoded
         if (fn.toString().includes('__ufDefinition')) return JSON.stringify(definition)
         if (fn.toString().includes('__ufCapture')) return JSON.stringify(replay()('list', [], true).spec)
       },
@@ -314,7 +399,9 @@ test('取景核對執行中的 story、流程與操作，僅接受規格前後�
     }
     return capture({ newPage: () => page }, origin, graph, 'list', [], true, strict)
   }
-  assert.equal((await take(current, ['loading', 'ready', 'ready', 'ready'])).bytes.toString(), 'ready')
+  const stable = await take(current, ['loading', 'ready', 'ready', 'ready'])
+  assert.equal(stable.bytes.toString(), 'ready')
+  assert.equal(stable.thumb.toString(), 'ready')
   assert.equal((await take(undefined, ['legacy', 'legacy'])).bytes.toString(), 'legacy')
   await assert.rejects(take(undefined, [], true), /缺少流程定義/)
   assert.equal((await take(current, ['ready', 'ready'], true)).bytes.toString(), 'ready')
