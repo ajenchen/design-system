@@ -4,7 +4,7 @@ import { stripTypeScriptTypes } from 'node:module'
 import test from 'node:test'
 
 const source = new URL('../addons/ui-flow/storyUrl.ts', import.meta.url)
-const { storyUrl } = existsSync(source)
+const { storyUrl, playUrl } = existsSync(source)
   ? await import(
       'data:text/javascript;base64,' +
         Buffer.from(stripTypeScriptTypes(readFileSync(source, 'utf8'))).toString('base64')
@@ -44,3 +44,22 @@ test('外開僅沿用有效的取景版本，檢閱和未版本化的連結維�
   assert.equal(version(false, hash), null)
   assert.equal(version(true, 'bad&uf=replay'), null)
 })
+
+for (const prefix of ['/', '/preview/design-system/']) {
+  test('播放連結開啟含工具列的 Storybook，僅帶入指定狀態和版本 ' + prefix, () => {
+    const base =
+      'https://example.org' + prefix + 'iframe.html?id=old--story&args=node:old&uf=replay&v=old#hash'
+    const image = 'ae'.repeat(32)
+    const link = new URL(playUrl(base, 'orders-flow--shipping', 'empty-list', image))
+    assert.equal(link.origin + link.pathname, 'https://example.org' + prefix)
+    assert.equal(link.hash, '')
+    assert.deepEqual(Object.fromEntries(link.searchParams), {
+      path: '/story/orders-flow--shipping',
+      args: 'node:empty-list',
+      uf: 'play',
+      panel: 'false',
+      v: image,
+    })
+    assert.equal(new URL(playUrl(base, 'chat--new', 'menu', 'oops&panel=true')).searchParams.has('v'), false)
+  })
+}

@@ -394,12 +394,12 @@ function camera(
 
 export type Camera = ReturnType<typeof camera>
 
-export function useViewport(active: string, quiet: () => void) {
+export function useViewport(active: string) {
   const scroll = useRef<HTMLDivElement>(null)
   const world = useRef<HTMLDivElement>(null)
   const cameraRef = useRef<Camera | undefined>(undefined)
-  const latest = useRef({ active, quiet })
-  latest.current = { active, quiet }
+  const latest = useRef({ active })
+  latest.current = { active }
   const [width, setWidth] = useState(0)
   const ratio = useRef(0)
   const zoomBar = useRef<((value: number, min: boolean) => void) | null>(null)
@@ -411,7 +411,7 @@ export function useViewport(active: string, quiet: () => void) {
     const wasMin = atMin.current
     atMin.current = value <= minimum + 1e-8
     ratio.current = value
-    // The lens needs full precision. The toolbar only shows a rounded
+    // The toolbar only shows a rounded
     // percentage and two endpoint states.
     if (
       Math.round(value * 100) !== Math.round(last * 100) ||
@@ -432,7 +432,7 @@ export function useViewport(active: string, quiet: () => void) {
       canvas = world.current!
     const lens: Camera = camera(pane, canvas, setRatio, () => gestures.busy())
     cameraRef.current = lens
-    const gestures = bindGestures(pane, lens, () => latest.current.quiet(), fit)
+    const gestures = bindGestures(pane, lens, fit)
     function update() {
       gestures.interrupt()
       setWidth(pane.clientWidth)

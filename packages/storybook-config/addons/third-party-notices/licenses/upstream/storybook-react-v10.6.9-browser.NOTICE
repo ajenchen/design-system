@@ -27,6 +27,107 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
+Acorn 7.4.1 AUTHORS
+Source: https://github.com/acornjs/acorn/blob/88c2669600a6d33134755fb91ff8ab9cd9ebc284/AUTHORS
+
+List of Acorn contributors. Updated before every release.
+
+Adam Walsh
+Adrian Heine
+Adrian Rakovsky
+Alistair Braidwood
+Amila Welihinda
+Andres Suarez
+Angelo
+Aparajita Fishman
+Arian Stolwijk
+Artem Govorov
+Ben Page
+Boopesh Mahendran
+Bradley Heinz
+Brandon Mills
+Brian Donovan
+Charles Hughes
+Charmander
+Chris McKnight
+Conrad Irwin
+Cyril Auburtin
+Daniel Tschinder
+David Bonnet
+dnalborczyk
+Domenico Matteo
+ehmicky
+Eugene Obrezkov
+Fabien LOISON
+Felix Maier
+Forbes Lindesay
+Gilad Peleg
+Huáng Jùnliàng
+impinball
+Ingvar Stepanyan
+Jackson Ray Hamilton
+Jesse McCarthy
+Jiaxing Wang
+Joe Krump
+Joel Kemp
+Johannes Herr
+John-David Dalton
+Jordan Gensler
+Jordan Klassen
+Jürg Lehni
+Kai Cataldo
+keeyipchan
+Keheliya Gallaba
+Kevin Irish
+Kevin Kwok
+krator
+kyranet
+laosb
+luckyzeng
+Marek
+Marijn Haverbeke
+Martin Carlberg
+Mat Garcia
+Mathias Bynens
+Mathieu 'p01' Henri
+Matthew Bastien
+Max Schaefer
+Max Zerzouri
+Mihai Bazon
+Mike Rennie
+naoh
+Nicholas C. Zakas
+Nick Fitzgerald
+Olivier Thomann
+Oskar Schöldström
+Paul Harper
+Peter Rust
+piotr
+PlNG
+Praveen N
+Prayag Verma
+ReadmeCritic
+r-e-d
+Renée Kooi
+Richard Gibson
+Rich Harris
+Sebastian McKenzie
+Shahar Soel
+Sheel Bedi
+Simen Bekkhus
+susiwen
+susiwen8
+Teddy Katz
+Timothy Gu
+Tim van der Lippe
+Toru Nagashima
+tuesmiddt
+Victor Homyakov
+Vladislav Tupikin
+Wexpo Lyu
+zsjforcn
+龙腾道
+
 escodegen 2.1.0 (BSD-2-Clause)
 Source: https://registry.npmjs.org/escodegen/-/escodegen-2.1.0.tgz
 Package files: escodegen.js, package.json

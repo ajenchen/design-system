@@ -7,7 +7,7 @@ import './shots.test.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { existsSync } from 'node:fs'
-import { checkFlow } from './check-flow.mjs'
+import { checkFlow, checkRoute } from './check-flow.mjs'
 import { localPage, storyUrl } from './local-storybook.mjs'
 
 const button = name => ({ role: 'button', name })
@@ -24,10 +24,31 @@ const sample = {
     { id: 'edit-1', title: '修改', goal: '調整內容', path: ['list', 'item', 'edit'] },
   ],
   links: [
-    { from: 'edit', to: 'item', action: '取消', trigger: { key: 'Escape' } },
+    { from: 'edit', to: 'item', action: '取消', trigger: button('取消') },
     { from: 'edit', to: 'item', action: '儲存', trigger: button('儲存') },
   ],
 }
+
+test('連線核對完整起訖和操作，不能只比對尾碼或用連字號猜分界', () => {
+  const graph = {
+    nodes: { a: {}, 'a-b': {}, 'b-c': { from: 'a', action: '開啟' }, c: { from: 'a-b', action: '開啟' } },
+    links: [{ from: 'c', to: 'a', action: '返回' }],
+  }
+  const edge = (from, to, action = '開啟') => ({
+    route: from + '-' + to, ufEdge: JSON.stringify([from, to, action]),
+  })
+  const left = edge('a', 'b-c')
+  const right = edge('a-b', 'c')
+  assert.equal(left.route, right.route)
+  checkRoute(graph, left, 'b-c')
+  checkRoute(graph, right, 'c')
+  checkRoute(graph, edge('c', 'a', '返回'), 'a')
+  assert.throws(() => checkRoute(graph, left, 'c'), /連線未指向選定結果/)
+  assert.throws(() => checkRoute(graph, right, 'b-c'), /連線未指向選定結果/)
+  assert.throws(() => checkRoute(graph, edge('a', 'c'), 'c'), /連線與流程不符/)
+  assert.throws(() => checkRoute(graph, edge('a', 'b-c', '修改'), 'b-c'), /連線與流程不符/)
+  assert.throws(() => checkRoute(graph, { route: left.route }, 'b-c'), /缺少連線識別資料/)
+})
 
 // Test the source without a full build on the repository's Node version.
 // Published packages contain compiled JavaScript and no TypeScript sources.
@@ -127,6 +148,15 @@ test('其他主線已畫出共用前段時，可從分支點開始；匯出仍�
   assert.equal(diagram.match(/-->/g).length, 3)
   assert.equal(diagram.match(/-\.->/g).length, 3)
   assert.match(diagram, /n2 -\.->\|"重試"\| n3/)
+})
+
+test('匯出只列出可點擊的回跳，來源畫面要求鍵盤示範才列出按鍵', () => {
+  const graph = structuredClone(sample)
+  graph.links[0].trigger = { key: 'Escape' }
+  assert.doesNotMatch(checkFlow(graph), /取消/)
+  assert.match(checkFlow(graph), /儲存/)
+  graph.nodes.edit.keyboardDemo = true
+  assert.match(checkFlow(graph), /取消/)
 })
 
 test('按鍵也可以觸發前進到下一個畫面', () => {

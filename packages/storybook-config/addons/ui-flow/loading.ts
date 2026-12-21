@@ -1,7 +1,11 @@
 // This runs in Storybook's preview head before the application bundle arrives.
 // Restrict the loading image to a known local path. Never embed URL text in HTML.
 function showCapture() {
-  if (window !== window.top || !location.pathname.endsWith('/iframe.html')) return
+  if (
+    (window !== window.top && window.frameElement?.id !== 'storybook-preview-iframe') ||
+    !location.pathname.endsWith('/iframe.html')
+  )
+    return
   const query = new URLSearchParams(location.search)
   const mode = query.get('uf')
   const story = query.get('id')

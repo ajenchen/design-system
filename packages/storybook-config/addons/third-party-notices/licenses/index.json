@@ -13,7 +13,7 @@
     "module": "dist/_browser-chunks/chunk-5GZAZJC7.js",
     "sha256": "6fd98d94bef907ec592046dc264f6b28f3b9d8c48a6e924b00848dd1f083700c",
     "file": "upstream/storybook-react-v10.6.9-browser.NOTICE",
-    "noticeSha256": "6f625ed46d24dd0c85b01d96079a626f2d4c2fc834963d7f314f9739dc9f5c97"
+    "noticeSha256": "88bebad179e33e6efe4b8e61b40ef9abc21eb19413d7bd5fd9f72ac60d67f42e"
   },
   "upstream": [
     {

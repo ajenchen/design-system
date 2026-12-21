@@ -77,6 +77,19 @@ function label(value) {
     .replace(/["#%&<>\\`|]/g, c => String.fromCharCode(c.charCodeAt(0) + 0xfee0))
 }
 
+// Validate the complete directed edge against the graph before comparing the selected frame.
+export function checkRoute(graph, { ufEdge, route }, selected) {
+  const tuple = JSON.parse(ufEdge ?? 'null')
+  requireThat(Array.isArray(tuple) && tuple.length === 3, '缺少連線識別資料')
+  const [from, to, action] = tuple
+  const { nodes, links } = graph
+  requireThat(slug(from) && slug(to) && Object.hasOwn(nodes, from) && Object.hasOwn(nodes, to) &&
+    ((nodes[to].from === from && nodes[to].action === action) ||
+      links.some(edge => edge.from === from && edge.to === to && edge.action === action)), '連線與流程不符')
+  requireThat(route === from + '-' + to, '連線標記不符')
+  requireThat(selected === to, '連線未指向選定結果')
+}
+
 export function checkFlow(graph) {
   requireThat(record(graph) && text(graph.title), '流程需要 title')
   const { start, nodes, journeys, links } = graph
@@ -127,11 +140,11 @@ export function checkFlow(graph) {
 
   const lines = ['flowchart LR']
   const edges = new Set()
-  function edge(from, to, action, arrow) {
+  function edge(from, to, action, arrow, visible = true) {
     const key = [from, to, action.trim()].join('/')
     requireThat(!edges.has(key), `操作重複「${from} → ${to}，${action}」`)
     edges.add(key)
-    lines.push(`  ${ids.get(from)} ${arrow}|"${label(action)}"| ${ids.get(to)}`)
+    if (visible) lines.push(`  ${ids.get(from)} ${arrow}|"${label(action)}"| ${ids.get(to)}`)
   }
   for (const [key, id] of ids) lines.push(`  ${id}["${label(nodes[key].title)}"]`)
   for (const key of ids.keys()) {
@@ -141,8 +154,9 @@ export function checkFlow(graph) {
   for (const [i, link] of links.entries()) {
     requireThat(record(link) && exists(link.from) && exists(link.to) && text(link.action),
       `links[${i}] 需要有效的 from、to 與 action`)
-    edge(link.from, link.to, link.action, '-.->')
     checkTrigger(link.trigger, `links[${i}]`)
+    // Keep the same optional keyboard paths as the canvas while validating every link.
+    edge(link.from, link.to, link.action, '-.->', !link.trigger.key || nodes[link.from].keyboardDemo === true)
   }
   checkScenes(graph)
   return lines.join('\n')

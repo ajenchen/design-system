@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
-import { checkFlow } from './check-flow.mjs'
+import { checkFlow, checkRoute } from './check-flow.mjs'
 import { localPage, storyUrl } from './local-storybook.mjs'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -30,7 +30,17 @@ try {
     id,
   )
   const get = (name) => p.getByRole('button', { name, exact: true })
-  await get('返回線').click()
+  const links = graph.links.filter((link) => !link.trigger?.key || graph.nodes[link.from].keyboardDemo)
+  const expected = links.map(({ from, to, action }) => JSON.stringify([from, to, action]))
+  for (const [to, node] of Object.entries(graph.nodes))
+    if (to !== graph.start) expected.push(JSON.stringify([node.from, to, node.action]))
+  expected.sort()
+  const returns = get('返回線')
+  if (await returns.count()) {
+    assert(links.length, '沒有可見返回線時不應顯示開關')
+    assert.equal(await returns.getAttribute('aria-pressed'), 'false')
+    await returns.click()
+  }
   const tasks = graph.journeys.filter((j) => !j.branchOf)
   for (const width of [1440, 1180, 980, 860, 768, 390, 320]) {
     await p.setViewportSize({ width, height: width < 600 ? 844 : 935 })
@@ -78,7 +88,18 @@ try {
       await get('適合視窗').click()
       if (await p.locator('.uf-world[data-overview="true"]').count()) await get('原尺寸').click()
     }
+    await route.hover()
+    assert.equal(
+      await p.locator('.uf-detail,.uf-zoomshot,.uf-lens').count(),
+      0,
+      '滑過連線不應冒出浮卡或放大鏡',
+    )
+    const target = await route.evaluate((el) => ({ ...el.dataset }))
     await route.click()
+    await section.locator('[data-picked=true]').waitFor()
+    const destination = await section.locator('[data-picked=true]').getAttribute('data-step')
+    checkRoute(graph, target, destination)
+    assert.equal(await p.locator('.uf-detail,.uf-zoomshot,.uf-lens').count(), 0, '沿線移動不應遮住畫面')
     await p.waitForTimeout(150)
     assert.equal(await tab.getAttribute('aria-pressed'), 'true', '連線切換了任務 ' + t.title)
   }
@@ -118,7 +139,10 @@ try {
         issues.push('body overflow')
       const frames = new Set(),
         edges = new Set()
+      const byId = new Map(data.edges.map((e) => [JSON.stringify([e.from, e.to, e.action]), e]))
       const story = new URL(location.href)
+      if (document.querySelector('.uf-foot,.uf-livebar,.uf-lens,.uf-detail,.uf-zoomshot'))
+        issues.push('畫布不應保留舊版頁尾、浮卡或放大鏡')
       function checkLink(a, node) {
         if (!(a instanceof HTMLAnchorElement) || !node) {
           issues.push('缺少原型連結 ' + node)
@@ -127,9 +151,10 @@ try {
         const url = new URL(a.href)
         if (
           url.origin !== story.origin ||
-          url.pathname !== story.pathname ||
-          url.searchParams.get('id') !== story.searchParams.get('id') ||
-          url.searchParams.get('viewMode') !== 'story' ||
+          url.pathname !== new URL('./', story).pathname ||
+          url.searchParams.get('path') !== '/story/' + story.searchParams.get('id') ||
+          url.searchParams.get('uf') !== 'play' ||
+          url.searchParams.get('panel') !== 'false' ||
           url.searchParams.get('args') !== 'node:' + node ||
           a.target !== '_blank' ||
           !a.relList.contains('noopener') ||
@@ -144,7 +169,10 @@ try {
         const labels = []
         for (const n of task.querySelectorAll('[data-step]')) {
           frames.add(n.dataset.step)
-          checkLink(n.querySelector('.uf-open'), n.dataset.step)
+          checkLink(n.querySelector('a.uf-play'), n.dataset.step)
+          const inspect = n.querySelector('button.uf-open')
+          if (!inspect?.querySelector('img') || inspect.disabled || !inspect.getAttribute('aria-label'))
+            issues.push('缺少可檢閱的畫面 ' + n.dataset.step)
           const node = n.querySelector('img')
           await node.decode()
           const divisor = node.currentSrc.includes('.thumb.webp') ? 3 : 1
@@ -157,14 +185,23 @@ try {
         const dots = Array.from(task.querySelectorAll('.uf-dot:not(.uf-key)'))
         for (const dot of dots) {
           const from = dot.dataset.ufFrom
-          checkLink(dot, from)
-          if (!data.edges.some((e) => e.from === from && e.from + '-' + e.to === dot.dataset.source))
+          if (dot.tabIndex >= 0 || dot.matches('button,a') || getComputedStyle(dot).pointerEvents !== 'none')
+            issues.push('觸發點不應攔截檢閱 ' + dot.dataset.source)
+          const edge = byId.get(dot.dataset.ufEdge)
+          if (!edge || edge.from !== from || edge.from + '-' + edge.to !== dot.dataset.source)
             issues.push('觸發點未連到來源畫面 ' + dot.dataset.source)
           const mark = getComputedStyle(dot, '::before')
           if (mark.content === 'none' || mark.display === 'inline' || mark.display === 'none')
             issues.push('看不到觸發點 ' + dot.dataset.source)
         }
+        const actions = new Set()
         for (const b of task.querySelectorAll('.uf-action')) {
+          const edge = byId.get(b.dataset.ufEdge)
+          if (!edge || edge.from + '-' + edge.to !== b.dataset.route || actions.has(b.dataset.ufEdge))
+            issues.push('連線標示與流程不符 ' + b.dataset.route)
+          actions.add(b.dataset.ufEdge)
+          if (!(b instanceof HTMLButtonElement) || b.disabled)
+            issues.push('連線標示無法操作 ' + b.dataset.route)
           const a = b.getBoundingClientRect()
           for (const [n, r] of labels)
             if (
@@ -175,9 +212,16 @@ try {
           labels.push([b.dataset.route, a])
         }
         for (const path of task.querySelectorAll('[data-wire]')) {
-          const e = data.edges.find(
-            (e) => e.from + '-' + e.to === path.dataset.wire && e.action === path.dataset.label,
-          )
+          const e = byId.get(path.dataset.ufEdge)
+          if (
+            !e ||
+            e.from + '-' + e.to !== path.dataset.wire ||
+            e.action !== path.dataset.label ||
+            !actions.delete(path.dataset.ufEdge)
+          ) {
+            issues.push('連線與標示不符 ' + path.dataset.wire)
+            continue
+          }
           edges.add(JSON.stringify([e.from, e.to, e.action]))
           const a = path.getPointAtLength(0).matrixTransform(path.getScreenCTM())
           const b = path.getPointAtLength(path.getTotalLength()).matrixTransform(path.getScreenCTM())
@@ -205,12 +249,13 @@ try {
           tip = Math.max(tip, outside, inside)
           if (Math.max(outside, inside) > 0.5) issues.push('missed ' + e.to)
         }
+        if (actions.size) issues.push('有標示缺少對應連線')
       }
-      return { issues, worst, tip, frames: frames.size, edges: edges.size }
+      return { issues, worst, tip, frames: frames.size, edges: [...edges].sort() }
     }, data)
-    console.log(width, out)
+    console.log(width, { ...out, edges: out.edges.length })
     assert.equal(out.frames, Object.keys(graph.nodes).length)
-    assert.equal(out.edges, Object.keys(graph.nodes).length - 1 + graph.links.length)
+    assert.deepEqual(out.edges, expected, '缺少流程線或意外顯示鍵盤返回線')
     assert.ok(out.worst < 0.2)
     assert.ok(out.tip < 0.5)
     errors.push(...out.issues.map((t) => width + ' ' + t))

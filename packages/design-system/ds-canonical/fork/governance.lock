@@ -911,7 +911,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/ui-flow/SKILL.md",
-      "sha256": "7c11ceb8f8168d84370d26485d444a59bdf96fc7dbacc74abf593f89eb830947",
+      "sha256": "b6c2680d737000d3f90dd7587cb2fc7665bb54095ae9c22cd393b99874a6c780",
       "source": "providers/codex/skills/ui-flow",
       "classification": null,
       "destination": null
@@ -919,7 +919,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/ui-flow/references/build.md",
-      "sha256": "439b05278e825faa079757e2eb2b2d7c590fc5530f345468346e01651ae91f48",
+      "sha256": "cf8778bddab94cabc3d88c2f02cba4986a7d8dbf18184eb628934437714e9adf",
       "source": "providers/codex/skills/ui-flow",
       "classification": null,
       "destination": null
@@ -927,7 +927,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/ui-flow/references/review.md",
-      "sha256": "241f6fabccb7b9d5a46cd1ff8580b4a86430dfd8babb7db8158d58caef9de0c5",
+      "sha256": "ff355cef1af979f68394f4aff8c39b7e4872f60c66fcefff77e9415378b59cd1",
       "source": "providers/codex/skills/ui-flow",
       "classification": null,
       "destination": null
@@ -2807,7 +2807,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/ui-flow/SKILL.md",
-      "sha256": "97516a44a5607367dea9980f5331bf020a363e7ebb5b342e2554799972d9f640",
+      "sha256": "7c862ef1978dbf01d2af07d13f33896a514e53b2c506c2a249a1d93d47e69940",
       "source": "skills/ui-flow/SKILL.md",
       "classification": null,
       "destination": null
@@ -2815,7 +2815,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/ui-flow/references/build.md",
-      "sha256": "439b05278e825faa079757e2eb2b2d7c590fc5530f345468346e01651ae91f48",
+      "sha256": "cf8778bddab94cabc3d88c2f02cba4986a7d8dbf18184eb628934437714e9adf",
       "source": "skills/ui-flow/references/build.md",
       "classification": null,
       "destination": null
@@ -2823,7 +2823,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/ui-flow/references/review.md",
-      "sha256": "241f6fabccb7b9d5a46cd1ff8580b4a86430dfd8babb7db8158d58caef9de0c5",
+      "sha256": "ff355cef1af979f68394f4aff8c39b7e4872f60c66fcefff77e9415378b59cd1",
       "source": "skills/ui-flow/references/review.md",
       "classification": null,
       "destination": null
@@ -3775,7 +3775,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/ui-flow/SKILL.md",
-      "sha256": "7c11ceb8f8168d84370d26485d444a59bdf96fc7dbacc74abf593f89eb830947",
+      "sha256": "b6c2680d737000d3f90dd7587cb2fc7665bb54095ae9c22cd393b99874a6c780",
       "source": "skills/ui-flow/SKILL.md",
       "classification": null,
       "destination": null
@@ -3783,7 +3783,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/ui-flow/references/build.md",
-      "sha256": "439b05278e825faa079757e2eb2b2d7c590fc5530f345468346e01651ae91f48",
+      "sha256": "cf8778bddab94cabc3d88c2f02cba4986a7d8dbf18184eb628934437714e9adf",
       "source": "skills/ui-flow/references/build.md",
       "classification": null,
       "destination": null
@@ -3791,7 +3791,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/ui-flow/references/review.md",
-      "sha256": "241f6fabccb7b9d5a46cd1ff8580b4a86430dfd8babb7db8158d58caef9de0c5",
+      "sha256": "ff355cef1af979f68394f4aff8c39b7e4872f60c66fcefff77e9415378b59cd1",
       "source": "skills/ui-flow/references/review.md",
       "classification": null,
       "destination": null
@@ -4807,7 +4807,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/ui-flow/SKILL.md",
-      "sha256": "ec79044b385d6bff81421de5ad8720a48898ce5084429eaad306462c6d14d5fc",
+      "sha256": "b03c1b53e4cacaaaac245eef00cac20549e0180382c74b11534e5b2c6b5661f5",
       "source": null,
       "classification": null,
       "destination": null
@@ -4815,7 +4815,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/ui-flow/references/build.md",
-      "sha256": "439b05278e825faa079757e2eb2b2d7c590fc5530f345468346e01651ae91f48",
+      "sha256": "cf8778bddab94cabc3d88c2f02cba4986a7d8dbf18184eb628934437714e9adf",
       "source": null,
       "classification": null,
       "destination": null
@@ -4823,7 +4823,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/ui-flow/references/review.md",
-      "sha256": "241f6fabccb7b9d5a46cd1ff8580b4a86430dfd8babb7db8158d58caef9de0c5",
+      "sha256": "ff355cef1af979f68394f4aff8c39b7e4872f60c66fcefff77e9415378b59cd1",
       "source": null,
       "classification": null,
       "destination": null
