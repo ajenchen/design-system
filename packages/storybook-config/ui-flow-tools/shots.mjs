@@ -187,6 +187,19 @@ try {
         await settle(page)
       }
       await hover(page, outgoing)
+      if (!graph.nodes[id].keyboardDemo) {
+        const ring = await page.evaluate(() =>
+          Array.from(document.querySelectorAll(':focus-visible, [class*="focus-ring-inset"]')).some((el) => {
+            if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false
+            return [null, '::before', '::after'].some((pseudo) => {
+              const style = getComputedStyle(el, pseudo)
+              if (pseudo && ['none', 'normal'].includes(style.content)) return false
+              return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
+            })
+          }),
+        )
+        if (ring) throw Error('取景出現鍵盤框。請檢查重播動作，示範鍵盤操作時才設定 keyboardDemo')
+      }
       const rect = await locator.boundingBox()
       if (
         !rect ||

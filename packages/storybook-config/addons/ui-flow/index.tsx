@@ -1,5 +1,6 @@
 import { startTransition, useEffect, useLayoutEffect, useState, type ComponentType } from 'react'
 import type { StoryObj } from '@storybook/react-vite'
+import { useFlowFocus } from './focus'
 import { FlowCanvas, loadMap } from './FlowCanvas'
 import { replayFailed, signalReady, usePrototypeGuard } from './inspect'
 import { replay, warmupSteps, type Flow } from './replay'
@@ -37,6 +38,7 @@ function deferredMount(signal: AbortSignal) {
 }
 
 function Prototype({ App, mount }: { App: ComponentType; mount?: ReturnType<typeof deferredMount> }) {
+  useFlowFocus()
   usePrototypeGuard()
   const [show, setShow] = useState(!mount)
   useEffect(() => {
@@ -72,12 +74,9 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
   const interactive = frame?.id === 'storybook-preview-iframe' || frame?.hasAttribute('data-uf-node')
   return {
     name: graph.title,
-    // A prepared story may continue its replay after Storybook's play hook.
-    // The demo focus cleanup must not blur the target of a keyboard step.
-    parameters: {
-      layout: 'fullscreen',
-      ...(frame?.hasAttribute('data-uf-prepared') ? { demoFocus: 'keep' } : {}),
-    },
+    // useFlowFocus manages the cue for captures and every replay path.
+    // Never blur the input or the target of a pending keyboard step.
+    parameters: { layout: 'fullscreen', demoFocus: 'keep' },
     args: { node: 'overview' },
     argTypes: { node: { control: false, table: { disable: true } } },
     // Keep automatic accessibility checks on standalone stories. In the
@@ -151,6 +150,10 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
             if (abortSignal.aborted || !canvasElement.isConnected) return
             const doc = canvasElement.ownerDocument
             if (!Object.hasOwn(graph.nodes, target)) throw Error('流程節點不存在')
+            doc.documentElement.toggleAttribute(
+              'data-uf-keyboard-demo',
+              graph.nodes[target].keyboardDemo === true,
+            )
             doc.querySelector('[data-flow-ready]')?.removeAttribute('data-flow-ready')
             const element =
               target === node ? await direct.locate(doc, node) : await direct.enter(doc, target, node)

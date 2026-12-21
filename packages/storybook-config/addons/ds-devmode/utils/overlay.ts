@@ -89,21 +89,28 @@ const HALO_OUTLINE = '0 0 0 2px rgba(255,255,255,.9)'
 const GUIDE = '#e23345'
 
 const T_CAP = 6
-const LINE_STYLE = `position:absolute;background:${GUIDE};box-shadow:0 0 0 1px rgba(255,255,255,.75);`
+const LINE_HALO = '0 0 0 1px rgba(255,255,255,.75)'
+const LINE_STYLE = `position:absolute;background:${GUIDE};box-shadow:${LINE_HALO};`
 const LABEL_STYLE = `position:absolute;transform:translate(-50%,-50%);
   background:#fff;color:#b91c30;padding:0 4px;border-radius:4px;
   font-weight:650;font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;
   box-shadow:0 0 0 1px rgba(225,48,65,.4),0 1px 3px rgba(15,23,42,.12);
   white-space:nowrap;z-index:1;`
+// A translucent leader joins a displaced label to the midpoint of its guide.
 const EXTENSION_STYLE = `position:absolute;background:rgba(236,68,54,0.5);
   box-shadow:0 0 0 1px rgba(255,255,255,0.7);`
 
-/**
- * Dimension extension line(從元素邊延伸的短 perpendicular line)。
- * CAD / drafting / Chrome DevTools 慣例,讓「測量從哪元素邊出發」一目了然。
- * 比 distance line 更細(1px,半透明)避免 noise,但仍 visible halo。
- */
-const extensionLine = (css: string) => makeDiv(EXTENSION_STYLE + css)
+const outlineStyle = (color: string) =>
+  `position:absolute;outline:2px solid ${color};outline-offset:-1px;box-shadow:${HALO_OUTLINE};pointer-events:none;`
+
+const markStyles = {
+  line: LINE_STYLE,
+  cap: LINE_STYLE,
+  value: LABEL_STYLE,
+  extension: EXTENSION_STYLE,
+  selection: outlineStyle(SELECTION),
+  compare: outlineStyle('#00A8B3'),
+}
 
 const paddingHatch = (left: number, top: number, width: number, height: number) => {
   if (width <= 0 || height <= 0) return null
@@ -122,9 +129,8 @@ export function clearOverlay() {
 function outline(rect: DOMRect, color: string) {
   // 使用 outline 而非 content-box border，DOMRect 就是所量的框。
   return makeDiv(
-    `position:absolute;left:${rect.left}px;top:${rect.top}px;
-     width:${rect.width}px;height:${rect.height}px;outline:2px solid ${color};
-     outline-offset:-1px;box-shadow:${HALO_OUTLINE};pointer-events:none;`,
+    outlineStyle(color) +
+      `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;`,
   )
 }
 
@@ -141,7 +147,8 @@ const intersects = (a: Area, b: Area) =>
 function dimensions(
   root: HTMLElement,
   guides: Guide[],
-  target: Area,
+  target: DOMRect,
+  other: DOMRect | undefined,
   occupied: Area[],
   width: number,
   height: number,
@@ -152,8 +159,9 @@ function dimensions(
 ) {
   // The canvas owns one stable node per mark across camera frames. In
   // ordinary stories, start after the outline and padding hatches.
-  let index = root.hasAttribute('data-uf-measures') ? 0 : root.childElementCount
-  function mark(type: string, x: number, y: number, w = 0, h = 0) {
+  const projected = root.hasAttribute('data-uf-measures')
+  let index = projected ? 0 : root.childElementCount
+  function mark(type: keyof typeof markStyles, x: number, y: number, w?: number, h?: number) {
     let el = root.children[index++] as HTMLDivElement | undefined
     if (!el) {
       el = document.createElement('div')
@@ -162,16 +170,45 @@ function dimensions(
     if (el.dataset.mark !== type) {
       el.dataset.mark = type
       el.className = type === 'value' ? '__ds-label' : ''
-      el.style.cssText = type === 'value' ? LABEL_STYLE : type === 'extension' ? EXTENSION_STYLE : LINE_STYLE
+      el.style.cssText = markStyles[type]
+      el.toggleAttribute('data-ds-compare', type === 'compare')
       delete el.dataset.dsGuide
       delete el.dataset.dsValue
       if (el.firstChild) el.textContent = ''
     }
     el.style.left = x + 'px'
     el.style.top = y + 'px'
-    if (w) el.style.width = w + 'px'
-    if (h) el.style.height = h + 'px'
+    if (w !== undefined) el.style.width = w + 'px'
+    if (h !== undefined) el.style.height = h + 'px'
     return el
+  }
+  // Put both outlines on the same plane. At overview scale even an 8px
+  // product gap can be narrower than the halo of a single outline.
+  const tight = other && (!guides.length || guides.some((g) => (g.to - g.from) * scale < 4))
+  function border(type: 'selection' | 'compare', box: DOMRect) {
+    const el = mark(type, box.left, box.top, box.width, box.height)
+    const thin = Math.min(box.width, box.height) < 8
+    el.style.outlineWidth = thin ? '1px' : '2px'
+    el.style.outlineOffset = tight && !thin ? '-2px' : '-1px'
+    el.style.boxShadow = tight ? 'none' : HALO_OUTLINE
+  }
+  if (projected) border('selection', target)
+  // The peer outline belongs to the same surface as its guides, including
+  // before the live iframe is ready. Its stroke stays in screen pixels.
+  if (other) {
+    occupied.push(other)
+    border('compare', other)
+    const [h, v] = guides
+    if (h?.side === 'horizontal' && v?.side === 'vertical') {
+      const bx = other.left > target.left ? other.left : other.right
+      const by = other.top > target.top ? other.top : other.bottom
+      const ax = target.left < other.left ? target.right : target.left
+      const ay = target.top < other.top ? target.bottom : target.top
+      const y = top + h.at * scale
+      const x = left + v.at * scale
+      mark('extension', bx - 1, Math.min(y, by), 2, Math.abs(y - by))
+      mark('extension', Math.min(x, ax), ay - 1, Math.abs(x - ax), 2)
+    }
   }
   const lines: Area[] = []
   for (const g of guides) {
@@ -188,15 +225,21 @@ function dimensions(
       ? mark('line', start, at - 0.5, length || 1, 1)
       : mark('line', at - 0.5, start, 1, length || 1)
     if (line.dataset.dsGuide !== g.side) line.dataset.dsGuide = g.side
-    const half = T_CAP / 2
+    // A full-size end cap and its white rim can hide an entire facing
+    // edge when the controls are only a few screen pixels tall.
+    const extent = other
+      ? Math.min(h ? target.height : target.width, h ? other.height : other.width)
+      : Infinity
+    const cap = Math.min(T_CAP, Math.max(2, Math.floor(extent / 2)))
+    const half = cap / 2
     for (const edge of [start, end]) {
-      if (h) mark('cap', edge - 0.5, at - half, 1, T_CAP)
-      else mark('cap', at - half, edge - 0.5, T_CAP, 1)
+      const tick = h ? mark('cap', edge - 0.5, at - half, 1, cap) : mark('cap', at - half, edge - 0.5, cap, 1)
+      tick.style.boxShadow = cap < T_CAP ? 'none' : LINE_HALO
     }
     lines.push(
       h
-        ? { left: start - 1, top: at - half, width: length + 2, height: T_CAP }
-        : { left: at - half, top: start - 1, width: T_CAP, height: length + 2 },
+        ? { left: start - 1, top: at - half, width: length + 2, height: cap }
+        : { left: at - half, top: start - 1, width: cap, height: length + 2 },
     )
     if (hide) continue
 
@@ -256,9 +299,20 @@ export function projectMeasures(
   const project = (r: InspectPayload['rect']) =>
     new DOMRect(left + r.x * scale, top + r.y * scale, r.width * scale, r.height * scale)
   const selected = project(spec.rect)
-  const occupied = [selected]
-  if (spec.compareRect) occupied.push(project(spec.compareRect))
-  dimensions(root, spec.guides ?? [], selected, occupied, width, height, scale, left, top, spec.labelsHidden)
+  const other = spec.compareRect && project(spec.compareRect)
+  dimensions(
+    root,
+    spec.guides ?? [],
+    selected,
+    other,
+    [selected],
+    width,
+    height,
+    scale,
+    left,
+    top,
+    spec.labelsHidden,
+  )
 }
 
 function placeLabel(root: HTMLElement, rect: DOMRect, reserved: Area[], label?: string) {
@@ -316,28 +370,10 @@ export function drawOverlay({ element, mode, label, measures }: DrawOptions) {
   ]) {
     if (hatch) root.append(hatch)
   }
-  if (other) {
-    root.append(outline(other, '#00A8B3'))
-    const [h, v] = guides
-    if (h && v) {
-      const bx = other.left > rect.left ? other.left : other.right
-      const by = other.top > rect.top ? other.top : other.bottom
-      const ax = rect.left < other.left ? rect.right : rect.left
-      const ay = rect.top < other.top ? rect.bottom : rect.top
-      root.append(
-        extensionLine(
-          `left:${bx - 1}px;top:${Math.min(h.at, by)}px;width:2px;height:${Math.abs(h.at - by)}px;`,
-        ),
-        extensionLine(
-          `left:${Math.min(v.at, ax)}px;top:${ay - 1}px;width:${Math.abs(v.at - ax)}px;height:2px;`,
-        ),
-      )
-    }
-  }
-  // In a scaled thumbnail the outer canvas owns the screen-sized labels.
+  // A scaled thumbnail draws the comparison and guides on its outer surface.
   if (document.documentElement.hasAttribute('data-uf-projected')) return
-  const occupied: Area[] = other ? [rect, other, ...boxes] : [rect, ...boxes]
-  dimensions(root, guides, rect, occupied, root.clientWidth, root.clientHeight)
+  const occupied: Area[] = [rect, ...boxes]
+  dimensions(root, guides, rect, other, occupied, root.clientWidth, root.clientHeight)
   placeLabel(root, rect, occupied, label)
 }
 

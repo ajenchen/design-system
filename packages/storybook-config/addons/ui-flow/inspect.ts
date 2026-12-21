@@ -1,7 +1,7 @@
 import { addons } from 'storybook/preview-api'
 import { useLayoutEffect, useState } from 'react'
 import type { InspectPayload } from '../ds-devmode/constants'
-import { recordedFrame, recordedPick, recordedSpacing } from './recorded'
+import { recordedFrame, recordedPeer, recordedPick, recordedSpacing } from './recorded'
 import type { MapData } from './scene'
 
 type Channel = ReturnType<typeof addons.getChannel>
@@ -190,7 +190,7 @@ export function connectFrame(
   function fallback(message: string) {
     if (recorded && active() && mode() !== 'off') {
       const info = {
-        ...(snapshot ? recordedSpacing(snapshot, recorded, hover) : recorded),
+        ...(snapshot ? recordedSpacing(snapshot, recorded, lastHit) : recorded),
         recordedOnly: true,
       }
       measure(info)
@@ -201,13 +201,14 @@ export function connectFrame(
   function compare(point?: Point) {
     if (!active() || mode() !== 'pin') return
     if (!point && !hover) return
+    if (point && outer.last(event('pick-mode'))?.[0] === 'dom') point = { ...point, deep: true }
     hover = point
     if (inner && !recorded) inner.emit(event('compare-point'), point ?? null)
     else if (recorded && snapshot) {
-      const hit = point && recordedPick(snapshot, point)
+      const hit = point && recordedPeer(snapshot, recorded, point)
       if (lastHit === hit) return
       lastHit = hit
-      const info = recordedSpacing(snapshot, recorded, point)
+      const info = recordedSpacing(snapshot, recorded, hit)
       measure(info)
       outer.emit(event('inspect'), pending ? info : { ...info, recordedOnly: true })
     }
@@ -241,7 +242,8 @@ export function connectFrame(
       if (mode() !== 'pin') relay(outer, toggle, 'pin')
       snapshot = frame
       recorded = spec
-      const info = recordedSpacing(frame, spec, hover)
+      lastHit = hover && recordedPeer(frame, spec, hover)
+      const info = recordedSpacing(frame, spec, lastHit)
       outline(spec.rect)
       measure(info)
       outer.emit(event('inspect'), pending ? info : { ...info, recordedOnly: true })

@@ -94,7 +94,10 @@ const Band = ({
   </div>
 )
 
-const directions = { top: '上', right: '右', bottom: '下', left: '左', horizontal: '水平', vertical: '垂直' }
+const directions = {
+  top: '上', right: '右', bottom: '下', left: '左',
+  horizontal: '水平', vertical: '垂直', overlap: '重疊',
+}
 
 function distance(side: keyof typeof directions, value: number) {
   const text = fmt(value)
@@ -124,6 +127,7 @@ function Spacing({ p }: { p: InspectPayload }) {
         <div className="edges measure">
           <span>Sibling distance</span>
           <div>
+            {gap.overlap && distance('overlap', 0)}
             {gap.horizontal !== null && distance('horizontal', gap.horizontal)}
             {gap.vertical !== null && distance('vertical', gap.vertical)}
           </div>

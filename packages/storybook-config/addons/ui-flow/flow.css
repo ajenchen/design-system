@@ -1,3 +1,14 @@
+/* Keep the real focus target and field/error borders. Suppress only keyboard
+   outlines in pointer previews, including DS virtual cursors and row proxies. */
+html[data-uf-pointer]:not([data-uf-keyboard-demo])
+  :is(:focus-visible, [class*='focus-ring-inset']):not([data-ds-devmode-force='focus']) {
+  &,
+  &::before,
+  &::after {
+    outline-style: none;
+  }
+}
+
 .uf-app {
   --uf-bg: color-mix(in srgb, var(--canvas), var(--foreground) 4%);
   --uf-blue: var(--primary);
@@ -300,7 +311,8 @@
   font-size: var(--font-caption-size);
   opacity: 0;
 }
-.uf-open:is(:hover, :focus-visible) h3 small {
+.uf-open:hover h3 small,
+html:not([data-uf-pointer]) .uf-open:focus-visible h3 small {
   opacity: 1;
 }
 .uf-scroll:is([data-moving], [data-animating]) .uf-open h3 small {
@@ -313,12 +325,12 @@
   object-fit: fill;
   display: block;
 }
-.uf-frame:has(:focus-visible),
+html:not([data-uf-pointer]) .uf-frame:has(:focus-visible),
 .uf-scroll:not([data-animating]) .uf-frame:hover,
 .uf-frame[data-picked='true'] {
   outline: 2px solid var(--uf-blue);
 }
-.uf-frame:has(:focus-visible) h3,
+html:not([data-uf-pointer]) .uf-frame:has(:focus-visible) h3,
 .uf-scroll:not([data-animating]) .uf-frame:hover h3,
 .uf-frame[data-picked='true'] h3 {
   color: var(--uf-blue);
@@ -352,7 +364,7 @@
     0 2px 5px #15234233;
 }
 .uf-scroll:not([data-animating]) .uf-dot:hover:before,
-.uf-transition:focus-within .uf-dot:before {
+html:not([data-uf-pointer]) .uf-transition:has(:focus-visible) .uf-dot:before {
   background: var(--surface);
   box-shadow:
     0 0 0 3px var(--uf-color),
@@ -381,7 +393,7 @@
   min-height: 22px;
 }
 .uf-scroll:not([data-animating]) .uf-transition:hover .uf-action,
-.uf-action:focus-visible {
+html:not([data-uf-pointer]) .uf-action:focus-visible {
   background: var(--uf-color);
   color: var(--on-emphasis);
 }
@@ -683,6 +695,13 @@
   pointer-events: none;
   outline: 2px solid var(--uf-blue);
   outline-offset: -1px;
+}
+/* The outer, unscaled surface paints the pin when it owns the guides.
+   Retain the inner rectangles for hit testing and switching to full size. */
+html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
+.uf-stage:has([data-uf-measures] [data-mark='selection']) [data-uf-recorded] {
+  outline-style: none !important;
+  box-shadow: none !important;
 }
 .uf-loading {
   position: absolute;

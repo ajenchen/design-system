@@ -41,7 +41,9 @@ export function spacing(rect: Rect, parent: Rect | null, peers: Rect[], compare?
         to: t,
         at: l <= r ? (l + r) / 2 : compare.x + compare.width / 2,
       })
-    if (result.length) return result
+    // An overlapping peer still owns the comparison. Nearest-neighbor
+    // measurements resume only after the pointer leaves that peer.
+    return result
   }
 
   // Choose the nearest facing edge with a non-empty orthogonal overlap.
@@ -71,7 +73,8 @@ export function spacing(rect: Rect, parent: Rect | null, peers: Rect[], compare?
   return result
 }
 
-export function comparison(guides: Guide[]): InspectPayload['siblingDistance'] {
+export function comparison(guides: Guide[], other?: Rect): InspectPayload['siblingDistance'] {
+  if (other && !guides.length) return { horizontal: null, vertical: null, overlap: true }
   const value = (side: Guide['side']) => {
     const g = guides.find((item) => item.side === side)
     return g ? g.to - g.from : null
@@ -124,6 +127,6 @@ export function measureSpacing(el: Element, peer: Element | null) {
   const outer = parent?.getBoundingClientRect() ?? null
   const other = peer?.getBoundingClientRect()
   const guides = spacing(el.getBoundingClientRect(), outer, boxes, other)
-  const siblingDistance = comparison(guides)
+  const siblingDistance = comparison(guides, other)
   return { guides, boxes, outer, other: siblingDistance ? other : undefined, siblingDistance }
 }

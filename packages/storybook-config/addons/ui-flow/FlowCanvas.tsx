@@ -24,6 +24,7 @@ import {
   Hand,
 } from 'lucide-react'
 import { Control, LiveFrame } from './LiveFrame'
+import { useFlowFocus } from './focus'
 import { recordedFrame } from './recorded'
 import { useWarmup, startFor, type Starts } from './warmup'
 import { useViewport } from './viewport'
@@ -109,6 +110,7 @@ function ZoomButtons({ view, quiet }: { view: ReturnType<typeof useViewport>; qu
 }
 
 export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warmup }: Props) {
+  useFlowFocus()
   const root = useRef<HTMLElement>(null)
   const lens = useRef<HTMLDivElement>(null)
   const [visit, show] = useState<Visit>()

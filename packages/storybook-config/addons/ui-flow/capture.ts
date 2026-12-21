@@ -37,7 +37,11 @@ export function capture() {
     for (const [property, value] of Object.entries(spec.computed))
       if (!safe(value)) delete spec.computed[property]
     spec.tokenUsage = spec.tokenUsage.filter((t) => safe(t.raw) && safe(t.resolved))
-    return { host: hosts[i], spec }
+    // Record ancestry by index only. Rectangles cannot distinguish a
+    // nested label from a separate control that happens to overlap it.
+    let parent = el.parentElement
+    while (parent && !ids.has(parent)) parent = parent.parentElement
+    return { host: hosts[i], parent: parent ? ids.get(parent) : undefined, spec }
   })
   return { hits, nodes }
 }

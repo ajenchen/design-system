@@ -282,7 +282,10 @@ export function LiveFrame({
       pane?.addEventListener('uf-viewend', resumeHover)
       pane?.addEventListener('pointermove', hover)
       pane?.addEventListener('pointerleave', leave)
-      pane?.addEventListener('pointerdown', leave)
+      // The canvas guards presses at window capture. A pane listener
+      // never sees that down and keeps comparing at stale drag coordinates.
+      window.addEventListener('pointerdown', leave, true)
+      window.addEventListener('pointercancel', leave, true)
     }
     const reflow = () => layout()
     const move = (e: Event) => layout((e as CustomEvent<View>).detail)
@@ -300,7 +303,8 @@ export function LiveFrame({
       pane?.removeEventListener('uf-viewend', resumeHover)
       pane?.removeEventListener('pointermove', hover)
       pane?.removeEventListener('pointerleave', leave)
-      pane?.removeEventListener('pointerdown', leave)
+      window.removeEventListener('pointerdown', leave, true)
+      window.removeEventListener('pointercancel', leave, true)
       refresh.current = undefined
       leave()
     }

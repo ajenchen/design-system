@@ -116,10 +116,10 @@ export interface InspectPayload {
     tokens: string[]
     fromSelector: string
   }>
-  /** Sibling-to-sibling 距離(pin mode hover 另一元素時填)— 對齊 Panel canonical
-   * invariant:canvas 小距離 hide label 時,user 仍能在 panel 讀數。null = 無 sibling
-   * hover OR 兩元素 overlap / contain(不適用測距)。 */
+  /** A touching edge has a zero gap on its axis. An overlap has no
+   * separating axis. A null comparison means no peer is being inspected. */
   siblingDistance?: {
+    overlap?: boolean
     horizontal: number | null
     vertical: number | null
   } | null

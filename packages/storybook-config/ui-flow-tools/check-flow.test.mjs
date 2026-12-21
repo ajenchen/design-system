@@ -251,3 +251,11 @@ test('同源靜態讀取才可交付，阻止轉址、跨站、寫入與即時�
     errors.length = 0
   }
 })
+
+test('只在刻意示範鍵盤操作的節點保留焦點提示', () => {
+  const graph = structuredClone(sample)
+  graph.nodes.item.keyboardDemo = true
+  assert.equal(checkFlow(graph), checkFlow(sample))
+  graph.nodes.item.keyboardDemo = 'false'
+  assert.throws(() => checkFlow(graph), /keyboardDemo/)
+})

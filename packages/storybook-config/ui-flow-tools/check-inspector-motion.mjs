@@ -80,6 +80,13 @@ export async function testInspectorMotion(img, point) {
         require(Math.abs(r[prop] - b[prop]) < 1, '原型未對準縮圖 ' + prop)
       }
       const scale = r.width / host.offsetWidth
+      const pin = stage.querySelector('[data-uf-measures] [data-mark=selection]')
+      require(visible(pin) && getComputedStyle(pin).outlineStyle === 'solid', '選取框未畫出')
+      const projected = rect(pin)
+      require(Math.abs(projected.x - r.x - box.x * scale) < 1 &&
+        Math.abs(projected.y - r.y - box.y * scale) < 1 &&
+        Math.abs(projected.width - box.width * scale) < 1 &&
+        Math.abs(projected.height - box.height * scale) < 1, '縮放期間選取偏移')
       for (const g of lines) {
         const mark = stage.querySelector('[data-uf-measures] [data-ds-guide="' + g.side + '"]')
         require(visible(mark), '缺少距離線 ' + g.side)

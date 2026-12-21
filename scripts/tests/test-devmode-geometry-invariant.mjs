@@ -61,11 +61,11 @@ const bundle = await build({
   stdin: {
     contents: `
       import { capture } from ${JSON.stringify(join(FLOW, 'capture.ts'))}
-      import { recordedPick, recordedSpacing } from ${JSON.stringify(join(FLOW, 'recorded.ts'))}
+      import { recordedPeer, recordedPick, recordedSpacing } from ${JSON.stringify(join(FLOW, 'recorded.ts'))}
       import { measureSpacing } from ${JSON.stringify(SPACING_SOURCE)}
       import { drawOverlay } from ${JSON.stringify(OVERLAY_SOURCE)}
       import { installGeometryDiagnosticGlobal } from ${JSON.stringify(DIAGNOSTIC_SOURCE)}
-      window.__dsGeometryHarness = { capture, recordedPick, recordedSpacing, drawOverlay, measureSpacing, installGeometryDiagnosticGlobal }
+      window.__dsGeometryHarness = { capture, recordedPeer, recordedPick, recordedSpacing, drawOverlay, measureSpacing, installGeometryDiagnosticGlobal }
     `,
     resolveDir: ROOT,
     sourcefile: 'devmode-geometry-authority-entry.ts',
@@ -130,7 +130,7 @@ for (const dpr of DPRS) {
         </main>
       </body>`)
       await page.evaluate(() => {
-        const { capture, recordedPick, recordedSpacing, measureSpacing } = window.__dsGeometryHarness
+        const { capture, recordedPeer, recordedPick, recordedSpacing, measureSpacing } = window.__dsGeometryHarness
         const [a, b] = document.querySelectorAll('button')
         const frame = JSON.parse(JSON.stringify({ ...capture(), width: innerWidth, height: innerHeight }))
         const point = el => {
@@ -140,13 +140,29 @@ for (const dpr of DPRS) {
         const first = recordedPick(frame, point(a))
         if (!first) throw new Error('missing recorded button')
         for (const other of [null, b, null]) {
-          const saved = recordedSpacing(frame, first, other ? point(other) : undefined)
+          const saved = recordedSpacing(frame, first, other ? recordedPeer(frame, first, point(other)) : undefined)
           const live = measureSpacing(a, other)
           const side = other ? 'horizontal' : 'right'
           const gap = saved.guides.find(g => g.side === side)
           if (!gap || gap.to - gap.from !== 12 || JSON.stringify(saved.guides) !== JSON.stringify(live.guides)) {
             throw new Error(`recorded/live ${side} mismatch: expected 12px, got ${gap && gap.to - gap.from}`)
           }
+        }
+        // Overlap by 4px. Both endpoints stay visible, without a fictitious
+        // distance to an unrelated neighbour, until the pointer moves away.
+        b.style.transform = 'translateX(-16px)'
+        const overlap = JSON.parse(JSON.stringify({ ...capture(), width: innerWidth, height: innerHeight }))
+        const selected = recordedPick(overlap, point(a))
+        const peer = recordedPeer(overlap, selected, point(b))
+        const live = measureSpacing(a, b)
+        const saved = recordedSpacing(overlap, selected, peer)
+        if (!live.other || !saved.compareRect || !live.siblingDistance?.overlap || !saved.siblingDistance?.overlap ||
+            live.guides.length || saved.guides.length) {
+          throw new Error('overlapping peers lost an endpoint or displayed a spurious distance')
+        }
+        const restored = recordedSpacing(overlap, selected)
+        if (restored.compareRect || restored.siblingDistance || JSON.stringify(restored.guides) !== JSON.stringify(measureSpacing(a, null).guides)) {
+          throw new Error('recorded guides did not return after leaving the overlapping peer')
         }
       })
       results.push({ dpr, diagnostic })
