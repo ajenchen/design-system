@@ -780,7 +780,25 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
   if (!buildRan) cell.note(`⑥(${label})這一格只驗安裝(CI 沒有 audit:a11y,a11y 要量的 build 也不跑);建得起來在 http-closed 那一格驗`)
   else if (!built.length) cell.fail(`⑥(${label})CI 步驟全過,卻找不到任何 dist/index.html(建出來的東西在哪?)`)
   else cell.note(`⑥(${label})這個 repo 自己的 CI(${ci.workflow};這一格跑的步驟)全過,建出 ${built.join('、')}`)
+  if (buildRan && built.length) verifyStarterNotices(cell, ctx, dir, label)
   return { setup }
+}
+
+// The shipped DS starter imports DS and enables its notice plugin. Check that
+// this wiring survived npm pack, init and Vite. Existing apps own their Vite
+// configuration. Do not infer that upgrading a dependency migrated that file.
+export function verifyStarterNotices(cell, ctx, dir, label) {
+  if (label !== 'fresh' || ctx.plan.kind !== 'design-system') return
+  const output = 'apps/template/dist/THIRD_PARTY_NOTICES.txt'
+  try {
+    const source = readFileSync(join(dir, 'node_modules', ctx.plan.init.package, 'THIRD_PARTY_NOTICES.md'), 'utf8')
+    const text = readFileSync(join(dir, output), 'utf8')
+    if (!source.trim() || !text.includes(source)) {
+      cell.fail(`(fresh) ${output} 缺少本次安裝的 DS 第三方聲明全文`)
+    } else cell.note(`(fresh) ${output} 含本次安裝的 DS 第三方聲明全文`)
+  } catch (error) {
+    cell.fail(`(fresh) 無法核對 ${output} 與 DS 第三方聲明：${error.message}`)
+  }
 }
 
 /** setup:all 的安裝提醒(明文 http、封閉網路沒驗的項目)。 */

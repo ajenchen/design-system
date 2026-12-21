@@ -1567,7 +1567,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/fd421afcc55cead7ffd70bd214db278a2c6cbd2609f67887925e656be09d31af.blob",
-      "sha256": "bfaeda781ce34cc920b6b4120cf74e0dd8560e2100c1b8ec83e48dda61f79522",
+      "sha256": "e6bfd664039b9663d7090b4ee19036accf24b9065ea93caab61568496aaa76d4",
       "source": "scripts/lib/registry-install-runner.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-runner.mjs"
@@ -1607,7 +1607,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_code_quality.sh",
-      "sha256": "dce200c210bcdc8d81af2aed2ceaff3693cae3547040eeef3390ce7ded6f5f8d",
+      "sha256": "5d7008a2a13206fc38d98c889a1eae145d777b4e9fd883f34c2dc265f118fc42",
       "source": "check_consumer_code_quality.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null

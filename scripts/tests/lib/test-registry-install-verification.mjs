@@ -76,12 +76,43 @@ import {
   unnamedInReverseIsolation,
   verifyChecksOf,
 } from '../../lib/registry-install-verification.mjs'
-import { CONTROL_E_REGISTRY, assertLockThroughRegistry, controlVerifyConsumerViolation } from '../../lib/registry-install-runner.mjs'
+import { CONTROL_E_REGISTRY, assertLockThroughRegistry, controlVerifyConsumerViolation, verifyStarterNotices } from '../../lib/registry-install-runner.mjs'
 import { CANONICAL_NPM_REGISTRY } from '../../lib/npm-registry-mirror.mjs'
 import { captureGitVisibleWorktree } from '../../lib/worktree-fingerprint.mjs'
 import { sha512sumsText } from '../../gates/static/verify-fresh-consumer-from-packed-release.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+
+test('DS fresh starter matches installed notices without assuming old Vite settings were migrated', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ri-notices-'))
+  const name = '@qijenchen/design-system'
+  const source = join(dir, 'node_modules', name, 'THIRD_PARTY_NOTICES.md')
+  const output = join(dir, 'apps/template/dist/THIRD_PARTY_NOTICES.txt')
+  const result = (label = 'fresh', kind = 'design-system') => {
+    const log = []
+    const cell = { note: () => log.push('ok'), fail: () => log.push('fail') }
+    verifyStarterNotices(cell, { plan: { kind, init: { package: name } } }, dir, label)
+    return log
+  }
+  try {
+    assert.deepEqual(result('upgrade'), [])
+    assert.deepEqual(result('fresh', 'consumer'), [])
+    for (const file of [source, output]) mkdirSync(dirname(file), { recursive: true })
+    const original = 'First notice\nSecond notice\n'
+    writeFileSync(source, original)
+    assert.deepEqual(result(), ['fail'])
+    writeFileSync(output, 'First notice\n')
+    assert.deepEqual(result(), ['fail'])
+    writeFileSync(output, 'Other packages\n' + original + '\nEnd')
+    assert.deepEqual(result(), ['ok'])
+    writeFileSync(source, 'Updated notice')
+    assert.deepEqual(result(), ['fail'])
+    writeFileSync(source, ' ')
+    assert.deepEqual(result(), ['fail'])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
 const TEMPLATE = join(ROOT, 'template/ds-product-template')
 
 test('兩格(BL-541):一般網路 https 不登入 / http 封閉要登入;發布後只跑一般網路那一格;每格跑 CI 的範圍', () => {

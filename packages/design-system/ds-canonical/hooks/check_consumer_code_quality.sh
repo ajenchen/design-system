@@ -16,20 +16,21 @@
 # @implements packages/design-system/src/components/Columns/columns.spec.md#機械強制 「沒有前綴的 `grid-cols-2`(含 `grid-cols-[1fr_1fr]`、`grid-cols-[repeat(2,…)]`)而同一個 className 沒有任何帶前綴的 `grid-cols-*` 退路,或同一層兩個以上沒有前綴的 `w-1/2` / `basis-1/2`(`Skeleton` 的佔位寬不算)→ 擋」 sha:f5dfe7d5fbf8
 
 set -uo pipefail
-source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
-source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
+QUALITY_HOOK_DIR=$(dirname "$0") || exit 70
+source "$QUALITY_HOOK_DIR/_log-fire.sh" 2>/dev/null && log_hook_fire
+source "$QUALITY_HOOK_DIR/lib/_provider_paths.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: consumer quality project resolver unavailable\n' >&2
   exit 70
 }
-source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+source "$QUALITY_HOOK_DIR/lib/_hook_integrity.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: hook integrity helper unavailable\n' >&2
   exit 70
 }
-source "$(dirname "$0")/lib/_ds_removed_names.sh" 2>/dev/null || {
+source "$QUALITY_HOOK_DIR/lib/_ds_removed_names.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: removed-names helper unavailable\n' >&2
   exit 70
 }
-source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null || {
+source "$QUALITY_HOOK_DIR/lib/_comment_mask.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: consumer quality comment mask unavailable\n' >&2
   exit 70
 }
@@ -44,16 +45,25 @@ FILE_PATH=$HOOK_FILE
 # code = .[cm]?[jt]sx? 與 .css、doc = .md
 # @replay-path-suffixes: .js .jsx .ts .tsx .cjs .cjsx .cts .ctsx .mjs .mjsx .mts .mtsx .css .md
 case "$FILE_PATH" in *.js|*.jsx|*.ts|*.tsx|*.cjs|*.cjsx|*.cts|*.ctsx|*.mjs|*.mjsx|*.mts|*.mtsx|*.css|*.md) ;; *) exit 0 ;; esac
+# Keep grep's line semantics for unusual paths. Ordinary paths need no subprocess.
+quality_path_matches() {
+  local path="$1" pattern="$2"
+  if [[ "$path" == *$'\n'* ]] || shopt -q nocasematch; then
+    printf '%s' "$path" | grep -Eq "$pattern"
+  else
+    [[ "$path" =~ $pattern ]]
+  fi
+}
 QUALITY=0
-printf '%s' "$FILE_PATH" | grep -Eq '(^|/)apps/[^/]+/src/.*\.[cm]?[jt]sx?$' && QUALITY=1
+quality_path_matches "$FILE_PATH" '(^|/)apps/[^/]+/src/.*\.[cm]?[jt]sx?$' && QUALITY=1
 # 產品登記過的共用層(BL-153)的 src 同 app 的 src
-printf '%s' "$FILE_PATH" | grep -Eq '(^|/)packages/[^/]+/src/.*\.[cm]?[jt]sx?$' && governance_in_shared_workspace "$FILE_PATH" && QUALITY=1
+quality_path_matches "$FILE_PATH" '(^|/)packages/[^/]+/src/.*\.[cm]?[jt]sx?$' && governance_in_shared_workspace "$FILE_PATH" && QUALITY=1
 KIND=""
 case "$FILE_PATH" in
   */node_modules/*|*/dist/*) ;;
   *)
-    if printf '%s' "$FILE_PATH" | grep -Eq '(^|/)(apps/[^/]+/)?src/.*\.([cm]?[jt]sx?|css)$'; then KIND=code
-    elif printf '%s' "$FILE_PATH" | grep -Eq '(^|/)docs/.*\.md$|(^|/)governance/overlay\.md$'; then KIND=doc
+    if quality_path_matches "$FILE_PATH" '(^|/)(apps/[^/]+/)?src/.*\.([cm]?[jt]sx?|css)$'; then KIND=code
+    elif quality_path_matches "$FILE_PATH" '(^|/)docs/.*\.md$|(^|/)governance/overlay\.md$'; then KIND=doc
     fi ;;
 esac
 [ "$QUALITY" = 0 ] && [ -z "$KIND" ] && exit 0
@@ -89,7 +99,7 @@ case "$FILE_PATH" in
     # Only the product CI runner identifies itself as ci-replay. A shell
     # may pass a stale replay flag through to a native write event.
     if [ "${GOVERNANCE_PROVIDER:-}:${GOVERNANCE_STATIC_REPLAY:-0}" != ci-replay:1 ] && grep -qF -e '@qijenchen/design-system' -e '\' "$FILE_PATH"; then
-      UI_ANALYZER="$(cd "$(dirname "$0")" && pwd -P)/lib/tsx-governance-analysis.mjs"
+      UI_ANALYZER="$(cd "$QUALITY_HOOK_DIR" && pwd -P)/lib/tsx-governance-analysis.mjs"
       UI_REPORT=$(cd "$PROJECT_ROOT" && GOVERNANCE_CORPUS_ROOT="$CORPUS_ROOT" node -- "$UI_ANALYZER" consumer-ui "$FILE_PATH" < "$FILE_PATH") \
         || governance_hook_integrity_fail 'consumer UI analysis failed'
       [ -z "$UI_REPORT" ] || add_violation "$UI_REPORT"
@@ -177,24 +187,32 @@ ANY_HITS=$(ORIG_PATH="$FILE_PATH" perl -e '
 ' <<< "$CODE_MASKED" 2>/dev/null) || governance_hook_integrity_fail 'consumer quality any parser failed'
 [ -n "$ANY_HITS" ] && add_violation "TypeScript any without // any-allow: <specific rationale>: ${ANY_HITS//$'\n'/ | }"
 
-if printf '%s' "$FILE_PATH" | grep -qE '\.tsx$'; then
+if quality_path_matches "$FILE_PATH" '\.tsx$'; then
   LINES=$(wc -l < "$FILE_PATH" | tr -d ' ') \
     || governance_hook_integrity_fail 'consumer quality line counter failed'
-  FILE_HEAD=$(sed -n '1,20p' "$FILE_PATH")
-  if [ "${LINES:-0}" -gt 800 ] && ! grep -Eq 'code-quality-allow:[[:space:]]*file-size[[:space:]]+.{8,}' <<<"$FILE_HEAD"; then
-    add_violation "tsx file has ${LINES} lines (>800) without a reasoned file-size exception(真有理由:檔案前 20 行寫 // code-quality-allow: file-size <至少 8 個字的理由>)"
+  if [ "${LINES:-0}" -gt 800 ]; then
+    FILE_HEAD=$(sed -n '1,20p' "$FILE_PATH")
+    if ! grep -Eq 'code-quality-allow:[[:space:]]*file-size[[:space:]]+.{8,}' <<<"$FILE_HEAD"; then
+      add_violation "tsx file has ${LINES} lines (>800) without a reasoned file-size exception(真有理由:檔案前 20 行寫 // code-quality-allow: file-size <至少 8 個字的理由>)"
+    fi
   fi
 fi
-
-FLAT=$(printf '%s' "$BODY" | tr '\n' ' ')
 
 # 頁面內不可關閉的有框區塊,標頭由消費者自組(header-canonical.spec.md「何時不用」;user 2026-11-26 E6),可能也寫成
 # px-loose + border-divider。先用 lib/tsx-governance-analysis.mjs page-block-header-mask(與 story 閘 R9 同一份判法)把
 # 「正向認得出、不在浮層裡」的區塊標頭遮掉再跑簽名;解析不了 → 用原文 = 照擋。
+# A caller can explicitly enable nocasematch. Keep literal checks case-sensitive.
+quality_body_contains() {
+  if shopt -q nocasematch; then
+    grep -Fq -- "$1" <<< "$BODY"
+  else
+    [[ "$BODY" == *"$1"* ]]
+  fi
+}
 OVERLAY_BODY="$BODY"
-if grep -qF 'border-divider' <<< "$BODY" && grep -qF 'px-[var(--layout-space-loose)]' <<< "$BODY"; then
-  OVERLAY_ANALYZER="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)/lib/tsx-governance-analysis.mjs"
-  for OVERLAY_ROOT in "$(governance_project_root 2>/dev/null)" "$(git -C "$(dirname "$0")" rev-parse --show-toplevel 2>/dev/null)"; do
+if quality_body_contains 'border-divider' && quality_body_contains 'px-[var(--layout-space-loose)]'; then
+  OVERLAY_ANALYZER="$(cd "$QUALITY_HOOK_DIR" 2>/dev/null && pwd -P)/lib/tsx-governance-analysis.mjs"
+  for OVERLAY_ROOT in "$(governance_project_root 2>/dev/null)" "$(git -C "$QUALITY_HOOK_DIR" rev-parse --show-toplevel 2>/dev/null)"; do
     [ -n "$OVERLAY_ROOT" ] && [ -f "$OVERLAY_ANALYZER" ] || continue
     if OVERLAY_MASKED=$(cd "$OVERLAY_ROOT" && node -- "$OVERLAY_ANALYZER" page-block-header-mask 2>/dev/null <<< "$BODY"); then
       OVERLAY_BODY="$OVERLAY_MASKED"
@@ -216,14 +234,13 @@ if [ -n "$RAW_ROW" ] && ! has_rationale 'menu-item-handcraft-allow'; then
   add_violation 'hand-crafted MenuItem-like row; consume the DS row/menu primitive(真有理由:檔內寫 // @menu-item-handcraft-allow: <至少 8 個字的理由>)'
 fi
 
-if grep -q 'h-\[var(--chrome-header-height)\]' <<<"$FLAT" \
-  && grep -q 'border-b' <<<"$FLAT" \
-  && grep -q 'border-divider' <<<"$FLAT" \
+# All three literals exclude spaces and newlines. Replacing LF by spaces cannot change a match.
+if quality_body_contains 'h-[var(--chrome-header-height)]' && quality_body_contains 'border-b' && quality_body_contains 'border-divider' \
   && ! has_rationale '@chrome-header-handcraft-allow'; then
   add_violation 'hand-crafted chrome header; consume ChromeHeader(真有理由:檔內寫 // @chrome-header-handcraft-allow: <至少 8 個字的理由>)'
 fi
 
-if grep -Eq 'layout="primary-header"|layout=\{('\''|")primary-header('\''|")\}' <<<"$BODY"; then
+if quality_body_contains 'primary-header' && grep -Eq 'layout="primary-header"|layout=\{('\''|")primary-header('\''|")\}' <<<"$BODY"; then
   PRIMARY=""
   if ! grep -qE 'globalHeader[[:space:]]*=' <<<"$BODY"; then
     PRIMARY="${PRIMARY}\n- AppShell primary-header layout requires globalHeader"
@@ -280,17 +297,18 @@ print("DUP:" if header_account and footer_user and not multi_mode else "OK:", en
 # 豁免:那一行或上一行(B 另認父元素那一行與它上一行)寫 `@columns-allow: <至少 8 個字的理由>`。
 # 零誤判界線:DS apps/template/src 實測 0 筆(2026-12-19);錨例 = 下游通知規則卡片(BL-724 evidence[0])兩個 w-1/2 → 擋。
 with open(os.environ["ORIG_PATH"], encoding="utf-8", errors="replace") as fh:
-    orig = fh.read().split("\n")
-allow = re.compile(r"@columns-allow:\s*(?!\*/)\S.{7,}")
-starts = [0] + [m.end() for m in re.finditer(r"\n", masked)]
-line_of = lambda pos: bisect.bisect_right(starts, pos) - 1
-def allowed(lines):
-    return any(0 <= j < len(orig) and allow.search(orig[j]) for i in lines for j in (i, i - 1))
+    original = fh.read()
 half = re.compile(r"(?<![\w:/\[\]!-])!?(?:w|basis)-1/2(?![\w/-])")
 two = re.compile(r"(?<![\w:/\[\]!-])!?grid-cols-(?:2|\[(?:1fr_1fr|repeat\(2,[^\]\s\"\x27`]*\)|minmax\(0,1fr\)_minmax\(0,1fr\))\])(?![\w\[-])")
 # 先用命中規則本身確認有候選，才建立 JSX 父子關係、回查同區塊與逐行豁免。
 if not half.search(masked) and not two.search(masked):
     sys.exit(0)
+orig = original.split("\n")
+allow = re.compile(r"@columns-allow:\s*(?!\*/)\S.{7,}")
+starts = [0] + [m.end() for m in re.finditer(r"\n", masked)]
+line_of = lambda pos: bisect.bisect_right(starts, pos) - 1
+def allowed(lines):
+    return any(0 <= j < len(orig) and allow.search(orig[j]) for i in lines for j in (i, i - 1))
 prefixed = re.compile(r"[\w\]\)]:!?grid-cols-")
 n = len(masked)
 def skip_string(i):
@@ -388,10 +406,10 @@ if [ -n "$KIND" ]; then
     || governance_hook_integrity_fail 'removed-names target path could not be made project-relative'
   REMOVED_SCOPE=1
   case "$KIND" in
-    code) printf '%s' "$REL" | grep -Eq '^(apps/[^/]+/)?src/' \
-      || { printf '%s' "$REL" | grep -Eq '^packages/[^/]+/src/' && governance_in_shared_workspace "$FILE_PATH"; } \
+    code) quality_path_matches "$REL" '^(apps/[^/]+/)?src/' \
+      || { quality_path_matches "$REL" '^packages/[^/]+/src/' && governance_in_shared_workspace "$FILE_PATH"; } \
       || REMOVED_SCOPE=0 ;;
-    doc) printf '%s' "$REL" | grep -Eq '^docs/|^governance/overlay\.md$' || REMOVED_SCOPE=0 ;;
+    doc) quality_path_matches "$REL" '^docs/|^governance/overlay\.md$' || REMOVED_SCOPE=0 ;;
   esac
   [ "$KIND" = doc ] && [ -f "$PROJECT_ROOT/packages/design-system/ds-changes.json" ] && REMOVED_SCOPE=0
   if [ "$REMOVED_SCOPE" = 1 ]; then
