@@ -148,7 +148,7 @@ export function LiveFrame({
       pane?.removeEventListener('uf-viewchange', layout)
       window.removeEventListener('scroll', layout, true)
     }
-  })
+  }, [paused, expanded, floating, actual, visit.area, data, rev])
   useLayoutEffect(() => {
     if (phase === 'loading' && expanded) stage.current?.scrollTo(0, 0)
   }, [phase, expanded])

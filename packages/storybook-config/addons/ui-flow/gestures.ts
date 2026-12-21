@@ -1,0 +1,291 @@
+import type { Camera } from './viewport'
+
+export type Point = { x: number; y: number }
+type View = ReturnType<Camera['view']>
+const midpoint = (a: Point, b: Point) => ({
+  x: (a.x + b.x) / 2,
+  y: (a.y + b.y) / 2,
+})
+export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+
+// Trackpad samples stay proportional. A coarse wheel notch should not make
+// the scale jump by 35–146% at once, even with OS scroll acceleration.
+function zoomFactor(delta: number) {
+  const amount = Math.abs(delta)
+  return Math.exp(-Math.sign(delta) * Math.min(amount * 0.003, 0.1 + amount * 0.001, 0.4))
+}
+
+export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => void, fit: () => void) {
+  const scope = new AbortController()
+  const opt = { capture: true, passive: false, signal: scope.signal }
+  const points = new Map<number, Point>()
+  let drag: { start: Point; span: number } | undefined
+  let space = false,
+    moving = false,
+    skipClick = false
+  let cursor: Point | undefined
+  let wheel: View | undefined
+  let frame = 0
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  // Only a coarse, fixed-point wheel zoom is eased. A new anchor, a change
+  // of direction or a direct gesture takes control on the very next paint.
+  let easing: { at: Point; direction: number; until: number; painted: boolean } | undefined
+  function stop() {
+    cancelAnimationFrame(frame)
+    frame = 0
+    wheel = easing = undefined
+  }
+  function paint(time: number) {
+    frame = 0
+    const target = wheel
+    if (!target) return
+    quiet()
+    if (easing && time < easing.until && !reduced.matches) {
+      const now = camera.view()
+      // Interpolate in log space around the same point on every frame.
+      const k = Math.pow(target.scale / now.scale, Math.max(0.4, 16 / (easing.until - time)))
+      if (k !== 1 && easing.until - time > 16) {
+        easing.painted = true
+        camera.move(now, easing.at, easing.at, k)
+        frame = requestAnimationFrame(paint)
+        return
+      }
+    }
+    wheel = easing = undefined
+    camera.apply(target)
+  }
+  function interrupt() {
+    // Commit direct samples that arrived earlier in this frame, never the
+    // remaining animation from an old pointer position.
+    if (wheel && !easing?.painted) camera.apply(wheel)
+    stop()
+  }
+  const inside = (e: Event) => e.target instanceof Node && pane.contains(e.target)
+  const threshold = (e: PointerEvent) => (e.pointerType === 'touch' ? 8 : 5)
+  const client = (e: MouseEvent) => ({ x: e.clientX, y: e.clientY })
+  const point = (e: MouseEvent) => camera.local(client(e))
+  function wheelPoint(e: WheelEvent) {
+    // Chromium truncates WheelEvent coordinates in scaled Storybook iframes.
+    // Only refine the very same CSS pixel; a trackpad may move without a pointermove.
+    if (cursor && Math.floor(cursor.x) === e.clientX && Math.floor(cursor.y) === e.clientY)
+      return camera.local(cursor)
+    return point(e)
+  }
+  function base() {
+    const [a, b] = points.values()
+    drag = a
+      ? {
+          start: b ? midpoint(a, b) : a,
+          span: b ? Math.max(1, distance(a, b)) : 0,
+        }
+      : undefined
+  }
+  function lock() {
+    moving = skipClick = true
+    pane.dataset.moving = 'true'
+    quiet()
+    for (const id of points.keys()) {
+      if (!pane.hasPointerCapture(id)) pane.setPointerCapture(id)
+    }
+  }
+  function down(e: PointerEvent) {
+    // A press targets what is visible now. Never jump to a queued zoom
+    // destination underneath a click (including toolbar actions).
+    if (easing) stop()
+    else interrupt()
+    if (!inside(e)) return
+    if ((e.button !== 0 && e.button !== 1) || points.size >= 2) return
+    if (!points.size) skipClick = false
+    points.set(e.pointerId, point(e))
+    base()
+    if (space || e.button === 1) pane.focus({ preventScroll: true })
+    if (points.size > 1 || space || e.button === 1) {
+      e.preventDefault()
+      lock()
+    }
+  }
+  function move(e: PointerEvent) {
+    cursor = e.pointerType !== 'touch' && inside(e) ? client(e) : undefined
+    if (!drag || !points.has(e.pointerId)) return
+    interrupt()
+    points.set(e.pointerId, point(e))
+    const [a, b] = points.values()
+    const to = b ? midpoint(a, b) : a
+    if (!moving && distance(drag.start, to) < threshold(e)) return
+    if (!moving) {
+      pane.focus({ preventScroll: true })
+      lock()
+    }
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    // Incremental deltas keep wheel/key zooms made mid-drag and allow
+    // immediate reversal after a pinch reaches the min/max scale.
+    camera.move(camera.view(), drag.start, to, b ? distance(a, b) / drag.span : 1)
+    base()
+  }
+  function up(e: PointerEvent) {
+    if (!points.has(e.pointerId)) return
+    interrupt()
+    // Browsers can coalesce an entire quick drag into down and up.
+    if (e.type === 'pointerup' && points.size === 1 && drag) {
+      const end = point(e)
+      if (moving || distance(drag.start, end) >= threshold(e)) {
+        moving = skipClick = true
+        quiet()
+        camera.move(camera.view(), drag.start, end, 1)
+      }
+    }
+    points.delete(e.pointerId)
+    if (moving) e.preventDefault()
+    if (e.type === 'pointercancel') skipClick = true
+    if (!points.size) {
+      moving = false
+      delete pane.dataset.moving
+    }
+    base()
+  }
+  function cancel() {
+    for (const id of points.keys()) if (pane.hasPointerCapture(id)) pane.releasePointerCapture(id)
+    points.clear()
+    pinch = undefined
+    cursor = undefined
+    stop()
+    moving = space = false
+    drag = undefined
+    delete pane.dataset.moving
+    delete pane.dataset.hand
+  }
+  function click(e: MouseEvent) {
+    if (!inside(e) || e.detail === 0 || (!skipClick && !space)) return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+  }
+  function key(e: KeyboardEvent) {
+    if (pane.closest('[inert]') || e.altKey || e.ctrlKey || e.metaKey) return
+    const control = (e.target as Element)?.closest?.('button,input,textarea,select,[contenteditable=true]')
+    if (e.code === 'Space') {
+      // Preserve button activation for keyboard users. A simultaneous pointer
+      // press transfers focus to the pan tool instead.
+      if (control) {
+        space = control.tagName === 'BUTTON' && pane.closest('.uf-map')?.contains(control) === true
+        return
+      }
+      e.preventDefault()
+      space = true
+      pane.dataset.hand = 'true'
+      return
+    }
+    if (!inside(e) && !(e.target instanceof Node && pane.closest('.uf-map')?.contains(e.target))) return
+    if (!['+', '=', '-', '0', '1'].includes(e.key)) return
+    interrupt()
+    if (e.key === '0') camera.original()
+    else if (e.key === '1') fit()
+    else
+      camera.zoom(
+        e.key === '-' ? 0.8 : 1.25,
+        cursor && pane.matches(':hover') ? camera.local(cursor) : undefined,
+      )
+    quiet()
+    e.preventDefault()
+  }
+  // WebKit trackpads report native gesture scale instead of Ctrl+wheel.
+  let pinch: { scale: number; at: Point } | undefined
+  const gesture = (event: Event) => {
+    const e = event as MouseEvent & { scale: number }
+    if (e.type === 'gestureend') {
+      if (pinch) e.preventDefault()
+      pinch = undefined
+      return
+    }
+    if (!Number.isFinite(e.scale) || e.scale <= 0 || points.size > 1) return
+    e.preventDefault()
+    const at = point(e)
+    if (e.type === 'gesturestart') {
+      interrupt()
+      quiet()
+    } else if (pinch) camera.move(camera.view(), pinch.at, at, e.scale / pinch.scale)
+    pinch = { scale: e.scale, at }
+  }
+  for (const name of ['gesturestart', 'gesturechange']) pane.addEventListener(name, gesture, opt)
+  window.addEventListener('gestureend', gesture, opt)
+  window.addEventListener('keydown', key, opt)
+  window.addEventListener(
+    'keyup',
+    (e) => {
+      if (e.code === 'Space') {
+        space = false
+        delete pane.dataset.hand
+      }
+    },
+    opt,
+  )
+  pane.addEventListener(
+    'pointerleave',
+    (e) => {
+      if (e.target === pane) cursor = undefined
+    },
+    opt,
+  )
+  window.addEventListener('blur', cancel, { signal: scope.signal })
+  window.addEventListener('pointerdown', down, opt)
+  window.addEventListener('pointermove', move, opt)
+  window.addEventListener('pointerup', up, opt)
+  window.addEventListener('pointercancel', up, opt)
+  window.addEventListener(
+    'lostpointercapture',
+    (e) => {
+      if (e.target === pane) up(e)
+    },
+    opt,
+  )
+  window.addEventListener('click', click, opt)
+  window.addEventListener('auxclick', click, opt)
+  pane.addEventListener('dragstart', (e) => e.preventDefault(), opt)
+  pane.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault()
+      if (pinch || points.size > 1) return
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? pane.clientHeight : 1
+      const dx = e.deltaX * unit,
+        dy = e.deltaY * unit
+      const zoom = e.ctrlKey || e.metaKey
+      if (zoom ? !dy : !dx && !dy) return
+      if (points.size) skipClick = true
+      const at = wheelPoint(e)
+      const direction = Math.sign(dy)
+      if (easing && (!zoom || direction !== easing.direction || distance(at, easing.at) > 0.01)) {
+        if (easing.painted) stop()
+        else easing = undefined
+      }
+      const from = wheel ?? camera.view()
+      if (zoom) {
+        if ((!wheel || easing) && !drag && Math.abs(dy) >= 80 && !reduced.matches)
+          easing = { at, direction, until: performance.now() + 64, painted: easing?.painted ?? false }
+        wheel = camera.project(from, at, at, zoomFactor(dy))
+      } else {
+        // The manager scales its preview iframe. Pixel wheel deltas arrive
+        // in screen units, whereas pointer positions are already frame local.
+        const host = window.frameElement as HTMLElement | null
+        const box = e.deltaMode === 0 ? host?.getBoundingClientRect() : undefined
+        const sx = host && box?.width ? host.offsetWidth / box.width : 1
+        const sy = host && box?.height ? host.offsetHeight / box.height : 1
+        const sideways = e.shiftKey && !dx
+        wheel = {
+          scale: from.scale,
+          x: from.x + (sideways ? dy : dx) * sx,
+          y: from.y + (sideways ? 0 : dy) * sy,
+        }
+      }
+      if (!frame) frame = requestAnimationFrame(paint)
+    },
+    opt,
+  )
+  return {
+    interrupt,
+    dispose() {
+      cancel()
+      scope.abort()
+    },
+  }
+}
