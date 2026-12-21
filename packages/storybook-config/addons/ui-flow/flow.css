@@ -677,6 +677,51 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
   }
 }
 
+/* Keep the glass and reticle in screen pixels, outside the zoomed plane. */
+.uf-bar .uf-magnify[aria-pressed='true'] {
+  color: var(--uf-blue);
+  background: color-mix(in srgb, var(--uf-blue) 10%, var(--surface));
+}
+.uf-lens {
+  position: absolute;
+  z-index: 3;
+  right: clamp(8px, 1.5%, 18px);
+  bottom: clamp(8px, 2%, 18px);
+  pointer-events: none;
+  visibility: hidden;
+  overflow: hidden;
+  contain: layout paint;
+  border-radius: var(--uf-overlay-radius);
+  border: 2px solid var(--surface);
+  background: var(--uf-bg);
+  box-shadow:
+    0 0 0 1px var(--uf-rule),
+    0 4px 16px rgb(0 0 0 / 15%);
+}
+.uf-lens[data-visible='true'] {
+  visibility: visible;
+}
+.uf-lens canvas {
+  display: block;
+  pointer-events: none;
+}
+/* Four short ticks leave the pixel being inspected unobscured. */
+.uf-lens::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 24px;
+  height: 24px;
+  background:
+    linear-gradient(var(--uf-blue) 0 0) center top / 2px 7px,
+    linear-gradient(var(--uf-blue) 0 0) center bottom / 2px 7px,
+    linear-gradient(var(--uf-blue) 0 0) left center / 7px 2px,
+    linear-gradient(var(--uf-blue) 0 0) right center / 7px 2px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 1px white) drop-shadow(0 0 1px white);
+}
+
 /* Standalone Storybook preview while replay reaches the requested state. */
 .uf-opening {
   position: fixed;

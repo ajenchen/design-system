@@ -90,7 +90,7 @@ try {
     }
     await route.hover()
     assert.equal(
-      await p.locator('.uf-detail,.uf-zoomshot,.uf-lens').count(),
+      await p.locator('.uf-detail,.uf-zoomshot,.uf-lens:visible').count(),
       0,
       '滑過連線不應冒出浮卡或放大鏡',
     )
@@ -99,7 +99,11 @@ try {
     await section.locator('[data-picked=true]').waitFor()
     const destination = await section.locator('[data-picked=true]').getAttribute('data-step')
     checkRoute(graph, target, destination)
-    assert.equal(await p.locator('.uf-detail,.uf-zoomshot,.uf-lens').count(), 0, '沿線移動不應遮住畫面')
+    assert.equal(
+      await p.locator('.uf-detail,.uf-zoomshot,.uf-lens:visible').count(),
+      0,
+      '沿線移動不應遮住畫面',
+    )
     await p.waitForTimeout(150)
     assert.equal(await tab.getAttribute('aria-pressed'), 'true', '連線切換了任務 ' + t.title)
   }
@@ -141,8 +145,10 @@ try {
         edges = new Set()
       const byId = new Map(data.edges.map((e) => [JSON.stringify([e.from, e.to, e.action]), e]))
       const story = new URL(location.href)
-      if (document.querySelector('.uf-foot,.uf-livebar,.uf-lens,.uf-detail,.uf-zoomshot'))
-        issues.push('畫布不應保留舊版頁尾、浮卡或放大鏡')
+      if (document.querySelector('.uf-foot,.uf-livebar,.uf-detail,.uf-zoomshot'))
+        issues.push('畫布不應保留舊版頁尾或浮卡')
+      if (document.querySelector('.uf-app[data-inspect=false] .uf-lens'))
+        issues.push('一般模式不應掛載放大鏡')
       function checkLink(a, node) {
         if (!(a instanceof HTMLAnchorElement) || !node) {
           issues.push('缺少原型連結 ' + node)

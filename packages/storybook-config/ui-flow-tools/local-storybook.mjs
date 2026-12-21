@@ -13,6 +13,20 @@ export function storyUrl(input) {
   return url
 }
 
+// An upgraded or discarded thumbnail can still have a guarded fetch in
+// flight after every DOM image is complete. Keep the route in force until
+// those requests finish so closing the test tab cannot manufacture an error.
+const reads = new WeakMap()
+export async function finishReads(page) {
+  const pending = reads.get(page)
+  // A completing image can schedule another read before this batch drains.
+  const deadline = performance.now() + 15000
+  while (pending?.size) {
+    if (performance.now() > deadline) throw Error('本機取景持續讀取資源，未能完成檢查')
+    await Promise.all([...pending])
+  }
+}
+
 // 頁面載入前裝好攔截。即使原型自行吞掉讀取錯誤，量測結果仍要列出缺測。
 export async function localPage(browser, input, options, errors) {
   const { origin } = storyUrl(input)
@@ -23,7 +37,18 @@ export async function localPage(browser, input, options, errors) {
     errors.push('未預期的 WebSocket')
     return socket.close()
   })
+  const pending = new Set()
+  reads.set(page, pending)
   await context.route('**/*', async (route) => {
+    const task = serve(route)
+    pending.add(task)
+    try {
+      await task
+    } finally {
+      pending.delete(task)
+    }
+  })
+  async function serve(route) {
     const req = route.request()
     const url = new URL(req.url())
     if (url.origin !== origin || url.username || url.password || !['GET', 'HEAD'].includes(req.method())) {
@@ -54,7 +79,7 @@ export async function localPage(browser, input, options, errors) {
           errors.push('本機資源釋放失敗 ' + url.pathname)
       }
     }
-  })
+  }
   return page
 }
 

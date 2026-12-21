@@ -271,7 +271,7 @@ try {
   assert.equal(await toggle.getAttribute('aria-checked'), 'true')
   assert.equal(opened, 2, '點擊畫面只能原位檢閱')
   assert.equal(
-    await main.locator('.uf-foot,.uf-livebar,.uf-lens,.uf-detail,.uf-zoomshot,[data-expanded=true]').count(),
+    await main.locator('.uf-foot,.uf-livebar,.uf-detail,.uf-zoomshot,[data-expanded=true]').count(),
     0,
   )
   const selected = preview.locator('[data-inspected=true] .uf-open')
@@ -539,9 +539,71 @@ try {
   await stage.locator('[data-flow-ready="' + graph.start + '"]').waitFor()
   await pick.press('Escape')
   await cleared()
+
+  // Center a real screen after the motion samples. Cross the viewport
+  // midpoint without changing screens, zoom, selection or pointer ownership.
+  const lens = main.locator('.uf-lens')
+  await main.locator('.uf-zoom').getByRole('button', { name: '原尺寸', exact: true }).click()
+  await main.locator('.uf-zoom').getByRole('button', { name: '縮小', exact: true }).click()
+  await preview.locator('.uf-scroll:not([data-animating])').waitFor()
+  const viewport = await p.locator('#storybook-preview-iframe').boundingBox()
+  const canvas = await pane.boundingBox()
+  let fixed, step
+  for (const side of [-1, 1]) {
+    const target = await pane.evaluate(
+      (el, { side, width, height }) => {
+        const r = el.getBoundingClientRect()
+        const x = Math.round(r.left + r.width / 2 + (side * Math.min(width, r.width)) / 6)
+        const y = Math.round(r.top + r.height / 2 - Math.min(height, r.height) / 8)
+        const image = document.elementFromPoint(x, y)
+        if (!image?.matches('.uf-open img')) throw Error('放大鏡取樣點未命中畫面')
+        const box = image.getBoundingClientRect()
+        return {
+          x,
+          y,
+          id: image.closest('[data-step]').dataset.step,
+          sourceX: ((x - box.left) * width) / box.width,
+          sourceY: ((y - box.top) * height) / box.height,
+        }
+      },
+      { side, width: data.width, height: data.height },
+    )
+    step ??= target.id
+    assert.equal(target.id, step)
+    await p.mouse.move(viewport.x + target.x, viewport.y + target.y)
+    await top.waitForFunction(({ id, sourceX, sourceY }) => {
+      const lens = document.querySelector('.uf-lens[data-visible=true]')
+      return (
+        lens?.dataset.stepId === id &&
+        Math.abs(Number(lens.dataset.sourceX) - sourceX) < 2 &&
+        Math.abs(Number(lens.dataset.sourceY) - sourceY) < 2
+      )
+    }, target)
+    await lens.waitFor()
+    assert.equal(await lens.evaluate((el) => getComputedStyle(el).pointerEvents), 'none')
+    const box = await lens.boundingBox()
+    assert(
+      box &&
+        box.x >= canvas.x + canvas.width / 2 &&
+        box.y >= canvas.y + canvas.height / 2 &&
+        box.x + box.width <= canvas.x + canvas.width + 1 &&
+        box.y + box.height <= canvas.y + canvas.height + 1,
+      '放大鏡應完整顯示於畫布右下角',
+    )
+    fixed ??= box
+    assert.deepEqual(box, fixed, '滑過畫面中線時放大鏡不應換邊或移動')
+    assert.equal(await main.locator('.uf-stage,[data-inspected=true]').count(), 0, '放大鏡不應選取畫面')
+  }
+  const overview = main.getByRole('navigation').getByRole('button', { name: '全圖', exact: true })
+  await overview.hover()
+  await lens.waitFor({ state: 'hidden' })
+  await overview.click()
+  console.log('PASS 放大鏡固定位置，依游標取樣，離開畫面即隱藏')
+
   await pick.press('Enter')
   await preview.locator('.uf-stage').waitFor({ state: 'attached' })
   await change(false)
+  await lens.waitFor({ state: 'detached' })
   await embedded.first().waitFor({ state: 'detached' })
   assert.equal(opened, 3, '檢閱模式不應另開分頁')
   assert.equal(p.context().pages().length, 1)
