@@ -1,32 +1,40 @@
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import { realpathSync } from 'node:fs'
+import { lstat, mkdir, readFile, readdir, rename, rm, unlink, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { resolve } from 'node:path'
+import { basename, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { checkFlow } from './check-flow.mjs'
-import { localPage, storyUrl } from './local-storybook.mjs'
-const { chromium } = createRequire(resolve('package.json'))('playwright')
-const [url, source, dest, mode, extra] = process.argv.slice(2)
-if (!dest || extra || (mode !== '--write' && mode !== '--check'))
-  throw Error('node shots.mjs <iframe.html URL 含 id> <graph.json> <輸出目錄> --write 或 --check')
-const origin = storyUrl(url)
-const graph = JSON.parse(await readFile(source, 'utf8'))
-checkFlow(graph)
+import { localPage, storyUrl, waitForStory } from './local-storybook.mjs'
+
 const viewport = { width: 1440, height: 900 }
-const file = resolve(dest, 'anchors.json')
-const previous = mode === '--check' ? JSON.parse(await readFile(file, 'utf8')) : null
-const record = mode === '--write' || Object.hasOwn(previous, 'specs')
-// 舊版僅有畫面與連線。若已有規格檔，不可因清單遺漏而略過驗證。
-if (!record && (await readdir(dest)).some((name) => name.endsWith('.spec.bin')))
-  throw Error('anchors.json 缺少畫面規格清單')
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
-const specFile = (id) => resolve(dest, id + '.spec.bin')
-async function capture(page, id) {
-  const { hits, nodes } = JSON.parse(await page.evaluate(() => JSON.stringify(window.__ufCapture())))
+const describe = ({ from, to, action }) => from + ' → ' + to + '（' + action + '）'
+
+function recording(id, story, { hits, nodes }) {
   if (!Array.isArray(hits) || !Array.isArray(nodes) || Boolean(hits.length) !== Boolean(nodes.length))
     throw Error('畫面規格與命中位置不完整')
-  for (const { spec } of nodes) {
+  const valid = (i) => Number.isInteger(i) && i >= 0 && i < nodes.length
+  for (const [l, t, r, b, index] of hits) {
+    if (
+      ![l, t, r, b].every(Number.isFinite) ||
+      !valid(index) ||
+      l < 0 ||
+      t < 0 ||
+      l >= r ||
+      t >= b ||
+      r > viewport.width ||
+      b > viewport.height
+    )
+      throw Error('命中位置超出畫面或找不到對應的規格')
+  }
+  for (const [i, { host, parent, spec }] of nodes.entries()) {
+    if (!valid(host) || (parent !== undefined && (!valid(parent) || parent === i)))
+      throw Error('找不到元件或父層的規格')
+    const { x, y, width, height } = spec.rect
+    if (![x, y, width, height].every(Number.isFinite) || width < 0 || height < 0)
+      throw Error('元件的尺寸或位置無效')
     const guides = spec.guides
     if (
       !Array.isArray(guides) ||
@@ -42,29 +50,216 @@ async function capture(page, id) {
       throw Error(id + ' 的取景缺少有效的四周量距')
   }
   if (!hits.length) console.warn(id, '沒有可選取的元件，檢閱時將載入原型')
-  const json = JSON.stringify({ v: 1, id, story: origin.searchParams.get('id'), ...viewport, hits, nodes })
-  if (mode === '--write') return gzipSync(json)
-  // 雜湊核對交付檔本身。重播比對解壓後的資料，不依賴壓縮器版本。
-  const bytes = await readFile(specFile(id))
-  if (digest(bytes) !== previous.specs?.[id]) throw Error('畫面規格檔與清單雜湊不符')
-  if (!isDeepStrictEqual(JSON.parse(gunzipSync(bytes)), JSON.parse(json)))
-    throw Error('畫面規格或命中位置已改變，請檢查差異')
-  return bytes
-}
-const edges = [
-  ...Object.entries(graph.nodes)
-    .filter(([id]) => id !== graph.start)
-    .map(([to, { from, action, trigger }]) => ({ from, to, action, trigger })),
-  ...graph.links,
-]
-const describe = ({ from, to, action }) => from + ' → ' + to + '（' + action + '）'
-for (const edge of edges) {
-  const t = edge.trigger
-  if (!t || (t.key !== undefined ? t.key !== 'Escape' : !t.role || !t.name))
-    throw Error(describe(edge) + ' 缺少有效的 trigger')
+  return { v: 1, id, story, ...viewport, hits, nodes }
 }
 
-// 等字型、有限轉場與連續兩個穩定畫格。無限循環交給截圖時的 animations 選項。
+function unpack(bytes) {
+  if (!bytes) return
+  try {
+    return JSON.parse(gunzipSync(bytes))
+  } catch {
+    // 清單已列出的損毀規格可重新取景修復。不能據此認領其他檔案。
+    return
+  }
+}
+
+// 僅以舊清單、舊版連線或同一則 story 的規格認領產物。不要從副檔名猜測 PNG 屬於哪個流程。
+async function inventory(dest, story, ids, checking = false) {
+  const files = new Map()
+  let entries
+  try {
+    if (!(await lstat(dest)).isDirectory()) throw Error('請使用專屬的流程目錄')
+    entries = new Map((await readdir(dest, { withFileTypes: true })).map((entry) => [entry.name, entry]))
+  } catch (error) {
+    if (error.code === 'ENOENT') return files
+    throw error
+  }
+  async function read(name) {
+    const entry = entries.get(name)
+    if (!entry) return
+    if (!entry.isFile()) throw Error(name + ' 不是一般檔案')
+    const bytes = await readFile(resolve(dest, name))
+    files.set(name, bytes)
+    return bytes
+  }
+
+  const manifest = await read('anchors.json')
+  const previous = manifest && JSON.parse(manifest)
+  const reject = (name) => {
+    throw Error(name + ' 無法確認屬於此流程，請改用空目錄')
+  }
+  const slug = /^[a-z][a-z0-9-]*$/
+  const listed = new Set()
+  if (manifest) {
+    for (const hashes of [previous?.specs, previous?.images]) {
+      if (hashes === undefined) continue
+      if (!hashes || typeof hashes !== 'object' || Array.isArray(hashes)) reject('anchors.json')
+      for (const [id, hash] of Object.entries(hashes)) {
+        if (!slug.test(id)) throw Error('anchors.json 有無效的節點代號')
+        if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash)) reject('anchors.json')
+        listed.add(id)
+      }
+    }
+    if (
+      previous?.width !== viewport.width ||
+      previous.height !== viewport.height ||
+      !Array.isArray(previous.edges) ||
+      (Object.hasOwn(previous, 'story') && previous.story !== story)
+    )
+      reject('anchors.json')
+    for (const edge of previous.edges) {
+      if (!edge || typeof edge.action !== 'string' || !edge.action.trim()) reject('anchors.json')
+      for (const id of [edge.from, edge.to]) {
+        if (typeof id !== 'string' || !slug.test(id)) throw Error('anchors.json 有無效的節點代號')
+        listed.add(id)
+      }
+    }
+  }
+  // 舊清單沒有 story，只能在同名目錄認領明列的節點。唯讀檢查可從其他目錄核對舊版。
+  const trusted = checking || basename(dest) === story
+  const owned = new Set(trusted ? listed : [])
+  for (const name of entries.keys()) {
+    if (!name.endsWith('.spec.bin')) continue
+    const id = name.slice(0, -'.spec.bin'.length)
+    if (!slug.test(id)) continue
+    const data = unpack(await read(name))
+    if (data?.v === 1 && data.id === id && data.story === story) owned.add(id)
+    else if (data || !owned.has(id)) reject(name)
+  }
+  if (manifest && !checking && (!owned.size || [...listed].some((id) => !owned.has(id))))
+    reject('anchors.json')
+  for (const id of ids) {
+    if (!checking && entries.has(id + '.png') && !owned.has(id)) reject(id + '.png')
+    owned.add(id)
+  }
+  for (const id of owned) await read(id + '.png')
+  return files
+}
+
+// 全部畫面成功才暫存。鎖住發布階段並重新比對，避免用較早開始的批次蓋掉後來的結果。
+async function publish(dest, story, ids, previous, output) {
+  const changed = [...output].filter(([name, bytes]) => !previous.get(name)?.equals(bytes))
+  const stale = [...previous.keys()].filter((name) => !output.has(name))
+  await mkdir(dest, { recursive: true })
+  const stage = resolve(dest, '.shots-write')
+  await mkdir(stage)
+  const backup = resolve(stage, 'previous')
+  const applied = []
+  let cleanup = true
+  try {
+    if (!isDeepStrictEqual(previous, await inventory(dest, story, ids)))
+      throw Error('取景期間輸出檔已變更，請重新取景')
+    await mkdir(backup)
+    for (const [name, bytes] of changed) {
+      await writeFile(resolve(stage, name), bytes)
+      if (previous.has(name)) await writeFile(resolve(backup, name), previous.get(name))
+    }
+    // 在同一檔案系統逐檔替換，清單最後發布，才移除舊節點。
+    for (const [name] of changed) {
+      const file = resolve(dest, name)
+      await rename(resolve(stage, name), file)
+      applied.push(name)
+    }
+    for (const name of stale) {
+      await rename(resolve(dest, name), resolve(backup, name))
+      applied.push(name)
+    }
+  } catch (error) {
+    cleanup = false
+    for (const name of applied.reverse()) {
+      const file = resolve(dest, name)
+      if (previous.has(name)) await rename(resolve(backup, name), file)
+      else await unlink(file)
+    }
+    cleanup = true
+    throw error
+  } finally {
+    if (cleanup) await rm(stage, { force: true, recursive: true })
+  }
+}
+
+// 瀏覽器重播原型，唯一比對及寫入的目錄是 dest。首次建置不要求靜態站已有取景檔。
+export async function syncShots({ graph, story, dest, mode, source }, replay) {
+  if (mode !== '--write' && mode !== '--check') throw Error('請指定 --write 或 --check')
+  checkFlow(graph)
+  dest = resolve(dest)
+  const ids = Object.keys(graph.nodes)
+  const checking = mode === '--check'
+  const previous = await inventory(dest, story, ids, checking)
+  const prior = previous.has('anchors.json') && JSON.parse(previous.get('anchors.json'))
+  if (checking && !prior) throw Error('缺少 anchors.json')
+  const record = !checking || Object.hasOwn(prior, 'specs')
+  if (checking) {
+    const expected = new Set(['anchors.json'])
+    for (const id of ids) {
+      expected.add(id + '.png')
+      if (record) expected.add(id + '.spec.bin')
+    }
+    const extra = [...previous.keys()].filter((name) => !expected.has(name))
+    const missing = [...expected].filter((name) => !previous.has(name))
+    const problems = []
+    if (extra.length) problems.push('多餘的取景檔 ' + extra.join('、'))
+    if (missing.length) problems.push('缺少的取景檔 ' + missing.join('、'))
+    if (problems.length) throw Error(problems.join('\n'))
+  }
+  const edges = [
+    ...Object.entries(graph.nodes)
+      .filter(([id]) => id !== graph.start)
+      .map(([to, { from, action, trigger }]) => ({ from, to, action, trigger })),
+    ...graph.links,
+  ]
+  const output = new Map()
+  const anchors = new Map()
+  const failures = []
+  for (const id of ids) {
+    try {
+      const outgoing = edges.filter((edge) => edge.from === id)
+      const frame = await replay(id, outgoing, record)
+      if (frame.anchors.length !== outgoing.length) throw Error('連線量測不完整')
+      outgoing.forEach((edge, index) => anchors.set(edge, frame.anchors[index]))
+      if (checking && !previous.get(id + '.png').equals(frame.bytes)) throw Error('畫面已改變，請檢查差異')
+      output.set(id + '.png', frame.bytes)
+      if (record) {
+        const name = id + '.spec.bin'
+        const data = recording(id, story, frame.spec)
+        const bytes = previous.get(name)
+        // 雜湊核對交付檔本身。重播比對解壓後的資料，不依賴壓縮器版本。
+        if (checking && digest(bytes) !== prior.specs?.[id]) throw Error('畫面規格檔與清單雜湊不符')
+        const same = isDeepStrictEqual(unpack(bytes), data)
+        if (checking && !same) throw Error('畫面規格或命中位置已改變，請檢查差異')
+        output.set(name, same ? bytes : gzipSync(JSON.stringify(data)))
+      }
+      console.log(id, 'OK', viewport.width + '×' + viewport.height, '操作數', outgoing.length)
+    } catch (error) {
+      failures.push(id + ' ' + String(error?.message ?? error).slice(0, 320))
+    }
+  }
+  if (failures.length) throw Error(failures.join('\n'))
+  if (source && JSON.stringify(graph) !== JSON.stringify(JSON.parse(await readFile(source, 'utf8'))))
+    throw Error('取景期間流程已變更，請重新取景')
+
+  // 按 graph 的原始順序輸出，保留 DOMRect 的小數。
+  const measured = edges.map((edge) => anchors.get(edge))
+  const manifest = { ...viewport, edges: measured }
+  // A title or an illustration can change without moving a single trigger.
+  if (!checking || Object.hasOwn(prior, 'images'))
+    manifest.images = Object.fromEntries(ids.map((id) => [id, digest(output.get(id + '.png'))]))
+  if (record) manifest.specs = Object.fromEntries(ids.map((id) => [id, digest(output.get(id + '.spec.bin'))]))
+  if (checking && !isDeepStrictEqual(manifest, prior)) {
+    measured.forEach((edge, i) => {
+      if (!isDeepStrictEqual(edge, prior.edges?.[i]))
+        console.error(describe(edge), prior.edges?.[i], '→', edge)
+    })
+    throw Error('anchors.json 已改變，請核對畫面尺寸、連線、觸發位置與規格')
+  }
+  output.set('anchors.json', Buffer.from(JSON.stringify(manifest, null, 2) + '\n'))
+  if (!checking && !isDeepStrictEqual(output, previous)) await publish(dest, story, ids, previous, output)
+  else if (!isDeepStrictEqual(previous, await inventory(dest, story, ids, checking)))
+    throw Error('取景期間輸出檔已變更，請重新取景')
+  console.log('anchors.json OK', measured.length, '條連線')
+}
+
+// 截圖工具只會暫停動畫到截圖結束。先固定無限循環，PNG 和規格才能取到同一幀。
 async function settle(page) {
   await page.evaluate(async () => {
     const ready = async () => {
@@ -72,13 +267,15 @@ async function settle(page) {
       let still = 0
       while (still < 2) {
         await new Promise(requestAnimationFrame)
-        const moving = document
-          .getAnimations()
-          .filter(
-            (a) =>
-              (a.pending || a.playState === 'running') &&
-              Number.isFinite(a.effect?.getComputedTiming().endTime),
-          )
+        const moving = []
+        for (const animation of document.getAnimations()) {
+          if (animation.playState !== 'running' || !animation.playbackRate) continue
+          const end = animation.effect?.getComputedTiming().endTime
+          if (end === Infinity && animation.timeline instanceof DocumentTimeline) {
+            animation.pause()
+            animation.currentTime = 0
+          } else if (Number.isFinite(end)) moving.push(animation)
+        }
         if (!moving.length) still++
         else {
           still = 0
@@ -156,132 +353,136 @@ async function measure(page, outgoing) {
   return result
 }
 
-// 關閉局部重繪，避免搜尋欄更新後相鄰圓角邊框的反鋸齒在不同次重播相差一階。
-const browser = await chromium.launch({ args: ['--disable-partial-raster'] })
-const frames = new Map()
-let failures = 0
-try {
-  for (const id of Object.keys(graph.nodes)) {
-    const errors = []
-    const page = await localPage(
-      browser,
-      origin,
-      {
-        viewport,
-        deviceScaleFactor: 1,
-        reducedMotion: 'reduce',
-        locale: 'zh-TW',
-        timezoneId: 'Asia/Taipei',
-      },
-      errors,
-    )
-    try {
-      const u = new URL(origin)
-      u.searchParams.set('viewMode', 'story')
-      u.searchParams.set('args', 'node:' + id)
-      await page.clock.setFixedTime(new Date('2026-01-15T02:00:00Z'))
-      if (record)
-        await page.addInitScript(() => {
-          window.__ufRecording = true
-        })
-      await page.goto(u.href, { waitUntil: 'domcontentloaded', timeout: 30000 })
-      const locator = page.locator('[data-flow-ready="' + id + '"]')
-      try {
-        await locator.waitFor({ timeout: 30000 })
-      } catch {
-        throw Error('畫面沒有就緒 ' + (errors[0] || (await page.locator('body').innerText()).slice(-190)))
-      }
-      const outgoing = edges.filter((edge) => edge.from === id)
-      await settle(page)
-      // 終點記錄操作後保留的內容。通知本身另用互動測試核對，避免取到退場中的一幀。
-      const toast = page.locator('[data-sonner-toast]').first()
-      if (graph.nodes[id].keepToast) {
-        if (!(await toast.isVisible())) throw Error('預期的通知沒有出現')
-      } else if (await toast.count()) {
-        await toast.waitFor({ state: 'detached', timeout: 18000 })
-        await settle(page)
-      }
-      await hover(page, outgoing)
-      if (!graph.nodes[id].keyboardDemo) {
-        const ring = await page.evaluate(() =>
-          Array.from(document.querySelectorAll(':focus-visible, [class*="focus-ring-inset"]')).some((el) => {
-            if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false
-            return [null, '::before', '::after'].some((pseudo) => {
-              const style = getComputedStyle(el, pseudo)
-              if (pseudo && ['none', 'normal'].includes(style.content)) return false
-              return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
-            })
-          }),
+export async function capture(browser, origin, graph, id, outgoing, record, strict = false) {
+  const errors = []
+  const page = await localPage(
+    browser,
+    origin,
+    {
+      viewport,
+      deviceScaleFactor: 1,
+      reducedMotion: 'reduce',
+      locale: 'zh-TW',
+      timezoneId: 'Asia/Taipei',
+    },
+    errors,
+  )
+  try {
+    const u = new URL(origin)
+    u.searchParams.set('viewMode', 'story')
+    u.searchParams.set('args', 'node:' + id)
+    await page.clock.setFixedTime(new Date('2026-01-15T02:00:00Z'))
+    if (record || strict)
+      await page.addInitScript(() => {
+        window.__ufRecording = true
+      })
+    await page.goto(u.href, { waitUntil: 'domcontentloaded', timeout: 30000 })
+    const locator = await waitForStory(page, '[data-flow-ready="' + id + '"]', 30000).catch((error) => {
+      throw Error('畫面沒有就緒 ' + (errors[0] || error.message))
+    })
+    // 取景前核對建置時載入的流程，不允許新節點套到舊版重播。相容尚未提供這份資料的版本。
+    if (record || strict) {
+      const payload = await page.evaluate(() => JSON.stringify(window.__ufDefinition))
+      if (strict && payload === undefined) throw Error('原型缺少流程定義，請重新建置 Storybook')
+      if (payload !== undefined) {
+        const definition = JSON.parse(payload)
+        const story = u.searchParams.get('id')
+        if (definition?.id !== story || !isDeepStrictEqual(definition.graph, graph))
+          throw Error('原型載入的流程與取景來源不同，請重新建置 Storybook')
+        if (
+          !Array.isArray(definition.actions) ||
+          !isDeepStrictEqual([...definition.actions].sort(), Object.keys(graph.nodes).sort())
         )
-        if (ring) throw Error('取景出現鍵盤框。請檢查重播動作，示範鍵盤操作時才設定 keyboardDemo')
+          throw Error('重播操作與流程節點不一致，請核對 steps')
       }
-      const rect = await locator.boundingBox()
-      if (
-        !rect ||
-        !rect.width ||
-        !rect.height ||
-        rect.x + rect.width <= 0 ||
-        rect.y + rect.height <= 0 ||
-        rect.x >= viewport.width ||
-        rect.y >= viewport.height
+    }
+    await settle(page)
+    // 終點記錄操作後保留的內容。通知本身另用互動測試核對，避免取到退場中的一幀。
+    const toast = page.locator('[data-sonner-toast]').first()
+    if (graph.nodes[id].keepToast) {
+      if (!(await toast.isVisible())) throw Error('預期的通知沒有出現')
+    } else if (await toast.count()) {
+      await toast.waitFor({ state: 'detached', timeout: 18000 })
+      await settle(page)
+    }
+    await hover(page, outgoing)
+    if (!graph.nodes[id].keyboardDemo) {
+      const ring = await page.evaluate(() =>
+        Array.from(document.querySelectorAll(':focus-visible, [class*="focus-ring-inset"]')).some((el) => {
+          if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false
+          return [null, '::before', '::after'].some((pseudo) => {
+            const style = getComputedStyle(el, pseudo)
+            if (pseudo && ['none', 'normal'].includes(style.content)) return false
+            return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
+          })
+        }),
       )
-        throw Error('焦點不在可見範圍')
-      if (errors.length) throw Error(errors[0])
-      const anchors = await measure(page, outgoing)
-      const bytes = await page.screenshot({
+      if (ring) throw Error('取景出現鍵盤框。請檢查重播動作，示範鍵盤操作時才設定 keyboardDemo')
+    }
+    const rect = await locator.boundingBox()
+    if (
+      !rect ||
+      !rect.width ||
+      !rect.height ||
+      rect.x + rect.width <= 0 ||
+      rect.y + rect.height <= 0 ||
+      rect.x >= viewport.width ||
+      rect.y >= viewport.height
+    )
+      throw Error('焦點不在可見範圍')
+    if (errors.length) throw Error(errors[0])
+    // 字型替換、捲動或延遲載入可能發生在第一次繪製後。規格前後的畫面和觸發點必須一致。
+    const screenshot = () =>
+      page.screenshot({
         fullPage: false,
-        animations: 'disabled',
+        animations: 'allow',
         caret: 'hide',
         timeout: 15000,
       })
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const anchors = await measure(page, outgoing)
+      const bytes = await screenshot()
+      const spec = record ? JSON.parse(await page.evaluate(() => JSON.stringify(window.__ufCapture()))) : null
+      const same =
+        bytes.equals(await screenshot()) && isDeepStrictEqual(anchors, await measure(page, outgoing))
       if (errors.length) throw Error(errors[0])
-      if (!isDeepStrictEqual(anchors, await measure(page, outgoing))) throw Error('觸發位置在截圖期間移動')
       if (graph.nodes[id].keepToast && !(await toast.isVisible())) throw Error('通知在取景期間消失')
       if (!graph.nodes[id].keepToast && (await toast.count())) throw Error('取景期間出現暫時通知')
-      // 第一次繪製後仍可能完成字型替換或捲到最新一筆。
-      // 先讓瀏覽器完成取景，避免同步量測把尚未穩定的捲動位置寫入規格。
-      const spec = record ? await capture(page, id) : null
-      if (errors.length) throw Error(errors[0])
-      frames.set(id, { bytes, anchors, spec })
-      if (mode === '--check' && !(await readFile(resolve(dest, id + '.png'))).equals(bytes))
-        throw Error('畫面已改變，請檢查差異')
-      console.log(id, 'OK', viewport.width + '×' + viewport.height, '操作數', anchors.length)
-    } catch (e) {
-      failures++
-      console.error(id, e.message.slice(0, 320))
-    } finally {
-      await page.close()
+      if (same) return { bytes, anchors, spec }
+      await settle(page)
     }
+    throw Error('畫面或觸發位置在量測期間持續改變')
+  } finally {
+    await page.close()
   }
-} finally {
-  await browser.close()
 }
 
-// 按 graph 的原始順序輸出，保留 DOMRect 的小數。整批通過才更新檔案。
-if (frames.size === Object.keys(graph.nodes).length) {
-  const measured = edges.map((edge) =>
-    frames.get(edge.from).anchors.find((a) => a.to === edge.to && a.action === edge.action),
-  )
-  const manifest = { ...viewport, edges: measured }
-  if (record)
-    manifest.specs = Object.fromEntries(Array.from(frames, ([id, frame]) => [id, digest(frame.spec)]))
-  if (mode === '--write' && !failures) {
-    await mkdir(dest, { recursive: true })
-    for (const [id, { bytes, spec }] of frames) {
-      await writeFile(resolve(dest, id + '.png'), bytes)
-      await writeFile(specFile(id), spec)
-    }
-    await writeFile(file, JSON.stringify(manifest, null, 2) + '\n')
-  } else if (mode === '--check') {
-    if (!isDeepStrictEqual(manifest, previous)) {
-      failures++
-      console.error('anchors.json 已改變，請核對畫面尺寸、連線、觸發位置與規格')
-      measured.forEach((edge, i) => {
-        if (!isDeepStrictEqual(edge, previous?.edges?.[i]))
-          console.error(describe(edge), previous?.edges?.[i], '→', edge)
-      })
-    }
+async function main([url, source, dest, mode, extra]) {
+  if (!dest || extra !== undefined || (mode !== '--write' && mode !== '--check'))
+    throw Error('node shots.mjs <iframe.html URL 含 id> <graph.json> <輸出目錄> --write 或 --check')
+  const origin = storyUrl(url)
+  const graph = JSON.parse(await readFile(source, 'utf8'))
+  const story = origin.searchParams.get('id')
+  let browser
+  try {
+    await syncShots({ graph, story, dest, mode, source }, async (id, outgoing, record) => {
+      if (!browser) {
+        const { chromium } = createRequire(resolve('package.json'))('playwright')
+        // 關閉局部重繪，避免重播時相鄰圓角邊框的反鋸齒相差一階。
+        browser = await chromium.launch({ args: ['--disable-partial-raster'] })
+      }
+      return capture(browser, origin, graph, id, outgoing, record)
+    })
+  } finally {
+    await browser?.close()
   }
-  if (!failures) console.log('anchors.json OK', measured.length, '條連線')
 }
-if (failures) process.exitCode = 1
+
+if (import.meta.main ?? (process.argv[1] && import.meta.filename === realpathSync(process.argv[1]))) {
+  try {
+    await main(process.argv.slice(2))
+  } catch (error) {
+    console.error(error.message)
+    process.exitCode = 1
+  }
+}

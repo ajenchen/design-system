@@ -4,10 +4,12 @@ export function storyUrl(input) {
   if (
     !['http:', 'https:'].includes(url.protocol) ||
     !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) ||
-    url.username || url.password ||
+    url.username ||
+    url.password ||
     !url.searchParams.get('id') ||
     !url.pathname.endsWith('/iframe.html')
-  ) throw Error('請使用本機測試站的 iframe.html 與 story id')
+  )
+    throw Error('請使用本機測試站的 iframe.html 與 story id')
   return url
 }
 
@@ -46,9 +48,23 @@ export async function localPage(browser, input, options, errors) {
       } catch (error) {
         // A late preload can finish as Playwright closes the page and
         // disposes the entire request context, including this response.
-        if (!page.isClosed()) throw error
+        // The protocol can report a closed context before the page's close
+        // event arrives. Cleanup must not mask the original rendering error.
+        if (error?.name !== 'TargetClosedError' && !page.isClosed())
+          errors.push('本機資源釋放失敗 ' + url.pathname)
       }
     }
   })
   return page
+}
+
+// A failed render has no ready marker. Report the actual Storybook message
+// immediately instead of waiting for each state and printing a stack tail.
+export async function waitForStory(page, selector, timeout) {
+  const failed = 'body.sb-show-errordisplay #error-message'
+  const result = page.locator(selector + ', ' + failed)
+  await result.waitFor({ state: 'visible', timeout })
+  const error = await page.evaluate((selector) => document.querySelector(selector)?.textContent, failed)
+  if (error) throw Error('Storybook 無法顯示畫面，' + error.trim().slice(0, 240))
+  return page.locator(selector)
 }

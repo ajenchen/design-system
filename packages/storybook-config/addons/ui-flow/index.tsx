@@ -6,6 +6,7 @@ import { replayFailed, signalReady, usePrototypeGuard } from './inspect'
 import { replay, warmupSteps, type Flow } from './replay'
 
 export type { Flow } from './replay'
+export { defineUiFlow } from './definition'
 
 export type UiFlowOptions = {
   graph: Flow
@@ -84,6 +85,10 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
     globals: interactive ? { a11y: { manual: true } } : {},
     loaders: [
       async ({ args, id, abortSignal }) => {
+        // Read the story's actual graph before it has any generated assets.
+        // The build probe never mounts the canvas or starts speculative replays.
+        if (args.node === 'overview' && (window as Window & { __ufReadGraph?: boolean }).__ufReadGraph)
+          return { definition: JSON.stringify({ id, graph }) }
         if (args.node !== 'overview') {
           // Hiding a parent iframe does not stop a dialog inside it from
           // taking real keyboard focus. Lock the document before mounting.
@@ -123,7 +128,9 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
       },
     ],
     render: ({ node }, { id, loaded }) =>
-      node === 'overview' ? (
+      loaded?.definition ? (
+        <pre data-uf-definition>{loaded.definition}</pre>
+      ) : node === 'overview' ? (
         <FlowCanvas
           warmup={checkpoint ?? warmup}
           graph={graph}
@@ -134,7 +141,7 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
       ) : (
         <Prototype key={node} App={loaded.flowApp ?? prototype} mount={loaded.flowMount} />
       ),
-    play: async ({ args, canvasElement, loaded, abortSignal }) => {
+    play: async ({ id, args, canvasElement, loaded, abortSignal }) => {
       const { node } = args
       if (node === 'overview') return
       if (loaded.flowMount) {
@@ -142,7 +149,11 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
         if (abortSignal.aborted || !canvasElement.isConnected) return
       }
       // Only the local capture tool requests this chunk.
-      const recorder = window as Window & { __ufRecording?: boolean; __ufCapture?: () => unknown }
+      const recorder = window as Window & {
+        __ufRecording?: boolean
+        __ufCapture?: () => unknown
+        __ufDefinition?: { id: string; graph: Flow; actions: string[] }
+      }
       if (recorder.__ufRecording) recorder.__ufCapture = (await import('./capture')).capture
       try {
         if (direct) {
@@ -166,6 +177,7 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
           return
         }
         const actions = steps(canvasElement.ownerDocument)
+        if (recorder.__ufRecording) recorder.__ufDefinition = { id, graph, actions: Object.keys(actions) }
         await replay(graph, node, actions, canvasElement)
         if (canvasElement.isConnected)
           signalReady(

@@ -1,5 +1,6 @@
 import { addons } from 'storybook/preview-api'
 import { useLayoutEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { InspectPayload } from '../ds-devmode/constants'
 import { recordedFrame, recordedPeer, recordedPick, recordedSpacing } from './recorded'
 import type { MapData } from './scene'
@@ -250,11 +251,19 @@ export function connectFrame(
       }
       return
     }
-    recordedFrame(story, id, data)?.then((frame) => {
+    Promise.resolve(recordedFrame(story, id, data)).then((frame) => {
       // Replay, a later click, another frame or closing Dev Mode can all win.
-      if (!frame || inner || !active() || current !== visit || mode() === 'off') return
-      const spec = recordedPick(frame, point)
-      if (!spec) return
+      if (inner || !active() || current !== visit || mode() === 'off') return
+      const spec = frame && recordedPick(frame, point)
+      if (!frame || !spec) {
+        // No recorded answer at this point. Don't debounce the only way
+        // to resolve the click (including older captures and failed requests).
+        if (launch) {
+          clearTimeout(launch)
+          start()
+        }
+        return
+      }
       if (mode() !== 'pin') relay(outer, toggle, 'pin')
       snapshot = frame
       recorded = spec
@@ -362,6 +371,9 @@ export function connectFrame(
   function start() {
     launch = 0
     frame.src = url
+    // Only allocate the nested browsing context when replay really starts.
+    // Rapid picks can now be answered without initializing a blank document.
+    frame.ownerDocument.body.append(frame)
     timeout = window.setTimeout(fail, 18000)
   }
   frame.addEventListener(replayFailed, fail, { signal: stop.signal })
@@ -390,7 +402,13 @@ export function connectFrame(
       if (stop.signal.aborted || !pending) return
       if (frame.contentDocument?.querySelector<HTMLElement>('[data-flow-ready]')?.dataset.flowReady !== id)
         return fail()
-      frame.dispatchEvent(new CustomEvent(ready, { detail: { id, channel, advance: run } }))
+      const notify = () =>
+        frame.dispatchEvent(new CustomEvent(ready, { detail: { id, channel, advance: run } }))
+      // For a foreground checkpoint, the real product has already committed
+      // its target. Uncover it before the next input, without waiting behind
+      // unrelated browser tasks. Background preparation stays interruptible.
+      if (!paused && retryReplay) flushSync(notify)
+      else notify()
     }, fail)
     return true
   }
@@ -440,6 +458,7 @@ export function connectFrame(
     { signal: stop.signal },
   )
   return {
+    frame,
     compare,
     sync(visit: Visit, suspend: boolean) {
       const moved = visit.point && current?.point !== visit.point

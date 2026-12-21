@@ -2,7 +2,44 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { bindGestures, distance, type Point } from './gestures'
 
 export type View = Point & { scale: number }
+type Bounds = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>
+const maxLabelScale = 1.25
+const arrowSize = 12
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
+
+// Sample the fixed scene in the layout read phase. A journey can extend
+// across dozens of screens. Its bounds alone tell us very little at 400%.
+function controls(world: HTMLElement, origin: DOMRect, unit: number) {
+  function bounds(el: Element, dx = 0, dy = 0) {
+    const r = el.getBoundingClientRect()
+    return {
+      left: (r.left - origin.left) / unit - dx,
+      right: (r.right - origin.left) / unit + dx,
+      top: (r.top - origin.top) / unit - dy,
+      bottom: (r.bottom - origin.top) / unit + dy,
+    }
+  }
+  const labels = Array.from(
+    world.querySelectorAll<HTMLElement>('.uf-summary, .uf-frame h3, .uf-dot, .uf-action'),
+    (el) => ({
+      el,
+      // Cover both the old and new scale about any label origin, including
+      // titles that extend beyond the frame. No style reads during motion.
+      area: bounds(el, el.scrollWidth * maxLabelScale, el.scrollHeight * maxLabelScale),
+      ratio: Number(el.style.scale),
+    }),
+  )
+  const arrows = Array.from(world.querySelectorAll('marker'), (el) => ({
+    el,
+    size: Number(el.getAttribute('markerWidth')),
+    // One marker may be shared by several wires in the same SVG.
+    paths: Array.from(
+      el.ownerSVGElement!.querySelectorAll('[marker-end="url(#' + CSS.escape(el.id) + ')"]'),
+      (path) => bounds(path),
+    ),
+  }))
+  return { labels, arrows }
+}
 
 /** The plane has stable geometry. Only the camera moves, so every frame and wire
  * shares one scale. Retain native scrolling for tab focus and accessibility. */
@@ -17,14 +54,7 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
   let translation = { x: 0, y: 0 }
   let lastCenter = { x: 0, y: 0 }
   let frames = new Map<HTMLElement, Point>()
-  let bands: {
-    el: HTMLElement
-    labels: NodeListOf<HTMLElement>
-    top: number
-    bottom: number
-    markers: NodeListOf<SVGMarkerElement>
-    scale: number
-  }[] = []
+  let items: ReturnType<typeof controls> | undefined
   let endFrame = 0
   let rangeWidth = 0
   let rangeHeight = 0
@@ -48,47 +78,49 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
     stable = now
     decorate()
   }
-  function local(pt: Point) {
+  function localizer() {
     const box = pane.getBoundingClientRect()
-    return {
-      x: ((pt.x - box.left) * pane.clientWidth) / box.width,
-      y: ((pt.y - box.top) * pane.clientHeight) / box.height,
-    }
+    const sx = pane.clientWidth / box.width
+    const sy = pane.clientHeight / box.height
+    return (pt: Point) => ({
+      x: (pt.x - box.left) * sx,
+      y: (pt.y - box.top) * sy,
+    })
   }
-  const labels = (el: HTMLElement) =>
-    el.querySelectorAll<HTMLElement>('.uf-summary, .uf-frame h3, .uf-dot, .uf-action')
   function refreshLabels() {
-    // Showing return paths or leaving inspection inserts new controls
-    // without necessarily resizing the journey. Keep the same camera.
-    for (const band of bands) {
-      band.labels = labels(band.el)
-      band.markers = band.el.querySelectorAll('marker')
-      band.scale = 0
-    }
+    // Changing modes can insert controls without resizing the scene.
+    // The initial layout already indexes every control.
+    if (!frames.size) return
+    const origin = world.getBoundingClientRect()
+    if (!origin.width) return
+    items = controls(world, origin, origin.width / world.offsetWidth)
     decorate()
   }
-  // Compensate labels and arrowheads continuously, but only invalidate
-  // nearby journeys while moving. No DOM queries on the animation path.
   function decorate() {
-    const label = String(Math.min(1 / scale, 1.25))
-    const size = String(12 / scale)
+    if (!items) return
+    const ratio = Math.min(1 / scale, maxLabelScale)
+    const size = arrowSize / scale
     const overview = String(scale < 0.62)
     if (world.dataset.overview !== overview) world.dataset.overview = overview
-    for (const band of bands) {
-      const near =
-        band.bottom * scale >= stable.y - lastCenter.y && band.top * scale <= stable.y + 3 * lastCenter.y
-      if (band.scale === scale || (endFrame && !near)) continue
-      // Localize the counter-scale. Inheriting it from the whole journey
-      // invalidates every thumbnail and SVG descendant for every frame.
-      if (band.scale > 0.8 || scale > 0.8 || !band.scale)
-        band.labels.forEach((el) => {
-          el.style.scale = label
-        })
-      band.scale = scale
-      band.markers.forEach((marker) => {
-        marker.setAttribute('markerWidth', size)
-        marker.setAttribute('markerHeight', size)
-      })
+    // Refresh approaching controls before panning them into view, even
+    // without another zoom. Settle synchronizes the rest for native focus.
+    const near = (r: Bounds, pad = 0) =>
+      r.right * scale >= stable.x - lastCenter.x - pad &&
+      r.left * scale <= stable.x + 3 * lastCenter.x + pad &&
+      r.bottom * scale >= stable.y - lastCenter.y - pad &&
+      r.top * scale <= stable.y + 3 * lastCenter.y + pad
+    for (const label of items.labels) {
+      if (label.ratio === ratio || (endFrame && !near(label.area))) continue
+      label.el.style.scale = String(ratio)
+      label.ratio = ratio
+    }
+    for (const arrow of items.arrows) {
+      if (arrow.size === size) continue
+      const pad = Math.max(arrow.size, size) * scale
+      if (endFrame && arrow.paths.length && !arrow.paths.some((path) => near(path, pad))) continue
+      arrow.el.setAttribute('markerWidth', String(size))
+      arrow.el.setAttribute('markerHeight', String(size))
+      arrow.size = size
     }
   }
   function draw(next: number) {
@@ -240,17 +272,7 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
     const worldBox = world.getBoundingClientRect()
     const unit = worldBox.width / world.offsetWidth
     frames = new Map()
-    bands = Array.from(world.querySelectorAll<HTMLElement>('[data-task]'), (el) => {
-      const rect = el.getBoundingClientRect()
-      return {
-        el,
-        labels: labels(el),
-        top: (rect.top - worldBox.top) / unit,
-        bottom: (rect.bottom - worldBox.top) / unit,
-        markers: el.querySelectorAll('marker'),
-        scale: 0,
-      }
-    })
+    items = controls(world, worldBox, unit)
     // Sample once per layout, never on a wheel or drag. React keeps each
     // frame's identity even when the columns collapse to a vertical stack.
     for (const el of Array.from(world.querySelectorAll<HTMLElement>('[data-step]'))) {
@@ -322,7 +344,7 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
     project,
     apply,
     view,
-    local,
+    localizer,
     move,
     zoom,
     jump,

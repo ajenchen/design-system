@@ -420,7 +420,7 @@ try {
   })
   await test('同一幀交錯小數平移與縮放', async ({ pane, box }) => {
     const a = await box()
-    const { x, y } = await pane.evaluate((el) => {
+    const { x, y, reads } = await pane.evaluate((el) => {
       const r = el.getBoundingClientRect()
       const x = Math.round(r.x + r.width * 0.63)
       const y = Math.round(r.y + r.height * 0.41)
@@ -429,13 +429,78 @@ try {
         el.dispatchEvent(new WheelEvent('wheel', init))
       }
       for (let i = 0; i < 8; i++) wheel(0.375, -0.625)
-      wheel(0, -60, true)
+      const rect = el.getBoundingClientRect
+      let reads = 0
+      el.getBoundingClientRect = () => {
+        reads++
+        return rect.call(el)
+      }
+      try {
+        for (let i = 0; i < 8; i++) wheel(0, -7.5, true)
+      } finally {
+        delete el.getBoundingClientRect
+      }
       for (let i = 0; i < 8; i++) wheel(1.375, 0.875)
-      return { x, y }
+      return { x, y, reads }
     })
+    assert.ok(reads <= 1, '同一幀重複量測畫布 ' + reads + ' 次')
     const b = await box()
     // First subtract the pan before zoom, then undo the final pan in screen pixels.
     anchor({ ...a, x: a.x - 3, y: a.y + 5 }, { ...b, x: b.x + 11, y: b.y + 7 }, x, y)
+  })
+  await test('縮放時不重寫畫面外的控制項，平移進入的第一幀就要對齊', async ({ pane, box }) => {
+    await box()
+    const result = await pane.evaluate(async (el) => {
+      const world = el.querySelector('.uf-world')
+      const heading = world.querySelector('.uf-frame h3')
+      const wire = world.querySelector('[marker-end]')
+      const view = el.getBoundingClientRect()
+      const x = Math.round(view.left + view.width / 2)
+      const y = Math.round(view.top + view.height / 2)
+      const wheel = (deltaX, deltaY, ctrlKey = false) => {
+        el.dispatchEvent(
+          new WheelEvent('wheel', {
+            clientX: x,
+            clientY: y,
+            deltaX,
+            deltaY,
+            ctrlKey,
+            bubbles: true,
+            cancelable: true,
+          }),
+        )
+        return new Promise(requestAnimationFrame)
+      }
+      // Pan horizontally out of the diagram, retaining the same journey rows.
+      await wheel(-8 * world.scrollWidth, 0)
+      let writes = 0
+      const observer = new MutationObserver((rows) => (writes += rows.length))
+      for (const item of world.querySelectorAll('.uf-summary, h3, .uf-dot, .uf-action, marker'))
+        observer.observe(item, {
+          attributes: true,
+          attributeFilter: ['style', 'markerWidth', 'markerHeight'],
+        })
+      await wheel(0, -45, true)
+      observer.disconnect()
+      const scale = world.getBoundingClientRect().width / world.offsetWidth
+      const rect = heading.getBoundingClientRect()
+      await wheel(rect.left - x, rect.bottom - y)
+      const label = Number(heading.style.scale) * scale
+      const arrow = []
+      if (wire) {
+        const tip = wire.getPointAtLength(wire.getTotalLength()).matrixTransform(wire.getScreenCTM())
+        await wheel(tip.x - x, tip.y - y)
+        const id = wire.getAttribute('marker-end').slice(5, -1)
+        const marker = document.getElementById(id)
+        arrow.push(marker.markerWidth.baseVal.value * scale, marker.markerHeight.baseVal.value * scale)
+      }
+      return { writes, scale, label, arrow, moving: !!el.dataset.animating }
+    })
+    console.log('畫面外縮放', JSON.stringify(result))
+    assert.ok(result.moving && result.scale > 1, '未量到手勢中的縮放')
+    assert.equal(result.writes, 0, '不應重寫不可見的文字與箭頭')
+    assert.ok(Math.abs(result.label - 1) < 0.001, '標題倍率錯誤')
+    for (const side of result.arrow) assert.ok(Math.abs(side - 12) < 0.001, '箭頭倍率錯誤')
   })
   await test('連續縮放、跨角縮小與適合視窗', async ({ page, box, pane, button }) => {
     await button('適合視窗').click()

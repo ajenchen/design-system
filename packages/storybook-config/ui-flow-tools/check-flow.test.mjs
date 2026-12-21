@@ -1,3 +1,7 @@
+import './watch.test.mjs'
+import './sync.test.mjs'
+import './definition.test.mjs'
+import './shots.test.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { existsSync } from 'node:fs'

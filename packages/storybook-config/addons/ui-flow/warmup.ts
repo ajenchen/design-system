@@ -226,5 +226,8 @@ export function useWarmup(
       controller.abort()
     }
   }, [scroll, graph, allowed])
-  return [allowed ? warm : [], (entry: Visit) => set((visits) => visits.filter((v) => v !== entry))] as const
+  function discard(entry?: Visit) {
+    set((visits) => (entry ? visits.filter((v) => v !== entry) : []))
+  }
+  return [allowed ? warm : [], discard] as const
 }

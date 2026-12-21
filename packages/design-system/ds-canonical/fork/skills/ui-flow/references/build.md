@@ -2,7 +2,13 @@
 
 在 DS 或已同步對應版本的產品專案中，從 `@qijenchen/storybook-config/ui-flow` 匯入 `createUiFlow`。這個入口只在流程 story 載入。找不到入口時先核對兩個 DS 套件版本與專案的同步紀錄。不要將共用程式複製到 app。
 
-## 一個功能一則 story
+## 從產品狀態產生流程
+
+一個功能沿用一則 story。新接入時，依已安裝的 `@qijenchen/storybook-config/README.md`「讓流程跟著產品更新」，用 `defineUiFlow` 重用產品狀態與操作。標記 `ui-flow`，由當次建置用 `sync.mjs --write` 產生取景，驗收時用 `--check`。只修改 JSX 無法推斷新增的任務。監看重建完成後請重新整理。
+
+## 既有 graph 與 steps
+
+以下為手動取景方式。改用自動同步時，先移除建置時會複製舊取景的 staticDirs。
 
 沿用既有的 Storybook preset、DS token 樣式與 Dev Mode。若沒有靜態資源路徑，將 `{ from: './ui-flow', to: '/ui-flow' }` 加到 `.storybook/main.ts` 的 staticDirs，並建立 `.storybook/ui-flow`。已有 public 對應時直接使用 public/ui-flow。依專案的取景條件設定 globals。改變外觀或視窗尺寸要重新取景並比對。
 
