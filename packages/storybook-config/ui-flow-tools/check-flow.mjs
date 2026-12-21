@@ -90,6 +90,7 @@ export function checkFlow(graph) {
     requireThat(id !== 'overview', 'overview 保留給畫布')
     requireThat(slug(id), `無效的節點代號「${id}」，請用小寫英文字母開頭，只含小寫英文字母、數字或連字號`)
     requireThat(record(node) && text(node.title) && text(node.detail), `節點 ${id} 需要 title 與 detail`)
+    if ('keyboardDemo' in node) requireThat(typeof node.keyboardDemo === 'boolean', `節點 ${id} 的 keyboardDemo 必須是布林值`)
     if (id === start) {
       requireThat(!('from' in node || 'action' in node || 'trigger' in node), `起點 ${id} 不可有 from、action 或 trigger`)
     } else {

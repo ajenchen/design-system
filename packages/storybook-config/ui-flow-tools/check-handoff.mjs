@@ -21,6 +21,68 @@ assert.equal(entry.name, graph.title, '請在 story 直接宣告與流程標題�
 assert(entry.tags.includes('play-fn'), '請在 story 直接宣告 play: flow.play')
 const manager = new URL('./', url)
 manager.searchParams.set('path', '/story/' + id)
+// The selected outline lives in the prototype. The comparison outline lives
+// on the canvas, so verify its projection against the actual hit in the child.
+function checkOutlines(image, { key, rect, peer }) {
+  const stage = image.closest('.uf-app').querySelector('.uf-stage[data-ready=true][data-expanded=false]')
+  const host = stage.querySelector('iframe[data-uf-viewport]')
+  const doc = host.contentDocument.querySelector('iframe[data-uf-node]').contentDocument
+  const measured = window.inspectEvents.at(-1)
+  const same = (a, b) => ['left', 'top', 'right', 'bottom'].every((k) => Math.abs(a[k] - b[k]) < 1)
+  function outline(root, selector, expected) {
+    const boxes = root.querySelectorAll(selector)
+    if (boxes.length !== 1) throw Error('外框數量不符 ' + selector)
+    const box = boxes[0]
+    const style = box.ownerDocument.defaultView.getComputedStyle(box)
+    if (
+      !box.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) ||
+      style.outlineStyle !== 'solid' ||
+      parseFloat(style.outlineWidth) <= 0 ||
+      style.pointerEvents !== 'none'
+    )
+      throw Error('外框隱藏或攔截操作 ' + selector)
+    // Resolve the computed outline color, including alpha in any CSS color space.
+    const pixel = new OffscreenCanvas(1, 1).getContext('2d')
+    pixel.fillStyle = style.outlineColor
+    pixel.fillRect(0, 0, 1, 1)
+    if (!pixel.getImageData(0, 0, 1, 1).data[3]) throw Error('外框透明 ' + selector)
+    if (!same(box.getBoundingClientRect(), expected)) throw Error('外框未對準 ' + selector)
+  }
+  if (
+    measured.recorded ||
+    measured.layers.path.at(-1).key !== key ||
+    window.__STORYBOOK_ADDONS_CHANNEL__.last('ds-devmode/toggle')?.[0] !== 'pin'
+  )
+    throw Error('遺失釘選')
+  const shot = image.getBoundingClientRect()
+  const scale = shot.width / host.offsetWidth
+  const projected = (r) =>
+    new DOMRect(shot.left + r.x * scale, shot.top + r.y * scale, r.width * scale, r.height * scale)
+  const source = doc.querySelector('[data-ds-selection]')
+  if (
+    !source ||
+    !same(source.getBoundingClientRect(), DOMRect.fromRect(rect)) ||
+    doc.defaultView.getComputedStyle(source).outlineStyle !== 'none'
+  )
+    throw Error('原型選取偏移或重複描邊')
+  outline(stage, '[data-uf-measures] [data-mark=selection]', projected(rect))
+  if (doc.querySelector('[data-ds-compare]')) throw Error('原型與畫布重複繪製比較框')
+  if (!peer) {
+    if (
+      stage.querySelector('[data-ds-compare],[data-ds-guide=horizontal],[data-ds-guide=vertical]') ||
+      measured.compareRect ||
+      measured.siblingDistance
+    )
+      throw Error('移出後仍有比較標記')
+    return
+  }
+  if (!measured.compareRect) throw Error('缺少比較位置')
+  const comparison = DOMRect.fromRect(measured.compareRect)
+  let hit = doc.elementFromPoint(peer.x + peer.width / 2, peer.y + peer.height / 2)
+  while (hit && !same(hit.getBoundingClientRect(), comparison)) hit = hit.parentElement
+  if (!hit) throw Error('比較位置未命中實際元件')
+  outline(stage, '[data-uf-measures] [data-ds-compare]', projected(hit.getBoundingClientRect()))
+}
 const b = await chromium.launch()
 const errors = []
 try {
@@ -53,6 +115,11 @@ try {
   await preview.locator('.uf-scroll').click({ position: { x: 8, y: 8 } })
   await p.keyboard.press('Tab')
   assert(await origin.evaluate((a) => a.ownerDocument.activeElement === a), 'tab to first frame')
+  const cue = (el) =>
+    el === el.ownerDocument.activeElement &&
+    el.matches(':focus-visible') &&
+    getComputedStyle(el).outlineStyle !== 'none'
+  assert(await origin.evaluate(cue), 'Tab 到流程入口要看得到鍵盤焦點')
   let prepared
   if ((await main.getAttribute('data-uf-warmup')) === 'true') {
     const target = preview.locator('[data-ready=true] iframe[data-uf-warm="' + graph.start + '"]')
@@ -83,8 +150,16 @@ try {
     await prepared.dispose()
     console.log('PASS background → interactive, same document and no focus theft')
   }
+  // Returning by keyboard must restore a visible cue to the actual entry.
+  await p.keyboard.press('Shift+Escape')
+  await preview.locator('iframe[data-uf-viewport]').waitFor({ state: 'detached' })
+  assert(await origin.evaluate(cue), '鍵盤返回後應看得到原入口焦點')
+  await origin.click()
+  await preview.locator('.uf-stage[data-ready=true][data-expanded=true]').waitFor()
   await btn('回到流程').click()
   await origin.waitFor()
+  assert(await origin.evaluate((el) => el.ownerDocument.activeElement === el), '滑鼠返回保留入口位置')
+  assert(!(await origin.evaluate(cue)), '滑鼠返回不顯示鍵盤框')
   assert.equal(await preview.locator('iframe[data-uf-viewport]').count(), 0)
   console.log('PASS keyboard → real prototype → canvas')
   assert.deepEqual(specs, [], '一般瀏覽不應下載檢閱資料')
@@ -218,17 +293,31 @@ try {
       ) {
         await p.mouse.move(tx, ty)
         await preview.locator('[data-uf-measures] [data-ds-guide="horizontal"]').waitFor()
+        const compare = preview.locator('[data-uf-measures] [data-ds-compare]')
+        await compare.waitFor()
         const measured = await top.evaluate(() => window.inspectEvents.at(-1))
-        assert.equal(measured.layers.path.at(-1).key, last.layers.path.at(-1).key, '移入不可改選')
         assert(measured.siblingDistance?.horizontal > 0, '移入另一個元件要能比較間距')
+        const key = last.layers.path.at(-1).key
+        await img.evaluate(checkOutlines, { key, rect, peer })
+        // While dragging there is no hover target. Neither the last peer
+        // nor a different layer that moves under the cursor should linger.
+        await p.mouse.down()
+        await compare.waitFor({ state: 'detached', timeout: 2500 })
+        await p.mouse.move(tx + 18, ty + 10, { steps: 3 })
+        await p.mouse.move(tx, ty, { steps: 3 })
+        await p.mouse.up()
+        await img.evaluate(checkOutlines, { key, rect })
         await p.mouse.move(1, 1)
+        await compare.waitFor({ state: 'detached' })
         await panel.locator('[data-ds-spacing] .measure').waitFor({ state: 'hidden' })
+        await img.evaluate(checkOutlines, { key, rect })
         console.log('PASS hover and return', edge.from, measured.siblingDistance.horizontal)
       }
     }
     console.log('PASS', edge.from, tag, rect.width, rect.height, last.layers?.path.at(-1)?.name, count)
     await preview.locator('.uf-livebar button').first().click()
     await preview.locator('.uf-slot').waitFor({ state: 'detached' })
+    assert.equal(await preview.locator('[data-ds-compare]').count(), 0, '取消選取後不應殘留比較框')
   }
   if (!motion) console.log('沒有可點選的觸發點，未量測檢閱時的畫布移動')
   else if (!motion.guides) console.log('選取範圍內沒有可見的距離線')

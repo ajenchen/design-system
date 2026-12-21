@@ -214,8 +214,7 @@ function measureSpacing(el: Element, peer: Element | null) {
   const outer = parent?.getBoundingClientRect() ?? null
   const other = peer?.getBoundingClientRect()
   const guides = spacing(el.getBoundingClientRect(), outer, boxes, other)
-  const siblingDistance = comparison(guides)
-  return { guides, boxes, outer, other: siblingDistance ? other : undefined, siblingDistance }
+  return { guides, boxes, outer, other, siblingDistance: comparison(guides, other) }
 }
 
 let hotmapMatches: Element[] = []
@@ -270,7 +269,9 @@ function refresh(previous?: ReturnType<typeof readSources>) {
   if (!measures) clearOverlay()
   else paint(el, peer, measures)
   drawHotmap()
-  drawLayerPreview(previewLayer)
+  // The comparison already draws its own outline. A blue layer preview
+  // on top of it would obscure the measured edge.
+  drawLayerPreview(measures?.other && previewLayer === peer ? null : previewLayer)
 
   // Transforms don't notify ResizeObserver. Follow motion on the selected
   // layer or an ancestor without pausing or changing the story. Limit traffic

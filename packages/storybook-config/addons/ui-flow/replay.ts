@@ -2,7 +2,17 @@ type Trigger = { name?: string; key?: string; hoverText?: string }
 export type Flow = {
   title: string
   start: string
-  nodes: Record<string, { title: string; detail: string; from?: string; action?: string; trigger?: Trigger }>
+  nodes: Record<
+    string,
+    {
+      title: string
+      detail: string
+      from?: string
+      action?: string
+      trigger?: Trigger
+      keyboardDemo?: boolean
+    }
+  >
   journeys: {
     id: string
     title: string
@@ -36,6 +46,7 @@ export async function replay(
   const doc = root.ownerDocument
   doc.querySelectorAll('[data-flow-ready]').forEach((el) => el.removeAttribute('data-flow-ready'))
   const path = pathTo(graph, target)
+  doc.documentElement.toggleAttribute('data-uf-keyboard-demo', graph.nodes[target].keyboardDemo === true)
   if (from && !path.includes(from)) throw Error('起點不符')
   for (const id of path) if (!Object.hasOwn(actions, id)) throw Error('無法重播 ' + id)
   if (from) path.splice(0, path.indexOf(from) + 1)
