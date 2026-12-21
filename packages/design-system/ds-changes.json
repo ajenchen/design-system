@@ -1824,32 +1824,10 @@
         {"id":"0.1.0-beta.168/surface-body-focus-ring-frame","target":"SurfaceBody(PopoverBody 等包它的一併)","note":"內文區放不下、使用端照規格傳 tabIndex={0} 時,鍵盤聚焦的框四邊都畫得出來:修前框只畫在捲動層自己身上,捲到上下緣、有定位的列(勾選框、relative 的列)會蓋掉框的一段。SurfaceBody 多一層只畫框的外層 div(data-surface-body-frame);className / ref / tabIndex / role / aria-* / data-slot / data-layout-body 都還在原本那一層,產品不用改程式。","spec":"src/patterns/overlay-surface/overlay-surface.spec.md「SurfaceBody」","paths":["packages/design-system/src/patterns/overlay-surface/overlay-surface.tsx","packages/design-system/src/tokens/layoutSpace/layoutSpace.css","packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md","packages/design-system/src/patterns/overlay-surface/overlay-surface.stories.tsx","packages/design-system/src/tokens/elevation/elevation.spec.md","packages/design-system/ds-canonical/references/focus-canonical.md"],"backlog":["BL-510"]}
       ],
       "noVisibleChange": [
-        {
-          "backlog": [
-            "BL-803"
-          ],
-          "reason": "排程與待辦依同一份使用者原話判斷接手項，避免具體交辦因改列只記錄而被延後。只改治理檢查。"
-        },
-        {
-          "paths": [
-            "scripts/lint-ds-internal-imports.mjs"
-          ],
-          "reason": "消費端 UI 檢查會辨識固定值外的括號與型別註記。既有規格、動態值與覆寫例外不變。未修改產品元件或畫面。"
-        },
-        {
-          "backlog": [
-            "BL-788"
-          ],
-          "reason": "列的行尾字級檢查加入既有的 MenuItem 大尺寸範例。每個範例只開一次，每種反例量完會還原並核對原值。只改檢查程式，元件、畫面和操作不變。"
-        },
-        {
-          "backlog": [
-            "BL-792",
-            "BL-793",
-            "BL-795"
-          ],
-          "reason": "檢查盤點已核對發版、知識精簡與夜間檢查的分類及實測成本來源。補上寫入前帳本看不到的 Hook 事件及結束檢查的查閱位置。未變更 Hook 執行條件、產品或公開介面。"
-        },
+        {"backlog":["BL-803"],"reason":"排程與待辦依同一份使用者原話判斷接手項，避免具體交辦因改列只記錄而被延後。只改治理檢查。"},
+        {"paths":["scripts/lint-ds-internal-imports.mjs"],"reason":"消費端 UI 檢查會辨識固定值外的括號與型別註記。既有規格、動態值與覆寫例外不變。未修改產品元件或畫面。"},
+        {"backlog":["BL-788"],"reason":"列的行尾字級檢查加入既有的 MenuItem 大尺寸範例。每個範例只開一次，每種反例量完會還原並核對原值。只改檢查程式，元件、畫面和操作不變。"},
+        {"backlog":["BL-792","BL-793","BL-795"],"reason":"檢查盤點已核對發版、知識精簡與夜間檢查的分類及實測成本來源。補上寫入前帳本看不到的 Hook 事件及結束檢查的查閱位置。未變更 Hook 執行條件、產品或公開介面。"},
         {"backlog":["BL-587","BL-588"],"reason":"DS 自己的 CI(.github/workflows/ci.yml 影片技能那一關與封閉工具組那一關、visual-regression.yml 補直譯器那一步,以及六個帶 Playwright --with-deps 的 job):apt 只刷新、只從 Ubuntu 簽章套件庫裝,不再被執行機或容器內建、用不到的第三方來源 403 拖紅;apt 失敗印 INSTRUMENT-FAIL —— ci.yml 那兩步交自動重跑一次,其他 workflow 只標明是儀器失效、要人手重跑;不出貨給產品,元件畫面與 API 不變。"},
         {"paths":["packages/design-system/src/components/Tooltip/tooltip.spec.md","packages/design-system/src/components/Toast/toast.spec.md"],"reason":"只在 Tooltip 與 Toast 規格補「提示框兩種主題都固定深色、通知反色」的理由與世界級對照;元件程式、token 與畫面都不變。"},
         {"paths":["packages/design-system/src/components/Dialog/dialog.spec.md"],"reason":"Dialog 規格「效能」段補量測結果與做 / 不做的理由(Windows 傳統捲軸、wheel 監聽、捲動鎖的捲軸寬變數、INP 與 Esc 還焦點那段的拆解,BL-481 第三、四輪)。body pointer-events 那份重算 2026-12-16 拿掉,行為改變登記在同版「行為與畫面變更」Dialog.content-above-mask-operable 那一條;這條只涵蓋其餘說明文字。"},
