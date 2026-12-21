@@ -16,8 +16,10 @@ const modes = new Set([
   'item-list-gap',
   'page-block-header-mask',
   'consumer-ui',
+  'consumer-menu-shadow',
 ])
-if (extra.length !== (mode === 'consumer-ui' ? 1 : 0) || !modes.has(mode)) process.exit(2)
+const consumer = mode === 'consumer-ui' || mode === 'consumer-menu-shadow'
+if (extra.length !== (consumer ? 1 : 0) || !modes.has(mode)) process.exit(2)
 
 // 被管專案的 TypeScript:從專案資料夾往上找 node_modules/typescript,只找到專案所在的 repository 根為止(最近一層有 .git 的資料夾,
 // 含專案自己;一路都沒有 .git 就只看專案自己)。monorepo 把 TypeScript 提升到 repo 根、在子資料夾開 session 的使用端照樣找得到;
@@ -43,7 +45,7 @@ function loadProjectParser() {
     process.exit(1)
   }
   const requireFromProject = createRequire(join(typescriptBase, 'package.json'))
-  if (mode === 'consumer-ui') {
+  if (consumer) {
     const entry = realpathSync(join(typescriptBase, 'node_modules/typescript/lib/typescript.js'))
     if (requireFromProject.resolve('typescript') !== entry) throw new Error('unexpected TypeScript entry')
   }
@@ -51,11 +53,21 @@ function loadProjectParser() {
 }
 
 const source = readFileSync(0, 'utf8')
-if (mode === 'consumer-ui') {
+if (consumer) {
   // Only the runner's authenticated corpus supplies executable policy. The
   // product supplies its installed TypeScript as for the other modes above.
   const script = join(process.env.GOVERNANCE_CORPUS_ROOT, 'scripts/lint-ds-internal-imports.mjs')
   const { findConsumerUiIssues } = await import(pathToFileURL(script).href)
+  if (mode === 'consumer-menu-shadow') {
+    const shadowedMenuTags = []
+    findConsumerUiIssues(extra[0], source, loadProjectParser, { includeAdvisories: false, shadowedMenuTags })
+    if (shadowedMenuTags.length) {
+      const masked = source.split('')
+      for (const offset of shadowedMenuTags) masked[offset] = '_'
+      await new Promise(resolve => process.stdout.write(masked.join(''), resolve))
+    }
+    process.exit(0)
+  }
   const issues = findConsumerUiIssues(extra[0], source, loadProjectParser, { includeAdvisories: false })
   for (const issue of issues) {
     console.log(`[${issue.rule}] L${issue.line} ${issue.fix}`)

@@ -16,7 +16,7 @@
 # 「是 user 要的產出,不是防線」)—— 產品端這幾類實際沒有會動的防線(workspace ENG-32)。這裡補機械觸發(rule-placement.md T5
 # 「觸發必須是機械條件 … Stop 擋」):
 #   改到的產品畫面檔 = 相對 origin/main(沒有就 main;都沒有就 HEAD)的分叉點,加上還沒 commit / 沒追蹤的,
-#     apps/** 底下的 *.tsx / *.css,不含 *.stories.tsx / *.test.tsx / *.spec.tsx、node_modules、刪掉的檔。
+#     apps/** 與已登記共用層底下的 *.tsx / *.css,不含 *.stories.tsx / *.test.tsx / *.spec.tsx、node_modules、刪掉的檔。
 #   指紋 = 每個檔「路徑<TAB>內容的 git blob 雜湊」排序後整份的 git blob 雜湊(內容改一個字就變;不看 commit,先 commit 後 commit 一樣)。
 #   收據 = governance/product-ui-audit/receipt.json:{"fingerprint":"<指紋>","report":"<稽核報告的相對路徑>"};
 #     報告要存在,而且逐一寫出每個改到的檔的路徑(稽核範圍真的蓋到這些檔)。
@@ -36,19 +36,26 @@ if [ "$EVENT" = "Stop" ]; then
   cd "$ROOT" 2>/dev/null || exit 0
   git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
   BASE=$(git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD main 2>/dev/null || git rev-parse --verify -q HEAD 2>/dev/null)
-  SCREEN_RE='^apps/.+\.(tsx|css)$'
+  SCREEN_RE='^(apps|packages)/.+\.(tsx|css)$'
   SKIP_RE='\.(stories|test|spec)\.tsx$|(^|/)node_modules/'
   # Git 的顯示格式會替中文、引號等路徑加跳脫字元。以 NUL 分隔取真實路徑，過濾、讀檔之後才組成收據列。
   LINES=$(
     {
       if [ -n "$BASE" ]; then
-        git diff --name-only -z --diff-filter=d "$BASE" -- apps 2>/dev/null
+        git diff --name-only -z --diff-filter=d "$BASE" -- apps packages 2>/dev/null
       else
-        git ls-files -z -- apps 2>/dev/null
+        git ls-files -z -- apps packages 2>/dev/null
       fi
-      git ls-files -z --others --exclude-standard -- apps 2>/dev/null
+      git ls-files -z --others --exclude-standard -- apps packages 2>/dev/null
     } | while IFS= read -r -d '' f; do
-      [[ "$f" =~ $SCREEN_RE && ! "$f" =~ $SKIP_RE ]] && [ -f "$f" ] || continue
+      [[ "$f" =~ $SCREEN_RE && ! "$f" =~ $SKIP_RE ]] && [ -f "$f" ] && [ ! -L "$f" ] || continue
+      if [[ "$f" == packages/* ]]; then
+        # 依共用層既有判定，未登記的套件不算產品畫面。
+        if ! declare -F governance_in_shared_workspace >/dev/null; then
+          source "$(dirname "${BASH_SOURCE[0]}")/lib/_provider_paths.sh"
+        fi
+        governance_in_shared_workspace "$f" || continue
+      fi
       # 每列是路徑<TAB>雜湊。只有撞到分隔符的檔名才改成單行 JSON 字串。
       name="$f"
       case "$f" in *$'\t'*|*$'\r'*|*$'\n'*) name=$(jq -nc --arg f "$f" '$f') ;; esac
@@ -70,7 +77,14 @@ if [ "$EVENT" = "Stop" ]; then
     if [ -z "$REPORT" ] || [ ! -f "$REPORT" ]; then
       PROBLEM="收據寫的報告 ${REPORT:-(沒寫 report)} 不存在"
     else
-      MISSING=$(while IFS= read -r f; do grep -qF -- "$f" "$REPORT" || printf '%s\n' "$f"; done <<<"$FILES")
+      # 每個檔都要能單獨辨認。相同前綴的備份或別的目錄不能代替改動檔。
+      MISSING=$(python3 -c '
+import pathlib, re, sys
+text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+for path in sys.stdin.read().split("\n"):
+    if path and not re.search(r"(?<![a-zA-Z0-9_./-])" + re.escape(path) + r"(?![a-zA-Z0-9_./-])", text):
+        print(path)
+' "$REPORT" <<<"$FILES") || PROBLEM="無法讀取報告 $REPORT"
       [ -n "$MISSING" ] && PROBLEM="報告 $REPORT 沒有寫到這些改到的檔:$(printf '%s' "$MISSING" | tr '\n' ' ')"
     fi
   fi

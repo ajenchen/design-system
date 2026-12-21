@@ -61,17 +61,52 @@ const dropdownItem = /^DropdownMenu(?:Item|CheckboxItem|RadioItem|SubTrigger)$/
 const controlRows = new Set(['SidebarMenuButton', 'TreeItem'])
 const requireTool = createRequire(import.meta.url)
 
-export function findConsumerUiIssues(file, content, loadParser = () => requireTool('typescript'), { includeAdvisories = true } = {}) {
+// Read real comment tokens only. A string, template, or JSX text is never a permit.
+// Only the matched reasons are reported to consumers.
+function uiExemptions(ts, source) {
+  const markers = []
+  if (!source.text.includes('@footer-cancel-variant-ok') && !source.text.includes('@dropdown-item-control-ok')) return markers
+  const seen = new Set()
+  function read(start, end) {
+    if (seen.has(start)) return
+    seen.add(start)
+    const comment = source.text.slice(start, end).replace(/\*\/$/, '')
+    const match = /^\s*@(footer-cancel-variant-ok|dropdown-item-control-ok)\b(.*)$/u.exec(comment.slice(2))
+    if (match) markers.push({
+      kind: match[1],
+      line: source.getLineAndCharacterOfPosition(start).line + 1,
+      reason: match[2].startsWith(':') ? match[2].slice(1).trim() : '',
+    })
+  }
+  function comments(n) {
+    if (n.kind <= ts.SyntaxKind.LastToken) {
+      if (ts.isJsxText(n)) return
+      const start = n.getStart(source)
+      const collect = (pos, end) => { if (end <= start) read(pos, end) }
+      ts.forEachLeadingCommentRange(source.text, n.pos, collect)
+      ts.forEachTrailingCommentRange(source.text, n.pos, collect)
+    } else for (const child of n.getChildren(source)) comments(child)
+  }
+  comments(source)
+  return markers
+}
+
+export function findConsumerUiIssues(file, content, loadParser = () => requireTool('typescript'), { includeAdvisories = true, onFooterExemption, onMenuExemption, shadowedMenuTags } = {}) {
   if (!/\.[jt]sx$/.test(file)) return []
   const menuOnly = /\.(?:spec|test|stories)\.[jt]sx$/.test(file)
-  const menuAliases = /\bas\b/.test(content) && (content.includes('\\') || (content.includes('@qijenchen/design-system') &&
-    content.includes('DropdownMenu'))) &&
-    !content.includes('@ds-misuse-allow:') && !content.includes('@dropdown-item-control-ok:')
-  if (menuOnly && !menuAliases) return []
+  const markerPresent = content.includes('@footer-cancel-variant-ok')
+  const footerUsage = markerPresent || content.includes('\\') ||
+    (content.includes('@qijenchen/design-system') && /DialogFooter|SheetFooter/.test(content) && content.includes('</'))
+  const localMenuReasons = content.includes('@dropdown-item-control-ok')
+  const globalMisuse = content.includes('@ds-misuse-allow:')
+  const menuChecks = localMenuReasons || ((content.includes('\\') ||
+    (content.includes('@qijenchen/design-system') && content.includes('DropdownMenu'))) &&
+    (/\bas\b/.test(content) || content.includes('Switch') || content.includes('\\')))
+  if (menuOnly && !menuChecks && !footerUsage) return []
   // Layer and motion checks also apply to plain JSX. The other rules need a
   // public DS import. Keep escaped module specifiers on the parser path.
   const standalone = includeAdvisories && /\bz-\d|\bz-\[|zIndex|transition|duration-|animate-|animation/.test(content)
-  if (!standalone && !menuAliases && !content.includes('\\') &&
+  if (!standalone && !menuChecks && !footerUsage && !content.includes('\\') &&
       (!content.includes('@qijenchen/design-system') || !/primary|truncate|data-density|renderRead|asChild/.test(content))) return []
   const ts = loadParser()
   const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
@@ -263,8 +298,103 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       return name(c) === 'Button' && str(prop(c, 'variant')) === 'primary' ? [c] : []
     })
   }
-  // BL-654. C25 sees the literal tags in both stories and production. Resolve
-  // renamed DS tags here, on the same tree as the other consumer checks.
+  // BL-712. C26 also checks unbound snippets. Here use the actual DS binding,
+  // resolve visible labels and guard the default only for ordinary text buttons.
+  const exemptions = uiExemptions(ts, source)
+  const markers = exemptions.filter(m => m.kind === 'footer-cancel-variant-ok')
+  const cancel = /^(?:Cancel|取消)$/i
+  const attr = (n, key) => opening(n).attributes.properties.findLast(p => ts.isJsxSpreadAttribute(p) || p.name.text === key)
+  function inline(n) {
+    return ts.isJsxElement(n) && /^(?:b|i|strong|em|span)$/.test(opening(n).tagName.text)
+  }
+  function caption(n) {
+    n = unwrapValue(n)
+    if (!n) return ''
+    if (ts.isJsxText(n)) return /[\r\n]/.test(n.text) && !n.text.trim() ? '' : n.text
+    if (inline(n)) {
+      const attrs = opening(n).attributes.properties
+      const hidden = prop(n, 'hidden')
+      if (attrs.length === 1 && hidden && (ts.isJsxAttribute(hidden) || hidden.kind === ts.SyntaxKind.TrueKeyword)) return ''
+      if (attrs.length) return null
+    } else if (!ts.isJsxFragment(n)) return str(n)
+    return captionParts(n)
+  }
+  function captionParts(n) {
+    const parts = n.children.map(caption)
+    return parts.includes(null) ? null : parts.join('')
+  }
+  function matches(n, label) {
+    n = unwrapValue(n)
+    const text = caption(n)
+    if (text !== null) return label.test(text.trim())
+    if (ts.isConditionalExpression(n)) return matches(n.whenTrue, label) || matches(n.whenFalse, label)
+    if (ts.isBinaryExpression(n)) return matches(n.right, label) ||
+      (n.operatorToken.kind !== ts.SyntaxKind.AmpersandAmpersandToken && matches(n.left, label))
+    if (ts.isCallExpression(n)) return n.arguments.some(a => matches(a, label))
+    if (ts.isPropertyAccessExpression(n)) return label.test(n.name.text)
+    if (ts.isElementAccessExpression(n)) return label.test(str(unwrapValue(n.argumentExpression)) ?? '')
+    return (ts.isJsxElement(n) || ts.isJsxFragment(n)) && n.children.some(c => matches(c, label))
+  }
+  function allowed(n, expected) {
+    n = unwrapValue(n)
+    if (!n) return false
+    if (ts.isConditionalExpression(n)) return allowed(n.whenTrue, expected) && allowed(n.whenFalse, expected)
+    return expected === false ? n.kind === ts.SyntaxKind.FalseKeyword : str(n) === expected
+  }
+  // Pair branches only for one shared variable and two completely known labels.
+  // Calling the same function twice does not guarantee the same result.
+  function selectedVariant(button, variant, label) {
+    if (!variant || !ts.isConditionalExpression(variant) || !ts.isIdentifier(variant.condition)) return variant
+    let n = button
+    do {
+      const parts = n.children.filter(c => caption(c)?.trim() !== '')
+      if (parts.length !== 1) return variant
+      n = unwrapValue(parts[0])
+    } while (ts.isJsxFragment(n) || (inline(n) && !opening(n).attributes.properties.length))
+    if (!ts.isConditionalExpression(n) || !ts.isIdentifier(n.condition) || n.condition.text !== variant.condition.text) return variant
+    const yes = caption(n.whenTrue)
+    const no = caption(n.whenFalse)
+    if (yes === null || no === null || label.test(yes.trim()) === label.test(no.trim())) return variant
+    return label.test(yes.trim()) ? variant.whenTrue : variant.whenFalse
+  }
+  function checkFooter(button) {
+    if (!ts.isJsxElement(button) || /^[a-z]/.test(opening(button).tagName.text ?? '')) return
+    for (let p = button.parent; p; p = p.parent) {
+      const owner = name(p)
+      if (!owner || !actions.has(owner) || owner === 'BulkActionBar' || /^[a-z]/.test(opening(p).tagName.text ?? '')) continue
+      const text = captionParts(button)
+      const has = label => text === null ? matches(button, label) : label.test(text.trim())
+      // C26's file-wide skip must never hide an unrelated second violation.
+      const label = (owner === 'DialogFooter' || owner === 'SheetFooter') && has(cancel)
+        ? cancel : /^(?:Cancel|取消|Back|返回|Close|關閉)$/i
+      if (label !== cancel && (!markerPresent || !has(label))) continue
+      if (attr(button, 'variant')) {
+        if (allowed(selectedVariant(button, prop(button, 'variant'), label), 'tertiary')) return
+      } else if (!attr(button, 'iconOnly') || allowed(prop(button, 'iconOnly'), false)) return
+      const line = source.getLineAndCharacterOfPosition(button.getStart()).line + 1
+      const marker = markers.find(m => !m.used && m.line === line) ?? markers.find(m => !m.used && m.line === line - 1)
+      if (marker?.reason && !marker.used) {
+        marker.used = true
+        onFooterExemption?.({ line, reason: marker.reason })
+      } else add(button, 'footer-cancel-variant', '頁尾取消、返回或關閉鈕請明寫 variant="tertiary"，一般文字鈕也可省略。例外用 @footer-cancel-variant-ok: 加具體理由，限同一行或正上方一行。')
+      return
+    }
+  }
+  // BL-654. A C25 reason covers one control, never its siblings. Look at
+  // comment trivia only, so examples in strings or JSX text cannot opt out.
+  const reasons = exemptions.filter(m => m.kind === 'dropdown-item-control-ok')
+  function exemptMenuControl(node) {
+    const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1
+    const reason = reasons.find(r => !r.used && r.line === line) ??
+      reasons.find(r => !r.used && r.line === line - 1)
+    if (!reason) return false
+    reason.used = true
+    if (!reason.reason) return false
+    onMenuExemption?.({ line, reason: reason.reason })
+    return true
+  }
+  // C25 owns literal tags and their product debt fingerprints. The same
+  // consumer AST covers aliases and sites masked by the old file-wide escape.
   function checkMenuControl(node, tag) {
     const id = opening(node).tagName
     if (ts.isIdentifier(id) && /^[a-z]/.test(id.text)) {
@@ -275,18 +405,24 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       if (ts.isJsxAttribute(parent) && /^on[A-Z]/.test(parent.name.text)) return
       if (ts.isFunctionLike(parent)) {
         const call = parent.parent
-        if (!ts.isCallExpression(call) || !ts.isPropertyAccessExpression(call.expression) ||
-            !['map', 'flatMap'].includes(call.expression.name.text)) return
+        // A filter predicate, unlike map or a rendered closure, cannot supply a child.
+        if (ts.isCallExpression(call) && ts.isPropertyAccessExpression(call.expression) &&
+            ['filter', 'some', 'every', 'find', 'findIndex'].includes(call.expression.name.text)) return
       }
       const owner = name(parent)
       if (owner === 'MenuItem') return
       if (!owner || !dropdownItem.test(owner)) continue
       const row = opening(parent).tagName
       if (ts.isIdentifier(row) && /^[a-z]/.test(row.text)) return
-      // Keep the existing text hook's diagnostic and product debt fingerprint.
-      if (dropdownItem.test(row.getText(source).replace(/^DS\./, '')) &&
-          /^(?:button|(?:DS\.)?(?:Switch|Checkbox|[a-zA-Z0-9]*Button))$/.test(id.getText(source))) return
-      add(node, 'dropdown-item-control', '下拉選單每列只保留一個互動單位。開關外觀用 DropdownMenuCheckboxItem indicator="switch"。')
+      if (localMenuReasons && exemptMenuControl(node)) return
+      // A file-wide exemption for unrelated markup (e.g. editor content)
+      // cannot waive the former U2 check on nested DS switches.
+      if (globalMisuse && !localMenuReasons && (tag !== 'Switch' || owner === 'DropdownMenuItem')) return
+      if (!localMenuReasons && !globalMisuse && file.endsWith('.tsx') &&
+          dropdownItem.test(row.getText(source).replace(/^DS\./, '')) &&
+          /^(?:button|(?:DS\.)?(?:Switch|Checkbox|[a-zA-Z0-9]*Button))$/.test(id.getText(source)) &&
+          !/<\/?(?:DS\.)?DropdownMenu(?:Item|CheckboxItem|RadioItem|SubTrigger)\b/.test(content.slice(row.end, id.pos))) return
+      add(node, 'dropdown-item-control', '下拉選單每列只保留一個互動單位。開關外觀用 DropdownMenuCheckboxItem indicator="switch"。特例在該控制項同一行或正上方註明 @dropdown-item-control-ok: 與具體理由。')
       return
     }
   }
@@ -300,7 +436,20 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
     if (cell(n)) inCell = true
     if (opening(n)) {
       const tag = name(n)
-      if (menuAliases) checkMenuControl(n, tag)
+      if (footerUsage && tag === 'Button') checkFooter(n)
+      if (shadowedMenuTags && !tag) {
+        const id = opening(n).tagName
+        const root = ts.isPropertyAccessExpression(id) ? id.expression : id
+        const original = ts.isIdentifier(root) && imports.get(root.text)
+        // Only neutralize a value proven to be shadowed. Unknown imports,
+        // malformed edit fragments and unrelated controls keep C25's verdict.
+        const member = root === id ? original : original === '$ds' && id.name.text
+        if ((member === 'Switch' || dropdownItem.test(member)) && bindingOf(root) !== undefined) {
+          shadowedMenuTags.push(root.getStart())
+          if (ts.isJsxElement(n)) shadowedMenuTags.push(n.closingElement.tagName.getStart())
+        }
+      }
+      if (menuChecks) checkMenuControl(n, tag)
       if (menuOnly) return ts.forEachChild(n, child => visit(child))
       if (ts.isJsxElement(n) && actions.has(tag)) {
         const primary = primaryButtons(n)
@@ -344,6 +493,14 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
     ts.forEachChild(n, child => visit(child, inRow, inCell))
   }
   visit(source)
+  for (const marker of markers) if (!marker.used) findings.push({
+    file, line: marker.line, rule: 'footer-cancel-exemption', advisory: false,
+    fix: '頁尾按鈕豁免需寫具體理由，並限同一行或正上方一行。已修正時請移除。',
+  })
+  for (const { line, used } of reasons) {
+    if (!used) findings.push({ file, line, rule: 'dropdown-item-control', advisory: false,
+      fix: '這處 @dropdown-item-control-ok 沒有對應到違規的控制項，請移除或移到該處。' })
+  }
   return findings
 }
 

@@ -768,6 +768,19 @@ expect_block "81c. C25 SubTrigger 裡放 Checkbox → BLOCK" '選單列(Dropdown
 run_hook "$PROD_TSX" "import { DropdownMenu, DropdownMenuContent, DropdownMenuCheckboxItem, MenuItem, Switch } from '@qijenchen/design-system'
 export const M = () => <><DropdownMenu><DropdownMenuContent><DropdownMenuCheckboxItem indicator=\"switch\" checked={on}>通知</DropdownMenuCheckboxItem></DropdownMenuContent></DropdownMenu><MenuItem label=\"深色模式\" end={<Switch tabIndex={-1} aria-hidden checked={dark} />} /></>"
 expect_silent "81d. C25 CheckboxItem indicator=switch、MenuItem 尾端 Switch tabIndex=-1 aria-hidden → 不報"
+# A parameter can shadow either import. Only its own lexical uses are local.
+mkdir -p "$TMP_DIR/node_modules"
+ln -s "$(cd "$SCRIPT_DIR/../../../../.." && pwd -P)/node_modules/typescript" "$TMP_DIR/node_modules/typescript"
+C25_IMPORT="import { DropdownMenuRadioItem, Switch } from '@qijenchen/design-system'"
+C25_LOCAL='function Demo(Switch){return <DropdownMenuRadioItem><Switch/></DropdownMenuRadioItem>}'
+run_hook "$PROD_TSX" "$C25_IMPORT
+$C25_LOCAL"
+expect_silent "81e. C25 same-name parameter does not refer to the imported switch"
+run_hook "$PROD_TSX" "$C25_IMPORT
+$C25_LOCAL
+const row = <DropdownMenuRadioItem><Switch/></DropdownMenuRadioItem>"
+expect_block "81f. C25 same spelling outside the function is still DS" '選單列(DropdownMenuItem / CheckboxItem / RadioItem / SubTrigger)'
+
 # C26 頁尾取消鈕
 run_hook "$PROD_TSX" "import { DialogFooter, Button } from '@qijenchen/design-system'
 export const F = () => <DialogFooter><Button variant=\"secondary\">取消</Button><Button variant=\"primary\">儲存</Button></DialogFooter>"

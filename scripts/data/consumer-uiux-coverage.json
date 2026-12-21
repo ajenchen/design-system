@@ -86,7 +86,7 @@
         {
           "kind": "hook",
           "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
-          "note": "Stop:這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」spacing-tier-semantic 那一列判(合法 layout-space token 選錯親疏級,含工具列間距)",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 及已登記共用層的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」spacing-tier-semantic 那一列判(合法 layout-space token 選錯親疏級,含工具列間距)",
           "covers": [
             "layoutSpace"
           ]
@@ -150,7 +150,7 @@
         {
           "kind": "hook",
           "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
-          "note": "Stop:這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」「(字級層級)」那一列判(合法字級 token 用錯層級);這一類在 failure-class-registry.json 沒有類別",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 及已登記共用層的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」「(字級層級)」那一列判(合法字級 token 用錯層級);這一類在 failure-class-registry.json 沒有類別",
           "covers": [
             "typography"
           ]
@@ -304,7 +304,7 @@
         {
           "kind": "hook",
           "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
-          "note": "Stop:這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」color-semantic-misuse 那一列判(選取色當一般底、bg-muted 用在不是退化 / 佔位 / 鎖定的區塊),只看 color.spec.md",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 及已登記共用層的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」color-semantic-misuse 那一列判(選取色當一般底、bg-muted 用在不是退化 / 佔位 / 鎖定的區塊),只看 color.spec.md",
           "covers": [
             "color"
           ]
@@ -436,7 +436,7 @@
         {
           "kind": "hook",
           "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
-          "note": "Stop:這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」field-width-misuse 那一列判(Field 家族該 hug 卻 fill,或反過來)",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 及已登記共用層的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」field-width-misuse 那一列判(Field 家族該 hug 卻 fill,或反過來)",
           "covers": [
             "field-controls"
           ]
@@ -484,7 +484,7 @@
         {
           "kind": "hook",
           "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
-          "note": "Stop:這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」datatable-density-structure 那一列判(DataTable 密度、tree 佔位、inline-create idle 沒消費)",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 及已登記共用層的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」datatable-density-structure 那一列判(DataTable 密度、tree 佔位、inline-create idle 沒消費)",
           "covers": [
             "data-table"
           ]
@@ -753,7 +753,7 @@
         {
           "kind": "hook",
           "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
-          "note": "Stop:這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」handcraft-header-tabs、toast-usage-misuse 兩列判;其他元件規格的「何時用 / 何時不用」不在逐類範圍(見缺口)",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 及已登記共用層的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」handcraft-header-tabs、toast-usage-misuse 兩列判;其他元件規格的「何時用 / 何時不用」不在逐類範圍(見缺口)",
           "covers": [
             "header-canonical",
             "toast"
@@ -902,7 +902,7 @@
         {
           "kind": "hook",
           "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
-          "note": "Stop:這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」always-edit-cell 那一列判(表格格子在顯示態就渲染編輯控件)",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 及已登記共用層的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」always-edit-cell 那一列判(表格格子在顯示態就渲染編輯控件)",
           "covers": [
             "data-table"
           ]
@@ -1175,7 +1175,7 @@
         {
           "kind": "hook",
           "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
-          "note": "Stop:這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」avatar-anatomy-misuse 那一列判(列裡的頭像該不該走 ItemAvatar / PersonValue)",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 及已登記共用層的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」avatar-anatomy-misuse 那一列判(列裡的頭像該不該走 ItemAvatar / PersonValue)",
           "covers": [
             "item-anatomy"
           ]

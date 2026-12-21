@@ -1007,13 +1007,25 @@ fi
 if [ -n "$HEADER_SIZE_HITS" ] && ! grep -q '@header-control-size-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - header 內 field-height 控件明寫了 sm 以外的 size(md / lg …)→ 拿掉 size(標頭自動給 sm)或寫 size=\"sm\"(header-canonical.spec.md「4. Dismiss icon button」:header 內 field-height 控件一律 sm):$(printf '%s' "$HEADER_SIZE_HITS" | tr '\n' ';')。特例 → @header-control-size-ok: <rationale>\n"
 fi
-# C25(2026-11-27,上游判定 E24 (b)):<DropdownMenuItem> 的 badge= / tag= 或子元素裡放 <Switch> / <Checkbox>
-# → 選單裡的開關用 DropdownMenuCheckboxItem(dropdown-menu.spec.md「Item 類型」CheckboxItem 列;「禁止事項」
-# 「不要在 item 內放獨立互動元素(如 Button、Switch)—— item 本身就是互動單位」)。DropdownMenuCheckboxItem 不在此列
-# (含 2026-11-27 H41 的開關外觀 indicator="switch":單獨一個即時設定用它,一組裡挑幾個用預設勾選;判準 checkbox.spec.md「選單裡」)。
-# 開標籤結尾用 PERL_TAG_END(與 C24 同一支,大括號深度):onSelect={() => …} 的 > 不是結尾;自閉合 item 沒有子元素,
-# 只看它自己的屬性(badge={<Switch/>})。子元素範圍 = 開標籤之後到 </DropdownMenuItem> 或下一個 <DropdownMenuItem 為止。
-DROPDOWN_ITEM_CONTROL=$(printf '%s' "$CODE_CONTENT" | perl -0777 -n -e "$PERL_TAG_END" -e '
+# C25 (BL-654). Only the ambiguous parameter case needs a scope check.
+# Do not skip the row or file: the same spelling outside this scope can
+# still name a real DS control. Never use the masked view for other rules.
+C25_CONTENT="$CODE_CONTENT"
+if [[ "$CODE_CONTENT" == *'@qijenchen/design-system'* && "$CODE_CONTENT" == *DropdownMenu* &&
+      ( "$CODE_CONTENT" == *'<Switch'* || "$CODE_CONTENT" == *'<DS.Switch'* ) ]] &&
+    grep -Eq '\(([^)]*[,{:])?[[:space:]]*(Switch|DS|DropdownMenu(CheckboxItem|RadioItem|SubTrigger|Item))[[:space:]]*[,}):?=]|(^|[^[:alnum:]_$.])(Switch|DS|DropdownMenu(CheckboxItem|RadioItem|SubTrigger|Item))[[:space:]]*=>' <<<"$CODE_CONTENT"; then
+  C25_ANALYZER="$(cd "$(dirname "$0")" && pwd -P)/lib/tsx-governance-analysis.mjs"
+  C25_ROOT=$(governance_corpus_root) || governance_hook_integrity_fail 'C25 corpus unavailable'
+  C25_MASKED=$(cd "$_R3_PROJECT" && printf '%s' "$LINE_CONTENT" |
+    GOVERNANCE_CORPUS_ROOT="$C25_ROOT" node -- "$C25_ANALYZER" consumer-menu-shadow "$FILE") ||
+    governance_hook_integrity_fail 'C25 scope analysis failed'
+  if [ -n "$C25_MASKED" ]; then
+    C25_MASKED=$(printf '%s' "$C25_MASKED" | governance_mask_comments | tr '\n' ' ') ||
+      governance_hook_integrity_fail 'C25 comment mask failed'
+    C25_CONTENT=$(neutralize_local_tags "$C25_MASKED") || governance_hook_integrity_fail 'C25 local tags failed'
+  fi
+fi
+DROPDOWN_ITEM_CONTROL=$(printf '%s' "$C25_CONTENT" | perl -0777 -n -e "$PERL_TAG_END" -e '
   my $s = $_; my $hit = 0;
   # 選單列 = DropdownMenu 的 Item / CheckboxItem / RadioItem / SubTrigger(BL-654:原本只認 DropdownMenuItem);
   # 獨立互動元素 = Switch / Checkbox / 名字以 Button 結尾的元件(Button / IconButton …;產品自己的 XxxButton 中和成 LOCAL_ 也算)/ 原生 <button>。

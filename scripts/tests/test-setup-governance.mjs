@@ -3086,6 +3086,49 @@ test('template import smoke ships as DsImportSmoke with zero countable escape ma
   assert.deepEqual(run.stdout.split('\n').filter(Boolean), [], 'DsImportSmoke.stories.tsx must carry zero countable escape markers')
 })
 
+test('consumer UI rules use the DS binding for footer variants and local reasons', async () => {
+  const { findConsumerUiIssues } = await import('../lint-ds-internal-imports.mjs')
+  const head = "import * as UI from '@qijenchen/design-system'\n"
+  const button = '<UI.Button variant={mode}>{t("Cancel")}</UI.Button>'
+  const note = '// @footer-cancel-variant-ok: 這裡的取消是取消訂單操作'
+  const issues = (body, file = 'apps/chat/src/View.tsx') => findConsumerUiIssues(file, head + 'const x = <UI.SheetFooter>\n' + body + '\n</UI.SheetFooter>')
+    .filter(x => x.rule.startsWith('footer-') && !x.advisory).map(x => x.line)
+  for (const body of [
+    button, '<UI.Button iconOnly>取消</UI.Button>', '<UI.Button {...props}>{tx.cancel}</UI.Button>',
+    '<UI.Button variant="tertiary" {...props}>Cancel</UI.Button>',
+    '<UI.Button variant={v as "tertiary"}>{tx["cancel"]}</UI.Button>',
+    '<UI.Button iconOnly={busy}>Cancel</UI.Button>', '<UI.Button variant="text">{L("Cancel", "取消")}</UI.Button>',
+    '<UI.Button variant="primary"><b>取</b><i>消</i></UI.Button>',
+    '<UI.Button variant={busy ? "tertiary" : "primary"}>{busy ? "Save" : "Cancel"}</UI.Button>',
+    '<UI.Button variant="primary">Cancel<span hidden> order</span></UI.Button>',
+    '<UI.Button variant="primary"><Wrapper>Cancel</Wrapper></UI.Button>',
+  ]) assert.deepEqual(issues(body), [3], body)
+  for (const body of [
+    '<UI.Button>Cancel</UI.Button>', '<UI.Button iconOnly={false}>Cancel</UI.Button>',
+    '<UI.Button {...props} variant="tertiary">取消</UI.Button>',
+    '<UI.Button variant="primary"><b>Cancel</b> order</UI.Button>',
+    '<UI.Button variant="primary"><span hidden>Cancel</span>Save</UI.Button>',
+    '<UI.Button variant={busy ? "tertiary" : "primary"}><span>{busy ? "Cancel" : "Save"}</span></UI.Button>',
+    '{list.map(UI => <UI.Button variant="text">Cancel</UI.Button>)}',
+  ]) assert.deepEqual(issues(body), [], body)
+  const named = "import { Button as B, DialogFooter as F } from '@qijenchen/design-system'\n"
+  assert.deepEqual(findConsumerUiIssues('demo.stories.tsx', named + '<F><B variant="text">取消</B></F>').map(x => x.rule), ['footer-cancel-variant'])
+  assert.deepEqual(issues(button + '\n' + button + '\n{/* ' + note.slice(3) + ' */}'), [3, 4, 5])
+  assert.deepEqual(issues('{/* ' + note.slice(3) + ' */}\n' + button + '\n' + button), [5])
+  assert.deepEqual(issues('{/* ' + note.slice(3) + ' */}\n\n' + button), [5, 3])
+  assert.deepEqual(issues('{/* @footer-cancel-variant-ok: */}\n' + button), [4, 3])
+  assert.deepEqual(issues('{/* @ds-misuse-allow: unrelated */}\n' + button), [4])
+  assert.deepEqual(issues('{"' + note + '"}\n' + button), [4])
+  assert.deepEqual(issues(note + '\n' + button), [4]) // JSX text, not a comment
+  const marked = '{/* ' + note.slice(3) + ' */}' + button
+  assert.deepEqual(issues(marked + marked), [])
+  assert.equal(issues(marked + button).length, 1)
+  const source = head + 'const x = <UI.DialogFooter>' + button + '</UI.DialogFooter> ' + note
+  assert.deepEqual(findConsumerUiIssues('app.tsx', source), [])
+  assert.deepEqual(findConsumerUiIssues('app.tsx', source.replace(button, button + button)).map(x => x.rule), ['footer-cancel-variant'])
+  assert.deepEqual(findConsumerUiIssues('app.tsx', source.replace(button, '')).map(x => x.rule), ['footer-cancel-exemption'])
+})
+
 test('consumer UI rules use the DS binding and leave review hints nonblocking', async () => {
   const { findConsumerUiIssues } = await import('../lint-ds-internal-imports.mjs')
   const head = `import { Button as B, DialogFooter, DialogTitle, PopoverContent, SidebarMenuButton, ItemIcon, TruncatedText, InlineEdit, DatePicker, createDataTableColumnHelper } from '@qijenchen/design-system'
@@ -3116,6 +3159,36 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
   assert.deepEqual(blocking(choice + 'function Demo(Toggle){return ' + nested + '}'), [])
   assert.deepEqual(blocking(choice + 'function Demo(Choice){return ' + nested + '}'), [])
   assert.deepEqual(blocking(choice + nested + ' // @dropdown-item-control-ok: approved exception'), [])
+  const reason = '@dropdown-item-control-ok: approved exception'
+  const literal = "import { DropdownMenuRadioItem } from '@qijenchen/design-system/components/DropdownMenu'; import { Switch } from '@qijenchen/design-system'; "
+  const toggled = '<DropdownMenuRadioItem value="a"><Switch onCheckedChange={save}/></DropdownMenuRadioItem>'
+  const unrelated = '// @ds-misuse-allow: unrelated rich text document\n'
+  assert.deepEqual(blocking(unrelated + literal + toggled), menuIssue)
+  assert.deepEqual(blocking(unrelated + choice + nested), menuIssue)
+  assert.deepEqual(blocking(unrelated + choice + 'function Demo(Toggle){return ' + nested + '}'), [])
+  assert.deepEqual(blocking(choice + '<Choice>{/* ' + reason + ' */}\n<Toggle/></Choice>'), [])
+  assert.deepEqual(blocking(choice + '<Choice>// ' + reason + '\n<Toggle/></Choice>'), menuIssue)
+  assert.deepEqual(blocking(choice + '<Choice>/* ' + reason + ' */\n<Toggle/></Choice>'), menuIssue)
+  assert.deepEqual(blocking(choice + '<Choice><b/>// ' + reason + '<Toggle/></Choice>'), menuIssue)
+  assert.deepEqual(blocking(choice + '<Choice title="// ' + reason + '"><Toggle/></Choice>'), menuIssue)
+  const matched = []
+  assert.deepEqual(findConsumerUiIssues('src/demo.tsx', choice + nested + ' // @dropdown-item-control-ok: 例外', undefined, {
+    onMenuExemption: r => matched.push(r.reason),
+  }), [])
+  assert.deepEqual(matched, ['例外'])
+  assert.deepEqual(blocking(choice + nested + ' // @dropdown-item-control-ok:'), menuIssue)
+  assert.deepEqual(blocking(choice + nested + ' // @dropdown-item-control-ok'), menuIssue)
+  assert.deepEqual(blocking(choice + '<Choice indicator="switch"/> // ' + reason), menuIssue)
+  assert.deepEqual(blocking(choice + '// ' + reason + '\n\n' + nested), [...menuIssue, ...menuIssue])
+  assert.deepEqual(blocking(choice + 'const text = "// ' + reason + '"; ' + nested), menuIssue)
+  assert.deepEqual(blocking(choice + '<Choice><Toggle/><Toggle/></Choice> // ' + reason), menuIssue)
+  assert.deepEqual(blocking(literal + 'const a=' + toggled + ' // ' + reason + '\nconst b=' + toggled), menuIssue)
+  assert.deepEqual(blocking(choice + 'const a=' + nested + ' // ' + reason + '\nconst b=' + nested), menuIssue)
+  assert.deepEqual(blocking(choice + '<Choice>{(() => <Toggle {...props}/>)()}</Choice>'), menuIssue)
+  assert.deepEqual(blocking(ui + '<UI.DropdownMenuSubTrigger><UI.Switch aria-hidden={false}/></UI.DropdownMenuSubTrigger>'), menuIssue)
+  assert.deepEqual(blocking(literal + '<DropdownMenuRadioItem><DropdownMenuRadioItem/><Switch/></DropdownMenuRadioItem>'), menuIssue)
+  assert.deepEqual(blocking(literal + toggled), []) // C25
+
   assert.deepEqual(blocking(choice + '<Choice onSelect={() => preview(<Toggle/>)}/>'), [])
   assert.deepEqual(blocking(ui + '<UI.DropdownMenuRadioItem><UI.Switch/></UI.DropdownMenuRadioItem>'), menuIssue)
   assert.deepEqual(blocking(ui + '<UI.DropdownMenuSubTrigger><UI.Checkbox/></UI.DropdownMenuSubTrigger>'), menuIssue)

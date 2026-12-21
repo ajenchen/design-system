@@ -241,8 +241,8 @@ grep -nE '<(div|span)[^>]*onClick='
 
 ## 判斷類逐類判(產品端結束前收據的稽核範圍;2026-12-19 BL-714 (a))
 
-產品端改到畫面檔(`apps/**` 的 tsx / css)時,出貨的 the installed immutable governance checker 在結束前(Stop)要一份綁這次改動的收據
-(`governance/product-ui-audit/receipt.json`:`fingerprint` = hook 訊息給的那一串、`report` = 本次報告的路徑;報告逐一寫出每個改到的檔)。
+產品端改到畫面檔(`apps/**` 與 `governance/shared-workspaces.json` 已登記共用層中的 tsx / css)時,出貨的 the installed immutable governance checker 在結束前(Stop)要一份綁這次改動的收據
+(`governance/product-ui-audit/receipt.json`:`fingerprint` = hook 訊息給的那一串、`report` = 本次報告的路徑;報告逐一寫出完整的專案相對路徑，不能只提到同名前綴的其他檔案)。
 下面這幾類看文字判不出(合法 token / 合法元件用在錯的情境),只有這份稽核判得出 —— 每次都逐類看過,報告每類寫「無」或 finding;
 類別名與 `failure-class-registry.json` 的 `classes[].id` 相同,判準只住右欄的規格,這裡不重寫:
 

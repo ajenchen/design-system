@@ -251,6 +251,10 @@ for (const c of CASES) {
   write('governance/product-ui-audit/2026-12-19.md', '# 稽核\n- apps/demo/src/App.tsx:無問題\n- apps/demo/src/new.css:無問題\n')
   clearAsked(); r = stop()
   cell('收據對、報告寫到每個檔 → 不擋', r.exit === 0 && r.reason === '', `reason=${r.reason.slice(0, 120)}`)
+  write('governance/product-ui-audit/2026-12-19.md', '# 稽核\n- apps/demo/src/App.tsx.bak\n- other/apps/demo/src/new.css\n')
+  clearAsked(); r = stop()
+  cell('路徑只佔另一檔名的一部分不可代替正本', r.reason.includes('沒有寫到') && r.reason.includes('App.tsx') && r.reason.includes('new.css'))
+  write('governance/product-ui-audit/2026-12-19.md', '# 稽核\n- apps/demo/src/App.tsx:無問題\n- apps/demo/src/new.css:無問題\n')
   git('add', '-A'); git('commit', '-qm', 'ui')
   clearAsked(); r = stop()
   cell('commit 之後(內容沒變)→ 收據仍對、不擋', r.exit === 0 && r.reason === '', `reason=${r.reason.slice(0, 120)}`)
@@ -260,7 +264,7 @@ for (const c of CASES) {
   // 對照組(M32):畫面檔判準弄壞(永遠比不到)→ 上一格的情境放行,證明上面幾格會紅;副本放暫存目錄
   const broken = join(TEST_ROOT, 'broken-product-quality.sh')
   const source = readFileSync(join(FORK_HOOKS, 'check_fork_product_quality.sh'), 'utf8')
-  const mutated = source.replace("SCREEN_RE='^apps/.+\\.(tsx|css)$'", "SCREEN_RE='^__never__$'")
+  const mutated = source.replace("SCREEN_RE='^(apps|packages)/.+\\.(tsx|css)$'", "SCREEN_RE='^__never__$'")
   writeFileSync(broken, mutated)
   clearAsked(); r = stop(broken)
   cell('對照組:畫面檔判準弄壞 → 同一情境放行(證明會紅)', mutated !== source && r.reason === '', mutated === source ? '沒改到 SCREEN_RE' : `reason=${r.reason.slice(0, 80)}`)
@@ -276,10 +280,26 @@ for (const c of CASES) {
   cell('改名與未追蹤檔 → 中文、引號、空格按原路徑列出', r.exit === 0 && Boolean(renamed)
     && r.reason.includes(moved) && r.reason.includes(style) && !r.reason.includes('apps/demo/src/App.tsx')
     && !r.reason.includes('報告.stories.tsx'), r.reason.slice(0, 220))
-  git('add', '--', style)
+  git('add', '--', style, moved)
   git('commit', '-qm', 'rename')
   clearAsked(); r = stop()
   cell('同一份改動提交後仍按中文路徑綁定', Boolean(renamed) && fingerprintOf(r.reason) === renamed)
+  git('checkout', '-qb', 'shared-only', 'main')
+  write('governance/shared-workspaces.json', JSON.stringify({ schemaVersion: 1, sharedWorkspaces: ['packages/platform-ui'], hosts: ['apps/demo'] }))
+  write('packages/other/src/Other.tsx', 'export const x = 1\n')
+  write('packages/platform-ui/src/Button.stories.tsx', 'export default {}\n')
+  clearAsked(); r = stop()
+  cell('未登記套件和共用層 story 不觸發', r.reason === '' && r.exit === 0)
+  const common = 'packages/platform-ui/src/編輯器 樣式.css'
+  const commonEditor = 'packages/platform-ui/src/RichTextEditor.tsx'
+  write(common, '.probe{}\n')
+  write(commonEditor, 'export const Editor = () => <div/>\n')
+  git('add', '--', commonEditor)
+  r = stop()
+  cell('只改登記過的共用層也要提醒，略過其他套件和範例', Boolean(fingerprintOf(r.reason)) && r.reason.includes(common) && r.reason.includes(commonEditor)
+    && !r.reason.includes('Other.tsx') && !r.reason.includes('.stories.tsx'))
+  cell('同一份共用層改動只提醒一次', stop().reason === '')
+
   results.push(`  ${label}:\n${cells.map((line) => `    ${line}`).join('\n')}`)
 }
 
