@@ -28,7 +28,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun, runViaSymlink } from '../../lib/direct-run.mjs'
 import {
-  CATCH_PENDING, CATCH_SOURCE_ITEM, DATA_PATH, TEMPLATE_AUDIT, ciJobMinutes, classify, countMatches, extractClauses, formatGaps, formatTable, judgeTable, rankGaps, readEnvironment, repoReader, resolveDefense, screenCorpus, specFilesOf,
+  CATCH_PENDING, CATCH_SOURCE_ITEM, DATA_PATH, TEMPLATE_AUDIT, verifyStepsOf, ciJobMinutes, classify, countMatches, extractClauses, formatGaps, formatTable, judgeTable, rankGaps, readEnvironment, repoReader, resolveDefense, screenCorpus, specFilesOf,
 } from '../../lib/consumer-uiux-coverage.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
@@ -132,6 +132,20 @@ function selftest() {
   const r9a = judgeTable({ table, clauses, env: envNoCi })
   check('範本 audit.yml 不跑 verify:consumer → 紅並指名 audit.yml', r9a.problems.some((p) => p.includes(TEMPLATE_AUDIT)), r9a.problems[0])
   check('範本 audit.yml 不跑 verify:consumer → 重播的 hook 不再算 PR CI', !resolveDefense({ kind: 'hook', ref: 'check_consumer_app_invariants.sh## C24' }, envNoCi).triggers.includes('pr-ci') && resolveDefense({ kind: 'hook', ref: 'check_consumer_app_invariants.sh## C24' }, env).triggers.includes('pr-ci'))
+  // 只讀合成 workflow，不重切規格或重掃整個 repo。條件限定在執行 verify 的 job 和 step。
+  const audit = (yaml) => readEnvironment((path) => path === TEMPLATE_AUDIT ? yaml : null).ciRunsVerify
+  const action = 'run: npm run verify:consumer'
+  const workflow = (job, step) => `on: pull_request\njobs:\n  audit:\n    ${job}\n    steps:\n      - name: verify\n        ${step}\n        ${action}`
+  check('job 掛 if: false 不算 PR CI', !audit(workflow('if: false', '')))
+  check('step 掛 if: false 不算 PR CI', !audit(workflow('', 'if: ${{ false }}')))
+  check('只有 push 不算 PR CI', !audit(workflow('', '').replace('pull_request', 'push')))
+  check('另一個 script 同字首不算 PR CI', !audit(workflow('', '') + '-noop'))
+  check('明確執行的 PR 步驟仍算 PR CI', audit(workflow('if: true', 'if: ${{ true }}')))
+  check('只限其他分支不算 main 的 PR CI', !audit(workflow('', '').replace('on: pull_request', 'on: { pull_request: { branches: [elsewhere] } }')))
+  check('忽略失敗的步驟不算 PR 保證', !audit(workflow('', 'continue-on-error: true')))
+  const steps = body => verifyStepsOf({ scripts: { 'verify:consumer': body } }).join(',')
+  check('真正串接的步驟保留順序並去重', steps('npm run test && npm run --silent build && npm run test') === 'test,build')
+  check('單一步驟和非執行字樣分開', steps('npm run test') === 'test' && !steps('echo npm run test') && !steps('npm run test || true') && !steps('npm run verify:consumer'))
   // 9b. 缺口排序只數 probeFiles 指定的檔(.css 那幾塊不把 tsx 的 style 物件算進去)、權重照 defended
   const rows = rankGaps(
     [{ id: 'x', status: 'partial', gaps: [{ what: 'w', defended: 'partial', screenProbe: String.raw`\bcolor\s*:`, probeFiles: String.raw`\.css$` }] }],

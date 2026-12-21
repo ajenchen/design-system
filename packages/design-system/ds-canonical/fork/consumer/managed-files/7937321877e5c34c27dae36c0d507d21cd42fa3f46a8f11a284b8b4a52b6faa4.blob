@@ -127,11 +127,17 @@ export function findConsumerUiIssues(file, content) {
   }
   const opening = n => ts.isJsxElement(n) ? n.openingElement : ts.isJsxSelfClosingElement(n) ? n : null
   const name = n => imported(opening(n)?.tagName)
+  // Unwrap only syntax erased at runtime. A type assertion never supplies a value.
+  function unwrapValue(x) {
+    while (x && (ts.isJsxExpression(x) || ts.isParenthesizedExpression(x) ||
+      ts.isAsExpression(x) || ts.isNonNullExpression(x) || ts.isSatisfiesExpression(x))) x = x.expression
+    return x
+  }
   const prop = (n, key) => {
     const attrs = opening(n)?.attributes.properties
     const a = attrs?.findLast(p => ts.isJsxSpreadAttribute(p) || p.name.text === key)
     if (!a || ts.isJsxSpreadAttribute(a)) return
-    return a.initializer && ts.isJsxExpression(a.initializer) ? a.initializer.expression : a.initializer ?? a
+    return unwrapValue(a.initializer ?? a)
   }
   const str = n => n && ts.isStringLiteralLike(n) ? n.text : null
   const findings = []
@@ -176,10 +182,9 @@ export function findConsumerUiIssues(file, content) {
       options.properties.some(p => ts.isPropertyAssignment(p) && ['year', 'month', 'day', 'dateStyle', 'weekday', 'era'].includes(p.name.text) && str(p.initializer))
   }
   const plus = x => ts.isBinaryExpression(x) && x.operatorToken.kind === ts.SyntaxKind.PlusToken
-  function readDate(x) {
+  function readDate(expression) {
+    const x = unwrapValue(expression)
     if (!x) return
-    if (ts.isParenthesizedExpression(x) || ts.isJsxExpression(x) || ts.isAsExpression(x) ||
-        ts.isNonNullExpression(x) || ts.isSatisfiesExpression(x)) return readDate(x.expression)
     if (ts.isIdentifier(x)) {
       const value = localReadValue(x)
       if (value !== x) return readDate(value)

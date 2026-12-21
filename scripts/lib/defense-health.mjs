@@ -565,7 +565,7 @@ export function goalGapHandover({ head, version, backlogItems, corpusTexts = [] 
   const ids = new Set(gaps.flatMap((gap) => (Array.isArray(gap?.backlog) ? gap.backlog : [])))
   const byId = new Map(backlogItems.map((item) => [item?.id, item]))
   const before = { items: backlogItems.map((item) => (ids.has(item?.id) ? { ...item, orderReason: `排 ${version}` } : item)) }
-  const rows = new Map(deferrals({ before, after: { items: backlogItems }, corpusTexts }).filter((row) => ids.has(row.id)).map((row) => [row.id, row]))
+  const rows = new Map(deferrals({ before, after: { items: backlogItems }, coverage: head, corpusTexts }).filter((row) => ids.has(row.id)).map((row) => [row.id, row]))
   const deferred = new Set()
   const open = []
   for (const gap of gaps) {

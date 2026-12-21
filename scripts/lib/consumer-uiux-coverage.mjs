@@ -43,6 +43,8 @@
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { load as loadYaml } from 'js-yaml'
+import { npmRunChain } from './registry-install-verification.mjs'
 import { discoverRuleFiles, ruleUnits, unitSentences } from './implements-trace.mjs'
 
 export const DATA_PATH = 'scripts/data/consumer-uiux-coverage.json'
@@ -135,29 +137,70 @@ export function classify(clauses, families) {
   return { assigned, unclaimed }
 }
 
+// 兩份盤點只共用來源解析。寫入觸發、實際重播和 PR 判定仍分別計算。
+export function shippedHooks(manifest) {
+  const hooks = new Map()
+  // 以出貨的檔名認(entry.file;下一行也照它讀出貨檔)。REPLACE 類的 sourceHook 是被取代的 DS hook 名,與出貨檔名不同
+  // (check_fork_product_quality.sh 取代 check_substantive_edit_approval_preflight.sh)—— 用 sourceHook 當鍵會認不到出貨檔、也讀不到它(0.1.0-beta.168 hook 包核對必修 2)
+  const note = (entry, key) => {
+    const name = String(entry?.file ?? entry?.sourceHook ?? '').replace(/^hooks\//, '')
+    if (!name) return
+    const row = hooks.get(name) ?? { native: false, replay: false, text: null }
+    row[key] = true
+    hooks.set(name, row)
+  }
+  for (const list of Object.values(manifest?.hooks ?? {})) for (const entry of list ?? []) note(entry, 'native')
+  for (const entry of manifest?.ciReplay ?? []) note(entry, 'replay')
+  return hooks
+}
+
+// 只承認直接串接的步驟。註解、echo 或失敗後仍繼續的指令不證明有驗到。
+export function verifyStepsOf(pkg) {
+  const scripts = pkg?.scripts
+  const name = 'verify:consumer'
+  const body = scripts?.[name]
+  if (typeof body !== 'string') return []
+  const single = /^npm run (?:--silent )?([A-Za-z0-9:._-]+)$/.exec(body.trim())?.[1]
+  const steps = single && single !== name ? [single] : npmRunChain(scripts, name) ?? []
+  return [...new Set(steps)]
+}
+
+// 範本 PR 必跑的直接入口。只認無條件或靜態可知會跑的條件，不能從指令字樣推定實際執行。
+function prRunsVerify(source) {
+  const workflow = loadYaml(source ?? '')
+  const on = workflow?.on
+  const pr = Array.isArray(on) ? on.includes('pull_request') : on === 'pull_request' || Object.hasOwn(on ?? {}, 'pull_request')
+  if (!pr) return false
+  const event = on.pull_request
+  if (event != null) {
+    if (typeof event !== 'object' || Array.isArray(event) || Object.keys(event).some(key => key !== 'branches')) return false
+    const branches = event.branches
+    if (branches !== undefined && (!Array.isArray(branches) || branches.some(b => String(b).startsWith('!')) ||
+        !branches.some(b => ['main', '*', '**'].includes(b)))) return false
+  }
+  function enabled(item) {
+    if (!item || ![undefined, false].includes(item['continue-on-error'])) return false
+    if (item.if === undefined) return true
+    const condition = String(item.if).trim().replace(/^\${\{\s*(.*?)\s*\}\}$/, '$1')
+    return /^(?:true|always\(\)|success\(\))$/i.test(condition)
+  }
+  return Object.values(workflow.jobs ?? {}).some((job) =>
+    enabled(job) && job.needs === undefined && Array.isArray(job.steps) && job.steps.some((step) =>
+      enabled(step) && typeof step?.run === 'string' && /^npm[ \t]+run[ \t]+verify:consumer(?:[ \t]+#.*)?$/.test(step.run.trim())))
+}
+
 /**
  * 產品端防線的環境(讀檔;純函式的輸入)。
  * @returns {{ hooks: Map<string, { native: boolean, replay: boolean, text: string|null }>, govText: string, verifySteps: Set<string>, stepScripts: Record<string,string>, devWarnings: Set<string>, registry: object, backlog: Map<string, string> }}
  */
 export function readEnvironment(read) {
   const manifest = JSON.parse(read(FORK_MANIFEST) ?? '{}')
-  const hooks = new Map()
-  // 以出貨的檔名認(entry.file;下一行也照它讀出貨檔)。REPLACE 類的 sourceHook 是被取代的 DS hook 名,與出貨檔名不同
-  // (check_fork_product_quality.sh 取代 check_substantive_edit_approval_preflight.sh)—— 用 sourceHook 當鍵會認不到出貨檔、也讀不到它(0.1.0-beta.168 hook 包核對必修 2)
-  const note = (entry, key) => {
-    const name = String(entry.file ?? entry.sourceHook ?? '').replace(/^hooks\//, '')
-    if (!name) return
-    const row = hooks.get(name) ?? { native: false, replay: false, text: null }
-    row[key] = true
-    hooks.set(name, row)
-  }
-  for (const list of Object.values(manifest.hooks ?? {})) for (const entry of list ?? []) note(entry, 'native')
-  for (const entry of manifest.ciReplay ?? []) note(entry, 'replay')
+  const hooks = shippedHooks(manifest)
   for (const [name, row] of hooks) row.text = read(`${FORK_HOOKS_DIR}/hooks/${name}`)
   const pkg = JSON.parse(read(TEMPLATE_PACKAGE) ?? '{}')
   const stepScripts = pkg.scripts ?? {}
-  const verifySteps = new Set([...String(stepScripts['verify:consumer'] ?? '').matchAll(/npm run ([\w:-]+)/g)].map((m) => m[1]))
-  const ciRunsVerify = /^\s*run:\s*npm run verify:consumer\b/m.test(read(TEMPLATE_AUDIT) ?? '')
+  const verifySteps = new Set(verifyStepsOf(pkg))
+  const ciRunsVerify = prRunsVerify(read(TEMPLATE_AUDIT))
   const devText = read(DEV_WARNINGS) ?? ''
   const devWarnings = new Set([...devText.matchAll(/^\s*'([a-z0-9-]+\/[a-z0-9-]+)':\s*\{\s*kind:/gm)].map((m) => m[1]))
   const registry = JSON.parse(read(REGISTRY) ?? '{}')
@@ -249,7 +292,7 @@ export function resolveDefense(defense, env) {
     const replayed = row.replay && env.ciRunsVerify && env.verifySteps.has('governance:check')
     return { triggers: [...(row.native ? ['write-time'] : []), ...(replayed ? ['pr-ci'] : [])], judge: 'text', problem: null }
   }
-  const noCi = `${TEMPLATE_AUDIT} 沒有跑 npm run verify:consumer(PR CI 不會跑這一步,只是串在 package.json 裡)`
+  const noCi = `${TEMPLATE_AUDIT} 無法確認 PR CI 必跑 npm run verify:consumer，請核對觸發事件、job 與步驟的條件及指令`
   if (kind === 'gov') {
     if (!env.govText.includes(`'${defense.ref}'`) && !env.govText.includes(`"${defense.ref}"`)) return { triggers: [], judge: 'text', problem: `規則 ${defense.ref} 不在 ${CONSUMER_GOVERNANCE_CHECK}` }
     if (!env.verifySteps.has('governance:check')) return { triggers: [], judge: 'text', problem: `${TEMPLATE_PACKAGE} 的 verify:consumer 沒有串 governance:check` }

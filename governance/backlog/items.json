@@ -30640,7 +30640,8 @@
         "2026-12-19 reg 包規格核對(notes/b168/reg/reg-review.md 2.1 ② 與 N1,記追蹤):失效類別表的判斷者規則不分 DS 端 / 產品端 —— spacing-tier-semantic 有 DS 端機械觸發的判斷者,所以它的產品端缺口 product-judgment 拿掉 gaps 也不會紅;產品端有沒有防線的權威讀數在本項的覆蓋表(scripts/data/consumer-uiux-coverage.json;reg 草稿 G9 判部分、指到本項)。",
         "2026-12-19 hook 包(BL-714 關項,規格核對必修 2,commit dc355df8f):覆蓋表兩塊判斷半邊改由本項接(本項 suggestion (3)「要判斷的類別改成機械條件觸發(接 BL-714),不留「user 叫才跑」」)—— color-semantics:產品端結束前收據的逐類判(product-ui-audit references/audit-checks.md「判斷類逐類判」)只看 color.spec.md 的選取色與 bg-muted,其他規格的語意色規則(danger 只給破壞性動作、各元件自己的狀態色)沒有判斷者,族內 54 份規格沒有自動防線管;component-selection:逐類判只含 handcraft-header-tabs 與 toast-usage-misuse,其他元件規格「何時用 / 何時不用 / 禁止事項」選錯元件(近親互換)不在逐類範圍,族內 75 份規格沒有自動防線管。",
         "2026-12-19 hook 包記追蹤(價值閘:不是 user 看得到的錯、CI 不紅、user 沒要求 → 不另開項,記在本項):覆蓋表引的 Stop 收據防線只綁出貨 hook 的收據那一行,逐類判表的每一列(audit-checks.md「判斷類逐類判」)沒有機器對齊 —— 表裡拿掉一列、或 failure-class-registry.json 的 skill:product-ui-audit catches 與表的列不一致,覆蓋表與失效類別表都不會紅;字級層級那一列在 registry 沒有類別(表上寫成「(字級層級)」),連失效類別表的判斷者規則都管不到它。",
-        "check_sidebar_avatar_canonical.sh:231 註解與 consumer-uiux-coverage-invariant.mjs:115 selftest 標題仍寫 product-judgment 缺口 / product-ui-audit 只在 user 叫,BL-714 (a) 後不實,下次動這兩檔時順手改"
+        "check_sidebar_avatar_canonical.sh:231 註解與 consumer-uiux-coverage-invariant.mjs:115 selftest 標題仍寫 product-judgment 缺口 / product-ui-audit 只在 user 叫,BL-714 (a) 後不實,下次動這兩檔時順手改",
+        "2026-12-21 beta.168 本機候選。consumer-uiux-coverage-invariant.mjs --selftest 39 格通過。PR workflow 的工作或步驟停用，以及僅印出指令、忽略失敗的情境都不得當成有驗到。寫入時的原防線另計。這只確認範本靜態接線，實際執行看當次 CI 收據。"
       ],
       "source": [
         {
@@ -30650,7 +30651,7 @@
           "goal": "G4"
         }
       ],
-      "verifiedAt": "2f991b841",
+      "verifiedAt": "8beecd0ec",
       "quoteCoverage": [
         {
           "source": 0,
@@ -31491,7 +31492,7 @@
       "title": "出貨給產品的 hook 還缺五種規格已寫明、看文字就判得出的寫法(BL-712 照原範圍結案,不含這五種):(1) 同一操作區兩個以上 primary 按鈕(button.spec.md:171「每個操作區最多一個」);(2) DataTable 自訂格與產品標題列自寫 truncate、沒用 TruncatedText;(3) InlineEdit renderRead 自組日期字串、沒渲染 DatePicker 自己的 mode=\"view\";(4) 自組列(asChild)裡的 icon 寫數字尺寸、沒用 ItemIcon;(5) 浮層內容元件上寫 data-density 鎖整包密度",
       "kind": "engineering",
       "rootCause": "consumer-shipped-hook-missing-text-detectable-usages-beyond-bl712",
-      "status": "open",
+      "status": "in-progress",
       "valueGate": "recordOnly",
       "orderReason": "排 0.1.0-beta.168。依 BL-804 source[7]，與其餘已併入的治理工作同版處理。",
       "goalLink": {
@@ -31502,9 +31503,10 @@
       "evidence": [
         "2026-12-19 包 eng32c 覆蓋表(scripts/data/consumer-uiux-coverage.json)variant-emphasis(多個 primary)、content-format(TruncatedText、InlineEdit 日期)、icon-media(asChild icon)、container-size(浮層 data-density)五塊缺口原本只寫「無待辦」理由(0.1.0-beta.168 規格核對 N3 / G5),初版各開一個佔號併進 BL-712;代理語料曝露量見 notes/b168/eng32c/eng32c-gaps-ranking-full.md。",
         "2026-12-19 0.1.0-beta.168 規格核對第二輪(notes/b168/eng32c/eng32c-review2.md 3(a)):BL-712 由包 eng32h 照原範圍結案(eng32h 草稿 BL-712 done,pkg/b168-eng32h head 4f7d63a2f:C26 取消鈕 tertiary、C27 className 改尺寸、C28 空值、C30 地標塗 bg-muted),這五種一條都沒做;協調者定 BL-712 照原範圍結、這五種另開本項 —— 同族已被別包修掉而那次修正沒涵蓋這一處,本項就是這一族唯一的未結項(merge-point.mjs familyProblems 註解)。覆蓋表五塊在 eng32c commit 1ef95be40 改寫成指本項佔號的 reason,合回取號後改成 item。",
-        "2026-12-19 規格依據逐條核過(eng32c-review2.md 一、#4):button.spec.md:171、truncated-text.spec.md:25、date-picker.spec.md:280、inline-edit.spec.md:36(view 列寫 renderRead)、item-anatomy.spec.md:748–749(Avatar 那條已有 check_sidebar_avatar_canonical.sh)、density.spec.md:153、action-bar.spec.md:383;每一條都已寫明、看文字判得出,範圍各收窄到規格點名的位置。"
+        "2026-12-19 規格依據逐條核過(eng32c-review2.md 一、#4):button.spec.md:171、truncated-text.spec.md:25、date-picker.spec.md:280、inline-edit.spec.md:36(view 列寫 renderRead)、item-anatomy.spec.md:748–749(Avatar 那條已有 check_sidebar_avatar_canonical.sh)、density.spec.md:153、action-bar.spec.md:383;每一條都已寫明、看文字判得出,範圍各收窄到規格點名的位置。",
+        "2026-12-21 beta.168 本機候選。scripts/lint-ds-internal-imports.mjs 共用透明語法拆解。主動作、截字、圖示與浮層密度 33 例含 20 個漏判已補、4 個直接值仍擋、9 個合理例外維持放行。Workspace 96f8f9a62 掃描前後一致。此為消費端 lint 證據，未宣稱寫入時 Hook 皆已覆蓋。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "8beecd0ec"
     },
     {
       "id": "BL-734",
@@ -34193,7 +34195,7 @@
       "id": "BL-794",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "rootCause": "inventory-and-uiux-coverage-parallel-row-formats",
       "valueGate": "recordOnly",
       "orderReason": "排 0.1.0-beta.168。依 BL-804 source[7] 核對檢查盤點、共用資料與實測成本，補實證缺口。",
@@ -34204,9 +34206,10 @@
       "title": "plan-goals-168「checks 包規格」第 5 點「跟 eng32c 抽共用的列格式核心、kind 擴成 gate / ci-step / ds-hook / stop-check / schedule / skill / release-step、加 gaps 欄」沒有任何一段接:checks1 第一段只 import consumer-uiux-coverage.mjs 的讀法,第二段範圍只有併 / 搬 / 退場;盤點表(defense-inventory)與出貨 UI/UX 覆蓋表(consumer-uiux-coverage)現在是兩套平行的列格式",
       "suggestion": "先決定住處:併進 BL-279(盤點表的主人)或 BL-717(覆蓋表的主人),或另立;做的話把兩份表的列 / 讀數形狀抽成 scripts/lib 一份共用核心,兩支閘都消費它,kind 照第 5 點擴充並加 gaps 欄;決定不做,把理由寫進它原本所屬的那一項(BL-279)",
       "evidence": [
-        "2026-12-20 checks1 規格核對(notes/b168/checks1/checks1-review.md 第 1b 節第 5 點與 goalAlignment G9):plan-goals-168.md「checks 包規格」第 5 點沒做;checks1 草稿 evidence「沒做」那一筆已寫出,但兩段都沒涵蓋"
+        "2026-12-20 checks1 規格核對(notes/b168/checks1/checks1-review.md 第 1b 節第 5 點與 goalAlignment G9):plan-goals-168.md「checks 包規格」第 5 點沒做;checks1 草稿 evidence「沒做」那一筆已寫出,但兩段都沒涵蓋",
+        "2026-12-21 beta.168 本機候選。BL-279 與 BL-717 兩表共用 shippedHooks 及 verifyStepsOf。寫入與重播分開，消費端步驟沿用發版的 npmRunChain。原來兩種列分別按單一檢查與 UI 規格族計算，同一 CI 工作花費不可逐族重加。整體缺口及讀數的共用格式仍待驗。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "8beecd0ec"
     },
     {
       "id": "BL-795",
@@ -34370,7 +34373,7 @@
       "title": "延後理由「分診不符」沒擋有 user 原話的非 user 類項:有別項覆蓋表點名接手(或自己 source 有原話)的 engineering / consumer-report 項,改成 recordOnly 就能寫分診不符往後排",
       "kind": "engineering",
       "rootCause": "triage-deferral-accepts-items-with-own-user-quote",
-      "status": "open",
+      "status": "done",
       "valueGate": "recordOnly",
       "goalLink": {
         "block": "speed",
@@ -34381,9 +34384,11 @@
       "evidence": [
         "scripts/lib/schedule-deferral.mjs:154-159(f52c12c0d):分診不符只擋 USER_ITEM_KINDS 與 valueGate 不是 recordOnly;沒看這一項有沒有自己的原話。merge-point.mjs SETTABLE 收 valueGate(:248),沒有任何一處擋 ③ 改 recordOnly",
         "正本 f52c12c0d:BL-046 / BL-338 / BL-501 是 ③、source 0、但有別項覆蓋表點名接手(BL-420 第 1 列、BL-313 第 0 列、BL-488 第 0 / 3 列)—— ownQuoteProblems 認它們有原話,分診不符卻收",
-        "found-by/spec-review bl782(tmp/work-2026-11-25-backup/notes/b168/bl782/bl782-review.md)"
+        "found-by/spec-review bl782(tmp/work-2026-11-25-backup/notes/b168/bl782/bl782-review.md)",
+        "2026-12-21 beta.168 本機候選。分診延後與③共用 ownQuoteCheck。於記憶體逐項模擬 123 件排版中的非 user 項改成 recordOnly，原判定誤放的 22 件均攔下，其他 101 件維持原判。BL-777 的指派有效，僅旁及的 BL-046 和一般目標片段 BL-338 不取得個別授權。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "8beecd0ec",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-804",

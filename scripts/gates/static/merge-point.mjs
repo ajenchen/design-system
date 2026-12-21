@@ -2110,7 +2110,7 @@ export function runApplyLanding({ repo = ROOT, file, generate = true, out = cons
  * (corpusTextsFrom → userVerbatimQuotes,同 CI 那支的語料;記憶檔其餘文字是 AI 寫的規則,不算),
  * 再對本機對話紀錄(verifyQuotesAgainstTranscripts,user 本人的訊息才算;轉述不算)。回問題字串陣列。
  */
-export function scheduleProblems({ before, after, version, files, transcripts = [], transcriptRoots = undefined }) {
+export function scheduleProblems({ before, after, version, files, coverage = null, transcripts = [], transcriptRoots = undefined }) {
   const squashText = (text) => String(text ?? '').replace(/\s+/g, '').replace(/⏎/g, '')
   const corpus = squashText([
     ...before.items.flatMap((item) => (item.source ?? []).map((source) => source.quote)),
@@ -2119,7 +2119,7 @@ export function scheduleProblems({ before, after, version, files, transcripts = 
   ].join('\n'))
   const verifyQuote = (quote) => corpus.includes(squashText(quote))
     || (transcripts.length > 0 && verifyQuotesAgainstTranscripts([{ label: 'deferral', quote, ref: '' }], { transcripts, ...(transcriptRoots ? { roots: transcriptRoots } : {}) }).verified.length > 0)
-  return deferralProblems({ before, after, version, verifyQuote })
+  return deferralProblems({ before, after, version, coverage, verifyQuote })
 }
 
 /**
@@ -2157,10 +2157,11 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = nu
       for (const e of await draftWriteBackProblems({ repo, base, doc: res.doc })) res.problems.push(`${pkg ?? file} 回寫(${base.slice(0, 8)}..HEAD,套上這份草稿之後;整合分支 CI 的 backlog-reconcile 同一套):${e}`)
     } catch (e) { err(`  ✗ 回寫檢查量不到:${e.message}`); return 2 }
   }
-  if (res.doc) for (const p of scheduleProblems({ before: inputs.itemsDoc, after: res.doc, version, files: inputs.files, transcripts, transcriptRoots })) res.problems.push(`${pkg ?? file} 排程:${p}`)
   // 套用後的目標句(草稿的 goalRowReplace 可能改了列;與 --apply 同一份)
   const coverageText = res.coverageText ?? inputs.coverageText
-  const aligned = await draftAlignmentProblems({ repo, pkg: pkg ?? file, raw, coverage: coverageText ? JSON.parse(coverageText) : null, coverageText: res.coverageText ?? null, itemsDoc: inputs.itemsDoc, others: otherDrafts, ledgerSection: JSON.parse(inputs.ledgerText).releases?.[version] ?? {} })
+  const appliedCoverage = coverageText ? JSON.parse(coverageText) : null
+  if (res.doc) for (const p of scheduleProblems({ before: inputs.itemsDoc, after: res.doc, coverage: appliedCoverage, version, files: inputs.files, transcripts, transcriptRoots })) res.problems.push(`${pkg ?? file} 排程:${p}`)
+  const aligned = await draftAlignmentProblems({ repo, pkg: pkg ?? file, raw, coverage: appliedCoverage, coverageText: res.coverageText ?? null, itemsDoc: inputs.itemsDoc, others: otherDrafts, ledgerSection: JSON.parse(inputs.ledgerText).releases?.[version] ?? {} })
   res.problems.push(...aligned.problems)
   if (res.doc) res.problems.push(...alignmentOpenItemProblems([{ pkg: pkg ?? file, raw }], res.doc, res.idMaps))
   res.logs.push(...aligned.logs)
@@ -2307,7 +2308,7 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   // 排程:新項要排版、往後移要合格理由(同 --check-draft;原話理由另對 manifest.sessions 指名的對話紀錄)
   if (res.doc) {
     const sessionFiles = findSessionTranscripts((manifest.sessions ?? []).map((entry) => (typeof entry === 'string' ? entry : entry.session)), ...(transcriptRoots ? [transcriptRoots] : []))
-    for (const p of scheduleProblems({ before: inputs.itemsDoc, after: res.doc, version: manifest.version, files: inputs.files, transcripts: [...new Set([...transcripts, ...sessionFiles])], transcriptRoots })) res.problems.push(`排程:${p}`)
+    for (const p of scheduleProblems({ before: inputs.itemsDoc, after: res.doc, coverage: appliedCoverage, version: manifest.version, files: inputs.files, transcripts: [...new Set([...transcripts, ...sessionFiles])], transcriptRoots })) res.problems.push(`排程:${p}`)
   }
   // user 說過的話有沒有都判過(登記進某一項,或標非任務):manifest.sessions 逐則比對(BL-314 第 3 列;不判不收)
   {

@@ -11,7 +11,7 @@
 //           (b) 依賴:指名另一項尚未完成(不是 done / dropped)、不是自己的 BL 編號;
 //           (c) human-only 邊界的 scope id(AGENTS.md#canonical-decision-authority 那一段的集合,見 HUMAN_ONLY_SCOPES);
 //           (d) 分診不符(BL-782 (1)):照 AGENTS.md「分診與預算」判這一版不做 —— 理由逐條寫 ①②③ 為什麼都不符,這一項只能只記錄
-//               (valueGate recordOnly),user 交代 / 要 user 拍板的項不收(要 user 原話叫暫緩,寫 userHold)。
+//               (valueGate recordOnly)且沒有針對這一項的原話，user 交代 / 要 user 拍板的項不收(要 user 原話叫暫緩,寫 userHold)。
 //         理由必須是這一次新寫的(跟套用前 orderReason 裡那一條逐字相同 = 舊理由,不算)。「AI 覺得之後再做」沒有對應格式,等於沒有理由。
 //   根因(BL-782,2026-12-20 user「Root cause到底是什麼？」,協調者 08:22 查證):本檔原本往後移只收 (a)(b)(c),AGENTS.md「分診與預算」
 //         卻規定只開工 ①②③、其餘記一行進追蹤 —— 兩條打架:照分診判「這一版不做」的項沒有合規的方法移出,只能硬做(0.1.0-beta.168
@@ -112,12 +112,43 @@ export const SCHEDULE_EXCEPTION_KINDS = Object.freeze(['user 原話', '外部依
 const kindKey = (kind) => (/^user ?原話$/.test(kind) ? 'user 原話' : /^human-?only$/i.test(kind) ? 'human-only' : kind)
 const VERSION_IN_TEXT_RE = /0\.1\.0-beta\.(\d+)/
 
+const OWN_QUOTE_MIN_CHARS = 8
+const isGoalTagged = (source) => typeof source?.goal === 'string' || Array.isArray(source?.goal)
+/** 同一份正本只建一次接手索引。③ 的來源與「分診不符」必須依同一份原話判斷。 */
+export function ownQuoteCheck(doc, coverage) {
+  const goals = Array.isArray(coverage?.goals) ? coverage.goals : []
+  const goalRows = goals.map(goal => ({
+    refs: new Set([goal.from, ...(goal.alsoFrom || []).map(also => also.from)]),
+    texts: [goal.text, ...(goal.alsoFrom || []).map(also => also.text)].filter(Boolean).map(squash),
+  }))
+  // 只有原話的持有項可用自己的目標出處。轉交工作要有針對該工作的原話。
+  const matchesGoal = (quote, ownerRef) => {
+    const said = squash(quote)
+    return said.length >= OWN_QUOTE_MIN_CHARS && goalRows.some(row => (!ownerRef || !row.refs.has(ownerRef)) && row.texts.some(text => text.includes(said)))
+  }
+  const specificTakers = new Set()
+  for (const holder of doc.items) {
+    for (const row of holder.quoteCoverage || []) {
+      const source = holder.source?.[row.source]
+      if (!source?.quote || isGoalTagged(source)) continue
+      for (const unit of row.state === 'split' ? row.parts : [row]) {
+        const text = unit.to ?? [unit.reason ?? '', ...(unit.planned || [])].join('\n')
+        const ids = text.match(/BL-\d{3}/g)
+        if (!ids || matchesGoal(unit.text ?? row.sentence ?? source.quote)) continue
+        for (const id of ids) if (id !== holder.id) specificTakers.add(id)
+      }
+    }
+  }
+  return item => (item.source || []).some((source, index) => !matchesGoal(source.quote, `${item.id} source[${index}]`))
+    || (!USER_ITEM_KINDS.has(item.kind) && specificTakers.has(item.id))
+}
+
 /**
  * 一條延後理由合不合格(空陣列 = 合格)。reason = reasonOf(item);ctx:
  *   afterById(依賴要查那一項)、quoteIsReal(原話是真的嗎)、current(這一版的數字,發布後要比;沒給就不比)、
  *   kinds(這一題收哪幾種;預設 DEFERRAL_KINDS)。
  */
-export function reasonProblems(reason, item, { afterById, quoteIsReal, current = null, kinds = DEFERRAL_KINDS }) {
+export function reasonProblems(reason, item, { afterById, quoteIsReal, current = null, kinds = DEFERRAL_KINDS, coverage = null, hasOwnQuote = null }) {
   const problems = []
   const kind = kindKey(reason.kind)
   if (!kinds.includes(kind)) return [`延後理由種類「${reason.kind}」不認得或這裡不收(這裡收:${kinds.join(' / ')})`]
@@ -152,9 +183,10 @@ export function reasonProblems(reason, item, { afterById, quoteIsReal, current =
       if (at === null || at <= wait) problems.push(`要等 0.1.0-beta.${wait} 發布後才做,本項要排在它之後(「排 0.1.0-beta.${wait + 1}」或更後;現在 ${at === null ? '未排' : `排 ${at}`})`)
     }
   } else if (kind === '分診不符') {
-    // 判交付物:這一項自己的 kind / valueGate,與理由逐條點到 ①②③(為什麼不符寫得對不對,由規格核對逐項看)
+    // 核對原話來源與明確接手，再看 valueGate 和理由有沒有逐條點到 ①②③(為什麼不符寫得對不對,由規格核對逐項看)
     if (USER_ITEM_KINDS.has(item.kind)) problems.push(`${item.kind} 是 user 交代 / 要 user 拍板的項,不能由 AI 判分診不符移出 —— user 說暫緩就把原話寫進 userHold(governance/backlog/README.md 第 8 條),否則照排`)
-    else if (item.valueGate !== 'recordOnly') problems.push(`分診不符移出的項只能只記錄:valueGate 要改成 recordOnly(現在 ${item.valueGate ?? '沒有'})—— 還標 ①②③ 就是這一版該做,不能移出`)
+    else if ((hasOwnQuote ?? ownQuoteCheck({ items: afterById?.values() ?? [item] }, coverage))(item)) problems.push('這一項有 user 針對它的原話，不能判分診不符。請核對 source 與逐句覆蓋表的接手項')
+    else if (item.valueGate !== 'recordOnly') problems.push(`先核對這一項沒有 user 原話且不符 ①②③，才可改成 recordOnly 並以分診不符移出（現在 ${item.valueGate ?? '沒有 valueGate'}）`)
     const missing = TRIAGE_GATES.filter((gate) => !reason.body.includes(gate))
     if (missing.length) problems.push(`分診不符要逐條寫為什麼不符(① 看得到的錯 / ② CI 紅或弄壞既有 / ③ user 針對這一項的原話),缺 ${missing.join('、')}`)
   }
@@ -167,9 +199,11 @@ export function reasonProblems(reason, item, { afterById, quoteIsReal, current =
  * 判兩種:(1) 套用前有預定版本、套用後變大或變未排;(2) 套用前沒有這一項(新的未結項)、套用後沒有「排 0.1.0-beta.<N>」(S2)。
  * 套用前就沒排的舊項不在這裡判(該做的項有沒有排這一版是 scheduleRequirements 的事,BL-720 (1))。
  */
-export function deferrals({ before, after, corpusTexts = [], verifyQuote = null, version = null }) {
+export function deferrals({ before, after, coverage = null, corpusTexts = [], verifyQuote = null, version = null }) {
   const beforeById = new Map(before.items.map((i) => [i.id, i]))
   const afterById = new Map(after.items.map((i) => [i.id, i]))
+  let checkQuote
+  const hasOwnQuote = item => (checkQuote ??= ownQuoteCheck(after, coverage))(item)
   const corpus = squash([...before.items.flatMap((i) => (i.source ?? []).map((s) => s.quote)), ...corpusTexts].join('\n'))
   const quoteIsReal = verifyQuote ?? ((q) => corpus.includes(squash(q)))
   const current = versionNumber(version)
@@ -189,7 +223,7 @@ export function deferrals({ before, after, corpusTexts = [], verifyQuote = null,
     const old = reasonOf(b)
     if (!reason) row.problems.push(b ? `沒有「延後理由(…):…」—— 只准 ${DEFERRAL_KINDS.join(' / ')} 這幾種,「之後再做」不算` : `新的未結項 orderReason 沒有「排 0.1.0-beta.<N>」,也沒有延後理由(${DEFERRAL_KINDS.join(' / ')})—— 不排版 = 沒人管`)
     else if (old && old.text === reason.text) row.problems.push('延後理由跟套用前一字不差(舊理由不能替這一次的移動背書)')
-    else row.problems.push(...reasonProblems(reason, a, { afterById, quoteIsReal, current }))
+    else row.problems.push(...reasonProblems(reason, a, { afterById, quoteIsReal, current, hasOwnQuote }))
     out.push(row)
   }
   return out
@@ -310,16 +344,17 @@ export function openCoverageProblems({ doc, version }) {
 }
 
 /** 只回紅的:每條指名哪一項。 */
-export function deferralProblems({ before, after, version = null, corpusTexts = [], verifyQuote = null }) {
-  const target = versionNumber(version)
-  return deferrals({ before, after, corpusTexts, verifyQuote, version })
+export function deferralProblems(options) {
+  const target = versionNumber(options.version)
+  return deferrals(options)
     .filter((r) => r.problems.length)
     .map((r) => `${r.id} ${r.isNew ? '新項' : `預定版本 ${r.from} → ${r.to ?? '未排'}`}${target !== null && r.from === target ? '(從這一版拿掉)' : ''}:${r.problems.join(';')}(排程不得往後移,除非帶合格的延後理由;scripts/lib/schedule-deferral.mjs)`)
 }
 
 /** release:status 用:相對 base 往後移的每一項(含理由是否合格)。 */
-export function deferralStatusLines({ before, after, corpusTexts = [], verifyQuote = null, version = null }) {
-  const rows = deferrals({ before, after, corpusTexts, verifyQuote, version })
+export function deferralStatusLines(options) {
+  const { after } = options
+  const rows = deferrals(options)
   if (!rows.length) return ['   ⓘ 排程往後移:相對 origin/main 沒有任何一項往後移或被拿掉']
   const bad = rows.filter((r) => r.problems.length)
   const lines = [`   ${bad.length ? '🔴' : 'ⓘ'} 排程往後移:相對 origin/main 有 ${rows.length} 項(理由不合格 ${bad.length};合格 = ${DEFERRAL_KINDS.join(' / ')})`]

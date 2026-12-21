@@ -28,6 +28,7 @@ import { HUMAN_ONLY_SCOPES, corpusTextsFrom, coverageTakerProblems, deferralProb
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const ITEMS = 'governance/backlog/items.json'
+const GOALS = 'governance/backlog/goal-coverage.json'
 const PACKAGE_JSON = 'packages/design-system/package.json'
 
 /** 這一版的版號(工作樹的套件 package.json);讀不到 → null(儀器失效,不當作沒有問題)。 */
@@ -40,7 +41,9 @@ export function readPair({ root = ROOT, base = 'origin/main' } = {}) {
   const r = spawnSync('git', ['show', `${base}:${ITEMS}`], { cwd: root, encoding: 'utf8', maxBuffer: GIT_OUTPUT_MAX_BYTES })
   if (r.status !== 0) return { ok: false, reason: `讀不到 ${base}:${ITEMS}` }
   try {
-    return { ok: true, before: JSON.parse(r.stdout), after: JSON.parse(readFileSync(join(root, ITEMS), 'utf8')) }
+    const coverage = JSON.parse(readFileSync(join(root, GOALS), 'utf8'))
+    if (!Array.isArray(coverage?.goals)) return { ok: false, reason: `${GOALS} 缺 goals` }
+    return { ok: true, coverage, before: JSON.parse(r.stdout), after: JSON.parse(readFileSync(join(root, ITEMS), 'utf8')) }
   } catch (e) { return { ok: false, reason: e.message } }
 }
 const texts = (root, after = null) => {
@@ -59,15 +62,15 @@ export function scheduleDeferralStatus({ root = ROOT, base = 'origin/main' } = {
   const version = currentVersion(root)
   const corpusTexts = texts(root, pair.after)
   return [
-    ...deferralStatusLines({ before: pair.before, after: pair.after, corpusTexts, version }),
+    ...deferralStatusLines({ ...pair, corpusTexts, version }),
     ...scheduleHealthLines({ doc: pair.after, version, corpusTexts }),
   ]
 }
 
 /** 閘判的三組紅(純函式;run() 與 selftest 同一份):往後移(a)、該做沒排這一版 / 過去的版號(b)、原話未落地列沒人接(c)。 */
-export function gateProblems({ before, after, version, corpusTexts = [] }) {
+export function gateProblems({ before, after, version, coverage = null, corpusTexts = [] }) {
   return {
-    probs: deferralProblems({ before, after, corpusTexts, version }),
+    probs: deferralProblems({ before, after, coverage, corpusTexts, version }),
     req: scheduleRequirementProblems({ doc: after, version, corpusTexts }),
     cov: openCoverageProblems({ doc: after, version }),
   }
@@ -78,7 +81,7 @@ function run({ base }) {
   if (!pair.ok) { console.error(`排程往後移 儀器失效:${pair.reason}`); return 2 }
   const version = currentVersion(ROOT)
   if (!version) { console.error(`排程 儀器失效:讀不到 ${PACKAGE_JSON} 的版號`); return 2 }
-  const { probs, req, cov } = gateProblems({ before: pair.before, after: pair.after, version, corpusTexts: texts(ROOT, pair.after) })
+  const { probs, req, cov } = gateProblems({ ...pair, version, corpusTexts: texts(ROOT, pair.after) })
   for (const p of [...probs, ...req, ...cov]) console.error(`  ✗ ${p}`)
   if (probs.length || req.length || cov.length) { console.error(`排程 FAIL:往後移 ${probs.length} 項、該做沒排這一版 / 排在過去的版號 ${req.length} 項、原話未落地列沒人接 ${cov.length} 列(這一版 ${version})`); return 1 }
   console.log(`排程 PASS(沒有無理由往後移的項;該做的未結項都排在 ${version} 或帶合格例外;原話未落地的列都有人接)`)
@@ -131,6 +134,22 @@ async function selftest() {
   red(move('BL~900', '排 0.1.0-beta.168。延後理由(分診不符):① 沒有看得到的錯;② CI 沒紅', null, { valueGate: 'recordOnly' }), '分診不符沒寫 ③ 為什麼不符', '缺 ③')
   red(move('BL~900', TRIAGE, null, { valueGate: '③' }), '分診不符移出、價值閘還是 ③', 'recordOnly')
   red(move('BL~900', TRIAGE, null, { kind: 'user-directed' }), '分診不符用在 user 交代的項', 'userHold')
+  const triaged = move('BL~900', TRIAGE, null, { kind: 'engineering', valueGate: 'recordOnly' })
+  const holder = triaged.items.find(i => i.id === fx('BL~902'))
+  const request = '請補上選單關閉後的鍵盤焦點檢查'
+  holder.source[0].quote = request
+  holder.quoteCoverage = [{ source: 0, sentence: request, state: 'out-of-scope', to: fx('BL~900'), reason: fx('相關項 BL~901') }]
+  red(triaged, '改成只記錄仍須保留別項明確交辦的工作', '不能判分診不符')
+  holder.quoteCoverage[0].to = fx('BL~901')
+  holder.quoteCoverage[0].reason = fx('相關項 BL~900')
+  green(triaged, '只在理由提到、真正交給別項')
+  delete holder.quoteCoverage
+  green(triaged, '沒有原話也沒有指派')
+  const direct = move('BL~900', TRIAGE, null, { kind: 'consumer-report', valueGate: 'recordOnly', source: [{ quote: request }] })
+  red(direct, '產品回報帶自己的原話', '不能判分診不符')
+  direct.items[0].source[0].quote = Q
+  const coverage = { goals: [{ text: Q, from: fx('BL~902 source[0]') }] }
+  expect(!gateProblems({ before: base(), after: direct, coverage }).probs.length, '綠:抄寫別項長期目標不算本項原話')
   // 預定版本讀法:「原排」不算、「改排」才算(讀法錨點)
   expect(scheduledVersion({ orderReason: '原排 0.1.0-beta.166,改排 0.1.0-beta.168' }) === 168, '讀法:「原排 166,改排 168」讀 168')
   expect(scheduledVersion({ orderReason: '排 0.1.0-beta.166(表格版改為 167)' }) === 166, '讀法:「排 166(表格版改為 167)」讀 166')

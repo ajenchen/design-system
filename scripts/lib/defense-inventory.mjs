@@ -52,7 +52,7 @@ import { join } from 'node:path'
 
 import { load as loadYaml } from 'js-yaml'
 
-import { ciJobMinutes, FORK_MANIFEST, LEDGER, REGISTRY, TEMPLATE_PACKAGE, DATA_PATH as UIUX_DATA_PATH } from './consumer-uiux-coverage.mjs'
+import { ciJobMinutes, shippedHooks, verifyStepsOf, FORK_MANIFEST, LEDGER, REGISTRY, TEMPLATE_PACKAGE, DATA_PATH as UIUX_DATA_PATH } from './consumer-uiux-coverage.mjs'
 import { checkLedger, uniqueSkillRuns } from './defense-health.mjs'
 import { measurementsOf, mergePointPart, stepKey } from './check-placement.mjs'
 import { gateMetaSelftestTargets } from './gate-meta-test-inventory.mjs'
@@ -90,15 +90,9 @@ export function gateFilesOf(root) {
 
 /** 出貨 hook 檔名(fork/manifest.json hooks 與 ciReplay;以出貨檔名認,同 consumer-uiux-coverage.mjs readEnvironment)。 */
 export function forkHooksOf(manifest) {
-  const names = new Set()
-  const note = (entry) => { const name = String(entry?.file ?? entry?.sourceHook ?? '').replace(/^hooks\//, ''); if (name) names.add(name) }
-  for (const list of Object.values(manifest?.hooks ?? {})) for (const entry of list ?? []) note(entry)
-  for (const entry of manifest?.ciReplay ?? []) note(entry)
-  return [...names].sort()
+  return [...shippedHooks(manifest).keys()].sort()
 }
-
-/** 範本 verify:consumer 串到的 npm script(依出現順序)。 */
-export const verifyStepsOf = (templatePackage) => [...new Set([...String(templatePackage?.scripts?.['verify:consumer'] ?? '').matchAll(/npm run ([\w:-]+)/g)].map((m) => m[1]))]
+export { verifyStepsOf }
 
 /** 純函式:六個來源 → 母體列 [{ id, kind, path }](path = 這道檢查自己的檔,沒有就 null)。 */
 export function collectChecks({ gateFiles = [], ciDoc = null, registry = null, forkHooks = [], verifySteps = [] }) {

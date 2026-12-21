@@ -47,7 +47,7 @@ import { hasWords, orderedPartsLeftover, splitSentences, wordsOf } from '../lib/
 import { backlogMentions, compareVersions, LEDGER_REPO_PATH, ledgerSections } from '../../packages/design-system/tools/changes/ledger.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 import { locateQuote, parseAnchoredRef, verifyAnchoredRef } from '../lib/anchored-ref.mjs'
-import { coverageTakerProblems, versionNumber } from '../lib/schedule-deferral.mjs'
+import { coverageTakerProblems, ownQuoteCheck, versionNumber } from '../lib/schedule-deferral.mjs'
 import { NOT_FOLLOWUP_PREFIX, FOLLOWUP_MARKER, SOURCE_PROVENANCE_LABEL, followupCandidates, sourceProvenance, unnamedFollowupMarks } from '../lib/user-prompt-quotes.mjs'
 import { REVIEW_PAGE_JARGON } from '../../packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs'
 
@@ -295,43 +295,17 @@ export function quoteCoverageProblems(doc, files) {
 // 起始號 = 規則上線時正本最大號(同 GOAL_LINK_AFTER 的寫法)。
 // @value-source: governance/backlog/README.md 「編號大於 BL-796 的」
 export const OWN_QUOTE_AFTER_ID = 796
-const OWN_QUOTE_MIN_CHARS = 8
-const isGoalTagged = (source) => typeof source?.goal === 'string' || Array.isArray(source?.goal)
 const idNumber = (id) => Number(String(id).slice(3))
 export function ownQuoteProblems({ doc, coverage, version = null, all = false }) {
   const errors = []
-  const goals = Array.isArray(coverage?.goals) ? coverage.goals : []
-  const goalRows = goals.map(goal => ({
-    refs: new Set([goal.from, ...(goal.alsoFrom || []).map(also => also.from)]),
-    texts: [goal.text, ...(goal.alsoFrom || []).map(also => also.text)].filter(Boolean).map(squash),
-  }))
-  // 只有原話的持有項可用自己的目標出處。轉交工作要有針對該工作的原話。
-  const matchesGoal = (quote, ownerRef) => {
-    const said = squash(quote)
-    return said.length >= OWN_QUOTE_MIN_CHARS && goalRows.some(row => (!ownerRef || !row.refs.has(ownerRef)) && row.texts.some(text => text.includes(said)))
-  }
-  const specificTakers = new Set()
-  for (const holder of doc.items) {
-    for (const row of holder.quoteCoverage || []) {
-      const source = holder.source?.[row.source]
-      if (!source?.quote || isGoalTagged(source)) continue
-      for (const unit of row.state === 'split' ? row.parts : [row]) {
-        const text = unit.to ?? [unit.reason ?? '', ...(unit.planned || [])].join('\n')
-        const ids = text.match(BL_REF_RE)
-        if (!ids || matchesGoal(unit.text ?? row.sentence ?? source.quote)) continue
-        for (const id of ids) if (id !== holder.id) specificTakers.add(id)
-      }
-    }
-  }
+  const hasOwnQuote = ownQuoteCheck(doc, coverage)
   const allFrom = VERSION_REF.test(version ?? '') && compareVersions(version, COVERAGE_SOURCED_FROM_VERSION) >= 0
   for (const item of doc.items) {
     if (!OPEN_STATUSES.has(item.status)) continue
     const userKind = USER_KINDS.has(item.kind)
     if (!userKind && item.valueGate !== '③') continue
     if (!all && !allFrom && !(idNumber(item.id) > OWN_QUOTE_AFTER_ID)) continue
-    const own = (item.source || []).filter((source, index) => !matchesGoal(source.quote, `${item.id} source[${index}]`))
-    if (own.length) continue
-    if (!userKind && specificTakers.has(item.id)) continue
+    if (hasOwnQuote(item)) continue
     const what = userKind ? `${item.kind} 的 source 每一則都是別項登記的目標句抄本` : '標 ③(user 明確要求)卻沒有這一項自己的 user 原話(source 沒有、也沒有別項的逐句覆蓋表點名本項接手一句不是目標句的原話)'
     fail(errors, `${item.id}: ${what} —— 只引一般目標句不算(BL-782 (2);AGENTS.md「分診與預算」③ 要附原話)。把 user 針對這一項說的原話登記進 source,或照分診重判:① 看得到的錯 / ② CI 紅或弄壞既有就改那一種並寫依據,都不是就改 recordOnly 移出(延後理由(分診不符),scripts/lib/schedule-deferral.mjs)`)
   }

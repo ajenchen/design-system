@@ -3119,6 +3119,16 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
   assert.deepEqual(rules(`col.display({ meta: {wrap: true}, cell: row => ${cell} })`), [])
   assert.deepEqual(rules(`other.display({ cell: row => ${cell} })`), [])
   assert.deepEqual(rules('<DialogTitle className="truncate">{label}</DialogTitle>'), [])
+  // BL-733: parentheses and type-only syntax preserve the literal at runtime.
+  assert.deepEqual(rules(`<DialogFooter>${primary}<B variant={("primary" as const)} /></DialogFooter>`), ['primary-per-action'])
+  assert.deepEqual(rules('<PopoverContent data-density={("lg" satisfies string)} />'), ['overlay-density'])
+  assert.deepEqual(rules('<SidebarMenuButton asChild><a><Mark size={(24)} /></a></SidebarMenuButton>'), ['row-icon'])
+  assert.deepEqual(rules('col.display({cell: row => <span className={"truncate"!}>{row.label}</span>})'), ['truncated-label'])
+  // A cast cannot make a computed value definite, and a later spread still wins.
+  assert.deepEqual(rules(`<DialogFooter>${primary}<B variant={choice as "primary"} /></DialogFooter>`), [])
+  assert.deepEqual(rules('<PopoverContent data-density={"md" as const} {...props} />'), [])
+  assert.deepEqual(rules('<SidebarMenuButton asChild><a><Mark size={pixels as 24} /></a></SidebarMenuButton>'), [])
+  assert.deepEqual(rules('col.display({cell: row => <span className={(wide ? "" : "truncate")}>{row.label}</span>})'), [])
   assert.deepEqual(rules(`<DialogFooter><>${primary}${primary}</></DialogFooter>`), ['primary-per-action'], 'footer fragment')
   assert.deepEqual(rules(`<DialogFooter>{ok ? <>${primary}</> : <>${primary}</>}</DialogFooter>`), [])
   // A later literal wins over earlier spreads. A later spread can still override it.
