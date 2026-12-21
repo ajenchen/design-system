@@ -826,6 +826,13 @@ export function recoverInterruptedAuthorityGeneration({
   }
 }
 
+// 同一套檢查也用於不發布、不回寫的 pre-commit，不能漏掉其他階段的輸出。
+export function snapshotAuthorityTarget(root, path) {
+  const source = join(root, path)
+  assertNoSymlinkPath(root, dirname(source), `authority generation source parent ${path}`)
+  return authorityEntrySnapshot(source, `authority generation source ${path}`)
+}
+
 export function runAtomicAuthorityGenerationTransaction({
   root = MODULE_ROOT,
   targetPaths,
@@ -874,8 +881,7 @@ export function runAtomicAuthorityGenerationTransaction({
     invariant(/^[a-f0-9]{64}$/.test(authorityBefore), 'authority generation source fingerprint is invalid')
     const entries = targets.map((path, index) => {
       const source = join(root, path)
-      assertNoSymlinkPath(root, dirname(source), `authority generation source parent ${path}`)
-      const before = authorityEntrySnapshot(source, `authority generation source ${path}`)
+      const before = snapshotAuthorityTarget(root, path)
       const backup = join(backupRoot, String(index))
       if (before.present) copyAuthorityEntry(source, backup, before, `authority generation backup ${path}`)
       return {

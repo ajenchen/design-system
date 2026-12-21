@@ -13,6 +13,7 @@ import {
   FORK_TEMPLATE_FORBIDDEN_EAGER_SOURCES,
   FORK_TEMPLATE_REQUIRED_EXACT_SOURCES,
   affectedStages,
+  canCheckMetadataInPlace,
   graphSeedTargets,
   graphWorkspaceInputPaths,
   loadGovernanceBuildGraph,
@@ -812,6 +813,16 @@ for (const unsafe of ['scripts/../generated.mjs', 'scripts/../generated.mjs']) {
   // 產品 .tsx:governance-metadata 重產後產出沒變 → control-plane 不跑;產出變了 → control-plane 照跑
   const productTsx = 'packages/design-system/src/components/Badge/badge.tsx'
   assert.deepEqual(scoped([productTsx], noOutputChanged), ['governance-metadata'])
+  const inPlace = (paths, unstaged = []) => canCheckMetadataInPlace(affectedStages(graph, paths), paths, unstaged)
+  assert.equal(inPlace([productTsx]), true)
+  assert.equal(inPlace([productTsx, 'packages/design-system/src/components/DataTable/column-types.ts']), true)
+  assert.equal(inPlace([productTsx], ['generated/governance/governance-counters.json']), false)
+  assert.equal(inPlace([productTsx], [productTsx]), false)
+  for (const path of ['docs/README.md', 'packages/design-system/src/components/Badge/badge.spec.md',
+    'packages/design-system/src/.hidden/a.ts', 'packages/design-system/src/dist/fixture.ts',
+    'generated/governance/governance-counters.json', 'scripts/data/governance-build-graph.json']) {
+    assert.equal(inPlace([productTsx, path]), false, path)
+  }
   assert.deepEqual(scoped([productTsx], everyOutputChanged), ['governance-metadata', 'control-plane'])
   // 治理 .md(canonical reference):直接命中的四個階段一定跑;provider-adapters 產出沒變時不牽動 plugin-aliases
   const canonicalReference = 'packages/design-system/ds-canonical/references/naming-conventions.md'

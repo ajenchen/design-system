@@ -298,18 +298,19 @@ const report = {
 const outputDir = path.join(ROOT, 'generated/governance')
 const outPath = path.join(outputDir, 'governance-counters.json')
 const serialize = (r) => `${JSON.stringify(r, null, 2)}\n`
-let existing = null
-if (fs.existsSync(outPath)) {
-  try {
-    existing = JSON.parse(fs.readFileSync(outPath, 'utf8'))
-  } catch {
-    if (CHECK) drifts.push('governance-counters.json 非法 JSON；--check 不會自動重寫')
-  }
-} else if (CHECK) {
+// 最終位元組必須與產生器相同，合法 JSON 的 null / false 也不能當成未讀取。
+if (CHECK && !fs.existsSync(outPath)) {
   drifts.push('governance-counters.json 缺失；請明示執行 npm run sync-counters 後提交')
-}
-if (CHECK && existing && serialize(existing) !== serialize(report)) {
-  drifts.push('governance-counters.json 與即時計數不一致；--check 僅比較、不修改，請明示執行 npm run sync-counters')
+} else if (CHECK) {
+  const existing = fs.readFileSync(outPath, 'utf8')
+  if (existing !== serialize(report)) {
+    try {
+      JSON.parse(existing)
+      drifts.push('governance-counters.json 與即時計數不一致；--check 僅比較、不修改，請明示執行 npm run sync-counters')
+    } catch {
+      drifts.push('governance-counters.json 非法 JSON；--check 不會自動重寫')
+    }
+  }
 }
 if (!CHECK) {
   if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir, { recursive: true })

@@ -15,7 +15,7 @@
 // sync-governance-counters.mjs 沒有真的呼叫 scripts/lib/governance-count-drift.mjs、或餵給它的 dim 數不是從
 // design-system-audit SKILL.md 算出來的,CI 照樣綠。夾具那一段就是在證明這條接線。
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -205,6 +205,16 @@ try {
   face('夾具 AGENTS.md 寫錯 11 dim', 11, 10, 1, `AGENTS.md:${AGENTS_DIM_LINE}: "11 dim" != actual audit dims 12`)
   face('夾具 AGENTS.md 寫錯 11 條 M-rules(反駁 B6)', 12, 11, 1, `AGENTS.md:${AGENTS_MRULE_LINE}: "11 條 M-rules" != actual M-rules 10`)
   face('還原為 12 dim、10 條 M-rules', 12, 10, 0, '')
+  const artifact = 'generated/governance/governance-counters.json'
+  const canonical = readFileSync(join(e2e, artifact), 'utf8')
+  for (const stale of ['null', 'false', '0', '""', canonical.trimEnd()]) {
+    put(e2e, artifact, stale)
+    const result = runCounters(true)
+    if (result.code !== 1 || !result.out.includes('governance-counters.json 與即時計數不一致')
+        || readFileSync(join(e2e, artifact), 'utf8') !== stale) {
+      fail('非正本輸出必須報錯且不能就地改寫', result.out)
+    }
+  }
 } finally {
   rmSync(tmp, { recursive: true, force: true })
 }
