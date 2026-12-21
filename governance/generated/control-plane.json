@@ -2487,12 +2487,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:20928a191928c71b3fe2c27d9be21edb10a7a82ba5827c29ebacbc001d4cb7ef",
+      "hash": "sha256:13dd393386a46387fb79ab3e76cca4a26ca7faaa4cda0055aebe9be825437b43",
       "id": "product-template-readme",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/README.md",
-      "size": 45497,
+      "size": 45679,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1029,
-      "hash": "sha256:3bfc65b4b801ef70103cb20f843f97bd481c841f8105b9556c7ed2d5748cc5bf",
+      "hash": "sha256:61f81d1068a6f130d1d8e8cb3eafb951462089baa019aaa81774ab30ffec5a08",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

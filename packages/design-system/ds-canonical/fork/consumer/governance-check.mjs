@@ -4318,7 +4318,7 @@ const previewScope = () => {
     for (const row of status.slice(0, -1).split('\0')) {
       const path = row.slice(3)
       if (!/^(?: M|M |MM|A |AM|\?\?) /.test(row) || !canonicalManagedRepositoryPath(path)
-        || !/^apps\/[^/]+\/src\//.test(path) || !UNDEFINED_UTILITY_SOURCE.test(path)) return null
+        || !/^apps\/[^/]+\/src\//.test(path) || !(UNDEFINED_UTILITY_SOURCE.test(path) || path.endsWith('.css'))) return null
       changed.add(path)
     }
     const files = []

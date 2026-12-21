@@ -1315,7 +1315,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "20928a191928c71b3fe2c27d9be21edb10a7a82ba5827c29ebacbc001d4cb7ef",
+      "sha256": "13dd393386a46387fb79ab3e76cca4a26ca7faaa4cda0055aebe9be825437b43",
       "mode": "644"
     },
     {
@@ -1475,7 +1475,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "d7e3fe4c8dc4930dc3b761ad89e4b4edae6f17f50168b51d6b55029b752965ac",
+      "sha256": "95641d4d16bd1431f61cbeb23e78ae74d6e21a66601f589c34cba85012e2cfb0",
       "mode": "644"
     },
     {
@@ -1575,7 +1575,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "352b57f58e9f21de21fffe67b95814d939163d91369278f9493d73b6ea983097",
+      "sha256": "c22916c3a49c03d9fc5659b757e271e721bb3797b2fce503c5cbd6fc1db00d02",
       "mode": "755"
     },
     {

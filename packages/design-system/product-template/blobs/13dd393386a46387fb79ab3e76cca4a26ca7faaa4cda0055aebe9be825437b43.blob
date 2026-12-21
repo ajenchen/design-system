@@ -17,6 +17,8 @@ The repository snapshot already contains the provider-neutral bootstrap and gene
   `node_modules/@qijenchen/design-system/ds-canonical/fork/consumer/governance-check.mjs`; it
   remains authoritative with native hooks disabled.
 - For local feedback on a small edit under an app’s `src/`, run `npm run governance:check -- --preview-changes`.
+  For JS, TS, JSX, TSX and CSS changes, the preview lists the files whose hooks it replays.
+  Theme checks can also flag unchanged components that use a class removed from your CSS.
   Exit 3 means the preview found no blockers. It produces no attestation. Ambiguous changes trigger a full run.
 - `npm run lint:imports` also checks literal DS component usage. Layer and motion hints are advisory.
   For delivery, set `DS_REQUIRE_BROWSER=1` in the environment running `npm run verify:consumer`.

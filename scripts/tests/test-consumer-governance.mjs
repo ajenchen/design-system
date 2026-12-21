@@ -292,6 +292,52 @@ suite: try {
     git('update-ref', 'HEAD', head)
     const app = 'apps/template/src/App.tsx'
     const extra = 'apps/template/src/試驗 檔案.tsx'
+    const css = 'apps/template/src/樣式 案例.css'
+    const cssExpected = JSON.parse(readFileSync(join(dsDest, 'ds-canonical/fork/manifest.json'), 'utf8')).ciReplay
+      .filter(hook => replayPathInScope(css, hook.pathSuffixes)).map(hook => hook.event + ':' + (hook.sourceHook || hook.file)).sort()
+    assert(cssExpected.length > 0)
+    for (const [radius, status] of [['6px/4px', 1], ['var(--radius-md)', 3]]) {
+      writeFileSync(join(mirror, css), '.probe { border-radius: ' + radius + '; }\n')
+      if (status === 1) git('add', '--', css)
+      const probe = runCheck({ previewChanges: true })
+      assert.equal(probe.report.kind, 'governance-preview')
+      assert.equal(probe.report.attestationDigest, null)
+      assert.equal(probe.report.complete, false)
+      assert.equal(probe.report.ok, false)
+      assert.deepEqual(probe.report.files, [css])
+      assert.deepEqual(probe.report.timing.replay.hooks.map(h => h.hook).sort(), cssExpected)
+      assert.equal(probe.status, status, JSON.stringify(probe.report.diagnostics))
+      assert.equal(probe.report.previewClean, status === 3)
+      if (status === 1) assert(probe.report.diagnostics.some(d => d.severity === 'BLOCKER' && d.message.includes(css)))
+      console.log(JSON.stringify({ radius, status, report: probe.report }))
+    }
+    git('restore', '--staged', '--', css)
+    rmSync(join(mirror, css))
+    const entry = 'apps/template/src/globals.css'
+    const consumer = 'apps/template/src/InvoiceStatusRow.tsx'
+    const theme = readFileSync(join(mirror, entry), 'utf8')
+    const custom = theme + '\n@utility text-fg-placeholder { color: currentColor; }\n'
+    assert(!existsSync(join(mirror, consumer)))
+    writeFileSync(join(mirror, consumer), 'export const Status = () => <span className="text-fg-placeholder">Pending</span>\n')
+    writeFileSync(join(mirror, entry), custom)
+    git('add', '--', entry, consumer)
+    const themed = git('commit-tree', git('write-tree'), '-p', head, '-m', 'theme and consumer')
+    git('update-ref', 'HEAD', themed, head)
+    for (const missing of [true, false]) {
+      writeFileSync(join(mirror, entry), (missing ? theme : custom) + '\n/* test edit */\n')
+      const result = runCheck({ previewChanges: true })
+      console.log(JSON.stringify({ missing, status: result.status, report: result.report }))
+      assert.deepEqual(result.report.files, [entry])
+      assert.equal(result.report.kind, 'governance-preview')
+      assert.equal(result.report.previewClean, !missing)
+      assert.equal(result.report.attestationDigest, null)
+      assert.equal(result.report.complete, false)
+      assert.equal(result.report.ok, false)
+      assert.equal(result.report.diagnostics.some(d => d.ruleId === 'GOV-UNDEFINED-UTILITY-001' && d.message.includes(consumer)), missing)
+      assert.equal(result.status, missing ? 1 : 3, JSON.stringify(result.report.diagnostics))
+    }
+    git('update-ref', 'HEAD', head, themed)
+    git('restore', '--source=HEAD', '--staged', '--worktree', '--', entry, consumer)
     writeFileSync(join(mirror, app), '\n// Local preview fixture.\n', { flag: 'a' })
     const check = () => runCheck({ previewChanges: true })
     const clean = check()
@@ -316,12 +362,14 @@ suite: try {
     assert(bad.report.diagnostics.some(d => d.severity === 'BLOCKER' && d.message.includes(extra)))
     // Unknown input invalidates the selection. The full report must match the
     // standard invocation even when it fails, with no preview receipt.
+    writeFileSync(join(mirror, css), '.probe { border-radius: 6px/4px; }\n')
     writeFileSync(join(mirror, 'preview-probe.txt'), 'unscoped change\n')
     const fallback = check()
     const standard = runCheck()
     assert.equal(fallback.status, 1)
     assert.equal(fallback.status, standard.status)
     assert(standard.report.attestationDigest)
+    assert(standard.report.diagnostics.some(d => d.severity === 'BLOCKER' && d.message.includes(css)))
     assert.equal(fallback.report.attestationDigest, standard.report.attestationDigest)
     assert.deepEqual(fallback.report.diagnostics, standard.report.diagnostics)
     assert.deepEqual(fallback.report.evidence.staticReplay, standard.report.evidence.staticReplay)
