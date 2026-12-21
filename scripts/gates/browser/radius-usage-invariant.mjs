@@ -322,11 +322,41 @@ export const SHAPE_TABLE = [
   // 單欄位 + 送出它的鈕:消費端沒包表單、間距 tight 12 → 紅(form-validation.spec.md「需要填的欄位只有一個」寫法 = 表單 + type=submit,見 K2 綠)
   ['W 邀請列沒包表單:email 欄位 +「邀請」(有字),gap 12 → 紅', `<div class="row" style="gap:12px">${FIELD.replace('type="search" placeholder="搜尋任務"', 'type="email" placeholder="name@company.com"')}<button>邀請</button></div>`, 12],
 ]
+// 以 Chromium 的 CSS 子像素同時驗三條規則，涵蓋量值與 token 兩端。只餵判定函式看不出量具先捨入。
+const PRECISION_TABLE = [
+  // 頁首高、側欄列高、操作間距、基準的額外偏移、三者是否都違規
+  [48.5, 31.5, 15.5, 0, false],
+  [47.5, 32.5, 15.5, 0, false],
+  [48.53125, 31.46875, 15.46875, 0, true],
+  [47.5, 31.5, 15.5, 0.03125, true],
+]
 export async function shapeTable(contract) {
   const bad = []
   const browser = await launchBrowser()
   try {
     const page = await browser.newPage({ viewport: VIEWPORT })
+    for (const [header, row, gap, shift, red] of PRECISION_TABLE) {
+      await page.setContent(`<!doctype html><style>${SHAPE_CSS}
+        :root { --chrome-header-height:${48 + shift}px; --field-height-sm:28px; --field-height-md:${32 + shift}px;
+          --field-height-lg:36px; --layout-space-loose:${16 + shift}px }
+        </style><header data-slot="chrome-header" style="height:${header}px">專案</header>
+        <button data-sidebar="menu-button" data-sidebar-size="md" style="height:${row}px">收件匣</button>
+        <div class="row" style="gap:${gap}px">${FIELD}<button>新增</button></div>`)
+      const r = await page.evaluate(PROBE, contract)
+      const j = judgeUiGeometry(r, contract)
+      if (j.instrument.length) bad.push(`[④ 子像素] 儀器失效：${j.instrument.join('、')}`)
+      for (const [id, value, token] of [
+        ['chrome-header-height', header, 48 + shift],
+        ['sidebar-row-height', row, 32 + shift],
+        ['compressible-action-gap', gap, 16 + shift],
+      ]) {
+        const hits = j.violations.filter(v => v.id === id)
+        if (j.counts[id] !== 1 || hits.length !== Number(red)
+          || (red && (hits[0].got !== `${value}px` || !hits[0].expected.includes(`${token}px`)))) {
+          bad.push(`[④ ${id}] 量值 ${value}px、基準 ${token}px 應${red ? '擋下' : '放行'}，量到 ${j.counts[id]} 筆，違規 ${JSON.stringify(hits)}`)
+        }
+      }
+    }
     for (const [what, html, redGap, wantCount] of SHAPE_TABLE) {
       await page.setContent(`<!doctype html><html><head><style>${SHAPE_CSS}</style></head><body>${html}</body></html>`)
       const r = await page.evaluate(PROBE, contract)
@@ -358,7 +388,7 @@ export async function shapeTable(contract) {
       }
     }
   } finally { try { await browser.close() } catch {} }
-  return { bad, n: SHAPE_TABLE.length + HEADER_TABLE.length }
+  return { bad, n: SHAPE_TABLE.length + HEADER_TABLE.length + PRECISION_TABLE.length }
 }
 
 const BAR = 'display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid #ddd;box-sizing:border-box'

@@ -133,6 +133,7 @@ export function loadUiGeometryContract(url = UI_GEOMETRY_CONTRACT_URL) {
 //   measured[id] = 其他各列量到的數字(每筆帶 element 描述 + 當場讀到的 token px)
 // 跳過 Storybook 自己的外框(祖先有 sb-* class 或 #storybook-docs);產品頁面沒有這些,等於全頁。
 export const UI_GEOMETRY_PROBE = (contract) => {
+  // 頁首、側欄、操作間距的實測與基準直接用 CSS px。先取到一位會把 48.53125 誤判成容差內的 48.5。
   const round = (n) => Math.round(n * 10) / 10
   const chrome = (el) => {
     for (let p = el; p && p !== document.body; p = p.parentElement) {
@@ -152,7 +153,7 @@ export const UI_GEOMETRY_PROBE = (contract) => {
     cls: clsOf(el),
     label: String(el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60),
     w: round(r.width),
-    h: round(r.height),
+    h: r.height,
   })
   // token 的實際 px:在元素的密度 / 尺寸脈絡(最近的 data-density / data-ui-size / data-layout-space 祖先,沒有就是根)裡放一個看不見的量具
   const tokens = {}
@@ -281,7 +282,7 @@ export const UI_GEOMETRY_PROBE = (contract) => {
             // 頁面裡有框區塊的標頭也不是頁首(header-canonical.spec.md「何時不用」:頁面內不可關閉的有框區塊,標題由消費者自組):不量
             if (pageBlockHeader(box)) continue
           }
-          out.push({ ...describe(box, r), height: round(r.height), expectedPx: round(tokenPx(box, rule.token)), target: target.select })
+          out.push({ ...describe(box, r), height: r.height, expectedPx: tokenPx(box, rule.token), target: target.select })
         }
       }
     } else if (rule.kind === 'row-height-tier') {
@@ -310,11 +311,11 @@ export const UI_GEOMETRY_PROBE = (contract) => {
           ? rule.tiers.filter(t => el.classList.contains(t.paddingClass)) : []
         out.push({
           ...describe(el, r),
-          height: round(r.height),
+          height: r.height,
           multiLine,
           size,
           ...(padding.length === 1 ? { paddingSize: padding[0].size } : {}),
-          allowedPx: rule.tiers.map((t) => ({ size: t.size, px: round(Math.max(tokenPx(el, t.token), rowMin)) })),
+          allowedPx: rule.tiers.map((t) => ({ size: t.size, px: Math.max(tokenPx(el, t.token), rowMin) })),
         })
       }
     } else if (rule.kind === 'compressible-action-gap') {
@@ -429,7 +430,7 @@ export const UI_GEOMETRY_PROBE = (contract) => {
               row.matches('[data-slot="surface-header"]') ||
               (row.matches('[data-slot="surface-header"] > div:first-child') && getComputedStyle(row.parentElement).flexDirection === 'column')
             )
-            const gap = round(rtl ? a.left - b.right : b.left - a.right)
+            const gap = rtl ? a.left - b.right : b.left - a.right
             const scs = getComputedStyle(start)
             const ecs = getComputedStyle(el)
             // framed:欄位與操作共用一個畫出來的外框 = 這一列四邊都有框線,而欄位外框自己沒有框線(對話輸入列:框畫在外層,欄位是無框的)
@@ -444,7 +445,7 @@ export const UI_GEOMETRY_PROBE = (contract) => {
               group: describe(el, b),
               gap,
               surface,
-              minPx: round(surface ? tokenPx(row, '--spacing') * rule.surface.units : tokenPx(row, rule.token)),
+              minPx: surface ? tokenPx(row, '--spacing') * rule.surface.units : tokenPx(row, rule.token),
               framed: borderedAll(rcs) && !borderedAny(scs),
               attached: gap <= 0.5 && borderedAny(scs) && borderedAny(ecs) && near.every((c) => String(c).trim() === '0px'),
               submits: el.matches('button[type="submit"], input[type="submit"]') && !!el.form && start.closest('form') === el.form,
@@ -463,7 +464,7 @@ export const UI_GEOMETRY_PROBE = (contract) => {
 
 // ── 判定(純函式)───────────────────────────────────────────────────────────────────────────
 const TOLERANCE = 0.5
-const fmt = (n) => `${Math.round(n * 10) / 10}px`
+const fmt = (n) => `${n}px`
 
 /**
  * 可壓縮的項目 ↔ 後面第一個操作:一對量到的數字 → 違規與否。
