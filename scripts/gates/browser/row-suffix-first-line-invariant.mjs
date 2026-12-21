@@ -1441,10 +1441,10 @@ function measureLineEndFont({ controls, scope }) {
     try { samples.push(measure(control, undo)) }
     finally { for (const restore of undo.reverse()) restore() }
     if (JSON.stringify(measure(null)) !== JSON.stringify(base)) {
-      throw new Error('行尾字級對照組未還原到同一份讀數 ' + control)
+      return { error: '行尾字級對照組未還原到同一份讀數 ' + control }
     }
   }
-  return samples
+  return { samples }
 }
 /** 判定(純函式):一個第一行行尾 */
 export function judgeLineEndFont(p, tol = 0.25) {
@@ -1479,10 +1479,15 @@ async function runFont(page, sv, selftest) {
       runs.get(null).instrument.push(`${t.id}:${error.message}`)
       continue
     }
-    if (res.probe.length !== runs.size) throw new Error('行尾字級對照組缺少量測結果')
+    const { error, samples } = res.probe ?? {}
+    if (error || !Array.isArray(samples) || samples.length !== runs.size ||
+        !samples.every(s => Array.isArray(s?.out) && Array.isArray(s?.errors))) {
+      runs.get(null).instrument.push(`${t.id}:${error || '行尾字級對照組缺少量測結果'}`)
+      continue
+    }
     let i = 0
     for (const { rows, instrument } of runs.values()) {
-      const sample = res.probe[i++]
+      const sample = samples[i++]
       for (const e of sample.errors) instrument.push(`${t.id}:${e}`)
       for (const p of sample.out) { const j = judgeLineEndFont(p); rows.push({ ...p, ok: j.ok, why: j.why, label: `行尾字級「${p.label}」@ ${t.id.replace('design-system-', '')}` }) }
     }
@@ -1506,7 +1511,7 @@ function fontCoverage(rows) {
 // ══ 200% 放大段(2026-12-20,0.1.0-beta.168 BL-754 suggestion「驗 row-suffix-first-line-invariant 與 200% 放大」;row 包核對必修 ②)══
 // 保證:瀏覽器放大到 200%(版面寬度 = CSS px 減半;同一頁的視窗寬 1280 → 640,WCAG 1.4.4 Resize Text)時,第一行行尾
 //       (1) 不超出這一列的右緣(不溢出)、(2) 不壓到名字(名字的盒右緣 ≤ 行尾左緣)、(3) 仍對名字第一行的中線(± TOL)。
-// 量哪裡:行尾字級段同一組 story(F_TARGETS),每個看得見的第一行行尾一處;列 = 最近的 menuitem / option / row,沒有就用內容欄的上一層。
+// 量哪裡:行尾字級段共用的 story(F_TARGETS，不含尺寸對照表),每個看得見的第一行行尾一處;列 = 最近的 menuitem / option / row,沒有就用內容欄的上一層。
 // 紅:任一處三條之一不成立;任一則 story 一個第一行行尾都沒量到 = 儀器失效(沒量到 ≠ 沒有錯)。
 // 對照組(--selftest):判定表(純函式,本機不需要 storybook 也跑);瀏覽器 (y) 行尾往右推 48px → 每一處紅在溢出、(z) 行尾往下移 4px → 每一處紅在中線。
 const Z_VIEWPORT = { width: 640, height: 900 }
@@ -1683,41 +1688,43 @@ if (SELFTEST) {
     else problems.push(`對照組 (i):${name} 應${expectOk ? '綠' : '紅'},實得 ${j.ok ? '綠' : '紅'}(${j.why})`)
   }
 }
+// 一般檢查與自測共用完整的原始讀數和判定。單跑時逐筆列出，自測只列出失敗細節。
 if (!SELFTEST) {
-  // 先把量到的每一處印出來(儀器失效時也印,讓「哪幾則量到了、量到多少」看得見),再判
   for (const r of base.rows) console.log(`${r.ok ? '✓' : '✗'} ${r.label}:${r.why}`)
-  const bad = base.rows.filter((r) => !r.ok)
-  if (bad.length) problems.push(`${bad.length} 處圖示中線沒有對齊第一行文字:\n    ${bad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
   for (const r of hBase.rows) console.log(`${r.ok ? '✓' : '✗'} [水平] ${r.label}:${r.why}`)
-  const hBad = hBase.rows.filter((r) => !r.ok)
-  if (hBad.length) problems.push(`${hBad.length} 處右端後綴與內容的最小距離不等於列的右內距(或欄位箭頭不是 ${FIELD_GAP}):\n    ${hBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
   for (const r of pBase.rows) console.log(`${r.ok ? '✓' : '✗'} [前綴] ${r.label}:${r.why}`)
   if (pBase.skipped) console.log(`  [前綴] label 換成兩行以上的列不量(公式只算一行 label):${pBase.skipped} 列`)
-  const pBad = pBase.rows.filter((r) => !r.ok)
-  if (pBad.length) problems.push(`${pBad.length} 處列首頭像沒有照 24px 閾值對齊(> 24px + 說明 → 文字塊中心;其餘 → 第一行):\n    ${pBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
   for (const r of sBase.rows) console.log(`${r.ok ? '✓' : '✗'} [位置] ${r.label}:${r.why}`)
   if (sBase.skipped) console.log(`  [位置] label 換成兩行以上的列不量列尾(公式只算一行 label):${sBase.skipped} 列`)
-  const sBad = sBase.rows.filter((r) => !r.ok)
-  if (sBad.length) problems.push(`${sBad.length} 處沒有照「列後面的東西:三個位置」(名字後面 / 行尾對自己那一行,列尾跟前綴同一條線,大前綴 + 說明的列行尾和列尾不同時出現):\n    ${sBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
   for (const r of rBase.rows) console.log(`${r.ok ? '✓' : '✗'} [讀屏] ${r.label}:${r.why}`)
   for (const r of fBase.rows) console.log(`${r.ok ? '✓' : '✗'} [行尾字級] ${r.label}:${r.why}`)
   for (const r of zBase.rows) console.log(`${r.ok ? '✓' : '✗'} [200%] ${r.label}:${r.why}`)
-  const zBad = zBase.rows.filter((r) => !r.ok)
-  if (zBad.length) problems.push(`${zBad.length} 處放大 200% 時第一行行尾溢出、壓到名字或不對第一行中線(BL-754「驗 200% 放大」;WCAG 1.4.4):\n    ${zBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
-  const fBad = fBase.rows.filter((r) => !r.ok)
-  if (fBad.length) problems.push(`${fBad.length} 處第一行行尾的字級 / 顏色沒有照 row-suffix.spec.md「怎麼寫」行尾的純文字那一條(字級同這一列的說明、自帶字級照它自己、純文字弱化色):\n    ${fBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
-  const rBad = rBase.rows.filter((r) => !r.ok)
-  if (rBad.length) problems.push(`${rBad.length} 處選項的讀屏順序與畫面不符、或位置盒裡有停得下的東西(row-suffix.spec.md「怎麼寫」讀屏念選項的順序):\n    ${rBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 }
+const bad = base.rows.filter((r) => !r.ok)
+if (bad.length) problems.push(`${bad.length} 處圖示中線沒有對齊第一行文字:\n    ${bad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
+const hBad = hBase.rows.filter((r) => !r.ok)
+if (hBad.length) problems.push(`${hBad.length} 處右端後綴與內容的最小距離不等於列的右內距(或欄位箭頭不是 ${FIELD_GAP}):\n    ${hBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
+const pBad = pBase.rows.filter((r) => !r.ok)
+if (pBad.length) problems.push(`${pBad.length} 處列首頭像沒有照 24px 閾值對齊(> 24px + 說明 → 文字塊中心;其餘 → 第一行):\n    ${pBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
+const sBad = sBase.rows.filter((r) => !r.ok)
+if (sBad.length) problems.push(`${sBad.length} 處沒有照「列後面的東西:三個位置」(名字後面 / 行尾對自己那一行,列尾跟前綴同一條線,大前綴 + 說明的列行尾和列尾不同時出現):\n    ${sBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
+const zBad = zBase.rows.filter((r) => !r.ok)
+if (zBad.length) problems.push(`${zBad.length} 處放大 200% 時第一行行尾溢出、壓到名字或不對第一行中線(BL-754「驗 200% 放大」;WCAG 1.4.4):\n    ${zBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
+const fBad = fBase.rows.filter((r) => !r.ok)
+if (fBad.length) problems.push(`${fBad.length} 處第一行行尾的字級 / 顏色沒有照 row-suffix.spec.md「怎麼寫」行尾的純文字那一條(字級同這一列的說明、自帶字級照它自己、純文字弱化色):\n    ${fBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
+const rBad = rBase.rows.filter((r) => !r.ok)
+if (rBad.length) problems.push(`${rBad.length} 處選項的讀屏順序與畫面不符、或位置盒裡有停得下的東西(row-suffix.spec.md「怎麼寫」讀屏念選項的順序):\n    ${rBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 if (base.instrument.length || hBase.instrument.length || pBase.instrument.length || sBase.instrument.length || rBase.instrument.length || fBase.instrument.length || zBase.instrument.length) {
   console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${[...base.instrument, ...hBase.instrument, ...pBase.instrument, ...sBase.instrument, ...rBase.instrument, ...fBase.instrument, ...zBase.instrument].join('\n  ')}`)
   if (problems.length) console.log(`\n✗ 列上圖示對齊第一行文字:\n  ${problems.join('\n  ')}`)
   await finish(1)
 }
 if (SELFTEST) {
-  // 前提:未破壞的頁面本身全綠(否則對照組紅了也不代表什麼)
-  const baseBad = base.rows.filter((r) => !r.ok)
-  if (baseBad.length) problems.push(`前提不成立:未破壞的頁面就有 ${baseBad.length} 處不符(${baseBad[0].label})`)
+  // 先確認未破壞的頁面與判定表全部通過，再跑其餘對照組。
+  if (problems.length) {
+    console.log(`\n✗ 列上圖示對齊第一行文字:\n  ${problems.join('\n  ')}`)
+    await finish(1)
+  }
   for (const [name, sabotage, isRed, explain] of PAGE_SABOTAGE) {
     const run = await runPages(page, sv, sabotage)
     if (run.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組「${name}」):\n  ${run.instrument.join('\n  ')}`); await finish(1) }
@@ -1732,8 +1739,6 @@ if (SELFTEST) {
     }
   }
   // 水平段:前提 = 未破壞的頁面全綠;對照組 (f) 打回修前 → 每一處都紅,右端後綴 B 回到該列的列距(gap-2 的列 8、頁面列表 12)、欄位 B = 12(± 0.5)
-  const hBaseBad = hBase.rows.filter((r) => !r.ok)
-  if (hBaseBad.length) problems.push(`前提不成立(水平段):未破壞的頁面就有 ${hBaseBad.length} 處不符(${hBaseBad[0].label}:${hBaseBad[0].why})`)
   const hRun = await runHorizontal(page, sv, 'revert')
   if (hRun.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 f):\n  ${hRun.instrument.join('\n  ')}`); await finish(1) }
   // 選單被最小寬撐住時(Linux 字窄),最長那一列的字尾 → 開關被最小寬拉開,打回修前也量不到 8 —— 這一格的紅由判定表的「被最小寬撐住、8 < 12」那一列證明,不在頁面對照組裡要求
@@ -1761,8 +1766,6 @@ if (SELFTEST) {
     problems.push(`對照組 (o) 沒有讓右內距不是 16 的行尾紅在 16、其餘照綠(${oRun.rows.length} 處,基準 ${hBase.rows.length})—— 量具無效;不符的:${oOff.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
   }
   // 前綴段:前提 = 未破壞的頁面全綠;對照組 (h) 前綴槽打回一行高 → 每一個 block 列都紅、往上 ≥ 5px,inline 列照綠
-  const pBaseBad = pBase.rows.filter((r) => !r.ok)
-  if (pBaseBad.length) problems.push(`前提不成立(前綴段):未破壞的頁面就有 ${pBaseBad.length} 處不符(${pBaseBad[0].label}:${pBaseBad[0].why})`)
   const pRun = await runPrefix(page, sv, 'one-line-slot')
   if (pRun.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 h):\n  ${pRun.instrument.join('\n  ')}`); await finish(1) }
   const pOff = pRun.rows.filter((r, i) => r.label !== pBase.rows[i]?.label || (pBase.rows[i].kind === 'block' ? (r.ok || r.delta > -5) : !r.ok))
@@ -1802,8 +1805,6 @@ if (SELFTEST) {
     problems.push(`對照組 (q) 沒有讓名單裡沒有說明的列紅在「只能用一種頭像」(${qGroups.size} 份名單、${qTarget.length} 列,至少要 4 份;${pSmall.rows.length} 處,基準 ${pBase.rows.length})—— 量具無效;不符的:${qOff.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
   }
   // 位置段:前提 = 未破壞的頁面全綠;五個頁面對照組各自讓指定的那幾處紅、其餘照綠
-  const sBaseBad = sBase.rows.filter((r) => !r.ok)
-  if (sBaseBad.length) problems.push(`前提不成立(位置段):未破壞的頁面就有 ${sBaseBad.length} 處不符(${sBaseBad[0].label}:${sBaseBad[0].why})`)
   const show = (rows) => rows.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')
   const same = (run) => run.rows.length === sBase.rows.length && run.rows.every((r, i) => r.label === sBase.rows[i].label && r.kind === sBase.rows[i].kind)
   const slotControl = async (tag, name, sabotage, expectRed, minRed) => {
@@ -1841,8 +1842,6 @@ if (SELFTEST) {
   else problems.push(`對照組 (n) 沒有讓塞進去的列尾紅在「不同時出現」(塞進去量到 ${injected.length} 顆,至少要 8)—— 量具無效;不符的:${show(nOff)}`)
   // 讀屏順序段:前提 = 未破壞的頁面全綠;(r) 第一行行尾搬到選項最後面(畫面不變)→ 內容欄裡有第二行行尾的選項每一個紅在順序、其餘照綠;
   // (s) 位置盒的第一個子元素加 tabindex=0 → 每個位置盒有子元素的選項紅在焦點、順序照綠
-  const rBaseBad = rBase.rows.filter((r) => !r.ok)
-  if (rBaseBad.length) problems.push(`前提不成立(讀屏順序段):未破壞的頁面就有 ${rBaseBad.length} 處不符(${rBaseBad[0].label}:${rBaseBad[0].why})`)
   for (const [tag, sabotage, name, wantRed] of [
     ['r', 'line-end-after-desc', '第一行行尾搬到選項最後面、釘回原座標', (r) => r.kind === 'order' && r.inContent],
     ['s', 'focusable-in-slot', '位置盒的第一個子元素加 tabindex=0', (r) => r.kind === 'focus' && r.hasSlotChild],
@@ -1862,20 +1861,22 @@ if (SELFTEST) {
   const missingLg = fontCoverage(fBase.rows.filter((r) => !r.lg))
   if (missingLg.length === 1 && missingLg[0].includes('(lg)')) console.log(`✓ 對照組 (BL-788):拿掉 lg 行尾 → ${missingLg[0]}`)
   else problems.push(`拿掉 lg 行尾沒有單獨觸發大尺寸下限：${missingLg.join(' / ')}`)
-  const fBaseBad = fBase.rows.filter((r) => !r.ok)
-  if (fBaseBad.length) problems.push(`前提不成立(行尾字級段):未破壞的頁面就有 ${fBaseBad.length} 處不符(${fBaseBad[0].label}:${fBaseBad[0].why})`)
   for (const [tag, sabotage, name, wantRed, minRed] of FONT_CONTROLS) {
     const run = fontRuns.get(sabotage)
     if (run.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 ${tag}):\n  ${run.instrument.join('\n  ')}`); await finish(1) }
     const sameRows = run.rows.length === fBase.rows.length && run.rows.every((r, i) => r.label === fBase.rows[i].label)
+    if (!sameRows) {
+      const i = run.rows.findIndex((r, i) => r.label !== fBase.rows[i]?.label)
+      const at = i < 0 ? run.rows.length : i
+      console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 ${tag}):行尾樣本不一致，基準 ${fBase.rows[at]?.label ?? '無'}，實測 ${run.rows[at]?.label ?? '無'}`)
+      await finish(1)
+    }
     const off = run.rows.filter((r, i) => (wantRed(fBase.rows[i]) ? r.ok : !r.ok))
     const red = run.rows.filter((r) => !r.ok)
-    if (sameRows && off.length === 0 && red.length >= minRed) console.log(`✓ 對照組 (${tag})「${name}」→ ${red.length} / ${run.rows.length} 處紅、其餘照綠(例:${red[0].label}:${red[0].why})`)
+    if (off.length === 0 && red.length >= minRed) console.log(`✓ 對照組 (${tag})「${name}」→ ${red.length} / ${run.rows.length} 處紅、其餘照綠(例:${red[0].label}:${red[0].why})`)
     else problems.push(`對照組 (${tag})「${name}」沒有讓指定的那幾層紅(紅 ${red.length},至少要 ${minRed};量到 ${run.rows.length} 處,基準 ${fBase.rows.length})—— 量具無效;不符的:${off.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
   }
   // 200% 放大段:前提 = 未破壞的頁面全綠;(y) 行尾往右推 → 每一處紅在溢出、(z) 行尾往下移 → 每一處紅在中線
-  const zBaseBad = zBase.rows.filter((r) => !r.ok)
-  if (zBaseBad.length) problems.push(`前提不成立(200% 放大段):未破壞的頁面就有 ${zBaseBad.length} 處不符(${zBaseBad[0].label}:${zBaseBad[0].why})`)
   for (const [tag, sabotage, name, word] of [['y', 'zoom-push', '行尾往右推 48px(放大後溢出)', '溢出'], ['z', 'zoom-shift', '行尾往下移 4px(不對第一行中線)', '中線']]) {
     const run = await runZoom(page, sv, sabotage)
     if (run.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 ${tag}):\n  ${run.instrument.join('\n  ')}`); await finish(1) }

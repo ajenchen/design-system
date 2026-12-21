@@ -91,7 +91,7 @@
     "test:tag-field-inset": "node scripts/gates/browser/tag-field-vertical-inset.mjs && node scripts/gates/browser/tag-field-vertical-inset.mjs --selftest",
     "test:sidebar-menu-keyboard": "node scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs && node scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs --selftest && npm run --silent test:sidebar-standalone-collapse",
     "test:sidebar-standalone-collapse": "node scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs --with-selftest",
-    "test:row-suffix-first-line": "node scripts/gates/browser/row-suffix-first-line-invariant.mjs && node scripts/gates/browser/row-suffix-first-line-invariant.mjs --selftest",
+    "test:row-suffix-first-line": "node scripts/gates/browser/row-suffix-first-line-invariant.mjs --selftest",
     "test:description-item-first-line": "node scripts/gates/browser/description-item-first-line-invariant.mjs && node scripts/gates/browser/description-item-first-line-invariant.mjs --selftest",
     "test:overlay-header-title-area": "node scripts/gates/browser/overlay-header-title-area-invariant.mjs && node scripts/gates/browser/overlay-header-title-area-invariant.mjs --selftest",
     "test:overlay-header-actions": "node scripts/gates/browser/overlay-header-actions-invariant.mjs && node scripts/gates/browser/overlay-header-actions-invariant.mjs --selftest",
