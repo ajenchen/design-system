@@ -6,7 +6,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
 /** The plane has stable geometry. Only the camera moves, so every frame and wire
  * shares one scale. Retain native scrolling for tab focus and accessibility. */
-function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) => void) {
+function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) => void, busy: () => boolean) {
   const extent = world.parentElement!
   let scale = 1,
     base = 1
@@ -25,7 +25,9 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
     markers: NodeListOf<SVGMarkerElement>
     scale: number
   }[] = []
-  let timer = 0
+  let endFrame = 0
+  let rangeWidth = 0
+  let rangeHeight = 0
   const nativeView = (): View => ({
     x: pane.scrollLeft - translation.x,
     y: pane.scrollTop - translation.y,
@@ -34,7 +36,7 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
   const center = () => ({ x: pane.clientWidth / 2, y: pane.clientHeight / 2 })
   let stable = nativeView()
   // A script or keyboard focus can scroll before the corresponding event.
-  const view = () => (timer ? stable : nativeView())
+  const view = () => (endFrame ? stable : nativeView())
   let framing: 'initial' | 'fit' | 'manual' = 'initial'
   function remember() {
     // Resizing can clamp scroll offsets before ResizeObserver sees the old view.
@@ -60,6 +62,7 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
     // without necessarily resizing the journey. Keep the same camera.
     for (const band of bands) {
       band.labels = labels(band.el)
+      band.markers = band.el.querySelectorAll('marker')
       band.scale = 0
     }
     decorate()
@@ -74,7 +77,7 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
     for (const band of bands) {
       const near =
         band.bottom * scale >= stable.y - lastCenter.y && band.top * scale <= stable.y + 3 * lastCenter.y
-      if (band.scale === scale || (timer && !near)) continue
+      if (band.scale === scale || (endFrame && !near)) continue
       // Localize the counter-scale. Inheriting it from the whole journey
       // invalidates every thumbnail and SVG descendant for every frame.
       if (band.scale > 0.8 || scale > 0.8 || !band.scale)
@@ -105,35 +108,69 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
       h = pane.clientHeight
     const left = Math.max(w / 2, x + w)
     const top = Math.max(h / 2, y + h)
-    extent.style.width = left + Math.max(modelWidth * scale - x + w, 1.5 * w) + 'px'
-    extent.style.height = top + Math.max(modelHeight * scale - y + h, 1.5 * h) + 'px'
+    rangeWidth = left + Math.max(modelWidth * scale - x + w, 1.5 * w)
+    rangeHeight = top + Math.max(modelHeight * scale - y + h, 1.5 * h)
+    extent.style.width = rangeWidth + 'px'
+    extent.style.height = rangeHeight + 'px'
     pane.scrollTo({ left, top, behavior: 'instant' })
     transform(x, y, pane.scrollLeft, pane.scrollTop)
   }
+  function unschedule() {
+    cancelAnimationFrame(endFrame)
+    endFrame = 0
+  }
   function cancel() {
-    clearTimeout(timer)
-    timer = 0
+    unschedule()
     delete pane.dataset.animating
   }
   function settle() {
-    if (!timer) return
-    cancel()
-    rebase(stable.x, stable.y)
+    if (!endFrame) return
+    unschedule()
+    // The native range is only needed to reveal offscreen content on focus.
+    // Reuse its padding while the whole plane still fits. Keep the motion
+    // styles until after any synchronous scroll reads.
+    if (
+      translation.x < 0 ||
+      translation.y < 0 ||
+      translation.x + modelWidth * scale > rangeWidth ||
+      translation.y + modelHeight * scale > rangeHeight
+    ) {
+      rebase(stable.x, stable.y)
+    } else {
+      decorate()
+    }
+    delete pane.dataset.animating
     pane.dispatchEvent(new Event('uf-viewend'))
+  }
+  // Only count time in which the browser could actually deliver input.
+  // A long frame can outlast a wall-clock debounce before the next wheel
+  // sample even reaches JS. Require several idle paints, not a single gap.
+  let lastPaint = 0
+  let idle = 0
+  function checkEnd() {
+    const now = performance.now()
+    idle = busy() ? 0 : idle + Math.min(32, now - lastPaint)
+    lastPaint = now
+    if (idle >= 120) settle()
+    else endFrame = requestAnimationFrame(checkEnd)
+  }
+  function scheduleEnd() {
+    idle = 0
+    lastPaint = performance.now()
+    if (!endFrame) endFrame = requestAnimationFrame(checkEnd)
   }
   function pan(x: number, y: number, moving = false) {
     if (moving) {
       if (scale === stable.scale && x === stable.x && y === stable.y) return
-      const left = timer ? stable.x + translation.x : pane.scrollLeft
-      const top = timer ? stable.y + translation.y : pane.scrollTop
-      if (!timer) pane.dataset.animating = 'true'
-      clearTimeout(timer)
-      timer = window.setTimeout(settle, 120)
+      const left = endFrame ? stable.x + translation.x : pane.scrollLeft
+      const top = endFrame ? stable.y + translation.y : pane.scrollTop
+      if (!endFrame) pane.dataset.animating = 'true'
+      scheduleEnd()
       // Hold native scroll and the extent still. All of a frame's motion
       // lives in a single transform, including subpixel and negative deltas.
       transform(x, y, left, top)
     } else {
-      if (timer) cancel()
+      if (endFrame) cancel()
       rebase(x, y)
     }
     framing = 'manual'
@@ -142,6 +179,7 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
   }
   function project(start: View, at: Point, to: Point, multiple: number): View {
     const value = clamp(start.scale * multiple, Math.min(start.scale, 1, 0.06 / base), Math.max(1, 4 / base))
+    if (value === start.scale && at.x === to.x && at.y === to.y) return start
     const k = value / start.scale
     return { scale: value, x: (start.x + at.x) * k - to.x, y: (start.y + at.y) * k - to.y }
   }
@@ -328,7 +366,7 @@ export function useViewport(active: string, quiet: () => void) {
   useLayoutEffect(() => {
     const pane = scroll.current!,
       canvas = world.current!
-    const lens = camera(pane, canvas, setRatio)
+    const lens: Camera = camera(pane, canvas, setRatio, () => gestures.busy())
     cameraRef.current = lens
     const gestures = bindGestures(pane, lens, () => latest.current.quiet(), fit)
     function update() {
