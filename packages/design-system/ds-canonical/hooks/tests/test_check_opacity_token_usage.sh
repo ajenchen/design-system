@@ -358,10 +358,10 @@ expect_pass_silent "27. manager 面板(import storybook/manager-api)→ silent(O
 run_hook "/repo/packages/storybook-config/addons/ds-devmode/Panel.tsx" 'import React from "react"
 export const Panel = () => <div className="rounded text-xs">面板</div>'
 expect_warn "27b. 同一段拿掉 manager-api import → block" "M23 / Dim 47 violation"
-# 27c. Edit 片段沒帶 import:讀磁碟上的原檔(真的 Panel.tsx 有 import)→ silent;真的 number-input.tsx 沒有 → block
-run_raw "$(jq -n --arg fp "$PROJECT_ROOT/packages/storybook-config/addons/ds-devmode/Panel.tsx" \
+# 27c. Edit 片段沒帶 import:讀磁碟上的原檔(真的 ThemeTool.tsx 有 import)→ silent;真的 number-input.tsx 沒有 → block
+run_raw "$(jq -n --arg fp "$PROJECT_ROOT/packages/storybook-config/addons/ds-devmode/ThemeTool.tsx" \
   '{hook_event_name:"PreToolUse", tool_name:"Edit", tool_input:{file_path:$fp, old_string:"x", new_string:"<div className=\"rounded\" />"}}')"
-expect_pass_silent "27c. Edit manager 面板片段(磁碟原檔有 import)→ silent"
+expect_pass_silent "27c. Edit manager 工具列片段(磁碟原檔有 import)→ silent"
 run_raw "$(jq -n --arg fp "$PROJECT_ROOT/packages/design-system/src/components/NumberInput/number-input.tsx" \
   '{hook_event_name:"PreToolUse", tool_name:"Edit", tool_input:{file_path:$fp, old_string:"x", new_string:"<div className=\"rounded\" />"}}')"
 expect_warn "27d. Edit 一般元件片段(磁碟原檔沒有 import)→ block" "[radius ambiguous default] rounded"

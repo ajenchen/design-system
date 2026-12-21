@@ -38,6 +38,9 @@ const ok = (label) => { cases += 1; console.log(`  ✓ ${label}`) }
 
 // ── 1. 純函式:--selftest 歸屬、run 文字、觸發事件、分類優先序 ──
 const sel = (text) => [...selftestScriptInvocations(text)].sort()
+assert.deepEqual(sel('node scripts/a-invariant.mjs && node scripts/b-invariant.mjs --with-selftest'), ['b-invariant.mjs'])
+assert.deepEqual(sel('node scripts/a-invariant.mjs --with-selftest-only'), [])
+assert.deepEqual(sel('node scripts/a-invariant.mjs --with-selftest=false'), [])
 assert.deepEqual(sel('node scripts/a-invariant.mjs --selftest'), ['a-invariant.mjs'])
 assert.deepEqual(sel('node scripts/a-invariant.mjs && node scripts/b-invariant.mjs --selftest'), ['b-invariant.mjs'],
   '`a && b --selftest` 不得把 b 的對照組記到 a 頭上(test:agent-panel-invariants 的形狀)')

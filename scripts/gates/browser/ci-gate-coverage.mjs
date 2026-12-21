@@ -32,6 +32,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join, dirname } from 'node:path'
+import { selftestScriptInvocations } from '../../lib/workflow-invocation-surface.mjs'
 import { discoverGateMetaTestPairs } from '../../lib/gate-meta-test-inventory.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -104,10 +105,10 @@ for (const k of excused) console.log(`  ⏭  ${k} —— ${NOT_A_PR_GATE.get(k)}
 // 觸達文字 = 全部 workflow + 已觸達的 npm script 指令(同上面第一條的定義,不另造第二套)。
 const reachableText = [ci, ...[...reachable].map((k) => pkg[k] ?? '')].join('\n')
 export function browserGateControlGroupGaps(wrappers, text) {
-  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const controls = selftestScriptInvocations(text)
   return wrappers
     .filter((w) => w.browser)
-    .filter((w) => !new RegExp(`${esc(w.stem)}\\.mjs[^\\n]*--selftest`).test(text) && !text.includes(`test-${w.stem}.mjs`))
+    .filter((w) => !controls.has(`${w.stem}.mjs`) && !text.includes(`test-${w.stem}.mjs`))
     .map((w) => w.stem)
 }
 // 配對 = test-<stem>.mjs 與 <stem>.mjs(各住 scripts/ 哪個子資料夾都行;與 run-gate-meta-tests 同一支探索)
@@ -131,7 +132,9 @@ if (process.argv.includes('--selftest')) {
   const green = browserGateControlGroupGaps(ghost, 'node scripts/__ghost_browser_gate__.mjs && node scripts/__ghost_browser_gate__.mjs --selftest\n').length === 0
   const wrapperGreen = browserGateControlGroupGaps(ghost, 'node scripts/test-__ghost_browser_gate__.mjs\n').length === 0
   const nonBrowserIgnored = browserGateControlGroupGaps([{ stem: '__ghost_static_gate__', browser: false }], '').length === 0
-  const ok2 = red && green && wrapperGreen && nonBrowserIgnored
+  const combined = browserGateControlGroupGaps(ghost, 'node scripts/__ghost_browser_gate__.mjs --with-selftest').length === 0
+  const separate = browserGateControlGroupGaps(ghost, 'node scripts/__ghost_browser_gate__.mjs && node scripts/other.mjs --with-selftest').length === 1
+  const ok2 = red && green && wrapperGreen && nonBrowserIgnored && combined && separate
   console.log(ok2 ? '✓ selftest:瀏覽器閘只跑現況、沒人跑 --selftest 會被抓到;寫上 --selftest 或直接跑包裝就放行;靜態閘不在此列'
                   : `✗ selftest:對照組判定壞了(只跑現況被抓到=${red} 寫上 selftest 放行=${green} 跑包裝放行=${wrapperGreen} 靜態閘略過=${nonBrowserIgnored})`)
   process.exit(saw && ok2 ? 0 : 1)

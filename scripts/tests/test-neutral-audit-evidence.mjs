@@ -116,6 +116,7 @@ try {
     'scripts/tools/audit-hook-quality.mjs',
     'scripts/gates/static/audit-story-quality.mjs',
     'scripts/gates/static/check-three-layer-stories.mjs',
+    'packages/design-system/src/story-governance/category-matrix.json',
     // check-three-layer-stories.mjs 2026-10-14(SM2b)起 import 這支;漏抄 → 夾具裡 ERR_MODULE_NOT_FOUND。
     'scripts/lib/unit-own-spec.mjs',
     'scripts/tools/consolidate-audit-material.mjs',

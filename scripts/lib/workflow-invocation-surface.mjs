@@ -386,13 +386,14 @@ export function workflowRunText(source) {
  * 2026-11-18 量到的反例:`npm run test:agent-panel-invariants` 是
  * `node scripts/gates/browser/agent-fab-hit-area-invariant.mjs && … && node scripts/gates/browser/agent-fab-drag-click-invariant.mjs --selftest`
  * —— 整行掃 `--selftest` 會把後面那支的對照組記到前面五支頭上(它們在 PR 只跑現況)。
+ * `--with-selftest` 同一次跑現況與對照組，兩種旗標都要是完整引數。
  * `--selftest-force-ink` 之類的長旗標不算 `--selftest`。
  */
 export function selftestScriptInvocations(text) {
   const found = new Set()
   const commands = String(text ?? '').replace(/\\\r?\n/g, ' ').split(/\r?\n|&&|\|\||;|\|/)
   for (const command of commands) {
-    if (!/(?:^|\s)--selftest(?![\w-])/.test(command)) continue
+    if (!/(?:^|\s)--(?:with-)?selftest(?=\s|$)/.test(command)) continue
     const first = new RegExp(SCRIPT_PATH_SOURCE).exec(command)
     if (first) found.add(first[1])
   }
