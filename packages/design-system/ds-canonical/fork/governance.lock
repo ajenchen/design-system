@@ -1647,7 +1647,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_fork_product_quality.sh",
-      "sha256": "7810080f9628e56ecf0ffe5cf69e353b91b7c4bb07f2ad16c706bb32cdf99fb2",
+      "sha256": "3885dff66f787a23b6939bf9a1ea64257c41632505992d047d52795fbaa04533",
       "source": "check_substantive_edit_approval_preflight.sh",
       "classification": "REPLACE",
       "destination": null

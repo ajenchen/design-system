@@ -264,6 +264,22 @@ for (const c of CASES) {
   writeFileSync(broken, mutated)
   clearAsked(); r = stop(broken)
   cell('對照組:畫面檔判準弄壞 → 同一情境放行(證明會紅)', mutated !== source && r.reason === '', mutated === source ? '沒改到 SCREEN_RE' : `reason=${r.reason.slice(0, 80)}`)
+  // Git 預設會在顯示路徑時替中文及引號加跳脫字元。收據綁實際路徑，不能漏掉或誤列舊檔。
+  git('config', 'core.quotePath', 'true')
+  const moved = 'apps/demo/src/報告 "A".tsx'
+  const style = 'apps/demo/src/自訂 樣式.css'
+  git('mv', 'apps/demo/src/App.tsx', moved)
+  write(style, '.page {}\n')
+  write('apps/demo/src/報告.stories.tsx', 'export default {}\n')
+  r = stop()
+  const renamed = fingerprintOf(r.reason)
+  cell('改名與未追蹤檔 → 中文、引號、空格按原路徑列出', r.exit === 0 && Boolean(renamed)
+    && r.reason.includes(moved) && r.reason.includes(style) && !r.reason.includes('apps/demo/src/App.tsx')
+    && !r.reason.includes('報告.stories.tsx'), r.reason.slice(0, 220))
+  git('add', '--', style)
+  git('commit', '-qm', 'rename')
+  clearAsked(); r = stop()
+  cell('同一份改動提交後仍按中文路徑綁定', Boolean(renamed) && fingerprintOf(r.reason) === renamed)
   results.push(`  ${label}:\n${cells.map((line) => `    ${line}`).join('\n')}`)
 }
 

@@ -38,22 +38,26 @@ if [ "$EVENT" = "Stop" ]; then
   BASE=$(git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD main 2>/dev/null || git rev-parse --verify -q HEAD 2>/dev/null)
   SCREEN_RE='^apps/.+\.(tsx|css)$'
   SKIP_RE='\.(stories|test|spec)\.tsx$|(^|/)node_modules/'
-  if [ -n "$BASE" ]; then
-    CHANGED=$(git diff --name-only --diff-filter=d "$BASE" -- apps 2>/dev/null)
-  else
-    CHANGED=$(git ls-files -- apps 2>/dev/null)
-  fi
-  UNTRACKED=$(git ls-files --others --exclude-standard -- apps 2>/dev/null)
-  FILES=$(printf '%s\n%s\n' "$CHANGED" "$UNTRACKED" | grep -E "$SCREEN_RE" | grep -vE "$SKIP_RE" | LC_ALL=C sort -u)
-  [ -n "$FILES" ] || exit 0
-  LINES=""
-  while IFS= read -r f; do
-    [ -f "$f" ] || continue
-    LINES="${LINES}${f}	$(git hash-object -- "$f" 2>/dev/null)
-"
-  done <<<"$FILES"
+  # Git 的顯示格式會替中文、引號等路徑加跳脫字元。以 NUL 分隔取真實路徑，過濾、讀檔之後才組成收據列。
+  LINES=$(
+    {
+      if [ -n "$BASE" ]; then
+        git diff --name-only -z --diff-filter=d "$BASE" -- apps 2>/dev/null
+      else
+        git ls-files -z -- apps 2>/dev/null
+      fi
+      git ls-files -z --others --exclude-standard -- apps 2>/dev/null
+    } | while IFS= read -r -d '' f; do
+      [[ "$f" =~ $SCREEN_RE && ! "$f" =~ $SKIP_RE ]] && [ -f "$f" ] || continue
+      # 每列是路徑<TAB>雜湊。只有撞到分隔符的檔名才改成單行 JSON 字串。
+      name="$f"
+      case "$f" in *$'\t'*|*$'\r'*|*$'\n'*) name=$(jq -nc --arg f "$f" '$f') ;; esac
+      printf '%s\t%s\n' "$name" "$(git hash-object -- "$f" 2>/dev/null)"
+    done | LC_ALL=C sort -u
+  )
   [ -n "$LINES" ] || exit 0
-  FINGERPRINT=$(printf '%s' "$LINES" | git hash-object --stdin 2>/dev/null)
+  FILES=$(printf '%s\n' "$LINES" | cut -f1)
+  FINGERPRINT=$(printf '%s\n' "$LINES" | git hash-object --stdin 2>/dev/null)
   [ -n "$FINGERPRINT" ] || exit 0
   RECEIPT="governance/product-ui-audit/receipt.json"
   PROBLEM=""
